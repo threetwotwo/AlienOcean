@@ -2,6 +2,7 @@
 ## Run: godot --headless --path . --script res://tests/test_atlas_light.gd      exit 0 = pass
 extends SceneTree
 const Light := preload("res://adapters/godot/atlas_light.gd")
+const Way := preload("res://core/m39_companion/atlas_scan_path.gd")
 const Find := preload("res://core/m39_companion/atlas_find.gd")
 var bad := 0; var n := 0; var light: Light; var body := SphereMesh.new()
 class Slot: var multimesh := MultiMesh.new()
@@ -19,10 +20,10 @@ func _initialize() -> void:
 		for x in Light.PIC: best = x if pics[f].get_pixel(x, Light.PIC / 2 + 4).v > pics[f].get_pixel(best, Light.PIC / 2 + 4).v else best
 		w.append(best / float(Light.PIC) * 2.0 - 1.0)
 	ok("AL3", absf(w[0] + Light.FILLS) < 0.06 and absf(w[1]) < 0.08 and absf(w[2] - Light.FILLS) < 0.06, "the bright line stands at %.2f, %.2f, %.2f (%d ms once, off the main thread)" % [w[0], w[1], w[2], ms])
-	var jump := 0.0; var was := Light.path(0.0); var eye := 0
+	var jump := 0.0; var was := Way.path(0.0); var eye := 0
 	for i in range(1, 401):
-		var q := Light.path(i / 400.0); jump = maxf(jump, maxf(absf(q.x - was.x), absf(q.z - was.z) * 0.3)); was = q; eye += 1 if absf(q.x - Light.EYE) < 0.03 and q.z > 3.0 else 0
-	ok("AL7", jump < 0.04 and eye > 40 and Light.path(0.42).z > 1.5, "the line never jumps (%.3f), climbs once, rests %.0f %% of the scan at the eye" % [jump, eye / 4.0])
+		var q := Way.path(i / 400.0); jump = maxf(jump, Vector2(q.x - was.x, (q.y - was.y) * 0.26).length()); was = q; eye += 1 if absf(q.x - Way.EYE) < 0.03 and Way.line(i / 400.0) > 3.0 else 0
+	ok("AL7", jump < 0.03 and eye > 40 and Way.line(0.42) > 1.5, "the line never jumps (%.3f of the animal in 10 ms), climbs once, rests %.0f %% of the scan at the eye" % [jump, eye / 4.0])
 	light = Light.new(); root.add_child(light); var cam := Camera3D.new(); root.add_child(cam); cam.position = Vector3(-2, 0.2, 2); var school := School.new(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, body.get_mesh_arrays()); school._mm[0].multimesh.mesh = m; light.begin(school, 0)
 func _process(_d: float) -> bool:
 	n += 1
