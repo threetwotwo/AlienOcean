@@ -52,6 +52,9 @@ var _fa: RID; var _fb: RID; var _foam_ubo: RID; var _set_foam: RID
 var _foam_c := Vector2(INF, INF); var _foam_acc := Vector2.ZERO
 var _last_t := -1.0
 var _hb := [PackedByteArray(), PackedByteArray()]   # RGBA16F texels, row major (written on the render thread)
+## true: the heights are fetched on the spot, at the price of a stall. For pictures that must come out the same every time (tools/waterline_shots.gd with AO_LC): fetched without a stall they
+## land a frame sooner or later as the machine pleases, her bubbles meet the surface at another height, and a ring beside her head opens at another moment (LC1 up to 6.6 apart, 28 Dec 2026)
+static var wait := false
 var _rb_pending := 0                                # downloads asked for and not yet returned (render thread)
 var _hb_t := -1.0                                   # the wave clock the bytes were drawn at
 var _hb_mutex := Mutex.new()
@@ -258,6 +261,9 @@ func _readback(t: float) -> void:
 	## still pending let them pile up behind a slow frame (a 1.1 s hitch, or ~10 fps full screen) and Godot 4.7 on Metal then
 	## aborted inside texture_get_data_async ("FATAL: Index p_index = 4610 is out of bounds (count = 27)", twice, perf runner
 	## 28 Nov 04:13Z). The CPU heights are a few frames behind by design, so a skipped request costs nothing.
+	if wait:
+		for c in 2: _got(rd.texture_get_data(_disp, c), c, t)
+		return
 	if _rb_pending > 0: return
 	_rb_pending = 2
 	for c in 2:
