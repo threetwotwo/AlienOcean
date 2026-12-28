@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Cool blue moonlight (28 Dec, film light thread; Gary: "Let's give moonlight a cool calming bluish tone too. Should elevate the mood")
+- What you will see: a calm blue night above and below the water, soft blue strokes of moonlight on the waves instead of hard white flakes. Details in engine/godot/CHANGELOG.md.
+
 ## Blue hour, seen from below; the coral trees' sand by night (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
 - What you will see: just after sunset the water glows deep blue, with a paler, faintly rose side where the sun went down. The sand under the coral trees is no longer green by night.
 - Four of four fresh judges chose it over the version before. Details in engine/godot/CHANGELOG.md.
