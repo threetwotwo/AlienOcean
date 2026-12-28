@@ -102,7 +102,7 @@ void fragment() {
 		// round the eye holds nothing (open water past the drawn floor); outside the map the lagoon's floor plane is assumed, as
 		// the surface's mirror does (sea_under floor_top). Asked for every ray, so a level or upward ray over open water (one that
 		// ends on the surface's underside) lights its water as the abyss beside it does: the horizon seam (Gary 28 Nov 13:56).
-		float fd = w_floor_dist(d, z0);
+		float fell = w_fell(d), fd = w_floor_dist_at(d, z0, fell);      // (on ground as low as it has really fallen away on this side)
 		// probed where the ray lands, or for a level or upward ray far off along it; past the map's edge the edge goes on, so
 		// a ray just under the horizon and one just over it read the same water (the old 20 m probe drew a pale strip there)
 		// (look thread, Gary 6 Dec: the line at the horizon) a level or upward ray: probed within the reach its glow forms over (w_glow_reach), as sea_under
@@ -117,11 +117,16 @@ void fragment() {
 		float fallen = max(w_open(d), none);      // how far the ground this way has really fallen away (24 Dec, SeaFloorMap: no sand assumed where the drawn ground lies far lower)
 		// the ray's light: the lagoon's water over Lg metres, and by the share `sea` the open sea's over Ls metres instead
 		float Lg = L, Ls = L, sea = fallen;
+		float Lt = L;      // m of water between the eye and the thing seen (what is left of its light)
 		if (depth <= 1e-7) {
 			// no geometry on this ray (depth at the far plane: reversed z 0)
 			if (has_floor && fd > 0.0) {
 				// the lagoon floor goes on past the drawn floor: the ray ends on sand lit as the drawn sand is (the white void fix)
-				scene = w_floor_nits() * water_exposure * (1.0 - fallen); Lg = min(fd, L); Ls = 1e4; L = mix(Lg, L, fallen);
+				// (28 Dec 2026, Gary: "a very dark band in the horizon") that sand lies as low as the ground this way has fallen, and is lit and veiled as drawn
+				// ground there is. It was a flat sheet at the level's own floor, just under her, dimmed by the share the ground had fallen: its light was
+				// lost, a dark band between the horizon and the last ground. Only where the world's own depth says there is none (none) does it go
+				Lt = min(fd, L); Lg = Lt; Ls = Lt / max(1.0 - none, Lt / 1e4); L = min(Ls, L);
+				scene = w_floor_nits_at(max(water_y - water_floor_y, 0.05) + fell) * water_exposure * (1.0 - none); sea = w_sea_share(d, z0, Lt, none);
 			} else if (!has_floor) {
 				// the abyss: endless water, its own light field (Unreal M_OO_Abyss DEEP), nothing behind it
 				scene = vec3(0.0); Ls = 1e4;
@@ -130,8 +135,8 @@ void fragment() {
 			// a ray that ends below the lagoon floor (down a reef wall, a fore-reef slope 50-150 m down) sees mostly water column, not
 			// the lagoon's sand bounce: blend to the deep light field over the first 10 m past the floor, so it matches the open-water
 			// ray beside it (water surface thread's drop-off views, 28 Nov: these read near black on w_glow alone)
-			float zend = z0 + max(-d.y, 0.0) * min(L, w_glow_reach());   // how deep the water lies that lights this ray (24 Dec: it asked how deep the ray ENDS, so a ray just under eye level, landing far down a slope, took the deep's blue while the level one kept the reef's green: a band at eye height)
-			sea = max(mix(clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0), 1.0, none), w_open(d) * min(L / w_glow_reach(), 1.0));
+			// (24 Dec: it asked how deep the ray ENDS, so a ray just under eye level, landing far down a slope, took the deep's blue while the level one kept the reef's green: a band at eye height)
+			sea = w_sea_share(d, z0, L, none);
 		}
 		vec3 glow = vec3(0.0);
 		if (sea < 1.0) glow = w_glow_from(v_sun, v_sky, d, z0, Lg, ph) * w_silt_glow(Lg);
@@ -146,12 +151,12 @@ void fragment() {
 		}
 		vec3 here = place_glow(cam, d, depth <= 1e-7 ? 80.0 : L, dot(w_c_obj(), vec3(0.2126, 0.7152, 0.0722)), fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588 * god_frame, vec2(0.06711056, 0.00583715)))));   // (1 where the level has no light of its own)
 		glow *= here;
-		vec3 crossed = scene * exp(-c * L);      // what is left of the scene's light at the eye
-		if (water_red_to > 0.0) crossed.r *= exp(-0.5 * water_view_red * max(water_a.r - water_a.g, 0.0) * max(L - water_red_to, 0.0));   // the red given back to things (w_c_eye) only so far: past it half of it goes again, a step of blue haze behind the near reef
+		vec3 crossed = scene * exp(-c * Lt);      // what is left of the scene's light at the eye
+		if (water_red_to > 0.0) crossed.r *= exp(-0.5 * water_view_red * max(water_a.r - water_a.g, 0.0) * max(Lt - water_red_to, 0.0));   // the red given back to things (w_c_eye) only so far: past it half of it goes again, a step of blue haze behind the near reef
 		vec3 god = god_k > 0.5 ? god_light_from(v_god, ph, z0, d, L, god_sum_view(cam, d, L, FRAGCOORD.xy, VIEWPORT_SIZE.y), here) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) { vec3 gs = god_sum_view(cam, d, L, FRAGCOORD.xy, VIEWPORT_SIZE.y); ALBEDO = vec3(0.5 + 0.25 * (gs.x + gs.y - gs.z)); }
-		else ALBEDO = max(crossed * w_silt_gain(L) + (glow + god) * water_exposure, vec3(0.0));
+		else ALBEDO = max(crossed * w_silt_gain(Lt) + (glow + god) * water_exposure, vec3(0.0));
 		float uw = v_eye.w;
 		if (uw > 0.0 && god_k < 1.5) {
 			// the unified water test: the scene behind (black where no geometry: the water covers it all) + one water function

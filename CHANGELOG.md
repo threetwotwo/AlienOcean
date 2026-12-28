@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No dark band under the horizon (28 Dec, film light thread; Gary: "I see a very dark band in the horizon")
+- What you will see: where the ground ends in the distance, the water goes on in one colour, without a dark stripe behind the arch.
+- WHY: past the last ground the water took a flat sheet of sand just under her for granted, though the ground there lies metres lower, and lost that sheet's light.
+- HOW: the assumed ground now lies as low as the real one has fallen. Every place under water; details in engine/godot/CHANGELOG.md.
+
 ## Every fish breathes in its own way, and one can see it (28 Dec, feeding thread; Gary: "And how about mouth work. Feeding/emoting etc")
 - What you will see: a fish at rest breathes: the mouth opens, the throat sinks, the gill covers follow. The snapper slowly and deep with a rest between, the clownfish quick and busy, the hawkfish slowest of the big heads. The trevally holds its mouth ajar as it swims and pumps only when it slows.
 - WHY one could not: 14 of 15 fish breathed at one pace with one small movement.
