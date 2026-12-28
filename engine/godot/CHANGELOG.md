@@ -16,7 +16,7 @@
 
 ## 0.6.0-dev (27 Dec 2026, crustacean thread): a boxer crab and a cleaner shrimp at the feet of the two leaning trees
 - `creatures/shell/` (repo root): one maker for shrimps, crabs and a sea star, driven by a record per species; `fish/shell_animal.gd` walks them (feet that stand stay, eyes, claws, moods), `fish/shell.gdshader` is their coat. About twice life size. Bodies in the store: assets/creatures/shell/r1 (harlequin shrimp and sea star too, not placed yet).
-- `blockout/blockout_shells.gd`, record key "shells": single animals on their own spot of the drawn skin; they stroll, look at her, draw back when she rushes. Places: `sandboxes/coral_trees/shells.json`, baked by `tools/blockout/shells_place.gd` (again when wood or sand there moves).
+- `blockout/blockout_shells.gd`, record key "shells": single animals on their own spot of the drawn skin; they stroll, look at her, draw back when she rushes. Places: `world_dress/coral_trees_shells.json`, baked by `tools/blockout/shells_place.gd` (again when wood or sand there moves).
 - Tests: `tests/run_shells.sh` (in run_all). Mended beside it: `tools/perf_runner/place_time.gd` gave a lambda to a GPU callback (the quit check was red).
 
 ## 0.6.0-dev (27 Dec 2026, girl's model thread): thumb up along the bar, a full palm

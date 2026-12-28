@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""shrimp.py 0.1.0: every shrimp from one maker. A species is a record (records/<id>.json): its outline read off a side photograph, widths from above, the lines and thickness of its limbs.
+"""shrimp.py 0.2.0: every shrimp from one maker. A species is a record (records/<id>.json): its outline read off a side photograph, widths from above, the lines and thickness of its limbs.
 The maker knows what every caridean shrimp has, and in which order it lies: back shell with rostrum, six tail plates of which the SECOND lies over the first and the third, tail fan of five blades, stalked eyes,
 two pairs of feelers (the first with two whips, the second with one and a broad scale), mouth limbs, two clawed pairs, three walking pairs, swimmerets.
 usage: shrimp.py RECORD OUT [--seed N] [--shape]  -> OUT/{body,body_LOD1,body_LOD2}.glb      --shape: form only, no pictures
@@ -8,9 +8,12 @@ Frame and files: see kit.py. Bones: leg1..3 a-d (walking), clawa-e, picka-e, jaw
 import argparse, json, os
 import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator
-from kit import A, HERE, Surface, build, curve, glb, leaf, lerp, mix, noise, open_sky, paint_all, pack, png, sheet, solids, ss, tube, unit, _fn
+from kit import A, HERE, Hairs, Surface, Thorns, bristle, build, curve, glb, leaf, lerp, mix, noise, open_sky, outward, paint_all, pack, png, rim_of, sheet, solids, ss, tube, unit, _fn
 import coats
 
+def rim(n, a=.40, sides=(-1, 1)):
+    """n places on a blade's rim (u, b): up one side, round the tip, down the other"""
+    m = max(n // 5, 3); u = np.linspace(a, .975, (n - m) // max(len(sides), 1)); return np.concatenate([u] * len(sides) + [np.full(m, .985)]), np.concatenate([np.full(len(u), float(q)) for q in sides] + [np.linspace(-.85, .85, m)])
 THORNS = lambda t, at: sum(a * (.5 + .5 * np.cos(np.pi * np.clip((t - c) / w, -1, 1))) for c, w, a in at)
 def side(p, sd): return A(p, float) * [1, sd, 1]
 
@@ -23,6 +26,22 @@ class Shrimp:
     def bone(s, n, par, p): s.B[n] = (par, tuple(np.round(A(p, float), 5)))
     def add(s, name, f, n, m, bone, part, **k):
         info = k.pop('info', {}); paint = (lambda P, u, v, g=None: (np.full(P.shape, .5), 0 * u)) if s.coat is None else (lambda P, u, v, g=(0. if k.get('clear') else None): s.coat(part, P, u, v, dict(info, seed=s.seed, glass=g, shrimp=s))); s.S.append(Surface(name, f, n, m, bone, paint, **k))
+
+    def hairs(s, name, bone, root, way, long, bend=(0, 0, 0), jit=.15, r=.0030):
+        """a fringe of bristles; all of them wear one small picture"""
+        if len(root) == 0: return
+        own = not any(type(q) is Hairs for q in s.S); k = len(s.S); paint = (lambda P, u, v: (np.full(P.shape, .5), 0 * u)) if s.coat is None else (lambda P, u, v, g=0.: s.coat('hair', P, u, v, dict(seed=s.seed, glass=g, shrimp=s))); s.S.append(Hairs('hair' if own else name, bristle(root, way, long, bend, jit, s.seed * 100 + k), r, bone, paint, share=None if own else 'hair', seed=k))
+    def fringe(s, name, bone, mid, us, bs, long, bend=(0, 0, 0), jit=.10, lean=None):
+        """bristles along a blade's rim, combed a little toward its tip"""
+        P, out = rim_of(mid, us, bs); s.hairs(name, bone, P - out * .006, out + (0 if lean is None else unit(A(lean, float)) * .6), long, bend, jit)
+
+    def spines(s, name, n, long, lean, us=(.08, .92), vs=(.04, .46), r=.20, keep=None):
+        """rows of stiff thorns over a piece that is there already, each a little off its row; lean = the way they all bend over; vs = the part of the way round that bears them"""
+        q = next((q for q in s.S if q.name == name), None)
+        if q is None or n < 1: return
+        g = np.random.default_rng(s.seed + len(s.S)); wide = q.wide * (vs[1] - vs[0]) * 2 * q.inner / max(q.inner, .5); rows = max(int(round((n * q.high * (us[1] - us[0]) / max(wide, 1e-3)) ** .5)), 1); m = max(n // rows, 1); i, j = np.meshgrid(np.arange(rows), np.arange(m), indexing='ij'); u = us[0] + (us[1] - us[0]) * (i + .5 + g.normal(0, .16, i.shape)) / rows; v = vs[0] + (vs[1] - vs[0]) * (j + .5 + .5 * (i % 2) - .25 + g.normal(0, .12, i.shape)) / m; u, v = np.clip(u.ravel(), 0, 1), np.clip(v.ravel(), 0., .9999)
+        if keep: k = keep(u, v); u, v = u[k], v[k]
+        P, N = outward(q.f, u, v); N = N * (-1 if q.flip else 1); L = long * np.exp(g.normal(0, .22, len(u))); s.S.append(Thorns('thorn' + name, bristle(P - N * long * .08, N + unit(A(lean, float)) * .75, L, unit(A(lean, float)) * .28, .10, s.seed + len(s.S)), L * r * .5, (q, u, v), seed=len(s.S)))
 
     # ---- the armour: cross sections are eggs, open below where the limbs come out
     @staticmethod
@@ -55,47 +74,50 @@ class Shrimp:
     def whip(s, name, sd, line, r, part, par, n=5, share=None, rows=44):
         q = '_l' if sd > 0 else '_r'; c = curve([side(p, sd) for p in line])
         for j in range(n): s.bone('%s%d%s' % (name, j + 1, q), par if j == 0 else '%s%d%s' % (name, j, q), c((j / n) ** 1.25))
-        kn = [(j / n) ** 1.25 for j in range(n)]; s.add(name + q, tube(c, lambda t: r * (.13 + .87 * (1 - t) ** 1.0) * (1 + .35 * np.exp(-(t / .012) ** 2)), None, (0, .3, 1), 2., (.004, .01)), rows, 6, (['%s%d%s' % (name, j + 1, q) for j in range(n)], kn), part, thin=.35, share=share, dens=.22, least=(10, 3), info=dict(long=c.length))
+        kn = [(j / n) ** 1.25 for j in range(n)]; s.add(name + q, tube(c, lambda t: r * (.13 + .87 * (1 - t) ** 1.0) * (1 + .35 * np.exp(-(t / .012) ** 2)), None, (0, .3, 1), 2., (.004, .01)), rows, 6, (['%s%d%s' % (name, j + 1, q) for j in range(n)], kn), part, thin=.35, share=share, dens=.22, least=(10, 3), clear='rod', info=dict(long=c.length))
 
     def make(s):
-        r = s.r; add, bone = s.add, s.bone; bone('root', None, (0, 0, 0)); bone('thorax', 'root', (.35, 0, 1.30)); car = s.carapace(); rings = [s.ring(i) for i in range(6)]; P3 = lambda q: A([q[0], 0, q[1]]); clear = r.get('clear', True); s.plates = [car] + rings
+        r = s.r; hairy = r.get('hairy', 1.); add, bone = s.add, s.bone; bone('root', None, (0, 0, 0)); bone('thorax', 'root', (.35, 0, 1.30)); car = s.carapace(); rings = [s.ring(i) for i in range(6)]; P3 = lambda q: A([q[0], 0, q[1]]); clear = r.get('clear', True); s.plates = [car] + rings
         for i in range(6): p = lerp(s.tT(i), s.tC(i), .75); bone('a%d' % (i + 1), 'a%d' % i if i else 'thorax', P3(p))
         end = s.tC(6.); bone('tail', 'a6', P3(end)); hx = np.linspace(.97, .05, 7); fat = r.get('core', 1.); face = lambda x: 1 - .42 * ss(x, .62, .97)      # the face lies back and is narrow: feeler roots and mouth limbs fill its place
         # soft body, one skin from the face to the tail
         stat = [(x, float(lerp(s.T(x), s.H(x), .52)), float(s.W(x) * face(x)) * .84, float((s.T(x) - s.H(x)) * face(x)) * (.45 if x > .3 else .39) * fat) for x in hx] + [(*s.tC(i), float(s.tW(i)) * .80, float(np.linalg.norm(s.tT(i) - s.tB(i))) * (.44 if i > 2 else .39) * fat) for i in range(1, 7)]; stat = A(stat); cc = curve(np.stack([stat[:, 0], 0 * stat[:, 0], stat[:, 1]], -1)); tt = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(stat[:, :2], axis=0), axis=1))]); tt /= tt[-1]
-        names = ['thorax'] + ['a%d' % i for i in range(1, 7)]; g = np.linspace(0, 1, 600); kn = [0.] + [g[np.argmin(np.linalg.norm(cc(g) - A(s.B[n][1]), axis=1))] for n in names[1:]]; add('core', tube(cc, PchipInterpolator(tt, stat[:, 2]), PchipInterpolator(tt, stat[:, 3]), (0, 0, 1), 2., (.05, .02)), 48, 26, (names, kn), 'core', thin=.3)
+        names = ['thorax'] + ['a%d' % i for i in range(1, 7)]; g = np.linspace(0, 1, 600); kn = [0.] + [g[np.argmin(np.linalg.norm(cc(g) - A(s.B[n][1]), axis=1))] for n in names[1:]]; add('core', tube(cc, PchipInterpolator(tt, stat[:, 2]), PchipInterpolator(tt, stat[:, 3]), (0, 0, 1), 2., (.05, .02)), 48, 26, (names, kn), 'core', thin=.3, dens=.45, clear=clear)
         add('carapace', sheet(car, lambda u, b: .013 + 0 * u, 14, 14, away=(.4, 0, 1.3)), 34, 64, 'thorax', 'carapace', thin=GLASS, dens=1.25, inner=.12, clear=clear)
-        for i in range(6): add('ring%d' % (i + 1), sheet(rings[i], lambda u, b: .016 + 0 * u, 12, 10, away=P3(s.tC(i + .5))), (16, 22, 24, 20, 18, 18)[i], (40, 46, 46, 42, 38, 34)[i], 'a%d' % (i + 1), 'ring', thin=GLASS, dens=1.2, inner=.14, clear=clear, info=dict(i=i, at=r['tail']['rings'][i]['at'], lap=((r['tail']['rings'][i - 1]['at'][1] - r['tail']['rings'][i]['at'][0]) / (r['tail']['rings'][i]['at'][1] - r['tail']['rings'][i]['at'][0]) if i > 1 else .115 if i == 0 else -1., .845 if i == 0 else 2.)))
+        for i in range(6): add('ring%d' % (i + 1), sheet(rings[i], lambda u, b: .016 + 0 * u, 12, 10, away=P3(s.tC(i + .5))), (16, 22, 24, 20, 18, 18)[i], (40, 46, 46, 42, 38, 34)[i], 'a%d' % (i + 1), 'ring', thin=GLASS, dens=1.2, inner=.14, clear=clear, info=dict(i=i, at=r['tail']['rings'][i]['at'], lap=((r['tail']['rings'][i - 1]['at'][1] - r['tail']['rings'][i]['at'][0]) / (r['tail']['rings'][i]['at'][1] - r['tail']['rings'][i]['at'][0]) if i > (1 if r['tail'].get('second_over', True) else 0) else .115 if i == 0 else -1., .845 if i == 0 and r['tail'].get('second_over', True) else 2.)))
+        q = r.get('spines', {}); s.spines('carapace', *q.get('carapace', (0, 0)), (.9, 0, .1), (.03, .93), (.05, .45)); [s.spines('ring%d' % (i + 1), *q.get('ring', (0, 0)), (-.9, 0, .1), (.35, .93), (.06, .44)) for i in range(6)]
         z_ = float(s.T(.96)); add('brow', tube([[.86, 0, z_ - .10], [.98, 0, z_ - .115], [1.07, 0, z_ - .13]], [.13, .125, .06], [.085, .080, .045], (0, 0, 1), 2., (.1, .5)), 10, 18, 'thorax', 'brow', thin=.3)      # between the eyes, under the blade
         # the blade over the brow and its teeth
         o = r['rostrum']; ln = s.at(o['line']); saw = lambda t, at: sum(np.clip((t - c + .055) / .055, 0, 1) * (t <= c) + np.clip(1 - (t - c) / .012, 0, 1) * (t > c) for c in at) * o['tooth'] * (1.1 - .6 * t); up, low = _fn(o['high']), _fn(o['low'])
-        add('rostrum', sheet(leaf(curve([P3(p) for p in ln]), (0, 0, 1), lambda t: low(t) + saw(t, o['teeth_low']), lambda t: up(t) + saw(t, o['teeth_up'])), lambda u, b: .020 * (1 - .55 * u) * (1 - .5 * np.abs(b)), 10, 5), 84, 8, 'thorax', 'rostrum', thin=.6, least=(14, 4))
+        add('rostrum', sheet(leaf(curve([P3(p) for p in ln]), (0, 0, 1), lambda t: low(t) + saw(t, o['teeth_low']), lambda t: up(t) + saw(t, o['teeth_up'])), lambda u, b: .020 * (1 - .55 * u) * (1 - .5 * np.abs(b)), 10, 5), 84, 8, 'thorax', 'rostrum', thin=.6, least=(14, 4), clear='plate')
         # tail fan: telson and two blades a side
         ax = unit(s.tC(6.) - s.tC(5.35)); dr = np.deg2rad(r['fan']['droop']); ax = A([ax[0] * np.cos(dr) + ax[1] * np.sin(dr), 0, ax[1] * np.cos(dr) - ax[0] * -np.sin(dr) * -1]); ax = unit(ax); e3 = P3(end); nrm = unit(A([-ax[2], 0, ax[0]])); nrm = nrm if nrm[2] > 0 else -nrm; L_, w_ = r['fan']['telson']; p0 = e3 - ax * .06 + nrm * .055
-        add('telson', sheet(leaf([p0, p0 + ax * L_ * .5 + nrm * .02, p0 + ax * L_ - nrm * .012], (0, 1, 0), [w_ * 1.05, w_ * 1.1, w_ * .85, w_ * .62, w_ * .30], [w_ * 1.05, w_ * 1.1, w_ * .85, w_ * .62, w_ * .30], camber=.02), lambda u, b: .026 * (1 - .6 * u) * (1 - .4 * b * b), 8, 5), 20, 14, 'tail', 'telson', thin=.4)
+        add('telson', sheet(leaf([p0, p0 + ax * L_ * .5 + nrm * .02, p0 + ax * L_ - nrm * .012], (0, 1, 0), [w_ * 1.05, w_ * 1.1, w_ * .85, w_ * .62, w_ * .30], [w_ * 1.05, w_ * 1.1, w_ * .85, w_ * .62, w_ * .30], camber=.02), lambda u, b: .026 * (1 - .6 * u) * (1 - .4 * b * b), 8, 5), 26, 16, 'tail', 'telson', thin=.4, clear='plate')
         for sd, q in ((1, '_l'), (-1, '_r')):
             sh = (lambda n: None) if sd > 0 else (lambda n: n + '_l')
             for n, lift in (('inner', .012), ('outer', -.022)):
                 L_, w_, yaw = r['fan'][n]; y = np.deg2rad(yaw); d = ax * np.cos(y) + A([0, sd, 0]) * np.sin(y); acr = -ax * np.sin(y) * 1. + A([0, sd, 0]) * np.cos(y) - nrm * {'inner': .16, 'outer': .50}[n]; p0 = e3 + ax * .0 + A([0, sd * .075, 0]) + nrm * lift; bone('fan' + n + q, 'tail', p0); wo = _fn(A([(0, .30), (.2, .72), (.45, .98), (.70, 1.06), (.88, .90), (1, .45)]) * [1, w_]); wi = _fn(A([(0, .30), (.2, .66), (.45, .95), (.72, 1.12), (.90, .98), (1, .45)]) * [1, w_]); lo, hi = (wi, wo)
-                add('fan' + n + q, sheet(leaf([p0, p0 + d * L_ * .5 + nrm * .025, p0 + d * L_ - nrm * .01], acr, lo, hi, camber=.018), lambda u, b: .011 * (1 - .5 * u), 10, 8, face=nrm), 24, 16, 'fan' + n + q, 'fan', thin=lambda u, v, P: .35 + .5 * ss(u, .8, 1.), share=sh('fan' + n), dens=1.2, info=dict(outer=n == 'outer', sd=1))
+                bl = leaf([p0, p0 + d * L_ * .5 + nrm * .025, p0 + d * L_ - nrm * .01], acr, lo, hi, camber=.018); s.fringe('hairfan' + n + q, 'fan' + n + q, bl, *rim(int(84 * hairy), .42), .050, lean=d)
+                add('fan' + n + q, sheet(bl, lambda u, b: .011 * (1 - .5 * u), 10, 8, face=nrm), 24, 16, 'fan' + n + q, 'fan', thin=lambda u, v, P: .35 + .5 * ss(u, .8, 1.), share=sh('fan' + n), dens=1.2, clear='plate', info=dict(outer=n == 'outer', sd=1))
             pr = e3 + A([0, sd * .085, 0]) - nrm * .03; add('fanroot' + q, tube([pr - ax * .10, pr + ax * .02, pr + ax * .12 + A([0, sd * .035, 0])], [.055, .068, .052], [.04, .05, .034], nrm, 2., (.3, .4)), 9, 12, 'tail', 'fan', share=sh('fanroot'), dens=.7, info=dict(root=True))
             # eyes: a short stalk, a ball
             e = r['eye']; e0, e1 = side(e['root'], sd), side(e['at'], sd); rr = e['r']; d = unit(e1 - e0); bone('eye' + q, 'thorax', e0); full = np.linalg.norm(e1 - e0) + rr; h = 1 - 2 * rr / full
             def ball(t, rr=rr, full=full, h=h): x = np.clip((t - h) * full, 0, 2 * rr); return np.where(t < h + .10 * rr / full, 0, np.sqrt(np.clip(rr ** 2 - (x - rr) ** 2, 1e-9, None)))
-            stalk = lambda t, rr=rr, h=h: rr * lerp(*r['eye'].get('stalk', (.40, .66)), ss(t, .3 * h, h + .1)); add('eye' + q, tube([e0, lerp(e0, e1, .5), e1 + d * rr], lambda t, b=ball, k=stalk, h=h, rr=rr, full=full: np.where(t < h + .55 * rr / full, np.maximum(k(t), b(t)), b(t)), None, (0, 0, 1), 2., (.05, 1e-4)), 44, 28, 'eye' + q, 'eye', eye=lambda u, v, h=h, rr=rr, full=full: ss(u, h + .50 * rr / full, h + .62 * rr / full), dens=2.6, least=(8, 7), info=dict(sd=sd, c=e1, r=rr, edge=h + .55 * rr / full))
+            stalk = lambda t, rr=rr, h=h: rr * lerp(*r['eye'].get('stalk', (.40, .66)), ss(t, .3 * h, h + .1)); add('eye' + q, tube([e0, lerp(e0, e1, .5), e1 + d * rr], lambda t, b=ball, k=stalk, h=h, rr=rr, full=full: np.where(t < h + .55 * rr / full, np.maximum(k(t), b(t)), b(t)), None, (0, 0, 1), 2., (.05, 1e-4)), 44, 28, 'eye' + q, 'eye', eye=lambda u, v, h=h, rr=rr, full=full: ss(u, h + .50 * rr / full, h + .62 * rr / full), dens=2.6, least=(8, 7), ball=(e1, d), info=dict(sd=sd, c=e1, r=rr, ax=d, edge=h + .55 * rr / full))
             # first feelers: three pieces, two whips and a short third
             f = r['antennule']; rad = f['r']; nm = ['feeler', 'feelerb', 'feelerc']
-            for j, n, fn, span, L, _ in s.limb('feeler', sd, nm, f['line'], [(rad[j], rad[j + 1]) for j in range(3)], 'feeler'): add(n, fn, (14, 8, 8)[j], 14, n, 'feeler', share=sh(nm[j]), thin=.25, info=dict(span=A(span) / L))
+            for j, n, fn, span, L, _ in s.limb('feeler', sd, nm, f['line'], [(rad[j], rad[j + 1]) for j in range(3)], 'feeler'): add(n, fn, (14, 8, 8)[j], 14, n, 'feeler', share=sh(nm[j]), thin=.25, clear='rod', info=dict(span=A(span) / L))
             for j, w in enumerate(f['whips']): s.whip('whip%s' % 'abc'[j], sd, w['line'], w['r'], 'whip', 'feelerc' + q, 5 if j < 2 else 2, sh('whip%s' % 'abc'[j]), 48 if j < 2 else 12)
             if 'flap' in f:      # the outer whip of some is a painted flag
                 w = f['flap']; bone('flap' + q, 'feelerc' + q, side(w['line'][0], sd)); add('flap' + q, sheet(leaf([side(p, sd) for p in w['line']], side(w['across'], sd), w['lo'], w['hi'], camber=[0, .01, .05, .06, .02], curl=lambda t, sd=sd, w=w: sd * lerp(*w['curl'], t)), lambda u, b: lerp(.022, .009, ss(u, .2, .5)), 12, 8), 28, 20, 'flap' + q, 'flap', thin=lambda u, v, P: .3 + .5 * ss(u, .3, .6), share=sh('flap'), dens=1.1, least=(7, 6))
             # second feelers: foot, broad scale with its thorn, stem, the longest whip
-            f = r['antenna']; a, b = (side(p, sd) for p in f['foot']); bone('horn' + q, 'thorax', a); add('hornfoot' + q, tube([a, lerp(a, b, .5), b + unit(b - a) * .03], [.055, .064, .062, .054], ends=(.3, .3)), 12, 20, 'horn' + q, 'horn', share=sh('hornfoot'), dens=.8)
-            c = f['scale']; w = _fn(c['w']); bone('scale' + q, 'horn' + q, side(c['line'][0], sd)); thorn = lambda t, w=w: w(t) * .80 + .034 * np.clip((t - .70) / .16, 0, 1) * (t < .86) + .034 * np.clip(1 - (t - .86) / .02, 0, 1) * (t >= .86); add('scale' + q, sheet(leaf([side(p, sd) for p in c['line']], (0, 1., .25 * sd), *((w, thorn) if sd > 0 else (thorn, w)), camber=.02), lambda u, b: .013 * (1 - .4 * u), 8, 8, face=(0, 0, 1)), 40, 12, 'scale' + q, 'scale', thin=.65, share=None, least=(12, 5), info=dict(sd=sd))
-            for j, n, fn, span, L, _ in s.limb('hornb', sd, ['hornb', 'hornc'], f['stem'], [(.044, .043), (.040, .030)], 'horn', first='horn' + q): add(n, fn, 9, 14, n, 'horn', share=sh(n[:-2]), dens=.8)
+            f = r['antenna']; a, b = (side(p, sd) for p in f['foot']); bone('horn' + q, 'thorax', a); add('hornfoot' + q, tube([a, lerp(a, b, .5), b + unit(b - a) * .03], A([.055, .064, .062, .054]) * f.get('thick', 1.), ends=(.3, .3)), 12, 20, 'horn' + q, 'horn', share=sh('hornfoot'), dens=.8, clear='rod')
+            c = f['scale']; w = _fn(c['w']); bone('scale' + q, 'horn' + q, side(c['line'][0], sd)); thorn = lambda t, w=w: w(t) * .80 + .034 * np.clip((t - .70) / .16, 0, 1) * (t < .86) + .034 * np.clip(1 - (t - .86) / .02, 0, 1) * (t >= .86); bl = leaf([side(p, sd) for p in c['line']], (0, 1., .25 * sd), *((w, thorn) if sd > 0 else (thorn, w)), camber=.02); s.fringe('hairscale' + q, 'scale' + q, bl, *rim(int(44 * hairy), .30, (-sd,)), .048, lean=bl.curve.d(.8)); add('scale' + q, sheet(bl, lambda u, b: .013 * (1 - .4 * u), 8, 8, face=(0, 0, 1)), 40, 12, 'scale' + q, 'scale', thin=.65, share=None, least=(12, 5), clear='plate', info=dict(sd=sd))
+            for j, n, fn, span, L, _ in s.limb('hornb', sd, ['hornb', 'hornc'], f['stem'], [tuple(f.get('thick', 1.) * q_ for q_ in p_) for p_ in ((.044, .043), (.040, .030))], 'horn', first='horn' + q): add(n, fn, 9, 14, n, 'horn', share=sh(n[:-2]), dens=.8, clear='rod')
             s.whip('whipd', sd, f['whip']['line'], f['whip']['r'], 'whip', 'hornc' + q, 6, sh('whipd'), 64)
             # mouth: folded palps
-            for j, w in enumerate(r['mouth']): n = 'palp%d' % (j + 1); bone(n + q, 'thorax', side(w['line'][0], sd)); add(n + q, tube([side(p, sd) for p in w['line']], w['r'], lambda t, w=w: _fn(w['r'])(t) * w['flat'], (0, 1, 0) if 0 else (.3, 0, 1), 2.1, (.2, .25)), 16, 16, n + q, 'palp', thin=.35, share=sh(n), dens=.7)
+            for j, w in enumerate(r['mouth']):
+                n = 'palp%d' % (j + 1); c = curve([side(p, sd) for p in w['line']]); m = int(20 * hairy); t = np.linspace(.35, .98, m); s.hairs('hair' + n + q, n + q, c(t) + A([0, sd, 0]) * (_fn(w['r'])(t) * .5)[:, None], A([.5, .3 * sd, -.7]), .05, jit=.3); bone(n + q, 'thorax', side(w['line'][0], sd)); add(n + q, tube(c, w['r'], lambda t, w=w: _fn(w['r'])(t) * w['flat'], (.3, 0, 1), 2.1, (.2, .25)), 16, 16, n + q, 'palp', thin=.35, share=sh(n), dens=.7, clear='rod')
             if 'pads' in r:      # first claws of some are three broad pads on an arm
                 w = r['pads']; a, b = side(w['root'], sd), side(w['elbow'], sd); bone('picka' + q, 'thorax', a); add('picka' + q, tube([a, lerp(a, b, .5) + [0, 0, .03], b], w['arm']), 10, 10, 'picka' + q, 'pad', thin=.2, share=sh('picka'), dens=.6, info=dict(j=0))
                 for j, p in enumerate(w['list']): n = 'pick' + 'bcd'[j]; bone(n + q, 'pick' + 'abc'[j] + q, side(p['line'][0], sd)); add(n + q, tube([side(x, sd) for x in p['line']], p['flat'], p['wide'], unit(side(p['up'], sd)), 2., (.42, .46)), 22, 26, n + q, 'pad', thin=.3, share=sh(n), dens=1., info=dict(j=j + 1))
@@ -104,18 +126,19 @@ class Shrimp:
             for key, l in r['limbs'].items():
                 nm = [key + x for x in 'abcd'[:len(l['r'])]]; pts = [A(p, float) for p in l['line']]
                 if key[:3] == 'leg': j_ = s.rng.normal(0, .045, 2); pts[3] = pts[3] + [*j_, 0]; pts[4] = pts[4] + [*j_, 0]
-                for j, n, fn, span, L, (a, b, d) in s.limb(key, sd, nm, pts, l['r'], key):
-                    own = None if key[:3] == 'leg' and False else sh(nm[j]); beads = j in l.get('beads', []); add(n, fn if not beads else (lambda u, v, f=fn: f(u, v)), (12, 10, 12, 10)[j], 12, n, 'limb', share=own, thin=(.5, .6, .65, .75)[j], dens=.8, least=(3, 4), info=dict(key=key, j=j, span=A(span) / L, beads=beads))
+                for j, n, fn, span, L, (a, b, d) in s.limb(key, sd, nm, pts, l['r'], key, stout=bool(l.get('stout'))):
+                    own = None if key[:3] == 'leg' and False else sh(nm[j]); beads = j in l.get('beads', []); add(n, fn if not beads else (lambda u, v, f=fn: f(u, v)), (12, 10, 12, 10)[j], 12, n, 'limb', share=own, thin=(.5, .6, .65, .75)[j], dens=.8, least=(3, 4), clear='rod', info=dict(key=key, j=j, span=A(span) / L, beads=beads))
                     if l.get('pincer') and j == len(l['r']) - 1:      # the finger that moves
-                        r0 = l['r'][j][0]; out = unit(np.cross(d, [0, 1., 0])) * r0; n2 = key + 'e' + q; bone(n2, nm[j - 1] + q, a + out * .9); add(n2, tube([a + out * 1.0 - d * r0 * .5, lerp(a, b, .5) + out * 1.9, b + out * .5], [r0 * .72, r0 * .70, r0 * .45, r0 * .12], ends=(.12, .08)), 9, 9, n2, 'limb', share=sh(key + 'e'), thin=.35, dens=.8, least=(3, 4), info=dict(key=key, j=j, span=A(span) / L, beads=False))
+                        r0 = l['r'][j][0]; out = unit(np.cross(d, [0, 1., 0])) * r0; n2 = key + 'e' + q; bone(n2, nm[j - 1] + q, a + out * .9); add(n2, tube([a + out * 1.0 - d * r0 * .5, lerp(a, b, .5) + out * 1.9, b + out * .5], [r0 * .72, r0 * .70, r0 * .45, r0 * .12], ends=(.12, .08)), 9, 9, n2, 'limb', share=sh(key + 'e'), thin=.35, dens=.8, least=(3, 4), clear='rod', info=dict(key=key, j=j, span=A(span) / L, beads=False))
+                    if key in r.get('spines', {}): s.spines(n, *r['spines'][key], d, (.10, .97), (0., 1.))
                 # hip: two stout pieces out of the breast, between the hems of the back shell
-                h, r0, k2 = side(pts[0], sd), l['r'][0][0], unit(side(pts[1] - pts[0], sd)); inn = side([pts[0][0] - .015, .10, pts[0][2] + .10], sd); add(key + 'hip' + q, tube([inn, lerp(inn, h, .62) - [0, 0, .035], h + k2 * r0 * .9], [r0 * 1.9, r0 * 1.75, r0 * 1.15], ends=(.1, .10), shape=lambda u, a: 1 - .16 * np.exp(-((u - .60) / .05) ** 2)), 11, 14, 'thorax', 'limb', share=sh(key + 'hip'), thin=.25, dens=.7, least=(3, 5), info=dict(key=key, j=-1, span=A([0., 0.]), beads=False))
-                if l.get('brush'):      # the comb of stiff hairs it cleans with
-                    a, b, c_ = (side(p, sd) for p in l['line'][1:4]); 
-                    for j, (x, y) in enumerate(((a, b), (b, c_))): d = unit(y - x); dn = unit(np.cross(d, [0, sd * 1., 0])); dn = dn if dn[0] < 0 else -dn; comb = lambda t: .010 + .050 * np.abs(np.sin(t * np.pi * 17)) ** .8 * np.sin(np.pi * np.clip(t * .9 + .08, 0, 1)); add('brush%d%s' % (j, q), sheet(leaf([x + d * .02, lerp(x, y, .5), y - d * .01], dn, .004, comb), .0025, 8, 6), 68, 4, nm[j + 1] + q, 'brush', thin=.9, dens=.6, far=False, share=sh('brush%d' % j))
+                h, r0, k2 = side(pts[0], sd), l['r'][0][0], unit(side(pts[1] - pts[0], sd)); inn = side([pts[0][0] - .015, .10, pts[0][2] + .10], sd); add(key + 'hip' + q, tube([inn, lerp(inn, h, .62) - [0, 0, .035], h + k2 * r0 * .9], [r0 * 1.9, r0 * 1.75, r0 * 1.15], ends=(.1, .10), shape=lambda u, a: 1 - .16 * np.exp(-((u - .60) / .05) ** 2)), 11, 14, 'thorax', 'limb', share=sh(key + 'hip'), thin=.25, dens=.7, least=(3, 5), clear='rod', info=dict(key=key, j=-1, span=A([0., 0.]), beads=False))
+                if l.get('brush'):      # rows of stiff hairs it cleans with, out of both edges of the last two pieces
+                    for j, (x, y) in enumerate(zip([side(p, sd) for p in pts[1:-1]], [side(p, sd) for p in pts[2:]])): d = unit(y - x); dn = unit(np.cross(d, [0, sd * 1., 0])); m = int(46 * hairy); t = np.tile(np.linspace(.06, .97, m), 2); e = np.repeat([1., -1.], m); w = lerp(*l['r'][j + 1], t); s.hairs('hair%s%d%s' % (key, j, q), nm[j + 1] + q, x + d * (t * np.linalg.norm(y - x))[:, None] + dn * (e * w * .8)[:, None], dn * e[:, None] + d * .55 + A([0, sd * .25, 0]), .062 * (1 - .35 * t), jit=.22)
+                x, y = side(pts[-2], sd), side(pts[-1], sd); d = unit(y - x); m = int(12 * hairy); t = np.linspace(.15, .8, m); w = A([[np.cos(k * 2.4), np.sin(k * 2.4), 0] for k in range(m)]).reshape(-1, 3); s.hairs('hairtip%s%s' % (key, q), nm[len(l['r']) - 1] + q, x + d * (t * np.linalg.norm(y - x))[:, None] + w * l['r'][-1][0] * .6, w + d * 1.4, .034)
             # swimmerets, folded back under the plates
             for i, L_ in enumerate(r['swim']['long']):
-                b0, c0 = s.tB(i + .55), s.tC(i + .55); p0 = side([lerp(c0[0], b0[0], .62), float(s.tW(i + .55)) * .52, lerp(c0[1], b0[1], .62)], sd); d = unit(A([-.62, .02 * sd, -.60])); n = 'swim%d' % (i + 1); bone(n + q, 'a%d' % (i + 1), p0); w = r['swim']['w']; add(n + q, sheet(leaf([p0, p0 + d * L_ * .5 + [.02, 0, 0], p0 + d * L_], (.25, .85 * sd, -.4), [w * .5, w, w * .9, .01], [w * .5, w, w * .9, .01], camber=.012 * sd), .008, 8, 6), 12, 8, n + q, 'swim', thin=.6, share=sh(n), dens=.6)
+                b0, c0 = s.tB(i + .55), s.tC(i + .55); p0 = side([lerp(c0[0], b0[0], .62), float(s.tW(i + .55)) * .52, lerp(c0[1], b0[1], .62)], sd); d = unit(A([-.62, .02 * sd, -.60])); n = 'swim%d' % (i + 1); bone(n + q, 'a%d' % (i + 1), p0); w = r['swim']['w']; bl = leaf([p0, p0 + d * L_ * .5 + [.02, 0, 0], p0 + d * L_], (.25, .85 * sd, -.4), [w * .5, w, w * .9, .01], [w * .5, w, w * .9, .01], camber=.012 * sd); s.fringe('hair' + n + q, n + q, bl, *rim(int(34 * hairy), .30), .055, lean=d); add(n + q, sheet(bl, .008, 8, 6), 12, 8, n + q, 'swim', thin=.6, share=sh(n), dens=.6, clear='plate')
         return s
     def great(s, g, sd, q, sh):
         """claws that are shields: arm, wrist, then a plate as large as the back shell, thorned at the wrist, with a small finger along its lower edge"""
@@ -150,6 +173,6 @@ def main(kind=None):
         m = build(s.S, s.B, R, W, H, k, far=l > 0); V, F, No, Co = m[0], m[1], m[4], m[3]
         if l == 0: solid = V, F; big = sorted(m[7].items(), key=lambda z: -z[1])[:8]
         Co[:, 1] = 1. if a.shape else .16 + .90 * open_sky(V, F, No, *solid, near=.03) ** 1.2
-        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX), 'flesh': rec.get('flesh', [.93, .56, .17])} if len(pics) > 2 else {}))}, pics if l == 0 else ()); sizes.append(len(F))
+        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **({'flesh': rec['flesh']} if 'flesh' in rec else {}), **({'eye': rec['eye']['look']} if 'look' in rec['eye'] else {}))}, pics if l == 0 else ()); sizes.append(len(F))
     print('triangles', sizes, 'bones', len(s.B), 'texels a unit', round(q), big)
 if __name__ == '__main__': main()
