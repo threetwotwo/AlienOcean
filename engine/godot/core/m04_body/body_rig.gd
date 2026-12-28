@@ -3310,7 +3310,7 @@ var _hw_deep := 1.0
 var _hw_seen := false
 var calm_hands := OS.get_environment("AO_GIRL_CALM") != "0"      # (AO_GIRL_CALM=0: as busy as before, for the test)
 const CALM_HZ := Vector2(0.16, 0.42)                # sweeps a second at rest: no slower, no faster
-const CALM_LOW := Vector3(-0.012, -0.072, -0.020)   # m: Gary, 28 Dec: "maybe lower the arms a bit": out, up along her, in front
+const CALM_LOW := Vector3(-0.010, -0.061, -0.017)   # m: Gary, 28 Dec: "maybe lower the arms a bit": out, up along her, in front
 const CALM_ELBOW := 0.03                            # m: ... with her elbows nearer to her sides, else it reads as hands on her hips
 const CALM_SWEEP := 0.14                            # ... and only so much wider than the float's
 const CALM_BACK := 1.5                              # 1/s: ... and how soon they are back on the old clock near the sand

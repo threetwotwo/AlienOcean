@@ -8,7 +8,7 @@
 ##      her outer hand sweeps at least 35 cm out and back past her, the inner one at least 10 cm in before her, both elbows bend at least 50 deg, both palms face their way within 60 deg on average in open water, the
 ##      fingers close for it, no more than a fifth of the turn is gained while her hands are still, and no hand jerks (30 mm out of line in a tick)
 ##   G9 her hands work (Gary 27 Dec: "Her hands and fingers also need to do something when sculling. Right now they are limp"): hanging in open water her palms lie down on the water and tilt to their way like a blade (at
-##      least 0.45 of a palm's width between out and in), no wrist hangs, her fingers are long and open and close; as she turns each wrist swings at least 30 deg, set back for the catch, firm while it presses (trailing at most 4 deg), bent through at the end
+##      least 0.30 of a palm's width between out and in, and at most 0.70: Gary 28 Dec, "the hand and fingers need to scully less, a bit calmer"; it was at least 0.45 and went 0.85), no wrist hangs, her fingers are long and open and close, by 0.20 and more (0.30 before those words); as she turns each wrist swings at least 30 deg, set back for the catch, firm while it presses (trailing at most 4 deg), bent through at the end
 ## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_weight.gd      planted faults: AO_GIRL_WEIGHT=0 (she is carried, main of 26 Dec): G1 and G3 must fail; AO_GIRL_HEFT=0 (she turns
 ##      like a compass needle, main of 27 Dec): G7 must fail; AO_GIRL_SCULL=0 (she turns, her arms only trail): G8 must fail; AO_GIRL_HANDS_WORK=0 (her hands trail behind their wrists): G9 must fail
 extends "res://tools/girl_swim_speed.gd"
@@ -77,7 +77,7 @@ func _physics_process(dt: float) -> bool:
 		var bl := INF; var dn := INF; var hang := -INF; var cl := 0.0; var fan := INF; var lead := INF; var firm := INF
 		for sd in ["L", "R"]:
 			var h: Dictionary = w.work[sd]; bl = minf(bl, h.out / maxf(1.0, h.on) - h.come / maxf(1.0, h.cn)); dn = minf(dn, h.down / maxf(1.0, h.n)); hang = maxf(hang, h.bend.y); cl = maxf(cl, h.curl / maxf(1.0, h.n)); fan = minf(fan, h.apart.y - h.apart.x); lead = minf(lead, h.turn.y - h.turn.x); firm = minf(firm, h.firm / maxf(1.0, h.fn))
-		_say(bl >= 0.45 and dn >= 0.70 and hang <= 12.0 and cl <= 0.25 and fan >= 0.30 and lead >= 30.0 and firm >= -4.0, "G9 %d deg aside: holding herself in place each palm lies %.2f down on the water and tilts by %.2f between the way out and the way in, wrists hang %d deg at most, fingers bent %.2f and opening by %.2f; turning, her wrists swing %d deg from the catch to the flick and while they press trail by %d deg (4)" % [w.deg, dn, bl, roundi(hang), cl, fan, clampi(roundi(lead), 0, 180), roundi(-firm)])
+		_say(bl >= 0.30 and bl <= 0.70 and dn >= 0.70 and hang <= 12.0 and cl <= 0.25 and fan >= 0.20 and lead >= 30.0 and firm >= -4.0, "G9 %d deg aside: holding herself in place each palm lies %.2f down on the water and tilts by %.2f between the way out and the way in, wrists hang %d deg at most, fingers bent %.2f and opening by %.2f; turning, her wrists swing %d deg from the catch to the flick and while they press trail by %d deg (4)" % [w.deg, dn, bl, roundi(hang), cl, fan, clampi(roundi(lead), 0, 180), roundi(-firm)])
 	print("girl weight: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
 	return true
 
