@@ -1,7 +1,7 @@
 """The knitted panel under each arm as a piece of cloth of its own (28 Dec 2026, seen in the garden: its ribs ran in zigzags as soon as an arm reached forward; Gary, on a ring all round the armhole: "Yes, but without the ring").
 What was wrong: the panel was drawn on the cloth as it lies in the made pose, crumpled under a hanging arm; there a few texels of the sheet became centimetres of cloth when she reached out. Here it is cut out, laid flat as
 it lies on average over all the arm positions of shoulder_poses.npz, and gets a strip of its own on the sheet: round the armhole along the strip, from trunk to sleeve across it. Its ribs are straight lines there.
-panels() gives what sheet.py needs: which triangles, their new corners, and for every corner w (across, -1 .. 1), how far round from the lowest point (radians), how fast w and that rise (1/m; the second along the rib's own way) and which way a rib runs."""
+panels() gives what sheet.py needs: which triangles, their new corners, and for every corner w (across, -1 .. 1), how far round from the lowest point (radians), how fast w and that rise (1/m; the second along the rib's own way) where all this is known (1; elsewhere and on top of the shoulder, where the way round begins anew, 0), and which way a rib runs."""
 import numpy as np
 from scipy.sparse import csr_matrix, diags
 from scipy.sparse.linalg import splu
@@ -37,6 +37,6 @@ def panels(M, I, joints, bones, arm, suit, file):      # arm: how much of each p
             E1, E2 = Q[q][T[:, 1]] - Q[q][T[:, 0]], Q[q][T[:, 2]] - Q[q][T[:, 0]]; nn = np.cross(E1, E2) * out_; g = ((w[T][:, 1] - w[T][:, 0])[:, None] * np.cross(E2, nn) + (w[T][:, 2] - w[T][:, 0])[:, None] * np.cross(nn, E1)) * out_; o = np.cross(unit(g), unit(nn)) * np.linalg.norm(nn, axis=1)[:, None]; on = np.sign(np.median(((d[:, 1:2] * np.cross(E2, nn) + d[:, 2:] * np.cross(nn, E1)) * out_ * o).sum(1))) if q == 0 else on; s = np.zeros((n, 3)); [np.add.at(s, T[:, k], o) for k in range(3)]
             run += np.einsum("ni,nij->nj", s, np.linalg.inv(X[q][:, :3]))
         m = np.abs(w) < .5; tm = m[T].all(1); wide = np.average(1 / np.maximum(np.linalg.norm(gw[tm], axis=1), 1), weights=area[tm]); long_ = 2 * np.pi * np.average(1 / np.maximum(np.linalg.norm(gr[tm], axis=1), 1), weights=area[tm]); print("  ", round(long_ * 1000), "mm round, half breadth", round(wide * 1000), "mm")
-        back = np.full(len(V), -1); back[:] = at[key]; data = np.zeros((len(V), 4)); data[:, 0] = np.where(arm[:, side] < .5, -9, 9); k = back >= 0; data[k] = np.c_[w, r, fast, slow * on][back[k]]; top = k & (np.abs(data[:, 1]) > FAR * 1.3); data[top, 0] = -9; way = np.zeros((len(V), 3)); way[k] = run[back[k]]; way = unit(way - N * (way * N).sum(1)[:, None])      # on top of the shoulder, where the way round begins anew, there is no panel
+        back = at[key]; k = (back >= 0) & (np.abs(r[back]) < FAR * 1.3); data = np.zeros((len(V), 5)); data[k] = np.c_[w, r, fast, slow * on, np.ones(n)][back[k]]; way = np.zeros((len(V), 3)); way[k] = run[back[k]]; way = unit(way - N * (way * N).sum(1)[:, None])
         out.append(dict(tri=tri[pick], round=r[T[pick]][:, :1] + d[pick], across=w[T[pick]], data=data, run=way, long=long_, wide=wide))
     return out
