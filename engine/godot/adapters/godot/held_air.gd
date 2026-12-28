@@ -1,6 +1,6 @@
 ## The air that goes down with her 0.3.0 (bubble thread, 28 Dec 2026). A part of her that has been out of the water takes its own air down with it: small silver beads in her hair and on her suit.
 ## Nothing here has a time of its own. A bead sits as long as the cloth holds it, creeps uphill to the next spot, joins what sits there, and goes when it has a reason:
-##   grown too big for its hold: it lets go and rises.  Torn off by a stroke: a big one bursts, a small one is carried off.  Left over and small: it soaks away.
+##   grown too big for its hold: a big one in her hair bursts, any other lets go and rises.  Torn off by a stroke: the same.  Left over and small: it soaks away.
 ## Gary, 28 Dec: "Dive bubbles can stick to her, but for not too long and should pop in a satisfying way/sequence", "Pop or disappear or rise up"; on 0.2.0, which gave each its beat: "Bubbles seem a bit big to me", "way to scripted".
 ## The hold: a wet spot loses its grip on air as the water creeps under it (FADE). Against it: the bead's lift, with the square of its size, most where the cloth faces up (under her arms it is caught), and the water that streams past.
 ## A pop: the bead swells, bursts, and throws five droplets of air out along the cloth (look/bubble.gdshader, kind 1.4, COLOR.a = how far the pop has got); what is left rises as an ordinary small bubble.
@@ -21,8 +21,10 @@ const CREEP := 3.2           # times a second a bead looks for a higher spot
 const CREEP_V := 0.17        # m/s it creeps at
 const NEAR := 0.07           # m to the next spot at most
 const SOAK := 1.7            # s after which what is left over soaks away
-const POP := 0.42            # s a pop lasts; it bursts at BURST of it
+const POP := 0.40            # s a pop lasts; it bursts at BURST of it
 const BURST := 0.3
+const SPLASH := 0.30         # s after it went under in which the splash hides a pop: what goes then just rises
+const ALONE := 0.08          # s between two pops: they push the water about, and what is loose near by goes whole; and one at a time is one the eye can follow
 enum { POPS, VANISHES, RISES }
 
 var bub: Bubbles
@@ -38,7 +40,7 @@ var near: Array = []; var to := PackedInt32Array(); var k_ := PackedFloat32Array
 var left := PackedFloat64Array(); var way := PackedInt32Array()                                       # when its bead began to go (-1: it sits), and how
 var face := PackedVector3Array(); var rest := PackedVector3Array()                                    # which way the cloth faces there now; where the place is as she was made
 var now_at := PackedVector3Array(); var tick_at := PackedVector3Array()
-var ways := [0, 0, 0]; var joined := 0                                                                # how many went each way, how many joined another (tests)
+var popped := -INF; var ways := [0, 0, 0]; var joined := 0                                                                # how many went each way, how many joined another (tests)
 var held := 0; var shown := 0; var used_us := 0; var let_go := 0
 var _t := 0.0; var _wet := true; var _drawn := false; var _know := false
 
@@ -137,7 +139,7 @@ func _step(dt: float, t: float, wy: float, indoors: bool) -> void:
 		var v := (now_at[i] - was[i]) / dt if not first else fast
 		if left[i] >= 0.0: _going(i, t, dt, v); continue
 		var age := t - since[i]; var big := rad[i] / HOLD_MM; var lift := big * big * (0.35 + 0.65 * maxf(face[i].y, 0.0)); var pull := big * v.length_squared() / (FLOW * FLOW)
-		if lift + pull > hold[i] * exp(-age / FADE): _go(i, t, v, POPS if rad[i] > 6.8 or pull > lift and rad[i] > 7.0 else RISES)
+		if lift + pull > hold[i] * exp(-age / FADE): _go(i, t, v, POPS if rad[i] > 5.0 and lock[i] >= 0 and age > SPLASH and t - popped > ALONE else RISES)
 		elif age > SOAK * (0.7 + 0.4 * seed_[i]): _go(i, t, v, VANISHES)
 		elif to[i] >= 0: _creep(i, dt)
 		elif rng.randf() < CREEP * dt: _look(i)
@@ -146,12 +148,16 @@ func _step(dt: float, t: float, wy: float, indoors: bool) -> void:
 
 func _go(i: int, t: float, v: Vector3, how: int) -> void:
 	ways[how] += 1; let_go += 1
+	if how == POPS: popped = t
 	if how == RISES: bub.emit(_at(i), v.limit_length(4.0) * 0.9 + face[i] * 0.16, rad[i], t, NAN, -1, "held"); rad[i] = 0.0; to[i] = -1
 	else: left[i] = t; way[i] = how
 
 func _going(i: int, t: float, dt: float, v: Vector3) -> void:
 	var p := _pop(i, t)
-	if way[i] == POPS and p >= BURST and p - dt / POP < BURST: bub.emit(_at(i) + face[i] * 0.005, v.limit_length(4.0) * 0.7 + face[i] * 0.08, rad[i] * bub.rng.randf_range(0.45, 0.65), t, NAN, -1, "held")
+	if way[i] == POPS and p >= BURST and p - dt / POP < BURST:      # what was one bubble is a pinch of fizz and one small bubble
+		var c := _at(i) + face[i] * 0.008; var go := v.limit_length(4.0) * 0.9 + face[i] * 0.12
+		bub.froth(c, go, bub.rng.randf_range(0.022, 0.030), bub.rng.randf_range(0.9, 1.2), bub.rng.randf_range(0.28, 0.40), t, "held_pop", 0.2, 2.0, 0.0)
+		bub.emit(c, go, rad[i] * bub.rng.randf_range(0.45, 0.65), t, NAN, -1, "held")
 	if p >= 1.0: rad[i] = 0.0; left[i] = -1.0; to[i] = -1
 
 func _pop(i: int, t: float) -> float: return clampf((t - left[i]) / (POP if way[i] == POPS else 0.6), 0.0, 1.0) if left[i] >= 0.0 else 0.0

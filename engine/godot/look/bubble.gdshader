@@ -273,14 +273,14 @@ void vertex() {
 	float skin_k = 1.0, flash = 0.0;
 	if (clings) {
 		v0 = vec3(0.0); float k = UV2.x, h = fract(seed * 17.3 + k * 0.618), g = fract(seed * 91.7 + k * 0.7549);
-		float pop = COLOR.a, fly = 1.0 - exp(-4.5 * max(pop - 0.3, 0.0)), a1 = a0; vec3 e = normalize(cross(wall, vec3(0.31, 0.2, 0.93)));      // pop: it swells, at .3 it bursts, and its skin flies off as five droplets
+		float pop = COLOR.a, fly = 1.0 - exp(-9.0 * max(pop - 0.3, 0.0)), a1 = a0; vec3 e = normalize(cross(wall, vec3(0.31, 0.2, 0.93)));      // pop: it swells, at .3 it bursts, and its skin flies off as five droplets
 		if (k > 0.5 && pop <= 0.3) {      // its company: a big one has two, a small one one, beside it and never grown into it
 			float an = TAU * h, d = a0 * mix(1.5, 2.1, g); p0 += (e * cos(an) + cross(wall, e) * sin(an)) * d - wall * a0 * 0.4; a0 *= k > (a0 > 0.012 ? 2.5 : 1.5) ? 0.0 : mix(0.42, 0.26, g); seed = h;
 		} else if (COLOR.b < 0.5) a0 *= k < 0.5 ? 1.0 - smoothstep(0.1, 0.8, pop) : 0.0;
 		else {      // the show of a pop is that of a bead of 9 mm at least: a small one must still be seen to go from 2 m away
 			float b1 = max(a1, 0.009);
-			if (k < 0.5) { a0 = pop > 0.3 ? b1 * (1.35 + 2.7 * fly) : mix(a1, b1 * 1.35, smoothstep(0.0, 0.3, pop)); skin_k = pop > 0.3 ? 1.0 - smoothstep(0.42, 0.75, pop) : 1.0; flash = pop > 0.3 ? 1.1 : smoothstep(0.1, 0.3, pop); p0 += wall * a0 * 0.3 * flash; }      // it swells and brightens, then its skin goes out as a ring
-			else { float an = TAU * (k / 5.0 + seed) + 1.9 * h; p0 += (e * cos(an) + cross(wall, e) * sin(an)) * b1 * (1.0 + 7.0 * fly * mix(0.55, 1.3, g)) + wall * b1 * 3.0 * fly + vec3(0.0, b1 * 6.0 * fly * fly, 0.0); a0 = b1 * mix(0.36, 0.72, h * h) * (1.0 - smoothstep(0.7, 1.0, pop)); flash = 1.0 - smoothstep(0.4, 0.8, pop); }
+			if (k < 0.5) { a0 = pop > 0.3 ? b1 * (1.6 + 2.0 * fly) : mix(a1, b1 * 1.6, smoothstep(0.0, 0.3, pop)); skin_k = pop > 0.3 ? 1.0 - smoothstep(0.42, 0.68, pop) : 1.0; flash = pop > 0.3 ? 1.1 : smoothstep(0.1, 0.3, pop); p0 += wall * a0 * 0.3 * flash; }      // it swells and brightens, then its skin goes out as a ring
+			else { float an = TAU * (k / 5.0 + seed) + 1.9 * h; p0 += (e * cos(an) + cross(wall, e) * sin(an)) * b1 * (1.0 + 7.5 * fly * mix(0.5, 1.4, g)) + wall * b1 * 4.0 * fly; a0 = b1 * mix(0.46, 0.92, h * h) * (1.0 - smoothstep(0.45, 1.0, pop)); flash = 1.0; }
 		}
 	}
 	float t = now - t0;
@@ -455,7 +455,9 @@ void fragment() {
 		float op = max(1.0 - tr, 1e-3);
 		ALBEDO = max((L * bright_k * v_tr / op + v_glow * place_speck(v_c)) * water_exposure, vec3(0.0));
 		if (big_v > 5.0) {      // a bead that has just burst (kind 1.4): only the ring of its skin is left, as bright as the crown of a bubble
-			float edge = length(cross(v, v_c - cam)) / v_A; float ring = smoothstep(0.58, 0.82, edge) * (1.0 - smoothstep(0.93, 1.0, edge));
+			vec3 out_ = (cam + dot(v_c - cam, v) * v - v_c) / v_A, sx = normalize(cross(v, vec3(0.13, 0.98, 0.15))); float edge = length(out_), an = atan(dot(out_, cross(sx, v)), dot(out_, sx)) + v_lump.w;
+			float torn = 0.5 + 0.32 * sin(2.0 * an) + 0.26 * sin(3.0 * an + 1.7) + 0.16 * sin(7.0 * an);      // the skin tears: rags of it, thick here and gone there, never a drawn circle
+			float ring = smoothstep(mix(0.90, 0.52, clamp(torn, 0.0, 1.0)), 0.92, edge) * (1.0 - smoothstep(0.95, 1.0, edge)) * smoothstep(0.30, 0.52, torn);
 			ALBEDO = max((veil(v, vec3(0.0, 1.0, 0.0), v_z) * bright_k * 8.0 * v_tr + v_glow * place_speck(v_c)) * water_exposure, vec3(0.0)); ALPHA = cov * v_alpha * ring; if (ALPHA < 0.004) discard;
 		} else ALPHA = cov * v_alpha * op;
 	}
