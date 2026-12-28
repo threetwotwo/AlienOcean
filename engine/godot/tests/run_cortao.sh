@@ -24,7 +24,7 @@ if CORTAO_FAULT_GHOST=1 $X "$G" --path . --rendering-driver vulkan --script res:
 if CORTAO_FAULT_EDGE=1 $X "$G" --path . --rendering-driver vulkan --script res://tools/cortao_check.gd -- "$OUT" --fault edge >/dev/null 2>&1; then echo "CORTAO PLANTED FAULT edge NOT CAUGHT"; rc=1; else echo "CORTAO planted fault edge caught"; fi
 "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd 2>&1 | grep -E "^(PASS|FAIL)|GATE" || true
 "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd >/dev/null 2>&1 || rc=1
-for f in noinc nodepth fixed comment; do      # caught = the gate names the planted shader (a red gate alone would also exit 1)
+for f in noinc nodepth fixed comment shared; do      # caught = the gate names the planted shader (a red gate alone would also exit 1)
   if "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd -- --fault $f 2>/dev/null | grep -q "FAIL G1.*<planted"; then echo "screen AO gate planted fault $f caught"; else echo "SCREEN AO GATE PLANTED FAULT $f NOT CAUGHT"; rc=1; fi
 done
 echo "-- cortao, facing from Godot's buffer (AO_CORTAO_NORMALS=1), as before 23 Dec"

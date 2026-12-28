@@ -4,13 +4,27 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Fish eyes: an eye that sits in the face, not a lens laid on it (27 Dec, faces thread; Gary: "eyes need an upgrade, not just the look, but their surrounding tissue/base", "Careful of straying too far from finding Nemo art style")
-- What you will see once a fish is packed again: soft skin lies in over the ball, a little brow above and next to nothing below, with a small corner toward the snout; the iris is narrower and sits a little low; round it runs a ring in the skin's own colour, so a dark face bar runs on to the iris instead of stopping at a round glass. Nothing changes in the game before a pack is made and shown.
-- THE SKIN (`cage/near.py` orbit_skin, ORBIT_*): the close mesh's skin is raised and drawn in round each eye, more above than below (one height all round was a rubber ring). Record eye.soft: 1 = as on living fish, 0 = none.
-- THE RING (`blender/export_glb.py` socket_ring, extras eye.dome.socket_ring; shader eye_ring): the coat's colour at 24 turns round the rim, in the pigment and the warm shade the skin beside it has. The glass's milk and mirror lie quieter over it. Record paint.eye.look.socket still says one colour instead.
-- THE IRIS (`ao_style.py` iris_share 0.96 to 0.80, living ones 0.65 to 0.8; record paint.eye.look.share): it ends sooner and lies lower (shader EYE_LOW); the pupil keeps the size read off the living fish.
-- LIDS: the upper one goes over the lower one, and a lifted brow no longer stands up as two horns from the front (LID_LIFT, LID_LEAN).
-- `tools/fish_close.gd`: AO_CLOSE_HEAD takes how far the lids are shut as its eighth number. Test: `tests/test_orbit_skin.py`. Looked at on six fish: clownfish, snapper, surgeonfish, batfish, butterflyfish, foxface.
+## Six fish in the film's hand, with eyes that sit in the face (28 Dec, fish maker thread; Gary: "Careful of straying too far from finding Nemo art style", "I think eyes need an upgrade, not just the look, but their surrounding tissue/base", then "Yes, all six" and, for the eyes, "Yes, all fish")
+- What you will see: the squirrelfish under the calm garden's roof are a deeper, cleaner red, with yellow side fins that grow from behind the gill cover. The convict surgeonfish and the freckled hawkfish are redrawn the same way. Three new fish are ready for places to cast: longfin batfish (`batfish`), threadfin butterflyfish (`butterflyfish`), foxface (`foxface`).
+- THE COAT: one deep colour owns each area, a scale is a shade of its own ground, the back is darker than the belly, the face is plain skin (`film_coat` in plans/handover/handlib.py, after `wear`).
+- THE EYES: the faces thread's method, see its entry. A fish packed before 28 Dec keeps its old eyes until it is packed again: the Moorish idol, the triggerfish and the five close fish follow, each shown first.
+- Packs: acanthurus_triostegus_nemo r3, sargocentron_spiniferum_nemo r2, paracirrhites_forsteri_nemo r2, platax_teira_nemo r1, chaetodon_auriga_nemo r1, siganus_vulpinus_nemo r1, all _dec28; the first three supersede r2_dec26, r1_dec26, r1_dec26.
+- Still rough: a small notch in the lower edge of the squirrelfish's gill cover; faint pastel clouds in the batfish's back fin; white bellies come out very bright in the garden. Not seen on the Mac.
+
+## The ship keeps its scars, in degrees of damage (28 Dec, ships thread; Gary: "Use them together for varying degrees of damage", "How about other parts of the ship")
+- What you will see: where she bumps the ship into rock, it keeps a mark for good. A light touch only scuffs the yellow paint, a hard knock chips it, a crash tears it open down to bare metal; more knocks at one place make it worse. Dragging along a rock leaves scratches, fine when slow, deep when fast. Every part outside can be marked: lamps, engines, arch, tanks, belly, back, tail. The tail fin and rubber only turn pale. The glass stays clear. Fresh marks are pale with the reef's lime, which the sea washes off. After 600 knocks 2 % of the coat has lost much; when all 48 places are taken, a crash takes the place of the faintest scuff.
+- How, cost and test: engine/godot/CHANGELOG.md.
+
+## The sun's rays take less work (28 Dec, god rays thread; asked by the speed thread: 2.0 to 2.6 ms a frame on the Mac in the calm garden)
+- What you will see: nothing new. The rays in the garden's light are the same picture (0.07 of 255 apart on average, at most 31 at single points).
+- HOW (`look/god_rays.gdshaderinc` 1.6.0): of all that a look at the light at the surface worked out, only its place changes from look to look; the rest is now worked out once for a stretch of the ray. And at most five looks a stretch, was eight: their streaks keep 93 % of an exact sum's strength toward the sun and 81 % from the side (82 before).
+- Checks: `tests/test_god_rays.gd` all green. Not timed on the Mac yet.
+
+## The garden's sea fans and whips swing with the water (28 Dec, garden picture thread; Gary's card on the first film: "Yes, but calmer"; on the calmer film, 28 Dec: "Yes, put them in")
+- What you will see: the sea fans and sea whips of the calm garden nod slowly with the swell, from the foot up. Until now they stood still while grass, soft corals and fish moved. They go about half as far as in the first film.
+- How: the bending was built on 26 Dec and stayed off, because a swinging net lost its fine edges; that was mended the same day (`tests/test_sway_clock.gd`). A place now asks for it with a number, "fans_swing" in its scene.json: 0 = still, 1 = as far as the water carries them, .5 = the garden.
+- Calmer the right way (`look/water_sway.gdshaderinc`, sway_give): a stiffer fan alone would have lost the long slow swell and kept the quick waves, a tremble. Every part of the movement is halved, so it stays as slow and smooth.
+- Rough still: the finest twigs of a moving fan are a little softer than those of a still one. Not checked: Gary's Mac, and how it looks while swimming.
 
 ## A pair of Moorish idols lives in the calm garden (28 Dec, ecosystem thread; Gary's card "Yes, put them in")
 - What you will see: on the sunny right shoulder of the lilac hill two Moorish idols pick in seven cracks, turn about, and between two of them hang in the open water beside the hill, tall fins against the blue. Come softly and one crosses before you while its mate waits behind it; rush, and both go round behind the hill and come back when you are gone.
@@ -172,6 +186,20 @@ day the milestone was reached.
 - A belly fin's foot of flesh is its fin's colour by its upper edge (`cage/near_fins.py` FOOT_GOES): a sergeant major's belly fins stood on a white stump. A gill cover keeps its place when the skin behind it is drawn in (`cage/near.py` _drawn tells the two sides apart by the way along the skin): half the cover had been pulled in under itself, and the body's skin came out through its lower edge.
 - `SunMap.held_time` and AO_CLOSE_SUN hold the garden's gaps of sun still, so that two pictures can be compared.
 
+
+## Fish eyes: an eye that sits in the face, not a lens laid on it (27 Dec, faces thread; Gary: "eyes need an upgrade, not just the look, but their surrounding tissue/base", "Careful of straying too far from finding Nemo art style")
+- What you will see once a fish is packed again: soft skin lies in over the ball, a little brow above and next to nothing below, with a small corner toward the snout; the iris is narrower and sits a little low; round it runs a ring in the skin's own colour, so a dark face bar runs on to the iris instead of stopping at a round glass. Nothing changes in the game before a pack is made and shown.
+- THE SKIN (`cage/near.py` orbit_skin, ORBIT_*): the close mesh's skin is raised and drawn in round each eye, more above than below (one height all round was a rubber ring). Record eye.soft: 1 = as on living fish, 0 = none.
+- THE RING (`blender/export_glb.py` socket_ring, extras eye.dome.socket_ring; shader eye_ring): the coat's colour at 24 turns round the rim, in the pigment and the warm shade the skin beside it has. The glass's milk and mirror lie quieter over it. Record paint.eye.look.socket still says one colour instead.
+- THE IRIS (`ao_style.py` iris_share 0.96 to 0.80, living ones 0.65 to 0.8; record paint.eye.look.share): it ends sooner and lies lower (shader EYE_LOW); the pupil keeps the size read off the living fish.
+- LIDS: the upper one goes over the lower one, and a lifted brow no longer stands up as two horns from the front (LID_LIFT, LID_LEAN).
+- `tools/fish_close.gd`: AO_CLOSE_HEAD takes how far the lids are shut as its eighth number. Test: `tests/test_orbit_skin.py`. Looked at on six fish: clownfish, snapper, surgeonfish, batfish, butterflyfish, foxface.
+
+## Fish faces: no black cut at the gill, a jack's jaw plate (27 Dec, faces thread)
+- What you will see once the close fish are packed again: a clownfish breathes without a black line flashing in its white band; a bluefin trevally's jaw plate reads from the side again.
+- Gill (`cage/near.py` UNDER_COVER 0.009 to 0.016, UNDER_FROM 0.032 to 0.045): the body's skin runs further in under the gill cover, so a deep breath uncovers skin, not the dark inside. Dark seen on a full breath, clownfish: from the side 1187 to 17, from a little behind 4561 to 340 (pixels of one measured picture); less on sergeant major and trevally too.
+- Jaw plate (`face.py`): record mouth.plate_edge = how deep the fold is where the plate slides under the cheek (1 = as before; trevally 1.7: at 2.5 its front was a dark stroke over the lips, a second mouth).
+- `tools/fish_close.gd`: view `gill`, the gill opening from a little behind.
 ## The small ship is a new ship: the observer, with a fish tail and a clear view ahead (27 Dec, ships thread; Gary: "chassis obstructs the view when driving", "just the front part of the ship, between the flashlights", "maybe a seamoth type kind of chassis", "figure out how the engines should work/steer and how the flashlight would work too with the ball. one unified system", "10/10 glass"; he picked "3: Fish tail", then "Refine the tail to make it less angular, softer shapes", "raise bar as high as you can")
 - What you will see: a glass ball held by one leaning yellow arch; at each side one axle carries an engine and a lamp; behind, a short strong body that ends in a sea green fish tail with yellow ribs; two white water tanks as feet. Nothing stands between the lamps: from her seat the ship covers none of the view ahead.
 - ONE SYSTEM, `core/m09_vessel/ship_body.gd`: where she looks the lamps go first (nine tenths of the way in 0.2 s), what her hands ask the engines answer (they tip up, down and backwards, the outer one pushes harder in a turn), and the tail lies into the turn like a rudder, moved by two rams one can see. Every part has weight: nothing jumps, the tail runs past a little.
@@ -331,6 +359,7 @@ day the milestone was reached.
 - Gill (`cage/near.py` UNDER_COVER 0.009 to 0.016, UNDER_FROM 0.032 to 0.045): the body's skin runs further in under the gill cover, so a deep breath uncovers skin, not the dark inside. Dark seen on a full breath, clownfish: from the side 1187 to 17, from a little behind 4561 to 340 (pixels of one measured picture); less on sergeant major and trevally too.
 - Jaw plate (`face.py`): record mouth.plate_edge = how deep the fold is where the plate slides under the cheek (1 = as before; trevally 1.7: at 2.5 its front was a dark stroke over the lips, a second mouth).
 - `tools/fish_close.gd`: view `gill`, the gill opening from a little behind.
+
 
 ## A new Grandmother stands in the Coral Trees (27 Dec, giant coral tree thread; Gary: "Much better", then yes to putting her in)
 - What you will see: the hollow giant by the gate is a new tree. Her old wood is violet, young gold and apricot strands climb it, her crown stands in separate clouds of small heads, and small blue-green polyps line the tall hollow and light it. You swim in at one door and out at the other, or up her chimney into the crown. By night her tips glow, with a few specks on the wood. The water of the place is clearer.
