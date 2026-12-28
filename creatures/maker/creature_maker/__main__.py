@@ -13,6 +13,7 @@
   blockout OUT --record RECORD.json [--no-glb]                 OUT -> blockout.json + fish_blockout.glb: ellipsoid chain + fin plates,
                                                               the full export's rig, swim clips and collision (motion tests before detail)
   blockoutboard OUT RECORD_DIR... [--no-glb]                  a blockout of every record + board_blockout.json + side/top sheet
+  stable CREATURES_DIR                                        what keeps each finished pack from being stable (made.py): one line a fish
   ship OUT ENGINE_SPECIES_DIR [--lock ASSETS_LOCK]            copy fish*.glb to the engine folder and list them in assets.lock.json
 """
 import sys, os, subprocess
@@ -64,6 +65,9 @@ def main(argv):
         lock = args[args.index('--lock') + 1] if '--lock' in args else None
         for r in ship(args[0], args[1], lock): print(r)
         return 0
+    if cmd == 'stable':
+        from .made import stable
+        res = stable(args[0]); [print(f'{n:34s}', '; '.join(v) or 'stable') for n, v in res.items()]; print(f'{sum(not v for v in res.values())} of {len(res)} stable'); return 0
     if cmd == 'blockout':
         from .blockout import blockout
         rp = args[args.index('--record') + 1]; blockout(rp, args[0])

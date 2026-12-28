@@ -34,7 +34,7 @@ import tempfile
 import numpy as np
 from PIL import Image
 from .. import ao_style
-from . import outline
+from . import iris_marks, outline
 from ..record import EYE_PUPIL, hex_rgb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -161,6 +161,7 @@ def iris_maps(EY, uv, n, ST=None):
     info['hole'] = [round(float(v), 4) for v in own]
     if ST: info['foil'] = foil(EY, ST); info['point'] = look.get('point'); info['catch'] = look.get('catch')      # (the light's radius and softness, eye radii: one glint on every species read as one recipe, blind judge 25 Dec)
     if ST: col = styled_iris(col, EY, uv, x, y, s, ST, form_); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
+    col = iris_marks.grown(col, float(uv['pupil']), own, look.get('marks'), str(EY.get('species') or '')); info['lip'] = float(look.get('lip') or 0.0)
     tint = LENS_TINT * hole / max(float(hole.max()), 1e-6) + (1 - LENS_TINT)
     dark = (0.6 if ST else 1.0) * PUPIL_PAINT * hole[None, None] + tint[None, None] * lens_glow(x, y, uv.get('lens_r', uv['pupil']))[..., None]
     pig = col @ np.array([0.2126, 0.7152, 0.0722])                            # the iris's own pigment, before pupil and eyeball are laid in
@@ -329,7 +330,7 @@ def bake(out, res, C=None, log=None):
     uv = dict(C['eyes'][0]['uv'], edge_in=min(e['uv'].get('edge_in', 1.0) for e in C['eyes']))        # one map for both eyes: the smaller shell's edge
     if all('rim_in' in e['uv'] for e in C['eyes']): uv.update(rim_in=min(e['uv']['rim_in'] for e in C['eyes']), rim_out=max(e['uv']['rim_out'] for e in C['eyes']))     # and both skin edges
     ST = (ao_style.from_cage(C) or {}).get('eye')      # the style's own values for the eye, None = the record's
-    base, nrm, orm, info = iris_maps(C['eye'], uv, n, ST)
+    base, nrm, orm, info = iris_maps(dict(C['eye'], species=C.get('species')), uv, n, ST)
     crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])), ST)
     u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(_srgb8(base)).save(os.path.join(out, 'eye_base.png'))
