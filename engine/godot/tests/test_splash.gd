@@ -35,13 +35,13 @@ func _highest(s: SeaTouch, kinds := [0, 1, 3, 4]) -> float:
 	var hi := 0.0
 	for q in s.log:
 		if not int(q.kind) in kinds: continue
-		for j in SplashFlight.EACH: var d := SplashFlight.drop(q.slot, q, j); if d.v.y > 0.0 and d.r > 0.002: var t := 0.0; while t < 1.2: hi = maxf(hi, SplashFlight.fly(d.p, d.v, d.k, t).y); t += 0.04
+		for j in SplashFlight.EACH: var d := SplashFlight.drop(q, j); if d.v.y > 0.0 and d.r > 0.002: var t := 0.0; while t < 1.2: hi = maxf(hi, SplashFlight.fly(d.p, d.v, d.k, t).y); t += 0.04
 	return hi
 func _drops(s: SeaTouch) -> int: return s.log.filter(func(q): return q.kind != 4).size() * SplashFlight.EACH
 ## the rim's height round one splash, twelve ways
 func _rim(s: SeaTouch) -> PackedFloat32Array:
 	var o := PackedFloat32Array(); o.resize(12)
-	for q in s.log: if q.kind == 0: for j in SplashFlight.EACH: var d := SplashFlight.drop(q.slot, q, j); if d.v.y > 0.0: var k := int(fposmod(atan2(d.v.z, d.v.x), TAU) / TAU * 12.0) % 12; o[k] = maxf(o[k], d.v.y * d.v.y / 19.62)
+	for q in s.log: if q.kind == 0: for j in SplashFlight.EACH: var d := SplashFlight.drop(q, j); if d.v.y > 0.0: var k := int(fposmod(atan2(d.v.z, d.v.x), TAU) / TAU * 12.0) % 12; o[k] = maxf(o[k], d.v.y * d.v.y / 19.62)
 	return o
 
 func _initialize() -> void:
@@ -57,7 +57,7 @@ func _run() -> void:
 		worst = maxf(worst, best); off_time = maxf(off_time, absf(q.at.y))
 	_say("SP4", worst < 0.03 and off_time < 1e-3 and s.log.size() > 20, "%d rows of her dive, the farthest %.1f cm from a part in the surface" % [s.log.size(), worst * 100.0 if worst < INF else 999.0])
 	var under := 0; var n := 0; var g_worst := 0.0
-	for q in s.log: for j in SplashFlight.EACH: var d := SplashFlight.drop(q.slot, q, j); n += 1; var land := SplashFlight.lands(d, 0.0); if land < 3.0: g_worst = maxf(g_worst, absf(SplashFlight.fly(d.p, d.v, d.k, land).y)); under += 1
+	for q in s.log: for j in SplashFlight.EACH: var d := SplashFlight.drop(q, j); n += 1; var land := SplashFlight.lands(d, 0.0); if land < 3.0: g_worst = maxf(g_worst, absf(SplashFlight.fly(d.p, d.v, d.k, land).y)); under += 1
 	_say("SP4", under > n / 2 and g_worst < 0.02, "%d of %d drops come down again; where one lands is known to %.1f mm" % [under, n, g_worst * 1000.0])
 	s.free()
 	# SP5: size follows speed

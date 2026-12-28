@@ -3,10 +3,13 @@
 // Thrown water 0.1.0 (bubble and splash thread, 28 Dec 2026): one list of places where a body broke the surface (adapters/godot/sea_touch.gd _throw), one row each:
 //   0: x, still level y, z, when (s)      1: the body's own speed there (m/s), the radius of the ring of contact m
 //   2: how fast the water leaves (m/s), its rise over the level (rad), a drop's radius m, kind (0 going in, 1 coming out, 2 running off, 3 along the top, 4 the jet after)
-//   3: the row before it of the same part (-1 none; for kind 2 instead: how high over the water it left, m), the part's own number, the way it leans to (rad), how much (0..1)
+//   3: the row before it of the same part (-1 none; for kind 2 instead: how high over the water it left, m), the part's own number (its sixteenths: which row of this dive), the way it leans to (rad), how much (0..1)
 // Everything below hangs on the row and a number alone, so nothing is simulated, and the game's side (core/m40_splash/splash_flight.gd) works out the same drop.
 uniform sampler2D rows : filter_nearest;
 uniform float now = 0.0;             // the game's clock, on the rows' own zero
+uniform int newest = 0;               // the last row written: only the rows still flying are drawn, the newest first (SeaTouch.flush)
+const int ROWS = 256;                 // SeaTouch.ROWS
+int row_no(int i) { return (newest - i + ROWS) % ROWS; }
 struct Row { vec3 at; float t0; vec3 v; float r; float u; float rise; float drop; float kind; float before; float who; float lean; float bias; };
 Row row_of(int i) {
 	vec4 a = texelFetch(rows, ivec2(0, i), 0), b = texelFetch(rows, ivec2(1, i), 0), c = texelFetch(rows, ivec2(2, i), 0), d = texelFetch(rows, ivec2(3, i), 0);

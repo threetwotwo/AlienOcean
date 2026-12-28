@@ -15,8 +15,8 @@ varying flat vec3 v_d;               // the sun on the picture, seen from its mi
 varying vec4 v_q;                    // place on it x, y; m over the water there
 
 void vertex() {
-	int e = INSTANCE_ID / EACH, j = INSTANCE_ID - e * EACH; Row q = row_of(e); float t = now - q.t0; v_a = vec4(0.0); v_b = vec4(0.0); v_c = vec4(0.0); v_d = vec3(0.0); v_q = vec4(0.0); POSITION = vec4(2.0, 2.0, 2.0, 1.0);
-	uint s = uint(e) * 131u + uint(q.who) * 7u, u = uint(j);
+	int e = INSTANCE_ID / EACH, j = INSTANCE_ID - e * EACH; e = row_no(e); Row q = row_of(e); float t = now - q.t0; v_a = vec4(0.0); v_b = vec4(0.0); v_c = vec4(0.0); v_d = vec3(0.0); v_q = vec4(0.0); POSITION = vec4(2.0, 2.0, 2.0, 1.0);
+	uint s = uint(q.who * 16.0 + 0.5) * 131u, u = uint(j);
 	if (t >= 0.0 && t < 2.5 && q.u > 0.0) {
 		bool off = q.kind > 1.5 && q.kind < 2.5, clot = j % 3 == 0 && !(off && q.r < 0.2); float h1 = sp_rnd(s, u), h2 = sp_rnd(s, u + 64u), h3 = sp_rnd(s, u + 128u), h4 = sp_rnd(s, u + 192u), h5 = sp_rnd(s, u + 256u);
 		float a = 6.2831853 * (float(j) + h1) / float(EACH); if (!off) a = sp_gather(a, q, clot ? 0.55 : 0.35); float f = sp_finger(a, q);

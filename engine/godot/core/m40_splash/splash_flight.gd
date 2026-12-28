@@ -13,14 +13,14 @@ static func wave(a: float, n: int, who: int) -> float:
 	var x := fposmod(a / TAU, 1.0) * n; var i := floori(x); var f := x - i; f = f * f * (3.0 - 2.0 * f)
 	return lerpf(rnd(who, i), rnd(who, (i + 1) % n), f)
 static func finger(a: float, q: Dictionary) -> float:
-	var w: int = q.who; var big := wave(a, 4, w); var mid := wave(a + 0.7, 9, w + 77); var fine := wave(a, 23, w + 191)
+	var w := int(q.who); var big := wave(a, 4, w); var mid := wave(a + 0.7, 9, w + 77); var fine := wave(a, 23, w + 191)
 	return (0.30 + 0.62 * big * big + 0.42 * mid * mid + 0.24 * fine * fine) * (1.0 + float(q.bias) * cos(a - float(q.lean)))
 static func gather(a: float, q: Dictionary, by: float) -> float: return a + clampf((finger(a + 0.16, q) - finger(a - 0.16, q)) * by, -0.30, 0.30)
 static func fly(p: Vector3, v: Vector3, k: float, t: float) -> Vector3: var e := (1.0 - exp(-k * t)) / k; var w := Vector3(0, -9.81 / k, 0); return p + (v - w) * e + w * t
 
-## drop j of row e: where it starts, its speed, the drag's rate, its radius, is it a clot
-static func drop(e: int, q: Dictionary, j: int) -> Dictionary:
-	var s: int = e * 131 + int(q.who) * 7; var h1 := rnd(s, j); var h2 := rnd(s, j + 64); var h3 := rnd(s, j + 128); var h4 := rnd(s, j + 192); var h5 := rnd(s, j + 256)
+## drop j of a row: where it starts, its speed, the drag's rate, its radius, is it a clot
+static func drop(q: Dictionary, j: int) -> Dictionary:
+	var s := int(q.who * 16.0 + 0.5) * 131; var h1 := rnd(s, j); var h2 := rnd(s, j + 64); var h3 := rnd(s, j + 128); var h4 := rnd(s, j + 192); var h5 := rnd(s, j + 256)
 	var off: bool = q.kind == 2; var clot: bool = j % 3 == 0 and not (off and q.r < 0.2); var a := TAU * (j + h1) / EACH; if not off: a = gather(a, q, 0.55 if clot else 0.35)
 	var f := finger(a, q)
 	var rise: float = q.rise + (h3 - 0.5) * 0.5; var sp: float = q.u * f * (0.55 + 0.45 * h2 if clot else 0.70 + 0.62 * h2 * h2); var d := Vector3(cos(a), 0, sin(a))

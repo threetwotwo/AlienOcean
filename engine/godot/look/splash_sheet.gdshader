@@ -12,7 +12,7 @@ vec3 at_row(Row q, float a, float t) {
 	float f = sp_finger(a, q); vec3 d = sp_dir(a), v = q.v * 0.40 + q.u * f * (cos(q.rise) * d + vec3(0.0, sin(q.rise), 0.0)); return sp_fly(q.at + d * q.r, v, 0.9, t);
 }
 void vertex() {
-	Row q = row_of(INSTANCE_ID); POSITION = vec4(2.0, 2.0, 2.0, 1.0); v_l = vec4(0.0); v_s = vec4(0.0); v_w = vec3(0.0); v_n = vec2(0.0); float t = now - q.t0;
+	Row q = row_of(row_no(INSTANCE_ID)); POSITION = vec4(2.0, 2.0, 2.0, 1.0); v_l = vec4(0.0); v_s = vec4(0.0); v_w = vec3(0.0); v_n = vec2(0.0); float t = now - q.t0;
 	bool whole = q.kind < 1.5 || (q.kind > 2.5 && q.kind < 3.5);
 	if (whole && CAMERA_POSITION_WORLD.y > q.at.y && q.before >= 0.0 && t >= 0.0 && q.u > 0.0) {
 		Row b = row_of(int(q.before)); float tb = now - b.t0, stand = 0.10 + 0.55 * sqrt(q.r); if (t < stand * 1.6 && tb >= t) {

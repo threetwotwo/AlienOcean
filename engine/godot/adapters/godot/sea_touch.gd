@@ -24,7 +24,7 @@ var log_on := false; var log: Array = []      # tests: every row
 var touch_us := 0.0          # the last tick's cost, all bodies
 var t_ := 0.0; var zero := 0.0
 var _bodies := {}            # id -> its parts: places, radii, volumes, speeds, how wet, what of them the pool has (_new_body)
-var _slot := 0; var _img := Image.create(4, ROWS, false, Image.FORMAT_RGBAF); var _tex: ImageTexture; var _new := false
+var _slot := 0; var _when := PackedFloat64Array(); var _fly := 0; var _img := Image.create(4, ROWS, false, Image.FORMAT_RGBAF); var _tex: ImageTexture; var _new := false
 var _drops: MultiMeshInstance3D; var _sheet: MultiMeshInstance3D; var _mats: Array = []
 var _land: Array = []        # [when, where, radius, how much white, dimple m]
 var _later: Array = []       # rows still to come (the jet)
@@ -39,8 +39,8 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("sea_touch_at", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); rs.global_shader_parameter_add("sea_touch_at2", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 
 func _init() -> void:
-	name = "SeaTouch"; rng.seed = 0x5ea; declare_globals(); pool = TouchPool.new(); _tex = ImageTexture.create_from_image(_img)
-	_drops = _many(QuadMesh.new(), ROWS * EACH, "res://look/splash_drops.gdshader", 4); _sheet = _many(_ring(72, 3), ROWS, "res://look/splash_sheet.gdshader", 3)
+	name = "SeaTouch"; rng.seed = 0x5ea; _when.resize(ROWS); declare_globals(); pool = TouchPool.new(); _tex = ImageTexture.create_from_image(_img)
+	_drops = _many(QuadMesh.new(), ROWS * EACH, "res://look/splash_drops.gdshader", 4); _sheet = _many(_ring(64, 2), ROWS, "res://look/splash_sheet.gdshader", 3)
 	now = self
 
 func _many(mesh: Mesh, n: int, shader: String, prio: int) -> MultiMeshInstance3D:
@@ -85,9 +85,9 @@ func gone(id: String) -> void: _bodies.erase(id)
 
 func _new_body(p: PackedVector3Array, r: PackedFloat32Array, vol: PackedFloat32Array, water_y: Callable) -> Dictionary:
 	var n := p.size(); var all := 0.0; for x in vol: all += x
-	_who = (_who + 1) % 97; var b := {"p": p.duplicate(), "r": r, "vol": vol, "n": 0, "size": pow(all * 0.2387, 1.0 / 3.0), "v": PackedVector3Array(), "y": PackedFloat32Array(), "wet": PackedFloat32Array(), "row": PackedInt32Array(), "row_t": PackedFloat64Array(), "who": PackedInt32Array(), "open": PackedFloat32Array(),
+	_who = (_who + 1) % 97; var b := {"p": p.duplicate(), "r": r, "vol": vol, "n": 0, "size": pow(all * 0.2387, 1.0 / 3.0), "v": PackedVector3Array(), "y": PackedFloat32Array(), "wet": PackedFloat32Array(), "row": PackedInt32Array(), "row_t": PackedFloat64Array(), "who": PackedInt32Array(), "open": PackedFloat32Array(), "nth": PackedInt32Array(),
 		"fed": [], "hole": 0.0, "hole_at": Vector3.ZERO, "hole_t": -INF, "hole_r": 0.0, "hole_u": 0.0, "in_at": Vector3.ZERO, "in_t": -INF, "in_r": 0.0, "in_i": -1}
-	for k in ["v", "y", "wet", "row", "row_t", "who", "open"]: b[k].resize(n)
+	for k in ["v", "y", "wet", "row", "row_t", "who", "open", "nth"]: b[k].resize(n)
 	for i in n: b.y[i] = water_y.call(p[i].x, p[i].z); b.wet[i] = 1.0 if p[i].y < b.y[i] else 0.0; b.row_t[i] = -INF; b.who[i] = (_who * 41 + i * 13) % 4096; b.fed.append(Vector4.ZERO); _settle(b, i)
 	return b
 
@@ -99,12 +99,12 @@ func _settle(b: Dictionary, i: int) -> void: b.fed[i] = _load(b, i)
 
 ## going in: the wetted edge runs out over the ball at dc/dt (Wagner: c = sqrt(3 R h)), so the first water is thin, fast and low, the last slow, thick and steep
 func _goes_in(b: Dictionary, i: int, was: Vector3, v: Vector3, U: float, s0: float, s1: float, wy: float, dt: float, t: float, flat: float) -> void:
-	var R: float = b.r[i]; if t - b.row_t[i] > 0.12: b.who[i] = (b.who[i] + 1009) % 4096; b.open[i] = _opened(b, i, was, t)      # a new dive has its own fingers
+	var R: float = b.r[i]; if t - b.row_t[i] > 0.12: b.who[i] = (b.who[i] + 1009) % 4096; b.nth[i] = 0; b.open[i] = _opened(b, i, was, t)      # a new dive has its own fingers
 	var fit: float = b.open[i] * R / (R + 0.05); var h0 := R - s0; var h1 := R - s1
 	for k in STEPS:      # one row at each of the same few depths, whenever in the tick it is passed: the same splash at any pace of the game
 		var h := (k + 0.5) * 2.0 * R / STEPS; if h <= h0 or h > h1: continue
 		var f := (h - h0) / (h1 - h0); var s := R - h; var a := sqrt(maxf(R * R - s * s, 0.0)); var c := minf(sqrt(3.0 * R * h), 1.25 * R)
-		var run := U * 0.5 * sqrt(3.0 * R / maxf(h, 0.08 * R)); var u := minf(1.05 * run + 0.30 * U, 2.4 * U) * clampf((U - FAST) / 1.0, 0.25, 1.0) * fit; var rise := lerpf(0.55, 1.28, smoothstep(0.1 * R, 1.3 * R, h))
+		var run := U * 0.5 * sqrt(3.0 * R / maxf(h, 0.08 * R)); var u := minf(1.05 * run + 0.30 * U, 2.0 * U) * clampf((U - FAST) / 1.0, 0.25, 1.0) * fit; var rise := lerpf(0.55, 1.28, smoothstep(0.1 * R, 1.3 * R, h))
 		var at := was.lerp(was + v * dt, f); at.y = wy; var bias := clampf(0.55 * flat / maxf(U, 0.5), 0.0, 0.75)
 		_throw(b, i, at, t - dt * (1.0 - f), Vector3(v.x, 0.0, v.z), maxf(c, a), u, rise, 0,      # (it goes on with the body, not down with it)
 			 atan2(v.z, v.x), bias)
@@ -120,7 +120,7 @@ func _opened(b: Dictionary, i: int, at: Vector3, t: float) -> float:
 
 ## coming out: it lifts a skin of water with it, that tears and falls back; the rest runs off (_run_off)
 func _comes_out(b: Dictionary, i: int, was: Vector3, v: Vector3, up: float, s0: float, s1: float, wy: float, dt: float, t: float) -> void:
-	var R: float = b.r[i]; if t - b.row_t[i] > 0.12: b.who[i] = (b.who[i] + 1009) % 4096
+	var R: float = b.r[i]; if t - b.row_t[i] > 0.12: b.who[i] = (b.who[i] + 1009) % 4096; b.nth[i] = 0
 	for k in range(STEPS - 1, -1, -1):
 		var h := (k + 0.5) * 2.0 * R / STEPS; if h >= R - s0 or h < R - s1: continue
 		var f := (R - s0 - h) / (s1 - s0); var s := R - h; var at := was.lerp(was + v * dt, f); at.y = wy
@@ -152,26 +152,26 @@ func _along(b: Dictionary, i: int, p: Vector3, v: Vector3, s: float, wy: float, 
 func _closes(b: Dictionary, t: float) -> void:
 	var r: float = b.hole_r; var u: float = b.hole_u; var vol: float = b.hole; b.hole = 0.0; b.hole_r = 0.0; b.hole_u = 0.0; if u < 2.2: return
 	var wait := 1.5 * sqrt(2.0 * r / 9.81); var up := minf(0.80 * u, 1.9 * sqrt(9.81 * 2.0 * r) + 1.0)
-	for k in 5: _later.append({"t": t + wait + k * 0.03 + rng.randf() * 0.02, "at": b.hole_at + Vector3(rng.randfn(), 0, rng.randfn()) * 0.35 * r, "v": Vector3(rng.randfn(), 0, rng.randfn()) * 0.5, "r": r * rng.randf_range(0.25, 0.6), "u": up * rng.randf_range(0.55, 1.1) * (1.0 - 0.12 * k), "rise": rng.randf_range(1.2, 1.45), "who": rng.randi() % 4096})
+	for k in 5: _later.append({"t": t + wait + k * 0.03 + rng.randf() * 0.02, "at": b.hole_at + Vector3(rng.randfn(), 0, rng.randfn()) * 0.35 * r, "v": Vector3(rng.randfn(), 0, rng.randfn()) * 0.5, "r": r * rng.randf_range(0.25, 0.6), "u": up * rng.randf_range(0.55, 1.1) * (1.0 - 0.12 * k), "rise": rng.randf_range(1.2, 1.45), "who": rng.randi() % 4096 + k / 16.0})
 	_later.append({"t": t + wait, "add": vol * 0.5, "at": b.hole_at, "r": r})
 
 func _throw(b: Dictionary, i: int, at: Vector3, t: float, v: Vector3, r: float, u: float, rise: float, kind: int, lean := 0.0, bias := 0.0, wet := 1.0, y := INF) -> void:
 	if u < 0.12: return
 	var last: int = b.row[i] if t - b.row_t[i] < 0.06 and b.row_t[i] > -INF and kind != 2 else -1
-	var q := {"at": at, "t": t, "v": v, "r": r, "u": u, "rise": rise, "drop": (0.0022 + 0.010 * minf(b.r[i], 0.6)) * (0.8 if kind == 2 else 1.0) * lerpf(0.5, 1.0, wet), "kind": kind, "before": last if kind != 2 else at.y - y, "who": b.who[i], "lean": lean, "bias": bias}
-	var e := _put(q, y); if kind != 2: b.row[i] = e; b.row_t[i] = t
+	var q := {"at": at, "t": t, "v": v, "r": r, "u": u, "rise": rise, "drop": (0.0022 + 0.010 * minf(b.r[i], 0.6)) * (0.8 if kind == 2 else 1.0) * lerpf(0.5, 1.0, wet), "kind": kind, "before": last if kind != 2 else at.y - y, "who": b.who[i] + (b.nth[i] % 16) / 16.0, "lean": lean, "bias": bias}
+	b.nth[i] += 1; var e := _put(q, y); if kind != 2: b.row[i] = e; b.row_t[i] = t
 
 func _put(q: Dictionary, y := INF) -> int:
-	touched(q.t); var e := _slot; _slot = (_slot + 1) % ROWS; thrown += 1; _new = true; _flying = maxf(_flying, q.t + 2.5); var at: Vector3 = q.at
+	touched(q.t); var e := _slot; _slot = (_slot + 1) % ROWS; thrown += 1; _new = true; _when[e] = q.t; _fly = mini(_fly + 1, ROWS); _flying = maxf(_flying, q.t + 2.5); var at: Vector3 = q.at
 	_img.set_pixel(0, e, Color(at.x, at.y, at.z, q.t - zero)); _img.set_pixel(1, e, Color(q.v.x, q.v.y, q.v.z, q.r)); _img.set_pixel(2, e, Color(q.u, q.rise, q.drop, q.kind)); _img.set_pixel(3, e, Color(q.before, q.who, q.lean, q.bias))
 	if log_on: q.slot = e; log.append(q)
-	if _marks.size() < 200: _marks.append([e, q, y if is_finite(y) else at.y])
+	if _marks.size() < 200: _marks.append([q, y if is_finite(y) else at.y])
 	return e
 
 ## where one or two of a row's drops come down: a dimple with its own small ring, and white where it was a clot (a few rows a tick: they are in the air long enough)
 var _marks: Array = []
 func _mark(m: Array) -> void:
-	var q: Dictionary = m[1]; var level: float = m[2]; var j: int = rng.randi() % 8 * 3 + (0 if rng.randf() < 0.5 and q.kind != 2 else 1); var d := SplashFlight.drop(m[0], q, j); var s := SplashFlight.lands(d, level); if s > 3.0: return
+	var q: Dictionary = m[0]; var level: float = m[1]; var j: int = rng.randi() % 8 * 3 + (0 if rng.randf() < 0.5 and q.kind != 2 else 1); var d := SplashFlight.drop(q, j); var s := SplashFlight.lands(d, level); if s > 3.0: return
 	var w := SplashFlight.fly(d.p, d.v, d.k, s); w.y = level; _land.append([q.t + s, w, 0.05 + 1.3 * d.r if d.clot else 0.032, clampf(6.0 * d.r, 0.05, 0.5) if d.clot else 0.0, clampf(1.1 * d.r, 0.003, 0.016)])
 
 ## after every body has moved: once a tick
@@ -193,7 +193,7 @@ var _dt := 0.0
 func flush() -> void:
 	if not _named and pool.ready_ok: _named = true; RenderingServer.global_shader_parameter_set("sea_touch_top", pool.top); RenderingServer.global_shader_parameter_set("sea_touch_white", pool.white)      # (once, while the place loads: handing a picture over anew costs every material that reads it)
 	var stay := t_ < until; if stay != awake: _wake(stay)
-	if _warm > 0 and not awake: _warm -= 1; _drops.visible = _warm > 0; _sheet.visible = _warm > 0      # (drawn with nothing in them while the place loads: their programs are built then, not at her first splash)
+	if _warm > 0 and not awake: _warm -= 1; _drops.multimesh.visible_instance_count = EACH; _sheet.multimesh.visible_instance_count = 1; _drops.visible = _warm > 0; _sheet.visible = _warm > 0      # (drawn with nothing in them while the place loads: their programs are built then, not at her first splash)
 	if not awake: _dimples.clear(); _whites.clear(); _hollows.clear(); _dt = 0.0; return
 	_follow()
 	for id in _bodies:
@@ -207,7 +207,10 @@ func flush() -> void:
 	for q in _dimples: pool.dimple(q[0], q[1], q[2])
 	_dimples.clear(); _whites.clear(); _hollows.clear(); if _dt > 0.0: pool.step(minf(_dt, 0.05)); _dt = 0.0
 	if _new: _tex.update(_img); _new = false
-	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; if flying: for m: ShaderMaterial in _mats: m.set_shader_parameter("now", t_ - zero)
+	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; if not flying: _fly = 0; return
+	while _fly > 0 and _when[posmod(_slot - _fly, ROWS)] < t_ - 2.5: _fly -= 1
+	_drops.multimesh.visible_instance_count = _fly * EACH; _sheet.multimesh.visible_instance_count = _fly
+	for m: ShaderMaterial in _mats: m.set_shader_parameter("now", t_ - zero); m.set_shader_parameter("newest", posmod(_slot - 1, ROWS))
 
 func _wake(on: bool) -> void:
 	awake = on; OwnShafts.touch(on)
