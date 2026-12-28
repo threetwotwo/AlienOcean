@@ -1,4 +1,4 @@
-## Sand that answers, in the game 0.1.0 (28 Dec 2026, sand thread). A GameRoot plug, there only with AO_SAND_MARKS=1: gives the sand of the place that stands to the marks (adapters/godot/sand_marks.gd) as soon as it
+## Sand that answers, in the game 0.1.0 (28 Dec 2026, sand thread). A GameRoot plug, AO_SAND_MARKS=0 leaves it out: gives the sand of the place that stands to the marks (adapters/godot/sand_marks.gd) as soon as it
 ## is laid (every GroundSplit's pieces: lagoon, garden, grey places), and tells them who touches it: her, and the crabs and shrimps near the eye.
 class_name SandPlug
 extends Node

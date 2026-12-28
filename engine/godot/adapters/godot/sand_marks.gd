@@ -5,19 +5,19 @@
 ##   blow(p, dir, r, pit, lifted)      water digs a pit and lifts sand that comes down again: a jet, a feeding strike, a landing
 ## The sand is worked out in tiles of 0.6 m that stand still in the world (look/sand_marks_step.gdshader); 32 at most, the oldest is smoothed away for a new one. What is drawn is
 ## a fine piece of ground 0.3 m wide wherever something was touched (look/sand_marks.gdshaderinc says why the floor needs no hole). Untouched sand: nothing worked out, nothing drawn.
-## Off unless AO_SAND_MARKS=1. Use: join(floor mesh, its material) for each sand; prepare() while the place loads; tick(dt) once a tick.
+## In the game since 28 Dec 2026 (Gary's card: "Yes, put it in"); AO_SAND_MARKS=0 = off, for a speed test. Use: join(floor mesh, its material) for each sand; prepare() while the place loads; tick(dt) once a tick.
 class_name SandMarks
 extends Node3D
 
 static var FACES := bool(ProjectSettings.get_setting("physics/jolt_physics_3d/queries/enable_ray_cast_face_index", false))
-static var ON := OS.get_environment("AO_SAND_MARKS") == "1"
+static var ON := OS.get_environment("AO_SAND_MARKS") != "0"
 const ATLAS := Vector2i(2048, 1024); const COLS := 8; const ROWS := 4; const TILE := 256; const GUTTER := 8; const CELL := 0.0025; const REST := 32; const REST_M := 0.0375      # look/sand_marks_layout.gdshaderinc
 const TILE_M := 0.6; const BLOCK := 0.3; const SLOTS := 32; const MOST := 32
 const AWAKE_S := 2.5         # s after the last touch until the sand lies still
 const BEAT_S := 0.5          # s between two steps of healing
 const LIFE_S := 720.0        # s after the last touch: then nothing is left to see
 const GO_S := 3.0            # s a tile takes to be smoothed away
-const RAYS := 36             # floor samples a tick at most (about a quarter of a millisecond)
+const RAYS := 24             # floor samples a tick at most (under a quarter of a millisecond)
 const NEAR_M := 1.6          # m: nearer blocks are drawn at 6 mm, the others at 19
 const SPREAD_M := 0.06      # m round all that was touched in a tile that is worked out with it: as far as pushed sand and a slumping rim get
 const REACH := 0.07          # m round a touch that is drawn with it
