@@ -4,6 +4,7 @@
 - What you will see and why: the project's CHANGELOG.md.
 - "film_top" in a light file (level or room; `adapters/godot/agx_effect.gd` film_top, `world_root.gd` LEVEL_WATER): how bright a light ends at white. Left out = FILM_TOP 5, open sunlit sand. `tests/test_film_room.gd` reads each place's own.
 - `tools/blockout/sand_shore.py` (new): bends a cave's sand by a hand's breadth where it meets nearly level stone. `tools/blockout/mesh_to_raw.gd` (new): baked meshes back to the raw files the Python tools read. Store canyons_r25.
+- `look/rock_surface.gdshader` WIDE_HOLES (a level's "ledges": "other": "holes", metres): the line of sight goes down into the tile's pits; a program of its own, only the First Cave's rock carries it. `tools/blockout/stone_eaten.py` makes pitted_c.png (alpha = how high the stone stands) and pitted_n.png.
 - `AO_PARTS_OFF=ledges,forest`: the view without all that the canyon wall brought, its corals too (for the Mac run).
 
 ## 0.6.0-dev (28 Dec 2026, garden picture thread): one sunlit group in each view of the calm garden
