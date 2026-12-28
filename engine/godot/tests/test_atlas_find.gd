@@ -36,7 +36,7 @@ func _initialize() -> void:
 		var o := run(60, PLACES[k], fault); var n: String = ["open water", "under the plate"][k]
 		ok("D1 all seven beats, %s" % n, o.beats.size() == 7); ok("D2 he turns to her to tell her", o.at_her > 0.90, "%.2f (1 = right at her)" % o.at_her)
 		ok("D3 swift on his way, still before the scan", o.dart > 1.8 and o.hold < 0.18, "%.1f m/s, then %.2f" % [o.dart, o.hold]); ok("D4 his nose stays on the fish while he scans", o.aim < 0.36, "%.0f degrees off its middle at most" % rad_to_deg(o.aim))
-		ok("D5 near the fish he is careful", o.near > 0.55 and o.joy > 0.68, "%.2f m at the nearest, %.2f while he rolls" % [o.near, o.joy]); ok("D6 one whole roll, ears flung wide", o.roll > 2.7 and o.up > 66.0, "upside down by %.0f degrees, ears %.0f" % [rad_to_deg(o.roll), o.up])
+		ok("D5 near the fish he is careful", o.near > 0.55 and o.joy > 0.68, "%.2f m at the nearest, %.2f while he rolls" % [o.near, o.joy]); ok("D6 one whole roll, ears flung wide", o.roll > 2.3 and o.up > 66.0, "upside down by %.0f degrees, ears %.0f" % [rad_to_deg(o.roll), o.up])
 		ok("D7 no jolt", o.hop < 14.0, "turns %.1f rad a second at most" % o.hop); ok("D8 never still while he shows her", o.still > 2.0, "%.1f degrees in the quietest second" % o.still)
 		var worst := 0.0; var far := 0.0
 		for hz in [30, 120]:

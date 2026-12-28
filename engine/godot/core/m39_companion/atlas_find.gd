@@ -47,7 +47,7 @@ func _tick(fish: Dictionary, her: Vector3) -> void:
 		NOTICE:      # the start back is over in a fifth of a second, then nothing moves
 			goal = _from - to_f * 0.075 + Vector3.UP * 0.025; w = 17.0; e = [Vector2(70, -10), Vector2(62, -10) if t > 0.11 else _b[1]]; ew = 24.0; ed = 0.55; lid = Vector2(0, 0); turn = 13.0
 		TELL:
-			var hop := sin(PI * clampf((t - 0.14) / 0.28, 0.0, 1.0)) + 0.6 * sin(PI * clampf((t - 0.44) / 0.24, 0.0, 1.0)); goal = _from + Vector3.UP * 0.11 * hop; w = 19.0; damp = 0.8; turn = 15.0
+			var hop := sin(PI * clampf((t - 0.14) / 0.28, 0.0, 1.0)) + 0.6 * sin(PI * clampf((t - 0.44) / 0.24, 0.0, 1.0)); goal = _from + Vector3.UP * 0.11 * hop; w = 19.0; damp = 0.8; turn = 13.5
 			on = her if t < 0.50 else f; e = [Vector2(56, 0), Vector2(56, 0)]; ew = 20.0; lid = Vector2(1, 3)
 		DART:
 			var back := 0.10 * sin(PI * clampf(t / 0.24, 0.0, 1.0)); var k := _bow(clampf((t - 0.14) / 0.72, 0.0, 1.0)); var side := to_f.cross(Vector3.UP).normalized(); var mid := (_from + _place) * 0.5 + (bow if bow.is_finite() else side * 0.22 + Vector3.UP * 0.20)
@@ -59,7 +59,7 @@ func _tick(fish: Dictionary, her: Vector3) -> void:
 			scan = u; on = f + (fish.head as Vector3) * fish.long * (0.5 - u); goal = _place + (fish.head as Vector3) * fish.long * (0.5 - u) * 0.5; w = 8.0; damp = 1.0; ew = 9.0; ed = 0.9
 			e = [Vector2(lerpf(38, 66, u), -10), Vector2(lerpf(52, 69, u), -10)]; lid = Vector2(27, 17).lerp(Vector2(2, 3), smoothstep(0.35, 1.0, u))
 		JOY:
-			scan = -1.0; goal = _place + _off * _bow(clampf(t / 0.75, 0.0, 1.0)) + Vector3.UP * 0.07 * sin(PI * clampf((t - 1.12) / 0.34, 0.0, 1.0)); w = 17.0; on = f if t < 0.22 else her; turn = 8.0
+			scan = -1.0; goal = _place + _off * _bow(clampf(t / 0.75, 0.0, 1.0)) + Vector3.UP * 0.07 * sin(PI * clampf((t - 1.12) / 0.34, 0.0, 1.0)); w = 17.0; on = f if t < 0.22 else her; turn = 6.0
 			spun = TAU * _bow(clampf((t - 0.14) / 0.96, 0.0, 1.0)); var fling := smoothstep(0.74, 0.92, t); ew = 19.0; ed = 0.5
 			for i in 2: e[i] = Vector2(30, 52).lerp(Vector2(71, -2), fling)
 			tip = 24.0 * fling; lid = Vector2(4, 8).lerp(Vector2(24, 28), smoothstep(0.68, 0.92, t))
