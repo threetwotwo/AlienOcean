@@ -184,17 +184,21 @@ def pack(surfs, W, H, pad=6):
 def _go(i): return _ONE(_OWN[i])
 def paint_all(surfs, W, H, relief=1., pad=6):
     R, q = pack(surfs, W, H, pad); C = np.full((H, W, 4), .5); C[..., 3] = 1; N = np.zeros((H, W, 3)); N[..., 2] = 1
-    def one(s):
+    def one(s):      # (beyond its first and last row a piece has no slope of its own: it carries that row's on, or a dark dot sits where the net closes)
         x, y, w, h = R[s.name]; v, u = np.meshgrid((np.arange(-pad, w + pad) + .5) / w, np.clip((np.arange(-pad, h + pad) + .5) / h, 0, 1)); v1 = s.along(np.mod(v, 1.)); P = s.f(u, v1); c, r = s.paint(P, u, v1)
         if s.clear: c1 = s.paint(P, u, v1, 1.)[0]; k = np.clip(1 - (c1 - c).mean(-1), 0, 1); base = s.paint(P, u, v1, None)[0]; c = np.concatenate([np.where((k > .04)[..., None], c / np.maximum(k, .04)[..., None], base), k[..., None]], -1)
         elif c.shape[-1] == 3: c = np.concatenate([c, np.ones(c.shape[:-1] + (1,))], -1)      # (a dense coat may give a fourth number of its own: how glazed it is there)
         n = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))) * (-1 if s.flip else 1); u2 = np.clip(u, .5 / h, 1 - .5 / h)
-        t = tangent_normal(P + n * (np.asarray(r) * relief)[..., None], P, False, 1.); t = np.where(np.isfinite(t), t, A([0, 0, 1.])); return np.clip(c, 0, 1).astype('f4'), unit(t).astype('f4')
+        t = tangent_normal(P + n * (np.asarray(r) * relief)[..., None], P, False, 1.); t = np.where(np.isfinite(t), t, A([0, 0, 1.])); t[:pad], t[h + pad:] = t[pad], t[h + pad - 1]; return np.clip(c, 0, 1).astype('f4'), unit(t).astype('f4')
     global _ONE; _ONE = one; maze(np.zeros(1), np.zeros(1)); own = sorted((s for s in surfs if s.share is None), key=lambda s: -R[s.name][2] * R[s.name][3]); import multiprocessing as mp
     global _OWN; _OWN = own
     with mp.get_context('fork').Pool() as pool:
         for s, (c, t) in zip(own, pool.imap(_go, range(len(own)))): x, y, w, h = R[s.name]; at = np.s_[y - pad:y + h + pad, x - pad:x + w + pad]; C[at] = c; N[at] = t
     return C, N, R, q
+def cut(s, u, v, P):
+    """the net's squares cut in two, each along the diagonal that lies nearer to the true surface: a groove that crosses the net aslant stays one line and does not climb in steps"""
+    a, b = np.meshgrid((u[1:] + u[:-1]) / 2, (v[1:] + v[:-1]) / 2, indexing='ij'); c = s.f(a, b); i = np.arange(P.shape[0] * P.shape[1]).reshape(P.shape[:2]); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1)
+    one, two = (np.linalg.norm((x + y) / 2 - c, axis=-1) for x, y in ((P[:-1, :-1], P[1:, 1:]), (P[1:, :-1], P[:-1, 1:]))); w = (two < .97 * one - 1e-7)[..., None]; return np.concatenate([np.where(w, q[..., [0, 1, 3]], q[..., [0, 1, 2]]), np.where(w, q[..., [1, 2, 3]], q[..., [0, 2, 3]])]).reshape(-1, 3)
 def build(surfs, bones, R, W, H, k, far=False):
     """one detail level: k = how much coarser than the finest. -> V F UV colour normals joints weights (kit frame)"""
     names = {b: i for i, b in enumerate(bones)}; out = [[] for _ in range(8)]; F = []; at = 0; tris = {}
@@ -206,7 +210,7 @@ def build(surfs, bones, R, W, H, k, far=False):
             own = type(s) is Hairs; half = np.repeat(s.r, 16) * np.tile(np.repeat([1., .8, .5, .12], 2), 2 * len(s.pts)) * np.tile([-1., 1.], 8 * len(s.pts)) if own else 0 * p[:, 0]      # (a hair knows its own half width: the shader keeps it from falling between two pixels)
             for o, a in zip(out, (p, np.stack([(x + hv * tw) / W, (y + hu * th) / H], -1), c, no, J, Wt, np.stack([half, 0 * half], -1) if own else p[:, [0, 2]], np.full(len(p), own))): o.append(a)
             F.append(f + at); at += len(p); tris[s.name] = len(f); continue
-        u = s.rows(k); v = s.round_(k); m = len(v) - 1; U_, V_ = np.meshgrid(u, v, indexing='ij'); P = s.f(U_, V_); P[:, -1] = P[:, 0]; f = grid(len(u), m + 1, False); f = f[:, ::-1] if s.flip else f
+        u = s.rows(k); v = s.round_(k); m = len(v) - 1; U_, V_ = np.meshgrid(u, v, indexing='ij'); P = s.f(U_, V_); P[:, -1] = P[:, 0]; f = cut(s, u, v, P); f = f[:, ::-1] if s.flip else f
         p = P.reshape(-1, 3); _, w = np.unique(np.round(p / 2e-5).astype(np.int64), axis=0, return_inverse=True); ar = np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1); f = f[ar > 1e-10]
         x, y, tw, th = R[s.share or s.name]; uv = np.stack([(x + s.across(V_) * tw) / W, (y + U_ * th) / H], -1).reshape(-1, 2); c = np.zeros((len(p), 4)); c[:, 3] = {'rod': ROD, 'plate': PLATE, False: 0.}[s.clear] if s.clear is not True else .1 + .45 * (np.clip(p[:, 1], -1, 1) + 1); c[:, 1] = 1
         c[:, 0] = (s.thin(U_, V_, P) if callable(s.thin) else np.full(U_.shape, s.thin)).ravel()

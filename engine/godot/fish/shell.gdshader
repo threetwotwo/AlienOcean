@@ -30,6 +30,8 @@ uniform float pupil_soft = 0.21;       // how wide its edge is, of its own width
 uniform float follow = 0.62;          // how much of the way from the eye's own look to the viewer it goes
 uniform float lash = 0.55;            // how dark the shade of the brow makes the upper side of an eye
 uniform float eye_rim = 0.30;         // how much light the flanks of the ball keep
+uniform float glint_on = 0.0;         // how far that window goes with the eye's own axis: on an eye whose pupil is painted it must lie on the pupil
+uniform float eye_rough = 0.07;       // a wet ball; .3 = a dull one
 uniform float glint_up = 1.0;         // how far that window stands from the middle of the eye, as one looks at it
 uniform float glint = 0.968;          // how small the bright window in a wet eye is (cosine from its middle)
 uniform float eye_deep = 0.0004;      // m: how far under the clear cornea the colour lies
@@ -58,14 +60,15 @@ void vertex() {
 vec2 uv_of(vec3 d, vec3 p, vec3 g, vec2 uv) { vec3 a = dFdx(p), b = dFdy(p), u = cross(b, g), v = cross(g, a); vec2 x = dFdx(uv), y = dFdy(uv); float k = dot(a, u); return vec2(dot(d, u * x.x + v * y.x), dot(d, u * x.y + v * y.y)) / (abs(k) < 1e-14 ? 1e-14 : k); }
 
 void fragment() {
-	vec3 g = normalize(NORMAL), t = texture(normal_tex, UV).xyz * 2.0 - 1.0;
+	vec2 gx = dFdx(UV), gy = dFdy(UV); float tip = min(1.0, 6.0 * length(vec2(gx.y, gy.y)) / (length(vec2(gx.x, gy.x)) + 1e-9)); gx.x *= tip; gy.x *= tip;      // where a piece closes in one point its whole round lies under one pixel: without this the reader takes a coarse picture there and a dot of the neighbouring piece's colour shows
+	vec3 g = normalize(NORMAL), t = textureGrad(normal_tex, UV, gx, gy).xyz * 2.0 - 1.0;
 	t.z = sqrt(max(1.0 - dot(t.xy, t.xy), 0.0));
 	vec3 n = normalize(TANGENT * t.x * normal_scale + BINORMAL * t.y * normal_scale + NORMAL * t.z);
 	float wet = kind.b, thin = lean.x + lean.y; n = normalize(mix(n, g, wet));
 	NORMAL = n;
 	cl_n = n;
 	METALLIC = 0.0;
-	float gloss = (1.0 - thin) * (1.0 - spot.w) * (1.0 - jelly) * (1.0 - wet); float rough = mix(mix(roughness, 0.10, max(jelly, thin)), 0.07, wet); float glazed = texture(albedo_tex, UV).a, pit = mix(1.0, smoothstep(0.02, 0.16, glazed), gloss); rough = mix(rough, mix(0.60, rough, glazed), gloss);      // (a dense piece keeps in its picture's alpha how glazed it is: pores, folds and worn places are dull; a deep pit, 0, mirrors nothing: its own walls stand before the light)
+	float gloss = (1.0 - thin) * (1.0 - spot.w) * (1.0 - jelly) * (1.0 - wet); float rough = mix(mix(roughness, 0.10, max(jelly, thin)), eye_rough, wet); float glazed = textureGrad(albedo_tex, UV, gx, gy).a, pit = mix(1.0, smoothstep(0.02, 0.16, glazed), gloss); rough = mix(rough, mix(0.60, rough, glazed), gloss);      // (a dense piece keeps in its picture's alpha how glazed it is: pores, folds and worn places are dull; a deep pit, 0, mirrors nothing: its own walls stand before the light)
 	ROUGHNESS = rough;
 	SPECULAR = 0.0;
 	cl_mir = vec4(0.0); cl_spec_here = cl_spec_own * pit;
@@ -76,7 +79,7 @@ void fragment() {
 		float c = clamp(spot.x, -1.0, 1.0); vec3 own = normalize(g * c - normalize(BINORMAL) * sqrt(1.0 - c * c)); look = normalize(mix(own, VIEW, follow * smoothstep(-0.5, 0.4, dot(own, VIEW))));
 		vec3 ray = normalize(-VIEW - 0.28 * g); uv += clamp(uv_of((ray - g * dot(ray, g)) * eye_deep / max(-dot(ray, g), 0.35), VERTEX, g, UV), vec2(-0.0026), vec2(0.0026)) * wet;
 	}
-	vec4 skin = textureGrad(albedo_tex, uv, dFdx(UV), dFdy(UV)); cl_dalb = skin.rgb;
+	vec4 skin = textureGrad(albedo_tex, uv, gx, gy); cl_dalb = skin.rgb;
 	float nv = clamp(dot(n, VIEW), 0.0, 1.0), edge = 1.0 - nv;      // a pale shell is not chalk: seen on the slant one looks deeper into its milky layer, cool in the shade, and the thin hems let the water shine through
 	float pale = smoothstep(0.25, 0.7, min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)));
 	cl_dalb *= mix(vec3(1.0), vec3(1.0, 0.84, 0.76), pale * (1.0 - wet) * 0.8 * (1.0 - kind.g)) * mix(vec3(1.0), vec3(0.84, 0.89, 1.0), pale * (1.0 - wet) * 0.45 * edge * edge);      // where plates face each other the light goes to and fro in warm flesh
@@ -129,7 +132,7 @@ void fragment() {
 	if (gone.r + gone.g + gone.b > 0.0) { vec3 behind = creature_water_env(cl_wpos, normalize(-vw + 0.15 * wn)); lit += gone * mix(behind, max(behind, fl * 0.95), jelly); }      // (soft flesh passes on the light of all sides: in the shade it glows, it does not go dark)
 	vec3 mirrored = mix(creature_water_env(cl_wpos, back), fl, 0.85 * (1.0 - wet) * smoothstep(0.55, 0.95, edge));      // a shell is no clean mirror: looked at along its skin it throws back light from a wide fan, and half of that is the ground it stands on, not open water
 	if (wet > 0.01) {      // the bright window every wet eye carries, up and to one side of where one looks into it, and a faint one low on the other
-		vec3 sd = normalize(cross(vec3(0.0, 1.0, 0.0), vw) + vec3(1e-4)), h1 = normalize(vw + glint_up * (0.42 * vec3(0.0, 1.0, 0.0) + 0.24 * sd)), h2 = normalize(vw - 0.62 * vec3(0.0, 1.0, 0.0) - 0.30 * sd);
+		vec3 sd = normalize(cross(vec3(0.0, 1.0, 0.0), vw) + vec3(1e-4)), h1 = normalize(mix(vw, normalize((INV_VIEW_MATRIX * vec4(look, 0.0)).xyz + 0.2 * vw), glint_on) + glint_up * (0.42 * vec3(0.0, 1.0, 0.0) + 0.24 * sd)), h2 = normalize(vw - 0.62 * vec3(0.0, 1.0, 0.0) - 0.30 * sd);
 		lit += wet * (smoothstep(glint, glint + 0.375 * (1.0 - glint), dot(wn, h1)) * 1.5 * creature_water_env(cl_wpos, vec3(0.0, 1.0, 0.0)) + smoothstep(0.93, 0.99, dot(wn, h2)) * 0.10 * fl);
 	}
 	EMISSION = (lit + f * mirrored) * ao;
