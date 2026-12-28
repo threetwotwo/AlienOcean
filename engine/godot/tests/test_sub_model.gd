@@ -8,7 +8,8 @@
 ## SM6 every seat fits from her (1.45 m) to a tall man (1.87 m): the cushion 340 to 420 mm over the floor, his head 40 mm or more from the glass.  SM7 each grip of the driver is 28 to 40 mm thick (its lean adds up to 10).
 ## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (lifted in his dock: his lens 318 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
 ## SM15 nothing of the case stands before the left screen: it lies turned as its case was built (fault tilt: turned to a point 8 cm lower, as it was for half a day)
-## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
+## SM16 the feelers it knows rock by tilt with the hull (fault upright: as until 29 Dec 2026; in a climb a foot was felt 25 cm beside where it is, and stood 16 cm deep in the fallen arch)
+## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt|upright]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
 const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd"); const Aboard := preload("res://core/m09_vessel/aboard.gd"); const Cockpit_ := preload("res://adapters/godot/cockpit.gd")
 var fails := 0
@@ -142,4 +143,10 @@ func _initialize() -> void:
 			seen_ += int(open)
 		least = minf(least, float(seen_) / all)
 	ok(least > 0.6, "SM12 climbing at up to 35 degrees her head stays in sight over the sofa: at least %.0f %% of it" % (least * 100.0))
+	# the feelers: every one of them is asked where it stands on the tilted hull
+	var sub_ = preload("res://core/m09_vessel/submersible.gd").new(); sub_.config.probes = rec.drive.probes; sub_.config.radius = rec.drive.radius; var asked := []; var off := 0.0
+	sub_.set_pose(Vector3(3, -5, 7), 0.8, 0.35); sub_.roll = 0.25; var hull_: Transform3D = sub_.frame() if fault != "upright" else Transform3D(Basis(Vector3.UP, 0.8), sub_.pos)
+	sub_._collide(1.0 / 60.0, -sub_.frame().basis.z, {"resolve_collisions": func(p: Vector3, v: Vector3, _r: float) -> Dictionary: asked.append(p); return {"pos": p, "vel": v, "impact": 0.0, "contact": false, "slide_speed": 0.0, "material": "rock"}})
+	for i in rec.drive.probes.size(): var p: Array = rec.drive.probes[i]; off = maxf(off, asked[i + 1].distance_to(hull_ * Vector3(p[3], p[1], -float(p[0]))))
+	ok(asked.size() == rec.drive.probes.size() + 1 and off < 0.001, "SM16 climbing and leaning, its %d feelers stand where the hull stands (%.0f mm off)" % [rec.drive.probes.size(), off * 1000.0])
 	print("SUB MODEL ", fails, " failed"); quit(1 if fails > 0 else 0)
