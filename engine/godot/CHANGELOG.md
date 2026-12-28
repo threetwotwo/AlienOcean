@@ -9,6 +9,15 @@
 - test_place_speed.gd asks every place for both (PS10). test_still_programs.gd reads #ifdef as the program does.
 - Budget for new work in the garden (an estimate until the Mac test): plans/perf/BUDGET_GARDEN.md.
 
+## 0.6.0-dev (28 Dec 2026, ships thread): into the ship sooner where the water is shallow
+- What you will see: in 5 m of water she dives beside the ship and is in her seat about 1.5 s sooner; she no longer slides over the ship's back and swims round it a second time. From key to seat, mean of 24 starts and swells: 6.9 to 5.4 s, the slowest 8.8 to 6.6; calm shallow water 7.0 to 5.3; deep water 5.4 to 4.7.
+- Root 1: the ship comes to meet her along the straight line between her and the next free place on her way (`core/m09_vessel/aboard.gd` _meet). Under the water's top it cannot rise, but it came sideways all the same, so it slid in under her. go_meet() now gives its speed from hers: it goes along with what a swell does to her, and sideways only as fast as she gets down.
+- Root 2: she took the hull for the sea floor. A swimmer levels out over the ground she sees (`swimmer_locomotion.gd` _floor_line), and her ray down met the tanks and engines. While she climbs in, the hull is left out of that ray (`vessel_rig.gd` hull_no_floor); she still cannot swim through it.
+- Root 3: from an upright hover her kick alone gets her down 0.5 m in 2 s. Where the way down is hers alone she dives as with the dive key, with an arms' pull: 1.3 m.
+- The curve through the ring takes her from 0.7 m (0.55): a swell had carried her past it.
+- One sees her climb in: from its place over the stern the lens lost her below the picture for up to 2 s and showed an empty ship. While she goes in or out through the floor it stands 1.75 m lower (`vessel_rig.gd` UNDER_Y), looks under the hull, and comes up again as she sits.
+- tests/test_sub_play.gd: two more starts in 5 m of water, the swell cases must be done within 8 s (12), she must stay in the picture, planted faults "slides" and "above". `tools/sub_film.gd` DEEP, START, SWELL, WAY for a before and after.
+
 ## 0.6.0-dev (28 Dec 2026, bubbles thread): air that sticks to her when she comes back into the water
 - What you will see: whatever of her was out of the water takes small silver beads down with it. They creep up her hair and suit and join; one grown too big in her hair swells and bursts, its skin in rags and droplets flying off, one at a time; others let go and rise, the last small ones soak away. All gone in about two seconds.
 - New `adapters/godot/held_air.gd` 0.3.0 (Bubbles ticks it; `AO_HELD_AIR=0` = off): no bead has a time of its own, only a hold that fades against its lift and the stream past it. Kind 1.4 in `look/bubble.gdshader`, `tests/test_held_air.gd` (H1 to H6, three planted faults) in `tests/run_bubbles.sh`, `DIVE=1 LEAP=1` in `tools/bubble_girl.gd`.
