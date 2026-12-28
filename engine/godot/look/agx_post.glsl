@@ -59,6 +59,8 @@ mat3 hm(float a, float b, float c, float d, float e, float f, float g, float h, 
 	return transpose(mat3(a, b, c, d, e, f, g, h, i));
 }
 
+bool broken(vec3 v) { return any(equal(floatBitsToUint(v) & uvec3(0x7f800000u), uvec3(0x7f800000u))); }      // no number at all, or past what the picture holds; off its bits: a driver may take isnan() for "never" (look/bloom.glsl)
+
 // SOFT DISTANCE (26 Dec, two critics: "far reefs keep every twig, so they look small instead of far"; the locked picture and the films have a soft background): water throws light a little
 // aside on its long way to the eye. A point past P.p7.z metres spreads over P.p7.y x (1 - from / its distance) radians. A look counts only if what it finds is itself spread that far, so a near
 // thing keeps its knife edge and never bleeds into the reef behind it; what stands behind counts no wider than the pixel's own thing. Open water and the sea overhead have no depth: they only
@@ -76,7 +78,7 @@ vec3 far_soften(ivec2 px, ivec2 sz, vec3 own) {
 		float a = 2.39996 * float(i) + 0.7, o = r * sqrt((float(i) + 0.8) / 12.0); ivec2 q = clamp(px + ivec2(round(vec2(cos(a), sin(a)) * o)), ivec2(0), sz - 1);
 		float zq = metres(q, vec2(sz)), rq = zq > 0.0 ? most * max(1.0 - P.p7.z / zq, 0.0) : (z > 0.0 ? r : 0.0); if (z > 0.0 && zq > z) rq = min(rq, r);
 		float w = clamp(rq - o + 1.0, 0.0, 1.0);
-		vec3 cq = texelFetch(color_src, q, 0).rgb; if (any(isnan(cq)) || any(isinf(cq))) w = 0.0;
+		vec3 cq = texelFetch(color_src, q, 0).rgb; if (broken(cq)) w = 0.0;
 		sum += mix(own, cq, w); n += 1.0;
 	}
 	return sum / n;
@@ -141,6 +143,10 @@ void main() {
 	if (px.x >= sz.x || px.y >= sz.y) return;
 	float mode = P.p4.w;
 	vec3 buf = texelFetch(color_src, px, 0).rgb;
+	if (broken(buf)) {      // a pixel some material could not work out takes the colour round it
+		vec4 sum = vec4(0.0); for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec3 q = texelFetch(color_src, clamp(px + ivec2(i, j), ivec2(0), sz - 1), 0).rgb; if (!broken(q)) sum += vec4(q, 1.0); }
+		buf = sum.rgb / max(sum.w, 1.0);
+	}
 	if (mode > 2.5 && P.p7.y > 0.0 && P.SunT.w > 0.5) buf = far_soften(px, sz, buf);
 	if (mode > 1.5 && mode < 2.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, P.h1.z)); return; }
 	if (mode > 0.5 && mode < 1.5) { imageStore(color_out, px, vec4(buf, P.h1.z)); return; }
@@ -198,14 +204,13 @@ void main() {
 	// camera veiling glare (bloom): same exposed units as the pyramid's prefilter (look/bloom.glsl)
 	if (P.p6.x > 0.0) {
 		vec3 ex = clamp(c - P.p6.y, vec3(0.0), vec3(P.p6.w));
-		ex = mix(ex, vec3(0.0), bvec3(uvec3(isnan(c)) | uvec3(isinf(c))));   // as the prefilter: a broken texel gives no glare
 		// the same lone-texel rule as the pyramid's prefilter (neighbours in the same exposed units)
 		float kx = Exposure * exp2(Bias) / max(BufScale, 1e-30);
 		vec3 nb = vec3(0.0);
 		for (int q = 0; q < 4; q++) {
 			ivec2 o4 = q == 0 ? ivec2(1, 0) : q == 1 ? ivec2(-1, 0) : q == 2 ? ivec2(0, 1) : ivec2(0, -1);
 			vec3 bn = texelFetch(color_src, clamp(px + o4, ivec2(0), sz - 1), 0).rgb;
-			bn = mix(bn, vec3(0.0), bvec3(uvec3(isnan(bn)) | uvec3(isinf(bn))));
+			if (broken(bn)) bn = vec3(0.0);   // as the prefilter: a broken texel gives no glare
 			nb = max(nb, clamp(bn * kx * max(P.DG.rgb, vec3(0.0)) - P.p6.y, vec3(0.0), vec3(P.p6.w)));
 		}
 		ex = min(ex, max(vec3(P.p8.z), P.p8.w * nb));
