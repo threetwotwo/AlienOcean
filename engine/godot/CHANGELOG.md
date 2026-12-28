@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, coral trees thread): coral and rock run into each other
+- What you will see: the roots of the Grandmother and the two leaning trees no longer end in one clean line on the rock; they run out over it as a thin crust in their own colour, warts and flowers. In the game on Gary's yes, 29 Dec 03:22 Bangkok.
+- `look/crust.gdshaderinc` + `tools/rock_cast/crust_map.py`: the stone's own shader draws the crust from a picture seen from above. A level says it in one line, "ledges": {"crust": ...}. Any coral on any big rock can use it.
+- WHY it never matched before: the same paint on both sides still showed a line, for coral stands in the warm sun (`water_lit_tint`) and stone does not (`sun_tint_k` 0). A place that is crust is now lit as the coral is.
+- Cost (`tools/m1_weight`): every other rock 10,166 instructions, as before; the stone of this one place 13,605 (its own program, `#define CRUST`), coral 13,431 (13,275).
+- Still rough: at night the crust is a little darker than its root. Not checked: how fast the Mac draws it.
+- Tests: `tests/test_crust.gd` (new); `test_shader_slots.gd` also looks at the two programs made by a define.
+
 ## 0.6.0-dev (28 Dec 2026, speed thread): far corals lit at their corners, sorted triangles, no more long stops on the way in, 1.5 GB less at the Coral Trees
 - What you will see: the same picture. On the way in through the garden the game no longer stands still for 1.5 to 2.9 seconds some 60 m along (Mac, Quality, 28 Dec).
 - The stop: the shade under the cleaner shrimp was a mesh made as she came near, and its programs were built there and then. `ShellAnimal` now makes it with the animal, while the place loads. Test: test_shell_start.gd (nightly).
