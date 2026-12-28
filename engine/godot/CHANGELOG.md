@@ -2,6 +2,13 @@
 
 ## 0.6.0-dev (28 Dec 2026, fish maker thread): the glassy sweeper in pale silver
 - What you will see: school species `glassysweeper` is a pale silver fish with a yellow green face, very big yellow eyes and clear fins, instead of the grey stand-in. Pack `parapriacanthus_ransonneti_nemo` r2_dec28. No code changed.
+
+## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): crabs and shrimps move each in its own way
+- What you will see: (Gary's card, 28 Dec: "Yes, put it in"; `AO_SHELL_WAYS=0` = as before.) A cleaner shrimp rocks and calls, combs its feelers, picks, and claps its tail to flee; a boxer crab dashes sideways, waves, jerks and boxes; the harlequin pair lift their claws like shields and pull at their star with both hands; the clear shrimp's claws truly touch the fish it cleans.
+- `fish/shell_ways.json` a record a kind, `shell_mind.gd` what it does second by second, `shell_ways.gd` how limbs do it, `shell_limb.gd` a limb that reaches for a place. Method, sources, pass numbers: `fish/SHELL_WAYS.md`. Supersedes the `_act` scripts of the six bodies.
+- No part cuts into another (Gary, 28 Dec: "Careful of clipping of body parts especially harlequin"): the limbs feel each other. Harlequin 320 of 320 looks before, 5 now. Test W7.
+- `fish/shell_animal.gd`: signals `foot_landed`, `foot_left` for sand and puffs.
+- Tests: `tests/test_shell_ways.gd` in `run_shells.sh`; K12 in `test_cleaner.gd`; `run_grey_cleaner.sh` now fails on a script error (it had said ALL PASS over one).
 ## 0.6.0-dev (28 Dec 2026, film light thread): the sky moods from below
 - `water_sun_in` (world_root.gd `sun_in`): the colour of the sun's light in the water, seen from the picked afternoon (white from 40 degrees up, gold as it sinks; the moon's own by night). It goes with every `water_es0`: open water, haze, the sand's bounce, the surface's mirror, far fish, bubbles.
 - `world_dress/sky/moods.json` `"under"`: `ev` stops brighter or darker from below, `sun` how many times the sun's own share of the light in the water (an art gain: a sun 5 degrees up gives the water a tenth of what the sky does, and gold got lost in it), `sky` the colour its sky gives the water (rgb over the computed dome's), `top` the brightest the light seen through the surface may get on the picture, soft and keeping its colour (`w_window_top` in look/sea_under.gdshader; the sun or moon three times as high). Left out = as before.
