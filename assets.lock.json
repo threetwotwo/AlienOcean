@@ -20235,1470 +20235,1470 @@
    "path": "engine/godot/assets/world/canyons/girl_ray.raw",
    "md5": "6a2d7f7a6b57aaf9b181cc2eb78c0a0c",
    "bytes": 16222344,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/life.res",
    "md5": "9087b12754ca8d5ee9a277c543a2379f",
    "bytes": 35373367,
-   "store": "project files assets/world/canyons_r17/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/coral_depth.gd"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/light.res",
    "md5": "f1ecfa4e0ec19cb6d4e4afaa58440af4",
    "bytes": 14958314,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/place_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/nurse_shark.res",
    "md5": "4c7332a6b771337d240654c2d2b5687f",
    "bytes": 292582,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBL_00.res",
    "md5": "24edff40793ccc167b8f392152aee381",
    "bytes": 57039,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBL_00_col.res",
    "md5": "627401baffa3feca3d5b0effaec0bfa4",
    "bytes": 5356,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBL_00_shade.res",
    "md5": "9fb407af4811cfdf32ea0b798f97630f",
    "bytes": 5319,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBL_01.res",
    "md5": "48745e7f19cba6ab1209a307f96a8ac9",
    "bytes": 271820,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBL_01_col.res",
    "md5": "942cce382ede5b7a6137c5c8a29fb47a",
    "bytes": 23320,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBL_01_shade.res",
    "md5": "0c5ae5115e535cc21910d2eacfa1ed1c",
    "bytes": 25662,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBL_02.res",
    "md5": "35c66b9a78634150e0fce1e839ce1440",
    "bytes": 1795801,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBL_02_col.res",
    "md5": "2288be177979bc8defe05fe2c455312f",
    "bytes": 198165,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBL_02_shade.res",
    "md5": "ed984cf702a82ee0bed0199afa191321",
    "bytes": 160790,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_00.res",
    "md5": "bd08d42bf22724abcf138ad550ff3aa6",
    "bytes": 17821,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_00_col.res",
    "md5": "2e8c40c3afcd66a6166a7832b1ad1f43",
    "bytes": 1766,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_00_shade.res",
    "md5": "1b78de5ec3305b11acc1d4f4191d1d3e",
    "bytes": 2160,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_01.res",
    "md5": "08c8f1e307ded8a97bced5c369e43744",
    "bytes": 42869,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_01_col.res",
    "md5": "445f24a201fbd128efd45f306b9560f7",
    "bytes": 4568,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_01_shade.res",
    "md5": "852a6c960bde990a72b6f9c563aa5e27",
    "bytes": 4161,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_02.res",
    "md5": "7d91ec3178108f1eca984036d1f3cbfd",
    "bytes": 318917,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_02_col.res",
    "md5": "cf4550c0627833f4327b3fb0ea5c4b9d",
    "bytes": 25845,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_02_shade.res",
    "md5": "314330f88ac4984066b41546fe270cef",
    "bytes": 32104,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_03.res",
    "md5": "8dc991b1148982353448345dfdaedf29",
    "bytes": 2005823,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_03_col.res",
    "md5": "c13e174fd65140f2618d906db48ceef5",
    "bytes": 222260,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picBR_03_shade.res",
    "md5": "ed6056a96f92a68bced8c8503ddc8290",
    "bytes": 179748,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_00.res",
    "md5": "631a827cbae18e7a31e61882eab5e269",
    "bytes": 29490,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_00_col.res",
    "md5": "4b3aef46ea52593757cce2a21fb24034",
    "bytes": 3145,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_00_shade.res",
    "md5": "00dc7c2166a83f4b3aee593f3ffc19e8",
    "bytes": 3149,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_01.res",
    "md5": "9de8cf36e4ad39450aaf4c08149daf9a",
    "bytes": 9593,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_01_col.res",
    "md5": "388aaea0317b941b761dd4d21aa8b6a6",
    "bytes": 1124,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_01_shade.res",
    "md5": "ad27e706153ebcc3fdf27c2fd0308ec8",
    "bytes": 1589,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_02.res",
    "md5": "f40c93831c424ed930b9c450a3017ece",
    "bytes": 34666,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_02_col.res",
    "md5": "e624bac962415e11b7c9a33aa490aa37",
    "bytes": 3422,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_02_shade.res",
    "md5": "0687493a702d2694f5964e7e97ffea4c",
    "bytes": 3717,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_03.res",
    "md5": "a9898e1fea2da3bf07f385fdc82d4c10",
    "bytes": 309578,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_03_col.res",
    "md5": "43de4fd9f8b45e4a1f37adc11bd1eae5",
    "bytes": 29551,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_03_shade.res",
    "md5": "823f56aea9fbe1a0e7c746968eab3219",
    "bytes": 27942,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_04.res",
    "md5": "9bb02578d280556fbd9ec780a07f8501",
    "bytes": 543060,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_04_col.res",
    "md5": "14f70a4027b98bf0b7914a8e2746a83c",
    "bytes": 54339,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_04_shade.res",
    "md5": "df4024b28600d07f12093cf877c95a89",
    "bytes": 48710,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_05.res",
    "md5": "51ae8bdb94d8878945b73d7e4901543a",
    "bytes": 454762,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_05_col.res",
    "md5": "41de1ab7c1f880ef499b65f53971bd75",
    "bytes": 44715,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_05_shade.res",
    "md5": "a835ed46e2d993c84e33d1c77c4d39ec",
    "bytes": 43461,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_06.res",
    "md5": "be9e2578a4d6cafc52c3e3d4e56273dc",
    "bytes": 272486,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_06_col.res",
    "md5": "8cd0c3acbba402c1ee7d56c781cbb008",
    "bytes": 24486,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_06_shade.res",
    "md5": "fdf384c81aaab48c4396e428e5b69afa",
    "bytes": 24357,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_07.res",
    "md5": "f445ecc445927e26111d35a94d40f221",
    "bytes": 463493,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_07_col.res",
    "md5": "c920c827e2097118f3475bd68e741f0a",
    "bytes": 45998,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_07_shade.res",
    "md5": "b36be7b7ec363b14e47d2259f167c6f1",
    "bytes": 41072,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_08.res",
    "md5": "b49229083f7e564e746939065c174ff5",
    "bytes": 215227,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_08_col.res",
    "md5": "a9413b379d80c66018fcf2a78e3300dc",
    "bytes": 18961,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picFA_08_shade.res",
    "md5": "39afd72339a96a252da93c60b5533430",
    "bytes": 19595,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picWL_00.res",
    "md5": "2baa0dac38a8adf6076bb9bd2f236b30",
    "bytes": 2044986,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picWL_00_col.res",
    "md5": "8c05527ae2d835b0ee33e5d510daf959",
    "bytes": 240239,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picWL_00_shade.res",
    "md5": "684a44c6ca5e53476adfcab134482869",
    "bytes": 180158,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picWL_01.res",
    "md5": "aa837413047be5e03c4d49cd66a6d299",
    "bytes": 2587840,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picWL_01_col.res",
    "md5": "eb46d7a6c9999acfc9b8e61bf209c691",
    "bytes": 296150,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picWL_01_shade.res",
    "md5": "5330a0ff5dc3aa5c1533be28722bf300",
    "bytes": 228170,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picWR_00.res",
    "md5": "958900ecbb65d72b7d0d58b574bb9439",
    "bytes": 4172624,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picWR_00_col.res",
    "md5": "9c7bc4a5ee9aacfa8d4ed93c804c4187",
    "bytes": 497831,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/picWR_00_shade.res",
    "md5": "661c3e66f9de817e6720c1c59bd1b7c2",
    "bytes": 364923,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_00.res",
-   "md5": "a16cacf3010b21337a1f7c28d79afe36",
-   "bytes": 952,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "bde843cdd1ba17e3bac00a5eb009a093",
+   "bytes": 1171,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_00_col.res",
-   "md5": "f144b3c4fa046f65824a31b734174771",
-   "bytes": 395,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "7ab93b33a086ca429d6dbc4150db1790",
+   "bytes": 490,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_00_shade.res",
-   "md5": "778f877111c8bf6a6fcf1a6331968006",
-   "bytes": 580,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "173d2ec80c298d20507675e3a8b99b52",
+   "bytes": 779,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_01.res",
-   "md5": "4bb1e19c21ad2f381735e1a883a8c5f6",
-   "bytes": 203660,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "e6bfd9d39e4c97ee6b7f04ac14e2d877",
+   "bytes": 211035,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_01_col.res",
-   "md5": "b081625c3615dad3323e11d190ae4705",
-   "bytes": 48856,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "2b4dd5b00de62b708e0fb1e97451aa9d",
+   "bytes": 55401,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_01_shade.res",
-   "md5": "791176dc804bfa4ee068f7800f7ab893",
-   "bytes": 46240,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "dcdddfebf927fc426346b49c14aca82a",
+   "bytes": 51059,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_02.res",
-   "md5": "dd1ae7bb1864ab66fcbda9d0c623e659",
-   "bytes": 1796,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "4a92dd15d59f96716c063c11f1e87e99",
+   "bytes": 2049,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_02_col.res",
-   "md5": "de59c347f4c565a1ec3cb5f722b53a5a",
-   "bytes": 591,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "22e9d11ab2a3fd33fe74e9b081d0f350",
+   "bytes": 705,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_02_shade.res",
-   "md5": "76179d5f4aae5b8c56182f00037863d8",
-   "bytes": 811,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "1c2bd73d50e759172842709974d0a36b",
+   "bytes": 1022,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_03.res",
-   "md5": "2ba4022c6152656b944db2f264979169",
-   "bytes": 87757,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "b654a65fdd0d342da4a8aa274bdcef5f",
+   "bytes": 91406,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_03_col.res",
-   "md5": "55881e6ce57c7ab395f134fc121b8f00",
-   "bytes": 22997,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "0d218657e29b3758a0a77724122f3194",
+   "bytes": 26036,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room0_03_shade.res",
-   "md5": "b1888765301e35f6f512821e53ad5ed3",
-   "bytes": 19725,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "a99032f38e5998f03cb57c0f38e03e70",
+   "bytes": 22682,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_00.res",
    "md5": "254f11efd3f17df2b41d747801455b5c",
    "bytes": 125657,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_00_col.res",
    "md5": "fb4c200d48ea8cab5f278db626eb1e2e",
    "bytes": 28468,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_00_shade.res",
    "md5": "253dd171410e70c079feaa6c88bda927",
    "bytes": 29079,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_01.res",
    "md5": "a7bc08d15add1794d45b19bada85b685",
    "bytes": 88758,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_01_col.res",
    "md5": "ae048d4e71a8db956c9910515060dc2f",
    "bytes": 19566,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_01_shade.res",
    "md5": "63c6bad3e6ea0cb7623e92453e2a20d4",
    "bytes": 19647,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_02.res",
    "md5": "bc16c9664291e685db150bca261e2b4a",
    "bytes": 169544,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_02_col.res",
    "md5": "733b77a21debb10841285e1dc11c601b",
    "bytes": 36284,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_02_shade.res",
    "md5": "93521084e753267d5c6affcd0a502987",
    "bytes": 38375,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_03.res",
    "md5": "1410c83e2c6ece26d1b4a3119343a6b8",
    "bytes": 369830,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_03_col.res",
    "md5": "1aa52a7b3b6f49d1924dc78f4e5d4556",
    "bytes": 90549,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_03_shade.res",
    "md5": "eb37889110004eb60639ebb3c1f2a8fe",
    "bytes": 83597,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_04.res",
    "md5": "ebded64aea736aac110bb71a91e309d4",
    "bytes": 7038,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_04_col.res",
    "md5": "f238468bc79be1bd3275c24a9e71250c",
    "bytes": 1472,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_04_shade.res",
    "md5": "7b144af63cff18e1b1d6d1e58d85d038",
    "bytes": 2123,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_05.res",
    "md5": "27865e3675c80234ab5f749f5cdecb21",
    "bytes": 166246,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_05_col.res",
    "md5": "99c12d533a36741d59f7d5e9efbe2214",
    "bytes": 42335,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room1_05_shade.res",
    "md5": "49543d29617e0a95f78487f7a118d543",
    "bytes": 37502,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room3_00.res",
    "md5": "88057383d161c74906a9c8d1a314faea",
    "bytes": 95153,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room3_00_col.res",
    "md5": "3f0304b1e46cd013490715c8b140573b",
    "bytes": 20182,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room3_00_shade.res",
    "md5": "b1774a6debf1625ae4a3d870b5950822",
    "bytes": 20708,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_00.res",
    "md5": "384cd1846d2f5237f19cc833276b29df",
    "bytes": 58898,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_00_col.res",
    "md5": "e1845f383936e9e78051039bd380dad4",
    "bytes": 11313,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_00_shade.res",
    "md5": "f43fe5c442b4509fde611fbad992163e",
    "bytes": 12963,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_01.res",
    "md5": "534e414c939ea1d7043a221c0b3cc2b0",
    "bytes": 250656,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_01_col.res",
    "md5": "2b8750e340639194c732a52a274caafa",
    "bytes": 63435,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_01_shade.res",
    "md5": "9644f8f127b8800db8ef53213da35243",
    "bytes": 57472,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_02.res",
    "md5": "6d3e58fb37eb04668a3d7f8e8f24f9e3",
    "bytes": 70460,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_02_col.res",
    "md5": "8b5cd5f67772b74316222b3f9062ec82",
    "bytes": 14905,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_02_shade.res",
    "md5": "0e04d755c22c380ef4d58f656523eef4",
    "bytes": 15904,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_03.res",
    "md5": "6e8d4e8e2668e2c9b624e2be3f8b6fb9",
    "bytes": 115974,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_03_col.res",
    "md5": "03b8c824b628d892a8aaf09deaca0dea",
    "bytes": 25792,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room4_03_shade.res",
    "md5": "a52f94ed1f2007eb5dc4a1e449f4b987",
    "bytes": 26532,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_00.res",
    "md5": "f3c65170e8e7eb74649d1043ead4e83f",
    "bytes": 271169,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_00_col.res",
    "md5": "65a0051b2ad6e0892508fe8a3ff0efe6",
    "bytes": 66667,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_00_shade.res",
    "md5": "df131170a3df50c9a3d470426550eec1",
    "bytes": 63873,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_01.res",
    "md5": "cb37ede7aff861b1db410532ac3a55d2",
    "bytes": 161006,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_01_col.res",
    "md5": "355723d78e08dd7c8dc5895789a18452",
    "bytes": 36682,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_01_shade.res",
    "md5": "8bae7d578b0d94996f5a1a00637cdfeb",
    "bytes": 36220,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_02.res",
    "md5": "e1809d59b0fcbca309c45d9aa85fb18b",
    "bytes": 116611,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_02_col.res",
    "md5": "181d0a2096032027b435b84280b98d07",
    "bytes": 27122,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_02_shade.res",
    "md5": "bdb8079d0f01a616c496152171e24abe",
    "bytes": 26810,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_03.res",
    "md5": "cd3d0a167ca706dda666e02a25ee167c",
    "bytes": 70476,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_03_col.res",
    "md5": "42e7fbb2e600fa2b219e76a2946e6d84",
    "bytes": 14724,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/room5_03_shade.res",
    "md5": "976f7ea95b2523f7ea9127b422c48231",
    "bytes": 16383,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/stone_c.png",
    "md5": "8899b5f06779b30aeb7bad490aa86543",
    "bytes": 4144277,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/stone_n.png",
    "md5": "bcab17109d18d36e789743f937a54a6a",
    "bytes": 4088678,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_00.res",
    "md5": "4476058fb1522490e35ba74bfa8826e5",
    "bytes": 83162,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_00_col.res",
    "md5": "0f2e2b6dc9743c03d8353bc654319abc",
    "bytes": 16435,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_00_shade.res",
    "md5": "7ab7a0a449757a1a63c8301184487981",
    "bytes": 19050,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_01.res",
    "md5": "3f128ba5cb6c2bd62f727a7634973048",
    "bytes": 50668,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_01_col.res",
    "md5": "362de1578ed3db0ef6362b8b56aae62f",
    "bytes": 10171,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_01_shade.res",
    "md5": "95ed5b506ae05a5b71956f1296402733",
    "bytes": 11844,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_02.res",
    "md5": "04e1a1489470951d2569b7dbed12f856",
    "bytes": 165084,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_02_col.res",
    "md5": "e873ac848d0b2c57a48eac87433bcbe2",
    "bytes": 38336,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_02_shade.res",
    "md5": "bd7c14daea73e2844fdccca925acefd0",
    "bytes": 37597,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_03.res",
    "md5": "0c9667d31c367b9c68f6133f705b5f80",
    "bytes": 121663,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_03_col.res",
    "md5": "97b416365a12628c5ca53df4e83139c2",
    "bytes": 25218,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_03_shade.res",
    "md5": "b6bf7212994fce5885cc41c244062811",
    "bytes": 27129,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_04.res",
    "md5": "dd01a10d5ddeffe0b489770c5b2cbdde",
    "bytes": 153925,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_04_col.res",
    "md5": "778b4d8060e4fcd23a2c08be6fd86a24",
    "bytes": 35372,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_04_shade.res",
    "md5": "24aa1238eee4badc1ea8f489e3eddb85",
    "bytes": 37067,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_05.res",
    "md5": "a15b3a98b04dae647626fc5e69c9706c",
    "bytes": 594035,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_05_col.res",
    "md5": "f9fd3164a14474e2144fd2049664effa",
    "bytes": 152652,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_05_shade.res",
    "md5": "bb8186e66898a44af8ccce982d436152",
    "bytes": 134403,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_06.res",
    "md5": "b2df450fafd40e3ad270b580530c6c39",
    "bytes": 613306,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_06_col.res",
    "md5": "12ef6f85d00290c0de5a9d9d5839cb58",
    "bytes": 158020,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_06_shade.res",
    "md5": "30a6437ef0839eea7f38e14a2c9a185c",
    "bytes": 137067,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_07.res",
    "md5": "7c8df3a154d3382e7a04ca22abc647fa",
    "bytes": 123650,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_07_col.res",
    "md5": "2b62e94d18fedbfc87ffac5155830e72",
    "bytes": 23925,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_07_shade.res",
    "md5": "d3f397e05aa24cf258547e48794c1e6d",
    "bytes": 27353,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_08.res",
-   "md5": "77e8b3be27e760dba8c39e757dd9ee21",
-   "bytes": 305845,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "7d9caf70f65327bdf080e2a57e20ae56",
+   "bytes": 311510,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_08_col.res",
-   "md5": "a929f1a54b60a35d2d1b06027dce789b",
-   "bytes": 68300,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "703f3499b3b830d3e49579ba10c09168",
+   "bytes": 72341,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_08_shade.res",
-   "md5": "976dc7c5905498fe789b0aa692f82615",
-   "bytes": 69129,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "88727cd2e2a59492016dc6ecd6658176",
+   "bytes": 74436,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_09.res",
-   "md5": "87a834d444d81bff3645d3aaf89534a2",
-   "bytes": 681353,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "a60dceccd44b2f9c1d35b0041a3ad547",
+   "bytes": 643773,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_09_col.res",
-   "md5": "fb9907a5dbc84a97137edd7aea35c895",
-   "bytes": 175291,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "aee78d3110f439efebf4609cb6445c58",
+   "bytes": 160764,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_09_shade.res",
-   "md5": "2dff35a5d0d36c02d0f0fb4311a6d7db",
-   "bytes": 154744,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "94ab9a686fb2987d660ac6b01fa23a5e",
+   "bytes": 141016,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_10.res",
    "md5": "f1e63ea000897fa269eba7e2671a3af6",
    "bytes": 946678,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_10_col.res",
    "md5": "042fe5febbc19ae3cbbf4a82dab31f53",
    "bytes": 259112,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_10_shade.res",
    "md5": "b1fcd4ecfbc3ffe30119745cdb71b4cf",
    "bytes": 213450,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_11.res",
    "md5": "e2d7bafc8ca915c1de290193fe3efd43",
    "bytes": 55921,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_11_col.res",
    "md5": "f357fb7fd102b20de66aeeb3a979bda6",
    "bytes": 10509,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_11_shade.res",
    "md5": "daa09a469756f6355b8227c419591afc",
    "bytes": 12992,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_12.res",
-   "md5": "1a41cc2ae0bb5033e89bf31758829d9b",
-   "bytes": 365897,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "0bb33faae02f0e7fe6f26ef20a258392",
+   "bytes": 366522,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_12_col.res",
-   "md5": "c57ec6333ebd351f29f3b263e70f054f",
-   "bytes": 85212,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "84b5dc8dcc8d0fe29e206d042f96b01d",
+   "bytes": 85402,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_12_shade.res",
-   "md5": "71952a7dc07a9f29a33ef24ba498bcc4",
-   "bytes": 82817,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "538afeb21d69102cf00b1029f1f6b709",
+   "bytes": 83560,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_13.res",
-   "md5": "48a331d489051aafd36e5c97f8c77ffd",
-   "bytes": 323106,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "72aa839fd5b1abc698307be9f5b8e768",
+   "bytes": 284382,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_13_col.res",
-   "md5": "5963f761cf9abcec2f5a785880d9502a",
-   "bytes": 49709,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "36f24ac97439cc0ffa7c4b57896b42d9",
+   "bytes": 49613,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_13_shade.res",
-   "md5": "dbab43efd37dc48e62679960c98897df",
-   "bytes": 55017,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "md5": "8af8c4814f0e315eafdb5cd2a6f85013",
+   "bytes": 63971,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_14.res",
    "md5": "21f11680a526db3ff0e57efbd777d413",
    "bytes": 429656,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_14_col.res",
    "md5": "8e15c0d0c23d2e7bbb276df1e1dc34ac",
    "bytes": 77432,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_14_shade.res",
    "md5": "24c4ca50dab7c5b5d7a6c97fc6f97bb4",
    "bytes": 87918,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_15.res",
    "md5": "93411dbf1812d20b6c014fa41f3ecdfe",
    "bytes": 331888,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_15_col.res",
    "md5": "638bef36ef04973fb452d995fe380862",
    "bytes": 76342,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_15_shade.res",
    "md5": "f040852e7e7a5646cc43b4efd445fe90",
    "bytes": 76020,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_16.res",
    "md5": "bb1cbb3cc6fcd7e0f0bff3648e842502",
    "bytes": 330929,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_16_col.res",
    "md5": "14c84bcb259d4e816ecf160d124380ed",
    "bytes": 77781,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_16_shade.res",
    "md5": "3f843c7147477073479d1d25c5da545e",
    "bytes": 74326,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_17.res",
    "md5": "e00487ffb3a29e1fb6552cc20e1156d7",
    "bytes": 155536,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_17_col.res",
    "md5": "70c80616a4a206e6d64cf9ab615ccd30",
    "bytes": 36616,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_17_shade.res",
    "md5": "c112975a39af4a40c51b82d72c1f3639",
    "bytes": 36590,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_18.res",
    "md5": "97f71723e444e842c6be8ce7a7664463",
    "bytes": 395353,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_18_col.res",
    "md5": "3742e21c26c614c08fafb3785d1c0551",
    "bytes": 100474,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_18_shade.res",
    "md5": "9d3e8118d9abdbf90d311788a0bbe675",
    "bytes": 89346,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_19.res",
    "md5": "4d005204f53d755583c980b88ffa8e57",
    "bytes": 325026,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_19_col.res",
    "md5": "b0beb3f39a39ba91e4cbeecdfbbe8216",
    "bytes": 73502,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_19_shade.res",
    "md5": "8441e7120f5dd51766b26d8b60bd69fe",
    "bytes": 72657,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_20.res",
    "md5": "6818ef6194a3febee29a7425896c3d5f",
    "bytes": 386784,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_20_col.res",
    "md5": "ef5e33e4c09b90da5b858ec32736b2cd",
    "bytes": 95689,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_20_shade.res",
    "md5": "5eab9eaa562bdb67b24ba8cec2d3fa8d",
    "bytes": 89769,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_21.res",
    "md5": "ba131daee1ca5075529e6fb3115f8f5e",
    "bytes": 76573,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_21_col.res",
    "md5": "c06a02d897cf82ad9c5bfe8a86752e37",
    "bytes": 16317,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_21_shade.res",
    "md5": "f72de5d1afe22e46b0e1c90581ef94eb",
    "bytes": 17644,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_22.res",
    "md5": "9c0b60275c00eb72b40b1068cd223a1d",
    "bytes": 354040,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_22_col.res",
    "md5": "5f229a6ad05fb2fea1d77a72a0f28e39",
    "bytes": 82588,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_22_shade.res",
    "md5": "6e636f717cf99f7ac5125cbbfaf9f966",
    "bytes": 80106,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_23.res",
    "md5": "7c40e3395e8c2635f7fd095164f018d9",
    "bytes": 156032,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_23_col.res",
    "md5": "5a256b39e346e30e1c0dfeb81c0613fd",
    "bytes": 31951,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_23_shade.res",
    "md5": "d1f30aaac5149b58ee3820bee26aa165",
    "bytes": 35050,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_24.res",
    "md5": "2f0e6b7e57e0f29a380bd26547f6c65f",
    "bytes": 181209,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_24_col.res",
    "md5": "50428b8a79b82b7873dba5ac7ce38585",
    "bytes": 42048,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_24_shade.res",
    "md5": "66ac80c064a35a249d557252bf5345c6",
    "bytes": 41437,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_25.res",
    "md5": "c3baa276106323e827d4e7795b4c87e3",
    "bytes": 24024,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_25_col.res",
    "md5": "80b71fcf96f1991789f64a2247948f51",
    "bytes": 4705,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_25_shade.res",
    "md5": "5245f11c24077c58af9e0c6e7ebe7f51",
    "bytes": 5359,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_26.res",
    "md5": "4dd283cea9f8b0b5c1d5da5c6fa6201f",
    "bytes": 569328,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_26_col.res",
    "md5": "c9e02c61629ba23d27d45c357e14c7b9",
    "bytes": 144797,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_26_shade.res",
    "md5": "3a4b85b755bdd097f35324fa587e54c5",
    "bytes": 129844,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_27.res",
    "md5": "0a1b1783cf218aa067388d2607fceb77",
    "bytes": 44782,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_27_col.res",
    "md5": "faa3ee70c9a1f4ed6c40e1566668c68d",
    "bytes": 7806,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_27_shade.res",
    "md5": "95bc186ea5011b4d7638fb4c6fb331b5",
    "bytes": 10329,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_28.res",
    "md5": "53c79e5649d95781f371b605c99fa6b4",
    "bytes": 121965,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_28_col.res",
    "md5": "4c05b801f6f51d540d0c4cbf9afb908c",
    "bytes": 31441,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_28_shade.res",
    "md5": "ec221930486f0a030c2c9e1cf801e2ae",
    "bytes": 26937,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_29.res",
    "md5": "8f4348c1a4d4b34268f70887ffe971a0",
    "bytes": 4855,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_29_col.res",
    "md5": "6cddacb72c71c0ef55bc8912967da8e1",
    "bytes": 1078,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/wall_29_shade.res",
    "md5": "ec84832069558e3139d4a6d8c820e172",
    "bytes": 1510,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
@@ -23196,1078 +23196,1078 @@
    "path": "engine/godot/assets/world/canyons/cave_fb0.raw",
    "md5": "7e51289cd5dc21a7851798b2050a23bf",
    "bytes": 110936,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cave_fb1.raw",
    "md5": "85e115ef6dd3daa8786cb51a3e0c856b",
    "bytes": 110936,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cave_fb2.raw",
    "md5": "1106d64ae610a97111ab748e451680bc",
    "bytes": 110936,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cave_sw0.raw",
    "md5": "80c2c6b96cf785b9f53833d734e73bbe",
    "bytes": 110936,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cave_sw1.raw",
    "md5": "b720b8ff75e57b74943a85cdc3281356",
    "bytes": 110936,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cave_sw2.raw",
    "md5": "54600c0e76f4547ba05828f08e63a93c",
    "bytes": 110936,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cave_sw3.raw",
    "md5": "51cad0ee34f6167bef95292d12a2af93",
    "bytes": 110936,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight.res",
    "md5": "69174d050b8ab0729707c15100ae959c",
    "bytes": 147032,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight_col.res",
    "md5": "33d76eae1e3c002180eba73237ba48bc",
    "bytes": 185143,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight_shade.res",
    "md5": "acabb72bb381255c19c212a06f5aa1d7",
    "bytes": 132993,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_00.res",
    "md5": "1ed4f241ea8c7004052b126e9ff5a33a",
    "bytes": 209913,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_00_col.res",
    "md5": "9c0198e816eab8828d1911c7446f7753",
    "bytes": 36290,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_00_shade.res",
    "md5": "7cd2a7d96d0e6236fd4aef4c17a71985",
    "bytes": 29851,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_01.res",
    "md5": "90afbbb12fc3bbf75e1dc4af1e98e3d1",
    "bytes": 242988,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_01_col.res",
    "md5": "6f47a47b5a6ce3c982668836e060c76d",
    "bytes": 41253,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_01_shade.res",
    "md5": "ddae2f5b0ac94db92777381c84078d6c",
    "bytes": 33940,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_03.res",
    "md5": "e72465672b8660a22c737b7fd9d274e4",
    "bytes": 2804178,
-   "store": "project files assets/world/canyons_r18/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_03_col.res",
    "md5": "3fbf847ff6541858c1ff2a10a9ed1df1",
    "bytes": 222160,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_03_shade.res",
    "md5": "3a145cb3be4d5dfaba10bbcb3eed2b6f",
    "bytes": 166117,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_04.res",
    "md5": "9fea25e89c13bb65f1cedb774b1d4b0b",
    "bytes": 3470367,
-   "store": "project files assets/world/canyons_r18/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_04_col.res",
    "md5": "40a37fdac931797d224e38da987c4b4a",
    "bytes": 130263,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_04_shade.res",
    "md5": "6ecd61ae48fbeff3e91b3e2e63341f17",
    "bytes": 113833,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_05.res",
    "md5": "8ff98f0c7a5ff0ce964494dd4c30d36b",
    "bytes": 2619,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_05_col.res",
    "md5": "7b9d14d923e87e389f8e48538a793fdd",
    "bytes": 528,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_05_shade.res",
    "md5": "159591f02c5f08097567a703331c9867",
    "bytes": 1345,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_06.res",
    "md5": "befe8df8d3b32d5b31b329c200f649d0",
    "bytes": 3407048,
-   "store": "project files assets/world/canyons_r18/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_06_col.res",
    "md5": "d85a51d2720624f0ce3488fd5199e515",
    "bytes": 217542,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_06_shade.res",
    "md5": "ec5a1306df9ffccc3a16cead7e402bb5",
    "bytes": 159226,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_07.res",
    "md5": "eaaecc7aee20f22ab898f3591c254aa4",
    "bytes": 4052921,
-   "store": "project files assets/world/canyons_r18/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_07_col.res",
    "md5": "75539b991e57c83b1de3b3af05400536",
    "bytes": 279464,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caven_07_shade.res",
    "md5": "69927d45ca6c6979d6b231a62c7ce87e",
    "bytes": 208017,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_00.res",
    "md5": "f14aba3cc20152ae5d4e239e0beacce3",
    "bytes": 5471,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_00_col.res",
    "md5": "a6ad35a210e9a9c95957e39d16b79a92",
    "bytes": 950,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_00_shade.res",
    "md5": "e90c57b04f34c60b33da8a18e34256d8",
    "bytes": 1255,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_01.res",
    "md5": "e9a8310c3d7abadead535bfe3f1d9aed",
    "bytes": 11884,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_01_col.res",
    "md5": "9f0461f3f689289642ac586fb2546693",
    "bytes": 1631,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_01_shade.res",
    "md5": "3d8ef21a077d29ecdda34b2c865ca83d",
    "bytes": 2059,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_02.res",
    "md5": "a9cc2036eb96433783e2659c88fce1dc",
    "bytes": 6257,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_02_col.res",
    "md5": "bbaa08c69db4bd9aebf5ac26d7aa0a23",
    "bytes": 1089,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_02_shade.res",
    "md5": "3a42b812f6ef8c274ca9a17b80c1b3f3",
    "bytes": 1382,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_04.res",
    "md5": "17b546c6a013dc987e730cd7e2f739fb",
    "bytes": 12346,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_04_col.res",
    "md5": "5e1d0e72bd219bd01963d84be479f754",
    "bytes": 1798,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_04_shade.res",
    "md5": "971edf03419aca33a66490f782884871",
    "bytes": 2101,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_05.res",
    "md5": "1a35b798b9b348e1db4bbaa077fdd92b",
    "bytes": 33522,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_05_col.res",
    "md5": "3e9313a4e72f9cc19ee73d43d9f300fa",
    "bytes": 4465,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_05_shade.res",
    "md5": "0e4f47cd614365747dd887cbdeaf977a",
    "bytes": 4849,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_06.res",
    "md5": "05724024308177096c336a01e37f5be6",
    "bytes": 44531,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_06_col.res",
    "md5": "824afea4e9d638aff2a57a57e463f0a6",
    "bytes": 5678,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_06_shade.res",
    "md5": "ee31f3d7b976dd16a9cba9eae7d0e532",
    "bytes": 6132,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_07.res",
    "md5": "28ec274e997db0cc71c2f8376ba3b739",
    "bytes": 2748,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_07_col.res",
    "md5": "538cf5117672de42c66fb079cf982ac1",
    "bytes": 606,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_07_shade.res",
    "md5": "10583e7317ce249512700f7a44e57214",
    "bytes": 858,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_08.res",
    "md5": "be86bd00348228eeddc708808aaf3a70",
    "bytes": 5528,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_08_col.res",
    "md5": "50f2d214bef6fe9c8f0e79cadaade363",
    "bytes": 989,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_08_shade.res",
    "md5": "f79709e0ee366573514f6b8a81dd7258",
    "bytes": 1319,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_09.res",
    "md5": "70dc7e73173a7637df24b7c260c3b14c",
    "bytes": 43486,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_09_col.res",
    "md5": "9895311f8297f4bf212c140706781610",
    "bytes": 6333,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_09_shade.res",
    "md5": "d3e2c91a36030a1cb86810966ec65c2d",
    "bytes": 6725,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_10.res",
    "md5": "0655e23340719bff6dd1999167e5b696",
    "bytes": 70189,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_10_col.res",
    "md5": "9a428851d38a174982d874a0b290fc3c",
    "bytes": 10015,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_10_shade.res",
    "md5": "c08199e97634babdf15028ac9f61de45",
    "bytes": 9720,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_11.res",
    "md5": "771cbd592111a7bbd568dff146152c3c",
    "bytes": 73178,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_11_col.res",
    "md5": "28363f5e52632059cc5316f9a77ee7c2",
    "bytes": 10560,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_11_shade.res",
    "md5": "90283ee12ce3a2097cd131e86a815635",
    "bytes": 10530,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_12.res",
    "md5": "b597771ba97003cf95ea15520e2b1bf7",
    "bytes": 10929,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_12_col.res",
    "md5": "a743264f1f9df5aeed29041438e61892",
    "bytes": 1576,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_12_shade.res",
    "md5": "fba6ff08da15a8af713df830af75c768",
    "bytes": 2163,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_13.res",
    "md5": "f2332d330cc5120716d8c9ea4f334f69",
    "bytes": 17371,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_13_col.res",
    "md5": "dbb492868d387a73b24dd8f8da5dbcde",
    "bytes": 2597,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_13_shade.res",
    "md5": "4496b996b9df61069b1ce62795ef1fc9",
    "bytes": 3420,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_14.res",
    "md5": "7e2db33202acbe638d996d7b1fde44a7",
    "bytes": 93596,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_14_col.res",
    "md5": "db7380e10686a8e3999fe9a7ed6d8ef2",
    "bytes": 13882,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_14_shade.res",
    "md5": "babb477d74b2c500b3a29d1fc75f7ff1",
    "bytes": 13393,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_15.res",
    "md5": "9f9ba7bd51b39bf4183a11110b31e01f",
    "bytes": 44810,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_15_col.res",
    "md5": "07e2aed7a6e526e52e7d2782b75d87e3",
    "bytes": 5760,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_15_shade.res",
    "md5": "60c86cf38d8c44334d4bff459bdfaa01",
    "bytes": 6397,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_16.res",
    "md5": "dabb893727e2d1062be57099ded65b70",
    "bytes": 75710,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_16_col.res",
    "md5": "68c2cc4526e6a1d001c14d2239affe7b",
    "bytes": 11128,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_16_shade.res",
    "md5": "8ce3ce89c9e3c2ce32f5d580696bb85b",
    "bytes": 10985,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_17.res",
    "md5": "fc80fbdfbff278aa78d31375a1f4e55e",
    "bytes": 10430,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_17_col.res",
    "md5": "a0ba85430cbb43c455807e858f7ca385",
    "bytes": 1485,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_17_shade.res",
    "md5": "05d65421259b9019b2b7afb941111f82",
    "bytes": 2063,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_18.res",
    "md5": "3d460dc8a1bdb8dc49ff5aaed79bdd5b",
    "bytes": 1981,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_18_col.res",
    "md5": "066f9d7688bb2b7d8d268f63e3f510a3",
    "bytes": 483,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_18_shade.res",
    "md5": "867b9196f490b2bbc0f20f110dd629d5",
    "bytes": 682,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_19.res",
    "md5": "1b6d0fc7f211743e84e3e6ec133c53be",
    "bytes": 35560,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_19_col.res",
    "md5": "55ba5a7a4f5969684470bcec88d71dd1",
    "bytes": 4769,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_19_shade.res",
    "md5": "040c74b7aa45998ff329b0c38fed37ce",
    "bytes": 5124,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_20.res",
    "md5": "8868ff5a5ff2fb0b6863efbd4f5c1048",
    "bytes": 78261,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_20_col.res",
    "md5": "122f8224c684c02a5332e4d2f1d58134",
    "bytes": 11348,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_20_shade.res",
    "md5": "187f65cea3a9ff3f4724431b3ad224d9",
    "bytes": 11001,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_21.res",
    "md5": "17293b5d432cfb40e1051723f28c512f",
    "bytes": 55494,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_21_col.res",
    "md5": "0b49722fe748f1542fd68a1b36edd672",
    "bytes": 7932,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_21_shade.res",
    "md5": "4fec652e8bd0e2692ed93ae347338fdc",
    "bytes": 8665,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_22.res",
    "md5": "f2e884a392caa7e5bab6a3e7fd01b6f9",
    "bytes": 80777,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_22_col.res",
    "md5": "642ee92734f7327502f1fee5db6793d6",
    "bytes": 11674,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_22_shade.res",
    "md5": "2a8918a01dd5f969a97d689100a19e85",
    "bytes": 11057,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_23.res",
    "md5": "13fc74d48eab523b9b8281bbeb337607",
    "bytes": 10763,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_23_col.res",
    "md5": "c7c948ee0dd40d903c2b112e22b541b8",
    "bytes": 1560,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_23_shade.res",
    "md5": "7251c7d474aa6b4143770a9bf587b7aa",
    "bytes": 1999,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_24.res",
    "md5": "a7a2f56d3d2f3604f9d7ee0450090960",
    "bytes": 4261,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_24_col.res",
    "md5": "b25fc59d7da8b3e8ebaf3efbf7aa3313",
    "bytes": 753,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_24_shade.res",
    "md5": "fd22990d245d346e2097a90c5edc378f",
    "bytes": 1050,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_25.res",
    "md5": "026eb55f6763df52dd113789d5fcbf63",
    "bytes": 51853,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_25_col.res",
    "md5": "5278da9113d8c4bb9d8c4de1f2cef983",
    "bytes": 6983,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_25_shade.res",
    "md5": "d9d05dcff5e775e78d69a88b5477a403",
    "bytes": 6888,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_26.res",
    "md5": "3bd5c41164f5c074af7e75fa2ece2bbf",
    "bytes": 55333,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_26_col.res",
    "md5": "7860d7336c99676fe729df3b8da6b51e",
    "bytes": 90313,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_26_shade.res",
    "md5": "17f0a02f961de4cceb4cc6ec0fcc93a3",
    "bytes": 92826,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_27.res",
    "md5": "fa7b7dbe78254ba0357841f34eeac729",
    "bytes": 47783,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_27_col.res",
    "md5": "7e02644547ae8a330755987ed80080d6",
    "bytes": 104192,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_27_shade.res",
    "md5": "51a8ce49a9880e567ad342d1cee19327",
    "bytes": 83840,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_28.res",
    "md5": "9f9a8c31bc05c6e623997412c0833901",
    "bytes": 51891,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_28_col.res",
    "md5": "d5f92a537894b9079f827f27755039ef",
    "bytes": 7540,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_28_shade.res",
    "md5": "87a68baf485c3a19b8d4128a407045b7",
    "bytes": 7627,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_29.res",
    "md5": "dedb071bf1272d57d27ccdbeeb16107a",
    "bytes": 8487,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_29_col.res",
    "md5": "c97d6edc410edeac649dbaaa73f4a997",
    "bytes": 1121,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_29_shade.res",
    "md5": "526dab35714e92df06f3f38a7d6ac9b0",
    "bytes": 1563,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_31.res",
    "md5": "cdcef968586fff7616773146a9dea6e7",
    "bytes": 26952,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_31_col.res",
    "md5": "274eeb774696e815c89e5cf1ceb9f79b",
    "bytes": 3391,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_31_shade.res",
    "md5": "09b9640c4255d8095f0e4f9a92accc5b",
    "bytes": 4043,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_32.res",
    "md5": "86be14812067a3fd75d4f1f589185399",
    "bytes": 50076,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_32_col.res",
    "md5": "c3e6fd9de43bec7a13ad8e90db34bbd8",
    "bytes": 28036,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_32_shade.res",
    "md5": "2db671a1c7e15668da93a952648e11c8",
    "bytes": 32582,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_33.res",
    "md5": "4ef2290b29f38c6a79e524a30b7b3b6c",
    "bytes": 46934,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_33_col.res",
    "md5": "02310875693c8b1518200a9a3461d3b0",
    "bytes": 42152,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_33_shade.res",
    "md5": "aa09ff13541db7277203c6d979bada92",
    "bytes": 39823,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_34.res",
    "md5": "0a39bf6915ac92e7355b4f168e4cc574",
    "bytes": 33620,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_34_col.res",
    "md5": "8b26abbff7d135a71b57db9778c9140d",
    "bytes": 4281,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_34_shade.res",
    "md5": "7e322c36e6e46aa20fd761c5e193adac",
    "bytes": 4806,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_35.res",
    "md5": "14a358cb4d052f1fc91d7a157db83dcc",
    "bytes": 26281,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_35_col.res",
    "md5": "ab1aa9e0198465d31e210cd7e3ea62c1",
    "bytes": 3339,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_35_shade.res",
    "md5": "e386aa12a2c32bd708769372b4588138",
    "bytes": 4104,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_36.res",
    "md5": "4f453e4a61af6c306bad8b46f90ed066",
    "bytes": 40242,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_36_col.res",
    "md5": "b9e7b33ef53fd6fb51f847a1acd07f02",
    "bytes": 5714,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_36_shade.res",
    "md5": "b12384328fd89401dba04c5da7c88296",
    "bytes": 6205,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_37.res",
    "md5": "0c49f88d9e99e30f19c0e6dbe1824032",
    "bytes": 43371,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_37_col.res",
    "md5": "9d4158f6044b8971d4d678ff2221a59a",
    "bytes": 6479,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_37_shade.res",
    "md5": "24984d4519fd0143d50071e62f874fbb",
    "bytes": 7470,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_38.res",
    "md5": "fe828210997c64cbdc6ff1040e6c276a",
    "bytes": 19957,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_38_col.res",
    "md5": "370b30fd38b027c5982dacbf9f770626",
    "bytes": 2821,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_38_shade.res",
    "md5": "3cc6fbf29abc884e060b7e3e9f3b8fe3",
    "bytes": 3692,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_39.res",
    "md5": "7157fb0e090a6523050585c4da4d1adb",
    "bytes": 10734,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_39_col.res",
    "md5": "8d706fb09c2b2f2e5d2459d9332f634c",
    "bytes": 1569,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_39_shade.res",
    "md5": "651113ba1c5d161a1998ab79990fb02a",
    "bytes": 2135,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_40.res",
    "md5": "48ec10fbf65568fd8972f2cf1563caca",
    "bytes": 14716,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_40_col.res",
    "md5": "f67dfbc345dbb0e1f962767eb52fbe9c",
    "bytes": 2519,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_40_shade.res",
    "md5": "e110d7b66c26960ef7214abcf0acb8ce",
    "bytes": 2567,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_41.res",
    "md5": "7314d35f4616106a2afc6c1e90b0a02e",
    "bytes": 9197,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_41_col.res",
    "md5": "db6ac20b414c689182226477191575a6",
    "bytes": 1454,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/caver_41_shade.res",
    "md5": "c74406ae1efa31ff4f639436f67dd466",
    "bytes": 1882,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/girl_meet.raw",
    "md5": "e7aed32f8f6d9a4b8b26a9ba952bde6e",
    "bytes": 18468212,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/pores_c.png",
    "md5": "600ee04ad68c3799d7d87245a873d99f",
    "bytes": 5326302,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/pores_n.png",
    "md5": "92404605dd2689155b1a24b970da6c74",
    "bytes": 6445137,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
+   "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
@@ -31034,10 +31034,10 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_far.glb",
-   "md5": "d7296ef38027ca40465bdf9aa3cbb0eb",
+   "md5": "d4d8d63f44c113c41d30c4035aeebef3",
    "bytes": 1776320,
-   "store": "project files assets/world/calm_garden_r10/calm_garden.tar",
-   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+   "store": "project files assets/world/calm_garden_meet_r1/",
+   "built_by": "engine/godot/tools/blockout/calm_garden_ground.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_near.glb",
@@ -31048,16 +31048,16 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.glb",
-   "md5": "cf3388bea2055cb5bdbe603d20985032",
-   "bytes": 1809256,
-   "store": "project files assets/world/calm_garden_way_r1/",
+   "md5": "f95ce2d4171a5e557d82bd8246ec2953",
+   "bytes": 1795912,
+   "store": "project files assets/world/calm_garden_way_r2/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.sand",
-   "md5": "afe471f8fe0b06f68dd37396bf3f2388",
+   "md5": "a1ae740d98d93924711031da5ef9b89d",
    "bytes": 547556,
-   "store": "project files assets/world/calm_garden_way_r1/",
+   "store": "project files assets/world/calm_garden_way_r2/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
   },
   {
@@ -34515,50 +34515,36 @@
    "path": "engine/godot/assets/world/canyons/cavesand.res",
    "md5": "680c8e0e8cbd8ffe4bfcefb7321e87b2",
    "bytes": 1586554,
-   "store": "project files assets/world/canyons_r17/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand_col.res",
    "md5": "32d89f2a07aa2771bd75912cdc14e302",
    "bytes": 152295,
-   "store": "project files assets/world/canyons_r17/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight2.res",
    "md5": "f1e13003dd99ca71540ec5601be3d3a8",
    "bytes": 146191,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight2_col.res",
    "md5": "4a712ac2f2b5d2901624e3f5af34618c",
    "bytes": 182187,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavelight2_shade.res",
    "md5": "b35005df8f95161d1c827df8c04bf4a4",
    "bytes": 132783,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/first_cave_light.py"
-  },
-  {
-   "path": "engine/godot/assets/world/canyons/eaten_c.png",
-   "md5": "cc6b75e95702a00dc822951850225e9c",
-   "bytes": 6087484,
-   "store": "project files assets/world/canyons_r16/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/stone_eaten.py"
-  },
-  {
-   "path": "engine/godot/assets/world/canyons/eaten_n.png",
-   "md5": "c70e1ad4c8c859337b16277f4df83c65",
-   "bytes": 7342939,
-   "store": "project files assets/world/canyons_r16/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/stone_eaten.py"
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
   },
   {
    "path": "engine/godot/assets/creatures/glassy_sweeper/body.res",
@@ -44200,111 +44186,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278.glb",
-   "md5": "b7f0585f0249bceb5adc86d608ab7948",
-   "bytes": 1496588,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l1.glb",
-   "md5": "c06ba27da3b2ab2adc0f31bda34e7f9a",
-   "bytes": 433464,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l2.glb",
-   "md5": "2bcf267ccf2b135d302f3452a6e1a4e1",
-   "bytes": 123956,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l3.glb",
-   "md5": "092f51012565e422ae282d8bb4c1a5f5",
-   "bytes": 58520,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_k_orchid_v278_l4.glb",
-   "md5": "5c319151850ac239eafc7a4cdd6b7b94",
-   "bytes": 21916,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278.glb",
-   "md5": "6e8e72f7ea0770a048445359ab23cc03",
-   "bytes": 1498320,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l1.glb",
-   "md5": "20632784f96eb1dff5d446a4bb45a129",
-   "bytes": 433220,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l2.glb",
-   "md5": "5d236adbac522c6dad7dfde4f218ca75",
-   "bytes": 123760,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l3.glb",
-   "md5": "6a739b594b697accf70ea11018724f24",
-   "bytes": 49876,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_l_lilac_v278_l4.glb",
-   "md5": "db837fe9f8ebed0b48a86730b8f4839e",
-   "bytes": 17472,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278.glb",
-   "md5": "5830a2e1b66a3aeb9d781bfe293b5aec",
-   "bytes": 1501356,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l1.glb",
-   "md5": "1a66bd89d55e441f50dc3e2650d01392",
-   "bytes": 433372,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l2.glb",
-   "md5": "9a0c573b368a23cffcd1edc5645c25b2",
-   "bytes": 123816,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l3.glb",
-   "md5": "baa2ee33691798ec168a0be87d1b1dec",
-   "bytes": 44120,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_m_bluebell_v278_l4.glb",
-   "md5": "7a2649d54acd24cdc79424230ba75234",
-   "bytes": 17920,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/large_finger_bushes_v278.tar",
-   "built_by": "engine/godot/tools/reef/kit/hero_upright.py 0.3.0"
-  },
-  {
    "path": "engine/godot/assets/creatures/boxer_crab/body.glb",
    "md5": "67eb3e8241e24492956e0756b6ac68b7",
    "bytes": 9001792,
@@ -44793,6 +44674,650 @@
    "bytes": 14396,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
    "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGL_00.res",
+   "md5": "d88dcca7f525261c499248380c6d923e",
+   "bytes": 2663726,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGL_00_col.res",
+   "md5": "8278f01cb40938dd198a18cb9196ac54",
+   "bytes": 317036,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGL_00_shade.res",
+   "md5": "98ee0b2037fc1169fb2cc59765b1f172",
+   "bytes": 226345,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGW_00.res",
+   "md5": "a6b219945bf40ef7d85b378d4fa926c3",
+   "bytes": 3223424,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGW_00_col.res",
+   "md5": "d6bb07aa9355b1319ae8c64617a8903f",
+   "bytes": 401863,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/picGW_00_shade.res",
+   "md5": "da57929ed22734100ecb93d81ebbdf95",
+   "bytes": 274620,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidBL_00.res",
+   "md5": "0ccf3995eea9077eae348b45cc4afd91",
+   "bytes": 3485650,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidBL_00_col.res",
+   "md5": "fc62966a46425fb3f0c3ef324cb82b79",
+   "bytes": 604400,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidBL_00_shade.res",
+   "md5": "a506d9562bb6f1dc236b65adce1e8b10",
+   "bytes": 457915,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidBR_00.res",
+   "md5": "c45554c3a0af56c45a7ff364cb9806e7",
+   "bytes": 4008198,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidBR_00_col.res",
+   "md5": "71811e7149eb43fd5021b314f7308f21",
+   "bytes": 700079,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidBR_00_shade.res",
+   "md5": "d18d988bf6ab3fb70ffe7f121264bf6d",
+   "bytes": 525102,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidGW_00.res",
+   "md5": "3c3f6d62c43562962531bdae88eb265f",
+   "bytes": 3635044,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidGW_00_col.res",
+   "md5": "c38212790e9bb03b667372a54ca64826",
+   "bytes": 644914,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidGW_00_shade.res",
+   "md5": "4a3107c264375fa505957bf611c109d4",
+   "bytes": 475431,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidWR_00.res",
+   "md5": "98c60a801c0050dcf65cac5d3f3409e9",
+   "bytes": 4879310,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidWR_00_col.res",
+   "md5": "1cc9c93513fd8d1e0a08de1f0c98ae86",
+   "bytes": 811553,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solidWR_00_shade.res",
+   "md5": "9cdd16686de9231c7cf26ea5db1d47e2",
+   "bytes": 648294,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_00.res",
+   "md5": "b9c75fd72b5d72d1d5041022d278f520",
+   "bytes": 343809,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_00_col.res",
+   "md5": "052d4f8b051a0f43bc39864928feef55",
+   "bytes": 28627,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_00_shade.res",
+   "md5": "ecd1603ce9c3592f7079d5913b750545",
+   "bytes": 28544,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_01.res",
+   "md5": "f49f8488569dac6b14a69d27bd217582",
+   "bytes": 186039,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_01_col.res",
+   "md5": "453cfbc59fdbcb342a8f1d2256b9f54c",
+   "bytes": 14569,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_01_shade.res",
+   "md5": "47995c63a86997ff7490154be86a2454",
+   "bytes": 14848,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_02.res",
+   "md5": "06a8ba4a9b7f8a5fe34cbad5f0ab260d",
+   "bytes": 178223,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_02_col.res",
+   "md5": "1701a8e1b650c897ac860052c4f3d106",
+   "bytes": 16097,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_02_shade.res",
+   "md5": "4deafbbffc8f64ba971f383dc2088ae7",
+   "bytes": 15411,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_03.res",
+   "md5": "e42ca96162126dfaeded465dd0b6be90",
+   "bytes": 178656,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_03_col.res",
+   "md5": "f44977783438d6ef0b299820c32e1689",
+   "bytes": 13316,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_03_shade.res",
+   "md5": "2921863e7fdd3c3748800b65b77c15a2",
+   "bytes": 14080,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_04.res",
+   "md5": "6204ee031d55239c187f9ba14f0fa7c6",
+   "bytes": 173703,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_04_col.res",
+   "md5": "356d7245422921b097724fa4cfe33625",
+   "bytes": 13454,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_04_shade.res",
+   "md5": "fe9bc53b1076b82ce08d8bd9086520ec",
+   "bytes": 14653,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_05.res",
+   "md5": "934d985c7424423b2871c1af4b445ae4",
+   "bytes": 357791,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_05_col.res",
+   "md5": "0d26c870906ca029afe78ecc4042193b",
+   "bytes": 33685,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_05_shade.res",
+   "md5": "718b4022eaf0a33fb4e31c03ade94a04",
+   "bytes": 32251,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_06.res",
+   "md5": "76f97bfe7ebd40f200331db39d1016f2",
+   "bytes": 88390,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_06_col.res",
+   "md5": "9debef1529993c04c3cbe850aa956fbc",
+   "bytes": 5111,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_06_shade.res",
+   "md5": "327e5b0a3d1fa63bad83bf1118bd6341",
+   "bytes": 6300,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_07.res",
+   "md5": "d533384654ab78d09a103d774c2007d5",
+   "bytes": 88774,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_07_col.res",
+   "md5": "829c7d6186125bc7422dd8cf91eb6abf",
+   "bytes": 6061,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_07_shade.res",
+   "md5": "2a9b25abf0428cf2dad4162becb2a7eb",
+   "bytes": 7045,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_08.res",
+   "md5": "48ae93296bbd0c45954e0d52522fe73e",
+   "bytes": 84743,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_08_col.res",
+   "md5": "363a6f4c3f83ad3b275883641714abbe",
+   "bytes": 6791,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_08_shade.res",
+   "md5": "c8ec70a0523f3be79d8998177e69e7c6",
+   "bytes": 7416,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_09.res",
+   "md5": "1a3e630e8747a4b8462576e672ab28a7",
+   "bytes": 80573,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_09_col.res",
+   "md5": "9205d05e93a08f70fa30d0ba37f1344e",
+   "bytes": 6768,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_09_shade.res",
+   "md5": "8aabb99c2bb6ced8e46e89c15f7693b7",
+   "bytes": 7365,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_10.res",
+   "md5": "c2739417c748d55e67594aa0836b07fd",
+   "bytes": 384775,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_10_col.res",
+   "md5": "5f6ea0c01c44f8573dfa17da8bd45b8b",
+   "bytes": 41796,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_10_shade.res",
+   "md5": "3503e79b30f3eaf2cca08904a713e244",
+   "bytes": 32746,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_11.res",
+   "md5": "6026573dac2aba58ca40722aaf6115c9",
+   "bytes": 760075,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_11_col.res",
+   "md5": "8676a78c942e810f2732441265e90936",
+   "bytes": 131772,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_11_shade.res",
+   "md5": "fdabcf11d27083d5a0e7f1636e39c3c4",
+   "bytes": 91793,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_12.res",
+   "md5": "0044015ad722193b1a6510a4ca58e15e",
+   "bytes": 175739,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_12_col.res",
+   "md5": "49685de241d7799f50c9c389b988dcd1",
+   "bytes": 14612,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_12_shade.res",
+   "md5": "fce8698c72b4609a0d21e78b24255d93",
+   "bytes": 15082,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_13.res",
+   "md5": "af30acee8da27f5c613540a78b956f90",
+   "bytes": 184850,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_13_col.res",
+   "md5": "aaf4229ac4e97401ca10d6e594a44be6",
+   "bytes": 15089,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_13_shade.res",
+   "md5": "106b45f12af281c70acae4f3f0356f2a",
+   "bytes": 15850,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_14.res",
+   "md5": "01a144824aea1b6285e27db1de86e204",
+   "bytes": 376991,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_14_col.res",
+   "md5": "558d6de08c495e77493dde99046906e8",
+   "bytes": 56938,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_14_shade.res",
+   "md5": "fd0e2050fce8d415bc5c1e41b21d2636",
+   "bytes": 62240,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_15.res",
+   "md5": "d5e924e0f050f5295ef51905f2164198",
+   "bytes": 174635,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_15_col.res",
+   "md5": "9c908966ec50ea83e0f7fafa9f9506d2",
+   "bytes": 16226,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_15_shade.res",
+   "md5": "f5c5eebc5cc524965610de41c353628d",
+   "bytes": 15848,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_16.res",
+   "md5": "75a43740c386018c2ccbc98578975179",
+   "bytes": 169421,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_16_col.res",
+   "md5": "d975b2c2c018d09cf131f86ea5c84b7e",
+   "bytes": 13834,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_16_shade.res",
+   "md5": "0fff59c073f54025f8280ed86ec63ea8",
+   "bytes": 15229,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_17.res",
+   "md5": "399730b0edf5870b4fdcbea87a469a04",
+   "bytes": 173107,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_17_col.res",
+   "md5": "8ec12ce9a315e4e42d8eb987183fc726",
+   "bytes": 27305,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_17_shade.res",
+   "md5": "4a7cb2d58ab26ad72908f334925273e0",
+   "bytes": 29740,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_18.res",
+   "md5": "b93171d4f5cb3ecbf96e6a042c4de6f7",
+   "bytes": 175448,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_18_col.res",
+   "md5": "05e6248e577c22e0826bab8d37e4837a",
+   "bytes": 14412,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_18_shade.res",
+   "md5": "c2b38bea68592468a0393a19a6539d2c",
+   "bytes": 15296,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_19.res",
+   "md5": "aa241340a60b6fc557f0d3cb90c9f40d",
+   "bytes": 769187,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_19_col.res",
+   "md5": "f9eca51964adfc1dc4747acbfaebadb7",
+   "bytes": 112084,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_19_shade.res",
+   "md5": "49a7016e4426e82eb7a796d331e81a26",
+   "bytes": 89131,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_20.res",
+   "md5": "f16b8f6bc5221053530280500816550a",
+   "bytes": 379822,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_20_col.res",
+   "md5": "0f5684e3884f530d64671791ec29d6a2",
+   "bytes": 67796,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_20_shade.res",
+   "md5": "dae3ee0fec1d341cef71e19029bef0c3",
+   "bytes": 65110,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/wall_09b.res",
+   "md5": "9ff490b1e30d4443ed16bc51f36392c0",
+   "bytes": 39685,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/wall_09b_col.res",
+   "md5": "fc433c7c23c606399221ed65ed71959f",
+   "bytes": 9360,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/wall_09b_shade.res",
+   "md5": "d523e12e20c981aa62044963f446b18a",
+   "bytes": 12589,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/wall_13b.res",
+   "md5": "97d780573eddb659222eee3634c367c5",
+   "bytes": 47357,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/wall_13b_col.res",
+   "md5": "a9e295f58e3d1c08e82cf8215231eeb9",
+   "bytes": 37355,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/wall_13b_shade.res",
+   "md5": "ed13e848261b25c137da157ae6ce24db",
+   "bytes": 42465,
+   "store": "project files assets/world/canyons_r21/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/canyon_foot/canyon_foot_sand.glb",
+   "md5": "429a3069404c1f993571f10e105f1700",
+   "bytes": 1908444,
+   "store": "project files assets/world/canyons_r23/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/canyon_foot/canyon_foot_sand.sand",
+   "md5": "167bdb121684832943c69edba25a41fd",
+   "bytes": 415756,
+   "store": "project files assets/world/canyons_r23/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_21.res",
+   "md5": "f4e783e8f5ca49984c05724635f2ccde",
+   "bytes": 391817,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_21_col.res",
+   "md5": "90e4bf94f8ce88574c963a10398ae447",
+   "bytes": 40607,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/solid_21_shade.res",
+   "md5": "372f30656adde0bf117b4743de9d08bb",
+   "bytes": 36298,
+   "store": "project files assets/world/canyons_r23/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/wall_solid.py"
   }
  ]
 }
