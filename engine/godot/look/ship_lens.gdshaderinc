@@ -1,4 +1,4 @@
-// What the ship's clear ball does to the picture behind it (28 Dec 2026, Gary on the thick glass: "Add slight optic refraction/ very slight imperfections"; thread "Design and build the ships").
+// What the ship's clear ball does to the picture behind it (28 Dec 2026, Gary on the thick glass: "Add slight optic refraction/ very slight imperfections", "Imperfections should come from manufacturing."; thread "Design and build the ships").
 // `bend`: the share by which things at the ball's edge are drawn further out (below 0) or in, less towards the middle. A real ball of air under water draws everything a quarter smaller, further in. But then what one
 // should see beside the arch is hidden by it: things stood twice along its edge, and she would be small. This way round every pixel finds what it needs, and the eye takes it for thick glass all the same.
 // `wave`: cast acrylic is never quite even. A few mm, and it rides with the ball.
@@ -13,7 +13,9 @@ vec2 ship_lens_uv(vec2 uv, mat4 view, mat4 pr, mat4 ipr) {
 	v = ipr * vec4(uv * 2.0 - 1.0, max(texture(depth_tex, uv).r, 1e-7), 1.0); float front = b - sqrt(R * R - d2); if (length(v.xyz / v.w) < front) return uv;
 	vec3 m = ((rd * front - o) * mat3(view)) / R; m.xz = vec2(ship_lens_way.x * m.x - ship_lens_way.y * m.z, ship_lens_way.y * m.x + ship_lens_way.x * m.z);      // where on the ball
 	vec2 wave = vec2(sin(m.y * 9.0 + 2.0 * sin(m.x * 5.0)) + 0.6 * sin(m.z * 14.0 + m.x * 6.0), sin(m.x * 8.0 + 2.0 * sin(m.z * 6.0 + 1.0)) + 0.6 * sin(m.y * 13.0 - m.z * 5.0)) * ship_lens_way.w * R;
-	vec4 q = pr * vec4(o + e * (1.0 + ship_lens_way.z * d2 / (R * R)) + vec3(wave, 0.0), 1.0); vec2 to = clamp(q.xy / q.w * 0.5 + 0.5, vec2(0.001), vec2(0.999));
+	wave.y += 0.12 * m.y * exp(-m.y * m.y / 2.0e-4) * R;      // the joint of its two halves (look/ship_cast.gdshaderinc) lifts and lowers the picture by a mm
+	float low = smoothstep(0.02, -0.10, (rd * mat3(view)).y);      // over eye level nothing bends: the sea from below is drawn later and straight, and what stands before it would be cut in two where the bent sand ends
+	vec4 q = pr * vec4(o + (e * ship_lens_way.z * d2 / (R * R) + vec3(wave, 0.0)) * low + e, 1.0); vec2 to = clamp(q.xy / q.w * 0.5 + 0.5, vec2(0.001), vec2(0.999));
 	v = ipr * vec4(to * 2.0 - 1.0, max(texture(depth_tex, to).r, 1e-7), 1.0);
 	return length(v.xyz / v.w) < front ? uv : to;
 }
