@@ -4,6 +4,23 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No more white balls of light in the First Cave (29 Dec, film light thread; found by the ships thread)
+- Soft white balls stood in the First Cave for one picture at a time. Each was one pixel on a coral whose colour could not be worked out; the glare took it for the brightest light there is. Both are mended, so no other material can throw one either. Details: `engine/godot/CHANGELOG.md`.
+
+## The small ship's cockpit: black leather, two displays, the quiet watch, lamps with a job (29 Dec, ships thread; in the game on Gary's yes, 03:19 Bangkok)
+- What you will see: sitting in the ship, one black leather dashboard sewn in yellow, with nothing in the middle. Left: what Atlas sees, in his own colours. Right: the sea floor round the ship as height lines, warm where rock is near. Lever, stick and four controls, each with its own form.
+- The quiet watch (X or its bar): lamps and displays out, a low orange glow, half speed, fish come closer.
+- THE LAMPS: at dusk the sea's own blue shows the way and the lamps give close things their colours back, ending at 20 m; under rock and in the deep they reach 45 m. Gary: "flashlights need a job."
+- Mended: a foot of the ship no longer dips into the fallen arch in the garden.
+- Not measured yet: its speed on the Mac.
+- More: `engine/godot/CHANGELOG.md`.
+
+## Coral and rock run into each other at the coral trees (29 Dec, coral trees thread; Gary: "Can we have better mesh blending?"; in the game on his yes, 03:22 Bangkok)
+- What you will see: the roots of the Grandmother and the two leaning trees run out over the stone as a thin crust in their own colour, warts and flowers, no longer in one clean line.
+- WHY it never matched: coral stands in the warm sun, stone does not, so even one and the same paint on both sides showed a violet line. A place that is crust is lit as the coral is.
+- For every coral on a big rock: `tools/rock_cast/crust_map.py` + one line in the level ("ledges": {"crust": ...}); its README, "What GROWS on a rock". Other rocks cost what they did.
+- More: `engine/godot/CHANGELOG.md`.
+
 ## A gill cover's soft edge keeps its light; a throat that narrows evenly behind a wide mouth (29 Dec, close fish thread; Gary: "Make sure mouth doesn’t regress")
 - Nothing in the game changes until a fish is built again. Then the shut gill cover has one soft edge all along, without a dark chip at its upper end (clownfish), and no dark patch lies open just ahead of its lower edge (squirrelfish).
 - WHY the chip: the maker gives each point of that edge the way it faces, and the packed file lost it. Blender read it off the edge's own faces, a hair across and turned back under themselves. `blender/lights.py` now writes the maker's own directions; how far a mesh still misses them stands in the build's stats (`light_off_deg`).
@@ -26,6 +43,12 @@ day the milestone was reached.
 - FINS: soft rays are drawn on the web, not laid on it as rods (`near_fins`), and a record's clear film goes to the game as clear as it says.
 - A pout's slit (boxfish): a point past the front's edge stands on that edge. A hair's change of the outline had turned a face there and taken the pout its lips.
 - Tests: `tests/test_near_mouth.py`, `tests/test_near_teeth.py`, and new lines in test_maker, test_near_fins, test_face_motion, test_unusual_mouths.
+
+## A softer sun in the garden, a cleaner blue hour (29 Dec, film light thread; Gary: "Yes, both")
+- What you will see: looking up at the sun in the calm garden, the white scrap with a cut edge is gone and the fan of rays stays. At blue hour under water, yellow and white things (the ship, her suit, Atlas) no longer turn pink. Details: engine/godot/CHANGELOG.md.
+
+## Her eye closes toward the sun (28 Dec, film light thread; Gary's film of a real dive; "Yes, put it in")
+- What you will see: facing the sun in open water, a bright broken window in deeper blue water, with the rays as a clear fan. Over the reef, turned away from the sun, at night and above the water nothing changes. Details: engine/godot/CHANGELOG.md.
 
 ## Cool blue moonlight (28 Dec, film light thread; Gary: "Let's give moonlight a cool calming bluish tone too. Should elevate the mood")
 - What you will see: a calm blue night above and below the water, soft blue strokes of moonlight on the waves instead of hard white flakes. The moonlit garden is dark, calm and one blue, and whatever shines in it stands out in its own colour. Details in engine/godot/CHANGELOG.md.

@@ -44,7 +44,7 @@ func _init() -> void:
 	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the vertex shader puts the quads round the camera (96 m square): never cull them
 	mesh_instance.custom_aabb = AABB(Vector3(-200, -200, -200), Vector3(400, 400, 400))
-	mesh_instance.layers = 1 << (SeaFloorMap.SEA_LAYER - 1)   # never in the floor map's captures
+	mesh_instance.layers = 1 << (SeaFloorMap.HERS_LAYER - 1)   # never in the floor map's captures
 	add_child(mesh_instance)
 	# the haze: one screen quad after the sea, before the sprites (they fly within 200 m of the eye, in front of most of it)
 	haze_instance = MeshInstance3D.new(); haze_instance.name = "SprayHaze"

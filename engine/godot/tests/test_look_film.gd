@@ -5,6 +5,7 @@
 ##   F3 the veil ("veil" .3, film off): one bright card on black keeps all its light (within 2 %), its middle loses some, the black round it gains some, softly
 ##   F4 the moons' discs are graded as sky only where the sky is seen: one behind a wall leaves no trace on it
 ##   F5 the brightest light pales and keeps its form: a turquoise sky from 3 to 8 times white gets steadily paler and is never flat; a sunlit yellow stays yellow
+##   F7 a pixel that is no number (a material's power of a negative paint) leaves no trace: no white ball of glare round it, no black dot (28 Dec 2026, the First Cave's white dots)
 ##   F6 the night eye ("rods"): a dim red card turns blue, a red card far brighter stays red, and at a share of 0 nothing changes
 extends SceneTree
 
@@ -46,6 +47,12 @@ func _init() -> void:
 	fx.rods = 0.85; var eye := await _look(); fx.rods = 0.0; var day := await _look(); var same := 0.0
 	for i in LIGHT.size(): for j in HUES.size(): same = maxf(same, _off(day[i][j], today[i][j]))
 	_say("F6 the night eye: a dim red card is %s (bluer than red), a bright one %s (red over blue), and without it no card moves (%.2f)" % [eye[1][1], eye[7][1], same], eye[1][1].z > eye[1][1].x and eye[7][1].x > eye[7][1].z and same < 0.5)
+	var card := (root.get_children().filter(func(x): return x is MeshInstance3D)[3 * HUES.size() + 3] as MeshInstance3D).material_override as ShaderMaterial; var before := await _whole()
+	var hole := Shader.new(); hole.code = "shader_type spatial; render_mode unshaded, fog_disabled; uniform vec3 c; uniform vec2 at; void fragment() { ALBEDO = c; if (ivec2(FRAGCOORD.xy) == ivec2(at)) ALBEDO.g = sqrt(-c.g); }"
+	card.shader = hole; card.set_shader_parameter("at", root.get_camera_3d().unproject_position(Vector3(3.5, 3.5, 0)) / Vector2(root.get_visible_rect().size) * Vector2(before.get_size())); var after := await _whole(); var moved := 0.0
+	for y in before.get_height(): for x in before.get_width():
+		var u := before.get_pixel(x, y); var v := after.get_pixel(x, y); moved = maxf(moved, maxf(absf(u.r - v.r), maxf(absf(u.g - v.g), absf(u.b - v.b))) * 255.0)
+	card.shader = sh; _say("F7 one pixel that is no number moves nothing in the picture: most %.2f of 255 (limit 1)" % moved, moved < 1.0)
 	fx.film = 0.0001; fx.godot_film = Vector4(GRADE.tonemap_exposure, 1.4, GRADE.adjustment_contrast, GRADE.adjustment_saturation)
 	var b := await _look()
 	fx.film = 0.0; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_agx_contrast = 1.4; env.adjustment_enabled = true
@@ -71,6 +78,11 @@ func _init() -> void:
 	var off := _off(_srgb(Vector3(mid.r, mid.g, mid.b)), _srgb(Vector3(side.r, side.g, side.b)))
 	_say("F4 a moon behind a wall (or behind the water) leaves no disc on it: off by %.2f of 255 (limit 0.5)  %s, beside it %s" % [off, mid, side], off < 0.5 and mid.b > 0.01)
 	quit(1 if bad else 0)
+
+func _whole() -> Image:
+	for k in 12: await process_frame
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
 
 func _sum() -> Array:   # all the picture's light, its middle's, and that one card's width beside the card
 	for k in 12: await process_frame
