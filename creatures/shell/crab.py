@@ -23,7 +23,7 @@ class Crab(Shrimp):
             y = np.sin(np.pi * (u - .5)); q = np.abs(y); m = M(v % 1.); m = np.stack([m[..., 0], m[..., 1] - zc], -1); o = O(v % 1.); m = m + (o - m) * ss(q, .30, .85)[..., None]; x, z = m[..., 0], m[..., 1]; edge = np.sqrt(np.clip(1 - np.clip((q - .9) / .1, 0, 1) ** 2, 0, 1))
             X = x * np.where(x > 0, F(q) / f0, B(q) / b0) * edge + h.get('shift', 0) * q ** 2; r = h.get('round'); y = y * half
             Z = z * np.where(z > 0, T(q) / t0, L(q) / l0) * edge
-            if r: Z = Z * (1 - np.where(z > 0, r.get('dome', 0.), 0.) * q ** 2 * ss(X, r['x'][0] + .06, r['x'][1]))      # and the back falls to either side as a dome
+            if r: Z = Z * (1 - q ** 2 * np.where(z > 0, r.get('dome', 0.) * ss(X, r['x'][0] + .06, r['x'][1]), r.get('edge', 0.) * ss(X, r['x'][0] - .06, r['x'][1] - .04)))      # the back falls to either side as a dome, and under the side edge the shell ends: the flank below belongs to the legs' roots
             if r: y = y * (1 - np.where(z > 0, r['top'] * np.clip(Z / t0, 0, 1) ** 2, r['low'] * np.clip(-Z / l0, 0, 1) ** 2) * ss(X, r['x'][0], r['x'][1]))      # a cushion: behind the face the walls draw in above and below the side edge
             return np.stack([X, y, zc + h.get('sag', 0) * q ** 2 + Z], -1)
         e = A(s.r['eye']['root'])
