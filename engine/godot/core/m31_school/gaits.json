@@ -37,7 +37,7 @@
     "glide": {"w": 0, "s": [2.0, 3.2], "v": [0.12, 0.25], "turn": [10, 45]},
     "hang": {"w": 1.6, "s": [1.6, 2.6], "v": [-0.05, 0.08], "turn": [0, 15], "pitch": [2, 7]}}},
    "body": {"head": 4.5, "turn_max": 1.7, "speed": 5, "bank": 0.18, "bank_cap": 0.35, "bend": 0.8, "bend_most": 1.0, "front": 0.8, "sway": 0.8,
-    "tail": {"share": [1, 1], "at": [0, 1], "hz": 0.72, "amp": 1.1, "rest": 0.16, "rest_hz": 0.4},
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 0.64, "amp": 1.1, "rest": 0.16, "rest_hz": 0.4},
     "side": {"way": "row", "hz": [1.1, 0, 1.1], "deg": 48, "rest": 24, "both": 0, "until": [1.0, 1.5], "steer": 22, "brake": 34}}},
   "abudefduf_vaigiensis": {
    "is": "yo-yos on one spot in open water: shoots up nose high at a speck, falls back down the same way on wide rowing fins, hangs, up again; then a dash and a dead stop",
@@ -141,11 +141,11 @@
   "siganus_vulpinus": {
    "is": "even, unhurried tail beats close along the reef; stops, tips head down with every spine up toward what worries it, fins spread and fanning, levels out and swims on; nibbles head down",
    "goes": {"rate": 90, "up": 0.5, "down": 0.35, "noise": 0.12, "together": 0.7, "acts": {
-    "swim": {"w": 5, "s": [1.8, 3.0], "v": [0.9, 1.2], "turn": [5, 35], "pitch": [-9, -4], "then": "freeze"},
+    "swim": {"w": 5, "s": [1.8, 3.0], "v": [0.8, 1.0], "turn": [5, 35], "pitch": [-9, -4], "then": "freeze"},
     "freeze": {"w": 0, "s": [1.6, 2.6], "v": [-0.06, 0.02], "turn": [0, 20], "pitch": [-38, -26], "spines": 1},
     "nibble": {"w": 2, "s": [1.2, 2.0], "v": [0.05, 0.15], "turn": [0, 30], "pitch": [-40, -28], "near": 5, "nip": 2, "ground": 0.08}}},
    "body": {"head": 6, "turn_max": 2.2, "speed": 5, "bank": 0.12, "bank_cap": 0.3, "bend": 0.9, "sway": 0.35,
-    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.4, "amp": 0.7, "rest": 0.14, "rest_hz": 0.5},
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.9, "amp": 0.6, "rest": 0.14, "rest_hz": 0.9},
     "side": {"way": "row", "hz": [1.6, 0, 1.6], "deg": 46, "rest": 24, "both": 0, "until": [0.45, 0.85], "steer": 14, "brake": 26}}}
  }
 }
