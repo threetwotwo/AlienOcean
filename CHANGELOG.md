@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Rounder eyelids close up, bony plates, and a gentler front check (28 Dec, boxfish and fish maker threads)
+- Nothing in the game changes until a fish is built again. Then, from very near: the skin over an eye closes in one round rim. Where a head falls away in front of or behind a big eye the clear eye stood out through its own lid (squirrelfish, cowfish, flashlight fish), `cage/near.py` orbit_skin.
+- New words for a record, off unless asked for: `plates` (a boxfish's bony plates, their seams and spots, `coat/plates.py`), `horn` (a horn's own colour), `fins_wedge`; a horn's foot grows on the true distance to the body.
+- The front check follows Gary's rule ("doesnt have to match photo 100% as long as front view looks pleasing and can be identified correctly as the species"): the picture decides; the number only stops a head plainly off (25 %, was 12), and bodies as wide as a box are measured whole.
+- Reading marks: `as_drawn` keeps a mark's outline as it was drawn. Evened out, a stripe on a flat forehead moved sideways by more than its own width.
+
 ## She blinks like a person (28 Dec, girl's look thread; Gary: "Can blinking be improved also. More natural,  more weight, less robotic")
 - What you will see: her lids fall quickly, rest a moment and come up slowly with a soft end. Now and then she closes her eyes slowly while she is at ease, blinks twice, or not quite all the way. Her brows sink a little after the lids, her eyes roll a touch down under them, and no two blinks are alike. Their speed goes from a quick flick to a slow, heavy one, quicker when she is alert or out of breath; in about one of four, one lid comes a touch behind the other (Gary: "can one eye lid lag slightly behind sometimes?", "and vary the blink speed?", then on the film "Yes, but less lag": half as far as there).
 - WHY it looked like a robot: every blink was the same 50 ms down and 90 ms up, both lids in step, nothing else moving. Filmed eyes take about 80 ms down and 300 ms up (sources in `core/m04_body/blink.gd`, which now holds one blink).
