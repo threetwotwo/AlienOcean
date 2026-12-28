@@ -43,6 +43,7 @@ uniform float shade_k = 0.0;         // how much sun still finds its way into a 
 uniform float finish = 0.0;         // 1: cloth and soft plastic show their seams, stitches and wear (look/cabin_finish.gdshaderinc)
 varying vec3 v_fr;
 varying float v_metal;
+varying float v_shine;      // 0 on what is as black as velvet (roughness 1 in the model): the wells behind the ship's displays
 varying vec3 wpos;
 varying vec3 v_at;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_at = VERTEX; PORT_VIEW(wpos); }
@@ -50,7 +51,7 @@ float past(float v) { return clamp(v / max(fwidth(v), 1e-5) + 0.5, 0.0, 1.0); }
 void fragment() {
 	vec3 base = COLOR.rgb * COLOR.rgb; float open = COLOR.a; vec2 sur = UV;
 	if (plain.a > 0.5) { base = plain.rgb; open = 1.0; sur = vec2(0.45, 0.0); }
-	float gloss = 1.0 - smoothstep(0.3, 0.6, sur.x);
+	float gloss = 1.0 - smoothstep(0.3, 0.6, sur.x); v_shine = 1.0 - smoothstep(0.96, 0.99, sur.x);
 	if (two_tone > 0.5) {
 		float f = v_at.y - line_at.x - line_at.y * abs(v_at.x); float e = line_w * 0.8;
 		base = mix(paint_top, paint_line, past(v_at.z - band_z.x + e) * past(band_z.y + e - v_at.z));
@@ -69,13 +70,16 @@ void fragment() {
 	gloss = 1.0 - smoothstep(0.3, 0.6, sur.x); gloss = max(gloss, metal * 0.9); v_metal = metal;
 	if (collar.a > 0.0) { float k = past(collar.a * 4.0 - length(v_at)); base = mix(base, collar.rgb, k); sur.x = mix(sur.x, 0.9, k); gloss *= 1.0 - k; }
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	if (finish > 0.5) cabin_finish(v_at + part_at, normalize(transpose(mat3(MODEL_MATRIX)) * nw), open, base, sur);
+	if (finish > 0.5) {
+		vec3 lean = vec3(0.0), own = normalize(transpose(mat3(MODEL_MATRIX)) * nw); cabin_finish(v_at + part_at, own, open, base, sur, lean);
+		if (dot(lean, lean) > 0.0) { nw = normalize(mat3(MODEL_MATRIX) * (own + lean - own * dot(own, lean))); NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); }
+	}
 	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open * step(dry_r, length(v_at)); base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(sur.x, 0.2, 0.9), 0.8, dust);
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float sa = screen_ao(SCREEN_UV); vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float fres = 0.04 + 0.60 * pow(1.0 - nv, 4.0);
-	vec3 rim = (gloss * coat_k * fres * (1.0 - dust) * w_fill_at(z, 0.5 + 0.5 * r.y) + water_rim_k * pow(1.0 - nv, 3.0) * w_fill_at(z, 1.0)) * open;
+	vec3 rim = (gloss * coat_k * fres * (1.0 - dust) * w_fill_at(z, 0.5 + 0.5 * r.y) + water_rim_k * v_shine * pow(1.0 - nv, 3.0) * w_fill_at(z, 1.0)) * open;
 	// the mirror: sky window above, open water level, sand below; metal takes it in its own colour, lacquer only a little of it
 	float win = smoothstep(0.66 - 0.5 * sur.x, 0.66 + 0.5 * sur.x, r.y) * window_k; float lo = clamp(-r.y, 0.0, 1.0); vec3 env = w_fill_at(z, 0.5 + 0.5 * r.y) * (0.6 + 6.0 * win) * mix(mix(vec3(0.28, 0.74, 0.95), vec3(1.0), win), vec3(0.75, 0.66, 0.52), smoothstep(0.05, 0.6, lo));
 	vec3 mirror = env * open * mix(gloss * window_k * (0.08 + 0.5 * pow(1.0 - nv, 4.0)), window_k * 0.9, metal) * mix(vec3(1.0), base * 1.2, metal); rim += mirror; ALBEDO = base * (1.0 - 0.65 * metal * min(window_k, 1.0));
@@ -102,5 +106,5 @@ void light() { float sun_att = SUN_ATT(wpos);
 	DIFFUSE_LIGHT += rim_k * pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.4, nl + 0.3 * (1.0 - nv)) * lk;
 	float r2 = ROUGHNESS * ROUGHNESS; float shin = 2.0 / max(r2 * r2, 1e-3) - 2.0; vec3 h = normalize(LIGHT + VIEW);
 	float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(h, VIEW), 0.0, 1.0), 5.0);
-	f = mix(f, 0.45, v_metal); SPECULAR_LIGHT += sun_k * mix(0.18, 0.9, step(ROUGHNESS, 0.5)) * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * sun_att * LIGHT_COLOR * corr * caus;
+	f = mix(f, 0.45, v_metal); SPECULAR_LIGHT += v_shine * sun_k * mix(0.18, 0.9, step(ROUGHNESS, 0.5)) * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * sun_att * LIGHT_COLOR * corr * caus;
 }

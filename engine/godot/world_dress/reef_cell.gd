@@ -327,6 +327,16 @@ static func shade_win(win: Vector3, tsq: float, tsqn: float, fpx: float) -> Vect
 	var y := win.y if win.z > 0.5 or tsqn <= 0.0 else maxf(win.y, minf(a / tsqn, b))
 	return Vector3(x, maxf(y, x), win.z)
 
+## A coral that stands large in the picture changes to its coarser shape sooner (29 Dec 2026). Close by the levels go from 48,000 triangles straight to 12,000 or 4,000, so a dozen corals round her at the pink
+## ledge had a third of all coral triangles, two or three pixels each. From BIG_PX[0] of a 540 px picture on, a change comes at `big_near` of its distance; under BIG_PX[1] nothing changes: there a level less
+## shows as melted knobs. Where one level ends the next begins with the same number, so no gap opens.
+static var big_near := float(OS.get_environment("AO_CORAL_BIG")) if OS.get_environment("AO_CORAL_BIG") != "" else 1.0
+const BIG_PX := Vector2(260.0, 150.0)
+static func big(d: float, fpx: float) -> float:      # d: how many of its radii away the level changes
+	if big_near >= 1.0 or d <= 0.0 or fpx <= 0.0: return d
+	var near := 2.0 * DRAW_R * fpx / BIG_PX.x; var far := 2.0 * DRAW_R * fpx / BIG_PX.y
+	return d * big_near if d <= near else d if d >= far else lerpf(near * big_near, far, (d - near) / (far - near))
+
 static var _tsq_of := {}                          # mesh path -> sqrt(triangles), shared by every cell (main thread)
 func _shade_init() -> void:
 	var n := draw_mm.size()
@@ -357,7 +367,7 @@ func _set_fpx(view: Array) -> bool:
 	_fpx = fpx; _detail = detail; _dear = PackedFloat32Array()
 	for m in draw_mm.size():
 		var own := lens * fpx * 2.0 / SHADE_REF_H * (1.0 if "_fan" in _file(m) else detail) if lens > 0.0 else 1.0
-		_win[m] = shade_win(Vector3(draw_win[m].x * own, draw_win[m].y if draw_win[m].z > 0.5 else draw_win[m].y * own, draw_win[m].z), _tsq[m], _tsqn[m], fpx)
+		_win[m] = shade_win(Vector3(big(draw_win[m].x * own, fpx), draw_win[m].y if draw_win[m].z > 0.5 else big(draw_win[m].y * own, fpx), draw_win[m].z), _tsq[m], _tsqn[m], fpx)
 		if m < _rids.size() and _rids[m].is_valid():
 			for q in [_rids[m], _mi_rids[m]] + _sh_rids.slice(m * BANDS, (m + 1) * BANDS): if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
 	return true
@@ -750,11 +760,18 @@ func m_alone(i: int) -> bool: return i < _alone.size() and _alone[i] == 1
 static var eye_copy := false        # a question for the bench, never the game: what would the eye's view cost with the mirror's copies? (lever "eye_reef_coarse")
 func _layers(i: int) -> void:      # who sees the entry, who its copies
 	var rs := RenderingServer; var bit := func(l: int) -> int: return 1 << (l - 1)
-	var eye: int = bit.call(SeaFloorMap.FINE_MOVER_LAYER); var mir: int = bit.call(SeaMirror.MIRROR_LAYER); var twin := _mi_rids[i].is_valid()
+	var eye: int = bit.call(SeaFloorMap.HERS_LAYER if _apart else SeaFloorMap.FINE_MOVER_LAYER); var mir: int = bit.call(SeaMirror.MIRROR_LAYER); var twin := _mi_rids[i].is_valid()
 	rs.instance_set_layer_mask(_rids[i], 0 if twin and eye_copy else eye if twin and mirror_copy else eye | mir)
 	for b in BANDS: if _sh_rids[i * BANDS + b].is_valid(): rs.instance_set_layer_mask(_sh_rids[i * BANDS + b], eye | mir)
 	if twin: rs.instance_set_layer_mask(_mi_rids[i], eye | mir if eye_copy else mir if mirror_copy else 0)
 	if _ma_rids[i].is_valid(): rs.instance_set_layer_mask(_ma_rids[i], bit.call(SeaFloorMap.MAP_LAYER))
+
+## While another eye has a choice of corals of its own (world_dress/reef_second_eye.gd), what was chosen for her picture is hers alone.
+var _apart := false
+static func apart(c: ReefCell, on: bool) -> void:
+	if c._apart == on: return
+	c._apart = on
+	for i in c._rids.size(): if c._rids[i].is_valid(): c._layers(i)
 
 ## Bench and picture lever ("mirror_light", test_level/shadow_levers.gd): the mirror's own coarser colonies, or the eye's.
 static func set_mirror(root: Node, on: bool, eye := false) -> void:

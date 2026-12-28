@@ -102,6 +102,7 @@ func _run() -> void:
 	for n: String in LIFE:
 		var those: Array = get_nodes_in_group("vessels") if n == "small_sub" else root.find_children(LIFE[n], "Node", true, false)
 		if not those.is_empty(): ask[n] = [_life.bind(those, false), _life.bind(those, true)]
+	ask["Atlas's display"] = [_feed.bind(true), _feed.bind(false)]      # "without" = the display in the ship with what Atlas's camera sees is ON, from where she looks: saves less than nothing; limit 25 ms a second, 3 ms a picture
 	ask["a sky mood"] = [w.set_sky_mood.bind("trade_day", false), w.set_sky_mood.bind("", false)]      # "without" = clouds and true air on, at the place's own hour: saves less than nothing. Only when asked for by name
 	if g.girl.mq != null: ask["her drawing"] = fx.call(g.girl.mq, "visible", false, true)
 	if place: ask["glass_cut"] = [_pick.bind(place.cell, false), _pick.bind(place.cell, true)]
@@ -181,6 +182,17 @@ func _to_school() -> void:
 			var p := mid + Vector3(cos(k * TAU / 12.0) * 3.0, up, sin(k * TAU / 12.0) * 3.0)
 			if q.graze.clear.call(p, mid + Vector3.UP * 0.3) and q.graze.clear.call(p, p - Vector3.UP * 0.8): at_ = p; to_ = mid; return
 	print("PLACE life_school: no open side, so from where the list says")
+
+## What Atlas's camera draws for its display in the ship (adapters/godot/atlas_lens.gd), here from her own eye, at the rate it has in play
+class Fed extends Node:
+	var lens := AtlasLens.new(); var from_us := Time.get_ticks_usec()
+	func _ready() -> void: add_child(lens)
+	func _physics_process(dt: float) -> void: lens.show_feed(dt, {"live": true, "lit": 1.0, "wide": 56.0, "eye": get_viewport().get_camera_3d().global_transform})
+var _fed: Fed = null
+func _feed(on: bool) -> void:
+	if on: _fed = Fed.new(); root.add_child(_fed); _fed.lens.setup(g.world_root); return
+	var n := RenderingServer.viewport_get_render_info(_fed.lens._vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+	print("PLACE Atlas's display: %.1f pictures a second, %d thousand triangles in one" % [_fed.lens.drawn * 1e6 / (Time.get_ticks_usec() - _fed.from_us), n / 1000]); _fed.queue_free(); _fed = null
 
 ## Something alive taken out of the running game and put back: neither drawn nor thinking
 var _all := []

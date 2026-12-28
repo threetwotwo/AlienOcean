@@ -21,6 +21,10 @@ layout(push_constant, std430) uniform PC {
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
+// (28 Dec 2026) Is a colour no number at all, or past what the picture holds? Read off its bits: isnan() may be taken for "never" by the driver (fast math), and then the clamp below
+// made the brightest light there is of it: one broken pixel on a coral stood in the First Cave as a white ball 50 pixels wide.
+bool broken(vec3 v) { return any(equal(floatBitsToUint(v) & uvec3(0x7f800000u), uvec3(0x7f800000u))); }
+
 vec3 tap(vec2 uv) { return texture(src, uv).rgb; }
 
 void main() {
@@ -40,7 +44,7 @@ void main() {
 		vec3 e[36];
 		for (int j = 0; j < 6; j++) for (int i = 0; i < 6; i++) {
 			vec3 v = texelFetch(src, clamp(b + ivec2(i, j), ivec2(0), sm), 0).rgb;
-			v = mix(v, vec3(0.0), bvec3(uvec3(isnan(v)) | uvec3(isinf(v))));   // a broken texel (NaN / fp16 overflow) gives no glare
+			if (broken(v)) v = vec3(0.0);   // a broken texel (NaN / fp16 overflow) gives no glare
 			e[j * 6 + i] = clamp(v * pc.b.x * pc.b.yzw - pc.a.w, vec3(0.0), vec3(pc.d.z));
 		}
 		const float tw[4] = float[](0.125, 0.375, 0.375, 0.125);

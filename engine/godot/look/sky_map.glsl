@@ -312,5 +312,5 @@ vec4 mode_clouds(ivec2 px, vec2 size) {
 void main() {
 	ivec2 px = ivec2(gl_GlobalInvocationID.xy) + u.area.xy; if (any(greaterThanEqual(px, u.area.zw))) return;
 	vec4 r = u.what.x == 0 ? mode_ms(px) : u.what.x == 1 ? mode_air(px, vec2(u.area.zw)) : mode_clouds(px, vec2(u.area.zw));
-	imageStore(out_img, px, any(isnan(r)) ? vec4(0, 0, 0, 1) : min(r, vec4(6e4)));
+	imageStore(out_img, px, any(equal(floatBitsToUint(r) & uvec4(0x7f800000u), uvec4(0x7f800000u))) ? vec4(0, 0, 0, 1) : min(r, vec4(6e4)));
 }

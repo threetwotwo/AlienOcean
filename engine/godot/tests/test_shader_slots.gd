@@ -50,6 +50,7 @@ func _run() -> void:
 		for d in [""] + MADE.get(p, []): texts.append([p.get_file() + (" with " + d.strip_edges().replace("#define ", "").replace("\n", " ") if d != "" else ""), (load(p) as Shader).code.replace("shader_type spatial;\n", "shader_type spatial;\n" + d) if d != "" else (load(p) as Shader).code])
 	for t in texts:
 		var p: String = t[0]; var code: String = t[1]
+		for q in RegEx.create_from_string("#include \"(res://[^\"]+)\"").search_all(code): var part := FileAccess.get_file_as_string(q.get_string(1)); if _opened("vertex").search(part): code = code.replace(q.get_string(), part)      # (two shaders may share where their points lie)
 		if not RegEx.create_from_string("shader_type\\s+spatial").search(code): continue
 		var x := _one_more(code); if x == "": continue
 		n += 1
