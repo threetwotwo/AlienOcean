@@ -1,14 +1,14 @@
 ## The air that goes down with her (adapters/godot/held_air.gd), checked on her own swimming in open water.
-## Run: AO_GIRL_BODY=girl godot --headless --fixed-fps 60 --path . --script res://tests/test_held_air.gd -- [--fault lag|glue]
+## Run: AO_GIRL_BODY=girl godot --headless --fixed-fps 60 --path . --script res://tests/test_held_air.gd -- [--fault lag|glue|script]
 ##   H1 wet        while she swims 2 m under and has not been out, she holds nothing and not one place is worked out
 ##   H2 leap       a leap fills her hair and the upper part of her suit (over 14 in the hair, over 20 on the suit), and only what was out of the water
-##   H3 the run    every bead is still there 0.4 s after she is well under; all are gone 1.5 to 3 s after; the beats come faster and faster, then a rest, then one alone; some pop, some vanish, some rise (--fault glue must FAIL)
+##   H3 each its own  no more than a quarter of them go in the same tenth of a second and height does not say when (rank correlation under .6); half is gone 0.5 to 2.5 s after her head is under, all within 5 s; all three ways are there, some join (--fault glue: nothing lets go; --fault script: all go in one row from low to high; both must FAIL)
 ##   H4 on her     every bead lies within 60 mm of its spot on the stiff suit in the pose she is drawn in: the cloth's own slack (40) and the bead (--fault lag must FAIL)
 ##   H5 treading   20 s with her head at the surface: not over 15 bubbles a second from her hair, no endless fountain
 ##   H6 cost       under 1.2 ms a tick on this machine while she holds air, nothing after
 ##   --fault glue: nothing ever lets go; H3 must FAIL
 extends "res://tools/bubble_girl.gd"
-var fails := 0; var fault := ""; var h: HeldAir; var phase := 0; var peak := 0; var start := 0.0; var told := {}; var cost := 0; var ticks := 0; var gone0 := 0; var ghosts := 0; var born0 := 0; var tread := false; var most_ms := 0.0
+var fails := 0; var fault := ""; var h: HeldAir; var phase := 0; var peak := 0; var start := 0.0; var told := {}; var cost := 0; var ticks := 0; var gone0 := 0; var ghosts := 0; var half := -1.0; var gone := []; var had := PackedFloat32Array(); var tall := []; var born0 := 0; var tread := false; var most_ms := 0.0
 func _bad(k: String, s: String) -> void: fails += 1; print("FAIL ", k, " ", s)
 func _good(k: String, s: String) -> void: print("PASS ", k, " ", s)
 func _initialize() -> void:
@@ -27,11 +27,12 @@ func _physics_process(dt: float) -> bool:
 	if rig.pose.is_empty(): return false
 	if int(t / 5.0) != int((t - dt) / 5.0): print("  t ", int(t), " head ", snappedf(rig.pose.headMat.origin.y, 0.01), " holds ", h.held, " clock ", Time.get_ticks_msec())
 	rig.draw(1.0)
-	if fault == "glue": for i in h.n: if h.till[i] != INF and h.air[i] > 0.0: h.till[i] = maxf(h.till[i], t + 99.0)
+	if fault == "glue": for i in h.n: h.hold[i] = 999.0; h.since[i] = t
+	if fault == "script" and phase == 2: for i in h.n: h.to[i] = -1; h.since[i] = t; h.hold[i] = 999.0 if tall.is_empty() or t < start + 0.4 + 1.2 * (tall[i] - tall.min()) / maxf(tall.max() - tall.min(), 0.01) else 0.0
 	var u := h.used_us; cost += u - told.get("u", 0); told.u = u
 	var suit := 0; var hair_ := 0
-	for i in h.n: if h.air[i] > 0.0: if h.lock[i] >= 0: hair_ += 1
-	for i in h.n: if h.air[i] > 0.0 and h.lock[i] < 0: suit += 1
+	for i in h.n: if h.rad[i] > 0.0: if h.lock[i] >= 0: hair_ += 1
+	for i in h.n: if h.rad[i] > 0.0 and h.lock[i] < 0: suit += 1
 	match phase:
 		0:
 			if t > 1.5:
@@ -49,21 +50,20 @@ func _physics_process(dt: float) -> bool:
 			ticks += 1
 			if ticks == 1:
 				var feet := 0
-				for i in h.n: if h.lock[i] < 0 and h.air[i] > 0.0 and h.now_at[i].y < rig.pose.headMat.origin.y - 1.15: feet += 1
+				for i in h.n: if h.lock[i] < 0 and h.rad[i] > 0.0 and h.now_at[i].y < rig.pose.headMat.origin.y - 1.15: feet += 1
 				if told.h < 14 or told.s < 20 or feet > 0: _bad("H2", "hair %d, suit %d, feet %d" % [told.h, told.s, feet])
 				else: _good("H2", "hair %d, suit %d, none at her feet" % [told.h, told.s])
 			if ticks == 20: _on_her()
-			h._draw_held(); var fly := h._burst.size(); if h.visible and h.shown > h.held + fly: ghosts = maxi(ghosts, h.shown - h.held - fly)
-			if h.run_ != INF and not told.has("run"): told.run = t; told.n = h.held; told.ways = [0, 0, 0]; told.beats = h.beats.duplicate(); for i in h.n: if h.air[i] > 0.0: told.ways[h.way[i]] += 1
-			if told.has("run") and not told.has("still") and t > told.run + 0.4: told.still = h.held
+			h._draw_held(); if h.visible and h.shown > h.held: ghosts = maxi(ghosts, h.shown - h.held)
+			if ticks == 1: told.n = h.held; told.ways = h.ways.duplicate(); told.joined = h.joined; had = h.rad.duplicate(); for i in h.n: tall.append(h.now_at[i].y)
+			for i in h.n: if had[i] > 0.0 and h.rad[i] <= 0.0 and h.to[i] < 0: gone.append([tall[i], t - start]); had[i] = 0.0
+			if half < 0.0 and h.held <= told.n / 2: half = t - start
 			if h.held > 0: most_ms = cost / float(ticks) / 1000.0
 			if h.held == 0 or t > start + 15.0:
-				var b: Array = told.get("beats", []); var even := b.size() > 3
-				for q in range(2, b.size() - 1): if b[q] - b[q - 1] > b[q - 1] - b[q - 2] + 0.001: even = false
-				if even and b[-1] - b[-2] < 3.0 * (b[-2] - b[-3]): even = false
-				if ghosts > 0: print("  ", ghosts, " beads drawn that are not there")
-				var s := "%d beads, %d of them still there after 0.4 s, all gone after %.1f s; %s pop, vanish, rise" % [told.get("n", 0), told.get("still", 0), t - told.get("run", 0.0), told.get("ways", [])]
-				if ghosts > 0 or h.held > 0 or not even or told.still < told.n or t - told.run < 1.5 or t - told.run > 3.0 or told.ways.min() < 3: _bad("H3", s + (", its beats are not in order" if not even else ""))
+				var most := 0.0; for q in gone: most = maxf(most, gone.filter(func(o): return absf(o[1] - q[1]) <= 0.05).size() / float(maxi(gone.size(), 1)))
+				var w: Array = range(3).map(func(q): return h.ways[q] - told.ways[q]); var rho := absf(_rank(gone))
+				var s := "%d beads, half gone after %.1f s, all after %.1f s; %s pop, vanish, rise; %d joined; at most %.0f%% in a tenth of a second, height and time %.2f; %d drawn that are not there" % [told.n, half, t - start, w, h.joined - told.joined, most * 100.0, rho, ghosts]
+				if h.held > 0 or ghosts > 0 or half < 0.5 or half > 2.5 or t - start > 5.0 or most > 0.25 or rho > 0.6 or w.min() < 1 or h.joined == told.joined: _bad("H3", s)
 				else: _good("H3", s)
 				phase = 3; start = t; cost = 0
 		3:
@@ -90,3 +90,11 @@ func _on_her() -> void:
 func _process(_d: float) -> bool:
 	if wait > 0: wait -= 1; _drawn(false)      # no picture, no waves to work out
 	return false
+
+## how far the order of heights is the order of going (Spearman)
+func _rank(g: Array) -> float:
+	var n := g.size(); if n < 5: return 1.0
+	var a := range(n); a.sort_custom(func(x, y): return g[x][0] < g[y][0]); var b := range(n); b.sort_custom(func(x, y): return g[x][1] < g[y][1])
+	var ra := {}; for k in n: ra[a[k]] = k
+	var d := 0.0; for k in n: d += pow(ra[b[k]] - k, 2.0)
+	return 1.0 - 6.0 * d / (n * (n * n - 1.0))

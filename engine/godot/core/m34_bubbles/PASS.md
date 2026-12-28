@@ -62,13 +62,14 @@ See it: tools/bubble_girl.gd ROOF=1.2 CAM=pool AT=24.5 (a minute); tools/roof_ca
 
 ## Air that goes down with her (28 Dec 2026, adapters/godot/held_air.gd)
 Gary, 28 Dec: "Dive bubbles can stick to her, but for not too long and should pop in a satisfying way/sequence", "Pop or disappear or rise up".
-What Gary would notice first: beads that trail behind her when she turns; a run nobody can read (all at once, or in no order); pops too small to see from the player's camera; air on parts that never left the water; beads still there when the run is over.
+On the timed run that followed (0.2.0): "Bubbles seem a bit big to me", "way to scripted".
+What Gary would notice first: beads that trail behind her when she turns; beads that leave in step or in a row; one staged big bubble; grit instead of bubbles; air on parts that never left the water; beads still there long after.
 
 | Check | Number | Where |
 |---|---|---|
 | Never out of the water: nothing on her, nothing worked out | 0 | tests/test_held_air.gd H1 |
 | After a leap: hair and upper body, never her feet | over 14 in her hair, over 20 on her suit | H2 |
-| The run: all still for 0.4 s, all gone within 1.5 to 3 s, each beat sooner than the last, a hold at least 3 beats long, one last big pop; all three ways to go are there; no bead drawn that is not there | see left | H3 (planted fault: glue) |
+| Each goes for its own reason: at most a quarter in the same tenth of a second, height does not say when (rank correlation under .6), half gone 0.5 to 2.5 s after her head is under, all within 5 s; pop, vanish and rise all there, some join; none drawn that is not there | see left | H3 (planted faults: glue, script) |
 | Sits on her in the drawn pose | under 60 mm from the stiff cloth | H4 (planted fault: lag) |
 | Treading water | under 15 bubbles a second | H5 |
 | Cost while she holds air | under 1.2 ms on the cloud machine | H6 |

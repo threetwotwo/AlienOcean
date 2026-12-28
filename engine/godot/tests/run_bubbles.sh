@@ -20,5 +20,5 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_craft_air.g
 "$G" --headless --path . --script res://tests/test_roof_air.gd > /tmp/roof_air.txt 2>&1 || rc=1; grep -E "^(FAIL|PASS)" /tmp/roof_air.txt
 if "$G" --headless --path . --script res://tests/test_roof_air.gd -- walls >/dev/null 2>&1; then echo "ROOF AIR PLANTED FAULT NOT CAUGHT"; rc=1; else echo "roof air planted fault caught"; fi
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_held_air.gd > /tmp/held_air.txt 2>&1 || rc=1; grep -E "^(FAIL|PASS)" /tmp/held_air.txt
-for f in lag glue; do if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_held_air.gd -- --fault $f >/dev/null 2>&1; then echo "HELD AIR PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "held air planted fault $f caught"; fi; done
+for f in lag glue script; do if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_held_air.gd -- --fault $f >/dev/null 2>&1; then echo "HELD AIR PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "held air planted fault $f caught"; fi; done
 exit $rc
