@@ -377,11 +377,12 @@ def build(C, V0, form, face):
             Q = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f, t in zip(faces, tags) if t in SKIN_TAGS]); q = V[Q].mean(1); lo, hi = edge_[0].min(0) - 2 * ROUND, edge_[0].max(0) + 2 * ROUND; Q = Q[((q > lo) & (q < hi)).all(1)]
             # whose skin a point is, the cover's or the body's: the one it is nearer to along the skin (past the slit's ends the two are one). Taken for the cover's own, a row of the body that ends just inside the edge stayed out: a brown streak
             e_ = np.concatenate([Q[:, [0, 1]], Q[:, [1, 2]], Q[:, [2, 3]], Q[:, [3, 0]]]); e_ = e_[e_[:, 0] != e_[:, 1]]; A_ = csr_matrix((np.linalg.norm(V[e_[:, 0]] - V[e_[:, 1]], axis=1) + 1e-9, (e_[:, 0], e_[:, 1])), shape=(len(V),) * 2)
-            edges = [np.asarray(G)[:, ~np.isin(G[0], under)] for G in grid['covers']]; rolled, cover = (np.unique(np.concatenate([np.ravel(w_) for w_ in G])) for G in ([G[:-2] for G in edges], [G[-1] for G in edges])); cover = np.setdiff1d(cover, under)      # (the fringe goes round the whole slit: only its columns on the cover's side are the cover's)
+            own_ = list(under); edges = [np.asarray(G)[:, ~np.isin(G[0], under)] for G in grid['covers']]; rolled, cover = (np.unique(np.concatenate([np.ravel(w_) for w_ in G])) for G in ([G[:-2] for G in edges], [G[-1] for G in edges])); cover = np.setdiff1d(cover, under)      # (the fringe goes round the whole slit: only its columns on the cover's side are the cover's)
             to = [dijkstra(A_.maximum(A_.T), directed=False, indices=w_, min_only=True, limit=4 * ROUND) for w_ in (cover, np.array(sorted(set(under)), int))]; body = to[1] < to[0]; body[rolled] = False; u_ = np.where(body)[0]
             mine = ~body; mine[rolled] = False; Q = Q[mine[Q].all(1)]; q = V[Q].mean(1); m = np.cross(V[Q[:, 2]] - V[Q[:, 0]], V[Q[:, 3]] - V[Q[:, 1]])
             for _ in range(3): D = _under(V, np.zeros_like(V), u_, edge_[0], edge_[1], q, m, edge_[2]); V = V + D + follow(V, D); k_ = cKDTree(edge_[0]).query(V[u_])[1]; went = np.linalg.norm(D[u_], axis=1) > 1e-5; behind = ((V[u_] - edge_[0][k_]) * edge_[1][k_]).sum(1) > 0; shaped[np.setdiff1d(u_[went & ~behind], under)] = True; under += u_[went & behind].tolist()
             for G in edges: shaped[np.ravel(G[:-1])] = True; core[np.ravel(G)] = np.tile(0.5 * (V[G[0]] + V[G[-1]]), (len(G), 1))
+            V1 = MOUTH.close_ends(V, grid['covers'], own_, face.sd, grad); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
     # a lining lies under the skin: at the narrow foot of the gill slit it is a hair behind the sheet the form has moved, and stood through it in a
     # comb of slivers
     if len(edge) and len(inner):

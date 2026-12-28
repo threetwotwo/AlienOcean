@@ -93,6 +93,15 @@ def test_a_square_cut_gill_cover_turns_in_onto_the_body():
     D = np.zeros_like(V); D[G[0]] = [0.01, 0, 0]; D[G[-1]] = [0, 0, 0.002]; D = NM.with_skin(D, G); assert np.allclose(D[G], [0, 0, 0.002])      # (the rim goes the way its own skin goes)
 
 
+def test_a_gill_slit_runs_out_like_a_zip():
+    """a dent with a red thorn in it at the upper end of every shut gill: the cage ends its slit square and sunk in. The skin here is z = 0; cover and body meet at y = 0 and y = 0.1, the body's rim lies 0.003 under and beside the cover's"""
+    y = np.linspace(0, 0.1, 41); n = len(y); dip = -0.002 * np.exp(-(np.minimum(y, 0.1 - y) / 0.004) ** 2); cover = np.c_[0 * y, y, dip]; body = np.c_[0 * y + 0.002, y, dip - 0.003][1:-1][::-1]
+    rim = np.r_[cover, body]; m = len(rim); V = np.concatenate([rim, rim + [0.001, 0, 0.0], rim + [0.002, 0, 0.0]]); G = np.arange(3 * m).reshape(3, m); under = G[0, n:]; sd = lambda P: P[:, 2]
+    V1 = NM.close_ends(V, [G], under, sd, lambda f, P: np.tile([0.0, 0, 1], (len(P), 1))); end = [0, n - 1]; assert np.abs(V1[G[0, end], 2]).max() < 1e-4 and np.abs(V[G[0, end], 2]).min() > 0.0015      # on the skin, no dent
+    gap = lambda W: np.array([np.linalg.norm(W[G[0, :n]] - W[v], axis=1).min() for v in under]); far = np.minimum(V[under][:, 1], 0.1 - V[under][:, 1])
+    assert gap(V1)[far < 0.003].max() < 0.35 * gap(V)[far < 0.003].min() and np.allclose(V1[under][far > 1.05 * NM.SLIT_END], V[under][far > 1.05 * NM.SLIT_END])      # shut toward the end, untouched along the rest
+
+
 def test_the_coat_goes_with_a_rolled_gill_cover():
     """a pale rim that began with a step (snapper): the margin that was painted on the skin's edge is what is seen on the rolled one, and an edge that hasn't turned keeps its coat"""
     m, K = 6, NM.COVER_ROWS; g = np.arange(m * (K + 1)).reshape(K + 1, m); faces = [[int(g[r, j]), int(g[r, j + 1]), int(g[r + 1, j + 1]), int(g[r + 1, j])] for r in range(K) for j in range(m - 1)]

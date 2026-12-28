@@ -29,6 +29,7 @@ COVER_ROWS = 3          # DEFAULT: the skin's first ring beside a gill slit is c
 WORN = (0.20, 0.14, 0.09, 1.0)      # DEFAULT: ... and what of the old margin each of its rows wears, from the innermost one out and on to the open skin (0 its edge, 1 the ring's far side; not the edge itself: the dark of the gap is painted right beside it)
 COVER_TURN = 0.0050     # DEFAULT (SL): ... how far under itself that edge turns in
 COVER_LEAST = 0.0016     # DEFAULT (SL): ... and at least so far, where the cage ends the cover square and its first ring is no wider than a hair
+SLIT_END = 0.010        # DEFAULT (SL): over this much of its rim a gill slit runs out at each end, cover and body going over into one skin
 COVER_THICK = (0.0007, 0.0040)      # DEFAULT (SL): ... down onto the body, whatever lies between them, from this to this
 TURN_LESS = (0.55, 0.9) # DEFAULT: ... all of them up to here, none from here on (share of the way back to the mouth's corner)
 TURN_IN = 4             # DEFAULT: so many rows of the lining's front, down into the gutter, are the lip's own skin
@@ -250,6 +251,12 @@ def tongue(V, inside, gum, length):
     V[I[go], 1] = np.maximum(P[go, 1], top[go]); return V
 
 
+def _from_ends(V, G, on):
+    """how far (along the rim) each column of a slit's fringe stands from the nearer of the slit's two ends: the last points of the cover's side (on), where its rim meets the body's"""
+    m = len(on); E = V[G[0]]; s = np.r_[0, np.cumsum(np.linalg.norm(np.roll(E, -1, 0) - E, axis=1))]; ends = [s[j if on[j] else (j + 1) % m] for j in range(m) if on[j] != on[(j + 1) % m]]
+    return np.min([np.minimum(np.abs(s[:-1] - e), s[-1] - np.abs(s[:-1] - e)) for e in ends], axis=0)
+
+
 def with_skin(D, grid):
     """the ways D of a slit's fringe (rows: 0 = the rim .. the last = the skin's own row): every row goes the way of the skin's row beside it; a rim point that several of those stand on goes their mean. -> D"""
     G = np.asarray(grid); D = D.copy(); n = len(D); v = G[:-1].ravel(); way = np.zeros_like(D); np.add.at(way, v, np.broadcast_to(D[G[-1]], (len(G) - 1,) + D[G[-1]].shape).reshape(-1, D.shape[1])); c = np.bincount(v, minlength=n); on = c > 0
@@ -265,7 +272,7 @@ def roll_covers(V, VN, grids, under, skin):
     for G, full in zip(grids, turned):
         on = ~hid[G[0]]; n_ = len(on)
         if not on.any() or on.all(): continue
-        w = np.array([min((min(abs(i - k), n_ - abs(i - k)) for k in np.where(~on)[0]), default=0) for i in range(n_)], float); w = np.clip(w / 4.0, 0, 1) * on; w = w * w * (3 - 2 * w); full[:] = w      # (nothing at the slit's two ends, where cover and body are one skin)
+        w = np.clip(_from_ends(V, G, on) / (2 * SLIT_END), 0, 1) * on; w = w * w * (3 - 2 * w); full[:] = w      # (nothing at the slit's two ends, where cover and body are one skin. Told in columns, four of them, it began all at once: a knot there)
         E, K = V[G[0]], V[G[-1]]; n = VN[G[-1]]; g = K - E; g = g - (g * n).sum(1, keepdims=True) * n; long = np.linalg.norm(g, axis=1)
         # which way is in: square to the edge as it runs, on the side the skin's row lies on (one answer for the whole ring: it is walked one way). Taken from edge to row alone it was chance where the two lie a hair apart
         e = np.roll(E, -1, 0) - np.roll(E, 1, 0); q = np.cross(e, n); q = q / np.maximum(np.linalg.norm(q, axis=1), 1e-12)[:, None]; g = q * np.sign((q * g).sum())
@@ -276,6 +283,21 @@ def roll_covers(V, VN, grids, under, skin):
         for r, (a, h) in enumerate(((1.0, 1.0), (0.22, 0.85), (0.0, 0.30))): P = E + g * (a * turn)[:, None] - n * (h * T)[:, None]; V[G[r]] += (P - V[G[r]]) * w[:, None]
         edge.append(V[G[-2]][on]); way.append(g[on]); much.append(w[on])
     return V, (np.concatenate(edge), np.concatenate(way), np.concatenate(much)) if edge else None, turned
+
+
+def close_ends(V, grids, under, sd, grad):
+    """a gill slit ends where cover and body are one skin: within SLIT_END of there the two rims run together like a zip, on the form's own skin (sd: how far out a point stands, grad: its slope). The cage ends the slit square and sunk in, two or three
+    points wide: a dent with a red thorn in it at the upper end of every shut gill. under: the body's rim. -> V"""
+    from scipy.spatial import cKDTree
+    V = V.copy(); hid = np.zeros(len(V), bool); hid[np.asarray(under, int)] = True
+    for G in grids:
+        G = np.asarray(G); m = G.shape[1]; on = ~hid[G[0]]
+        if not on.any() or on.all(): continue
+        t = _from_ends(V, G, on) / SLIT_END; near = 1 - np.clip(t, 0, 1); near = near * near * (3 - 2 * near); go = np.where(near > 0)[0]; ids, k = np.unique(G[:-1, go], return_index=True); w = np.tile(near[go], (len(G) - 1, 1)).ravel()[k]
+        for _ in range(3): V[ids] -= (w * sd(V[ids]))[:, None] * grad(sd, V[ids])
+        a, b = go[on[go]], go[~on[go]]; P = np.concatenate([V[G[0, a]] + (V[G[0, (a + 1) % m]] - V[G[0, a]]) * q for q in np.linspace(0, 1, 9)]); P = P[np.concatenate([on[(a + 1) % m]] * 9)]
+        if len(b) and len(P): d, k = cKDTree(P).query(V[G[0, b]]); V[G[0, b]] += (P[k] - V[G[0, b]]) * near[b][:, None]
+    return V
 
 
 def wear(faces, uv, grids, turned):
