@@ -805,7 +805,7 @@ func _feel_motor(pose: Dictionary, s) -> void:
 			if float(_fl.on[sd]) < 0.0 or float(_fl.u[sd]) < 0.98: pend = true
 	s.feel_body(_breath_wave(), palms, _limb_recoil(pose, palms, s), sc, {"swept": _fl_swept, "dt": _hd_dt, "pending": pend})
 	_fl_swept = 0.0
-	if people_swim and stroke_drives: s.feel_stroke(ps_w, _as_u, _as_rate); s.jets = jets_push; s.heft = turn_heft
+	if people_swim and stroke_drives: s.feel_stroke(ps_w, _as_u, _as_rate); s.jets = jets_push; s.heft = turn_heft; s.feel_turn(scull.alone(), scull.push)
 
 ## (living hover) her limbs' momentum against her trunk changed since the last frame (m/s, as a share of her whole
 ## body's: segment mass shares, Dempster), for the motor's recoil (m02 feel_body): a limb swung one way moves the trunk
@@ -2681,7 +2681,7 @@ func _reflex_step(pose: Dictionary, dt: float, s, env: Dictionary, act_live: boo
 	pose["sup_push"] = _sup_push(s)     # (r3 flow) published before the reflex reads the pose
 	if not _reflex_on(): return pose
 	if reflex == null: reflex = LimbReflex.new()
-	reflex.fault = reflex_fault
+	reflex.fault = reflex_fault; reflex.sweep = 1.0 if scull.on else 0.0
 	pose = reflex.step(self, pose, dt, s, env, act_live)
 	reflex_out = reflex.out
 	brain_out["reflex"] = reflex_out
@@ -2815,6 +2815,7 @@ const FL_PULL_T := 0.90                            # s: a hand's sweep from wher
 ## off her kick at 0.56 m/s the first pull crept at 0.5 m/s and hardly pushed, she hung at 0.57-0.60 m/s for 0.4 s, and
 ## once a little push took her past 0.6 the cap opened and both hands swept at 3 m/s at once (2.5 m/s2). Her kick takes
 ## her past 0.25-0.55 m/s before the pulls begin, so the slow cap still holds a hand peeled off the sand at rest
+const FL_QUICK := 0.40                               # of that, once the scull that turns her (turn_scull.gd) has swept her arms back
 const FL_VMAX := Vector4(0.50, 1.6, 0.25, 0.55)    # (r7 ceiling, fault 4: y 2.4 -> 1.6, the right pull's wrist read 2.65 m/s against its shoulder; with the stream's take-over of the trailing arm it still reads ~2.3) m/s: the sweeping hand against its shoulder at most x while she is slower than z m/s, y from w (natural_critique J78: a hand near the sand at most 0.9 while she is slow)
 const FL_BELLY := 0.26                             # rad: the pull's line at most this far under her level (toward her belly; 15 deg)
 const FL_CLEAR := 0.20                             # m: the pulling hand's wrist over the sand under it (critique T3: at least 0.15)
@@ -2955,12 +2956,13 @@ func _fl_step(dt: float, s) -> void:
 		return
 	_fl.t = float(_fl.t) + dt
 	var on: Dictionary = _fl.on
+	if scull.on: _fl["quick"] = FL_QUICK     # (27 Dec) the scull that turned her swept her arms back already: only the last of the way is left
 	var free := {}
 	# (push lift) and her other palm off the sand too, or she under way: a hand peeled first waits by the sand while the
 	# other still holds her (swept up and back at once, it stood 0.2 m over the sand before she had moved, J78 80 mm)
 	var held: bool = bool(s.sup_on) if "sup_on" in s else false
 	var gone: bool = not held or s.vel.length() >= FL_GO_V
-	for sd in [-1.0, 1.0]: free[sd] = float(on[sd]) < 0.0 and rw[sd] < FL_FREE_W and push <= 0.0 and gone and _fl_drawn.has(sd)
+	for sd in [-1.0, 1.0]: free[sd] = not scull.holds(sd) and float(on[sd]) < 0.0 and rw[sd] < FL_FREE_W and push <= 0.0 and gone and _fl_drawn.has(sd)
 	if free[-1.0] and free[1.0] and float(on[-1.0]) < 0.0 and float(on[1.0]) < 0.0:
 		# both let go on one step: the freer hand leads; ties: the hand already further round toward its sweep (out and
 		# back from her line), then the arm opposite the leg that folded first (_sc_hold_lead)
@@ -2974,7 +2976,7 @@ func _fl_step(dt: float, s) -> void:
 	for sd in [-1.0, 1.0]:
 		if not free[sd]: continue
 		var other := float(on[-sd])
-		if other >= 0.0 and float(_fl.t) < other + FL_LAG: continue     # the second hand: FL_LAG after the first at least
+		if other >= 0.0 and float(_fl.t) < other + FL_LAG * float(_fl.get("quick", 1.0)): continue     # the second hand: FL_LAG after the first at least
 		on[sd] = float(_fl.t)
 		_fl.from[sd] = _fl_drawn[sd]
 		_fl.u[sd] = 0.0
@@ -2989,7 +2991,7 @@ func _fl_step(dt: float, s) -> void:
 		var u: float = _fl.u[lead]
 		var d0: Vector3 = (_fl.from[lead] as Dictionary).d
 		var arc := absf(PI - SF_ARM.x - maxf(atan2(d0.x, d0.y), -0.5)) * clampf(d0.length(), 0.2, upper_arm_len + forearm_len)
-		var du := dt / FL_PULL_T
+		var du := dt / (FL_PULL_T * float(_fl.get("quick", 1.0)))
 		var vu := arc * 6.0 * u * (1.0 - u)     # m per unit of u (the sweep eased: smoothstep)
 		if vu * du > vcap * dt: du = vcap * dt / vu
 		_fl.u[lead] = minf(1.0, u + du)
@@ -3229,6 +3231,9 @@ var _as_w := 0.0                                   # 0..1: the strokes' share of
 var _as_u := 0.0                                   # 0..1: where in the stroke
 var _as_n := 0                                     # strokes since she began (their small differences)
 const PeopleSwim := preload("res://core/m04_body/people_swim.gd")
+const TurnScull := preload("res://core/m04_body/turn_scull.gd")
+var scull = TurnScull.new()                        # her hands bring her round from rest (AO_GIRL_SCULL=0: without)
+var scull_on := OS.get_environment("AO_GIRL_SCULL") != "0"
 var people_swim := false                           # (girl's swim) her strokes are one swimmer's, legs and back too (body_lengths.gd; AO_GIRL_SWIM=own: her arms' path beside the rules' kick)
 var _ps = null
 var ps_still := false                              # tests (J164): the stroke held in one pose
@@ -6288,6 +6293,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		"impactEnergy": impact_energy, "lightButtonReach": bp,
 	}
 	if arm_stroke > 0.0 and not thalassa_exact: swim_pose = _people_swim(swim_pose, body_right, body_axis_y, get_floor, dt)
+	if people_swim and turn_heft and scull_on:
+		var under: float = get_floor.call(chest_pos.x, chest_pos.z) if get_floor != null else -INF
+		scull.clock(BM.wrap_pi(s.yaw - s.att_yaw), s.att_yaw_rate, s.att_steer > 0.5, s.heft_still(), s.surface_tread_blend > 0.3 or bp > 0.01 or s.jet_want > 0.1, chest_pos.y - under, dt)
+		swim_pose = scull.pose(swim_pose, self, get_floor, dt); swim_pose["scull"] = scull.fingers; _fl_swept += scull.swept
 	var gwb := clampf(s.ground_walk_blend, 0.0, 1.0)
 	_ml_swim(swim_pose, dt, s.pos)
 	_ml_surf = float(s.config.surface_y) if bool(s.config.get("has_surface", true)) else INF     # (motion10 r2 merge) the water a leg leaving the ground moves in

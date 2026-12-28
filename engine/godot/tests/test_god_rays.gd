@@ -1,14 +1,21 @@
 ## The light shafts (look/god_rays.gdshaderinc, god_beams.glsl, god_rays_effect.gd, rock_shade.gd). Flat sand under 9 m of water, the sun at 3 in the afternoon:
 ##   G1 they are strong toward the sun and faint from the side, as water throws light forward: their own light (the picture with them less without) swings at least 4 x as much, 40 to 60 degrees off the sun
-##   G2 nothing stands in the open from the side: what the shafts change swings under 1.2 % of the water's own light (three gains made it 1.3 % toward the sun and from the side alike until 24 Dec: "artificially put spotlights")
+##   G2 the streaks are as strong as an exact sum has them, within 20 %: 48 narrow reads a step instead of 3 swing .0822 x the water's own light toward the sun and .0199 from the side (27 Dec). Until then
+##      this said "from the side under 1.2 %", a limit found on a picture whose reads were too wide: it held half of the true streaks toward the sun and two fifths from the side. (The spotlights of
+##      24 Dec were metres broad at 1.3 %; the true ones are a hand or two wide.)
 ##   G3 no grain and no crawl: with the sea's clock stopped two frames differ by less than .15 of 255, per pixel, anti-aliasing off
-##   G4 a roof with a hole makes its beam by itself, where the sun's ray through the hole passes (within .5 m), and shade beside it
+##   G4 a roof with a hole makes its beam by itself, where the sun's ray through the hole passes (within .5 m), and shade beside it, with steep edges: the mean of four moments of the sea, as in any one a
+##      streak may cross an edge (a single moment gave .0185 for one edge, the next .0238; the limit is .02)
 ##   G5 a level's even haze gives the open water the light it had before (sunny_garden's .15: measured on main 0923d36f), and there is none in the shade
 ##   G6 the sun traced through the waves to the sand (look/god_beams.glsl) makes and loses no light (mean 1) and gathers as sunlight does in this sea: .40 of itself over looks .4 m wide (root mean square,
 ##      this sea's own slopes traced outside the game with 1,300 rays a patch of that size; the estimate from the surface's curvature of 24 Dec gave about .18)
 ##   G7 a rock's shade gets softer the farther it falls: the edge is as wide as this sea's slopes make it (2 x the spread one way, .032 m a metre), and a rougher sea (.3) melts the steep edge of the hole's beam
 ##   G8 gliding past that beam, its soft edges change evenly from frame to frame (at most .05 of 255 more than the same glide without rays, 1 more at 999 points of 1000)
 ##   G9 the shares of the sand's net are kept while the eye moves up to 32 texels: the same as drawn anew (.01 x plain sun); the brightest spot of the traced rays is under half of what a word holds (127 x)
+##   G10 a level that makes its water glow 7.5 x (the Coral Trees) without naming "glow_beams" gets the same shafts toward the sun as with a glow of 1 (within 15 %), not 7.5 x: a beam keeps water's
+##      true strength (it burned white patches onto the trunk that stands before the sun, 27 Dec)
+##   G11 the same in a place with its own light grid: what the sun brings over the grid is that beam too, so it does not grow with "glow" either (a gap between the Coral Trees' branches stood as a white
+##      cone 7.5 x too bright, and no streak showed in it, 27 Dec)
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_god_rays.gd
 extends SceneTree
 var wr: WorldRoot; var cam: Camera3D; var n := 0; var step := 0; var bad := 0; var roof: Array[MeshInstance3D] = []; var got := {}; var keep: Image
@@ -97,19 +104,27 @@ func _process(_d: float) -> bool:
 			for r in roof: r.position.y = wr.water.level - 3.0; r.visible = true
 			_under_roof(); _next()
 		8:
+			if n < 24: Engine.time_scale = 1.0      # another moment of the sea
 			if n < 60: return false      # (the shade's picture is drawn again when the eye has moved or the floor's map has)
+			Engine.time_scale = 0.0
+			if n < 66: return false
 			keep = _grab(); wr.god_rays = false; _next()
 		9:
 			var none := _grab(); _save("roof", keep); var best := -9.0; var at := 0.0; var row := []
 			for x in range(120, 840, 8): row.append(_column(keep, none, x, 262, 278))
 			for i in row.size(): best = maxf(best, row[i])
 			var low: float = row.min(); var e := _edges(row); at = e[2]; got.edges = e; got.none = none; got.soft = wr.god_fx.soft      # its middle: halfway between its two edges
+			got.moments = got.get("moments", []); got.moments.append([e[0], e[1], at])
+			if got.moments.size() < 4: wr.god_rays = true; step = 8; n = 22; return false
+			var four := [0.0, 0.0, 0.0]
+			for q in got.moments: for i in 3: four[i] += q[i] / 4.0
+			at = four[2]
 			var m := (at - 480.0) / 270.0 * 7.0 * tan(deg_to_rad(30.0))      # m to the right of the hole
 			var lean := Vector2(wr._sun_w.x, wr._sun_w.z).length() / wr._sun_w.y * 4.0 * signf(cam.global_basis.x.dot(-_sun_side()))      # away from the sun
 			_ok("G1", "strong toward the sun, faint from the side", got.ahead.y > 4.0 * got.side.y and got.ahead.x > 0.012, {"ahead": got.ahead, "side": got.side})
-			_ok("G2", "no columns in the open from the side", got.side.x < 0.012, {"side": got.side.x})
+			_ok("G2", "the streaks are as strong as the exact sum's, toward the sun and from the side", absf(got.ahead.x / 0.0822 - 1.0) < 0.2 and absf(got.side.x / 0.0199 - 1.0) < 0.2, {"ahead": got.ahead.x, "side": got.side.x})
 			_ok("G3", "no grain, no crawl", got.crawl < 0.15, {"of_255": got.crawl})
-			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1 and minf(e[0], e[1]) > 0.02, {"x_m": m, "edges": [e[0], e[1]], "the ray's": lean, "beam": best, "shade": low})
+			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1 and minf(four[0], four[1]) > 0.02, {"x_m": m, "edges": [four[0], four[1]], "the ray's": lean, "beam": best, "shade": low})
 			_ok("G5", "a level's haze as before", absf(got.haze - HAZE) < 0.25 * HAZE, {"haze": got.haze, "before": HAZE})
 			_ok("G6", "waves gather the sun as traced light", absf(got.beams.x - 1.0) < 0.05 and got.beams.y > 0.33 and got.beams.y < 0.47, {"mean": got.beams.x, "swing": got.beams.y})
 			wr.god_rays = true; wr._soft.w = 0.3; _next()
@@ -142,8 +157,40 @@ func _process(_d: float) -> bool:
 			var off := 0.0
 			for o in range(0, got.kept.size(), 34): off = maxf(off, absf(got.kept.decode_half(o) - got.anew.decode_half(o)))
 			_ok("G9", "what is kept while the eye moves is what it would draw anew, and no ray's light runs over", got.kept_n == 0 and off < 0.01 and got.peak < 60.0, {"off": off, "drawn_again": got.kept_n, "brightest_spot": got.peak})
+			for r in roof: r.visible = false
+			wr.rock_shade._at = Vector3.INF      # (its picture still held the roof)
+			_near_sun(1.0); _next()
+		18:
+			if n < 90: return false
+			keep = _grab(); wr.god_rays = false; _next()
+		19: got.near1 = _swing(keep, _grab()); wr.god_rays = true; _near_sun(7.5); _next()
+		20: keep = _grab(); _save("near_sun", keep); wr.god_rays = false; _next()
+		21:
+			got.near7 = _swing(keep, _grab())
+			_ok("G10", "a level's glow leaves the shafts toward the sun at water's own strength", got.near1.y > 0.002 and got.near7.y > 0.85 * got.near1.y and got.near7.y < 1.15 * got.near1.y, {"glow 1": got.near1.y, "glow 7.5": got.near7.y})
+			wr.god_rays = true; _dim_place(); _near_sun(1.0); _next()
+		22: keep = _grab(); wr.god_rays = false; _next()
+		23: got.gap1 = _more(keep, _grab()); wr.god_rays = true; _near_sun(7.5); _next()
+		24: keep = _grab(); wr.god_rays = false; _next()
+		25:
+			got.gap7 = _more(keep, _grab()); PlaceLight.off()
+			_ok("G11", "nor does it make the light in a place's gaps brighter than its beams", got.gap1 > 0.002 and got.gap7 > 0.85 * got.gap1 and got.gap7 < 1.15 * got.gap1, {"glow 1": got.gap1, "glow 7.5": got.gap7})
 			print("== GOD RAYS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(bad); return true
 	return false
+
+## a place's grid that lets a fifth of open water's light in everywhere, while the sun itself is not cut: all water here is one lit gap
+func _dim_place() -> void:
+	var im := Image.create(8, 8, false, Image.FORMAT_RGBAF); im.fill(Color(0.2, 0.2, 0.2, 1.0)); var t := ImageTexture3D.new(); t.create(Image.FORMAT_RGBAF, 8, 8, 8, false, [im, im, im, im, im, im, im, im]); got.grid = t; var rs := RenderingServer
+	rs.global_shader_parameter_set("place_glow_tex", t); rs.global_shader_parameter_set("reef_light_org", Vector4(0, 0, 100, 1)); rs.global_shader_parameter_set("reef_light_lay", Vector4(wr.floor_y, 4, 8, 8)); rs.global_shader_parameter_set("reef_light_k", Vector4(1, 1, 1, 0))
+## what the shafts add to the water's light, mean over the open water
+func _more(a: Image, b: Image) -> float:
+	var d := 0.0; var k := 0
+	for y in range(240, 380, 6): for x in range(8, 940, 8): d += _lin(a, x, y) - _lin(b, x, y); k += 1
+	return d / k
+
+func _near_sun(glow: float) -> void:
+	WorldRoot.level_water = {"glow": glow}; wr.env.tonemap_exposure = 0.03; var at := Vector3(0, wr.water.level - 7.0, 0); var side := _sun_side().cross(Vector3.UP)
+	cam.look_at_from_position(at, at + wr._sun_w.normalized().rotated(side, -deg_to_rad(16.0)), Vector3.UP); wr.apply(at.y)
 
 func _keep_beams(what: String) -> void: got[what] = RenderingServer.get_rendering_device().texture_get_data(wr.god_fx._beam, 0)
 

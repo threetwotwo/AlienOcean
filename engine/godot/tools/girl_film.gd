@@ -3,6 +3,7 @@
 ##   SCENE=still   she hangs in her made pose (no motion): CAMS="front,side,back,q,face,top" views of her
 ##   SCENE=swim    the player's stick swims her: glide, turn, climb, dive, sprint, stop (22 s); the camera swims along. CAM=side|q|front|back|face, CAM=game the player's own camera
 ##   SCENE=off     she sinks to the sand and rests on her hands, at 15 s the player looks TURN degrees to the left (minus: right), at 17.5 s she swims off that way: FROM=16 TO=19.8
+##                 OPEN=1 the same hanging in open water; HOLD=1 the camera stays where it stood when she sets off
 ## AO_GIRL_BODY=girl (this tool's own default)  OUT=dir  W=1280 HH=720  FROM=0 TO=22 seconds  EVERY=1 save every n-th frame  HOURS=11
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/g SCENE=swim xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/girl_film.gd
 extends SceneTree
@@ -54,7 +55,7 @@ class Water:
 func _input_at(s: float):
 	var k = Packet.new(); k.cam_yaw = yaw
 	if _env("SCENE", "") == "off":
-		k.cam_yaw = deg_to_rad(float(_env("TURN", "57"))) * smoothstep(15.0, 17.0, s); k.cam_pitch = lerpf(-0.3, 0.0, smoothstep(17.3, 18.3, s)); k.descend_amount = 0.2 if s < 17.5 else 0.0; k.move = Vector2(0, 0.6) if s > 17.5 else Vector2.ZERO
+		k.cam_yaw = deg_to_rad(float(_env("TURN", "57"))) * smoothstep(15.0, 17.0, s); k.cam_pitch = lerpf(-0.3, 0.0, smoothstep(17.3, 18.3, s)); k.descend_amount = 0.2 if s < 17.5 and _env("OPEN", "") == "" else 0.0; k.move = Vector2(0, 0.6) if s > 17.5 else Vector2.ZERO
 		return k
 	if s < 1.0: return k
 	if s < 6.0: k.move = Vector2(0, 0.8)
@@ -109,9 +110,9 @@ func _process(_d: float) -> bool:
 		if t >= to_: quit(); return true
 		return false
 	if gcam != null: cam.global_transform = gcam.global_transform; wr.set_fov(gcam.fov); wr.apply(cam.global_position.y)
-	elif _env("CAM", "q") == "above":
+	elif _env("CAM", "q") == "above" or _env("HOLD", "") != "":
 		if beside == Vector3.INF or t < 17.5: beside = c
-		_aim("above", beside - Vector3(0, 0.82, 0), 0.0)
+		_aim(_env("CAM", "q"), beside - Vector3(0, 0.82, 0), 0.0)
 	else: _aim(_env("CAM", "q"), c - Vector3(0, 0.82, 0), rig.body.motor.facing_yaw)
 	if t >= to_: print("GIRL film ", n, " frames, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
 	return false
