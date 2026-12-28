@@ -33,4 +33,4 @@ static func _volume(b: PackedByteArray, w: int, h: int, d: int) -> ImageTexture3
 func step(sand: Vector3, rs := RenderingServer) -> void:
 	var k := sand / ref.max(Vector3.ONE * 1e-6); rs.global_shader_parameter_set("reef_light_k", Vector4(k.x, k.y, k.z, WorldRoot.of_level("deep", deep)))
 
-static func off(rs := RenderingServer) -> void: rs.global_shader_parameter_set("reef_light_k", Vector4(1, 1, 1, -1)); rs.global_shader_parameter_set("reef_light_org", Vector4.ZERO)
+static func off(rs := RenderingServer) -> void: on = false; rs.global_shader_parameter_set("reef_light_k", Vector4(1, 1, 1, -1)); rs.global_shader_parameter_set("reef_light_org", Vector4.ZERO)
