@@ -213,7 +213,7 @@ def build(surfs, bones, R, W, H, k, far=False):
         p2 = p[:, [0, 2]]
         if s.eye is not None:
             c[:, 2] = s.eye(U_, V_).ravel()
-            if s.ball: p2 = np.stack([unit(p - A(s.ball[0])) @ unit(A(s.ball[1], float)), 0 * p[:, 0]], -1)
+            if s.ball: p2 = np.stack([s.ball[2](p) if len(s.ball) > 2 else unit(p - A(s.ball[0])) @ unit(A(s.ball[1], float)), 0 * p[:, 0]], -1)
         see = bool(s.soft) and (k <= 1.6 or s.soft in ('glass', 'cloud'))      # flesh and clear limbs are see-through near by alone; a body of glass is glass from afar too
         if see: c[:, 2] = {'glass': .70, 'stem': .74, 'cloud': .85, 'gel': .97}.get(s.soft, 1.); c[:, 2] -= .04 * (s.soft == 'glass' and s.clear != 'plate') * (V_.ravel() > .5); p2 = 0 * p2      # (.66: a glass wall's inner face, that is its far side as one looks through)
         J = np.zeros((len(p), 4), 'u2'); Wt = np.zeros((len(p), 4))

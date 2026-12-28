@@ -25,8 +25,8 @@ class Shrimp:
     def at(s, p): p = A(p, float); return np.stack([(s.o[0] - p[..., 0]) / s.k, (s.o[1] - p[..., 1]) / s.k], -1)      # a point of the photograph -> (x, z)
     def bone(s, n, par, p): s.B[n] = (par, tuple(np.round(A(p, float), 5)))
     def add(s, name, f, n, m, bone, part, **k):
-        if (s.r.get('glass') or s.r.get('clear_limbs')) and part in ('limb', 'feeler', 'horn', 'palp'): k['clear'] = k.get('clear') or 'rod'; k['soft'] = 'stem'
-        if s.r.get('clear_limbs') and part == 'swim': k['soft'] = True      # (a dense body may still have clear legs and clear swimmerets)
+        if (s.r.get('glass') or s.r.get('stem_limbs')) and part in ('limb', 'feeler', 'horn', 'palp'): k['clear'] = k.get('clear') or 'rod'; k['soft'] = 'stem'
+        if s.r.get('stem_limbs') and part == 'swim': k['soft'] = True      # (a dense body may still have clear legs and clear swimmerets)
         info = k.pop('info', {}); paint = (lambda P, u, v, g=None: (np.full(P.shape, .5), 0 * u)) if s.coat is None else (lambda P, u, v, g=(0. if k.get('clear') else None): s.coat(part, P, u, v, dict(info, seed=s.seed, glass=g, shrimp=s))); s.S.append(Surface(name, f, n, m, bone, paint, **k))
 
     def hairs(s, name, bone, root, way, long, bend=(0, 0, 0), jit=.15, r=.0030):
