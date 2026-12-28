@@ -735,6 +735,7 @@ func step(env: Dictionary = {}) -> void:
 		if own:
 			rises[i] = go.lift[i]
 			if fy > -INF: var dn: float = go.to_ground(i, gap); if not is_nan(dn): rises[i] = dn - ei.y * v[i]; Si.y = 0.0      # (it eats off the ground: its mouth goes there, whatever height it likes to swim at)
+			if go.at_food(i): Si *= Journey.AT_FOOD      # (it has found something: neither its fellows nor its home turn it from it)
 			if go.sit[i] == 1:
 				var over: float = gap - go.sit_h if fy > -INF else 0.0; seat = over < 0.04
 				rises[i] = clampf(-over / dt, -go.sink, 0.5)
