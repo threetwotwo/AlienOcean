@@ -66,6 +66,13 @@ def test_a_brow_covers_the_top_of_the_eye():
     low = (turn > 190) & (turn < 350); assert np.allclose(W[low], bare[low]) and np.allclose(W[e > near.ORBIT_OUT[1] + 0.01], V[e > near.ORBIT_OUT[1] + 0.01])
 
 
+def test_a_brow_is_round_from_the_rim_itself_on():
+    """the opening's rim lies a little inside the eye's own circle; begun at the circle the brow had a step under its edge, and dark stitches in it"""
+    C, V, e, turn, r, rise = ring(); q = np.radians(90.0); rho = np.r_[np.arange(0.93, 1.0, 0.018), np.arange(1.0, 1.1, 0.02)]; t = np.radians(np.arange(0, 360, 5)); P = np.concatenate([np.stack([a * np.cos(t), a * np.sin(t), 0 * t], 1) for a in rho] + [V[e > 1.12] / r]) * r
+    W, _ = near.orbit_skin(C, P, np.ones(len(P), bool), brow=BROW, N=np.tile([0, 0, 1.0], (len(P), 1))); mid = [k * len(t) + 18 for k in range(len(rho))]; Y, Z = W[mid, 1] / r, W[mid, 2] / r; steep = np.degrees(np.arctan2(np.diff(Y), np.diff(Z)))      # along the brow's middle, from the rim up: how far the skin has turned
+    assert (np.diff(steep) > -4).all() and steep[0] < 30 and (np.diff(Z) > 0).all()
+
+
 def test_a_brow_on_the_roofs_edge_is_a_ridge_on_the_roof():
     """a cowfish's eye stands at the edge of the flat roof of its box: skin only pushed outward there was a loose sheet over the eye, dented in the middle"""
     C, V, e, turn, r, rise = ring(); V = V.copy(); a = np.abs(turn - 90); roof = a < 60; q = (e - 1)[roof]; fall = np.cos(np.radians(a[roof] * 1.5)); V[roof] = np.stack([np.cos(np.radians(turn[roof])) * (1 + q * (1 - fall)), np.sin(np.radians(turn[roof])) * (1 + q * (1 - fall)) + 0.03 * q, -q * fall], 1) * r
