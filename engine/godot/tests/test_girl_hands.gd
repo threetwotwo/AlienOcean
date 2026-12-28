@@ -61,6 +61,7 @@ func _run() -> void:
 		ok("N6 at %d: no jump, nothing faster than 2.5 m/s" % fps, fast < 2.5, "%.2f m/s" % fast)
 		ok("N7 at %d: the wrist bends less than 45 degrees" % fps, bend < 45.0, "%.0f deg" % bend)
 		ok("N8 at %d: and after letting go she is as she was" % fps, left < 1e-4, "%.2f mm" % (left * 1000.0)); part.queue_free()
+	_palms(bind, rest, sh)
 	# N11: she changes her mind on the way, there and back, also with a grip that stands in a window
 	for deep in [0.0, 0.12]:
 		var A := ArmHold.new(bind); var fast := 0.0; var was := {}; var spin := 0.0; var last_q := {}
@@ -116,3 +117,23 @@ func _run() -> void:
 	ok("N9 the same hold at 20 and at 120 pictures a second", (end["20L"] as Vector3).distance_to(end["120L"]) < 0.002, "%.2f mm" % ((end["20L"] as Vector3).distance_to(end["120L"]) * 1000.0))
 	ok("N10 left and right are mirrors", (end["60L"] as Vector3).distance_to(end["60R"] * Vector3(-1, 1, 1)) < 0.002, "%.2f mm" % ((end["60L"] as Vector3).distance_to(end["60R"] * Vector3(-1, 1, 1)) * 1000.0))
 	print("girl hands: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
+
+func _palms(bind: Dictionary, rest: Dictionary, sh: Vector3) -> void:
+	# N20: the bones in her palm: they are there, a free hand's cup goes as the fingers take hold (every hold was tried with the palm at rest), and comes back
+	var A := ArmHold.new(bind); ok("N20 four bones in each palm", A.palm.size() == 8, A.palm.keys())
+	var most := 0.0; var jump := 0.0; var pw := {}; var back := 0.0; var cupped := rest.duplicate()
+	for k: String in A.palm:
+		var turn := (rest[k] as Transform3D) * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(float(bind.palm.cup[k.get_slice("_", 1)]))), Vector3.ZERO) * (rest[k] as Transform3D).affine_inverse(); cupped[k] = turn * (rest[k] as Transform3D)
+		for j in 3: var q := "%s_0%d_%s" % [k.get_slice("_", 1), j + 1, k.right(1)]; cupped[q] = turn * (rest[q] as Transform3D)
+	for i in 420:
+		if i == 10: A.hold("L", {"kind": "bar", "at": Vector3(-0.19, sh.y - 0.20, sh.z - 0.36), "axis": [1, 0, 0], "palm": [0, -0.6, -0.8], "r": 0.0145, "length": 0.3})
+		if i == 230: A.let_go("L")
+		var b := cupped.duplicate(); A.step(b, 1.0 / 60.0); if fault == "stiff": b["palm_ring_l"] = cupped["palm_ring_l"]
+		for k: String in A.palm:
+			if not k.ends_with("_l"): continue
+			var rel: Transform3D = (b["hand_l"] as Transform3D).orthonormalized().affine_inverse() * (b[k] as Transform3D)
+			if A.holds("L"): most = maxf(most, rel.basis.y.angle_to((A.palm[k] as Transform3D).basis.y))
+			if pw.has(k): jump = maxf(jump, rad_to_deg(rel.basis.y.angle_to(pw[k])))
+			pw[k] = rel.basis.y
+			if i == 419: back = maxf(back, (b[k] as Transform3D).origin.distance_to((cupped[k] as Transform3D).origin))
+	ok("N20 on the thing her palm lies as it was tried", rad_to_deg(most) < 0.2, "%.2f deg" % rad_to_deg(most)); ok("N20 it goes there softly, under 2 deg in a sixtieth", jump < 2.0, "%.2f deg" % jump); ok("N20 and comes back", back < 1e-4, "%.2f mm" % (back * 1000.0))

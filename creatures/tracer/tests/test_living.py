@@ -136,3 +136,21 @@ def test_the_gill_opening_ends_where_the_throat_holds_it():
     R0 = living.apply(D, dict(LV, fins={}))['record']; SL = R0['outline']['end']; I0 = R0['skeleton']['gills']['interopercle']; at = round(max(p[0] for p in I0) / SL - 0.03, 4)
     I = living.apply(D, dict(LV, fins={}, cover=dict(apex=at)))['record']['skeleton']['gills']['interopercle']; x = [p[0] for p in I]
     assert abs(min(x) / SL - at) < 1e-3 and abs(max(x) - max(p[0] for p in I0)) < 0.02 and [p[1:] for p in I] == [p[1:] for p in I0]
+
+
+def test_a_long_mouth_keeps_its_joint_and_a_light_organ_goes_with_the_eye():
+    # (28 Dec, glassy sweeper: its mouth ends behind the jaw's joint. Moved forward, the bones of the joint shrank with it and hung in the air before it; flashlight fish: its lamp stayed where the old eye had been)
+    P = json.load(open(os.path.join(os.path.dirname(__file__), '../../maker/records/parapriacanthus_ransonneti.json'))); L = json.load(open(os.path.join(LIV, 'sweeper.json')))
+    R0, R = P['record'], living.apply(P, L)['record']; J = R['skeleton']['jawJoint'][0]; assert J < R0['mouth']['seam'][-1][0]
+    assert abs(R['jaw']['articular'][-1][0] - J) < 0.02 and abs(R['mouth']['seam'][-1][0] / R['outline']['end'] - L['mouth']['corner'][0]) < 1e-3
+    e = R['skeleton']['eye']; s = np.array(R['mouth']['seam']); assert np.hypot(s[:, 0] - e['u'], s[:, 1] - e['y']).min() > e['R']      # the lips do not run into the eye
+    P = json.load(open(os.path.join(os.path.dirname(__file__), 'base/anomalops_katoptron.json'))); L = json.load(open(os.path.join(LIV, 'flashlightfish.json')))
+    R = living.apply(P, L)['record']; e = R['skeleton']['eye']; o = np.array(R['light_organ']['outline']); assert len(o) == len(L['organ']) and np.hypot(o[:, 0] - e['u'], o[:, 1] - e['y']).min() > e['R']
+
+
+def test_horns_and_spines_stand_where_they_do_on_the_living():
+    """a horn is read like everything else, shares of the length off the mouth's level; the record holds it in its own units, standing on the same place of the skin."""
+    LH = dict(LV, horns=dict(brow=dict(line=[[.10, .05, .02], [.02, .20, .09]], r=[.02, .01], blend=.03), back=dict(line=[[.4, .1, 0], [.4, .3, 0]], r=[.01, .01])))
+    R = living.apply(json.loads(json.dumps(D)), LH)['record']; SL = R['outline']['end']; ax = axis(R); h = R['skeleton']['horns']; P = np.array(h['brow']['line'])
+    assert np.allclose(P[:, 0] / SL, [.10, .02], atol=1e-3) and np.allclose((P[:, 1] - ax(P[:, 0])) / SL, [.05, .20], atol=1.5e-3) and np.allclose(P[:, 2] / SL, [.02, .09], atol=1e-3)
+    assert np.allclose(np.array(h['brow']['r'] + [h['brow']['blend']]) / SL, [.02, .01, .03], atol=1e-3) and 'blend' not in h['back'] and 'horns' not in living.apply(json.loads(json.dumps(D)), LV)['record']['skeleton']
