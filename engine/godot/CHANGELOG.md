@@ -6,6 +6,9 @@
 - `adapters/godot/sand_touch.gd` (who touches), `sand_plug.gd` (joins every place's sand by itself), `sand_back.gd` + `sand_fall.gd` + `look/sand_load*` (sand that lies on an animal, slides off, falls as grains and lies on the ground again), `blockout/blockout_ray.gd` (a grey ray that buries itself and bursts out; a stand-in, in no place yet).
 - `look/bubble.gdshader` kind 3.5: a puff from a touch, brighter on top and darker under than the sand it hangs over. Kind 3 is as it was.
 - Test `tests/test_sand_marks.gd` (12 checks, `--fault`), tools `sand_lab.gd`, `sand_film.gd`, `sand_in_game.gd`. Weighed, not timed on the Mac: the sand's own program 3 % heavier where there are marks.
+## 0.6.0-dev (28 Dec 2026, garden picture thread): one sunlit group in each view of the calm garden
+- What you will see and why: the project's CHANGELOG.md. Only `sandboxes/calm_garden/profile.json` "sun" "places" changed (16 before, 16 after); each now says in "what" what it is there for. A group of corals leads its view when it lies within 14 m of her, its neighbour is in shade ("sunny" below 0) and no wide sunny circle covers the hill behind it.
+
 ## 0.6.0-dev (28 Dec 2026, feeding thread): each fish eats in its own way
 - What you will see and why: the project's CHANGELOG.md. Pass numbers and sources: `fish/EATS.md`.
 - `fish/eats.gd`, `fish/sand_cloud.gd`, `gaits.json` (`eats`, acts with `ground`), `journey.gd` (to_ground, to_wall), `school_sim.gd` (what lies under the mouth; `guard` turns a calm fish no faster than it ever turns), `tests/test_eats.gd`, `tools/fish_eats.gd` (films; `DRY=1` says it all without a picture in 15 s).

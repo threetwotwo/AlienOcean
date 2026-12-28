@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One sunlit group in each view of the calm garden (28 Dec, garden picture thread; Gary: "Should we increase the bar of key frames"; Gary's card "Put the sunlit coral groups in the game?": "Yes, put them in")
+- What you will see: past the first hill, half way in, before the middle, in the middle and at the exit one group of corals stands in the sun and its neighbour in shade. The sand is as sunny as before, and the view at her start is unchanged.
+- WHY: ten fresh looks at the garden found one view of ten that reads at a glance. The groups meant to lead were only a tenth brighter than the sand beside them.
+- HOW: only the `"sun"` `"places"` in `sandboxes/calm_garden/profile.json`. A group leads when it lies within 14 m of her, its neighbour is in shade (`"sunny"` below 0) and no wide sunny circle covers the hill behind it.
+- Judged blind three times: the new light won 13 of 18 comparisons; how well the views read went from 5.5 to 6.3 of 10. Burnt white stays under .01 % of the picture.
+- Still open: half way in is close to a tie; the sand near her is still the brightest thing.
+
 ## Each fish eats in its own way (28 Dec, feeding thread; Gary: "And how about mouth work. Feeding/emoting etc", "Fish also suck in water to feed")
 - What you will see: the snapper swims down, gulps sand and lets it smoke from its gills. The moon wrasse picks off rock and coral and shakes its head. The surgeonfish grazes in rows, nose down. The sergeant major snaps specks in open water.
 - HOW: a third key `eats` in `core/m31_school/gaits.json` (mouth, body, water and dust of one bite), played by `fish/eats.gd`. The journey brings the fish to its food; a bite starts only when a ray from the mouth finds something, and the ground stops the mouth.
