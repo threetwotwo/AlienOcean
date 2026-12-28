@@ -47043,28 +47043,28 @@
   },
   {
    "path": "engine/godot/assets/creatures/siganus_vulpinus_nemo/fish_near.glb",
-   "md5": "77d0743c1c36ef180087221bc521efa1",
-   "bytes": 12395144,
+   "md5": "7b787c881e4f3979f5dbcb59c9fe82d7",
+   "bytes": 12395116,
    "store": "project files assets/creatures/siganus_vulpinus_nemo/r2_dec29/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/siganus_vulpinus_nemo/fish.glb",
-   "md5": "81e63127ac7a62d4597d785db83c6214",
+   "md5": "bbec632cee8f26fe5ce9826dd6bf5f26",
    "bytes": 2533456,
    "store": "project files assets/creatures/siganus_vulpinus_nemo/r2_dec29/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/siganus_vulpinus_nemo/fish_LOD1.glb",
-   "md5": "c996738025ad44fdd751ebb867d2d389",
+   "md5": "65610698a215b7041972262d96efc573",
    "bytes": 471032,
    "store": "project files assets/creatures/siganus_vulpinus_nemo/r2_dec29/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/siganus_vulpinus_nemo/fish_LOD2.glb",
-   "md5": "ffb8e6878e6dcd610bae7f5180c7a03c",
+   "md5": "1a30c202c8904a601779aa2ea6e315c0",
    "bytes": 370628,
    "store": "project files assets/creatures/siganus_vulpinus_nemo/r2_dec29/",
    "built_by": "creatures/maker: python -m creature_maker glb"
