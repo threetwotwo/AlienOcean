@@ -95,23 +95,23 @@ def room(k):      # what was made since then belongs to the ball, which turns in
     for o in OUT[k:]:
         if not o.get('node'): o['node']='room'
 _c=Vector(ch.PORT); _e=_c.cross(Vector((0,1,0))); _e=_e if _e.x>0 else -_e
-HINGE=_c*(math.sqrt(ch.R**2-ch.PORT_R**2)+.006)+_e*(ch.PORT_R+.020)      # the floor lid hangs on the front edge of the way in and swings down and forward 110 degrees: there the hull ends, behind it the lid would hit the body (swing.py)
+HINGE=_c*(math.sqrt(ch.R**2-ch.PORT_R**2)-.018)+_e*(ch.PORT_R+.020)      # the floor lid hangs on the front edge of the way in and swings down and forward 110 degrees: there the hull ends, behind it the lid would hit the body (swing.py)
 def build():
     """03 "Observer": one arch grown from a deep low body holds the clear ball at its widest point; lamps and engines turn on one axle at her lap; a short tail steers"""
     p=pal(); k_=len(OUT); c=Vector(ch.PORT); J=gear.at((0,0,0),c); a0=math.asin(ch.PORT_R/ch.R); a=np.linspace(a0,math.pi,90); lathe('window',np.stack([ch.R*np.cos(a),ch.R*np.sin(a)],1),glass(),J,n=84,k=90)
     # the round way in, let into the ball: a metal seat in the glass, a lid that the water presses shut (node plug, swings down on its hinge behind)
-    r=ch.PORT_R; s_=lambda q,off=0.: math.sqrt((ch.R+off)**2-q*q); spun('seat',[(s_(r)-.105,r-.012),(s_(r)-.105,r+.030),(s_(r+.03)-.09,r+.034),(s_(r+.03)+.004,r+.034),(s_(r)+.006,r+.010),(s_(r)+.004,r-.004),(s_(r)-.105,r-.012)],p['slate'],J,n=56,smooth=False)
+    r=ch.PORT_R; s_=lambda q,off=0.: math.sqrt((ch.R+off)**2-q*q); spun('seat',[(s_(r)-.110,r-.012),(s_(r)-.110,r+.030),(s_(r+.03)-.095,r+.034),(s_(r+.03)+.004,r+.034),(s_(r)+.006,r+.010),(s_(r)+.004,r-.004),(s_(r)-.105,r-.012)],p['slate'],J,n=56,smooth=False)
     room(k_); k_=len(OUT)
     def plug():
         q=np.linspace(.146,r-.012,7); spun('plug',[(ch.R-.072,.001),(ch.R-.072,.126),(ch.R-.064,.134),(s_(.140)-.006,.137)]+[(s_(v)+.002,v) for v in q]+[(s_(r-.012)-.055,r-.014),(s_(r-.012)-.070,r-.03),(ch.R-.118,.185),(ch.R-.128,.165),(ch.R-.128,.001)],p['under'],J,n=56,smooth=False); torus('plug_seal',r-.012,.010,p['ochre'],J@T(s_(r-.012)-.022,0,0),k=8,n=56)
-        for k in range(8): a_=math.radians(45*k+22.5); gear.bolt(c*(s_(r-.06)+.001)+(J.to_3x3()@Vector((0,math.cos(a_),math.sin(a_))))*(r-.06),c,p['ti'],.011)
+        for k in range(8): a_=math.radians(45*k+22.5); gear.bolt(c*(s_(r-.06)-.007)+(J.to_3x3()@Vector((0,math.cos(a_),math.sin(a_))))*(r-.06),c,p['ti'],.011)
         e_=c.cross(Vector((0,1,0))); e_=e_ if e_.x>0 else -e_
         for y in (-.085,.085): bar([HINGE+Vector((0,y,0)),HINGE+Vector((0,y,0))-e_*.050+c*-.004,HINGE+Vector((0,y,0))-e_*.115+c*-.010],.012,p['ti'],n=9,k=8)      # two hinge arms, their pin on the ball's seat
         for z,o,w in ((ch.R-.072,1,.100),(ch.R-.128,-1,.115)): J2=gear.at(c*z,c*o); torus('plug_wheel',w,.013,p['ochre'],J2@T(.052,0,0),k=8,n=36); [bar([J2@Vector((.052,w*math.cos(t),w*math.sin(t))),J2@Vector((.048,0,0))],.009,p['ti'],n=7,k=3) for t in (0,2.0944,4.1888)]; lathe('plug_hub',[(-.004,.036),(.030,.034),(.056,.026),(.060,.018),(.060,.001)],p['ti'],J2,n=24,smooth=False)      # a hand wheel on both sides, 20 and 23 cm across: it opens from without and within. The outer one lies in a dish, so that nothing stands out of the ball: it has to turn right round in the hull
     node('plug',plug)
     node('room',lambda: bar([HINGE+Vector((0,-.125,0)),HINGE+Vector((0,.125,0))],.0085,p['slate'],n=5,k=10))
     for n,m in (('chassis','slate'),('cover_top','coat'),('cover_low','under'),('cover_rib','rib'),('cover_lid','coat'),('cowl','coat'),('lampshell','coat'),('tail_root','coat'),('fan','graph'),('boot','graph')): form(n,p[m])
-    gear.details(p); node('lid',lambda: gear.lid_bar(p)); ring=lambda: torus('door',ch.PORT_R+.026,.0135,p['ochre'],J@T(math.sqrt((ch.R+.006)**2-(ch.PORT_R+.026)**2),0,0),n=72,k=10); node('room',ring)      # it glows when she may come in
+    gear.details(p); node('lid',lambda: gear.lid_bar(p)); ring=lambda: torus('door',ch.PORT_R+.026,.0135,p['ochre'],J@T(math.sqrt((ch.R-.008)**2-(ch.PORT_R+.026)**2),0,0),n=72,k=10); node('room',ring)      # it glows when she may come in
     wh.lid(p); wh.hull(p); wh.moving(p,node)
     for s in (-1,1):
         n='l' if s>0 else 'r'; node('pod_'+n,lambda: gear.engine(p,s,parts,ap)); node('lamp_'+n,lambda: gear.lamp(p,s)); gear.ram(p,s,node)
@@ -119,16 +119,16 @@ def build():
         # the ship's breath: three lights behind its gills; they shorten as the boost runs dry (node charge)
         def light():
             for i in range(3):
-                z0=-.45+.012*i; h=ch.GILLS[i]-.010; P=[]
-                for z in np.linspace(z0-h,z0+h,9): x=-.875-.114*i-.55*(z+.44)**2; y=np.arange(1.2,.5,-.002); y=y[np.argmax(ch.whole(np.full_like(y,x),y,np.full_like(y,z))<0)]-.036; P.append((x,y*s,z))      # 3 cm under the skin, in the middle of its slot
+                z0=ch.GZ+.012*i; h=ch.GILLS[i]-.010; P=[]
+                for z in np.linspace(z0-h,z0+h,9): x=-ch.GX-.114*i-.55*(z-ch.GZ-.01)**2; y=np.arange(1.2,.5,-.002); y=y[np.argmax(ch.whole(np.full_like(y,x),y,np.full_like(y,z))<0)]-.036; P.append((x,y*s,z))      # 3 cm under the skin, in the middle of its slot
                 bar(P,.0095,p['stat'],n=7,k=9)
         node('charge_'+n,light)
     way=lambda R,z0=-1.7,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
-    k_=len(OUT); fl=ball('floor',(.80,.80,.03),p['wood'],T(0,0,cb.FLOOR-.03),e=2.4); cut(fl,way(.54))
+    k_=len(OUT); fl=ball('floor',(.86,.86,.03),p['wood'],T(0,0,cb.FLOOR-.03),e=2.4); cut(fl,way(.54))
     # the cabin: sizes and reasons in cabin.py
     form('pilot',p['linen']); form('pilot_shell',p['slate']); form('sofa',p['linen']); form('sofa_base',p['slate']); form('sofa_shell',p['slate']); node('flap',lambda: form('sofa_flap',p['linen']))
     form('dash',p['graph']); node('compass',lambda: compass(p)); node('charm',lambda: charm(p)); e_=kit.ERR; kit.ERR=.0010 if e_<.005 else e_; node('lever',lambda: lever(p)); node('push',lambda: push(p)); node('call',lambda: call(p)); node('called',lambda: torus('called',.0200,.0020,p['stat'],T(CALL[0],CALL[1],CALL[2]+.0045)@Rt('Y',90-19),k=6,n=32)); lathe('key_seat',[(-.02,.0225),(.0030,.0225),(.0050,.0205),(.0030,.0172)],p['slate'],T(*CALL)@Rt('Y',-90-19),n=32,k=10); node('needle',lambda: needle(p)); dial(p); signs(p); lathe('lever_seat',[(-.02,.030),(.002,.030),(.006,.026),(.004,.012)],p['slate'],T(*LEVER)@Rt('Y',-90),n=32,k=12); lathe('push_seat',[(-.02,.040),(.004,.040),(.008,.036),(.004,.034)],p['slate'],T(*PUSH)@Rt('Y',-90),n=36,k=12); node('ready',lambda: torus('ready',.0375,.0026,p['stat'],T(PUSH[0],PUSH[1],PUSH[2]+.0085)@Rt('Y',90),k=6,n=36)); kit.ERR=e_; torus('compass_cup',.063,.010,p['slate'],T(CUP[0],0,CUP[2]-.030)@Rt('Y',90),k=8,n=40); bar([(HOOK[0]+.02,HOOK[1]+.075,HOOK[2]+.012),(HOOK[0]+.01,HOOK[1]+.03,HOOK[2]+.014),(HOOK[0],HOOK[1],HOOK[2]+.003)],.0035,p['ti'],n=8,k=8)
-    q=np.radians(np.linspace(-84,84,57)); d=np.degrees(np.abs(q)); e=cb.smooth(28,62,d); node('line',lambda: tube('lightline',np.stack([(.838+.055*e)*np.cos(q),(.838+.055*e)*np.sin(q),-.335+.075*e],1),.0035,p['stat'],n=6,k=57))      # a thread of light under the sill's edge: at night it draws the cabin
+    q=np.radians(np.linspace(-84,84,57)); d=np.degrees(np.abs(q)); e=cb.smooth(28,62,d); node('line',lambda: tube('lightline',np.stack([(.876+.055*e)*np.cos(q),(.876+.055*e)*np.sin(q),-.335+.075*e],1),.0035,p['stat'],n=6,k=57))      # a thread of light under the sill's edge: at night it draws the cabin
     dx,dy,dz=cb.DRIVER
     for s in (-1,1):
         node('stick_l' if s>0 else 'stick_r',lambda: grip((dx+cb.GRIP[0],cb.GRIP[1],dz+cb.GRIP[2]),s,p)); screen(s,p) if s>0 else gauge(p)

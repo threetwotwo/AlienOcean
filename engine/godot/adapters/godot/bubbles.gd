@@ -31,6 +31,7 @@ var services = null
 var girl = null                    # ActorRig
 var roof := RoofAir.new(self)      # what gathers under rock
 var craft := CraftAir.new(self)    # Atlas, the ship: what their propellers and tanks leave behind
+var held := HeldAir.new(self)      # what clings to her suit and hair when she has been out of the water
 var riders: Array = []             # blockout creature stand-ins [{node, species, next, until, rate}]
 var epoch := 0.0
 var slot := 0
@@ -72,7 +73,7 @@ static func declare_globals() -> void:
 	for i in RINGS: RenderingServer.global_shader_parameter_add("bub_ring%d" % i, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 
 func _init() -> void:
-	name = "Bubbles"; add_child(craft); add_child(roof)
+	name = "Bubbles"; add_child(craft); add_child(roof); add_child(held)
 	rng.seed = 0x5eed
 	if OS.get_environment("AO_EXHALE") != "": exhale_style = OS.get_environment("AO_EXHALE")
 	stress_rate = float(OS.get_environment("AO_BUBBLE_STRESS")) if OS.get_environment("AO_BUBBLE_STRESS") != "" else 0.0
@@ -126,6 +127,7 @@ func plug_tick(dt: float, s) -> void:
 	_ring_step(t)
 	for r in riders: _rider_source(r, dt, t)
 	craft.tick(dt, t)
+	held.tick(dt, t)
 	if services.world != null and RoofAir.ON: roof.step(dt, t)
 	if stress_rate > 0.0: _stress(dt, t)
 	_prev_t = t

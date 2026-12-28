@@ -6,19 +6,19 @@
 ## A calm fish costs nothing: only fish that feel something are stepped. head_motion.gd asks for face, eyes and fins; body() is for whoever moves the fish.
 extends RefCounted
 
-enum { JAW, THROAT, COVER, BREATH, SCULL, SIDE, SPINY, SOFT, BELLY, TAIL, YAW, PITCH, ROLL, BEAT, STROKE, SPEED, EYE_X, EYE_Y, ROAM, LOOKS, BEND, LID, BROW, CORNER, N }
+enum { JAW, THROAT, COVER, BREATH, SCULL, SIDE, SPINY, SOFT, BELLY, TAIL, YAW, PITCH, ROLL, BEAT, STROKE, SPEED, EYE_X, EYE_Y, ROAM, LOOKS, BEND, STAND, CORNER, N }
 # jaw, throat, cover: share of the species' own reach. breath: x its rate. scull: x how hard the side fins row, side: how far they stand out (-1 clapped shut). spiny, soft, belly, tail: folded
 # (0 = as built, 1 = flat, below 0 raised). yaw toward the thing, pitch (+ nose up), roll: deg. beat, stroke: x the tail's rate and swing, speed: x. eye: where the eyes tend (toward the nose, up),
-# roam: x how far they wander, looks: x how often they jump. bend: the whole body curved toward the thing, as a turn curves it (1 = a tight turn, minus = away). lid: how far the lids
-# stand shut (below 0 the brow goes up), brow: its tilt (1 = angry, -1 = sad)
+# roam: x how far they wander, looks: x how often they jump. bend: the whole body curved toward the thing, as a turn curves it (1 = a tight turn, minus = away). stand: how far the
+# eye and the soft skin round it stand out of the head (1 = as far as they go, -1 = sunk in). ESTIMATE: frogs, rays and mudskippers draw their eyes in; how far a bony fish does is not measured. Lids and brows went 28 Dec (Gary: "Maybe we should not have eyelids at all")
 # corner: the mouth's corners (1 = up, -1 = down), a hint: no living fish does it, a drawn one tells its mood by it (24 Dec). A warning pulls them down: up, it was a smile
-const CALM := {JAW: 0.0, THROAT: 0.0, COVER: 0.0, BREATH: 1.0, SCULL: 1.0, SIDE: 0.0, SPINY: 0.5, SOFT: 0.5, BELLY: 0.5, TAIL: 0.2, YAW: 0.0, PITCH: 0.0, ROLL: 0.0, BEAT: 1.0, STROKE: 1.0, SPEED: 1.0, EYE_X: 0.1, EYE_Y: 0.0, ROAM: 1.0, LOOKS: 1.0, BEND: 0.0, LID: 0.1, BROW: 0.0, CORNER: 0.0}
+const CALM := {JAW: 0.0, THROAT: 0.0, COVER: 0.0, BREATH: 1.0, SCULL: 1.0, SIDE: 0.0, SPINY: 0.5, SOFT: 0.5, BELLY: 0.5, TAIL: 0.2, YAW: 0.0, PITCH: 0.0, ROLL: 0.0, BEAT: 1.0, STROKE: 1.0, SPEED: 1.0, EYE_X: 0.1, EYE_Y: 0.0, ROAM: 1.0, LOOKS: 1.0, BEND: 0.0, STAND: 0.0, CORNER: 0.0}
 const MOODS := {
-	"curious": {BREATH: 1.15, SCULL: 2.0, SIDE: 0.35, SPINY: 0.1, SOFT: 0.1, BELLY: 0.3, TAIL: 0.0, YAW: 10.0, PITCH: 3.0, BEAT: 0.5, STROKE: 0.55, SPEED: 0.25, EYE_X: 0.45, EYE_Y: -0.1, ROAM: 0.6, LOOKS: 1.9, LID: -0.12, BROW: -0.12, CORNER: 0.55},
-	"wary": {BREATH: 1.8, SCULL: 0.5, SIDE: -0.7, SPINY: 0.05, SOFT: 0.05, BELLY: 0.2, TAIL: 0.4, BEAT: 1.15, STROKE: 0.8, SPEED: 1.1, EYE_X: -0.1, ROAM: 1.25, LOOKS: 3.5, LID: -0.22, BROW: -0.18, CORNER: -0.5},
-	"threat": {JAW: 0.28, COVER: 0.85, BREATH: 1.5, SCULL: 0.7, SIDE: 0.9, SPINY: -0.15, SOFT: -0.15, BELLY: -0.15, TAIL: 0.0, PITCH: 4.0, BEAT: 0.45, STROKE: 0.9, SPEED: 0.08, EYE_X: 0.7, EYE_Y: -0.05, ROAM: 0.2, LOOKS: 0.6, LID: 0.18, BROW: 0.6, CORNER: -0.85},
-	"content": {BREATH: 0.85, SIDE: 0.3, SPINY: 0.2, SOFT: 0.2, BELLY: 0.2, TAIL: 0.0, BEAT: 0.75, STROKE: 0.85, SPEED: 0.65, EYE_X: 0.15, ROAM: 0.8, LOOKS: 0.7, LID: 0.2, BROW: -0.05, CORNER: 0.8},
-	"sleepy": {JAW: 0.1, BREATH: 0.65, SCULL: 0.9, SIDE: 0.0, SPINY: 1.0, SOFT: 1.0, BELLY: 1.0, TAIL: 0.5, PITCH: -10.0, BEAT: 0.2, STROKE: 0.3, SPEED: 0.04, EYE_X: -0.1, EYE_Y: -0.8, ROAM: 0.5, LOOKS: 0.5, LID: 0.12, BROW: -0.35, CORNER: 0.15},
+	"curious": {BREATH: 1.15, SCULL: 2.0, SIDE: 0.35, SPINY: 0.1, SOFT: 0.1, BELLY: 0.3, TAIL: 0.0, YAW: 10.0, PITCH: 3.0, BEAT: 0.5, STROKE: 0.55, SPEED: 0.25, EYE_X: 0.45, EYE_Y: -0.1, ROAM: 0.6, LOOKS: 1.9, STAND: 0.5, CORNER: 0.55},
+	"wary": {BREATH: 1.8, SCULL: 0.5, SIDE: -0.7, SPINY: 0.05, SOFT: 0.05, BELLY: 0.2, TAIL: 0.4, BEAT: 1.15, STROKE: 0.8, SPEED: 1.1, EYE_X: -0.1, ROAM: 1.25, LOOKS: 3.5, STAND: 0.9, CORNER: -0.5},
+	"threat": {JAW: 0.28, COVER: 0.85, BREATH: 1.5, SCULL: 0.7, SIDE: 0.9, SPINY: -0.15, SOFT: -0.15, BELLY: -0.15, TAIL: 0.0, PITCH: 4.0, BEAT: 0.45, STROKE: 0.9, SPEED: 0.08, EYE_X: 0.7, EYE_Y: -0.05, ROAM: 0.2, LOOKS: 0.6, STAND: 0.6, CORNER: -0.85},
+	"content": {BREATH: 0.85, SIDE: 0.3, SPINY: 0.2, SOFT: 0.2, BELLY: 0.2, TAIL: 0.0, BEAT: 0.75, STROKE: 0.85, SPEED: 0.65, EYE_X: 0.15, ROAM: 0.8, LOOKS: 0.7, STAND: -0.1, CORNER: 0.8},
+	"sleepy": {JAW: 0.1, BREATH: 0.65, SCULL: 0.9, SIDE: 0.0, SPINY: 1.0, SOFT: 1.0, BELLY: 1.0, TAIL: 0.5, PITCH: -10.0, BEAT: 0.2, STROKE: 0.3, SPEED: 0.04, EYE_X: -0.1, EYE_Y: -0.8, ROAM: 0.5, LOOKS: 0.5, STAND: -0.8, CORNER: 0.15},
 }
 # acts: channel -> [(seconds, how much)], laid over the mood
 const ACTS := {
@@ -40,8 +40,8 @@ const ACTS := {
 # (stare false: its eyes are not on anything) why -> the mood it brings (and for how long: the last thing seen fades), the act, the clip of the export (mouth, throat, covers) and how far that goes
 const REASONS := {
 	"food": {"mood": "curious", "hold": 1.6, "bite": 0.55}, "strike": {"mood": "curious", "hold": 0.8, "bite": 1.0}, "her": {"mood": "curious", "hold": 4.0, "act": "inspect"},
-	"rival": {"mood": "threat", "hold": 4.0, "clip": "threat", "act": "snap"}, "fright": {"mood": "wary", "hold": 5.0, "clip": "startle", "act": "bolt", "after": "look_back"}, "yield": {"mood": "wary", "hold": 2.5, "weight": 0.7, "act": "quiver", "face": {LID: 0.16, BROW: -0.4}}, "rest": {"mood": "sleepy", "hold": 12.0, "act": "settle", "stare": false},
-	"effort": {"mood": "wary", "hold": 4.0, "weight": 0.5, "act": "cough", "stare": false, "face": {LID: 0.24, BROW: 0.15}}, "ask": {"mood": "curious", "hold": 2.5, "act": "shake"}, "clean": {"mood": "content", "hold": 3.0, "open": Vector2(0.55, 0.7), "stare": false},
+	"rival": {"mood": "threat", "hold": 4.0, "clip": "threat", "act": "snap"}, "fright": {"mood": "wary", "hold": 5.0, "clip": "startle", "act": "bolt", "after": "look_back"}, "yield": {"mood": "wary", "hold": 2.5, "weight": 0.7, "act": "quiver", "face": {STAND: -0.7, EYE_Y: -0.45}}, "rest": {"mood": "sleepy", "hold": 12.0, "act": "settle", "stare": false},
+	"effort": {"mood": "wary", "hold": 4.0, "weight": 0.5, "act": "cough", "stare": false, "face": {STAND: -0.5}}, "ask": {"mood": "curious", "hold": 2.5, "act": "shake"}, "clean": {"mood": "content", "hold": 3.0, "open": Vector2(0.55, 0.7), "stare": false},
 }
 const STYLE := 0.6        # DEFAULT: between a real fish (0) and a drawn one (1)
 const PUSHED := [COVER, SIDE, SPINY, SOFT, BELLY, TAIL, ROLL]      # what style pushes: never speed, never the mouth's limits
@@ -49,9 +49,9 @@ const MOST := 12          # DEFAULT: no more fish of a school than this feel som
 const SWAY := Vector3(3.0, 3.5, 6.5)      # DEFAULT (deg yaw, pitch, roll): how far a fish that hangs still rocks to and fro as its side fins row, one and then the other
 const SWAY_HZ := 0.55     # DEFAULT: ... this often, faster when it rows harder
 const EASE := 8.0         # DEFAULT (1/s): how fast a mood comes over a fish
-## The face moves as one, but not all at once (24 Dec, "have animation in mind"): the eye leads, its lid and brow follow, the mouth and throat answer and the gill covers settle last.
+## The face moves as one, but not all at once (24 Dec, "have animation in mind"): the eye leads, the skin it sits in follows, the mouth and throat answer and the gill covers settle last.
 ## Per channel: the wait before it stirs (s), how fast it goes then (1/s). It all leaves together, at LEAVE of that speed: a feeling fades, it is not switched off.
-const FACE := {EYE_X: Vector2(0.0, 14.0), EYE_Y: Vector2(0.0, 14.0), LID: Vector2(0.07, 10.0), BROW: Vector2(0.10, 8.0), CORNER: Vector2(0.13, 7.0), JAW: Vector2(0.16, 7.0), THROAT: Vector2(0.20, 6.0), COVER: Vector2(0.24, 5.5)}
+const FACE := {EYE_X: Vector2(0.0, 14.0), EYE_Y: Vector2(0.0, 14.0), STAND: Vector2(0.06, 9.0), CORNER: Vector2(0.13, 7.0), JAW: Vector2(0.16, 7.0), THROAT: Vector2(0.20, 6.0), COVER: Vector2(0.24, 5.5)}
 const LEAVE := 0.55
 const FRIGHT_WAIT := 0.25 # DEFAULT: ... x the waits when it is startled: the whole face at once, nearly
 
@@ -77,7 +77,7 @@ func show(head, i: int, reason: String, strength := 1.0, toward := Vector3.ZERO)
 	var to := _rest(); var m: Dictionary = MOODS[r.mood]
 	for c in m: to[c] = lerpf(to[c], to[c] + (float(m[c]) - to[c]) * (1.0 + 0.15 * STYLE if c in PUSHED else 1.0), _on[i].w)
 	var f: Dictionary = r.get("face", {})
-	for c in f: to[c] = lerpf(CALM[c], f[c], s)      # (what this reason does to the lids and brows, in place of the mood's)
+	for c in f: to[c] = lerpf(CALM[c], f[c], s)      # (what this reason does to the eyes, in place of the mood's)
 	_on[i].to = to; _on[i].was = o.get("to", _calm) if o.get("left", 0.0) > 0.0 else _calm; _on[i].age = 0.0; _on[i].wait = FRIGHT_WAIT if reason == "fright" else 1.0; _is[i] = _with_act(_on[i], _x[i]); head.glance_soon(i, 0.03); return true      # (the eyes go with the mood, not when the next glance happens to be due)
 
 func calm(i: int) -> void:

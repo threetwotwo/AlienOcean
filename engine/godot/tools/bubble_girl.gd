@@ -1,11 +1,13 @@
 ## Bubbles on the girl 1.0.0 (bubble thread, 27 Dec 2026): tools/girl_film.gd with the game's bubbles: her breath, kicks and jets over plain sand, a picture in about a minute.
 ## ROOF=1.2: a rough roof of rock so many m over her head, to see what her air does under it (adapters/godot/roof_air.gd); CAM=roof looks up along it, CAM=pool stands under its fullest pool.
-## Env as tools/girl_film.gd (OUT W HH FROM TO EVERY HOURS CAM), and AT="4.0,4.4" saves only these seconds; HANG=1 she hangs still; JET=1 she swims, then jets from 1.5 s to OFF (4). Needs --fixed-fps 60.
+## Env as tools/girl_film.gd (OUT W HH FROM TO EVERY HOURS CAM), and AT="4.0,4.4" saves only these seconds; HANG=1 she hangs still; DIVE=1 she comes up for air and dives again at DOWN (6 s), LEAP=1 with a leap out of the water; JET=1 she swims, then jets from 1.5 s to OFF (4). Needs --fixed-fps 60.
 extends "res://tools/girl_film.gd"
 const Lab := preload("res://tools/bubble_lab.gd")
-var bub: Bubbles; var sv := Lab.Services.new(); var at: Array = []
+class Air extends Lab.Services:
+	func water_y(_x: float, _z: float) -> float: return 0.0      # this film's sea lies at 0
+var bub: Bubbles; var sv := Air.new(); var at: Array = []
 func _initialize() -> void:
-	super._initialize(); bub = Bubbles.new(); root.add_child(bub); sv.water = sv; bub.services = sv; bub.girl = rig
+	super._initialize(); bub = Bubbles.new(); root.add_child(bub); sv.water = sv; bub.services = sv; bub.girl = rig; rig.body._env_dict["on_splash"] = bub._on_splash
 	for s in _env("AT", "").split(",", false): at.append(float(s))
 	if not at.is_empty(): to_ = 1e9
 ## a slab as rough as cave rock: 0.10 m of relief to the metre, growing as length^0.8 (arXiv 2611.12895)
@@ -21,6 +23,8 @@ func _roof_over(h: float) -> void:
 	var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var sh := m.create_trimesh_shape(); sh.backface_collision = true; cs.shape = sh; b.add_child(cs); root.add_child(b); var li := OmniLight3D.new(); li.position = Vector3(c.x + 1.2, h - 1.6, c.z + 1.0); li.omni_range = 7.0; li.light_energy = float(_env("LAMP", "2")); root.add_child(li); sv.world = preload("res://adapters/godot/world_query.gd").new(root.get_world_3d())
 func _input_at(s: float):
 	if _env("JET", "") == "1": var j = Packet.new(); j.cam_yaw = yaw; j.move = Vector2(0, 1.0 if s > 0.3 else 0.0); j.thrust = 1.0 if s > 1.5 and s < float(_env("OFF", "4")) else 0.0; return j
+	if _env("DIVE", "") == "1":      # up to the surface, a breath with her head in the air, then down again from DOWN (6 s)
+		var v = Packet.new(); v.cam_yaw = yaw; var down := float(_env("DOWN", "6")); v.ascend = s > 0.2 and s < down; v.thrust = 1.0 if s < down and _env("LEAP", "") == "1" else 0.0; v.cam_pitch = -0.7 if s > down else 0.0; v.move = Vector2(0, 1.0 if s > down else 0.0); v.descend_amount = 0.6 if s > down else 0.0; return v
 	if _env("HANG", "") != "1": return super._input_at(s)
 	var k = Packet.new(); k.cam_yaw = yaw; return k
 func _physics_process(dt: float) -> bool:
@@ -34,7 +38,7 @@ func _process(d: float) -> bool:
 	if rig.pose.is_empty(): return false
 	if t >= at[0] + 0.5 / 60.0:
 		root.get_texture().get_image().save_png("%s/g%04d.png" % [_env("OUT", "/tmp/girl"), n]); if _env("WHERE", "") != "": print("BUBBLE LAB where head ", rig.pose.headMat.origin, " jets ", bub.girl.mq.skin_body.pack.nozzles(), " lens ", cam.global_position, " newest ", bub.newest(700).filter(func(r): return r[3].g > 1.5).map(func(r): var tau := 0.28; var a: float = t - r[2]; var q: Vector3 = r[0] + r[1] * tau * (1.0 - exp(-a / tau)); return [Vector2i(cam.unproject_position(q)), snappedf(a, 0.01), snappedf(cam.global_position.distance_to(q), 0.01), snappedf(r[4], 0.001), snappedf(r[3].a, 0.01), snappedf(r[3].b, 0.01)]))
-		print("BUBBLE LAB pools ", bub.roof.pools.map(func(q): return [q.top.snappedf(0.01), snappedf(q.deep, 0.001), snappedf(q.area, 0.001), q.lip]), " under way ", bub.roof.due.size()); print("BUBBLE LAB girl t ", snappedf(t, 0.01), " exhales ", rig.brig.underwater_exhales, " ", bub.births); n += 1; at.pop_front()
+		print("BUBBLE LAB pools ", bub.roof.pools.map(func(q): return [q.top.snappedf(0.01), snappedf(q.deep, 0.001), snappedf(q.area, 0.001), q.lip]), " under way ", bub.roof.due.size()); print("BUBBLE LAB girl t ", snappedf(t, 0.01), " head ", snappedf(rig.pose.headMat.origin.y, 0.01), " holds suit ", range(bub.held.air.size()).filter(func(i): return bub.held.air[i] > 0.0).size(), " of all ", bub.held.held, "/", bub.held.n, " exhales ", rig.brig.underwater_exhales, " ", bub.births); n += 1; at.pop_front()
 		if at.is_empty(): quit(); return true
 	rig.draw(1.0); _drawn(t >= at[0] - float(_env("LEAD", "1.6")) / 60.0)      # what is not saved is not drawn
 	var c := rig.centre()

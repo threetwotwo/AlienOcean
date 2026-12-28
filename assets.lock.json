@@ -32105,51 +32105,51 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "45bf98ed6c1360b4c7dcea791955042a",
-   "bytes": 3176820,
-   "store": "project files assets/vessel/r13/",
+   "md5": "9a6752351cdd5140964e386c77a7f08e",
+   "bytes": 3156776,
+   "store": "project files assets/vessel/r14/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "23e5ca011bb940999755f3b1fe64c4e8",
-   "bytes": 1371408,
-   "store": "project files assets/vessel/r13/",
+   "md5": "6eb82b390914237747cfd9fde03696db",
+   "bytes": 1380360,
+   "store": "project files assets/vessel/r14/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "2511aafedc14d88ba6df9e3b86ea39c3",
-   "bytes": 470172,
-   "store": "project files assets/vessel/r13/",
+   "md5": "20bb7c522ec3e18e0a23edcc8d565f13",
+   "bytes": 552912,
+   "store": "project files assets/vessel/r14/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_m.png",
-   "md5": "9f45336d3cf8196ea85fc8d880cb10d4",
-   "bytes": 1330734,
-   "store": "project files assets/vessel/r11/",
+   "md5": "5464e27e498004404e7b22de4dddb49d",
+   "bytes": 1367025,
+   "store": "project files assets/vessel/r14/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_n.png",
-   "md5": "36ad2807ab0c51e19a60ac55df93e6c2",
-   "bytes": 3762106,
-   "store": "project files assets/vessel/r13/",
+   "md5": "5f35624d244f770fb8d599cecf971625",
+   "bytes": 3747684,
+   "store": "project files assets/vessel/r14/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_m.png",
-   "md5": "11892417932e35bfc24aa20d1f1f7c11",
-   "bytes": 469616,
-   "store": "project files assets/vessel/r11/",
+   "md5": "756be628926411e089829026ffee891a",
+   "bytes": 481457,
+   "store": "project files assets/vessel/r14/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_n.png",
-   "md5": "e1854673f059dc6bb08a63368507fa53",
-   "bytes": 1209067,
-   "store": "project files assets/vessel/r13/",
+   "md5": "f5285504464843a2bc77e152ca7ab0dc",
+   "bytes": 1208366,
+   "store": "project files assets/vessel/r14/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
@@ -45171,6 +45171,76 @@
    "bytes": 1510,
    "store": "project files assets/world/canyons_r21/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284.glb",
+   "md5": "5328bc1a62b9229a2dd99cfff8f10df8",
+   "bytes": 942748,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l1.glb",
+   "md5": "87264c356c59a345f9ede176a97f00db",
+   "bytes": 325808,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l2.glb",
+   "md5": "287b74b049c59206ff470c48dd8e5b0f",
+   "bytes": 115660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l3.glb",
+   "md5": "85c5483e7a184b87957463867bcac3c9",
+   "bytes": 31176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l4.glb",
+   "md5": "01cf6a12843da5bda32c54b2b729c87a",
+   "bytes": 18536,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284.glb",
+   "md5": "ea2ab2a0f9f20b9bcabe3e0dcdc5b9a0",
+   "bytes": 947512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l1.glb",
+   "md5": "1f844d148bd1a5618d094d8ef5702804",
+   "bytes": 328880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l2.glb",
+   "md5": "ca408c0b518561bf123f00ff9068be2f",
+   "bytes": 117676,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l3.glb",
+   "md5": "ee73c4ff8ab0d13f9820995e0e51f897",
+   "bytes": 32208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l4.glb",
+   "md5": "13a75451a387ae5a71c04f65f8969f85",
+   "bytes": 14396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
   }
  ]
 }
