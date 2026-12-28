@@ -58,6 +58,10 @@ func _show(q: Array) -> void:
 func _process(d: float) -> void:
 	if _eye.distance_to(meeting.home) < 45.0: school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d)
 
+## Atlas scans one of them (atlas_plug.gd): it holds still and turns its side to her. id "" = over.
+func study(id: String) -> void: meeting.study(int(id.get_slice("_", 1)) if id != "" else -1)
+func broadside(id: String) -> Vector3: return meeting.broadside(int(id.get_slice("_", 1)))
+
 ## The one that comes, else the nearest to where she looks.
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	var best = null; var most := 0.0

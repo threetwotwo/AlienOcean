@@ -43,6 +43,7 @@ func _tick(dt: float, services) -> void:
 	if ticks % LOOKS == 1: _look_round(her)
 	var p: Vector3 = atlas.flight.pos
 	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), _current(p, services), finds, pad, _new_one())
+	_hold_still()
 
 ## She has filmed something he may not know yet (field_kit.gd): true = he takes it from here, and no line of text is needed.
 func met(s: Dictionary) -> bool: return atlas != null and begun and atlas.meets.met(s.species, s.id, float(s.get("radius", 0.1)) * 1.7)
@@ -60,7 +61,15 @@ func _new_one() -> Dictionary:
 		for way: Vector3 in [_game.girl.eye_point().direction_to(p), -_game.cam.global_basis.z if _game.cam != null else Vector3.FORWARD]:
 			var s: Dictionary = n.observe_subject(_game.girl.eye_point(), way)
 			if s.get("species", "") == q.species and s.get("calm", 0.0) > 0.5 and s.pos.distance_to(p) < far: far = s.pos.distance_to(p); best = s; _of = n
+	if not best.is_empty() and _of.has_method("broadside"): best.head = _of.broadside(best.id); best.side = true      # (how it will hang while he looks at it)
 	return _as_fish(best)
+## An animal that can hold still for him is asked to, until he knows it.
+var _asked: Node = null
+func _hold_still() -> void:
+	var on: bool = atlas.meets.busy() and not atlas.meets.done and is_instance_valid(_of) and _of.has_method("study")
+	if on: _of.study(atlas.meets.id)
+	elif _asked != null and is_instance_valid(_asked): _asked.study("")
+	_asked = _of if on else null
 
 ## the animal he is at now, for the light that is cast on it (atlas_light.gd): the scene's node and its number in there; [] = none
 func fish_of() -> Array: return [_of, int(atlas.meets.id.get_slice("_", atlas.meets.id.get_slice_count("_") - 1))] if atlas.meets.busy() and is_instance_valid(_of) else []

@@ -70,10 +70,11 @@ func _breaks(dt: float, mind, her: Dictionary, fish: Dictionary) -> String:
 var _start := Vector3.ZERO; var _drift := Vector3.ZERO
 func _begin(f, mind, her: Dictionary, fish: Dictionary, world) -> bool:
 	var far: float = AWAY + 0.25 * fish.long; var best := INF; var at := Vector3.INF; var up := Vector3.ZERO; var bow := Vector3.ZERO; var flat := Vector3(fish.head.x, 0, fish.head.z).normalized()
+	var view := Vector3(fish.pos.x - her.pos.x, 0, fish.pos.z - her.pos.z).normalized()      # an animal that shows her its side: he stands before or behind it, so she sees them both from the side
 	for i in 32:
 		var a := TAU * (i / 16) * 0.03 + TAU * i / 16.0; var d := Vector3(sin(a), 0, cos(a)); var q: Vector3 = fish.pos + d * far + Vector3.UP * (0.12 if i < 16 else 0.42)
 		var sight := Geometry3D.get_closest_point_to_segment(q, her.pos, fish.pos).distance_to(q)
-		var cost: float = 0.6 * q.distance_to(f.pos) + 1.4 * absf(d.dot(flat)) + 3.0 * maxf(0.0, 0.60 - sight) + 3.0 * maxf(0.0, 1.0 - q.distance_to(her.pos)) + (0.4 if i > 15 else 0.0)
+		var cost: float = 0.6 * q.distance_to(f.pos) + 1.4 * absf(d.dot(view if fish.get("side", false) else flat)) + 3.0 * maxf(0.0, 0.60 - sight) + 3.0 * maxf(0.0, 1.0 - q.distance_to(her.pos)) + (0.4 if i > 15 else 0.0)
 		if cost >= best or not _open(q, BODY, world) or not _open(q.lerp(fish.pos, 0.35), 0.16, world): continue
 		var j := q + d * 0.30 + Vector3.UP * 0.32
 		if not _open(j, BODY, world): j = q + Vector3.UP * 0.30

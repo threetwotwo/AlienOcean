@@ -19,10 +19,10 @@ func _pad(t: float):
 ## how well the moment is seen, twice a second: height of the picture the fish's length would fill (%), and how far beside her head it is (% of the picture's height)
 var _seen_t := 0.0
 func _report(k) -> void:
-	if g.clock.t < _seen_t or k == null or k.find == null: return
+	if k == null or k.find == null or g.clock.t < _seen_t: return
 	_seen_t = g.clock.t + 0.5; var cam = g.cam; var show: bool = k.find.beat == Find.SHOW and k.find.t > Find.CAST_FROM
 	var p: Vector3 = k.find.cast_at if show else k.fish().pos; var h: float = root.get_visible_rect().size.y; var head: Vector2 = cam.unproject_position(g.girl.eye_point()); var at: Vector2 = cam.unproject_position(p)
-	print("SEEN beat %d  %.1f %% of the picture, %.0f %% beside her head, at %s, lens %.1f m off, %.0f deg, his %s" % [k.find.beat, 100.0 * (0.38 if show else k.fish().long) / (2.0 * cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov) / 2.0)), 100.0 * at.distance_to(head) / h, (at / h).snapped(Vector2.ONE * 0.01), cam.global_position.distance_to(p), cam.fov, (cam.unproject_position(comp_.atlas.flight.pos) / h).snapped(Vector2.ONE * 0.01)])
+	print("SEEN beat %d  %.1f %% of the picture, %.0f %% beside her head, at %s, lens %.1f m off, %.0f deg, his %s, animal %s, she %s, side %.2f" % [k.find.beat, 100.0 * (0.38 if show else k.fish().long) / (2.0 * cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov) / 2.0)), 100.0 * at.distance_to(head) / h, (at / h).snapped(Vector2.ONE * 0.01), cam.global_position.distance_to(p), cam.fov, (cam.unproject_position(comp_.atlas.flight.pos) / h).snapped(Vector2.ONE * 0.01), p.snapped(Vector3.ONE * 0.01), g.girl.eye_point().snapped(Vector3.ONE * 0.01), absf(k.fish().get("head", Vector3.UP).cross(cam.global_position.direction_to(p)).length())])
 ## what she turns her eyes to
 func _one() -> Vector3:
 	var k = _meets(); return k.find.cast_at if k != null and k.find != null and k.find.beat == Find.SHOW and k.find.t > 0.6 else super._one()
