@@ -154,7 +154,7 @@ void fragment() {
 			dots = old * ct_specks(cm_p + 17.0, px, 0.85, 0.075, 0.030);
 		}
 		float L = night_light(wpos, smoothstep(0.12, 0.95, grow), many), shine = L * mix(mix(0.22, 0.95, smoothstep(0.1, 0.6, grow)), 0.10 + 2.6 * f.x * (1.0 - 0.6 * f.y), seen) * mix((0.22 + 0.78 * smoothstep(-0.5, 0.9, wnorm.y)) * grain, 1.0, seen) + 1.4 * L * dots * (1.0 - seen) + speck_k * old * smoothstep(0.25, 0.6, deep) * ct_specks(cm_p, px, 0.42, 0.11, 0.022);      // from afar a head glows on its upper side and in grains, else it is a flat white cut-out, like snow; up close the light sits in the single polyps; in her dark room small lamps far apart, like stars
-		shine *= 1.0 - by; night_own *= 1.0 - by;      // its light goes out towards the rim: the crust has none, and a shining root's end on a dark crust showed its old outline again
+		{ float rim = by * by * by; shine *= 1.0 - rim; night_own *= 1.0 - rim; }      // in the last hand's width its light goes out: the crust has none, and a shining root's end on a dark crust showed its old outline again
 #endif
 		float own_k = 1.0 - 0.9 * clamp(1.6 * shine + night_own, 0.0, 1.0) * clamp(glow_nits * 8.0, 0.0, 1.0); ALBEDO *= own_k; EMISSION *= own_k;      // where it shines, its pink stays out of it: pink and blue-green together are grey, and a pale head without light of its own reads as snow
 		EMISSION += night_tone(wpos) * glow_nits * mix(0.50, far_glow, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * shine;
