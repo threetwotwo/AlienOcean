@@ -49,6 +49,8 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 // a turquoise of the same blue (Abzu's lighter sea; art direction over the physical ink-navy)
 // sea_open_gain / sea_open_teal: declared in water_physics.gdshaderinc (the abyss under water uses them too)
 global uniform float sea_crest_sd;      // the crests' height spread, m (cascades 1-2; the tank's SeaK.x; FftSea)
+global uniform float sea_glint_soft;    // 0 = each drawn wave mirrors the sharp disc (by day); more = that share of its light lies as one calm path, and what is left spreads on the wave (by night: the moon tore the sea into hard white flakes)
+const float GLINT_TOP = 0.3;      // of the film's scale: under it a flake keeps the moon's blue
 global uniform float sea_sparkle;       // 1 = the sparkling glitter (0.5.0), 0 = one smooth lobe as before (FftSea, AO_SPARKLE)
 global uniform float sea_crest_glow;    // art lever on the light through the crests (1 = the tank's; FftSea)
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
@@ -243,7 +245,7 @@ void fragment() {
 	float rw = max(length(dFdx(Rd0)), length(dFdy(Rd0)));
 	float sig2 = max(sig0sq, pow(1.5 * rw, 2.0));
 	float up = step(0.0, water_sun_air.y);
-	vec3 sun_c = up * vec3(1.0, 0.97, 0.9) * water_sun_lux;
+	vec3 sun_c = up * vec3(1.0, 0.97, 0.9) * water_sun_in * water_sun_lux;      // (water_sun_in: gold from a low sun, blue from the moon, as below the water; it was one warm white at every hour)
 	vec3 g_mean = sun_c / (6.2831853 * sig2) * exp(-0.5 * ang * ang / sig2);   // the glitter's average over the facets
 	// 0.5.0: the glitter sparkles (the tank v98/v129/v157/v166 moon sparkle, run for the sun by day; there Unreal's own
 	// per-pixel glint sparkled): near, the facets too small to draw that tilt just right flash the sun back as sharp
@@ -262,7 +264,7 @@ void fragment() {
 	float ms_px = max(ms_fr, 1.0);
 	float ms_far = smoothstep(0.5, 2.0, ms_fr);
 	vec3 g_pts = sun_c / (PI * 6.854e-4) / (ms_px * ms_px) * ms_hit * fresnel_air(clamp(dot(ms_n, V), 1e-3, 1.0)) / max(R, 1e-3);
-	float sig2s = max(sigs, pow(1.5 * rw, 2.0));
+	float sig2s = max(max(sigs, pow(1.5 * rw, 2.0)), 0.0036 * sea_glint_soft * sea_glint_soft);
 	vec3 g_disc = sun_c / (6.2831853 * sig2s) * exp(-0.5 * ang * ang / sig2s);   // the drawn facets' own sharp sun
 	vec2 tw_jx = dFdx(ms_p), tw_jy = dFdy(ms_p);
 	vec2 tw_l2 = log2(max(max(abs(tw_jx), abs(tw_jy)) * 3.0, vec2(1.0)));
@@ -290,7 +292,9 @@ void fragment() {
 		tw += (tq == 0 ? 1.0 - tw_f : tw_f) * step(tw_h1 * 2.0, 1.0) * tw_pu * tw_dot * tw_nm / (0.5 * 0.3);
 	}
 	float tw_m = mix(1.0, tw, 0.6);
-	refl += mix(g_disc + g_pts, g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
+	vec3 g_all = mix(mix(g_disc + g_pts, g_mean, sea_glint_soft), g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
+	// the night eye stands so wide open that every flake went far over the film's white and lost its colour: by night a flake nears GLINT_TOP and no more, its hue kept
+	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
 	}
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + glow) * water_exposure;
