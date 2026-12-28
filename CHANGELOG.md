@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The coral trees stand on a bed of layered rock (28 Dec, coral trees thread; Gary: "Can the ground beneath the corral trees be more layered, since corral only grows on rocks", "grandmother sits on the largest rock. Unify its roots to the rock bed"; in the game on his yes, 28 Dec 19:46 Bangkok)
+- What you will see: long quiet beds of brown rock where the trees stood on bare sand. The Grandmother sits on the largest; her roots run over the steps and down the edges into the stone. The sand lies lower, a path of it leads to her door. Faint olive moss in the worn joints. Her skin has a touch more texture: soft swellings and finer ribs, no bark.
+- WHY there: hard ground to hold, food on the current from the north (the drifting specks now show it, the sea fans stand across it), sand kept away below her.
+- HOW: the trees stayed and the sand went down, up to 3.6 m, so that no animal's home on the wood moved. The roots are measured off the carved stone's own mesh. Way back and steps: `engine/godot/sandboxes/coral_trees/README.md`.
+- Moved with the ground: the harlequin pair, the crab, the cleaner, the two rocks by the gate, the young tree (it now stands on a low rock).
+- assets/world/giants_r7 and coral_trees_bed_r4 supersede giants_r2, giants_r3 and coral_trees_rocks_r7 (kept in the store).
+- Rough: the sand is strong green at night, as before. Not checked: speed on the Mac; on arriving there are 11 % more draw calls and 19 % more triangles.
+
 ## The calm garden's low rocks lie in the sand (28 Dec, garden picture thread; Gary: "Maintain this manifesto and use it to make improvements starting with the high impact ones"; Gary's card "Put the low rocks that lie in the sand in the game?": "Yes, put them in")
 - What you will see: at her start and along the garden's low beds the sand runs up over the rock's edge and into it without a line, high on the side the water goes to, bare on the other. Before, each bed stood on the sand with a bare step and a hard line all round, like a display. Four tall sea fans that stood straight through another coral's plate have a place of their own on rock; the one at the pink table is a low lavender fan now.
 - WHY: the sand kept 40 cm away from every coral, and a bed's edge is where the corals stand. The garden never got the file that lets sand run up over a rock's foot. And the sand on its rocks was half as bright as the sand beside them: the ground had been made sunnier three times, that colour never followed.
