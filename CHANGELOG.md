@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hips join her arms and legs (28 Dec, girl's body thread; Gary on her feet: "Looks better. Also what about the torso and especially hips that connect things together")
+- What you will see: her hips swim too. After each big kick they ride up and lean to one side, after the next to the other, and her legs follow. Going sideways and hanging still, her hip line tips one way and her shoulders the other, so one flank gets short and the other long. Going backwards her whole hips roll with her legs. Swimming straight up, her head stays upright.
+- ROOT 1: a leg swung from hips that stood still. Seen from the front, shoulders and hips were two level lines (swimming ahead they tipped against each other by 1 degree and turned by 8; a front crawl swimmer turns about 34).
+- ROOT 2: going backwards her two hip joints rolled by 25 degrees INSIDE hips that did not move: each leg slid 3.5 cm up and down in her trousers. The joints sit in the bone now, and the bone rolls.
+- ROOT 3: climbing, her head tipped aside by up to 29 degrees: the angle of her look was divided by next to nothing there, so a look one degree aside read as 22 (`body_rig.gd` g_side, g_bank).
+- NOW: `core/m04_body/hip_lead.gd`, after `foot_water.gd`: the legs pull at her hips, the arms at her shoulders, the waist lies between, each answers the other, her head keeps its look, every bone its length. Off: `AO_GIRL_HIPS=0`.
+- Checks: new `tests/test_girl_hips.gd` (tip, turn, hip with its leg, no two strokes on one side, head upright, no bone stretched, legs seated in the hips), planted fault `AO_GIRL_HIPS=0`. Body test on her body at 60 Hz: only B91d keeps its one old red. Her other tests pass.
+- Sources: plans/girl_body/turn_scull_dec27/SOURCES.md, "HER TORSO AND HIPS".
 ## Her feet work, and she swims as one motion from top to toe (28 Dec, girl's body thread; Gary: "Feet can use same treatment. See where feet can add little fast kicks/ scully", "One coeherent motion from top to toe", "never completely still")
 - What you will see: when her hands come back for the next stroke, her feet go on with small fast kicks, one foot, then the other, about three a second. Hanging still, each foot draws a slow round of its own under her, and now and then she gives a few quick kicks. Her back bends from the chest down, joint after joint, so a stroke runs through her into hips, knees, ankles and toes. In a turn her legs come round after her. An ankle and the toes always move a little.
 - Before, her legs knew only the big frog kick, both at once. Between two kicks, sideways, backing away and hanging still they were carried along, and her back was a board.
