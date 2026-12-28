@@ -7,7 +7,11 @@ Prior work: the fish method (`GAIT.md`: one record a species, a test that names 
 ## Parts
 - `shell_ways.json`: a record a kind. `acts` = second by second, `says` = answers to her, a rival, food, a fright, `body` = carriage. `bodies` = which bones are arm, hand and mouth limb.
 - `shell_mind.gd`: picks acts, walks, swims, tail-flips. `shell_ways.gd`: what limbs do. `shell_limb.gd`: a limb reaches for a PLACE, so new bodies need no new movement.
-- Use: `body.move_as("boxer_crab", seed)`, `var mind := ShellMind.new(body, seed)`, `mind.start(at, look)`, then `mind.step(dt); mind.pose(dt)`. Set `mind.her`, `her_v`, `rival`, `food`, `floor_at`, `up_at`. Hands on a fish: `ways.food_at`. Off: `AO_SHELL_WAYS=0`.
+- Use: `body.move_as("boxer_crab", seed)`, `var mind := ShellMind.new(body, seed)`, `mind.start(at, look)`, then `mind.step(dt); mind.pose(dt)`. Set `mind.her`, `her_v`, `rival`, `food`, `floor_at`, `up_at`. Off everywhere: `AO_SHELL_WAYS=0`. In the levels (`blockout_shells.gd`, `blockout_duo.gd`, `blockout_cleaner.gd`): only with `AO_SHELL_WAYS=1` until Gary has said yes (`ShellWays.in_levels`).
+- On a host that swims: hands look for their ground where the feet do (`body.ground`), `ShellAnimal.carry` takes the places along. `K12` of `tests/test_cleaner.gd`: a claw within 2 mm of the place it picks at in 90 of 100 (1.7).
+- Hands miss when a doing reads where the body is before all doings of that tick are added up: `_here()` gives it as last drawn. It kneels as far as its hands need.
+
+- Films in colour: `tools/shell_in_lagoon.gd` with `"ways": true` or `"today": true`; the cleaner on its fish: `tools/blockout/cleaner_shot.gd` (AIM=guest).
 
 ## Pass numbers (`tests/test_shell_ways.gd`)
 Named by movement alone in one body, 95 of 100, none under 90 (now 71 of 72; all six given one record: 6 of 72). Hands within 0.15 units of their place in 90 of 100 ticks. No joint over 30 units/s or 35 degrees in 1/60 s outside a tail flip. Standing feet slip under 0.05 mm. Never still: body, a hand and a feeler each move in every half second. Under 0.5 ms a tick (cloud: 0.2 to 0.3).
@@ -32,4 +36,4 @@ A frozen pose; a turn without steps; hands that miss the mouth; a tail flip that
 Everything else is an ESTIMATE. An animator's cleaner shrimp ("Mysis Shrimp (V1)", ucdavisterc, CC BY 4.0) was only compared with, not used.
 
 ## Rough
-Crab eye stalks need a second joint. Hands do not clean a real fish yet. In one body the boxer and harlequin are confused by eye. Not seen in coats, in the lagoon or on the Mac.
+Crab eye stalks need a second joint. In one body the boxer and harlequin are confused by eye. Not timed on the Mac.

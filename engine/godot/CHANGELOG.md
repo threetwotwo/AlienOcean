@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): crabs and shrimps move each in its own way
+- What you will see: nothing in the game until Gary says yes (`AO_SHELL_WAYS=1` shows it). A cleaner shrimp rocks and calls, combs its feelers, picks, and claps its tail to flee; a boxer crab dashes sideways, waves, jerks and boxes; the harlequin pair lift their claws like shields and pull at their star with both hands; the clear shrimp's claws truly touch the fish it cleans.
+- `fish/shell_ways.json` a record a kind, `shell_mind.gd` what it does second by second, `shell_ways.gd` how limbs do it, `shell_limb.gd` a limb that reaches for a place. Method, sources, pass numbers: `fish/SHELL_WAYS.md`. Supersedes, once switched on, the `_act` scripts of the six bodies.
+- `fish/shell_animal.gd`: signals `foot_landed`, `foot_left` for sand and puffs.
+- Tests: `tests/test_shell_ways.gd` in `run_shells.sh`; K12 in `test_cleaner.gd`; `run_grey_cleaner.sh` now fails on a script error (it had said ALL PASS over one).
 ## 0.6.0-dev (28 Dec 2026, ecosystem thread): the three sleeping sharks live on while the hour stands still
 - What you will see in the First Cave: they start when you have come near, not before; a sleeper twitches or yawns, about every two minutes one rises, swims a round, short or long, and lies down again, and now and then the whole heap moves to its other beds. It goes on for as long as you stay.
 - `core/m35_lives/heap.gd` 0.3.0: `fidget_s`, `moves`, `more_laps`, `waits_m`; the night is as it was. `sandboxes/cave_noon`: the hour is held at 12:36. Why: Gary's rule that the world's clock moves only with the story or her sleep. Checks: tests/run_cave_noon.sh, now thirteen (an hour of play in N13).
