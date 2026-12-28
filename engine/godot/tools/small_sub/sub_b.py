@@ -64,7 +64,7 @@ def bezel(p,s):
 # wheel lever ends in a wheel and its flap lever in a flap (US rule 14 CFR 25.781), and no two of them move the same way:
 #   lamps  a lever that is thrown up and down, a small lamp at its end: up and lit = the lamps are on        call   the largest, pale as Atlas, dished, with his face: pressed, stays in while he is called
 #   sonar  a yellow dome that stands out of the board, two rings cut in it: a deep push, comes up slowly      watch  a flat black bar, the sun going under on it: it rocks, stays down, and its horizon glows
-CALL_R=.0245; SONAR_R=.0225; BAR=(.0390,.0170); THROW=(.0400,.42)      # radius; radius; half as long, half as high; how far out the lever's lamp stands, how far it goes up and down (rad)
+CALL_R=.0238; SONAR_R=.0225; BAR=(.0390,.0170); THROW=(.0400,.42)      # radius; radius; half as long, half as high; how far out the lever's lamp stands, how far it goes up and down (rad)
 def collar(p,k,w,h,rim=.0072,deep=.0060):
     """what a control sits in: a rim of satin black let into the leather, bent as the padded roll it lies on, and a black well inside it. w, h: half the opening"""
     b0,s=cb.KEYS[k]; r=min(w,h)-.0002; ring=lambda u,q: [Vector(P)+Vector(N)*q for P,N in (cb.face(b0+y,s,cb.ROW+z) for y,z in corners(w,h,r,u,n=13))]
@@ -90,7 +90,7 @@ def key(p,k):
         for L in (((0,-.0060),(0,.0064)),((0,.0064),(-.0007,.0076),(-.0020,.0082)),((-.0020,.0082),(-.0070,.0080),(-.0125,.0079))):
             R=[ring(*q) for q in L]; n=len(R[0]); mesh('key_bar',[v for r in R for v in r],[(a*n+b,a*n+(b+1)%n,(a+1)*n+(b+1)%n,(a+1)*n+b) for a in range(len(R)-1) for b in range(n)]+([tuple((len(R)-1)*n+b for b in range(n))] if L[-1][0]<-.012 else []),p['satin'])
         t=np.radians(np.linspace(0,180,21)); V,F=grid(A([[M@Vector((.0087,q*.0118*math.cos(i),-.0040+q*.0118*math.sin(i))) for i in t] for q in (1.,.5,.02)]),False); mesh('key_sun',V,F,p['ochre']); return      # half a sun over the horizon, which is the line of light under it
-    r,dish=(CALL_R,[(.0056,0),(.0058,.0040),(.0066,.0100),(.0080,.0160),(.0090,.0200),(.0092,.0216),(.0088,.0232),(.0076,.0243),(.0056,CALL_R)]) if k=='call' else (SONAR_R,[(.0196,0),(.0193,.0035),(.0183,.0075),(.0165,.0115),(.0137,.0155),(.0098,.0190),(.0052,.0214),(.0010,SONAR_R)])      # his: a dish a fingertip lies in; the sonar's: a dome
+    r,dish=(CALL_R,[(.0056,0),(.0058,.0040),(.0066,.0100),(.0080,.0160),(.0090,.0200),(.0092,.0216),(.0088,.0227),(.0076,.0236),(.0056,CALL_R)]) if k=='call' else (SONAR_R,[(.0196,0),(.0193,.0035),(.0183,.0075),(.0165,.0115),(.0137,.0155),(.0098,.0190),(.0052,.0214),(.0010,SONAR_R)])      # his: a dish a fingertip lies in; the sonar's: a dome
     top=lambda q: float(np.interp(q,[a[1] for a in dish],[a[0] for a in dish])); lathe('key',[(-.012,r)]+[(x,max(q,.0005)) for x,q in dish[::-1]],p['under' if k=='call' else 'ochre'],M,n=72,k=70)
     f=lambda x,y: M@Vector((top(math.hypot(x,y))+.0007,x,y)); line=lambda P,w=.0021: tube('key_sign',[f(*q) for q in P],w,p['graph'],n=6,k=max(5,3*len(P)),flat=.35)
     if k=='call':      # Atlas: his head, and the two arms that rise from it and hang down

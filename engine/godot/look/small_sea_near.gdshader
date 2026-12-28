@@ -19,8 +19,8 @@ vec3 warm(float d) { vec3 c = mix(vec3(1.0, 0.30, 0.02), vec3(1.0, 0.66, 0.22), 
 void fragment() {
 	float x = at_.x; int i = int(floor(x)) % 24; float f = smoothstep(0.0, 1.0, fract(x)), d = mix(gap[i], gap[(i + 1) % 24], f), n = floor(at_.y / STEP), in_ = fract(at_.y / STEP);
 	float fw = max(fwidth(at_.y / STEP), 1e-5), bar = clamp((min(in_ - 0.10, 0.80 - in_)) / fw + 0.5, 0.0, 1.0);      // the band, with free room between it and the next
-	float e = 0.10, here = smoothstep(n * STEP - e, n * STEP + e, d) * (1.0 - smoothstep((n + 1.0) * STEP - e, (n + 1.0) * STEP + e, d)); if (n < 0.5) here = 1.0 - smoothstep(STEP - e, STEP + e, d);
+	float e = 0.10, here = smoothstep(n * STEP - e, n * STEP + e, d) * (1.0 - smoothstep((n + 1.0) * STEP - e, (n + 1.0) * STEP + e, d)); if (n < 0.5) here = 1.0 - smoothstep(STEP - e, STEP + e, d); here *= 1.0 - smoothstep(0.9, 1.8, abs(gap[i] - gap[(i + 1) % 24]));      // where a rock ends the arc ends with it, it does not climb down band by band
 	float room = step((n + 1.0) * STEP, d) * (1.0 - smoothstep(STEP * BANDS - 0.6, STEP * BANDS, d)), beat = d < 0.45 ? 0.72 + 0.28 * cos(TIME * 14.0) : 1.0;
 	vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; vec2 p = on_pane(w, INV_VIEW_MATRIX[3].xyz); float seen = smoothstep(-0.002, -0.020, pane_edge(p, 0.052));
-	ALBEDO = warm(d) * (here * beat * mix(1.25, 0.80, smoothstep(0.8, 4.0, d)) + 0.11 * room) * bar * seen * glow;      // unshaded = already in the camera's units
+	ALBEDO = warm(d) * (here * beat * mix(1.25, 0.80, smoothstep(0.8, 4.0, d)) + 0.075 * room) * bar * seen * glow;      // unshaded = already in the camera's units
 }

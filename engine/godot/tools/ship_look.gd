@@ -180,6 +180,7 @@ func _process(_d: float) -> bool:
 	if l != null and l.k > 0.0 and frame % 6 == 0 and _env("TRACE", "") != "":      # what his picture costs beside the eye's own: triangles, calls, and the same for shadows
 		var c := []; for q in [l._vp.get_viewport_rid(), root.get_viewport_rid()]: for ty in [0, 1]: for i in [1, 2]: c.append(RenderingServer.viewport_get_render_info(q, ty, i))
 		print("LENS t %.2f k %.2f, his %s hers %s" % [t, l.k, c.slice(0, 4), c.slice(4)])
+	if frame % 30 == 0 and _env("TRACE", "") != "": print("SEA LIGHT %.6f, %.2f stops, exposure %.6f, %.1f m deep, dark %.2f" % [g.world_root.sea_light(g.world_root.water.level - v.sub.pos.y), g.world_root._dark_stops, g.world_root.exposure, g.world_root.water.level - v.sub.pos.y, g.world_root.dark_eye])
 	if frame % 30 == 0 and _env("TRACE", "") != "": print("t %.2f wall %d: state %d looks at %s, she is %.1f m away, bows %d, goodbyes %d, turn %.2f" % [t, Time.get_ticks_msec(), v.mind.state, v.mind.what, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.nods, v.mind.byes, v.mind.turn])
 	if t > last + 0.05: print("SHIP LOOK done, %d pictures, %d s" % [n, Time.get_ticks_msec() / 1000]); quit(); return true
 	return false

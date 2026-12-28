@@ -7,7 +7,7 @@
 class_name SmallSea
 extends Node3D
 
-const WIDE := 18.0; const TIGHT := 7.5; const EASE := 1.6      # m from the ship to where the ground ends, in open water and with rock near; s it takes to look closer
+const WIDE := 15.0; const TIGHT := 7.5; const EASE := 1.6      # m from the ship to where the ground ends, in open water and with rock near; s it takes to look closer
 const R := 0.26; const LOW := Vector3(0.0, -0.030, -0.078); const CELLS := 96; const MARKS := 96      # m from the small ship to where the ground ends; where it floats, from the display's middle: behind the glass, or the near ground would be cut off at it; squares along a side; how many small things there may be
 const CAP := 0.70      # a capital letter is so high, of its type's size
 const DIM := 0.35      # how bright it stays while nothing is near (Gary: "Player should spend time looking at the ocean not the displays")
