@@ -7,14 +7,15 @@ eyes/iris. Some like puffer fish or octopi or sharks have different eyes"). One 
     egg      how much narrower its front end is than its hind end (0 = none, 0.4 a hawkfish's; under 0 = the hind end is)
     square   2 = an oval, higher = a bar with blunt ends (an octopus's, about 4)
 
-A record says skeleton.eye.outline (the opening) and paint.eye.look.hole (the pupil), as a dict of those words. What it leaves out is the
-middle of what 38 photos of 12 living reef fish gave (28 Dec 2026, iNaturalist, measured only; plans/handover/living/eye_outlines.json).
+A record says skeleton.eye.outline (the opening) and paint.eye.look.hole (the pupil), as a dict of those words. What it leaves out is
+round. Twelve reef fish are measured (38 photos, 28 Dec 2026, iNaturalist, measured only): plans/handover/living/eye_outlines.json. An outline
+takes the place of a round pupil's small point (look.point): both together drew a dent.
 The pupil goes into the maps and, as numbers, to the engine's silver (creature_school.gdshader eye_hole). The opening is laid on last, at the
 export: one smooth field moves the skin, the clear ball and the far disc together, so nothing can part and no body has to be built again."""
 import numpy as np
 
-PUPIL = (1.15, 0.0, 0.1, 2.0)      # DEFAULT, measured middle
-OPENING = (1.06, 0.0, 0.0, 2.0)      # DEFAULT, measured middle
+ROUND = (1.0, 0.0, 0.0, 2.0)
+PUPIL = OPENING = ROUND      # DEFAULT: a record that says nothing keeps its circle. (The measured middle: pupil 1.15 long, egg 0.1; opening 1.06 long. Look at the living fish and say it.)
 WORDS = ('long', 'turn', 'egg', 'square')
 REACH = 2.0            # DEFAULT (x eye radius): the skin that goes with the opening runs out here
 DEEP = 1.2             # DEFAULT (x eye radius): ... and as deep under the rim's plane as this
@@ -62,7 +63,7 @@ def redraw(im, r0, point, f, undo=False):
     """a map (H, W[, C]) with a round pupil of mean radius r0 -> the same map with the pupil's outline f, the iris's rings and strands drawn along with it. undo: the other way (what a check measures round the eye)."""
     from scipy.ndimage import map_coordinates
     from .maps import grid, pointed
-    n = im.shape[0]; x, y, s, th = grid(n); round_ = r0 * pointed(x, y, point); own = np.minimum(r0 * share(th, f), 0.95 * IRIS_EDGE) * pointed(x, y, point); new, old = (round_, own) if undo else (own, round_)
+    n = im.shape[0]; x, y, s, th = grid(n); round_ = r0 * pointed(x, y, point); own = np.minimum(r0 * share(th, f), 0.95 * IRIS_EDGE); new, old = (round_, own) if undo else (own, round_)
     k = np.clip((s - new) / np.maximum(IRIS_EDGE - new, 1e-6), 0, 1); q = np.where(s < new, s * old / new, np.where(s < IRIS_EDGE, old + k * (IRIS_EDGE - old), s)) / np.maximum(s, 1e-9)
     at = [((-y * q) + 1) * n / 2 - 0.5, ((x * q) + 1) * n / 2 - 0.5]; one = im.ndim == 2; im = im[..., None] if one else im
     out = np.stack([map_coordinates(im[..., c].astype(float), at, order=1, mode='nearest') for c in range(im.shape[2])], -1); return out[..., 0] if one else out

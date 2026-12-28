@@ -145,6 +145,7 @@ def iris_maps(EY, uv, n, ST=None):
     for k in ('notch', 'oval'):
         if look.get(k) is not None: pup[k] = look[k]
     if round_pupil(pup): pup['pupil'] *= PUPIL_FIT
+    if look.get('hole'): look = dict(look, point=None)      # (an outline takes the point's place)
     own = outline.form(look.get('hole'), outline.PUPIL) if round_pupil(pup) else (1.0, 0.0, 0.0, 2.0); far_out = outline.farthest(own)      # (a pupil the designer draws, a W or a U, has its own)
     if ST and own[0] != 1.0: uv['pupil'] = min(uv['pupil'], 0.8 / far_out)      # (a long pupil leaves some iris at its ends)
     pup['pupil'] = min(pup['pupil'], float(uv['pupil'] / uv['iris_edge']) * PUPIL_FIT) * outline.nearest(own) if round_pupil(pup) else pup['pupil']; form_ = outline.share(np.arctan2(y, x), own)

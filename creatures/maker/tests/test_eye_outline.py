@@ -23,7 +23,7 @@ def test_an_egg_is_narrow_toward_the_snout_and_a_turn_lifts_its_front():
     assert O.share(np.radians(20), (1.45, 20, 0, 2)) == pytest.approx(np.sqrt(1.45)) and O.share(np.radians(-20), (1.45, 20, 0, 2)) < 1.12
 
 
-def test_a_record_says_its_words_and_gets_the_measured_middle_for_the_rest():
+def test_a_record_says_its_words_and_the_rest_stays_round():
     assert O.form(None, O.PUPIL) == O.PUPIL and O.form(dict(long=1.45), O.PUPIL)[1:] == O.PUPIL[1:] and O.form([1, 0, 0, 2], O.PUPIL)[0] == 1
     for bad in (dict(wide=2), dict(long=9), dict(egg=0.9)):
         with pytest.raises(ValueError): O.form(bad, O.PUPIL)

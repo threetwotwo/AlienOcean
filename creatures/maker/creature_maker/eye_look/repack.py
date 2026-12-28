@@ -31,7 +31,7 @@ def pack(src, dst, record):
     R = record.get('record', record); opening = outline.form((R['skeleton']['eye'] or {}).get('outline'), outline.OPENING); hole = outline.form(((R.get('paint') or {}).get('eye') or {}).get('look', {}).get('hole'), outline.PUPIL)
     if os.path.abspath(src) != os.path.abspath(dst): shutil.copytree(src, dst, dirs_exist_ok=True)
     js, rest = glbpatch.read(os.path.join(src, 'fish_near.glb')); eyes = eyes_of(js, rest[8:]); dome = next(m for m in js['materials'] if m['name'] == 'eye')['extras']['alien_ocean']['eye']['dome']
-    if dome.get('hole'): raise ValueError(f'{src}: this pack has an outline already')
+    if tuple(dome.get('hole') or outline.ROUND) != outline.ROUND: raise ValueError(f'{src}: this pack has an outline already')
     r0 = (dome['foil_in'] - 0.005) / 1.03; hole = (min(hole[0], (0.86 / r0) ** 2),) + hole[1:]; stats = {}
     for name in ('fish_near', 'fish', 'fish_LOD1', 'fish_LOD2'):
         p = os.path.join(src, name + '.glb')
@@ -47,10 +47,10 @@ def pack(src, dst, record):
         for im in js.get('images', []):
             if im.get('name') not in ('eye_base', 'eye_normal', 'eye_orm') or 'bufferView' not in im: continue
             v = js['bufferViews'][im['bufferView']]; a = v.get('byteOffset', 0); pic = np.asarray(Image.open(io.BytesIO(bytes(blob[a:a + v['byteLength']]))).convert('RGB')); b = io.BytesIO()
-            Image.fromarray((outline.redraw(pic, r0, dome.get('point'), hole) + 0.5).clip(0, 255).astype(np.uint8)).save(b, 'PNG'); new[im['bufferView']] = b.getvalue()
+            Image.fromarray(((outline.redraw(pic, r0, dome.get('point'), hole) if hole != outline.ROUND else pic) + 0.5).clip(0, 255).astype(np.uint8)).save(b, 'PNG'); new[im['bufferView']] = b.getvalue()
         for m in js['materials']:
             e = ((m.get('extras') or {}).get('alien_ocean') or {}).get('eye') or {}
-            if m['name'] == 'eye' and 'dome' in e: e['dome']['hole'] = [round(float(v), 4) for v in hole]
+            if m['name'] == 'eye' and 'dome' in e: e['dome'].update(hole=[round(float(v), 4) for v in hole], **({'point': None} if hole != outline.ROUND else {}))
         out = bytearray()
         for i, v in enumerate(js['bufferViews']):
             a = v.get('byteOffset', 0); part = new.get(i, bytes(blob[a:a + v['byteLength']])); out += b'\0' * (-len(out) % 4); v['byteOffset'], v['byteLength'] = len(out), len(part); out += part
