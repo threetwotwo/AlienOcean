@@ -20,7 +20,7 @@ uniform float when = 0.0;         // passes drawn so far: another grain falls ea
 uniform float fresh_start = 0.0;  // 1: a new tile, untouched
 uniform int count = 0;
 uniform vec4 pa[MOST];            // m in the tile: from x z, to x z
-uniform vec4 pb[MOST];            // press: radius m, its middle over the floor at both ends mm, 0        blow: radius m, pit mm, lifted mm, 1
+uniform vec4 pb[MOST];            // press: radius m, its middle over the floor at both ends mm, 0        blow: radius m, pit mm, lifted mm, 1 (2: it only comes down here, what was lifted elsewhere; 3: it is only taken, and lies on somebody's back)
 uniform vec4 pc[MOST];            // blow: how wide it lands m, how far off x z m
 
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -67,8 +67,8 @@ void fragment() {
 			if (rr > 0.0) lid = min(lid, mix(b.y, b.z, u) - sqrt(rr) * 1000.0);
 		} else {
 			float r2 = d * d / (b.x * b.x), lump = 0.55 + 0.9 * n2(wp / 0.016) * (0.6 + 0.8 * n2(wp / 0.0065 + 7.0));
-			if (r2 < 9.0) { float g = exp(-r2), hat = (1.0 - r2) * g; s.r -= grain(b.y * hat * mix(1.0, lump, step(hat, 0.0)) + b.z * g); s.g = max(s.g, smoothstep(0.02, 0.3, (b.y + b.z) * g)); }
-			vec2 o = off - c.yz; float l2 = dot(o, o) / (c.x * c.x); if (l2 < 9.0) s.b += grain(b.z * (b.x * b.x) / (c.x * c.x) * exp(-l2) * lump);
+			if (r2 < 9.0) { float g = exp(-r2), hat = (1.0 - r2) * g; if (b.w < 1.5 || b.w > 2.5) s.r -= grain(b.y * hat * mix(1.0, lump, step(hat, 0.0)) + b.z * g); s.g = max(s.g, smoothstep(0.02, 0.3, (b.y + b.z) * g)); }
+			vec2 o = off - c.yz; float l2 = dot(o, o) / (c.x * c.x); if (l2 < 9.0 && b.w < 2.5) s.b += grain(b.z * (b.x * b.x) / (c.x * c.x) * exp(-l2) * lump);
 		}
 	}
 	if (s.r > lid - 0.2) s.g = 2.0 + max(s.r - lid, 0.0);

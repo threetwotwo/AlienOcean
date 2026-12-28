@@ -188,6 +188,11 @@ func blow(p: Vector3, dir: Vector3, r: float, pit: float, lifted: float) -> void
 	var wide := r * 2.2; var off := Vector2(dir.x, dir.z) * r * 1.6
 	_stamp(null, Vector2(p.x, p.z), wide * 2.2 + off.length(), p.y, Vector4(p.x, p.z, p.x, p.z), Vector4(r, pit * 1000.0, lifted * 1000.0, 1.0), Vector4(wide, off.x, off.y, 0.0))
 
+## Sand that comes from elsewhere (off somebody's back) sinks down here: r m wide, so many cubic metres
+func put(p: Vector3, r: float, m3: float) -> void: _stamp(null, Vector2(p.x, p.z), r * 2.2, p.y, Vector4(p.x, p.z, p.x, p.z), Vector4(r, 0.0, m3 / (PI * r * r) * 1000.0, 2.0), Vector4(r, 0.0, 0.0, 0.0))
+## ... and this much is taken up from here by one who carries it
+func take(p: Vector3, r: float, m3: float) -> void: _stamp(null, Vector2(p.x, p.z), r * 2.2, p.y, Vector4(p.x, p.z, p.x, p.z), Vector4(r, 0.0, m3 / (PI * r * r) * 1000.0, 3.0), Vector4(r, 0.0, 0.0, 0.0))
+
 # ---- each tick, and each picture ----
 func tick(dt: float) -> void:
 	_t += dt; _due += dt
