@@ -10,17 +10,17 @@ class_name HeldAir
 extends MultiMeshInstance3D
 static var ON := OS.get_environment("AO_HELD_AIR") != "0"
 const ON_SUIT := 130         # places on her suit ...
-const IN_HAIR := 52         # ... and in her hair
+const IN_HAIR := 42         # ... and in her hair
 const OUT := 0.013           # m from the middle of a lock to its outside, away from her head
 const LOCKS := 0.60         # share of her locks that hold air
 const DRY_S := 0.2          # s out of the water until a place has all its air again
 const FADE := 1.4            # s in which a spot's hold falls to a third
 const HOLD_MM := 8.5         # mm: a bead of this size on cloth that faces up just lets go at a hold of 1
 const FLOW := 7.0            # m/s past her at which the stream pulls as hard as such a bead lifts
-const CREEP := 2.2           # times a second a bead looks for a higher spot
-const CREEP_V := 0.14        # m/s it creeps at
+const CREEP := 3.2           # times a second a bead looks for a higher spot
+const CREEP_V := 0.17        # m/s it creeps at
 const NEAR := 0.07           # m to the next spot at most
-const SOAK := 2.2            # s after which what is left over soaks away
+const SOAK := 1.7            # s after which what is left over soaks away
 const POP := 0.30            # s a pop lasts; it bursts at BURST of it
 const BURST := 0.3
 enum { POPS, VANISHES, RISES }
@@ -68,7 +68,7 @@ func wear(g) -> void:
 			if bw[i * per + k] > 0.08: var inv := m.skin.get_bind_pose(bo[i * per + k]); js.append([m.skin.get_bind_bone(bo[i * per + k]), bw[i * per + k] / sum_w, inv * q, (inv.basis * nn[i]).normalized()])
 		on.append(js); rest.append(q); lock.append(-1); tip.append(0.0); along.append(0.0); off.append(Vector3.ZERO)
 		loose.append(co[i].a if co != null and u2 != null and g.cloth != null and g.cloth.ok else 0.0); knot.append(_knots(u2[i], g.cloth) if loose[n] > 0.004 else [])
-		size.append(exp(lerpf(log(4.5), log(9.5), pow(r.randf(), 1.2)))); n += 1
+		size.append(exp(lerpf(log(4.4), log(10.0), pow(r.randf(), 1.6)))); n += 1
 	if g.hair != null and g.hair.n > 0:
 		var nj: int = g.hair.p.size() / g.hair.n
 		var full_ := []; for k in g.hair.n: if r.randf() < LOCKS and (g.hair.rest[k * nj + 1] as Vector3).z > g.hair.HEAD_C.z: full_.append(k)      # air sits in some locks and leaves the others bare
@@ -78,7 +78,7 @@ func wear(g) -> void:
 			var j := mini(int(lerpf(1.0, nj - 1.0, sqrt(r.randf()))), nj - 2); var l: int = full_[r.randi() % full_.size()]; var who: int = l * nj + j      # most of it toward the tips
 			if (g.hair.rest[who] as Vector3).z < g.hair.HEAD_C.z - 0.01: continue      # her fringe is dry behind the glass
 			on.append([]); rest.append(g.hair.rest[who]); loose.append(0.0); knot.append([]); lock.append(who); tip.append(nj - 1.02 - j); along.append(r.randf()); off.append(Vector3(r.randfn(), r.randfn(), r.randfn()) * 0.006)
-			size.append(exp(lerpf(log(4.5), log(9.5), pow(r.randf(), 1.2)))); n += 1
+			size.append(exp(lerpf(log(4.4), log(10.0), pow(r.randf(), 1.6)))); n += 1
 	for k in n: seed_.append(r.randf())
 	rad.resize(n); wet.resize(n); since.resize(n); hold.resize(n); to.resize(n); to.fill(-1); k_.resize(n); left.resize(n); left.fill(-1.0); way.resize(n); now_at.resize(n); face.resize(n); tick_at.resize(n)
 	near = []; for i in n: near.append(range(n).filter(func(j): return j != i and (lock[i] >= 0) == (lock[j] >= 0) and rest[i].distance_to(rest[j]) < NEAR))
@@ -137,8 +137,8 @@ func _step(dt: float, t: float, wy: float, indoors: bool) -> void:
 		var v := (now_at[i] - was[i]) / dt if not first else fast
 		if left[i] >= 0.0: _going(i, t, dt, v); continue
 		var age := t - since[i]; var big := rad[i] / HOLD_MM; var lift := big * big * (0.35 + 0.65 * maxf(face[i].y, 0.0)); var pull := big * v.length_squared() / (FLOW * FLOW)
-		if lift + pull > hold[i] * exp(-age / FADE): _go(i, t, v, POPS if rad[i] > 8.5 or pull > lift and rad[i] > 7.0 else RISES)
-		elif age > SOAK * (0.7 + 0.6 * seed_[i]): _go(i, t, v, VANISHES)
+		if lift + pull > hold[i] * exp(-age / FADE): _go(i, t, v, POPS if rad[i] > 7.6 or pull > lift and rad[i] > 7.0 else RISES)
+		elif age > SOAK * (0.7 + 0.4 * seed_[i]): _go(i, t, v, VANISHES)
 		elif to[i] >= 0: _creep(i, dt)
 		elif rng.randf() < CREEP * dt: _look(i)
 	if not went.is_empty() and not first: _gulps(went, fast, dt, t)
@@ -146,7 +146,7 @@ func _step(dt: float, t: float, wy: float, indoors: bool) -> void:
 
 func _go(i: int, t: float, v: Vector3, how: int) -> void:
 	ways[how] += 1; let_go += 1
-	if how == RISES: bub.emit(_at(i), v.limit_length(4.0) * 0.9 + face[i] * 0.04, rad[i], t, NAN, -1, "held"); rad[i] = 0.0; to[i] = -1
+	if how == RISES: bub.emit(_at(i), v.limit_length(4.0) * 0.9 + face[i] * 0.16, rad[i], t, NAN, -1, "held"); rad[i] = 0.0; to[i] = -1
 	else: left[i] = t; way[i] = how
 
 func _going(i: int, t: float, dt: float, v: Vector3) -> void:
