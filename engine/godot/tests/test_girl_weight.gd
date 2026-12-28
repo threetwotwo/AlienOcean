@@ -37,7 +37,8 @@ func _done() -> void:
 	rig.queue_free(); cam.queue_free()
 	var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(80, 1, 80); cs.shape = bx; b.add_child(cs); b.position = Vector3(0, -20.5, 0); root.add_child(b)
 	for w: Array in [[57.0, -10.0, -18.0], [-120.0, 10.0, -18.0], [90.0, -20.0, -10.0], [-60.0, 20.0, -10.0]]:
-		var g := ActorRig.new(); root.add_child(g); g.spawn(Vector3(w[1], w[2], 0), true); turns.append({"rig": g, "deg": w[0], "open": w[2] > -15.0, "gain": Vector2.ZERO, "arms": {}, "was": {}, "work": {}, "jerk": {}, "acc": 0.0, "side": 0.0, "from": Vector3.INF, "rate": 0.0})
+		var g := ActorRig.new(); root.add_child(g); g.spawn(Vector3(w[1], w[2], 0), true); g.brig.moments.on = false      # (her small moments at rest take a hand now and then: here her hands' hold on the water is judged, tests/test_girl_life.gd judges those)
+		turns.append({"rig": g, "deg": w[0], "open": w[2] > -15.0, "gain": Vector2.ZERO, "arms": {}, "was": {}, "work": {}, "jerk": {}, "acc": 0.0, "side": 0.0, "from": Vector3.INF, "rate": 0.0})
 	ended = true; t = 0.0; wait = 6
 
 ## her turn from rest, both ways at once

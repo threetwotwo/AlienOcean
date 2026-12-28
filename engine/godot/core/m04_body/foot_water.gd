@@ -54,6 +54,7 @@ var hz := 2.6
 var sph := 0.0               # rounds of the scull
 var work := 0.0              # how much of her feet's work is on (tests)
 var push := 0.0              # 0..1 the small kicks' push now
+var more := {}               # small_moments.gd: "L", "R" -> deg [thigh ahead, knee, ankle, toes, out]
 var mix := [0.0, 0.0, 0.0, 0.0, 0.0]      # how much she swims ahead, back, aside, hangs still, turns from rest now (hip_lead.gd)
 var _t := 0.0
 var _free := 0.0
@@ -163,6 +164,8 @@ func step(skel: Dictionary, scull, ways, swim: Dictionary, hold: float, hands: f
 			hip += TURN * way * a; knee += t * f * 7.0 * (1.0 - absf(way)); ankle += (-8.0 if a > 0.0 else 12.0) * absf(a) * smoothstep(0.1, 0.35, x) * (1.0 - smoothstep(0.55, 0.8, x)); out += 14.0 * float(scull.side) * -sg * t * f * smoothstep(0.1, 0.4, x) * (1.0 - smoothstep(0.6, 0.9, x))
 		# sideways: both soles look to the side she comes from while her legs snap shut
 		if ys > 0.0: var w := ys * f * (1.0 - smoothstep(0.26, 0.42, moment) + smoothstep(0.86, 1.0, moment)); tilt -= w * 16.0 * from * sg; out -= w * 8.0 * from * sg; ankle += w * -9.0; toe += w * -8.0
+		# her small moments at rest
+		if more.has(s): var m: Array = more[s]; hip += m[0] * f; knee += m[1] * f; ankle += m[2] * f; toe += m[3] * f; out += m[4] * f
 		# never still
 		var live := f * (0.45 + 0.55 * (1.0 - c)); ankle += live * (2.6 * sin(_t * 2.1 + n) + 1.7 * sin(_t * 3.7 + n * 2.3)); toe += live * (4.0 * sin(_t * 1.6 + n * 1.4) + 2.5 * sin(_t * 2.9 + n)); tilt += live * 2.4 * sin(_t * 1.3 + n * 1.7)
 		legs[s] = [hip * D + fore[0] * -1.0, knee * D + maxf(0.0, fore[1]), ankle * D, toe * D, about * D * sg, tilt * D * sg, out * D * sg, lat[0], th, ca, ft, ba, sg]

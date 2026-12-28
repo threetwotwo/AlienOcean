@@ -1992,7 +1992,7 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	var hx: Transform3D = skel["head"]
 	skel["head"] = Transform3D(Basis(cx, -ext - BR_NOD * es) * hx.basis, hx.origin)
 	# shoulders: each clavicle turns up about its inner end; the arm is carried with the shoulder
-	var shrug := lerpf(0.0018, BR_SHRUG, up_w) * es * (lerpf(BR_SHRUG_K.x, BR_SHRUG_K.y, ex) if CharacterBrain.BEATS else 1.0)
+	var shrug := lerpf(0.0018, BR_SHRUG, up_w) * es * (lerpf(lerpf(BR_SHRUG_K.x, BR_SHRUG_K.y, ex), 1.0, float(scull.w) if scull.on else 0.0) if CharacterBrain.BEATS else 1.0)      # (bringing herself round her hands need her shoulders)
 	for sd in ["l", "r"]:
 		var cl: Transform3D = skel["clavicle_" + sd]
 		var sh: Vector3 = skel["upperarm_" + sd].origin
@@ -3266,6 +3266,25 @@ const HipLead := preload("res://core/m04_body/hip_lead.gd")
 var hip_lead = HipLead.new()                        # (28 Dec) ... her hips go with her legs, her shoulders with her arms, and answer each other (AO_GIRL_HIPS=0: without)
 var hips_work := OS.get_environment("AO_GIRL_HIPS") != "0"
 var feet_work := OS.get_environment("AO_GIRL_FEET_WORK") != "0"
+const SmallMoments := preload("res://core/m04_body/small_moments.gd")
+var moments = SmallMoments.new()                    # (28 Dec, "Add life to her") at rest she looks at her hand, swings a leg, looks for the light, over her shoulder, stretches, sighs (AO_GIRL_MOMENTS=0: without)
+## before her brain is asked: is she at rest, and is there a small moment now? what it looks at goes to the brain
+func _moment(s, ctx: Dictionary, right: Vector3, ahead: Vector3, dt: float) -> void:
+	var water: bool = ctx.mode == "swim"; var busy := 0.0
+	if reflex != null and _reflex_on(): busy = maxf(float(reflex.hands.L.w), float(reflex.hands.R.w))
+	var rest := 1.0 if float(ctx.speed) < 0.35 and absf(float(ctx.yawRate)) < 0.35 and float(s.input_mag) < 0.05 and busy < 0.05 else 0.0
+	if water and not (foot_water.mix[3] > 0.6 or moments.kind != "" and foot_water.mix[3] > 0.2): rest = 0.0
+	if not water and (bool(ctx.get("isAirborne", false)) or float(ctx.desSpeed) > 0.05 or float(ctx.get("crouchBlend", 0.0)) > 0.1 or float(ctx.get("jumpAnticip", 0.0)) > 0.02): rest = 0.0
+	if ctx.get("objectiveFocus") != null or bool(ctx.get("inCriticalTransition", false)) or not CharacterBrain.BEATS or not people_swim: rest = 0.0
+	moments.step(rest, water, brain.own_eyes(), water and is_finite(s.floor_seen) and s.pos.y - s.floor_seen < 1.15, bool(brain_out.get("inhaleStart", false)), dt); brain.own = {}
+	if moments.sighs: brain.sigh()
+	hip_lead.more_hips = moments.hips; hip_lead.more_chest = moments.chest; foot_water.more = moments.legs
+	if moments.look.is_empty(): return
+	var lk: Dictionary = moments.look; brain.own = {"w": lk.get("w", 0.0), "tilt": lk.get("tilt", 0.0), "pos": null, "dir": ahead}
+	if lk.has("hand") and _moment_hand.has(lk.hand): brain.own.pos = _moment_hand[lk.hand]
+	elif lk.has("yaw"): var y: float = lk.yaw; var p: float = lk.pitch; brain.own.dir = ((ahead * cos(y) + right * sin(y)) * cos(p) + Vector3.UP * sin(p)).normalized()
+var _moment_hand := {}
+var _led := 0.0                                      # 0..1 how far the seen stroke leads the old arm clock
 const HAND_SWEEP := 0.5                             # (Gary 28 Dec: "More movement first") in place her hands sweep so much wider than the mitts' float, but not where they feel for the sand
 var _hw_deep := 1.0
 var _hold := {"L": 0.0, "R": 0.0}                   # 0..1: how much each hand's slow scull holds her in place now (solve_arm)
@@ -3294,6 +3313,9 @@ func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) ->
 		var rests: float = maxf(float(reflex.hands.L.w), float(reflex.hands.R.w)) if reflex != null and _reflex_on() else 0.0
 		foot_water.step(skel, scull, ways, {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}, maxf(float(_hold.get("L", 0.0)), float(_hold.get("R", 0.0))), float(hand_water.tilt.get("L", 0.0)), swims * (1.0 - smoothstep(0.1, 0.7, rests)), get_floor, dt)
 		if hips_work: hip_lead.step(skel, foot_water.mix, float(_as_n % 2) + _as_u, foot_water.amp, foot_water.work, dt)
+	if gw > 0.5 and moments.kind != "": moments.stand(skel)
+	moments.lay(skel, hand_water.fingers)
+	for k: String in moments.arms: _moment_hand[k] = (skel["hand_" + k.to_lower()] as Transform3D) * Vector3(0, 0.06, 0)
 var people_swim := false                           # (girl's swim) her strokes are one swimmer's, legs and back too (body_lengths.gd; AO_GIRL_SWIM=own: her arms' path beside the rules' kick)
 var _ps = null
 var ps_still := false                              # tests (J164): the stroke held in one pose
@@ -3359,6 +3381,8 @@ const SA_LOOK := Vector4(2.0, 4.6, 15.0, 4.6)
 const HV_LOOK_AHEAD := 0.40                       # m: (living hover) lying along the sand she looks at it this far ahead of her face (a reach and a little past her hands: from 0.5 m up, 50 deg down; critique fault 7 asks 40-65)
 const HV_DROP := Vector2(0.75, 1.05)              # rad: that look's drop, kept within this (43-60 deg; no floor seen: the deepest)
 const HV_GLANCE := 0.80                          # (living hover) the head's share of the turn to a touch she glances at (the eyes go all the way, the brain's eye goal; the head most of it: an orienting turn, critique fault 7 asks 8 deg or more before the hand goes)
+const HV_LOOKS := 0.86                            # ... and of the turn to what she watches, hanging still
+const HV_CHIN := -0.30                            # rad: ... her chin comes no nearer to her chest for it (the band of her headphones pressed 9 mm into her collar); her eyes and her chest do the rest
 const HV_GLANCE_NECK := 0.095                    # s: (living hover) the neck's half-life as she glances at a touch (the brisk look's, objectiveFast: an orienting turn, not a drift)
 const HV_GO_LIFT := 0.05                          # rad: meaning to swim, her look lifts to just over the level ahead of her before she moves
 ## (r3 flow; natural_critique_r2 T4: "the head nods", it lifts to level, then drops 50 deg in 0.4 s, lower than the
@@ -4534,7 +4558,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var pant := lerpf(clampf(float(brain_out.get("breathRate", 0.0)) / TAU / JET_PANT, 1.0, 2.2), 1.0, clampf(active_stroke, 0.0, 1.0)); arm_rate *= pant; kick_rate *= pant
 		var led := 0.0
 		if CharacterBrain.BEATS:      # (28 Dec 2026) this clock moved her arms once; now her real stroke gives it its pace, so that all that still listens to it (her idle hands, the pull's sound) comes with the stroke that is seen
-			var bt = _breath_beat(s); if bt != null and not scull.on: arm_rate = lerpf(arm_rate, TAU * float(bt.hz) * tempo, float(bt.w)); kick_rate = lerpf(kick_rate, 2.0 * TAU * float(bt.hz) * (1.0 + sin(total_time * 0.41 + 2.1) * 0.045), float(bt.w)); led = float(bt.w)
+			# (taken over softly: at once, a fall into the water backing jolted her trunk, stress B27c; and ahead only: back and aside her hips still roll a little on it, and led by the stroke that roll went against her legs, test_girl_hips H3)
+			var bt = _breath_beat(s); var bw: float = float(bt.w) * (1.0 - smoothstep(0.0, 0.05, float(ways.w))) if bt != null and not scull.on else 0.0; _led = move_toward(_led, bw, dt / 0.8); led = minf(_led, bw)
+			if bt != null: arm_rate = lerpf(arm_rate, TAU * float(bt.hz) * tempo, led); kick_rate = lerpf(kick_rate, 2.0 * TAU * float(bt.hz) * (1.0 + sin(total_time * 0.41 + 2.1) * 0.045), led)
 		_br_arm_hz = arm_rate / tempo / TAU
 		# (swim abzu) travelling, the kick is the motor's packet (m02 kick clock), not this phase: kick_phase is only
 		# the scull's clock now (hover, tread, reverse) and keeps Thalassa's beat and its lock to the stroke. Lever 4
@@ -4997,6 +5023,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		if s.ground_walk_blend >= 0.5 and not brain_out.is_empty():
 			brain_swim = brain_out
 		else:
+			_moment(s, brain_ctx, BM.right(body_yaw), BM.fwd(body_yaw, 0.0), dt)
 			brain_swim = brain.update(dt, brain_ctx)
 			_brain_fresh = true
 	brain_out = brain_swim
@@ -6229,6 +6256,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	left_wrist_light_dir = fore_l_dir
 
 	var sa_gaze: Vector3 = brain_swim.gazeDirWorld
+	var lw_ := 0.0
 	var rg_w := 0.0     # (living hover) the reflex glance's hold on the look (below)
 	var sf_bend := 0.0
 	var sf_stab := Quaternion()
@@ -6269,6 +6297,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# glance spring (reflexGlance, 0..1, 0.20 s up) takes the look to the touch point (reflexGlancePos) by its own
 		# weight, over the look-about and the hover's carriage, and the neck answers it at the brisk pace (HV_GLANCE_NECK)
 		rg_w = clampf(float(brain_swim.get("reflexGlance", 0.0)), 0.0, 1.0)
+		# (28 Dec 2026, "we added sense organs and brain in her. Check and refine") the same ROOT for all she watches: hanging still her eyes were on the fish and her head on the look-about. What her
+		# brain looks at has her head too, most of the way (the eyes go the rest)
+		lw_ = lk_w * clampf(float(brain_swim.get("lookW", 0.0)), 0.0, 1.0)
+		if lw_ > 1e-3: sa_gaze = BM.nrm(sa_gaze).slerp(brain_swim.lookDir, lw_ * HV_LOOKS)
 		var rg_p = brain_swim.get("reflexGlancePos")
 		if rg_w > 1e-3 and rg_p != null:
 			var rg_d := (rg_p as Vector3) - neck_pos
@@ -6356,7 +6388,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var fh_go := BM.fwd(body_yaw, 0.0)
 			var go_look := BM.nrm(fh_go * cos(HV_GO_LIFT) + Vector3.UP * sin(HV_GO_LIFT))
 			sa_gaze = BM.nrm(sa_gaze).slerp(go_look, go_w)
-	var sw_hlim := {"maxYaw": 1.04, "minPitch": -0.58, "maxPitch": lerpf(0.72, 1.08, clampf(maxf(swim_blend, 0.0 if thalassa_exact else 1.0 - smoothstep(0.70, 1.15, s.att_pitch)), 0.0, 1.0)), "neckPitchShare": 0.44,
+	var sw_hlim := {"maxYaw": 1.04, "minPitch": lerpf(-0.58, HV_CHIN, lw_), "maxPitch": lerpf(0.72, 1.08, clampf(maxf(swim_blend, 0.0 if thalassa_exact else 1.0 - smoothstep(0.70, 1.15, s.att_pitch)), 0.0, 1.0)), "neckPitchShare": 0.44,
 		"extraRoll": brain_swim.headTiltRad, "neckHalflife": 0.095 if brain_swim.get("objectiveFast", false) else lerpf(0.21, HV_GLANCE_NECK, rg_w), "bend": sf_bend, "stab": sf_stab}
 	if _sf_dive_head > 1e-5: sw_hlim["neckFwd"] = SF_DIVE_NECK * _sf_dive_head     # (lever 5 r2: leading a dive, her neck reaches forward with the look, SF_DIVE_NECK)
 	var head := solve_head(dt, chest_pos, neck_pos, chest_x, chest_axis_y, chest_fwd_swim, sa_gaze, sw_hlim)
@@ -7712,6 +7744,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		walk_ctx["effort"] = clampf((float(loco.speed) - 0.2) / 3.0 + (0.25 if s.shore_is_airborne else 0.0), 0.0, 1.0)
 		walk_ctx["cadenceHz"] = _breath_cadence(pw_steps if pw_w >= 1.0 else int(loco.stepCount), float(loco.speed), sdt); walk_ctx["cadenceLock"] = 1.0; walk_ctx["cadenceAhead"] = 0.5 if people_walk != "" else 0.0     # (breath clock)
 		if CharacterBrain.BEATS and _br_cad > 0.0: walk_ctx["beat"] = {"turns": float(_br_steps) + minf(_br_step_age * _br_cad, 1.0), "hz": _br_cad, "at": 0.0, "w": 1.0}      # on land: as a foot comes down
+		_moment(s, walk_ctx, w_right, w_fwd, sdt)
 		bo = brain.update(sdt, walk_ctx)
 		_brain_fresh = true
 	brain_out = bo

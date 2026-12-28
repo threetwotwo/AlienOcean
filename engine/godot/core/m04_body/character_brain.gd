@@ -136,6 +136,7 @@ var _reflex_spin := 0.0
 const LOOKS_DOWN := 1.05          # rad under her look, swimming: still seen
 const DWELL_REEF := 4.4           # s she stays on a coral or a stone at most
 const LOOKS_AWAY := 3.0
+const CORNER := Vector3(3.0, 6.0, 1.40)      # m: nearer than x a moving thing is noticed z rad to the side, from y on only as far as any other
 const REFLEX_TIE := 0.01           # m: a near-tie between the hands goes to her lead hand (L), see the lead rule
 const REFLEX_LEAD_HYST := 0.05     # m: the other hand takes the lead only this much nearer (Thalassa's touch dominance)
 const REFLEX_STROKE := Vector2(0.28, 0.40)     # swim blend: suppressed from the upper value, allowed again under the lower
@@ -575,15 +576,17 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			var r := dir.dot(vis_right)
 			var u := dir.dot(vis_up)
 			var is_current: bool = active_focus != null and not active_focus.isSound and active_focus.id == pid
-			if f < (0.44 if is_current else 0.52): continue
+			# (28 Dec 2026) what lives and is near is noticed from the corner of the eye: a fish 2.6 m off, 57 deg aside, was not there for her for seven seconds
+			var wide := max_yaw if exact or not _b(poi.get("moving")) else lerpf(CORNER.z, max_yaw, _ss(CORNER.x, CORNER.y, d)); var edge := cos(wide)
+			if f < (minf(0.44, edge) if is_current else minf(0.52, edge)): continue
 			if mode == "deck_walk" and dir.dot(body_fwd) < 0.18: continue
-			if not is_current and dir.dot(desired_look) < 0.48: continue
+			if not is_current and dir.dot(desired_look) < minf(0.48, edge): continue
 			var signed_yaw := atan2(r, f)
 			var rel_yaw := absf(signed_yaw)
 			var rel_pitch := absf(atan2(u, Vector2(f, r).length()))
 			# FIX (28 Dec 2026): a reef lies BELOW whoever swims over it, and she was blind to all that is more than 35 degrees under her look. People see farther down than up (some 70 degrees against 50)
 			var pitch_max := max_pitch if exact or mode != "swim" or u > 0.0 else LOOKS_DOWN
-			var ellip_r := Vector2(rel_yaw / (max_yaw * 1.08 if is_current else max_yaw), rel_pitch / (pitch_max * 1.08 if is_current else pitch_max)).length()
+			var ellip_r := Vector2(rel_yaw / (wide * 1.08 if is_current else wide), rel_pitch / (pitch_max * 1.08 if is_current else pitch_max)).length()
 			if ellip_r > 1.0: continue
 			if not _has_line_of_sight(head_pos, poi, mode, ctx):
 				if is_current:
@@ -662,6 +665,11 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			else: intent_dwell[k] = nv
 	visible_poi_count = visible_count
 
+	# her own look: she lets go of the coral she has seen, and nothing calm draws her away before she is done
+	var own_w := _cl(_f(own.get("w")), 0.0, 1.0) if not exact else 0.0
+	if own_w > 0.5:
+		if active_focus != null and own_eyes(): _record_focus_end(active_focus, true, head_pos); active_focus = null; focus_hold_timer = 0.0
+		if active_focus == null: head_turn_cooldown = maxf(head_turn_cooldown, 0.25)
 	# central attention arbitration
 	focus_hold_timer = maxf(0.0, focus_hold_timer - sdt)
 	scan_beat_timer = maxf(0.0, scan_beat_timer - sdt)
@@ -804,6 +812,12 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 	elif mode == "deck_walk" and objective_post_cooldown <= 0.0 and (absf(idle_glance_yaw) > 0.003 or absf(idle_glance_pitch) > 0.003):
 		raw_gaze = BM.nrm(desired_look + (body_right * idle_glance_yaw + body_up * idle_glance_pitch))
 
+	var own_dir = null
+	if own_w > 0.002 and active_focus == null and not objective_active:
+		var want: Vector3 = BM.nrm((own.pos as Vector3) - head_pos) if own.get("pos") != null else own.dir
+		own_dir = _within_reach(want, vis_fwd, vis_right, vis_up, REACH_OWN, 0.30) if mode == "swim" else _within_reach(want, body_fwd, body_right, body_up, REACH_PITCH_LAND)
+		raw_gaze = BM.nrm(raw_gaze.slerp(own_dir, own_w) if raw_gaze.dot(own_dir) > -0.95 else own_dir)
+
 	# (reflex) eyes, then hand: a limb reflex going for a surface draws the look to it while nothing else holds it
 	var rg_dir = null
 	if not exact:
@@ -853,7 +867,20 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		elif rg_dir != null:
 			eye_goal = rg_dir     # (reflex) the eyes go to what the hand is reaching for, the head follows the gaze spring
 			if (rg_dir as Vector3).dot(BM.nrm((_reflex_glance_last as Vector3) - head_pos)) > 0.999: eye_goal_pos = _reflex_glance_last
+		elif own_dir != null and own_w > 0.3:
+			var want: Vector3 = BM.nrm((own.pos as Vector3) - head_pos) if own.get("pos") != null else own.dir
+			eye_goal = _within_reach(want, vis_fwd, vis_right, vis_up, REACH_OWN, EYE_REACH_EXTRA) if mode == "swim" else _within_reach(want, body_fwd, body_right, body_up, REACH_PITCH_LAND, EYE_REACH_EXTRA)
+			if own.get("pos") != null and eye_goal.dot(want) > 0.999: eye_goal_pos = own.pos
 	# ---- head upgrade END
+
+	# (28 Dec 2026) what her head shall turn to, and how much of it is meant: hanging still the head's own look-about (body_rig.gd _sa_look) had it all, and she watched a fish with her eyes alone
+	var look_to = own_dir; var look_on: float = own_w if own_dir != null else 0.0
+	if not exact and look_to == null and eff_focus_pos != null and active_focus != null and not objective_active and want_blend > 0.2:
+		look_to = _within_reach(BM.nrm(eff_focus_pos - head_pos), vis_fwd, vis_right, vis_up, REACH_PITCH_SWIM) if mode == "swim" else _within_reach(BM.nrm(eff_focus_pos - head_pos), body_fwd, body_right, body_up, REACH_PITCH_LAND); look_on = 1.0
+	var look_w: float = look_w_spring.step(look_on, 0.16 if look_on > look_w_spring.x else 0.34, sdt)
+	if look_to != null:
+		if look_w < 0.02 or look_dir_spring.x.dot(look_to) < -0.25: look_dir_spring.reset(look_to if look_w >= 0.02 else gaze_dir_world)
+		look_dir_spring.step(look_to, 0.15, sdt)
 
 	# curiosity head tilt and upper-chest orienting
 	var tilt_goal := 0.0
@@ -947,7 +974,8 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		# (natural touch, J78 head) how far a limb reflex's glance holds the look now (0..1), and where: the swim head's own
 		# look-about at rest gives way to it, so the head turns to what a hand goes for before the hand goes
 		"reflexGlance": reflex_glance_spring.x if not exact else 0.0, "reflexGlancePos": _reflex_glance_last if not exact else null,
-		"headTiltRad": _cl(head_tilt, -0.055, 0.055), "torsoCuriosityYaw": _cl(torso_yaw, -0.24, 0.24),
+		"lookDir": BM.nrm(look_dir_spring.x), "lookW": look_w if BEATS and not exact else 0.0,
+		"headTiltRad": _cl(head_tilt, -0.055, 0.055) + _f(own.get("tilt")), "torsoCuriosityYaw": _cl(torso_yaw, -0.24, 0.24),
 		"idleHipShift": idle_hip_shift, "anticipationCrouch": 0.0, "anticipationLean": ready_lean,
 		"touchL": touch_out.L, "touchR": touch_out.R,
 		# FIX: the JS output had no objectiveFocusActive, so ik-rig.js read undefined and never used its fast transition
@@ -1027,12 +1055,23 @@ func catch_breath(how := 1.0) -> void:
 	if catch_t >= 0.0 and catch_t < CATCH.y or exact or not BEATS: return
 	catch_t = 0.0; catch_k = _cl(how, 0.0, 1.0)
 
+## one deep breath and a long way out, beginning now (small_moments.gd)
+func sigh() -> void: _deep_n = breath_cycle_count; _deep = 1.40; _quick = 0.80
+
+## what she looks at of her own accord, with nothing there that asks for it (small_moments.gd): {"dir" (world), "pos" (or null), "w" 0..1, "tilt" (rad)}
+var own := {}
+var look_dir_spring = BM.CritSpring3D.new(Vector3(0, 0, -1)); var look_w_spring = BM.CritSpring1D.new(0.0)
+## her look is her own: nothing holds it but a coral or a stone she has seen enough of
+func own_eyes() -> bool:
+	if objective_focus != null or not sound_events.is_empty(): return false
+	return active_focus == null or not (active_focus.isSound or active_focus.kind == "fauna" or active_focus.kind == "kora") and float(active_focus.dwell) > 2.4
+
 ## no two breaths are alike, and now and then, at rest, one is a sigh (people sigh about every five minutes; a child who has been swimming, more often)
 func _own_breath(amp: float, eff: float) -> float:
 	if breath_cycle_count != _deep_n:
 		_deep_n = breath_cycle_count; var a := fposmod(sin(float(_deep_n) * 12.9898) * 43758.5453, 1.0); var b := fposmod(sin(float(_deep_n) * 78.233 + 1.7) * 24634.6345, 1.0)
 		_deep = 0.94 + 0.14 * a; _quick = 0.92 + 0.16 * b
-		if idle_time > 40.0 and _deep_n % 9 == 7: _deep = 1.35; _quick = 0.80
+		if idle_time > 40.0 and _deep_n % 9 == 7 and own.is_empty(): _deep = 1.35; _quick = 0.80
 	return amp * lerpf(_deep, 1.0, 0.6 * eff)
 # ---- END
 
@@ -1044,6 +1083,7 @@ func _breath_turning() -> bool:
 ## spring and the lerp toward the look direction
 const REACH_YAW := 0.92
 const REACH_PITCH_SWIM := Vector2(-0.80, 0.80)     # from the look direction
+const REACH_OWN := Vector2(-0.80, 0.70)      # ... of her own accord, hanging upright: to her shoes, to the light
 const REACH_PITCH_LAND := Vector2(-0.48, 0.54)     # from the upright body (neck -0.54..0.60)
 const EYE_REACH_EXTRA := 0.55     # (head upgrade) rad the eyes add to the neck's reach
 static func _within_reach(d: Vector3, bf: Vector3, br: Vector3, bu: Vector3, pl: Vector2, extra := 0.0) -> Vector3:
