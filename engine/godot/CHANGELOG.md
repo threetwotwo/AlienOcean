@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, crab and shrimp movement thread): the red cleaner shrimp's call fits its new body
+- `shell_ways.json` cleaner: its white forelegs rise clear of the longer legs when it calls (`rock.arms` 1.0 to 1.6); it stands a little lower and sways a little less (`stand`, `rock.side`), so its legs stay bent (nearly straight in 6.5 of 100, before 18.5).
+
 ## 0.6.0-dev (28 Dec 2026, crab and shrimp thread): the red cleaner shrimp, rebuilt as a whole
 - What you will see: a slimmer red cleaner shrimp that carries its head high on longer legs with low knees, a closed face with a mouth where a hollow was, deep gold flesh with the organs in it, crimson with one broad white line, a wide tail fan.
 - `assets/creatures/shell/r6` (`creatures/shell/shrimp.py lysmata_amboinensis`, the same bytes twice). Maker: `mass()` = the soft body as one skin that fills the shell; `stalk()` = a feeler's root as one skin; the README's "The whole animal at a glance".
