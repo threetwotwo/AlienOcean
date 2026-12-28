@@ -13,7 +13,7 @@ vec3 wd_seen_floor(vec3 d, float z, vec3 ph) {      // ph: the sun's lobe (w_sun
 vec3 wd_fill(float z, float up, float veil) {
 	vec3 f = w_fill(z, up);
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);   // as w_fill
-	vec3 eu_raw = (water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
+	vec3 eu_raw = (water_es0 * water_sun_in * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	vec3 dn = normalize(vec3(0.35, -1.0, 0.0)); vec3 eu_v = PI * wd_seen_floor(dn, z, w_sun_phase(z, dot(dn, water_sun_w), max(water_sun_w.y, 0.05)));   // the lower hemisphere's mean ray (~70 deg down)
 	// only the sand's part of the fill changes; the deep water's upwelling past the floor (w_fill's eu_deep) stays
 	float k = veil * (1.0 - smoothstep(H, H + 10.0, z));

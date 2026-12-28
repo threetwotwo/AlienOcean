@@ -26,12 +26,14 @@ render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_dis
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sky_dome.gdshaderinc"
 #include "res://look/sea_waves.gdshaderinc"
-#include "res://look/pop_rings.gdshaderinc"
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
 global uniform vec3 water_sun_air;      // toward the key body in air (Godot y-up)
 global uniform float water_sun_lux;     // its beam, lux on a surface facing it
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
+#ifdef SEA_TOUCH
+#include "res://look/sea_touch_white.gdshaderinc"
+#endif
 #include "res://look/sea_march.gdshaderinc"
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
@@ -102,6 +104,11 @@ vec3 glow0(vec3 esun, vec3 esky, vec3 d, float L) { return w_glow_from(esun, esk
 
 global uniform vec4 water_glint0;        // x, z, radius m: where the surface has firm glints ("glints", adapters/godot/sun_map.gd); radius 0 = none named
 global uniform vec4 water_glint1;
+const float DISC_OVER = 3.0;
+vec3 w_window_top(vec3 c, float over) {      // light seen through the surface, in nits, no brighter on the picture than "top" x over (0 = as it falls)
+	if (water_window_top <= 0.0) return c;
+	float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)) * water_exposure, 1e-9), top = water_window_top * over; return c * top * (1.0 - exp(-l / top)) / l;
+}
 float glint_near(vec2 p, vec4 g) { return g.z > 0.0 ? 1.0 - smoothstep(0.4, 1.0, length(p - g.xy) / g.z) : 0.0; }
 
 void fragment() {
@@ -161,7 +168,9 @@ void fragment() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(max(water_under_lp, water_under_long), water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
-	{ vec3 pg = sea_gdt(wi); vec2 ps = pop_slope(pg.xz, length(wi - cam) * 0.0012); S.xy += vec2(ps.x, -ps.y); }      // the rings bubbles leave as they open
+#ifdef SEA_TOUCH
+	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); S.xy += touch_top(wi.xy, tfp).yz;      // what breaks the surface leaves: dents, rings, wakes
+#endif
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam) * 1.4 / max(wi.z - cam.z, 1.4)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
@@ -223,6 +232,9 @@ void fragment() {
 	// (with "under_pale" the sky in the window is one sky, as pale as it is low over the sea away from the sun: the bright horizon squeezed into the window's rim drew a thin light outline round each patch, like a hole; 2.2 times as bright, as that rim was: the glints live by it)
 	vec3 Ts = water_under_pale > 0.0 ? normalize(mix(Tn, normalize(vec3(-Ls.xy, 0.25)), clamp(water_under_pale, 0.0, 1.0)) + vec3(0.0, 0.0, 1e-4)) : Tn;
 	acc += tr * mix(sky_dome_nits(sea_gdt(Ts)) * (1.0 + 1.2 * clamp(water_under_pale, 0.0, 1.0)) * water_snell.x, obj_c, obj) * 1.776889;   // v8 lever: the window's sky x water_snell.x
+	// The eye set for the dark sand below cannot take in the bright low sky as well: the horizon squeezed into the window's rim burnt to a thin line round every patch, and the middle to one white
+	// sheet (28 Dec: golden hour, storm, moonlit night). It runs softly toward one top and keeps its own colour, so a gold sky stays gold; the sun or moon toward a top DISC_OVER times as high.
+	acc = w_window_top(acc, 1.0);
 	{   // v24: the sun through the facets, its disc widened by the facets' spread
 		float ang_i = sqrt(max(2.0 * (1.0 - dot(Tn, Ls)), 0.0));
 		float bl_i = max(max(sqrt(0.014 * max(S.z, 0.004)), 1.5 * fwidth(ang_i)), 2e-3);
@@ -231,12 +243,15 @@ void fragment() {
 		float up = step(0.0, water_sun_air.y);
 		// v8 lever (water_snell.y > 1): the disc also gets a soft halo 3x wider, so the sun reads as a bright disc, not a pin
 		float halo = max(water_snell.y - 1.0, 0.0);
-		acc += up * tok * tr * vec3(1.0, 0.97, 0.9) * (1.7689 * water_sun_lux / (6.2831853 * s2_i)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
-			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i)));
+		acc += w_window_top(up * tok * tr * vec3(1.0, 0.97, 0.9) * water_sun_in * (1.7689 * water_sun_lux / (6.2831853 * s2_i)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
+			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER);
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
 	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
+#ifdef SEA_TOUCH
+	touch_foam(fo, wi.xy, tfp);      // (a body's own splash: there wherever it is)
+#endif
 	acc = sea_foam_under_window(fo, acc);
 	// the mirror (v67 UnderPhys): the water's glow along the reflected ray + the floor where it lands. v73 (S-B): where the
 	// ray really lands, marched over the floor map (6 steps, then the crossing interpolated), within 30 m and where the
@@ -367,9 +382,9 @@ void fragment() {
 			vec3 f_n = sea_gdt(normalize(vec3(-f_gr, 1.0)));
 			float z_h = max(water_y - f_h.z, 0.0), z_t = max(water_y - floor_top(f_in), 0.0);
 			float f_w = water_style > 0.5 && water_style < 1.5 ? 0.25 : 0.0;   // the rock's own light law (style_light wrap_k), so a wall and its image are lit alike
-			vec3 e_h = water_es0 * w_Td(z_h) * clamp((dot(f_n, water_sun_w) + f_w) / (1.0 + f_w), 0.0, 1.0) / max((water_sun_w.y + f_w) / (1.0 + f_w), 0.2)
+			vec3 e_h = water_es0 * water_sun_in * w_Td(z_h) * clamp((dot(f_n, water_sun_w) + f_w) / (1.0 + f_w), 0.0, 1.0) / max((water_sun_w.y + f_w) / (1.0 + f_w), 0.2)
 				+ PI * (reef_light_org.w > 0.5 ? w_fill_here(sea_gdt(f_h), f_n, z_h, 0.5 + 0.5 * f_n.y) * water_amb_ref : w_fill_at(z_h, 0.5 + 0.5 * f_n.y));
-			vec3 e_t = water_es0 * w_Td(z_t) + PI * w_fill_at(z_t, 1.0);
+			vec3 e_t = water_es0 * water_sun_in * w_Td(z_t) + PI * w_fill_at(z_t, 1.0);
 			fl = floor_light(f_in);
 			fl = fl.x >= 0.0 ? fl * min(e_h / max(e_t, vec3(1e-6)), vec3(1.0)) : floor_light(f_h.xy);
 		} else fl = floor_light(f_h.xy);

@@ -138,27 +138,27 @@
   {
    "name": "at her start: snappers at rest in the open water between the great fan and the violet reef; as she comes they swim ahead of her into the garden and turn off over the open sand on the right",
    "species": "lutjanus_kasmira",
-   "n": 24,
-   "body_m": 0.34,
-   "long": 4.2,
-   "wide": 0.9,
-   "shy": 9,
+   "n": 22,
+   "body_m": 0.4,
+   "long": 4.0,
+   "wide": 0.95,
+   "shy": 7.0,
    "speed": 0.1,
    "seed": 31,
-   "start": 0.02,
+   "start": 0.0,
    "way": [
     [
-     -24.5,
-     -42.0,
+     -26.6,
+     -44.6,
+     -5.3
+    ],
+    [
+     -22.5,
+     -37.5,
      -5.0
     ],
     [
-     -20.5,
-     -36.5,
-     -5.0
-    ],
-    [
-     -14,
+     -15,
      -32.5,
      -5.2
     ],
@@ -178,9 +178,9 @@
      -5.1
     ],
     [
-     -18.5,
-     -46.8,
-     -4.8
+     -19.5,
+     -48.0,
+     -4.7
     ]
    ]
   },

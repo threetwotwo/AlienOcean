@@ -31,7 +31,7 @@ def one(i, kind, size, tone=0, light=1.):
     if flat and n[i, 1] < .2: return False      # (a table grows level, out of the wood like a shelf; square to a steep root it was a plate stuck on)
     if free[i] < 1.35 + .35 * size or trail.query(W[i][:2])[0] < 1.1 + .5 * size: return False
     if any(np.linalg.norm(C[i] - r) < .40 * (size + b) for r, b in put): return False
-    put.append((C[i], size)); d = D(kind); life.append([kind, [round(float(v), 2) for v in W[i] - (.20 if ball else .11) * size * N[i]], [round(float(v), 2) for v in unit(N[i] * ([.30, .30, .3] if flat else [1, 1, .6]) + [0, 0, 1.3 if "fan" in kind or flat else .8])], round(size / d, 3), tone, round(light * (.72 if "teal" in kind else 1.) * float(rng.uniform(.88, 1.1)), 2)]); return True
+    put.append((C[i], size)); d = D(kind); life.append([kind, [round(float(v), 2) for v in W[i] - (.20 if ball else .11) * size * N[i]], [round(float(v), 2) for v in unit(N[i] * ([.30, .30, .3] if flat else [1, 1, .6]) + [0, 0, 1.3 if "fan" in kind or flat else .8])], round(size / d, 3), tone, round(light * (.72 if "teal" in kind else 1.) * float(rng.uniform(.88, 1.1)), 2)] + ([[1.0, round(float(rng.normal(0, .22)), 2), 0.0]] if "fan" in kind else [])); return True      # (a fan stands broadside to the current, which comes from the north: it lives on what the water carries through it)
 unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
 def family(at, lead, mates, other, big, wide=1.6, many=9, wall=False):
     j = np.array(tree.query_ball_point(at, wide + .8)); 
