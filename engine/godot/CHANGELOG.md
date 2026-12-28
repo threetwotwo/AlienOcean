@@ -1,7 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 ## 0.6.0-dev (28 Dec 2026, fish maker thread): triggerfish and Moorish idol with new eyes and tails
-- What you will see: see the root CHANGELOG.md. Packs rhinecanthus_aculeatus_nemo r3_dec28, zanclus_cornutus_nemo r2_dec28; no code in the engine changed.
+- What you will see: see the root CHANGELOG.md. Packs rhinecanthus_aculeatus_nemo r3_dec28, zanclus_cornutus_nemo r2_dec28; no fish code in the engine changed. `look/ship_ball.gdshader` reads the projection's height with abs() (check S32 was red in main): four soft samples of the glass lie the other way up, nothing else.
 
 ## 0.6.0-dev (28 Dec 2026, ships thread): the ship's glass has a wall, bends what lies behind it and shows its years
 - What you will see: a clear ring of glass round the ball's edge that shows the far side bent and turned over (light sand over the top, blue under the belly), a line of light where it begins and where it ends. Through the middle, and from her seat, nothing changed.
