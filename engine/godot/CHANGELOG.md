@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): the boxer crab's moves fit its new body
+- `shell_ways.json` boxer: `guard` (one anemone up and out, the other lower, they change places), `run_arms` (carried higher as it dashes, the face stays free), `straight` .78 (the higher it stands, the closer it draws its feet).
+- `shell_animal.gd`, every kind: a leg's last piece turns no faster in the air than its knee may fold; it whipped round when a stretched leg lifted off (W3: 38 degrees a picture, now 29).
+
 ## 0.6.0-dev (28 Dec 2026, speed thread): the far sea's test notices its planted fault again
 - `tests/test_far_sea.gd`: the old fault (the sea bent down for an eye under it) no longer shows, not even a hundred times as strong, since today's haze hides the surface long before; the test passed with it. Its fault is now a faint bar laid over the picture, and is caught (11.3 of 255, limit 4; without it 1.4). `nightly.sh` runs it (far_sea_fault).
 
