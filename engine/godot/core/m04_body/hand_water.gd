@@ -22,7 +22,8 @@ const TAKE := Vector2(0.32, 0.22)      # s: half life of her hand's taking up th
 const WRIST := 0.055                   # s: ... of the wrist's bend
 const FAR := Vector2(2.2, 2.9)         # rad: a palm that faces quite another way is not hers to turn now
 ## the scull that turns her: the wrist's bend (rad, + back) and what the fingers do, at u of the scull (turn_scull.gd): [u, bend, curl, spread, cup]
-const TURN := [[-0.40, 0.0, 0.22, 0.30, 0.0], [-0.10, 0.34, 0.02, 0.95, 0.0], [0.07, 0.40, 0.02, 1.0, 0.0], [0.20, 0.14, 0.13, 0.24, 9.0], [0.44, -0.10, 0.16, 0.22, 12.0], [0.60, -0.22, 0.20, 0.22, 12.0], [0.72, -0.42, 0.32, 0.26, 6.0], [0.85, 0.06, 0.06, 0.85, 0.0], [1.0, 0.0, 0.22, 0.30, 0.0]]
+const TURN := [[-0.40, 0.0, 0.22, 0.30, 0.0], [-0.10, 0.34, 0.02, 0.95, 0.0], [0.07, 0.40, 0.02, 1.0, 0.0], [0.20, 0.15, 0.13, 0.24, 9.0], [0.34, -0.17, 0.16, 0.22, 12.0], [0.58, -0.22, 0.20, 0.22, 12.0], [0.71, -0.43, 0.32, 0.26, 6.0], [0.85, 0.06, 0.06, 0.85, 0.0], [1.0, 0.0, 0.22, 0.30, 0.0]]
+const INNER := 0.3                     # her inner hand, close before her chest, bends less until it lets go: its way turns under it
 ## as she holds herself in place: mid sweep, turning over: [curl, spread, cup]
 const HOLD := [0.16, 0.30, 8.0]
 const OVER := [0.07, 0.80, 0.0]
@@ -69,7 +70,8 @@ func step(skel: Dictionary, scull, hold: Dictionary, free: Dictionary, clear: Di
 			for j in 3: want[j] = lerpf(HOLD[j], OVER[j], over)
 			want[3] = -CAMBER * way * (1.0 if way > 0.0 else 0.4)     # (her fingers lie a little more bent toward the little one anyway)
 		if t > 1e-3:
-			var q := turning(scull.u); back = lerpf(back, q[0], t); side *= 1.0 - t; var m := t / maxf(t + h, 1e-3)
+			var q := turning(scull.u); if q[0] < 0.0 and sg != scull.side: q[0] *= lerpf(INNER, 1.0, smoothstep(0.55, 0.70, scull.u))
+			back = lerpf(back, q[0], t); side *= 1.0 - t; var m := t / maxf(t + h, 1e-3)
 			for j in 3: want[j] = lerpf(want[j], q[j + 1], m)
 			want[3] *= 1.0 - m
 		back = _spring(s + "b", back, WRIST, dt); side = _spring(s + "s", side, WRIST, dt); bend[s] = back
