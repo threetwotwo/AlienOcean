@@ -184,7 +184,9 @@ func _along(b: Dictionary, i: int, p: Vector3, v: Vector3, s: float, wy: float, 
 	if bow > 0.1: _throw(b, i, Vector3(p.x, wy, p.z), t, v * 0.6, a, 1.0 * (flat - 0.8) * bow, 0.95, 3, atan2(v.z, v.x), 0.85)
 	if bow > 0.1 and R < 1.0:
 		for side: float in [-1.0, 1.0]: _whites.append([Vector3(p.x, wy, p.z) + way * 0.2 * a + Vector3(-way.z, 0, way.x) * side * 1.15 * a, 0.30 * R, clampf((flat - 1.5) * 0.05, 0.0, 0.2) * bow])
-	if stern > 0.1: _whites.append([Vector3(p.x, wy, p.z) - way * 0.7 * R, 0.9 * R, clampf((flat - 1.2) * 0.032, 0.0, 0.13 if R < 1.0 else 0.20) * stern])
+	if stern > 0.1 and R > 1.0:      # a ship: her screws beat a road as wide as her stern, solid white under it, and it lies there long after her
+		for k in 3: _whites.append([Vector3(p.x, wy, p.z) - way * R * rng.randf_range(0.5, 1.6) + Vector3(-way.z, 0, way.x) * a * rng.randf_range(-0.7, 0.7), rng.randf_range(0.35, 0.60) * R, clampf((flat - 1.2) * 0.06, 0.0, 0.42) * stern])
+	elif stern > 0.1: _whites.append([Vector3(p.x, wy, p.z) - way * 0.7 * R, 0.9 * R, clampf((flat - 1.2) * 0.032, 0.0, 0.13 if R < 1.0 else 0.20) * stern])
 
 ## how much of a part stands out past the one before it (x) and past the one behind (y), 0..1
 func _ends(b: Dictionary, i: int, p: Vector3, way: Vector3) -> Vector2:
@@ -205,7 +207,7 @@ func _lanes(b: Dictionary, i: int, p: Vector3, v: Vector3, s: float, wy: float, 
 	for side: float in [-1.0, 1.0]: _whites.append([Vector3(p.x, wy, p.z) + way * 0.2 * a + Vector3(-way.z, 0, way.x) * side * 1.15 * a, 0.50 * R, clampf((flat - 1.5) * 0.10, 0.0, 0.5) * bow])      # (the curl at her stem)
 	for k in range(1, 10):      # (nearer to her it has hardly fallen over yet: dark water between the lanes and the boil from her screws)
 		var d := (k - 0.5 + rng.randf()) * 2.6 * R; var side := 1.0 if rng.randf() < 0.5 else -1.0; if rng.randf() < 0.3: continue
-		_whites.append([Vector3(p.x, wy, p.z) - way * d + Vector3(-way.z, 0, way.x) * side * (1.2 * a + 0.32 * d + rng.randf() * 0.6 * R), rng.randf_range(0.35, 0.95) * R, clampf((flat - 2.0) * 0.075, 0.0, 0.40) * (0.8 if k < 3 else 0.16 if k < 5 else 1.5 - k / 9.0) * bow])
+		_whites.append([Vector3(p.x, wy, p.z) - way * d + Vector3(-way.z, 0, way.x) * side * (1.35 * a + 0.42 * d + rng.randf() * 0.5 * R), rng.randf_range(0.30, 0.70) * R, clampf((flat - 2.0) * 0.075, 0.0, 0.40) * (0.8 if k < 3 else 0.16 if k < 5 else 1.5 - k / 9.0) * bow])
 
 ## the water laps at whatever floats, moving or not: it slops up and down its sides and beats a little air in there, so a thread of foam lies round it, and what is made drifts off in small rafts. As strong as the water goes along its skin; none in still water
 func _laps(b: Dictionary, i: int, p: Vector3, s: float, wy: float, slop: float, dt: float, t: float) -> void:

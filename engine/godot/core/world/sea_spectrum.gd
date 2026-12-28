@@ -35,7 +35,7 @@ const LAGOON := {"U10": 2.5, "fetch_km": 1.0, "wind_deg": 30.0, "swell_hs": 0.09
 ## deep (tanh(k h) = 1) and with no slick.
 const OCEAN_CASCADES := [1500.0, 179.0, 21.4, 2.56]
 const OPEN_OCEAN := {"U10": 8.0, "fetch_km": 500.0, "wind_deg": 0.0, "swell_hs": 1.0, "swell_tp": 12.0, "swell_deg": 40.0,
-	"swell_s": 40.0, "depth": 4000.0, "calm_k": 0.0, "cascades": OCEAN_CASCADES, "ring_hi": [32.0, 32.0, 32.0, 64.0]}
+	"swell_s": 40.0, "depth": 4000.0, "calm_k": 0.0, "back": 0.04, "cascades": OCEAN_CASCADES, "ring_hi": [32.0, 32.0, 32.0, 64.0]}
 ## The tank's Sea knob (v374 BEAUFORT): force -> (wind m/s at 10 m, fetch km, name). Force 0 (calm, under 0.5 m/s)
 ## added here: the spectrum's floor wind 0.5 m/s over the longest fetch.
 const BEAUFORT := {0: [0.5, 5000.0, "calm"], 1: [0.9, 5000.0, "light air"], 2: [2.4, 5000.0, "light breeze"],
@@ -160,7 +160,7 @@ static func derive(p: Dictionary) -> Dictionary:
 	var d := {"U": U, "Omega": om, "kp": kp, "cp": cp, "alpha_p": alpha_p, "gamma": gamma, "sigma": sigma,
 		"ustar": ustar, "alpha_m": alpha_m, "wp": wp, "wind": deg_to_rad(float(p.get("wind_deg", 0.0))),
 		"calm_k": _calm_k(float(p.get("calm_k", 0.0))), "depth": float(p.get("depth", 100.0)),
-		"cascades": p.get("cascades", CASCADES), "ring_hi": p.get("ring_hi", RING_HI), "heap": float(p.get("heap", 1.0))}
+		"cascades": p.get("cascades", CASCADES), "ring_hi": p.get("ring_hi", RING_HI), "heap": float(p.get("heap", 1.0)), "back": float(p.get("back", 1.0))}
 	var hs := maxf(float(p.get("swell_hs", 0.0)), 0.0)
 	var ws := TAU / maxf(float(p.get("swell_tp", 12.0)), 2.0)
 	d.swell_w = ws; d.swell_gamma = 7.0
@@ -211,7 +211,7 @@ static func spectrum(kx: float, ky: float, d: Dictionary) -> float:
 	elif r < 1.6: beta = 2.28 * pow(r, -1.3)
 	else: beta = pow(10.0, -0.4 + 0.8393 * exp(-0.567 * log(r * r)))
 	var a := atan2(sin(th - d.wind), cos(th - d.wind))
-	var out := s * beta / (2.0 * tanh(beta * PI)) / pow(cosh(beta * a), 2) / k
+	var out := s * beta / (2.0 * tanh(beta * PI)) / pow(cosh(beta * a), 2) / k * _onward(a, beta, float(d.get("back", 1.0)))
 	if d.swell_a > 0.0:
 		var ws: float = d.swell_w
 		var dwdk := G * (1.0 + 3.0 * pow(k / KM, 2)) / (2.0 * w)
@@ -229,6 +229,14 @@ static func spectrum(kx: float, ky: float, d: Dictionary) -> float:
 	if d.calm_k > 0.0:
 		out /= 1.0 + pow(k / d.calm_k, 4)
 	return out
+
+## Which way the wind's waves run (29 Dec 2026, bubbles thread). The spreading law (Donelan & Banner) was fitted to waves near the peak; carried on to short ones it sends more than a quarter of their energy straight back into the wind. Two waves of
+## one length that meet stand still and bob: a sea of water jelly (Gary: "wobbly/jiggly"). Waves are measured to run on: "back" is the share kept of those going against the wind (1 = the law as it was, which the calm lagoon keeps), what is taken
+## there is given to the ones going with it, so the sea is as high and as steep as before
+static func _onward(a: float, beta: float, back: float) -> float:
+	if back >= 1.0: return 1.0
+	var t := clampf((cos(a) + 0.35) / 0.7, 0.0, 1.0); var all := tanh(beta * PI)
+	return lerpf(back, 1.0, t * t * (3.0 - 2.0 * t)) * all / lerpf(tanh(beta * PI * 0.5), all, back)
 
 static func bands(cascades: Array = CASCADES, ring_hi: Array = RING_HI) -> Array:
 	var out := []; var lo := 0.0

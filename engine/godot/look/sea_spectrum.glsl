@@ -8,7 +8,7 @@ layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 layout(rgba32f, set = 0, binding = 0) uniform restrict writeonly image2DArray outA;
 layout(rgba32f, set = 0, binding = 1) uniform restrict writeonly image2DArray outB;
 layout(set = 0, binding = 2, std140) uniform Params {
-	vec4 SpecA; vec4 SpecB; vec4 SpecC; vec4 SpecD; vec4 Depth; vec4 Patch; vec4 RingHi; vec4 Tm;
+	vec4 SpecA; vec4 SpecB; vec4 SpecC; vec4 SpecD; vec4 Depth; vec4 Patch; vec4 RingHi; vec4 Tm; vec4 Way;
 };
 const float PI = 3.14159265;
 const float G = 9.81;
@@ -71,6 +71,7 @@ void main() {
 		da = atan(sin(da), cos(da));
 		float chb = cosh(beta * da);
 		float psi = S * beta / (2.0 * tanh(beta * PI)) / (chb * chb) / k;
+		if (Way.x < 1.0) psi *= mix(Way.x, 1.0, smoothstep(-0.35, 0.35, cos(da))) * tanh(beta * PI) / mix(tanh(beta * PI * 0.5), tanh(beta * PI), Way.x);      // the wind's waves run with it (SeaSpectrum._onward)
 		if (SpecC.y > 0.0) {
 			float ws = SpecC.z;
 			float dwdk = G * (1.0 + 3.0 * kk * kk) / (2.0 * w);

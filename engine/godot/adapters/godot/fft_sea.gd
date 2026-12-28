@@ -170,7 +170,7 @@ func _init_rd() -> void:
 	var F16 := RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
 	_wa = _img(F32, 1, false); _wb = _img(F32, 1, false); _wa2 = _img(F32, 1, false); _wb2 = _img(F32, 1, false)
 	_disp = _img(F16, MIPS, true); _deriv = _img(F16, MIPS, true)
-	_ubo = rd.uniform_buffer_create(128); _rids.append(_ubo)
+	_ubo = rd.uniform_buffer_create(144); _rids.append(_ubo)
 	var ub := RDUniform.new(); ub.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; ub.binding = 2; ub.add_id(_ubo)
 	_set_spec = rd.uniform_set_create([_uimg(0, _wa), _uimg(1, _wb), ub], _shaders.sea_spectrum, 0)
 	_set_fft = [rd.uniform_set_create([_uimg(0, _wa), _uimg(1, _wb), _uimg(2, _wa2), _uimg(3, _wb2)], _shaders.sea_fft, 0),
@@ -320,7 +320,7 @@ func height_at(gx: float, gz: float) -> float:
 
 func _run(t: float) -> void:
 	var v := PackedFloat32Array()
-	for x in _spec + [patch, ring_hi, Vector4(t, SeaSpectrum.T_REPEAT, float(params.get("heap", 1.0)) - 1.0, 1.0 if self_test else 0.0)]:
+	for x in _spec + [patch, ring_hi, Vector4(t, SeaSpectrum.T_REPEAT, float(params.get("heap", 1.0)) - 1.0, 1.0 if self_test else 0.0), Vector4(float(params.get("back", 1.0)), 0.0, 0.0, 0.0)]:
 		v.append_array([x.x, x.y, x.z, x.w])
 	rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
 	var g := NS / 16

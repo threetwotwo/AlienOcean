@@ -1,4 +1,4 @@
-// Fine spray 0.4.0 (bubble and splash thread, 28 Dec 2026): what a hard blow tears so fine that no drop of it can be told apart: a white breath that leaves with the drops, stops in the air at once and goes with the wind.
+// Fine spray 0.5.0 (0.5.0, 29 Dec: a wall torn at its edge, then haze: spray_burst, spray_haze) (bubble and splash thread, 28 Dec 2026): what a hard blow tears so fine that no drop of it can be told apart: a white breath that leaves with the drops, stops in the air at once and goes with the wind.
 // It gives a splash its body and a storm its white flags off the bow. A few puffs a row (look/splash_events), each only as strong as the blow: under 2 m/s there is none.
 // 0.4.0: it has a thickness. Every puff is a flat picture; where it crossed a ship's side it ended on a straight line. Now only the part of it that hangs before the wall is seen (the pictures of the depth are the ones the sea reads already).
 // Never a ball of cotton: every puff is shreds drawn out along its way, and it goes by wearing thin, not by fading.
@@ -44,7 +44,7 @@ void fragment() {
 	vec2 c = v_q.xy, g;
 	if (v_b.w > 4095.5) {      // 0.3.0: a ship's. In the Weather Service's photograph of force 12 the bow stands in a white wall, solid at its foot, feathered where the wind has it, and it goes off downwind as a veil: soft strands, no grains
 		vec2 y = spray_burst(c.yx, v_c.w, v_c.z, uint(v_b.w) & 4095u, max(length(dFdx(c)), length(dFdy(c)))); float old = smoothstep(0.35, 0.75, v_c.z);
-		if (old > 0.0) y = mix(y, spray_veil(c.yx, v_c.w, v_c.z, uint(v_b.w) & 4095u, max(length(dFdx(c)), length(dFdy(c))), 1.6) * vec2(0.7, 1.0), old);      // (at last it is mist)
+		if (old > 0.0) y = mix(y, spray_haze(c.yx, v_c.w, v_c.z, uint(v_b.w) & 4095u, max(length(dFdx(c)), length(dFdy(c)))) * vec2(0.8, 1.0), old);      // (at last it is mist)
 		g = vec2(1.0 - exp(-3.2 * v_a.a * y.x), 2.0 * (y.y - 0.55));
 	} else g = spray_shreds(c.yx, v_c.w, v_q.w, v_c.z, v_a.a, uint(v_b.w));
 	float a = before * g.x * smoothstep(-0.02, 0.10 + 0.35 * v_q.w, v_q.z); if (a < 0.004) discard;

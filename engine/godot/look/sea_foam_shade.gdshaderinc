@@ -1,4 +1,4 @@
-// Sea foam look 0.7.0 (0.7.0, 28 Dec: far foam read along the whole pixel, and all of it carried on one clock, sea_foam_run; 0.6.0, 28 Dec 2026: a storm's foam is lace in chains, look/sea_foam_lace; 0.4.0: the tank's fine lace and streaks back, the small waves' squeeze read at the pixel's mip; 0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
+// Sea foam look 0.8.0 (0.8.0, 29 Dec: a wake's own air and crumbs; 0.7.0, 28 Dec: far foam read along the whole pixel, and all of it carried on one clock, sea_foam_run; 0.6.0, 28 Dec 2026: a storm's foam is lace in chains, look/sea_foam_lace; 0.4.0: the tank's fine lace and streaks back, the small waves' squeeze read at the pixel's mip; 0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
 // Unreal open-water tank (openocean_tank v374, the assembled SEA_N_HLSL foam path and SEA_SHADE_HLSL's foam terms).
 // The foam MAP is adapters/godot/fft_sea.gd's (look/sea_foam.glsl, the tank's FOAM_HLSL); this file only draws it.
 //
@@ -74,6 +74,8 @@ struct SeaFoam {
 	float storm;    // Misc2.w
 	float thick;    // 0.5.0: how thick it lies here, 0-1 (a storm's foam has hills and thin places; .5 elsewhere)
 	float young;    // SEA_SHADE's young = saturate(1.5 fresh + 0.5 (1 - saturate(3 aged)))
+	float air;      // 0.8.0: water beaten full of air under it (a wake's), more than any whitecap has: pale sea green between the white
+	float churn;    // and how much of what lies here was beaten by a body (look/sea_touch_white): crumbs with dark creases, not a skin
 };
 
 uint sf_hash(ivec2 c, uint seed) {       // the tank's lattice hash
@@ -125,7 +127,7 @@ float sf_hole(vec2 p, float rlo, float rhi) {   // v6: distance to the nearest h
 // jc0, jc1, jl: cascades 0-1's squeeze sums from sea_slope_j where it read them at mip 0 (jl = 1), the same reads this
 // fold takes (sea speed thread, 28 Nov); jl = 0 reads them here
 SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1, vec2 jl) {
-	SeaFoam o = SeaFoam(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0);
+	SeaFoam o = SeaFoam(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0);
 	// the pixel's footprint on the sea (m), as sea_slope() and the tank take it
 	vec3 vr = P - cam;
 	float vl = max(length(vr), 1e-3);
@@ -416,6 +418,7 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 	vec3 wc = water_b / max(water_a + water_b, vec3(1e-6));
 	// 0.5.0 (28 Dec 2026, the storm: flat grey patches of one tone). Old foam is thin and lets the dark water through, what has just broken is thick and white, and both lie in hills: so the crests lead and the rest steps back
 	vec3 alb = vec3(f.foam * mix(mix(0.55, 0.36, f.storm), mix(0.92, 1.0, f.storm), f.young) * mix(clamp((sea_wind.z - 4.0) / 3.0, 0.0, 1.0) > 0.0 ? mix(0.72, 1.16, f.thick) : 1.0, mix(mix(0.50, 0.30, f.young), 1.24, f.thick), f.storm));
+	alb *= mix(1.0, mix(0.70, 1.06, smoothstep(0.0, 0.8, f.thick)), f.churn);
 	alb *= mix(vec3(1.0), wc / max(max(wc.r, wc.g), max(wc.b, 1e-6)), 0.2 * (1.0 - f.young));   // v21
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	// 0.5.0: under a real closed sky most light comes from straight overhead, three times what the horizon sends (CIE overcast), so white water stands out against the sky behind it. The storm sky is painted dark overhead
@@ -424,10 +427,10 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 }
 // the turquoise bubble cloud under and behind a whitecap, seen from above, nits (F = the surface's Fresnel mirror)
 vec3 sea_foam_plume_nits(SeaFoam f, float F) {
-	float pl = f.plume * (1.0 - f.foam);
-	if (pl <= 0.001) return vec3(0.0);
+	if (max(f.plume, f.air) <= 0.001 || f.foam >= 1.0) return vec3(0.0);
 	vec3 tp = exp(-water_a * mix(6.0, 1.5, f.young));
-	return sf_daylight() * (0.08 / 1.777) * mix(0.5, 1.0, f.young) * pl * tp * (1.0 - F);
+	// 0.8.0: what the screws beat under is deeper and thicker than any whitecap's cloud: milk in the water, a tenth of the daylight comes back, through five to nine metres of it, which take the red: pale sea green
+	return sf_daylight() * ((0.08 / 1.777) * mix(0.5, 1.0, f.young) * f.plume * tp + 0.125 * f.air * exp(-water_a * mix(9.0, 4.0, f.air)) * vec3(0.85, 1.0, 0.78)) * (1.0 - f.foam) * (1.0 - F);
 }
 // seen from below: Lin = the light through the window (nits); foam lets daylight through in its place
 vec3 sea_foam_under_window(SeaFoam f, vec3 Lin) {
