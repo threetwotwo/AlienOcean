@@ -6,13 +6,13 @@
 ## Ours: the lid falls (speed one arch, its peak past the middle, as a thing with weight), rests, and is lifted as by a damped spring, so it settles without a stop.
 ## Kinds: "" a common one; a pair (one in ten: the second falls before the first is open); a slow one (one in six while she is at ease, one in three as she breathes out: the lids are heavy and stay shut a moment); with a turn of the eyes, a little quicker.
 ## Their speed (Gary, 28 Dec: "and vary the blink speed?"): each blink has its own pace, from a flick (a third quicker) to a lazy one (half as long again), most of them near the middle; quicker while she is alert or works hard, slower at ease.
-## One lid behind (Gary, 28 Dec: "can one eye lid lag slightly behind sometimes?"): one blink in four, and half of the slow ones, one lid starts LAG late and takes a little longer to come up, so for a moment she looks out of one eye more than the other. In the rest they are 4 to 12 ms apart, too little to see. Mostly the same side: people have a lazier lid too.
+## One lid behind (Gary, 28 Dec: "can one eye lid lag slightly behind sometimes?"): one blink in four, and half of the slow ones, one lid starts LAG late (less in a quick one) and takes a little longer to come up, so for a moment she looks out of one eye more than the other. In the rest they are 2 to 6 ms apart, too little to see. (Half of what the film he saw had, 22 to 40 ms, which came close to a wink: his card, "Yes, but less lag".) Mostly the same side: people have a lazier lid too.
 ## Switch: AO_BLINK=0 (the blink before).
 extends RefCounted
 static var NEW := OS.get_environment("AO_BLINK") != "0"
 const FALL := 0.080; const REST := 0.034; const LIFT := 0.044      # s: down, shut, the spring's time (95 % open after 4.7 of it)
 const PAIR := 0.10; const SLOW := 0.16; const SHORT := 0.20        # share of them
-const PACE := Vector2(0.68, 1.55); const LAG := Vector2(0.022, 0.040); const LAGS := 0.25; const LAZY := 0.75      # quickest and slowest; s one lid may be behind; share of blinks where it is; how often that is her left one
+const PACE := Vector2(0.68, 1.55); const LAG := Vector2(0.011, 0.020); const LAGS := 0.25; const LAZY := 0.75      # quickest and slowest; s one lid may be behind; share of blinks where it is; how often that is her left one
 const BROW := 0.16; const BROW_HL := 0.055                         # of a full brow raise: how far her brows sink with a blink, and how far behind they are (s)
 const DONE := 7.6                                                  # of the spring's times: the lid is within half a percent of open
 var ends := 0.0; var pull := 1.0; var kind := ""
@@ -36,8 +36,8 @@ func _init(rng: RandomNumberGenerator, why: String, effort: float, alert := 0.0,
 	_b.append(one)
 	if kind == "pair": one[4] = rng.randf_range(0.80, 1.0); _b.append([one[1] + one[2] + one[3] * rng.randf_range(2.2, 3.4), FALL * own * 0.95, REST * 0.9, LIFT * own * 1.2, 1.0])
 	lags = why != "shift" and rng.randf() < (0.5 if kind == "slow" else LAGS); var side := 0 if rng.randf() < (LAZY if lags else 0.5) else 1
-	var a: float = rng.randf_range(LAG.x, LAG.y) * clampf(own * (1.4 if kind == "slow" else 1.0), 0.9, 1.4) if lags else rng.randf_range(0.004, 0.012)
-	_late[side] = a; _deep[side] = rng.randf_range(0.97, 1.0); _slow[side] = rng.randf_range(1.12, 1.28) if lags else 1.0
+	var a: float = rng.randf_range(LAG.x, LAG.y) * clampf(own * (1.4 if kind == "slow" else 1.0), 0.72, 1.4) if lags else rng.randf_range(0.002, 0.006)
+	_late[side] = a; _deep[side] = rng.randf_range(0.97, 1.0); _slow[side] = rng.randf_range(1.06, 1.14) if lags else 1.0
 	var last: Array = _b[-1]; ends = last[0] + last[1] + last[2] + last[3] * DONE * maxf(_slow.x, _slow.y) + a
 
 static func _one(b: Array, t: float, longer := 1.0) -> float:
