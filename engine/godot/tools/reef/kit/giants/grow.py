@@ -182,7 +182,7 @@ class Tree:
         if n < 12: return
         u = np.linspace(0, 1, n); w = r * (1.08 - .86 * u ** .8) * (1 + .12 * wander(n, rng, 1.2, st)); up = np.array([np.convolve(np.pad(c, 4, mode="edge"), np.ones(9) / 9, "valid") for c in L[:, 3:6].T]).T; up /= np.linalg.norm(up, axis=1)[:, None]
         X = L[:, :3] + up * (w * (.42 - 1.3 * np.clip((u - .88) / .12, 0, 1) ** 2))[:, None]; X[0] = p; h = np.exp(-np.arange(n) * st / .9)[:, None]; X = X + (np.array(p) - (L[0, :3] + up[0] * w[0] * .42)) * h * (np.arange(n) > 0)[:, None]; w = np.maximum(w * np.where(u > .75, 1 - .7 * (u - .75) / .25, 1), .045)
-        X = s.press(X, w, .42 - 1.6 * np.clip((u - .88) / .12, 0, 1) ** 2, np.clip(1 - 1.15 * h[:, 0], 0, 1))
+        X = s.press(X, w, .42 - (2.6 + .07 / w) * np.clip((u - .86) / .14, 0, 1) ** 2, np.clip(1 - 1.15 * h[:, 0], 0, 1))      # its tip goes right into the stone: only just under, it came out again below the brow as a peg
         j_ = slice(None, None, 2 if r > .14 else 1); s.cord(X[j_], w[j_], k=.22, fold=(3, .20) if r > .2 else (0, 0.), tag=tag)
         if split:
             at = []      # one at a time, a good way apart, thick and thin: several from one spot are a hand

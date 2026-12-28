@@ -119,8 +119,11 @@ def years(T, h=.10):      # what the years left on her: read off the skin of a f
     def along_limb(p, n, turn): i = int(np.clip(np.argmin(np.linalg.norm(T.fall - p, axis=1)), 1, len(T.fall) - 2)); t = settle.unit(T.fall[i - 1] - T.fall[i + 1]); return t + .5 * turn * np.cross(t, n)
     at = np.arctan2(q[:, 1], q[:, 0]); jamb = np.min([np.abs(np.abs((at - d + math.pi) % (2 * math.pi) - math.pi) - .58) for d in DOORS], axis=0) < .10; sand = (up > .02) & (up < .35) & (N[:, 1] > .1) & np.isin(S.tag, (0, 3)); settle.climbers(T, S, (sand & (foot > 4.2) & (foot < 6.6) & (P[:, 0] < 5.5) & np.all([np.linalg.norm(P - c, axis=1) > d + .1 for c, d in doors[:6]], axis=0)) * (1. + (5 if getattr(T.ground, 'body', None) is None else 2) * jamb), 36 if getattr(T.ground, 'body', None) is None else 30, rng, up_her, shun=doors, apart=.85, long=(4.5, 14.5), thick=(.07, .145))
     settle.climbers(T, S, sand & (P[:, 0] > 9.5) & (P[:, 0] < 15.5) & (np.linalg.norm(P[:, None, [0, 2]] - T.fall[None, ::4, [0, 2]], axis=2).min(1) < 1.8), 9, rng, along_limb, shun=[(np.array(T.homes["scar_0"]), 1.0)] if "scar_0" in T.homes else (), apart=1.25, long=(3.5, 8.0), thick=(.06, .125))
-    low = np.clip(1 - np.maximum(up - 5, 0) / 7, .15, 1); settle.buds(T, S, (old & (up > .25) & (N[:, 1] > -.4)) * (.04 + S.join ** 1.5) * low, 26, rng, big=(.24, .42)); on = np.abs(P[:, 0] - 11) < 7
-    settle.shoots(T, S, (old & (up > 1.2) & (up < 12) & (N[:, 1] > .45)) * (.3 + S.join) * (1 + 1.5 * on), 34, rng); return holes
+    low = np.clip(1 - np.maximum(up - 5, 0) / 7, .15, 1); n0 = len(T.C); settle.buds(T, S, (old & (up > .25) & (N[:, 1] > -.4)) * (.04 + S.join ** 1.5) * low, 26, rng, big=(.24, .42)); n1 = len(T.C); on = np.abs(P[:, 0] - 11) < 7
+    settle.shoots(T, S, (old & (up > 1.2) & (up < 12) & (N[:, 1] > .45)) * (.3 + S.join) * (1 + 1.5 * on), 34, rng)
+    if getattr(T.ground, "body", None) is not None:      # her roots over the rock stay bare: red heads out there drew the eye before she did
+        out = lambda q: q[1] < 1.6 and math.hypot(q[0], q[2]) > 5.6; T.C = [c for i, c in enumerate(T.C) if not (n0 <= i < n1 and out(c.P[0]))]; T.ends = [e for e in T.ends if not out(e[0])]
+    return holes
 
 def homes(T): return homes_of(T.fall, T.fw)
 def homes_of(f, fw):      # named places for animals and for her, metres in her own frame (y up, foot at 0)
