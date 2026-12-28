@@ -123,9 +123,9 @@ void fragment() {
 	if (near_ > 0.0 && knob_k > 0.0) {      // a coral does not grow alike all over: where it feeds well it swells and flowers, and beside that it is smooth
 		float a = ct_noise(cm_p * 0.62 + 13.0).x, b = ct_noise(cm_p * 1.9 + 3.0).x; drift = smoothstep(0.50, 0.66, 0.66 * a + 0.34 * b + 0.10 * (1.0 - smoothstep(0.1, 0.9, fract(own_p.w)))) * (1.0 - v_sand) * (1.0 - smoothstep(0.35, 0.8, deep));
 		if (drift > 0.0) {
-			vec4 q = ct_noise(cm_p * 7.5 + 31.0), r = ct_noise(cm_p * 15.0 + 7.0); float t = clamp((q.x + 0.28 * r.x - 0.56) / 0.34, 0.0, 1.0); vec4 c = vec4(t * t * (3.0 - 2.0 * t), (q.yzw * 7.5 + 0.28 * r.yzw * 15.0) * 6.0 * t * (1.0 - t) / 0.34 * 0.013);      // swellings of every size, some run together, some alone: heads side by side, all alike, were a skin of scales
+			vec4 q = ct_noise(cm_p * 7.5 + 31.0), r = ct_noise(cm_p * 15.0 + 7.0); float t = clamp((q.x + 0.28 * r.x - 0.46) / 0.56, 0.0, 1.0); vec4 c = vec4(t * t * (3.0 - 2.0 * t), (q.yzw * 7.5 + 0.28 * r.yzw * 15.0) * 6.0 * t * (1.0 - t) / 0.56 * 0.020);      // swellings of every size, some run together, some alone: heads side by side, all alike, were a skin of scales
 			vec3 s = c.yzw - cn * dot(c.yzw, cn); float k = knob_k * near_ * drift;
-			n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.8 * k); float l1 = max(max(alb.r, max(alb.g, alb.b)), 1e-3); alb = mix(alb, alb * alb / l1 * 0.86, 0.55 * k * (1.0 - smoothstep(0.0, 0.45, c.x))); alb = mix(alb, mix(paint, pale, 0.30) * 1.05, 0.40 * k * c.x); many = clamp(mix(many, 0.30 + 0.62 * c.x, 0.75 * k), 0.0, 0.95);
+			n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.8 * k); float l1 = max(max(alb.r, max(alb.g, alb.b)), 1e-3); alb = mix(alb, alb * alb / l1 * 0.86, 0.34 * k * (1.0 - smoothstep(0.0, 0.6, c.x))); alb = mix(alb, mix(paint, pale, 0.30) * 1.05, 0.12 * k * c.x * c.x); many = clamp(mix(many, 0.34 + 0.40 * c.x, 0.6 * k), 0.0, 0.95);      // (it is the shape that tells, not a paint: pale tops read as spots of camouflage from eight metres off)
 		}
 	}
 	float fine_ = fine_k * smoothstep(0.02, 0.30, fract(own_p.w)) * (1.0 - smoothstep(0.45, 0.95, fract(own_p.w)) * 0.75) * smoothstep(0.42, 0.62, ct_noise(cm_p * 1.3 + 71.0).x) * old * (1.0 - smoothstep(0.25, 0.8, px / 0.030)) * (1.0 - v_sand) * (1.0 - drift);
