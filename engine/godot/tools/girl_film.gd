@@ -1,10 +1,10 @@
 ## Girl film 1.0.0 (25 Dec 2026): the player's girl, close and large, in the game's own water and light over plain sand: the quick look at her body, skirt, hair and
 ## face while she moves. Loads in about a minute. The place she belongs in is filmed with tools/game_film.gd or the place's own tools.
 ##   SCENE=still   she hangs in her made pose (no motion): CAMS="front,side,back,q,face,top" views of her
-##   SCENE=swim    the player's stick swims her: glide, turn, climb, dive, sprint, stop (22 s); the camera swims along. CAM=side|q|front|back|face, CAM=game the player's own camera
+##   SCENE=swim    the player's stick swims her: glide, turn, climb, dive, sprint, stop (22 s); the camera swims along. CAM=side|q|front|back|face|near, CAM=game the player's own camera
 ##   SCENE=off     she sinks to the sand and rests on her hands, at 15 s the player looks TURN degrees to the left (minus: right), at 17.5 s she swims off that way: FROM=16 TO=19.8
 ##                 OPEN=1 the same hanging in open water; HOLD=1 the camera stays where it stood when she sets off
-## AO_GIRL_BODY=girl (this tool's own default)  OUT=dir  W=1280 HH=720  FROM=0 TO=22 seconds  EVERY=1 save every n-th frame  HOURS=11
+## AO_GIRL_BODY=girl (this tool's own default)  OUT=dir  W=1280 HH=720  FROM=0 TO=22 seconds  EVERY=1 save every n-th frame  HOURS=11  GOD=0 no sun rays (quicker)
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/g SCENE=swim xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/girl_film.gd
 extends SceneTree
 
@@ -14,7 +14,7 @@ const DEEP := 6.0
 const VIEWS := {
 	"swim": [Vector3(-2.7, 1.45, -1.7), Vector3(0, 0.85, 0), 38.0], "swimside": [Vector3(3.2, 1.1, 0), Vector3(0, 0.80, 0), 38.0], "under": [Vector3(1.9, -0.6, -1.9), Vector3(0, 0.80, 0), 40.0], "behind": [Vector3(0.9, 1.9, 2.8), Vector3(0, 0.80, 0), 38.0],      # from (her frame: x her right, z behind her), to, field of view
 	"front": [Vector3(0.1, 0.95, -3.0), Vector3(0, 0.82, 0), 34.0], "side": [Vector3(3.0, 0.95, 0), Vector3(0, 0.82, 0), 34.0], "back": [Vector3(0.6, 1.5, 2.9), Vector3(0, 0.82, 0), 34.0],
-	"q": [Vector3(-1.9, 1.15, -2.3), Vector3(0, 0.82, 0), 34.0], "face": [Vector3(-0.35, 1.45, -1.05), Vector3(0, 1.42, 0), 30.0], "top": [Vector3(-0.8, 2.7, 1.5), Vector3(0, 0.95, 0), 34.0], "above": [Vector3(0, 3.6, 1.6), Vector3(0, 0.82, 0), 38.0]}      # above: does not turn with her
+	"q": [Vector3(-1.9, 1.15, -2.3), Vector3(0, 0.82, 0), 34.0], "near": [Vector3(-0.35, 1.38, -1.5), Vector3(0, 1.05, 0), 34.0], "face": [Vector3(-0.35, 1.45, -1.05), Vector3(0, 1.42, 0), 30.0], "top": [Vector3(-0.8, 2.7, 1.5), Vector3(0, 0.95, 0), 34.0], "above": [Vector3(0, 3.6, 1.6), Vector3(0, 0.82, 0), 38.0]}      # above: does not turn with her
 
 var wr: WorldRoot; var cam: Camera3D; var rig: ActorRig; var water
 var t := 0.0; var frame := 0; var n := 0; var ci := -1; var wait := 40
@@ -29,6 +29,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/girl"))
 	Engine.physics_ticks_per_second = 60; Engine.max_physics_steps_per_frame = 40
 	wr = WorldRoot.new(); wr.floor_y = -DEEP; root.add_child(wr); wr.hours = float(_env("HOURS", "11")); wr.tide_on = false
+	if _env("GOD", "") == "0": wr.god_rays = false      # (a close look at her: quicker without the sun's rays)
 	cam = Camera3D.new(); root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface())
 	var sand := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); pl.subdivide_width = 60; pl.subdivide_depth = 60; sand.mesh = pl; sand.position.y = -DEEP
 	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.50, 0.44, 0.33)); m.set_shader_parameter("roughness_base", 0.9); sand.material_override = m; root.add_child(sand)
