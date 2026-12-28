@@ -6,12 +6,27 @@ day the milestone was reached.
 
 ## Her hips join her arms and legs (28 Dec, girl's body thread; Gary on her feet: "Looks better. Also what about the torso and especially hips that connect things together")
 - What you will see: her hips swim too. After each big kick they ride up and lean to one side, after the next to the other, and her legs follow. Going sideways and hanging still, her hip line tips one way and her shoulders the other, so one flank gets short and the other long. Going backwards her whole hips roll with her legs. Swimming straight up, her head stays upright.
+- HOW FAR: swimming ahead her hips roll by 62 degrees to and fro (15 before, a front crawl swimmer 50 to 60) and her whole body goes along by 9 to each side; the first version bent her waist only and could not be seen from the game's camera. In the game on Gary's card "Yes, put them in" (28 Dec 11:11Z).
 - ROOT 1: a leg swung from hips that stood still. Seen from the front, shoulders and hips were two level lines (swimming ahead they tipped against each other by 1 degree and turned by 8; a front crawl swimmer turns about 34).
 - ROOT 2: going backwards her two hip joints rolled by 25 degrees INSIDE hips that did not move: each leg slid 3.5 cm up and down in her trousers. The joints sit in the bone now, and the bone rolls.
 - ROOT 3: climbing, her head tipped aside by up to 29 degrees: the angle of her look was divided by next to nothing there, so a look one degree aside read as 22 (`body_rig.gd` g_side, g_bank).
 - NOW: `core/m04_body/hip_lead.gd`, after `foot_water.gd`: the legs pull at her hips, the arms at her shoulders, the waist lies between, each answers the other, her head keeps its look, every bone its length. Off: `AO_GIRL_HIPS=0`.
 - Checks: new `tests/test_girl_hips.gd` (tip, turn, hip with its leg, no two strokes on one side, head upright, no bone stretched, legs seated in the hips), planted fault `AO_GIRL_HIPS=0`. Body test on her body at 60 Hz: only B91d keeps its one old red. Her other tests pass.
 - Sources: plans/girl_body/turn_scull_dec27/SOURCES.md, "HER TORSO AND HIPS".
+
+## The canyon wall's sharp edges are worn round (28 Dec, rock thread; Gary: "some parts of the rock including the broken one at the foot are too sharp angular")
+- What you will see: at the way through beside the gap the fallen blocks are worn boulders, no wedge any more, and the wall's edges and ledges are soft. The outline, the way through, the porous pillar and the blocks' places are as before. The moss is grown again on the new shape.
+- HOW, `tools/blockout/wall_solid.py`: `worn` rolls a ball of 15 cm inside the rock, on the bare side only, so nothing grows and no way narrows; `seams` eats the hollows between the beds up to 20 cm deeper and darkens them, so that the layers still read. At 26 cm the ledges melted together and the wall was dough.
+- 19 parts instead of 22 (`solid_19` to `solid_21` are gone). Stores `canyons_r26` and `canyons_turf_r3` supersede `canyons_r24` and `canyons_turf_r2`.
+- Tools only, nothing in the game yet: `rock_cast/bed_carve.py`, `bed_skin.py`, `quiet_stone.py`, the layered bed under the coral trees.
+
+## The flashlight fish in its living colours, and fins that are as clear as in life (28 Dec, fish maker thread; Gary: "Check more photo references", card "Only the flashlight fish"; "Fish fins. They should be somewhat see through yes, for some species")
+- What you will see: the flashlight fish is dark copper with a black head and black fins, a dark eye with one thin copper ring, and its lamp glows under the eye. Until now it was a flat black shape. No place has it yet; the First Cave is its home.
+- WHY it took a second go: its colours had been read off one flash photo. Now they come from many living ones in different light (measured only, none is in the game).
+- LAMP: in a low sun the lamp's own mesh threw a shadow far too big and blackened the fish. Mended in `fish/creature_school.gdshader`.
+- FINS, in the maker, for every fish built from now on: a fin the record reads as clear comes out clear. Three causes: a floor that held every back, belly and tail fin half solid; rays laid in a clear skin as rods, which flickered through it; side and belly fins painted in stripes, clear beside solid. No fish in the game changes by this until it is built again.
+- NEW, off unless a fish asks: horns and spines grown from a fish's own skin (boxfish thread), cross-sections that change along the body.
+- Not in: the glassy sweeper; it is being redrawn paler and more silvery.
 
 ## Her finer suit, softly painted skin and hazel eyes (28 Dec, girl's look thread; Gary's cards: "Only the suit", "2: Softly painted", "Hazel green"; Gary: "Shoulder armpit neck cheeks need to be cleaner", "Perhaps the suit armor area needs an extra thing like a buffer for deformations", "Armpit area")
 - What you will see: a padded suit with sewn lines, gathers, knee pads, gaiters and round soles; under each arm a ribbed knitted panel that opens like a bellows when she reaches. Skin with blush, freckles and soft shade instead of one flat tone. Hazel green eyes with a grown iris.
@@ -32,6 +47,7 @@ day the milestone was reached.
 - WHY: (1) this afternoon's film (PR 866) ends at white where open sunlit sand is. The sun in the cave is weaker, so its brightest sand ended at grey. A place may now say its own ("film_top", First Cave .5), and the eye opens a little more ("ev" .74, "glow_beams" 15). (2) The Canyons' eye was told its stops belong to sand 20 m down; the sand under its key frame lies at 18 m ("ev_sand" 18). (3) Sand and a nearly level slab crossed wherever the stone's small bumps said so. (4) Every pit was one flat dark tone.
 - Measured: the cave's pool of sun L* 83 (76 this afternoon, 87 on 26 Dec, Blender 85), nothing burnt white. The sand rises by 26 cm at most, runs out as flat as loose sand lies, and never sinks; the sleeping sharks pass all their tests on it (`tests/run_cave_noon.sh`).
 - NOT CHECKED: what the holes cost on the Mac (eight more looks at the stone's map within 5 m of the eye, in the First Cave alone).
+
 ## Red sea fans with stem and twig, and a table coral the sun shines through, in the calm garden (28 Dec, big corals thread; Gary's card "Put the new red sea fans and the glowing table coral in the garden?": "Yes, both")
 - What you will see: the red sea fans show deep red limbs in a lighter mesh, where they were one flat pink. With the sun behind it the pink table coral on her way in lights up warm along its thin plates, while its trunk stays solid.
 - WHY: a coral's glow from behind hung on how far a point lies from the foot, so only the farthest tips had it. Now each coral's file says how thin it is at every point.
@@ -43,6 +59,7 @@ day the milestone was reached.
 - HOW: `WorldRoot.set_sky_mood("trade_day" / "rain_coming")`, `""` = off. One map of the whole sky, drawn a piece a frame (`look/sky_map.glsl`, `adapters/godot/sky_map.gd`), moods in `world_dress/sky/moods.json`. A place without a mood carries none of it in its programs and looks the same pixel for pixel.
 - DRAFTS: blue hour, golden hour, moonlit night, storm, after the storm. The game refuses them until they are right under water too ("draft" says why); tools set `SkyMap.DRAFTS`.
 - Checks: `tests/test_sky_map.gd` SK1 to SK6, in the nightly run. Not measured: milliseconds on the Mac (`place_time.gd --questions "a sky mood"`).
+
 ## Her feet work, and she swims as one motion from top to toe (28 Dec, girl's body thread; Gary: "Feet can use same treatment. See where feet can add little fast kicks/ scully", "One coeherent motion from top to toe", "never completely still")
 - What you will see: when her hands come back for the next stroke, her feet go on with small fast kicks, one foot, then the other, about three a second. Hanging still, each foot draws a slow round of its own under her, and now and then she gives a few quick kicks. Her back bends from the chest down, joint after joint, so a stroke runs through her into hips, knees, ankles and toes. In a turn her legs come round after her. An ankle and the toes always move a little.
 - Before, her legs knew only the big frog kick, both at once. Between two kicks, sideways, backing away and hanging still they were carried along, and her back was a board.
@@ -50,6 +67,7 @@ day the milestone was reached.
 - ROOT of a small knock at each big kick, in the game since her stroke came: her knee was held at a hard stop of 88 degrees and let go within one picture (12 mm back and forth at the boot). It closes slower and slower now (`people_swim.gd` KNEE_SOFT).
 - Checks: new `tests/test_girl_feet.gd` (no foot carried along, one foot then the other, hands and feet take turns, thigh, shin and sole one after another, the trunk bends, no knock, ankles never cross), planted fault `AO_GIRL_FEET_WORK=0`. Body test on her body at 60 Hz: only B91d keeps its one old red. Boots counted on her drawn skin in six directions: never in each other, never in the trousers.
 - Sources: plans/girl_body/turn_scull_dec27/SOURCES.md, "HER FEET".
+
 ## No dark band under the horizon (28 Dec, film light thread; Gary: "I see a very dark band in the horizon")
 - What you will see: where the ground ends in the distance, the water goes on in one colour, without a dark stripe behind the arch.
 - WHY: past the last ground the water took a flat sheet of sand just under her for granted, though the ground there lies metres lower, and lost that sheet's light.

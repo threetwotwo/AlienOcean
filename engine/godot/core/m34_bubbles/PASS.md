@@ -75,3 +75,9 @@ What Gary would notice first: beads that trail behind her when she turns; beads 
 | Cost while she holds air | under 1.2 ms on the cloud machine | H6 |
 
 See it: tools/bubble_girl.gd DIVE=1 LEAP=1 DOWN=1.5 CAM=game FROM=1.8 TO=4.6 EVERY=2 (two minutes).
+
+## Trails of her jets, the sub and Atlas (28 Dec 2026)
+Gary, 28 Dec 07:59Z: "sub bubbles needed another later off bigger brighter bubbles so it doesn't look too much like white smoke". What he would notice first: a white plume, handfuls that stay together, grey rings over bright sand, bubbles that sink, all of one size, two lying at the same tilt.
+- T1 balance (Gary, 28 Dec: first "white smoke", then without it "completely lost its mist trail. Find balance"): the fizz lives .1 to .5 s and only at the fans; behind it a thin mist, gone within two seconds, through which the water behind is still seen, and single clear bubbles that rise out of it (tools/bubble_girl.gd JET=1; tools/ship_look.gd). Seen, not measured.
+- T2 sizes: 30 % of 2.6 to 5 mm, 44 % of 5 to 9, 26 % of 9 to 16 for her; Atlas 1.5 times, the sub 3.4 times that (as far as they are looked at from), none over 40 mm.
+- T3 cost: under 800 births a second on the boost, under 1500 at once (tests/test_craft_air.gd A2); each brings five smaller ones that are drawn, not counted.

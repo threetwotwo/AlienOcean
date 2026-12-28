@@ -25,9 +25,13 @@ vec3 place_body(vec3 p) {      // a thing that drifts at p and sends back the li
 	vec3 s = place_here(p); return s * place_lift(s, 1.0);
 }
 vec3 place_glow(vec3 eye, vec3 d, float L, float c, float j) {      // the water along L m of a ray; c: what a metre takes, j: 0 to 1, another for each pixel
+#ifdef PLACE_OPEN
+	return vec3(1.0);      // (a program for places without a grid of their own: PlaceLight.on, HazeProgram)
+#else
 	if (reef_light_k.w < 0.0) return vec3(1.0);      // no place's grid here
 	vec3 sum = vec3(0.0); float T = 1.0 - exp(-c * min(L, 80.0));
 	for (int i = 0; i < 8; i++) sum += place_here(eye - d * log(1.0 - (float(i) + j) / 8.0 * T) / c);      // as many looks where the light that arrives comes from
 	sum /= 8.0; return sum * place_lift(sum, PLACE_WATER);
+#endif
 }
 #endif

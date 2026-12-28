@@ -774,6 +774,7 @@ func attach_camera(cam: Camera3D) -> void:
 	var q := MeshInstance3D.new(); q.name = "UnderwaterView"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
 	var qmat := ShaderMaterial.new(); qmat.shader = load("res://look/underwater_view.gdshader"); q.material_override = qmat
+	haze.start(qmat)
 	under_mat = qmat; under_quad = q; qmat.set_shader_parameter("god_k", GOD_K_DEBUG if god_rays else 0.0)
 	SeaSurface.globals(); _sea_god()
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # a screen pass, not a solid: never in SDFGI / VoxelGI
@@ -785,6 +786,7 @@ func attach_camera(cam: Camera3D) -> void:
 		var mo := Motes.new(); mo.water = water; mo.clock = sim_clock; add_child(mo)   # marine snow around the eye (adapters/godot/motes.gd)
 		_set_motes()
 
+var haze := HazeProgram.new()      # which of the view's programs is drawn
 var under_quad: MeshInstance3D      # the underwater view's full-screen quad (attach_camera)
 var _eye_wave := 0.0
 var _sky_rev := 0
@@ -805,6 +807,7 @@ static var MIRROR_SUN := OS.get_environment("AO_MIRROR_SUN_ONCE") != "0"      # 
 func _enter_tree() -> void: RenderingServer.frame_pre_draw.connect(_sun_screen_step)      # after every _process: this frame's maps and the places they are read at belong together
 func _exit_tree() -> void: RenderingServer.frame_pre_draw.disconnect(_sun_screen_step)
 func _sun_screen_step() -> void:
+	if under_quad: haze.pick(self, get_viewport().get_camera_3d() if get_viewport() else null)
 	if sun_fx == null: return
 	var vp := get_viewport(); var c := vp.get_camera_3d() if vp else null
 	var on := SunScreenEffect.ON and c != null and c.projection == Camera3D.PROJECTION_PERSPECTIVE and water != null and caustics != null and not caustics.per_pixel \
@@ -953,7 +956,7 @@ func _sea_god() -> void:
 
 func set_eye_wave(h: float) -> void:
 	## the wave's height over the still level at the eye (m): the under-water view treats the surface as there (GameRoot)
-	_eye_wave = h
+	_eye_wave = h; HazeProgram.wave = h
 	if under_mat: under_mat.set_shader_parameter("eye_wave", h)
 	if under_mat: RenderingServer.global_shader_parameter_set(&"sea_eye_wave", h)
 
@@ -1289,7 +1292,7 @@ func set_reef_light(v: bool) -> void:
 ## a place with its own light, worked out once (a level's "light_grid"); null = the lagoon's live grid
 var place_light: PlaceLight = null:
 	set(v):
-		place_light = v
+		place_light = v; PlaceLight.on = v != null
 		if v: v.setup()
 		else: PlaceLight.off()
 
