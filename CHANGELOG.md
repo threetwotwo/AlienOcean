@@ -1109,6 +1109,13 @@ day the milestone was reached.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
 
+## 0.6.0-dev (28 Dec 2026, calm garden): moss on two big rocks of the way out
+- What you will see: on the way from the garden to the Canyons, low grey green moss grows at the foot of the first tall rock and beside the opening of the arch, thicker toward the opening. The rest of both rocks stays bare. Gary's card, 28 Dec 2026: "Yes, put it in".
+- A part beside a place (`way_out.json`) may now bring corals of its own ("reef"); AO_BESIDE_REEF=0 leaves them out, to time them.
+- New tool `tools/reef/kit/moss.py` grows it on the rock's own drawn surface, one mesh a rock with four coarser levels. If either rock moves or changes shape, run it again.
+- Cost: 5 to 10 draws and 33,000 to 39,000 triangles more in a view; .01 ms a tick (.81 against .80). Not timed on the Mac.
+- Still rough: from far away the patch on the first rock is faint and can look painted on.
+
 ## 0.6.0-dev (26 Dec 2026, companions thread): Atlas, the Lop: how he is built, and his folding arms
 - Nothing changes in the game yet: his body waits for the project owner's yes. `tools/atlas/` builds him, `adapters/godot/atlas_rig.gd` moves his blades and arms, `tools/companion_look.gd` shows him in the garden (`blades=`, `arms=`).
 - The arms lie in two slots in his belly, their outside is his skin (as an aircraft's wheel leg carries its door): they swing down, the forearms unfold, the hands open. The first way, a sinking plate, was dropped (Gary: it looked like a lift). No two parts cross in 26 steps. `tests/test_atlas_rig.gd`: the game's joints stand where the design has them.
