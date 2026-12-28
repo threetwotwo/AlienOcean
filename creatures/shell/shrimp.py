@@ -29,8 +29,9 @@ class Shrimp:
 
     def hairs(s, name, bone, root, way, long, bend=(0, 0, 0), jit=.15, r=.0030):
         """a fringe of bristles; all of them wear one small picture"""
-        if len(root) == 0: return
-        own = not any(type(q) is Hairs for q in s.S); k = len(s.S); paint = (lambda P, u, v: (np.full(P.shape, .5), 0 * u)) if s.coat is None else (lambda P, u, v, g=0.: s.coat('hair', P, u, v, dict(seed=s.seed, glass=g, shrimp=s))); s.S.append(Hairs('hair' if own else name, bristle(root, way, long, bend, jit, s.seed * 100 + k), r, bone, paint, share=None if own else 'hair', seed=k))
+        if len(root): s.hairs_at(name, bristle(root, way, long, bend, jit, s.seed * 100 + len(s.S)), r, bone)
+    def hairs_at(s, name, pts, r, bone):
+        own = not any(type(q) is Hairs for q in s.S); k = len(s.S); paint = (lambda P, u, v: (np.full(P.shape, .5), 0 * u)) if s.coat is None else (lambda P, u, v, g=0.: s.coat('hair', P, u, v, dict(seed=s.seed, glass=g, shrimp=s))); s.S.append(Hairs('hair' if own else name, pts, r, bone, paint, share=None if own else 'hair', seed=k))
     def fringe(s, name, bone, mid, us, bs, long, bend=(0, 0, 0), jit=.10, lean=None):
         """bristles along a blade's rim, combed a little toward its tip"""
         P, out = rim_of(mid, us, bs); s.hairs(name, bone, P - out * .006, out + (0 if lean is None else unit(A(lean, float)) * .6), long, bend, jit)
@@ -69,7 +70,7 @@ class Shrimp:
         for j in range(n_):
             a, b = pts[j], pts[j + 1]; d = unit(b - a); n = names[j] + q; s.bone(n, first if j == 0 else names[j - 1] + q, a); r0, r1 = radii[j]; last = j == n_ - 1; ln = np.linalg.norm(b - a); lo, hi = a - d * r0 * (.9 if j else .3), b + d * (0 if last else r1 * .75)
             bow = unit(np.cross(d, np.cross(d, [0, 0, 1.])) + 1e-9) * -ln * .045 * (0 if last else 1); prof = _fn(A([(0, r0 * .92), (.12, r0 * .84), (.42, lerp(r0, r1, .25) * 1.06), (.86, r1 * 1.0), (.95, r1 * 1.20), (1, r1 * .80)])) if not last else _fn(A([(0, r0), (.3, r0 * .9), (1, r1)]))
-            if stout: prof = _fn(A([(0, r0 * .66), (.07, r0 * .74), (.20, r0 * .96), (.45, lerp(r0, r1, .5) * 1.12), (.78, r1 * 1.05), (.92, r1 * 1.16), (1, r1 * .84)] if not last else [(0, r0 * .85), (.18, r0 * 1.0), (.55, r0 * .72), (.9, r0 * .28), (1, r1)])); bow = bow if not last else unit(A([a[0], a[1], 0.])) * ln * .07      # a crab's: full in the middle, joints tucked in; the last one a bent spike
+            if stout: prof = _fn(A([(0, r0 * .66), (.07, r0 * .74), (.20, r0 * .96), (.45, lerp(r0, r1, .5) * 1.12), (.78, r1 * 1.05), (.92, r1 * 1.16), (1, r1 * .84)] if not last else [(0, r0 * .85), (.16, r0 * 1.0), (.50, r0 * .66), (.86, r0 * .25), (1, r1)])); bow = bow if not last else unit(A([a[0], a[1], 0.])) * ln * .07      # a crab's: full in the middle, joints tucked in; the last one a bent spike
             yield j, n, tube([lo, lerp(lo, hi, .5) + bow, hi], prof, lambda t, p=prof: p(t) * high, (0, 0, 1) if abs(d[2]) < .8 else (1, 0, 0), 2., ((.06, .10) if not stout else (.12, .16)) if not last else (.05, .06)), (L[j] - r0 * .9 * bool(j), L[j] + ln), L[-1], (a, b, d)
     def whip(s, name, sd, line, r, part, par, n=5, share=None, rows=44):
         q = '_l' if sd > 0 else '_r'; c = curve([side(p, sd) for p in line])
@@ -173,6 +174,6 @@ def main(kind=None):
         m = build(s.S, s.B, R, W, H, k, far=l > 0); V, F, No, Co = m[0], m[1], m[4], m[3]
         if l == 0: solid = V, F; big = sorted(m[7].items(), key=lambda z: -z[1])[:8]
         Co[:, 1] = 1. if a.shape else .16 + .90 * open_sky(V, F, No, *solid, near=.03) ** 1.2
-        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **({'flesh': rec['flesh']} if 'flesh' in rec else {}), **({'eye': rec['eye']['look']} if 'look' in rec['eye'] else {}))}, pics if l == 0 else ()); sizes.append(len(F))
+        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **{k: rec[k] for k in ('flesh', 'clearness') if k in rec}, **({'eye': rec['eye']['look']} if 'look' in rec['eye'] else {}))}, pics if l == 0 else ()); sizes.append(len(F))
     print('triangles', sizes, 'bones', len(s.B), 'texels a unit', round(q), big)
 if __name__ == '__main__': main()

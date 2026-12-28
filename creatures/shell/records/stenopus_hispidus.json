@@ -1,5 +1,6 @@
 {"id": "stenopus_hispidus", "name": "Banded coral shrimp", "animal": "banded_shrimp",
- "unit_m": 0.024, "living_unit_m": 0.016, "flesh": [0.86, 0.80, 0.78], "core": 0.96, "box": [-1.80, 0.35, 1.30, 1.65],
+ "unit_m": 0.024, "living_unit_m": 0.016, "flesh": [0.70, 0.72, 0.80],
+ "clearness": {"rod": 0.42, "blade": 0.30}, "core": 0.96, "box": [-1.80, 0.35, 1.30, 1.65],
  "sources": "bands, widths from above, how the great claws are carried: iNaturalist 289977284 and 289977233 (hsug1747), 255848236 (Peter), 731248601 (Andy), 88763520 (poteto), all CC BY-NC: measured, never copied; 71820944 (CC0). ESTIMATES: the side view (no clean photograph of it), how thick the plates are, the swimmerets",
  "trace": {"origin": [0, 0], "px": -1, "note": "no single side photograph: points are given in units of the back shell, x forward, z up"},
  "carapace": {"x": [0, 0.15, 0.40, 0.70, 0.90, 1.00, 1.08], "top": [1.250, 1.300, 1.335, 1.325, 1.290, 1.255, 1.210], "hem": [0.690, 0.650, 0.640, 0.710, 0.840, 0.930, 1.020], "w": [0.285, 0.312, 0.325, 0.300, 0.245, 0.196, 0.140],

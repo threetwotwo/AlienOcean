@@ -116,14 +116,28 @@ def leaf(axis, across, lo, hi, camber=0., curl=0., teeth_lo=None, teeth_hi=None)
     mid.curve = c; return mid
 
 # ---- patterns that are grown, not placed
-def grown_spots(P, seeds, gap, wob=.03, f=5., seed=1):
+def sown(f, size, seed, vs=(0., .5), room=1.25, most=160, tries=5000):
+    """places on a surface where spots begin, none nearer to another than both have room to grow: size(P, u, v) = how wide one grows there (0 = none). -> seeds for grown_spots"""
+    g = np.random.default_rng(seed); u, v = g.random(tries), g.uniform(*vs, tries); P = f(u, v); R = size(P, u, v); out = []; C = np.zeros((0, 3)); r = np.zeros(0)
+    for i in [i for i in np.argsort(-R * np.exp(g.normal(0, .30, tries))) if R[i] > 0]:      # the widest first: they take their room and the small ones fill what is left
+        k = R[i] * np.exp(g.normal(0, .22))
+        if len(C) and (np.linalg.norm(C - P[i], axis=1) < (r + k) * room).any(): continue
+        C, r = np.concatenate([C, P[i:i + 1]]), np.append(r, k); out.append((P[i], k, g.normal(size=3), 1 + .9 * g.random() ** 3))
+        if len(out) >= most: break
+    return out
+def grown_spots(P, seeds, gap, wob=.03, f=5., seed=1, round_=.026):
     """how deep each point lies inside a spot, in units (below 0: outside). Every seed spreads evenly until it reaches its own size or comes within `gap` of a neighbour: where they crowd,
     they press each other into rounded cells with even lanes between, as the living coat has. seeds = [(point, radius, axis, stretch)]"""
     Q = P + wob * np.stack([noise(P * f, seed), noise(P * f, seed + 7), noise(P * f, seed + 13)], -1); D = []; R = A([s[1] for s in seeds])
-    for c, r, ax, st in seeds: d = Q - A(c); ax = unit(A(ax, float)); al = d @ ax; D.append(np.sqrt(np.maximum((d ** 2).sum(-1) - al ** 2, 0) + (al / st) ** 2))
-    D = np.stack(D, -1); W = D - R; i = np.argsort(W, -1)[..., :3]; w = np.take_along_axis(W, i, -1); own = -w[..., 0]
-    own = own + .032; k = .045; g = [(w[..., j] - w[..., 0] - gap) / 2 for j in (1, 2)]; m = np.minimum(np.minimum(own, g[0]), g[1]); soft = -k * np.log(np.exp(-(own - m) / k) + np.exp(-(g[0] - m) / k) + np.exp(-(g[1] - m) / k)) + m
-    if soft.ndim == 2 and min(soft.shape) > 8: from scipy.ndimage import gaussian_filter; soft = gaussian_filter(soft, [np.clip(.026 / (np.median(np.linalg.norm(np.diff(P, axis=a), axis=-1)) + 1e-6), 0, 60) for a in (0, 1)], mode='nearest')      # a skin draws its edges short: no corner stays sharp
+    if len(seeds) > 20:      # many: only the few that lie near a point can own it
+        from scipy.spatial import cKDTree
+        c, ax, st = A([s[0] for s in seeds], float), unit(A([s[2] for s in seeds], float)), A([s[3] for s in seeds], float); near = cKDTree(c).query(Q.reshape(-1, 3), 7)[1].reshape(Q.shape[:-1] + (7,)); d = Q[..., None, :] - c[near]; al = (d * ax[near]).sum(-1); W = np.sqrt(np.maximum((d ** 2).sum(-1) - al ** 2, 0) + (al / st[near]) ** 2) - R[near]; k = np.argsort(W, -1)[..., :3]; i, w = np.take_along_axis(near, k, -1), np.take_along_axis(W, k, -1)
+    else:
+        for c, r, ax, st in seeds: d = Q - A(c); ax = unit(A(ax, float)); al = d @ ax; D.append(np.sqrt(np.maximum((d ** 2).sum(-1) - al ** 2, 0) + (al / st) ** 2))
+        W = np.stack(D, -1) - R; i = np.argsort(W, -1)[..., :3]; w = np.take_along_axis(W, i, -1)
+    own = -w[..., 0]
+    own = own + 1.23 * round_; k = 1.73 * round_; g = [(w[..., j] - w[..., 0] - gap) / 2 for j in (1, 2)]; m = np.minimum(np.minimum(own, g[0]), g[1]); soft = -k * np.log(np.exp(-(own - m) / k) + np.exp(-(g[0] - m) / k) + np.exp(-(g[1] - m) / k)) + m
+    if soft.ndim == 2 and min(soft.shape) > 8: from scipy.ndimage import gaussian_filter; soft = gaussian_filter(soft, [np.clip(round_ / (np.median(np.linalg.norm(np.diff(P, axis=a), axis=-1)) + 1e-6), 0, 60) for a in (0, 1)], mode='nearest')      # a skin draws its edges short: no corner stays sharp
     return soft, np.maximum(R[i[..., 0]], .05), i[..., 0]
 _MAZE = {}
 def maze(x, y):
@@ -183,13 +197,14 @@ def paint_all(surfs, W, H, relief=1., pad=6):
     return C, N, R, q
 def build(surfs, bones, R, W, H, k, far=False):
     """one detail level: k = how much coarser than the finest. -> V F UV colour normals joints weights (kit frame)"""
-    names = {b: i for i, b in enumerate(bones)}; out = [[] for _ in range(7)]; F = []; at = 0; tris = {}
+    names = {b: i for i, b in enumerate(bones)}; out = [[] for _ in range(8)]; F = []; at = 0; tris = {}
     for s in surfs:
         if far and not s.far: continue
         if isinstance(s, Hairs):
             if k > s.finest: continue
             p, f, hu, hv, no = s.mesh(); x, y, tw, th = R[s.share or s.name]; c = np.zeros((len(p), 4)); c[:, 0], c[:, 1], c[:, 3] = s.thin, 1, PLATE; J = np.zeros((len(p), 4), 'u2'); J[:, 0] = names[s.bone] if isinstance(s.bone, str) else np.repeat([names[b] for b in s.bone], len(p) // len(s.pts)); hv = s.on[0].across(hv) if isinstance(s, Thorns) else hv; Wt = np.zeros((len(p), 4)); Wt[:, 0] = 1
-            for o, a in zip(out, (p, np.stack([(x + hv * tw) / W, (y + hu * th) / H], -1), c, no, J, Wt, p[:, [0, 2]])): o.append(a)
+            own = type(s) is Hairs; half = np.repeat(s.r, 16) * np.tile(np.repeat([1., .8, .5, .12], 2), 2 * len(s.pts)) * np.tile([-1., 1.], 8 * len(s.pts)) if own else 0 * p[:, 0]      # (a hair knows its own half width: the shader keeps it from falling between two pixels)
+            for o, a in zip(out, (p, np.stack([(x + hv * tw) / W, (y + hu * th) / H], -1), c, no, J, Wt, np.stack([half, 0 * half], -1) if own else p[:, [0, 2]], np.full(len(p), own))): o.append(a)
             F.append(f + at); at += len(p); tris[s.name] = len(f); continue
         u = s.rows(k); v = s.round_(k); m = len(v) - 1; U_, V_ = np.meshgrid(u, v, indexing='ij'); P = s.f(U_, V_); P[:, -1] = P[:, 0]; f = grid(len(u), m + 1, False); f = f[:, ::-1] if s.flip else f
         p = P.reshape(-1, 3); _, w = np.unique(np.round(p / 2e-5).astype(np.int64), axis=0, return_inverse=True); ar = np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1); f = f[ar > 1e-10]
@@ -206,9 +221,9 @@ def build(surfs, bones, R, W, H, k, far=False):
         elif callable(s.bone):
             for j, (b, wt) in enumerate(s.bone(U_, V_)): J[:, j] = names[b] if isinstance(b, str) else np.vectorize(names.get)(b).ravel(); Wt[:, j] = np.broadcast_to(wt, U_.shape).ravel()
         else: J[:, 0] = names[s.bone]; Wt[:, 0] = 1
-        for o, a in zip(out, (p, uv, c, normals(p, f, w.ravel()), J, Wt / Wt.sum(1, keepdims=True), p2)): o.append(a)
+        for o, a in zip(out, (p, uv, c, normals(p, f, w.ravel()), J, Wt / Wt.sum(1, keepdims=True), p2, np.zeros(len(p), bool))): o.append(a)
         F.append(f + at); at += len(p); tris[s.name] = len(f)
-    V, UV, C, N, J, Wt, P2 = (np.concatenate(o) for o in out); return V, np.concatenate(F), UV, C, N, J, Wt, tris, P2
+    V, UV, C, N, J, Wt, P2, hair = (np.concatenate(o) for o in out); return V, np.concatenate(F), UV, C, N, J, Wt, tris, P2, hair
 
 def open_sky(V, F, N, P=None, Q=None, res=.022, dirs=110, near=.06):
     """how much of the light from all round (more from above) reaches each point past the animal's own parts, 0..1: the solid is seen from many sides as a height picture"""
@@ -229,12 +244,15 @@ def solids(mesh, bones, groups, size, most=120):
         out.append(dict(bone=b, points=np.round(P[keep], 5).ravel().tolist()))
     return out
 def glb(path, name, mesh, bones, size, extras, pics=()):
-    """one skinned mesh. bones = {name: (parent or None, point)}, every one unturned at rest"""
+    """one skinned mesh, its hairs (if it has any) as a second surface. bones = {name: (parent or None, point)}, every one unturned at rest"""
     V, F, UV, C, N, J, Wt = mesh[:7]; V, N = to_game(V, size), to_game(N); B = []; views = []; acc = []
     def put(a, ct, ty, target=None, norm=False, mm=False):
         b = a.tobytes(); b += b'\0' * (-len(b) % 4); views.append(dict(buffer=0, byteOffset=sum(map(len, B)), byteLength=len(b), **({'target': target} if target else {}))); B.append(b)
         acc.append(dict(bufferView=len(views) - 1, componentType=ct, count=a.size if ty == 'SCALAR' else len(a), type=ty, **({'normalized': True} if norm else {}), **(dict(min=a.min(0).astype(float).tolist(), max=a.max(0).astype(float).tolist()) if mm else {}))); return len(acc) - 1
-    at = dict(POSITION=put(V.astype('<f4'), 5126, 'VEC3', 34962, mm=True), NORMAL=put(N.astype('<f4'), 5126, 'VEC3', 34962), TEXCOORD_0=put(UV.astype('<f4'), 5126, 'VEC2', 34962), TEXCOORD_1=put((mesh[8] if len(mesh) > 8 else mesh[0][:, [0, 2]]).astype('<f4'), 5126, 'VEC2', 34962), COLOR_0=put(np.round(np.clip(C, 0, 1) * 65535).astype('<u2'), 5123, 'VEC4', 34962, True), JOINTS_0=put(J.astype('<u2'), 5123, 'VEC4', 34962), WEIGHTS_0=put(Wt.astype('<f4'), 5126, 'VEC4', 34962)); ix = put(F.astype('<u4').ravel(), 5125, 'SCALAR', 34963)
+    hair = mesh[9] if len(mesh) > 9 else np.zeros(len(V), bool); P2 = mesh[8] if len(mesh) > 8 else mesh[0][:, [0, 2]]; prims = []
+    for i, w in enumerate((~hair, hair)):
+        if not w.any(): continue
+        new = np.cumsum(w) - 1; f = new[F[w[F[:, 0]]]]; at = dict(POSITION=put(V[w].astype('<f4'), 5126, 'VEC3', 34962, mm=True), NORMAL=put(N[w].astype('<f4'), 5126, 'VEC3', 34962), TEXCOORD_0=put(UV[w].astype('<f4'), 5126, 'VEC2', 34962), TEXCOORD_1=put(P2[w].astype('<f4'), 5126, 'VEC2', 34962), COLOR_0=put(np.round(np.clip(C[w], 0, 1) * 65535).astype('<u2'), 5123, 'VEC4', 34962, True), JOINTS_0=put(J[w].astype('<u2'), 5123, 'VEC4', 34962), WEIGHTS_0=put(Wt[w].astype('<f4'), 5126, 'VEC4', 34962)); prims.append(dict(attributes=at, indices=put(f.astype('<u4').ravel(), 5125, 'SCALAR', 34963), material=i))
     names = list(bones); pos = {b: to_game(A(bones[b][1], float), size) for b in names}; M = np.tile(np.eye(4), (len(names), 1, 1)); M[:, 3, :3] = [-pos[b] for b in names]; ib = put(M.astype('<f4'), 5126, 'MAT4')
     nodes = [dict(name=name, mesh=0, skin=0, extras=extras), dict(name='rig', children=[])]
     for b in names: par = bones[b][0]; nodes.append(dict(name=b, translation=(pos[b] - (pos[par] if par else 0)).tolist()))
@@ -243,6 +261,6 @@ def glb(path, name, mesh, bones, size, extras, pics=()):
     for p in pics: b = open(p, 'rb').read(); n = len(b); b += b'\0' * (-n % 4); views.append(dict(buffer=0, byteOffset=sum(map(len, B)), byteLength=n)); B.append(b); imgs.append(dict(name=os.path.basename(p)[:-4], mimeType='image/png', bufferView=len(views) - 1))
     if imgs: mat['pbrMetallicRoughness']['baseColorTexture'] = dict(index=0); mat['normalTexture'] = dict(index=1)
     if len(imgs) > 2: mat['emissiveTexture'] = dict(index=2)      # what lies inside a clear body
-    D = dict(asset=dict(version='2.0', generator='creatures/shell/kit.py 0.2.0'), scene=0, scenes=[dict(nodes=[0, 1])], nodes=nodes, meshes=[dict(name=name, primitives=[dict(attributes=at, indices=ix, material=0)])], materials=[mat], skins=[dict(inverseBindMatrices=ib, joints=list(range(2, 2 + len(names))))], accessors=acc, bufferViews=views, buffers=[dict(byteLength=sum(map(len, B)))])
+    D = dict(asset=dict(version='2.0', generator='creatures/shell/kit.py 0.2.0'), scene=0, scenes=[dict(nodes=[0, 1])], nodes=nodes, meshes=[dict(name=name, primitives=prims)], materials=[mat] + [dict(name='hair')] * (len(prims) > 1), skins=[dict(inverseBindMatrices=ib, joints=list(range(2, 2 + len(names))))], accessors=acc, bufferViews=views, buffers=[dict(byteLength=sum(map(len, B)))])
     if imgs: D['images'] = imgs; D['textures'] = [dict(source=i) for i in range(len(imgs))]
     j = json.dumps(D, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); b = b''.join(B); open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(b)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(b), 0x004E4942) + b)

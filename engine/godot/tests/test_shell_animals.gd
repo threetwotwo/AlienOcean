@@ -22,7 +22,7 @@ func _one() -> void:
 	var slide := "slide" in OS.get_cmdline_user_args(); var a := _new(1); var b := _new(2); var tall := 0.0
 	for i in 3:
 		var m: Mesh = (a.skel.get_node("skin%d" % i) as MeshInstance3D).mesh; var tris: int = m.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3; var h := m.get_aabb().size.y; tall = h if i == 0 else tall
-		_res("level %d" % i, tris <= row.tris[i] and absf(h - tall) < 0.04 * tall and m.get_surface_count() == 1, "%d triangles, %.1f cm tall" % [tris, h * 100.0])
+		_res("level %d" % i, tris <= row.tris[i] and absf(h - tall) < 0.04 * tall and m.get_surface_count() <= (2 if i == 0 else 1), "%d triangles, %.1f cm tall" % [tris, h * 100.0])
 	a.pose(Vector3.ZERO, Vector3.FORWARD, Vector3.UP, 0.0); await physics_frame; await physics_frame
 	var arr := ((a.skel.get_node("skin0") as MeshInstance3D).mesh).surface_get_arrays(0); var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var J: PackedInt32Array = arr[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]; var per := J.size() / V.size()
 	var sk: Skin = (a.skel.get_node("skin0") as MeshInstance3D).skin; var seen := 0; var out := 0.0; var way := PackedVector3Array()

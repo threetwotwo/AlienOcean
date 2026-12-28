@@ -50,9 +50,11 @@ func wear(folder: String) -> bool:
 			var says: Dictionary = (src.get_meta("extras") as Dictionary).alien_ocean if src.has_meta("extras") else {}; var box: Array = says.get("inside", []); var fl: Array = says.get("flesh", []); var eye: Dictionary = says.get("eye", {})
 			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3]))
 			if fl.size() == 3: skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2]))
+			var open_: Dictionary = says.get("clearness", {}); for k in ["rod", "blade"]: if open_.has(k): skin.set_shader_parameter(k + "_k", float(open_[k]))
 			if eye.has("glow"): skin.set_shader_parameter("eye_glow", Color(eye.glow[0], eye.glow[1], eye.glow[2]))
 			for k in ["pupil", "follow"]: if eye.has(k): skin.set_shader_parameter(k, float(eye[k]))
-		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.material_override = skin; mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skel.add_child(mi); mi.skeleton = NodePath("..")
+		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.set_surface_override_material(0, skin); mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skel.add_child(mi); mi.skeleton = NodePath("..")
+		if mi.mesh.get_surface_count() > 1: mi.set_surface_override_material(1, _hair())
 		if i > 0: mi.visibility_range_begin = lod_m[i - 1]
 		if i < FILES.size() - 1: mi.visibility_range_end = lod_m[i]
 		if i == 0 and src.has_meta("extras"): _touch((src.get_meta("extras") as Dictionary).alien_ocean.get("solids", []))
@@ -62,6 +64,13 @@ func wear(folder: String) -> bool:
 	# The movers' soft shade map has a point every 3 cm and the sun's own one a dot every 5 mm: legs of half a millimetre came out as stairs. So the net under it works its shadow out from its limbs (_contact), and only the eye sees the mesh
 	# (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
 	_legs(_tips()); _rod_list(); return true
+
+## its hairs (creatures/shell/kit.py Hairs), a surface of their own and only in the finest file: each at least a pixel wide, so that a fan is a fan and not a row of dots
+var hair: ShaderMaterial
+func _hair() -> ShaderMaterial:
+	hair = ShaderMaterial.new(); hair.shader = preload("res://fish/shell_hair.gdshader"); hair.set_shader_parameter("albedo_tex", skin.get_shader_parameter("albedo_tex")); hair.set_shader_parameter("unit", unit)
+	for k in ["cl_own_fill", "cl_veil_bounce", "cl_shadow", "cl_backlight"]: hair.set_shader_parameter(k, skin.get_shader_parameter(k))
+	return hair
 
 ## What can be touched: convex bodies from the finest file, each on its bone (layer 2, as every animal's; the feet's ray sees layer 1 alone, so it never stands on itself)
 var solid: AnimatableBody3D
@@ -195,7 +204,7 @@ func _rod_list() -> void:
 		if skel.get_bone_name(h[1]) == "tail": continue      # (its blades are rods of their own)
 		var hull: PackedVector3Array = (h[0].shape as ConvexPolygonShape3D).points; var box := AABB(hull[0], Vector3.ZERO)
 		for p in hull: box = box.expand(p)
-		var k := box.get_longest_axis_index(); var half := box.size * 0.5; var rad := (half[(k + 1) % 3] + half[(k + 2) % 3]) * 0.47; var way := Vector3.ZERO; way[k] = maxf(half[k] - rad, 0.0); _rods.append([h[1], box.get_center() - way, box.get_center() + way, rad])
+		var k := box.get_longest_axis_index(); var half := box.size * 0.5; var rad := (half[(k + 1) % 3] + half[(k + 2) % 3]) * (0.36 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.47); var way := Vector3.ZERO; way[k] = maxf(half[k] - rad * (1.6 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.4), 0.0); _rods.append([h[1], box.get_center() - way, box.get_center() + way, rad])
 	_rods.sort_custom(func(a, b): return a[3] > b[3]); if _rods.size() > 40: _rods.resize(40)
 ## every bone's own skin at rest, in that bone's frame, from the coarsest mesh
 func _skin_of() -> Dictionary:

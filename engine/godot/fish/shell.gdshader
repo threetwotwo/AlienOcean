@@ -98,7 +98,7 @@ void fragment() {
 		vec3 deep = 0.62 * flesh * pow(tint, vec3(0.35 + 0.9 * way)); cl_dalb = mix(deep * held, cl_dalb, skin.a); gone = open * (1.0 - held) * pow(tint, vec3(0.8 * way + 0.25)); cl_bl = max(cl_bl, mix(kind.r, 1.0, open)); even = 0.75 * open;
 	}
 	if (jelly > 0.5) {      // soft flesh: water shines through its middle, light gathers in its skin where one looks along it
-		float open = 1.0 - skin.a; cl_dalb = mix(cl_dalb, cl_dalb * vec3(1.10, 1.12, 1.06) + 0.10, open * smoothstep(0.35, 0.95, edge)); gone = open * mix(vec3(0.62), vec3(0.22), smoothstep(0.2, 0.9, edge)) * (0.45 + 0.9 * cl_dalb); cl_dalb *= 1.0 - 0.55 * open * (1.0 - smoothstep(0.3, 0.9, edge)); cl_bl = max(cl_bl, 1.0);
+		float open = 1.0 - skin.a; cl_dalb = mix(cl_dalb, cl_dalb * vec3(1.10, 1.12, 1.06) + 0.10, open * smoothstep(0.35, 0.95, edge)); gone = open * mix(vec3(0.44, 0.49, 0.50), vec3(0.15), smoothstep(0.2, 0.9, edge)) * (0.40 + 0.8 * cl_dalb); cl_dalb *= 1.0 - 0.64 * open * (1.0 - smoothstep(0.3, 0.9, edge)); cl_bl = max(cl_bl, 1.0);
 	}
 	ALBEDO = vec3(0.0);     // the fill comes from the water model alone (cl_own_fill), never twice
 	float hollow = mix(kind.g, 1.0, 0.65 * max(jelly, even));      // (between soft clear fingers the light goes through them)

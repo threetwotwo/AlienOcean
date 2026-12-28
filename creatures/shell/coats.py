@@ -1,7 +1,7 @@
 """coats.py 0.2.0: what each shrimp wears. One function a species: (part, points, u, v, info) -> (colour, relief height). The maker calls it for every piece; b = -1 .. 1 across a plate, 0 on the ridge of the back.
 Marks are drawn as edges that wander with a noise the whole animal shares, and every colour lies in layers: ground, deeper flesh behind it, pigment stars, line at the edge."""
 import numpy as np
-from kit import A, cells, grown_spots, lerp, maze, lin, mix, noise, ss, unit
+from kit import A, cells, grown_spots, sown, lerp, maze, lin, mix, noise, ss, unit
 from scipy.interpolate import PchipInterpolator
 
 def across(v): return np.where(v > .5, 3 - 4 * v, 4 * v - 1)
@@ -172,11 +172,12 @@ BRICK, RUST, EMBER, BONE, BUTTER, NIGHT, PLUM = (lin(h) for h in ('#b03a28', '#7
 def lybia_tessellata(part, P, u, v, o):
     """the boxer crab: red and cream fields with a bone white seam and black lanes between, plum legs ringed in black and set with white beads, two pale anemones. Read off photographs 463734589 (face) and 285107638 (back)"""
     s, seed = o['shrimp'], o['seed']; n = noise(P * 5, seed + 20); m = noise(P * 13, seed + 21); f = noise(P * 42, seed + 22); a = np.cos((v - .25) * 2 * np.pi)
+    g = o.get('glass'); clear_ = lambda: np.full(P.shape, float(g if g is not None else .5))
     def shell(C, k=1.): return C * (1 + (.05 * n + .05 * m + .04 * f) * k)[..., None]
     if part == 'hull':
         Q = s.bare(u, v); d, who, front, low = s.fields(Q); x, y, z = Q[..., 0], np.abs(Q[..., 1]), Q[..., 2]; is_ = lambda *q: np.isin(who, [s.names.index(i) for i in q]); d = d + .0085 + .0022 * m + .0040 * n
-        red = mix(BRICK, EMBER, np.clip(.20 + .6 * n, 0, 1)); red = mix(red, RUST, .70 * ss(d, .050, .012)); red = mix(red, EMBER, .50 * ss(d, .05, .11)); net = cells(P[..., 0] * 26, P[..., 1] * 26 + P[..., 2] * 20); red = mix(red, RUST, .28 * ss(net, .22, .0)); red = mix(red, RUST, .55 * ss(noise(P * 9, seed + 52), .05, .6) * ss(d, .02, .06)); red = mix(red, lin('#c8704a'), .45 * ss(noise(P * 7, seed + 53), .15, .7)); red = mix(red, RUST, .45 * stars(P, 40, seed, .30)); red = mix(red, BONE, .10 * stars(P, 21, seed + 3, .16))
-        pale = mix(BONE, BUTTER, np.clip(.45 + .7 * n, 0, 1)); pale = mix(pale, lin('#b98a6a'), .38 * ss(n - .4 * m, -.1, -.7)); pale = mix(pale, EMBER, .34 * stars(P, 30, seed + 5, .24) * ss(d, .012, .05)); pale = mix(pale, lin('#a87c74'), .30 * ss(d, .045, .014)); C = np.where(is_('crown', 'wedge', 'side', 'hind', 'cheek', 'socket', 'wing', 'flange', 'fore')[..., None], red, pale)
+        red, he = enamel(P, seed, lin('#5e1712'), lin('#98291a'), lin('#c2502a'), EMBER, 44.); red = mix(red, lin('#6a1a14'), .55 * ss(d, .055, .014)); red = mix(red, lin('#cf6a38'), .42 * ss(d, .045, .10) * ss(z - .5 * x, .70, .98)); red = mix(red, BONE, .16 * stars(P, 26, seed + 3, .13))
+        pale = mix(BONE, BUTTER, np.clip(.45 + .7 * n, 0, 1)); pale = mix(pale, lin('#b98a6a'), .38 * ss(n - .4 * m, -.1, -.7)); pale = mix(pale, EMBER, .34 * stars(P, 30, seed + 5, .24) * ss(d, .012, .05)); pale = mix(pale, lin('#a87c74'), .30 * ss(d, .045, .014)); cell, own = mosaic(P, 44, seed + 66); pale = pale * (.90 - .10 * ss(cell, .30, .0) - .10 * (own - .5))[..., None]; C = np.where(is_('crown', 'wedge', 'side', 'hind', 'cheek', 'socket', 'wing', 'flange', 'fore')[..., None], red, pale)
         # the two large fields behind: cream, blushing to red toward the middle and the hem, each with a dark eye in a white ring
         b = is_('back'); e = np.hypot((x + .165) / .034, (y - .205 - .10 * (x + .165)) / .020); C = mix(C, red, b * .95 * ss(x + .35 * y, -.17, -.27) * ss(x, -.455, -.42)); C = mix(C, BONE, b * ss(e, 2.5, 1.9)); C = mix(C, NIGHT, b * ss(e, 1.15, .9))
         # the cheek: a red pane with a slit and a drop, both ringed in white
@@ -186,27 +187,30 @@ def lybia_tessellata(part, P, u, v, o):
         # the mask: white, rosy at its edges, an orange brow with an arch, the black line over the mouth
         b = is_('mask'); W = mix(BONE, lin('#f6eef0'), .6 * ss(y, .16, .05)); W = mix(W, lin('#d98f86'), .45 * ss(n + .3 * m, .1, .7) * ss(z, .74, .86)); W = mix(W, EMBER, .75 * ss(z + .3 * y, .845, .872)); W = mix(W, lin('#b9848c'), .35 * stars(P, 38, seed + 9, .24)); W = mix(W, RUST, .8 * ss(y + .004 * m, .0055, .0030) * ss(z, .800, .815))
         l = np.abs(z - .752 - .7 * y ** 2) / (.0075 * np.sqrt(np.clip(1 - (y / .095) ** 2, 1e-4, 1))); W = mix(W, lin('#e0a0a0'), .7 * np.exp(-((z - .728) / .014) ** 2) * ss(y, .10, .07)); W = mix(W, NIGHT, ss(l, 1.15, .85)); C = np.where(b[..., None], W, C)
-        seam = .0150 + .0050 * noise(P * 4, seed + 51) + .0012 * f; C = mix(C, BONE * 1.03, .95 * ss(d, seam, seam - .0045)); C = mix(C, BRICK, .35 * np.exp(-((d - .0068) / .0016) ** 2)); C = mix(C, NIGHT, ss(d, .0060, .0030)); C = mix(C, PLUM, .35 * ss(d, -.004, -.02) * ss(m, -.2, .6)); under = mix(BONE, lin('#c99a94'), np.clip(.35 + .4 * n, 0, 1)); C = np.where((low | (z < .56))[..., None], mix(NIGHT, under, ss(np.where(low, .70 - z, 1.), .004, .014)), C); return shell(C), .0040 * ss(d, .0, .010) + .0010 * f - .0016 * stars(P, 52, seed, .30) * ~b
+        seam = .0150 + .0050 * noise(P * 4, seed + 51) + .0012 * f; C = mix(C, BONE * 1.03, .95 * ss(d, seam, seam - .0045)); C = mix(C, BRICK, .35 * np.exp(-((d - .0068) / .0016) ** 2)); C = mix(C, NIGHT, ss(d, .0060, .0030)); C = mix(C, PLUM, .35 * ss(d, -.004, -.02) * ss(m, -.2, .6)); under = mix(BONE, lin('#c99a94'), np.clip(.35 + .4 * n, 0, 1)); C = np.where((low | (z < .56))[..., None], mix(NIGHT, under, ss(np.where(low, .70 - z, 1.), .004, .014)), C); return shell(C, .6), .0040 * ss(d, .0, .010) + he * ss(d, .0, .02) * ~b + .0005 * f
     if part == 'eye':
-        q3 = unit(P - o['c']); g = ss(u, o['edge'] - .02, o['edge'] + .02); C = mix(BONE, BUTTER, .5); w = np.sin(u * 30 + 1.2 * np.sin(v * 2 * np.pi)); C = mix(C, BRICK, ss(w, .05, .35)); C = mix(C, NIGHT, .8 * np.exp(-((u - o['edge'] + .03) / .02) ** 2)); k = q3 @ unit(A([.86, .46 * o['sd'], .10]))
-        B_ = mix(lin('#d9623a'), lin('#8c2a1c'), ss(k, -.5, .45)); B_ = mix(B_, BONE, .7 * ss(np.abs(np.sin(q3[..., 2] * 7 + .6)), .22, .10) * ss(k, .52, .40)); B_ = mix(B_, lin('#f0bd4a'), ss(k, .58, .64)); B_ = mix(B_, lin('#08050a'), ss(k, .71, .75)); hi = q3 @ unit(A([.78, .30 * o['sd'], .48])); return mix(C, mix(B_, lin('#f2f4ff'), .9 * ss(hi, .955, .972)), g), .0006 * f * (1 - g)
-    if part == 'limb':
-        j = o['j']; C = mix(lin('#8d6478'), lin('#bd98a8'), np.clip(.5 + .9 * n, 0, 1)); C = mix(C, EMBER, .60 * ss(a + .9 * n, .1, 1.)); fib = noise(np.stack([a * 6, u * 2, 0 * u + j], -1), 44); C = mix(C, PLUM, .22 * ss(fib, .0, .6)); C = mix(C, PLUM, .45 * ss(a, -.3, -1.)); at = {-1: (), 0: (.30, .66, .97), 1: (.50, .97), 2: (.30, .64, .96), 3: (.24, .52)}[j]; band = 0 * u; long = max(o['span'][1] - o['span'][0], .05) * o['long']
-        for q in at: band = np.maximum(band, ss(np.abs(u - q - .035 * m - .020 * f - .03 * a * (q < .9)) * long, .030 - .008 * (q < .9), .020 - .008 * (q < .9))); C = mix(C, PLUM, .55 * ss((q - u) * long, .10, .02) * (u < q))
-        bead = (.9 * stars(P, 13, seed + 31, .26 * (.55 + .75 * ss(noise(P * 11, seed + 54), -.5, .5))) * ss(noise(P * 5, seed + 55), -.75, -.35)) * ss(band, .5, .0) * (j >= 0) * (1 - .8 * (j == 3) * ss(u, .3, .6)); C = mix(C, BONE, .30 * ss(band, .02, .5)); C = mix(C, NIGHT, .97 * ss(band, .35, .8)); C = mix(mix(C, PLUM, .5 * ss(stars(P, 13, seed + 31, .36), .1, .9) * (bead < .3) * ss(noise(P * 5, seed + 55), -.75, -.35)), lin('#f3eefa'), .95 * bead)
-        if j == 3: C = mix(C, mix(BONE, EMBER, .35), .7 * ss(u, .50, .75)); C = mix(C, NIGHT, .9 * ss(u, .78, .92))
-        if j == -1: C = mix(C, NIGHT, .5 * ss(u, .8, .95))
-        return shell(C), 0.0016 * bead - .0012 * stars(P, 46, seed, .3) - .0022 * ss(band, .3, .8) + .0006 * f
-    if part == 'palp': rim = ss(np.abs(np.sin(v * 2 * np.pi)), .5, .1); C = mix(lin('#8d6470'), lin('#ecdcd8'), np.clip(.10 + 1.0 * rim + .8 * ss(u, .55, .9) + .3 * n, 0, 1)); C = mix(C, NIGHT, .8 * np.maximum(np.exp(-(u / .10) ** 2), .8 * ss(np.abs(np.sin(v * 2 * np.pi)), .14, .05) * (u < .8))); return C, .0010 * m
-    if part == 'polyp': C = mix(lin('#e9e6e0'), lin('#c9c9a8'), ss(u, .75, 1.)); st = .5 + .5 * np.sin(v * 2 * np.pi * 12); C = mix(C, lin('#cfa9a4'), .30 * st * ss(u, .5, .2)); return (C if o.get('glass') is None else mix(np.full(P.shape, float(o['glass'])), C, .55 + .25 * st)), .002 * st
-    if part == 'finger': C = mix(lin('#a6a2a4'), lin('#a3aba0'), ss(u, .05, .40)); C = mix(C, lin('#ece9dc'), .55 * ss(np.sin(v * 2 * np.pi * 5 + 2 * n), .2, .9) * ss(u, .1, .3)); C = mix(C, lin('#f4f3ee'), .92 * ss(u + .10 * m, .60, .92)); sp = stars(P, 30, seed + 8, .24) * ss(u, .8, .5); C = mix(C, lin('#f6f4ff'), .6 * sp); film = np.clip(.10 + .16 * ss(np.sin(v * 2 * np.pi * 5 + 2 * n), .2, .9) + .66 * ss(u + .08 * m, .62, .97) + .5 * sp, 0, 1); return (C if o.get('glass') is None else mix(np.full(P.shape, float(o['glass'])), C, film)), .003 * sp
-    if part == 'feeler': return mix(lin('#c9a6b8'), BONE, ss(np.sin(u * 14 + 1), -.2, .4)), 0 * u
+        q3 = unit(P - o['c']); g_ = ss(u, o['edge'] - .02, o['edge'] + .02); C = mix(BONE, BUTTER, .5); w = np.sin(u * 30 + 1.2 * np.sin(v * 2 * np.pi)); C = mix(C, BRICK, ss(w, .05, .35)); C = mix(C, NIGHT, .8 * np.exp(-((u - o['edge'] + .03) / .02) ** 2))
+        ax = A(o['ax']); B_ = facets(q3, ax, lin('#8a6a58'), lin('#cdb8a0'), lin('#5a3a30'), lin('#efe2d0')); lat = q3[..., 2] + .10 * q3[..., 1] * o['sd']; bar = ss(np.abs(np.mod(lat * 2.6 + .28, 1) - .5), .17, .11); B_ = mix(B_, lin('#3a120e'), .85 * bar * ss(q3 @ ax, .985, .93)); return mix(C, B_, g_), .0006 * f * (1 - g_)
+    if part == 'limb':      # glass, lilac below and warm above, with a darker thread of muscle in it; black rings at the joints and between, and beads of white that lie in the skin
+        j = o['j']; C = mix(lin('#8a6a86'), lin('#b98aa0'), np.clip(.5 + .9 * n, 0, 1)); C = mix(C, lin('#c85c34'), .75 * ss(a + .8 * n, -.1, .9)); fib = noise(np.stack([a * 5, u * 2.5, 0 * u + j], -1), 44); film = .34 + .20 * ss(m, -.2, .7) + .14 * ss(fib, .0, .6); C = mix(C, PLUM, .45 * ss(fib, .0, .6)); C = mix(C, PLUM, .35 * ss(a, -.2, -1.)); at = {-1: (), 0: (.30, .66, .97), 1: (.50, .97), 2: (.30, .64, .96), 3: (.24, .52)}[j]; band = 0 * u; long = max(o['span'][1] - o['span'][0], .05) * o['long']
+        for q in at: band = np.maximum(band, ss(np.abs(u - q - .035 * m - .020 * f - .03 * a * (q < .9)) * long, .028 - .008 * (q < .9), .018 - .008 * (q < .9))); C = mix(C, PLUM, .55 * ss((q - u) * long, .10, .02) * (u < q)); film = film + .25 * ss((q - u) * long, .10, .02) * (u < q)
+        where = ss(noise(P * 5, seed + 55), -.75, -.35) * (j >= 0) * (1 - .8 * (j == 3) * ss(u, .3, .6)) * ss(band, .5, .0); bead = np.maximum(.95 * stars(P, 13, seed + 31, .27 * (.55 + .75 * ss(noise(P * 11, seed + 54), -.5, .5))), .9 * stars(P, 27, seed + 32, .20 * ss(noise(P * 7, seed + 56), -.2, .4))) * where; halo = ss(stars(P, 13, seed + 31, .40), .05, .9) * where
+        C = mix(C, BONE, .30 * ss(band, .02, .5) * (band < .5)); C = mix(C, lin('#170c1c'), ss(band, .35, .8)); C = mix(C, PLUM, .4 * halo * (bead < .3)); C = mix(C, lin('#d9d6ea'), np.clip(bead, 0, 1)); film = np.maximum(np.maximum(film, .97 * ss(band, .30, .7)), .96 * bead)
+        if j == 3: C = mix(C, lin('#c98a5a'), .6 * ss(u, .50, .75)); C = mix(C, NIGHT, .9 * ss(u, .80, .94)); film = np.maximum(film, .8 * ss(u, .75, .95))
+        if j == -1: C = mix(C, NIGHT, .5 * ss(u, .8, .95)); film = film + .3
+        return mix(clear_(), shell(C, .6), np.clip(film, 0, 1)), 0.0012 * bead - .0016 * ss(band, .3, .8) + .0004 * f
+    if part == 'palp': rim = ss(np.abs(np.sin(v * 2 * np.pi)), .5, .1); C = mix(lin('#b9a096'), lin('#d8cdc6'), np.clip(.45 + .5 * rim + .4 * ss(u, .55, .9) + .5 * n, 0, 1)); C = mix(C, PLUM, .55 * np.exp(-((u - .42) / .11) ** 2 - ((np.mod(v, .5) - .25) / .07) ** 2)); C = mix(C, lin('#b4715c'), .4 * stars(P, 30, seed + 14, .16)); C = mix(C, NIGHT, .8 * np.maximum(np.exp(-(u / .10) ** 2), .8 * ss(np.abs(np.sin(v * 2 * np.pi)), .14, .05) * (u < .8))); return C, .0010 * m
+    if part == 'polyp': st = .5 + .5 * np.sin(v * 2 * np.pi * 14 + n); C = mix(lin('#c3cad0'), lin('#a8b0a4'), ss(u, .75, 1.)); C = mix(C, lin('#d8a89c'), .30 * st * ss(u, .5, .2)); return mix(clear_(), C, .40 + .22 * st + .18 * ss(m, .0, .6)), .0015 * st
+    if part == 'finger':      # glass: a thin milk in the skin, thicker toward the point, with white stripes of stinging cells
+        st = ss(np.sin(v * 2 * np.pi * 4 + 2 * n), .3, .95); C = mix(lin('#a4b2b8'), lin('#dde2e0'), ss(u + .08 * m, .35, .95)); C = mix(C, lin('#e6e4d4'), .4 * st); sp = stars(P, 34, seed + 8, .20) * ss(u, .85, .5); film = np.clip(.10 + .14 * st + .34 * ss(u + .08 * m, .50, .97) + .45 * sp, 0, 1); return mix(clear_(), C, film), .001 * sp
+    if part == 'hair': return mix(clear_(), lin('#cbb98a'), .62), 0 * u
+    if part == 'feeler': return mix(lin('#a8889a'), lin('#d2c4bc'), ss(np.sin(u * 14 + 1), -.2, .4)), 0 * u
     if part == 'whip': return mix(NIGHT, EMBER, .5 * ss(np.sin(u * 40), .3, .8)), 0 * u
     return mix(BONE, EMBER, np.clip(.4 + .4 * n, 0, 1)), 0 * u
 
 
 # ---- the banded coral shrimp: glass white, with broad bands of red the whole animal shares; blue where the hips begin
-PEARL, MILK, CRIMSON, OXBLOOD, SCARLET, BLUE, LILAC = (lin(h) for h in ('#bdbac6', '#b3acba', '#8a0a18', '#3c0412', '#b82c18', '#1c2f9a', '#9080b4'))
+PEARL, MILK, CRIMSON, OXBLOOD, SCARLET, BLUE, LILAC = (lin(h) for h in ('#a8a7b6', '#9c95a8', '#8a0a18', '#3c0412', '#b82c18', '#1c2f9a', '#9080b4'))
 def _bands(t, at, w=.0):
     """how deep t lies inside the nearest of the bands [(from, to), ..], below 0 outside"""
     return np.max(np.stack([np.minimum(t - a, b - t) for a, b in at]), 0) + w
@@ -214,7 +218,7 @@ def stenopus_hispidus(part, P, u, v, o):
     """everything is clear or milk white; red crosses head, tail and the great claws in bands, dark in the middle, scarlet where they fray into single stars. Read off photographs 289977284, 255848236, 731248601"""
     n = noise(P * 3.2, 81); m = noise(P * 9, 82); f = noise(P * 34, 83); b = across(v); q = np.abs(b); inner = v > .5; seed = o['seed']; g = o.get('glass'); clear_ = lambda k=0.: np.full(P.shape, float(g if g is not None else .55)); long = max(o['span'][1] - o['span'][0], .05) if 'span' in o else 0.
     def milk(k):      # the shell's own white: little mirrors, thicker here and thinner there; k = how much of it lies here
-        cell, own = mosaic(P, 40, seed + 60); W = PEARL * (1 - .09 * ss(cell, .35, .0) - .08 * own - .05 * ss(m, .1, .8))[..., None]; W = mix(W, LILAC, .22 * ss(n, .1, .7)); return mix(clear_(), W, np.clip(k, 0, 1))
+        cell, own = mosaic(P, 40, seed + 60); vein = np.exp(-(noise(P * A([5., 8., 8.]), seed + 86) / .055) ** 2); W = PEARL * (1 - .12 * ss(cell, .35, .0) - .12 * own - .07 * ss(m, .1, .8))[..., None]; W = mix(W, LILAC, np.clip(.30 * ss(n, .0, .7) + .26 * vein, 0, 1)); W = mix(W, CREAM * .8, .22 * ss(noise(P * 2.2, seed + 87), .1, .6)); k = np.asarray(k) * (1 - .22 * ss(m, .15, .7) - .16 * vein); return mix(clear_(), W, np.clip(k, 0, 1))      # (thinner along its threads and in clouds: there one looks into it)
     def banded(C, d, scale=1.):      # d = depth in a band (units); its edge breaks up into stars
         d = d + (.022 * noise(P * 11, seed + 84) + .012 * noise(P * 34, seed + 85)) * scale; R, h = enamel(P, seed, OXBLOOD, CRIMSON, lin('#a4141a'), SCARLET, 42., None); R = mix(R, OXBLOOD, .75 * ss(d, .035 * scale, .11 * scale) * ss(n + .4 * m, -.45, .5)); R = mix(R, SCARLET, .70 * ss(d, .032 * scale, .0)); loose = np.maximum(.95 * stars(P, 40, seed + 5, .42 * ss(d, -.07 * scale, .0)), .85 * stars(P, 70, seed + 6, .46 * ss(d, -.045 * scale, .0))); C = mix(C, SCARLET, .25 * ss(d, -.04 * scale, .0)); K = np.clip(.98 * ss(d, -.006, .008) + .8 * loose, 0, 1); return mix(C, R, K), h * K
     if part in ('carapace', 'ring', 'core', 'brow'):      # one tune from brow to tail: k = 0 at the hind edge of the back shell, forward positive
@@ -232,8 +236,8 @@ def stenopus_hispidus(part, P, u, v, o):
         t = np.cos((v - .25) * 2 * np.pi); j = np.exp(-((1 - u) / .045) ** 2) + np.exp(-(u / .035) ** 2)
         if o['key'] == 'claw':      # the great arms: a clear orange root, then white with a red band across every piece, white fingers with a scarlet root
             C = milk(.94 if o['j'] > 0 else .25 + .7 * ss(u, .45, .7)); C = mix(C, lin('#c9702c'), .35 * (o['j'] == 0) * ss(u, .6, .2)); at = {-1: [(-9., -8.)], 0: [(.66, .93)], 1: [(.30, .74)], 2: [(-.2, .12), (.42, .80)], 3: [(.04, .30)]}[o['j']]; L = {0: .95, 1: .87, 2: .85, 3: .5}.get(o['j'], 1.); C, h = banded(C, _bands(u, at) * L); C = mix(C, BLUE, .8 * (o['j'] == -1)); return C, h + .002 * f
-        C = milk(.20 + .30 * ss(n, -.2, .6)); C = mix(C, LILAC, .25 * ss(t, .2, -.8)); C = mix(C, PEARL, .55 * np.clip(j, 0, 1)); C = mix(C, BLUE, .85 * (o['j'] == -1) * ss(u, .1, .4)); C = mix(C, lin('#c9702c'), .30 * (o['j'] == 0) * ss(u, .75, .1)); C = mix(C, CRIMSON, .5 * stars(P, 30, seed + 12, .12)); return C, .0006 * f
-    if part in ('feeler', 'horn', 'scale', 'palp'): C = milk(.35 + .25 * ss(n, -.3, .5)); C = mix(C, lin('#d2805c'), .30 * ss(np.exp(-((1 - u) / .10) ** 2), .1, .9)); C = mix(C, CRIMSON, .6 * stars(P, 26, seed + 13, .16)); return C, .0008 * f
+        C = milk(.08 + .16 * ss(n, -.2, .6)); C = mix(C, LILAC, .16 * ss(t, .2, -.8)); C = mix(C, PEARL, .45 * np.clip(j, 0, 1)); C = mix(C, BLUE, .85 * (o['j'] == -1) * ss(u, .1, .4)); C = mix(C, lin('#c9702c'), .30 * (o['j'] == 0) * ss(u, .75, .1)); C = mix(C, CRIMSON, .5 * stars(P, 30, seed + 12, .12)); return C, .0006 * f
+    if part in ('feeler', 'horn', 'scale', 'palp'): C = milk(.18 + .22 * ss(n, -.3, .5)); C = mix(C, lin('#d2805c'), .30 * ss(np.exp(-((1 - u) / .10) ** 2), .1, .9)); C = mix(C, CRIMSON, .6 * stars(P, 26, seed + 13, .16)); return C, .0008 * f
     if part == 'hair': return mix(clear_(), PEARL, .7), 0 * u
     return milk(.40 + .3 * ss(u, .5, 1.)), .0016 * np.sin(b * 14)      # swimmerets
 def inside_stenopus_hispidus(X, Z, s):
@@ -246,3 +250,39 @@ def inside_stenopus_hispidus(X, Z, s):
     lay(mix(lin('#c8a23a'), lin('#b0522a'), ss(X + .3 * n, .30, .05)), ball(.32, 1.02, .28, .17, .3) * 1.5, .30); lay(lin('#2c1010'), ball(.62, 1.10, .12, .12) * 1.4, .24)
     w0 = np.arctan2(X - .30, Z - .36); r0 = np.hypot(X - .30, Z - .36); comb = np.sin(w0 * 40 + 6 * (r0 - .4) + 1.2 * n); k = np.clip(1.25 * (1 - ((r0 - .42) / .10) ** 2), 0, 1) * ss(np.abs(w0), .70, .30); lay(mix(lin('#a08a98'), lin('#ece2e4'), ss(comb, -.8, .9)), k * (.45 + .55 * ss(comb, -.9, .2)), .30)
     px = X.shape[1] / (X[0, -1] - X[0, 0]); return np.clip(np.stack([g(C[..., i], .010 * px) for i in range(3)], -1), 0, 1), g(w, .012 * px)
+
+
+# ---- the porcelain crab of the anemones: white like china, cream in the hollows, with drops of deep red that begin as fine dots at every root and grow wide and few where the shell is broad
+CHINA, IVY, STRAW, BLOOD, CHERRY, ROSEWHITE = (lin(h) for h in ('#b6acaa', '#948aa0', '#cda874', '#5e0612', '#a31426', '#c09896'))
+def neopetrolisthes_maculatus(part, P, u, v, o):
+    """read off photographs 235188295 and 243652515 (from above), 255452780 (side), 766185639 (face), 263061009 (open fans)"""
+    s, seed = o['shrimp'], o['seed']; n = noise(P * 4, seed + 20); m = noise(P * 11, seed + 21); f = noise(P * 40, seed + 22); g = o.get('glass'); a = np.cos((v - .25) * 2 * np.pi); b = across(v); q = np.abs(b)
+    def china(cream=0., low=0.):      # glazed: a pavement one hardly sees, straw where it is thick, lilac in its own shade
+        cell, own = mosaic(P, 38, seed + 60); C = mix(CHINA, STRAW, np.clip(.05 + .30 * ss(n + .5 * m, .0, .8) + cream, 0, 1)); C = mix(C, IVY, np.clip(.22 * ss(n, .0, -.7) + low, 0, 1)); pit = stars(P, 46, seed + 61, .16); return C * (1 - .08 * ss(cell, .28, .0) - .10 * (own - .5) - .16 * pit)[..., None], .0001 * ss(cell, .0, .4) - .0008 * pit
+    def drops(C, h, seeds, k=1.):      # each a pool of pigment: dark in its middle, clear cherry where it runs out, a breath of rose round it
+        d, R, who = grown_spots(P, seeds, .016, .022, 9., seed + 3, .006); own = np.random.default_rng(seed + 91).random(len(seeds))[who]; d = d + .0016 * f + .003 * m; red, he = enamel(P, seed, lin('#4a0410'), lin('#7e0a1c'), lin('#a8182c'), CHERRY, 46.); red = mix(red, BLOOD, .75 * ss(d / R, .15, .8)); red = mix(red, lin('#b8243a'), .60 * ss(d, .012, .0)); C = mix(C, ROSEWHITE, .45 * k * ss(d, -.028, -.002)); C = mix(C, red * (.85 + .3 * own)[..., None], k * ss(d, -.0022, .0022)); return C, h + .25 * he * ss(d, 0, .01) + .0006 * ss(d, .0, .012)
+    def dust(C, amount):      # the fine dots every spot begins as
+        d = np.maximum(stars(P, 17, seed + 31, .34 * np.clip(amount, 0, 1) ** .5), stars(P, 30, seed + 32, .30 * np.clip(amount, 0, 1))); return mix(mix(C, ROSEWHITE, .40 * np.clip(amount, 0, 1)), mix(lin('#86101f'), BLOOD, .5 + .5 * n), .96 * np.clip(d * 1.2, 0, 1))
+    if part == 'hull':
+        Q = s.bare(u, v); x, y, z = Q[..., 0], np.abs(Q[..., 1]), Q[..., 2]; low = s.fields(Q)[3]; H = s.r['hull']; hem = H['belt'] + H['lip'][0] + H['lip'][2] * (Q[..., 1] / H['half']) ** 2; up = z - hem
+        def size(P, u, v): X = s.bare(u, v); k = np.hypot(X[..., 0] / .52, X[..., 1] / .5); hm = H['belt'] + H['lip'][0] + H['lip'][2] * (X[..., 1] / H['half']) ** 2; return np.where((X[..., 2] - hm > .035) & (X[..., 0] < .40), lerp(.052, .021, ss(k, .45, .98)) * (.75 + .5 * ss(noise(P * 3, seed + 5), -.4, .5)), 0.)
+        C, h = china(.22 * ss(x, .25, .42) + .10 * ss(up, .06, .01), .15 * ss(z, .50, .30)); wr = np.sin((up + .012 * n) * 330) * ss(y, .30, .46) * ss(up, .16, .10) * ss(up, .01, .03); C, h = drops(C, h, sown(s.shell, size, seed + 7, (0., 1.), 1.22)) if up.max() > 0 else (C, h); h = h + .0007 * wr; C = C * (1 - .05 * ss(wr, .2, -.9))[..., None]
+        face = low & (x > .24); C = np.where(low[..., None], dust(C, .55 * ss(x, .10, .36) * ss(z, .26, .36)), C); C = mix(C, STRAW * .8, .5 * ss(x, .34, .44) * low * ss(y, .16, .04)); line = np.exp(-((up + .004) / .006) ** 2); C = C * (1 - .45 * line)[..., None]; C = mix(C, STRAW, .35 * np.exp(-((up - .012) / .008) ** 2)); return C, h
+    if part == 'shield':
+        name = o['name']; edge = np.minimum(1 - q, np.minimum(u, 1 - u) * 2.2); up = v <= .5; C, h = china(.18 * ss(edge, .16, .02), .10 * ss(b, -.3, -1.))
+        if up.mean() > .2 and name != 'clawe':
+            mid = {'clawb': (.50, .02, .36, .66), 'clawc': (.33, .10, .26, .60)}.get(name, (.5, 0, .3, .6)); reach = lambda u, b: np.hypot((u - mid[0]) / mid[2], (b - mid[1]) / mid[3])
+            C2, h2 = drops(C, h, sown(o['skin'], lambda P, u, v: np.where(reach(u, across(v)) < 1., lerp(.036, .022, ss(reach(u, across(v)), .3, 1.)), 0.), seed + 11 + len(name), (0., .5), 1.18)); C, h = np.where(up[..., None], C2, C), np.where(up, h2, h); C = mix(C, dust(C, .8 * ss(u, .22, .04)), 1. * (name == 'clawb'))
+        C = mix(C, lin('#b98a4e'), .30 * ss(u, .86, 1.)); fold = np.sin(u * 46 + 2.2 * n) * ss(q, .55, .82) * ss(q, 1., .93) * up; brink = np.exp(-((q - .80) / .035) ** 2) * up; C = C * (1 - .07 * ss(fold, .2, -.9) - .10 * brink)[..., None]; C = mix(C, STRAW, .22 * ss(q, .86, .97)); return C, h + .0022 * fold - .0050 * brink      # the rim is pleated, and a furrow sets it off
+    if part == 'limb':
+        j, key = o['j'], o['key']; C, h = china(.14 * ss(np.maximum(np.exp(-(u / .06) ** 2), np.exp(-((1 - u) / .06) ** 2)), .3, 1.), .22 * ss(a, -.2, -1.)); claw = key == 'claw'; C = dust(C, {-1: 1., 0: .95 * ss(u, .95, .62) if not claw else .95, 1: .15 * ss(u, .5, .1), 2: 0., 3: 0.}[j]); C = C * (1 - .30 * np.exp(-((u - .05) / .03) ** 2))[..., None]
+        if j == 3: C = mix(C, lin('#a8743c'), .75 * ss(u, .62, .90)); C = mix(C, lin('#3a2014'), .8 * ss(u, .90, .98))
+        return C, h + .0005 * f
+    if part == 'eye':
+        q3 = unit(P - o['c']); ax = A(o['ax']); g_ = ss(u, o['edge'] - .02, o['edge'] + .02); C = dust(china(.2)[0], .6); C = mix(C, lin('#3a1a1c'), .8 * np.exp(-((u - o['edge'] + .02) / .018) ** 2)); return mix(C, facets(q3, ax, lin('#3c4246'), lin('#8a9490'), lin('#1e2426'), lin('#d4d4c8')), g_), 0 * u
+    if part == 'net': C, h = china(.38 + .2 * ss(m, .0, .6), .10); C = mix(C, lin('#b87a30'), .35 * np.exp(-((1 - u) / .10) ** 2)); return C, h
+    if part == 'hair': return mix(np.full(P.shape, float(g if g is not None else .5)), lin('#c9b684'), .60), 0 * u
+    if part == 'whip': w = u * o['long']; r_ = np.sin(w * 90); C = mix(np.full(P.shape, float(g if g is not None else .5)), mix(lin('#7a6a68'), lin('#b8aaa0'), ss(r_, -.5, .5)), .78); return C, .0012 * r_
+    if part in ('feeler', 'horn'): C, h = china(.2, .2); return dust(C, .55), h
+    if part == 'palp': C, h = china(.35); return dust(C, .5 * ss(u, .7, .2)), h
+    return china(.1)
