@@ -16,6 +16,9 @@
 - `fish/shell_hair.gdshader`: glass is drawn by what it mirrors, a rim with the water beside it and a wet line along the back. This surface is drawn after the underwater view, so it now dims and tints itself by the water in between; before, hairs and anemones kept their full colour from farther off. Seen beside the older pictures: the boxer crab, the porcelain crab and the cleaner shrimp look the same or fuller.
 - Body: store round r3 of assets/creatures/shell. Tests: tests/run_shells.sh, now six animals (.16 to .2 ms a tick in the cloud, feet within 1.4 mm of the ground).
 - Open: three blind judges gave it 57, the blue-lined snapper 69; its spots and organs were mended after that and not judged again. Not timed on the Mac, not tried on a moving fish.
+## 0.6.0-dev (28 Dec 2026, feeding thread): each fish eats in its own way
+- What you will see and why: the project's CHANGELOG.md. Pass numbers and sources: `fish/EATS.md`.
+- `fish/eats.gd`, `fish/sand_cloud.gd`, `gaits.json` (`eats`, acts with `ground`), `journey.gd` (to_ground, to_wall), `school_sim.gd` (what lies under the mouth; `guard` turns a calm fish no faster than it ever turns), `tests/test_eats.gd`, `tools/fish_eats.gd` (films; `DRY=1` says it all without a picture in 15 s).
 ## 0.6.0-dev (28 Dec 2026, water and light thread): bright light keeps its steps and its colour
 - Gary, 28 Dec: "In some scenes/conditions the light is blown out". What you will see: sunlit sand in the Canyons and at the Coral Trees shows its ripples and its cream again, rock in the sun its form, her suit its yellow. Shade and middle tones are as they were.
 - Measured: up to 23 % of the picture burnt to white on the way into the Canyons, 12 % in the crack at noon (7 % at 14:36), under .5 % in the garden. On his own picture the parked small ship's lamps had done it (mended in PR 849).
