@@ -42,7 +42,10 @@ ORBIT_CREST, ORBIT_OUT = (1.05, 1.17), (1.30, 1.85)      # DEFAULT (eye radii fr
 ORBIT_FOLD = (0.0, 0.035, 1.45, 0.13)      # DEFAULT (eye radii): the fold between that skin and the forehead: its depth under and over the eye, where it lies, its half width
 ORBIT_NOTCH = (0.045, 0.45)      # DEFAULT: how much further out (eye radii) the opening runs toward the snout, low (never past the clear eye's own foot: there one looked in behind it, clownfish, 27 Dec), and over what turn (radians): a living eye's opening is no circle, it has a corner there (snappers, butterflyfish)
 ORBIT_SEAT = 0.02         # DEFAULT (eye radii): the skin's edge lies this far over the clear eye
-BALL_FALL = 4.0           # DEFAULT: past the clear eye's foot the skin over it comes down no steeper than this (height per radius)
+BALL_FALL = 2.5           # DEFAULT: past the clear eye's foot the skin over it comes down no steeper than this (height per radius)
+LEVEL = 0.08              # DEFAULT: skin within this height of the rim (eye radii) lies level with it (a head's flat side)
+TURRET = (0.1, 0.4)       # DEFAULT: an eye's turret: from this height over the clear eye's foot its wall is let out round it, and how far down (eye radii)
+WALL = 0.2                # NUM: a point is the socket's wall from this share of its floor ring on (the rim itself has .16 of it, the first row under it .31)
 EYE_KEEP = 1.12           # DEFAULT: nothing inside this many eye radii of the eye's axis moves: the orbit's rim and its patch fit the eyeball
 
 
@@ -260,18 +263,18 @@ def _dome(e, rise):
 
 
 def _over_ball(P, e):
-    """how high over the eye's plane the clear ball stands under the points P; past its foot the line it falls away on (BALL_FALL)"""
+    """how high over the eye's plane the clear ball stands under the points P (past its foot the line it falls away on, BALL_FALL), and its foot there: how far out, how high"""
     c, n = np.asarray(e['c'], float), np.asarray(e['n'], float); e1, e2, _ = eye.frame(n); m = e['shells']['dome']['rings']; D = np.asarray(e['shells']['dome']['V'], float)[:sum(m)].reshape(len(m), m[0], 3) - c
     d = P - c; q, R = np.arctan2(d @ e2, d @ e1), np.hypot(d @ e1, d @ e2); ring = lambda k: tuple(np.interp(q, np.arctan2(D[k] @ e2, D[k] @ e1)[w], v[w], period=2 * np.pi) for w in [np.argsort(np.arctan2(D[k] @ e2, D[k] @ e1))] for v in (np.hypot(D[k] @ e1, D[k] @ e2), D[k] @ n))
-    r0, z = ring(0); z = z - BALL_FALL * np.maximum(R - r0, 0)      # ring 0 is its foot, the last one the nearest to its top
+    r0, z = ring(0); foot = r0, z; z = z - BALL_FALL * np.maximum(R - r0, 0)      # ring 0 is its foot, the last one the nearest to its top
     for k in range(1, len(m)): r1, z1 = ring(k); in_ = (R < r0); z = np.where(in_, z1 + ((np.clip((R - r1) / np.maximum(r0 - r1, 1e-9), 0, 1)) * (z - z1)), z); r0 = r1
-    return z
+    return z, foot
 
 
-def orbit_skin(C, V, on_skin, much=1.0):
+def orbit_skin(C, V, on_skin, much=1.0, wall=None):
     """the soft skin round the eye: a lip that thickens toward the ball, turns over its edge and lies ON it, more above than below, and a shallow groove where it runs out over the orbit's bone. Without it the skin
     ended flat at a round hole and the ball stood in it like a glass in a drilled plate (Gary 27 Dec: "not just the look, but their surrounding tissue/base"). Living ones (snappers, butterflyfish, batfish, clownfish):
-    the skin lies in over the ball above, flush under it, with a small corner toward the snout. -> (V, which points it is made of)"""
+    the skin lies in over the ball above, flush under it, with a small corner toward the snout. wall: the points of the socket's own wall, which goes down behind the ball. -> (V, which points it is made of)"""
     V = V.copy(); made = np.zeros(len(V), bool)
     for e in C['eyes']:
         c, n, r = np.asarray(e['c'], float), np.asarray(e['n'], float), float(e['r']); up = np.array([0, 1.0, 0]); up = up - (up @ n) * n; up /= np.linalg.norm(up); d = V - c; h = d @ n; flat = d - h[:, None] * n; rho = np.linalg.norm(flat, axis=1) / r
@@ -279,11 +282,16 @@ def orbit_skin(C, V, on_skin, much=1.0):
         if not len(k): continue
         way = flat[k] / (rho[k, None] * r); a = way @ up; t = np.clip((a + 0.35) / 1.25, 0, 1); t = t * t * (3 - 2 * t); mix = lambda p: p[0] + (p[1] - p[0]) * t
         fwd = np.cross(up, n) if np.cross(up, n)[0] < 0 else np.cross(n, up); turn = np.arctan2(a, way @ fwd) + 0.35; notch = ORBIT_NOTCH[0] * np.exp(-(turn / ORBIT_NOTCH[1]) ** 2)
-        s = lambda lo, hi: (lambda q: q * q * (3 - 2 * q))(np.clip((rho[k] - lo) / (hi - lo), 0, 1)); ball = e['shells'].get('dome'); rise = float((((np.asarray(ball['V'], float) - c) @ n).max()) / r) if ball else 0.0
+        run = np.where(rho[k] > 1, 1 + np.hypot(rho[k] - 1, np.maximum(-h[k] / r - LEVEL, 0)), rho[k])      # how far off the rim along the skin: behind an eye on a turret the skin goes straight down, and all of its wall was drawn in and up as if it were the lip
+        s = lambda lo, hi: (lambda q: q * q * (3 - 2 * q))(np.clip((run - lo) / (hi - lo), 0, 1)); ball = e['shells'].get('dome'); rise = float((((np.asarray(ball['V'], float) - c) @ n).max()) / r) if ball else 0.0
         lean, crest, end = np.maximum(much * (mix(ORBIT_LEAN) - notch), 0.01), mix(ORBIT_CREST), mix(ORBIT_OUT); foot = _dome(1 - lean, rise) + ORBIT_SEAT; lip = np.maximum(much * mix(ORBIT_LIP), foot + 0.01)
-        out = (foot + (lip - foot) * s(1.0, crest)) * (1 - s(crest, end)) - much * mix(ORBIT_FOLD[:2]) * np.exp(-((rho[k] - ORBIT_FOLD[2]) / ORBIT_FOLD[3]) ** 2)
+        out = (foot + (lip - foot) * s(1.0, crest)) * (1 - s(crest, end)) - much * mix(ORBIT_FOLD[:2]) * np.exp(-((run - ORBIT_FOLD[2]) / ORBIT_FOLD[3]) ** 2)
         V[k] += r * (out[:, None] * n - (lean * (1 - s(1.0, end)))[:, None] * way); made[k] = True
-        if ball: o = k[rho[k] > 1.0]; V[o] += np.maximum(_over_ball(V[o], e) + ORBIT_SEAT * r - (V[o] - c) @ n, 0)[:, None] * n      # (where the skin falls away behind the eye the ball stood through its own lid: a cowfish's, whose eye is higher than the roof of its box)
+        if ball:                 # where the skin falls away behind the eye the ball stood through its own lid (a cowfish's, whose eye is higher than the roof of its box; the front of a squirrelfish's brow): it is laid over the ball there
+            on = rho[k] > 1.0 if wall is None else ~wall[k]; o = k[on]; z, foot = _over_ball(V[o], e); q = z + ORBIT_SEAT * r - (V[o] - c) @ n; q = np.maximum(q, 0)
+            V[o] += (q * q / (q + ORBIT_SEAT * r) * (1 - s(crest, end))[on])[:, None] * n
+            v = V[o] - c; low = foot[1] - v @ n; at = v - (v @ n)[:, None] * n; R = np.linalg.norm(at, axis=1)      # ... and what goes down beside the ball (a turret's wall) goes down outside its foot
+            V[o] += (np.maximum(foot[0] + ORBIT_SEAT * r - R, 0) * np.clip(low / (TURRET[0] * r) + 1, 0, 1) * np.exp(-(np.maximum(low, 0) / (TURRET[1] * r)) ** 2) / np.maximum(R, 1e-9))[:, None] * at
     return V, made
 
 
@@ -375,7 +383,8 @@ def build(C, V0, form, face):
         far = near_[0][:, 0]; w = inner[(far < LINING) & (V[inner][:, 0] < end)]; own = np.setdiff1d(edge, under); deep = np.minimum(0.5 * cKDTree(V[own if len(own) else edge]).query(V[w])[0], UNDER)      # (from the edges that lie open: the body's lip, tucked in under the cover, is itself under the skin. Counted too, it let the cover's lining lie a hair under the cover, and as the throat dropped it came through: a dark speck, snapper, 26 Dec)
         for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
     much = float(getattr(form, 'EY', {}).get('soft', 1.0)); eyed = np.zeros(len(V), bool)
-    if much > 0: V, eyed = orbit_skin(C, V, on_skin, much)
+    floor = np.zeros(len(V0)); floor[[v for r in C['openings']['eye_rings'] for v in r[-1]]] = 1
+    if much > 0: V, eyed = orbit_skin(C, V, on_skin, much, S @ floor > WALL)
     held = held | eyed; VN = vnormals(V, faces); m = np.where(on_skin & (~held | eyed))[0]; m = m[V[m, 0] < end + 0.05]
     fold = shade(V, VN, m, [faces[k] for k, t in enumerate(tags) if t in SKIN_TAGS], side)
     # the last row before a rim turns with the rim: a ridge, not a fold, and thinner than a texel (a comb of dashes behind the damsel's gill cover, 22 Dec):
