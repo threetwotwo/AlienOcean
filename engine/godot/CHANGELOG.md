@@ -2,8 +2,9 @@
 
 ## 0.6.0-dev (28 Dec 2026, animal stories thread): the far fish get their colours back; the first school she sees reads as fish
 - `adapters/godot/far_life.gd` 0.4.0: the simple far fish took the dark lining of the mouth and the gill slit (in the exports since 26 Dec) into its paint, so every far school was brown. Its paint now comes from the visible skin alone, felt over every face, and keeps its strength of colour. Fish of a group keep a length apart; a group keeps its distance from her by its outside, not its middle; a record may say how near she may come (`shy`).
-- `world_dress/calm_garden_far_life.json`: at her start 24 snappers of 0.34 m at rest in the gap (90 small ones before), on a longer round: they swim ahead of her into the garden and turn off over the open sand.
+- `world_dress/calm_garden_far_life.json`: at her start 22 snappers of 0.4 m in the gap (90 small ones before), nearer, on a longer round: they swim ahead of her into the garden and turn off over the open sand.
 - `sandboxes/grey_far/PASS.md` L9: a far fish as bright and as strongly coloured as the game's own.
+- For the new First Cave's trial, used by no place of the game yet: `core/m35_lives/hang.gd` + `blockout/blockout_hang.gd` (record "hang": sweepers that open round her and close behind her), `blockout/told_sim.gd` (the game's own fish moved by any mind that keeps plain arrays), `blockout/blockout_lamps.gd` 0.2.0 ("body": real flashlight fish, their lights worked by the mind), checks `tests/test_told_alone.gd`; `core/m35_lives/heap.gd`: a shark that comes in high no longer lies down folded.
 
 ## 0.6.0-dev (28 Dec 2026, garden picture thread): the calm garden's low rocks lie in the sand
 - What you will see and why: the project's CHANGELOG.md. Assets: `assets/world/calm_garden/ground_bank.glb` and, new, `ground_bank.sand` (store calm_garden_r17; `adapters/godot/scene_place.gd` reads it by itself, and rock then wears a band of sand unless its stone says `"veil": 0`, as the garden's do: rock level with the sand fades into it, with the band it wore a plaster cap).
