@@ -51,9 +51,9 @@ class Shrimp:
 
     # ---- the armour: cross sections are eggs, open below where the limbs come out
     @staticmethod
-    def egg(x, T, C, B, w, b, turn, grow=1., drop=1.):
+    def egg(x, T, C, B, w, b, turn, grow=1., drop=1., wedge=1.):
         """T top, C widest, B hem (x, z); b -1..1 across; turn = how far round the plate reaches (deg, 90 = the side)"""
-        a = np.abs(b) * np.deg2rad(turn); up = np.cos(a); full = np.cos(np.deg2rad(turn)); k = np.where(up < 0, up / min(full, -1e-3), 0.)[..., None]; P = np.where((up >= 0)[..., None], C + (T - C) * (np.abs(up) * (up * up + .01) ** -.04 * grow)[..., None], C + (B - C) * k * np.asarray(drop)[..., None]); y = w * np.sin(a) * (np.sin(a) ** 2 + .02) ** -.03 * grow
+        a = np.abs(b) * np.deg2rad(turn); up = np.cos(a); full = np.cos(np.deg2rad(turn)); k = np.where(up < 0, up / min(full, -1e-3), 0.)[..., None]; P = np.where((up >= 0)[..., None], C + (T - C) * (np.abs(up) * (up * up + .01) ** -.04 * grow)[..., None], C + (B - C) * k * np.asarray(drop)[..., None]); y = w * np.sin(a) * (np.sin(a) ** 2 + .02) ** -.03 * grow * np.where(up >= 0, (np.sin(a) ** 2 + 1e-6) ** ((np.asarray(wedge) - 1) / 2), 1.)
         return np.stack([P[..., 0], -np.sign(b) * y, P[..., 1]], -1)
     def carapace(s):
         c = s.r['carapace']; x = s.at(np.stack([c['x'], c['top']], -1)); h = s.at(np.stack([c['x'], c['hem']], -1)); X = x[:, 0]; T, H, W = CubicSpline(X, x[:, 1]), PchipInterpolator(X, h[:, 1]), PchipInterpolator(X, c['w']); f = A(c['front'], float); front = PchipInterpolator(f[:, 0], (s.o[0] - f[:, 1]) / s.k)
@@ -61,7 +61,7 @@ class Shrimp:
             q = np.abs(b); x = u * front(q) + (1 - u) * (-.03 * np.sin(np.pi * np.clip(q, 0, 1)) - .03 * q ** 3); t, h = T(x), H(x); m = lerp(t, h, c.get('widest', .52)); z = lambda v: np.stack([x, v], -1)
             groove = .018 * np.exp(-((x - lerp(.60, .86, q)) / .035) ** 2) * ss(q, .15, .3) * ss(q, .85, .65)      # the neck furrow, where head and chest shells grew together
             if 'fold' in c: d = q - (.60 - .10 * np.sin(np.pi * np.clip((x - .05) / .95, 0, 1))); groove = groove + c['fold'] * (np.exp(-(d / .028) ** 2) - .8 * np.exp(-((d + .060) / .040) ** 2)) * ss(x, .02, .15) * ss(u, .02, .12)      # the fold over the gills: a soft ledge from the feeler's root back along the flank, a furrow under it
-            return s.egg(x, z(t), z(m), z(h), W(x), b, c['round'], 1 + .012 * np.exp(-(u / .035) ** 2) - groove)
+            return s.egg(x, z(t), z(m), z(h), W(x), b, c['round'], 1 + .012 * np.exp(-(u / .035) ** 2) - groove, wedge=1 + (c.get('wedge', 1.) - 1) * ss(x, .12, .62))
         s.T, s.H, s.W, s.front = T, H, W, front; return mid
     def ring(s, i):
         d = s.r['tail']; g = d['rings'][i]; k = np.arange(len(d['top'])); T, B, W = CubicSpline(k, s.at(d['top'])), CubicSpline(k, s.at(d['hem'])), PchipInterpolator(k, d['w']); C = lambda x: lerp(T(x), B(x), .50); s.tT, s.tB, s.tC, s.tW = T, B, C, W; a, e = g['at']
@@ -79,7 +79,12 @@ class Shrimp:
         T, B, W = (A([q[j] for q in st], float) for j in range(3)); g = np.concatenate([[0], np.cumsum(np.maximum(np.linalg.norm(np.diff((T + B) / 2, axis=0), axis=1), .06))]); g /= g[-1]; fT, fB, fW = PchipInterpolator(g, T), PchipInterpolator(g, B), PchipInterpolator(g, W)
         def f(u, v):
             e = 2 / lerp(w.get('blunt', 2.9), 2.15, ss(u, .10, .34)); q = v * 2 * np.pi; c, n = np.cos(q), np.sin(q); c, n = np.sign(c) * np.abs(c) ** e, np.sign(n) * np.abs(n) ** e; end = np.sqrt(np.clip(1 - (1 - np.clip(u / .05, 0, 1)) ** 2, 0, 1)) * np.sqrt(np.clip(1 - (1 - np.clip((1 - u) / .06, 0, 1)) ** 2, 0, 1)); T, B = fT(u), fB(u); C = lerp(T, B, .5)
-            P = C + np.where((n >= 0)[..., None], (T - C) * n[..., None], (C - B) * n[..., None]) * end[..., None]; return np.stack([P[..., 0], fW(u) * c * end, P[..., 1]], -1)
+            P = C + np.where((n >= 0)[..., None], (T - C) * n[..., None], (C - B) * n[..., None]) * end[..., None]; X, Y, Z = P[..., 0], fW(u) * c * end * np.where(n > 0, np.abs(c) ** ((s.r['carapace'].get('wedge', 1.) - 1) * ss(P[..., 0], .12, .62)), 1.), P[..., 1]
+            if (X > 0).any():      # never through its own shell: at every height a little narrower than the wall there
+                xx = np.clip(X, 0, 1.04); th, hh = s.T(xx), s.H(xx); mm = lerp(th, hh, wid); cs = np.where(Z > mm, (Z - mm) / (th - mm), (mm - Z) / (mm - hh) * np.cos(a)); sn = np.sqrt(np.clip(1 - np.clip(cs, -1, 1) ** 2, 1e-4, 1)); most = s.W(xx) * sn * np.where(Z > mm, sn ** ((s.r['carapace'].get('wedge', 1.) - 1) * ss(xx, .12, .62)), 1.) * k; most = lerp(9., most, ss(X, .0, .06)); Y = Y * most / (np.abs(Y) ** 8 + most ** 8) ** .125
+            if w.get('face'):      # what a face has: a ridge down its middle under the feelers, a full cheek (the jaw) on either side, a fold round each
+                y_ = np.abs(Y); on = ss(u, .30, .16) * ss(X, .62, .74); X = X + w['face'] * on * (.55 * np.exp(-(Y / .020) ** 2) * ss(Z, 1.36, 1.44) * ss(Z, 1.70, 1.62) + np.exp(-((y_ - .088) / .042) ** 2 - ((Z - 1.36) / .11) ** 2) - .8 * np.exp(-((y_ - .040 - .16 * np.clip(1.58 - Z, 0, .3)) / .012) ** 2) * ss(Z, 1.18, 1.26) * ss(Z, 1.60, 1.54) - .7 * np.exp(-((y_ - .150 - .10 * np.clip(Z - 1.36, 0, .3)) / .016) ** 2) * ss(Z, 1.10, 1.2) * ss(Z, 1.66, 1.56))
+            return np.stack([X, Y, Z], -1)
         return f, [0.] + [float(np.interp(i, [q[3] for q in st if q[3]] , [g[j] for j, q in enumerate(st) if q[3]])) for i in range(6)]
 
     # ---- limbs: rows of stiff pieces, each slim at its root and widest just before the next joint, sliding into one another
@@ -119,7 +124,7 @@ class Shrimp:
         stat = [(x, float(lerp(s.T(x), s.H(x), .52)), float(s.W(x) * face(x)) * .84, float((s.T(x) - s.H(x)) * face(x)) * (.45 if x > .3 else .39) * fat) for x in hx] + [(*s.tC(i), float(s.tW(i)) * .80, float(np.linalg.norm(s.tT(i) - s.tB(i))) * (.44 if i > 2 else .39) * fat) for i in range(1, 7)]; stat = A(stat); cc = curve(np.stack([stat[:, 0], 0 * stat[:, 0], stat[:, 1]], -1)); tt = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(stat[:, :2], axis=0), axis=1))]); tt /= tt[-1]
         names = ['thorax'] + ['a%d' % i for i in range(1, 7)]; g = np.linspace(0, 1, 600); kn = [0.] + [g[np.argmin(np.linalg.norm(cc(g) - A(s.B[n][1]), axis=1))] for n in names[1:]]; add('core', tube(cc, PchipInterpolator(tt, stat[:, 2]), PchipInterpolator(tt, stat[:, 3]), (0, 0, 1), 2., (.05, .02)), 48, 26, (names, kn), 'core', thin=.3, dens=.45, clear=clear) if not gl else None
         for w in r.get('organs', []):      # what one sees through a body of glass: true bodies in it, so that they shift behind the shell as one goes round
-            if 'fill' in w: f_, kn_ = s.mass(w); add('organ' + w['name'], f_, int(w.get('rows', 60)), 30, (names, kn_), 'organ', thin=.8, clear='rod', soft='cloud', dens=.75, info=dict(what=w['name'])); continue
+            if 'fill' in w: f_, kn_ = s.mass(w); add('organ' + w['name'], f_, int(w.get('rows', 60)), int(w.get('round', 30)), (names, kn_), 'organ', thin=.8, clear='rod', soft='cloud', dens=.75, info=dict(what=w['name'])); continue
             c = curve(w['line']); lo = w.get('bone', 'thorax'); add('organ' + w['name'], tube(c, w['r'], w.get('tall') or [q_ * w.get('high', 1.) for q_ in w['r']], (0, 0, 1), 2., (.2, .2)), int(w.get('rows', 16)), 14, (names, [0.] + [float(np.clip((A(s.B[n][1])[0] - w['line'][0][0]) / (w['line'][-1][0] - w['line'][0][0] + 1e-9), 0, 1)) for n in names[1:]]) if w.get('long') else lo, 'organ', thin=.8, clear='rod', soft='cloud', dens=.6, info=dict(what=w['name']))
         add('carapace', sheet(car, lambda u, b: .013 + 0 * u, 14, 14, away=(chest[0] + .05, 0, chest[1])), 34, 64, 'thorax', 'carapace', thin=GLASS, dens=1.25, inner=.12 if not gl else .3, clear=clear, soft=gl)
         for i in range(6): add('ring%d' % (i + 1), sheet(rings[i], lambda u, b: .016 + 0 * u, 12, 10, away=P3(s.tC(i + .5))), (16, 22, 24, 20, 18, 18)[i], (40, 46, 46, 42, 38, 34)[i], 'a%d' % (i + 1), 'ring', thin=GLASS, dens=1.2, inner=.14 if not gl else .3, clear=clear, soft=gl, info=dict(i=i, at=r['tail']['rings'][i]['at'], lap=((r['tail']['rings'][i - 1]['at'][1] - r['tail']['rings'][i]['at'][0]) / (r['tail']['rings'][i]['at'][1] - r['tail']['rings'][i]['at'][0]) if i > (1 if r['tail'].get('second_over', True) else 0) else .115 if i == 0 else -1., .845 if i == 0 and r['tail'].get('second_over', True) else 2.)))
