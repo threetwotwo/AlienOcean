@@ -104,6 +104,11 @@ vec3 glow0(vec3 esun, vec3 esky, vec3 d, float L) { return w_glow_from(esun, esk
 
 global uniform vec4 water_glint0;        // x, z, radius m: where the surface has firm glints ("glints", adapters/godot/sun_map.gd); radius 0 = none named
 global uniform vec4 water_glint1;
+const float DISC_OVER = 3.0;
+vec3 w_window_top(vec3 c, float over) {      // light seen through the surface, in nits, no brighter on the picture than "top" x over (0 = as it falls)
+	if (water_window_top <= 0.0) return c;
+	float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)) * water_exposure, 1e-9), top = water_window_top * over; return c * top * (1.0 - exp(-l / top)) / l;
+}
 float glint_near(vec2 p, vec4 g) { return g.z > 0.0 ? 1.0 - smoothstep(0.4, 1.0, length(p - g.xy) / g.z) : 0.0; }
 
 void fragment() {
@@ -227,6 +232,9 @@ void fragment() {
 	// (with "under_pale" the sky in the window is one sky, as pale as it is low over the sea away from the sun: the bright horizon squeezed into the window's rim drew a thin light outline round each patch, like a hole; 2.2 times as bright, as that rim was: the glints live by it)
 	vec3 Ts = water_under_pale > 0.0 ? normalize(mix(Tn, normalize(vec3(-Ls.xy, 0.25)), clamp(water_under_pale, 0.0, 1.0)) + vec3(0.0, 0.0, 1e-4)) : Tn;
 	acc += tr * mix(sky_dome_nits(sea_gdt(Ts)) * (1.0 + 1.2 * clamp(water_under_pale, 0.0, 1.0)) * water_snell.x, obj_c, obj) * 1.776889;   // v8 lever: the window's sky x water_snell.x
+	// The eye set for the dark sand below cannot take in the bright low sky as well: the horizon squeezed into the window's rim burnt to a thin line round every patch, and the middle to one white
+	// sheet (28 Dec: golden hour, storm, moonlit night). It runs softly toward one top and keeps its own colour, so a gold sky stays gold; the sun or moon toward a top DISC_OVER times as high.
+	acc = w_window_top(acc, 1.0);
 	{   // v24: the sun through the facets, its disc widened by the facets' spread
 		float ang_i = sqrt(max(2.0 * (1.0 - dot(Tn, Ls)), 0.0));
 		float bl_i = max(max(sqrt(0.014 * max(S.z, 0.004)), 1.5 * fwidth(ang_i)), 2e-3);
@@ -235,8 +243,8 @@ void fragment() {
 		float up = step(0.0, water_sun_air.y);
 		// v8 lever (water_snell.y > 1): the disc also gets a soft halo 3x wider, so the sun reads as a bright disc, not a pin
 		float halo = max(water_snell.y - 1.0, 0.0);
-		acc += up * tok * tr * vec3(1.0, 0.97, 0.9) * (1.7689 * water_sun_lux / (6.2831853 * s2_i)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
-			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i)));
+		acc += w_window_top(up * tok * tr * vec3(1.0, 0.97, 0.9) * water_sun_in * (1.7689 * water_sun_lux / (6.2831853 * s2_i)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
+			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER);
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
@@ -374,9 +382,9 @@ void fragment() {
 			vec3 f_n = sea_gdt(normalize(vec3(-f_gr, 1.0)));
 			float z_h = max(water_y - f_h.z, 0.0), z_t = max(water_y - floor_top(f_in), 0.0);
 			float f_w = water_style > 0.5 && water_style < 1.5 ? 0.25 : 0.0;   // the rock's own light law (style_light wrap_k), so a wall and its image are lit alike
-			vec3 e_h = water_es0 * w_Td(z_h) * clamp((dot(f_n, water_sun_w) + f_w) / (1.0 + f_w), 0.0, 1.0) / max((water_sun_w.y + f_w) / (1.0 + f_w), 0.2)
+			vec3 e_h = water_es0 * water_sun_in * w_Td(z_h) * clamp((dot(f_n, water_sun_w) + f_w) / (1.0 + f_w), 0.0, 1.0) / max((water_sun_w.y + f_w) / (1.0 + f_w), 0.2)
 				+ PI * (reef_light_org.w > 0.5 ? w_fill_here(sea_gdt(f_h), f_n, z_h, 0.5 + 0.5 * f_n.y) * water_amb_ref : w_fill_at(z_h, 0.5 + 0.5 * f_n.y));
-			vec3 e_t = water_es0 * w_Td(z_t) + PI * w_fill_at(z_t, 1.0);
+			vec3 e_t = water_es0 * water_sun_in * w_Td(z_t) + PI * w_fill_at(z_t, 1.0);
 			fl = floor_light(f_in);
 			fl = fl.x >= 0.0 ? fl * min(e_h / max(e_t, vec3(1e-6)), vec3(1.0)) : floor_light(f_h.xy);
 		} else fl = floor_light(f_h.xy);

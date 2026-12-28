@@ -9,6 +9,14 @@
 - A ship throws twice as much as before (`SeaTouch.WILD`), nearly all white: the air tears it. Its drops and mist fly in the same wind as the sea's.
 - Stage: `tools/storm_lab.gd` (SEA, WIND, SPEED, CAM; YOUNG=0 = the table's sea). The ship floats by itself, the helm only holds course and speed.
 - Pass checks: ST1 to ST7 in `core/m40_splash/PASS.md`. Not measured: the speed on the Mac (ST5).
+## 0.6.0-dev (28 Dec 2026, film light thread): the sky moods from below
+- `water_sun_in` (world_root.gd `sun_in`): the colour of the sun's light in the water, seen from the picked afternoon (white from 40 degrees up, gold as it sinks; the moon's own by night). It goes with every `water_es0`: open water, haze, the sand's bounce, the surface's mirror, far fish, bubbles.
+- `world_dress/sky/moods.json` `"under"`: `ev` stops brighter or darker from below, `sun` how many times the sun's own share of the light in the water (an art gain: a sun 5 degrees up gives the water a tenth of what the sky does, and gold got lost in it), `sky` the colour its sky gives the water (rgb over the computed dome's), `top` the brightest the light seen through the surface may get on the picture, soft and keeping its colour (`w_window_top` in look/sea_under.gdshader; the sun or moon three times as high). Left out = as before.
+- A level's `"ev_dim"` (calm_garden 2.0): stops brighter by night, at dusk and in a storm under such a sky; dark corals close by need more than open water.
+- `tools/blockout/level_stills.gd`: a look may name a sky, `"mood": "golden_hour"`, and `"under": {}` for the same sky without its numbers.
+- `tools/blockout/piece_light.gd`: a grey rock piece in the world's own light: how much floor the sun reaches through its opening, and four pictures. No lamp, no beam by hand.
+- Test: `tests/test_mood_under.gd` U1 to U4.
+
 ## 0.6.0-dev (28 Dec 2026, bubbles thread): the splash follows her force, and what is thrown is clear water
 - What you will see: the harder she comes up, the higher she leaps and the bigger the water she throws: from a plain swim her head tops out .75 m over the water, with half jets 1.1 m, with her jets full 1.4 m. A slow rise still hardly breaks the water. Coming out, water runs off her and stands as a white collar round her legs; falling back in she throws it about as high as she fell, torn into sheets, clumps, drops and a breath of fine spray; it stays water until it is down again, falls as strings and drops, and leaves white on the sea for about seven seconds.
 - Root (her leap): `core/m02_motor/swimmer_locomotion.gd` aimed every breach at 5.8 m/s whatever she brought, and gave no push at all to one who came faster than 3.5 m/s, so the surface's spring caught her: with her jets on she leapt a third LOWER. Now her last kick (`BREACH_KICK`) adds to what she brings. From her plain swim nothing changes; Thalassa's own numbers (`thalassa_exact`) are untouched.

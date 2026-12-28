@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Golden hour, moonlit night and both storm skies, seen from below (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
+- What you will see: with the sun low the water turns warm and the rays gold; by moonlight sand and stones show again while most of the picture stays dark; no white patch overhead and no bright outlines round the waves. A sunny day looks as before. Blue hour stays a draft: its water has to glow more.
+- WHY: the sun's light went into the water white at every hour, and the eye set for dark sand cannot take in the bright low sky as well.
+- HOW: the light carries its colour into the water; each sky says in `"under"` how it is seen from below. Test: `tests/test_mood_under.gd`. Details in engine/godot/CHANGELOG.md.
+
 ## The clouds frame the sky: one line in each picture, uneven and wind-pulled, with thin see-through edges (28 Dec, clouds thread)
 - What you will see: in every sky mood but the storm the clouds are one family that frames the picture and leaves its middle open, each sky in its own way: fair day from both sides, golden hour with a high sheet and a low bank, blue hour only low and quiet, night with a dark cloud and a lit edge under the moon, rain with a heavy dark foot, after the storm a large one moving off. No round toy clouds: the wind pulls them out of shape and trails a few soft wisps off them. The sunny side is bright, the shade is violet and lets light through, low sun warms the side that looks at it. The storm is as it was. Nothing switches a mood on yet.
 - HOW: `tools/sky/grow_clouds.py`: a lead swell with others stepping down, then `stirred()` pulls the whole body out of round before it is baked (no cost in the game). `look/sky_map.glsl`: a thin outer skin (`dens`), wind threads on the lee side and foot only (`wisp`), heads so many metres wide, the glow of a low sun (`Lglow`). `world_dress/sky/moods.json`: each mood's near clouds stand on one line, few field clouds, and those far.
