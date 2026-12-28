@@ -16,7 +16,7 @@ const PANE_Z := -0.0045; const TEXT_Z := -0.012      # where the glass lies, and
 const INK := Color(0.78, 0.93, 0.90); const LIFE := Color(0.62, 1.0, 0.66); const OCHRE := Color(1.0, 0.66, 0.20); const PALE := Color(0.94, 0.97, 0.94)
 
 var c: SubCockpit; var half := Vector3(0.2, 0.11, 0.12); var range_ := WIDE; var near := {"m": INF, "at": Vector3.ZERO}      # the nearest thing: m from the hull, where (world)
-var _front: ShaderMaterial; var _sea: ShaderMaterial; var _toy: ShaderMaterial; var _dots: ShaderMaterial; var _in: Node3D; var _ship: MeshInstance3D; var _many: MultiMesh; var _round: ShaderMaterial; var _roof: ShaderMaterial; var _bands: Array[MeshInstance3D] = []; var gap := PackedFloat32Array(); var _arc := PackedFloat32Array(); var roof := 9.0; var _deep: Label3D; var _deep_is: Label3D; var _boost_is: Label3D; var _left: MeshInstance3D; var _all: MeshInstance3D; var _full := BOOST_S; var _cone: MeshInstance3D; 
+var _front: ShaderMaterial; var _sea: ShaderMaterial; var _toy: ShaderMaterial; var _dots: ShaderMaterial; var _in: Node3D; var _ship: MeshInstance3D; var _many: MultiMesh; var _round: ShaderMaterial; var _roof: ShaderMaterial; var _bands: Array[MeshInstance3D] = []; var gap := PackedFloat32Array(); var _arc := PackedFloat32Array(); var roof := 9.0; var _deep: Label3D; var _deep_is: Label3D; var _boost_is: Label3D; var _left: MeshInstance3D; var _all: MeshInstance3D; var _full := BOOST_S; 
 
 func setup(cockpit: SubCockpit, rec: Dictionary) -> void:
 	c = cockpit; name = "SmallSea"; transform = SubCockpit.lies(rec, 1); half = Vector3(float(rec.size[0]) * 0.5, float(rec.size[1]) * 0.5, rec.deep); _in = Node3D.new(); _in.top_level = true; add_child(_in)
@@ -31,8 +31,7 @@ func setup(cockpit: SubCockpit, rec: Dictionary) -> void:
 	var mm := MultiMeshInstance3D.new(); mm.multimesh = _many; mm.material_override = _dots; mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mm.custom_aabb = g.custom_aabb; _in.add_child(mm)
 	_round = mat.call("res://look/small_sea_near.gdshader"); _roof = mat.call("res://look/small_sea_near.gdshader"); _roof.set_shader_parameter("roof", 1.0); gap.resize(c.DIRS); gap.fill(c.ROOM); _arc = gap.duplicate()
 	for m: ShaderMaterial in [_round, _roof]: m.render_priority = 7; m.set_shader_parameter("wide", R); m.set_shader_parameter("stage", Vector2(half.x, half.y)); var b := put.call(_belt(), m, _in) as MeshInstance3D; b.custom_aabb = g.custom_aabb; _bands.append(b)
-	var fan := CylinderMesh.new(); fan.top_radius = 0.0; fan.bottom_radius = 0.5; fan.height = 1.0; fan.radial_segments = 12; fan.rings = 0; fan.cap_bottom = false; _cone = put.call(fan, mat.call("res://look/small_sea_gaze.gdshader"), _in); (_cone.material_override as ShaderMaterial).render_priority = 5
-	(_cone.material_override as ShaderMaterial).set_shader_parameter("stage", Vector2(half.x, half.y)); _toy.set_shader_parameter("stage", Vector2(half.x, half.y))
+	_toy.set_shader_parameter("stage", Vector2(half.x, half.y))
 	var word := func(at: Vector2, high: float, side: int, col: Color, t := "") -> Label3D:      # at: the foot of its letters; high: m of a capital letter
 		var l := Label3D.new(); var size := 96; var px := high / (size * CAP); l.font = c._font; l.font_size = size; l.pixel_size = px; l.outline_size = 0; l.shaded = false; l.horizontal_alignment = side as HorizontalAlignment; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; l.modulate = col; l.render_priority = 9; l.visibility_range_end = SubCockpit.NEAR; l.text = t
 		l.position = Vector3(at.x, at.y - c._font.get_descent(size) * px, TEXT_Z); add_child(l); return l
@@ -62,12 +61,12 @@ func _belt() -> ArrayMesh:      # one strip round the ship; its shader says wher
 static func _tinted(m: PrimitiveMesh, col: Color) -> ArrayMesh:      # COLOR = the root of the colour, a = its own shine
 	var a := m.get_mesh_arrays(); var k := PackedColorArray(); k.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()); k.fill(Color(sqrt(col.r), sqrt(col.g), sqrt(col.b), col.a)); a[Mesh.ARRAY_COLOR] = k; var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return o
 
-const HULL_ := Color(0.86, 0.97, 0.96, 0.12)
+const HULL_ := Color(0.26, 0.60, 1.00, 0.12)
 const OUTER := ["body", "tail", "pod_l", "pod_r", "lamp_l", "lamp_r"]      # what makes its outline; of the rest only specks would be left
-## The ship in small: the outer parts of its own far model in one piece, in metres; one pale light all over, whatever paint it wears outside, and the clear ball a dark one with a bright edge.
+## The ship in small: the outer parts of its own far model in one piece, in metres; one blue light all over, whatever paint it wears outside, and the clear ball a dark one with a bright edge.
 func wear(parts: Array) -> void:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var k := PackedColorArray(); var ix := PackedInt32Array()
-	var ball := SphereMesh.new(); ball.radius = 1.16; ball.height = 2.32; ball.radial_segments = 20; ball.rings = 10; var a := ball.get_mesh_arrays(); ix.append_array(a[Mesh.ARRAY_INDEX]); v.append_array(a[Mesh.ARRAY_VERTEX]); n.append_array(a[Mesh.ARRAY_NORMAL]); k.resize(v.size()); k.fill(Color(0.66, 0.96, 0.98, 0.0))
+	var ball := SphereMesh.new(); ball.radius = 1.16; ball.height = 2.32; ball.radial_segments = 20; ball.rings = 10; var a := ball.get_mesh_arrays(); ix.append_array(a[Mesh.ARRAY_INDEX]); v.append_array(a[Mesh.ARRAY_VERTEX]); n.append_array(a[Mesh.ARRAY_NORMAL]); k.resize(v.size()); k.fill(Color(0.30, 0.72, 1.00, 0.0))
 	for mi: MeshInstance3D in parts:
 		if not String(mi.name) in OUTER: continue
 		for q in mi.mesh.get_surface_count():
@@ -114,24 +113,23 @@ func draw() -> void:
 	var g := c.shine * lerpf(DIM, 1.0, c.lit); visible = g > 0.0; _in.visible = visible
 	if not visible: return
 	var v = c.v; var f: Transform3D = v.body.global_transform; var k := R / range_; var x := global_transform.orthonormalized(); _in.global_transform = Transform3D(Basis.IDENTITY, x * LOW); _turn = x.basis.inverse()
-	for m: ShaderMaterial in [_sea, _toy, _round, _roof, _cone.material_override]: m.set_shader_parameter("glow", g)
+	var rich := clampf(1.30 / maxf(v.game.world_root.env.adjustment_saturation, 0.5), 1.0, 1.6) if v.game != null and v.game.world_root != null and v.game.world_root.env != null else 1.0
+	for m: ShaderMaterial in [_sea, _toy, _round, _roof]: m.set_shader_parameter("glow", g); m.set_shader_parameter("rich", rich)
 	var pane := Projection(x.affine_inverse())
-	for m: ShaderMaterial in [_front, _sea, _toy, _round, _roof, _cone.material_override]: m.set_shader_parameter("pane", pane)
+	for m: ShaderMaterial in [_front, _sea, _toy, _round, _roof]: m.set_shader_parameter("pane", pane)
 	for m: ShaderMaterial in [_front, _sea]: m.set_shader_parameter("at", f.origin); m.set_shader_parameter("range", range_); m.set_shader_parameter("open", smoothstep(0.0, 1.0, c.open))
 	_round.set_shader_parameter("gap", _arc); var up_ := PackedFloat32Array(); up_.resize(c.DIRS); up_.fill(roof); _roof.set_shader_parameter("gap", up_)
 	for m: ShaderMaterial in [_round, _roof]: m.set_shader_parameter("turned", v.sub.yaw); m.set_shader_parameter("range", range_)
 	_bands[0].visible = _least_gap() < BELT; _bands[1].visible = roof < BELT
 	_sea.set_shader_parameter("turned", v.sub.yaw); _sea.set_shader_parameter("sonar", c.sonar)
 	_ship.transform = Transform3D(f.basis.scaled(Vector3.ONE * k), Vector3.ZERO); var n := 0; var w := 0.0016
-	for i in c.trail.size():      # where it came along, and where it is going: the next 3 s at this turn
-		var d: Vector3 = (c.trail[i] - f.origin) * k
-		if d.length() > k * 2.4 and _on(d): n = _dot(n, d, w * 0.75, INK * (0.15 + 0.55 * i / c.trail.size()))
+	# only where it is going, the next 3 s at this turn; what lies behind her is over
 	var p := Vector3.ZERO; var yaw: float = v.sub.yaw; var sp: float = v.sub.vel.length(); var up: float = v.sub.vel.y
 	if sp > 0.5:
 		var way: Vector3 = v.sub.vel / sp
-		for i in 12:
-			p += way * sp * 0.25; way = way.rotated(Vector3.UP, v.sub.yaw_rate * 0.25)
-			if p.length() > 2.6 and _on(p * k): n = _dot(n, p * k, w * (1.25 - 0.05 * i), PALE * (1.0 - 0.06 * i))
+		for i in 6:
+			p += way * sp * 0.5; way = way.rotated(Vector3.UP, v.sub.yaw_rate * 0.5)
+			if p.length() > 2.6 and _on(p * k): n = _dot(n, p * k, w * (1.25 - 0.10 * i), PALE * (1.0 - 0.12 * i))
 	for q in c.found:      # what the sonar met
 		var a = v.game.actors.get_actor(q.id)
 		if a == null: continue
@@ -140,10 +138,6 @@ func draw() -> void:
 	for q in v.doors: n = _dot(n, _fit((q.at - f.origin) * k), w * 2.6, OCHRE)
 	for a in v.game.actors.near(v.sub.pos, 400.0, ["companion", "vessel"], v.id): n = _dot(n, _fit((a.pos - f.origin) * k), w * 2.2, PALE)
 	_many.visible_instance_count = n
-	var e: Dictionary = c.feed; _cone.visible = not e.is_empty() and e.lit > 0.0
-	if _cone.visible:      # where Atlas looks: his picture on her left comes from there
-		var o: Vector3 = (e.eye.origin - f.origin) * k; _cone.visible = _on(o)
-		var l := 0.055; var wide := 2.0 * l * tan(deg_to_rad(e.wide) * 0.5); var b: Basis = (e.eye as Transform3D).basis.orthonormalized(); _cone.transform = Transform3D(Basis(b.x * wide, b.z * l, -b.y * wide), o - b.z * l * 0.5)
 	_deep.modulate = Color(PALE.r * g, PALE.g * g, PALE.b * g, 0.92); _deep_is.modulate = Color(INK.r * g, INK.g * g, INK.b * g, 0.62)
 	var full := clampf(v.sub.boost / 100.0, 0.0, 1.0); var seen := 1.0 - smoothstep(BOOST_S - 0.5, BOOST_S, _full); _boost_is.visible = seen > 0.0; _all.visible = _boost_is.visible; _left.visible = _all.visible      # what is left of the boost: only while some of it is gone
 	if seen > 0.0: _boost_is.modulate = Color(INK.r * g, INK.g * g, INK.b * g, 0.62 * seen); var from := Vector3(-half.x + 0.0905, half.y - 0.0520, TEXT_Z); _all.transform = Transform3D(Basis.from_scale(Vector3(0.056, 0.0008, 1.0)), from + Vector3(0.028, 0, 0)); _left.transform = Transform3D(Basis.from_scale(Vector3(maxf(0.056 * full, 1e-4), 0.0048, 1.0)), from + Vector3(0.028 * full, 0.0024, 0.0004))

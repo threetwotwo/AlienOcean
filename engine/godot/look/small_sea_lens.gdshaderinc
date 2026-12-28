@@ -1,6 +1,8 @@
 // THE RIGHT DISPLAY IS A WINDOW (28 Dec 2026, thread "Design and build the ships"): the small sea reaches further back than its case is deep. Every point is drawn nearer along the line to her eye, so that it stands where it stood and yet fits
 // into the case: she sees twice as far ahead of the ship as the case alone would show, and looking round it still has depth.
 uniform mat4 pane;      // the world seen in the display's own axes (right, up, to her eye); 0 = the pane of glass
+uniform float rich = 1.0;      // how much stronger its colours are made: at dusk the whole picture loses colour (world_root.gd night_desat), a light one looks straight into does not
+vec3 own_colour(vec3 c) { return max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, rich), vec3(0.0)); }
 uniform vec2 stage = vec2(0.205, 0.114);      // half as wide, half as high
 const float DEEP = 0.075;      // m behind the glass where the furthest ends
 vec3 into_case(vec3 w, vec3 eye) {

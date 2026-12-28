@@ -14,7 +14,7 @@ var k := 0.0; var drawn := 0      # how much of the screen is his; pictures draw
 var _vp: SubViewport; var _cam: Camera3D; var _sun: DirectionalLight3D; var _world = null
 
 func setup(world_root) -> void:
-	name = "AtlasLens"; _world = world_root; _vp = SubViewport.new(); _vp.size = SHAPE; _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; _vp.positional_shadow_atlas_size = 0
+	name = "AtlasLens"; _world = world_root; _vp = SubViewport.new(); _vp.size = SHAPE; _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; _vp.positional_shadow_atlas_size = 256      # (empty, but the ship's lamps need it to shine: vessel_rig.gd _lamp_picture)
 	_vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA; _vp.mesh_lod_threshold = 3.0      # (no msaa_3d: with it most of what he sees was not drawn at all, only the water before it; cloud Vulkan, 26 Dec)
 	_cam = Camera3D.new(); _vp.add_child(_cam); add_child(_vp)
 	_sun = DirectionalLight3D.new(); _sun.name = "LensSun"; _sun.shadow_enabled = false; _sun.light_bake_mode = Light3D.BAKE_DISABLED; _sun.layers = 1 << (SUN_LAYER - 1); _sun.visible = false; add_child(_sun)
@@ -24,7 +24,8 @@ func picture() -> Texture2D: return _vp.get_texture()
 ## For a display of its own: feed = Atlas.feed(); in_view = false while the display itself is outside her picture. Then no picture is drawn, and the last one stands.
 ## 8 a second at most, never in two pictures of hers one after the other (limits of the speed thread, 28 Dec 2026: 3 ms a picture, 25 ms a second, half a million triangles).
 const SHAPE := Vector2i(400, 222); const RATE := 7.5
-var _since := 1.0; var _frame := -9
+var _since := 1.0; var _frame := -9; var mark := Vector4(0.5, 0.5, 0.1, 0.0)      # what he looks at, in the picture as it was drawn (look/atlas_sight.gdshaderinc)
+const Feed := preload("res://core/m39_companion/atlas_feed.gd")
 func show_feed(dt: float, feed: Dictionary, in_view := true) -> void:
 	k = feed.lit; _since += dt
 	if not feed.live or not in_view:
@@ -32,7 +33,7 @@ func show_feed(dt: float, feed: Dictionary, in_view := true) -> void:
 		if _sun.visible and _since > 0.1: _off()
 		return
 	if _since < 1.0 / RATE - 0.001 or Engine.get_process_frames() - _frame < 2: return
-	_since = 0.0; _frame = Engine.get_process_frames(); looks = _cam; _cam.global_transform = (feed.eye as Transform3D).orthonormalized(); _light(); _angle(feed.wide); _reef(feed.wide); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
+	_since = 0.0; _frame = Engine.get_process_frames(); looks = _cam; _cam.global_transform = (feed.eye as Transform3D).orthonormalized(); _light(); _angle(feed.wide); _reef(feed.wide); mark = Feed.mark(feed, _cam.global_transform, feed.wide, Vector2(SHAPE)) if feed.has("marks") else mark; _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
 
 ## What stands round him is chosen for him: the reef's corals for his place, the sand in pieces (SandTiles reads `at`), no spray.
 static var at := Vector3.INF

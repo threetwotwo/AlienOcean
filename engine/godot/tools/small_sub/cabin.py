@@ -90,7 +90,7 @@ def stage(P): a,b,c=_ax(P[:,0],np.abs(P[:,1]),P[:,2],SCREEN); return (bed(b,c)<.
 ROW=-SCR[1]-.050      # how far under a display's middle its controls lie: close under it, so that a hand on lever or stick covers none of them
 def face(b,s=1,c=ROW):      # the dashboard's skin where she sees it at b, c of a display (s: 1 left, -1 right): the place and the way out of it
     x,y,z=facing(SCREEN,EYE); E=np.array(EYE); d=np.array(SCREEN)+b*y+c*z-E; d/=np.linalg.norm(d); t=np.arange(.3,1.2,.0005); k=int(np.argmax(dash(*(E[:,None]+d[:,None]*t))<0)); p=E+d*t[k]; g=np.array([float(dash(*(p+e))-dash(*(p-e))) for e in np.eye(3)*.002]); m=np.array([1,s,1]); return p*m,g/np.linalg.norm(g)*m
-KEYS=dict(call=(-.079,1),lamps=(-.158,1),sonar=(-.058,-1),watch=(-.146,-1))      # her four controls, in the roll under the displays, a hand's width apart: Atlas and the lamps for the left hand, the sonar and the quiet watch for the right one
+KEYS=dict(call=(-.079,1),lamps=(-.161,1),sonar=(-.058,-1),watch=(-.146,-1))      # her four controls, in the roll under the displays, a hand's width apart: Atlas and the lamps for the left hand, the sonar and the quiet watch for the right one
 def out(p):      # the way out of the dashboard's skin at p
     g=np.array([float(dash(*(p+e))-dash(*(p-e))) for e in np.eye(3)*.003]); return g/np.linalg.norm(g)
 def thread(n=90,lim=41,over=0.):      # where the line of light runs: on the base's inner side, a hand under its edge, from one display to the other; places on the skin and the way out of it; over: so far over it

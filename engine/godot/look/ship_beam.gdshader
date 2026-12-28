@@ -5,25 +5,26 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, depth_test_disabled, cull_front, shadows_disabled, fog_disabled;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
-uniform float lit = 0.0; uniform float strength = 0.10;
+uniform float lit = 0.0; uniform float strength = 0.80;
 uniform vec3 colour = vec3(1.0, 0.60, 0.28);
 uniform float core = 0.32;      // the tangent of the core's half angle
 uniform float reach = 13.0;      // m
 const float LENS = 0.12;      // m, the glass it starts from
 const vec3 TAKES = vec3(0.30, 0.075, 0.060);      // 1/m the water takes of red, green, blue: the beam starts warm and ends green
 varying vec3 at_; varying vec3 eye_;
-void vertex() { float z_ = -VERTEX.z * reach; VERTEX = vec3(VERTEX.xy * (LENS + core * 1.7 * z_), -z_); at_ = VERTEX; eye_ = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; }
+void vertex() { float z_ = -VERTEX.z * reach; VERTEX = vec3(VERTEX.xy * 1.75 * (LENS + core * z_), -z_); at_ = VERTEX; eye_ = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; }
 void fragment() {
 	vec3 d = at_ - eye_; float till = length(d); d /= till;
 	vec4 q = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0); float stands = length(q.xyz / q.w); till = min(till, stands);
-	// where the line of sight comes nearest to the lamp's axis: most of the light is there, so the steps are laid close round it
-	float from = 0.0; vec3 sum = vec3(0.0); vec2 e = eye_.xy, v = d.xy; float mid = clamp(-dot(e, v) / max(dot(v, v), 1e-4), 0.0, till);
-	const int N = 10; float was = 0.0;
-	for (int i = 1; i <= N; i++) {
-		float s = float(i) / float(N), t = s * s * till; float m = 0.5 * (was + t), step_ = t - was; was = t;
-		vec3 p = eye_ + d * m; float z = -p.z; if (z < 0.02) continue;
-		float w = LENS + core * z, r = length(p.xy) / w; float disc = exp(-1.6 * r * r) + 0.16 * exp(-0.55 * r * r); disc *= 1.0 - smoothstep(1.25, 1.7, r);      // a bright core, a little light round it
-		sum += disc * step_ / (1.0 + 9.0 * core * core * z * z) * exp(-TAKES * (z + m)) * (1.0 - smoothstep(0.6, 1.0, z / reach));
+	// only the piece of the line that lies inside the cone is summed: where it goes in and out (the cone's point lies a little behind the glass)
+	float k = core * 1.7, k2 = k * k; vec3 o = eye_ - vec3(0.0, 0.0, LENS / core); float a = dot(d.xy, d.xy) - k2 * d.z * d.z, b = dot(o.xy, d.xy) - k2 * o.z * d.z, c = dot(o.xy, o.xy) - k2 * o.z * o.z, h = b * b - a * c; float from = 0.0;
+	if (h > 0.0) { h = sqrt(h); float t1 = (-b - h) / a, t2 = (-b + h) / a; float lo = min(t1, t2), hi = max(t1, t2); if (a > 0.0) { from = max(from, lo); till = min(till, hi); } else if (d.z < 0.0) from = max(from, hi); else till = min(till, lo); } else if (a > 0.0) discard;
+	if (abs(d.z) > 1e-4) { float g = (-0.02 - eye_.z) / d.z; if (d.z < 0.0) from = max(from, g); else till = min(till, g); }      // nothing behind the glass
+	const int N = 8; vec3 sum = vec3(0.0); float jolt = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))), run = till - from; if (run <= 0.0) discard;      // (each dot of the picture starts a little further on: eight steps would show as eight rings)
+	for (int i = 0; i < N; i++) {
+		float s0 = (float(i) + jolt) / float(N), m = from + s0 * run; vec3 p = eye_ + d * m; float z = -p.z;
+		float w = LENS + core * z, r = length(p.xy) / w; float disc = exp(-1.6 * r * r) + 0.16 * exp(-0.55 * r * r); disc *= 1.0 - smoothstep(1.15, 1.65, r);      // a bright core, a little light round it
+		sum += disc * run / float(N) / (1.0 + 9.0 * core * core * z * z) * exp(-TAKES * (z + m)) * (1.0 - smoothstep(0.6, 1.0, z / reach));
 	}
 	ALBEDO = colour * sum * lit * strength;
 }

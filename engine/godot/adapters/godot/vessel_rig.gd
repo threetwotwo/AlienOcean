@@ -119,7 +119,7 @@ func _hold_level(dt: float) -> void:
 	_held_at = sub.pos; cradle.step(dt, frame().basis, sub.yaw, Basis(Vector3.UP, -sub.yaw) * (velocity - _gained)); _gained = velocity
 var _dock: Node3D = null; var _held_at := Vector3.INF; var _turns := {}      # the wheels that turn the ball: name -> the wheel in each of the three weights
 var _rooms: Array[Node3D] = []      # what is drawn of the ball and all that is in it, one for each weight of the model
-const ROOM := ["room", "plug", "flap", "charm", "keepsake", "line", "stick_l", "stick_r", "rest_l", "rest_r", "key_call", "key_lamps", "key_sonar", "key_watch", "on_call", "on_lamps", "on_sonar", "on_watch"]
+const ROOM := ["room", "plug", "flap", "charm", "keepsake", "line", "stick_l", "stick_r", "rest_l", "rest_r", "key_call", "key_lamps", "key_sonar", "key_watch", "on_call", "on_lamps", "on_beam", "on_sonar", "on_watch"]
 func _level(part := 1.0) -> void:      # part: how far from the last tick but one to the last
 	var b := body.global_transform.basis.orthonormalized(); var f := _x0.interpolate_with(_x1, part).basis.inverse() * -b.z      # (as it waits the drawn hull sways and turns a little by itself, and the ball with it)
 	var to := b.inverse() * Basis(Vector3.UP, atan2(-f.x, -f.z)) * cradle.ball(part)
@@ -320,7 +320,7 @@ func _grip(want: bool, dt: float) -> void:
 			_part[c.hold].position = to * (way * float(c.reach))
 	if mats.has("line"):
 		var sat := _perch() == "sits"; var shows := cockpit.shine * lerpf(0.5, 1.0, cockpit.lit)      # the thread of light round a key: what it does goes on. Atlas's blinks while he is on his way and stays while he sits
-		for q in [["on_sonar", shows * 0.9 if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 if sat else shows * 0.9 * mind.ask], ["on_lamps", 1.5 * _switch], ["on_watch", cockpit.glow * 0.5 * watch]]: (mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", q[1])
+		for q in [["on_sonar", shows * 0.9 if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 if sat else shows * 0.9 * mind.ask], ["on_lamps", 1.5 * _switch], ["on_beam", 1.2 * _switch], ["on_watch", cockpit.glow * 0.5 * watch]]: (mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", q[1])
 		(mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(lerpf(0.55, 1.0, cockpit.lit), 0.8, watch), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring()); (mats.line as ShaderMaterial).set_shader_parameter("quiet", watch)
 		if mats.has("halo"): (mats.halo as ShaderMaterial).set_shader_parameter("glow", (mats.line as ShaderMaterial).get_shader_parameter("glow")); (mats.halo as ShaderMaterial).set_shader_parameter("near", (mats.line as ShaderMaterial).get_shader_parameter("near")); (mats.halo as ShaderMaterial).set_shader_parameter("quiet", watch)
 var _lever_0 := {}; var _thrown := 1.0      # where the lamps' lever stands: 0 down, 1 up
@@ -398,8 +398,15 @@ func hang(mesh: Mesh, skin: Material = null, hole := Vector3.ZERO, grams := 20.0
 	return true
 
 ## The two lamps (core/m09_vessel/ship_lamps.gd): each a bright core in a soft round of warmer light, the glow they draw in the water, and the specks that cross them.
-var optics = Lamps.new(); var _rims: Array[SpotLight3D] = []; var _beam := ShaderMaterial.new(); var _specks: MultiMeshInstance3D; var _ahead := 12.0; var _ahead_t := 0.0
-const CORE_K := 0.72; const RIM_K := 0.42      # of LAMP_SEEN: the core at its widest, and the light round it
+var optics = Lamps.new(); var _beam := ShaderMaterial.new(); var _specks: MultiMeshInstance3D; var _ahead := 12.0; var _ahead_t := 0.0
+const CORE_K := 1.35      # of LAMP_SEEN: the core at its widest
+## The picture both lamps throw (ship_lamps.gd disc). Godot throws a light's picture only if that light also keeps a map of shadows (it finds the place in the picture with the map's own matrix), so the lamps have one that nothing is drawn into:
+## no layer casts in it and it darkens nothing. A viewport whose lamps shall shine needs room for such a map (positional_shadow_atlas_size over 0): without it they give no light at all there.
+static func _lamp_picture() -> ImageTexture:
+	var n := 256; var im := Image.create(n, n, false, Image.FORMAT_RGB8); var g := RandomNumberGenerator.new(); g.seed = 4
+	for y in n:
+		for x in n: var c: Vector3 = Lamps.disc(Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5).length() / (n * 0.5)); var s := Color(c.x, c.y, c.z).linear_to_srgb(); var d := (g.randf() - 0.5) / 255.0 if c.y > 0.0 else 0.0; im.set_pixel(x, y, Color(s.r + d, s.g + d, s.b + d))      # (half a step of noise: 256 steps alone would show as rings in the dark)
+	im.generate_mipmaps(); return ImageTexture.create_from_image(im)
 const SPECKS := 420
 func _cone() -> ArrayMesh:      # radius 1, length 1, its end closed; look/ship_beam.gdshader gives it its size
 	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 20
@@ -413,12 +420,12 @@ func _make_specks() -> void:
 	for i in SPECKS: m.set_instance_transform(i, Transform3D.IDENTITY); m.set_instance_custom_data(i, Color(g.randf(), g.randf(), g.randf(), g.randf()))
 	_specks = MultiMeshInstance3D.new(); _specks.multimesh = m; _specks.top_level = true; _specks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _specks.custom_aabb = AABB(Vector3.ONE * -7.0, Vector3.ONE * 14.0)
 	var sm := ShaderMaterial.new(); sm.shader = load("res://look/lamp_specks.gdshader"); sm.render_priority = 3; _specks.material_override = sm; _specks.visible = false; add_child(_specks)
-## ten times a second, while they shine: how far away is what they shine at?
+## ten times a second, while they shine: how far away is what they shine at? Along the axis, and along the lower part of the core: over open ground the axis goes on for ever, and the light lies on the sand long before
 func _look_ahead(dt: float) -> void:
 	_ahead_t -= dt
 	if _ahead_t > 0.0: return
-	_ahead_t = 0.1; var f := frame(); var from := f * Vector3(0, float(rec.lamps[0][1]), float(rec.lamps[0][2]) - 0.6); var way := f.basis * (Basis.from_euler(Vector3(moves.lamp, moves.pan, 0)) * Vector3.FORWARD); var h: Dictionary = _wq.ray(from, from + way * 30.0)
-	_ahead = from.distance_to(h.position) if not h.is_empty() else 30.0
+	_ahead_t = 0.1; var f := frame(); var from := f * Vector3(0, float(rec.lamps[0][1]), float(rec.lamps[0][2]) - 0.6); var way := f.basis * (Basis.from_euler(Vector3(moves.lamp, moves.pan, 0)) * Vector3.FORWARD); _ahead = 30.0
+	for low: float in [0.0, 0.15]: var h: Dictionary = _wq.ray(from, from + (way + Vector3.DOWN * low).normalized() * 30.0); _ahead = minf(_ahead, from.distance_to(h.position) if not h.is_empty() else 30.0)
 
 var _shone := []      # what its lights were last set by
 ## how dark it is round the ship, 0 the sunlit shallows, 1 dusk, night, the deep or under rock. ex: the picture's exposure (by day under .0003, from dusk over .01), deep: m under the surface, sky: how much open sky stands over her (sky_share.gd, only in places with a roof)
@@ -438,8 +445,7 @@ func _shine() -> void:
 	var most: float = LAMP_SEEN * ease_lamps(_high) * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var core: Color = optics.core_colour(); var ways := []; var ats := []; var deg: float = optics.core_deg()
 	for i in _lamps.size():
 		var l := _lamps[i]; var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); var at := ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); var to := Vector3(moves.lamp, moves.pan + optics.toe * signf(ax.x), 0)
-		for q: SpotLight3D in [l, _rims[i]]: q.visible = _lit > 0.0; q.position = at; q.rotation = to
-		l.light_color = core; l.spot_angle = deg; l.light_intensity_lumens = most * CORE_K * optics.core_k(); _rims[i].light_color = optics.rim_colour(); _rims[i].light_intensity_lumens = most * RIM_K
+		l.visible = _lit > 0.0; l.position = at; l.rotation = to; l.light_color = core; l.spot_angle = optics.all_deg(); l.light_intensity_lumens = most * CORE_K * optics.core_k()
 		var g := body.global_transform * Transform3D(Basis.from_euler(to), at); ats.append(g.origin); ways.append(-g.basis.z.normalized())
 	var shown := _lit * maxf(dark, 0.10); var c := core.srgb_to_linear(); var t := tan(deg_to_rad(deg)); _specks.visible = shown > 0.02 and _cam_w > 0.0
 	for q in [["lit", shown], ["colour", Vector3(c.r, c.g, c.b)], ["core", t]]: _beam.set_shader_parameter(q[0], q[1]); (_specks.material_override as ShaderMaterial).set_shader_parameter(q[0], q[1])
@@ -647,16 +653,17 @@ func _draw_model() -> bool:
 	var film := func(edge: float, sky: float, power: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); m.set_shader_parameter("power", power); m.render_priority = 2; return m      # after the underwater view (0), which repaints the whole screen
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "bubble": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
 	var ha := ShaderMaterial.new(); ha.shader = load("res://look/sub_halo.gdshader"); ha.render_priority = 5; mats.halo = ha      # after the big dome, which paints over what light was drawn before it
-	for k in ["line", "on_call", "on_lamps", "on_sonar", "on_watch", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); lm.set_shader_parameter("quiet", 1.0 if k == "on_watch" else 0.0); lm.set_shader_parameter("own", {"on_lamps": Color(1.0, 0.90, 0.68), "on_watch": Color(1.0, 0.66, 0.20)}.get(k, Color.BLACK)); mats[k] = lm
+	for k in ["line", "on_call", "on_lamps", "on_beam", "on_sonar", "on_watch", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); lm.set_shader_parameter("quiet", 1.0 if k == "on_watch" else 0.0); lm.set_shader_parameter("sign", 1.0 if k in ["on_beam", "on_watch"] else 0.0); lm.set_shader_parameter("own", {"on_lamps": Color(1.0, 0.84, 0.56), "on_beam": Color(1.0, 0.76, 0.40), "on_watch": Color(1.0, 0.66, 0.20)}.get(k, Color.BLACK)); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
 	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
 	var within := ShaderMaterial.new(); within.shader = load("res://look/ship_ball_within.gdshader"); within.render_priority = 2; ball.next_pass = within
 	_skin(mats.hull, 0); mats.hull1 = shell.call(0.0); _skin(mats.hull1, 1); mats.hull2 = shell.call(0.0); _skin(mats.hull2, 2)
 	(mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("face_of", Projection(SubCockpit.lies(rec.screens, 0).affine_inverse())); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
+	var thrown := _lamp_picture()
 	for q in rec.lamps:
+		# (spot_angle_attenuation: near 0 = even up to the edge, the picture does the rest; high = all of it in the middle. Measured, 28 Dec: 40 left a tenth of the light)
 		# the lens spreads its light evenly over the sand from 2 m to 20 m, as a car's headlamp does (spot_attenuation below 0); a bare lamp leaves the sand below plain white and the way ahead black
-		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.spot_range = 30.0; l.spot_attenuation = -1.0; l.spot_angle = Lamps.WIDE; l.spot_angle_attenuation = 0.9; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
-		var o := l.duplicate() as SpotLight3D; o.spot_angle = Lamps.SPILL; o.spot_angle_attenuation = 1.3; o.light_specular = 0.0; body.add_child(o); _rims.append(o)
+		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.spot_range = 30.0; l.spot_attenuation = -1.0; l.spot_angle_attenuation = 0.01; l.light_projector = thrown; l.shadow_enabled = true; l.shadow_caster_mask = 0; l.shadow_opacity = 0.0; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
 	var glow := func(at: Vector3, c: Color, far: float) -> OmniLight3D: var l := OmniLight3D.new(); l.position = at; l.light_color = c; l.omni_range = far; l.omni_attenuation = 1.2; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 40.0; l.distance_fade_length = 15.0; return l
 	_cabin = glow.call(Vector3(0, 0.93, 0.50), Color(1.0, 0.60, 0.20), 2.6); body.add_child(_cabin)
 	_beam.shader = load("res://look/ship_beam.gdshader"); _beam.render_priority = 3; var cone := _cone()

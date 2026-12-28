@@ -290,7 +290,6 @@ func _judge() -> void:
 			ok(absf(k.depth - (v.sub.config.surface_y - v.sub.pos.y)) < 0.01, n + ": depth %.1f m" % k.depth)
 			ok(absf(k.ring[0] - 5.0 - v.sub.pos.z) < 0.4 and k.ring[6] > 7.9 and k.ring[18] > 7.9, n + ": the ring closes in ahead (%.2f m) and is wide at both sides (%.1f, %.1f)" % [k.ring[0], k.ring[6], k.ring[18]])
 			var ids: Array = k.found.map(func(q): return q.id); ok("near one" in ids and not "far one" in ids, n + ": the sonar finds what lives near, not what is out of its reach")
-			ok(k.trail.size() > 0, n + ": the way behind her is kept")
 			var shell := BoxMesh.new(); shell.size = Vector3(0.060, 0.065, 0.030); var big := BoxMesh.new(); big.size = Vector3(0.11, 0.065, 0.03); var hole := Vector3(0, 0.0325, 0)      # what she found hangs where today's shell hung, by its hole; what is too large is refused
 			var no: bool = v.hang(big); var yes: bool = v.hang(shell, null, hole, 60.0); var old: bool = v._keep[0].visible; var o_: MeshInstance3D = v._found.get_child(0) if v._found != null else null; var there: Vector3 = v._found.transform * (o_.position + hole) if o_ != null else Vector3.ZERO; var bead: Vector3 = v._keep[0].transform * (Vector3.DOWN * v.BEAD)
 			ok(yes and not no and not old and there.distance_to(bead) < 0.02, n + ": another shell hangs on the thread by its hole (%.0f mm off), one that is too large is refused" % (there.distance_to(bead) * 1000.0)); v.hang(null); ok(v._keep[0].visible and v._found == null, n + ": and the first one can come back")

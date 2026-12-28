@@ -1,6 +1,6 @@
 // HOW NEAR THE ROCK IS, all round the small ship, as a car shows it when it parks (28 Dec 2026, Gary: "Instead of showing a big number 2.0 m try to indicate it visually via the hologram. Do it how smart cars do"; thread "Design and build the ships").
-// Curved bands lie round it at the height of her lap, STEP m apart and true to scale, so that a band lights just before the rock it speaks of. Nothing is drawn while a side is free; on a side that is not, the band where the rock begins is bright and the
-// ones between it and the hull are faint: they are the room that is left. Far off pale gold, nearer orange, at the end red, and it beats when the hull is about to touch. roof 1: the same as rings over the ship, for what hangs above it.
+// A curved line lies round it at the height of her lap, true to scale, just before the rock it speaks of. Nothing is drawn while a side is free; on a side that is not, one line shines where the rock begins, and the dark
+// between it and the hull is the room that is left (faint bands lay there at first; Gary: "More minimal"). Far off pale gold, nearer orange, at the end red, and it beats when the hull is about to touch. roof 1: the same as rings over the ship, for what hangs above it.
 // UV: x once round from ahead clockwise, y 0 at the hull .. 1 where the last band ends.
 shader_type spatial;
 render_mode blend_add, unshaded, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
@@ -17,10 +17,10 @@ void vertex() {
 }
 vec3 warm(float d) { vec3 c = mix(vec3(1.0, 0.30, 0.02), vec3(1.0, 0.66, 0.22), smoothstep(1.4, 3.2, d)); return mix(vec3(1.0, 0.045, 0.012), c, smoothstep(0.5, 1.5, d)); }
 void fragment() {
-	float x = at_.x; int i = int(floor(x)) % 24; float f = smoothstep(0.0, 1.0, fract(x)), d = mix(gap[i], gap[(i + 1) % 24], f), n = floor(at_.y / STEP), in_ = fract(at_.y / STEP);
-	float fw = max(fwidth(at_.y / STEP), 1e-5), bar = clamp((min(in_ - 0.10, 0.80 - in_)) / fw + 0.5, 0.0, 1.0);      // the band, with free room between it and the next
-	float e = 0.10, here = smoothstep(n * STEP - e, n * STEP + e, d) * (1.0 - smoothstep((n + 1.0) * STEP - e, (n + 1.0) * STEP + e, d)); if (n < 0.5) here = 1.0 - smoothstep(STEP - e, STEP + e, d); here *= 1.0 - smoothstep(0.9, 1.8, abs(gap[i] - gap[(i + 1) % 24]));      // where a rock ends the arc ends with it, it does not climb down band by band
-	float room = step((n + 1.0) * STEP, d) * (1.0 - smoothstep(STEP * BANDS - 0.6, STEP * BANDS, d)), beat = d < 0.45 ? 0.72 + 0.28 * cos(TIME * 14.0) : 1.0;
+	float x = at_.x; int i = int(floor(x)) % 24; float f = fract(x), g = 1.0 - f, d = (min(gap[(i + 23) % 24], 4.6) * g * g * g + min(gap[i], 4.6) * (3.0 * f * f * f - 6.0 * f * f + 4.0) + min(gap[(i + 1) % 24], 4.6) * (3.0 * g * g * g - 6.0 * g * g + 4.0) + min(gap[(i + 2) % 24], 4.6) * f * f * f) / 6.0;      // a soft curve through what it feels, 24 ways round
+	float in_ = d - at_.y, fw = max(fwidth(in_), 1e-5), bar = clamp(min(in_ - 0.06, 0.52 - in_) / fw + 0.5, 0.0, 1.0); if (d < 0.52) bar = clamp((0.46 - at_.y) / fw + 0.5, 0.0, 1.0);      // one line, half a metre wide, that lies along the rock just before it
+	float here = 1.0 - smoothstep(3.0, 3.8, d);      // where the rock ends it bends away and fades
+	float beat = d < 0.45 ? 0.72 + 0.28 * cos(TIME * 14.0) : 1.0;
 	vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; vec2 p = on_pane(w, INV_VIEW_MATRIX[3].xyz); float seen = smoothstep(-0.002, -0.020, pane_edge(p, 0.052));
-	ALBEDO = warm(d) * (here * beat * mix(1.25, 0.80, smoothstep(0.8, 4.0, d)) + 0.075 * room) * bar * seen * glow;      // unshaded = already in the camera's units
+	ALBEDO = own_colour(warm(d)) * here * beat * mix(1.25, 0.60, smoothstep(0.8, 4.0, d)) * bar * seen * glow;      // unshaded = already in the camera's units
 }

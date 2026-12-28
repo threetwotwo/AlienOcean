@@ -21,7 +21,7 @@ const INK := Color("efe6d2"); const SOFT := Color("a59c86"); const LINE := Color
 var v = null
 var ring := PackedFloat32Array()      # m of free water beyond the hull, DIRS ways round, from ahead clockwise
 var depth := 0.0; var under := 60.0; var over := ROOM; var glow := 0.0; var open := 0.0; var knock := 0.0; var lit := 1.0
-var trail := PackedVector3Array(); var found := []      # where it came along; what the sonar met: {pos, r, age}
+var found := []      # what the sonar met: {pos, r, age}
 var sonar := -1.0      # m the sonar's ring has gone; below 0 = none out
 var quiet := 0.0; var shine := 0.0      # the quiet watch puts the displays out; how bright they are then
 var card := []; var _card := 0.0      # what the sub tells who climbs in: [key, word]; s it has stood there
@@ -65,11 +65,10 @@ func step(dt: float, on: bool) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var f: Transform3D = v.frame(); var top: float = v.sub.config.surface_y; depth = maxf(top - f.origin.y, 0.0) if top < 1e5 else 0.0; under = v.room_below()
 	shine = glow * (1.0 - smoothstep(0.0, 0.7, quiet)); _see(dt, on and quiet < 0.7)
-	if glow <= 0.0: trail.clear(); found.clear(); sonar = -1.0; _card = 0.0; return
+	if glow <= 0.0: found.clear(); sonar = -1.0; _card = 0.0; return
 	_feel_floor(f.origin); _feel_ring(v.cabin()); _listen(dt, f.origin)
 	_up.exclude = v._wq.exclude; _up.from = f.origin + Vector3.UP * TOP; _up.to = _up.from + Vector3.UP * ROOM; var roof := get_world_3d().direct_space_state.intersect_ray(_up); over = (roof.position as Vector3).y - _up.from.y if not roof.is_empty() else ROOM
-	knock = maxf(knock * exp(-2.2 * dt), clampf(v.sub.shake * 2.5, 0.0, 1.0)); var here := f.origin
-	if trail.is_empty() or trail[-1].distance_to(here) > 1.6: trail.append(here); if trail.size() > 40: trail.remove_at(0)
+	knock = maxf(knock * exp(-2.2 * dt), clampf(v.sub.shake * 2.5, 0.0, 1.0))
 	var least := _least()
 	if under < LOW: least = under
 	_calm = 0.0 if least < CLOSE or knock > 0.05 or sonar >= 0.0 or not found.is_empty() or open < 1.0 else _calm + dt
@@ -94,7 +93,7 @@ func _see(dt: float, on: bool) -> void:
 		lens = AtlasLens.new(); add_child(lens); lens.setup(v.game.world_root); _mat.set_shader_parameter("seen", lens.picture())
 	var cam := get_viewport().get_camera_3d(); var at := _screen.global_position
 	lens.show_feed(dt, feed if not feed.is_empty() else {"lit": 0.0, "live": false}, cam != null and cam.is_position_in_frustum(at) and cam.global_position.distance_to(at) < NEAR and _screen.global_basis.z.dot(cam.global_position - at) > 0.0)
-	_mat.set_shader_parameter("iris", smoothstep(0.0, 1.0, lens.k)); _mat.set_shader_parameter("shut", float(feed.get("shut", 0.0)))
+	_mat.set_shader_parameter("iris", smoothstep(0.0, 1.0, lens.k)); _mat.set_shader_parameter("mark", lens.mark); _mat.set_shader_parameter("shut", float(feed.get("shut", 0.0)))
 	var m := float(feed.get("far", -1.0)); _far.visible = m >= 0.0 and lens.k > 0.5 and shine > 0.0 and (card.is_empty() or _card > CARD)
 	if _far.visible: var t := _m(m); _far.modulate = Color(INK.r * shine, INK.g * shine, INK.b * shine, 1.0); _far.outline_modulate = Color(0, 0.02, 0.025, 0.7); if t != _far.text: _far.text = t
 func _least() -> float:

@@ -8,11 +8,11 @@
 ## step(dt, on, ahead): on = 0 .. 1 what is asked for, ahead = m from the lamps to what they shine at (30 = nothing there)
 extends RefCounted
 const WARMS := 0.55; const COOLS := 0.80      # s from cold to full, and back
-const FULL_K := 3250.0; const COLD_K := 1500.0      # kelvin: a halogen lamp; a wire that only just glows
-const RIM_K := 2500.0      # what falls round the core comes from the rim of the lens and is warmer: thick glass parts the colours
+const FULL_K := 3000.0; const COLD_K := 1500.0      # kelvin: a halogen lamp; a wire that only just glows
+const RIM_K := 2350.0      # what falls round the core comes from the rim of the lens and is warmer
 const NEAR := 3.5; const FAR := 20.0; const SLIDES := 0.30      # m: from here on wide, from there on long; s for half the way
-const WIDE := 25.0; const LONG := 11.0      # degrees from the core's middle to its edge
-const SPILL := 40.0      # the same for the soft light round it
+const WIDE := 27.0; const LONG := 13.0      # degrees from the core's middle to its edge
+const SPILL := 2.2      # how much wider all its light goes than its core (as a tangent), wide or long
 const APART := 1.8; const TOE := 0.20      # m from the ship's middle to a lamp; rad a lamp turns in at most
 var heat := 0.0; var focus := 0.4; var toe := 0.0; var fault := ""
 
@@ -27,8 +27,15 @@ func light() -> float: return pow(heat, 3.0)
 func core_deg() -> float: return lerpf(WIDE, LONG, focus)
 ## how bright the core's middle is against a wide one. In truth it is the square of the angles' ratio (5 times); so much would burn pale sand, and an eye that gets used to it sees less than that
 func core_k() -> float: return lerpf(1.0, 2.4, focus)
+## where all its light ends, degrees from the middle: what it throws is one picture (disc), and the lens makes it larger or smaller
+func all_deg() -> float: return rad_to_deg(atan(SPILL * tan(deg_to_rad(core_deg()))))
+## the picture a lamp throws, linear light, red green blue; r = how far from its middle, 1 = where it ends. A core, soft at its edge, in a wide soft round. Two things of a real lens: the round is warmer than the core, and thick glass bends
+## blue more than red, so the core ends a little earlier in blue than in red: a warm seam. It comes to nothing smoothly: a light that ends at a slope draws a hard line on pale sand, however weak it is there
+static func disc(r: float) -> Vector3:
+	var o := Vector3.ZERO; var warm := kelvin(RIM_K).srgb_to_linear(); var full := kelvin(FULL_K).srgb_to_linear()
+	for i in 3: var q: float = r * SPILL / [1.05, 1.0, 0.94][i]; o[i] = (0.84 * exp(-pow(q / 0.86, 2.6)) + 0.16 * exp(-pow(q / 1.25, 2.0)) * warm[i] / full[i]) * (1.0 - smoothstep(0.70, 1.0, r))
+	return o
 func core_colour() -> Color: return kelvin(lerpf(COLD_K, FULL_K, heat))
-func rim_colour() -> Color: return kelvin(lerpf(COLD_K, RIM_K, heat))
 
 ## the colour of a glowing body, brightest part = 1 (Tanner Helland's fit to the black body's colours, good from 1,000 to 6,600 K)
 static func kelvin(k: float) -> Color:
