@@ -1,7 +1,7 @@
 ## Girl film 1.0.0 (25 Dec 2026): the player's girl, close and large, in the game's own water and light over plain sand: the quick look at her body, skirt, hair and
 ## face while she moves. Loads in about a minute. The place she belongs in is filmed with tools/game_film.gd or the place's own tools.
 ##   SCENE=still   she hangs in her made pose (no motion): CAMS="front,side,back,q,face,top" views of her
-##   SCENE=swim    the player's stick swims her: glide, turn, climb, dive, sprint, stop (22 s); the camera swims along. CAM=side|q|front|back|face, CAM=game the player's own camera
+##   SCENE=swim    the player's stick swims her: glide, turn, climb, dive, sprint, stop (22 s); the camera swims along. CAM=side|q|front|back|face|hands, CAM=game the player's own camera
 ##   SCENE=off     she sinks to the sand and rests on her hands, at 15 s the player looks TURN degrees to the left (minus: right), at 17.5 s she swims off that way: FROM=16 TO=19.8
 ##                 OPEN=1 the same hanging in open water; HOLD=1 the camera stays where it stood when she sets off
 ## AO_GIRL_BODY=girl (this tool's own default)  OUT=dir  W=1280 HH=720  FROM=0 TO=22 seconds  EVERY=1 save every n-th frame  HOURS=11
@@ -14,7 +14,7 @@ const DEEP := 6.0
 const VIEWS := {
 	"swim": [Vector3(-2.7, 1.45, -1.7), Vector3(0, 0.85, 0), 38.0], "swimside": [Vector3(3.2, 1.1, 0), Vector3(0, 0.80, 0), 38.0], "under": [Vector3(1.9, -0.6, -1.9), Vector3(0, 0.80, 0), 40.0], "behind": [Vector3(0.9, 1.9, 2.8), Vector3(0, 0.80, 0), 38.0],      # from (her frame: x her right, z behind her), to, field of view
 	"front": [Vector3(0.1, 0.95, -3.0), Vector3(0, 0.82, 0), 34.0], "side": [Vector3(3.0, 0.95, 0), Vector3(0, 0.82, 0), 34.0], "back": [Vector3(0.6, 1.5, 2.9), Vector3(0, 0.82, 0), 34.0],
-	"q": [Vector3(-1.9, 1.15, -2.3), Vector3(0, 0.82, 0), 34.0], "face": [Vector3(-0.35, 1.45, -1.05), Vector3(0, 1.42, 0), 30.0], "top": [Vector3(-0.8, 2.7, 1.5), Vector3(0, 0.95, 0), 34.0], "above": [Vector3(0, 3.6, 1.6), Vector3(0, 0.82, 0), 38.0]}      # above: does not turn with her
+	"q": [Vector3(-1.9, 1.15, -2.3), Vector3(0, 0.82, 0), 34.0], "hands": [Vector3(-0.35, 1.38, -1.5), Vector3(0, 1.05, 0), 34.0], "face": [Vector3(-0.35, 1.45, -1.05), Vector3(0, 1.42, 0), 30.0], "top": [Vector3(-0.8, 2.7, 1.5), Vector3(0, 0.95, 0), 34.0], "above": [Vector3(0, 3.6, 1.6), Vector3(0, 0.82, 0), 38.0]}      # above: does not turn with her
 
 var wr: WorldRoot; var cam: Camera3D; var rig: ActorRig; var water
 var t := 0.0; var frame := 0; var n := 0; var ci := -1; var wait := 40

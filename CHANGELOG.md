@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hands and fingers work on the water (28 Dec, girl's body thread; Gary on the arm sweep: "Her hands and fingers also need to do something when sculling. Right now they are limp")
+- What you will see: hanging in the water she lays her palms down on it, tilts them to their way like a blade (thumb down on the way out, little finger down on the way in) and turns them over at each end; her fingers are long, open as the hand turns over and close to a shallow cup as it presses. Turning from rest, her hand is set back and fanned for the catch, closes and leads as it presses, flicks through at the end and opens again. Before, both hands hung behind their wrists with one half closed fist.
+- NOW (`core/m04_body/hand_water.gd`): turns the hand about its wrist, 0.14 s ahead of where the arm will be going, and tells the fingers (`hand_rig.gd`) how far to bend, fan and cup; they follow one after another as before. The wrist, the arm and her speed stay as they were. Near the sand the hand lies calmer, so it is set down as before. `AO_GIRL_HANDS_WORK=0` = before.
+- Built from how swimmers scull, no recorded clip that the game may use was found: plans/girl_body/turn_scull_dec27/SOURCES.md.
+- Checks: `tests/test_girl_weight.gd` G9 (palm down, tilt between out and in, wrists that do not hang or trail, fingers long and opening), planted fault `AO_GIRL_HANDS_WORK=0`; G8 now measures the drawn hand. Body test at 60 Hz: B91c, red until now, is green; B91d keeps one red. Clipping counted on her drawn skin, eight turns and hovering: hands never in suit or head.
+
 ## The First Cave's films show the roof's shade again (28 Dec, god rays thread; Gary on the film of her air under the roof: "God rays. I thought that was fixed?")
 - What you will see: nothing new in the game, it always had this right. In films of the cave the roof is dark and clean, thin rays stand only under its openings; films of 25 to 27 Dec had white beams in front of the roof and turquoise light all over.
 - CAUSE: to save time the cave's film tool hides what is over 30 m from the bed, and with it hid the surface that `rock_shade.gd` draws its picture with (60 m up the beam). That picture stayed empty, so no rock cut the beams. Now it leaves the helpers' own passes alone (`tests/test_cave_noon.gd` `_only_the_cave`).
