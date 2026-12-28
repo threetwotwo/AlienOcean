@@ -40,9 +40,10 @@ void vertex() {
 				vec2 c = VERTEX.xy * 2.0, o = sd * c.x * wide + up * c.y * tall; vp.xy += o; v_q = vec4(c.x, c.y * tall / wide, p.y + (INV_VIEW_MATRIX * vec4(o, 0.0, 0.0)).y - level, 0.0);
 				vec3 way = normalize(p - CAMERA_POSITION_WORLD), L = normalize(water_sun_air), lv = (VIEW_MATRIX * vec4(L, 0.0)).xyz, sky = sp_sky(), mid = sp_light(way, -0.75 * L + vec3(0.0, 0.3, 0.0), sky), sunny = sp_light(way, L, sky);
 				v_a = vec4(mid * water_exposure, al); v_c = vec4((sunny - mid) * water_exposure, many * sqrt(clamp(wide / r, 1.0, 9.0)) * DROP / max(DROP, 2.2 * px));      // (as it draws apart its lumps break into more and finer drops; from afar its drops are drawn in handfuls, two pixels and more: it stays a cloud of grains, never cotton)
+				v_a.a *= 1.0 - (clot ? 0.97 : 0.85) * smoothstep(0.8, 2.2, q.r) * smoothstep(10.0, 45.0, z);      // (a ship's, seen from a ship's length away: grains drawn one by one were popcorn. What one sees there is the white breath, look/splash_mist)
 			 v_d = vec3(dot(lv.xy, sd), dot(lv.xy, up), clot ? r / wide : 1.0);
 				v_b2 = vec2(wide, clot ? smoothstep(1.5, 4.0, DROP / px) : smoothstep(1.2, 2.6, r / px)); v_b = vec4(clot ? -tall / wide : tall / wide, float(sp_mix(s + u) & 4095u), clot ? clamp(0.04 + 3.1 * max(t - 0.08, 0.0) / max(1.0, sqrt(q.r / 0.3)) + 0.42 * h2 * h2 + (off ? 0.42 : 0.0) + (q.kind > 0.5 && q.kind < 1.5 ? 0.10 : q.kind > 2.5 && q.kind < 3.5 ? 0.25 : 0.0), 0.0, off || q.r > 0.6 ? 0.90 : 1.06) : h5, px / wide);      // (white water holds together for a fifth of a second, then it is drops: a lump that flies on whole is cotton)
-				v_g = vec3(clot ? (off ? 1.0 : smoothstep(0.08, 0.30, h2 + 0.25 * (h4 - 0.5) + 0.70 * (f - 0.50))) : 1.0, up); POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);      // (what leads is clear, whole water; what stays low is beaten white)
+				v_g = vec3(clot ? (off ? 1.0 : smoothstep(0.08, 0.30, h2 + 0.25 * (h4 - 0.5) + 0.70 * (f - 0.50) - 0.40 * smoothstep(0.6, 2.0, q.r))) : 1.0, up); POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);      // (what leads is clear, whole water; what stays low is beaten white; a ship's is nearly all white: the air tears it)
 			}
 		}
 	}
