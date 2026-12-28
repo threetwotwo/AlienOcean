@@ -11,7 +11,7 @@ const PASSES := 0.34             # and on the curve between two places
 const SEES := 7.0                # m: farther off he lets it wait
 const LEFT := 3.4                # m: she has gone on while he shows it: he comes after her
 const LONG := 1.6                # m: longer animals he can't take in from so near; they wait for a way of their own
-const PROUD := 5.5               # s he still shows it to her once it is formed: it swims a lap and then streams back into his eye (adapters/godot/atlas_light.gd LAP_AT, HOME_AT)
+const PROUD := 6.1               # s he still shows it to her once it is formed: it swims a lap and then streams back into his eye (adapters/godot/atlas_light.gd LAP_AT, HOME_AT)
 const TRY := 0.8; const AGAIN := 9.0      # s between two looks for a place; s after a broken one
 const FOLLOWS := 0.9             # m he goes along when the animal drifts on during the scan
 
