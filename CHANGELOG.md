@@ -4,6 +4,41 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A fish opens its mouth for the cleaner shrimp as a muscle moves it (28 Dec, feeding thread)
+- What you will see: a fish that hangs still for its cleaner parts its mouth and gill covers over a good second and a half (Gary: "Open slower", on a first try of half a second), and shuts them a little quicker. Before, they stood wide open from one picture to the next, and snapped shut if it was let go early.
+- WHY: the held-open mouth was the one part of a mood that did not go through the springs that move the rest of the face (`fish/acting.gd` face()). It had been so since the moods came; the wider mouth for the cleaner (#873) made the jump large enough for S48 to catch. #871 and #877 do not touch it.
+- HOW: `fish/acting.gd` OPENS, OPENS_OUT, for every fish. Both ESTIMATE. The limit in S48 is as it was.
+- Test: `tests/test_school.gd` S48 also has a fish called again, let go and frightened half way; the opening may go no quicker than a calm fish breathes. The old code moves .8 in one picture there, the new .030.
+
+## Crabs and shrimps move each in its own way (28 Dec, crab and shrimp movement thread; Gary's card: "Yes, put it in")
+- What you will see: at the coral trees the cleaner shrimp rocks and calls, combs its feelers, picks, and claps its tail to flee; the boxer crab dashes sideways, waves and boxes; the harlequin pair lift their great claws like shields and pull at their star with both hands. In the calm garden the clear shrimp's claws truly touch the fish it cleans. None of them is ever completely still.
+- "Careful of clipping of body parts especially harlequin": the limbs feel each other and the ground. The harlequin cut into itself in every look before, now in 5 of 320, under 3 mm.
+- `engine/godot/fish/SHELL_WAYS.md` has the method, sources and pass numbers. `AO_SHELL_WAYS=0` = as before. Not timed on the Mac.
+
+## Golden hour, moonlit night and both storm skies, seen from below (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
+- What you will see: with the sun low the water turns warm and the rays gold; by moonlight sand and stones show again while most of the picture stays dark; no white patch overhead and no bright outlines round the waves. A sunny day looks as before. Blue hour stays a draft: its water has to glow more.
+- WHY: the sun's light went into the water white at every hour, and the eye set for dark sand cannot take in the bright low sky as well.
+- HOW: the light carries its colour into the water; each sky says in `"under"` how it is seen from below. Test: `tests/test_mood_under.gd`. Details in engine/godot/CHANGELOG.md.
+
+## The clouds frame the sky: one line in each picture, uneven and wind-pulled, with thin see-through edges (28 Dec, clouds thread)
+- What you will see: in every sky mood but the storm the clouds are one family that frames the picture and leaves its middle open, each sky in its own way: fair day from both sides, golden hour with a high sheet and a low bank, blue hour only low and quiet, night with a dark cloud and a lit edge under the moon, rain with a heavy dark foot, after the storm a large one moving off. No round toy clouds: the wind pulls them out of shape and trails a few soft wisps off them. The sunny side is bright, the shade is violet and lets light through, low sun warms the side that looks at it. The storm is as it was. Nothing switches a mood on yet.
+- HOW: `tools/sky/grow_clouds.py`: a lead swell with others stepping down, then `stirred()` pulls the whole body out of round before it is baked (no cost in the game). `look/sky_map.glsl`: a thin outer skin (`dens`), wind threads on the lee side and foot only (`wisp`), heads so many metres wide, the glow of a low sun (`Lglow`). `world_dress/sky/moods.json`: each mood's near clouds stand on one line, few field clouds, and those far.
+## The squirrelfish's fins let the water through (28 Dec, fish maker thread; Gary: "Fish fins. They should be somewhat see through yes, for some species", card "Yes, both")
+- What you will see: the squirrelfish in the calm garden has clear side and belly fins with fine soft rays, as the living ones have. Until now they were solid orange paddles. Its body, face and eyes are as they were.
+- WHY its fins needed their own numbers: the maker's cure of this morning made clear fins come out clear, but this fish's rays were as solid as before in a web of glass, so the side fin looked like a contour map. The web is a little denser and the rays much softer now (record `sargocentron_spiniferum`, side fins .45 / .56, belly fins .48 / .58). Check that pair on every fish with clear fins.
+- Pack `sargocentron_spiniferum_nemo` r3_dec28 supersedes r2_dec28.
+- Still rough: a small zigzag at the belly fin's tip, a purple notch on the gill cover. What shows through a fin is the water's colour, not the coral behind it.
+
+## Her hips join her arms and legs (28 Dec, girl's body thread; Gary on her feet: "Looks better. Also what about the torso and especially hips that connect things together")
+- What you will see: her hips swim too. After each big kick they ride up and lean to one side, after the next to the other, and her legs follow. Going sideways and hanging still, her hip line tips one way and her shoulders the other, so one flank gets short and the other long. Going backwards her whole hips roll with her legs. Swimming straight up, her head stays upright.
+- HOW FAR: swimming ahead her hips roll by 62 degrees to and fro (15 before, a front crawl swimmer 50 to 60) and her whole body goes along by 9 to each side; the first version bent her waist only and could not be seen from the game's camera. In the game on Gary's card "Yes, put them in" (28 Dec 11:11Z).
+- ROOT 1: a leg swung from hips that stood still. Seen from the front, shoulders and hips were two level lines (swimming ahead they tipped against each other by 1 degree and turned by 8; a front crawl swimmer turns about 34).
+- ROOT 2: going backwards her two hip joints rolled by 25 degrees INSIDE hips that did not move: each leg slid 3.5 cm up and down in her trousers. The joints sit in the bone now, and the bone rolls.
+- ROOT 3: climbing, her head tipped aside by up to 29 degrees: the angle of her look was divided by next to nothing there, so a look one degree aside read as 22 (`body_rig.gd` g_side, g_bank).
+- NOW: `core/m04_body/hip_lead.gd`, after `foot_water.gd`: the legs pull at her hips, the arms at her shoulders, the waist lies between, each answers the other, her head keeps its look, every bone its length. Off: `AO_GIRL_HIPS=0`.
+- Checks: new `tests/test_girl_hips.gd` (tip, turn, hip with its leg, no two strokes on one side, head upright, no bone stretched, legs seated in the hips), planted fault `AO_GIRL_HIPS=0`. Body test on her body at 60 Hz: only B91d keeps its one old red. Her other tests pass.
+- Sources: plans/girl_body/turn_scull_dec27/SOURCES.md, "HER TORSO AND HIPS".
+
 ## Her shoulders and upper arms hold their shape; softer light on her hair (28 Dec, girl's look thread; Gary: "Make her do some poses with arms flailing about , elbows bent to see what needs fixing", "the shoulder bicep area seems off"; his cards: "Yes, but without the ring", "Yes, put it in")
 - What you will see: a raised, turned or bent arm keeps a round, padded shoulder; nothing is wrung thin or caves in. Her sleeves are widest at the upper arm and a little slimmer towards the wrist. The knitted panel stays under each arm only, and its ribs run calm when she reaches. Her straps lie beside the collar, no longer through it. The two loose belt ends on her pack lie on her jacket. Her hair is the same chunky locks in a softer, a little deeper light.
 - WHY the arms looked off: her whole arm turned in one joint. When it turned about itself the sleeve was wrung like a cloth, down to a third of its girth. Five hidden bones in each arm share the turn now (`tools/girl_light/suit_fine/arm_bones.py`, `girl_model.gd` _arms); 86 % or more stays in twelve extreme poses.
@@ -11,6 +46,7 @@ day the milestone was reached.
 - New stress test: `COURSE=flail` in `tools/girl_clip_dump.gd` takes her arms up, out, behind, across, round like a windmill, elbows bent hard.
 - Clipping, millimetres of cut that show in a pose: swimming 1260 to 1209, jumping 1807 to 1702, the stress test 1383 to 1325. Loose belt ends in swimming: up to 12 mm deep, now under 2.
 - Not in this: in the game `suit_room.gd` still keeps her arms lower and wider than they need to be; the swimming thread has been told.
+
 
 ## The canyon wall's sharp edges are worn round (28 Dec, rock thread; Gary: "some parts of the rock including the broken one at the foot are too sharp angular")
 - What you will see: at the way through beside the gap the fallen blocks are worn boulders, no wedge any more, and the wall's edges and ledges are soft. The outline, the way through, the porous pillar and the blocks' places are as before. The moss is grown again on the new shape.

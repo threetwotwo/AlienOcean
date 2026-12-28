@@ -30,7 +30,7 @@ const SIDE_PAD := 1.0
 const OUT_HS := 2.0
 const OUT_PAD := 0.25
 static var cull_out := OS.get_environment("AO_SEA_CULL") != "0"   # 0 = always drawn, as before 0.4.0
-static var WARM := 3                    # so many frames both undersides are drawn, one over the other: their programs are built while the level loads, not in the middle of a swim
+static var WARM := 6                    # so many frames both undersides are drawn, one over the other, half of them in the whole program and half in the short one (_wear): all are built while the level loads, not in the middle of a swim (the first frame's lights are not yet the later ones', so one each is too few)
 var _drawn := 0
 var _under: ShaderMaterial         # the underside drawn now
 var _side := 9                     # 9 not picked yet, 0 both, 1 top side only (eye high above), -1 underside only (eye deep below)
@@ -44,6 +44,8 @@ func _init() -> void:
 	under_mat = ShaderMaterial.new(); under_mat.shader = under_program(1)
 	under_map_mat = ShaderMaterial.new(); under_map_mat.shader = under_program(2)
 	top_mat = ShaderMaterial.new(); top_mat.shader = load("res://look/sea_top.gdshader")
+	for m in [under_mat, under_map_mat, top_mat]: SeaTouch.join(m)      # each has a second program, worn while a body breaks the surface
+	if WARM > 0: SeaTouch.wear(true)
 	# after the underwater view's full-screen quad (it copies the opaque screen back when the eye is above the water).
 	# The underside too (0.2.0): it reads the scene behind it (a body above the water, seen through Snell's window), so it
 	# is drawn in the transparent pass and adds the eye's own water path itself, over the quad's
@@ -75,6 +77,7 @@ static func globals() -> void:
 	if _globals_done: return
 	_globals_done = true
 	RenderingServer.global_shader_parameter_add(&"sea_eye_wave", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	SeaTouch.declare_globals()
 	RenderingServer.global_shader_parameter_add(&"sea_god", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1.0, 0.0, 0.0, 0.0))
 
 func _process(_dt: float) -> void:
@@ -106,7 +109,12 @@ func _pick_sides() -> void:
 		if dy > clear: want = 1
 		elif dy < -clear: want = -1
 	if mesh_instance.visible == out: mesh_instance.visible = not out
-	if _drawn < WARM: _drawn += 1; if _drawn < WARM: return
+	if _drawn < 2 * WARM:      # first with touched water (SeaTouch), then as the game wears them; each time the whole program, then the short one
+		_drawn += 1
+		if _drawn == WARM + 1: SeaTouch.wear(false)
+		_wear((_drawn - 1) % WARM >= WARM / 2)
+		if _drawn < 2 * WARM: return
+	_wear(HazeProgram.open_water(level, cam, _open))
 	var under := under_mat if mirror != null and SeaMirror.shown else under_map_mat
 	if want == _side and under == _under: return
 	_side = want; _under = under
@@ -114,11 +122,18 @@ func _pick_sides() -> void:
 	mesh_instance.material_override = top_mat if want == 1 else under
 
 ## the underside's program: 1 = mirrors the mirror camera's picture, 2 = the floor map alone
-static func under_program(from: int) -> Shader:
-	if not _programs.has(from):
-		var sh := Shader.new(); sh.code = (load("res://look/sea_under.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_FROM %d" % from)
-		sh.set_meta("made_from", "res://look/sea_under.gdshader"); _programs[from] = sh
-	return _programs[from]
+## 28 Dec 2026: each of the two also without the deep's unified water and without a place's light grid, where neither is needed (HazeProgram.open_water: the garden, the lagoon)
+var _open := false
+func _wear(open: bool) -> void:
+	if open == _open or under_mat.shader != SeaTouch.coat(under_program(1, _open)): return      # (a test's own shader stays)
+	_open = open; under_mat.shader = SeaTouch.coat(under_program(1, open)); under_map_mat.shader = SeaTouch.coat(under_program(2, open))
+
+static func under_program(from: int, open := false) -> Shader:
+	var key := from + (10 if open else 0)
+	if not _programs.has(key):
+		var sh := Shader.new(); sh.code = (load("res://look/sea_under.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_FROM %d" % from + ("\n#define HAZE_SHALLOW\n#define PLACE_OPEN" if open else ""))
+		sh.set_meta("made_from", "res://look/sea_under.gdshader"); _programs[key] = sh
+	return _programs[key]
 static var _programs := {}
 
 ## Can no ray of the camera's picture reach the sea? True when the eye and everything it frames out to the far plane lie on one side of

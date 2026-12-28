@@ -15,8 +15,8 @@ varying vec3 seen;              // cd/m2 x exposure
 // The light at a corner, z m deep, from the water's own numbers: the sun, the sky through the surface, and what the sand (some 4 m farther down) sends back up. Worked out at the corners alone: at this
 // size the paint costs more than the triangles, and nobody sees a shadow on a fish ten pixels long.
 vec3 lit(vec3 n, float z) {
-	vec3 sun = water_es0 * water_lit_tint * w_Td(z) * max(dot(n, water_sun_w), 0.0) / max(water_sun_w.y, 0.2), sky = water_ek0 * water_sky_hue;
-	return (sun + sky * w_Tu(z) * (0.5 + 0.5 * n.y) + (water_es0 * water_bounce_tint * w_Td(z + 4.0) + sky * w_Tu(z + 4.0)) * water_sand.rgb * (0.5 - 0.5 * n.y)) / PI;
+	vec3 sun = water_es0 * water_sun_in * water_lit_tint * w_Td(z) * max(dot(n, water_sun_w), 0.0) / max(water_sun_w.y, 0.2), sky = water_ek0 * water_sky_hue;
+	return (sun + sky * w_Tu(z) * (0.5 + 0.5 * n.y) + (water_es0 * water_sun_in * water_bounce_tint * w_Td(z + 4.0) + sky * w_Tu(z + 4.0)) * water_sand.rgb * (0.5 - 0.5 * n.y)) / PI;
 }
 
 vec3 at(float s, int row, int n) { float u = mod(s, of.y) / of.y * float(n); int k = min(int(u), n - 1); return mix(texelFetch(rounds, ivec2(k, row), 0).xyz, texelFetch(rounds, ivec2(k + 1, row), 0).xyz, u - float(k)); }

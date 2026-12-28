@@ -25,8 +25,11 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, 
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/place_glow.gdshaderinc"
 #include "res://look/place_lit.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"       // sea_seen: where a level sea's bent light shows a thing to an eye in the air
 #include "res://look/still_lens.gdshaderinc"      // before the water overhead no smoothing over time evens out TAA's little moves
 
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+global uniform vec3 sea_air_white; global uniform float sea_air_true;
 uniform float now = 0.0;           // s since the bubbles' epoch, at render time (interpolated between physics ticks)
 uniform vec3 drift_now = vec3(0.0);// m: the water's displacement since start (current + swell orbit), as motes
 uniform vec4 ball = vec4(0.0);      // m: middle and radius of a ship's glass ball. The water parts round it and takes the bubbles along; a hand's breadth away nothing is felt of it
@@ -52,6 +55,7 @@ varying flat vec4 p_gl;     // that water's own light; how much flatter its base
 varying flat vec4 p_ax;     // its axis (froth: which way it was thrown in the picture, how drawn out); 0 a bead .. 1 a big bubble, -1 froth, -2 sand
 varying flat vec4 v_lump;   // a bubble: how far its skin swells (share of its radius), how far it ripples, its own moment (s), its seed's angle; froth: m radius, how thick, its age (s), seed
 varying vec3 v_wp;
+varying flat vec4 p_eye;    // the eye that looks at it: the lens, or for a lens in the air the place in the water it seems to look from; how far off it is drawn on the depth, 0 = the lens is in the water
 #define v_c p_c.xyz
 #define v_A p_c.w
 #define v_T0 p_t0.xyz
@@ -75,6 +79,8 @@ uniform float silver_k = 0.70;
 uniform float rim_k = 0.55;        // how dark its outline is: there the skin mirrors deep water, never the sky, and over bright sand that dark line is what shows a bubble
 uniform float glint_k = 2.8;       // the sun and the bright sky near it, small on the shoulder that faces them, from wherever you look
 uniform float froth_k = 0.62;      // how white froth is
+uniform float air_grey = 0.15;
+uniform float top_k = 1.75;        // how bright froth is from the air
 const float DRAFT_S = 1.2;
 float shiny() { return big_v > 1.0 && big_v < 2.5 ? clamp(big_v - 1.0, 0.0, 1.0) : 0.0; }      // 0.5.0: a jet's bubbles. They tumble, and a skin that tumbles throws the daylight about from every side: more silver, less dark at the outline. Over white sand a clear one is a grey glass bead, this one is a pearl
 
@@ -154,13 +160,13 @@ vec3 bub_env(vec3 d, float z, float sig) {
 		vec3 mir = w_glow(vec3(d.x, -d.y, d.z), 0.02, 400.0);
 		L = w_glow(d, z, s) + exp(-c * s) * mix(mir, sky * crown_k, win);
 		float muw = max(water_sun_w.y, 0.05);
-		vec3 Es = water_es0 * w_Td(z) / muw;
+		vec3 Es = water_es0 * water_sun_in * w_Td(z) / muw;
 		float ang = acos(clamp(dot(d, water_sun_w), -1.0, 1.0));
 		L += Es * exp(-ang * ang / (2.0 * sig * sig)) / (TAU * sig * sig);
 	} else if (d.y < -1e-3) {
 		float fd = w_floor_dist(d, z);
 		fd = fd < 0.0 ? 400.0 : min(fd, 400.0);
-		L = w_glow(d, z, fd) + exp(-c * fd) * mix(vec3(dot(w_floor_nits(), vec3(0.2126, 0.7152, 0.0722))) * vec3(0.72, 1.04, 1.10), w_floor_nits(), 0.4) * mix(belly_k, 0.95, shiny());
+		L = w_glow(d, z, fd) + exp(-c * fd) * mix(vec3(dot(w_floor_nits(), vec3(0.2126, 0.7152, 0.0722))) * vec3(0.72, 1.04, 1.10), w_floor_nits(), 0.4) * (p_eye.w > 0.0 ? 0.9 : mix(belly_k, 0.95, shiny()));      // (from the air its outline mirrors the lit bottom all round)
 	} else {
 		L = w_glow(d, z, 400.0);
 	}
@@ -199,12 +205,12 @@ float skin(vec3 u, out vec3 g) {
 // strongest toward the outline and the top, so a big bubble keeps its form against the blue
 vec3 veil(vec3 v, vec3 N, float z) {
 	float e = 1.0 - clamp(-dot(v, N), 0.0, 1.0);
-	return silver_k * (1.0 + 1.3 * shiny()) * mix(vec3(0.80, 0.95, 1.0), vec3(0.97, 1.0, 1.0), shiny()) * dot(water_ek0 * w_Tu(z), vec3(0.2126, 0.7152, 0.0722)) / PI * (0.25 + 0.75 * e * e) * (big_v > 2.5 ? mix(0.05, 1.5, smoothstep(0.15, 0.95, N.y)) : 0.35 + 0.65 * smoothstep(-0.6, 0.9, N.y));      // (a bead on her: silver on top, below it the colour of what it sits on)
+	return silver_k * (1.0 + 1.3 * shiny()) * (p_eye.w > 0.0 ? 1.8 : 1.0) * (p_eye.w > 0.0 ? vec3(0.96, 0.98, 0.98) : mix(vec3(0.80, 0.95, 1.0), vec3(0.97, 1.0, 1.0), shiny())) * dot(water_ek0 * w_Tu(z), vec3(0.2126, 0.7152, 0.0722)) / PI * (0.25 + 0.75 * e * e) * (big_v > 2.5 ? mix(0.05, 1.5, smoothstep(0.15, 0.95, N.y)) : 0.35 + 0.65 * smoothstep(-0.6, 0.9, N.y));      // (a bead on her: silver on top, below it the colour of what it sits on)
 }
 float glint(vec3 v, vec3 N, float z) {
 	float c = max(dot(N, normalize(normalize(water_sun_w + vec3(0.0, 0.9, 0.0)) - v)), 0.0);
 	float near = smoothstep(2.5, 9.0, v_rpx);      // close to the lens it is a small hard point: as wide as on a far one it is a yolk in an egg
-	return glint_k * (1.0 + 1.2 * shiny()) * mix(1.0, 0.45, near) * smoothstep(mix(0.93, 0.9930, near), mix(0.992, 0.9992, near), c) * dot(water_ek0 * w_Tu(z) + water_es0 * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
+	return glint_k * (1.0 + 1.2 * shiny()) * (p_eye.w > 0.0 ? 2.2 : 1.0) * mix(1.0, 0.45, near) * smoothstep(mix(0.93, 0.9930, near), mix(0.992, 0.9992, near), c) * dot(water_ek0 * w_Tu(z) + water_es0 * water_sun_in * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
 }
 // The light along v from o (both in equatorial radii) and how much passes straight through (tr). miss: how far past the outline the ray went (radii; under 0 = hit).
 // Two half ellipsoids share the equator: the dome Tt above, the flatter base Tb below; the skin swells on both.
@@ -301,7 +307,7 @@ void vertex() {
 	bool froth = kind > 1.5; float draft = clings ? 0.0 : COLOR.b;
 	p_c = p_t0 = p_t1 = p_t2 = p_gl = vec4(0.0); p_tr = vec4(0.0); p_ax = vec4(0.0, 1.0, 0.0, 0.0);
 	POSITION = vec4(0.0, 0.0, 2.0, 1.0);          // dead / hidden slot: a point outside the view
-	if (a0 > 0.0 && t >= 0.0 && t < t_end + POP_S && cam.y < water_y) {
+	if (a0 > 0.0 && t >= 0.0 && t < t_end + POP_S && (cam.y < water_y || p0.y < water_y)) {
 		float tc = t;
 		float ph = seed * TAU;
 		bool spiral = fract(seed * 7.31) < 0.5;
@@ -361,6 +367,15 @@ void vertex() {
 		float A = a * pow(chi, 1.0 / 3.0);
 		float kq = max(1.0, 1.0 / min(chi_t, chi)) * (1.0 + length(ee));
 		// the quad: square to the eye's line to the bubble, wide enough for the silhouette (+ the cone's growth up close)
+		// 0.4.0 (28 Dec 2026) SEEN FROM THE AIR. Its light bends once, at the level sea, as that of everything under there (look/port_view sea_seen). The whole bubble is worked out for an
+		// eye in the water on that bent ray, as near as the bend makes it look, and is then laid on the ray that reaches the lens, over the water that is drawn there already
+		bool over = cam.y > water_y; float path = 0.0, through = 1.0, front = 1.0; vec3 lens = cam, ray = vec3(0.0); p_eye = vec4(cam, 0.0);
+		if (over) {
+			vec3 ap = sea_seen(vec3(c.x, min(c.y, water_y - 0.002), c.z), lens) - lens; float n = sea_n(lens.y - water_y); p_eye.w = length(ap); ray = ap / p_eye.w;
+			float air = min((lens.y - water_y) / max(-ray.y, 1e-3), p_eye.w); path = p_eye.w - air;
+			through = 1.0 - fresnel(clamp(-ray.y, 0.0, 1.0), 1.0 / n);
+			vec3 d = refract(ray, vec3(0.0, 1.0, 0.0), 1.0 / n); cam = c - d * (air + path / n); p_eye.xyz = cam; front = max(0.5 * air, 0.05);
+		}
 		vec3 to = c - cam;
 		float dist = length(to);
 		vec3 f = to / max(dist, 1e-5);
@@ -372,14 +387,15 @@ void vertex() {
 		vec3 rt = normalize(cross(f, abs(f.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
 		vec3 uq = cross(rt, f);
 		vec3 wp = c + (rt * VERTEX.x + uq * VERTEX.y) * 2.0 * rq;
-		float zc = max(water_y - cam.y, 0.0);
+		float zc = over ? 0.0 : max(water_y - cam.y, 0.0); if (!over) path = dist;
 		vec3 cw = w_c_eye();
-		v_tr = exp(-cw * dist) * pow(place_lit(c), vec3(0.65));      // under rock a bubble mirrors the bright mouth of the cave as well as the dark round it, so it is never as dark as the wall beside it
-		v_glow = w_glow(f, zc, dist);
+		v_tr = exp(-cw * path) * pow(place_lit(c), vec3(0.65));      // under rock a bubble mirrors the bright mouth of the cave as well as the dark round it, so it is never as dark as the wall beside it
+		v_glow = w_glow(f, zc, path); if (over) {      // the diver's white (look/sea_top) is rosy on a thing that is white itself: air keeps its brightness alone. The water between takes its colours, as from all that lies there
+			v_tr *= dot(sea_air_white, vec3(0.2126, 0.7152, 0.0722)) * exp(-sea_air_true * smoothstep(0.0, 0.5, lens.y - water_y) * (water_kd_true - water_kd) * clamp(z, 0.0, water_neutral_z)); v_glow *= sea_air_white; }
 		if (froth) {      // it spreads as it slows
 			float R1 = a0 * (mix(0.55, 0.95, COLOR.b) + mix(0.75, 0.45, COLOR.b) * (1.0 - exp(-tc / 0.35)) + mix(0.35, 0.80, COLOR.b) * tc); v_froth = vec4(R1, smoothstep(0.0, mix(0.05, 0.004, COLOR.b), tc) * mix(1.0, smoothstep(-0.10, 0.16, tc), COLOR.b) * pow(1.0 - clamp(tc / t_end, 0.0, 1.0), 1.4) * COLOR.a, tc, seed);
 			A = R1; rpx = A / (max(dist, 1e-4) * pix);
-			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)) * mix(1.0, wl / max(length(v0), 1e-3), v_dchi), kind > 2.5 ? (kind > 3.2 ? -3.0 : -2.0) : 1.0 - kind);
+			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)) * mix(1.0, wl / max(length(v0), 1e-3), v_dchi) * (over ? 0.25 : 1.0), kind > 2.5 ? (kind > 3.2 ? -3.0 : -2.0) : 1.0 - kind);
 			vec3 al = rt * v_way.x + uq * v_way.y, ac = uq * v_way.x - rt * v_way.y; wp = c + (al * VERTEX.x * drawn_out(v_dchi, v_way.z, tc) + ac * VERTEX.y) * 2.0 * R1;
 		} else {
 			float mm = a * 1000.0, big = smoothstep(1.8, 7.0, mm); big_v = clings ? 3.0 + 1.9 * flash : mix(big, 1.2 + 1.2 * big, shine);      // (kind 1.4: a bead that sits on cloth or hair. Its back is the dry side of the cloth, a mirror: silver, less seen through)
@@ -389,14 +405,19 @@ void vertex() {
 		v_rpx = rpx; v_z = z; v_wp = wp;
 		v_sig = clamp(2.0 / max(rpx, 1e-3), 0.0524, 0.35);
 		float born = froth || slips ? 1.0 : clamp(t / 0.03, 0.0, 1.0);
-		v_alpha = skin_k * born * (1.0 - pop) * smoothstep(0.5 * near_fade_m, near_fade_m, dist) * (clings || froth ? 1.0 : 1.0 - smoothstep(0.020, 0.040, a / dist)) * (1.0 - smoothstep(30.0, 45.0, dist));      // one that brushes past the lens is out of any camera's focus: it melts away instead of standing there as a white pebble
+		v_alpha = through * skin_k * born * (1.0 - pop) * smoothstep(0.5 * near_fade_m, near_fade_m, dist) * (clings || froth ? 1.0 : 1.0 - smoothstep(0.020, 0.040, a / dist)) * (1.0 - smoothstep(30.0, 45.0, dist));      // one that brushes past the lens is out of any camera's focus: it melts away instead of standing there as a white pebble
+		if (over) { vec3 o = wp - c, r1 = normalize(cross(ray, abs(ray.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))); wp = lens + (ray * dist + r1 * dot(o, rt) + cross(r1, ray) * dot(o, uq)) * (front / dist); }
 		if (v_alpha > 0.0) POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(wp, 1.0)).xyz);
 	}
 }
 
 void fragment() {
 	if (v_alpha <= 0.0) discard;
-	vec3 cam = INV_VIEW_MATRIX[3].xyz;
+	vec3 cam = p_eye.xyz;
+	if (p_eye.w > 0.0) {      // from the air it is drawn over the water, so what stands before it (her head, a rock, a coral) is looked up
+		float d = textureLod(depth_tex, SCREEN_UV, 0.0).r; vec4 q = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
+		if (d > 1e-7 && length(q.xyz / q.w) < p_eye.w - 0.02) discard;
+	}
 	vec3 v = normalize(v_wp - cam);
 	if (big_v < -0.5) {
 		vec2 e = (UV - 0.5) * vec2(2.0, -2.0), al = v_way.xy, ac = vec2(-al.y, al.x), q = al * e.x * drawn_out(v_dchi, v_way.z, v_froth.z) + ac * e.y; float R = v_froth.x, t = v_froth.z, sd = v_froth.w, px = 1.0 / v_rpx * R;
@@ -413,14 +434,17 @@ void fragment() {
 		} else {
 		float cs = mix(1.0, clamp(R / 0.075, 0.42, 1.25), v_dchi);      // loose beads part as they go: a fine silver stream at the jet, single beads a metre on
 		vec2 b0 = beads(q * R, 0.0055 * cs, t, sd, px, clamp(thick * 1.3, 0.0, 0.9)), b1 = beads(q * R + 0.31, 0.0105 * cs, t, sd + 0.37, px, clamp(thick * 1.0, 0.0, 0.7)), b2 = beads(q * R + 0.77, 0.019 * cs, t, sd + 0.71, px, clamp(thick * 0.5, 0.0, 0.35));
+		{ float dl = length(v_wp - cam); b0.x *= smoothstep(0.07, 0.13, dl); b1.x *= smoothstep(0.13, 0.26, dl); b2.x *= smoothstep(0.24, 0.48, dl); }      // its beads too melt away where the lens goes through them (a cloud of white pebbles hung before it in a dive); the haze stays
 		float haze = max(1.0 - v_dchi, 0.45 * (1.0 - smoothstep(0.04, 0.34, t))) * (1.0 - exp(-0.66 * thick * mix(0.45, 1.0, smoothstep(0.25, 0.8, thick)))), a = 1.0 - (1.0 - haze) * (1.0 - 0.75 * b0.x * (1.0 - 0.6 * v_dchi)) * (1.0 - 0.8 * b1.x) * (1.0 - 0.8 * b2.x);
-		a *= smoothstep(0.0, mix(0.09, 0.015, min(v_froth.y, 1.0)), water_y - v_wp.y + 0.05 * (n - 0.6));      // where it meets the surface it frays out, or the water cuts it off in a straight line
+		if (p_eye.w <= 0.0) a *= smoothstep(0.0, mix(0.09, 0.015, min(v_froth.y, 1.0)), water_y - v_wp.y + 0.05 * (n - 0.6));      // where it meets the surface it frays out, or the water cuts it off in a straight line
 		// lit from above and thick: its crown is white, its belly and its thin edge take the water's blue
 		float crown = smoothstep(-0.9, 0.8, q.y + 1.1 * (n - 0.5)), glit = (b0.x * b0.y + b1.x * b1.y + b2.x * b2.y) / max(b0.x + b1.x + b2.x, 0.05);
-		float Ed = dot((water_es0 * w_Td(v_z) * 0.75 + water_ek0 * w_Tu(v_z)) / PI, vec3(0.2126, 0.7152, 0.0722));           // what falls on it from above
+		float Ed = dot((water_es0 * water_sun_in * w_Td(v_z) * 0.75 + water_ek0 * w_Tu(v_z)) / PI, vec3(0.2126, 0.7152, 0.0722));           // what falls on it from above
 		vec3 col = mix(vec3(0.34, 0.86, 0.96), vec3(0.94, 0.99, 1.0), clamp(0.25 + 0.75 * crown * smoothstep(0.0, 0.7, thick) + 0.3 * glit * (b1.x + b2.x), 0.0, 1.0)) * mix(mix(0.55, 1.0, crown) * (0.80 + 0.30 * glit), mix(0.16, 1.55, smoothstep(0.15, 0.95, glit)), v_dchi);      // loose beads are lit one by one: a bright crown, a dark belly, so they show over bright sand too
 		float milk = clamp((-big_v - 1.0) * 2.5, 0.0, 1.0);      // kind 2.4: churned hard by a big propeller, so fine that it sends back all the light there is: whiter than the sand it passes over, never a stain on it
 		col = mix(col, vec3(1.52, 1.55, 1.52) * mix(0.84, 1.0, crown), milk * mix(1.0, 0.65, v_dchi));
+		if (p_eye.w > 0.0) col = mix(vec3(0.30, 0.88, 0.95), vec3(0.96, 1.0, 1.0), clamp(max(smoothstep(0.25, 0.95, a), 0.8 * min(b0.x + b1.x + b2.x, 1.0) * smoothstep(-0.05, 0.5, thick)), 0.0, 1.0)) * mix(0.95, 1.30, clamp(0.6 * thick + 0.6 * glit, 0.0, 1.0)) * top_k;      // from the air you look at the side the sky lights: white, and pale as shallow water where it is thin
+		if (p_eye.w > 0.0) { float deep = 1.0 - exp(-max(v_z, 0.0) / 0.50); col *= mix(vec3(1.0), vec3(0.42, 0.74, 0.86), deep); a *= 1.0 - 0.65 * deep; }      // the foam on top is the white one; the air under it is dimmer and bluer the deeper it hangs
 		ALBEDO = max((Ed * froth_k * col * v_tr + v_glow * place_speck(v_c)) * water_exposure, vec3(0.0)); ALPHA = a * v_alpha;
 		if (ALPHA < 0.004) discard;
 		}
@@ -465,6 +489,7 @@ void fragment() {
 		// frame behind = glow in front + v_tr * world behind; over the bubble that becomes glow + v_tr * (reflected + tr *
 		// world behind) = tr * frame + v_tr * reflected + (1 - tr) * glow: a mix blend with alpha (1 - tr) (cov cancels)
 		float op = max(1.0 - tr, 1e-3);
+		if (p_eye.w > 0.0) L = mix(L, vec3(0.97, 1.0, 1.0) * dot(L, vec3(0.2126, 0.7152, 0.0722)), air_grey);      // from the air a bubble is silver: the white sky and the bright bottom, hardly any of the water's own colour
 		ALBEDO = max((L * bright_k * v_tr / op + v_glow * place_speck(v_c)) * water_exposure, vec3(0.0));
 		if (big_v > 5.0) {      // a bead that has just burst (kind 1.4): only the ring of its skin is left, as bright as the crown of a bubble
 			vec3 out_ = (cam + dot(v_c - cam, v) * v - v_c) / v_A, sx = normalize(cross(v, vec3(0.13, 0.98, 0.15))); float edge = length(out_), an = atan(dot(out_, cross(sx, v)), dot(out_, sx)) + v_lump.w;
