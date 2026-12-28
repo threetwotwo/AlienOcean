@@ -126,9 +126,11 @@ mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 
 // ---- the light on clouds: up to three lights at a height, and what comes from the sky above and the sea and air below
 vec3 veil_at(vec3 d) { return mix(air_at(d), vec3(u.deck2.y) * vec3(0.80, 0.98, 1.10) * 0.95, u.tint.w); }      // the light of the air between us and a far cloud
-vec3 Lsun[3]; vec3 Ltop; vec3 Lbase;
+vec3 Lsun[3]; vec3 Ltop; vec3 Lbase; vec3 Lglow; vec3 to_glow;
 void lights(float h_km) { for (int n = 0; n < 3; n++) Lsun[n] = u.src[n].w > 0.0 ? through(vec3(0.0, RG + h_km, 0.0), u.src[n].xyz) * u.src[n].w * u.src_col[n].rgb * u.air.y * min(u.gain.x, 1.0) : vec3(0.0); }
 void ambient() {
+	// when the sun is low or just gone, the sky over it is by far the brightest: it lights the side of a cloud that looks that way
+	to_glow = normalize(vec3(u.src[0].x, 0.10, u.src[0].z)); Lglow = 0.30 * air_at(to_glow) * (1.0 - smoothstep(0.12, 0.40, u.src[0].y)) * smoothstep(-0.30, -0.12, u.src[0].y) * (1.0 - u.tint.w);
 	vec3 up = air_at(vec3(0, 1, 0)), ring = vec3(0.0);
 	for (int i = 0; i < 6; i++) { float a = float(i) * PI / 3.0; ring += air_at(normalize(vec3(cos(a), 0.35, sin(a)))) / 6.0; }
 	Ltop = mix(up, ring, 0.5); vec3 sea = 0.06 / PI * (Lsun[0] * max(u.src[0].y, 0.0) + Lsun[1] * max(u.src[1].y, 0.0) + Lsun[2] * max(u.src[2].y, 0.0)) + 0.05 * Ltop;
@@ -143,15 +145,24 @@ float field(vec3 q, Cloud c, bool fine) {
 	if (any(lessThan(t, vec3(0.0))) || any(greaterThan(t, vec3(1.0)))) return -0.14;
 	t.z = (clamp(t.z, 0.5 / 96.0, 1.0 - 0.5 / 96.0) + c.kind.x) / BODIES;
 	float f = (textureLod(cast_tex, t, 0.0).r * 255.0 - 128.0) / 127.0 * 0.14;
-	if (fine && f > -0.05 && f < 0.07) {                     // the skin: small round heads on the crown, where warm air still pushes up; the flanks stay quiet; the foot frays
-		vec3 w = q * 8.0 + c.at.w * 0.013; w += 0.35 * (vec3(n3(w * 0.9), n3(w * 0.9 + 9.0), n3(w * 0.9 + 23.0)) - 0.5);
+	if (fine && f > -0.06 && f < 0.08) {                     // the skin: round heads on the crown, where warm air still pushes up; ragged, not round, on the flanks; the foot frays
+		float big = clamp(c.at.w / 2600.0, 1.0, 1.8); vec3 w = q * 8.0 * big + c.at.w * 0.013;      // (a head is so many metres wide: a big cloud has more of them, not bigger ones)
+		 w += 0.5 * (vec3(n3(w * 0.9), n3(w * 0.9 + 9.0), n3(w * 0.9 + 23.0)) - 0.5);
 		float crown = smoothstep(0.30, 0.80, q.y / c.kind.z + 0.45 * (n3(q * 5.0 + c.kind.y) - 0.5)), foot = 1.0 - smoothstep(0.05, 0.16, q.y);
-		float n = puffs(w) * 0.62 + puffs(w * 2.2 + 5.0) * 0.38, r = n3(w * 1.7 + 3.0) * 0.6 + n3(w * 4.1) * 0.4;
-		f += ((n - 0.80) * (0.22 + 1.25 * crown) * (1.0 - foot) + (r - 0.62) * 1.1 * foot) * u.body.y;
+		float n = puffs(w) * 0.62 + puffs(w * 2.2 + 5.0) * 0.38, r = n3(w * 0.7 + 3.0) * 0.42 + n3(w * 1.7) * 0.30 + n3(w * 3.9) * 0.18 + n3(w * 8.3) * 0.10;
+		f += ((n - 0.80) * (0.15 + 0.95 * crown) * (1.0 - foot) + (r - 0.55) * (1.5 + 0.3 * foot)) * u.body.y;
 	}
 	return f;
 }
-float dens(float f, float soft) { return smoothstep(-soft, soft, f); }
+// how thick the cloud is at a depth: its outer skin is thin and lets light through, only the heart is full
+float dens(float f, float soft) { return smoothstep(-soft, soft, f) * mix(0.30, 1.0, smoothstep(0.0, 0.055, f)); }
+// what the wind has pulled loose: a few long soft threads along it, off the lee side and the foot only
+float wisp(vec3 q, float f, vec2 lee, float id) {
+	vec2 g = q.xz - 0.5; float a = dot(g, lee), b = dot(g, vec2(-lee.y, lee.x)), low = 1.0 - smoothstep(0.06, 0.24, q.y);
+	float where_ = clamp(smoothstep(0.02, 0.36, a) * (1.0 - smoothstep(0.16, 0.34, q.y)) + 0.7 * low, 0.0, 1.0) * smoothstep(-0.115, -0.015, f) * smoothstep(0.02, 0.05, q.y); if (where_ <= 0.0) return 0.0;
+	vec3 w = vec3(a * 3.2, b * 9.0, q.y * 13.0 - a * 3.0) + id; w += 0.9 * (vec3(n3(w * 0.6), n3(w * 0.6 + 9.0), n3(w * 0.6 + 23.0)) - 0.5);
+	return where_ * smoothstep(0.42, 0.80, n3(w) * 0.65 + n3(w * vec3(1.6, 2.3, 2.3) + 5.0) * 0.35);
+}
 vec4 cumulus(vec3 d, Cloud c, float jit) {
 	vec3 cc = c.at.xyz; cc.y -= dot(cc.xz, cc.xz) / (2.0 * 6.36e6);      // the sea curves away under it
 	float W = c.at.w; mat2 R = rot(c.kind.y);
@@ -164,28 +175,31 @@ vec4 cumulus(vec3 d, Cloud c, float jit) {
 	if (u.deck.x > 0.0 && u.deck2.w > 0.0) { vec2 g = cc.xz + u.src[0].xz / max(u.src[0].y, 0.2) * max(u.deck2.x - cc.y - 0.4 * W, 0.0); lit = 1.0 - 0.5 * u.deck.x * front(g, g - u.wind.xy * u.wind.z * u.deck2.x / 800.0 + u.wind.w * 913.0); }
 	float edge = u.body.x * clamp(2200.0 / W, 0.5, 1.0);      // an edge is so many metres wide, not so much of the cloud: a big cloud is as crisp as a small one
 	vec2 lee = R * normalize(u.wind.xy + vec2(1e-4, 0.0));
+	vec3 glow = to_glow; glow.xz = R * glow.xz;
+	bool scrap = c.kind.x > BODIES - 1.5;                     // a torn scrap under a storm
 	vec3 s[3]; float cs[3];
 	for (int n = 0; n < 3; n++) { s[n] = u.src[n].xyz; cs[n] = dot(d, s[n]); s[n].xz = R * s[n].xz; }
 	for (int i = 0; i < 72 && t < t1 && T > 0.015; i++) {
 		vec3 q = o + v * t; float f = field(q, c, true);
 		// the edge is drawn where warm air pushes up, and lost along the foot and downwind, where the cloud dries out
 		float soft = edge * (0.42 + 1.6 * (1.0 - smoothstep(0.05, 0.26, q.y)) + 0.9 * smoothstep(0.05, 0.42, dot(q.xz - 0.5, lee)));
-		if (f < -soft) { t += max((-f - soft) * 0.75, 0.008); continue; }
-		float dt = 0.012 + 0.02 * (1.0 - T), k = dens(f, soft) * sig, st = exp(-k * dt), up = clamp(q.y / (c.kind.z * 0.8), 0.0, 1.0);
+		float reach = scrap ? soft : max(soft, 0.115); if (f < -reach) { t += max((-f - reach) * 0.75, 0.008); continue; }
+		float dt = (f < -soft ? 0.022 : 0.012) + 0.02 * (1.0 - T), k = ((scrap ? smoothstep(-soft, soft, f) : dens(f, soft)) + (scrap ? 0.0 : 0.13 * wisp(q, f, lee, c.at.w * 0.013))) * sig, st = exp(-k * dt), up = clamp(q.y / (c.kind.z * 0.8), 0.0, 1.0);
 		vec3 L = vec3(0.0);
 		for (int n = 0; n < 3; n++) {
 			if (u.src[n].w <= 0.0 || dot(Lsun[n], LUM) <= 1e-7) continue;
 			float od = 0.0, l = 0.0;
-			for (int m = 0; m < 6; m++) { float dl = 0.016 * pow(1.72, float(m)); od += dens(field(q + s[n] * (l + 0.5 * dl), c, false), u.body.x * 1.5) * dl; l += dl; }
+			for (int m = 0; m < 6; m++) { float dl = 0.016 * pow(1.72, float(m)); od += dens(field(q + s[n] * (l + 0.5 * dl), c, m < 2), u.body.x * 1.2) * dl; l += dl; }
 			od *= sig;
 			// light that has bounced inside the cloud goes far deeper than the straight beam: three stages of it, each softer and rounder
 			float fw = hg(cs[n], 0.72) * 4.0 * PI;
-			float x = exp(-od) * (0.52 + 0.075 * u.light.z * fw) + (exp(-od * 0.22) * (0.25 + 0.012 * u.light.z * fw) + 0.10 * exp(-od * 0.05)) * u.gain.w;
-			L += Lsun[n] / PI * x * 0.98 * u.light.x * lit * mix(0.5, 1.0, smoothstep(-0.55, 0.35, dot(normalize(q - vec3(0.5, 0.3 * c.kind.z, 0.5)), s[n])));      // one side in the light, one in the shade; no rim all round
+			float x = exp(-od) * (0.52 + 0.075 * u.light.z * fw) + (exp(-od * 0.22) * (0.30 + 0.012 * u.light.z * fw) + 0.15 * exp(-od * 0.05)) * u.gain.w;
+			L += Lsun[n] / PI * x * 0.98 * u.light.x * lit * mix(0.58, 1.06, smoothstep(-0.55, 0.45, dot(normalize(q - vec3(0.5, 0.3 * c.kind.z, 0.5)), s[n])));      // one side in the light, one in a shade that still glows: a cloud is never grey clay
 		}
-		L *= mix(0.40, 1.0, smoothstep(0.03, 0.26, q.y));      // the foot stands in the shade of all that is above it
+		L *= mix(0.66, 1.0, smoothstep(0.03, 0.26, q.y));      // the foot stands in the shade of all that is above it
 		float deep = exp(-max(f, 0.0) * 9.0);
-		L += mix(Lbase, Ltop, smoothstep(0.0, 0.9, up)) * mix(0.55, 1.0, deep) * u.light.y * mix(vec3(0.93, 0.93, 1.10), vec3(1.0), u.tint.w);      // ART: shade leans to violet (STYLE.md), but not under a closed sky
+		L += mix(Lbase, Ltop, smoothstep(0.0, 0.9, up)) * mix(0.55, 1.0, deep) * u.light.y * mix(vec3(0.90, 0.93, 1.16), vec3(1.0), u.tint.w);      // ART: shade leans to violet (STYLE.md), but not under a closed sky
+		if (Lglow.r > 0.0) { float od = 0.0; for (int m = 0; m < 3; m++) od += dens(field(q + glow * (0.03 + 0.07 * float(m)), c, m < 1), u.body.x * 2.0) * 0.07; L += Lglow * (0.7 * exp(-od * sig * 0.9) + 0.3 * exp(-od * sig * 0.15)); }
 		got += T * (1.0 - st) * L; T *= st; t += dt;
 	}
 	float hz = exp(-length(cc) / u.body.w);                   // the air between us and it: the sky behind shows through instead
@@ -220,7 +234,7 @@ float alto_d(vec2 p, float far) {
 	if (bank <= 0.0) return 0.0;
 	vec2 q = rot(0.6) * p / u.alto.z; q += 1.3 * (vec2(n2(q * 0.3 + 4.0), n2(q * 0.3 + 31.0)) - 0.5); q *= vec2(1.0, 0.55);
 	float row = mix(0.72 * bulge(q) + 0.28 * bulge(q * 2.1 + 5.0), 0.55, far);
-	return smoothstep(0.10, 0.54, bank * 1.25 - 0.75 * (1.0 - row) * (1.0 - bank)) * mix(0.55, 1.0, row) * smoothstep(0.0, 0.30, bank + (1.0 - far) * 0.55 * (fbm(q * 2.6 + 11.0, 4) - 0.62));      // the rim thins into threads
+	return smoothstep(0.14, 0.44, bank * 1.25 - 0.75 * (1.0 - row) * (1.0 - bank)) * mix(0.55, 1.0, row) * smoothstep(0.0, 0.30, bank + (1.0 - far) * 0.55 * (fbm(q * 2.6 + 11.0, 4) - 0.62));      // the rim thins into threads
 }
 vec4 high(vec3 d, float h, bool ci) {
 	float amt = ci ? u.cirrus.x : u.alto.x; if (amt <= 0.0 || d.y < 0.002) return vec4(0, 0, 0, 1);

@@ -4,9 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The clouds are calm: few big round shapes on flat feet (28 Dec, clouds thread)
-- What you will see: in every sky mood fewer and larger clouds, crisp on top and soft at the foot, lit from one side with a violet shade. The golden hour's high sheet is one light patch, the horizon has no rows of crumbs, the rain front is one shape without loose specks, and the night cloud has no white line all round. The storm is as it was. Nothing switches a mood on yet.
-- HOW: `tools/sky/grow_clouds.py`: a lead swell off the middle, others stepping down to both sides, small heads only on what still climbs. `look/sky_map.glsl`: skin detail on the crown only, an edge so many metres wide (it was a share of the cloud, so large clouds were blurred), the far rim of a front and of a high sheet keeps only its large curves. `world_dress/sky/moods.json`: fewer field clouds, turns of the near ones.
+## The clouds frame the sky: one line in each picture, uneven and wind-pulled, with thin see-through edges (28 Dec, clouds thread)
+- What you will see: in every sky mood but the storm the clouds are one family: a large soft one at the side, smaller ones going down toward the light, the middle open. No round toy clouds: the wind pulls them out of shape and trails a few soft wisps off them. The sunny side is bright, the shade is violet and lets light through, low sun warms the side that looks at it. The storm is as it was. Nothing switches a mood on yet.
+- HOW: `tools/sky/grow_clouds.py`: a lead swell with others stepping down, then `stirred()` pulls the whole body out of round before it is baked (no cost in the game). `look/sky_map.glsl`: a thin outer skin (`dens`), wind threads on the lee side and foot only (`wisp`), heads so many metres wide, the glow of a low sun (`Lglow`). `world_dress/sky/moods.json`: each mood's near clouds stand on one line, few field clouds, and those far.
 
 ## A fish's eye under a roof of rock no longer mirrors open water (28 Dec, faces thread; found on the caves' and the fish maker's pictures)
 - What you will see: in a cave, or under a deep ledge, the white glint on a fish's eye is a faint one. On black fish it hung in the dark as a pale smudge. In the open nothing changes.

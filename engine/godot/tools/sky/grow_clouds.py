@@ -93,19 +93,41 @@ def grow_scrap(kind, seed):
     return np.array(balls, np.float32)
 
 
+def noise3(p, seed):
+    """Smooth noise 0..1 at points p (..., 3)."""
+    lat = np.random.default_rng(seed).random((16, 16, 16), np.float32); i = np.floor(p).astype(int); f = (p - i).astype(np.float32); f = f * f * (3 - 2 * f); out = 0
+    for c in np.ndindex(2, 2, 2):
+        w = 1.0
+        for a in range(3): w = w * (f[..., a] if c[a] else 1 - f[..., a])
+        out = out + w * lat[tuple((i[..., a] + c[a]) % 16 for a in range(3))]
+    return out
+
+
+def stirred(x, y, z, seed):
+    """The air a cloud stands in is never still: it pulls every swell out of round, the large turns most, the small ones a little. The foot stays level."""
+    p = np.stack([x, y, z], -1) + 3.0; d = np.zeros(p.shape, np.float32)
+    for o, (freq, amp) in enumerate([(2.3, .20), (5.0, .095), (10.5, .040)]):
+        for a in range(3): d[..., a] += amp * (noise3(p * freq, seed * 31 + o * 7 + a) - .5)
+    d[..., 1] *= .8 * np.clip((y - .05) / .15, 0, 1)
+    return x + d[..., 0], y + d[..., 1], z + d[..., 2]
+
+
 def body(kind, seed):
     b = (grow_scrap if kind == "fractus" else grow)(kind, seed); hy = ASPECT[kind]
     # fit the box: width 1 with a rim for the soft edge, the base at a rim's height
     lo = (b[:, [0, 2]] - b[:, 3:4]).min(0); hi = (b[:, [0, 2]] + b[:, 3:4]).max(0); mid = (lo + hi) / 2
-    s = min((1 - 2 * .06) / (hi - lo).max(), (hy - .10) / (b[:, 1] + b[:, 3]).max())
+    rim = .06 if kind == "fractus" else .115      # (room for what the air pulls out and for the wisps)
+    s = min((1 - 2 * rim) / (hi - lo).max(), (hy - .05 - rim) / (b[:, 1] + b[:, 3]).max())
     b[:, 0] = (b[:, 0] - mid[0]) * s; b[:, 2] = (b[:, 2] - mid[1]) * s; b[:, 1] = b[:, 1] * s + .05; b[:, 3] *= s
     X = (np.arange(N, dtype=np.float32) + .5) / N - .5; Y = (np.arange(NY, dtype=np.float32) + .5) / NY * hy
     # soft unions, one for each size: swells melt into one another, heads keep their crease
-    zz, yy, xx = np.meshgrid(X, Y, X, indexing="ij"); part = []
+    zz, yy, xx = np.meshgrid(X, Y, X, indexing="ij"); yy0 = yy; part = []
+    if kind != "fractus": xx, yy, zz = stirred(xx, yy, zz, seed)
     for gen, K in ([(None, 170.0)] if kind == "fractus" else [(0, 60.0), (1, 170.0), (2, 260.0)]):
         acc = np.zeros(xx.shape, np.float32)
         for x, y, z, r, _ in (b if gen is None else b[b[:, 4] == gen]):
             m = r + .14
+            m += 0.0 if kind == "fractus" else .12
             i0, i1 = np.searchsorted(X, [x - m, x + m]); k0, k1 = np.searchsorted(X, [z - m, z + m]); j0, j1 = np.searchsorted(Y, [y - m, y + m])
             if i0 >= i1 or j0 >= j1 or k0 >= k1: continue
             sl = np.s_[k0:k1, j0:j1, i0:i1]
@@ -113,7 +135,7 @@ def body(kind, seed):
         part.append(np.log(np.maximum(acc, np.exp(-K * RANGE))) / K)
     f = part[0]                                                            # > 0 inside
     for q in part[1:]: f = np.logaddexp(f * 220, q * 220) / 220
-    base = yy - .055                                                       # the condensation level, with a soft lip
+    base = yy0 - .055                                                       # the condensation level, with a soft lip
     f = -np.logaddexp(-f * 60, -base * 60) / 60
     q = np.clip(f / RANGE * 127 + 128, 0, 255).astype(np.uint8)
     print("%-10s seed %-3d balls %-5d filled %4.1f %%  top %.2f of %.2f" % (kind, seed, len(b), 100 * (q > 128).mean(), (b[:, 1] + b[:, 3]).max(), hy))
