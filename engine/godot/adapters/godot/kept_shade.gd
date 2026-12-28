@@ -113,13 +113,25 @@ func _notification(what: int) -> void:
 
 # ---- what throws
 
+const SHARE := 800; const SHARE_MS := 4.0      # what is gathered in one picture: new batches (more would overrun the Mac's hand-over buffer, adapters/godot/first_picture.gd: all at once took 130 of 64 KB, 28 Dec), and time
+var _jobs := []; var _spent := 0.0
 func _gather() -> void:
-	_drop(); _dirty = false; _new.clear()
+	_drop(); _dirty = false; _new.clear(); _jobs.clear(); _spent = 0.0
 	for r in _roots.duplicate(): if not is_instance_valid(r): _roots.erase(r)
 	for r: Node in _roots:
-		for n in r.find_children("*", "GeometryInstance3D", true, false): _node(n)
-		for c in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; _corals(c)
-	print("KEPT SHADE: %d throw their shade and stand still, %d sway" % [casters, sways])
+		_jobs.append_array(r.find_children("*", "GeometryInstance3D", true, false))
+		for c: ReefCell in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; for i in c.draw_mm.size(): _jobs.append([c, i])
+	_jobs.reverse()
+
+func _work() -> void:
+	var n := _mms.size(); var t0 := Time.get_ticks_usec()
+	while not _jobs.is_empty() and _mms.size() - n < SHARE and Time.get_ticks_usec() - t0 < SHARE_MS * 1000.0:
+		var j = _jobs.pop_back()
+		if j is Array:
+			if is_instance_valid(j[0]): _coral(j[0], j[1])
+		elif is_instance_valid(j): _node(j)
+	_spent += (Time.get_ticks_usec() - t0) / 1000.0
+	if _jobs.is_empty(): print("KEPT SHADE: %d throw their shade and stand still, %d sway; %d batches, %.0f ms" % [casters, sways, _mms.size(), _spent])
 
 func _put(base_: RID, xf: Transform3D, mat: RID, bits: int) -> RID:
 	var rs := RenderingServer; var q := rs.instance_create2(base_, scenario); rs.instance_set_transform(q, xf); rs.instance_set_layer_mask(q, bits)
@@ -156,27 +168,26 @@ func _coat_of(c: ReefCell, i: int) -> ShaderMaterial:
 	for tau in ReefCell._bend: if from == c._cast_mat(ReefCell._bend[tau]) or from == c._cast_mat(ReefCell._bend[tau], true) or from == c._cast_mat(ReefCell._bend[tau], false, true): WaterSway.join(m, tau); m.set_meta("sways", true)
 	_coat[from] = m; return m
 
-func _corals(c: ReefCell) -> void:
+func _coral(c: ReefCell, i: int) -> void:
 	var xf := c.global_transform * Transform3D(Basis.IDENTITY, c.centre); var big := c.global_transform.basis.get_scale().x
-	for i in c.draw_mm.size():
-		if c.draw_mm[i].mesh == null or not c._casts(i): continue
-		var copy: MultiMesh = c._light_copy(i); var mesh: Mesh = copy.mesh if copy != null else c.draw_mm[i].mesh
-		var src: PackedFloat32Array = c.draw_src[i]; var n: int = c.draw_ids[i].size(); if n == 0: continue
-		var w := src.size() / n; var win: Vector3 = c._win[i] if i < c._win.size() else c.draw_win[i]; var mat := _coat_of(c, i); var bends := mat.has_meta("sways")
-		for ring in (1 if bends else SIZE.size()):
-			var parts := {}
-			for k in n:
-				var r := src[k * w + w - 4] * big; var d: float = 2.0 if bends else FROM[ring]
-				if d < win.x * r or d >= win.y * r: continue
-				var key := Vector2i(floori(src[k * w + 3] / SQUARE[ring]), floori(src[k * w + 11] / SQUARE[ring]))
-				if not parts.has(key): parts[key] = PackedFloat32Array()
-				parts[key].append_array(src.slice(k * w, k * w + w))
-			for key in parts:
-				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = c.draw_mm[i].use_colors; mm.use_custom_data = c.draw_mm[i].use_custom_data; mm.mesh = mesh
-				mm.instance_count = parts[key].size() / w; mm.buffer = parts[key]; _mms.append(mm)
-				var q := _put(mm.get_rid(), xf, mat.get_rid(), 1 << (SWAY_BIT - 1) if bends else 1 << ring); RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1.0e4, 0.0))
-				if bends: c._rise(q, i); sways += mm.instance_count
-				else: casters += mm.instance_count
+	if i >= c.draw_mm.size() or c.draw_mm[i].mesh == null or not c._casts(i): return
+	var copy: MultiMesh = c._light_copy(i); var mesh: Mesh = copy.mesh if copy != null else c.draw_mm[i].mesh
+	var src: PackedFloat32Array = c.draw_src[i]; var n: int = c.draw_ids[i].size(); if n == 0: return
+	var w := src.size() / n; var win: Vector3 = c._win[i] if i < c._win.size() else c.draw_win[i]; var mat := _coat_of(c, i); var bends := mat.has_meta("sways")
+	for ring in (1 if bends else SIZE.size()):
+		var parts := {}
+		for k in n:
+			var r := src[k * w + w - 4] * big; var d: float = 2.0 if bends else FROM[ring]
+			if d < win.x * r or d >= win.y * r: continue
+			var key := Vector2i(floori(src[k * w + 3] / SQUARE[ring]), floori(src[k * w + 11] / SQUARE[ring]))
+			if not parts.has(key): parts[key] = PackedFloat32Array()
+			parts[key].append_array(src.slice(k * w, k * w + w))
+		for key in parts:
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = c.draw_mm[i].use_colors; mm.use_custom_data = c.draw_mm[i].use_custom_data; mm.mesh = mesh
+			mm.instance_count = parts[key].size() / w; mm.buffer = parts[key]; _mms.append(mm)
+			var q := _put(mm.get_rid(), xf, mat.get_rid(), 1 << (SWAY_BIT - 1) if bends else 1 << ring); RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1.0e4, 0.0))
+			if bends: c._rise(q, i); sways += mm.instance_count
+			else: casters += mm.instance_count
 
 # ---- each frame
 
@@ -188,7 +199,11 @@ func _process(_dt: float) -> void:
 
 func _step(eye: Vector3) -> void:
 	if not scenario.is_valid(): scenario = RenderingServer.scenario_create(); _make()
-	if _dirty: _gather(); _begin(eye)
+	if _dirty: _gather()
+	if not _jobs.is_empty():
+		_work(); if on: _off()
+		if not _jobs.is_empty(): return
+		_begin(eye)
 	_n += 1; if _n % 10 == 0: _moved()
 	var way := -light.global_transform.basis.z.normalized()
 	if way.angle_to(t) > TURN or absf(eye.dot(t) - base - 0.5 * DEEP) > 0.25 * DEEP: _begin(eye)

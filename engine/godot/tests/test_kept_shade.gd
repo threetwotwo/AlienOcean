@@ -4,6 +4,7 @@
 ##   KS3 she swims 5 m/s at 30 pictures a second: no picture draws more than WORKERS tiles, the finest ring never ends nearer than 1 m from her, the next one never nearer than 6 m
 ##   KS4 a stone that is moved takes its shadow along within 2 seconds, and only the tiles it touches are drawn again
 ##   KS7 a stone that comes later throws its shade as well, one that goes takes it away
+##   KS10 the sea's mirror over her head: its own sun throws no shadow of its own while the shade is kept, and the picture of the surface stays the same
 ##   KS9 a round stone's lit side does not speckle itself with shade
 ##   KS8 a fish close to the eye (MoverShade.OWN_CAST) throws its shade where it is now, not where it was
 ##   KS5 the sun turns: until the new shade is ready Godot's own serves, afterwards the kept one again, and it is the new one
@@ -88,4 +89,11 @@ func _go() -> void:
 	wr.hours = 16.0; wr.apply(cam.position.y); await _frames(2); var between := wr.light.shadow_enabled; var k := await _ready_now(); now = await _shot("ks5_kept"); ks.set_process(true); await _godot(); was = await _shot("ks5_godot"); dif = _apart(was, now)
 	_ok("KS5", between and k > 0 and dif.x < 2.0 and dif.y < 1.5, "another hour: Godot's map in between %s, ready after %d pictures, mean %.2f, %.2f %% over 40" % [between, k, dif.x, dif.y])
 	_ok("KS6", wr.light.shadow_enabled and not ks.on, "switched off: Godot's map %s, kept %s" % [wr.light.shadow_enabled, ks.on])
+	# KS10
+	root.add_child(wr.make_surface()); cam.look_at_from_position(Vector3(0, y + 5.6, 1.5), Vector3(0, y + 7.6, -4)); await _godot(); await _frames(12); var before := await _shot()
+	for i in 40:      # (the water's own light takes a while to settle under a new surface)
+		await _frames(10); var next := await _shot(); var d := _apart(before, next).x; before = next; if d < 0.05: break
+	var up := await _shot("ks10_godot"); var own: DirectionalLight3D = root.find_children("MirrorSun", "DirectionalLight3D", true, false)[0]; var had := own.shadow_enabled
+	KeptShade.ON = true; await _frames(2); await _ready_now(); await _frames(4); var mk := await _shot("ks10_kept"); var md := _apart(up, mk)
+	_ok("KS10", had and not own.shadow_enabled and (own.get_parent() as SeaMirror).shown and md.x < 2.0 and md.y < 1.5, "the mirror's own shadow %s, then %s; mean %.2f, %.2f %% over 40" % [had, own.shadow_enabled, md.x, md.y])
 	print("KEPT_SHADE ", "ok" if bad == 0 else "FAILED"); quit(bad)

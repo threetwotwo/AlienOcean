@@ -98,6 +98,7 @@ func _run() -> void:
 	# the kept sun shade
 	var ks: KeptShade = w.kept_shade; if not ks.scenario.is_valid(): ks.scenario = RenderingServer.scenario_create()
 	if ks._known.is_empty(): ks._gather()
+	while not ks._jobs.is_empty(): ks._work()
 	var unknown := {}; var mover := 1 << (SeaFloorMap.MOVER_LAYER - 1)
 	for q: GeometryInstance3D in all:
 		if q.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and q.is_visible_in_tree() and q.layers & mover == 0 and w.light.shadow_caster_mask & q.layers and not ks._known.has(q.get_instance_id()): var who := String(root.get_path_to(q)); unknown[who.left(90)] = q.layers
