@@ -31,7 +31,7 @@
   },
   "an": {"edge": [[0.688, 0], [0.708, 0.046], [0.732, 0.078], [0.762, 0.088], [0.806, 0.084], [0.848, 0.078], [0.889, 0.071], [0.887, 0.036], [0.875, 0]], "corners": [3, 6], "edge_from": "26 Dec: beside living ones A, B, C (iNaturalist, measured only) and a blind judge: small and angular, deepest on its first soft rays, a straight edge back to a square rear corner; the mean of the traces was a round paddle"},
   "caudal": {
-   "edge": [[0.965, 0.066], [1.03, 0.0925], [1.1, 0.133], [1.17, 0.1785], [1.248, 0.224], [1.223, 0.135], [1.197, 0.045], [1.19, 0], [1.198, -0.05], [1.226, -0.14], [1.246, -0.224], [1.168, -0.184], [1.095, -0.135], [1.03, -0.094], [0.965, -0.063]],
+   "lobes": {"long": 1.28, "lean": -7.0, "fork": -10.0, "blunt": 1.0}, "lobes_from": "Gary, 27 Dec: 'Snapper tail needs to be more uneven regardless of photo': drawn by eye beside Finding Nemo's fish, not measured (measured on 14 living tails: the longer lobe 4 to 15 % longer, the fan 1 to 8 degrees off the stalk's way, the fork up to 9 degrees off the middle; long 1.06, lean -5, fork -3, blunt 0.7)", "edge": [[0.965, 0.066], [1.03, 0.0925], [1.1, 0.133], [1.17, 0.1785], [1.248, 0.224], [1.223, 0.135], [1.197, 0.045], [1.19, 0], [1.198, -0.05], [1.226, -0.14], [1.246, -0.224], [1.168, -0.184], [1.095, -0.135], [1.03, -0.094], [0.965, -0.063]],
    "corners": [4, 10]
   },
   "pelvic": {

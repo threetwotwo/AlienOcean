@@ -1,12 +1,13 @@
 ## The ship and her, looked at and filmed (thread "Design and build the ships", 26 Dec 2026): she swims to the waiting sub, rests before it, swims round it and leaves, through the game's own input, while it does what core/m09_vessel/ship_mind.gd tells it.
 ## OUT=dir W=1280 HH=720 HOUR=11   AT="1.5:game,3:crown,6:back" single pictures at these seconds (nothing else is drawn, about a minute on sand), or CUTS="game:0:7,eye:7:10,..." a film: view, from, to; EVERY=frames
 ## views: game (the player's own), crown (the lid where Atlas lands), nose (its lamps, from before it), her (over her shoulder, on the sub), after (from behind it, as it looks after her), front, back, side: they stand still in the world and look at it.   PLACE=profile.json with SUB=x,y,z,degrees and FROM=x,y,z for a real place, else plain sand
-## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, COME="2" = outside, she calls the ship to her, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
+## SEAT=0 she sits in it from the start, CALL="1,15" = she presses Atlas's key at these seconds, COME="2" = outside, she calls the ship to her, DRIVE="9,14,0.5;..." = from, to, how hard she turns (-1 .. 1), and up or down (1 .. -1, may be left out). Three more may follow: straight up or down (1 .. -1), boost (1), ahead (1 .. -1). Views then also: eyes (hers), screen (the left one, close), console, ride (behind and above it, going along), lid (his place, close)
 ## LANE="34.5,38,-5.5;40.5,40.2,-3.6" in a real place: instead of DRIVE she drives from place to place (x right, y away, z over the sea)
 ## REACH=sonar:1.0 (or lamps, call) = at that second her hand goes there and stays on it, to look at (views eyes, console); sonar:1.0:pass = there and back, as in play
 ## NEAR=3,-1,5 she starts there: right, up, behind the ship (m)
 ## BOARD=10 = outside, she climbs in at that second (WAY brings her there first), and drives by DRIVE as soon as she sits
-## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd; PLAN="4.5,0,0,0,-80,0,0;..." = until s, forward, right, up in m/s, dive, lean, turn in degrees a second). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back)
+## SCARS="x,y,z,into,ax,ay,az,times;..." = at these places of the hull it was knocked: m/s into it, m/s along it, how often (the rest may be left out); WASHED=1 the reef's lime is off again; SCARS=@file = what var_to_str(v.scars.told()) wrote; several sets with | between them = one for each picture of AT
+## STRESS=2 from 2 s on it turns over in every way there is, whatever she steers (tools/tumbling_sub.gd; PLAN="4.5,0,0,0,-80,0,0;..." = until s, forward, right, up in m/s, dive, lean, turn in degrees a second). Views for that: ball (level, from outside, going along), wheels (close, on one wheel at the ball's back), rim (where the glass meets the arch, close)
 ## Single pictures go quickest at 10 frames a second (the sea is worked out anew in every frame, drawn or not: 0.7 s each on the cloud); a film goes at --fixed-fps 30: the game's 60 steps a second share out evenly over its pictures.
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 10 -s res://tools/ship_look.gd
 extends SceneTree
@@ -36,7 +37,11 @@ func _inp(_t: float):
 			var a_ := Vector3(lane[leg_][0], lane[leg_][2] + LagoonWaterField.SURFACE_Y, -lane[leg_][1]); if Vector2(a_.x - v.sub.pos.x, a_.z - v.sub.pos.z).length() < 4.0: leg_ += 1
 			var on: Vector3 = a_ - v.sub.pos; var turn := wrapf(atan2(-on.x, -on.z) - s.target_yaw, -PI, PI); var up_: float = clampf(atan2(on.y, Vector2(on.x, on.z).length()), -0.7, 0.7) - s.target_pitch
 			k.look = Vector2(clampf(-turn * 2.0, -1.2, 1.2), clampf(up_ * 2.0, -0.8, 0.8)); k.move = Vector2(0, 1) if absf(turn) < 0.8 else Vector2.ZERO; return k
-		for leg in _env("DRIVE", "").split(";", false): var e := leg.split_floats(","); if t >= e[0] and t < e[1]: k.move = Vector2(0, 1); k.look = Vector2(e[2], e[3] if e.size() > 3 else 0.0)
+		for leg in _env("DRIVE", "").split(";", false):
+			var e := leg.split_floats(",")
+			if t >= e[0] and t < e[1]:
+				k.move = Vector2(0, e[6] if e.size() > 6 else 1.0); k.look = Vector2(e[2], e[3] if e.size() > 3 else 0.0); k.thrust = e[5] if e.size() > 5 else 0.0
+				if e.size() > 4: k.ascend = e[4] > 0.5; k.descend = e[4] < -0.5; k.descend_amount = maxf(-e[4], 0.0)
 		return k
 	var goal: Vector3 = here + ahead.cross(Vector3.UP) * q[1] + Vector3.UP * q[2] - ahead * q[3] if q.size() == 4 else s.pos; var rests: bool = goal.distance_to(s.pos) < 0.7; var to: Vector3 = goal - s.pos if not rests else v.sub.pos - s.pos      # she rests: she looks at it
 	var err := wrapf(atan2(-to.x, -to.z) - s.target_yaw, -PI, PI); var up: float = clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.5, 0.5) - s.target_pitch
@@ -63,6 +68,17 @@ func _physics_process(dt: float) -> bool:
 	if _env("REACH", "") != "":
 		var ask := _env("REACH", "").split(":"); if absf(t - float(ask[1])) < 0.5 * dt: print("REACH at %.2f s for %s: %s" % [t, ask[0], v.reach(ask[0])])
 		if ask.size() < 3: for h in v._busy: if v._busy[h].done >= 0.0: v._busy[h].done = v._busy[h].t
+	var sets := _env("SCARS", "").split("|", false)      # one for each picture of AT, or one for all
+	for i in sets.size():
+		if absf(t - (0.3 if i == 0 else float(at_[i - 1]) + 0.1)) >= 0.5 * dt: continue
+		v.scars.clean()
+		if sets[i].begins_with("@"): v.scars.retold(str_to_var(FileAccess.get_file_as_string(sets[i].substr(1))))
+		else: for q in sets[i].split(";"):
+			var k := q.split_floats(","); var at: Vector3 = v.on_skin(Vector3(k[0], k[1], k[2]), Vector3.ZERO); print("SCAR at ", at)
+			if at == Vector3.INF: continue      # only glass there
+			for o in int(k[7]) if k.size() > 7 else 1: v.scars._wait = 0.0; v.scars._calm = 0.0; v.scars.touch(at, k[3], Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO)
+		if _env("WASHED", "") != "": v.scars.fresh.clear()
+		v._show_scars()
 	for ask in _env("CALL", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("CALL at %.2f s: %s" % [t, v.reach("call")])
 	for ask in _env("COME", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("COME at %.2f s: %s" % [t, v.come()])
 	t += dt; return false
@@ -88,6 +104,7 @@ func _aim(now: String) -> void:
 		"beside": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(5.0, 0.7, -1.4), c + y * Vector3(0, 0.05, -0.1)); fov = 48.0      # goes along with it, but never tips with it
 		"ahead": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-2.6, 0.9, -5.2), c + y * Vector3(0, 0.05, 0)); fov = 46.0
 		"within": var y := v.cabin().basis; cam.look_at_from_position(f.origin + y * Vector3(0.30, 0.52, 0.62), f.origin + y * Vector3(-0.05, 0.02, -1.0)); fov = 62.0      # from the sofa, over her shoulder
+		"rim": cam.look_at_from_position(f * Vector3(2.3, 1.35, -1.5), f * Vector3(0.45, 0.72, 0.15)); fov = 34.0      # where the glass meets the arch, close
 		"lid": cam.look_at_from_position(f * Vector3(-1.5, 1.9, -1.7), f * Vector3(0, 1.45, 0)); fov = 46.0
 		"lands": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(2.7, 2.2, -3.3), c + y * Vector3(0.1, 1.15, 0.1)); fov = 50.0      # going along, level: the whole flight in and the docking in one shot
 		"wheels": cam.look_at_from_position(f * Vector3(-0.05, 0.62, 2.35), f * Vector3(0.60, 0.0, 1.10)); fov = 26.0      # the right wheel at the ball's back, close; it tips with the hull
@@ -106,11 +123,15 @@ func _aim(now: String) -> void:
 		"ahead": cam.look_at_from_position(f * Vector3(4.2, 0.5, -4.9), f * Vector3(0, -0.1, 0.1)); fov = 46.0
 		"hub": cam.look_at_from_position(f * Vector3(3.9, 0.35, -1.5), f * Vector3(1.55, -0.25, 0.15)); fov = 46.0      # close: lamp, axle and engine
 		"stern": cam.look_at_from_position(f * Vector3(1.7, 0.75, 3.1), f * Vector3(0.1, -0.45, 1.65)); fov = 50.0      # close: lid, rams, the tail's root, gills
+		"pod": cam.look_at_from_position(f * Vector3(4.0, 0.4, 2.9), f * Vector3(1.85, -0.3, 0.75)); fov = 30.0      # close: the engine from behind
+		"fin": cam.look_at_from_position(f * Vector3(2.4, 0.5, 4.2), f * Vector3(0, -0.45, 2.3)); fov = 36.0      # close: the tail
+		"near": cam.look_at_from_position(f * Vector3(3.3, 0.0, -1.9), f * Vector3(1.80, -0.38, -0.15)); fov = 30.0      # very close: the lamp
 		"arch": cam.look_at_from_position(f * Vector3(2.3, 1.55, 2.1), f * Vector3(0.35, 0.95, 0.6)); fov = 46.0      # close: handholds, a wheel, Atlas's dock
 		"under": cam.look_at_from_position(f * Vector3(3.1, -1.35, 3.3), f * Vector3(0.0, -0.75, 0.35)); fov = 58.0      # how she climbs in: the lid, the way, her seat
 		"belly": cam.look_at_from_position(f * Vector3(1.5, -1.9, 3.2), f * Vector3(0.1, -0.95, 0.7)); fov = 56.0      # close, from below: tanks and the way in
 		"crown": cam.look_at_from_position(f * Vector3(1.5, 2.15, -2.1), f * Vector3(0, 1.15, -0.1)); fov = 42.0
 		"hold": cam.look_at_from_position(f * Vector3(1.75, 1.5, 1.35), f * Vector3(0.92, 0.88, 0.45)); fov = 40.0      # very close, for paint: a handhold on the arch
+		"round": var w := lerpf(-1.25, 1.10, smoothstep(0.5, 6.5, t)); cam.look_at_from_position(f * Vector3(-sin(w) * 4.3, -0.55, -cos(w) * 4.3 + 0.3), f * Vector3(0, -0.40, 0.3)); fov = 46.0      # slowly from its right side past the nose to its left, low: what lamps, engines and tanks have been through
 		"slots": cam.look_at_from_position(f * Vector3(1.95, -0.05, 2.0), f * Vector3(0.62, -0.52, 1.05)); fov = 40.0      # the three slots on the shoulder
 		"door": cam.look_at_from_position(f * Vector3(0.95, -1.95, 1.75), f * Vector3(0.25, -1.1, 0.35)); fov = 44.0      # the rim of the way in
 		"her": var d := (her - f.origin).normalized(); cam.look_at_from_position(her + d * 1.9 + Vector3(0, 0.75, 0) + d.cross(Vector3.UP) * 0.9, f.origin + Vector3(0, 0.3, 0)); fov = 55.0

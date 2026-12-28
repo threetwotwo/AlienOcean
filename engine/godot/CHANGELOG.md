@@ -1,5 +1,113 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, bubbles thread): air that sticks to her when she comes back into the water
+- What you will see: whatever of her was out of the water takes small silver beads down with it. They creep up her hair and suit and join; one grown too big in her hair swells and bursts, its skin in rags and droplets flying off, one at a time; others let go and rise, the last small ones soak away. All gone in about two seconds.
+- New `adapters/godot/held_air.gd` 0.3.0 (Bubbles ticks it; `AO_HELD_AIR=0` = off): no bead has a time of its own, only a hold that fades against its lift and the stream past it. Kind 1.4 in `look/bubble.gdshader`, `tests/test_held_air.gd` (H1 to H6, three planted faults) in `tests/run_bubbles.sh`, `DIVE=1 LEAP=1` in `tools/bubble_girl.gd`.
+## 0.6.0-dev (28 Dec 2026, ships thread): a bigger glass ball that hugs its frame
+- What you will see: the ball is 2.52 m across (it was 2.41) and fills the yellow arch; the dark gap round it is gone, a thin rubber lip lies on the glass along both rims. More room in it, the same ship around it.
+- Root: ball and frame are drawn from the same few numbers in `tools/small_sub/chassis.py`: R (ball), AIR (to the lips it turns in), NEAR (so much further the covers); 30 and 56 mm became 14 and 22. What had to follow: the ball's three wheels 68 mm (80), Atlas's dock 2 cm up and 2.5 back (`dish`), water tanks 2 cm out, gills 4 cm back (the shoulder had become too thin there), sofa and sill 4.5 % wider (`cabin.py` WIDE), glass 10 cm, so still 200 m.
+- What rides on the ball (door ring, hinge, bolts) is sunk flush now, it stood 15 mm out and would have caught in the closer frame; test_sub_model SM11 holds it to 10 mm.
+- The deeper sill hid the way ahead in the steepest dive (SM10): before her it now falls away towards the glass.
+- The lip is looked for on the ball (`chassis.py` lip()): from the middle of each opening outward to the covers' edge, so it follows whatever the forms do. The dark lining of the arch keeps inside the same edge.
+- The painter hung for ever on a splinter of a triangle that lies flat as a line (Blender packs such a sheet without end): splinters under a hundredth of a square millimetre are dropped before (`paint.py` bake()).
+- `vessel_rig.gd` WINDOW is the one number the game keeps for the ball. `tools/ship_look.gd` view rim = where the glass meets the arch. Models assets/vessel/r14.
+
+## 0.6.0-dev (28 Dec 2026, ships thread): by day the ship's lamps only glow
+- What you will see: when the parked ship turns its lamps to her by day, the sand and the corals round her keep their colours and the net of light. (Found by the garden's picture thread; they went flat white.)
+- Root: the lamps' strength was divided by the picture's exposure, so they shone as strong against the noon sun as against the night. A lamp has one strength; `vessel_rig.gd` gloom() says how dark it is round the ship (hour, depth, a roof of rock) and LAMP_DAY leaves a fiftieth in the sunlit shallows: 9 % of the sun on the sand at most. At dusk, by night, from 45 m down and in caves nothing changed. Guarded by test_sub_model SM13 (fault noon).
+
+## 0.6.0-dev (28 Dec 2026, speed thread): what stands still is drawn as standing still
+- What you will see: the same picture, faster wherever there are corals. Not timed on the Mac yet: its clock had 13 to 25 ms a picture in the very pass this empties (arrival, pink ledge).
+- Cause: Godot takes a material whose vertex() names TIME for a moving thing, whether that line ever runs or not. It works out each corner twice, now and a picture ago, in the depth pass and in a colour pass of its own ("Render Motion Pass"). The corals' and lagoon stones' program carried a sea fan's swaying behind a switch that was off. In a small check in the cloud (a grey ball, one line with TIME in it) both passes took 1.5 to 1.8 times as long.
+- Now the swaying is in the program only where a material joins the water's sway (`WaterSway.join`, `#ifdef SWAYS` in `look/seabed_surface.gdshader`). The garden's swinging fans keep it: they do move.
+- `tests/test_still_programs.gd` (nightly, planted fault): every drawing program with TIME in vertex() must be named there with what it moves. `tests/test_place_speed.gd` PS9 asks the garden itself.
+- The Canyons' sand has the bake and the small programs too (`GroundSplit.lay`, one call for every place). Same picture: `tests/test_place_sand.gd -- --canyons`.
+- The coarse shell sand's grain is on the card once, not once for each sand that wears it (`layered_floor.gd`).
+
+## 0.6.0-dev (28 Dec 2026, speed thread): the garden's sand gets the lagoon's speed-ups
+- What you will see: the same sand, faster. The Mac run of 28 Dec put the calm garden's sand at 5 to 8 of 37 to 40 ms.
+- Cause: the sand's noise baked into a picture (SandBake, 28 Nov) and the smaller programs for plain sand (GroundSplit, 23 Dec) were handed to the lagoon's floor alone. A place built from a picture (ScenePlace: the calm garden and what stands beside it) lays its own sand, and drew it with the one program of the whole ground: 42,700 instructions a pixel on the M1, 22,600 now close by and less further off (`tools/m1_weight`).
+- Now `ScenePlace._cheap_sand` gives both to every sand it lays, and builds all their programs while the place loads. `SandBake.bake_now` bakes without waiting for a picture; `GroundSplit.take(..., outside)` also takes sand beyond the bake. AO_PLACE_SAND=0 = as before.
+- So that it does not happen a fourth time (the lagoon's floor pack lost the bake from PR 501 to 23 Dec, places lost the graphics presets until 25 Dec): `tests/test_place_speed.gd` (nightly, with a planted fault) asks the garden as it stands whether each speed-up is there. `tests/test_place_sand.gd` lays the pictures with and without on each other.
+- A coral past its bumps no longer asks the noise how many it would have (`look/coral_life.gdshaderinc`, found by the garden's coral thread).
+- Before and after are the same picture: .02 to .04 of 255 apart on average, no dot by more than 8, from four places in the garden (`tests/test_place_sand.gd`).
+- The lagoon's small sand programs were built when she first swam up to a piece: 12 at once that the picture waits for, a likely part of the 2 to 3 s freezes of the Mac run (the next run's notes will tell). Now `GameRoot._bake_sand` has them built at the start, one for all pieces of a material (`GroundSplit.all_kinds`; test GS7).
+- `tools/perf_runner/place_time.gd` 0.5.0: `--questions programs` (what the corals' and the sand's own programs cost, piece by piece), "the sand's cut"; `slow_notes.gd` says of each frame over 80 ms what was built in it. mac_session.sh step `garden_programs`.
+
+## 0.6.0-dev (28 Dec 2026, big corals thread): the maps from above draw whole corals again
+- What you will see: nothing by eye. The rock under the lagoon's ledge has its bluer shade back (look check LC1 lagoon_key was 3.7 dE there, limit 3).
+- Cause: since 26 Dec (e57f2683) the maps of the sea floor and of the rock's shade draw lighter copies. The simplifier's error is a mean one: at the 4.7 cm meant for stones, corals were up to 40 cm off and lost a third of their skin, so the light worked out from those maps was wrong.
+- Now: a coral's copy is made at `ShadowCopy.CORAL_ERR` (1.2 cm) and must keep nine tenths of its skin, or the coral is drawn as it is. Stones as before (2.18 to .20 million triangles in the calm garden).
+- Test: SC9 in tests/test_shadow_copy.gd (the old tolerance fails 160 of 168 kinds).
+
+## 0.6.0-dev (28 Dec 2026, fish maker thread): six fish in the film's hand, new eyes
+- What you will see and why: the project's CHANGELOG.md. New here: `core/m31_school/school_species.json` `batfish`, `butterflyfish`, `foxface`; six packs in assets/creatures; tests/test_school.gd holds them to what the other close fish are held to.
+
+## 0.6.0-dev (27 Dec 2026, ships thread): the ship keeps its scars
+- What you will see: where the hull hits rock, the yellow paint breaks off in chips, a pale rim of primer and bare metal under it; where it drags along, long straight scratches stay. Fresh places carry the reef's pale lime, which the sea washes off in some minutes. The glass never gets a mark. In the next place the ship still has them.
+- `core/m09_vessel/ship_scars.gd` keeps only where paint was taken, how much and which way the rock went: a box of points 7 cm apart round the hull, 48 places at most, and the more is gone the less a new knock takes. `look/ship_scars.gdshaderinc` (in painted_shell.gdshader, only where `scar_k` is set) lets the lacquer break along its own grain. How much is gone (alpha of the box) is the degree: `LIGHT` to `CRASH` by the speed of the blow, a scrape's most by its speed, blows at one place add up; the shader goes from soft and fine to torn (`deep`). `kind`, the stuff's own roughness, tells lacquer (primer, then metal) from the dark frame (metal at once) and from rubber and fin (only pale).
+- `vessel_rig.gd` on_skin(): the balls the hull is felt with are rounder than the hull, so the mark goes to what stands out farthest towards the rock there. `VesselRig._lived` carries the scars from place to place; the game has no saved game yet, `told()` / `retold()` are ready for one. AO_SHIP_SCARS=0 turns it off.
+- Cost: a knock .8 ms, handing the box to the picture .5 ms, a tick without a knock 2 us (cloud). Test: test_ship_scars.gd (faults beside, forgets). To look at it: tools/ship_look.gd SCARS=...
+
+## 0.6.0-dev (28 Dec 2026, bubbles thread): the pools under cave roofs in the cave's true light
+- What you will see: under a cave roof the pools of her breath mirror the dark cave and its bright mouth; they were flat grey plates.
+- look/roof_air.gdshader 0.2.0: root = its brightness had been set on a film in which the rock threw no shade (PR 835). Now the picture's own soft colours that way, the water's glow and the sunbeams in it, no gain of 2.2; broad ripples, small pools almost still, a rim that shines on one side only.
+- In a dark place a bubble is lit by place_lit to the power .65: it mirrors the bright mouth as well as the wall beside it.
+## 0.6.0-dev (28 Dec 2026, giant trees thread): the shade gate reads shared skins
+- `tests/test_screen_ao_gate.gd` 0.2.1: the nightly called `giant_coral.gdshader` and `giant_polyps.gdshader` shaders without the shared shade (G1). They have it: both are two lines round `look/giant_coral.gdshaderinc`, which holds their fragment() and calls screen_ao(, and the gate read only the outer file. It now reads the included file that holds the fragment() too, and no other, because the mere definition in `screen_ao.gdshaderinc` would pass for a call. New planted fault "shared", also in `tests/run_cortao.sh`. No shader touched, the trees look as before.
+- Still red in G1, rightly: `look/pack_ring.gdshader` (the girl's thread).
+
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): three tests filed under the levels they test (SB1)
+- `sandboxes/registry.json`: grey_dwell is registered (it had its scene and test, but no line and no `run_grey_dwell.command`), with test_dwell_garden.gd; test_tree_homes.gd and test_shells_place.gd stand under coral_trees. No test and nothing in the game changed. Known: run_grey_dwell.sh still has one red, "D10 calm digger" (the triggerfish, not in the game).
+
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): a pair of Moorish idols in the calm garden
+- `core/m35_lives/couple.gd` 0.1.0: two fish that take turns along a rock face, hang out before the open water, let a calm visitor watch and hide from a rush. A mind of `blockout/blockout_dwell.gd` ("couple"), one more record under "dwell" in `sandboxes/calm_garden/profile.json`.
+- Places: `world_dress/calm_garden_idols.json`, found by `tools/blockout/couple_place.gd` on the drawn skin and from the player's own camera. Run it again when corals or stones on that shoulder move (its head says how).
+- About .07 ms a tick. Tests: `tests/run_grey_idols.sh` (in run_all), numbers in `sandboxes/grey_idols/PASS.md`.
+
+## 0.6.0-dev (27 Dec 2026, bubbles thread): her air under cave roofs
+- What you will see: under a roof her bubbles no longer stick where they hit and wink out. They slip along the rock, up the slope, and gather in the high places as level silver pools with a liquid edge, rings running over them as more comes in; full pools spill over their lip and go on; at the open end of a roof the air climbs on to the surface. In a cave her breath is silver in the sunbeams; it was black specks.
+- How: RoofAir (adapters/godot/roof_air.gd 0.1.0) looks at the rock every 22 cm of a bubble's way (one or two rays) and lets the shader glide it between (Bubbles.slide, kind 1.25); speeds by Dubois 2016. A pool is one flat sheet at its own level, its outline felt with 32 rays and rounded as the water's skin rounds it; two that meet become one (look/roof_air.gdshader). At most 10 pools, gone within minutes.
+- look/place_lit.gdshaderinc: air is lit by the place's own light and by the sun where a beam comes through the rock (rock_shade.gd's picture). In open water nothing changes.
+- AO_ROOF_AIR=0 = as before. Test: tests/test_roof_air.gd. See it: tools/roof_cave_film.gd, tools/bubble_girl.gd ROOF=1.2.
+## 0.6.0-dev (27 Dec 2026, ecosystem thread): a harlequin shrimp pair lives at the leaning trees
+- `core/m35_lives/duo.gd` 0.1.0 (two walkers that share a table: she eats, he keeps the door, they meet face to face; a calm visitor is met by him, a rush shuts both claws and they back into the hollow) and its plug `blockout/blockout_duo.gd`, record key "duo". Place: `world_dress/coral_trees_shrimps.json`, found by `tools/blockout/home_place.gd` on the drawn skin (again when roots or sand there move).
+- Cost .30 to .37 ms a tick while she is within 9 m, nothing beyond. Tests: `tests/run_tree_shrimps.sh` (in run_all), numbers in `sandboxes/grey_tree_homes/PASS.md`.
+
+## 0.6.0-dev (27 Dec 2026, crustacean thread): a boxer crab and a cleaner shrimp at the feet of the two leaning trees
+- `creatures/shell/` (repo root): one maker for shrimps, crabs and a sea star, driven by a record per species; `fish/shell_animal.gd` walks them (feet that stand stay, eyes, claws, moods), `fish/shell.gdshader` is their coat. About twice life size. Bodies in the store: assets/creatures/shell/r1 (harlequin shrimp and sea star too, not placed yet).
+- `blockout/blockout_shells.gd`, record key "shells": single animals on their own spot of the drawn skin; they stroll, look at her, draw back when she rushes. Places: `sandboxes/coral_trees/shells.json`, baked by `tools/blockout/shells_place.gd` (again when wood or sand there moves).
+- Tests: `tests/run_shells.sh` (in run_all). Mended beside it: `tools/perf_runner/place_time.gd` gave a lambda to a GPU callback (the quit check was red).
+
+## 0.6.0-dev (27 Dec 2026, girl's model thread): thumb up along the bar, a full palm
+- `core/m04_body/hand_grip.gd`: a bar lies on the slant in her hand (SLANT 4 to 20 degrees by thickness, SLANT_STICK 12), the thumb points up along it (UP) and bends sharply in no joint; before(): square to the bar, a little low, then up into her place. `arm_hold.gd`: takes less of the slant where her wrist would tip sideways (LEANS).
+- `tools/girl_light/hands.py` BALL: one shape per hand that fills the hollow under a closed thumb (blend shapes ball_l, ball_r on girl_hands_LOD0 and 1); `adapters/godot/girl_model.gd` _thumbs drives it, `look/girl_light.gdshader` shut flattens the palm's painted lines. Store: light_r13.tar.
+
+## 0.6.0-dev (27 Dec 2026, rock thread): rocks for the gate of the leaning trees; any level can take rocks beside it
+- In the game on Gary's card of 27 Dec, "Yes, put them in" (before, on the leaning trees: "Need rock work."). What it brings: a low shoulder of rock beside the way, clear of every root, and behind it a taller one with 33 fallen stones, sand drifted against both: `sandboxes/coral_trees/rocks.json`, sand and light grid in assets/world/coral_trees_rocks_r7.
+- Cause that this place had none before: `blockout/blockout_level.gd` built a "beside" part only in a level with a picture's own "place", and never read one from a level with a "base". Now it does both. `adapters/godot/scene_place.gd`: `part` says so, `at_side_of` may be empty.
+- tools/rock_cast: isle_under.py 0.1.0 (new); sand_bank.py 0.8.1 (a plain grid for ground, "clear", "dunes"); rock_fall.py 0.5.0 ("clear"); way_part.py 0.2.0 (`--way none`).
+
+## 0.6.0-dev (27 Dec 2026, bubbles thread): air and stirred water behind Atlas and the ship
+- What you will see: when the ship starts down, its tanks let their air go in two plumes that climb past the ball; on the boost its two engines leave loose silver air behind, wherever they are tipped; on its way it stirs clear water only. Atlas coughs a little air when he hurries, and flies clear otherwise. Near the bottom both lift sand.
+- How: one node, CraftAir (adapters/godot/craft_air.gd 0.1.0), asks everything in the group "jets" where its ducts are and how hard they push (jets_now), and uses the girl's own three layers: clear water, loose beads, single bubbles. A new vessel needs only that one function. vents_now = tanks.
+- The water parts round the ship's glass ball and takes the bubbles along (look/bubble.gdshader `ball`): Atlas flies ahead, and his air ran through the cabin.
+- JetWash.step does its sums without small arrays: a quarter less time.
+- tools/ship_look.gd: DRIVE takes straight up or down, boost, and backwards. AO_CRAFT_AIR=0 = as before. Test: tests/test_craft_air.gd.
+## 0.6.0-dev (27 Dec 2026, ships thread): a parked ship costs next to nothing
+- What you will see: nothing new. It still hears her, wakes, bows, turns to her and dips its lamps, at the same moments.
+- In the garden's rushed visit, where she only swims past it, the ship took 394 us a tick, as much as Atlas; now 60, and 36 while it sleeps (same slow cloud machine). `adapters/godot/vessel_rig.gd` _alone(): with nobody in it or at it, it works in every 2nd to 12th tick, the further she is the seldomer, in every one while it makes a gesture; _process() glides from one step to the next. Its place is worked out only while it turns or drifts.
+- For every ship, driven ones too: _roomy() feels once with a drum round the whole hull, and only if something is in it do the 18 balls feel for themselves. The hull's 189 balls in the physics are shapes of one body now, not 189 nodes that hear of every move, and it is moved only when it stands somewhere else.
+- `core/m09_vessel/ship_body.gd` divides a long step, its soft tail swung up in steps over 0.1 s. AO_SHIP_THRIFT=0 works out everything every tick, to compare with. Test: test_ship_thrift.gd (the same swim past it twice; fault deaf).
+
+## No mirrored tails: the five close fish with two lobes that differ (27 Dec, close fish thread; Gary: "Looks better. But tails are rarely perfectly mirrored."; "All five" on the card "Put the five close fish with uneven tails in the game?")
+- What you will see: no tail is its own mirror image any more. The upper lobe is a little longer and ends in a point, the lower one is blunter, the fan hangs a little and the fork sits off the middle, each kind of fish in its own way; and each fish leans its fan slowly to and fro as it swims. The sergeant major's tail is one clear silver blue with round tips, the snapper's has fewer and broader rays, the clownfish's clear edge is a soft film instead of a row of even ticks. The tiny black dot at the foot of the sergeant major's belly fins is gone.
+- CAUSE: an outline read off 6 to 13 photos is their average, and an average is mirrored. Measured on 14 living tails: the longer lobe longer by 4 to 9 %, the fan leaning 1 to 8 degrees off the stalk's way, the fork 1 to 9 degrees off the middle.
+- HOW: `creature_maker/fins.py` uneven (record word `skeleton.median.caudal.lobes` = long, lean, fork, blunt; values in `creatures/tracer/living/*.json`; false for a trace of one fish), margin_row `turned` (a tail's rays end closer together where the margin turns: a round tip was cut off in straight pieces), TAIL_ROWS (its rows closer together toward the tips), COMB and RIM_WORN (a clear edge: no two hairs alike, its film worn back unevenly); `coat/skin.py` fin_tone (what mottles a coat lies under scales: a dull fin keeps its one hue); `cage/near_fins.py` root_skin (a foot of flesh is never thinner than its fin's web). Motion: `head_motion.gd` fan_lean, `creature_school.gdshader`.
+- Packs: lutjanus_kasmira_nemo r21_dec27 (kit snap76), caranx_melampygus_nemo r20_dec27 (trev78), abudefduf_vaigiensis_nemo r10_dec27 (serg65), thalassoma_lunare_nemo r9_dec27 (wr44), amphiprion_ocellaris_nemo r16_dec27 (clown58); they supersede r20, r19, r9, r8 and r15. The snapper gets one more round (Gary: "Snapper tail needs to be more uneven regardless of photo", "More fringes perhaps").
+- Checks: `tests/test_tail_lobes.py`, `test_root_skin.py`, `test_living_skin.py`; blind critic beside the Finding Nemo stills: the uneven tail preferred in 5 of 5 pairs (before the last pass on its notes).
+- `tests/test_school.gd` S49 reads four times as many points of a flank: with 200 one point more under the gill cover's edge tipped it.
+
 ## 0.6.0-dev (27 Dec 2026, ships thread): the ship picks her up, and its cabin has a back
 - What you will see: she asks to get in and the ship glides to her; she sits 3 to 5 s later in deep water, from every side (it only waited, and took 6 to 10). The view stays calm behind the ship while she climbs in. The back of the sofa, which one always looks at, is a dark shell that carries pale cushions.
 - How: `core/m09_vessel/aboard.gd` _meet() drives the ship so that her next point round the hull comes to her; her place is kept in the ball's frame, not the hull's (her eye jumped 170 to 600 mm when the ship moved).

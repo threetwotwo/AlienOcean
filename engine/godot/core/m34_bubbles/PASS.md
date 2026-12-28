@@ -19,9 +19,59 @@ What Gary would notice first if it looked fake:
 | A dive: 25 to 110 bubbles, going down first | 70 % and more | B6 |
 | Cost in the game's step | under .25 ms | B9 |
 | Values handed from corner to pixel | 9 of its own (an Apple chip takes 15 beside Godot's 16) | tests/test_shader_slots.gd |
+| The ship on its way: clear water | 3 to 110 births a second | tests/test_craft_air.gd A1 |
+| The ship on the boost: air | twice the cruise and more, under 1,500 of the 2,048 places | A2 |
+| Its tanks empty once as it starts down | over 60 bubbles, none two seconds later | A3 |
+| Ship and Atlas at rest | none | A4 |
+
+Atlas and the ship (adapters/godot/craft_air.gd): what Gary would notice first
+1. A white tail behind Atlas all day long: he is always beside her. He shows air only when he hurries, and a cough as he starts; else his water is clear.
+2. Bubbles inside the ship's glass ball. The water parts round it and takes them along.
+3. Air that leaves where there is no duct, or straight back when the engine is tipped.
+4. A ship that sinks like a stone in an empty sea: its tanks let their air go first, two plumes that climb past the ball.
+5. The same trail whatever it does: rest, on its way, boost and dive must be told apart with the sound off.
 
 Seen by eye, in this order: tools/bubble_lab.gd (their look, a minute), tools/bubble_girl.gd (her breath, a minute), the calm garden through the player's camera (tools/girl_garden_film.gd).
 
 tools/bubble_girl.gd JET=1: the jets from the side (CAM=q) and as the player sees them (CAM=game).
 
+tools/ship_look.gd SEAT=0 AO_ATLAS=1 DRIVE="0.8,2,0,0,-1,0,0;2.9,9,0,0,0,1": down, then the boost; AO_CRAFT_AIR=0 = without it.
+
 Stand-ins, labelled: the water a gulp drags up is a speed that dies away (DRAFT_S), not a flow the bubbles share (HARD_PROBLEMS BUB-JET-1). Froth is a patch drawn as one: loose beads with clear water between them where it is clear, haze where it is thick.
+
+Air under rock (adapters/godot/roof_air.gd, look/roof_air.gdshader): what Gary would notice first
+1. Bubbles that stick to the ceiling where they hit and wink out. They slip up the slope and lead the eye to the high places.
+2. A pool with ruler edges, or one that looks like a hole cut in the rock. Its edge is the rock's own, rounded like liquid, with a bright rim.
+3. A pool that hangs in the water or stands through the rock. It is level and fills from the top down.
+4. Breath that is black specks before a sunbeam. In a beam it is silver (look/place_lit.gdshaderinc).
+5. Pools everywhere for ever. They sink back into the rock in minutes.
+
+| Check | Number | Where |
+|---|---|---|
+| Speed along a slope | 2 sqrt(g a sin), within 10 % | tests/test_roof_air.gd R1 |
+| Stays at the rock | never in it, under 3 cm off | R2 |
+| One hollow, one pool, at its top | within 6 cm, nothing lost | R3 |
+| Fills to its lip, then spills | lip 50 mm: 35 to 58 mm | R4 (planted fault: walls) |
+| Goes on up at an open edge | every bubble | R5 |
+| Every pool is drawn, at its level and its width | R8 | tests/test_roof_air.gd R8 |
+| A pool left alone is gone | within ten minutes | R6 |
+| Cost | under .25 ms a step | R7 |
+
+In the First Cave (22,677 metre cubes of its water, 474 roof spots): 56 % of the air finds a way out, 44 % ends in a pool; of the 207 pools 95 are in clear view from four sides or more, the others lie in cracks between two rocks.
+See it: tools/bubble_girl.gd ROOF=1.2 CAM=pool AT=24.5 (a minute); tools/roof_cave_film.gd (the First Cave, her own camera; LOOK=pool close by).
+
+## Air that goes down with her (28 Dec 2026, adapters/godot/held_air.gd)
+Gary, 28 Dec: "Dive bubbles can stick to her, but for not too long and should pop in a satisfying way/sequence", "Pop or disappear or rise up".
+On the timed run that followed (0.2.0): "Bubbles seem a bit big to me", "way to scripted".
+What Gary would notice first: beads that trail behind her when she turns; beads that leave in step or in a row; one staged big bubble; grit instead of bubbles; a pop that is a drawn circle, or several at once; air on parts that never left the water; beads still there long after.
+
+| Check | Number | Where |
+|---|---|---|
+| Never out of the water: nothing on her, nothing worked out | 0 | tests/test_held_air.gd H1 |
+| After a leap: hair and upper body, never her feet | over 14 in her hair, over 20 on her suit | H2 |
+| Each goes for its own reason: at most a quarter in the same tenth of a second, height does not say when (rank correlation under .6), half gone 0.5 to 2.5 s after her head is under, all within 5 s; pop, vanish and rise all there, some join; none drawn that is not there | see left | H3 (planted faults: glue, script) |
+| Sits on her in the drawn pose | under 60 mm from the stiff cloth | H4 (planted fault: lag) |
+| Treading water | under 15 bubbles a second | H5 |
+| Cost while she holds air | under 1.2 ms on the cloud machine | H6 |
+
+See it: tools/bubble_girl.gd DIVE=1 LEAP=1 DOWN=1.5 CAM=game FROM=1.8 TO=4.6 EVERY=2 (two minutes).

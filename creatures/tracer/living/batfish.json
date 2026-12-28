@@ -555,7 +555,8 @@
      0.985,
      -0.083
     ]
-   ]
+   ],
+   "lobes": false
   },
   "pelvic": {
    "corners": [

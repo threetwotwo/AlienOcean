@@ -1,0 +1,92 @@
+## What the ship has been through stays on it (thread "Design and build the ships", 27 Dec 2026; plans/ships/SHIP_CHARACTER.md, "it keeps its scars").
+## Built as it happens to a real painted hull: a blow breaks the brittle lacquer off in chips, dragging along rock ploughs long scratches that all run the way it was dragged, the reef's lime rubs off on the paint and the sea washes it away in some minutes.
+## This part only keeps WHERE paint was taken, how much, and which way: a coarse box of points round the hull (7 cm apart). The fine edges of chips and scratches grow in the shader (look/ship_scars.gdshaderinc) from the paint's own grain, so a second knock at
+## the same place makes the first one's chips wider instead of laying a second picture on it.
+extends RefCounted
+const CELL := 0.07; const LO := Vector3(-2.24, -1.54, -0.56); const N := Vector3i(64, 44, 52)      # m; the box: the lowest corner in the hull's own axes, and how many points
+const SOFT := 0.45; const HARD := 4.0      # m/s straight into the rock: below, the rubber and the slow water take it; above, it can't get worse
+const DRAG := 0.6      # m/s along the rock from which it scratches
+const LONG := 0.52      # m: half a scratch
+## DEGREES OF DAMAGE (Gary, 28 Dec: "Use them together for varying degrees of damage"): how much paint is gone says how it looks, from scuffed lacquer (0.2) over a few fine lines (0.4) to torn paint and bare metal (0.7 and more). A blow counts by its speed, a scrape by its speed too, and what comes again to the same place adds up.
+const LIGHT := 0.22; const CRASH := 0.95      # paint gone after one blow just felt, and after one at HARD
+const MOST := 48      # places; when all are taken a worse one takes the place of the faintest: the crash you remember stays, the scuff you never saw goes
+const WORN := 2.40      # m2 of coat, about: the nearer it comes to that, the less a new knock takes. An hour of careless driving must still leave a yellow ship
+const WASH := 70.0; const FRESH := 4      # s in which the sea takes the lime down to a third; how many places can carry it at once
+var marks: Array[Dictionary] = []      # at, along (unit; the way it was dragged, zero = a straight blow), r (m), a (0..1, how much paint is gone)
+var fresh: Array[Dictionary] = []      # at, along, r, k (0..1)
+var sheets: Array[Image] = []; var changed := false      # the box as pictures, one for each step back; the drawing side takes them when changed
+var _wait := 0.0; var _calm := 0.0      # s until dragging takes off more; s until the same blow counts again
+
+func step(dt: float) -> void:
+	_wait = maxf(0.0, _wait - dt); _calm = maxf(0.0, _calm - dt)
+	for f in fresh: f.k *= exp(-dt / WASH)
+	while not fresh.is_empty() and fresh[0].k < 0.02: fresh.pop_front()
+
+## is a touch like that worth looking where it was? (finding the place on the skin costs more than all the rest)
+func feels(into: float, along: float) -> bool: return into > SOFT and _calm <= 0.0 or along > DRAG and _wait <= 0.0
+## what the hull touches in this tick: where on its skin, how fast straight in, how fast along (all in the hull's own axes)
+func touch(at: Vector3, into: float, along: Vector3) -> bool:
+	var s := along.length()
+	if into > SOFT and _calm <= 0.0:
+		var a := lerpf(LIGHT, CRASH, clampf((into - SOFT) / (HARD - SOFT), 0.0, 1.0)); _wait = 0.2; _calm = 0.3
+		_add(at, along / s if s > into * 0.7 and s > DRAG else Vector3.ZERO, 0.10 + 0.17 * a, a, 1.0); _lime(at, along / maxf(s, 1e-3) * clampf(s / 2.0, 0.0, 1.0), 0.14 + 0.18 * a, 0.3 + 0.7 * a); return true
+	if s > DRAG and _wait <= 0.0:
+		_wait = 0.2; var most := clampf(0.22 + 0.10 * s, 0.30, 0.72); _add(at, along / s, 0.10 + 0.10 * most, 0.22 * most, most); _lime(at, along / s, 0.12 + 0.12 * most, 0.3 + 0.6 * most); return true
+	return false
+
+func _add(at: Vector3, along: Vector3, r: float, a: float, most: float) -> void:
+	var m := {}; var best := INF; var worn := 0.0
+	for q in marks:
+		worn += float(q.a) * float(q.r) * float(q.r) * (3.0 if q.along != Vector3.ZERO else 1.0)
+		var d: float = (q.at as Vector3).distance_to(at) + (1.0 if (q.along == Vector3.ZERO) != (along == Vector3.ZERO) or absf((q.along as Vector3).dot(along)) < 0.8 and along != Vector3.ZERO else 0.0)
+		if d < best: best = d; m = q
+	a *= clampf(1.0 - worn / WORN, 0.08, 1.0)
+	if best < 0.6 * r:
+		var was: float = m.a; m.a = maxf(m.a, minf(1.0 - (1.0 - float(m.a)) * (1.0 - a), most)); if m.a - was < 0.004 and m.r >= r: return
+		m.r = maxf(m.r, r)
+	else:
+		m = {"at": at, "along": along, "r": r, "a": minf(a, most)}
+		if marks.size() >= MOST:
+			var w: Dictionary = marks[0]
+			for q in marks: if float(q.a) * float(q.r) < float(w.a) * float(w.r): w = q
+			if float(w.a) * float(w.r) >= float(m.a) * float(m.r): return
+			_wipe(w)
+		marks.append(m)
+	_stamp(m)
+
+func _lime(at: Vector3, along: Vector3, r: float, k: float) -> void:
+	for f in fresh:
+		if (f.at as Vector3).distance_to(at) < r: f.k = maxf(f.k, k); f.along = along; f.r = maxf(f.r, r); return
+	if fresh.size() >= FRESH: fresh.pop_front()
+	fresh.append({"at": at, "along": along, "r": r, "k": k})
+
+## half its size in the hull's own axes, and the points of the box it reaches
+func _far(m: Dictionary) -> float: return maxf(m.r, minf((1.8 + 1.6 * float(m.a)) * float(m.r), LONG)) if m.along != Vector3.ZERO else float(m.r)
+func _span(m: Dictionary) -> Array: var h: Vector3 = Vector3.ONE * float(m.r) + (m.along as Vector3).abs() * (_far(m) - float(m.r)); return [Vector3i(((m.at - h - LO) / CELL).ceil()).clamp(Vector3i.ZERO, N - Vector3i.ONE), Vector3i(((m.at + h - LO) / CELL).floor()).clamp(Vector3i.ZERO, N - Vector3i.ONE)]
+func _wipe(m: Dictionary) -> void:
+	marks.erase(m); var s := _span(m); var lo: Vector3i = s[0]; var hi: Vector3i = s[1]
+	for z in range(lo.z, hi.z + 1): sheets[z].fill_rect(Rect2i(lo.x, lo.y, hi.x - lo.x + 1, hi.y - lo.y + 1), Color(0.5, 0.5, 0.5, 0.0))
+	for q in marks: _stamp(q, lo, hi)      # what lay beside it stays
+
+func _stamp(m: Dictionary, from := Vector3i.ZERO, to := N) -> void:
+	if sheets.is_empty():
+		for z in N.z: var im := Image.create(N.x, N.y, false, Image.FORMAT_RGBA8); im.fill(Color(0.5, 0.5, 0.5, 0.0)); sheets.append(im)
+	var r: float = m.r; var way: Vector3 = m.along; var far := _far(m); var span := _span(m); var lo: Vector3i = span[0].max(from); var hi: Vector3i = span[1].min(to); if lo.x > hi.x or lo.y > hi.y or lo.z > hi.z: return
+	var c := Color(way.x * 0.5 + 0.5, way.y * 0.5 + 0.5, way.z * 0.5 + 0.5)
+	if way.z < 0.0: c = Color(0.5 - way.x * 0.5, 0.5 - way.y * 0.5, 0.5 - way.z * 0.5)      # to and fro is the same scratch
+	for z in range(lo.z, hi.z + 1):
+		for y in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				var d := LO + Vector3(x, y, z) * CELL - (m.at as Vector3); var u := d.dot(way); var k := sqrt((d.length_squared() - u * u) / (r * r) + u * u / (far * far)); if k >= 1.0: continue
+				var a: float = float(m.a) * (1.0 - k * k * (3.0 - 2.0 * k)); if a <= sheets[z].get_pixel(x, y).a: continue
+				c.a = a; sheets[z].set_pixel(x, y, c)
+	changed = true
+
+## a new coat of paint
+func clean() -> void:
+	marks.clear(); fresh.clear(); changed = not sheets.is_empty()
+	for im in sheets: im.fill(Color(0.5, 0.5, 0.5, 0.0))
+
+## for the next place, and for a saved game: only the places, the box is drawn again from them
+func told() -> Array: return marks.map(func(m) -> Array: return [m.at, m.along, m.r, m.a])
+func retold(a: Array) -> void: marks.clear(); sheets.clear(); for q in a: var m := {"at": q[0], "along": q[1], "r": q[2], "a": q[3]}; marks.append(m); _stamp(m)

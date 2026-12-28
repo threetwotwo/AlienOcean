@@ -7,7 +7,7 @@ proportions stay the artist's. Ours: size, a wrist as slim as her cuff, a finer 
 this hand's joints are, so nothing is bent to fit. History: a grown-up's hand looked too old; MakeHuman's child laid on MakeHuman's joints had a thumb that rested bent and
 looked broken in an open hand (Gary, 27 Dec). A hand and its joints belong together.
 All lengths in mm; source frame = x along the hand, y away from the thumb, z out of the back; her hand's frame = x towards the thumb, y along the hand, z out of its back."""
-import sys,json,struct,os,time,ctypes,numpy as np
+import sys,json,struct,os,time,math,ctypes,numpy as np
 from scipy.spatial import cKDTree
 import scipy.sparse as sp
 T0=time.time(); HERE=os.path.dirname(os.path.abspath(__file__)); u=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-12)
@@ -61,6 +61,40 @@ def thumb_skin(P,T,W,n=32):
     w=W[:,[BN.index('thumb_0%d'%j) for j in (1,2,3)]]; k=np.flatnonzero((w.sum(1)>.25)&(w.sum(1)<.97)&(normals(P,T)[:,2]<=.35)); o=[k[P[k,0].argmax()]]
     while len(o)<n: o.append(k[np.min([np.linalg.norm(P[k]-P[i],axis=1) for i in o],0).argmax()])
     return [[*(P[i]@M_/1000).round(5).tolist(),*w[i].round(3).tolist()] for i in o]
+# ---- the ball of her thumb: moved by joints alone the skin sinks in under a thumb that closes, and the palm looks hollow and creased; flesh fills that. One shape per hand (girl_hands_LOD0 and 1), shown by as
+# much as the thumb's first bone has closed (girl_model.gd _thumbs). A round muscle set on top (8 mm) was tried in the game's light: it threw a dark ditch under the thumb. Filling what lies too deep does not
+SHUT=[10.,-32.,44.,11.,31.]      # deg: her thumb round Atlas's bar (hand_grip.gd thumb_pose), there it has swollen all the way
+HELD=(np.array([10.31,59.10,-36.51]),np.array([.9129,.4082,0.]),14.5)      # that bar in her hand's frame (middle and axis, radius, mm): the muscle stops before it
+BALL=dict(wide=13.5,from_=.05,to=.70,out=9.,ulnar=7.5,even=5.,lines=.35,fill=12.,times=3)      # mm: how wide; its middle along the first bone (shares of it), so far towards the pad's side and towards the little finger; small creases evened over, share of the sculpted lines that stays, how wide a hollow is filled, how often
+def rod(v,a): v=u(v); a=math.radians(a); K=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]); return np.eye(3)+math.sin(a)*K+(1-math.cos(a))*K@K
+def thumb_pose(J,a):      # hand_grip.gd thumb_pose: [joints], [frames, columns x y z], in her hand's frame, mm
+    F=frames(J); t=J[4]@M_; B=rod([0,1,0],a[0])@rod([1,0,0],a[1]); TF=F['thumb_01'][1].T; B=B@rod(TF[:,1],a[2])@TF; p=t[0]; o=[p]; fr=[]
+    for i,b in enumerate((0,a[3],a[4])): B=B@rod([1,0,0],b); fr.append(B); p=p+B[:,1]*np.linalg.norm(t[i+1]-t[i]); o.append(p)
+    return o,fr
+def ball(P,T,J,W):
+    """how far the skin moves in the hand at rest, mm, source's frame"""
+    o,fr=thumb_pose(J,SHUT); F=frames(J); q=P@M_; X=np.zeros_like(q); A=np.zeros((len(P),3,3))
+    for k,b in enumerate(BN):
+        R=np.eye(3); t=np.zeros(3)
+        if b.startswith('thumb'): i=int(b[-1])-1; p0,A0=F[b]; R=fr[i]@A0; t=o[i]-R@p0
+        X+=W[:,k:k+1]*(q@R.T+t); A+=W[:,k,None,None]*R
+    y=u(o[1]-o[0]); L_=np.linalg.norm(o[1]-o[0]); z=fr[0][:,2]; ul=np.array([-1.,0,0]); ul=u(ul-y*(ul@y)); c=z*BALL['out']+ul*BALL['ulnar']; a0=o[0]+y*L_*BALL['from_']+c; ab=y*L_*(BALL['to']-BALL['from_'])
+    t=np.clip((X-a0)@ab/(ab@ab),0,1); d=np.linalg.norm(X-a0-t[:,None]*ab,axis=1); way=u(z*.6+ul*.4); over=(X-o[0]-np.clip((X-o[0])@y,0,L_)[:,None]*y)@way
+    near=lambda w:np.exp(-d*d/(2*(BALL['wide']*w)**2)); held=lambda n_,lo:np.clip((W[:,[k for k,b in enumerate(BN) if b in n_]].sum(1)-lo)/.5,0,1); m,a_,r=HELD
+    # bent by joints alone the skin there lies in small creases: evened. A third of what the artist sculpted there stays: a full muscle pulls the palm's lines flat, and deep lines make a hand old
+    K=lap(T,len(P)); s=max(1,int(round(1.6*(BALL['even']/np.linalg.norm(q[T[:,0]]-q[T[:,1]],axis=1).mean())**2))); a,b=X,q
+    for _ in range(s): a=a+.6*(K@a-a); b=b+.6*(K@b-b)
+    dX=(a+(A@(q-b)[...,None])[...,0]*BALL['lines']-X)*(near(1.25)*held(('hand','thumb_01'),.4)*ss(-6,6,over))[:,None]
+    # what lies behind its own wide surroundings comes out to them, what stands out stays: so the thumb runs over into the palm
+    n=max(1,int(round(1.6*(BALL['fill']/np.linalg.norm(q[T[:,0]]-q[T[:,1]],axis=1).mean())**2))); soft=near(1.6)*held(('hand','thumb_01','thumb_02'),.3)*ss(-8,4,over)
+    for _ in range(BALL['times']):
+        Y=X+dX; a=Y
+        for _ in range(n): a=a+.6*(K@a-a)
+        N=normals(Y,T); N=N*np.sign(((Y-Y.mean(0))*N).sum()); g=np.maximum(((a-Y)*N).sum(1),0)*soft
+        for _ in range(max(1,n//8)): g=g+.6*(K@g-g)
+        e=Y-m; e=e-np.outer(e@a_,a_); l=np.linalg.norm(e,axis=1); to=-((e/l[:,None])*N).sum(1); room=np.maximum(l-r-.8,.02)/np.maximum(to,.05); g=np.where(to>.05,(np.maximum(g,1e-4)**-3+room**-3)**(-1/3),g); g[g<.02]=0; dX=dX+g[:,None]*N      # and it stops before the bar
+    dX[np.linalg.norm(dX,axis=1)<.02]=0; return np.linalg.solve(A,dX[...,None])[...,0]@M_.T
+def ball_way(J): return [v.round(4).tolist() for v in (frames(J)['thumb_01'][1][1],thumb_pose(J,SHUT)[1][0][:,1])]      # her hand's frame: the way the first bone points in the open hand and in the shut one
 def grip_record(P,T,J,W):
     """what a grip must know, in metres: where the joints lie and how thick the skin is round them (palm side, back, half width); the palm's skin from below, 4 mm apart"""
     B=backs(J); own=np.stack([W[:,[BN.index('%s_0%d'%(f,j)) for j in (1,2,3)]].sum(1) for f in FN],1); o={}
@@ -218,29 +252,31 @@ def main():
         if m['name'].startswith('girl_skin'):
             n0=len(tr); tr=tr[(np.abs(at_['POSITION'][:,0])<.2)[tr].all(1)]; us=np.unique(tr); rr=np.full(len(at_['POSITION']),-1); rr[us]=np.arange(len(us)); tr=rr[tr]; at_={k:v[us] for k,v in at_.items()}; tg_=[q[us] for q in tg_]; print(m['name'],n0,'->',len(tr),'triangles')
         keep.append((m,at_,tr,tg_))
+    lines=np.clip((W[:,[k for k,b in enumerate(BN) if b in('hand','thumb_01')]].sum(1)-.5)/.4,0,1)*ss(.1,-.35,NQ[:,2]); dP=ball(P,T,J,W)@M_; dN=normals(Q+dP,T); dN=dN*np.sign((dN*NQ).sum(1))[:,None]-NQ; dN[np.linalg.norm(dN,axis=1)<.004]=0; print('ball of the thumb: %.1f mm at most, %d points'%(np.linalg.norm(dP,axis=1).max(),(np.abs(dP).max(1)>0).sum()))
     side={'l':(o,R)}; h=B['hand_r']; side['r']=(np.array(h['o']),np.stack([np.array(h[k]) for k in 'xyz']))
     for name,s_,tr,uv_,gl in parts:
-        a={k:[] for k in ('POSITION','NORMAL','TANGENT','TEXCOORD_0','COLOR_0','JOINTS_0','WEIGHTS_0')}; TT=[]; n=0
+        a={k:[] for k in ('POSITION','NORMAL','TANGENT','TEXCOORD_0','COLOR_0','JOINTS_0','WEIGHTS_0')}; TT=[]; n=0; bl=[[np.zeros((2*len(s_),3)) for _ in 'pn'] for _ in 'lr']
         for sd in 'lr':
-            mir=np.array([1. if sd=='l' else -1.,1,1]); p=((Q[s_]/1000)@R+o)*mir; nn_=(NQ[s_]@R)*mir; a['POSITION'].append(p); a['NORMAL'].append(nn_); idx=[IX.index(b+'_'+sd) for b in BN]; k=np.argsort(-W[s_],1)[:,:4]; ww=np.take_along_axis(W[s_],k,1); ww/=ww.sum(1)[:,None]; ww=np.floor(ww*65535+.5); ww[:,0]+=65535-ww.sum(1); jj=np.array(idx)[k]; jj[ww==0]=0; a['JOINTS_0'].append(jj.astype(np.uint8)); a['WEIGHTS_0'].append(ww.astype(np.uint16))
-            if uv_ is not None: a['TEXCOORD_0'].append(uv_); a['TANGENT'].append(np.c_[(TU@R)*mir,hand*(1 if sd=='l' else -1)]); c=np.zeros((len(s_),4)); c[:,0]=.55*gl[s_]; c[:,3]=1
+            mir=np.array([1. if sd=='l' else -1.,1,1]); p=((Q[s_]/1000)@R+o)*mir; nn_=(NQ[s_]@R)*mir; bl['lr'.index(sd)][0][n:n+len(s_)]=((dP[s_]/1000)@R)*mir; bl['lr'.index(sd)][1][n:n+len(s_)]=(dN[s_]@R)*mir; a['POSITION'].append(p); a['NORMAL'].append(nn_); idx=[IX.index(b+'_'+sd) for b in BN]; k=np.argsort(-W[s_],1)[:,:4]; ww=np.take_along_axis(W[s_],k,1); ww/=ww.sum(1)[:,None]; ww=np.floor(ww*65535+.5); ww[:,0]+=65535-ww.sum(1); jj=np.array(idx)[k]; jj[ww==0]=0; a['JOINTS_0'].append(jj.astype(np.uint8)); a['WEIGHTS_0'].append(ww.astype(np.uint16))
+            if uv_ is not None: a['TEXCOORD_0'].append(uv_); a['TANGENT'].append(np.c_[(TU@R)*mir,hand*(1 if sd=='l' else -1)]); c=np.zeros((len(s_),4)); c[:,0]=.55*gl[s_]; c[:,3]=.5+(.5 if sd=='l' else -.5)*lines[s_]      # alpha: where the palm's painted lines go flat while she holds something (look/girl_light.gdshader shut)
             else: c=np.c_[np.sqrt(np.clip(hC[s_],0,1)),np.ones(len(s_))]
             a['COLOR_0'].append((c*255+.5).astype(np.uint8)); TT.append((tr if sd=='l' else tr[:,[0,2,1]])+n); n+=len(s_)
-        a={k:np.concatenate(v) for k,v in a.items() if v}; tr=np.concatenate(TT); us=np.unique(tr); rr=np.full(n,-1); rr[us]=np.arange(len(us)); tr=rr[tr]; a={k:(v[us].astype(np.float32) if v.dtype==float else v[us]) for k,v in a.items()}; keep.append((dict(name=name),a,tr,[])); print(name,len(tr),'triangles',len(us),'points')
+        a={k:np.concatenate(v) for k,v in a.items() if v}; tr=np.concatenate(TT); us=np.unique(tr); rr=np.full(n,-1); rr[us]=np.arange(len(us)); tr=rr[tr]; a={k:(v[us].astype(np.float32) if v.dtype==float else v[us]) for k,v in a.items()}; sh=[[x[us].astype(np.float32) for x in b] for b in bl] if uv_ is not None else []; keep.append((dict(name=name,weights=[0.,0.],extras=dict(targetNames=['ball_l','ball_r'])),a,tr,sh)); print(name,len(tr),'triangles',len(us),'points')
     gm=[]; nodes=[n for n in js['nodes'] if 'mesh' not in n]; bones=len(js['skins'][0]['joints'])
     ibm=np.array(get(js['skins'][0]['inverseBindMatrices'])).reshape(-1,16); new=[]; at_n={n['name']:n for n in nodes}
     for b,(p,A) in frames(J).items():      # her finger bones go where this hand's joints are
         for sd in 'lr': m=np.array([1. if sd=='l' else -1.,1,1]); q=((p/1000)@R+o)*m; X=(A@R)*m; X[0]*=m[0]; B[b+'_'+sd]=dict(o=q.round(6).tolist(),x=X[0].round(6).tolist(),y=X[1].round(6).tolist(),z=X[2].round(6).tolist()); Z=np.eye(4); Z[:3,:3]=X; Z[3,:3]=q; at_n[b+'_'+sd]['matrix']=Z.ravel().tolist(); ibm[IX.index(b+'_'+sd)]=np.linalg.inv(Z).ravel()
     for m,a,tr,tg_ in keep:
         d={k:w.put(v.astype('<f4') if v.dtype.kind=='f' else v,34962,norm=k in('COLOR_0','WEIGHTS_0') and v.dtype.kind!='f',mm=k=='POSITION') for k,v in a.items()}; pr=dict(attributes=d,indices=w.put(tr.astype('<u4').reshape(-1),34963)); q=dict(name=m['name'],primitives=[pr])
-        if tg_: pr['targets']=[dict(POSITION=w.put(x.astype('<f4'),34962,mm=True)) for x in tg_]; q['weights']=m['weights']; q['extras']=m['extras']
+        if tg_: pr['targets']=[dict(POSITION=w.put(x[0].astype('<f4'),34962,mm=True),NORMAL=w.put(x[1].astype('<f4'),34962)) if isinstance(x,list) else dict(POSITION=w.put(x.astype('<f4'),34962,mm=True)) for x in tg_]; q['weights']=m['weights']; q['extras']=m['extras']
         gm.append(q); nd=dict(name=m['name'],mesh=len(gm)-1)
         if 'JOINTS_0' in a: nd['skin']=0
         new.append(nd)
     ib=w.put(ibm.astype('<f4')); rig=[i for i,n in enumerate(nodes) if n['name']=='girl_rig'][0]; js2=dict(asset=js['asset'],scene=0,scenes=[dict(nodes=[rig]+list(range(len(nodes),len(nodes)+len(new))))],nodes=nodes+new,meshes=gm,skins=[dict(joints=js['skins'][0]['joints'],inverseBindMatrices=ib,skeleton=rig)],accessors=w.a,bufferViews=w.v,buffers=[dict(byteLength=len(w.b))])
     assert [nodes[i]['name'] for i in js2['skins'][0]['joints']]==IX
     j_=json.dumps(js2,separators=(',',':')).encode(); j_+=b' '*(-len(j_)%4); w.b+=b'\0'*(-len(w.b)%4); open(OUT+'/girl.glb','wb').write(struct.pack('<4sII',b'glTF',2,28+len(j_)+len(w.b))+struct.pack('<I4s',len(j_),b'JSON')+j_+struct.pack('<I4s',len(w.b),b'BIN\0')+w.b)
-    G,palm_=grip_record(P,T,J,W); bind.update(hand=G,palm_skin=palm_,hand_rig=rig_record(G,J)); bind.pop('hand_scale',None)
+    G,palm_=grip_record(P,T,J,W); c=her_hand(bind,1); G['thumb']['web']=thumb_skin(c[0],c[1],c[3])      # on the plainer net: its places are the ones every grip was tried with
+    bind.update(hand=G,palm_skin=palm_,hand_rig=rig_record(G,J),hand_ball=ball_way(J)); bind.pop('hand_scale',None)
     for s_ in 'lr': bind['room']['balls']['hand_'+s_]=[[*((np.array(q[:3])@R+o)*np.array([1. if s_=='l' else -1.,1,1])).round(4).tolist(),round(float(q[3]),4)] for q in balls(P,J)]
     json.dump(bind,open(OUT+'/girl_bind.json','w'),separators=(',',':')); print('done',round(time.time()-T0,1),'s')
 if __name__=='__main__': main()

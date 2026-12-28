@@ -110,10 +110,12 @@ void vertex() {
 	if (hide_k > 0.0) { cm_p = CUSTOM0.xyz * length(MODEL_MATRIX[0].xyz); cm_n = vec3(CUSTOM0.w); }
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+#ifdef SWAYS      // written in by WaterSway.join, for the fans alone: a program whose vertex() so much as names TIME counts as moving, and Godot then works out each corner twice (now and a picture ago), in the depth pass and in a colour pass of its own ("Render Motion Pass"). Until 28 Dec 2026 every coral and stone here did, and none of them moves
 	if (sway_tau > 0.0) {
 		vec3 sw = colony_sway(wpos, MODEL_MATRIX[3].xyz, sway_h, sway_tau, sway_ago(TIME));
 		wpos += sw; VERTEX += inverse(mat3(MODEL_MATRIX)) * sw;
 	}
+#endif
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {

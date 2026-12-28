@@ -4,6 +4,7 @@
 // drawn. "#define SWAY_SUM" at a shader's head = each corner adds them up itself, as before (WaterSway.sum must be on: tools/perf_runner/program_bench.gd, tests/test_sway_table.gd).
 uniform float sway_tau = 0.0;      // s: how slowly the plants of this material come back to rest; 0 = they do not answer the current (WaterSway.join sets it)
 uniform vec2 sway_mean = vec2(0.0);// the mean flow there (m/s)
+uniform float sway_give = 1.0;     // colonies (colony_sway): how far this material gives way, 1 = as far as sway_tau says. A smaller sway_tau would calm the long swell alone and leave the quick waves: a tremble
 
 // The engine draws every moving thing twice for its smoothing over frames (TAA): once as it is, once with the last frame's TIME, to learn how
 // far it moved. A shader that takes its phase from the uniforms alone answers "nowhere" both times, so its edges smear and shimmer.
@@ -46,6 +47,6 @@ vec2 water_sway(vec2 at, float tau) { return water_sway_ago(at, tau, 0.0); }   /
 // ago: sway_ago(TIME). Without it TAA was told the fans stood still and drew a moving net soft (26 Dec 2026: a fan lost 40 % of its fine edges while it swung).
 vec3 colony_sway(vec3 wp, vec3 foot, float height, float tau, float ago) {
 	float h = clamp((wp.y - foot.y) / max(height, 0.05), 0.0, 1.0);
-	vec2 d = water_sway_ago(foot.xz, tau, ago) * h * h;
+	vec2 d = water_sway_ago(foot.xz, tau, ago) * (h * h * sway_give);
 	return vec3(d.x, -0.5 * dot(d, d) / max(h * height, 0.05), d.y);
 }

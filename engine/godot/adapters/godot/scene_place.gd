@@ -6,7 +6,7 @@
 ##   stones [{piece, at, coat: the ruling colour of its corals, if the piece has one}]   reef [{file, start: metres where each level begins at scale 1 for the picture's own lens (here only how many levels there are: see FINE), fine: this one kind keeps each level so many times as far (default 1; a clam's painted ribs are finer than its coarse triangles and vanish), solid, to: metres where the last one ends (0 = the water's end), at: [...]}]
 ##   a stone's "veil" (m): how high sand may lie on its foot, where it stands only a hand out of the sand (else by its size). rubble [{piece, coat, fresh: 1 = fell lately, at: [...]}] = what fell off the stones (tools/rock_cast/rock_fall.py); a stone's "scars" [[x, y, z, size]] = where
 ##   ground [meshes of its own, over those the level names]: the sand drifted against a part's rocks. A part beside a picture's place (at_side_of) has no corals to run, wears that place's sand and changes nothing of it
-##   soft [{kind, dye, at: [...]}]   sand = what this ground asks of the sand (LayeredFloor.ground_of)        at = 3 x 4, row major
+##   soft [{kind, dye, at: [...]}]   sand = what this ground asks of the sand (LayeredFloor.ground_of)        at = 3 x 4, row major        fans_swing: how far the sea fans and whips bend with the water, 0 = still .. 1 (ReefCell.swing; AO_REEF_SWAY=<number> wins, for tests)
 class_name ScenePlace
 extends Node3D
 
@@ -23,16 +23,22 @@ const NEAR := "_fine.glb"    # a file beside a coral that carries a finer shape 
 const NEAR_FAR := 1.6        # ... and so many times as far as the rule for the other levels asks: at 2.5 m a finger coral's ends were still hexagons, 15 pixels a side (27 Dec 2026)
 const SMALL := 0.12         # m: what stands lower than this is no obstacle
 
-var at_side_of: ScenePlace = null         # the picture's place this one is a part beside (blockout/blockout_level.gd "beside")
+var part := false                        # a part of a level (blockout/blockout_level.gd "beside"), not a picture's own place
+var at_side_of: ScenePlace = null         # the picture's place such a part stands beside; null in a level that has none (the Coral Trees: a grid for ground and a forest)
 var stamp := {}                          # what its ground asks of the sand (LayeredFloor.ground_of)
 var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game: Node = null
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
 var sand_slope := 1.0                    # what this ground's sand asks of the sun (LayeredFloor.ground_of), for the dust at a stone's foot
+const ISLAND := 16.0                      # m: from here on a rock is as big as an island. Its baked skin has a texel every 1.8 cm, blurred from 8 m on (two blind critics: "stretched and blurry"), so close to she sees the pitted stone of the canyon's walls on it: one rock from here to there
+const ISLAND_NEAR := {"wide_c": "res://assets/world/canyons/pores_c.png", "wide_n": "res://assets/world/canyons/pores_n.png", "wide_top": "res://assets/world/canyons/pores_c.png", "wide_k": 1.0, "wide_tile": 3.0, "wide_top_tile": 3.0, "wide_top_own": 1.0}
 const JOIN := 0.16                       # m: the band in which a rock of the cast runs into the sand (look/rock_surface.gdshader blend_h); a quarter wider on one as big as an island (twice as wide drew a smear)
 var rise := ""                           # beside a drifted sand mesh: how much higher the drawn sand lies than the ground's grid there
 var drifted := false                     # real sand is drifted against its rocks (tools/rock_cast/sand_bank.py)
 var field := {}                          # the ground's grid (BlockoutKit.field_height), for the same dust: it lies where the two meet
+var stone_sand := ""                     # the level's "stones": {"sand": "cbb38a"}: the colour of the sand that lies on its rocks and in their fresh breaks, "" = the calm garden's (rock_surface.gdshader dust_c). Rock and ground take their light by different laws, so each place says its own: the ground's paint (BIBLE sand and sand_d, their mean), wet, x the light's "sand", then looked at beside the sand by day AND by night (picked in the sun alone it was a fifth too light and stood round the rock at night as a pale rim): with the garden's, sand on rock lay in the Coral Trees like a sheet of mint (27 Dec 2026)
+var stone_pits := 1.0                    # the level's "stones": {"pits": 0.5}: how dark and deep the pits of its big rocks are close by (rock_surface.gdshader wide_pits, wide_bump): in the Coral Trees the rock is the quiet part of the picture (Gary, 27 Dec: "Tasteful.")
+var stone_shade := 1.0                   # the level's "stones": {"shade": 0.55}: how much darker the foot of its big rocks is painted where it comes down to the sand (rock_surface.gdshader under_k). Under crowns little light comes there anyway, and both together made black patches
 var stone_paint := Vector3(1, 1, 0)      # the level's "stones": {"paint": 0.85, "deep": 1.7, "floor": 0.06}: its bare stones wear paint x (their own colour to the power deep), nowhere darker than floor; 1, 1, 0 = as painted (look/rock_surface.gdshader)
 
 static func _xf(m: Array, up: float) -> Transform3D:
@@ -42,9 +48,9 @@ static func _xf(m: Array, up: float) -> Transform3D:
 func setup(path: String, ground: Array, surface_y: float) -> void:
 	name = "ScenePlace"; lift = surface_y; var t0 := Time.get_ticks_msec()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
-	if at_side_of != null: name = "Beside_" + path.get_file().get_basename(); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", name, " ", stats); return
-	var own := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own; FirstPicture.rest(get_tree())      # (corals bring their own far levels)
+	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); _cheap_sand(); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
+	if part: name = "Beside_" + path.get_file().get_basename(); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", name, " ", stats); return
+	var own := GlbLoader.lods; GlbLoader.lods = false; ReefCell.swing = ReefCell.swing_of(float(d.get("fans_swing", 0.0))); _reef(d.reef); GlbLoader.lods = own; FirstPicture.rest(get_tree())      # (corals bring their own far levels)
 	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
 	for s in d.soft:
 		for m in s.at: soft.add(s.kind, _xf(m, lift), fposmod(n * 0.618, 1.0) - 0.5, Color(String(s.dye)) if s.dye != "" else Color(0, 0, 0, 0)); n += 1
@@ -70,18 +76,22 @@ static func _read_now(file: String, tangents: bool) -> Dictionary:
 func _ground(files: Array, stamp_: Dictionary) -> void:
 	var plain := WorldTextures.make_material("res://assets/world/worldtex"); var i := 0
 	for f in files:      # the first is the picture's own sand, with its ripples built in; the others wear the drawn ones
-		var own := stamp_.duplicate(); if i > 0 or at_side_of != null: own["own_ripples"] = 0.0; own["ripple_rest"] = 1.0
+		var own := stamp_.duplicate(); if i > 0 or part: own["own_ripples"] = 0.0; own["ripple_rest"] = 1.0
 		for q in _read(f).drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = q[1]; mi.position.y += lift; mi.material_override = LayeredFloor.ground_of(own, plain) if not stamp_.is_empty() else plain
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi)
 			if q[0].surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: drifted = true; rise = f.get_basename() + ".sand"; mi.set_instance_shader_parameter("contact_k", 1.0)      # sand drifted against rock (tools/rock_cast/sand_bank.py) knows how much of the sky the rock takes
-			_solid(mi, q[0].create_trimesh_shape()); SandTiles.give(mi)
+			_solid(mi, q[0].create_trimesh_shape()); SandTiles.give(mi); sands.append(mi)
 		i += 1
 
-static func _skin(mesh: Mesh) -> float:
-	var f := mesh.get_faces(); var a := 0.0
-	for i in range(0, f.size(), 3): a += (f[i + 1] - f[i]).cross(f[i + 2] - f[i]).length()
-	return a * 0.5
+## What the lagoon's floor has had since November, and no place built from a record had until 28 Dec 2026: the sand's fixed noise read from a picture baked once (SandBake), and plain sand drawn without the
+## rock, turf and rubble its one program can also draw (GroundSplit). The garden's sand cost 5 to 8 of 40 ms on the Mac without them. The picture is the same. The bake lies over the sand she swims
+## close to (GroundSplit.lay). AO_PLACE_SAND=0 = as before.
+static var cheap := OS.get_environment("AO_PLACE_SAND") != "0"
+var sands: Array[MeshInstance3D] = []; var sand_split: GroundSplit = null; var sand_bake: SandBake = null
+func _cheap_sand() -> void:
+	if not cheap or sands.is_empty() or not is_inside_tree(): return
+	sand_split = GroundSplit.lay(self, sands); sand_bake = sand_split.bake
 
 func _solid(mi: MeshInstance3D, sh: Shape3D) -> void:
 	var b := StaticBody3D.new(); b.name = String(mi.name) + "_solid"; b.collision_layer = 1; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs)
@@ -115,7 +125,7 @@ func _stones(list: Array, rubble: Array) -> void:
 			if s.get("scars", []).size() > 0 and mi.material_override is ShaderMaterial: var cut := PackedVector4Array(); for c in s.scars.slice(0, 6): cut.append(Vector4(c[0], c[2] + lift, -c[1], c[3])); mi.material_override.set_shader_parameter("scar_n", cut.size()); cut.resize(6); mi.material_override.set_shader_parameter("scar", cut)      # (what broke off lies below: "rubble")
 			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); mi.set_meta("from", [rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), seen[s.piece].drawn.find(q)]); add_child(mi, true)
 			ShadowCopy.give(mi, _of_stone(mi, "shadow %s" % ShadowCopy.shape_only, ShadowCopy.make.bind(mi.mesh, mi.transform.basis.x.length()))); _solid(mi, seen[s.piece].shape); _map_copy(mi); if seen[s.piece].shape is ConcavePolygonShape3D and not field.is_empty(): SunMap.stand(mi.transform * (seen[s.piece].shape as ConcavePolygonShape3D).get_faces(), _sand_at)
-			stats.stones += 1; if ReefCell.behind and at_side_of == null: _to_screen(mi)
+			stats.stones += 1; if ReefCell.behind and not part: _to_screen(mi)
 			if stats.stones % 10 == 0: FirstPicture.rest(get_tree())
 	_meet()
 	for r in rubble:
@@ -127,11 +137,15 @@ func _stones(list: Array, rubble: Array) -> void:
 ## A rock's baked skin for this place: its coat, how the level paints stone, and where the drawn sand lies against it.
 func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: ImageTexture, bank: Array) -> ShaderMaterial:
 	var skin := rocks._baked_material(piece, coat) as ShaderMaterial; if skin == null: return null
+	if stone_sand != "": skin.set_shader_parameter("dust_c", Color(stone_sand)); skin.set_shader_parameter("dust_shade", 0.8)
 	skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 	if sand == null or skin.get_shader_parameter("use_rc") != 1.0: return skin
-	skin.set_shader_parameter("calm_k", 0.65 if wide > 16.0 else 0.0)
+	skin.set_shader_parameter("calm_k", 0.65 if wide > ISLAND else 0.0)
+	if wide > ISLAND and at_side_of == null:      # (the big rocks beside the calm garden wait for Gary's yes on PR 809, which shows them so)
+		for k: String in ISLAND_NEAR: var v: Variant = ISLAND_NEAR[k]; skin.set_shader_parameter(k, rocks._image_tex(v, k == "wide_n") if v is String else v)
+		skin.set_shader_parameter("wide_pits", stone_pits); skin.set_shader_parameter("wide_bump", lerpf(0.5, 1.0, stone_pits))
 	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.92 if not drifted else 0.35 if not bank.is_empty() else 0.0); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
-	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
+	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55 * stone_shade); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
 	return skin
 
 ## The rubble of a place (tools/rock_cast/rock_fall.py "rubble": {piece, coat, at: [3 x 4, ...]}): one draw a piece, a size and a square of RUBBLE_SQUARE. Stones over KNEE carry the piece's own levels and are solid;
@@ -207,7 +221,7 @@ func _to_screen(mi: MeshInstance3D) -> void:
 	var it: PackedVector3Array = _of_stone(mi, "screen %s" % SCREEN_ERR, ShadowCopy.inner.bind(mi.mesh, mi.transform.basis.x.length(), SCREEN_ERR)); _screen.append_array(mi.transform * it)
 
 func _reef(list: Array) -> void:
-	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var polyps := []; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
+	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""; ReefCell.swing = 0.0); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var polyps := []; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
 	for r: Dictionary in list:
 		var levels := []; var file := "res://" + String(r.file); var blocks := []
 		for l in (r.start as Array).size():
@@ -222,7 +236,7 @@ func _reef(list: Array) -> void:
 		var wide_box := box.grow(box.get_longest_axis_size() * BENDS)
 		var first := no; var ids := PackedInt32Array()
 		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1; for e in 8: cell.corners.append(t * wide_box.get_endpoint(e) if r.solid else Vector3.ZERO)
-		var start := PackedFloat32Array([0.0]); var wide: float = maxf(base.get_aabb().get_longest_axis_size(), sqrt(_skin(base) / SKIN)) * levels[0][1].basis.x.length()
+		var start := PackedFloat32Array([0.0]); var wide: float = maxf(base.get_aabb().get_longest_axis_size(), sqrt(ShadowCopy.skin(base) / SKIN)) * levels[0][1].basis.x.length()
 		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS * float(r.get("fine", 1.0)) / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0)) * (NEAR_FAR if l == 1 and low < 0 else 1.0)))
 		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l + low] = levels[l][0]
 		var tones: Array[Vector2] = []; var stand: Array[Transform3D] = []; var tint: Array[Color] = []

@@ -540,6 +540,9 @@ def eye_look_checks(M, uv, EY=None, edges=None):
     EY = the cage's eye block (the record's iris colour and look); edges = the cornea shells' edge rings on the cornea map
     ([(k, 2) uv], from the cage), where the map is read for EY5_edge_alpha (without them: the circle the edges leave inside)."""
     if M is None: return dict(EY4_pass=False, EY5_pass=False, EY4_note='no eye maps in the build folder')
+    hole = (M.get('info') or {}).get('hole')
+    if hole and tuple(hole[:1]) + tuple(hole[2:]) != (1.0, 0.0, 2.0):      # a pupil that is no circle (eye_look/outline.py) is measured along its own outline: the maps drawn back to a round one
+        from .eye_look import outline; back = lambda im: outline.redraw(np.asarray(im, float), uv['pupil'], ((M['info'].get('look') or {}).get('point')), hole, undo=True); M = dict(M, **{k: back(M[k]) for k in ('base', 'orm', 'normal') if k in M})
     R = {}; lum = M['base'] @ np.array([0.2126, 0.7152, 0.0722]); pu, ed = uv['pupil'], uv['iris_edge']; w = ed - pu
     band = _polar(lum, pu + 0.35 * w, pu + 0.8 * w).mean(0); F = np.abs(np.fft.rfft(band - band.mean())) ** 2
     inner, outer, mid, limb = (_polar(M['base'], pu + a_ * w, pu + b_ * w, 6).reshape(-1, 3).mean(0) for a_, b_ in ((0.05, 0.3), (0.55, 0.85), (0.4, 0.7), (0.96, 1.0)))

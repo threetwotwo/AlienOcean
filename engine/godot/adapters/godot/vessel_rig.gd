@@ -19,7 +19,8 @@ const FAR := [11.0, 30.0]      # m: where the second and the third, lighter mode
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const CABIN_SEEN := 420.0      # lm, the same way: one warm lamp under the arch, dim enough to look out past it: by night she and her sofa are seen from behind
 const DASH_SEEN := 34.0        # lm: what the line of light and the screens throw on her face and hands
-const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
+const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): what the lamps throw to an eye that is used to the dark
+const LAMP_DAY := 0.02       # so much of it is left to an eye used to the sun: a lamp is no brighter by day than by night, the sea is. (Until 28 Dec all of it: by day they burned the sand to white wherever the ship looked at her)
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
 const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from her eyes: rad the look rests below the way ahead, degrees up and down, m the head leans on its rest: both screens and both hands are in the picture
@@ -27,8 +28,9 @@ const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from he
 const OVER := Vector3(0, 0.10, -0.34); const LOOKS := 0.5; const BENDS := Vector2(0.10, 0.62)      # m her head comes forward at the steepest; share of the dive her gaze goes along; rad of dive from which, and by which, she has bent over
 const LEAN := 0.0045; const LEAN_MOST := 0.028      # m of head for each m/s2, m at most
 const ROCK := 0.045            # m it goes up and down with its breath while it waits (it can't rest on the sand: she comes in from below)
-const QUIET := 35.0            # m: further than this it sleeps and only its light is worked out
-const WINDOW := 1.205        # m: radius of the clear ball outside; its glass is 9.5 cm thick, good for 200 m
+const SETTLES := 4.0            # s after anyone has touched it: then it is alone, and works out only what someone could see (_alone)
+const ROOMY := 0.35             # m: so much further than the hull reaches is felt at once; if nothing is there, none of its balls has to feel for itself
+const WINDOW := 1.26         # m: radius of the clear ball outside; its glass is 10 cm thick, good for 200 m
 const CAM_EASE := 1.8         # s: from following her to following the sub
 
 var game = null
@@ -56,7 +58,7 @@ var mind = Mind.new()         # who it is: what it looks at, how its light beats
 var atlas = null      # his node (adapters/godot/atlas.gd) or null: he is the ship's eyes (Gary, 26 Dec 2026), mind.sees = the point he looks at now
 var _balks := false; var _switch := 1.0
 var _waits := 1.0            # 1 = nobody sits in it: what it feels moves the whole body
-var _owed := 0.0; var _quiet := 0.0            # s it has hung still with nobody near
+var _owed := 0.0; var _since := SETTLES; var _each := 1; var _wait := 0      # s not yet worked out; s since anyone touched it; it works in every how many ticks; ticks since it did
 var _eyes_w := 0.0; var _lean := Vector3.ZERO; var _lean_v := Vector3.ZERO; var _was := Vector3.ZERO      # 1 = seen from her own eyes; how far the start or the stop of the sub moves her head, m
 var mats := {}               # surface name -> material of the drawn model
 var deepest := 0.0            # m: the deepest the hull has been in rock after a step (tests read it)
@@ -72,12 +74,12 @@ func plug_ready(services) -> void:
 	if game == null:
 		game = get_parent()
 		while not game is GameRoot: game = game.get_parent()
-	add_to_group("vessels")
+	add_to_group("vessels"); add_to_group("jets")
 	_girl = game.girl; top_level = true
 	if not is_inside_tree(): game.add_child(self)
 	hull.sync_to_physics = false; hull.collision_layer = 1; hull.collision_mask = 0; hull.top_level = true
 	for q in rec.hull_balls:
-		var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = q[3]; c.shape = s; c.position = Vector3(q[0], q[1], q[2]); hull.add_child(c)
+		var s := SphereShape3D.new(); s.radius = q[3]; var own := hull.create_shape_owner(hull); hull.shape_owner_add_shape(own, s); hull.shape_owner_set_transform(own, Transform3D(Basis(), Vector3(q[0], q[1], q[2])))      # no node for each: 189 of them heard of every move
 	add_child(hull); body.top_level = true; add_child(body)
 	if not _draw_model(): _draw_grey()
 	elif Dock.there(): _dock = Dock.new(); _dock.ship = self; _dock.position = _dish(); body.add_child(_dock)
@@ -89,6 +91,17 @@ func plug_ready(services) -> void:
 	if game.cam != null: game.cam.frame_filter = _follow
 
 func frame() -> Transform3D: return sub.frame()
+## what leaves its two ducts, and the valves on its tanks (adapters/godot/craft_air.gd): clear water on its way, air on the boost and as it starts, and the tanks' air when it starts down
+func jets_now() -> Dictionary:
+	if not _parts.has("pod_l"): return {}
+	var f := frame(); var out := []; var hard := 0.0
+	for i in 2:
+		var s: float = moves.spin[i]; var tip := Basis(Vector3.RIGHT, moves.engine[i]); hard = maxf(hard, absf(s)); out.append([f * ((_parts[["pod_l", "pod_r"][i]][0] as Node3D).position + tip * Vector3(0, 0, DUCT[0] if s >= 0.0 else DUCT[1])), (f.basis * tip * Vector3(0, 0, 1.0 if s >= 0.0 else -1.0)).normalized()])
+	return {"who": "ship", "jets": out, "wide": 0.20, "throw": 6.0, "vel": velocity, "push": clampf(hard - 0.05, 0.0, 1.0), "air": 1.0 if sub.is_boosting else 0.22}
+func ball_now() -> Vector4: var p := body.global_position; return Vector4(p.x, p.y, p.z, WINDOW + 0.065)      # the glass, and a finger of water
+func vents_now() -> Dictionary: var f := frame(); return {"open": sub.throttle.y < -0.4 and girl_aboard(), "at": VENTS.map(func(p: Vector3) -> Vector3: return f * p)}
+const DUCT := [1.15, -0.10]      # m along an engine from its axle to where the water leaves, running ahead and backwards
+const VENTS := [Vector3(-0.62, 0.55, 1.25), Vector3(0.62, 0.55, 1.25)]      # the tops of the two tanks
 ## The clear ball turns in its collar (Gary, 26 Dec 2026: "can we do something cool with that"): the hull dives, climbs and leans round it, and the cabin, open below like a diving bell, is kept level by the two driven wheels behind the sofa
 ## (core/m09_vessel/cradle.gd): a little late, a little too far, seldom quite. Same middle and heading as the hull.
 const Cradle = preload("res://core/m09_vessel/cradle.gd")
@@ -109,7 +122,7 @@ func _level(part := 1.0) -> void:      # part: how far from the last tick but on
 var fault_dial := false
 ## the ball as it is drawn now, and how far a point is in its air: 0 in the water, 1 a hand's breadth over the water in the ring
 func room() -> Transform3D: return _rooms[0].global_transform if not _rooms.is_empty() else cabin()
-func air_at(p: Vector3) -> float: var q := cabin().affine_inverse() * p; return smoothstep(0.0, 0.12, q.y - float(rec.door[1])) if q.length() < 1.12 else 0.0
+func air_at(p: Vector3) -> float: var q := cabin().affine_inverse() * p; return smoothstep(0.0, 0.12, q.y - float(rec.door[1])) if q.length() < WINDOW - 0.085 else 0.0
 func act(): return _girl.body.motor.act
 func girl_aboard() -> bool: return act().kind == "aboard" and act().aboard.vessel == self and act().holding()
 func room_below() -> float:
@@ -125,7 +138,10 @@ func drive(dt: float, input: Dictionary) -> void:
 		var need: float = float(rec.door_room) + 0.1 - room_below()
 		input = {"up": clampf(need * 1.5, -0.0, 0.6), "pitch_delta": clampf(-sub.aim_pitch, -0.8 * dt, 0.8 * dt), "yaw_delta": mind.turn * dt if act().kind != "aboard" else 0.0}
 	sub.pos += drift * dt
-	sub.update(dt, input, _env); _balks = _hold_back() and float(input.get("forward", 0.0)) > 0.3; velocity = sub.vel + drift; _hold_level(dt)
+	var free := thrift and _roomy(); sub.update(dt, input, {} if free else _env)      # with no rock in reach there is nothing to push it out of
+	if free: _last = sub.pos
+	if scars_on: _scar(dt)
+	_balks = _hold_back() and float(input.get("forward", 0.0)) > 0.3; velocity = sub.vel + drift; _hold_level(dt)
 
 ## She calls it from outside (hold the companion button) and it comes by itself (core/m09_vessel/ship_comes.gd). Atlas, its eyes, passes her call on; without him it hears her itself. Again while it comes: it listens anew.
 var comes = Comes.new(); var _wakes := 0.0; const PASSED_ON := 1.4      # s until Atlas has winked at it
@@ -133,7 +149,7 @@ func come() -> bool:
 	if act().kind == "aboard": return false
 	var told: bool = is_instance_valid(atlas) and atlas.has_method("pass_on")
 	if told: atlas.pass_on(sub.pos)
-	_wakes = PASSED_ON if told else 0.0; comes.calls(sub.pos, _girl.body.motor.swimmer.pos); _answered = false; return true
+	_wakes = PASSED_ON if told else 0.0; comes.calls(sub.pos, _girl.body.motor.swimmer.pos); _answered = false; _each = 1; return true
 var _answered := true
 func _coming(dt: float) -> void:
 	if act().kind == "aboard": comes.stop(); _answered = true; return      # she climbs in: it holds still for her
@@ -169,20 +185,18 @@ func _hold_back() -> bool:
 func board_target() -> Dictionary: return {"id": "board:" + String(name), "pos": frame() * Vector3(rec.door[0], rec.door[1], rec.door[2]), "verb": "Climb in", "range": preload("res://core/m09_vessel/aboard.gd").REACH, "hold": 0.0}
 
 func plug_tick(dt: float, _services) -> void:
-	var a = act(); var inp = game.last_inp
-	# it hangs still and she is far: nothing to work out until she comes near
+	var inp = game.last_inp
+	if _wait + 1 < _each and not _driven and (inp == null or not inp.board_pressed): _wait += 1; _owed += dt; return      # between two steps of a ship nobody is at
+	var a = act()
 	_coming(dt)
-	_quiet = _quiet + dt if not comes.on() and _wakes <= 0.0 and a.kind != "aboard" and not _driven and velocity.length() < 0.02 and drift == Vector3.ZERO and _cam_w <= 0.0 and _free and mind.state == Mind.ASLEEP and _girl.body.motor.swimmer.pos.distance_to(sub.pos) > QUIET else 0.0
-	if _quiet > 2.0:      # asleep and far: ten looks a second are enough for it
-		_x0 = _x1; _owed += dt
-		if _owed >= 0.1: _feel(_owed); _owed = 0.0
-		return
-	_feel(dt + _owed); _owed = 0.0
+	_since = 0.0 if a.kind == "aboard" or _driven or comes.on() or _wakes > 0.0 or _cam_w > 0.0 or not _free or drift != Vector3.ZERO else _since + dt
+	if thrift and _since > SETTLES: _alone(dt, inp); return
+	dt += _owed; _feel(dt); dt -= _owed
 	if inp != null and inp.board_pressed:
 		if a.kind == "aboard": a.leave_vessel()
 		else: _girl.body.motor.request_board(self)
 	if not _driven: drive(dt, {})
-	_life(dt); _driven = false; _x0 = _x1; _x1 = frame(); _place()
+	_life(dt + _owed); _owed = 0.0; _each = 1; _wait = 0; _driven = false; _sway0 = _sway1; _sway1 = _stir(); _x0 = _x1; _x1 = frame(); _place()
 	for d in doors: d.shut = girl_aboard()
 	var on := girl_aboard(); var coming: bool = a.kind == "aboard" and a.aboard.vessel == self and a.phase != "leave"      # the view goes to the sub as she sets out for the door, so it never gets caught between her and the hull
 	_exclude(_girl.wq, on); _exclude(game.cam, on or coming or _cam_w > 0.0)
@@ -192,6 +206,38 @@ func plug_tick(dt: float, _services) -> void:
 	var own: bool = on and a.phase == "seated" and game.cam != null and game.cam.shot == "first_person"; _eyes_w = move_toward(_eyes_w, 1.0 if own else 0.0, dt / 0.35); _loose(dt); _sway(dt)
 	_grip(on and a.phase == "seated" and int(a.aboard.seat) == 0, dt)
 	_cam_w = move_toward(_cam_w, 1.0 if coming else 0.0, dt / CAM_EASE)
+
+## Nobody in it and nobody at it: then it only listens, turns to her and stirs (27 Dec 2026, the calm garden's time check: it took as long as Atlas while she just swam past). It works in every n-th tick, the further she is the seldomer, and in
+## every one while it makes a gesture; the picture glides from one step to the next as it always does (_process). Its place is worked out only while it turns or drifts. AO_SHIP_THRIFT=0: everything, every tick (tests/test_ship_thrift.gd).
+var thrift := OS.get_environment("AO_SHIP_THRIFT") != "0"
+const NEAR := 10.0      # m: nearer than this one sees the small things that hang and lie in the cabin
+var _naps := 0          # how many steps it has rested
+func _alone(dt: float, inp) -> void:
+	if inp != null and inp.board_pressed: _girl.body.motor.request_board(self)
+	var far: float = _girl.body.motor.swimmer.pos.distance_to(sub.pos); var n := _owed + dt; _owed = 0.0; _wait = 0; var sleeps: bool = mind.state == Mind.ASLEEP and mind.t > 6.0
+	_feel(n); _each = 1 if far < 5.0 or mind.lively() or moves._wag > 0.0 else 2 if far < NEAR else 4 if far < 24.0 else 12 if sleeps else 7
+	if far < NEAR: _life(n); _loose(n); _grip(false, n)
+	elif not sleeps or _naps % 8 == 0: _life(n, false)      # asleep nothing on it moves but its breath
+	_sway0 = _sway1; _sway1 = _stir(); _x0 = _x1; _naps += 1
+	if _rests() and _naps % 8 != 0:
+		if scars.fresh.size() + _limed > 0: _scar(n, false)      # the lime washes off while it lies there
+		sub.vel = Vector3.ZERO; velocity = Vector3.ZERO; cradle.rests(); return      # now and then it looks if the ground is still as far away
+	drive(n, {}); _driven = false; _x1 = frame(); global_transform = _x1; _move_hull(0.0005 if far < 8.0 else 0.08)
+func _rests() -> bool: return absf(mind.turn) < 0.004 and absf(sub.yaw_rate) < 0.002 and absf(sub.pitch_rate) < 0.002 and absf(sub.aim_yaw - sub.yaw) < 0.004 and absf(sub.aim_pitch) + absf(sub.pitch) < 0.004 and absf(sub.roll) < 0.002 and sub.vel.length_squared() < 1.6e-5 and cradle.still()
+var _hull_at := Transform3D(Basis(), Vector3.INF)
+## the hull is 189 balls in the physics: it is moved only when it stands somewhere else, by so many metres at its tail
+func _move_hull(by := 0.0005) -> void:
+	if _hull_at.origin.is_finite() and _hull_at.origin.distance_to(_x1.origin) + ((_hull_at.basis.z - _x1.basis.z).length() + (_hull_at.basis.x - _x1.basis.x).length()) * _reach.x < by: return
+	hull.global_transform = _x1; _hull_at = _x1
+var _reach := Vector3.ZERO; var _all: PhysicsShapeQueryParameters3D      # how far the hull's balls reach: sideways, down, up; the drum that holds them all
+## is nothing near enough to touch any of its balls? One drum in the hull's own directions, instead of a ball for each
+func _roomy() -> bool:
+	if _all == null:
+		for q in rec.hull_balls: _reach = Vector3(maxf(_reach.x, Vector2(q[0], q[2]).length() + q[3]), minf(_reach.y, q[1] - q[3]), maxf(_reach.z, q[1] + q[3]))
+		for q in [[0.0, 0.0, sub.config.radius, 0.0]] + sub.config.probes: _reach = Vector3(maxf(_reach.x, Vector2(q[0], q[3] if q.size() > 3 else 0.0).length() + q[2]), minf(_reach.y, q[1] - q[2]), maxf(_reach.z, q[1] + q[2]))
+		var c := CylinderShape3D.new(); c.radius = _reach.x + ROOMY; c.height = _reach.z - _reach.y + 2.0 * ROOMY; _all = PhysicsShapeQueryParameters3D.new(); _all.shape = c; _all.collision_mask = 1
+	_all.exclude = _wq.exclude; var f := frame(); _all.transform = f.translated_local(Vector3(0, (_reach.y + _reach.z) * 0.5, 0))
+	return sub.vel.length() < 20.0 and get_world_3d().direct_space_state.intersect_shape(_all, 1).is_empty()
 
 ## Her hands work the sub (Gary, 26 Dec 2026: "diegetic design ... Tactile"): they lie on the sticks, which move as she steers; for the sonar and the lamps a hand leaves its stick, presses the plunger or throws the lever,
 ## and what it does happens at the touch, not at the key. Prior work: Thalassa v20.19 core/ik-rig.js lightButtonTimer (her hand reached for the switch). felt: what the pad should let her fingers feel, taken by field_kit.gd.
@@ -293,22 +339,28 @@ func _cone() -> ArrayMesh:
 		for i in n: var k := r * (n + 1) + i; for q in [k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1]: s.add_index(q)
 	return s.commit()
 
+var _shone := []      # what its lights were last set by
+## how dark it is round the ship, 0 the sunlit shallows, 1 dusk, night, the deep or under rock. ex: the picture's exposure (by day under .0003, from dusk over .01), deep: m under the surface, sky: how much open sky stands over her (sky_share.gd, only in places with a roof)
+static func gloom(ex: float, deep: float, sky := 1.0) -> float: return maxf(maxf(smoothstep(-3.4, -2.1, log(maxf(ex, 1e-12)) / log(10.0)), smoothstep(15.0, 45.0, deep)), 1.0 - smoothstep(0.15, 0.6, sky))
 func _shine() -> void:
-	var ex := maxf(WorldRoot.live_exposure, 1e-12)
+	var ex := maxf(WorldRoot.live_exposure, 1e-12); var dark := gloom(ex, -global_position.y, game.sky_share.seen if game != null and game.sky_share != null else 1.0); var by := [_lit, ex, moves.lamp, moves.pan, _cam_w, _eyes_w, global_position.y, dark]; var same := thrift and _shone.size() == by.size()
+	if same: for i in by.size(): same = same and absf(by[i] - _shone[i]) <= (absf(ex) * 0.002 if i == 1 else 0.0005)
+	if same: return
+	_shone = by
 	if mats.has("lamp"): (mats.lamp as ShaderMaterial).set_shader_parameter("lit", _lit); _beam.set_shader_parameter("lit", _lit)
 	var used := _lit * smoothstep(0.0, 1.0, _cam_w)      # her eye is used to the ship's lamps while she sits in it
 	if game != null and game.world_root != null and (used > 0.0 or _used > 0.0): game.world_root.lamp_eye = used
 	_used = used
 	# the cabin's two small lights are for dusk, night and the deep: by day they would tint her face
 	if _dash != null: _cabin.visible = _lit > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim; _dash.light_intensity_lumens = DASH_SEEN * dim
-	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex; var i := _lamps.find(l); var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); l.position = ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); l.rotation = Vector3(moves.lamp, moves.pan, 0)
+	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var i := _lamps.find(l); var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); l.position = ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); l.rotation = Vector3(moves.lamp, moves.pan, 0)
 
 func lights() -> bool: lamps_on = not lamps_on; return lamps_on
 
 ## What moves on the hull shows what the ship is doing: lamps first, then engines, then the hull, and the tail lies into the turn (core/m09_vessel/ship_body.gd). The gills' light shortens as the boost runs dry; the round lid in the ball
 ## and the middle of the sofa swing away while someone comes in or goes out.
 func _turn(n: String, b: Basis) -> void: for q in _parts.get(n, []): q.basis = b
-func _life(dt: float) -> void:
+func _life(dt: float, near := true) -> void:
 	var gap := Vector2(wrapf(sub.aim_yaw - sub.yaw, -PI, PI), sub.aim_pitch - sub.pitch); var greets: bool = mind.nods + mind.byes > _greeted; _greeted = mind.nods + mind.byes
 	moves.step(dt, {"throttle": sub.throttle, "yaw_rate": sub.yaw_rate, "gap": gap, "pitch": sub.pitch, "pitch_rate": sub.pitch_rate, "look": gap if mind.what == "ahead" else mind.beam, "ears": mind.ears, "awake": 0.0 if mind.state == Mind.ASLEEP else 1.0, "wag": greets})
 	for i in 2:
@@ -318,13 +370,14 @@ func _life(dt: float) -> void:
 		for q in _parts.get("prop" + s, []): q.basis = tip * Basis(Vector3.BACK, _prop[i]); q.position = ax + tip * (_at("prop" + s) - ax)
 	_swing_tail()
 	var way: bool = act().kind == "aboard" and act().aboard.vessel == self and act().phase != "seated"; _flap = move_toward(_flap, 1.0 if way else 0.0, dt / 1.1)      # the middle of the sofa stands up while someone comes in or goes out
-	for f in _flaps: f.basis = Basis(Vector3.RIGHT, smoothstep(0.0, 1.0, _flap) * 1.5)
-	_turn("plug", Basis(Vector3.RIGHT, smoothstep(0.0, 0.85, _flap) * PLUG))      # the lid in the ball swings down and forward on its front edge
-	for b in _bars: b.scale.y = maxf(sub.boost / 100.0, 0.05)
-	cockpit.step(dt, girl_aboard())
+	if _flap != _swung: for f in _flaps: f.basis = Basis(Vector3.RIGHT, smoothstep(0.0, 1.0, _flap) * 1.5)
+	if _flap != _swung: _swung = _flap; _turn("plug", Basis(Vector3.RIGHT, smoothstep(0.0, 0.85, _flap) * PLUG))      # the lid in the ball swings down and forward on its front edge
+	if sub.boost != _full: _full = sub.boost; for b in _bars: b.scale.y = maxf(sub.boost / 100.0, 0.05)
+	if near or cockpit.glow > 0.0: cockpit.step(dt, girl_aboard())
 	var alone: bool = act().kind != "aboard" or act().aboard.vessel != self; _waits = move_toward(_waits, 1.0 if alone else 0.0, dt / (3.0 if alone else 0.6))
 
 const PLUG := 1.92      # rad the lid swings
+var _swung := -1.0; var _full := -1.0      # what the flaps and the boost's bars were last set by
 var _prop := [0.0, 0.0]; var _rest := {}      # where a part sits while everything is at rest
 func _at(n: String) -> Vector3:
 	if not _rest.has(n): _rest[n] = _parts[n][0].position
@@ -350,16 +403,19 @@ func _feel(dt: float) -> void:
 	(mats.pulse as ShaderMaterial).set_shader_parameter("glow", 2.6 * mind.beat); (mats.way as ShaderMaterial).set_shader_parameter("lamp_k", 0.8 * mind.door); (mats.shell as ShaderMaterial).set_shader_parameter("lamp_k", 0.15 + 0.85 * _lit)
 
 func plug_write_actors(services) -> void: services.actors.move(id, frame() * Vector3(0, 0, 0.5), velocity, -frame().basis.z, 1.0)
-func _place() -> void: global_transform = _x1; hull.global_transform = _x1; body.global_transform = _rocking(_x1); _level()
-func _rocking(x: Transform3D) -> Transform3D:
+func _place() -> void: global_transform = _x1; _move_hull(); body.global_transform = _rocking(_x1, _sway1); _level()
+## what its mood does to the drawn body: nose, heading, roll, height; and the slow turns it is never without
+var _sway0 := [Vector3.ZERO, 0.0]; var _sway1 := [Vector3.ZERO, 0.0]
+func _stir() -> Array:
+	var k := smoothstep(0.0, 1.0, _waits)
+	return [mind.pose * lerpf(0.4, 1.0, k) + Vector3(0.010 * sin(mind.sway * 0.71 + 1.0), 0, 0.014 * sin(mind.sway * 0.53)) * k, (mind.heave + ROCK * mind.breath) * k]
+func _rocking(x: Transform3D, stir: Array) -> Transform3D:
 	if _jolt.length_squared() > 1e-8: x = x * Transform3D(Basis.from_euler(Vector3(_jolt.z, 0, -_jolt.x) * 0.6), _jolt)
-	var k := smoothstep(0.0, 1.0, _waits); var p: Vector3 = mind.pose * lerpf(0.4, 1.0, k)
-	if k <= 0.0 and p.length_squared() < 1e-9: return x
-	return x * Transform3D(Basis.from_euler(p + Vector3(0.010 * sin(mind.sway * 0.71 + 1.0), 0, 0.014 * sin(mind.sway * 0.53)) * k), Vector3(0, (mind.heave + ROCK * mind.breath) * k, 0))
+	return x * Transform3D(Basis.from_euler(stir[0]), Vector3(0, stir[1], 0))
 func _process(_d: float) -> void:
 	if not (ViewSmoother.on or _waits > 0.0): return
-	var part := Engine.get_physics_interpolation_fraction() if ViewSmoother.on and _x0.origin.distance_to(_x1.origin) < 1.0 else 1.0
-	body.global_transform = _rocking(_x0.interpolate_with(_x1, part)); _level(part)
+	var part := minf((_wait + (Engine.get_physics_interpolation_fraction() if ViewSmoother.on else 1.0)) / _each, 1.0) if _x0.origin.distance_to(_x1.origin) < 1.0 else 1.0
+	body.global_transform = _rocking(_x0.interpolate_with(_x1, part), [(_sway0[0] as Vector3).lerp(_sway1[0], part), lerpf(_sway0[1], _sway1[1], part)]); _level(part)
 
 ## in the cabin the hull is not a wall for her hands, her camera or her floor
 func _exclude(q, on: bool) -> void:
@@ -410,7 +466,9 @@ func _resolve(p: Vector3, v: Vector3, r: float) -> Dictionary:
 		var n: Vector3 = h.normal; var pen := r - (p - (h.point as Vector3)).dot(n)
 		if n.length_squared() < 0.25 or pen < 1e-4: break
 		p += n * pen; var vn := v.dot(n); out.contact = true
-		if vn < 0.0: out.impact = maxf(out.impact, -vn); v -= n * vn
+		if vn < 0.0:
+			if -vn >= out.impact: out.point = h.point; out.normal = n
+			out.impact = maxf(out.impact, -vn); v -= n * vn
 	if out.contact: out.slide_speed = v.length()
 	out.pos = p; out.vel = v
 	if r == float(sub.config.radius): _last = p
@@ -422,6 +480,54 @@ static func _scene(lod: int) -> Node3D:
 	if not FileAccess.file_exists(DIR % lod): return null
 	var d := GLTFDocument.new(); var st := GLTFState.new()
 	return d.generate_scene(st) if d.append_from_file(DIR % lod, st) == OK else null
+
+## Its scars: where it was knocked, bare metal stays (core/m09_vessel/ship_scars.gd). It is one ship, so they go with it from place to place; a saved game can keep `_lived` as it is.
+const Scars = preload("res://core/m09_vessel/ship_scars.gd"); static var scars_on := OS.get_environment("AO_SHIP_SCARS") != "0"; static var _lived := {}
+var scars = Scars.new(); var _box: ImageTexture3D = null; var _skin_at := {}; var _limed := 0; var _drawn := 0.0; var fault_scar := Vector3.ZERO
+func _scar(dt: float, felt := true) -> void:
+	var t: Dictionary = sub.touch if felt else {}; scars.step(dt); _drawn += dt
+	if t.has("point") and scars.feels(t.impact, (t.vel as Vector3).length()):
+		var f := frame().affine_inverse(); var n: Vector3 = f.basis * (t.normal as Vector3); var at := on_skin(f * (t.point as Vector3), n)
+		if at != Vector3.INF and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3)): _lived[rec.id] = scars.told()
+	if scars.changed and _drawn > 0.15 or scars.fresh.size() + _limed > 0 and _drawn > 0.4: _show_scars()
+
+## the place on the drawn skin a rock touches: the balls it is felt with are rounder than the hull. INF = only glass there, and that stays clear: she must see. An engine is felt as it stands and marked as it would hang at rest.
+func on_skin(p: Vector3, n: Vector3) -> Vector3:
+	if _skin_at.is_empty(): return p
+	for i in 2:
+		var hub := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0)
+		if absf(p.x - hub.x) < 0.42 and (p - hub).length() < 1.2: p = hub + Basis(Vector3.RIGHT, -moves.engine[i]) * (p - hub); n = Basis(Vector3.RIGHT, -moves.engine[i]) * n
+	var best := 0.32; var at := Vector3.INF; var c := Vector3i((p / 0.25).floor())
+	for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2):
+		for q: Array in _skin_at.get(c + Vector3i(x, y, z), []):
+			var r := (q[0] as Vector3) - p; var gap := r.dot(n); var d := absf(gap) + 0.4 * (r - n * gap).length() + 0.12 * maxf(0.0, 0.3 + n.dot(q[1]))      # what stands out farthest towards the rock is what it touches
+			if d < best: best = d; at = q[0]
+	return at
+
+func _touchable(mi: MeshInstance3D) -> void:
+	for k in mi.mesh.get_surface_count():
+		if String(mi.mesh.surface_get_material(k).resource_name) != "hull" or String(mi.name).begins_with("wheel"): continue
+		var a := mi.mesh.surface_get_arrays(k); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		for i in p.size(): var q := p[i] + mi.position; var c := Vector3i((q / 0.25).floor()); var here: Array = _skin_at.get_or_add(c, []); here.append([q, n[i]])
+
+func _show_scars() -> void:
+	_drawn = 0.0; var hulls := [mats.get("hull"), mats.get("hull1"), mats.get("hull2")]
+	if hulls[0] == null: return
+	if scars.changed:
+		scars.changed = false
+		if _box == null:
+			_box = ImageTexture3D.new(); _box.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sheets)
+			for m: ShaderMaterial in hulls: m.set_shader_parameter("scar_box", _box); m.set_shader_parameter("scar_grain", _grain()); m.set_shader_parameter("scar_k", 1.0)
+		else: _box.update(scars.sheets)
+	var at := []; var way := []; _limed = scars.fresh.size()
+	for i in 4: var f = scars.fresh[i] if i < _limed else null; at.append(Vector4(f.at.x, f.at.y, f.at.z, f.r) if f != null else Vector4()); way.append(Vector4(f.along.x, f.along.y, f.along.z, f.k) if f != null else Vector4())
+	for m: ShaderMaterial in hulls: m.set_shader_parameter("lime_at", at); m.set_shader_parameter("lime_way", way)
+static var _grained: ImageTexture = null
+static func _grain() -> ImageTexture:      # the lacquer's own grain: large and small flaws in one, without a seam
+	if _grained == null:
+		var fn := FastNoiseLite.new(); fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; fn.seed = 11; fn.frequency = 0.024; fn.fractal_octaves = 3; fn.fractal_gain = 0.38
+		var im := fn.get_seamless_image(256, 256); im.generate_mipmaps(); _grained = ImageTexture.create_from_image(im)
+	return _grained
 
 ## her coat: lacquer that mirrors the sky's round window, and on the two nearer weights the skin painted from the exact forms (tools/small_sub/paint.py)
 const SHINE := {"window_k": 1.0, "sun_k": 4.0, "turn_k": 1.0}
@@ -463,6 +569,7 @@ func _draw_model() -> bool:
 			for k in mi.mesh.get_surface_count():
 				var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, mats[nm + str(lod)] if nm == "hull" and lod > 0 else mats[nm])
 			if lod == 0: box[String(mi.name)] = mi.mesh.get_aabb()
+			if lod == 2: _touchable(mi)
 			mi.custom_aabb = box[String(mi.name)]; mi.set_instance_shader_parameter("part_at", mi.position)
 			if String(mi.name) in ROOM: mi.reparent(room, false)
 			mi.visibility_range_begin = 0.0 if lod == 0 else FAR[lod - 1]; mi.visibility_range_end = FAR[lod] if lod < 2 else 0.0
@@ -475,6 +582,8 @@ func _draw_model() -> bool:
 			if String(mi.name) in ["wheel_l", "wheel_r", "wheel_t"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
 			if lod == 0 and String(mi.name) in ["push", "lever", "call", "needle", "deep", "ground"]: _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
 			if lod == 0 and String(mi.name) == "lever" and rec.controls.lamps.has("knob"): var knob := Node3D.new(); mi.get_parent().add_child(knob); _part["knob"] = knob      # the finger goes with the knob and does not turn with the lever, or her wrist bends as it is thrown
+	if _lived.has(rec.id): scars.retold(_lived[rec.id])      # the same ship in the next place
+	if scars.changed: _show_scars()
 	return true
 
 ## Grey stand-in, the sizes of small_sub.json: hull, window, ducts, skids, seats, the ring.

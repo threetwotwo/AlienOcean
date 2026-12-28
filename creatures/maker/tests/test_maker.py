@@ -101,6 +101,7 @@ def test_traced_fin_outline_sets_the_silhouette(tmp_path):
     D = json.load(open(REC)); SL = D['record']['outline']['end']; M = D['record']['skeleton']['median']
     key = {'dorsal1': 'd1', 'dorsal2': 'd2', 'anal': 'an', 'dorsal': 'd', 'caudal': 'caudal'}
     for k, P in E.items(): M[key[k]]['edge'] = [[x * SL, y * SL] for x, y in P]
+    if 'caudal' in E: M['caudal']['lobes'] = False      # (this outline is one fish's own, not the average of many: its two lobes are as they are, fins.uneven)
     rp = str(tmp_path / 'traced.json'); json.dump(D, open(rp, 'w'))
     out2 = str(tmp_path / 'b'); build(rp, out2, res=64, dense_form=False, log=lambda *a: None)
     C2 = json.load(open(os.path.join(out2, 'cage.json'))); V2 = np.load(os.path.join(out2, 'cage.npz'))['V']
@@ -1513,7 +1514,7 @@ def test_eye_look_is_the_old_iris_designer_in_core_gltf_maps(tmp_path, monkeypat
     assert R['EY4_pass'] and R['EY5_pass'] and i['shine']['reflect'] > 0.5, R
     assert not look(b, n, o, i, rec['eye'], body_px=256)['EY4_pass']           # an iris map half the body map's size
     assert o[..., 2].max() > 0.2                                               # the argentea is metal in the map (a mirror, not paint)
-    pup = s < 0.9 * uv['pupil']
+    from creature_maker.eye_look import outline; own = outline.share(a, i['hole']); pup = s < 0.9 * uv['pupil'] * own      # (no pupil is a circle: 28 Dec)
     # one wet surface: the same smooth roughness over pupil and iris; the pupil a dielectric, flat in the normal map, dark, with the lens's glow
     assert np.ptp(o[..., 1]) < 1e-9 and o[0, 0, 1] == EM.WET_ROUGH and o[pup][:, 2].max() == 0 and np.allclose(n[pup], (0.5, 0.5, 1.0))
     lum = b @ np.array([0.2126, 0.7152, 0.0722]); assert lum[pup].max() < 0.02 and R['EY5_lens_glow'] >= checks.EY5_LENS_MIN and R['EY5_lens_step'] <= checks.EY5_LENS_STEP_MAX, R
@@ -1524,7 +1525,7 @@ def test_eye_look_is_the_old_iris_designer_in_core_gltf_maps(tmp_path, monkeypat
     cover, _ = EM.designer(128, dict(rec['eye']['look'], silver=0.42), dict(shape='round', slit=1, pupil=float(uv['pupil'] / uv['iris_edge'])), span=1.0 / uv['iris_edge'])
     rr = [s[(cover[3] > 0.5) & (np.abs(a - q) < 0.1)].max() for q in np.linspace(-3, 3, 13)]; assert np.ptp(rr) / np.mean(rr) > 2 * checks.EY4_PUPIL_ROUND_MAX, rr      # the designer's own edge
     # the relief has no cliff at the pupil's edge (a bright line round the pupil)
-    edge = (s > uv['pupil'] - 3 / 128) & (s < uv['pupil'] + 3 / 128); mid = (s > uv['pupil'] * 1.2) & (s < uv['iris_edge'] * 0.9)
+    edge = (s > uv['pupil'] * own - 3 / 128) & (s < uv['pupil'] * own + 3 / 128); mid = (s > uv['pupil'] * own * 1.2) & (s < uv['iris_edge'] * 0.9)
     assert np.abs(n[edge][:, :2] - 0.5).max() <= np.abs(n[mid][:, :2] - 0.5).max() + 1e-9
     if not isinstance((json.load(open(REC))['record'].get('paint') or {}).get('eye', {}).get('look'), dict):
         assert 'paint.eye.look' in rec['defaults_used']
