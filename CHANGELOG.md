@@ -11,6 +11,21 @@ day the milestone was reached.
 - Checked: the step you see from her start went from 24 cm to 14; 2,130 corals, none on sand. Eight blind judges, 24 comparisons: the new ground wins all; "one ground" 5.3 of 10 against 3.0 (my bar of 7 is not reached).
 - Still open: the slabs' own straight edges show where no sand lies (rock thread). Not timed on the Mac.
 
+## The glassy sweeper: pale silver, with a head that is right from the front (28 Dec, fish maker thread; Gary: "Check more photo references", card "Yes, both", "Check front view of silver sweeper")
+- What you will see: a small pale silver fish with a breath of rose, a yellow green face, a very big yellow eye and clear fins. Seen head-on its eyes stand upright and its chin has the face's own colour. Until now it was a plain grey stand-in with no face of its own.
+- WHY the front was wrong: the maker turns every head to a line read off 79 scanned species ("a low eye looks down"). This fish's eye lies lowest of all, so its head came out a third wider over the eye than under it: eyes that leaned in and ended in points, a shelf at the brow, a scar on the crown where that shelf stopped. Its width had never been measured either, only guessed by a rule.
+- CURE, in its record: how the skin round the eye really faces (`skeleton.eye.skin_up`, `aim`), the head's width read off photos taken head-on (`above`), a rounder crown and a broad U below (`round`, `round_low`). All 16 records were checked: no other fish is turned by more than a hair, except the hawkfish a little.
+- The mouth's corner lay on the sharp lower edge of the jaw and tore on the first try; it lies on the cheek now.
+- `species_tracer/living.py`: the word `width` is a share ADDED, not a factor; the text said otherwise.
+- Pack `parapriacanthus_ransonneti_nemo` r2_dec28 supersedes r1_dec22.
+- Still rough: its body lets no light through (in life one sees the backbone against the light), and no place has it yet; the First Cave is its home.
+
+## A fish opens its mouth for the cleaner shrimp as a muscle moves it (28 Dec, feeding thread)
+- What you will see: a fish that hangs still for its cleaner parts its mouth and gill covers over a good second and a half (Gary: "Open slower", on a first try of half a second), and shuts them a little quicker. Before, they stood wide open from one picture to the next, and snapped shut if it was let go early.
+- WHY: the held-open mouth was the one part of a mood that did not go through the springs that move the rest of the face (`fish/acting.gd` face()). It had been so since the moods came; the wider mouth for the cleaner (#873) made the jump large enough for S48 to catch. #871 and #877 do not touch it.
+- HOW: `fish/acting.gd` OPENS, OPENS_OUT, for every fish. Both ESTIMATE. The limit in S48 is as it was.
+- Test: `tests/test_school.gd` S48 also has a fish called again, let go and frightened half way; the opening may go no quicker than a calm fish breathes. The old code moves .8 in one picture there, the new .030.
+
 ## Crabs and shrimps move each in its own way (28 Dec, crab and shrimp movement thread; Gary's card: "Yes, put it in")
 - What you will see: at the coral trees the cleaner shrimp rocks and calls, combs its feelers, picks, and claps its tail to flee; the boxer crab dashes sideways, waves and boxes; the harlequin pair lift their great claws like shields and pull at their star with both hands. In the calm garden the clear shrimp's claws truly touch the fish it cleans. None of them is ever completely still.
 - "Careful of clipping of body parts especially harlequin": the limbs feel each other and the ground. The harlequin cut into itself in every look before, now in 5 of 320, under 3 mm.

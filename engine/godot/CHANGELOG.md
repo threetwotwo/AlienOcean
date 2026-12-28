@@ -6,6 +6,9 @@
 - `tools/rock_cast/sand_bank.py` 0.9.0: `"lee"` in the `--also` plan, `feet()` (rock left under each coral's foot, and how steeply sand may rise from there), `crevice()` (the dark seam by how high the rock stands out), `thick()`, `laid()`.
 - `tools/blockout/through.py` 0.1.0 (55 s): which coral stands through another's plate. `rooted.py`: each stone rolls its own dice, so one more stone does not move the corals of the next. `level_stills.gd`: a third person picture after an "eye" picture shows her again.
 
+## 0.6.0-dev (28 Dec 2026, fish maker thread): the glassy sweeper in pale silver
+- What you will see: school species `glassysweeper` is a pale silver fish with a yellow green face, very big yellow eyes and clear fins, instead of the grey stand-in. Pack `parapriacanthus_ransonneti_nemo` r2_dec28. No code changed.
+
 ## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): crabs and shrimps move each in its own way
 - What you will see: (Gary's card, 28 Dec: "Yes, put it in"; `AO_SHELL_WAYS=0` = as before.) A cleaner shrimp rocks and calls, combs its feelers, picks, and claps its tail to flee; a boxer crab dashes sideways, waves, jerks and boxes; the harlequin pair lift their claws like shields and pull at their star with both hands; the clear shrimp's claws truly touch the fish it cleans.
 - `fish/shell_ways.json` a record a kind, `shell_mind.gd` what it does second by second, `shell_ways.gd` how limbs do it, `shell_limb.gd` a limb that reaches for a place. Method, sources, pass numbers: `fish/SHELL_WAYS.md`. Supersedes the `_act` scripts of the six bodies.
