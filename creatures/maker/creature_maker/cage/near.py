@@ -309,7 +309,7 @@ def orbit_skin(C, V, on_skin, much=1.0, wall=None, brow=None, N=None):
         if brow and N is not None:      # (the two ways, out of the skin and along it to the eye, turned with the skin: the edge itself still goes down on to the ball)
             t = cKDTree(V[k]); d_, j = t.query(V[k], k=min(120, len(k)), distance_upper_bound=2.5 * BROW_EVEN * r); on = np.isfinite(d_); g = np.exp(-(np.where(on, d_, 0) / (BROW_EVEN * r)) ** 2) * on
             fall = np.arctan2(np.maximum((N[k] * way).sum(1), 0), np.maximum(N[k] @ n, 0.05)); fall = (g * fall[np.where(on, j, 0)]).sum(1) / g.sum(1) * q * s(1.0, crest)
-            up_, in_ = go @ n, (go * way).sum(1); go = (up_ * np.cos(fall) - in_ * np.sin(fall))[:, None] * n + (up_ * np.sin(fall) + in_ * np.cos(fall))[:, None] * way
+            up_, in_ = go @ n - foot * np.sin(fall) ** 2 * (1 - s(crest, end)), (go * way).sum(1); go = (up_ * np.cos(fall) - in_ * np.sin(fall))[:, None] * n + (up_ * np.sin(fall) + in_ * np.cos(fall))[:, None] * way
         V[k] += r * go; made[k] = True
         if ball:                 # where the skin falls away behind the eye the ball stood through its own lid (a cowfish's, whose eye is higher than the roof of its box; the front of a squirrelfish's brow): it is laid over the ball there
             on = rho[k] > 1.0 if wall is None else ~wall[k]; o = k[on]; z, foot = _over_ball(V[o], e); q = z + ORBIT_SEAT * r - (V[o] - c) @ n; q = np.maximum(q, 0)
