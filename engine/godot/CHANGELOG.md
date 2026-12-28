@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, giant trees thread): the shade gate reads shared skins
+- `tests/test_screen_ao_gate.gd` 0.2.1: the nightly called `giant_coral.gdshader` and `giant_polyps.gdshader` shaders without the shared shade (G1). They have it: both are two lines round `look/giant_coral.gdshaderinc`, which holds their fragment() and calls screen_ao(, and the gate read only the outer file. It now reads the included file that holds the fragment() too, and no other, because the mere definition in `screen_ao.gdshaderinc` would pass for a call. New planted fault "shared", also in `tests/run_cortao.sh`. No shader touched, the trees look as before.
+- Still red in G1, rightly: `look/pack_ring.gdshader` (the girl's thread).
+
 ## 0.6.0-dev (28 Dec 2026, ecosystem thread): three tests filed under the levels they test (SB1)
 - `sandboxes/registry.json`: grey_dwell is registered (it had its scene and test, but no line and no `run_grey_dwell.command`), with test_dwell_garden.gd; test_tree_homes.gd and test_shells_place.gd stand under coral_trees. No test and nothing in the game changed. Known: run_grey_dwell.sh still has one red, "D10 calm digger" (the triggerfish, not in the game).
 
