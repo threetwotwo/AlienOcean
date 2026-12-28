@@ -31062,17 +31062,66 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.glb",
-   "md5": "f95ce2d4171a5e557d82bd8246ec2953",
-   "bytes": 1795912,
-   "store": "project files assets/world/calm_garden_way_r2/",
+   "md5": "86a24f0c3376b7f71f27215d61b679b6",
+   "bytes": 1776096,
+   "store": "project files assets/world/calm_garden_way_r6/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.sand",
-   "md5": "a1ae740d98d93924711031da5ef9b89d",
+   "md5": "1b573a2a31dc583b58605ad3dc996ea8",
    "bytes": 547556,
-   "store": "project files assets/world/calm_garden_way_r2/",
+   "store": "project files assets/world/calm_garden_way_r6/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_rubble_sand.glb",
+   "md5": "0f0469677fa271c4de870354daef0c44",
+   "bytes": 330216,
+   "store": "project files assets/world/calm_garden_way_r6/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_rubble_sand.sand",
+   "md5": "396bccd4755b9546f5f517b3140a0ea7",
+   "bytes": 547556,
+   "store": "project files assets/world/calm_garden_way_r6/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_p2_x483_y364.glb",
+   "md5": "7fb78bdb2988d33141db54fd048643c5",
+   "bytes": 838956,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
+   "built_by": "engine/godot/tools/rock_cast/bare_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_p2_x664_y188.glb",
+   "md5": "0688d6aa5dce18f67245243d86aed98c",
+   "bytes": 468492,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
+   "built_by": "engine/godot/tools/rock_cast/bare_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_s2_x369_y327.glb",
+   "md5": "3fccf8014bfe8a2a83aeb88cdd89243c",
+   "bytes": 1601200,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
+   "built_by": "engine/godot/tools/rock_cast/bare_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_broken/way_broken_sand.glb",
+   "md5": "6ac9257944fd3b8f47dcc7cfd236a86e",
+   "bytes": 790388,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_broken/way_broken_sand.sand",
+   "md5": "42ff19c6ba506ac832e903fe9e86c2d8",
+   "bytes": 652276,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1.glb",
@@ -44837,55 +44886,6 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_near.glb",
-   "md5": "91fdb8de78f82788286dfc01f58786ff",
-   "bytes": 13816812,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r2_dec28/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish.glb",
-   "md5": "b12e49e5acd4225357b69f8590464d2d",
-   "bytes": 2759112,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r2_dec28/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_LOD1.glb",
-   "md5": "ea294d0cbf97220beb5b5a6378aadaf9",
-   "bytes": 502120,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r2_dec28/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_LOD2.glb",
-   "md5": "d6287cdf9d2b6ad4119302d4fd649330",
-   "bytes": 385168,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r2_dec28/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_base.png",
-   "md5": "68c3060868cf7dc026823dae745e80c8",
-   "bytes": 130110,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r2_dec28/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_normal.png",
-   "md5": "d68b7bfca355878f00d8967a9e4fcf6c",
-   "bytes": 43191,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r2_dec28/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_orm.png",
-   "md5": "486952928e503f80a97dbe5813841e27",
-   "bytes": 20966,
-   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r2_dec28/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_near.glb",
    "md5": "1b2428b83cdf80e2e10d39deac6ccdc7",
    "bytes": 11163136,
@@ -45786,6 +45786,55 @@
    "md5": "6bb3fcd1571dd6e1fb2cce3cff84f9a5",
    "bytes": 3140,
    "store": "project files assets/creatures/anomalops_katoptron_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_near.glb",
+   "md5": "8373c7bbe56299e872348a23d0ff16d0",
+   "bytes": 13729216,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r3_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish.glb",
+   "md5": "53d12864b0044a6ea42187e43cb67814",
+   "bytes": 2760632,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r3_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_LOD1.glb",
+   "md5": "7685f10c66124ba3524f038e89a0261b",
+   "bytes": 502992,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r3_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_LOD2.glb",
+   "md5": "8cb7b0de0b27ab5526b1373515c99779",
+   "bytes": 386684,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r3_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_base.png",
+   "md5": "d9659b86d2dfd5b249a09bd9a4f6bf26",
+   "bytes": 136344,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r3_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_normal.png",
+   "md5": "d882c42083035f52f033cc0bf5cd4b09",
+   "bytes": 52130,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r3_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_far_orm.png",
+   "md5": "2ca1b5adf212379dadc1092ffe75cab3",
+   "bytes": 20058,
+   "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r3_dec28/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]

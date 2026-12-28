@@ -789,7 +789,6 @@ func attach_camera(cam: Camera3D) -> void:
 var haze := HazeProgram.new()      # which of the view's programs is drawn
 var under_quad: MeshInstance3D      # the underwater view's full-screen quad (attach_camera)
 var _eye_wave := 0.0
-func eye_wave() -> float: return _eye_wave
 var _sky_rev := 0
 var _sky_time := 0.0
 var _cube_eye := Vector3(1e9, 1e9, 1e9)
@@ -957,7 +956,7 @@ func _sea_god() -> void:
 
 func set_eye_wave(h: float) -> void:
 	## the wave's height over the still level at the eye (m): the under-water view treats the surface as there (GameRoot)
-	_eye_wave = h
+	_eye_wave = h; HazeProgram.wave = h
 	if under_mat: under_mat.set_shader_parameter("eye_wave", h)
 	if under_mat: RenderingServer.global_shader_parameter_set(&"sea_eye_wave", h)
 
@@ -1384,7 +1383,6 @@ static func declare_globals() -> void:
 	SeaFloorMap.declare_globals()   # the underwater view reads the floor map (is there a floor under this ray: lagoon or abyss)
 	KeptShade.declare_globals()
 	MoverShade.declare_globals()    # sun_under reads the movers' shade map (AO_MOVER_SHADE)
-	Bubbles.declare_globals()       # the rings bubbles leave on the sea (look/pop_rings)
 	SeaMirror.declare_globals()     # the underside reads the planar mirror (AO_MIRROR_PLANAR); the world shaders' clip reads water_mirror_on
 	if Engine.has_meta("water_globals"): return
 	var F := RenderingServer.GLOBAL_VAR_TYPE_FLOAT; var V := RenderingServer.GLOBAL_VAR_TYPE_VEC3
