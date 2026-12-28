@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Each species its own eye: shape and iris (28 Dec, faces thread; Gary: "Fish in real life do not have perfectly round eyes/iris", "If the eyes are too lopsided they might ruin the finding Nemo look. Find the balance", "the iris can add another level of personality and fingerprint to each species", "As long as they don't look copy pasted")
+- What you will see, as each fish is built again: pupils that are soft eggs, not circles, and an iris you can tell the species by. The Picasso triggerfish wears a yellow cap over a smoky eye, the hawkfish a white rim in hot red, the snapper dark wedges in gold, the Moorish idol golden grains before and behind the pupil, the moon wrasse blue with an orange rim.
+- HOW: records say what is measured or read on living photos; `eye_look/outline.py` HAND (0.5) is how much of the way off the circle the film's hand keeps, one number for every fish. `eye_look/iris_marks.py` grows the marks (record `paint.eye.look.marks`: rim, halo, edge, ring, cap, wedges, flecks, clouds), seeded by the species' name. `look.lip`: the pale edge where clear skin runs over the eye (over 0.35 it is a washer).
+- NO TWO FISH ALIKE: shader EYE_OWN turns, bends and tints the iris's marks for each fish and each of its two eyes; the pupil stays.
+- A pupil near the iris's edge no longer bends (`eye_turned` does the narrower iris and the turn in one step). This changes fish already in the game a little: far glances go slightly less far.
+- Words for 13 fish: plans/handover/living/eye_outlines.json; no fish wears them until its next build. Test: `tests/test_eye_outline.py`.
+
 ## The ship's glass has a wall, bends what lies behind it and shows its years (28 Dec, ships thread; Gary: "also the glass needs some love too. 10/10 glass"; "Yes, but thinner"; "Add slight optic refraction/ very slight imperfections")
 - What you will see: a clear edge round the glass ball that bends the sand and the sea behind it, with a fine line of light where it begins and where it ends. Before, it looked as thin as a soap bubble. It is drawn half as thick as it is built: Gary's choice.
 - Whatever lies behind the glass is a little bent, more towards the edge, and very slightly wavy, as cast glass is. A few hairline wiping marks shine up only where the light catches them.
