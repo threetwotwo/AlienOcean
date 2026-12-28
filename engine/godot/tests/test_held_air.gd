@@ -30,7 +30,7 @@ func _physics_process(dt: float) -> bool:
 	if fault == "glue": for i in h.n: if h.till[i] != INF and h.air[i] > 0.0: h.till[i] = maxf(h.till[i], t + 99.0)
 	var u := h.used_us; cost += u - told.get("u", 0); told.u = u
 	var suit := 0; var hair_ := 0
-	for i in h.n: if h.air[i] > 0.0: if h.lock[i] >= 0: hair_ += 1 
+	for i in h.n: if h.air[i] > 0.0: if h.lock[i] >= 0: hair_ += 1
 	for i in h.n: if h.air[i] > 0.0 and h.lock[i] < 0: suit += 1
 	match phase:
 		0:
