@@ -10,12 +10,20 @@ day the milestone was reached.
 - STABLE has a pass list (project files plans/handover/stable_bony_fish.md) and a command: `python -m creature_maker stable ../../engine/godot/assets/creatures` says per fish what is missing. Every pack now carries the maker and the record that made it (`creature_maker/made.py`, extras alien_ocean.swim.made, test_made.py), and the records of all 15 bony fish in the game lie in `creatures/maker/records`. Today 0 of 15: they are all made again once the mouths and gill edges are done.
 - A rebuild gives the same fish: the batfish's body, coat and fins, built twice side by side, came out equal to the byte.
 - Packs: rhinecanthus_aculeatus_nemo r3_dec28 (was r2_dec27), zanclus_cornutus_nemo r2_dec28 (was r1_dec27).
+
 ## Each species its own eye: shape and iris (28 Dec, faces thread; Gary: "Fish in real life do not have perfectly round eyes/iris", "If the eyes are too lopsided they might ruin the finding Nemo look. Find the balance", "the iris can add another level of personality and fingerprint to each species", "As long as they don't look copy pasted")
 - What you will see, as each fish is built again: pupils that are soft eggs, not circles, and an iris you can tell the species by. The Picasso triggerfish wears a yellow cap over a smoky eye, the hawkfish a white rim in hot red, the snapper dark wedges in gold, the Moorish idol golden grains before and behind the pupil, the moon wrasse blue with an orange rim.
 - HOW: records say what is measured or read on living photos; `eye_look/outline.py` HAND (0.5) is how much of the way off the circle the film's hand keeps, one number for every fish. `eye_look/iris_marks.py` grows the marks (record `paint.eye.look.marks`: rim, halo, edge, ring, cap, wedges, flecks, clouds), seeded by the species' name. `look.lip`: the pale edge where clear skin runs over the eye (over 0.35 it is a washer).
 - NO TWO FISH ALIKE: shader EYE_OWN turns, bends and tints the iris's marks for each fish and each of its two eyes; the pupil stays.
 - A pupil near the iris's edge no longer bends (`eye_turned` does the narrower iris and the turn in one step). This changes fish already in the game a little: far glances go slightly less far.
 - Words for 13 fish: plans/handover/living/eye_outlines.json; no fish wears them until its next build. Test: `tests/test_eye_outline.py`.
+
+
+## The ship's glass has a wall, bends what lies behind it and shows its years (28 Dec, ships thread; Gary: "also the glass needs some love too. 10/10 glass"; "Yes, but thinner"; "Add slight optic refraction/ very slight imperfections")
+- What you will see: a clear edge round the glass ball that bends the sand and the sea behind it, with a fine line of light where it begins and where it ends. Before, it looked as thin as a soap bubble. It is drawn half as thick as it is built: Gary's choice.
+- Whatever lies behind the glass is a little bent, more towards the edge, and very slightly wavy, as cast glass is. A few hairline wiping marks shine up only where the light catches them.
+- From her seat nothing bends. From behind, a thin pale arc over her head is gone.
+
 ## Sun rays in the world's own light, and gentler (28 Dec, god rays thread; Gary: "I think the color of the God rays should follow the world light", "Perhaps make the rays softer, less strength. But still sharp, no artifacts")
 - What you will see: the rays have the colour of the sunlight round them: pale at midday, warmer as the sun goes down, each place with its own tint. They are gentler in the garden, the Canyons and the First Cave, and their fine streaks stay.
 - Root: everything the sun lands on gets the sun's colour of the hour and the place's cream (`water_lit_tint`); the rays got a plain white sun at every hour. New `water_sun_hue` (`world_root.gd`), read in `look/god_rays.gdshaderinc` 1.8.0. GOD_RED 0.5: half of the red the eye gives back to things.
@@ -1120,6 +1128,13 @@ day the milestone was reached.
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+
+## 0.6.0-dev (28 Dec 2026, calm garden): moss on two big rocks of the way out
+- What you will see: on the way from the garden to the Canyons, low grey green moss grows at the foot of the first tall rock and beside the opening of the arch, thicker toward the opening. The rest of both rocks stays bare. Gary's card, 28 Dec 2026: "Yes, put it in".
+- A part beside a place (`way_out.json`) may now bring corals of its own ("reef"); AO_BESIDE_REEF=0 leaves them out, to time them.
+- New tool `tools/reef/kit/moss.py` grows it on the rock's own drawn surface, one mesh a rock with four coarser levels. If either rock moves or changes shape, run it again.
+- Cost: 5 to 10 draws and 33,000 to 39,000 triangles more in a view; .01 ms a tick (.81 against .80). Not timed on the Mac.
+- Still rough: from far away the patch on the first rock is faint and can look painted on.
 
 ## 0.6.0-dev (26 Dec 2026, companions thread): Atlas, the Lop: how he is built, and his folding arms
 - Nothing changes in the game yet: his body waits for the project owner's yes. `tools/atlas/` builds him, `adapters/godot/atlas_rig.gd` moves his blades and arms, `tools/companion_look.gd` shows him in the garden (`blades=`, `arms=`).
