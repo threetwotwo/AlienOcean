@@ -135,6 +135,7 @@ float w_glow_reach() { vec3 c = water_glow_de > 0.5 ? w_c_obj() : water_a + wate
 // how far the ground in direction d has fallen away under the level's floor, 0 to 1 (SeaFloorMap._open_water; smooth over directions)
 global uniform vec3 water_open;
 float w_open(vec3 d) { return clamp(water_open.x + dot(water_open.yz, d.xz), 0.0, 1.0); }
+float w_fell(vec3 d) { float s = 10.0 * w_open(d); return s + min(s, 1.0); }   // the same in metres (SeaFloorMap: 0 to 1 is 1 to 11 m; OPEN_FALL)
 #ifndef WATER_FLOOR_MEAN_DECL
 #define WATER_FLOOR_MEAN_DECL
 global uniform vec4 water_floor_mean;   // the drawn floor's mean radiance in the floor map (nits; w 1 = valid; SeaFloorMap)
@@ -243,10 +244,17 @@ vec3 w_deep(vec3 d, float z0, float L) { return w_deep_o(d, z0, L, 0.0); }
 // How far (0 to 1) the level's floor is no floor for a ray: 0 while the eye is above it and the ground there lies no more than a metre lower, 1 when the eye has sunk 4 m
 // past it or the ground there lies 12 m lower.
 float w_no_floor(float z0, float there) { float h = water_y - water_floor_y; return max(smoothstep(-0.05, 4.0, z0 - h), smoothstep(1.0, 12.0, there - h)); }
-float w_floor_dist(vec3 d, float z0) {
-	float H = max(water_y - water_floor_y, z0 + 0.05);
+// the open sea's share of the water that lights a ray L m long: by how deep the water lies that lights it (zend), and by how far the ground this way has fallen away
+float w_sea_share(vec3 d, float z0, float L, float none) {
+	float zend = z0 + max(-d.y, 0.0) * min(L, w_glow_reach());
+	return max(mix(clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0), 1.0, none), w_open(d) * min(L / w_glow_reach(), 1.0));
+}
+float w_floor_dist_at(vec3 d, float z0, float fell) {      // fell: m the ground lies under the level's floor
+	float H = max(water_y - water_floor_y + fell, z0 + 0.05);
 	return d.y < -1e-3 ? (H - z0) / (-d.y) : -1.0;
 }
+float w_floor_dist(vec3 d, float z0) { return w_floor_dist_at(d, z0, 0.0); }
+vec3 w_floor_nits_at(float H) { return (water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * water_sand_k / PI; }
 vec3 w_floor_nits_by(vec3 sun_tint) {
 	float H = max(water_y - water_floor_y, 0.05);
 	return (water_es0 * sun_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * water_sand_k / PI;   // x water_sand_k: the far stand-in floor matches the drawn one (v8 lever)

@@ -108,7 +108,7 @@ func _ready() -> void:
 	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0; world_root.sim_clock = clock
 	add_child(world_root)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
-	FirstPicture.rest(get_tree()); _build_lagoon(); FirstPicture.rest(get_tree())
+	FirstPicture.rest(get_tree()); _build_lagoon(); KeptShade.take.call_deferred(lagoon); FirstPicture.rest(get_tree())
 	if use_sea and RenderingServer.get_rendering_device() != null:
 		sea = world_root.make_surface(); add_child(sea)
 	streamer = StreamLoader.new(); streamer.name = "Streamer"; streamer.cells_dir = cells_dir; add_child(streamer)
@@ -143,6 +143,7 @@ func _ready() -> void:
 	_applied_hours = clock.hours
 	if bubbles_on and OS.get_environment("AO_BUBBLES") != "0":   # AO_BUBBLES=0: off (speed A/B on the Mac)
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
+	if SandMarks.ON: var sand := SandPlug.new(); add_child(sand); register_plug(sand)      # sand that keeps marks (AO_SAND_MARKS=0: none)
 	for n in level.get("plugs", []): register_plug(n)
 	if kit_level.has("light_grid") and OS.get_environment("AO_PLACE_LIGHT") != "0": world_root.place_light = PlaceLight.from(kit_level.light_grid)      # a place with real rock: its light worked out once
 	if world_root.place_light != null: world_root.place_light.deep = float(kit_level.get("deep", 0.0))      # how far the eye opens in its shade (a roofed level: "cave": {"deep"})
@@ -302,7 +303,7 @@ func _world_phase(tp: int) -> void:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step; _applied_roof = world_root.roof_light      # under a roof of rock (sky_share.gd) the light changes as she swims
-		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time(), world_root.water.level - eye_y)   # the eye adapts to what it faces
+		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time(), world_root.water.level - eye_y, world_root.water.level - float(level.height.call(eye.x, eye.z)) if under and level.has("height") else -1.0)   # the eye adapts to what it faces, and to the ground it swims over
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):

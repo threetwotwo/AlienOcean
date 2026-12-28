@@ -1,0 +1,60 @@
+## Sky map (adapters/godot/sky_map.gd, look/sky_map.glsl), without a world, seconds:
+##  SK1 before any mood is asked for the shared numbers are off: every shader that shows the sky takes its old way
+##  SK2 each mood's air gives level ground the clock's light (within 4 %), so the eye's exposure fits
+##  SK3 clouds stay in the back seat: a fair day covers 1.5 to 22 % of the sky, and no cloud of it is wider than 3 km
+##  SK4 no broken number in any map, and none so bright that half floats run out
+##  SK5 in play: the map drawn a piece a frame is the one drawn at once, and the picture shown never jumps between two frames, across the change from one map to the next too
+##  SK6 a mood marked "draft" cannot be turned on in the game (take another name for the test once no mood is a draft)
+##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_sky_map.gd
+extends SceneTree
+var bad := 0; var m: SkyMap; var n := 0; var todo: Array; var name_ := ""; var last := PackedFloat32Array(); var worst := 0.0; var turns := 0; var play := -1
+func _ok(id: String, ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", id, " ", what); bad += 0 if ok else 1
+func _initialize() -> void:
+	SkyMap.SIZE = Vector2i(512, 128)      # (WorldRoot declares the shared numbers)
+	SkyMap.declare()
+	var w := WorldRoot.new(); _ok("SK1", w.sky_map == null and SkyMap.OFF_K.x == 0.0 and SkyMap.OFF_UNIT.y == 0.0, "no mood, no sky map")
+	SkyMap.DRAFTS = false; w.set_sky_mood("moon_night"); _ok("SK6", w.sky_mood.is_empty() and w.sky_map == null, "a mood that is a draft stays out of the game"); w.free()
+	m = SkyMap.new(); m.setup(); todo = SkyMap.moods().keys()
+func _st(mood: Dictionary) -> Dictionary: return SkyClock.overcast(SkyClock.sky_state(24.0 * SkyClock.START_DAY + float(mood.hour)), float(mood.get("cover", 0.0)))
+func _map(layer: int) -> Image: return Image.create_from_data(SkyMap.SIZE.x, SkyMap.SIZE.y, false, Image.FORMAT_RGBAH, m.rd.texture_get_data(m._map, layer))
+func _process(_d: float) -> bool:
+	n += 1
+	if m == null or m.rd == null and n > 5: print("FAIL no sky map"); quit(1); return true
+	if n < 3: return false
+	if play >= 0: return _play()
+	if name_ != "": _judge()
+	if todo.is_empty(): name_ = "trade_day"; var t := SkyMap.named(name_); m.still = false; m.light(_st(t), t); m.step(0.0); play = 0; return false
+	name_ = todo.pop_front(); n = 0; var mood := SkyMap.named(name_); m.still = true; m.light(_st(mood), mood); m.now(); return false
+func _judge() -> void:
+	var mood := SkyMap.named(name_); var k: float = m._gain; var lux := 0.0; var air := Image.create_from_data(SkyMap.AIR.x, SkyMap.AIR.y, false, Image.FORMAT_RGBAH, m.rd.texture_get_data(m._air, 0)); var ti: Array = mood.air.get("tint", [1, 1, 1]); var tl := float(mood.air.get("light", 1.0)); var broken := 0
+	for y in SkyMap.AIR.y:
+		var t := float(y) / (SkyMap.AIR.y - 1); var e := t * t * PI / 2
+		for x in range(0, SkyMap.AIR.x, 4): var c := air.get_pixel(x, y); lux += (.2126 * c.r / ti[0] + .7152 * c.g / ti[1] + .0722 * c.b / ti[2]) / tl * sin(e) * cos(e) * t * PI / (SkyMap.AIR.y - 1) * TAU / (SkyMap.AIR.x / 4.0)
+	lux *= m._unit; _ok("SK2", absf(lux / m._clear - 1.0) < .04 and k < 7.9 and k > .06, "%s: air gives %s lux, the clock says %s (mended x %.3f)" % [name_, String.num(lux, 5), String.num(m._clear, 5), k])
+	var im := _map(0); var cover := 0.0; var all := 0.0; var most := 0.0
+	for y in SkyMap.SIZE.y:
+		var t := (y + .5) / SkyMap.SIZE.y; var w := cos(t * t * PI / 2) * t
+		for x in range(0, SkyMap.SIZE.x, 2): var c := im.get_pixel(x, y); var s := c.r + c.g + c.b + c.a; broken += 0 if is_finite(s) and c.a <= 1.001 and c.a >= 0.0 and minf(c.r, minf(c.g, c.b)) >= 0.0 else 1; most = maxf(most, maxf(c.r, maxf(c.g, c.b))); cover += (1.0 - c.a) * w; all += w
+	_ok("SK4", broken == 0 and most < 3e4, "%s: broken points %d, brightest %.1f" % [name_, broken, most])
+	if name_ == "trade_day":
+		var wide := 0.0
+		for c in m._field: wide = maxf(wide, c.w)
+		_ok("SK3", cover / all > .015 and cover / all < .22 and wide <= 3000.0, "clouds cover %.1f %% of the sky, the widest %.0f m" % [100.0 * cover / all, wide])
+func _shown() -> PackedFloat32Array:      # what a shader reads, at 600 places, the drift left out: maps move with the wind by the same sum
+	var a := _map(m._show.x); var b := _map(m._show.y); var k := smoothstep(0.0, 1.0, m._k); var o := PackedFloat32Array()
+	for i in 600: var x := (i * 197) % SkyMap.SIZE.x; var y := (i * 61) % SkyMap.SIZE.y; o.append(lerpf(a.get_pixel(x, y).a, b.get_pixel(x, y).a, k))
+	return o
+func _play() -> bool:
+	play += 1; var before := m._show; m.step(0.0 if turns == 0 else 0.05)
+	if m._show != before:
+		turns += 1
+		if turns == 1:      # the wind stood still so far: the piecewise map must be the whole one
+			var a := _map(0); var b := _map(m._show.y); var d := 0.0
+			for i in 2000: var x := (i * 197) % SkyMap.SIZE.x; var y := (i * 61) % SkyMap.SIZE.y; d = maxf(d, absf(a.get_pixel(x, y).a - b.get_pixel(x, y).a))
+			_ok("SK5", d < .002, "drawn a piece a frame = drawn at once (largest difference %.4f)" % d)
+	var s := _shown()
+	if not last.is_empty():
+		for i in s.size(): worst = maxf(worst, absf(s[i] - last[i]))
+	last = s
+	if turns < 4: return false
+	_ok("SK5", worst < .2, "over three changes of map no place jumps (largest step between two frames %.3f)" % worst); print("sky map: ", bad, " failed"); quit(1 if bad else 0); return true

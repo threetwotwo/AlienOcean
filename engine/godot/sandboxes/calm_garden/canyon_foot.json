@@ -1,0 +1,9 @@
+{
+"schema": "scene-place/1",
+"what": "the sand that lies against the Canyons' first wall (tools/blockout/wall_solid.py): written by tools/rock_cast/sand_bank.py, named by \"beside\" in profile.json",
+"ground": [
+"res://assets/world/calm_garden/canyon_foot/canyon_foot_sand.glb"
+],
+"stones": [],
+"rubble": []
+}

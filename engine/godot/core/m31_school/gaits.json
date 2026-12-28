@@ -1,0 +1,183 @@
+{
+ "_": "How each species moves (fish movement thread, 28 Dec 2026; Gary: 'Fish should be able to be identified by its movement alone, each should carry its own motion fingerprint'). Keyed by the export's species id without its style. journey.gd reads `goes` (what the animal does second by second: BL = body lengths), fish/head_motion.gd reads `breath` (hz = breaths a second at rest; jaw, throat, cover = shares of its reach; lag, work, ram, ajar: breathes(); all ESTIMATE), fish/gait.gd reads `body` (which fins drive it, how it turns). Sources: fish/GAIT.md; everything not named there is an ESTIMATE from life on film and stands to be corrected. acts: w = how often, s = seconds, v = BL/s, turn = degrees in all (either side; alt = the other side each time), pitch = degrees nose up, roll = degrees, lift = BL/s up (bob = up and down again, arc = a leap), then = what follows it, near = only this close (BL) to floor or rock, ground = it goes down until its mouth stands so far (BL) off what it picks at, and its clock waits till then; nip = how many bites, spines = its back fin stands up.",
+ "species": {
+  "caranx_melampygus": {
+   "breath": {"is": "pumps slowly when it stands; on the move it stops pumping and swims with its mouth ajar, the water runs through", "hz": 1.0, "jaw": 0.36, "throat": 0.4, "cover": 0.46, "lag": 0.3, "work": 0.55, "ram": [0.7, 1.05], "ajar": 0.34},
+   "is": "never stops: stiff body, only the tail end beats, a run of small quick beats, a short fast coast, long banked arcs like a plane, now and then a rush",
+   "goes": {"rate": 75, "up": 0.7, "down": 1.6, "noise": 0.25, "together": 1.0, "acts": {
+    "run": {"w": 6, "s": [1.8, 3.2], "v": [1.6, 1.9], "turn": [5, 35], "then": "coast"},
+    "coast": {"w": 0, "s": [0.9, 1.5], "v": [1.15, 1.3], "turn": [5, 20]},
+    "arc": {"w": 3, "s": [3.0, 4.2], "v": [1.5, 1.8], "turn": [100, 160]},
+    "rush": {"w": 1.4, "s": [0.7, 1.0], "v": [3.2, 4.0], "turn": [0, 15], "up": 0.18, "then": "ease"},
+    "ease": {"w": 0, "s": [1.6, 2.4], "v": [1.4, 1.6], "turn": [20, 60]}}},
+   "body": {"head": 4.5, "turn_max": 1.9, "speed": 4, "bank": 0.38, "bank_cap": 0.5, "bend": 0.3, "sway": 1.2, "front": 0.6, "stiff": 0.3, "bend_most": 0.4,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.35, "amp": 0.66, "most": 0.95, "rest": 0.16, "rest_hz": 1.2},
+    "side": {"way": "held", "hz": [0, 0, 0], "deg": 0, "rest": 1, "steer": 8, "brake": 10}}},
+  "thalassoma_lunare": {
+   "breath": {"is": "small quick pulls: the mouth hardly parts, the covers flick", "hz": 1.9, "jaw": 0.32, "throat": 0.54, "cover": 0.48, "lag": 0.4, "work": 0.6},
+   "is": "flies on its side fins and bobs with every stroke, tail trailing; restless, swerves, tips its nose down to pick",
+   "goes": {"rate": 170, "up": 0.3, "down": 0.35, "noise": 0.3, "acts": {
+    "fly": {"w": 5, "s": [1.1, 2.2], "v": [1.4, 2.1], "turn": [15, 60]},
+    "swerve": {"w": 3, "s": [0.6, 0.9], "v": [1.7, 2.3], "turn": [60, 110], "roll": [14, 26]},
+    "pick": {"w": 2.4, "s": [1.7, 2.4], "v": [0.0, 0.08], "turn": [0, 30], "pitch": [-48, -34], "near": 6, "nip": 2, "ground": 0.15}}},
+   "eats": {"is": "picks: a dart of the head, a pinch with the front teeth, a hard shake from side to side and a tug, then the next",
+    "from": "rock", "reach": 0.22, "sees": 0.16, "again": [0.42, 0.7], "draws": 0.55, "suck": [0.3, 1.3], "spit": [2.2, 6.0], "chew": [0.13, 3, 0.14, 0.2, 0.1],
+    "bite": {"tempo": 0.06, "jaw": [[0.0, 1.0, 1.2, 1.9, 0.8]], "skull": [[0.0, 1.0, 1.2, 2.6, 0.5]], "throat": [[0.4, 1.4, 1.6, 3.4, 0.5]], "cover": [[1.4, 2.8, 3.2, 6.0, 0.45]]},
+    "body": {"ahead": [[-0.16, 0], [-0.05, -0.35], [0.06, 1.0], [0.4, 1.0], [0.5, -0.7], [0.75, 0]], "yaw": [[0.08, 0], [0.15, 20], [0.24, -22], [0.33, 18], [0.41, -9], [0.5, 0]], "roll": [[0.08, 0], [0.15, 15], [0.24, -16], [0.33, 12], [0.46, 0]], "nose": [[0.34, 0], [0.48, 14], [0.75, 0]]}},
+   "body": {"head": 9, "turn_max": 3.6, "speed": 7, "bank": 0.16, "bank_cap": 0.45, "bend": 0.7, "bend_most": 0.95, "front": 0.45, "sway": 0.5, "heave": 0.022, "nod": 2.5, "stiff": 0.7,
+    "tail": {"share": [0, 1], "at": [2.8, 4.0], "hz": 1, "amp": 1, "rest": 0.24, "rest_hz": 0.8},
+    "side": {"way": "flap", "hz": [2.35, 0.66, 5.0], "deg": 108, "rest": 66, "down": 0.6, "steer": 10, "brake": 0}}},
+  "amphiprion_ocellaris": {
+   "breath": {"is": "quick and busy, mouth and covers in turn without a rest", "hz": 2.3, "jaw": 0.34, "throat": 0.5, "cover": 0.36, "lag": 0.45, "work": 0.8},
+   "is": "waddles: paddles hard with one side fin then the other, the whole fish swings and rolls from side to side and hardly gets on; bobs up and down on the spot, turns round now one way, now the other",
+   "goes": {"rate": 330, "up": 0.25, "down": 0.3, "noise": 0.2, "acts": {
+    "waddle": {"w": 6, "s": [1.4, 2.4], "v": [0.7, 1.0], "turn": [10, 35]},
+    "bob": {"w": 3, "s": [1.4, 2.4], "v": [0.15, 0.35], "turn": [10, 40], "lift": [0.35, 0.6], "way": "bob"},
+    "about": {"w": 2, "s": [0.9, 1.2], "v": [0.3, 0.5], "turn": [120, 170], "alt": 1, "then": "waddle"}}},
+   "body": {"head": 13, "turn_max": 4.5, "speed": 7, "bank": 0.05, "bank_cap": 0.25, "bend": 0.9, "sway": 0.4, "whim": 0.3, "waddle": 8.5, "heave": 0.01, "wobble": 6.0, "bend_most": 1.3,
+    "tail": {"share": [0.6, 1], "at": [1.6, 3.0], "hz": 1, "amp": 1.0, "rest": 0.6, "with_side": 1},
+    "side": {"way": "row", "hz": [2.1, 0.5, 3.6], "deg": 74, "rest": 16, "both": 0, "steer": 20, "brake": 20}}},
+  "lutjanus_kasmira": {
+   "breath": {"is": "slow and deep: the mouth opens, the throat sinks, the covers follow, then a rest", "hz": 0.85, "jaw": 0.4, "throat": 0.68, "cover": 0.48, "lag": 0.3, "work": 0.62},
+   "is": "easy phrases: two or three broad slow beats of the tail, then a long glide that dies away, side fins opening to hold and brake; hangs level, facing one way, goes again",
+   "goes": {"rate": 65, "up": 0.45, "down": 1.5, "noise": 0.2, "acts": {
+    "beat": {"w": 4, "s": [0.9, 1.25], "v": [1.5, 1.9], "turn": [0, 15], "then": "glide"},
+    "glide": {"w": 0, "s": [2.0, 3.2], "v": [0.12, 0.25], "turn": [10, 45]},
+    "hang": {"w": 1.6, "s": [1.6, 2.6], "v": [-0.05, 0.08], "turn": [0, 15], "pitch": [2, 7]},
+    "dig": {"w": 0.9, "s": [2.4, 3.4], "v": [0.0, 0.04], "turn": [0, 20], "pitch": [-46, -34], "near": 7, "ground": 0.17, "nip": 2, "then": "beat"}}},
+   "eats": {"is": "hangs over the sand and looks, then one great gulp: jaws thrown wide, throat dropped, a mouthful of sand gone; lifts its head and works it, sand smoking from its gills",
+    "from": "sand", "reach": 0.30, "sees": 0.5, "again": [1.0, 1.5], "draws": 1.0, "suck": [0.35, 1.7], "spit": [2.0, 9.0], "chew": [0.30, 4, 0.22, 0.45, 0.38],
+    "bite": {"tempo": 0.13, "jaw": [[0.0, 1.0, 1.25, 2.3, 1.0]], "skull": [[0.0, 1.1, 1.4, 3.8, 1.0]], "throat": [[0.25, 1.4, 1.8, 4.2, 1.0]], "cover": [[1.0, 2.4, 3.6, 7.0, 1.0]]},
+    "body": {"ahead": [[-0.5, 0], [-0.2, -0.12], [0.0, 0.1], [0.13, 1.0], [0.24, 0.95], [0.75, -0.5], [1.7, 0]], "nose": [[-0.5, 0], [-0.2, -5], [0.13, 0], [0.30, 0], [0.85, 20], [1.6, 16], [2.2, 0]]}},
+   "body": {"head": 4.5, "turn_max": 1.7, "speed": 5, "bank": 0.18, "bank_cap": 0.35, "bend": 0.8, "bend_most": 1.0, "front": 0.8, "sway": 0.8,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 0.64, "amp": 1.1, "rest": 0.16, "rest_hz": 0.4},
+    "side": {"way": "row", "hz": [1.1, 0, 1.1], "deg": 48, "rest": 24, "both": 0, "until": [1.0, 1.5], "steer": 22, "brake": 34}}},
+  "abudefduf_vaigiensis": {
+   "breath": {"is": "brisk, with small lips", "hz": 1.8, "jaw": 0.44, "throat": 0.61, "cover": 0.48, "lag": 0.4, "work": 0.7},
+   "is": "yo-yos on one spot in open water: shoots up nose high at a speck, falls back down the same way on wide rowing fins, hangs, up again; then a dash and a dead stop",
+   "goes": {"rate": 240, "up": 0.16, "down": 0.22, "noise": 0.2, "acts": {
+    "jab": {"w": 6, "s": [0.36, 0.5], "v": [2.1, 2.8], "turn": [0, 16], "pitch": [28, 42], "then": "back", "nip": 1},
+    "back": {"w": 0, "s": [0.9, 1.3], "v": [-0.95, -0.65], "turn": [0, 12], "pitch": [18, 30], "then": "hover"},
+    "hover": {"w": 0, "s": [0.3, 0.7], "v": [0.0, 0.08], "turn": [0, 30], "pitch": [4, 14]},
+    "dash": {"w": 1.2, "s": [0.35, 0.5], "v": [2.4, 3.0], "turn": [20, 50], "then": "stop"},
+    "stop": {"w": 0, "s": [0.4, 0.6], "v": [-0.2, -0.05], "turn": [0, 8], "pitch": [8, 16], "then": "hover"}}},
+   "eats": {"is": "snaps specks out of open water: the lips shoot out as a small tube and are back before the eye has them, no chewing, on to the next",
+    "from": "water", "reach": 0.18, "sees": 0.22, "again": [0.35, 0.6], "draws": 0.9, "suck": [0.3, 1.4], "spit": [1.7, 5.0], "chew": [0.16, 1, 0.08, 0.15, 0.0], "idle": 1,
+    "bite": {"tempo": 0.08, "jaw": [[0.0, 1.0, 1.3, 2.2, 1.0]], "skull": [[0.0, 1.0, 1.3, 3.0, 0.7]], "throat": [[0.3, 1.3, 1.6, 3.4, 0.8]], "cover": [[1.0, 2.2, 2.6, 5.0, 0.6]]},
+    "body": {"ahead": [[-0.14, 0], [-0.04, -0.15], [0.07, 1.0], [0.14, 1.0], [0.4, 0]], "nose": [[-0.10, 0], [0.05, 7], [0.14, 5], [0.34, 0]]}},
+   "body": {"head": 9, "turn_max": 4.2, "speed": 11, "bank": 0.06, "bank_cap": 0.3, "bend": 0.9, "sway": 0.8, "bend_most": 1.2,
+    "tail": {"share": [0.1, 1], "at": [1.6, 2.6], "hz": 1.25, "amp": 1.0, "rest": 0.2, "rest_hz": 0.6, "most": 1.2},
+    "side": {"way": "row", "hz": [2.4, 0.6, 4.2], "deg": 64, "rest": 24, "both": 1, "steer": 12, "brake": 62}}},
+  "acanthurus_triostegus": {
+   "breath": {"is": "a small mouth that hardly moves; the covers do the work", "hz": 1.6, "jaw": 0.26, "throat": 0.61, "cover": 0.48, "lag": 0.4, "work": 0.65},
+   "is": "steady even wing beats on a level course, then tips down on its nose to graze, rocking, and flies on",
+   "goes": {"rate": 80, "up": 0.6, "down": 0.55, "noise": 0.15, "together": 0.6, "tip_s": 0.34, "acts": {
+    "cruise": {"w": 4, "s": [2.6, 4.2], "v": [1.0, 1.25], "turn": [5, 35]},
+    "graze": {"w": 3, "s": [2.6, 4.0], "v": [0.0, 0.08], "turn": [10, 40], "pitch": [-64, -50], "near": 6, "nip": 5, "ground": 0.05}}},
+   "eats": {"is": "grazes in rows: sets its little open mouth on the turf, shuts it, pulls down with the whole head, a second tiny gape swallows; again and again, half a second each, throat and gills hardly stirring",
+    "from": "rock", "reach": 0.18, "sees": 0.06, "again": [0.44, 0.56], "draws": 0.6, "suck": [0.6, 2.6], "spit": [2.8, 5.5], "chew": [0.10, 1, 0.1, 0.1, 0.0],
+    "bite": {"tempo": 0.12, "jaw": [[0.0, 1.0, 1.05, 1.5, 1.0], [2.3, 2.5, 2.55, 2.8, 0.7]], "throat": [[2.2, 2.6, 2.8, 3.6, 0.35]], "cover": [[2.5, 3.0, 3.2, 4.2, 0.18]]},
+    "body": {"ahead": [[-0.06, 0], [0.12, 1.0], [0.23, 1.0], [0.36, -0.5], [0.50, 0]], "nose": [[0.10, 0], [0.17, 4], [0.23, 2], [0.34, -17], [0.42, -9], [0.50, 0]], "yaw": [[0.22, 0], [0.30, 10], [0.40, -4], [0.48, 0]]}},
+   "body": {"head": 5, "turn_max": 1.8, "speed": 4, "bank": 0.1, "bank_cap": 0.3, "bend": 0.6, "sway": 0.25, "heave": 0.012, "nod": 0.8, "stiff": 0.7,
+    "tail": {"share": [0, 1], "at": [2.4, 3.6], "hz": 1, "amp": 1, "rest": 0.2, "rest_hz": 0.55},
+    "side": {"way": "flap", "hz": [1.5, 0.5, 3.4], "deg": 96, "rest": 62, "down": 0.55, "steer": 8, "brake": 0, "power": [0.3, 1.15]}}},
+  "paracirrhites_forsteri": {
+   "breath": {"is": "propped on its fins it pumps slowly with a great throat, long rest between", "hz": 0.7, "jaw": 0.46, "throat": 0.85, "cover": 0.48, "lag": 0.28, "work": 0.5},
+   "is": "sits propped on its side fins, looks about with small jerks, shifts round, then one hop, fast up and sinking down, and sits again",
+   "goes": {"rate": 260, "up": 0.09, "down": 0.3, "noise": 0.0, "sink": 1.1, "acts": {
+    "sit": {"w": 3, "s": [1.0, 2.4], "v": [0, 0], "turn": [0, 0], "sits": 1},
+    "look": {"w": 3.4, "s": [0.5, 1.1], "v": [0, 0], "turn": [9, 20], "sits": 1},
+    "shift": {"w": 1.0, "s": [0.36, 0.5], "v": [0.5, 0.9], "turn": [30, 70], "then": "land", "lift": [0.25, 0.4], "way": "arc"},
+    "hop": {"w": 3, "s": [0.42, 0.6], "v": [2.8, 3.8], "turn": [0, 30], "lift": [1.3, 2.0], "way": "arc", "then": "land"},
+    "land": {"w": 0, "s": [0.7, 1.0], "v": [0.2, 0.4], "turn": [0, 10], "sits": 1, "then": "sit"}}},
+   "body": {"head": 14, "turn_max": 5.0, "speed": 14, "bank": 0.03, "bank_cap": 0.2, "bend": 0.7, "sway": 0.0,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.0, "amp": 1.25, "rest": 0.0, "rest_hz": 0.0},
+    "side": {"way": "row", "hz": [3.7, 0, 3.7], "deg": 75, "rest": 20, "both": 1, "steer": 0, "brake": 30}}},
+  "sargocentron_spiniferum": {
+   "breath": {"is": "slow, a wide mouth a little open all the time", "hz": 0.8, "jaw": 0.4, "throat": 0.72, "cover": 0.48, "lag": 0.3, "work": 0.72},
+   "is": "hovers almost on the spot on slow broad strokes of one side fin then the other, nose a little up, back fin edges rippling, slips backward, swivels round; then two hard kicks and a coast to a stop",
+   "goes": {"rate": 200, "up": 0.09, "down": 0.45, "noise": 0.05, "acts": {
+    "hover": {"w": 3, "s": [1.0, 1.8], "v": [-0.22, 0.05], "turn": [0, 14], "pitch": [5, 12]},
+    "swivel": {"w": 1.8, "s": [1.3, 2.0], "v": [-0.12, 0.0], "turn": [50, 110], "pitch": [4, 10]},
+    "kick": {"w": 3.6, "s": [0.24, 0.34], "v": [2.6, 3.4], "turn": [0, 20], "then": "coast"},
+    "coast": {"w": 0, "s": [0.7, 1.1], "v": [0.2, 0.4], "turn": [0, 12], "then": "hover"}}},
+   "body": {"head": 7, "turn_max": 3.0, "speed": 16, "bank": 0.03, "bank_cap": 0.25, "bend": 0.7, "sway": 0.9, "waddle": 5.0, "wobble": 3.0, "bend_most": 1.1,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.1, "amp": 1.3, "rest": 0.2, "rest_hz": 0.65, "most": 1.3},
+    "side": {"way": "row", "hz": [1.35, 0, 1.35], "deg": 70, "rest": 18, "both": 0, "until": [0.9, 1.5], "steer": 10, "brake": 20},
+    "rays": {"hz": [2.0, 0, 2.0], "deg": 16, "waves": 2.6, "until": [0.9, 1.5]}}},
+  "rhinecanthus_aculeatus": {
+   "breath": {"is": "a short slit for a gill: the small mouth puffs quickly, the side hardly moves", "hz": 2.0, "jaw": 0.48, "throat": 0.74, "cover": 0.2, "lag": 0.35, "work": 0.75},
+   "is": "a stiff board carried by the ripple of its back and belly fins: glides, stops, backs up, turns on the spot, leans over to look; the tail hangs shut",
+   "goes": {"rate": 110, "up": 0.5, "down": 0.4, "noise": 0.05, "acts": {
+    "glide": {"w": 4, "s": [1.6, 3.0], "v": [0.7, 1.1], "turn": [0, 25]},
+    "back": {"w": 2.4, "s": [1.0, 1.6], "v": [-0.55, -0.38], "turn": [0, 15]},
+    "spin": {"w": 2.2, "s": [1.2, 1.8], "v": [0.0, 0.08], "turn": [90, 180]},
+    "lean": {"w": 1.8, "s": [1.1, 1.7], "v": [0.0, 0.12], "turn": [0, 30], "roll": [30, 46], "pitch": [-22, -8]}}},
+   "body": {"head": 8, "turn_max": 2.6, "speed": 6, "bank": 0.0, "bank_cap": 0.1, "bend": 0.12, "sway": 0.5,
+    "tail": {"share": [0, 1], "at": [1.8, 3.5], "hz": 1, "amp": 1, "rest": 0.0, "rest_hz": 0.0},
+    "side": {"way": "row", "hz": [3.2, 0, 3.2], "deg": 40, "rest": 16, "both": 0, "until": [1.2, 2.0], "steer": 0, "brake": 0},
+    "rays": {"hz": [1.5, 1.7, 5.5], "deg": 23, "waves": 2.4},
+    "fold": {"soft": -0.1, "belly": -0.1, "tail": 0.95}}},
+  "zanclus_cornutus": {
+   "breath": {"is": "light sips through a long snout", "hz": 1.7, "jaw": 0.48, "throat": 0.6, "cover": 0.46, "lag": 0.45, "work": 0.6},
+   "is": "two or three slow deep wing beats, then it sails with its fins laid back, rocking gently like a boat, the tail only steering; stops to tip its snout into a crack",
+   "goes": {"rate": 55, "up": 0.55, "down": 1.9, "noise": 0.1, "together": 0.5, "acts": {
+    "beat": {"w": 4, "s": [1.2, 1.8], "v": [1.2, 1.5], "turn": [0, 20], "then": "sail"},
+    "sail": {"w": 0, "s": [1.8, 2.8], "v": [0.35, 0.5], "turn": [30, 70]},
+    "pick": {"w": 1.4, "s": [1.2, 1.8], "v": [0.0, 0.1], "turn": [0, 20], "pitch": [-38, -26], "near": 3, "nip": 1, "then": "back", "ground": 0.08},
+    "back": {"w": 0, "s": [0.7, 1.0], "v": [-0.4, -0.25], "turn": [0, 30], "then": "beat"}}},
+   "body": {"head": 4, "turn_max": 1.5, "speed": 4, "bank": 0.3, "bank_cap": 0.45, "bend": 0.8, "sway": 0.3, "heave": 0.024, "rock": [8.0, 0.42], "stiff": 0.5,
+    "tail": {"share": [0.2, 1], "at": [2.2, 3.4], "hz": 0.8, "amp": 1, "rest": 0.2, "rest_hz": 0.4},
+    "side": {"way": "flap", "hz": [1.2, 0.25, 2.4], "deg": 112, "rest": 64, "down": 0.5, "sails": 1, "steer": 6, "brake": 0}}},
+  "anomalops_katoptron": {
+   "breath": {"is": "quick, by night", "hz": 2.2, "jaw": 0.42, "throat": 0.7, "cover": 0.46, "lag": 0.4, "work": 0.75},
+   "is": "zigzag: a straight quick run, a sharp change of course, a straight run the other way, on and on without a stop",
+   "goes": {"rate": 520, "up": 0.1, "down": 0.4, "noise": 0.05, "together": 0.5, "acts": {
+    "zig": {"w": 1, "s": [0.8, 1.25], "v": [2.2, 2.9], "turn": [62, 100], "alt": 1}}},
+   "body": {"head": 11, "turn_max": 5.0, "speed": 12, "bank": 0.16, "bank_cap": 0.6, "bend": 0.5, "sway": 0.15, "stiff": 0.45, "bend_most": 0.75,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.0, "amp": 1.0, "rest": 0.12, "rest_hz": 1.0, "most": 1.1},
+    "side": {"way": "held", "hz": [0, 0, 0], "deg": 0, "rest": 3, "steer": 30, "brake": 10}}},
+  "parapriacanthus_ransonneti": {
+   "breath": {"is": "quick flutter of a small fish in a crowd", "hz": 2.6, "jaw": 0.4, "throat": 0.5, "cover": 0.44, "lag": 0.45, "work": 0.85},
+   "is": "stands nose up in one place and shivers: tiny very fast tail beats, slipping back and creeping up without end; every second or two a hand's breadth of a dart, then the same way round again",
+   "goes": {"rate": 300, "up": 0.12, "down": 0.16, "noise": 0.12, "together": 0.85, "acts": {
+    "creep": {"w": 3, "s": [0.4, 0.8], "v": [0.25, 0.5], "turn": [0, 14], "pitch": [12, 22], "then": "slip"},
+    "slip": {"w": 0, "s": [0.4, 0.8], "v": [-0.45, -0.2], "turn": [0, 10], "pitch": [14, 26]},
+    "dart": {"w": 4, "s": [0.16, 0.22], "v": [2.8, 3.5], "turn": [25, 60], "pitch": [0, 8], "alt": 1, "then": "creep"}}},
+   "body": {"head": 10, "turn_max": 4.5, "speed": 16, "bank": 0.08, "bank_cap": 0.4, "bend": 1.0, "sway": 0.9, "bend_most": 1.1, "stiff": 0.6,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.3, "amp": 1.0, "rest": 0.38, "rest_hz": 5.5, "most": 1.15},
+    "side": {"way": "row", "hz": [5.0, 0, 5.0], "deg": 40, "rest": 14, "both": 1, "until": [0.6, 1.2], "steer": 10, "brake": 10}}},
+  "platax_teira": {
+   "breath": {"is": "very slow for so tall a fish", "hz": 0.75, "jaw": 0.48, "throat": 0.65, "cover": 0.48, "lag": 0.3, "work": 0.5},
+   "is": "slow and grand: a broad lazy sway of the whole tail end, long drifts broadside, leaning like a kite; stops, hangs tilted, side fins fanning in turn, and sways on",
+   "goes": {"rate": 45, "up": 0.9, "down": 1.6, "noise": 0.2, "together": 0.5, "tip_s": 0.6, "acts": {
+    "sway": {"w": 5, "s": [2.6, 4.0], "v": [0.55, 0.8], "turn": [10, 45]},
+    "drift": {"w": 2.5, "s": [2.0, 3.2], "v": [0.12, 0.25], "turn": [20, 60], "roll": [10, 22]},
+    "hang": {"w": 1.6, "s": [1.8, 3.0], "v": [-0.05, 0.05], "turn": [0, 30], "roll": [6, 16], "pitch": [-10, -3]}}},
+   "body": {"head": 3.0, "turn_max": 1.2, "speed": 3, "bank": 0.35, "bank_cap": 0.45, "bend": 1.0, "front": 0.4, "sway": 0.8, "waddle": 3.0, "wobble": 5.0, "stiff": 0.9,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 0.55, "amp": 1.1, "rest": 0.14, "rest_hz": 0.35},
+    "side": {"way": "row", "hz": [0.9, 0, 0.9], "deg": 38, "rest": 20, "both": 0, "until": [1.2, 2.0], "steer": 16, "brake": 20}}},
+  "chaetodon_auriga": {
+   "breath": {"is": "light sips through a thin snout, a little slower than the idol", "hz": 1.4, "jaw": 0.36, "throat": 0.4, "cover": 0.46, "lag": 0.42, "work": 0.6},
+   "is": "flits and stops: a second of quick rowing side fins, a stop, a slow swivel, then down to the rock, tipped on its nose and one side, two pecks, backs off, on to the next",
+   "goes": {"rate": 260, "up": 0.2, "down": 0.4, "noise": 0.2, "together": 0.35, "acts": {
+    "flutter": {"w": 4, "s": [0.6, 1.1], "v": [1.1, 1.6], "turn": [0, 25], "then": "rest"},
+    "rest": {"w": 0, "s": [0.3, 0.7], "v": [0.05, 0.2], "turn": [0, 15]},
+    "pivot": {"w": 1.8, "s": [0.6, 0.9], "v": [0.0, 0.1], "turn": [50, 100]},
+    "pick": {"w": 4.5, "s": [1.0, 1.6], "v": [0.0, 0.1], "turn": [0, 20], "pitch": [-56, -40], "roll": [24, 42], "near": 6, "nip": 2, "then": "back", "ground": 0.08},
+    "back": {"w": 0, "s": [0.4, 0.6], "v": [-0.7, -0.45], "turn": [0, 30]}}},
+   "body": {"head": 7.5, "turn_max": 3.4, "speed": 9, "bank": 0.08, "bank_cap": 0.3, "bend": 0.95, "sway": 0.5, "stiff": 0.6, "nod": 2.0, "heave": 0.008, "bend_most": 1.1,
+    "tail": {"share": [0.15, 1], "at": [1.8, 3.0], "hz": 1.15, "amp": 0.9, "rest": 0.14, "rest_hz": 0.7, "most": 1.1},
+    "side": {"way": "row", "hz": [3.4, 0.9, 5.6], "deg": 48, "rest": 14, "both": 1, "until": [2.2, 3.2], "steer": 12, "brake": 40}}},
+  "siganus_vulpinus": {
+   "breath": {"is": "even and calm through a small tube", "hz": 1.35, "jaw": 0.38, "throat": 0.68, "cover": 0.48, "lag": 0.38, "work": 0.72},
+   "is": "even, unhurried tail beats close along the reef; stops, tips head down with every spine up toward what worries it, fins spread and fanning, levels out and swims on; nibbles head down",
+   "goes": {"rate": 90, "up": 0.5, "down": 0.35, "noise": 0.12, "together": 0.7, "acts": {
+    "swim": {"w": 5, "s": [1.8, 3.0], "v": [0.8, 1.0], "turn": [5, 35], "pitch": [-9, -4], "then": "freeze"},
+    "freeze": {"w": 0, "s": [1.6, 2.6], "v": [-0.06, 0.02], "turn": [0, 20], "pitch": [-38, -26], "spines": 1},
+    "nibble": {"w": 2, "s": [1.2, 2.0], "v": [0.05, 0.15], "turn": [0, 30], "pitch": [-40, -28], "near": 5, "nip": 2, "ground": 0.08}}},
+   "body": {"head": 6, "turn_max": 2.2, "speed": 5, "bank": 0.12, "bank_cap": 0.3, "bend": 0.9, "sway": 0.35,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.9, "amp": 0.6, "rest": 0.14, "rest_hz": 0.9},
+    "side": {"way": "row", "hz": [1.6, 0, 1.6], "deg": 46, "rest": 24, "both": 0, "until": [0.45, 0.85], "steer": 14, "brake": 26}}}
+ }
+}
