@@ -2,6 +2,7 @@
 ## What he turns to = what she could film (group "observe_subjects"); what he studies from close by = things of a place that stand still (study_spot() -> {pos, r}).
 extends Node3D
 const Atlas := preload("res://adapters/godot/atlas.gd")
+const Light := preload("res://adapters/godot/atlas_light.gd")
 const LOOKS := 6                  # ticks between two looks round for what is worth seeing
 const HULL := 2.45                # m: the ball round the small sub's drawn body
 var atlas: Atlas = null; var ticks := 0; var finds: Array = []; var yaw := 0.0; var last := Vector3.INF; var move := Vector3.ZERO
@@ -9,7 +10,7 @@ var _game: Node = null
 
 static func wanted(rec: Dictionary) -> bool: return String(rec.get("companion", "")) == "atlas" or OS.get_environment("AO_ATLAS") == "1"
 
-func _init() -> void: name = "AtlasPlug"; add_to_group("companions")
+func _init() -> void: name = "AtlasPlug"; process_priority = 11; add_to_group("companions")      # (after his body is posed: the light starts at his eye)
 
 ## His body is made while the place loads (three bodies and his painted skin, a fifth of a second in the cloud), not in his first tick, where the game stood still for it. He is seen from that tick on.
 var begun := false
@@ -63,6 +64,22 @@ func _new_one() -> Dictionary:
 
 ## the animal he is at now, for the light that is cast on it (atlas_light.gd): the scene's node and its number in there; [] = none
 func fish_of() -> Array: return [_of, int(atlas.meets.id.get_slice("_", atlas.meets.id.get_slice_count("_") - 1))] if atlas.meets.busy() and is_instance_valid(_of) else []
+
+## The light of his scan, every drawn frame: it begins when he notices the animal and dies away by itself when he breaks off.
+var light: Light = null
+func _process(dt: float) -> void:
+	if atlas == null or not begun: return
+	var k = atlas.meets
+	if k.find != null and k.find != _lit:
+		_lit = k.find; var q := fish_of(); var school = q[0].get("school") if not q.is_empty() else null
+		if school != null:
+			if light == null: light = Light.new(); add_child(light)
+			light.begin(school, q[1])
+	if light == null or light.level <= 0.0: return
+	if k.find == null: light.stop()
+	light.step(dt, _lit, atlas.eye_drawn(), k.fish(), _game.girl.eye_point())
+	if light.level <= 0.0: _lit = null
+var _lit = null                  # the find the light belongs to
 
 ## head and long: from the scene where it says so, else guessed from the size it is filmed with
 static func _as_fish(s: Dictionary) -> Dictionary:
