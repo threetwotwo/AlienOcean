@@ -1712,9 +1712,14 @@ class Form:
         T[m] = -LIP_FOLD * C * np.where(r < 1, sstep((r - rc) / (1 - rc)), 1 - sstep((best - H) / LIP_FOLD_W))
         return T.reshape(sh)
 
+    def horned(self, d, P):
+        """the skin's distance d at the points P with the record's horns grown into it (skeleton.horns; without them d itself)."""
+        if not self.HORNS: return d
+        return horns.join(d.reshape(-1), P.reshape(-1, 3), self.HORNS, smin, [(np.array([self.ex, self.eyy, sg * self._orb['zd']]), self.eye_axis(sg), self.er) for sg in (1, -1)], self.sd_body).reshape(d.shape)
+
     def sd_full(self, P, parts=False, cleft=True, lips=True):
         d0 = self.sd_body(P); T, ids, _ = self.plates(P, d0); d = d0 - T - (self.lips(P, d0) if lips else 0.0) - SKIN_OVER
-        if self.HORNS: d = horns.join(d.reshape(-1), P.reshape(-1, 3), self.HORNS, smin, [(np.array([self.ex, self.eyy, sg * self._orb['zd']]), self.eye_axis(sg), self.er) for sg in (1, -1)], self.sd_body).reshape(d.shape)
+        d = self.horned(d, P)
         x, y, z = P[..., 0], P[..., 1], P[..., 2]
         # no circumorbital ring here: the orbit's rim is the swelling round the eye (_tissue_eye), which is part of the loft and
         # held inside the half-width + record eye.bulge. A ring laid on top of it (an annulus 0.98-1.46 eye radii, cut square
