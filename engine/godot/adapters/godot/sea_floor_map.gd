@@ -22,6 +22,7 @@ const EYE_LAYER := 4           # the eye's own full-screen quads (WorldRoot.atta
 const MOVER_LAYER := 5         # things that move (mark_mover): never frozen into the map
 const FINE_MOVER_LAYER := 17   # the finer levels of what moves (adapters/godot/school_node.gd), when a coarse copy stands in for them in the mirror and the shade map, and the reef's drawn levels (ReefCell): the eye's camera only
 const HERS_LAYER := 13         # what only the game's own eye is given while another small picture is up (AtlasLens): corals chosen for her place, the whole sand, spray
+const EYE_ONLY := 1 << (FINE_MOVER_LAYER - 1)      # `layers` of what no map and no mirror has any use for
 const MAP_LAYER := 14          # coarse copies for the maps alone (ReefCell._map_draw): this one's cameras and RockShade's; every eye leaves it out (hide_from)
 const FINE_PLANT_LAYER := 16   # the same leaves where the mirror has sets of its own (GrassField.set_mirror): seen by every camera but the mirror's and the reef light's
 const PLANT_LAYER := 6         # seagrass (adapters/godot/grass_field.gd): seen by every camera, but no solid to the reef light, which works leaf by leaf (its shader's canopy)
