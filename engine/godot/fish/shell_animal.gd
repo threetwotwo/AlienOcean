@@ -35,6 +35,17 @@ var _set := false
 var _reach_m := 0.0                    # m: how far the shade's net must reach where no foot tells it
 var _belly := Vector3(0.018, 0.0, 0.035)      # m: half width, how far behind its middle, half length of what shades the ground
 var _walk := 0.0                      # 0 stands .. 1 walks at full speed
+var afloat := false                   # it swims a short way, from its ledge to a fish: the feet hang under it and look for no ground; when it is over they come down
+var _flew := false
+
+## What it stands on has moved, turned, not grown (a fish, a boat): it goes along with all that it remembers in the world, so that its feet stay where they stand on it. Every frame the host is drawn at a new place, however seldom it is posed; then pose() with places on the host as it is now.
+func carry(by: Transform3D) -> void:
+	if not _set: return
+	global_transform = by * global_transform; _was = by * _was; _vel = by.basis * _vel
+	for l in legs: l.at = by * (l.at as Vector3); l.from = by * (l.from as Vector3); l.to = by * (l.to as Vector3)
+	if _net == null: return
+	_net_at = by * _net_at; _net_drawn = by * _net_drawn; _net_way = by.basis * _net_way; _net_seen = by.basis * _net_seen; _net_p = by * _net_p; _net.global_transform = by * _net.global_transform
+	if _net.visible: _net_marks()
 
 func wear(folder: String) -> bool:
 	dir = folder
@@ -125,7 +136,12 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	_was = pos; _walk = clampf(_vel.length() / top_speed(), 0.0, 1.0)
 	for k in mood: mood[k] = lerpf(mood[k], (strength if k == reason else 0.0) if reason != "calm" else float(k == "calm"), 1.0 - exp(-dt * (9.0 if k == "fright" else 3.5)))
 	for l in legs: if not _set: l.at = _floor(global_transform * (l.home as Vector3), up); l.from = l.at; l.to = l.at
-	_set = true; _step(up, dt)
+	_set = true
+	if afloat: _hang(up, dt)
+	else:
+		if _flew: for l in legs: l.from = l.at; l.k = 0.0
+		_step(up, dt)
+	_flew = afloat
 	if far < STILL_M or t < 0.2: _act(dt)
 	for l in legs: _reach(l, up)
 	_beat += 1
@@ -146,11 +162,22 @@ func _contact(up: Vector3) -> void:
 	if _net == null:
 		_net = MeshInstance3D.new(); _net.mesh = ArrayMesh.new(); _net.top_level = true; _net.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _net.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var m := ShaderMaterial.new(); m.shader = preload("res://fish/shell_contact.gdshader"); m.render_priority = 1; _net.material_override = m; add_child(_net)
 		for y in NET - 1: for x in NET - 1: var a := y * NET + x; _net_ix.append_array([a, a + 1, a + NET, a + 1, a + NET + 1, a + NET])
+	_net.visible = not afloat
+	if afloat: return
 	var far := _reach_m; for l in legs: far = maxf(far, Vector2(l.home.x, l.home.z).length())
 	far = far * size * 1.6; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
 	if global_position.distance_to(_net_at) > 0.01 or fw.dot(_net_way) < 0.985:
 		_net_at = global_position; _net_way = fw; _net_p.clear()
 		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0015)
+	_net_marks()
+	if _net_at.distance_to(_net_drawn) < 1e-4 and fw.dot(_net_seen) > 0.99995: return
+	_net_drawn = _net_at; _net_seen = fw; _net.global_transform = Transform3D.IDENTITY
+	var c := PackedColorArray(); for p in _net_p: c.append(Color(smoothstep(1.0, 0.7, maxf(absf((p - global_position).dot(sd)), absf((p - global_position).dot(fw))) / far), 0, 0))
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = _net_p; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = _net_ix; var am := _net.mesh as ArrayMesh; am.clear_surfaces(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+
+## ... and where its feet and limbs are now, for the shade's shader
+func _net_marks() -> void:
+	var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var up := global_basis.y.normalized()
 	var u := unit * size; var mat := _net.material_override as ShaderMaterial; var feet_: Array = legs.map(func(l): return Vector4(l.at.x, l.at.y, l.at.z, 1.0 - smoothstep(0.0, 0.25 * u, ((l.at as Vector3) - (l.to as Vector3)).dot(up)) if l.k < 1.0 else 1.0))      # (a lifted foot takes its shade away)
 	while feet_.size() < 10: feet_.append(Vector4.ZERO)
 	mat.set_shader_parameter("feet", feet_); mat.set_shader_parameter("unit", u); mat.set_shader_parameter("mid", global_transform * Vector3(0, 0, _belly.y)); mat.set_shader_parameter("side", sd / (_belly.x * size)); mat.set_shader_parameter("ahead", fw / (_belly.z * size))
@@ -158,10 +185,11 @@ func _contact(up: Vector3) -> void:
 	for q in _rods:
 		var g := at_ * skel.get_bone_global_pose(q[0]); var p0: Vector3 = g * (q[1] as Vector3); var p1: Vector3 = g * (q[2] as Vector3); from.append(Vector4(p0.x, p0.y, p0.z, q[3] * size)); to.append(Vector4(p1.x, p1.y, p1.z, q[4]))
 	mat.set_shader_parameter("rods", from.size()); mat.set_shader_parameter("from", from); mat.set_shader_parameter("to", to)
-	if _net_at == _net_drawn and fw == _net_seen: return
-	_net_drawn = _net_at; _net_seen = fw
-	var c := PackedColorArray(); for p in _net_p: c.append(Color(smoothstep(1.0, 0.7, maxf(absf((p - global_position).dot(sd)), absf((p - global_position).dot(fw))) / far), 0, 0))
-	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = _net_p; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = _net_ix; var am := _net.mesh as ArrayMesh; am.clear_surfaces(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+
+## Feet in open water: drawn in under the body, each a little behind it
+func _hang(up: Vector3, dt: float) -> void:
+	var u := unit * size
+	for l in legs: l.k = 1.0; l.at = (l.at as Vector3).lerp(global_transform * ((l.home as Vector3) * 0.8) - up * 0.05 * u, 1.0 - exp(-dt * 22.0)); l.to = l.at; l.from = l.at
 
 ## Feet: stand, or step to where the body will be when they land
 func _step(up: Vector3, dt: float) -> void:
