@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The flashlight fish in its living colours, and fins that are as clear as in life (28 Dec, fish maker thread; Gary: "Check more photo references", card "Only the flashlight fish"; "Fish fins. They should be somewhat see through yes, for some species")
+- What you will see: the flashlight fish is dark copper with a black head and black fins, a dark eye with one thin copper ring, and its lamp glows under the eye. Until now it was a flat black shape. No place has it yet; the First Cave is its home.
+- WHY it took a second go: its colours had been read off one flash photo. Now they come from many living ones in different light (measured only, none is in the game).
+- LAMP: in a low sun the lamp's own mesh threw a shadow far too big and blackened the fish. Mended in `fish/creature_school.gdshader`.
+- FINS, in the maker, for every fish built from now on: a fin the record reads as clear comes out clear. Three causes: a floor that held every back, belly and tail fin half solid; rays laid in a clear skin as rods, which flickered through it; side and belly fins painted in stripes, clear beside solid. No fish in the game changes by this until it is built again.
+- NEW, off unless a fish asks: horns and spines grown from a fish's own skin (boxfish thread), cross-sections that change along the body.
+- Not in: the glassy sweeper; it is being redrawn paler and more silvery.
+
 ## Her finer suit, softly painted skin and hazel eyes (28 Dec, girl's look thread; Gary's cards: "Only the suit", "2: Softly painted", "Hazel green"; Gary: "Shoulder armpit neck cheeks need to be cleaner", "Perhaps the suit armor area needs an extra thing like a buffer for deformations", "Armpit area")
 - What you will see: a padded suit with sewn lines, gathers, knee pads, gaiters and round soles; under each arm a ribbed knitted panel that opens like a bellows when she reaches. Skin with blush, freckles and soft shade instead of one flat tone. Hazel green eyes with a grown iris.
 - No more spikes under her arms. WHY they were there: the cloth went over from trunk to sleeve within two centimetres that lay crumpled. Now it goes over in one even slope round the whole armhole and is laid smooth in ten arm positions at once (`tools/girl_light/suit_fine/shoulder.py`).

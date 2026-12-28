@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, fish maker thread): the flashlight fish redrawn (Gary's card: "Only the flashlight fish")
+- `assets/creatures/anomalops_katoptron_nemo` r2_dec28 (replaces r1_dec22): dark copper, black head and fins, new eye, lamp. School species `flashlightfish`; no place casts it yet.
+- `fish/creature_school.gdshader`: a light organ keeps its true size in the sun's shadow pass (it was drawn as wide as its glow there, and its shadow blackened the whole fish).
+
 ## 0.6.0-dev (28 Dec 2026, bubbles thread): the trails are mist and bubbles, not smoke
 - What you will see: behind her jets, the sub and Atlas a soft, thin mist stays in the water and fades, and clear silver bubbles of all sizes rise out of it (Gary, 28 Dec: "Only the trails").
 - How: the white fizz lives only at the fans (a fifth to half a second), behind it a thin mist of the finest air stays in the water for a second and a half, and in it are clear, silver bubbles of mixed sizes (`Bubbles.trail_mm`), each with five smaller ones that part from it as they fly (`crowd_mesh`, drawn, not counted), tumbling, rising through the water they lift. The sub's tanks blow off in gulps, without the column of fine air that hung there as smoke.
