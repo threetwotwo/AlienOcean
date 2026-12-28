@@ -742,6 +742,11 @@ var _bias0 := 0.0
 var _exp0 := 1.0
 var _under0 := false
 var _adapt := 0.0
+var dark_eye := 0.0             # 0 .. 1: how far her eye has got used to the dark (the ship's quiet watch, 28 Dec 2026): it opens until the sea round it is as bright as DARK_AIM, a little in a clear dusk, more over a deep garden, not at all by day
+const MOOD_DARK := 0.5      # stops: a sky mood with its own numbers for below is already as bright as an eye in it sees it (blue hour, moonlit night): only so much is left to open
+const DARK_AIM := 4.5; const DARK_MOST := 4.0      # (a clear noon at 5 m: 16, dusk there: 1.1) the daylight of the sea at her depth in the camera's units; stops
+var _dark_stops := 0.0; var _sea_top := 0.0; var _sea_kd := 0.1      # lux just under the surface, what a metre of water takes of it
+func sea_light(deep: float) -> float: return _sea_top * exp(-_sea_kd * maxf(deep, 0.0)) * _exp0      # as an eye sees it that is not used to the dark
 var _day_eye := 1.0           # 1 by day, 0 in the full dark
 ## An eye that comes up from a deep floor onto shallower sand closes by what the sun gained: the Canyons' stops were set 18 m down, and in their bowl 9 m down all sand burnt (28 Dec). ground: m of water over the ground under the eye
 func rise_stops(ground: float) -> float:
@@ -752,11 +757,14 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0, view :=
 	var target := minf(-UP_ADAPT * smoothstep(0.3, 0.95, view_up) if _under0 else 0.0, sun_stops(view, deep, ground))      # (the window overhead and the sun in it are one light: the larger counts)
 	# (both say the same thing, that she has come up into brighter water: the larger counts, not their sum)
 	if deep >= 0.0: target += minf(of_level("ev_top", 0.0) * (1.0 - smoothstep(0.0, 0.6 * light_neutral_z, deep)), rise_stops(ground)) * _day_eye
+	if dark_eye > 0.0: _dark_stops = clampf(log(DARK_AIM / maxf(sea_light(maxf(deep, 0.0)), 1e-9)) / log(2.0), 0.0, DARK_MOST)
+	if dark_eye > 0.0 and sky_mood.has("under"): _dark_stops = minf(_dark_stops, MOOD_DARK)
+	target += dark_eye * _dark_stops
 	var a := _adapt + (target - _adapt) * clampf(dt / 0.7, 0.0, 1.0)
 	if absf(a - _adapt) < 1e-4 and absf(target - _adapt) < 1e-4: return
 	_adapt = a
 	if cam_attr: cam_attr.exposure_multiplier = pow(2.0, _bias0 + _adapt)
-	exposure = _exp0 * pow(2.0, _adapt)
+	exposure = _exp0 * pow(2.0, _adapt); live_exposure = exposure      # (lamps set in the eye's own units read it: while it stayed behind, they grew with every stop her eye opened)
 	RenderingServer.global_shader_parameter_set("water_exposure", exposure)
 
 ## the eye is used to the light on its level's own sand: a garden under 9 m of water has lost 1.2 stops of the lagoon's sun on the way down, and an
@@ -1545,6 +1553,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("sea_glint_soft", MOON_GLINT * (1.0 - _day_eye))
 	live_glow = glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny) * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye) * _under("glow", 1.0)
 	rs.global_shader_parameter_set("water_glow_k", live_glow)
+	_sea_top = beam_h_lux * WaterOptics.FRESNEL_SUN + maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k * roof_light; _sea_kd = _art_k((a + bbv) / tr.y).dot(Vector3(0.2126, 0.7152, 0.0722))
 	rs.global_shader_parameter_set("water_far_sand", WorldTextures.wet_albedo(FAR_SAND, WorldTextures.wet_k))   # the far stand-in floor is wet too (look/wet_ground.gdshaderinc)
 	rs.global_shader_parameter_set("water_sand", bounce_sand())
 	rs.global_shader_parameter_set("water_sky_nits", sky_lux / PI)   # clear sky as a uniform dome (stand-in for the surface)

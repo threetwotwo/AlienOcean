@@ -21,7 +21,7 @@ signal pause_changed(on: bool)
 ## actions shown on the Controls page (pad buttons only; sticks and triggers stay fixed in this slice)
 const REMAPPABLE := ["ascend", "interact", "observe", "board", "sonar", "camera_view", "sprint_toggle", "lights", "silent_mode", "companion", "tars"]
 const NAMES := {"ascend": "Rise / jump", "interact": "Interact", "observe": "Observe", "board": "Board / mount", "sonar": "Sonar",
-	"camera_view": "First / third person", "sprint_toggle": "Sprint latch", "lights": "Lights", "silent_mode": "Silent mode",
+	"camera_view": "First / third person", "sprint_toggle": "Sprint latch", "lights": "Lights", "silent_mode": "Quiet watch",
 	"companion": "Atlas", "tars": "Tug"}
 
 var game                                  # GameRoot
