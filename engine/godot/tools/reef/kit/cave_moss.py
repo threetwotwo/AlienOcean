@@ -8,6 +8,7 @@ The light: the place's own grid (tools/blockout/place_light.py) for what comes f
 import json, os, struct, sys, time
 import numpy as np
 from PIL import Image
+from scipy.spatial import cKDTree
 from scipy.ndimage import distance_transform_edt, map_coordinates
 HERE = os.environ.get("KIT") or os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, ".."), os.path.join(HERE, "../../blockout")]
 from finger_cushion import step
@@ -34,21 +35,27 @@ def spread(uv, F, val, n):      # the points' values laid out on the rock's map:
     i = distance_transform_edt(~has, return_distances=False, return_indices=True); return out[i[0], i[1]], has
 
 
-def grow(p, n, sun, sky, seed=5):      # -1 full crust .. 0 bare .. 1 full turf, by powers of ten of the light: the open reef has 4.4; turf lives down to about a fortieth of that, crusts to about a thousandth
+def grow(p, n, sun, sky, to, seed=5):      # -1 full crust .. 0 bare .. 1 full turf, by powers of ten of the light: the open reef has 4.4; turf lives down to about a fortieth of that, crusts to about a thousandth
     g = np.random.default_rng(seed); wide, mid, small, other = (noise(g, w) for w in (3.2, .9, .28, 1.7)); wide, mid, small, other = wide(p), mid(p), small(p), other(p + 40.)
     E = np.log10(10 ** sky + SUN * sun); up = n[:, 2]
     crust = step(1.35, 2.3, E + .45 * wide + .30 * mid - .25 * step(.3, .9, up)) * step(-.45, .45, .7 * other + .45 * mid + .30 * small) * (1 - .75 * step(2.5, 3.1, E))      # broken into patches: half the stone stays bare even where it could grow. In the sun turf takes its place
-    turf = step(2.75, 3.50, E + .30 * wide + .28 * mid + .15 * small + .35 * up) * step(-.45, .25, up) * step(-.80, .30, .6 * wide + .5 * mid + .3 * small)
-    return np.where(turf > .04, turf, -.62 * crust * step(.04, .0, turf))
+    turf = step(2.75, 3.50, E + .30 * wide + .28 * mid + .15 * small + .35 * up) * step(.0, .55, np.maximum(up, .9 * (n @ to))) * step(-.80, .30, .6 * wide + .5 * mid + .3 * small)
+    near = smooth(p, (turf > .08).astype(float), .20)      # a hand's breadth of bare stone between the two: where they met, a seam ran across the rock
+    return np.where(turf > .04, turf, -.40 * crust * step(.10, .0, near) * step(.04, .0, turf))
 
 
 def spots(p, has, near):      # where on the rock every pixel of the full map lies
     P = np.zeros((WIDE, WIDE, 3), "f4"); P[has] = p; P = P[near[0], near[1]]; return np.stack([np.asarray(Image.fromarray(P[..., k]).resize((SIDE, SIDE), Image.BILINEAR)) for k in range(3)], -1)
 
 
-def suns(at):      # the sun's way over the day round the hour the place is lit at, bent by the water's surface: growth remembers every day, not one moment
-    s = np.array([at[0], -at[2], at[1]]); e = np.arcsin(s[2]); a = np.arctan2(s[1], s[0])
-    return [np.array([np.cos(q) * np.cos(b), np.cos(q) * np.sin(b), np.sin(q)]) for q, b in [(e, a)] + [(e + d, a + c) for d, c in ((.10, .35), (.10, -.35), (-.08, .7), (-.08, -.7), (.18, 0), (-.14, 0))]]
+def suns(at, many=42):      # the sun's way over the day round the hour the place is lit at, bent by the water's surface: growth remembers every day, not one moment. Many places of it: with seven, the edge of each one's shade stood in the moss as a jagged seam (28 Dec)
+    s = np.array([at[0], -at[2], at[1]]); e = np.arcsin(s[2]); a = np.arctan2(s[1], s[0]); k = np.arange(many) + .5; r = np.sqrt(k / many); f = k * 2.39996
+    return [np.array([np.cos(q) * np.cos(b), np.cos(q) * np.sin(b), np.sin(q)]) for q, b in zip(e + .17 * r * np.sin(f), a + .75 * r * np.cos(f))]
+
+
+def smooth(p, v, m):      # the mean of v within about m metres on the rock, across the seams of its map
+    c = np.floor(p / m).astype(int); c -= c.min(0); w = c.max(0) + 1; key = np.ravel_multi_index(c.T, w); u, i = np.unique(key, return_inverse=True); n = np.bincount(i); at = np.stack([np.bincount(i, p[:, k]) / n for k in range(3)], 1); mean = np.bincount(i, v) / n
+    d, q = cKDTree(at).query(p, k=min(12, len(at)), workers=2); g = n[q] * np.exp(-(d / m) ** 2); return (g * mean[q]).sum(1) / np.maximum(g.sum(1), 1e-9)
 
 
 if __name__ == "__main__":
@@ -64,7 +71,7 @@ if __name__ == "__main__":
     print("ready %.0f s" % (time.time() - t0))
     D = json.load(open(src)); parted, count = [], [0, 0, 0]
     for r in D.get("rubble", []):
-        at = np.array(r["at"]).reshape(-1, 3, 4); p = at[:, :, 3] + [0, 0, .35]; sun = sum((~rays.intersects_any(p, np.tile(d, (len(p), 1)))) * d[2] for d in suns(J["sun"])) / 7; E = np.log10(np.maximum(glow(p) + SUN * sun, 1e-3)); kind = (E > 1.7).astype(int) + (E + .15 * noise(np.random.default_rng(3), 2.5)(p) > 3.45)
+        at = np.array(r["at"]).reshape(-1, 3, 4); p = at[:, :, 3] + [0, 0, .35]; sun = sum((~rays.intersects_any(p, np.tile(d, (len(p), 1)))) * d[2] for d in suns(J["sun"])) / 42; E = np.log10(np.maximum(glow(p) + SUN * sun, 1e-3)); kind = (E > 1.9).astype(int) + (E + .15 * noise(np.random.default_rng(3), 2.5)(p) > 3.38)
         for j, m in enumerate((0, .22, .90)):
             k = np.nonzero(kind == j)[0]; count[j] += len(k)
             if len(k): parted.append({**{q: v for q, v in r.items() if q != "moss"}, "at": [r["at"][x] for x in k], **({"moss": m} if m else {})})
@@ -74,10 +81,11 @@ if __name__ == "__main__":
     for i in rows if rows is not None else big:
         s = S[i]; V, N, uv, F = H[s["piece"]]; R = M[i][:, :3]; k = np.linalg.norm(R[:, 0]); f, has = spread(uv, F, np.c_[V @ R.T + M[i][:, 3], N @ R.T / k], WIDE); p, nn = f[has][:, :3].astype("f8"), f[has][:, 3:].astype("f8"); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
         sun = np.zeros(len(p))
-        for d in suns(J["sun"]):
-            face = nn @ d; c = np.nonzero(face > .02)[0]; free = ~rays.intersects_any(p[c] + .06 * nn[c] + .02 * d, np.tile(d, (len(c), 1))); sun[c] += free * face[c] / 7
-        sky = np.log10(np.maximum(glow(p + .9 * nn), 1e-3)); np.savez_compressed(os.path.join(out, "at_%d.npz" % i), p=p.astype("f4"), n=nn.astype("f4"), sun=sun.astype("f4"), sky=sky.astype("f4"), has=has)
-        a = grow(p, nn, sun, sky); A = np.zeros((WIDE, WIDE), "f4"); A[has] = a; j_ = distance_transform_edt(~has, return_distances=False, return_indices=True); A = A[j_[0], j_[1]]
+        S_ = suns(J["sun"])
+        for d in S_:
+            face = nn @ d; c = np.nonzero(face > .02)[0]; free = ~rays.intersects_any(p[c] + .06 * nn[c] + .02 * d, np.tile(d, (len(c), 1))); sun[c] += free * face[c] / len(S_)
+        sun = smooth(p, sun, .22); sky = np.log10(np.maximum(glow(p + .9 * nn), 1e-3)); np.savez_compressed(os.path.join(out, "at_%d.npz" % i), p=p.astype("f4"), n=nn.astype("f4"), sun=sun.astype("f4"), sky=sky.astype("f4"), has=has)
+        a = grow(p, nn, sun, sky, S_[0]); A = np.zeros((WIDE, WIDE), "f4"); A[has] = a; j_ = distance_transform_edt(~has, return_distances=False, return_indices=True); A = A[j_[0], j_[1]]
         rc = np.asarray(Image.open(os.path.join(BAKED, "T_%s_RC4.png" % s["piece"])).convert("RGB").resize((SIDE, SIDE), Image.BOX)).astype("f4") / 255; A = np.array(Image.fromarray(A).resize((SIDE, SIDE), Image.BICUBIC))
         thick = np.abs(A); live = thick > .01; q = spots(p, has, j_)[live]; g = np.random.default_rng(9); tuft = np.zeros_like(A); tuft[live] = .55 * noise(g, .17)(q) + .45 * noise(g, .07)(q)
         thick = np.clip(thick + (.42 * tuft + .55 * (rc[..., 1] - .5) + .35 * (.45 - rc[..., 0])) * np.clip(5 * thick * (1.25 - thick), 0, 1), 0, 1); fine = np.zeros_like(A); fine[live] = .4 * noise(g, .13)(q) + .35 * noise(g, .06)(q) + .35 * noise(g, .035)(q); thick *= np.clip(.80 + .17 * fine, .45, 1); A = .5 + .5 * np.sign(A) * thick      # it thins out in tufts that follow the stone's own pits and seams: one closed skin with a sharp rim looked cut out and laid on (the caves thread, 28 Dec). Its thickness goes up and down inside too, which the shader draws as light and dark: on smooth layered stone an even mat looked like paint
