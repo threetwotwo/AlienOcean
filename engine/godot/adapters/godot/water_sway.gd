@@ -1,7 +1,8 @@
-## Water sway 0.3.0 (lagoon surfaces thread, 22 Dec 2026): writes the water's own current into every material whose plants answer it, once a
+## Water sway 0.4.0 (lagoon surfaces thread, 22 Dec 2026): writes the water's own current into every material whose plants answer it, once a
 ## drawn frame. A material that includes look/water_sway.gdshaderinc joins with WaterSway.join(material, tau) and is written while the
 ## node lives; the maths is core/world/plant_sway.gd (PlantSway), so grass, sea fans and the swimmer feel the same wave at the same moment.
 ## GameRoot owns the one node and gives it the flow and the game clock. Without the node nothing sways (sway_tau stays 0).
+## 0.4.0 (speed thread, 28 Dec 2026): join() gives a coral's material the program that sways (_give); without joining none is in it.
 ## 0.3.0 (60 fps thread, 24 Dec 2026): the waves are added up once a frame into a small table (adapters/godot/water_sway_table.gd), not by every corner of every plant.
 ## 0.2.0 (seagrass thread, 22 Dec 2026): it also tells the shaders where the renderer's own TIME stands in each drawn frame, so the engine's look
 ## back (what TAA uses to follow a moving edge) finds the plants where they were a frame ago (sway_ago in the include says why).
@@ -21,6 +22,23 @@ var _probe: SubViewport = null
 
 static func join(m: ShaderMaterial, tau: float) -> void:
 	_mats[m] = tau
+	if m.shader != null and SWITCH in m.shader.code: _give(m)
+
+## A shader that is worn mostly by things that stand still (look/seabed_surface.gdshader) keeps its swaying in "#ifdef SWAYS": only a material that joins gets a program with it, for what names TIME in vertex() is
+## drawn as a moving thing, each corner worked out twice.
+const SWITCH := "#ifdef SWAYS"
+static var _moving := {}            # shader -> the same with SWAYS
+static func _give(m: ShaderMaterial) -> void:
+	var from := m.shader; var had := {}
+	for u in from.get_shader_uniform_list(): had[u.name] = m.get_shader_parameter(u.name)
+	m.shader = _with(from)
+	if m.has_meta("fit_from"): m.set_meta("fit_from", _with(m.get_meta("fit_from")))      # (ProgramFit makes later programs from this one)
+	for n in had: if had[n] != null: m.set_shader_parameter(n, had[n])
+
+static func _with(sh: Shader) -> Shader:
+	if "#define SWAYS\n" in sh.code: return sh
+	if not _moving.has(sh): var s := Shader.new(); s.code = sh.code.replace("shader_type spatial;\n", "shader_type spatial;\n#define SWAYS\n"); s.set_meta("made_from", sh.get_meta("made_from", sh.resource_path)); _moving[sh] = s
+	return _moving[sh]
 
 ## The renderer's TIME is not readable from a script, only its steps are (each drawn frame adds that frame's delta). So it is read once, off
 ## a four pixel viewport that draws TIME as a colour (24 bits, a quarter of a millisecond), and carried on from there.

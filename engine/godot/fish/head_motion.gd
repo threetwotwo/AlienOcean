@@ -16,6 +16,7 @@
 extends RefCounted
 
 const Acting := preload("res://fish/acting.gd")
+const EyeWays := preload("res://fish/eye_ways.gd")
 
 const ROWS := 5                       # the four levels + the shadow copy
 const BREATH_JAW := 0.2               # DEFAULT: share of the full gape the mouth opens at each breath of a calm fish (0.13 to 23 Dec: too small to see at arm's length)
@@ -38,19 +39,29 @@ const SEE_IT := 0.45                  # DEFAULT (s): a fish sees its bite this l
 
 const CHEW := Vector4(0.26, 3.0, 0.17, 0.3)      # DEFAULT: what is caught is chewed: every x s, y times and each less than the last, the jaw opens by z of its gape and the throat pumps by w of its turn
                                       # (living snappers work a catch back to the throat's own jaws; a mouth that shut and was still again looked like a trap, 25 Dec)
-const GAZE_QUICK := 18.0              # DEFAULT (1/s): an eye jumps to what it looks at and then rests on it
+const GAZE_QUICK := 40.0              # DEFAULT (1/s): an eye jumps to what it looks at and then rests on it: a surfperch's jumps last 32 ms (J Exp Biol 218, 1122, 2015; 18 to 28 Dec: a soft slide)
 const GAZE_REST := Vector2(0.4, -0.2)      # DEFAULT: where a calm fish's glances centre: a little ahead and down (living snappers and sergeant majors, iNaturalist, 25 Dec: the pupil lies up to a third of the
                                       # eye's radius low). Centred in its iris an eye stares at nothing (blind judges, 25 and 26 Dec)
-const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine)
+const LEVEL := Color(GAZE_REST.x, GAZE_REST.y, GAZE_REST.x, GAZE_REST.y)
+const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine) ...
+const GAZE_RAD := 0.93                # ... which is this angle (rad)
+const GLANCE := Vector2(0.8, 0.5)       # DEFAULT: a calm fish's glances go this far from where they centre (toward nose and tail, up and down)
+const GLANCE_S := Vector2(0.8, 2.8)   # DEFAULT (s): one every so often (surfperch: one to 2.6 strokes of the side fins, 1.3 to 2 s; 1.2 to 4.5 until Gary's "livelier eyes", 28 Dec) ...
+const AGAIN := Vector2(0.22, 0.45)    # DEFAULT (s): ... and now and then a second one right after it: it looks, and looks again
+const AGAIN_IS := 0.35                # DEFAULT: so often of all glances
+const SKIN_HZ := 4.5                  # DEFAULT, ESTIMATE: the ball and the skin round it are soft: they follow the eye's aim as on a spring of this many swings a second ...
+const SKIN_DAMP := 0.45               # DEFAULT: ... go a little past it and settle (1 = never past it)
+const STAND_BREATH := 0.12            # DEFAULT, ESTIMATE: ... and stir with each breath, for the mouth's roof lies right under them
+# A turning fish holds its view: its eyes turn back in the head as fast as the body turns, then jump on the way it turns, and again (goldfish and butterflyfish alike: Easter et al. 1974; Fritsches and Marshall 2002)
+const SLIP_MOST := 0.35               # DEFAULT: they turn back this far (19 degrees) before they jump ...
+const SLIP_LEAD := 0.3                # DEFAULT: ... to this far ahead of the turn ...
+const SLIP_WAIT := 0.18               # DEFAULT (s): ... no two jumps closer than this ...
+const SLIP_HOME := 0.7                # DEFAULT (1/s): ... and drift home once it is over
+const ROLL_KEEP := 0.6                # DEFAULT, ESTIMATE: a fish that leans over keeps its eyes level by this share of the lean
 
-const BLINK_S := Vector2(3.5, 9.0)     # DEFAULT (s): a calm fish blinks about this often (a drawn fish's: a real one cannot) ...
 const CORNER_GAPE := 0.8  # DEFAULT: a wide open mouth keeps this much less of its corners' mood
-const LID_EYE := 0.22     # DEFAULT: an upper lid rides on its eye: up when it looks up, down when it looks down (share of the gaze) ...
-const LID_GAPE := 0.12    # DEFAULT: ... a wide open mouth draws the face's skin back from it ...
-const LID_HARD := 0.16    # DEFAULT: ... and a hard bite presses it down a little
-const BLINK_TURN := 0.9   # DEFAULT: an eye that jumps this far (gaze) blinks on its way ...
-const BLINK_TURN_ODDS := 0.4      # DEFAULT: ... this often
-const BLINK := Vector3(0.07, 0.03, 0.14)      # DEFAULT (s): ... the lids shut in x, stay y and open in z
+const STAND_GAPE := 0.25  # DEFAULT, ESTIMATE: a wide open mouth draws the eye in a little (its floor hangs over the mouth's roof) ...
+const STAND_HARD := 0.5   # DEFAULT, ESTIMATE: ... and a hard bite pulls it in further. No fish has lids to shut and none blinks (from 24 to 28 Dec ours did)
 
 const LIT_S := Vector2(0.35, 1.8)     # DEFAULT (s): a flashlight fish turns its organ out for about this long at a time
 const DARK_S := Vector2(0.15, 0.5)    # DEFAULT (s): and in between hides it in its pocket. Anomalops at night: about 90 blinks a minute, as long on as off; alone in
@@ -100,19 +111,23 @@ var _t := PackedFloat32Array()
 var _far := PackedFloat32Array()      # how much of the clip's reach (a small peck, a full strike)
 var _br := PackedFloat32Array()       # breath phase, breaths
 var _rate := PackedFloat32Array()     # each fish's own breathing rate
-var _gaze := PackedVector2Array()     # where the eyes stand (toward the nose, up), -1 .. 1; both eyes together unless one sees the target
-var _aim := PackedVector2Array()
-var _held := PackedByteArray()        # 1 = look() holds the aim this frame
-var _side := PackedFloat32Array()     # which side the target is on (+1 the fish's z side), 0 = both eyes alike
+var ways := EyeWays.COMMON            # how this species moves its eyes
+var _gaze := PackedColorArray()       # where the eyes stand (toward the nose, up), -1 .. 1: the z-side eye in r g, the other in b a
+var _skin := PackedColorArray()       # where the skin round them has come, and how fast it goes
+var _skin_v := PackedColorArray()
+var _aim := PackedColorArray()        # ... and where they would, if the body stood still
+var _spin := PackedVector2Array()     # how it turns, told by whoever moves it: toward its z side (rad a second), and how far that side hangs down (rad)
+var _slip := PackedVector3Array()     # how far its turn has carried the eyes back in the head, the seconds to the next jump, the yaw its mood gave it last (deg)
+var _held := PackedByteArray()        # 1 = look() holds the aim of the eye that sees it this frame
+var _side := PackedFloat32Array()     # which side the target is on (+1 the fish's z side), 0 = ahead, both see it
 var _lit := PackedFloat32Array()      # how far each lamp is turned out
 var _on := PackedByteArray()
 var _turn := PackedFloat32Array()     # seconds to the next turn
 var _shy := PackedFloat32Array()      # at what hush this fish shuts its lamp
-var _glance := PackedFloat32Array()   # seconds to the next idle glance
+var _glance := PackedVector2Array()   # seconds to the next idle glance (each eye's own; eyes that turn together go by the first)
 var _next := PackedFloat32Array()     # seconds to its next act of its own accord
 var _busy := PackedFloat32Array()     # x how often it does something of its own accord
 var _nosy := PackedFloat32Array()     # x how often it looks somewhere else
-var _wink := PackedFloat32Array()     # seconds to the next blink; below 0 = in it
 var _oar := PackedFloat32Array()      # the side fins' own clock, strokes
 var _go := PackedFloat32Array()       # how fast each swims (body lengths a second), as last asked
 var _curl := PackedVector2Array()     # how far the tips of the two side fins hang behind their roots, strokes
@@ -145,13 +160,14 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 	breath_hz = float(swim.get("clips", {}).get("breathe_loop", {}).get("breath_Hz", 1.2)); _rng.seed = seed_ * 9173 + 11
 	_clip.resize(n); _t.resize(n); _far.resize(n); _br.resize(n); _rate.resize(n); _next.resize(n)
 	_gaze.resize(n); _aim.resize(n); _held.resize(n); _side.resize(n); _glance.resize(n); _lit.resize(n); _on.resize(n); _turn.resize(n); _shy.resize(n); _oar.resize(n); _clap.resize(n); _busy.resize(n); _busy.fill(1.0); _nosy.resize(n); _nosy.fill(1.0)
-	for i in n: _glance[i] = _rng.randf() * 3.0; _on[i] = int(_rng.randf() < 0.8); _lit[i] = _on[i]; _turn[i] = _rng.randf() * 2.0; _shy[i] = _rng.randf_range(0.05, 0.95)
+	ways = swim.get("eye_ways", EyeWays.COMMON); _spin.resize(n); _slip.resize(n); _gaze.fill(LEVEL); _aim.fill(LEVEL); _skin.resize(n); _skin.fill(LEVEL); _skin_v.resize(n); _skin_v.fill(Color(0, 0, 0, 0))
+	for i in n: _glance[i] = Vector2(_rng.randf(), _rng.randf()) * 3.0; _on[i] = int(_rng.randf() < 0.8); _lit[i] = _on[i]; _turn[i] = _rng.randf() * 2.0; _shy[i] = _rng.randf_range(0.05, 0.95)
 	_fold.resize(n); _fold.fill(Color(0, 0, 0, 0)); _fold_v = _fold.duplicate(); _rest = _fold.duplicate(); _ask = _fold.duplicate(); _ask_s.resize(n); _bold.resize(n); _bold.fill(0.5)
 	for i in n: _oar[i] = fposmod(i * 0.618034 + seed_ * 0.37, 1.0)
 	_go.resize(n); _curl.resize(n); var ru = swim.get("row_U_BLps")
 	if ru is Array and ru.size() == 2 and float(ru[1]) > float(ru[0]): row_u = Vector2(float(ru[0]), float(ru[1])); rower = true
 	for i in n: _br[i] = _rng.randf(); _rate[i] = _rng.randf_range(0.85, 1.15); _next[i] = _rng.randf() * 12.0
-	_owed.resize(n); _wink.resize(n); for i in n: _wink[i] = _rng.randf() * BLINK_S.y
+	_owed.resize(n)
 	_pull.resize(n); _gape.resize(n); _due.resize(n); _due.fill(INF); _bite.resize(n); _chew.resize(n); _chew.fill(INF)
 	var w: Dictionary = data.get("water", {}); var bl := float(swim.get("body_length_m", 0.0))
 	if not w.is_empty() and bl > 0.0:
@@ -213,27 +229,50 @@ func mouth(d: Color) -> Vector3:
 
 func gill() -> Vector3: return _slit
 
-## Fish i looks along `to` (a direction in its own frame: x ahead, y up, z its side), this frame. Only the eye on that side can see it; what
-## lies ahead both see.
+## Fish i looks along `to` (a direction in its own frame, before its mood turned it: x ahead, y up, z its side), this frame. The eye on that side sees it; what lies ahead both see. Eyes that turn
+## together: the other one turns the other way in the head, both to the same side of the world. A turret of its own looks on as it likes.
 func look(i: int, to: Vector3) -> void:
 	if data.is_empty() or to.length_squared() < 1e-8: return
-	var d := to.normalized(); _held[i] = 1; _aim[i] = (Vector2(d.x, d.y) / GAZE_FAR).limit_length(1.0); _side[i] = clampf(d.z * 3.0, -1.0, 1.0)
+	if mood.feels(i) != "": var b := mood.body(i) * (PI / 180.0); to = (Basis(Vector3.UP, -b.x) * Basis(Vector3.BACK, b.y) * Basis(Vector3.RIGHT, b.z)).inverse() * to      # (as the body is turned: school_node.gd, fish_bite.gd)
+	var d := to.normalized(); var a := (Vector2(d.x, d.y) / GAZE_FAR).limit_length(1.0); var s := clampf(d.z * 3.0, -1.0, 1.0); var z := s >= 0.0; _held[i] = 1; _side[i] = s
+	var o := _at(i, not z); var far := Vector2(2.0 * GAZE_REST.x - a.x, GAZE_REST.y).clampf(-1.0, 1.0).lerp(o, ways.apart).lerp(a, 1.0 - absf(s))
+	_aim[i] = Color(a.x, a.y, far.x, far.y) if z else Color(far.x, far.y, a.x, a.y)
 
-func glance_soon(i: int, s: float) -> void: _glance[i] = s
+func _at(i: int, z: bool) -> Vector2: var c := _aim[i]; return Vector2(c.r, c.g) if z else Vector2(c.b, c.a)
+
+func glance_soon(i: int, s: float) -> void: _glance[i] = Vector2(s, s + 0.4 * ways.apart)
+
+## Whoever moves fish i tells how it is turning now, as drawn: toward its z side (rad a second) and how far that side hangs down (rad). What its mood adds the eyes know by themselves.
+func turned(i: int, yaw_rate: float, lean: float) -> void:
+	if not data.is_empty(): _spin[i] = Vector2(yaw_rate, lean)
 
 func gaze_step(i: int, dt: float) -> void:
-	if _held[i] == 0:
-		_glance[i] -= dt; _side[i] = 0.0
-		if _glance[i] <= 0.0:
-			var a := Vector2(_rng.randf_range(-0.45, 0.45), _rng.randf_range(-0.275, 0.275)); var at := GAZE_REST; var often := 1.0
-			if mood.feels(i) != "": a *= mood.ch(i, Acting.ROAM); at = mood.eyes(i); often = mood.ch(i, Acting.LOOKS)
-			_glance[i] = _rng.randf_range(1.2, 4.5) / (_nosy[i] * often); _aim[i] = (at + a).clampf(-1.0, 1.0)
-			if _wink[i] > 0.0 and _wink[i] < BLINK_S.y and mood.feels(i) != "wary" and _aim[i].distance_to(_gaze[i]) > BLINK_TURN and _rng.randf() < BLINK_TURN_ODDS: _wink[i] = 0.0
-	_held[i] = 0; _gaze[i] = _gaze[i].lerp(_aim[i], 1.0 - exp(-GAZE_QUICK * dt))
+	var feels := mood.feels(i) != ""; var held := _held[i] == 1; var near := 0 if _side[i] >= 0.0 else 1; var two: bool = ways.apart > 0.5; _held[i] = 0
+	for e in (2 if two else 1):
+		_glance[i][e] -= dt
+		if _glance[i][e] > 0.0 or (_oar[i] > 0.5 and not feels) or held and (not two or e == near): continue      # (surfperch look elsewhere as the side fins stroke out)
+		var g := GLANCE * float(ways.far); var a := Vector2(_rng.randf_range(-g.x, g.x), _rng.randf_range(-g.y, g.y)); var at := GAZE_REST; var often: float = ways.often
+		if feels: a *= mood.ch(i, Acting.ROAM); at = mood.eyes(i); often *= mood.ch(i, Acting.LOOKS)
+		_glance[i][e] = _rng.randf_range(AGAIN.x, AGAIN.y) if _rng.randf() < AGAIN_IS else _rng.randf_range(GLANCE_S.x, GLANCE_S.y) / (_nosy[i] * often); var c := _aim[i]; var p := (at + a).clampf(-1.0, 1.0)
+		if not two: var q := (at + Vector2(-a.x, a.y)).clampf(-1.0, 1.0); c = Color(p.x, p.y, q.x, q.y)
+		elif e == 0: c.r = p.x; c.g = p.y
+		else: c.b = p.x; c.a = p.y
+		_aim[i] = c
+	var w := _spin[i]; var s := _slip[i]
+	if feels: var b := mood.body(i); w += Vector2(deg_to_rad(b.x - s.z) / maxf(dt, 1e-4), deg_to_rad(b.z)); s.z = b.x
+	else: s.z = 0.0
+	s.x = clampf((s.x + w.x * dt / GAZE_RAD) * exp(-SLIP_HOME * dt), -0.6, 0.6); s.y -= dt
+	if absf(s.x) > SLIP_MOST and s.y <= 0.0: s.x = -signf(s.x) * SLIP_LEAD; s.y = SLIP_WAIT
+	_slip[i] = s; var r := w.y * ROLL_KEEP / GAZE_RAD; var on := Vector2(float(not held or two and near == 1), float(not held or two and near == 0))      # (an eye that holds something knows where it is already)
+	var to := _aim[i] + Color(s.x * on.x, r * on.x, -s.x * on.y, -r * on.y); for k in 4: to[k] = clampf(to[k], -1.0, 1.0)
+	_gaze[i] = _gaze[i].lerp(to, 1.0 - exp(-GAZE_QUICK * dt))
+	var x := _skin[i]; var v := _skin_v[i]; var hz := TAU * SKIN_HZ; var steps := ceili(dt / 0.017); var h := dt / maxi(steps, 1)
+	for q in steps: v = (v + (_gaze[i] - x) * (hz * hz * h)) * (1.0 / (1.0 + 2.0 * SKIN_DAMP * hz * h)); x += v * h
+	_skin[i] = x; _skin_v[i] = v
 
 ## Both eyes' gaze for the texture: the z-side eye in r g, the other in b a.
-func gaze(i: int) -> Color:
-	var g := _gaze[i]; var a := g * clampf(1.0 + _side[i], 0.0, 1.0); var b := g * clampf(1.0 - _side[i], 0.0, 1.0); return Color(a.x, a.y, b.x, b.y)
+func skin(i: int) -> Color: return _skin[i] if not data.is_empty() else Color(0, 0, 0, 0)
+func gaze(i: int) -> Color: return _gaze[i] if not data.is_empty() else Color(0, 0, 0, 0)
 
 func light_step(i: int, dt: float, startled: bool) -> void:
 	_turn[i] -= dt
@@ -245,19 +284,11 @@ func light_step(i: int, dt: float, startled: bool) -> void:
 func light(i: int) -> float: return _lit[i] if not data.is_empty() else 1.0
 ## How far the jaw muscle stands out: 1 = a hard bite, below 0 = drawn thin over an open mouth.
 func pull(i: int) -> float: return _pull[i] - PULL_THIN * _gape[i] if not data.is_empty() else 0.0
-## How far the lids stand shut (0 .. 1, below 0 = brow up) and how the brow tilts (-1 its outer end hangs, sad .. 1 its inner end is down, angry).
-func lids(i: int) -> Vector2:
-	if data.is_empty(): return Vector2.ZERO
-	var l := clampf(mood.ch(i, Acting.LID) - LID_EYE * _gaze[i].y - LID_GAPE * _gape[i] + LID_HARD * maxf(_pull[i], 0.0), -0.6, 1.0); var t := -_wink[i]
-	if t > 0.0: l = lerpf(l, 1.0, smoothstep(0.0, BLINK.x, t) * (1.0 - smoothstep(BLINK.x + BLINK.y, BLINK.x + BLINK.y + BLINK.z, t)))
-	return Vector2(l, clampf(mood.ch(i, Acting.BROW), -1.0, 1.0))
-## Both in one number for the texture (creature_school.gdshader takes them apart); 0 = no lids at all.
-static func lids_packed(l: Vector2) -> float: return floorf((l.x + 1.0) * 1000.0) + 0.5 + 0.49 * l.y
-
-func wink_step(i: int, dt: float, startled: bool) -> void:
-	_wink[i] -= dt
-	if startled and _wink[i] > -1.5 * dt: _wink[i] = maxf(_wink[i], 1.0)      # (a frightened fish stares: a glance about brings it no blink either)
-	elif _wink[i] < -(BLINK.x + BLINK.y + BLINK.z): _wink[i] = _rng.randf_range(BLINK_S.x, BLINK_S.y)
+## How far the eye and the skin round it stand out of the head, -1 (drawn in) .. 1.
+func stand(i: int) -> float:
+	return clampf(mood.ch(i, Acting.STAND) + STAND_BREATH * sin(TAU * _br[i]) - STAND_GAPE * _gape[i] - STAND_HARD * maxf(_pull[i], 0.0), -1.0, 1.0) if not data.is_empty() else 0.0
+## ... in the texture (creature_school.gdshader seat_pose): 0 = the eye does not move in its skin (a fish drawn by a level that has no skin to follow it).
+static func seat(v: float) -> float: return 2.0 + v
 
 ## The mouth's corners, -1 down .. 1 up; an open mouth stretches them flat.
 func corner(i: int) -> float:
@@ -266,7 +297,7 @@ func corner(i: int) -> float:
 	return (m + CORNER_REST * maxf(1.0 - 2.0 * absf(m), 0.0)) * (1.0 - CORNER_GAPE * _gape[i])
 
 ## (and which fish it is: the drawn order changes with the view. The corners ride on that whole number, never as far as the next one: 0.45 = all the way up)
-func put_light(row: int, k: int, v: float, i := 0, hard := 0.0, lid := 0.0, corners := 0.0) -> void: put(2 * ROWS + row, k, Color(v, i + 0.45 * corners, hard, lid))
+func put_light(row: int, k: int, v: float, i := 0, hard := 0.0, seat_ := 0.0, corners := 0.0) -> void: put(2 * ROWS + row, k, Color(v, i + 0.45 * corners, hard, seat_))
 
 ## Fish i's side fins at its own speed u (body lengths a second; not the speed its body's wave is drawn at, which never falls below steady.U_min), at `beat` of its tail (rad), turning by `bend`: how far the +z one, the other, both
 ## pelvics stand off and how far each fan opens, in strokes of the maker's clip (0 = laid along the body).
@@ -357,7 +388,7 @@ func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 			if see < 2 and not turn: _owed[i] = o; continue
 			_owed[i] = Vector2(0.0, o.y); dt = o.x
 		else: light_step(i, dt, fear); fold_step(i, dt, fear)
-		gaze_step(i, dt); wink_step(i, dt, fear)
+		gaze_step(i, dt)
 		_oar[i] = fposmod(_oar[i] + dt * _rate[i] * (clampf(_go[i] / OAR_BL, OAR_HZ, OAR_HZ_MAX) if rower else OAR_HZ), 1.0)
 		_clap[i] += ((1.0 if fear else 0.0) - _clap[i]) * (1.0 - exp(-(14.0 if fear else 2.0) * dt))
 		_br[i] = fposmod(_br[i] + dt * breath_hz * _rate[i] * (mood.ch(i, Acting.BREATH) if mood.feels(i) != "" else 1.0), 1.0)
@@ -398,7 +429,11 @@ func now(i: int) -> Color:
 		c.r = maxf(c.r * (1.0 - 0.7 * runs), CHEW.z * less * on * on); c.g = maxf(c.g, CHEW.w * less * after * after)
 	return mood.face(i, c)
 
-func put_gaze(row: int, k: int, c: Color) -> void: put(ROWS + row, k, c)
+## Where the eyes look and where the skin round them has come (unsaid: the same), each pair in one number (creature_school.gdshader gaze_of, gaze_skin).
+func put_gaze(row: int, k: int, c: Color, s := Color(INF, 0, 0, 0)) -> void:
+	if s.r == INF: s = c
+	put(ROWS + row, k, Color(_two(c.r, s.r), _two(c.g, s.g), _two(c.b, s.b), _two(c.a, s.a)))
+static func _two(a: float, b: float) -> float: return floorf((clampf(a, -1.9, 1.9) + 2.0) * 1000.0) + 0.5 + 0.24 * clampf(b, -2.0, 2.0)
 
 func put(row: int, k: int, c: Color) -> void:
 	var a := 4 * (row * _n + k); _buf[a] = c.r; _buf[a + 1] = c.g; _buf[a + 2] = c.b; _buf[a + 3] = c.a
@@ -408,7 +443,7 @@ func put_small(row: int, k: int, i: int, u: float, bend: float) -> void:
 	if data.is_empty(): return
 	put(2 * ROWS + row, k, Color(_lit[i], i, 0.0, 0.0)); put(4 * ROWS + row, k, unpaired_now(i, u, bend))
 
-## The shadow's row `ns` of a fish with a face: what was just written for the eye at (row, k), with its lamp full on and without lids or corners. (Not worked out a second time.)
+## The shadow's row `ns` of a fish with a face: what was just written for the eye at (row, k), with its lamp full on and its eye as built and without corners. (Not worked out a second time.)
 func put_shadow(row: int, k: int, ns: int, i: int, hard: float) -> void:
 	for set_: int in [0, 3, 4, 5]:
 		var f := 4 * ((set_ * ROWS + row) * _n + k); var t := 4 * ((set_ * ROWS + 4) * _n + ns)

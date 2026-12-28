@@ -536,7 +536,7 @@ func _bake_sand(rect: Rect2) -> void:
 	if _ground is ShaderMaterial and not _ground in _bake_to: _bake_to.append(_ground)      # (whoever copies it later starts with the bake)
 	for m in _bake_to: b.apply(m)
 	if terrain and terrain.mats.live is ShaderMaterial and terrain.mats.live != _ground and terrain.mats.live.shader == _ground.shader: b.apply(terrain.mats.live)
-	if _ground is ShaderMaterial: sand_split = GroundSplit.new(); add_child(sand_split); sand_split.take(lagoon, _ground.shader, b.box)
+	if _ground is ShaderMaterial: sand_split = GroundSplit.new(); add_child(sand_split); sand_split.take(lagoon, _ground.shader, b.box); sand_split.all_kinds(FirstPicture.rest.bind(get_tree()))      # (built here, not when she first swims up to a piece: that stood still in the middle of a swim)
 	if sand_split: print("SAND SPLIT %d pieces in small programs, %d of them parted from their steep spots, %.0f ms" % [sand_split.pieces.size(), sand_split.parted, sand_split.ms])
 	print("SAND BAKE on %d materials, %dx%d texels over %.0fx%.0f m, %.1f MB, %.0f ms%s" % [_bake_to.size(), b.px.x, b.px.y, b.box.z, b.box.w, b.bytes() / 1048576.0, b.ms, " (from the disk cache)" if b.cached else ""])
 

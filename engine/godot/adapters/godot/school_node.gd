@@ -502,6 +502,7 @@ var _px := PackedFloat32Array()         # ... and on screen
 var _near := PackedByteArray()          # 1 = drawn at the near level when last seen (its feelings show)
 var _sharp := PackedByteArray()         # 2 = its face can be seen, 1 = drawn, too small for that, 0 = out of the view
 var _xf: Array[Transform3D] = []
+var _swung := PackedVector3Array()      # how its strokes turn it: how fast to its left (rad/s), how far its right side hangs down, how far to its left (rad)
 var _cd := PackedColorArray()
 var _bend_front := 1.0; var _bend_rear := 1.0; var _most_bend := 2.5; var _bend_k := 1.0; var _slow_bend := 0.3; var _turn_most := 2.15; var _yaw_most := 3.5; var _sway := 1.0; var _bank_k := 0.22; var _bank_most := 0.40; var _wings := false; var _waves := false      # how a turn's bend is shared out between the front of the body and the part behind the ribs
 var _strokes := false                   # its strokes swing and lift the drawn fish (not one that a story moves: that keeps its mouth where the story put it)
@@ -526,14 +527,14 @@ func _pose(chunk: int) -> void:
 		if lod == 2 and _at_cam: lod = pick_far(px, _shown[i], FAR_PX)
 		_want[i] = lod; _size[i] = r; _px[i] = px
 		var at := fish_basis(drawn_heading(i), _bank[i])
-		if _strokes and gait.show[i] > 0.0: var sw: Vector4 = gait.thrown(i); at = at * Basis.from_euler(Vector3(sw.z, sw.x, sw.y)); pos += at.y * sw.w * r      # (its strokes carry the whole fish)
+		if _strokes and gait.show[i] > 0.0: var sw: Vector4 = gait.thrown(i); at = at * Basis.from_euler(Vector3(sw.z, sw.x, sw.y)); pos += at.y * sw.w * r; _swung[i] = Vector3((sw.x - _swung[i].z) / maxf(_draw_dt, 1e-3), sw.z, sw.x)      # (its strokes carry the whole fish)
 		_xf[i] = Transform3D(at.scaled(Vector3(r, r, r)), pos)
 		_cd[i] = Color(_swim_ph[i], look_u[i], look_bend[i] * _bend_front, look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
 
 ## All of them; `meanwhile` is what the main thread does with its time until the other cores are through (nothing of the poses may be in it).
 func _pose_all(n: int, meanwhile: Callable) -> void:
 	if _want.size() != n:
-		_want.resize(n); _size.resize(n); _px.resize(n); _near.resize(n); _sharp.resize(n); _xf.resize(n); _cd.resize(n)
+		_want.resize(n); _size.resize(n); _px.resize(n); _near.resize(n); _sharp.resize(n); _xf.resize(n); _cd.resize(n); _swung.resize(n)
 	var chunks := ceili(float(n) / CHUNK)
 	if not threaded or chunks < 2:
 		for c in chunks: _pose(c)
@@ -593,7 +594,7 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and _sharp[i] == 2
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
-		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i)), head.corner(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
+		if acts: head.turned(i, -look_yaw[i] - _swung[i].x, -_bank[i] + _swung[i].y); head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i), head.skin(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.seat(head.stand(i)) if lod == 3 else 0.0, head.corner(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
 		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front, head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
