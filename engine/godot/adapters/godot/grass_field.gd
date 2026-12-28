@@ -446,10 +446,35 @@ func _seat_step() -> void:
 			t.leaves = grown; t.blades = grown.size()
 			stats["not_sand"] = int(stats.get("not_sand", 0)) + gone; stats.blades -= gone; stats.tris -= gone * _blade_tris
 		_rebuild(t)
+		if style.has("meadow"): _note_tops(t.leaves)
 		stats.seated += hits
 		stats["seat_dy_cm"] = snappedf((float(stats.get("seat_dy_cm", 0.0)) * (stats.seated - hits) + dy * 100.0) / maxf(stats.seated, 1), 0.01)   # + = moved up
 		stats.seat_moved_cm = snappedf((stats.seat_moved_cm * (stats.seated - hits) + moved * 100.0) / maxf(stats.seated, 1), 0.01)
 		return
+
+## Where the leaf tips are, for a hand that wants to comb them (Gary, 28 Dec: "She wants to touch. The water. The grass."): {"y": how high the top of the bed stands there, in the world,
+## "share": 0 to 1, how close the leaves stand}, or {} where none grows within r of p. Out of a table filled once, as the leaves are planted: squares of a quarter of a metre with
+## how many leaves stand in each and the sum of the tops round them (the bed's own top, bowed over as it lies in the current; the swaying is not in it). No leaf is looked at.
+const TOP_M := 0.25
+const TOP_FULL := 260.0             # leaves on a square metre where a meadow is at its closest
+var _tops := {}                     # square (world x, z) -> Vector2(sum of the tops' heights, leaves)
+func grass_top(p: Vector3, r: float) -> Dictionary:
+	if not enabled: return {}
+	var s := _tops_near(_tops, Vector2(p.x, p.z), r)
+	if beds != null: s += beds.tops_near(p, r)
+	return {} if s.y <= 0.0 else {"y": s.x / s.y, "share": minf(s.y / (TOP_FULL * _tops_area(r)), 1.0)}
+static func _tops_area(r: float) -> float: return maxf(PI * r * r, TOP_M * TOP_M)
+static func top_reach(q: Vector2, r: float) -> Rect2i:      # the squares whose middle lies within r, and always the one p is in
+	var a := Vector2i(((q - Vector2(r, r)) / TOP_M).floor()); return Rect2i(a, Vector2i(((q + Vector2(r, r)) / TOP_M).floor()) - a + Vector2i.ONE)
+static func top_in(q: Vector2, k: Vector2i, r: float) -> bool: return Vector2i((q / TOP_M).floor()) == k or q.distance_to((Vector2(k) + Vector2(0.5, 0.5)) * TOP_M) <= r
+static func _tops_near(of: Dictionary, q: Vector2, r: float) -> Vector2:
+	var o := Vector2.ZERO; var b := top_reach(q, r)
+	for x in range(b.position.x, b.end.x): for z in range(b.position.y, b.end.y):
+		var k := Vector2i(x, z)
+		if of.has(k) and top_in(q, k, r): o += of[k]
+	return o
+func _note_tops(leaves: Array) -> void:
+	for l in leaves: var x: Vector3 = l[0].origin; var k := Vector2i(floori(x.x / TOP_M), floori(x.z / TOP_M)); _tops[k] = _tops.get(k, Vector2.ZERO) + Vector2(x.y + 0.02 + minf(l[2].b, l[0].basis.y.y), 1.0)
 
 func _rebuild(t: Dictionary) -> void:
 	var leaves: Array = t.leaves

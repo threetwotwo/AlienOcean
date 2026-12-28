@@ -18,6 +18,7 @@ const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
 const FarFish := preload("res://fish/far_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
 const Gait := preload("res://fish/gait.gd")
+const Eats := preload("res://fish/eats.gd")
 const Journey := preload("res://core/m31_school/journey.gd")
 const NOTICE_M := 1.2                   # DEFAULT (m): a fish this close to her turns an eye on her
 var notices := true                     # ... of its own accord (false: whoever thinks for these fish says when)
@@ -141,6 +142,7 @@ const WATCH_M := 2.5                    # DEFAULT: a fish follows a swimmer this
 var watch: Node3D = null                # what every near fish looks at (a cutscene, a key frame); null = swimmers near it
 var head = null                         # what each fish does with its mouth (fish/head_motion.gd; null = the export carries no head motion)
 var gait = null                         # which fins carry this species and how it holds itself (fish/gait.gd, core/m31_school/gaits.json); null = one law for all, as to 28 Dec
+var eats = null                         # how this species takes its food (fish/eats.gd); null = the one bite all shared to 28 Dec
 var asset := {}                          # {meshes, swim, bl_m} of that export ({} = the stand-in)
 var _swim_ph := PackedFloat64Array()     # drawing-side swim phase (the export's beat law), rad
 var by_hand := {}                       # {i: {temper, build, coat}} what a level's record says of a fish by name (core/m36_individual); its number gives the rest
@@ -271,6 +273,9 @@ func _ready() -> void:
 	gait = Gait.new(moves.body, asset.swim, n, seed_) if moves.has("body") else null
 	if head != null: head.gait = gait
 	if gait != null: _set_waves()
+	eats = Eats.new(moves.eats, n, seed_) if moves.has("eats") and Eats.on and head != null else null
+	if eats != null: head.feeds(eats)
+	if head != null and OS.get_environment("AO_BREATH") != "0": head.breathes(moves.get("breath", {}))
 	if gait != null and thinks == Sim and sim.go != null: _d_nose.resize(n); if sim.go.rolls_any: rolls.resize(n)
 	if _d_nose.size() == n and sim.go.sits_any: sits.resize(n); seat_up.resize(n); seat_up.fill(Vector3.UP); sim.go.sit_h = _belly()
 	if head != null: head.sits = sits
@@ -382,6 +387,7 @@ func _collect() -> void:
 		main_ms += (Time.get_ticks_usec() - t0) / 1000.0
 		_take_snapshot()
 
+var _meal := []                         # who is at its food, as the journey last said: [bites, act, seconds in it, there, its length]
 var _d_nose := PackedFloat64Array()     # how far each fish's journey has it tipped (rad, + = nose up)
 func _take_snapshot() -> void:
 	if _d_nose.size() == sim.N:
@@ -389,9 +395,11 @@ func _take_snapshot() -> void:
 		if go.rolls_any: for i in sim.N: rolls[i] = go.roll[i]
 		if go.sits_any: for i in sim.N: sits[i] = go.seated[i]
 		if go.spines_any: for i in sim.N: gait.raise[i] = int(go.spines(i))
+	if eats != null and _d_nose.size() == sim.N: _meal = sim.go.meal(); sim.go.deeper = eats.deeper.duplicate()
 	_prev = _cur; _eprev = _ecur; _ph_prev = _ph_cur
 	_cur = _snapshot_x(); _ecur = sim.e.duplicate(); _ph_cur = sim.phase.duplicate()
-	_d_v = sim.v.duplicate(); _d_s = sim.s.duplicate(); _d_yaw = sim.yaw_rate.duplicate()
+	_d_v = sim.v.duplicate(); if eats != null and _d_nose.size() == sim.N: for i in sim.N: _d_v[i] = maxf(_d_v[i], sim.go.down_v[i])      # (what swims down to its food works for it)
+	_d_s = sim.s.duplicate(); _d_yaw = sim.yaw_rate.duplicate()
 
 func _threaded_step() -> void:
 	var t0 := Time.get_ticks_usec()
@@ -575,6 +583,7 @@ func _draw(alpha: float) -> void:
 	if gait != null and Engine.get_process_frames() != _fine_frame:      # (the first school of a frame)
 		_fine_frame = Engine.get_process_frames(); _fine_px = minf(_fine_px * 1.06, 20.0 * FINE_PX) if _fine_n > FINE_MOST else (maxf(_fine_px * 0.97, FINE_PX) if _fine_n < 0.8 * FINE_MOST else _fine_px); _fine_n = 0
 	_pose_all(n, func() -> void: if head != null: head.advance(0.0 if paused else dt, _d_s))
+	if eats != null and not paused and _meal.size() == 5: eats.step(head, _meal, dt, _d_s, _sharp, _xf, segment_hit)
 	var own: Array = [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else null, _far[0], _far[1]]; var mms: Array[MultiMesh] = []
 	for m in own: mms.append(m.multimesh if m else null)
 	var blo := PackedVector3Array(); var bhi := PackedVector3Array(); blo.resize(6); blo.fill(Vector3.INF); bhi.resize(6); bhi.fill(-Vector3.INF); var rmax := 0.0
@@ -596,10 +605,11 @@ func _draw(alpha: float) -> void:
 		if head != null and head.mood.feels(i) != "":      # what it feels turns the body too, and it swims with less or more
 			var tn: Vector3 = head.mood.body(i) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
 			if has_asset: cd.a *= head.mood.stroke(i); cd.b = clampf(cd.b + head.mood.bend(i), -_cap, _cap)
+		if eats != null: xf = eats.pose(i, xf)
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and _sharp[i] == 2
-		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
+		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt, eats.at.get(i, {}) if eats != null else {})
 		if acts: head.turned(i, -look_yaw[i] - _swung[i].x, -_bank[i] + _swung[i].y); head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i), head.skin(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.seat(head.stand(i)) if lod == 3 else 0.0, head.corner(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
 		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front, head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
@@ -643,9 +653,12 @@ func _far_mesh(m: Mesh, box := FarFish.BOX, plain := true) -> Mesh:
 func _set_apart(on: bool) -> void:
 	var eye := 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var plain := eye_plain and on
 	var see := MAPS_LAYERS | eye if plain else MAPS_LAYERS
-	if on == _apart and _maps[0].layers == see: return
+	if on == _apart and _maps[1].layers == see and _shadow.has_meta(MoverShade.OWN_CAST) == (on and MoverShade.ON): return
 	_apart = on
 	for c in _maps: c.visible = on; c.layers = see
+	if MoverShade.ON:      # the fish near the eye (_maps[0]) throw their shadow into the sun's own map, fine enough for them; the others into the soft one
+		if on: _shadow.set_meta(MoverShade.OWN_CAST, true); _shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; _shadow.visible = true; _maps[0].layers = see & ~(1 << (MoverShade.SHADE_LAYER - 1))
+		elif _shadow.has_meta(MoverShade.OWN_CAST): _shadow.remove_meta(MoverShade.OWN_CAST)
 	for m in _mm + _far: m.layers = 0 if plain else eye if on else 1 << (SeaFloorMap.MOVER_LAYER - 1)
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
