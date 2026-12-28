@@ -2,16 +2,16 @@
 ## the horizon, and the water there must change gradually: no bar, no line.
 ##   H1 from 3 places, 4 ways each: the largest jump in blue from one row of pixels to the next, near the horizon, over blocks of 24 columns
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_far_sea.gd [-- --fault]
-##   --fault: the sea bends down with distance for an eye under it too, as until 23 Dec (a straight blue bar, seen in the swimmer views): H1 must fail
+##   --fault: a straight bar of a slightly bluer blue at eye level, three pixels high, as it was seen in the swimmer views until 23 Dec: H1 must fail
+##   It is laid over the picture. Its cause of then, the sea bent down for an eye under it (sea_bends), no longer shows even bent a hundred times as much: today's haze takes the surface away long
+##   before it is that far off. So this test watches the picture, not that line of the shader
 extends SceneTree
 const LIMIT := 4.0            # of 255
 const AT := [Vector2(-3.9, -1.6), Vector2(60, 0), Vector2(0, 90)]
 var wr: WorldRoot; var cam: Camera3D; var n := 0; var i := 0; var worst := 0.0; var where := ""
 
-func _fault(m: ShaderMaterial) -> void:
-	var bend := FileAccess.get_file_as_string("res://look/sea_waves.gdshaderinc").replace("* sea_bends(cam.z - surf)", "")
-	var sh := Shader.new(); sh.code = m.shader.code.replace("#include \"res://look/sea_waves.gdshaderinc\"", bend); m.shader = sh
-	if not "SEA_CURVE_M) ;" in sh.code: print("FAIL the fault could not be planted")
+func _fault() -> void:
+	var over := CanvasLayer.new(); root.add_child(over); var bar := ColorRect.new(); bar.color = Color(0.0, 0.0, 1.0, 0.12); bar.position = Vector2(0, root.size.y / 2 + 3); bar.size = Vector2(root.size.x, 3); over.add_child(bar)
 
 func _initialize() -> void:
 	root.size = Vector2i(960, 540)
@@ -19,7 +19,7 @@ func _initialize() -> void:
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = 45.0; wr.attach_camera(cam); var sea := wr.make_surface(); root.add_child(sea)
 	var sand := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(3000, 3000); sand.mesh = pm; sand.position.y = wr.water.level - 60.0   # deep: over shallow sand the floor hides what comes down
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.8, 0.76, 0.68); sand.material_override = m; root.add_child(sand)
-	if "--fault" in OS.get_cmdline_user_args(): _fault(sea.under_mat)
+	if "--fault" in OS.get_cmdline_user_args(): _fault()
 
 func _process(_d: float) -> bool:
 	n += 1

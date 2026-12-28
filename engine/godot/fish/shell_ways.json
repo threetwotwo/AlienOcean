@@ -81,7 +81,7 @@
     "flee": {"w": 0, "s": [0.7, 1.1], "way": "side", "v": [0.88, 0.9], "up": 0.04, "do": {"cower": 0.4}, "then": "crouch"},
     "crouch": {"w": 0, "s": [0.7, 1.1], "do": {"cower": 0.7}, "hold": 1, "then": "box"}},
    "says": {"her": {"act": "duel", "faces": true, "near": 0.5, "sees": 1.4, "shy": 0.9, "rush": 1.8, "hides": 0.8}, "rival": {"act": "duel", "faces": true}, "food": {"act": "mop"}, "fright": {"act": "flee"}, "after": "box"},
-   "body": {"step": {"step_s": 0.1, "lift": 0.15, "reach": 0.25}, "tread": 0.012, "brisk": {"arm": 26, "hand": 24}, "stalks": 0.2, "run": 0.28, "arms": [0.1, 0.2, 0.06], "hide": [-0.06, 0.75, 0.18], "defy_hz": 0.55, "defy": [0.24, 0.4, 0.22], "whips": {"amp": 0.14, "hz": 0.5}, "eyes": 0.7, "low": 0.36}},
+   "body": {"step": {"step_s": 0.1, "lift": 0.15, "reach": 0.25}, "tread": 0.012, "brisk": {"arm": 26, "hand": 24}, "stalks": 0.2, "run": 0.28, "straight": 0.78, "guard": [[0, 0.25, 0.1], [0.1, -0.25, 0.1]], "run_arms": [0.1, 0.35, 0.3], "arms": [0.1, 0.2, 0.06], "hide": [-0.06, 0.75, 0.18], "defy_hz": 0.55, "defy": [0.24, 0.4, 0.22], "whips": {"amp": 0.14, "hz": 0.5}, "eyes": 0.7, "low": 0.36}},
   "porcelain_crab": {
    "is": "the homebody at its nets: sits flat for minutes and fishes the water with two fans, hand over hand; shuffles a finger's width, sits again; when you come its eyes sink first, then it slips round to the far side",
    "acts": {
