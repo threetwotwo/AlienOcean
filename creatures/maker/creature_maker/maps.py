@@ -42,7 +42,7 @@ LINE_ARCH = 1.04      # ESTIMATE (bluestripe snapper: 48 to 51 scales, 0.0141 of
 def scale_step(rec, xend=1.0):
     """how long the part of a scale that shows is, body lengths. The scales are counted from the upper end of the gill opening to the tail's root, not from the snout: spread over the whole length
     (until 25 Dec) every fish wore scales 1.4 times too large, and two blind judges called the sergeant major a toy covered in roof tiles."""
-    return LINE_ARCH * (xend - rec['gill_u']) / max(rec['scales']['lateral_line'], 1.0)
+    n = rec['scales']['lateral_line']; return LINE_ARCH * (xend - rec['gill_u']) / n if n > 0 else float(rec['scales'].get('grain') or BARE_GRAIN)      # (record scales.grain, SL; a fish without scales, a boxfish in its shell of plates: what is measured in scales is measured in its skin's grain)
 
 
 def silver_share(face, mirror=1.0):
@@ -617,7 +617,7 @@ def bake_body(B, uvr, res, out, fins=None):
             wc = wc * head_scaled(HK, x, P[:, 1], E_, next((float(p_['poly'][:, 0].max()) for p_ in form.PLATES if p_['name'] == 'preopercle'), 0.5 * (E_['x'] + g_)))
             fr_, fo_ = skin.face_scales(rec.get('style'), nk); relief = relief + k_ * hc * wc * 0.55 * fr_; tone = tone + (pocket * (hc - HBAR) + nk['tone'] * 2 * rc) * wc * fr_
         # ... and where the skin is bare it has a grain of its own (coat/skin.grain)
-        size_ = sp0 if SC['lateral_line'] > 0 else BARE_GRAIN; per_ = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(P[:, k], M)) for k in range(3)], 0), 1e-9)      # texels to a length of 1 SL
+        size_ = sp0; per_ = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(P[:, k], M)) for k in range(3)], 0), 1e-9)      # texels to a length of 1 SL
         bare_ = np.clip(1 - sn - (wc / max(rh * nk['cheek'], 1e-6) if nk.get('cheek') and SC['lateral_line'] > 0 else 0.0), 0, 1); gr = np.zeros(len(x)); on_ = bare_ > 0.02
         gr[on_] = skin.grain(P[on_], size_, shown=lambda q: np.clip((q * per_[on_] - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1)); relief = relief + nk.get('grain', 0.0) * float((rec.get('style') or {}).get('grain', 1.0)) * 0.55 * bare_ * gr      # (record.style grain, a share: a clownfish under its thick slime is smooth as velvet)
         if SC.get('scutes'):
@@ -625,7 +625,7 @@ def bake_body(B, uvr, res, out, fins=None):
         # ... and every scale leans its own way, neighbours a little together (coat/skin.lean): a flat plate needs far fewer texels than its relief does. The
         # cheek's smaller scales lean less, and a bare face's silver only drifts
         le_ = np.zeros((len(x), 2))
-        if nk.get('lean') and SC['lateral_line'] > 0:
+        if nk.get('lean'):
             fine = lambda p_: np.clip((p_ - LEAN_TEXELS[0]) / (LEAN_TEXELS[1] - LEAN_TEXELS[0]), 0, 1)
             le_ = skin.lean_together(P, sp0, nk['lean'][1]) * (LEAN_BARE + (1 - LEAN_BARE) * sn)[:, None] + skin.lean(SIDS, nk['lean'][0]) * (sn * fine(per))[:, None]
             if cheek: le_ += skin.lean(cheek, nk['lean'][0]) * (fo_ * wc / max(rh * nk['cheek'], 1e-6) * fine(ph_))[:, None]

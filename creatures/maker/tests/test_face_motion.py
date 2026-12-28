@@ -44,7 +44,7 @@ def test_the_water_goes_in_at_the_mouth(fish):
 def test_each_tooth_has_its_own_socket():
     """fangs do not grow through each other, and nothing too small to be told from its neighbour is built (cage/teeth.py). Planted: CROWDED"""
     from creature_maker.cage import teeth as T
-    S = [(0.04, 0.0, 0.016, 0.72, 0.0, 12.0), (0.09, 0.0, 0.0136, 0.72, 0.0, 8.0), (0.14, 0.0, 0.007, 0.8, -5.0, 0.0), (0.5, 0.0, 0.005, 0.8, 0.0, 0.0), (0.3, 0.004, 0.001, 0.9, 0.0, 0.0)]
+    S = [(0.04, 0.0, 0.016, 0.72, 0.0, 12.0, 'fang'), (0.09, 0.0, 0.0136, 0.72, 0.0, 8.0, 'fang'), (0.14, 0.0, 0.007, 0.8, -5.0, 0.0, None), (0.5, 0.0, 0.005, 0.8, 0.0, 0.0, None), (0.3, 0.004, 0.001, 0.9, 0.0, 0.0, None)]
     def gap(R): return min((b[0] - a[0]) * 0.1 / (0.5 * (a[2] * a[3] + b[2] * b[3])) for a, b in zip(sorted(R), sorted(R)[1:]))
     st = dict(too_small=0, no_room=0); R = T.socketed(S, 0.1, 1.0, st)
     assert gap(R) > 1.1 and st['too_small'] == 1 and max(r[0] for r in R) == 0.5, (R, st)
@@ -56,7 +56,7 @@ def test_each_tooth_has_its_own_socket():
 def test_a_fang_tapers_from_the_gum(monkeypatch):
     """a canine narrows evenly to its end, a biting tooth stays stout (cage/teeth.py). Planted: the canine with the biting teeth's outline, the snapper's four pegs of 24 Dec."""
     from creature_maker.cage import teeth as T
-    assert T.is_fang(0.0, 0.0, 12.0) and not T.is_fang(0.0, -5.0, 0.0) and not T.is_fang(0.3, 0.0, 8.0)
+    J = dict(rows=[dict(n=5, len=0.3, lean=0, **{'from': 0.2, 'to': 0.8})], canines=[dict(at=0.05, len=0.6, curve=0, lean=20)]); K = [q[6] for q in T._slots(J, lambda t: 1.0, {}, 12.0)]; assert K.count('fang') == 1 and K[0] == 'fang'      # (told by what it is, not by its hook: one that points forward is a fang too)
     def width(fang, at):
         P = np.array(T.cone(np.zeros(3), np.array([0, 1.0, 0]), np.array([1.0, 0, 0]), 1.0, 0.2, 0.0, 6, fang)[0]); h = np.unique(P[:, 1].round(6)); return np.interp(at, h, [np.ptp(P[np.isclose(P[:, 1], y, atol=1e-5), 2]) for y in h]) / np.ptp(P[P[:, 1] < 0, 2])
     ok = lambda: width(True, 0.5) < 0.7 and width(True, 0.8) < 0.4 and width(True, 0.2) > 0.8
@@ -97,5 +97,6 @@ def test_a_row_is_filled_by_its_teeth_whatever_their_size(monkeypatch):
         R = dict(mouth=dict(seam=seam), teeth=dict(widK=widK, jaws=dict(up=dict(rows=[row(n, 0.6, 0.04), row(36, 0.12, 0.04, 0.25)], canines=[]))))
         S = sorted(T.slots(R, True, 12.0)); assert all(q[1] == 0 for q in S); w = np.array([q[3] * q[2] for q in S]) / 12.0; p = np.array([q[0] for q in S]); return len(S), (np.diff(p) - 0.5 * (w[1:] + w[:-1])) / w.mean()
     a, b = gaps(1.5), gaps(2.5); assert a[0] > b[0] >= 5 and gaps(1.5, 6)[0] == 6      # stouter: fewer; never more than the record's
-    assert all(g.min() > 0 and g.max() < 1.3 for _, g in (a, b)), (a, b)
+    assert all(g.min() > 0 and g.max() < 2.0 for _, g in (a, b)), (a, b)      # (where one tooth is shed)
+    monkeypatch.setattr(T, 'SHED', 0.0); a, b = gaps(1.5), gaps(2.5); assert all(g.min() > 0 and g.max() < 1.3 for _, g in (a, b)), (a, b)
     monkeypatch.setattr(T, 'STAGGER', 2.5); assert gaps(1.5)[1].min() < 0

@@ -4,8 +4,35 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A gill cover's soft edge keeps its light; a throat that narrows evenly behind a wide mouth (29 Dec, close fish thread; Gary: "Make sure mouth doesn’t regress")
+- Nothing in the game changes until a fish is built again. Then the shut gill cover has one soft edge all along, without a dark chip at its upper end (clownfish), and no dark patch lies open just ahead of its lower edge (squirrelfish).
+- WHY the chip: the maker gives each point of that edge the way it faces, and the packed file lost it. Blender read it off the edge's own faces, a hair across and turned back under themselves. `blender/lights.py` now writes the maker's own directions; how far a mesh still misses them stands in the build's stats (`light_off_deg`).
+- WHY the patch: the edge turned by the two or three faces at each point, and where the cover's margin is cut in splinters those face anywhere. It turns by the flank round about now (`cage/near.py _flank`). Squirrelfish: 661 dots of lining in sight before, 0 after.
+- THROAT: the head just behind a wide, short mouth is narrower than the mouth, so the throat began half as wide as the lips and stood as a dark hole in a flat wall beside the tongue (clownfish wide open). It begins at least 0.7 as wide now (`cage/mouth.py behind_lips`), and light goes in by the opening's size, width by height, not by its width alone (`interior.mouth_light`).
+- FASTER: the face's distance to its lines is reckoned column by column (`face.tube`, `edge_side`): the same numbers in half the time.
+
+## Forehead marks as seen from above; paint that stays where it was painted (28 Dec, fish maker and boxfish threads; Gary: "Fish should have front view checks. Like box fish")
+- Nothing in the game changes until a fish is built again. Then a squirrelfish's silver stripes and a foxface's white line run straight up the forehead, and close up the coat no longer slides over the skin.
+- WHY the stripes swerved: every mark was placed by its height as seen from the side, and across a flat forehead the height hardly changes. New word `prepattern.above`: outlines drawn from above, along the body and out from the midline (`coat/grow_rd.js`); a reader writes `above` for a mark in a living file (`read_coat.py`).
+- WHY the coat slid: the close-up level's points move along the skin when they are laid on the form, their places on the map stood still. `cage/near.py paint_stays` leads them back (boxfish thread). Fades out toward the gill slit, the lips and the eye's rim.
+- From the boxfish thread, all off unless a record asks: an iris by hand (`flat`, `hand`, `pores`, `grain`), a bare skin (`scales.grain`), plates and horn colours that end softly, a bare gill slit that is not rolled.
+
+## The fish maker makes mouths, teeth, gill edges and see-through fins (28 Dec, close fish thread; Gary: "move on to the next big weakest thing: mouth /throat area", "Teeth may need some more love", "Fish fins. They should be somewhat see through yes, for some species")
+- Nothing in the game changes yet. This is the shared maker alone, so that every bony fish can be built again with it. The five close fish and the game's side of it (light inside a mouth, fins one sees through: `creature_school.gdshader`, `creature_school_mesh.gd`, `sea_fresh`) come in a second change after Gary's yes. A fish built with this maker before that has its mouth, drawn with its own map (`tests/test_near_maps.gd`, nightly), but not yet that light: show its open mouth only after the second change.
+- MOUTH: lip, gutter, gum and tongue have rows of their own (`cage/near_mouth.py`); a pad and a crease at the corner (`face.RICTUS`); light falls with depth (`blender/interior.py`); the open mouth has a map of its own on the near level (`near_lining`). The gill cover ends in a soft edge that lies on the body.
+- THE TWO LIPS GO AS ONE at the corner (`near.mates`): each had gone with its own jaw's skin and they slid past each other, a pale splinter once the mouth opened (trevally, snapper, sergeant major).
+- TEETH of the near level grow on its own gum (`cage/near_teeth.py`: cone, fang, incisor, gum cuff) and have their own patch of the map. Record words: `tall` (share of the mouth's length, read off a photo), `rise`, `notch`, a canine's `lean`. Cutting teeth stand in one closed row (`teeth.CLOSED`).
+- LOWER LIP: record word `mouth.lower_lip` (0 to 1; unsaid: what the jaw plate is) makes it a cushion with a fold of skin under it.
+- FINS: soft rays are drawn on the web, not laid on it as rods (`near_fins`), and a record's clear film goes to the game as clear as it says.
+- A pout's slit (boxfish): a point past the front's edge stands on that edge. A hair's change of the outline had turned a face there and taken the pout its lips.
+- Tests: `tests/test_near_mouth.py`, `tests/test_near_teeth.py`, and new lines in test_maker, test_near_fins, test_face_motion, test_unusual_mouths.
+
+## Her eye closes toward the sun (28 Dec, film light thread; Gary's film of a real dive; "Yes, put it in")
+- What you will see: facing the sun in open water, a bright broken window in deeper blue water, with the rays as a clear fan. Over the reef, turned away from the sun, at night and above the water nothing changes. Details: engine/godot/CHANGELOG.md.
+
 ## Cool blue moonlight (28 Dec, film light thread; Gary: "Let's give moonlight a cool calming bluish tone too. Should elevate the mood")
 - What you will see: a calm blue night above and below the water, soft blue strokes of moonlight on the waves instead of hard white flakes. The moonlit garden is dark, calm and one blue, and whatever shines in it stands out in its own colour. Details in engine/godot/CHANGELOG.md.
+
 ## Rounder eyelids close up, bony plates, and a gentler front check (28 Dec, boxfish and fish maker threads)
 - Nothing in the game changes until a fish is built again. Then, from very near: the skin over an eye closes in one round rim. Where a head falls away in front of or behind a big eye the clear eye stood out through its own lid (squirrelfish, cowfish, flashlight fish), `cage/near.py` orbit_skin.
 - New words for a record, off unless asked for: `plates` (a boxfish's bony plates, their seams and spots, `coat/plates.py`), `horn` (a horn's own colour), `fins_wedge`; a horn's foot grows on the true distance to the body.
