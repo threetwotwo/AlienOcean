@@ -44,8 +44,6 @@ func _init() -> void:
 	under_mat = ShaderMaterial.new(); under_mat.shader = under_program(1)
 	under_map_mat = ShaderMaterial.new(); under_map_mat.shader = under_program(2)
 	top_mat = ShaderMaterial.new(); top_mat.shader = load("res://look/sea_top.gdshader")
-	for m in [under_mat, under_map_mat, top_mat]: SeaTouch.join(m)      # each has a second program, worn while a body breaks the surface
-	if WARM > 0: SeaTouch.wear(true)
 	# after the underwater view's full-screen quad (it copies the opaque screen back when the eye is above the water).
 	# The underside too (0.2.0): it reads the scene behind it (a body above the water, seen through Snell's window), so it
 	# is drawn in the transparent pass and adds the eye's own water path itself, over the quad's
@@ -77,7 +75,6 @@ static func globals() -> void:
 	if _globals_done: return
 	_globals_done = true
 	RenderingServer.global_shader_parameter_add(&"sea_eye_wave", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
-	SeaTouch.declare_globals()
 	RenderingServer.global_shader_parameter_add(&"sea_god", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1.0, 0.0, 0.0, 0.0))
 
 func _process(_dt: float) -> void:
@@ -109,10 +106,7 @@ func _pick_sides() -> void:
 		if dy > clear: want = 1
 		elif dy < -clear: want = -1
 	if mesh_instance.visible == out: mesh_instance.visible = not out
-	if _drawn < 2 * WARM:      # first with touched water (SeaTouch), then as the game wears them
-		_drawn += 1
-		if _drawn == WARM: SeaTouch.wear(false)
-		if _drawn < 2 * WARM: return
+	if _drawn < WARM: _drawn += 1; if _drawn < WARM: return
 	var under := under_mat if mirror != null and SeaMirror.shown else under_map_mat
 	if want == _side and under == _under: return
 	_side = want; _under = under

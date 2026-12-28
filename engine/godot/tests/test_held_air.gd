@@ -8,7 +8,7 @@
 ##   H6 cost       under 1.2 ms a tick on this machine while she holds air, nothing after
 ##   --fault glue: nothing ever lets go; H3 must FAIL
 extends "res://tools/bubble_girl.gd"
-var fails := 0; var tops := {}; var fault := ""; var h: HeldAir; var phase := 0; var peak := 0; var start := 0.0; var told := {}; var cost := 0; var ticks := 0; var gone0 := 0; var ghosts := 0; var half := -1.0; var gone := []; var had := PackedFloat32Array(); var tall := []; var born0 := 0; var tread := false; var most_ms := 0.0
+var fails := 0; var fault := ""; var h: HeldAir; var phase := 0; var peak := 0; var start := 0.0; var told := {}; var cost := 0; var ticks := 0; var gone0 := 0; var ghosts := 0; var half := -1.0; var gone := []; var had := PackedFloat32Array(); var tall := []; var born0 := 0; var tread := false; var most_ms := 0.0
 func _bad(k: String, s: String) -> void: fails += 1; print("FAIL ", k, " ", s)
 func _good(k: String, s: String) -> void: print("PASS ", k, " ", s)
 func _initialize() -> void:
@@ -43,7 +43,6 @@ func _physics_process(dt: float) -> bool:
 		1:
 			peak = maxi(peak, h.held); told.s = maxi(told.get("s", 0), suit); told.h = maxi(told.get("h", 0), hair_)
 			if not told.has("up") and rig.pose.headMat.origin.y > 0.3: told.up = true
-			for i in h.n: tops[i] = maxf(tops.get(i, -99.0), h.now_at[i].y)
 			if told.has("up") and rig.pose.headMat.origin.y < 0.2: phase = 2; start = t; cost = 0; ticks = 0; gone0 = h.let_go
 		2:
 			if ticks == 0 and rig.pose.headMat.origin.y > -0.6: return false      # still falling in
@@ -51,9 +50,9 @@ func _physics_process(dt: float) -> bool:
 			ticks += 1
 			if ticks == 1:
 				var feet := 0
-				for i in h.n: if h.lock[i] < 0 and h.rad[i] > 0.0 and tops.get(i, -99.0) < -0.05: feet += 1      # (a place that never was over the water: her shins were with a small leap, with her jets full they come out too)
-				if told.h < 14 or told.s < 20 or feet > 0: _bad("H2", "hair %d, suit %d, %d of them where she never was out of the water" % [told.h, told.s, feet])
-				else: _good("H2", "hair %d, suit %d, none where she never was out of the water" % [told.h, told.s])
+				for i in h.n: if h.lock[i] < 0 and h.rad[i] > 0.0 and h.now_at[i].y < rig.pose.headMat.origin.y - 1.15: feet += 1
+				if told.h < 14 or told.s < 20 or feet > 0: _bad("H2", "hair %d, suit %d, feet %d" % [told.h, told.s, feet])
+				else: _good("H2", "hair %d, suit %d, none at her feet" % [told.h, told.s])
 			if ticks == 20: _on_her()
 			h._draw_held(); if h.visible and h.shown > h.held: ghosts = maxi(ghosts, h.shown - h.held)
 			if ticks == 1: told.n = h.held; told.ways = h.ways.duplicate(); told.joined = h.joined; had = h.rad.duplicate(); for i in h.n: tall.append(h.now_at[i].y)

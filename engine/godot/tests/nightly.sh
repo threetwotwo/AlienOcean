@@ -65,6 +65,7 @@ suite sun_width env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering
 suite sun_width_fault bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL W1"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sun_width.gd -- --fault
 suite sand_bake "$G" --headless --path . --script res://tests/test_sand_bake.gd
 suite sun_screen env GODOT="$G" bash tests/run_sun_screen.sh
+suite kept_shade env GODOT="$G" bash tests/run_kept_shade.sh
 suite ground_split env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd
 suite ground_split_fault bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL GS7"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd -- --fault cold
 suite clear_sky_surface env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_clear_sky_surface.gd

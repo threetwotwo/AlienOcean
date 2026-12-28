@@ -1,4 +1,4 @@
-// Sea seen from above 0.12.2 (0.12.2, 28 Dec: a wave shows the hull it has climbed; 0.12.1, 23 Dec: near the picture's edge a ripple no longer looks outside the picture; 0.12.0, water and light thread 22 Dec: things under the water are drawn bent, port_view sea_seen, no march; 0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.12.1 (0.12.1, 23 Dec: near the picture's edge a ripple no longer looks outside the picture; 0.12.0, water and light thread 22 Dec: things under the water are drawn bent, port_view sea_seen, no march; 0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -21,6 +21,7 @@ render_mode unshaded, cull_back, world_vertex_coords, fog_disabled, shadows_disa
 #include "res://look/sky_dome.gdshaderinc"
 #define SEA_READ 1.0
 #include "res://look/sea_waves.gdshaderinc"
+#include "res://look/pop_rings.gdshaderinc"
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
 #include "res://look/sea_floor_map.gdshaderinc"
@@ -31,9 +32,6 @@ global uniform vec4 sea_god;            // god rays on, frame mod 8, frames aver
 global uniform vec3 water_sun_air;
 global uniform float water_sun_lux;
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
-#ifdef SEA_TOUCH
-#include "res://look/sea_touch_white.gdshaderinc"
-#endif
 global uniform float water_sky_nits;   // the clear sky as a uniform dome, nits (sky lux / pi)
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 // The water's own colour, seen through the surface (28 Nov, Gary: "unify them, for seamless transitions"): the
@@ -92,17 +90,12 @@ void fragment() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, 0.0, 0.0, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
-#ifdef SEA_TOUCH
-	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec2 tsl = touch_top(wi.xy, tfp).yz; S.xy += tsl;      // what breaks the surface leaves: dents, rings, wakes
-#endif
+	{ vec3 pg = sea_gdt(wi); vec2 ps = pop_slope(pg.xz, length(wi - cam) * 0.0012); S.xy += vec2(ps.x, -ps.y); }      // the rings bubbles leave as they open
 	vec3 V = normalize(cam - wi);                          // toward the eye (island)
 	vec3 N = normalize(vec3(-S.x, -S.y, 1.0));
 	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
-#ifdef SEA_TOUCH
-	touch_foam(fo, wi.xy, tfp);
-#endif
 	N = sea_foam_bump(N, fo.foam, still);
 	N = normalize(N + vec3(0.0, 0.0, 2.0 * clamp((0.05 - dot(N, V)) / 0.05, 0.0, 1.0)));   // open water v144
 	float ci = clamp(dot(N, V), 1e-3, 1.0);
@@ -121,11 +114,7 @@ void fragment() {
 	// trevally into fragments; the waves, glints, caustics and the reflection keep the full slope
 	float eye_over = cam.z - water_y;
 	float nw = sea_view > 0.5 ? sea_n(eye_over) : 1.333;     // as look/port_view bends the things under it (less with the lens at the water)
-	vec3 Nb = mix(vec3(0.0, 0.0, 1.0), N, sea_refract_k);
-#ifdef SEA_TOUCH
-	Nb.xy -= (1.0 - sea_refract_k) * tsl / (1.0 + dot(tsl, tsl));      // a body's own rings bend the floor in full: they are few, large, and that is how one sees them
-#endif
-	vec3 T = refract(-V, normalize(Nb), 1.0 / nw);   // down into the water
+	vec3 T = refract(-V, normalize(mix(vec3(0.0, 0.0, 1.0), N, sea_refract_k)), 1.0 / nw);   // down into the water
 	// 0.12.0 (22 Dec): what lies under the water is already drawn where a level sea's bent light shows it (look/port_view.gdshaderinc, sea_seen), and the
 	// depth holds that light's own way through the water. This pixel holds what its ray meets. What the drawn waves add is their ripples' share: where this
 	// facet's ray ends, looked up where that very spot is drawn. No march (12 steps), no floor map standing in, nothing off the screen but the last ripple
@@ -153,9 +142,6 @@ void fragment() {
 		vec3 ps = sea_isl((INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz) - cam;   // where it is drawn, from the eye
 		ps.z += sea_seen_sink(length(ps.xy), cam.z - water_y);               // (sea_seen draws the far floor that much lower)
 		float D = length(ps); float down = -ps.z / D;
-		// a wave has climbed up a hull, her chest: what stands over the level sea is drawn straight, and the straight way from the wave to it is all water.
-		// (Left out until 28 Dec: the climbed part then showed the empty sea, a flat blue band across the hull.)
-		if (k == 0 && cam.z + ps.z > wet) { th = length(ps + cam - wi); uvh = uv; break; }
 		if (cam.z + ps.z > wet || down < 1e-4) break;       // her head, a rock over the water in front of that spot: the last one stays
 		float way = max(D - (cam.z - water_y) / down, 0.0); // through the water
 		float dz = way * sqrt(1.0 - (1.0 - down * down) / (nw * nw));   // how deep it lies

@@ -76,9 +76,6 @@ const float SEA_LENS_HAIR = 0.0005; // m: the mesh runs straight between its poi
 
 float sea_bends(float over) { return smoothstep(0.0, 1.0, over); }   // how much of the bend an eye so many m over the level sees
 
-#ifdef SEA_TOUCH
-#include "res://look/sea_touch.gdshaderinc"
-#endif
 // the sea mesh vertex: lp = the mesh vertex (island xy, rings centred at 0), cam = island camera, surf = still level.
 // Returns the world point (island) and writes the still-water point.
 vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
@@ -106,9 +103,6 @@ vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
 	}
 	still = X;
 	vec3 world = vec3(X + D.xy, surf + D.z);
-#ifdef SEA_TOUCH
-	world.z += touch_lift(world.xy, cam, de);      // what bodies do to it (look/sea_touch.gdshaderinc)
-#endif
 	vec2 cv = world.xy - cam.xy;
 	// The sea bends down with distance for an eye over it. Under water it runs level: bent, its far side (past 550 m for an eye 0.75 m down) came down below
 	// the horizon and shone through the pass in the reef as a straight blue bar (swimmer views, 23 Dec). Over the first metre above the level it eases in

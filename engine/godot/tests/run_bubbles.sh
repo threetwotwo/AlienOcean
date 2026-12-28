@@ -21,7 +21,4 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_craft_air.g
 if "$G" --headless --path . --script res://tests/test_roof_air.gd -- walls >/dev/null 2>&1; then echo "ROOF AIR PLANTED FAULT NOT CAUGHT"; rc=1; else echo "roof air planted fault caught"; fi
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_held_air.gd > /tmp/held_air.txt 2>&1 || rc=1; grep -E "^(FAIL|PASS)" /tmp/held_air.txt
 for f in lag glue script; do if AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_held_air.gd -- --fault $f >/dev/null 2>&1; then echo "HELD AIR PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "held air planted fault $f caught"; fi; done
-air() { GALLIVM_PERF=no_aos_sampling xvfb-run -a "$G" --path . --rendering-driver vulkan --fixed-fps 60 --script res://tests/test_bubbles_air.gd -- "$@"; }      # seen from over the water: needs a picture
-air > /tmp/bubbles_air.txt 2>&1 || rc=1; grep -E "^(FAIL|PASS)" /tmp/bubbles_air.txt
-for f in straight bare; do if air --fault $f >/dev/null 2>&1; then echo "BUBBLES AIR PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "bubbles air planted fault $f caught"; fi; done
 exit $rc
