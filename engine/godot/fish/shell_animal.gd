@@ -52,6 +52,7 @@ func move_as(kind: String, seed__ := 1, of_body := "") -> bool:
 func carry(by: Transform3D) -> void:
 	if not _set: return
 	global_transform = by * global_transform; _was = by * _was; _vel = by.basis * _vel
+	if ways != null: ways.carried(by)
 	for l in legs: l.at = by * (l.at as Vector3); l.from = by * (l.from as Vector3); l.to = by * (l.to as Vector3)
 	if _net == null: return
 	_net_at = by * _net_at; _net_drawn = by * _net_drawn; _net_way = by.basis * _net_way; _net_seen = by.basis * _net_seen; _net_p = by * _net_p; _net.global_transform = by * _net.global_transform

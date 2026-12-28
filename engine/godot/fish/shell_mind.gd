@@ -7,7 +7,7 @@ extends RefCounted
 var b: ShellAnimal; var ways: ShellWays; var acts := {}; var says := {}      # says: what it does for "her", "rival", "fright", "food"
 var floor_at := func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z)
 var up_at := func(_p: Vector3) -> Vector3: return Vector3.UP
-var home := Vector3.ZERO; var roam := 0.20; var pos := Vector3.ZERO; var high := 0.0; var face := Vector3.FORWARD; var up := Vector3.UP; var vel := Vector3.ZERO; var rise := 0.0
+var home := Vector3.ZERO; var roam := 0.20; var leash := INF; var pos := Vector3.ZERO; var high := 0.0; var face := Vector3.FORWARD; var up := Vector3.UP; var vel := Vector3.ZERO; var rise := 0.0
 var act := ""; var t := 0.0; var long := 1.0; var bl := 0.07; var flips := 0; var flip_t := -1.0; var _side := 1.0; var _turn := 0.0; var _v := 0.0; var _pitch := 0.0; var _rng := RandomNumberGenerator.new(); var _last := ""; var _why := ""; var _pulse := 0.0; var _air := 0.0; var _quiet := 0.0; var _away := Vector3.ZERO; var _bank := 0.0
 var _facing := false; var _swing := 0.0      # its eyes go first; the body follows only when they no longer reach
 var her := Vector3.INF; var her_v := 0.0; var rival := Vector3.INF; var food := Vector3.INF
@@ -89,7 +89,9 @@ func _flip(dt: float, a: Dictionary) -> void:
 	_land(dt)
 
 func _land(dt: float) -> void:
-	var p := pos - up * high * 0.0 + vel * dt; pos = floor_at.call(p); up = up.slerp(up_at.call(pos), 1.0 - exp(-dt * 10.0)).normalized(); face = (face - up * face.dot(up)).normalized(); b.afloat = high > 0.10 * bl
+	var p := pos + vel * dt; var off := p - home; off -= up * off.dot(up)
+	if off.length() > leash: p -= off - off.limit_length(leash); var out := off.normalized(); vel -= out * maxf(vel.dot(out), 0.0)      # (its spot ends here: a ledge, a branch)
+	pos = floor_at.call(p); up = up.slerp(up_at.call(pos), 1.0 - exp(-dt * 10.0)).normalized(); face = (face - up * face.dot(up)).normalized(); b.afloat = high > 0.10 * bl
 	if b.afloat and flip_t < 0.0: ways.todo["swim"] = 1.0
 	elif not acts[act].get("do", {}).has("swim"): ways.todo.erase("swim")
 

@@ -7,6 +7,7 @@ extends RefCounted
 
 const PATH := "res://fish/shell_ways.json"
 static var on := OS.get_environment("AO_SHELL_WAYS") != "0"
+static var in_levels := OS.get_environment("AO_SHELL_WAYS") == "1"      # the levels' own crabs and shrimps move by it: not before Gary has seen it and said yes
 static var _file := {}
 static func file() -> Dictionary:
 	if _file.is_empty(): _file = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -20,6 +21,7 @@ var todo := {}                        # what it is to do now, and how much (0..1
 var k_of := {}                        # ... and how much it does it by now
 var since := {}                       # s: how long each has been going on
 var t := 0.0; var shift := Vector3.ZERO; var tilt := Vector3.ZERO; var curl := 0.0; var fan := 0.0; var row := 0.0; var churn := 0.0; var lash := 0.0; var stalk := [Vector3.ZERO, Vector3.ZERO]; var feel_ := [Vector3.ZERO, Vector3.ZERO]; var net_on := 0.0; var pinch := {}; var net_beat := 0.0
+var _kneel := 0.0; var _stood := Vector3.ZERO
 var room := 0.5                       # how far its belly is off the ground as it stands
 var fold := 0.0                       # eye stalks laid down into their sockets
 var gaze := Vector3(0, 0, -1); var look_at := Vector3.INF; var _hold := [0.0, 0.0]; var _own := [Vector2.ZERO, Vector2.ZERO]; var _next_look := 0.0; var _wander := Vector3.FORWARD
@@ -28,6 +30,11 @@ var works_on := Vector3.INF           # a place it eats at (harlequin: the star)
 var curl_now := 0.0                   # set by a tail flip, past every easing
 var _pick := {}; var _pts := {}; var _rng := RandomNumberGenerator.new(); var _tw := {"n": 0, "at": 0.0, "side": 0}; var _row_ph := 0.0; var _flick := [0.0, 0.0]; var _flick_at := [0.4, 0.9]; var _polyp := [Vector3.ZERO, Vector3.ZERO]; var _thorax := Basis.IDENTITY; var _w := {}
 signal bit(at: Vector3)               # it has picked something up there
+
+## What it stands on has moved (ShellAnimal.carry): the places its hands are at go along
+func carried(by: Transform3D) -> void:
+	for w in _pick: if _pick[w].at != Vector3.INF: _pick[w].at = by * (_pick[w].at as Vector3)
+	if works_on != Vector3.INF: works_on = by * works_on
 
 func _init(b_: ShellAnimal, kind: String, of_body: String, seed_ := 1) -> void:
 	b = b_; rec = file().kinds.get(kind, {}); body = rec.get("body", {}); roles = file().bodies.get(of_body, {}); u = b.unit; o = b.rest.thorax; _rng.seed = seed_ * 7919 + 13; t = _rng.randf() * 50.0; _pts = b._skin_of(); room = 9.0
@@ -55,7 +62,7 @@ func mouth(m := 0.0) -> Vector3: return Vector3(-0.05 * u * m, 0, 0) + 0.5 * (at
 func has(role: String) -> bool: return limb.has(role + "_l")
 func k(what: String) -> float: return k_of.get(what, 0.0)
 func drift(q: float, f := 0.3) -> float: return 0.6 * sin(t * f * TAU + q * 12.9) + 0.4 * sin(t * f * 1.73 * TAU + q * 78.2)
-func _here() -> Transform3D: return b.global_transform * Transform3D(_thorax, b.rest.thorax + shift * u)      # the front part, in the world
+func _here() -> Transform3D: return b.global_transform * Transform3D(_thorax, b.rest.thorax + _stood * u)      # the front part, in the world, as it was last drawn (while a tick adds up its doings, shift is not finished)
 func to_body(w: Vector3) -> Vector3: return _here().affine_inverse() * w
 
 func act(dt: float) -> void:
@@ -164,6 +171,11 @@ func _bone(n: String) -> Vector3: return b.skel.get_bone_global_pose(b.id.thorax
 func _eye_way(j: int) -> Vector3: var n: String = ["eye_l", "eye_r"][j]; return (b.skel.get_bone_global_pose(b.id.thorax).basis.inverse() * b.skel.get_bone_global_pose(b.id[n]).basis * Vector3(roles.get("eye_up", [0, 0.8, -0.6])[0] * (1 - 2 * j), roles.get("eye_up", [0, 0.8, -0.6])[1], roles.get("eye_up", [0, 0.8, -0.6])[2])).normalized()
 
 # ---------------------------------------------------------------- it feeds
+## The ground under w, or, where that is further than the hand goes (skin that falls away, a ledge's end), the nearest to it that it can touch
+func _near(w: Vector3, L: ShellLimb) -> Vector3:
+	var n := b.global_basis.y.normalized(); var root := _here() * L.p[0]; var at_ := b._floor(w, n); var under := b._floor(root, n)
+	for i in 6: if to_body(at_).distance_to(L.p[0]) > 0.88 * L.long + 0.15 * room * u: at_ = b._floor(at_.lerp(under, 0.35), n)
+	return at_
 ## One hand's bite: over to a grain, hold it, take it to the mouth. Returns [where the hand should be, whether it should be there by now]
 func _bite(id_: String, j: int, dt: float, s_all: float, ahead: Vector3) -> Array:
 	var key := "%s%d" % [id_, j]; if not _pick.has(key): _pick[key] = {"t": -0.5 * s_all * j, "at": Vector3.INF, "s": s_all, "wait": 0.0, "n": 0}
@@ -172,7 +184,7 @@ func _bite(id_: String, j: int, dt: float, s_all: float, ahead: Vector3) -> Arra
 	if p.at == Vector3.INF:
 		var m := 1.0 - 2.0 * j
 		if food_at.is_valid(): p.at = food_at.call(j, p.n)
-		else: var w := _here() * (Vector3(-m * ahead.x * _rng.randf_range(0.4, 1.5), 0, -ahead.z * _rng.randf_range(0.85, 1.12)) * u + Vector3(0, mouth().y, mouth().z)); p.at = b._floor(w, b.global_basis.y.normalized())
+		else: var w := _here() * (Vector3(-m * ahead.x * _rng.randf_range(0.4, 1.5), 0, -ahead.z * _rng.randf_range(0.85, 1.12)) * u + Vector3(0, mouth().y, mouth().z)); p.at = _near(w, limb[_hands_for(body.get(id_, {}).get("with", "hand")) + ["_l", "_r"][j]])
 	var f: float = maxf(p.t, 0.0) / p.s; var from := mouth(1.0 - 2.0 * j) + Vector3(0, -0.05, -0.04) * u; var to := to_body(p.at); var go := smoothstep(0.0, 0.30, f) * (1.0 - smoothstep(0.50, 0.78, f)); pinch[j] = maxf(pinch.get(j, 0.0), 0.8 * smoothstep(0.08, 0.25, f) * (1.0 - smoothstep(0.36, 0.42, f)))
 	if f > 0.42 and not p.get("told", false): p.told = true; bit.emit(p.at)
 	if f < 0.1: p.told = false
@@ -181,6 +193,9 @@ func _bite(id_: String, j: int, dt: float, s_all: float, ahead: Vector3) -> Arra
 func _do_pick(q: float, _s: float, dt: float) -> void:
 	var g: Dictionary = body.get("pick", {}); var role := _hands_for(g.get("with", "hand")); _lend(role, q); tilt.x -= float(g.get("bow", 0.12)) * q; shift.y -= 0.05 * q; churn = maxf(churn, q)
 	for j in 2: var r := _bite("pick", j, dt, float(g.get("s", 0.8)), Vector3(float(g.get("wide", 0.22)), 0, float(g.get("ahead", 0.35)))); limb[role + ["_l", "_r"][j]].to(r[0], q, r[1])
+	# it kneels as far as its hands need it: a high shrimp on a round cheek goes lower than on flat sand
+	var over := 0.0; for j in 2: var p: Dictionary = _pick["pick%d" % j]; var L: ShellLimb = limb[role + ["_l", "_r"][j]]; if p.at != Vector3.INF: over = maxf(over, (to_body(p.at).distance_to(L.p[0]) - 0.90 * L.long) / u)
+	_kneel = lerpf(_kneel, clampf(_kneel + over if over > 0.0 else _kneel - 0.03, 0.0, 0.75 * room), 1.0 - exp(-dt * 14.0)); shift.y -= _kneel * q; tilt.x -= 0.10 * _kneel * q
 ## One long claw goes out slowly, feels, taps twice and is pulled back fast, while the other waits
 func _do_probe(q: float, _s: float, dt: float) -> void:
 	churn = maxf(churn, 0.6 * q); var g: Dictionary = body.get("probe", {}); var j := int(floorf(t / float(g.get("s", 2.4)))) % 2; var f := fposmod(t, float(g.get("s", 2.4))) / float(g.get("s", 2.4)); var key := "probe"
@@ -215,7 +230,7 @@ func _do_sway(q: float, _s: float, _dt: float) -> void: var g: Dictionary = body
 # ---------------------------------------------------------------- all of it onto the bones
 func _put(dt: float) -> void:
 	if curl_now > 0.0: tilt.x -= 0.45 * curl_now; for j in 2: feel_[j].x -= 0.4 * curl_now; _arm(j, Vector3((1.0 - 2.0 * j) * 0.15, -0.10, -0.25) * curl_now)      # (in a tail flip everything is swept forward)
-	_thorax = Basis.from_euler(tilt); b.turn("thorax", tilt); _thorax = Basis(b.skel.get_bone_pose_rotation(b.id.thorax)); b.skel.set_bone_pose_position(b.id.thorax, b.rest.thorax - b.rest.root + shift * u)
+	_thorax = Basis.from_euler(tilt); b.turn("thorax", tilt); _thorax = Basis(b.skel.get_bone_pose_rotation(b.id.thorax)); b.skel.set_bone_pose_position(b.id.thorax, b.rest.thorax - b.rest.root + shift * u); _stood = shift
 	for L in limb.values(): if L.leg == null or L.leg.get("lent", false): L.solve(dt)
 	for role in ["hand", "jaw"]:
 		if has(role) and limb[role + "_l"].leg != null and not ["comb", "wipe", "brush", "pick"].any(func(w): return k_of.has(w)): _lend(role, 0.0)

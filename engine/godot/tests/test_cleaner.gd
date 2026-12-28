@@ -34,7 +34,11 @@ func run(who: String) -> void:
 	var sv := Services.new(); var her: Someone = sv.actors.p; var m = n.mind; var c = n.cleaner; var b: ShellAnimal = c.body; var dt := 1.0 / 60.0; var cam: Vector3 = m.hold + Vector3(0, 0, 0)
 	c.body.eye_at = func() -> Vector3: return m.hold + Vector3(0, 0.3, 1.2)      # (posed as from near by, whoever is there)
 	var open_ := 0.0; var slip := []; var off := []; var jump := 0.0; var fast := 0.0; var drift := 0.0; var quick := 0.0; var stand := {}; var last := Vector3.INF; var lasts := -1; var was := Vector3.INF; var lp := Vector3.INF; var secs := 360.0 if who == "alone" else 120.0; var kinds := {}; var t := 0.0; var from := -1.0; var ended := false; var order := true; var let := -1.0; var back := -1.0; var turned := 0.0; var ld := Vector3.ZERO; var steep := 0.0
-	var S = m.Shrimp
+	var S = m.Shrimp; var picks := []
+	if b.ways != null: b.ways.bit.connect(func(at: Vector3) -> void:
+		if c.host < 0: return
+		var gap := INF; for h in ["hand_l", "hand_r"]: gap = minf(gap, (b.ways._here() * (b.ways.limb[h].end as Vector3)).distance_to(at))
+		picks.append([gap, c.skin.frame(c.host, c.hx).affine_inverse() * at, at]))
 	while t < secs:
 		t += dt; her.pos = Vector3(0, 1e4, 0); n._eye = her.pos
 		if who == "alone": her.pos = m.hold + Vector3(0, 0, 8.0)
@@ -71,6 +75,7 @@ func run(who: String) -> void:
 	print("  time spent ", kinds.keys().map(func(k): return "%s %.0f s" % [S.find_key(k), kinds[k]])); slip.sort(); off.sort()
 	if slip.size() > 100: say(slip[-1] < 0.0005 and off[int(off.size() * 0.99)] < 0.001, "K2 a standing foot slips %.2f mm a picture at most, stands %.2f mm off the skin (99 of 100: %.2f), %d looks" % [slip[-1] * 1000.0, off[-1] * 1000.0, off[int(off.size() * 0.99)] * 1000.0, slip.size()])
 	say(jump < 0.002 and fast < 0.5, "K3 the shrimp moves %.2f mm a picture at most on its guest, hops at %.2f m/s at most, leans %.0f degrees off the skin's way out at most" % [jump * 1000.0, fast, steep]); say(drift < 0.02 and quick < 0.03, "K4 its guest drifts %.1f cm at most, %.1f cm/s" % [drift * 100.0, quick * 100.0])
+	if picks.size() > 20: picks.sort_custom(func(x, y): return x[0] < y[0]); say(picks[int(picks.size() * 0.9)][0] < 0.002, "K12 its own hands: %d picks on the fish, a claw within %.1f mm of the place on the skin in 90 of 100 (half: %.1f)" % [picks.size(), picks[int(picks.size() * 0.9)][0] * 1000.0, picks[picks.size() / 2][0] * 1000.0])
 	if who == "calm": say(ended and order, "K7 a calm visitor: it went on at 1.6 m, ended in order when she came to .8 m")
 	if who == "rushed": say(let >= 0.0 and order and back - let < 1.0, "K8 a rush: the shrimp let go as its guest fled, and was on its ledge %.2f s later" % (back - let))
 	say(open_ > 0.6, "K4 its gill covers stand open to %.2f of their reach for the shrimp" % open_)

@@ -15,10 +15,18 @@ const DOING := {"rest": "stands still", "walk": "goes a little way", "back": "ha
 class One:
 	extends RefCounted
 	var d: Dictionary; var body: ShellAnimal; var relief: Drawn.Relief; var rng := RandomNumberGenerator.new()
+	var mind: ShellMind = null      # its own movement (fish/shell_mind.gd), where the level asks for it
 	var home: Vector3; var up: Vector3; var u: Vector3; var w: Vector3; var at := Vector2.ZERO; var goal := Vector2.ZERO; var face := 0.0; var turn := 0.0; var state := "rest"; var wait := 2.0; var pos := Vector3.ZERO
 	func start(q: Dictionary) -> void:
 		d = q; home = Vector3(d.p[0], d.p[1], d.p[2]); up = Vector3(d.up[0], d.up[1], d.up[2]).normalized(); relief = Drawn.Relief.new(d.relief); rng.seed = int(d.seed) * 77 + 5
 		var f := Vector3(d.face[0], d.face[1], d.face[2]); u = (f - up * f.dot(up)).normalized(); w = up.cross(u); pos = relief.at(home).p; wait = rng.randf_range(2.0, 6.0)
+	func own_way(kind: String) -> void:
+		if not ShellWays.in_levels or not body.move_as(kind, int(d.seed)): return
+		mind = ShellMind.new(body, int(d.seed)); mind.roam = maxf(float(d.roam), 0.05); mind.leash = 0.85 * float(d.get("patch", 0.15)); mind.floor_at = func(p: Vector3) -> Vector3: return relief.at(p).p
+		mind.up_at = func(p: Vector3) -> Vector3: return relief.at(p, 0.02).n.slerp(up, 0.5)
+		mind.start(home, u)
+	func live(dt: float, eye: Vector3, speed: float) -> void:
+		mind.her = eye; mind.her_v = speed; mind.step(dt); mind.pose(dt); pos = mind.pos; state = "back" if mind._why == "fright" else "walk" if mind.vel.length() > 0.01 else "rest"
 	func way(a: float) -> Vector3: return u * cos(a) + w * sin(a)
 	## One tick of its mind: eye = hers, speed = how fast she goes
 	func think(dt: float, eye: Vector3, speed: float) -> void:
@@ -51,7 +59,7 @@ func _ready() -> void:
 		if not o.body.dress("", int(q.seed), float(q.get("size", 1.0))): push_warning("Shells: no body for " + String(q.body))
 		o.body.ground = func(p: Vector3, _up: Vector3) -> Vector3: return o.relief.at(p).p
 		o.body.eye_at = func() -> Vector3: return _eye
-		ones.append(o)
+		o.own_way(q.body); ones.append(o)
 
 func plug_tick(dt: float, services) -> void:
 	var t0 := Time.get_ticks_usec(); var a = services.actors.player()
@@ -63,6 +71,7 @@ func plug_tick(dt: float, services) -> void:
 	for o: One in ones:
 		o.body.visible = _eye.distance_to(o.home) < FAR
 		if not o.body.visible or o.body.skel == null: continue
+		if o.mind != null: o.live(dt, _eye, (a.vel as Vector3).length() if a != null else 0.0); continue
 		o.think(dt, _eye, (a.vel as Vector3).length() if a != null else 0.0); o.body.pose(o.pos, o.way(o.face), o.relief.at(o.pos, 0.02).n.slerp(o.up, 0.5), dt)
 	tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; ticks += 1
 

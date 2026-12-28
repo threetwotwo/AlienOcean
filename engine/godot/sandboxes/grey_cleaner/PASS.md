@@ -23,6 +23,7 @@ She near and calm: it goes on, nearer than a body length and a half it ends in g
 | K8 | a rush | the fish flees in 0.2 s, the shrimp lets go in the same tick and is on its ledge within 1 s |
 | K9 | fish against rock while it is cleaned | nothing of it nearer than 1 cm |
 | K10 | cost | under 0.25 ms a tick over the shade alone |
+| K12 | its hands, with AO_SHELL_WAYS=1 (fish/SHELL_WAYS.md) | a claw within 2 mm of the place it picks at, 90 of 100 |
 | K11 | she sees it from her way | the guest at least 120 px of 1920, nothing before head or ledge |
 
 ## State, 28 Dec 07:40Z
