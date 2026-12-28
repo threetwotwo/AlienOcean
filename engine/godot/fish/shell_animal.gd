@@ -74,7 +74,7 @@ func wear(folder: String) -> bool:
 			var m := src.mesh.surface_get_material(0) as BaseMaterial3D; skin.set_shader_parameter("albedo_tex", m.albedo_texture); skin.set_shader_parameter("normal_tex", m.normal_texture)
 			var says: Dictionary = (src.get_meta("extras") as Dictionary).alien_ocean if src.has_meta("extras") else {}; var box: Array = says.get("inside", []); var fl: Array = says.get("flesh", []); var eye: Dictionary = says.get("eye", {})
 			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3]))
-			if fl.size() == 3: skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2]))
+			if fl.size() == 3: skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2])); skin.set_shader_parameter("flesh_k", float(says.get("flesh_k", 0.60)))      # how much flesh there is between the organs
 			if says.has("rough"): skin.set_shader_parameter("roughness", float(says.rough))      # .14 = glazed like china, .35 = bare shell
 			var open_: Dictionary = says.get("clearness", {}); for k in ["rod", "blade"]: if open_.has(k): skin.set_shader_parameter(k + "_k", float(open_[k]))
 			if eye.has("glow"): skin.set_shader_parameter("eye_glow", Color(eye.glow[0], eye.glow[1], eye.glow[2]))
