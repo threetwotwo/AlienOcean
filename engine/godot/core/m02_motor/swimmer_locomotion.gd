@@ -115,6 +115,7 @@ var dive_momentum := 0.0
 var slipstream_timer := 0.0
 var glide_ratio := 0.0
 var input_mag := 0.0
+var asked := 0.0            # 0..1: how far the stick is held in this step, up and down not counted (input_mag: how far she has taken it all up)
 var turn_rate_smooth := 0.0
 var surface_tread_blend := 0.0
 var fall_v := 0.0            # (motion10 r2) m/s, summed and never reset: the speed her weight alone has given her, falling out of the water (all of her takes it alike: the body feels none of it, body_rig's felt acceleration)
@@ -1717,7 +1718,7 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 	var m := Vector2(fwd_h.x * in_fwd + right_h.x * in_right, fwd_h.z * in_fwd + right_h.z * in_right)
 	var ml := m.length()
 	if ml > 1e-4: m /= ml
-	input_mag = lerpf(input_mag, 1.0 if ml > 0.05 else 0.0, exp_k(6.0, sdt))
+	asked = 1.0 if ml > 0.05 else 0.0; input_mag = lerpf(input_mag, asked, exp_k(6.0, sdt))
 	var want_crouch := not shore_is_airborne and in_up < -0.5 and water_depth <= 0.68
 	shore_crouch_blend = lerpf(shore_crouch_blend, 1.0 if want_crouch else 0.0, exp_k(10.5, sdt))
 	if shore_crouch_blend < 0.004: shore_crouch_blend = 0.0
@@ -1930,7 +1931,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 		floor_h = INF; _floor_zone = 0.0; floor_press = 0.0; _floor_rate = 0.0
 	var al := a.length()
 	var has_input := al > 0.05
-	input_mag = lerpf(input_mag, clampf(al, 0.0, 1.0) if has_input else 0.0, exp_k(5.5, sdt))
+	asked = minf(Vector2(in_fwd, in_right).length(), 1.0); input_mag = lerpf(input_mag, clampf(al, 0.0, 1.0) if has_input else 0.0, exp_k(5.5, sdt))
 	if not c.thalassa_exact:
 		# (living hover) leaving resting palms, the fingertips' push comes first: her stroke and kick wait for it (the
 		# reflex lifts the palms on the stick, input_mag above, as they push)

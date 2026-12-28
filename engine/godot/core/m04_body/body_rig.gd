@@ -3221,6 +3221,9 @@ var swim_tide := 0.0             # the hover's sway signal, -1..1 (tests)
 const AS_ELBOW := [Vector3(0.225, -0.443, 0.076), Vector3(0.210, -0.450, 0.073), Vector3(0.194, -0.457, 0.075), Vector3(0.178, -0.458, 0.100), Vector3(0.160, -0.453, 0.143), Vector3(0.156, -0.418, 0.227), Vector3(0.189, -0.318, 0.339), Vector3(0.133, -0.025, 0.482), Vector3(0.119, 0.357, 0.326), Vector3(0.064, 0.469, 0.160), Vector3(0.043, 0.494, 0.075), Vector3(0.032, 0.499, 0.037), Vector3(0.027, 0.500, 0.024), Vector3(0.031, 0.500, 0.027), Vector3(0.052, 0.497, 0.044), Vector3(0.105, 0.483, 0.083), Vector3(0.207, 0.436, 0.136), Vector3(0.344, 0.330, 0.154), Vector3(0.462, 0.166, 0.103), Vector3(0.496, -0.053, 0.054), Vector3(0.417, -0.266, 0.075), Vector3(0.314, -0.382, 0.086), Vector3(0.255, -0.425, 0.082), Vector3(0.234, -0.438, 0.078)]
 const AS_WRIST := [Vector3(0.504, -0.822, 0.242), Vector3(0.480, -0.827, 0.256), Vector3(0.452, -0.812, 0.307), Vector3(0.407, -0.719, 0.458), Vector3(0.302, -0.521, 0.615), Vector3(0.191, -0.236, 0.688), Vector3(0.087, 0.031, 0.679), Vector3(-0.110, 0.404, 0.559), Vector3(-0.135, 0.777, 0.398), Vector3(-0.120, 0.915, 0.285), Vector3(-0.087, 0.966, 0.167), Vector3(-0.081, 0.981, 0.102), Vector3(-0.077, 0.985, 0.078), Vector3(-0.061, 0.986, 0.082), Vector3(-0.014, 0.986, 0.116), Vector3(0.100, 0.970, 0.193), Vector3(0.313, 0.894, 0.302), Vector3(0.608, 0.705, 0.349), Vector3(0.876, 0.398, 0.257), Vector3(0.984, -0.026, 0.154), Vector3(0.861, -0.456, 0.196), Vector3(0.670, -0.701, 0.226), Vector3(0.559, -0.790, 0.232), Vector3(0.520, -0.814, 0.238)]
 const AS_PERIOD := Vector2(2.35, 1.75)             # s: a stroke at 1 m/s .. at her cruise (3.4 m/s)
+var gentle_strokes := OS.get_environment("AO_GIRL_GENTLE") != "0"      # (0: before)
+const AS_ASKS := 0.12                               # of the stick: she wants to swim, however gently (29 Dec 2026: her arms waited for a stick of 0.35 and more: under it she went on at 1.2 m/s with only her feet moving, as if carried)
+const AS_SLOW := Vector3(0.10, 0.9, 2.0)          # asked so gently (of the stick; from 0.30 on no longer) a stroke takes so many seconds longer; she strokes from 0.6 m/s on, at a light stick from this times the stick
 const AS_FAST := Vector2(3.9, 4.5)                 # m/s: over this she glides on her pack
 const AS_IN := 0.45                                # s: the trail hands the arms to the stroke
 const AS_OUT := 0.40                               # s: and takes them back, once the pull is done
@@ -3387,12 +3390,12 @@ var _ps_mid := Vector3.INF                         # her middle, last tick
 var _ps_busy := 0.0                                # her hands or the surface want her: the stroke gives way
 
 ## one step of the stroke's clock: 'want' she is swimming gently now, 'ready' her arms lie in the trail
-func _as_step(want: bool, ready: bool, spd: float, dt: float, lack := 0.0, to_jets := false) -> void:
+func _as_step(want: bool, ready: bool, spd: float, dt: float, lack := 0.0, to_jets := false, gentle := 0.0) -> void:
 	var was := _as_rate; _as_rate = 0.0
 	if _as_w <= 0.0:
 		if not (want and ready): return
 		_as_u = 0.0; _as_n = 0
-	var per := lerpf(AS_PERIOD.x, AS_PERIOD.y, smoothstep(1.0, 3.4, spd)) * (1.0 + 0.07 * sin(float(_as_n) * 2.4))
+	var per := (lerpf(AS_PERIOD.x, AS_PERIOD.y, smoothstep(1.0, 3.4, spd)) + AS_SLOW.y * gentle) * (1.0 + 0.07 * sin(float(_as_n) * 2.4))
 	var done := not want and (_as_u >= (AS_JET.w if to_jets else 0.96) or _as_u < 0.07)     # the hands are at her hips: the trail can have them
 	if done:
 		_as_w = maxf(0.0, _as_w - dt / AS_OUT)
@@ -4920,7 +4923,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var as_fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN
 			var as_clear: float = s.pos.y - as_fy if is_finite(as_fy) else 99.0
 			var as_v: float = s.pace if stroke_drives and _as_w > 0.0 else spd     # (her speed swells and falls with each stroke: her pace decides)
-			var as_can: bool = sf_passive < 0.5 and not (s.jet_lead if s.jets else s.sprinting) and as_v < lerpf(AS_FAST.x, AS_FAST.y, _as_w) + (0.5 * s.jet_n if s.jets else 0.0) and as_v > 0.6 and as_clear > lerpf(AS_CLEAR.y, AS_CLEAR.x, _as_w) and dol_goal > 0.5 and reverse_blend < 0.2 and not _act_live(s) and not (ways_on and turn_heft and _aside(s))
+			var as_soft: float = s.asked if people_swim and gentle_strokes else 1.0      # how far the stick is held now, not how far she has taken it up: a full stick starts her as ever
+			var as_asks: bool = sf_passive < 0.5 or (as_soft > AS_ASKS and as_soft < 0.5 and input_mag > AS_ASKS and absf(BM.wrap_pi(s.yaw - s.att_yaw)) < 0.4)      # (turning round her hands bring her there first)
+			var as_can: bool = as_asks and not (s.jet_lead if s.jets else s.sprinting) and as_v < lerpf(AS_FAST.x, AS_FAST.y, _as_w) + (0.5 * s.jet_n if s.jets else 0.0) and as_v > (minf(0.6, as_soft * AS_SLOW.z) if as_soft > AS_ASKS else 0.6) and as_clear > lerpf(AS_CLEAR.y, AS_CLEAR.x, _as_w) and dol_goal > 0.5 and reverse_blend < 0.2 and not _act_live(s) and not (ways_on and turn_heft and _aside(s))
 			if people_swim and query != null and (as_can or _as_w > 0.0):      # (girl's swim) knees and elbows go wide: between rocks she glides
 				var ps_c: Vector3 = _ps_mid if _ps_mid.distance_to(s.pos) < 1.2 else (s.pos as Vector3)
 				var ps_d := PS_ROOM.y
@@ -4931,7 +4936,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				var ps_to := smoothstep(PS_ROOM.x - 0.12, PS_ROOM.x, ps_d) * smoothstep(AS_CLEAR.x - 0.04, AS_CLEAR.x + 0.08, as_clear)
 				if stroke_drives and bool(s.config.has_surface): ps_to *= 1.0 - smoothstep(0.05, 0.35, s.pos.y - float(s.config.surface_y))     # (leaping out of the water there is nothing to stroke)
 				_ps_room = move_toward(_ps_room, ps_to, dt / (0.42 if ps_to < _ps_room else 1.2))      # (given up at once, taken back slowly: between rocks the nearest one changes all the time)
-			_as_step(as_can, sc_hold.x > 0.85 and _fl.is_empty() and s.tip_time() < 0.0, as_v, dt, s.stroke_lack if stroke_drives else 0.0, s.jet_lead and s.jets)
+			_as_step(as_can, sc_hold.x > 0.85 and _fl.is_empty() and s.tip_time() < 0.0, as_v, dt, s.stroke_lack if stroke_drives else 0.0, s.jet_lead and s.jets, 1.0 - smoothstep(AS_SLOW.x, 0.30, as_soft))
 		_sf_line = clampf(sc_hold.x, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0)))
 		# ---- swim wave4 END
 	# ---- swim wave END (torso)
