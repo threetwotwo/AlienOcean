@@ -176,5 +176,5 @@ void light() { float sun_att = SUN_ATT(wpos);
 	}
 	float r2 = ROUGHNESS * ROUGHNESS; float shin = 2.0 / max(r2 * r2, 1e-3) - 2.0; vec3 h = normalize(LIGHT + VIEW);
 	float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(h, VIEW), 0.0, 1.0), 5.0);
-	SPECULAR_LIGHT += mix(sheen_k, 0.9, step(ROUGHNESS, 0.5)) * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * sun_att * LIGHT_COLOR * corr * caus;
+	SPECULAR_LIGHT += mix(sheen_k, 0.9, 1.0 - smoothstep(0.42, 0.58, ROUGHNESS)) * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * sun_att * LIGHT_COLOR * corr * caus;
 }

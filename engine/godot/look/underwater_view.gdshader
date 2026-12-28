@@ -101,7 +101,7 @@ void fragment() {
 #endif
 		vec3 c = w_c_eye();
 		float z0 = water_y - cam.y;
-		WEye eye; eye.z0 = z0; eye.sun = v_sun; eye.sky = v_sky; eye.lobe = v_lobe; eye.deep_u = v_deep_u;
+		WEye eye; eye.z0 = z0; eye.sun = v_sun; eye.sky = v_sky; eye.lobe = v_lobe; eye.deep_u = v_deep_u * w_sky_side(d);
 		vec3 ph = w_lobe_at(v_lobe, dot(d, water_sun_w));       // the sun's lobe toward the eye along this ray
 		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray
 		// looks into is the water where it goes, not only where the eye is: from the crest out over the drop-off it is the ocean's
@@ -109,7 +109,7 @@ void fragment() {
 		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
 		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
 		float ocean = max(v_eye.z, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz + d.xz * min(L, w_glow_reach()))));
-		eye.deep = ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep;
+		eye.deep = (ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep) * w_sky_side(d);
 		// Is there a floor under this ray? Not when the eye is below the lagoon floor (down a reef wall), nor where the floor map
 		// round the eye holds nothing (open water past the drawn floor); outside the map the lagoon's floor plane is assumed, as
 		// the surface's mirror does (sea_under floor_top). Asked for every ray, so a level or upward ray over open water (one that
@@ -151,7 +151,7 @@ void fragment() {
 			sea = w_sea_share(d, z0, L, none);
 		}
 		vec3 glow = vec3(0.0);
-		if (sea < 1.0) glow = w_glow_from(v_sun, v_sky, d, z0, Lg, ph) * w_silt_glow(Lg);
+		if (sea < 1.0) glow = w_glow_from(v_sun, v_sky * w_sky_side(d), d, z0, Lg, ph) * w_silt_glow(Lg);
 		if (sea > 0.0) glow = mix(glow, w_deep_from(eye, d, Ls, ph) * w_silt_glow(Ls), sea);
 		vec3 shade = vec3(1.0);
 		if (depth > 1e-7 && dot(abs(water_shade_tint - vec3(1.0)), vec3(1.0)) > 1e-4) {
@@ -191,7 +191,7 @@ void fragment() {
 			// toward the far water at the horizon for rays that look down (r2: their own endless glow, cut off at the floor, read darker
 			// than the sand haze round them: a dark band along the horizon)
 			vec3 dh = d.y < 0.0 ? normalize(vec3(d.x, 0.0, d.z)) : d, phh = w_lobe_at(v_lobe, dot(dh, water_sun_w));
-			vec3 far_f = mix(w_glow_from(v_sun, v_sky, dh, z0, 1e4, phh) * w_silt_glow(1e3), w_unified_from(eye, dh, 1e4, phh), uw) * here * water_exposure;
+			vec3 far_f = mix(w_glow_from(v_sun, v_sky * w_sky_side(dh), dh, z0, 1e4, phh) * w_silt_glow(1e3), w_unified_from(eye, dh, 1e4, phh), uw) * here * water_exposure;
 			// r1 (exp 0.32/m) took the orange table's red already at 4 m and turned the near sand cyan: shaped by distance instead,
 			// near forms (< 1.5 m red, < 3 m green/blue) keep their colour
 			vec3 tx = vec3(1.0 - 0.94 * smoothstep(1.5, 9.0, L), vec2(1.0 - 0.5 * smoothstep(3.0, 18.0, L) - 0.25 * smoothstep(18.0, 40.0, L)));
