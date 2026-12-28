@@ -70,3 +70,13 @@ def test_a_horns_colour_climbs_evenly_round_a_bend():      # (read off the neare
     s = np.linspace(.05, .55, 240) * h.length; C = np.stack([np.interp(s, h.S, h.P[:, k]) for k in range(3)], 1); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; b = (h.P[0] + h.P[-1]) / 2 - h.P[len(h.P) // 2]
     for q in (b, -b):
         n = q - (T @ q)[:, None] * T; n /= np.linalg.norm(n, axis=1)[:, None]; t, own = horns.along(C + n * 1.5 * np.interp(s, h.S, h.R)[:, None], [h]); step = np.diff(t[own > 0]); assert step.max() < 2.5 * np.median(step) and (step > 0).mean() > 0.95
+
+
+def test_spots_are_strung_along_a_line_and_on_its_twin():
+    """a bow of spots over the box's roof, from its middle out to one side: its twin on the other. Planted: a line in the middle plane has none."""
+    w = dict(strung=[[[.3, .3, .02], [.5, .3, .12]]], gap=.05, r=.012, vary=0, soft=.002); q = plates.strung(V, F, w); assert np.allclose(q[:, 1], .25) and (q[:, 2] > 0).sum() == (q[:, 2] < 0).sum() == 5
+    s = plates.layer(P, w, V, F, Box); far = np.abs(np.abs(P[:, 2]) - (.02 + (P[:, 0] - .3) * .5)) > .04; assert s.max() > .99 and s[far | (P[:, 1] < .24)].max() == 0
+    assert (plates.strung(V, F, dict(w, strung=[[[.3, .3, 0], [.5, .3, 0]]]))[:, 0] > 0).sum() == 5
+    class Low(Box):
+        sec = staticmethod(lambda x: tuple(np.full_like(np.asarray(x, float), v) for v in (0., .2, .2)))      # (the same skin on a case a fifth lower: the roof stands off it, as a horn's foot does)
+    assert plates.layer(P, w, V, F, Low)[P[:, 1] > .249].max() > .99
