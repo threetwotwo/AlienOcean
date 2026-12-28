@@ -9,6 +9,9 @@ day the milestone was reached.
 - Root: everything the sun lands on gets the sun's colour of the hour and the place's cream (`water_lit_tint`); the rays got a plain white sun at every hour. New `water_sun_hue` (`world_root.gd`), read in `look/god_rays.gdshaderinc` 1.8.0. GOD_RED 0.5: half of the red the eye gives back to things.
 - Strength ("glow_beams", an art gain, nearer to 1 x water's own now): garden 6 to 3.5, Canyons 3 to 2, First Cave 20 to 12. The Coral Trees have none and keep their strength.
 - Tried and left out: a fixed gold (Gary: "Artificial").
+## Into the ship sooner in shallow water (28 Dec, ships thread)
+- What you will see: near the beach, with waves shoving her about, she dives beside the ship and sits about 1.5 s sooner. The ship waits for her while she dives instead of sliding in under her, so she no longer has to swim round it twice.
+- The camera stands lower while she climbs in, so you see her dive under the ship and come up into it; before, you looked at an empty ship for up to two seconds.
 
 ## Fish have no eyelids: the eye and the skin round it move, as on a living fish (28 Dec, faces thread; Gary: "Maybe we should not have eyelids at all", "Let the tissue and eye move around for emoting, more like in real life. Some fish have turret like eyes")
 - What you will see: no fish blinks, squints or frowns any more. Its eye turns in quick small jumps and the soft skin round it goes along; in a turn the eyes hold the view and then jump ahead; when it leans they stay level. A frightened or curious fish's eyes stand out a little, a resting one's lie drawn in, and a hard bite pulls them in.
