@@ -45,6 +45,13 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 - Mouth plates: `swell` (how domed) and `lip` (how high the rim stands); plates that meet to a seam, no open hole between them.
 - The broad body's shade under the sun is five short rods side by side (`_slices` in shell_animal.gd), each as wide as its own skin: one rod threw a pill longer than the crab.
 
+## Legs that lead to the face (0.7, after "Refine the legs too", "Legs should help draw attention to the face")
+- `limbs.*.form` {bow, ridge, furrow} draws a walker's leg piece by piece: narrow where it leaves the body, the thigh a flat blade, arched above and widest past its middle, a short knee piece, a rod that thins, a long nearly straight claw. `bow` = how far each piece arches, `ridge` = the edge along its back, `furrow` = the shallow lane down each side. `high` makes a thin leg deep: thin from the front, a blade from the side. Skin between two pieces (`joint`) nearly as wide as the leg (.95): thinner and every knee becomes a bead.
+- The legs fan out from one place under the chin, so that their lines lead there. Arms wear the face's cream and hold clear of the legs; legs wear their own quiet colour.
+- The coat goes quiet toward the feet and toward the back pairs: bands thinner and paler, dots smaller and duller, but never none. Strongest contrast beside the face.
+- `look_first.py` gives the face's pull over the legs' (aim over 1.9) and the picture as it reads at a glance.
+- A leg pulled nearly straight in one of the acts turns its claw with a jerk (W3 in tests/run_shells.sh): raise its knee until rest length over the two long pieces is under .80 for the middle pairs, .83 for the front.
+
 ## A new species, in this order
 1. One sharp photograph from the side (a crab: from the front, and one from above). Read the outline in its pixels into a record.
 2. `--shape`, then `clay.py --over`: lay the grey body over the photograph and move the record until the outlines meet. No coat before that.

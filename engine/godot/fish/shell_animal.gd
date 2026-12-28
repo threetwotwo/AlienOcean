@@ -190,7 +190,7 @@ func _contact(up: Vector3) -> void:
 	far = far * size * 1.6; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
 	if global_position.distance_to(_net_at) > (0.01 if seen_from < 1.8 else 0.025) or fw.dot(_net_way) < (0.985 if seen_from < 1.8 else 0.94):
 		_net_at = global_position; _net_way = fw; _net_p.clear()
-		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0015)
+		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0002)      # (the shader keeps it before the ground; higher up, a toe stood through its own shade)
 	_net_marks()
 	if _net_at.distance_to(_net_drawn) < 1e-4 and fw.dot(_net_seen) > 0.99995: return
 	_net_drawn = _net_at; _net_seen = fw; _net.global_transform = Transform3D.IDENTITY
@@ -257,8 +257,11 @@ func _rod_list() -> void:
 		for p in own: if p.length_squared() > end.length_squared(): end = p      # its skin's farthest point is where it ends
 		if end.length() < 0.002: continue
 		var ax := end.normalized(); var wide := 0.0
-		for p in own: wide += (p - ax * p.dot(ax)).length()
-		_rods.append([id[b], Vector3.ZERO, end, wide / own.size() * 0.9, 1.0])
+		var tip := 0.0; var n_tip := 0
+		for p in own:
+			var off := (p - ax * p.dot(ax)).length(); wide += off
+			if p.dot(ax) > 0.6 * end.length(): tip += off; n_tip += 1
+		wide /= own.size(); _rods.append([id[b], Vector3.ZERO, end, lerpf(wide, minf(wide, tip / maxi(n_tip, 1)), 0.6) * 0.9, 1.0])      # (a claw runs out to a point: as thick as its root its shadow was a hard dash beside the toe)
 	for h in _solids:
 		if skel.get_bone_name(h[1]) == "tail": continue      # (its blades are rods of their own)
 		if skel.get_bone_name(h[1]) == "thorax" and _slices(h[1], pts["thorax"]): continue
