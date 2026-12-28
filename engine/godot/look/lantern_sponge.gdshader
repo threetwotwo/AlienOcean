@@ -9,7 +9,7 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
-#include "res://look/sun_under.gdshaderinc"
+#include "res://look/sun_screen.gdshaderinc"
 
 uniform vec3 glow_colour = vec3(1.0, 0.37, 0.004);      // deep amber: the picture's curve pales a bright colour, so (1, .47, .07) came out as wheat; this one as gold
 uniform float glow = 1.7;             // in exposed units: 0.18 = middle grey, 1 = white: the same on the screen by day and in the dark

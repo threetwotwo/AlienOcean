@@ -116,7 +116,7 @@ static func _deaf(x: Material) -> String:
 	if x is BaseMaterial3D: return "" if x.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or x.disable_receive_shadows else "StandardMaterial3D"
 	if not x is ShaderMaterial or x.shader == null: return ""
 	var c: String = x.shader.code; if "unshaded" in c or "shadows_disabled" in c or not "shader_type spatial" in c or "SUN_ATT(" in c: return ""
-	for inc in ["creature_light", "plain_body_light"]: if inc in c: return ""
+	for inc in ["creature_light", "plain_body_light", "plain_light"]: if inc in c: return ""
 	return (x.shader.resource_path + String(x.shader.get_meta("made_from", ""))).get_file() if x.shader.resource_path != "" or x.shader.has_meta("made_from") else c.left(60)
 
 static func _bits(f: int) -> int:
