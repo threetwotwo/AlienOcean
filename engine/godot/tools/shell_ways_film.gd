@@ -29,19 +29,40 @@ func _next() -> bool:
 			if c.name == "skin0": c.visibility_range_end = 0.0
 			else: c.visible = false
 	mind = null
-	if a.move_as(kind, int(opt.get("seed", "1")), body): mind = load("res://fish/shell_mind.gd").new(a, int(opt.get("seed", "1"))); mind.roam = float(opt.get("roam", "0.12")); mind.start(Vector3.ZERO, Vector3(-0.35, 0, -1)); if opt.has("act"): mind.long = 0.0
+	if not old and a.move_as(kind, int(opt.get("seed", "1")), body): mind = load("res://fish/shell_mind.gd").new(a, int(opt.get("seed", "1"))); mind.roam = float(opt.get("roam", "0.12")); mind.start(Vector3.ZERO, Vector3(-0.35, 0, -1)); if opt.has("act"): mind.long = 0.0
 	way = SIDES[opt.get("from", "q")].normalized(); far = 0.5 * float(opt.get("wide", "0.22")) / (tan(deg_to_rad(cam.fov * 0.5)) * 16.0 / 9.0); aim = Vector3(0, 0.03, 0); t = 0.0; f = 0; tag = {}
 	DirAccess.make_dir_recursive_absolute(out.path_join(kind)); return true
 
 func _her() -> void:
 	var h: PackedStringArray = String(opt.get("her", "")).split(":", false); var here := h.size() == 2 and t > float(h[0]) and t < float(h[1]); var rush := float(opt.get("rush", "-9")); var d := float(opt.get("near", "0.5")); var p := Vector3(-0.35, 0.10, -1).normalized() * d + Vector3(0, 0.08, 0)
 	mind.her = p if here or (t > rush and t < rush + 0.5) else Vector3.INF; mind.her_v = 3.0 if t > rush and t < rush + 0.5 else 0.2
+## As the game has them today: the walk of blockout/blockout_shells.gd (class One) on a flat floor, the limbs by each body's own script
+var o := {}
+func _today(d: float) -> void:
+	if o.get("of") != a: o = {"of": a, "rng": RandomNumberGenerator.new(), "at": Vector2.ZERO, "goal": Vector2.ZERO, "face": 0.0, "turn": 0.0, "state": "rest", "wait": 2.0}; o.rng.seed = int(opt.get("seed", "1")) * 77 + 5; o.wait = o.rng.randf_range(2.0, 6.0)
+	mind = {"her": Vector3.INF, "her_v": 0.0, "act": ""}; _her(); var u := Vector3(-0.35, 0, -1).normalized(); var w := Vector3.UP.cross(u); var roam := float(opt.get("roam", "0.12")); var side := "crab" in who[at]; var eye: Vector3 = mind.her if mind.her != Vector3.INF else Vector3(0, 0, 99); var pos: Vector3 = u * o.at.x + w * o.at.y; var off := eye.distance_to(pos); var fast: float = mind.her_v; mind = null; o.wait -= d
+	if off < 1.4 and fast > 1.6:
+		if o.state != "back": var y := pos - eye; o.goal = Vector2(y.dot(u), y.dot(w)).normalized() * roam; o.state = "back"
+		o.wait = 5.0
+	elif o.wait > 0.0 and not (o.state == "walk" and o.at.distance_to(o.goal) < 0.004): pass
+	elif o.state == "rest":
+		if off > 0.5: o.state = "walk"; o.goal = Vector2.from_angle(o.rng.randf() * TAU) * roam * sqrt(o.rng.randf()); o.wait = 12.0; o.turn = o.rng.randf_range(-0.7, 0.7)
+	else: o.wait = o.rng.randf_range(2.0, 5.0) if o.state == "back" else o.rng.randf_range(5.0, 16.0); o.state = "rest"
+	if off < 2.2 and o.state != "walk": var e := eye - pos; o.turn = clampf(atan2(e.dot(w), e.dot(u)), -1.1, 1.1)
+	if o.state != "rest":
+		var step: Vector2 = o.goal - o.at; if step.length() > 0.004: o.at += step.limit_length(a.top_speed() * (0.85 if o.state == "back" else 0.45) * d)
+		if o.state == "walk" and not side and step.length() > 0.01: o.turn = step.angle()
+	o.face += clampf(wrapf(o.turn - o.face, -PI, PI), -1.5 * d, 1.5 * d)
+	if o.state == "back": a.feel("fright", 1.0, eye)
+	elif off < 2.2: a.feel("her", clampf((2.2 - off) / 0.8, 0.0, 1.0), eye)
+	else: a.feel("calm")
+	a.pose(u * o.at.x + w * o.at.y, u * cos(o.face) + w * sin(o.face), Vector3.UP, d)
 func _tick(d: float) -> void:
 	t += d
 	if mind != null:
 		_her(); if opt.has("act") and mind.t >= mind.long - d and mind.flip_t < 0.0: mind._next(opt.act)
 		mind.step(d); mind.pose(d)
-	else: a.pose(Vector3.ZERO, Vector3(-0.35, 0, -1), Vector3.UP, d)
+	else: _today(d)
 	if a._net != null: a._net.visible = false
 
 func _process(_d: float) -> bool:
@@ -53,6 +74,6 @@ func _process(_d: float) -> bool:
 		aim = a.global_position + Vector3(0, 0.03, 0)
 	var n := ceili(dt * 47.0)
 	for k in n: _tick(dt / n)
-	f += 1; if mind != null: tag["%.2f" % ((f - 3) * dt)] = mind.act
-	if not opt.has("still"): aim = aim.lerp(a.global_position + Vector3(0, 0.03, 0), 1.0 - exp(-dt * 4.0))
+	f += 1; if mind != null: tag["%05.2f" % ((f - 3) * dt)] = mind.act
+	if not opt.has("still"): aim = aim.lerp(a.global_position + Vector3(0, 0.03, 0), 1.0 - exp(-dt * float(opt.get("follow", "1.2"))))
 	cam.look_at_from_position(aim + way * far, aim, Vector3.UP); return false

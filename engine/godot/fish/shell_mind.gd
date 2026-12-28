@@ -73,14 +73,14 @@ func step(dt: float) -> void:
 	if a.has("air"):      # it swims: up from the ground, at its own height, and down again at the end
 		var left := long - t; var h := _air * smoothstep(0.0, 0.9, t) * smoothstep(0.0, 1.1, left) + (0.10 * bl * sin(TAU * t * 0.45) if a.has("bob") else 0.0) * smoothstep(0.5, 1.2, t) * smoothstep(0.4, 1.4, left); rise = (maxf(h, 0.0) - high) / maxf(dt, 1e-4); high = maxf(h, 0.0)
 		if a.has("dance"): var g: Dictionary = ways.body.get("sway", {}); var w := TAU * float(g.get("hz", 0.9)) * ways.t; vel += _right() * cos(w) * w / maxf(ways.t, 1e-3) * float(g.get("side", 0.16)) * bl * smoothstep(0.6, 1.4, t) * smoothstep(0.5, 1.3, left) * (1.0 - exp(-dt / float(a.get("up", 0.14))))
-		_pitch = lerpf(_pitch, clampf(float(a.get("nose", 0.0)) * PI / 180.0 + 0.5 * atan2(rise, vel.length() + 0.5 * bl), -0.22, 0.9), 1.0 - exp(-dt * 6.0))
+		_pitch = lerpf(_pitch, clampf(float(a.get("nose", 0.0)) * PI / 180.0 + 0.5 * atan2(rise, vel.length() + 0.5 * bl), -0.22, 0.42), 1.0 - exp(-dt * 6.0))
 	else: high = maxf(high - 1.4 * bl * dt, 0.0); _pitch = lerpf(_pitch, 0.0, 1.0 - exp(-dt * 8.0))
 	_land(dt)
 
 func _flip(dt: float, a: Dictionary) -> void:
-	flip_t += dt; var one := 0.30 * (bl / 0.07) ** 0.5; var clap := 0.075; var f := flip_t
-	ways.curl_now = smoothstep(0.0, clap, f) * (1.0 - smoothstep(clap + 0.05, one, f))
-	if f - dt < clap * 0.5 and f >= clap * 0.5: vel = _away * float(a.get("push", 8.0)) * bl; rise = 3.2 * bl * (1.0 if high < 1.5 * bl else 0.3); if high < 1.2 * bl: blew.emit(pos, -_away, clampf(1.0 - high / (1.2 * bl), 0.2, 1.0))
+	flip_t += dt; var one := 0.36 * (bl / 0.07) ** 0.5; var clap := 0.075; var f := flip_t
+	ways.curl_now = smoothstep(0.0, clap, f) * (1.0 - smoothstep(clap + 0.09, one, f))
+	if f - dt < clap * 0.5 and f >= clap * 0.5: vel = _away * float(a.get("push", 8.0)) * bl; rise = 2.2 * bl * (1.0 if high < 1.5 * bl else 0.3); if high < 1.2 * bl: blew.emit(pos, -_away, clampf(1.0 - high / (1.2 * bl), 0.2, 1.0))
 	vel *= exp(-dt / 0.16); rise = maxf(rise - dt * 14.0 * bl, -2.0 * bl); high = maxf(high + rise * dt, 0.0); _pitch = lerpf(_pitch, -0.35 * ways.curl_now, 1.0 - exp(-dt * 20.0))
 	if f >= one:
 		flips -= 1; if flips > 0: flip_t = 0.0; _away = _away.rotated(up, _rng.randf_range(-0.5, 0.5))

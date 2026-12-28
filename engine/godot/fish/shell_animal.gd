@@ -221,7 +221,7 @@ func _step(up: Vector3, dt: float) -> void:
 			elif off.length() > float(gait.reach) * u * 2.2: l.from = l.at; l.k = 0.0; foot_left.emit(l.at, int(l.ix))
 		if l.k < 1.0:
 			l.k = minf(l.k + dt / float(gait.step_s), 1.0); l.to = _floor(home + _vel * float(gait.step_s) * (1.0 - l.k) + _vel.limit_length(top_speed()).normalized() * float(gait.reach) * u * 0.55 * _walk ** 0.5, up)      # it lands ahead of its place, so that it stands as long before it as behind
-			var s: float = l.k * l.k * (3.0 - 2.0 * l.k); l.at = (l.from as Vector3).lerp(l.to, s) + up * sin(PI * minf(l.k * 1.05, 1.0)) * float(gait.lift) * u
+			var s: float = l.k * l.k * (3.0 - 2.0 * l.k); l.at = (l.from as Vector3).lerp(l.to, s) + up * sin(PI * minf(l.k * 1.05, 1.0)) ** (1.0 if ways == null else 1.6) * float(gait.lift) * u
 			var g := _floor(l.at, up); if (l.at - g).dot(up) < 0.0: l.at = g      # over a bump, not through it
 			if l.k >= 1.0: foot_landed.emit(l.at, up, clampf(0.35 + 0.65 * _walk, 0.0, 1.0), int(l.ix))
 
