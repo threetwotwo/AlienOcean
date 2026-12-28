@@ -45,7 +45,7 @@ const REASONS := {
 	"effort": {"mood": "wary", "hold": 4.0, "weight": 0.5, "act": "cough", "stare": false, "face": {STAND: -0.5}}, "ask": {"mood": "curious", "hold": 2.5, "act": "shake"}, "clean": {"mood": "content", "hold": 3.0, "open": Vector2(0.8, 0.7), "stare": false, "face": {SCULL: 0.6}},
 	"tended": {"mood": "content", "hold": 7.0, "open": Vector2(0.85, 0.8), "stare": false, "act": "offer", "face": {SCULL: 0.6}},      # its cleaner has just begun at a new place
 }
-const OPENS := 7.0        # DEFAULT, ESTIMATE (1/s): a mouth and covers held open for a cleaner go there and back on a spring this quick, as the jaw does for a mood (FACE): half way in a quarter of a second, open in one (to 28 Dec: whole in one picture, and shut in one if let go early)
+const OPENS := Vector2(3.0, 6.0)      # DEFAULT, ESTIMATE (1/s): a mouth and covers held open for a cleaner open on a spring this quick, and shut on the second: half open in .6 s, open in a good second and a half (Gary, 28 Dec: "Open slower", on 7 a second; before that: whole in one picture, and shut in one if let go early)
 const OPENS_OUT := 0.7    # DEFAULT, ESTIMATE (s): the mouth begins to shut this long before the feeling goes, so its contentment still shows on a mouth that is shut. (Under what is left when a cleaner's guest is asked again: clean.gd every 2.2 s, for 3)
 const STYLE := 0.6        # DEFAULT: between a real fish (0) and a drawn one (1)
 const PUSHED := [COVER, SIDE, SPINY, SOFT, BELLY, TAIL, ROLL]      # what style pushes: never speed, never the mouth's limits
@@ -130,7 +130,7 @@ func step(head, dt: float) -> void:
 			var to := goal[c] if age >= wait[c] * late else was[c]; var w := pace[c] * ease
 			var u := (v[c] + w * w * dt * (to - x[c])) / (1.0 + 2.0 * w * dt + w * w * dt * dt); v[c] = u; x[c] += u * dt
 		if not stay: for c in N: off = maxf(off, absf(x[c] - calm_[c]) * fine[c])      # (is it calm again?)
-		var u2: Vector2 = (o.held_v + OPENS * OPENS * dt * ((o.open if o.left > OPENS_OUT else Vector2.ZERO) - o.held)) / (1.0 + 2.0 * OPENS * dt + OPENS * OPENS * dt * dt); o.held_v = u2; o.held += u2 * dt; off = maxf(off, maxf(o.held.x, o.held.y))
+		var op2: Vector2 = o.open if o.left > OPENS_OUT else Vector2.ZERO; var w2 := OPENS.x if op2.x > o.held.x else OPENS.y; var u2: Vector2 = (o.held_v + w2 * w2 * dt * (op2 - o.held)) / (1.0 + 2.0 * w2 * dt + w2 * w2 * dt * dt); o.held_v = u2; o.held += u2 * dt; off = maxf(off, maxf(o.held.x, o.held.y))
 		_x[i] = x; _v[i] = v
 		if o.act != "":
 			o.t += dt

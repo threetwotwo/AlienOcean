@@ -861,9 +861,9 @@ func _run() -> void:
 		for why in ["clean", "tended"]: for then in ["", "again", "calm", "fright"]:
 			var h = HM5.new(ex5, 1); h.hold_acts(); h.breathes({"jaw": 0.0, "throat": 0.0, "cover": 0.0}); var was48: Color = h.now(0); h.show(0, why, 1.0); var most48 := 0.0
 			for f in 60 * 20:
-				if f == 60 and then == "again": h.show(0, "clean", 0.5)
-				if f == 60 and then == "calm": h.calm(0)
-				if f == 60 and then == "fright": h.mood.show(h, 0, "fright")
+				if f == 120 and then == "again": h.show(0, "clean", 0.5)
+				if f == 120 and then == "calm": h.calm(0)
+				if f == 120 and then == "fright": h.mood.show(h, 0, "fright")
 				h.advance(1.0 / 60.0); var c48: Color = h.now(0); most48 = maxf(most48, c48.r)
 				if h.doing(0) == "": for k in 3: held48 = maxf(held48, absf(c48[k] - was48[k]))      # (a clip of its own, the start's, has its own pace)
 				was48 = c48
