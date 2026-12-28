@@ -169,6 +169,7 @@ func _even(g: Group, q: PackedVector3Array, start: float) -> void:
 func _at(g: Group, s: float) -> Vector3: var u := fposmod(s, g.length) / g.step; var k := mini(int(u), N - 1); return g.pts[k].lerp(g.pts[k + 1], u - k)
 
 ## ---- what they do ----
+var _n := 0
 func plug_tick(dt: float, services) -> void:   # services null: a stage with nobody in it (tools/keyframe_stage.gd), by day
 	if not ON: return
 	if _made < groups.size():                 # one a tick: a few ms each
@@ -177,9 +178,10 @@ func plug_tick(dt: float, services) -> void:   # services null: a stage with nob
 		return
 	var a = services.actors.player() if services != null else null; _her = a.pos if a != null else null; _her_v = a.vel if a != null else Vector3.ZERO
 	if services != null: _lux = float(services.world_root.state.get("total", 1e4))
+	_n += 1
 	for g: Group in groups:
-		var half := 0.5 * float(g.rec.get("long", 5.0)); g.mid = _at(g, g.s - half); var want := g.cruise; g.near = 1e6
-		if _her != null: for q in 3: g.near = minf(g.near, (_at(g, g.s - half * q) as Vector3).distance_to(_her) - g.out_m)      # to the outside of the group, not to its middle line
+		var half := 0.5 * float(g.rec.get("long", 5.0)); g.mid = _at(g, g.s - half); var want := g.cruise; var due := (_n + g.row) % 4 == 0; if due or _her == null: g.near = 1e6      # (a school of the distance looks round fifteen times a second)
+		if _her != null and due: for q in 3: g.near = minf(g.near, (_at(g, g.s - half * q) as Vector3).distance_to(_her) - g.out_m)      # to the outside of the group, not to its middle line
 		if g.near < g.shy and _her != null:
 			var ahead := 1e6; var back := 1e6; var h: Vector3 = _her + _her_v * 1.5      # off along its round, whichever way leads from where she is going
 			for q in 3: ahead = minf(ahead, _at(g, g.s - half * q + 9.0 * g.way).distance_to(h)); back = minf(back, _at(g, g.s - half * q - 9.0 * g.way).distance_to(h))
