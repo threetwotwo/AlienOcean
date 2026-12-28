@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): the three sleeping sharks live on while the hour stands still
+- What you will see in the First Cave: they start when you have come near, not before; a sleeper twitches or yawns, about every two minutes one rises, swims a round, short or long, and lies down again, and now and then the whole heap moves to its other beds. It goes on for as long as you stay.
+- `core/m35_lives/heap.gd` 0.3.0: `fidget_s`, `moves`, `more_laps`, `waits_m`; the night is as it was. `sandboxes/cave_noon`: the hour is held at 12:36. Why: Gary's rule that the world's clock moves only with the story or her sleep. Checks: tests/run_cave_noon.sh, now thirteen (an hour of play in N13).
 ## 0.6.0-dev (28 Dec 2026, ecosystem thread): a shrimp that cleans fish
 - What you will see: nothing in the game until Gary says yes; so far in a test copy of the calm garden (`sandboxes/grey_cleaner`). A small clear shrimp on a coral under the pink table calls; a squirrelfish comes, hangs still and opens mouth and gill covers; the shrimp leaps over, walks about its face and picks; the fish leans in and its eye follows; then the shrimp leaps home and the next one comes. 42 guests an hour, no two visits alike.
 - `core/m35_lives/clean.gd` the act, engine free; `blockout/blockout_cleaner.gd` stands it in a level (record key "cleaner"); `tools/blockout/cleaner_place.gd` finds the ledge, `cleaner_shot.gd` takes a quick picture. Pass numbers: `sandboxes/grey_cleaner/PASS.md`.
