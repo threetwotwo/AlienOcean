@@ -10,6 +10,25 @@
 - `look/cabin_finish.gdshaderinc`: wood with long grain, knit, calmer cloth and hide.
 - Near model 106,000 triangles (78,000): the cabin has 46,000 of them. The next ones 36,000 and 14,000.
 
+## 0.6.0-dev (28 Dec 2026, sand thread): sand that keeps marks (Gary's card: "Yes, put it in")
+- What you will see: her hand, her feet and a crab's toes press into the sand, with a rim and a puff; the marks settle and heal slowly. `AO_SAND_MARKS=0` = as before: no node, no program, no line runs.
+- `adapters/godot/sand_marks.gd` + `look/sand_marks_step.gdshader`: tiles of 0.6 m, cells of 2.5 mm, worked out on the graphics card only in the box that moves; sand goes in whole grains of 1/64 mm, or 16 bit pictures round thin flows away (3.7 % lost, now about 1 %). `look/ground_surface.gdshader` has the drawing between `#ifdef SAND_MARKS`, in no other program.
+- `adapters/godot/sand_touch.gd` (who touches), `sand_plug.gd` (joins every place's sand by itself), `sand_back.gd` + `sand_fall.gd` + `look/sand_load*` (sand that lies on an animal, slides off, falls as grains and lies on the ground again), `blockout/blockout_ray.gd` (a grey ray that buries itself and bursts out; a stand-in, in no place yet).
+- `look/bubble.gdshader` kind 3.5: a puff from a touch, brighter on top and darker under than the sand it hangs over. Kind 3 is as it was.
+- Test `tests/test_sand_marks.gd` (12 checks, `--fault`), tools `sand_lab.gd`, `sand_film.gd`, `sand_in_game.gd`. Weighed, not timed on the Mac: the sand's own program 3 % heavier where there are marks.
+## 0.6.0-dev (28 Dec 2026, garden picture thread): one sunlit group in each view of the calm garden
+- What you will see and why: the project's CHANGELOG.md. Only `sandboxes/calm_garden/profile.json` "sun" "places" changed (16 before, 16 after); each now says in "what" what it is there for. A group of corals leads its view when it lies within 14 m of her, its neighbour is in shade ("sunny" below 0) and no wide sunny circle covers the hill behind it.
+
+## 0.6.0-dev (28 Dec 2026, feeding thread): each fish eats in its own way
+- What you will see and why: the project's CHANGELOG.md. Pass numbers and sources: `fish/EATS.md`.
+- `fish/eats.gd`, `fish/sand_cloud.gd`, `gaits.json` (`eats`, acts with `ground`), `journey.gd` (to_ground, to_wall), `school_sim.gd` (what lies under the mouth; `guard` turns a calm fish no faster than it ever turns), `tests/test_eats.gd`, `tools/fish_eats.gd` (films; `DRY=1` says it all without a picture in 15 s).
+## 0.6.0-dev (28 Dec 2026, water and light thread): bright light keeps its steps and its colour
+- Gary, 28 Dec: "In some scenes/conditions the light is blown out". What you will see: sunlit sand in the Canyons and at the Coral Trees shows its ripples and its cream again, rock in the sun its form, her suit its yellow. Shade and middle tones are as they were.
+- Measured: up to 23 % of the picture burnt to white on the way into the Canyons, 12 % in the crack at noon (7 % at 14:36), under .5 % in the garden. On his own picture the parked small ship's lamps had done it (mended in PR 849).
+- Root: the look's film (`look/agx_post.glsl` look_film) had a shoulder half a stop wide. With the stops and contrast the deep places ask of it (2.3 and 1.6) all that is brighter than middle grey ended at one white.
+- Now every stop from half white up to FILM_TOP (4.8 stops over middle grey) takes an equal step, worked out from each place's own stops and contrast (`adapters/godot/agx_effect.gd` film_softness), partly by the brightest layer alone, so cream stays cream. One place for all lights that wear the film; `AO_FILM_ROOM=0` = before.
+- Second root: the eye stayed set for the deep floor when she came up onto shallow, brighter sand (the Canyons' bowl, 9 m down, burnt 27 %). A level's light may now say how deep the sand lies its stops were set for (`"ev_sand"`, metres; Canyons 20, Coral Trees 21); over shallower ground the eye closes by what the sun gained (`world_root.gd` rise_stops). Left out = as before (lagoon, garden). Check LF10 in `tests/test_lagoon_finish.gd`.
+- `tests/test_film_room.gd` (new, 5 s, in the nightly run) puts the film itself to every light in `world_dress/light`, rooms included; the old shoulder fails it. `tools/blockout/level_stills.gd`: a look may name its "hour", and "as": "png".
 ## 0.6.0-dev (28 Dec 2026, speed thread): what Atlas sees has no light shafts, so his eye may stay open
 - What you will see: his small picture has no sun rays in it. Hers is unchanged, and never dearer while his eye is open (it was: her haze took 1.75 times the work for as long as he looked).
 - For his own display in the cockpit (Gary, 28 Dec: "Also one more display for Atlas camera feed"). `OwnShafts` and its second programs are gone; `god_sum_view` gives a small picture from another eye no shafts. Test: test_sea_programs.gd SP3.
