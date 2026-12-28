@@ -29,7 +29,7 @@ func _initialize() -> void:
 func _beside(q: Dictionary, c: Image, y: Image, skin: Dictionary, off: float) -> float:
 	var n := 0; var far := 0; var r := RandomNumberGenerator.new(); r.seed = 5
 	while n < 3000:
-		var i := r.randi_range(0, c.get_width() - 1); var j := r.randi_range(0, c.get_height() - 1); if c.get_pixel(i, j).a < 0.93: continue
+		var i := r.randi_range(0, c.get_width() - 1); var j := r.randi_range(0, c.get_height() - 1); if absf(q.reach - c.get_pixel(i, j).a * (q.reach + 0.10)) > 0.03: continue      # (0.10: crust_map.py IN)
 		n += 1; var p := Vector2(q.at[0] + (i + 0.5) * q.size[0] / c.get_width() + off, -q.at[1] + (j + 0.5) * q.size[1] / c.get_height()); var h := y.get_pixel(i, j); var lo := lerpf(q.y[0], q.y[1], h.r) - NEAR; var hi := lerpf(q.y[0], q.y[1], h.g) + NEAR; var ok := false
 		for a in range(-1, 2):
 			for b in range(-1, 2):

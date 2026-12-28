@@ -38,7 +38,7 @@ func _process(_d: float) -> bool:
 	var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(go)); DirAccess.remove_absolute(go); tag = "_" + String(q.get("tag", "")); todo = q.get("only", views.keys())
 	for f in ["coral_tree_noise", "crust", "giant_coral"]: load("res://look/%s.gdshaderinc" % f).code = FileAccess.get_file_as_string("res://look/%s.gdshaderinc" % f)
 	for m: ShaderMaterial in skins + [forest._giant()]:
-		m.shader.code = FileAccess.get_file_as_string(m.shader.resource_path)
+		m.shader.code = FileAccess.get_file_as_string("res://look/rock_surface.gdshader").replace("shader_type spatial;", "shader_type spatial;\n#define CRUST") if "#define CRUST" in m.shader.code else FileAccess.get_file_as_string(m.shader.resource_path)
 		if q.has("crust"): load("res://blockout/blockout_level.gd")._crust(m, q.crust)
 		for k: String in q.get("set", {}): m.set_shader_parameter(k, q.set[k])
 	if q.has("hour"): wr.hours = float(q.hour)

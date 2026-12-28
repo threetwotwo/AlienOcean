@@ -13,6 +13,7 @@ class Ear extends Logger:      # Godot says it in its log alone
 		if "Too many varyings" in t: full += 1
 		elif kind == Logger.ERROR_TYPE_SHADER and other == "": other = t
 
+const OWN := {"rock with crust": ["res://look/rock_surface.gdshader", "CRUST"], "rock with holes": ["res://look/rock_surface.gdshader", "WIDE_HOLES"]}      # programs the game makes out of a shader by a define (blockout/blockout_level.gd)
 var ear := Ear.new(); var box := MeshInstance3D.new(); var kept := []; var fails := 0
 
 func check(name: String, ok: bool, detail: String) -> void:
@@ -44,8 +45,8 @@ func _made(n: int) -> String:
 
 func _run() -> void:
 	OS.add_logger(ear); box.mesh = BoxMesh.new(); root.add_child(box); var all := []; _list("res://", all); var n := 0; var over := []; var broken := []
-	for p: String in all:
-		var code: String = (load(p) as Shader).code
+	for p: String in all + OWN.keys():
+		var code: String = (load(p) as Shader).code if not OWN.has(p) else (load(OWN[p][0]) as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define " + OWN[p][1])
 		if not RegEx.create_from_string("shader_type\\s+spatial").search(code): continue
 		var x := _one_more(code); if x == "": continue
 		n += 1

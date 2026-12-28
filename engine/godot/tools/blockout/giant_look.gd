@@ -98,7 +98,7 @@ func _coral(t: Dictionary) -> void:
 	if t.has("rocks"):
 		if t.rocks.get("shader", false):      # "rocks": {"shader": true}: read look/rock_surface.gdshader and the crust on it again
 			for f in ["coral_tree_noise", "crust", "giant_coral"]: load("res://look/%s.gdshaderinc" % f).code = FileAccess.get_file_as_string("res://look/%s.gdshaderinc" % f)
-			var sh: Shader = load("res://look/rock_surface.gdshader"); sh.code = FileAccess.get_file_as_string("res://look/rock_surface.gdshader"); t.rocks.erase("shader")
+			t.rocks.erase("shader"); _again(g, {})
 			if g.level.get("forest") != null: var gs: Shader = g.level.forest._giant().shader; gs.code = FileAccess.get_file_as_string(gs.resource_path)
 		if t.rocks.has("crust") and g.level.get("forest") != null: load("res://blockout/blockout_level.gd")._crust(g.level.forest._giant(), t.rocks.crust)
 		_stone(g, t.rocks, {})
@@ -119,10 +119,15 @@ func _coral(t: Dictionary) -> void:
 		for b in fs._beds: for mi in b.draw: mi.queue_free()
 		fs._beds.clear(); fs._bed = 0; var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(q.life)).forest; fs._plant(rec.life, String(rec.dir).path_join("life.res"), LagoonWaterField.SURFACE_Y, float(rec.get("skin", 0.0)))
 
+func _again(at: Node, done: Dictionary) -> void:      # the stones that carry a crust read their shader's text again
+	if at is MeshInstance3D and at.material_override is ShaderMaterial and "#define CRUST" in at.material_override.shader.code and not done.has(at.material_override.shader):
+		done[at.material_override.shader] = true; at.material_override.shader.code = FileAccess.get_file_as_string("res://look/rock_surface.gdshader").replace("shader_type spatial;", "shader_type spatial;\n#define CRUST")
+	for c in at.get_children(): _again(c, done)
+
 func _stone(at: Node, set: Dictionary, done: Dictionary) -> void:
 	if at is MeshInstance3D and at.mesh != null:
 		for m in [at.material_override] + range(at.mesh.get_surface_count()).map(func(i: int): return at.get_active_material(i)):
-			if m is ShaderMaterial and not done.has(m) and m.shader.resource_path.ends_with("rock_surface.gdshader") and float(m.get_shader_parameter("wide_k") if m.get_shader_parameter("wide_k") != null else 0.0) > 0.5:
+			if m is ShaderMaterial and not done.has(m) and (m.shader.resource_path.ends_with("rock_surface.gdshader") or "#define CRUST" in m.shader.code) and float(m.get_shader_parameter("wide_k") if m.get_shader_parameter("wide_k") != null else 0.0) > 0.5:
 				done[m] = true
 				for k: String in set:
 					if k == "crust": load("res://blockout/blockout_level.gd")._crust(m, set[k])

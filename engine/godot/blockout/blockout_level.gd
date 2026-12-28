@@ -235,7 +235,8 @@ static func _crust(mat: ShaderMaterial, q: Dictionary) -> void:
 static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> Array[ShaderMaterial]:
 	var mat := Kit._skin("rock"); var c := DressCell.new(); var stone := String(q.get("stone", q.dir)); mat.set_shader_parameter("wide_c", c._image_tex(stone.path_join("stone_c.png"))); mat.set_shader_parameter("wide_n", c._image_tex(stone.path_join("stone_n.png"), true))      # "stone": the folder of another place whose stone it shares
 	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); mat.set_shader_parameter("hue_k", float(q.get("hue", 1.0)))
-	if q.has("crust"): _crust(mat, q.crust)      # before the copies for "other" are made
+	if q.has("crust"):      # (before the copies for "other" are made; a program of its own, so no other rock carries it)
+		var sh := Shader.new(); sh.code = mat.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CRUST"); mat.shader = sh; _crust(mat, q.crust)
 	var other := []      # "other": [{"begins": "cave", "stone": "pores", "tile": 3.0, "hue": 1.0}]: parts whose names begin so wear another tile of the same folder (<stone>_c.png, <stone>_n.png), on their sides and tops
 	for o: Dictionary in q.get("other", []):
 		var m: ShaderMaterial = mat.duplicate(); var own := c._image_tex(stone.path_join(o.stone + "_c.png")); m.set_shader_parameter("wide_c", own); m.set_shader_parameter("wide_top", own); m.set_shader_parameter("wide_top_own", 1.0); m.set_shader_parameter("wide_n", c._image_tex(stone.path_join(o.stone + "_n.png"), true))
