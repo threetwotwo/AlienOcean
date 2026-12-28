@@ -119,7 +119,8 @@ func _lid(dt: float) -> void:
 		if l._sun.visible: for q: Camera3D in root.find_children("*", "Camera3D", true, false): if q != l._cam and q.cull_mask & l._sun.layers: st.lit = String(q.name)
 		if l.k > 0.0: st.wide = maxf(st.get("wide", 0.0), l._cam.fov); st.nigh = minf(st.get("nigh", 9.0), l._cam.near); st.long = minf(st.get("long", 99.0), l._cam.fov)
 		if a.perch == "sits" and a.mind.sees != null and a.mind.gaze == "find":
-			var d: Vector3 = (p.at as Transform3D).basis.inverse() * (a.mind.sees - a.flight.pos); st.steep = maxf(st.get("steep", -90.0), rad_to_deg(atan2(-d.y, Vector2(d.x, d.z).length())))
+			var d: Vector3 = (p.at as Transform3D).basis.inverse() * (a.mind.sees - a.flight.pos); var free: Array = p.free; var k := fposmod(atan2(-d.x, -d.z), TAU) / TAU * free.size(); var i := int(k); var down := rad_to_deg(atan2(-d.y, Vector2(d.x, d.z).length()))
+			st.steep = maxf(st.get("steep", -90.0), down); st.roof = minf(st.get("roof", 90.0), lerpf(free[i % free.size()], free[(i + 1) % free.size()], k - i) - down)      # (the roof hides more ahead than over the stern's corners)
 		if l.k > 0.9 and a.mind.sees != null and a.mind.gaze == "find": st.seen = st.get("seen", 0.0) + dt; st.good = st.get("good", 0.0) + dt * float((-l._cam.global_basis.z).angle_to(a.mind.sees - l._cam.global_position) < 0.21)
 		if l.k > 0.0: st.on = st.get("on", 0.0) + dt; st.longest = maxf(st.get("longest", 0.0), l._open)
 		elif l._sun.visible or l._vp.render_target_update_mode != SubViewport.UPDATE_DISABLED: st.idle = st.get("idle", 0) + 1
@@ -261,7 +262,7 @@ func _judge() -> void:
 			var l = v.cockpit.lens; ok(l != null and l.drawn <= st.get("on", 0.0) * 10.5 + 2 and st.get("idle", 0) == 0 and st.get("longest", 99.0) < l.SHOWS + 0.6, n + ": it is drawn %d times in %.1f s, never while the map is up, and the map comes back after %.1f s at most" % [l.drawn if l != null else -1, st.get("on", 0.0), st.get("longest", 99.0)])
 			ok(not st.has("lit") and l._cam.cull_mask & l._sun.layers != 0, n + ": his lens has a sun of its own that no other camera sees%s" % ("" if not st.has("lit") else ", but %s does" % st.lit))
 			ok(st.get("wide", 99.0) < 36.0 and st.get("long", 99.0) < 20.0 and st.get("nigh", 0.0) > 0.25 and v.cockpit.lens._vp.msaa_3d == Viewport.MSAA_DISABLED, n + ": his lens is his own: %.0f degrees high, then %.0f as he looks closer, from %.2f m on" % [st.get("wide", 99.0), st.get("long", 99.0), st.get("nigh", 0.0)])
-			ok(st.get("steep", 99.0) < 22.0, n + ": he looks only at what the roof does not hide, %.0f degrees below level at the steepest" % st.get("steep", 99.0))
+			ok(st.get("roof", 0.0) > 5.0, n + ": he looks only at what the roof does not hide, %.0f degrees over its edge at the least, %.0f below level at the steepest" % [st.get("roof", 0.0), st.get("steep", 99.0)])
 			if not c.has("leaves"): ok(st.fast > 6.5 and st.bent > 0.4, n + ": it was a real drive")
 		"dials":
 			var k = v.cockpit; var cell: float = k.SPAN / k.CELLS; var at := func(x: float, z: float) -> float: return k._h[posmod(floori(z / cell), k.CELLS) * k.CELLS + posmod(floori(x / cell), k.CELLS)]
