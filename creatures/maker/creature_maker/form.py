@@ -820,6 +820,11 @@ class Form:
         S = sorted(S, key=lambda q: q['x']); ss = np.linspace(-1, 1, self.SECT_S); phi = np.linspace(0, np.pi, self.SECT_PHI)
         pd = np.linspace(0, np.pi, 4001); X, W, RHO, DRHO, moved = [], [], [], [], 0.0
         gap = np.r_[np.inf, np.diff([q['x'] for q in S]), np.inf]; run = np.maximum(gap[:-1], gap[1:]) <= SECT_RUN      # (_across: a run of sections is one body, already smooth; each faired by itself they no longer agree, ribs round the body)
+        stiff = lambda t, r: CubicSpline(t, r, bc_type=((1, 0.0), (1, 0.0)))
+        # a section of a run is read at many heights, close together as seen from the middle where a notch or a wall is (a cowfish's face over its
+        # snout): there the stiff curve swung past its rows by up to the section's own size, in each section elsewhere: a ridge for every one, and
+        # the more of them the closer they were read. A run's curve stays between its rows; mirrored over both edges, it still meets the midline square
+        held = lambda t, r: PchipInterpolator(np.r_[-t[3:0:-1], t, 2 * np.pi - t[-2:-5:-1]], np.r_[r[3:0:-1], r, r[-2:-5:-1]])
         for q, in_run in zip(S, run):
             w = np.array(q['w'], float); w = w[np.argsort(w[:, 0])]; s_ = np.clip(w[:, 0], -1, 1); w_ = np.clip(w[:, 1], 0, None)
             w_ = w_ / max(w_.max(), 1e-9); on = (w_ > 1e-6) & (np.abs(s_) < 1)   # the rows at s = -1 and +1 are the edges themselves: the poles below
@@ -827,10 +832,10 @@ class Form:
             keep = np.r_[True, np.diff(ang) > 1e-6] & (ang > 1e-6) & (ang < np.pi - 1e-6); ang, rad = ang[keep], rad[keep]
             ph = np.r_[0, ang, np.pi]; r0 = np.r_[1, rad, 1]                 # the section closes on the midline at both edges
             r1 = r0 if in_run else fair(ph, r0, SECT_FAIR_TOL, SECT_FAIR_LEN, hold=(0, -1)); moved = max(moved, float(np.abs(r1 - r0).max()))
-            r = CubicSpline(ph, r1, bc_type=((1, 0.0), (1, 0.0)))(pd)
+            curve = held if in_run else stiff; r = curve(ph, r1)(pd)
             u, v = r * np.cos(pd), r * np.sin(pd); v = v / v.max()           # widest point = the record half-width
             a2 = np.arctan2(v, u); a2[0], a2[-1] = 0.0, np.pi; a2 = np.maximum.accumulate(a2); k2 = np.r_[True, np.diff(a2) > 1e-9]
-            c2 = CubicSpline(a2[k2], np.hypot(u, v)[k2], bc_type=((1, 0.0), (1, 0.0)))
+            c2 = curve(a2[k2], np.hypot(u, v)[k2])
             o = np.argsort(u); X.append(q['x']); W.append(np.interp(ss, u[o], v[o])); RHO.append(c2(phi)); DRHO.append(c2(phi, 1))
             W[-1][0] = W[-1][-1] = 0.0
         self.SECT_FAIRED = moved
