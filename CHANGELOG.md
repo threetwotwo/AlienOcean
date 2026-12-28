@@ -6,6 +6,47 @@ day the milestone was reached.
 
 ## Cool blue moonlight (28 Dec, film light thread; Gary: "Let's give moonlight a cool calming bluish tone too. Should elevate the mood")
 - What you will see: a calm blue night above and below the water, soft blue strokes of moonlight on the waves instead of hard white flakes. The moonlit garden is dark, calm and one blue, and whatever shines in it stands out in its own colour. Details in engine/godot/CHANGELOG.md.
+## She blinks like a person (28 Dec, girl's look thread; Gary: "Can blinking be improved also. More natural,  more weight, less robotic")
+- What you will see: her lids fall quickly, rest a moment and come up slowly with a soft end. Now and then she closes her eyes slowly while she is at ease, blinks twice, or not quite all the way. Her brows sink a little after the lids, her eyes roll a touch down under them, and no two blinks are alike. Their speed goes from a quick flick to a slow, heavy one, quicker when she is alert or out of breath; in about one of four, one lid comes a touch behind the other (Gary: "can one eye lid lag slightly behind sometimes?", "and vary the blink speed?", then on the film "Yes, but less lag": half as far as there).
+- WHY it looked like a robot: every blink was the same 50 ms down and 90 ms up, both lids in step, nothing else moving. Filmed eyes take about 80 ms down and 300 ms up (sources in `core/m04_body/blink.gd`, which now holds one blink).
+- Blinks come after 1.4 to 9 s (was 2 to 6), about 16 a minute as before, faster when she works hard; still with big turns of her eyes and at the start of a breath out.
+- Switch: AO_BLINK=0 (the blink before). New `tests/test_blink.gd`; J42 in `tests/test_body_stress.gd` has the new lengths and asks each lid by itself. Film: `CAM=headnear` in `tools/girl_film.gd`.
+
+## Her lashes, her lids and the seam of her jacket (28 Dec, girl's look thread; Gary: "any more body parts that need clean up/refinement? Check close ups of face again perhaps")
+- What you will see: when she blinks, squints or smiles her lashes are one clean dark line and her lids are smooth; before, the lashes tore into black shards and a ridge ran across the lid. The blue band under her jacket stays whole all round while she swims. With her eyes open nothing changes.
+- WHY the shards: lash points were tied to the bridge of her nose and her cheek as if those were lid. They now roll round the eyeball with the edge of the lid (`tools/girl_light/suit_fine/lids.py`).
+- WHY the ridge: the shapes of her face moved skin but kept the light of the open eye; each shape has its own light now, mouth and brows too.
+- WHY the ragged band: it was sewn to the knitted band but 2.5 times as loose, so the jacket's padding slid over it (`suit_fine/seam.py`).
+- New `tests/test_girl_lids.gd` keeps all three; new cameras `hipside` and `hipfront` in `tools/girl_film.gd`.
+
+## The fallen arch before the tower (28 Dec, rock thread; Gary: "Terrain like broken formation are getting low scores ... Any root fixes?", "Take your breath away. Visual storytelling"; his card: "Yes, put it in")
+- What you will see: on the way out of the calm garden, before the tower, a great layered arch once spanned her way. Its middle broke out; the pieces lie below it, and the same layers run on through all of them. She swims through the gap. Broken layered blocks lie at its feet, in warm rose and violet stone. It takes the place of two brown rocks that said nothing.
+- WHY: single rocks laid side by side share no layer and no break, so nobody sees what happened. `tools/rock_cast/event_grow.py` grows one form, breaks it and lets the pieces fall; records in `events.json`. Two blind judges: about 67 of 100 from near, 57 from far (the two rocks before: about 30 and 20).
+- WHY the new skin (`stone_skin.py`, maps of kind 5): the older one lays coral cushions over every rock, which read as melted clay on bare stone. `T_Rock_Stone` gives such stone its grain close by, and the canyon's pores stay off it.
+- Coats "dawn" and "plum". `scene_place.gd`: a stone's row may name its own colour map ("map"), for places whose layers run level through every rock (`world_bands.py`; used by no place yet). `rubble_pile.py --kinds --tilt` piles slabs that lean and sit a third deep.
+- Supersedes: stones "crag left of the way" and "tilted beds right of the way" of `way_out.json`, `way_broken_sand`.
+- Tests: test_way_out W1 to W5 passed (rock 1.7 m from her way at the nearest). run_calm_garden passed, G10 over .60 on this machine: .91 ms, main beside it .96. Close by the picture holds about 180,000 triangles more than before. Not timed on the Mac.
+
+## Every fish is checked from the front (28 Dec, fish maker thread; Gary: "Fish should have front view checks. Like box fish")
+- Nothing in the game changes. `python -m creature_maker front RECORD...` measures how wide a fish is and how far apart its eyes stand when it comes straight at you, and holds both against a photo of a living one (new record word `front`, with where it was read). A fish without such a photo reads "not looked at", never "passed".
+- So far: the triggerfish's width and eyes and the clownfish's eyes match; the squirrelfish FAILS (eyes a third too far apart) and is being redrawn; so does the foxface, by its marks (a broad white blaze with a yellow patch where a living one has a thin pale line up a dark mask); the silver sweeper was measured by hand while it was redrawn; the others have no true head-on photo yet. Colours on the forehead no number can judge: put `tools/fish_close.gd`, view `meet`, beside the photo.
+
+
+## Clean-up round her face: lips, headphones, chin strap, collar, ear (28 Dec, girl's look thread; Gary: "any more body parts that need clean up/refinement? Check close ups of face again perhaps")
+- What you will see: her closed lips meet in one soft, deep red-brown line, without the pale streak; headphones and their petals are round; the chin strap runs in one even curve with its cushion closed against it; the collar's lower edge has no small teeth; no stiff hooks of hair at her temple; the skin below her ear is whole. Seen through her own eyes at dusk, her sleeves are yellow cloth, no longer like glass.
+- WHY the streak: light that glances off an edge was laid on every place turned away from the eye, also where lip lies on lip. How shut in each point of her skin is now stands in the body (`tools/girl_light/suit_fine/folds.py`, blue of its colour), and `look/girl_light.gdshader` takes edge light, wet shine and sun away there. When her lips part that shade lets go again, so teeth and tongue look as before (new `tests/test_girl_mouth.gd`).
+- WHY the corners: the headphones had about twenty flat sides; `suit_fine/gear.py` makes the way each cut runs even and gives long flat sides more points (15,000 triangles more in the near body only). The collar's ribs ended in the air; now they run out before they meet the cloth.
+- WHY the glass sleeves: the same edge light covered everything seen along an arm; it fades nearer than arm's length.
+- WHY the hooks: a quick turn pushed a lock between ear cup and head and it stayed caught; it slides round the cup now (`adapters/godot/girl_hair.gd`, ROUND; new test H8 in `tests/test_girl_hair.gd`).
+- The artist's shapes stay; nothing of the headgear cuts deeper into her skin than before (1.8 mm at the chin, was 2.1).
+
+## The coral trees' roots end round on the rock (28 Dec, coral trees thread; Gary: "Unify its roots to the rock bed"; found by the First Cave and the crab threads; in the game on his card "Yes, put them in", 28 Dec 21:52 Bangkok)
+- What you will see: where the roots of the Grandmother and the two leaning trees end on the rock, they end in a small round lip, as living coral does. Before, their edge was a zigzag, and small polyps stood out of bare stone beside it.
+- WHY it was there: a root that lies almost flat on the rock sinks in so slowly that a few millimetres move its line by a hand's width; thinning the skin for the game then cut that line into straight pieces.
+- HOW: `tools/reef/kit/giants`: `grow.lip` (the lip and a calm line), `finish.lighter` (that line keeps its points), `finish.polyps` (none under the stone), `check.py` G6 measures it: 25 teeth over both trees, 458 before.
+- No coral, crab or shrimp moved. assets/world/giants_r8 supersedes giants_r7 (kept in the store).
+
+
 ## Her hands are a child's hands, no longer mittens (28 Dec, girl's look thread; judges had called them mitten-like)
 - What you will see: smooth fingers with short, stubby, round ends like the hand you chose, and nails you can see: pink, with a white tip and a pale half moon at the root; a ball under the thumb and a soft hollow in the palm with its lines; skin a touch deeper, like her face. The little white flecks on the back of her hands are gone.
 - WHY they looked like mittens: every finger was a tube, 25 mm wide from root to tip and cut flat (measured beside photographs of children's hands); nails half as wide as real ones. Lengths, joints, the stubby ends and the outline stay the artist's (Gary, 28 Dec: "don't make the tips too pointy. The model we chose were stubby for art direction") (`tools/girl_light/hands.py` grown(), fair(), warmth()).
