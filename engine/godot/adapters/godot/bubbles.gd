@@ -102,6 +102,7 @@ func plug_ready(s) -> void:
 	if gr != null and "girl" in gr: girl = gr.girl
 	if girl != null and girl.body != null:
 		girl.body._env_dict["on_splash"] = _on_splash     # the swimmer's own hook (swimmer_locomotion._splash)
+	if SeaTouch.now != null: SeaTouch.now.went_in.connect(drag_in)
 	if gr != null and "blockout_gym" in gr and gr.blockout_gym.has("stations"):
 		for st in gr.blockout_gym.stations:
 			var rd = st.result.get("rider")
@@ -427,7 +428,15 @@ func _exhale(h0: Transform3D, h1: Transform3D, vel: Vector3, ta: float, tb: floa
 func _on_splash(p: Vector3, impact: float, into: bool) -> void:
 	_splashes.append([p, impact, into])
 
+## whatever else goes in fast (a ship's nose, a leaping animal) drags air down where it broke the water (SeaTouch.went_in); hers comes with her own splash and parts
+func drag_in(id: String, at: Vector3, v: Vector3, r: float, share: float) -> void:
+	if id == "girl": return
+	var t: float = services.clock.t; var way := v * 0.4; var wide := Vector3(r, 0.15 * r, r) * 0.8
+	for k in int(share * (3.0 + 9.0 * r) + rng.randf()): froth(at + Vector3(0, -0.08, 0) + _ball(1.0) * wide, way * rng.randf_range(0.1, 1.0) + _ball(0.25), rng.randf_range(0.05, 0.10) * (1.0 + 1.5 * r), rng.randf_range(0.6, 1.4), rng.randf_range(0.8, 2.2), t + rng.randf() * 0.05, "plunge_froth", 0.42, 2.0, rng.randf_range(0.5, 0.9), rng.randf_range(0.10, 0.22))
+	for k in int(share * (4.0 + 16.0 * r) + rng.randf()): emit(at + Vector3(0, -0.1, 0) + _ball(1.0) * wide, way * rng.randf_range(0.2, 1.0) + _ball(0.3), _log_uniform(4.0, 12.0), t + rng.randf() * 0.1, NAN, -1, "plunge", MAX_LIFE, -0.2)
+
 func _splash_burst(p: Vector3, impact: float, into: bool, t: float) -> void:
+	if into and SeaTouch.now != null: p = SeaTouch.now.hollow("girl", p)      # under the very place where the water was broken
 	var wy := _water_y(p)
 	if into:      # the plunge drags a cloud of air down with her, which then rises
 		# 0.2.0: she goes down in a white cloud. Its froth is dragged deepest in the middle, stops, and lifts away in a second or two; out of it come the bubbles

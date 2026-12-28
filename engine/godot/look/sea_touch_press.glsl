@@ -9,7 +9,7 @@ layout(rgba32f, set = 0, binding = 0) uniform restrict readonly image2DArray sta
 layout(rgba32f, set = 0, binding = 1) uniform restrict writeonly image2DArray work;
 layout(set = 0, binding = 2) uniform sampler2DArray foam_was;
 layout(rgba16f, set = 0, binding = 3) uniform restrict writeonly image2DArray foam_now;
-const int SRC = 96, FOAM = 48;
+const int SRC = 96, FOAM = 96;
 layout(set = 0, binding = 4, std140) uniform Params {
 	vec4 at[3];          // the square's middle x, y (island m), its size m, seconds since the last step
 	vec4 was_at[3];      // where that middle was at the last step
@@ -46,7 +46,7 @@ void main() {
 	vec4 o = textureLod(foam_was, vec3(was, float(l)), 0.0) * vec4(keep, keep, 1.0, 1.0); vec2 run = o.zw + u * dt;
 	float add = 2.2 * brk;
 	for (int i = 0; i < int(k.y); i++) { vec2 r = (x - fsrc[i].xy) / max(fsrc[i].z, 1.2 * dx); float q = dot(r, r); if (q < 5.0) add += fsrc[i].w * exp(-1.6 * q); }
-	o.x *= exp(-dt * mix(0.95, 0.70, clamp(o.x, 0.0, 1.0))); o.x = max(o.x - dt * 0.035, 0.0);      // thick foam stands longer than its last threads
+	o.x *= exp(-dt * mix(0.80, 0.50, clamp(o.x, 0.0, 1.0))); o.x = max(o.x - dt * 0.035, 0.0);      // thick foam stands longer than its last threads
 	float was_x = o.x; o.x = min(o.x + add * (1.0 - 0.7 * min(o.x, 1.0)), 1.15); o.y = mix(o.y * exp(-dt / 0.8), 1.0, clamp(add / max(o.x, 1e-3), 0.0, 1.0));
 	o.zw = o.x > 1e-3 ? run * was_x / max(was_x + add, 1e-3) : vec2(0.0);
 	imageStore(work, id, vec4(h, f, 0.0, 0.0)); imageStore(foam_now, id, o);

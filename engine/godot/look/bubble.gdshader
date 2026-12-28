@@ -431,6 +431,7 @@ void fragment() {
 		float milk = clamp((-big_v - 1.0) * 2.5, 0.0, 1.0);      // kind 2.4: churned hard by a big propeller, so fine that it sends back all the light there is: whiter than the sand it passes over, never a stain on it
 		col = mix(col, vec3(1.52, 1.55, 1.52) * mix(0.84, 1.0, crown), milk * mix(1.0, 0.65, v_dchi));
 		if (p_eye.w > 0.0) col = mix(vec3(0.30, 0.88, 0.95), vec3(0.96, 1.0, 1.0), clamp(max(smoothstep(0.25, 0.95, a), 0.8 * min(b0.x + b1.x + b2.x, 1.0) * smoothstep(-0.05, 0.5, thick)), 0.0, 1.0)) * mix(0.95, 1.30, clamp(0.6 * thick + 0.6 * glit, 0.0, 1.0)) * top_k;      // from the air you look at the side the sky lights: white, and pale as shallow water where it is thin
+		if (p_eye.w > 0.0) { float deep = 1.0 - exp(-max(v_z, 0.0) / 0.50); col *= mix(vec3(1.0), vec3(0.42, 0.74, 0.86), deep); a *= 1.0 - 0.65 * deep; }      // the foam on top is the white one; the air under it is dimmer and bluer the deeper it hangs
 		ALBEDO = max((Ed * froth_k * col * v_tr + v_glow * place_speck(v_c)) * water_exposure, vec3(0.0)); ALPHA = a * v_alpha;
 		if (ALPHA < 0.004) discard;
 		}

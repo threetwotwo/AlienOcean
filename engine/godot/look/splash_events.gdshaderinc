@@ -22,10 +22,12 @@ float sp_wave(float a, float n, uint who) {      // a smooth uneven line round t
 	return mix(sp_rnd(who, uint(i)), sp_rnd(who, uint(mod(i + 1.0, n))), f);
 }
 // how fast it leaves this way, x the row's own speed: a few strong fingers, weak places, gaps
-float sp_finger(float a, Row q) {
-	uint w = uint(q.who); float big = sp_wave(a, 4.0, w), mid = sp_wave(a + 0.7, 9.0, w + 77u), fine = sp_wave(a, 23.0, w + 191u);
+float sp_finger(float a0, Row q) {
+	float a = a0; uint w = uint(q.who); a += q.kind > 2.5 && q.kind < 3.5 ? 0.45 * sin(q.t0 * 2.3 + float(w)) + 0.2 * sin(q.t0 * 5.9) : 0.0;      // (a bow wave stands, but never still)
+	float big = sp_wave(a, 4.0, w), mid = sp_wave(a + 0.7, 9.0, w + 77u), fine = sp_wave(a, 23.0, w + 191u);
 	float f = 0.30 + 0.62 * big * big + 0.42 * mid * mid + 0.24 * fine * fine;
-	return f * (1.0 + q.bias * cos(a - q.lean));
+	if (q.kind > 2.5 && q.kind < 3.5) f = mix(f, 0.75, 0.55);      // a bow parts the water evenly
+	f *= 1.0 + q.bias * cos(a - q.lean); return 1.8 * tanh(f / 1.8);      // (no scrap flies off alone)
 }
 // a way round the ring drawn toward the strong places: what flies there flies together, a jet and not a fence
 float sp_gather(float a, Row q, float by) { float f0 = sp_finger(a - 0.16, q), f1 = sp_finger(a + 0.16, q); return a + clamp((f1 - f0) * by, -0.30, 0.30); }
@@ -38,7 +40,7 @@ global uniform vec3 water_sun_air; global uniform float water_sun_lux; global un
 // nits of white water seen along 'toward' (from the eye), its own soft side turned to n: the sun from its side and a little through it (more with the sun behind), the sky from above, the sea's blue from below. The sun's colour is the foam's
 vec3 sp_light(vec3 toward, vec3 n, vec3 sky) {
 	vec3 L = normalize(water_sun_air); float up = smoothstep(-0.02, 0.05, water_sun_air.y), c = dot(L, toward), g = 0.62, ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
-	vec3 sun = vec3(1.0, 0.97, 0.90) * water_sun_lux * up * (0.80 * clamp(0.30 + 0.70 * dot(n, L), 0.0, 1.0) + 0.05 * min(ph, 5.0));
+	vec3 sun = vec3(1.0, 0.97, 0.90) * water_sun_lux * up * (1.02 * clamp(0.26 + 0.74 * dot(n, L), 0.0, 1.0) + 0.05 * min(ph, 5.0));
 	return 0.90 * (sun + PI * sky * mix(vec3(0.42, 0.78, 0.92), vec3(1.0), 0.5 + 0.5 * n.y) * (0.75 + 0.25 * n.y)) / PI;
 }
 vec3 sp_sky() { return 0.45 * sky_dome_nits(vec3(0.0, 1.0, 0.0)) + 0.28 * (sky_dome_nits(vec3(0.7, 0.55, 0.45)) + sky_dome_nits(vec3(-0.7, 0.55, -0.45))); }
