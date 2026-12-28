@@ -41,7 +41,7 @@ void vertex() {
 	vec3 vp = (VIEW_MATRIX * vec4(p, 1.0)).xyz, vw = (VIEW_MATRIX * vec4(was, 1.0)).xyz; vec2 fly = vp.xy - vw.xy; float len = length(fly);
 	float px = -vp.z * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); float least = PX * px; float few = clamp(SIZE * gape / least, 0.0, 1.0);
 	s = s > 0.05 * SIZE * gape && (it || fract(g.x * 13.7 + g.z * 5.3) <= few) ? max(s, least) : 0.0;      // (drawn bigger than they are, so fewer of them: a small mouth's cloud was a white tuft of cotton, clownfish family 24 Dec)
-	vec2 ax = len > 1e-6 ? fly / len : vec2(1.0, 0.0); vec2 q = VERTEX.xy; q.x *= 1.0 + min(0.5 * len / max(s, 1e-6), 5.0);
+	vec2 ax = len > 1e-6 ? fly / len : vec2(1.0, 0.0); vec2 q = VERTEX.xy; q.x *= 1.0 + min(0.5 * len / max(s, 1e-6), 2.0);
 	vp.xy += (ax * q.x + vec2(-ax.y, ax.x) * q.y) * s; UV = VERTEX.xy;
 	VERTEX = (INV_VIEW_MATRIX * vec4(vp, 1.0)).xyz; VERTEX = (inverse(MODEL_MATRIX) * vec4(VERTEX, 1.0)).xyz;
 	NORMAL = normalize(vec3(0.0, 1.0, 0.0) + 0.6 * (INV_VIEW_MATRIX[2].xyz)); cl_col = mix(snow_colour, sand_colour, grain) * mix(0.45, 0.85, g.y); if (it) cl_col = vec3(0.86, 0.36, 0.10);

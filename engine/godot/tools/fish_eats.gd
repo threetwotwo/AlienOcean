@@ -41,7 +41,7 @@ func _as_drawn(at: Node) -> void:
 ## The grown reef's corals put their hulls in a few a frame, nearest first: until then a fish swam through them, and a film was never twice the same. Here all are in before a fish is, and near a place that is filmed they
 ## too have the shape that is drawn.
 func _reef(spots: Array[Vector3]) -> void:
-	var ps := PhysicsServer3D; var body := StaticBody3D.new(); root.add_child(body); var made := 0
+	var ps := PhysicsServer3D; var body := StaticBody3D.new(); body.name = "Reef"; root.add_child(body); var made := 0
 	for cell in root.find_children("*", "", true, false).filter(func(n): return n is ReefCell):
 		cell.fill(-1.0); var by := {}      # colony -> [detail level, mesh, where]
 		for b: RID in cell._bodies:
@@ -94,12 +94,16 @@ func _film(k: int, q: PackedStringArray) -> void:
 	if _env("MARK") == "1": mark = MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = 0.01 * bl; ball.height = 0.02 * bl; var red := StandardMaterial3D.new(); red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; red.albedo_color = Color.RED; red.no_depth_test = true; mark.mesh = ball; mark.material_override = red; s.add_child(mark); mark.top_level = true
 	var from := -20
 	if _env("DRY") == "1":
-		var was: Vector3 = s._xf[hero].basis.x; var hid := 0
+		var was: Vector3 = s._xf[hero].basis.x; var hid := 0; var side := 0; var on := {}      # how often its head is hidden, seen from the side; what it bit
 		for f in int(float(q[2]) * 24.0):
 			s.advance(DT); see.call(s._xf[hero].origin, off); var e: Vector3 = s.sim.e[hero]; var go = s.sim.go; var g: float = s.sim.x[hero].y - s.sim._floor_y[hero]
 			var eye: Vector3 = s._xf[hero] * Vector3(0.36, 0.05, 0.0); if not s.segment_hit(s._xf[hero] * Vector3(float(c[2]), 0.0, 0.0) + off, eye.lerp(s._xf[hero] * Vector3(float(c[2]), 0.0, 0.0) + off, 0.08)).is_empty(): hid += 1
+			if absf(s._xf[hero].basis.x.normalized().dot(off.normalized())) < 0.5: side += 1
+			if s.eats != null and s.eats.at.has(hero) and s.eats.at[hero].solid:
+				var r := PhysicsRayQueryParameters3D.create(s.eats.at[hero].p + s.eats.at[hero].n * 0.01, s.eats.at[hero].p - s.eats.at[hero].n * 0.01); var hit := root.world_3d.direct_space_state.intersect_ray(r)
+				if not hit.is_empty() and hit.collider != null: on[String(hit.collider.get_parent().name if hit.collider.name == "Body" else hit.collider.name)] = true
 			print("DRY %3d  heads %4d up, tipped %4d, drawn %4d up; %.2f lengths/s, over the ground %.2f, way %.2f, further %.2f, before %.2f, wall %d, fear %.2f, met rock %d, act %s, bites %d; turned %.0f deg/s" % [f, roundi(rad_to_deg(asin(e.y))), roundi(rad_to_deg(go.pitch[hero])), roundi(rad_to_deg(asin(clampf(s._xf[hero].basis.x.normalized().y, -1, 1)))), s.sim.v[hero], g, go._on_way[hero], go.deeper[hero], go.before[hero], go.wall[hero], s.sim.s[hero], s.sim.hits, go.act[hero], s.eats.bites, rad_to_deg(was.angle_to(s._xf[hero].basis.x)) / DT]); was = s._xf[hero].basis.x
-		print("DRY %s: its head is hidden in %d of %d pictures" % [name_, hid, int(float(q[2]) * 24.0)])
+		print("DRY %s: of %d pictures its head is hidden in %d, seen from the side in %d; bites %d, on %s" % [name_, int(float(q[2]) * 24.0), hid, side, s.eats.bites if s.eats != null else 0, on.keys()])
 		s.free(); return
 	for f in range(from, int(float(q[2]) * 24.0)):      # (the light and the anti-aliasing settle on it as it stands)
 		if f >= 0: s.advance(DT)

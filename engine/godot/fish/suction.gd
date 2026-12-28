@@ -21,6 +21,7 @@ const FADE := 1.6                     # DEFAULT (s): what the gills let out sink
 const TAKES := {"sand": Color(0.90, 0.84, 0.71), "rock": Color(0.42, 0.43, 0.24)}      # what a bite off the ground stirs up: grains, or bits of turf (DEFAULT)
 const SHADER := preload("res://fish/suction.gdshader")
 const Cloud := preload("res://fish/sand_cloud.gd")
+const CRUMBS := 0.45                  # DEFAULT: how much of a sand puff a bite off rock or coral lifts
 const SMOKE_S := 0.045                # DEFAULT (s): between two puffs from one gill while its cover stands open
 
 var on := OS.get_environment("AO_SUCTION") != "0"
@@ -74,8 +75,8 @@ func follow(head, i: int, xf: Transform3D, v: Vector3, food := {}) -> void:
 	if not food.is_empty(): free.home = food.p
 	free.mat.set_shader_parameter("home", free.home); free.mat.set_shader_parameter("ahead", xf.basis.x.normalized()); free.mat.set_shader_parameter("field", FIELD * m[1]); free.mat.set_shader_parameter("morsel", not food.is_empty() and not food.get("solid", false)); free.mat.set_shader_parameter("seed", fposmod(i * 0.618 + time, 1.0))
 	var on_it: bool = food.get("solid", false); free.mat.set_shader_parameter("ground", food.p if on_it else Vector3(free.home.x, floor_y, free.home.z)); free.mat.set_shader_parameter("ground_n", food.n if on_it else Vector3.UP); free.mat.set_shader_parameter("sand_colour", TAKES.get(food.get("takes", "sand"), TAKES.sand))
-	free.dusty = on_it and food.get("takes", "") == "sand"; free.food_n = food.get("n", Vector3.UP); free.struck = false; free.smoke = 0.0
-	if free.dusty and cloud == null: cloud = Cloud.new(); add_child(cloud)
+	free.dusty = on_it; free.bed = 1.0 if food.get("takes", "sand") == "sand" else CRUMBS; free.food_n = food.get("n", Vector3.UP); free.struck = false; free.smoke = 0.0
+	if free.dusty and cloud == null: cloud = Cloud.new(); add_child(cloud); cloud.of(1.0 if free.bed == 1.0 else 0.0)
 	if on_it: free.mat.set_shader_parameter("sand", 0.85)
 	else: free.mat.set_shader_parameter("sand", clampf(1.0 - (free.home.y - floor_y - m[1]) / (1.5 * m[1]), 0.0, 1.0) if floor_y > -INF else 0.0)
 
@@ -103,14 +104,14 @@ func step(head, dt: float) -> void:
 
 ## A mouthful of sand: a puff where the mouth hits the bottom, then smoke from both gills whenever the covers stand open.
 func _dust(head, b: Dictionary, w: Vector3, dt: float) -> void:
-	if not b.struck and w.x > 0.15: b.struck = true; cloud.strike(b.home, b.food_n, b.gape)
-	if b.since_out < 0.0: return
+	if not b.struck and w.x > 0.7: b.struck = true; cloud.strike(b.home, b.food_n, b.gape, b.bed)      # (as the mouth shuts: what it opens on goes in, not up)
+	if b.since_out < 0.0 or b.bed < 1.0: return      # (bits of turf are swallowed)
 	var open: float = head.now(b.fish).b; b.smoke -= dt
 	if b.smoke > 0.0 or open < 0.12: return
 	b.smoke = SMOKE_S; var x: Transform3D = b.xf; var d := x.basis.orthonormalized(); var left := exp(-1.1 * b.since_out)      # (its mouthful runs out)
 	for sg in [1.0, -1.0]:
 		var r := Vector3(cloud._rng.randf() - 0.5, cloud._rng.randf() - 0.5, cloud._rng.randf() - 0.5)
-		cloud.puff(x * (head.gill() * Vector3(1, 1, sg)) + r * 0.5 * b.gape, b.v + (-d.x * 2.6 + d.z * sg * 2.2 - d.y * 1.0 + r * 1.8) * b.gape * open * 2.0, b.gape, 0.4, clampf(open * 1.5, 0.0, 1.0) * left)
+		cloud.puff(x * (head.gill() * Vector3(1, 1, sg)) + r * 0.5 * b.gape, b.v + (-d.x * 3.0 + d.z * sg * 3.6 - d.y * 1.4 + r * 1.8) * b.gape * open * 2.0, b.gape, 0.4, clampf(open * 1.5, 0.0, 1.0) * left)
 
 ## The morsel goes with the water it lies in.
 func _carry(head, b: Dictionary, w: Vector3, _dt: float) -> void:

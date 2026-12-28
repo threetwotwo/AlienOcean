@@ -19,14 +19,17 @@ func _init() -> void:
 	var m := ShaderMaterial.new(); m.shader = SHADER; m.render_priority = 2; m.set_shader_parameter("full", 0.85); m.set_shader_parameter("soft", 0.012); m.set_shader_parameter("fine", 4.6); m.set_shader_parameter("lit", Vector2(0.62, 1.12)); m.set_shader_parameter("near_by", Vector2(0.03, 0.15)); material_override = m
 	top_level = true; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gi_mode = GeometryInstance3D.GI_MODE_DISABLED; visible = false
 
+## 1 = the sand of the place, 0 = the turf and chalk a bite scrapes off a rock.
+func of(sand: float) -> void: material_override.set_shader_parameter("grain", Vector3(0.72, 0.74, 0.5).lerp(Vector3.ONE, sand))
+
 func puff(at: Vector3, v: Vector3, gape: float, wide: float, strength: float) -> void:
 	if puffs.size() >= MOST: puffs.pop_front()
 	puffs.append({"p": at, "v": v, "r": wide * gape * _rng.randf_range(0.8, 1.25), "g": gape, "s": strength, "age": 0.0, "h": _rng.randf()})
 
 ## The mouth comes down at `at` on ground that faces n: dust goes out from under it on all sides.
-func strike(at: Vector3, n: Vector3, gape: float) -> void:
+func strike(at: Vector3, n: Vector3, gape: float, much := 1.0) -> void:
 	var u := n.cross(Vector3(0.31, 0.2, 0.93)).normalized(); var w := n.cross(u); var a := _rng.randf() * TAU
-	for k in 24: a += TAU / 24.0 * 5.0 + _rng.randf_range(-0.25, 0.25); var out := u * cos(a) + w * sin(a); puff(at + (out * 0.5 + n * 0.25) * gape, (out * _rng.randf_range(0.8, 5.0) + n * _rng.randf_range(0.8, 4.0)) * gape, gape, _rng.randf_range(0.35, 0.75), _rng.randf_range(0.5, 1.0))
+	for k in int(24 * much): a += TAU / 24.0 * 5.0 + _rng.randf_range(-0.25, 0.25); var out := u * cos(a) + w * sin(a); puff(at + (out * 0.8 + n * 0.2) * gape, (out * _rng.randf_range(1.5, 7.0) + n * _rng.randf_range(0.8, 4.0)) * gape, gape, _rng.randf_range(0.28, 0.65), _rng.randf_range(0.5, 1.0) * minf(1.5 * much, 1.0))
 
 func step(dt: float) -> void:
 	if puffs.is_empty(): visible = false; return
