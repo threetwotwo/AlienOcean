@@ -16,7 +16,7 @@ const ROUND := [[0.420, 48.0, 0.480, 86.0], [0.360, 20.0, 0.450, 50.0], [0.265, 
 var hold := Vector3.ZERO; var look := Vector3.RIGHT; var before := Vector3.ZERO; var side := 1.0      # where a guest's middle hangs, which way it looks, where it comes from; side: which of its flanks (its own right = +1) is toward the ledge
 var guest := -1; var over := false; var itch := PackedFloat32Array(); var next := 8.0; var stays: Array = []; var still := 0.0; var p2 := {}
 # the shrimp
-var s := 0; var st := 0.0; var q := Vector2.ZERO; var goal := Vector2.ZERO; var head := 0.0; var left := 0; var way_on := 1; var at_ := 0; var pick := 2.0; var want := 0.0; var shift := 1.0; var hop := 0.0; var hop_s := 0.6; var called := 0.0; var _shy := 5.0; var _r2 := RandomNumberGenerator.new()
+var s := 0; var st := 0.0; var q := Vector2.ZERO; var goal := Vector2.ZERO; var head := 0.0; var left := 0; var way_on := 1; var at_ := 0; var pick := 2.0; var want := 0.0; var shift := 1.0; var back := false; var hop := 0.0; var hop_s := 0.6; var called := 0.0; var _shy := 5.0; var _r2 := RandomNumberGenerator.new()
 
 func open_house(hold_: Vector3, look_: Vector3, before_: Vector3, side_: float) -> void:
 	hold = hold_; look = look_.normalized(); before = before_; side = signf(side_); p2 = CLEAN.duplicate(); p2.merge(p, true); _r2.seed = 991 + int(_rng.seed)
@@ -103,6 +103,8 @@ func _shrimp(dt: float) -> void:
 					at_ += way_on; goal = _place(at_); _turn(Shrimp.WALK)
 		Shrimp.WALK:
 			var d := (goal - q) * Vector2(1.0, 0.085) * float(p.len); var run := d.length(); var go := float(p2.walk) * smoothstep(0.0, 0.25, st) * clampf(run / 0.008, 0.25, 1.0) * (0.75 + 0.35 * sin(3.1 * t + q.x * 40.0)); var ang := atan2(d.y, d.x)
+			if st <= dt * 1.5: back = absf(wrapf(ang - head, -PI, PI)) > 1.75      # (a place behind it: it walks there backwards, as shrimps do; turned about, its tail would sweep over the eye)
+			if back: ang += PI
 			head += clampf(wrapf(ang - head, -PI, PI), -2.4 * dt, 2.4 * dt); q += (goal - q) * minf(go * dt * maxf(cos(wrapf(ang - head, -PI, PI)), 0.15) / maxf(run, 1e-5), 1.0)
 			if run < 0.002 or st > 9.0: pick = _r2.randf_range(p2.pick_s[0], p2.pick_s[1]) * (1.7 if at_ == 0 or _r2.randf() < 0.2 else 1.0); goal = q; shift = 1.0; _aim(); _turn(Shrimp.PICK)
 			elif over: goal = q; want = head; _turn(Shrimp.PICK)
