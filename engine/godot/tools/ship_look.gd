@@ -189,7 +189,8 @@ func _his(q: float) -> void:
 	var L = v.cockpit.lens
 	if _env("FEED", "") == "" or L == null: return
 	L.picture().get_image().save_png("%s/feed_%05.1f.png" % [out, q]); var e: Transform3D = L._cam.global_transform
+	print("HIS EYE %s near %.2f, nose %.0f degrees, feed %s" % [e.origin, L._own.frustum_near if L._own != null else -1.0, rad_to_deg(v.atlas.flight.get("pitch")) if v.atlas != null and v.atlas.flight.get("pitch") != null else 0.0, v.cockpit.feed])
 	for m: VisualInstance3D in root.find_children("*", "VisualInstance3D", true, false):
-		if not m.is_visible_in_tree() or (m.layers & L._cam.cull_mask) == 0 or m.get_aabb().size.length() > 12.0: continue
-		var b := m.get_aabb().grow(0.02); var hit := [0.4, 0.8, 1.5, 2.5].filter(func(k): return b.has_point(m.global_transform.affine_inverse() * (e * (Vector3(0, -0.35, -1.0) * k))))
-		if not hit.is_empty(): print("BEFORE HIS EYE %s m: %s layers %d" % [hit, m.get_path(), m.layers])
+		if m is Light3D or not m.is_visible_in_tree() or (m.layers & L._cam.cull_mask) == 0 or m.get_aabb().size.length() > 12.0: continue
+		var c := e.affine_inverse() * (m.global_transform * m.get_aabb().get_center()); var r := (m.global_transform.basis * m.get_aabb().size).length() * 0.5
+		if c.length() < 3.0 and c.z < r: print("BEFORE HIS EYE at %s, %.2f m large: %s layers %d" % [c, r, m.get_path(), m.layers])

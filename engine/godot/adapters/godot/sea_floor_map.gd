@@ -139,7 +139,7 @@ static func mark_mover(n: Node) -> void:
 static func _to_mover_layer(n: Node) -> void:
 	if n is VisualInstance3D:
 		var v := n as VisualInstance3D
-		if v.layers & (1 << (FINE_MOVER_LAYER - 1) | 1 << (SeaMirror.MIRROR_LAYER - 1)): return      # it has said itself which cameras see it
+		if v.layers & (1 << (FINE_MOVER_LAYER - 1) | 1 << (HERS_LAYER - 1) | 1 << (SeaMirror.MIRROR_LAYER - 1)): return      # it has said itself which cameras see it
 		if v is Light3D and v.layers != 1: return      # so has a light on a layer of its own (Godot counts lights as things): moved, the sun of Atlas's lens shone in the eye's picture too
 		var keep := v.layers & ((1 << (SEA_LAYER - 1)) | (1 << (EYE_LAYER - 1)))
 		v.layers = keep | (1 << (MOVER_LAYER - 1))

@@ -44,7 +44,7 @@ const DUCT_END := 0.05
 ## He moves, so he is kept out of the maps of the sea floor and of the rock's shade (they hold still for a while, and he stood in them where he had been), and his shadow is the movers' soft one like hers and the ship's.
 ## His lightest body throws it and stands in the mirror; the finer ones are for eyes. Until 27 Dec 2026 his finest was drawn again into each cascade of the sun's shadow map: 136,000 triangles a frame beside the ship.
 const MAPS := 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (MoverShade.SHADE_LAYER - 1)
-const OWN := 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)
+const OWN := 1 << (SeaFloorMap.HERS_LAYER - 1)      # her eye's alone, never his own camera's: at few pictures a second he has flown on before his picture is drawn, and it showed him from within (28 Dec 2026, ship's cockpit)
 var stand: Array = []              # [root, rig] of the body the maps see
 func _as_mover() -> void:
 	if MoverShade.ON and MOVER: stand = [lods[-1][0].duplicate()]; add_child(stand[0]); stand[0].visible = true; stand.append(Rig.new(stand[0])); layered(true)

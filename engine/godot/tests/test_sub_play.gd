@@ -5,7 +5,7 @@
 ##   waits: the ship does not come to meet her when she wants to get in, so it takes too long.
 ##   close: her own place for the lens still counts while the view is lent to the ship (needs AO_GIRL_BODY=girl): the lens dives at the glass as she climbs in.
 ##   early: her head goes as soon as the change to her eyes begins, seen from behind.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways|slides|above]     exit 0 = all pass
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways|slides|above|himself]     exit 0 = all pass
 ##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -117,6 +117,8 @@ func _lid(dt: float) -> void:
 		if fault == "astray": fd.eye = v.frame()
 		if fault == "borrowed" and l.k > 0.0: l._cam.attributes = g.world_root.cam_attr      # (her camera's exposure brings her wide angle and her near end with it)
 		if fault == "twosuns": l._sun.layers = 1 << (SeaFloorMap.MOVER_LAYER - 1)      # (as it was once: moved there with all that moves)
+		if fault == "himself": for q: MeshInstance3D in a.lods[a.on][0].find_children("*", "MeshInstance3D", true, false): q.layers = SeaFloorMap.EYE_ONLY      # (as it was: at few pictures a second he had flown on before his picture was drawn, and it showed him from within)
+		if l.drawn > 0: for b_ in a.lods.map(func(e): return e[0]) + ([a.lugs] if a.lugs != null else []): for q: MeshInstance3D in b_.find_children("*", "MeshInstance3D", true, false): if q.layers & l._cam.cull_mask: st.himself = String(q.name)      # (the body that only the maps see is not here)
 		if l._sun.visible: for q: Camera3D in root.find_children("*", "Camera3D", true, false): if q != l._cam and q.cull_mask & l._sun.layers: st.lit = String(q.name)
 		if fd.live and l.drawn > 0: var own_: float = rad_to_deg(2.0 * atan(12.0 / l._own.frustum_focal_length)) if l._cam.attributes == l._own else l._cam.fov; st.wide = maxf(st.get("wide", 0.0), own_); st.nigh = minf(st.get("nigh", 9.0), l._own.frustum_near if l._cam.attributes == l._own else 0.02); st.long = minf(st.get("long", 99.0), fd.wide)
 		if a.perch == "sits" and a.mind.sees != null and a.mind.gaze == "find":
@@ -260,6 +262,7 @@ func _judge() -> void:
 			ok(st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0 < 5.0, n + ": lifted free %.1f s after he touched down" % (st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0))
 			ok(st.get("seen", 0.0) > 1.0 and st.get("good", 0.0) > 0.8 * st.get("seen", 0.0), n + ": what he looks at is on her left screen for %.1f s, within 12 degrees of its middle for %.1f s of them" % [st.get("seen", 0.0), st.get("good", 0.0)])
 			var l = v.cockpit.lens; ok(l != null and l.drawn > 0 and l.drawn <= st.get("on", 0.0) * 8.0 + 2 and st.get("idle", 0) == 0, n + ": it is drawn %d times in %.1f s, 8 a second at most, and never while it rests" % [l.drawn if l != null else -1, st.get("on", 0.0)])
+			ok(not st.has("himself"), n + ": nothing of himself stands in his own picture%s" % ("" if not st.has("himself") else ": " + st.himself))
 			ok(not st.has("lit") and l._cam.cull_mask & l._sun.layers != 0, n + ": his lens has a sun of its own that no other camera sees%s" % ("" if not st.has("lit") else ", but %s does" % st.lit))
 			ok(st.get("wide", 99.0) < 38.0 and st.get("long", 99.0) < 34.0 and st.get("nigh", 0.0) > 0.25 and v.cockpit.lens._vp.msaa_3d == Viewport.MSAA_DISABLED, n + ": his lens is his own: %.0f degrees high, %.0f across as he looks closer, from %.2f m on" % [st.get("wide", 99.0), st.get("long", 99.0), st.get("nigh", 0.0)])
 			ok(st.get("steep", 99.0) < 0.0, n + ": he looks only at what the roof does not hide, %.0f degrees over its edge at the least" % -st.get("steep", -99.0))
