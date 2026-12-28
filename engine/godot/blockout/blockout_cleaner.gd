@@ -7,7 +7,7 @@ var mind; var school: FishSchool; var body: ShellAnimal; var skin: FishSkin; var
 var held := Transform3D(); var host := -1; var hx := 0.3; var pos := Vector3.ZERO; var n := Vector3.UP; var dir := Vector3.RIGHT; var _from := {}; var _was := -1; var slip := 0.0; var tick_ms := 0.0
 const NEAR := 9.0                         # m from her eye: under ten pixels: not drawn
 
-func setup(mind_, school_: FishSchool, d: Dictionary, size := 0.62, kind := "cleaner_shrimp") -> void:
+func setup(mind_, school_: FishSchool, d: Dictionary, size := 0.8, kind := "glass_shrimp") -> void:
 	mind = mind_; school = school_; name = "Cleaner"; relief = Drawn.Relief.new(d.perch.relief); ledge = relief.at(_v(d.perch.p)).p; up = _v(d.perch.up).normalized(); face = _v(d.perch.face); face = (face - up * face.dot(up)).normalized(); pos = ledge; n = up; dir = face
 	body = load("res://fish/%s.gd" % kind).new(); add_child(body); body.top_level = true; if not body.dress("", 3, size): push_warning("Cleaner: no body")
 	body.eye_at = func() -> Vector3: return eye
