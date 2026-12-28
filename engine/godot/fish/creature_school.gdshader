@@ -339,6 +339,8 @@ float thread_sway(float root, float far, float ph, float U) { return (1.0 + THRE
 uniform float enclosed = 0.0;
 const vec2 GILL_LIT = vec2(0.10, 0.65);              // DEFAULT: what of their colour the gills show behind a cover lifted a crack, and one lifted all the way
 const vec3 TOOTH_SHUT = vec3(0.11, 0.075, 0.07);      // DEFAULT: ... the teeth in a mouth hardly open: in the lips' shade, in the light the lining throws back
+const vec2 MOUTH_FORM = vec2(0.42, 1.30);             // DEFAULT: what light a face in the mouth has that is turned away from the opening, and one turned to it
+const vec4 MOUTH_WET = vec4(90.0, 0.55, 14.0, 0.05);  // DEFAULT: the bright water mirrored in wet teeth and gums: how narrow, how strong, and the soft sheen round it: how narrow, how strong
 uniform float head_on = 0.0;
 uniform sampler2D head_tex : filter_nearest, repeat_disable, hint_default_black;   // x = INSTANCE_ID, y = head_row: jaw, throat, cover, skull, 0 .. 1
 instance uniform int head_row = 0;
@@ -882,11 +884,16 @@ void fragment() {
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	if (foil > 0.0) ALBEDO *= 1.0 - 0.8 * foil;      // (what the sheet shows is added below)
 	if (seat_eye.w > 0.0 && !dome) { float e = distance(rest * vec3(1.0, 1.0, rest.z < 0.0 ? -1.0 : 1.0), seat_eye.xyz) / seat_eye.w; ALBEDO *= mix(vec3(1.0), EYE_FOOT, mix(1.0, eye_fold((rest.y - seat_eye.y) / seat_eye.w, 0.7), seat_soft) * exp(-max(e - 1.0, 0.0) / EYE_FOOT_TO) * (1.0 - cl_small)); }      // (without it the eye lay on the skin like a button: blind judge, 25 Dec)
+	float wet_in = 0.0;
 	if (enclosed > 0.0) {
 		// Light comes into a head only as far as it stands open. The lining's shade is baked with mouth and cover wide (maker interior.py), so on a breath the gills lay bright red behind a cover
 		// lifted a crack, "a cut", and the teeth white before a dark throat, "false teeth" (film, 25 Dec). Gill tissue is told by its hue (blood: green and blue both low and alike), teeth by their strip on the map.
 		float blood = smoothstep(0.45, 0.2, col.g / max(col.r, 1e-3)) * smoothstep(0.3, 0.6, col.b / max(col.g, 1e-3)), tooth = step(uv.x, 0.0098);
 		ALBEDO *= mix(1.0, mix(GILL_LIT.x, GILL_LIT.y, smoothstep(0.3, 1.0, cl_over)), blood) * mix(vec3(1.0), mix(TOOTH_SHUT, vec3(1.0), smoothstep(0.04, 0.4, cl_under.x)), tooth);
+		// ... and it comes from where the mouth is open: from the side the eye looks in from, and from above. In the even light of the water teeth and gums had no form: paper cut-outs in a flat brown bag (28 Dec)
+		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, from = normalize(VIEW + 0.75 * up); float gape = smoothstep(0.04, 0.4, cl_under.x);
+		ALBEDO *= mix(MOUTH_FORM.x, MOUTH_FORM.y, smoothstep(-0.35, 0.95, dot(NORMAL, from)));
+		float hn = max(dot(NORMAL, normalize(VIEW + from)), 0.0); wet_in = (pow(hn, MOUTH_WET.x) * MOUTH_WET.y + pow(hn, MOUTH_WET.z) * MOUTH_WET.w) * gape * mix(smoothstep(0.03, 0.30, col.r) * 0.6, 1.0, tooth);
 	}
 	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
 	float eye_mirror = 0.0, eye_small = 1.0; vec2 eye_at = vec2(0.0);
@@ -1112,6 +1119,10 @@ void fragment() {
 		vec3 edge_own = mucus > 0.0 ? mix(vec3(1.0), cl_dalb / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-3), EDGE_OWN * skin) : vec3(1.0);
 		if (!dome) EMISSION += (1.0 - sv) * fd * edge_own * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;      // (the eye's clear dome mirrors the water by itself, below)
 		SPECULAR = 0.0;
+	}
+	if (wet_in > 0.0) {
+		float z = max(water_y - cl_wpos.y, 0.0); vec3 over = cl_wpos.y < water_y ? water_es0 * wl_Td(z) * water_roof / PI * creature_share(vec3(0.0, 1.0, 0.0), z) + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
+		EMISSION += (bxl.x >= 0.0 ? bxl : over) * wet_in;
 	}
 	if (dome) {
 		float z = max(water_y - cl_wpos.y, 0.0); vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);

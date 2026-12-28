@@ -366,11 +366,11 @@ def build(C, V0, form, face):
             V[z] = np.where(((on_ * s_ < 0) & (np.abs(on_) > 0.25 * np.abs(s_)))[:, None], V[z], P)      # (a step that lands as far off on the other side crossed a jump of the field, and the skin is where it was: a dimple by beryx's great eye)
     gum = None
     if grid is not None and len(lip):
-        jaw = side[grid['inside'][0]]; k_ = np.where(jaw != 0)[0]; jaw = np.array([jaw[k_[np.argmin(np.minimum(np.abs(k_ - i), len(jaw) - np.abs(k_ - i)))]] for i in range(len(jaw))]); V = MOUTH.round_lips(face, V, grid['skin'], jaw, grad); V, gum = MOUTH.lay(face, V, grid['inside'], jaw); V = MOUTH.tongue(V, sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f}), gum, float(face.M[:, 0].max()))
+        jaw = side[grid['inside'][0]]; k_ = np.where(jaw != 0)[0]; jaw = np.array([jaw[k_[np.argmin(np.minimum(np.abs(k_ - i), len(jaw) - np.abs(k_ - i)))]] for i in range(len(jaw))]); V = MOUTH.round_lips(face, V, grid['skin'], jaw, grad); V = MOUTH.even_throat(V, faces, tags, grid['inside']); V, gum = MOUTH.lay(face, V, grid['inside'], jaw); V = MOUTH.tongue(V, sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f}), gum, float(face.M[:, 0].max())); V = MOUTH.even_throat(V, faces, tags, grid['inside'], MOUTH.IN_ROWS, 4)
     core = np.full_like(V, np.nan); shaped = np.zeros(len(V), bool); edges = []      # skin that is given its own shape after the form's: a gill cover's rolled edge (core: the middle of its roll) and the lips' faces that lie on each other
     if grid is not None: shaped[np.ravel(grid['skin'][1:MOUTH.LIP_ROWS[0]])] = True
     if grid is not None and grid['covers']:
-        V1, edge_ = MOUTH.roll_covers(V, vnormals(V, faces), grid['covers'], under, sorted(skin)); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
+        V1, edge_, turned = MOUTH.roll_covers(V, vnormals(V, faces), grid['covers'], under, sorted(skin)); uv = MOUTH.wear(faces, uv, grid['covers'], turned); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
         if edge_ is not None and len(under):      # ... and what lies under it is laid under it again as it is now: it was laid there before the cover took the form's relief and its edge, and came through in a brown patch (snapper, 28 Dec)
             Q = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f, t in zip(faces, tags) if t in SKIN_TAGS]); q = V[Q].mean(1); lo, hi = edge_[0].min(0) - 2 * ROUND, edge_[0].max(0) + 2 * ROUND; Q = Q[((q > lo) & (q < hi)).all(1)]
             # whose skin a point is, the cover's or the body's: the one it is nearer to along the skin (past the slit's ends the two are one). Taken for the cover's own, a row of the body that ends just inside the edge stayed out: a brown streak
@@ -400,7 +400,7 @@ def build(C, V0, form, face):
         rows_ = O['cavity_rows'][1]; n_ = len(rows_); jr = O['jr']; upper = {v for r in O['cavity_rows'][:3] for j, v in enumerate(r) if len(r) == n_ and (j < jr or j > n_ - jr)}
         teeth = seat_teeth(face, T['V'], T['of']) if gum is None else MOUTH.stand(face, T['V'], np.asarray(T['of']), np.asarray(T['H'], float), gum, [1 if sum(w for v, w in r if v in upper) >= 0.5 * sum(w for _, w in r) else -1 for r in T['root']])
     seam = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int)
-    if grid is not None: uv, tags = MOUTH.turn_in(V, faces, uv, tags, grid)
+    if grid is not None: uv = MOUTH.lip_coat(V, faces, uv, tags, grid); uv, tags = MOUTH.turn_in(V, faces, uv, tags, grid)
     faces, uv = along_the_folds(V, VN, faces, uv)
     R = dict(seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R

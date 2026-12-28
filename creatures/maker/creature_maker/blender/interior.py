@@ -19,6 +19,7 @@ import bpy
 
 TOOTH_PX = 5                    # the ivory strip's width, texels (the island's border is 2 % of the map: 10 texels at 512)
 GUM_IN = 0.45                   # DEFAULT: at the gum a tooth's colour is this much of the lining's, all ivory from a third of its height up
+TOOTH_ROOT = 0.72               # DEFAULT: ... and of the tip's light it has this much
 ROUGH_WET = 0.35                # DEFAULT: wet mucosa, rougher than the eye, smoother than skin
 GILL_FOOT = (0.065, 0.11)      # DEFAULT (SL from the gill slit's low end): the fold is skin up to here, gill from there
 INNER = ('cavity', 'gill')
@@ -37,7 +38,7 @@ RIM_SKIN = 0.006                # DEFAULT (SL): the slit's first passage row lie
 MOUTH_SKIN = (0.30, 0.55)        # DEFAULT: the lip's skin runs on in to here, in rings of the mouth's lining (the near level lays its gutter at 0.5 and its gum at 1: cage/near_mouth.py), and is the mouth's own tissue from there
 MOUTH_ROSE = (1.50, 0.63, 0.90) # DEFAULT, measured in the garden's light (28 Dec): what the tissue's colour is painted as, to look like it: in there the light is the water's, 0.42 : 0.53 : 0.34 (a pale rose painted as such was a grey-green gum, a redder one brown)
 TOOTH_WARM = (1.16, 0.90, 1.30)  # DEFAULT: ... and the teeth, for the same light (ivory was olive)
-MOUTH_LIGHT = 0.90              # DEFAULT: the light that comes in by an open mouth: at a depth of this x the mouth's half width half of it is left, a tenth at three times that (the opening's share of what a point in there sees)
+MOUTH_LIGHT = 0.60              # DEFAULT: the light that comes in by an open mouth: at a depth of this x the mouth's half width half of it is left, a tenth at three times that (the opening's share of what a point in there sees)
 MOUTH_DARK = 0.012              # DEFAULT: ... and the least, in the throat: near black (living mouths beside ours, 28 Dec)
 AO_FLOOR = 0.05                 # DEFAULT: the least open sky the linings are given (an 8-bit texel darker than what comes of it has no hue left to keep, EX10)
 RIM_FADE = 0.014                # DEFAULT (SL): tissue colour from here in (the second passage row)
@@ -317,7 +318,8 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None, flare_
         base = np.where((ao > 0)[..., None], base * bounced(np.clip(ao, low, 1), base) / lit[..., None], base)
     # the teeth's strip: ivory, going over to the lining at the gum; v runs up the tooth. They stand at the lips, in the mouth's light
     h_ = np.clip((np.arange(H) + 0.5) / H, 0, 1); g_ = GUM_IN * np.clip(1 - 3 * h_, 0, 1)[:, None]
-    base[:, :TOOTH_PX] = np.clip((1 - g_) * IVORY * TOOTH_WARM + g_ * MUCOSA * MOUTH_ROSE, 0, 1)[:, None]; lit[:, :TOOTH_PX] = 1.0
+    glass = (TOOTH_ROOT + (1 - TOOTH_ROOT) * np.clip(h_ / 0.7, 0, 1))[:, None] ** np.array([1.0, 1.15, 1.5])      # (warm and denser at the gum, clear and white to the tip: one ivory from end to end was a paper tooth)
+    base[:, :TOOTH_PX] = np.clip((1 - g_) * IVORY * TOOTH_WARM * glass + g_ * MUCOSA * MOUTH_ROSE, 0, 1)[:, None]; lit[:, :TOOTH_PX] = 1.0
     from PIL import Image
     srgb = lambda c: np.where(c <= 0.0031308, 12.92 * c, 1.055 * np.clip(c, 0, 1) ** (1 / 2.4) - 0.055)
     Image.fromarray((srgb(base[::-1]) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(os.path.join(out, 'interior_base.png'))
