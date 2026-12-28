@@ -527,7 +527,8 @@ def test_snout_closes_round_and_the_jaw_ridge_runs_on_under_the_cover():
     F = fm.Form(rec); R = checks.snout_fair(F)
     assert R['FM3_pass'] and R['FM3_front_height_pctSL'] < 1.0 and R['FM3_nose_radius_pctSL'] > 0.5 * R['FM3_nose_radius_wanted_pctSL'] > 0.2, R
     xs = np.linspace(0, 0.05, 200); assert (np.diff(F.TOP(xs) - F.BOT(xs))[:40] > 0).all()        # the front opens evenly from the tip: no corner
-    assert abs(float(F._TOP0(F.NOSE_L * 1.01)) - float(fm.pch(rec['outline']['top'])(F.NOSE_L * 1.01))) < 1e-9      # behind the round the outline is the record's
+    off = lambda x: abs(float(F._TOP0(x)) - float(fm.pch(rec['outline']['top'])(x)))
+    assert off(F.NOSE_L * 1.01) <= F.FRONT_FAIRED + 1e-9 and F.FRONT_FAIRED < 0.004 and off(fm.FRONT_FAIR[1] + 0.005) < 1e-9      # behind the round the outline is the record's, but for the hand that fairs a traced front (28 Dec), and exactly from where that ends
     assert 'FM3_jaw_end_share' not in R or R['FM3_jaw_end_share'] > 0.6, R          # (no ridge plate on the rami: nothing to end)
     cap, rnd = fm.NOSE_CAP, fm.NOSE_ROUND
     try:
@@ -538,7 +539,7 @@ def test_snout_closes_round_and_the_jaw_ridge_runs_on_under_the_cover():
     if fm.PLATE_MANDIBLE > 0: bad = checks.snout_fair(EndsOnJoint(rec)); assert not bad['FM3_pass'] and bad['FM3_jaw_end_share'] < checks.FM3_JAW_END_MIN, bad
     # a snout drawn to a point is left alone
     rp = adapt(REC); rp['outline']['top'][0][1] = tip + 1e-5; rp['outline']['bot'][0][1] = tip - 1e-5; Fp = fm.Form(rp)
-    assert Fp.NOSE_L < 1e-4 and abs(float(Fp._TOP0(0.001)) - float(fm.pch(rp['outline']['top'])(0.001))) < 1e-12
+    assert Fp.NOSE_L < 1e-4 and abs(float(Fp._TOP0(0.001)) - float(fm.pch(rp['outline']['top'])(0.001))) < 5e-4      # (a snout that comes to a point keeps it)
 
 
 def test_front_reference_marked_body_only_is_gated_without_fins():

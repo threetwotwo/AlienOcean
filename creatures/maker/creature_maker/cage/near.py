@@ -348,6 +348,8 @@ def build(C, V0, form, face):
         ok = ~held; ok[go] = (np.linalg.norm(D[go], axis=1) < 0.98 * reach) | clear; D[~ok] = 0; lost = int((~ok).sum() - held.sum()); free = np.where(~ok & ~pinned)[0]
         free = free[on_skin[free]]; near_skin = A[free].multiply(on_skin[None]).tocsr(); cnt = np.maximum(np.asarray(near_skin.sum(1)).ravel(), 1)[:, None]
         for _ in range(40): D[free] = (near_skin @ D) / cnt        # a rim goes with the skin beside it (finish.snap_to_form's rule) ...
+        if grid is not None:                                       # ... a gill slit's rim in one piece with the skin it ends (where the cover is cut off square, its first rows are that cut: each found a way of its own along its sideways normal, the edge went in front of the row
+            for G in grid['covers']: D = MOUTH.with_skin(D, G)     # behind it and later rolled outward: a red crack beside the sergeant major's shut gill and three in the batfish's, 28 Dec)
         D = D + follow(V, D)                                       # ... and the lining with its rim (or it stood through a lip that had moved: a comb of slivers)
         V = V + D
     under = []; G = _gill_shut(V, vnormals(V, faces), faces, tags, under); V = V + G + follow(V, G)
@@ -402,7 +404,7 @@ def build(C, V0, form, face):
     seam = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int)
     if grid is not None: uv = MOUTH.lip_coat(V, faces, uv, tags, grid); uv, tags = MOUTH.turn_in(V, faces, uv, tags, grid)
     faces, uv = along_the_folds(V, VN, faces, uv)
-    R = dict(seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
+    R = dict(lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
 
 

@@ -28,6 +28,7 @@ TONGUE = (0.62, 0.27, 1.2, 0.34, (0.35, 0.85))      # DEFAULT: the tongue: its h
 COVER_ROWS = 3          # DEFAULT: the skin's first ring beside a gill slit is cut in so many rows: the turn of the cover's edge
 WORN = (0.20, 0.14, 0.09, 1.0)      # DEFAULT: ... and what of the old margin each of its rows wears, from the innermost one out and on to the open skin (0 its edge, 1 the ring's far side; not the edge itself: the dark of the gap is painted right beside it)
 COVER_TURN = 0.0050     # DEFAULT (SL): ... how far under itself that edge turns in
+COVER_LEAST = 0.0016     # DEFAULT (SL): ... and at least so far, where the cage ends the cover square and its first ring is no wider than a hair
 COVER_THICK = (0.0007, 0.0040)      # DEFAULT (SL): ... down onto the body, whatever lies between them, from this to this
 TURN_LESS = (0.55, 0.9) # DEFAULT: ... all of them up to here, none from here on (share of the way back to the mouth's corner)
 TURN_IN = 4             # DEFAULT: so many rows of the lining's front, down into the gutter, are the lip's own skin
@@ -249,6 +250,12 @@ def tongue(V, inside, gum, length):
     V[I[go], 1] = np.maximum(P[go, 1], top[go]); return V
 
 
+def with_skin(D, grid):
+    """the ways D of a slit's fringe (rows: 0 = the rim .. the last = the skin's own row): every row goes the way of the skin's row beside it; a rim point that several of those stand on goes their mean. -> D"""
+    G = np.asarray(grid); D = D.copy(); n = len(D); v = G[:-1].ravel(); way = np.zeros_like(D); np.add.at(way, v, np.broadcast_to(D[G[-1]], (len(G) - 1,) + D[G[-1]].shape).reshape(-1, D.shape[1])); c = np.bincount(v, minlength=n); on = c > 0
+    D[on] = way[on] / c[on][:, None]; return D
+
+
 def roll_covers(V, VN, grids, under, skin):
     """a gill cover ends in a soft edge that lies on the body, not in a blade: seen along the throat its lining stood in the gap as a red or grey slit (28 Dec). Each of its edge's columns turns down onto the body and
     in under itself; the lining goes on from there. under: the vertices of the body's own rim, tucked in under the cover (near._gill_shut); skin: the skin's vertices. -> V, (the edge's points, which way is in from each, how much of an edge it is there: 0 at the slit's ends), and that for each column of each grid (wear)."""
@@ -259,11 +266,13 @@ def roll_covers(V, VN, grids, under, skin):
         on = ~hid[G[0]]; n_ = len(on)
         if not on.any() or on.all(): continue
         w = np.array([min((min(abs(i - k), n_ - abs(i - k)) for k in np.where(~on)[0]), default=0) for i in range(n_)], float); w = np.clip(w / 4.0, 0, 1) * on; w = w * w * (3 - 2 * w); full[:] = w      # (nothing at the slit's two ends, where cover and body are one skin)
-        E, K = V[G[0]], V[G[-1]]; n = VN[G[-1]]; g = K - E; g = g - (g * n).sum(1, keepdims=True) * n; long = np.linalg.norm(g, axis=1); g = g / np.maximum(long, 1e-9)[:, None]
+        E, K = V[G[0]], V[G[-1]]; n = VN[G[-1]]; g = K - E; g = g - (g * n).sum(1, keepdims=True) * n; long = np.linalg.norm(g, axis=1)
+        # which way is in: square to the edge as it runs, on the side the skin's row lies on (one answer for the whole ring: it is walked one way). Taken from edge to row alone it was chance where the two lie a hair apart
+        e = np.roll(E, -1, 0) - np.roll(E, 1, 0); q = np.cross(e, n); q = q / np.maximum(np.linalg.norm(q, axis=1), 1e-12)[:, None]; g = q * np.sign((q * g).sum())
         own = set(G.ravel().tolist()); body = np.array([v for v in skin if v not in own and np.abs(V[v] - E.mean(0)).max() < 0.25], int); body = np.r_[body, G[0][~on]]
         far, k = cKDTree(V[body]).query(E - 0.4 * COVER_TURN * -g, k=6); gap = ((E[:, None] - V[body][k]) * n[:, None]).sum(2); T = np.clip([np.median(q[q > 0]) if (q > 0).any() else COVER_THICK[0] for q in gap], *COVER_THICK)
         for _ in range(6): T = 0.5 * T + 0.25 * (np.roll(T, 1) + np.roll(T, -1))
-        turn = np.minimum(COVER_TURN, 0.8 * long)
+        turn = np.clip(0.8 * long, COVER_LEAST, COVER_TURN)
         for r, (a, h) in enumerate(((1.0, 1.0), (0.22, 0.85), (0.0, 0.30))): P = E + g * (a * turn)[:, None] - n * (h * T)[:, None]; V[G[r]] += (P - V[G[r]]) * w[:, None]
         edge.append(V[G[-2]][on]); way.append(g[on]); much.append(w[on])
     return V, (np.concatenate(edge), np.concatenate(way), np.concatenate(much)) if edge else None, turned
@@ -318,6 +327,17 @@ def lip_coat(V, faces, uv, tags, grid):
     return uv
 
 
+def _room(V, I, n): x = np.asarray(V, float)[I[0]][:, 0]; back = (x - x.min()) / max(np.ptp(x), 1e-9); return np.round(n * (1 - np.clip((back - TURN_LESS[0]) / (TURN_LESS[1] - TURN_LESS[0]), 0, 1)))
+
+
+def lip_in(V, grid):
+    """how far a point of the skin that turns in round a lip has gone over into the mouth's own tissue: 0 on the seam, 1 where the lining takes over. (The upper lip's inner side wore the snout's skin to the last: a grey rubber
+    ring between a pink lip and a red gum, snapper 28 Dec.) -> a number a point, to the engine as the body's COLOR.r = 1 - it"""
+    I = np.asarray(grid['inside']); n = min(TURN_IN, len(I) - 1); room = _room(V, I, n); out = np.zeros(len(V))
+    for r in range(n + 1): out[I[r]] = np.clip(r / np.maximum(room, 1), 0, 1) * (room > 0)
+    return out
+
+
 def turn_in(V, faces, uv, tags, grid):
     """a lip's skin runs on round it into the mouth, as far as the gutter (tag 'lip': skin to an engine, not to what measures the skin's form). It ended on the seam: open, the lower lip had a hard white band, sunlit skin beside a
     lining that takes no sun (snapper, 28 Dec). In there it wears the lip's outer face over again, as in a mirror at the seam, so the coat runs on without a seam of its own, and as wide across the lip as along it (row for row the few
@@ -327,7 +347,7 @@ def turn_in(V, faces, uv, tags, grid):
     def on(q, j, d):
         p = np.array([q[r, j] for r in range(len(S))]); e = np.linalg.norm(np.diff(p, axis=0), axis=1); s = np.r_[0, np.cumsum(e)]; d = d * wide
         return p[-1] + (p[-1] - p[-2]) / max(e[-1], 1e-12) * (d - s[-1]) if d > s[-1] else np.array([np.interp(d, s, p[:, 0]), np.interp(d, s, p[:, 1])])
-    x = V[I[0]][:, 0]; back = (x - x.min()) / max(np.ptp(x), 1e-9); room = np.round(n * (1 - np.clip((back - TURN_LESS[0]) / (TURN_LESS[1] - TURN_LESS[0]), 0, 1)))
+    room = _room(V, I, n)
     uv, tags = list(uv), list(tags)
     for i, (f, t) in enumerate(zip(faces, tags)):
         if t == 'cavity' and len(f) == 4 and all(v in own for v in f):

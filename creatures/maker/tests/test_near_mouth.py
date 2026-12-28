@@ -48,7 +48,11 @@ def test_a_lips_skin_runs_on_into_the_mouth_and_out_at_its_corner():
     row = lambda k: min(own[v][0] for v in faces[k]); at = lambda k: V[faces[k]][:, 0].mean()
     assert {row(k) for k in lip} == set(range(NM.TURN_IN)) and not [k for k in lip if V[faces[k]][:, 0].min() > NM.TURN_LESS[1]]
     assert max(row(k) for k in lip if at(k) > 0.8) < max(row(k) for k in lip if at(k) < 0.4)
-    for k in lip: assert np.array_equal(u[k], uv[k - len(faces) // 2])      # the coat of the face across the seam, as in a mirror
+    seam = {j: uv[j][0] for j in range(m)}; wide = np.median([1 / np.linalg.norm(V[j] - V[(j + 1) % m]) for j in range(m)])
+    for k in lip:
+        for v, q in zip(faces[k], u[k]):
+            r, j = own[v]; way = np.linalg.norm(np.diff(V[G['inside'][:r + 1, j]], axis=0), axis=1).sum()
+            assert abs(np.linalg.norm(q - [q[0], 0]) - way * wide) < 1e-6      # from the seam's own coat on, and as wide across the lip as along it
     assert all(x == y for x, y in zip(tags, t) if x != 'cavity') and all(np.array_equal(a, b) for a, b, x in zip(u, uv, t) if x != 'lip')
 
 
@@ -66,3 +70,47 @@ def test_the_body_lies_under_a_gill_covers_edge_and_just_before_it():
     for _ in range(3): D = near._under(V, D, i, X, G, q, m, much)
     y = (V + D)[:, 1]; assert (y[:3] < -0.0005).all() and np.allclose(y[3:], V[3:, 1]), y      # (well before the edge, and at the slit's end where the two are one skin, it stays)
     old = (V + near._under(V, np.zeros_like(V), i, X, G, q, m))[:, 1]; assert old[0] > 0 and old[1] > -0.0005      # planted: as an edge without a thickness
+
+
+def test_a_grown_lip_wears_its_coat_evenly():
+    """ribs like a hose round an open mouth (snapper, sergeant major): four rows of lip on four texels, and all the other rows as they were"""
+    V, faces, uv, tags, G = ring(); S = G['skin']; V[S[1]] = V[S[0]] + 0.7 * (V[S[2]] - V[S[0]]); u = NM.lip_coat(V, faces, uv, tags, G); at = {v: (r, j) for r, g in enumerate(S) for j, v in enumerate(g)}; n = len(S) - 1
+    for f, q, t in zip(faces, u, tags):
+        if t != 'cavity':
+            for v, w in zip(f, q): r, j = at[v]; L = np.linalg.norm(np.diff(V[S[:, j]], axis=0), axis=1); assert abs(w[1] - n * L[:r].sum() / L.sum()) < 1e-9
+    assert all(np.array_equal(a, b) for a, b, t in zip(u, uv, tags) if t == 'cavity')
+
+
+def test_a_square_cut_gill_cover_turns_in_onto_the_body():
+    """a red crack beside the sergeant major's shut gill: where the cage cuts the cover off square its rim and the skin's row lie a hair apart, and which way is in was chance there"""
+    y = np.linspace(0, 0.1, 21); n = len(y); back = np.where(y < 0.05, 0.0002, -0.006)      # (the cover lies at x < 0; its upper half is cut off square, the skin's row even a hair behind the rim)
+    E = np.c_[0 * y, y, np.full(n, 0.0027)]; K = np.c_[back, y, np.full(n, 0.003)]; B = np.c_[0 * y + 0.004, y, 0 * y][::-1]; Kb = B + [0.004, 0, 0]
+    rim, row = np.r_[E, B], np.r_[K, Kb]; m = len(rim); V = np.concatenate([rim + (row - rim) * t for t in (0, 1 / 3, 2 / 3, 1)]); G = np.arange(4 * m).reshape(4, m); under = G[0, n:]
+    x_, y_ = np.meshgrid(np.linspace(-0.02, 0.03, 26), y); body = np.c_[x_.ravel(), y_.ravel(), 0 * x_.ravel()]; skin = list(range(4 * m, 4 * m + len(body))); V = np.r_[V, body]; VN = np.tile([0.0, 0, 1], (len(V), 1))
+    V1, edge, turned = NM.roll_covers(V, VN, [G], under, skin); full = np.where(turned[0] > 0.99)[0]; assert len(full) > 10
+    assert (V1[G[0, full], 0] < -0.8 * NM.COVER_LEAST).all() and (V1[G[0, full], 2] < 0.0015).all(), (V1[G[0, full]])      # in under the cover, and down on the body
+    assert (edge[1][edge[2] > 0.99][:, 0] < -0.99).all()
+    D = np.zeros_like(V); D[G[0]] = [0.01, 0, 0]; D[G[-1]] = [0, 0, 0.002]; D = NM.with_skin(D, G); assert np.allclose(D[G], [0, 0, 0.002])      # (the rim goes the way its own skin goes)
+
+
+def test_the_coat_goes_with_a_rolled_gill_cover():
+    """a pale rim that began with a step (snapper): the margin that was painted on the skin's edge is what is seen on the rolled one, and an edge that hasn't turned keeps its coat"""
+    m, K = 6, NM.COVER_ROWS; g = np.arange(m * (K + 1)).reshape(K + 1, m); faces = [[int(g[r, j]), int(g[r, j + 1]), int(g[r + 1, j + 1]), int(g[r + 1, j])] for r in range(K) for j in range(m - 1)]
+    uv = [np.array([[v % m, 2.0 * (v // m)] for v in f]) for f in faces]; u = NM.wear(faces, uv, [g], [np.r_[np.ones(3), np.zeros(3)]])
+    for f, q in zip(faces, u):
+        for v, w in zip(f, q): r, j = v // m, v % m; assert np.allclose(w, [j, 2.0 * (K * NM.WORN[r] if j < 3 and r < K else r)])
+
+
+def test_a_tongue_has_no_slit_and_leaves_the_throat_open():
+    """a slit down its tip where the gum's crest was read as the mouth's roof, and a ridge up into the throat (snapper wide open)"""
+    x = np.linspace(0, 1, 41); a = 2 * np.pi * np.arange(48) / 48; V = np.array([[q, 0.2 * np.sin(t), 0.25 * np.cos(t)] for q in x for t in a]); V[np.abs(V[:, 2]) < 1e-9, 2] = 0.0; j = 36; V[[2 * 48 + j, 3 * 48 + j], 1] = 0.15      # (the gum's crest in the middle column)
+    gum = dict(jaw=-np.ones(3), u=np.zeros(3), crest=np.array([[0.05, 0, 0]] * 3), r=np.full(3, 0.05)); T = NM.tongue(V, np.arange(len(V)), gum, 1.0); y = T.reshape(41, 48, 3)[:, :, 1]; up = y - V.reshape(41, 48, 3)[:, :, 1]
+    assert up[:, j].max() > 0.05 and (np.abs(up[8:, j] - up[8:, j - 1]) < 0.03).all() and (up[:, :24] == 0).all() and up[36:].max() < 0.25 * up.max() and np.abs(np.diff(y[8:, j])).max() < 0.03
+
+
+def test_the_inside_of_a_lip_takes_the_mouths_own_colour():
+    """a grey rubber ring inside the snapper's upper lip: the snout's coat ran on to the last of the lip's own rows. 0 at the seam and on every skin outside it, 1 where the lining takes over, rising all the way"""
+    V, faces, uv, tags, grid = ring(); w = NM.lip_in(V, grid); G = grid['inside']
+    assert w.min() >= 0 and w.max() <= 1 and np.allclose(w[grid['skin'][1:]], 0) and np.allclose(w[G[0]], 0)
+    n = min(NM.TURN_IN, len(G) - 1); room = NM._room(V, G, n); full = room == n; assert full.sum() > 4      # (toward the corner there are fewer rows of it)
+    m = w[G[:n + 1]][:, full]; assert (np.diff(m, axis=0) > 0).all() and np.allclose(m[-1], 1), m
