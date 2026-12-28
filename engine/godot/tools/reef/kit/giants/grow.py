@@ -43,6 +43,7 @@ def sand_at(stands):
     if os.environ.get("GIANT_GROUND"):      # a finer ground than the place's own metre grid: the rock bed she stands on (x0, y0, cell, height; tools/blockout/tree_bed.py)
         q = np.load(os.environ["GIANT_GROUND"]); x0, y0, z0, a = stands; c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); H, k = q["height"], float(q["cell"])
         def at(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return map_coordinates(H, [(y0 + s * x - c * z - float(q["y0"])) / k, (x0 + c * x + s * z - float(q["x0"])) / k], order=1, mode="nearest") - z0
+        at.stone = lambda x, z: map_coordinates(q["rocky"], [(y0 + s * np.asarray(x, float) - c * np.asarray(z, float) - float(q["y0"])) / k, (x0 + c * np.asarray(x, float) + s * np.asarray(z, float) - float(q["x0"])) / k], order=1, mode="nearest")      # 1 on rock, 0 on sand
         return at
     G = os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "sandboxes", "grey_trees"); g = json.load(open(G + "/profile.json"))["ground"]; Z = np.frombuffer(base64.b64decode(open(G + "/ground.b64").read()), "<i2").reshape(g["ny"], g["nx"]) / 100.; x0, y0, z0, a = stands; c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
     def at(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return map_coordinates(Z, [y0 + s * x - c * z - g["y0"], x0 + c * x + s * z - g["x0"]], order=1, mode="nearest") - z0
@@ -142,10 +143,13 @@ class Tree:
         A = np.vstack(lines); T = cKDTree(A); a, b = A[T.query(X[0])[1]], A[T.query(X[-1])[1]]; X = curve(np.vstack([a, X[2:-2:3], b]), .2); u = np.linspace(0, 1, len(X)); w = w * (1 + .2 * wander(len(X), s.rng, .9, .2)) * (.45 + .55 * np.sin(np.pi * u) ** .5); s.cord(soften(X, w), w, k=k, fold=fold, tag=tag)
     def grip(s, p, a, reach, r, drop=2.4, split=2, tag=3, keep_out=None):
         """a root that holds the rock: out over the bed towards a (radians), and where the bed breaks off down over its edge, bed by bed, close to the stone, parting there like a hand; its ends go into the rock's cracks"""
-        rng = s.rng; st = .10; q = np.array([p[0], p[2]], float); y0 = float(s.ground(*q)[0]); n = int(reach / st); wd = .55 * wander(n + 1, rng, 2.6, st); d = V(math.cos(a), math.sin(a))[:2]; L = []; e = .16; edge = []; was = 0.
+        rng = s.rng; st = .10; q = np.array([p[0], p[2]], float); y0 = float(s.ground(*q)[0]); n = int(reach / st); wd = .55 * wander(n + 1, rng, 2.6, st); d = V(math.cos(a), math.sin(a))[:2]; L = []; e = .16; edge = []; was = 0.; stone = getattr(s.ground, "stone", None); off = 0
         for i in range(n):
             g = s.ground(q[0] + np.array([0, e, -e, 0, 0]), q[1] + np.array([0, 0, 0, e, -e])); G = np.array([g[1] - g[2], g[3] - g[4]]) / (2 * e); m = float(np.hypot(*G)); k = np.clip((m - .3) / .7, 0, 1) * .6; want = (1 - k) * np.array([math.cos(a + wd[i]), math.sin(a + wd[i])]) - k * G / (m + 1e-6)
             if keep_out is not None: want = want + keep_out(q)
+            if stone is not None:      # it holds rock: on a level bed it turns away from open sand (never at an edge: there it goes down), and where it gets there all the same it soon ends (a thin one lying across a sand lane was a wire)
+                b_ = stone(q[0] + np.array([0, .35, -.35, 0, 0]), q[1] + np.array([0, 0, 0, .35, -.35])); want = want + .8 * max(0., 1 - m / .5) * np.array([b_[1] - b_[2], b_[3] - b_[4]]); off = off + 1 if b_[0] < .4 else 0
+                if off * st > (.25 if r < .16 else 1.1): break
             d = .80 * d + .20 * want; d /= np.linalg.norm(d); nn = np.array([-G[0], 1., -G[1]]); nn /= np.linalg.norm(nn); L.append((q[0], g[0], q[1], *nn, m)); fall = float(G @ d); q = q + d * st / math.sqrt(1 + min(fall * fall, 60.))
             if m > .8 >= was: edge.append(i)
             was = m
