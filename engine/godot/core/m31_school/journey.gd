@@ -17,13 +17,12 @@ static func record(asset: String) -> Dictionary:
 class Act:
 	extends RefCounted
 	var name := ""; var w := 1.0; var s := Vector2.ONE; var v := Vector2.ZERO; var turn := Vector2.ZERO; var pitch := Vector2.ZERO; var roll := Vector2.ZERO; var lift := Vector2.ZERO
-	var way := 0; var then := -1; var near := 0.0; var alt := false; var sits := false; var fade := 0.0; var up := -1.0; var nip := 0
+	var way := 0; var then := -1; var near := 0.0; var alt := false; var sits := false; var fade := 0.0; var up := -1.0; var nip := 0; var reach := false
 	func _init(n: String, d: Dictionary, names: Array) -> void:
 		name = n; w = float(d.w); s = _v(d.s); v = _v(d.v); turn = _v(d.get("turn", [0, 0])) * (PI / 180.0); pitch = _v(d.get("pitch", [0, 0])) * (PI / 180.0); roll = _v(d.get("roll", [0, 0])) * (PI / 180.0); lift = _v(d.get("lift", [0, 0]))
-		way = ["", "bob", "arc"].find(d.get("way", "")); then = names.find(d.get("then", "")); near = float(d.get("near", 0.0)); alt = d.has("alt"); sits = d.has("sits"); fade = float(d.get("fade", 0.0)); up = float(d.get("up", -1.0)); nip = int(d.get("nip", 0))
+		way = ["", "bob", "arc"].find(d.get("way", "")); then = names.find(d.get("then", "")); near = float(d.get("near", 0.0)); alt = d.has("alt"); sits = d.has("sits"); fade = float(d.get("fade", 0.0)); up = float(d.get("up", -1.0)); nip = int(d.get("nip", 0)); reach = d.has("reach")
 	static func _v(q: Array) -> Vector2: return Vector2(q[0], q[1])
 
-const LEAN_S := 0.22      # DEFAULT (s): how fast a fish tips and leans
 const LAG_S := 0.35       # DEFAULT (s): fish that do a thing together do it within this of each other
 
 var acts: Array[Act] = []
@@ -31,6 +30,7 @@ var up := 0.4; var down := 0.8        # s: how fast it gains speed, how slowly i
 var rate := 2.0                       # rad/s: how sharply it turns at most
 var together := 0.0                   # how much of the school does the same things at the same time
 var mean_v := 1.0                     # how fast it gets on, all in all
+var tip_s := 0.22                    # DEFAULT (s): how fast it tips and leans
 var noise := 1.0                      # x the school's own turning noise
 var sit_h := 0.0; var sink := 0.0     # a fish that sits: its middle this high over its seat (BL), and how fast it sinks to it
 # what each fish wants now
@@ -38,6 +38,7 @@ var v := PackedFloat64Array(); var tau := PackedFloat64Array(); var yaw := Packe
 var act := PackedInt32Array()
 var sit := PackedByteArray()          # 1 = it wants to be seated
 var seated := PackedFloat64Array()    # 0 .. 1: it is
+var reach := PackedByteArray()        # 1 = it goes down to what it picks at
 var nip := PackedInt32Array()         # how many times it picks at something in this act
 var _t := PackedFloat64Array(); var _len := PackedFloat64Array(); var _v := PackedFloat64Array(); var _turn := PackedFloat64Array(); var _turn_s := PackedFloat64Array(); var _pitch := PackedFloat64Array(); var _roll := PackedFloat64Array(); var _lift := PackedFloat64Array()
 var _seed := PackedInt64Array(); var _side := PackedInt32Array(); var _shares := PackedByteArray()
@@ -53,9 +54,9 @@ func _init(goes: Dictionary, n: int, seed_: int) -> void:
 			if b.then < 0 or chain > 4: break
 			b = acts[b.then]
 	mean_v = maxf(far / maxf(took, 1e-6), 0.1)
-	up = float(goes.up); down = float(goes.down); rate = deg_to_rad(float(goes.rate)); noise = float(goes.get("noise", 1.0)); sit_h = float(goes.get("sit", 0.0)); sink = float(goes.get("sink", 0.0))
+	tip_s = float(goes.get("tip_s", tip_s)); up = float(goes.up); down = float(goes.down); rate = deg_to_rad(float(goes.rate)); noise = float(goes.get("noise", 1.0)); sit_h = float(goes.get("sit", 0.0)); sink = float(goes.get("sink", 0.0))
 	for a in [v, tau, yaw, pitch, roll, lift, seated, _t, _len, _v, _turn, _turn_s, _pitch, _roll, _lift]: a.resize(n)
-	act.resize(n); sit.resize(n); nip.resize(n); _seed.resize(n); _side.resize(n); _shares.resize(n); tau.fill(up)
+	act.resize(n); sit.resize(n); nip.resize(n); reach.resize(n); _seed.resize(n); _side.resize(n); _shares.resize(n); tau.fill(up)
 	together = float(goes.get("together", 0.0)); var share := together
 	for i in n:
 		_seed[i] = (seed_ * 7919 + i * 104729 + 13) & 0x7fffffff; _side[i] = 1 if _r(i) < 0.5 else -1
@@ -75,7 +76,7 @@ func _next(i: int, near: float, pull: float) -> void:
 		for j in acts.size():
 			if acts[j].near > 0.0 and near >= acts[j].near: continue
 			q -= acts[j].w; if q <= 0.0: k = j; break
-	var a := acts[k]; act[i] = k; _t[i] = 0.0; _len[i] = _in(i, a.s); _v[i] = _in(i, a.v); _pitch[i] = _in(i, a.pitch); _lift[i] = _in(i, a.lift); nip[i] = a.nip; sit[i] = 1 if a.sits else 0
+	var a := acts[k]; act[i] = k; _t[i] = 0.0; _len[i] = _in(i, a.s); _v[i] = _in(i, a.v); _pitch[i] = _in(i, a.pitch); _lift[i] = _in(i, a.lift); nip[i] = a.nip; reach[i] = 1 if a.reach else 0; sit[i] = 1 if a.sits else 0
 	_side[i] = -_side[i] if a.alt else (1 if _r(i) < 0.5 + (0.0 if _shares[i] else clampf(1.5 * pull, -0.5, 0.5)) else -1); _turn[i] = _in(i, a.turn) * _side[i]; _roll[i] = _in(i, a.roll) * (1.0 if _r(i) < 0.5 else -1.0)
 	_turn_s[i] = clampf(absf(_turn[i]) / (rate * 2.0 / PI), 0.1, _len[i])
 
@@ -90,5 +91,5 @@ func step(i: int, dt: float, now_v: float, near: float, pull := 0.0, homeward :=
 	yaw[i] = _turn[i] / _turn_s[i] * 0.5 * PI * sin(PI * t / _turn_s[i]) if t < _turn_s[i] else 0.0      # (it swings into a turn and out of it)
 	if yaw[i] * pull < 0.0: yaw[i] *= maxf(1.0 - 2.0 * absf(pull), 0.0)
 	if homeward != 0.0: yaw[i] = lerpf(yaw[i], signf(homeward) * 0.6 * rate, minf(2.0 * absf(homeward), 1.0))
-	var k := 1.0 - exp(-dt / LEAN_S); pitch[i] += (_pitch[i] - pitch[i]) * k; roll[i] += (_roll[i] - roll[i]) * k * 0.6
+	var k := 1.0 - exp(-dt / tip_s); pitch[i] += (_pitch[i] - pitch[i]) * k; roll[i] += (_roll[i] - roll[i]) * k * 0.6
 	var l := _lift[i] * (sin(TAU * q) if a.way == 1 else maxf(1.0 - 1.4 * q, -0.4) if a.way == 2 else 1.0); lift[i] += (l - lift[i]) * (1.0 - exp(-dt / 0.08))

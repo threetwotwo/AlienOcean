@@ -514,6 +514,7 @@ uniform vec3 fan_pv[4];        // the heads of the first and the last ray: pecto
 uniform vec3 fan_axes[4];      // the row of heads (positive lifts the fin off the body) and the fin's own normal: pectoral, pelvic
 uniform vec3 fan_far[2];       // a whole stroke: lift, how far the first and the last ray turn apart (rad)
 uniform float fan_wing = 0.0;  // 1 = this species' side fins beat up and down as wings (28 Dec, fish/gait.gd: wrasses, surgeonfish, the moorish idol); they stood off and swung to and fro like oars on every fish
+const float WING_MOST = 1.05;   // DEFAULT (rad)
 uniform float fan_sweep = 0.0; // the pectoral swings down as it leaves the body and up as it comes back: so far (rad) where its tip hangs a whole stroke behind
 
 const float FAN_LONG = 4.5;    // DEFAULT (1/BL): a side fin's tip lies about 0.22 body lengths off its root
@@ -533,7 +534,8 @@ void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float la
 		float to_side = v.z > 0.0 ? 1.0 : -1.0, off = abs(up), g = smoothstep(0.1, 0.8, off), out_ = max(off, 1.45 * g), beat = (by == 0.0 ? 0.0 : by / (FAN_LONG * fan_far[f].x)) * m.z;
 		// (one turn for each point, as much of it as the point is fin: near the root it bends round. Mixed from where it lay and where it went, a fin turned so far was torn at its foot)
 		float W = a.x + a.y, h = a.y / W; vec3 p = mix(fan_pv[0], fan_pv[1], h) * m; W = min(W, 1.0); const vec3 X = vec3(1.0, 0.0, 0.0), Y = vec3(0.0, 1.0, 0.0), Z = vec3(0.0, 0.0, 1.0);
-		float a_x = -to_side * W * (high + 0.55 * beat * FAN_LONG * length(v - p)), a_y = -to_side * W * (out_ - off) * 0.9, a_z = -g * W * (1.15 + 0.5 * beat), a_o = W * wide * mix(fan_far[0].y, fan_far[0].z, h), a_u = W * out_ * m.z;
+		float rise = high + 0.55 * beat * FAN_LONG * length(v - p); rise = WING_MOST * tanh(rise / WING_MOST);      // (the flank is in the way: it never comes nearer to it than this)
+		float a_x = -to_side * W * rise, a_y = -to_side * W * (out_ - off) * 0.9, a_z = -g * W * (1.15 + 0.5 * beat), a_o = W * wide * mix(fan_far[0].y, fan_far[0].z, h), a_u = W * out_ * m.z;
 		V = p + turn3(turn3(turn3(turn3(turn3(v - p, o, a_o), u, a_u), Z, a_z), Y, a_y), X, a_x); N = turn3(turn3(turn3(turn3(n, u, a_u), Z, a_z), Y, a_y), X, a_x); T = turn3(turn3(turn3(turn3(t, u, a_u), Z, a_z), Y, a_y), X, a_x);
 		N = normalize(N); T = normalize(T); return;
 	}

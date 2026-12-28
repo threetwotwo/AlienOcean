@@ -492,6 +492,7 @@ var _near := PackedByteArray()          # 1 = drawn at the near level when last 
 var _sharp := PackedByteArray()         # 2 = its face can be seen, 1 = drawn, too small for that, 0 = out of the view
 var _xf: Array[Transform3D] = []
 var _cd := PackedColorArray()
+var _bend_front := 1.0; var _bend_rear := 1.0      # how a turn's bend is shared out between the front of the body and the part behind the ribs
 var _strokes := false                   # its strokes swing and lift the drawn fish (not one that a story moves: that keeps its mouth where the story put it)
 var _at_alpha := 0.0; var _at_eye := Vector3.ZERO; var _at_planes: Array[Plane] = []; var _at_kpx := 1e9; var _at_cam := false
 
@@ -514,9 +515,9 @@ func _pose(chunk: int) -> void:
 		if lod == 2 and _at_cam: lod = pick_far(px, _shown[i], FAR_PX)
 		_want[i] = lod; _size[i] = r; _px[i] = px
 		var at := fish_basis(drawn_heading(i), _bank[i])
-		if _strokes: var sw: Vector2 = gait.swings(i); at = at * Basis(Vector3.UP, sw.x) * Basis(Vector3.BACK, sw.y); pos += at.y * gait.rides(i).y * r      # (its strokes carry the whole fish)
+		if _strokes: var sw: Vector2 = gait.swings(i); at = at * Basis(Vector3.UP, sw.x) * Basis(Vector3.BACK, sw.y) * Basis(Vector3.RIGHT, gait.wobble(i)); pos += at.y * gait.rides(i).y * r      # (its strokes carry the whole fish)
 		_xf[i] = Transform3D(at.scaled(Vector3(r, r, r)), pos)
-		_cd[i] = Color(_swim_ph[i], look_u[i], look_bend[i], look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
+		_cd[i] = Color(_swim_ph[i], look_u[i], look_bend[i] * _bend_front, look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
 
 ## All of them; `meanwhile` is what the main thread does with its time until the other cores are through (nothing of the poses may be in it).
 func _pose_all(n: int, meanwhile: Callable) -> void:
@@ -580,7 +581,7 @@ func _draw(alpha: float) -> void:
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
 		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i)), head.corner(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
-		if acts or (gait != null and head != null and lod == 1): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), wing(i)); head.put_spine(lod, k, look_rear[i] - look_bend[i], head.fan_lean(i), gait.rays(i) if gait != null else Vector2.ZERO)      # (what carries it is seen from further off than its face)
+		if acts or (gait != null and head != null and lod == 1): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), wing(i)); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front, head.fan_lean(i), gait.rays(i) if gait != null else Vector2.ZERO)      # (what carries it is seen from further off than its face)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX:
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
@@ -628,7 +629,7 @@ func _set_apart(on: bool) -> void:
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
 func _swim_setup() -> void:
-	_strokes = gait != null and thinks == Sim
+	_strokes = gait != null and thinks == Sim; _bend_front = gait.front if gait != null else 1.0; _bend_rear = 2.0 - _bend_front
 	_beat_tab_u = PackedFloat64Array(); _beat_tab_f = PackedFloat64Array()
 	if asset.is_empty(): return
 	_u_min = CreatureMesh.u_min(asset.swim)
@@ -787,13 +788,14 @@ func _swim_drive(i: int, v: float) -> float:
 		if _bc_k[i] > 0.3: _swim_ph[i] = fmod(_swim_ph[i] + TAU * f * dt, TAU)   # finish the stroke, then hold
 	return um
 
-## How far a fish's belly lies under its middle (body lengths): a fish that sits stands so high over its seat.
+## How high a fish that sits stands over its seat (body lengths): its belly just off it, propped on its fins.
 func _belly() -> float:
-	var low := 0.0; var m: Mesh = asset.meshes[mini(2, asset.meshes.size() - 1)]
+	var body := 0.0; var all := 0.0; var m: Mesh = asset.meshes[0]
 	for k in m.get_surface_count():
-		var q := m.surface_get_material(k) as ShaderMaterial; if q != null and float(q.get_shader_parameter("fan_on") if q.get_shader_parameter("fan_on") != null else 0.0) > 0.5: continue      # (the fins)
-		for v: Vector3 in m.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]: low = maxf(low, -v.y)
-	return low
+		var q := m.surface_get_material(k) as ShaderMaterial; var fins: bool = q != null and float(q.get_shader_parameter("fan_on") if q.get_shader_parameter("fan_on") != null else 0.0) > 0.5
+		for v: Vector3 in m.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]: all = maxf(all, -v.y); body = maxf(body, 0.0 if fins else -v.y)
+	return lerpf(body, all, SIT_PROP)
+const SIT_PROP := 0.55      # ESTIMATE: 0 = flat on its belly, 1 = up on the tips of its fins
 
 func wing(i: int) -> float: return gait.wings(i) if gait != null else 0.0
 
@@ -803,6 +805,12 @@ func _set_waves() -> void:
 func _wave_uniforms(m: ShaderMaterial) -> void:
 	if m == null or m.get_shader_parameter("fold_on") == null and m.get_shader_parameter("fan_on") == null: return
 	m.set_shader_parameter("fan_wing", 1.0 if gait.wing else 0.0); m.set_shader_parameter("ray_waves", gait.waves)
+	if gait.stiff == 1.0 or m.has_meta("stiff"): return
+	m.set_meta("stiff", gait.stiff)
+	for w in ["wave_p0", "wave_p1", "wave_p2"]:      # (the points of the wave's curve, 15 steps from snout to tail: the front half keeps `stiff` of its swing)
+		var ps = m.get_shader_parameter(w)
+		if ps is PackedVector2Array: for j in ps.size(): ps[j] *= lerpf(gait.stiff, 1.0, smoothstep(0.35, 0.8, (j - 1) / 15.0))
+		m.set_shader_parameter(w, ps)
 
 ## The heading fish i is drawn with: the smoothed heading plus its own yaw and pitch offsets.
 func drawn_heading(i: int) -> Vector3:
