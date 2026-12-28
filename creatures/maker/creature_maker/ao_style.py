@@ -63,10 +63,10 @@ PROFILES = {
         #   a live fish; outer: the outermost third falls to this share (the limbus's own dark band); lit: the half away from the light is
         #   brighter by this (light through the lens falls there), the brow's half darker; pupil: x the record's, inside pupil_max of the eye;
         #   catch: one crisp highlight (cover, radius, softness of its edge; eye radii) at the pupil's upper edge
-        #   dome: how far the near eye's clear dome stands over the rim (eye radii); iris_share: the iris ends at this share of the rim, and past
-        #   it only the clear layer stands, the socket's skin and the water seen through it
+        #   dome: how far the near eye's clear dome stands over the rim (eye radii); iris_share: the iris ends at this share of the rim (living
+        #   ones 0.65 to 0.8, eight close photos, 27 Dec; a record's own: paint.eye.look.share), and past it lies a soft ring in the skin's own colour, wider over the iris, seen through the clear layer
         eye=dict(iris=0.34, sat=1.15, sat_min=0.35, lean=0.7, strand=0.22, grain=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.1, pupil_max=0.62, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
-                 rim=(0.86, 1.0, 0.5), dome=0.38, iris_share=0.96,
+                 rim=(0.86, 1.0, 0.5), dome=0.38, iris_share=0.80,
                  uneven=1.0, near=0.9, saddle=0.6, ring_top=0.25, foil=1.5),      # as living irises: how uneven round the eye, how much brighter beside the pupil's ring, how dark over the top, what is left of the ring there; foil: x the record's mirror share = the silver sheet the engine lights under the stain
         # a fish that is not a mirror keeps its OWN colours (22 Dec: the palette and the speck rules above are the silver fish's; laid on the
         # yellow, blue-striped snapper they drew a blue tuna with one blot for its four stripes). Its record's photo colours are developed as a

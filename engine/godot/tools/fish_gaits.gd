@@ -1,7 +1,7 @@
 ## Every species' own movement, filmed and measured (fish movement thread, 28 Dec 2026; Gary: "Fish should be able to be identified by its movement alone"). One fish of the game's own school code
 ## (adapters/godot/school_node.gd) in a bare tank with a floor, painted plainly, without the world. wears=... puts every species' movement on ONE body in plain grey, so that nothing but the
 ## movement tells them apart. AO_GAIT=0 = as it was before 28 Dec.
-##   film:    xvfb-run godot --path engine/godot --rendering-driver vulkan --resolution 960x540 --script res://tools/fish_gaits.gd -- OUT SPECIES[,SPECIES] [wears=acanthurus_triostegus_nemo] [grey] [secs=14] [seed=1] [wide=4.6] [count=1] [follow] [home=3]
+##   film:    xvfb-run godot --path engine/godot --rendering-driver vulkan --resolution 960x540 --script res://tools/fish_gaits.gd -- OUT SPECIES[,SPECIES] [wears=acanthurus_triostegus_nemo] [grey] [secs=14] [seed=1] [wide=4.6] [count=1] [follow] [home=6]
 ##   measure: godot --headless --path engine/godot --script res://tests/test_gaits.gd   (what the picture shows as numbers)
 ## SPECIES: a school record's name (core/m31_school/school_species.json). Out: OUT/SPECIES/f0000.jpg ... at 24 pictures a second, OUT/SPECIES/done
 extends SceneTree
@@ -23,9 +23,9 @@ func _initialize() -> void:
 func _tank() -> void:
 	var name_ := who[at]; school = School.new(); school.species_id = name_; school.wears = o.get("wears", ""); school.count = int(o.get("count", "1")); school.seed_ = int(o.get("seed", "1")) * 101 + absi(name_.hash()) % 97; school.threaded = false; school.near_px = 60.0; school.process_mode = Node.PROCESS_MODE_DISABLED
 	tank = Node3D.new(); root.add_child(tank); school.home_radius_m = 0.0; root.add_child(school); bl = school.sim.bl; var low := -0.95 * bl
-	school.sim.p.R_home = float(o.get("home", "3")); school.sim.p.depth_lo = 0.45; school.sim.p.depth_hi = 1.9; school.sim.p.surface_clear = 0.1
+	school.sim.p.R_home = float(o.get("home", "6")); school.sim.p.depth_lo = 0.45; school.sim.p.depth_hi = 1.9; school.sim.p.surface_clear = 0.1
 	for i in school.sim.N: school.sim.x[i] *= 0.3; school.sim.e[i] = Vector3(1.0 if (i + at) % 2 == 0 else -1.0, 0.0, 0.15).normalized(); school.look_fwd[i] = school.sim.e[i]
-	school.sim.x_prev = school.sim.x.duplicate()
+	school.sim.x_prev = school.sim.x.duplicate(); if o.has("wears"): school.sim.L.fill(1.0); school._p_size.fill(1.0)      # (one size for all)
 	var g := StaticBody3D.new(); var s := CollisionShape3D.new(); s.shape = BoxShape3D.new(); s.shape.size = Vector3(60, 1, 60) * bl; g.position = Vector3(0, low - 0.5 * bl, 0); g.add_child(s); tank.add_child(g)
 	var m := MeshInstance3D.new(); m.mesh = PlaneMesh.new(); m.mesh.size = Vector2(60, 60) * bl; m.position = Vector3(0, low, 0); tank.add_child(m)
 	var sand := ShaderMaterial.new(); sand.shader = Shader.new()

@@ -563,7 +563,7 @@ func step(env: Dictionary = {}) -> void:
 			var dh := Vector2(hv.x, hv.z).length()
 			var pull := hv.normalized() * clampf((dh - R_home) / R_home, 0.0, 3.0) * (1.0 - 0.92 * obs_attr)
 			Si += (pull - ei * pull.dot(ei)) * 0.9
-			over_home = clampf((dh - R_home) / R_home, 0.0, 1.0) if go != null else 0.0
+			over_home = clampf((dh - R_home) / R_home, 0.0, 1.0) * (1.0 - obs_attr) if go != null else 0.0
 			if over_home > 0.0 and ei.dot(hv) < 0.0: homeward = over_home * (1.0 if ei.cross(hv).y > 0.0 else -1.0)
 		# D10: an informed fish pursues the point ahead on the path, and eases its speed to keep lead_ahead from it
 		if i < lead_n:
@@ -769,7 +769,7 @@ func step(env: Dictionary = {}) -> void:
 		# speed
 		var vt: float = burst_v if burst else maxf(v0i[i] * (1.35 if agit else 1.0) * lk, flee_v)
 		if own and not agit:
-			vt = lerpf(maxf(go.v[i] * pace, 1.0), go.v[i] * pace, ease) * v0i[i] * lk
+			vt = 0.0 if seat else lerpf(maxf(go.v[i] * pace, 1.0), go.v[i] * pace, ease) * v0i[i] * lk
 			dvv[i] = (0.0 if seat else dvv[i]) + (vt - v[i]) / maxf(go.tau[i], dt)
 			v[i] = clampf(v[i] + dvv[i] * dt, minf(vt, vmin * v0), burst_v + 2.0)      # (slower than the school's least only where its journey says so: it hovers, it backs up)
 		else:
