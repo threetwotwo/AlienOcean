@@ -54,7 +54,7 @@ func _halos() -> void:
 		var xf: Transform3D = school.drawn(i)[0]; var on: float = school.head.light(i)
 		for sd in 2:
 			var z := 1.0 if sd == 0 else -1.0; var at := xf * (_organ * Vector3(1, 1, z)); var side := (xf.basis.z * z).normalized(); var seen := smoothstep(-0.15, 0.5, side.dot((eye - at).normalized()))      # it shines sideways: from behind the head one sees none of it
-			_halo.set_instance_transform(i * 2 + sd, Transform3D(Basis.from_scale(Vector3.ONE * _long * 0.75), at + side * 0.004)); _halo.set_instance_custom_data(i * 2 + sd, Color(on * seen, 0, 0, 0))
+			_halo.set_instance_transform(i * 2 + sd, Transform3D(Basis.from_scale(Vector3.ONE * _long * 0.6), at + side * 0.004)); _halo.set_instance_custom_data(i * 2 + sd, Color(on * seen, 0, 0, 0))
 
 func _plain() -> void:
 	var kit = preload("res://blockout/blockout_colony.gd").new()

@@ -7,7 +7,7 @@
 extends RefCounted
 
 const Wariness := preload("res://core/m08_wary/wariness.gd")
-const DEF := {"n": 400, "gap": 0.17, "sway": 0.28, "sway_s": 13.0, "wave_m": 3.2, "part_m": 0.75, "calm": 0.4, "quick": 1.3, "burst": 2.4, "fid_m": 1.6, "still_k": 0.3, "rush_k": 2.2, "trust_s": 20.0, "hold_s": [2.5, 9.0], "dark": [0.0, 0.4, 0.0], "edge": 1.35, "looks": 0.3}      # (looks: rad each turns about where they all look, neighbours together)
+const DEF := {"n": 400, "core": 0.42, "gap": 0.17, "sway": 0.28, "sway_s": 13.0, "wave_m": 3.2, "part_m": 0.75, "calm": 0.4, "quick": 1.3, "burst": 2.4, "fid_m": 1.6, "still_k": 0.3, "rush_k": 2.2, "trust_s": 20.0, "hold_s": [2.5, 9.0], "dark": [0.0, 0.4, 0.0], "edge": 1.35, "looks": 0.3}      # (looks: rad each turns about where they all look, neighbours together)
 var p := {}
 var n := 0
 var mid := Vector3.ZERO; var wide := Vector3.ONE
@@ -23,7 +23,7 @@ func setup(mid_: Vector3, wide_: Vector3, face_: Vector3, seed_: int, params := 
 	for i in n:
 		var best := mid; var far := -1.0
 		for k in 10:                                     # a free spot: the one of ten that is farthest from all others, so nobody hangs in anybody
-			var d := Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()).normalized() * pow(_rng.randf(), 0.42); var q := mid + d * wide; var near := INF
+			var d := Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()).normalized() * pow(_rng.randf(), float(p.core)); var q := mid + d * wide; var near := INF
 			for h in home: near = minf(near, h.distance_squared_to(q))
 			if near > far: far = near; best = q
 			if far > pow(float(p.gap) * 1.6, 2.0): break

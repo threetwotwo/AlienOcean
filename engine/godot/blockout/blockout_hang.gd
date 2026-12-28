@@ -1,5 +1,5 @@
 ## Blockout hang 0.1.0 (ecosystem thread, 28 Dec 2026): a cloud of small fish that hangs under a roof (core/m35_lives/hang.gd), with the game's own fish (told_sim.gd). A GameRoot plug, and a thing she can film.
-## Record "hang": [{seed, body: a school species (core/m31_school/school_species.json), label, long: m from nose to tail, at: [x, y, z] the middle, wide: [x, y, z] half widths, m, looks: degrees from east against the clock, params}]
+## Record "hang": [{seed, body: a school species (core/m31_school/school_species.json), label, long: m from nose to tail, at: [x, y, z] the middle, wide: [x, y, z] half widths, m, looks: degrees from east against the clock, mixed: how unlike in size they are (.3 = 30 % from the least to the longest), params}]
 extends Node3D
 
 const Hang := preload("res://core/m35_lives/hang.gd")
@@ -18,7 +18,7 @@ func plug_tick(dt: float, services) -> void:
 	if not awake or school.sim == null: return
 	var u := Time.get_ticks_usec(); mind.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
 	var s = school.sim
-	if s.pos.is_empty(): for i in mind.n: s.L[i] = float(rec.get("long", 0.08)) * (0.85 + 0.3 * fmod(i * 0.618, 1.0)) / (s.bl * school._p_size[i])
+	if s.pos.is_empty(): for i in mind.n: s.L[i] = float(rec.get("long", 0.08)) * (1.0 + float(rec.get("mixed", 0.3)) * (fmod(i * 0.618, 1.0) - 0.5)) / (s.bl * school._p_size[i])
 	s.hangs = 0.4; s.pos = mind.pos; s.vel = mind.vel; s.faces = mind.faces; s.flees = mind.flees; school.advance(dt, false); tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1
 func _process(d: float) -> void: if awake and school.sim != null and not school.sim.pos.is_empty(): school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d)
 

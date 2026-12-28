@@ -13,5 +13,5 @@ void vertex() {
 	PORT_VIEW(wp);
 }
 void fragment() {
-	float d = length(UV - 0.5) * 2.0; float f = max(0.0, 1.0 - d); ALBEDO = cool * k * strength * (0.45 * f * f * f + 1.1 * smoothstep(0.14, 0.0, d));      // a wide faint glow and a small bright heart, the light itself (an unshaded colour is in the camera's units already)
+	float d = length(UV - 0.5) * 2.0; float f = max(0.0, 1.0 - d); ALBEDO = cool * k * strength * 0.5 * f * f;      // (the light itself is the fish's own, creature_school organ_glow; an unshaded colour is in the camera's units already)
 }
