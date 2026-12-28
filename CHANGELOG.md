@@ -8,6 +8,20 @@ day the milestone was reached.
 - What you will see: where she bumps the ship into rock, the yellow paint is scuffed, and after a hard knock a little bare metal shows; it stays that way. Dragging along a rock leaves fine scratches. Fresh ones are pale with the reef's lime, which the sea washes off again. From some metres off it is a clean yellow ship: after 600 knocks 3 % of the coat has lost much.
 - How, cost and test: engine/godot/CHANGELOG.md.
 
+## The garden's sea fans and whips swing with the water (28 Dec, garden picture thread; Gary's card on the first film: "Yes, but calmer"; on the calmer film, 28 Dec: "Yes, put them in")
+- What you will see: the sea fans and sea whips of the calm garden nod slowly with the swell, from the foot up. Until now they stood still while grass, soft corals and fish moved. They go about half as far as in the first film.
+- How: the bending was built on 26 Dec and stayed off, because a swinging net lost its fine edges; that was mended the same day (`tests/test_sway_clock.gd`). A place now asks for it with a number, "fans_swing" in its scene.json: 0 = still, 1 = as far as the water carries them, .5 = the garden.
+- Calmer the right way (`look/water_sway.gdshaderinc`, sway_give): a stiffer fan alone would have lost the long slow swell and kept the quick waves, a tremble. Every part of the movement is halved, so it stays as slow and smooth.
+- Rough still: the finest twigs of a moving fan are a little softer than those of a still one. Not checked: Gary's Mac, and how it looks while swimming.
+
+## A pair of Moorish idols lives in the calm garden (28 Dec, ecosystem thread; Gary's card "Yes, put them in")
+- What you will see: on the sunny right shoulder of the lilac hill two Moorish idols pick in seven cracks, turn about, and between two of them hang in the open water beside the hill, tall fins against the blue. Come softly and one crosses before you while its mate waits behind it; rush, and both go round behind the hill and come back when you are gone.
+- How it is built and measured: `engine/godot/CHANGELOG.md`. Their coat is the one in the game today; the next one is still being painted.
+
+## The First Cave's films show the roof's shade again (28 Dec, god rays thread; Gary on the film of her air under the roof: "God rays. I thought that was fixed?")
+- What you will see: nothing new in the game, it always had this right. In films of the cave the roof is dark and clean, thin rays stand only under its openings; films of 25 to 27 Dec had white beams in front of the roof and turquoise light all over.
+- CAUSE: to save time the cave's film tool hides what is over 30 m from the bed, and with it hid the surface that `rock_shade.gd` draws its picture with (60 m up the beam). That picture stayed empty, so no rock cut the beams. Now it leaves the helpers' own passes alone (`tests/test_cave_noon.gd` `_only_the_cave`).
+
 ## Thin rays fan out from the sun, as in photos (27 Dec, god rays thread; Gary: "Better, but I think rays can be better still, check photo references?")
 - What you will see: looking up toward the sun under the coral trees, many thin straight rays spread from it over deeper blue, where one broad white cone stood; they shift as the waves pass. Beside six photos (kelp forests, a reef, a mangrove).
 - WHY, 1: in a place with its own light grid a beam has two parts: the lit gap, and the streaks the waves draw in it. The streaks kept water's true strength, the gap took the level's whole glow (7.5) and drowned them. Now both have one strength (`look/god_rays.gdshaderinc` 1.5.0).
