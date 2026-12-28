@@ -21,9 +21,10 @@ from carpet import sand, stone
 #        lift = paler, for a place in the shade; foot = how far above the sand it begins (m); the opening it leads to; how far the growth reaches from there (m); where she comes from; how many spores; its share of bare ground
 PLACE = {"tower": dict(open=(50.5, 27.6, -9.8), reach=4.6, wide=1.9, steep=.02, free=None, foot=.20, lift=0, eyes=((38, 27.1, -8), (43, 28.3, -8.3), (47, 29.2, -8.3)), n=330, bare=.35, seed=5),
          "arch": dict(open=(81.0, 35.7, -11.4), reach=5.0, wide=1.8, steep=-.50, foot=.42, lift=.14, free=((76.8, 34.4, -11.8), 3.4), eyes=((71.5, 29, -8.9), (73.9, 31, -9), (76, 34, -9.2)), n=240, bare=.38, seed=8)}
-SOUTH = ((88, 20, -8), (94, 20, -8), (92, 17, -6)); GATE = ((80, 39, -9.8), (81.8, 40.5, -10), (85, 42.6, -10.4), (89.4, 44.9, -10.8))
-PLACE |= {"south_ledge": dict(wall="solid", open=(97.4, 26.7, -7.3), reach=4.2, wide=2.0, steep=-.35, free=None, foot=.6, lift=.06, eyes=SOUTH, n=300, bare=.35, seed=21), "south_top": dict(wall="solid", open=(98.2, 29.3, -4.7), reach=3.6, wide=1.7, steep=-.2, free=None, foot=.6, lift=0, eyes=SOUTH, n=200, bare=.4, seed=22),
-          "gate": dict(wall="solid", open=(92.9, 39.0, -12.6), reach=5.4, wide=2.6, steep=-.4, free=None, foot=.5, lift=.10, eyes=GATE, n=430, bare=.33, seed=23)}
+SUN = ("#303326", "#62674a", "#868b69", "#64674a")      # (as paint they are nearly grey: the corals' program makes them greener) on a wall, in its full sun (where the garden's tones came out lime) ; the fourth is its edge, as the turf round it
+SOUTH = ((88, 20, -8), (94, 20, -8), (92, 17, -6))
+BANK_OF = dict(wall="solid", free=None, foot=.6, lift=.12, lobe=.075, tone=SUN, crowd=(.30, 7), isle=.4, round=1.15, fray=.55, big=1.45, thick=2.3, eyes=SOUTH, tris=(14000, 5000, 1800, 600, 200))      # few, large, thick cushions on the ledges the sun reaches, not many small ones (blind critic, 28 Dec: thin ragged patches looked like stickers, those in the shade like mould)
+PLACE |= {"south_ledge": dict(BANK_OF, open=(97.4, 26.7, -7.3), reach=3.6, wide=1.5, steep=-.30, n=300, bare=.15, seed=21), "south_top": dict(BANK_OF, open=(98.2, 29.3, -4.7), reach=3.0, wide=1.2, steep=.0, n=200, bare=.2, seed=22), "south_low": dict(BANK_OF, open=(98.5, 24.9, -9.7), reach=2.8, wide=1.0, steep=-.1, n=160, bare=.2, seed=24)}
 WALL = {}      # the wall as read: its points, its turf
 TONES = ("#2c331f", "#717c49", "#adb27a"); FOOT = "#625a3a"      # between the tufts, their body, their tips (the draft's, which Gary liked); the thin edge, near the rock's brown
 TRIS = (26000, 9000, 3200, 1100, 360); START = [0, 4, 8, 14, 24]; FINE = .011; LOBE = .040; MAT = .009; ISLE = .025
@@ -69,39 +70,41 @@ def grow(name, stones):
     if o["free"]: near = near * (np.linalg.norm(c - o["free"][0], axis=1) > o["free"][1])      # a stone that stays bare (the sand runs thin over it)
     if turf: q, j = turf[0].query(c, k=3); q = 1 / (q + .02); near = near * step(.12, .6, (turf[1][j] * q).sum(1) / q.sum(1)); near /= near.max()      # (never outside the turf)
     p = area * near * (.015 + ground); i = g.choice(len(F), o["n"], p=p / p.sum()); u = g.dirichlet([1, 1, 1], o["n"]); Q = (V[F[i]] * u[:, :, None]).sum(1); old = near[i] * (.3 + .7 * ground[i])      # old = settled early, in the best place
-    r = np.clip((.045 + .10 * old ** 1.2) * np.exp(.42 * g.normal(size=len(Q))), .042, .19); tall = np.clip(.20 * r ** .8 * g.uniform(.6, 1.3, len(Q)), .009, .027); keep = []
+    big, thick = o.get("big", 1), o.get("thick", 1); r = big * np.clip((.045 + .10 * old ** 1.2) * np.exp(.42 * g.normal(size=len(Q))), .042, .19); tall = thick * np.clip(.20 * (r / big) ** .8 * g.uniform(.6, 1.3, len(Q)), .009, .027); keep = []
     for j in np.argsort(-r):      # a small one under a big one is not seen
         if not keep or (np.linalg.norm(Q[keep] - Q[j], axis=1) > .72 * r[keep]).all(): keep.append(j)
     Q, r, tall, ni = Q[keep], r[keep], tall[keep], n[i][keep]
-    lone = np.array([(np.linalg.norm(Q - q, axis=1) < .16 + r[j]).sum() < 3 for j, q in enumerate(Q)]); Q, r, tall, ni = Q[~lone], r[~lone], tall[~lone], ni[~lone]      # a crumb alone reads as a stain
+    few = o.get("crowd", (.16, 3)); lone = np.array([(np.linalg.norm(Q - q, axis=1) < few[0] + r[j]).sum() < few[1] for j, q in enumerate(Q)]); Q, r, tall, ni = Q[~lone], r[~lone], tall[~lone], ni[~lone]      # a crumb alone reads as a stain
     dq, iq = cKDTree(Q).query(c, k=8); F = F[((dq - 1.6 * r[iq]) < .12).any(1)]; at = np.unique(F, return_inverse=True); V, F = split(V[at[0]], at[1].reshape(-1, 3), FINE)
     _, a, b = np.unique((V * 2e4).round().astype(np.int64), axis=0, return_index=True, return_inverse=True); V, F = V[a], b.ravel()[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; N = K.normals(V, F)
     E = np.unique(np.sort(F[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1), axis=0); m = len(V); A = csr_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(m, m)); A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A; M = N.copy()
     for _ in range(40): M = .4 * M + .6 * (A @ M)
     M /= np.maximum(np.linalg.norm(M, axis=1), 1e-9)[:, None]
-    f = [noise(g, w) for w in (.13, .070, .042, .020, .34)]; f = [q(V) for q in f]; dist, who = cKDTree(Q).query(V, k=10); x = dist / (r[who] * (1 + .20 * f[0] + .16 * f[1] + .07 * f[2])[:, None]); facing = (N[:, None] * ni[who]).sum(2) > .1
-    h = (np.where(facing, np.clip(1 - x ** 2, 0, 1) ** .75 * tall[who], 0) ** 3).sum(1) ** (1 / 3)      # where two meet a fold stays between them
-    mat = (np.where(facing, np.exp(-(dist / (1.15 * r[who] + .035)) ** 2), 0)).sum(1); mat = MAT * step(.50, 1.15, mat + .34 * f[0] + .20 * f[1] + .10 * f[2] + .15 * f[4]); h = (h ** 3 + mat ** 3) ** (1 / 3)      # under the tufts and out past them lies a thin felt, so they rise from something
+    f = [noise(g, w) for w in (.13, .070, .042, .020, .34)]; f = [q(V) for q in f]; dist, who = cKDTree(Q).query(V, k=10); x = dist / (r[who] * (1 + o.get("fray", 1) * (.20 * f[0] + .16 * f[1] + .07 * f[2]))[:, None]); facing = (N[:, None] * ni[who]).sum(2) > .1
+    h = (np.where(facing, np.clip(1 - x ** 2, 0, 1) ** o.get("round", .75) * tall[who], 0) ** 3).sum(1) ** (1 / 3)      # where two meet a fold stays between them
+    mat = (np.where(facing, np.exp(-(dist / (1.15 * r[who] + .035)) ** 2), 0)).sum(1); mat = MAT * thick ** .5 * step(.50, 1.15, mat + o.get("fray", 1) * (.34 * f[0] + .20 * f[1] + .10 * f[2] + .15 * f[4])); h = (h ** 3 + mat ** 3) ** (1 / 3)      # under the tufts and out past them lies a thin felt, so they rise from something
     body = step(.007, .022, h);
-    s = V[g.choice(m, int(E_area(V, F) / LOBE ** 2 * 1.3), replace=False)]; w = np.exp(.38 * g.normal(size=len(s))); bent = V + .010 * np.stack([f[2], f[1], f[2] * f[1]], 1); dl, il = cKDTree(s).query(bent, k=8); dl = dl / w[il]; o2 = np.argsort(dl, 1)[:, :2]; dl = np.take_along_axis(dl, o2, 1); wl = w[np.take_along_axis(il, o2, 1)[:, 0]]
-    lobe = 1 - np.exp(-(dl[:, 1] - dl[:, 0]) * wl / .013); lift = g.normal(size=len(s))[np.take_along_axis(il, o2, 1)[:, 0]]      # a tuft is a crowd of soft lobes of unlike size that press on each other: broad tops, narrow folds
+    s = V[g.choice(m, int(E_area(V, F) / o.get("lobe", LOBE) ** 2 * 1.3), replace=False)]; w = np.exp(.38 * g.normal(size=len(s))); bent = V + .010 * np.stack([f[2], f[1], f[2] * f[1]], 1); dl, il = cKDTree(s).query(bent, k=8); dl = dl / w[il]; o2 = np.argsort(dl, 1)[:, :2]; dl = np.take_along_axis(dl, o2, 1); wl = w[np.take_along_axis(il, o2, 1)[:, 0]]
+    lobe = 1 - np.exp(-(dl[:, 1] - dl[:, 0]) * wl / (.013 * o.get("lobe", LOBE) / LOBE)); lift = g.normal(size=len(s))[np.take_along_axis(il, o2, 1)[:, 0]]      # a tuft is a crowd of soft lobes of unlike size that press on each other: broad tops, narrow folds
     h2 = h * (.55 + .50 * lobe + .10 * lift * lobe + .16 * f[1]) + body * .007 * lobe; f[2] = lobe * 2 - 1.3
     for _ in range(3): h2 = .5 * h2 + .5 * (A @ h2)
     h2 = np.where(h > 0, h2, 0); up = -.012 + 1.5 * np.clip(h, 0, .008) + np.clip(h2, 0, None)
     def isles(k): f = F[k]; q = connected_components(csr_matrix((np.ones(2 * len(f)), (f[:, [0, 1]].T.ravel(), f[:, [1, 2]].T.ravel())), shape=(m, m)), directed=False)[1][f[:, 0]]; return np.bincount(q, own[k])[q]      # the size of the island each face lies in
-    own = normal(V, F)[1]; keep = (h[F] > 1e-4).any(1); keep[keep] = isles(keep) > ISLE; gap = ~keep; gap[gap] = isles(gap) < .06; F = F[keep | gap]      # islands too small to be more than a stain go; small gaps are closed below the rock's skin, where nobody sees it: every rim must be drawn even from afar
+    own = normal(V, F)[1]; keep = (h[F] > 1e-4).any(1); keep[keep] = isles(keep) > o.get("isle", ISLE); gap = ~keep; gap[gap] = isles(gap) < .06; k = np.unique(F[gap]); up[k] = np.maximum(up[k], .005 if turf else -9); F = F[keep | gap]      # islands too small to be more than a stain go; small gaps are closed (on a wall with felt, for a hole with a hard edge shows; else below the rock's skin): every rim must be drawn even from afar
     used = np.unique(F); at = np.full(m, -1); at[used] = np.arange(len(used)); F = at[F]; V, M, h, up, body = V[used], M[used], h[used], up[used], body[used]; f = [q[used] for q in f]; m = len(V)
     e = F[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2); _, i, k = np.unique(np.sort(e, 1), axis=0, return_index=True, return_counts=True); e = e[i[k == 1]]; P = np.r_[V + M * up[:, None], V - M * .035]
     F2 = np.r_[F, F[:, ::-1] + m, np.c_[e[:, 1], e[:, 0], e[:, 0] + m], np.c_[e[:, 1], e[:, 0] + m, e[:, 1] + m]]
     if turf: F2 = F      # a wall's moss is a sheet whose rim lies under the rock's skin: with a back it could not be drawn coarser than 15,000 triangles (28 Dec), and nobody sees the back
-    v = np.clip(.18 + o["lift"] + .50 * np.clip(up / .046, 0, 1) ** .8 + .20 * f[2] + .08 * f[3] + .12 * f[4] + .06 * f[0], 0, .76 + o["lift"]); C = paint(P, np.r_[v, np.zeros(m)], TONES); thin = np.r_[1 - step(.004, .026, up), np.ones(m)]; C += .6 * thin[:, None] * (K.srgb(FOOT) - C)      # its thin edge takes the rock's colour
+    v = np.clip(.18 + o["lift"] + .50 * np.clip(up / (.046 * thick), 0, 1) ** .8 + .20 * f[2] + .08 * f[3] + .12 * f[4] + .06 * f[0], 0, .76 + o["lift"]); C = paint(P, np.r_[v, np.zeros(m)], o.get("tone", TONES)[:3]); thin = np.r_[1 - step(.004, .036 if turf else .026, up), np.ones(m)]; C += (.95 if turf else .6) * thin[:, None] * (K.srgb(o["tone"][3] if turf else FOOT) - C)      # its thin edge takes the rock's colour
     if turf: P, C = P[:m], C[:m]
-    mid = V.mean(0).round(3); q = P - mid; q = np.c_[q[:, 0], q[:, 2], -q[:, 1]]; return q, F2, K.normals(q, F2), C, np.r_[.45 * body, np.zeros(len(P) - m)], mid, len(Q), r
+    mid = V.mean(0).round(3); q = P - mid; q = np.c_[q[:, 0], q[:, 2], -q[:, 1]]; return q, F2, K.normals(q, F2), C, np.r_[.45 * body, np.zeros(len(P) - m)], mid, Q, r
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; opt = {k: a[a.index(k) + 1] for k in ("--row", "--wall") if k in a}; row = opt.get("--row"); WALL_DIR = opt.get("--wall"); a = a[:min([a.index(k) for k in opt] or [len(a)])]; scene, out, ver = a[:3]; os.makedirs(out, exist_ok=True); stones = json.load(open(scene))["stones"]; rows = []
+    a = sys.argv[1:]; opt = {k: a[a.index(k) + 1] for k in ("--row", "--wall") if k in a}; row = opt.get("--row"); WALL_DIR = opt.get("--wall"); a = a[:min([a.index(k) for k in opt] or [len(a)])]; scene, out, ver = a[:3]; os.makedirs(out, exist_ok=True); stones = json.load(open(scene))["stones"]; rows, seats = [], []
     for q in a[3:] or [k for k in PLACE if WALL_DIR or "wall" not in PLACE[k]]:
-        V, F, N, C, new, mid, k, r = grow(q, stones); name = "kf_kit_creeper_moss_%s_%s" % (q, ver); print(q, "%.1f m2," % (normal(V, F)[1].sum() / 2), "%d tufts of %.0f to %.0f cm," % (k, 200 * r.min(), 200 * r.max()), len(F), "->", write(out, name, V, F, N, C, new, [min(t, int(len(F) * s)) for t, s in zip(TRIS, (.9, .4, .15, .05, .02))], .55, .40), "middle", mid.tolist(), flush=True)
+        V, F, N, C, new, mid, S, r = grow(q, stones); k = len(S); name = "kf_kit_creeper_moss_%s_%s" % (q, ver); print(q, "%.1f m2," % (normal(V, F)[1].sum() / 2), "%d tufts of %.0f to %.0f cm," % (k, 200 * r.min(), 200 * r.max()), len(F), "->", write(out, name, V, F, N, C, new, [min(t, int(len(F) * s)) for t, s in zip(PLACE[q].get("tris", TRIS), (.9, .4, .15, .05, .02))], .55, .40), "middle", mid.tolist(), flush=True)
         rows.append({"file": "assets/world/lagoon_keyframe/style_nemo/%s.glb" % name, "start": START, "solid": False, "to": 0, "at": [np.c_[np.eye(3), mid].ravel().tolist()], "light": [1.0]})
+        seats.append(np.c_[S, r])
     if row: json.dump(rows, open(row, "w"))
+    if WALL_DIR: np.save(os.path.join(out, "seats_%s.npy" % "_".join(a[3:] or ["all"])), np.concatenate(seats))      # for wall_moss.py: the turf closes round the tufts

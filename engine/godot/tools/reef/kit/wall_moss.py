@@ -3,7 +3,7 @@
 Turf is a felt a few millimetres high, so on a wall it is colour and not shape: this tints the wall's own point colours (what tools/blockout/wall_solid.py writes, before coral_trees_bake.gd). No program, picture or triangle more.
 Where it grows is worked out at every point, from what turf needs (the Unreal era's head life rule, 14 Nov 2026): light on it, a slope it can hold, a hollow where silt and wet stay; not in the dark, not where sand scours the foot, not on rock that broke lately.
 It thickens toward the opening the wall leads to. Broad patches come from one slow field, and the same field is what kit/moss.py seats its raised tufts by (life()), so tufts stand in turf and never on bare stone.
-usage (in engine/godot): wall_moss.py turf <raw in> <raw out> <name> [fresh dir]      every <name>_NN.raw is read as one wall and written again; all else is copied. fresh dir: <name>_NN.fresh.npy, 0 old rock to 1 fresh break, a number a point"""
+usage (in engine/godot): wall_moss.py turf <raw in> <raw out> <name> [seats folder] [fresh dir]      every <name>_NN.raw is read as one wall and written again. seats folder: what kit/moss.py --wall wrote, so that turf closes round its tufts. fresh dir: <name>_NN.fresh.npy, 0 old rock to 1 fresh break, a number a point"""
 import glob, json, os, re, shutil, sys
 import numpy as np
 from scipy.ndimage import map_coordinates
@@ -14,8 +14,9 @@ from finger_cushion import step
 from ledge_film import noise
 
 GAP = (85., 41., -10.5)      # the opening it leads to, garden axes
-TURF, DEEP = (.150, .162, .066), (.066, .076, .034)      # linear: the felt in the light, and where it lies thick in a hollow
-MOST = .90      # so much of the rock's own colour it hides at the thickest: stone shows through a felt
+TURF, DEEP = (.105, .138, .048), (.048, .064, .026)      # linear: the felt in the light, and where it lies thick in a hollow
+MOST = .95      # so much of the rock's own colour it hides at the thickest: stone shows through a felt
+SUN = np.array([.10, -.62, .78])      # where the light stands over the garden: on the side turned from it turf came out black, like mould (28 Dec)
 SEED = 11
 
 
@@ -36,20 +37,36 @@ def hollow(V, N, F, r):      # how far the rock round a point stands over it, as
 
 def life(V, N, C, F, floor, fresh=None, seed=SEED):      # 0 bare to 1 thick
     g = np.random.default_rng(seed); wide, mid, small = (noise(g, w)(V) for w in (5.5, 1.7, .55)); near, far = hollow(V, N, F, .45), hollow(V, N, F, 1.5); high = V[:, 2] - floor(V); gap = np.exp(-(np.linalg.norm(V[:, :2] - GAP[:2], axis=1) / 9.) ** 2)
-    lit = step(.16, .48, C[:, 3]) * step(-.35, .25, N[:, 2]); top = step(.30, .85, N[:, 2]); nook = np.clip(4.5 * near, -1, 1) * .55 + np.clip(5. * far, -1, 1) * .45
-    want = .60 * top + .95 * nook + .52 * wide + .24 * mid + .10 * small + .50 * gap - .30      # a broad field decides, the hollow draws it in, the small one only frays its edge
+    lit = step(.16, .48, C[:, 3]) * step(-.35, .25, N[:, 2]) * (.12 + .88 * step(-.05, .45, N @ SUN)); top = step(.30, .85, N[:, 2]); nook = np.clip(4.5 * near, -1, 1) * .55 + np.clip(5. * far, -1, 1) * .45
+    want = .60 * top + .95 * nook + .52 * wide + .24 * mid + .10 * small + .50 * gap - .10      # a broad field decides, the hollow draws it in, the small one only frays its edge
     t = step(-.12, .55, want) * lit * step(.25, 1.1, high + .3 * mid + .12 * small)
     return t if fresh is None else t * (1 - fresh)
 
 
-def turf(src, out, name, fresh=None):
-    os.makedirs(out, exist_ok=True); files, V, N, C, F, n = read(src, name); from moss import floor
-    fr = np.concatenate([np.load(os.path.join(fresh, os.path.basename(f)[:-4] + ".fresh.npy")) for f in files]) if fresh else None; t = life(V, N, C, F, floor, fr); g = np.random.default_rng(SEED + 1)
+def finer(v, m, c, f, near, h=.13):      # a wall's large calm faces have points a metre apart: where moss stands they are split until the turf round it has points to be painted on. Every edge is asked by its own two ends, so both sides of a seam split alike
+    while True:
+        E, i = np.unique(np.sort(f[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1), axis=0, return_inverse=True); i = i.reshape(-1, 3); mid = (v[E[:, 0]] + v[E[:, 1]]) / 2; long = np.linalg.norm(v[E[:, 0]] - v[E[:, 1]], axis=1); go = (long > h) & (near(mid) < long / 2)
+        if not go.any(): return v, m, c, f
+        new = np.full(len(E), -1); new[go] = len(v) + np.arange(go.sum()); half = lambda a: np.r_[a, (a[E[go, 0]] + a[E[go, 1]]) / 2]; v, m, c = half(v), half(m), half(c); m /= np.maximum(np.linalg.norm(m, axis=1), 1e-9)[:, None]; k = new[i]; n = (k >= 0).sum(1); out = [f[n == 0]]
+        a, q = f[n == 3], k[n == 3]; out += [np.c_[a[:, 0], q[:, 0], q[:, 2]], np.c_[q[:, 0], a[:, 1], q[:, 1]], np.c_[q[:, 2], q[:, 1], a[:, 2]], q]
+        for r in range(3):
+            w = np.roll(np.arange(3), -r); a, q = f[:, w], k[:, w]; one = (n == 1) & (q[:, 0] >= 0); out += [np.c_[a[one, 0], q[one, 0], a[one, 2]], np.c_[q[one, 0], a[one, 1], a[one, 2]]]; two = (n == 2) & (q[:, 2] < 0); out += [np.c_[q[two, 0], a[two, 1], q[two, 1]], np.c_[a[two, 0], q[two, 0], q[two, 1]], np.c_[a[two, 0], q[two, 1], a[two, 2]]]
+        f = np.concatenate(out)
+
+
+def turf(src, out, name, seats=None, fresh=None):
+    os.makedirs(out, exist_ok=True); from moss import floor
+    if seats:      # first the points it needs, near the tufts
+        q = np.concatenate([np.load(f) for f in glob.glob(os.path.join(seats, "seats_*.npy"))]); T = cKDTree(q[:, :3]); P, _ = stand(); near = lambda x: (lambda d, i: (d - 1.9 * q[i, 3] - .35).min(1))(*T.query(P(x), k=6)); old = src; src = os.path.join(out, "_finer"); os.makedirs(src, exist_ok=True)
+        for f in sorted(glob.glob(os.path.join(old, name + "_??.raw"))): a = FC.read(f); b = finer(*a, near); CL.raw(os.path.join(src, os.path.basename(f)), *b); print(os.path.basename(f), len(a[3]), "->", len(b[3])) if len(b[3]) > len(a[3]) else None
+    files, V, N, C, F, n = read(src, name)
+    fr = np.concatenate([np.load(os.path.join(fresh, os.path.basename(f)[:-4] + ".fresh.npy")) for f in files]) if fresh else None; t = life(V, N, C, F, floor, fr)
+    if seats: q = np.concatenate([np.load(f) for f in glob.glob(os.path.join(seats, 'seats_*.npy'))]); d, i = cKDTree(q[:, :3]).query(V, k=6); fray = noise(np.random.default_rng(SEED + 2), .7)(V); t = np.maximum(t, step(.0, .8, np.exp(-(d / (1.7 * q[i, 3] + .25 + .07 * np.clip(fray, -1.5, 1.5)[:, None])) ** 2).max(1)))
+    g = np.random.default_rng(SEED + 1)
     tone = np.clip(.62 + .30 * np.clip(-4 * hollow(V, N, F, .45), -1, 1) + .16 * noise(g, .9)(V) + .10 * noise(g, .3)(V), 0, 1)[:, None]; felt = np.array(DEEP) + tone * (np.array(TURF) - DEEP); own = C[:, :3].mean(1, keepdims=True); felt = felt * (.55 + .45 * np.clip(own / own.mean(), .4, 1.6))      # the stone's own light and dark goes on under it
     K = C.copy(); K[:, :3] += MOST * t[:, None] * (felt - C[:, :3])
-    for f in glob.glob(os.path.join(src, "*.raw")):
-        if f not in files: shutil.copy(f, out)
     for f, a, b in zip(files, n[:-1], n[1:]): v, m, _, q = FC.read(f); CL.raw(os.path.join(out, os.path.basename(f)), v, m, K[a:b], q)
+    if seats: shutil.rmtree(src)
     A = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1); see = V[F].mean(1)[:, 2] > floor(V[F].mean(1)); s = t[F].mean(1); print(name, len(files), "parts; of what stands over the sand", "%.0f %% thick, %.0f %% thin, %.0f %% bare" % tuple(100 * (A * see * m).sum() / (A * see).sum() for m in (s > .6, (s > .15) & (s <= .6), s <= .15)))
 
 
