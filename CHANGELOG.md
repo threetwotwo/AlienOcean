@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hips join her arms and legs (28 Dec, girl's body thread; Gary on her feet: "Looks better. Also what about the torso and especially hips that connect things together")
+- What you will see: her hips swim too. After each big kick they ride up and lean to one side, after the next to the other, and her legs follow. Going sideways and hanging still, her hip line tips one way and her shoulders the other, so one flank gets short and the other long. Going backwards her whole hips roll with her legs. Swimming straight up, her head stays upright.
+- HOW FAR: swimming ahead her hips roll by 62 degrees to and fro (15 before, a front crawl swimmer 50 to 60) and her whole body goes along by 9 to each side; the first version bent her waist only and could not be seen from the game's camera. In the game on Gary's card "Yes, put them in" (28 Dec 11:11Z).
+- ROOT 1: a leg swung from hips that stood still. Seen from the front, shoulders and hips were two level lines (swimming ahead they tipped against each other by 1 degree and turned by 8; a front crawl swimmer turns about 34).
+- ROOT 2: going backwards her two hip joints rolled by 25 degrees INSIDE hips that did not move: each leg slid 3.5 cm up and down in her trousers. The joints sit in the bone now, and the bone rolls.
+- ROOT 3: climbing, her head tipped aside by up to 29 degrees: the angle of her look was divided by next to nothing there, so a look one degree aside read as 22 (`body_rig.gd` g_side, g_bank).
+- NOW: `core/m04_body/hip_lead.gd`, after `foot_water.gd`: the legs pull at her hips, the arms at her shoulders, the waist lies between, each answers the other, her head keeps its look, every bone its length. Off: `AO_GIRL_HIPS=0`.
+- Checks: new `tests/test_girl_hips.gd` (tip, turn, hip with its leg, no two strokes on one side, head upright, no bone stretched, legs seated in the hips), planted fault `AO_GIRL_HIPS=0`. Body test on her body at 60 Hz: only B91d keeps its one old red. Her other tests pass.
+- Sources: plans/girl_body/turn_scull_dec27/SOURCES.md, "HER TORSO AND HIPS".
+
 ## The canyon wall's sharp edges are worn round (28 Dec, rock thread; Gary: "some parts of the rock including the broken one at the foot are too sharp angular")
 - What you will see: at the way through beside the gap the fallen blocks are worn boulders, no wedge any more, and the wall's edges and ledges are soft. The outline, the way through, the porous pillar and the blocks' places are as before. The moss is grown again on the new shape.
 - HOW, `tools/blockout/wall_solid.py`: `worn` rolls a ball of 15 cm inside the rock, on the bare side only, so nothing grows and no way narrows; `seams` eats the hollows between the beds up to 20 cm deeper and darkens them, so that the layers still read. At 26 cm the ledges melted together and the wall was dough.
