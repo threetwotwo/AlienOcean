@@ -13,10 +13,12 @@ Input: the built cage. Output: face_uv (per face, per corner), s_uv, uv_relax re
 """
 import numpy as np
 from .mesh import SKIN_TAGS, INNER_TAGS
+from .cage import horn
 
 ISLAND_W, ISLAND_H = 0.94, 0.46    # DEFAULT: an island's box in the 0-1 texture: 3 % free at each end, and 4 % between the
                                    # two islands, more than the bake's 16 texel margin on each at 512 and up
 U_LEFT, V_TOP = 0.03, {1: 0.985, -1: 0.485}   # DEFAULT: where each island's box starts (left side above, right side below)
+HORN_H, HORN_GAP = 0.07, 0.015     # DEFAULT: under each island the horns' strips stand in a row this high, this far off it (only where the record has horns)
 FACE_TEXELS = 2.0     # DEFAULT (Paint 4 Dec, Gary's Ptex idea "more texels where it matters"): texels per SL^2 on the head, ahead of the gill
                       # opening, over the trunk's. The face is the focal point (Gary 21 Nov) and is what the game camera frames; the SLIM rest
                       # shape is scaled by sqrt(FACE_TEXELS) there (length remapped, section scaled about its centre), so the flat island
@@ -51,7 +53,7 @@ def unwrap(B):
         u0 = 0.70 if side > 0 else 0.85
         return np.array([[u0 + 0.12 * k / (len(SLITS[0]['rows']) - 1), 0.04 + 0.88 * a / (1 + 1.0 / km[0][2])] for (k, _, _), a in zip(km, aa)])
     face_uv = [inner_uv(f, tg) if tg in INNER_TAGS else None for f, tg in zip(faces, ftag)]
-    side_ = np.array([(1 if V[f, 2].mean() >= 0 else -1) if t in SKIN_TAGS else 0 for f, t in zip(faces, ftag)])
+    side_ = np.array([(1 if V[f, 2].mean() >= 0 else -1) if t in SKIN_TAGS and t != 'horn' else 0 for f, t in zip(faces, ftag)])
     # the flattening sees each gill slit welded shut, flap edge on lip edge: the cover flap lies 0.25 % SL over the body
     # lip by design (gill.py), and flattened as built it would lie over the lip's own texels
     weld, shut = slits_shut(V, SLITS)
@@ -59,14 +61,20 @@ def unwrap(B):
     for sg in (1, -1):
         fi = np.where(side_ == sg)[0]; ids = sorted(set(weld.get(v, v) for k in fi for v in faces[k]))
         loc = {v: i for i, v in enumerate(ids)}; loc.update({a: loc[b] for a, b in weld.items() if b in loc})
-        halves[sg] = (fi, loc, shut[ids], [[loc[v] for v in faces[k]] for k in fi])
+        P, polys = shut[ids], [[loc[v] for v in faces[k]] for k in fi]
+        for h in getattr(B, 'horns', []):       # where a horn stands the flattening sees the skin closed (a fan over its foot): round an open hole the skin folds
+            if h['laid'] and h['foot'][0] in loc and all(v in loc for v in h['foot']): o = [loc[v] for v in h['foot']]; polys += [[o[j - 1], o[j], len(P)] for j in range(len(o))]; P = np.vstack([P, P[o].mean(0)])
+        halves[sg] = (fi, loc, P, polys)
     US, relax = flatten({sg: (h[2], h[3]) for sg, h in halves.items()}, rest=lambda P: density_rest(P, B))
     flat = {sg: (h[0], h[1], US[sg]) for sg, h in halves.items()}
     # one scale for both islands (one texel density over the whole skin), as large as fits the box
-    S_UV = min(min(ISLAND_W / np.ptp(U[:, 0]), ISLAND_H / np.ptp(U[:, 1])) for _, _, U in flat.values())
+    room = HORN_H if any(h['laid'] for h in getattr(B, 'horns', [])) else 0.0      # (a fish without horns keeps every texel where it was)
+    S_UV = min(min(ISLAND_W / np.ptp(U[:, 0]), (ISLAND_H - room) / np.ptp(U[:, 1])) for _, _, U in flat.values())
     for sg, (fi, loc, U) in flat.items():
         Up = np.stack([U_LEFT + (U[:, 0] - U[:, 0].min()) * S_UV, V_TOP[sg] - (U[:, 1].max() - U[:, 1]) * S_UV], -1)
         for k in fi: face_uv[k] = Up[[loc[v] for v in faces[k]]]
+    if room:
+        for k, q in horn.strips(B, {sg: (U_LEFT, V_TOP[sg] - ISLAND_H, U_LEFT + ISLAND_W, V_TOP[sg] - ISLAND_H + room - HORN_GAP) for sg in (1, -1)}).items(): face_uv[k] = q
     return dict(face_uv=face_uv, s_uv=float(S_UV), uv_relax=relax, XT=np.array(mesh.vuv))
 
 
