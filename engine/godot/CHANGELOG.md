@@ -1,5 +1,68 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, fish maker thread): the flashlight fish redrawn (Gary's card: "Only the flashlight fish")
+- `assets/creatures/anomalops_katoptron_nemo` r2_dec28 (replaces r1_dec22): dark copper, black head and fins, new eye, lamp. School species `flashlightfish`; no place casts it yet.
+- `fish/creature_school.gdshader`: a light organ keeps its true size in the sun's shadow pass (it was drawn as wide as its glow there, and its shadow blackened the whole fish).
+
+## 0.6.0-dev (28 Dec 2026, bubbles thread): the trails are mist and bubbles, not smoke
+- What you will see: behind her jets, the sub and Atlas a soft, thin mist stays in the water and fades, and clear silver bubbles of all sizes rise out of it (Gary, 28 Dec: "Only the trails").
+- How: the white fizz lives only at the fans (a fifth to half a second), behind it a thin mist of the finest air stays in the water for a second and a half, and in it are clear, silver bubbles of mixed sizes (`Bubbles.trail_mm`), each with five smaller ones that part from it as they fly (`crowd_mesh`, drawn, not counted), tumbling, rising through the water they lift. The sub's tanks blow off in gulps, without the column of fine air that hung there as smoke.
+- A bubble that brushes past the lens melts away instead of standing there as a white pebble (`look/bubble.gdshader` 0.5.0).
+- Pass checks: T1 to T3 in `core/m34_bubbles/PASS.md` (`tests/test_craft_air.gd`, the mist counted too). The splash and the wake wait on their own branch.
+## 0.6.0-dev (28 Dec 2026, speed thread): the sun's shadows of what stands still can be drawn once and kept (switched OFF)
+- What you will see: nothing yet. With AO_KEPT_SHADE=1 the shadows are practically the same (calm garden, mean difference 2 to 3 of 255); it is turned on after the Mac has timed it and Gary has seen both.
+- Why: the hour now stands still while she plays (Gary, 28 Dec), and rock and coral do not move, yet Godot draws up to 2.9 million triangles of shadow every frame (2.2 to 3.8 ms on the Mac in the garden).
+- `adapters/godot/kept_shade.gd`: four pictures round the eye along the beam, 10 to 160 m wide, each cut into tiles; a tile is drawn when it comes into view, at most 3 a frame, and stays. A stone that moves, comes or goes: only its own tiles. Another sun: Godot's map serves until all is drawn anew. Swaying fans and fish close to the eye are drawn each frame in a small one of their own.
+- `look/kept_shade.gdshaderinc`: read softly once a pixel in the sun screen's pass; every lit material asks `SUN_ATT(world position)` in light() in place of ATTENUATION. A shader without a light() of its own takes `look/plain_light.gdshaderinc` (the clownfish eggs do). With Godot's map off a rock's program is 20 % shorter, a coral's 22 %, the sand's 8 % (tools/m1_weight, SHADOW=0).
+- Tests: `tests/run_kept_shade.sh` (KS1 to KS10, three planted faults), `test_place_speed.gd` PS11 (nothing that throws is unknown to it) and PS12 (nothing the sun lights forgets to ask), both in the nightly run. Mac row: place_time.gd question "kept_shade".
+## 0.6.0-dev (28 Dec 2026, caves and Canyons thread): the First Cave glows again, its sand lies in a calm line
+- What you will see and why: the project's CHANGELOG.md.
+- "film_top" in a light file (level or room; `adapters/godot/agx_effect.gd` film_top, `world_root.gd` LEVEL_WATER): how bright a light ends at white. Left out = FILM_TOP 5, open sunlit sand. `tests/test_film_room.gd` reads each place's own.
+- `tools/blockout/sand_shore.py` (new): bends a cave's sand by a hand's breadth where it meets nearly level stone. `tools/blockout/mesh_to_raw.gd` (new): baked meshes back to the raw files the Python tools read. Store canyons_r25.
+- `look/rock_surface.gdshader` WIDE_HOLES (a level's "ledges": "other": "holes", metres): the line of sight goes down into the tile's pits; a program of its own, only the First Cave's rock carries it. `tools/blockout/stone_eaten.py` makes pitted_c.png (alpha = how high the stone stands) and pitted_n.png.
+- `AO_PARTS_OFF=ledges,forest`: the view without all that the canyon wall brought, its corals too (for the Mac run).
+## 0.6.0-dev (28 Dec 2026, big corals thread): sunlight through thin coral, red sea fans with stem and twig, in the calm garden (Gary's card: "Yes, both")
+- What you will see: with the sun behind it, a table coral's thin plates light up warm while its trunk stays solid; the garden's 37 red sea fans show deep red limbs in a lighter mesh, where they were one flat pink.
+- Cause, light: the corals' glow from behind was tied to the distance from the foot, so only the farthest tips had it. Now a coral's file says how thin it is at each point (alpha of its paint, 1 = thick, as in every file until today), measured by rays with the new `tools/reef/kit/thin_paint.py` 0.1.0, and `coral_through` in look/coral_life.gdshaderinc lets the sun through there (life_through .70). Corals whose files say nothing look the same.
+- Cause, fans: their paint lay above what the coral skin can show in the sun (.64), limb and twig alike. `thin_paint.py --deep` paints limbs deep and twigs below the cap, from the same measure. Shape and corners are unchanged.
+- Checked: two blind judges, order swapped: 46.5 against 41 and 46 against 40 of 60; one more pass on their notes after that, not judged again. test_shader_slots PASS. Cost: a few multiplications a pixel, no new value from corner to pixel. Garden test: all pass but G10, which today's main fails the same (2.61 ms a tick against 2.60, both run at once on a busy machine). As many triangles and corners as before at every level; the coral's pixel program 12,652 instructions on the M1 against 12,597 (tools/m1_weight), no more texture reads. Not timed on the Mac.
+- Placed by the garden picture thread: in `sandboxes/calm_garden/scene.json` eight fans' names (v279 to v297) and the first pink table's (kf_tiers_a_softrose_v249 to kf_tiers_t_softrose_v294) changed, nothing moved.
+- Tried and left out: a new pink table coral, five forms, none clearly better than today's for blind judges.
+
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): the three sleeping sharks live on while the hour stands still
+- What you will see in the First Cave: they start when you have come near, not before; a sleeper twitches or yawns, about every two minutes one rises, swims a round, short or long, and lies down again, and now and then the whole heap moves to its other beds. It goes on for as long as you stay.
+- `core/m35_lives/heap.gd` 0.3.0: `fidget_s`, `moves`, `more_laps`, `waits_m`; the night is as it was. `sandboxes/cave_noon`: the hour is held at 12:36. Why: Gary's rule that the world's clock moves only with the story or her sleep. Checks: tests/run_cave_noon.sh, now thirteen (an hour of play in N13).
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): a shrimp that cleans fish
+- What you will see in the calm garden, under the pink table (Gary, 28 Dec 08:06Z: "Yes, put it in"): a small clear shrimp on a coral under the pink table calls; a squirrelfish comes, hangs still and opens mouth and gill covers; the shrimp leaps over, walks about its face and picks; the fish leans in and its eye follows; then the shrimp leaps home and the next one comes. 42 guests an hour, no two visits alike.
+- `core/m35_lives/clean.gd` the act, engine free; `blockout/blockout_cleaner.gd` stands it in a level (record key "cleaner"); `tools/blockout/cleaner_place.gd` finds the ledge, `cleaner_shot.gd` takes a quick picture. Pass numbers: `sandboxes/grey_cleaner/PASS.md`.
+- `fish/fish_skin.gd`: where the skin of a swimming fish is at any moment, for what stands on it. `school_node.gd` `drawn(i)` says how a fish was last drawn, `held` keeps one still for something. `fish/shell_animal.gd` `carry()`: any crab or shrimp can ride and walk on another animal.
+- `fish/shell_hair.gdshader`: glass is lit by the place it stands in (in shade it glowed like milk), and `marks`, `mirrors` say how plain it is.
+- `fish/acting.gd`: a fish that is being tended leans in and offers its chin.
+- Tests: tests/run_grey_cleaner.sh (three minutes). It works only while she is near (from 9 m, until 11); then the fish and it take about .3 ms a tick in the cloud, over our .25; not timed on the Mac. `AO_CLEANER=0` leaves the shrimp out, for a speed test.
+## 0.6.0-dev (28 Dec 2026, crustacean thread): an animal of glass, the clear cleaner shrimp
+- What you will see: nothing yet, it has no place in the game until Gary says yes. A shrimp one sees the reef through, with its gut, liver and milky muscle inside, wine-red spots, thin legs banded in rust and white; it stands high, sways, and reaches out with one claw at a time.
+- `creatures/shell/`: `"glass": true` in a record makes any shrimp see-through (README, GLASS): true bodies for its organs, a near and a far wall, clear limbs stored before and after the body so that the near ones always lie in front. First record: Urocaridella antonbruunii, kind `glass_shrimp` (`fish/glass_shrimp.gd`).
+- `fish/shell_hair.gdshader`: glass is drawn by what it mirrors, a rim with the water beside it and a wet line along the back. This surface is drawn after the underwater view, so it now dims and tints itself by the water in between; before, hairs and anemones kept their full colour from farther off. Seen beside the older pictures: the boxer crab, the porcelain crab and the cleaner shrimp look the same or fuller.
+- Body: store round r3 of assets/creatures/shell. Tests: tests/run_shells.sh, now six animals (.16 to .2 ms a tick in the cloud, feet within 1.4 mm of the ground).
+- Open: three blind judges gave it 57, the blue-lined snapper 69; its spots and organs were mended after that and not judged again. Not timed on the Mac, not tried on a moving fish.
+## 0.6.0-dev (28 Dec 2026, film light thread): no dark band under the horizon
+- Gary, 28 Dec, on a picture of the arch: "I see a very dark band in the horizon". What you will see: where the ground ends in the distance, the water goes on in one colour.
+- Root (`look/underwater_view.gdshader`): where nothing is drawn under eye level the water assumes ground. It took a flat sheet at the level's own floor, .8 m under her there, though the ground lay metres lower, and thinned that sheet by the share the ground had fallen: the sheet's light went, the short haze before it stayed.
+- Now that ground lies as low as the ground this way has really fallen (`w_fell`, from SeaFloorMap's water_open) and is lit and veiled as drawn ground is; `w_sea_share` is one rule for both. No new texture, no new pass.
+- `tests/test_eye_level.gd` E2 (nightly): drawn and assumed ground at the same depth differ by at most 2 of 255; with the old sheet by up to 25, and it fails.
+
+## 0.6.0-dev (28 Dec 2026, sand thread): sand that keeps marks (Gary's card: "Yes, put it in")
+- What you will see: her hand, her feet and a crab's toes press into the sand, with a rim and a puff; the marks settle and heal slowly. `AO_SAND_MARKS=0` = as before: no node, no program, no line runs.
+- `adapters/godot/sand_marks.gd` + `look/sand_marks_step.gdshader`: tiles of 0.6 m, cells of 2.5 mm, worked out on the graphics card only in the box that moves; sand goes in whole grains of 1/64 mm, or 16 bit pictures round thin flows away (3.7 % lost, now about 1 %). `look/ground_surface.gdshader` has the drawing between `#ifdef SAND_MARKS`, in no other program.
+- `adapters/godot/sand_touch.gd` (who touches), `sand_plug.gd` (joins every place's sand by itself), `sand_back.gd` + `sand_fall.gd` + `look/sand_load*` (sand that lies on an animal, slides off, falls as grains and lies on the ground again), `blockout/blockout_ray.gd` (a grey ray that buries itself and bursts out; a stand-in, in no place yet).
+- `look/bubble.gdshader` kind 3.5: a puff from a touch, brighter on top and darker under than the sand it hangs over. Kind 3 is as it was.
+- Test `tests/test_sand_marks.gd` (12 checks, `--fault`), tools `sand_lab.gd`, `sand_film.gd`, `sand_in_game.gd`. Weighed, not timed on the Mac: the sand's own program 3 % heavier where there are marks.
+## 0.6.0-dev (28 Dec 2026, garden picture thread): one sunlit group in each view of the calm garden
+- What you will see and why: the project's CHANGELOG.md. Only `sandboxes/calm_garden/profile.json` "sun" "places" changed (16 before, 16 after); each now says in "what" what it is there for. A group of corals leads its view when it lies within 14 m of her, its neighbour is in shade ("sunny" below 0) and no wide sunny circle covers the hill behind it.
+
+## 0.6.0-dev (28 Dec 2026, feeding thread): each fish eats in its own way
+- What you will see and why: the project's CHANGELOG.md. Pass numbers and sources: `fish/EATS.md`.
+- `fish/eats.gd`, `fish/sand_cloud.gd`, `gaits.json` (`eats`, acts with `ground`), `journey.gd` (to_ground, to_wall), `school_sim.gd` (what lies under the mouth; `guard` turns a calm fish no faster than it ever turns), `tests/test_eats.gd`, `tools/fish_eats.gd` (films; `DRY=1` says it all without a picture in 15 s).
 ## 0.6.0-dev (28 Dec 2026, water and light thread): bright light keeps its steps and its colour
 - Gary, 28 Dec: "In some scenes/conditions the light is blown out". What you will see: sunlit sand in the Canyons and at the Coral Trees shows its ripples and its cream again, rock in the sun its form, her suit its yellow. Shade and middle tones are as they were.
 - Measured: up to 23 % of the picture burnt to white on the way into the Canyons, 12 % in the crack at noon (7 % at 14:36), under .5 % in the garden. On his own picture the parked small ship's lamps had done it (mended in PR 849).
@@ -85,6 +148,13 @@
 ## 0.6.0-dev (28 Dec 2026, ships thread): by day the ship's lamps only glow
 - What you will see: when the parked ship turns its lamps to her by day, the sand and the corals round her keep their colours and the net of light. (Found by the garden's picture thread; they went flat white.)
 - Root: the lamps' strength was divided by the picture's exposure, so they shone as strong against the noon sun as against the night. A lamp has one strength; `vessel_rig.gd` gloom() says how dark it is round the ship (hour, depth, a roof of rock) and LAMP_DAY leaves a fiftieth in the sunlit shallows: 9 % of the sun on the sand at most. At dusk, by night, from 45 m down and in caves nothing changed. Guarded by test_sub_model SM13 (fault noon).
+## 0.6.0-dev (28 Dec 2026, crustacean thread): shrimps and crabs closer to the best fish, and two new kinds
+- What you will see: the harlequin shrimps, the cleaner shrimp and the boxer crab at the leaning trees get living eyes (dark, wet, one bright window), flesh one looks into, soft darker joints, whole fine hairs, veins and freckles that follow the shell. The boxer crab has a mouth. New and ready for a place to cast: banded coral shrimp (`banded_shrimp`), porcelain crab (`porcelain_crab`, its two fans sweep the water in turn).
+- `creatures/shell/` 0.3: three kinds of surface (dense and glazed by point, clear, soft), see its README. `fish/shell_hair.gdshader` 0.3.0: hairs, fans and an anemone's fingers are truly see-through; the underwater view repaints the screen from a copy without such things, so they are drawn after it. Before, they broke into dots.
+- `fish/shell_contact.gdshader` 0.4.0: the shade under an animal takes the colour of a coral's shade beside it (it was a blue patch on warm stone) and asks the sun's own shadow first, so ground that is already in shade is not darkened twice.
+- Bodies: store round r2 of assets/creatures/shell. New tool `tools/shell_in_lagoon.gd`: the animals on the calm lagoon's ground in a minute and a half, for trials.
+- Tests: `tests/run_shells.sh`, now five animals; `tests/test_shells_place.gd` reads the places from world_dress (they lay in a sandbox, which the nightly check SB1 forbids).
+- Open: blue-lined snapper still clearly ahead (75 against 69 at most, twelve blind judges); the harlequin is still a little like china; not timed on the Mac.
 
 ## 0.6.0-dev (28 Dec 2026, speed thread): what stands still is drawn as standing still
 - What you will see: the same picture, faster wherever there are corals. Not timed on the Mac yet: its clock had 13 to 25 ms a picture in the very pass this empties (arrival, pink ledge).

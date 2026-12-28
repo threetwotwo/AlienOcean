@@ -59,9 +59,9 @@ static func load_record(path: String) -> Dictionary:
 	for q: String in rec.get("beside", []): _beside(rec, String(rec["_dir"]).path_join(q))
 	return rec
 
-## AO_PARTS_OFF=way_broken,way_out: these parts ("beside", by their files' names) are left out, so that a speed test can time each (28 Dec 2026); ledges = the Canyons' first walls.
+## AO_PARTS_OFF=way_broken,way_out: these parts ("beside", by their files' names) are left out, so that a speed test can time each (28 Dec 2026); ledges = the Canyons' first walls, forest = their corals.
 static func _leave_out(rec: Dictionary) -> void:
-	var off := OS.get_environment("AO_PARTS_OFF").split(",", false); if "ledges" in off: rec.erase("ledges")
+	var off := OS.get_environment("AO_PARTS_OFF").split(",", false); for k: String in ["ledges", "forest"]: if k in off: rec.erase(k)
 	if off.is_empty() or not rec.has("beside"): return
 	rec["beside"] = Array(rec.beside).filter(func(q: String) -> bool: return not q.get_file().get_basename() in off)
 
@@ -233,6 +233,8 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 		m.set_shader_parameter("wide_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("wide_top_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("hue_k", float(o.get("hue", 1.0))); m.set_shader_parameter("wide_paint", 2.0 * float(o.get("tone", 1.0))); if o.has("bump"): m.set_shader_parameter("wide_bump", float(o.bump))
 		m.set_shader_parameter("paint_floor", float(o.get("floor", 0.0)))      # "floor": as in "stones": in the shade it is never painted darker
 		if o.has("one"): m.set_shader_parameter("wide_one", float(o.one))
+		if o.has("holes"):      # "holes": metres its pits go down; a program of its own, so no other rock carries it
+			var sh := Shader.new(); sh.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define WIDE_HOLES"); m.shader = sh; m.set_shader_parameter("wide_holes", float(o.holes))
 		if o.has("top_soft"): m.set_shader_parameter("wide_top_soft", float(o.top_soft))
 		other.append([String(o.begins), m])
 	c.free()
@@ -240,7 +242,8 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 	for f: String in q.parts:
 		var path := String(q.dir).path_join(f)
 		if not ResourceLoader.exists(path + ".res"): push_warning("no wall " + path + ": run tools/fetch_assets.py"); continue
-		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = fine; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
+		var grown := String(q.get("turf", "")).path_join(f + ".res"); if q.has("turf") and OS.get_environment("AO_WALL_TURF") != "0" and ResourceLoader.exists(grown): path = grown.trim_suffix(".res")      # "turf": a folder of the same walls with turf in their colours (tools/reef/kit/wall_moss.py); AO_WALL_TURF=0 shows them bare
+		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); path = String(q.dir).path_join(f); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = fine; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
 		mi.name = "Rock_" + f; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
 		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.transform = stand; sh.visibility_range_end = seen; sh.lod_bias = fine; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
 		if f in q.get("closed", []): var bk := MeshInstance3D.new(); bk.name = "Rock_back_" + f; bk.mesh = _turned(sh.mesh); bk.material_override = mi.material_override; bk.transform = stand; bk.visibility_range_end = seen; bk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(bk)

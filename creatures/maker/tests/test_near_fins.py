@@ -327,3 +327,13 @@ def test_a_tails_rays_are_drawn_and_no_ridge_stands_on_its_sheet(monkeypatch):
     f = side_card(); sheet = lambda d: d['cols'] * d['rows']; tail, side = N.refine(f, 'caudal'), N.refine(f, 'pectoral_L')
     assert len(tail['V']) == sheet(tail) == tail['S'].shape[0] == len(tail['UV']) == len(tail['T']) and max(map(max, tail['F'])) < sheet(tail) and len(side['V']) > sheet(side)      # (a side fin keeps its own)
     monkeypatch.setattr(N, 'TAIL_RODS', True); assert len(N.refine(f, 'caudal')['V']) > sheet(tail)      # planted: the ridges it had
+
+
+def test_a_clear_fins_soft_rays_are_drawn_and_its_spines_stand():
+    # (28 Dec: solid rods a millionth of a body length off a clear web: a squirrelfish's side fin stood full of contour lines, where the picture took now the rod, now the web)
+    sheet = lambda d: d['cols'] * d['rows']; f = dict(pectoral_L=side_card(), pelvic_R=side_card(), anal=card(spines=3)); rec = {'paint': {'fins': dict(pectoral={'film': 0.34}, pelvic={'film': 0.8}, anal={'film': 0.42}, base='x')}}
+    clear = N.clear_fins(rec); assert clear == {'pectoral', 'anal'} and N.clear_fins({}) == set() == N.clear_fins(None)
+    now, was = N.build(dict(fins=f), clear=clear), N.build(dict(fins=f)); assert all(len(d['V']) == d['S'].shape[0] == len(d['UV']) == len(d['T']) and max(map(max, d['F'])) < len(d['V']) for d in now.values())
+    assert len(now['pectoral_L']['V']) == sheet(now['pectoral_L']) < len(was['pectoral_L']['V'])            # planted: the ridges it had
+    assert sheet(now['anal']) < len(now['anal']['V']) < len(was['anal']['V'])                                 # its spines alone
+    assert np.array_equal(now['pelvic_R']['V'], was['pelvic_R']['V']) and np.array_equal(now['pelvic_R']['UV'], was['pelvic_R']['UV'])      # a dense fin as it was, number for number

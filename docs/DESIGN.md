@@ -48,7 +48,7 @@ a watch-only sim with no player and no goals (archived in Firebase, knowledge/de
 - **Expedition (20-40 min):** chart at Haven, then dive or take the sub, find, return and upload.
 - **Campaign:** acts by place and depth, opened by new capability, never keys. The main loop is missions with the companions (27 Nov).
 - **What she finds is kept on real things, not on a screen** (28 Dec): Atlas scans a new species with his own light and remembers it; later a wall in the bigger ship shows them all. No book, no counters.
-- **The hour is locked** (28 Dec, Gary: "World clock will only go forward when The story continues or when she goes to sleep. So it's locked, not continuous", "she has all the time to observe animal behavior. More control in presentation"). Waves, clouds, stars and animals keep moving; only the hour holds. In code: `hours_per_second` stays 0 wherever she plays, and only the story or her sleep calls `SimClock.set_hours`. Still to change: the First Cave (`sandboxes/cave_noon`), where the hour runs. Our reading: animal stories loop inside one held hour, and the tide, which follows the hour, holds too.
+- **The hour is locked** (28 Dec, Gary: "World clock will only go forward when The story continues or when she goes to sleep. So it's locked, not continuous", "she has all the time to observe animal behavior. More control in presentation"). Waves, clouds, stars and animals keep moving; only the hour holds. In code: `hours_per_second` stays 0 wherever she plays, and only the story or her sleep calls `SimClock.set_hours`. Our reading: animal stories loop inside one held hour, a place's first act may wait until she comes near so that she never arrives just after it, and the tide, which follows the hour, holds too.
 
 ## 5. World
 
