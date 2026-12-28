@@ -14,6 +14,9 @@ day the milestone was reached.
 - A pout's slit (boxfish): a point past the front's edge stands on that edge. A hair's change of the outline had turned a face there and taken the pout its lips.
 - Tests: `tests/test_near_mouth.py`, `tests/test_near_teeth.py`, and new lines in test_maker, test_near_fins, test_face_motion, test_unusual_mouths.
 
+## Cool blue moonlight (28 Dec, film light thread; Gary: "Let's give moonlight a cool calming bluish tone too. Should elevate the mood")
+- What you will see: a calm blue night above and below the water, soft blue strokes of moonlight on the waves instead of hard white flakes. The moonlit garden is dark, calm and one blue, and whatever shines in it stands out in its own colour. Details in engine/godot/CHANGELOG.md.
+
 ## Rounder eyelids close up, bony plates, and a gentler front check (28 Dec, boxfish and fish maker threads)
 - Nothing in the game changes until a fish is built again. Then, from very near: the skin over an eye closes in one round rim. Where a head falls away in front of or behind a big eye the clear eye stood out through its own lid (squirrelfish, cowfish, flashlight fish), `cage/near.py` orbit_skin.
 - New words for a record, off unless asked for: `plates` (a boxfish's bony plates, their seams and spots, `coat/plates.py`), `horn` (a horn's own colour), `fins_wedge`; a horn's foot grows on the true distance to the body.

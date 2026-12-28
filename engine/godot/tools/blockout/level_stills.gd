@@ -78,6 +78,12 @@ func _process(_d: float) -> bool:
 		for k in S.looks[j][1].get("coral", {}):
 			var w: Variant = S.looks[j][1].coral[k]
 			for q in ReefCell._mats: _was.append(ProgramFit.set_value.bind(q, k, q.get_shader_parameter(k))); ProgramFit.set_value(q, k, Vector2(w[0], w[1]) if w is Array else w)
+	if n == 0:                                             # a STAND-IN for a thing that shines by itself: "lamps": {place: [[x, y (0..1 of the picture), metres off, "ffb060", lumens, reach]]}, to see how a look treats it before it is made
+		for q: Node in root.find_children("StandInLamp*", "", true, false): q.queue_free()
+	if n == 2:
+		for q: Array in S.looks[j][1].get("lamps", {}).get(P[0], []):
+			var o := OmniLight3D.new(); o.name = "StandInLamp"; o.light_color = Color(str(q[3])); o.light_intensity_lumens = float(q[4]); o.omni_range = float(q[5]); root.add_child(o)
+			o.global_position = root.get_camera_3d().project_position(Vector2(q[0], q[1]) * Vector2(root.size), float(q[2]))
 	if n == 0:                                             # nodes left out of this look, by name (globs): "hide": ["Reef", "Sand*"]; what the count of triangles then loses is theirs
 		for q: Node in _hidden: q.visible = true
 		_hidden.clear()
