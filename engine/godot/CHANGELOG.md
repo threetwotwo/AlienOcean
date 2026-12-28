@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, film light thread): no dark band under the horizon
+- Gary, 28 Dec, on a picture of the arch: "I see a very dark band in the horizon". What you will see: where the ground ends in the distance, the water goes on in one colour.
+- Root (`look/underwater_view.gdshader`): where nothing is drawn under eye level the water assumes ground. It took a flat sheet at the level's own floor, .8 m under her there, though the ground lay metres lower, and thinned that sheet by the share the ground had fallen: the sheet's light went, the short haze before it stayed.
+- Now that ground lies as low as the ground this way has really fallen (`w_fell`, from SeaFloorMap's water_open) and is lit and veiled as drawn ground is; `w_sea_share` is one rule for both. No new texture, no new pass.
+- `tests/test_eye_level.gd` E2 (nightly): drawn and assumed ground at the same depth differ by at most 2 of 255; with the old sheet by up to 25, and it fails.
+
 ## 0.6.0-dev (28 Dec 2026, garden picture thread): one sunlit group in each view of the calm garden
 - What you will see and why: the project's CHANGELOG.md. Only `sandboxes/calm_garden/profile.json` "sun" "places" changed (16 before, 16 after); each now says in "what" what it is there for. A group of corals leads its view when it lies within 14 m of her, its neighbour is in shade ("sunny" below 0) and no wide sunny circle covers the hill behind it.
 

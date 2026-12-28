@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No dark band under the horizon (28 Dec, film light thread; Gary: "I see a very dark band in the horizon")
+- What you will see: where the ground ends in the distance, the water goes on in one colour, without a dark stripe behind the arch.
+- WHY: past the last ground the water took a flat sheet of sand just under her for granted, though the ground there lies metres lower, and lost that sheet's light.
+- HOW: the assumed ground now lies as low as the real one has fallen. Every place under water; details in engine/godot/CHANGELOG.md.
+
 ## One sunlit group in each view of the calm garden (28 Dec, garden picture thread; Gary: "Should we increase the bar of key frames"; Gary's card "Put the sunlit coral groups in the game?": "Yes, put them in")
 - What you will see: past the first hill, half way in, before the middle, in the middle and at the exit one group of corals stands in the sun and its neighbour in shade. The sand is as sunny as before, and the view at her start is unchanged.
 - WHY: ten fresh looks at the garden found one view of ten that reads at a glance. The groups meant to lead were only a tenth brighter than the sand beside them.
