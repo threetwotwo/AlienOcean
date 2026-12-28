@@ -2018,7 +2018,7 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	skel["breath_scale"] = sc
 	var c1: Transform3D = skel["spine_03"]
 	var st1: Vector3 = c1 * (sternum_l * sc.spine_03)
-	lungs = Vector2(brain.eval_asymmetric_breath(float(brain_out.breathPhase) - LUNGS_WAVE.x), brain.eval_asymmetric_breath(float(brain_out.breathPhase) + LUNGS_WAVE.y)) * lerpf(depth, 1.0, 0.40) if _beats() else Vector2.ZERO
+	lungs = Vector2(brain.eval_asymmetric_breath(float(brain_out.breathPhase) - LUNGS_WAVE.x), brain.eval_asymmetric_breath(float(brain_out.breathPhase) + LUNGS_WAVE.y)) * lerpf(depth, 1.0, 0.47) if _beats() else Vector2.ZERO
 	breath_dbg = {"sternum": st1 - st0, "depth": depth, "signal": e, "up_w": up_w, "ext": ext, "shrug": shrug}
 # ============================================================== breath master clock (END)
 
@@ -3293,9 +3293,9 @@ const BreathBody := preload("res://core/m04_body/breath_body.gd")
 var breath_body = BreathBody.new()                  # (28 Dec, "I am not seeing the torso/chest/belly/shoulder? Move with breath") her breath in her outline: hips, ribs, shoulders, elbows, head, one after another
 const TIP_LETS := 0.15                              # s
 var _tip_share := 1.0
-const BREATH_IN := Vector4(1.0, 0.55, 0.42, 0.40)   # how much of it is seen: hanging still, stroking, on the ground, in a seat, a bunk or on a creature's back
+const BREATH_IN := Vector4(1.0, 0.42, 0.27, 0.25)   # how much of it is seen: hanging still, stroking, on the ground, in a seat, a bunk or on a creature's back
 const BREATH_HAND := Vector2(0.65, 0.10)            # how much of a hand stays on the water while her shoulders rise: hanging still, stroking
-const BREATH_PALM := 0.75                           # so much less of it while a palm lies on something: her weight is on her arms
+const BREATH_PALM := 0.85                           # so much less of it while a palm lies on something: her weight is on her arms
 func _breath_shows(skel: Dictionary, pose: Dictionary, s, swims: float, gw: float, dt: float) -> void:
 	if not _beats() or not brain_out.has("breathPhase"): return
 	var still := clampf(float(foot_water.mix[3]) * float(foot_water.work), 0.0, 1.0) * swims; var land := smoothstep(0.3, 1.0, gw); var mode := String(pose.get("mode", "swim")); var on := lerpf(lerpf(BREATH_IN.y, BREATH_IN.x, still), BREATH_IN.z, land)
