@@ -9,7 +9,7 @@ Each tool so far wore only the kind of rock it grew (isle_grow.py waste, grow_he
   SCOUR     moving sand cuts the foot back above the sand line.
 THE OUTLINE IS LOCKED: no force but DISSOLVE and SCOUR moves the skin more than "lock" metres (less where the rock is thin: a neck cut through once took a whole tower with it), and no force builds outward past it. So what a rock does for the picture stays (Gary: "It helped to frame the scene").
 Out: the field; "young" (0 old skin ... 1 fresh break) and "pore" (0 ... 1) for colour and for what may grow there; "fell": blocks gone, middle and size, for the rubble at the foot (rock_fall.py).
-usage: erode.py <field.npz> <out.npz> --bed x,y,z (up through the beds, the rock's own frame) --up x,y,z (the world's up, same frame) [--sand m along up] [--lock .45] [--break .5] [--wear .35] [--dissolve .5] [--scour 0] [--block 2.5,5] [--thick 1.1,2.4] [--thin .35,.7] [--turn deg] [--edge .06] [--seed 1] [--half: every second cell, a trial]
+usage: erode.py <field.npz> <out.npz> --bed x,y,z (up through the beds, the rock's own frame) --up x,y,z (the world's up, same frame) [--sand m along up] [--lock .45] [--break .5] [--wear .35] [--dissolve .5] [--scour 0] [--block 2.5,5] [--thick 1.1,2.4] [--thin .35,.7] [--turn deg] [--edge .06] [--slim .35: thinner than twice this breaks off] [--seed 1] [--half: every second cell, a trial]
 """
 import argparse, math, os, sys
 import numpy as np
@@ -89,6 +89,25 @@ def holes(d, lo, h, A, B, C, W, up, thin, much, s, width):      # m the sea has 
     return o
 
 
+def stout(e, r, h):
+    """What is thinner than twice r breaks off: tongues, slivers, stones on a stalk. What is left keeps its edges."""
+    if r <= 0: return e
+    from scipy import ndimage
+    d = ndimage.distance_transform_edt(e > 0) * h; o = ndimage.distance_transform_edt(d < r) * h; back = r + 2.5 * h - o      # grown back a little further than it was cut, never past the rock itself
+    return np.minimum(e, back).astype(np.float32)
+
+
+def whole(e, calm, h):
+    """No limb comes off: where a joint has cut through the neck of a large part, the old rock comes back there and only there."""
+    from scipy import ndimage
+    for turn in range(6):
+        lab, m = ndimage.label(e > 0); c = np.bincount(lab.ravel()); c[0] = 0; big = [q for q in np.argsort(-c)[1:] if c[q] > 0.004 * c.sum()]
+        if not big: break
+        near = ndimage.distance_transform_edt(lab != c.argmax()) * h
+        for q in big: k = ndimage.distance_transform_edt(lab != q) * h; gap = np.where(calm > 0, k + near, 99).min(); m = (k + near < gap + 0.5 + 0.4 * turn) & (calm > e); e[m] = calm[m]
+    return e
+
+
 def erode(d, lo, h, a):
     rng = np.random.default_rng(a.seed); unit = lambda t: (lambda v: v / np.linalg.norm(v))(np.array([float(q) for q in t.split(',')])); two = lambda t: [float(q) for q in t.split(',')]; C, up = unit(a.bed), unit(a.up); t = math.radians(a.turn)
     X = np.cross(C, [0.0, 0, 1] if abs(C[2]) < 0.9 else [1.0, 0, 0]); X /= np.linalg.norm(X); Y = np.cross(C, X); A, B = X * math.cos(t) + Y * math.sin(t), Y * math.cos(t) - X * math.sin(t); A = A + 0.14 * C; A /= np.linalg.norm(A); B = B - 0.10 * C; B /= np.linalg.norm(B)      # joints stand nearly square to the beds, not quite
@@ -102,21 +121,31 @@ def erode(d, lo, h, a):
     if os.environ.get('SAY'): say = lambda n, q: print(n, round(float((q > 0).sum()) * h ** 3)); say('in', d); say('far', f); say('calm', calm)
     b = blocks(calm, lo, h, A, B, C, W, wide, soft, keep, s, 1.8); k = min(1.0, 2 * getattr(a, 'break')) if getattr(a, 'break') < 0.5 else 1.0; b = k * b + (1 - k) * calm
     from scipy import ndimage
-    room = np.minimum(a.lock, 0.45 * np.maximum(ndimage.maximum_filter(calm, 2 * int(0.8 / h) + 1), 0)); e = np.minimum(np.maximum(b, calm - room), calm + 0.8 * a.lock); e = G.redistance(e.astype(np.float32), h, 1.2); e = G.blur(e, max(1, round(a.edge / h))) if a.edge > 0 else e; young = np.clip((calm - e) / (0.5 * a.lock) - 0.3, 0, 1)
+    room = np.minimum(a.lock, 0.45 * np.maximum(ndimage.maximum_filter(calm, 2 * int(0.8 / h) + 1), 0)); e = np.minimum(np.maximum(b, calm - room), calm + 0.25 * a.lock); e = stout(e, a.slim, h); e = whole(e, calm, h); e = G.redistance(e.astype(np.float32), h, 1.2); e = whole(G.blur(e, max(1, round(a.edge / h))), calm, h) if a.edge > 0 else e; young = np.clip((calm - e) / (0.5 * a.lock) - 0.3, 0, 1)
     if os.environ.get('SAY'): say('blocks', b); say('locked', e)
     if a.scour > 0 and a.sand is not None:
         z = sum(up[q] * (lo[q] + h * np.arange(d.shape[q])).reshape([-1 if p == q else 1 for p in range(3)]) for q in range(3)) - a.sand; e = e - a.scour * np.exp(-(np.maximum(z - 0.35, 0) / 0.45) ** 2).astype(np.float32) * (z > -1.5)
     pore = np.zeros_like(e)
-    if a.dissolve > 0: o = holes(e, lo, h, A, B, C, W, up, weak, a.dissolve, s, 1.4); pore = np.clip(o / 0.08, 0, 1); q = e.copy(); m = o > 0; q[m] = np.minimum(e[m], -(o[m])); e = G.redistance(q.astype(np.float32), h, 1.0)
+    if a.dissolve > 0: o = holes(e, lo, h, A, B, C, W, up, weak, a.dissolve, s, 1.4); pore = np.clip(o / 0.08, 0, 1); q = e.copy(); m = o > 0; q[m] = np.minimum(e[m], -(o[m])); e = G.redistance(whole(q, calm, h).astype(np.float32), h, 1.0)
     lab, m = ndimage.label(e > 0); c = np.bincount(lab.ravel()); c[0] = 0; e = np.where((lab > 0) & (lab != c.argmax()), -h, e).astype(np.float32); lost = 1 - c.max() / max(c.sum(), 1)
     if lost > 0.02: print('A LIMB CAME OFF: %.0f %% of the rock; give it less break or lock' % (100 * lost))
     gone = np.argwhere(~keep & (full > 0.25)); fell = np.array([[*(P[tuple(g)] / I[tuple(g)]), wide[g[0]], wide[g[0]], W[g[0] + 1] - W[g[0]], full[tuple(g)]] for g in gone]).reshape(-1, 7)
     print('%d beds, %.1f %% of its size, %d blocks fell, %d loose bits gone, %.1f %% of the skin eaten' % (len(weak), 100 * c.max() / max(float((d > 0).sum()), 1), len(fell), m - 1, 100 * float((pore[np.abs(e) < h] > .5).mean()))); return e, young.astype(np.float32), pore.astype(np.float32), fell
 
 
+def load(path): g = np.load(path); return g['d'].astype(np.float32) * (float(g['step']) if 'step' in g.files else 1.0), np.array(g['lo'], float), float(g['h'])
+
+
+def asks(argv=None): ap = argparse.ArgumentParser(); ap.add_argument('field'); ap.add_argument('out'); ap.add_argument('--bed', required=True); ap.add_argument('--up', required=True); ap.add_argument('--sand', type=float); [ap.add_argument('--' + n, default=v, type=type(v)) for n, v in (('lock', 0.45), ('break', 0.5), ('wear', 0.35), ('dissolve', 0.5), ('scour', 0.0), ('block', '2.5,5'), ('thick', '1.1,2.4'), ('thin', '.35,.7'), ('turn', 20.0), ('edge', 0.06), ('seed', 1), ('slim', 0.35))]; ap.add_argument('--half', action='store_true'); return ap.parse_args(argv)
+
+
+def broken(w, fields):      # for cast.py: a piece of cast.json with "from" (a finished field) and "erode" (the arguments above)
+    a = asks([w['from'], '-'] + ['--%s=%s' % q for q in w['erode'].items()]); d, lo, h = load(os.path.join(fields, w['from'])); return dict(d=erode(d, lo, h, a)[0], lo=lo, h=h)
+
+
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('field'); ap.add_argument('out'); ap.add_argument('--bed', required=True); ap.add_argument('--up', required=True); ap.add_argument('--sand', type=float); [ap.add_argument('--' + n, default=v, type=type(v)) for n, v in (('lock', 0.45), ('break', 0.5), ('wear', 0.35), ('dissolve', 0.5), ('scour', 0.0), ('block', '2.5,5'), ('thick', '1.1,2.4'), ('thin', '.35,.7'), ('turn', 20.0), ('edge', 0.06), ('seed', 1))]; ap.add_argument('--half', action='store_true'); a = ap.parse_args()
-    g = np.load(a.field); lo, h = np.array(g['lo'], float), float(g['h']); d = g['d'].astype(np.float32) * (float(g['step']) if 'step' in g.files else 1.0)
+    a = asks()
+    d, lo, h = load(a.field)
     if a.half: d = d[::2, ::2, ::2]; h *= 2
     e, young, pore, fell = erode(d, lo, h, a); np.savez(a.out, d=e, lo=lo, h=h, young=(255 * young).astype(np.uint8), pore=(255 * pore).astype(np.uint8), fell=fell)
 
