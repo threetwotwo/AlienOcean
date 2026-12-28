@@ -499,7 +499,7 @@ var _near := PackedByteArray()          # 1 = drawn at the near level when last 
 var _sharp := PackedByteArray()         # 2 = its face can be seen, 1 = drawn, too small for that, 0 = out of the view
 var _xf: Array[Transform3D] = []
 var _cd := PackedColorArray()
-var _bend_front := 1.0; var _bend_rear := 1.0      # how a turn's bend is shared out between the front of the body and the part behind the ribs
+var _bend_front := 1.0; var _bend_rear := 1.0; var _most_bend := 2.5      # how a turn's bend is shared out between the front of the body and the part behind the ribs
 var _strokes := false                   # its strokes swing and lift the drawn fish (not one that a story moves: that keeps its mouth where the story put it)
 var _at_alpha := 0.0; var _at_eye := Vector3.ZERO; var _at_planes: Array[Plane] = []; var _at_kpx := 1e9; var _at_cam := false
 
@@ -638,7 +638,7 @@ func _set_apart(on: bool) -> void:
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
 func _swim_setup() -> void:
-	_strokes = gait != null and thinks == Sim; _bend_front = gait.front if gait != null else 1.0; _bend_rear = 2.0 - _bend_front
+	_strokes = gait != null and thinks == Sim; _bend_front = gait.front if gait != null else 1.0; _bend_rear = 2.0 - _bend_front; _most_bend = minf(gait.bend_most, _cap) if gait != null else _cap
 	_beat_tab_u = PackedFloat64Array(); _beat_tab_f = PackedFloat64Array()
 	if asset.is_empty(): return
 	_u_min = CreatureMesh.u_min(asset.swim)
@@ -734,7 +734,7 @@ func _look(i: int, alpha: float) -> void:
 	var kb: float = _k_bank_fast if st > 0.2 or over != 0.0 else _k_bank
 	var most: float = gait.bank_cap if gait != null else 0.40
 	_bank[i] += (clampf(yaw * (gait.bank if gait != null else 0.22) * bank_gain, -most, most) * free + lean + flash + roll - _bank[i]) * kb
-	look_bend[i] = clampf(-yaw / maxf(vv, 0.3 if gait == null else SLOW_BEND) * free * (gait.bend if gait != null else 1.0) + curl, -_cap, _cap); look_rear[i] = HeadMotion.trail(look_rear[i], look_bend[i], vv, dt)
+	look_bend[i] = clampf(-yaw / maxf(vv, 0.3 if gait == null else SLOW_BEND) * free * (gait.bend if gait != null else 1.0) + curl, -_most_bend, _most_bend); look_rear[i] = HeadMotion.trail(look_rear[i], look_bend[i], vv, dt)
 	if gait != null:
 		var q: Vector3 = gait.move(i, dt, vv, gain, _p_rate[i], st, look_nose[i] if i < look_nose.size() else 0.0)
 		_swim_ph[i] = fmod(_swim_ph[i] + q.x, TAU); look_u[i] = q.y; look_amp[i] = q.z * _p_amp[i]
@@ -804,7 +804,7 @@ func _belly() -> float:
 		var q := m.surface_get_material(k) as ShaderMaterial; var fins: bool = q != null and float(q.get_shader_parameter("fan_on") if q.get_shader_parameter("fan_on") != null else 0.0) > 0.5
 		for v: Vector3 in m.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]: all = maxf(all, -v.y); body = maxf(body, 0.0 if fins else -v.y)
 	return lerpf(body, all, SIT_PROP)
-const SIT_PROP := 0.55      # ESTIMATE: 0 = flat on its belly, 1 = up on the tips of its fins
+const SIT_PROP := 0.8      # ESTIMATE: 0 = flat on its belly, 1 = up on the tips of its fins
 
 func wing(i: int) -> float: return gait.wings(i) if gait != null else 0.0
 

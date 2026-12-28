@@ -13,13 +13,15 @@ Need decides the work, not a clock: need = the push that drag and the gain of sp
 A fish that a story moves (`thinks` is not the school) keeps the story's path, pitch and lean; it only gets its species' fins, tail and turning.
 Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as before.
 
-**A new species** needs its record here, each number with a source below or the word ESTIMATE, and `tests/test_gaits.gd` must still name every species.
+**Where to try a change:** the calm lagoon as a test level, itself untouched: `STAGE=key R=13 REEF=1 CLIP=8 SCHOOLS="species:count@x,y,height~roam;..." FRAMES=dir FPS=15` with `tools/stage.gd`; one fish in a bare tank, in its own coat or in grey: `tools/fish_gaits.gd`.
+
+**A new species** needs its record in gaits.json, each number with a source below or the word ESTIMATE, and `tests/test_gaits.gd` must still name every species.
 
 ## Pass numbers
 
 | id | what | pass |
 |---|---|---|
-| F1 | all species on ONE grey body: a 12 s clip is named from movement alone | 95 % or more of 120 clips |
+| F1 | all species on ONE grey body: a 12 s clip is named from movement alone | 95 % or more of 150 clips (15 species, 10 clips each) |
 | F2 | every two species differ, in every clip, in things an eye can see | 2 or more |
 | F3 | nobody gains speed with all its fins at rest | 0 frames |
 | F4 | no jump in what is drawn | 60 BL/s2 at most (ESTIMATE) |
@@ -40,7 +42,7 @@ Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as
 
 | species | moves by | source |
 |---|---|---|
-| all reef families here | share of swimming on side fins: *Thalassoma* 100 %, *Amphiprion* 100, *Abudefduf* 98, *Acanthurus* 99, *Zanclus* 100; *Lutjanus* about 93 % body and tail | Fulton 2007, [Coral Reefs](https://link.springer.com/content/pdf/10.1007/s00338-007-0195-0.pdf) |
+| all reef families here | share of swimming on side fins: *Thalassoma* 100 %, *Amphiprion* 100, *Abudefduf* 98, *Acanthurus* 99, *Zanclus* 100; *Lutjanus* about 93 % body and tail; *Chaetodon* 4 % side fins, 90 % side fins and tail together, 6 % tail; *Siganus* 91 % tail | Fulton 2007, [Coral Reefs](https://link.springer.com/content/pdf/10.1007/s00338-007-0195-0.pdf) |
 | moon wrasse | wings up and down, both together, 2.9 beats a second at 22 cm/s to 4.2 at 59, through 125 to 173 degrees, the body heaves with each | bird wrasse, a close relative: Walker and Westneat [1997](https://cob.silverchair.com/jeb/article-pdf/200/11/1549/3405067/jexbio_200_11_1549.pdf), [2002](https://cob.silverchair.com/jeb/article-pdf/205/2/177/1241470/177.pdf) |
 | Picasso triggerfish | soft back fin and belly fin at one rate; tail now and then from 1.5 BL/s, always above 3.5; side fins only below 1 BL/s | Korsmeyer 2002, [J Exp Biol](https://cob.silverchair.com/jeb/article-pdf/205/9/1253/1243803/1253.pdf). How many waves stand on the fin: ESTIMATE |
 | hawkfish | sits, no swim bladder; in a hop side fins and tail in step, about 3.7 a second, 75 degrees | *Cirrhitichthys*, a relative: [PMC9617210](https://pmc.ncbi.nlm.nih.gov/articles/PMC9617210). Length of a sit: ESTIMATE |
@@ -48,4 +50,5 @@ Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as
 | clownfish | 98.6 % of its time inside its anemone; side fins when slow, tail when faster | Mercader 2025, [Curr Biol](https://orbi.uliege.be/bitstream/2268/334708/1/Mercader%20et%20al%202025%20(Curr%20Biol).pdf). Rows in turn, waddle: Pixar's own study for Nemo, [CGW 2003](https://www.cgw.com/Publications/CGW/2003/Volume-26-Issue-5-May-2003-/Cover-Story-Depth-Perception.aspx). Beat rate: ESTIMATE |
 | surgeonfish | flaps ("blue tangs flap", the same study); tips down to graze | rates scaled from the wrasse: ESTIMATE |
 | damsel, sergeant major | rows both side fins together, 0.35 to 0.40 of a length a stroke | surfperch: Drucker and Jensen [1996](https://cob.silverchair.com/jeb/article-pdf/199/10/2235/3391476/jexbio_199_10_2235.pdf). Dash and stop: ESTIMATE |
-| Moorish idol, trevally, snapper, squirrelfish, glassy sweeper | no measured numbers found | ESTIMATE from life on film |
+| butterflyfish, foxface | which fins: the first row of this table | rates, how far it turns, how long it stands with its spines up: ESTIMATE |
+| Moorish idol, trevally, snapper, squirrelfish, glassy sweeper, longfin batfish | no measured numbers found | ESTIMATE from life on film |
