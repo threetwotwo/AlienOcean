@@ -17,6 +17,9 @@ for f in --fault --pack; do "$G" --headless --path . --script res://tests/test_s
 echo "== what is kept or shared over the cores gives the same answer"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_kept_work.gd 2>&1 | grep -E "PASS|FAIL"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_kept_work.gd -- --fault >/dev/null 2>&1 && { echo "FAIL planted fault of test_kept_work passed"; rc=1; }
+echo "== every species is told by its movement alone"
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_gaits.gd -- --out "$OUT/gaits.json" 2>&1 | grep -E "PASS|FAIL"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_gaits.gd -- --fault --out "$OUT/gaits_fault.json" >/dev/null 2>&1 && { echo "FAIL planted fault of test_gaits passed"; rc=1; }
 echo "== M31 stress harness"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_school.gd -- --monkey "${1:-4}" --monkey-secs "${2:-40}" --out "$OUT/m31.json" 2>&1 | grep -E "PASS|FAIL|M31" || true
 python3 -c "import json,sys; d=json.load(open('$OUT/m31.json')); sys.exit(0 if all(x['ok'] for x in d['results']) else 1)" || rc=1
