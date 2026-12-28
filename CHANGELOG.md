@@ -4,14 +4,6 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The water's haze carries only its own work, corals far off a shorter program (28 Dec, speed thread; Gary: "Any thing else you can do for now")
-- What you will see: nothing new, the picture is the same. The garden should run faster; not timed on the Mac yet.
-- THE HAZE covers the whole screen. Since 26 Dec its program, and the sea's seen from below, also held the light shafts as Atlas's small picture sums them from his own place, though his picture is seldom open. Now there are two programs, and the long one is worn only while he looks (adapters/godot/own_shafts.gd). On an M1: haze 7,616 to 4,299 instructions, sea from below 10,219 to 8,267 (tools/m1_weight). Test: test_sea_programs.gd SP3.
-- CORALS: cups, grain and swellings are gone from the picture past about 3.5 m on Quality, but every coral carried them. A batch whose nearest coral stands farther off wears a program without them: 14,388 to 9,314 instructions, five values fewer handed over at each corner (ReefCell.far_program). At the pink ledge 281 of 361 batches wear it. Not one pixel differs in three views (test_coral_far.gd). AO_REEF_FAR_PROGRAM=0 = as before; the Mac test asks it as "corals' short program far off".
-- Still rough: a coral that Atlas looks at from close by while she is far away shows without its fine grain in his small picture. The first start after this builds a few programs more.
-- test_place_speed.gd asks every place for both (PS10). test_still_programs.gd reads #ifdef as the program does.
-- Budget for new work in the garden (an estimate until the Mac test): plans/perf/BUDGET_GARDEN.md.
-
 ## Six fish in the film's hand, with eyes that sit in the face (28 Dec, fish maker thread; Gary: "Careful of straying too far from finding Nemo art style", "I think eyes need an upgrade, not just the look, but their surrounding tissue/base", then "Yes, all six" and, for the eyes, "Yes, all fish")
 - What you will see: the squirrelfish under the calm garden's roof are a deeper, cleaner red, with yellow side fins that grow from behind the gill cover. The convict surgeonfish and the freckled hawkfish are redrawn the same way. Three new fish are ready for places to cast: longfin batfish (`batfish`), threadfin butterflyfish (`butterflyfish`), foxface (`foxface`).
 - THE COAT: one deep colour owns each area, a scale is a shade of its own ground, the back is darker than the belly, the face is plain skin (`film_coat` in plans/handover/handlib.py, after `wear`).
