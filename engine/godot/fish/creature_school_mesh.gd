@@ -223,7 +223,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var corner := mouth_corner(groups.values(), bl); var lip_wide := mouth_wide(groups.values(), bl); var lip_front := mouth_front(groups.keys().filter(func(k): return String(k).begins_with("body")).map(func(k): return groups[k]), bl, corner); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var seat := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
+		var corner := mouth_corner(groups.values(), bl); var lip_wide := mouth_wide(groups.values(), bl); var lip_front := mouth_front(groups.keys().filter(func(k): return String(k).begins_with("body")).map(func(k): return groups[k]), bl, corner); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var seat := []; var soft := 0.0; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2: PackedVector3Array = Transform3D(Basis.from_scale(Vector3(-1.0, 1.0, -1.0) / bl), Vector3(0.5, 0, 0)) * g.v       # 180 deg about y, one body length, centred
@@ -259,7 +259,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0); mats[mk].set_shader_parameter("tail_flex", tail_give(v2, g.c3))
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
-			if key == "eye" and li == 3: seat = _seat(g.src, v2, g.uv)
+			if key == "eye" and li == 3: seat = _seat(g.src, v2, g.uv); soft = float(_dome(g.src).has("socket_ring"))
 			if key == "body_near":
 				flank = [v2, g.uv]; var end := 0.5
 				for p in v2: end = minf(end, p.x)
@@ -267,6 +267,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		if seat.size() == 3 and mats.has("body_near") and out.swim.has("head_motion"):
 			for mk: String in ["body_near", "eye"]:      # (the ball and the skin round it by one field)
 				for q in 3: mats[mk].set_shader_parameter(["seat_eye", "seat_axis", "seat_oval"][q], seat[q])
+				mats[mk].set_shader_parameter("seat_soft", soft)
 				mats[mk].set_shader_parameter("seat_free", 1.0 + EyeWays.FREER * float(out.swim.eye_ways.apart))
 		out.meshes.append(am)
 	for p in [["fins", "body"], ["fins@near", "body_near"]]:

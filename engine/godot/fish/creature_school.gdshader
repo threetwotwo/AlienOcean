@@ -371,7 +371,7 @@ const float EYE_WINDOW_ON = 0.5;        // DEFAULT: ... and how small it is on a
 const float EYE_BROW = 0.5;             // DEFAULT: how dark the iris lies in the brow's shade at its upper edge. Living snappers, sergeant majors and clownfish are all darkest over the pupil; one even tone read as a flat disc (blind judge, 25 Dec)
 const float EYE_FULL = 0.2;             // DEFAULT: the iris swells out with the eye, by this share of the dome's height. Measured on a living clownfish head-on (iNaturalist 149269077): from the pupil to the eye's own outline
                                         // 0.10 to 0.13 of the eye's width in the picture; here 0.11. (Flat under a dome of 0.52 it was 0.19 to 0.34 = goggles; swollen by 0.62 the pupil touched the outline = 0.04.)
-const float EYE_LOW = 0.35;              // DEFAULT: where the iris leaves a ring of soft clear skin round it, it sits this share of that ring lower: living ones' ring is wider over the iris (eight close photos, 27 Dec)
+const float EYE_LOW = 0.6;              // DEFAULT: where the iris leaves a ring of soft clear skin round it, it sits this share of that ring lower: living ones' ring is wider over the iris (eight close photos, 27 Dec)
 const float EYE_ROLL = 0.55;            // DEFAULT: ... and as the eye turns the whole iris goes along in that ring, by this share of its width: a ball that rolls, not a pupil that slides on a fixed disc (28 Dec: on a snapper's wide pupil that alone could not be seen)
 const vec2 EYE_GEL = vec2(0.85, 0.62);  // DEFAULT: that ring in the skin's own colour: this share of it in the brow's shade over the iris, and this under it
 const float EYE_CHAMBER = 0.06;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
@@ -409,6 +409,7 @@ void cheek_pose(inout vec3 v, inout vec3 n, float pull) {
 uniform vec4 seat_eye = vec4(0.0);      // the eye on the z side: its middle (the mesh's frame) and its rim's radius; radius 0 = it does not move
 uniform vec3 seat_axis = vec3(0.0, 0.0, 1.0);
 uniform vec2 seat_oval = vec2(0.0);     // no eye's rim is a true circle: its radius is 1 + x cos 2a + y sin 2a (a from the snout, up); the field is told on the circle and laid on the oval
+uniform float seat_soft = 0.0;          // 1 = the skin round this eye lies in over the ball (packed since 27 Dec: maker cage/near.py orbit_skin)
 uniform float seat_free = 1.0;          // how freely this species' eyes roll in the skin (eye_ways.gd): more on those whose eyes stand out like turrets
 const float SEAT_REACH = 1.8;           // DEFAULT (eye radii): skin further out stays where it is
 const float SEAT_SLIDE = 0.09;          // DEFAULT, ESTIMATE (eye radii): the eye and its ring go this far with a full turn of the gaze ...
@@ -421,6 +422,8 @@ const float SOFT_REACH = 1.35;          // DEFAULT (eye radii): the skin out to 
 const float SOFT_MATT = 0.7;            // DEFAULT: ... and does without this much of the coat's gloss
 const vec3 EYE_FOOT = vec3(0.60, 0.50, 0.46);      // DEFAULT: the skin where it meets the eyeball lies in its shade, warm with the light skin throws on skin; gone within EYE_FOOT_TO
 const float EYE_FOOT_TO = 0.07;         // DEFAULT (eye radii)
+// how much of that shade lies at a height over the eye's middle (eye radii): the skin hangs over the ball above and runs flat on to it below. The same all round it drew one ring more (blind judge, 28 Dec: "a lens in steps")
+float eye_fold(float y, float least) { return mix(least, 1.0, smoothstep(-0.55, 0.65, y)); }
 
 // The eye's clear dome is a piece of a ball standing `rise` over a rim of radius 1 (maker cage/eye.py cap): its height at e rim radii from the middle.
 float eye_cap(float e, float rise) { float h = max(rise, 1e-3), rs = (1.0 + h * h) / (2.0 * h); return sqrt(max(rs * rs - e * e, 0.0)) - (rs - h); }
@@ -818,7 +821,7 @@ void fragment() {
 		ep = vec2(UV.x - 0.5, 0.5 - UV.y) / eye_dome.z; float e2 = min(dot(ep, ep), 1.0);
 		vec2 dt = ep * eye_dome.y; dome_n = normalize(vec3(dt, sqrt(max(1.0 - dot(dt, dt), 0.01)))); vec3 ev = vec3(dot(VIEW, et), dot(VIEW, eb), dot(VIEW, en));
 		vec3 ed = refract(-ev, dome_n, EYE_INDEX); float top = max(eye_cap(sqrt(e2), eye_dome.x), 0.0) + EYE_CHAMBER, down = top / max(-ed.z, 0.12);
-		vec2 at_iris = ep + eye_ring_on * (1.0 - eye_socket.a) * (vec2(0.0, EYE_LOW) - EYE_ROLL * (cl_gaze.xy / max(eye_gaze, 1e-3) - SEAT_REST));
+		vec2 low = vec2(0.0, EYE_LOW) - EYE_ROLL * (cl_gaze.xy / max(eye_gaze, 1e-3) - SEAT_REST), at_iris = ep + eye_ring_on * (1.0 - eye_socket.a) * low * min(1.0, 0.95 / max(length(low), 1e-3));      // (its edge never goes under the rim)
 		if (eye_socket.a < 1.0) {      // the swollen iris is a ball's cap too: where the ray enters that ball, over the rim's plane (exact; stepping towards it went behind the ray at the near rim)
 			float hi = EYE_FULL * eye_dome.x, ball = (eye_socket.a * eye_socket.a + hi * hi) / (2.0 * hi); vec3 o = vec3(at_iris, top - hi + ball); float b = dot(o, ed), q = b * b - dot(o, o) + ball * ball, hit = -b - sqrt(max(q, 0.0));
 			if (q > 0.0 && top + ed.z * hit > 0.0) down = hit; }
@@ -864,7 +867,7 @@ void fragment() {
 	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	if (foil > 0.0) ALBEDO *= 1.0 - 0.8 * foil;      // (what the sheet shows is added below)
-	if (seat_eye.w > 0.0 && !dome) { float e = distance(rest * vec3(1.0, 1.0, rest.z < 0.0 ? -1.0 : 1.0), seat_eye.xyz) / seat_eye.w; ALBEDO *= mix(vec3(1.0), EYE_FOOT, exp(-max(e - 1.0, 0.0) / EYE_FOOT_TO) * (1.0 - cl_small)); }      // (without it the eye lay on the skin like a button: blind judge, 25 Dec)
+	if (seat_eye.w > 0.0 && !dome) { float e = distance(rest * vec3(1.0, 1.0, rest.z < 0.0 ? -1.0 : 1.0), seat_eye.xyz) / seat_eye.w; ALBEDO *= mix(vec3(1.0), EYE_FOOT, mix(1.0, eye_fold((rest.y - seat_eye.y) / seat_eye.w, 0.7), seat_soft) * exp(-max(e - 1.0, 0.0) / EYE_FOOT_TO) * (1.0 - cl_small)); }      // (without it the eye lay on the skin like a button: blind judge, 25 Dec)
 	if (enclosed > 0.0) {
 		// Light comes into a head only as far as it stands open. The lining's shade is baked with mouth and cover wide (maker interior.py), so on a breath the gills lay bright red behind a cover
 		// lifted a crack, "a cut", and the teeth white before a dark throat, "false teeth" (film, 25 Dec). Gill tissue is told by its hue (blood: green and blue both low and alike), teeth by their strip on the map.
@@ -887,13 +890,13 @@ void fragment() {
 			float line = (eye_r - eye_socket.a) / 0.03; vec3 skin_c = eye_socket.rgb;
 			vec3 gel = (skin_c * (0.55 + 0.75 * smoothstep(-0.3, 0.9, far)) + 0.02) * (1.0 - 0.25 * exp(-line * line)) * (eye_foil.a > 0.0 ? 0.35 : 0.6);      // (packed before 27 Dec: a thin dark edge past a wide iris)
 			if (eye_ring_on > 0.0) { float t = fract(atan(ep.y, ep.x) / TAU) * 24.0; int k = int(t); skin_c = mix(eye_ring[k % 24], eye_ring[(k + 1) % 24], smoothstep(0.0, 1.0, fract(t)));
-				gel = (skin_c * (0.7 + 0.4 * smoothstep(-0.3, 0.9, far)) + 0.01) * (1.0 - 0.35 * exp(-line * line)) * mix(EYE_GEL.y, EYE_GEL.x, smoothstep(-0.75, 0.65, ep.y));      // (an eye sits in a thin dark edge, not in a pale washer: blind judges and photos, 25 Dec)
+				gel = (skin_c * (0.7 + 0.4 * smoothstep(-0.3, 0.9, far)) + 0.01) * (1.0 - 0.22 * exp(-0.2 * line * line)) * mix(EYE_GEL.y, EYE_GEL.x, smoothstep(-0.75, 0.65, ep.y));      // (an eye sits in a thin dark edge, not in a pale washer: blind judges and photos, 25 Dec)
 				if (eye_full > 0.0) { vec3 full = pow(gel, vec3(1.0 + eye_full)), lw = vec3(0.2126, 0.7152, 0.0722); gel = min(full * pow(dot(gel, lw) / max(dot(full, lw), 1e-5), PIGMENT_KEEP), vec3(1.0)); }
-				gel *= mix(EYE_FOOT / EYE_FOOT.r, EYE_FOOT, exp(-max(1.0 - length(ep), 0.0) / EYE_FOOT_TO));      // (the same warm shade the skin has beside it, deepest where the two meet)
+				gel *= mix(EYE_FOOT / EYE_FOOT.r, EYE_FOOT, eye_fold(ep.y, 0.35) * exp(-max(1.0 - length(ep), 0.0) / EYE_FOOT_TO));      // (the same warm shade the skin has beside it, deepest where the two meet)
 			}
 			ALBEDO = mix(ALBEDO, gel, eye_past) * (1.0 - 0.8 * eye_clear); }
 		ALBEDO *= 1.0 - EYE_BROW * smoothstep(-0.15, 0.85, ep.y + 0.15 * ep.x * ep.x);
-		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * smoothstep(eye_socket.a < 1.0 ? 0.90 : 0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
+		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * mix(1.0, 0.5 * eye_fold(ep.y, 0.35), eye_ring_on) * smoothstep(eye_socket.a < 1.0 ? 0.90 : 0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
 		float ring_skin = eye_socket.a < 1.0 ? eye_ring_on * smoothstep(0.80, 0.97, eye_r / eye_socket.a) : 0.0;      // (the ring is skin that lies under the clear layer: it takes the light as the skin beside it does. Lit by the dome's own lean its lower half looked down into the green water: a teal crescent under a snapper's eye, 28 Dec)
 		NORMAL = normalize(en + 0.5 * (1.0 - ring_skin) * (dome_n.x * et + dome_n.y * eb));
 	}
