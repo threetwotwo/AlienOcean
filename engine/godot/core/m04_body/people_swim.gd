@@ -9,6 +9,7 @@ const FILE := "res://assets/girl/walk/swim.json"
 const BM := preload("res://core/m04_body/body_math.gd")
 const PeopleWalk := preload("res://core/m04_body/people_walk.gd")
 const KNEE_MAX := 88.0         # deg: further bent her calf stands in her thigh (thick trouser legs)
+const KNEE_SOFT := 62.0        # deg: from here on it closes slower and slower: held at a wall and let go, a knee starts its kick with a knock (28 Dec 2026)
 const ROOM := 0.13             # m: an ankle stays this far over the ground
 const KNEE_ROOM := 0.25        # m: and a knee: low over the sand she draws her legs up less
 const HAND_ROOM := 0.21        # m: and a wrist (the hand hangs below it)
@@ -72,6 +73,8 @@ func pose(own: Dictionary, W0: Dictionary, lie: Basis, rig, get_floor, dt: float
 		var kn := hip + tb.y.normalized() * float(rig.thigh_len); var an := kn + sb.y.normalized() * float(rig.shin_len)
 		var k1 := _over("k" + side, kn, KNEE_ROOM, get_floor, dt)
 		if k1.y - kn.y > 0.001: k1 = hip + (k1 - hip).normalized() * float(rig.thigh_len); an += (k1 - kn) * 0.5; kn = k1
+		var shut := rad_to_deg((kn - hip).angle_to(an - kn)); var give := KNEE_MAX - KNEE_SOFT
+		if shut > KNEE_SOFT: var a := float(rig.thigh_len); var b := float(rig.shin_len); an = hip + (an - hip).normalized() * sqrt(a * a + b * b + 2.0 * a * b * cos(deg_to_rad(KNEE_MAX - give * exp(-(shut - KNEE_SOFT) / give))))
 		# (the knee's side: the recording's own while it bends, her shin bone's front while it is straight)
 		var line := (an - hip).normalized(); var bend := kn - hip; bend -= line * bend.dot(line); bend -= (W["thigh" + sd] as Basis).z * 0.05
 		var lk := BM.two_bone(hip, _over("a" + side, an, ROOM, get_floor, dt), hip + line * 0.3 + bend.normalized(), rig.thigh_len, rig.shin_len, 0.999, 0.0, KNEE_MAX)

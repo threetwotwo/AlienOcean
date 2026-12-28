@@ -1,4 +1,4 @@
-## M35 Lives, the round 0.1.0 (ecosystem thread, 23 Dec 2026): a small group that goes the same round all day as one: the batfish of the Sisters. Each keeps its own place in the group (its temperament says where: the bold and
+## M35 Lives, the round 0.2.0 (ecosystem thread, 28 Dec 2026): a small group that goes the same round all day as one: the batfish of the Sisters. Each keeps its own place in the group (its temperament says where: the bold and
 ## curious on her side and in front), squeezes in where the way is narrow and opens again behind. They know her, or not:
 ##   a rush           they are off down the way, whichever way leads from her, and shy of her for a while
 ##   calm company     they wait before the gate for her (the stage manager's rule: longer, never anything new), nearer each round
@@ -9,13 +9,14 @@ extends RefCounted
 const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
 enum {GO, WAIT, WITH, SHY}
+enum State {GO, WAIT, WITH, SHY, FLEE = 3}      # (by name, for who draws them)
 const DOING := ["going round together", "waiting at the gate", "swimming with you", "keeping away"]
 const DEF := {"fid_m": 3.2, "still_k": 0.3, "rush_k": 3.4, "trust_s": 45.0, "trust_k": 0.35, "notice_m": 11.0, "trust_loss": 0.4, "n": 7, "cruise": 0.55, "most": 1.25, "flee": 5.4, "shy_s": 30.0, "wait_s": 9.0, "wait_her_s": 26.0, "join_m": 5.0, "join_trust": 0.45, "stop_s": 14.0, "apart": 0.95}
 const STEP := 0.25
 
 class Fish:
 	extends RefCounted
-	var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.FORWARD; var slot := Vector3.ZERO; var bold := 0.5; var curious := 0.5; var k := 1.0; var ph := 0.0
+	var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.FORWARD; var slot := Vector3.ZERO; var bold := 0.5; var curious := 0.5; var k := 1.0; var ph := 0.0; var state := 0; var quiet := 99.0      # quiet: s since it was frightened
 
 var p := {}
 var pts := PackedVector3Array()          # the round, closed, one point every STEP metres
@@ -27,7 +28,7 @@ var state := GO; var state_t := 0.0
 var c := 0.0; var v := 0.0               # where the middle of the group is on its round, m, and how fast
 var trust := 0.0; var her_s := 0.0; var still := 0.0
 var rounds := 0
-var events: Array = []
+var events: Array = []; var feels: Array = []      # feels: as in family.gd
 var t := 0.0
 var _waited := false; var _way := 1.0; var _wide := 1.0; var _spread := 1.0
 var _shy := 0.0
@@ -71,12 +72,13 @@ func _place(f: Fish, her: Vector3) -> Vector3:
 	return at(s) + (q - at(s)).limit_length(maxf(_room(s) - (0.55 if absf(v) > 1.6 else 0.45), 0.12))
 
 func step(dt: float, her: Vector3, her_v: float) -> void:
-	t += dt; state_t += dt; _mid = Vector3.ZERO; var near := INF
+	fish.map(func(f): f.quiet += dt); t += dt; state_t += dt; _mid = Vector3.ZERO; var near := INF
 	for f in fish: _mid += f.pos / fish.size(); near = minf(near, f.pos.distance_to(her))
 	var known := trust; _shy = maxf(0.0, _shy - dt); still = still + dt if her_v < 0.15 else 0.0
 	var reach := Wariness.reach(her_v, trust, p) * (1.6 if _shy > 0.0 and state != SHY else 1.0); var scared := 0.0
 	if state != SHY and near < reach and (her_v > (float(p.calm_v) * (1.6 if state == WITH else 1.0) if trust >= float(p.join_trust) and _shy <= 0.0 else 0.4) or _shy > 0.0):      # one they know may be among them, as long as she is slow
 		scared = 1.0 if her_v > float(p.calm_v) else 0.2; _shy = p.shy_s; _way = 1.0 if _run(her, 1.0) >= _run(her, -1.0) else -1.0; _to(SHY); _say("off")
+		if scared == 1.0: fish.map(func(f): f.quiet = 0.0)
 	trust = Wariness.company(trust, near, her_v, scared, dt, p)
 	if known < float(p.join_trust) and trust >= float(p.join_trust): _say("knows her")
 	var goal: float = p.cruise; var pull := 0.6; var to_gate := _gap(c, gate - 3.6); _spread = lerpf(_spread, 1.5 if state == SHY else 1.0, 1.0 - exp(-1.5 * dt))
@@ -100,6 +102,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			var w := signf(_dir(c).dot(at(c) - her)); if w * _way < 0.0 and near < 8.0 and (absf(v) < 0.6 or _run(her, w) > _run(her, _way) + 4.0): _way = w          # she cuts across the round: turn
 			goal = _way * float(p.flee) * clampf((11.0 - near) / 3.5, 0.0, 1.0); pull = 2.6
 			if state_t > 8.0 and near > 7.5 or state_t > 40.0: _to(GO); _waited = false; _say("together again")
+	for f in fish: f.state = state
 	her_s = hs; v = lerpf(v, goal, 1.0 - exp(-pull * dt)); var was := c; c = fposmod(c + v * dt, length)
 	if v > 0.0 and _gap(was, gate) > 0.0 and _gap(c, gate) <= 0.0 and absf(_gap(c, gate)) < 1.0: rounds += 1; _say("through the gate")
 	for f in fish: _swim(f, her, dt)

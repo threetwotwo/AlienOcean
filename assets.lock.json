@@ -44620,6 +44620,27 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
+   "path": "engine/godot/assets/creatures/glass_shrimp/body.glb",
+   "md5": "edf9dbe94f2e6bbe948714c67a0e2cb1",
+   "bytes": 8379476,
+   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
+  },
+  {
+   "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD1.glb",
+   "md5": "a316409f69abf240d815b678715a8de2",
+   "bytes": 578304,
+   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
+  },
+  {
+   "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD2.glb",
+   "md5": "e8e487088d7adf4376958f969c067b96",
+   "bytes": 323928,
+   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284.glb",
    "md5": "5328bc1a62b9229a2dd99cfff8f10df8",
    "bytes": 942748,
@@ -45332,6 +45353,160 @@
    "bytes": 36912,
    "store": "project files assets/world/canyons_r24/canyons.tar",
    "built_by": "engine/godot/tools/blockout/wall_solid.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_00.res",
+   "md5": "1032e88fb03838f2f636be9b6c88b4fe",
+   "bytes": 351681,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_01.res",
+   "md5": "8f32dd2bce2618413e820cb6e9aadc54",
+   "bytes": 193756,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_02.res",
+   "md5": "6678090fc6c7a77a163a0e48879bd6a2",
+   "bytes": 185497,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_03.res",
+   "md5": "f678def72008fd2108905134f609e05d",
+   "bytes": 184165,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_04.res",
+   "md5": "810a34139d39e916e3c722d989427afd",
+   "bytes": 179050,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_05.res",
+   "md5": "6eaa8efec0ed9886625fff9191c2d661",
+   "bytes": 365501,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_06.res",
+   "md5": "a0e72369c6329e2e94dc07bfcdf2e3fa",
+   "bytes": 136117,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_07.res",
+   "md5": "d95cce51bbd5c5e716e0af9680db2de3",
+   "bytes": 91447,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_08.res",
+   "md5": "0c72dd1228bb8a6921790317329f8d54",
+   "bytes": 91470,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_09.res",
+   "md5": "fa8f0b7ab6758709794491ec19dc01cc",
+   "bytes": 86276,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_10.res",
+   "md5": "a07ba316144cd6bb12c2cda07876a29c",
+   "bytes": 394113,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_11.res",
+   "md5": "4539b81110e81727464da93e49e7d167",
+   "bytes": 799506,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_12.res",
+   "md5": "3276d68b75389401412ec90db88f7b22",
+   "bytes": 181258,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_13.res",
+   "md5": "c7973a53fed342227b6cb2bde1c418af",
+   "bytes": 191598,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_14.res",
+   "md5": "0461794c90e3fd06a5d775e7cd7e4625",
+   "bytes": 397124,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_15.res",
+   "md5": "6f81a9b3bbf53ac1ff642b4b4bd76c7e",
+   "bytes": 180127,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_16.res",
+   "md5": "c65e379ee2b6d6fdb4566011590ae2ab",
+   "bytes": 173813,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_17.res",
+   "md5": "69455f9df5d0dc22f34340ba9bd42a13",
+   "bytes": 176783,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_18.res",
+   "md5": "51f05d6204bda9ba504da3e4e410f371",
+   "bytes": 180397,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_19.res",
+   "md5": "a0349eaabd08736b3239336a1fa7e96e",
+   "bytes": 801513,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_20.res",
+   "md5": "010acf8b5194d5feecb3595a6362f6b9",
+   "bytes": 399598,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons_turf/solid_21.res",
+   "md5": "1e5f4c8cb3aff505a43c88b6309c620c",
+   "bytes": 411426,
+   "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
+   "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
   }
  ]
 }
