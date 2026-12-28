@@ -1,5 +1,22 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (27 Dec 2026, ships thread): the ship keeps its scars
+- What you will see: where the hull hits rock, the yellow paint breaks off in chips, a pale rim of primer and bare metal under it; where it drags along, long straight scratches stay. Fresh places carry the reef's pale lime, which the sea washes off in some minutes. The glass never gets a mark. In the next place the ship still has them.
+- `core/m09_vessel/ship_scars.gd` keeps only where paint was taken, how much and which way the rock went: a box of points 7 cm apart round the hull, 48 places at most, and the more is gone the less a new knock takes. `look/ship_scars.gdshaderinc` (in painted_shell.gdshader, only where `scar_k` is set) lets the lacquer break along its own grain. How much is gone (alpha of the box) is the degree: `LIGHT` to `CRASH` by the speed of the blow, a scrape's most by its speed, blows at one place add up; the shader goes from soft and fine to torn (`deep`). `kind`, the stuff's own roughness, tells lacquer (primer, then metal) from the dark frame (metal at once) and from rubber and fin (only pale).
+- `vessel_rig.gd` on_skin(): the balls the hull is felt with are rounder than the hull, so the mark goes to what stands out farthest towards the rock there. `VesselRig._lived` carries the scars from place to place; the game has no saved game yet, `told()` / `retold()` are ready for one. AO_SHIP_SCARS=0 turns it off.
+- Cost: a knock .8 ms, handing the box to the picture .5 ms, a tick without a knock 2 us (cloud). Test: test_ship_scars.gd (faults beside, forgets). To look at it: tools/ship_look.gd SCARS=...
+
+## 0.6.0-dev (28 Dec 2026, bubbles thread): the pools under cave roofs in the cave's true light
+- What you will see: under a cave roof the pools of her breath mirror the dark cave and its bright mouth; they were flat grey plates.
+- look/roof_air.gdshader 0.2.0: root = its brightness had been set on a film in which the rock threw no shade (PR 835). Now the picture's own soft colours that way, the water's glow and the sunbeams in it, no gain of 2.2; broad ripples, small pools almost still, a rim that shines on one side only.
+- In a dark place a bubble is lit by place_lit to the power .65: it mirrors the bright mouth as well as the wall beside it.
+## 0.6.0-dev (28 Dec 2026, giant trees thread): the shade gate reads shared skins
+- `tests/test_screen_ao_gate.gd` 0.2.1: the nightly called `giant_coral.gdshader` and `giant_polyps.gdshader` shaders without the shared shade (G1). They have it: both are two lines round `look/giant_coral.gdshaderinc`, which holds their fragment() and calls screen_ao(, and the gate read only the outer file. It now reads the included file that holds the fragment() too, and no other, because the mere definition in `screen_ao.gdshaderinc` would pass for a call. New planted fault "shared", also in `tests/run_cortao.sh`. No shader touched, the trees look as before.
+- Still red in G1, rightly: `look/pack_ring.gdshader` (the girl's thread).
+
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): three tests filed under the levels they test (SB1)
+- `sandboxes/registry.json`: grey_dwell is registered (it had its scene and test, but no line and no `run_grey_dwell.command`), with test_dwell_garden.gd; test_tree_homes.gd and test_shells_place.gd stand under coral_trees. No test and nothing in the game changed. Known: run_grey_dwell.sh still has one red, "D10 calm digger" (the triggerfish, not in the game).
+
 ## 0.6.0-dev (28 Dec 2026, ecosystem thread): a pair of Moorish idols in the calm garden
 - `core/m35_lives/couple.gd` 0.1.0: two fish that take turns along a rock face, hang out before the open water, let a calm visitor watch and hide from a rush. A mind of `blockout/blockout_dwell.gd` ("couple"), one more record under "dwell" in `sandboxes/calm_garden/profile.json`.
 - Places: `world_dress/calm_garden_idols.json`, found by `tools/blockout/couple_place.gd` on the drawn skin and from the player's own camera. Run it again when corals or stones on that shoulder move (its head says how).

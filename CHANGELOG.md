@@ -9,6 +9,20 @@ day the milestone was reached.
 - NOW (`core/m04_body/hand_water.gd`): turns the hand about its wrist, 0.14 s ahead of where the arm will be going, and tells the fingers (`hand_rig.gd`) how far to bend, fan and cup; they follow one after another as before. The wrist, the arm and her speed stay as they were. Near the sand the hand lies calmer, so it is set down as before. `AO_GIRL_HANDS_WORK=0` = before.
 - Built from how swimmers scull, no recorded clip that the game may use was found: plans/girl_body/turn_scull_dec27/SOURCES.md.
 - Checks: `tests/test_girl_weight.gd` G9 (palm down, tilt between out and in, wrists that do not hang or trail, fingers long and opening), planted fault `AO_GIRL_HANDS_WORK=0`; G8 now measures the drawn hand. Body test at 60 Hz: B91c, red until now, is green; B91d keeps one red. Clipping counted on her drawn skin, eight turns and hovering: hands never in suit or head.
+## The ship keeps its scars, in degrees of damage (28 Dec, ships thread; Gary: "Use them together for varying degrees of damage", "How about other parts of the ship")
+- What you will see: where she bumps the ship into rock, it keeps a mark for good. A light touch only scuffs the yellow paint, a hard knock chips it, a crash tears it open down to bare metal; more knocks at one place make it worse. Dragging along a rock leaves scratches, fine when slow, deep when fast. Every part outside can be marked: lamps, engines, arch, tanks, belly, back, tail. The tail fin and rubber only turn pale. The glass stays clear. Fresh marks are pale with the reef's lime, which the sea washes off. After 600 knocks 2 % of the coat has lost much; when all 48 places are taken, a crash takes the place of the faintest scuff.
+- How, cost and test: engine/godot/CHANGELOG.md.
+
+## The sun's rays take less work (28 Dec, god rays thread; asked by the speed thread: 2.0 to 2.6 ms a frame on the Mac in the calm garden)
+- What you will see: nothing new. The rays in the garden's light are the same picture (0.07 of 255 apart on average, at most 31 at single points).
+- HOW (`look/god_rays.gdshaderinc` 1.6.0): of all that a look at the light at the surface worked out, only its place changes from look to look; the rest is now worked out once for a stretch of the ray. And at most five looks a stretch, was eight: their streaks keep 93 % of an exact sum's strength toward the sun and 81 % from the side (82 before).
+- Checks: `tests/test_god_rays.gd` all green. Not timed on the Mac yet.
+
+## The garden's sea fans and whips swing with the water (28 Dec, garden picture thread; Gary's card on the first film: "Yes, but calmer"; on the calmer film, 28 Dec: "Yes, put them in")
+- What you will see: the sea fans and sea whips of the calm garden nod slowly with the swell, from the foot up. Until now they stood still while grass, soft corals and fish moved. They go about half as far as in the first film.
+- How: the bending was built on 26 Dec and stayed off, because a swinging net lost its fine edges; that was mended the same day (`tests/test_sway_clock.gd`). A place now asks for it with a number, "fans_swing" in its scene.json: 0 = still, 1 = as far as the water carries them, .5 = the garden.
+- Calmer the right way (`look/water_sway.gdshaderinc`, sway_give): a stiffer fan alone would have lost the long slow swell and kept the quick waves, a tremble. Every part of the movement is halved, so it stays as slow and smooth.
+- Rough still: the finest twigs of a moving fan are a little softer than those of a still one. Not checked: Gary's Mac, and how it looks while swimming.
 
 ## A pair of Moorish idols lives in the calm garden (28 Dec, ecosystem thread; Gary's card "Yes, put them in")
 - What you will see: on the sunny right shoulder of the lilac hill two Moorish idols pick in seven cracks, turn about, and between two of them hang in the open water beside the hill, tall fins against the blue. Come softly and one crosses before you while its mate waits behind it; rush, and both go round behind the hill and come back when you are gone.

@@ -42,6 +42,8 @@ echo "== M09 small sub: steering against Thalassa's own trace, then a child boar
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd -- --only "below, drifting 0.0" --fault jump >/dev/null 2>&1 && { echo "SUB JUMP PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Sub jump planted fault caught"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_ship_thrift.gd > "$OUT/ship_thrift.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SCRIPT ERROR" "$OUT/ship_thrift.txt"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_ship_thrift.gd -- --fault deaf >/dev/null 2>&1 && { echo "SHIP THRIFT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Ship thrift planted fault caught"
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_ship_scars.gd > "$OUT/ship_scars.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SCRIPT ERROR" "$OUT/ship_scars.txt"
+for f in beside forgets; do "$G" --headless --fixed-fps 60 --path . --script res://tests/test_ship_scars.gd -- --fault $f >/dev/null 2>&1 && { echo "SHIP SCARS PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Ship scars planted fault $f caught"; done
 "$G" --headless --path . --script res://tests/test_sub_model.gd > "$OUT/sub_model.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SKIP" "$OUT/sub_model.txt"
 if [ -f assets/vessel/small_sub_0.glb ]; then for f in door hands sofa; do "$G" --headless --path . --script res://tests/test_sub_model.gd -- --fault $f >/dev/null 2>&1 && { echo "SUB MODEL PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Sub model planted fault $f caught"; done; fi
 "$G" --headless --path . --script res://tests/test_ship_body.gd > "$OUT/ship_body.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SKIP" "$OUT/ship_body.txt"

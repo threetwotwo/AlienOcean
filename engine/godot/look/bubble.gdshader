@@ -348,7 +348,7 @@ void vertex() {
 		vec3 wp = c + (rt * VERTEX.x + uq * VERTEX.y) * 2.0 * rq;
 		float zc = max(water_y - cam.y, 0.0);
 		vec3 cw = w_c_eye();
-		v_tr = exp(-cw * dist) * place_lit(c);
+		v_tr = exp(-cw * dist) * pow(place_lit(c), vec3(0.65));      // under rock a bubble mirrors the bright mouth of the cave as well as the dark round it, so it is never as dark as the wall beside it
 		v_glow = w_glow(f, zc, dist);
 		if (froth) {      // it spreads as it slows
 			float R1 = a0 * (mix(0.55, 0.95, COLOR.b) + mix(0.75, 0.45, COLOR.b) * (1.0 - exp(-tc / 0.35)) + mix(0.35, 0.80, COLOR.b) * tc); v_froth = vec4(R1, smoothstep(0.0, mix(0.05, 0.004, COLOR.b), tc) * mix(1.0, smoothstep(-0.10, 0.16, tc), COLOR.b) * pow(1.0 - clamp(tc / t_end, 0.0, 1.0), 1.4) * COLOR.a, tc, seed);
