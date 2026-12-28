@@ -5,6 +5,7 @@
 ## full grey deck at noon, under water and above: the old one, a cloudy sky's share of colour aside; LF7 from 16:00 to 18:30 it goes without a jump
 ## (a tenth per 5 minutes); LF8 the same above the water, its brightness too; LF9 a level's own water ("water" in its manifest)
 ## is taken when it comes and given back when it goes.
+## LF11 facing the sun under water the eye closes, close over the ground, looking away, at night and in the air it does not
 ## Run: godot --headless --path . --script res://tests/test_lagoon_finish.gd [-- --fault]   (exit 0 = pass; --fault asks for the old finish in the air)
 extends SceneTree
 
@@ -59,5 +60,14 @@ func _process(_d: float) -> bool:
 	WorldRoot.drop_level_water(her); her.free(); for i in 300: wr.view_adapt(0.0, 1.0 / 30.0, 8.0, 1.0)
 	var rises: bool = absf(stops[0] - stops[1]) < 0.01 and stops[2] <= stops[1] and stops[3] < stops[1] - 0.2 and stops[3] > -2.0 and absf(wr._adapt) < 0.01
 	print("LF10 over shallower sand the eye closes, stops over ground 19, 18, 13 and 9 m down: %.2f %.2f %.2f %.2f; the lagoon's eye stays: %s" % (stops + ["PASS" if rises else "FAIL"])); ok = ok and rises
+	_at(12.0, -5.0); var sun: Vector3 = wr._sun_w; var side := sun.cross(Vector3.UP).normalized() if sun.y < 0.999 else Vector3.RIGHT; var level := Vector3(side.x, 0.0, side.z)
+	var full := wr.sun_stops(sun, 5.0); var away := wr.sun_stops(-sun, 5.0); var down := wr.sun_stops(Vector3.DOWN, 5.0); var across := wr.sun_stops(level, 5.0); var deeper := wr.sun_stops(sun, 40.0); var past := wr.sun_stops(sun.rotated(side, deg_to_rad(39.0)), 5.0); var low := wr.sun_stops(sun, 5.0, 8.0); var high := wr.sun_stops(sun, 5.0, 13.0); var was := 0.0; var step := 0.0
+	for k in 181:      # turning from the sun all the way round: never a jump
+		var x := wr.sun_stops(sun.rotated(side, deg_to_rad(float(k))), 5.0)
+		if k > 0: step = maxf(step, absf(x - was))
+		was = x
+	_at(0.0, -5.0); var night := wr.sun_stops(wr._sun_w, 5.0); _at(12.0, 2.0); var air := wr.sun_stops(wr._sun_w, -2.0)
+	var faces: bool = full < -1.0 and low == 0.0 and high < low and high > full and away == 0.0 and down == 0.0 and absf(across) < 0.01 and deeper > full * 0.5 and step < 0.15 and past == 0.0 and absf(night) < 0.02 and air == 0.0
+	print("LF11 facing the sun the eye closes, stops at noon 5 m down: at it %.2f, 3 and 8 m over the ground %.2f %.2f, 40 m down %.2f, away %.2f, across %.2f, at midnight %.2f, in the air %.2f; largest step in a degree %.3f %s" % [full, low, high, deeper, away, across, night, air, step, "PASS" if faces else "FAIL"]); ok = ok and faces
 	print("PASS lagoon finish" if ok else "FAIL lagoon finish"); quit(0 if ok else 1)
 	return true

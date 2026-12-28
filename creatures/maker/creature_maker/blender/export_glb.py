@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from creature_maker import rig as RIG, swim_clip, collision, glbpatch
 from creature_maker.record import adapt
 from creature_maker.shape import load
-from creature_maker.blender import interior, rigging, lods as LODS
+from creature_maker.blender import interior, lights, rigging, lods as LODS
 
 OUT = sys.argv[1]; C = json.load(open(os.path.join(OUT, 'cage.json'))); Z = np.load(os.path.join(OUT, 'cage.npz'))
 S = C['SL_mm'] / 1000.0
@@ -750,6 +750,7 @@ for p_ in near_ob.data.polygons:
 for _e in near_ob.data.edges: _e.use_edge_sharp = len(_ek.get(tuple(sorted(_e.vertices)), ())) == 2
 colour0(near_ob, 1 - NR['lip_in'], sway=NR['lip_shut']); rigging.bind_groups(near_ob, rig, {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()})
 _bm = bmesh.new(); _bm.from_mesh(near_ob.data); bmesh.ops.triangulate(_bm, faces=[f_ for f_ in _bm.faces if len(f_.verts) > 4]); _bm.to_mesh(near_ob.data); _bm.free()     # (the faces that took in a finer neighbour's points: tangents need triangles)
+NR['stats']['light_off_deg'] = lights.given(near_ob.data, [B(q_) for q_ in NR['VN']], NR['lit'], lambda p_: p_.material_index == 0)
 _teeth = []; _g = NR['grown']
 if _g and _g['F']:      # its teeth are grown on its own gum (cage/near_teeth.py): a crown wears the ivory patch from the gum up, the cuff round its neck the gum it grows from; both ride with that gum
     _at = {v_: u_ for k_, f_ in enumerate(NR['faces']) if NR['tags'][k_] == 'cavity' for v_, u_ in zip(f_, _lu[k_])}; _uv = [interior.near_tooth(h_) if h_ >= 0 else _at[max(_g['root'][t_], key=lambda q_: q_[1])[0]] for h_, t_ in zip(_g['H'], _g['of'])]

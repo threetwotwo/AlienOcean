@@ -63,6 +63,47 @@ def test_light_falls_with_depth_in_an_open_mouth():
     q = interior.mouth_light(dict(openings=dict(cavity_rows=rows)), np.array(V + [[0, 0, 0]])); l = np.array([q[r].mean() for r in rows]); assert l[0] == 1 and (np.diff(l) <= 0).all() and l[1] > 0.6 and interior.MOUTH_DARK <= l[-1] < 0.08 and q[-1] == 0, l
 
 
+def test_a_wide_short_mouth_lets_in_less_light_than_a_long_one(monkeypatch):
+    """a clownfish's throat stood in full light to its back wall: how much comes in was told by the mouth's width alone, and a jaw a quarter as long as the mouth is wide does not open far"""
+    def throat(jaw):      # the lips' ring lies flat, `jaw` long and 0.14 wide; the throat runs back from it
+        a = 2 * np.pi * np.arange(16) / 16; rows, V = [], []
+        for k in range(12): rows.append(list(range(len(V), len(V) + 16))); V += np.c_[0.5 * jaw * (1 - np.cos(a) * (k == 0)) + 0.02 * k, 0.01 * np.cos(a), 0.07 * np.sin(a)].tolist()
+        return np.array([interior.mouth_light(dict(openings=dict(cavity_rows=rows)), np.array(V))[r].mean() for r in rows])
+    short, long_ = throat(0.035), throat(0.14); assert (short[1:6] < 0.8 * long_[1:6]).all() and (np.diff(short) <= 0).all(), (short, long_)
+    monkeypatch.setattr(interior, 'MOUTH_HIGH', 99.0); assert np.allclose(throat(0.035)[2:], throat(0.14)[2:], rtol=0.12)      # planted: by the width alone
+
+
+def test_the_throat_is_no_hole_in_a_flat_wall_behind_a_wide_mouth(monkeypatch):
+    """a dark hole beside the clownfish's tongue: the head there is narrow, its share of it was half the mouth's width, and the lining turned square across behind the corner"""
+    from types import SimpleNamespace as NS
+    from creature_maker.cage import mouth as M
+    head = lambda z: NS(z_on=lambda x, y: np.full(len(x), z)); w, corner = 0.036, 0.073
+    assert M.behind_lips(head(0.1), 0.07, 0, w, corner) >= 0.65 * corner and M.behind_lips(head(0.045), 0.07, 0, w, corner) <= 0.045 - M.TUBE_MG and M.behind_lips(head(0.1), 0.07, 0, 0.06, corner) == 0.06      # (never outside the head, and a throat that is wide enough stays)
+    monkeypatch.setattr(M, 'MOUTH_WIDE', 0.0); assert M.behind_lips(head(0.1), 0.07, 0, w, corner) < 0.5 * corner      # planted
+
+
+def test_a_gill_covers_edge_turns_by_the_flank_not_by_a_splinter():
+    """a dark patch just ahead of the lower edge of the squirrelfish's gill cover: the cover's margin is cut in splinters a hair wide there, their own direction is chance, and the edge that turned by it came up through the cover with the lining"""
+    x, z = np.meshgrid(np.linspace(-0.03, 0, 13), np.linspace(-0.03, 0.03, 13)); V = np.c_[x.ravel(), z.ravel(), 0 * x.ravel()]; at = lambda i, j: i * 13 + j
+    F = [[at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)] for i in range(12) for j in range(12)]; rim = [at(i, 12) for i in range(13)]
+    V = np.r_[V, V[rim] + [0.0002, 0, -0.0003]]; m = len(V) - 13; F += [[rim[i], m + i, m + i + 1, rim[i + 1]] for i in range(12)]; tip = np.arange(m, m + 13)      # (the splinters: 0.0002 across, and they fall 56 degrees)
+    own = near.vnormals(V, F); n = near._flank(V, F, tip, own); assert (np.abs(own[tip, 2]) < 0.6).all() and (n[tip, 2] > 0.99).all() and np.array_equal(n[:m], own[:m])
+
+
+def test_the_file_carries_the_light_the_maker_gives():
+    """a dark chip at the top of the clownfish's shut gill: packed, the soft edge's points took their direction from its faces, a hair across and turned back under themselves, and not the one the maker gives them (lights.given). A mesh that
+    answers as Blender's does stands in for it here"""
+    from types import SimpleNamespace as NS
+    from creature_maker.blender import lights
+    class Me:
+        polygons = [NS(loop_indices=range(0, 4), vertices=(0, 1, 2, 3), skin=True), NS(loop_indices=range(4, 8), vertices=(1, 4, 5, 2), skin=False)]; loops = range(8); keeps = True
+        def __init__(s): s.N = np.tile(np.float32([0, 0, 1]), (8, 1)); s.corner_normals = NS(foreach_get=lambda k, out: out.__setitem__(slice(None), s.N.ravel()))
+        def normals_split_custom_set(s, q): s.N = np.asarray(q, np.float32) if s.keeps else s.N
+    way = np.tile([0.0, 0, 2.0], (6, 1)); way[1] = [3.0, 0, 0]; me = Me(); off = lights.given(me, way, [1, 4], lambda p: p.skin)
+    assert off == 0 and np.allclose(me.N[1], [1, 0, 0]) and np.allclose(np.delete(me.N, 1, 0), [0, 0, 1])      # the skin's corner there, and no other: not the lining's at the same point
+    deaf = Me(); deaf.keeps = False; assert lights.given(deaf, way, [1], lambda p: p.skin) == 90 and lights.given(Me(), way, []) == 0      # (and it says when the mesh did not take them)
+
+
 def test_the_body_lies_under_a_gill_covers_edge_and_just_before_it():
     """short brown dashes along a snapper's gill cover: the body stood prouder than the edge just before it, and its skin cut through the edge on its way in"""
     z = np.linspace(-0.03, 0.03, 13); X = np.c_[np.zeros(13), np.zeros(13), z]; G = np.tile([1.0, 0, 0], (13, 1)); much = np.r_[0, np.ones(11), 0]; q = np.array([[x, 0, w] for x in (0.002, 0.006, 0.010) for w in z]); m = np.tile([0, 1.0, 0], (len(q), 1))
@@ -221,3 +262,13 @@ def test_a_lower_lip_is_a_cushion_with_a_fold_under_it_where_the_record_says_so(
     assert b.rl[12] > 1.1 * a.rl[12] and not a.cushion and b.cushion == 1
     G = b.groove[4:12]; assert (b.sd(G, np.full(len(G), -1.0)) - a.sd(G, np.full(len(G), -1.0))).min() > 0.4 * face.CHIN_GROOVE[0]
     up = b.M[4:12] + b.U[4:12] * 0.03; assert np.abs(b.sd(up) - a.sd(up)).max() < 1e-4
+
+
+def test_the_distance_to_a_line_is_the_plain_one():
+    """tube and edge_side work column by column for speed: they give what the plain formulas give, a round cone by itself and a line's nearest link"""
+    r = np.random.default_rng(3); P = r.normal(size=(400, 3)) * 0.1
+    for k in (2, 12, 60):
+        C = np.cumsum(r.normal(size=(k, 3)) * 0.01, 0); R = r.random(k) * 0.01; e = np.diff(C, axis=0); q = P[:, None] - C[:-1]; t = np.clip((q * e).sum(2) / (e * e).sum(1), 0, 1); d = np.linalg.norm(q - t[..., None] * e, axis=2) - (R[:-1] + np.diff(R) * t)
+        a, u = face.tube(P, C, R); i = d.argmin(1); j = np.arange(len(P)); far = a - d[j, i]; assert far.min() > -1e-12 and (k > 48 or (far.max() < 1e-12 and np.allclose(u, (i + t[j, i]) / (k - 1)))), k      # (a fine chain asks only the links by its two nearest ends)
+    C = np.c_[0.01 * np.sin(np.linspace(0, 2, 12)), np.linspace(0.1, -0.1, 12)]; a, far, u = face.edge_side(P[:, :2], C); d = np.linalg.norm(P[:, None, :2] - C[None], axis=2)
+    assert np.allclose(far, np.mean(np.maximum(d, 1e-6) ** -4.0, 1) ** -0.25) and (np.sign(a[np.abs(P[:, 0]) > 0.05]) == -np.sign(P[np.abs(P[:, 0]) > 0.05, 0])).all() and (np.abs(a) <= d.min(1) + 1e-12).all()

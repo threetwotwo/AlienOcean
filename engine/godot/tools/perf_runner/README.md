@@ -59,3 +59,8 @@ start, half way, leaving, then looking back after `--after` s and 4 s later (gra
 ## The Mac session (23 Dec 2026)
 `run_mac_session.command` in the repo root, or `mac_session.sh OUT [steps]`: what each step answers is in the script's head.
 Rehearse in the cloud with `WINDOWED=1 GODOT=... GARDEN=... xvfb-run -a mac_session.sh OUT garden speed parts` (small windows, two views).
+
+## What each function of the scripts costs (28 Dec 2026)
+`GODOT=... tools/perf_runner/script_cost/run.sh [VIEW] [PROFILE.json] [VIEWS.json] [ROWS]`: Godot's own script profiler, read out for a place with the game running, no window,
+2 minutes, 5 GB: ms a picture for every function, with and without what it calls. Compare the parts of one run, never two days: the cloud machine is about half as fast as the Mac and
+its speed swings. First answer (28 Dec, calm garden, pink ledge): four fifths of a game step is the girl (pose 6.0, drawing her 5.2 of 14.4 ms).

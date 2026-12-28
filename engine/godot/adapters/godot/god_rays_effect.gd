@@ -28,6 +28,7 @@ var rock: Array = []           # [RD texture, clip from world, camera, beam] (Ro
 var mover: Array = []
 var rock_drawn := 0            # RockShade.drawn: its cells are made again only with a new picture
 var soft := Vector4.ZERO       # god_soft: how a rock's shade widens
+var spread := 0.0             # god_spread: how far a beam widens a metre down, by the ripples a level leaves out of its sea
 var active := false            # off: nothing is drawn
 var tex := Texture2DRD.new()   # the globals god_tex and god_beam_tex
 var beam_tex := Texture2DRD.new()
@@ -87,7 +88,7 @@ func _init_compute() -> void:
 	if rd == null: return
 	_build("sum", source()); _build("beams", FileAccess.get_file_as_string("res://look/god_beams.glsl")); _build("cells", FileAccess.get_file_as_string("res://look/god_shade_cells.glsl"))
 	_near = _sampler(false, false); _lin = _sampler(true, false); _wrap = _sampler(true, true)
-	_ubo = rd.uniform_buffer_create(27 * 16)
+	_ubo = rd.uniform_buffer_create(28 * 16)
 	_patch = _image(PATCH_PX, 1, _patch_mips)
 	for i in 4: var one: Array[RID] = []; _cells.append(_image(CELLS, 1, one)); rd.free_rid(one[0])
 	_net = _image(64, 7, _net_mips); _beam = _image(PX, 7, _beam_mips)
@@ -162,7 +163,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var f := PackedFloat32Array(); var r: Array = rock if rock.size() == 4 and _ok(rock[0]) else [RID(), Projection.IDENTITY, Vector4.ZERO, Vector4.ZERO]; var mv: Array = mover if mover.size() == 4 and _ok(mover[0]) else [RID(), Projection.IDENTITY, Vector4.ZERO, Vector4.ZERO]
 	_pack_mat(rsd.get_view_projection(0).inverse(), f); _pack_mat(Projection(rsd.get_cam_transform()), f); _pack_mat(r[1], f); _pack_mat(mv[1], f)
 	f.append_array([cam.x, cam.y, cam.z, frame, water_y, sun_w.x, sun_w.y, sun_w.z, max_path, float(full.x), float(full.y), MoverShade.BACK_M])
-	for v in [org, k, loss, r[2], r[3], mv[2], mv[3], soft]: _v4(v, f)
+	for v in [org, k, loss, r[2], r[3], mv[2], mv[3], soft, Vector4(spread, 0.0, 0.0, 0.0)]: _v4(v, f)
 	rd.buffer_update(_ubo, 0, f.size() * 4, f.to_byte_array())
 	var u5 := RDUniform.new(); u5.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; u5.binding = 5; u5.add_id(_ubo)
 	if _ok(sea_tex): rd.buffer_clear(_lit, 0, PX * PX * 4)

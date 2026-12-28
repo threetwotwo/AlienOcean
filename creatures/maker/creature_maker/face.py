@@ -98,10 +98,11 @@ def tube(P, C, R):
             A = C[i]; e = C[i + 1] - A; q = P - A; t = np.clip((q * e).sum(1) / ((e * e).sum(1) + 1e-15), 0, 1); d = np.linalg.norm(q - t[:, None] * e, axis=1) - (R[i] + (R[i + 1] - R[i]) * t); m = d < best
             best = np.where(m, d, best); u = np.where(m, (i + t) / n, u)
         return best, u
+    x, y, z = np.ascontiguousarray(P.T)      # (column by column: half a near head's build went into this and edge_side, and most of that into norm over an axis of three)
     for i in range(n):
-        e = C[i + 1] - C[i]; t = np.clip(((P - C[i]) @ e) / (e @ e + 1e-15), 0, 1)
-        d = np.linalg.norm(P - C[i] - t[:, None] * e, axis=1) - (R[i] + (R[i + 1] - R[i]) * t); m = d < best
-        best = np.where(m, d, best); u = np.where(m, (i + t) / n, u)
+        e = C[i + 1] - C[i]; a, b, c = x - C[i, 0], y - C[i, 1], z - C[i, 2]; t = np.clip((a * e[0] + b * e[1] + c * e[2]) / (e @ e + 1e-15), 0, 1)
+        a -= t * e[0]; b -= t * e[1]; c -= t * e[2]; d = np.sqrt(a * a + b * b + c * c) - (R[i] + (R[i + 1] - R[i]) * t); m = d < best
+        np.copyto(best, d, where=m); np.copyto(u, (i + t) / n, where=m)
     return best, u
 
 
@@ -110,11 +111,11 @@ def edge_side(p, C, past=0.3):
     edge; the share along it). The edge runs on straight past both ends, so its two sides are told apart there too; the share is
     clipped to 0 or 1 past the ends, where the callers' weight is 0."""
     a, b = C[0] - C[3], C[-1] - C[-4]; X = np.vstack([C[0] + past * a / np.linalg.norm(a), C, C[-1] + past * b / np.linalg.norm(b)])
-    best = np.full(len(p), 1e9); s = np.zeros(len(p))
+    best = np.full(len(p), 1e9); s = np.zeros(len(p)); x, y = np.ascontiguousarray(p.T)
     for i in range(len(X) - 1):
-        e = X[i + 1] - X[i]; t = np.clip(((p - X[i]) @ e) / (e @ e + 1e-15), 0, 1); q = p - X[i] - t[:, None] * e; d = np.linalg.norm(q, axis=1); m = d < best - 1e-12
-        s = np.where(m, np.sign(q[:, 0] * e[1] - q[:, 1] * e[0]), s); best = np.where(m, d, best)
-    w = np.maximum(np.linalg.norm(p[:, None] - C[None], axis=2), 1e-6) ** -4.0
+        e = X[i + 1] - X[i]; a, b = x - X[i, 0], y - X[i, 1]; t = np.clip((a * e[0] + b * e[1]) / (e @ e + 1e-15), 0, 1); a -= t * e[0]; b -= t * e[1]; d = np.sqrt(a * a + b * b); m = d < best - 1e-12
+        np.copyto(s, np.sign(a * e[1] - b * e[0]), where=m); np.copyto(best, d, where=m)
+    w = np.maximum((x[:, None] - C[:, 0]) ** 2 + (y[:, None] - C[:, 1]) ** 2, 1e-12) ** -2.0
     return best * s, np.mean(w, 1) ** -0.25, w @ np.linspace(0, 1, len(C)) / w.sum(1)
 
 
