@@ -35,6 +35,19 @@ func step(dt: float, eye, at, busy := false) -> void:
 	if (_n - 1) % EVERY != 0: return
 	_cam.global_transform = (eye as Transform3D).orthonormalized(); _light(); _angle(_fov); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
 
+## For a display of its own: feed = Atlas.feed(); in_view = false while the display itself is outside her picture. Then no picture is drawn, and the last one stands.
+## 8 a second at most, never in two pictures of hers one after the other (limits of the speed thread, 28 Dec 2026: 3 ms a picture, 25 ms a second, half a million triangles).
+const SHAPE := Vector2i(330, 204); const RATE := 7.5
+var _since := 1.0; var _frame := -9
+func show_feed(dt: float, feed: Dictionary, in_view := true) -> void:
+	k = feed.lit; _since += dt
+	if _vp.size != SHAPE: _vp.size = SHAPE
+	if not feed.live or not in_view:
+		if _sun.visible and _since > 0.1: _off()
+		return
+	if _since < 1.0 / RATE - 0.001 or Engine.get_frames_drawn() - _frame < 2: return
+	_since = 0.0; _frame = Engine.get_frames_drawn(); _cam.global_transform = (feed.eye as Transform3D).orthonormalized(); _light(); _angle(feed.wide, SHAPE); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
+
 func _exit_tree() -> void: _off()
 func _off() -> void:
 	if _sun.visible: _sun.visible = false; _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; OwnShafts.ask(false)
@@ -44,9 +57,9 @@ func _off() -> void:
 ## her wide lens from 2 cm on). `wide` = degrees across; Godot takes the angle from top to bottom from a film 24 mm high.
 const NEAR := 0.30
 var _own: CameraAttributesPhysical = null
-func _angle(wide: float) -> void:
+func _angle(wide: float, shape := SIZE) -> void:
 	if _own == null: return
-	_own.frustum_focal_length = 12.0 / (tan(deg_to_rad(wide) * 0.5) * SIZE.y / SIZE.x); _own.frustum_near = NEAR; _own.frustum_far = FAR; WorldRoot.no_dof(_own)
+	_own.frustum_focal_length = 12.0 / (tan(deg_to_rad(wide) * 0.5) * shape.y / shape.x); _own.frustum_near = NEAR; _own.frustum_far = FAR; WorldRoot.no_dof(_own)
 
 func _light() -> void:
 	var sun: DirectionalLight3D = _world.light; var main := get_viewport().get_camera_3d()

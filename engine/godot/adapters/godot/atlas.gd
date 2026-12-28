@@ -4,6 +4,7 @@ extends Node3D
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 const Mind := preload("res://core/m39_companion/atlas_mind.gd")
 const Perch := preload("res://core/m39_companion/atlas_perch.gd")
+const Feed := preload("res://core/m39_companion/atlas_feed.gd")
 const Rig := preload("res://adapters/godot/atlas_rig.gd")
 const FILES := "res://assets/atlas/atlas_%d.glb"
 const LUGS := "res://assets/atlas/atlas_lugs.glb"; var lugs: Node3D = null
@@ -92,6 +93,10 @@ func _process(dt: float) -> void:
 
 ## His lens as drawn, -z = where it looks: what a screen on a ship shows starts here.
 func eye_drawn() -> Transform3D: return (lods[on][0].find_child("eye", true, false) as Node3D).global_transform.orthonormalized()
+
+## What his camera shows on the ship's display for it (core/m39_companion/atlas_feed.gd): once a tick; aboard = she sits before it.
+var feed_ := Feed.new()
+func feed(dt: float, aboard: bool) -> Dictionary: return feed_.step(dt, eye_drawn(), mind, aboard)
 
 ## the numbers of the mind on one body
 func pose(r: Rig) -> void:
