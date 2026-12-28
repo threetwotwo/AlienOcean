@@ -93,7 +93,7 @@ def stout(e, r, h):
     """What is thinner than twice r breaks off: tongues, slivers, stones on a stalk. What is left keeps its edges."""
     if r <= 0: return e
     from scipy import ndimage
-    d = ndimage.distance_transform_edt(e > 0) * h; o = ndimage.distance_transform_edt(d < r) * h; back = r + 2.5 * h - o      # grown back a little further than it was cut, never past the rock itself
+    d = ndimage.distance_transform_edt(e > 0) * h; o = ndimage.distance_transform_edt(d < r) * h; back = r + max(0.8 * r, 2 * h) - o      # grown back so much further than it was cut that a square corner is whole again (it lies .73 r outside the ball), never past the rock itself; without it every edge went round
     return np.minimum(e, back).astype(np.float32)
 
 

@@ -163,16 +163,16 @@ def fallen(F, lo, neck=.6, hold=.45, most=10., times=3):
 # gap. "The old one was cleaner and have less artifacts": no slivers, no crumbs.
 SCAR = [((90.6, 28.8), (-.72, -.69), 1.9, .16, -11.2, 3.6), ((97.6, 25.2), (-.04, -1.0), 1.2, .10, -8.9, 3.4)]      # the break's two faces, each one joint of the rock, open to the side and to the top: where the old skin stood; which way it looks; m deep; how far it leans back; the bed it stands on; half as wide, m
 BLOCKS = [((93.4, 24.0), (3.5, 2.5, 1.9), 150, 24), ((97.4, 22.6), (2.1, 1.5, 1.2), 74, -31), ((95.2, 21.4), (1.2, 1.0, .8), 38, 27)]      # where; long, wide, high; turned; tipped
-SHUT = [((98.5, 26.0), -6.35, .9), ((97.9, 27.5), -5.15, .85)]      # a hollow that is closed: over the long dark one it was the eye to its mouth, and the wall's low end an animal's head; the long one stays, for fish. Where; m high; half as wide, m
-PORES = [((98.8, 26.0), -6.75, 1.8, .75, 30, 5)]      # old reef stone, eaten into holes: only in one patch, along the beds and beside the hollows, calm faces between them (Gary: "not too noisy"). Middle, m high, half as long, half as high, how many, seed. One wide mouth, a few half that, then small ones
-HOLES = [((91.0, 27.6), -8.7, (91.9, 38.4), -12.6, 1.6, 2.7, 17, .8), ((98.2, 25.2), -7.45, (98.4, 28.0), -7.6, 2.3, .52, -6, .1)]      # a way right through beside the gap, high enough for her: light stands in it; and a deep low hollow for fish. From where, m high, to where, m high; half as wide, half as high; how far it leans, degrees; how much of its width is gone at the top (1 = a point: a square one high up was a window in a house)
+SHUT = [((97.9, 27.5), -5.15, .85)]      # a hollow that is closed: over the long dark one it was the eye to its mouth, and the wall's low end an animal's head; the long one stays, for fish. Where; m high; half as wide, m
+PORES = [((89.7, 30.5), -8.6, 1.5, 1.5, 40, 8)]      # old reef stone, eaten into holes: only in one patch, along the beds and beside the hollows, calm faces between them (Gary: "not too noisy"). Middle, m high, half as long, half as high, how many, seed. One wide mouth, a few half that, then small ones
+HOLES = [((91.0, 27.6), -8.7, (91.9, 38.4), -12.6, 1.85, 2.8, 17, .8)]      # a way right through beside the gap, high enough for her: light stands in it; and a deep low hollow for fish. From where, m high, to where, m high; half as wide, half as high; how far it leans, degrees; how much of its width is gone at the top (1 = a point: a square one high up was a window in a house)
 FRESH = np.array([.47, .375, .325])      # the inside of this rock: its own hue, lighter
 
 def blunt(q, r=.10): q = np.sort(np.asarray(q), 0); a, b = q[0], q[1]; h = np.clip(.5 + .5 * (b - a) / r, 0, 1); return a * h + b * (1 - h) - r * h * (1 - h)      # inside all of these faces, m; where two meet the edge is worn by a hand's width, not a knife
 
 def onto(g): at = sand(); O = [at(np.array([[0., 0, 0], [1, 0, 0]]), k) for k in (0, 1)]; c, s = O[0][1] - O[0][0], O[1][1] - O[1][0]; return np.array([c * (g[0] - O[0][0]) + s * (g[1] - O[1][0]), -s * (g[0] - O[0][0]) + c * (g[1] - O[1][0])])      # a place on the garden's map, on the wall's own axes
 
-def blocks(): return [(np.r_[onto(g), sand()(np.r_[onto(g), 0.][None])[0] + .06 * b[2]], .6 * b[0]) for g, b, _, _ in BLOCKS]      # they lie free of the wall: as small loose parts they would be swept out
+def blocks(): return [(np.r_[onto(g), sand()(np.r_[onto(g), 0.][None])[0] - .02 * b[2]], .6 * b[0]) for g, b, _, _ in BLOCKS]      # they lie free of the wall: as small loose parts they would be swept out
 
 def story(F, lo):
     """-> the field with it, and which points are a fresh break: 0 old skin ... 1 broken"""
@@ -193,12 +193,12 @@ def story(F, lo):
         warp = np.c_[wavy(g, .5, seed), wavy(g, .5, seed + 1), wavy(g, .5, seed + 2)]      # no pore is round
         for j in range(count * 40):
             if len(had) == count or not len(skin): break
-            i = rng.integers(len(skin)); c = g[skin[i]]; r = max(min(.55, .3 * long) * (len(had) + 1) ** -.42, .2) * (1 - .3 * far[i]); d = min([np.linalg.norm(c - d) / (r + q) for d, q in had] or [1.])
+            i = rng.integers(len(skin)); c = g[skin[i]]; r = max(min(.55, .27 * long) * (len(had) + 1) ** -.42, .2) * (1 - .3 * far[i]); d = min([np.linalg.norm(c - d) / (r + q) for d, q in had] or [1.])
             if d < .72 or (d > 1.25 and rng.random() < .93): continue      # they eat into one another, and new ones start at the rim of old ones: bunches with calm stone between, not a sieve
-            had.append((c, r)); m = G[skin[i]]; m = m / (np.linalg.norm(m) + 1e-6); a = np.cross(m, [0, 0, 1.]); a /= np.linalg.norm(a) + 1e-6; b = np.cross(a, m); x = g - c - .3 * r * m + .5 * r * warp; cut = np.maximum(cut, r - np.sqrt((x @ a / 1.45) ** 2 + (x @ b / .84) ** 2 + (x @ m / 1.2) ** 2))
-        cut = cut.reshape(f.shape); eaten[w] = np.maximum(eaten[w], np.clip(1 + cut / .3, 0, 1)); q = np.clip(.5 + .5 * (cut + f) / .1, 0, 1); F[w] = -(q * cut - (1 - q) * f + .1 * q * (1 - q))      # worn rims: cut sharp they were black paper on the stone
+            had.append((c, r)); m = G[skin[i]]; m = m / (np.linalg.norm(m) + 1e-6); a = np.cross(m, [0, 0, 1.]); a /= np.linalg.norm(a) + 1e-6; b = np.cross(a, m); x = g - c - .3 * r * m + .5 * r * warp; cut = np.maximum(cut, r - np.sqrt((x @ a / 1.45) ** 2 + (x @ b / .84) ** 2 + (x @ m / .95) ** 2))
+        cut = cut.reshape(f.shape); eaten[w] = np.maximum(eaten[w], np.clip(1 + cut / .3, 0, 1)); q = np.clip(.5 + .5 * (cut + f) / .18, 0, 1); F[w] = -(q * cut - (1 - q) * f + .18 * q * (1 - q))      # worn rims: cut sharp they were black paper on the stone
     for k, (g0, size, turn, tip) in enumerate(BLOCKS):
-        size = np.array(size); z = at(np.r_[back(g0), 0.][None])[0] + .06 * size[2]; w, g = near(g0, z, .9 * size[0]); a, b = np.radians(turn), np.radians(tip); e = g - np.r_[g0, z]; u = np.c_[np.cos(a) * e[:, 0] + np.sin(a) * e[:, 1], -np.sin(a) * e[:, 0] + np.cos(a) * e[:, 1], e[:, 2]]; u = np.c_[np.cos(b) * u[:, 0] + np.sin(b) * u[:, 2], u[:, 1], -np.sin(b) * u[:, 0] + np.cos(b) * u[:, 2]]; rng = np.random.default_rng(410 + k); f = []
+        size = np.array(size); z = at(np.r_[back(g0), 0.][None])[0] - .02 * size[2]; w, g = near(g0, z, .9 * size[0]); a, b = np.radians(turn), np.radians(tip); e = g - np.r_[g0, z]; u = np.c_[np.cos(a) * e[:, 0] + np.sin(a) * e[:, 1], -np.sin(a) * e[:, 0] + np.cos(a) * e[:, 1], e[:, 2]]; u = np.c_[np.cos(b) * u[:, 0] + np.sin(b) * u[:, 2], u[:, 1], -np.sin(b) * u[:, 0] + np.cos(b) * u[:, 2]]; rng = np.random.default_rng(410 + k); f = []
         for j in range(3):
             for sign in (1, -1): m = np.eye(3)[j] * sign + rng.normal(size=3) * .17; m /= np.linalg.norm(m); f.append(size[j] / 2 - u @ m)      # six faces, none square to another
         for _ in range(3): m = rng.normal(size=3); m[2] = abs(m[2]); m /= np.linalg.norm(m); f.append((np.abs(m) * size).sum() / 2 * rng.uniform(.52, .68) - u @ m)      # three corners broken off flat
