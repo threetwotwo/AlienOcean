@@ -17,7 +17,7 @@ const SQUARE := [4.0, 4.0, 16.0, 32.0]                   # m: corals of one kind
 const DEEP := 160.0                                      # m along the beam a texel can tell
 const SWAY_M := 14.0; const SWAY_PX := 1024              # the swaying things' picture
 const SWAY_BIT := 5; const LAYERS := 5
-static var WORKERS := 2
+static var WORKERS := 3
 const TURN := 0.0005                                     # rad: the sun has moved
 
 var light: DirectionalLight3D
@@ -29,6 +29,7 @@ var _at := []            # per ring: the tile its window begins with (Vector2i),
 var _have := []; var _box := []; var _stale := []      # _stale: tiles that are shown as they were until they are drawn again (a stone was moved)
 var _things := []        # [node, instance, transform, box in the world] of what a node draws; corals are batches without a node
 var _rids: Array[RID] = []; var _mms := []; var _mats := []
+var _eye := Vector2.ZERO      # she, across the beam
 var _roots := []; var _n := 0; var _dirty := true
 var casters := 0; var sways := 0
 
@@ -184,6 +185,7 @@ func _step(eye: Vector3) -> void:
 	_n += 1; if _n % 10 == 0: _moved()
 	var way := -light.global_transform.basis.z.normalized()
 	if way.angle_to(t) > TURN or absf(eye.dot(t) - base - 0.5 * DEEP) > 0.25 * DEEP: _begin(eye)
+	_eye = Vector2(eye.dot(u), eye.dot(v))
 	for k in SIZE.size():
 		var tile: float = SIZE[k] / TILES; var want := Vector2i(roundi(eye.dot(u) / tile) - TILES / 2, roundi(eye.dot(v) / tile) - TILES / 2)
 		if _at[k] != want:
@@ -218,17 +220,22 @@ func _ready_box(k: int) -> Rect2i:
 		if not r.has_point(mid): return Rect2i()
 	return Rect2i()
 
-## The next tile a camera draws: the widest ring that is not whole first (a place just entered, a new hour), nearest to the eye first
+## The next tile a camera draws: a moved stone's first; at a new beginning the widest ring first, so that everything soon has some shade; as she swims the ring whose edge has come nearest to her for its size.
+## In a ring the tile nearest to her.
 func _next() -> Array:
 	for k in SIZE.size(): if not _stale[k].is_empty(): return [k, _stale[k].keys()[0]]
+	var ring := -1; var least := 1e9
 	for k in range(SIZE.size() - 1, -1, -1):
 		if _have[k].size() == TILES * TILES: continue
-		var best := Vector2i.ZERO; var near := 1e9; var mid := Vector2(_at[k]) + Vector2.ONE * (0.5 * TILES - 0.5)
-		for y in TILES: for x in TILES:
-			var q: Vector2i = _at[k] + Vector2i(x, y); if _have[k].has(q): continue
-			var d := Vector2(q).distance_squared_to(mid); if d < near: near = d; best = q
-		return [k, best]
-	return []
+		if not on: ring = k; break
+		var b := box(k); var g: float = minf(minf(_eye.x - b.x, b.z - _eye.x), minf(_eye.y - b.y, b.w - _eye.y)) / SIZE[k]
+		if g < least: least = g; ring = k
+	if ring < 0: return []
+	var best := Vector2i.ZERO; var near := 1e9; var mid: Vector2 = _eye / (SIZE[ring] / TILES) - Vector2(0.5, 0.5)
+	for y in TILES: for x in TILES:
+		var q: Vector2i = _at[ring] + Vector2i(x, y); if _have[ring].has(q): continue
+		var d: float = Vector2(q).distance_squared_to(mid); if d < near: near = d; best = q
+	return [ring, best]
 
 func _tile(c: Array) -> void:
 	var rs := RenderingServer; var job := _next(); var fx: Take = c[2]; fx.go = not job.is_empty(); if job.is_empty(): return

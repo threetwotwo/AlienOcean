@@ -1,5 +1,5 @@
 // Kept sun shade 0.1.0 (speed thread, 28 Dec 2026): the shade of what stands still, read from pictures along the sun's beam that are drawn once and kept (adapters/godot/kept_shade.gd, where the why and the
-// lay-out stand). Four rings round the eye, each a torus of KEPT_N x KEPT_N texels, layer 0 the finest; layer 4 = what sways, drawn each frame. A texel holds how far along the beam the first thing stands.
+// lay-out stand). Four rings round the eye, each a torus of KEPT_N x KEPT_N texels, layer 0 the finest; layer 4 = what sways, drawn each frame, in the first quarter of it. A texel holds how far along the beam the first thing stands.
 // look/sun_screen.glsl reads it softly once a pixel and hands it on in sun_kept_tex; a material asks with SUN_ATT(wpos) in its light(), in place of ATTENUATION. While nothing is kept (kept_v.w 0) Godot's
 // own shadow map is drawn and SUN_ATT is ATTENUATION as ever.
 const float KEPT_N = 2048.0;
@@ -19,7 +19,7 @@ float kept_gap(vec4 b, vec2 p) { return min(min(p.x - b.x, b.z - p.x), min(p.y -
 // is the beam cut on its way to depth s at p? (1 = yes)
 float kept_cut(int ring, float size, vec2 p, float s, out float at) {
 	at = textureLod(kept_tex, vec3(p / size, float(ring)), 0.0).r * KEPT_DEEP;
-	if (kept_s.z > 0.0) { vec2 q = (p - kept_s.xy) / (2.0 * kept_s.z) + 0.5; if (all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(1.0)))) at = min(at, textureLod(kept_tex, vec3(q, 4.0), 0.0).r * KEPT_DEEP); }
+	if (kept_s.z > 0.0) { vec2 q = (p - kept_s.xy) / (2.0 * kept_s.z) + 0.5; if (all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(0.999)))) at = min(at, textureLod(kept_tex, vec3(q * 0.5, 4.0), 0.0).r * KEPT_DEEP); }
 	return at < s ? 1.0 : 0.0;
 }
 vec2 kept_turn(int i, int n, float rot) { float r = sqrt((float(i) + 0.5) / float(n)), a = float(i) * 2.39996 + rot; return vec2(cos(a), sin(a)) * r; }
