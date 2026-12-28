@@ -1,7 +1,7 @@
 ## Falling sand 0.1.0 (28 Dec 2026, sand thread): the grains that rain off a back (look/sand_fall.gdshader). One draw for everybody's; nothing is drawn when nothing falls. drop(where, how fast, how wide the bunch m)
 class_name SandFall
 extends MultiMeshInstance3D
-const MOST := 160; const GRAINS := 26; const LIFE := 2.4
+const MOST := 400; const GRAINS := 64; const LIFE := 2.4
 var _t := 0.0; var _i := 0; var _last := -9.0; var _y := -INF; var _mat := ShaderMaterial.new()
 func _init() -> void:
 	name = "SandFall"; top_level = true; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 5

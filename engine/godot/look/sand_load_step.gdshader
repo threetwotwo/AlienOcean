@@ -9,6 +9,7 @@ uniform sampler2D noise : filter_linear, repeat_enable;
 uniform vec2 tilt = vec2(0.0);       // how steeply it lies, along its own x and z
 uniform float loose = 0.0;           // 0..1, how hard it shakes
 uniform float flow = 0.0;            // m/s past it
+uniform float tall = 0.0;            // m the body's top stands over its rim: what sinks down gathers at the rim first
 uniform float rain = 0.0;            // mm a second that settle on it
 uniform float dt = 0.0;
 uniform float when = 0.0;
@@ -24,9 +25,10 @@ void fragment() {
 			float hold = 0.6249 * cell * 1000.0 * far * mix(0.55 + 1.1 * textureLod(noise, (p + po) * 0.5 / 0.022 / 64.0, 0.0).r, 0.12, loose), d = ho - h;      // it breaks away in sheets, here sooner than there
 			float ex = max(abs(d) - hold, 0.0) * (k < 4 ? 0.10 : 0.05); dh += d > 0.0 ? grain(min(ex, so * 0.11)) : -grain(min(ex, s * 0.11));
 		}
-		float thin = textureLod(noise, vec2(p.x / 0.018, p.y / 0.05) / 64.0 + 0.37, 0.0).r, off = max(flow - 0.18 - 0.5 * thin, 0.0) * 2.2 + loose * 0.5;
+		float thin = textureLod(noise, vec2(p.x / 0.018, p.y / 0.05) / 64.0 + 0.37, 0.0).r, off = max(flow - 0.10 - 0.30 * thin, 0.0) * 5.0 + loose * 0.5;
 		s += dh; float gone = s * (1.0 - exp(-off * dt)) + (off > 0.05 ? 0.35 * dt : 0.0); s -= min(floor(gone * 64.0 + fract(textureLod(noise, vec2(q) * 0.377 + when * 0.618034, 0.0).r + when * 0.618034)) / 64.0, s);
-		s += floor(rain * dt * (0.4 + 1.2 * textureLod(noise, p / 0.03 / 64.0 + 0.71, 0.0).r) * 64.0 + fract(textureLod(noise, vec2(q) * 0.291 + when * 0.7548, 0.0).r + when * 0.7548)) / 64.0;
+		float falls = mix(0.25, 1.75, smoothstep(0.25, 0.75, textureLod(noise, p / 0.055 / 64.0 + 0.71, 0.0).r)) * (tall > 0.0 ? mix(1.55, 0.45, clamp(f.r / tall, 0.0, 1.0)) : 1.0);      // in patches
+		s += floor(rain * dt * falls * 64.0 + fract(textureLod(noise, vec2(q) * 0.291 + when * 0.7548, 0.0).r + when * 0.7548)) / 64.0;
 	}
 	COLOR = vec4(max(s, 0.0), 0.0, 0.0, 1.0);
 }

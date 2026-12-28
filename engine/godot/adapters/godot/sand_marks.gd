@@ -97,7 +97,7 @@ func floor_at(x: float, z: float, from: float, deep := 1.5) -> Array:
 	if h.is_empty() or not grounds.has(h.collider_id): return []
 	var g: Array = grounds[h.collider_id]
 	if g[1] == null:
-		var a: Array = g[0].mesh.surface_get_arrays(0); g[1] = a[Mesh.ARRAY_INDEX]; g[2] = a; g[3] = g[0].global_transform
+		var a: Array = (g[0].get_meta("whole", g[0].mesh) as Mesh).surface_get_arrays(0); g[1] = a[Mesh.ARRAY_INDEX]; g[2] = a; g[3] = g[0].global_transform
 	var f: int = h.face_index
 	if f < 0 or g[1] == null or f * 3 + 2 >= g[1].size(): return [h.position.y, h.normal, Color.WHITE]
 	var i: int = g[1][f * 3]; var j: int = g[1][f * 3 + 1]; var k: int = g[1][f * 3 + 2]; var v: PackedVector3Array = g[2][Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = g[2][Mesh.ARRAY_NORMAL]

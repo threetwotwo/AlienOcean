@@ -33,7 +33,7 @@ func _run() -> void:
 		rig = ActorRig.new(); root.add_child(rig); await physics_frame
 		if _env("GENTLE") != "": o.y = marks.floor_at(o.x, o.z, o.y + 2.0, 6.0)[0]
 		rig.spawn(o + Vector3(0, float(_env("HIGH", "0.5")), 0), true); bub.girl = rig; sv.world.exclude.append(rig.body.get_rid())
-	var c := _env("CAM", "-1.3,0.75,-1.5,0,0.25,-0.1,42" if rig else "0.10,0.58,1.10,-0.22,0.06,0,44" if ray else "0.1,0.16,0.30,0.02,0.01,0,34").split_floats(",")
+	var c := _env("CAM", "-1.3,0.75,-1.5,0,0.25,-0.1,42" if rig else "-0.12,0.62,1.15,-0.34,0.08,0,46" if ray else "0.1,0.16,0.30,0.02,0.01,0,34").split_floats(",")
 	cam.look_at_from_position(o + Vector3(c[0], c[1], c[2]), o + Vector3(c[3], c[4], c[5]), Vector3.UP); wr.set_fov(c[6]); wr.apply(cam.global_position.y)
 	var a := float(_env("FROM", "0")); var b := float(_env("TO", "6")); var every := int(_env("EVERY", "2")); var n := 0; var k := 0; var t := 0.0; var dt := 1.0 / 60.0
 	while t < b:
@@ -85,4 +85,5 @@ func _ray(o: Vector3, t: float, dt: float) -> void:      # in low, down, a shake
 	if t > 1.7 and t < 7.05: ray.lie(y, clampf(0.55 * (0.004 - up), 0.0, 0.01))
 	else: ray.rise()
 	if shake > 0.05 and t < 5.0: ray.bury(dt, shake, y, t)
+	if t >= 7.0: ray.haze(t)
 	if t >= 7.05 and not _bang: _bang = true; ray.burst(y, t)

@@ -67,6 +67,7 @@ func _part(mi: MeshInstance3D, s: int, m: ShaderMaterial) -> bool:
 	if had.has("lods"):      # [the longest edge, its triangles, ...]: the same edges in both, so both always stand at the same level
 		a.lods = had.lods.duplicate(); b.lods = had.lods.duplicate()
 		for i in range(1, had.lods.size(), 2): two = _two(had.lods[i], had.vertex_count, steep); a.lods[i] = two[0]; b.lods[i] = two[1]
+	if SandMarks.ON: mi.set_meta("whole", mi.mesh)      # (its collider still counts the triangles as they were)
 	var mesh := ArrayMesh.new(); mesh.set("_surfaces", [a, b]); mi.mesh = mesh
 	mi.set_surface_override_material(0, m); mi.set_surface_override_material(1, m); parted += 1; return true
 var parted := 0; var ms := 0.0      # pieces parted, and how long taking them all took
