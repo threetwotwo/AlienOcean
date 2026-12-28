@@ -87,7 +87,7 @@ def test_a_square_cut_gill_cover_turns_in_onto_the_body():
     E = np.c_[0 * y, y, np.full(n, 0.0027)]; K = np.c_[back, y, np.full(n, 0.003)]; B = np.c_[0 * y + 0.004, y, 0 * y][::-1]; Kb = B + [0.004, 0, 0]
     rim, row = np.r_[E, B], np.r_[K, Kb]; m = len(rim); V = np.concatenate([rim + (row - rim) * t for t in (0, 1 / 3, 2 / 3, 1)]); G = np.arange(4 * m).reshape(4, m); under = G[0, n:]
     x_, y_ = np.meshgrid(np.linspace(-0.02, 0.03, 26), y); body = np.c_[x_.ravel(), y_.ravel(), 0 * x_.ravel()]; skin = list(range(4 * m, 4 * m + len(body))); V = np.r_[V, body]; VN = np.tile([0.0, 0, 1], (len(V), 1))
-    V1, edge, turned = NM.roll_covers(V, VN, [G], under, skin); full = np.where(turned[0] > 0.99)[0]; assert len(full) > 10
+    V1, edge, turned, rolled = NM.roll_covers(V, VN, [G], under, skin); full = np.where(rolled[0] > 0.99)[0]; assert len(full) > 10
     assert (V1[G[0, full], 0] < -0.8 * NM.COVER_LEAST).all() and (V1[G[0, full], 2] < 0.0015).all(), (V1[G[0, full]])      # in under the cover, and down on the body
     assert (edge[1][edge[2] > 0.99][:, 0] < -0.99).all()
     D = np.zeros_like(V); D[G[0]] = [0.01, 0, 0]; D[G[-1]] = [0, 0, 0.002]; D = NM.with_skin(D, G); assert np.allclose(D[G], [0, 0, 0.002])      # (the rim goes the way its own skin goes)
@@ -175,3 +175,12 @@ def test_the_near_mouth_has_a_map_fine_enough_for_a_tongue():
     b, o, u = interior.near_lining(base, orm, dict(V=V2, VN=np.ones_like(V2), faces=F, uv=U, tags=T, tongue=q), (0.5, 0.35, 0.35)); assert b.shape == (n, 2 * n, 3) == o.shape and (b[:, :n] == base).all() and (o == 90).all()
     assert np.allclose(u[-1], [(a / 2, c) for a, c in U[-1]]) and min(a for f in u[:-1] for a, _ in f) > 0.5 and max(a for f in u[:-1] for a, _ in f) < 1.0 and all(np.allclose(np.asarray(f)[:, 1], np.asarray(g)[:, 1]) for f, g in zip(u, U))
     R = b[::-1, n:, 0].astype(float); mid = R[int(uv(0, j)[1] * n)]; assert mid.max() > 135 and np.abs(np.diff(mid)).max() < 12 and R.min() < 115 and abs(R[int(uv(0, 12)[1] * n)] - 120).max() <= 1      # paler on the floor, going over softly, shade beside it, the roof as it was
+
+
+def test_a_folds_shade_stays_on_its_own_faces():
+    """dark stitches beside the clownfish's gill cover: a face with no fold was left out of the shade's map, and the margin of its dark neighbour ran out over it"""
+    from creature_maker.cage import near
+    V = np.array([[x, y, 0.0] for x in (0, 1, 1.01, 3) for y in (0, 1)]); F = [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1] for i in range(3)]; uv = [[(0.25 * v[0] + 0.1, 0.5 * v[1] + 0.2) for v in V[f]] for f in F]      # (dark, gone within a sixth of a texel, plain)
+    R = dict(V=V, VN=np.tile([0.0, 0, 1], (8, 1)), faces=F, uv=uv, tags=['body', 'body', 'plain'], fold=np.array([1.0, 1, 1, 1, 0, 0, 0, 0])); D, was = near.fold_map(R, ('gill',), 64)[32], near.fold_map(R, ('gill', 'plain'), 64)[32]
+    assert D[8:21].min() > 0.9 and D[24:52].max() < 1e-6 and D[2:6].min() > 0.9      # its own dark side; the plain face beside it bright up to its border; and a margin outside the map
+    assert was[24:27].min() > 0.3      # planted: the plain face left out

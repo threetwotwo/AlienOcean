@@ -714,11 +714,7 @@ if all(os.path.exists(os.path.join(OUT, f_)) for f_ in _OWN):
 for _a, _b in zip(_na, NEAR_FILES): ao_style.resample(os.path.join(OUT, _a), (_ns, _ns), _nv, os.path.join(OUT, _b))
 # ... and what the form's folds shade (lip line, gum fold, behind the cheek and the covers) is laid into occlusion and colour: water light comes
 # from all round, so on a pale throat no lamp draws these forms (22 Dec, first look in the game: the lower face one flat white)
-from creature_maker.maps import raster as _raster, dilate as _dilate
-_sf = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER + ('lip',) and NR['fold'][NR['faces'][k_]].max() > 0.01]; _tr, _tu = [], []
-for k_ in _sf:
-    for i_ in range(1, len(NR['faces'][k_]) - 1): _tr.append([NR['faces'][k_][j_] for j_ in (0, i_, i_ + 1)]); _tu.append(np.asarray(NR['uv'][k_])[[0, i_, i_ + 1]])
-_fd, _, _, _ff = _raster(_tr, _tu, np.repeat(NR['fold'][:, None], 3, 1), NR['VN'], _ns); _fd = np.clip(_dilate(np.nan_to_num(_fd), _ff >= 0, 6)[::-1, :, 0], 0, 1)
+_fd = NEARL.fold_map(NR, interior.INNER + ('lip',), _ns)
 for _f, _amt in ((NEAR_FILES[0], NEAR_FOLD[0]), (NEAR_FILES[2], NEAR_FOLD[1])):
     _im = np.asarray(_I.open(os.path.join(OUT, _f))).astype(np.float32); _c = _im[..., :3] / 255; _open = 1 - _amt * _fd[..., None]
     if _f == NEAR_FILES[0]:      # (linear light, on an sRGB map; with the pockets' pigment)

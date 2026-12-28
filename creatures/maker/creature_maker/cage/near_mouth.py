@@ -34,6 +34,8 @@ WORN = (0.20, 0.14, 0.09, 1.0)      # DEFAULT: ... and what of the old margin ea
 COVER_TURN = 0.0050     # DEFAULT (SL): ... how far under itself that edge turns in
 COVER_LEAST = 0.0016     # DEFAULT (SL): ... and at least so far, where the cage ends the cover square and its first ring is no wider than a hair
 SLIT_END = 0.010        # DEFAULT (SL): over this much of its rim a gill slit runs out at each end, cover and body going over into one skin
+SLIT_FLAT = 0.7        # DEFAULT: ... and over this share of that the skin is flat up to its rim; from there on its edge begins to roll (roll_covers)
+SLIT_LAP = 0.0006       # DEFAULT (SL): ... and there the body's rim lies so far in under the cover's, half as far below it
 COVER_THICK = (0.0007, 0.0040)      # DEFAULT (SL): ... down onto the body, whatever lies between them, from this to this
 TURN_LESS = (0.55, 0.9) # DEFAULT: ... all of them up to here, one from here on (share of the way back to the mouth's corner; none: shut lips overlap there by a hair, and the lining's own first row showed under that edge as a black dash, bluestripe snapper 28 Dec)
 TURN_IN = 4             # DEFAULT: so many rows of the lining's front, down into the gutter, are the lip's own skin
@@ -282,14 +284,17 @@ def with_skin(D, grid):
 
 def roll_covers(V, VN, grids, under, skin):
     """a gill cover ends in a soft edge that lies on the body, not in a blade: seen along the throat its lining stood in the gap as a red or grey slit (28 Dec). Each of its edge's columns turns down onto the body and
-    in under itself; the lining goes on from there. under: the vertices of the body's own rim, tucked in under the cover (near._gill_shut); skin: the skin's vertices. -> V, (the edge's points, which way is in from each, how much of an edge it is there: 0 at the slit's ends), and that for each column of each grid (wear)."""
+    in under itself; the lining goes on from there. under: the vertices of the body's own rim, tucked in under the cover (near._gill_shut); skin: the skin's vertices. -> V, (the edge's points, which way is in from each, how much of an edge it is there: 0 at the slit's ends), and for each column of each grid how far its rows have left the flat skin for the edge (wear, even_ends), and how much of a roll they make there."""
     from scipy.spatial import cKDTree
     V = V.copy(); hid = np.zeros(len(V), bool); hid[np.asarray(under, int)] = True; edge, way, much = [], [], []
-    turned = [np.zeros(np.shape(G)[1]) for G in grids]
-    for G, full in zip(grids, turned):
+    turned, rolled = ([np.zeros(np.shape(G)[1]) for G in grids] for _ in range(2))
+    for G, full, w in zip(grids, turned, rolled):
         on = ~hid[G[0]]; n_ = len(on)
         if not on.any() or on.all(): continue
-        w = np.clip(_from_ends(V, G, on) / (2 * SLIT_END), 0, 1) * on; w = w * w * (3 - 2 * w); full[:] = w      # (nothing at the slit's two ends, where cover and body are one skin. Told in columns, four of them, it began all at once: a knot there)
+        # nothing at the slit's two ends, where cover and body are one skin. (Told in columns, four of them, it began all at once: a knot there.) Toward an end the roll first shrinks to nothing, its rows together
+        # on the edge, and only then do they spread over the flat skin (even_ends). Half turned and half flat in one, the outermost row changed from one column to the next and left a hole a hair wide between
+        # them: the sunlit lining showed through it as a bright splinter at the upper end of every shut gill (28 Dec)
+        d = _from_ends(V, G, on); w[:] = _soft((d / SLIT_END - SLIT_FLAT) / (2 - SLIT_FLAT)) * on; full[:] = _soft(d / (SLIT_FLAT * SLIT_END)) * on
         E, K = V[G[0]], V[G[-1]]; n = VN[G[-1]]; g = K - E; g = g - (g * n).sum(1, keepdims=True) * n; long = np.linalg.norm(g, axis=1)
         # which way is in: square to the edge as it runs, on the side the skin's row lies on (one answer for the whole ring: it is walked one way). Taken from edge to row alone it was chance where the two lie a hair apart
         e = np.roll(E, -1, 0) - np.roll(E, 1, 0); q = np.cross(e, n); q = q / np.maximum(np.linalg.norm(q, axis=1), 1e-12)[:, None]; g = q * np.sign((q * g).sum())
@@ -297,9 +302,10 @@ def roll_covers(V, VN, grids, under, skin):
         far, k = cKDTree(V[body]).query(E - 0.4 * COVER_TURN * -g, k=6); gap = ((E[:, None] - V[body][k]) * n[:, None]).sum(2); T = np.clip([np.median(q[q > 0]) if (q > 0).any() else COVER_THICK[0] for q in gap], *COVER_THICK)
         for _ in range(6): T = 0.5 * T + 0.25 * (np.roll(T, 1) + np.roll(T, -1))
         turn = np.clip(0.8 * long, COVER_LEAST, COVER_TURN)
-        for r, (a, h) in enumerate(((1.0, 1.0), (0.22, 0.85), (0.0, 0.30))): P = E + g * (a * turn)[:, None] - n * (h * T)[:, None]; V[G[r]] += (P - V[G[r]]) * w[:, None]
+        fall = np.minimum(((K - E) * n).sum(1), 0) / np.maximum(long, 1e-9)      # (where the skin falls away behind its edge the roll follows it down)
+        for r, (a, h) in enumerate(((1.0, 1.0), (0.22, 0.85), (0.0, 0.30))): P = E + g * (a * turn * w)[:, None] - n * ((h * T - fall * a * turn) * w)[:, None]; V[G[r]] += on[:, None] * (P * full[:, None] + (E + (K - E) * (r / (len(G) - 1))) * (1 - full[:, None]) - V[G[r]])
         edge.append(V[G[-2]][on]); way.append(g[on]); much.append(w[on])
-    return V, (np.concatenate(edge), np.concatenate(way), np.concatenate(much)) if edge else None, turned
+    return V, (np.concatenate(edge), np.concatenate(way), np.concatenate(much)) if edge else None, turned, rolled
 
 
 def close_ends(V, grids, under, sd, grad):
@@ -316,13 +322,17 @@ def close_ends(V, grids, under, sd, grad):
             q = (j + 1) % m; e, d = (j, 1) if on[j] and not on[q] else (q, -1) if on[q] and not on[j] else (None, 0)
             if e is None: continue
             tip = (e + d) % m; side_ = lambda c, d, want: [tip] + [q for q in ((c + d * k) % m for k in range(m)) if on[q] == want and G[0, q] != G[0, tip]]; b, a = side_(e + d, d, False), side_(e, -d, True); L = lambda c: np.r_[0, np.cumsum(np.linalg.norm(np.diff(V[G[0, c]], axis=0), axis=1))]
-            to = np.stack([np.interp(L(b), L(a), V[G[0, a], x]) for x in range(3)], -1); c, to = np.array(b[1:]), to[1:]; k = L(b)[1:] < 0.5 * L(b)[-1]; V[G[0, c[k]]] += (to[k] - V[G[0, c[k]]]) * near[c[k]][:, None]
+            to, row = (np.stack([np.interp(L(b), L(a), V[G[q_, a], x]) for x in range(3)], -1) for q_ in (0, -1))
+            # (a hair in under the cover's skin, not on its rim: the two rims have their points at different places, and between them a crack a hair wide stood open on the lining, moon wrasse, 28 Dec)
+            lap = np.minimum(SLIT_LAP, 0.2 * L(b))[:, None]; to = to + (row - to) * np.minimum(lap / np.maximum(np.linalg.norm(row - to, axis=1, keepdims=True), 1e-12), 0.3) - 0.5 * lap * grad(sd, to); c, to = np.array(b[1:]), to[1:]; k = L(b)[1:] < 0.5 * L(b)[-1]; V[G[0, c[k]]] += (to[k] - V[G[0, c[k]]]) * near[c[k]][:, None]
+        # ... and the cover's own rim dips a little, so that the lining leaves it under the skin and not in it (a rose splinter low on a bluefin trevally's shut gill)
+        c = np.where(on & (t < 2))[0]; ids, k = np.unique(G[0, c], return_index=True); V[ids] -= 0.3 * np.minimum(SLIT_LAP, 0.2 * SLIT_END * t[c[k]])[:, None] * grad(sd, V[ids])
     return V
 
 
-def even_ends(V, grids, under, skin, sd, grad, times=24):
+def even_ends(V, grids, under, skin, sd, grad, turned=None, times=24):
     """the skin round a slit's two ends evened out once its rims have run together: the rows that had stood between them stood through each other there, a few folded faces the size of a scale's edge that threw the
-    light back as a white fleck (snapper, front end of the shut gill, 28 Dec). Both rims stay, the skin beside them eases, and the rows between share out the way that is left. skin: the skin's faces, sd, grad: as close_ends. -> V"""
+    light back as a white fleck (snapper, front end of the shut gill, 28 Dec). Both rims stay, the skin beside them eases, and the rows between share out the way that is left, on the cover's side as far as they are not rolled (turned: roll_covers). skin: the skin's faces, sd, grad: as close_ends. -> V"""
     from scipy.spatial import cKDTree
     V = V.copy(); hid = np.zeros(len(V), bool); hid[np.asarray(under, int)] = True; ends, rims = [], []
     for G in grids:
@@ -334,11 +344,14 @@ def even_ends(V, grids, under, skin, sd, grad, times=24):
         for a, b in zip(f, list(f[1:]) + [f[0]]): nb.setdefault(a, set()).add(b); nb.setdefault(b, set()).add(a)
     mid = np.concatenate([np.asarray(G)[1:-1].ravel() for G in grids]); own = set(rims) | set(mid.tolist()) - set(np.concatenate([np.asarray(G)[-1] for G in grids]).tolist()); go = [v for v in nb if near[v] > 0 and v not in own]
     if not go: return V
-    g = [(np.asarray(G), r, np.where((near[np.asarray(G)[r]] > 0) & ~np.isin(np.asarray(G)[r], np.asarray(G)[[0, -1]]))[0]) for G in grids for r in range(1, len(G) - 1)]
+    grids = [np.asarray(G) for G in grids]; g = [(G, r, np.where((near[G[r]] > 0) & ~np.isin(G[r], G[[0, -1]]))[0]) for G in grids for r in range(1, len(G) - 1)]
     n = np.array([len(nb[v]) for v in go]); r = np.repeat(np.arange(len(go)), n); A = csr_matrix((1.0 / n[r], (r, [q for v in go for q in nb[v]])), shape=(len(go), len(V))); w = near[go][:, None]
+    # what a row keeps beside its even place between rim and skin: on the body's side nothing; on the cover's the roll, as far as it has begun (roll_covers' own flat rows are even already)
+    even = lambda G, r, c: V[G[0, c]] + (V[G[-1, c]] - V[G[0, c]]) * (r / (len(G) - 1)); of = {id(G): t for G, t in zip(grids, turned or [])}; keep = []
+    for G, r, c in g: t = np.asarray(of.get(id(G), np.zeros(np.shape(G)[1])))[c]; keep.append(((V[G[r, c]] - even(G, r, c)) * (t > 0)[:, None], np.where(t > 0, 1.0, near[G[r, c]])[:, None]))
     for _ in range(times):
         P = V[go] + 0.7 * w * (A @ V - V[go]); V[go] = P - w * sd(P)[:, None] * grad(sd, P)
-        for G, r, c in g: V[G[r, c]] += (V[G[0, c]] + (V[G[-1, c]] - V[G[0, c]]) * (r / (len(G) - 1)) - V[G[r, c]]) * near[G[r, c]][:, None]
+        for (G, r, c), (off, go_) in zip(g, keep): V[G[r, c]] += (even(G, r, c) + off - V[G[r, c]]) * go_
     return V
 
 
