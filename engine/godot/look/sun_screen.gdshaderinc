@@ -24,3 +24,4 @@ float sun_seen_shade(float b) {
 }
 float sun_seen_hue(float b) { return water_net_hue <= 0.0 ? 0.0 : sign(b) * (floor(log2(abs(b))) + 14.0) * 0.025; }
 #define SUN_SCREEN(wpos) sun_screen_at(FRAGCOORD.xy, VIEWPORT_SIZE, length((wpos) - INV_VIEW_MATRIX[3].xyz))
+#include "res://look/kept_shade.gdshaderinc"   // SUN_ATT(wpos): the sun's shadow, kept or Godot's

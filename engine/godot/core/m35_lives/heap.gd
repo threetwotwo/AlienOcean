@@ -12,6 +12,8 @@
 ##   its joints   a sleeper that has lain still for minutes turns over: a round, short or long, back to the same bed; now and then it moves house, to the other beds, if no sun lies there, and the
 ##                others, each when it turns over or finds itself alone, go after it (so that it lives at any hour, and for as long as she stays: the hour stands still until the story moves on
 ##                or she sleeps, Gary, 28 Dec 2026). In between a sleeper twitches, or yawns
+##   turns        (of one shark) which way it swims its round: 1 as the loop is written, -1 the other way: the way it lies decides which start is a wide turn
+##   leave_s      (a place's wish) s it takes to swim off low, the way it lay, before it climbs to its round; 0 = straight there
 ##   waits_m      (a place's wish) by day nobody rises before she has once come this near: a story nobody sees is a story lost
 ## The way is a line of points along the crack, on its floor: the place's, not the sharks'. Going out and coming back each keeps to its own right, so they pass in the narrows.
 ## Real and ours: sandboxes/grey_heap/PASS.md. Engine-free, seeded, fixed step.
@@ -25,7 +27,7 @@ const DOING := ["asleep in the heap", "waking up", "searching the floor with its
 const DEF := {"hungry_s": 260.0, "wakes_at": 0.62, "dark_lux": 40.0, "bump": 0.14, "wake_s": 4.0, "cruise": 0.62, "burst": 2.4, "low": 0.42, "side": 0.55, "len_smell": 34.0, "faint": 0.03, "meal": 0.34, "poke_s": 4.5,
 	"round_s": 210.0, "hears_m": 16.0, "again_s": [140.0, 260.0], "fid_m": 2.0, "still_k": 0.35, "rush_k": 3.6, "trust_s": 16.0, "notice_m": 14.0, "asleep_k": 0.6, "look_trust": 0.5, "look_curious": 0.6, "look_m": 8.0, "look_every": 70.0,
 	"look_s": 12.0, "sooner": 3.0, "calm_s": 40.0,
-	"sun_s": 11.0, "alone_s": 26.0, "stiff_s": 300.0, "stiff_0": 0.8, "fidget_s": [14.0, 48.0], "moves": 0.3, "waits_m": 0.0, "more_laps": 0.35, "laps": 1.0, "glide": 0.0, "ring_m": 1.45, "round_v": 0.62, "yawns": 0.75}
+	"sun_s": 11.0, "alone_s": 26.0, "stiff_s": 300.0, "stiff_0": 0.8, "fidget_s": [14.0, 48.0], "moves": 0.3, "waits_m": 0.0, "more_laps": 0.35, "laps": 1.0, "glide": 0.0, "ring_m": 1.45, "round_v": 0.62, "yawns": 0.75, "leave_s": 0.0}
 const CLOSE := 2.7; const WARM := 4.6
 
 class Shark:
@@ -34,7 +36,7 @@ class Shark:
 	var body = Body.new(); var bed := Vector3.ZERO; var face := Vector3.FORWARD
 	var state := 0; var t := 0.0; var hunger := 0.5; var stirred := 0.0; var trust := 0.0; var fled := 0.0
 	var s := 0.0; var dir := 1; var out_t := 0.0; var fed := 0; var smell := 0.0; var hole := -1; var lost := 0.0; var goal_s := INF; var looked := -1e9; var ring := 0.0; var near := 0.0; var barren := {}
-	var order := 0; var set_ := 0; var glare := 0.0; var stiff := 0.0; var alone := 0.0; var twitch := 0.0; var yawn_at := 1e9; var u := 0.0; var laps := 0.0; var leg := 0; var past := 0.0; var why := ""; var had := false; var rose := -1e9; var fidget := INF; var moving := false; var from := 0; var more := 0.0
+	var order := 0; var set_ := 0; var glare := 0.0; var stiff := 0.0; var alone := 0.0; var twitch := 0.0; var yawn_at := 1e9; var u := 0.0; var turns := 1.0; var laps := 0.0; var leg := 0; var past := 0.0; var why := ""; var had := false; var rose := -1e9; var fidget := INF; var moving := false; var from := 0; var more := 0.0
 
 var p := {}
 var sharks: Array = []
@@ -68,7 +70,7 @@ func setup(place: Dictionary, who: Array, seed_: int, params := {}) -> void:
 		at_s.append(acc)
 	for h in place.holes: holes.append({"p": h, "s": along(h), "food": _home(), "until": _rng.randf_range(60.0, 200.0), "k": _rng.randf_range(0.6, 1.0)})
 	for i in who.size():
-		var a := Shark.new(); var q: Dictionary = who[i]; a.name = q.get("name", "shark %d" % i); a.length = float(q.get("length", 2.5)); a.temper = Nature.Individual.temper(int(q.get("who", Nature.Individual.of(seed_, i))), q)
+		var a := Shark.new(); var q: Dictionary = who[i]; a.name = q.get("name", "shark %d" % i); a.length = float(q.get("length", 2.5)); a.turns = float(q.get("turns", 1.0)); a.temper = Nature.Individual.temper(int(q.get("who", Nature.Individual.of(seed_, i))), q)
 		a.p = p.duplicate(); Nature.shape(a.p, a.temper); a.bed = place.beds[i][0]; a.face = place.beds[i][1]; a.body.half = 0.22; a.body.turn = 1.3; a.body.trail_len = a.length + 0.3; a.body.place(a.bed, a.face)
 		a.hunger = _rng.randf_range(0.36, 0.46); a.s = along(a.bed); bed_s = a.s if i == 0 else bed_s; a.order = i; _laid = i; a.stiff = _rng.randf_range(0.0, float(p.stiff_0)); a.fidget = _small.randf_range(4.0, float(p.fidget_s[1])); sharks.append(a)
 		if place.has("curl"): _curl(a, deg_to_rad(float(place.curl[i])))
@@ -114,9 +116,9 @@ func _choose(a) -> void:
 		elif i == _newest: v += 1.0
 		if v > bv: bv = v; best = i
 	a.set_ = best; a.bed = beds[best][k][0]; a.face = beds[best][k][1]
-func _runs_in(a) -> bool:
+func _runs_in(a) -> bool:      # ... and low enough: its nose points down no steeper than .6 rad, so one that came in high (over her head) was past its place before it was down, turned back on the spot and slept folded in two
 	var to: Vector3 = (a.bed - a.body.pos) * Vector3(1, 0, 1); var far: float = to.dot(a.face); var aside: float = (to - a.face * far).length()
-	return far > a.length * 0.7 and far < a.length * 0.7 + 3.0 and aside < 0.3 + 0.35 * far and to.normalized().dot((a.body.fwd() * Vector3(1, 0, 1)).normalized()) > 0.5
+	return far > a.length * 0.7 and far < a.length * 0.7 + 3.0 and aside < 0.3 + 0.35 * far and a.body.pos.y - _lie(a).y < 0.62 * far and to.normalized().dot((a.body.fwd() * Vector3(1, 0, 1)).normalized()) > 0.5
 func _settle(a) -> void:
 	_choose(a)
 	if a.moving and a.set_ != a.from: _newest = a.set_; _say(a, "moves house")
@@ -315,14 +317,17 @@ func _move(a, dt: float) -> void:
 			if h.dot(f) > -0.3 and h.length() < 2.4: goal += (right * signf(-h.dot(right) + 0.01) * 0.6 + Vector3.UP * signf(-h.y + 0.2) * 0.5) * (1.0 - h.length() / 2.4) * 2.0
 			var o: float = (goal - point(a.s + 1.9 * a.dir)).dot(right); goal += right * (clampf(o, minf(0.0, -side_room(a.s, -a.dir)), maxf(0.0, side_room(a.s, a.dir))) - o)      # round the others and her, but not into the wall
 		ROUND:                                           # over the bed, round and round, at its ease; out of her way and the others'
-			v = float(p.round_v) * pace; var step_: float = loop[int(a.u) % loop.size()].distance_to(loop[(int(a.u) + 1) % loop.size()])
+			v = float(p.round_v) * pace; var step_: float = loop[posmod(int(a.u), loop.size())].distance_to(loop[posmod(int(a.u) + 1, loop.size())])
 			var off_: Vector3 = a.body.pos - _past_her(a, _on_loop(a.u))
-			if Vector2(off_.x, off_.z).length() < 1.7: a.u += dt * v * 1.15 / maxf(step_, 0.05); a.laps += dt * v * 1.15 / maxf(step_, 0.05) / loop.size()
+			if Vector2(off_.x, off_.z).length() < 1.7: a.u += a.turns * dt * v * 1.15 / maxf(step_, 0.05); a.laps += dt * v * 1.15 / maxf(step_, 0.05) / loop.size()
 			goal = _past_her(a, _on_loop(a.u)); f = (goal - a.body.pos).normalized(); right = Vector3(-f.z, 0, f.x).normalized()
 			for b in sharks:
 				if b == a or in_bed(b): continue
 				var d: Vector3 = b.body.pos - a.body.pos
 				if d.length() < 2.6 and d.dot(f) > -0.3: goal += Vector3.UP * (0.8 if a.length > b.length else -0.3) * (1.0 - d.length() / 2.6)
+			if a.t < float(p.leave_s):      # it goes off the way it lay, a body's length low over the sand, and only then up and round: straight up to its round it stood on its tail, folded (a judge, 28 Dec: "a broken shape")
+				var off: Vector3 = goal - a.body.pos; goal = a.body.pos + (a.face * 2.2 + Vector3.UP * 0.5).lerp(off, smoothstep(0.4, 1.0, a.t / float(p.leave_s)))
+				goal.y = minf(goal.y, a.body.pos.y + 0.45 * Vector2(goal.x - a.body.pos.x, goal.z - a.body.pos.z).length())
 			goal = _aside(a, goal, _room(a))
 		POKE:
 			var h: Vector3 = holes[a.hole].p; var d: Vector3 = h - a.body.pos; d.y = 0.0; goal = h - d.normalized() * 0.45 + Vector3.UP * 0.05; v = 0.55; face = d.normalized(); tip = -0.38 * smoothstep(0.3, 1.2, a.t) if d.length() < 0.9 else 0.0

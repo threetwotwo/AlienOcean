@@ -31,6 +31,8 @@ uniform float far_glow : hint_range(0.0, 6.0) = 2.3;      // her night light see
 uniform float pale_night : hint_range(0.0, 1.0) = 0.7;    // how much of a young head's paint the night takes: its light is what one sees then
 uniform float cave_k : hint_range(0.0, 20.0) = 8.0;
 uniform float speck_k : hint_range(0.0, 2.0) = 0.8;
+uniform float knob_k : hint_range(0.0, 2.0) = 1.7;        // where the coral crowds: drifts of soft swellings of every size, from a thumb to a hand, their polyps thick on them, the skin between a shade deeper; big backs stay bare and calm. 0 = without
+uniform float fine_k : hint_range(0.0, 2.0) = 1.7;        // the finer ribs, two fingers wide, that run out after a forearm's length, only in the hollows between the strands and round the drifts
 instance uniform vec4 tree_hue : source_color = vec4(1.0);
 instance uniform float glow_mood : hint_range(0.0, 1.0) = 0.3;
 varying vec3 wpos;
@@ -60,6 +62,10 @@ vec4 open_polyps(vec3 p, vec3 n, vec3 A, vec3 B, float many, float cell, out flo
 	}
 	return best;
 }
+// How the skin leans where something h (0..1, times its height in m) stands on it. How fast h grows from pixel to pixel (hx, hy) is taken from the noise's own slope: read off pairs of pixels, a groove two pixels wide comes out as a row of stitches.
+vec3 lean(float hx, float hy, vec3 at, vec3 nn, float most) { vec3 dx = dFdx(at), dy = dFdy(at), c = cross(dx, dy), fn = c / max(length(c), 1e-12), g = (hx * cross(dy, fn) + hy * cross(fn, dx)) / max(length(c), 1e-9); g -= nn * dot(g, nn); return g * min(1.0, most / max(length(g), 1e-6)); }
+// A rib where the noise passes its middle: x = 1 on its back, 0 in the valley, yzw = its slope
+vec4 rib(vec4 k, float a) { float h = 1.0 - abs(2.0 * k.x - 1.0), t = clamp((h - a) / (1.0 - a), 0.0, 1.0); return vec4(t * t * (3.0 - 2.0 * t), k.yzw * (-2.0 * sign(k.x - 0.5)) * 6.0 * t * (1.0 - t) / (1.0 - a)); }
 // The closed ones: low warts, touching here, apart there. x = height, yzw = slope
 vec4 warts(vec3 p, float cell, float fat) {
 	vec3 q = TURN * p / cell, i0 = floor(q - 0.5); vec4 best = vec4(0.0);
@@ -113,6 +119,20 @@ void fragment() {
 		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), fn = normalize(NORMAL), r1 = cross(dy, fn), r2 = cross(fn, dx); float det = dot(dx, r1); vec3 sg = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) / max(abs(det), 1e-9);
 		n = normalize(n - lines * 0.060 * clamp(sg, vec3(-30.0), vec3(30.0))); float l0 = dot(alb, vec3(0.3, 0.5, 0.2)); alb = mix(alb, l0 * vec3(1.35, 0.62, 1.30) * 0.72, 0.62 * lines * (1.0 - h)); alb = mix(alb, mix(paint, pale, 0.35), 0.22 * lines * h); many = clamp(many * (0.55 + 0.9 * h), 0.0, 0.95);
 	}
+	float near_ = 1.0 - smoothstep(0.30, 0.95, px / 0.055), drift = 0.0;
+	if (near_ > 0.0 && knob_k > 0.0) {      // a coral does not grow alike all over: where it feeds well it swells and flowers, and beside that it is smooth
+		float a = ct_noise(cm_p * 0.62 + 13.0).x, b = ct_noise(cm_p * 1.9 + 3.0).x; drift = smoothstep(0.50, 0.66, 0.66 * a + 0.34 * b + 0.10 * (1.0 - smoothstep(0.1, 0.9, fract(own_p.w)))) * (1.0 - v_sand) * (1.0 - smoothstep(0.35, 0.8, deep));
+		if (drift > 0.0) {
+			vec4 q = ct_noise(cm_p * 7.5 + 31.0), r = ct_noise(cm_p * 15.0 + 7.0); float t = clamp((q.x + 0.28 * r.x - 0.46) / 0.56, 0.0, 1.0); vec4 c = vec4(t * t * (3.0 - 2.0 * t), (q.yzw * 7.5 + 0.28 * r.yzw * 15.0) * 6.0 * t * (1.0 - t) / 0.56 * 0.020);      // swellings of every size, some run together, some alone: heads side by side, all alike, were a skin of scales
+			vec3 s = c.yzw - cn * dot(c.yzw, cn); float k = knob_k * near_ * drift;
+			n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.8 * k); float l1 = max(max(alb.r, max(alb.g, alb.b)), 1e-3); alb = mix(alb, alb * alb / l1 * 0.86, 0.34 * k * (1.0 - smoothstep(0.0, 0.6, c.x))); alb = mix(alb, mix(paint, pale, 0.30) * 1.05, 0.12 * k * c.x * c.x); many = clamp(mix(many, 0.34 + 0.40 * c.x, 0.6 * k), 0.0, 0.95);      // (it is the shape that tells, not a paint: pale tops read as spots of camouflage from eight metres off)
+		}
+	}
+	float fine_ = fine_k * smoothstep(0.02, 0.30, fract(own_p.w)) * (1.0 - smoothstep(0.45, 0.95, fract(own_p.w)) * 0.75) * smoothstep(0.42, 0.62, ct_noise(cm_p * 1.3 + 71.0).x) * old * (1.0 - smoothstep(0.25, 0.8, px / 0.030)) * (1.0 - v_sand) * (1.0 - drift);
+	if (fine_ > 0.0) {
+		vec3 q = vec3(own_p.xy + 0.05 * (sw.x - 0.5), own_p.z * 0.16 + 3.0 * floor(own_p.w)) * vec3(15.0, 15.0, 9.0); vec4 r = rib(ct_noise(q), 0.35);
+		n = normalize(n - lean(dot(r.yzw, dFdx(q)), dot(r.yzw, dFdy(q)), VERTEX, n, 0.45) * 0.010 * fine_); float l1 = max(max(alb.r, max(alb.g, alb.b)), 1e-3); alb = mix(alb, alb * alb / l1 * 0.80, 0.50 * fine_ * (1.0 - r.x));
+	}
 	float R = 0.35 * polyp_m, seen = 1.0 - smoothstep(0.30, 0.90, px / R); float round_ = 0.0; vec4 f = vec4(0.0); if (seen > 0.0 && many > 0.0) f = open_polyps(cm_p, cn, A, B, many, polyp_m, round_); float part = 0.26 * many;      // (a polyp fills some .3 of its place)
 	if (bodies_m > 0.0) f *= smoothstep(0.62 * bodies_m, bodies_m, d + 0.35);
 	alb *= 1.0 - 0.45 * round_ * seen * (1.0 - f.x); alb = mix(alb, pale, mix(part, f.x, seen)); alb = mix(alb, flesh * 0.45, f.y * seen * 0.85); n = normalize(n + (VIEW_MATRIX * vec4(cm_m * (A * f.z + B * f.w), 0.0)).xyz * 0.65 * seen);
@@ -151,9 +171,9 @@ void fragment() {
 	if (water_fill_ao > 0.5) { vec3 own = ao_own(AO, alb, 1.0); ALBEDO *= own; v_fr *= own; }      // and what its own folds and twigs throw at each other
 }
 
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, 1.0), fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
-	float att = LIGHT_IS_DIRECTIONAL ? ATTENUATION : min(ATTENUATION, 0.35);      // a lamp stands for a whole crown: no single branch beside it burns
+	float att = LIGHT_IS_DIRECTIONAL ? sun_att : min(sun_att, 0.35);      // a lamp stands for a whole crown: no single branch beside it burns
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * att * LIGHT_COLOR / PI * sun_k / fr;
 	if (!LIGHT_IS_DIRECTIONAL && glow_nits > 0.0) DIFFUSE_LIGHT += 1.7 * style_nl(dot(NORMAL, LIGHT)) * att * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) * (1.0 - v_sand) / fr;      // the tips' blue-green wakes the same pink at night
 }

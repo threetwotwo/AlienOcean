@@ -3245,6 +3245,9 @@ var _hw_turn := Vector3.ZERO
 var hands_work := OS.get_environment("AO_GIRL_HANDS_WORK") != "0"
 const FootWater := preload("res://core/m04_body/foot_water.gd")
 var foot_water = FootWater.new()                    # (28 Dec) ... and her feet: small fast kicks where her hands come back, a scull of their own as she hangs still (AO_GIRL_FEET_WORK=0: without)
+const HipLead := preload("res://core/m04_body/hip_lead.gd")
+var hip_lead = HipLead.new()                        # (28 Dec) ... her hips go with her legs, her shoulders with her arms, and answer each other (AO_GIRL_HIPS=0: without)
+var hips_work := OS.get_environment("AO_GIRL_HIPS") != "0"
 var feet_work := OS.get_environment("AO_GIRL_FEET_WORK") != "0"
 const HAND_SWEEP := 0.5                             # (Gary 28 Dec: "More movement first") in place her hands sweep so much wider than the mitts' float, but not where they feel for the sand
 var _hw_deep := 1.0
@@ -3273,6 +3276,7 @@ func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) ->
 	if feet_work:
 		var rests: float = maxf(float(reflex.hands.L.w), float(reflex.hands.R.w)) if reflex != null and _reflex_on() else 0.0
 		foot_water.step(skel, scull, ways, {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}, maxf(float(_hold.get("L", 0.0)), float(_hold.get("R", 0.0))), float(hand_water.tilt.get("L", 0.0)), swims * (1.0 - smoothstep(0.1, 0.7, rests)), get_floor, dt)
+		if hips_work: hip_lead.step(skel, foot_water.mix, float(_as_n % 2) + _as_u, foot_water.amp, foot_water.work, dt)
 var people_swim := false                           # (girl's swim) her strokes are one swimmer's, legs and back too (body_lengths.gd; AO_GIRL_SWIM=own: her arms' path beside the rules' kick)
 var _ps = null
 var ps_still := false                              # tests (J164): the stroke held in one pose
@@ -6271,7 +6275,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var sf_w := smoothstep(0.10, 0.90, swim_dol) * (1.0 - lk_w)
 		var g_ax := sa_gaze.dot(chest_axis_y)
 		var g_up := atan2(sa_gaze.dot(-chest_fwd_swim), maxf(0.05, g_ax))     # rad the look rises off the body's line, toward her back
-		var g_side := atan2(sa_gaze.dot(chest_x), maxf(0.05, g_ax))
+		# (28 Dec) ROOT of her head tipping aside by up to 29 deg as she swims straight up: her look stands square to her body's line there, so next to nothing (0.05) stood
+		# under the line of this angle and a look 1 deg aside read as 22. The look's own length stands there now, wherever it points
+		var g_side := atan2(sa_gaze.dot(chest_x), maxf(0.6 * sqrt(maxf(0.0, 1.0 - pow(sa_gaze.dot(chest_x), 2.0))), g_ax))
 		# (girl light) head_lift: how much further this body lifts her face as she swims, x at an easy pace, y at full speed (streamlined)
 		var hd_l := lerpf(head_lift.x, head_lift.y, smoothstep(2.5, 6.0, spd))
 		var sf_ext := clampf(SF_HEAD + hd_l + 0.45 * g_up, -0.20, 0.75 + hd_l * 0.6)
@@ -6285,7 +6291,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var g_h := Vector3(sa_gaze.x, 0.0, sa_gaze.z).normalized()
 			var g_out := (chest_fwd_swim * cos(sf_ext)).dot(g_h.cross(Vector3.UP))
 			var g_x := chest_x.dot(g_h.cross(Vector3.UP))
-			if absf(g_x) > 0.3: g_bank = -clampf(atan2(g_out, sin(sf_ext) * g_x) if g_x > 0.0 else atan2(-g_out, -sin(sf_ext) * g_x), -0.7, 0.7) * turn_look * stream_mix
+			if absf(g_x) > 0.3: g_bank = -clampf(atan2(g_out, sin(sf_ext) * g_x) if g_x > 0.0 else atan2(-g_out, -sin(sf_ext) * g_x), -0.7, 0.7) * turn_look * stream_mix * smoothstep(0.35, 0.75, Vector2(chest_axis_y.x, chest_axis_y.z).length())     # (28 Dec) ... only while she lies: climbing upright there is no bank
 		sf_bend = _sf_bend.step(clampf(clampf(0.85 * g_side + g_bank, -0.62, 0.62) * sf_w + SF_DRIFT_BEND.y * _sf_curve, -0.62, 0.62), 0.21, dt)
 		var sf_look := chest_fwd_swim * cos(sf_ext) + chest_axis_y * sin(sf_ext)
 		sa_gaze = sa_gaze.slerp(sf_look, sf_w) if sa_gaze.dot(sf_look) > -0.95 else sf_look

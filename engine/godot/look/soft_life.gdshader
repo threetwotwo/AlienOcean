@@ -181,14 +181,14 @@ void fragment() {
 	BACKLIGHT = c * mix(vec3(1.0, 0.72, 0.62), vec3(1.0), 0.5) * through_k * thin;
 }
 
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = w_sun_at(z) * (LIGHT_IS_DIRECTIONAL ? water_lit_tint : vec3(1.0));   // the same warm sun as on sand and stone (sun_under)
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	float nl = dot(NORMAL, LIGHT);
-	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus * mix(open_, 1.0, along < 0.0 ? 0.7 * wall_min : 0.25);
+	vec3 lit_ = sun_att * LIGHT_COLOR / PI * corr * caus * mix(open_, 1.0, along < 0.0 ? 0.7 * wall_min : 0.25);
 	DIFFUSE_LIGHT += lit_ / v_fr * clamp((nl + 0.35) / 1.35, 0.0, 1.0);                                        // soft flesh: the light creeps round
 	DIFFUSE_LIGHT += lit_ * clamp((0.35 - nl) / 1.35, 0.0, 1.0) * BACKLIGHT / max(ALBEDO, vec3(1e-6)) * 0.75;      // ALBEDO carries the fill as well, so no v_fr here
 	vec3 H = normalize(LIGHT + VIEW); float a = 0.16, d = max(dot(NORMAL, H), 0.0), q = d * d * (a * a - 1.0) + 1.0;

@@ -279,7 +279,7 @@ void fragment() {
 	EMISSION += nemo_b * aob * screen_ao(SCREEN_UV);
 }
 
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0);
 	// style A (critic A11: rock tops "a flat grey-green lump", no net or warm light on them): up-facing faces of the dress pieces keep
 	// most of their net at distance and take a warm top light (v7c's lit sage tops); the floor (ground_surface) is unchanged
@@ -291,6 +291,6 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL && water_fill_ao > 0.5) sun_k *= v_gap;
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;
-	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
-	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(ATTENUATION, ndl_r, ALBEDO / fr, z, fr);
+	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * sun_att * LIGHT_COLOR / PI * sun_k / fr;
+	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(sun_att, ndl_r, ALBEDO / fr, z, fr);
 }

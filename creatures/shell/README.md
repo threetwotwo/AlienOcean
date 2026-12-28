@@ -25,6 +25,33 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 - Thorns in rows along a limb, not strewn. Claws are drawn over a photograph, never from memory.
 - One judge is ten points off either way: take three, and the mean.
 
+## A crab that shows its face (0.5, the boxer crab part by part)
+- In a photograph from the front a flat crab stands REARED: `rear` tilts the shell with eyes, feelers and mouth; `hull.slant` lets the face run back as it goes down; `hull.sit` lowers the shell onto its legs; `breast` is the belly between them. It stays narrower than the shell, or it reads as a bowl under a lid.
+- But keep `rear` under about 15 degrees: above that the chin comes before the brow and the face is a wall. `python3 fit_outline.py` fits `hull.sag`, `hull.top` and `hull.low` to the outline measured on a photograph (shoulders lie below the brow, the eyes stand on them). `hull.round` shapes the shell behind the face: `dome` lets the back fall to either side, `edge` ends the shell at its side edge (the flank below belongs to the breast), `top` and `low` draw the walls in.
+- A claw with `gape` ends in two open fingers; the polyp's waist is then placed between them. `breast.chin` says where the chin's triangle begins.
+- Before any paint: the outline at eight heights and every field's border drawn over the photograph. Within .02 of the shell's width is enough.
+- The face is not one board: `hull.brow` (a step and a hollow under it), `hull.lobes`, `mouth[].plate` (doors with an outline of their own, `dome`, `thick`), `margin` (the shell's side edge).
+- The eye: `eye.egg` + `along` + `way` = a capsule that lies in a real orbit (the shell gives way round it); where its pupil is painted, `look.follow` 0 and `look.glint_on` 1 keep the light on the pupil.
+- Dark lanes run where the two deepest fields are even; fields named in `fields.kin` have no lane between them. `coats.even` measures the depth along the skin, so that a line keeps its width on a wall.
+- `kit.cut` cuts each square of a net along the truer diagonal: grooves that cross the net aslant stay lines.
+
+## The outline first (0.6, the boxer crab after "Silhouette can be stronger")
+- Judge the animal as a plain BLACK SHAPE from the front, three-quarter, side and above, beside the living one cut out the same way. Each part has to be told apart by its edge alone: shell, eyes, claws, polyps, every leg.
+- A reared crab carries its WHOLE shell above its legs: the knees stand at the height of the chin, never beside the flank. The ground is then `ground` below the breast line; `sit` and the breast line go down with it.
+- Legs must keep a bend: rest length over the two long pieces at most .85, or the feet let go when the body sways.
+- `hull.rim` (how sharp the shell's side edge is) and `hull.tooth` [length, half width] give the edge a corner that shows in the outline.
+- Arms: `hip`, a long upper piece, an elbow, a palm (`joint` = how thin the skin between two pieces is), then two fingers. `grip` opens the fingers in the plane ACROSS what they hold, or the column runs through a finger. Polyps go forward and outward, clear of the face.
+- `hair_on` = a weight for hairs on each piece of a limb. `polyp.waist` = how wide the held column is along its length, pinched where the fingers close; `polyp.foot` = how far it reaches below them.
+- Mouth plates: `swell` (how domed) and `lip` (how high the rim stands); plates that meet to a seam, no open hole between them.
+- The broad body's shade under the sun is five short rods side by side (`_slices` in shell_animal.gd), each as wide as its own skin: one rod threw a pill longer than the crab.
+
+## Legs that lead to the face (0.7, after "Refine the legs too", "Legs should help draw attention to the face")
+- `limbs.*.form` {bow, ridge, furrow} draws a walker's leg piece by piece: narrow where it leaves the body, the thigh a flat blade, arched above and widest past its middle, a short knee piece, a rod that thins, a long nearly straight claw. `bow` = how far each piece arches, `ridge` = the edge along its back, `furrow` = the shallow lane down each side. `high` makes a thin leg deep: thin from the front, a blade from the side. Skin between two pieces (`joint`) nearly as wide as the leg (.95): thinner and every knee becomes a bead.
+- The legs fan out from one place under the chin, so that their lines lead there. Arms wear the face's cream and hold clear of the legs; legs wear their own quiet colour.
+- The coat goes quiet toward the feet and toward the back pairs: bands thinner and paler, dots smaller and duller, but never none. Strongest contrast beside the face.
+- `look_first.py` gives the face's pull over the legs' (aim over 1.9) and the picture as it reads at a glance.
+- A leg pulled nearly straight in one of the acts turns its claw with a jerk (W3 in tests/run_shells.sh): raise its knee until rest length over the two long pieces is under .80 for the middle pairs, .83 for the front.
+
 ## A new species, in this order
 1. One sharp photograph from the side (a crab: from the front, and one from above). Read the outline in its pixels into a record.
 2. `--shape`, then `clay.py --over`: lay the grey body over the photograph and move the record until the outlines meet. No coat before that.

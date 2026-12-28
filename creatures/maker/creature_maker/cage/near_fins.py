@@ -87,9 +87,9 @@ def leave(g, t, body, q=4):
     return np.clip(gaussian_filter1d(out, 0.75 * q, mode='nearest'), 0, LEAVE_MAX)
 
 
-def refine(f, name, flat=False, body=None, form=None):
+def refine(f, name, flat=False, body=None, form=None, clear=False):
     """one fin. body: the skin it stands on (points, normals), for where a side fin or the tail comes out of it. form: with it a back or belly fin stands in a foot of
-    flesh (fin_foot.py) and its web hangs from the flesh's edge. flat: the planted fault, no slack in the web."""
+    flesh (fin_foot.py) and its web hangs from the flesh's edge. flat: the planted fault, no slack in the web. clear: the fin is see-through (clear_fins)."""
     G, UV, T = _grid(f); R, M = G.shape[:2]; nr = max(int(f['rays']), 2); sp = int((f.get('median') or {}).get('spines', 0)); q = int(np.clip((COLS_MAX - 1) // (nr - 1), 2, max(GAP_COLS, 2 * int(np.ceil(COLS_MIN / (nr - 1) / 2))))); nc = (nr - 1) * q + 1; ROWS = max(globals()['ROWS'], R if R > FINS.EDGE_ROWS + 1 else 0)      # (a fin with a trailing thread brings more rows: thirteen drew the thread in straight pieces)
     if f.get('fan') and R > 2: e_ = np.diff(G[:, [0, -1]], axis=0); e_ /= np.linalg.norm(e_, axis=-1, keepdims=True) + 1e-15; ROWS = int(np.clip(np.ceil((R - 1) * np.degrees(np.arccos(np.clip((e_[1:] * e_[:-1]).sum(-1), -1, 1))).max() / BEND) + 1, ROWS, max(ROWS_BENT, ROWS)))
     if name == 'caudal': ROWS = max(ROWS, 2 * R - 1)      # (its card's rows lie closer together toward the tips: one more between each two)
@@ -123,7 +123,7 @@ def refine(f, name, flat=False, body=None, form=None):
     if list(f['F'][0]) != [0, 1, M + 1, M]: F = [x[::-1] for x in F]      # (a side fin's faces look out from the body: fins.py winds them)
     S = _shares(np.tile(cu, ROWS), np.repeat(ru, nc), R, M)
     # the rays: every one a rod (fins.ray_strands on the fine sheet), kept to the stations that hold its curve
-    fd = dict(V=V, T=t.ravel(), lens=np.linalg.norm(g[-1] - g[0], axis=1), leave=lv); st = FINS.ray_strands(fd, nr, sp, near=True, foot=fleshy); FINS.fit_strands(st, None, tol=0.5); _wide(st, show, sp); tb = FINS.tube_mesh(st, skin=True); free = free.ravel()
+    fd = dict(V=V, T=t.ravel(), lens=np.linalg.norm(g[-1] - g[0], axis=1), leave=lv); st = FINS.ray_strands(fd, nr, sp, near=True, foot=fleshy); FINS.fit_strands(st, None, tol=0.5); _wide(st, show, sp); st = st[:sp] if clear else st; tb = FINS.tube_mesh(st, skin=True); free = free.ravel()
     if len(tb['V']) and (TAIL_RODS or name != 'caudal'):
         tu, tt = tb['UV'][:, 0], np.asarray(tb['T'], float); c = np.clip(tu, 0, 1) * (M - 1); tcol = t[:, np.clip(np.round(tu * (nc - 1)).astype(int), 0, nc - 1)]
         rr = np.array([np.interp(min(v, 1.0), tcol[:, i], ru) for i, v in enumerate(tt)]); k_ = 4; G_ = _fine(_fine(g, np.linspace(0, nc - 1, (nc - 1) * k_ + 1), 1), np.linspace(0, ROWS - 1, (ROWS - 1) * k_ + 1), 0)
@@ -132,7 +132,16 @@ def refine(f, name, flat=False, body=None, form=None):
     return dict(V=V, F=F, UV=uv.reshape(-1, 2), T=t.ravel(), S=S, cols=nc, rows=ROWS, free=free, stand=base, leave=lv)
 
 
-def build(C, flat=False, body=None, form=None): return {k: refine(f, k, flat, body, form) for k, f in C['fins'].items()}
+def clear_fins(record):
+    """the fins a record reads as see-through: their web's film is under fins.TAIL_LEAST. A soft ray's rod is a ridge a hair high (RAY_HIGH x SOFT_FLAT) that lies in its web, a millionth of a body length
+    off it: on a dense fin the two are one colour, but with a clear web beside a solid rod the picture took now one, now the other, and a squirrelfish's side fin stood full of contour lines, like a map
+    (28 Dec). There the soft rays are the ones drawn on the web, with their own relief; the spines, which stand clear of it, stay."""
+    fins = ((record or {}).get('paint') or {}).get('fins') or {}; return {k for k, v in fins.items() if isinstance(v, dict) and v.get('film') is not None and v['film'] < FINS.TAIL_LEAST}
+
+
+def build(C, flat=False, body=None, form=None, clear=()):
+    """every fin; clear: the names of the see-through ones (clear_fins), a pair's without its side."""
+    return {k: refine(f, k, flat, body, form, k.removesuffix('_L').removesuffix('_R') in clear) for k, f in C['fins'].items()}
 
 
 def slack(fine, k_rays):

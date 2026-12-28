@@ -25,7 +25,6 @@ const MAX_LIFE := 40.0             # s: a bubble that never reaches a cap dissol
 ## 0.2.0: her helmet's glass is shut, so her breath leaves by the two round grilles on her ears, five petals each, a gulp on this side and a gulp on that
 const VENT := Vector3(0.100, 0.015, 0.004)    # head frame (x her right, z back): the middle of the right grille
 const PETAL := 0.030                          # m from its middle to a petal
-const RINGS := 8                              # rings on the water at one time (look/pop_rings.gdshaderinc)
 
 var services = null
 var girl = null                    # ActorRig
@@ -48,9 +47,8 @@ var _prev_t := 0.0
 var _prev_head := Transform3D()
 var _have_head := false
 var _exh := {"on": false, "sig": 0.0, "n": 0.0, "total": 0.0, "next": 1.0, "ex": 0.0}
-var _pop_next := INF; var _ring_t := -INF      # s: when the next of them opens; when the last ring was born
-var _pops: Array = []              # bubbles on their way to the surface: [when, where, how hard]
-var _ring := 0
+var _pop_next := INF      # s: when the next of them opens
+var _pops: Array = []              # bubbles on their way to the surface: [when, where, how hard], the next to open last
 var old_nose := false              # (test: her breath as it was, out through the glass)
 var _head := Transform3D()
 var rings := 0                     # rings so far (tests)
@@ -59,18 +57,16 @@ var _last_cd := 0.0
 var _trail := 0.0
 var _dust := 0.0
 var _puff := 0.0
+var _mist := 0.0
 var _side := 0
-const JET_AIR := 110.0            # /s: the jets' fine bubbles at full push
+const JET_AIR := 170.0            # /s: the jets' bubbles at full push
+const JET_FIZZ := 60.0            # /s: puffs of the fine fizz right behind the fans
+const JET_MIST := 170.0           # /s: puffs of the mist that stays in the water behind her: the finest air, too small to rise
 var _splashes: Array = []
 var _motes = null
 var exhale_style := "calm"         # style choice "Exhale bubbles": calm (real, thin stream; Gary 28 Nov 12:08Z, lush looked too big in game) | lush (fuller plume); AO_EXHALE=lush
 var stress_rate := 0.0             # AO_BUBBLE_STRESS=<bubbles/s>: a plume 1.5 m in front of the camera (speed worst case)
 var _stress_acc := 0.0
-
-static func declare_globals() -> void:
-	if Engine.has_meta("bubble_globals"): return
-	Engine.set_meta("bubble_globals", true); RenderingServer.global_shader_parameter_add("bub_now", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
-	for i in RINGS: RenderingServer.global_shader_parameter_add("bub_ring%d" % i, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 
 func _init() -> void:
 	name = "Bubbles"; add_child(craft); add_child(roof); add_child(held)
@@ -81,12 +77,11 @@ func _init() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.use_custom_data = true
-	var q := QuadMesh.new(); q.size = Vector2(1, 1)
-	mm.mesh = q
+	mm.mesh = crowd_mesh()
 	mm.instance_count = SLOTS
 	mm.custom_aabb = AABB(Vector3(-1e5, -1e4, -1e5), Vector3(2e5, 2e4, 2e5))   # placed in the shader
 	multimesh = mm
-	declare_globals(); SeaFreshEffect.declare_globals(); var mat := ShaderMaterial.new(); mat.shader = load("res://look/bubble.gdshader")
+	SeaFreshEffect.declare_globals(); var mat := ShaderMaterial.new(); mat.shader = load("res://look/bubble.gdshader")
 	mat.render_priority = 2          # after the underwater view (0) and the marine snow (1)
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -102,6 +97,14 @@ func _init() -> void:
 		mm.set_instance_custom_data(i, Color(0, -1, 0, 1))
 		mm.set_instance_color(i, Color(0, 0, 0, 0))
 
+## A bubble of a jet never comes alone: five smaller ones fly with it (look/bubble.gdshader, 0.5.0), so a full trail is six times as many as the game keeps count of. UV2.x: which of the six
+static func crowd_mesh(n := 6) -> ArrayMesh:
+	var a := []; a.resize(Mesh.ARRAY_MAX); var v := PackedVector3Array(); var u := PackedVector2Array(); var w := PackedVector2Array(); var ix := PackedInt32Array()
+	for k in n:
+		for c: Vector2 in [Vector2(-0.5, 0.5), Vector2(0.5, 0.5), Vector2(-0.5, -0.5), Vector2(0.5, -0.5)]: v.append(Vector3(c.x, c.y, 0)); u.append(Vector2(c.x + 0.5, 0.5 - c.y)); w.append(Vector2(k, 0))
+		for j in [0, 1, 2, 1, 3, 2]: ix.append(k * 4 + j)
+	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_TEX_UV2] = w; a[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
+
 # ------------------------------------------------------------------ plug
 func plug_ready(s) -> void:
 	services = s
@@ -109,6 +112,7 @@ func plug_ready(s) -> void:
 	if gr != null and "girl" in gr: girl = gr.girl
 	if girl != null and girl.body != null:
 		girl.body._env_dict["on_splash"] = _on_splash     # the swimmer's own hook (swimmer_locomotion._splash)
+	if SeaTouch.now != null: SeaTouch.now.went_in.connect(drag_in)
 	if gr != null and "blockout_gym" in gr and gr.blockout_gym.has("stations"):
 		for st in gr.blockout_gym.stations:
 			var rd = st.result.get("rider")
@@ -133,23 +137,20 @@ func plug_tick(dt: float, s) -> void:
 	_prev_t = t
 	plug_us = Time.get_ticks_usec() - us0
 
-## A bubble that opens at the surface leaves a ring that runs out over a hand or two (BUB-SURF-1). The sea's own shaders bend by it, seen from below and from above
+## A bubble that opens at the surface leaves a ring that runs out over a hand or two (BUB-SURF-1). The touched water carries it (adapters/godot/sea_touch.gd), seen from below and from above
 func _ring_step(t: float) -> void:
 	if t >= _pop_next: _open_up(t)
-	if t - _ring_t < 2.0: RenderingServer.global_shader_parameter_set("bub_now", t - epoch)      # (a ring lives 1.5 s, look/pop_rings.gdshaderinc; no ring, no news)
 
 func _open_up(t: float) -> void:
-	_pop_next = INF
-	for k in range(_pops.size() - 1, -1, -1):
-		var q: Array = _pops[k]
-		if q[0] > t: _pop_next = minf(_pop_next, q[0]); continue
-		_pops.remove_at(k); var p := BM.position(q[1], q[1].t_end) + drift_at(t) - (_xf[q[1].slot] as Transform3D).basis.y
-		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5) * rng.randf_range(0.6, 1.4), float(q[0]))
+	while not _pops.is_empty() and _pops[-1][0] <= t:
+		var q: Array = _pops.pop_back(); var p := BM.position(q[1], q[1].t_end) + drift_at(t) - (_xf[q[1].slot] as Transform3D).basis.y
+		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5) * rng.randf_range(0.6, 1.4))
 		if float(q[2]) > 0.004 and t - float(q[0]) < 0.2:      # its skin tears into a few beads that ride there a moment
 			for j in rng.randi_range(3, 6): var o := _ball(0.6).normalized() * (float(q[2]) + rng.randf_range(0.004, 0.022)); emit(Vector3(p.x + o.x, p.y - 0.012, p.z + o.z), Vector3.ZERO, _log_uniform(0.8, 2.2), t, float(q[1].cap_y), 0, "opened")
+	_pop_next = _pops[-1][0] if not _pops.is_empty() else INF
 
-func ring(p: Vector3, hard: float, t: float) -> void:
-	RenderingServer.global_shader_parameter_set("bub_ring%d" % _ring, Vector4(p.x, p.z, t - epoch, hard)); _ring = (_ring + 1) % RINGS; rings += 1; _ring_t = t
+func ring(p: Vector3, hard: float) -> void:
+	rings += 1; if SeaTouch.now != null: SeaTouch.now.ring(p, hard)
 
 func _process(_d: float) -> void:
 	if services == null or services.clock == null: return
@@ -176,14 +177,14 @@ func _drift_near(t: float) -> Vector3:
 ## One bubble: born at p (world) at absolute sim time t, leaving at v (m/s), radius a_mm. cap: the y it stops under
 ## (NAN = find it: the surface over p, or a ceiling a ray finds); kind 1 = a ceiling (rests longer, flatter).
 ## most: s, the longest it lasts (the jets' fine ones are gone in a second or two).
-func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1, source := "api", most := MAX_LIFE, draft := 0.0) -> Dictionary:
+func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1, source := "api", most := MAX_LIFE, draft := 0.0, shine := 0.0) -> Dictionary:
 	var wy := _water_y(p)
 	if p.y >= wy - 0.01: return {}
 	if is_nan(cap):
 		var cp := find_cap(p)
 		cap = cp.y; kind = cp.kind
 	if kind < 0: kind = 0
-	var a0 := clampf(a_mm, 0.05, 20.0) * 0.001
+	var a0 := clampf(a_mm, 0.05, 40.0) * 0.001
 	var w := BM.rise(a_mm)
 	var tau := BM.jet_tau(a_mm)
 	var a_cap := BM.grown(a0, wy - p.y, wy - cap)
@@ -198,7 +199,7 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 	multimesh.set_instance_transform(i, xf)
 	multimesh.set_instance_custom_data(i, Color(t_cap, t_end, w, tau))
 	var seed := rng.randf()
-	multimesh.set_instance_color(i, Color(seed, float(kind), draft, 1.0))
+	multimesh.set_instance_color(i, Color(seed, float(kind), draft, 1.0 + shine))
 	live += 1
 	births[source] = births.get(source, 0) + 1
 	var rec := {"slot": i, "p0": p, "v0": v, "a0": a0, "w": w, "tau": tau, "cap_y": cap, "a_cap": a_cap, "t_cap": t_cap,
@@ -207,8 +208,17 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 		if source == "exhale": rec["ear"] = _head.affine_inverse() * p
 		log.append(rec)
 	if slips: roof.arrive(rec)
-	if kind == 0 and a_cap > 0.0024 and t_cap + dwell < most: _pops.append([t + t_end, rec, a_cap]); _pop_next = minf(_pop_next, t + t_end)
+	if kind == 0 and a_cap > 0.0024 and t_cap + dwell < most: _will_open(t + t_end, rec, a_cap)
 	return rec
+
+## kept in their order (a sprint has hundreds on their way, and one opens at nearly every tick)
+func _will_open(when: float, rec: Dictionary, a: float) -> void:
+	var lo := 0; var hi := _pops.size()
+	while lo < hi:
+		var mid := (lo + hi) >> 1
+		if _pops[mid][0] > when: lo = mid + 1
+		else: hi = mid
+	_pops.insert(lo, [when, rec, a]); _pop_next = _pops[-1][0]
 
 ## A leg of its way along the underside of rock (roof_air.gd): from p at v m/s for life s, in the place it already has (-1: a new one)
 func slide(i: int, p: Vector3, v: Vector3, a: float, life: float, t: float, seed: float) -> int:
@@ -241,8 +251,8 @@ func gulp(p: Vector3, v: Vector3, air: float, t: float, source := "exhale", cap 
 		emit(p + _ball(0.016 * k), v * rng.randf_range(0.4, 1.0) + _ball(0.13), _log_uniform(0.9, 2.6), t + rng.randf() * 0.16, cap, kind, source, MAX_LIFE, rng.randf_range(0.03, 0.14))
 	froth(p + v * 0.03, v * 0.8, 0.032 * k, 0.75, rng.randf_range(0.5, 0.8), t, source + "_froth")
 	var high := cap - p.y if kind == 1 else 99.0      # under a low roof the fine air thins out before it meets the rock
-	# a real diver's breath is a tall column of many small bubbles (Ifremer's photos): they come up behind the big ones, loose, for two metres and more
-	for j in 2: froth(p + _ball(0.02), v * rng.randf_range(0.5, 1.0) + _ball(0.05), 0.052 * k, rng.randf_range(0.6, 1.3), minf(rng.randf_range(2.8, 4.6), maxf(high, 0.1) / 0.32), t + rng.randf() * 0.2, source + "_froth", 0.16, 2.0, 0.92, rng.randf_range(0.20, 0.30))
+	# a real diver's breath is a tall column of many small bubbles (Ifremer's photos): they come up behind the big ones, loose, for two metres and more (a ship's tank blows off in gulps, no column: it hung there as smoke)
+	for j in (0 if source == "tank" else 2): froth(p + _ball(0.02), v * rng.randf_range(0.5, 1.0) + _ball(0.05), 0.052 * k, rng.randf_range(0.6, 1.3), minf(rng.randf_range(2.8, 4.6), maxf(high, 0.1) / 0.32), t + rng.randf() * 0.2, source + "_froth", 0.16, 2.0, 0.92, rng.randf_range(0.20, 0.30))
 
 ## a whole breath at once (the lab): gulps close together at first, then apart
 func breath_out(p: Vector3, v: Vector3, amount: float, t: float) -> void:
@@ -300,7 +310,6 @@ func _exhale_size(ex: float) -> float:
 
 func _rebase(by: float) -> void:
 	epoch += by
-	for i in RINGS: RenderingServer.global_shader_parameter_set("bub_ring%d" % i, Vector4.ZERO)      # (a ring lives a second and a half)
 	for i in SLOTS:
 		if _rec_end[i] + 1.0 < epoch - by: continue        # long dead
 		var xf: Transform3D = _xf[i]
@@ -309,7 +318,35 @@ func _rebase(by: float) -> void:
 		multimesh.set_instance_transform(i, xf)
 
 # ------------------------------------------------------------------ sources
+## She goes in part by part (28 Dec 2026): each part of her that comes down out of the air whitens the water where it breaks it, and tears air down along its own way for half a second.
+## (The swimmer's own splash comes when her eyes go under, .2 s after her feet: alone it was a burst beside her.)
+const PART_FAST := 1.2      # m/s down: slower, it slips in
+const PART_DRAGS := 0.55    # s
+var _parts: Array = []      # of each part: where it was, since when it is dry (INF: wet), when it went in
+func _shed_all(t: float) -> bool: return _parts.all(func(q: Array) -> bool: return q[1] == INF and t - float(q[2]) >= PART_DRAGS)
+func _goes_in(dt: float, t: float) -> void:
+	var o: Dictionary = girl.pose
+	if not (o.has("legL") and o.has("pelvisMat") and o.has("chestMat")): return
+	var hip: Vector3 = o.pelvisMat.origin; var l: Vector3 = o.legL.ik.eff; var r: Vector3 = o.legR.ik.eff
+	var over := _water_y(hip); var deep := hip.y < over - 2.5      # (all of her under any wave: one height will do)
+	if deep and _shed_all(t): _parts.clear(); return      # nothing of her comes in from the air, and what did has shed it
+	var at := [l, r, l.lerp(hip, 0.5), r.lerp(hip, 0.5), hip, o.chestMat.origin, o.headMat.origin]
+	if _parts.is_empty(): _parts = at.map(func(q): return [q, INF, -INF])
+	for i in at.size():
+		var part: Array = _parts[i]; var q: Vector3 = at[i]; var v: Vector3 = (q - part[0]) / dt; var wy := over if deep else _water_y(q); var was: Vector3 = part[0]; part[0] = q
+		if q.y > wy: part[1] = minf(part[1], t); continue
+		if part[1] < INF:
+			if v.y < -PART_FAST and t - part[1] > 0.12 and v.length() < 15.0:
+				part[2] = t
+			part[1] = INF
+		var age: float = t - part[2]
+		if age < PART_DRAGS and v.length() > 0.5 and rng.randf() < 26.0 * dt:
+			var left := 1.0 - age / PART_DRAGS; var born := was.lerp(q, rng.randf())
+			froth(born + _ball(0.05), v * rng.randf_range(0.15, 0.55) + _ball(0.12), rng.randf_range(0.035, 0.075), lerpf(0.4, 1.2, left), rng.randf_range(0.7, 1.7), t - dt * rng.randf(), "entry_froth", 0.28, 2.0, rng.randf_range(0.3, 0.75), 0.16)
+			if rng.randf() < 0.6: emit(born + _ball(0.05), v * 0.35 + _ball(0.15), _log_uniform(2.5, 8.0), t - dt * rng.randf(), NAN, -1, "entry", MAX_LIFE, 0.0)
+
 func _girl_sources(dt: float, t: float) -> void:
+	_goes_in(dt, t)
 	var pose: Dictionary = girl.pose
 	var head: Transform3D = pose.headMat
 	if not _have_head: _prev_head = head; _have_head = true
@@ -338,8 +375,10 @@ func _girl_sources(dt: float, t: float) -> void:
 				_exh.next = _log_uniform(0.35, 1.3) * (1.0 + 0.5 * _exh.ex)      # never two alike
 	var eye_under: bool = s.pos.y < wy - 0.1
 	var pack = girl.mq.skin_body.pack if s.jets and girl.mq != null and girl.mq.skin_body != null and "pack" in girl.mq.skin_body else null
-	var nz: Array = pack.nozzles() if pack != null else []
-	if not nz.is_empty():
+	var rests: bool = pack != null and s.jet_n <= 0.0 and s.sprint_burst_cd <= _last_cd + 0.01      # the fans stand still: nothing leaves them
+	var nz: Array = pack.nozzles() if pack != null and not rests else []
+	if rests: pass
+	elif not nz.is_empty():
 		if eye_under: _jets(s, nz, vel, dt, t, wy)
 	# the kick burst and the sprint trail, at her feet
 	elif eye_under and pose.has("legL"):
@@ -360,6 +399,16 @@ func _girl_sources(dt: float, t: float) -> void:
 	_last_cd = s.sprint_burst_cd
 	_prev_head = head
 
+## the air behind anything that drives itself, the girl's jets, Atlas, a ship: clear bubbles of all sizes, most of them small, a few large ones that catch the light. k: how much larger than the girl's
+## (Gary, 28 Dec: "another layer of bigger brighter bubbles so it doesn't look too much like white smoke")
+func trail_mm(k := 1.0) -> float: var q := rng.randf(); return k * (_log_uniform(2.6, 5.0) if q < 0.30 else _log_uniform(5.0, 9.0) if q < 0.74 else _log_uniform(9.0, 16.0))
+func trail_life(mm: float, k := 1.0) -> float: return rng.randf_range(9.0, 15.0) if mm > 8.0 * k else rng.randf_range(4.5, 9.0) if mm > 4.2 * k else rng.randf_range(2.0, 4.0)      # (the smallest are out of sight by then)
+const SHINE := 1.0      # how much more silver a jet's bubbles are than those of a breath: they tumble, and a tumbling skin throws the daylight about from every side
+
+## how a bit of air strays sideways as it leaves a jet: her legs are in the way on the inner side, what would go there slides off outward
+func _shed(q: int, apart: Vector3, wide: float) -> Vector3:
+	var o := _ball(wide); var away := apart if q == 1 else -apart; return o - away * minf(o.dot(away), 0.0) * 1.7
+
 ## her backpack's two jets (m02 jets): a puff as they light, then two fine threads of air the fans whip into the water, thicker the
 ## nearer the surface. They are the one thing seen of the push itself; the water it moves is clear
 func _jets(s, nz: Array, vel: Vector3, dt: float, t: float, wy: float) -> void:
@@ -367,23 +416,28 @@ func _jets(s, nz: Array, vel: Vector3, dt: float, t: float, wy: float) -> void:
 	if s.sprint_burst_cd > _last_cd + 0.01:      # the fans spin up: the air that sat in the ducts comes out at once, in one cough each
 		for q in 2:
 			var out: Vector3 = (nz[q][1] as Vector3) * 2.6 + vel * 0.25
-			for k in 5: froth(nz[q][0] + nz[q][1] * 0.03, out * rng.randf_range(0.5, 1.1) + _ball(0.12), rng.randf_range(0.04, 0.075), 1.2, rng.randf_range(0.35, 0.7), t - dt * rng.randf(), "jet_froth", 0.22)
-			for k in 9: emit(nz[q][0] + nz[q][1] * 0.04 + _ball(0.012), out * rng.randf_range(0.4, 1.0) + _ball(0.18), _log_uniform(1.6, 7.0), t - dt * rng.randf(), wy, 0, "sprint_burst", rng.randf_range(1.6, 3.4))
+			for k in 5: froth(nz[q][0] + nz[q][1] * 0.03, out * rng.randf_range(0.5, 1.1) + _ball(0.12), rng.randf_range(0.04, 0.075), 1.2, rng.randf_range(0.20, 0.36), t - dt * rng.randf(), "jet_froth", 0.22)
+			for k in 14: var mm := trail_mm(); emit(nz[q][0] + nz[q][1] * 0.04 + _ball(0.012), out * rng.randf_range(0.4, 1.0) + _ball(0.30), mm, t - dt * rng.randf(), wy, 0, "sprint_burst", trail_life(mm), 0.25, SHINE)
 	# a real stream is never even: it comes in surges, each jet in its own time
-	_puff += dt * 260.0 * push * (1.0 + 0.42 * sin(t * 23.0) + 0.38 * sin(t * 9.7 + 1.3))
+	var surge := 1.0 + 0.42 * sin(t * 23.0) + 0.38 * sin(t * 9.7 + 1.3); _puff += dt * JET_FIZZ * push * surge
 	var apart: Vector3 = ((nz[1][0] as Vector3) - nz[0][0]).normalized(); var rush := 1.0 + 2.0 * push; var body := 0.7 + 0.3 * near_top; var drag := vel * 0.22
-	while _puff >= 1.0:      # the fine air, as loose beads that the water carries a way and then leaves hanging behind her
+	while _puff >= 1.0:      # right behind the fan the air is still a fizz; a hand's breadth on it has run together into bubbles
 		_puff -= 1.0; _side = 1 - _side; var g := rng.randf(); var way: Vector3 = nz[_side][1]
-		var shed := _ball(0.26); var away := apart if _side == 1 else -apart; shed -= away * minf(shed.dot(away), 0.0) * 1.7      # her legs are in the way on the inner side: what would go there slides off outward
-		froth(nz[_side][0] - vel * dt * g + way * 0.005, drag + way * rush * rng.randf_range(0.6, 1.0) + shed, rng.randf_range(0.026, 0.075), rng.randf_range(1.3, 2.4) * body, rng.randf_range(0.6, 1.8), t - dt * g, "jet_froth", 0.28, 2.0, rng.randf_range(0.80, 1.0), 0.16)
-	_trail += dt * JET_AIR * push * push * near_top
-	while _trail >= 1.0:
+		froth(nz[_side][0] - vel * dt * g + way * 0.005, vel * 0.55 + way * rush * rng.randf_range(0.5, 0.9) + _shed(_side, apart, 0.18), rng.randf_range(0.018, 0.045), rng.randf_range(0.9, 1.7) * body, rng.randf_range(0.10, 0.22), t - dt * g, "jet_froth", 0.20, 2.0, rng.randf_range(0.80, 1.0), 0.16)
+	# the finest air does not run together and hardly rises: it stays where the water stands, a thin mist in the shape of the two streams, wide and faint within a second and a half (Gary, 28 Dec, on the trail without it: "completely lost its mist trail. Find balance")
+	_mist += dt * JET_MIST * push * lerpf(1.0, surge, 0.4)      # (an even breath: in full surges it stood in balls)
+	while _mist >= 1.0:
+		_mist -= 1.0; _side = 1 - _side; var e := rng.randf(); var on: Vector3 = nz[_side][1]
+		froth(nz[_side][0] - vel * dt * e + on * 0.03, drag + on * rush * rng.randf_range(0.45, 1.0) + _shed(_side, apart, 0.22), rng.randf_range(0.035, 0.085), rng.randf_range(0.65, 1.15) * body, rng.randf_range(0.8, 2.0), t - dt * e, "jet_mist", 0.28, 2.0, rng.randf_range(0.25, 0.60), 0.05)
+	_trail += dt * JET_AIR * push * surge * near_top
+	var cp := find_cap(a0) if _trail >= 1.0 else {}
+	while _trail >= 1.0:      # the air itself: clear bubbles of all sizes. The jet carries the small ones far, the big ones slip out of it at once and climb: behind her they part by size, a curtain that leans
 		_trail -= 1.0; _side = 1 - _side; var f := rng.randf(); var to: Vector3 = nz[_side][1]
 		var turn := TAU * (t - dt * f) * 2.3 + PI * _side; var side := to.cross(Vector3.UP if absf(to.y) < 0.9 else Vector3.RIGHT).normalized()
 		var off := side * cos(turn) + side.cross(to) * sin(turn)      # they leave the fan's rim, so each thread is a loose screw
-		# most are beads of a millimetre or two that the water carries off; some are big enough to be seen one by one, slip out of it, hang behind her and rise
-		var big := rng.randf(); var mm := _log_uniform(0.7, 1.9) if big < 0.40 else (_log_uniform(1.9, 4.2) if big < 0.86 else _log_uniform(4.5, 9.5))
-		emit(nz[_side][0] - vel * dt * f + off * 0.018 + to * 0.02, vel * 0.25 + to * (1.2 + 2.2 * push) * rng.randf_range(0.55, 1.0) + off * 0.22 + _ball(0.14), mm, t - dt * f, wy, 0, "sprint_trail", rng.randf_range(0.6, 1.4) if mm < 1.9 else rng.randf_range(1.4, 3.2))
+		var mm := trail_mm()
+		emit(nz[_side][0] - vel * dt * f + off * 0.022 + to * 0.02, vel * 0.25 + to * (1.0 + 2.2 * push) * rng.randf_range(0.45, 1.0) + off * 0.22 + _shed(_side, apart, 0.20), mm, t - dt * f, cp.y, cp.kind, "sprint_trail", trail_life(mm), rng.randf_range(0.10, 0.30), SHINE)      # (so much air together lifts the water between, and that lifts them)
+		
 	_stir(nz, vel, push, dt, t)
 
 ## sand that a jet lifts where it blows near the bottom: the bottom's own grains in the water, so of its own colour, gone again in a few seconds
@@ -411,7 +465,15 @@ func _exhale(h0: Transform3D, h1: Transform3D, vel: Vector3, ta: float, tb: floa
 func _on_splash(p: Vector3, impact: float, into: bool) -> void:
 	_splashes.append([p, impact, into])
 
+## whatever else goes in fast (a ship's nose, a leaping animal) drags air down where it broke the water (SeaTouch.went_in); hers comes with her own splash and parts
+func drag_in(id: String, at: Vector3, v: Vector3, r: float, share: float) -> void:
+	if id == "girl": return
+	var t: float = services.clock.t; var way := v * 0.4; var wide := Vector3(r, 0.15 * r, r) * 0.8
+	for k in int(share * (3.0 + 9.0 * r) + rng.randf()): froth(at + Vector3(0, -0.08, 0) + _ball(1.0) * wide, way * rng.randf_range(0.1, 1.0) + _ball(0.25), rng.randf_range(0.05, 0.10) * (1.0 + 1.5 * r), rng.randf_range(0.6, 1.4), rng.randf_range(0.8, 2.2), t + rng.randf() * 0.05, "plunge_froth", 0.42, 2.0, rng.randf_range(0.5, 0.9), rng.randf_range(0.10, 0.22))
+	for k in int(share * (4.0 + 16.0 * r) + rng.randf()): emit(at + Vector3(0, -0.1, 0) + _ball(1.0) * wide, way * rng.randf_range(0.2, 1.0) + _ball(0.3), _log_uniform(4.0, 12.0), t + rng.randf() * 0.1, NAN, -1, "plunge", MAX_LIFE, -0.2)
+
 func _splash_burst(p: Vector3, impact: float, into: bool, t: float) -> void:
+	if into and SeaTouch.now != null: p = SeaTouch.now.hollow("girl", p)      # under the very place where the water was broken
 	var wy := _water_y(p)
 	if into:      # the plunge drags a cloud of air down with her, which then rises
 		# 0.2.0: she goes down in a white cloud. Its froth is dragged deepest in the middle, stops, and lifts away in a second or two; out of it come the bubbles
@@ -424,14 +486,12 @@ func _splash_burst(p: Vector3, impact: float, into: bool, t: float) -> void:
 		# the froth goes down in a few torn fingers of uneven length, wide under the surface and thin at their tips (a dive on film is a ragged plume, never a ball)
 		var tips: Array = []
 		for k in rng.randi_range(4, 6): var a := TAU * rng.randf(); tips.append(Vector3(cos(a) * rng.randf_range(0.05, 0.55), -rng.randf_range(0.7, 2.6), sin(a) * rng.randf_range(0.05, 0.55)) * hard)
-		for k in int(44.0 * hard) + 12:
+		for k in int(52.0 * hard) + 12:
 			var tip: Vector3 = tips[rng.randi() % tips.size()]; var far := rng.randf(); far *= far; var late := rng.randf()
-			froth(Vector3(p.x, wy - 0.07, p.z) + _ball(0.12) * Vector3(1, 0.3, 1) * (1.0 - 0.5 * far), tip * lerpf(0.12, 1.0, far) + _ball(0.22) * Vector3(1, 0.6, 1), rng.randf_range(0.06, 0.13) * (1.0 - 0.45 * far), rng.randf_range(0.7, 1.6), rng.randf_range(0.7, 2.2), t + late * 0.22, "plunge_froth", 0.42, 2.0, rng.randf_range(0.55, 0.95), rng.randf_range(0.10, 0.22))
+			froth(Vector3(p.x, wy - 0.07, p.z) + _ball(0.12 + 0.12 * hard) * Vector3(1, 0.3, 1) * (1.0 - 0.5 * far), tip * lerpf(0.12, 1.0, far) + _ball(0.22) * Vector3(1, 0.6, 1), rng.randf_range(0.06, 0.13) * (1.0 - 0.45 * far), rng.randf_range(0.7, 1.6), rng.randf_range(0.7, 2.2), t + late * 0.22, "plunge_froth", 0.42, 2.0, rng.randf_range(0.55, 0.95), rng.randf_range(0.10, 0.22))
 		for k in int(5.0 * hard) + 2: froth(Vector3(p.x, wy - 0.05, p.z) + _ball(0.13) * Vector3(1, 0, 1), Vector3(0, -0.12, 0), rng.randf_range(0.10, 0.16), rng.randf_range(0.5, 0.8), rng.randf_range(1.0, 1.8), t + rng.randf() * 0.15, "plunge_froth")
-		ring(Vector3(p.x, wy, p.z), 1.5, t)
 	else:         # surfacing: the water runs off her and takes a little air down
 		for k in 4: froth(Vector3(p.x, wy - 0.06, p.z) + _ball(0.12) * Vector3(1, 0, 1), Vector3(0, -0.25, 0), rng.randf_range(0.07, 0.12), rng.randf_range(0.4, 0.7), rng.randf_range(0.6, 1.2), t + rng.randf() * 0.2, "surfacing_froth")
-		ring(Vector3(p.x, wy, p.z), 1.2, t)
 		emit_burst(Vector3(p.x, wy - 0.35, p.z), 0.5, 12, Vector3(0, 0.25, 0), 0.15, 0.6, 3.0, t - 0.1, t, "surfacing")
 
 ## blockout stand-ins: a dolphin's blowhole stream (real when they whistle, ~1-2 s), a humpback's rare bubble blast

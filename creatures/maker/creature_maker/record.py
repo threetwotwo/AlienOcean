@@ -274,6 +274,10 @@ def adapt(path, style=None):
     PO = R.get('eye') if isinstance(R.get('eye'), dict) else {}
     for k_, v_ in (('bulge', EYE_BULGE), ('groove', EYE_GROOVE)): out['eye'][k_] = float(dget(PO, k_, v_, 'eye'))
     P('swelling round the eye', 'record.eye.bulge, record.eye.groove (x eye radius)')
+    # an eye on a turret (boxfish, seahorse, goby): record.eye.reach = where that swelling has run out all round (x eye radius from the eye's middle; not given: SWELL_REACH to SWELL_MAX),
+    # record.eye.under = how steep it is under the eye, a share of over it (not given: UNDER_EYE)
+    for k_ in ('reach', 'under'):
+        if get(PO, k_, None, need=False) is not None: out['eye'][k_] = float(PO[k_]); P("the eye's turret", 'record.eye.reach, record.eye.under')
     # the soft skin that lies in over the ball (cage/near.py orbit_skin): record.eye.soft = how much of it, 1 = as on the living fish it was read off, 0 = none
     if get(PO, 'soft', None, need=False) is not None: out['eye']['soft'] = float(PO['soft']); P('soft skin round the eye', 'record.eye.soft')
     # the soft ring of skin on the orbit's margin (form.orbit_roll): record.skeleton.eye.rim = how high it stands (x eye radius), rim_low = the share of that under the eye
@@ -311,6 +315,9 @@ def adapt(path, style=None):
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)),
                         grown=float(get(R, 'mouth.grown', 0.0, need=False)), plate_edge=float(get(R, 'mouth.plate_edge', 1.0, need=False)), maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)), plate_end=get(R, 'mouth.plate_end', None, need=False), soft=float(get(R, 'mouth.soft', 0.0, need=False)), dark=float(get(R, 'mouth.dark', 0.0, need=False)), pout=float(get(R, 'mouth.pout', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
     P('mouth cleft + maxilla', 'record.mouth.seam')
+    # mouth.loops: how many loops of skin the cage lays between the lips and the head's first whole ring, at least (without it as many as the head has rings in front of that one). A mouth at the end of a
+    # pout has few rings before it and a whole tube to cover
+    if get(R, 'mouth.loops', None, need=False): out['mouth']['loops'] = int(R['mouth']['loops']); P('loops round the mouth', 'record.mouth.loops')
     # the inside of the mouth: its tissue colours (blender/interior.py) and the jaws' own teeth (cage/teeth.py)
     out['mouth_paint'] = {k_: srgb_to_lin(hex_rgb(get(R, f'paint.{k_}', v_, need=False))).tolist()
                           for k_, v_ in (('mouth', MOUTH_LINING), ('gill', GILL_FILAMENT), ('teeth', TOOTH))}
@@ -330,6 +337,9 @@ def adapt(path, style=None):
         DEFAULTS.append(dict(input=f'lips.{k}.out', source='DEFAULT', value=f'{LIP_OUT} x lip height')); return LIP_OUT * h[0]
     up, lo = lip_h('up'), lip_h('lo')
     out['lips'] = dict(up=up, lo=lo, out_up=lip_out('upRoll', up), out_lo=lip_out('lowRoll', lo))
+    # lips.tall: how tall a lip may be, as a share of the closed mouth's length over the skin (one side, tip to corner). A small mouth at the end of a pout has lips taller than it is long, a thick ring round
+    # a short slit (boxfish, cowfish, head-on); without the word no lip is taller than form.LIP_H_CAP of the mouth's length seen from the side
+    if LP.get('tall') is not None: out['lips']['tall'] = float(LP['tall']); P('lips taller than the mouth is long', 'record.lips.tall')
     # the rictal fold behind the mouth corner: its radius (record mouth.rictalFold.r), where the two lips' ends run together
     rf = (get(R, 'mouth.rictalFold', None, need=False) or {}).get('r')
     if rf: out['lips']['rictal_r'] = float(rf) * f; P('rictal fold', 'record.mouth.rictalFold.r')
@@ -392,6 +402,10 @@ def adapt(path, style=None):
     if J.get('maxilla') and J.get('maxKnob'): P('upper jaw linkage (maxilla, premaxilla)', 'record.jaw.maxilla, maxKnob, premax, premaxAsc, linkage')
     else: DEFAULTS.append(dict(input='jaw.maxilla, jaw.maxKnob', source='DEFAULT', value='no upper jaw linkage: the upper lip stays with the skull'))
     out['gill_u'] = float(get(R, 'gill.u')) * f
+    hs_ = get(R, 'skeleton.horns', None, need=False)      # horns and spines (horns.py: line [[u, y, z], ...], r, blend, in record units)
+    if hs_:
+        out['horns'] = {k_: dict(line=[[v * f for v in p] for p in h_['line']], r=[v * f for v in h_['r']], blend=h_['blend'] * f if h_.get('blend') is not None else None) for k_, h_ in hs_.items()}
+        P('horns and spines', 'record.skeleton.horns: ' + ', '.join(hs_))
     # jaw joint (quadrate-articular) and opercle hinge: the pivots for the gape and gill-flare poses
     xr, yr = seam[-1]; ml_ = seam[-1, 0] - seam[0, 0]
     jj = get(R, 'skeleton.jawJoint', None, need=False)
@@ -475,6 +489,10 @@ def adapt(path, style=None):
         ot = np.asarray(out['outline']['top'], float); ob = np.asarray(out['outline']['bot'], float); px = fins['pectoral']['x']
         fins['pectoral'].update(synth_pectoral(fins['pectoral'], lambda x: np.interp(x, ot[:, 0], ot[:, 1]), lambda x: np.interp(x, ob[:, 0], ob[:, 1])))
         fins['pectoral']['fan'] = 90.0 + fins['pectoral']['sweep_rest'][0]      # the rest pose is the drawn one: the fold leaves it as drawn
+    if PE.get('open'):      # held open and never folded back (a fish that rows with its side fins): degrees off the fish's side plane (fins.paired_sheet); its outline is the spread fan's
+        fins['pectoral']['open'] = float(PE['open'])
+        if fins['pectoral'].get('edge_open'): fins['pectoral']['edge'] = fins['pectoral']['edge_open']
+        P('side fins held open', 'record.skeleton.pectoral.open (deg)')
     P('pectoral fin', 'record.skeleton.pectoral ' + ('(edge + base_line traced: side-view outline root to root; out)' if not fins['pectoral'].get('synth') else '(base, length (SL), span, sweep, out, prof: outline drawn from them, record.synth_pectoral)'))
     if 'pelvic' in R['skeleton']:            # puffers, porcupinefish, filefish have no pelvic fins (anatomy, not a gap)
         PV = R['skeleton']['pelvic']

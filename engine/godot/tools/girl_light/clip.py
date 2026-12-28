@@ -1,5 +1,6 @@
 """Where one part of her goes through another while she moves.
   clip.py parts RIGGED.pkl HAIR.raw PARTS.npz        once after rig.py (and locks.py): her near mesh with the name of every part
+  clip.py glb GIRL.glb OLD_PARTS.npz PARTS.npz       the same for a finished body (suit_fine/make.py), names from an earlier one
   clip.py DUMP.bin PARTS.npz [TOP]                   measures; env EACH=n every n-th pose, JOBS=4
 DUMP.bin comes from tools/girl_clip_dump.gd: how her joints and locks stand in each picture. Skin, suit and hair are bent here as the game bends them, every pair of triangles that cut each
 other is found, what is sewn into each other in the made pose is left out, and of the rest the length of the cut that can be SEEN from outside is added up, in mm.
@@ -24,6 +25,12 @@ def parts(rig,hair,out):
         for t,p in zip(q['T'],q['pid']): n=q['names'][p]; L.append('suit '+dom[t[0]] if n=='suit' else 'neck skin' if n=='skin_head' and dom[t[0]] in('neck','torso') else GROUP.get(n,n))
     V,T,W=np.vstack(V),np.vstack(T),np.vstack(W); k=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,k,1); w/=w.sum(1)[:,None]; hv,ht,hb,hw=hair_raw(hair)
     c=d['G']['suit'].get('cloth'); m=len(V)-(len(c[0]) if c else 0); np.savez_compressed(out,cm=np.vstack([c[0],np.zeros((m,2))]).astype(np.float32) if c else np.zeros((len(V),2)),lo=np.r_[c[1],np.zeros(m)].astype(np.float32) if c else np.zeros(len(V)),V=V.astype(np.float32),T=T.astype(np.int32),K=k.astype(np.uint8),W=w.astype(np.float32),L=np.array(L),E=np.concatenate(E).astype(np.float32),B=np.array(B),hv=hv,ht=ht,hb=hb.astype(np.int16),hw=hw); print(out,os.path.getsize(out)//1024,'KB',len(T),'+',len(ht),'triangles')
+def parts_glb(glb,old,out):      # the same, from the finished body: the names of the parts come from the PARTS file of an earlier body, by place (hair, face and pack are its own)
+    from glb import G; g=G(glb); z=dict(np.load(old)); names=[g.j['nodes'][i]['name'] for i in g.j['skins'][0]['joints']]; B=[str(b) for b in z['B']]; B+=[n for n in names if n not in B]; col=np.array([B.index(n) for n in names]); tree=cKDTree(z['V'][z['T']].mean(1)); V=[];T=[];K=[];W=[];M=[];O=[]; o=0
+    for lod in ('girl_suit_LOD0','girl_skin_LOD0','girl_hands_LOD0'):
+        m=g.mesh(lod); n=len(m['POSITION']); V.append(m['POSITION']); T.append(m['idx'].astype(int)+o); K.append(col[m['JOINTS_0'].astype(int)]); W.append(m['WEIGHTS_0']); o+=n; suit='suit' in lod; M.append(m['TEXCOORD_1'] if suit else np.zeros((n,2))); O.append(m['COLOR_0'][:,3] if suit else np.zeros(n))
+    V,T,K,W=np.vstack(V),np.vstack(T),np.vstack(K),np.vstack(W)
+    z.update(V=V.astype(np.float32),T=T.astype(np.int32),B=np.array(B),K=K.astype(np.uint8),W=(W/W.sum(1)[:,None]).astype(np.float32),cm=np.vstack(M).astype(np.float32),lo=np.concatenate(O).astype(np.float32),L=z['L'][tree.query(V[T].mean(1))[1]],E=np.zeros(len(V),np.float32)); np.savez_compressed(out,**z); print(out,len(T),'triangles')
 def cut(A,B):      # the line in which two triangles cross: its two ends
     n1=np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]); n2=np.cross(B[:,1]-B[:,0],B[:,2]-B[:,0]); d=np.cross(n1,n2); dl=np.linalg.norm(d,axis=1); d=d/np.maximum(dl,1e-20)[:,None]
     def span(X,n,o):
@@ -101,4 +108,4 @@ def main(dump,pt,top=40):
     print('%-38s %6s %8s %8s %8s'%('goes through','poses','deepest','deep','cut mm'))      # deepest mm at all, deepest mm in the middle pose of those where it shows, mean length of the cut
     for k,v in sorted(tab.items(),key=lambda q:-sum(x[0]*x[1] for x in q[1]))[:int(top)]:
         print('%-38s %5d%% %8.1f %8.1f %8.0f  deepest at %.2f s'%(' x '.join(k),round(100*len(v)/len(res)),max(v)[0],np.median([x[0] for x in v]),np.mean([x[1] for x in v]),max(v)[2]))
-if __name__=='__main__': parts(*sys.argv[2:5]) if sys.argv[1]=='parts' else main(*sys.argv[1:4])
+if __name__=='__main__': parts(*sys.argv[2:5]) if sys.argv[1]=='parts' else parts_glb(*sys.argv[2:5]) if sys.argv[1]=='glb' else main(*sys.argv[1:4])

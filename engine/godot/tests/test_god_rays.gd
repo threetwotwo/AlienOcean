@@ -189,7 +189,7 @@ func _process(_d: float) -> bool:
 ## a place's grid that lets a fifth of open water's light in everywhere, while the sun itself is not cut: all water here is one lit gap
 func _dim_place() -> void:
 	var im := Image.create(8, 8, false, Image.FORMAT_RGBAF); im.fill(Color(0.2, 0.2, 0.2, 1.0)); var t := ImageTexture3D.new(); t.create(Image.FORMAT_RGBAF, 8, 8, 8, false, [im, im, im, im, im, im, im, im]); got.grid = t; var rs := RenderingServer
-	rs.global_shader_parameter_set("place_glow_tex", t); rs.global_shader_parameter_set("reef_light_org", Vector4(0, 0, 100, 1)); rs.global_shader_parameter_set("reef_light_lay", Vector4(wr.floor_y, 4, 8, 8)); rs.global_shader_parameter_set("reef_light_k", Vector4(1, 1, 1, 0))
+	PlaceLight.on = true; rs.global_shader_parameter_set("place_glow_tex", t); rs.global_shader_parameter_set("reef_light_org", Vector4(0, 0, 100, 1)); rs.global_shader_parameter_set("reef_light_lay", Vector4(wr.floor_y, 4, 8, 8)); rs.global_shader_parameter_set("reef_light_k", Vector4(1, 1, 1, 0))
 ## what the shafts add to the water's light, mean over the open water
 func _more(a: Image, b: Image) -> float:
 	var d := 0.0; var k := 0

@@ -10,10 +10,11 @@ var always := false                       # for tests: its body works whoever is
 var off := OS.get_environment("AO_CLEANER") == "0"      # a speed test's switch: no shrimp, the fish go on
 
 func setup(mind_, school_: FishSchool, d: Dictionary, size := 0.68, kind := "glass_shrimp") -> void:
-	mind = mind_; school = school_; name = "Cleaner"; relief = Drawn.Relief.new(d.perch.relief); ledge = relief.at(_v(d.perch.p)).p; up = _v(d.perch.up).normalized(); face = _v(d.perch.face); face = (face - up * face.dot(up)).normalized(); pos = ledge; n = up; dir = face
+	mind = mind_; school = school_; name = "Cleaner"; relief = Drawn.Relief.new(d.perch.relief); ledge = relief.at(_v(d.perch.p)).p; school.also = PackedVector3Array([ledge]); up = _v(d.perch.up).normalized(); face = _v(d.perch.face); face = (face - up * face.dot(up)).normalized(); pos = ledge; n = up; dir = face
 	body = load("res://fish/%s.gd" % kind).new(); add_child(body); body.top_level = true; if not body.dress("", 3, size): push_warning("Cleaner: no body")
 	body.eye_at = func() -> Vector3: return eye
 	body.ground = _ground
+	if ShellWays.in_levels: body.move_as(kind, 3)
 	if not school.asset.is_empty(): skin = FishSkin.new(school)
 static func _v(q: Array) -> Vector3: return Vector3(q[0], q[1], q[2])
 
@@ -32,6 +33,10 @@ func tick(dt: float) -> void:
 	if not body.visible and not always:      # the story goes on, its hop takes the time a hop takes; body and feet are found again where the story has them when she comes
 		if mind.hop_s <= 0.0: mind.hop_s = 1.2
 		_from = {"p": ledge, "n": up, "dir": face}; _was = s; host = -1; pos = ledge; n = up; dir = face; body.afloat = false; _stands.clear(); tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; return
+	var posing: bool = g >= 0 and school.head != null and mind.fish[g].state == mind.State.POSE
+	if s == _was and not always and body.rests(pos, dt):
+		if posing: _watched(g, s == S.CALL or s == S.GO)
+		tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; return
 	if s in [S.HOP, S.WALK, S.PICK] and g >= 0:
 		host = g; hx = mind.q.x; held = skin.frame(host, hx)
 	if s != _was and s in [S.HOP, S.HOME, S.LET_GO]: _from = {"p": pos, "n": n, "dir": dir}; if s != S.HOP: host = -1
@@ -51,8 +56,29 @@ func tick(dt: float) -> void:
 			elif s == S.GO and mind.st > mind.pick - 0.35: why = "fright"; at = mind.fish[g].pos; dir = _toward(at); k = 0.55      # it gathers itself before it leaps
 			elif g >= 0: why = "her"; at = mind.fish[g].pos; dir = _toward(at); k = 0.8
 			elif eye.distance_to(ledge) < 2.2: why = "her"; at = eye; k = 0.6
-	if g >= 0 and school.head != null and mind.fish[g].state == mind.State.POSE: _watched(g, s == S.CALL or s == S.GO)
+	if posing: _watched(g, s == S.CALL or s == S.GO)
+	if body.ways != null: _hands(s, g, at if why != "calm" else Vector3.INF, dt)
 	_cling(); body.feel(why, k, at); body.pose(pos, dir, n, dt); tick_ms += (Time.get_ticks_usec() - t0) / 1000.0
+## What its hands do meanwhile, by its own movement record (fish/shell_ways.gd). On a fish they pick at the skin under them: hands look for their ground where the feet do.
+const IDLE := [{"probe": 0.8, "sway": 0.3}, {"comb": 1.0}, {"rock": 0.5, "flick": 1.0}, {"wipe": 1.0}, {"pick": 0.8}, {"rock": 0.8, "lash": 0.6}]
+var _idle := 0; var _idle_s := 3.0
+func _hands(s: int, g: int, at: Vector3, dt: float) -> void:
+	var S = mind.Shrimp; var w := body.ways; w.look_at = at; _idle_s -= dt; var do := {}
+	match s:
+		S.PICK: do = {"pick": 1.0, "flick": 0.6}
+		S.WALK: do = {"probe": 0.8, "flick": 1.0}
+		S.HOP, S.HOME: do = {"swim": 1.0} if body.afloat else {}
+		S.LET_GO: do = {"swim": 1.0}; w.curl_now = sin(PI * clampf(mind.hop * 1.6, 0.0, 1.0))      # (off with a clap of its tail)
+		S.HIDE: do = {"cower": 0.8}
+		S.GO: do = {"curious": 0.9, "lash": 0.5}
+		_:
+			if g >= 0: do = {"rock": 1.0, "sway": 0.6, "lash": 1.0}
+			else:
+				if _idle_s <= 0.0: _idle = (_idle + 1 + randi() % (IDLE.size() - 1)) % IDLE.size(); _idle_s = 3.4 + 0.6 * (_idle % 3)
+				do = IDLE[_idle]
+	if s in [S.HOP, S.HOME, S.LET_GO]: w._pick.clear()      # (what it was picking at is behind it)
+	if s != S.LET_GO: w.curl_now = lerpf(w.curl_now, 0.0, 1.0 - exp(-dt * 12.0))
+	w.todo = do.duplicate()
 ## Its guest's eye goes with it: down to the ledge while it waits, then after the shrimp round its own face, a little late (head_motion.gd eases it).
 const EYE := Vector2(0.31, 75.0)      # where a fish's eye is: lengths ahead of its middle, degrees round
 func _watched(g: int, waits: bool) -> void:
