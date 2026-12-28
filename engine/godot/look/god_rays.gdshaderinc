@@ -54,29 +54,33 @@ float god_cut(sampler2D tex, mat4 vp, vec3 o, vec4 t, vec3 q, float slack) {
 // beams between high walls had ruler edges. First five looks as wide as the shade can be here (the rock may stand anywhere up to the surface): all clear or all dark is the answer; else the rock's own distance gives
 // the width and four more, each of four texels blended, the share. The picture knows only the first thing the sun meets: under a crown a trunk close by was taken for the branch far above it, its edge
 // melted by as much, and light lay in front of the bark (27 Dec). `most` (m) says how far off the thing can stand, where the eye knows better (god_sum). The looks turn from step to step of the ray, alike for all pixels: no grain
+const float GOD_LOBE = 0.1230;    // tan of half MoverShade.LOBE_DEG (14), a hair more: god_soft.z of a place that asks for no wider rims
+const float GOD_RIM_M = 1.3;      // m, the widest rim where a place asks for wider ones: every look draws the hole in the roof once more, a little aside, and copies farther off than the hole is wide stood apart as pale ghosts
 const float GOD_SOFT_M = 3.0;      // m, the widest look (the cells of look/god_shade_cells.glsl know this far)
 float god_rock_cut(sampler2D tex, mat4 vp, vec4 o, vec4 t, vec4 soft, float most, vec3 q, float slack, int i) {
-	float up = (water_y - q.y) / max(water_sun_w.y, 0.2), far = 1.0 - exp(-soft.y * max(up, 0.0)), wide = (far > 0.02 ? max(soft.x, soft.z) : soft.x) * up; wide = min(wide, GOD_SOFT_M);
+	float up = (water_y - q.y) / max(water_sun_w.y, 0.2), far = 1.0 - exp(-soft.y * max(up, 0.0)), wide = (far > 0.02 ? max(soft.x, soft.z) : soft.x) * up; wide = min(wide, soft.z > GOD_LOBE ? GOD_RIM_M : GOD_SOFT_M);
 	if (up <= 0.0) return 1.0;
 	vec4 c = vp * vec4(q, 1.0); vec2 uv = vec2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5), r = min(uv, 1.0 - uv);
 	float k = smoothstep(0.0, 0.04, min(r.x, r.y)); if (k <= 0.0) return 1.0;
 	vec2 sz = vec2(textureSize(tex, 0)); float px = 0.5 * length(vec3(vp[0].x, vp[1].x, vp[2].x)) * sz.x;      // texels a metre
 	if (wide * px < 1.0) return god_cut(tex, vp, o.xyz, t, q, slack);
-	float way = dot(q - o.xyz, t.xyz) - t.w - slack, a = 2.39996 * float(i), n = 0.0, h = 0.0;
-	for (int j = 0; j < 5; j++) {
-		float b = a + 1.5708 * float(j); vec2 s = textureLod(tex, uv + vec2(cos(b), sin(b)) * (j == 4 ? 0.0 : wide * px * (0.25 + 0.25 * float(j))) / sz, 0.0).rg;
+	int many = soft.z > GOD_LOBE ? 12 : 4;      // a place whose rims are wider ("beam_edge") asks three times as often: with four looks a small gap was found at one step of the ray and missed at the next, and its light hung in the water as loose pale blobs (28 Dec)
+	float way = dot(q - o.xyz, t.xyz) - t.w - slack, a = 2.39996 * float(i), n = 0.0, h = 0.0, all_ = float(many);
+	for (int j = 0; j <= many; j++) {
+		float b = a + (many == 4 ? 1.5708 : 2.39996) * float(j); vec2 s = textureLod(tex, uv + vec2(cos(b), sin(b)) * (j == many ? 0.0 : wide * px * float(j + 1) / all_) / sz, 0.0).rg;
 		if (s.g > 0.5 && way > s.r) { n += 1.0; h += way - s.r; }
 	}
 	if (n < 0.5) return 1.0;
-	if (n > 4.5) return 1.0 - k;
+	if (n > all_ + 0.5) return 1.0 - k;
 	h = min(h / n, most) * px; float dark = 0.0;
-	for (int j = 0; j < 4; j++) {
-		float b = a + 0.7 + 2.39996 * float(j), u = (float(j) + fract(0.5 + 0.618034 * float(i))) * 0.25, lit = 1.0 - far;      // of the looks, the scattered light has its share
+	if (many > 4) h = min(h, wide * px / max(max(soft.x, soft.z), 1e-4));      // the wider rims reach no farther than the first looks went, all drawn in alike
+	for (int j = 0; j < many; j++) {
+		float b = a + 0.7 + 2.39996 * float(j), u = (float(j) + fract(0.5 + 0.618034 * float(i))) / all_, lit = 1.0 - far;      // of the looks, the scattered light has its share
 		float w = u < lit ? soft.x * sqrt(u / lit) : soft.z * sqrt((u - lit) / far); vec2 p = uv * sz - 0.5 + vec2(cos(b), sin(b)) * w * h, e = floor(p), f = p - e, at = (e + 1.0) / sz;
 		vec4 g = step(vec4(0.5), textureGather(tex, at, 1)) * smoothstep(vec4(0.0), vec4(0.2), way - textureGather(tex, at, 0));
-		dark += 0.25 * mix(mix(g.w, g.z, f.x), mix(g.x, g.y, f.x), f.y);
+		dark += mix(mix(g.w, g.z, f.x), mix(g.x, g.y, f.x), f.y);
 	}
-	return 1.0 - k * dark;
+	return 1.0 - k * dark / all_;
 }
 
 // x plain sun over a stretch of the ray, `len` m of it round its middle q (d m deep), in n looks `wide` m across at the surface; slide: how far the place where its sun came in moves with a metre of
