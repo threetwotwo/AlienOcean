@@ -9,7 +9,7 @@ var _game: Node = null
 
 static func wanted(rec: Dictionary) -> bool: return String(rec.get("companion", "")) == "atlas" or OS.get_environment("AO_ATLAS") == "1"
 
-func _init() -> void: name = "AtlasPlug"
+func _init() -> void: name = "AtlasPlug"; add_to_group("companions")
 
 ## His body is made while the place loads (three bodies and his painted skin, a fifth of a second in the cloud), not in his first tick, where the game stood still for it. He is seen from that tick on.
 var begun := false
@@ -41,7 +41,35 @@ func _tick(dt: float, services) -> void:
 	var her := _her(dt); ticks += 1; var pad := _pad()
 	if ticks % LOOKS == 1: _look_round(her)
 	var p: Vector3 = atlas.flight.pos
-	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), _current(p, services), finds, pad)
+	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), _current(p, services), finds, pad, _new_one())
+
+## She has filmed something he may not know yet (field_kit.gd): true = he takes it from here, and no line of text is needed.
+func met(s: Dictionary) -> bool: return atlas != null and begun and atlas.meets.met(s.species, s.id, float(s.get("radius", 0.1)) * 1.7)
+
+## The animal he is after, as it is now. Asked from right above where it was last, looking down: of a whole school the scene then answers with that very one.
+var _of: Node = null
+func _new_one() -> Dictionary:
+	var q: Dictionary = atlas.meets.wants()
+	if q.is_empty(): _of = null; return {}
+	if q.at.is_finite() and is_instance_valid(_of):
+		var s: Dictionary = _of.observe_subject(q.at + Vector3.UP * 0.6, Vector3.DOWN); return _as_fish(s) if s.get("id", "") == q.id else {}
+	if atlas.meets._wait > 0.0: return {}
+	var best := {}; var far := INF; var p: Vector3 = atlas.flight.pos
+	for n in get_tree().get_nodes_in_group("observe_subjects"):      # any calm one of its kind will do
+		for way: Vector3 in [_game.girl.eye_point().direction_to(p), -_game.cam.global_basis.z if _game.cam != null else Vector3.FORWARD]:
+			var s: Dictionary = n.observe_subject(_game.girl.eye_point(), way)
+			if s.get("species", "") == q.species and s.get("calm", 0.0) > 0.5 and s.pos.distance_to(p) < far: far = s.pos.distance_to(p); best = s; _of = n
+	return _as_fish(best)
+
+## the animal he is at now, for the light that is cast on it (atlas_light.gd): the scene's node and its number in there; [] = none
+func fish_of() -> Array: return [_of, int(atlas.meets.id.get_slice("_", atlas.meets.id.get_slice_count("_") - 1))] if atlas.meets.busy() and is_instance_valid(_of) else []
+
+## head and long: from the scene where it says so, else guessed from the size it is filmed with
+static func _as_fish(s: Dictionary) -> Dictionary:
+	if s.is_empty(): return s
+	if not s.has("long"): s.long = float(s.radius) * 1.7
+	if not s.has("head"): s.head = Vector3.RIGHT
+	return s
 
 ## The water moves him as it moves her
 func _current(p: Vector3, services) -> Vector3:

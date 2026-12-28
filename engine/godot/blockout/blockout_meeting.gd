@@ -66,4 +66,4 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized()) + (0.05 if f.i == meeting.who else 0.0)
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "meeting_%d" % best.i, "species": "snapper", "name": rec.get("label", "Bluestripe snapper"), "pos": best.pos, "radius": best.len * 0.6, "calm": 0.1 if best.state == Meeting.State.HIDE else 1.0, "doing": Meeting.DOING[best.state]}
+	return {"id": "meeting_%d" % best.i, "species": "snapper", "name": rec.get("label", "Bluestripe snapper"), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == Meeting.State.HIDE else 1.0, "doing": Meeting.DOING[best.state]}

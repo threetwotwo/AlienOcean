@@ -5,6 +5,7 @@ const Flight := preload("res://core/m39_companion/companion_flight.gd")
 const Mind := preload("res://core/m39_companion/atlas_mind.gd")
 const Perch := preload("res://core/m39_companion/atlas_perch.gd")
 const Feed := preload("res://core/m39_companion/atlas_feed.gd")
+const Meets := preload("res://core/m39_companion/atlas_meets.gd")
 const Rig := preload("res://adapters/godot/atlas_rig.gd")
 const FILES := "res://assets/atlas/atlas_%d.glb"
 const LUGS := "res://assets/atlas/atlas_lugs.glb"; var lugs: Node3D = null
@@ -12,7 +13,7 @@ const FAR := [0.0, 5.0, 14.0]      # m from which the lighter ones are drawn
 const SHINE := {"lamp_k": 1.0, "turn_k": 1.0, "window_k": 1.0, "sun_k": 5.0, "shade_k": 0.35}      # as in tools/companion_look.gd, where his look was chosen
 const FADE := 1.15                 # and back only when 15 % nearer, so it doesn't flicker
 
-var flight := Flight.new(); var mind := Mind.new(); var seat_ := Perch.new()
+var flight := Flight.new(); var mind := Mind.new(); var seat_ := Perch.new(); var meets := Meets.new()
 var ship: Node = null              # whose lid he uses: it answers pad_drawn()
 var perch: String:                 # away, down, sits, up
 	get: return seat_.state
@@ -67,10 +68,14 @@ static func paint(p: String) -> ShaderMaterial:
 ## She calls the ship, he passes it on: turns to it and winks twice. For the ship's side of the call (core/m09_vessel): wake it about 1.4 s later.
 func pass_on(p: Vector3) -> void: mind.pass_on(p)
 
+var quiet := 0.0                  # 1 = the water's small play in his ears is held back while he scans
 func start(her: Dictionary) -> void: flight.place(flight.seat(her, 1.0), her.yaw); now_ = Transform3D(flight.basis(), flight.pos); was = now_
 
-func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = [], pad := {}) -> void:
-	mind.now = now; mind.step(dt, flight, her, finds, world)
+func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = [], pad := {}, fish := {}) -> void:
+	mind.now = now
+	if meets.step(dt, flight, mind, her, fish, world):      # a new species: until he has shown it to her nothing else flies him
+		mind.ears.step(dt, flight, now, 1.0, 0.0); quiet = minf(1.0, quiet + dt / 0.25); was = now_; now_ = meets.find.xform; return
+	quiet = maxf(0.0, quiet - dt / 0.6); mind.step(dt, flight, her, finds, world)
 	if not pad.is_empty() and is_instance_valid(ship): pad.lean = ship.pad_drawn().basis.orthonormalized()
 	if seat_.step(dt, flight, mind, pad, world, water_top):
 		flight.lost = false
@@ -100,7 +105,7 @@ func feed(dt: float, aboard: bool) -> Dictionary: return feed_.step(dt, eye_draw
 
 ## the numbers of the mind on one body
 func pose(r: Rig) -> void:
-	for i in 2: var e: Vector3 = mind.ears.live[i]; r.blade("l" if i == 0 else "r", maxf(mind.blade[i].x + e.x, -1.5), mind.blade[i].y + e.y, maxf(mind.bend[i] + e.z, -34.0 if mind.blade[i].x > 14.0 else -2.0), mind.laid * (1.0 - mind.ears.breath))      # (the tips only turn in once the wing is up, clear of his cheeks)
+	for i in 2: var e: Vector3 = mind.ears.live[i] * (1.0 - 0.8 * quiet); r.blade("l" if i == 0 else "r", maxf(mind.blade[i].x + e.x, -1.5), mind.blade[i].y + e.y, maxf(mind.bend[i] + e.z, -34.0 if mind.blade[i].x > 14.0 else -2.0), mind.laid * (1.0 - mind.ears.breath))      # (the tips only turn in once the wing is up, clear of his cheeks)
 	r.lids(mind.lids.x, mind.lids.y)
 	var l := {}; var h := {}
 	for k: String in Rig.READY:
