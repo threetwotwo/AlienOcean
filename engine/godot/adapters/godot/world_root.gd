@@ -265,6 +265,8 @@ static var _room := 0
 ## how far a room's own word on a setting counts where she is now: 0 outside, or in a room that says nothing about it
 static func room_says(k: String) -> float: return room_k if _room < _rooms.size() and (_rooms[_room][3] as Dictionary).has(k) else 0.0
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
+## How the sky mood of the hour is seen from below ("under" in world_dress/sky/moods.json), `own` where it says nothing
+func _under(k: String, own: float) -> float: return float(sky_mood.get("under", {}).get(k, own))
 func _set_motes() -> void:   # the level's own motes: the near ones' light, and the second, far layer (adapters/godot/snow_far.gd)
 	var near := get_node_or_null("Motes") as Motes; var far := get_node_or_null("SnowFar") as SnowFar; var k := of_level("motes_far", _envf("AO_SNOW_FAR", 0.0))
 	if near == null: return
@@ -276,7 +278,7 @@ func _set_motes() -> void:   # the level's own motes: the near ones' light, and 
 var _net_hue := 0.0      # "net_hue" as the materials have it: the screen pass packs it only while they unpack it
 func _take_level_water() -> void:
 	if _lw == level_water.get("id", 0): return
-	if _lw == 0: _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
+	if _lw == 0 or _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
 	_lw = level_water.get("id", 0)
 	floor_y = LagoonWaterField.SURFACE_Y - level_water.depth if level_water.has("depth") else _lw_own[0]
 	light_neutral_z = of_level("neutral", light_neutral_z)      # (floor_y has just put its own back)
@@ -463,6 +465,7 @@ func sea_params() -> Dictionary:
 var streamer = null                   # M12 open-world streamer, later
 var state := {}
 var exposure := 1.0
+static var live_glow := 1.0       # the last water_glow_k set: how many times its own light the water gives
 static var live_exposure := 1.0   # the last exposure applied (buffer units per nit), for nodes that set Godot light in nits (WaterVolume ambient)
 var light: DirectionalLight3D
 var env: Environment
@@ -1119,7 +1122,7 @@ func apply(cam_y: float) -> Dictionary:
 	bias += AIR_EV * _sunny_air
 	env.tonemap_agx_contrast = lerpf(AGX_CON, of_level("contrast", FILM_CON), film)
 	if env.adjustment_enabled or agx_fx.film > 0.0:
-		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, of_level("strength", FILM_SAT), film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - of_level("night_desat", night_desat) * nw * (1.0 - 0.7 * lamp_eye))
+		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, of_level("strength", FILM_SAT), film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - of_level("night_desat", night_desat) * (_under("dull", 1.0) if under else 1.0) * nw * (1.0 - 0.7 * lamp_eye))
 	agx_fx.veil = of_level("veil", VEIL) * clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0) if under and interior_lux <= 0.0 else 0.0; agx_fx.far_soft = Vector2(deg_to_rad(of_level("far_soft", 0.0)), of_level("far_soft_from", 9.0))
 	_look_film(of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0)
 	if interior_lux > 0.0:
@@ -1135,7 +1138,7 @@ func apply(cam_y: float) -> Dictionary:
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
-	if under and not sky_mood.is_empty(): bias += float(sky_mood.get("under", {}).get("ev", 0.0)) + (of_level("ev_dim", 0.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
+	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (of_level("ev_dim", 0.0) * _under("dim", 1.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
 	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)
 	exposure = _exp0 * pow(2.0, _adapt)  # buffer units per nit (Godot's normalisation)
@@ -1197,6 +1200,8 @@ func apply(cam_y: float) -> Dictionary:
 	if not sky_mood.is_empty() and sky_mood.get("under", {}).has("sky"):      # the colour a mood's sky gives the water, over the computed dome's (rgb, any brightness)
 		var m: Array = sky_mood.under.sky; hue = hue * Vector3(m[0], m[1], m[2]); hue /= maxf(hue.dot(Vector3(0.2126, 0.7152, 0.0722)), 1e-6)
 	RenderingServer.global_shader_parameter_set("water_sky_hue", hue)
+	var side: Array = sky_mood.get("under", {}).get("side", [0.0, 0.0, 0.0]); var to := to_godot(st.sun.dir); to.y = 0.0      # a low sun's side of the sky (look/water_physics w_sky_side)
+	RenderingServer.global_shader_parameter_set("water_sky_side", Vector3(side[0], side[1], side[2])); RenderingServer.global_shader_parameter_set("water_sky_to", to.normalized())
 	# the sun's own colour at this hour, as it lands on things (light_color before the water's loss), unit luminance: the shafts carry it (look/god_rays)
 	var sun_c := _light_col(tint).srgb_to_linear()
 	sun_hue = Vector3(sun_c.r, sun_c.g, sun_c.b) / maxf(sun_c.get_luminance(), 1e-6)
@@ -1409,7 +1414,7 @@ static func declare_globals() -> void:
 	var F := RenderingServer.GLOBAL_VAR_TYPE_FLOAT; var V := RenderingServer.GLOBAL_VAR_TYPE_VEC3
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
-		"water_sun_w": [V, Vector3.UP], "water_bounce_tint": [V, Vector3.ONE], "water_sky_hue": [V, Vector3.ONE], "water_sun_hue": [V, Vector3.ONE], "water_sun_in": [V, Vector3.ONE], "water_nemo_bounce_k": [F, float(OS.get_environment("AO_NEMO_BOUNCE")) if OS.get_environment("AO_NEMO_BOUNCE") != "" else 1.0], "water_es0": [F, 0.0], "water_roof": [F, 1.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
+		"water_sun_w": [V, Vector3.UP], "water_bounce_tint": [V, Vector3.ONE], "water_sky_hue": [V, Vector3.ONE], "water_sun_hue": [V, Vector3.ONE], "water_sun_in": [V, Vector3.ONE], "water_sky_side": [V, Vector3.ZERO], "water_sky_to": [V, Vector3.RIGHT], "water_nemo_bounce_k": [F, float(OS.get_environment("AO_NEMO_BOUNCE")) if OS.get_environment("AO_NEMO_BOUNCE") != "" else 1.0], "water_es0": [F, 0.0], "water_roof": [F, 1.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
 		"water_glow_k": [F, 1.0], "water_glow_de": [F, 1.0 if GLOW_DE else 0.0], "water_ripple": [F, RIPPLE], "water_mirror_fe": [F, _pick("AO_MIRROR_FLOOR_E", 3.0, 1.0 if MIRROR_FLOOR_E else 0.0)], "water_mirror_k": [F, UNDER.water_mirror_k[0]], "water_under_calm": [F, UNDER.water_under_calm[0]], "water_under_net": [F, UNDER.water_under_net[0]], "water_under_facets": [F, UNDER.water_under_facets[0]], "water_under_sand": [F, UNDER.water_under_sand[0]], "water_under_hue": [F, UNDER.water_under_hue[0]], "reef_ao_share": [F, _envf("AO_REEF_AO_SHARE", 0.75)], "reef_ao_own": [F, _envf("AO_REEF_AO_OWN", 0.0)], "reef_shade_white": [F, _envf("AO_SHADE_WHITE", 0.0)], "reef_shade_lift": [F, _envf("AO_SHADE_LIFT", 0.0)], "reef_shade_deep": [F, _envf("AO_SHADE_DEEP", 0.0)], "reef_shade_open": [F, 0.0], "reef_fish_shade": [F, _envf("AO_FISH_SHADE", 1.0)], "water_silt": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO], "water_clear": [F, 0.0], "water_far_paint": [F, _pick("AO_FAR_PAINT", 0.0, 1.0)], "water_view_red": [F, 0.0], "water_glow_exact": [F, _pick("AO_GLOW_EXACT", 1.0, 0.0)],
 		# the surface seen from below (look/sea_under): the waves' slope kept far off / near, the window edge's softening, up-turned mirror rays folded
 		"water_under_far": [F, _envf("AO_UNDER_FAR", 0.35)], "water_under_near": [F, UNDER.water_under_near[0]], "water_under_edge": [F, UNDER.water_under_edge[0]], "water_under_fold": [F, _envf("AO_UNDER_FOLD", 0.0)], "water_under_lp": [F, _envf("AO_UNDER_LP", 0.0)],
@@ -1508,7 +1513,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_lit_tint", lit_tint())
 	rs.global_shader_parameter_set("water_bounce_tint", bounce_tint() * SunMap.base())
 	ShaderNumbers.put("water_under_pale", of_level("under_pale", 0.0) * _sunny); ShaderNumbers.put("water_under_foam", of_level("under_foam", 1.0))
-	ShaderNumbers.put("water_window_top", float(sky_mood.get("under", {}).get("top", 0.0)) if not sky_mood.is_empty() else 0.0)
+	ShaderNumbers.put("water_window_top", _under("top", 0.0))
 	ShaderNumbers.put("water_under_soft", of_level("under_soft", 0.0) * _sunny); ShaderNumbers.put("water_under_crisp", of_level("under_crisp", 0.0) * _sunny); ShaderNumbers.put("water_under_band", of_level("under_band", 0.0) * _sunny); ShaderNumbers.put("water_under_patch", of_level("under_patch", 0.0) * _sunny); ShaderNumbers.put("water_under_inside", of_level("under_inside", 0.0) * _sunny); ShaderNumbers.put("water_under_top", of_level("under_top", 0.0) * _sunny); ShaderNumbers.put("water_under_long", of_level("under_long", 0.0))
 	for u: String in UNDER: ShaderNumbers.put(u, lerpf(UNDER[u][1], of_level({"water_under_hue": "under_hue", "water_under_edge": "under_edge", "water_mirror_k": "under_reef"}.get(u, ""), UNDER[u][0]), _sunny))
 	rs.global_shader_parameter_set("water_far_paint", lerpf(1.0, FAR_PAINT, lagoon_share(water_y)))
@@ -1522,12 +1527,14 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_rrs", op.rrs)   # the deep water's own colour (look/sea_top: Rrs x Ed where the floor fades)
 	rs.global_shader_parameter_set("water_sun_w", tr)
 	_sun_w = tr; ReefCell.sun_way = tr; ReefCell.water_at = water.level
-	rs.global_shader_parameter_set("water_es0", beam_h_lux * WaterOptics.FRESNEL_SUN * (float(sky_mood.get("under", {}).get("sun", 1.0)) if not sky_mood.is_empty() else 1.0))   # horizontal lux of the sun just under
+	rs.global_shader_parameter_set("water_es0", beam_h_lux * WaterOptics.FRESNEL_SUN * _under("sun", 1.0))   # horizontal lux of the sun just under
 	rs.global_shader_parameter_set("water_ek0", maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k * roof_light)      # horizontal lux of the sky just under
 	rs.global_shader_parameter_set("water_roof", roof_light)      # what is left of the sand's sunlit bounce (look/creature_light)
 	rs.global_shader_parameter_set("water_exposure", exposure)
-	live_exposure = exposure; _sea_top = beam_h_lux * WaterOptics.FRESNEL_SUN + maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k * roof_light; _sea_kd = _art_k((a + bbv) / tr.y).dot(Vector3(0.2126, 0.7152, 0.0722))
-	rs.global_shader_parameter_set("water_glow_k", glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny) * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye))
+	live_exposure = exposure
+	live_glow = glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny) * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye) * _under("glow", 1.0)
+	rs.global_shader_parameter_set("water_glow_k", live_glow)
+	_sea_top = beam_h_lux * WaterOptics.FRESNEL_SUN + maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k * roof_light; _sea_kd = _art_k((a + bbv) / tr.y).dot(Vector3(0.2126, 0.7152, 0.0722))
 	rs.global_shader_parameter_set("water_far_sand", WorldTextures.wet_albedo(FAR_SAND, WorldTextures.wet_k))   # the far stand-in floor is wet too (look/wet_ground.gdshaderinc)
 	rs.global_shader_parameter_set("water_sand", bounce_sand())
 	rs.global_shader_parameter_set("water_sky_nits", sky_lux / PI)   # clear sky as a uniform dome (stand-in for the surface)

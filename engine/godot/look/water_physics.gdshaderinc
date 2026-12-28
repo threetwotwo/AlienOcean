@@ -177,6 +177,11 @@ vec3 w_ch() { return water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1
 vec3 w_dials() { return water_glow_k * water_fog_k * w_b_glow(); }
 vec3 w_eye_sun(float z0) { return w_dials() * water_es0 * water_sun_in * w_Td(z0) / max(water_sun_w.y, 0.05); }
 vec3 w_eye_sky(float z0) { return w_dials() * water_ek0 * water_sky_hue * w_Tu(z0) / PI; }
+// A low sun leaves the sky bright on its own side: how many times the sky's mean share of the water's light a ray toward d meets, per colour. The mean over all directions
+// is 1, so what lights the ground stays as it is. water_sky_to: the way to the sun, risen or gone, level; water_sky_side (0, 0, 0) = the same all round
+global uniform vec3 water_sky_to;
+global uniform vec3 water_sky_side;
+vec3 w_sky_side(vec3 d) { float s = 0.5 + 0.5 * dot(d, water_sky_to); s *= s; return (1.0 + water_sky_side * s * s) / (1.0 + 0.2 * water_sky_side); }
 vec3 w_eye_deep(float z0, float ocean) {      // (w_deep_o says what it is)
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), ocean);
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;      // the open sea's art levers, as the sea seen from above (sea_top): the same deep water from both sides
