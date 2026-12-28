@@ -1,5 +1,6 @@
-// Fine spray 0.3.0 (bubble and splash thread, 28 Dec 2026): what a hard blow tears so fine that no drop of it can be told apart: a white breath that leaves with the drops, stops in the air at once and goes with the wind.
+// Fine spray 0.4.0 (bubble and splash thread, 28 Dec 2026): what a hard blow tears so fine that no drop of it can be told apart: a white breath that leaves with the drops, stops in the air at once and goes with the wind.
 // It gives a splash its body and a storm its white flags off the bow. A few puffs a row (look/splash_events), each only as strong as the blow: under 2 m/s there is none.
+// 0.4.0: it has a thickness. Every puff is a flat picture; where it crossed a ship's side it ended on a straight line. Now only the part of it that hangs before the wall is seen (the pictures of the depth are the ones the sea reads already).
 // Never a ball of cotton: every puff is shreds drawn out along its way, and it goes by wearing thin, not by fading.
 shader_type spatial;
 render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, fog_disabled, shadows_disabled, blend_mix;
@@ -8,6 +9,7 @@ render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, fo
 #include "res://look/spray_shreds.gdshaderinc"
 const int EACH = 8;                  // SeaTouch.MIST
 uniform float much = 1.0;
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 varying flat vec4 v_a;               // its light on the shaded side, how thick
 varying flat vec4 v_b;               // what its sunny side gains; its number
 varying flat vec4 v_c;               // the sun on the picture x, y; how worn 0..1; how much longer than wide
@@ -34,15 +36,18 @@ void vertex() {
 		}
 	}
 }
+float metres_off(float d, vec4 m2, vec4 m3) { d = max(d, 1e-6); return -(m2.z * d + m3.z) / (m2.w * d + m3.w); }
 void fragment() {
 	if (v_a.a < 0.004) discard;
+	float room = metres_off(textureLod(depth_tex, SCREEN_UV, 0.0).r, INV_PROJECTION_MATRIX[2], INV_PROJECTION_MATRIX[3]) - metres_off(FRAGCOORD.z, INV_PROJECTION_MATRIX[2], INV_PROJECTION_MATRIX[3]), before = smoothstep(0.0, 1.0, room / (0.9 * v_q.w + 0.02));      // how much of the puff's own thickness hangs before what stands behind it
+	if (before < 0.004) discard;
 	vec2 c = v_q.xy, g;
 	if (v_b.w > 4095.5) {      // 0.3.0: a ship's. In the Weather Service's photograph of force 12 the bow stands in a white wall, solid at its foot, feathered where the wind has it, and it goes off downwind as a veil: soft strands, no grains
 		vec2 y = spray_burst(c.yx, v_c.w, v_c.z, uint(v_b.w) & 4095u, max(length(dFdx(c)), length(dFdy(c)))); float old = smoothstep(0.35, 0.75, v_c.z);
 		if (old > 0.0) y = mix(y, spray_veil(c.yx, v_c.w, v_c.z, uint(v_b.w) & 4095u, max(length(dFdx(c)), length(dFdy(c))), 1.6) * vec2(0.7, 1.0), old);      // (at last it is mist)
 		g = vec2(1.0 - exp(-3.2 * v_a.a * y.x), 2.0 * (y.y - 0.55));
 	} else g = spray_shreds(c.yx, v_c.w, v_q.w, v_c.z, v_a.a, uint(v_b.w));
-	float a = g.x * smoothstep(-0.02, 0.10 + 0.35 * v_q.w, v_q.z); if (a < 0.004) discard;
+	float a = before * g.x * smoothstep(-0.02, 0.10 + 0.35 * v_q.w, v_q.z); if (a < 0.004) discard;
 	float own = v_b.w > 4095.5 ? mix(0.54, 1.14, clamp(0.5 + 0.45 * g.y, 0.0, 1.0)) : 1.0;      // (under a closed sky there is no sunny side: a lump's own underside is what gives it shape)
 	ALBEDO = (v_a.rgb + v_b.rgb * clamp(0.5 + 0.55 * dot(c, v_c.xy) + g.y, 0.0, 1.0)) * own; ALPHA = a;
 }
