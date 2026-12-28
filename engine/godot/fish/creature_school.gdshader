@@ -372,7 +372,7 @@ const float EYE_BROW = 0.5;             // DEFAULT: how dark the iris lies in th
 const float EYE_FULL = 0.2;             // DEFAULT: the iris swells out with the eye, by this share of the dome's height. Measured on a living clownfish head-on (iNaturalist 149269077): from the pupil to the eye's own outline
                                         // 0.10 to 0.13 of the eye's width in the picture; here 0.11. (Flat under a dome of 0.52 it was 0.19 to 0.34 = goggles; swollen by 0.62 the pupil touched the outline = 0.04.)
 const float EYE_LOW = 0.35;              // DEFAULT: where the iris leaves a ring of soft clear skin round it, it sits this share of that ring lower: living ones' ring is wider over the iris (eight close photos, 27 Dec)
-const vec2 EYE_GEL = vec2(0.85, 1.05);  // DEFAULT: that ring in the skin's own colour: this share of it in the brow's shade over the iris, and this under it
+const vec2 EYE_GEL = vec2(0.85, 0.62);  // DEFAULT: that ring in the skin's own colour: this share of it in the brow's shade over the iris, and this under it
 const float EYE_CHAMBER = 0.06;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
 varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish's own coat, individual.gd coat; on the eye z w: how far its lids are shut and how they tilt; the light organ's surface has no gaze: x carries how far its light is on)
 // A light organ (maker light_organ.py, surface 'glow'): it shines by itself, each fish blinking its own (head_motion.gd, third set of rows).
@@ -909,7 +909,8 @@ void fragment() {
 		if (cl_gaze.z > -1.0) {      // the lid's shade falls on the eye (it is what draws the lid's edge where skin and iris are one colour)
 			float under = sqrt(max(1.0 - ep.x * ep.x, 0.0)) * (1.0 - lid_down(clamp(ep.x, -1.0, 1.0), cl_gaze.z, cl_gaze.w)) - ep.y;
 			ALBEDO *= 1.0 - LID_SHADE * smoothstep(-0.35, 0.15, cl_gaze.z) * exp(-3.0 * max(under, 0.0) / LID_SHADE_TO); foil *= 1.0 - smoothstep(0.35, 0.0, under) * smoothstep(-0.35, 0.15, cl_gaze.z); }
-		NORMAL = normalize(en + 0.5 * (dome_n.x * et + dome_n.y * eb));
+		float ring_skin = eye_socket.a < 1.0 ? eye_ring_on * smoothstep(0.80, 0.97, eye_r / eye_socket.a) : 0.0;      // (the ring is skin that lies under the clear layer: it takes the light as the skin beside it does. Lit by the dome's own lean its lower half looked down into the green water: a teal crescent under a snapper's eye, 28 Dec)
+		NORMAL = normalize(en + 0.5 * (1.0 - ring_skin) * (dome_n.x * et + dome_n.y * eb));
 	}
 	vec3 film_n = NORMAL, skin_n = NORMAL;
 	if (relief_fill > 0.0 && use_normal_tex > 0.5 && !dome) {
