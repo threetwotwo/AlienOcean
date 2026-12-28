@@ -4,6 +4,31 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her feet work, and she swims as one motion from top to toe (28 Dec, girl's body thread; Gary: "Feet can use same treatment. See where feet can add little fast kicks/ scully", "One coeherent motion from top to toe", "never completely still")
+- What you will see: when her hands come back for the next stroke, her feet go on with small fast kicks, one foot, then the other, about three a second. Hanging still, each foot draws a slow round of its own under her, and now and then she gives a few quick kicks. Her back bends from the chest down, joint after joint, so a stroke runs through her into hips, knees, ankles and toes. In a turn her legs come round after her. An ankle and the toes always move a little.
+- Before, her legs knew only the big frog kick, both at once. Between two kicks, sideways, backing away and hanging still they were carried along, and her back was a board.
+- NOW: `core/m04_body/foot_water.gd` (last pass on her drawn trunk and legs: the small kicks, the scull, the wave, the water's give at ankle and toes, the weight of a leg). m02 `_stroke_drive`: a tenth of what carries her ahead comes from the small kicks. Off: `AO_GIRL_FEET_WORK=0`. Near the sand and wherever something else has her legs (the ground, a creature she holds on to) it fades out.
+- ROOT of a small knock at each big kick, in the game since her stroke came: her knee was held at a hard stop of 88 degrees and let go within one picture (12 mm back and forth at the boot). It closes slower and slower now (`people_swim.gd` KNEE_SOFT).
+- Checks: new `tests/test_girl_feet.gd` (no foot carried along, one foot then the other, hands and feet take turns, thigh, shin and sole one after another, the trunk bends, no knock, ankles never cross), planted fault `AO_GIRL_FEET_WORK=0`. Body test on her body at 60 Hz: only B91d keeps its one old red. Boots counted on her drawn skin in six directions: never in each other, never in the trousers.
+- Sources: plans/girl_body/turn_scull_dec27/SOURCES.md, "HER FEET".
+## No dark band under the horizon (28 Dec, film light thread; Gary: "I see a very dark band in the horizon")
+- What you will see: where the ground ends in the distance, the water goes on in one colour, without a dark stripe behind the arch.
+- WHY: past the last ground the water took a flat sheet of sand just under her for granted, though the ground there lies metres lower, and lost that sheet's light.
+- HOW: the assumed ground now lies as low as the real one has fallen. Every place under water; details in engine/godot/CHANGELOG.md.
+- Gary, 28 Dec, on the film: "Looks better. Also what about the torso and especially hips that connect things together", card "Yes, put them in". Next: her torso and hips.
+
+## Every fish breathes in its own way, and one can see it (28 Dec, feeding thread; Gary: "And how about mouth work. Feeding/emoting etc")
+- What you will see: a fish at rest breathes: the mouth opens, the throat sinks, the gill covers follow. The snapper slowly and deep with a rest between, the clownfish quick and busy, the hawkfish slowest of the big heads. The trevally holds its mouth ajar as it swims and pumps only when it slows.
+- WHY one could not: 14 of 15 fish breathed at one pace with one small movement.
+- HOW: a key `breath` for each of the fifteen in `core/m31_school/gaits.json`, played by `fish/head_motion.gd` breathes(). All its numbers are ESTIMATE: no paper found counts breaths of these species. Swimming with the mouth open instead of pumping is measured on striped bass and bluefish. `AO_BREATH=0` = as before.
+- Test: `tests/test_eats.gd` B1 (no two alike), B2 (covers stay under the dark gap), B3 (trevally). Film: `tools/fish_eats.gd`, `rest`.
+
+## Moss on the canyon wall (28 Dec, small sea life thread; Gary: "Looks good", "What if they were thicker?", "one or two more algae kind?", and on the new shape: "Looks good")
+- What you will see: the first canyon wall at the end of the garden's way out wears green moss in its folds and ledges, thicker toward the way through, with patches of rose crust. Fresh breaks and the porous pillar stay bare.
+- HOW: colour on the wall's own points (`tools/reef/kit/wall_moss.py`), no piece and no work per pixel; about 3,000 triangles more in a view. The level reads the grown parts from `"turf"` beside `"dir"` in `ledges`; `AO_WALL_TURF=0` shows the wall bare. When the wall's shape changes the moss must be grown again.
+- Also: the seagrass can say where its leaf tips are (`GrassField.grass_top`), for her hands. Tools: `raw_of.gd` reads a baked wall or giant back; `tree_moss.py` tries moss on a giant tree (not placed).
+- Still open: up close it looks painted, not fluffy. Gary finds some edges of the rock and the broken block at its foot too sharp: the rock thread softens them.
+
 ## One sunlit group in each view of the calm garden (28 Dec, garden picture thread; Gary: "Should we increase the bar of key frames"; Gary's card "Put the sunlit coral groups in the game?": "Yes, put them in")
 - What you will see: past the first hill, half way in, before the middle, in the middle and at the exit one group of corals stands in the sun and its neighbour in shade. The sand is as sunny as before, and the view at her start is unchanged.
 - WHY: ten fresh looks at the garden found one view of ten that reads at a glance. The groups meant to lead were only a tenth brighter than the sand beside them.

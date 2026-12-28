@@ -1,0 +1,66 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_tree_homes",
+ "base": "res://sandboxes/coral_trees/profile.json",
+ "note": "A trial: the coral trees as in the game, with seven longfin batfish on their round. Nothing of it is in the game before Gary's yes.",
+ "spawn": {
+  "at": [
+   43,
+   5.5,
+   -18.4
+  ],
+  "yaw": 275
+ },
+ "swimmer": "girl",
+ "round": {
+  "seed": 5.0,
+  "species": "longfin_batfish",
+  "label": "Longfin batfish",
+  "gate": 2.0,
+  "way": [
+   [
+    43.0,
+    6.5,
+    -18.2
+   ],
+   [
+    37.9,
+    7.1,
+    -19.0
+   ],
+   [
+    33.0,
+    8.0,
+    -19.3
+   ],
+   [
+    28.1,
+    8.9,
+    -19.0
+   ],
+   [
+    24.0,
+    11.5,
+    -18.0
+   ],
+   [
+    26.5,
+    17.5,
+    -17.6
+   ],
+   [
+    34.6,
+    19.5,
+    -17.4
+   ],
+   [
+    42.0,
+    14.5,
+    -17.6
+   ]
+  ],
+  "body": "batfish",
+  "long": 0.45
+ }
+}

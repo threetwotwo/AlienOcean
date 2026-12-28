@@ -1,4 +1,5 @@
 ## How each fish eats, filmed (feeding thread, 28 Dec 2026): fish of the game's own school code on the small stage (tools/stage.gd: the game's water, light and sand), from the moment one goes to its food.
+## `rest` for the last number: a fish at rest, breathing.
 ## Nothing is drawn until then, so a film costs only its own pictures. All stage.gd settings hold (STAGE=key R=13 REEF=1 for the lagoon's corner; STAGE=sand = bare rolling sand, up in a minute).
 ##   EATS="snapper:1@0,0,0.5~0.6|whole|6;wrasse:..."   one film each: species:how many@place~how far they roam | camera | seconds | begin when its middle is so many lengths over its food (else: as it sets out); 0 = just as it bites. Camera: whole (3 lengths wide), face (its head), mouth, wide (12 lengths)
 ##   DRY=1        no pictures (runs --headless): says of each one how the fish stands, how high, how fast, what it bites
@@ -65,13 +66,18 @@ func _film(k: int, q: PackedStringArray) -> void:
 	var w := q[0]; var s := FishSchool.new(); s.species_id = w.get_slice(":", 0); s.count = int(w.get_slice(":", 1).get_slice("@", 0)); s.seed_ = int(_env("SEED", "1")) * 17 + k
 	s.home = _spot(w); s.home_radius_m = float(w.get_slice("~", 1)); s.curious = 0.0; s.water_y = wr.water.water_y; s.current = wr.water.current; s.threaded = false; s.near_px = 60.0; s.lod_px = Vector2(20, 10); s.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(s); SeaFloorMap.mark_mover(s); await physics_frame; await physics_frame
-	if s.sim.go != null: for a in s.sim.go.acts: if a.nip > 0: a.w *= 6.0
+	var rest := q.size() > 3 and q[3] == "rest"      # at rest: it does the slowest thing it knows, over and over, and is filmed from then on (to see it breathe)
+	if s.sim.go != null and rest:
+		var slow: Object = s.sim.go.acts.filter(func(n): return n.nip == 0).reduce(func(m, n): return n if absf(n.v.x) + absf(n.v.y) < absf(m.v.x) + absf(m.v.y) else m)
+		for a in s.sim.go.acts: a.w = float(a == slow); a.then = -1
+		if s.head != null: s.head.hold_acts()
+	elif s.sim.go != null: for a in s.sim.go.acts: if a.nip > 0: a.w *= 6.0
 	var c: Array = CAMS[q[1]]; var bl: float = s.sim.bl; var fov := 30.0; var far: float = 0.5 * float(c[0]) * bl / (tan(deg_to_rad(fov * 0.5)) * 16.0 / 9.0); cam.near = 0.02
 	var see := func(aim: Vector3, off: Vector3) -> void: cam.look_at_from_position(aim + off, aim, Vector3.UP); wr.cam_attr.frustum_near = 0.02; wr.set_fov(fov); wr.apply(cam.global_position.y)
 	see.call(s.home, Vector3(0, 0.2, 1) * far); s.advance(DT); var hero := 0; var act := -1; var off := Vector3(0, 0.2, 1) * far
 	for f in 24 * 240:      # on, unseen, until one goes to eat
 		s.advance(DT); see.call(s.sim.origin + s.sim.x[0] * bl, Vector3(0, 0.2, 1) * far)
-		if s.eats == null and f > 24: break
+		if (s.eats == null or rest) and f > 24 * (6 if rest else 1): break
 		if s.eats != null and f > 36:
 			for i in s.sim.N: if s.sim.go.nip[i] > 0 and s.sim.go._t[i] <= 0.15 and s.sim.s[i] < 0.1 and (q.size() < 4 or s.sim.go.looked[i] == 1 and s.sim.go._on_way[i] >= 0.0 and s.sim.x[i].y - s.sim._floor_y[i] < float(q[3])) and (q.size() < 4 or float(q[3]) > 0.0): act = s.sim.go.act[i]; hero = i
 			if q.size() > 3 and float(q[3]) == 0.0: for i in s.sim.N: if s.eats.busy(i) and s.eats._t[i] < 0.0: act = s.sim.go.act[i]; hero = i
