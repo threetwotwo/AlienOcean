@@ -22,7 +22,7 @@ KINDS = {
     "congestus": dict(n=10, spread=.42, r=(.075, .135), top=(.05, .46), lean=.10),
     "fractus":   dict(n=10, spread=.38, r=(.035, .085), top=(.04, .14), narrow=.5, lean=.25),
 }
-BODIES = [("humilis", 1), ("humilis", 29), ("mediocris", 4), ("mediocris", 26), ("mediocris", 15), ("congestus", 2), ("congestus", 20), ("fractus", 4)]
+BODIES = [("humilis", 13), ("humilis", 19), ("mediocris", 29), ("mediocris", 23), ("mediocris", 5), ("congestus", 4), ("congestus", 24), ("fractus", 4)]
 ASPECT = {"humilis": .42, "mediocris": .54, "congestus": .86, "fractus": .36}      # the box's height over its width
 
 
@@ -34,7 +34,7 @@ def grow(kind, seed):
         if i == 0: foot, w = lead * long_, 0.0
         else:
             side = 1 if (i % 2) == (seed % 2) else -1; out = (i + 1) // 2 / ((k["n"] + 1) // 2)
-            foot = lead * long_ + side * long_ * k["spread"] * (.12 + .88 * out ** 1.2) * g.uniform(.8, 1.1) + cross * g.normal(0, .12 if kind == "humilis" else .09); w = min((.12 if i == 1 else .22) + .78 * out * g.uniform(.7, 1.05), 1.0)
+            foot = lead * long_ + side * long_ * k["spread"] * (.12 + .88 * out ** 1.2) * g.uniform(.8, 1.1) + cross * g.normal(0, .12 if kind == "humilis" else .09); w = min((.04 if i == 1 else .20) + .78 * out * g.uniform(.7, 1.05), 1.0)
         r0 = k["r"][1] + (k["r"][0] - k["r"][1]) * w; top = k["top"][1] + (k["top"][0] - k["top"][1]) * w
         if i > 0: top *= g.uniform(.78, 1.05)
         y = 0.0
@@ -45,7 +45,7 @@ def grow(kind, seed):
             y = min(y + r * g.uniform(.7, .95), top) if top - y > .35 * r else top + 1e-6
     # heads: the crown of a swell that still climbs throws smaller ones, those once more; a flank that has stopped rising throws hardly any
     level = balls[:]
-    for gen, (num, lo, hi, least) in enumerate([(10, .40, .66, .026), (7, .38, .60, .014)]):
+    for gen, (num, lo, hi, least) in enumerate([(12, .38, .62, .022), (8, .38, .58, .012)]):
         nxt = []
         for (x, y, z, r, _, rise) in level:
             for _i in range(num):
@@ -102,7 +102,7 @@ def body(kind, seed):
     X = (np.arange(N, dtype=np.float32) + .5) / N - .5; Y = (np.arange(NY, dtype=np.float32) + .5) / NY * hy
     # soft unions, one for each size: swells melt into one another, heads keep their crease
     zz, yy, xx = np.meshgrid(X, Y, X, indexing="ij"); part = []
-    for gen, K in ([(None, 170.0)] if kind == "fractus" else [(0, 60.0), (1, 130.0), (2, 190.0)]):
+    for gen, K in ([(None, 170.0)] if kind == "fractus" else [(0, 60.0), (1, 170.0), (2, 260.0)]):
         acc = np.zeros(xx.shape, np.float32)
         for x, y, z, r, _ in (b if gen is None else b[b[:, 4] == gen]):
             m = r + .14
@@ -112,7 +112,7 @@ def body(kind, seed):
             acc[sl] += np.exp(-K * (np.sqrt((xx[sl] - x) ** 2 + (yy[sl] - y) ** 2 + (zz[sl] - z) ** 2) - r))
         part.append(np.log(np.maximum(acc, np.exp(-K * RANGE))) / K)
     f = part[0]                                                            # > 0 inside
-    for q in part[1:]: f = np.logaddexp(f * 170, q * 170) / 170
+    for q in part[1:]: f = np.logaddexp(f * 220, q * 220) / 220
     base = yy - .055                                                       # the condensation level, with a soft lip
     f = -np.logaddexp(-f * 60, -base * 60) / 60
     q = np.clip(f / RANGE * 127 + 128, 0, 255).astype(np.uint8)
