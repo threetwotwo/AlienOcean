@@ -1,4 +1,4 @@
-## Far life 0.3.0 (ecosystem thread, 24 Dec 2026): groups of one kind of fish that are always somewhere in the distance (sandboxes/grey_far/PASS.md). A GameRoot plug.
+## Far life 0.4.0 (ecosystem thread, 24 Dec 2026; colours of the visible skin alone 28 Dec): groups of one kind of fish that are always somewhere in the distance (sandboxes/grey_far/PASS.md). A GameRoot plug.
 ## Each group swims one closed round over the ground; each fish keeps its own place in it. When she comes near, the whole group turns and leaves along its round. The script moves a group, not a
 ## fish: where each is comes from fish/far_fish.gdshader (0.1.0 placed 300 fish of 130 to 316 triangles from here: in a picture that was three thin clumps, and 1,000 would have cost 1 ms).
 ## Their body is made here from the export's own last level: outline, width and colours of four rings and a tail, about 31 triangles. No shadow, not in the water's mirror, no faces.
@@ -12,15 +12,15 @@ const SHADER := preload("res://fish/far_fish.gdshader")
 const N := 192                     # points on a round
 const FREE := 1.5                  # m: a ball this big must fit at every point of a round
 const TOP := 1.5                   # m under the sea's still level: no higher
-const SHY := Vector2(6.0, 19.0)    # m, and m more for each metre of its length: nearer than this to her and they leave (a damselfish 9 m, a trevally 16)
-const FLEE := 4.5                  # m/s: ... at up to this
+const SHY := Vector2(6.4, 19.0)    # m, and m more for each metre of its length: nearer than this to her and they leave (a damselfish 9 m, a trevally 16; a record's own "shy", m, wins)
+const FLEE := 4.5                  # m/s: ... at up to this, if she rushes; a calm swimmer they only keep ahead of
 const SEEN := 60.0                 # m: farther off the water has taken them
 const TURN_S := 0.9                # s one fish takes to turn about (as in the shader)
 static var ON := true              # the switch (shadow_levers.gd "far_life")
 
 class Group:
 	extends RefCounted
-	var rec: Dictionary; var pts := PackedVector3Array(); var step := 0.1; var length := 0.0; var n := 0; var bl := 0.1; var shy := 10.0; var row := 0
+	var rec: Dictionary; var pts := PackedVector3Array(); var step := 0.1; var length := 0.0; var n := 0; var bl := 0.1; var shy := 10.0; var out_m := 0.0; var row := 0
 	var lag := PackedFloat32Array(); var side := PackedFloat32Array(); var up := PackedFloat32Array(); var ph := PackedFloat32Array()
 	var s := 0.0; var v := 0.0; var way := 1.0; var cruise := 0.5; var beat := 0.0; var since := 9.0; var node: MultiMeshInstance3D; var tris := 0
 	var swim := {}; var src := AABB(); var mid := Vector3.ZERO; var radius := 1.0; var near := 1e6; var out := true
@@ -46,40 +46,61 @@ func _dress(g: Group, bodies: Dictionary) -> void:
 		var a := CreatureMesh.load_species(id)
 		if a.is_empty(): push_warning("FarLife: no body for " + String(g.rec.species)); return
 		var m := ShaderMaterial.new(); m.shader = SHADER; bodies[id] = {"mesh": body(a.meshes[2]), "swim": a.swim, "bl_m": a.bl_m, "box": a.meshes[2].get_aabb()}; bodies[id].mesh.surface_set_material(0, m); _mats.append(m)
-	var b: Dictionary = bodies[id]; g.n = int(g.rec.n); g.swim = b.swim; g.src = b.box; g.bl = float(g.rec.get("body_m", b.bl_m)); g.cruise = float(g.rec.get("speed", 0.5)); g.shy = SHY.x + SHY.y * g.bl
+	var b: Dictionary = bodies[id]; g.n = int(g.rec.n); g.swim = b.swim; g.src = b.box; g.bl = float(g.rec.get("body_m", b.bl_m)); g.cruise = float(g.rec.get("speed", 0.5)); g.out_m = 0.6 * float(g.rec.get("wide", 1.2)); g.shy = float(g.rec.get("shy", SHY.x + SHY.y * g.bl))
 	g.tris = b.mesh.surface_get_array_index_len(0) / 3; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = b.mesh; mm.instance_count = g.n
 	g.node = MultiMeshInstance3D.new(); g.node.multimesh = mm; g.node.top_level = true; g.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.node.visible = false
 	g.node.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); add_child(g.node)      # her eye alone sees it: not the mirror, not the shade map
 	var r := RandomNumberGenerator.new(); r.seed = int(g.rec.get("seed", 1)) * 31 + int(100.0 * float(g.rec.get("start", 0.0))); var long := float(g.rec.get("long", 5.0)); var wide := float(g.rec.get("wide", 1.2))
 	for i in g.n:
-		var u := clampf(0.5 + 0.23 * r.randfn(), 0.0, 1.0); var a := r.randf() * TAU; var q := wide * sqrt(r.randf()) * (0.35 + 0.65 * sin(PI * u))      # a spindle: thickest in the middle
+		var u := 0.0; var a := 0.0; var q := 0.0
+		for tries in 12:                            # nobody swims behind another, seen from the side: a length ahead or half a length up, or a small group is one lump and a few strays
+			u = clampf(0.5 + 0.23 * r.randfn(), 0.0, 1.0); a = r.randf() * TAU; q = wide * sqrt(r.randf()) * (0.35 + 0.65 * sin(PI * u))      # a spindle: thickest in the middle
+			var free := true
+			for k in i: if absf(g.lag[k] - u * long) < 1.1 * g.bl and absf(g.up[k] - sin(a) * q * 0.6) < 0.5 * g.bl: free = false; break
+			if free: break
 		g.lag.append(u * long); g.side.append(cos(a) * q); g.up.append(sin(a) * q * 0.6); g.ph.append(r.randf() * TAU)
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * g.bl * r.randf_range(0.86, 1.12)), Vector3.ZERO)); mm.set_instance_custom_data(i, Color(g.lag[i], g.side[i], g.up[i], g.ph[i]))
 	g.radius = long * 0.5 + wide + g.bl
 
+## Blue stripes on yellow mix to brown: a corner keeps the hue and the brightness of the mix, but as strong a colour as the paint it is mixed from.
+static var KEEP := true
+static func _light(c: Vector3) -> float: return c.dot(Vector3(0.2126, 0.7152, 0.0722))
+static func _strength(c: Vector3) -> float: return (c - Vector3.ONE * _light(c)).length()
+static func _strengthen(c: Vector3, want: float) -> Vector3:
+	var l := _light(c); var d := c - Vector3.ONE * l; var k := clampf(want / maxf(d.length(), 1e-5), 1.0, 3.0); var low := minf(d.x, minf(d.y, d.z))
+	return Vector3.ONE * l + d * (minf(k, l / -low) if low < 0.0 else k)
+
 ## A fish of four rings, a nose and a tail fin, out of an export's mesh (nose to +x, one body length): as high and as wide as it is there, half of its fins' height with it, in the colours it wears there.
 const RINGS := [0.36, 0.12, -0.16, -0.42]
 static func body(m: Mesh) -> ArrayMesh:
-	var big := 0; var all := []; var cuts := []; var v := PackedVector3Array(); var col := PackedColorArray()
+	var big := 0; var all := []; var cuts := []; var paint := []; var v := PackedVector3Array(); var col := PackedColorArray()
 	for k in m.get_surface_count(): if m.surface_get_array_index_len(k) > m.surface_get_array_index_len(big): big = k
 	for k in m.get_surface_count():
 		var q: ShaderMaterial = m.surface_get_material(k); var a := m.surface_get_arrays(k); var tx = q.get_shader_parameter("albedo_tex"); var im: Image = null
 		if tx is Texture2D: im = tx.get_image()
 		if im != null: im = im.duplicate(); if im.is_compressed(): im.decompress()
-		if im != null: im.resize(64, 64, Image.INTERPOLATE_TRILINEAR)
 		var flat = q.get_shader_parameter("albedo"); var base := Color(flat) if flat is Color else Color.WHITE
-		for i in a[Mesh.ARRAY_VERTEX].size():
-			var c := base
-			if im != null: var uv: Vector2 = a[Mesh.ARRAY_TEX_UV][i]; c = im.get_pixel(int(fposmod(uv.x, 1.0) * 63.99), int(fposmod(uv.y, 1.0) * 63.99)) * base
-			all.append([a[Mesh.ARRAY_VERTEX][i], c, k == big])
+		for i in a[Mesh.ARRAY_VERTEX].size(): all.append([a[Mesh.ARRAY_VERTEX][i], null, k == big])
 		var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var uvs: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		for i in range(0, t.size(), 3):             # the paint, felt over each face by its size. The dark lining of the mouth and the gill slit wears one single point of the map: it is not to be seen from out here
+			var p := [0, 1, 2].map(func(j): return a[Mesh.ARRAY_VERTEX][t[i + j]]); var size: float = (p[1] - p[0]).cross(p[2] - p[0]).length()
+			if im == null or uvs.is_empty(): paint.append([(p[0] + p[1] + p[2]) / 3.0, base, size * (1.0 if k == big else 0.4)]); continue
+			var q2 := [0, 1, 2].map(func(j): return uvs[t[i + j]])
+			if absf((q2[1] - q2[0]).cross(q2[2] - q2[0])) < 1e-7: continue
+			var m2 := clampi(ceili(sqrt(size / 0.0015)), 1, 6); var part := size / (m2 * m2) * (1.0 if k == big else 0.4)      # large faces at more places, or a thin stripe is met or missed by luck
+			for x2 in m2: for y2 in range(0, 2 * (m2 - x2) - 1):
+				var odd := y2 % 2; var u2 := (x2 + (1.0 + odd) / 3.0) / m2; var v2 := (y2 / 2 + (1.0 + odd) / 3.0) / m2; var o2 := 1.0 - u2 - v2
+				var uv: Vector2 = q2[0] * o2 + q2[1] * u2 + q2[2] * v2; var c := im.get_pixel(int(fposmod(uv.x, 1.0) * (im.get_width() - 0.01)), int(fposmod(uv.y, 1.0) * (im.get_height() - 0.01))) * base
+				paint.append([p[0] * o2 + p[1] * u2 + p[2] * v2, c, part * clampf(c.a, 0.0, 1.0)])
 		for i in range(0, t.size(), 3): for j in 3: cuts.append([a[Mesh.ARRAY_VERTEX][t[i + j]], a[Mesh.ARRAY_VERTEX][t[i + (j + 1) % 3]], k == big])
 	var hue := func(at: Vector3, near: float) -> Color:
-		var sum := Vector3.ZERO; var w := 0.0
-		for e in all: var d: Vector3 = (e[0] - at) * Vector3(1.0, 1.0, 1.5); var k := exp(-d.length_squared() / (near * near)) * (1.0 if e[2] else 0.4) * clampf(e[1].a, 0.0, 1.0); var c: Color = e[1].srgb_to_linear(); sum += Vector3(c.r, c.g, c.b) * k; w += k
-		sum /= maxf(w, 1e-6); return Color(sum.x, sum.y, sum.z)
+		var sum := Vector3.ZERO; var w := 0.0; var strong := 0.0
+		for e in paint: var d: Vector3 = (e[0] - at) * Vector3(1.0, 1.0, 1.5); var k: float = exp(-d.length_squared() / (near * near)) * e[2]; var c: Color = e[1].srgb_to_linear(); sum += Vector3(c.r, c.g, c.b) * k; w += k; strong += _strength(Vector3(c.r, c.g, c.b)) * k
+		sum /= maxf(w, 1e-12); if KEEP: sum = _strengthen(sum, strong / maxf(w, 1e-12))
+		return Color(sum.x, sum.y, sum.z)
 	var nrm := PackedVector3Array(); var ix := PackedInt32Array()
-	var put := func(p: Vector3, n: Vector3, c: Vector3) -> void: v.append(p); nrm.append(n.normalized()); col.append(hue.call(c, 0.09))
+	var put := func(p: Vector3, n: Vector3, c: Vector3) -> void: v.append(p); nrm.append(n.normalized()); col.append(hue.call(c, 0.06))
 	var nose := Vector3(0.5, 0, 0)
 	for e in all: if e[2] and e[0].x > nose.x - 0.004: nose = Vector3(maxf(nose.x, e[0].x), e[0].y, 0.0)
 	put.call(nose, Vector3(1, 0, 0), nose)
@@ -158,13 +179,13 @@ func plug_tick(dt: float, services) -> void:   # services null: a stage with nob
 	if services != null: _lux = float(services.world_root.state.get("total", 1e4))
 	for g: Group in groups:
 		var half := 0.5 * float(g.rec.get("long", 5.0)); g.mid = _at(g, g.s - half); var want := g.cruise; g.near = 1e6
-		if _her != null: for q in 3: g.near = minf(g.near, (_at(g, g.s - half * q) as Vector3).distance_to(_her))
+		if _her != null: for q in 3: g.near = minf(g.near, (_at(g, g.s - half * q) as Vector3).distance_to(_her) - g.out_m)      # to the outside of the group, not to its middle line
 		if g.near < g.shy and _her != null:
 			var ahead := 1e6; var back := 1e6; var h: Vector3 = _her + _her_v * 1.5      # off along its round, whichever way leads from where she is going
 			for q in 3: ahead = minf(ahead, _at(g, g.s - half * q + 9.0 * g.way).distance_to(h)); back = minf(back, _at(g, g.s - half * q - 9.0 * g.way).distance_to(h))
 			if back > ahead + 1.5 and g.since > TURN_S + 0.5: g.way = -g.way; g.since = 0.0
-			want = lerpf(FLEE, g.cruise, smoothstep(0.6, 1.0, g.near / g.shy))
-		g.v = move_toward(g.v, g.way * want, dt * (4.5 if want > g.cruise * 1.2 else 0.5))
+			want = lerpf(lerpf(FLEE, clampf(1.0 + 1.5 * _her_v.length(), 1.2, FLEE), smoothstep(0.5, 0.7, g.near / g.shy)), g.cruise, smoothstep(0.6, 1.0, g.near / g.shy))
+		g.v = move_toward(g.v, g.way * want, dt * (4.5 if want > absf(g.v) and want > g.cruise * 1.2 else 0.5))
 		g.s = fposmod(g.s + g.v * dt, g.length); g.since = minf(g.since + dt, 9.0)
 
 ## By night the day's fish are at rest in the reef: a group goes, or is back, only while nobody can see it.

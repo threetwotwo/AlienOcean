@@ -300,6 +300,7 @@ func _solids() -> Array:
 	var g := skel.global_transform; var at := func(b: String, r: Vector3) -> Vector3: return g * (_pose(b) * ((rest[b] as Transform3D).affine_inverse() * r))
 	var out := [[at.call("neck_upper", Vector3(0, 1.225, -0.004)), at.call("head", Vector3(0, 1.330, 0.000)), 0.060], [at.call("neck_lower", Vector3(0, 1.185, 0.0)), at.call("neck_lower", Vector3(0, 1.232, 0.0)), 0.089],
 		[at.call("spine_03", Vector3(-0.130, 1.150, 0.0)), at.call("spine_03", Vector3(0.130, 1.150, 0.0)), 0.077], [at.call("spine_03", Vector3(-0.080, 1.065, 0.044)), at.call("spine_03", Vector3(0.080, 1.065, 0.044)), 0.088],
+		[at.call("spine_03", Vector3(-0.013, 1.124, 0.075)), at.call("spine_03", Vector3(0.013, 1.124, 0.075)), 0.044],      # her back rises to the collar there
 		[at.call("spine_02", Vector3(-0.045, 0.885, 0.108)), at.call("spine_02", Vector3(0.045, 0.885, 0.108)), 0.096]]
 	for s in ["_l", "_r"]:      # her sleeves
 		var a: Vector3 = g * _pose("upperarm" + s).origin; var e: Vector3 = g * _pose("lowerarm" + s).origin; var h: Vector3 = g * _pose("hand" + s).origin

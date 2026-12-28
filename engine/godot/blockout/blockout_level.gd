@@ -185,6 +185,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 	for q in rec.get("duo", []):                 # two small walkers that share a hollow (blockout_duo.gd)
 		var n = load("res://blockout/blockout_duo.gd").new(); n.setup(q, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
 	if AtlasPlugS.wanted(rec): var n := AtlasPlugS.new(); parent.add_child(n); out.plugs.append(n)      # Atlas keeps her company here
+	for q in rec.get("hang", []):                # a cloud of small fish in the shade under a roof (blockout_hang.gd)
+		var n = load("res://blockout/blockout_hang.gd").new(); n.setup(q, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("far_life"):                      # groups of fish that are always somewhere in the distance (adapters/godot/far_life.gd)
