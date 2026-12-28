@@ -1789,8 +1789,9 @@ const BR_LOCK_SWITCH := 0.04      # turns: a new count of strokes a breath (kick
 const BR_EXT := 0.050             # rad: rib cage extension at a full resting inhale, any orientation (spine r1: critique r5 asks 3-5 deg of spine flex; it was 0.010 standing, 0.006 prone, a plank between living hands and head; now 2.7-3.0 deg, sternum 6 mm)
 const BR_EXT_WAVE := 0.006        # rad: the same while the kick's wave runs through her trunk (the prone extension the wave's sizes were authored on, see _breath_body)
 const BR_LIFT := 0.0020           # m: chest lift along its up, standing (prone 0.0010)
+const BR_LIFT_K := 2.5            # (28 Dec 2026) ... x that on her own body: 5 mm, and her head rides on it
 const BR_SHRUG := 0.0030          # m: shoulder rise through the clavicles, standing (prone 0.0018)
-const BR_SHRUG_K := Vector2(3.0, 4.0)      # (28 Dec 2026) ... as she is seen: x that at rest, after hard work. A person's shoulders rise 5 to 10 mm with a quiet breath and 2 to 3 cm when out of breath; 3 mm nobody saw
+const BR_SHRUG_K := Vector2(5.2, 4.2)      # (28 Dec 2026) ... as she is seen: x that at rest, after hard work. A person's shoulders rise 5 to 10 mm with a quiet breath and 2 to 3 cm when out of breath; 3 mm nobody saw
 const BR_OPEN := Vector3(0.012, 0.0, 0.028)   # chest scale (x across, z front to back) at a full resting inhale
 const BR_BELLY := 0.020           # spine_01 front-to-back fill at rest (eases to 0.6 x at full exertion)
 const BR_PIVOT := Vector3(0.0, 0.0, 0.0)   # spine_03 local: the rib cage's breathing turn is about here (its base)
@@ -1951,7 +1952,7 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	# wave in it) the breath bends it that little and fills the ribs instead (lift, breath_scale). The float, the rest
 	# and the land keep spine r1's extension. Slow swing 2.0 -> 0.3 deg
 	ext = lerpf(ext, BR_EXT_WAVE * es, _sw_wave_w)
-	var lift := cy * (lerpf(0.0010, BR_LIFT, up_w) * es)
+	var lift := cy * (lerpf(0.0010, BR_LIFT * (BR_LIFT_K if _beats() else 1.0), up_w) * es)
 	var sternum_l := Vector3(0.0, 0.032, -0.080)                      # spine_03 local: the front of the chest
 	var st0: Vector3 = c * sternum_l
 	# upper body: extend about spine_02 (the top tilts back, the sternum rises), lift along the chest's up
@@ -2016,7 +2017,7 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	skel["breath_scale"] = sc
 	var c1: Transform3D = skel["spine_03"]
 	var st1: Vector3 = c1 * (sternum_l * sc.spine_03)
-	lungs = Vector2(brain.eval_asymmetric_breath(float(brain_out.breathPhase) - LUNGS_WAVE.x), brain.eval_asymmetric_breath(float(brain_out.breathPhase) + LUNGS_WAVE.y)) * lerpf(depth, 1.0, 0.25) if _beats() else Vector2.ZERO
+	lungs = Vector2(brain.eval_asymmetric_breath(float(brain_out.breathPhase) - LUNGS_WAVE.x), brain.eval_asymmetric_breath(float(brain_out.breathPhase) + LUNGS_WAVE.y)) * lerpf(depth, 1.0, 0.40) if _beats() else Vector2.ZERO
 	breath_dbg = {"sternum": st1 - st0, "depth": depth, "signal": e, "up_w": up_w, "ext": ext, "shrug": shrug}
 # ============================================================== breath master clock (END)
 
