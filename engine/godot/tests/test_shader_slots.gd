@@ -42,7 +42,7 @@ func _made(n: int) -> String:
 	for i in n: d += "varying float a%d;\n" % i; w += "a%d = 1.0; " % i; r += "ALBEDO.r += a%d; " % i
 	return "shader_type spatial;\n%svoid vertex() { %s }\nvoid fragment() { %s }\n" % [d, w, r]
 
-const MADE := {"res://look/seabed_surface.gdshader": ["#define CORAL_FAR\n"], "res://look/underwater_view.gdshader": ["#define HAZE_BELOW\n#define HAZE_SHALLOW\n#define PLACE_OPEN\n#define HAZE_BALL\n"], "res://look/ground_surface.gdshader": ["#define WS_SAND_ONLY\n#define WS_IN_BAKE\n"]}
+const MADE := {"res://look/seabed_surface.gdshader": ["#define CORAL_FAR\n"], "res://look/underwater_view.gdshader": ["#define HAZE_BELOW\n#define HAZE_SHALLOW\n#define PLACE_OPEN\n#define HAZE_BALL\n"], "res://look/ground_surface.gdshader": ["#define WS_SAND_ONLY\n#define WS_IN_BAKE\n"], "res://look/rock_surface.gdshader": ["#define CRUST\n", "#define WIDE_HOLES\n"]}
 func _run() -> void:
 	OS.add_logger(ear); box.mesh = BoxMesh.new(); root.add_child(box); var all := []; _list("res://", all); var n := 0; var over := []; var broken := []
 	var texts := []      # and what the game makes of them by a define
@@ -50,6 +50,7 @@ func _run() -> void:
 		for d in [""] + MADE.get(p, []): texts.append([p.get_file() + (" with " + d.strip_edges().replace("#define ", "").replace("\n", " ") if d != "" else ""), (load(p) as Shader).code.replace("shader_type spatial;\n", "shader_type spatial;\n" + d) if d != "" else (load(p) as Shader).code])
 	for t in texts:
 		var p: String = t[0]; var code: String = t[1]
+		for q in RegEx.create_from_string("#include \"(res://[^\"]+)\"").search_all(code): var part := FileAccess.get_file_as_string(q.get_string(1)); if _opened("vertex").search(part): code = code.replace(q.get_string(), part)      # (two shaders may share where their points lie)
 		if not RegEx.create_from_string("shader_type\\s+spatial").search(code): continue
 		var x := _one_more(code); if x == "": continue
 		n += 1

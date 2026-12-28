@@ -120,6 +120,8 @@ suite coral_far $XVFB "$G" --path . --rendering-driver vulkan --script res://tes
 suite coral_far_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL CF1"' _ $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_coral_far.gd -- --fault
 # a close fish wears the maps made for it, not the school's under the same name (28 Dec: the inside of an open mouth came out black)
 suite near_maps "$G" --headless --path . --script res://tests/test_near_maps.gd
+# the crust of a coral on a rock lies at the foot of the coral that stands there (28 Dec: whoever grows a tree anew makes the crust's picture anew)
+suite crust "$G" --headless --path . --script res://tests/test_crust.gd
 suite shader_slots $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_shader_slots.gd
 suite film_room $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_film_room.gd
 # no picture fills the hand-over buffer of Godot's Mac renderer (27 Dec: the garden's first one did, and the game died there, on a Mac alone)

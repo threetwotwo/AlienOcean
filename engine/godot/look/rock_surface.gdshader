@@ -99,6 +99,14 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 #include "res://look/sediment_skirt.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
+#ifdef CRUST      // what grows on this rock runs out over it: a program of its own (blockout_level.gd _crust), so no other rock carries it
+#include "res://look/coral_tree_noise.gdshaderinc"
+#include "res://look/crust.gdshaderinc"
+uniform float glow_nits = 0.0;    // the crust's own light at night, as of the corals it belongs to (adapters/godot/coral_forest.gd)
+#define IS_CORAL (water_fill_ao > 0.5 && v_gap.x > 1.5)      // (v_gap 2: fragment() says that this is crust, and light() lights it as the coral's own skin)
+#else
+#define IS_CORAL false
+#endif
 varying vec3 wpos;
 varying vec3 wnorm;
 varying vec3 opos;
@@ -208,7 +216,7 @@ void fragment() {
 		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 		NORMAL = normalize(abs(det) * NORMAL - grad);
 	}
-	vec3 wn = wnorm; float wide_ao = 1.0;
+	vec3 wn = wnorm; float wide_ao = 1.0, grit = 1.0;
 	if (wide_k > 0.0) {
 		vec3 n0 = normalize(onorm); vec3 w = pow(abs(n0), vec3(wide_one)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile, F = P / wide_top_soft, S = T / mix(1.0, wide_top_soft, wide_top_own * smoothstep(0.3, 0.7, n0.y));
 #ifdef WIDE_HOLES      // the tile's pits as real holes: the line of sight goes down into them to their own floor, so the near lip hides the foot and the far wall shows (blockout_level "holes"; its wide_c keeps in alpha how high the stone stands)
@@ -225,7 +233,7 @@ void fragment() {
 		vec4 c = w.x * textureGrad(wide_c, q.zy / T, gx.zy / S, gy.zy / S) + w.z * textureGrad(wide_c, q.xy / T + 0.37, gx.xy / S, gy.xy / S) + w.y * (wide_top_own > 0.5 ? textureGrad(wide_c, q.xz / P, gx.xz / F, gy.xz / F) : vec4(vec3(pow(textureGrad(wide_top, q.xz / P, gx.xz / P, gy.xz / P).r / 0.5, 2.2) * 0.5), 1.0));
 		vec2 a = textureGrad(wide_n, q.zy / T, gx.zy / S, gy.zy / S).xy * 2.0 - 1.0, b = textureGrad(wide_n, q.xy / T + 0.37, gx.xy / S, gy.xy / S).xy * 2.0 - 1.0;
 		vec2 u = wide_top_own > 0.5 ? textureGrad(wide_n, q.xz / P, gx.xz / F, gy.xz / F).xy * 2.0 - 1.0 : vec2(0.0);
-		wn = normalize(mat3(MODEL_MATRIX) * (n0 + wide_bump * (w.x * vec3(0.0, a.y, a.x) + w.z * vec3(b.x, b.y, 0.0) + w.y * vec3(u.x, 0.0, -u.y)))); alb *= mix(vec3(0.5), c.rgb, wide_pits) * wide_paint; alb = max(mix(vec3(dot(alb, vec3(0.3, 0.55, 0.15))), alb, hue_k), vec3(0.01)); wide_ao = mix(1.0, c.a, wide_pits); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+		wn = normalize(mat3(MODEL_MATRIX) * (n0 + wide_bump * (w.x * vec3(0.0, a.y, a.x) + w.z * vec3(b.x, b.y, 0.0) + w.y * vec3(u.x, 0.0, -u.y)))); alb *= mix(vec3(0.5), c.rgb, wide_pits) * wide_paint; grit = 2.0 * dot(c.rgb, vec3(0.3, 0.55, 0.15)); alb = max(mix(vec3(dot(alb, vec3(0.3, 0.55, 0.15))), alb, hue_k), vec3(0.01)); wide_ao = mix(1.0, c.a, wide_pits); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 #ifdef WIDE_HOLES
 		wide_ao = 1.0;      // (its alpha is a height; what a hole sees of the light is in its paint)
 #endif
@@ -236,6 +244,24 @@ void fragment() {
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
 	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
+#ifdef CRUST
+	float grown = 0.0;
+	if (crust_k > 0.0) {      // what grows on this rock runs out over it (look/crust.gdshaderinc), in the paint, the warts and the light of look/giant_coral.gdshaderinc
+		float px = 2.0 * d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); vec3 gn = normalize(wnorm); Crust c = crust_here(wpos, gn, 0.7 * px, wide_ao);
+		if (c.line > 0.0) {
+			grown = c.on; vec3 stain = crust_tone(c.paint, 0.45); c.paint = crust_tone(c.paint, mix(0.42, 0.8 * CRUST_LINE, clamp(c.in_m / 0.05, 0.0, 1.0))); vec3 film = stain * dot(alb, vec3(0.3, 0.55, 0.15)) / max(dot(stain, vec3(0.3, 0.55, 0.15)), 0.02); alb = mix(alb, film, (1.0 - grown) * 0.40 * c.film); alb *= 1.0 - 0.32 * (1.0 - grown) * exp(min(c.in_m, 0.0) / 0.022) * clamp(0.03 / px, 0.0, 1.0); float thick = grown * (1.0 - exp(-max(c.in_m, 0.0) / 0.035)); wn = normalize(mix(wn, gn, 0.55 * thick) + c.lean);      // before the crust a film of its colour on the bare stone, in patches; it ends nowhere in one line
+			if (grown > 0.0) {
+				float wart = 1.0 - smoothstep(0.25, 0.7, px / 0.022), bead = 1.0 - smoothstep(0.20, 0.55, px / 0.009); vec3 pale = mix(c.paint, dot(c.paint, vec3(0.3, 0.5, 0.2)) * 0.5 + vec3(0.55, 0.44, 0.374), 0.5), flesh = c.paint * 0.80 * (1.0 + 0.3 * (ct_noise(wpos * 3.4).x - 0.5)) * mix(clamp(grit, 0.45, 1.5), 1.0, 0.65 * thick); flesh = mix(flesh, film, 0.55 * (1.0 - thick / max(grown, 0.01)));      // thin at its edge: the stone's grain and pits show through it
+				vec4 q = warts(wpos, 0.034, 0.95); wn = normalize(wn - (q.yzw - gn * dot(q.yzw, gn)) * 0.17 * wart * grown); flesh *= 1.0 + wart * (0.30 * q.x - 0.12);
+				if (bead > 0.0) { q = warts(wpos + 3.7, 0.0135, 0.8); wn = normalize(wn - (q.yzw - gn * dot(q.yzw, gn)) * 0.3 * bead * grown); flesh *= 1.0 + bead * (0.85 * smoothstep(0.0, 0.5, q.x) - 0.42 - 0.55 * smoothstep(0.86, 0.97, q.x)); }
+				float many = 0.50 * thick * smoothstep(0.40, 0.90, c.line), R = 0.35 * 0.044, seen = 1.0 - smoothstep(0.30, 0.90, px / R), ring = 0.0; vec3 A = normalize(cross(gn, abs(gn.y) < 0.8 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), B = cross(gn, A); vec4 f = vec4(0.0); if (seen > 0.0 && many > 0.0) f = open_polyps(wpos, gn, A, B, many, 0.044, ring);
+				flesh *= 1.0 - 0.45 * ring * seen * (1.0 - f.x); flesh = mix(flesh, pale, mix(0.26 * many, f.x, seen)); flesh *= 1.0 - 0.55 * f.y * seen; wn = normalize(wn + (A * f.z + B * f.w) * 0.65 * seen);      // the flowers thin out over it
+				flesh = mix(flesh, pale, 0.08 * smoothstep(0.40, 0.70, ct_noise(wpos * 9.0 + 1.0).x) * exp(-max(c.in_m, 0.0) / 0.020) * clamp(0.012 / px, 0.0, 1.0)); float nv = clamp(dot(gn, normalize(CAMERA_POSITION_WORLD - wpos)), 0.3, 1.0); flesh = mix(flesh, mix(c.paint, pale, 0.45) * 1.05, 0.55 * (1.0 - exp(-(1.0 - exp(-0.1 / (nv * nv * nv))) / 0.55))); alb = mix(alb, flesh, grown); wide_ao = mix(wide_ao, 1.0, 0.8 * grown);      // (its growing edge is the palest; over all of it the coat of fine hairs, as on the wood)
+			}
+			NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+		}
+	}
+#endif
 	float df = 0.0; vec3 lies = vec3(0.0, 1.0, 0.0), rc = texture(bake_rc, UV).rgb;
 	if (raw > 0.0) alb = mix(alb, dust_c * vec3(0.56, 0.49, 0.40) * (0.70 + 0.60 * made.g) * (0.55 + 0.45 * smoothstep(0.1, 0.6, open0)), raw);      // reef sand is this rock ground down, so a fresh break has the sand's colour, half as light (at .72 a break in the sun was a white blob) and warmer (greyed, the stones no longer belonged to the brown rock beside them), bare of all that settles on old rock
 	if (use_rc > 0.5 && sand_at.w > 0.0) { vec3 g = sand_here(wpos.xz); float own = length(dFdx(wpos)) / max(length(dFdx(opos)), 1e-7), band = min(blend_h, 0.10 * blend_own * own);      // (how big this very stone is drawn, and its band of sand; read off here, not handed over by the vertex: a Mac allows 31 values between the two and this program was full)
@@ -251,13 +277,24 @@ void fragment() {
 	if (wide_k > 0.5) SPECULAR = 0.05;   // stone against water mirrors a tenth of what stone in air does (index 1.5 to 1.33: 0.4 %, not 4 %); at Godot's 4 % the bright water lay on shaded stone as a navy film (24 Dec)
 	float aob = orm.r * mix(1.0, (reef_light_k.w < 0.0 ? 0.35 + 0.65 * COLOR.a : 1.0) * wide_ao, wide_k);      // a wall's paint carries in its alpha how much of the sky reaches it (tools/blockout/ledge_rock.py sky_seen); a place with its own light grid knows that already
 	float z = max(water_y - wpos.y, 0.0);
-	float up = w_up(wn);
+#ifdef CRUST      // (the light from all round falls on the crust's broad form, as on the coral's skin, and on every bump of the stone)
+	if (grown > 0.5) wn = normalize(wnorm);
+	float up = grown > 0.5 ? 0.5 + 0.5 * wn.y : w_up(wn), living = grown;
+#else
+	float up = w_up(wn), living = 0.0;
+#endif
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, wn.y);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
 		v_fr = w_fill_here(wpos, wn, z, up);
+#ifdef CRUST
+		if (grown > 0.0) EMISSION = grown * (1.6 * ct_pigment(w_fill_pigment(v_fr, z, up, 0.2), z, d) * ALBEDO * vec3(1.06, 0.72, 0.52) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) + glow_nits * ct_canopy(ALBEDO, wn.y) * screen_ao(SCREEN_UV));      // the coral's own light, as in look/giant_coral.gdshaderinc: by day what its pigment gives back, at night the canopy's
+#endif
 		AO = min(ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up), wide_k > 0.5 ? ao_reef(aob, v_fr, z, up) : aob);      // (a wall's painted openness and the light grid's count the same rock: the darker stands, never both)
-		v_fr *= ao_own(AO, ALBEDO, 0.0);
+		v_fr *= ao_own(AO, ALBEDO, living);
 		v_gap = reef_gap_dark > 0.0 ? sun_in(screen_ao(SCREEN_UV), vec2(0.25, 0.9), reef_gap_dark, ALBEDO, 1.0) : vec3(1.0);
+#ifdef CRUST
+		if (grown > 0.5) v_gap = vec3(2.0);
+#endif
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill_at(z, up) * aob;
@@ -270,14 +307,16 @@ void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0);
 	// style A (critic A11: rock tops "a flat grey-green lump", no net or warm light on them): up-facing faces of the dress pieces keep
 	// most of their net at distance and take a warm top light (v7c's lit sage tops); the floor (ground_surface) is unchanged
+	bool coral = IS_CORAL;
 	float ndl_r = dot(NORMAL, LIGHT);
-	float top_r = (water_style > 0.5 && water_style < 1.5) ? clamp((ndl_r - 0.15) / 0.5, 0.0, 1.0) : 0.0;
+	float top_r = (water_style > 0.5 && water_style < 1.5 && !coral) ? clamp((ndl_r - 0.15) / 0.5, 0.0, 1.0) : 0.0;
 	float far_r = caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz));
-	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r));
+	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, coral ? 1.0 : caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r));
 	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
-	if (LIGHT_IS_DIRECTIONAL && water_fill_ao > 0.5) sun_k *= v_gap;
+	if (coral) sun_k *= mix(water_lit_tint, vec3(1.0), sun_tint_k);      // the coral stands in the warm sun, the stone in the plain one: beside each other the crust was violet
+	else if (LIGHT_IS_DIRECTIONAL && water_fill_ao > 0.5) sun_k *= v_gap;
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * sun_att * LIGHT_COLOR / PI * sun_k / fr;
-	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += shade_water(sun_att, ndl_r, ALBEDO / fr, z, fr);
+	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0 && !coral) SPECULAR_LIGHT += shade_water(sun_att, ndl_r, ALBEDO / fr, z, fr);
 }
