@@ -134,7 +134,7 @@ void fragment() {
 		float cov = mix(sheet_cov, sheet_cov_far, smoothstep(sheet_far_m.x, sheet_far_m.y, length(wpos - CAMERA_POSITION_WORLD)));
 		if (ign >= cov) discard;
 	}
-	vec3 own_p = COLOR.rgb;
+	vec3 own_p = max(COLOR.rgb, vec3(0.0));      // (28 Dec: between two points whose paint is nought in a channel it can come out a hair below it, and a power of that is no number: one pixel, for one picture, and the glare round it made a white ball of it)
 	if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(max(own_p, vec3(0.0)), vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
 	ALBEDO = coral_tone(own_p, COLOR.a, v_tone.x, v_tone.y) * tier_tint;
 	if (life_k > 0.0) { bool lf_o = v_tone.x > 9.5 && v_tone.x < 10.5; ALBEDO = coral_life_paint(lf_o ? own_p : ALBEDO, lf_o ? v_tone.y : 1.0);

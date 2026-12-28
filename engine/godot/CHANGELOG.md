@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, film light thread): no white balls in the First Cave
+- What you will see: the soft white balls that stood in the First Cave for one picture at a time (blue hour, ships thread) are gone.
+- Root 1, the paint: a coral's vertex paint is nought in some channel at two points beside each other, and between them the card hands over a value a hair below nought. The living skin (`coral_life_paint`) takes a power of it: no number. `seabed_surface.gdshader` reads the paint from nought up now. No other material takes a power of its raw paint.
+- Root 2, the glare: `bloom.glsl` and `agx_post.glsl` did throw broken pixels away, but asked with isnan(), which a driver may answer with "never"; the clamp after it made the brightest light there is of the pixel. They read the number's bits now (also `sky_map.glsl`), and a broken pixel takes the colour round it. So no material can throw such a ball again.
+- Test: `test_look_film.gd` F7, one broken pixel moves nothing in the picture (35 of 255 with the old glare). No cost.
+
 ## 0.6.0-dev (29 Dec 2026, film light thread): no white scrap at the garden's sun, a cleaner blue hour
 - Seen end-on (within 13 degrees of the sun) a ray widens on its way down by the ripples a calm level leaves out of its drawn sea ("slick"): `"sun_ripple"`, `god_spread`. Root: a ray seen so was read as fine as the picture is, so in the calm garden it stood before the sun as a white scrap with a cut edge ("torn paper", two blind judges). Levels that draw all their waves are unchanged. No cost per pixel: a wider read of the same picture.
 - Blue hour under water: the sky's light has more green (1.5, .85, 1.9 for 1.9, .6, 1.9), so her suit stays orange and the yellow ship reads as dull gold where it turned salmon pink, and white things are less lilac. The purple corals and the blue water stay.
