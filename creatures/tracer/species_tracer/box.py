@@ -62,7 +62,8 @@ class Box:
     def __init__(self, edge, back, belly, face, collar, profiles, wide, turn, pout=None, stalk=None, soft=ROUND, join=JOIN, hollow=None):
         """edge: drawn(). back, belly: (from, to) x of the box's own back and belly. face, collar: points between their ends, from the top down: the box's front behind the pout, and its rear.
         profiles: [(x, rows), ...] sections read at these places (one is enough). wide: [[x, half-width], ...]. turn(P) -> (rx, ry): how far in from the outline at its points P the box is as wide
-        as its profile, along and up. pout(x, q, h) and stalk(x, q, h): half-width at q (-1 .. 1) of a section h high, 0 where there is none. hollow(x, y, u) -> 0 .. 1: share of the box left there."""
+        as its profile, along and up. pout(x, q, h) and stalk(x, q, h): half-width at q (-1 .. 1) of a section h high, 0 where there is none. hollow(x, y, u) -> 0 .. 1: share of the box left there.
+        join: over how much they grow into each other, one number or join(x) (small at the pout: its lips' ring stands off the face with a crease)."""
         self.yT, self.yB = (lambda x: np.interp(x, edge['x'], edge['top'])), (lambda x: np.interp(x, edge['x'], edge['bot'])); self.pout, self.stalk, self.hollow, self.join = pout, stalk, hollow, join
         on = lambda f, x: [x, float(f(x))]; line = lambda f, a, b: even(np.c_[np.linspace(a, b, 3000), f(np.linspace(a, b, 3000))], 2400)
         R = [line(self.yT, *back), line(self.yB, *belly), even(bow([on(self.yT, back[0])] + list(face) + [on(self.yB, belly[0])]), 700), even(bow([on(self.yT, back[1])] + list(collar) + [on(self.yB, belly[1])]), 700)]
@@ -86,16 +87,16 @@ class Box:
         b = self.box(x, np.clip((2 * y - lo - hi) / (hi - lo), -1, 1)); e = (1 - (1 - np.clip(u, 0, 1)) ** TURN_POWER) ** (1 / TURN_POWER)
         b = float(self.wide(x)) * np.clip(np.maximum(b, 1e-4) ** -4 + np.maximum(e, 1e-4) ** -4 - 1, 1, None) ** -0.25 * (b > 0) * (e > 0)      # the narrower of the two, rounded over (their product closed the roof as a tent)
         if self.hollow: b = b * self.hollow(x, y, u)
-        c, h = 0.5 * float(self.yT(x) + self.yB(x)), 0.5 * float(self.yT(x) - self.yB(x)); q = np.clip((y - c) / h, -1, 1); k = self.join
+        c, h = 0.5 * float(self.yT(x) + self.yB(x)), 0.5 * float(self.yT(x) - self.yB(x)); q = np.clip((y - c) / h, -1, 1); k = self.join(x) if callable(self.join) else self.join
         T = [b] + [np.asarray(f(x, q, h), float) for f in (self.pout, self.stalk) if f]
         return k * np.log(1 + sum(np.exp(v / k) - 1 for v in T))      # grown into each other; one body alone comes out as it is
 
     def cut(self, length, stations=STATIONS, span=None, tips=(0.030, 0.036)):
         """-> (sections for the record's outline.sections, the half-widths from above for the living file)"""
-        X = np.concatenate([np.arange(*s) for s in stations]); secs, wide = [], []; q = np.cos(np.linspace(np.pi, 0, 241))
+        X = np.unique(np.round(np.concatenate([np.arange(*s) for s in stations]), 5)); secs, wide = [], []; q = np.cos(np.linspace(np.pi, 0, 241))
         for x in X:
             lo, hi = float(self.yB(x)), float(self.yT(x)); w = self.field(x, 0.5 * (lo + hi) + 0.5 * (hi - lo) * q, span)
             w = (w ** 4 + (ROOM * np.sqrt(1 - q ** 2) * w.max()) ** 4) ** 0.25; w[[0, -1]] = 0; hw = float(w.max()); wide.append([float(x), hw])
             secs.append(dict(u=round(float(x) * length, 4), w=[[round(float(a), 5), round(float(b), 5)] for a, b in zip(q[::3], w[::3] / hw)]))
-        at = np.unique(np.round(np.r_[np.arange(0.010, 0.10, 0.008), np.arange(0.10, 0.34, 0.015), np.arange(0.34, 0.70, 0.05), np.arange(0.70, 0.97, 0.0125)], 4))
+        at = np.unique(np.round(np.r_[X[X < 0.010], np.arange(0.010, 0.10, 0.008), np.arange(0.10, 0.34, 0.015), np.arange(0.34, 0.70, 0.05), np.arange(0.70, 0.97, 0.0125)], 4))
         return secs, [[0, tips[0]]] + [[round(float(x), 4), round(float(np.interp(x, *np.array(wide).T)), 5)] for x in at] + [[1.0, tips[1]]]
