@@ -11,6 +11,14 @@ day the milestone was reached.
 - Judged blind three times: the new light won 13 of 18 comparisons; how well the views read went from 5.5 to 6.3 of 10. Burnt white stays under .01 % of the picture.
 - Still open: half way in is close to a tie; the sand near her is still the brightest thing.
 
+## The canyon wall has a way through (28 Dec, rock thread; Gary: "rubble system and holes might make it even better", "I meant like porous surface too if that fits this rock type", "Make sure it's not too noisy. Tasteful. Strong framing.")
+- What you will see: beside the dark gap a second, smaller opening at the foot of the canyon wall, with open sand leading up to it. The thin pillar next to it is eaten into pores; the rest of the wall stays calm and its outline is as it was. The three fallen blocks lie to the right, no longer across the way.
+- The way through is 2.3 m wide at its narrowest and about 10 m long. It is darker than the gap, so the gap still leads her.
+- HOW: `tools/blockout/wall_solid.py` HOLES, PORES, SHUT, BLOCKS. Pores keep out of fresh breaks and out of the opening's edge. `solid_NN_pore.f32` beside `solid_NN_fresh.f32` tells moss where porous stone is.
+- Tried and dropped: a square hole high up (a window in a house), evenly spread round holes (cheese), pores over the long ledge (an eye).
+- New tool, not used in the game yet: `tools/rock_cast/erode.py`, one erosion for any finished rock (break, wear, dissolve, scour), outline locked.
+- Checks: `tests/test_way_out.py` all pass; no open edges; 307,000 triangles (303,000 before). Not timed on the Mac.
+
 ## Her hands and fingers swim, in every direction (28 Dec, girl's body thread; Gary: "Her hands and fingers also need to do something when sculling. Right now they are limp", "More movement first", "Right direction. But also for all 6dof swimming too", "Feeling of graceful fingers, tactile", "almost as of they have a mind of their own")
 - What you will see: hanging in the water she lays her palms down on it, sweeps wide and tilts them to their way like a blade. Backing away she pushes the water off with both palms, opens wide and comes back edge on. Going sideways both hands sweep to the other side, one pulling in, one pushing out, and her legs cross like scissors. Up, down, ahead and in a turn her palms face the push. Her speed swells with every push, in all directions. Each finger moves by itself, a little after the others, and now and then one tries the water, the thumb rubs along two fingertips, or a wave runs through them. At jet speed her hands steer like small fins.
 - Before, she had one stroke for every way: backing away her arms lay still, going sideways she swam ahead with both arms while she slid to the side, at one flat speed, and both hands hung behind their wrists half closed.
