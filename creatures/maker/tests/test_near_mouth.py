@@ -272,3 +272,24 @@ def test_the_distance_to_a_line_is_the_plain_one():
         a, u = face.tube(P, C, R); i = d.argmin(1); j = np.arange(len(P)); far = a - d[j, i]; assert far.min() > -1e-12 and (k > 48 or (far.max() < 1e-12 and np.allclose(u, (i + t[j, i]) / (k - 1)))), k      # (a fine chain asks only the links by its two nearest ends)
     C = np.c_[0.01 * np.sin(np.linspace(0, 2, 12)), np.linspace(0.1, -0.1, 12)]; a, far, u = face.edge_side(P[:, :2], C); d = np.linalg.norm(P[:, None, :2] - C[None], axis=2)
     assert np.allclose(far, np.mean(np.maximum(d, 1e-6) ** -4.0, 1) ** -0.25) and (np.sign(a[np.abs(P[:, 0]) > 0.05]) == -np.sign(P[np.abs(P[:, 0]) > 0.05, 0])).all() and (np.abs(a) <= d.min(1) + 1e-12).all()
+
+
+def test_a_gill_slit_with_a_corner_in_it_still_gets_its_rolled_edge():
+    """a foxface's whole gill edge stayed flat, and its lining lay open, because one face of the skin has two of its sides on the slit (29 Dec)"""
+    V, faces, uv, tags, G = ring(); nv = len(V); m = 7; at = lambda i, j: nv + i * (m + 1) + j; hole = {(2, 2), (3, 2), (2, 3)}      # (a slit with an elbow: the skin's cell 3, 3 lies in it)
+    V = np.r_[V, [[5 + 0.1 * i, 0.1 * j, 0] for i in range(m + 1) for j in range(m + 1)]]
+    for i in range(m):
+        for j in range(m): f = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; faces.append(f); uv.append(V[f][:, :2] + 200.0); tags.append('gill' if (i, j) in hole else 'body')
+    W, F2, uv2, tags2, up, grid = NM.rows(faces, uv, tags, len(V)); P = W @ V; assert grid['flat'] == 0 and len(grid['covers']) == 1 and len(grid['covers'][0]) == NM.COVER_ROWS + 1
+    n = [np.cross(P[f], P[np.roll(f, -1)]).sum(0)[2] for f, t in zip(F2, tags2) if t == 'body']; assert min(n) > 0 and 0.5 * sum(n) == pytest.approx(0.01 * (m * m - 3))      # nothing torn, nothing folded, every bit of skin there once
+    assert all(np.allclose(np.asarray(u), P[f][:, :2] + 200.0) for f, u, t in zip(F2, uv2, tags2) if t == 'body')      # ... each with its own place on the map
+    odd = [list(f) for f in faces]; k = next(k for k, f in enumerate(odd) if f == [at(1, 2), at(2, 2), at(2, 3), at(1, 3)]); odd[k] = odd[k][:3]; u = list(uv); u[k] = u[k][:3]; assert NM.rows(odd, u, tags, len(V))[-1]['flat'] == 1      # planted: a slit it cannot roll is counted
+
+
+def test_what_lies_behind_a_hollow_cover_stays_behind_its_faces_not_only_its_points():
+    """a torn scrap of pale skin on a foxface's cheek: the points under the cover lay deep enough, the flat faces between them came through where it is hollow"""
+    g = np.linspace(-0.05, 0.05, 21); X, Y = np.meshgrid(g, g, indexing='ij'); front = np.stack([X, Y, 16 * X ** 2], -1).reshape(-1, 3); c = np.linspace(-0.02, 0.02, 3); X, Y = np.meshgrid(c, c, indexing='ij'); back = np.stack([X, Y, 16 * X ** 2 - 2 * near.BEHIND], -1).reshape(-1, 3)
+    quads = lambda n, o: np.array([[o + i * n + j, o + (i + 1) * n + j, o + (i + 1) * n + j + 1, o + i * n + j + 1] for i in range(n - 1) for j in range(n - 1)]); V = np.r_[front, back]; A, B = quads(21, 0), quads(3, len(front)); may = np.arange(len(V)) >= len(front)
+    out = lambda V_: max((V_[B[:, [a, b]]].mean(1) @ [0, 0, 1] - 16 * V_[B[:, [a, b]]].mean(1)[:, 0] ** 2).max() for a, b in ((0, 1), (1, 2), (2, 3), (3, 0), (0, 2)))
+    W = near._behind(V, B, A, may, np.array([[9.0, 0, 0]])); assert out(V) > near.BEHIND > 0 and out(W) < -0.5 * near.BEHIND and np.array_equal(W[~may], V[~may]) and np.abs(W - V).max() < 0.004
+    deep = V - may[:, None] * [0, 0, 0.004]; assert np.array_equal(near._behind(deep, B, A, may, np.array([[9.0, 0, 0]])), deep)      # what is deep enough stays

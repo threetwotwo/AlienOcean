@@ -31,6 +31,7 @@ ROUND = 0.015                      # DEFAULT (SL): the reach of `round about` th
 UNDER_COVER = 0.016                # DEFAULT (SL): ... and how far in under the cover the body's skin runs on: edge on edge, a hair of the lining showed past them from behind and below as a row of dots (23 Dec); at 0.009 a deep breath still drew it out from under the cover: a black cut down the clownfish's white band for four frames (27 Dec)
 UNDER_END = 0.6                    # DEFAULT: ... toward the slit's two ends never further than this share of the way to them
 UNDER_DEEP = 0.001                 # DEFAULT (SL): ... and lies this much deeper there.
+BEHIND = 0.0004                # DEFAULT (SL): ... and nowhere, between its points either, nearer to the cover's own faces than this; nor does the lining
 EDGE_FOOT = 0.006             # DEFAULT (SL): ... and so far before the cover's edge the body lies lower than the edge does
 UNDER_SHADE = 0.25                 # DEFAULT: ... and wears at most this much of a fold's shade: under the shut cover nobody sees it, and lifted on a breath the cover lets the light in. In full shade it came out as a broad black band
 UNDER_FROM = 0.045                 # DEFAULT (SL): ... and that skin is drawn from a strip this wide behind the slit: taken from the first row alone its scales were pulled into long fingers
@@ -220,6 +221,29 @@ def _under(V, D, moved, X, G, q, m, much=None):
     D = D.copy(); D[moved] -= up[:, None] * N; return D
 
 
+def _behind(V, back, front, may, edge, ways=None):
+    """what lies behind a sheet of skin lies behind it all over, not at its points alone: every face of `back` is asked at nine places against the faces of `front` as they are built, and where it stands nearer than BEHIND (less, close to
+    the sheet's edge) the points it hangs on go in. A foxface's cheek is hollow between snout and gill: the points under its cover lay deep enough, the flat faces between them came out through it, a torn scrap of pale skin, and the lining,
+    laid under the form's curve and not under the cover's own faces, stood along its lower edge in a grey sliver (29 Dec). back, front: faces of four; may: which points may go; edge: the sheet's edge, points; ways: which way is out at the
+    faces of `front` (a rolled edge's own underside looks in and is no cover). -> V"""
+    if not len(back) or not len(front) or not len(edge): return V
+    V = V.copy(); T = np.concatenate([front[:, [0, 1, 2]], front[:, [0, 2, 3]]]); a, b, c = (V[T[:, i]] for i in range(3)); n = np.cross(b - a, c - a); size = np.linalg.norm(n, axis=1); ok = size > 1e-12
+    if ways is not None: ok &= (n * np.concatenate([ways, ways])).sum(1) > 0.3 * size
+    a, b, c, n = a[ok], b[ok], c[ok], n[ok] / size[ok][:, None]; g = np.array([0.0, 0.5, 1.0]); G = np.array([[(1 - s) * (1 - t), s * (1 - t), s * t, (1 - s) * t] for s in g for t in g])
+    if not len(a): return V
+    tree = cKDTree((a + b + c) / 3); rim = cKDTree(edge); k_ = min(12, len(a))
+    for _ in range(6):
+        P = np.einsum('gi,fix->fgx', G, V[back]).reshape(-1, 3); k = tree.query(P, k=k_)[1].reshape(len(P), -1); d = ((P[:, None] - a[k]) * n[k]).sum(-1); q = P[:, None] - d[..., None] * n[k]
+        # (only a triangle the place lies over speaks: past the sheet's edge there is none)
+        over = np.ones(k.shape, bool)
+        for u, w in ((a, b), (b, c), (c, a)): over &= (np.cross(w[k] - u[k], q - u[k]) * n[k]).sum(-1) >= -1e-4 * np.linalg.norm(w[k] - u[k], axis=-1)
+        d = np.where(over & (np.abs(d) < 0.5 * UNDER_COVER), d, np.inf); j = np.abs(d).argmin(1); i = np.arange(len(P)); d = d[i, j]; h = np.where(np.isfinite(d), d, -1.0) + BEHIND * np.clip(rim.query(P)[0] / 0.003, 0, 1); hit = np.where(h > 1e-6)[0]
+        if not len(hit): break
+        w = G[hit % 9]; v = back[hit // 9]; go = may[v] & (w > 0.1); w = w * go; top = (w * w).sum(1); r, m = np.where(go); far = np.minimum(h[hit][r] * w[r, m] / np.maximum(top[r], 0.2), 1.5 * h[hit][r]); most = np.zeros(len(V)); np.maximum.at(most, v[r, m], far)
+        way = np.zeros_like(V); np.add.at(way, v[r, m], n[k[hit, j[hit]]][r] * far[:, None]); u = np.where(most > 0)[0]; V[u] -= most[u, None] * way[u] / np.maximum(np.linalg.norm(way[u], axis=1, keepdims=True), 1e-15)
+    return V
+
+
 def _drawn(V, VN, faces, tags, D, lip, still):
     """how the body's skin behind a gill slit follows its lip in under the cover: each point goes the mean of its neighbours' way along the skin, from the lip's whole way to none at UNDER_FROM. -> what comes on top of D"""
     e = np.array(sorted({(min(a, b), max(a, b)) for f, t in zip(faces, tags) if t in SKIN_TAGS for a, b in zip(f, f[1:] + f[:1])})); n = len(V)
@@ -348,7 +372,7 @@ def mates(V, fold, side):
 def with_covers(grid, form):
     """the mouth's and the gills' rows without a cover's edge to roll, where the record says the gill opening is a bare slit in the skin (a boxfish's, in its shell): its rows stay flat"""
     from ..checks import no_cover
-    return dict(grid, covers=[]) if grid is not None and no_cover(form) else grid
+    return dict(grid, covers=[], flat=0) if grid is not None and no_cover(form) else grid
 
 
 def build(C, V0, form, face):
@@ -430,14 +454,17 @@ def build(C, V0, form, face):
     gum, tq = None, np.full((len(V), 2), np.nan)
     if grid is not None and len(lip):
         jaw = side[grid['inside'][0]]; k_ = np.where(jaw != 0)[0]; jaw = np.array([jaw[k_[np.argmin(np.minimum(np.abs(k_ - i), len(jaw) - np.abs(k_ - i)))]] for i in range(len(jaw))]); V = MOUTH.round_lips(face, V, grid['skin'], jaw, grad); V = MOUTH.even_throat(V, faces, tags, grid['inside']); V, gum = MOUTH.lay(face, V, grid['inside'], jaw); V, tq = MOUTH.tongue(V, sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f}), gum, float(face.M[:, 0].max())); V = MOUTH.even_throat(V, faces, tags, grid['inside'], MOUTH.IN_ROWS, MOUTH.TONGUE_EVEN)
-    core = np.full_like(V, np.nan); shaped = np.zeros(len(V), bool); edges = []      # skin that is given its own shape after the form's: a gill cover's rolled edge (core: the middle of its roll) and the lips' faces that lie on each other
+    lids = None; core = np.full_like(V, np.nan); shaped = np.zeros(len(V), bool); edges = []      # skin that is given its own shape after the form's: a gill cover's rolled edge (core: the middle of its roll) and the lips' faces that lie on each other
     if grid is not None: shaped[np.ravel(grid['skin'][1:MOUTH.LIP_ROWS[0]])] = True
     if grid is not None and grid['covers']:
         # (which way is out there: by the skin beyond the fringe. By all the faces round a point the square cut end of a cover, a blade a hair from its skin's row, tipped it over by up to 90 degrees, and the roll lay
         # on its side: its rim came up through the cover, a sunlit rose splinter in the clownfish's white bar, 28 Dec. By the faces at the point alone, where a cover's margin is cut in splinters a hair wide, it did the same:
         # the squirrelfish's lining lay open in a dark patch just ahead of its cover's lower edge)
         fringe = set(np.concatenate([np.ravel(np.asarray(G)[:-1]) for G in grid['covers']]).tolist()); out_ = _flank(V, [f for f, t in zip(faces, tags) if t in SKIN_TAGS and not fringe & set(f)], sorted(fringe | {v for G in grid['covers'] for v in np.ravel(np.asarray(G)[-1]).tolist()}), vnormals(V, faces))
-        V1, edge_, turned, rolled_ = MOUTH.roll_covers(V, out_, grid['covers'], under, sorted(skin)); uv = MOUTH.wear(faces, uv, grid['covers'], turned); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
+        V1, edge_, turned, rolled_ = MOUTH.roll_covers(V, out_, grid['covers'], under, sorted(skin)); uv = MOUTH.wear(faces, uv, grid['covers'], turned)
+        r_ = np.setdiff1d(np.unique(np.concatenate([np.ravel(np.asarray(G)[:-1]) for G in grid['covers']])), under)      # (and no roll stands out of the head: where the throat turns in under a snout, the way down is not the flank's, and a foxface's edge stood 0.23 % out, 29 Dec)
+        for _ in range(3): V1[r_] -= np.maximum(face.sd(V1[r_]) - 0.75 * SHAPED[0], 0)[:, None] * grad(face.sd, V1[r_])
+        V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
         if edge_ is not None and len(under):      # ... and what lies under it is laid under it again as it is now: it was laid there before the cover took the form's relief and its edge, and came through in a brown patch (snapper, 28 Dec)
             Q = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f, t in zip(faces, tags) if t in SKIN_TAGS]); q = V[Q].mean(1); lo, hi = edge_[0].min(0) - 2 * ROUND, edge_[0].max(0) + 2 * ROUND; Q = Q[((q > lo) & (q < hi)).all(1)]
             # whose skin a point is, the cover's or the body's: the one it is nearer to along the skin (past the slit's ends the two are one). Taken for the cover's own, a row of the body that ends just inside the edge stayed out: a brown streak
@@ -446,6 +473,10 @@ def build(C, V0, form, face):
             to = [dijkstra(A_.maximum(A_.T), directed=False, indices=w_, min_only=True, limit=4 * ROUND) for w_ in (cover, np.array(sorted(set(under)), int))]; body = to[1] < to[0]; body[rolled] = False; u_ = np.where(body)[0]
             mine = ~body; mine[rolled] = False; Q = Q[mine[Q].all(1)]; q = V[Q].mean(1); m = np.cross(V[Q[:, 2]] - V[Q[:, 0]], V[Q[:, 3]] - V[Q[:, 1]])
             for _ in range(3): D = _under(V, np.zeros_like(V), u_, edge_[0], edge_[1], q, m, edge_[2]); V = V + D + follow(V, D); k_ = cKDTree(edge_[0]).query(V[u_])[1]; went = np.linalg.norm(D[u_], axis=1) > 1e-5; behind = ((V[u_] - edge_[0][k_]) * edge_[1][k_]).sum(1) > 0; shaped[np.setdiff1d(u_[went & ~behind], under)] = True; under += u_[went & behind].tolist()
+            all_ = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f, t in zip(faces, tags) if t in SKIN_TAGS]); all_ = all_[((V[all_].mean(1) > lo) & (V[all_].mean(1) < hi)).all(1)]
+            lid = all_[~body[all_].any(1)]; ways = m[cKDTree(q).query(V[lid].mean(1))[1]]; ways = ways / (np.linalg.norm(ways, axis=1, keepdims=True) + 1e-15); may = np.zeros(len(V), bool); may[u_] = True
+            low = all_[body[all_].all(1)]; low = low[cKDTree(edge_[0]).query(V[low].mean(1))[0] < 2 * UNDER_COVER]; V1 = _behind(V, low, lid, may, edge_[0], ways); went = np.linalg.norm(V1 - V, axis=1) > 1e-6; V = V1 + follow(V, V1 - V); lids = (lid, ways, edge_[0])
+            k_ = cKDTree(edge_[0]).query(V[u_])[1]; hid = ((V[u_] - edge_[0][k_]) * edge_[1][k_]).sum(1) > 0; under += u_[went[u_] & hid].tolist(); shaped[np.setdiff1d(np.where(went)[0], under)] = True
             for G in edges: shaped[np.ravel(G[:-1])] = True; core[np.ravel(G)] = np.tile(0.5 * (V[G[0]] + V[G[-1]]), (len(G), 1))
             V1 = MOUTH.close_ends(V, grid['covers'], own_, face.sd, grad); V1 = MOUTH.even_ends(V1, grid['covers'], own_, [f for f, t in zip(faces, tags) if t in SKIN_TAGS], face.sd, grad, turned); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
     # a lining lies under the skin: at the narrow foot of the gill slit it is a hair behind the sheet the form has moved, and stood through it in a
@@ -455,6 +486,7 @@ def build(C, V0, form, face):
         if grid is not None and grid['covers']:      # (where the skin's next row lies far from a cover's edge the skin between is one long flat face, a chord under the form's curve: the lining behind it goes as much deeper)
             E_, K_ = (np.concatenate([V[np.asarray(G)[r_][np.asarray(t_) > 0]] for G, t_ in zip(grid['covers'], turned)]) for r_ in (0, -1)); d_, k_ = cKDTree(E_).query(V[w]); long_ = np.linalg.norm(K_ - E_, axis=1)[k_]; deep = deep + SLACK * np.clip(1 - d_ / np.maximum(1.5 * long_, 1e-9), 0, 1) * long_
         for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
+        if lids is not None: in_ = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f, t in zip(faces, tags) if t in INNER_TAGS]); in_ = in_[cKDTree(lids[2]).query(V[in_].mean(1))[0] < LINING]; may = np.zeros(len(V), bool); may[inner] = True; V = _behind(V, in_, lids[0], may, lids[2], lids[1])
     much = float(getattr(form, 'EY', {}).get('soft', 1.0)); eyed = np.zeros(len(V), bool)
     floor = np.zeros(len(V0)); floor[[v for r in C['openings']['eye_rings'] for v in r[-1]]] = 1
     if much > 0: V, eyed = orbit_skin(C, V, on_skin, much, S @ floor > WALL)
@@ -489,7 +521,7 @@ def build(C, V0, form, face):
     faces, uv = along_the_folds(V, VN, faces, uv)
     if grid is not None and grid['covers']: faces, uv, tags, k_ = off_the_rim(faces, uv, tags, set(rim_.tolist())); up = up[k_]
     R = dict(lit=lit, gum=gum, grown=grown, tongue=tq, lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
-    R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, coat=coat, **audit(C, R, face)); return R
+    R['stats'] = dict(covers_flat=0 if grid is None else grid['flat'], faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, coat=coat, **audit(C, R, face)); return R
 
 
 SHORE = 0.012          # NUM (x the fish's length): from the lips, the gill slit's edges and the eye's rim out to here a point goes only part of the way back to its paint: over the slit lies the map of the other shore

@@ -599,12 +599,16 @@ func _run() -> void:
 			# (the way for a still says the same: where the eye from the side sees a point of the skin itself, it reads that point's own place)
 			var eye49 := Vector3(0.1, 0.0, 8.0); var pts49 := PackedVector3Array(); var own49 := []; var v49: PackedVector3Array = skin49[Mesh.ARRAY_VERTEX]
 			var uv49: PackedVector2Array = skin49[Mesh.ARRAY_TEX_UV]; var ix49: PackedInt32Array = skin49[Mesh.ARRAY_INDEX]
+			var solid49 := TriangleMesh.new(); var big49 := PackedVector3Array(); big49.resize(ix49.size()); for k in ix49.size(): big49[k] = v49[ix49[k]] * 300.0
+			solid49.create_from_faces(big49); var hid49 := 0
 			for k in range(0, ix49.size(), 30):      # (a face's middle: a line through a corner falls between the faces. Every fortieth face gave some 200 points, where one more under the gill cover's edge tipped the 95th of a hundred: moon wrasse, 27 Dec)
 				var mid49 := (v49[ix49[k]] + v49[ix49[k + 1]] + v49[ix49[k + 2]]) / 3.0; if mid49.z < 0.05 or absf(mid49.y) > 0.06: continue
-				pts49.append(mid49 + (eye49 - mid49).normalized() * 0.03); own49.append((uv49[ix49[k]] + uv49[ix49[k + 1]] + uv49[ix49[k + 2]]) / 3.0)
+				# (skin the eye does not see is not asked: what is tucked in under the gill cover, and the back of the eye's socket. A foxface's slit runs so far along its throat that 7 of 100 points lay there, 29 Dec)
+				var way49 := (eye49 - mid49).normalized(); if not solid49.intersect_segment((mid49 + way49 * 0.03) * 300.0, (mid49 + way49 * 0.0004) * 300.0).is_empty(): hid49 += 1; continue
+				pts49.append(mid49 + way49 * 0.03); own49.append((uv49[ix49[k]] + uv49[ix49[k + 1]] + uv49[ix49[k + 2]]) / 3.0)
 			var got49 := M49.flank_seen(v49, uv49, ix49, pts49, eye49, 0.3); var each49 := []; for k in pts49.size(): each49.append(got49[k].distance_to(own49[k]))
-			each49.sort(); var far49: float = each49[int(0.95 * each49.size())]      # (the rest lie under the gill cover's edge)
-			var past49 := M49.flank_seen(v49, uv49, ix49, PackedVector3Array([Vector3(0.1, 0.6, 0.1)]), eye49, 0.3); ok49 = ok49 and pts49.size() > 20 and far49 < 0.01 and past49[0].x < 0.0; seen49[sp + " still"] = snappedf(far49, 0.0001)
+			each49.sort(); var far49: float = each49[int(0.95 * each49.size())]; var under49 := float(hid49) / maxi(hid49 + pts49.size(), 1)      # (the rest lie along edges)
+			var past49 := M49.flank_seen(v49, uv49, ix49, PackedVector3Array([Vector3(0.1, 0.6, 0.1)]), eye49, 0.3); ok49 = ok49 and pts49.size() > 20 and under49 < 0.15 and far49 < 0.01 and past49[0].x < 0.0; seen49[sp + " still"] = snappedf(far49, 0.0001); seen49[sp + " hidden"] = snappedf(under49, 0.001)
 			turned49 = turned49 and off49.call(skin49[Mesh.ARRAY_VERTEX], skin49[Mesh.ARRAY_TEX_UV], fins49, 0.5) > 0.03
 		var twice49 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader").count("repeat_enable")
 		_add("S49", "the flank shows through a side fin's web, read at its own place on the body's map (95 of 100 points within 3 % of it), and no map is repeated; planted: the two sides changed over are caught", ok49 and turned49 and twice49 == 0, seen49)
