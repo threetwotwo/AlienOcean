@@ -13,6 +13,7 @@ func dress(which := "", n := 1, k := 1.0) -> bool:
 	if ok: skin.set_shader_parameter("roughness", 0.42); skin.set_shader_parameter("rim", 0.3)
 	return ok
 func top_speed() -> float: return 0.001
+func _init() -> void: slow = 4
 func arm(i: int) -> Vector3: return skel.global_transform * (skel.get_bone_global_pose(id["arm%db" % i]) * ((rest["arm%db" % i] - rest["arm%da" % i]) * 1.1))
 
 func _act(_dt: float) -> void:
