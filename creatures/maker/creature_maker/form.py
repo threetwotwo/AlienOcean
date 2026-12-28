@@ -850,8 +850,8 @@ class Form:
         h = np.maximum(X[k1] - X[k], 1e-9); q = np.clip((x - X[k]) / h, 0, 1)
 
         def slope(j):
-            j = np.clip(j, 1, len(X) - 2); a, b = X[j] - X[j - 1], X[j + 1] - X[j]; m = at(j)
-            return ((m - at(j - 1)) / a * b + (at(j + 1) - m) / b * a) / (a + b)
+            j = np.clip(j, 1, len(X) - 2); a, b = X[j] - X[j - 1], X[j + 1] - X[j]; m = at(j); l, r = (m - at(j - 1)) / a, (at(j + 1) - m) / b; most = 3 * np.minimum(np.abs(l), np.abs(r))
+            return np.clip((l * b + r * a) / (a + b), -most, most)      # (never past its neighbours: at a face that stands up square the curve swung through nothing, and the skin shot out to infinity)
         return y + h * q * (1 - q) * (np.where(run[k], (1 - q) * slope(k), 0) - np.where(run[k1], q * slope(k1), 0))
 
     def rnorm(self, x, u, v, n=None):
