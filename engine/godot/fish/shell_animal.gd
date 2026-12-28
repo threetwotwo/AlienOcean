@@ -160,7 +160,7 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	for l in legs:
 		if not l.get("lent", false): _reach(l, up)
 		if l.get("soft", 0.0) > 0.0 and l.has("was"):      # (a leg that has just become a hand, or a foot again, does not jump into its new bend)
-			l.soft -= dt; for i in 4: skel.set_bone_pose_rotation(id[l.bones[i]], (l.was[i] as Quaternion).slerp(skel.get_bone_pose_rotation(id[l.bones[i]]), 1.0 - exp(-dt * 16.0) if l.soft > 0.0 else 1.0))
+			l.soft -= dt; for i in 4: skel.set_bone_pose_rotation(id[l.bones[i]], (l.was[i] as Quaternion).slerp(skel.get_bone_pose_rotation(id[l.bones[i]]), 1.0 - exp(-dt * 13.0) if l.soft > 0.0 else 1.0))
 	_beat += 1
 	if _beat % 2 == 1 and far < STILL_M: _contact(up)      # every other tick: a soft shade
 	for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])

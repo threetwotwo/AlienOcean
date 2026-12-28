@@ -73,7 +73,7 @@ func step(dt: float) -> void:
 	if a.has("air"):      # it swims: up from the ground, at its own height, and down again at the end
 		var left := long - t; var h := _air * smoothstep(0.0, 0.9, t) * smoothstep(0.0, 1.1, left) + (0.10 * bl * sin(TAU * t * 0.45) if a.has("bob") else 0.0) * smoothstep(0.5, 1.2, t) * smoothstep(0.4, 1.4, left); rise = (maxf(h, 0.0) - high) / maxf(dt, 1e-4); high = maxf(h, 0.0)
 		if a.has("dance"): var g: Dictionary = ways.body.get("sway", {}); var w := TAU * float(g.get("hz", 0.9)) * ways.t; vel += _right() * cos(w) * w / maxf(ways.t, 1e-3) * float(g.get("side", 0.16)) * bl * smoothstep(0.6, 1.4, t) * smoothstep(0.5, 1.3, left) * (1.0 - exp(-dt / float(a.get("up", 0.14))))
-		_pitch = lerpf(_pitch, clampf(float(a.get("nose", 0.0)) * PI / 180.0 + 0.5 * atan2(rise, vel.length() + 0.5 * bl), -0.7, 0.9), 1.0 - exp(-dt * 6.0))
+		_pitch = lerpf(_pitch, clampf(float(a.get("nose", 0.0)) * PI / 180.0 + 0.5 * atan2(rise, vel.length() + 0.5 * bl), -0.22, 0.9), 1.0 - exp(-dt * 6.0))
 	else: high = maxf(high - 1.4 * bl * dt, 0.0); _pitch = lerpf(_pitch, 0.0, 1.0 - exp(-dt * 8.0))
 	_land(dt)
 

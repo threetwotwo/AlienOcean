@@ -2,17 +2,18 @@
 ##   xvfb-run -a godot --path engine/godot --rendering-driver vulkan --resolution 640x360 --script res://tools/shell_ways_film.gd -- OUT KIND[,KIND] [wears=cleaner_shrimp] [secs=14] [seed=1] [coat] [act=pick] [her=4:9] [rush=9.5] [near=0.5] [still] [from=side|front|q|top] [fps=24] [wide=3.2]
 ## act: it does only that. her=a:b she is there from second a to b, before it, `near` metres off; rush: at that second she darts at it. Out: OUT/KIND/f0000.jpg ...
 extends SceneTree
-const SIDES := {"q": Vector3(-0.75, 0.38, -0.75), "side": Vector3(-1, 0.28, -0.1), "front": Vector3(-0.12, 0.30, -1), "top": Vector3(-0.1, 1, -0.2)}
+const SIDES := {"q": Vector3(-0.75, 0.38, -0.75), "side": Vector3(-1, 0.16, -0.22), "front": Vector3(-0.12, 0.30, -1), "top": Vector3(-0.1, 1, -0.2)}
 var out := ""; var who: PackedStringArray; var opt := {}; var at := -1; var f := 0; var a: ShellAnimal; var mind; var cam: Camera3D; var dt := 1.0 / 24.0; var aim := Vector3.ZERO; var way := Vector3.ONE; var far := 0.3; var t := 0.0; var old := false; var tag := {}
 
 func _initialize() -> void:
 	var g := OS.get_cmdline_user_args(); out = g[0]; who = g[1].split(","); for q in g.slice(2): opt[q.get_slice("=", 0)] = q.get_slice("=", 1) if "=" in q else "1"
 	dt = 1.0 / float(opt.get("fps", "24")); old = opt.has("old") or not ShellWays.on
-	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.20, 0.42, 0.56); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.55, 0.72, 0.85); env.ambient_light_energy = 0.55; env.background_intensity = 1.0
+	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.05, 0.13, 0.19); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.55, 0.72, 0.85); env.ambient_light_energy = 0.55; env.background_intensity = 1.0
 	cam = Camera3D.new(); cam.environment = env; cam.fov = 22.0; cam.near = 0.01; cam.far = 20.0; root.add_child(cam)
-	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-58, -105, 0); sun.light_energy = 1.0; sun.light_intensity_lux = 2.6; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 2.0; sun.shadow_bias = 0.01; sun.shadow_normal_bias = 0.2; root.add_child(sun)
-	var m := MeshInstance3D.new(); m.mesh = PlaneMesh.new(); m.mesh.size = Vector2(6, 6); root.add_child(m); var s := ShaderMaterial.new(); s.shader = Shader.new(); m.material_override = s
-	s.shader.code = "shader_type spatial; varying vec3 w; void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; } void fragment() { vec2 g = abs(fract(w.xz / 0.02) - 0.5); float l = smoothstep(0.47, 0.492, max(g.x, g.y)); ALBEDO = mix(vec3(0.30, 0.42, 0.47), vec3(0.24, 0.35, 0.41), l); ROUGHNESS = 1.0; }"
+	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-52, -128, 0); sun.light_energy = 1.0; sun.light_intensity_lux = 2.6; sun.shadow_enabled = true; sun.directional_shadow_max_distance = 2.0; sun.shadow_bias = 0.01; sun.shadow_normal_bias = 0.2; root.add_child(sun)
+	var m := MeshInstance3D.new(); m.mesh = PlaneMesh.new(); m.mesh.size = Vector2(6, 6); root.add_child(m); var s := ShaderMaterial.new(); var sh := Shader.new()
+	sh.code = "shader_type spatial; varying vec3 w; void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; } void fragment() { vec2 g = abs(fract(w.xz / 0.02) - 0.5); float l = smoothstep(0.47, 0.492, max(g.x, g.y)); ALBEDO = mix(vec3(0.075, 0.125, 0.16), vec3(0.045, 0.085, 0.115), l); ROUGHNESS = 1.0; }"
+	s.shader = sh; m.material_override = s
 
 func _next() -> bool:
 	if a != null: a.free(); a = null
@@ -50,6 +51,8 @@ func _process(_d: float) -> bool:
 	if f == 0:
 		for k in 30: _tick(1.0 / 24.0)
 		aim = a.global_position + Vector3(0, 0.03, 0)
-	_tick(dt * 0.5); _tick(dt * 0.5); f += 1; if mind != null: tag["%.2f" % ((f - 3) * dt)] = mind.act
+	var n := ceili(dt * 47.0)
+	for k in n: _tick(dt / n)
+	f += 1; if mind != null: tag["%.2f" % ((f - 3) * dt)] = mind.act
 	if not opt.has("still"): aim = aim.lerp(a.global_position + Vector3(0, 0.03, 0), 1.0 - exp(-dt * 4.0))
 	cam.look_at_from_position(aim + way * far, aim, Vector3.UP); return false

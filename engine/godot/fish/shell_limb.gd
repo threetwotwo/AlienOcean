@@ -13,13 +13,13 @@ var omega := 22.0                     # 1/s: how briskly it follows. 12 = heavy,
 var leg = null                        # a walking leg lent as a hand: its entry in ShellAnimal.legs
 var aim := Vector3.ZERO               # the last place it was sent to with full weight, and whether it should be there by now (tests)
 var there := false
-var _sum := Vector3.ZERO; var _w := 0.0; var _q: Array[Basis] = []
+var _sum := Vector3.ZERO; var _w := 0.0
 
 func _init(skel_: Skeleton3D, bones: Array, at: Array, tip_: Vector3) -> void:
 	skel = skel_; for k in bones: ids.append(skel.find_bone(k))
 	for k in at: p.append(k)
 	p.append(tip_); tip = tip_; x = tip; end = tip
-	for k in ids.size(): lens.append(maxf(p[k].distance_to(p[k + 1]), 1e-5)); long += lens[k]; _q.append(Basis.IDENTITY)
+	for k in ids.size(): lens.append(maxf(p[k].distance_to(p[k + 1]), 1e-5)); long += lens[k]
 
 func to(target: Vector3, k: float, arrived := false) -> void:
 	_sum += target * k; _w += k
@@ -31,22 +31,32 @@ func busy() -> float: return minf(_w, 1.0)
 func snap() -> void: x = tip; v = Vector3.ZERO
 
 func solve(dt: float) -> void:
-	var goal := tip * maxf(1.0 - _w, 0.0) + _sum * (1.0 / _w if _w > 1.0 else 1.0); _sum = Vector3.ZERO; _w = 0.0; _shift = false
+	var goal := tip * maxf(1.0 - _w, 0.0) + _sum * (1.0 / _w if _w > 1.0 else 1.0); var held := _w > 0.98; _sum = Vector3.ZERO; _w = 0.0; _shift = false
+	if held and not _last.is_zero_approx(): var go := goal; goal += ((goal - _last) * (2.0 / (omega * maxf(dt, 1e-3)))).limit_length(0.22 * long); _last = go      # (a hand that follows something moving does not trail behind it)
+	else: _last = goal if held else Vector3.ZERO
 	# (exact for a spring that just does not overshoot, so any length of tick is safe)
 	var e := exp(-omega * dt); var d := x - goal; var c := v + d * omega; x = goal + (d + c * dt) * e; v = (v - c * omega * dt) * e
-	_bend(x)
+	_bend(x, dt)
 
-## Joints as points: from the tip back to the root and forth again, a few times (FABRIK). It starts from the rest pose each time, so the same place always gives the same bend and nothing drifts.
-func _bend(goal: Vector3) -> void:
-	var n := ids.size(); var q := p.duplicate(); var root := p[0]; var off := goal - root; var far := off.length()
+## Joints as points: from the tip back to the root and forth again, a few times (FABRIK). It starts from where the joints were, drawn a little toward the bend they have at rest: so it never jumps from one bend to another, and does not stray either.
+var _q := PackedVector3Array()
+var _last := Vector3.ZERO
+const TURN := 18.0                    # rad/s: no joint turns faster
+func _bend(goal: Vector3, dt: float) -> void:
+	var n := ids.size(); var root := p[0]; var off := goal - root; var far := off.length()
+	if _q.is_empty(): _q = p.duplicate()
 	if far > long * 0.995: goal = root + off * (long * 0.995 / far)
+	elif far < long * 0.22: goal = root + (off + 0.02 * (tip - root)).normalized() * long * 0.22      # (nor does it fold flat)
+	var home := Basis(Quaternion((tip - root).normalized(), (goal - root).normalized())) if (tip - root).normalized().dot((goal - root).normalized()) > -0.95 else Basis.IDENTITY
+	for k in range(1, n): _q[k] = _q[k].lerp(root + home * (p[k] - root), 0.12)
 	for it in 5:
-		q[n] = goal
-		for k in range(n - 1, -1, -1): q[k] = q[k + 1] + (q[k] - q[k + 1]).normalized() * lens[k]
-		q[0] = root
-		for k in n: q[k + 1] = q[k] + (q[k + 1] - q[k]).normalized() * lens[k]
-		if q[n].distance_squared_to(goal) < 1e-9: break
-	end = q[n]; var up := Basis.IDENTITY
-	for k in n:
-		var a := (p[k + 1] - p[k]) / lens[k]; var b := (q[k + 1] - q[k]) / lens[k]; var g := Basis(Quaternion(a, b)) if a.dot(b) > -0.999 else Basis(Vector3.RIGHT, PI)
-		skel.set_bone_pose_rotation(ids[k], (up.inverse() * g).get_rotation_quaternion()); up = g
+		_q[n] = goal
+		for k in range(n - 1, -1, -1): _q[k] = _q[k + 1] + (_q[k] - _q[k + 1]).normalized() * lens[k]
+		_q[0] = root
+		for k in n: _q[k + 1] = _q[k] + (_q[k + 1] - _q[k]).normalized() * lens[k]
+		if _q[n].distance_squared_to(goal) < 1e-9: break
+	var up := Basis.IDENTITY; end = root
+	for k in n:      # (each bone turns the shortest way from its parent, so none ever spins about itself)
+		var a := (p[k + 1] - p[k]) / lens[k]; var b := up.inverse() * ((_q[k + 1] - _q[k]) / lens[k]); var g := Quaternion(a, b) if a.dot(b) > -0.999 else Quaternion(Vector3.RIGHT, PI)
+		var was := skel.get_bone_pose_rotation(ids[k]); var turn := was.angle_to(g); if turn > TURN * dt and dt > 0.0: g = was.slerp(g, TURN * dt / turn)
+		skel.set_bone_pose_rotation(ids[k], g); up = up * Basis(g); end += up * (p[k + 1] - p[k])

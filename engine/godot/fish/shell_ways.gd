@@ -80,15 +80,15 @@ func _carriage(_dt: float) -> void:
 
 # ---------------------------------------------------------------- moods
 ## You are worth a look: it rises on its legs, leans in, feelers forward, stalks up
-func _do_curious(q: float, _s: float, _dt: float) -> void: shift += Vector3(0, 0.10, -0.08) * q; tilt.x += 0.09 * q; for j in 2: feel_[j].x -= 0.16 * q; stalk[j].x += 0.12 * q
+func _do_curious(q: float, _s: float, _dt: float) -> void: shift += Vector3(0, 0.20, -0.14) * q; tilt.x += 0.15 * q; for j in 2: feel_[j].x -= 0.16 * q; stalk[j].x += 0.12 * q
 ## Down, small and still: stalks folded, claws before the face, tail under
 func _do_cower(q: float, s: float, _dt: float) -> void:
 	shift.y -= float(body.get("low", 0.22)) * q; tilt.x -= 0.10 * q; fold = maxf(fold, q); curl += 0.9 * q; fan -= 0.12 * q; var shiver := 0.010 * sin(t * 61.0) * exp(-s * 1.5)
 	shift.x += shiver * q
-	for j in 2: var m := 1.0 - 2.0 * j; feel_[j].x += 0.55 * q; _arm(j, Vector3(m * 0.22, 0.10, 0.10) * q)
+	for j in 2: var m := 1.0 - 2.0 * j; feel_[j].x += 0.55 * q; var h: Array = body.get("hide", [0.22, 0.10, 0.10]); _arm(j, Vector3(m * float(h[0]), float(h[1]), float(h[2])) * q)
 ## Tall and wide: whoever you are, not here
 func _do_defy(q: float, _s: float, _dt: float) -> void:
-	shift.y += 0.16 * q; tilt.x += 0.14 * q; fan += 0.25 * q; var g: Array = body.get("defy", [0.30, 0.35, -0.10]); var tremble := 0.018 * sin(t * 34.0) * smoothstep(0.2, 0.7, drift(31, 0.3))
+	shift.y += 0.24 * q; tilt.x += 0.26 * q; fan += 0.25 * q; var g: Array = body.get("defy", [0.30, 0.35, -0.10]); var tremble := 0.018 * sin(t * 34.0) * smoothstep(0.2, 0.7, drift(31, 0.3))
 	for j in 2: var m := 1.0 - 2.0 * j; feel_[j].y += 0.10 * m * q; _arm(j, Vector3(-m * float(g[0]), float(g[1]) + tremble, float(g[2])) * q); pinch[j] = maxf(pinch.get(j, 0.0), 0.9 * q)
 func _arm(j: int, d: Vector3) -> void: var L = limb.get("arm" + ["_l", "_r"][j]); if L != null: L.by(d * u)
 
@@ -117,7 +117,7 @@ func _do_twitch(q: float, _s: float, dt: float) -> void:
 ## Straight out at you, one after the other: out in a tenth of a second, back in half a one
 func _do_punch(q: float, _s: float, _dt: float) -> void:
 	var way := (to_body(look_at) - at("clawa_l")).normalized() if look_at != Vector3.INF else Vector3(0, 0.1, -1); way = Vector3(clampf(way.x, -0.6, 0.6), clampf(way.y, -0.2, 0.7), -1.0).normalized()
-	for j in 2: var f := fposmod(t / 1.1 + 0.5 * j, 1.0); var h := smoothstep(0.0, 0.10, f) * (1.0 - smoothstep(0.14, 0.62, f)); var L = limb.get("arm" + ["_l", "_r"][j]); if L == null: return; L.by((way * 0.45 - Vector3(0, 0, -0.06)) * u * h * q); shift += way * 0.06 * h * q; tilt.y += (-0.10 if j == 0 else 0.10) * h * q
+	for j in 2: var f := fposmod(t / 1.1 + 0.5 * j, 1.0); var h := smoothstep(0.0, 0.10, f) * (1.0 - smoothstep(0.14, 0.62, f)); var L = limb.get("arm" + ["_l", "_r"][j]); L.by(way * 0.75 * u * h * q); shift += way * 0.12 * h * q; tilt.y += (-0.20 if j == 0 else 0.20) * h * q
 ## Flat against its host, it lets its claws gape and close, slowly
 func _do_gape(q: float, _s: float, _dt: float) -> void: for j in 2: pinch[j] = maxf(pinch.get(j, 0.0), 0.7 * smoothstep(-0.1, 0.6, drift(50 + 3 * j, 0.15)) * q)
 ## A smelling flick of its feelers' flaps, at its own odd times
@@ -132,12 +132,13 @@ func _hands_for(first: String) -> String: return first if has(first) else ("hand
 func _lend(role: String, q: float) -> void:      # a walking leg used as a hand: the foot is lifted off, and stands again when the hand is done
 	for s in ["_l", "_r"]:
 		var L: ShellLimb = limb[role + s]; if L.leg == null or L.leg.get("lent", false) == (q > 0.02): continue
-		L.leg["lent"] = q > 0.02; L.leg["soft"] = 0.30; L.x = b.skel.get_bone_global_pose(b.id.thorax).affine_inverse() * (b.skel.get_bone_global_pose(L.ids[-1]) * (L.tip - L.p[-2])); L.v = Vector3.ZERO      # (from where it is, and softly)
+		L.leg["lent"] = q > 0.02; L.leg["soft"] = 0.40; L.x = b.skel.get_bone_global_pose(b.id.thorax).affine_inverse() * (b.skel.get_bone_global_pose(L.ids[-1]) * (L.tip - L.p[-2])); L.v = Vector3.ZERO      # (from where it is, and softly)
 ## Combing a feeler: it bows, the mouth limbs clamp it at its root and it is drawn out through their brushes in under a second, three times at most; then the brushes are rubbed together (Bauer 1977)
 func _do_comb(q: float, s: float, _dt: float) -> void:
 	var role := _hands_for("jaw"); _lend(role, q); var side := int(s / 3.4) % 2; var f := fposmod(s, 3.4); var n := int(f / 0.78); var c := fposmod(f, 0.78) / 0.78; var combing := n < 3; var bow := (1.0 - smoothstep(2.2, 2.6, f)) * smoothstep(0.0, 0.3, f)
 	feel_[side].x += -float(roles.get("bow", 0.85)) * bow * q; tilt.y += (0.08 if side == 0 else -0.08) * bow * q; stalk[side].y += (-0.2 if side == 0 else 0.2) * bow * q
-	var s_: String = ["_l", "_r"][side]; var root: Vector3 = at("feeler" + s_); var out: Vector3 = _bone("feelerc" + s_) - root; var way := out.normalized(); var slide := lerpf(0.15, 1.6, smoothstep(0.30, 0.95, c)) * out.length() + 0.05 * u; var place := root + way * slide
+	var s_: String = ["_l", "_r"][side]; var root: Vector3 = at("feeler" + s_); var out: Vector3 = _bone("feelerc" + s_) - root; var way := out.normalized(); var slide := lerpf(0.15, 1.6, smoothstep(0.30, 0.95, c)) * out.length() + 0.05 * u; var arm: ShellLimb = limb[role + s_]; var place := root + way * slide
+	for i in 12: if place.distance_to(arm.p[0]) > 0.90 * arm.long: slide *= 0.88; place = root + way * slide      # (no further than the hand can go)
 	for j in 2:
 		var m := 1.0 - 2.0 * j; var L: ShellLimb = limb[role + ["_l", "_r"][j]]
 		if combing: L.to(place + Vector3(-m * 0.04 * u * (1.0 + 2.5 * (1.0 - smoothstep(0.0, 0.25, c))), 0, 0), q, c > 0.45 and c < 0.8 and q > 0.99)
@@ -189,7 +190,10 @@ func _do_tug(q: float, s: float, _dt: float) -> void:
 	var w := works_on if works_on != Vector3.INF else b._floor(_here() * (Vector3(0, 0, -0.55 * u) + mouth()), b.global_basis.y.normalized()); var to := to_body(w)
 	for j in 2: var m := 1.0 - 2.0 * j; limb["hand" + ["_l", "_r"][j]].to((to + Vector3(-m * 0.05 * u, 0.04 * u * sin(s * 5.0 + PI * j), 0)).lerp(mouth(m) + Vector3(0, -0.04, -0.05) * u, eat), q, f > 0.15 and f < 0.24); _arm(j, Vector3(m * 0.10, -0.12, -0.10) * q); pinch[j] = maxf(pinch.get(j, 0.0), (1.0 - smoothstep(0.1, 0.2, f)) * q)
 ## Two fans of hair sweep the water: open, a scoop, and shut to the mouth, about one a second in still water
-func _do_fan(q: float, _s: float, dt: float) -> void: net_on = maxf(net_on, q); net_beat += dt * float(body.get("fan_hz", 1.0)) * (1.0 + 0.15 * drift(60, 0.1)); churn = maxf(churn, 0.7 * q)
+func _do_fan(q: float, _s: float, dt: float) -> void:
+	net_on = maxf(net_on, q); net_beat += dt * float(body.get("fan_hz", 1.0)) * (1.0 + 0.15 * drift(60, 0.1)); churn = maxf(churn, 0.7 * q)
+	if b.id.has("net1_l") or not has("jaw"): return      # (a body without nets sweeps with its mouth limbs)
+	for j in 2: var f := TAU * (net_beat + 0.5 * j); limb["jaw" + ["_l", "_r"][j]].by(Vector3(-(1.0 - 2.0 * j) * 0.18 * (1.0 + sin(f)), 0.28 * sin(f), 0.12 * cos(f)) * u * q)
 
 # ---------------------------------------------------------------- water under it
 ## Its swimming limbs beat in a wave from back to front; legs and hands trail (the mind lifts it, ShellAnimal hangs the feet)
@@ -223,7 +227,7 @@ func _eyes(dt: float) -> void:
 	var g := here.inverse() * gaze; var yaw := clampf(atan2(-g.x, -g.z), -0.9, 0.9); var pit := clampf(asin(clampf(g.y, -1, 1)), -0.6, 0.7); var level := here.inverse() * b.global_basis.y.normalized(); var gain: float = body.get("eyes", 0.5)
 	for j in 2:
 		var s: String = ["_l", "_r"][j]; var m := 1.0 - 2.0 * j; if _rng.randf() < dt * 0.5: _own[j] = Vector2(_rng.randf_range(-0.12, 0.12), _rng.randf_range(-0.10, 0.10))
-		_hold[1] = 0.0; var lv := Vector3(-level.z, 0, level.x) * -0.6; var f := fold * float(roles.get("folds", 1.0)); var r: Vector3 = Vector3(gain * pit + _own[j].y, gain * yaw + _own[j].x, 0) * (1.0 - fold) + lv * (1.0 - fold) + stalk[j] + Vector3(-0.35, 0, 1.05 * m) * f
+		_hold[1] = 0.0; var lv := Vector3(-level.z, 0, level.x) * -0.6; var f := fold * float(roles.get("folds", 1.0)); var r: Vector3 = Vector3(gain * pit + _own[j].y, gain * yaw + _own[j].x, 0) * (1.0 - fold) + lv * (1.0 - fold) + stalk[j] + Vector3(float(body.get("stalks", 0.0)), 0, 0) * (1.0 - fold) + Vector3(-0.35, 0, 1.05 * m) * f
 		var q := b.skel.get_bone_pose_rotation(b.id["eye" + s]); var a := r.length(); var to := Quaternion(r / a, a) if a > 1e-5 else Quaternion.IDENTITY; b.skel.set_bone_pose_rotation(b.id["eye" + s], q.slerp(to, 1.0 - exp(-dt * 30.0)))
 		if b.id.has("eyeb" + s): b.turn("eyeb" + s, Vector3(-0.3, 0, 0.7 * m) * f)
 
