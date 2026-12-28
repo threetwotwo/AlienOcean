@@ -3843,7 +3843,7 @@ var _sw_y_leg := SW_Y_LEG                           # the sizes now (between the
 const SW_SAG_KNEE := SC_KNEE_MIN + 0.5 * SA_KNEE_EPS - 0.05     # rad: (swim r8) the wave's rest knee past the motor's kicking line (m02 LEG_KICK.y): let go, the motor's knee shows past it
 const SW_PO_DOL_S := 0.83                          # (swim r10) s: pushing off, the legs' share of the wave comes in over this (m02: her hips drive them into her line, LAUNCH_HIP_S, and her first downbeat starts at LAUNCH_SWEEP_AT + LAUNCH_PUSH)
 const SW_PO_WHIP := 0.70                            # (swim r9) pushing off, this share of the knee's whip leaves her first beats (they come from the hip)
-const SW_RUN_OUT := 0.10                            # s: the size of a kick she no longer wants goes over this
+const SW_RUN_OUT := 0.03                            # s: the size of a kick she no longer wants goes over this
 var _sw_size := 0.0                                # the wave's size of the last tick
 const SW_LETGO_WHIP := 0.70                         # (swim r8) let go, this share of the knee's whip leaves the kick that runs down (the stream holds the shin)
 const SW_SHIN_LINE := 0.03                          # rad: (swim r9 finish) let go, the after-kick lifts her relaxed shin at most to this far under her travel's line (the stream holds it)
@@ -3858,10 +3858,11 @@ var _br_rest := 0.0
 var _sw_wave_w := 0.0                              # 0..1: the share of a full cruise kick's wave in her trunk now (the breath's bend gives way to it, _breath_body)
 var _br_pw := 0.0
 var _br_leg := {-1.0: 0.0, 1.0: 0.0}
-const SW_SAG_W := 48.0                              # rad/s: (motion10 r2) how fast the chain's sag shows as her tone lets go (critically damped: there in 0.1 s. The flow has her let-go legs at once, the stream's hold on the shin over SW_LAY_T; at her tone's own 16 the cruise's upbeat stood on over her knees, J71 st_shin_max +0.1 / +0.2)
+const SW_SAG_W := 48.0                              # rad/s: (motion10 r2) how fast the chain's sag shows as her tone lets go (critically damped: there in 0.1 s. The flow has her let-go legs at once, the stream's hold on the shin at SW_LAY_RATE; at her tone's own 16 the cruise's upbeat stood on over her knees, J71 st_shin_max +0.1 / +0.2)
 const SW_LETGO_W := 16.0                            # rad/s: (swim r9 finish) how fast her legs' tone lets go of the kicking line as she stops kicking (critically damped, exact at any step: m02's hold falls in one tick)
-const SW_LAY_T := 0.05                             # s: the stream lays a let-go shin, thick trousers and boot into its line over this
-var _sw_lay := Vector2.ZERO                         # 0..1: the hold on her let-go shin, as far as there is a stream (SW_LAY_T), and its rate
+const SW_LAY_RATE := 3.5                            # rad/s: how fast the stream lays a let-go shin, thick trousers and boot into its line (1.4 m/s at her boot; a sprint kick swings it faster)
+var _sw_lay := 0.0                                  # 0..1: the hold on her let-go shin, her tone's or the stream's, as far as there is a stream
+var _sw_press := {-1.0: 0.0, 1.0: 0.0}               # rad: how far the stream has pressed each let-go shin down
 var _sw_letgo := Vector2(-1.0, 0.0)                 # (swim r9 finish) her legs let go of the kicking line (1) or held in it (0), and its rate (x < 0: not yet taken)
 var _sw_sag := Vector2(-1.0, 0.0)                   # (motion10 r2) how far her tone has let go of her legs for the chain's sag to show (0 held .. 1), and its rate (x < 0: not yet taken)
 const SW_LEG_LINE := 0.060                          # rad: the legs' mean line off the body axis, toward her back (the glide's line: no pike)
@@ -4691,17 +4692,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# in the first 20 Hz tick, so the cruise's upbeat stood on. Two clocks: her tone lets go at SW_LETGO_W whatever her
 		# speed, and the flow lays the limp shin faster than that where there is one. The hold is the further on of the two
 		# (the girl, 26 Dec: laid within a frame at a sprint her boots dropped 62 mm in it, seen as a jerk)
-		# (28 Dec, B120 and B27b, every body) ROOT of the shins laid in one tick, 40 to 90 mm at the toes: the hold came in with a step (a first order ease from the tick she lets go),
-		# and it was scaled by her speed of that very tick (tumbling back up she is at 0.03 m/s, two ticks later at 0.55). One hold now, her tone's or the stream's, as far as there is a
-		# stream, and it takes SW_LAY_T to lay thick trousers and boots (critically damped)
-		var ly_stream := smoothstep(0.2, 0.6, s.vel.length())
-		var ly_goal: float = maxf(_sw_letgo.x, lg_goal) * ly_stream
-		var ly_w := 2.0 / SW_LAY_T
-		var ly_e: float = _sw_lay.x - ly_goal
-		var ly_k: float = _sw_lay.y + ly_w * ly_e
-		var ly_ex := exp(-ly_w * dt)
-		_sw_lay = Vector2(ly_goal + (ly_e + ly_k * dt) * ly_ex, (_sw_lay.y - ly_w * ly_k * dt) * ly_ex)
-		if _sw_lay.x > ly_stream: _sw_lay = Vector2(ly_stream, minf(_sw_lay.y, 0.0))     # (no stream, no hold: turned round, the next one comes from another side)
+		_sw_lay = maxf(_sw_letgo.x, lg_goal) * smoothstep(0.2, 0.6, s.vel.length())
 		# each leg's wave, solved once here: the thigh's and shin's angles off the body axis (+ toward her back), from
 		# the knee's and the ankle's places on the travelling wave (_sw_leg)
 		for side: float in [-1.0, 1.0]:
@@ -5769,17 +5760,21 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				# and its weight pulls it down (m02 LEG_WEIGHT: the shins and feet sink); under it the chain's shin and the
 				# wave's downswing stand (the after-kick's swing, J71 after_kick). Laid on the wave's upswing it was 2.3 deg
 				# over the knee 0.4 s after letting go at a cruise, with the line above. It comes in faster than her
-				# tone lets go (SW_LETGO_W), but not within a frame: SW_LAY_T
-				var sl_w: float = sf_att * (1.0 - near_bottom) * _sw_lay.x
+				# tone lets go (SW_LETGO_W), but not within a frame: SW_LAY_RATE
+				var sl_w: float = sf_att * (1.0 - near_bottom) * _sw_lay
 				# (lever 5) keeping her trim over the sand she holds her shins (m02 TRIM_LEGS): they are not limp. (hover legs) Each
 				# shin is freed by its own leg's take-up (m02 trim_fold), not the mean's: trailing, the trim's shins lie only
 				# ~30 deg over her line, so the stream's hold, still 70 % on at the lead leg's half-fold, pressed its rise back to
 				# the line and both legs folded in lockstep (J71 fold_lr_offset 0.00-0.03 s; with the frog trim's 83 deg knees the
 				# lead leg rose far over the line and showed its lead anyway)
 				sl_w *= 1.0 - clampf(s.floor_trim, 0.0, 1.0) * clampf(maxf(s.trim_fold.x if side < 0 else s.trim_fold.y, s.trim_room), 0.0, 1.0)     # (r7 ceiling, J96: low over the sand she holds them running too, m02 trim_room)
-				if sl_w > 0.0:
-					var sl_over: float = sh_a - (s.att_pitch - s._att_trav() - SW_SHIN_LINE)     # (her travel's line off her body's, toward her back)
-					sh_a -= sl_w * 0.5 * (sl_over + sqrt(sl_over * sl_over + 0.0004))
+				var sl_over: float = sh_a - (s.att_pitch - s._att_trav() - SW_SHIN_LINE)     # (her travel's line off her body's, toward her back)
+				# (28 Dec, B120 and B27b, every body) ROOT of the shins laid in one tick, 40 to 90 mm at the toes: the stream's press came in whole with the tick she let go, and followed
+				# the speed and the way of that very tick (tumbling back up she is at 0.03 m/s, two ticks later at 0.55 the other way). Water moves a boot no faster than a leg does:
+				# the press goes to what the stream asks at SW_LAY_RATE, and back as fast
+				var sl_goal: float = sl_w * 0.5 * (sl_over + sqrt(sl_over * sl_over + 0.0004)) if sl_w > 0.0 else 0.0
+				_sw_press[side] = move_toward(_sw_press[side], sl_goal, SW_LAY_RATE * dt)
+				sh_a -= _sw_press[side]
 			sm_whip = sc_lw[side].whip
 			var wave_s := thigh_len * cos(th_a) + shin_len * cos(sh_a)
 			var wave_b := -(thigh_len * sin(th_a) + shin_len * sin(sh_a))
