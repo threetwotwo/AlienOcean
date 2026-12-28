@@ -331,6 +331,12 @@ def mates(V, fold, side):
     return mate
 
 
+def with_covers(grid, form):
+    """the mouth's and the gills' rows without a cover's edge to roll, where the record says the gill opening is a bare slit in the skin (a boxfish's, in its shell): its rows stay flat"""
+    from ..checks import no_cover
+    return dict(grid, covers=[]) if grid is not None and no_cover(form) else grid
+
+
 def build(C, V0, form, face):
     """-> dict(V, VN, faces, uv, tags, up = the cage face each comes from, S = weights near vertex x cage vertex, stats)."""
     V0 = np.asarray(V0, float); V, faces, uv, tags = V0, [list(f) for f in C['faces']], C['uv'], list(C['ftag'])
@@ -340,6 +346,7 @@ def build(C, V0, form, face):
         W, faces, uv, tags, p = _split(V, faces, uv, tags, {k for k in range(len(faces)) if cut(k)}); V = W @ V; S = W @ S; up = up[p]
     V = round_rims(C, V0, V)
     W, faces, uv, tags, p, grid = MOUTH.rows(faces, uv, tags, len(V)); V = W @ V; S = W @ S; up = up[p]
+    grid = with_covers(grid, form)
     still = {v for f, t in zip(faces, tags) if t in INNER_TAGS for v in f}       # linings, and the rims they share with the skin
     # what the cage seats by hand is not laid on the form: a nostril's pit goes with the skin round it, the trailing edge and the
     # orbit's lining stay where they are

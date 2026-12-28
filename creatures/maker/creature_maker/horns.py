@@ -45,6 +45,7 @@ def read(rec):
     return out
 
 
+PAINT_EVEN = 0.1      # DEFAULT: pieces of a horn's line this share of its flare farther off still have a say in how far along it a point lies
 PAINT_FOOT = 0.45     # DEFAULT: a horn's own colour has run out into the body's this share of its flare away from its bare cone
 
 
@@ -56,7 +57,8 @@ def along(P, horns):
         m = np.nonzero(((P > h.box[0]) & (P < h.box[1])).all(1))[0]
         for i in range(0, len(m), 50000):
             k = m[i:i + 50000]; A, E = h.P[:-1], np.diff(h.P, axis=0); w = P[k][:, None] - A[None]; q = np.clip((w * E[None]).sum(2) / (E * E).sum(1), 0, 1); d = np.linalg.norm(w - q[..., None] * E[None], axis=2) - (h.R[:-1] + q * np.diff(h.R))
-            j = d.argmin(1); r = np.arange(len(k)); o = np.clip(1 - d[r, j] / max(PAINT_FOOT * h.blend, 1e-6), 0, 1); o = o * o * (3 - 2 * o); new = o > own[k]; k = k[new]; own[k] = o[new]; t[k] = ((h.S[j] + q[r, j] * np.diff(h.S)[j]) / h.length)[new]
+            j = d.argmin(1); r = np.arange(len(k)); o = np.clip(1 - d[r, j] / max(PAINT_FOOT * h.blend, 1e-6), 0, 1); o = o * o * (3 - 2 * o); new = o > own[k]; w = np.exp(-(d - d[r, j][:, None]) / max(PAINT_EVEN * h.blend, 1e-6)); at = (w * (h.S[:-1] + q * np.diff(h.S))).sum(1) / w.sum(1); k = k[new]; own[k] = o[new]; t[k] = (at / h.length)[new]
+            # (read off the nearest piece of the line alone, all that lies outside a bend belongs to its corner: a foot's fade from gold to white went up in steps, rings round a cowfish's front horns)
     return t, own
 
 
