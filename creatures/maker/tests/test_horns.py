@@ -73,13 +73,13 @@ def test_the_form_carries_it_and_only_near_it():
     assert horns.join(np.array([.2]), np.array([[0, .3, 0.]]), [h], smin)[0] < 0      # its tip is solid
 
 
-def test_open_water_before_a_brow_stays_open():
-    """the body's distance, evened round a horn's foot, never turns to skin where there is none. Off a blunt face it leaps by a third of the fish from one ray to the next: whole, the evening made two thin
-    blades in the water before a cowfish's brow (28 Dec)."""
-    h = horns.read(dict(horns=dict(a=dict(line=[[0, 0, 0], [0, .3, 0]], r=[.02, .01], blend=.05))))[0]; body = lambda P: np.where(P[:, 0] > .05, .03, -.2)      # (one step aside the ray runs deep into the head)
-    Q = np.stack([np.linspace(.0501, .064, 200), np.full(200, .15), np.zeros(200)], -1); d = body(Q); a = h.sd(Q); assert np.isfinite(a).all() and (d > 0).all(); j = horns.join(d, Q, [h], smin, body=body)
-    least = smin((1 - horns.EVEN_MOST) * d, a, h.blend); assert (j >= least - 1e-12).all() and (j[a > h.blend] > 0).all()
-    whole = d + body((Q[:, None] + horns.EVEN[1] * horns.AROUND).reshape(-1, 3)).reshape(200, -1).mean(1) - d; assert whole.min() < -.02      # (planted: evened whole, water turns to skin)
+def test_a_foot_beside_a_bulging_eye_is_one_smooth_slope(horned):
+    """a wide foot takes hold of the body from as far off as it is wide, and there it must grow on the true distance. Between a horn and an eye on a turret the body's own field jumps from ray to ray: on that
+    a cowfish's brow grew a torn flap (28 Dec). At the skin the true distance is the field; off it a step changes it by no more than the step. Planted: the field leaps further."""
+    F = horned[1][0].form; Q = np.random.default_rng(2).uniform([.02, -.1, 0], [.3, .15, .25], (3000, 3)); b, e = F.off_skin(Q); near = np.abs(b) < .002
+    assert np.array_equal(b, F.sd_body(Q)) and (np.sign(b) == np.sign(e))[near].all() and np.abs(e[near] - b[near]).max() < .002      # at the skin the two are one
+    P = np.random.default_rng(3).normal(0, 1, (3000, 3)); P *= .004 / np.linalg.norm(P, axis=1, keepdims=True); assert np.abs(F.off_skin(Q + P)[1] - e)[np.abs(e) > .01].max() < .00401      # a true distance changes by no more than the step taken
+    assert np.abs(F.sd_body(Q + P) - b)[np.abs(e) > .01].max() > .006      # (planted: the field does)
 
 
 def test_a_low_one_is_a_swelling_of_the_skin_that_is_there(horned):
