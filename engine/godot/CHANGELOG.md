@@ -1,12 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (28 Dec 2026, ships thread): the ship's glass looks as thick as it is
+## 0.6.0-dev (28 Dec 2026, ships thread): the ship's glass has a wall, bends what lies behind it and shows its years
 - What you will see: a clear ring of glass round the ball's edge that shows the far side bent and turned over (light sand over the top, blue under the belly), a line of light where it begins and where it ends. Through the middle, and from her seat, nothing changed.
 - Root: the picture was right, and that was the trouble. Under water, acrylic (1.49) blows the air in it up by 1.49 / 1.333; with a wall under 10.5 % of the radius the air then fills the ball to its edge and the wall cannot be seen from any side. `look/ship_ball.gdshader` now draws the air at its true width (`inner`) and past it the glass as a solid ball of 1.49 bends it. A choice for the eye, said there.
 - The ring looks at the sea with the mirror's own words (around()) and at the ship through the finished picture and its depth, which the underwater view has asked for already. Only half of the ship's part is shown (ship_k): with all of it the dark arch made a rubber ring of the glass.
-- One look round for each pixel, whichever part it lies in: 4,386 instructions on the M1 (3,974 before; `tools/m1_weight`). Two looks were 8,635.
+- One look round for each pixel, whichever part it lies in: two looks weighed twice as much (`tools/m1_weight`).
 - `look/ship_ball_within.gdshader`: her dashboard's line, mirrored in the glass, is seen from inside only; from behind the ship it drew an arc in the air over her head.
-- `vessel_rig.gd` WALL is the one number for the thickness; test_sub_model SM14 holds it to the builder's (fault bubble).
+- `vessel_rig.gd` WALL is the one number for the thickness; test_sub_model SM14 holds it to the builder's (fault bubble). SHOWN 0.5: half of it is drawn (Gary: "Yes, but thinner").
+- THE BALL BENDS THE PICTURE BEHIND IT (Gary: "Add slight optic refraction"): `look/ship_lens.gdshaderinc`, called by `look/underwater_view.gdshader`, the one place that lays the water over the finished scene, so she, her cabin and the sea bend together and the water between stays right. BEND -0.10: at the edge things are drawn a tenth further out than they are. The real ball (air under water) draws them further IN, but then the arch hides what one ought to see beside it, and things stood twice along its edge; this way round every pixel finds what it needs. What stands before the glass is not touched, and from inside nothing bends.
+- VERY SLIGHT IMPERFECTIONS: the same step makes the picture uneven by up to 3 mm (WAVE); `ship_ball.gdshader` hairlines(): fine arcs as a wiping hand leaves them, seen only where they lie across the light, so they come and go as one moves round. Both ride with the ball.
+- Cost on the M1: the water view 4,656 instructions a pixel (4,336), most of the new ones run only inside the ball; the glass 4,619 (3,948). None of it with no ship within 40 m.
 
 ## 0.6.0-dev (28 Dec 2026, crustacean thread): shrimps and crabs closer to the best fish, and two new kinds
 - What you will see: the harlequin shrimps, the cleaner shrimp and the boxer crab at the leaning trees get living eyes (dark, wet, one bright window), flesh one looks into, soft darker joints, whole fine hairs, veins and freckles that follow the shell. The boxer crab has a mouth. New and ready for a place to cast: banded coral shrimp (`banded_shrimp`), porcelain crab (`porcelain_crab`, its two fans sweep the water in turn).

@@ -4,9 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The ship's glass looks as thick as it is (28 Dec, ships thread; Gary: "also the glass needs some love too. 10/10 glass")
-- What you will see: the glass ball has a wall now, a clear ring of 10 cm round its edge that bends the sand and the sea behind it, with a fine line of light where it begins and where it ends. Before, it looked as thin as a soap bubble. Through the middle she is as plain to see as before.
-- From behind, a thin pale arc over her head is gone.
+## The ship's glass has a wall, bends what lies behind it and shows its years (28 Dec, ships thread; Gary: "also the glass needs some love too. 10/10 glass"; "Yes, but thinner"; "Add slight optic refraction/ very slight imperfections")
+- What you will see: a clear edge round the glass ball that bends the sand and the sea behind it, with a fine line of light where it begins and where it ends. Before, it looked as thin as a soap bubble. It is drawn half as thick as it is built: Gary's choice.
+- Whatever lies behind the glass is a little bent, more towards the edge, and very slightly wavy, as cast glass is. A few hairline wiping marks shine up only where the light catches them.
+- From her seat nothing bends. From behind, a thin pale arc over her head is gone.
 
 ## Into the ship sooner in shallow water (28 Dec, ships thread)
 - What you will see: near the beach, with waves shoving her about, she dives beside the ship and sits about 1.5 s sooner. The ship waits for her while she dives instead of sliding in under her, so she no longer has to swim round it twice.
