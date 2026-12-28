@@ -249,7 +249,7 @@ void fragment() {
 			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER) * s2_o / s2_i;
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
-	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
+	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
 #ifdef SEA_TOUCH
 	touch_foam(fo, wi.xy, tfp);      // (a body's own splash: there wherever it is)
