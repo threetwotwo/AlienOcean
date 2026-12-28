@@ -20,7 +20,7 @@ var _heart := PackedVector3Array()       # what each pool follows
 var _full := PackedFloat32Array()
 var _yaw := PackedFloat32Array(); var _pit := PackedFloat32Array(); var _on := PackedFloat32Array()
 var _mid := Vector3.ZERO; var _wide := 0.0; var awake := true
-var school: FishSchool; var _long := 0.11; var _body := ""; var throw := THROW
+var school: FishSchool; var _long := 0.11; var _body := ""; var throw := THROW; var _halo: MultiMesh; var _organ := Vector3.ZERO
 
 func setup(rec: Dictionary, surface_y: float) -> void:
 	var w := func(p: Array) -> Vector3: return Vector3(float(p[0]), float(p[2]) + surface_y, -float(p[1]))
@@ -32,12 +32,29 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 
 func _ready() -> void:
 	name = "Lamps_" + species; add_to_group("observe_subjects"); SeaFloorMap.mark_mover(self)
-	if _body != "": school = Told.school(_body, lamps.n, 1, _mid); add_child(school)
+	if _body != "": school = Told.school(_body, lamps.n, 1, _mid); add_child(school); _glow()
 	else: _plain()
 	for i in POOLS:
-		var l := OmniLight3D.new(); l.light_color = Color(0.35, 0.85, 1.0); l.omni_range = 5.0; l.light_specular = 0.2; l.light_intensity_lumens = 0.0; l.shadow_enabled = false; l.top_level = true
+		var l := OmniLight3D.new(); l.light_color = Color(0.35, 0.85, 1.0); l.omni_range = 5.0; l.light_specular = 0.2; l.light_intensity_lumens = 0.0; l.shadow_enabled = false; l.top_level = true; if school != null: l.light_cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))      # it falls on rock and on her; the fish itself stays a dark shape behind its light
 		add_child(l); _pool.append(l); _heart.append(lamps.pos[i * lamps.n / POOLS]); _full.append(0.0)
 	_draw_all(1.0)
+
+## The water round each light glows a little.
+func _glow() -> void:
+	var m := ShaderMaterial.new(); m.shader = preload("res://blockout/blockout_halo.gdshader"); var q := QuadMesh.new(); q.size = Vector2.ONE; _halo = _many(q, m, lamps.n * 2, true)
+func _halos() -> void:
+	if _organ == Vector3.ZERO:
+		for mm: MeshInstance3D in school.find_children("*", "MeshInstance3D", true, false): mm.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)
+		for mm: MultiMeshInstance3D in school.find_children("*", "MultiMeshInstance3D", true, false): mm.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)
+		var ms: Mesh = school.asset.meshes[0]
+		for k in ms.get_surface_count(): var at: Variant = (ms.surface_get_material(k) as ShaderMaterial).get_shader_parameter("organ_at"); if at is Vector3 and at != Vector3.ZERO: _organ = at
+		if _organ == Vector3.ZERO: push_error("this body has no light"); return
+	var cam := get_viewport().get_camera_3d(); var eye: Vector3 = cam.global_position if cam != null else _mid
+	for i in lamps.n:
+		var xf: Transform3D = school.drawn(i)[0]; var on: float = school.head.light(i)
+		for sd in 2:
+			var z := 1.0 if sd == 0 else -1.0; var at := xf * (_organ * Vector3(1, 1, z)); var side := (xf.basis.z * z).normalized(); var seen := smoothstep(-0.15, 0.5, side.dot((eye - at).normalized()))      # it shines sideways: from behind the head one sees none of it
+			_halo.set_instance_transform(i * 2 + sd, Transform3D(Basis.from_scale(Vector3.ONE * _long * 0.75), at + side * 0.004)); _halo.set_instance_custom_data(i * 2 + sd, Color(on * seen, 0, 0, 0))
 
 func _plain() -> void:
 	var kit = preload("res://blockout/blockout_colony.gd").new()
@@ -67,7 +84,7 @@ func _tell() -> void:
 func _process(dt: float) -> void: if awake: _draw_all(1.0 - exp(-7.0 * dt)); _light(dt)
 
 func _draw_all(k: float) -> void:
-	if school != null and school.sim != null and not school.sim.pos.is_empty(): school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, get_process_delta_time())
+	if school != null and school.sim != null and not school.sim.pos.is_empty(): school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, get_process_delta_time()); _halos()
 	if school != null: return
 	for i in lamps.n:
 		var v: Vector3 = lamps.vel[i]; var flat := Vector2(v.x, v.z).length()
