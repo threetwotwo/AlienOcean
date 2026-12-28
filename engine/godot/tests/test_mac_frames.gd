@@ -1,10 +1,10 @@
-## Her swim at the Mac's own frame times (28 Dec 2026, Gary: "during mac runs i still see snapping jittering", "the girl"). Every other test draws at an even rate, one step of the game to a picture;
-## the Mac draws 25 to 35 pictures a second, each as long as it likes, so a picture brings one step, the next two or three. This one runs in real time and makes each picture as long as the Mac's was
-## (tests/mac_frame_times.json, the ride of 28 Dec), then looks at her as the game's own camera drew her.
+## Her swim at fewer than 60 pictures a second (28 Dec 2026, Gary: "during mac runs i still see snapping jittering", "the girl"). Every other test draws one step of the game to a picture; the Mac draws about 30
+## pictures a second, so a picture brings one step or two. This one runs in real time and makes each picture as long as the list says (tests/mac_frame_times.json, 16 to 38 ms; its turns of short and long came from
+## how that ride was timed, the game's own pictures are more even: a hard case, kept as one), then looks at her as the game's own camera drew her. The old fault shows as well at an even 30, 33 or 36 ms (MF_EVEN).
 ##   U1 every joint of her body, hair and pack is drawn between the game's last two steps, seen from the lens: within 1 mm, 99 pictures of 100
 ##   U2 so is her jacket's cloth, which only her shader knows; U3 no picture is drawn raw (the smoother gave up)
-##   U4 her steps do not know how the pictures fall: the same swim at an even rate and at the Mac's ends with the same body and hair
-## --fault: her finishing layers count by the picture's time again (as before 28 Dec): U4 must fail. MF_WHY=1: every picture where lens or hips leave their line; MF_EVEN=30: pictures of 30 ms, no second run
+##   U4 her steps do not know how the pictures fall: the same swim at 60 pictures a second and at these times ends with the same body and hair
+## --fault: her finishing layers count by the picture's time again (as before 28 Dec): U4 must fail. MF_WHY=1: every picture where lens or hips leave their line; MF_EVEN=30: every picture 30 ms instead of the list
 ##   godot --headless --path . --script res://tests/test_mac_frames.gd [-- --fault]      (without --fixed-fps: the clock is real)
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -134,12 +134,12 @@ func _done() -> void:
 	off = {}; raw = 0; at = []; sheets = []; cloth_go = []
 	print("run %d: %d pictures, %d steps, %.1f s" % [run, rows.size(), steps, now])
 	g.free(); g = null
-	if run == 0 and even == 0.0: run = 1; _start(); return
+	if run == 0: run = 1; _start(); return
 	if logs[1].size() > 0:
 		var most := 0.0; var at := 0
 		for i in mini(logs[0].size(), logs[1].size()):
 			for j in logs[0][i].size():
 				var x: float = (logs[0][i][j] as Vector3).distance_to(logs[1][i][j])
 				if x > most: most = x; at = i
-		check("U4", most < 0.0005, "the same swim at the Mac's times and at 60 a second: %.1f mm apart at most, at %.1f s" % [most * 1000.0, (at + 1) * 0.5])
+		check("U4", most < 0.0005, "the same swim at these picture times and at 60 a second: %.1f mm apart at most, at %.1f s" % [most * 1000.0, (at + 1) * 0.5])
 	quit(0 if fails == 0 else 1)

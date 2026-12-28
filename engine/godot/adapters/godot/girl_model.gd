@@ -180,7 +180,7 @@ func apply(bones: Dictionary) -> void:
 	var dt := clampf(t - _t_last, 0.0, 0.1) if _t_last >= 0.0 else 0.0
 	_t_last = t
 	# The game poses her once in every one of its steps, and a picture may bring one step, two or three: each step counts for itself, never the picture's time. Until 28 Dec 2026 all of this counted by the picture. At an
-	# even 60 pictures a second that is the same; at the Mac's 20 to 40 ms the first step of a picture was taken for two or three: the part that takes her limbs' jumps let them through (its limit grows with the square of
+	# even 60 pictures a second that is the same; at the Mac's 30 to 36 ms the first step of a picture was taken for two: the part that takes her limbs' jumps let them through (its limit grows with the square of
 	# the time), and hair, jacket and pack were pushed by a time she had not moved in (Gary: "during mac runs i still see snapping jittering"; tests/test_mac_frames.gd). Who poses her once a picture (films, benches) has the picture's
 	var own := get_physics_process_delta_time() if Engine.is_in_physics_frame() and not by_picture else (_clock if _clock > 0.0 else dt); _clock = 0.0
 	if bones.has("spine_03"):
@@ -283,7 +283,7 @@ func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
 	if kept.is_empty(): pack.step(skel.global_transform * on, dt)
 	else: pack.put_back(kept, skel.global_transform * on, skel.global_position)
 ## What her shaders are told (the cloth, where her eyes look) is drawn between the game's steps like her joints: ViewSmoother calls these two, once a step and once a picture. Left at the last step the jacket went by
-## whole steps over a body that went smoothly, 3 to 6 mm to and fro at the Mac's uneven pictures (28 Dec 2026)
+## whole steps over a body that went smoothly, 3 to 6 mm to and fro at the Mac's 30 pictures a second (28 Dec 2026)
 var _told := [[], []]      # last step but one, last step: cloth.out, axis, mid, fold, fold2, left eye, right eye
 func keep_step() -> void:
 	_told[0] = _told[1]; var a := []
