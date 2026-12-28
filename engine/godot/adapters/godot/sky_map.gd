@@ -186,7 +186,7 @@ func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	var c: Dictionary = mood.get("clouds", {}); var a: Dictionary = mood.get("air", {}); var lit: Dictionary = c.get("light", {}); var ci: Dictionary = c.get("cirrus", {}); var al: Dictionary = c.get("alto", {}); var d: Dictionary = c.get("deck", {})
 	var i := PackedInt32Array([0, 0, size.x, size.y, mode, _clouds().size() / 8, _rains().size() / 8, 0]); var w := _wind(); var f := PackedFloat32Array()
 	for s in _src: f.append_array([s[0].x, s[0].y, s[0].z, s[1]])
-	for s in _src: f.append_array([s[2].r, s[2].g, s[2].b, 0.0])
+	for s in _src: f.append_array([s[2].r, s[2].g, s[2].b, lit.get("glow", 1.0)])
 	f.append_array([a.get("haze", 1.0), 1.0 / _unit, a.get("ozone", 1.0), a.get("vivid", 1.0)])
 	f.append_array([lit.get("sunny", 1.0), lit.get("shade", 1.0), lit.get("rim", 1.0), lit.get("shade_colour", 1.0)])
 	f.append_array([c.get("soft", .02), c.get("wisps", .05), c.get("thick", 1.0), 1000.0 * float(a.get("sight_km", 30.0))])

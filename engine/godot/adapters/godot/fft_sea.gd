@@ -115,6 +115,7 @@ func set_params(p: Dictionary) -> void:
 	ShaderNumbers.put("sea_foam_on", 1.0 if foam.on else 0.0)
 	rs.global_shader_parameter_set("sea_foam_k", Vector4(foam.jt, foam.soft, foam.da, 1.0))
 	rs.global_shader_parameter_set("sea_wind", Vector4(foam.wind.x, foam.wind.y, foam.U, foam.storm))
+	SplashFlight.wind = Vector3(foam.wind.x, 0.0, -foam.wind.y) * float(foam.U)      # what is thrown up flies in the same wind that raised the sea
 
 func _compile(nm: String) -> RID:
 	var src := RDShaderSource.new()
