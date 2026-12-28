@@ -48,7 +48,7 @@ var _fo_room := 1.0
 ## A MOMENT WORTH SEEING (28 Dec, Atlas scans a new species): from 3 m behind her a small fish is 40 dots of the picture, and hidden by her own head. While lean_at names a point the lens
 ## comes to her shoulder and narrows, and the look turns gently to it. It only offers: the player's stick takes the look back at once (HANDS_OFF s), her raised camera is never touched. INF = no such moment.
 var lean_at := Vector3.INF
-const LEAN := {"dist": 1.30, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.90, "shoulder_y": 0.42, "ots_fov": 35.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
+const LEAN := {"dist": 1.12, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 1.02, "shoulder_y": 0.50, "ots_fov": 35.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
 const LEAN_HL := 0.70           # s
 const HANDS_OFF := 1.6          # s without the stick before the look turns by itself again
 const LEAN_TURN := 0.60         # rad/s at most

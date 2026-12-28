@@ -111,7 +111,7 @@ func _follow(world) -> void:
 static func _shows(s: float) -> Array:
 	var out := []
 	for shy: float in [0.60, 0.0]:
-		for far: float in [1.55, 1.9, 1.3]:
+		for far: float in [1.75, 2.0, 1.55, 1.3]:      # (nearer than 1.5 it comes behind her head, seen from over her shoulder)
 			for turn: float in [0.55, 0.8, 0.35]:
 				for k: float in [s, -s]: out.append(Vector4(far, turn, k, shy))
 	return out
@@ -129,7 +129,7 @@ func _place_show(her: Dictionary, world) -> void:
 	var places := _shows(s); for w: Vector4 in places.duplicate(): places.append(w)
 	for n in places.size():
 		var w: Vector4 = places[n]; var far := w.x; var turn := w.y; var k := w.z; var shy := w.w
-		var q: Vector3 = her.pos + l.rotated(Vector3.UP, -k * turn) * far + Vector3.UP * 0.12
+		var q: Vector3 = her.pos + l.rotated(Vector3.UP, -k * turn) * far + Vector3.UP * 0.40
 		if n < places.size() / 2 and _pale_behind(her.pos, q, world): continue      # (only when there is nothing better)
 		if _open(q, BODY, world) and _open(q.lerp(her.pos, 0.3), 0.2, world) and _open(from.lerp(q, 0.5), PASSES, world) and _open(from.lerp(q, 0.75), PASSES, world) and Geometry3D.get_closest_point_to_segment(her.pos, from, q).distance_to(her.pos) > 0.75 and (shy == 0.0 or Geometry3D.get_closest_point_to_segment(_at, from, q).distance_to(_at) > shy): find.show_at(q); return
 	find.show_at(from)      # no room before her: he shows it where he is
