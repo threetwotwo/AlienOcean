@@ -116,10 +116,11 @@ func _load(b: Dictionary, i: int) -> Vector4:
 	var d := maxf(b.y[i] - p.y, 0.9 * R); return Vector4(p.x, p.z, d, b.vol[i] * under * (1.0 - smoothstep(4.0, 8.0, d / b.size)))
 func _settle(b: Dictionary, i: int) -> void: b.fed[i] = _load(b, i)
 
-## GARY, 28 Dec 2026: "Right idea, make it bigger" and "Splash size should act accordingly to how much force one uses when breaching the surface". The laws below are a clean laboratory's; what is
-## art is this one number, x the speed the water leaves with. A gentle entry stays what it was; the harder the blow, the further it goes past life: at 3.6 m/s (her dive) 1.5 times as fast = over twice as high
-const WILD := 0.10
-static func wild(U: float, R := 0.0) -> float: return 1.0 + WILD * smoothstep(1.0, 4.0, U) - 0.10 * smoothstep(0.6, 2.4, R)
+## GARY, 28 Dec 2026: "Splash size should act accordingly to how much force one uses when breaching the surface". On splashes of 1 and of 1.75 times life's speed: "Right idea, make it bigger", then "far too strong. Find balance. Use real life".
+## So it stays near life: coming out, water leaves with a body and never faster than it (_comes_out); going in, the white goes about as high as the body fell. WILD is the one number of art, what is added to the speed of a hard entry.
+## A ship's is larger: the air tears her sheets to spray, which these laws of a clean laboratory do not know
+const WILD := [0.10, 0.65]      # her and an animal; a ship
+static func wild(U: float, R := 0.0) -> float: return 1.0 + lerpf(WILD[0], WILD[1], smoothstep(0.6, 2.4, R)) * smoothstep(1.0, 4.0, U)
 
 ## going in: the wetted edge runs out over the ball at dc/dt (Wagner: c = sqrt(3 R h)), so the first water is thin, fast and low, the last slow, thick and steep
 func _goes_in(b: Dictionary, i: int, was: Vector3, v: Vector3, U: float, s0: float, s1: float, wy: float, dt: float, t: float, flat: float) -> void:
