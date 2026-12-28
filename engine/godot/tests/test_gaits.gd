@@ -63,7 +63,7 @@ func _watch() -> void:
 			# nothing slides: whoever gains speed has fins at work for it
 			var gain: float = (s.sim.v[0] - s.look_v[0]) if s.gait != null else 0.0
 			if s.gait != null and gain > 0.25 and s.gait._tail[0] < 0.12 and s.gait._on[0] * s.gait._power[0] < 0.2 and s.gait.rays(0).x < 0.05: slid[name_] = slid.get(name_, 0) + 1
-		var fast: Array = []; for k in range(6, hd.size() - 6): fast.append(wrapf(hd[k] - 0.5 * (hd[k - 6] + hd[k + 6]), -180, 180))
+		var fast: Array = []; for k in range(6, hd.size() - 6): fast.append(0.5 * (wrapf(hd[k] - hd[k - 6], -180, 180) + wrapf(hd[k] - hd[k + 6], -180, 180)))
 		var ys: Array = []; for k in range(8, y.size() - 8): ys.append(y[k] - 0.5 * (y[k - 8] + y[k + 8]))
 		var ml := _mean(l); var mr := _mean(r); var cc := 0.0; var dl := 0.0; var dr := 0.0; for k in l.size(): cc += (l[k] - ml) * (r[k] - mr); dl += (l[k] - ml) ** 2; dr += (r[k] - mr) ** 2
 		var still := float(v.filter(func(q): return absf(q) < 0.15).size()) / v.size()

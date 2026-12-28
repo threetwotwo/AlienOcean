@@ -734,7 +734,8 @@ func step(env: Dictionary = {}) -> void:
 		if go != null: go.step(i, dt, v[i], minf(gap if fy > -INF else 1e9, xi.distance_to(wp) if wp.x != INF else 1e9), ei.cross(Si).y, homeward)      # (its clock runs on while it flees: fish that do things together would part for good at the first fright)
 		if own:
 			rises[i] = go.lift[i]
-			if go.reach[i] == 1 and fy > -INF: rises[i] = clampf((0.5 * sin(maxf(-go.pitch[i], 0.0)) + 0.03 - gap) * 4.0, -1.4, 0.8)      # (it goes down until its mouth is where it picks)
+			if fy > -INF: var dn: float = go.to_ground(i, gap); if not is_nan(dn): rises[i] = dn - ei.y * v[i]; Si.y = 0.0      # (it eats off the ground: its mouth goes there, whatever height it likes to swim at)
+			if go.at_food(i): Si *= Journey.AT_FOOD      # (it has found something: neither its fellows nor its home turn it from it)
 			if go.sit[i] == 1:
 				var over: float = gap - go.sit_h if fy > -INF else 0.0; seat = over < 0.04
 				rises[i] = clampf(-over / dt, -go.sink, 0.5)
@@ -751,6 +752,7 @@ func step(env: Dictionary = {}) -> void:
 		# rotational diffusion, flatter in pitch; more in the dark (nothing to follow)
 		if own and go.yaw[i] != 0.0: en = en.rotated(Vector3.UP, go.yaw[i] * on_way * ease * dt)
 		if own and absf(v[i]) < 0.35: en.y *= 1.0 - minf(4.0 * dt * (1.0 - absf(v[i]) / 0.35), 1.0)      # (a fish that hangs hangs level: how far it tips is its journey's to say)
+		if own and go.eating(i): en.y *= 1.0 - minf(8.0 * dt, 1.0); en = en.normalized()      # (level: its journey tips it to its food)
 		if own and go.sit[i] == 1: en.y = lerpf(en.y, SIT_NOSE, minf(8.0 * dt, 1.0)); en = en.normalized()      # (it comes down level and sits propped on its front fins)
 		var nz: Vector3 = noise[i] * Vector3(1.0, 0.35, 1.0) * turn_noise
 		nz -= en * nz.dot(en)

@@ -543,7 +543,7 @@ void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float la
 		// (one turn for each point, as much of it as the point is fin: near the root it bends round. Mixed from where it lay and where it went, a fin turned so far was torn at its foot)
 		float W = a.x + a.y, h = a.y / W; vec3 p = mix(fan_pv[0], fan_pv[1], h) * m; W = min(W, 1.0); const vec3 X = vec3(1.0, 0.0, 0.0), Y = vec3(0.0, 1.0, 0.0), Z = vec3(0.0, 0.0, 1.0);
 		float rise = high + 0.55 * beat * FAN_LONG * length(v - p); rise = WING_MOST * tanh(rise / WING_MOST);      // (the flank is in the way: it never comes nearer to it than this)
-		float a_x = -to_side * W * rise, a_y = -to_side * W * (out_ - off) * 0.9, a_z = -g * W * (1.15 + 0.5 * beat), a_o = W * wide * mix(fan_far[0].y, fan_far[0].z, h), a_u = W * out_ * m.z;
+		float a_x = -to_side * W * rise, a_y = -to_side * W * ((out_ - off) * 0.9 + 0.22 * g), a_z = -g * W * (1.15 + 0.5 * beat), a_o = W * wide * mix(fan_far[0].y, fan_far[0].z, h), a_u = W * out_ * m.z;
 		V = p + turn3(turn3(turn3(turn3(turn3(v - p, o, a_o), u, a_u), Z, a_z), Y, a_y), X, a_x); N = turn3(turn3(turn3(turn3(n, u, a_u), Z, a_z), Y, a_y), X, a_x); T = turn3(turn3(turn3(turn3(t, u, a_u), Z, a_z), Y, a_y), X, a_x);
 		N = normalize(N); T = normalize(T); return;
 	}
