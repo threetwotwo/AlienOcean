@@ -4,10 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Golden sun rays (28 Dec, god rays thread; Gary: "Can the God rays feel warmer?")
-- What you will see: the sun's rays are cream-gold instead of blue-green, in the First Cave, the garden and everywhere else. They are as bright as before.
-- Root: sunlit sand gets the level's cream sun (`water_lit_tint`) and keeps its red on the way to the eye (`water_view_red`); the rays got a plain white sun and lost all their red. They take both now (`engine/godot/look/god_rays.gdshaderinc` 1.8.0, GOD_RED 0.9), and a little more gold on top (GOD_GOLD), which is a choice of taste, not physics. Gaps and shades between the rays keep the water's colour.
-- Tried and left out: all of the red back (hard grey strips in the garden), half of it (green beams in the First Cave).
+## Sun rays in the world's own light, and gentler (28 Dec, god rays thread; Gary: "I think the color of the God rays should follow the world light", "Perhaps make the rays softer, less strength. But still sharp, no artifacts")
+- What you will see: the rays have the colour of the sunlight round them: pale at midday, warmer as the sun goes down, each place with its own tint. They are gentler in the garden, the Canyons and the First Cave, and their fine streaks stay.
+- Root: everything the sun lands on gets the sun's colour of the hour and the place's cream (`water_lit_tint`); the rays got a plain white sun at every hour. New `water_sun_hue` (`world_root.gd`), read in `look/god_rays.gdshaderinc` 1.8.0. GOD_RED 0.5: half of the red the eye gives back to things.
+- Strength ("glow_beams", an art gain, nearer to 1 x water's own now): garden 6 to 3.5, Canyons 3 to 2, First Cave 20 to 12. The Coral Trees have none and keep their strength.
+- Tried and left out: a fixed gold (Gary: "Artificial").
 
 ## Fish have no eyelids: the eye and the skin round it move, as on a living fish (28 Dec, faces thread; Gary: "Maybe we should not have eyelids at all", "Let the tissue and eye move around for emoting, more like in real life. Some fish have turret like eyes")
 - What you will see: no fish blinks, squints or frowns any more. Its eye turns in quick small jumps and the soft skin round it goes along; in a turn the eyes hold the view and then jump ahead; when it leans they stay level. A frightened or curious fish's eyes stand out a little, a resting one's lie drawn in, and a hard bite pulls them in.
