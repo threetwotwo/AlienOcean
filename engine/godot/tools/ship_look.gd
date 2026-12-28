@@ -105,6 +105,7 @@ func _aim(now: String) -> void:
 		"ahead": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(-2.6, 0.9, -5.2), c + y * Vector3(0, 0.05, 0)); fov = 46.0
 		"within": var y := v.cabin().basis; cam.look_at_from_position(f.origin + y * Vector3(0.30, 0.52, 0.62), f.origin + y * Vector3(-0.05, 0.02, -1.0)); fov = 62.0      # from the sofa, over her shoulder
 		"rim": cam.look_at_from_position(f * Vector3(2.3, 1.35, -1.5), f * Vector3(0.45, 0.72, 0.15)); fov = 34.0      # where the glass meets the arch, close
+		"joint": cam.look_at_from_position(f * Vector3(-0.95, 0.10, -2.05), f * Vector3(-0.60, 0.0, -1.10)); fov = 36.0      # an arm from the glass, where its two halves meet
 		"lid": cam.look_at_from_position(f * Vector3(-1.5, 1.9, -1.7), f * Vector3(0, 1.45, 0)); fov = 46.0
 		"lands": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(2.7, 2.2, -3.3), c + y * Vector3(0.1, 1.15, 0.1)); fov = 50.0      # going along, level: the whole flight in and the docking in one shot
 		"wheels": cam.look_at_from_position(f * Vector3(-0.05, 0.62, 2.35), f * Vector3(0.60, 0.0, 1.10)); fov = 26.0      # the right wheel at the ball's back, close; it tips with the hull

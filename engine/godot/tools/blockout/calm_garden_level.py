@@ -42,7 +42,7 @@ def main():
             n = os.path.basename(m.name)
             if m.isfile() and n == 'sand.json': stamp = json.load(t.extractfile(m))
             elif m.isfile() and n.endswith('.glb'): open(os.path.join(own if n != 'sand.glb' else '/tmp', n), 'wb').write(t.extractfile(m).read())
-    G = Ground('/tmp/sand.glb', a.world)
+    G = Ground('/tmp/sand.glb', a.world, canyons=os.path.join(GODOT, 'sandboxes/canyons/profile.json'))
     if a.debris:
         extra, files = garden_ground.lay(G, d['things'], a.debris, DEPTH); d['things'] += extra; stamp['lag'] = True      # the coarse grain in the seam
         for n, b in files.items(): open(os.path.join(own, n), 'wb').write(b)
