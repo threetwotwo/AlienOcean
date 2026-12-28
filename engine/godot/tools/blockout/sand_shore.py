@@ -15,7 +15,9 @@ FINE = 3      # cells of the line in one cell of the sheet
 WIDE = .12      # m: bumps of the stone narrower than about this no longer show in the line
 FLAT = (.08, .16)      # m: how far above or below the line the sand is still bent
 STEEP = (.9, 1.8)      # rise of the stone out of the sand from which it is left alone
-MOST = .17      # m the sand may move
+MOST = .20      # m the sand may rise
+LEAST = .02      # ... and sink: the level's own coarse ground lies 5 cm under the sheet, and laid bare it was a black gap along the stone (28 Dec)
+BANK = .06      # m the sand lies up on the stone, so that the line comes from more sand, hardly ever from less
 CHIP = .05      # m2: a stone or a hole smaller than this goes
 
 ease = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
@@ -41,11 +43,11 @@ def stone(files, x0, y0, c, H):      # the stones' upper skin over the sheet, as
     return median_filter(top, 3)
 
 def bend(H, top, c):
-    D = top - H; S = gaussian_filter(np.clip(D, -.2, .2), WIDE / c); w = gaussian_filter((1 - ease(*FLAT, abs(S))) * (1 - ease(*STEEP, np.hypot(*np.gradient(S, c)))), .03 / c)
-    Z = H + gaussian_filter(np.where(D > -.45, np.clip(np.clip(D, -.45, .45) - S, -MOST, MOST), 0) * w, .02 / c)
+    D = top - H; S = gaussian_filter(np.clip(D, -.2, .2), WIDE / c); w = gaussian_filter((1 - ease(*FLAT, abs(S - BANK))) * (1 - ease(*STEEP, np.hypot(*np.gradient(S, c)))), .03 / c)
+    Z = H + gaussian_filter(np.where(D > -.45, np.clip(np.clip(D, -.45, .45) - S + BANK, -LEAST, MOST), 0) * w, .02 / c)
     for through in (True, False):      # small chips of stone go under, small holes in the sand's cover go away
-        E = top - Z; L, _ = label((E > 0) == through); size = np.bincount(L.ravel()) * c * c; E = np.clip(np.where((L > 0) & (size[L] < CHIP), E + (.02 if through else -.02), 0), -.12, .12); Z = Z + gaussian_filter(maximum_filter(E, 3) if through else -maximum_filter(-E, 3), 1.2) * 1.2
-    return Z
+        E = top - Z; L, _ = label((E > 0) == through); size = np.bincount(L.ravel()) * c * c; E = np.clip(np.where((L > 0) & (size[L] < CHIP), E + (.02 if through else -.02), 0), -LEAST, .12); Z = Z + gaussian_filter(maximum_filter(E, 3) if through else -maximum_filter(-E, 3), 1.2) * 1.2
+    return np.maximum(Z, H - LEAST)
 
 def line(H, top, c): e = (top - H) > 0; return ((e[1:] != e[:-1]).sum() + (e[:, 1:] != e[:, :-1]).sum()) * c
 
