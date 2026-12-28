@@ -1,7 +1,10 @@
 """Horns and spines as geometry: the skin itself drawn out over the bone (horns.py: the record's word and the form's solid).
 
 After the cage's skin lies on the form, the cells a horn stands in are taken out; from the loop they leave, rings of the same number of vertices climb over the horn's foot, along it and over its round
-tip. No second shell pushed through the skin: one closed surface, whose foot is a slope and no seam."""
+tip. No second shell pushed through the skin: one closed surface, whose foot is a slope and no seam.
+
+A low one, whose middle nowhere comes out of the bare skin (a boxfish's two corners over its eyes), is a swelling and gets no cells of its own: the skin that is there is brought onto the form. Rings
+squeezed onto so low a rise lay in a dent round it, like a lid (28 Dec)."""
 import numpy as np
 from ..mesh import vnormals
 from ..form import grad
@@ -86,6 +89,10 @@ def grow(B):
     form, mesh = B.form, B.mesh; B.horns = []
     if not form.HORNS: return
     V = np.array(B.V, float); held = set(v for r in B.rolls() + B.junctions() + list(B.commissures) for v in r) | set(v for e in B.sharp for v in e) | set(int(v) for _, r in B.eye['tucks'] for v in r); lid = sorted(set(int(v) for v in B.eye.get('tissue', ())) - held)
+    low = [bool(form.sd_body(h.P).max() <= 0) for h in form.HORNS]
+    if any(low):
+        r = np.array(sorted(set(v for f, t in zip(mesh.faces, mesh.ftag) if t in ('body', 'eye') for v in f) - held - set(int(v) for _, q in B.eye['rims'] for v in q))); r = r[(np.min([h.sd(V[r]) - (1 + STANDS) * h.blend for h, l in zip(form.HORNS, low) if l], 0) < 0) & (np.abs(form.sd_full(V[r], cleft=False)) > OFF)]
+        if len(r): V[r] = _onto(form, V[r])
     if lid:      # (the skin round an eye was laid on the head before it had horns: where a horn's foot swells over it, it lay under the skin)
         r = np.array(lid); r = r[(np.min([h.sd(V[r]) - h.blend for h in form.HORNS], 0) < 0) & (np.abs(form.sd_full(V[r], cleft=False)) > OFF)]
         if len(r): V[r] = _onto(form, V[r])
@@ -93,10 +100,12 @@ def grow(B):
     on = [k for k, t in enumerate(mesh.ftag) if t in ('body', 'eye')]; kept = set(v for k in on if held & set(mesh.faces[k]) for v in mesh.faces[k]); S = np.array(sorted(set(v for k in on for v in mesh.faces[k]) - kept))      # (the ring round an eye right under a horn, a slit, the lips: their own cells stay, and the horn's foot begins at them)
     d = np.abs(form.sd_full(V[S], cleft=False)); far = np.array([h.sd(V[S]) / h.blend for h in form.HORNS]); near = far.min(0) - STANDS; up = np.flatnonzero((d > LOST) & (near >= 0) & (near < 1)); places = []
     if len(up): V[S[up]] = _onto(form, V[S[up]]); d[up] = np.abs(form.sd_full(V[S[up]], cleft=False))      # (taken out with the horn's own cells they joined the two brows of a cowfish into one patch over the midline)
-    for h, own in zip(form.HORNS, far <= far.min(0)):
+    for h, l, own in zip(form.HORNS, low, far <= far.min(0)):
+        if l: places.append(None); continue
         twin = next((q for q, g in zip(places, form.HORNS) if g.name == h.name and q), None); places.append((_mirrored(mesh, V, on, twin) if twin else None) or _patch(mesh, V, on, kept, S, d, h, form, own))
-    for h, cells in zip(form.HORNS, places):
+    for h, l, cells in zip(form.HORNS, low, places):
         ent = dict(name=h.name, side=h.side, laid=False, foot=[], rows=[], tip=None); B.horns.append(ent)
+        if l: ent['low'] = True; continue
         L = _loop([list(c) for c in cells]) if cells else None
         if L is None or (h.P[:, 2] != 0).any() and np.ptp(np.sign(np.round(V[L][:, 2], 6))) > 1: ent['why'] = 'no whole patch of skin under its foot'; continue
         cells = set(frozenset(c) for c in cells); out = [k for k, f in enumerate(mesh.faces) if frozenset(f) in cells]

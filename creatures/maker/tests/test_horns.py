@@ -80,3 +80,13 @@ def test_open_water_before_a_brow_stays_open():
     Q = np.stack([np.linspace(.0501, .064, 200), np.full(200, .15), np.zeros(200)], -1); d = body(Q); a = h.sd(Q); assert np.isfinite(a).all() and (d > 0).all(); j = horns.join(d, Q, [h], smin, body=body)
     least = smin((1 - horns.EVEN_MOST) * d, a, h.blend); assert (j >= least - 1e-12).all() and (j[a > h.blend] > 0).all()
     whole = d + body((Q[:, None] + horns.EVEN[1] * horns.AROUND).reshape(-1, 3)).reshape(200, -1).mean(1) - d; assert whole.min() < -.02      # (planted: evened whole, water turns to skin)
+
+
+def test_a_low_one_is_a_swelling_of_the_skin_that_is_there(horned):
+    """two corners whose middle stays under the bare skin (a boxfish's, over its eyes): no cell is cut, no ring laid, and the skin round them lies on the form. Planted: left alone it lies well under it."""
+    B = copy.deepcopy(horned[1][0]); F = B.form; x, c = .52, float(F.sec(.52)[0]) + .06; w = abs(float(F.z_on(x, c))); was, faces = B.V.copy(), copy.deepcopy(B.mesh.faces)
+    F.HORNS = horns.read(dict(horns=dict(corner=dict(line=[[x, c, w - .05], [x, c, w - .012]], r=[.03, .03], blend=.03)))); horn.grow(B)
+    assert [(h['name'], h['side'], h['laid'], h['low']) for h in B.horns] == [('corner', 1, False, True), ('corner', -1, False, True)] and B.mesh.faces == faces and 'horn' not in B.mesh.ftag
+    S = np.array(sorted(set(v for f, t in zip(faces, B.mesh.ftag) if t == 'body' for v in f))); S = S[np.min([h.sd(was[S]) - .5 * h.blend for h in F.HORNS], 0) < 0]; off = lambda V: np.abs(F.sd_full(V[S], cleft=False))
+    assert len(S) >= 8 and off(was).max() > .008 and off(B.V).max() < 2e-4 and np.array_equal(np.delete(B.V, np.flatnonzero((B.V != was).any(1)), 0), np.delete(was, np.flatnonzero((B.V != was).any(1)), 0))
+    n0 = np.array([face_normal(was, f) for f in faces if len(f) == 4]); n1 = np.array([face_normal(B.V, f) for f in faces if len(f) == 4]); assert ((n0 * n1).sum(1) > 0).all()      # no cell turned over
