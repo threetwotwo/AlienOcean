@@ -1,5 +1,5 @@
 #!/bin/bash
-# Animals in a jointed shell (fish/shell_animal.gd): how they step, and the ones that live in a level (blockout/blockout_shells.gd). Planted faults must FAIL. About two minutes. Usage: GODOT=... tests/run_shells.sh
+# Animals in a jointed shell (fish/shell_animal.gd): how they step, and the ones that live in a level (blockout/blockout_shells.gd). Planted faults must FAIL. About five minutes. Usage: GODOT=... tests/run_shells.sh
 set -u
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}; OUT=${OUT:-/tmp}; rc=0
@@ -14,4 +14,9 @@ done
 "$G" --headless --path . --script res://tests/test_shell_ways.gd -- name same > /dev/null 2>&1 & C=$!
 wait $A || rc=1; wait $B || rc=1; grep -hE "FAIL|failed|SCRIPT ERROR|W1" "$OUT/ways_name.txt" "$OUT/ways_sound.txt"
 wait $C && { echo "SHELL ONE MOVEMENT FOR ALL PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Shell one movement for all planted fault caught"
+# no part cuts into another (W7): one process a kind, all at once; with nothing keeping the parts apart it must FAIL
+P=(); for k in cleaner_shrimp glass_shrimp banded_shrimp harlequin_shrimp boxer_crab porcelain_crab; do "$G" --headless --path . --script res://tests/test_shell_ways.gd -- cut $k > "$OUT/ways_cut_$k.txt" 2>&1 & P+=($!); done
+"$G" --headless --path . --script res://tests/test_shell_ways.gd -- cut harlequin_shrimp loose > /dev/null 2>&1 & D=$!
+for p in "${P[@]}"; do wait $p || rc=1; done; grep -hE "FAIL|SCRIPT ERROR" "$OUT"/ways_cut_*.txt
+wait $D && { echo "SHELL PARTS CUT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Shell parts cut planted fault caught"
 exit $rc

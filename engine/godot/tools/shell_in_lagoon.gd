@@ -7,7 +7,7 @@
 ## Run: STAGE=key R=13 REEF=1 CAMS=... SHELLS=... OUT=dir xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/shell_in_lagoon.gd
 extends "res://tools/stage.gd"
 const Shells := preload("res://blockout/blockout_shells.gd")
-var _shells: Array = []      # [animal, its order, seconds]
+var _shells: Array = []      # [animal, its order, seconds, its mind]
 var _order := {}; var _aim := {}; var _look := Vector3.ZERO
 
 func _down(p: Vector3, m := 4.0) -> Dictionary:
@@ -50,7 +50,7 @@ func _cast(L: Array) -> void:
 				m.start(home, fwd)
 			else:
 				m = Shells.One.new(); m.d = {"roam": minf(float(s.get("roam", 0.12)), 0.05), "seed": s.get("seed", 1), "side": s.kind.ends_with("crab")}; m.body = h; m.relief = g; m.rng.seed = int(s.get("seed", 1)) * 77 + 5; m.home = home; m.up = up; m.u = u; m.w = up.cross(u); m.pos = g.at(home).p
-		_shells.append([h, s, 0.0, m]); _pose(_shells[-1], 0.0)
+		_shells.append([h, s, 0.0, m]); _pose(_shells[-1], 0.02)
 
 func _up_at(p: Vector3) -> Vector3:
 	var up := Vector3.UP; for a in 6: var o := _down(p + Vector3(cos(a * PI / 3) * 0.04, 0.06, sin(a * PI / 3) * 0.04), 0.14); if not o.is_empty(): up += o.normal
@@ -80,6 +80,8 @@ func _at_shell() -> Vector3: var h: Node3D = _shells[int(_aim.on)][0]; return h.
 func _off() -> Vector3: return Vector3(_aim.way[0], _aim.way[1], _aim.way[2]).normalized() * float(_aim.m)
 
 func _process(dt: float) -> bool:
-	for q in _shells: _pose(q, dt)
+	for i in _shells.size():      # one that lives its own life begins when the camera comes to it, and is alone in the picture
+		var lives: bool = _shells[i][3] != null; if lives: _shells[i][0].visible = _aim.is_empty() or int(_aim.on) == i
+		if not lives or not _aim.is_empty() and int(_aim.on) == i or _shells[i][2] == 0.0: _pose(_shells[i], dt)
 	if not _aim.is_empty(): _look = _look.lerp(_at_shell(), 1.0 - exp(-dt * float(_aim.get("follow", 1.2)))); cam.look_at_from_position(_look + _off(), _look, Vector3.UP)      # (slowly, so that its own way shows)
 	return false
