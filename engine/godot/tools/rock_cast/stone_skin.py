@@ -77,11 +77,33 @@ def patches(P, s):
     return o
 
 
+@njit(parallel=True, cache=True)
+def sight(C, N, d, lo, h, eyes, far):
+    o = np.zeros(len(C), np.bool_); sh = d.shape
+    for i in prange(len(C)):
+        for k in range(len(eyes)):
+            x, y, z = eyes[k] - C[i]; l = math.sqrt(x * x + y * y + z * z)
+            if l > far or (x * N[i, 0] + y * N[i, 1] + z * N[i, 2]) < 0.03 * l: continue
+            free = True; s = 0.3
+            while s < l:
+                a, b, c = int((C[i, 0] + x / l * s - lo[0]) / h), int((C[i, 1] + y / l * s - lo[1]) / h), int((C[i, 2] + z / l * s - lo[2]) / h); s += 0.2
+                if a < 0 or b < 0 or c < 0 or a >= sh[0] or b >= sh[1] or c >= sh[2]: break
+                if d[a, b, c] > 0.06: free = False; break
+            if free: o[i] = True; break
+    return o
+
+
+def seen(V, F, d, lo, h, eyes, far):      # the faces she can see from her way ("eyes", in the piece's own metres): they get the map, the back of the rock a fifth of its share
+    T = V[F].astype(np.float64); N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; s = sight(T.mean(1), N, d, np.asarray(lo, float), h, eyes, float(far))
+    for _ in range(4): v = np.zeros(len(V), bool); v[F[s].ravel()] = True; s = v[F].any(1)
+    return s
+
+
 def finish(z, name, out, tris, res, seed, solid, log=print):
     import xatlas
     t0 = time.time(); rough, cleft = [z[k].astype(np.float32) if k in z else None for k in ('rough', 'cleft')]; grit = float(z.get('grit', 0.0)); d, lo, h = z['d'].astype(np.float32), np.asarray(z['lo'], float), float(z['h']); run, fresh, soft = z['run'].astype(np.float32), z['fresh'].astype(np.float32), z['soft'].astype(np.uint8); thick = np.clip(z['thick'], 0.1, 2.0); M, full, n = bodies(d, lo, h, tris); log('%.0f s: %d bodies, %s triangles of %d' % (time.time() - t0, len(M), [len(m.faces) for m in M], n))
     V0 = np.concatenate([m.vertices for m in M]).astype(np.float32); F = np.concatenate([m.faces + k for m, k in zip(M, np.cumsum([0] + [len(m.vertices) for m in M]))]).astype(np.uint32)
-    at = xatlas.Atlas(); at.add_mesh(V0, F); co = xatlas.ChartOptions(); co.max_cost = 4.0; co.normal_deviation_weight = 2.0; po = xatlas.PackOptions(); po.resolution = res; po.padding = 6; po.bilinear = True; at.generate(co, po); vm, T, uv = at[0]; V = V0[vm].astype(np.float64); T = T.astype(np.int64); uv = uv.astype(np.float64) * np.array([at.width, at.height]) / max(at.width, at.height); assert at.atlas_count == 1; log('%.0f s: %d charts, %.0f %% used' % (time.time() - t0, at.chart_count, 100 * at.utilization))
+    at = xatlas.Atlas(); vis = seen(V0, F, d, lo, h, np.asarray(z['eyes'], np.float64), z.get('sight', 14.0)) if 'eyes' in z else np.ones(len(F), bool); part = [(V0, F[vis])] + ([] if vis.all() else [(V0 * 0.2, F[~vis])]); [at.add_mesh(v, np.ascontiguousarray(f)) for v, f in part]; co = xatlas.ChartOptions(); co.max_cost = 4.0; co.normal_deviation_weight = 2.0; po = xatlas.PackOptions(); po.resolution = res; po.padding = 6; po.bilinear = True; at.generate(co, po); got = [at[k] for k in range(len(part))]; vm = np.concatenate([g[0] for g in got]); T = np.concatenate([g[1].astype(np.int64) + k for g, k in zip(got, np.cumsum([0] + [len(g[0]) for g in got]))]); uv = np.concatenate([g[2] for g in got]); V = V0[vm].astype(np.float64); uv = uv.astype(np.float64) * np.array([at.width, at.height]) / max(at.width, at.height); assert at.atlas_count == 1; log('%.0f s: %d charts, %.0f %% used' % (time.time() - t0, at.chart_count, 100 * at.utilization))
     bs = G.blur(d, 1); q = lambda P: ((P - lo) / h).astype(np.float32); N = np.stack(FH._grad(bs, q(V)), 1).astype(np.float64); l = np.linalg.norm(N, axis=1, keepdims=True); N = np.where((l > 1e-6) & np.isfinite(l), N / np.maximum(l, 1e-9), [[0, 0, -1.0]]); tan = FH.tangents(V, N, uv, T); tri, bc = FH.raster(uv, T, res); cov = tri >= 0; area = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1).sum() / 2; px = math.sqrt(area / cov.sum()); log('%.0f s: %.0f m2, %.1f mm a texel' % (time.time() - t0, area, 1000 * px))
     Ps, Ns, cv, _ = surface(d, lo, h); I = np.clip(np.round((Ps - lo) / h).astype(int), 0, np.array(d.shape) - 1); D = G.dirs(96); L1 = G.light(d, h, q(Ps), Ns.astype(np.float32), D, 0.55, -1e9); L2 = G.light(d, h, q(Ps), Ns.astype(np.float32), D, 2.4, -1e9); ao, wide = FH.spread(d.shape, I, L1[:, 0]), FH.spread(d.shape, I, L2[:, 0]); cvf = FH.spread(d.shape, I, np.clip(cv, -8, 8).astype(np.float32)); log('%.0f s: light' % (time.time() - t0))
     rng = np.random.default_rng(seed + 40); nb = len(soft); tone = np.clip(0.5 + 0.34 * rng.normal(size=nb), 0.05, 0.98); kind = np.clip(np.convolve(rng.normal(size=nb + 2), [0.5, 1, 0.5], 'valid') * 0.7 + 0.45, 0, 1); kind = np.where(kind > 0.5, 0.62, 0.05); tone[soft > 0] = 0.25; kind[soft > 0] = 0.9
@@ -100,7 +122,10 @@ def finish(z, name, out, tris, res, seed, solid, log=print):
         edge = np.clip(cu / 5, -1, 1); top = np.clip((up - 0.35) / 0.5, 0, 1); R = np.clip(0.34 + 0.20 * S[:, 2] * 0.6 + 0.34 * edge + 0.40 * top + 0.30 * fr - 0.62 * S[:, 1] + 0.22 * S[:, 3] + 0.10 * (a2 - 0.6), 0.0, 1)
         G_, B_ = mix(tone) + 0.14 * S[:, 2] + 0.30 * S[:, 3] + 0.22 * fr - 0.25 * S[:, 1], (mix(kind) * (1 - 0.8 * fr) + 0.12 * S[:, 2] + 0.18 * S[:, 3]) * (1 - float(z.get('warm', 0.0)) * np.clip((R - 0.45) / 0.35, 0, 1))      # warm: its light bands keep the warm colour, from afar they went to grey
         if 'foot' in z: n2 = patches(1.7 * Pw.astype(np.float32), seed + 31); R = np.clip(R * (1 - 0.55 * cr) + cr * (0.12 + 0.18 * n2), 0, 1); G_ = G_ * (1 - 0.7 * cr) + cr * (0.30 + 0.25 * n2); B_ = B_ * (1 - 0.8 * cr) + cr * np.clip(0.4 + 0.8 * n2, 0, 0.8)
+        mo = float(z.get('mottle', 0.0))
+        if mo > 0 and cleft is not None: cl = np.clip(G.sample(cleft, Q), 0, 1); s_ = float(z.get('scale', 1.0)); n3 = patches((1.8 * s_ * Pw).astype(np.float32), seed + 41); R = np.clip(R + mo * cr * (0.24 - 0.85 * cl + 0.22 * n3), 0, 1); G_ = G_ + mo * cr * (0.12 - 0.40 * cl); B_ = np.clip(B_ + mo * cr * np.clip(0.9 * n3 + 0.1, 0, 0.8), 0, 1)      # mottle: light crests, dark hollows and patches of the quiet kind, a hand to a head wide: relief alone is gone at ten metres, paint is not
         maps['RC'][c] = np.stack([R, np.clip(G_, 0, 1), np.clip(B_, 0, 1)], 1); maps['ORM'][c] = np.stack([np.clip(a1, 0, 1) * (1 if cleft is None else 1 - 0.55 * np.clip(G.sample(cleft, Q), 0, 1)) * (0.78 + 0.22 * np.clip(a2 / 0.7, 0, 1)) * (1 - (0.35 + 0.45 * cr * min(grit, 1.0)) * S[:, 1]), np.full(len(P), 0.9), np.clip(a1, 0, 1)], 1)
+    log('%d of %d triangles seen from her way' % (vis.sum(), len(F))) if not vis.all() else None
     log('%.0f s: skin' % (time.time() - t0)); os.makedirs(out, exist_ok=True)
     def page(x): p = np.zeros((res, res, 3), np.float32); p[cov] = np.nan_to_num(x); return FH.fill(p, cov)
     save = lambda tag, p: Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, 'T_%s_%s5.png' % (name, tag)), compress_level=3)
