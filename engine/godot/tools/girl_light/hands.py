@@ -14,7 +14,7 @@ T0=time.time(); HERE=os.path.dirname(os.path.abspath(__file__)); u=lambda v:v/np
 def ss(a,b,x): t=np.clip((np.asarray(x,float)-a)/(b-a),0,1); return t*t*(3-2*t)
 FN=('index','middle','ring','pinky','thumb')
 # nail: half width, root and front edge in mm from the tip, how far it sits to the side
-NAIL=dict(index=(7.0,17.2,3.0,0.),middle=(7.2,18.0,3.2,0.),ring=(6.9,16.8,3.0,0.),pinky=(5.7,14.0,2.6,0.),thumb=(8.3,19.0,3.4,0.))
+NAIL=dict(index=(7.5,17.4,2.8,0.),middle=(7.7,18.2,3.0,0.),ring=(7.3,17.0,2.8,0.),pinky=(6.2,14.4,2.4,0.),thumb=(8.8,19.2,3.0,0.))
 M_=np.array([[0,1,0],[-1,0,0],[0,0,1.]])      # from her hand's frame to the source's: hers = source @ M_
 UP={}
 
@@ -196,9 +196,9 @@ def weights(P,T,S,Q,fa):
 # plump at its root, slims towards the tip, has a soft pad under each bone, a waist where it bends and a round end; the thumb is broad at its last bone and grows out of a ball. Lengths, joints and the hand's outline
 # stay the artist's. Shares of the sculpted finger's own half width, thickness to the back and thickness to the palm; places: joint number + share of the way to the next.
 #           place  wide  back  palm
-FINGER=((0.50,1.00,1.00,1.00),(0.78,1.00,.98,1.03),(1.00,.97,1.00,.97),(1.45,.935,.93,1.02),(2.00,.865,.93,.915),(2.40,.855,.86,.98),(3.00,.79,.72,.84))
-THUMB_=((1.25,1.00,1.00,1.00),(1.60,.96,.98,1.01),(2.00,.94,1.00,.94),(2.45,.99,.86,1.00),(3.00,.90,.70,.86))
-WIDE=dict(index=1.,middle=1.02,ring=.97,pinky=.99,thumb=1.); DOME=dict(index=14.5,middle=15.5,ring=14.5,pinky=12.5,thumb=17.)      # DOME: how long the round end is, mm
+FINGER=((0.50,1.00,1.00,1.00),(0.78,1.00,.98,1.03),(1.00,.97,1.00,.97),(1.45,.955,.94,1.02),(2.00,.90,.93,.93),(2.40,.905,.88,1.00),(3.00,.88,.79,.93))
+THUMB_=((1.25,1.00,1.00,1.00),(1.60,.96,.98,1.01),(2.00,.95,1.00,.95),(2.45,.955,.86,1.00),(3.00,.865,.72,.87))
+WIDE=dict(index=1.,middle=1.02,ring=.97,pinky=.99,thumb=1.); DOME=dict(index=11.8,middle=12.2,ring=11.6,pinky=10.2,thumb=13.); BLUNT=2.15      # DOME: how long the round end is, mm; BLUNT: 2 = an egg, more = blunter. Gary, 28 Dec: "don't make the tips too pointy. The model we chose were stubby for art direction"
 # the palm: a full ball under the thumb, a softer one under the little finger, a hollow between them; the ridge under the fingers lies lower. (x, y, how wide along and across, how much out of the palm), mm
 SOFT=((40,-34,22,16,4.2),(56,-43,15,8,4.2),(42,27,23,14,3.4),(62,0,20,14,-1.6),(88,-2,13,46,-2.6))
 def fair(Y,T,w,s):
@@ -213,7 +213,7 @@ def grown(Q,T,J):
         d=D[f]; t,L,a=d['t'],d['L'],d['a']; th=f=='thumb'; k=own[i]*(ss(48,68,t) if th else ss(16,40,t))*ss(24,16,d['r']); q=np.flatnonzero((k>1e-3)&(d['r']<24)); t,a,r=t[q],a[q],d['r'][q]; at=lambda p:L[int(min(p,2.999))]+(L[int(min(p,2.999))+1]-L[int(min(p,2.999))])*(p-int(min(p,2.999)))
         c=(t>L[1]-6)&(t<L[2]+6) if not th else (t>L[2]-6)&(t<L[2]+10); z=r*np.cos(a); e=lambda v,p:np.quantile(v[c],p); hw=(e(r*np.sin(a),.995)-e(r*np.sin(a),.005))/2; bk,pm=e(z,.99),-e(z,.01)      # the sculpted tube
         tab=np.array(THUMB_ if th else FINGER); g=[pchip([at(p) for p in tab[:,0]],tab[:,j],extrapolate=False) for j in (1,2,3)]; tt=np.clip(t,at(tab[0,0]),L[3]); w,b,p=[g[j](tt)*m for j,m in enumerate((hw*WIDE[f],bk,pm))]; n=2.25
-        rs=((np.abs(np.sin(a))/w)**n+(np.abs(np.cos(a))/np.where(np.cos(a)>0,b,p))**n)**(-1/n); m=DOME[f]; h=np.maximum(t-(L[3]-m),0)/m; ph=np.arctan2(h,np.maximum(r/rs,1e-6)); t2=np.where(h>0,L[3]-m+m*np.sin(ph),t); r2=np.where(h>0,rs*np.cos(ph),rs)
+        rs=((np.abs(np.sin(a))/w)**n+(np.abs(np.cos(a))/np.where(np.cos(a)>0,b,p))**n)**(-1/n); m=DOME[f]; h=np.maximum(t-(L[3]-m),0)/m; ph=np.arctan2(h,np.maximum(r/rs,1e-6)); k2=(np.abs(np.sin(ph))**BLUNT+np.abs(np.cos(ph))**BLUNT)**(-1/BLUNT); t2=np.where(h>0,L[3]-m+m*np.sin(ph)*k2,t); r2=np.where(h>0,rs*np.cos(ph)*k2,rs)
         ax=np.zeros((len(q),3)); up=ax.copy(); o=ax.copy()
         for j in range(3):
             y=(t>=L[j]) if j else np.ones(len(q),bool); v=u(S[f][j+1]-S[f][j]); ax[y]=v; up[y]=back_of(f,v,j); o[y]=S[f][j]-v*L[j]
@@ -252,16 +252,16 @@ def skin(P,S,base,palm):
         if not th: w=under*g(t-23.5 if f!='pinky' else t-21.5,.7); h-=.16*w; dark+=.26*w
         red+=.16*back*ss(4,14,t)*g(t-L[1],7.)*(not th)+.6*on*ss(L[2]+2,L[3]-3,t)
         # nail: the sculpted one, painted
-        e=L[3]-t; hw,root,front,sx=NAIL[f]; hl=(root-front)/2; mid=(root+front)/2; sx=d['s']-sx; q=(np.abs((e-mid)/hl)**2.6+np.abs(sx/hw)**2.6)**(1/2.6); m=on*ss(1.06,.98,q)*(a<1.7); nail=np.maximum(nail,m); moon=np.maximum(moon,m*ss(root-2.6,root-1.4,e+.08*sx**2)); edge=np.maximum(edge,m*ss(front+1.5,front+.9,e-.055*sx**2))
-        w=on*(a<1.6)*g(q-1.05,.05); h-=.10*w; dark+=.20*w; red+=.4*on*(a<1.6)*g(q-1.2,.15)
+        e=L[3]-t; hw,root,front,sx=NAIL[f]; hl=(root-front)/2; mid=(root+front)/2; sx=d['s']-sx; q=(np.abs((e-mid)/hl)**2.6+np.abs(sx/hw)**2.6)**(1/2.6); m=on*ss(1.06,.98,q)*(a<1.7); nail=np.maximum(nail,m); moon=np.maximum(moon,m*ss(root-4.6,root-3.2,e-.15*sx**2)); edge=np.maximum(edge,m*ss(front+2.7,front+1.6,e-.05*sx**2))
+        h+=.10*m; w=on*(a<1.6)*g(q-1.06,.07); h-=.20*w; dark+=.50*w; red+=.4*on*(a<1.6)*g(q-1.2,.15)
     for f in FN[:4]: q=np.hypot(P[:,0]-S[f][0,0],P[:,1]-S[f][0,1]); w=N_up*g(q,5.); h-=.45*w; red+=.2*N_up*g(q,9.)      # a dimple where a grown-up has a knuckle; round, from its own middle, so no seam between two fingers
     for i,(pts,am) in enumerate(zip(PALM,(.13,.07,.11))): 
         if not am: continue
         d,s=line_dist(P,pts); w=ss(-7,-13,P[:,2])*g(d,1.0)*ss(0,.16,s)*ss(1,.80,s)*(rmin<60); h-=am*w; dark+=.34*w; h+=.10*ss(-7,-13,P[:,2])*g(d-2.4,1.6)*ss(0,.2,s)*ss(1,.8,s)
     C=C*(1-pf[:,None])+palm*pf[:,None]; cheeks=ss(-7,-13,P[:,2])*(g(np.hypot(P[:,0]-48,P[:,1]+38),17)+.8*g(np.hypot(P[:,0]-50,P[:,1]-24),17)+.7*g(P[:,0]-101,7)*(np.abs(P[:,1]+2)<42)); red+=.45*cheeks
     C=C*(1+np.clip(red,0,1)[:,None]*np.array([.03,-.17,-.16])); C*=1-np.clip(dark,0,1)[:,None]*np.array([.16,.30,.32])
-    nc=base*np.array([1.08,.92,1.02]); mc=base*np.array([1.06,1.12,1.22]); ec=base*np.array([1.08,1.30,1.45]);      # a nail is her own skin seen through a clear plate: a little pinker and lighter, never a pale sticker
-    for m,c,k in ((nail,nc,.85),(moon,mc,.30),(edge,ec,.55)): C=C*(1-k*m[:,None])+c*k*m[:,None]
+    nc=np.array([.86,.43,.35]); mc=np.array([.93,.76,.70]); ec=np.array([.95,.88,.81]);      # Gary, 28 Dec, on nails painted like the skin: "Can't see the nails now. Make the nail more prominent with whiter areas": a light pink plate, a white free edge, a pale half moon, a warm line round it
+    for m,c,k in ((nail,nc,.92),(moon,mc,.75),(edge,ec,.88)): C=C*(1-k*m[:,None])+c*k*m[:,None]
     return h,C,nail
 def srgb8(c): c=np.clip(c,0,1); return (np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055)*255+.5).astype(np.uint8)
 

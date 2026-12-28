@@ -871,15 +871,15 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_coat.png",
-   "md5": "a782ea99e3f30c9e2276bc3b2b8dbfd0",
-   "bytes": 279440,
+   "md5": "5b4b9872a7d69a5d5f0dded0d6970dcd",
+   "bytes": 277870,
    "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/skin_calm.py (README.md \"Her finish\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_coat_color.png",
-   "md5": "89b38ca6a42da091e442502b39e26605",
-   "bytes": 356681,
+   "md5": "4322fcd4b4c5e6ac655bedddb36e1fe5",
+   "bytes": 360057,
    "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/skin_paint.py (README.md \"Her finish\")"
   },
@@ -34429,22 +34429,22 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "a1f62345a9cfbc56e11f9369c616bcf5",
-   "bytes": 12097184,
+   "md5": "9f155038263a34cc95c3aab0a3e8a977",
+   "bytes": 12122272,
    "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
-   "md5": "bbb826ca311026590918b8313a427458",
-   "bytes": 192345,
+   "md5": "1e6c93f0fb2061b0f6354562182f3db4",
+   "bytes": 197200,
    "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_relief.png",
-   "md5": "8651c4cc90b5638e8fbe5dca475886cd",
-   "bytes": 377316,
+   "md5": "7a7e2d344952e0ef6f0a227d872713de",
+   "bytes": 366856,
    "store": "project files assets/girl/light_r19.tar",
    "built_by": "engine/godot/tools/girl_light/hands.py (README.md)"
   },
