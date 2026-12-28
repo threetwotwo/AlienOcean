@@ -63,7 +63,7 @@ See it: tools/bubble_girl.gd ROOF=1.2 CAM=pool AT=24.5 (a minute); tools/roof_ca
 ## Air that goes down with her (28 Dec 2026, adapters/godot/held_air.gd)
 Gary, 28 Dec: "Dive bubbles can stick to her, but for not too long and should pop in a satisfying way/sequence", "Pop or disappear or rise up".
 On the timed run that followed (0.2.0): "Bubbles seem a bit big to me", "way to scripted".
-What Gary would notice first: beads that trail behind her when she turns; beads that leave in step or in a row; one staged big bubble; grit instead of bubbles; air on parts that never left the water; beads still there long after.
+What Gary would notice first: beads that trail behind her when she turns; beads that leave in step or in a row; one staged big bubble; grit instead of bubbles; a pop that is a drawn circle, or several at once; air on parts that never left the water; beads still there long after.
 
 | Check | Number | Where |
 |---|---|---|
