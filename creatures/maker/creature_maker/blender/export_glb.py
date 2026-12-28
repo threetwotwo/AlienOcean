@@ -364,7 +364,7 @@ for k, f in FINS_M.items():
 # lies on it; cornea: its flat cap's sphere). Triangle budget: checks EX8.
 # the eye's maps are drawn again from the record given here, so a word changed about an eye needs no new body (a pack of before 28 Dec 2026 gets its pupil's own outline this way)
 from creature_maker.eye_look import maps as EYE_MAPS
-if '--record' in sys.argv: _said = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']; C['eye'] = dict(C['eye'], **{k: _said[k] for k in ('look', 'iris', 'pupil_rgb', 'ball') if k in _said}); EYE_MAPS.bake(OUT, RES, C)
+if '--record' in sys.argv: _said = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']; C['eye'] = dict(C['eye'], **{k: _said[k] for k in ('look', 'iris', 'pupil_rgb', 'ball', 'brow') if k in _said}); EYE_MAPS.bake(OUT, RES, C)
 EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
 cor_m = pbr('cornea', image('cornea_base', 'cornea_base.png'), image('cornea_normal', 'cornea_normal.png', True), image('cornea_orm', 'cornea_orm.png', True), blend=True)
@@ -612,6 +612,10 @@ def open_eyes(obs):
     for ob in obs:
         P = np.empty(3 * len(ob.data.vertices)); ob.data.vertices.foreach_get('co', P); P = P.reshape(-1, 3) / S; P = EYE_FORM.opened(np.stack([P[:, 0], P[:, 2], -P[:, 1]], -1), C['eyes'], OPENING)
         ob.data.vertices.foreach_set('co', (np.stack([P[:, 0], -P[:, 2], P[:, 1]], -1) * S).ravel()); ob.data.update()
+if C['eye'].get('brow'):      # a brow (cage/near.py orbit_skin) is form, not finish: the fish an arm's length off wears it too, or its eyes would open as it comes near
+    from creature_maker.cage import near as _NB
+    _sf = [f_ for f_, t_ in zip(C['faces'], C['ftag']) if t_ in _NB.SKIN_TAGS]; _on, _wl = np.zeros((2, len(V)), bool); _on[[v_ for f_ in _sf for v_ in f_]] = True; _wl[[v_ for r_ in C['openings']['eye_rings'] for v_ in r_[-1]]] = True
+    _bw = _NB.orbit_skin(C, V, _on, float(C['eye'].get('soft', 1.0)), _wl, C['eye']['brow'], _NB.vnormals(V, _sf))[0]; body.data.vertices.foreach_set('co', (np.stack([_bw[:, 0], -_bw[:, 2], _bw[:, 1]], -1) * S).ravel()); body.data.update()
 open_eyes([body] + eye_obs + dome_obs + eye_discs + organ_obs + organ_far)
 glb = os.path.join(OUT, 'fish.glb'); LOD0 = [body, rig] + list(fin_obs.values()) + eye_obs + organ_obs + tooth_obs + col_obs
 _exp(glb, LOD0); finish(glb, 0)
