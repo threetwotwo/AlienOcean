@@ -86,6 +86,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("sea_px", rs.GLOBAL_VAR_TYPE_FLOAT, 1.0)
 	WaterChecks.from_env()   # checks: parts of the water left out (look/sea_waves.gdshaderinc; 32 here = the FFT not re-run each frame), 0 in play
 	rs.global_shader_parameter_add("sea_crest_sd", rs.GLOBAL_VAR_TYPE_FLOAT, 0.35)
+	rs.global_shader_parameter_add("sea_melt_lift", rs.GLOBAL_VAR_TYPE_VEC2, Vector2(1.0, 0.0))   # WorldRoot, by night under a mood
 	rs.global_shader_parameter_add("sea_glint_soft", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)   # WorldRoot, by night
 	rs.global_shader_parameter_add("sea_sparkle", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_SPARKLE")) if OS.get_environment("AO_SPARKLE") != "" else 1.0)   # look/sea_top 0.5.0
 	rs.global_shader_parameter_add("sea_refract_k", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_REFRACT_K")) if OS.get_environment("AO_REFRACT_K") != "" else 0.5)   # look/sea_top 0.11.2: art lever, the ripples' share of the bend in the view down through the surface (1 = the true bend)

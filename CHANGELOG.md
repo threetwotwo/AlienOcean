@@ -5,7 +5,7 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Cool blue moonlight (28 Dec, film light thread; Gary: "Let's give moonlight a cool calming bluish tone too. Should elevate the mood")
-- What you will see: a calm blue night above and below the water, soft blue strokes of moonlight on the waves instead of hard white flakes. Details in engine/godot/CHANGELOG.md.
+- What you will see: a calm blue night above and below the water, soft blue strokes of moonlight on the waves instead of hard white flakes. The moonlit garden is dark, calm and one blue, and whatever shines in it stands out in its own colour. Details in engine/godot/CHANGELOG.md.
 ## Her hands are a child's hands, no longer mittens (28 Dec, girl's look thread; judges had called them mitten-like)
 - What you will see: smooth fingers with short, stubby, round ends like the hand you chose, and nails you can see: pink, with a white tip and a pale half moon at the root; a ball under the thumb and a soft hollow in the palm with its lines; skin a touch deeper, like her face. The little white flecks on the back of her hands are gone.
 - WHY they looked like mittens: every finger was a tube, 25 mm wide from root to tip and cut flat (measured beside photographs of children's hands); nails half as wide as real ones. Lengths, joints, the stubby ends and the outline stay the artist's (Gary, 28 Dec: "don't make the tips too pointy. The model we chose were stubby for art direction") (`tools/girl_light/hands.py` grown(), fair(), warmth()).
