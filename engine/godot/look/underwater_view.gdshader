@@ -5,8 +5,8 @@
 // 0.2.0: + the god rays (look/god_rays.gdshaderinc, lagoonwater v98's): the light net's map summed along the view
 // ray, added to the haze as Unreal's look did (now = scene x T + glow + God, never under 0). god_k 0 = off.
 shader_type spatial;
-// Four programs of this one text (28 Dec 2026, 60 fps thread; which one: adapters/godot/haze_program.gd). As it stands it holds everything. HAZE_BELOW = the eye is well under the waves and
-// no ship's glass is in the picture: no waterline at the lens, no bent picture. HAZE_SHALLOW = and over the depth where the unified water begins; PLACE_OPEN = and the place has no light grid of its own (look/place_glow). Each draws what the whole one draws there.
+// Five programs of this one text (28 Dec 2026, 60 fps thread; which one: adapters/godot/haze_program.gd). As it stands it holds everything. HAZE_BELOW = the eye is well under the waves and
+// no ship's glass is in the picture: no waterline at the lens, no bent picture (HAZE_BALL gives that back). HAZE_SHALLOW = and over the depth where the unified water begins; PLACE_OPEN = and the place has no light grid of its own (look/place_glow). Each draws what the whole one draws there.
 render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
@@ -17,7 +17,7 @@ global uniform vec4 sea_god;   // (.., .., .., the sea is drawn 1/0) WorldRoot
 
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
-#ifndef HAZE_BELOW
+#if !defined(HAZE_BELOW) || defined(HAZE_BALL)
 #include "res://look/ship_lens.gdshaderinc"
 #endif
 #include "res://look/god_rays.gdshaderinc"
@@ -89,7 +89,7 @@ void fragment() {
 		float t_surf = d.y > 0.0 ? max(water_y - cam0.y, 0.0) / d.y : 1e5;     // the still level along the ray: level all the way for an eye under it (sea_waves)
 		bool covered = sea_god.w > 0.5 && v_eye.x > 0.5 && d.y > 0.02 && t_surf < 0.97 * far_d && (depth <= 1e-7 || cam0.y + d.y * L > water_y + 2.0 * sea_mom_r.w + 0.2);
 		if (covered) { ALBEDO = scene; } else {
-#ifndef HAZE_BELOW
+#if !defined(HAZE_BELOW) || defined(HAZE_BALL)
 		if (ship_lens.w > 0.0) {      // (ships thread, 28 Dec) through the ship's glass ball: what lies behind it, a little bent
 			vec2 to = ship_lens_uv(SCREEN_UV, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 			if (to != SCREEN_UV) {

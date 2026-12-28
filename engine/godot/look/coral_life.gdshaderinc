@@ -35,7 +35,9 @@ instance uniform vec4 life_mean = vec4(0.0);                // the mesh's own me
 instance uniform vec4 life_form = vec4(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so), and how much relief it bears (none on a sea fan's twigs), and how strong its soft patches are (a brain coral's ridges are its pattern: both held back)
 // life_w.x = how much of the place's light and dark it takes here
 varying vec3 life_w;      // (one varying for the three: a shader may have 32)
+#ifndef CORAL_FAR
 varying vec4 life_v;      // how light it is here, its lean of hue (red, blue), and the share of its contrast that is left
+#endif
 // life_w.y = how pale its growing edge is here
 // life_w.z = how much of the root's shade is here
 #ifndef CORAL_FAR
@@ -72,13 +74,13 @@ void coral_life_v(vec3 v, inout vec3 n, mat4 M, vec3 eye, out vec4 paint, out ve
 }
 
 // the paint, before the light: own = the file's; light = the colony's share of the place's light and dark, with its own tone in it (INSTANCE_CUSTOM.w)
-vec3 coral_life_paint(vec3 own, float light) {
+vec3 coral_life_paint(vec3 own, float light, vec4 lv, vec3 lw) {      // (the two are handed over: a coral far off is painted at its corners)
 	if (life_mean.a <= 0.0) return own * light;
-	vec3 c = mix(life_mean.rgb, own, life_v.a) * vec3(life_v.y, 1.0, life_v.z), pale = (1.7 * life_mean.rgb + 0.03) * vec3(1.14, 1.0, 0.90); float k = mix(1.0, light, life_w.x) * life_v.x;
-	c = mix(c, max(c, pale * min(1.0, 0.62 / max(pale.r, max(pale.g, pale.b)))), life_w.y);      // (lighter in its own hue: with white in it gold went lime; above .62 a tip burns out in the sun)
+	vec3 c = mix(life_mean.rgb, own, lv.a) * vec3(lv.y, 1.0, lv.z), pale = (1.7 * life_mean.rgb + 0.03) * vec3(1.14, 1.0, 0.90); float k = mix(1.0, light, lw.x) * lv.x;
+	c = mix(c, max(c, pale * min(1.0, 0.62 / max(pale.r, max(pale.g, pale.b)))), lw.y);      // (lighter in its own hue: with white in it gold went lime; above .62 a tip burns out in the sun)
 	float top = max(max(c.r, max(c.g, c.b)), 1e-3), warm = smoothstep(0.10, 0.45, (c.r - c.g) / top) * smoothstep(-0.10, 0.25, (c.r - c.b) / top);      // gold and pink go to plum, green, teal and blue stay deep in their own hue: plum on green is a dead grey (blind judges, 25 Dec)
 	vec3 deep = c * sqrt(c / top) * 0.41; deep = mix(deep, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(0.42, 0.22, 0.52), 0.12 + 0.55 * warm);
-	c = mix(c, mix(min(deep, c), deep, life_form.x), life_w.z);      // (one surface never gains in any channel: in blue water the plum's blue made a table's dark underside pale)
+	c = mix(c, mix(min(deep, c), deep, life_form.x), lw.z);      // (one surface never gains in any channel: in blue water the plum's blue made a table's dark underside pale)
 	c *= k; c *= min(1.0, 0.64 / max(max(c.r, max(c.g, c.b)), 1e-3));      // (whole, not channel by channel: a cream or lilac cut only in its brightest channel went to chalk in the sun)
 	return c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(life_rich * clamp(1.0 - k, 0.0, 0.6)));
 }

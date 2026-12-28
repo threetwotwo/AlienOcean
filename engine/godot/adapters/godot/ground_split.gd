@@ -84,12 +84,18 @@ static func _two(list: PackedByteArray, corners: int, steep: PackedByteArray) ->
 
 ## Everything a place's own sand needs to be drawn cheaply, at once, while it loads: its noise baked (SandBake), its pieces in their smaller programs, all of those built. sands: its sand, the one she swims closest
 ## to first; the bake lies over that one and each other that leaves it under BAKE_M a side, the rest is hashed as before. For the lagoon GameRoot._bake_sand does the same without holding up the start.
+## round: where she starts (island frame). A place of one great ground gets its bake only there: BAKE_M a side is 65 MB on the graphics card; the Coral Trees' whole ground, 822 x 730 m, took 1,536 until 28 Dec evening
+## (thread "Audit the caves and Canyons" found it).
 const BAKE_M := 100.0
+static func bake_rect(all: Rect2, round: Vector2) -> Rect2:
+	if maxf(all.size.x, all.size.y) <= BAKE_M: return all
+	return Rect2(round - Vector2.ONE * BAKE_M * 0.5, Vector2.ONE * BAKE_M).intersection(all) if round.is_finite() else Rect2()
 var bake: SandBake = null
-static func lay(root: Node3D, sands: Array) -> GroundSplit:
+static func lay(root: Node3D, sands: Array, round := Vector2.INF) -> GroundSplit:
 	var near := []; for mi in sands: var r := SandBake.island_rect(near + [mi]); if near.is_empty() or maxf(r.size.x, r.size.y) < BAKE_M: near.append(mi)
 	var b := SandBake.new(); var shader: Shader = (sands[0].material_override as ShaderMaterial).shader; var box := Vector4(1e9, 1e9, 0.0, 0.0); var s := GroundSplit.new(); s.name = "SandSplit"; s.steep_most = 0.8
-	if b.bake_now(root.get_tree(), SandBake.island_rect(near)):
+	var over := bake_rect(SandBake.island_rect(near), round)
+	if over.has_area() and b.bake_now(root.get_tree(), over):
 		s.bake = b; box = b.box
 		for m in SandBake.grounds(root, shader): b.apply(m)
 	root.add_child(s); s.take(root, shader, box, true); s.all_kinds(FirstPicture.rest.bind(root.get_tree()))

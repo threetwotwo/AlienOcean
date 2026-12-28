@@ -8,7 +8,7 @@
 extends RefCounted
 const TIP := 1.75      # rad an engine tips up or down at most: a little over straight up
 const TIPS := 3.0; const EASE := 7.0      # rad/s at most; how quickly it closes in
-const LAMP_REST := -0.10; const LAMP_UP := 0.70; const LAMP_DOWN := -1.30; const PAN := 0.62      # rad: a little down at rest, so that the light lies on the ground ahead
+const LAMP_REST := -0.03; const LAMP_UP := 0.70; const LAMP_DOWN := -1.30; const PAN := 0.62      # rad: a little down at rest, so that the light lies on the ground ahead
 const LAY := 0.55; const TAIL_MOST := 0.62      # s: rad of tail for each rad/s of turn; rad: then the rams are at their end
 const STIFF := 70.0; const DAMP := 11.0      # the soft joint
 var lamp := LAMP_REST; var pan := 0.0      # rad: up +, left +

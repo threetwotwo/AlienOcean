@@ -5,8 +5,8 @@
 ##   waits: the ship does not come to meet her when she wants to get in, so it takes too long.
 ##   close: her own place for the lens still counts while the view is lent to the ship (needs AO_GIRL_BODY=girl): the lens dives at the glass as she climbs in.
 ##   early: her head goes as soon as the change to her eyes begins, seen from behind.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways|slides|above]     exit 0 = all pass
-##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. All must fail.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways|slides|above|himself|burns|blunt]     exit 0 = all pass
+##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. burns: the lamps stay lit in the quiet watch; blunt: she is still a diver to the fish in it. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var t := 0.0; var fails := 0; var only := ""; var fault := ""; var case_i := -1; var cases: Array = []; var c := {}; var st := {}
@@ -35,6 +35,7 @@ func _initialize() -> void:
 	for q in 4: cases.append({"name": "board in 5 m of water in a heavy swell, %d" % q, "kind": "board", "from": Vector3(1.4, 0.9, 3.4), "shallow": true, "swell": 1.6, "seed": q})      # the water shoves her about on her way to the door
 	cases.append({"name": "hands: she works the console", "kind": "hands"})
 	cases.append({"name": "the screens tell the truth", "kind": "dials"})
+	cases.append({"name": "the quiet watch: lamps and screens out, until she speeds up", "kind": "watch"})
 	cases.append({"name": "Atlas on the lid: called, he comes down and rides along", "kind": "lid"}); cases.append({"name": "Atlas on the lid: she climbs out, he goes up again", "kind": "lid", "leaves": true})
 	if only != "": cases = cases.filter(func(q): return only in q.name)
 
@@ -73,14 +74,16 @@ func _touch() -> void:
 	var her = v._her(); if her == null: return
 	for k in v._busy:
 		if v._busy[k].done < 0.0: continue
-		var what: String = v._busy[k].what; var on: Node3D = v._part.get(v.rec.controls[what].node); var sk: Skeleton3D = her.skel; var sd: String = "_" + k.to_lower(); if on == null: continue
+		var what: String = v._busy[k].what; var on: Node3D = v._part.get(v.rec.controls[what].get("hold", v.rec.controls[what].node)); var sk: Skeleton3D = her.skel; var sd: String = "_" + k.to_lower(); if on == null: continue
 		var at := func(b: String) -> Transform3D: return on.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(sk.find_bone(b + sd))
 		var arm: Vector3 = (at.call("hand").origin - at.call("lowerarm").origin).normalized(); var bend: Dictionary = st.get_or_add("her_wrist", {}); bend[what] = maxf(bend.get(what, 0.0), rad_to_deg(arm.angle_to(at.call("hand").basis.y)))
-		if what == "lamps": continue      # its knob is a ball, there is no face to be under
 		var tip: Transform3D = at.call("index_03"); var J: Dictionary = her.hands.grip.J.index; var y := tip.basis.y.normalized(); var long: float = her.hands.grip.lens("index")[2]; var face := -1.0; var low := 1.0
-		for mi: MeshInstance3D in ([on] if on is MeshInstance3D else []) + on.find_children("*", "MeshInstance3D", true, false): face = maxf(face, (on.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()).end.y)
-		for i in 5: var th: float = lerpf(J.palm[2], J.palm[3], i / 4.0); var q: Vector3 = tip.origin + y * ((long - J.palm[3]) * i / 4.0); if Vector2(q.x, q.z).length() < 0.02: low = minf(low, q.y - th * (1.0 if i == 4 else sqrt(1.0 - y.y * y.y)))
-		var deep_: Dictionary = st.get_or_add("her_tip", {}); deep_[what] = maxf(deep_.get(what, -1.0), face - low)
+		var w_: Array = v.rec.controls[what].way; var out := Vector3(w_[0], w_[1], w_[2]).normalized()      # out of the key's face
+		for mi: MeshInstance3D in ([on] if on is MeshInstance3D else []) + on.find_children("*", "MeshInstance3D", true, false):
+			for p: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: face = maxf(face, (on.global_transform.affine_inverse() * mi.global_transform * p).dot(out))
+		if v.rec.controls[what].has("hold"): face = v.rec.controls[what].end      # the ball at a lever's end
+		for i in 5: var th: float = lerpf(J.palm[2], J.palm[3], i / 4.0); var q: Vector3 = tip.origin + y * ((long - J.palm[3]) * i / 4.0); if (q - out * q.dot(out)).length() < 0.02: low = minf(low, q.dot(out) - th * (1.0 if i == 4 else sqrt(1.0 - y.dot(out) * y.dot(out))))
+		var deep_: Dictionary = st.get_or_add("her_tip", {}); deep_[what] = maxf(deep_.get(what, -1.0), face - low); st.get_or_add("aim", {})[what] = [at.call("hand").basis.y, tip.origin + y * long, arm]
 func _touched(n: String) -> void:
 	for w in st.get("her_wrist", {}): ok(st.her_wrist[w] < 35.0, n + ": her wrist is easy on the %s, bent by %.0f degrees" % [w, st.her_wrist[w]])
 	for w in st.get("her_tip", {}): ok(absf(st.her_tip[w]) < 0.004, n + ": her fingertip lies on the %s button, %.1f mm into it" % [w, st.her_tip[w] * 1000.0])
@@ -113,17 +116,19 @@ func _lid(dt: float) -> void:
 	if a.perch == "sits": st.fast = maxf(st.get("fast", 0.0), v.velocity.length()); st.bent = maxf(st.get("bent", 0.0), absf(v.sub.yaw_rate))
 	var l = v.cockpit.lens
 	if l != null:      # what comes up on her left screen while he sits (fault "astray": the picture is taken from the ship's nose)
-		if fault == "astray": l._cam.global_transform = v.frame()
+		var fd: Dictionary = v.cockpit.feed
+		if fault == "astray": fd.eye = v.frame()
 		if fault == "borrowed" and l.k > 0.0: l._cam.attributes = g.world_root.cam_attr      # (her camera's exposure brings her wide angle and her near end with it)
 		if fault == "twosuns": l._sun.layers = 1 << (SeaFloorMap.MOVER_LAYER - 1)      # (as it was once: moved there with all that moves)
+		if fault == "himself": for q: MeshInstance3D in a.lods[a.on][0].find_children("*", "MeshInstance3D", true, false): q.layers = SeaFloorMap.EYE_ONLY      # (as it was: at few pictures a second he had flown on before his picture was drawn, and it showed him from within)
+		if l.drawn > 0: for b_ in a.lods.map(func(e): return e[0]) + ([a.lugs] if a.lugs != null else []): for q: MeshInstance3D in b_.find_children("*", "MeshInstance3D", true, false): if q.layers & l._cam.cull_mask: st.himself = String(q.name)      # (the body that only the maps see is not here)
 		if l._sun.visible: for q: Camera3D in root.find_children("*", "Camera3D", true, false): if q != l._cam and q.cull_mask & l._sun.layers: st.lit = String(q.name)
-		if l.k > 0.0: st.wide = maxf(st.get("wide", 0.0), l._cam.fov); st.nigh = minf(st.get("nigh", 9.0), l._cam.near); st.long = minf(st.get("long", 99.0), l._cam.fov)
+		if fd.live and l.drawn > 0: var own_: float = rad_to_deg(2.0 * atan(12.0 / l._own.frustum_focal_length)) if l._cam.attributes == l._own else l._cam.fov; st.wide = maxf(st.get("wide", 0.0), own_); st.nigh = minf(st.get("nigh", 9.0), l._own.frustum_near if l._cam.attributes == l._own else 0.02); st.long = minf(st.get("long", 99.0), fd.wide)
 		if a.perch == "sits" and a.mind.sees != null and a.mind.gaze == "find":
-			var d: Vector3 = (p.at as Transform3D).basis.inverse() * (a.mind.sees - a.flight.pos); var free: Array = p.free; var k := fposmod(atan2(-d.x, -d.z), TAU) / TAU * free.size(); var i := int(k); var down := rad_to_deg(atan2(-d.y, Vector2(d.x, d.z).length()))
-			st.steep = maxf(st.get("steep", -90.0), down); st.roof = minf(st.get("roof", 90.0), lerpf(free[i % free.size()], free[(i + 1) % free.size()], k - i) - down)      # (the roof hides more ahead than over the stern's corners)
-		if l.k > 0.9 and a.mind.sees != null and a.mind.gaze == "find": st.seen = st.get("seen", 0.0) + dt; st.good = st.get("good", 0.0) + dt * float((-l._cam.global_basis.z).angle_to(a.mind.sees - l._cam.global_position) < 0.21)
-		if l.k > 0.0: st.on = st.get("on", 0.0) + dt; st.longest = maxf(st.get("longest", 0.0), l._open)
-		elif l._sun.visible or l._vp.render_target_update_mode != SubViewport.UPDATE_DISABLED: st.idle = st.get("idle", 0) + 1
+			var d: Vector3 = (p.at as Transform3D).basis.inverse() * (a.mind.sees - a.flight.pos); var fr: Array = v.rec.dish_free; var w := fposmod(atan2(-d.x, -d.z), TAU) / TAU * fr.size(); st.steep = maxf(st.get("steep", -90.0), rad_to_deg(atan2(-d.y, Vector2(d.x, d.z).length())) - lerpf(fr[int(w) % fr.size()], fr[(int(w) + 1) % fr.size()], w - int(w)))
+		if l.k > 0.9 and fd.looks == "find": st.seen = st.get("seen", 0.0) + dt; st.good = st.get("good", 0.0) + dt * float((-fd.eye.basis.z).angle_to(fd.at - fd.eye.origin) < 0.21)
+		if v.cockpit.feed.live: st.on = st.get("on", 0.0) + dt
+		elif l._since > 0.2 and l._sun.visible: st.idle = st.get("idle", 0) + 1
 	if a.perch == "down": st.blink = maxf(st.get("blink", 0.0), v.mind.ask); st.dark = minf(st.get("dark", 1.0), v.mind.ask)
 
 func _seat_now() -> void:
@@ -144,6 +149,7 @@ func _inp(_t: float):
 		"lid":
 			if s > 18.0 and s < 23.0: k.move = Vector2(0, 1); k.look = Vector2(0.5, 0.0); k.thrust = 1.0 if s > 20.0 and s < 22.0 else 0.0
 			k.board_pressed = c.has("leaves") and absf(s - 24.0) < 0.005
+		"watch": k.move = Vector2(0, 1); k.thrust = 1.0 if s > 9.0 and s < 9.3 else 0.0
 		"hands": k.move = Vector2(0, 0.5); k.look = Vector2(0.3 * sin(s), 0)
 		"wall": k.move = Vector2(0, 1); k.thrust = 1.0
 		"scrape": k.move = Vector2(0, 1); k.look = Vector2(0.55, 0) if s < 1.4 else Vector2.ZERO
@@ -191,10 +197,10 @@ func _after(_n: int) -> void:
 		var way: float = g.cam.global_position.distance_to(g.cam.last_frame.head_pos)
 		if g.girl.head_visible: st.there = minf(st.get("there", 9.0), way)
 		else: st.gone = maxf(st.get("gone", 0.0), way)
-	if not v._ball.is_empty():      # what hangs loose: how far the shell swings, how far the compass strays from north, how far a knock moves the cabin
-		if fault == "stiff": v._charm[0].basis = Basis(); v._ball[0].basis = Basis(); v._jolt = Vector3.ZERO
-		if t > 0.5: st.swing = maxf(st.get("swing", 0.0), (v._charm[0].basis.y).angle_to(Vector3.UP)); st.north = maxf(st.get("north", 0.0), (frame.basis * v._ball[0].basis).get_rotation_quaternion().get_angle()); st.jolt = maxf(st.get("jolt", 0.0), v._jolt.length())
-	if c.kind == "hands":      # she presses the sonar while she steers, throws the lamps off and on, and asks for the sonar again too early
+	if not v._charm.is_empty():      # what hangs loose: how far the shell swings, how far a knock moves the cabin
+		if fault == "stiff": v._charm[0].basis = Basis(); v._jolt = Vector3.ZERO
+		if t > 0.5: st.swing = maxf(st.get("swing", 0.0), (v._charm[0].basis.y).angle_to(Vector3.UP)); st.jolt = maxf(st.get("jolt", 0.0), v._jolt.length())
+	if c.kind == "hands":      # she presses the sonar while she steers, turns the lamps off and on, and asks for the sonar again too early
 		for q in [[1.5, "sonar"], [2.6, "sonar"], [3.2, "lamps"], [5.2, "lamps"]]:
 			if absf(t - q[0]) < 0.5 * dt: (st.get_or_add("said", []) as Array).append([q[0], q[1], v.reach(q[1])])
 		var log_: Array = st.get_or_add("log", []); var now_ := [v.cockpit.sonar >= 0.0, v.lamps_on]
@@ -203,8 +209,16 @@ func _after(_n: int) -> void:
 		if her != null:
 			if t < 1.45: st.closed = her.hands.holds("L") and her.hands.holds("R")
 			for k in v._busy: if v._busy[k].done >= 0.0: st.miss = maxf(st.get("miss", 0.0), her.hands.miss[k]); st.touch = maxf(st.get("touch", 0.0), v._busy[k].done)
-	if c.kind in ["hands", "lid"]: _touch()
-	if c.kind == "hands": st.push = maxf(st.get("push", 0.0), v._push); st.tip = maxf(st.get("tip", 0.0), v._tip.length())
+	if c.kind in ["hands", "lid", "watch"]: _touch()
+	if c.kind == "watch":
+		if absf(t - 0.4) < 0.5 * dt: g.cam.shot = "first_person"
+		if absf(t - 3.0) < 0.5 * dt: st.before = v.velocity.length(); st.lit_eye = g.world_root.dark_eye; st.hit = v.reach("watch")
+		if fault == "burns": v._switch = 1.0
+		if fault == "blunt": g.actors.get_actor("girl").guise = ""
+		if absf(t - 8.5) < 0.5 * dt:
+			var her_ = g.actors.perceived(sw().pos, 20.0); st.calm = {"speed": v.velocity.length(), "lamps": v._switch, "wants": v.lamps_on, "shine": v.cockpit.shine, "sea": v.cockpit.sea.visible, "lens": v.cockpit.lens._since if v.cockpit.lens != null else 9.0, "kinds": her_.map(func(q) -> String: return q.kind), "sonar": v.reach("sonar"), "ember": v._dash.visible if v._dash != null else false, "eye": g.world_root.dark_eye}
+		if absf(t - 11.5) < 0.5 * dt: var her_ = g.actors.perceived(sw().pos, 20.0); st.after = {"lamps": v._switch, "shine": v.cockpit.shine, "kinds": her_.map(func(q) -> String: return q.kind), "silent": v.sub.silent, "eye": g.world_root.dark_eye}
+	if c.kind == "hands": st.push = maxf(st.get("push", 0.0), v._down.get("sonar", 0.0)); st.tip = maxf(st.get("tip", 0.0), minf(absf(v.handles.lever.x), v.handles.stick.length()))
 	if v.cockpit._near.size() > 0: st.line = maxf(st.get("line", 0.0), v.cockpit._near[0])
 	st.prev_v = v.velocity.length(); st.prev_eye = eye; st.prev_cam = g.cam.global_position
 	for q in v.rec.hull_balls:
@@ -215,7 +229,7 @@ func _after(_n: int) -> void:
 	if st.sat >= 0.0 and a.kind == "" and st.out < 0.0: st.out = t
 	st.top = maxf(st.top, v.velocity.length()); st.high = maxf(st.get("high", -INF), v.sub.pos.y)
 	if c.kind == "drive" and fmod(t, 3.0) < dt * 1.01: st.went[int(t / 3.0)] = v.sub.pos
-	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0, "dials": 2.5, "hands": 8.0, "lid": 33.0}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
+	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0, "dials": 2.5, "watch": 12.0, "hands": 8.0, "lid": 33.0}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
 
 func _hands_off(ab) -> float:
 	var h: Array = ab.hands(); var p: Dictionary = g.girl.pose
@@ -235,17 +249,17 @@ func _judge() -> void:
 			var p: Dictionary = st.went; var d := func(i: int) -> Vector3: return (p[i + 1] as Vector3) - (p.get(i, Vector3(0, -8, 0)) as Vector3)
 			ok(d.call(0).z < -6.0, "drive: forward"); ok(d.call(2).x > 2.0, "drive: right"); ok(d.call(4).y > 2.0, "drive: up"); ok(d.call(5).y < -1.0, "drive: down")
 			ok(st.top > 4.5 and st.top < 6.0, "drive: cruise is quicker than she swims, and calm (4.5 to 6 m/s)")
-			if st.has("swing"): ok(st.swing > 0.12 and st.swing < 0.9, "drive: the shell on its thread swings with the sub (%.0f degrees)" % rad_to_deg(st.swing)); ok(st.north < 0.35 and st.jolt < 0.001, "drive: the compass keeps north (off by %.0f degrees at most), nothing jolts without a knock" % rad_to_deg(st.north))
+			if st.has("swing"): ok(st.swing > 0.12 and st.swing < 0.9, "drive: the shell on its thread swings with the sub (%.0f degrees)" % rad_to_deg(st.swing)); ok(st.jolt < 0.001, "drive: nothing jolts without a knock")
 		"hands":
 			var said: Array = st.get("said", []); var log2: Array = st.log; var when := func(i: int, to: bool, from: float) -> float:
 				for q in log2: if q[0] > from and q[1][i] == to: return q[0] - from
 				return 9.0
-			ok(said.size() == 4 and said[0][2] and not said[1][2] and said[2][2] and said[3][2], n + ": she reaches when asked, not while the plunger is still coming up")
+			ok(said.size() == 4 and said[0][2] and not said[1][2] and said[2][2] and said[3][2], n + ": she reaches when asked, not while the sonar's key is still coming up")
 			ok(st.get("gone", 0.0) > 0.0 and st.get("gone", 9.0) < 0.6 and st.get("there", 0.0) > 0.2 and st.dash < 0.6, n + ": into her eyes and out again: her head is gone only while the lens is within %.2f m of it, and there down to %.2f m; the lens goes at most %.2f m a step" % [st.get("gone", 0.0), st.get("there", 9.0), st.dash])
 			var own: bool = v._her() != null; if not own: print("SKIP her drawn body is not here: nobody's hand has a way to go, so it happens at the key")      # (the plain stand-in has no hands)
 			if OS.get_environment("AO_GIRL_BODY") == "girl": ok(own, n + ": her own body came when it was asked for (else: python3 tools/fetch_assets.py, then godot --import)")
 			ok((when.call(0, true, 1.5) > 0.15 or not own) and when.call(0, true, 1.5) < 0.9, n + ": the sonar goes out at the touch, %.2f s after the key" % when.call(0, true, 1.5)); ok(when.call(1, false, 3.2) < 0.9 and when.call(1, true, 5.2) < 0.9, n + ": the lamps go off and on, %.2f and %.2f s after" % [when.call(1, false, 3.2), when.call(1, true, 5.2)])
-			ok(st.push > 0.95 and st.tip > 0.03, n + ": the plunger goes down, the sticks lean (%.0f degrees)" % rad_to_deg(st.tip)); ok(v._busy.is_empty() and (v._her() == null or st.get("closed", false)), n + ": her hands had closed round both sticks before she was asked for anything, and both hands are back on the sticks")
+			ok(st.push > 0.95 and st.tip > 0.03, n + ": the key goes down, the sticks lean (%.0f degrees)" % rad_to_deg(st.tip)); ok(v._busy.is_empty() and (v._her() == null or st.get("closed", false)), n + ": her hands had closed round both sticks before she was asked for anything, and both hands are back on the sticks")
 			if st.has("miss"): ok(st.miss < 0.012, n + ": her hand is really on it (%.0f mm short)" % (st.miss * 1000.0))
 			_touched(n)
 		"lid":
@@ -259,31 +273,41 @@ func _judge() -> void:
 			ok(at.call("up", 24.0) < 2.5 and at.call("away", 24.0) < 7.5 and not v.calls, n + ": sent up, or left alone, he goes: up after %.1f s, away after %.1f s" % [at.call("up", 24.0), at.call("away", 24.0)])
 			ok(st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0 < 5.0, n + ": lifted free %.1f s after he touched down" % (st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0))
 			ok(st.get("seen", 0.0) > 1.0 and st.get("good", 0.0) > 0.8 * st.get("seen", 0.0), n + ": what he looks at is on her left screen for %.1f s, within 12 degrees of its middle for %.1f s of them" % [st.get("seen", 0.0), st.get("good", 0.0)])
-			var l = v.cockpit.lens; ok(l != null and l.drawn <= st.get("on", 0.0) * 10.5 + 2 and st.get("idle", 0) == 0 and st.get("longest", 99.0) < l.SHOWS + 0.6, n + ": it is drawn %d times in %.1f s, never while the map is up, and the map comes back after %.1f s at most" % [l.drawn if l != null else -1, st.get("on", 0.0), st.get("longest", 99.0)])
+			var l = v.cockpit.lens; ok(l != null and l.drawn > 0 and l.drawn <= st.get("on", 0.0) * 8.0 + 2 and st.get("idle", 0) == 0, n + ": it is drawn %d times in %.1f s, 8 a second at most, and never while it rests" % [l.drawn if l != null else -1, st.get("on", 0.0)])
+			ok(not st.has("himself"), n + ": nothing of himself stands in his own picture%s" % ("" if not st.has("himself") else ": " + st.himself))
 			ok(not st.has("lit") and l._cam.cull_mask & l._sun.layers != 0, n + ": his lens has a sun of its own that no other camera sees%s" % ("" if not st.has("lit") else ", but %s does" % st.lit))
-			ok(st.get("wide", 99.0) < 36.0 and st.get("long", 99.0) < 20.0 and st.get("nigh", 0.0) > 0.25 and v.cockpit.lens._vp.msaa_3d == Viewport.MSAA_DISABLED, n + ": his lens is his own: %.0f degrees high, then %.0f as he looks closer, from %.2f m on" % [st.get("wide", 99.0), st.get("long", 99.0), st.get("nigh", 0.0)])
-			ok(st.get("roof", 0.0) > 5.0, n + ": he looks only at what the roof does not hide, %.0f degrees over its edge at the least, %.0f below level at the steepest" % [st.get("roof", 0.0), st.get("steep", 99.0)])
+			ok(st.get("wide", 99.0) < 38.0 and st.get("long", 99.0) < 34.0 and st.get("nigh", 0.0) > 0.25 and v.cockpit.lens._vp.msaa_3d == Viewport.MSAA_DISABLED, n + ": his lens is his own: %.0f degrees high, %.0f across as he looks closer, from %.2f m on" % [st.get("wide", 99.0), st.get("long", 99.0), st.get("nigh", 0.0)])
+			ok(st.get("steep", 99.0) < 0.0, n + ": he looks only at what the roof does not hide, %.0f degrees over its edge at the least" % -st.get("steep", -99.0))
 			if not c.has("leaves"): ok(st.fast > 6.5 and st.bent > 0.4, n + ": it was a real drive")
 		"dials":
 			var k = v.cockpit; var cell: float = k.SPAN / k.CELLS; var at := func(x: float, z: float) -> float: return k._h[posmod(floori(z / cell), k.CELLS) * k.CELLS + posmod(floori(x / cell), k.CELLS)]
-			var turn := func(q: String) -> float: var b2: Basis = v._part[q].basis; var r2: Quaternion = b2.get_rotation_quaternion(); return wrapf(-r2.get_angle() * signf(r2.get_axis().dot(k.axis)), 0.0, TAU) if r2.get_angle() > 1e-4 else 0.0
-			if v._part.has("deep"): ok(absf(turn.call("deep") - k.turn_of(k.depth)) < 0.03 and absf(turn.call("ground") - k.turn_of(k.depth + k.under)) < 0.03, n + ": the gauge's needles stand at %.1f m for her and %.1f m for the ground" % [k.depth, k.depth + k.under])
+			ok(k.sea._deep.text == "%d m" % roundi(k.depth), n + ": the right display says %s" % k.sea._deep.text); var off_ := 0.0; for d_ in k.DIRS: off_ = maxf(off_, absf(k.sea.gap[d_] - k.ring[d_]))
+			ok(off_ < 0.1 and absf(k.sea.roof - k.over) < 0.1, n + ": its bands stand where rock was felt, all round and overhead (%.2f m off at most)" % off_)
+			var words := []; for l_: Label3D in k.sea.find_children("*", "Label3D", true, false): words.append(l_.text)
+			ok(words.filter(func(w_): return w_.is_valid_float()).is_empty(), n + ": and no number says how near it is, %s" % [words])
 			ok(absf(at.call(-15.0, -10.0) + 10.0) < 0.05 and absf(at.call(15.0, -10.0) + 20.0) < 0.05, n + ": the block is on the map at her left, not at her right (%.1f, %.1f)" % [at.call(-15.0, -10.0), at.call(15.0, -10.0)])
 			ok(absf(at.call(0.0, 15.0)) < 0.05, n + ": a pillar higher than the hull is no hole in the map (%.1f)" % at.call(0.0, 15.0))
 			ok(absf(k.depth - (v.sub.config.surface_y - v.sub.pos.y)) < 0.01, n + ": depth %.1f m" % k.depth)
 			ok(absf(k.ring[0] - 5.0 - v.sub.pos.z) < 0.4 and k.ring[6] > 7.9 and k.ring[18] > 7.9, n + ": the ring closes in ahead (%.2f m) and is wide at both sides (%.1f, %.1f)" % [k.ring[0], k.ring[6], k.ring[18]])
 			var ids: Array = k.found.map(func(q): return q.id); ok("near one" in ids and not "far one" in ids, n + ": the sonar finds what lives near, not what is out of its reach")
-			ok(k.trail.size() > 0, n + ": the way behind her is kept")
+			var shell := BoxMesh.new(); shell.size = Vector3(0.060, 0.065, 0.030); var big := BoxMesh.new(); big.size = Vector3(0.11, 0.065, 0.03); var hole := Vector3(0, 0.0325, 0)      # what she found hangs where today's shell hung, by its hole; what is too large is refused
+			var no: bool = v.hang(big); var yes: bool = v.hang(shell, null, hole, 60.0); var old: bool = v._keep[0].visible; var o_: MeshInstance3D = v._found.get_child(0) if v._found != null else null; var there: Vector3 = v._found.transform * (o_.position + hole) if o_ != null else Vector3.ZERO; var bead: Vector3 = v._keep[0].transform * (Vector3.DOWN * v.BEAD)
+			ok(yes and not no and not old and there.distance_to(bead) < 0.02, n + ": another shell hangs on the thread by its hole (%.0f mm off), one that is too large is refused" % (there.distance_to(bead) * 1000.0)); v.hang(null); ok(v._keep[0].visible and v._found == null, n + ": and the first one can come back")
 			var x: Transform3D = g.cam.global_transform.affine_inverse() * v.cabin(); print("   view %.3f dive %.3f over %.2f, ball %s" % [v._view.y, v.sub.pitch, v.over(), v.cradle.tip]); var tan_ := tan(deg_to_rad(g.cam.fov) * 0.5); var out_ := 0.0      # from her eyes, on a 16:9 picture: every corner of both screens, and both hands
-			for q in k.get_children():
-				if q is MeshInstance3D:
-					for c4 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-						var p4: Vector3 = x * (q.transform * Vector3(c4.x * v.rec.screens.size[0] * 0.5, c4.y * v.rec.screens.size[1] * 0.5, 0)); out_ = maxf(out_, maxf(absf(p4.x / -p4.z) / tan_ / 1.7778, absf(p4.y / -p4.z) / tan_))
-			ok(out_ < 0.95, n + ": both screens are whole in the picture (corners at %.0f %% of its half)" % (out_ * 100.0)); out_ = 0.0
+			for i in 2:
+				for c4 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]: var p4: Vector3 = x * (SubCockpit.lies(v.rec.screens, i) * Vector3(c4.x * v.rec.screens.size[0] * 0.5, c4.y * v.rec.screens.size[1] * 0.5, 0)); out_ = maxf(out_, maxf(absf(p4.x / -p4.z) / tan_ / 1.7778, absf(p4.y / -p4.z) / tan_)); st.high_ = maxf(st.get("high_", -9.0), p4.y / -p4.z / tan_); st.mid = minf(st.get("mid", 9.0), absf(p4.x / -p4.z) / tan_ / 1.7778)
+			ok(st.mid > 0.22 and st.high_ < 0.06, n + ": the middle of her view is the sea's: no display within %.0f %% of the picture's half from its middle, none over the horizon (highest %.0f %%)" % [st.mid * 100.0, st.high_ * 100.0])
+			ok(out_ < 0.95, n + ": all her displays are whole in the picture (corners at %.0f %% of its half)" % (out_ * 100.0)); out_ = 0.0
 			for h in v.rec.seats[0].hands: var p4: Vector3 = x * Vector3(h[0], h[1], h[2]); out_ = maxf(out_, maxf(absf(p4.x / -p4.z) / tan_ / 1.7778, absf(p4.y / -p4.z) / tan_))
 			ok(out_ < 0.98, n + ": both hands are in the picture (%.0f %%)" % (out_ * 100.0))
 			var t0 := Time.get_ticks_usec(); for q in 200: k._feel_floor(v.sub.pos); k._feel_ring(v.frame())
 			print("   the screens feel the sea in %.3f ms a tick" % ((Time.get_ticks_usec() - t0) / 200.0 / 1000.0))
+		"watch":
+			var q: Dictionary = st.get("calm", {}); var af: Dictionary = st.get("after", {}); _touched(n)
+			ok(st.get("hit", false) and q.lamps < 0.01 and q.wants and q.shine <= 0.0 and not q.sea and q.lens > 0.5 and q.ember, n + ": lamps %.2f, displays %.2f, Atlas's lens rests for %.1f s, the low warm light is on" % [q.lamps, q.shine, q.lens])
+			ok(q.speed < 0.6 * st.before and q.speed > 0.3 * st.before, n + ": it glides at %.1f m/s, was %.1f" % [q.speed, st.before]); ok("observer" in q.kinds and not "player" in q.kinds and not q.sonar, n + ": the fish see somebody who only watches (%s), and no sonar goes out" % str(q.kinds))
+			ok(st.lit_eye > 0.4 and q.eye > 0.8 and q.eye >= st.lit_eye and af.eye >= q.eye - 0.01, n + ": her eye is used to the dark while she sits there and does not close when the lamps go out or come back (%.2f of the way at 3 s, %.2f in the watch, %.2f after it)" % [st.lit_eye, q.eye, af.eye])
+			ok(not af.silent and af.lamps > 0.99 and af.shine > 0.0 and "player" in af.kinds, n + ": a boost ends it: lamps %.2f and displays %.2f are back, she is a diver again" % [af.lamps, af.shine])
 		"wall": ok(v.sub.pos.z > -40.0, n + ": it did not go through"); ok(st.get("line", 0.0) > 0.6, n + ": the line of light glows ahead of her (%.1f)" % st.get("line", 0.0)); if st.has("jolt"): ok(st.jolt > 0.002 and st.jolt < 0.017, n + ": the knock goes through the cabin (%.0f mm), not through her eyes" % (st.jolt * 1000.0))
 		"surface": ok(st.high < v.sub.config.surface_y - 0.9, n + ": it stays in the water (middle at least 0.9 m under)")
 	_next()

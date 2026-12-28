@@ -44,6 +44,7 @@ TOOTH_WARM = (1.16, 0.90, 1.30)  # DEFAULT: ... and the teeth, for the same ligh
 MOUTH_LIGHT = 0.60              # DEFAULT: the light that comes in by an open mouth: at a depth of this x the mouth's half width half of it is left, a tenth at three times that (the opening's share of what a point in there sees)
 TONGUE_PALE = (0.55, 0.66)     # DEFAULT, ESTIMATE from photos of living mouths: the tongue is so far from the floor's red toward its own pale tone, which is that red to this power
 TONGUE_LIGHT = (0.55, 0.50, 0.45)      # DEFAULT: ... stands so much more in the light than the floor it lies on, and takes this much of it from the furrow beside it; and it rises out of the depth's dark: so much of the way (as a power) back to the light at the lips. By the first alone it was lost in a deep mouth (snapper, bluefin trevally) and stood well in the clownfish's shallow one
+MOUTH_HIGH = 1.2                # DEFAULT: ... and a jaw opens at most this x its own length high
 MOUTH_DARK = 0.035              # DEFAULT: ... and the least, in the throat: near black (living mouths beside ours, 28 Dec)
 AO_FLOOR = 0.05                 # DEFAULT: the least open sky the linings are given (an 8-bit texel darker than what comes of it has no hue left to keep, EX10)
 RIM_FADE = 0.014                # DEFAULT (SL): tissue colour from here in (the second passage row)
@@ -79,10 +80,11 @@ def rim_blend(C, V, out):
 
 def mouth_light(C, V):
     """per vertex of the mouth's lining: the share of the light outside that reaches it through the open mouth; 0 off the lining. The mouth is a tube: what a point in it sees of the outside is the opening, and that
-    falls with the square of its depth. (Baked at the record's gape everything behind the second ring lay at the bake's floor: one flat grey-brown from the gum to the gullet, a paper bag, 28 Dec.) One value a ring."""
+    falls with the square of its depth. (Baked at the record's gape everything behind the second ring lay at the bake's floor: one flat grey-brown from the gum to the gullet, a paper bag, 28 Dec.) How big the opening is: its width by how high it opens, and a jaw opens as high as it is
+    long (MOUTH_HIGH), so a wide, short mouth lets in less than its width promises: told by the width alone the clownfish's throat stood in full light to its back wall (29 Dec). One value a ring."""
     q = np.zeros(len(V)); rows = C['openings'].get('cavity_rows', [])
     if not rows: return q
-    P = [np.asarray(V, float)[np.asarray(r, int)] for r in rows]; c = np.array([p.mean(0) for p in P]); a = MOUTH_LIGHT * 0.5 * float(np.ptp(P[0][:, 2])); deep = 0.0
+    P = [np.asarray(V, float)[np.asarray(r, int)] for r in rows]; c = np.array([p.mean(0) for p in P]); W, H = float(np.ptp(P[0][:, 2])), max(MOUTH_HIGH * float(np.ptp(P[0][:, 0])), float(np.ptp(P[0][:, 1]))); a = MOUTH_LIGHT * 0.5 * float(np.sqrt(W * min(W, H))); deep = 0.0
     for k, r in enumerate(rows):
         if k: deep += float(np.linalg.norm(c[k] - c[k - 1]))
         q[np.asarray(r, int)] = np.maximum(q[np.asarray(r, int)], max(1 / (1 + (deep / a) ** 2), MOUTH_DARK))
