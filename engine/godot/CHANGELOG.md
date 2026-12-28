@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crabs and shrimps thread): the boxer crab rebuilt part by part (Gary's card: "Yes, put it in")
+- What you will see at the two leaning trees: a boxer crab that shows its face as the living one does: a tall shield of a shell with orange windows under its eyes, a cream brow with a crest of bristles, gold barred eyes lying in the shell's corners, a pincer that holds each anemone up beside its face, legs of clear rose with maroon rings and white dots.
+- Why: Gary, 28 Dec, with three photographs: "Can be better. Check every party. Already seeing inaccuracies in the eyes. And legs/ silhouette". Each part was measured against his photographs (front outline within .02 of the shell's width down to four fifths of the face). Three fresh judges: 54, the crab before it 45, our best fish 65.
+- `creatures/shell/` (README): `rear`, `hull.slant`, `sit`, `round`, `brow`, `lobes`, `margin`, `breast`, `eye.egg`, `mouth[].plate`, a claw's `gape`; `fit_outline.py` fits a shell's curves to a photograph; `coats.even` gives lanes one width; `kit.cut` cuts squares along the truer diagonal.
+- `fish/shell.gdshader`: words for an eye whose pupil is painted (lash, glint, glint_up, glint_on, eye_rough, eye_rim), pits that mirror nothing, no dot where a piece closes; `fish/shell_hair.gdshader`: petals of jelly. The other five animals look the same before and after (compared in pictures).
+- Store: assets/creatures/shell/r4/boxer_crab.tar. Checks: tests/run_shells.sh with both planted faults, run_tree_shrimps.sh, run_coral_trees.sh.
+- Rough: from the side the shell is deep, a next version is in work.
 ## 0.6.0-dev (28 Dec 2026, speed thread): the sun's shadows of what stands still can be drawn once and kept (switched OFF)
 - What you will see: nothing yet. With AO_KEPT_SHADE=1 the shadows are practically the same (calm garden, mean difference 2 to 3 of 255); it is turned on after the Mac has timed it and Gary has seen both.
 - Why: the hour now stands still while she plays (Gary, 28 Dec), and rock and coral do not move, yet Godot draws up to 2.9 million triangles of shadow every frame (2.2 to 3.8 ms on the Mac in the garden).
