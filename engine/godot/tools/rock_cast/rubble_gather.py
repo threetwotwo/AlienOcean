@@ -3,9 +3,9 @@
 
 Four fresh viewers named the way's loose stones as out of place ("dropped on the sand like crumbs": all small, flat, lying on the sand, evenly strewn). Gary: "The crumbs are good too. It's rubble system that is needed but might to improve." So no stone is taken away. rock_fall.py
 says what falls and where; this says how it lies years later:
-  1. SIZES   every heap has a parent: its largest stone is grown to a thick block (--blocks 3: also one of three fifths and one of two fifths of it; two blocks nearly alike were called "placed").
+  1. SIZES   every heap has a parent: its largest stone is grown to a thick block (--blocks 3: also one of two fifths and one of a quarter of it: without them the crumbs beside a lone block "look unrelated", and two blocks nearly alike were called "placed").
   2. GATHER  a quarter of the small ones lie against the block, on the side towards the rock they fell from; the others keep the trail from the rock to it (all gathered, a fresh viewer saw a smudge and no fall). A few that lie at the rock's own foot stay. The sand between heaps is left empty.
-  3. SUNK    the sand has come up round all of them: a third of a block, two fifths of a crumb.
+  3. SUNK    the sand has come up round all of them: half of a block (at a third it stood perched), two fifths of a crumb.
 Nothing comes nearer to a way than it may (CLEAR), nothing lies in a big rock's middle.
 
 usage: rubble_gather.py <part.json with "stones", "rubble", "ways"> <level folder> <pieces folder> <out.json> --drift <bank.sand>,... [--seed 1] [--big 1.9] [--clear x,y,r;...] [--within x0 y0 x1 y1]
@@ -20,7 +20,7 @@ from isle_build import Rock
 from rock_fall import Drifted
 from rock_way import Sand, read_glb
 HEAP, LEAST, MOST, FOOT, CLEAR = 1.6, 1.1, 2.1, 0.30, 1.0      # m: stones nearer than this are one heap; a heap's block, long; so near the big rock a stone lies at its foot and stays; from a stone's edge to the middle of a way
-SHARE, SUNK, GATHER = (1.0, 0.6, 0.42), (0.36, 0.45), 0.25      # ...; how many of the small ones lie against a block
+SHARE, SUNK, GATHER = (1.0, 0.42, 0.28), (0.48, 0.45), 0.25      # ...; how many of the small ones lie against a block
 CHUNKS = 'v8_head_cast_one', 'v8_head_cast_two'      # what a block is made of: a slab grown to two metres is a torn crust
 
 
