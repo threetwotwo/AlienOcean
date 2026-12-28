@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, film light thread): no dark band under the horizon
+- Gary, 28 Dec, on a picture of the arch: "I see a very dark band in the horizon". What you will see: where the ground ends in the distance, the water goes on in one colour.
+- Root (`look/underwater_view.gdshader`): where nothing is drawn under eye level the water assumes ground. It took a flat sheet at the level's own floor, .8 m under her there, though the ground lay metres lower, and thinned that sheet by the share the ground had fallen: the sheet's light went, the short haze before it stayed.
+- Now that ground lies as low as the ground this way has really fallen (`w_fell`, from SeaFloorMap's water_open) and is lit and veiled as drawn ground is; `w_sea_share` is one rule for both. No new texture, no new pass.
+- `tests/test_eye_level.gd` E2 (nightly): drawn and assumed ground at the same depth differ by at most 2 of 255; with the old sheet by up to 25, and it fails.
+
 ## 0.6.0-dev (28 Dec 2026, sand thread): sand that keeps marks (Gary's card: "Yes, put it in")
 - What you will see: her hand, her feet and a crab's toes press into the sand, with a rim and a puff; the marks settle and heal slowly. `AO_SAND_MARKS=0` = as before: no node, no program, no line runs.
 - `adapters/godot/sand_marks.gd` + `look/sand_marks_step.gdshader`: tiles of 0.6 m, cells of 2.5 mm, worked out on the graphics card only in the box that moves; sand goes in whole grains of 1/64 mm, or 16 bit pictures round thin flows away (3.7 % lost, now about 1 %). `look/ground_surface.gdshader` has the drawing between `#ifdef SAND_MARKS`, in no other program.
