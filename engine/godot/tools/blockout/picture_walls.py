@@ -116,9 +116,13 @@ WR=butt(8.6,-.8,5,-1.,16.2)+[E((6.2,-4.4,.0),(2.3,1.8,1.2),.6),E((7.4,-5.2,1.5),
 BL=butt(-10.6,9.,7,1.,16.4)+butt(-8.4,19.,8,1.,17.)+[C((-17,-6,6),(-16,26,6),6.,6.,3.,(1,1,1.7))]
 BR=butt(11.8,9.5,9,-1.,17.)+butt(8.9,21.,10,-1.,15.5)+[C((18.4,-6,6),(18,28,6),6.,6.,3.,(1,1,1.7))]
 FA=butt(-8.2,31,11,1.,15.5)+butt(-3.6,43,12,1.,13.)+butt(12.5,38,13,-1.,16.5)+butt(9.6,58,14,-1.,12.)+butt(-1.5,66,15,1.,15.)+[C((-22,26,6),(-20,60,6),7,7,3.,(1,1,1.6)),C((23,28,6),(24,64,6),7,7,3.,(1,1,1.6))]
+# not in the picture, seen from the calm garden and from the way in (27 Dec 2026): the long wall right of WR stood flat, its top a ruler's line (blind judges: "a dam"); two more towers and broken blocks on its top
+GW=butt(12.4,-7.6,21,-1.,17.9)+butt(12.9,-13.6,22,-1.,13.6)+[E((15.2,-3.4,16.9),(2.6,2.0,.95),.5),E((15.6,-12.6,17.2),(2.4,1.7,1.0),.5),E((15.0,-15.6,15.6),(2.6,1.8,1.2),.5)]
+# and left of the gate, before WL: seen from the garden the level's own wall there is open from behind; these are whole all round
+GL=butt(-10.8,-12.2,23,1.,15.2)+butt(-13.0,-18.,24,1.,11.5)
 _K = dict(bed=1.35, bedamp=.34, warp=.7, crack=.09, csize=2.2, knob=.05, ksize=.34); _B = dict(_K, bed=1.9, bedamp=.5, warp=1.)
 WALLS = {"WL": (WL, (-15, -10.5, -1.), (-1.6, 2.2, 18.4), .06, 3, 1.1, _K, .5), "WR": (WR, (3.4, -8.4, -1.), (16, 4.6, 17.6), .06, 8, 1.1, _K, .5), "BL": (BL, (-20, 3, -1.), (-3, 25, 18.6), .12, 5, 1.8, _B, .45),
-    "BR": (BR, (4.4, 3, -1.), (21, 27, 18.6), .12, 6, 1.8, _B, .45), "FA": (FA, (-24, 26, -1.), (26, 76, 18.6), .24, 7, 2.4, dict(_K, bed=2.6, bedamp=.7, warp=1.4, knob=.1, ksize=.8), .45)}      # forms, box, cell m, seed, paint's scale, stone, share of triangles kept
+    "BR": (BR, (4.4, 3, -1.), (21, 27, 18.6), .12, 6, 1.8, _B, .45), "GW": (GW, (7.2, -18.6, -1.), (19.6, -1.6, 18.6), .09, 17, 1.4, dict(_K, bed=1.6, bedamp=.42), .45), "GL": (GL, (-20, -23.6, -1.), (-5.2, -6.6, 16.8), .09, 19, 1.3, dict(_K, bed=1.5, bedamp=.4), .45), "FA": (FA, (-24, 26, -1.), (26, 76, 18.6), .24, 7, 2.4, dict(_K, bed=2.6, bedamp=.7, warp=1.4, knob=.1, ksize=.8), .45)}      # forms, box, cell m, seed, paint's scale, stone, share of triangles kept
 
 def grown(name, h=None):      # solid > 0, on the level's axes: (field [x, y, z], its first corner, cell)
     P, lo, hi, h0, seed, _, k, _ = WALLS[name]; h = h or h0; n = np.ceil((A(hi) - lo) / h).astype(int) + 1

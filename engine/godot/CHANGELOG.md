@@ -1,5 +1,17 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, speed thread): what Atlas sees has no light shafts, so his eye may stay open
+- What you will see: his small picture has no sun rays in it. Hers is unchanged, and never dearer while his eye is open (it was: her haze took 1.75 times the work for as long as he looked).
+- For his own display in the cockpit (Gary, 28 Dec: "Also one more display for Atlas camera feed"). `OwnShafts` and its second programs are gone; `god_sum_view` gives a small picture from another eye no shafts. Test: test_sea_programs.gd SP3.
+- `tests/test_place_speed.gd` PS10 asks only cells whose corals are in view: the moss on the way out is hidden from the garden's start.
+
+## 0.6.0-dev (28 Dec 2026, fish movement thread): every fish moves in its own way
+- What you will see and why: the project's CHANGELOG.md. Pass numbers, sources, what is an estimate: `fish/GAIT.md`.
+- `core/m31_school/gaits.json`: one record a species. `core/m31_school/journey.gd`: what it does second by second (acts with their own length, speed, turn, pitch, lean), in the school's step, engine free. `fish/gait.gd`: which fins carry it; the work comes from the push that drag and the gain of speed ask for, shared between tail, side fins (oars or wings) and the wave along back and belly fins.
+- `fish/creature_school.gdshader`: side fins that beat as wings, a wave along the soft back and belly fins, and the body bends behind the ribs in a turn for those that do. `fish/head_motion.gd`, `adapters/godot/school_node.gd`: ask the gait.
+- `core/m31_school/school_sim.gd`: a school closes ranks after a fright before each goes its own pace again; a fish past its home range turns home, round a rock along its face.
+- `tests/test_gaits.gd` (in run_school.sh): F1 to F5, planted fault. `tools/fish_gaits.gd`: one fish in a bare tank, in its coat or all on one grey body. `tools/stage.gd`: SCHOOLS= puts any fish into the lagoon's middle, the lagoon itself unchanged (test level).
+
 ## 0.6.0-dev (28 Dec 2026, feeding thread and light thread): no white squares in the shade under her hand, small fish throw a shadow
 - Gary, 28 Dec: "I'm seeing squares artifacts in the film where the hand is". What you will see: a hand, a small fish or a shrimp a few centimetres over the sand has one soft, dark shade under it; before, a hand's was full of white squares and a small fish had none.
 - Root (`look/mover_shade.gdshaderinc`, found by the feeding thread): the search for what stands in the sun turned its ten looks once per centimetre of ground, so whole centimetres missed the hand together; it spread them evenly over 37 cm, and a margin of 7.5 cm skipped all that is close to the ground. Now a turn per millimetre, looks thickest in the middle, margin 1.2 cm. Still ten looks: no more work a pixel.

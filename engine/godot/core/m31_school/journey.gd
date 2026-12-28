@@ -1,0 +1,121 @@
+## Journey 0.1.0 (fish movement thread, 28 Dec 2026): how a species spends its seconds. Until now every fish of the school rules swam on at one speed and wandered by the same noise, so a hawkfish
+## travelled like a trevally. A species' record (gaits.json `goes`) is a handful of acts (a snapper: beat, glide, hang); each fish does one after another, by weight and by what follows what, and
+## says at each step how fast it wants to go, how it turns, tips, leans and rises. The school's rules (school_sim.gd) still decide where: neighbours, rock, home, fright come first.
+## Engine-free, seeded, fixed step. Speeds in body lengths a second.
+extends RefCounted
+
+const PATH := "res://core/m31_school/gaits.json"
+static var on := OS.get_environment("AO_GAIT") != "0"      # 0 = as before 28 Dec: every species moves alike
+static var _all := {}
+
+## The movement record of an export (its style does not matter); {} = none: it moves as before.
+static func record(asset: String) -> Dictionary:
+	if not on or asset == "": return {}
+	if _all.is_empty(): _all = JSON.parse_string(FileAccess.get_file_as_string(PATH)).species
+	return _all.get(asset.trim_suffix("_nemo").trim_suffix("_abzu"), {})
+
+class Act:
+	extends RefCounted
+	var name := ""; var w := 1.0; var s := Vector2.ONE; var v := Vector2.ZERO; var turn := Vector2.ZERO; var pitch := Vector2.ZERO; var roll := Vector2.ZERO; var lift := Vector2.ZERO
+	var way := 0; var then := -1; var near := 0.0; var alt := false; var sits := false; var fade := 0.0; var up := -1.0; var nip := 0; var ground := -1.0; var spines := false
+	func _init(n: String, d: Dictionary, names: Array) -> void:
+		name = n; w = float(d.w); s = _v(d.s); v = _v(d.v); turn = _v(d.get("turn", [0, 0])) * (PI / 180.0); pitch = _v(d.get("pitch", [0, 0])) * (PI / 180.0); roll = _v(d.get("roll", [0, 0])) * (PI / 180.0); lift = _v(d.get("lift", [0, 0]))
+		way = ["", "bob", "arc"].find(d.get("way", "")); then = names.find(d.get("then", "")); near = float(d.get("near", 0.0)); alt = d.has("alt"); sits = d.has("sits"); fade = float(d.get("fade", 0.0)); up = float(d.get("up", -1.0)); nip = int(d.get("nip", 0)); ground = float(d.get("ground", -1.0)); spines = d.has("spines")
+	static func _v(q: Array) -> Vector2: return Vector2(q[0], q[1])
+
+const MOUTH := 0.48         # its mouth is so far before its middle (BL)
+const DOWN_S := 0.28       # DEFAULT (s): how fast a fish closes the rest of its way to the ground ...
+const DOWN_V := 2.0        # DEFAULT, ESTIMATE (BL/s): ... and never faster than this
+const DOWN_MOST := 4.0     # DEFAULT (s): after this long on its way down it gives up and does something else
+const AT_FOOD := 0.1       # DEFAULT, ESTIMATE: how much its school, its home and the current's wander still steer a fish at its food
+const LAG_S := 0.35       # DEFAULT (s): fish that do a thing together do it within this of each other
+
+var acts: Array[Act] = []
+var up := 0.4; var down := 0.8        # s: how fast it gains speed, how slowly it loses it
+var rate := 2.0                       # rad/s: how sharply it turns at most
+var together := 0.0                   # how much of the school does the same things at the same time
+var sits_any := false; var rolls_any := false; var spines_any := false      # does this species ever do that
+var mean_v := 1.0                     # how fast it gets on, all in all
+var tip_s := 0.22                    # DEFAULT (s): how fast it tips and leans
+var noise := 1.0                      # x the school's own turning noise
+var sit_h := 0.0; var sink := 0.0     # a fish that sits: its middle this high over its seat (BL), and how fast it sinks to it
+# what each fish wants now
+var v := PackedFloat64Array(); var tau := PackedFloat64Array(); var yaw := PackedFloat64Array(); var pitch := PackedFloat64Array(); var roll := PackedFloat64Array(); var lift := PackedFloat64Array()
+var act := PackedInt32Array()
+var sit := PackedByteArray()          # 1 = it wants to be seated
+var seated := PackedFloat64Array()    # 0 .. 1: it is
+var nip := PackedInt32Array()         # how many times it picks at something in this act
+var down_v := PackedFloat64Array()    # an act with `ground` (BL its open mouth stands off it): how fast it swims down to it now ...
+var _on_way := PackedFloat64Array()   # ... and for how long it has; below 0 = it is there
+var _t := PackedFloat64Array(); var _len := PackedFloat64Array(); var _v := PackedFloat64Array(); var _turn := PackedFloat64Array(); var _turn_s := PackedFloat64Array(); var _pitch := PackedFloat64Array(); var _roll := PackedFloat64Array(); var _lift := PackedFloat64Array()
+var _seed := PackedInt64Array(); var _side := PackedInt32Array(); var _shares := PackedByteArray()
+
+func _init(goes: Dictionary, n: int, seed_: int) -> void:
+	var names: Array = goes.acts.keys()
+	for k in names: var a := Act.new(k, goes.acts[k], names); acts.append(a); sits_any = sits_any or a.sits; rolls_any = rolls_any or a.roll != Vector2.ZERO; spines_any = spines_any or a.spines
+	var far := 0.0; var took := 0.0
+	for a in acts:
+		var b := a; var chain := 0
+		while true:
+			var q := a.w * (b.s.x + b.s.y) * 0.5; took += q; far += q * (b.v.x + b.v.y) * 0.5; chain += 1
+			if b.then < 0 or chain > 4: break
+			b = acts[b.then]
+	mean_v = maxf(far / maxf(took, 1e-6), 0.1)
+	tip_s = float(goes.get("tip_s", tip_s)); up = float(goes.up); down = float(goes.down); rate = deg_to_rad(float(goes.rate)); noise = float(goes.get("noise", 1.0)); sit_h = float(goes.get("sit", 0.0)); sink = float(goes.get("sink", 0.0))
+	for a in [v, tau, yaw, pitch, roll, lift, seated, _t, _len, _v, _turn, _turn_s, _pitch, _roll, _lift, down_v, _on_way]: a.resize(n)
+	act.resize(n); sit.resize(n); nip.resize(n); _seed.resize(n); _side.resize(n); _shares.resize(n); tau.fill(up)
+	together = float(goes.get("together", 0.0)); var share := together
+	for i in n:
+		_seed[i] = (seed_ * 7919 + i * 104729 + 13) & 0x7fffffff; _side[i] = 1 if _r(i) < 0.5 else -1
+		var lag := _r(i) * LAG_S
+		if _r(i) < share: _shares[i] = 1; _seed[i] = (seed_ * 7919 + 77) & 0x7fffffff; _side[i] = 1      # (the same acts as its fellows, a moment sooner or later)
+		else: lag = 0.0
+		_r(i); _next(i, 0.0, 0.0); _t[i] = -lag if lag > 0.0 else _r(i) * _len[i]; v[i] = _v[i]
+
+func _r(i: int) -> float: _seed[i] = (_seed[i] * 1103515245 + 12345) & 0x7fffffff; return float(_seed[i] >> 8) / 8388608.0
+func _in(i: int, q: Vector2) -> float: return lerpf(q.x, q.y, _r(i))
+
+func _next(i: int, near: float, pull: float) -> void:
+	var k := acts[act[i]].then if _len[i] > 0.0 else -1
+	if k < 0:
+		var all := 0.0; for a in acts: if a.near == 0.0 or near < a.near: all += a.w
+		var q := _r(i) * all; k = 0
+		for j in acts.size():
+			if acts[j].near > 0.0 and near >= acts[j].near: continue
+			q -= acts[j].w; if q <= 0.0: k = j; break
+	var a := acts[k]; act[i] = k; _t[i] = 0.0; _len[i] = _in(i, a.s); _v[i] = _in(i, a.v); _pitch[i] = _in(i, a.pitch); _lift[i] = _in(i, a.lift); nip[i] = a.nip; _on_way[i] = 0.0 if a.ground >= 0.0 else -1.0; sit[i] = 1 if a.sits else 0
+	_side[i] = -_side[i] if a.alt else (1 if _r(i) < 0.5 + (0.0 if _shares[i] else clampf(1.5 * pull, -0.5, 0.5)) else -1); _turn[i] = _in(i, a.turn) * _side[i]; _roll[i] = _in(i, a.roll) * (1.0 if _r(i) < 0.5 else -1.0)
+	_turn_s[i] = clampf(absf(_turn[i]) / (rate * 2.0 / PI), 0.1, _len[i])
+
+## Its back fin stands up (a foxface that takes a look round).
+func spines(i: int) -> bool: return acts[act[i]].spines
+
+## Fish i, `dt` further on. now_v: how fast it goes; near: how far floor or rock is (BL); pull: how hard its home, its school and the rocks would turn it, + to its left. How much it turns is
+## its own; which way, they say: a wrasse that swerves near the end of its home swerves back, and a turn that would part a fish from its school is not swum out.
+## homeward: past the end of its home and still leaving it, 0 .. 1 = how far, signed as pull: then it turns about, as sharply as its kind does.
+func step(i: int, dt: float, now_v: float, near: float, pull := 0.0, homeward := 0.0) -> void:
+	if _on_way[i] < 0.0: _t[i] += dt
+	else:
+		_on_way[i] += dt; _t[i] = minf(_t[i] + dt, 0.0)
+		if _on_way[i] > DOWN_MOST: _on_way[i] = -1.0; _t[i] = _len[i]
+	if _t[i] >= _len[i]: _next(i, near, clampf(pull + homeward, -1.0, 1.0))
+	var a := acts[act[i]]; var t := maxf(_t[i], 0.0); var q := t / _len[i]
+	v[i] = _v[i] * (1.0 - a.fade * q); tau[i] = (a.up if a.up > 0.0 else up) if v[i] > now_v else down
+	yaw[i] = _turn[i] / _turn_s[i] * 0.5 * PI * sin(PI * t / _turn_s[i]) if t < _turn_s[i] else 0.0      # (it swings into a turn and out of it)
+	if at_food(i): homeward = 0.0
+	if yaw[i] * pull < 0.0: yaw[i] *= maxf(1.0 - 2.0 * absf(pull), 0.0)
+	if homeward != 0.0: yaw[i] = lerpf(yaw[i], signf(homeward) * 0.6 * rate, minf(2.0 * absf(homeward), 1.0))
+	var k := 1.0 - exp(-dt / tip_s); pitch[i] += (_pitch[i] - pitch[i]) * k; roll[i] += (_roll[i] - roll[i]) * k * 0.6
+	var l := _lift[i] * (sin(TAU * q) if a.way == 1 else maxf(1.0 - 1.4 * q, -0.4) if a.way == 2 else 1.0); lift[i] += (l - lift[i]) * (1.0 - exp(-dt / 0.08))
+
+## Fish i eats off the ground: how fast it must rise (BL/s) to bring its mouth there; gap: how high its middle is over it. NAN = it does not.
+func to_ground(i: int, gap: float) -> float:
+	var a := acts[act[i]]
+	if a.ground < 0.0: down_v[i] = 0.0; return NAN
+	var over := gap - (MOUTH * sin(maxf(-pitch[i], 0.0)) + a.ground); var r := clampf(-over / DOWN_S, -DOWN_V, 0.8); down_v[i] = absf(r) if _on_way[i] >= 0.0 else 0.0
+	if _on_way[i] >= 0.0 and absf(over) < 0.05 and absf(pitch[i] - _pitch[i]) < 0.12: _on_way[i] = -1.0
+	return r
+func at_food(i: int) -> bool: return acts[act[i]].ground >= 0.0 and _on_way[i] < 0.0
+func eating(i: int) -> bool: return acts[act[i]].ground >= 0.0
+## Who is at its food: how many bites this act has, which act it is, how long it is in it, whether it is there (below 0), how long the act is.
+func meal() -> Array: return [nip.duplicate(), act.duplicate(), _t.duplicate(), _on_way.duplicate(), _len.duplicate()]
