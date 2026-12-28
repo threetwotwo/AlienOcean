@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crab and shrimp maker thread): the boxer crab with a stronger outline and finer legs
+- What you will see (Gary's card, 28 Dec: "Yes, put it in"): the boxer crab at the two leaning trees carries its whole shell above its legs, anemones held forward and clear of its face; legs a third thinner that fan out from under the chin and go quiet toward the feet; arms cream like the face.
+- `fish/shell_animal.gd`: a broad body's shade is five rods side by side, a claw's shade runs out to a point, and the net under an animal lies 0.2 mm over the ground, so that each toe stands in its own shade.
+- Maker: `creatures/shell/` words `form`, `ground`, `rim`, `waist`; `look_first.py` (does the eye go to the face first?). Method: its README, "The outline first" and "Legs that lead to the face".
+- Store: assets/creatures/shell/r5/boxer_crab.tar. Checks: tests/run_shells.sh with its planted faults, run_tree_shrimps.sh, run_coral_trees.sh.
+
 ## 0.6.0-dev (28 Dec 2026, garden picture thread): the calm garden's low rocks lie in the sand
 - What you will see and why: the project's CHANGELOG.md. Assets: `assets/world/calm_garden/ground_bank.glb` and, new, `ground_bank.sand` (store calm_garden_r17; `adapters/godot/scene_place.gd` reads it by itself, and rock then wears a band of sand unless its stone says `"veil": 0`, as the garden's do: rock level with the sand fades into it, with the band it wore a plaster cap).
 - A level's `"stones"` may say `"sand_shade"` (0.8 when left out): how much of a rock's baked shade the sand on it takes (`scene_place.gd` stone_sand_shade, `blockout_level.gd`). The calm garden says its own `"sand"` colour now, measured in linear light beside the ground.
