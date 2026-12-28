@@ -8,6 +8,8 @@
 ##   CAMS="1m,4m,15m,key"   how it reads from 1, 4 and 15 m (T3), 8 round views with CAMS=turn, any camera of the layout, or a place: name/x/y/z/to x/to y/to z/angle
 ##   BOX="new;before:BEFORE;clear:scat=1"   levers of the water and light (tools/water_levers.gd): each is drawn from every camera
 ##   HOURS=12  W=960 HH=540  OUT=dir  REEF=1 the grown reef too (STAGE=key...)  GRASS=1 the meadow too  FISH=1 its schools too  GIRL=x,y,z,yaw her too, at that place of the layout   CLIP=3 also this many seconds of film (frames; 15 a second)
+##   SCHOOLS="wrasse:1@0.4,1.6,0.95~0.6;snapper:5@1.4,3.6,1.1"   your own fish instead of FISH=1's (28 Dec, the lagoon as test level): species:how many@place in the layout (x, y, height)~how far they
+##                        roam (m, 1.2). FRAMES=/tmp/x (with CLIP) puts each film's frames there; FPS=15 (give Godot the same --fixed-fps)
 ##   LIVE=/tmp/order      stays up after the pictures and waits for orders written to that file: "key,gate|warm:warm=2;pale:sat=1" (cameras|levers), or quit.
 ##                        The scene and its shaders are built once (5 min), a picture more is about a minute
 ## Run: GALLIVM_PERF=no_aos_sampling OUT=/tmp/stage STAGE=key xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/stage.gd
@@ -102,6 +104,11 @@ func _place(what: String) -> void:
 			s.body_m = float(cf.get("body_m", -1.0)); s.overrides = cf.get("params", {}); s.water_y = wr.water.water_y; s.current = wr.water.current
 			root.add_child(s); schools.append(s)
 		_tick("fish")
+	for q in _env("SCHOOLS").split(";", false):
+		var at := q.get_slice("@", 1).get_slice("~", 0).split_floats(","); var s := FishSchool.new(); s.species_id = q.get_slice(":", 0); s.count = int(q.get_slice(":", 1).get_slice("@", 0)); s.seed_ = 11 + 7 * schools.size()
+		s.home = dress.to_world([at[0], at[1], at[2]]); s.home_radius_m = float(q.get_slice("~", 1)) if "~" in q else 1.2; s.curious = 0.0; s.water_y = wr.water.water_y; s.current = wr.water.current
+		root.add_child(s); schools.append(s)
+	if not schools.is_empty(): _tick("%d schools" % schools.size())
 	if _env("GIRL") != "":    # she swims 1.5 s on the spot's heading, then holds that pose so every version shows the same moment
 		var v := _env("GIRL").split_floats(","); var girl := ActorRig.new(); root.add_child(girl); await physics_frame
 		girl.spawn(dress.to_world([v[0], v[1], v[2]]), true)
@@ -216,5 +223,5 @@ func _shoot(s: Array) -> void:
 		var im := root.get_texture().get_image(); FileAccess.open("%s/%s_%dx%d.f16" % [out, s[0], im.get_width(), im.get_height()], FileAccess.WRITE).store_buffer(im.get_data())
 	else: root.get_texture().get_image().save_png("%s/%s.png" % [out, s[0]])
 	print("STAGE ", s[0], " at %.0f s" % (Time.get_ticks_msec() / 1000.0))
-	for k in int(float(_env("CLIP", "0")) * 15.0):
-		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg("%s/%s_f%03d.jpg" % [out, s[0], k], .93); await process_frame
+	for k in int(float(_env("CLIP", "0")) * float(_env("FPS", "15"))):
+		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg("%s/%s_f%03d.jpg" % [_env("FRAMES", out), s[0], k], .93); await process_frame

@@ -18,7 +18,7 @@ func _initialize() -> void:
 			for k in ni: fs[k] = v[arr[Mesh.ARRAY_INDEX][k]]
 			var c := ConcavePolygonShape3D.new(); c.backface_collision = true; c.set_faces(fs); ResourceSaver.save(c, to.path_join(name_ + ".res"), ResourceSaver.FLAG_COMPRESS)
 		else:
-			var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "tree", own); im.generate_lods(25.0, 60.0, [])
+			var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, "tree", own); im.generate_lods(120.0 if name_.begins_with("solid") else 25.0, 60.0, [])      # (a broken edge has a point for each side: kept apart they stopped the coarser levels early)
 			var m := im.get_mesh(); var l := []
 			for q in im.get_surface_lod_count(0): l.append(im.get_surface_lod_indices(0, q).size() / 3)
 			print("BAKED ", name_, " ", ni / 3, " levels ", l)
