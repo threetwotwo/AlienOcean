@@ -20,6 +20,7 @@ func _ready() -> void:
 		var b: ShellAnimal = {"harlequin_shrimp": HarlequinShrimp}[rec.body].new(); add_child(b); b.top_level = true
 		if not b.dress("", int(rec.get("seed", 1)) * 2 + i, Duo.SIZES[i]): push_warning("Duo: no body for " + String(rec.body))
 		if _relief != null: b.ground = stand
+		if ShellWays.in_levels: b.move_as(rec.body, int(rec.get("seed", 1)) * 2 + i)
 		bodies.append(b)
 	if rec.has("meal") and SeaStar.available():
 		star = SeaStar.new(); add_child(star); star.top_level = true; star.dress("", int(rec.get("seed", 1)), float(rec.meal))
@@ -35,10 +36,27 @@ func plug_tick(dt: float, services) -> void:
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos
 	visible = _eye.distance_to(_mid) < FAR; if not visible: return
 	duo.step(dt, _eye if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
-	for q in duo.feels: bodies[q[0]].feel(q[1], q[2], q[3])
+	for q in duo.feels:
+		bodies[q[0]].feel(q[1], q[2], q[3])
+		if bodies[q[0]].ways != null: bodies[q[0]].ways.look_at = q[3] if q[1] != "calm" and q[3] != Vector3.ZERO else Vector3.INF
+	for f in duo.fish: if bodies[f.i].ways != null: _hands(f, bodies[f.i].ways)
 	if star != null: var n: Vector3 = duo.table.up; var q: Vector3 = duo.pull(); star.pose(duo.table.p + n * q.length() * 0.05 * float(rec.meal), duo._u * cos(0.3) + duo._w * sin(0.3), (n - q).normalized(), dt)      # it stands on the arm across from who pulls
 	for f in duo.fish: if bodies[f.i].skel != null: bodies[f.i].pose(f.pos, f.face, (f.up - f.face * 0.14 * f.lift).normalized(), dt)      # leaning back as it holds
 	tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1
+
+## What each does with its limbs, by its own movement record (fish/shell_ways.gd)
+const IDLE := [{"paddle": 0.55}, {"paddle": 0.8, "rock": 0.6}, {"comb": 1.0}, {"paddle": 0.4, "flick": 1.0}]
+func _hands(f, w: ShellWays) -> void:
+	var turn := int(w.t / 5.0) % 4; w.works_on = Vector3.INF
+	match f.state:
+		Duo.State.EAT:
+			w.todo = {"tug": 1.0}
+			if star != null: w.works_on = (f.pos as Vector3).lerp(duo.table.p, 0.6) + (duo.table.up as Vector3) * 0.008
+		Duo.State.DOOR: w.todo = {"paddle": 1.0, "flick": 1.0}
+		Duo.State.GREET: w.todo = {"curious": 0.7, "rock": 0.6, "paddle": 0.8}
+		Duo.State.WARD: w.todo = {"defy": 1.0}
+		Duo.State.BACK: w.todo = {"cower": 1.0}
+		_: w.todo = IDLE[turn]
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if not _live or _mid.distance_to(eye) > 4.0: return {}

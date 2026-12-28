@@ -114,9 +114,9 @@ func _choose(a) -> void:
 		elif i == _newest: v += 1.0
 		if v > bv: bv = v; best = i
 	a.set_ = best; a.bed = beds[best][k][0]; a.face = beds[best][k][1]
-func _runs_in(a) -> bool:
+func _runs_in(a) -> bool:      # ... and low enough: its nose points down no steeper than .6 rad, so one that came in high (over her head) was past its place before it was down, turned back on the spot and slept folded in two
 	var to: Vector3 = (a.bed - a.body.pos) * Vector3(1, 0, 1); var far: float = to.dot(a.face); var aside: float = (to - a.face * far).length()
-	return far > a.length * 0.7 and far < a.length * 0.7 + 3.0 and aside < 0.3 + 0.35 * far and to.normalized().dot((a.body.fwd() * Vector3(1, 0, 1)).normalized()) > 0.5
+	return far > a.length * 0.7 and far < a.length * 0.7 + 3.0 and aside < 0.3 + 0.35 * far and a.body.pos.y - _lie(a).y < 0.62 * far and to.normalized().dot((a.body.fwd() * Vector3(1, 0, 1)).normalized()) > 0.5
 func _settle(a) -> void:
 	_choose(a)
 	if a.moving and a.set_ != a.from: _newest = a.set_; _say(a, "moves house")

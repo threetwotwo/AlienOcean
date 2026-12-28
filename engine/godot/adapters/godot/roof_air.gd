@@ -27,7 +27,7 @@ var _tick := 0
 var pools: Array = []    # of Pool
 
 class Pool:
-	var top := Vector3.ZERO; var deep := 0.0; var far := PackedFloat32Array(); var felt := -1.0; var over := 0.0; var lip := -1; var node: MeshInstance3D; var hits: Array = []; var area := 0.004; var form := PackedFloat32Array(); var shown := PackedFloat32Array(); var turn := 0.0; var last := 0.0
+	var top := Vector3.ZERO; var deep := 0.0; var far := PackedFloat32Array(); var felt := -1.0; var over := 0.0; var lip := -1; var node: MeshInstance3D; var hits: Array = []; var area := 0.004; var form := PackedFloat32Array(); var shown := PackedFloat32Array(); var turn := 0.0; var last := 0.0; var calm := false      # (calm: it is drawn in the form it has)
 
 func _init(b: Bubbles) -> void: bub = b; top_level = true; name = "RoofAir"
 
@@ -115,7 +115,7 @@ func _pool_step(q: Pool, dt: float, t: float) -> void:
 	if q.lip >= 0:
 		q.deep = minf(q.deep, q.felt); var a := 0.0125; var one := 4.19 * a * a * a * SHARE
 		if q.over > one: q.over -= one; _spill(q, a, t)
-	if _tick % 3 == 0: _draw_form(q, 0.16)
+	if _tick % 3 == 0 and not q.calm: _draw_form(q, 0.16)
 	var m := q.node.material_override as ShaderMaterial; var y := q.top.y - q.deep; var at := Vector3(q.top.x, y, q.top.z)
 	q.node.global_position = q.node.global_position.lerp(at, 1.0 - exp(-dt * 6.0)) if q.node.visible else at; q.node.visible = true
 	var hits := PackedVector4Array(); for h in q.hits: hits.append(Vector4(h[0].x, h[0].z, t - h[1], h[2]))
@@ -129,7 +129,7 @@ func _feel(q: Pool) -> void:
 		var d := Vector3(cos(TAU * i / RAYS), 0, sin(TAU * i / RAYS)); var h: Dictionary = bub.services.world.ray(from, from + d * REACH); far.append(REACH if h.is_empty() else from.distance_to(h.position)); if h.is_empty(): lip = i
 	if lip >= 0 and q.felt > 0.0 and q.deep > q.felt: q.lip = lip; return      # it keeps the outline it had
 	if lip >= 0: for i in RAYS: far[i] = minf(far[i], 0.12)      # hardly a hollow at all: a small flat pool
-	q.lip = lip; q.far = far; q.felt = q.deep; q.form = _round(far, q.turn)
+	q.lip = lip; q.far = far; q.felt = q.deep; q.form = _round(far, q.turn); q.calm = false
 	for i in RIM: sum += 0.5 * q.form[i] * q.form[(i + 1) % RIM] * sin(TAU / RIM)
 	q.area = sum
 	for o: Pool in pools:      # two that have grown into one another at one level are one: the wider keeps it
@@ -157,7 +157,7 @@ func _round(far: PackedFloat32Array, turn: float) -> PackedFloat32Array:
 func _draw_form(q: Pool, k: float) -> void:
 	var off := 0.0
 	for i in RIM: off = maxf(off, absf(q.form[i] - q.shown[i]))
-	if off < 0.002 and q.node.mesh != null: return
+	if off < 0.002 and q.node.mesh != null: q.calm = true; return
 	var v := PackedVector3Array([Vector3.ZERO]); var uv := PackedVector2Array([Vector2(0, 0.0)]); var x := PackedInt32Array(); var mean := 0.0
 	for i in RIM:
 		q.shown[i] = lerpf(q.shown[i], q.form[i], k); var r := q.shown[i]; mean += r / RIM; var t := TAU * i / RIM

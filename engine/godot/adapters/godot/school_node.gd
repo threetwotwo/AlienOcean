@@ -210,7 +210,7 @@ func _ready() -> void:
 		params.path_v = (path_speed_m if path_speed_m > 0.0 else 0.9 * params.v0 * params.bl_m) / params.bl_m
 		params.path_phase = path_phase_m / params.bl_m
 		params.lead_n = maxi(1, roundi(lead_frac * n))
-	sim = thinks.new()
+	sim = thinks.new(); _beat_s = sim.dt
 	sim.setup(params, n, seed_, params.bl_m, home)
 	if sim.has_path():
 		# strung out behind the head: a school of n at its spacing (d0 BL) about sqrt(n) fish long; width a third of that
@@ -372,7 +372,8 @@ func _step_actors() -> Array:
 ## it was read, so the same moment was never swum twice the same way: the approved pictures (tests/look_check.py LC1) differed from run to run.
 var light := 1.0; var water_c := 0.2
 func _hand_over() -> void:
-	sim.actors = _step_actors(); sim.light = light; sim.water_c = water_c
+	if thinks == Sim or actor_fn != null: sim.actors = _step_actors()
+	sim.light = light; sim.water_c = water_c
 
 ## Wait for the step in flight without collecting it, so sim.* can be read; what is drawn does not change.
 var _joined := false
@@ -416,6 +417,17 @@ var wait_ms := 0.0                      # last collect's block on the worker ste
 
 ## Advance the school by delta seconds. draw=false steps only (for a fixed physics tick); then call draw_now() once per
 ## rendered frame from _process.
+## A small group with a mind of its own (a family, a pair, a cleaner's guests) thinks half as often while the camera looks away from all of it, in steps twice as long: its story goes on at the same pace,
+## and it is back at the full pace the moment one of them, or a place named in `also`, comes near the picture. Wide: 70 degrees off its middle, the corner of the widest picture lies 55 off. No camera (a test) = looked at
+var also := PackedVector3Array(); var _beat_s := 1.0 / 30.0
+func _behind_her() -> bool:
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null; if c == null: return false
+	var at := c.global_position; var fw := -c.global_basis.z
+	for p in also: if _near_picture(p - at, fw): return false
+	for q: Vector3 in sim.x: if _near_picture(q * sim.bl + sim.origin - at, fw): return false
+	return true
+func _near_picture(d: Vector3, fw: Vector3) -> bool: return d.length_squared() < 2.25 or fw.dot(d) > 0.34 * d.length()
+
 func advance(delta: float, draw := true) -> void:
 	_draw_dt = delta
 	main_ms = 0.0
@@ -447,10 +459,11 @@ func advance(delta: float, draw := true) -> void:
 		if draw: _draw(clampf(_acc / sim.dt, 0.0, 1.0))
 	else:
 		var guard := 0
+		if thinks != Sim and _acc >= _beat_s: sim.dt = _beat_s * (2.0 if _behind_her() else 1.0)
 		while _acc >= sim.dt and guard < 4:
 			var t0 := Time.get_ticks_usec()
 			_hand_over()
-			sim.step(env())
+			sim.step(env() if thinks == Sim else {})      # (another mind asks the world itself)
 			step_ms = (Time.get_ticks_usec() - t0) / 1000.0
 			_take_snapshot()
 			_acc -= sim.dt

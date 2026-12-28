@@ -5,6 +5,8 @@
 // 0.2.0: + the god rays (look/god_rays.gdshaderinc, lagoonwater v98's): the light net's map summed along the view
 // ray, added to the haze as Unreal's look did (now = scene x T + glow + God, never under 0). god_k 0 = off.
 shader_type spatial;
+// Four programs of this one text (28 Dec 2026, 60 fps thread; which one: adapters/godot/haze_program.gd). As it stands it holds everything. HAZE_BELOW = the eye is well under the waves and
+// no ship's glass is in the picture: no waterline at the lens, no bent picture. HAZE_SHALLOW = and over the depth where the unified water begins; PLACE_OPEN = and the place has no light grid of its own (look/place_glow). Each draws what the whole one draws there.
 render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
@@ -15,7 +17,9 @@ global uniform vec4 sea_god;   // (.., .., .., the sea is drawn 1/0) WorldRoot
 
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+#ifndef HAZE_BELOW
 #include "res://look/ship_lens.gdshaderinc"
+#endif
 #include "res://look/god_rays.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
 uniform float max_path = 400.0;
@@ -56,11 +60,17 @@ void fragment() {
 	// the sea is drawn). Away from the surface (more than 2 Hs + 1 m
 	// from the still level) every pixel is the eye's side, as before.
 	vec2 ndc = SCREEN_UV * 2.0 - 1.0;
+#ifndef HAZE_BELOW
 	vec4 nv = INV_PROJECTION_MATRIX * vec4(ndc, 1.0, 1.0);     // reversed z: 1 = the near plane
 	vec3 pn = (INV_VIEW_MATRIX * vec4(nv.xyz / nv.w, 1.0)).xyz;   // this pixel's point on the lens (Godot)
+#endif
 	vec3 cam0 = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+#ifdef HAZE_BELOW
+	const bool under_px = true;
+#else
 	bool near_line = sea_on > 0.5 && abs(cam0.y - water_y) < 2.0 * sea_mom_r.w + 1.0;
 	bool under_px = near_line ? sea_lens_over(sea_isl(pn), water_y) < SEA_LENS_HAIR : v_eye.x > 0.5;      // (far from the surface: the eye's side)
+#endif
 	if (!under_px) { ALBEDO = scene; }
 	else {
 		float depth = texture(depth_tex, SCREEN_UV).r;
@@ -79,6 +89,7 @@ void fragment() {
 		float t_surf = d.y > 0.0 ? max(water_y - cam0.y, 0.0) / d.y : 1e5;     // the still level along the ray: level all the way for an eye under it (sea_waves)
 		bool covered = sea_god.w > 0.5 && v_eye.x > 0.5 && d.y > 0.02 && t_surf < 0.97 * far_d && (depth <= 1e-7 || cam0.y + d.y * L > water_y + 2.0 * sea_mom_r.w + 0.2);
 		if (covered) { ALBEDO = scene; } else {
+#ifndef HAZE_BELOW
 		if (ship_lens.w > 0.0) {      // (ships thread, 28 Dec) through the ship's glass ball: what lies behind it, a little bent
 			vec2 to = ship_lens_uv(SCREEN_UV, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 			if (to != SCREEN_UV) {
@@ -87,9 +98,10 @@ void fragment() {
 				if (there > 1e-7 || bd.y < 0.015) { depth = there; vp = bp; d = bd; L = min(length(bp.xyz), max_path); scene = textureLod(screen_tex, to, 0.0).rgb; }      // (not on to the sea from below: that is drawn later, and unbent)
 			}
 		}
+#endif
 		vec3 c = w_c_eye();
 		float z0 = water_y - cam.y;
-		WEye eye; eye.z0 = z0; eye.sun = v_sun; eye.sky = v_sky; eye.lobe = v_lobe; eye.deep_u = v_deep_u;
+		WEye eye; eye.z0 = z0; eye.sun = v_sun; eye.sky = v_sky; eye.lobe = v_lobe; eye.deep_u = v_deep_u * w_sky_side(d);
 		vec3 ph = w_lobe_at(v_lobe, dot(d, water_sun_w));       // the sun's lobe toward the eye along this ray
 		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray
 		// looks into is the water where it goes, not only where the eye is: from the crest out over the drop-off it is the ocean's
@@ -97,7 +109,7 @@ void fragment() {
 		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
 		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
 		float ocean = max(v_eye.z, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz + d.xz * min(L, w_glow_reach()))));
-		eye.deep = ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep;
+		eye.deep = (ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep) * w_sky_side(d);
 		// Is there a floor under this ray? Not when the eye is below the lagoon floor (down a reef wall), nor where the floor map
 		// round the eye holds nothing (open water past the drawn floor); outside the map the lagoon's floor plane is assumed, as
 		// the surface's mirror does (sea_under floor_top). Asked for every ray, so a level or upward ray over open water (one that
@@ -139,7 +151,7 @@ void fragment() {
 			sea = w_sea_share(d, z0, L, none);
 		}
 		vec3 glow = vec3(0.0);
-		if (sea < 1.0) glow = w_glow_from(v_sun, v_sky, d, z0, Lg, ph) * w_silt_glow(Lg);
+		if (sea < 1.0) glow = w_glow_from(v_sun, v_sky * w_sky_side(d), d, z0, Lg, ph) * w_silt_glow(Lg);
 		if (sea > 0.0) glow = mix(glow, w_deep_from(eye, d, Ls, ph) * w_silt_glow(Ls), sea);
 		vec3 shade = vec3(1.0);
 		if (depth > 1e-7 && dot(abs(water_shade_tint - vec3(1.0)), vec3(1.0)) > 1e-4) {
@@ -155,8 +167,14 @@ void fragment() {
 		if (water_red_to > 0.0) crossed.r *= exp(-0.5 * water_view_red * max(water_a.r - water_a.g, 0.0) * max(Lt - water_red_to, 0.0));   // the red given back to things (w_c_eye) only so far: past it half of it goes again, a step of blue haze behind the near reef
 		vec3 god = god_k > 0.5 ? god_light_from(v_god, ph, z0, d, L, god_sum_view(cam, d, L, FRAGCOORD.xy, VIEWPORT_SIZE.y), here) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
+#ifndef HAZE_BELOW
 		if (god_k > 1.5) { vec3 gs = god_sum_view(cam, d, L, FRAGCOORD.xy, VIEWPORT_SIZE.y); ALBEDO = vec3(0.5 + 0.25 * (gs.x + gs.y - gs.z)); }
-		else ALBEDO = max(crossed * w_silt_gain(Lt) + (glow + god) * water_exposure, vec3(0.0));
+		else
+#endif
+		ALBEDO = max(crossed * w_silt_gain(Lt) + (glow + god) * water_exposure, vec3(0.0));
+#ifdef HAZE_SHALLOW
+		const float uw = 0.0;
+#else
 		float uw = v_eye.w;
 		if (uw > 0.0 && god_k < 1.5) {
 			// the unified water test: the scene behind (black where no geometry: the water covers it all) + one water function
@@ -165,6 +183,7 @@ void fragment() {
 			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified_from(eye, d, Lu, ph) * here) : vec3(0.0);
 			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + (w_unified_from(eye, d, Lu, ph) * here + gu) * water_exposure, vec3(0.0)), uw);
 		}
+#endif
 		if (water_fog_spectral > 0.0 && god_k < 1.5) {   // also rays past the drawn geometry (no hard line where it ends)
 			// v8 lever (brief 13 Dec: "per-channel depth fog: reds gone by 8-10 m, far forms at half contrast, 3-4 readable fog layers"):
 			// each channel of what the ray sees is pulled toward the far water along the path at its own rate (red 6 % left by 9 m;
@@ -172,7 +191,7 @@ void fragment() {
 			// toward the far water at the horizon for rays that look down (r2: their own endless glow, cut off at the floor, read darker
 			// than the sand haze round them: a dark band along the horizon)
 			vec3 dh = d.y < 0.0 ? normalize(vec3(d.x, 0.0, d.z)) : d, phh = w_lobe_at(v_lobe, dot(dh, water_sun_w));
-			vec3 far_f = mix(w_glow_from(v_sun, v_sky, dh, z0, 1e4, phh) * w_silt_glow(1e3), w_unified_from(eye, dh, 1e4, phh), uw) * here * water_exposure;
+			vec3 far_f = mix(w_glow_from(v_sun, v_sky * w_sky_side(dh), dh, z0, 1e4, phh) * w_silt_glow(1e3), w_unified_from(eye, dh, 1e4, phh), uw) * here * water_exposure;
 			// r1 (exp 0.32/m) took the orange table's red already at 4 m and turned the near sand cyan: shaped by distance instead,
 			// near forms (< 1.5 m red, < 3 m green/blue) keep their colour
 			vec3 tx = vec3(1.0 - 0.94 * smoothstep(1.5, 9.0, L), vec2(1.0 - 0.5 * smoothstep(3.0, 18.0, L) - 0.25 * smoothstep(18.0, 40.0, L)));

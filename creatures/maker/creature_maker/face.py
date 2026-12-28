@@ -316,4 +316,4 @@ class Face:
                 dg, ug = tube(q, self.groove, np.zeros(len(self.groove))); lower = 1.0 if jaw is None else 1 - np.maximum(j, 0)
                 f = f + self.plate * lower * (1 - inside / max(self.plate, 1e-6)) * CHIN_GROOVE[0] * np.exp(-(dg / CHIN_GROOVE[1]) ** 2) * (1 - sstep((ug - 0.45) / 0.35))
             out[m] = f
-        return out.reshape(sh)
+        return F.horned(out, P.reshape(-1, 3)).reshape(sh)      # (the near level lays the head's skin on this field: without its horns it tore them down to the brow)

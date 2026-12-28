@@ -1,5 +1,5 @@
 ## Cleaner shot 0.1.0 (blockout kit, ecosystem thread, 28 Dec 2026): the cleaner on its guest in the game's water, without the garden: seconds instead of minutes. For how the shrimp's coat reads on a fish, how it stands and walks.
-## OUT=dir  W HH  AT=x,y,z;x,y,z (camera from what it does, m)  FOV  SIZE  STATE=4 (Shrimp.PICK)  EVERY=s between pictures  N=pictures  FILE=profile piece
+## OUT=dir  W HH  AT=x,y,z;x,y,z (camera from what it does, m)  FOV  SIZE  STATE=4 (Shrimp.PICK)  EVERY=s between pictures  N=pictures  FILE=profile piece  AIM=guest (the camera stays on the fish)
 ## Run: see tools/shell_shot.gd
 extends SceneTree
 const Dwell := preload("res://blockout/blockout_dwell.gd")
@@ -26,7 +26,7 @@ func go() -> void:
 	for q in _env("AT", "0.05,0.05,0.25;0.03,0.03,0.57").split(";"): var v := q.split_floats(","); shots.append(Vector3(v[0], v[1], v[2]))
 	sv.actors.p.pos = d.mind.hold + Vector3(-0.6, 0.3, 1.6); d.mind.next = 0.0; _look()
 func _look() -> void:
-	var at: Vector3 = d.cleaner.pos if n % shots.size() == 0 else d.mind.hold; var v: Vector3 = shots[n % shots.size()]; cam.look_at_from_position(at + v, at, Vector3.UP); wr.set_fov(float(_env("FOV", "36"))); wr.apply(cam.global_position.y)
+	var at: Vector3 = d.cleaner.pos if n % shots.size() == 0 and _env("AIM", "") != "guest" else d.mind.hold; var v: Vector3 = shots[n % shots.size()]; cam.look_at_from_position(at + v, at, Vector3.UP); wr.set_fov(float(_env("FOV", "36"))); wr.apply(cam.global_position.y)
 func _process(_d: float) -> bool:
 	if d == null or shots.is_empty(): return false
 	var S: int = int(_env("STATE", "4")); var there: bool = on > 0.0 or d.mind.s == S; var due := int(60.0 * float(_env("EVERY", "0.5"))); RenderingServer.render_loop_enabled = there and wait >= due - 7
