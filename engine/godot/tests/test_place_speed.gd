@@ -3,7 +3,7 @@
 ##   PS1 every sand reads its noise from a bake where she swims close by     PS2 no plain sand is drawn with the one big ground program
 ##   PS3 whoever's shader names switches (//! fit:) wears a program without the parts it does not use      PS4 the sun is worked out once a picture, the light net's checking tool is in no program
 ##   PS5 every stone and coral throws its sun shadow from a light copy, none from its drawn mesh          PS6 no Godot light bounce and no second ambient shade on top of ours; the corals' fine pick is on
-##   PS7 of the pictures of 1024 dots a side and more no more than LOOSE_MB lie unpacked on the card (28 Dec: 262, the ship's, Atlas's, the girl's and the soft corals'; the ground's, rocks' and corals' are packed)
+##   PS7 of the pictures of 1024 dots a side and more no more than LOOSE_MB lie unpacked on the card (28 Dec: 355, the ship's, the girl's, and the close fish's colours, whole on purpose; the ground's, rocks' and corals' are packed)
 ##   PS8 on a fine screen the picture is drawn at its share, with mesh detail for the pixels drawn
 ##   PS9 nothing that stands still is drawn as a moving thing (tests/test_still_programs.gd says what that costs)
 ##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail
@@ -11,7 +11,7 @@ extends SceneTree
 
 const PLAIN := ["gM", "fC", "sandA", "sandB", "sandC"]      # the sand's marks and its ripples' turn (24 Dec), and the bake, which holds numbers
 const CARD := ["normal_tex", "metallic_tex", "roughness_tex", "ao_tex"]
-const LOOSE_MB := 320.0
+const LOOSE_MB := 400.0
 const KNOWN := ["Rubble_"]      # fallen pieces throw with what is drawn: each picks its own far level (28 Dec, 86 pieces of 7,000 to 14,000 triangles in the whole garden)
 const STEEP := 0.03      # of a sand's triangles may lie on the whole program (its steep spots)
 var bad := 0; var m: KitPlay; var g: GameRoot
