@@ -1,5 +1,6 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+<<<<<<< HEAD
 ## 0.6.0-dev (28 Dec 2026, girl's body thread): her breath, her senses, small life at rest
 - What you will see: (`AO_GIRL_BREATH=0 AO_GIRL_MOMENTS=0 AO_GIRL_SINKS=0` = as before.) She breathes: jacket, belly, shoulders and pack rise and fall, once with every stroke in every direction, slow and shallow when she hangs still (12 a minute), quick and deep after a sprint (33 a minute, 1.8 times as deep), calm again some twelve seconds later. At rest she watches her hand in the water, stretches, looks behind her, at the light, at her shoes, lets a leg swing, sighs: one small thing every few seconds, never the same twice running, gone in half a second when the stick moves. Her head and eyes go to what lives round her.
 - You can SEE her breathe (Gary: "I am not seeing the torso/chest/belly/shoulder? Move with breath"): the breath sat in her jacket, not in her outline. `core/m04_body/breath_body.gd` 0.1.0 takes it through her whole trunk, one after another: hips, belly, ribs, shoulders (4 cm at rest, 8 mm before), elbows, head; her hands stay on the water and her elbows give. The jacket fills at her ribs, over the belt, and nowhere under it (Gary, on the second film: "Breath too big now", "also expanding at the wrong spot": the rows of `suit_cloth.gd` LUNG taken for her belly hang under the belt). Test L9.
@@ -14,6 +15,25 @@
 - Setting off from rest her hands stopped dead for two ticks (thrown back 11 mm in a tick) before the stroke: the pull began where the arm is and did not know how it moves. `body_rig.gd` PO_GOES (`AO_GIRL_TAKE=0` = before).
 - Test: `tests/test_girl_life.gd` L1 to L11.
 
+=======
+## 0.6.0-dev (28 Dec 2026, girl's motion and Atlas threads): no snapping at the Mac's uneven pictures
+- What you will see: on the Mac her limbs, hair, jacket and pack no longer snap or tremble, and Atlas's ears, eye and hands no longer shake against his body (Gary: "during mac runs i still see snapping jittering", "the girl.", "sometimes atlas too").
+- Why no test saw it: every test draws one step of the game to a picture. The Mac draws 25 to 35 uneven pictures a second, so a picture brings one step, the next two or three.
+- Root (she): `girl_model.gd` is posed in every step but counted by the picture's time. The part that takes a limb's jumps (`calm_limbs.gd`; its limit grows with the square of the time) let jumps through in the first step of every long picture; suit room, cloth, pack and hair were pushed by a time she had not moved in. The same swim ended up to 11 cm apart at the Mac's times and at 60 a second; now 0.0 mm.
+- Root (what a shader is told): her jacket's cloth and her eyes went by whole steps over a body drawn between steps, 3 to 6 mm. `view_smoother.gd` 0.2.0 asks every part with `keep_step()` and `draw_between(f)`.
+- Root (Atlas): only his place was drawn between steps; now ears, eye, lids and hands too (`atlas.gd`).
+- Tests: `tests/test_mac_frames.gd` U1 to U4 and `tests/test_atlas_drawn.gd` run in real time at the Mac's own frame times of 28 Dec (`tests/mac_frame_times.json`).
+
+## 0.6.0-dev (28 Dec 2026, film light thread): cool blue moonlight
+- What you will see: moonlight is a calm blue, in the sky, on the sea and under water. The moon's path on the waves is made of soft blue strokes where hard white flakes were, and from below the dotted white lines round the patches of sky are gone but for a faint pale edge.
+- Root (colour): half of a warm and half of a cool tint, over the moon's own kelvin, less the air's yellow, left a neutral grey. `SkyClock.MOON_TINTS` is now the whole colour of each moon's light, and the key light, the clouds and the sea all read it. A mood's `"dull"` (moon_night .4 above, `"under"` .5 below) says how much of the night eye's lost colour stays lost.
+- The moonlit reef is dark, calm and one blue, and what shines by itself keeps its colour (Gary: "too bright and too colorful in the moonlight", "push the blue hue"). Root: neither film under water had a night eye, they only lost a little of all colour toward grey. `look/agx_post.glsl` `night_eye`: dark light is seen as one blue, bright light in its own colour; a mood's `"under"` `"rods"` is its share (moon_night .8, 0 elsewhere). Matched to moonlit film frames.
+- `"rim"` (moon_night 8): by moonlight the edge of light on the girl is that much stronger, so she stands clear of the dark reef (`moon_rim`, look/girl_light, look/girl_hair).
+- No black line on the horizon by night: the strip where the sea melts into the sky takes the drawn sky's night lift and grey (`sea_melt_lift`).
+- `tools/blockout/level_stills.gd` `"lamps"`: a stand-in for a thing that shines, to see how a look treats it. `tests/test_look_film.gd` F6 is new; F1 asked for the film from before the wider shoulder and failed since that went in, mended.
+- Root (flakes): every wave mirrored the whole sharp disc in one warm white, far over the film's white at the night eye's exposure. `look/sea_top.gdshader`: the glint takes `water_sun_in` (gold from a low sun, blue from the moon), and by night (`sea_glint_soft`, `WorldRoot.MOON_GLINT`) most of it lies as one calm path held under `GLINT_TOP`. By day with the sun over 40 degrees nothing changes.
+- Root (dotted lines): `look/sea_under.gdshader` widened the disc to a pixel's reach and then took the "top" of it, so an edge crossed in a pixel shone like the disc itself. The "top" is taken first, then the pixel's share. Without a "top" the sum is the same as before.
+>>>>>>> jit
 ## 0.6.0-dev (28 Dec 2026, speed thread): a short Mac session for the calm garden
 - Nothing in the game changes. `tools/perf_runner/mac_session.sh` steps garden_today (19 questions at three views: the big parts, each cut of the day, splash, a sky mood, what lives there) and garden_shade (the same garden with the sun's shadows kept, AO_KEPT_SHADE=1); with garden_fast about 15 minutes. `place_time.gd --questions today`.
 - `place_time.gd`: "sand" hides all of it. It had stopped at the node that splits the ground, so part of the sand stayed: earlier "sand" numbers are too small.

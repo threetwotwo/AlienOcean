@@ -25,7 +25,7 @@ func _swim(t: float):
 	return p
 
 func _initialize() -> void:
-	var e := Eye.new(); e.look = _look; root.add_child(e); times = JSON.parse_string(FileAccess.get_file_as_string("res://tests/mac_frame_times.json")).ms; _start.call_deferred()
+	var e := Eye.new(); e.look = _look; root.add_child(e); times = JSON.parse_string(FileAccess.get_file_as_string("res://tests/mac_frame_times.json")); _start.call_deferred()
 
 func _start() -> void:
 	g = GameRoot.new(); g.use_sea = false; g.schools = []; g.spawn_swim = true; g.spawn_feet = Vector3(0, 0.0, 0); g.bubbles_on = false; g.input_source = _swim
