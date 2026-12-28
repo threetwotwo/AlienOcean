@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, maximum_filter
 def load(p):
     b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); B = b[28 + n:]; T = {5126: '<f4', 5125: '<u4', 5123: '<u2'}; K = {'VEC3': 3, 'SCALAR': 1, 'VEC4': 4, 'VEC2': 2}
     def get(i): a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; return np.frombuffer(B, T[a['componentType']], a['count'] * K[a['type']], v['byteOffset']).reshape(a['count'], -1)
-    m = j['meshes'][0]['primitives'][0]; u = j['nodes'][0]['extras']['alien_ocean']['unit_m']; g = lambda P: np.stack([-P[:, 2], -P[:, 0], P[:, 1]], -1); return g(get(m['attributes']['POSITION'])) / u, get(m['indices']).reshape(-1, 3).astype(int), g(get(m['attributes']['NORMAL']))
+    m = j['meshes'][0]['primitives'][0]; u = j['nodes'][0]['extras']['alien_ocean']['unit_m']; g = lambda P: np.stack([-P[:, 2], -P[:, 0], P[:, 1]], -1); L = [(g(get(q['attributes']['POSITION'])) / u, get(q['indices']).reshape(-1, 3).astype(int), g(get(q['attributes']['NORMAL']))) for q in j['meshes'][0]['primitives']]; at = np.cumsum([0] + [len(q[0]) for q in L]); return np.concatenate([q[0] for q in L]), np.concatenate([q[1] + o for q, o in zip(L, at)]), np.concatenate([q[2] for q in L])
 VIEW = {'side': (0, 1, .06), 'left': (0, -1, .06), 'front': (1, .12, .15), 'top': (-.02, .0, 1), 'q': (.75, .75, .42), 'back': (-.8, .6, .45), 'under': (.35, .5, -.8), 'face': (.8, .5, .2), 'low': (.75, .65, -.12), 'flat': (0, 1, 0)}
 def draw(V, F, N, d, w, h, c, k, ss_=2):
     """c = the point in the middle, k = pixels a unit"""
@@ -21,13 +21,13 @@ def draw(V, F, N, d, w, h, c, k, ss_=2):
     sun = np.array([.35, .3, .9]) + d * .5; sun /= np.linalg.norm(sun); sky = .5 + .5 * M[..., 2]; L = .30 + .30 * sky + .62 * np.clip(M @ sun, 0, 1); far = np.where(on, Z, np.nan); f = np.where(on, Z, Z[on].min() if on.any() else 0); occ = sum(np.clip((gaussian_filter(f * on, s) / (gaussian_filter(on * 1., s) + 1e-6) - f) / z, 0, .5) for s, z in ((6, .10), (22, .35))); L = L * (1 - .55 * np.clip(occ, 0, 1)); I = np.where(on, np.clip(L / 1.16, 0, 1) ** .9 * 215, 246)
     I = np.repeat(I[..., None], 3, -1).astype('u1'); s = lambda q: np.asarray(Image.fromarray(q).resize((w // ss_, h // ss_), Image.BOX)); return s(I), s((on * 255).astype('u1'))
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('glb'); ap.add_argument('out'); ap.add_argument('--views', default='side,front,top,q,back,under'); ap.add_argument('--w', type=int, default=900); ap.add_argument('--over'); ap.add_argument('--cut'); ap.add_argument('--zoom', type=float, default=1); ap.add_argument('--trace'); ap.add_argument('--from', dest='way', default='side'); a = ap.parse_args(); V, F, N = load(a.glb)
+    ap = argparse.ArgumentParser(); ap.add_argument('glb'); ap.add_argument('out'); ap.add_argument('--views', default='side,front,top,q,back,under'); ap.add_argument('--w', type=int, default=900); ap.add_argument('--over'); ap.add_argument('--cut'); ap.add_argument('--zoom', type=float, default=1); ap.add_argument('--trace'); ap.add_argument('--from', dest='way', default='side'); ap.add_argument('--at', default='-.45,1.15,5.2', help='x, z of the middle and how many units wide a view is'); a = ap.parse_args(); V, F, N = load(a.glb)
     if a.over:
         x, y, w, h = map(int, a.cut.split(',')); im = Image.open(a.over).convert('RGB').crop((x, y, x + w, y + h)).resize((int(w * a.zoom), int(h * a.zoom)), 1); w, h = im.size; ox, oy, k = map(float, a.trace.split(',')); V = V * [-1, 1, 1] if False else V; fr = a.way == 'front'; c = np.array([0, (w / 2 - ox) / k, (oy - h / 2) / k] if fr else [(ox - w / 2) / k, 0, (oy - h / 2) / k]); I, on = draw(V, F, N, (1, 0, 0) if fr else (0, 1, 0), w, h, c, k)
         I, on = I[:, ::1], on[:, ::1]; ed = (maximum_filter(on, 5) > 127) & (on < 128); P = np.asarray(im).copy(); P[ed] = (0, 255, 255); m = np.asarray(im).astype(float); g = np.where((on > 127)[..., None], I, m * .35 + 160).astype('u1'); Image.fromarray(np.concatenate([P, g], 0)).save(a.out, quality=92); raise SystemExit
     vs = a.views.split(','); h = int(a.w * .72); T = []
     from concurrent.futures import ThreadPoolExecutor
-    def one(v): close = v == 'face'; c = np.array([.95, .05, 1.65]) if close else np.array([-.45, .0, 1.15]); return draw(V, F, N, VIEW[v], a.w, h, c, a.w / (1.9 if close else 5.2))[0]
+    def one(v): close = v == 'face'; x, z, wide = map(float, a.at.split(',')); c = np.array([.95, .05, 1.65]) if close and wide == 5.2 else np.array([x, .0, z]); return draw(V, F, N, VIEW[v], a.w, h, c, a.w / (1.9 if close and wide == 5.2 else wide))[0]
     with ThreadPoolExecutor(3) as pool: T = list(pool.map(one, vs))
     while len(T) % 2: T.append(np.full_like(T[0], 246))
     Image.fromarray(np.concatenate([np.concatenate(T[i:i + 2], 1) for i in range(0, len(T), 2)], 0)).save(a.out, quality=92)
