@@ -2,7 +2,7 @@
 Gary, 28 Dec 2026: "everything that can interact or be touch with her feels safe, ergonomic". mm; + = room, - = that deep inside.
 --check: exit 1 if she sits over her cushion or deep in it, or goes into anything hard. --lift M puts her M higher (a planted fault: as she sat until 28 Dec, .035)."""
 import sys,json,numpy as np,cabin as cb
-CHECK='--check' in sys.argv; LIFT=float(sys.argv[sys.argv.index('--lift')+1]) if '--lift' in sys.argv else 0.; A_=[a for i,a in enumerate(sys.argv[1:]) if not a.startswith('--') and sys.argv[i]!='--lift']; D=A_[0]; ACTS=A_[1:] or ['rest','ahead','back','left','right','climb','dive','lamps','sonar','call']
+CHECK='--check' in sys.argv; LIFT=float(sys.argv[sys.argv.index('--lift')+1]) if '--lift' in sys.argv else 0.; A_=[a for i,a in enumerate(sys.argv[1:]) if not a.startswith('--') and sys.argv[i]!='--lift']; D=A_[0]; ACTS=A_[1:] or ['rest','ahead','back','left','right','climb','dive','lamps','sonar','call','watch']
 FORMS={k:cb.FORMS[k] for k in ('pilot','pilot_shell','pilot_foot','dash')}
 _REST=[]
 def load(a):      # her pelvis is held where it is at rest: between two ticks the ship has moved on by up to 8 cm
