@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crab and shrimp maker thread): the boxer crab with a stronger outline and finer legs
+- What you will see (Gary's card, 28 Dec: "Yes, put it in"): the boxer crab at the two leaning trees carries its whole shell above its legs, anemones held forward and clear of its face; legs a third thinner that fan out from under the chin and go quiet toward the feet; arms cream like the face.
+- `fish/shell_animal.gd`: a broad body's shade is five rods side by side, a claw's shade runs out to a point, and the net under an animal lies 0.2 mm over the ground, so that each toe stands in its own shade.
+- Maker: `creatures/shell/` words `form`, `ground`, `rim`, `waist`; `look_first.py` (does the eye go to the face first?). Method: its README, "The outline first" and "Legs that lead to the face".
+- Store: assets/creatures/shell/r5/boxer_crab.tar. Checks: tests/run_shells.sh with its planted faults, run_tree_shrimps.sh, run_coral_trees.sh.
+
 ## 0.6.0-dev (28 Dec 2026, animal stories thread): the far fish get their colours back; the first school she sees reads as fish
 - `adapters/godot/far_life.gd` 0.4.0: the simple far fish took the dark lining of the mouth and the gill slit (in the exports since 26 Dec) into its paint, so every far school was brown. Its paint now comes from the visible skin alone, felt over every face, and keeps its strength of colour. Fish of a group keep a length apart; a group keeps its distance from her by its outside, not its middle; a record may say how near she may come (`shy`).
 - `world_dress/calm_garden_far_life.json`: at her start 22 snappers of 0.4 m in the gap (90 small ones before), nearer, on a longer round: they swim ahead of her into the garden and turn off over the open sand.

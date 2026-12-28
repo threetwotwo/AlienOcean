@@ -190,7 +190,7 @@ func _contact(up: Vector3) -> void:
 	far = far * size * 1.6; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
 	if global_position.distance_to(_net_at) > (0.01 if seen_from < 1.8 else 0.025) or fw.dot(_net_way) < (0.985 if seen_from < 1.8 else 0.94):
 		_net_at = global_position; _net_way = fw; _net_p.clear()
-		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0015)
+		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0002)      # (the shader keeps it before the ground; higher up, a toe stood through its own shade)
 	_net_marks()
 	if _net_at.distance_to(_net_drawn) < 1e-4 and fw.dot(_net_seen) > 0.99995: return
 	_net_drawn = _net_at; _net_seen = fw; _net.global_transform = Transform3D.IDENTITY
@@ -257,14 +257,30 @@ func _rod_list() -> void:
 		for p in own: if p.length_squared() > end.length_squared(): end = p      # its skin's farthest point is where it ends
 		if end.length() < 0.002: continue
 		var ax := end.normalized(); var wide := 0.0
-		for p in own: wide += (p - ax * p.dot(ax)).length()
-		_rods.append([id[b], Vector3.ZERO, end, wide / own.size() * 0.9, 1.0])
+		var tip := 0.0; var n_tip := 0
+		for p in own:
+			var off := (p - ax * p.dot(ax)).length(); wide += off
+			if p.dot(ax) > 0.6 * end.length(): tip += off; n_tip += 1
+		wide /= own.size(); _rods.append([id[b], Vector3.ZERO, end, lerpf(wide, minf(wide, tip / maxi(n_tip, 1)), 0.6) * 0.9, 1.0])      # (a claw runs out to a point: as thick as its root its shadow was a hard dash beside the toe)
 	for h in _solids:
 		if skel.get_bone_name(h[1]) == "tail": continue      # (its blades are rods of their own)
+		if skel.get_bone_name(h[1]) == "thorax" and _slices(h[1], pts["thorax"]): continue
 		var hull: PackedVector3Array = (h[0].shape as ConvexPolygonShape3D).points; var box := AABB(hull[0], Vector3.ZERO)
 		for p in hull: box = box.expand(p)
 		var k := box.get_longest_axis_index(); var half := box.size * 0.5; var rad := (half[(k + 1) % 3] + half[(k + 2) % 3]) * (0.44 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.47); var way := Vector3.ZERO; way[k] = maxf(half[k] - rad * (1.6 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.4), 0.0); _rods.append([h[1], box.get_center() - way, box.get_center() + way, rad, 0.55 if skel.get_bone_name(h[1]).begins_with("polyp") else 1.0])
 	_rods.sort_custom(func(a, b): return a[3] > b[3]); if _rods.size() > 40: _rods.resize(40)
+## The broad body is five short rods side by side, each as wide and as thick as its own skin there: as one rod its shade was a pill half as long again as the body
+const SLICES := 5
+func _slices(bone: int, own: PackedVector3Array) -> bool:
+	var box := AABB(own[0], Vector3.ZERO); for p in own: box = box.expand(p)
+	var k := box.get_longest_axis_index(); var a := (k + 1) % 3; var b := (k + 2) % 3; var long := box.size[k]; var at := box.position[k]; var found := []
+	for i in SLICES:
+		var lo := Vector2(INF, INF); var hi := -lo; var mid := at + long * (i + 0.5) / SLICES
+		for p in own: if absf(p[k] - mid) < long * 0.6 / SLICES: lo = lo.min(Vector2(p[a], p[b])); hi = hi.max(Vector2(p[a], p[b]))
+		if hi.x <= lo.x or hi.y <= lo.y: return false
+		var half := (hi - lo) * 0.5; var broad := a if half.x > half.y else b; var rad := minf(half.x, half.y); var c := Vector3.ZERO; c[k] = clampf(mid, at + rad, at + long - rad); c[a] = (lo.x + hi.x) * 0.5; c[b] = (lo.y + hi.y) * 0.5
+		var way := Vector3.ZERO; way[broad] = maxf(half.x, half.y) - rad; found.append([bone, c - way, c + way, rad, 1.0])
+	_rods.append_array(found); return true
 ## every bone's own skin at rest, in that bone's frame, from the coarsest mesh
 func _skin_of() -> Dictionary:
 	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var a := mi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size(); var o := {}
