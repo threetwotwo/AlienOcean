@@ -324,6 +324,8 @@ func _apply_eyes(hd: Transform3D) -> void:
 		var g := (hd.basis.inverse() * Basis(skel.get_bone_pose_rotation(idx["eye_" + sd]))).orthonormalized()
 		var e := g.get_euler()
 		if e.x > 0.0: g = Basis.from_euler(Vector3(e.x * EYE_UP_SHARE, e.y, e.z))
+		var dip: float = face_now.get("eye_close_" + sd, 0.0) if RIG.Blink.NEW else 0.0      # a real eye rolls two degrees down and towards the nose under a falling lid and comes back with it (28 Dec 2026)
+		if dip > 0.0: g = Basis.from_euler(Vector3(-0.040 * dip, (-0.020 if sd == "l" else 0.020) * dip, 0.0)) * g
 		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("eye_b", g * (eye_rest[sd][1] as Basis))
 		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("lid_up", LID_UP_UV * float(face_now.get("eye_up_" + sd, 0.0)))
 
