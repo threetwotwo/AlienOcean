@@ -77,7 +77,7 @@ def test_a_brow_on_the_roofs_edge_is_a_ridge_on_the_roof():
     """a cowfish's eye stands at the edge of the flat roof of its box: skin only pushed outward there was a loose sheet over the eye, dented in the middle"""
     C, V, e, turn, r, rise = ring(); V = V.copy(); a = np.abs(turn - 90); roof = a < 60; q = (e - 1)[roof]; fall = np.cos(np.radians(a[roof] * 1.5)); V[roof] = np.stack([np.cos(np.radians(turn[roof])) * (1 + q * (1 - fall)), np.sin(np.radians(turn[roof])) * (1 + q * (1 - fall)) + 0.03 * q, -q * fall], 1) * r
     N = np.tile([0, 0, 1.0], (len(V), 1)); N[roof] = np.stack([0 * fall, np.sin(fall * np.pi / 2), np.cos(fall * np.pi / 2)], 1); W, _ = near.orbit_skin(C, V, np.ones(len(V), bool), brow=BROW, N=N); mid = (a < 8) & (e > 1.05) & (e < 1.5)
-    assert (W[mid, 1] - V[mid, 1]).max() > 0.12 * r and (W[mid, 2] - V[mid, 2]).max() > 0.2 * r      # up off the roof and out over the eye
+    assert 0.12 * r < (W[mid, 1] - V[mid, 1]).max() < 1.1 * BROW['high'] * r and (W[mid, 2] - V[mid, 2]).max() > 0.2 * r      # up off the roof as far as it is thick (it stood up more than twice that, a lump beside the horn), and out over the eye
 
 
 def test_a_brows_words_are_known(tmp_path):
