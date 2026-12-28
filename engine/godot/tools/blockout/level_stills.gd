@@ -47,6 +47,7 @@ func _process(_d: float) -> bool:
 		b.motor.swimmer.yaw = atan2(-to.x, -to.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.core = g.cam.core.get_script().new()
 	if S.get("eye", false) and not P[0] in S.get("with_her", []):      # seen by her own eye from that very place, for close looks: she stands still and isn't drawn
 		var b = g.girl.body; g.cam.request("first_person"); b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; g.girl.mq.visible = false
+	elif n == 0 and not g.girl.mq.visible: g.cam.request("swim"); g.girl.mq.visible = true      # after such a look she is seen from behind again
 	g.cam.yaw = atan2(-to.x, -to.z); g.cam.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))
 	if n == 0: root.scaling_3d_scale = 0.25 if _rest() > 0 else 1.0
@@ -56,7 +57,6 @@ func _process(_d: float) -> bool:
 		for q in _was: q.call()
 		_was.clear()
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
-		for k in S.looks[j][1].get("film", {}): _was.append(g.world_root.agx_fx.set.bind(k, g.world_root.agx_fx.get(k))); g.world_root.agx_fx.set(k, S.looks[j][1].film[k])      # "film": {"film_room": false}: the picture's last step (agx_effect.gd)
 		for k in S.looks[j][1].get("world", {}): _was.append(g.world_root.set.bind(k, g.world_root.get(k))); g.world_root.set(k, S.looks[j][1].world[k])
 	if n == 0 and S.looks[j][1].has("hour"): g.clock.set_hours(float(S.looks[j][1].hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0))); g._applied_hours = -99.0      # another time of day: "hour": 12 (it stays until a look names another)
 	if n == 0 and (_lit or S.looks[j][1].has("light")):    # the level's light with some of its numbers changed: "light": {"sun": {"places": [...]}, "water": {...}}; a look without any gets the level's own back
