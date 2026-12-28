@@ -108,7 +108,7 @@ func _run() -> void:
 	for q: GeometryInstance3D in all:
 		if q.is_visible_in_tree(): for x in _mats(q): var why := _deaf(x); if why != "": deaf[why] = deaf.get(why, []) + [String(q.name)] if deaf.get(why, []).size() < 3 else deaf[why]
 	_say("PS12", deaf.is_empty(), "lit by the sun without asking for the kept shade: %s" % str(deaf).left(900))
-	_say("PS13", w.haze.now == HazeProgram.SHALLOW, "the haze over her picture is its shortest program: %d (0 = the whole one)" % w.haze.now)
+	_say("PS13", w.haze.now == HazeProgram.OPEN, "the haze over her picture is its shortest program: %d (0 = the whole one)" % w.haze.now)
 	_say("PS8", not Graphics.fine_screen() or root.scaling_3d_scale < 0.6 and root.mesh_lod_threshold > 1.5, "drawn at %.2f, a level may be off by %.1f pixels of the window" % [root.scaling_3d_scale, root.mesh_lod_threshold])
 	if "--list" in OS.get_cmdline_user_args():
 		for x: ShaderMaterial in used: print("LIST %-34s %5d letters, on %d: %s" % [x.shader.resource_path.get_file() if x.shader.resource_path != "" else str(x.shader.get_meta("made_from", "made")).get_file(), x.shader.code.length(), used[x].size(), str(used[x].slice(0, 3).map(func(q): return String(q.name)))])

@@ -1293,7 +1293,7 @@ func set_reef_light(v: bool) -> void:
 ## a place with its own light, worked out once (a level's "light_grid"); null = the lagoon's live grid
 var place_light: PlaceLight = null:
 	set(v):
-		place_light = v
+		place_light = v; PlaceLight.on = v != null
 		if v: v.setup()
 		else: PlaceLight.off()
 

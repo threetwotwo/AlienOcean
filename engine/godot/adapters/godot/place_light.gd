@@ -13,6 +13,7 @@ var ref := Vector3.ONE      # open sand's light when it was worked out, nits
 ## A level's light may say it too ("water": {"deep"}), and each room its own.
 var deep := 0.0
 
+static var on := false      # a place's own grid is what the shaders read now (WorldRoot.place_light)
 static func from(path: String) -> PlaceLight:
 	if not ResourceLoader.exists(path): push_warning("no light for this place: " + path + " (tools/fetch_assets.py)"); return null
 	var p := PlaceLight.new(); p.grid = load(path); return p

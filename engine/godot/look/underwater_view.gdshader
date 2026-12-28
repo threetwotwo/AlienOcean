@@ -5,8 +5,8 @@
 // 0.2.0: + the god rays (look/god_rays.gdshaderinc, lagoonwater v98's): the light net's map summed along the view
 // ray, added to the haze as Unreal's look did (now = scene x T + glow + God, never under 0). god_k 0 = off.
 shader_type spatial;
-// Three programs of this one text (28 Dec 2026, 60 fps thread; which one: adapters/godot/haze_program.gd). As it stands it holds everything. HAZE_BELOW = the eye is well under the waves and
-// no ship's glass is in the picture: no waterline at the lens, no bent picture. HAZE_SHALLOW = and over the depth where the unified water begins. Each draws what the whole one draws there.
+// Four programs of this one text (28 Dec 2026, 60 fps thread; which one: adapters/godot/haze_program.gd). As it stands it holds everything. HAZE_BELOW = the eye is well under the waves and
+// no ship's glass is in the picture: no waterline at the lens, no bent picture. HAZE_SHALLOW = and over the depth where the unified water begins; PLACE_OPEN = and the place has no light grid of its own (look/place_glow). Each draws what the whole one draws there.
 render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_disabled;
 
 #include "res://look/water_physics.gdshaderinc"

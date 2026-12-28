@@ -1,12 +1,12 @@
-## The haze has three programs (adapters/godot/haze_program.gd): the whole one, one for an eye well under the waves, one for that over the deep's own water.
-##   HP1 the shortest that will do is drawn: near the surface and in the air the whole one, in the garden's depth the shortest, further down the middle one
+## The haze has four programs (adapters/godot/haze_program.gd): the whole one, one for an eye well under the waves, one for that over the deep's own water.
+##   HP1 the shortest that will do is drawn: near the surface and in the air the whole one, in the garden's depth the shortest, further down a longer one, and in a place with its own light grid the one that reads it
 ##   HP2 each draws what the whole one draws: the same still picture with both, at noon, golden hour and in the moon's night, no channel off by more than 1 of 255
-##   HP3 all three were built while the place loaded: none is asked of the driver when the program changes
+##   HP3 all were built while the place loaded: none is asked of the driver when the program changes
 ##   HP4 the ship's ball before the eye, or before Atlas's while his picture is drawn, brings the whole one; behind her, or with her in it, it does not
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_haze_programs.gd [-- --fault short | cold | ball]
 ##   --fault short: the shortest at every depth: HP2 must fail. cold: none built ahead: HP3 must fail. ball: the ball never told: HP4 must fail
 extends SceneTree
-const AT := [[-4.0, 0], [0.4, 0], [5.0, 2], [26.0, 1], [5.0, 2]]      # m under the still level, the program wanted
+const AT := [[-4.0, 0], [0.4, 0], [5.0, 3], [26.0, 1], [5.0, 3], [5.0, 2]]      # m under the still level, the program wanted; the last one with a grid
 var HOURS: Array = Array(OS.get_environment("HOURS").split_floats(",")) if OS.get_environment("HOURS") != "" else [12.0, 17.6, 0.5]      # HOURS=17.6 = that one alone
 var wr: WorldRoot; var cam: Camera3D; var n := 0; var shots := []; var i := 0; var h := 0; var step := 0; var built := 0; var before := 0; var fault := ""
 var bad := []; var off := []; var worst := 0; var whole: Image
@@ -23,6 +23,15 @@ func _initialize() -> void:
 func _hold(which: int) -> void:      # that program and no other
 	wr.haze.held = which
 func _free() -> void: wr.haze.held = -1
+func _grid(on: bool) -> void:      # a place's own light, dim to one side
+	if on == PlaceLight.on: return
+	if not on: wr.place_light = null; return
+	var n: Array[int] = [24, 6, 24]; var g := Resource.new(); var side := PackedByteArray(); var glow := PackedByteArray(); side.resize(n[0] * n[1] * n[2] * 6 * 8); glow.resize(n[0] * n[1] * n[2] * 8)
+	for k in n[0] * n[1] * n[2] * 6:
+		var v: float = 0.15 + 0.8 * float(k % n[0]) / n[0]
+		for c in 4: side.encode_half(k * 8 + c * 2, v if c < 3 else 1.0); if k < n[0] * n[1] * n[2]: glow.encode_half(k * 8 + c * 2, v * (1.0 - 0.1 * c) if c < 3 else 1.0)
+	g.set_meta("n", n); g.set_meta("org", [-24.0, wr.water.level - 16.0, -40.0]); g.set_meta("sand_nits", [100.0, 100.0, 100.0]); g.set_meta("across", 2.0); g.set_meta("up", 3.0); g.set_meta("facings", side); g.set_meta("glow", glow)
+	var p := PlaceLight.new(); p.grid = g; p.deep = 0.3; wr.place_light = p
 func _count() -> int: return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION)
 
 func _process(_d: float) -> bool:
@@ -37,10 +46,10 @@ func _process(_d: float) -> bool:
 
 func _swim() -> bool:
 	var y: float = wr.water.level - AT[i][0]; step += 1
-	if step == 1: _hold(HazeProgram.WHOLE); wr.hours = HOURS[h]; cam.position = Vector3(0, y, 0); cam.rotation_degrees = Vector3(-6.0, 0, 0); wr.apply(y)
+	if step == 1: _grid(AT[i][1] == HazeProgram.SHALLOW); _hold(HazeProgram.WHOLE); wr.hours = HOURS[h]; cam.position = Vector3(0, y, 0); cam.rotation_degrees = Vector3(-6.0, 0, 0); wr.apply(y)
 	if step == 5:
 		whole = root.get_texture().get_image(); before = _count()
-		if fault == "short": _hold(HazeProgram.SHALLOW)
+		if fault == "short": _hold(HazeProgram.OPEN)
 		else: _free()
 	if step == 8:
 		built += _count() - before
@@ -52,10 +61,10 @@ func _swim() -> bool:
 		step = 0; i += 1
 		if i == AT.size():
 			i = 0; h += 1
-			if h == HOURS.size(): _free(); cam.position = Vector3(0, wr.water.level - 5.0, 0)
+			if h == HOURS.size(): _free(); _grid(false); cam.position = Vector3(0, wr.water.level - 5.0, 0)
 	return false
 
-const BALLS := [[Vector3(0, 0, -6), 0], [Vector3(0, 0, 12), 2], [Vector3.ZERO, 2], [Vector3(0, 0, -6), 0], [Vector3(0, 0, 12), 0]]      # from the eye; the last one stands before Atlas's
+const BALLS := [[Vector3(0, 0, -6), 0], [Vector3(0, 0, 12), 3], [Vector3.ZERO, 3], [Vector3(0, 0, -6), 0], [Vector3(0, 0, 12), 0]]      # from the eye; the last one stands before Atlas's
 var wrong := []
 func _ball() -> bool:
 	step += 1; var p: Vector3 = BALLS[i][0]

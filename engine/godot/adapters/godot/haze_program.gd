@@ -1,16 +1,17 @@
 ## Which of the haze's programs is drawn (look/underwater_view.gdshader; 28 Dec 2026, 60 fps thread). The view covers the whole screen, and more than a quarter of its program was for what is seldom there:
-## the waterline on the lens, the ship's glass ball that bends what lies behind it, and the unified water of the deep. What a program holds costs on the Mac even where it never runs. So there are three:
+## the waterline on the lens, the ship's glass ball that bends what lies behind it, the unified water of the deep, the light grid of a place with roofs. What a program holds costs on the Mac even where it never runs. So there are four:
 ##   WHOLE    all of it: near the surface, or the ball is in the picture and the eye outside it
 ##   BELOW    the eye further under the still level than the waterline reaches, no ball in the picture
-##   SHALLOW  that, and over the depth where the unified water begins (WorldRoot.light_neutral_z): the garden, the lagoon
-## Each draws exactly what the whole one draws there. All three are drawn once while the place loads, so none is built in the middle of a swim. AO_HAZE_PROGRAMS=0 = always the whole one.
+##   SHALLOW  that, and over the depth where the unified water begins (WorldRoot.light_neutral_z): the Canyons' upper water
+##   OPEN     that, in a place without a light grid of its own (PlaceLight.on): the garden, the lagoon
+## Each draws exactly what the whole one draws there. All are drawn once while the place loads, so none is built in the middle of a swim. AO_HAZE_PROGRAMS=0 = always the whole one.
 ## A second eye that sees the same quad (Atlas's display) must agree, else the whole one. A test's own shader is left alone. Test: tests/test_haze_programs.gd
 class_name HazeProgram
 extends RefCounted
 
-enum {WHOLE, BELOW, SHALLOW}
+enum {WHOLE, BELOW, SHALLOW, OPEN}
 const FILE := "res://look/underwater_view.gdshader"
-const DEFINES := ["", "#define HAZE_BELOW\n", "#define HAZE_BELOW\n#define HAZE_SHALLOW\n"]
+const DEFINES := ["", "#define HAZE_BELOW\n", "#define HAZE_BELOW\n#define HAZE_SHALLOW\n", "#define HAZE_BELOW\n#define HAZE_SHALLOW\n#define PLACE_OPEN\n"]
 const EASE := 0.3            # m further on before a shorter one is taken: a bobbing eye does not switch to and fro
 const BALL_ROOM := 0.5       # m round the ball: it may still move before the picture is drawn
 static var ON := OS.get_environment("AO_HAZE_PROGRAMS") != "0"
@@ -45,8 +46,9 @@ func _wanted(world: WorldRoot, eye: Camera3D) -> int:
 	var under := world.water.level - eye.global_position.y; var ease := EASE if now == WHOLE else 0.0
 	if under < 2.0 * WaterlineEffect.hs + 1.0 + ease or _ball_seen(eye): return WHOLE
 	if float(_mat.get_shader_parameter("god_k")) > 1.5: return WHOLE      # (a check that shows the shafts' sum)
-	var deep := under + maxf(world.eye_wave(), 0.0) + (EASE if now != SHALLOW else 0.0)
-	return SHALLOW if deep < WorldRoot.light_neutral_z and WorldRoot.WATER_UNIFIED <= 1.5 or WorldRoot.WATER_UNIFIED == 0.0 else BELOW
+	var deep := under + maxf(world.eye_wave(), 0.0) + (EASE if now < SHALLOW else 0.0)
+	if WorldRoot.WATER_UNIFIED > 0.0 and (deep >= WorldRoot.light_neutral_z or WorldRoot.WATER_UNIFIED > 1.5): return BELOW
+	return SHALLOW if PlaceLight.on else OPEN
 
 ## the ball bends the picture only for an eye outside it, and only where it stands
 static func _ball_seen(eye: Camera3D) -> bool:
