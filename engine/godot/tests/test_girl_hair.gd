@@ -26,6 +26,19 @@ func run(at: Callable, secs: float, fps: float, ride := false) -> Dictionary:
 				var l: float = ((inv * p - Hair.HEAD_C) / Hair.HEAD_R).length(); if h.low[i * 5 + j] >= 1.0: dh = maxf(dh, (1.0 - l) * 140.0)
 		out.append(m / n * 100.0); ends.append(e)
 	h.queue_free(); return {"way": out, "deep": maxf(dn, dh), "why": [snappedf(dn, 0.1), snappedf(dh, 0.1)], "ends": ends}
+## how much more a lock is bent than it was made, once she hangs still again
+func folded(ways: Array) -> Array:
+	var worst := 0.0; var who := -1
+	for w: Callable in ways:
+		var h := make(); var t := 0.0; var x := Transform3D()
+		while t < 5.0: x = Transform3D(w.call(t), Vector3(0, -6, 0)); h.step(x, [], 1.0 / 60.0); t += 1.0 / 60.0
+		var inv := (x * Transform3D(Basis(), Vector3(0, -1.31, 0))).affine_inverse()
+		for i in h.n:
+			for q in range(i * 5 + 1, i * 5 + 4):
+				var now: float = (inv.basis * (h.p[q] - h.p[q - 1])).angle_to(inv.basis * (h.p[q + 1] - h.p[q])); var made: float = (h.rest[q] - h.rest[q - 1]).angle_to(h.rest[q + 1] - h.rest[q]); var d := rad_to_deg(now - made)
+				if d > worst: worst = d; who = i
+		h.queue_free()
+	return [worst, who]
 func _initialize() -> void:
 	fault = OS.get_cmdline_user_args().has("--fault")
 	if not FileAccess.file_exists(Hair.DIR + "girl_hair.json"): print("FAIL no girl_hair.json"); quit(1); return
@@ -55,4 +68,6 @@ func _initialize() -> void:
 	var e := run(ship, 6.0, 60, not fault); var off := 0.0
 	for i in range(60, 350): off = maxf(off, (e.way[i] - a.way[i]).length())
 	ok("H7 in a cabin that drives at 5 m/s and turns, her hair hangs as at rest, under 1.5 cm off", off < 1.5, "%.2f cm" % off)
+	var hook := folded([func(t: float) -> Basis: return Basis(Vector3.RIGHT, -0.6 if t < 1.0 else 0.0), func(t: float) -> Basis: return Basis(Vector3.UP, sin(minf(t, 3.0) * 6.0) * 1.2 * smoothstep(3.0, 2.8, t))])
+	ok("H8 two seconds after a quick turn no end stays caught behind an ear cup, bent 30 degrees more than it was made", hook[0] < 30.0, "%.0f degrees, lock %d" % hook)
 	print("girl hair: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
