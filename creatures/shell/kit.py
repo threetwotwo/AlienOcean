@@ -182,7 +182,7 @@ def pack(surfs, W, H, pad=6):
     for _ in range(40): q = (lo * hi) ** .5; lo, hi = (q, hi) if tryit(q) else (lo, q)
     return tryit(lo), lo
 def _go(i): return _ONE(_OWN[i])
-def paint_all(surfs, W, H, relief=1., pad=6):
+def paint_all(surfs, W, H, relief=1., pad=10):
     R, q = pack(surfs, W, H, pad); C = np.full((H, W, 4), .5); C[..., 3] = 1; N = np.zeros((H, W, 3)); N[..., 2] = 1
     def one(s):      # (beyond its first and last row a piece has no slope of its own: it carries that row's on, or a dark dot sits where the net closes)
         x, y, w, h = R[s.name]; v, u = np.meshgrid((np.arange(-pad, w + pad) + .5) / w, np.clip((np.arange(-pad, h + pad) + .5) / h, 0, 1)); v1 = s.along(np.mod(v, 1.)); P = s.f(u, v1); c, r = s.paint(P, u, v1)
