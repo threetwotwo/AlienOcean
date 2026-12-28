@@ -70,6 +70,7 @@ HW_MIN = 0.002    # DEFAULT: least half-width of a cross-section (SL). A traced 
                   # while the side view still has height there; a zero width is a section with no inside (the loft divided by it)
 NOSE_ROUND = 1.0   # DEFAULT: radius of the snout tip seen from above, x half the snout's height at x = 0 (as round from above as it is blunt from the side)
 SNOUT_FROM = 2.5   # DEFAULT: the snout, seen from above, is what lies in front of this many lengths of the mouth
+FRONT_FAIR = (0.004, 0.13)      # DEFAULT (SL): the outline's front is faired over this much of its own length, back to here
 NOSE_CAP = 0.5     # DEFAULT: length of the snout's round front seen from the side, x half the height of the traced front at x = 0
 # ---- the eye's aim, the swelling round its rim and the head's facing round it. Source for the scan numbers: the Species thread's 79 CC0 photogrammetry scans
 # (plans/species_system/gapfill/README.md "Eye aim, round 1"; eye_aim_r1/gaze_report.json meta, skin_targets.json meta).
@@ -411,6 +412,18 @@ class Form:
         _cap = lambda x: np.sqrt(np.clip(1 - (1 - np.clip(np.asarray(x, float) / max(_L, 1e-9), 0, 1)) ** 2, 0, 1))
         self._TOP0 = (lambda x: _yt + (_top(x) - _yt) * _cap(x)) if _L > 1e-4 else _top
         self._BOT0 = (lambda x: _yt + (_bot(x) - _yt) * _cap(x)) if _L > 1e-4 else _bot
+        # structure rule: a blunt chin is one curve. A trace has one height per x, rounded and joined from two readings: where the
+        # line falls steeply its direction shook by 3 degrees every 0.2 % SL, small steps down the sergeant major's chin and a
+        # ragged foot under its lip (28 Dec). So the front of both outlines is faired along the line's own length, not along x.
+        self.FRONT_FAIRED = 0.0
+        def _front(own):
+            from scipy.ndimage import gaussian_filter1d
+            x = (FRONT_FAIR[1] + 0.02) * np.linspace(0, 1, 1500) ** 2; y = np.asarray(own(x), float); s = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]; ds = 4e-4; S = np.arange(0, s[-1], ds); X, Y = np.interp(S, s, x), np.interp(S, s, y)
+            n = min(len(S) - 1, int(5 * FRONT_FAIR[0] / ds)); f = lambda A, flip: gaussian_filter1d(np.r_[flip(A[n:0:-1]), A], FRONT_FAIR[0] / ds, mode='nearest')[n:]      # (past the tip the line goes on as its other half)
+            w = np.clip(S / (2 * FRONT_FAIR[0]), 0, 1) * np.clip((FRONT_FAIR[1] - X) / 0.03, 0, 1); w = w * w * (3 - 2 * w); X1, Y1 = X + w * (f(X, lambda q: q) - X), Y + w * (f(Y, lambda q: 2 * Y[0] - q) - Y)
+            k = np.r_[True, X1[1:] > np.maximum.accumulate(X1)[:-1] + 1e-7]; g = PchipInterpolator(X1[k], Y1[k]); self.FRONT_FAIRED = max(self.FRONT_FAIRED, float(np.abs(g(X[2:-2]) - Y[2:-2])[X[2:-2] > 0.004].max())); e = FRONT_FAIR[1]
+            return lambda x: np.where(np.asarray(x, float) < e, g(np.clip(x, 0, e)), own(x))
+        self._TOP0, self._BOT0 = _front(self._TOP0), _front(self._BOT0)
         _hw0 = np.array(O['hw'], float); _hw = pch_fair(O['hw'], HW_FAIR_TOL, HW_FAIR_LEN)
         self.HW_FAIRED = float(np.max(np.abs(_hw(_hw0[:, 0]) - _hw0[:, 1])))       # how far the fairing moved a knot (SL)
         # structure rule: the snout is round seen from above where it is blunt seen from the side. A side outline that starts

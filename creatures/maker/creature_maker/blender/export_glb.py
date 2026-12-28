@@ -715,7 +715,7 @@ for _a, _b in zip(_na, NEAR_FILES): ao_style.resample(os.path.join(OUT, _a), (_n
 # ... and what the form's folds shade (lip line, gum fold, behind the cheek and the covers) is laid into occlusion and colour: water light comes
 # from all round, so on a pale throat no lamp draws these forms (22 Dec, first look in the game: the lower face one flat white)
 from creature_maker.maps import raster as _raster, dilate as _dilate
-_sf = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER and NR['fold'][NR['faces'][k_]].max() > 0.01]; _tr, _tu = [], []
+_sf = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER + ('lip',) and NR['fold'][NR['faces'][k_]].max() > 0.01]; _tr, _tu = [], []
 for k_ in _sf:
     for i_ in range(1, len(NR['faces'][k_]) - 1): _tr.append([NR['faces'][k_][j_] for j_ in (0, i_, i_ + 1)]); _tu.append(np.asarray(NR['uv'][k_])[[0, i_, i_ + 1]])
 _fd, _, _, _ff = _raster(_tr, _tu, np.repeat(NR['fold'][:, None], 3, 1), NR['VN'], _ns); _fd = np.clip(_dilate(np.nan_to_num(_fd), _ff >= 0, 6)[::-1, :, 0], 0, 1)
@@ -773,7 +773,7 @@ if LK:
     for _f, _g in zip(FIN_FILES, ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png')):
         ao_style.resample(os.path.join(OUT, _f.replace('_ao', '')), (_fn, _fn), _fv, os.path.join(OUT, _g))
     # ... and the skin's own scales, marks and relief run out onto the roots of the side fins and the tail (both sides of a pair read one map)
-    _out = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER]; _sk = dict(V=NR['V'], faces=[NR['faces'][k_] for k_ in _out], uv=[np.asarray(NR['uv'][k_]) for k_ in _out])
+    _out = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER + ('lip',)]; _sk = dict(V=NR['V'], faces=[NR['faces'][k_] for k_ in _out], uv=[np.asarray(NR['uv'][k_]) for k_ in _out])
     _rd = lambda n_: np.asarray(_I.open(os.path.join(OUT, n_))).astype(float); _sm = [_rd(n_)[..., :3] for n_ in NEAR_FILES]; _fg = ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png'); _fm = [_rd(n_) for n_ in _fg]; _bare = [m_.copy() for m_ in _fm]
     for k in ('pectoral_L', 'pelvic_L', 'caudal'):
         if k in _NF and not (k in ('caudal', 'pectoral_L') and k in _FEET):      # (a tail and a side fin have a foot, and it alone wears the skin: under it the fin's own root wore it too, a second ring of scales past the first)

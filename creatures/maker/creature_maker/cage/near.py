@@ -363,7 +363,12 @@ def build(C, V0, form, face):
     gum = None
     if grid is not None and len(lip):
         jaw = side[grid['inside'][0]]; k_ = np.where(jaw != 0)[0]; jaw = np.array([jaw[k_[np.argmin(np.minimum(np.abs(k_ - i), len(jaw) - np.abs(k_ - i)))]] for i in range(len(jaw))]); V = MOUTH.round_lips(face, V, grid['skin'], jaw, grad); V, gum = MOUTH.lay(face, V, grid['inside'], jaw); V = MOUTH.tongue(V, sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f}), gum, float(face.M[:, 0].max()))
-    if grid is not None and grid['covers']: V1 = MOUTH.roll_covers(V, vnormals(V, faces), grid['covers'], under, sorted(skin)); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
+    if grid is not None and grid['covers']:
+        V1, edge_ = MOUTH.roll_covers(V, vnormals(V, faces), grid['covers'], under, sorted(skin)); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
+        if edge_ is not None and len(under):      # ... and what lies under it is laid under it again as it is now: it was laid there before the cover took the form's relief and its edge, and came through in a brown patch (snapper, 28 Dec)
+            hid = set(under); Q = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f, t in zip(faces, tags) if t in SKIN_TAGS and not hid.intersection(f)]); q = V[Q].mean(1); lo, hi = edge_[0].min(0) - ROUND, edge_[0].max(0) + ROUND; Q = Q[((q > lo) & (q < hi)).all(1)]
+            q = V[Q].mean(1); m = np.cross(V[Q[:, 2]] - V[Q[:, 0]], V[Q[:, 3]] - V[Q[:, 1]]); u_ = np.array(sorted(hid), int)
+            for _ in range(2): D = _under(V, np.zeros_like(V), u_, *edge_, q, m); V = V + D + follow(V, D)
     # a lining lies under the skin: at the narrow foot of the gill slit it is a hair behind the sheet the form has moved, and stood through it in a
     # comb of slivers
     if len(edge) and len(inner):
@@ -382,8 +387,10 @@ def build(C, V0, form, face):
     if T.get('F'):
         rows_ = O['cavity_rows'][1]; n_ = len(rows_); jr = O['jr']; upper = {v for r in O['cavity_rows'][:3] for j, v in enumerate(r) if len(r) == n_ and (j < jr or j > n_ - jr)}
         teeth = seat_teeth(face, T['V'], T['of']) if gum is None else MOUTH.stand(face, T['V'], np.asarray(T['of']), np.asarray(T['H'], float), gum, [1 if sum(w for v, w in r if v in upper) >= 0.5 * sum(w for _, w in r) else -1 for r in T['root']])
+    seam = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int)
+    if grid is not None: uv, tags = MOUTH.turn_in(faces, uv, tags, grid)
     faces, uv = along_the_folds(V, VN, faces, uv)
-    R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side, under=np.array(sorted(set(under)), int))
+    R = dict(seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side, under=np.array(sorted(set(under)), int))
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
 
 
@@ -434,7 +441,7 @@ def audit(C, R, face):
             for a, b in zip(f, f[1:] + f[:1]): k = (a, b) if a < b else (b, a); e[k] = e.get(k, 0) + 1
         return [k for k, m in e.items() if m == 1]
     b0 = np.zeros(R['S'].shape[1]); b0[[v for k in rim(C['faces']) for v in k]] = 1; own = R['S'] @ b0 > 0.99; torn = [k for k in rim(faces) if not (own[k[0]] and own[k[1]])]
-    lip = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int); gap = 0.0
+    lip = R['seam']; gap = 0.0
     if len(lip): _, d, w = face.seam(V[lip], R['side'][lip]); d = d[(w > 0.5) & (R['side'][lip] != 0)]; gap = float(np.percentile(d, 95)) if len(d) else 0.0
     t = R.get('teeth'); out = int((_tooth_depth(face, t)[0] > TOOTH_IN / 2).sum()) if t is not None and len(t) else 0
     return dict(teeth_out=out, off_p95_pctSL=round(100 * float(np.percentile(off, 95)), 4), off_points=int(lost_.sum()), turned=int((cs < 0).sum()), turned_share=round(float((cs < 0).mean()), 5), torn_edges=len(torn), lips_apart_pctSL=round(100 * gap, 4))
