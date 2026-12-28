@@ -29,7 +29,7 @@ def test_a_flat_upper_edge_is_straight_has_two_corners_and_rides_to_the_engine()
     assert -y.min() > 1.4 * y.max() and np.abs(r / o - O.straight(f)[1])[y < 0].max() < 1e-6      # the underside stays the oval's
     line, even = O.engine(f)[4:]; c, s = np.cos(TH) / 1.25 ** 0.5, np.sin(TH) * 1.25 ** 0.5; e = even * ((c * c + s * s) ** 2 + (np.maximum(np.sin(TH), 0) * line) ** 4) ** -0.25; assert np.abs(e - r).max() < 1e-3      # what the shader draws
     assert O.form(dict(long=1.25), O.PUPIL, 1) == (1.25, 0, 0, 2) and len(O.engine(O.ROUND)) == 4      # who says nothing of it keeps its four numbers
-    half, own = O.form(dict(long=1.44, flat=0.4), O.PUPIL), O.form(dict(long=1.44, flat=0.4, hand=1.0), O.PUPIL); assert half[0] == pytest.approx(1.2) and half[4] == pytest.approx(0.2) and own[0] == 1.44 and own[4] == 0.4
+    half, own = O.form(dict(long=1.44, flat=0.4, hand=0.5), O.PUPIL), O.form(dict(long=1.44, flat=0.4), O.PUPIL); assert half[0] == pytest.approx(1.2) and half[4] == pytest.approx(0.2) and own[0] == 1.44 and own[4] == 0.4
     with pytest.raises(ValueError): O.form(dict(flat=0.9), O.PUPIL)
 
 
@@ -55,8 +55,8 @@ def test_the_maps_draw_the_pupil_the_record_asks_for_and_a_finished_pack_gets_th
     back = O.redraw(new, 0.5, None, f, undo=True); assert np.abs(back - hole)[(np.abs(s - 0.5) > 0.03) & (s < 0.9)].max() < 0.02
 
 
-def test_the_films_hand_keeps_the_kind_of_an_outline_and_half_of_its_way():
-    a, b = O.form(dict(long=1.48, turn=-18, egg=0.4), O.PUPIL, 1), O.form(dict(long=1.48, turn=-18, egg=0.4), O.PUPIL); assert a == (1.48, -18, 0.4, 2) and 1.15 < b[0] < 1.3 and b[1] == -9 and b[2] == 0.2
+def test_an_eye_is_as_lopsided_as_it_was_measured_and_a_softer_hand_keeps_its_kind():
+    a, b = O.form(dict(long=1.48, turn=-18, egg=0.4), O.PUPIL), O.form(dict(long=1.48, turn=-18, egg=0.4, hand=0.5), O.PUPIL); assert a == (1.48, -18, 0.4, 2) and 1.15 < b[0] < 1.3 and b[1] == -9 and b[2] == 0.2
     assert O.form(dict(long=0.92), O.PUPIL)[0] < 1 and O.form(None, O.PUPIL) == O.ROUND
 
 

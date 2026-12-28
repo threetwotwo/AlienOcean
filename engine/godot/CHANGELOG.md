@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, fish maker thread): new foxface and squirrelfish; no dark blot on a thin snout
+- What you will see: both fish read as their kind from the front (Gary: "Yes, both"). Packs siganus_vulpinus_nemo r2_dec29, sargocentron_spiniferum_nemo r4_dec29.
+- Every fish: `fish/creature_school.gdshader` `shade_in` replaces `mouth_roof`. A face that looks away from the sun, drawn in along its normal for the shadow pass, rose toward the sun through the snout and shaded its top; it goes down the light now. Same cost. Test: test_school.gd S52 (124 faces would rise on the old way, 0 now).
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): the garden loads in half the time and half the memory where the picture has no motion (cloud)
 - Since 28 Dec evening the pictures drawn while a place loads (`FirstPicture.rest`) asked for every program's kind with motion too. The game needs them: it is drawn small and enlarged by FSR 2, and without them they were built in mid-swim. A plain picture (the cloud's test and film tools at full size) never does, and there each program takes about 40 MB. `FirstPicture.moves()` now asks how the eye will draw: on a fine screen, with AO_SCALE or with TAA on they are built as before, otherwise not.
 - Calm garden in the cloud, plain picture, up to the second picture: 803 to 635 programs, 406 to 230 seconds, 32 to 17.5 GB. On the Mac nothing changes (803 programs, FSR 2). Found by the ships thread.
