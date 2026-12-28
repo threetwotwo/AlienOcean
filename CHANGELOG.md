@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The First Cave has its stone again (28 Dec, caves and Canyons thread)
+- What you will see: the cave's rock is dark, pitted, blue-violet stone as before. For a short time (since PR 809 went in this afternoon) it was smooth and nearly white, like marble.
+- ROOT: joining two versions of `assets.lock.json` for PR 809 dropped two lines, the stone's picture and its relief (`canyons/eaten_c.png`, `eaten_n.png`). The fetcher then had nothing to miss ("0 missing"), and the level drew the rock without them. Nothing else was lost: all other files of the old lock are there, byte for byte or newer.
+- Guard: `engine/godot/tests/place_files.py` (nightly, one second, with a planted fault) puts together every wall and stone tile the places' records name and asks the lock for each. The night also turns red now when a picture file fails to open; that line it had not looked for.
+
 ## The first canyon wall stands at the end of the garden's way out (28 Dec, map thread with the rock thread, PR 809; Gary: "The old one was cleaner and have less artifacts", "Merge if you think it's good enough. It's in the right direction.")
 - What you will see: past the arch a real rose rock face rises, one corner broken off with three clean blocks before it in the sand, and beside it a dark gap that opens on the first ledges and corals of the Canyons. Before, the way ended in open water.
 - HOW: the garden borrows the Canyons' own walls, corals and sand at their true map places (`profile.json` "ledges" with "from", "forest" with "of"); nothing of it is drawn from far away. The walls are solid rock (`tools/blockout/wall_solid.py`), 22 parts of 15 m, no open edge. `canyon_foot.json` = the sand at its foot.

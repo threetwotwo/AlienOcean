@@ -141,13 +141,16 @@ suite aquarium env OUT="$OUT" bash tests/run_aquarium.sh 1800
 suite lagoon_reef env GODOT="$G" bash tests/run_lagoon_reef.sh
 suite made_vs_drawn env OUT="$OUT" bash tests/run_made_vs_drawn.sh
 suite sandboxes python3 sandboxes/sandbox_check.py
+# every wall and stone tile a place's record names is in the lock (28 Dec: a merge dropped the First Cave's stone), and the check sees it when one is not
+suite place_files python3 tests/place_files.py
+suite place_files_fault bash -c "! python3 tests/place_files.py --fault"
 # No silent asset fallbacks (test thread, 20 Dec; girl thread PR 388 found the drawn run judging the stand-in body when
 # girl_body.glb was missing). A suite can pass while drawing a stand-in, so the night fails when (a) fetch_assets could not
 # supply every locked file, or (b) any suite's log shows a referenced asset failing to load or the game's own "missing"
 # warnings (TestLevel folder, body_model, SeaSpray, creature_school_mesh, world_textures). 20 Dec night: reef cells named 3
 # meshes the lock never had; fetch_assets said 0 missing, only the logs showed it. Planted faults and stand-in tests don't
 # print these lines (checked on the 20 Dec logs).
-ASSET_RE='Failed loading resource: res://assets/|TestLevel: asset folder missing|body_model: .* missing|SeaSpray: .* missing|creature_school_mesh: .* which is missing|WARNING: missing '
+ASSET_RE='Failed loading resource: res://assets/|Error opening file .res://assets/[^ ]*[.](png|jpg)|TestLevel: asset folder missing|body_model: .* missing|SeaSpray: .* missing|creature_school_mesh: .* which is missing|WARNING: missing '
 miss=$(grep -rhoE "($ASSET_RE)[^ ;)]*" "$OUT" --include='*.txt' --include='*.log' 2>/dev/null | sed -E 's/_l[0-9]+\.res/_l*.res/' | sort | uniq -c | sort -rn)
 if [ "$ASSETS_OK" = 0 ] || [ -n "$miss" ]; then
   rc=1; lines+=("FAIL assets_used: $([ "$ASSETS_OK" = 0 ] && echo "fetch_assets: $(tail -1 "$OUT/assets.txt") ")$(echo "$miss" | head -3 | sed -E 's/^ *([0-9]+) /\1x /' | tr '\n' ' ' | cut -c1-300)")
