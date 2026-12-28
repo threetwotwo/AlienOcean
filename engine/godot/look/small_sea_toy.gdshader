@@ -12,5 +12,6 @@ void fragment() {
 	if (COLOR.a < 0.04) ALBEDO = c * (0.05 + 0.16 * l + 0.95 * f + 0.9 * pow(clamp(dot(n, normalize(vec3(-0.45, 0.75, 0.48))), 0.0, 1.0), 40.0)) * glow;      // her clear ball: dark within, bright at its edge, one light on it
 	else if (COLOR.a < 0.5) { float e = 1.0 - clamp(dot(n, v), 0.0, 1.0); ALBEDO = (c * (0.035 + 0.09 * l + 0.58 * e * e) + vec3(0.36, 0.72, 1.0) * e * e * e * 0.36) * glow; }
 	else ALBEDO = c * mix(0.06 + 0.86 * l * l, 1.0, COLOR.a) * glow;
+	if (COLOR.a < 0.5) ALBEDO *= 1.5;      // she is the brightest thing on the stage: a rock of the same blue behind her must not take her outline
 	ALBEDO = own_colour(ALBEDO);
 }
