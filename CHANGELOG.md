@@ -4,12 +4,23 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hands are a child's hands, no longer mittens (28 Dec, girl's look thread; judges had called them mitten-like)
+- What you will see: smooth fingers with short, stubby, round ends like the hand you chose, and nails you can see: pink, with a white tip and a pale half moon at the root; a ball under the thumb and a soft hollow in the palm with its lines; skin a touch deeper, like her face. The little white flecks on the back of her hands are gone.
+- WHY they looked like mittens: every finger was a tube, 25 mm wide from root to tip and cut flat (measured beside photographs of children's hands); nails half as wide as real ones. Lengths, joints, the stubby ends and the outline stay the artist's (Gary, 28 Dec: "don't make the tips too pointy. The model we chose were stubby for art direction") (`tools/girl_light/hands.py` grown(), fair(), warmth()).
+- WHY the flecks: the shine jumped to full strength where the skin was a hair moister; now it grows (`look/girl_light.gdshader`).
+- Holding: a finger is thicker between its joints than at them, and the grips count that in; on eight things nothing cuts deeper than before.
+
+## Blue hour, seen from below; the coral trees' sand by night (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
+- What you will see: just after sunset the water glows deep blue, with a paler, faintly rose side where the sun went down. The sand under the coral trees is no longer green by night.
+- Four of four fresh judges chose it over the version before. Details in engine/godot/CHANGELOG.md.
+
 ## The fish maker learns box-shaped fish (28 Dec, boxfish thread, taken in by the fish maker thread; Gary: "This is an opportunity to test and push the shared market. Even though the shape is wildly different")
 - What you will see: nothing in the game yet. The same maker that builds the wrasse can now draw what a boxfish and a longhorn cowfish need.
 - NEW WORDS in a record, each off unless a fish asks: `skeleton.pectoral.open` (side fins held open, degrees), `eye.reach` and `eye.under` (an eye on a turret of skin), `lips.tall` and `mouth.loops` (a small pouting mouth), `skeleton.gills.step` 0 (no gill cover, and the checks do not ask for its edge), broad and low horns, horns beside an eye, a box-shaped body from a few read lines (`species_tracer/box.py`).
 - FOR EVERY FISH: a run of cross-sections never swings past the measured ones, and an iris never stands through skin that falls away steeply behind the eye's rim. Whole builds of trevally, squirrelfish and triggerfish gave the same files (boxfish thread); no iris of those three moved.
 - NEW TEST `test_head_turn.py`: a fish whose record says how the skin round its eye faces is not turned to the scans' line (the glassy sweeper's front view).
 - Known: `form.dense_mesh` takes over 15 minutes on a fish with long horns. Missing: honeycomb plates, a stiff body, an upper jaw that does not slide.
+
 
 ## Her collar stands on her back, and three faults of her suit are gone (28 Dec, girl's look thread)
 - What you will see: no dark gap under the collar from behind, the cloth of her back rises to it in one slope. No crooked dark line beside the blue badge on her arm. No white glowing dot on her suit or skin any more.
