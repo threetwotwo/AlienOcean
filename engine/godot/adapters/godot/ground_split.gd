@@ -5,30 +5,40 @@
 ## 24 Dec: a piece with a few steeper spots (one corner in 500: a third of the lagoon's sand, all of it round the reef, was drawn whole for them) is parted:
 ## the triangles that touch such a corner become a surface of their own, drawn whole, at every level of detail. The corners stay the very same, so nothing opens.
 ## Only inside the bake (adapters/godot/sand_bake.gd), so the hashed stand-ins are left out as well (WS_IN_BAKE).
+## 28 Dec: a place built from a record (ScenePlace: the calm garden) gives its sand here too; what lies outside the bake is drawn as sand alone, but hashed (WS_IN_BAKE left out).
 ## AO_GROUND_SPLIT=0 or bench lever ground_split = the one program everywhere.
 class_name GroundSplit
 extends Node
 
 static var ON := OS.get_environment("AO_GROUND_SPLIT") != "0"
 const UP := 0.785               # a normal's least height (GroundBlend lets rock through under 0.78)
-const STEEP_MOST := 0.25        # a piece with more steep triangles than this stays whole
+const STEEP_MOST := 0.25        # a piece with more steep triangles than this stays whole (a place's one great ground, lay(): four fifths)
 const FP := 0.0042              # m a pixel: the shell bits are gone at 0.004, the grains at 0.003
 const CLOSE_M := 1.6            # the close glints (jewels) end at 1.5 m
-const DEFINES := {"near": "#define WS_SAND_ONLY\n#define WS_IN_BAKE\n", "far": "#define WS_SAND_ONLY\n#define WS_IN_BAKE\n#define WS_FAR\n"}
+const DEFINES := {"near": "#define WS_SAND_ONLY\n#define WS_IN_BAKE\n", "far": "#define WS_SAND_ONLY\n#define WS_IN_BAKE\n#define WS_FAR\n",
+	"near outside": "#define WS_SAND_ONLY\n", "far outside": "#define WS_SAND_ONLY\n#define WS_FAR\n"}
 
+var steep_most := STEEP_MOST
 var pieces := []                # [mesh instance, surface, its box in the world, the material it came with, what it is drawn with now]
 var _kinds := {}                # that material -> {"near": ..., "far": ...}
+var _shaders := {}              # the shader it came with and the kind -> the smaller one: one for all its materials, or each would have its programs built again
 var _n := 0
 
 ## every piece under root that is plain sand inside the box (SandBake.box: island frame)
-func take(root: Node, shader: Shader, box: Vector4) -> void:
+## outside: a piece that reaches out of the box is taken as well (else it stays whole). A piece that wears its material as an override of all is given it by surface
+func take(root: Node, shader: Shader, box: Vector4, outside := false) -> void:
 	var t0 := Time.get_ticks_usec()
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		var ab: AABB = mi.global_transform * mi.get_aabb()
-		if ab.position.x < box.x + 1.0 or ab.end.x > box.x + box.z - 1.0 or -ab.end.z < box.y + 1.0 or -ab.position.z > box.y + box.w - 1.0: continue
+		var out := ab.position.x < box.x + 1.0 or ab.end.x > box.x + box.z - 1.0 or -ab.end.z < box.y + 1.0 or -ab.position.z > box.y + box.w - 1.0
+		if out and not outside: continue
+		var all := mi.material_override as ShaderMaterial
+		if all != null and all.shader == shader:
+			for s in mi.mesh.get_surface_count(): mi.set_surface_override_material(s, all)
+			mi.material_override = null
 		for s in mi.get_surface_override_material_count():
 			var m := mi.get_surface_override_material(s) as ShaderMaterial
-			if m != null and m.shader == shader and plain(m) and (_level(mi, s) or _part(mi, s, m)): pieces.append([mi, s, ab, m, "whole"])
+			if m != null and m.shader == shader and plain(m) and (_level(mi, s) or _part(mi, s, m)): pieces.append([mi, s, ab, m, "whole", " outside" if out else ""])
 	ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 ## a material whose sand share is 1 everywhere: the sand is not told by the vertices, no rock record, no morph to another tier
@@ -52,7 +62,7 @@ func _part(mi: MeshInstance3D, s: int, m: ShaderMaterial) -> bool:
 	if not had.has("index_data") or had.primitive != Mesh.PRIMITIVE_TRIANGLES: return false
 	for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]: steep.append(int(v.dot(up) < UP))
 	var a := had.duplicate(); var b := had.duplicate(); var two := _two(had.index_data, had.vertex_count, steep)
-	if two[1].size() > STEEP_MOST * had.index_data.size(): return false
+	if two[1].size() > steep_most * had.index_data.size(): return false
 	var wide := 2 if had.vertex_count <= 65536 else 4; a.index_data = two[0]; a.index_count = two[0].size() / wide; b.index_data = two[1]; b.index_count = two[1].size() / wide
 	if had.has("lods"):      # [the longest edge, its triangles, ...]: the same edges in both, so both always stand at the same level
 		a.lods = had.lods.duplicate(); b.lods = had.lods.duplicate()
@@ -71,11 +81,26 @@ static func _two(list: PackedByteArray, corners: int, steep: PackedByteArray) ->
 	a.append_array(list.slice(from)); var none := PackedByteArray(); none.resize(tri)
 	return [a if not a.is_empty() else none, b if not b.is_empty() else none]
 
+## Everything a place's own sand needs to be drawn cheaply, at once, while it loads: its noise baked (SandBake), its pieces in their smaller programs, all of those built. sands: its sand, the one she swims closest
+## to first; the bake lies over that one and each other that leaves it under BAKE_M a side, the rest is hashed as before. For the lagoon GameRoot._bake_sand does the same without holding up the start.
+const BAKE_M := 100.0
+var bake: SandBake = null
+static func lay(root: Node3D, sands: Array) -> GroundSplit:
+	var near := []; for mi in sands: var r := SandBake.island_rect(near + [mi]); if near.is_empty() or maxf(r.size.x, r.size.y) < BAKE_M: near.append(mi)
+	var b := SandBake.new(); var shader: Shader = (sands[0].material_override as ShaderMaterial).shader; var box := Vector4(1e9, 1e9, 0.0, 0.0); var s := GroundSplit.new(); s.name = "SandSplit"; s.steep_most = 0.8
+	if b.bake_now(root.get_tree(), SandBake.island_rect(near)):
+		s.bake = b; box = b.box
+		for m in SandBake.grounds(root, shader): b.apply(m)
+	root.add_child(s); s.take(root, shader, box, true); s.all_kinds(FirstPicture.rest.bind(root.get_tree()))
+	print("PLACE SAND: %d pieces drawn as sand alone, %d parted from their steep spots, in %.0f ms; its noise baked over %.0f x %.0f m, %.0f MB, in %.0f ms%s" % [s.pieces.size(), s.parted, s.ms, box.z, box.w, b.bytes() / 1048576.0, b.ms, " (kept)" if b.cached else ""])
+	return s
+
 func kind_of(m: ShaderMaterial, k: String) -> ShaderMaterial:
 	if not _kinds.has(m): _kinds[m] = {}
 	if not _kinds[m].has(k):
-		var sh := Shader.new(); sh.code = m.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n" + DEFINES[k])
-		var c := m.duplicate() as ShaderMaterial; c.shader = sh; _kinds[m][k] = c
+		var of := [m.shader, k]
+		if not _shaders.has(of): var sh := Shader.new(); sh.code = m.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n" + DEFINES[k]); _shaders[of] = sh
+		var c := m.duplicate() as ShaderMaterial; c.shader = _shaders[of]; _kinds[m][k] = c
 	return _kinds[m][k]
 
 ## what was set on the material since it was split goes to its smaller programs too
@@ -101,10 +126,19 @@ func pick() -> void:
 		var k := "whole"
 		if ON and cam != null and cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
 			var e := cam.global_position; var ab: AABB = p[2]; var d := e.distance_to(e.clamp(ab.position, ab.end)) - 0.3      # (0.3 m: the way between two picks)
-			k = "far" if d > CLOSE_M and pixel_m(cam, sz.y * vp.scaling_3d_scale, sz.x / sz.y, d) > FP else "near"
-		if k != p[4]: p[4] = k; p[0].set_surface_override_material(p[1], p[3] if k == "whole" else kind_of(p[3], k))
+			k = ("far" if d > CLOSE_M and pixel_m(cam, sz.y * vp.scaling_3d_scale, sz.x / sz.y, d) > FP else "near") + p[5]
+		_wear(p, k)
+
+func _wear(p: Array, k: String) -> void:
+	if k != p[4]: p[4] = k; p[0].set_surface_override_material(p[1], p[3] if k == "whole" else kind_of(p[3], k))
+
+## Every piece in each of its programs once, each time followed by `then` (FirstPicture.rest): so all of them are built while the place loads and none in the middle of a swim
+func all_kinds(then: Callable) -> void:
+	for k in ["near", "far"]:
+		for p in pieces: _wear(p, k + p[5])
+		then.call()
 
 func stats() -> Dictionary:
 	var o := {"whole": 0, "near": 0, "far": 0}
-	for p in pieces: o[p[4]] += 1
+	for p in pieces: o[p[4]] = o.get(p[4], 0) + 1
 	return o

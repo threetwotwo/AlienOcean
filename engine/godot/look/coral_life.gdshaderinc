@@ -109,9 +109,9 @@ vec4 life_bumps(vec3 x) {
 // -> how much fuzz stands here: more on the bumps, less between them
 // sun: the way to the sun, in the eye's frame
 float coral_life_grain(float px, mat3 m, vec3 sun, inout vec3 nrm, inout vec3 alb) {
-	float much = life_form.z * reef_coral_grain * (life_form.x > 0.0 ? 1.0 : life_form.y > 0.0 ? 0.45 : 1.0) * (0.55 + 0.90 * life_noise(life_p / 0.11 + 5.0).x);      // (a plate has ribs of its own: whole, the bumps lay on it like a leopard's coat; and no coral bears them evenly. Steeper than .13 they go black where the light leaves the round: lizard skin)
 	float w1 = 1.0 - smoothstep(0.07, 0.22, px / 0.055), w2 = 1.0 - smoothstep(0.24, 0.50, px / life_grain_m);
-	if (life_form.z <= 0.0 || w2 <= 0.0) return 1.0;
+	if (life_form.z <= 0.0 || w2 <= 0.0) return 1.0;      // (before anything is asked of the noise: a coral past its bumps pays nothing)
+	float much = life_form.z * reef_coral_grain * (life_form.x > 0.0 ? 1.0 : life_form.y > 0.0 ? 0.45 : 1.0) * (0.55 + 0.90 * life_noise(life_p / 0.11 + 5.0).x);      // (a plate has ribs of its own: whole, the bumps lay on it like a leopard's coat; and no coral bears them evenly. Steeper than .13 they go black where the light leaves the round: lizard skin)
 	float slant = smoothstep(0.10, 0.55, abs(nrm.z));      // seen along the skin a bump's slope flips its light: dark scratches in every crease
 	slant *= mix(0.2, 1.0, smoothstep(0.0, 0.5, dot(nrm, sun)));      // where the sun leaves a round body each bump had a black side of its own: a jagged edge of scales round every lump (judges and phone zoom, 27 Dec)
 	vec4 b = life_bumps(life_p / life_grain_m); float k = (b.x - 0.35) * w2 * much, part = 1.0 + 0.15 * k; vec3 g = 0.13 * much * w2 * slant * b.yzw;

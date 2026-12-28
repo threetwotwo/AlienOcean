@@ -1,5 +1,54 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, speed thread): what stands still is drawn as standing still
+- What you will see: the same picture, faster wherever there are corals. Not timed on the Mac yet: its clock had 13 to 25 ms a picture in the very pass this empties (arrival, pink ledge).
+- Cause: Godot takes a material whose vertex() names TIME for a moving thing, whether that line ever runs or not. It works out each corner twice, now and a picture ago, in the depth pass and in a colour pass of its own ("Render Motion Pass"). The corals' and lagoon stones' program carried a sea fan's swaying behind a switch that was off. In a small check in the cloud (a grey ball, one line with TIME in it) both passes took 1.5 to 1.8 times as long.
+- Now the swaying is in the program only where a material joins the water's sway (`WaterSway.join`, `#ifdef SWAYS` in `look/seabed_surface.gdshader`). The garden's swinging fans keep it: they do move.
+- `tests/test_still_programs.gd` (nightly, planted fault): every drawing program with TIME in vertex() must be named there with what it moves. `tests/test_place_speed.gd` PS9 asks the garden itself.
+- The Canyons' sand has the bake and the small programs too (`GroundSplit.lay`, one call for every place). Same picture: `tests/test_place_sand.gd -- --canyons`.
+- The coarse shell sand's grain is on the card once, not once for each sand that wears it (`layered_floor.gd`).
+
+## 0.6.0-dev (28 Dec 2026, speed thread): the garden's sand gets the lagoon's speed-ups
+- What you will see: the same sand, faster. The Mac run of 28 Dec put the calm garden's sand at 5 to 8 of 37 to 40 ms.
+- Cause: the sand's noise baked into a picture (SandBake, 28 Nov) and the smaller programs for plain sand (GroundSplit, 23 Dec) were handed to the lagoon's floor alone. A place built from a picture (ScenePlace: the calm garden and what stands beside it) lays its own sand, and drew it with the one program of the whole ground: 42,700 instructions a pixel on the M1, 22,600 now close by and less further off (`tools/m1_weight`).
+- Now `ScenePlace._cheap_sand` gives both to every sand it lays, and builds all their programs while the place loads. `SandBake.bake_now` bakes without waiting for a picture; `GroundSplit.take(..., outside)` also takes sand beyond the bake. AO_PLACE_SAND=0 = as before.
+- So that it does not happen a fourth time (the lagoon's floor pack lost the bake from PR 501 to 23 Dec, places lost the graphics presets until 25 Dec): `tests/test_place_speed.gd` (nightly, with a planted fault) asks the garden as it stands whether each speed-up is there. `tests/test_place_sand.gd` lays the pictures with and without on each other.
+- A coral past its bumps no longer asks the noise how many it would have (`look/coral_life.gdshaderinc`, found by the garden's coral thread).
+- Before and after are the same picture: .02 to .04 of 255 apart on average, no dot by more than 8, from four places in the garden (`tests/test_place_sand.gd`).
+- The lagoon's small sand programs were built when she first swam up to a piece: 12 at once that the picture waits for, a likely part of the 2 to 3 s freezes of the Mac run (the next run's notes will tell). Now `GameRoot._bake_sand` has them built at the start, one for all pieces of a material (`GroundSplit.all_kinds`; test GS7).
+- `tools/perf_runner/place_time.gd` 0.5.0: `--questions programs` (what the corals' and the sand's own programs cost, piece by piece), "the sand's cut"; `slow_notes.gd` says of each frame over 80 ms what was built in it. mac_session.sh step `garden_programs`.
+
+## 0.6.0-dev (28 Dec 2026, big corals thread): the maps from above draw whole corals again
+- What you will see: nothing by eye. The rock under the lagoon's ledge has its bluer shade back (look check LC1 lagoon_key was 3.7 dE there, limit 3).
+- Cause: since 26 Dec (e57f2683) the maps of the sea floor and of the rock's shade draw lighter copies. The simplifier's error is a mean one: at the 4.7 cm meant for stones, corals were up to 40 cm off and lost a third of their skin, so the light worked out from those maps was wrong.
+- Now: a coral's copy is made at `ShadowCopy.CORAL_ERR` (1.2 cm) and must keep nine tenths of its skin, or the coral is drawn as it is. Stones as before (2.18 to .20 million triangles in the calm garden).
+- Test: SC9 in tests/test_shadow_copy.gd (the old tolerance fails 160 of 168 kinds).
+
+## 0.6.0-dev (28 Dec 2026, fish maker thread): six fish in the film's hand, new eyes
+- What you will see and why: the project's CHANGELOG.md. New here: `core/m31_school/school_species.json` `batfish`, `butterflyfish`, `foxface`; six packs in assets/creatures; tests/test_school.gd holds them to what the other close fish are held to.
+
+## 0.6.0-dev (27 Dec 2026, ships thread): the ship keeps its scars
+- What you will see: where the hull hits rock, the yellow paint breaks off in chips, a pale rim of primer and bare metal under it; where it drags along, long straight scratches stay. Fresh places carry the reef's pale lime, which the sea washes off in some minutes. The glass never gets a mark. In the next place the ship still has them.
+- `core/m09_vessel/ship_scars.gd` keeps only where paint was taken, how much and which way the rock went: a box of points 7 cm apart round the hull, 48 places at most, and the more is gone the less a new knock takes. `look/ship_scars.gdshaderinc` (in painted_shell.gdshader, only where `scar_k` is set) lets the lacquer break along its own grain. How much is gone (alpha of the box) is the degree: `LIGHT` to `CRASH` by the speed of the blow, a scrape's most by its speed, blows at one place add up; the shader goes from soft and fine to torn (`deep`). `kind`, the stuff's own roughness, tells lacquer (primer, then metal) from the dark frame (metal at once) and from rubber and fin (only pale).
+- `vessel_rig.gd` on_skin(): the balls the hull is felt with are rounder than the hull, so the mark goes to what stands out farthest towards the rock there. `VesselRig._lived` carries the scars from place to place; the game has no saved game yet, `told()` / `retold()` are ready for one. AO_SHIP_SCARS=0 turns it off.
+- Cost: a knock .8 ms, handing the box to the picture .5 ms, a tick without a knock 2 us (cloud). Test: test_ship_scars.gd (faults beside, forgets). To look at it: tools/ship_look.gd SCARS=...
+
+## 0.6.0-dev (28 Dec 2026, bubbles thread): the pools under cave roofs in the cave's true light
+- What you will see: under a cave roof the pools of her breath mirror the dark cave and its bright mouth; they were flat grey plates.
+- look/roof_air.gdshader 0.2.0: root = its brightness had been set on a film in which the rock threw no shade (PR 835). Now the picture's own soft colours that way, the water's glow and the sunbeams in it, no gain of 2.2; broad ripples, small pools almost still, a rim that shines on one side only.
+- In a dark place a bubble is lit by place_lit to the power .65: it mirrors the bright mouth as well as the wall beside it.
+## 0.6.0-dev (28 Dec 2026, giant trees thread): the shade gate reads shared skins
+- `tests/test_screen_ao_gate.gd` 0.2.1: the nightly called `giant_coral.gdshader` and `giant_polyps.gdshader` shaders without the shared shade (G1). They have it: both are two lines round `look/giant_coral.gdshaderinc`, which holds their fragment() and calls screen_ao(, and the gate read only the outer file. It now reads the included file that holds the fragment() too, and no other, because the mere definition in `screen_ao.gdshaderinc` would pass for a call. New planted fault "shared", also in `tests/run_cortao.sh`. No shader touched, the trees look as before.
+- Still red in G1, rightly: `look/pack_ring.gdshader` (the girl's thread).
+
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): three tests filed under the levels they test (SB1)
+- `sandboxes/registry.json`: grey_dwell is registered (it had its scene and test, but no line and no `run_grey_dwell.command`), with test_dwell_garden.gd; test_tree_homes.gd and test_shells_place.gd stand under coral_trees. No test and nothing in the game changed. Known: run_grey_dwell.sh still has one red, "D10 calm digger" (the triggerfish, not in the game).
+
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): a pair of Moorish idols in the calm garden
+- `core/m35_lives/couple.gd` 0.1.0: two fish that take turns along a rock face, hang out before the open water, let a calm visitor watch and hide from a rush. A mind of `blockout/blockout_dwell.gd` ("couple"), one more record under "dwell" in `sandboxes/calm_garden/profile.json`.
+- Places: `world_dress/calm_garden_idols.json`, found by `tools/blockout/couple_place.gd` on the drawn skin and from the player's own camera. Run it again when corals or stones on that shoulder move (its head says how).
+- About .07 ms a tick. Tests: `tests/run_grey_idols.sh` (in run_all), numbers in `sandboxes/grey_idols/PASS.md`.
+
 ## 0.6.0-dev (27 Dec 2026, bubbles thread): her air under cave roofs
 - What you will see: under a roof her bubbles no longer stick where they hit and wink out. They slip along the rock, up the slope, and gather in the high places as level silver pools with a liquid edge, rings running over them as more comes in; full pools spill over their lip and go on; at the open end of a roof the air climbs on to the surface. In a cave her breath is silver in the sunbeams; it was black specks.
 - How: RoofAir (adapters/godot/roof_air.gd 0.1.0) looks at the rock every 22 cm of a bubble's way (one or two rays) and lets the shader glide it between (Bubbles.slide, kind 1.25); speeds by Dubois 2016. A pool is one flat sheet at its own level, its outline felt with 32 rays and rounded as the water's skin rounds it; two that meet become one (look/roof_air.gdshader). At most 10 pools, gone within minutes.

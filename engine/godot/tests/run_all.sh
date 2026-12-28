@@ -42,6 +42,8 @@ echo "== M09 small sub: steering against Thalassa's own trace, then a child boar
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd -- --only "below, drifting 0.0" --fault jump >/dev/null 2>&1 && { echo "SUB JUMP PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Sub jump planted fault caught"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_ship_thrift.gd > "$OUT/ship_thrift.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SCRIPT ERROR" "$OUT/ship_thrift.txt"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_ship_thrift.gd -- --fault deaf >/dev/null 2>&1 && { echo "SHIP THRIFT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Ship thrift planted fault caught"
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_ship_scars.gd > "$OUT/ship_scars.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SCRIPT ERROR" "$OUT/ship_scars.txt"
+for f in beside forgets; do "$G" --headless --fixed-fps 60 --path . --script res://tests/test_ship_scars.gd -- --fault $f >/dev/null 2>&1 && { echo "SHIP SCARS PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Ship scars planted fault $f caught"; done
 "$G" --headless --path . --script res://tests/test_sub_model.gd > "$OUT/sub_model.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SKIP" "$OUT/sub_model.txt"
 if [ -f assets/vessel/small_sub_0.glb ]; then for f in door hands sofa; do "$G" --headless --path . --script res://tests/test_sub_model.gd -- --fault $f >/dev/null 2>&1 && { echo "SUB MODEL PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Sub model planted fault $f caught"; done; fi
 "$G" --headless --path . --script res://tests/test_ship_body.gd > "$OUT/ship_body.txt" 2>&1 || rc=1; grep -E "PASS|FAIL|SKIP" "$OUT/ship_body.txt"
@@ -415,6 +417,8 @@ echo "== Crab and shrimps: their steps, and those that live in a level (half a m
 OUT="$OUT" bash tests/run_shells.sh || rc=1
 echo "== The harlequin pair under the leaning trees: its day, a calm and a rushing visitor (a minute)"
 bash tests/run_tree_shrimps.sh > "$OUT/tree_shrimps.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/tree_shrimps.txt"
+echo "== The Moorish idol pair in the calm garden: its day, a calm and a rushing visitor (two minutes)"
+bash tests/run_grey_idols.sh > "$OUT/grey_idols.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/grey_idols.txt"
 echo "== Quit without crashing (lambda lint here; the real quit needs a window: GODOT=... tests/run_quit.sh)"
 GODOT= bash tests/run_quit.sh || rc=1
 if [ -n "${HUNG:-}" ] && [ -s "$HUNG" ]; then echo "FAIL hung tests (each stopped after ${AO_TEST_TIMEOUT:-1500} s):"; sed 's/^/  /' "$HUNG" | sort -u; rc=1; fi
