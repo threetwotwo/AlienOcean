@@ -10,7 +10,7 @@ const Aboard := preload("res://core/m09_vessel/aboard.gd")
 const Sub := preload("res://core/m09_vessel/submersible.gd")
 const Mind := preload("res://core/m09_vessel/ship_mind.gd")
 const Comes := preload("res://core/m09_vessel/ship_comes.gd")
-const Moves := preload("res://core/m09_vessel/ship_body.gd")
+const Moves := preload("res://core/m09_vessel/ship_body.gd"); const Lamps := preload("res://core/m09_vessel/ship_lamps.gd")
 const Dock := preload("res://adapters/godot/atlas_dock_rig.gd")      # what holds Atlas on the lid: a turning ring, two rails, two arms (companions thread)
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const RECORD := "res://core/m09_vessel/small_sub.json"
@@ -397,33 +397,55 @@ func hang(mesh: Mesh, skin: Material = null, hole := Vector3.ZERO, grams := 20.0
 	var o := MeshInstance3D.new(); o.mesh = mesh; o.material_override = skin; o.position = Vector3.DOWN * BEAD - hole; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.visibility_range_end = NEAR; _found.add_child(o)
 	return true
 
-## the soft cone each lamp draws in the water: it hangs on the light and turns with it
-var _beam := ShaderMaterial.new()
-const BEAM := 6.5; const BEAM_WIDE := 0.24      # m long; how fast it widens, as a share of the way
-func _cone() -> ArrayMesh:
-	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var rows := [0.0, 0.03, 0.12, 0.3, 0.6, 1.0]; var n := 24
-	for r: float in rows:
-		for i in n + 1: var a := TAU * i / n; var w := 0.085 + BEAM_WIDE * BEAM * r; s.set_uv(Vector2(float(i) / n, r)); s.set_normal(Vector3(cos(a), sin(a), BEAM_WIDE).normalized()); s.add_vertex(Vector3(cos(a) * w, sin(a) * w, -BEAM * r))
-	for r in rows.size() - 1:
-		for i in n: var k := r * (n + 1) + i; for q in [k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1]: s.add_index(q)
+## The two lamps (core/m09_vessel/ship_lamps.gd): each a bright core in a soft round of warmer light, the glow they draw in the water, and the specks that cross them.
+var optics = Lamps.new(); var _rims: Array[SpotLight3D] = []; var _beam := ShaderMaterial.new(); var _specks: MultiMeshInstance3D; var _ahead := 12.0; var _ahead_t := 0.0
+const CORE_K := 0.72; const RIM_K := 0.42      # of LAMP_SEEN: the core at its widest, and the light round it
+const SPECKS := 420
+func _cone() -> ArrayMesh:      # radius 1, length 1, its end closed; look/ship_beam.gdshader gives it its size
+	var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 20
+	for r: float in [0.0, 1.0]:
+		for i in n + 1: var a := TAU * i / n; s.add_vertex(Vector3(cos(a), sin(a), -r))
+	s.add_vertex(Vector3(0, 0, -1.0))
+	for i in n: for q in [i, i + 1, i + n + 1, i + 1, i + n + 2, i + n + 1, i + n + 1, i + n + 2, 2 * n + 2]: s.add_index(q)
 	return s.commit()
+func _make_specks() -> void:
+	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = QuadMesh.new(); m.instance_count = SPECKS; var g := RandomNumberGenerator.new(); g.seed = 9
+	for i in SPECKS: m.set_instance_transform(i, Transform3D.IDENTITY); m.set_instance_custom_data(i, Color(g.randf(), g.randf(), g.randf(), g.randf()))
+	_specks = MultiMeshInstance3D.new(); _specks.multimesh = m; _specks.top_level = true; _specks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _specks.custom_aabb = AABB(Vector3.ONE * -7.0, Vector3.ONE * 14.0)
+	var sm := ShaderMaterial.new(); sm.shader = load("res://look/lamp_specks.gdshader"); sm.render_priority = 3; _specks.material_override = sm; _specks.visible = false; add_child(_specks)
+## ten times a second, while they shine: how far away is what they shine at?
+func _look_ahead(dt: float) -> void:
+	_ahead_t -= dt
+	if _ahead_t > 0.0: return
+	_ahead_t = 0.1; var f := frame(); var from := f * Vector3(0, float(rec.lamps[0][1]), float(rec.lamps[0][2]) - 0.6); var way := f.basis * (Basis.from_euler(Vector3(moves.lamp, moves.pan, 0)) * Vector3.FORWARD); var h: Dictionary = _wq.ray(from, from + way * 30.0)
+	_ahead = from.distance_to(h.position) if not h.is_empty() else 30.0
 
 var _shone := []      # what its lights were last set by
 ## how dark it is round the ship, 0 the sunlit shallows, 1 dusk, night, the deep or under rock. ex: the picture's exposure (by day under .0003, from dusk over .01), deep: m under the surface, sky: how much open sky stands over her (sky_share.gd, only in places with a roof)
 static func gloom(ex: float, deep: float, sky := 1.0) -> float: return maxf(maxf(smoothstep(-3.4, -2.1, log(maxf(ex, 1e-12)) / log(10.0)), smoothstep(15.0, 45.0, deep)), 1.0 - smoothstep(0.15, 0.6, sky))
 func _shine() -> void:
-	var ex := maxf(WorldRoot.live_exposure, 1e-12); var dark := gloom(ex, -global_position.y, game.sky_share.seen if game != null and game.sky_share != null else 1.0); var by := [_lit, ex, moves.lamp, moves.pan, _cam_w, _eyes_w, global_position.y, dark, watch, _high]; var same := thrift and _shone.size() == by.size()
+	var ex := maxf(WorldRoot.live_exposure, 1e-12); var dark := gloom(ex, -global_position.y, game.sky_share.seen if game != null and game.sky_share != null else 1.0); var by := [_lit, ex, moves.lamp, moves.pan, _cam_w, _eyes_w, global_position.y, dark, watch, _high, optics.heat, optics.focus, optics.toe]; var same := thrift and _shone.size() == by.size()
 	if same: for i in by.size(): same = same and absf(by[i] - _shone[i]) <= (absf(ex) * 0.002 if i == 1 else 0.0005)
 	if same: return
 	_shone = by
 	if mats.has("glass"): ((mats.glass as ShaderMaterial).next_pass as ShaderMaterial).set_shader_parameter("made", 0.55 * lerpf(1.0, 0.35, dark) * lerpf(1.0, 0.4, watch))      # from her seat the joint of the ball's halves is all but gone by day; before a dark sea the same light would draw a pale bow through the middle of her view
-	if mats.has("lamp"): (mats.lamp as ShaderMaterial).set_shader_parameter("lit", _lit); _beam.set_shader_parameter("lit", _lit)
+	if mats.has("lamp"): for q in [["lit", _lit], ["heat", optics.heat], ["focus", optics.focus]]: (mats.lamp as ShaderMaterial).set_shader_parameter(q[0], q[1])
 	var used := maxf(_lit, watch) * smoothstep(0.0, 1.0, _cam_w)      # her eye is used to the ship's lamps while she sits in it, and the quiet watch's low warm light keeps its colour
 	if game != null and game.world_root != null and (used > 0.0 or _used > 0.0): game.world_root.lamp_eye = used
 	_used = used
 	# the cabin's two small lights are for dusk, night and the deep: by day they would tint her face
 	if _dash != null: _cabin.visible = _lit > 0.0 or watch > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim + EMBER_BACK * watch * (1.0 - 0.8 * _eyes_w) / ex; _cabin.light_color = Color(1.0, 0.60, 0.20).lerp(EMBER, watch); _dash.light_intensity_lumens = DASH_SEEN * dim + EMBER_SEEN * watch / ex; _dash.light_color = Color(0.90, 1.0, 0.94).lerp(EMBER, watch); _dash.omni_range = lerpf(1.2, 1.7, watch); _dash.omni_attenuation = lerpf(1.0, 0.35, watch); _dash.position = DASH_AT.lerp(EMBER_AT, watch)
-	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * ease_lamps(_high) * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var i := _lamps.find(l); var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); l.position = ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); l.rotation = Vector3(moves.lamp, moves.pan, 0)
+	var most: float = LAMP_SEEN * ease_lamps(_high) * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var core: Color = optics.core_colour(); var ways := []; var ats := []; var deg: float = optics.core_deg()
+	for i in _lamps.size():
+		var l := _lamps[i]; var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); var at := ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); var to := Vector3(moves.lamp, moves.pan + optics.toe * signf(ax.x), 0)
+		for q: SpotLight3D in [l, _rims[i]]: q.visible = _lit > 0.0; q.position = at; q.rotation = to
+		l.light_color = core; l.spot_angle = deg; l.light_intensity_lumens = most * CORE_K * optics.core_k(); _rims[i].light_color = optics.rim_colour(); _rims[i].light_intensity_lumens = most * RIM_K
+		var g := body.global_transform * Transform3D(Basis.from_euler(to), at); ats.append(g.origin); ways.append(-g.basis.z.normalized())
+	var shown := _lit * maxf(dark, 0.10); var c := core.srgb_to_linear(); var t := tan(deg_to_rad(deg)); _specks.visible = shown > 0.02 and _cam_w > 0.0
+	for q in [["lit", shown], ["colour", Vector3(c.r, c.g, c.b)], ["core", t]]: _beam.set_shader_parameter(q[0], q[1]); (_specks.material_override as ShaderMaterial).set_shader_parameter(q[0], q[1])
+	if _specks.visible:
+		var mid := frame() * Vector3(0, -0.2, -5.6); _specks.global_position = mid
+		for q in [["lamp_a", ats[0]], ["lamp_b", ats[1]], ["way_a", ways[0]], ["way_b", ways[1]], ["middle", mid]]: (_specks.material_override as ShaderMaterial).set_shader_parameter(q[0], q[1])
 
 func lights() -> bool: lamps_on = not lamps_on; return lamps_on
 
@@ -468,7 +490,9 @@ func _feel(dt: float) -> void:
 	mind.step(dt, {"frame": frame(), "her": sw.pos, "her_vel": sw.vel, "aboard": in_it, "boarding": a.kind == "aboard" and a.aboard.vessel == self and a.phase != "seated", "aim": Vector2(wrapf(sub.aim_yaw - sub.yaw, -PI, PI), sub.aim_pitch - sub.pitch),
 		"run": 1.0 - sub.boost / 100.0, "close": near, "hurt": sub.last_impact if sub.bumped else 0.0, "balk": _balks, "atlas": atlas.mind.get("sees") if is_instance_valid(atlas) else null, "guest": 0 if not calls or not in_it else 2 if _perch() == "sits" else 1, "called": 0 if not comes.on() or _wakes > 0.0 else 2 if comes.state == "comes" else 1})
 	if not in_it and a.kind != "aboard": calls = false      # she has left: nobody calls any more
-	_watch(dt); _switch = move_toward(_switch, 1.0 if lamps_on and not sub.silent else 0.0, dt / (0.9 if sub.silent else 0.4)); _lit = mind.lamps * _switch; if _lit > 0.0: _high += (minf(room_below(), 60.0) - _high) * (1.0 - exp(-4.0 * dt))
+	_watch(dt); _switch = move_toward(_switch, 1.0 if lamps_on and not sub.silent else 0.0, dt / (0.9 if sub.silent else 0.4))
+	if _lit > 0.0: _look_ahead(dt)
+	optics.step(dt, 1.0 if lamps_on and not sub.silent else 0.0, _ahead); _lit = mind.lamps * optics.light(); if _lit > 0.0: _high += (minf(room_below(), 60.0) - _high) * (1.0 - exp(-4.0 * dt))
 	_shine()
 	if not mats.has("pulse"): return
 	(mats.pulse as ShaderMaterial).set_shader_parameter("glow", 2.6 * mind.beat); (mats.way as ShaderMaterial).set_shader_parameter("lamp_k", 0.8 * mind.door); (mats.shell as ShaderMaterial).set_shader_parameter("lamp_k", 0.15 + 0.85 * _lit)
@@ -631,11 +655,13 @@ func _draw_model() -> bool:
 	(mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("face_of", Projection(SubCockpit.lies(rec.screens, 0).affine_inverse())); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
 	for q in rec.lamps:
 		# the lens spreads its light evenly over the sand from 2 m to 20 m, as a car's headlamp does (spot_attenuation below 0); a bare lamp leaves the sand below plain white and the way ahead black
-		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.light_color = Color(1.0, 0.93, 0.78); l.spot_range = 30.0; l.spot_attenuation = -1.0; l.spot_angle = 34.0; l.spot_angle_attenuation = 1.4; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
+		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.spot_range = 30.0; l.spot_attenuation = -1.0; l.spot_angle = Lamps.WIDE; l.spot_angle_attenuation = 0.9; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
+		var o := l.duplicate() as SpotLight3D; o.spot_angle = Lamps.SPILL; o.spot_angle_attenuation = 1.3; o.light_specular = 0.0; body.add_child(o); _rims.append(o)
 	var glow := func(at: Vector3, c: Color, far: float) -> OmniLight3D: var l := OmniLight3D.new(); l.position = at; l.light_color = c; l.omni_range = far; l.omni_attenuation = 1.2; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 40.0; l.distance_fade_length = 15.0; return l
 	_cabin = glow.call(Vector3(0, 0.93, 0.50), Color(1.0, 0.60, 0.20), 2.6); body.add_child(_cabin)
 	_beam.shader = load("res://look/ship_beam.gdshader"); _beam.render_priority = 3; var cone := _cone()
-	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; l.add_child(c)
+	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; c.custom_aabb = AABB(Vector3(-11, -11, -13.5), Vector3(22, 22, 14)); l.add_child(c)
+	_make_specks()
 	var box := {}      # the three weights of a part share the near one's box: their turns go by the distance to its middle, and with boxes of their own there were distances where none was drawn
 	for lod in 3:
 		var n: Node3D = first if lod == 0 else _scene(lod)
