@@ -8,6 +8,22 @@
 - test_place_speed.gd asks every place for both (PS10). test_still_programs.gd reads #ifdef as the program does.
 - Budget for new work in the garden (an estimate until the Mac test): plans/perf/BUDGET_GARDEN.md.
 
+## 0.6.0-dev (28 Dec 2026, bubbles thread): air that sticks to her when she comes back into the water
+- What you will see: whatever of her was out of the water takes small silver beads down with it. They creep up her hair and suit and join; one grown too big in her hair swells and bursts, its skin in rags and droplets flying off, one at a time; others let go and rise, the last small ones soak away. All gone in about two seconds.
+- New `adapters/godot/held_air.gd` 0.3.0 (Bubbles ticks it; `AO_HELD_AIR=0` = off): no bead has a time of its own, only a hold that fades against its lift and the stream past it. Kind 1.4 in `look/bubble.gdshader`, `tests/test_held_air.gd` (H1 to H6, three planted faults) in `tests/run_bubbles.sh`, `DIVE=1 LEAP=1` in `tools/bubble_girl.gd`.
+## 0.6.0-dev (28 Dec 2026, ships thread): a bigger glass ball that hugs its frame
+- What you will see: the ball is 2.52 m across (it was 2.41) and fills the yellow arch; the dark gap round it is gone, a thin rubber lip lies on the glass along both rims. More room in it, the same ship around it.
+- Root: ball and frame are drawn from the same few numbers in `tools/small_sub/chassis.py`: R (ball), AIR (to the lips it turns in), NEAR (so much further the covers); 30 and 56 mm became 14 and 22. What had to follow: the ball's three wheels 68 mm (80), Atlas's dock 2 cm up and 2.5 back (`dish`), water tanks 2 cm out, gills 4 cm back (the shoulder had become too thin there), sofa and sill 4.5 % wider (`cabin.py` WIDE), glass 10 cm, so still 200 m.
+- What rides on the ball (door ring, hinge, bolts) is sunk flush now, it stood 15 mm out and would have caught in the closer frame; test_sub_model SM11 holds it to 10 mm.
+- The deeper sill hid the way ahead in the steepest dive (SM10): before her it now falls away towards the glass.
+- The lip is looked for on the ball (`chassis.py` lip()): from the middle of each opening outward to the covers' edge, so it follows whatever the forms do. The dark lining of the arch keeps inside the same edge.
+- The painter hung for ever on a splinter of a triangle that lies flat as a line (Blender packs such a sheet without end): splinters under a hundredth of a square millimetre are dropped before (`paint.py` bake()).
+- `vessel_rig.gd` WINDOW is the one number the game keeps for the ball. `tools/ship_look.gd` view rim = where the glass meets the arch. Models assets/vessel/r14.
+
+## 0.6.0-dev (28 Dec 2026, ships thread): by day the ship's lamps only glow
+- What you will see: when the parked ship turns its lamps to her by day, the sand and the corals round her keep their colours and the net of light. (Found by the garden's picture thread; they went flat white.)
+- Root: the lamps' strength was divided by the picture's exposure, so they shone as strong against the noon sun as against the night. A lamp has one strength; `vessel_rig.gd` gloom() says how dark it is round the ship (hour, depth, a roof of rock) and LAMP_DAY leaves a fiftieth in the sunlit shallows: 9 % of the sun on the sand at most. At dusk, by night, from 45 m down and in caves nothing changed. Guarded by test_sub_model SM13 (fault noon).
+
 ## 0.6.0-dev (28 Dec 2026, speed thread): what stands still is drawn as standing still
 - What you will see: the same picture, faster wherever there are corals. Not timed on the Mac yet: its clock had 13 to 25 ms a picture in the very pass this empties (arrival, pink ledge).
 - Cause: Godot takes a material whose vertex() names TIME for a moving thing, whether that line ever runs or not. It works out each corner twice, now and a picture ago, in the depth pass and in a colour pass of its own ("Render Motion Pass"). The corals' and lagoon stones' program carried a sea fan's swaying behind a switch that was off. In a small check in the cloud (a grey ball, one line with TIME in it) both passes took 1.5 to 1.8 times as long.
