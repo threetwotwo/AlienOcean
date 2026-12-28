@@ -92,21 +92,22 @@ def move_mouth(R, R0, corner, up, lip_up=None, fall=FALL, front=0.0):
     The line's front is the frame's own origin (top of this file), or `front` over it. Carried by the new outline instead (reseat), a sergeant major's slid 0.018 of the length down to the living snout's
     very underside: a square upper lip over a pointed lower one (24 Dec)."""
     m = R['mouth']; m0 = np.array([p[:2] for p in R0['mouth']['seam']], float); x0, y0 = m['seam'][-1][:2]; tip = m['seam'][0]; x1, y1 = up([corner])[0]; ty = up([[0, front]])[0][1]; dt = ty - tip[1]; J = float(R['skeleton']['jawJoint'][0]); SL = float(R['outline']['end'])
-    if not tip[0] < x1 < 0.9 * J: raise ValueError(f'mouth.corner {corner}: the lips would end at {x1}, not between the tip and the jaw joint at {J}')
-    w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((J - x) / (J - x0), 0, 1)); S0 = lambda x: np.interp(x, m0[:, 0], m0[:, 1]); S1 = lambda x: ty + (y1 - ty) * np.clip((x - tip[0]) / (x1 - tip[0]), 0, 1.5) ** fall
+    long_ = J <= x0; far = 1.3 * x0 if long_ else J      # a long mouth ends behind its joint (sweeper, flashlight fish): the way back to rest is measured from its own corner, and the bones that hang on the joint stay on it
+    if not tip[0] < x1 < (1.02 * x0 if long_ else 0.9 * J): raise ValueError(f'mouth.corner {corner}: the lips would end at {x1}, not between the tip and the jaw joint at {J}')
+    w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((far - x) / (far - x0), 0, 1)); S0 = lambda x: np.interp(x, m0[:, 0], m0[:, 1]); S1 = lambda x: ty + (y1 - ty) * np.clip((x - tip[0]) / (x1 - tip[0]), 0, 1.5) ** fall
     th = [v * SL for v in lip_up] if lip_up else R['lips']['thick']['up']; U = lambda x: float(np.interp(x, [tip[0], x1], th)); move = lambda x: x + (x1 - x0) * w(x)
     def go(p): return [r2(move(p[0])), round(float(p[1] + dt * (1 - np.clip(p[0] / x0, 0, 1)) + (y1 - y0) * w(p[0]) ** 2), 3)] + list(p[2:])
-    def line(P, P0, over):
+    def line(P, P0, over, hung=False):
         """over: how far up the lip an upper line runs (None: a line of the lower jaw)"""
         bad = over is not None and any(p[1] < S0(p[0]) for p in P0 if p[0] <= m0[-1, 0]); out = []
         for p, q in zip(P, P0):
-            x = move(p[0]); k = 1.0 if p[0] <= x0 else w(p[0]) ** 2; d = over * U(x) if bad else q[1] - S0(q[0]); out.append([r2(x), round(float(k * (S1(x) + d) + (1 - k) * p[1]), 3)] + list(p[2:]))
+            x = p[0] if hung else move(p[0]); k = 1.0 if p[0] <= x0 else w(p[0]) ** 2; d = over * U(x) if bad else q[1] - S0(q[0]); out.append([r2(x), round(float(k * (S1(x) + d) + (1 - k) * p[1]), 3)] + list(p[2:]))
         return out
     t = np.linspace(0, 1, len(m['seam'])); m['seam'] = [[r2(tip[0] + (x1 - tip[0]) * a), round(float(ty + (y1 - ty) * a ** fall), 3)] for a in t]; m['rictus'] = m['seam'][-1][0]
     if m.get('corner'): m['corner'] = go(m['corner'])
     for part, was, keys in ((R['jaw'], R0['jaw'], dict(maxilla=0.75, premax=0.5, dentary=None, articular=None, mandibleLow=None, innerTop=None)), (R.get('lips') or {}, R0.get('lips') or {}, dict(upEdge=1.0))):
         for k, over in keys.items():
-            if part.get(k): part[k] = line(part[k], was[k], over)
+            if part.get(k): part[k] = line(part[k], was[k], over, long_ and k in ('articular', 'mandibleLow', 'innerTop'))
 
 
 def marks_with_eye(R, x0, h0, x1, h1, front=0.02, rear=0.26):

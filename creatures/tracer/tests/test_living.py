@@ -136,3 +136,13 @@ def test_the_gill_opening_ends_where_the_throat_holds_it():
     R0 = living.apply(D, dict(LV, fins={}))['record']; SL = R0['outline']['end']; I0 = R0['skeleton']['gills']['interopercle']; at = round(max(p[0] for p in I0) / SL - 0.03, 4)
     I = living.apply(D, dict(LV, fins={}, cover=dict(apex=at)))['record']['skeleton']['gills']['interopercle']; x = [p[0] for p in I]
     assert abs(min(x) / SL - at) < 1e-3 and abs(max(x) - max(p[0] for p in I0)) < 0.02 and [p[1:] for p in I] == [p[1:] for p in I0]
+
+
+def test_a_long_mouth_keeps_its_joint_and_a_light_organ_goes_with_the_eye():
+    # (28 Dec, glassy sweeper: its mouth ends behind the jaw's joint. Moved forward, the bones of the joint shrank with it and hung in the air before it; flashlight fish: its lamp stayed where the old eye had been)
+    P = json.load(open(os.path.join(os.path.dirname(__file__), '../../maker/records/parapriacanthus_ransonneti.json'))); L = json.load(open(os.path.join(LIV, 'sweeper.json')))
+    R0, R = P['record'], living.apply(P, L)['record']; J = R['skeleton']['jawJoint'][0]; assert J < R0['mouth']['seam'][-1][0]
+    assert abs(R['jaw']['articular'][-1][0] - J) < 0.02 and abs(R['mouth']['seam'][-1][0] / R['outline']['end'] - L['mouth']['corner'][0]) < 1e-3
+    e = R['skeleton']['eye']; s = np.array(R['mouth']['seam']); assert np.hypot(s[:, 0] - e['u'], s[:, 1] - e['y']).min() > e['R']      # the lips do not run into the eye
+    P = json.load(open(os.path.join(os.path.dirname(__file__), '../../maker/records/anomalops_katoptron.json'))); L = json.load(open(os.path.join(LIV, 'flashlightfish.json')))
+    R = living.apply(P, L)['record']; e = R['skeleton']['eye']; o = np.array(R['light_organ']['outline']); assert len(o) == len(L['organ']) and np.hypot(o[:, 0] - e['u'], o[:, 1] - e['y']).min() > e['R']
