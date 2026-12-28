@@ -78,6 +78,16 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 - `ground` (record) lowers the whole body onto its legs. `tail.rings`: `corner`, `point`, `step` = tail plates with edges that overlap and pointed lower flaps.
 - A picture on the grey stage shows less than half of what one sees in the lagoon: choose the last version there.
 
+## Fans that are baskets (1.1, the porcelain crab)
+- `nets.pieces` = the five pieces of a fan arm: `r` (half widths from root to end), `flat`, `lobe` [where, how long, how far] = the round flap on the outer edge, `arch` = how far a piece bows out. Pieces that are pinched at both ends read as a string of beads: let them overlap (`over`) and keep the ends as thick as three quarters of the middle.
+- `nets.fans`: every fan stands on ONE piece (`piece`, `span`) and opens `[from, parting, to]` in degrees. All hairs out of one point look like a broom; along the edge of the piece they look alive. `comb`, `bow` = away from the parting, `hollow` = the basket, `curl` = how far a hair has turned at its end (95 degrees). A flat fan is a board from the side.
+- Judges want the shell free of hairs: no fan on the lowest pieces, the arms wide apart.
+- Hairs: gold only where they stand, silver on the way, half clear at the tip. In fish/shell_hair.gdshader a hair is a ribbon that turns to the eye, and its alpha stays under .98: at 1 it writes a depth, and a grey ring stands round the root of the fan.
+- `hull.orbit` [how deep, how far the brow stands out] and `hull.beak` [how far, how broad, how high]: an eye that lies in a notch under a brow, with a point between the eyes. An eye on the rim is a glass bead.
+- A white face behind white arms is a heap of lumps: the plates of the mouth are amber and lie further back.
+- Claws: `keel` [where, how broad, how much] and `edge` .86 make a plate with a ridge; `edge` .62 is a boxing glove. No claw lower than .1 over the ground, or the shade on the ground cuts a grey band across it.
+- Dark spots lose their gloss (alpha .007 in the coat, which is seen as .08), or they look faded wherever the light falls on them.
+
 ## A new species, in this order
 1. One sharp photograph from the side (a crab: from the front, and one from above). Read the outline in its pixels into a record.
 2. `--shape`, then `clay.py --over`: lay the grey body over the photograph and move the record until the outlines meet. No coat before that.
