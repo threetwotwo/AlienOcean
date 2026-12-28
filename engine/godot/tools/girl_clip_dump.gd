@@ -71,7 +71,7 @@ const FLAIL := [["down", [0.2, -1, 0.05], [0.1, -1, 0.2]], ["out", [1, 0, 0], [1
 const EACH := 1.6; const FAR_ROUND := 1.7
 static func _way(a: Array, sd: float) -> Vector3: return Vector3(a[0] * sd, a[1], -a[2]).normalized()
 static func _frame(u: Vector3, v: Vector3) -> Basis: var h := u.cross(v).normalized(); return Basis(u, h, u.cross(h))
-func _flail(g, s: float) -> Dictionary:
+static func _flail(g, s: float) -> Dictionary:
 	var p := {}; for b in g.BONES: p[b] = Transform3D(Basis(), Vector3(0, -6, 0)) * (g.rest[b] as Transform3D)
 	for q: String in ["l", "r"]:
 		var sd := -1.0 if q == "l" else 1.0; var i := mini(int(s / EACH), FLAIL.size() - 2); var k := smoothstep(0.62, 1.0, s / EACH - i); var u := _way(FLAIL[i][1], sd).slerp(_way(FLAIL[i + 1][1], sd), k); var v := _way(FLAIL[i][2], sd).slerp(_way(FLAIL[i + 1][2], sd), k)
