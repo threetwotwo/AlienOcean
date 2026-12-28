@@ -974,7 +974,7 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		"breathInflection": breath_inflection, "exertion": exertion,
 		# hooks (bubbles, sounds): exhaleStart / inhaleStart are true on the step the phase crosses; exhaleCount only grows
 		"exhaleStart": _exhale_start, "inhaleStart": _inhale_start, "exhaleCount": exhale_count,
-		"beatN": _beat_n, "beatErr": _beat_err, "beatW": _beat_w, "breathCatch": catch_t,
+		"beatN": _beat_n, "beatErr": _beat_err, "beatW": _beat_w, "breathCatch": catch_t, "breathSigh": _deep_n == breath_cycle_count and _deep > 1.3,
 		"breathLockN": _lock_n, "breathLockW": _lock_w, "focusStartKind": focus_start_kind,
 		"gazeDirWorld": gaze_dir_world, "gazeBlend": gaze_blend,
 		"gazeGoalWorld": eye_goal, "gazeGoalPos": eye_goal_pos,     # (head upgrade) the eyes' goal

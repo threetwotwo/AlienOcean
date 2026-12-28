@@ -806,6 +806,7 @@ func _feel_motor(pose: Dictionary, s) -> void:
 	s.feel_body(_breath_wave(), palms, _limb_recoil(pose, palms, s), sc, {"swept": _fl_swept, "dt": _hd_dt, "pending": pend})
 	_fl_swept = 0.0
 	if people_swim and stroke_drives: s.feel_stroke(ps_w, _as_u, _as_rate); s.feet_share = FootWater.SHARE if feet_work else 0.0; s.jets = jets_push; s.heft = turn_heft; s.feel_turn(scull.alone(), scull.push); s.ways = ways_on; s.feel_way(ways.w, ways.push / maxf(ways.w, 0.01))
+	if people_swim and feet_work and rest_sinks: s.rest_kicks = true; s.feel_rest(float(foot_water.mix[3]) * float(foot_water.work) if foot_water.work > 0.0 else 0.0, foot_water.push / FootWater.EVEN)
 
 ## (living hover) her limbs' momentum against her trunk changed since the last frame (m/s, as a share of her whole
 ## body's: segment mass shares, Dempster), for the motor's recoil (m02 feel_body): a limb swung one way moves the trunk
@@ -3268,6 +3269,7 @@ var foot_water = FootWater.new()                    # (28 Dec) ... and her feet:
 const HipLead := preload("res://core/m04_body/hip_lead.gd")
 var hip_lead = HipLead.new()                        # (28 Dec) ... her hips go with her legs, her shoulders with her arms, and answer each other (AO_GIRL_HIPS=0: without)
 var hips_work := OS.get_environment("AO_GIRL_HIPS") != "0"
+var rest_sinks := OS.get_environment("AO_GIRL_SINKS") != "0"      # (28 Dec) at rest she slowly sinks and her small kicks bring her up again (m02 feel_rest); 0: without
 var feet_work := OS.get_environment("AO_GIRL_FEET_WORK") != "0"
 const SmallMoments := preload("res://core/m04_body/small_moments.gd")
 var moments = SmallMoments.new()                    # (28 Dec, "Add life to her") at rest she looks at her hand, swings a leg, looks for the light, over her shoulder, stretches, sighs (AO_GIRL_MOMENTS=0: without)
@@ -3287,6 +3289,23 @@ func _moment(s, ctx: Dictionary, right: Vector3, ahead: Vector3, dt: float) -> v
 	if lk.has("hand") and _moment_hand.has(lk.hand): brain.own.pos = _moment_hand[lk.hand]
 	elif lk.has("yaw"): var y: float = lk.yaw; var p: float = lk.pitch; brain.own.dir = ((ahead * cos(y) + right * sin(y)) * cos(p) + Vector3.UP * sin(p)).normalized()
 var _moment_hand := {}
+const BreathBody := preload("res://core/m04_body/breath_body.gd")
+var breath_body = BreathBody.new()                  # (28 Dec, "I am not seeing the torso/chest/belly/shoulder? Move with breath") her breath in her outline: hips, ribs, shoulders, elbows, head, one after another
+const TIP_LETS := 0.15                              # s
+var _tip_share := 1.0
+const BREATH_IN := Vector4(1.0, 0.55, 0.42, 0.40)   # how much of it is seen: hanging still, stroking, on the ground, in a seat, a bunk or on a creature's back
+const BREATH_HAND := Vector2(0.65, 0.10)            # how much of a hand stays on the water while her shoulders rise: hanging still, stroking
+const BREATH_PALM := 0.75                           # so much less of it while a palm lies on something: her weight is on her arms
+func _breath_shows(skel: Dictionary, pose: Dictionary, s, swims: float, gw: float, dt: float) -> void:
+	if not _beats() or not brain_out.has("breathPhase"): return
+	var still := clampf(float(foot_water.mix[3]) * float(foot_water.work), 0.0, 1.0) * swims; var land := smoothstep(0.3, 1.0, gw); var mode := String(pose.get("mode", "swim")); var on := lerpf(lerpf(BREATH_IN.y, BREATH_IN.x, still), BREATH_IN.z, land)
+	if scull.on: on *= 1.0 - 0.6 * clampf(float(scull.w), 0.0, 1.0)      # (bringing herself round her hands need her shoulders)
+	var other := mode.begins_with("rest_") or mode.begins_with("ride") or mode == "aboard"; var arms := {}; var most := 0.0
+	if other: on = BREATH_IN.w
+	for k: String in ["L", "R"]:
+		var held: float = float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0; most = maxf(most, held)
+		arms[k] = [1.0 if other else maxf(smoothstep(0.0, 0.5, held), lerpf(BREATH_HAND.y, BREATH_HAND.x, still) * (1.0 - land)), other or held > 0.02, 0.0 if other else lerpf(0.3, 1.0, maxf(still, land)) * (1.0 - smoothstep(0.0, 0.5, held))]
+	breath_body.step(skel, float(brain_out.breathPhase), clampf(1.0 + (float(brain_out.get("breathAmp", 1.0)) - 1.0) * 2.4, 0.6, 2.3), on * (1.0 - BREATH_PALM * smoothstep(0.0, 0.6, most)), arms, float(s.vel.y) * still, land, dt)
 var _led := 0.0                                      # 0..1 how far the seen stroke leads the old arm clock
 const HAND_SWEEP := 0.5                             # (Gary 28 Dec: "More movement first") in place her hands sweep so much wider than the mitts' float, but not where they feel for the sand
 var _hw_deep := 1.0
@@ -3314,10 +3333,13 @@ func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) ->
 	hand_water.step(skel, scull, ways, {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}, _hold, free, clear, get_floor, dt); pose["work"] = hand_water.fingers
 	if feet_work:
 		var rests: float = maxf(float(reflex.hands.L.w), float(reflex.hands.R.w)) if reflex != null and _reflex_on() else 0.0
-		foot_water.step(skel, scull, ways, {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}, maxf(float(_hold.get("L", 0.0)), float(_hold.get("R", 0.0))), float(hand_water.tilt.get("L", 0.0)), swims * (1.0 - smoothstep(0.1, 0.7, rests)), get_floor, dt)
+		var sw := {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}
+		if s.rest_kicks: sw["sag"] = s.rest_sag; sw["climbs"] = float(s.vel.y)
+		foot_water.step(skel, scull, ways, sw, maxf(float(_hold.get("L", 0.0)), float(_hold.get("R", 0.0))), float(hand_water.tilt.get("L", 0.0)), swims * (1.0 - smoothstep(0.1, 0.7, rests)), get_floor, dt)
 		if hips_work: hip_lead.step(skel, foot_water.mix, float(_as_n % 2) + _as_u, foot_water.amp, foot_water.work, dt)
 	if gw > 0.5 and moments.kind != "": moments.stand(skel)
 	moments.lay(skel, hand_water.fingers)
+	_breath_shows(skel, pose, s, swims, gw, dt)
 	for k: String in moments.arms: _moment_hand[k] = (skel["hand_" + k.to_lower()] as Transform3D) * Vector3(0, 0.06, 0)
 var people_swim := false                           # (girl's swim) her strokes are one swimmer's, legs and back too (body_lengths.gd; AO_GIRL_SWIM=own: her arms' path beside the rules' kick)
 var _ps = null
@@ -4643,7 +4665,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# STAND-IN. Root: buoyancy by lung volume belongs to the motor's vertical (m02 tread / m29 buoyancy), which
 		# does not know the breath (the brain's, in the rig); the motor's own idle heave runs on its own clock.
 		# Owner: m02 motor. Removal: hand the breath's volume to the motor and let its heave follow it.
-		_sw_rise += (SW_BREATH_RISE * _breath_wave() * sa_idle - _sw_rise / 3.0) * dt
+		_sw_rise += (SW_BREATH_RISE * _breath_wave() * sa_idle * (1.0 - float(s._rest_g)) - _sw_rise / 3.0) * dt     # (28 Dec 2026: hanging in open water the motor does it itself now, m02 _rest_step)
 		neck_pos.y += _sw_rise
 
 	var swim_fluid := clampf(maxf(effort, stream_mix * 0.85), 0.0, 1.15)
@@ -4736,7 +4758,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# (swim r8) not through the push-off's planned tip (m02 tip_progress): her hips open and her legs sweep there, the
 		# legs lead it and she turns as one; the lag laid on her tip's rate made it dip by the sweep and surge after
 		# (critique r7 fault 1: one hump)
-		if sf_att > 0.0: sf_pr *= lerpf(1.0, s.tip_progress(), sf_att)
+		# (28 Dec 2026: and that share of it went in the one tick she pushes off, her hips by 0.4 degrees, her boots by 4 mm to and fro: her own body lets it go over TIP_LETS)
+		_tip_share = s.tip_progress() if not people_swim else move_toward(_tip_share, s.tip_progress(), dt / TIP_LETS) if s.tip_progress() < _tip_share else s.tip_progress()
+		if sf_att > 0.0: sf_pr *= lerpf(1.0, _tip_share, sf_att)
 		var sf_pl := Vector3(clampf(sf_pr * SF_PITCH_LAG.x, -0.20, 0.20), clampf(sf_pr * SF_PITCH_LAG.y, -0.28, 0.28), clampf(sf_pr * SF_PITCH_LAG.z, -0.40, 0.40))
 		# (J71, model-agnostic) the link offsets as authored, on Thalassa's lengths (the sizes' trunk_k out again: each
 		# link's ANGLE is the authored one); the chain below lays Thalassa's spine from them and this body takes its lines

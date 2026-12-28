@@ -384,6 +384,25 @@ var way_push := 1.0
 const WAY_SWELL := 0.17    # of her speed: what the hands' press gives and their coming back costs, before her body's mass smooths it
 func feel_way(w: float, push: float) -> void: way_w = 0.0 if config.thalassa_exact else clampf(w, 0.0, 1.0); way_push = push
 
+## (28 Dec 2026, Gary: "When idling, the girl should slowly sink and then that's when the little kicks fire. Now the kicks have no job.")
+## ROOT: at rest nothing pulled her down, so nothing had to hold her up: her small kicks went off by a clock, over a body that hung there as if nailed to the water. Now she is a little heavier than
+## the water she takes the place of: she sinks, slower while her lungs are full, faster once she has breathed out, and her feet kick her up again to where she wants to be (body_rig.gd foot_water:
+## it sees how far she is under it, rest_sag, and its kicks push here as hard as they are drawn).
+const REST_WEIGHT := 0.050   # m/s2: what the water does not carry of her: 0.5 % of her weight, 180 g (the water at her hands and suit, drift_still, lets her sink at some 6 cm a second with it)
+const REST_BREATH := 0.045   # m/s2 per unit of breath (centred): a calm deep breath, a quarter of a litre each way
+const REST_KICK := 0.34      # m/s2 while her small kicks are at their fullest, on average
+const REST_TAKES := 0.6      # s: her weight comes so softly as she comes to rest, and goes so when she sets off
+var rest_kicks := false      # a body whose feet hold her up (body_rig.gd); false leaves every line as it was
+var rest_w := 0.0            # 0..1 how much she hangs in open water with nothing to do
+var rest_push := 0.0         # her small kicks' push now (mean 1 at their fullest)
+var rest_sag := 0.0          # m she is under the depth she wants to keep
+var _rest_g := 0.0
+func feel_rest(w: float, push: float) -> void: rest_w = 0.0 if config.thalassa_exact else clampf(w, 0.0, 1.0); rest_push = push
+func _rest_step(h: float, still: bool) -> void:
+	_rest_g = move_toward(_rest_g, rest_w * (1.0 - clampf(floor_trim, 0.0, 1.0)) if still and rest_kicks else 0.0, h / REST_TAKES)
+	vel.y += _rest_g * (REST_BREATH * feel_breath - REST_WEIGHT + REST_KICK * rest_push) * h
+	rest_sag = 0.0 if _rest_g <= 0.0 else clampf(rest_sag - vel.y * _rest_g * h, -0.6, 0.6)      # (what she has sunk, not where her eye is: as she comes upright her head rises by half a metre)
+
 static func _bell(x: float) -> float: return 30.0 * x * x * (1.0 - x) * (1.0 - x) if x > 0.0 and x < 1.0 else 0.0
 
 ## how hard the drawn stroke pushes at u, mean 1 over a stroke
@@ -2297,6 +2316,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				if floor_trim > 0.0 and not has_input and not _push_free:     # (push lift: pushing off her palms her hands press the sand, they do not scull; the rest plane does not hold her down on them)
 					var vg := (_floor_rate - fh_now / FLOOR_T) * (1.0 if fh_now < 0.0 else floor_press)
 					vel.y += (vg - vel.y) * exp_k(FLOOR_HOLD_K * floor_trim, h)
+			if rest_kicks: _rest_step(h, underwater and not has_input and not treading)
 			if not c.thalassa_exact and underwater and not has_input and not treading: _hover_step(h, clampf(floor_trim, 0.0, 1.0))     # (living hover)
 			if not c.thalassa_exact and _push_t >= 0.0:
 				# (living hover) the fingertips' push: her shoulders lifted, her nose up SUP_PUSH.y on a minimum-jerk curve,

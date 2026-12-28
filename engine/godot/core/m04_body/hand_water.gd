@@ -107,7 +107,7 @@ func step(skel: Dictionary, scull, ways, swim: Dictionary, hold: Dictionary, fre
 			all += h
 		if t > 1e-3:
 			var q := at(TURN, scull.u); if q[0] < 0.0 and sg != scull.side: q[0] *= lerpf(INNER, 1.0, smoothstep(0.55, 0.70, scull.u))
-			var p: float = (scull.fingers.get(s, Vector2.ZERO) as Vector2).x; back += t * (q[0] * (1.0 - 0.5 * p if q[0] > 0.0 else 1.0) + _firm(_square(hb, fd, cb * go, p)) * 0.6); press[s] = p * f; all += t
+			var p: float = (scull.fingers.get(s, Vector2.ZERO) as Vector2).x; back += t * (q[0] * (1.0 - 0.5 * p if q[0] > 0.0 else 1.0) + _firm(_square(hb, fd, cb * go, p)) * 1.25); press[s] = p * f; all += t
 			for j in 3: want[j] += t * q[j + 2]
 		if y > 1e-3:
 			var q := at(WAY, ways.moment(s), true); var p: float = (ways.fingers.get(s, Vector2.ZERO) as Vector2).x; press[s] = maxf(press[s], p)

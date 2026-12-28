@@ -8,7 +8,10 @@
 ##   L6 at rest she lives: in fifty seconds five small moments or more, four kinds or more, never one twice running, in the water and on land; swimming, none
 ##   L7 she gives it up at once: setting off in the middle of one, it is gone in half a second
 ##   L8 nothing stretches, nothing knocks: her arms keep their length to half a millimetre, her hands are at most 9 mm out of line in a tick, her elbows bend no more than a person's (145 degrees), her wrists 75
-## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_life.gd      planted faults: AO_GIRL_BREATH=0 (L1, L4, L6 must fail), AO_GIRL_MOMENTS=0 (L6)
+##   L9 her breath is seen in her outline: at rest her shoulders rise by 25 mm or more against her hips with every breath, her breastbone by 15, and her elbows open (Gary: "I am not seeing the torso/chest/belly/shoulder? Move with breath")
+##   L10 her small kicks have a job (Gary: "the girl should slowly sink and then that's when the little kicks fire"): at rest she sinks by 10 to 35 cm, no handful begins before she has sunk 2 cm, each brings her
+##      up again, and after half a minute she is within 20 cm of where she was. On the ground none of it
+## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_life.gd      planted faults: AO_GIRL_BREATH=0 (L1, L4, L6 must fail), AO_GIRL_MOMENTS=0 (L6), AO_GIRL_SINKS=0 (L10)
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 class Water:
@@ -37,7 +40,7 @@ func _initialize() -> void:
 	var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(20, 1, 20); cs.shape = bx; b.add_child(cs); b.position = Vector3(360, 3.9, 0); root.add_child(b)
 	for i in WAYS.size():
 		var g := ActorRig.new(); root.add_child(g); var land: bool = WAYS[i] == "land"; g.spawn(Vector3(ALL.find(WAYS[i]) * 60.0, 4.45 if land else -60.0, 0), not land)
-		girls[WAYS[i]] = {"rig": g, "u": -1.0, "at": [], "cyc": [], "deep": [], "moments": [], "was": "", "len": {}, "off": 0.0, "knock": 0.0, "hands": {}, "elbow": 0.0, "wrist": 0.0, "head": [], "miss": [], "caught": 0.0, "gone": -1.0, "set": -1.0, "busy": 0, "saw": -1.0}
+		girls[WAYS[i]] = {"rig": g, "u": -1.0, "at": [], "cyc": [], "deep": [], "moments": [], "was": "", "len": {}, "off": 0.0, "knock": 0.0, "hands": {}, "elbow": 0.0, "wrist": 0.0, "head": [], "miss": [], "caught": 0.0, "gone": -1.0, "set": -1.0, "busy": 0, "line": [], "high": [], "kick": [], "sag": [], "saw": -1.0}
 		if WAYS[i] == "off": g.brig.moments.only = "hand"
 		if WAYS[i] in ["fish", "ear", "reef"]: g.senses = load("res://adapters/godot/brain_senses.gd").new(); g.senses.tree = self
 
@@ -78,6 +81,11 @@ func _physics_process(dt: float) -> bool:
 		if n == "fish" and q.saw < 0.0 and t > 8.0 and str(bo.get("focusKind")) == "fauna": q.saw = t - 8.0
 		if n == "reef" and t > 3.0: var w_ := str(bo.get("focusKind")); q.miss.append(w_); q.gone = q.gone + dt if w_ == "coral" else 0.0; q.set = maxf(q.set, q.gone)
 		if n == "ear" and t > 9.0: q.caught = maxf(q.caught, float(bo.get("breathCatch", -1.0)))
+		# ---- her outline, and her weight
+		if n == "still" and t > 14.0:
+			var pv: Transform3D = s.pelvis; var up := pv.basis.y.normalized(); var hip: Vector3 = ((s.thigh_l as Transform3D).origin + (s.thigh_r as Transform3D).origin) * 0.5; var sh: Vector3 = ((s.upperarm_l as Transform3D).origin + (s.upperarm_r as Transform3D).origin) * 0.5
+			q.line.append([float(bo.breathPhase), (sh - hip).dot(up) * 1000.0, ((s.spine_03 as Transform3D) * Vector3(0, 0.032, -0.080) - hip).dot(up) * 1000.0, (s.lowerarm_l as Transform3D).origin.distance_to((s.lowerarm_r as Transform3D).origin) * 1000.0])
+			q.high.append(g.body.motor.swimmer.pos.y); q.kick.append(r.foot_water._left > 0.0); q.sag.append(g.body.motor.swimmer.rest_sag)
 		# ---- her arms
 		if n in ["still", "land", "off"] and t > 3.0 and (q.set < 0.0 or t < q.set + 1.5):      # (after that her strokes have her arms)
 			for sd in ["_l", "_r"]:
@@ -111,6 +119,19 @@ func _judge() -> void:
 		var turns := []; for i in range(1, st.cyc.size()): if floorf(st.cyc[i]) > floorf(st.cyc[i - 1]) and i > 600: turns.append(i / 60.0)
 		var long := []; for i in range(1, turns.size()): long.append(turns[i] - turns[i - 1])
 		_say(long.size() > 3 and long.max() / long.min() >= 1.04, "L3 at rest her breaths last %.1f to %.1f s: never the same (4 of 100 apart)" % [long.min() if long.size() else 0.0, long.max() if long.size() else 0.0])
+	if girls.has("still"):
+		var st: Dictionary = girls.still; var got := []
+		for j in [1, 2, 3]:      # what goes with the breath, whatever else she does: the mean over many breaths, one twelfth of a breath at a time
+			var sum := PackedFloat32Array(); sum.resize(12); var num := PackedFloat32Array(); num.resize(12); for l: Array in st.line: var b := int(float(l[0]) * 12.0) % 12; sum[b] += l[j]; num[b] += 1.0
+			var lo := INF; var hi := -INF; for b in 12: lo = minf(lo, sum[b] / maxf(num[b], 1.0)); hi = maxf(hi, sum[b] / maxf(num[b], 1.0))
+			got.append(hi - lo)
+		_say(got[0] >= 25.0 and got[1] >= 15.0 and got[2] >= 10.0, "L9 with a breath at rest her shoulders rise %.0f mm against her hips (25), her breastbone %.0f (15), her elbows open by %.0f (10)" % got)
+		var hi: float = st.high.max(); var lo: float = st.high.min(); var early := 0; var many := 0; var back := 0; var at := -1
+		for i in range(1, st.kick.size()):
+			if st.kick[i] and not st.kick[i - 1]: many += 1; early += 1 if float(st.sag[i]) < 0.02 else 0; at = i
+			if at >= 0 and i - at < 240 and float(st.sag[i]) < 0.03 and not st.kick[i]: back += 1; at = -1
+		var end: float = absf(float(st.high[-1]) - float(st.high[0]))
+		_say(many >= 4 and early == 0 and back >= many - 1 and hi - lo >= 0.10 and hi - lo <= 0.35 and end < 0.20, "L10 at rest she sinks and rises by %.0f cm (10 to 35); %d handfuls of small kicks (4), %d before she had sunk (0), %d bring her up again; at the end %.0f cm from where she was (20)" % [(hi - lo) * 100.0, many, early, back, end * 100.0])
 	if girls.has("fish"):
 		var see: Array = girls.fish.miss; var on := 0; var near := 0
 		for v: Vector2 in see: on += int(v.y); near += 1 if v.y > 0.0 and v.x < 25.0 else 0

@@ -25,7 +25,7 @@ const PRESS := 2.6                      # m/s2 at 1 m/s and faster: the stream l
 const STIR := 1.8                       # m/s2 at 1 m/s: ripples that run down the cloth in the stream
 const PLEAT := [0.05, 0.12]              # s: how fast folds rise where she bends, how slowly they smooth out again
 const GAP := 0.0015                     # m of air between two cloths that press together
-const LUNG := [[0.0040, 0.0020, 0.0040], [0.0230, 0.0150, 0.0100], [0.0260, 0.0150, 0.0110], [0.0270, 0.0140, 0.0085], [0.0220, 0.0100, 0.0055], [0.0080, 0.0045, 0.0015]]      # m her jacket is carried out by a full breath at rest, row by row from the collar: before, at the sides, behind (a child breathes with her belly)
+const LUNG := [[0.0040, 0.0030, 0.0040], [0.0270, 0.0220, 0.0100], [0.0320, 0.0240, 0.0110], [0.0330, 0.0220, 0.0085], [0.0260, 0.0150, 0.0055], [0.0090, 0.0060, 0.0015]]      # m her jacket is carried out by a full breath at rest, row by row from the collar: before, at the sides, behind (a child breathes with her belly)
 const BELLY := [0.0, 0.15, 0.45, 0.85, 1.0, 1.0]      # ... how much of a row is her belly's, the rest is her chest's
 const AXES := [["arm", "upperarm_l", "lowerarm_l", "hand_l"], ["arm", "upperarm_r", "lowerarm_r", "hand_r"], ["leg", "thigh_l", "calf_l", "foot_l"], ["leg", "thigh_r", "calf_r", "foot_r"]]
 
