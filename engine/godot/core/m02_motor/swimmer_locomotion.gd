@@ -169,6 +169,7 @@ const BREACH_BAND := 0.35   # m: a breach launches while her eye is under this h
 const WALL_BRAKE := 15.0     # m/s2: she brakes this hard at most for rock in her way (3.2 m/s: 0.34 m, 0.21 s; see _update_swim)
 const WALL_SEE_V := 0.3      # m/s: under this she does not look (a touch at this speed is no stop)
 const BREACH_PUSH_S := 0.20 # s: the breach's push (her last kick through the surface) gives its speed over this (see _update_swim)
+const BREACH_KICK := 2.4    # m/s: what her last kick through the surface adds to the speed she brings (3.4 from her swim up + 2.4 = Thalassa's 5.8)
 var _breach_t := -1.0       # s into a breach's push and rise (-1: none)
 var _breach_acc := 0.0      # m/s2: the push's lift while it lasts
 ## (swim r11) ROOT of the entry from a jump (monkey seed 2001, 13.9 s: into the water at 8.4 m/s from the beach): the
@@ -2350,11 +2351,18 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					breach_armed = false
 					tread_would = c.has_surface and not wants_dive     # (motion10 r2) the arm spent, the surface takes her when she is back
 					tread_bound = tread_would
+					# GARY, 28 Dec 2026: "Splash size should act accordingly to how much force one uses when breaching the surface".
+					# ROOT (her leap was one size, however hard she came up; with her jets on it was a third LOWER): the launch aimed
+					# at 5.8 m/s whatever she brought, and who came faster than 3.5 m/s got no push at all, so the tread's spring
+					# caught her on the way out. Now her last kick ADDS to what she brings, and a slow rise has no kick: from her
+					# plain swim up (2.4 to 3.4 m/s) the leap is what it was, with her jets full (5 m/s) it is nearly twice as high
 					var gt := 15.5 * BREACH_PUSH_S
-					var w := 0.5 * (-gt + sqrt(maxf(0.0, gt * gt - 4.0 * (gt * vel.y - 5.8 * 5.8))))
-					if w > vel.y:
+					var goal := minf(lerpf(vel.y, maxf(5.8, vel.y + BREACH_KICK), smoothstep01(0.8, 2.4, vel.y)), 8.5)
+					var w := 0.5 * (-gt + sqrt(maxf(0.0, gt * gt - 4.0 * (gt * vel.y - goal * goal))))
+					var push := (w - vel.y) / BREACH_PUSH_S + 15.5
+					if push > 0.0:
 						_breach_t = 0.0
-						_breach_acc = (w - vel.y) / BREACH_PUSH_S + 15.5
+						_breach_acc = push
 				if _breach_t >= 0.0:
 					vel.y += _breach_acc * clampf(BREACH_PUSH_S - _breach_t, 0.0, h)
 					_breach_t += h
