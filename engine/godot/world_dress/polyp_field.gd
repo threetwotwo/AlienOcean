@@ -68,8 +68,7 @@ func _process(_d: float) -> void:
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task): return
 		WorkerThreadPool.wait_for_task_completion(_task); _task = -1
-		drawn = _out.n; multimesh.instance_count = 0
-		if drawn > 0: multimesh.instance_count = drawn; multimesh.buffer = _out.buf
+		drawn = _out.n; StillRows.hand(multimesh, _out.buf, drawn); custom_aabb = AABB(global_transform.affine_inverse() * _eye - Vector3.ONE * (REACH_M + 1.0), Vector3.ONE * (REACH_M + 1.0) * 2.0)
 		_out = {}
 	var cam := get_viewport().get_camera_3d(); if cam == null: return
 	var eye := cam.global_position; if eye.distance_to(_eye) < STEP_M: return

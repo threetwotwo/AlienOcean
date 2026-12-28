@@ -59,7 +59,7 @@ func carry(by: Transform3D) -> void:
 	global_transform = by * global_transform; _was = by * _was; _vel = by.basis * _vel
 	if ways != null: ways.carried(by)
 	for l in legs: l.at = by * (l.at as Vector3); l.from = by * (l.from as Vector3); l.to = by * (l.to as Vector3)
-	if _net == null: return
+	if not _net_at.is_finite(): return      # (never drawn yet)
 	_net_at = by * _net_at; _net_drawn = by * _net_drawn; _net_way = by.basis * _net_way; _net_seen = by.basis * _net_seen; _net_p = by * _net_p; _net.global_transform = by * _net.global_transform
 	if _net.visible: _net_marks()
 
@@ -91,7 +91,7 @@ func wear(folder: String) -> bool:
 	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
 	# The movers' soft shade map has a point every 3 cm and the sun's own one a dot every 5 mm: legs of half a millimetre came out as stairs. So the net under it works its shadow out from its limbs (_contact), and only the eye sees the mesh
 	# (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
-	_legs(_tips()); _rod_list(); return true
+	_legs(_tips()); _rod_list(); _make_net(); return true
 
 ## its hairs (creatures/shell/kit.py Hairs), a surface of their own and only in the finest file: each at least a pixel wide, so that a fan is a fan and not a row of dots. Drawn after the underwater view (0), which repaints the whole screen, and the marine snow (1)
 var hair: ShaderMaterial
@@ -198,10 +198,16 @@ var _net_seen := Vector3.ZERO
 var _net_drawn := Vector3.ZERO
 var _net_p := PackedVector3Array()
 var _net_ix := PackedInt32Array()
+## Made when the animal is, with one flat cell in it, so that the card's programs for it are built while the place loads. Made at the first step near her, they stopped the picture for 1.5 to 2.9 s as she swam up to
+## the cleaner shrimp (Quality on the Mac, 28 Dec 2026). tests/test_shell_start.gd
+func _make_net() -> void:
+	_net = MeshInstance3D.new(); _net.mesh = ArrayMesh.new(); _net.top_level = true; _net.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _net.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var m := ShaderMaterial.new(); m.shader = preload("res://fish/shell_contact.gdshader"); m.render_priority = 1; _net.material_override = m; add_child(_net)
+	for y in NET - 1: for x in NET - 1: var a := y * NET + x; _net_ix.append_array([a, a + 1, a + NET, a + 1, a + NET + 1, a + NET])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]); arr[Mesh.ARRAY_COLOR] = PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK]); arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	(_net.mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); _net.visible = false
+
 func _contact(up: Vector3) -> void:
-	if _net == null:
-		_net = MeshInstance3D.new(); _net.mesh = ArrayMesh.new(); _net.top_level = true; _net.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _net.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var m := ShaderMaterial.new(); m.shader = preload("res://fish/shell_contact.gdshader"); m.render_priority = 1; _net.material_override = m; add_child(_net)
-		for y in NET - 1: for x in NET - 1: var a := y * NET + x; _net_ix.append_array([a, a + 1, a + NET, a + 1, a + NET + 1, a + NET])
+	if _net == null: _make_net()
 	_net.visible = not afloat
 	if afloat: return
 	var far := _reach_m; for l in legs: far = maxf(far, Vector2(l.home.x, l.home.z).length())

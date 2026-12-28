@@ -61,9 +61,9 @@ func setup(path: String, ground: Array, surface_y: float) -> void:
 
 ## [mesh, its place in the file] of what is drawn, and the bodies' blocks (points in the file's frame).
 static func _read(file: String, tangents := false) -> Dictionary:
-	return Kept.thing("read %s %s %s" % [file, tangents, GlbLoader.lods], [file] + BY, _read_now.bind(file, tangents)) if FileAccess.file_exists(file) else _read_now(file, tangents)
+	return Kept.thing("read %s %s %s%s" % [file, tangents, GlbLoader.lods, "" if CornerOrder.on else " as it came"], [file] + BY, _read_now.bind(file, tangents)) if FileAccess.file_exists(file) else _read_now(file, tangents)
 ## What is worked out from a stone's file is kept on disk (adapters/godot/kept.gd), until the file or one of these is another. what: with its scale, and all that is asked
-const BY := ["res://adapters/godot/scene_place.gd", "res://world_dress/shadow_copy.gd", "res://adapters/godot/glb_loader.gd"]
+const BY := ["res://adapters/godot/scene_place.gd", "res://world_dress/shadow_copy.gd", "res://adapters/godot/glb_loader.gd", "res://adapters/godot/corner_order.gd"]
 static func _of_stone(mi: MeshInstance3D, what: String, make: Callable) -> Variant:
 	var from: Array = mi.get_meta("from"); return Kept.thing("%s %s %d %s %.6f" % [what, from[0], from[1], GlbLoader.lods, mi.transform.basis.x.length()], [from[0]] + BY, make)
 static func _read_now(file: String, tangents: bool) -> Dictionary:

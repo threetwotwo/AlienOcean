@@ -57,20 +57,25 @@ var pinned := false
 func _pin(_tick = 0) -> void:
 	if pinned: g.cam.look_at_from_position(at_, to_)
 
+## ms from the last picture to this one, taken before this round's steps of the game. The clock read at process_frame comes after them: with one step in one picture and two in the next it goes to and fro by what a step
+## takes (7 ms on the Mac, 28 Dec), though the pictures come evenly: every p95 of a running game before 29 Dec 2026 is too high by that. Godot cuts it at eight steps: a long stop shows in the other clock
+func _gap() -> float: return root.get_process_delta_time() * 1000.0
+
 func _glass_down() -> void:
 	hold = false; pinned = false
 	if glass: glass = false; Input.action_release("thrust"); m.kit.cam_core._zoom_spr.reset(1.0); await _wait(1.5, 20)
 
 ## The mean of a stretch, ms; `ab`: the frames with the water's mirror and those without, apart (it is drawn every second frame)
+## 95 of 100: of what lies between two pictures, as Godot itself takes the time, at the start of a picture's round (_gap)
 func _clock(secs: float) -> Dictionary:
 	if count: _aim(); await process_frame; return {"mean_ms": 0.0, "ab": [0.0, 0.0], "p95_ms": 0.0, "frames": 1}
-	var ms := []; var prev := Time.get_ticks_usec(); var end := prev + int(secs * 1e6); var s := [0.0, 0.0]; var rd := RenderingServer.get_rendering_device(); var on_card := {}; var seen := 0; var last := -1
+	var ms := []; var gaps := []; var prev := Time.get_ticks_usec(); var end := prev + int(secs * 1e6); var s := [0.0, 0.0]; var rd := RenderingServer.get_rendering_device(); var on_card := {}; var seen := 0; var last := -1
 	while Time.get_ticks_usec() < end or ms.size() < 6 or ms.size() % 2 == 1:
 		_aim(); await process_frame
-		var now := Time.get_ticks_usec(); ms.append((now - prev) / 1000.0); prev = now; s[ms.size() % 2] += ms[-1]
+		var now := Time.get_ticks_usec(); ms.append((now - prev) / 1000.0); prev = now; s[ms.size() % 2] += ms[-1]; gaps.append(_gap())
 		if rd != null and rd.get_captured_timestamps_count() > 1 and rd.get_captured_timestamps_frame() != last: last = rd.get_captured_timestamps_frame(); seen += 1; Clock._add_passes(rd, on_card)
 	for k in on_card: on_card[k] = snappedf(on_card[k] / seen, 0.001)
-	var so := ms.duplicate(); so.sort(); var h := ms.size() / 2.0
+	var so := gaps.duplicate(); so.sort(); var h := ms.size() / 2.0
 	return {"mean_ms": (s[0] + s[1]) / ms.size(), "ab": [maxf(s[0], s[1]) / h, minf(s[0], s[1]) / h], "p95_ms": so[int(ms.size() * 0.95)], "frames": ms.size(), "passes": on_card}
 
 func _run() -> void:
@@ -237,19 +242,26 @@ func _redraw(w: Node, rounds: int) -> void:
 func _ride(speed: float) -> void:
 	var way: Array = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])).ways["in"].map(func(q): return _v(q)); var b = g.girl.body; g.clock.paused = false; hold = false
 	var c := Curve3D.new(); for i in way.size(): c.add_point(way[i])
-	var long := c.get_baked_length(); var go := 0.0 if not count else long - 3.0; var ms := []; var where := []; var warm := Time.get_ticks_usec() + (int(6e6) if not count and float(a["--secs"]) >= 1.0 else 0); var prev := Time.get_ticks_usec()
+	var long := c.get_baked_length(); var ms := []; var gaps := []; var where := []; var steps := []; var warm := Time.get_ticks_usec() + (int(6e6) if not count and float(a["--secs"]) >= 1.0 else 0); var prev := Time.get_ticks_usec()
 	var notes := SlowNotes.new(g.world_root._surface.floor_map if is_instance_valid(g.world_root._surface) else null)
-	while go < long - 1.0:
-		at_ = c.sample_baked(go); to_ = c.sample_baked(minf(go + 6.0, long)) if go < long - 6.0 else at_ + (way[-1] - way[-2]); var dir := (c.sample_baked(go + 0.5) - at_).normalized()
+	var on := {"go": 0.0 if not count else long - 3.0, "way": false, "steps": 0}
+	# She is moved in the game's own fixed step, as swimming moves her, and the camera with her: ViewSmoother draws between two steps. Until 28 Dec she was set down anew before each picture while the steps moved
+	# her on in between, so what was drawn went to and fro, and that was the test's doing, not the game's
+	var step := func() -> void:
+		at_ = c.sample_baked(on.go); to_ = c.sample_baked(minf(on.go + 6.0, long)) if on.go < long - 6.0 else at_ + (way[-1] - way[-2]); var dir := (c.sample_baked(on.go + 0.5) - at_).normalized()
 		b.global_position = at_; b.velocity = dir * speed; b.motor.swimmer.vel = dir * speed; b.motor.mode = b.motor.Mode.SWIM; b.started = false; _aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw
-		await process_frame
+		on.steps += 1; if on.way: on.go += speed / Engine.physics_ticks_per_second
+	physics_frame.connect(step)
+	while on.go < long - 1.0:
+		on.steps = 0; await process_frame
 		var now := Time.get_ticks_usec(); var d := (now - prev) / 1000.0; prev = now
 		notes.frame(ms.size(), d)      # (in the warm-up too: they carry the frame the clock starts with, 0)
 		if now < warm: continue
-		ms.append(d); where.append(snappedf(go, 0.1)); go += speed * minf(d, 100.0) / 1000.0
-	var so := ms.duplicate(); so.sort(); var sum := 0.0; for x in ms: sum += x
-	rows.append({"view": "ride", "speed": speed, "metres": long, "frame_ms": ms, "at_m": where, "slow": notes.notes}); _save(); notes.say("PLACE ride    ")
-	print("PLACE ride     %.0f m along the way in at %.1f m/s: mean %.1f ms, half under %.1f, 95 of 100 under %.1f, 99 under %.1f, slowest %.1f at %.0f m (%d frames)" % [long, speed, sum / ms.size(), so[so.size() / 2], so[int(so.size() * 0.95)], so[int(so.size() * 0.99)], so[-1], where[ms.find(so[-1])], ms.size()])
+		on.way = true; ms.append(d); gaps.append(_gap()); where.append(snappedf(on.go, 0.1)); steps.append(on.steps)
+	physics_frame.disconnect(step)
+	var so := gaps.duplicate(); so.sort(); var sum := 0.0; for x in ms: sum += x
+	rows.append({"view": "ride", "speed": speed, "metres": long, "frame_ms": ms, "gap_ms": gaps, "at_m": where, "steps": steps, "slow": notes.notes}); _save(); notes.say("PLACE ride    ")
+	print("PLACE ride     %.0f m along the way in at %.1f m/s: mean %.1f ms, half under %.1f, 95 of 100 under %.1f, 99 under %.1f, slowest %.1f at %.0f m (%d frames)" % [long, speed, sum / ms.size(), so[so.size() / 2], so[int(so.size() * 0.95)], so[int(so.size() * 0.99)], ms.max(), where[ms.find(ms.max())], ms.size()])
 
 ## The corals' program without one of its parts at a time: [what to find in the text the corals wear (after ProgramFit), what stands there instead]; "fragment" and "light" = the whole body of that function
 const PLAIN := "DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI;"
