@@ -48,7 +48,7 @@ const CUPS := [Vector3(0.182, 1.400, -0.008), Vector3(-0.182, 1.400, -0.008)]; c
 static func available() -> bool: return ResourceLoader.exists(DIR + "girl_hair_0.res") and FileAccess.file_exists(DIR + "girl_hair.json")
 func load_from(rest_head: Transform3D) -> void:
 	setup(rest_head, JSON.parse_string(FileAccess.get_file_as_string(dir + "girl_hair.json"))); mat.shader = load("res://look/girl_hair.gdshader")
-	for i in 3: add_mesh(load(dir + "girl_hair_%d.res" % i), [0.0, 4.5, 11.0][i], [4.5, 11.0, 40.0][i])
+	for i in 3: add_mesh(CornerOrder.mesh(load(dir + "girl_hair_%d.res" % i)), [0.0, 4.5, 11.0][i], [4.5, 11.0, 40.0][i])
 	var box := mi[0].mesh.get_aabb()      # one box for the three sizes, or none is drawn at some distance where they change (girl_model.gd _one_box)
 	for x in mi: box = box.merge(x.mesh.get_aabb())
 	for x in mi: x.custom_aabb = box

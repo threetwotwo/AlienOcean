@@ -44761,23 +44761,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body.glb",
-   "md5": "289688a92457b77851cd05cc2fbbbe14",
-   "bytes": 9653036,
-   "store": "project files assets/creatures/shell/r2/cleaner_shrimp.tar",
+   "md5": "19021659d42982e01e478d69db2f0a79",
+   "bytes": 9892668,
+   "store": "project files assets/creatures/shell/r6/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD1.glb",
-   "md5": "73f2b3911521aebf5d42f4103b1b9b41",
-   "bytes": 566576,
-   "store": "project files assets/creatures/shell/r2/cleaner_shrimp.tar",
+   "md5": "e7e565f9ef3a88a1d3054cdf68094dfd",
+   "bytes": 607800,
+   "store": "project files assets/creatures/shell/r6/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD2.glb",
-   "md5": "60a7089ec4ae448bee828e79154ddc7d",
-   "bytes": 312700,
-   "store": "project files assets/creatures/shell/r2/cleaner_shrimp.tar",
+   "md5": "df93621f0f59b6d37edbf0c3c298eead",
+   "bytes": 324136,
+   "store": "project files assets/creatures/shell/r6/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
