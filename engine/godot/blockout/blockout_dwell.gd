@@ -1,10 +1,11 @@
 ## Blockout dwell 0.1.0 (blockout kit, ecosystem thread, 26 Dec 2026): a few of the game's own fish (FishSchool) that keep to one place all day. A GameRoot plug, and things she can film.
-## Record "dwell": [{mind: "shade" | "digger", species, label, count, seed, file: its places, grain: the colour of its sand beside the mean floor (digger), baked by tools/blockout/shade_place.gd | digger_place.gd, params: {..}}, ...]: one of these for each.
+## Record "dwell": [{mind: "shade" | "digger" | "couple", species, label, count, seed, file: its places, grain: the colour of its sand beside the mean floor (digger), baked by tools/blockout/shade_place.gd | digger_place.gd, params: {..}}, ...]: one of these for each.
 ##   shade    core/m35_lives/shade.gd: large eyes that hang under a roof by day
 ##   digger   core/m35_lives/digger.gd: one fish that works a patch of sand and has a hole in it
+##   couple   core/m35_lives/couple.gd: two that work their way along a rock face (file: {spots: [{p, n}] in their order, back: a place behind the shoulder}, baked by tools/blockout/couple_place.gd)
 extends Node3D
 
-const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd")}
+const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd"), "couple": preload("res://core/m35_lives/couple.gd")}
 const Sim := preload("res://blockout/family_sim.gd")
 const Ground := preload("res://core/m35_lives/graze.gd").Ground
 const Silt := preload("res://core/m35_lives/scent.gd")
@@ -24,6 +25,9 @@ func _ready() -> void:
 	mind.way = func(a: Vector3, b: Vector3) -> bool: fit.transform.origin = a; fit.motion = b - a; return get_world_3d().direct_space_state.cast_motion(fit)[0] >= 1.0      # (as wide as its bend: a fish that starts with its nose elsewhere swings a hand off the straight line, and at .09 one brushed through the coral in a rush, 27 Dec)
 	if rec.mind == "shade":
 		n = int(rec.get("count", 5)); params = {"most": float(d.get("dark", 0.22))}.merged(params, true); mind.setup(d.spots.map(func(q): return {"p": Vector3(q[0], q[1], q[2]), "open": float(q[3]), "out": Vector3(q[4], 0, q[5]), "front": q[6] == 1}), n, seed_, params)
+	elif rec.mind == "couple":
+		n = 2; mind.setup(d.spots.map(func(q): return {"p": _v(q.p), "n": _v(q.n).normalized()}), _v(d.back), seed_, params); mind.rounds = d.get("rounds", []).map(func(l): return l.map(_v))
+		if d.has("blue"): mind.sky = {"p": _v(d.blue.p), "side": _v(d.blue.side), "from": d.blue.from.map(func(i): return int(i))}
 	else:
 		_net = Ground.new(_floor); mind.floor_y = _net.y; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])})
 		mind.setup(d.spots.map(func(q): return Vector3(q[0], q[1], q[2])), {"p": _v(d.hole.p), "out": _v(d.hole.out), "door": _v(d.hole.door)}, seed_, params); _make_silt()

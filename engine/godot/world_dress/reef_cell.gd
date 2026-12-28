@@ -240,7 +240,7 @@ func _ready() -> void:
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("sun_tint_k", 0.0)
 		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		var hard: ShaderMaterial = _mats[0].duplicate(); hard.set_shader_parameter("skin_slime", 0.0); _mats.append(hard)      # the last one: for every coral without slime (mat_of)
-		if sways and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
+		if swing > 0.0 and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
 		if far_side: for m in _mats.duplicate(): _cast_mat(m); _cast_mat(m, true); _cast_mat(m, false, true)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
@@ -526,18 +526,19 @@ func pick_now(eye: Vector3, view := []) -> void:
 
 ## the material a skin is drawn with (CoralSkin.of)
 static func mat_of(skin: float, name := "") -> Material:
-	if sways and life != "" and (skin == 3.0 or name.contains("whip")): return _bending(BEND_FAN if skin == 3.0 else BEND_WHIP)
+	if swing > 0.0 and life != "" and (skin == 3.0 or name.contains("whip")): return _bending(BEND_FAN if skin == 3.0 else BEND_WHIP)
 	return _mats[0] if skin == 2.0 else _mats[-1]
 
 ## Fans and whips are horn, not stone: they bend with the water (look/water_sway.gdshaderinc), as the ones DressCell places. The reef's own fans
-## stood still until 26 Dec. Each stiffness has one material; how high a colony stands goes with its draw (sway_h). AO_REEF_SWAY=1 = they bend.
-## Off until a swinging net stays sharp: in the film of 26 Dec a fan lost 40 % of its fine edges while it moved (TAA took it for a still one).
-static var sways := OS.get_environment("AO_REEF_SWAY") == "1"
+## stood still until 26 Dec. Each stiffness has one material; how high a colony stands goes with its draw (sway_h). A place asks for it (scene_place.gd "fans_swing"); AO_REEF_SWAY=1 = they bend
+## anywhere, 0 = nowhere. Off elsewhere: a swinging net loses 8 to 15 % of its fine edges (40 % until 26 Dec, when TAA took it for a still one).
+static var swing := swing_of(0.0)      # 0 = they stand still, 1 = they go as far as the water carries them, .5 = half as far
+static func swing_of(asked: float) -> float: var e := OS.get_environment("AO_REEF_SWAY"); return float(e) if e != "" else asked
 const BEND_FAN := 0.4       # s: how slowly it comes back to rest: a stiff net nods with the swell
 const BEND_WHIP := 0.5      # a thin rod follows the water further
 static var _bend := {}      # stiffness -> material
 static func _bending(tau: float) -> Material:
-	if not _bend.has(tau): var m: ShaderMaterial = _mats[-1].duplicate(); _bend[tau] = m; _mats.insert(1, m); WaterSway.join(m, tau)
+	if not _bend.has(tau): var m: ShaderMaterial = _mats[-1].duplicate(); _bend[tau] = m; _mats.insert(1, m); m.set_shader_parameter("sway_give", swing); WaterSway.join(m, tau)
 	return _bend[tau]
 
 ## What a light copy throws its shadow with (look/reef_cast.gdshader): its far side alone, a little drawn in. Until 26 Dec 2026 the copy wore the coral's own material and threw from the side the sun
@@ -554,7 +555,7 @@ static func _cast_mat(of: ShaderMaterial, thin := false, round := false) -> Shad
 		if round: m.set_shader_parameter("cast_in", 0.0)
 		elif thin: m.set_shader_parameter("cast_in", WIDE_IN)
 		kept[of] = m; _mats.insert(1, m)      # (with the others: whoever moves the eye or the ground tells it too)
-		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
+		for tau in _bend: if _bend[tau] == of: m.set_shader_parameter("sway_give", of.get_shader_parameter("sway_give")); WaterSway.join(m, tau)
 	return kept[of]
 
 ## what an entry's light copies are drawn with
@@ -703,12 +704,12 @@ static func set_mirror(root: Node, on: bool, eye := false) -> void:
 ## 4 M triangles a look in the calm garden, where a texel is 19 cm wide. And they drew only what the eye's pick had kept: the corals behind her were missing in the maps, so what
 ## the water knew of the reef hung on where she had looked. Now the maps have a batch of their own: every colony of the cell, always, at its kind's last level. It never changes, so it
 ## is sent once.
-## That level again without what a texel of the maps cannot show (ShadowCopy.for_maps), at the size of the largest coral that wears it, true to a quarter of a texel
+## That level again without what a texel of the maps cannot show (ShadowCopy.for_maps), at the size of the largest coral that wears it. True to a coral's arms (CORAL_ERR), not only to a texel: at a quarter of a texel thin arms were gone
 func _map_mesh(i: int) -> Mesh:
 	var m := draw_mm[i].mesh; var b := draw_src[i]; var n := draw_mm[i].instance_count; if n == 0 or not ScenePlace.MAP_COPIES: return m
 	var w := b.size() / n; var big := 0.0
 	for k in n: big = maxf(big, Vector3(b[k * w], b[k * w + 4], b[k * w + 8]).length())
-	var light := ShadowCopy.for_maps(m, maxf(big, 0.01)); return light if light != null else m
+	var light := ShadowCopy.for_maps(m, maxf(big, 0.01), ShadowCopy.CORAL_ERR); return light if light != null else m
 func _map_draw(i: int, scen: RID, xf: Transform3D, mat: Material) -> void:
 	var rs := RenderingServer; var own: MultiMesh = draw_mm[i]; var mm := _as(own, _map_mesh(i)); mm.instance_count = own.instance_count; rs.multimesh_set_buffer(mm.get_rid(), draw_src[i])
 	var q := rs.instance_create2(mm.get_rid(), scen); rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid())

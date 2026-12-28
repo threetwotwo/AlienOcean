@@ -360,7 +360,13 @@ var stroke_lack := 0.0     # 0..1: how far her pace is under what she asks for
 ## (27 Dec 2026) From rest she turned like a compass needle: round her own head, from nothing to 120 deg a second in a fifth of a second, her boots swinging
 ## 0.8 m round it. A body in a thick suit has to be set turning, and it turns about its middle: her head goes into the turn as her legs go out of it.
 const HEFT_TURN := Vector2(4.5, 2.6)         # rad/s2 she can be set turning with at rest (stopping is the servo's, as before), rad/s at most
+const HEFT_STOP := 9.0     # rad/s2: her turn from rest is stopped, or turned back, with at most this (the water on her whole length)
 const HEFT_STILL := Vector2(0.3, 1.5)        # m/s: at rest under x; over y her turn is her swimming's, as before
+var turn_by_hand := 0.0    # 0..1: it is her hands that turn her (body_rig.gd scull): then she is set turning only as hard as they push
+var turn_push := 0.0       # 0..1: their push now
+const TURN_HANDS := 1.12   # how hard a scull at its strongest sets her turning, of HEFT_TURN.x
+const TURN_LEGS := 0.12    # of that: what her legs and trunk do alone
+func feel_turn(by_hand: float, push: float) -> void: turn_by_hand = by_hand; turn_push = push
 var heft := false          # a body with weight (body_rig.gd); false leaves every line as it was
 
 ## 0..1: how far she turns from rest
@@ -934,7 +940,10 @@ func _att_turn_step(sdt: float, steer: float, view_yaw: float, view_rate: float,
 			var by := steer * 2.0 * ATT_YAW_K * (auth * intent - att_yaw_rate)
 			if still > 0.0:
 				by = steer * 2.0 * ATT_YAW_K * (auth * lerpf(intent, clampf(intent, -HEFT_TURN.y, HEFT_TURN.y), still) - att_yaw_rate)
-				if by * att_yaw_rate >= 0.0: by = clampf(by, -HEFT_TURN.x * steer / still, HEFT_TURN.x * steer / still)
+				var most := HEFT_TURN.x * steer * lerpf(1.0, TURN_LEGS + turn_push * TURN_HANDS, turn_by_hand) / still
+				# (27 Dec) and stopped no harder than HEFT_STOP: the view thrown the other way round mid turn, she stopped dead in the water within a tick
+				if by * att_yaw_rate < 0.0: most = lerpf(most, maxf(most, HEFT_STOP / still), smoothstep01(0.0, 0.6, absf(att_yaw_rate)))
+				by = clampf(by, -most, most)
 			ay += by
 			att_turn_auth = lerpf(1.0, auth, steer)
 		att_yaw_rate += ay * h

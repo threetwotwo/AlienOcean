@@ -1,0 +1,16 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_tree_homes",
+ "base": "res://sandboxes/coral_trees/profile.json",
+ "note": "The coral trees as in the game, with the girl beside the two leaning trees: for the harlequin pair's own check (PASS.md here).",
+ "spawn": {
+  "at": [
+   43,
+   5.5,
+   -18.4
+  ],
+  "yaw": 275
+ },
+ "swimmer": "girl"
+}

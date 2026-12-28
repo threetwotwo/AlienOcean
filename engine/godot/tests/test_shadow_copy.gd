@@ -7,6 +7,7 @@
 ## SC6 the copies have coarser levels for far off, and each level is a whole copy (no triangle of a level uses a corner of another)
 ## SC7 a big stone with no coarser level good enough for near by still gets a copy: its full shape near, coarser levels far off
 ## SC8 near by a stone is simplified by its shape alone: fewer triangles, still within MAX_ERR
+## SC9 what the maps from above draw of the lagoon's corals (ReefCell._map_mesh) keeps the corals' skin, nine tenths of each at least; planted inside: at the stones' tolerance (MAP_ERR) many do not
 ## Planted fault: --fault noerr (no error allowed near by, so every copy keeps its full shape there) must fail SC2.
 ## Run: godot --headless --path . --script res://tests/test_shadow_copy.gd [-- --fault noerr]     exit 0 = green
 extends SceneTree
@@ -73,5 +74,15 @@ func _initialize() -> void:
 	for k in range(0, fw.size(), 3): own = maxf(own, 0.5 - ((fw[k] + fw[k + 1] + fw[k + 2]) / 3.0).length())      # (the drawn ball's own flat faces lie inside it too)
 	off -= own
 	var s8 := ShadowCopy.MAX_ERR * 1.1 / first; bad += rep.call("SC8", c8.tris < c7.tris * 0.8 and c8.far > 0 and off * s8 <= ShadowCopy.MAX_ERR, "a near stone by its shape alone: %d of %d triangles, off by %.1f mm at most" % [c8.tris, c7.tris, off * s8 * 1000.0])
+	ReefCell.MATS = ["res://assets/world/reef/lib_garden9/reef.tres"]; var kinds := {}; var thin := 0; var coarse := 0; var least := 1.0
+	for f in DirAccess.get_files_at("res://assets/world/reef/cells_lagoon_v8"):
+		if not f.ends_with(".scn"): continue
+		var c := (load("res://assets/world/reef/cells_lagoon_v8/" + f) as PackedScene).instantiate() as ReefCell; root.add_child(c)
+		for i in c.draw_mm.size():
+			var m: Mesh = c.draw_mm[i].mesh; if m == null or c.draw_win[i].z <= 0.5 or kinds.has(m) or c.draw_ids[i].is_empty(): continue
+			kinds[m] = 1; c.draw_mm[i].instance_count = c.draw_ids[i].size(); var own_skin := ShadowCopy.skin(m); var k := ShadowCopy.skin(c._map_mesh(i)) / own_skin; least = minf(least, k); if k < 0.9: thin += 1
+			var wide_copy := ShadowCopy.for_maps(m, 0.7); if wide_copy != null and ShadowCopy.skin(wide_copy) / own_skin < 0.9: coarse += 1
+		c.free()
+	bad += rep.call("SC9", kinds.size() > 50 and thin == 0 and coarse > kinds.size() / 4, "%d kinds of coral in the maps, %d without a tenth of their skin (least %.2f kept); at the stones' tolerance %d" % [kinds.size(), thin, least, coarse])
 	print("SHADOW_COPY ", "green" if bad == 0 else "RED")
 	d.free(); quit(0 if bad == 0 else 1)
