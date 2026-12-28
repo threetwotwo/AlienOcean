@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Forehead marks as seen from above; paint that stays where it was painted (28 Dec, fish maker and boxfish threads; Gary: "Fish should have front view checks. Like box fish")
+- Nothing in the game changes until a fish is built again. Then a squirrelfish's silver stripes and a foxface's white line run straight up the forehead, and close up the coat no longer slides over the skin.
+- WHY the stripes swerved: every mark was placed by its height as seen from the side, and across a flat forehead the height hardly changes. New word `prepattern.above`: outlines drawn from above, along the body and out from the midline (`coat/grow_rd.js`); a reader writes `above` for a mark in a living file (`read_coat.py`).
+- WHY the coat slid: the close-up level's points move along the skin when they are laid on the form, their places on the map stood still. `cage/near.py paint_stays` leads them back (boxfish thread). Fades out toward the gill slit, the lips and the eye's rim.
+- From the boxfish thread, all off unless a record asks: an iris by hand (`flat`, `hand`, `pores`, `grain`), a bare skin (`scales.grain`), plates and horn colours that end softly, a bare gill slit that is not rolled.
+
 ## The fish maker makes mouths, teeth, gill edges and see-through fins (28 Dec, close fish thread; Gary: "move on to the next big weakest thing: mouth /throat area", "Teeth may need some more love", "Fish fins. They should be somewhat see through yes, for some species")
 - Nothing in the game changes yet. This is the shared maker alone, so that every bony fish can be built again with it. The five close fish and the game's side of it (light inside a mouth, fins one sees through: `creature_school.gdshader`, `creature_school_mesh.gd`, `sea_fresh`) come in a second change after Gary's yes. A fish built with this maker before that has its mouth, drawn with its own map (`tests/test_near_maps.gd`, nightly), but not yet that light: show its open mouth only after the second change.
 - MOUTH: lip, gutter, gum and tongue have rows of their own (`cage/near_mouth.py`); a pad and a crease at the corner (`face.RICTUS`); light falls with depth (`blender/interior.py`); the open mouth has a map of its own on the near level (`near_lining`). The gill cover ends in a soft edge that lies on the body.

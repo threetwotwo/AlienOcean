@@ -34,3 +34,9 @@ def test_one_skin_and_no_dark_hole_are_still_asked(cages):
     C, V, F, rec = cages['said']; R = checks.head_join_check(C, V, F, rec); assert R['GJ1_crossings'] == 0 and R['GJ1_open_edges'] == 0
     row = next(p for p in C['plate_rows'] if p['name'] == 'gill cover'); m = [int(v) for v in row['margin'][2:-2]]
     W = V.copy(); W[m, 2] *= -.5; assert not checks.head_join_check(C, W, F, rec)['GJ1_pass']      # planted: the margin pushed through the trunk
+
+
+def test_up_close_no_edge_is_rolled_where_there_is_no_cover(cages):
+    """the close-up level turns a cover's edge into a soft lip that lies on the body (cage/near_mouth.py roll_covers); a slit's two shores are one flat skin. Planted: a cover a hair high keeps its rows."""
+    from creature_maker.cage import near
+    grid = dict(covers=[[1, 2]], skin=[3]); assert near.with_covers(grid, cages['said'][2]) == dict(covers=[], skin=[3]) and near.with_covers(grid, cages['nearly'][2]) is grid and near.with_covers(None, cages['said'][2]) is None

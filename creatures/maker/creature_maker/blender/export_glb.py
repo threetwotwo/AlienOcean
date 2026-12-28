@@ -96,6 +96,11 @@ MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, web=FI
          'interior': {'alien_ocean': dict(lighting=dict(direct=False, specular=0.0,
                                                         rule='inside the head: ambient light only (no lamps, no reflections), occlusion map kept'))}}
 _OWN = json.load(open(os.path.join(OUT, 'coat_stats.json'))).get('own')
+# Two kinds of fish keep their marks where the species has them, and vary in colour and build alone. A shell of plates: a spot sits in the middle of its bone, it cannot lie a little aside from fish to fish
+# (and moved, the spots on a broad flat back were cut at the middle line, where the two flanks' maps end). Horns: they lie on the map in strips of their own, so it has no one run along the fish: bent as if it
+# had, a cowfish's skin was torn at the feet of its hind horns.
+_marks = lambda q: ((q.get('record', q).get('paint') or {}).get('marks') or [])
+if _OWN and (any(h_.get('laid') for h_ in C.get('horns') or []) or '--record' in sys.argv and any(m_.get('plates') for m_ in _marks(json.load(open(sys.argv[sys.argv.index('--record') + 1]))))): _OWN.pop('uv_BL', None)
 if LK:    # the style rides in the materials' extras, so an engine draws the candidate's own light model (school shader) from the asset itself
     for _mn in ('body', 'fins', 'interior'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
         MAT_X.setdefault(_mn, {}).setdefault('alien_ocean', {})['style'] = LK['name']
@@ -359,7 +364,7 @@ for k, f in FINS_M.items():
 # lies on it; cornea: its flat cap's sphere). Triangle budget: checks EX8.
 # the eye's maps are drawn again from the record given here, so a word changed about an eye needs no new body (a pack of before 28 Dec 2026 gets its pupil's own outline this way)
 from creature_maker.eye_look import maps as EYE_MAPS
-if '--record' in sys.argv: C['eye'] = dict(C['eye'], look=adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']['look']); EYE_MAPS.bake(OUT, RES, C)
+if '--record' in sys.argv: _said = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']; C['eye'] = dict(C['eye'], **{k: _said[k] for k in ('look', 'iris', 'pupil_rgb', 'ball') if k in _said}); EYE_MAPS.bake(OUT, RES, C)
 EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
 cor_m = pbr('cornea', image('cornea_base', 'cornea_base.png'), image('cornea_normal', 'cornea_normal.png', True), image('cornea_orm', 'cornea_orm.png', True), blend=True)
