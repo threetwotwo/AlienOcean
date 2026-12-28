@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, speed thread): haze, corals far off and anemones carry only the work they show
+- What you will see: nothing new, the picture is the same. The garden should run faster; not timed on the Mac yet.
+- THE HAZE covers the whole screen. Since 26 Dec its program, and the sea's seen from below, also held the light shafts as Atlas's small picture sums them from his own place, though his picture is seldom open. Now there are two programs, and the long one is worn only while he looks (adapters/godot/own_shafts.gd). On an M1: haze 7,616 to 4,299 instructions, sea from below 10,219 to 8,267 (tools/m1_weight). Test: test_sea_programs.gd SP3.
+- CORALS: cups, grain and swellings are gone from the picture past about 3.5 m on Quality, but every coral carried them. A batch whose nearest coral stands farther off wears a program without them: 14,388 to 9,314 instructions, five values fewer handed over at each corner (ReefCell.far_program). At the pink ledge 281 of 361 batches wear it. Not one pixel differs in three views (test_coral_far.gd). AO_REEF_FAR_PROGRAM=0 = as before; the Mac test asks it as "corals' short program far off".
+- ANEMONES AND FEATHER STARS were drawn twice in every picture, as the corals had been until this morning: the pulse of the one kind that pulses names TIME. Only that kind's program has it now (SoftLife.program, `#ifdef PULSES`). The garden has 58 such animals. Test: test_still_programs.gd ST3.
+- Still rough: a coral that Atlas looks at from close by while she is far away shows without its fine grain in his small picture. The first start after this builds a few programs more.
+- test_place_speed.gd asks every place for both (PS10). test_still_programs.gd reads #ifdef as the program does.
+- Budget for new work in the garden (an estimate until the Mac test): plans/perf/BUDGET_GARDEN.md.
+
 ## 0.6.0-dev (28 Dec 2026, ships thread): into the ship sooner where the water is shallow
 - What you will see: in 5 m of water she dives beside the ship and is in her seat about 1.5 s sooner; she no longer slides over the ship's back and swims round it a second time. From key to seat, mean of 24 starts and swells: 6.9 to 5.4 s, the slowest 8.8 to 6.6; calm shallow water 7.0 to 5.3; deep water 5.4 to 4.7.
 - Root 1: the ship comes to meet her along the straight line between her and the next free place on her way (`core/m09_vessel/aboard.gd` _meet). Under the water's top it cannot rise, but it came sideways all the same, so it slid in under her. go_meet() now gives its speed from hers: it goes along with what a swell does to her, and sideways only as fast as she gets down.
