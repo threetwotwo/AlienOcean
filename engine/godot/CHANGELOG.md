@@ -15,6 +15,13 @@
 ## 0.6.0-dev (28 Dec 2026, ships thread): by day the ship's lamps only glow
 - What you will see: when the parked ship turns its lamps to her by day, the sand and the corals round her keep their colours and the net of light. (Found by the garden's picture thread; they went flat white.)
 - Root: the lamps' strength was divided by the picture's exposure, so they shone as strong against the noon sun as against the night. A lamp has one strength; `vessel_rig.gd` gloom() says how dark it is round the ship (hour, depth, a roof of rock) and LAMP_DAY leaves a fiftieth in the sunlit shallows: 9 % of the sun on the sand at most. At dusk, by night, from 45 m down and in caves nothing changed. Guarded by test_sub_model SM13 (fault noon).
+## 0.6.0-dev (28 Dec 2026, crustacean thread): shrimps and crabs closer to the best fish, and two new kinds
+- What you will see: the harlequin shrimps, the cleaner shrimp and the boxer crab at the leaning trees get living eyes (dark, wet, one bright window), flesh one looks into, soft darker joints, whole fine hairs, veins and freckles that follow the shell. The boxer crab has a mouth. New and ready for a place to cast: banded coral shrimp (`banded_shrimp`), porcelain crab (`porcelain_crab`, its two fans sweep the water in turn).
+- `creatures/shell/` 0.3: three kinds of surface (dense and glazed by point, clear, soft), see its README. `fish/shell_hair.gdshader` 0.3.0: hairs, fans and an anemone's fingers are truly see-through; the underwater view repaints the screen from a copy without such things, so they are drawn after it. Before, they broke into dots.
+- `fish/shell_contact.gdshader` 0.4.0: the shade under an animal takes the colour of a coral's shade beside it (it was a blue patch on warm stone) and asks the sun's own shadow first, so ground that is already in shade is not darkened twice.
+- Bodies: store round r2 of assets/creatures/shell. New tool `tools/shell_in_lagoon.gd`: the animals on the calm lagoon's ground in a minute and a half, for trials.
+- Tests: `tests/run_shells.sh`, now five animals; `tests/test_shells_place.gd` reads the places from world_dress (they lay in a sandbox, which the nightly check SB1 forbids).
+- Open: blue-lined snapper still clearly ahead (75 against 69 at most, twelve blind judges); the harlequin is still a little like china; not timed on the Mac.
 
 ## 0.6.0-dev (28 Dec 2026, speed thread): what stands still is drawn as standing still
 - What you will see: the same picture, faster wherever there are corals. Not timed on the Mac yet: its clock had 13 to 25 ms a picture in the very pass this empties (arrival, pink ledge).
@@ -76,7 +83,7 @@
 
 ## 0.6.0-dev (27 Dec 2026, crustacean thread): a boxer crab and a cleaner shrimp at the feet of the two leaning trees
 - `creatures/shell/` (repo root): one maker for shrimps, crabs and a sea star, driven by a record per species; `fish/shell_animal.gd` walks them (feet that stand stay, eyes, claws, moods), `fish/shell.gdshader` is their coat. About twice life size. Bodies in the store: assets/creatures/shell/r1 (harlequin shrimp and sea star too, not placed yet).
-- `blockout/blockout_shells.gd`, record key "shells": single animals on their own spot of the drawn skin; they stroll, look at her, draw back when she rushes. Places: `sandboxes/coral_trees/shells.json`, baked by `tools/blockout/shells_place.gd` (again when wood or sand there moves).
+- `blockout/blockout_shells.gd`, record key "shells": single animals on their own spot of the drawn skin; they stroll, look at her, draw back when she rushes. Places: `world_dress/coral_trees_shells.json`, baked by `tools/blockout/shells_place.gd` (again when wood or sand there moves).
 - Tests: `tests/run_shells.sh` (in run_all). Mended beside it: `tools/perf_runner/place_time.gd` gave a lambda to a GPU callback (the quit check was red).
 
 ## 0.6.0-dev (27 Dec 2026, girl's model thread): thumb up along the bar, a full palm
