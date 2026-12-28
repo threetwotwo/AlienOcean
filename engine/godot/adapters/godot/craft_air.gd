@@ -69,19 +69,19 @@ func _air(q: Dictionary, j: Dictionary, wy: float, dt: float, since: float, t: f
 	# surges, never an even stream
 	var beat := 1.0 + minf(0.1 + wide * 1.6, 0.42) * (sin(t * 17.0 + wide * 40.0) + 0.9 * sin(t * 7.3)) * 0.9      # (a small propeller turns fast: its thread hardly beats)
 	var run := 1.0 + minf(vel.length() / 7.0, 2.0)      # a trail is so much air to the metre: the faster it goes, the more to the second
-	q.puff += dt * (175.0 if wide > 0.1 else 230.0) * run * float(j.air) * push * beat * minf(top, 1.2); q.one += dt * 62.0 * size * run * float(j.air) * push * beat * top
+	q.puff += dt * (140.0 if wide > 0.1 else 190.0) * run * float(j.air) * push * beat * minf(top, 1.2); q.one += dt * 62.0 * size * run * float(j.air) * push * beat * top
 	while q.puff >= 1.0:
 		q.puff -= 1.0; q.side = (q.side + 1) % jets.size(); var g := r.randf(); var way: Vector3 = jets[q.side][1]; var off := _rim(way, r) * wide * sqrt(r.randf())
 		# only where it leaves the fan is the air too fine to part, a milky fizz; an arm's length on it has run together into bubbles (until 28 Dec this fizz was the whole trail and hung about for two seconds: white smoke)
 		var out: Vector3 = vel * 0.45 + way * j.throw * (0.35 + 0.65 * push) * r.randf_range(0.55, 1.0) + bub._ball(0.12 * size)
-		# half of it goes on as mist: the finest air, too small to rise, thin and wide behind the fan for a second and a half (Gary, 28 Dec: "Find balance", between the white smoke of before and none at all)
-		if r.randf() < 0.55: bub.froth(jets[q.side][0] - vel * dt * g + off, vel * 0.20 + way * j.throw * (0.35 + 0.65 * push) * r.randf_range(0.5, 1.0) + bub._ball(0.14 * size), r.randf_range(0.034, 0.080) * size, r.randf_range(1.00, 1.60) * minf(top, 1.0), r.randf_range(0.9, 2.3), t - dt * g, j.who + "_mist", 0.30, milky, r.randf_range(0.30, 0.65), 0.10)
+		# three in five go on as mist: the finest air, too small to rise, thin and wide behind the fan for a second and a half (Gary, 28 Dec: "Find balance", between the white smoke of before and none at all)
+		if r.randf() < 0.60: bub.froth(jets[q.side][0] - vel * dt * g + off, vel * 0.20 + way * j.throw * (0.35 + 0.65 * push) * r.randf_range(0.5, 1.0) + bub._ball(0.14 * size), r.randf_range(0.036, 0.086) * size, r.randf_range(1.05, 1.65) * minf(top, 1.0), r.randf_range(0.9, 2.0), t - dt * g, j.who + "_mist", 0.30, milky, r.randf_range(0.30, 0.65), 0.10)
 		else: bub.froth(jets[q.side][0] - vel * dt * g + off * 0.8, out, r.randf_range(0.024, 0.050) * size, r.randf_range(0.9, 1.7) * minf(top, 1.0), r.randf_range(0.18, 0.50), t - dt * g, j.who + "_froth", 0.24, milky, r.randf_range(0.45, 0.90), 0.28)
 	var cp: Dictionary = bub.find_cap(jets[0][0]) if q.one >= 1.0 else {}
 	while q.one >= 1.0:
 		q.one -= 1.0; q.side = (q.side + 1) % jets.size(); var g := r.randf(); var way: Vector3 = jets[q.side][1]; var off := _rim(way, r)
 		var k := 3.4 if wide > 0.1 else 1.5; var mm := bub.trail_mm(k)
-		bub.emit(jets[q.side][0] - vel * dt * g + off * wide * 0.9, vel * 0.2 + way * j.throw * (0.35 + 0.65 * push) * r.randf_range(0.5, 1.0) + off * 0.25 + bub._ball(0.16), mm, t - dt * g, cp.y, cp.kind, j.who + "_bubbles", bub.trail_life(mm, k), r.randf_range(0.25, 0.70) if wide > 0.1 else r.randf_range(0.10, 0.30), Bubbles.SHINE)
+		bub.emit(jets[q.side][0] - vel * dt * g + off * wide * 0.9, vel * 0.2 + way * j.throw * (0.35 + 0.65 * push) * r.randf_range(0.5, 1.0) + off * 0.25 + bub._ball(0.16), mm, t - dt * g, cp.y, cp.kind, j.who + "_bubbles", bub.trail_life(mm, k) * lerpf(1.0, 0.65, (run - 1.0) * 0.5), r.randf_range(0.25, 0.70) if wide > 0.1 else r.randf_range(0.10, 0.30), Bubbles.SHINE)      # (the faster it goes, the sooner they are out of sight behind it)
 
 static func _rim(way: Vector3, r: RandomNumberGenerator) -> Vector3:
 	var a := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized(); var k := TAU * r.randf(); return a * cos(k) + way.cross(a) * sin(k)
