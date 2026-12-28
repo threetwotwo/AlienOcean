@@ -65,7 +65,8 @@ func _load() -> bool:
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
 	for b in ON_HEAD: head_off[b] = hinv * (rest[b] as Transform3D)
 	for k in ["suit", "skin"]:
-		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % k), "tex_relief": _tex("girl_%s_relief" % k), "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
+		var sheet: String = "suit_fine" if k == "suit" else k      # tools/girl_light/suit_fine
+		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % sheet), "tex_relief": _tex("girl_%s_relief" % sheet), "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
 		mats[k + "_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
 	if bind.has("hand"):      # her hands have a sheet of their own (tools/girl_light/hands.py)
 		mats["hands"] = _mat("girl_light", {"tex_color": _tex("girl_hands_color"), "tex_relief": _tex("girl_hands_relief"), "skin_v": 1.0, "skin_soft": SKIN_SOFT, "fold_soft": 0.72}); mats["hands_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0, "skin_soft": SKIN_SOFT})
@@ -116,16 +117,16 @@ func _load() -> bool:
 	if Pack.available():
 		pack = Pack.new(); add_child(pack)
 		for i in pack.mats.size(): mats["pack%d" % i] = pack.mats[i]
-	if OS.get_environment("AO_GIRL_FINISH") == "1": put_finish(FINISH)      # on once Gary has picked one (28 Dec 2026)
+	if OS.get_environment("AO_GIRL_FINISH") != "0": put_finish(FINISH)      # Gary, 28 Dec 2026: "2: Softly painted", "Hazel green"
 	return not lods.is_empty() and eye_mi.size() == 2
 
 ## HER FINISH (28 Dec 2026, Gary: "Girl lighting still looks flat", "Basically like a fish coat layer that address the plastic look"): a coat grown in thin layers on face and hands (blood near the skin in
 ## cheeks, nose and joints, cool temples, uneven moist, light through ears), the water's light from a side, folds of cloth and hair deeper in their own colour, a grown iris. How the sheets are made:
 ## tools/girl_light/README.md "Her finish". AO_GIRL_FINISH=0: the girl before it.
 const FINISH := {
-	"skin": {"tex_color": "girl_skin_coat_color", "tex_coat": "girl_skin_coat", "coat_k": 1.0, "turn_k": 0.25, "form_k": 1.0, "form_shade": Vector3(0.78, 0.56, 0.65), "edge_k": 1.0, "plane_k": 0.9, "level_k": 1.0, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
-	"hands": {"tex_color": "girl_hands_coat_color", "tex_coat": "girl_hands_coat", "coat_k": 1.0, "turn_k": 0.25, "form_k": 1.0, "edge_k": 1.0, "plane_k": 0.9, "level_k": 1.0, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "form_shade": Vector3(0.76, 0.58, 0.65), "thin_k": 0.3, "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
-	"suit": {"form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "cloth_dark": 0.28, "cloth_glow": 0.35, "level_k": 0.60, "bounce_k": 0.3, "sun_pow": 1.8, "net_gain": 2.0, "form_lit": Vector3(1.12, 1.06, 0.94), "form_shade": Vector3(0.75, 0.77, 0.95), "plane_n": 3.0},
+	"skin": {"tex_color": "girl_skin_coat_color", "tex_coat": "girl_skin_coat", "coat_k": 1.0, "turn_k": 0.1, "form_k": 1.0, "form_shade": Vector3(1.10, 0.88, 0.90), "edge_k": 1.0, "plane_k": 0.35, "level_k": 1.0, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
+	"hands": {"tex_color": "girl_hands_coat_color", "tex_coat": "girl_hands_coat", "coat_k": 1.0, "turn_k": 0.25, "form_k": 1.0, "edge_k": 1.0, "plane_k": 0.15, "level_k": 1.0, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "form_shade": Vector3(1.25, 1.02, 0.98), "thin_k": 0.9, "thin_tone": Vector3(1.0, 0.46, 0.30), "thin_lo": 0.32, "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
+	"suit": {"form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "cloth_dark": 0.28, "cloth_glow": 0.35, "level_k": 0.60, "bounce_k": 0.3, "sun_pow": 1.8, "net_gain": 2.0, "form_lit": Vector3(1.12, 1.06, 0.94), "form_shade": Vector3(0.75, 0.77, 0.95), "plane_n": 3.0, "big_n": 0.25},
 	"hair": {"form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "plane_n": 3.0},
 	"eye_l": {"iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)},
 	"eye_r": {"iris_turn": 0.37, "iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)}}

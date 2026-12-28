@@ -57,6 +57,8 @@ vec3 form_at(vec3 n, vec2 b, vec3 base) {
 }
 uniform sampler2D tex_coat : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;      // skin: r = moist, g = thin (light comes through)
 uniform float coat_k = 0.0;
+uniform vec3 thin_tone = vec3(1.0, 0.36, 0.20);      // light that has been through a finger, an ear
+uniform float thin_lo = 0.0;      // and what still comes through where it is thick: a palm
 uniform float film_k = 1.0; uniform float thin_k = 1.0; uniform float turn_k = 1.0;
 uniform float level_k = 1.0;      // how light she is painted, before any light: near the top of the film's curve every form is burnt to one flat colour
 uniform float sun_pow = 1.0;      // how fast the sun's light falls as the cloth turns from it
@@ -170,7 +172,7 @@ void light() {
 	DIFFUSE_LIGHT += rim_k * pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.4, nl + 0.3 * (1.0 - nv)) * open * lk * mix(vec3(1.0), vec3(1.0, 0.84, 0.74), skin_v);
 	if (coat_k > 0.0 && skin_v > 0.5 && LIGHT_IS_DIRECTIONAL) {      // where light turns into shade blood shows red; and thin skin with the sun behind it glows
 		DIFFUSE_LIGHT += coat_k * turn_k * 0.22 * vec3(1.0, 0.26, 0.14) * exp(-(nl - 0.02) * (nl - 0.02) / 0.075) * ATTENUATION * open * open * open * sun;
-		DIFFUSE_LIGHT += coat_k * thin_k * v_coat.g * vec3(1.0, 0.36, 0.20) * clamp(0.35 - 0.65 * nl, 0.0, 1.0) * 1.3 * sun;
+		DIFFUSE_LIGHT += coat_k * thin_k * max(v_coat.g, thin_lo) * thin_tone * clamp(0.35 - 0.65 * nl, 0.0, 1.0) * 1.3 * sun;
 	}
 	float r2 = ROUGHNESS * ROUGHNESS; float shin = 2.0 / max(r2 * r2, 1e-3) - 2.0; vec3 h = normalize(LIGHT + VIEW);
 	float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(h, VIEW), 0.0, 1.0), 5.0);
