@@ -19,7 +19,7 @@ func plug_tick(dt: float, services) -> void:
 	var u := Time.get_ticks_usec(); mind.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
 	var s = school.sim
 	if s.pos.is_empty(): for i in mind.n: s.L[i] = float(rec.get("long", 0.08)) * (0.85 + 0.3 * fmod(i * 0.618, 1.0)) / (s.bl * school._p_size[i])
-	s.pos = mind.pos; s.vel = mind.vel; s.faces = mind.faces; s.flees = mind.flees; school.advance(dt, false); tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1
+	s.hangs = 0.4; s.pos = mind.pos; s.vel = mind.vel; s.faces = mind.faces; s.flees = mind.flees; school.advance(dt, false); tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1
 func _process(d: float) -> void: if awake and school.sim != null and not school.sim.pos.is_empty(): school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d)
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:

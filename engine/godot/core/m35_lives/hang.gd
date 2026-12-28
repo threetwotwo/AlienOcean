@@ -7,7 +7,7 @@
 extends RefCounted
 
 const Wariness := preload("res://core/m08_wary/wariness.gd")
-const DEF := {"n": 400, "gap": 0.17, "sway": 0.28, "sway_s": 13.0, "wave_m": 3.2, "part_m": 0.75, "calm": 0.4, "quick": 1.3, "burst": 2.4, "fid_m": 1.6, "still_k": 0.3, "rush_k": 2.2, "trust_s": 20.0, "hold_s": [2.5, 9.0], "dark": [0.0, 0.4, 0.0], "edge": 1.35}
+const DEF := {"n": 400, "gap": 0.17, "sway": 0.28, "sway_s": 13.0, "wave_m": 3.2, "part_m": 0.75, "calm": 0.4, "quick": 1.3, "burst": 2.4, "fid_m": 1.6, "still_k": 0.3, "rush_k": 2.2, "trust_s": 20.0, "hold_s": [2.5, 9.0], "dark": [0.0, 0.4, 0.0], "edge": 1.35, "looks": 0.3}      # (looks: rad each turns about where they all look, neighbours together)
 var p := {}
 var n := 0
 var mid := Vector3.ZERO; var wide := Vector3.ONE
@@ -52,7 +52,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 		var o := (to - mid) / (wide * float(p.edge)); if o.length() > 1.0: to = mid + o.normalized() * wide * float(p.edge)      # no farther out than the free water goes
 		var go := to - me; var want := go.limit_length(1.0) * minf(top / maxf(go.limit_length(1.0).length(), 1e-3), 2.2)
 		vel[i] = vel[i].lerp(want, 1.0 - exp(-(7.0 if top > float(p.calm) else 2.5) * dt)); pos[i] = me + vel[i] * dt
-		var y := 0.7 * sin(t * 0.35 + (home[i].x + home[i].z) * 0.9) + 0.35 * sin(t * 0.6 + _ph[i]); faces[i] = face.rotated(Vector3.UP, y)
+		var y := float(p.looks) * (sin(t * 0.35 + (home[i].x + home[i].z) * 0.9) + 0.4 * sin(t * 0.6 + _ph[i])); faces[i] = face.rotated(Vector3.UP, y)
 	trust = Wariness.company(trust, near, her_v, float(gone) / n, dt, p)
 
 func gone_share() -> float:

@@ -1,6 +1,7 @@
 ## Blockout lamps 0.2.0 (blockout kit, ecosystem thread, 23 Dec 2026): draws core/m35_lives/lamps.gd in plain shapes: small dark fish, each with a
 ## light under the eye that opens and shuts, and the light they throw on the rock and on her. A GameRoot plug, and a thing she can film.
 ## Record "lamps": {seed, species, label, params, rooms: [[x, y, z, radius], ...] free water, way: [[x, y, z], ...] how the water goes through}
+## "throw": how much light one fish throws on things (THROW).
 ## With "body" (a school species, core/m31_school/school_species.json) the game's own fish carry the lights (told_sim.gd); "long": m from nose to tail.
 extends Node3D
 
@@ -19,11 +20,11 @@ var _heart := PackedVector3Array()       # what each pool follows
 var _full := PackedFloat32Array()
 var _yaw := PackedFloat32Array(); var _pit := PackedFloat32Array(); var _on := PackedFloat32Array()
 var _mid := Vector3.ZERO; var _wide := 0.0; var awake := true
-var school: FishSchool; var _long := 0.11; var _body := ""
+var school: FishSchool; var _long := 0.11; var _body := ""; var throw := THROW
 
 func setup(rec: Dictionary, surface_y: float) -> void:
 	var w := func(p: Array) -> Vector3: return Vector3(float(p[0]), float(p[2]) + surface_y, -float(p[1]))
-	species = rec.get("species", species); label = rec.get("label", label); _body = String(rec.get("body", "")); _long = float(rec.get("long", _long))
+	species = rec.get("species", species); label = rec.get("label", label); _body = String(rec.get("body", "")); _long = float(rec.get("long", _long)); throw = float(rec.get("throw", throw))
 	lamps.setup({"rooms": rec.rooms.map(func(q): return [w.call(q), float(q[3])]), "way": PackedVector3Array(rec.way.map(w))}, int(rec.get("seed", 1)), rec.get("params", {}))
 	for r in lamps.rooms: _mid += r[0] / lamps.rooms.size()
 	for r in lamps.rooms: _wide = maxf(_wide, _mid.distance_to(r[0]) + r[1])
@@ -93,7 +94,7 @@ func _light(dt: float) -> void:
 		if cnt[j] > 0.0: _heart[j] = _heart[j].lerp(sum[j] / cnt[j], 1.0 - exp(-3.0 * dt))
 		elif _full[j] < 0.02: _heart[j] = lamps.pos[randi() % lamps.n]
 		_full[j] = lerpf(_full[j], cnt[j], 1.0 - exp(-(6.0 if cnt[j] < _full[j] else 2.5) * dt))
-		_pool[j].global_position = _heart[j]; _pool[j].light_intensity_lumens = THROW * _full[j] / maxf(WorldRoot.live_exposure, 1e-9); _pool[j].visible = _full[j] > 0.02
+		_pool[j].global_position = _heart[j]; _pool[j].light_intensity_lumens = throw * _full[j] / maxf(WorldRoot.live_exposure, 1e-9); _pool[j].visible = _full[j] > 0.02
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	var f: Dictionary = lamps.focus(eye, fwd)
