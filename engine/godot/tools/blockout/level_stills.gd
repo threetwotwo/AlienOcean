@@ -58,6 +58,7 @@ func _process(_d: float) -> bool:
 		_was.clear()
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
 		for k in S.looks[j][1].get("world", {}): _was.append(g.world_root.set.bind(k, g.world_root.get(k))); g.world_root.set(k, S.looks[j][1].world[k])
+	if n == 0 and S.looks[j][1].has("mood"): SkyMap.DRAFTS = true; g.world_root.set_sky_mood(S.looks[j][1].mood); if S.looks[j][1].has("under"): g.world_root.sky_mood = g.world_root.sky_mood.duplicate(); g.world_root.sky_mood.under = S.looks[j][1].under      # a sky by name: "mood": "golden_hour" (world_dress/sky/moods.json), with "hour" beside it; "under": {} = without its numbers for the water
 	if n == 0 and S.looks[j][1].has("hour"): g.clock.set_hours(float(S.looks[j][1].hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0))); g._applied_hours = -99.0      # another time of day: "hour": 12 (it stays until a look names another)
 	if n == 0 and (_lit or S.looks[j][1].has("light")):    # the level's light with some of its numbers changed: "light": {"sun": {"places": [...]}, "water": {...}}; a look without any gets the level's own back
 		var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])); var by: Dictionary = S.looks[j][1].get("light", {}); for k: String in by: rec[k] = (rec.get(k, {}) as Dictionary).merged(by[k], true)
