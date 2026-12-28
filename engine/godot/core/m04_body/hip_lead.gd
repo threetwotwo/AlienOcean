@@ -15,8 +15,8 @@ const D := PI / 180.0
 const TUCK := 0.16          # of the lift of both legs: her hips tuck under (a person: 0.13 .. 0.37 of it)
 const TUCK_AHEAD := 0.35    # ... of that in her frog kick: her back has its own wave there (foot_water.gd WAVE)
 const USUAL := 2.5          # s: ... measured from how she has held them lately: how she carries herself stays as it is
-const COMES := 0.20         # of how much further one leg is ahead than the other: that hip comes ahead
-const RISES := 44.0         # deg for a whole leg's length one foot is drawn up further than the other: that hip rises
+const COMES := 0.17         # of how much further one leg is ahead than the other: that hip comes ahead
+const RISES := 38.0         # deg for a whole leg's length one foot is drawn up further than the other: that hip rises
 const SMALL := Vector2(0.75, 0.70)       # ... so much less of both in the small fast kicks: at three a second her hips would shimmy (their roll is foot_water.gd's)
 const REACH := Vector2(9.0, 8.0)        # deg her chest follows one hand for a whole arm's length: ahead, up
 const MOST := Vector3(20.0, 24.0, 18.0)  # deg, the most of each (nearer and nearer, no wall): tuck, turn, tip
@@ -28,14 +28,15 @@ const ARCHED := Vector3(10.0, 26.0, 0.6)   # deg her back is arched (x .. y): as
 const QUICK := 0.045        # s half-life her hips take a leg's motion up in
 const SLOW := 0.09          # ... and the lift of both together (her back is slower than a hip)
 const LEAD := 0.135         # s they look ahead: less the lag of the above and of their own weight they are a little before the leg
-const HEAVY := 0.022        # s half-life: hips and chest have weight, no start in one picture
+const HEAVY := 0.030        # s half-life: hips and chest have weight, no start in one picture
+const SETTLES := 0.05         # s half-life: ... and no turn is taken back at once as her back arches
 const KICK := Vector3(20.0, 20.0, 15.0)  # deg after her big kick: her hips ride up (her chest pressed down by the kick), and lean on one side: turn, tip
 const RIDE := Vector3(0.02, 0.24, 0.62) # of her stroke: her hips begin to rise, are highest, are level again
 const KICK_AT := 0.30       # of half a round: hips before shoulders (body_rig.gd AS_SWAY)
 const CARRY := Vector2(0.80, 0.25)      # of what her hips do of their own her legs go along with: swimming ahead, hanging still (there they hang)
 const LATER := 0.085        # s half-life: ... each after them
 const SHIFT := Vector3(1.8, 5.0, 10.0)   # deg from hip to hip, hanging still
-const LEAN := Vector2(9.0, 4.5)         # deg her whole body goes along, hips first: swimming ahead it rolls to the side of the kick; hanging still it leans
+const LEAN := 9.0           # deg swimming ahead her whole body rolls along with them, to the side of the kick (hanging still it does not: her hands lie on the water)
 const LOOKS := 0.35         # ... of it her head
 const DOWN := [Vector2(0.35, 0.0), Vector2(0.75, 0.08)]     # share of her hips' motion spine_02 and spine_01 take: swimming, and hanging still (at rest her rib cage hardly bends, body test B61: the give is at her belt)
 const UP := [Vector2(0.40, 1.0), Vector2(0.10, 0.92)]       # ... of her chest's
@@ -57,6 +58,9 @@ static func _soft(x: float, most: float) -> float: return most * tanh(x / most)
 static func _stiff(x: float, most: float) -> float: var a := absf(x); return x if a <= 0.6 * most else signf(x) * most * (0.6 + 0.4 * tanh((a / most - 0.6) / 0.4))
 func _follow(key: String, to: float, dt: float, lead := LEAD) -> float:
 	var q: Vector2 = _s.get(key, Vector2(to, 0.0)); q = BM.Crit.step(q.x, q.y, to, 0.0, QUICK, dt); _s[key] = q; return q.x + q.y * lead
+func _heavy(key: String, to: float, dt: float, hl := HEAVY) -> float:      # one weight on another (her legs' pull, her trunk): neither place nor speed ever starts in one picture
+	for k: String in [key, key + "b"]: var q: Vector2 = _s.get(k, Vector2(to, 0.0)); q = BM.Crit.step(q.x, q.y, to, 0.0, hl, dt); _s[k] = q; to = q.x
+	return to
 static func _turned(b: Basis, r: Vector3) -> Basis:      # about her own axes; r: to the front, about her length, to the side
 	var v := b * r; var n := v.length(); return Basis(v / n, n) if n > 1e-7 else Basis()
 
@@ -77,17 +81,17 @@ func step(skel: Dictionary, mix: Array, half: float, small: float, f: float, dt:
 	var q := Vector3(0.0, REACH.x * (hand.r.x - hand.l.x), REACH.y * (hand.r.y - hand.l.y)) * D
 	var works := lerpf(LOOSE, 1.0, clampf(float(mix[0]) + mix[1] + mix[2] + mix[3] + mix[4], 0.0, 1.0)); p *= works; q *= works
 	# ---- her own: from one hip to the other
-	var a1 := PI * (half + KICK_AT); var u := fposmod(half, 1.0); var own := c * D * Vector3(KICK.x * smoothstep(RIDE.x, RIDE.y, u) * (1.0 - smoothstep(RIDE.y, RIDE.z, u)), KICK.y * sin(a1), KICK.z * sin(a1 + 0.6))
-	var x := 0.70 * sin(_t * 1.31) + 0.30 * sin(_t * 2.17 + 1.0); var y := 0.70 * sin(_t * 1.31 + 0.9) + 0.30 * sin(_t * 1.73 + 2.0); own += h * D * Vector3(SHIFT.x * sin(_t * 0.93), SHIFT.y * y, SHIFT.z * x); p += own; lean = f * D * Vector3(0.0, c * LEAN.x * sin(a1 - 0.5), h * LEAN.y * sin(_t * 0.87 + 0.6))
+	var a1 := PI * (half + KICK_AT); var u := fposmod(half, 1.0); var own := c * D * Vector3(KICK.x * smoothstep(RIDE.x, RIDE.y, u) * (1.0 - smoothstep(RIDE.y, RIDE.z, u)), KICK.y * sin(a1), -KICK.z * sin(a1 + 0.6))
+	var x := 0.70 * sin(_t * 1.31) + 0.30 * sin(_t * 2.17 + 1.0); var y := 0.70 * sin(_t * 1.31 + 0.9) + 0.30 * sin(_t * 1.73 + 2.0); own += h * D * Vector3(SHIFT.x * sin(_t * 0.93), SHIFT.y * y, SHIFT.z * x); p += own; lean = f * D * Vector3(0.0, c * LEAN * sin(a1 - 0.5), 0.0)
 	for i in 3: var w: Vector2 = _s.get("own%d" % i, Vector2(own[i], 0.0)); w = BM.Crit.step(w.x, w.y, own[i], 0.0, LATER, dt); _s["own%d" % i] = w; legs[i] = f * w.x * (c * CARRY.x + h * CARRY.y)
 	# (the roll the strokes gave her hip joints alone: her whole hips take it)
 	var line := pb.transposed() * ((skel["thigh_r"] as Transform3D).origin - (skel["thigh_l"] as Transform3D).origin).normalized(); p += works * Vector3(0.0, asin(clampf(-line.z, -1.0, 1.0)), asin(clampf(line.y, -1.0, 1.0)))
 	for i in 3: p[i] = _soft(p[i], MOST[i] * D); q[i] = _soft(q[i], CHEST_MOST[i] * D)
-	for i in 3: var e: Vector2 = _s.get("p%d" % i, Vector2(p[i], 0.0)); e = BM.Crit.step(e.x, e.y, p[i], 0.0, HEAVY, dt); _s["p%d" % i] = e; p[i] = e.x; e = _s.get("q%d" % i, Vector2(q[i], 0.0)); e = BM.Crit.step(e.x, e.y, q[i], 0.0, HEAVY, dt); _s["q%d" % i] = e; q[i] = e.x
+	for i in 3: p[i] = _heavy("p%d" % i, p[i], dt); q[i] = _heavy("q%d" % i, q[i], dt)
 	hips = f * (p - q * Vector3(0.0, ANSWER_HIPS, ANSWER_HIPS)); chest = f * (q - p * Vector3(ANSWER * 0.5, ANSWER, ANSWER)) * (1.0 - float(mix[4]))      # (turning from rest her arms do the work: they need her shoulders)
 	# (her waist is one joint for all who turn it: the more the strokes and her feet have turned it already, the less is left)
 	var r := (cb.transposed() * pb).get_rotation_quaternion(); r = -r if r.w < 0.0 else r; var had := Vector3(r.x, r.y, r.z) * 2.0
-	var room := 1.0 - ARCHED.z * smoothstep(ARCHED.x, ARCHED.y, -had.x / D); hips.y *= room; hips.z *= room; chest.y *= room; chest.z *= room
+	var room := _heavy("room", 1.0 - ARCHED.z * smoothstep(ARCHED.x, ARCHED.y, -had.x / D), dt, SETTLES); hips.y *= room; hips.z *= room; chest.y *= room; chest.z *= room
 	hips.y = chest.y + _stiff(had.y + hips.y - chest.y, WAIST.x * D) - _stiff(had.y, WAIST.x * D); hips.z = chest.z + _stiff(had.z + hips.z - chest.z, WAIST.y * D) - _stiff(had.z, WAIST.y * D)
 	_lay(skel, pb, cb, f * works, h)
 
