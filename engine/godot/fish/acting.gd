@@ -45,6 +45,8 @@ const REASONS := {
 	"effort": {"mood": "wary", "hold": 4.0, "weight": 0.5, "act": "cough", "stare": false, "face": {STAND: -0.5}}, "ask": {"mood": "curious", "hold": 2.5, "act": "shake"}, "clean": {"mood": "content", "hold": 3.0, "open": Vector2(0.8, 0.7), "stare": false, "face": {SCULL: 0.6}},
 	"tended": {"mood": "content", "hold": 7.0, "open": Vector2(0.85, 0.8), "stare": false, "act": "offer", "face": {SCULL: 0.6}},      # its cleaner has just begun at a new place
 }
+const OPENS := Vector2(3.0, 6.0)      # DEFAULT, ESTIMATE (1/s): a mouth and covers held open for a cleaner open on a spring this quick, and shut on the second: half open in .6 s, open in a good second and a half (Gary, 28 Dec: "Open slower", on 7 a second; before that: whole in one picture, and shut in one if let go early)
+const OPENS_OUT := 0.7    # DEFAULT, ESTIMATE (s): the mouth begins to shut this long before the feeling goes, so its contentment still shows on a mouth that is shut. (Under what is left when a cleaner's guest is asked again: clean.gd every 2.2 s, for 3)
 const STYLE := 0.6        # DEFAULT: between a real fish (0) and a drawn one (1)
 const PUSHED := [COVER, SIDE, SPINY, SOFT, BELLY, TAIL, ROLL]      # what style pushes: never speed, never the mouth's limits
 const MOST := 12          # DEFAULT: no more fish of a school than this feel something at a time (a look at each costs; the eye follows two or three)
@@ -75,7 +77,7 @@ func show(head, i: int, reason: String, strength := 1.0, toward := Vector3.ZERO)
 	if r.has("clip") and not head.play(i, r.clip, s) and reason != "fright": return false
 	if r.has("bite"): head.bite(i, r.bite * lerpf(0.6, 1.0, s))
 	if o.is_empty(): var z := PackedFloat32Array(); z.resize(N); _x[i] = _rest(); _v[i] = z
-	_on[i] = {"mood": r.mood, "w": s * float(r.get("weight", 1.0)), "left": float(r.hold), "act": r.get("act", ""), "row": o.get("row", 0.0), "t": 0.0, "far": s, "side": signf(toward.z) if toward.z != 0.0 else 1.0, "toward": toward if r.get("stare", true) else Vector3.ZERO, "open": r.get("open", Vector2.ZERO) * s, "after": r.get("after", "")}
+	_on[i] = {"mood": r.mood, "w": s * float(r.get("weight", 1.0)), "left": float(r.hold), "act": r.get("act", ""), "row": o.get("row", 0.0), "t": 0.0, "far": s, "side": signf(toward.z) if toward.z != 0.0 else 1.0, "toward": toward if r.get("stare", true) else Vector3.ZERO, "open": r.get("open", Vector2.ZERO) * s, "held": o.get("held", Vector2.ZERO), "held_v": o.get("held_v", Vector2.ZERO), "after": r.get("after", "")}
 	var to := _rest(); var m: Dictionary = MOODS[r.mood]
 	for c in m: to[c] = lerpf(to[c], to[c] + (float(m[c]) - to[c]) * (1.0 + 0.15 * STYLE if c in PUSHED else 1.0), _on[i].w)
 	var f: Dictionary = r.get("face", {})
@@ -128,6 +130,7 @@ func step(head, dt: float) -> void:
 			var to := goal[c] if age >= wait[c] * late else was[c]; var w := pace[c] * ease
 			var u := (v[c] + w * w * dt * (to - x[c])) / (1.0 + 2.0 * w * dt + w * w * dt * dt); v[c] = u; x[c] += u * dt
 		if not stay: for c in N: off = maxf(off, absf(x[c] - calm_[c]) * fine[c])      # (is it calm again?)
+		var op2: Vector2 = o.open if o.left > OPENS_OUT else Vector2.ZERO; var w2 := OPENS.x if op2.x > o.held.x else OPENS.y; var u2: Vector2 = (o.held_v + w2 * w2 * dt * (op2 - o.held)) / (1.0 + 2.0 * w2 * dt + w2 * w2 * dt * dt); o.held_v = u2; o.held += u2 * dt; off = maxf(off, maxf(o.held.x, o.held.y))
 		_x[i] = x; _v[i] = v
 		if o.act != "":
 			o.t += dt
@@ -155,7 +158,7 @@ func eyes(i: int) -> Vector2:
 ## Its face over what head_motion gives (jaw, throat, covers, skull). A mouth or cover already further open stays so.
 func face(i: int, d: Color) -> Color:
 	if not _on.has(i): return d
-	var k := smoothstep(0.0, 0.4, _on[i].left) if _on[i].open != Vector2.ZERO else 0.0; var op: Vector2 = _on[i].open * k
+	var op: Vector2 = _on[i].held
 	return Color(clampf(maxf(d.r, maxf(ch(i, JAW), op.x)), 0, 1), clampf(maxf(d.g, maxf(ch(i, THROAT), 0.7 * op.x)), 0, 1), clampf(maxf(d.b, maxf(ch(i, COVER), op.y)), 0, 1), d.a)
 
 ## Back (spiny, soft), belly and tail fins, for head.unpaired; only asked of a fish that feels something.
