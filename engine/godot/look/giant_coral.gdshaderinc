@@ -31,8 +31,8 @@ uniform float far_glow : hint_range(0.0, 6.0) = 2.3;      // her night light see
 uniform float pale_night : hint_range(0.0, 1.0) = 0.7;    // how much of a young head's paint the night takes: its light is what one sees then
 uniform float cave_k : hint_range(0.0, 20.0) = 8.0;
 uniform float speck_k : hint_range(0.0, 2.0) = 0.8;
-uniform float knob_k : hint_range(0.0, 2.0) = 1.0;        // where the coral crowds: drifts of soft swellings of every size, from a thumb to a hand, their polyps thick on them, the skin between a shade deeper; big backs stay bare and calm. 0 = without
-uniform float fine_k : hint_range(0.0, 2.0) = 1.0;        // the finer ribs, two fingers wide, that run out after a forearm's length, only in the hollows between the strands and round the drifts
+uniform float knob_k : hint_range(0.0, 2.0) = 1.7;        // where the coral crowds: drifts of soft swellings of every size, from a thumb to a hand, their polyps thick on them, the skin between a shade deeper; big backs stay bare and calm. 0 = without
+uniform float fine_k : hint_range(0.0, 2.0) = 1.7;        // the finer ribs, two fingers wide, that run out after a forearm's length, only in the hollows between the strands and round the drifts
 instance uniform vec4 tree_hue : source_color = vec4(1.0);
 instance uniform float glow_mood : hint_range(0.0, 1.0) = 0.3;
 varying vec3 wpos;

@@ -88,7 +88,7 @@ def _fields(L, h, n, start, seg, A, B, RA, RB, EA, EB, S0, S1, I, Q, C):
     for b in prange(len(L)): _field(L[b], h, n, seg[start[b]:start[b + 1]], A, B, RA, RB, EA, EB, S0, S1, I, Q, D[b], W[b], S[b], C)
     return D, W, S
 
-def skin(cords, h=.05, holes=(), floor=None, n=48, box=None, rock=None, spread=.42):
+def skin(cords, h=.05, holes=(), floor=None, n=48, box=None, rock=None, spread=.25):
     """holes [(a, b, ra, rb, fillet)]; floor: nothing is kept below this height (m). rock(x, z) -> height of the stone she stands on, 1 where it is stone and 0 where it is sand, and a noise 0 to 1:
     the roots (tag 3) grow fast to it, their skin runs out over the stone in a ragged crust up to `spread` m wide, thinner and thinner until it goes under it. The body stays closed: the crust's rim lies in the rock."""
     A, B, RA, RB, EA, EB, S0, S1, I, Q = pack(cords); Q[:, 10] = [min(spread, max(1.5 * float(c.r.max()), .07)) * (rock is not None and c.tag == 3) for c in cords]; C = np.array([[*a, *b, ra, rb, k] for a, b, ra, rb, k in holes], float).reshape(-1, 9); pad = np.maximum(RA, RB) * np.maximum(1, Q[I, 3:5].max(1)) * 1.02 + Q[I, 0] * np.maximum(RA, RB) + Q[I, 10] + 2.5 * h
@@ -121,11 +121,17 @@ def skin(cords, h=.05, holes=(), floor=None, n=48, box=None, rock=None, spread=.
 
 def grown_to(d, lo, h, rock, spread, thick):
     """the field of a root (d, one block) joined to the stone under it"""
-    a = np.arange(len(d)) * h; X, Z = np.meshgrid(lo[0] + a, lo[2] + a, indexing="ij"); H, stone, q = [k.reshape(X.shape) for k in rock(X.ravel(), Z.ravel())]
-    if lo[1] > H.max() + 1.2 or lo[1] + a[-1] < H.min() - 1.0: return d
-    gx, gz = np.gradient(H, h); up = (lo[1] + a)[None, :, None] - H[:, None, :]; s = up / np.sqrt(1 + gx ** 2 + gz ** 2)[:, None, :] + (.030 + .030 * (q - .5) + .30 * (1 - stone))[:, None, :]      # the stone's own skin, a finger under what is seen of it
-    r = thick(); rim = np.clip(1.5 * r, .07, spread) * (.35 + .65 * q)[:, None, :]; e = np.clip((d / rim - .5) / .45, 0, 1); s = s + .30 * e * e * (3 - 2 * e)      # and it has gone under before it ends: a rim that stood out left slits between two roots
-    k = np.clip(1.0 * r, .05, .30); u = np.minimum(d, s) - np.maximum(k - np.abs(d - s), 0) ** 2 / (4 * k)      # (a thin root keeps a thin edge: one fillet for all made stumps of their ends)
+    a = np.arange(len(d)) * h; X, Z = np.meshgrid(lo[0] + a, lo[2] + a, indexing="ij"); H, stone, q = [k.reshape(X.shape) for k in rock(X.ravel(), Z.ravel())]; body = getattr(rock, "body", None)
+    if lo[1] > H.max() + 1.2 or lo[1] + a[-1] < H.min() - (1.0 if body is None else 3.0): return d
+    if body is None: gx, gz = np.gradient(H, h); up = (lo[1] + a)[None, :, None] - H[:, None, :]; s = up / np.sqrt(1 + gx ** 2 + gz ** 2)[:, None, :] + (.30 * (1 - stone))[:, None, :]
+    else:      # off the face of the carved stone itself, steep ones and brows too
+        near = np.argwhere((d > -.35) & (d < spread + .25)); s = np.full(d.shape, BIG)
+        if not len(near): return d
+        s[tuple(near.T)] = body.off(near * h + lo)[0]
+        if s.min() > .5: return d
+    s = s + (.030 + .024 * (q - .5))[:, None, :]      # the stone's own skin, a finger under what is seen of it
+    r = thick(); rim = np.clip(1.5 * r, .07, spread) * (.55 + .45 * q)[:, None, :]; e = np.clip((d / rim - .5) / .45, 0, 1); s = s + .30 * e * e * (3 - 2 * e)      # and it has gone under before it ends: a rim that stood out left slits between two roots
+    k = np.clip(1.0 * r, .05, .15); u = np.minimum(d, s) - np.maximum(k - np.abs(d - s), 0) ** 2 / (4 * k)      # (a thin root keeps a thin edge: one fillet for all made stumps of their ends)
     return np.where(d < BIG * .5, np.minimum(d, np.maximum(u, d - rim)), d).astype(d.dtype)
 
 def relax(V, F, rounds=3, lam=.5, mu=-.53):
