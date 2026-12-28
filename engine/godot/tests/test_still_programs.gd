@@ -6,7 +6,7 @@
 ##   godot --headless --path . --script res://tests/test_still_programs.gd [-- --fault]      --fault: every program asked as if SWAYS were written in: ST1 must fail
 extends SceneTree
 
-const MOVES := {"blockout_animal": "grey animals", "blockout_fall": "falling water", "suction": "a fish's gulp", "giant_polyps": "polyps", "marine_snow_quads": "drifting snow", "snow_far": "drifting snow",
+const MOVES := {"blockout_animal": "grey animals", "blockout_fall": "falling water", "suction": "a fish's gulp", "giant_polyps": "polyps", "marine_snow_quads": "drifting snow", "snow_far": "drifting snow", "lamp_specks": "specks in the light of the ship's lamps",
 	"reef_cast": "a shadow alone: no colour pass draws it", "reef_cast_solid": "a shadow alone", "ribbon_grass": "seagrass", "ribbon_shade": "its shadow", "seagrass": "seagrass"}
 var bad := 0
 func _ok(id: String, ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", id, " ", what); bad += int(not ok)

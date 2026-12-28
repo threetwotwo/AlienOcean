@@ -54,7 +54,8 @@ static func make(mesh: Mesh, s := 1.0, max_err := MAX_ERR, inset := INSET) -> Di
 				var li := tool.generate_lod(maxf(float(l.edge_length) * FAR_SHAPE, e) / size, 0) if tool else _indices(l.index_data, v.size())
 				if li.size() < last and li.size() >= 3 * FAR_MIN and float(l.edge_length) * s <= FAR_ERR: far[float(l.edge_length)] = _pulled_in(v, nr, li, float(l.edge_length) * inset, pos); last = li.size()
 	if src < MIN_TRIS or idx.size() / 3 > src * 0.6 and far.is_empty(): return {}      # (no level good enough for near by: the drawn shape there, the coarser ones from where the picture's rule allows them)
-	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = pos; arr[Mesh.ARRAY_INDEX] = idx
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = pos; arr[Mesh.ARRAY_INDEX] = CornerOrder.of(idx, pos)
+	for l: float in far: far[l] = CornerOrder.of(far[l], pos)
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], far)
 	return {"mesh": m, "tris": idx.size() / 3, "src_tris": src, "err": err, "far": far.size()}
 
@@ -82,7 +83,9 @@ static func for_maps(mesh: Mesh, s: float, err := MAP_ERR) -> ArrayMesh:
 	for si in mesh.get_surface_count():
 		var tool := SurfaceTool.new(); tool.create_from(mesh, si); var ix := tool.generate_lod(err / s / size, 0); var a := mesh.surface_get_arrays(si); if a[Mesh.ARRAY_INDEX] == null: return null
 		full += a[Mesh.ARRAY_INDEX].size(); n += ix.size(); if ix.is_empty(): return null
-		a[Mesh.ARRAY_INDEX] = ix; tool = SurfaceTool.new(); tool.create_from_arrays(a); tool.deindex(); tool.index(); tool.commit(out)      # (only the corners it uses)
+		a[Mesh.ARRAY_INDEX] = ix; tool = SurfaceTool.new(); tool.create_from_arrays(a); tool.deindex(); tool.index()      # (only the corners it uses)
+		if CornerOrder.on: tool.optimize_indices_for_cache()
+		tool.commit(out)
 	return out if n < full * 0.8 and (err >= MAP_ERR or skin(out) >= skin(mesh) * MAP_SKIN) else null
 
 ## The area of a mesh's skin

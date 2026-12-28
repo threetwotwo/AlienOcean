@@ -750,11 +750,18 @@ func m_alone(i: int) -> bool: return i < _alone.size() and _alone[i] == 1
 static var eye_copy := false        # a question for the bench, never the game: what would the eye's view cost with the mirror's copies? (lever "eye_reef_coarse")
 func _layers(i: int) -> void:      # who sees the entry, who its copies
 	var rs := RenderingServer; var bit := func(l: int) -> int: return 1 << (l - 1)
-	var eye: int = bit.call(SeaFloorMap.FINE_MOVER_LAYER); var mir: int = bit.call(SeaMirror.MIRROR_LAYER); var twin := _mi_rids[i].is_valid()
+	var eye: int = bit.call(SeaFloorMap.HERS_LAYER if _apart else SeaFloorMap.FINE_MOVER_LAYER); var mir: int = bit.call(SeaMirror.MIRROR_LAYER); var twin := _mi_rids[i].is_valid()
 	rs.instance_set_layer_mask(_rids[i], 0 if twin and eye_copy else eye if twin and mirror_copy else eye | mir)
 	for b in BANDS: if _sh_rids[i * BANDS + b].is_valid(): rs.instance_set_layer_mask(_sh_rids[i * BANDS + b], eye | mir)
 	if twin: rs.instance_set_layer_mask(_mi_rids[i], eye | mir if eye_copy else mir if mirror_copy else 0)
 	if _ma_rids[i].is_valid(): rs.instance_set_layer_mask(_ma_rids[i], bit.call(SeaFloorMap.MAP_LAYER))
+
+## While another eye has a choice of corals of its own (world_dress/reef_second_eye.gd), what was chosen for her picture is hers alone.
+var _apart := false
+static func apart(c: ReefCell, on: bool) -> void:
+	if c._apart == on: return
+	c._apart = on
+	for i in c._rids.size(): if c._rids[i].is_valid(): c._layers(i)
 
 ## Bench and picture lever ("mirror_light", test_level/shadow_levers.gd): the mirror's own coarser colonies, or the eye's.
 static func set_mirror(root: Node, on: bool, eye := false) -> void:
@@ -780,35 +787,32 @@ func _map_draw(i: int, scen: RID, xf: Transform3D, mat: Material) -> void:
 
 ## Corals stand still, but a pick packs the ones in view to the front of the buffer, so a slot holds another coral than a frame ago. Godot
 ## remembers last frame's place by slot (mesh_storage.cpp, motion_vectors_previous_offset) and told TAA that every packed coral had jumped to its
-## neighbour's place: swimming, the reef lost its smoothing at every pick, about 13 times a second. A buffer made new has no past: both of
-## its halves get the same rows, so nothing moved. (tests/test_still_corals.gd; AO_REEF_STILL=0 = as before.)
+## neighbour's place: swimming, the reef lost its smoothing at every pick, about 13 times a second. StillRows writes them where Godot does not
+## count it as a move (until 28 Dec a store made new for every change did, at the price of drawing the changed corals as moving things). (tests/test_still_corals.gd; AO_REEF_STILL=0 = as Godot takes it.)
 static var still := OS.get_environment("AO_REEF_STILL") != "0"
-static func _send(mm: MultiMesh, rows: PackedFloat32Array) -> void:
-	var rs := RenderingServer; var id := mm.get_rid()
-	if still:
-		rs.multimesh_allocate_data(id, 0, rs.MULTIMESH_TRANSFORM_3D, mm.use_colors, mm.use_custom_data)
-		rs.multimesh_allocate_data(id, mm.instance_count, rs.MULTIMESH_TRANSFORM_3D, mm.use_colors, mm.use_custom_data)
-	rs.multimesh_set_buffer(id, rows)
+static func _send(mm: MultiMesh, rows: PackedFloat32Array, count := -1) -> void:
+	if still: StillRows.hand(mm, rows, mm.instance_count if count < 0 else count)
+	else: RenderingServer.multimesh_set_buffer(mm.get_rid(), rows)
 
 func _apply_one(i: int) -> void:
 	var res: Array = _picked[i]
 	var mm: MultiMesh = draw_mm[i]
 	if not _rids[i].is_valid(): return
 	var own: Array = res[5]      # what the eye is given: the rows without those behind a stone
-	if int(own[1]) > 0: _send(mm, own[0])
+	if int(own[1]) > 0: _send(mm, own[0], int(own[1]))
 	mm.visible_instance_count = int(own[1])
 	mm.custom_aabb = own[2]
 	RenderingServer.instance_set_visible(_rids[i], int(own[1]) > 0)
 	for b in BANDS:
 		if not _sh_rids[i * BANDS + b].is_valid(): break
 		var c: MultiMesh = _sh_mm[i * BANDS + b]; var part: Array = res[4][b]
-		if int(part[1]) > 0 and part[3] != _sh_sent.get(i * BANDS + b): RenderingServer.multimesh_set_buffer(c.get_rid(), part[0]); _sh_sent[i * BANDS + b] = part[3]
+		if int(part[1]) > 0 and part[3] != _sh_sent.get(i * BANDS + b): _send(c, part[0], int(part[1])); _sh_sent[i * BANDS + b] = part[3]
 		c.visible_instance_count = int(part[1]); c.custom_aabb = part[2]
 		RenderingServer.instance_set_visible(_sh_rids[i * BANDS + b], int(part[1]) > 0)
 	if _mi_rids[i].is_valid():
 		var c: MultiMesh = _mi_mm[i]
 		var glass: Array = res[6]
-		if int(glass[1]) > 0: RenderingServer.multimesh_set_buffer(c.get_rid(), glass[0])
+		if int(glass[1]) > 0: _send(c, glass[0], int(glass[1]))
 		c.visible_instance_count = int(glass[1]); c.custom_aabb = glass[2]
 		RenderingServer.instance_set_visible(_mi_rids[i], int(glass[1]) > 0)
 
