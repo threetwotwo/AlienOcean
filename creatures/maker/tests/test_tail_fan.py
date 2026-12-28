@@ -85,3 +85,11 @@ def test_a_fin_read_as_clear_is_as_clear_as_its_record_says(tmp_path, monkeypatc
     """Gary, 28 Dec: "Fish fins. They should be somewhat see through yes, for some species". A glassy sweeper's fins were read at 0.40 and came out at 0.50 in the middle and 0.85 along the front."""
     m5, e5, m8, e8, _, least = fan(tmp_path, film=0.40); assert m5 < 0.52 and e8 < 0.8 and least > 0.3, (m5, e5, m8, e8, least)      # (never under the game's cut)
     monkeypatch.setattr(FN, 'GLASS_LEAST', FN.TAIL_LEAST); monkeypatch.setattr(FN, 'GLASS_SHUT', FN.TAIL_SEE[0]); old = fan(tmp_path, film=0.40); assert old[0] > m5 + 0.04 and old[3] > e8 + 0.08, (old, m5, e8)      # planted: what it was until then
+
+
+def test_a_clear_side_fin_is_one_even_skin(tmp_path, monkeypatch):
+    """a squirrelfish's side fin stood in hard stripes, clear beside yellow: its web swung between .24 and .49, and the game shows .30 as glass and .62 as solid (28 Dec)."""
+    def webs():
+        at, nr, _ = paint(tmp_path, dict(translucent=True, film=0.40, ray_film=0.75), key='pectoral_L'); a = at(np.linspace(1, nr - 2, 1200), 0.7)[:, 3]; return np.percentile(a, 5), np.median(a) - np.percentile(a, 5)
+    low, swing = webs(); assert low > 0.33 and swing < 0.05, (low, swing)
+    monkeypatch.setattr(FN, 'GLASS_EVEN', 0.0); monkeypatch.setattr(FN, 'GLASS_LEAST', 0.0); low0, swing0 = webs(); assert swing0 > 1.5 * swing, (low0, swing0, swing)      # planted: what it was until then
