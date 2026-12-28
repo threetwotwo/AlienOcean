@@ -321,7 +321,7 @@ def foot_normals(k, fv, f, foot=None):
     """a side fin grows out of the flank: at its root it faces the way the skin there does and turns to its own facing over FOOT_TURN of its
     rays. Shaded as a flat card from its first row, the light changed in one line along the root: a leaf glued on (23 Dec). A fin on the midline
     keeps its own (both its faces are seen, and the body's thins to a blade there). None: Blender's own (a far fish's fin on the midline)."""
-    n1 = f.get('cols', 0) * f.get('rows', 0); side = k.endswith(('_L', '_R')); near = 0 < n1 <= len(fv)      # (a near fin's sheet comes first and its rods after it; a tail has no rods, near_fins.TAIL_RODS)
+    n1 = f.get('cols', 0) * f.get('rows', 0); side = k.endswith(('_L', '_R')); near = 0 < n1 <= len(fv)      # (a near fin's sheet comes first and its rods after it; only spines have one, near_fins.SOFT_RODS)
     if not side and not near: return None
     from scipy.spatial import cKDTree
     fv = np.asarray(fv, float); n = np.zeros_like(fv)
@@ -756,7 +756,7 @@ from creature_maker.cage import near_fins as NEARF
 open_eyes([near_ob] + _organs)
 _nfo = []
 _skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q}))
-_NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO, clear=NEARF.clear_fins(_R0))
+_NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)
 # ... every fin stands in a foot of flesh (cage/fin_foot.py): the skin climbs its rays, let into the body as it is drawn
 from creature_maker.cage import fin_foot as FOOTF
 _SKIN = (NR['V'], [f_ for f_, t_ in zip(NR['faces'], NR['tags']) if t_ not in interior.INNER])

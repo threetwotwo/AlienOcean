@@ -399,6 +399,7 @@ def build(C, V0, form, face):
     fold[rim] = np.asarray(A[rim] @ (free_ * fold)).ravel() / np.maximum(np.asarray(A[rim] @ free_).ravel(), 1)
     for G in edges: fold[G[:-1]] = fold[G[-1]]      # (... and so do the rows of its roll)
     _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1) * face.quiet(V[m]); fold[m] = np.maximum(fold[m], face.line(V[m])); fold[under] = np.minimum(fold[under], UNDER_SHADE)      # ... and the line where the lips meet
+    for G in edges: fold[G[:-1]] = fold[G[-1]]      # (once more: the lines drawn on a head by where a point lies ran over the turned rows in full black, single dots of it along the shut gill like stitches, clownfish and bluefin trevally from very near, 28 Dec)
     shut = np.zeros(len(V)); shut[m] = fold[m] * w * np.exp(-(d / (LIP_SHUT * face.rm)) ** 2); fold = fold - shut      # (the two lips' shade on each other goes as they part: the engine lays it on, COLOR.g)
     T = C.get('teeth') or {}; teeth = np.zeros((0, 3))
     if T.get('F'):

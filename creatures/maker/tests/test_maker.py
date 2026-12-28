@@ -2411,6 +2411,8 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     edge = (A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0) & ~hid; pair = e[edge[e].all(1)]; dash = lambda fold: np.abs(fold[pair[:, 0]] - fold[pair[:, 1]]).max()
     assert len(pair) and R['fold'][edge].max() < 0.6 and dash(R['fold']) < 0.15, (R['fold'][edge].max(), dash(R['fold']))
     comb = R['fold'].copy(); comb[np.where(edge)[0][::2]] += 0.3; assert dash(comb) > 0.15
+    # (and all the rows of a cover's rolled edge wear the shade of the skin they turn out of: a head's drawn lines, laid on after it, left single black dots on them like stitches along a shut gill, 28 Dec)
+    on = np.isfinite(R['core'][:, 0]); col = np.unique(R['core'][on].round(9), axis=0, return_inverse=True)[1].ravel(); lo, hi = np.full(col.max() + 1, 9.0), np.full(col.max() + 1, -9.0); np.minimum.at(lo, col, R['fold'][on]); np.maximum.at(hi, col, R['fold'][on]); assert (hi - lo).max() < 1e-6
     # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)
     L = np.stack([np.full(20, 0.2), np.linspace(0.1, -0.1, 20)], -1); s = edge_side(np.array([[0.19, 0.2], [0.21, 0.2], [0.19, -0.2], [0.21, -0.2]]), L)[0]; assert s[0] * s[1] < 0 and s[0] * s[2] > 0 and s[1] * s[3] > 0
 
