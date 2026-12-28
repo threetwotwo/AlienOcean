@@ -217,7 +217,7 @@ func _next() -> bool:
 	if String(jobs[ji][1]).begins_with("eye"):
 		for k in mm.mesh.get_surface_count():
 			var se = mm.mesh.surface_get_material(k).get_shader_parameter("seat_eye")
-			if se != null: aim = mm.get_instance_transform(0) * Vector3(se.x, se.y, se.z); v = [v[0], float(v[1]) * se.w, 0.0, v[3]]
+			if se != null and se.w > 0.0: aim = mm.get_instance_transform(0) * Vector3(se.x, se.y, se.z); v = [v[0], float(v[1]) * se.w, 0.0, v[3]]; break
 	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(v[1]) * bl)      # (the lens's own near limit, 2 cm, wins over cam.near: it cut an 8 cm fish's cheek open)
 	cam.fov = float(v[3]) if v.size() > 3 else 50.0; g.world_root.set_fov(cam.fov); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * (float(v[1]) if jobs[ji][1] != "row" else 0.62 * cols) * bl, aim, Vector3.UP); 
 	var dark := OS.get_environment("AO_CLOSE_DARK")
