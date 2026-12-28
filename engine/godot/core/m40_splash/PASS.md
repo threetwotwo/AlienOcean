@@ -39,6 +39,7 @@ One law per layer, no amounts by hand for each body. adapters/godot/sea_touch.gd
 - SP12 the white a dive leaves is over half closed at once and gone in seven seconds (four until the critique of 28 Dec: "no white water stays"); SP13 a square of the pool that moves on brings nothing from its other side; SP14 a hull that sets off draws no ring of white where the small square ends (28 Dec: it did, a cut-off that was a step in the water).
 - SP15 where a wave climbs a hull, the hull shows through it (splash lab, WHO=ship SPEED=4 at 2.0 and 3.3 s: no band of plain sea across the grey; until 28 Dec there was one, for the view through the surface only knew what lies under the level sea).
 - SP16 strength (Gary, 28 Dec: "Splash size should act accordingly to how much force one uses when breaching the surface"): coming up with her jets full she lifts water at least 1.25 times as high as from a plain swim, and never higher than her own speed would carry it (5 m/s: 1.3 m; life: what a leaping animal lifts with it is little and breaks up into small drops, Chang et al. 2019, Jumping dynamics of aquatic animals); no row is taken back while its water is in the air.
+- SP17 clear water (Gary, 28 Dec, to our "the white pieces look like torn cotton, real water would be glassier": "Ok. Effects we can hear"): what leads is whole water, clear strings that neck and part into beads every nine string radii, 1.9 times as wide as the string (Rayleigh and Plateau: how every thread of water breaks), no bead over 9 mm; white only low down, where air is beaten in; fine spray hardly seen for a body her size.
 - SP11 nothing burns: no patch of foam or drops over the white of the sea's own foam (picture, noon).
 
 ## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)
@@ -74,3 +75,4 @@ a wave and throws nothing; spray that flies against the wind; everything one gre
 | the bubble cloud a separate pale ball | born under her eyes, as bright deep down as at the top | born where the water was hollow; dimmer and bluer with depth |
 | no bow wave | rows .12 s apart are not joined | one skin, .055 s apart; foam strip along each side |
 | she rises almost dry | run-off counted for dolphins | more rows, a skirt that goes up with her |
+| round white puffs of cotton, some all alone at the edge | the fine spray (splash_mist) was as thick for her as for a ship, and every lump was a cloud of white grains | spray by the width of the body; splash_drops: a lump that leads is clear strings, shaded as a lens of water: the sky low in it, the sea high in it, its rim a mirror |
