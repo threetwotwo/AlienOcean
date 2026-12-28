@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, coral trees thread): the giants' roots end round on the rock
+- What you will see: no zigzag edge and no polyps out of bare stone where the roots of the Grandmother and the two leaning trees end on the rock bed.
+- `tools/reef/kit/giants`: `grow.lip`, `finish.lighter`, `finish.polyps`; `check.py --stand=` G6 (teeth on the line: 458 before, 25 now). `assets/world/giants_r8`. Crab and cleaner stand 2 cm and 1 cm higher, on the new skin.
+- Tests: run_coral_trees and run_tree_shrimps all passed; test_shells_place P1 to P4 passed, P5 .423 ms (limit .4; main's own places take .414).
 ## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): the boxer crab's moves fit its new body
 - `shell_ways.json` boxer: `guard` (one anemone up and out, the other lower, they change places), `run_arms` (carried higher as it dashes, the face stays free), `straight` .78 (the higher it stands, the closer it draws its feet).
 - `shell_animal.gd`, every kind: a leg's last piece turns no faster in the air than its knee may fold; it whipped round when a stretched leg lifted off (W3: 38 degrees a picture, now 29).
