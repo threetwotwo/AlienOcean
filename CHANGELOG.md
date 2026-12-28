@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fish eyes: an eye that sits in the face, not a lens laid on it (27 Dec, faces thread; Gary: "eyes need an upgrade, not just the look, but their surrounding tissue/base", "Careful of straying too far from finding Nemo art style")
+- What you will see once a fish is packed again: soft skin lies in over the ball, a little brow above and next to nothing below, with a small corner toward the snout; the iris is narrower and sits a little low; round it runs a ring in the skin's own colour, so a dark face bar runs on to the iris instead of stopping at a round glass. Nothing changes in the game before a pack is made and shown.
+- THE SKIN (`cage/near.py` orbit_skin, ORBIT_*): the close mesh's skin is raised and drawn in round each eye, more above than below (one height all round was a rubber ring). Record eye.soft: 1 = as on living fish, 0 = none.
+- THE RING (`blender/export_glb.py` socket_ring, extras eye.dome.socket_ring; shader eye_ring): the coat's colour at 24 turns round the rim, in the pigment and the warm shade the skin beside it has. The glass's milk and mirror lie quieter over it. Record paint.eye.look.socket still says one colour instead.
+- THE IRIS (`ao_style.py` iris_share 0.96 to 0.80, living ones 0.65 to 0.8; record paint.eye.look.share): it ends sooner and lies lower (shader EYE_LOW); the pupil keeps the size read off the living fish.
+- LIDS: the upper one goes over the lower one, and a lifted brow no longer stands up as two horns from the front (LID_LIFT, LID_LEAN).
+- `tools/fish_close.gd`: AO_CLOSE_HEAD takes how far the lids are shut as its eighth number. Test: `tests/test_orbit_skin.py`. Looked at on six fish: clownfish, snapper, surgeonfish, batfish, butterflyfish, foxface.
+
 ## A pair of Moorish idols lives in the calm garden (28 Dec, ecosystem thread; Gary's card "Yes, put them in")
 - What you will see: on the sunny right shoulder of the lilac hill two Moorish idols pick in seven cracks, turn about, and between two of them hang in the open water beside the hill, tall fins against the blue. Come softly and one crosses before you while its mate waits behind it; rush, and both go round behind the hill and come back when you are gone.
 - How it is built and measured: `engine/godot/CHANGELOG.md`. Their coat is the one in the game today; the next one is still being painted.
