@@ -1,9 +1,9 @@
 ## Those that keep to one place, in the calm garden, as she swims by (sandboxes/grey_dwell/PASS.md D9, D10): from her own camera, by the game's own input. godot --headless --fixed-fps 10 --path . --script res://tests/test_dwell_garden.gd -- --who slow|calm|rushed
 ## In the garden with the digger as well, which the garden itself has not got yet (sandboxes/grey_dwell/garden_digger.json); --record res://sandboxes/calm_garden/profile.json = as the game is.
-## A film: --who slow --film DIR --cut 60 70 --size 1280 720 with --fixed-fps 30 and a renderer. --stop shade|digger: she stops where she sees them best and looks.
+## A film: --who slow --film DIR --cut 60 70 --size 1280 720 with --fixed-fps 30 and a renderer. --stop shade|digger|couple: she stops where she sees them best and looks.
 extends "res://tests/test_calm_garden.gd"
 const FISH := [16.0, 3.0]      # the digger: so long plainly a fish (tests/test_graze_cross.gd)
-const NEED := {"shade": [60.0, 1.5], "digger": [60.0, 1.5]}      # px on a screen 1920 wide, s
+const NEED := {"shade": [60.0, 1.5], "digger": [60.0, 1.5], "couple": [40.0, 10.0]}      # px on a screen 1920 wide, s
 func _record() -> String: return _arg("--record", "res://sandboxes/grey_dwell/garden_digger.json")
 const Dwell := preload("res://blockout/blockout_dwell.gd")
 static func _dwells(n) -> bool: return is_instance_valid(n) and n is Dwell and n.mind != null      # (a ship has a mind too)
@@ -12,15 +12,18 @@ func _initialize() -> void:
 	super._initialize(); plan = [["mark", "start"]] + _way("in", {"slow": 0.3, "rushed": 2.0}.get(_arg("--who", "calm"), 0.6), 1, 7) + [["end"]]
 	if _arg("--stop", "") == "shade": plan = [["mark", "start"]] + _way("in", 1.0, 1, 4) + _way("in", 0.4, 4, 5) + [["go", w(0.85, 4.7, -7.35), 0.3, 0.7], ["mark", "comes nearer"], ["come", 2.0, 0.15, 4.0], ["mark", "looks through her glass"], ["peek", 2.0, 9.0], ["mark", "over"], ["end"]]
 	if _arg("--stop", "") == "digger": plan = [["mark", "start"]] + _way("in", 1.0, 1, 2) + [["go", w(-11.5, -30.0, -9.7), 0.5, 1.2], ["mark", "comes nearer"], ["come", 3.0, 0.25, 12.0], ["mark", "looks through her glass"], ["peek", 2.6, 12.0], ["mark", "over"], ["end"]]
+	if _arg("--stop", "") == "couple":      # the pair on the lilac hill (sandboxes/grey_idols): she comes to them on her way out and watches, or goes straight at them and then waits farther off
+		plan = [["mark", "start"]] + _way("in", 2.0, 1, 4) + [["go", w(0.1, -4.0, -8.0), 2.0, 0.9], ["go", w(1.6, 9.0, -7.2), 1.5, 1.2], ["go", w(4.2, 16.5, -6.3), 0.6, 1.0], ["mark", "sees them"]]
+		plan += [["go", w(-2.0, 20.4, -5.2), 2.0, 1.2], ["mark", "has rushed"], ["go", w(5.0, 17.0, -6.0), 1.0, 1.0], ["come", 6.0, 0.2, 35.0], ["mark", "over"], ["end"]] if _arg("--who", "calm") == "rushed" else [["watch", w(0.7, 20.9, -6.0), 0.4, 50.0], ["mark", "over"], ["end"]]
 
-## come: toward the nearest of them to so many metres, softly, and hang there; peek: the same with her glass up
+## come: toward the nearest of them to so many metres, softly, and hang there; peek: the same with her glass up; watch: from one place, turning to them
 func _pad(t: float):
-	if m.kit == null or not g.ready_done or done or i >= plan.size() or not plan[i][0] in ["come", "peek"]: return super._pad(t)
+	if m.kit == null or not g.ready_done or done or i >= plan.size() or not plan[i][0] in ["come", "peek", "watch"]: return super._pad(t)
 	var s: Array = plan[i]; var inp = Packet.new(); step_t += 1.0 / 60.0; var at := _nearest(); var eye: Vector3 = g.girl.eye_point(); var up: bool = s[0] == "peek"
-	_button("observe", step_t < 0.1 and m.kit.want_up != up); _aim(inp, at, 0.5)
+	_button("observe", step_t < 0.1 and m.kit.want_up != up); _aim(inp, at if s[0] != "watch" else at + (at - eye).cross(Vector3.UP).normalized() * 0.9 - Vector3.UP * 0.3, 0.5)      # (watch: beside them, or her own head hides them)
 	if up:
 		var fill: float = m.kit.cam_core.subject.get("fill", 0.1); _zoom = clampf(_zoom + (0.35 - fill) / 60.0 * 1.2, 0.0, 1.0); inp.thrust = _zoom
-	inp.move.y = _hold(at + (eye - at).normalized() * float(s[1]), 0.12 if up else float(s[2]))
+	inp.move.y = _hold(s[1], float(s[2])) if s[0] == "watch" else _hold(at + (eye - at).normalized() * float(s[1]), 0.12 if up else float(s[2]))
 	if step_t > float(s[-1]): _button("observe", false); _next()
 	return inp
 var _eye_on := -1
@@ -75,6 +78,6 @@ func _finish() -> void:
 		var q: Dictionary = got[k]; var fled := 0
 		for n in g.level.plugs: if _dwells(n) and n.rec.mind == k: fled = n.mind.events.filter(func(e): return e[2] == "flee").size()
 		var body: bool = not g.level.plugs.filter(func(n): return _dwells(n) and n.rec.mind == k)[0].school.asset.is_empty(); if not body: print("  its real body is not here (godot --headless --import): drawn as a stand-in")
-		var ok: bool = body and q.rock == 0 and q.near > 0.5 and (who != "slow" or fled == 0 and q.s >= NEED[k][1] and q.fish >= FISH[1] and (k != "shade" or q.far < 7.0))
+		var ok: bool = body and q.rock == 0 and q.near > 0.5 and (who != "slow" or k == "couple" and _arg("--stop", "") != k and fled == 0 or fled == 0 and q.s >= NEED[k][1] and q.fish >= FISH[1] and (k != "shade" or q.far < 7.0))
 		print("%s D10 %s %s: %d px or more in view for %.1f s, plainly a fish for %.1f s, at most %d of them at once, largest %.0f px, plain from %.1f m at most, nearest %.1f m, frights %d, in rock %d of %d looks" % ["PASS" if ok else "FAIL", who, k, NEED[k][0], q.s, q.fish, q.see, q.px, q.far, q.near, fled, q.rock, q.n])
 	print("both a tick %.3f ms; one by one %s, the longest %s" % [ms, g.level.plugs.filter(func(n): return _dwells(n)).map(func(n): return snappedf(n.tick_ms / maxf(tick_n, 1), .001)), g.level.plugs.filter(func(n): return _dwells(n)).map(func(n): return snappedf(n.worst_ms, .01))])
