@@ -391,7 +391,11 @@ def build(C, V0, form, face):
         for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
     much = float(getattr(form, 'EY', {}).get('soft', 1.0)); eyed = np.zeros(len(V), bool)
     if much > 0: V, eyed = orbit_skin(C, V, on_skin, much)
-    held = held | eyed; VN = vnormals(V, faces); m = np.where(on_skin & (~held | eyed))[0]; m = m[V[m, 0] < end + 0.05]
+    held = held | eyed; VN = vnormals(V, faces)
+    # a slit's rim is skin and wears the skin's own way round. Shared with the lining behind it, which looks the other way, a rim that lies flat at the slit's two ends faced inward beside a row that faces out,
+    # and the light in between ran over one thin face from dark to white: a bright splinter at both ends of every shut gill (moon wrasse and trevally from very near, 28 Dec)
+    if grid is not None and grid['covers']: rim_ = np.unique(np.concatenate([np.asarray(G)[0] for G in grid['covers']])); VN[rim_] = vnormals(V, [f for f, t in zip(faces, tags) if t in SKIN_TAGS])[rim_]
+    m = np.where(on_skin & (~held | eyed))[0]; m = m[V[m, 0] < end + 0.05]
     fold = shade(V, VN, m, [faces[k] for k, t in enumerate(tags) if t in SKIN_TAGS], side)
     # the last row before a rim turns with the rim: a ridge, not a fold, and thinner than a texel (a comb of dashes behind the damsel's gill cover, 22 Dec):
     # it takes the shade of the skin beside it
