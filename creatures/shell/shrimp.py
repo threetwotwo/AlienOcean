@@ -110,7 +110,7 @@ class Shrimp:
         for j in range(n): s.bone('%s%d%s' % (name, j + 1, q), par if j == 0 else '%s%d%s' % (name, j, q), c((j / n) ** 1.25))
         kn = [(j / n) ** 1.25 for j in range(n)]; s.add(name + q, tube(c, lambda t: r * (.13 + .87 * (1 - t) ** s.r.get('thread', 1.0)) * (1 + .35 * np.exp(-(t / .012) ** 2)), None, (0, .3, 1), 2., (.004, .01)), rows, 6, (['%s%d%s' % (name, j + 1, q) for j in range(n)], kn), part, thin=.35, share=share, dens=.22, least=(10, 3), clear='rod', info=dict(long=c.length))
 
-    def stalk(s, names, sd, pts, radii, part, first, joints, rows=30, share=None, **k):
+    def stalk(s, names, sd, pts, radii, part, first, joints, rows=24, share=None, **k):
         """a feeler's thick root as ONE skin over its joints (pieces pushed into one another show as a row of cups when one looks along them); a shallow groove at every joint"""
         q = '_l' if sd > 0 else '_r'; c = curve([side(p, sd) for p in pts]); g = np.linspace(0, 1, 400); at = [float(g[np.argmin(np.linalg.norm(c(g) - side(p, sd), axis=1))]) for p in joints]
         for j, n in enumerate(names): s.bone(n + q, first if j == 0 else names[j - 1] + q, side(joints[j], sd))
