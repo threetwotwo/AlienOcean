@@ -20,6 +20,10 @@ vec3 place_speck(vec3 p) {      // a speck that drifts at p
 	if (reef_light_k.w < 0.0) return vec3(1.0);
 	vec3 s = place_here(p); return s * place_lift(s, PLACE_WATER);
 }
+vec3 place_body(vec3 p) {      // a thing that drifts at p and sends back the light that falls on it (froth, a bubble): the eye opens for it as for the walls, or it hangs there as a black speck
+	if (reef_light_k.w < 0.0) return vec3(1.0);
+	vec3 s = place_here(p); return s * place_lift(s, 1.0);
+}
 vec3 place_glow(vec3 eye, vec3 d, float L, float c, float j) {      // the water along L m of a ray; c: what a metre takes, j: 0 to 1, another for each pixel
 	if (reef_light_k.w < 0.0) return vec3(1.0);      // no place's grid here
 	vec3 sum = vec3(0.0); float T = 1.0 - exp(-c * min(L, 80.0));

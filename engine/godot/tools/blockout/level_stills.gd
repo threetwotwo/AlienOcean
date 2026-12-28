@@ -63,13 +63,13 @@ func _process(_d: float) -> bool:
 	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self); g._applied_hours = -99.0; _lit = true      # (the world takes it at once: it looks only when the hour or her depth has changed)  # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
 	if n == 0 and g.level.get("forest") != null:      # the coral trees' skin: "tree": {"fluor_k": 0}
 		for k in S.looks[j][1].get("tree", {}): var t: ShaderMaterial = g.level.forest.mat; _was.append(t.set_shader_parameter.bind(k, t.get_shader_parameter(k))); t.set_shader_parameter(k, S.looks[j][1].tree[k])
-	if n == 0:                                             # the garden stones' skin: "rock": {"paint_k": 0.4} (look/rock_surface.gdshader)
+	if n == 0:                                             # the garden stones' skin: "rock": {"paint_k": 0.4, "dust_c": "e5cf99"} (look/rock_surface.gdshader)
 		var seen := {}      # (stones of one kind share a skin: once each)
 		for q: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false) if S.looks[j][1].has("rock") else []:
 			var r := q.material_override as ShaderMaterial
 			if r == null or seen.has(r) or not r.shader.resource_path.ends_with("rock_surface.gdshader"): continue
 			seen[r] = true
-			for k in S.looks[j][1].rock: _was.append(r.set_shader_parameter.bind(k, r.get_shader_parameter(k))); r.set_shader_parameter(k, S.looks[j][1].rock[k])
+			for k in S.looks[j][1].rock: _was.append(r.set_shader_parameter.bind(k, r.get_shader_parameter(k))); var v: Variant = S.looks[j][1].rock[k]; r.set_shader_parameter(k, Color(v) if v is String else v)
 		if not seen.is_empty(): print("ROCK SKINS ", seen.size())
 	if n == 0:                                             # the corals' skin: "coral": {"life_relief": 0.6} (look/coral_life.gdshaderinc)
 		for k in S.looks[j][1].get("coral", {}):
@@ -106,4 +106,4 @@ func _save(f: String) -> void:
 	for q: Viewport in [root] + root.find_children("*", "SubViewport", true, false):      # thousands of triangles, each picture's own and its shadow maps'
 		var see := RenderingServer.viewport_get_render_info(q.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, TK); var shade := RenderingServer.viewport_get_render_info(q.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, TK)
 		if see + shade > 1000: parts += " %s %d+%d" % [q.name, see / 1000, shade / 1000]
-	print("still ", f, "  sky seen %.2f, light left %.3f, %d draw calls, %d thousand triangles (" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.roof_light, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000], parts.strip_edges(), ")")
+	var h := g.girl.body.global_position; print("still ", f, "  she at (%.1f, %.1f, %.1f), camera at (%.1f, %.1f, %.1f)" % [h.x, -h.z, h.y - Y0, root.get_camera_3d().global_position.x, -root.get_camera_3d().global_position.z, root.get_camera_3d().global_position.y - Y0], "  sky seen %.2f, light left %.3f, %d draw calls, %d thousand triangles (" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.roof_light, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000], parts.strip_edges(), ")")
