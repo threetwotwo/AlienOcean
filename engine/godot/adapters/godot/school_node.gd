@@ -662,8 +662,8 @@ func _set_apart(on: bool) -> void:
 	_apart = on
 	for c in _maps: c.visible = on; c.layers = see
 	if MoverShade.ON:      # the fish near the eye (_maps[0]) throw their shadow into the sun's own map, fine enough for them; the others into the soft one
-		if on: _shadow.set_meta(MoverShade.OWN_CAST, true); _shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; _shadow.visible = true; _maps[0].layers = see & ~(1 << (MoverShade.SHADE_LAYER - 1))
-		elif _shadow.has_meta(MoverShade.OWN_CAST): _shadow.remove_meta(MoverShade.OWN_CAST)
+		if on: _shadow.set_meta(MoverShade.OWN_CAST, true); _shadow.add_to_group(MoverShade.OWN_CAST); _shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; _shadow.visible = true; _maps[0].layers = see & ~(1 << (MoverShade.SHADE_LAYER - 1))
+		elif _shadow.has_meta(MoverShade.OWN_CAST): _shadow.remove_meta(MoverShade.OWN_CAST); _shadow.remove_from_group(MoverShade.OWN_CAST)
 	for m in _mm + _far: m.layers = 0 if plain else eye if on else 1 << (SeaFloorMap.MOVER_LAYER - 1)
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.

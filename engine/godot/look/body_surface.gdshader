@@ -48,7 +48,7 @@ void fragment() {
 	}
 	EMISSION += nemo_b * screen_ao(SCREEN_UV);
 }
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = w_sun_at(z);
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
@@ -61,9 +61,9 @@ void light() {
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;
 	float ndl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	DIFFUSE_LIGHT += ndl * ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr;
+	DIFFUSE_LIGHT += ndl * sun_att * LIGHT_COLOR / PI * corr * caus / fr;
 	// 0.8.2 (Gary 28 Nov, bodies under the surface read dry): the light net only rode on N.L, so flanks upright under a high
 	// sun showed none of the dappling the sand has. Sides near the terminator take the net's swing too (its mean is 1, so
 	// the brightness is unchanged), never below zero
-	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * ATTENUATION * LIGHT_COLOR / PI * corr * (caus - 1.0) / fr, vec3(0.0));
+	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * sun_att * LIGHT_COLOR / PI * corr * (caus - 1.0) / fr, vec3(0.0));
 }
