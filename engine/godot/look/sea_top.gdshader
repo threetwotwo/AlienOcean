@@ -176,7 +176,9 @@ void fragment() {
 		float Lp = min(th, 400.0) * mix(1.0, sea_body_veil, body); vec3 own = mix(w_silt_gain(Lp), vec3(1.0), air), veil = mix(w_silt_glow(Lp), vec3(1.0), air);
 		under = textureLod(screen_tex, uvh, 0.0).rgb * own * exp(-c * Lp) * sea_true_down(hsc, air) + w_glow(sea_gdt(T), 0.0, Lp) * veil * sea_true_down(0.5 * hsc, air) * water_exposure;
 	}
-	float H = mix(Hg, hsc, wsc);
+	// 0.13.0 (28 Dec, the storm): breaking seas beat air into their top metres, and a crest full of it is a wall, not a window: a hull behind one stood in it as in green glass
+	float beaten = th > 0.0 ? 1.0 - exp(-0.40 * clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0) * th) : 0.0; under *= 1.0 - beaten;
+	float H = mix(Hg, mix(hsc, max(hsc, Hg), beaten), wsc);      // (beaten white it is as deep as the open sea beside it, else the hull is a ghost in the crest)
 	// 0.11.0 lit faces (Gary's style pick 28 Nov 13:08Z, "Subtle": storm waves read as lit masses with a shaded side): the
 	// sun's beam enters the water through the drawn facet, not through a level sea. A facet turned to the sun takes more of
 	// it per square metre of sea (N.L / L.z) and lets more of it in (1 - Fresnel at its own angle); one turned away takes

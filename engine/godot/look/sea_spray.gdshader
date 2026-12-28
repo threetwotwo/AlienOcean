@@ -1,4 +1,4 @@
-// Sea spray 0.3.0 (0.3.0: crest bursts, slots 12-13) (water surface thread, 28 Nov 2026): the open sea's wind spray, made to show and to read as its
+// Sea spray 0.5.0 (0.5.0, 28 Dec 2026: in a gale a torn crest is a flag, thick at the crest and thin downwind; 0.4.0, 28 Dec 2026, bubble and splash thread: its puffs are shreds and grains (look/spray_shreds), no longer sixteen painted ones; 0.3.0: crest bursts, slots 12-13) (water surface thread, 28 Nov 2026): the open sea's wind spray, made to show and to read as its
 // Beaufort force. 0.1.0 was a faithful port of the open-water tank's last wind spray (the sprite kit's M_OO_Spray,
 // openocean_tank_v374.py: KIT_CELL + SPRAY_VS_BODY lines 9127-9230, SPRAY_PS_BODY_TEX lines 11153-11302, v39's spray
 // lit as v10/v34), and it could not be seen: held shots with it on and off differed by 0 pixels at forces 6, 9 and
@@ -36,6 +36,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, fog_disabled, shadows_disabled, blend_mix;
 #include "res://look/sky_dome.gdshaderinc"
+#include "res://look/spray_shreds.gdshaderinc"
 global uniform sampler2DArray sea_disp : filter_linear_mipmap, repeat_enable;
 global uniform sampler2D sea_foam : filter_nearest, repeat_disable;
 global uniform vec4 sea_foam_org;
@@ -61,6 +62,7 @@ const float FADE_M = 1.5;         // SPUME_FADE_CM
 const float SEA_CURVE_M = 2.0e5;
 varying vec4 info;                // corner xy, cover (- for the puff pictures: spume and plumes), 1 = a plume
 varying vec4 aux;                 // height over the water m, distance m, the drops' radius in corner units, age / life
+varying flat vec2 v_card;         // half its width m, how many times longer than wide
 varying flat float seed;          // the tank's Info.w
 varying float hgt;                // this corner's height over the water under the sprite, m
 varying flat vec3 e_day;          // the foam's light: the beam on a level face plus the sky, lux
@@ -117,7 +119,7 @@ void vertex() {
 	vec3 world = vec3(cell * KC, 0.0);                        // folded onto a point unless drawn
 	info = vec4(corner, 0.0, 0.0);
 	aux = vec4(0.0);
-	seed = 0.0;
+	seed = 0.0; v_card = vec2(1.0);
 	hgt = 0.0;
 	e_day = vec3(0.0);
 	uvec2 hc = uvec2(ivec2(cell) + 65536);
@@ -129,7 +131,7 @@ void vertex() {
 	float sf = clamp((U - 8.0) / 14.0, 0.0, 1.0);   // how hard it blows: 0.3 at force 6, 0.8 at 8, 1 from 9.5
 	// v9: v8's share of slots in use, scaled so about as much spray shows at a time as in v8 (each puff now shows its
 	// whole flight): drops x 0.55 up to 8 m/s, rising to x1 at 20 m/s; spume x 1.75 (its long flights often miss their epoch)
-	float rate = spray.x * (burst > 0.5 ? 1.5 * clamp((U - 6.0) / 8.0, 0.0, 1.0) : plume > 0.5 ? KRM * clamp((U - 8.0) / 9.0, 0.0, 1.0) : mist > 0.5 ? KRM * clamp((U - 9.0) / 10.0, 0.0, 1.0)
+	float rate = spray.x * (burst > 0.5 ? mix(1.5, 0.75, clamp((U - 18.0) / 10.0, 0.0, 1.0)) * clamp((U - 6.0) / 8.0, 0.0, 1.0) : plume > 0.5 ? KRM * clamp((U - 8.0) / 9.0, 0.0, 1.0) : mist > 0.5 ? KRM * clamp((U - 9.0) / 10.0, 0.0, 1.0)
 		: mix(KRD, 1.0, clamp((U - 8.0) / 12.0, 0.0, 1.0)) * clamp((U - 3.0) / 8.0, 0.0, 1.0));
 	uint h0 = pcg((hc.x * 1597334677u) ^ (hc.y * 3812015801u) ^ (uint(slot) * 2798796415u));
 	float T = burst > 0.5 ? 1.6 + 1.4 * float(h0 & 0xFFFFu) / 65535.0 : plume > 0.5 ? 2.5 + 2.5 * float(h0 & 0xFFFFu) / 65535.0 : mist > 0.5 ? 2.0 + 2.0 * float(h0 & 0xFFFFu) / 65535.0 : 1.0 + 1.2 * float(h0 & 0xFFFFu) / 65535.0;
@@ -179,10 +181,11 @@ void vertex() {
 		if (age > 0.0 && age < life && tb >= te && tb + life <= te + EPOCH) {
 			vec2 wn = vec2(-wd.y, wd.x);
 			// the plume: fine spray picked up by the wind in 0.4 s and carried at 0.6 U, lofted by the gusts
+			float gale = clamp((U - 18.0) / 10.0, 0.0, 1.0);      // 0.4.0: from a gale up a torn crest does not stand as a cloud, it is a flat streak that goes with the wind
 			float hsb = clamp(sea_k.y / 4.0, 0.35, 1.6);     // the burst's scale with the waves (1 at Hs 4 m)
 			float tau = burst > 0.5 ? 0.5 : plume > 0.5 ? 0.4 : mist > 0.5 ? 0.005 : mix(0.15, 0.7, r2.x);
-			vec3 va = burst > 0.5 ? vec3(wd * 0.35 * U, -2.0) : plume > 0.5 ? vec3(wd * 0.6 * U, mix(0.1, 0.4, r2.x) * (0.5 + U / 20.0)) : vec3(wd * 0.7 * U, -9.81 * tau);
-			float up = burst > 0.5 ? mix(3.0, 7.0, r2.y) * hsb : plume > 0.5 ? 0.5 : mist > 0.5 ? 0.3 : mix(0.8, 3.5, r2.y) * clamp(0.3 + U / 12.0, 0.0, 1.0);
+			vec3 va = burst > 0.5 ? vec3(wd * mix(0.35, 0.72, gale) * U, mix(-2.0, -1.2, gale)) : plume > 0.5 ? vec3(wd * 0.6 * U, mix(0.1, 0.4, r2.x) * (0.5 + U / 20.0)) : vec3(wd * 0.7 * U, -9.81 * tau);
+			float up = burst > 0.5 ? mix(3.0, 7.0, r2.y) * hsb * mix(1.0, 0.62, gale) : plume > 0.5 ? 0.5 : mist > 0.5 ? 0.3 : mix(0.8, 3.5, r2.y) * clamp(0.3 + U / 12.0, 0.0, 1.0);
 			vec3 v0 = vec3(wd * sea_k.z * mix(0.6, 1.1, r2.z) + wn * (r2.w - 0.5) * 2.0, up);
 			float e = 1.0 - exp(-age / tau);
 			vec3 p = vec3(P0, 0.0) + va * age + (v0 - va) * (tau * e);
@@ -199,9 +202,9 @@ void vertex() {
 				vec3 rx = cross(vec3(0.0, 0.0, 1.0), kw);
 				rx = dot(rx, rx) > 1e-6 ? normalize(rx) : vec3(1.0, 0.0, 0.0);
 				vec3 ry = cross(kw, rx);
-				float R = (burst > 0.5 ? mix(0.6, 2.4, sqrt(age / life)) * mix(0.7, 1.3, r3.y) * hsb : plume > 0.5 ? mix(0.4, 1.3, sqrt(age / life)) * mix(0.7, 1.4, r3.y) * mix(0.6, 1.5, sf)
+				float R = (burst > 0.5 ? mix(0.6, 2.4, sqrt(age / life)) * mix(0.7, 1.3, r3.y) * hsb * mix(1.0, 0.62, gale) : plume > 0.5 ? mix(0.4, 1.3, sqrt(age / life)) * mix(0.7, 1.4, r3.y) * mix(0.6, 1.5, sf)
 					: mist > 0.5 ? mix(0.25, 0.7, sqrt(age / life)) * mix(0.7, 1.3, r3.y) : mix(0.15, 0.45, r3.y)) * spray.z;
-				float a = burst > 0.5 ? 0.85 * clamp(age / 0.12, 0.0, 1.0) * clamp((life - age) / (0.6 * life), 0.0, 1.0) : (plume > 0.5 ? mix(0.4, 0.55, sf) : mist > 0.5 ? mix(0.2, 0.4, sf) : 0.9)
+				float a = burst > 0.5 ? mix(0.85, 0.62, gale) * clamp(age / 0.12, 0.0, 1.0) * clamp((life - age) / (0.6 * life), 0.0, 1.0) : (plume > 0.5 ? mix(0.4, 0.55, sf) : mist > 0.5 ? mix(0.2, 0.4, sf) : 0.9)
 					* clamp(age / (plume > 0.5 ? 0.25 : 0.08), 0.0, 1.0) * clamp((life - age) / ((plume > 0.5 ? 0.5 : 0.35) * life), 0.0, 1.0);
 				// v9: drops fade as they sink over their own size
 				a *= burst > 0.5 ? 1.0 : mist > 0.5 ? clamp(hz / 0.3, 0.0, 1.0) : clamp(hz / max(R, 0.03), 0.0, 1.0);
@@ -210,8 +213,9 @@ void vertex() {
 				// no cluster covering more than about 3 degrees of the view (v6)
 				// (a plume goes before it is a fifth of the view long)
 				a *= plume > 0.5 || burst > 0.5 ? smoothstep(2.0, 8.0, dist) : smoothstep(1.0, 3.0, dist);
-				a *= burst > 0.5 ? 1.0 - smoothstep(0.12, 0.25, R / dist) : plume > 0.5 ? 1.0 - smoothstep(0.04, 0.1, R / dist)
-					: mist > 0.5 ? 1.0 - smoothstep(0.03, 0.08, R / dist) : 1.0 - smoothstep(0.02, 0.05, R / dist);
+				float lens = max(abs(PROJECTION_MATRIX[1][1]) / 1.43, 1.0);      // (0.4.0: a share of the view, whatever the lens: through a long one a near card filled a third of it)
+				a *= burst > 0.5 ? 1.0 - smoothstep(0.12, 0.25, lens * R / dist) : plume > 0.5 ? 1.0 - smoothstep(0.04, 0.1, lens * R / dist)
+					: mist > 0.5 ? 1.0 - smoothstep(0.03, 0.08, lens * R / dist) : 1.0 - smoothstep(0.02, 0.05, lens * R / dist);
 				float pix = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);   // a pixel's angle, rad (Kit.z)
 				float Rm = pix * dist * 1.2;
 				if (R < Rm) {
@@ -236,12 +240,12 @@ void vertex() {
 					if (vl > 0.2) {
 						rx = vp / vl;
 						ry = cross(kw, rx);
-						sx = R * mix(1.0, burst > 0.5 ? 1.4 : plume > 0.5 ? 4.0 : 2.5, clamp((vl - 0.2) / 0.5, 0.0, 1.0));     // v39: drawn out along the wind
+						sx = R * mix(1.0, burst > 0.5 ? mix(1.4, 6.5, gale) : plume > 0.5 ? mix(4.0, 9.0, gale) : 2.5, clamp((vl - 0.2) / 0.5, 0.0, 1.0));     // v39: drawn out along the wind
 					}
 				}
-				world = c3 + corner.x * sx * rx + corner.y * R * (burst > 0.5 ? 0.8 : plume > 0.5 ? 0.45 : mist > 0.5 ? 0.6 : 1.0) * ry;   // v34: thin wisps
-				info = vec4(corner, mist > 0.5 ? -a : a, plume + 2.0 * burst);
-				seed = r3.z;
+				world = c3 + corner.x * sx * rx + corner.y * R * (burst > 0.5 ? mix(0.8, 0.5, gale) : plume > 0.5 ? mix(0.45, 0.30, gale) : mist > 0.5 ? 0.6 : 1.0) * ry;   // v34: thin wisps
+				info = vec4(corner, mist > 0.5 || burst > 0.5 ? -a : a, plume + 2.0 * burst);
+				seed = r3.z; v_card = vec2(R * (burst > 0.5 ? mix(0.8, 0.5, gale) : plume > 0.5 ? mix(0.45, 0.30, gale) : mist > 0.5 ? 0.6 : 1.0), sx / (R * (burst > 0.5 ? mix(0.8, 0.5, gale) : plume > 0.5 ? mix(0.45, 0.30, gale) : mist > 0.5 ? 0.6 : 1.0)));
 				// the drops' own radius (1-3 mm) in the quad's corner units
 				aux = vec4(hz, dist, mix(0.002, 0.006, r3.w) / R, clamp(age / life, 0.0, 1.0));     // v10: .w its age / life
 				hgt = world.z - zs;
@@ -250,7 +254,7 @@ void vertex() {
 				vec3 e = 0.36 * sky_dome_nits(vec3(0.0, 1.0, 0.0));
 				e += 0.16 * (sky_dome_nits(vec3(0.5793, 0.5736, 0.5793)) + sky_dome_nits(vec3(-0.5793, 0.5736, 0.5793))
 					+ sky_dome_nits(vec3(0.5793, 0.5736, -0.5793)) + sky_dome_nits(vec3(-0.5793, 0.5736, -0.5793)));
-				e_day = vec3(1.0, 0.97, 0.9) * water_sun_lux * max(normalize(water_sun_air).y, 0.0) + PI * e;
+				e_day = vec3(1.0, 0.97, 0.9) * water_sun_lux * max(normalize(water_sun_air).y, 0.0) + PI * e; e_day *= mix(1.0, 2.0, clamp((U - 15.5) / 10.9, 0.0, 1.0));      // (SF_STORM_SKY, look/sea_foam_shade)
 			}
 		}
 	}
@@ -272,17 +276,10 @@ void fragment() {
 	float lf = aux.w;
 	float px = max(max(length(dFdx(uv)), length(dFdy(uv))), 1e-4);
 	float cov = 0.0;
-	// v39: one of sixteen puff pictures (T_OO_Spume: 4 x 4 tiles, R = density, 0 at the tile's edge), picked and
-	// flipped by the slot's seed; its thin parts erode as it ages, so it breaks up into shreds as it flies
-	float sd = fract(seed * 16.0);
-	float ti = floor(seed * 16.0);
-	vec2 tuv = vec2(sd < 0.5 ? uv.x : -uv.x, uv.y) * 0.5 + 0.5;
-	vec2 auv = (vec2(mod(ti, 4.0), floor(ti / 4.0)) + clamp(tuv, 0.0, 1.0)) * 0.25;
-	float tex = textureLod(spume, auv, log2(max(px * 128.0, 1.0))).r;   // its mip from the quad's size on screen
-	float er = info.w > 1.5 ? 0.02 + 0.7 * lf * lf : (info.w > 0.5 ? 0.25 : 0.1) + 0.55 * lf;     // the plumes start as shreds; a burst starts whole and dissolves
-	float puff = tex * clamp((tex - er) / max(1.0 - er, 0.05), 0.0, 1.0) * 1.3;
+	vec2 shreds = spray_shreds(uv, v_card.y, v_card.x, info.w > 1.5 ? lf : 0.15 + 0.85 * lf, 1.0, uint(seed * 4095.0)); float puff = shreds.x;
 	if (info.z < 0.0) {
-		cov = puff;
+		float gale = clamp((sea_wind.z - 18.0) / 10.0, 0.0, 1.0), torn = uv.x + 0.55 * uv.y;      // 0.5.0: what a gale tears off a crest is thick where it leaves the crest and thin where the wind has it: no pad, a flag
+		cov = puff * mix(1.0, smoothstep(1.15, -0.75, torn) * (0.55 + 0.75 * smoothstep(0.3, -0.8, uv.y)), gale);
 	} else {
 		uint h = uint(seed * 65535.0) * 747796405u + 2891336453u;
 		for (int k = 0; k < 6; k++) {
@@ -302,12 +299,12 @@ void fragment() {
 		}
 		// and the drops too fine to see one by one round them. 0.2.0: the veil is the cluster's own puff picture (the
 		// tank's v6 veil was a round mottled patch, and at 0.5 it read as a soft disc, like bokeh)
-		cov += 0.5 * puff;
+		cov += 0.5 * puff * (1.0 - clamp((sea_wind.z - 18.0) / 8.0, 0.0, 1.0));      // (0.5.0: in a gale the flags carry that; a round veil by itself is a dab)
 	}
 	// v10: lit like the foam it comes off (a matte cloud in the foam's light: 0.2.0 the foam's own light, see the
 	// header), with a forward glow capped at 0.3 / sr (drops) or 1 / sr x 0.6 (spume, v34); thick parts with the sun
 	// behind them a little greyer (the cloud shades itself)
-	float shade = 1.0 - 0.18 * clamp(1.5 * cov, 0.0, 1.0) * clamp(0.5 - 0.5 * cs, 0.0, 1.0);
+	float shade = 1.0 - 0.18 * clamp(1.5 * cov, 0.0, 1.0) * clamp(0.5 - 0.5 * cs, 0.0, 1.0); shade *= clamp(0.86 + 0.30 * shreds.y + 0.16 * uv.y, 0.6, 1.25);      // (its thin upper edge is lit, its thick belly is not: a sheet of one grey was fog)
 	vec3 C = (e_day * (0.9 * 0.3183) + Es * (info.z < 0.0 ? min(ph, 1.0) * 0.6 : min(ph, 0.3))) * shade;
 	// Unreal's Depth Fade (150 cm of scene depth behind the pixel), from the pixel's height over the water under its
 	// sprite along the view (see the header)

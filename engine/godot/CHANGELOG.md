@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, bubbles thread): a storm sea, force 11
+- What you will see: walls of dark water 11.6 m high with foam drawn out down the wind in long streaks, crests torn off into flags of spray, and a big ship (a grey stand-in) whose bow throws white water over its deck. Nothing changes under force 7, and no place wears a storm yet: it comes with the storm weather.
+- `SeaSpectrum.young_storm(force, deg)`: a storm that has just risen, as high as the Beaufort table says and 200 m from crest to crest instead of 350. Seen from the water the grown sea of the table was a plain with hills far off.
+- `look/sea_foam_shade.gdshaderinc` 0.5.0: a storm's old foam is thin and lets dark water through, what has just broken is thick and white; its edges run into strings and crumbs a hand wide down the wind, near and far (close by it was smooth white with round holes cut in it). White water stands out against the sky behind it (`SF_STORM_SKY`).
+- `look/sea_spray.gdshader` 0.5.0: a torn crest is a flag, thick at the crest and thin downwind, no longer a round veil.
+- `look/sea_top.gdshader` 0.13.0: breaking seas beat air into their top metres, so a crest full of it is a wall, not a window. Root of a hull standing in a wave as in green glass; and what lies behind the white counts as deep as the open sea beside it, or the hull stays there as a faint outline.
+- A ship throws twice as much as before (`SeaTouch.WILD`), nearly all white: the air tears it. Its drops and mist fly in the same wind as the sea's.
+- Stage: `tools/storm_lab.gd` (SEA, WIND, SPEED, CAM; YOUNG=0 = the table's sea). The ship floats by itself, the helm only holds course and speed.
+- Pass checks: ST1 to ST7 in `core/m40_splash/PASS.md`. Not measured: the speed on the Mac (ST5).
 ## 0.6.0-dev (28 Dec 2026, bubbles thread): the splash follows her force, and what is thrown is clear water
 - What you will see: the harder she comes up, the higher she leaps and the bigger the water she throws: from a plain swim her head tops out .75 m over the water, with half jets 1.1 m, with her jets full 1.4 m. A slow rise still hardly breaks the water. Coming out, water runs off her and stands as a white collar round her legs; falling back in she throws it about as high as she fell, torn into sheets, clumps, drops and a breath of fine spray; it stays water until it is down again, falls as strings and drops, and leaves white on the sea for about seven seconds.
 - Root (her leap): `core/m02_motor/swimmer_locomotion.gd` aimed every breach at 5.8 m/s whatever she brought, and gave no push at all to one who came faster than 3.5 m/s, so the surface's spring caught her: with her jets on she leapt a third LOWER. Now her last kick (`BREACH_KICK`) adds to what she brings. From her plain swim nothing changes; Thalassa's own numbers (`thalassa_exact`) are untouched.

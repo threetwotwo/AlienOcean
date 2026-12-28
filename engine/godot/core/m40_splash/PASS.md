@@ -50,6 +50,8 @@ ship is one more body of the same splash system, on a pool four times as large (
 - ST3 its bow throws water higher than its deck stands (7 m) at least once in 20 s, never higher than 30 m.
 - ST4 no row is given away while its water is still in the air (256 rows; the ship used 200 a second at first, now a large body leaves them farther apart).
 - ST5 cost: the storm's own (waves, foam, spray, ship) at most 1.5 ms a picture more than today's storm on the Mac; the splash part .5 ms as SP10. Not measured yet.
+- ST6 the sea stands as walls, not hills: from crest to crest 170 to 260 m at a height of 11.6 m (`SeaSpectrum.young_storm`); the grown sea of the Beaufort table has 350 m, and seen from the water it was a plain (critique, 36 of 100: "cotton pads", "flat sea", "paint chips", "no wind").
+- ST7 the wind is seen in everything: a torn crest is a flag, thick at the crest and thin downwind (`look/sea_spray.gdshader` 0.5.0), old foam lies in streaks at least eight times as long as wide, white water is brighter than the sky behind it.
 What Gary would notice first here: spray that hangs like cotton or stands in balls; foam in flat patches of one grey, with cut edges; foam that has nothing to do with where a wave broke; a ship that slides instead of riding; a bow that goes through
 a wave and throws nothing; spray that flies against the wind; everything one grey, so that ship, sea and sky run together; waves that all look alike; drops as large as footballs beside the hull.
 

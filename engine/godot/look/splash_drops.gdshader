@@ -42,7 +42,7 @@ void vertex() {
 				v_a = vec4(mid * water_exposure, al); v_c = vec4((sunny - mid) * water_exposure, many * sqrt(clamp(wide / r, 1.0, 9.0)) * DROP / max(DROP, 2.2 * px));      // (as it draws apart its lumps break into more and finer drops; from afar its drops are drawn in handfuls, two pixels and more: it stays a cloud of grains, never cotton)
 			 v_d = vec3(dot(lv.xy, sd), dot(lv.xy, up), clot ? r / wide : 1.0);
 				v_b2 = vec2(wide, clot ? smoothstep(1.5, 4.0, DROP / px) : smoothstep(1.2, 2.6, r / px)); v_b = vec4(clot ? -tall / wide : tall / wide, float(sp_mix(s + u) & 4095u), clot ? clamp(0.04 + 3.1 * max(t - 0.08, 0.0) / max(1.0, sqrt(q.r / 0.3)) + 0.42 * h2 * h2 + (off ? 0.42 : 0.0) + (q.kind > 0.5 && q.kind < 1.5 ? 0.10 : q.kind > 2.5 && q.kind < 3.5 ? 0.25 : 0.0), 0.0, off || q.r > 0.6 ? 0.90 : 1.06) : h5, px / wide);      // (white water holds together for a fifth of a second, then it is drops: a lump that flies on whole is cotton)
-				v_g = vec3(clot ? (off ? 1.0 : smoothstep(0.08, 0.30, h2 + 0.25 * (h4 - 0.5) + 0.70 * (f - 0.50))) : 1.0, up); POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);      // (what leads is clear, whole water; what stays low is beaten white)
+				v_g = vec3(clot ? (off ? 1.0 : smoothstep(0.08, 0.30, h2 + 0.25 * (h4 - 0.5) + 0.70 * (f - 0.50) - 0.40 * smoothstep(0.6, 2.0, q.r))) : 1.0, up); POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);      // (what leads is clear, whole water; what stays low is beaten white; a ship's is nearly all white: the air tears it)
 			}
 		}
 	}
