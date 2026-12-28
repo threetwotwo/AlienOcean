@@ -33,6 +33,8 @@ func _initialize() -> void:
 	# ... and the moment: since 24 Dec the camera and the girl are drawn between two of the game's steps (ViewSmoother), one step behind the waves. The refs were
 	# drawn on the step itself: the same picture, but every edge stood a pixel aside (3 of 255 apart; on the step 0.6)
 	if OS.get_environment("AO_LC") != "": ViewSmoother.on = false
+	# ... and the waves under her bubbles, or a ring opens beside her head a moment sooner or later every run
+	if OS.get_environment("AO_LC") != "": FftSea.wait = true
 	var main = load("res://scenes/test_level.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred(main)

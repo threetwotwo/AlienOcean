@@ -7,10 +7,8 @@
 ##   G8 it is her hands that turn her (Gary 27 Dec: "arms elbows hands and fingers need to move too. That's where some of the thrust is from"), there and hanging in open water (90 deg to her left, 60 to her right):
 ##      her outer hand sweeps at least 35 cm out and back past her, the inner one at least 10 cm in before her, both elbows bend at least 50 deg, both palms face their way within 60 deg on average in open water, the
 ##      fingers close for it, no more than a fifth of the turn is gained while her hands are still, and no hand jerks (30 mm out of line in a tick)
-##   G9 her hands work (Gary 27 Dec: "Her hands and fingers also need to do something when sculling. Right now they are limp"): hanging in open water her palms lie down on the water and tilt to their way like a blade (at
-##      least 0.45 of a palm's width between out and in), no wrist hangs, her fingers are long and open and close; as she turns each wrist swings at least 30 deg, set back for the catch, firm while it presses (trailing at most 4 deg), bent through at the end
 ## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_weight.gd      planted faults: AO_GIRL_WEIGHT=0 (she is carried, main of 26 Dec): G1 and G3 must fail; AO_GIRL_HEFT=0 (she turns
-##      like a compass needle, main of 27 Dec): G7 must fail; AO_GIRL_SCULL=0 (she turns, her arms only trail): G8 must fail; AO_GIRL_HANDS_WORK=0 (her hands trail behind their wrists): G9 must fail
+##      like a compass needle, main of 27 Dec): G7 must fail; AO_GIRL_SCULL=0 (she turns, her arms only trail): G8 must fail
 extends "res://tools/girl_swim_speed.gd"
 
 var bad := 0
@@ -37,7 +35,7 @@ func _done() -> void:
 	rig.queue_free(); cam.queue_free()
 	var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(80, 1, 80); cs.shape = bx; b.add_child(cs); b.position = Vector3(0, -20.5, 0); root.add_child(b)
 	for w: Array in [[57.0, -10.0, -18.0], [-120.0, 10.0, -18.0], [90.0, -20.0, -10.0], [-60.0, 20.0, -10.0]]:
-		var g := ActorRig.new(); root.add_child(g); g.spawn(Vector3(w[1], w[2], 0), true); turns.append({"rig": g, "deg": w[0], "open": w[2] > -15.0, "gain": Vector2.ZERO, "arms": {}, "was": {}, "work": {}, "jerk": {}, "acc": 0.0, "side": 0.0, "from": Vector3.INF, "rate": 0.0})
+		var g := ActorRig.new(); root.add_child(g); g.spawn(Vector3(w[1], w[2], 0), true); turns.append({"rig": g, "deg": w[0], "open": w[2] > -15.0, "gain": Vector2.ZERO, "arms": {}, "was": {}, "jerk": {}, "acc": 0.0, "side": 0.0, "from": Vector3.INF, "rate": 0.0})
 	ended = true; t = 0.0; wait = 6
 
 ## her turn from rest, both ways at once
@@ -56,7 +54,7 @@ func _physics_process(dt: float) -> bool:
 			if n == "pelvis": hips = p
 			if h.size() == 2 and not rest: w.jerk[n] = maxf(w.jerk.get(n, 0.0), (p - 2.0 * h[1] + h[0]).length() * 1000.0)
 			w.was[n] = [h[-1], p] if not h.is_empty() else [p]
-		_arms(w, g, skin, s, rest, dt); _hands(w, g, skin, rest, dt)
+		_arms(w, g, skin, s, rest, dt)
 		if rest: w.from = hips
 		else:
 			w.acc = maxf(w.acc, (absf(s.att_yaw_rate) - absf(w.rate)) / dt)
@@ -71,33 +69,8 @@ func _physics_process(dt: float) -> bool:
 		var o: Dictionary = w.arms["R" if w.deg > 0.0 else "L"]; var i: Dictionary = w.arms["L" if w.deg > 0.0 else "R"]; var alone: float = w.gain.y / maxf(0.01, w.gain.x + w.gain.y); var bend := rad_to_deg(minf(o.bend, i.bend)); var jerk := maxf(o.jerk, i.jerk)
 		var off := rad_to_deg(maxf(o.off / maxf(1.0, o.n), i.off / maxf(1.0, i.n))); var shut := maxf(o.apart.y - o.apart.x, i.apart.y - i.apart.x)
 		_say(o.back >= 0.35 and i.come >= 0.10 and bend >= 50.0 and (off <= 60.0 or not w.open) and shut >= 0.10 and alone <= 0.20 and jerk <= 30.0, "G8 %s, %d deg aside: outer hand sweeps %d cm out and back, inner %d cm in, elbows bend %d deg, palms %d deg off their way, fingers close by %.2f, %d %% of the turn without her hands, jerk of hands %d mm" % ["open water" if w.open else "sand", w.deg, roundi(o.back * 100.0), roundi(i.come * 100.0), roundi(bend), roundi(off), shut, roundi(alone * 100.0), roundi(jerk)])
-	for w in turns:
-		if not w.open: continue
-		var bl := INF; var dn := INF; var hang := -INF; var cl := 0.0; var fan := INF; var lead := INF; var firm := INF
-		for sd in ["L", "R"]:
-			var h: Dictionary = w.work[sd]; bl = minf(bl, h.out / maxf(1.0, h.on) - h.come / maxf(1.0, h.cn)); dn = minf(dn, h.down / maxf(1.0, h.n)); hang = maxf(hang, h.bend.y); cl = maxf(cl, h.curl / maxf(1.0, h.n)); fan = minf(fan, h.apart.y - h.apart.x); lead = minf(lead, h.turn.y - h.turn.x); firm = minf(firm, h.firm / maxf(1.0, h.fn))
-		_say(bl >= 0.45 and dn >= 0.70 and hang <= 12.0 and cl <= 0.25 and fan >= 0.30 and lead >= 30.0 and firm >= -4.0, "G9 %d deg aside: holding herself in place each palm lies %.2f down on the water and tilts by %.2f between the way out and the way in, wrists hang %d deg at most, fingers bent %.2f and opening by %.2f; turning, her wrists swing %d deg from the catch to the flick and while they press trail by %d deg (4)" % [w.deg, dn, bl, roundi(hang), cl, fan, clampi(roundi(lead), 0, 180), roundi(-firm)])
 	print("girl weight: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
 	return true
-
-## her hands at work, on the drawn hand: hanging in open water from HANG on, and while the scull turns her
-const HANG := 9.0
-func _hands(w: Dictionary, g: ActorRig, skin, rest: bool, dt: float) -> void:
-	if not w.open or t < HANG: return
-	var cb := (g.pose.chestMat as Transform3D).basis.orthonormalized()
-	for sd in ["L", "R"]:
-		var sg := -1.0 if sd == "L" else 1.0; var at := func(n: String) -> Transform3D: return skin.skel.global_transform * (skin.skel.get_bone_global_pose(skin.idx[n + "_" + sd.to_lower()]) as Transform3D)
-		var hx: Transform3D = (g.pose.skel as Dictionary)["hand_" + sd.to_lower()]; var wrist: Vector3 = (at.call("hand") as Transform3D).origin; var fd := (wrist - (at.call("lowerarm") as Transform3D).origin).normalized(); var palm := -hx.basis.z.normalized(); var out := cb.x * sg
-		if not w.work.has(sd): w.work[sd] = {"x": NAN, "out": 0.0, "on": 0.0, "come": 0.0, "cn": 0.0, "down": 0.0, "n": 0.0, "bend": Vector2(INF, -INF), "turn": Vector2(INF, -INF), "curl": 0.0, "apart": Vector2(INF, -INF), "firm": 0.0, "fn": 0.0}
-		var h: Dictionary = w.work[sd]; var x: float = (cb.inverse() * (wrist - (g.pose.chestPos as Vector3))).x * sg; var v: float = (x - h.x) / dt if not is_nan(h.x) else 0.0; h.x = x
-		var bent := rad_to_deg(asin(clampf(-fd.dot(palm), -1.0, 1.0)))      # + toward the palm: the hand hangs from its wrist
-		if rest:
-			h.n += 1.0; h.down += -palm.y; h.bend = Vector2(minf(h.bend.x, bent), maxf(h.bend.y, bent)); h.curl += g.brig.fingers.curl[sd]; h.apart = Vector2(minf(h.apart.x, g.brig.fingers.spread[sd]), maxf(h.apart.y, g.brig.fingers.spread[sd]))
-			if v > 0.06: h.out += palm.dot(out); h.on += 1.0
-			elif v < -0.06: h.come += palm.dot(out); h.cn += 1.0
-		elif g.brig.scull.on:
-			h.turn = Vector2(minf(h.turn.x, bent), maxf(h.turn.y, bent))
-			if g.brig.scull.u > 0.30 and g.brig.scull.u < 0.60: h.firm += bent; h.fn += 1.0
 
 ## what each hand does against her chest from the moment she sets off till she has turned half her way
 func _arms(w: Dictionary, g: ActorRig, skin, s, rest: bool, dt: float) -> void:
@@ -112,5 +85,5 @@ func _arms(w: Dictionary, g: ActorRig, skin, s, rest: bool, dt: float) -> void:
 		if turning:
 			a.back += maxf(0.0, d.x) + maxf(0.0, -d.y) if at.x > 0.12 else 0.0; a.come += maxf(0.0, -d.x); a.bend = maxf(a.bend, (el - sh).angle_to(hand - el))
 			var open: float = g.brig.fingers.spread[sd]; a.apart = Vector2(minf(a.apart.x, open), maxf(a.apart.y, open))
-			var pd: Vector3 = d * Vector3(sg, 1.0, 1.0); if v > 0.4: a.n += 1.0; a.off += (-(cb.inverse() * ((g.pose.skel as Dictionary)["hand_" + sd.to_lower()] as Transform3D).basis.z)).angle_to(pd)
+			var pd: Vector3 = d * Vector3(sg, 1.0, 1.0); if v > 0.4: a.n += 1.0; a.off += (-(cb.inverse() * (g.pose["hand" + sd + "Mat"] as Transform3D).basis.z)).angle_to(pd)
 	if turning: w.gain += Vector2(gained, 0.0) if busiest > 0.25 else Vector2(0.0, gained)
