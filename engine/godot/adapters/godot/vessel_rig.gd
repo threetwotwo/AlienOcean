@@ -19,7 +19,8 @@ const FAR := [11.0, 30.0]      # m: where the second and the third, lighter mode
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const CABIN_SEEN := 420.0      # lm, the same way: one warm lamp under the arch, dim enough to look out past it: by night she and her sofa are seen from behind
 const DASH_SEEN := 34.0        # lm: what the line of light and the screens throw on her face and hands
-const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): the lamps are as bright to the eye by night as by day, by day the sun outshines them
+const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): what the lamps throw to an eye that is used to the dark
+const LAMP_DAY := 0.02       # so much of it is left to an eye used to the sun: a lamp is no brighter by day than by night, the sea is. (Until 28 Dec all of it: by day they burned the sand to white wherever the ship looked at her)
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
 const GAZE := 0.20; const EYE_FOV := 84.0; const EYE_BACK := 0.10      # from her eyes: rad the look rests below the way ahead, degrees up and down, m the head leans on its rest: both screens and both hands are in the picture
@@ -29,7 +30,7 @@ const LEAN := 0.0045; const LEAN_MOST := 0.028      # m of head for each m/s2, m
 const ROCK := 0.045            # m it goes up and down with its breath while it waits (it can't rest on the sand: she comes in from below)
 const SETTLES := 4.0            # s after anyone has touched it: then it is alone, and works out only what someone could see (_alone)
 const ROOMY := 0.35             # m: so much further than the hull reaches is felt at once; if nothing is there, none of its balls has to feel for itself
-const WINDOW := 1.205        # m: radius of the clear ball outside; its glass is 9.5 cm thick, good for 200 m
+const WINDOW := 1.26         # m: radius of the clear ball outside; its glass is 10 cm thick, good for 200 m
 const CAM_EASE := 1.8         # s: from following her to following the sub
 
 var game = null
@@ -97,7 +98,7 @@ func jets_now() -> Dictionary:
 	for i in 2:
 		var s: float = moves.spin[i]; var tip := Basis(Vector3.RIGHT, moves.engine[i]); hard = maxf(hard, absf(s)); out.append([f * ((_parts[["pod_l", "pod_r"][i]][0] as Node3D).position + tip * Vector3(0, 0, DUCT[0] if s >= 0.0 else DUCT[1])), (f.basis * tip * Vector3(0, 0, 1.0 if s >= 0.0 else -1.0)).normalized()])
 	return {"who": "ship", "jets": out, "wide": 0.20, "throw": 6.0, "vel": velocity, "push": clampf(hard - 0.05, 0.0, 1.0), "air": 1.0 if sub.is_boosting else 0.22}
-func ball_now() -> Vector4: var p := body.global_position; return Vector4(p.x, p.y, p.z, 1.27)      # the glass (1.21), and a finger of water
+func ball_now() -> Vector4: var p := body.global_position; return Vector4(p.x, p.y, p.z, WINDOW + 0.065)      # the glass, and a finger of water
 func vents_now() -> Dictionary: var f := frame(); return {"open": sub.throttle.y < -0.4 and girl_aboard(), "at": VENTS.map(func(p: Vector3) -> Vector3: return f * p)}
 const DUCT := [1.15, -0.10]      # m along an engine from its axle to where the water leaves, running ahead and backwards
 const VENTS := [Vector3(-0.62, 0.55, 1.25), Vector3(0.62, 0.55, 1.25)]      # the tops of the two tanks
@@ -121,7 +122,7 @@ func _level(part := 1.0) -> void:      # part: how far from the last tick but on
 var fault_dial := false
 ## the ball as it is drawn now, and how far a point is in its air: 0 in the water, 1 a hand's breadth over the water in the ring
 func room() -> Transform3D: return _rooms[0].global_transform if not _rooms.is_empty() else cabin()
-func air_at(p: Vector3) -> float: var q := cabin().affine_inverse() * p; return smoothstep(0.0, 0.12, q.y - float(rec.door[1])) if q.length() < 1.12 else 0.0
+func air_at(p: Vector3) -> float: var q := cabin().affine_inverse() * p; return smoothstep(0.0, 0.12, q.y - float(rec.door[1])) if q.length() < WINDOW - 0.085 else 0.0
 func act(): return _girl.body.motor.act
 func girl_aboard() -> bool: return act().kind == "aboard" and act().aboard.vessel == self and act().holding()
 func room_below() -> float:
@@ -339,8 +340,10 @@ func _cone() -> ArrayMesh:
 	return s.commit()
 
 var _shone := []      # what its lights were last set by
+## how dark it is round the ship, 0 the sunlit shallows, 1 dusk, night, the deep or under rock. ex: the picture's exposure (by day under .0003, from dusk over .01), deep: m under the surface, sky: how much open sky stands over her (sky_share.gd, only in places with a roof)
+static func gloom(ex: float, deep: float, sky := 1.0) -> float: return maxf(maxf(smoothstep(-3.4, -2.1, log(maxf(ex, 1e-12)) / log(10.0)), smoothstep(15.0, 45.0, deep)), 1.0 - smoothstep(0.15, 0.6, sky))
 func _shine() -> void:
-	var ex := maxf(WorldRoot.live_exposure, 1e-12); var by := [_lit, ex, moves.lamp, moves.pan, _cam_w, _eyes_w, global_position.y]; var same := thrift and _shone.size() == by.size()
+	var ex := maxf(WorldRoot.live_exposure, 1e-12); var dark := gloom(ex, -global_position.y, game.sky_share.seen if game != null and game.sky_share != null else 1.0); var by := [_lit, ex, moves.lamp, moves.pan, _cam_w, _eyes_w, global_position.y, dark]; var same := thrift and _shone.size() == by.size()
 	if same: for i in by.size(): same = same and absf(by[i] - _shone[i]) <= (absf(ex) * 0.002 if i == 1 else 0.0005)
 	if same: return
 	_shone = by
@@ -350,7 +353,7 @@ func _shine() -> void:
 	_used = used
 	# the cabin's two small lights are for dusk, night and the deep: by day they would tint her face
 	if _dash != null: _cabin.visible = _lit > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim; _dash.light_intensity_lumens = DASH_SEEN * dim
-	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * _lit / ex; var i := _lamps.find(l); var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); l.position = ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); l.rotation = Vector3(moves.lamp, moves.pan, 0)
+	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var i := _lamps.find(l); var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); l.position = ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); l.rotation = Vector3(moves.lamp, moves.pan, 0)
 
 func lights() -> bool: lamps_on = not lamps_on; return lamps_on
 
