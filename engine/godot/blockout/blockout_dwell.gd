@@ -3,9 +3,11 @@
 ##   shade    core/m35_lives/shade.gd: large eyes that hang under a roof by day
 ##   digger   core/m35_lives/digger.gd: one fish that works a patch of sand and has a hole in it
 ##   couple   core/m35_lives/couple.gd: two that work their way along a rock face (file: {spots: [{p, n}] in their order, back: a place behind the shoulder}, baked by tools/blockout/couple_place.gd)
+##   clean    core/m35_lives/clean.gd: a shade with a cleaner shrimp on its ledge (blockout_cleaner.gd; its file holds "perch" and "hold" too, baked by tools/blockout/cleaner_place.gd)
 extends Node3D
 
-const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd"), "couple": preload("res://core/m35_lives/couple.gd")}
+const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd"), "couple": preload("res://core/m35_lives/couple.gd"), "clean": preload("res://core/m35_lives/clean.gd")}
+const Cleaner := preload("res://blockout/blockout_cleaner.gd")
 const Sim := preload("res://blockout/family_sim.gd")
 const Ground := preload("res://core/m35_lives/graze.gd").Ground
 const Silt := preload("res://core/m35_lives/scent.gd")
@@ -13,7 +15,7 @@ const NEAR_PX := 260.0                  # as blockout_graze.gd
 const FAR_LEN := 100.0                  # farther off than so many of its lengths it is seven pixels of a screen 1920 wide: not drawn, and it waits
 const SILT_DIM := 0.12                  # a cloud lies half in its own shade; drifting shade of the waves and clouds is not asked for (true: sun or shade at each spot)
 const JET_S := 0.25                     # s: how long a jet of water takes
-var mind = null; var _net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}
+var cleaner = null; var mind = null; var _net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}
 var silt = null; var _fog: MultiMesh; var _y0 := 0.0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray := PhysicsRayQueryParameters3D.new(); var _mid := Vector3.ZERO; var _live := false
 
 func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = rec_.duplicate(true); _y0 = surface_y; _dir = dir; _ray.collision_mask = 1; name = "Dwell_" + String(rec.mind); mind = MINDS[rec.mind].new()
@@ -21,10 +23,11 @@ func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = r
 func _ready() -> void:
 	add_to_group("observe_subjects"); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(rec.file) if String(rec.file).is_absolute_path() else _dir.path_join(rec.file))); var n := 1; var seed_ := int(rec.get("seed", 1)); var params: Dictionary = rec.get("params", {})
 	mind.clear = func(a: Vector3, b: Vector3) -> bool: _ray.from = a; _ray.to = b; return get_world_3d().direct_space_state.intersect_ray(_ray).is_empty()
-	var ball := SphereShape3D.new(); ball.radius = 0.14 if rec.mind == "shade" else 0.06; var fit := PhysicsShapeQueryParameters3D.new(); fit.shape = ball; fit.collision_mask = 1
+	var ball := SphereShape3D.new(); ball.radius = 0.14 if rec.mind in ["shade", "clean"] else 0.06; var fit := PhysicsShapeQueryParameters3D.new(); fit.shape = ball; fit.collision_mask = 1
 	mind.way = func(a: Vector3, b: Vector3) -> bool: fit.transform.origin = a; fit.motion = b - a; return get_world_3d().direct_space_state.cast_motion(fit)[0] >= 1.0      # (as wide as its bend: a fish that starts with its nose elsewhere swings a hand off the straight line, and at .09 one brushed through the coral in a rush, 27 Dec)
-	if rec.mind == "shade":
+	if rec.mind in ["shade", "clean"]:
 		n = int(rec.get("count", 5)); params = {"most": float(d.get("dark", 0.22))}.merged(params, true); mind.setup(d.spots.map(func(q): return {"p": Vector3(q[0], q[1], q[2]), "open": float(q[3]), "out": Vector3(q[4], 0, q[5]), "front": q[6] == 1}), n, seed_, params)
+		if rec.mind == "clean": mind.open_house(_v(d.hold.p), _v(d.hold.face), _v(d.hold.before), float(d.hold.side))
 	elif rec.mind == "couple":
 		n = 2; mind.setup(d.spots.map(func(q): return {"p": _v(q.p), "n": _v(q.n).normalized()}), _v(d.back), seed_, params); mind.rounds = d.get("rounds", []).map(func(l): return l.map(_v))
 		if d.has("blue"): mind.sky = {"p": _v(d.blue.p), "side": _v(d.blue.side), "from": d.blue.from.map(func(i): return int(i))}
@@ -33,7 +36,7 @@ func _ready() -> void:
 		mind.setup(d.spots.map(func(q): return Vector3(q[0], q[1], q[2])), {"p": _v(d.hole.p), "out": _v(d.hole.out), "door": _v(d.hole.door)}, seed_, params); _make_silt()
 	for f in mind.fish: _mid += f.pos / n
 	school = FishSchool.new(); school.species_id = String(rec.species); school.count = n; school.seed_ = seed_; school.home = _mid; school.threaded = false; school.thinks = Sim; school.notices = false; school.near_px = NEAR_PX; school.bank_gain = 0.2; school.process_mode = Node.PROCESS_MODE_DISABLED
-	add_child(school)
+	add_child(school); if rec.mind == "clean": cleaner = Cleaner.new(); add_child(cleaner); cleaner.setup(mind, school, d, float(rec.get("shrimp", 0.8)), String(rec.get("cleaner", "glass_shrimp")))
 static func _v(q: Array) -> Vector3: return Vector3(q[0], q[1], q[2])
 func _floor(x: float, z: float) -> float: _ray.from = Vector3(x, _mid.y + 1.2, z) if _live else Vector3(x, _y0 + 0.1, z); _ray.to = Vector3(x, _y0 - 40.0, z); var h := get_world_3d().direct_space_state.intersect_ray(_ray); return h.position.y if h else _y0 - 40.0
 
@@ -66,13 +69,13 @@ func plug_tick(dt: float, services) -> void:
 		if school.head == null: continue
 		if q[1] in ["blow", "bite"]: school.head.bite(q[0], q[2], 0.3)
 		else: school.head.show(q[0], q[1], q[2], FishSchool.fish_basis(school.drawn_heading(q[0]), school._bank[q[0]]).inverse() * (at - mind.fish[q[0]].pos))
-	s.felt.clear()
+	s.felt.clear(); if cleaner != null: cleaner.eye = _eye; cleaner.tick(dt)
 	if silt != null and (not silt.leaks.is_empty() or not silt.puffs.is_empty()): silt.step(dt)
 	var ms := (Time.get_ticks_usec() - u) / 1000.0; tick_ms += ms; ticks += 1; if ticks > 60: worst_ms = maxf(worst_ms, ms)
 
 func _process(d: float) -> void:
 	if school == null or not _live: return
-	school.visible = not far(); if school.visible: school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d)
+	school.visible = not far(); if school.visible: school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d); if cleaner != null: cleaner.ride()
 	if silt == null: return
 	var n: int = mini(silt.puffs.size(), Silt.MOST); _fog.visible_instance_count = n
 	for i in n:

@@ -38,14 +38,15 @@ const FILM_WHITE := Vector3(1.12, 1.0, 1.03)   # the locked picture's own white 
 var film_white := FILM_WHITE
 ## The room the look's film keeps above middle grey, for every place that wears it (28 Dec; look/agx_post.glsl look_film): light of FILM_TOP (5 = 4.8 stops over middle grey, more than sunlit white sand
 ## anywhere on the way) is where white begins, whatever stops and contrast a place asks for. The shoulder starts at FILM_FROM of white. AO_FILM_ROOM=0 = the short shoulder before
+var film_top := FILM_TOP      # a place's own (light file, "film_top"): where no light comes near FILM_TOP, as in a cave, its brightest sand would end at grey (28 Dec: the pool of sun on the sharks)
 const FILM_TOP := 5.0; const FILM_FROM := 0.5; const FILM_KEEP := 0.4
 static var film_room := OS.get_environment("AO_FILM_ROOM") != "0"
-var _room := Vector3.ZERO      # stops, contrast it was worked out for, and the shoulder's softness
+var _room := Vector4.ZERO      # stops, contrast and top it was worked out for, and the shoulder's softness
 ## what the film's contrast makes of a light, before any shoulder
 static func film_light(x: float, ev: float, con: float) -> float: var l := x * pow(2.0, ev); return 0.18 * pow(l * (1.0 + l / 25.0) / (1.0 + l) / 0.18, con)
 ## the softness c for which FILM_FROM + c ln(1 + (top - FILM_FROM) / c) is just 1
-static func film_softness(ev: float, con: float) -> float:
-	var top := film_light(FILM_TOP, ev, con) - FILM_FROM; if top <= 1.0 - FILM_FROM: return 1e4      # a film that never gets there needs no shoulder
+static func film_softness(ev: float, con: float, most := FILM_TOP) -> float:
+	var top := film_light(most, ev, con) - FILM_FROM; if top <= 1.0 - FILM_FROM: return 1e4      # a film that never gets there needs no shoulder
 	var lo := 1e-3; var hi := 1e4
 	for i in 60:
 		var c := sqrt(lo * hi)
@@ -54,8 +55,8 @@ static func film_softness(ev: float, con: float) -> float:
 	return lo
 func _film_room() -> Array:
 	if not film_room or film <= 0.0: return [0.0, 0.0, 0.0, 0.0]
-	if _room.x != film_ev or _room.y != film_con or _room.z <= 0.0: _room = Vector3(film_ev, film_con, film_softness(film_ev, film_con))
-	return [FILM_FROM, _room.z, FILM_KEEP, 0.0]
+	if _room.x != film_ev or _room.y != film_con or _room.z != film_top or _room.w <= 0.0: _room = Vector4(film_ev, film_con, film_top, film_softness(film_ev, film_con, film_top))
+	return [FILM_FROM, _room.w, FILM_KEEP, 0.0]
 var godot_film := Vector4(0.76, 1.25, 1.07, 1.02)   # Godot's: exposure, AgX contrast, picture contrast, strength (WorldRoot)
 ## mode 3, the veil: the share of every point's light that water and lens spread round it, all of it, with no threshold, so no light is made and
 ## nothing pops in or out as it passes one (WorldRoot, a level's "veil"; 0 = off). Wider than the glare below: air in the picture, not a halo

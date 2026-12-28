@@ -146,6 +146,8 @@ var eats = null                         # how this species takes its food (fish/
 var asset := {}                          # {meshes, swim, bl_m} of that export ({} = the stand-in)
 var _swim_ph := PackedFloat64Array()     # drawing-side swim phase (the export's beat law), rad
 var by_hand := {}                       # {i: {temper, build, coat}} what a level's record says of a fish by name (core/m36_individual); its number gives the rest
+const HELD_PX := 60.0                    # px long: from here on a held fish has its moving face
+var held := {}                          # {i: 0..1} how much of its own slow wander a fish keeps while it holds still for something (a guest at a cleaner); the picture alone wanders, its path never did
 var vary_look := true                   # each fish its own size, beat rate, amplitude and slowly wandering pose
 var _p_size := PackedFloat64Array()      # drawn size factor (on top of the sim's L), ~N(1, 0.10): ~11 % with L
 var _p_rate := PackedFloat64Array()      # beat-rate factor, ~N(1, 0.06)
@@ -208,7 +210,7 @@ func _ready() -> void:
 		params.path_v = (path_speed_m if path_speed_m > 0.0 else 0.9 * params.v0 * params.bl_m) / params.bl_m
 		params.path_phase = path_phase_m / params.bl_m
 		params.lead_n = maxi(1, roundi(lead_frac * n))
-	sim = thinks.new()
+	sim = thinks.new(); _beat_s = sim.dt
 	sim.setup(params, n, seed_, params.bl_m, home)
 	if sim.has_path():
 		# strung out behind the head: a school of n at its spacing (d0 BL) about sqrt(n) fish long; width a third of that
@@ -275,6 +277,7 @@ func _ready() -> void:
 	if gait != null: _set_waves()
 	eats = Eats.new(moves.eats, n, seed_) if moves.has("eats") and Eats.on and head != null else null
 	if eats != null: head.feeds(eats)
+	if head != null and OS.get_environment("AO_BREATH") != "0": head.breathes(moves.get("breath", {}))
 	if gait != null and thinks == Sim and sim.go != null: _d_nose.resize(n); if sim.go.rolls_any: rolls.resize(n)
 	if _d_nose.size() == n and sim.go.sits_any: sits.resize(n); seat_up.resize(n); seat_up.fill(Vector3.UP); sim.go.sit_h = _belly()
 	if head != null: head.sits = sits
@@ -368,7 +371,8 @@ func _step_actors() -> Array:
 ## it was read, so the same moment was never swum twice the same way: the approved pictures (tests/look_check.py LC1) differed from run to run.
 var light := 1.0; var water_c := 0.2
 func _hand_over() -> void:
-	sim.actors = _step_actors(); sim.light = light; sim.water_c = water_c
+	if thinks == Sim or actor_fn != null: sim.actors = _step_actors()
+	sim.light = light; sim.water_c = water_c
 
 ## Wait for the step in flight without collecting it, so sim.* can be read; what is drawn does not change.
 var _joined := false
@@ -412,6 +416,17 @@ var wait_ms := 0.0                      # last collect's block on the worker ste
 
 ## Advance the school by delta seconds. draw=false steps only (for a fixed physics tick); then call draw_now() once per
 ## rendered frame from _process.
+## A small group with a mind of its own (a family, a pair, a cleaner's guests) thinks half as often while the camera looks away from all of it, in steps twice as long: its story goes on at the same pace,
+## and it is back at the full pace the moment one of them, or a place named in `also`, comes near the picture. Wide: 70 degrees off its middle, the corner of the widest picture lies 55 off. No camera (a test) = looked at
+var also := PackedVector3Array(); var _beat_s := 1.0 / 30.0
+func _behind_her() -> bool:
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null; if c == null: return false
+	var at := c.global_position; var fw := -c.global_basis.z
+	for p in also: if _near_picture(p - at, fw): return false
+	for q: Vector3 in sim.x: if _near_picture(q * sim.bl + sim.origin - at, fw): return false
+	return true
+func _near_picture(d: Vector3, fw: Vector3) -> bool: return d.length_squared() < 2.25 or fw.dot(d) > 0.34 * d.length()
+
 func advance(delta: float, draw := true) -> void:
 	_draw_dt = delta
 	main_ms = 0.0
@@ -443,10 +458,11 @@ func advance(delta: float, draw := true) -> void:
 		if draw: _draw(clampf(_acc / sim.dt, 0.0, 1.0))
 	else:
 		var guard := 0
+		if thinks != Sim and _acc >= _beat_s: sim.dt = _beat_s * (2.0 if _behind_her() else 1.0)
 		while _acc >= sim.dt and guard < 4:
 			var t0 := Time.get_ticks_usec()
 			_hand_over()
-			sim.step(env())
+			sim.step(env() if thinks == Sim else {})      # (another mind asks the world itself)
 			step_ms = (Time.get_ticks_usec() - t0) / 1000.0
 			_take_snapshot()
 			_acc -= sim.dt
@@ -536,6 +552,7 @@ func _pose(chunk: int) -> void:
 		var d2 := pos.distance_squared_to(_at_eye)
 		var px := r * _at_kpx / maxf(sqrt(d2), 1e-3)                 # the fish's length on screen, rendered px
 		var lod := pick_level(px, _lod[i], 0 if d2 < lx else (1 if d2 < ly else 2), has_near, lod_px, near_px)
+		if lod == 1 and px > HELD_PX and held.has(i): lod = 0
 		_lod[i] = lod; _near[i] = 1 if lod == 3 else 0; _sharp[i] = 2 if lod == 0 or lod == 3 else 1      # (further off a mouth is under a few pixels)
 		if lod == 2 and _at_cam: lod = pick_far(px, _shown[i], FAR_PX)
 		_want[i] = lod; _size[i] = r; _px[i] = px
@@ -571,7 +588,9 @@ func _draw(alpha: float) -> void:
 	if _lod.size() != n: _lod.resize(n); _lod.fill(0)
 	if head != null:
 		_watch(alpha)
-		if _near.size() == n: head.close = _near.duplicate(); head.sharp = _sharp.duplicate()      # (as last drawn)
+		if _near.size() == n:
+			head.close = _near.duplicate(); head.sharp = _sharp.duplicate()      # (as last drawn)
+			for i in held: if _sharp[i] == 2: head.close[i] = 1      # (one that holds still for something shows its face from farther off: its open mouth is what the scene is about)
 		else: head.close.resize(n)
 		head.sits = sits
 	# rendered pixels per metre at 1 m: the viewport's height at the 3D scale over the view's height at 1 m
@@ -602,7 +621,7 @@ func _draw(alpha: float) -> void:
 		var k: int = _place[lod].take(i)
 		var xf := _xf[i]; var cd := _cd[i]; var pos := xf.origin; var px := _px[i]
 		if head != null and head.mood.feels(i) != "":      # what it feels turns the body too, and it swims with less or more
-			var tn: Vector3 = head.mood.body(i) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
+			xf.basis = _felt_turn(i, xf.basis)
 			if has_asset: cd.a *= head.mood.stroke(i); cd.b = clampf(cd.b + head.mood.bend(i), -_cap, _cap)
 		if eats != null: xf = eats.pose(i, xf)
 		mm.set_instance_transform(k, xf)
@@ -656,8 +675,8 @@ func _set_apart(on: bool) -> void:
 	_apart = on
 	for c in _maps: c.visible = on; c.layers = see
 	if MoverShade.ON:      # the fish near the eye (_maps[0]) throw their shadow into the sun's own map, fine enough for them; the others into the soft one
-		if on: _shadow.set_meta(MoverShade.OWN_CAST, true); _shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; _shadow.visible = true; _maps[0].layers = see & ~(1 << (MoverShade.SHADE_LAYER - 1))
-		elif _shadow.has_meta(MoverShade.OWN_CAST): _shadow.remove_meta(MoverShade.OWN_CAST)
+		if on: _shadow.set_meta(MoverShade.OWN_CAST, true); _shadow.add_to_group(MoverShade.OWN_CAST); _shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; _shadow.visible = true; _maps[0].layers = see & ~(1 << (MoverShade.SHADE_LAYER - 1))
+		elif _shadow.has_meta(MoverShade.OWN_CAST): _shadow.remove_meta(MoverShade.OWN_CAST); _shadow.remove_from_group(MoverShade.OWN_CAST)
 	for m in _mm + _far: m.layers = 0 if plain else eye if on else 1 << (SeaFloorMap.MOVER_LAYER - 1)
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
@@ -740,12 +759,13 @@ func _look(i: int, alpha: float, seen := true) -> void:
 	# each fish's own pose: a slow personal curl and roll that wander (Fable critique 28 Nov: "clones, same pose")
 	var curl := 0.0; var lean := 0.0
 	if vary_look:
-		curl = _sway * 0.35 * sin(_look_t * _p_w[4 * i] + _p_ph[4 * i])
-		lean = _sway * 0.12 * sin(_look_t * _p_w[4 * i + 1] + _p_ph[4 * i + 1])     # ~7 deg sway (schoollab v32), so the far wall glints
+		var own: float = _sway * held.get(i, 1.0)
+		curl = own * 0.35 * sin(_look_t * _p_w[4 * i] + _p_ph[4 * i])
+		lean = own * 0.12 * sin(_look_t * _p_w[4 * i + 1] + _p_ph[4 * i + 1])     # ~7 deg sway (schoollab v32), so the far wall glints
 		# heading spread (key frame v7c critique 28 Nov: "it still shares one heading"): each fish points up to 15 deg
 		# (SD ~10 deg) off the school's heading and up to 6 deg in pitch, wandering slowly; drawn only, the path is the sim's
-		look_yaw_off[i] = _sway * 0.26 * sin(_look_t * _p_w[4 * i + 2] + _p_ph[4 * i + 2])
-		look_pitch_off[i] = _sway * 0.10 * sin(_look_t * _p_w[4 * i + 3] + _p_ph[4 * i + 3])
+		look_yaw_off[i] = own * 0.26 * sin(_look_t * _p_w[4 * i + 2] + _p_ph[4 * i + 2])
+		look_pitch_off[i] = own * 0.10 * sin(_look_t * _p_w[4 * i + 3] + _p_ph[4 * i + 3])
 	var free := 1.0; var roll := 0.0
 	if i < sits.size() and sits[i] > 0.0:
 		free = 1.0 - sits[i]; curl *= free; lean *= free; look_yaw_off[i] *= free; look_pitch_off[i] *= free; var b := fish_basis(f, 0.0); roll = sits[i] * atan2(-seat_up[i].dot(b.z), seat_up[i].dot(b.y))
@@ -826,6 +846,17 @@ func _swim_drive(i: int, v: float) -> float:
 		_bc_k[i] -= _bc_k[i] * _k_bc_down
 		if _bc_k[i] > 0.3: _swim_ph[i] = fmod(_swim_ph[i] + TAU * f * dt, TAU)   # finish the stroke, then hold
 	return um
+
+func _felt_turn(i: int, b: Basis) -> Basis:
+	var tn: Vector3 = head.mood.body(i) * (PI / 180.0); return b * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
+
+## As fish i was last drawn, in the picture or not: [its place (one body length = 1), the wave's phase, its speed's table, its bend, its swing], for whatever must lie on its skin (fish/fish_skin.gd).
+func drawn(i: int) -> Array:
+	var out: bool = _want[i] < 0; var r: float = sim.bl * sim.L[i] * _p_size[i]      # (outside the picture its pose is not worked out: where it swims then, without its strokes)
+	var xf: Transform3D = Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), _prev[i].lerp(_cur[i], _at_alpha)) if out else _xf[i]
+	var cd: Color = Color(_swim_ph[i], look_u[i], look_bend[i] * _bend_front, look_amp[i]) if out else _cd[i]; var amp := cd.a; var bent := cd.b
+	if head != null and head.mood.feels(i) != "": xf.basis = _felt_turn(i, xf.basis); amp *= head.mood.stroke(i); bent = clampf(bent + head.mood.bend(i), -_cap, _cap)
+	return [xf, cd.r, cd.g, bent, amp]
 
 ## How high a fish that sits stands over its seat (body lengths): its belly just off it, propped on its fins.
 func _belly() -> float:

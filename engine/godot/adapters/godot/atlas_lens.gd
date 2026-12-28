@@ -11,6 +11,7 @@ const FAR := 400.0; const WIDE := 56.0; const LONG := 30.0      # m, as hers: ne
 const STAYS := 1.2; const COMES := 0.45; const SHOWS := 6.0; const RESTS := 7.0      # s it stays when he has turned away, s it takes to open; s at most, and s the map has the screen then
 const SUN_LAYER := 12      # only this camera sees its sun: not the eye's, the mirror's or the floor map's (else all they see is lit twice while his picture is up)
 
+static var looks: Camera3D = null      # his eye while his picture is drawn: it sees the same water quad as hers (HazeProgram)
 var k := 0.0; var drawn := 0      # how much of the screen is his; pictures drawn so far
 var _vp: SubViewport; var _cam: Camera3D; var _sun: DirectionalLight3D; var _world = null; var _keep := 0.0; var _open := 0.0; var _rest := 0.0; var _n := 0; var _fov := WIDE
 
@@ -32,7 +33,7 @@ func step(dt: float, eye, at, busy := false) -> void:
 	if k <= 0.0 or eye == null: _off(); return
 	_open += dt; _fov += ((LONG if at != null else WIDE) - _fov) * (1.0 - exp(-1.2 * dt))      # he looks closer, slowly
 	if (_n - 1) % EVERY != 0: return
-	_cam.global_transform = (eye as Transform3D).orthonormalized(); _light(); _angle(_fov); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
+	looks = _cam; _cam.global_transform = (eye as Transform3D).orthonormalized(); _light(); _angle(_fov); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; drawn += 1
 
 ## For a display of its own: feed = Atlas.feed(); in_view = false while the display itself is outside her picture. Then no picture is drawn, and the last one stands.
 ## 8 a second at most, never in two pictures of hers one after the other (limits of the speed thread, 28 Dec 2026: 3 ms a picture, 25 ms a second, half a million triangles).
@@ -61,6 +62,7 @@ static var LOD := 5.0           # pixels a mesh with levels of its own may be of
 
 func _exit_tree() -> void: at = Vector3.INF; for e in _reefs: e.shut()
 func _off() -> void:
+	if looks == _cam: looks = null
 	if _sun.visible: _sun.visible = false; _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_fov = WIDE; _open = 0.0
 

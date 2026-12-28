@@ -169,6 +169,7 @@ const BREACH_BAND := 0.35   # m: a breach launches while her eye is under this h
 const WALL_BRAKE := 15.0     # m/s2: she brakes this hard at most for rock in her way (3.2 m/s: 0.34 m, 0.21 s; see _update_swim)
 const WALL_SEE_V := 0.3      # m/s: under this she does not look (a touch at this speed is no stop)
 const BREACH_PUSH_S := 0.20 # s: the breach's push (her last kick through the surface) gives its speed over this (see _update_swim)
+const BREACH_KICK := 2.4    # m/s: what her last kick through the surface adds to the speed she brings (3.4 from her swim up + 2.4 = Thalassa's 5.8)
 var _breach_t := -1.0       # s into a breach's push and rise (-1: none)
 var _breach_acc := 0.0      # m/s2: the push's lift while it lasts
 ## (swim r11) ROOT of the entry from a jump (monkey seed 2001, 13.9 s: into the water at 8.4 m/s from the beach): the
@@ -388,6 +389,11 @@ static func _bell(x: float) -> float: return 30.0 * x * x * (1.0 - x) * (1.0 - x
 ## how hard the drawn stroke pushes at u, mean 1 over a stroke
 static func stroke_push(u: float) -> float:
 	return STROKE_PULL.z / STROKE_PULL.y * _bell((fposmod(u, 1.0) - STROKE_PULL.x) / STROKE_PULL.y) + STROKE_KICK.z / STROKE_KICK.y * _bell((fposmod(u, 1.0) - STROKE_KICK.x) / STROKE_KICK.y)
+## (28 Dec 2026) ... and with small fast kicks between (body_rig.gd foot_water): they carry her on while her hands come back, for this much of the whole
+var feet_share := 0.0      # 0: a body whose feet rest between two strokes leaves every line as it was
+func _stroke_drive(u: float) -> float:
+	if feet_share <= 0.0: return stroke_push(u)
+	var x := fposmod(u, 1.0); return lerpf(stroke_push(u), smoothstep01(0.17, 0.25, x) * (1.0 - smoothstep01(0.52, 0.66, x)) / 0.38, feet_share)
 # ---- her stroke's push (END)
 
 # ---- the jets on her backpack (27 Dec 2026; BEGIN). Only while a body that carries them says so (jets); off leaves every line as it was.
@@ -2149,7 +2155,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					var glide_c: float = c.glide_c
 					if stroke_w > 0.0:     # (her stroke's push) the drawn stroke drives her, not the unseen kick nor the servo
 						glide_c = lerpf(glide_c, lerpf(STROKE_C.x, STROKE_C.y, smoothstep01(1.5, float(c.cruise_speed), v_top)), stroke_w)
-						drive = lerpf(drive, stroke_push(stroke_u + stroke_rate * h * float(i_sub)) * (clampf(stroke_rate * 5.0, 0.0, 1.0) * (1.0 - 0.5 * jet_n) if jets else 1.0), stroke_w)     # (her jets: in water that already runs back her hands find less to push on; turning back they push nothing)
+						drive = lerpf(drive, _stroke_drive(stroke_u + stroke_rate * h * float(i_sub)) * (clampf(stroke_rate * 5.0, 0.0, 1.0) * (1.0 - 0.5 * jet_n) if jets else 1.0), stroke_w)     # (her jets: in water that already runs back her hands find less to push on; turning back they push nothing)
 						servo *= 1.0 - stroke_w
 					# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
 					var v_goal: float = v_top * (c.kick_over.y if spr else c.kick_over.x) + kick_bonus
@@ -2212,7 +2218,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					_lk_prev = leg_k
 				else:
 					var give := maxf(way_w, stroke_w) if ways else 0.0     # (her strokes push her here too: up, back, sideways; she was drawn along at one even speed)
-					if give > 0.0: tv *= 1.0 + WAY_SWELL * give * ((way_push if way_w >= stroke_w else stroke_push(stroke_u + stroke_rate * h * float(i_sub))) - 1.0) * (1.0 - opposing)
+					if give > 0.0: tv *= 1.0 + WAY_SWELL * give * ((way_push if way_w >= stroke_w else _stroke_drive(stroke_u + stroke_rate * h * float(i_sub))) - 1.0) * (1.0 - opposing)
 					vel += (tv - vel) * exp_k(rate, h)
 				var new_spd := get_speed()
 				var soft_cap := ((base_max if not jets else maxf(base_max, float(c.sprint_speed) * minf(1.0, 0.7 + jet_carry))) + dive_bonus + slip_bonus) * 1.24     # (her jets: no brake as the button comes up, she glides)
@@ -2350,11 +2356,18 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					breach_armed = false
 					tread_would = c.has_surface and not wants_dive     # (motion10 r2) the arm spent, the surface takes her when she is back
 					tread_bound = tread_would
+					# GARY, 28 Dec 2026: "Splash size should act accordingly to how much force one uses when breaching the surface".
+					# ROOT (her leap was one size, however hard she came up; with her jets on it was a third LOWER): the launch aimed
+					# at 5.8 m/s whatever she brought, and who came faster than 3.5 m/s got no push at all, so the tread's spring
+					# caught her on the way out. Now her last kick ADDS to what she brings, and a slow rise has no kick: from her
+					# plain swim up (2.4 to 3.4 m/s) the leap is what it was, with her jets full (5 m/s) it is nearly twice as high
 					var gt := 15.5 * BREACH_PUSH_S
-					var w := 0.5 * (-gt + sqrt(maxf(0.0, gt * gt - 4.0 * (gt * vel.y - 5.8 * 5.8))))
-					if w > vel.y:
+					var goal := minf(lerpf(vel.y, maxf(5.8, vel.y + BREACH_KICK), smoothstep01(0.8, 2.4, vel.y)), 8.5)
+					var w := 0.5 * (-gt + sqrt(maxf(0.0, gt * gt - 4.0 * (gt * vel.y - goal * goal))))
+					var push := (w - vel.y) / BREACH_PUSH_S + 15.5
+					if push > 0.0:
 						_breach_t = 0.0
-						_breach_acc = (w - vel.y) / BREACH_PUSH_S + 15.5
+						_breach_acc = push
 				if _breach_t >= 0.0:
 					vel.y += _breach_acc * clampf(BREACH_PUSH_S - _breach_t, 0.0, h)
 					_breach_t += h

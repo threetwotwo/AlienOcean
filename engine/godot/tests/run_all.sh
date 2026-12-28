@@ -386,6 +386,10 @@ AO_GIRL_SCULL=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --scri
 AO_GIRL_HANDS_WORK=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL HANDS AT WORK PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL HANDS AT WORK planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_ways.gd > "$OUT/girl_ways.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_ways.txt"
 AO_GIRL_WAYS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_ways.gd >/dev/null 2>&1 && { echo "GIRL WAYS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL WAYS planted fault caught"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_feet.gd > "$OUT/girl_feet.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_feet.txt"
+AO_GIRL_FEET_WORK=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_feet.gd >/dev/null 2>&1 && { echo "GIRL FEET PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL FEET planted fault caught"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_hips.gd > "$OUT/girl_hips.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_hips.txt"
+AO_GIRL_HIPS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_hips.gd >/dev/null 2>&1 && { echo "GIRL HIPS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL HIPS planted fault caught"
 # the jets on her backpack in her swimming (27 Dec 2026): strokes into jets and back, the button half down, from a hover; planted fault: the way before, a bigger kick
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd > "$OUT/girl_jets.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_jets.txt"
 AO_GIRL_JETS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd >/dev/null 2>&1 && { echo "GIRL JETS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL JETS planted fault caught"
@@ -412,6 +416,7 @@ grep -E "^FAIL" "$OUT/surfacing.txt"; echo "surfacing: $(grep -cE "^PASS" "$OUT/
 # game root G10) report only unless AO_TIMING_GATE=1.
 if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
   echo "== M34 bubbles"; bash tests/run_bubbles.sh > "$OUT/bubbles.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/bubbles.txt"
+  echo "== M40 splash and wake"; bash tests/run_splash.sh > "$OUT/splash.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/splash.txt"
   echo "== M31 fish schools"; OUT="$OUT" bash tests/run_school.sh 2 40 > "$OUT/school.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/school.txt"
   echo "== M12 open world streaming"; OUT="$OUT" bash tests/run_streaming.sh > "$OUT/streaming.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/streaming.txt"
   echo "== M32 game root"; OUT="$OUT" bash tests/run_game_root.sh 1 60 > "$OUT/game_root.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/game_root.txt"
@@ -422,6 +427,8 @@ echo "== The harlequin pair under the leaning trees: its day, a calm and a rushi
 bash tests/run_tree_shrimps.sh > "$OUT/tree_shrimps.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/tree_shrimps.txt"
 echo "== The Moorish idol pair in the calm garden: its day, a calm and a rushing visitor (two minutes)"
 bash tests/run_grey_idols.sh > "$OUT/grey_idols.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/grey_idols.txt"
+echo "== The cleaner shrimp and its guests: a day, a calm and a rushing visitor, by itself and in the garden (three minutes)"
+GODOT="$GODOT" bash tests/run_grey_cleaner.sh > "$OUT/grey_cleaner.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/grey_cleaner.txt"
 echo "== Quit without crashing (lambda lint here; the real quit needs a window: GODOT=... tests/run_quit.sh)"
 GODOT= bash tests/run_quit.sh || rc=1
 if [ -n "${HUNG:-}" ] && [ -s "$HUNG" ]; then echo "FAIL hung tests (each stopped after ${AO_TEST_TIMEOUT:-1500} s):"; sed 's/^/  /' "$HUNG" | sort -u; rc=1; fi

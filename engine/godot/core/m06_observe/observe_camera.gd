@@ -73,6 +73,7 @@ static func quality(pl: Dictionary, calm: float, turn: float) -> float:
 func step(dt: float, want: bool, zoom_in: float, eye: Vector3, fwd: Vector3, subjects: Array, have: Callable) -> void:
 	finished = {}
 	up = want
+	if not up and blend == 0.0 and subject.is_empty() and absf(zoom - 1.0) < 1e-4 and hint == "": _fwd = fwd; return      # put away: nothing here moves
 	var goal := 1.0 if up else 0.0
 	blend = lerpf(blend, goal, 1.0 - exp(-BLEND_RATE * dt))
 	if absf(blend - goal) < 0.002: blend = goal

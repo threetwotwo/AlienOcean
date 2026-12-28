@@ -107,6 +107,7 @@ var hush := 0.0                       # 0 = calm: every fish shines and blinks; 
 var data := {}                        # the export's head_motion; {} = none: the head stays still
 var tex: ImageTexture
 var breath_hz := 1.2
+var air := {"jaw": BREATH_JAW, "throat": BREATH_THROAT, "cover": BREATH_COVER, "lag": BREATH_LAG, "work": 0.5, "ram": [INF, INF], "ajar": 0.0}      # how this species breathes (gaits.json `breath`, breathes())
 var _img: Image
 var _buf := PackedFloat32Array()
 var _n := 0
@@ -127,6 +128,7 @@ var _side := PackedFloat32Array()     # which side the target is on (+1 the fish
 var _lit := PackedFloat32Array()      # how far each lamp is turned out
 var _on := PackedByteArray()
 var _turn := PackedFloat32Array()     # seconds to the next turn
+var told := PackedByteArray()        # who moves this school may work the lamps itself: 1 = open, for each fish; empty = each blinks by itself
 var _shy := PackedFloat32Array()      # at what hush this fish shuts its lamp
 var _glance := PackedVector2Array()   # seconds to the next idle glance (each eye's own; eyes that turn together go by the first)
 var _next := PackedFloat32Array()     # seconds to its next act of its own accord
@@ -184,6 +186,12 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 ## 0 -> 1 with no jump in speed or force at either end (maker head_clip.ease).
 static func ease_(t: float) -> float:
 	t = clampf(t, 0.0, 1.0); return t * t * t * (10.0 - 15.0 * t + 6.0 * t * t)
+
+## This species' own breath in place of the one all share: hz; jaw, throat, cover = shares of its reach; lag = how far the covers follow the mouth, breaths; work = the share of a breath that is
+## movement, the rest is stillness; ram = [from, whole] body lengths a second: so fast it no longer pumps, it swims with its mouth `ajar` and the water runs through (a trevally).
+func breathes(r: Dictionary) -> void:
+	if data.is_empty() or r.is_empty(): return
+	breath_hz = float(r.get("hz", breath_hz)); air = air.merged(r, true)
 
 ## This species' own bite in place of the one all share (fish/eats.gd).
 func feeds(e) -> void:
@@ -287,6 +295,7 @@ func skin(i: int) -> Color: return _skin[i] if not data.is_empty() else Color(0,
 func gaze(i: int) -> Color: return _gaze[i] if not data.is_empty() else Color(0, 0, 0, 0)
 
 func light_step(i: int, dt: float, startled: bool) -> void:
+	if i < told.size(): _on[i] = told[i]; _lit[i] = move_toward(_lit[i], float(told[i]), dt / TURN_S); return
 	_turn[i] -= dt
 	if startled: _on[i] = 0; _turn[i] = maxf(_turn[i], _rng.randf_range(1.5, 5.0))
 	elif hush >= _shy[i]: _on[i] = 0; _turn[i] = maxf(_turn[i], _rng.randf_range(0.2, 1.5))      # (they come back one by one too)
@@ -429,10 +438,12 @@ func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 ## Nothing of its own accord (a filmed fish, a cutscene): it breathes, and does what play() says.
 func hold_acts() -> void: _next.fill(INF)
 
+static func _puff(at: float, w: float) -> float: var s := sin(PI * minf(2.0 * w * fposmod(at, 1.0), 1.0)); return s * s
 ## Where fish i's drives stand: its breath, and the clip over it.
 func now(i: int) -> Color:
-	var a := maxf(sin(TAU * _br[i]), 0.0); var b := maxf(sin(TAU * (_br[i] - BREATH_LAG)), 0.0)      # one opening, then a rest
-	var m := maxf(sin(TAU * (_br[i] - 0.5 * BREATH_LAG)), 0.0); var c := Color(BREATH_JAW * a * a, BREATH_THROAT * m * m, BREATH_COVER * b * b, 0.0) * (clampf(pow(mood.ch(i, Acting.BREATH), -0.6), 0.7, 1.3) if mood.feels(i) != "" else 1.0)      # (slow breaths are deep, quick ones shallow)
+	var w: float = 0.5 / air.work; var a := _puff(_br[i], w); var b := _puff(_br[i] - air.lag, w); var m := _puff(_br[i] - 0.5 * air.lag, w)      # one opening, then a rest: mouth, throat, covers after each other
+	var c := Color(air.jaw * a, air.throat * m, air.cover * b, 0.0) * (clampf(pow(mood.ch(i, Acting.BREATH), -0.6), 0.7, 1.3) if mood.feels(i) != "" else 1.0)      # (slow breaths are deep, quick ones shallow)
+	if air.ram[0] < INF: var run := smoothstep(air.ram[0], air.ram[1], _go[i]); c = c.lerp(Color(air.ajar, 0.25 * air.throat, 0.5 * air.cover, 0.0), run)
 	c.r = maxf(c.r, JAW_REST * (1.0 + REST_OWN * (2.0 * fposmod(i * 0.618, 1.0) - 1.0)))
 	if _clip[i] != "":
 		var d := drives(_clip[i], _t[i])

@@ -12,6 +12,7 @@ const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
 const Body := preload("res://core/m35_lives/swimmer_body.gd")
 const Turns := preload("res://core/m35_lives/turns.gd")
+const FAR_M := 14.0                              # and from here on they are a finger long in her view and only hang there: a turn every .4 s, glided over
 const ALONE_M := 9.0                             # she is farther than this: nobody has company
 enum State {HANG, SEE, COME, BESIDE, GREET, LEAVE, HIDE}
 const DOING := ["hanging with the others", "looking at you", "coming to look at you", "keeping you company", "looking you in the face", "on its way back", "fled to the others"]
@@ -77,7 +78,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			if f.pos.distance_to(home + f.at) < 0.3: _to(f, State.HANG)
 		State.HIDE:
 			if f.quiet > 2.5 and f.pos.distance_to(home + f.at) < 0.35 or f.quiet > 9.0 and her_v < float(p.calm_v): _to(f, State.HANG)      # (she may hang where its place is)
-	var turn := 0.134 if d < 6.0 else 0.2
+	var turn := 0.134 if d < 6.0 else (0.2 if d < FAR_M else 0.4)
 	for g in fish:
 		var now: bool = g.quiet < 4.0 or g == f and (g.state != State.HANG or d < ALONE_M); var owed: float = t - g.glide.last
 		if now or owed > turn - 0.5 * dt: g.glide.last = t; _swim(g, owed, her, her_v); g.glide.to(g.body.pos, g.body.fwd(), g.body.vel, owed, dt if now else turn)

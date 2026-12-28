@@ -68,10 +68,32 @@ What Gary would notice first: beads that trail behind her when she turns; beads 
 | Check | Number | Where |
 |---|---|---|
 | Never out of the water: nothing on her, nothing worked out | 0 | tests/test_held_air.gd H1 |
-| After a leap: hair and upper body, never her feet | over 14 in her hair, over 20 on her suit | H2 |
+| After a leap: hair and body, only what was out of the water | over 14 in her hair, over 20 on her suit | H2 |
 | Each goes for its own reason: at most a quarter in the same tenth of a second, height does not say when (rank correlation under .6), half gone 0.5 to 2.5 s after her head is under, all within 5 s; pop, vanish and rise all there, some join; none drawn that is not there | see left | H3 (planted faults: glue, script) |
 | Sits on her in the drawn pose | under 60 mm from the stiff cloth | H4 (planted fault: lag) |
 | Treading water | under 15 bubbles a second | H5 |
 | Cost while she holds air | under 1.2 ms on the cloud machine | H6 |
 
 See it: tools/bubble_girl.gd DIVE=1 LEAP=1 DOWN=1.5 CAM=game FROM=1.8 TO=4.6 EVERY=2 (two minutes).
+
+## Seen from over the water (28 Dec 2026, look/bubble.gdshader 0.4.0)
+Until then a lens in the air saw no bubble at all, only the rings where they open. A bubble's light bends once at the level sea, as that of everything under it (look/port_view.gdshaderinc sea_seen); the bubble is worked out for an eye in the water on that bent ray and laid over the water already drawn. The surface writes depth, so what stands before a bubble is looked up in the depth picture.
+What Gary would notice first: bubbles that hang in the air or slide over the bottom; bubbles that shine through her head; blue foam, or foam that burns white; a splash drawn as a star with rays; foam that lies there for ever, or goes out all at once.
+
+| Check | Number | Where |
+|---|---|---|
+| A bubble stands where a stone at the same place is drawn | under 3 px at 480 wide, three heights of view | tests/test_bubbles_air.gd A1 (planted fault: straight) |
+| A stone before it hides it | 0 px | A2 (planted fault: bare) |
+| The lens a hand over the water | there, under 6 px off | A3 |
+| Foam of a dive | over 10 patches, pushed out .25 to 1.2 m, gone in under 4 s | A4 |
+
+Salt water holds single bubbles of 4 mm at the surface for 1 to 2 s (JMSE 2017, 5(3), 41): foam that lasts for minutes would be soap.
+See it: tools/bubble_girl.gd DIVE=1 LEAP=1 DOWN=1.5 CAM=air FROM=1.3 TO=4.4 EVERY=2 (two minutes); tools/bubble_lab.gd SCENE=plunge OVER=45 FAR=2.4 DOWN=0.1 (one minute).
+
+Stand-in, labelled: the ripples do not bend a bubble as they bend the bottom (it lies still on a moving picture for the moment it lives).
+
+## Trails of her jets, the sub and Atlas (28 Dec 2026)
+Gary, 28 Dec 07:59Z: "sub bubbles needed another later off bigger brighter bubbles so it doesn't look too much like white smoke". What he would notice first: a white plume, handfuls that stay together, grey rings over bright sand, bubbles that sink, all of one size, two lying at the same tilt.
+- T1 balance (Gary, 28 Dec: first "white smoke", then without it "completely lost its mist trail. Find balance"): the fizz lives .1 to .5 s and only at the fans; behind it a thin mist, gone within two seconds, through which the water behind is still seen, and single clear bubbles that rise out of it (tools/bubble_girl.gd JET=1; tools/ship_look.gd). Seen, not measured.
+- T2 sizes: 30 % of 2.6 to 5 mm, 44 % of 5 to 9, 26 % of 9 to 16 for her; Atlas 1.5 times, the sub 3.4 times that (as far as they are looked at from), none over 40 mm.
+- T3 cost: under 800 births a second on the boost, under 1500 at once (tests/test_craft_air.gd A2); each brings five smaller ones that are drawn, not counted.

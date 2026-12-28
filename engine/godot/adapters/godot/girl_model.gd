@@ -47,7 +47,12 @@ var _clock := 0.0
 static func girl_available() -> bool:
 	return ResourceLoader.exists(DIR + "girl.glb") and FileAccess.file_exists(DIR + "girl_bind.json")
 
-func _tex(n: String) -> Texture2D: return load(DIR + n + ".png")
+## One of her sheets with its smaller copies: Godot reads a picture without them, and a stitch or fold finer than a dot of the screen then glitters instead of melting away (28 Dec 2026; AO_GIRL_MIPS=0 = without)
+func _tex(n: String) -> Texture2D:
+	var at := DIR + n + ".png"; var slopes := n.ends_with("_relief"); if OS.get_environment("AO_GIRL_MIPS") == "0": return load(at)
+	var img := Kept.map(at, slopes, true, slopes or n.begins_with("girl_suit")) if FileAccess.file_exists(at) else (load(at) as Texture2D).get_image()      # slopes and the suit's big sheet packed for the card; her skin's soft colours whole
+	if not img.has_mipmaps(): img.generate_mipmaps(slopes)
+	return Kept.packed(ImageTexture.create_from_image(img), at)
 
 func _load() -> bool:
 	var bind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "girl_bind.json"))
@@ -56,15 +61,19 @@ func _load() -> bool:
 		rest[n] = Transform3D(Basis(_v3(f.x), _v3(f.y), _v3(f.z)), _v3(f.o))
 	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
 	for n in bind.get("hips_front", []): idx[n] = skel.add_bone(n); hips_front.append(String(n))
+	for n in (bind.get("arm_share", {}) as Dictionary).get("bones", []): idx[n] = skel.add_bone(n); arm_share = bind.arm_share.turn
+	for n in (bind.get("palm", {}) as Dictionary).get("bones", []): idx[n] = skel.add_bone(n); palms.append(String(n))
 	if OS.get_environment("AO_CALM_LIMBS") != "0": calm = preload("res://core/m04_body/calm_limbs.gd").new()
 	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
 	if OS.get_environment("AO_SUIT_CLOTH") != "0": cloth = SuitCloth.new(bind, rest)
+	for e in bind.get("belt_ends", []): for q in e: _belt.append([Vector3(q.p[0], q.p[1], q.p[2]), q.b, q.w, q.k, q.kw])
 	for b in bind.twist.bones: twist.append([b, String(b).right(1), float(int(String(b).get_slice("_", 1).trim_prefix("tw"))) / float(bind.twist.k)])
 	smile_rest = SMILE_REST; brow_rest = BROW_REST; strain_share = STRAIN_SHARE
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
 	for b in ON_HEAD: head_off[b] = hinv * (rest[b] as Transform3D)
 	for k in ["suit", "skin"]:
-		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % k), "tex_relief": _tex("girl_%s_relief" % k), "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
+		var sheet: String = "suit_fine" if k == "suit" else k      # tools/girl_light/suit_fine
+		mats[k] = _mat("girl_light", {"tex_color": _tex("girl_%s_color" % sheet), "tex_relief": _tex("girl_%s_relief" % sheet), "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
 		mats[k + "_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0 if k == "skin" else 0.0, "skin_soft": SKIN_SOFT if k == "skin" else 0.0})
 	if bind.has("hand"):      # her hands have a sheet of their own (tools/girl_light/hands.py)
 		mats["hands"] = _mat("girl_light", {"tex_color": _tex("girl_hands_color"), "tex_relief": _tex("girl_hands_relief"), "skin_v": 1.0, "skin_soft": SKIN_SOFT, "fold_soft": 0.72}); mats["hands_far"] = _mat("girl_light", {"far": 1.0, "skin_v": 1.0, "skin_soft": SKIN_SOFT})
@@ -115,7 +124,31 @@ func _load() -> bool:
 	if Pack.available():
 		pack = Pack.new(); add_child(pack)
 		for i in pack.mats.size(): mats["pack%d" % i] = pack.mats[i]
+	if OS.get_environment("AO_GIRL_FINISH") != "0": put_finish(FINISH)      # Gary, 28 Dec 2026: "2: Softly painted", "Hazel green"
 	return not lods.is_empty() and eye_mi.size() == 2
+
+## HER FINISH (28 Dec 2026, Gary: "Girl lighting still looks flat", "Basically like a fish coat layer that address the plastic look"): a coat grown in thin layers on face and hands (blood near the skin in
+## cheeks, nose and joints, cool temples, uneven moist, light through ears), the water's light from a side, folds of cloth and hair deeper in their own colour, a grown iris. How the sheets are made:
+## tools/girl_light/README.md "Her finish". AO_GIRL_FINISH=0: the girl before it.
+const FINISH := {
+	"skin": {"tex_color": "girl_skin_coat_color", "tex_coat": "girl_skin_coat", "coat_k": 1.0, "turn_k": 0.1, "form_k": 1.0, "form_shade": Vector3(1.35, 1.12, 1.03), "edge_k": 1.0, "plane_k": 0.2, "level_k": 1.0, "bounce_k": 0.8, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
+	"hands": {"tex_color": "girl_hands_coat_color", "tex_coat": "girl_hands_coat", "coat_k": 1.0, "turn_k": 0.25, "form_k": 1.0, "edge_k": 1.0, "plane_k": 0.15, "level_k": 0.88, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "form_shade": Vector3(1.25, 1.02, 0.98), "thin_k": 0.9, "thin_tone": Vector3(1.0, 0.46, 0.30), "thin_lo": 0.22, "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
+	"suit": {"form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "cloth_dark": 0.36, "cloth_glow": 0.35, "level_k": 0.60, "bounce_k": 0.3, "sun_pow": 1.8, "net_gain": 2.0, "form_lit": Vector3(1.12, 1.06, 0.94), "form_shade": Vector3(0.95, 0.95, 1.06), "plane_n": 3.0, "big_n": 0.25},
+	"hair": {"soft_k": 1.0, "form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "plane_n": 3.0},
+	"eye_l": {"iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)},
+	"eye_r": {"iris_turn": 0.37, "iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)}}
+var finished := false
+func put_finish(f: Dictionary) -> void:
+	finished = true
+	for p in f:
+		if not mats.has(p): continue
+		for k in f[p]: (mats[p] as ShaderMaterial).set_shader_parameter(k, _tex(f[p][k]) if f[p][k] is String else f[p][k])
+		if mats.has(p + "_far"):      # far off the same light, without the sheets
+			for k in f[p]: if String(k).begins_with("form_") or k in ["edge_k", "dye_k", "cloth_dark", "cloth_glow", "plane_k", "plane_n", "level_k", "bounce_k", "sun_pow", "net_gain"]: (mats[p + "_far"] as ShaderMaterial).set_shader_parameter(k, f[p][k])
+## the side her soft light may stand on: her right hand's, flat over the ground, as her chest is turned
+func _light_side() -> void:
+	var r: Vector3 = skel.global_transform.basis * (_pose("spine_03").basis * ((rest["spine_03"] as Transform3D).basis.inverse() * Vector3.RIGHT)); r.y = 0.0
+	for p in ["skin", "hands", "suit", "hair", "skin_far", "hands_far", "suit_far"]: if mats.has(p): (mats[p] as ShaderMaterial).set_shader_parameter("her_right", r)
 
 ## The near, middle and far version of one part take turns by the distance to the middle of their box. Their own boxes differ by centimetres, so at some distances
 ## round 4.5 m none of them was drawn and the suit was gone for a moment: they share one box.
@@ -153,11 +186,14 @@ func apply(bones: Dictionary) -> void:
 	super.apply(bones)
 	if not loaded: return
 	_hips_front()
+	_arms()
+	_palms(bones)
 	_thumbs()
 	_no_head()
 	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
 	_apply_eyes(hd)
+	if finished: _light_side()
 	if cloth != null and cloth.ok: cloth.ride(rides); _cloth(_clock if _clock > 0.0 else dt)
 	if pack != null: pack.air = in_air; pack.ride(rides); carry_pack(_clock if _clock > 0.0 else dt)
 	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
@@ -172,6 +208,27 @@ func _hips_front() -> void:
 		var rel := pel.affine_inverse() * _pose(th) * (rest[th] as Transform3D).affine_inverse(); var way := rel.basis * Vector3.DOWN; var past := maxf(atan2(way.z, -way.y) - HEM_BACK, 0.0)
 		var bs := Basis(Vector3.RIGHT, past * past / (past + 0.10)) * rel.basis if past > 0.0 else rel.basis
 		var x := pel * Transform3D(bs, rel * o - bs * o) * (rest[b] as Transform3D); skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
+
+## five bones in each arm that share its turn (tools/girl_light/suit_fine/arm_bones.py, 28 Dec 2026, Gary: "the shoulder bicep area seems off"). With the whole turn in one joint the sleeve was wrung thin at the shoulder and
+## caved in when she reached. "round": half of the arm's swing away from her chest; "tw0" to "tw2": all of the swing, and 0, 1/3, 2/3 of how far the arm has turned about itself; "bend": half of the elbow's bend
+var arm_share := []
+func _arms() -> void:
+	if arm_share.is_empty(): return
+	var chest := _pose("spine_03") * (rest["spine_03"] as Transform3D).affine_inverse(); var qc := chest.basis.get_rotation_quaternion()
+	for s in ["_l", "_r"]:
+		var ra: Transform3D = rest["upperarm" + s]; var rl: Transform3D = rest["lowerarm" + s]; var a := _pose("upperarm" + s); var l := _pose("lowerarm" + s); var ax := (rl.origin - ra.origin).normalized()
+		var qa := (a.basis * ra.basis.inverse()).get_rotation_quaternion(); var rel := qc.inverse() * qa; var swing := Quaternion(ax, (rel * ax).normalized()); var own := swing.inverse() * rel; var turn := wrapf(2.0 * atan2(Vector3(own.x, own.y, own.z).dot(ax), own.w), -PI, PI)
+		_put("upperarm_round" + s, Transform3D(Basis(qc * Quaternion().slerp(swing, 0.5)) * ra.basis, (a.origin + chest * ra.origin) * 0.5))
+		for i in 3: _put("upperarm_tw%d%s" % [i, s], Transform3D(Basis(qc * swing * Quaternion(ax, turn * float(arm_share[i]))) * ra.basis, a.origin))
+		_put("lowerarm_bend" + s, Transform3D(Basis(qa.slerp((l.basis * rl.basis.inverse()).get_rotation_quaternion(), 0.5)) * rl.basis, l.origin))
+
+## four bones in each palm, one behind each finger (tools/girl_light/hands.py CUP, 28 Dec 2026, Gary: "Fingers. Maybe add more bones/motion. Feeling of graceful fingers, tactile"): the palm cups and opens. Whoever moves
+## her fingers may turn them (bones["palm_ring_l"] in the world, core/m04_body/hand_rig.gd); left alone they go with the hand, and she looks as she did without them
+var palms := PackedStringArray()
+func _palms(bones: Dictionary) -> void:
+	var inv := skel.global_transform.affine_inverse()
+	for b in palms:
+		var h := "hand_" + b.right(1); _put(b, inv * (bones[b] as Transform3D) if bones.has(b) else _pose(h) * (rest[h] as Transform3D).affine_inverse() * (rest[b] as Transform3D))
 
 ## the ball of her thumb is a muscle: it swells as the thumb closes (tools/girl_light/hands.py BALL). By joints alone the skin there sinks in, and the palm of a hand that holds something looked hollow (Gary, 27 Dec 2026:
 ## "Palm looks a bit funky still"). How far the thumb has closed is read from where its first bone points, whoever moved it
@@ -195,24 +252,26 @@ func _cloth(dt: float) -> void:
 	for b in cloth.used: m[cloth.used[b]] = _pose(b) * (rest[b] as Transform3D).affine_inverse()
 	for b in ["pelvis", "spine_02", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: at[b] = skel.get_bone_pose_position(idx[b])
 	cloth.step(m, skel.global_position, at, clampf(maxf(in_air, 0.0), 0.0, 1.0), dt); show_cloth()
-var _beside := []      # the cloth's knots that lie under the two loose belt ends, three each, from the top
+var _belt := []      # what the two loose belt ends lie on: [place in the made pose, joints, shares, the cloth's knots, shares], ten for each end, from the top down
 func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
-	var a := _pose("spine_01") * (rest["spine_01"] as Transform3D).affine_inverse(); var b := _pose("spine_02") * (rest["spine_02"] as Transform3D).affine_inverse(); var on := a.interpolate_with(b, Pack.ON["spine_02"]); var out_: Vector3 = (on.basis * pack.home.basis.z).normalized()
-	if cloth != null and cloth.ok:
-		if _beside.is_empty():
-			for s in 2:
-				for y in [0.0, -0.05, -0.10]:
-					var at: Vector3 = pack.home * Vector3(0.126 if s == 0 else -0.126, y, 0.0); var best := 9.0; var who := 0
-					for i in cloth.act.size(): if cloth.act[i] < cloth.nu * cloth.nv and (cloth.kp[i] as Vector3).distance_to(at) < best: best = (cloth.kp[i] as Vector3).distance_to(at); who = i
-					_beside.append(who)
-		for k in 6: var e: Vector4 = cloth.out[cloth.act[_beside[k]]]; pack.puff[k / 3][k % 3] = Vector3(e.x, e.y, e.z).dot(out_)
+	var a := _pose("spine_01") * (rest["spine_01"] as Transform3D).affine_inverse(); var b := _pose("spine_02") * (rest["spine_02"] as Transform3D).affine_inverse(); var on := a.interpolate_with(b, Pack.ON["spine_02"])
+	if cloth != null and cloth.ok and not _belt.is_empty():
+		# where her jacket is now, seen from the pack: ten places under each end (tools/girl_light/suit_fine/belt_ends.py), bent with her and swollen as the cloth is
+		var seen: Transform3D = (on.orthonormalized() * pack.home).affine_inverse(); var m := {}
+		for k in _belt.size():
+			var q: Array = _belt[k]; var at := Vector3.ZERO
+			for u in q[1].size():
+				if not m.has(q[1][u]): m[q[1][u]] = _pose(q[1][u]) * (rest[q[1][u]] as Transform3D).affine_inverse()
+				at += ((m[q[1][u]] as Transform3D) * (q[0] as Vector3)) * float(q[2][u])
+			for u in q[3].size(): var e: Vector4 = cloth.out[q[3][u]]; at += Vector3(e.x, e.y, e.z) * float(q[4][u])
+			at = seen * at; pack.lie[k / 10][k % 10] = Vector2(at.y, at.z)
 	if kept.is_empty(): pack.step(skel.global_transform * on, dt)
 	else: pack.put_back(kept, skel.global_transform * on, skel.global_position)
 func show_cloth() -> void:
 	var s: ShaderMaterial = mats["suit"]; s.set_shader_parameter("cloth_on", 1.0); s.set_shader_parameter("cloth_d", cloth.out); s.set_shader_parameter("cloth_axis", cloth.axis); s.set_shader_parameter("cloth_mid", cloth.mid); s.set_shader_parameter("cloth_fold", cloth.fold); s.set_shader_parameter("cloth_fold2", cloth.fold2)
 
 ## seen from her own eyes (seated in a vessel): she sees her arms, hands and legs; what is above her waist is folded away behind her back, out of the picture
-const SEEN := ["upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "thigh", "calf", "foot", "ball", "pelvis", "spine_01"]
+const SEEN := ["upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "palm", "thigh", "calf", "foot", "ball", "pelvis", "spine_01"]
 var headless := false; var _was_headless := false
 func _no_head() -> void:
 	if headless:
@@ -241,6 +300,7 @@ func _solids() -> Array:
 	var g := skel.global_transform; var at := func(b: String, r: Vector3) -> Vector3: return g * (_pose(b) * ((rest[b] as Transform3D).affine_inverse() * r))
 	var out := [[at.call("neck_upper", Vector3(0, 1.225, -0.004)), at.call("head", Vector3(0, 1.330, 0.000)), 0.060], [at.call("neck_lower", Vector3(0, 1.185, 0.0)), at.call("neck_lower", Vector3(0, 1.232, 0.0)), 0.089],
 		[at.call("spine_03", Vector3(-0.130, 1.150, 0.0)), at.call("spine_03", Vector3(0.130, 1.150, 0.0)), 0.077], [at.call("spine_03", Vector3(-0.080, 1.065, 0.044)), at.call("spine_03", Vector3(0.080, 1.065, 0.044)), 0.088],
+		[at.call("spine_03", Vector3(-0.013, 1.124, 0.075)), at.call("spine_03", Vector3(0.013, 1.124, 0.075)), 0.044],      # her back rises to the collar there
 		[at.call("spine_02", Vector3(-0.045, 0.885, 0.108)), at.call("spine_02", Vector3(0.045, 0.885, 0.108)), 0.096]]
 	for s in ["_l", "_r"]:      # her sleeves
 		var a: Vector3 = g * _pose("upperarm" + s).origin; var e: Vector3 = g * _pose("lowerarm" + s).origin; var h: Vector3 = g * _pose("hand" + s).origin

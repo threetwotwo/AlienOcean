@@ -35,14 +35,18 @@ const ACTS := {
 		BEND: [[0, 0], [0.4, 0.5], [0.6, 0], [1.4, 0.1], [1.8, 0.5], [2.1, 0.1], [2.8, 0.1], [3.3, 0]], ROLL: [[0, 0], [0.5, 8], [2.9, 8], [3.4, 0]]},      # clownfish and other damsels warn in short charges and clack the jaws: they open, the head lifts and the jaws slam shut (Parmentier 2007). No shaking of the head: that is how the weaker one gives in (Colleye & Parmentier 2012). Seen from above an open mouth is a grin, so the head stays up
 	"quiver": {YAW: [[0, 0], [0.1, 5], [0.2, -5], [0.3, 6], [0.4, -6], [0.5, 6], [0.6, -6], [0.7, 6], [0.8, -5], [0.9, 4], [1.0, -3], [1.2, 0]], BEND: [[0, 0], [0.15, -0.5], [0.25, 0.5], [0.35, -0.6], [0.45, 0.6], [0.55, -0.6], [0.65, 0.6], [0.75, -0.6], [0.85, 0.5], [0.95, -0.4], [1.2, 0]], ROLL: [[0, 0], [0.3, -18], [1.1, -18], [1.8, 0]], SPINY: [[0, 0], [0.2, 0.9], [1.4, 0.9], [1.9, 0]], SOFT: [[0, 0], [0.2, 0.9], [1.4, 0.9], [1.9, 0]]},      # the weaker one gives in: a shiver from the head back, belly turned to the other, fins down (Colleye & Parmentier 2012)
 	"settle": {JAW: [[0, 0], [0.9, 0], [1.4, 0.45], [1.9, 0.35], [2.5, 0]], COVER: [[0, 0], [1.2, 0], [1.8, 0.75], [2.4, 0.5], [3.1, 0]], THROAT: [[0, 0], [0.9, 0], [1.6, 0.9], [2.6, 0]], SIDE: [[0, 0], [0.9, 0], [1.6, 0.5], [2.8, 0]]},      # one long breath out as it lets go
+	"offer": {ROLL: [[0, 0], [0.5, 0], [1.4, 8], [2.6, 8], [3.6, 0]], PITCH: [[0, 0], [0.4, 0], [1.3, 6], [2.6, 5], [3.6, 0]], COVER: [[0, 0], [0.3, 0.0], [0.9, 0.3], [1.3, 0.05], [1.8, 0.3], [3.0, 0]], SPINY: [[0, 0], [0.5, -0.6], [2.4, -0.5], [3.4, 0]], BELLY: [[0, 0], [0.6, -0.4], [2.4, -0.3], [3.4, 0]], BEND: [[0, 0], [0.6, 0.0], [1.5, 0.5], [2.6, 0.4], [3.6, 0]]},      # a guest leans in and lifts its chin and covers to what cleans it
 	"shake": {YAW: [[0, 0], [0.12, 9], [0.3, -9], [0.48, 8], [0.66, -7], [0.84, 4], [1.05, 0]], ROLL: [[0, 0], [0.12, 4], [0.3, -4], [0.48, 4], [0.66, -3], [1.05, 0]], SPINY: [[0, 0], [0.2, -0.5], [0.8, -0.5], [1.05, 0]]},      # a grouper asking an eel along shakes itself
 }
 # (stare false: its eyes are not on anything) why -> the mood it brings (and for how long: the last thing seen fades), the act, the clip of the export (mouth, throat, covers) and how far that goes
 const REASONS := {
 	"food": {"mood": "curious", "hold": 1.6, "bite": 0.55}, "strike": {"mood": "curious", "hold": 0.8, "bite": 1.0}, "her": {"mood": "curious", "hold": 4.0, "act": "inspect"},
 	"rival": {"mood": "threat", "hold": 4.0, "clip": "threat", "act": "snap"}, "fright": {"mood": "wary", "hold": 5.0, "clip": "startle", "act": "bolt", "after": "look_back"}, "yield": {"mood": "wary", "hold": 2.5, "weight": 0.7, "act": "quiver", "face": {STAND: -0.7, EYE_Y: -0.45}}, "rest": {"mood": "sleepy", "hold": 12.0, "act": "settle", "stare": false},
-	"effort": {"mood": "wary", "hold": 4.0, "weight": 0.5, "act": "cough", "stare": false, "face": {STAND: -0.5}}, "ask": {"mood": "curious", "hold": 2.5, "act": "shake"}, "clean": {"mood": "content", "hold": 3.0, "open": Vector2(0.55, 0.7), "stare": false},
+	"effort": {"mood": "wary", "hold": 4.0, "weight": 0.5, "act": "cough", "stare": false, "face": {STAND: -0.5}}, "ask": {"mood": "curious", "hold": 2.5, "act": "shake"}, "clean": {"mood": "content", "hold": 3.0, "open": Vector2(0.8, 0.7), "stare": false, "face": {SCULL: 0.6}},
+	"tended": {"mood": "content", "hold": 7.0, "open": Vector2(0.85, 0.8), "stare": false, "act": "offer", "face": {SCULL: 0.6}},      # its cleaner has just begun at a new place
 }
+const OPENS := Vector2(3.0, 6.0)      # DEFAULT, ESTIMATE (1/s): a mouth and covers held open for a cleaner open on a spring this quick, and shut on the second: half open in .6 s, open in a good second and a half (Gary, 28 Dec: "Open slower", on 7 a second; before that: whole in one picture, and shut in one if let go early)
+const OPENS_OUT := 0.7    # DEFAULT, ESTIMATE (s): the mouth begins to shut this long before the feeling goes, so its contentment still shows on a mouth that is shut. (Under what is left when a cleaner's guest is asked again: clean.gd every 2.2 s, for 3)
 const STYLE := 0.6        # DEFAULT: between a real fish (0) and a drawn one (1)
 const PUSHED := [COVER, SIDE, SPINY, SOFT, BELLY, TAIL, ROLL]      # what style pushes: never speed, never the mouth's limits
 const MOST := 12          # DEFAULT: no more fish of a school than this feel something at a time (a look at each costs; the eye follows two or three)
@@ -73,7 +77,7 @@ func show(head, i: int, reason: String, strength := 1.0, toward := Vector3.ZERO)
 	if r.has("clip") and not head.play(i, r.clip, s) and reason != "fright": return false
 	if r.has("bite"): head.bite(i, r.bite * lerpf(0.6, 1.0, s))
 	if o.is_empty(): var z := PackedFloat32Array(); z.resize(N); _x[i] = _rest(); _v[i] = z
-	_on[i] = {"mood": r.mood, "w": s * float(r.get("weight", 1.0)), "left": float(r.hold), "act": r.get("act", ""), "row": o.get("row", 0.0), "t": 0.0, "far": s, "side": signf(toward.z) if toward.z != 0.0 else 1.0, "toward": toward if r.get("stare", true) else Vector3.ZERO, "open": r.get("open", Vector2.ZERO) * s, "after": r.get("after", "")}
+	_on[i] = {"mood": r.mood, "w": s * float(r.get("weight", 1.0)), "left": float(r.hold), "act": r.get("act", ""), "row": o.get("row", 0.0), "t": 0.0, "far": s, "side": signf(toward.z) if toward.z != 0.0 else 1.0, "toward": toward if r.get("stare", true) else Vector3.ZERO, "open": r.get("open", Vector2.ZERO) * s, "held": o.get("held", Vector2.ZERO), "held_v": o.get("held_v", Vector2.ZERO), "after": r.get("after", "")}
 	var to := _rest(); var m: Dictionary = MOODS[r.mood]
 	for c in m: to[c] = lerpf(to[c], to[c] + (float(m[c]) - to[c]) * (1.0 + 0.15 * STYLE if c in PUSHED else 1.0), _on[i].w)
 	var f: Dictionary = r.get("face", {})
@@ -126,6 +130,7 @@ func step(head, dt: float) -> void:
 			var to := goal[c] if age >= wait[c] * late else was[c]; var w := pace[c] * ease
 			var u := (v[c] + w * w * dt * (to - x[c])) / (1.0 + 2.0 * w * dt + w * w * dt * dt); v[c] = u; x[c] += u * dt
 		if not stay: for c in N: off = maxf(off, absf(x[c] - calm_[c]) * fine[c])      # (is it calm again?)
+		var op2: Vector2 = o.open if o.left > OPENS_OUT else Vector2.ZERO; var w2 := OPENS.x if op2.x > o.held.x else OPENS.y; var u2: Vector2 = (o.held_v + w2 * w2 * dt * (op2 - o.held)) / (1.0 + 2.0 * w2 * dt + w2 * w2 * dt * dt); o.held_v = u2; o.held += u2 * dt; off = maxf(off, maxf(o.held.x, o.held.y))
 		_x[i] = x; _v[i] = v
 		if o.act != "":
 			o.t += dt
@@ -153,7 +158,7 @@ func eyes(i: int) -> Vector2:
 ## Its face over what head_motion gives (jaw, throat, covers, skull). A mouth or cover already further open stays so.
 func face(i: int, d: Color) -> Color:
 	if not _on.has(i): return d
-	var k := smoothstep(0.0, 0.4, _on[i].left) if _on[i].open != Vector2.ZERO else 0.0; var op: Vector2 = _on[i].open * k
+	var op: Vector2 = _on[i].held
 	return Color(clampf(maxf(d.r, maxf(ch(i, JAW), op.x)), 0, 1), clampf(maxf(d.g, maxf(ch(i, THROAT), 0.7 * op.x)), 0, 1), clampf(maxf(d.b, maxf(ch(i, COVER), op.y)), 0, 1), d.a)
 
 ## Back (spiny, soft), belly and tail fins, for head.unpaired; only asked of a fish that feels something.

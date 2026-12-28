@@ -1,5 +1,5 @@
 {"what":"The Canyons' key frame: the locked giant ray picture (plans/look/dream_dec22/keyframes/giant_ray.jpg) shot in the game. Cast and camera from its Blender scene (src/k1.py there).",
- "level":"res://sandboxes/canyons/profile.json","origin":[116.2,16.1,-19.4],"turn":90,
+ "level":"res://sandboxes/canyons/profile.json","clock":12,"origin":[116.2,16.1,-19.4],"turn":90,
  "camera":{"at":[0.9,-14.2,1.7],"look":[0.35,-0.6,7.0],"wide":84},
  "giants":[{"species":"manta","at":[0.5,-7.086,7.1],"face":[-0.62,-0.7,0.02],"up":[-0.22,0.1,1],"span":6.3,"beat":0.3}],
  "girl":{"file":"res://assets/world/canyons/girl_ray.raw","at":[-0.46,-8.71,2.06],"up": [0.25, 0.36, 0.9],"face":[0.3,0.95,0]},

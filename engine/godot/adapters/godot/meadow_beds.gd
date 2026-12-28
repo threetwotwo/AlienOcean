@@ -74,6 +74,16 @@ func over(p: Vector3) -> bool:
 	for d in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]: if _over.has(Vector2i(floori((q.x + d.x) / float(head.square)), floori((q.z + d.y) / float(head.square)))): return true
 	return false
 
+## GrassField.grass_top's share of the answer: Vector2(sum of the tops' heights, leaves) within r of p
+func tops_near(p: Vector3, r: float) -> Vector2:
+	var o := Vector2.ZERO
+	if squares.is_empty(): return o
+	var l := _in * p; var q := Vector2(l.x, l.z); var b := GrassField.top_reach(q, r); var n := roundi(float(head.square) / GrassField.TOP_M)
+	for x in range(b.position.x, b.end.x): for z in range(b.position.y, b.end.y):
+		var s = _over.get(Vector2i(floori(float(x) / n), floori(float(z) / n)))
+		if s != null and s.has("tops") and GrassField.top_in(q, Vector2i(x, z), r): var i := 2 * (posmod(x, n) * n + posmod(z, n)); o += Vector2(s.tops[i], s.tops[i + 1])
+	return o
+
 static func _pack(o: PackedFloat32Array) -> PackedByteArray: return o.to_byte_array().compress(FileAccess.COMPRESSION_ZSTD)
 
 ## Once a drawn frame: the squares something swims through get a place in the leaves' memory, those it left some time ago give theirs back.
@@ -157,6 +167,7 @@ func _water(s: Dictionary, until: int) -> bool:
 ## a square's leaves out of the file, as a MultiMesh keeps them (GrassField.leaf_frame, colour, custom); in a worker thread
 func _read(s: Dictionary) -> void:
 	var n: int = s.n; var sq: float = head.square; var o := PackedFloat32Array(); o.resize(n * 20); var ask := PackedInt32Array(); var held := PackedFloat32Array(); var cut := PackedInt32Array(); cut.resize(CUTS + 1); cut.fill(0)
+	var tn := roundi(sq / GrassField.TOP_M); var tops := PackedFloat32Array(); tops.resize(tn * tn * 2)      # (for grass_top)
 	var b := xf.basis; var c := field.comb.normalized(); var h: PackedFloat32Array = s.h; var kept := 0; var lost := 0; var part := sq / CELL; var at := _base + 16 * int(s.first)
 	for i in n:
 		var u := _raw.decode_u16(at) / 65535.0 * sq; var v := _raw.decode_u16(at + 2) / 65535.0 * sq; var ph := _raw.decode_u16(at + 4) / 65536.0 * TAU
@@ -168,12 +179,13 @@ func _read(s: Dictionary) -> void:
 		var p := xf * Vector3(s.at.x + u, 0.0, s.at.y + v); var f := b * Vector3(fx, 0.0, fz); var g := b * Vector3(gx, 0.0, gz); var r := b * Vector3(((h1 - h0) * (1.0 - dv) + (h3 - h2) * dv) / GRID, 0.0, ((h2 - h0) * (1.0 - du) + (h3 - h1) * du) / GRID)
 		var j := kept * 20; o[j] = W; o[j + 2] = g.x; o[j + 3] = p.x; o[j + 4] = r.x; o[j + 5] = L; o[j + 6] = kept; o[j + 7] = y - 0.02; o[j + 8] = r.z; o[j + 10] = g.z; o[j + 11] = p.z
 		o[j + 12] = f.x; o[j + 13] = f.z; o[j + 14] = c.x * ta - c.y * tc; o[j + 15] = c.y * ta + c.x * tc; o[j + 16] = ph; o[j + 17] = (a & 7) / 7.0; o[j + 18] = up; o[j + 19] = (a >> 3) / 31.0 * 4.0 - 2.0
+		var ti := 2 * (mini(int(u / GrassField.TOP_M), tn - 1) * tn + mini(int(v / GrassField.TOP_M), tn - 1)); tops[ti] += y + minf(up, L); tops[ti + 1] += 1.0
 		if not blind and not clear and s.near[mini(int(u / part), CELL - 1) * CELL + mini(int(v / part), CELL - 1)]: ask.append(kept); held.append(W); held.append(L); o[j] = 0.0; o[j + 5] = 0.0      # not seen until its room is known
 		var rank := GrassField.rank(ph); kept += 1
 		for q in CUTS + 1:
 			if rank < pow(2.0, -q / 3.0): cut[q] = kept
 			else: break
-	o.resize(kept * 20); s.buf = o; s.rows = _pack(o); s.ask = ask; s.held = held; s.cut = cut; s.n = kept; s.lost = lost
+	o.resize(kept * 20); s.buf = o; s.rows = _pack(o); s.ask = ask; s.held = held; s.cut = cut; s.n = kept; s.lost = lost; s.tops = tops
 
 ## which of the leaves that wait have clear water round them however they lie; in a worker thread
 func _look(s: Dictionary) -> void:

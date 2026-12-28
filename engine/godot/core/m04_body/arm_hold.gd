@@ -40,10 +40,14 @@ var now := {"L": {}, "R": {}}      # side -> {g, part, last, way: "there" | "hol
 var miss := {"L": 0.0, "R": 0.0}   # m between the wrist and where it should be: she can't reach that far
 var known := {}                    # the holds worked out so far
 var busy := {}                     # and those that are being worked out
+var palm := {}                     # the bones in her palm (girl_bind.json "palm") as they lie in the open hand: "palm_ring_l" -> in her hand's frame
 
 func _init(bind: Dictionary) -> void:
 	grip = HandGrip.new(bind)
+	for b: String in (bind.get("palm", {}) as Dictionary).get("bones", []): palm[b] = _rest(bind, "hand_" + b.right(1)).affine_inverse() * _rest(bind, b)
 	if FileAccess.file_exists(CURVES): curves = JSON.parse_string(FileAccess.get_file_as_string(CURVES))
+
+static func _rest(bind: Dictionary, b: String) -> Transform3D: var q: Dictionary = bind.bones[b]; return Transform3D(Basis(_v(q.x), _v(q.y), _v(q.z)), _v(q.o))
 
 func ready() -> bool: return grip.ok and not curves.is_empty()
 
@@ -234,6 +238,7 @@ func _arm(b: Dictionary, side: String, to: Transform3D, w: float, turn: float, h
 	var nx := Transform3D(hb, ik.eff); var carry := nx * Transform3D(hx.basis.orthonormalized(), hx.origin).affine_inverse(); b["hand" + sd] = nx
 	for f in ["index_", "middle_", "ring_", "pinky_", "thumb_"]:
 		for i in 3: var k: String = "%s0%d%s" % [f, i + 1, sd]; b[k] = carry * (b[k] as Transform3D)
+	for k: String in palm: if k.ends_with(sd) and b.has(k): b[k] = carry * (b[k] as Transform3D)
 	miss[side] = H.distance_to(ik.eff)
 
 func _fingers(b: Dictionary, side: String, hand: Dictionary, w: float) -> void:
@@ -244,3 +249,8 @@ func _fingers(b: Dictionary, side: String, hand: Dictionary, w: float) -> void:
 		if side == "R": x = Transform3D(MIR * x.basis * MIR, MIR * x.origin)
 		var was := hx.affine_inverse() * (b[k + sd] as Transform3D)
 		b[k + sd] = hx * Transform3D(Basis(Quaternion(was.basis.orthonormalized()).slerp(Quaternion(x.basis.orthonormalized()), w)), was.origin.lerp(x.origin, w))
+	# a hand that holds was tried with the palm at rest: what the free hand did with it goes as the fingers take hold
+	for k: String in palm:
+		if not (k.ends_with(sd) and b.has(k)): continue
+		var p: Transform3D = palm[k]; var was := hx.affine_inverse() * (b[k] as Transform3D)
+		b[k] = hx * Transform3D(Basis(Quaternion(was.basis.orthonormalized()).slerp(Quaternion(p.basis.orthonormalized()), w)), was.origin.lerp(p.origin, w))

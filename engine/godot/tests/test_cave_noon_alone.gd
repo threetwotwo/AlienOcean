@@ -3,23 +3,29 @@
 extends SceneTree
 const Level := preload("res://blockout/blockout_level.gd")
 const HeapPlug := preload("res://blockout/blockout_heap.gd")
-var o := {"runs": "1 none 30 1 1 0", "log": 0.0, "secs": 420.0}
+var o := {"runs": "1 none 30 1 1 0", "log": 0.0, "secs": 420.0, "hold": 0.0, "place": ""}
+var place := {"rec": "res://sandboxes/cave_noon/profile.json", "light": "res://world_dress/light/canyons.json", "spot": [28.3, -21.6, -17.7], "rush": [[36.0, -22.8, -16.0], [25.5, -20.6, -18.4]]}      # --place FILE: another cave (record, light, the sharks' own file, where she hangs, where she rushes from and to)
+func w(p: Array) -> Vector3: return Vector3(p[0], p[2], -p[1])
 
 func _initialize() -> void: call_deferred("go")
 func go() -> void:
 	var a := OS.get_cmdline_user_args()
-	for i in range(0, a.size() - 1, 2): o[a[i].substr(2)] = a[i + 1] if a[i] == "--runs" else float(a[i + 1])
-	var rec := Level.load_record("res://sandboxes/cave_noon/profile.json"); var heap: Dictionary = rec.heap; for k in ["colonies", "visitors", "schools", "items", "forest", "place", "doors", "light", "heap"]: rec.erase(k)
+	for i in range(0, a.size() - 1, 2): o[a[i].substr(2)] = a[i + 1] if a[i] in ["--runs", "--place"] else float(a[i + 1])
+	if o.place != "": place = JSON.parse_string(FileAccess.get_file_as_string(o.place))
+	var rec := Level.load_record(place.rec); var heap: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(place.heap)) if place.has("heap") else rec.heap; rec.hour = float(place.get("hour", rec.hour)); if place.has("hour"): rec.hours_per_second = 0.0
+	rec.erase("light_grid"); if o.hold > 0.0: rec.hour = o.hold      # --hold 14.6: the Canyons' own hour
+	for k in ["colonies", "visitors", "schools", "items", "forest", "place", "doors", "light", "heap"]: rec.erase(k)
 	var r := Node3D.new(); root.add_child(r); var out := Level.build(r, rec, 0.0); for i in 3: await physics_frame
 	for q: String in String(o.runs).split(";"):
-		var c := q.split(" "); var h := heap.duplicate(true); h.seed = int(c[0]); var pl = HeapPlug.new(); pl.setup(h, 0.0, out.height); r.add_child(pl); pl.set_process(false); pl.feel_walls()
+		var c := q.split(" "); var h := heap.duplicate(true); h.seed = int(c[0]); if c[1] == "none": h.params.waits_m = 0.0      # (nobody comes: they would wait for ever)
+		var pl = HeapPlug.new(); pl.setup(h, 0.0, out.height); r.add_child(pl); pl.set_process(false); pl.feel_walls()
 		print("RES ", JSON.stringify(_run(pl, rec, c, r.get_world_3d().direct_space_state))); pl.free()
 	quit()
 
 func _run(pl, rec: Dictionary, c: PackedStringArray, sp) -> Dictionary:
 	var H = pl.heap; var who := c[1]; var dt := 1.0 / float(c[2]); var sun := c[3] == "1"; H.touch = c[4] == "1"; var night := c[5] == "1"
-	var rng := RandomNumberGenerator.new(); rng.seed = 100 + int(c[0]); var vary := 0.0 if int(c[0]) == 1 else 1.0      # run 1 is the level as it stands; the others come up to 9 minutes of the day earlier or later, and she hangs up to 0.7 m elsewhere
-	var her := Vector3(0, 1e6, 0); var hv := 0.0; var hour: float = rec.hour + vary * rng.randf_range(-0.15, 0.15); var spot := Vector3(28.3, -17.7, 21.6) + vary * Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.4, 0.5), rng.randf_range(-0.7, 0.7)); var turn := float(JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/canyons.json")).sun.turn)
+	var rng := RandomNumberGenerator.new(); rng.seed = 100 + int(c[0]); var vary := 0.0 if int(c[0]) == 1 else 1.0      # run 1 is the level as it stands; the others stand up to 3 minutes of the day earlier or later, and she hangs up to 0.7 m elsewhere
+	var her := Vector3(0, 1e6, 0); var hv := 0.0; var hour: float = rec.hour + vary * rng.randf_range(-0.05, 0.05); var spot := w(place.spot) + vary * Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.4, 0.5), rng.randf_range(-0.7, 0.7)); var turn := float(JSON.parse_string(FileAccess.get_file_as_string(place.light)).sun.turn)
 	var ss := SphereShape3D.new(); ss.radius = 0.22; var qs := PhysicsShapeQueryParameters3D.new(); qs.shape = ss; qs.collision_mask = 1; var rock := 0; var n_rock := 0; var at := []; var n := int(float(o.secs) / dt); var every := maxi(1, int(round(float(c[2]) / 30.0)))
 	var vel := {}; var jump := 0.0; var near := {}; var near_at := {}; var touch_ := 1e6; var us := 0; var woke := {}; var gone := -1.0; var back := -1.0; var beds := {}; var fold := 0.0; var folds := {}; var fold_at := ""; var close_ := 1e6; var bed0: Vector3 = H.sharks[0].bed; if sun: H.lit = pl.lit_at
 	var lain := 0; var sunny := 0; var bent := 0.0; var high := 0.0
@@ -30,8 +36,8 @@ func _run(pl, rec: Dictionary, c: PackedStringArray, sp) -> Dictionary:
 		match who:
 			"rest": her = spot
 			"rush":
-				if t >= 20.0: var q := Vector3(25.5, -18.4, 20.6); if her.y > 1e5: her = Vector3(36.0, -16.0, 22.8)
-				if t >= 20.0 and t < 27.0: var d: Vector3 = Vector3(25.5, -18.4, 20.6) - her; hv = 3.4 if d.length() > 0.3 else 0.0; her += d.limit_length(hv * dt)
+				if t >= 20.0: if her.y > 1e5: her = w(place.rush[0])
+				if t >= 20.0 and t < 27.0: var d: Vector3 = w(place.rush[1]) - her; hv = 3.4 if d.length() > 0.3 else 0.0; her += d.limit_length(hv * dt)
 		var u0 := Time.get_ticks_usec(); H.step(dt, 0.2 if night else 4e4, her, hv); us += Time.get_ticks_usec() - u0
 		for s in H.sharks:
 			if s.state != H.FLEE and s.body.pos.distance_to(her) < near[s.name]: near[s.name] = s.body.pos.distance_to(her); near_at[s.name] = "%s %.0f" % [H.DOING[s.state], t]
