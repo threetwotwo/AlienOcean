@@ -148,7 +148,7 @@ void vertex() {
 	float sf = clamp((U - 8.0) / 14.0, 0.0, 1.0);   // how hard it blows: 0.3 at force 6, 0.8 at 8, 1 from 9.5
 	// v9: v8's share of slots in use, scaled so about as much spray shows at a time as in v8 (each puff now shows its
 	// whole flight): drops x 0.55 up to 8 m/s, rising to x1 at 20 m/s; spume x 1.75 (its long flights often miss their epoch)
-	float rate = spray.x * (burst > 0.5 ? mix(1.5, 0.75, clamp((U - 18.0) / 10.0, 0.0, 1.0)) * clamp((U - 12.0) / 5.0, 0.0, 1.0) : plume > 0.5 ? KRM * clamp((U - 9.0) / 8.0, 0.0, 1.0) : mist > 0.5 ? KRM * clamp((U - 9.0) / 10.0, 0.0, 1.0)
+	float rate = spray.x * (burst > 0.5 ? mix(1.5, 0.75, clamp((U - 18.0) / 10.0, 0.0, 1.0)) * clamp((U - 12.0) / 5.0, 0.0, 1.0) : plume > 0.5 ? KRM * clamp((U - 11.0) / 6.0, 0.0, 1.0) : mist > 0.5 ? KRM * clamp((U - 11.0) / 8.0, 0.0, 1.0)
 		: mix(KRD, 1.0, clamp((U - 8.0) / 12.0, 0.0, 1.0)) * clamp((U - 3.0) / 8.0, 0.0, 1.0));
 	uint h0 = pcg((hc.x * 1597334677u) ^ (hc.y * 3812015801u) ^ (uint(slot) * 2798796415u));
 	if (veil > 0.5) rate = spray.x * clamp((U - 17.0) / 6.0, 0.0, 1.0);
@@ -312,7 +312,7 @@ void fragment() {
 	float cov = 0.0;
 	vec2 shreds = spray_shreds(uv, v_card.y, v_card.x, info.w > 1.5 ? lf : 0.15 + 0.85 * lf, 1.0, uint(seed * 4095.0)); float puff = shreds.x;
 	if (info.w > 2.5) {
-		shreds = spray_veil(uv, v_card.y, lf, uint(seed * 4095.0), px, 1.0); cov = shreds.x * mix(1.0, 1.7 * smoothstep(1.0, -0.75, uv.x), clamp((info.w - 3.0) / 0.9, 0.0, 1.0)); shreds.y = 1.2 * (shreds.y - 0.45);
+		shreds = spray_tails(uv, v_card.y, lf, uint(seed * 4095.0), px); cov = shreds.x * mix(1.0, 1.7 * smoothstep(1.0, -0.75, uv.x), clamp((info.w - 3.0) / 0.9, 0.0, 1.0)); shreds.y = 1.2 * (shreds.y - 0.45);
 	} else if (info.z < 0.0) {
 		float gale = clamp((sea_wind.z - 18.0) / 10.0, 0.0, 1.0), torn = uv.x + 0.55 * uv.y;      // 0.5.0: what a gale tears off a crest is thick where it leaves the crest and thin where the wind has it: no pad, a flag
 		cov = puff * mix(1.0, smoothstep(1.15, -0.75, torn) * (0.55 + 0.75 * smoothstep(0.3, -0.8, uv.y)), gale);
@@ -335,7 +335,7 @@ void fragment() {
 		}
 		// and the drops too fine to see one by one round them. 0.2.0: the veil is the cluster's own puff picture (the
 		// tank's v6 veil was a round mottled patch, and at 0.5 it read as a soft disc, like bokeh)
-		cov += 0.5 * puff * (1.0 - clamp((sea_wind.z - 18.0) / 8.0, 0.0, 1.0));      // (0.5.0: in a gale the flags carry that; a round veil by itself is a dab)
+		cov += 0.5 * puff * clamp((sea_wind.z - 10.0) / 5.0, 0.0, 1.0) * (1.0 - clamp((sea_wind.z - 18.0) / 8.0, 0.0, 1.0));      // (0.5.0: in a gale the flags carry that; a round veil by itself is a dab)
 	}
 	// v10: lit like the foam it comes off (a matte cloud in the foam's light: 0.2.0 the foam's own light, see the
 	// header), with a forward glow capped at 0.3 / sr (drops) or 1 / sr x 0.6 (spume, v34); thick parts with the sun
