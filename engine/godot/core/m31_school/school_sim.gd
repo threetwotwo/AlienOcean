@@ -738,7 +738,7 @@ func step(env: Dictionary = {}) -> void:
 			if go.eating(i):      # it has seen something on the ground or on the rock face before it (what is nearer as it sets out) and goes there
 				var face := _wall_n[i]; var far := maxf((xi - wp).dot(face), 0.0) if wp.x != INF else INF; var deep := gap if fy > -INF else INF
 				if go.wall[i] == 0: go.wall[i] = 2 if far < deep and absf(face.y) < 0.6 else 1
-				if (far if go.wall[i] == 2 else deep) == INF: go.give_up(i)
+				if (far if go.wall[i] == 2 else deep) == INF or go.deeper[i] == INF: go.give_up(i)
 				elif go.wall[i] == 2:      # (it faces it: the rock pushes away only those who want nothing from it)
 					var to := Vector3(-face.x, 0.0, -face.z).normalized(); go.to_wall(i, far, ei.dot(to)); go.yaw[i] = 0.0; Si = to * (3.0 if ei.dot(to) < 0.97 else 1.0); dvv[i] = 0.0; rises[i] = 0.0
 				else:      # (its mouth goes there whatever height it likes to swim at, and near its food neither its fellows nor its home turn it from it)

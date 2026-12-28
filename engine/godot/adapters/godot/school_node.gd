@@ -388,7 +388,7 @@ func _take_snapshot() -> void:
 		if go.rolls_any: for i in sim.N: rolls[i] = go.roll[i]
 		if go.sits_any: for i in sim.N: sits[i] = go.seated[i]
 		if go.spines_any: for i in sim.N: gait.raise[i] = int(go.spines(i))
-	if eats != null and _d_nose.size() == sim.N: _meal = sim.go.meal()
+	if eats != null and _d_nose.size() == sim.N: _meal = sim.go.meal(); sim.go.deeper = eats.deeper.duplicate()
 	_prev = _cur; _eprev = _ecur; _ph_prev = _ph_cur
 	_cur = _snapshot_x(); _ecur = sim.e.duplicate(); _ph_cur = sim.phase.duplicate()
 	_d_v = sim.v.duplicate(); if eats != null and _d_nose.size() == sim.N: for i in sim.N: _d_v[i] = maxf(_d_v[i], sim.go.down_v[i])      # (what swims down to its food works for it)

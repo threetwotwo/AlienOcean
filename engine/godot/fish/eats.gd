@@ -10,6 +10,7 @@ extends RefCounted
 
 const Acting := preload("res://fish/acting.gd")
 const RETRY := 0.12        # DEFAULT (s): a mouth that reaches nothing looks again after this long
+const FAR := 1.4            # DEFAULT (BL): food further before the mouth than this is not worth going on for
 const SHY := 0.15          # above this startle nobody eats
 static var on := OS.get_environment("AO_EATS") != "0"
 
@@ -21,6 +22,7 @@ var _lip := PackedVector3Array(); var _k := PackedFloat64Array()      # ... and 
 var _t := PackedFloat64Array()         # seconds from the mouth's first stir; INF = it is not biting
 var _gap := PackedVector3Array()       # from its mouth to its food, in its own frame (BL)
 var _side := PackedFloat64Array(); var _left := PackedInt32Array(); var _wait := PackedFloat64Array(); var _was := PackedFloat64Array(); var _act := PackedInt32Array()
+var deeper := PackedFloat64Array()     # how much further it must go before its food is in reach (BL; INF = there is none): the journey takes it on (on a slope the ground lies lower before the mouth than under the belly)
 var at := {}                           # fish -> {"p": where its food is, "n": which way the ground faces there, "solid"}
 var _rng := RandomNumberGenerator.new()
 
@@ -29,7 +31,7 @@ func _init(r: Dictionary, n: int, seed_ := 1) -> void:
 	var b: Dictionary = r.body; _ahead = b.ahead; _nose = b.get("nose", []); _yaw = b.get("yaw", []); _roll = b.get("roll", [])
 	for k in [_ahead, _nose, _yaw, _roll]: if not k.is_empty(): _long = maxf(_long, float(k[-1][0]))
 	for q in _ahead: if float(q[1]) >= 0.9: _met = float(q[0])
-	for a in [_t, _side, _wait, _was, _k]: a.resize(n)
+	for a in [_t, _side, _wait, _was, _k, deeper]: a.resize(n)
 	_lip.resize(n); _lip.fill(_lips); _gap.resize(n)
 	_left.resize(n); _act.resize(n); _act.fill(-1); _t.fill(INF); _side.fill(1.0)
 
@@ -47,7 +49,7 @@ func step(head, meal: Array, dt: float, fear: PackedFloat64Array, seen: PackedBy
 			if _t[i] < _met and nip[i] > 0 and at.has(i) and at[i].solid: _gap[i] = (xf[i].affine_inverse() * (at[i].p as Vector3) - _lip[i]).limit_length(1.5 * reach)      # (it drifts a little while it aims: the mouth still comes down just there)
 			if _t[i] >= _long: _t[i] = INF; at.erase(i)
 		if nip[i] == 0: _left[i] = 0; _act[i] = -1; continue
-		if _act[i] != act[i] or since[i] < _was[i]: _act[i] = act[i]; _left[i] = nip[i]; _wait[i] = _rng.randf() * 0.15
+		if _act[i] != act[i] or since[i] < _was[i]: _act[i] = act[i]; _left[i] = nip[i]; deeper[i] = 0.0; _wait[i] = _rng.randf() * 0.15
 		_was[i] = since[i]
 		if _left[i] <= 0 or way[i] >= 0.0 or seen[i] < 2 or fear[i] > SHY or solid and since[i] + sees + _met + 0.1 > long[i]: continue      # (no time left for another)
 		_wait[i] -= dt
@@ -60,7 +62,8 @@ func take(head, i: int, x: Transform3D, ray: Callable) -> bool:
 	var r := x.basis.x.length(); var fwd := x.basis.x / r; var lips := x * _lips; var p := lips + fwd * reach * r; var n := -fwd; var hit := {}
 	if solid:
 		hit = ray.call(lips - fwd * 0.45 * r, lips + fwd * reach * r)
-		if hit.is_empty(): return false
+		if hit.is_empty():
+			hit = ray.call(lips, lips + fwd * FAR * r); deeper[i] += INF if hit.is_empty() else lips.distance_to(hit.point) / r - 0.5 * reach; return false
 		p = hit.point; n = hit.normal      # (it may lie behind the lips: it stands too near and backs off as it bites)
 	if not head.bite(i, _rng.randf_range(0.88, 1.0), sees): return false
 	_t[i] = -sees; _k[i] = 1.0; _gap[i] = x.affine_inverse() * p - _lips; _side[i] = 1.0 if _rng.randf() < 0.5 else -1.0; at[i] = {"p": p, "n": n, "solid": solid, "takes": takes}; bites += 1; return true
