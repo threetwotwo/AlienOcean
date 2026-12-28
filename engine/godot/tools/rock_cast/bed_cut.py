@@ -4,16 +4,40 @@
 Layers that are only painted on a round rock look drawn with a pen (the big cliff, 28 Dec 2026). A bed is a step in the stone: a hard one stands out and throws a shadow, the soft one under it is washed back.
 Everything goes inward from today's skin, at most "deep" m, so what the rock does for the picture stays (Gary, 28 Dec: "It helped to frame the scene"). Beds are the PLACE's: they come from the world's height at the stone's row, all tilt one way.
 usage: bed_cut.py <piece.glb> <place.json> <row> <record.json> <out.npz> [--cell .1]      then stone_skin.py <out.npz>, rock_field.py
-record (metres in the world): "dip" [x, y] rise a metre, "beds" [thickness of a hard bed, of the soft one over it, ...] from "start" (world height) upwards, repeated, each a little different; "deep" .35; "wander" .3: how much the beds wave; "melt" .5: how much of the rock's own small lumps goes; "floor": world height under which nothing is kept (what is always buried costs paper); "keep" [[x, y, z, r], ...]: places that stay as they are; "add" [[x, y, z, rx, ry, rz], ...]: a little more stone there
+record (metres in the world): "dip" [x, y] rise a metre, "beds" [thickness of a hard bed, of the soft one over it, ...] from "start" (world height) upwards, repeated, each a little different; "deep" .35; "wander" .3: how much the beds wave; "melt" .5: how much of the rock's own small lumps goes; "floor": world height under which nothing is kept (what is always buried costs paper); "strata" seed: beds and colours of world_bands.py instead of "beds"; "knobs" {...}: old crust in lumps, see knobs(); "flutes" m: for dripstone, runnels down its sides in place of beds; "keep" [[x, y, z, r], ...]: places that stay as they are; "add" [[x, y, z, rx, ry, rz], ...]: a little more stone there
 """
-import argparse, json, os, sys
+import argparse, json, math, os, sys
 import numpy as np
+from numba import njit, prange
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'reef_rock')]
 from event_grow import signed
 from finish_head import read_glb
 from room_grow import noise
 import rock_field as RF
+
+
+@njit(parallel=True, cache=True)
+def domes(P, s, seed):
+    """closely packed domes about s metres wide, every one its own size: 0 in the clefts between, 1 on top"""
+    o = np.empty(len(P), np.float32)
+    for i in prange(len(P)):
+        x, y, z = P[i] / s; a, b, c = math.floor(x), math.floor(y), math.floor(z); m = 0.0
+        for u in range(-1, 2):
+            for v in range(-1, 2):
+                for w in range(-1, 2):
+                    h = (int(a + u) * 73856093) ^ (int(b + v) * 19349663) ^ (int(c + w) * 83492791) ^ (seed * 2654435761); h = (h ^ (h >> 13)) * 1274126177 & 0x7fffffff; q = (h & 1023) / 1023.0, (h >> 10 & 1023) / 1023.0, (h >> 20 & 1023) / 1023.0; r = 0.62 + 0.42 * ((h >> 5 & 255) / 255.0)
+                    e = ((x - a - u - q[0]) ** 2 + (y - b - v - q[1]) ** 2 + (z - c - w - q[2]) ** 2) / (r * r); m = max(m, (1 - e) * r)
+        o[i] = math.sqrt(max(m, 0.0))
+    return o
+
+
+def knobs(d, W, w, E, o, cell, rng):
+    """The sea's own crust: rock that corals and tube worms have grown over for ages, in lumps from a fist to a head, packed close (reference/real_caves_dec28/005.jpg). Thick along the lips of the beds, with calm stone between. Single balls set on a face were warts; packed domes are a crust.
+    o: "size" [large, small] width of the lumps in metres, "high" how far the large ones stand out, "share" 0..1 of the face that has any, "grit": how rough their skin is"""
+    n = d.shape; on = np.abs(d) < 0.5; f = noise(n, 2.4 / cell, 1.0, rng) + 0.5 * noise(n, 0.8 / cell, 1.0, rng); skin = np.abs(d) < cell; j = np.clip(np.searchsorted(E, w), 1, len(E) - 1); f = f + 0.7 * np.exp(-(np.minimum(np.abs(w - E[j]), np.abs(w - E[j - 1])) / 0.15) ** 2); m = np.clip((f - np.quantile(f[skin], 1 - o.get('share', 0.5))) / 0.7, 0, 1).astype(np.float32)
+    P = np.stack([x[on] for x in W], 1).astype(np.float64); P += 0.10 * np.sin(2.3 * P[:, [1, 2, 0]] + 1.0); a, b = o.get('size', [0.55, 0.22]); g = m[on]; g = g * g * (3 - 2 * g); h = o.get('high', 0.2); d = d.copy(); d[on] += g * (h * (domes(P, a, 3) - 0.45) + 0.45 * h * (domes(P, b, 7) - 0.45)); rough = np.zeros(n, np.float32); rough[on] = np.clip(1.5 * g, 0, 1)
+    return nd.gaussian_filter(signed(d > 0, cell) * 0.4 + np.clip(d, -cell, cell) * 0.6, 0.6), rough
 
 
 def cut(glb, at, r, cell):
@@ -23,22 +47,29 @@ def cut(glb, at, r, cell):
     rng = np.random.default_rng(r.get('seed', 1)); q = nd.gaussian_filter(d, 0.3 / cell); d = d + r.get('melt', 0.5) * (q - d)      # the small lumps go, the form stays
     for x, y, z, a, b, c in r.get('add', []): e = (1 - np.sqrt(((W[0] - x) / a) ** 2 + ((W[1] - y) / b) ** 2 + ((W[2] - z) / c) ** 2)) * min(a, b, c); s = np.clip(0.5 + 0.5 * (d - e) / 0.5, 0, 1); d = e + (d - e) * s + 0.5 * s * (1 - s)
     w = W[2] - r['dip'][0] * W[0] - r['dip'][1] * W[1] + r.get('wander', 0.3) * noise(n, 9 / cell, 1.0, rng) + 0.05 * noise(n, 2.2 / cell, 1.0, rng)
-    t = np.array(r['beds'], float); want = w[d > -0.2]; start = r['start']; T = []
-    while start + sum(T) < want.max() + 0.5: T += list(t * np.where(np.arange(len(t)) % 2 == 0, rng.uniform(0.75, 1.3, len(t)), rng.uniform(0.8, 1.2, len(t))))
-    T = np.array(T); E = start + np.cumsum(T); i = np.clip(np.searchsorted(E, w), 0, len(T) - 1); f = np.clip((w - (E - T)[i]) / T[i], 0, 0.9999).astype(np.float32); soft = np.arange(len(T)) % 2 == 1
-    back = np.where(soft, rng.uniform(0.55, 1.0, len(T)), rng.uniform(0.0, 0.42, len(T))) * r.get('deep', 0.35); m = np.clip(0.72 + 0.45 * noise(n, 5 / cell, 1.0, rng), 0.25, 1.15)      # no bed is as deep all along
+    t = np.array(r['beds'], float); start = r['start']; T = []; pr = np.random.default_rng(r.get('seed', 1) + 100)      # the place's own dice: every rock cut with this record has the same beds in the same colours at the same height
+    while start + sum(T) < start + 40: T += list(t * np.where(np.arange(len(t)) % 2 == 0, pr.uniform(0.75, 1.3, len(t)), pr.uniform(0.8, 1.2, len(t))))
+    if 'strata' in r: from world_bands import Strata; S = Strata(-60, 20, r['strata']); T, start = S.thick, -60.0      # the beds of a place that has its band maps already
+    T = np.array(T); E = start + np.cumsum(T); i = np.clip(np.searchsorted(E, w), 0, len(T) - 1); f = np.clip((w - (E - T)[i]) / T[i], 0, 0.9999).astype(np.float32); soft = S.soft if 'strata' in r else np.arange(len(T)) % 2 == 1
+    back = np.where(soft, pr.uniform(0.55, 1.0, len(T)), pr.uniform(0.0, 0.6, len(T))) * r.get('deep', 0.35); m = np.clip(0.72 + 0.45 * noise(n, 5 / cell, 1.0, rng), 0.25, 1.15)      # no bed is as deep all along
     # a hard bed is roundest at its lower lip; the soft one goes deepest right under the next hard one
     own = np.where(soft[i], back[i] * (0.35 + 0.65 * np.clip(f / 0.75, 0, 1) ** 1.5), back[i] + 0.10 * np.abs(2 * f - 1) ** 5)
     for x, y, z, a in r.get('keep', []): m = m * np.clip((np.sqrt((W[0] - x) ** 2 + (W[1] - y) ** 2 + (W[2] - z) ** 2) - a) / 0.8, 0, 1)
+    tone = np.clip(0.52 + 0.34 * pr.normal(size=len(T)), 0.12, 0.95); kind = np.where(np.convolve(pr.normal(size=len(T) + 2), [0.5, 1, 0.5], 'valid') * 0.7 + 0.35 > 0.55, 0.50, 0.0); tone[soft] = 0.32; kind[soft] = 0.35
+    if 'strata' in r: tone, kind = S.tone, S.kind
     # blocks gone from the hard beds' edges, along two old joints: large and few
     u = np.array(r.get('joint', [0.55, 1.95])); b = i // 2; gone = np.zeros(n, np.float32)
     for a in u: s = W[0] * np.cos(a) + W[1] * np.sin(a) + 0.18 * noise(n, 1.6 / cell, 1.0, rng); wd = 2.6; c = np.floor(s / wd + b * 0.37); g = np.abs(np.sin(c * 12.9898 + b * 78.233 + a * 9)) * 43.7 % 1.0; e = np.abs((s / wd + b * 0.37) % 1.0 - 0.5); gone = np.maximum(gone, (g < r.get('gone', 0.16)) * np.clip((0.5 - e) / 0.03, 0, 1))
     g = [np.gradient(nd.gaussian_filter(d, 2), axis=b) for b in range(3)]; up = sum(np.float32(M[2, b] / k) * g[b] for b in range(3)) / -np.sqrt(sum(x * x for x in g) + 1e-9); m = m * (1 - 0.85 * np.clip((up - 0.35) / 0.4, 0, 1)); del g      # what looks up keeps its height: beds are cut into sides, not into a top
-    d = d - m * nd.gaussian_filter(own.astype(np.float32), 0.45) - 0.55 * r.get('deep', 0.35) * nd.gaussian_filter((gone * ~soft[i]).astype(np.float32), 0.5) * (m > 0.2)
-    d = signed(d > 0, cell) * 0.6 + np.clip(d, -cell, cell) * 0.4; d = nd.gaussian_filter(d, 0.7)
+    bite = m * nd.gaussian_filter(own.astype(np.float32), 0.8) + 0.55 * r.get('deep', 0.35) * nd.gaussian_filter((gone * ~soft[i]).astype(np.float32), 0.9) * (m > 0.2)
+    thin = nd.maximum_filter(d[::3, ::3, ::3], max(3, int(0.8 / cell / 3) * 2 + 1)); thin = nd.zoom(thin, [a / b for a, b in zip(n, thin.shape)], order=1); d = d - np.minimum(bite, 0.55 * np.maximum(thin, 0))      # where the rock is thin a bite stays shallow: a lip or a leg is never cut through
+    d = signed(d > 0, cell) * 0.6 + np.clip(d, -cell, cell) * 0.4; d = nd.gaussian_filter(d, 1.0)      # the beds lie across the grid: sharper than this their edges come out as a saw
+    if r.get('flutes', 0) > 0: d = d + r['flutes'] * (noise(n, np.array([0.30, 0.30, 3.0]) / cell, 1.0, rng) - 0.3); i = np.zeros(n, int); f = np.full(n, 0.5, np.float32)      # dripstone has no beds: water ran down it (the piece stands upright)
+    rough = np.zeros(n, np.float32)
+    if 'knobs' in r: d, rough = knobs(d, W, w, E, r['knobs'], cell, rng)
     if 'floor' in r: d = np.minimum(d, W[2] - r['floor'])
     l, c = nd.label(d > 0); s = np.bincount(l.ravel()) * cell ** 3 < 3.0; s[0] = False; d = np.where(s[l], -cell, d)      # crumbs go; two legs of one rock that only meet under the floor both stay
-    return dict(d=np.clip(d, -0.6, 0.6).astype(np.float32) / k, lo=lo, h=h, run=(i + f).astype(np.float32), fresh=np.clip(nd.gaussian_filter(gone * 0.6 * ~soft[i], 1), 0, 1).astype(np.float32), soft=soft, thick=T / k, young=np.zeros(n, np.uint8), owner=np.zeros(n, np.int8), warm=0.5, joints=r.get('joints', 0.4), scale=k)
+    return dict(d=np.clip(d, -0.6, 0.6).astype(np.float32) / k, lo=lo, h=h, run=(i + f).astype(np.float32), fresh=np.clip(nd.gaussian_filter(gone * 0.6 * ~soft[i], 1), 0, 1).astype(np.float32), soft=soft, thick=T / k, young=np.zeros(n, np.uint8), owner=np.zeros(n, np.int8), warm=0.5, joints=r.get('joints', 0.4), tone=tone, kind=kind, seam=r.get('seam', 0.5), scale=k, **(dict(rough=rough, grit=r['knobs'].get('grit', 1.0)) if 'knobs' in r else {}))
 
 
 def main():

@@ -13,7 +13,7 @@ T=lambda k:np.asarray(Image.open('%s/T_%s_%s5.png'%(D,N,k)).convert('RGB'))/255.
 rc,nm,orm=T('RC'),T('N'),T('ORM');S=rc.shape[0]
 c=[np.array([int(h[i:i+2],16)/255 for i in(0,2,4)])**2.2 for h in("c8ab94","a08478","4c3b46","a4959f","7a6a78","3a344a")]
 ss=lambda a,b,x:np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
-vn=np.zeros_like(V);cr=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);[np.add.at(vn,F[:,k],cr) for k in range(3)];vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-9
+vn=np.zeros_like(V);cr=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);[np.add.at(vn,F[:,k],cr) for k in range(3)];vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-9; tg = FH.tangents(V, vn, uv, F)
 out=[]
 for e,to,fov in cams:
     W,H=900,560;e,to=np.array(e,float),np.array(to,float);f=to-e;f/=np.linalg.norm(f);r=np.cross(f,[0,0,1]);r/=np.linalg.norm(r);u=np.cross(r,f);k=W/2/np.tan(np.radians(fov/2));P=V-e;z=P@f;x=P@r/z*k+W/2;y=-P@u/z*k+H/2
@@ -32,9 +32,8 @@ for e,to,fov in cams:
                     if p<0 or q<0 or s<0:continue
                     zz=1/(p/z[a]+q/z[b]+s/z[c])
                     if zz<zb[j,i]:zb[j,i]=zz;tb[j,i]=t;bb[j,i,0]=p*zz/z[a];bb[j,i,1]=q*zz/z[b]
-    ras(x,y,z,F.astype(np.int64),idx,zb,tb,bb);m=tb>=0;t=tb[m];w=np.c_[bb[m],1-bb[m].sum(1)][:,:,None];q=(uv[F[t]]*w).sum(1);n=(vn[F[t]]*w).sum(1);n/=np.linalg.norm(n,axis=1,keepdims=True)
-    ix=np.clip((q*S).astype(int),0,S-1);R=rc[ix[:,1],ix[:,0]];O=orm[ix[:,1],ix[:,0]];
-    # world normal via screen-space tangent of uv is skipped: shade by R and geometry
+    ras(x,y,z,F.astype(np.int64),idx,zb,tb,bb);m=tb>=0;t=tb[m];w=np.c_[bb[m],1-bb[m].sum(1)][:,:,None];q=(uv[F[t]]*w).sum(1);n=(vn[F[t]]*w).sum(1);n/=np.linalg.norm(n,axis=1,keepdims=True); ta=(tg[F[t]][:,:,:3]*w).sum(1); ta/=np.linalg.norm(ta,axis=1,keepdims=True)+1e-9; bt=np.cross(n,ta)*tg[F[t][:,0],3][:,None]
+    ix=np.clip((q*S).astype(int),0,S-1);tn=nm[ix[:,1],ix[:,0]]*2-1; n=ta*tn[:,:1]+bt*tn[:,1:2]+n*tn[:,2:3]; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; R=rc[ix[:,1],ix[:,0]];O=orm[ix[:,1],ix[:,0]];
     B=R[:,2:3];lo=c[2]*(1-B)+c[5]*B;mi=c[1]*(1-B)+c[4]*B;hi=c[0]*(1-B)+c[3]*B;a=ss(-.1,.4,R[:,:1]);col=lo*(1-a)+mi*a;b=ss(.4,1,R[:,:1])*.8;col=col*(1-b)+hi*b;col*=1+.3*(2*R[:,1:2]-1)
     L=np.array([-.4,-.45,.8]);L/=np.linalg.norm(L);col*=(.45+.95*np.clip(n@L,0,1))[:,None]*O[:,:1]
     im=np.zeros((H,W,3));im[:]=(.05,.22,.3);im[m]=col;out.append((np.clip(im*1.5,0,1)**(1/2.2)*255).astype(np.uint8))
