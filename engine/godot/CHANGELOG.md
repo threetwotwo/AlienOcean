@@ -1,5 +1,33 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): a pair of Moorish idols in the calm garden
+- `core/m35_lives/couple.gd` 0.1.0: two fish that take turns along a rock face, hang out before the open water, let a calm visitor watch and hide from a rush. A mind of `blockout/blockout_dwell.gd` ("couple"), one more record under "dwell" in `sandboxes/calm_garden/profile.json`.
+- Places: `world_dress/calm_garden_idols.json`, found by `tools/blockout/couple_place.gd` on the drawn skin and from the player's own camera. Run it again when corals or stones on that shoulder move (its head says how).
+- About .07 ms a tick. Tests: `tests/run_grey_idols.sh` (in run_all), numbers in `sandboxes/grey_idols/PASS.md`.
+
+## 0.6.0-dev (27 Dec 2026, bubbles thread): her air under cave roofs
+- What you will see: under a roof her bubbles no longer stick where they hit and wink out. They slip along the rock, up the slope, and gather in the high places as level silver pools with a liquid edge, rings running over them as more comes in; full pools spill over their lip and go on; at the open end of a roof the air climbs on to the surface. In a cave her breath is silver in the sunbeams; it was black specks.
+- How: RoofAir (adapters/godot/roof_air.gd 0.1.0) looks at the rock every 22 cm of a bubble's way (one or two rays) and lets the shader glide it between (Bubbles.slide, kind 1.25); speeds by Dubois 2016. A pool is one flat sheet at its own level, its outline felt with 32 rays and rounded as the water's skin rounds it; two that meet become one (look/roof_air.gdshader). At most 10 pools, gone within minutes.
+- look/place_lit.gdshaderinc: air is lit by the place's own light and by the sun where a beam comes through the rock (rock_shade.gd's picture). In open water nothing changes.
+- AO_ROOF_AIR=0 = as before. Test: tests/test_roof_air.gd. See it: tools/roof_cave_film.gd, tools/bubble_girl.gd ROOF=1.2.
+## 0.6.0-dev (27 Dec 2026, ecosystem thread): a harlequin shrimp pair lives at the leaning trees
+- `core/m35_lives/duo.gd` 0.1.0 (two walkers that share a table: she eats, he keeps the door, they meet face to face; a calm visitor is met by him, a rush shuts both claws and they back into the hollow) and its plug `blockout/blockout_duo.gd`, record key "duo". Place: `world_dress/coral_trees_shrimps.json`, found by `tools/blockout/home_place.gd` on the drawn skin (again when roots or sand there move).
+- Cost .30 to .37 ms a tick while she is within 9 m, nothing beyond. Tests: `tests/run_tree_shrimps.sh` (in run_all), numbers in `sandboxes/grey_tree_homes/PASS.md`.
+
+## 0.6.0-dev (27 Dec 2026, crustacean thread): a boxer crab and a cleaner shrimp at the feet of the two leaning trees
+- `creatures/shell/` (repo root): one maker for shrimps, crabs and a sea star, driven by a record per species; `fish/shell_animal.gd` walks them (feet that stand stay, eyes, claws, moods), `fish/shell.gdshader` is their coat. About twice life size. Bodies in the store: assets/creatures/shell/r1 (harlequin shrimp and sea star too, not placed yet).
+- `blockout/blockout_shells.gd`, record key "shells": single animals on their own spot of the drawn skin; they stroll, look at her, draw back when she rushes. Places: `sandboxes/coral_trees/shells.json`, baked by `tools/blockout/shells_place.gd` (again when wood or sand there moves).
+- Tests: `tests/run_shells.sh` (in run_all). Mended beside it: `tools/perf_runner/place_time.gd` gave a lambda to a GPU callback (the quit check was red).
+
+## 0.6.0-dev (27 Dec 2026, girl's model thread): thumb up along the bar, a full palm
+- `core/m04_body/hand_grip.gd`: a bar lies on the slant in her hand (SLANT 4 to 20 degrees by thickness, SLANT_STICK 12), the thumb points up along it (UP) and bends sharply in no joint; before(): square to the bar, a little low, then up into her place. `arm_hold.gd`: takes less of the slant where her wrist would tip sideways (LEANS).
+- `tools/girl_light/hands.py` BALL: one shape per hand that fills the hollow under a closed thumb (blend shapes ball_l, ball_r on girl_hands_LOD0 and 1); `adapters/godot/girl_model.gd` _thumbs drives it, `look/girl_light.gdshader` shut flattens the palm's painted lines. Store: light_r13.tar.
+
+## 0.6.0-dev (27 Dec 2026, rock thread): rocks for the gate of the leaning trees; any level can take rocks beside it
+- In the game on Gary's card of 27 Dec, "Yes, put them in" (before, on the leaning trees: "Need rock work."). What it brings: a low shoulder of rock beside the way, clear of every root, and behind it a taller one with 33 fallen stones, sand drifted against both: `sandboxes/coral_trees/rocks.json`, sand and light grid in assets/world/coral_trees_rocks_r7.
+- Cause that this place had none before: `blockout/blockout_level.gd` built a "beside" part only in a level with a picture's own "place", and never read one from a level with a "base". Now it does both. `adapters/godot/scene_place.gd`: `part` says so, `at_side_of` may be empty.
+- tools/rock_cast: isle_under.py 0.1.0 (new); sand_bank.py 0.8.1 (a plain grid for ground, "clear", "dunes"); rock_fall.py 0.5.0 ("clear"); way_part.py 0.2.0 (`--way none`).
+
 ## 0.6.0-dev (27 Dec 2026, bubbles thread): air and stirred water behind Atlas and the ship
 - What you will see: when the ship starts down, its tanks let their air go in two plumes that climb past the ball; on the boost its two engines leave loose silver air behind, wherever they are tipped; on its way it stirs clear water only. Atlas coughs a little air when he hurries, and flies clear otherwise. Near the bottom both lift sand.
 - How: one node, CraftAir (adapters/godot/craft_air.gd 0.1.0), asks everything in the group "jets" where its ducts are and how hard they push (jets_now), and uses the girl's own three layers: clear water, loose beads, single bubbles. A new vessel needs only that one function. vents_now = tanks.

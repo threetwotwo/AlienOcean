@@ -45,6 +45,7 @@ uniform float dust_dark = 1.0;       // how light the drawn sand is right at thi
 uniform float under_k = 0.0;         // how much darker the underside of a rock is where it comes down to the sand: little light gets in there, and without it a foot looks set on a table
 uniform float calm_k = 0.0;          // how far the fine relief goes back in calm places a few metres wide: pits all over a big rock, evenly, look hammered
 uniform float fresh_k = 0.0;         // 1 = the whole stone broke off lately: pale, bare (rock_fall.py: a young fall)
+uniform float dust_shade : hint_range(0.0, 1.0) = 0.0;      // how much of the rock's own broad shade the sand on it takes: 0 = as in the calm garden today, 0.8 = no pale rag of sand between two knobs (adapters/godot/scene_place.gd)
 uniform vec3 dust_c : source_color = vec3(0.74, 0.79, 0.66);      // measured against the sand beside it, a shade darker: as bright as the sand it still drew a pale line round every stone
 uniform float dust_slope = 1.0;    // the sun sees this ground's slopes so many times steeper (ground_surface.gdshader slope_k): the dust on a hillside must be lit as the sand beside it, or it stands there as a white rim
 uniform float dust_k = 0.92;       // how closed it is; thin where real sand has drifted against the rock (scene_place.gd): a closed coat on a rock's own steep foot is a pale skirt with a hard edge, whatever its colour (27 Dec)
@@ -75,6 +76,7 @@ uniform float wide_paint = 2.0;   // brings the tile, a factor round 0.5, back t
 uniform float wide_tile = 5.0;
 uniform float wide_top_tile = 2.2;
 uniform float wide_bump = 1.0;
+uniform float wide_pits : hint_range(0.0, 1.0) = 1.0;      // how dark the tile's pits lie in it (a level's "stones": "pits"): 1 = as on the canyon's walls, less = calmer stone
 uniform float wide_top_own = 0.0;   // 1 = the tops wear the same tile as the sides (a level's "ledges": "other"): its paint in full and its relief too. Without it every ledge lay smooth and smeared under the light (25 Dec)
 uniform float wide_one = 4.0;   // how surely one of the tile's three directions wins on a slope: at 4 two lie over each other half transparent over most slopes, and every pit has a slanted ghost (streaks: every blind judge, 25 Dec); at 16 only along a narrow border ("ledges": "other": "one")
 // another rock pushed into this one (tools/rock_cast/rock_field.py, scene_place.gd): how far away its skin is. Within mate_h of it both lean to the same light and the same colour, so no line shows where they meet
@@ -208,7 +210,7 @@ void fragment() {
 		vec4 c = w.x * textureGrad(wide_c, q.zy / T, gx.zy / S, gy.zy / S) + w.z * textureGrad(wide_c, q.xy / T + 0.37, gx.xy / S, gy.xy / S) + w.y * (wide_top_own > 0.5 ? textureGrad(wide_c, q.xz / P, gx.xz / F, gy.xz / F) : vec4(vec3(pow(textureGrad(wide_top, q.xz / P, gx.xz / P, gy.xz / P).r / 0.5, 2.2) * 0.5), 1.0));
 		vec2 a = textureGrad(wide_n, q.zy / T, gx.zy / S, gy.zy / S).xy * 2.0 - 1.0, b = textureGrad(wide_n, q.xy / T + 0.37, gx.xy / S, gy.xy / S).xy * 2.0 - 1.0;
 		vec2 u = wide_top_own > 0.5 ? textureGrad(wide_n, q.xz / P, gx.xz / F, gy.xz / F).xy * 2.0 - 1.0 : vec2(0.0);
-		wn = normalize(n0 + wide_bump * (w.x * vec3(0.0, a.y, a.x) + w.z * vec3(b.x, b.y, 0.0) + w.y * vec3(u.x, 0.0, -u.y))); alb *= c.rgb * wide_paint; alb = max(mix(vec3(dot(alb, vec3(0.3, 0.55, 0.15))), alb, hue_k), vec3(0.01)); wide_ao = c.a; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+		wn = normalize(mat3(MODEL_MATRIX) * (n0 + wide_bump * (w.x * vec3(0.0, a.y, a.x) + w.z * vec3(b.x, b.y, 0.0) + w.y * vec3(u.x, 0.0, -u.y)))); alb *= mix(vec3(0.5), c.rgb, wide_pits) * wide_paint; alb = max(mix(vec3(dot(alb, vec3(0.3, 0.55, 0.15))), alb, hue_k), vec3(0.01)); wide_ao = mix(1.0, c.a, wide_pits); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	}
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze
@@ -219,7 +221,7 @@ void fragment() {
 	float df = 0.0; vec3 lies = vec3(0.0, 1.0, 0.0), rc = texture(bake_rc, UV).rgb;
 	if (raw > 0.0) alb = mix(alb, dust_c * vec3(0.56, 0.49, 0.40) * (0.70 + 0.60 * made.g) * (0.55 + 0.45 * smoothstep(0.1, 0.6, open0)), raw);      // reef sand is this rock ground down, so a fresh break has the sand's colour, half as light (at .72 a break in the sun was a white blob) and warmer (greyed, the stones no longer belonged to the brown rock beside them), bare of all that settles on old rock
 	if (use_rc > 0.5 && sand_at.w > 0.0) { vec3 g = sand_here(wpos.xz); float own = length(dFdx(wpos)) / max(length(dFdx(opos)), 1e-7), band = min(blend_h, 0.10 * blend_own * own);      // (how big this very stone is drawn, and its band of sand; read off here, not handed over by the vertex: a Mac allows 31 values between the two and this program was full)
-		if (band > 0.0) alb *= 1.0 - under_k * (1.0 - smoothstep(0.0, min(0.55, 0.35 * blend_own * own), wpos.y - g.x)) * smoothstep(0.30, -0.40, wnorm.y); df = dust(wpos, g.x, wnorm.y, rc.r, rc.g, band); if (df > 0.0) lies = sand_up(g.yz); alb = mix(alb, dust_c * (band > 0.0 ? mix(dust_dark < 0.0 ? texture(bank_map, ((wpos.xz - bank_at.xy) / bank_at.z + 0.5) / vec2(textureSize(bank_map, 0))).g : dust_dark, 1.0, smoothstep(0.0, 2.5 * band, wpos.y - g.x)) : 1.0), df); }      // (the sand right beside a rock lies in its shade, sand_bank.py `dark`: sand on the rock starts as dark, or a pale thread runs along the line)
+		if (band > 0.0) alb *= 1.0 - under_k * (1.0 - smoothstep(0.0, min(0.55, 0.35 * blend_own * own), wpos.y - g.x)) * smoothstep(0.30, -0.40, wnorm.y); df = dust(wpos, g.x, wnorm.y, rc.r, rc.g, band); if (df > 0.0) lies = sand_up(g.yz); alb = mix(alb, dust_c * (band > 0.0 ? mix(dust_dark < 0.0 ? texture(bank_map, ((wpos.xz - bank_at.xy) / bank_at.z + 0.5) / vec2(textureSize(bank_map, 0))).g : dust_dark, 1.0, smoothstep(0.0, 2.5 * band, wpos.y - g.x)) * mix(1.0, texture(bake_orm, UV, 4.0).r, dust_shade) : 1.0), df); }      // (sand between two knobs gets as little sky as the rock there, read broadly so that no pit shows through it: lit as open sand it was a pale rag, 27 Dec.)      // (the sand right beside a rock lies in its shade, sand_bank.py `dark`: sand on the rock starts as dark, or a pale thread runs along the line)
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf); jf = max(jf, 0.85 * df);      // under sand no pit of the rock shows, in relief or in shade
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(lies, 0.0)).xyz, max(jf * 0.85, df)));

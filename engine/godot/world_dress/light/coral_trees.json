@@ -47,7 +47,6 @@
   "night_desat": 0.0,
   "night_glow": 80.0,
   "film_contrast": 1.5,
-  "own": 1.0,
-  "glow_beams": 7.5
+  "own": 1.0
  }
 }
