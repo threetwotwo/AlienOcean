@@ -28,6 +28,25 @@ def bodies(d, lo, h, tris, least=1500):      # every piece that fell is its own 
 def ss(x, a, b): t = min(max((x - a) / (b - a), 0.0), 1.0); return t * t * (3 - 2 * t)
 
 
+@njit(cache=True, fastmath=True)
+def dome(x, y, z, seed):
+    """closely packed domes about 1 wide, every one its own size: 0 in the clefts between, up to 1 on top. Not the zero line of a noise: that draws curls and squares"""
+    a, b, c = math.floor(x), math.floor(y), math.floor(z); m = 0.0
+    for u in range(-1, 2):
+        for v in range(-1, 2):
+            for w in range(-1, 2):
+                h = (int(a + u) * 73856093) ^ (int(b + v) * 19349663) ^ (int(c + w) * 83492791) ^ (seed * 2654435761); h = (h ^ (h >> 13)) * 1274126177 & 0x7fffffff; r = 0.62 + 0.42 * ((h >> 5 & 255) / 255.0)
+                e = ((x - a - u - (h & 1023) / 1023.0) ** 2 + (y - b - v - (h >> 10 & 1023) / 1023.0) ** 2 + (z - c - w - (h >> 20 & 1023) / 1023.0) ** 2) / (r * r); m = max(m, (1 - e) * r)
+    return math.sqrt(m)
+
+
+@njit(parallel=True, cache=True)
+def domes(P, s, seed):      # the same for many points, s metres wide
+    o = np.empty(len(P), np.float32)
+    for i in prange(len(P)): o[i] = dome(P[i, 0] / s, P[i, 1] / s, P[i, 2] / s, seed)
+    return o
+
+
 @njit(parallel=True, cache=True, fastmath=True)
 def stone(P, run, fresh, up, seed, soft, only_h, crust, joints=1.0, grit=0.0):
     """relief (m), how dark a line is here (0..1), mottling (-1..1); crust: 0..1, how much low growth sits here (a finer, knobbly relief); joints: 0 where the piece brings its own"""
@@ -45,7 +64,7 @@ def stone(P, run, fresh, up, seed, soft, only_h, crust, joints=1.0, grit=0.0):
         wide = 0.5 + 1.6 * max(vnoise(k * 2.7 + 0.5, b * 6.1 + 0.5, 0.5, seed + 15), 0.0) + 0.8 * max(vnoise(x * 4.5, y * 4.5, z * 4.5, seed + 16), 0.0)      # from a hair to three fingers, its edges chipped
         w = (1 - ss(abs(q - k) * wd, 0.007 * wide, 0.036 * wide)) * ss(here, 0.0, 0.25) * ss(busy, 0.05, 0.4) * wall * (1 - ss(abs(2 * f - 1), 0.88, 1.0)) * joints; h -= 0.055 * w; line = max(line, 0.9 * w)
         if crust[i] > 0.0: h += crust[i] * (0.012 * vnoise(x * 3.1, y * 3.1, z * 3.8, seed + 17) + 0.005 * vnoise(x * 11, y * 11, z * 11, seed + 18) + 0.002 * vnoise(x * 37, y * 37, z * 37, seed + 19)); line *= 1 - 0.6 * crust[i]
-        if grit > 0.0 and crust[i] > 0.0: h += grit * crust[i] * (0.014 * abs(vnoise(x * 12, y * 12, z * 12, seed + 21)) + 0.008 * abs(vnoise(x * 29, y * 29, z * 29, seed + 22)) + 0.003 * vnoise(x * 66, y * 66, z * 66, seed + 23)); line *= 1 - 0.5 * crust[i]      # old reef crust: a skin of small grains with holes between
+        if grit > 0.0 and crust[i] > 0.0: wx = x + 0.02 * vnoise(x * 6, y * 6, z * 6, seed + 24); wy = y + 0.02 * vnoise(x * 6 + 9, y * 6, z * 6, seed + 24); n1 = dome(wx * 9.5, wy * 9.5, z * 9.5, seed + 21); n2 = dome(wx * 22, wy * 22, z * 22, seed + 22); h += grit * crust[i] * (0.020 * n1 + 0.009 * n2 + 0.003 * vnoise(x * 66, y * 66, z * 66, seed + 23)); line = max(line * (1 - 0.5 * crust[i]), min(0.75, 0.55 * grit) * crust[i] * (0.7 * (1 - ss(n1, 0.12, 0.62)) + 0.4 * (1 - ss(n2, 0.1, 0.6))))      # old reef crust: a skin of small lumps, bright on top, dark in the hollows between (Gary's dive picture, 29 Dec)
         O[i, 0] = h
         if not only_h: O[i, 1] = max(line, 0.85 * ss(0.5 - abs(f - 0.5), 0.10, 0.45) if soft[b] else 0.35 * ss(abs(2 * f - 1), 0.86, 1.0)); O[i, 2] = 0.6 * big + 0.4 * mid; O[i, 3] = leaf * wall * (0.3 + 0.7 * many)
     return O

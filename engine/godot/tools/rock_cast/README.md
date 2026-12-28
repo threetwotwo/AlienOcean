@@ -29,7 +29,9 @@ Gary: "Terrain like broken formation are getting low scores ... Any root fixes? 
 
 **A rock that already stands gets the same stone** (`bed_cut.py`, 28 Dec 2026). Layers only painted on a round rock look drawn with a pen, so the beds are cut into it first: hard ones stand out, the soft ones between them are washed back, at most half a metre and only inward; what looks up keeps its height. The outline stays today's. Beds come from the world's height at the stone's row, so two rocks side by side can share them. Then `stone_skin.py`, `rock_field.py`. `quick_look.py` shows the result in seconds without the game.
 
-`stone_skin.py` reads three more keys from the field: `joints` 0 to 1 (0: the piece brings its own cracks), `warm` 0 to 1 (light bands keep the warm colour, from afar they went to grey), `foot` (as before). A field whose lowest bed has no layers under it gives a bare cuff at the foot: let the stack go on downwards.
+**Up close** the measure is a real dive (Gary, 29 Dec 2026): simple round shapes, skin rough all over, bright crests, dark hollows. `bed_cut.py` record key `knobs` lays old reef crust on a rock in packed lumps, thickest along the lips of the beds; `boulder_grow.py` grows round boulders with it for piles (`rubble_pile.py --kinds v8_head_boulder_a,...`). Lumps are closely packed domes: single balls read as warts, and the zero line of a noise as squared paper. Key `flutes`: runnels for dripstone in place of beds.
+
+`stone_skin.py` reads some more keys from the field: `joints` 0 to 1 (0: the piece brings its own cracks), `warm` 0 to 1 (light bands keep the warm colour, from afar they went to grey), `foot` (as before), `rough` and `grit` (where the crust sits and how rough it is), `seam` (how dark a soft bed is where it is not cut deep). A field whose lowest bed has no layers under it gives a bare cuff at the foot: let the stack go on downwards.
 
 ## The island rock (27 Dec)
 Gary: "The rock I'm talking about is also almost like an island. Big. Reliefs. Buried." and, on its clay pictures, "Keep experimenting with the shapes, to find ideal ones to use as building blocks for world building."

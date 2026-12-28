@@ -6,30 +6,15 @@ Everything goes inward from today's skin, at most "deep" m, so what the rock doe
 usage: bed_cut.py <piece.glb> <place.json> <row> <record.json> <out.npz> [--cell .1]      then stone_skin.py <out.npz>, rock_field.py
 record (metres in the world): "dip" [x, y] rise a metre, "beds" [thickness of a hard bed, of the soft one over it, ...] from "start" (world height) upwards, repeated, each a little different; "deep" .35; "wander" .3: how much the beds wave; "melt" .5: how much of the rock's own small lumps goes; "floor": world height under which nothing is kept (what is always buried costs paper); "strata" seed: beds and colours of world_bands.py instead of "beds"; "knobs" {...}: old crust in lumps, see knobs(); "flutes" m: for dripstone, runnels down its sides in place of beds; "keep" [[x, y, z, r], ...]: places that stay as they are; "add" [[x, y, z, rx, ry, rz], ...]: a little more stone there
 """
-import argparse, json, math, os, sys
+import argparse, json, os, sys
 import numpy as np
-from numba import njit, prange
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'reef_rock')]
 from event_grow import signed
 from finish_head import read_glb
 from room_grow import noise
+from stone_skin import domes
 import rock_field as RF
-
-
-@njit(parallel=True, cache=True)
-def domes(P, s, seed):
-    """closely packed domes about s metres wide, every one its own size: 0 in the clefts between, 1 on top"""
-    o = np.empty(len(P), np.float32)
-    for i in prange(len(P)):
-        x, y, z = P[i] / s; a, b, c = math.floor(x), math.floor(y), math.floor(z); m = 0.0
-        for u in range(-1, 2):
-            for v in range(-1, 2):
-                for w in range(-1, 2):
-                    h = (int(a + u) * 73856093) ^ (int(b + v) * 19349663) ^ (int(c + w) * 83492791) ^ (seed * 2654435761); h = (h ^ (h >> 13)) * 1274126177 & 0x7fffffff; q = (h & 1023) / 1023.0, (h >> 10 & 1023) / 1023.0, (h >> 20 & 1023) / 1023.0; r = 0.62 + 0.42 * ((h >> 5 & 255) / 255.0)
-                    e = ((x - a - u - q[0]) ** 2 + (y - b - v - q[1]) ** 2 + (z - c - w - q[2]) ** 2) / (r * r); m = max(m, (1 - e) * r)
-        o[i] = math.sqrt(max(m, 0.0))
-    return o
 
 
 def knobs(d, W, w, E, o, cell, rng):
