@@ -5,6 +5,9 @@ Gary, 28 Dec 2026: "And how about mouth work. Feeding/emoting etc". 23 Dec: "Fis
 A species' record in `core/m31_school/gaits.json` has a third key, `eats`, read by `fish/eats.gd`. The journey (`goes`) decides when a fish eats and brings it there: an act with `ground` swims the
 fish down until its open mouth stands that far off the ground (body lengths), and its clock only runs from then on. `nip` = how many bites it takes there. `eats` says what one bite is: the mouth's tracks,
 what the body does behind it, the water it draws. A bite off sand or rock starts only when a ray from the mouth finds something in reach, so no fish pecks at empty water.
+What it takes for its ground is what lies under its mouth, not under its middle. Off a rock face (nearer than the floor as it sets out) it swims up to it level. A bite that finds nothing in reach asks how much
+further it is (`deeper`) and the fish goes the rest. A bite off sand lifts dust at the mouth and lets it smoke from the gills (`sand_cloud.gd`).
+How it goes, without a picture, in 15 s: `DRY=1 ... godot --headless ... tools/fish_eats.gd`.
 Off: `AO_EATS=0`. A species without a record bites as before. Stories that move fish themselves call `head.bite` as before and get their species' mouth, without the body's part.
 
 ## Pass numbers (`tests/test_eats.gd`)
@@ -13,8 +16,10 @@ Off: `AO_EATS=0`. A species without a record bites as before. Stories that move 
 |---|---|---|
 | E1 | every bite off the ground meets it; every species eats within a minute | 0.03 BL |
 | E2 | every two species bite differently in things an eye can see | 3 or more |
-| E3 | no mouth goes into the ground | 0.03 BL |
+| E3 | no mouth goes into the ground (the ground stops it, `eats.gd` pose) | 0.03 BL |
 | E4 | no mouth jumps | 9 BL/s (ESTIMATE) |
+| E5 | before a rock face over deep water it bites the face and does not sink past it | 3 bites a minute, 3 BL |
+| E6 | over corals it still finds its bites and nothing it bumps into turns it about at once | 3 bites a minute, 500 degrees/s |
 | F1, F2 | movement still names every species (`tests/test_gaits.gd`) | as in GAIT.md |
 | blind | a fresh eye tells from the films which fish does what | all |
 

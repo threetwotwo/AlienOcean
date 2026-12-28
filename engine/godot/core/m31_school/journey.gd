@@ -29,6 +29,7 @@ const DOWN_V := 2.0        # DEFAULT, ESTIMATE (BL/s): ... and never faster than
 const GO_V := 1.3          # DEFAULT, ESTIMATE (BL/s): how fast it swims to food it has seen from further off
 const WALL_NOSE := -0.12   # DEFAULT (rad): how it holds itself before a rock face
 const DOWN_MOST := 6.0     # DEFAULT (s): after this long on its way down it gives up and does something else
+const SEES := 6.5          # DEFAULT, ESTIMATE (BL): so far down and so far ahead it sees ground worth going to
 const AT_FOOD := 0.1       # DEFAULT, ESTIMATE: how much its school, its home and the current's wander still steer a fish that goes to its food
 const LAG_S := 0.35       # DEFAULT (s): fish that do a thing together do it within this of each other
 
@@ -52,6 +53,7 @@ var down_v := PackedFloat64Array()    # an act with `ground` (BL its open mouth 
 var _on_way := PackedFloat64Array()   # ... and for how long it has; below 0 = it is there
 var deeper := PackedFloat64Array()    # ... how much nearer it must come than it thought (fish/eats.gd says so); INF = nothing there
 var wall := PackedByteArray()         # 2 = its food is on the rock face before it, 1 = below it, 0 = not told yet
+var looked := PackedByteArray()        # ... and whether it has looked if there is ground where it is heading (school_sim.gd world_queries)
 var _t := PackedFloat64Array(); var _len := PackedFloat64Array(); var _v := PackedFloat64Array(); var _turn := PackedFloat64Array(); var _turn_s := PackedFloat64Array(); var _pitch := PackedFloat64Array(); var _roll := PackedFloat64Array(); var _lift := PackedFloat64Array()
 var _seed := PackedInt64Array(); var _side := PackedInt32Array(); var _shares := PackedByteArray()
 
@@ -68,7 +70,7 @@ func _init(goes: Dictionary, n: int, seed_: int) -> void:
 	mean_v = maxf(far / maxf(took, 1e-6), 0.1)
 	tip_s = float(goes.get("tip_s", tip_s)); up = float(goes.up); down = float(goes.down); rate = deg_to_rad(float(goes.rate)); noise = float(goes.get("noise", 1.0)); sit_h = float(goes.get("sit", 0.0)); sink = float(goes.get("sink", 0.0))
 	for a in [v, tau, yaw, pitch, roll, lift, seated, _t, _len, _v, _turn, _turn_s, _pitch, _roll, _lift, down_v, _on_way, deeper]: a.resize(n)
-	act.resize(n); sit.resize(n); nip.resize(n); wall.resize(n); _seed.resize(n); _side.resize(n); _shares.resize(n); tau.fill(up)
+	act.resize(n); sit.resize(n); nip.resize(n); wall.resize(n); looked.resize(n); _seed.resize(n); _side.resize(n); _shares.resize(n); tau.fill(up)
 	together = float(goes.get("together", 0.0)); var share := together
 	for i in n:
 		_seed[i] = (seed_ * 7919 + i * 104729 + 13) & 0x7fffffff; _side[i] = 1 if _r(i) < 0.5 else -1
@@ -88,7 +90,7 @@ func _next(i: int, near: float, pull: float) -> void:
 		for j in acts.size():
 			if acts[j].near > 0.0 and near >= acts[j].near: continue
 			q -= acts[j].w; if q <= 0.0: k = j; break
-	var a := acts[k]; act[i] = k; _t[i] = 0.0; _len[i] = _in(i, a.s); _v[i] = _in(i, a.v); _pitch[i] = _in(i, a.pitch); _lift[i] = _in(i, a.lift); nip[i] = a.nip; _on_way[i] = 0.0 if a.ground >= 0.0 else -1.0; wall[i] = 0; deeper[i] = 0.0; sit[i] = 1 if a.sits else 0
+	var a := acts[k]; act[i] = k; _t[i] = 0.0; _len[i] = _in(i, a.s); _v[i] = _in(i, a.v); _pitch[i] = _in(i, a.pitch); _lift[i] = _in(i, a.lift); nip[i] = a.nip; _on_way[i] = 0.0 if a.ground >= 0.0 else -1.0; wall[i] = 0; looked[i] = 0; deeper[i] = 0.0; sit[i] = 1 if a.sits else 0
 	_side[i] = -_side[i] if a.alt else (1 if _r(i) < 0.5 + (0.0 if _shares[i] else clampf(1.5 * pull, -0.5, 0.5)) else -1); _turn[i] = _in(i, a.turn) * _side[i]; _roll[i] = _in(i, a.roll) * (1.0 if _r(i) < 0.5 else -1.0)
 	_turn_s[i] = clampf(absf(_turn[i]) / (rate * 2.0 / PI), 0.1, _len[i])
 

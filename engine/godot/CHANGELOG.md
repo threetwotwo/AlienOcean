@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, feeding thread): each fish eats in its own way
+- What you will see and why: the project's CHANGELOG.md. Pass numbers and sources: `fish/EATS.md`.
+- `fish/eats.gd`, `fish/sand_cloud.gd`, `gaits.json` (`eats`, acts with `ground`), `journey.gd` (to_ground, to_wall), `school_sim.gd` (what lies under the mouth; `guard` turns a calm fish no faster than it ever turns), `tests/test_eats.gd`, `tools/fish_eats.gd` (films; `DRY=1` says it all without a picture in 15 s).
+
 ## 0.6.0-dev (28 Dec 2026, fish movement thread): every fish moves in its own way
 - What you will see and why: the project's CHANGELOG.md. Pass numbers, sources, what is an estimate: `fish/GAIT.md`.
 - `core/m31_school/gaits.json`: one record a species. `core/m31_school/journey.gd`: what it does second by second (acts with their own length, speed, turn, pitch, lean), in the school's step, engine free. `fish/gait.gd`: which fins carry it; the work comes from the push that drag and the gain of speed ask for, shared between tail, side fins (oars or wings) and the wave along back and belly fins.

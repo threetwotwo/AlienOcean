@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Each fish eats in its own way (28 Dec, feeding thread; Gary: "And how about mouth work. Feeding/emoting etc", "Fish also suck in water to feed")
+- What you will see: the snapper swims down, gulps sand and lets it smoke from its gills. The moon wrasse picks off rock and coral and shakes its head. The surgeonfish grazes in rows, nose down. The sergeant major snaps specks in open water.
+- HOW: a third key `eats` in `core/m31_school/gaits.json` (mouth, body, water and dust of one bite), played by `fish/eats.gd`. The journey brings the fish to its food; a bite starts only when a ray from the mouth finds something, and the ground stops the mouth.
+- For every fish: one that bumps into rock turns away at its own pace; until now it was turned about in a single step.
+- Test: `engine/godot/tests/test_eats.gd` (E1 to E6). Numbers and sources: `engine/godot/fish/EATS.md`. `AO_EATS=0` = as before.
+
 ## Every fish moves in its own way (28 Dec, fish movement thread; Gary: "Fish should be able to be identified by its movement alone, each should carry its own motion fingerprint. Right now all the clips you've shown me carry the same movement.")
 - What you will see: fifteen fish, fifteen ways to move. The trevally runs stiff on quick tail beats, then coasts. The moon wrasse flies on its side fins and bobs with each stroke. The clownfish waddles and rows, left and right in turn. The sergeant major hovers and jabs up and down on one spot. The surgeonfish flaps from bite to bite and tips down to graze. The hawkfish sits propped on its fins, looks, hops on. The squirrelfish hangs on slow broad strokes, swivels, kicks and coasts. The triggerfish glides with a still body while a wave runs along its back and lower fins, forward and backward. The flashlight fish zigzags, the sweeper shivers nose up, the batfish sways like a kite, the foxface stops dead with its spines up.
 - WHY they were alike: one tail wave for all, one way to start, stop and turn for all, and every film on the same course.

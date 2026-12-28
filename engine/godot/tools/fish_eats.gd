@@ -1,6 +1,6 @@
 ## How each fish eats, filmed (feeding thread, 28 Dec 2026): fish of the game's own school code on the small stage (tools/stage.gd: the game's water, light and sand), from the moment one goes to its food.
 ## Nothing is drawn until then, so a film costs only its own pictures. All stage.gd settings hold (STAGE=key R=13 REEF=1 for the lagoon's corner; STAGE=sand = bare rolling sand, up in a minute).
-##   EATS="snapper:1@0,0,0.5~0.6|whole|6;wrasse:..."   one film each: species:how many@place~how far they roam | camera | seconds | begin so many seconds after it set out (0). Camera: whole (3 lengths wide), face (its head), mouth, wide (12 lengths)
+##   EATS="snapper:1@0,0,0.5~0.6|whole|6;wrasse:..."   one film each: species:how many@place~how far they roam | camera | seconds | begin when its middle is so many lengths over its food (else: as it sets out). Camera: whole (3 lengths wide), face (its head), mouth, wide (12 lengths)
 ##   DRY=1        no pictures (runs --headless): says of each one how the fish stands, how high, how fast, what it bites
 ##   MARK=1       a red dot where the food is
 ##                (@w1,2,3 = the engine's own metres instead of the layout's)
@@ -28,14 +28,13 @@ func _film(k: int, q: PackedStringArray) -> void:
 	var c: Array = CAMS[q[1]]; var bl: float = s.sim.bl; var fov := 30.0; var far: float = 0.5 * float(c[0]) * bl / (tan(deg_to_rad(fov * 0.5)) * 16.0 / 9.0); cam.near = 0.02
 	var see := func(aim: Vector3, off: Vector3) -> void: cam.look_at_from_position(aim + off, aim, Vector3.UP); wr.cam_attr.frustum_near = 0.02; wr.set_fov(fov); wr.apply(cam.global_position.y)
 	see.call(s.home, Vector3(0, 0.2, 1) * far); s.advance(DT); var hero := 0; var act := -1
-	for f in 24 * 90:      # on, unseen, until one goes to eat
+	for f in 24 * 240:      # on, unseen, until one goes to eat
 		s.advance(DT); see.call(s.sim.origin + s.sim.x[0] * bl, Vector3(0, 0.2, 1) * far)
 		if s.eats == null and f > 24: break
 		if s.eats != null and f > 36:
-			for i in s.sim.N: if s.sim.go.nip[i] > 0 and s.sim.go._t[i] <= 0.15 and s.sim.s[i] < 0.1: act = s.sim.go.act[i]; hero = i
+			for i in s.sim.N: if s.sim.go.nip[i] > 0 and s.sim.go._t[i] <= 0.15 and s.sim.s[i] < 0.1 and (q.size() < 4 or s.sim.go.looked[i] == 1 and s.sim.go._on_way[i] >= 0.0 and s.sim.x[i].y - s.sim._floor_y[i] < float(q[3])): act = s.sim.go.act[i]; hero = i
 			if act >= 0: break
 	print("EATS %s: %s goes to eat at %.0f s" % [w, "nobody" if act < 0 else "fish %d" % hero, Time.get_ticks_msec() / 1000.0])
-	if q.size() > 3: for f in int(float(q[3]) * 24.0): s.advance(DT); see.call(s._xf[hero].origin, Vector3(0, 0.2, 1) * far)
 	var x: Transform3D = s._xf[hero]; var fwd := x.basis.x.normalized(); fwd.y = 0.0; fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var v: Vector3 = c[1]; var off := (fwd * v.x + Vector3.UP * v.y + side * v.z).normalized() * far
 	var free := func(o: Vector3) -> bool:      # (nothing stands between it and the lens, now or where it goes down to)
 		for y in [0.0, -0.5, -1.2]: if s.segment_hit(x.origin + o * 0.15, x.origin + o + Vector3(0, y * bl, 0)): return false
@@ -47,13 +46,14 @@ func _film(k: int, q: PackedStringArray) -> void:
 	if _env("MARK") == "1": mark = MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = 0.01 * bl; ball.height = 0.02 * bl; var red := StandardMaterial3D.new(); red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; red.albedo_color = Color.RED; red.no_depth_test = true; mark.mesh = ball; mark.material_override = red; s.add_child(mark); mark.top_level = true
 	var from := -40
 	if _env("DRY") == "1":
+		var was: Vector3 = s._xf[hero].basis.x
 		for f in int(float(q[2]) * 24.0):
 			s.advance(DT); see.call(s._xf[hero].origin, off); var e: Vector3 = s.sim.e[hero]; var go = s.sim.go; var g: float = s.sim.x[hero].y - s.sim._floor_y[hero]
-			print("DRY %3d  heads %4d up, tipped %4d, drawn %4d up; %.2f lengths/s, over the ground %.2f, way %.2f, further %.2f, wall %d, fear %.2f, met rock %d, act %s, bites %d" % [f, roundi(rad_to_deg(asin(e.y))), roundi(rad_to_deg(go.pitch[hero])), roundi(rad_to_deg(asin(clampf(s._xf[hero].basis.x.normalized().y, -1, 1)))), s.sim.v[hero], g, go._on_way[hero], go.deeper[hero], go.wall[hero], s.sim.s[hero], s.sim.hits, go.act[hero], s.eats.bites])
+			print("DRY %3d  heads %4d up, tipped %4d, drawn %4d up; %.2f lengths/s, over the ground %.2f, way %.2f, further %.2f, wall %d, fear %.2f, met rock %d, act %s, bites %d; turned %.0f deg/s" % [f, roundi(rad_to_deg(asin(e.y))), roundi(rad_to_deg(go.pitch[hero])), roundi(rad_to_deg(asin(clampf(s._xf[hero].basis.x.normalized().y, -1, 1)))), s.sim.v[hero], g, go._on_way[hero], go.deeper[hero], go.wall[hero], s.sim.s[hero], s.sim.hits, go.act[hero], s.eats.bites, rad_to_deg(was.angle_to(s._xf[hero].basis.x)) / DT]); was = s._xf[hero].basis.x
 		s.free(); return
 	for f in range(from, int(float(q[2]) * 24.0)):      # (the light and the anti-aliasing settle on it as it stands)
 		if f >= 0: s.advance(DT)
-		x = s.eats.pose(hero, s._xf[hero]) if s.eats != null else s._xf[hero]; aim = aim.lerp(x.origin + x.basis.x * float(c[2]), 1.0 if f < 0 else 1.0 - exp(-DT * 5.0)); see.call(aim, off)
+		x = s.eats.pose(hero, s._xf[hero]) if s.eats != null else s._xf[hero]; aim = aim.lerp(x.origin + x.basis.x * float(c[2]), 1.0 if f < 0 else 1.0 - exp(-DT * 14.0)); see.call(aim, off)
 		if mark != null and s.eats != null: mark.visible = s.eats.at.has(hero); mark.position = s.eats.at[hero].p if mark.visible else mark.position
 		await RenderingServer.frame_post_draw
 		if f >= 0: root.get_texture().get_image().save_jpg(dir.path_join("f%04d.jpg" % f), 0.93)

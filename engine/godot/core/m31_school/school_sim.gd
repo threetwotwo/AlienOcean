@@ -892,6 +892,9 @@ func world_queries(env: Dictionary) -> void:
 	for i in N:
 		if (i + steps) % per != 0: continue
 		var wpos := origin + x[i] * bl
+		if go != null and go.eating(i) and go.looked[i] == 0 and go.wall[i] == 1 and env.get("segment_hit") != null:      # is there ground where it is heading? It would swim down along a falling slope and never come nearer (28 Dec 2026)
+			go.looked[i] = 1; var way := Vector3(e[i].x, 0.0, e[i].z).normalized()
+			if (env.segment_hit.call(wpos, wpos + (way + Vector3.DOWN) * (Journey.SEES * bl)) as Dictionary).is_empty(): go.give_up(i)
 		if fb != null:      # the floor under the fish itself (a lintel or a table plate above it is not its floor)
 			var at := wpos if go == null or not go.eating(i) else wpos + e[i] * (Journey.MOUTH * cos(go.pitch[i]) * bl)      # (a fish that eats goes by what lies under its mouth)
 			var f2: float = fb.call(at.x, wpos.y, at.z)
