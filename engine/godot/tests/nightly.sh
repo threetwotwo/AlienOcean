@@ -98,10 +98,14 @@ suite sand_tiles_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --
 suite kept $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_kept.gd
 suite place_numbers "$G" --headless --path . --script res://tests/test_place_numbers.gd
 suite place_sand $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 640x360 --script res://tests/test_place_sand.gd
+suite place_sand_canyons $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 640x360 --script res://tests/test_place_sand.gd -- --canyons
 suite place_sand_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --windowed --resolution 640x360 --script res://tests/test_place_sand.gd -- --fault"
 # every speed-up reaches a place built from a record (28 Dec: the garden's sand had missed the bake and the small programs for a month), and the check sees it when one does not
 suite place_speed env AO_FINE_SCREEN=1 $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd
 suite place_speed_fault bash -c "! AO_FINE_SCREEN=1 AO_PLACE_SAND=0 $XVFB $G --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd"
+# what stands still is not drawn as moving (28 Dec: every coral was, for a sea fan's swaying that was switched off), and the check sees it when it is
+suite still_programs "$G" --headless --path . --script res://tests/test_still_programs.gd
+suite still_programs_fault bash -c "! $G --headless --path . --script res://tests/test_still_programs.gd -- --fault"
 suite shader_slots $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_shader_slots.gd
 # no picture fills the hand-over buffer of Godot's Mac renderer (27 Dec: the garden's first one did, and the game died there, on a Mac alone)
 suite handover env GODOT="$G" OUT="${OUT:-/tmp}/handover" tools/perf_runner/handover_count/run.sh

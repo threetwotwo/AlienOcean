@@ -1,6 +1,6 @@
 ## A place's sand with the bake and in its small programs (ScenePlace._cheap_sand, 28 Dec 2026) looks as it did without them: the calm garden's own sand, its lag and its paint, without the rest of the garden. Needs a graphics card (a software one will do), about two minutes.
 ##   PG1 every piece is taken and none is drawn whole     PG2 at each view the two pictures are the same but for the bake's own rounding
-##   godot --path . --rendering-driver vulkan --windowed --resolution 640x360 --script res://tests/test_place_sand.gd [-- --fault]      --fault bakes it half a metre aside: PG2 must fail. AO_OUT=dir keeps the pictures
+##   godot --path . --rendering-driver vulkan --windowed --resolution 640x360 --script res://tests/test_place_sand.gd [-- --fault] [--canyons]      --canyons: the Canyons' sand instead of the garden's. --fault bakes it half a metre aside: PG2 must fail. AO_OUT=dir keeps the pictures
 extends SceneTree
 
 const VIEWS := {"way_in": [[-9.0, -13.0, -7.4], [0.0, 3.0, -7.6]], "near": [[-9.0, -13.0, -8.4], [-7.6, -11.0, -9.4]], "start": [[-32.3, -52.1, -8.4], [-28.0, -38.0, -8.8]], "arrival": [[0.3, -3.6, -7.9], [0.0, 4.0, -8.4]], "bank": [[-14.0, -20.0, -7.6], [-6.0, -8.0, -9.4]]}
@@ -20,16 +20,25 @@ func _go() -> void:
 	var wr := WorldRoot.new(); root.add_child(wr); wr.hours = 15.1; wr.tide_on = false; var cam := Camera3D.new(); root.add_child(cam); cam.fov = 60.0; wr.attach_camera(cam); cam.current = true
 	for i in 3: await process_frame
 	wr.apply(1.0); root.use_debanding = false
-	var p := ScenePlace.new(); root.add_child(p); p.lift = LagoonWaterField.SURFACE_Y; p._ground(rec.ground.drawn, stamp); p._cheap_sand()
-	var gs := p.sand_split; gs.process_mode = Node.PROCESS_MODE_DISABLED; var st := gs.stats(); var had := {}
+	var lift := LagoonWaterField.SURFACE_Y; var p: Node3D; var sands := []; var views := VIEWS.duplicate(); var canyons := "--canyons" in OS.get_cmdline_user_args()
+	if canyons:      # its ground and its fine sheet, as the level lays them (blockout_level.gd), without walls and corals
+		rec = JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/canyons/profile.json")); p = Node3D.new(); root.add_child(p)
+		BlockoutLevel.build(p, {"id": "canyons", "_dir": "res://sandboxes/canyons", "ground": rec.ground, "skins": rec.skins, "spawn": {"at": [0, 0, 0], "yaw": 0}}, lift); sands = p.find_children("*", "MeshInstance3D", true, false)
+		var fine: Array = sands.filter(func(q): return q.name.begins_with("Sand_")); var ab: AABB = fine[0].global_transform * fine[0].get_aabb(); var c := ab.get_center(); views = {}; var hit := p.get_world_3d().direct_space_state; await physics_frame
+		for w in [["mid", c, 1.2], ["rim", Vector3(ab.position.x + 3.0, c.y, c.z), 1.8], ["ground", Vector3(ab.end.x + 12.0, c.y, c.z), 2.5]]:
+			var r := hit.intersect_ray(PhysicsRayQueryParameters3D.create(w[1] + Vector3.UP * 60.0, w[1] + Vector3.DOWN * 60.0)); if r.is_empty(): continue
+			var f: Vector3 = r.position; views[w[0]] = [[f.x, -f.z, f.y - lift + w[2]], [f.x + 4.0, -f.z, f.y - lift - 0.4]]
+		print("the canyons' sheet: ", ab, ", looked at from ", views.keys())
+	else: p = ScenePlace.new(); root.add_child(p); p.lift = lift; p._ground(rec.ground.drawn, stamp); p._cheap_sand(); sands = p.sands
+	var gs: GroundSplit = p.get_node("SandSplit"); gs.process_mode = Node.PROCESS_MODE_DISABLED; var st := gs.stats(); var had := {}
 	for q in gs.pieces: had[q[3]] = 1
-	var hidden := 0; for mi in p.sands: hidden += int(mi.material_override != null)
-	_ok("PG1", hidden == 0 and gs.pieces.size() > 60 and st.whole == 0, "%d pieces: %s, %d meshes left whole" % [gs.pieces.size(), st, hidden])
+	var hidden := 0; for mi in sands: hidden += int(mi.material_override != null)
+	_ok("PG1", hidden == 0 and gs.pieces.size() > (1 if canyons else 60) and st.whole == 0, "%d pieces: %s, %d meshes left whole" % [gs.pieces.size(), st, hidden])
 	if "--fault" in OS.get_cmdline_user_args(): for m in had: var b: Vector4 = m.get_shader_parameter("sand_box"); m.set_shader_parameter("sand_box", b + Vector4(0.5, 0.0, 0.0, 0.0))
 	for i in 10: await process_frame
 	Engine.time_scale = 0.0; wr.cortao_fx.enabled = false; wr.caustics.frozen_time = 5.0      # the water's light stands still, so two pictures can be laid on each other
-	for n: String in VIEWS:
-		var at := Vector3(VIEWS[n][0][0], VIEWS[n][0][2] + p.lift, -VIEWS[n][0][1]); var to := Vector3(VIEWS[n][1][0], VIEWS[n][1][2] + p.lift, -VIEWS[n][1][1]); cam.look_at_from_position(at, to)
+	for n: String in views:
+		var at := Vector3(views[n][0][0], views[n][0][2] + lift, -views[n][0][1]); var to := Vector3(views[n][1][0], views[n][1][2] + lift, -views[n][1][1]); cam.look_at_from_position(at, to)
 		for t: SandTiles in p.find_children("Tiles", "SandTiles", true, false): t._process(0.0)
 		for i in 40: await process_frame      # (the bounced light and the sun's maps come round to the new place first)
 		var im := []

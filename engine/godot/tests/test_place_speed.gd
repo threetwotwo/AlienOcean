@@ -5,10 +5,12 @@
 ##   PS5 every stone and coral throws its sun shadow from a light copy, none from its drawn mesh          PS6 no Godot light bounce and no second ambient shade on top of ours; the corals' fine pick is on
 ##   PS7 of the pictures of 1024 dots a side and more no more than LOOSE_MB lie unpacked on the card (28 Dec: 262, the ship's, Atlas's, the girl's and the soft corals'; the ground's, rocks' and corals' are packed)
 ##   PS8 on a fine screen the picture is drawn at its share, with mesh detail for the pixels drawn
+##   PS9 nothing that stands still is drawn as a moving thing (tests/test_still_programs.gd says what that costs)
 ##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail
 extends SceneTree
 
 const PLAIN := ["gM", "fC", "sandA", "sandB", "sandC"]      # the sand's marks and its ripples' turn (24 Dec), and the bake, which holds numbers
+const CARD := ["normal_tex", "metallic_tex", "roughness_tex", "ao_tex"]
 const LOOSE_MB := 320.0
 const KNOWN := ["Rubble_"]      # fallen pieces throw with what is drawn: each picks its own far level (28 Dec, 86 pieces of 7,000 to 14,000 triangles in the whole garden)
 const STEEP := 0.03      # of a sand's triangles may lie on the whole program (its steep spots)
@@ -71,15 +73,23 @@ func _run() -> void:
 	_say("PS5", casts.is_empty() and ReefCell.far_side, "throw their shadow with what is drawn, over 20,000 triangles: [each, how many] %s" % str(casts).left(900))
 	_say("PS6", not w.env.sdfgi_enabled and not w.env.ssil_enabled and not w.env.ssao_enabled and not w.env.ssr_enabled and not w.env.volumetric_fog_enabled and ReefCell.fine_pick and ReefCell.eye_tight and SandTiles.on, "sdfgi %s, ssil %s, ssao %s, fine pick %s" % [w.env.sdfgi_enabled, w.env.ssil_enabled, w.env.ssao_enabled, ReefCell.fine_pick])
 	# pictures
-	var seen := {}; var mb := 0.0; var loose := {}
+	var seen := {}; var mb := 0.0; var loose := {}; var later := 0.0
 	for x: ShaderMaterial in used:
 		for p in x.shader.get_shader_uniform_list():
 			var t = x.get_shader_parameter(p.name)
 			if not t is Texture2D or seen.has(t.get_rid()): continue
 			seen[t.get_rid()] = 1; var f: int = RenderingServer.texture_get_format(t.get_rid()); var size: float = t.get_width() * t.get_height() * _bits(f) / 8.0 * 1.33 / 1048576.0; mb += size
-			if f < Image.FORMAT_DXT1 and maxi(t.get_width(), t.get_height()) >= 1024 and not p.name in PLAIN: loose["%s %s %d" % [x.shader.resource_path.get_file(), p.name, loose.size()]] = size
-	var sum := 0.0; for k in loose: sum += loose[k]
-	_say("PS7", sum <= LOOSE_MB, "%d pictures, %.0f MB; %.0f MB of them unpacked: %s" % [seen.size(), mb, sum, str(loose.keys()).left(900)])
+			var fish: bool = "creature_school" in x.shader.resource_path + String(x.shader.get_meta("made_from", "")) and p.name in CARD and Kept.PACK == ""      # (packed in the game, never in a test: Kept.packed)
+			if fish: later += size; continue
+			if f < Image.FORMAT_DXT1 and maxi(t.get_width(), t.get_height()) >= 1024 and not p.name in PLAIN: var who := "%s %s" % [(x.shader.resource_path + String(x.shader.get_meta("made_from", ""))).get_file(), p.name]; loose[who] = loose.get(who, 0.0) + size
+	var sum := 0.0
+	for k in loose: sum += loose[k]; loose[k] = roundi(loose[k])
+	_say("PS7", sum <= LOOSE_MB, "%d pictures, %.0f MB (the fish's %.0f MB are packed on a real card); %.0f MB of them unpacked: %s" % [seen.size(), mb, later, sum, str(loose).left(900)])
+	var still := {}; const Still := preload("res://tests/test_still_programs.gd")
+	for x: ShaderMaterial in used.keys() + ReefCell._mats:
+		var n := (x.shader.resource_path + String(x.shader.get_meta("made_from", ""))).get_file().get_basename()
+		if not Still.MOVES.has(n) and not (n == "seabed_surface" and WaterSway._mats.has(x)) and Still.names_time(x.shader.code): still[n] = still.get(n, 0) + 1
+	_say("PS9", still.is_empty() and not ReefCell._mats.is_empty(), "%d materials, drawn as moving though they stand still: %s" % [used.size() + ReefCell._mats.size(), still])
 	_say("PS8", not Graphics.fine_screen() or root.scaling_3d_scale < 0.6 and root.mesh_lod_threshold > 1.5, "drawn at %.2f, a level may be off by %.1f pixels of the window" % [root.scaling_3d_scale, root.mesh_lod_threshold])
 	if "--list" in OS.get_cmdline_user_args():
 		for x: ShaderMaterial in used: print("LIST %-34s %5d letters, on %d: %s" % [x.shader.resource_path.get_file() if x.shader.resource_path != "" else str(x.shader.get_meta("made_from", "made")).get_file(), x.shader.code.length(), used[x].size(), str(used[x].slice(0, 3).map(func(q): return String(q.name)))])

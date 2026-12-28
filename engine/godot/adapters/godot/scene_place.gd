@@ -86,19 +86,12 @@ func _ground(files: Array, stamp_: Dictionary) -> void:
 
 ## What the lagoon's floor has had since November, and no place built from a record had until 28 Dec 2026: the sand's fixed noise read from a picture baked once (SandBake), and plain sand drawn without the
 ## rock, turf and rubble its one program can also draw (GroundSplit). The garden's sand cost 5 to 8 of 40 ms on the Mac without them. The picture is the same. The bake lies over the sand she swims
-## close to: the first mesh, and each other one that leaves it under BAKE_M a side. AO_PLACE_SAND=0 = as before.
+## close to (GroundSplit.lay). AO_PLACE_SAND=0 = as before.
 static var cheap := OS.get_environment("AO_PLACE_SAND") != "0"
-const BAKE_M := 100.0
 var sands: Array[MeshInstance3D] = []; var sand_split: GroundSplit = null; var sand_bake: SandBake = null
 func _cheap_sand() -> void:
 	if not cheap or sands.is_empty() or not is_inside_tree(): return
-	var near := []; for mi in sands: var r := SandBake.island_rect(near + [mi]); if near.is_empty() or maxf(r.size.x, r.size.y) < BAKE_M: near.append(mi)
-	var b := SandBake.new(); var shader: Shader = (sands[0].material_override as ShaderMaterial).shader; var box := Vector4(1e9, 1e9, 0.0, 0.0)
-	if b.bake_now(get_tree(), SandBake.island_rect(near)):
-		sand_bake = b; box = b.box
-		for m in SandBake.grounds(self, shader): b.apply(m)
-	sand_split = GroundSplit.new(); sand_split.name = "SandSplit"; add_child(sand_split); sand_split.take(self, shader, box, true); sand_split.all_kinds(FirstPicture.rest.bind(get_tree()))
-	print("PLACE SAND: %d pieces drawn as sand alone, %d parted from their steep spots, in %.0f ms; its noise baked over %.0f x %.0f m, %.0f MB, in %.0f ms%s" % [sand_split.pieces.size(), sand_split.parted, sand_split.ms, box.z, box.w, b.bytes() / 1048576.0, b.ms, " (kept)" if b.cached else ""])
+	sand_split = GroundSplit.lay(self, sands); sand_bake = sand_split.bake
 
 static func _skin(mesh: Mesh) -> float:
 	var f := mesh.get_faces(); var a := 0.0
