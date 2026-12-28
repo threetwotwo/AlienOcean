@@ -9,8 +9,8 @@
     "arc": {"w": 3, "s": [3.0, 4.2], "v": [1.5, 1.8], "turn": [100, 160]},
     "rush": {"w": 1.4, "s": [0.7, 1.0], "v": [3.2, 4.0], "turn": [0, 15], "up": 0.18, "then": "ease"},
     "ease": {"w": 0, "s": [1.6, 2.4], "v": [1.4, 1.6], "turn": [20, 60]}}},
-   "body": {"head": 4.5, "turn_max": 1.9, "speed": 4, "bank": 0.38, "bank_cap": 0.5, "bend": 0.4, "sway": 0.9, "front": 0.3, "stiff": 0.3, "bend_most": 0.6,
-    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.35, "amp": 0.66, "most": 0.95, "rest": 0.22, "rest_hz": 1.2},
+   "body": {"head": 4.5, "turn_max": 1.9, "speed": 4, "bank": 0.38, "bank_cap": 0.5, "bend": 0.3, "sway": 0.9, "front": 0.6, "stiff": 0.3, "bend_most": 0.4,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.35, "amp": 0.66, "most": 0.95, "rest": 0.16, "rest_hz": 1.2},
     "side": {"way": "held", "hz": [0, 0, 0], "deg": 0, "rest": 1, "steer": 8, "brake": 10}}},
   "thalassoma_lunare": {
    "is": "flies on its side fins and bobs with every stroke, tail trailing; restless, swerves, tips its nose down to pick",
@@ -18,7 +18,7 @@
     "fly": {"w": 5, "s": [1.1, 2.2], "v": [1.4, 2.1], "turn": [15, 60]},
     "swerve": {"w": 3, "s": [0.6, 0.9], "v": [1.7, 2.3], "turn": [60, 110], "roll": [14, 26]},
     "pick": {"w": 2.4, "s": [1.1, 1.7], "v": [0.0, 0.08], "turn": [0, 30], "pitch": [-48, -34], "near": 6, "nip": 2, "ground": 0.08}}},
-   "body": {"head": 9, "turn_max": 3.6, "speed": 7, "bank": 0.16, "bank_cap": 0.45, "bend": 0.8, "sway": 0.5, "heave": 0.022, "nod": 2.5, "stiff": 0.7,
+   "body": {"head": 9, "turn_max": 3.6, "speed": 7, "bank": 0.16, "bank_cap": 0.45, "bend": 0.7, "bend_most": 0.95, "front": 0.45, "sway": 0.5, "heave": 0.022, "nod": 2.5, "stiff": 0.7,
     "tail": {"share": [0, 1], "at": [2.8, 4.0], "hz": 1, "amp": 1, "rest": 0.24, "rest_hz": 0.8},
     "side": {"way": "flap", "hz": [2.35, 0.66, 5.0], "deg": 108, "rest": 66, "down": 0.6, "steer": 10, "brake": 0}}},
   "amphiprion_ocellaris": {
@@ -27,7 +27,7 @@
     "waddle": {"w": 6, "s": [1.4, 2.4], "v": [0.7, 1.0], "turn": [10, 35]},
     "bob": {"w": 3, "s": [1.4, 2.4], "v": [0.15, 0.35], "turn": [10, 40], "lift": [0.35, 0.6], "way": "bob"},
     "about": {"w": 2, "s": [0.9, 1.2], "v": [0.3, 0.5], "turn": [120, 170], "alt": 1, "then": "waddle"}}},
-   "body": {"head": 13, "turn_max": 4.5, "speed": 7, "bank": 0.05, "bank_cap": 0.25, "bend": 0.9, "sway": 0.4, "waddle": 8.5, "heave": 0.01, "wobble": 6.0, "bend_most": 1.3,
+   "body": {"head": 13, "turn_max": 4.5, "speed": 7, "bank": 0.05, "bank_cap": 0.25, "bend": 0.9, "sway": 0.4, "whim": 0.3, "waddle": 8.5, "heave": 0.01, "wobble": 6.0, "bend_most": 1.3,
     "tail": {"share": [0.6, 1], "at": [1.6, 3.0], "hz": 1, "amp": 1.0, "rest": 0.6, "with_side": 1},
     "side": {"way": "row", "hz": [2.1, 0.5, 3.6], "deg": 74, "rest": 16, "both": 0, "steer": 20, "brake": 20}}},
   "lutjanus_kasmira": {
@@ -36,19 +36,19 @@
     "beat": {"w": 4, "s": [0.9, 1.25], "v": [1.5, 1.9], "turn": [0, 15], "then": "glide"},
     "glide": {"w": 0, "s": [2.0, 3.2], "v": [0.12, 0.25], "turn": [10, 45]},
     "hang": {"w": 1.6, "s": [1.6, 2.6], "v": [-0.05, 0.08], "turn": [0, 15], "pitch": [2, 7]}}},
-   "body": {"head": 4.5, "turn_max": 1.7, "speed": 5, "bank": 0.18, "bank_cap": 0.35, "bend": 1.0, "sway": 0.8,
+   "body": {"head": 4.5, "turn_max": 1.7, "speed": 5, "bank": 0.18, "bank_cap": 0.35, "bend": 0.8, "bend_most": 1.0, "front": 0.8, "sway": 0.8,
     "tail": {"share": [1, 1], "at": [0, 1], "hz": 0.72, "amp": 1.1, "rest": 0.16, "rest_hz": 0.4},
     "side": {"way": "row", "hz": [1.1, 0, 1.1], "deg": 48, "rest": 24, "both": 0, "until": [1.0, 1.5], "steer": 22, "brake": 34}}},
   "abudefduf_vaigiensis": {
    "is": "yo-yos on one spot in open water: shoots up nose high at a speck, falls back down the same way on wide rowing fins, hangs, up again; then a dash and a dead stop",
    "goes": {"rate": 240, "up": 0.16, "down": 0.22, "noise": 0.2, "acts": {
-    "jab": {"w": 6, "s": [0.36, 0.5], "v": [2.1, 2.8], "turn": [0, 16], "pitch": [36, 54], "then": "back", "nip": 1},
-    "back": {"w": 0, "s": [0.9, 1.3], "v": [-0.95, -0.65], "turn": [0, 12], "pitch": [30, 44], "then": "hover"},
+    "jab": {"w": 6, "s": [0.36, 0.5], "v": [2.1, 2.8], "turn": [0, 16], "pitch": [28, 42], "then": "back", "nip": 1},
+    "back": {"w": 0, "s": [0.9, 1.3], "v": [-0.95, -0.65], "turn": [0, 12], "pitch": [18, 30], "then": "hover"},
     "hover": {"w": 0, "s": [0.3, 0.7], "v": [0.0, 0.08], "turn": [0, 30], "pitch": [4, 14]},
     "dash": {"w": 1.2, "s": [0.35, 0.5], "v": [2.4, 3.0], "turn": [20, 50], "then": "stop"},
     "stop": {"w": 0, "s": [0.4, 0.6], "v": [-0.2, -0.05], "turn": [0, 8], "pitch": [8, 16], "then": "hover"}}},
    "body": {"head": 9, "turn_max": 4.2, "speed": 11, "bank": 0.06, "bank_cap": 0.3, "bend": 0.9, "sway": 0.8, "bend_most": 1.2,
-    "tail": {"share": [0.1, 1], "at": [1.6, 2.6], "hz": 1.25, "amp": 1.0, "rest": 0.12, "rest_hz": 0.6, "most": 1.2},
+    "tail": {"share": [0.1, 1], "at": [1.6, 2.6], "hz": 1.25, "amp": 1.0, "rest": 0.2, "rest_hz": 0.6, "most": 1.2},
     "side": {"way": "row", "hz": [2.4, 0.6, 4.2], "deg": 64, "rest": 24, "both": 1, "steer": 12, "brake": 62}}},
   "acanthurus_triostegus": {
    "is": "steady even wing beats on a level course, then tips down on its nose to graze, rocking, and flies on",
@@ -124,7 +124,7 @@
     "sway": {"w": 5, "s": [2.6, 4.0], "v": [0.55, 0.8], "turn": [10, 45]},
     "drift": {"w": 2.5, "s": [2.0, 3.2], "v": [0.12, 0.25], "turn": [20, 60], "roll": [10, 22]},
     "hang": {"w": 1.6, "s": [1.8, 3.0], "v": [-0.05, 0.05], "turn": [0, 30], "roll": [6, 16], "pitch": [-10, -3]}}},
-   "body": {"head": 3.0, "turn_max": 1.2, "speed": 3, "bank": 0.35, "bank_cap": 0.45, "bend": 1.0, "front": 0.4, "sway": 0.8, "stiff": 0.9,
+   "body": {"head": 3.0, "turn_max": 1.2, "speed": 3, "bank": 0.35, "bank_cap": 0.45, "bend": 1.0, "front": 0.4, "sway": 0.8, "waddle": 3.0, "wobble": 5.0, "stiff": 0.9,
     "tail": {"share": [1, 1], "at": [0, 1], "hz": 0.55, "amp": 1.1, "rest": 0.14, "rest_hz": 0.35},
     "side": {"way": "row", "hz": [0.9, 0, 0.9], "deg": 38, "rest": 20, "both": 0, "until": [1.2, 2.0], "steer": 16, "brake": 20}}},
   "chaetodon_auriga": {
@@ -135,7 +135,7 @@
     "pivot": {"w": 1.8, "s": [0.6, 0.9], "v": [0.0, 0.1], "turn": [50, 100]},
     "pick": {"w": 4.5, "s": [1.0, 1.6], "v": [0.0, 0.1], "turn": [0, 20], "pitch": [-56, -40], "roll": [24, 42], "near": 6, "nip": 2, "then": "back", "ground": 0.08},
     "back": {"w": 0, "s": [0.4, 0.6], "v": [-0.7, -0.45], "turn": [0, 30]}}},
-   "body": {"head": 7.5, "turn_max": 3.4, "speed": 9, "bank": 0.08, "bank_cap": 0.3, "bend": 0.7, "sway": 0.5, "stiff": 0.6, "nod": 2.0, "heave": 0.008, "bend_most": 1.1,
+   "body": {"head": 7.5, "turn_max": 3.4, "speed": 9, "bank": 0.08, "bank_cap": 0.3, "bend": 0.95, "sway": 0.5, "stiff": 0.6, "nod": 2.0, "heave": 0.008, "bend_most": 1.1,
     "tail": {"share": [0.15, 1], "at": [1.8, 3.0], "hz": 1.15, "amp": 0.9, "rest": 0.14, "rest_hz": 0.7, "most": 1.1},
     "side": {"way": "row", "hz": [3.4, 0.9, 5.6], "deg": 48, "rest": 14, "both": 1, "until": [2.2, 3.2], "steer": 12, "brake": 40}}},
   "siganus_vulpinus": {

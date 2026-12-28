@@ -160,7 +160,7 @@ var sits := PackedFloat32Array()       # 1 = fish i sits: its fins hold it up, i
 var seat_up := PackedVector3Array()    # ... and which way is up from its seat: it lies along it
 var rolls := PackedFloat32Array()      # rad: how far fish i lies over because it wants to (a batfish that rubs its side on wood), its back toward its left when over 0; empty = nobody (blockout/blockout_round.gd)
 var look_yaw_off := PackedFloat64Array()  # drawn heading offset about up (rad), each fish's own
-var _k_bank_fast := 0.0; var _k_head := 0.0; var _k_yaw := 0.0; var _k_v := 0.0; var _k_bank := 0.0; var _k_bc_up := 0.0; var _k_bc_down := 0.0
+var _k_bank_fast := 0.0; var _k_nose := 0.0; var _k_head := 0.0; var _k_yaw := 0.0; var _k_v := 0.0; var _k_bank := 0.0; var _k_bc_up := 0.0; var _k_bc_down := 0.0
 var _cap := 2.5
 var _u_min := 0.0; var _f_umin := 1.0; var _amp_flat := true
 var _beat_tab_u := PackedFloat64Array(); var _beat_tab_f := PackedFloat64Array()
@@ -489,8 +489,12 @@ func _watch(alpha: float) -> void:
 ## What each fish looks like this frame and where it stands is worked out apart from the drawing, CHUNK fish at a time on the processor's other cores
 ## (24 Dec 2026: it was a loop on the main thread, 5 to 7 of the Mac's 38 ms in the key view). _pose only touches fish i's own places in the arrays, so the
 ## answer is the same whoever works it out, and in what order.
-const STROKES_PX := 48.0      # px: a fish shorter on screen than this is not swung by its strokes (under 2 px at its nose)
-const FINS_PX := 90.0         # px: ... nor are its side fins and rays posed (they are some 15 px long there)
+# Which fish are drawn with all their fins' own strokes, and swung by them (fish/gait.gd): those whose face is drawn (level 0), and of the rest the FINE_MOST largest on screen, of all schools together, if
+# they are at least FINE_PX long. The others keep their own tail, turns and ways. The limit follows how many there were in the last frame; a fish passes from one to the other over FINE_S.
+const FINE_PX := 90.0          # DEFAULT (px on screen): its side fins are some 15 px long there
+const FINE_MOST := 60          # speed thread, 28 Dec
+const FINE_S := 0.4            # DEFAULT (s)
+static var _fine_frame := -1; static var _fine_n := 0; static var _fine_px := FINE_PX
 const CHUNK := 40                       # DEFAULT: fish a task takes; a school smaller than two of these stays on the main thread
 var _want := PackedInt32Array()         # the level each fish asks for this frame, -1 = out of the view
 var _size := PackedFloat32Array()       # its length, m ...
@@ -522,7 +526,7 @@ func _pose(chunk: int) -> void:
 		if lod == 2 and _at_cam: lod = pick_far(px, _shown[i], FAR_PX)
 		_want[i] = lod; _size[i] = r; _px[i] = px
 		var at := fish_basis(drawn_heading(i), _bank[i])
-		if _strokes and px > STROKES_PX: var sw: Vector4 = gait.thrown(i); at = at * Basis.from_euler(Vector3(sw.z, sw.x, sw.y)); pos += at.y * sw.w * r      # (its strokes carry the whole fish)
+		if _strokes and gait.show[i] > 0.0: var sw: Vector4 = gait.thrown(i); at = at * Basis.from_euler(Vector3(sw.z, sw.x, sw.y)); pos += at.y * sw.w * r      # (its strokes carry the whole fish)
 		_xf[i] = Transform3D(at.scaled(Vector3(r, r, r)), pos)
 		_cd[i] = Color(_swim_ph[i], look_u[i], look_bend[i] * _bend_front, look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
 
@@ -561,6 +565,8 @@ func _draw(alpha: float) -> void:
 	_at_kpx = 1e9; _at_alpha = alpha; _at_cam = cam != null; _at_eye = cam.global_position if cam else home; _at_planes.assign(cam.get_frustum() if cam else [])
 	if cam and vp and cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		_at_kpx = vp.get_visible_rect().size.y * vp.scaling_3d_scale / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
+	if gait != null and Engine.get_process_frames() != _fine_frame:      # (the first school of a frame)
+		_fine_frame = Engine.get_process_frames(); _fine_px = minf(_fine_px * 1.06, 20.0 * FINE_PX) if _fine_n > FINE_MOST else (maxf(_fine_px * 0.97, FINE_PX) if _fine_n < 0.8 * FINE_MOST else _fine_px); _fine_n = 0
 	_pose_all(n, func() -> void: if head != null: head.advance(0.0 if paused else dt, _d_s))
 	var own: Array = [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else null, _far[0], _far[1]]; var mms: Array[MultiMesh] = []
 	for m in own: mms.append(m.multimesh if m else null)
@@ -572,6 +578,7 @@ func _draw(alpha: float) -> void:
 	var sm: MultiMesh = _shadow.multimesh if _shadow != null else null
 	for i in n:
 		var lod := _want[i]; var was := _shown[i]
+		if gait != null and lod >= 0 and (_px[i] >= _fine_px or _sharp[i] == 2): _fine_n += 1
 		if was != lod:
 			if was >= 0: _place[was].leave(i, mms[was])
 			_shown[i] = lod
@@ -588,7 +595,7 @@ func _draw(alpha: float) -> void:
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
 		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i)), head.corner(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
-		if acts or (gait != null and head != null and lod == 1 and px > FINS_PX): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front, head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
+		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front, head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX:
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
@@ -650,7 +657,7 @@ func _swim_setup() -> void:
 ## Per-frame easing constants (frame-rate independent), computed once a frame rather than once a fish.
 func _frame_consts(dt: float) -> void:
 	_look_t += dt; if gait != null: gait.tick(dt)
-	_k_head = 1.0 - exp(-(gait.head if gait != null else 5.2) * dt); _k_yaw = 1.0 - exp(-maxf(6.5, 1.2 * gait.head if gait != null else 0.0) * dt); _k_v = 1.0 - exp(-(gait.speed if gait != null else 3.0) * dt); _k_bank = 1.0 - exp(-5.5 * dt); _k_bank_fast = 1.0 - exp(-14.0 * dt)
+	_k_head = 1.0 - exp(-(gait.head if gait != null else 5.2) * dt); _k_yaw = 1.0 - exp(-maxf(6.5, 1.2 * gait.head if gait != null else 0.0) * dt); _k_v = 1.0 - exp(-(gait.speed if gait != null else 3.0) * dt); _k_bank = 1.0 - exp(-5.5 * dt); _k_bank_fast = 1.0 - exp(-14.0 * dt); _k_nose = _k_bank_fast
 	_k_bc_up = 1.0 - exp(-dt / 0.1); _k_bc_down = 1.0 - exp(-dt / 0.15)
 
 func _vary_setup(n: int) -> void:
@@ -725,7 +732,7 @@ func _look(i: int, alpha: float, seen := true) -> void:
 		free = 1.0 - sits[i]; curl *= free; lean *= free; look_yaw_off[i] *= free; look_pitch_off[i] *= free; var b := fish_basis(f, 0.0); roll = sits[i] * atan2(-seat_up[i].dot(b.z), seat_up[i].dot(b.y))
 	var over: float = rolls[i] if i < rolls.size() else 0.0
 	if over != 0.0: var own := 1.0 - minf(absf(over) * 4.0, 1.0); lean *= own; look_yaw_off[i] *= own; look_pitch_off[i] *= own; roll += over
-	if i < _d_nose.size(): look_nose[i] += (_d_nose[i] - look_nose[i]) * (1.0 - exp(-14.0 * dt))
+	if i < _d_nose.size(): look_nose[i] += (_d_nose[i] - look_nose[i]) * _k_nose
 	# bank into the turn: Thalassa roll = 0.22 x yaw rate, cap 0.40 rad, eased at 5.5/s
 	# silver flash (schoollab v32, Gary 1 Nov "ripples of light that run across the school when it's alarmed"): a
 	# startled or agitated fish rolls up to 60 deg toward its turn and back as the startle fades, so the alarm wave runs
@@ -735,7 +742,11 @@ func _look(i: int, alpha: float, seen := true) -> void:
 	_bank[i] += (clampf(yaw * _bank_k * bank_gain, -_bank_most, _bank_most) * free + lean + flash + roll - _bank[i]) * kb
 	look_bend[i] = clampf(-yaw / maxf(vv, _slow_bend) * free * _bend_k + curl, -_most_bend, _most_bend); look_rear[i] = HeadMotion.trail(look_rear[i], look_bend[i], vv, dt)
 	if gait != null and not seen: pass
+	elif gait != null and gait.show[i] == 0.0 and _sharp[i] != 2 and _px[i] < _fine_px:
+		var q: Vector3 = gait.far(i, dt, vv, gain, _p_rate[i], st)
+		_swim_ph[i] = fmod(_swim_ph[i] + q.x, TAU); look_u[i] = q.y; look_amp[i] = q.z * _p_amp[i]
 	elif gait != null:
+		gait.show[i] = move_toward(gait.show[i], 1.0 if _sharp[i] == 2 or _px[i] >= _fine_px else 0.0, dt / FINE_S)
 		var q: Vector3 = gait.move(i, dt, vv, gain, _p_rate[i], st, look_nose[i] if i < look_nose.size() else 0.0)
 		_swim_ph[i] = fmod(_swim_ph[i] + q.x, TAU); look_u[i] = q.y; look_amp[i] = q.z * _p_amp[i]
 	elif not asset.is_empty():
