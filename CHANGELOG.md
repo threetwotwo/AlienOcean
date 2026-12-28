@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The clouds are calm: few big round shapes on flat feet (28 Dec, clouds thread)
+- What you will see: in every sky mood fewer and larger clouds, crisp on top and soft at the foot, lit from one side with a violet shade. The golden hour's high sheet is one light patch, the horizon has no rows of crumbs, the rain front is one shape without loose specks, and the night cloud has no white line all round. The storm is as it was. Nothing switches a mood on yet.
+- HOW: `tools/sky/grow_clouds.py`: a lead swell off the middle, others stepping down to both sides, small heads only on what still climbs. `look/sky_map.glsl`: skin detail on the crown only, an edge so many metres wide (it was a share of the cloud, so large clouds were blurred), the far rim of a front and of a high sheet keeps only its large curves. `world_dress/sky/moods.json`: fewer field clouds, turns of the near ones.
+
 ## A fish's eye under a roof of rock no longer mirrors open water (28 Dec, faces thread; found on the caves' and the fish maker's pictures)
 - What you will see: in a cave, or under a deep ledge, the white glint on a fish's eye is a faint one. On black fish it hung in the dark as a pale smudge. In the open nothing changes.
 - HOW: `creature_school.gdshader` EYE_ROOFED (0.25, an estimate): the glint is the bright round of the surface, so it follows how much of the surface stands over the fish (`creature_share` upward and `water_roof`, over the same range as IN_OPEN). No fish needs a new build.
