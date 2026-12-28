@@ -393,7 +393,7 @@ AO_GIRL_HIPS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --scrip
 # the jets on her backpack in her swimming (27 Dec 2026): strokes into jets and back, the button half down, from a hover; planted fault: the way before, a bigger kick
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd > "$OUT/girl_jets.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_jets.txt"
 AO_GIRL_JETS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd >/dev/null 2>&1 && { echo "GIRL JETS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL JETS planted fault caught"
-# at the Mac's own uneven pictures, in real time (no --fixed-fps): her and Atlas
+# at uneven pictures of 16 to 38 ms, in real time (no --fixed-fps): her and Atlas
 AO_GIRL_BODY=girl "$G" --headless --path . --script res://tests/test_mac_frames.gd > "$OUT/mac_frames.txt" 2>&1 || rc=1; grep -E "FAIL|PASS|SCRIPT ERROR" "$OUT/mac_frames.txt"
 AO_GIRL_BODY=girl "$G" --headless --path . --script res://tests/test_mac_frames.gd -- --fault >/dev/null 2>&1 && { echo "MAC FRAMES PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "MAC FRAMES planted fault caught"
 "$G" --headless --path . --script res://tests/test_atlas_drawn.gd > "$OUT/atlas_drawn.txt" 2>&1 || rc=1; grep -E "FAIL|PASS|SCRIPT ERROR" "$OUT/atlas_drawn.txt"

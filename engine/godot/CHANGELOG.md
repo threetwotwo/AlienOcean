@@ -1,12 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (28 Dec 2026, girl's motion and Atlas threads): no snapping at the Mac's uneven pictures
+## 0.6.0-dev (28 Dec 2026, girl's motion and Atlas threads): no snapping below 60 pictures a second
 - What you will see: on the Mac her limbs, hair, jacket and pack no longer snap or tremble, and Atlas's ears, eye and hands no longer shake against his body (Gary: "during mac runs i still see snapping jittering", "the girl.", "sometimes atlas too").
-- Why no test saw it: every test draws one step of the game to a picture. The Mac draws 25 to 35 uneven pictures a second, so a picture brings one step, the next two or three.
-- Root (she): `girl_model.gd` is posed in every step but counted by the picture's time. The part that takes a limb's jumps (`calm_limbs.gd`; its limit grows with the square of the time) let jumps through in the first step of every long picture; suit room, cloth, pack and hair were pushed by a time she had not moved in. The same swim ended up to 11 cm apart at the Mac's times and at 60 a second; now 0.0 mm.
+- Why no test saw it: every test draws one step of the game to a picture. The Mac draws about 30 pictures a second, so a picture brings one step or two; that is enough, however even they come (the same at an even 30, 33 and 36 ms).
+- Root (she): `girl_model.gd` is posed in every step but counted by the picture's time. The part that takes a limb's jumps (`calm_limbs.gd`; its limit grows with the square of the time) let jumps through in the first step of every picture; suit room, cloth, pack and hair were pushed by a time she had not moved in. The same swim ended up to 11 cm apart at 30 pictures a second and at 60; now 0.0 mm.
 - Root (what a shader is told): her jacket's cloth and her eyes went by whole steps over a body drawn between steps, 3 to 6 mm. `view_smoother.gd` 0.2.0 asks every part with `keep_step()` and `draw_between(f)`.
 - Root (Atlas): only his place was drawn between steps; now ears, eye, lids and hands too (`atlas.gd`).
-- Tests: `tests/test_mac_frames.gd` U1 to U4 and `tests/test_atlas_drawn.gd` run in real time at the Mac's own frame times of 28 Dec (`tests/mac_frame_times.json`).
+- Tests: `tests/test_mac_frames.gd` U1 to U4 and `tests/test_atlas_drawn.gd` run in real time at uneven pictures of 16 to 38 ms (`tests/mac_frame_times.json`), a harder case than the Mac: its ride was timed at the wrong moment and showed more unevenness than the game has.
 
 ## 0.6.0-dev (28 Dec 2026, film light thread): cool blue moonlight
 - What you will see: moonlight is a calm blue, in the sky, on the sea and under water. The moon's path on the waves is made of soft blue strokes where hard white flakes were, and from below the dotted white lines round the patches of sky are gone but for a faint pale edge.
