@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, speed thread): the fish's skins are not handed over anew in every picture
+- What you will see: nothing new. Less work for the processor in every picture where there are fish; not timed on the Mac.
+- Cause: since 24 Dec `world_root.gd` named the picture of the rocks' shade (`god_rock_tex`) again in every frame, though it is always the same one. Whoever names a global picture has Godot make every material that reads it ready anew: 75 fish skins a picture in the calm garden. Now it is named when it changes.
+- `tools/perf_runner/handover_count`: counts 44 pictures (it stopped at 26 and missed the fullest, number 29; found by the canyon wall's thread), says how many sets of each size a picture had, and HC4 = at rest hardly anything is handed over.
+- `place_time.gd` 0.5.1: rows for the haze without Atlas's shafts and for the anemones that stand still.
+
 ## 0.6.0-dev (28 Dec 2026, speed thread): haze, corals far off and anemones carry only the work they show
 - What you will see: nothing new, the picture is the same. The garden should run faster; not timed on the Mac yet.
 - THE HAZE covers the whole screen. Since 26 Dec its program, and the sea's seen from below, also held the light shafts as Atlas's small picture sums them from his own place, though his picture is seldom open. Now there are two programs, and the long one is worn only while he looks (adapters/godot/own_shafts.gd). On an M1: haze 7,616 to 4,299 instructions, sea from below 10,219 to 8,267 (tools/m1_weight). Test: test_sea_programs.gd SP3.
