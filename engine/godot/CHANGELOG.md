@@ -6,6 +6,11 @@
 - look/roof_air.gdshader 0.2.0: root = its brightness had been set on a film in which the rock threw no shade (PR 835). Now the picture's own soft colours that way, the water's glow and the sunbeams in it, no gain of 2.2; broad ripples, small pools almost still, a rim that shines on one side only.
 - In a dark place a bubble is lit by place_lit to the power .65: it mirrors the bright mouth as well as the wall beside it.
 - tools/bubble_girl.gd DIVE=1 LEAP=1: she leaps and dives; its sea level and splash are now the game's.
+## 0.6.0-dev (28 Dec 2026, ecosystem thread): a pair of Moorish idols in the calm garden
+- `core/m35_lives/couple.gd` 0.1.0: two fish that take turns along a rock face, hang out before the open water, let a calm visitor watch and hide from a rush. A mind of `blockout/blockout_dwell.gd` ("couple"), one more record under "dwell" in `sandboxes/calm_garden/profile.json`.
+- Places: `world_dress/calm_garden_idols.json`, found by `tools/blockout/couple_place.gd` on the drawn skin and from the player's own camera. Run it again when corals or stones on that shoulder move (its head says how).
+- About .07 ms a tick. Tests: `tests/run_grey_idols.sh` (in run_all), numbers in `sandboxes/grey_idols/PASS.md`.
+
 ## 0.6.0-dev (27 Dec 2026, bubbles thread): her air under cave roofs
 - What you will see: under a roof her bubbles no longer stick where they hit and wink out. They slip along the rock, up the slope, and gather in the high places as level silver pools with a liquid edge, rings running over them as more comes in; full pools spill over their lip and go on; at the open end of a roof the air climbs on to the surface. In a cave her breath is silver in the sunbeams; it was black specks.
 - How: RoofAir (adapters/godot/roof_air.gd 0.1.0) looks at the rock every 22 cm of a bubble's way (one or two rays) and lets the shader glide it between (Bubbles.slide, kind 1.25); speeds by Dubois 2016. A pool is one flat sheet at its own level, its outline felt with 32 rays and rounded as the water's skin rounds it; two that meet become one (look/roof_air.gdshader). At most 10 pools, gone within minutes.

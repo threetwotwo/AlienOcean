@@ -415,6 +415,8 @@ echo "== Crab and shrimps: their steps, and those that live in a level (half a m
 OUT="$OUT" bash tests/run_shells.sh || rc=1
 echo "== The harlequin pair under the leaning trees: its day, a calm and a rushing visitor (a minute)"
 bash tests/run_tree_shrimps.sh > "$OUT/tree_shrimps.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/tree_shrimps.txt"
+echo "== The Moorish idol pair in the calm garden: its day, a calm and a rushing visitor (two minutes)"
+bash tests/run_grey_idols.sh > "$OUT/grey_idols.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/grey_idols.txt"
 echo "== Quit without crashing (lambda lint here; the real quit needs a window: GODOT=... tests/run_quit.sh)"
 GODOT= bash tests/run_quit.sh || rc=1
 if [ -n "${HUNG:-}" ] && [ -s "$HUNG" ]; then echo "FAIL hung tests (each stopped after ${AO_TEST_TIMEOUT:-1500} s):"; sed 's/^/  /' "$HUNG" | sort -u; rc=1; fi

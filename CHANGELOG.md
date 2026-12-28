@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A pair of Moorish idols lives in the calm garden (28 Dec, ecosystem thread; Gary's card "Yes, put them in")
+- What you will see: on the sunny right shoulder of the lilac hill two Moorish idols pick in seven cracks, turn about, and between two of them hang in the open water beside the hill, tall fins against the blue. Come softly and one crosses before you while its mate waits behind it; rush, and both go round behind the hill and come back when you are gone.
+- How it is built and measured: `engine/godot/CHANGELOG.md`. Their coat is the one in the game today; the next one is still being painted.
+
 ## The First Cave's films show the roof's shade again (28 Dec, god rays thread; Gary on the film of her air under the roof: "God rays. I thought that was fixed?")
 - What you will see: nothing new in the game, it always had this right. In films of the cave the roof is dark and clean, thin rays stand only under its openings; films of 25 to 27 Dec had white beams in front of the roof and turquoise light all over.
 - CAUSE: to save time the cave's film tool hides what is over 30 m from the bed, and with it hid the surface that `rock_shade.gd` draws its picture with (60 m up the beam). That picture stayed empty, so no rock cut the beams. Now it leaves the helpers' own passes alone (`tests/test_cave_noon.gd` `_only_the_cave`).
