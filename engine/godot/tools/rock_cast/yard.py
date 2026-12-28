@@ -1,4 +1,4 @@
-"""yard.py 0.1.0 (rock cast): a yard of clay stones in a second, without the game: many instances of a few meshes, one sun, soft sky, sand. For lineups and for the
+"""yard.py 0.2.0 (rock cast): a yard of clay stones in a second, without the game: many instances of a few meshes, one sun, soft sky, sand. For lineups and for the
 measure of how alike two stones look. Meshes: (V, N, A, T) = points, normals, openness 0..1, triangles. Z up, metres."""
 import math
 import numpy as np
@@ -55,7 +55,7 @@ def view(eye, to, fov, W, H):
 
 
 def draw(meshes, inst, eye, to, fov=50, W=960, H=540, sand=0.0, sun=(-0.55, -0.35, 0.76), haze=0.03, ground=True, sky=(0.20, 0.42, 0.55), cols=None, ids=False, ss=2):
-    """inst: (mesh, 3x3 matrix with scale, place). -> uint8 picture (and the picture's instance numbers)."""
+    """inst: (mesh, 3x3 matrix with scale, place). -> uint8 picture (and with ids the picture's instance numbers, with 'depth' how far each point is too)."""
     W0, H0 = W, H; W, H = W * ss, H * ss; eye = np.asarray(eye, float); R, f = view(eye, to, fov, W, H); sun = np.array(sun, float); sun /= np.linalg.norm(sun)
     VV, NN, AA, TT, TI = [], [], [], [], []; o = 0
     for q, (m, M, p) in enumerate(inst):
@@ -68,7 +68,7 @@ def draw(meshes, inst, eye, to, fov=50, W=960, H=540, sand=0.0, sun=(-0.55, -0.3
     if not ids: return im
     if ground:      # what the sand hides
         yy, xx = np.mgrid[0:H, 0:W]; dz = R[0, 2] * (xx - W / 2) / f - R[1, 2] * (yy - H / 2) / f + R[2, 2]; I = np.where((dz < -1e-4) & (Z > (sand - eye[2]) / np.minimum(dz, -1e-4)), -1, I)
-    return im, np.where(I >= 0, TI[np.maximum(I, 0)], -1)[::ss, ::ss]
+    n = np.where(I >= 0, TI[np.maximum(I, 0)], -1)[::ss, ::ss]; return (im, n, Z[::ss, ::ss]) if ids == 'depth' else (im, n)
 
 
 def mesh_from(g, tris=24000):

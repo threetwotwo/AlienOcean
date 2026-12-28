@@ -2,11 +2,15 @@
 ##   calm     swims slowly up to each home, hangs still before it and looks       rushed   goes at each at full speed
 ## Run: godot --headless --fixed-fps 10 --path . --script res://tests/test_tree_homes.gd -- --who calm|rushed --secs 200 [--out x.json]
 extends "res://tests/test_grey_garden.gd"
-const HOMES := {      # where she stops, level metres; how near she is meant to be to see it
+var HOMES := {      # where she stops, level metres; how near she is meant to be to see it
 	"roots": [[[41.0, 6.5, -18.4], [34.0, 8.2, -19.4], [31.7, 7.1, -20.2]], 1.9]}      # (27 Dec: today's trees stay, so one home at the violet roots; the hawkfish, the squirrelfish, the sergeant major and the clownfish wait for places of their own)
-const WHO := {"shrimps": "roots"}
+var WHO := {"shrimps": "roots"}
 var seen_s := {}; var contact := {}; var looks := {}; var fear := {}; var near_ := {}; var nearest := {}; var biggest := {}; var log_ := []; var _ball := PhysicsShapeQueryParameters3D.new()
-func _record() -> String: return "res://sandboxes/grey_tree_homes/profile.json"
+func _record() -> String: return "res://sandboxes/grey_tree_homes/%s.json" % ("batfish" if _bats() else "profile")
+func _bats() -> bool: return "--batfish" in OS.get_cmdline_user_args()      # the round of the batfish instead: she waits beside their gate
+func _initialize() -> void:
+	if _bats(): HOMES = {"round": [[[41.0, 6.5, -18.4], [36.8, 6.3, -19.8]], 2.0]}; WHO = {"batfish": "round"}
+	super._initialize()
 func _p3(q: Array) -> Vector3: return w(q[0], q[1], q[2])
 func _plug(what: String):
 	for n in g.level.plugs.filter(func(q): return is_instance_valid(q)):
@@ -22,7 +26,7 @@ func _calm() -> Array:
 	for h in HOMES:
 		l.append(["mark", h])
 		for q in HOMES[h][0]: l.append(["go", _p3(q), 0.3 if q == HOMES[h][0][-1] else 0.35, 0.6 if q == HOMES[h][0][-1] else 1.5])
-		l.append(["look_home", h, 32.0]); l.append(["mark", h + " done"])
+		l.append(["look_home", h, 32.0 if h != "round" else 90.0]); l.append(["mark", h + " done"])
 	l.append(["end"]); return l
 func _rushed() -> Array:
 	var l := []
