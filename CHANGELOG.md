@@ -10,6 +10,22 @@ day the milestone was reached.
 - WHY the line: the sheet with her suit's paint was empty a few dots beyond each piece, and its smaller copies mixed that in (`suit_fine/make.py`).
 - The collar: `suit_fine/shoulder.py` sits(); her hair lies on the new slope (`girl_model.gd` _solids). A corner of one boot without a normal has one now.
 
+## The coral trees stand on a bed of layered rock (28 Dec, coral trees thread; Gary: "Can the ground beneath the corral trees be more layered, since corral only grows on rocks", "grandmother sits on the largest rock. Unify its roots to the rock bed"; in the game on his yes, 28 Dec 19:46 Bangkok)
+- What you will see: long quiet beds of brown rock where the trees stood on bare sand. The Grandmother sits on the largest; her roots run over the steps and down the edges into the stone. The sand lies lower, a path of it leads to her door. Faint olive moss in the worn joints. Her skin has a touch more texture: soft swellings and finer ribs, no bark.
+- WHY there: hard ground to hold, food on the current from the north (the drifting specks now show it, the sea fans stand across it), sand kept away below her.
+- HOW: the trees stayed and the sand went down, up to 3.6 m, so that no animal's home on the wood moved. The roots are measured off the carved stone's own mesh. Way back and steps: `engine/godot/sandboxes/coral_trees/README.md`.
+- Moved with the ground: the harlequin pair, the crab, the cleaner, the two rocks by the gate, the young tree (it now stands on a low rock).
+- assets/world/giants_r7 and coral_trees_bed_r4 supersede giants_r2, giants_r3 and coral_trees_rocks_r7 (kept in the store).
+- Rough: the sand is strong green at night, as before. Not checked: speed on the Mac; on arriving there are 11 % more draw calls and 19 % more triangles.
+
+## The calm garden's low rocks lie in the sand (28 Dec, garden picture thread; Gary: "Maintain this manifesto and use it to make improvements starting with the high impact ones"; Gary's card "Put the low rocks that lie in the sand in the game?": "Yes, put them in")
+- What you will see: at her start and along the garden's low beds the sand runs up over the rock's edge and into it without a line, high on the side the water goes to, bare on the other. Before, each bed stood on the sand with a bare step and a hard line all round, like a display. Four tall sea fans that stood straight through another coral's plate have a place of their own on rock; the one at the pink table is a low lavender fan now.
+- WHY: the sand kept 40 cm away from every coral, and a bed's edge is where the corals stand. The garden never got the file that lets sand run up over a rock's foot. And the sand on its rocks was half as bright as the sand beside them: the ground had been made sunnier three times, that colour never followed.
+- HOW: `tools/rock_cast/sand_bank.py` 0.9.0 (a lee and a scoured side, `"lee"`; a hand of rock stays under each coral's foot), `"veil": 0` on the stones of `sandboxes/calm_garden/scene.json`, `"stones": {"sand", "sand_shade"}` in its profile. `tools/blockout/through.py` (new) finds a coral that stands through another one's plate.
+- Checked: the step you see from her start went from 24 cm to 14; 2,130 corals, none on sand. Eight blind judges, 24 comparisons: the new ground wins all; "one ground" 5.3 of 10 against 3.0 (my bar of 7 is not reached).
+- Still open: the slabs' own straight edges show where no sand lies (rock thread). Not timed on the Mac.
+
+
 ## Her shoulders and upper arms hold their shape; softer light on her hair (28 Dec, girl's look thread; Gary: "Make her do some poses with arms flailing about , elbows bent to see what needs fixing", "the shoulder bicep area seems off"; his cards: "Yes, but without the ring", "Yes, put it in")
 - What you will see: a raised, turned or bent arm keeps a round, padded shoulder; nothing is wrung thin or caves in. Her sleeves are widest at the upper arm and a little slimmer towards the wrist. The knitted panel stays under each arm only, and its ribs run calm when she reaches. Her straps lie beside the collar, no longer through it. The two loose belt ends on her pack lie on her jacket. Her hair is the same chunky locks in a softer, a little deeper light.
 - WHY the arms looked off: her whole arm turned in one joint. When it turned about itself the sleeve was wrung like a cloth, down to a third of its girth. Five hidden bones in each arm share the turn now (`tools/girl_light/suit_fine/arm_bones.py`, `girl_model.gd` _arms); 86 % or more stays in twelve extreme poses.
