@@ -372,6 +372,7 @@ const float EYE_BROW = 0.5;             // DEFAULT: how dark the iris lies in th
 const float EYE_FULL = 0.2;             // DEFAULT: the iris swells out with the eye, by this share of the dome's height. Measured on a living clownfish head-on (iNaturalist 149269077): from the pupil to the eye's own outline
                                         // 0.10 to 0.13 of the eye's width in the picture; here 0.11. (Flat under a dome of 0.52 it was 0.19 to 0.34 = goggles; swollen by 0.62 the pupil touched the outline = 0.04.)
 const float EYE_LOW = 0.35;              // DEFAULT: where the iris leaves a ring of soft clear skin round it, it sits this share of that ring lower: living ones' ring is wider over the iris (eight close photos, 27 Dec)
+const float EYE_ROLL = 0.55;            // DEFAULT: ... and as the eye turns the whole iris goes along in that ring, by this share of its width: a ball that rolls, not a pupil that slides on a fixed disc (28 Dec: on a snapper's wide pupil that alone could not be seen)
 const vec2 EYE_GEL = vec2(0.85, 0.62);  // DEFAULT: that ring in the skin's own colour: this share of it in the brow's shade over the iris, and this under it
 const float EYE_CHAMBER = 0.06;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
 varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish's own coat, individual.gd coat; the light organ's surface has no gaze: x carries how far its light is on)
@@ -817,7 +818,7 @@ void fragment() {
 		ep = vec2(UV.x - 0.5, 0.5 - UV.y) / eye_dome.z; float e2 = min(dot(ep, ep), 1.0);
 		vec2 dt = ep * eye_dome.y; dome_n = normalize(vec3(dt, sqrt(max(1.0 - dot(dt, dt), 0.01)))); vec3 ev = vec3(dot(VIEW, et), dot(VIEW, eb), dot(VIEW, en));
 		vec3 ed = refract(-ev, dome_n, EYE_INDEX); float top = max(eye_cap(sqrt(e2), eye_dome.x), 0.0) + EYE_CHAMBER, down = top / max(-ed.z, 0.12);
-		vec2 at_iris = ep + vec2(0.0, EYE_LOW * (1.0 - eye_socket.a) * eye_ring_on);
+		vec2 at_iris = ep + eye_ring_on * (1.0 - eye_socket.a) * (vec2(0.0, EYE_LOW) - EYE_ROLL * (cl_gaze.xy / max(eye_gaze, 1e-3) - SEAT_REST));
 		if (eye_socket.a < 1.0) {      // the swollen iris is a ball's cap too: where the ray enters that ball, over the rim's plane (exact; stepping towards it went behind the ray at the near rim)
 			float hi = EYE_FULL * eye_dome.x, ball = (eye_socket.a * eye_socket.a + hi * hi) / (2.0 * hi); vec3 o = vec3(at_iris, top - hi + ball); float b = dot(o, ed), q = b * b - dot(o, o) + ball * ball, hit = -b - sqrt(max(q, 0.0));
 			if (q > 0.0 && top + ed.z * hit > 0.0) down = hit; }

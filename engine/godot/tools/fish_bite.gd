@@ -2,7 +2,7 @@
 ## (creature_school_mesh.gd, head_motion.gd, suction.gd), filmed frame by frame.
 ## Run (GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=...): xvfb-run -a godot --path . --fixed-fps 48 --rendering-driver vulkan --script res://tools/fish_bite.gd -- ORDER.json [W H]
 ##   ORDER.json {"out", "id" (a folder of assets/creatures), "view" (a name of VIEWS), "s" (seconds), "acts": "bite=1.0,yawn=3" (bite = a morsel is there and it takes it; any clip of the export; feel.her=1, feel.rival, feel.fright ... = a reason of fish/acting.gd, toward the lens),
-##   "speed" (body lengths a second, 0.25), "slow" (1; 0.5 = half speed), "from" (first second kept), "every" (keep each nth frame), "sand": true (it feeds off the floor), "set": {a shader value: number or list}, "course": it swims a set course of tools/fish_course.gd (turn, dart, hang, life) and the lens goes with it}
+##   "speed" (body lengths a second, 0.25), "slow" (1; 0.5 = half speed), "from" (first second kept), "every" (keep each nth frame), "sand": true (it feeds off the floor), "set": {a shader value: number or list}, "follow": true (the lens stays on its head as it turns), "course": it swims a set course of tools/fish_course.gd (turn, dart, hang, life) and the lens goes with it}
 ##   The world takes minutes to stand, so it stays open and takes the next ORDER.json when that file appears; "quit": true ends it. OUT/done is written when an order is finished.
 ## Out: OUT/f0000.jpg ...
 extends SceneTree
@@ -47,7 +47,7 @@ func _begin() -> void:
 	course = Course.new(o.course, s.swim) if o.has("course") else null
 	t = 0.0; f = 0; eaten = -1.0; settle = 30; went = 0.0; ph = 0.0; dash = 0.0; lag = 0.0; stroke = 1.0; fast = float(o.get("speed", 0.25)); idle = false; print("BITE ORDER ", o)
 
-var went := 0.0; var ph := 0.0; var fast := 0.0; var dash := 0.0; var lag := 0.0; var coil := 0.0; var stroke := 1.0      # how far it swam (lengths), its tail's phase, its speed, what a fright adds, how far the lens trails behind
+var went := 0.0; var ph := 0.0; var fast := 0.0; var dash := 0.0; var lag := 0.0; var eyed := Vector3.INF; var coil := 0.0; var stroke := 1.0      # how far it swam (lengths), its tail's phase, its speed, what a fright adds, how far the lens trails behind
 
 func _swim(dt: float) -> void:      # (as the school does it: a mood slows or drives it, a fright bolts)
 	var sw: Vector3 = hm.mood.swims(0) if hm.mood.feels(0) != "" else Vector3.ONE; dash *= exp(-2.2 * dt)
@@ -96,5 +96,6 @@ func _process(_d: float) -> bool:
 	su.follow(hm, 0, xf, v); su.step(hm, dt); hm.put(0, 0, hm.now(0)); hm.put_gaze(0, 0, hm.gaze(0)); hm.put_light(0, 0, 1.0, 0, hm.pull(0), HeadMotion.seat(hm.stand(0)), hm.corner(0)); hm.put_fins(0, 0, hm.fins(0, fast + dash, ph, course.bend if course != null else 0.0), hm.curl(0)); hm.put_unpaired(0, 0, hm.unpaired_now(0, fast, course.bend if course != null else 0.0)); hm.flush()
 	if crumb.visible: var p: Vector3 = su.drawn(1); crumb.global_position = p if p != Vector3.INF else crumb.get_meta("at"); crumb.visible = eaten < 0.0
 	var e: Array = VIEWS[o.get("view", "side")]; var aim := xf.origin + Vector3((0.5 - e[2] - minf(lag, 0.45)) * bl * (0.0 if course != null else 1.0), (float(o.get("high", 0.0)) - 0.02) * bl, 0)
+	if o.get("follow", false): var to := xf * Vector3(0.5 - e[2], 0.0, 0.0); eyed = to if settle > 0 or eyed == Vector3.INF else eyed.lerp(to, 1.0 - exp(-5.0 * dt)); aim = eyed
 	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(e[1]) * bl); g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (e[0] as Vector3).normalized() * float(e[1]) * float(o.get("wide", 1.0)) * bl, aim, Vector3.UP); g.world_root.apply(cam.global_position.y)
 	return false
