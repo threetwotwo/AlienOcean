@@ -162,13 +162,14 @@ vec4 cumulus(vec3 d, Cloud c, float jit) {
 	float sig = 46.0 * u.body.z * c.kind.w, T = 1.0, t = t0 + 0.012 * jit; vec3 got = vec3(0.0);
 	float lit = 1.0;      // what stands under a front stands in its shade
 	if (u.deck.x > 0.0 && u.deck2.w > 0.0) { vec2 g = cc.xz + u.src[0].xz / max(u.src[0].y, 0.2) * max(u.deck2.x - cc.y - 0.4 * W, 0.0); lit = 1.0 - 0.5 * u.deck.x * front(g, g - u.wind.xy * u.wind.z * u.deck2.x / 800.0 + u.wind.w * 913.0); }
+	float edge = u.body.x * clamp(2200.0 / W, 0.5, 1.0);      // an edge is so many metres wide, not so much of the cloud: a big cloud is as crisp as a small one
 	vec2 lee = R * normalize(u.wind.xy + vec2(1e-4, 0.0));
 	vec3 s[3]; float cs[3];
 	for (int n = 0; n < 3; n++) { s[n] = u.src[n].xyz; cs[n] = dot(d, s[n]); s[n].xz = R * s[n].xz; }
 	for (int i = 0; i < 72 && t < t1 && T > 0.015; i++) {
 		vec3 q = o + v * t; float f = field(q, c, true);
 		// the edge is drawn where warm air pushes up, and lost along the foot and downwind, where the cloud dries out
-		float soft = u.body.x * (0.42 + 2.0 * (1.0 - smoothstep(0.05, 0.30, q.y)) + 1.2 * smoothstep(0.05, 0.42, dot(q.xz - 0.5, lee)));
+		float soft = edge * (0.42 + 1.6 * (1.0 - smoothstep(0.05, 0.26, q.y)) + 0.9 * smoothstep(0.05, 0.42, dot(q.xz - 0.5, lee)));
 		if (f < -soft) { t += max((-f - soft) * 0.75, 0.008); continue; }
 		float dt = 0.012 + 0.02 * (1.0 - T), k = dens(f, soft) * sig, st = exp(-k * dt), up = clamp(q.y / (c.kind.z * 0.8), 0.0, 1.0);
 		vec3 L = vec3(0.0);
@@ -180,7 +181,7 @@ vec4 cumulus(vec3 d, Cloud c, float jit) {
 			// light that has bounced inside the cloud goes far deeper than the straight beam: three stages of it, each softer and rounder
 			float fw = hg(cs[n], 0.72) * 4.0 * PI;
 			float x = exp(-od) * (0.52 + 0.075 * u.light.z * fw) + (exp(-od * 0.22) * (0.25 + 0.012 * u.light.z * fw) + 0.10 * exp(-od * 0.05)) * u.gain.w;
-			L += Lsun[n] / PI * x * 0.92 * u.light.x * lit;
+			L += Lsun[n] / PI * x * 0.98 * u.light.x * lit * mix(0.5, 1.0, smoothstep(-0.55, 0.35, dot(normalize(q - vec3(0.5, 0.3 * c.kind.z, 0.5)), s[n])));      // one side in the light, one in the shade; no rim all round
 		}
 		L *= mix(0.40, 1.0, smoothstep(0.03, 0.26, q.y));      // the foot stands in the shade of all that is above it
 		float deep = exp(-max(f, 0.0) * 9.0);

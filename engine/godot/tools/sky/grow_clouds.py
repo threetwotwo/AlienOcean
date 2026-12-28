@@ -22,7 +22,7 @@ KINDS = {
     "congestus": dict(n=10, spread=.42, r=(.075, .135), top=(.05, .46), lean=.10),
     "fractus":   dict(n=10, spread=.38, r=(.035, .085), top=(.04, .14), narrow=.5, lean=.25),
 }
-BODIES = [("humilis", 13), ("humilis", 19), ("mediocris", 29), ("mediocris", 23), ("mediocris", 5), ("congestus", 4), ("congestus", 24), ("fractus", 4)]
+BODIES = [("humilis", 13), ("humilis", 19), ("mediocris", 29), ("mediocris", 23), ("mediocris", 28), ("congestus", 4), ("congestus", 24), ("fractus", 4)]
 ASPECT = {"humilis": .42, "mediocris": .54, "congestus": .86, "fractus": .36}      # the box's height over its width
 
 
