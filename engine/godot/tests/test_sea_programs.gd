@@ -4,6 +4,7 @@
 ##   SP3 the haze and the sea never sum the light shafts anew for a small picture from another eye (what Atlas sees): that sum stands in the program of her picture too, and was two fifths of the haze's work
 ##   SP4 each of the two has a shorter one for an eye over the deep's water in a place without a light grid (that it draws the same: tests/test_haze_programs.gd HP2)
 ##   SP5 the touched water (SEA_TOUCH) is in the sea's programs only while something touches it, and waking asks for no new program (adapters/godot/sea_touch.gd)
+##   SP6 the open sea's top side draws its finest waves (SEA_AIR), the lagoon's does not carry them, touched or not (SeaSurface.top_program)
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_sea_programs.gd [-- --fault [cold]]
 ##   --fault: the pick held at the first one: SP1 must fail. --fault cold: neither built ahead: SP2 must fail. --fault own: such a sum written in, as from 26 to 28 Dec 2026: SP3 must fail
 extends SceneTree
@@ -38,9 +39,12 @@ func _process(_d: float) -> bool:
 	if wet_at < 0: wet_at = 0; more = _count() - built; quiet = not _wet(); SeaTouch.wear(true); i -= 1; return false      # the last depth once more, with something in the water
 	var woke := _wet(); var asked := _count() - built - more; SeaTouch.wear(false); var ok4 := not SeaTouch.ON or (quiet and woke and not _wet() and asked == 0)
 	print("PASS" if ok4 else "FAIL", " SP5 touched water: left out while it is still %s, there when it is touched %s, programs built for that %d" % [quiet, woke, asked])
+	var calm := "#define SEA_AIR" in sea.top_mat.shader.code; var lagoon := sea.fft.params; sea.fft.set_params(SeaSpectrum.young_storm()); sea._pick_sides(); var open_ := "#define SEA_AIR" in sea.top_mat.shader.code; SeaTouch.wear(true); open_ = open_ and "#define SEA_AIR" in sea.top_mat.shader.code; SeaTouch.wear(false)
+	sea.fft.set_params(lagoon); sea._pick_sides(); var ok6 := not calm and open_ and sea.top_mat.shader == load("res://look/sea_top.gdshader")
+	print("PASS" if ok6 else "FAIL", " SP6 the finest waves from the air: in the lagoon's program %s, in the open sea's %s" % [calm, open_])
 	print("PASS" if bad == 0 else "FAIL", " SP1 the program its mirror needs, at %d of %d depths %s" % [AT.size() - bad, AT.size(), " ".join(note)])
 	print("PASS" if more == 0 else "FAIL", " SP2 %d programs built in the middle of the swim" % more)
 	var ok3 := not _sums() and [wr.under_mat, sea.under_mat, sea.under_map_mat].all(func(m): return "god_sum_view(" in m.shader.code and not " god_sum(" in m.shader.code)
 	print("PASS" if ok3 else "FAIL", " SP3 a small picture from another eye sums no shafts of its own")
 	print("PASS" if dull == 0 else "FAIL", " SP4 over the deep, in a place without a light grid, the short program; from 25 m down the whole one")
-	quit(0 if bad == 0 and more == 0 and ok3 and ok4 and dull == 0 else 1); return true
+	quit(0 if bad == 0 and more == 0 and ok3 and ok4 and ok6 and dull == 0 else 1); return true

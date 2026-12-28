@@ -65,6 +65,7 @@ From the photographs (plans/bubbles_dec27/storm/REAL_STORM.md; Gary, 28 Dec 2026
 - ST15 the open sea near the eye has waves of every length down to a hand (REAL_STORM.md RS6), and of the short ones' energy at most a tenth goes against the wind.
 - ST16 the smoke of a crest has its root on the water while the crest breaks, never in the air; no outline, no round head; it lies lower than it is long.
 - ST17 the white behind a ship begins at her stern, has light and dark in it, and lets pale green through; between it and the outer lanes is clear dark water.
+- ST18 the garden pays for none of it: seen from below, and from above over the lagoon, the sea's programs are as short as before (tools/m1_weight: 6,834 and 5,436 instructions, 12,566 from below with something in the water; tests/test_sea_programs SP6).
 What Gary would notice first here: spray that hangs like cotton or stands in balls; foam in flat patches of one grey, with cut edges; foam that has nothing to do with where a wave broke; a ship that slides instead of riding; a bow that goes through
 a wave and throws nothing; spray that flies against the wind; everything one grey, so that ship, sea and sky run together; waves that all look alike; drops as large as footballs beside the hull.
 

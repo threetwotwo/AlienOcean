@@ -1,4 +1,4 @@
-## Sea surface 0.5.0 (0.5.0, 24 Dec, 60 fps thread: the underside has two programs, one that mirrors the mirror camera's picture and one for the floor map alone, see under_program; 0.4.0, 22 Dec, 60 fps thread: not drawn at all when no ray of the picture can reach it, see out_of_view; 0.3.0, 4 Dec, sea speed thread: only the side the eye can see is drawn when the eye is clear of the
+## Sea surface 0.6.0 (0.6.0, 29 Dec: the open sea's top side has a program of its own, see top_program; 0.5.0, 24 Dec, 60 fps thread: the underside has two programs, one that mirrors the mirror camera's picture and one for the floor map alone, see under_program; 0.4.0, 22 Dec, 60 fps thread: not drawn at all when no ray of the picture can reach it, see out_of_view; 0.3.0, 4 Dec, sea speed thread: only the side the eye can see is drawn when the eye is clear of the
 ## waves, see _pick_sides; 0.2.0, 28 Nov: the underside in the transparent pass, globals()) (adapters/godot; water surface thread, 27 Nov 2026): the drawn sea. One FFT sea (FftSea, the
 ## Unreal lagoon's) and one mesh of nested square rings that the vertex shader re-centres on the camera every frame
 ## (lagoonwater v98 sea_obj / LW_VS_HLSL: ring 0 a 2nq x 2nq grid of 6.25 cm, ring l the annulus between nq/2 and nq
@@ -43,7 +43,7 @@ func _init() -> void:
 	mesh_instance.mesh = ring_mesh(NQ, LEVELS, D0)
 	under_mat = ShaderMaterial.new(); under_mat.shader = under_program(1)
 	under_map_mat = ShaderMaterial.new(); under_map_mat.shader = under_program(2)
-	top_mat = ShaderMaterial.new(); top_mat.shader = load("res://look/sea_top.gdshader")
+	top_mat = ShaderMaterial.new(); top_mat.shader = top_program(false)
 	for m in [under_mat, under_map_mat, top_mat]: SeaTouch.join(m)      # each has a second program, worn while a body breaks the surface
 	if WARM > 0: SeaTouch.wear(true)
 	# after the underwater view's full-screen quad (it copies the opaque screen back when the eye is above the water).
@@ -97,6 +97,7 @@ func _pick_sides() -> void:
 	## crest is hidden by that crest's near face), and the same from deep below. So past the crests by a margin only one
 	## side is drawn; near the surface, where folds and the waterline band show both, both are. Checked before each frame
 	## is drawn (after every script moved the camera), in the order the passes always had (underside, then top side)
+	var airy := fft != null and fft.patch.w > SeaSpectrum.CASCADES[3] * 1.25; if airy != _airy: _airy = airy; if top_mat.shader == SeaTouch.coat(top_program(not airy)): top_mat.shader = SeaTouch.coat(top_program(airy))
 	var want := 0
 	var vp := get_viewport()
 	var cam := vp.get_camera_3d() if vp else null
@@ -136,6 +137,14 @@ static func under_program(from: int, open := false) -> Shader:
 		sh.set_meta("made_from", "res://look/sea_under.gdshader"); _programs[key] = sh
 	return _programs[key]
 static var _programs := {}
+
+## the top side's program: over the open sea, whose finest waves are up to 67 cm long, the one that draws them (SEA_AIR); the lagoon's finest are under 8 cm and it does not pay for them
+var _airy := false
+static func top_program(airy: bool) -> Shader:
+	var plain: Shader = load("res://look/sea_top.gdshader"); if not airy: return plain
+	if not _programs.has("airy"):
+		var sh := Shader.new(); sh.code = plain.code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_AIR"); sh.set_meta("made_from", plain.resource_path); _programs["airy"] = sh
+	return _programs["airy"]
 
 ## Can no ray of the camera's picture reach the sea? True when the eye and everything it frames out to the far plane lie on one side of
 ## the slab still +- half that holds every wave (looking down at the sand from below, or up at the sky from above). The frame's

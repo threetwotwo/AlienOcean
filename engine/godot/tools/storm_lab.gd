@@ -150,6 +150,7 @@ func _live() -> bool:
 			var c := FileAccess.get_file_as_string(path); if seen_.get(path, "") == c: continue
 			if seen_.has(path) or bool(o.get("all", false)): load(path).code = c
 			if (seen_.has(path) or bool(o.get("all", false))) and SeaTouch._wet.has(load(path)): SeaTouch._wet[load(path)].code = c.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_TOUCH")      # (its second program too, the one worn while a body breaks the surface)
+			if f == "sea_top.gdshader" and SeaSurface._programs.has("airy"): var a: Shader = SeaSurface._programs.airy; a.code = c.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_AIR"); if SeaTouch._wet.has(a): SeaTouch._wet[a].code = a.code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_TOUCH")
 			seen_[path] = c
 		var sp: Node = wr._surface.get("spray") if "spray" in wr._surface else null; if sp == null: for q in wr._surface.get_children(): if q is SeaSpray: sp = q
 		if sp: sp.amount = float(o.get("spray", 1.0)); sp.haze_amount = float(o.get("haze", o.get("spray", 1.0)))

@@ -1,4 +1,4 @@
-// Sea waves 0.3.0 (0.3.0, 29 Dec: from above every size of wave is there, SEA_AIR; water surface thread; 0.2.0 sea speed thread: taps along the view only where needed): reading the FFT sea (adapters/godot/fft_sea.gd) for the sea mesh and its
+// Sea waves 0.3.0 (0.3.0, 29 Dec: from the air over the open sea every size of wave is there: SEA_AIR, only in the program the open sea wears; water surface thread; 0.2.0 sea speed thread: taps along the view only where needed): reading the FFT sea (adapters/godot/fft_sea.gd) for the sea mesh and its
 // shading. Ported from lagoonwater v98:
 //   sea_vertex_world()  = LW_VS_HLSL: nested square rings round the camera (snap 0.25 m), each vertex moved by every
 //                         cascade its spacing can carry (fade from 4 to 8 vertices per shortest wave), morph between
@@ -159,10 +159,7 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 	float fp = max(max(fpa, 0.25 * fpa / mu), max(lp, 1e-5));
 	vec3 tbw = caus_tb_weights(x);
 #ifdef SEA_AIR
-	// (29 Dec 2026) the open sea's finest waves are 4 to 67 cm long, the lagoon's (for which "not from above" was meant) under 8 cm. Without them the sea seen from the air was smooth as jelly from the lens on
-	float open_ = clamp((sea_patch.w - 0.4) / 1.0, 0.0, 1.0); fine3 = open_;
-#else
-	const float open_ = 0.0;
+	fine3 = 1.0;      // (29 Dec 2026) the open sea's finest waves are 4 to 67 cm long, the lagoon's (for which "not from above" was meant) under 8 cm. Without them the sea seen from the air was smooth as jelly from the lens on
 #endif
 	float sx = 0.0, sy = 0.0, dxx = 0.0, dyy = 0.0, dxy = 0.0, vxx = 0.0, vyy = 0.0;
 	float j0xx = 1.0, j0yy = 1.0, j0xy = 0.0;
@@ -172,9 +169,9 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 		float tx = L / sea_c_sel(sea_ring_hi, c) * 0.125 * SEA_SHARP;
 		float w = 1.0 - smoothstep(tx, 4.0 * tx, fp), seen = w * w;
 #ifdef SEA_AIR
-		if (c > 0 && open_ > 0.0) {      // a band goes when its LONGEST wave is under a few pixels, not its shortest: waves of 60 cm were let go 10 m from the lens, 30 pixels long. What has got too short goes by the mip, and into the roughness
+		if (c > 0) {      // a band goes when its LONGEST wave is under a few pixels, not its shortest: waves of 60 cm were let go 10 m from the lens, 30 pixels long. What has got too short goes by the mip, and into the roughness
 			float top = sea_c_sel(sea_patch, c - 1) / sea_c_sel(sea_ring_hi, c - 1), low = L / sea_c_sel(sea_ring_hi, c), part = clamp(log(top / (4.0 * fp)) / log(top / low), 0.0, 1.0), w1 = smoothstep(0.0, 0.35, part);
-			w = mix(w, w1, open_); seen = mix(seen, w1 * w1 * part, open_);
+			w = w1; seen = w1 * w1 * part;
 		}
 #endif
 		if (c == 2) {
@@ -183,7 +180,11 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 			md = clamp(1.0 + SEA_MOD * (1.0 - J0m), 0.3, 2.5) * inversesqrt(1.0 + SEA_MOD * SEA_MOD * v0);
 		}
 		float gm = c >= 2 ? md * (c == 3 ? clamp(fine3, 0.0, 1.0) : 1.0) : 1.0;
-		float lod = max(log2(max(max(mix(fpa, max(fpa, 0.7 * fp), c > 1 ? open_ : 0.0), lp), 1e-5) * 256.0 / L), 0.0);
+		float rd = max(max(fpa, lp), 1e-5);
+#ifdef SEA_AIR
+		if (c > 1) rd = max(rd, 0.7 * fp);
+#endif
+		float lod = max(log2(rd * 256.0 / L), 0.0);
 		float tr = sea_tap_r(alongl, fpa, L);
 		int nk = sea_taps(tr);
 		float fk = 1.0 / float(nk);
