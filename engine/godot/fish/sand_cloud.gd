@@ -3,9 +3,9 @@
 ## (blockout/blockout_silt.gdshader), sized to the mouth. One a school, made at the first bite of sand; nothing is drawn when nothing hangs.
 extends MultiMeshInstance3D
 
-const MOST := 72          # DEFAULT: balls at a time
-const LIFE := 2.6         # DEFAULT (s): until one is too thin to see
-const SPREAD := 0.55      # DEFAULT, ESTIMATE: how fast one widens, in gapes squared a second
+const MOST := 96          # DEFAULT: balls at a time
+const LIFE := 3.2         # DEFAULT (s): until one is too thin to see
+const SPREAD := 0.8      # DEFAULT, ESTIMATE: how fast one widens, in gapes squared a second
 const DRAG := 3.2         # DEFAULT (1/s): how soon it has lost the push it left with
 const SINK := 0.25        # DEFAULT (gapes/s)
 const SHADER := preload("res://blockout/blockout_silt.gdshader")
@@ -26,7 +26,7 @@ func puff(at: Vector3, v: Vector3, gape: float, wide: float, strength: float) ->
 ## The mouth comes down at `at` on ground that faces n: dust goes out from under it on all sides.
 func strike(at: Vector3, n: Vector3, gape: float) -> void:
 	var u := n.cross(Vector3(0.31, 0.2, 0.93)).normalized(); var w := n.cross(u); var a := _rng.randf() * TAU
-	for k in 16: a += TAU / 16.0 * 3.0 + _rng.randf_range(-0.25, 0.25); var out := u * cos(a) + w * sin(a); puff(at + (out * 0.5 + n * 0.25) * gape, (out * _rng.randf_range(0.8, 5.0) + n * _rng.randf_range(0.6, 1.8)) * gape, gape, _rng.randf_range(0.28, 0.6), _rng.randf_range(0.5, 1.0))
+	for k in 24: a += TAU / 24.0 * 5.0 + _rng.randf_range(-0.25, 0.25); var out := u * cos(a) + w * sin(a); puff(at + (out * 0.5 + n * 0.25) * gape, (out * _rng.randf_range(0.8, 5.0) + n * _rng.randf_range(0.8, 4.0)) * gape, gape, _rng.randf_range(0.35, 0.75), _rng.randf_range(0.5, 1.0))
 
 func step(dt: float) -> void:
 	if puffs.is_empty(): visible = false; return

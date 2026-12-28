@@ -22,6 +22,7 @@ var _lip := PackedVector3Array(); var _k := PackedFloat64Array()      # ... and 
 var _t := PackedFloat64Array()         # seconds from the mouth's first stir; INF = it is not biting
 var _gap := PackedVector3Array()       # from its mouth to its food, in its own frame (BL)
 var _side := PackedFloat64Array(); var _left := PackedInt32Array(); var _wait := PackedFloat64Array(); var _was := PackedFloat64Array(); var _act := PackedInt32Array()
+var _o := PackedVector3Array(); var _v := PackedVector3Array()      # where each was, how fast it goes (m/s): a speck lies where it will be when its mouth is open
 var deeper := PackedFloat64Array()     # how much further it must go before its food is in reach (BL; INF = there is none): the journey takes it on (on a slope the ground lies lower before the mouth than under the belly)
 var at := {}                           # fish -> {"p": where its food is, "n": which way the ground faces there, "solid"}
 var _rng := RandomNumberGenerator.new()
@@ -32,7 +33,7 @@ func _init(r: Dictionary, n: int, seed_ := 1) -> void:
 	for k in [_ahead, _nose, _yaw, _roll]: if not k.is_empty(): _long = maxf(_long, float(k[-1][0]))
 	for q in _ahead: if float(q[1]) >= 0.9: _met = float(q[0])
 	for a in [_t, _side, _wait, _was, _k, deeper]: a.resize(n)
-	_lip.resize(n); _lip.fill(_lips); _gap.resize(n)
+	_lip.resize(n); _lip.fill(_lips); _gap.resize(n); _o.resize(n); _o.fill(Vector3.INF); _v.resize(n)
 	_left.resize(n); _act.resize(n); _act.fill(-1); _t.fill(INF); _side.fill(1.0)
 
 func busy(i: int) -> bool: return _t[i] < INF
@@ -41,12 +42,13 @@ func busy(i: int) -> bool: return _t[i] < INF
 func step(head, meal: Array, dt: float, fear: PackedFloat64Array, seen: PackedByteArray, xf: Array[Transform3D], ray: Callable) -> void:
 	var nip: PackedInt32Array = meal[0]; var act: PackedInt32Array = meal[1]; var since: PackedFloat64Array = meal[2]; var way: PackedFloat64Array = meal[3]; var long: PackedFloat64Array = meal[4]
 	for i in _t.size():
+		_v[i] = (xf[i].origin - _o[i]) / dt if _o[i].is_finite() and dt > 0.0 else Vector3.ZERO; _o[i] = xf[i].origin
 		if _t[i] < INF:
 			_t[i] += dt
 			if _t[i] < 0.3 * _long and at.has(i): var to: Vector3 = xf[i].affine_inverse() * (at[i].p as Vector3); head.look(i, to - Vector3(0.35, 0.05, 0.0))      # (from the eye)
 			if nip[i] == 0 and solid: _k[i] *= exp(-9.0 * dt)
 			if head.has_water(): var m: Vector3 = head.mouth(head.now(i)); _lip[i] = Vector3(m.x, m.y, 0.0)
-			if _t[i] < _met and nip[i] > 0 and at.has(i) and at[i].solid: _gap[i] = (xf[i].affine_inverse() * (at[i].p as Vector3) - _lip[i]).limit_length(1.5 * reach)      # (it drifts a little while it aims: the mouth still comes down just there)
+			if _t[i] < _met and (nip[i] > 0 or not solid) and at.has(i): _gap[i] = (xf[i].affine_inverse() * (at[i].p as Vector3) - _lip[i]).limit_length((1.5 if solid else 2.0) * reach)      # (it drifts a little while it aims: the mouth still comes down just there)
 			if _t[i] >= _long: _t[i] = INF; at.erase(i)
 		if nip[i] == 0: _left[i] = 0; _act[i] = -1; continue
 		if _act[i] != act[i] or since[i] < _was[i]: _act[i] = act[i]; _left[i] = nip[i]; deeper[i] = 0.0; _wait[i] = _rng.randf() * 0.15
@@ -66,6 +68,7 @@ func take(head, i: int, x: Transform3D, ray: Callable) -> bool:
 			hit = ray.call(lips, lips + fwd * FAR * r); deeper[i] = INF if hit.is_empty() else lips.distance_to(hit.point) / r - 0.5 * reach; return false
 		p = hit.point; n = hit.normal      # (it may lie behind the lips: it stands too near and backs off as it bites)
 	if not head.bite(i, _rng.randf_range(0.88, 1.0), sees): return false
+	if not solid: p += _v[i] * (sees + _met)
 	_t[i] = -sees; _k[i] = 1.0; _gap[i] = x.affine_inverse() * p - _lips; _side[i] = 1.0 if _rng.randf() < 0.5 else -1.0; at[i] = {"p": p, "n": n, "solid": solid, "takes": takes}; bites += 1; return true
 
 ## Where this export's mouth is when it stands open for a bite.

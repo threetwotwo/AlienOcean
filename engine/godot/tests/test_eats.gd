@@ -49,8 +49,9 @@ func _watch() -> void:
 		b.gape = maxf(b.gape, d.r * gape); b.open += DT if d.r > 0.3 else 0.0; b.throat = maxf(b.throat, d.g); b.gills = maxf(b.gills, d.b); b.lunge = maxf(b.lunge, absf((x * e._lips - x0 * e._lips).length()) / bl)
 		var q := x0.basis.orthonormalized().inverse() * x.basis.orthonormalized(); b.nose = maxf(b.nose, absf(rad_to_deg(asin(clampf(q.x.y, -1, 1))))); b.yaw = maxf(b.yaw, absf(rad_to_deg(atan2(q.x.z, q.x.x))))
 		if e.solid: b.off = minf(b.off, absf(p.y / bl - FLOOR)); deep[n] = maxf(deep[n], FLOOR - p.y / bl)
+		elif d.r > 0.5 and e.at.has(0): b.off = minf(b.off, p.distance_to(e.at[0].p) / bl)      # (a speck: how near the open mouth comes to it)
 	if e.takes == "rock": walls.append(n)
-	hits[n] = all.map(func(q): return q.off) if e.solid else []
+	hits[n] = all.map(func(q): return q.off)
 	if all.is_empty(): none.append(n); return
 	var gaps := []; for k in range(1, all.size()): if all[k].t - all[k - 1].t < 2.6: gaps.append(all[k].t - all[k - 1].t)
 	var mid := func(key: String) -> float: var v := all.map(func(q): return q[key]); v.sort(); return v[v.size() / 2]
@@ -89,7 +90,7 @@ func _knobs() -> void:
 
 func _judge() -> void:
 	var off := {}; for n in hits: for q in hits[n]: if q > 0.03: off[n] = maxf(off.get(n, 0.0), q)
-	ok("E1", not rows.is_empty() and off.is_empty() and none.is_empty(), "every bite off the ground meets it (0.03 body lengths), and every species eats within a minute; off: %s, never: %s" % [off, none])
+	ok("E1", not rows.is_empty() and off.is_empty() and none.is_empty(), "every bite meets its food, ground or speck (0.03 body lengths), and every species eats within a minute; off: %s, never: %s" % [off, none])
 	var worst := 99; var pair := ""
 	for a in rows: for b in rows:
 		if a >= b: continue

@@ -8,6 +8,8 @@ day the milestone was reached.
 - What you will see: the snapper swims down, gulps sand and lets it smoke from its gills. The moon wrasse picks off rock and coral and shakes its head. The surgeonfish grazes in rows, nose down. The sergeant major snaps specks in open water.
 - HOW: a third key `eats` in `core/m31_school/gaits.json` (mouth, body, water and dust of one bite), played by `fish/eats.gd`. The journey brings the fish to its food; a bite starts only when a ray from the mouth finds something, and the ground stops the mouth.
 - For every fish: one that bumps into rock turns away at its own pace; until now it was turned about in a single step.
+- Shadows (every fish, the girl): a small fish low over the sand threw none. The soft shadow looked for what blocks the sun with ten evenly spread looks over a 37 cm wide disc, and passed over anything within 7.5 cm of the ground. It now looks thickest in the middle, same ten looks, and misses nothing near the ground (`look/mover_shade.gdshaderinc`).
+- A fish that snaps specks from open water goes for one you can see (`fish/suction.gdshader` MORSEL).
 - Test: `engine/godot/tests/test_eats.gd` (E1 to E6). Numbers and sources: `engine/godot/fish/EATS.md`. `AO_EATS=0` = as before.
 
 ## Every fish moves in its own way (28 Dec, fish movement thread; Gary: "Fish should be able to be identified by its movement alone, each should carry its own motion fingerprint. Right now all the clips you've shown me carry the same movement.")

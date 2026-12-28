@@ -9,29 +9,61 @@
 extends "res://tools/stage.gd"
 
 const DT := 1.0 / 24.0
+const ROUND_M := 2.5      # DEFAULT: corals this near to a place that is filmed have their drawn shape
 const CAMS := {"whole": [3.0, Vector3(0.18, 0.16, 1.0), 0.0], "face": [0.95, Vector3(0.35, 0.02, 1.0), 0.33], "mouth": [0.4, Vector3(0.05, 0.02, 1.0), 0.45], "wide": [11.0, Vector3(0.3, 0.22, 1.0), 0.0]}      # how many lengths wide, from where (x = ahead), what it looks at (lengths before the middle)
 
 func _run() -> void:
 	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); RenderingServer.render_loop_enabled = false      # (needs --fixed-fps; no GPU particles here)
 	if _env("STAGE") == "sand": _sand()
-	else: await _place(_env("STAGE", "key")); _as_drawn(root)
+	else:
+		await _place(_env("STAGE", "key")); _as_drawn(root); var spots: Array[Vector3] = []
+		for q in _env("EATS").split(";", false): spots.append(_spot(q.get_slice("|", 0)))
+		_reef(spots)
 	await physics_frame; await physics_frame
 	var k := 0
 	for q in _env("EATS").split(";", false): await _film(k, q.split("|")); k += 1
+	if _env("DRY") != "1": OS.kill(OS.get_process_id())      # (all is written; quit() at times never came back after a film, all threads waiting for each other)
 	quit()
 
 ## The lagoon's corals carry a few rough hulls, too coarse for a fish: heads went in where no hull was. Here they get the shape that is drawn, as the garden's corals have.
 func _as_drawn(at: Node) -> void:
 	for b in at.find_children("Body", "StaticBody3D", true, false):
 		if not b.get_children().any(func(q): return q is CollisionShape3D and q.shape is ConvexPolygonShape3D): continue
+		var own: Array = []      # [mesh, where it stands]
+		for m in b.get_parent().find_children("*", "GeometryInstance3D", true, false):
+			if m is MeshInstance3D and m.mesh != null: own.append([m.mesh, m.global_transform])
+			elif m is MultiMeshInstance3D and m.multimesh != null and m.multimesh.mesh != null: for k in m.multimesh.instance_count: own.append([m.multimesh.mesh, m.global_transform * m.multimesh.get_instance_transform(k)])
+		if own.is_empty(): print("EATS %s keeps its rough hulls" % b.get_parent().get_path()); continue
 		for q in b.get_children(): if q is CollisionShape3D and q.shape is ConvexPolygonShape3D: q.disabled = true
-		for m in b.get_parent().find_children("*", "MeshInstance3D", true, false):
-			if m.mesh == null: continue
-			var c := CollisionShape3D.new(); c.shape = m.mesh.create_trimesh_shape(); (c.shape as ConcavePolygonShape3D).backface_collision = true; c.transform = b.global_transform.affine_inverse() * m.global_transform; b.add_child(c)
+		for o: Array in own:
+			var c := CollisionShape3D.new(); c.shape = o[0].create_trimesh_shape(); (c.shape as ConcavePolygonShape3D).backface_collision = true; c.transform = b.global_transform.affine_inverse() * o[1]; b.add_child(c)
+
+## The grown reef's corals put their hulls in a few a frame, nearest first: until then a fish swam through them, and a film was never twice the same. Here all are in before a fish is, and near a place that is filmed they
+## too have the shape that is drawn.
+func _reef(spots: Array[Vector3]) -> void:
+	var ps := PhysicsServer3D; var body := StaticBody3D.new(); root.add_child(body); var made := 0
+	for cell in root.find_children("*", "", true, false).filter(func(n): return n is ReefCell):
+		cell.fill(-1.0); var by := {}      # colony -> [detail level, mesh, where]
+		for b: RID in cell._bodies:
+			if ps.body_get_space(b) != cell.get_world_3d().space: continue      # (an area: soft, swum through)
+			for k in ps.body_get_shape_count(b): if spots.any(func(q): return q.distance_to(ps.body_get_shape_transform(b, k).origin) < ROUND_M): ps.body_set_shape_disabled(b, k, true)
+		for m in cell.draw_mm.size():
+			var mm: MultiMesh = cell.draw_mm[m]; var ids: PackedInt32Array = cell.draw_ids[m]; var src: PackedFloat32Array = cell.draw_src[m]; var st := 20 if mm.use_colors else 16
+			if mm.mesh == null: continue
+			for r in ids.size():
+				if by.has(ids[r]) and by[ids[r]][0] <= cell.draw_tier[m]: continue
+				var o := r * st; var x: Transform3D = cell.global_transform * Transform3D(Basis(Vector3(src[o], src[o + 4], src[o + 8]), Vector3(src[o + 1], src[o + 5], src[o + 9]), Vector3(src[o + 2], src[o + 6], src[o + 10])), Vector3(src[o + 3], src[o + 7], src[o + 11]) + cell.centre)
+				if spots.any(func(q): return q.distance_to(x.origin) < ROUND_M): by[ids[r]] = [cell.draw_tier[m], mm.mesh, x]
+		for q in by.values(): var c := CollisionShape3D.new(); c.shape = (q[1] as Mesh).create_trimesh_shape(); (c.shape as ConcavePolygonShape3D).backface_collision = true; c.transform = q[2]; body.add_child(c); made += 1
+	print("EATS %d corals of the grown reef as they are drawn" % made)
+
+func _spot(w: String) -> Vector3:
+	var at := w.get_slice("@", 1).get_slice("~", 0).trim_prefix("w").split_floats(",")
+	return Vector3(at[0], at[1], at[2]) if "@w" in w else dress.to_world([at[0], at[1], at[2]]) if dress != null else Vector3(at[0], at[2], -at[1])
 
 func _film(k: int, q: PackedStringArray) -> void:
-	var w := q[0]; var own := "@w" in w; var at := w.get_slice("@", 1).get_slice("~", 0).trim_prefix("w").split_floats(","); var s := FishSchool.new(); s.species_id = w.get_slice(":", 0); s.count = int(w.get_slice(":", 1).get_slice("@", 0)); s.seed_ = int(_env("SEED", "1")) * 17 + k
-	s.home = Vector3(at[0], at[1], at[2]) if own else dress.to_world([at[0], at[1], at[2]]) if dress != null else Vector3(at[0], at[2], -at[1]); s.home_radius_m = float(w.get_slice("~", 1)); s.curious = 0.0; s.water_y = wr.water.water_y; s.current = wr.water.current; s.threaded = false; s.near_px = 60.0; s.lod_px = Vector2(20, 10); s.process_mode = Node.PROCESS_MODE_DISABLED
+	var w := q[0]; var s := FishSchool.new(); s.species_id = w.get_slice(":", 0); s.count = int(w.get_slice(":", 1).get_slice("@", 0)); s.seed_ = int(_env("SEED", "1")) * 17 + k
+	s.home = _spot(w); s.home_radius_m = float(w.get_slice("~", 1)); s.curious = 0.0; s.water_y = wr.water.water_y; s.current = wr.water.current; s.threaded = false; s.near_px = 60.0; s.lod_px = Vector2(20, 10); s.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(s); SeaFloorMap.mark_mover(s); await physics_frame; await physics_frame
 	if s.sim.go != null: for a in s.sim.go.acts: if a.nip > 0: a.w *= 6.0
 	var c: Array = CAMS[q[1]]; var bl: float = s.sim.bl; var fov := 30.0; var far: float = 0.5 * float(c[0]) * bl / (tan(deg_to_rad(fov * 0.5)) * 16.0 / 9.0); cam.near = 0.02
@@ -49,9 +81,12 @@ func _film(k: int, q: PackedStringArray) -> void:
 					off = (fwd * w_.x + Vector3.UP * w_.y + side * w_.z).normalized() * far; free = true
 					for to: Vector3 in [Vector3.ZERO, x.basis.x * 0.45, -x.basis.x * 0.4 * float(q[1] != "face"), (fwd * 0.6 - Vector3.UP * 0.5) * bl * float(q.size() < 4 or float(q[3]) > 0.0)]:
 						if s.segment_hit(x.origin + to + off, x.origin + to + off * 0.1): free = false
+					if s.eats.at.has(hero) and s.eats.at[hero].solid:      # where the mouth meets its food must be seen too
+						var meets: Vector3 = s.eats.at[hero].p + s.eats.at[hero].n * 0.03 * bl; if s.segment_hit(x.origin + x.basis.x * float(c[2]) + off, meets): free = false
 					if free: break
 				if free: break
 				act = -1
+	print("EATS stands at ", s._xf[hero].origin)
 	print("EATS %s: %s goes to eat at %.0f s" % [w, "nobody" if act < 0 else "fish %d" % hero, Time.get_ticks_msec() / 1000.0])
 	var x: Transform3D = s._xf[hero]
 	var aim := x.origin; var name_ := "%d_%s_%s" % [k, s.species_id, q[1]]; var dir := _env("FRAMES").path_join(name_); DirAccess.make_dir_recursive_absolute(dir); RenderingServer.render_loop_enabled = _env("DRY") != "1"
@@ -59,10 +94,12 @@ func _film(k: int, q: PackedStringArray) -> void:
 	if _env("MARK") == "1": mark = MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = 0.01 * bl; ball.height = 0.02 * bl; var red := StandardMaterial3D.new(); red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; red.albedo_color = Color.RED; red.no_depth_test = true; mark.mesh = ball; mark.material_override = red; s.add_child(mark); mark.top_level = true
 	var from := -20
 	if _env("DRY") == "1":
-		var was: Vector3 = s._xf[hero].basis.x
+		var was: Vector3 = s._xf[hero].basis.x; var hid := 0
 		for f in int(float(q[2]) * 24.0):
 			s.advance(DT); see.call(s._xf[hero].origin, off); var e: Vector3 = s.sim.e[hero]; var go = s.sim.go; var g: float = s.sim.x[hero].y - s.sim._floor_y[hero]
+			var eye: Vector3 = s._xf[hero] * Vector3(0.36, 0.05, 0.0); if not s.segment_hit(s._xf[hero] * Vector3(float(c[2]), 0.0, 0.0) + off, eye.lerp(s._xf[hero] * Vector3(float(c[2]), 0.0, 0.0) + off, 0.08)).is_empty(): hid += 1
 			print("DRY %3d  heads %4d up, tipped %4d, drawn %4d up; %.2f lengths/s, over the ground %.2f, way %.2f, further %.2f, before %.2f, wall %d, fear %.2f, met rock %d, act %s, bites %d; turned %.0f deg/s" % [f, roundi(rad_to_deg(asin(e.y))), roundi(rad_to_deg(go.pitch[hero])), roundi(rad_to_deg(asin(clampf(s._xf[hero].basis.x.normalized().y, -1, 1)))), s.sim.v[hero], g, go._on_way[hero], go.deeper[hero], go.before[hero], go.wall[hero], s.sim.s[hero], s.sim.hits, go.act[hero], s.eats.bites, rad_to_deg(was.angle_to(s._xf[hero].basis.x)) / DT]); was = s._xf[hero].basis.x
+		print("DRY %s: its head is hidden in %d of %d pictures" % [name_, hid, int(float(q[2]) * 24.0)])
 		s.free(); return
 	for f in range(from, int(float(q[2]) * 24.0)):      # (the light and the anti-aliasing settle on it as it stands)
 		if f >= 0: s.advance(DT)

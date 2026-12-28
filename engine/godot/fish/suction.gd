@@ -72,7 +72,7 @@ func follow(head, i: int, xf: Transform3D, v: Vector3, food := {}) -> void:
 	# where the mouth will be when it is widest: what floats there is what it has seen
 	free.home = aim(head, xf) + v * (due + 0.11) if free.id < 0 else _food[free.id].where.call(); free.sink = m[0]; free.food0 = free.home
 	if not food.is_empty(): free.home = food.p
-	free.mat.set_shader_parameter("home", free.home); free.mat.set_shader_parameter("ahead", xf.basis.x.normalized()); free.mat.set_shader_parameter("field", FIELD * m[1]); free.mat.set_shader_parameter("seed", fposmod(i * 0.618 + time, 1.0))
+	free.mat.set_shader_parameter("home", free.home); free.mat.set_shader_parameter("ahead", xf.basis.x.normalized()); free.mat.set_shader_parameter("field", FIELD * m[1]); free.mat.set_shader_parameter("morsel", not food.is_empty() and not food.get("solid", false)); free.mat.set_shader_parameter("seed", fposmod(i * 0.618 + time, 1.0))
 	var on_it: bool = food.get("solid", false); free.mat.set_shader_parameter("ground", food.p if on_it else Vector3(free.home.x, floor_y, free.home.z)); free.mat.set_shader_parameter("ground_n", food.n if on_it else Vector3.UP); free.mat.set_shader_parameter("sand_colour", TAKES.get(food.get("takes", "sand"), TAKES.sand))
 	free.dusty = on_it and food.get("takes", "") == "sand"; free.food_n = food.get("n", Vector3.UP); free.struck = false; free.smoke = 0.0
 	if free.dusty and cloud == null: cloud = Cloud.new(); add_child(cloud)
