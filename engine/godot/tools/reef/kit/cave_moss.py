@@ -40,6 +40,8 @@ def grow(p, n, sun, sky, to, seed=5):      # -1 full crust .. 0 bare .. 1 full t
     E = np.log10(10 ** sky + SUN * sun); up = n[:, 2]
     crust = step(1.35, 2.3, E + .45 * wide + .30 * mid - .25 * step(.3, .9, up)) * step(-.45, .45, .7 * other + .45 * mid + .30 * small) * (1 - .75 * step(2.5, 3.1, E))      # broken into patches: half the stone stays bare even where it could grow. In the sun turf takes its place
     turf = step(2.75, 3.50, E + .30 * wide + .28 * mid + .15 * small + .35 * up) * step(.0, .55, np.maximum(up, .9 * (n @ to))) * step(-.80, .30, .6 * wide + .5 * mid + .3 * small)
+    turf = turf * (1 - step(3.3, 3.9, E) * step(.12, -.22, .45 * mid + .40 * small + .30 * wide)) * (1 - .30 * step(3.4, 4.1, E))      # where the sun stands longest the grazers keep it short and torn: whole and thick it was the brightest, greenest thing of the room (six judges, 28 Dec)
+    turf = np.maximum(turf, (.53 + .16 * small + .08 * mid) * step(2.9, 3.5, E) * step(-.05, .40, np.maximum(up, .9 * (n @ to))))      # between the tufts a thin brown film: bare stone in full sun burns white
     near = smooth(p, (turf > .08).astype(float), .20)      # a hand's breadth of bare stone between the two: where they met, a seam ran across the rock
     return np.where(turf > .04, turf, -.40 * crust * step(.10, .0, near) * step(.04, .0, turf))
 
@@ -77,7 +79,7 @@ if __name__ == "__main__":
             k = np.nonzero(kind == j)[0]; count[j] += len(k)
             if len(k): parted.append({**{q: v for q, v in r.items() if q != "moss"}, "at": [r["at"][x] for x in k], **({"moss": m} if m else {})})
     D["rubble"] = parted
-    for i in big: D["stones"][i]["moss"] = 1.0
+    for i in big: D["stones"][i]["moss"] = 1.0; D["stones"][i].setdefault("map", str(i))
     json.dump(D, open(os.path.join(out, "rocks_moss.json"), "w"), separators=(",", ":")); print("small stones: %d bare, %d crust, %d turf" % tuple(count))
     for i in rows if rows is not None else big:
         s = S[i]; V, N, uv, F = H[s["piece"]]; R = M[i][:, :3]; k = np.linalg.norm(R[:, 0]); f, has = spread(uv, F, np.c_[V @ R.T + M[i][:, 3], N @ R.T / k], WIDE); p, nn = f[has][:, :3].astype("f8"), f[has][:, 3:].astype("f8"); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
@@ -89,10 +91,11 @@ if __name__ == "__main__":
         a = grow(p, nn, sun, sky, S_[0]);
         if cups is not None: d = cKDTree(cups).query(p, distance_upper_bound=2.)[0]; e = np.random.default_rng(6); a = np.where(a > .04, a, np.minimum(a, -.62 * step(.62, .06, np.minimum(d, 9.) + .22 * noise(e, .45)(p) + .10 * noise(e, .16)(p))))
         A = np.zeros((WIDE, WIDE), "f4"); A[has] = a; j_ = distance_transform_edt(~has, return_distances=False, return_indices=True); A = A[j_[0], j_[1]]
-        rc = np.asarray(Image.open(os.path.join(BAKED, "T_%s_RC4.png" % s["piece"])).convert("RGB").resize((SIDE, SIDE), Image.BOX)).astype("f4") / 255; A = np.array(Image.fromarray(A).resize((SIDE, SIDE), Image.BICUBIC))
+        rc = np.asarray(Image.open(next(q for q in (os.path.join(BAKED, "T_%s_RC%d.png" % (s["piece"], k_)) for k_ in (4, 5)) if os.path.exists(q))).convert("RGB").resize((SIDE, SIDE), Image.BOX)).astype("f4") / 255; A = np.array(Image.fromarray(A).resize((SIDE, SIDE), Image.BICUBIC))
         thick = np.abs(A); live = thick > .01; q = spots(p, has, j_)[live]; g = np.random.default_rng(9); tuft = np.zeros_like(A); tuft[live] = .55 * noise(g, .17)(q) + .45 * noise(g, .07)(q)
         thick = np.clip(thick + (.42 * tuft + .55 * (rc[..., 1] - .5) + .35 * (.45 - rc[..., 0])) * np.clip(5 * thick * (1.25 - thick), 0, 1), 0, 1); fine = np.zeros_like(A); fine[live] = .4 * noise(g, .13)(q) + .35 * noise(g, .06)(q) + .35 * noise(g, .035)(q); thick *= np.clip(.80 + .17 * fine, .45, 1); A = .5 + .5 * np.sign(A) * thick      # it thins out in tufts that follow the stone's own pits and seams: one closed skin with a sharp rim looked cut out and laid on (the caves thread, 28 Dec). Its thickness goes up and down inside too, which the shader draws as light and dark: on smooth layered stone an even mat looked like paint
         Image.fromarray((A * 255).astype("u1")).save(os.path.join(out, "moss_%d.png" % i)); own = "T_%s_RC5_%s.png" % (s["piece"], s.get("map", i))
-        if os.path.exists(os.path.join(BAKED, own)): m = Image.open(os.path.join(BAKED, own)).convert("RGB"); m.putalpha(Image.fromarray((A * 255).astype("u1")).resize(m.size, Image.BOX)); m.save(os.path.join(out, own), compress_level=6)
+        base = own if os.path.exists(os.path.join(BAKED, own)) else "T_%s_RC5.png" % s["piece"]      # (a rock made for one place has its bands in its only map)
+        if os.path.exists(os.path.join(BAKED, base)): m = Image.open(os.path.join(BAKED, base)).convert("RGB"); m.putalpha(Image.fromarray((A * 255).astype("u1")).resize(m.size, Image.BOX)); m.save(os.path.join(out, own), compress_level=6)
         print("   crust %.0f %%, turf %.0f %%" % (100 * (a < -.2).mean(), 100 * (a > .3).mean()))
         print("%2d %-16s sun reaches %4.1f %%  soft light (powers of ten) %s  %.0f s" % (i, s["piece"], 100 * (sun > .1).mean(), np.percentile(sky, [5, 25, 50, 75, 95]).round(2), time.time() - t0), flush=True)

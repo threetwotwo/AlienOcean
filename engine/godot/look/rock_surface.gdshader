@@ -37,7 +37,7 @@ uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic
 uniform float use_rc = 0.0;
 #ifdef MOSS      // what grows on a rock in a dim place (tools/reef/kit/cave_moss.py): a program of its own (scene_place.gd _mossy), so no other rock carries it. The fourth channel of the rock's own map: .5 = bare, above it turf, below it crust, the farther the thicker. Small stones lie any side up: moss_up is that value for whatever faces up
 uniform float moss_k = 1.0; uniform float moss_up = 0.0; uniform float moss_high = 0.04; const float MOSS_NEAR = 9.0, MOSS_MOST = 0.9;
-const vec3 MOSS_TURF = vec3(0.178, 0.188, 0.062), MOSS_TURF_DEEP = vec3(0.050, 0.056, 0.020), MOSS_CRUST = vec3(0.130, 0.069, 0.069), MOSS_CRUST_DEEP = vec3(0.060, 0.025, 0.027);
+const vec3 MOSS_TURF = vec3(0.112, 0.104, 0.045), MOSS_TURF_DEEP = vec3(0.040, 0.040, 0.019), MOSS_CRUST = vec3(0.130, 0.069, 0.069), MOSS_CRUST_DEEP = vec3(0.060, 0.025, 0.027);
 #endif
 uniform sampler2D sand_map : filter_nearest, repeat_disable;      // the level's ground itself, its height at every place of its grid (scene_place.gd). Fitted to each stone by a slope and a curve, as it was first, it missed by up to 24 cm under a bed 9 m long, and the bed stood on a grey plinth
 uniform vec4 sand_at = vec4(0.0);  // its corner x and z, the grid's width, 1 where it is known
