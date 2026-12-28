@@ -27,6 +27,10 @@ Gary: "Terrain like broken formation are getting low scores ... Any root fixes? 
 - `world_bands.py`: the same skin for island rocks that already stand somewhere, their layers level through the whole place. `plug_grow.py`: the piece that fell out of a roof's hole. `join_grow.py`: a trial, a collar where two bodies meet.
 - LEARNT: lines follow the block's own beds, also when it leans; joints are planes, the zero line of a noise draws curls; no block may go missing right beside a break (it leaves a knob); blocks in a pile lean 14 to 40 degrees and sit a third deep, level ones read as crates or cut paper.
 
+**A rock that already stands gets the same stone** (`bed_cut.py`, 28 Dec 2026). Layers only painted on a round rock look drawn with a pen, so the beds are cut into it first: hard ones stand out, the soft ones between them are washed back, at most half a metre and only inward; what looks up keeps its height. The outline stays today's. Beds come from the world's height at the stone's row, so two rocks side by side can share them. Then `stone_skin.py`, `rock_field.py`. `quick_look.py` shows the result in seconds without the game.
+
+`stone_skin.py` reads three more keys from the field: `joints` 0 to 1 (0: the piece brings its own cracks), `warm` 0 to 1 (light bands keep the warm colour, from afar they went to grey), `foot` (as before). A field whose lowest bed has no layers under it gives a bare cuff at the foot: let the stack go on downwards.
+
 ## The island rock (27 Dec)
 Gary: "The rock I'm talking about is also almost like an island. Big. Reliefs. Buried." and, on its clay pictures, "Keep experimenting with the shapes, to find ideal ones to use as building blocks for world building."
 A boulder shows itself whole, so its copies are found. A rock 30 to 45 m long with deep relief on every side never does: it lies mostly in the sand, and every turn, tilt and depth uncovers another part. The boulders below are its small companions.

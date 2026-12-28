@@ -29,22 +29,22 @@ def ss(x, a, b): t = min(max((x - a) / (b - a), 0.0), 1.0); return t * t * (3 - 
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def stone(P, run, fresh, up, seed, soft, only_h, crust):
-    """relief (m), how dark a line is here (0..1), mottling (-1..1); crust: 0..1, how much low growth sits here (a finer, knobbly relief)"""
+def stone(P, run, fresh, up, seed, soft, only_h, crust, joints=1.0):
+    """relief (m), how dark a line is here (0..1), mottling (-1..1); crust: 0..1, how much low growth sits here (a finer, knobbly relief); joints: 0 where the piece brings its own"""
     O = np.zeros((len(P), 1 if only_h else 4), np.float32)
     for i in prange(len(P)):
         x, y, z = P[i]; r = run[i]; b = int(math.floor(r)); f = r - b; b = min(max(b, 0), len(soft) - 1); fr = fresh[i]; wall = up[i]
         big = vnoise(x * 0.55, y * 0.55, z * 0.7, seed + 1); mid = vnoise(x * 2.1, y * 2.1, z * 2.6, seed + 2); busy = ss(big + 0.35 * mid, -0.05, 0.55)      # where the stone is lively and where it is calm: half and half, in fields of metres
         # lines along the bed: many thin leaves in some beds, none in others
-        many = 0.72 + 0.45 * vnoise(b * 3.7 + 0.5, 0.5, 0.5, seed + 3); u = r + 0.05 * vnoise(x * 1.3, y * 1.3, z * 0.5, seed + 4); leaf = vnoise(u * 5.5, x * 0.22, y * 0.22, seed + 5) + 0.5 * vnoise(u * 13.0, x * 0.5, y * 0.5, seed + 6)
-        h = 0.034 * leaf * wall * (0.35 + 0.65 * many) * (0.4 + 0.6 * busy) * (1 - 0.6 * fr); line = ss(-leaf, 0.45, 0.95) * wall * (0.25 + 0.75 * many) * (0.4 + 0.6 * busy) * 0.7
+        many = 0.72 + 0.45 * vnoise(b * 3.7 + 0.5, 0.5, 0.5, seed + 3); u = r + 0.05 * vnoise(x * 0.8, y * 0.8, z * 0.4, seed + 4) + 0.02 * vnoise(x * 0.31, y * 0.31, z * 0.2, seed + 20); calm = 0.35 if soft[b] else 1.0; leaf = vnoise(u * 5.5, x * 0.22, y * 0.22, seed + 5) + 0.5 * vnoise(u * 13.0, x * 0.5, y * 0.5, seed + 6)
+        h = 0.034 * calm * leaf * wall * (0.35 + 0.65 * many) * (0.4 + 0.6 * busy) * (1 - 0.6 * fr); line = ss(-leaf, 0.45, 0.95) * wall * (0.25 + 0.75 * many) * (0.4 + 0.6 * busy) * 0.7
         # grain: a worn surface has little, a break more
         h += (0.0045 + 0.007 * fr + 0.003 * busy) * vnoise(x * 9, y * 9, z * 9, seed + 7) + (0.0016 + 0.0022 * fr) * vnoise(x * 27, y * 27, z * 27, seed + 8) + 0.012 * fr * vnoise(x * 3.4, y * 3.4, z * 4.4, seed + 9)
         # joints: thin, nearly upright, another set in every bed, so they stop where it ends; only where the stone is lively
         az = (0.35 if b % 2 else 1.75) + 0.25 * vnoise(b * 2.3, 0.5, 0.5, seed + 10); wd = 1.3 + 0.7 * vnoise(b * 4.1, 0.5, 0.5, seed + 11); q = (x * math.cos(az) + y * math.sin(az) + 0.16 * vnoise(x * 0.9, y * 0.9, z * 1.4, seed + 12) + 0.02 * vnoise(x * 5, y * 5, z * 5, seed + 13)) / wd; k = math.floor(q + 0.5); here = vnoise(k * 5.1 + 0.5, b * 3.3 + 0.5, 0.5, seed + 14)      # planes, as rock splits; the zero line of a noise gave curls and rings that looked drawn on (two judges, 28 Dec)
         wide = 0.5 + 1.6 * max(vnoise(k * 2.7 + 0.5, b * 6.1 + 0.5, 0.5, seed + 15), 0.0) + 0.8 * max(vnoise(x * 4.5, y * 4.5, z * 4.5, seed + 16), 0.0)      # from a hair to three fingers, its edges chipped
-        w = (1 - ss(abs(q - k) * wd, 0.007 * wide, 0.036 * wide)) * ss(here, 0.0, 0.25) * ss(busy, 0.05, 0.4) * wall * (1 - ss(abs(2 * f - 1), 0.88, 1.0)); h -= 0.055 * w; line = max(line, 0.9 * w)
-        if crust[i] > 0.0: h += crust[i] * (0.016 * vnoise(x * 7, y * 7, z * 7, seed + 17) + 0.010 * abs(vnoise(x * 19, y * 19, z * 19, seed + 18)) + 0.004 * vnoise(x * 48, y * 48, z * 48, seed + 19)); line *= 1 - 0.6 * crust[i]
+        w = (1 - ss(abs(q - k) * wd, 0.007 * wide, 0.036 * wide)) * ss(here, 0.0, 0.25) * ss(busy, 0.05, 0.4) * wall * (1 - ss(abs(2 * f - 1), 0.88, 1.0)) * joints; h -= 0.055 * w; line = max(line, 0.9 * w)
+        if crust[i] > 0.0: h += crust[i] * (0.012 * vnoise(x * 3.1, y * 3.1, z * 3.8, seed + 17) + 0.005 * vnoise(x * 11, y * 11, z * 11, seed + 18) + 0.002 * vnoise(x * 37, y * 37, z * 37, seed + 19)); line *= 1 - 0.6 * crust[i]
         O[i, 0] = h
         if not only_h: O[i, 1] = max(line, 0.85 * ss(0.5 - abs(f - 0.5), 0.10, 0.45) if soft[b] else 0.35 * ss(abs(2 * f - 1), 0.86, 1.0)); O[i, 2] = 0.6 * big + 0.4 * mid; O[i, 3] = leaf * wall * (0.3 + 0.7 * many)
     return O
@@ -73,12 +73,12 @@ def finish(z, name, out, tris, res, seed, solid, log=print):
         across = lambda a: np.abs(G.sample(run, Q + (a * 0.06 / h).astype(np.float32)) - r); 
         U = np.cross(Nh, np.where(np.abs(Nh[:, 2:3]) < 0.9, [[0, 0, 1.0]], [[1.0, 0, 0]])); U /= np.linalg.norm(U, axis=1, keepdims=True); W = np.cross(Nh, U); H = []; g = np.hypot(across(U), across(W)) / 0.06 * np.asarray(thick)[np.clip(r.astype(int), 0, len(soft) - 1)]; g = np.clip((g - 0.25) / 0.4, 0, 1); wall = (g * g * (3 - 2 * g)).astype(np.float32); a1, a2, cu = G.sample(ao, Q), G.sample(wide, Q), G.sample(cvf, Q); cr = np.zeros(len(P), np.float32)
         if 'foot' in z: n1 = patches(Pw.astype(np.float32), seed + 21); low = np.clip((float(z['foot']) + 1.7 - Pw[:, 2]) / 1.4, 0, 1); cr = np.clip((0.95 * low + 0.75 * np.clip((0.62 - a1) / 0.3, 0, 1) * (0.35 + 0.65 * np.clip((float(z['foot']) + 6 - Pw[:, 2]) / 5, 0, 1)) + 0.55 * n1 - 0.45) / 0.22, 0, 1).astype(np.float32)      # growth sits on the lowest metre and in the grooves, thinner the higher; most of the rock stays bare
-        S = stone(Pw, r, fr, wall, seed, soft, False, cr)      # wall: how squarely this face cuts through the beds, in the piece's own lie: a leaning block shows its lines where it broke, not on its bed's back
-        for a in (U, W): Q2 = Q + (a * e / h).astype(np.float32); H.append((stone(Pw + a * e, G.sample(run, Q2), fr, wall, seed, soft, True, cr)[:, 0] - S[:, 0]) / e)
+        jo = float(z.get('joints', 1.0)); S = stone(Pw, r, fr, wall, seed, soft, False, cr, jo)      # wall: how squarely this face cuts through the beds, in the piece's own lie: a leaning block shows its lines where it broke, not on its bed's back
+        for a in (U, W): Q2 = Q + (a * e / h).astype(np.float32); H.append((stone(Pw + a * e, G.sample(run, Q2), fr, wall, seed, soft, True, cr, jo)[:, 0] - S[:, 0]) / e)
         Nd = Nh - U * H[0][:, None] - W * H[1][:, None]; Nd /= np.linalg.norm(Nd, axis=1, keepdims=True); tn = np.stack([(Nd * Tm).sum(1), (Nd * Bm).sum(1), np.maximum((Nd * Nm).sum(1), 0.08)], 1); maps['N'][c] = tn / np.linalg.norm(tn, axis=1, keepdims=True)
         bi = np.clip(r.astype(int), 0, nb - 1); f = r - bi; nx = np.clip(bi + 1, 0, nb - 1); k = np.clip((f - 0.93) / 0.07, 0, 1) * 0.5; mix = lambda A: A[bi] * (1 - k) + A[nx] * k
         edge = np.clip(cu / 5, -1, 1); top = np.clip((up - 0.35) / 0.5, 0, 1); R = np.clip(0.34 + 0.20 * S[:, 2] * 0.6 + 0.34 * edge + 0.40 * top + 0.30 * fr - 0.62 * S[:, 1] + 0.22 * S[:, 3] + 0.10 * (a2 - 0.6), 0.0, 1)
-        G_, B_ = mix(tone) + 0.14 * S[:, 2] + 0.30 * S[:, 3] + 0.22 * fr - 0.25 * S[:, 1], mix(kind) * (1 - 0.8 * fr) + 0.12 * S[:, 2] + 0.18 * S[:, 3]
+        G_, B_ = mix(tone) + 0.14 * S[:, 2] + 0.30 * S[:, 3] + 0.22 * fr - 0.25 * S[:, 1], (mix(kind) * (1 - 0.8 * fr) + 0.12 * S[:, 2] + 0.18 * S[:, 3]) * (1 - float(z.get('warm', 0.0)) * np.clip((R - 0.45) / 0.35, 0, 1))      # warm: its light bands keep the warm colour, from afar they went to grey
         if 'foot' in z: n2 = patches(1.7 * Pw.astype(np.float32), seed + 31); R = np.clip(R * (1 - 0.55 * cr) + cr * (0.12 + 0.18 * n2), 0, 1); G_ = G_ * (1 - 0.7 * cr) + cr * (0.30 + 0.25 * n2); B_ = B_ * (1 - 0.8 * cr) + cr * np.clip(0.4 + 0.8 * n2, 0, 0.8)
         maps['RC'][c] = np.stack([R, np.clip(G_, 0, 1), np.clip(B_, 0, 1)], 1); maps['ORM'][c] = np.stack([np.clip(a1, 0, 1) * (0.78 + 0.22 * np.clip(a2 / 0.7, 0, 1)) * (1 - 0.35 * S[:, 1]), np.full(len(P), 0.9), np.clip(a1, 0, 1)], 1)
     log('%.0f s: skin' % (time.time() - t0)); os.makedirs(out, exist_ok=True)
