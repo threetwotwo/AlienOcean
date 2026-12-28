@@ -31062,17 +31062,66 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.glb",
-   "md5": "f95ce2d4171a5e557d82bd8246ec2953",
-   "bytes": 1795912,
-   "store": "project files assets/world/calm_garden_way_r2/",
+   "md5": "86a24f0c3376b7f71f27215d61b679b6",
+   "bytes": 1776096,
+   "store": "project files assets/world/calm_garden_way_r6/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_out_sand.sand",
-   "md5": "a1ae740d98d93924711031da5ef9b89d",
+   "md5": "1b573a2a31dc583b58605ad3dc996ea8",
    "bytes": 547556,
-   "store": "project files assets/world/calm_garden_way_r2/",
+   "store": "project files assets/world/calm_garden_way_r6/",
    "built_by": "engine/godot/tools/rock_cast/way_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_rubble_sand.glb",
+   "md5": "0f0469677fa271c4de870354daef0c44",
+   "bytes": 330216,
+   "store": "project files assets/world/calm_garden_way_r6/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_rubble_sand.sand",
+   "md5": "396bccd4755b9546f5f517b3140a0ea7",
+   "bytes": 547556,
+   "store": "project files assets/world/calm_garden_way_r6/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_p2_x483_y364.glb",
+   "md5": "7fb78bdb2988d33141db54fd048643c5",
+   "bytes": 838956,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
+   "built_by": "engine/godot/tools/rock_cast/bare_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_p2_x664_y188.glb",
+   "md5": "0688d6aa5dce18f67245243d86aed98c",
+   "bytes": 468492,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
+   "built_by": "engine/godot/tools/rock_cast/bare_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_s2_x369_y327.glb",
+   "md5": "3fccf8014bfe8a2a83aeb88cdd89243c",
+   "bytes": 1601200,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
+   "built_by": "engine/godot/tools/rock_cast/bare_part.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_broken/way_broken_sand.glb",
+   "md5": "6ac9257944fd3b8f47dcc7cfd236a86e",
+   "bytes": 790388,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_broken/way_broken_sand.sand",
+   "md5": "42ff19c6ba506ac832e903fe9e86c2d8",
+   "bytes": 652276,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1.glb",
