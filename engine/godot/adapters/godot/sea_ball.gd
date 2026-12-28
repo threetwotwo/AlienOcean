@@ -69,7 +69,7 @@ func step(dt: float) -> void:
 	_nearest(); var side := minf(c._least(), c.over); var close := minf(side, c.under * 1.5 + 0.3); var want := lerpf(TIGHT, WIDE, smoothstep(1.4, c.ROOM - 0.2, close)); range_ = want if _in.visible == false else range_ + (want - range_) * (1.0 - exp(-dt / EASE))      # as she looks at it first it is already set to what is round her
 	var there: bool = near.m < SHOWN; _shown = move_toward(_shown, 1.0 if there else 0.0, dt / 0.25)
 	if there: _m += (near.m - _m) * (1.0 - exp(-10.0 * dt)); _to = _to.lerp(near.at - c.v.sub.pos, 1.0 - exp(-9.0 * dt)) if _shown > 0.3 else near.at - c.v.sub.pos
-	var t := "%.1f" % _m if _m < 9.95 else "%d" % roundi(_m)
+	var t := "%.1f" % maxf(_m, 0.001) if _m < 9.95 else "%d" % roundi(_m)
 	if t != _said: _said = t; _says.text = t
 
 func _dot(i: int, at: Vector3, size: float, col: Color, shine := 0.9) -> int:      # at: from the ship, in the ball's own metres

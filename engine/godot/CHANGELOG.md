@@ -1,5 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, ships thread): the small ship's cockpit: a lever and a stick with weight, a small sea in the glass ball, a chair to her measure
+- Gary, 28 Dec: "Upgrade the cockpit. Diegetic switches, real life handles/sticks that carry weight and are responsive. 10/10 displays that are beautiful and are helpful/useful.", "Lever and stick", "Optimize the arrangement, aesthetic, make it feel like home", "Data points that the her eyes do not see". What you will see: plans/ships/r16 in the project files.
+- `core/m09_vessel/ship_handles.gd` (engine free): lever, stick and lamp switch are masses on springs. The ship answers in the same tick as before; they start in it too, run 5 to 7 % past and settle; a notch in the middle, a gate before full power, a switch that goes over its middle by itself. `tests/test_ship_handles.gd`, six planted faults.
+- `adapters/godot/sea_ball.gd`, `look/sea_ball*`: the main display. The ground round the ship as a copy in light, from the height map the sea already keeps (sea_floor_map.gd) and, under roofs, from what the cockpit feels; the ship in small, the metres to the nearest thing, its way behind and ahead, what the sonar found, doors, friends, where Atlas looks. It looks closer as something comes near (6 to 20 m). Drawn after the big dome (render_priority 4 and up): the dome's middle lies nearer to her eye than this ball does.
+- Left screen: Atlas's camera (`atlas.feed`, companions thread), with metres to what he looks at. Right: depth, one needle. The map screen is gone.
+- THE CHAIR. Root of a fault nobody had seen: a seat's place in the record is its SURFACE (pose_rest.gd PELV_UP), and the ship gave her hips' place: she sat 8 cm over her cushion, and her knees stood in the holders of lever and stick. Now `tools/ship_fit.gd` writes her body down in ten movements and `tools/small_sub/fit.py --check` measures it against the forms the cabin is built from (planted fault `--lift .035`): 14 mm into the cushion, nothing hard nearer than 11 mm.
+- Armrests ride on a soft spring and follow her forearms (`vessel_rig.gd` _ride_arms). `hang(mesh, skin, hole, grams)`: another shell on the thread, up to 70 x 75 x 50 mm; a heavy one swings longer.
+- `look/cabin_finish.gdshaderinc`: wood with long grain, knit, calmer cloth and hide.
+- Near model 106,000 triangles (78,000): the cabin has 46,000 of them. The next ones 36,000 and 14,000.
+
 ## 0.6.0-dev (28 Dec 2026, fish movement thread): every fish moves in its own way
 - What you will see and why: the project's CHANGELOG.md. Pass numbers, sources, what is an estimate: `fish/GAIT.md`.
 - `core/m31_school/gaits.json`: one record a species. `core/m31_school/journey.gd`: what it does second by second (acts with their own length, speed, turn, pitch, lean), in the school's step, engine free. `fish/gait.gd`: which fins carry it; the work comes from the push that drag and the gain of speed ask for, shared between tail, side fins (oars or wings) and the wave along back and belly fins.

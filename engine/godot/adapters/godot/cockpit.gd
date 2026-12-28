@@ -32,19 +32,24 @@ var feed := {}      # what he shows and what he looks at (core/m39_companion/atl
 var ball: SeaBall = null      # the main display
 var _page: SubViewport; var _dial: Control; var _mats: Array[ShaderMaterial] = []; var _font: Font; var _far: Label3D; var _screen: MeshInstance3D; var _drawn := false; var _up := PhysicsRayQueryParameters3D.new()
 
+## how display i lies in its case (0 = the picture, 1 = the depth): turned to the point the cases were built to look at (record "eye", tools/small_sub/cabin.py EYE), so far before its middle
+static func lies(s: Dictionary, i: int) -> Transform3D:
+	var at := Vector3(s.at[i][0], s.at[i][1], s.at[i][2]); var z := (Vector3(s.eye[0], s.eye[1], s.eye[2]) - at).normalized(); var x := Vector3.UP.cross(z).normalized()
+	return Transform3D(Basis(x, z.cross(x), z), at + z * float(s.before[i]))
+
 func setup(rig) -> void:
 	v = rig; name = "Cockpit"; _h.resize(CELLS * CELLS); _h.fill(-1000.0); _img = Image.create_from_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex = ImageTexture.create_from_image(_img)
 	ring.resize(DIRS); ring.fill(ROOM); _near.resize(DIRS); _ball.radius = FIST; _side.shape = _ball; _side.collision_mask = 1
 	var fv := FontVariation.new(); fv.base_font = ThemeDB.fallback_font; fv.variation_embolden = 0.5; _font = fv
 	_page = SubViewport.new(); _page.size = PAGE; _page.disable_3d = true; _page.msaa_2d = Viewport.MSAA_4X; _page.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(_page)
 	_dial = Control.new(); _dial.size = PAGE; _dial.draw.connect(_draw_page); _page.add_child(_dial)
-	var s: Dictionary = v.rec.screens; var seat: Dictionary = v.rec.seats[0]; var eye := Vector3(seat.at[0], seat.at[1] + 0.62, seat.at[2] - 0.06)
+	var s: Dictionary = v.rec.screens
 	for i in 2:
-		var q := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(s.size[0], s.size[1]) if i == 0 else Vector2.ONE * float(s.gauge) * 2.0; q.mesh = pl; var at := Vector3(s.at[i][0], s.at[i][1], s.at[i][2]); var z := (eye - at).normalized(); var x := Vector3.UP.cross(z).normalized()
-		q.transform = Transform3D(Basis(x, z.cross(x), z), at + z * float(s.before[i])); q.visibility_range_end = 14.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var q := MeshInstance3D.new(); var pl := QuadMesh.new(); pl.size = Vector2(s.size[0], s.size[1]) if i == 0 else Vector2.ONE * float(s.gauge) * 2.0; q.mesh = pl
+		q.transform = lies(s, i); q.visibility_range_end = 14.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sm := ShaderMaterial.new(); sm.shader = load("res://look/sub_screen.gdshader" if i == 0 else "res://look/sub_dial.gdshader"); sm.set_shader_parameter("page", _page.get_texture()); q.material_override = sm; _mats.append(sm); add_child(q)
 		if i == 0: _screen = q; sm.set_shader_parameter("part", Vector2(0.0, LEFT / PAGE.x)); sm.set_shader_parameter("size", pl.size)
-		else: axis = z; sm.set_shader_parameter("part", Vector2(LEFT, PAGE.y) / float(PAGE.x))
+		else: axis = q.basis.z; sm.set_shader_parameter("part", Vector2(LEFT, PAGE.y) / float(PAGE.x))
 	_far = Label3D.new(); _far.font = _font; _far.font_size = 48; _far.pixel_size = 0.00034; _far.outline_size = 12; _far.shaded = false; _far.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _far.position = Vector3(float(s.size[0]) * 0.5 - 0.014, float(s.size[1]) * -0.5 + 0.020, 0.001); _far.visibility_range_end = NEAR; _far.render_priority = 2; _far.outline_render_priority = 1; _screen.add_child(_far)
 	ball = SeaBall.new(); add_child(ball); ball.setup(self, Vector3(s.ball[0], s.ball[1], s.ball[2]), s.ball[3]); _up.collision_mask = 1
 

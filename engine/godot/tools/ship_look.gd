@@ -174,7 +174,7 @@ func _process(_d: float) -> bool:
 		near = near or (t > q[1] - 0.5 and t < q[2])
 	RenderingServer.render_loop_enabled = near; if seated != null: seated.visible = t > float(_env("ATLAS_FROM", "0"))
 	if not at_.is_empty():
-		for q in at_: if t >= q - 0.001 and t < q + 0.099: root.get_texture().get_image().save_jpg("%s/%05.1f.jpg" % [out, q], 0.93); n += 1; print("%.1f s: state %d, looks at %s, nods %d, she is %.1f m away, turn %.2f, attends %s" % [t, v.mind.state, v.mind.what, v.mind.nods, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.turn, v.mind.heed])
+		for q in at_: if t >= q - 0.001 and t < q + 0.099: root.get_texture().get_image().save_jpg("%s/%05.1f.jpg" % [out, q], 0.93); n += 1; print("%.1f s: state %d, looks at %s, nods %d, she is %.1f m away, turn %.2f, attends %s" % [t, v.mind.state, v.mind.what, v.mind.nods, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.turn, v.mind.heed]); _his(q)
 	elif now != "" and frame % every == 0: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.93); n += 1
 	var l = v.cockpit.lens
 	if l != null and l.k > 0.0 and frame % 6 == 0 and _env("TRACE", "") != "":      # what his picture costs beside the eye's own: triangles, calls, and the same for shadows
@@ -183,3 +183,13 @@ func _process(_d: float) -> bool:
 	if frame % 30 == 0 and _env("TRACE", "") != "": print("t %.2f wall %d: state %d looks at %s, she is %.1f m away, bows %d, goodbyes %d, turn %.2f" % [t, Time.get_ticks_msec(), v.mind.state, v.mind.what, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.nods, v.mind.byes, v.mind.turn])
 	if t > last + 0.05: print("SHIP LOOK done, %d pictures, %d s" % [n, Time.get_ticks_msec() / 1000]); quit(); return true
 	return false
+
+## FEED=1: what Atlas's camera saw, alone, and what stands within 3 m before it
+func _his(q: float) -> void:
+	var L = v.cockpit.lens
+	if _env("FEED", "") == "" or L == null: return
+	L.picture().get_image().save_png("%s/feed_%05.1f.png" % [out, q]); var e: Transform3D = L._cam.global_transform
+	for m: VisualInstance3D in root.find_children("*", "VisualInstance3D", true, false):
+		if not m.is_visible_in_tree() or (m.layers & L._cam.cull_mask) == 0 or m.get_aabb().size.length() > 12.0: continue
+		var b := m.get_aabb().grow(0.02); var hit := [0.4, 0.8, 1.5, 2.5].filter(func(k): return b.has_point(m.global_transform.affine_inverse() * (e * (Vector3(0, -0.35, -1.0) * k))))
+		if not hit.is_empty(): print("BEFORE HIS EYE %s m: %s layers %d" % [hit, m.get_path(), m.layers])

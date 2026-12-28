@@ -7,9 +7,10 @@
 ## SM14 the ball's glass is drawn as thick as it is built (tools/small_sub/chassis.py R, THICK), on the ball the model has (fault bubble: half as thick)
 ## SM6 every seat fits from her (1.45 m) to a tall man (1.87 m): the cushion 340 to 420 mm over the floor, his head 40 mm or more from the glass.  SM7 each grip of the driver is 28 to 40 mm thick (its lean adds up to 10).
 ## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (lifted in his dock: his lens 318 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
-## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
+## SM15 nothing of the case stands before the left screen: it lies turned as its case was built (fault tilt: turned to a point 8 cm lower, as it was for half a day)
+## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
-const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd"); const Aboard := preload("res://core/m09_vessel/aboard.gd")
+const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd"); const Aboard := preload("res://core/m09_vessel/aboard.gd"); const Cockpit_ := preload("res://adapters/godot/cockpit.gd")
 var fails := 0
 func ok(v: bool, s: String) -> void: print("PASS " if v else "FAIL ", s); fails += 0 if v else 1
 
@@ -119,6 +120,19 @@ func _initialize() -> void:
 	var built := RegEx.create_from_string("(?m)^R=([.0-9]+); THICK=([.0-9]+)").search(FileAccess.get_file_as_string("res://tools/small_sub/chassis.py")); var wall: float = VesselRig_.WALL * (0.5 if fault == "bubble" else 1.0); var ball_ := 0.0
 	for k: String in pts: if k.get_slice("/", 1) == "glass": for v: Vector3 in pts[k]: ball_ = maxf(ball_, (v + at[k]).length())
 	ok(built != null and absf(float(built.get_string(2)) - wall) < 0.001 and absf(float(built.get_string(1)) - VesselRig_.WINDOW) < 0.001 and absf(ball_ - VesselRig_.WINDOW) < 0.004, "SM14 the glass is drawn %.0f mm thick on a ball of %.0f mm, the model's reaches %.0f; built %s" % [wall * 1000.0, VesselRig_.WINDOW * 1000.0, ball_ * 1000.0, built.get_string() if built else "?"])
+	var sc_: Dictionary = rec.screens.duplicate(true); sc_.eye[1] -= 0.08 if fault == "tilt" else 0.0
+	for i_ in 2:
+		var q_ := Cockpit_.lies(sc_, i_); var hid := 0; var of_ := 0; var w_: float = sc_.size[0] if i_ == 0 else sc_.gauge * 1.9; var h_: float = sc_.size[1] if i_ == 0 else sc_.gauge * 1.9
+		for y in 7: for x in 9:
+			var e_ := Vector2((x - 4) / 8.0 * 0.92, (y - 3) / 6.0 * 0.92)
+			if i_ == 1 and e_.length() > 0.46: continue
+			of_ += 1; var from_ := q_ * Vector3(e_.x * w_, e_.y * h_, 0.0); var to_e := from_ + q_.basis.z * 0.06; var hits := false
+			for k: String in pts:
+				if hits or not k.begins_with("room/") or k.ends_with("/glass"): continue
+				var v_: PackedVector3Array = pts[k]; var t_: PackedInt32Array = tri[k]; var o_: Vector3 = at[k]
+				for j in range(0, t_.size(), 3): if Geometry3D.segment_intersects_triangle(from_ - o_, to_e - o_, v_[t_[j]], v_[t_[j + 1]], v_[t_[j + 2]]) != null: hits = true; break
+			hid += int(hits)
+		ok(hid == 0, "SM15 nothing of its case stands before the %s: %d of %d places covered" % [["picture", "depth dial"][i_], hid, of_])
 	# climbing, the lens goes down behind her: the seats must not come between it and her head (nocut_camera.gd, climb_follow)
 	var c_: Dictionary = rec.camera; var follow: float = c_.climb_follow if fault != "sofa" else 0.94; var least := 1.0; var her := Vector3(seat[0], float(seat[1]) + Aboard.EYE_UP, float(seat[2]) - Aboard.EYE_FWD)
 	for deg in [0.0, 10.0, 20.0, 30.0, 35.0]:
