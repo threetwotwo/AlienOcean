@@ -912,7 +912,7 @@ void fragment() {
 			float under = sqrt(max(1.0 - ep.x * ep.x, 0.0)) * (1.0 - lid_down(clamp(ep.x, -1.0, 1.0), cl_gaze.z, cl_gaze.w)) - ep.y;
 			ALBEDO *= 1.0 - LID_SHADE * smoothstep(-0.35, 0.15, cl_gaze.z) * exp(-3.0 * max(under, 0.0) / LID_SHADE_TO); foil *= 1.0 - smoothstep(0.35, 0.0, under) * smoothstep(-0.35, 0.15, cl_gaze.z); }
 		float ring_skin = eye_socket.a < 1.0 ? eye_ring_on * smoothstep(0.80, 0.97, eye_r / eye_socket.a) : 0.0;      // (the ring is skin that lies under the clear layer: it takes the light as the skin beside it does. Lit by the dome's own lean its lower half looked down into the green water: a teal crescent under a snapper's eye, 28 Dec)
-		NORMAL = normalize(en + 0.5 * (1.0 - ring_skin) * (dome_n.x * et + dome_n.y * eb));
+		NORMAL = normalize(en + 0.5 * (1.0 - ring_skin) * (dome_n.x * et + mix(dome_n.y, max(dome_n.y, 0.0), eye_ring_on) * eb));      // (and the iris never leans down: the clear dome bends the light from above on to its lower half. Lit by the green water from below, a batfish's amber iris was green up to its middle, 28 Dec)
 	}
 	vec3 film_n = NORMAL, skin_n = NORMAL;
 	if (relief_fill > 0.0 && use_normal_tex > 0.5 && !dome) {
