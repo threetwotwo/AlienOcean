@@ -1,10 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 ## 0.6.0-dev (28 Dec 2026, big corals thread): new leaf corals, ready to place, not in the game yet
-- What you will see once they are placed: the pink and violet leaf corals (114 places in the calm garden) are crowns of overlapping leaves with thick, round, wavy rims and growth rings, instead of one pleated sheet with torn edges.
-- Cause: the old plates were a disc on a post whose ribs ran over the rim as points, and the rim was thinner than the middle. `tools/reef/kit/hero_leaf.py` 0.2.0 grows them as the living one is built: scoops of even thickness with a round lip, one after the other. Shapes w1, w2, w3; files kf_plate_w1..3_pink / _violet v285 (64,000 triangles near, they were 24,000 to 64,000; same four far levels). They take the place of kf_plate_a1..3 pink / violet.
+- What you will see once they are placed: the pink and violet leaf corals (114 places in the calm garden) are crowns of overlapping leaves with thick, round, wavy rims and fine growth ridges, instead of one pleated sheet with torn edges.
+- Cause: the old plates were a disc on a post whose ribs ran over the rim as points, and the rim was thinner than the middle. `tools/reef/kit/hero_leaf.py` 0.3.0 grows them as the living one is built: scoops of even thickness with a round lip, one after the other. Shapes w1, w2, w3; files kf_plate_w1..3_pink / _violet v287 (64,000 triangles, only within 3.5 m; then 22,000 / 5,000 / 1,200 / 300). They take the place of kf_plate_a1..3 pink / violet.
 - `tools/blockout/root_on.py` 0.4.0: `--whole KIND` leans a leaf coral along its stone, so that the stone cuts no leaf into loose pieces (corals with loose pieces: 64 of 114 before, 1 after). All 2,130 corals stay on rock.
-- Checked: blind judges 40 and 41 of 60 against 21 and 21 for today's; rooted.py --seen 0. Not yet: the garden test and the Mac.
+- Checked: blind judges 40 and 41 of 60 against 21 and 21 for today's, then 39 against 31 for the ridges (a paint brighter than the coral skin's cap of .64 loses every ridge in the sun: the pink stays below it); rooted.py --seen 0. Not yet: the garden test and the Mac.
 
 ## 0.6.0-dev (28 Dec 2026, speed thread): the fish's skins are not handed over anew in every picture
 - What you will see: nothing new. Less work for the processor in every picture where there are fish; not timed on the Mac.
