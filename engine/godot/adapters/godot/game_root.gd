@@ -84,6 +84,7 @@ var _girl_noise := GirlNoise.new()
 var _fish_kd := FishSenses.kd(WaterOptics.optics(WaterOptics.LOOK_SET.cdom, WaterOptics.LOOK_SET.scat_k))   # 1/m at green
 var _fish_water_c := FishSenses.beam_c(WaterOptics.optics(WaterOptics.LOOK_SET.cdom, WaterOptics.LOOK_SET.scat_k))   # 1/m at green
 var bubbles: Node = null                       # Bubbles plug (bubbles thread)
+var touch: SeaTouch = null                      # splash and wake: everything that breaks the surface (bubble and splash thread)
 var lagoon: Node3D
 var sea: Node3D = null
 var trace: Array = []                          # phases run this tick, in order (the stress test checks TICK_ORDER)
@@ -141,6 +142,7 @@ func _ready() -> void:
 	girl.senses = bs
 	world_root.apply(spawn_feet.y + 1.0)
 	_applied_hours = clock.hours
+	if SeaTouch.ON: touch = SeaTouch.new(); add_child(touch); register_plug(touch)      # splash and wake (AO_SEA_TOUCH=0: none)
 	if bubbles_on and OS.get_environment("AO_BUBBLES") != "0":   # AO_BUBBLES=0: off (speed A/B on the Mac)
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
 	for n in level.get("plugs", []): register_plug(n)

@@ -25,7 +25,6 @@ const MAX_LIFE := 40.0             # s: a bubble that never reaches a cap dissol
 ## 0.2.0: her helmet's glass is shut, so her breath leaves by the two round grilles on her ears, five petals each, a gulp on this side and a gulp on that
 const VENT := Vector3(0.100, 0.015, 0.004)    # head frame (x her right, z back): the middle of the right grille
 const PETAL := 0.030                          # m from its middle to a petal
-const RINGS := 8                              # rings on the water at one time (look/pop_rings.gdshaderinc)
 
 var services = null
 var girl = null                    # ActorRig
@@ -48,9 +47,8 @@ var _prev_t := 0.0
 var _prev_head := Transform3D()
 var _have_head := false
 var _exh := {"on": false, "sig": 0.0, "n": 0.0, "total": 0.0, "next": 1.0, "ex": 0.0}
-var _pop_next := INF; var _ring_t := -INF      # s: when the next of them opens; when the last ring was born
+var _pop_next := INF      # s: when the next of them opens
 var _pops: Array = []              # bubbles on their way to the surface: [when, where, how hard]
-var _ring := 0
 var old_nose := false              # (test: her breath as it was, out through the glass)
 var _head := Transform3D()
 var rings := 0                     # rings so far (tests)
@@ -67,11 +65,6 @@ var exhale_style := "calm"         # style choice "Exhale bubbles": calm (real, 
 var stress_rate := 0.0             # AO_BUBBLE_STRESS=<bubbles/s>: a plume 1.5 m in front of the camera (speed worst case)
 var _stress_acc := 0.0
 
-static func declare_globals() -> void:
-	if Engine.has_meta("bubble_globals"): return
-	Engine.set_meta("bubble_globals", true); RenderingServer.global_shader_parameter_add("bub_now", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
-	for i in RINGS: RenderingServer.global_shader_parameter_add("bub_ring%d" % i, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
-
 func _init() -> void:
 	name = "Bubbles"; add_child(craft); add_child(roof); add_child(held)
 	rng.seed = 0x5eed
@@ -86,7 +79,7 @@ func _init() -> void:
 	mm.instance_count = SLOTS
 	mm.custom_aabb = AABB(Vector3(-1e5, -1e4, -1e5), Vector3(2e5, 2e4, 2e5))   # placed in the shader
 	multimesh = mm
-	declare_globals(); SeaFreshEffect.declare_globals(); var mat := ShaderMaterial.new(); mat.shader = load("res://look/bubble.gdshader")
+	SeaFreshEffect.declare_globals(); var mat := ShaderMaterial.new(); mat.shader = load("res://look/bubble.gdshader")
 	mat.render_priority = 2          # after the underwater view (0) and the marine snow (1)
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -133,10 +126,9 @@ func plug_tick(dt: float, s) -> void:
 	_prev_t = t
 	plug_us = Time.get_ticks_usec() - us0
 
-## A bubble that opens at the surface leaves a ring that runs out over a hand or two (BUB-SURF-1). The sea's own shaders bend by it, seen from below and from above
+## A bubble that opens at the surface leaves a ring that runs out over a hand or two (BUB-SURF-1). The touched water carries it (adapters/godot/sea_touch.gd), seen from below and from above
 func _ring_step(t: float) -> void:
 	if t >= _pop_next: _open_up(t)
-	if t - _ring_t < 2.0: RenderingServer.global_shader_parameter_set("bub_now", t - epoch)      # (a ring lives 1.5 s, look/pop_rings.gdshaderinc; no ring, no news)
 
 func _open_up(t: float) -> void:
 	_pop_next = INF
@@ -144,12 +136,12 @@ func _open_up(t: float) -> void:
 		var q: Array = _pops[k]
 		if q[0] > t: _pop_next = minf(_pop_next, q[0]); continue
 		_pops.remove_at(k); var p := BM.position(q[1], q[1].t_end) + drift_at(t) - (_xf[q[1].slot] as Transform3D).basis.y
-		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5) * rng.randf_range(0.6, 1.4), float(q[0]))
+		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5) * rng.randf_range(0.6, 1.4))
 		if float(q[2]) > 0.004 and t - float(q[0]) < 0.2:      # its skin tears into a few beads that ride there a moment
 			for j in rng.randi_range(3, 6): var o := _ball(0.6).normalized() * (float(q[2]) + rng.randf_range(0.004, 0.022)); emit(Vector3(p.x + o.x, p.y - 0.012, p.z + o.z), Vector3.ZERO, _log_uniform(0.8, 2.2), t, float(q[1].cap_y), 0, "opened")
 
-func ring(p: Vector3, hard: float, t: float) -> void:
-	RenderingServer.global_shader_parameter_set("bub_ring%d" % _ring, Vector4(p.x, p.z, t - epoch, hard)); _ring = (_ring + 1) % RINGS; rings += 1; _ring_t = t
+func ring(p: Vector3, hard: float) -> void:
+	rings += 1; if SeaTouch.now != null: SeaTouch.now.ring(p, hard)
 
 func _process(_d: float) -> void:
 	if services == null or services.clock == null: return
@@ -300,7 +292,6 @@ func _exhale_size(ex: float) -> float:
 
 func _rebase(by: float) -> void:
 	epoch += by
-	for i in RINGS: RenderingServer.global_shader_parameter_set("bub_ring%d" % i, Vector4.ZERO)      # (a ring lives a second and a half)
 	for i in SLOTS:
 		if _rec_end[i] + 1.0 < epoch - by: continue        # long dead
 		var xf: Transform3D = _xf[i]
@@ -325,8 +316,7 @@ func _goes_in(dt: float, t: float) -> void:
 		if q.y > wy: part[1] = minf(part[1], t); continue
 		if part[1] < INF:
 			if v.y < -PART_FAST and t - part[1] > 0.12 and v.length() < 15.0:
-				part[2] = t; var hard := clampf(-v.y / 3.0, 0.5, 1.3)
-				for k in 4: froth(Vector3(q.x, wy - 0.03, q.z) + _ball(0.07) * Vector3(1, 0, 1), _ball(0.22) * Vector3(1, 0, 1) * hard, rng.randf_range(0.05, 0.09), rng.randf_range(0.8, 1.3), rng.randf_range(1.0, 2.6), t - dt * rng.randf(), "entry_foam", 0.4, 2.0, rng.randf_range(0.1, 0.45), 0.02)
+				part[2] = t
 			part[1] = INF
 		var age: float = t - part[2]
 		if age < PART_DRAGS and v.length() > 0.5 and rng.randf() < 26.0 * dt:
@@ -454,15 +444,8 @@ func _splash_burst(p: Vector3, impact: float, into: bool, t: float) -> void:
 			var tip: Vector3 = tips[rng.randi() % tips.size()]; var far := rng.randf(); far *= far; var late := rng.randf()
 			froth(Vector3(p.x, wy - 0.07, p.z) + _ball(0.12) * Vector3(1, 0.3, 1) * (1.0 - 0.5 * far), tip * lerpf(0.12, 1.0, far) + _ball(0.22) * Vector3(1, 0.6, 1), rng.randf_range(0.06, 0.13) * (1.0 - 0.45 * far), rng.randf_range(0.7, 1.6), rng.randf_range(0.7, 2.2), t + late * 0.22, "plunge_froth", 0.42, 2.0, rng.randf_range(0.55, 0.95), rng.randf_range(0.10, 0.22))
 		for k in int(5.0 * hard) + 2: froth(Vector3(p.x, wy - 0.05, p.z) + _ball(0.13) * Vector3(1, 0, 1), Vector3(0, -0.12, 0), rng.randf_range(0.10, 0.16), rng.randf_range(0.5, 0.8), rng.randf_range(1.0, 1.8), t + rng.randf() * 0.15, "plunge_froth")
-		# what the splash leaves ON the water: a white patch that is pushed out from where she went in, tears into rafts and is gone in two or three seconds (salt water: a skin of foam does not last)
-		var turn := TAU * rng.randf()
-		for k in int(16.0 * hard) + 10:
-			var a := turn + k * 2.39996 + rng.randf_range(-0.5, 0.5); var out := Vector3(cos(a), 0, sin(a)); var far := sqrt(rng.randf()); var lace := rng.randf()      # (where each lands: even over the patch, not in rays)
-			froth(Vector3(p.x, wy - 0.03, p.z) + out * (0.06 + 0.30 * far) + _ball(0.05) * Vector3(1, 0, 1), out * (0.10 + 0.45 * far) * hard + _ball(0.16) * Vector3(1, 0, 1), rng.randf_range(0.05, 0.12), lerpf(1.5, 0.8, far), lerpf(1.2, 3.3, lace), t + 0.03 + rng.randf() * 0.22, "plunge_foam", 0.45, 2.0, lerpf(0.5, 0.05, lace), 0.02)
-		ring(Vector3(p.x, wy, p.z), 1.5, t)
 	else:         # surfacing: the water runs off her and takes a little air down
 		for k in 4: froth(Vector3(p.x, wy - 0.06, p.z) + _ball(0.12) * Vector3(1, 0, 1), Vector3(0, -0.25, 0), rng.randf_range(0.07, 0.12), rng.randf_range(0.4, 0.7), rng.randf_range(0.6, 1.2), t + rng.randf() * 0.2, "surfacing_froth")
-		ring(Vector3(p.x, wy, p.z), 1.2, t)
 		emit_burst(Vector3(p.x, wy - 0.35, p.z), 0.5, 12, Vector3(0, 0.25, 0), 0.15, 0.6, 3.0, t - 0.1, t, "surfacing")
 
 ## blockout stand-ins: a dolphin's blowhole stream (real when they whistle, ~1-2 s), a humpback's rare bubble blast

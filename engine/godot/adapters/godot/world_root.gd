@@ -1347,7 +1347,6 @@ static func declare_globals() -> void:
 	FftSea.declare_globals()        # sea_open_gain / sea_open_teal (the abyss, water_physics w_deep)
 	SeaFloorMap.declare_globals()   # the underwater view reads the floor map (is there a floor under this ray: lagoon or abyss)
 	MoverShade.declare_globals()    # sun_under reads the movers' shade map (AO_MOVER_SHADE)
-	Bubbles.declare_globals()       # the rings bubbles leave on the sea (look/pop_rings)
 	SeaMirror.declare_globals()     # the underside reads the planar mirror (AO_MIRROR_PLANAR); the world shaders' clip reads water_mirror_on
 	if Engine.has_meta("water_globals"): return
 	var F := RenderingServer.GLOBAL_VAR_TYPE_FLOAT; var V := RenderingServer.GLOBAL_VAR_TYPE_VEC3

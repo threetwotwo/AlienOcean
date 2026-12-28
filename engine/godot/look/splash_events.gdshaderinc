@@ -1,0 +1,42 @@
+#ifndef SPLASH_EVENTS
+#define SPLASH_EVENTS
+// Thrown water 0.1.0 (bubble and splash thread, 28 Dec 2026): one list of places where a body broke the surface (adapters/godot/sea_touch.gd _throw), one row each:
+//   0: x, still level y, z, when (s)      1: the body's own speed there (m/s), the radius of the ring of contact m
+//   2: how fast the water leaves (m/s), its rise over the level (rad), a drop's radius m, kind (0 going in, 1 coming out, 2 running off, 3 along the top, 4 the jet after)
+//   3: the row before it of the same part (-1 none; for kind 2 instead: how high over the water it left, m), the part's own number, the way it leans to (rad), how much (0..1)
+// Everything below hangs on the row and a number alone, so nothing is simulated, and the game's side (core/m40_splash/splash_flight.gd) works out the same drop.
+uniform sampler2D rows : filter_nearest;
+uniform float now = 0.0;             // the game's clock, on the rows' own zero
+struct Row { vec3 at; float t0; vec3 v; float r; float u; float rise; float drop; float kind; float before; float who; float lean; float bias; };
+Row row_of(int i) {
+	vec4 a = texelFetch(rows, ivec2(0, i), 0), b = texelFetch(rows, ivec2(1, i), 0), c = texelFetch(rows, ivec2(2, i), 0), d = texelFetch(rows, ivec2(3, i), 0);
+	return Row(a.xyz, a.w, b.xyz, b.w, c.x, c.y, c.z, c.w, d.x, d.y, d.z, d.w);
+}
+uint sp_mix(uint h) { h ^= h >> 16u; h *= 2246822519u; h ^= h >> 13u; h *= 3266489917u; h ^= h >> 16u; return h; }
+float sp_rnd(uint a, uint b) { return float(sp_mix(a * 747796405u + b * 2891336453u + 1013904223u) >> 8u) / 16777216.0; }
+float sp_wave(float a, float n, uint who) {      // a smooth uneven line round the ring, n bumps, 0..1
+	float x = fract(a / 6.2831853) * n, i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f);
+	return mix(sp_rnd(who, uint(i)), sp_rnd(who, uint(mod(i + 1.0, n))), f);
+}
+// how fast it leaves this way, x the row's own speed: a few strong fingers, weak places, gaps
+float sp_finger(float a, Row q) {
+	uint w = uint(q.who); float big = sp_wave(a, 4.0, w), mid = sp_wave(a + 0.7, 9.0, w + 77u), fine = sp_wave(a, 23.0, w + 191u);
+	float f = 0.30 + 0.62 * big * big + 0.42 * mid * mid + 0.24 * fine * fine;
+	return f * (1.0 + q.bias * cos(a - q.lean));
+}
+// a way round the ring drawn toward the strong places: what flies there flies together, a jet and not a fence
+float sp_gather(float a, Row q, float by) { float f0 = sp_finger(a - 0.16, q), f1 = sp_finger(a + 0.16, q); return a + clamp((f1 - f0) * by, -0.30, 0.30); }
+vec3 sp_dir(float a) { return vec3(cos(a), 0.0, sin(a)); }
+// flight with air drag: k = 1 / s the drag's rate, falling no faster than 9.81 / k
+vec3 sp_fly(vec3 p, vec3 v, float k, float t) { float e = (1.0 - exp(-k * t)) / k; vec3 w = vec3(0.0, -9.81 / k, 0.0); return p + (v - w) * e + w * t; }
+vec3 sp_speed(vec3 v, float k, float t) { vec3 w = vec3(0.0, -9.81 / k, 0.0); return w + (v - w) * exp(-k * t); }
+global uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform float water_sky_nits; global uniform float water_exposure;
+#include "res://look/sky_dome.gdshaderinc"
+// nits of white water seen along 'toward' (from the eye), its own soft side turned to n: the sun from its side and a little through it (more with the sun behind), the sky from above, the sea's blue from below. The sun's colour is the foam's
+vec3 sp_light(vec3 toward, vec3 n, vec3 sky) {
+	vec3 L = normalize(water_sun_air); float up = smoothstep(-0.02, 0.05, water_sun_air.y), c = dot(L, toward), g = 0.62, ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
+	vec3 sun = vec3(1.0, 0.97, 0.90) * water_sun_lux * up * (0.80 * clamp(0.30 + 0.70 * dot(n, L), 0.0, 1.0) + 0.05 * min(ph, 5.0));
+	return 0.90 * (sun + PI * sky * mix(vec3(0.42, 0.78, 0.92), vec3(1.0), 0.5 + 0.5 * n.y) * (0.75 + 0.25 * n.y)) / PI;
+}
+vec3 sp_sky() { return 0.45 * sky_dome_nits(vec3(0.0, 1.0, 0.0)) + 0.28 * (sky_dome_nits(vec3(0.7, 0.55, 0.45)) + sky_dome_nits(vec3(-0.7, 0.55, -0.45))); }
+#endif

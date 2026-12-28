@@ -1,6 +1,6 @@
 ## Bubbles seen from over the water 1.0.0 (bubble thread, 28 Dec 2026): look/bubble.gdshader draws them over the sea's surface, on the ray their light arrives on.
 ##   A1 a bubble stands where a stone at the same place is drawn, from three heights of view     A2 a stone over it, under the water too, hides it
-##   A3 it is there at all with the lens a hand over the water                                   A4 a dive's foam lies on the water, spreads, and is gone in under four seconds
+##   A3 it is there at all with the lens a hand over the water      (what the dive leaves ON the water: tests/test_touch_pool.gd SP12)
 ## Planted faults: -- --fault straight (bubbles where they would be without the bend: A1), -- --fault bare (never hidden: A2)
 ## Needs a renderer (lavapipe will do), about a minute. Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 60 --script res://tests/test_bubbles_air.gd
 extends SceneTree
@@ -28,15 +28,7 @@ func _initialize() -> void:
 	if "straight" in fault: sh.code = sh.code.replace("sea_seen(vec3(c.x, min(c.y, water_y - 0.002), c.z), lens)", "c")
 	if "bare" in fault: sh.code = sh.code.replace("< p_eye.w - 0.02) discard", "< 0.0) discard")
 	(bub.material_override as ShaderMaterial).shader = sh
-	_foam(); _run()
-
-func _foam() -> void:
-	var a := sv.clock.t; bub._splash_burst(Vector3(0, S, 0), 2.2, true, a); var last := 0.0; var lots := 0; var far := 0.0
-	for i in Bubbles.SLOTS:
-		var c := bub.multimesh.get_instance_color(i); var d := bub.multimesh.get_instance_custom_data(i); var x: Transform3D = bub._xf[i]
-		if c.g > 1.5 and x.basis.y.x < 9.0 and d.g > 0.0 and absf(d.b - 0.02) < 0.001: lots += 1; last = maxf(last, x.basis.z.x + d.g - (a - bub.epoch)); far = maxf(far, Vector2(x.basis.x.x, x.basis.x.z).length() * d.a)
-	check("A4 foam on the water", lots >= 10 and last < 4.0 and far > 0.25 and far < 1.2, "%d patches, the last gone after %.1f s, the farthest pushed out %.2f m" % [lots, last, far])
-	for i in Bubbles.SLOTS: bub.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3.ZERO))
+	_run()
 
 ## the middle and the number of the pixels that differ from the plain water
 func _mark(im: Image) -> Vector3:

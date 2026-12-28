@@ -1,0 +1,37 @@
+## The flight of thrown water, the game's side (0.1.0, bubble and splash thread, 28 Dec 2026): the very drops look/splash_drops.gdshader draws, worked out again from a row and a number,
+## for the ones that leave a mark where they land and for the tests. Keep the two in step (tests/test_splash.gd SP4 compares them by the picture).
+class_name SplashFlight
+extends RefCounted
+
+const EACH := 24
+const M := 0xFFFFFFFF
+
+static func mix_(h: int) -> int:
+	h = (h ^ (h >> 16)) & M; h = (h * 2246822519) & M; h = h ^ (h >> 13); h = (h * 3266489917) & M; return h ^ (h >> 16)
+static func rnd(a: int, b: int) -> float: return float(mix_((((a * 747796405) & M) + ((b * 2891336453) & M) + 1013904223) & M) >> 8) / 16777216.0
+static func wave(a: float, n: int, who: int) -> float:
+	var x := fposmod(a / TAU, 1.0) * n; var i := floori(x); var f := x - i; f = f * f * (3.0 - 2.0 * f)
+	return lerpf(rnd(who, i), rnd(who, (i + 1) % n), f)
+static func finger(a: float, q: Dictionary) -> float:
+	var w: int = q.who; var big := wave(a, 4, w); var mid := wave(a + 0.7, 9, w + 77); var fine := wave(a, 23, w + 191)
+	return (0.30 + 0.62 * big * big + 0.42 * mid * mid + 0.24 * fine * fine) * (1.0 + float(q.bias) * cos(a - float(q.lean)))
+static func gather(a: float, q: Dictionary, by: float) -> float: return a + clampf((finger(a + 0.16, q) - finger(a - 0.16, q)) * by, -0.30, 0.30)
+static func fly(p: Vector3, v: Vector3, k: float, t: float) -> Vector3: var e := (1.0 - exp(-k * t)) / k; var w := Vector3(0, -9.81 / k, 0); return p + (v - w) * e + w * t
+
+## drop j of row e: where it starts, its speed, the drag's rate, its radius, is it a clot
+static func drop(e: int, q: Dictionary, j: int) -> Dictionary:
+	var s: int = e * 131 + int(q.who) * 7; var h1 := rnd(s, j); var h2 := rnd(s, j + 64); var h3 := rnd(s, j + 128); var h4 := rnd(s, j + 192); var h5 := rnd(s, j + 256)
+	var off: bool = q.kind == 2; var clot: bool = j % 3 == 0 and not (off and q.r < 0.2); var a := TAU * (j + h1) / EACH; if not off: a = gather(a, q, 0.55 if clot else 0.35)
+	var f := finger(a, q)
+	var rise: float = q.rise + (h3 - 0.5) * 0.5; var sp: float = q.u * f * (0.55 + 0.45 * h2 if clot else 0.70 + 0.62 * h2 * h2); var d := Vector3(cos(a), 0, sin(a))
+	var v: Vector3 = q.v * (0.80 + 0.25 * h2 if off else 0.40) + sp * (cos(rise) * d + Vector3(0, sin(rise), 0))
+	var p: Vector3 = q.at + d * float(q.r) * (0.6 + 0.5 * h4 if off else 1.0); if off: p.y += (h5 - 0.6) * float(q.r) * 1.2
+	var r: float = q.drop * exp((h4 - 0.62) + 0.6 * (h5 - 0.5)); var k := 0.9 if clot else clampf(1.6 - 150.0 * r, 0.75, 1.6)
+	if clot: r = clampf(q.r * (0.26 + 0.34 * h4), 0.012, 0.30) * (0.55 if off else 1.0)
+	return {"p": p, "v": v, "k": k, "r": r, "clot": clot}
+## s until it is back at the height y (INF: it starts under it and never comes over). Without the air first, then two steps of Newton with it
+static func lands(d: Dictionary, y: float) -> float:
+	var up: float = d.v.y; var h: float = d.p.y - y; var q := up * up + 19.62 * h; if q <= 0.0: return INF
+	var t := (up + sqrt(q)) / 9.81; if t < 0.02: return INF
+	for i in 2: var w := -9.81 / float(d.k); var e := exp(-float(d.k) * t); var yy: float = h + (up - w) * (1.0 - e) / d.k + w * t; t -= yy / minf(w + (up - w) * e, -0.3)
+	return maxf(t, 0.02)

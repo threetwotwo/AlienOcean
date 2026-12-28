@@ -24,7 +24,7 @@ func _process(_d: float) -> bool:
 	cam.position = Vector3(0, wr.water.level - AT[i], 0); cam.rotation_degrees = Vector3(20.0 if AT[i] > 0.0 else -20.0, 0, 0)
 	if n == 2: wr.apply(cam.position.y)
 	if "--fault" in OS.get_cmdline_user_args() and not "cold" in OS.get_cmdline_user_args() and not "own" in OS.get_cmdline_user_args() and i > 0: SeaMirror.shown = true; sea.mirror.set_process(false)
-	if n % 8 != 7: return false
+	if n % 12 != 11: return false      # (the sea wears each of its three programs for three pictures first)
 	var got := sea.mesh_instance.material_override; var want := sea.top_mat if AT[i] < 0.0 else sea.under_mat if AT[i] < SeaMirror.DEEP_M else sea.under_map_mat
 	if got != want: bad += 1; note.append("%s m" % AT[i])
 	if i == 0: built = _count()

@@ -28,7 +28,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/bub"))
 	wr = WorldRoot.new(); wr.floor_y = S - deep; root.add_child(wr); wr.hours = float(_env("HOURS", "11")); wr.tide_on = false
 	cam = Camera3D.new(); cam.near = 0.03; root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface())
-	var sand := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); sand.mesh = pl; sand.position.y = S - deep
+	var sand := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); pl.subdivide_width = 120; pl.subdivide_depth = 120; sand.mesh = pl; sand.position.y = S - deep
 	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.50, 0.44, 0.33)); m.set_shader_parameter("roughness_base", 0.9)
 	sand.material_override = m; root.add_child(sand)
 	sv.water = sv; bub = Bubbles.new(); root.add_child(bub); bub.services = sv

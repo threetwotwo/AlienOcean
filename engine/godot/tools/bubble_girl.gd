@@ -5,10 +5,11 @@ extends "res://tools/girl_film.gd"
 const Lab := preload("res://tools/bubble_lab.gd")
 class Air extends Lab.Services:
 	func water_y(_x: float, _z: float) -> float: return 0.0      # this film's sea lies at 0
-var bub: Bubbles; var sv := Air.new(); var at: Array = []
+var touch: SeaTouch = null; var bub: Bubbles; var sv := Air.new(); var at: Array = []
 func _initialize() -> void:
 	super._initialize(); wr.water.level = 0.0      # (the drawn sea stood 2.4 m over the one she swims in until 28 Dec 2026)
 	bub = Bubbles.new(); root.add_child(bub); sv.water = sv; bub.services = sv; bub.girl = rig; rig.body._env_dict["on_splash"] = bub._on_splash
+	if SeaTouch.ON: touch = SeaTouch.new(); root.add_child(touch)
 	for s in _env("AT", "").split(",", false): at.append(float(s))
 	if not at.is_empty(): to_ = 1e9
 ## a slab as rough as cave rock: 0.10 m of relief to the metre, growing as length^0.8 (arXiv 2611.12895)
@@ -32,6 +33,7 @@ func _physics_process(dt: float) -> bool:
 	if wait > 0: return false
 	super._physics_process(dt); sv.clock.t = t
 	if roof_y == 0.0 and _env("ROOF", "") != "" and not rig.pose.is_empty(): _roof_over(rig.pose.headMat.origin.y + float(_env("ROOF", "")))
+	if touch != null and not rig.pose.is_empty(): touch.her(rig.pose, dt, t, sv.water_y); touch.tick(dt, t)
 	bub.plug_tick(dt, sv); return false
 func _process(d: float) -> bool:
 	if wait > 0: root.size = Vector2i(int(_env("W", "1280")), int(_env("HH", "720"))); return super._process(d)
@@ -49,7 +51,8 @@ func _process(d: float) -> bool:
 		cam.look_at_from_position(aim + (Vector3(1.9, -1.0, 1.6) if _env("CAM", "") == "roof" else Vector3(0.7, -0.75, 0.5)), aim, Vector3.UP); wr.set_fov(62.0); wr.apply(cam.global_position.y)
 	elif _env("CAM", "") == "air":      # a lens that stays over the water, behind the place where she comes up, looking down at it (EYE=m over the level)
 		if air_at == Vector3.INF: air_at = Vector3(c.x, 0, c.z)
-		var over := float(_env("EYE", "1.3")); var back := Basis(Vector3.UP, yaw) * Vector3(0.5, 0, over * 1.25); cam.look_at_from_position(air_at + back + Vector3(0, over, 0), air_at + Vector3(0, -0.25, 0), Vector3.UP); wr.set_fov(50.0); wr.apply(cam.global_position.y)
+		var over := float(_env("EYE", "1.3")); var back := Basis(Vector3.UP, yaw + deg_to_rad(float(_env("SWING", "0")))) * Vector3(0.5, 0, float(_env("BACK", str(over * 1.25))));      # (SWING degrees round her, BACK m away)
+		cam.look_at_from_position(air_at + back + Vector3(0, over, 0), air_at + Vector3(0, float(_env("LOOK", "-0.25")), 0), Vector3.UP); wr.set_fov(50.0); wr.apply(cam.global_position.y)
 	elif _env("CAM", "q").begins_with("head"):
 		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1)}[_env("CAM", "q")]
 		var a := h * Vector3(0, 0.12, 0); cam.look_at_from_position(a + h.basis.orthonormalized() * o, a, h.basis.y); wr.set_fov(34.0); wr.apply(cam.global_position.y)

@@ -1,0 +1,50 @@
+# Splash and wake: what breaks the water's surface
+
+One system for everything that goes through the surface or moves along it: the girl, a leaping animal, a ship, Atlas.
+Gary, 28 Dec 2026: "This requires layered splash/water surface wake work." "Also make it work for ships later." "And animals that breach the surface. Can use stand in"
+
+Prior work: the Unreal tank's ripple sim, breach and spray v175 to v244 (openocean_tank_v374.py; shelved, "still not quite right"), look/pop_rings (eight ring sums a
+pixel, replaced here while awake), look/sea_foam.glsl (whitecaps, 39 cm a texel: too coarse for a body), adapters/godot/sea_spray.gd (wind spray only).
+What Gary said of the old spray, and what follows from it: "way too subtle", "tear it into jets and sheets", "less uniform (last one looks like smooth bell)",
+"bigger and random, like an explosion", "should be white water", "still not seeing water falling/droplets", "bright droplets that fall on the surface";
+stretched cards that reached the lens were his "it's the spray. it has always been the spray".
+
+## How: a body is a few beads, each with a radius and a volume
+One law per layer, no amounts by hand for each body. adapters/godot/sea_touch.gd takes the beads each tick.
+
+| layer | what it is | where it comes from |
+|---|---|---|
+| 1 dent and rim | the water a body pushes aside | a bead's volume V under water at depth d lifts the surface by V d / 2 pi (r2 + d2)^1.5 (Havelock's source); moving, it takes it along |
+| 2 rings | trains of ripples that run out, long ones first | the pool: each wave length at its own true speed (gravity and skin tension), look/sea_touch_*.glsl |
+| 3 wake | the V behind what moves along the top | the same two, nothing added |
+| 4 thrown sheet | thin skin of water round what goes in, torn from its rim into fingers | the wetted edge runs out at dc/dt (Wagner): early fast and thin, later slow and thick |
+| 5 drops | torn off the sheet; run off a body that has left the water | flight with air drag, closed form |
+| 6 white water | clots of drops, heavy | the same, where much is thrown |
+| 7 small rings and pocks | where drops land | the biggest drops' landing spots go back into the pool |
+| 8 foam | where the pool breaks and white water lands; carried, thins to lace, gone | the pool's own map |
+| 9 air below | bubbles, froth | core/m34_bubbles, in the game already |
+
+## Pass checks (tests/test_splash.gd unless said)
+- SP1 a wave of 0.1, 0.4, 1.2 and 6 m runs at its true speed, within 3 %.
+- SP2 volume: a bead lowered into still water raises the pool by its volume before the rings leave (height over it within 5 %, volume near by within 12 %: each square holds its own waves only); taken out again, under half a millimetre is left.
+- SP3 wake: a body of 2 m/s along the top draws a V whose waves fall to half between 19 and 26.5 deg to each side (Kelvin's 19.5 plus its soft edge), the same at 1.6 and 2.4 m/s.
+- SP4 drops: all of them leave from the edge of a body that is in the surface at that moment (within 3 cm), fly down at g less drag, and none is seen under the water.
+- SP5 size follows speed: 0.3 m/s throws nothing; her dive throws to between .4 and 1.2 m, the dolphin stand-in (2.5 m, 7 m/s) to between 1 and 3.5 m.
+- SP6 torn, not a bell: the rim's height round one splash differs by at least 40 % between its high and low places; two dives with other seeds differ.
+- SP7 the same at 30, 60 and 120 ticks: number of drops within 10 %, highest drop within 10 %.
+- SP8 rest: asleep 6 s after the last touch at the latest; asleep no step, no read, the sea's programs lighter than today's (tools/m1_weight, sea from below under 8,267).
+- SP9 AO_SEA_TOUCH=0: the picture of today without rings and splash.
+- SP10 cost: game's thinking under .15 ms a tick with her, a dolphin and a ship at once; the chip .5 ms (To5G's figure, 28 Dec; the Mac times it).
+- SP12 the white a dive leaves is over half closed at once and gone in four seconds; SP13 a square of the pool that moves on brings nothing from its other side.
+- SP11 nothing burns: no patch of foam or drops over the white of the sea's own foam (picture, noon).
+
+## What Gary would notice first
+- water thrown before she touches it, after she is gone, or beside her
+- a ring of equal teeth, a smooth bell, the same splash twice
+- drops that hang, float, or fall at an even speed; none seen falling; none marks the water where it falls
+- flat cards, glass shards, anything stretched toward the lens
+- rings like circles drawn with compasses, all the same, or that stop at once
+- foam as a round stamp that fades as one piece
+- the body leaves the water dry
+- a slow hand and a leap that splash alike
+- it covers her (framing first)
