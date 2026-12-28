@@ -54,6 +54,9 @@ var down_v := PackedFloat64Array()    # an act with `ground` (BL its open mouth 
 var _on_way := PackedFloat64Array()   # ... and for how long it has; below 0 = it is there
 var deeper := PackedFloat64Array()    # ... how much nearer it must come than it thought (fish/eats.gd says so); INF = nothing there
 var wall := PackedByteArray()         # 2 = its food is on the rock face before it, 1 = below it, 0 = not told yet
+var _heard := PackedFloat64Array()
+var _off := PackedFloat64Array()
+var size := PackedFloat64Array()       # how long each is (BL of its kind's mean): a small one's mouth is nearer to its middle
 var before := PackedFloat64Array()     # ... and how far off its food is that lies straight before its mouth (BL; below 0: too near; INF: nothing there): what it goes by once it has it
 var looked := PackedByteArray()        # ... and whether it has looked if there is ground where it is heading (school_sim.gd world_queries)
 var _t := PackedFloat64Array(); var _len := PackedFloat64Array(); var _v := PackedFloat64Array(); var _turn := PackedFloat64Array(); var _turn_s := PackedFloat64Array(); var _pitch := PackedFloat64Array(); var _roll := PackedFloat64Array(); var _lift := PackedFloat64Array()
@@ -72,7 +75,7 @@ func _init(goes: Dictionary, n: int, seed_: int) -> void:
 	mean_v = maxf(far / maxf(took, 1e-6), 0.1)
 	tip_s = float(goes.get("tip_s", tip_s)); up = float(goes.up); down = float(goes.down); rate = deg_to_rad(float(goes.rate)); noise = float(goes.get("noise", 1.0)); sit_h = float(goes.get("sit", 0.0)); sink = float(goes.get("sink", 0.0))
 	for a in [v, tau, yaw, pitch, roll, lift, seated, _t, _len, _v, _turn, _turn_s, _pitch, _roll, _lift, down_v, _on_way, deeper]: a.resize(n)
-	act.resize(n); sit.resize(n); nip.resize(n); wall.resize(n); looked.resize(n); before.resize(n); before.fill(INF); _seed.resize(n); _side.resize(n); _shares.resize(n); tau.fill(up)
+	act.resize(n); sit.resize(n); nip.resize(n); wall.resize(n); looked.resize(n); before.resize(n); before.fill(INF); _heard.resize(n); _off.resize(n); size.resize(n); size.fill(1.0); _seed.resize(n); _side.resize(n); _shares.resize(n); tau.fill(up)
 	together = float(goes.get("together", 0.0)); var share := together
 	for i in n:
 		_seed[i] = (seed_ * 7919 + i * 104729 + 13) & 0x7fffffff; _side[i] = 1 if _r(i) < 0.5 else -1
@@ -92,7 +95,7 @@ func _next(i: int, near: float, pull: float) -> void:
 		for j in acts.size():
 			if acts[j].near > 0.0 and near >= acts[j].near: continue
 			q -= acts[j].w; if q <= 0.0: k = j; break
-	var a := acts[k]; act[i] = k; _t[i] = 0.0; _len[i] = _in(i, a.s); _v[i] = _in(i, a.v); _pitch[i] = _in(i, a.pitch); _lift[i] = _in(i, a.lift); nip[i] = a.nip; _on_way[i] = 0.0 if a.ground >= 0.0 else -1.0; wall[i] = 0; looked[i] = 0; before[i] = INF; deeper[i] = 0.0; sit[i] = 1 if a.sits else 0
+	var a := acts[k]; act[i] = k; _t[i] = 0.0; _len[i] = _in(i, a.s); _v[i] = _in(i, a.v); _pitch[i] = _in(i, a.pitch); _lift[i] = _in(i, a.lift); nip[i] = a.nip; _on_way[i] = 0.0 if a.ground >= 0.0 else -1.0; wall[i] = 0; looked[i] = 0; before[i] = INF; deeper[i] = 0.0; _heard[i] = 0.0; _off[i] = 0.0; sit[i] = 1 if a.sits else 0
 	_side[i] = -_side[i] if a.alt else (1 if _r(i) < 0.5 + (0.0 if _shares[i] else clampf(1.5 * pull, -0.5, 0.5)) else -1); _turn[i] = _in(i, a.turn) * _side[i]; _roll[i] = _in(i, a.roll) * (1.0 if _r(i) < 0.5 else -1.0)
 	_turn_s[i] = clampf(absf(_turn[i]) / (rate * 2.0 / PI), 0.1, _len[i])
 
@@ -115,7 +118,8 @@ func step(i: int, dt: float, now_v: float, near: float, pull := 0.0, homeward :=
 	if eating(i): homeward = 0.0
 	if yaw[i] * pull < 0.0: yaw[i] *= maxf(1.0 - 2.0 * absf(pull), 0.0)
 	if homeward != 0.0: yaw[i] = lerpf(yaw[i], signf(homeward) * 0.6 * rate, minf(2.0 * absf(homeward), 1.0))
-	if not eating(i) and before[i] < 0.3: v[i] = minf(v[i], clampf(before[i] / DOWN_S, -0.6, GO_V)); tau[i] = minf(tau[i], 0.15); yaw[i] = _side[i] * 0.7 * rate if absf(yaw[i]) < 0.7 * rate else yaw[i]      # (and turns until its way is free)
+	if not eating(i) and before[i] < 0.3: v[i] = minf(v[i], clampf(before[i] / DOWN_S, -0.6, GO_V)); tau[i] = minf(tau[i], 0.15); if before[i] < 0.05: _lift[i] = maxf(_lift[i], 0.35)
+	if not eating(i) and before[i] < 0.3: yaw[i] = _side[i] * 0.7 * rate if absf(yaw[i]) < 0.7 * rate else yaw[i]      # (and turns and rises until its way is free)
 	var k := 1.0 - exp(-dt / tip_s); pitch[i] += (_pitch[i] - pitch[i]) * k; roll[i] += (_roll[i] - roll[i]) * k * 0.6
 	var l := _lift[i] * (sin(TAU * q) if a.way == 1 else maxf(1.0 - 1.4 * q, -0.4) if a.way == 2 else 1.0); lift[i] += (l - lift[i]) * (1.0 - exp(-dt / 0.08))
 
@@ -125,10 +129,10 @@ func to_ground(i: int, gap: float) -> float:
 	var a := acts[act[i]]
 	if a.ground < 0.0: down_v[i] = 0.0; return NAN
 	if before[i] < INF:      # (a knob of coral stands between it and the ground: that is as good)
-		var go_ := clampf(before[i] / DOWN_S, -0.8, GO_V); v[i] = go_ * cos(pitch[i]); tau[i] = 0.12; settled = 1.0; down_v[i] = absf(go_) if _on_way[i] >= 0.0 else 0.0
-		if absf(before[i]) < 0.05: _on_way[i] = -1.0
+		var far := _told(i, before[i], deeper[i]); var go_ := clampf(far / DOWN_S, -0.8, GO_V); v[i] = go_ * cos(pitch[i]); tau[i] = 0.12; settled = 1.0; down_v[i] = absf(go_) if _on_way[i] >= 0.0 else 0.0
+		if absf(far) < 0.05: _on_way[i] = -1.0
 		return go_ * sin(pitch[i])
-	var over := gap - (MOUTH * sin(maxf(-pitch[i], 0.0)) + a.ground) + deeper[i] * sin(maxf(-pitch[i], 0.0)); var r := clampf(-over / DOWN_S, -DOWN_V, 0.8); down_v[i] = absf(r) if _on_way[i] >= 0.0 else 0.0
+	var over := gap - (MOUTH * size[i] * sin(maxf(-pitch[i], 0.0)) + a.ground); over = _told(i, over, deeper[i] * sin(maxf(-pitch[i], 0.0))); var r := clampf(-over / DOWN_S, -DOWN_V, 0.8); down_v[i] = absf(r) if _on_way[i] >= 0.0 else 0.0
 	if _on_way[i] >= 0.0:
 		if over > 0.5: v[i] = maxf(v[i], minf(1.6 * (over - 0.5), GO_V)); tau[i] = up; r = maxf(r, -maxf(v[i], 0.4))
 		if absf(over) < 0.05 and absf(pitch[i] - _pitch[i]) < 0.12: _on_way[i] = -1.0
@@ -136,9 +140,13 @@ func to_ground(i: int, gap: float) -> float:
 	return r
 ## ... or off a rock face: far = how far its middle is from it (BL), facing = how squarely it points at it (1 = straight, below 0: away). It swims up to it and holds its mouth there.
 func to_wall(i: int, far: float, facing: float) -> void:
-	var over := far - (MOUTH * maxf(facing, 0.0) + acts[act[i]].ground) + deeper[i]; _pitch[i] = WALL_NOSE; tau[i] = 0.12; down_v[i] = 0.0; settled = 1.0
+	var over := far - (MOUTH * size[i] * maxf(facing, 0.0) + acts[act[i]].ground); over = _told(i, over, deeper[i]); _pitch[i] = WALL_NOSE; tau[i] = 0.12; down_v[i] = 0.0; settled = 1.0
 	v[i] = clampf(over / DOWN_S, -0.8, GO_V) * clampf(2.0 * facing - 0.6, 0.0, 1.0) if over > 0.0 else clampf(over / DOWN_S, -0.8, 0.0)
 	if _on_way[i] >= 0.0 and absf(over) < 0.05 and facing > 0.85: _on_way[i] = -1.0
+## How far it still has to go. raw: as it reckons itself; need: as its mouth found when it last closed on nothing (fish/eats.gd). From then on it goes by the mouth.
+func _told(i: int, raw: float, need: float) -> float:
+	if deeper[i] != _heard[i]: _heard[i] = deeper[i]; _off[i] = need - raw if deeper[i] != 0.0 else 0.0
+	return raw + _off[i]
 func give_up(i: int) -> void: _on_way[i] = -1.0; _t[i] = _len[i]; nip[i] = 0
 ## How far before its food it holds its mouth (BL).
 func stand(i: int) -> float: return acts[act[i]].ground if eating(i) else CLEAR

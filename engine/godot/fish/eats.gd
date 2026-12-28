@@ -63,7 +63,7 @@ func take(head, i: int, x: Transform3D, ray: Callable) -> bool:
 	if solid:
 		hit = ray.call(lips - fwd * 0.45 * r, lips + fwd * reach * r)
 		if hit.is_empty():
-			hit = ray.call(lips, lips + fwd * FAR * r); deeper[i] += INF if hit.is_empty() else lips.distance_to(hit.point) / r - 0.5 * reach; return false
+			hit = ray.call(lips, lips + fwd * FAR * r); deeper[i] = INF if hit.is_empty() else lips.distance_to(hit.point) / r - 0.5 * reach; return false
 		p = hit.point; n = hit.normal      # (it may lie behind the lips: it stands too near and backs off as it bites)
 	if not head.bite(i, _rng.randf_range(0.88, 1.0), sees): return false
 	_t[i] = -sees; _k[i] = 1.0; _gap[i] = x.affine_inverse() * p - _lips; _side[i] = 1.0 if _rng.randf() < 0.5 else -1.0; at[i] = {"p": p, "n": n, "solid": solid, "takes": takes}; bites += 1; return true

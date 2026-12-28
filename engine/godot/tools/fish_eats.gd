@@ -14,11 +14,20 @@ const CAMS := {"whole": [3.0, Vector3(0.18, 0.16, 1.0), 0.0], "face": [0.95, Vec
 func _run() -> void:
 	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); RenderingServer.render_loop_enabled = false      # (needs --fixed-fps; no GPU particles here)
 	if _env("STAGE") == "sand": _sand()
-	else: await _place(_env("STAGE", "key"))
+	else: await _place(_env("STAGE", "key")); _as_drawn(root)
 	await physics_frame; await physics_frame
 	var k := 0
 	for q in _env("EATS").split(";", false): await _film(k, q.split("|")); k += 1
 	quit()
+
+## The lagoon's corals carry a few rough hulls, too coarse for a fish: heads went in where no hull was. Here they get the shape that is drawn, as the garden's corals have.
+func _as_drawn(at: Node) -> void:
+	for b in at.find_children("Body", "StaticBody3D", true, false):
+		if not b.get_children().any(func(q): return q is CollisionShape3D and q.shape is ConvexPolygonShape3D): continue
+		for q in b.get_children(): if q is CollisionShape3D and q.shape is ConvexPolygonShape3D: q.disabled = true
+		for m in b.get_parent().find_children("*", "MeshInstance3D", true, false):
+			if m.mesh == null: continue
+			var c := CollisionShape3D.new(); c.shape = m.mesh.create_trimesh_shape(); (c.shape as ConcavePolygonShape3D).backface_collision = true; c.transform = b.global_transform.affine_inverse() * m.global_transform; b.add_child(c)
 
 func _film(k: int, q: PackedStringArray) -> void:
 	var w := q[0]; var own := "@w" in w; var at := w.get_slice("@", 1).get_slice("~", 0).trim_prefix("w").split_floats(","); var s := FishSchool.new(); s.species_id = w.get_slice(":", 0); s.count = int(w.get_slice(":", 1).get_slice("@", 0)); s.seed_ = int(_env("SEED", "1")) * 17 + k
@@ -48,12 +57,12 @@ func _film(k: int, q: PackedStringArray) -> void:
 	var aim := x.origin; var name_ := "%d_%s_%s" % [k, s.species_id, q[1]]; var dir := _env("FRAMES").path_join(name_); DirAccess.make_dir_recursive_absolute(dir); RenderingServer.render_loop_enabled = _env("DRY") != "1"
 	var mark: MeshInstance3D = null
 	if _env("MARK") == "1": mark = MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = 0.01 * bl; ball.height = 0.02 * bl; var red := StandardMaterial3D.new(); red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; red.albedo_color = Color.RED; red.no_depth_test = true; mark.mesh = ball; mark.material_override = red; s.add_child(mark); mark.top_level = true
-	var from := -40
+	var from := -20
 	if _env("DRY") == "1":
 		var was: Vector3 = s._xf[hero].basis.x
 		for f in int(float(q[2]) * 24.0):
 			s.advance(DT); see.call(s._xf[hero].origin, off); var e: Vector3 = s.sim.e[hero]; var go = s.sim.go; var g: float = s.sim.x[hero].y - s.sim._floor_y[hero]
-			print("DRY %3d  heads %4d up, tipped %4d, drawn %4d up; %.2f lengths/s, over the ground %.2f, way %.2f, further %.2f, wall %d, fear %.2f, met rock %d, act %s, bites %d; turned %.0f deg/s" % [f, roundi(rad_to_deg(asin(e.y))), roundi(rad_to_deg(go.pitch[hero])), roundi(rad_to_deg(asin(clampf(s._xf[hero].basis.x.normalized().y, -1, 1)))), s.sim.v[hero], g, go._on_way[hero], go.deeper[hero], go.wall[hero], s.sim.s[hero], s.sim.hits, go.act[hero], s.eats.bites, rad_to_deg(was.angle_to(s._xf[hero].basis.x)) / DT]); was = s._xf[hero].basis.x
+			print("DRY %3d  heads %4d up, tipped %4d, drawn %4d up; %.2f lengths/s, over the ground %.2f, way %.2f, further %.2f, before %.2f, wall %d, fear %.2f, met rock %d, act %s, bites %d; turned %.0f deg/s" % [f, roundi(rad_to_deg(asin(e.y))), roundi(rad_to_deg(go.pitch[hero])), roundi(rad_to_deg(asin(clampf(s._xf[hero].basis.x.normalized().y, -1, 1)))), s.sim.v[hero], g, go._on_way[hero], go.deeper[hero], go.before[hero], go.wall[hero], s.sim.s[hero], s.sim.hits, go.act[hero], s.eats.bites, rad_to_deg(was.angle_to(s._xf[hero].basis.x)) / DT]); was = s._xf[hero].basis.x
 		s.free(); return
 	for f in range(from, int(float(q[2]) * 24.0)):      # (the light and the anti-aliasing settle on it as it stands)
 		if f >= 0: s.advance(DT)
