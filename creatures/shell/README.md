@@ -35,6 +35,16 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 - Dark lanes run where the two deepest fields are even; fields named in `fields.kin` have no lane between them. `coats.even` measures the depth along the skin, so that a line keeps its width on a wall.
 - `kit.cut` cuts each square of a net along the truer diagonal: grooves that cross the net aslant stay lines.
 
+## The outline first (0.6, the boxer crab after "Silhouette can be stronger")
+- Judge the animal as a plain BLACK SHAPE from the front, three-quarter, side and above, beside the living one cut out the same way. Each part has to be told apart by its edge alone: shell, eyes, claws, polyps, every leg.
+- A reared crab carries its WHOLE shell above its legs: the knees stand at the height of the chin, never beside the flank. The ground is then `ground` below the breast line; `sit` and the breast line go down with it.
+- Legs must keep a bend: rest length over the two long pieces at most .85, or the feet let go when the body sways.
+- `hull.rim` (how sharp the shell's side edge is) and `hull.tooth` [length, half width] give the edge a corner that shows in the outline.
+- Arms: `hip`, a long upper piece, an elbow, a palm (`joint` = how thin the skin between two pieces is), then two fingers. `grip` opens the fingers in the plane ACROSS what they hold, or the column runs through a finger. Polyps go forward and outward, clear of the face.
+- `hair_on` = a weight for hairs on each piece of a limb. `polyp.waist` = how wide the held column is along its length, pinched where the fingers close; `polyp.foot` = how far it reaches below them.
+- Mouth plates: `swell` (how domed) and `lip` (how high the rim stands); plates that meet to a seam, no open hole between them.
+- The broad body's shade under the sun is five short rods side by side (`_slices` in shell_animal.gd), each as wide as its own skin: one rod threw a pill longer than the crab.
+
 ## A new species, in this order
 1. One sharp photograph from the side (a crab: from the front, and one from above). Read the outline in its pixels into a record.
 2. `--shape`, then `clay.py --over`: lay the grey body over the photograph and move the record until the outlines meet. No coat before that.

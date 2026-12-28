@@ -231,10 +231,23 @@ func _rod_list() -> void:
 		_rods.append([id[b], Vector3.ZERO, end, wide / own.size() * 0.9, 1.0])
 	for h in _solids:
 		if skel.get_bone_name(h[1]) == "tail": continue      # (its blades are rods of their own)
+		if skel.get_bone_name(h[1]) == "thorax" and _slices(h[1], pts["thorax"]): continue
 		var hull: PackedVector3Array = (h[0].shape as ConvexPolygonShape3D).points; var box := AABB(hull[0], Vector3.ZERO)
 		for p in hull: box = box.expand(p)
 		var k := box.get_longest_axis_index(); var half := box.size * 0.5; var rad := (half[(k + 1) % 3] + half[(k + 2) % 3]) * (0.44 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.47); var way := Vector3.ZERO; way[k] = maxf(half[k] - rad * (1.6 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.4), 0.0); _rods.append([h[1], box.get_center() - way, box.get_center() + way, rad, 0.55 if skel.get_bone_name(h[1]).begins_with("polyp") else 1.0])
 	_rods.sort_custom(func(a, b): return a[3] > b[3]); if _rods.size() > 40: _rods.resize(40)
+## The broad body is five short rods side by side, each as wide and as thick as its own skin there: as one rod its shade was a pill half as long again as the body
+const SLICES := 5
+func _slices(bone: int, own: PackedVector3Array) -> bool:
+	var box := AABB(own[0], Vector3.ZERO); for p in own: box = box.expand(p)
+	var k := box.get_longest_axis_index(); var a := (k + 1) % 3; var b := (k + 2) % 3; var long := box.size[k]; var at := box.position[k]; var found := []
+	for i in SLICES:
+		var lo := Vector2(INF, INF); var hi := -lo; var mid := at + long * (i + 0.5) / SLICES
+		for p in own: if absf(p[k] - mid) < long * 0.6 / SLICES: lo = lo.min(Vector2(p[a], p[b])); hi = hi.max(Vector2(p[a], p[b]))
+		if hi.x <= lo.x or hi.y <= lo.y: return false
+		var half := (hi - lo) * 0.5; var broad := a if half.x > half.y else b; var rad := minf(half.x, half.y); var c := Vector3.ZERO; c[k] = clampf(mid, at + rad, at + long - rad); c[a] = (lo.x + hi.x) * 0.5; c[b] = (lo.y + hi.y) * 0.5
+		var way := Vector3.ZERO; way[broad] = maxf(half.x, half.y) - rad; found.append([bone, c - way, c + way, rad, 1.0])
+	_rods.append_array(found); return true
 ## every bone's own skin at rest, in that bone's frame, from the coarsest mesh
 func _skin_of() -> Dictionary:
 	var mi := skel.get_node("skin%d" % (FILES.size() - 1)) as MeshInstance3D; var a := mi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]; var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := bones.size() / v.size(); var o := {}
