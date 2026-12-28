@@ -45836,6 +45836,748 @@
    "bytes": 20058,
    "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r3_dec28/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r7/grandmother_col.res",
+   "md5": "8c25176daf4ff2552579e23f08004c51",
+   "bytes": 310871,
+   "store": "project files assets/world/giants/giants_r7.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r7/grandmother_parts.res",
+   "md5": "70cc5c4b867770c9b361c6cfca0a7a37",
+   "bytes": 17781159,
+   "store": "project files assets/world/giants/giants_r7.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r7/grandmother_polyps.res",
+   "md5": "86132b14d8345702d8e4fd411c80197a",
+   "bytes": 50967169,
+   "store": "project files assets/world/giants/giants_r7.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r7/grandmother_shade.res",
+   "md5": "237595a521fca252b1739290cf783432",
+   "bytes": 1869721,
+   "store": "project files assets/world/giants/giants_r7.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r7/sisters_col.res",
+   "md5": "7953c232f7ad6140efa8b552c9c5e7b4",
+   "bytes": 313479,
+   "store": "project files assets/world/giants/giants_r7.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r7/sisters_parts.res",
+   "md5": "399d6f92b6805376caef5f977b364037",
+   "bytes": 20081656,
+   "store": "project files assets/world/giants/giants_r7.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r7/sisters_polyps.res",
+   "md5": "64dcec5271458ab38a29ed8c2698fcc7",
+   "bytes": 22813063,
+   "store": "project files assets/world/giants/giants_r7.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r7/sisters_shade.res",
+   "md5": "754232424a56c5f2f38e4f83dbfe99c5",
+   "bytes": 1886546,
+   "store": "project files assets/world/giants/giants_r7.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, sisters.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bank.glb",
+   "md5": "a264a27c3d70ec5e486837ec7de3f034",
+   "bytes": 401328,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bank.sand",
+   "md5": "5bc100a420baa15298b5dbd5acb115d3",
+   "bytes": 216740,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_00.res",
+   "md5": "4bca735aabdbeb428153d516a73f23e9",
+   "bytes": 129376,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_00_col.res",
+   "md5": "98607346d72449c86e09bf63f611caf8",
+   "bytes": 18505,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_00_shade.res",
+   "md5": "58cdda1c713b793d25c8a5da3057cc56",
+   "bytes": 20857,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_01.res",
+   "md5": "157b8db7e88842c140af39488c4a6fc0",
+   "bytes": 131417,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_01_col.res",
+   "md5": "24c721325088da6ccc1a6b3d902e959f",
+   "bytes": 21361,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_01_shade.res",
+   "md5": "6713aabe7750588213d6f4a1262c9930",
+   "bytes": 22298,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_02.res",
+   "md5": "810bf200f623116ce19da145c02c51ad",
+   "bytes": 130394,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_02_col.res",
+   "md5": "50d9a02f8416ef77d273a422929461fc",
+   "bytes": 19654,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_02_shade.res",
+   "md5": "86c4a17d4fee4af978689d09bffa1345",
+   "bytes": 21649,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_03.res",
+   "md5": "427840e4c869d6c21669fd5b33543cbc",
+   "bytes": 132280,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_03_col.res",
+   "md5": "3b4cae2a570e3e09ae5f4e81c197ca38",
+   "bytes": 18623,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_03_shade.res",
+   "md5": "2af2d20dc977756d47c4efa8fc836501",
+   "bytes": 20031,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_04.res",
+   "md5": "4f983977a8b1e1bcae6f99d8d335c8a7",
+   "bytes": 271208,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_04_col.res",
+   "md5": "bd4aed27480910c0bc8f83cf3063aa65",
+   "bytes": 38796,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_04_shade.res",
+   "md5": "f5b38c5f61e641d221119ab58b8f5a6c",
+   "bytes": 41251,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_05.res",
+   "md5": "27fc31efd620e52aa819c7dc524e39fb",
+   "bytes": 261058,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_05_col.res",
+   "md5": "06162612ce428230a9acb6be877a7bd8",
+   "bytes": 40736,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_05_shade.res",
+   "md5": "9cbd8479b9e2f8d42ae826f867cea26b",
+   "bytes": 42733,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_06.res",
+   "md5": "c341a3990fad1a83291b3699b9b546ef",
+   "bytes": 259938,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_06_col.res",
+   "md5": "3208073cffabdee9f4f7c61b78df27ba",
+   "bytes": 39891,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_06_shade.res",
+   "md5": "746e42d2b53d69e9adafa1c443471590",
+   "bytes": 44920,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_07.res",
+   "md5": "cca7bcf7fe316c056491fde897cd73f1",
+   "bytes": 272459,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_07_col.res",
+   "md5": "1a7ca370a9f82c6d0a55aca225c9b965",
+   "bytes": 41643,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_07_shade.res",
+   "md5": "cd6d459056d2dc6856e3ded20c15d3b5",
+   "bytes": 44644,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_08.res",
+   "md5": "34b5d9e9cbd5a60f83cdd8600bd37a4d",
+   "bytes": 66906,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_08_col.res",
+   "md5": "6987638f2a53165c820810bc563a6ba1",
+   "bytes": 8779,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_08_shade.res",
+   "md5": "73da3b9bcf91c425534f25f2fce3bf66",
+   "bytes": 11009,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_09.res",
+   "md5": "fc9970a70d5830d6cb90bdab116f8ba1",
+   "bytes": 62433,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_09_col.res",
+   "md5": "ec30c82ece2e61140ee55c7cea7fdefa",
+   "bytes": 9005,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_09_shade.res",
+   "md5": "07ed5f93fc89262b3ae9cb7516aa2ff4",
+   "bytes": 10928,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_10.res",
+   "md5": "5e29606bc178516685bf6c4fc564783c",
+   "bytes": 64425,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_10_col.res",
+   "md5": "423b5a18422a06ada20cd2b2f090d36a",
+   "bytes": 9355,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_10_shade.res",
+   "md5": "8f8f5d989ca21c16d140b8c9ccfe6fcb",
+   "bytes": 10828,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_11.res",
+   "md5": "c410525f8432308f263be067de1ded76",
+   "bytes": 66624,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_11_col.res",
+   "md5": "7e9e1ef0df3d62c8770cefcf94596b28",
+   "bytes": 9742,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_11_shade.res",
+   "md5": "e8e8de08bad041009b4599da76de20e1",
+   "bytes": 11266,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_12.res",
+   "md5": "24a1a068cb84964f115a01c5b7c5cb8d",
+   "bytes": 135734,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_12_col.res",
+   "md5": "d7e5904b25f401f8424ad82d693eda30",
+   "bytes": 18720,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_12_shade.res",
+   "md5": "d3c22f0a4b1b4a81b521dbda2435ca36",
+   "bytes": 22419,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_13.res",
+   "md5": "f91b1ba78e53a3053f4e56d9d3218265",
+   "bytes": 136782,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_13_col.res",
+   "md5": "2a7e15affe12a196235ffd707af7ad3c",
+   "bytes": 18081,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_13_shade.res",
+   "md5": "2284f785e217e2202e67a5572379c082",
+   "bytes": 20713,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_14.res",
+   "md5": "829000ace3dbb6f384f8956835fbee6d",
+   "bytes": 261776,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_14_col.res",
+   "md5": "8a2a4e398e068416a88eef320418af76",
+   "bytes": 39394,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_14_shade.res",
+   "md5": "0ac0c68a6afc5e421f3733e1e7fbc669",
+   "bytes": 43521,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_15.res",
+   "md5": "870a99e52b6e3c273ca577003e1f222e",
+   "bytes": 262293,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_15_col.res",
+   "md5": "4892de7baa26d81e8349920022108fbe",
+   "bytes": 39917,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_15_shade.res",
+   "md5": "6f3f42dc85540f337216864dfd57dbd6",
+   "bytes": 42696,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_16.res",
+   "md5": "d93ef8f0a7d58c438c7781634b432665",
+   "bytes": 66047,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_16_col.res",
+   "md5": "1f18f74196bf92131715dfd85a7bc67b",
+   "bytes": 8239,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_16_shade.res",
+   "md5": "110ec02d5f201062c2b43aef309df882",
+   "bytes": 9227,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_17.res",
+   "md5": "d63b8954bf7c59acddf207346dff5f4f",
+   "bytes": 68253,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_17_col.res",
+   "md5": "bab3a2ecfca9eca5df69d72de133ed9f",
+   "bytes": 10328,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_17_shade.res",
+   "md5": "62c7b2c43ffdc1352ff23b431f4cd7bb",
+   "bytes": 11368,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_18.res",
+   "md5": "5eabb055646f62093c7df886e319d6ab",
+   "bytes": 31940,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_18_col.res",
+   "md5": "86e8dcfe999515080f6b3ac0cdbd15ee",
+   "bytes": 5237,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_18_shade.res",
+   "md5": "073661794b88eb71e16acf252c8ee835",
+   "bytes": 5711,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_19.res",
+   "md5": "4140f6693b39a3ddc1a1425b319fd432",
+   "bytes": 29621,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_19_col.res",
+   "md5": "97c94e120043d68a063580cf8fb624e5",
+   "bytes": 4084,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_19_shade.res",
+   "md5": "48feb355b9f55df77704a547a7c38594",
+   "bytes": 5136,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_20.res",
+   "md5": "2bd323222fa279619f10f05fd12358c6",
+   "bytes": 64969,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_20_col.res",
+   "md5": "4cd0c95725eaca474ace5bd21e750436",
+   "bytes": 8211,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_20_shade.res",
+   "md5": "b2f6307f23918b806e02aaa753eb0fde",
+   "bytes": 9948,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_21.res",
+   "md5": "84abbfd884272122b7a0f2fa8ff8b7d0",
+   "bytes": 128887,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_21_col.res",
+   "md5": "dce780500f621f03788499edd88b66fc",
+   "bytes": 18372,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_21_shade.res",
+   "md5": "76c9b58cd4ac9f5b838e2e0991dcf46d",
+   "bytes": 20157,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_22.res",
+   "md5": "00c22d17038ef7013caf9c5c1e0105f4",
+   "bytes": 129864,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_22_col.res",
+   "md5": "6519e3096e5a5c1a5bd70c7d39e67708",
+   "bytes": 18458,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_22_shade.res",
+   "md5": "65834bd122ae41992c543119728e435a",
+   "bytes": 21502,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_23.res",
+   "md5": "087f929ba4cb6d9a07238ee9fea62158",
+   "bytes": 264121,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_23_col.res",
+   "md5": "dba5119c90b290c1744e2ad2898bb17e",
+   "bytes": 42626,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_23_shade.res",
+   "md5": "b361363ac358225ff8b31e0fab14d35a",
+   "bytes": 46893,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_24.res",
+   "md5": "72c0898ec76b1a4c15814c7f591c65bd",
+   "bytes": 127885,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_24_col.res",
+   "md5": "1e7c6b0a896c8b4844ea82a86bbb9b43",
+   "bytes": 17803,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_24_shade.res",
+   "md5": "190f8dd39c265232aced419cb0de0050",
+   "bytes": 21962,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_25.res",
+   "md5": "29e46aafca273ed5448913b3aa16251c",
+   "bytes": 125887,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_25_col.res",
+   "md5": "058a3a97e99ab835736bc4c17160ad37",
+   "bytes": 19399,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_25_shade.res",
+   "md5": "a488569d518e7cfdb6df83ad5f2f448b",
+   "bytes": 21864,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_26.res",
+   "md5": "bb08259ba399caee2af4715b1caa9d34",
+   "bytes": 132907,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_26_col.res",
+   "md5": "825e5b77b27a1a350cb6b0750f03ea24",
+   "bytes": 22500,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_26_shade.res",
+   "md5": "63d1da9be096ff0b67c39ff36180f588",
+   "bytes": 24741,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_27.res",
+   "md5": "b657a07bafaad2b3644651e67e531e12",
+   "bytes": 133008,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_27_col.res",
+   "md5": "31c0c648d7c3597cf61577f01a5a3eb6",
+   "bytes": 19128,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_27_shade.res",
+   "md5": "ce26b3bcd9a780733d421f9430cdb475",
+   "bytes": 23108,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_28.res",
+   "md5": "e31b37c0fd0af070e008f182d9718f36",
+   "bytes": 65487,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_28_col.res",
+   "md5": "4a765830d800604448fdceafa3edbcae",
+   "bytes": 8870,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_28_shade.res",
+   "md5": "a896b9099eb54e8861d2895b9cd0171a",
+   "bytes": 11112,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_29.res",
+   "md5": "b71bb3d111f1c76e57fc17455e20e7f0",
+   "bytes": 64995,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_29_col.res",
+   "md5": "1b60e3f22bd5031049814aa739a91661",
+   "bytes": 8846,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_29_shade.res",
+   "md5": "1a3eafbb1ef9ae4ff8521efb57916c6d",
+   "bytes": 11004,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_30.res",
+   "md5": "d60bd82c9a95e2d92e43f2cbff208f21",
+   "bytes": 128088,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_30_col.res",
+   "md5": "4cc76d0020346d955d53f100bb9b304a",
+   "bytes": 18769,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/bed_30_shade.res",
+   "md5": "86981248d4f008137a411c43bc68815c",
+   "bytes": 22751,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/light.res",
+   "md5": "d43aca8c858250a1ff3e05dce3fe68a9",
+   "bytes": 16130337,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/quiet_c.png",
+   "md5": "045312aa808ece17373f93b114f0298b",
+   "bytes": 2020448,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r4/quiet_n.png",
+   "md5": "53bce543e9638d1be93d3bd30323bf37",
+   "bytes": 2403069,
+   "store": "project files assets/world/coral_trees_bed_r4.tar",
+   "built_by": "engine/godot/tools/rock_cast/bed_carve.py, bed_skin.py, tools/blockout/tree_bed_compose.py, tree_bed_level.py, place_light.py; tools/reef/kit/bed_moss.py"
   }
  ]
 }

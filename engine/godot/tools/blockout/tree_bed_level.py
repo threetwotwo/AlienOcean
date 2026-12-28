@@ -41,6 +41,7 @@ for k in rest:
         r = json.load(open(os.path.join(HERE, "sandboxes", "coral_trees", b))); to = []
         for i, f in enumerate(r["ground"]):
             at_ = f"assets/world/{name}/bank{i or ''}.glb"; lower(os.path.join(HERE, f[6:]), os.path.join(HERE, at_), lambda V: V[:, 1] + new(V[:, 0], -V[:, 2]) - old(V[:, 0], -V[:, 2])); to.append("res://" + at_); w_ = os.path.join(HERE, f[6:-4] + ".sand"); os.path.exists(w_) and shutil.copy(w_, os.path.join(HERE, at_[:-4] + ".sand"))      # (how far it lies over the ground, and its shade: both stay)
+        for m in [m for g_ in r.get("rubble", []) for m in g_["at"]]: m[11] = round(m[11] + float(new(m[3], m[7])) - float(old(m[3], m[7])), 5)      # fallen stones lie on the sand and go with it
         r["ground"] = to; b2 = "../coral_trees/" + os.path.basename(b).replace(".json", "_bed.json"); json.dump(r, open(os.path.join(HERE, "sandboxes", "coral_trees", b2), "w"), separators=(",", ":")); beside.append(b2)
     P["beside"] = beside
 json.dump(P, open(dst, "w"), separators=(",", ":"))
