@@ -35,7 +35,7 @@ COVER_TURN = 0.0050     # DEFAULT (SL): ... how far under itself that edge turns
 COVER_LEAST = 0.0016     # DEFAULT (SL): ... and at least so far, where the cage ends the cover square and its first ring is no wider than a hair
 SLIT_END = 0.010        # DEFAULT (SL): over this much of its rim a gill slit runs out at each end, cover and body going over into one skin
 COVER_THICK = (0.0007, 0.0040)      # DEFAULT (SL): ... down onto the body, whatever lies between them, from this to this
-TURN_LESS = (0.55, 0.9) # DEFAULT: ... all of them up to here, none from here on (share of the way back to the mouth's corner)
+TURN_LESS = (0.55, 0.9) # DEFAULT: ... all of them up to here, one from here on (share of the way back to the mouth's corner; none: shut lips overlap there by a hair, and the lining's own first row showed under that edge as a black dash, bluestripe snapper 28 Dec)
 TURN_IN = 4             # DEFAULT: so many rows of the lining's front, down into the gutter, are the lip's own skin
 TOOTH_SINK = 0.50       # DEFAULT: a tooth stands so much of its length in the gum
 
@@ -391,14 +391,14 @@ def lip_coat(V, faces, uv, tags, grid):
     return uv
 
 
-def _room(V, I, n): x = np.asarray(V, float)[I[0]][:, 0]; back = (x - x.min()) / max(np.ptp(x), 1e-9); return np.round(n * (1 - np.clip((back - TURN_LESS[0]) / (TURN_LESS[1] - TURN_LESS[0]), 0, 1)))
+def _room(V, I, n): x = np.asarray(V, float)[I[0]][:, 0]; back = (x - x.min()) / max(np.ptp(x), 1e-9); return np.maximum(np.round(n * (1 - np.clip((back - TURN_LESS[0]) / (TURN_LESS[1] - TURN_LESS[0]), 0, 1))), 1)
 
 
 def lip_in(V, grid):
     """how far a point of the skin that turns in round a lip has gone over into the mouth's own tissue: 0 on the seam, 1 where the lining takes over. (The upper lip's inner side wore the snout's skin to the last: a grey rubber
     ring between a pink lip and a red gum, snapper 28 Dec.) -> a number a point, to the engine as the body's COLOR.r = 1 - it"""
     I = np.asarray(grid['inside']); n = min(TURN_IN, len(I) - 1); room = _room(V, I, n); out = np.zeros(len(V))
-    for r in range(n + 1): out[I[r]] = np.clip(r / np.maximum(room, 1), 0, 1) * (room > 0)
+    for r in range(n + 1): out[I[r]] = np.clip(r / room, 0, 1)
     return out
 
 

@@ -46,7 +46,7 @@ def test_a_lips_skin_runs_on_into_the_mouth_and_out_at_its_corner():
     """a hard white band round an open lower lip (snapper): the skin ended on the seam; run on all the way it stood at the corner as a white thorn"""
     V, faces, uv, tags, G = ring(); u, t = NM.turn_in(V, faces, uv, tags, G); lip = [k for k, x in enumerate(t) if x == 'lip']; own = {v: (r, j) for r, g in enumerate(G['inside']) for j, v in enumerate(g)}; m = G['inside'].shape[1]
     row = lambda k: min(own[v][0] for v in faces[k]); at = lambda k: V[faces[k]][:, 0].mean()
-    assert {row(k) for k in lip} == set(range(NM.TURN_IN)) and not [k for k in lip if V[faces[k]][:, 0].min() > NM.TURN_LESS[1]]
+    assert {row(k) for k in lip} == set(range(NM.TURN_IN)) and {row(k) for k in lip if V[faces[k]][:, 0].min() > NM.TURN_LESS[1]} == {0}      # (one row at the corner: with none the lining showed under a shut lip's edge as a black dash)
     assert max(row(k) for k in lip if at(k) > 0.8) < max(row(k) for k in lip if at(k) < 0.4)
     seam = {j: uv[j][0] for j in range(m)}; wide = np.median([1 / np.linalg.norm(V[j] - V[(j + 1) % m]) for j in range(m)])
     for k in lip:
