@@ -5,6 +5,7 @@ preopercle, maxilla; from below the lower-jaw rami and the branchiostegal membra
 swelling round the eye, Form._tissue_eye, part of the loft). The form is never shipped: it is the bake source and the surface the
 cage snaps to. Input: the adapted record (record.adapt). Output: a Form object (and, optionally, a dense mesh for the bake).
 """
+import weakref
 import numpy as np
 from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.optimize import lsq_linear
@@ -126,6 +127,9 @@ ROOF_EDGE = 0.25             # DEFAULT (x eye radius): where the swelling reache
                              # record with a traced section.)
 U_EDGE = 1 - 1e-9            # DEFAULT: the section's edge (normalised height) at which a width factor is held; past it lies the outline. (At
                              # 0.999, PR #109, a swelling that reached the outline was cut off there as a lid up to 0.2 % SL wide)
+BARE_X, BARE_TH = 1201, 361      # DEFAULT: sections and rays of the bare body as triangles (Form.off_skin)
+BARE_OUT = 0.002                 # DEFAULT (SL): further off than this the triangles say which side of the skin a point lies on, nearer the field does
+_BARE = weakref.WeakKeyDictionary()      # each form's own, made when first asked for (a search tree can be neither copied nor sent to another process)
 ROOT_TOL = 1e-8       # DEFAULT: _ray_root stops early once every ray's residual (t x rnorm - 1: a share of the radius) is under it
                      # (1e-9 SL on a 0.1 SL head: FM1's normals over 5e-6 SL see 0.01 deg of it)
 LOFT_ITERS = 12      # DEFAULT: false-position steps of loft_point through the swelling round the eye; against 40 bisections on the 28 traced fish the worst difference is 4e-7 SL
@@ -1733,7 +1737,21 @@ class Form:
     def horned(self, d, P):
         """the skin's distance d at the points P with the record's horns grown into it (skeleton.horns; without them d itself)."""
         if not self.HORNS: return d
-        return horns.join(d.reshape(-1), P.reshape(-1, 3), self.HORNS, smin, [(np.array([self.ex, self.eyy, sg * self._orb['zd']]), self.eye_axis(sg), self.er) for sg in (1, -1)], self.sd_body).reshape(d.shape)
+        return horns.join(d.reshape(-1), P.reshape(-1, 3), self.HORNS, smin, [(np.array([self.ex, self.eyy, sg * self._orb['zd']]), self.eye_axis(sg), self.er) for sg in (1, -1)], self.off_skin).reshape(d.shape)
+
+    def off_skin(self, Q):
+        """(the body field, the true distance) of the points Q to the bare body, both negative inside. The field is a distance along the ray in each section, set right by the slope from one section to
+        the next: at the skin it is one, but a tenth of the head off it, over an eye on a turret, it jumps from ray to ray and reads a third of the way there. Whatever grows into the body from outside
+        by a wide blend (a horn's foot) asks here. (The bare body between BARE_X sections and BARE_TH rays as triangles, made once.)"""
+        import igl
+        if self not in _BARE:
+            x = np.linspace(0, self.XEND, BARE_X); th = np.linspace(0, np.pi, BARE_TH); S = np.array([self.loft_point(np.full(BARE_TH, a), th) for a in x]); S[:, [0, -1], 2] = 0
+            i = (np.arange(BARE_X - 1)[:, None] * BARE_TH + np.arange(BARE_TH - 1)).ravel(); T = np.r_[np.c_[i, i + 1, i + BARE_TH + 1], np.c_[i, i + BARE_TH + 1, i + BARE_TH]]
+            c, _, _ = self.sec(np.array([0.0])); n = BARE_X * BARE_TH; j = np.arange(BARE_TH - 1)      # (a blunt snout's flat front is skin too)
+            V, T = np.asfortranarray(np.r_[S.reshape(-1, 3), [[0.0, float(c[0]), 0.0]]]), np.asfortranarray(np.r_[T, np.c_[j, j + 1, np.full(BARE_TH - 1, n)]].astype(np.int64)); tree = igl.AABB(); tree.init(V, T); _BARE[self] = tree, V, T
+        b = self.sd_body(Q); tree, V, T = _BARE[self]; P = np.c_[Q[:, :2], np.abs(Q[:, 2])]; e, i, C = tree.squared_distance(V, T, np.asfortranarray(P)); e = np.sqrt(e)
+        A, B_, C_ = V[T[i]].transpose(1, 0, 2); out = ((P - C) * np.cross(B_ - A, C_ - A)).sum(1) > 0      # (off the skin the field also turns solid along single rays: there the triangles say which side it is)
+        return b, np.where((b > 0) | out & (e > BARE_OUT), 1.0, -1.0) * e
 
     def sd_full(self, P, parts=False, cleft=True, lips=True):
         d0 = self.sd_body(P); T, ids, _ = self.plates(P, d0); d = d0 - T - (self.lips(P, d0) if lips else 0.0) - SKIN_OVER

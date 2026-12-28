@@ -5,6 +5,7 @@
 ##   F3 the veil ("veil" .3, film off): one bright card on black keeps all its light (within 2 %), its middle loses some, the black round it gains some, softly
 ##   F4 the moons' discs are graded as sky only where the sky is seen: one behind a wall leaves no trace on it
 ##   F5 the brightest light pales and keeps its form: a turquoise sky from 3 to 8 times white gets steadily paler and is never flat; a sunlit yellow stays yellow
+##   F6 the night eye ("rods"): a dim red card turns blue, a red card far brighter stays red, and at a share of 0 nothing changes
 extends SceneTree
 
 const HUES := [Vector3(1, 1, 1), Vector3(1.0, 0.45, 0.3), Vector3(1.0, 0.8, 0.2), Vector3(0.2, 0.7, 0.8), Vector3(0.45, 0.35, 0.8), Vector3(0.05, 0.3, 0.5)]
@@ -24,7 +25,9 @@ func _init() -> void:
 	for i in LIGHT.size(): for j in HUES.size():
 		var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE; m.mesh = q; var mat := ShaderMaterial.new(); mat.shader = sh
 		mat.set_shader_parameter("c", HUES[j] * LIGHT[i]); m.material_override = mat; m.position = Vector3(i + 0.5, j + 0.5, 0); root.add_child(m)
+	AgxEffect.film_room = false      # F1 is the locked picture's own film, with its short shoulder; the room above it (28 Dec) has test_film_room.gd
 	var a := await _look(); var worst := 0.0; var at := ""
+	AgxEffect.film_room = true; var today := await _look()
 	for i in LIGHT.size(): for j in HUES.size():
 		var d := _off(a[i][j], _film(HUES[j] * LIGHT[i], 0.1))
 		if d > worst: worst = d; at = "%s x %s: %s for %s" % [HUES[j], LIGHT[i], a[i][j], _film(HUES[j] * LIGHT[i], 0.1)]
@@ -40,6 +43,9 @@ func _init() -> void:
 	_say("F5 sky of 2 to 9 times white: its red goes %s, smallest step %.1f of 255 (at least 4), at the end %d (at least 140); a yellow of 2 to 4 times white keeps its blue within %.1f (limit 12)" % [red, step, red[-1], blue],
 		step >= 4.0 and red[-1] >= 140 and blue < 12.0)
 	for i in LIGHT.size(): for j in HUES.size(): ((root.get_children().filter(func(x): return x is MeshInstance3D)[i * HUES.size() + j] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("c", HUES[j] * LIGHT[i])
+	fx.rods = 0.85; var eye := await _look(); fx.rods = 0.0; var day := await _look(); var same := 0.0
+	for i in LIGHT.size(): for j in HUES.size(): same = maxf(same, _off(day[i][j], today[i][j]))
+	_say("F6 the night eye: a dim red card is %s (bluer than red), a bright one %s (red over blue), and without it no card moves (%.2f)" % [eye[1][1], eye[7][1], same], eye[1][1].z > eye[1][1].x and eye[7][1].x > eye[7][1].z and same < 0.5)
 	fx.film = 0.0001; fx.godot_film = Vector4(GRADE.tonemap_exposure, 1.4, GRADE.adjustment_contrast, GRADE.adjustment_saturation)
 	var b := await _look()
 	fx.film = 0.0; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_agx_contrast = 1.4; env.adjustment_enabled = true
