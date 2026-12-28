@@ -141,6 +141,7 @@ FAIR_DEPTH_EASE = 0.1   # DEFAULT (SL): behind the gill opening the faired trunk
 OUT_FAIR_LEN = HW_FAIR_LEN  # DEFAULT: over the half-width's length: shorter turns are the trace's, longer ones the fish's
 SECT_FAIR_LEN = 1.2   # DEFAULT: the same round a section, in radians of its polar angle: about eight rows of a 21-row trace (a
                       # section is one closed oval: what is shorter than a third of its half-boundary is the reading)
+SECT_RUN = 0.03        # DEFAULT: traced cross-sections no further apart than this (SL) are one run, read as a curve through them; further apart, single readings with a smooth step between (_across)
 SECT_FAIR_TOL = 0.02  # DEFAULT: a traced cross-section row is faired by at most this share of the section's half-size (rows are read
                       # off a scan every 0.1 of the height to about 2 % of the width: plateaus and steps between rows are the reading)
 COL_HEAD, COL_BLEND = 0.04, 0.20   # DEFAULTS: the columns round the body keep the head's even angles to this far behind the gill
@@ -813,13 +814,14 @@ class Form:
         if not S: return None
         S = sorted(S, key=lambda q: q['x']); ss = np.linspace(-1, 1, self.SECT_S); phi = np.linspace(0, np.pi, self.SECT_PHI)
         pd = np.linspace(0, np.pi, 4001); X, W, RHO, DRHO, moved = [], [], [], [], 0.0
-        for q in S:
+        gap = np.r_[np.inf, np.diff([q['x'] for q in S]), np.inf]; run = np.maximum(gap[:-1], gap[1:]) <= SECT_RUN      # (_across: a run of sections is one body, already smooth; each faired by itself they no longer agree, ribs round the body)
+        for q, in_run in zip(S, run):
             w = np.array(q['w'], float); w = w[np.argsort(w[:, 0])]; s_ = np.clip(w[:, 0], -1, 1); w_ = np.clip(w[:, 1], 0, None)
             w_ = w_ / max(w_.max(), 1e-9); on = (w_ > 1e-6) & (np.abs(s_) < 1)   # the rows at s = -1 and +1 are the edges themselves: the poles below
             ang, rad = np.arctan2(w_[on], s_[on]), np.hypot(w_[on], s_[on]); o = np.argsort(ang); ang, rad = ang[o], rad[o]
             keep = np.r_[True, np.diff(ang) > 1e-6] & (ang > 1e-6) & (ang < np.pi - 1e-6); ang, rad = ang[keep], rad[keep]
             ph = np.r_[0, ang, np.pi]; r0 = np.r_[1, rad, 1]                 # the section closes on the midline at both edges
-            r1 = fair(ph, r0, SECT_FAIR_TOL, SECT_FAIR_LEN, hold=(0, -1)); moved = max(moved, float(np.abs(r1 - r0).max()))
+            r1 = r0 if in_run else fair(ph, r0, SECT_FAIR_TOL, SECT_FAIR_LEN, hold=(0, -1)); moved = max(moved, float(np.abs(r1 - r0).max()))
             r = CubicSpline(ph, r1, bc_type=((1, 0.0), (1, 0.0)))(pd)
             u, v = r * np.cos(pd), r * np.sin(pd); v = v / v.max()           # widest point = the record half-width
             a2 = np.arctan2(v, u); a2[0], a2[-1] = 0.0, np.pi; a2 = np.maximum.accumulate(a2); k2 = np.r_[True, np.diff(a2) > 1e-9]
@@ -834,6 +836,21 @@ class Form:
         X = self.SECT['x']; k = np.clip(np.searchsorted(X, x) - 1, 0, len(X) - 1); k1 = np.minimum(k + 1, len(X) - 1)
         t = np.clip((x - X[k]) / np.maximum(X[k1] - X[k], 1e-9), 0, 1)
         return k, k1, t * t * (3 - 2 * t)
+
+    def _across(self, at, x):
+        """a table's value at x between its two stations (at(k): the value at station k). Stations far apart are single readings: a smooth step
+        leads from one to the next. A run of stations no more than SECT_RUN apart is a body read all along (a boxfish's box: face, sides, end wall):
+        a curve through them, each with the slope its two neighbours give it. By the smooth step such a run stood still at every station and hurried
+        in between, terraces round the body in the relief whatever their spacing (boxfish, 28 Dec). No slope = the smooth step itself."""
+        k, k1, t = self._station(x); y = (1 - t) * at(k) + t * at(k1); X = self.SECT['x']; g = np.diff(X)
+        run = np.r_[False, np.maximum(g[:-1], g[1:]) <= SECT_RUN, False]
+        if not run.any(): return y
+        h = np.maximum(X[k1] - X[k], 1e-9); q = np.clip((x - X[k]) / h, 0, 1)
+
+        def slope(j):
+            j = np.clip(j, 1, len(X) - 2); a, b = X[j] - X[j - 1], X[j + 1] - X[j]; m = at(j)
+            return ((m - at(j - 1)) / a * b + (at(j + 1) - m) / b * a) / (a + b)
+        return y + h * q * (1 - q) * (np.where(run[k], (1 - q) * slope(k), 0) - np.where(run[k1], q * slope(k1), 0))
 
     def rnorm(self, x, u, v, n=None):
         """how far (u, v) = (dy / a, dz / b) lies out from the section centre, in units of the boundary (1 = on the skin)."""
@@ -853,7 +870,7 @@ class Form:
         h00, h10, h01, h11 = (1 + 2 * f) * (1 - f) ** 2, f * (1 - f) ** 2, f * f * (3 - 2 * f), f * f * (f - 1)
         at = lambda k: h00 * S['rho'][k, i] + h10 * h * S['drho'][k, i] + h01 * S['rho'][k, i + 1] + h11 * h * S['drho'][k, i + 1]
         if len(S['x']) == 1: rb = at(np.zeros(i.shape, int))
-        else: k, k1, t = self._station(x); rb = (1 - t) * at(k) + t * at(k1)
+        else: rb = self._across(at, x)
         return np.hypot(u, v) / np.maximum(rb, 1e-9)
 
     def _wnorm0(self, x, s):
@@ -868,7 +885,7 @@ class Form:
         # under the edge, and the swelling round a high eye, a factor on the width, made a lid of the difference
         end = (i == 0) | (i == len(S['s']) - 2)
         at = lambda k: np.where(end, np.sqrt(S['w'][k, i] ** 2 * (1 - f) + S['w'][k, i + 1] ** 2 * f), S['w'][k, i] * (1 - f) + S['w'][k, i + 1] * f)
-        k, k1, t = self._station(x); return np.maximum((1 - t) * at(k) + t * at(k1), 1e-6)
+        return np.maximum(self._across(at, x), 1e-6)
 
     def _wnorm0_c1(self, x, s):
         """_wnorm0 with a C1 run across the table's cells (Catmull-Rom on the squared width, so the cells at the edges still close
@@ -883,7 +900,7 @@ class Form:
             # at the table's ends the outer neighbour is the end knot mirrored (a straight run of w^2 there: the root's own shape)
             p0 = np.where(i == 0, 2 * p1 - p2, p0); p3 = np.where(i == ns - 2, 2 * p2 - p1, p3)
             return np.sqrt(np.maximum(0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f ** 2 + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3), 0))
-        k, k1, t = self._station(x); return np.maximum((1 - t) * at(k) + t * at(k1), 1e-6)
+        return np.maximum(self._across(at, x), 1e-6)
 
     def sec(self, x):
         t, b, w = self.TOP(x), self.BOT(x), self.HW(x)
