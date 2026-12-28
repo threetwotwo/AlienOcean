@@ -18,7 +18,7 @@ uniform float from = 0.74; uniform float full = 0.95; uniform float ring_k = 0.9
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap; uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float mirror = 0.85; uniform float line = 0.30; uniform float sky_k = 0.10;
 uniform float wide = 0.42;      // the waves in the mirror are drawn this much broader than they are: a ball squeezes them to grain, and grain is noise, not detail
-uniform float wear = 1.0;      // the marks of years of wiping (Gary 28 Dec 2026: "very slight imperfections")
+uniform float wear = 0.7;      // the marks of years of wiping (Gary 28 Dec 2026: "very slight imperfections")
 varying vec3 wpos; varying vec3 on_ball;
 void vertex() { on_ball = VERTEX; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; PORT_VIEW(wpos); }
 // the light that comes to p from direction r: water, then the rippled surface from below or the sand
