@@ -23,11 +23,11 @@ def frames(P, out):      # at every point a side and a front across the cord, ca
     return T, E
 
 def pack(cords):
-    A, B, RA, RB, EA, EB, S0, S1, I = [[] for _ in range(9)]; Q = np.zeros((len(cords), 10))
+    A, B, RA, RB, EA, EB, S0, S1, I = [[] for _ in range(9)]; Q = np.zeros((len(cords), 11))
     for i, c in enumerate(cords):
         T, E = frames(c.P, c.out); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c.P, axis=0), axis=1))]
         A.append(c.P[:-1]); B.append(c.P[1:]); RA.append(c.r[:-1]); RB.append(c.r[1:]); EA.append(E[:-1]); EB.append(E[1:]); S0.append(s[:-1]); S1.append(s[1:]); I.append(np.full(len(c.P) - 1, i))
-        g = np.random.default_rng(c.seed + 7919 * i); Q[i] = c.k, c.fold[0], c.fold[1], c.flat[0], c.flat[1], g.uniform(0, 6.283), g.uniform(-.5, .5), g.uniform(0, 6.283), g.uniform(.5, 1.1), g.uniform(0, 6.283)
+        g = np.random.default_rng(c.seed + 7919 * i); Q[i, :10] = c.k, c.fold[0], c.fold[1], c.flat[0], c.flat[1], g.uniform(0, 6.283), g.uniform(-.5, .5), g.uniform(0, 6.283), g.uniform(.5, 1.1), g.uniform(0, 6.283)
     cat = np.concatenate; return cat(A), cat(B), cat(RA), cat(RB), cat(EA), cat(EB), cat(S0), cat(S1), cat(I).astype(np.int64), Q
 
 @njit(fastmath=True, cache=True)
@@ -78,7 +78,7 @@ def _field(lo, h, n, seg, A, B, RA, RB, EA, EB, S0, S1, I, Q, D, W, S, C):      
                 cx = lo[0] + (x + (m - 1) * .5) * h; cy = lo[1] + (y + (m - 1) * .5) * h; cz = lo[2] + (z + (m - 1) * .5) * h; k = 0
                 for i in range(len(seg)):
                     g = seg[i]; vx = B[g, 0] - A[g, 0]; vy = B[g, 1] - A[g, 1]; vz = B[g, 2] - A[g, 2]; wx = cx - A[g, 0]; wy = cy - A[g, 1]; wz = cz - A[g, 2]; t = (wx * vx + wy * vy + wz * vz) / (vx * vx + vy * vy + vz * vz + 1e-12); t = 0. if t < 0. else 1. if t > 1. else t
-                    r = max(RA[g], RB[g]); c = I[g]; reach = r * max(Q[c, 3], Q[c, 4], 1.) + Q[c, 0] * r + 2.5 * h + rad
+                    r = max(RA[g], RB[g]); c = I[g]; reach = r * max(Q[c, 3], Q[c, 4], 1.) + Q[c, 0] * r + Q[c, 10] + 2.5 * h + rad
                     if (wx - t * vx) ** 2 + (wy - t * vy) ** 2 + (wz - t * vz) ** 2 < reach * reach: own[k] = g; k += 1
                 if k: _part(x, min(x + m, n), y, min(y + m, n), z, min(z + m, n), lo, h, own[:k], A, B, RA, RB, EA, EB, S0, S1, I, Q, D, W, S, C)
 
@@ -88,9 +88,10 @@ def _fields(L, h, n, start, seg, A, B, RA, RB, EA, EB, S0, S1, I, Q, C):
     for b in prange(len(L)): _field(L[b], h, n, seg[start[b]:start[b + 1]], A, B, RA, RB, EA, EB, S0, S1, I, Q, D[b], W[b], S[b], C)
     return D, W, S
 
-def skin(cords, h=.05, holes=(), floor=None, n=48, box=None):
-    """holes [(a, b, ra, rb, fillet)]; floor: nothing is kept below this height (m)."""
-    A, B, RA, RB, EA, EB, S0, S1, I, Q = pack(cords); C = np.array([[*a, *b, ra, rb, k] for a, b, ra, rb, k in holes], float).reshape(-1, 9); pad = np.maximum(RA, RB) * np.maximum(1, Q[I, 3:5].max(1)) * 1.02 + Q[I, 0] * np.maximum(RA, RB) + 2.5 * h
+def skin(cords, h=.05, holes=(), floor=None, n=48, box=None, rock=None, spread=.42):
+    """holes [(a, b, ra, rb, fillet)]; floor: nothing is kept below this height (m). rock(x, z) -> height of the stone she stands on, 1 where it is stone and 0 where it is sand, and a noise 0 to 1:
+    the roots (tag 3) grow fast to it, their skin runs out over the stone in a ragged crust up to `spread` m wide, thinner and thinner until it goes under it. The body stays closed: the crust's rim lies in the rock."""
+    A, B, RA, RB, EA, EB, S0, S1, I, Q = pack(cords); Q[:, 10] = [min(spread, max(1.5 * float(c.r.max()), .07)) * (rock is not None and c.tag == 3) for c in cords]; C = np.array([[*a, *b, ra, rb, k] for a, b, ra, rb, k in holes], float).reshape(-1, 9); pad = np.maximum(RA, RB) * np.maximum(1, Q[I, 3:5].max(1)) * 1.02 + Q[I, 0] * np.maximum(RA, RB) + Q[I, 10] + 2.5 * h
     lo = np.minimum(A, B) - pad[:, None]; hi = np.maximum(A, B) + pad[:, None]; g0 = lo.min(0) if box is None else np.array(box[0], float); g1 = hi.max(0) if box is None else np.array(box[1], float)
     if floor is not None: g0[1] = max(g0[1], floor)
     w = n * h; i0 = np.maximum(np.floor((lo - g0) / w).astype(int), 0); nb = np.ceil((g1 - g0) / w).astype(int); i1 = np.minimum(np.floor((hi - g0) / w).astype(int), nb - 1); lists = {}
@@ -98,11 +99,12 @@ def skin(cords, h=.05, holes=(), floor=None, n=48, box=None):
         for x in range(i0[s, 0], i1[s, 0] + 1):
             for y in range(i0[s, 1], i1[s, 1] + 1):
                 for z in range(i0[s, 2], i1[s, 2] + 1): lists.setdefault((x, y, z), []).append(s)
+    line = I * 1e4 + S0; thick = lambda w, s: (lambda i: np.where(w >= 0, RA[i] + (RB[i] - RA[i]) * np.clip((s - S0[i]) / (S1[i] - S0[i] + 1e-9), 0, 1), .1))(np.clip(np.searchsorted(line, w * 1e4 + s, side="right") - 1, 0, len(line) - 1))      # how thick the nearest cord is there
     keys = sorted(lists); Vs, Fs, Ns, Ws, Ss = [], [], [], [], []; at = 0; m = n + 3      # one cell of overlap below and two above: gradients at the seam are those of the neighbour
     for q in range(0, len(keys), 64):
         K_ = keys[q:q + 64]; L = np.array(K_, float) * w + g0 - h; seg = [np.array(lists[k]) for k in K_]; start = np.r_[0, np.cumsum([len(s) for s in seg])]; D, W, S = _fields(L, h, m, start, np.concatenate(seg), A, B, RA, RB, EA, EB, S0, S1, I, Q, C)
         for b in range(len(K_)):
-            d = D[b]; c = d[1:-1, 1:-1, 1:-1]; e = d
+            d = D[b] if rock is None else grown_to(D[b], L[b], h, rock, spread, lambda: thick(W[b].astype(float), S[b])); c = d[1:-1, 1:-1, 1:-1]; e = d
             for a in range(3): e = .5 * e.take(np.arange(1, e.shape[a] - 1), a) + .25 * (e.take(np.arange(0, e.shape[a] - 2), a) + e.take(np.arange(2, e.shape[a]), a))
             c = np.minimum(c, e)      # a crack narrower than the grid is closed all along (half caught by it, it was a row of stitches); nothing gets thinner
             if not (c.min() < 0 < c.max()): continue
@@ -116,6 +118,15 @@ def skin(cords, h=.05, holes=(), floor=None, n=48, box=None):
     V, N, W, S, F = V[first] * h + g0, N[first], W[first], S[first], inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]; N /= np.linalg.norm(N, axis=1)[:, None] + 1e-12
     if (V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0: F = F[:, ::-1]
     return V, F, N, W, S
+
+def grown_to(d, lo, h, rock, spread, thick):
+    """the field of a root (d, one block) joined to the stone under it"""
+    a = np.arange(len(d)) * h; X, Z = np.meshgrid(lo[0] + a, lo[2] + a, indexing="ij"); H, stone, q = [k.reshape(X.shape) for k in rock(X.ravel(), Z.ravel())]
+    if lo[1] > H.max() + 1.2 or lo[1] + a[-1] < H.min() - 1.0: return d
+    gx, gz = np.gradient(H, h); up = (lo[1] + a)[None, :, None] - H[:, None, :]; s = up / np.sqrt(1 + gx ** 2 + gz ** 2)[:, None, :] + (.030 + .030 * (q - .5) + .30 * (1 - stone))[:, None, :]      # the stone's own skin, a finger under what is seen of it
+    r = thick(); rim = np.clip(1.5 * r, .07, spread) * (.35 + .65 * q)[:, None, :]; e = np.clip((d / rim - .5) / .45, 0, 1); s = s + .30 * e * e * (3 - 2 * e)      # and it has gone under before it ends: a rim that stood out left slits between two roots
+    k = np.clip(1.0 * r, .05, .30); u = np.minimum(d, s) - np.maximum(k - np.abs(d - s), 0) ** 2 / (4 * k)      # (a thin root keeps a thin edge: one fillet for all made stumps of their ends)
+    return np.where(d < BIG * .5, np.minimum(d, np.maximum(u, d - rim)), d).astype(d.dtype)
 
 def relax(V, F, rounds=3, lam=.5, mu=-.53):
     """the last steps of the grid out of the skin, without shrinking it (Taubin)"""

@@ -40,8 +40,20 @@ def soften(X, r, most=.45):
 def sand_at(stands):
     """the sand of the coral trees' place round a giant that stands at (east, north, height of its foot, turn in degrees), in its own metres (its foot = 0)"""
     import base64, json; from scipy.ndimage import map_coordinates
+    if os.environ.get("GIANT_GROUND"):      # a finer ground than the place's own metre grid: the rock bed she stands on (x0, y0, cell, height; tools/blockout/tree_bed.py)
+        q = np.load(os.environ["GIANT_GROUND"]); x0, y0, z0, a = stands; c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); H, k = q["height"], float(q["cell"])
+        def at(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return map_coordinates(H, [(y0 + s * x - c * z - float(q["y0"])) / k, (x0 + c * x + s * z - float(q["x0"])) / k], order=1, mode="nearest") - z0
+        return at
     G = os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "sandboxes", "grey_trees"); g = json.load(open(G + "/profile.json"))["ground"]; Z = np.frombuffer(base64.b64decode(open(G + "/ground.b64").read()), "<i2").reshape(g["ny"], g["nx"]) / 100.; x0, y0, z0, a = stands; c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
     def at(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return map_coordinates(Z, [y0 + s * x - c * z - g["y0"], x0 + c * x + s * z - g["x0"]], order=1, mode="nearest") - z0
+    return at
+
+def rock_at(stands):
+    """the rock she stands on (GIANT_GROUND), for cords.skin: (x, z) in her own metres -> its height, 1 on stone and 0 on sand, and a soft noise 0 to 1 that makes the crust of her roots ragged. None: she stands in sand"""
+    if not os.environ.get("GIANT_GROUND"): return None
+    from scipy.ndimage import map_coordinates, gaussian_filter
+    q = np.load(os.environ["GIANT_GROUND"]); x0, y0, z0, a = stands; c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); H, R, k = q["height"], q["rocky"], float(q["cell"]); n = gaussian_filter(np.random.default_rng(77).normal(0, 1, (256, 256)), 1.6, mode="wrap") + .6 * gaussian_filter(np.random.default_rng(78).normal(0, 1, (256, 256)), .8, mode="wrap"); n = np.clip(.5 + .28 * n / n.std(), 0, 1)
+    def at(x, z): X, Y = x0 + c * x + s * z, y0 + s * x - c * z; ij = [(Y - float(q["y0"])) / k, (X - float(q["x0"])) / k]; return map_coordinates(H, ij, order=1, mode="nearest") - z0, map_coordinates(R, ij, order=1, mode="nearest"), map_coordinates(n, [Y / .14, X / .14], order=1, mode="wrap")
     return at
 
 # ---- crowns
@@ -128,6 +140,30 @@ class Tree:
     def tie(s, X, w, lines, k=.5, fold=(3, .18), tag=0):
         """a late strand along X that comes out of one of `lines` and goes into another: its two ends lie in the middle of what stands nearest"""
         A = np.vstack(lines); T = cKDTree(A); a, b = A[T.query(X[0])[1]], A[T.query(X[-1])[1]]; X = curve(np.vstack([a, X[2:-2:3], b]), .2); u = np.linspace(0, 1, len(X)); w = w * (1 + .2 * wander(len(X), s.rng, .9, .2)) * (.45 + .55 * np.sin(np.pi * u) ** .5); s.cord(soften(X, w), w, k=k, fold=fold, tag=tag)
+    def grip(s, p, a, reach, r, drop=2.4, split=2, tag=3, keep_out=None):
+        """a root that holds the rock: out over the bed towards a (radians), and where the bed breaks off down over its edge, bed by bed, close to the stone, parting there like a hand; its ends go into the rock's cracks"""
+        rng = s.rng; st = .10; q = np.array([p[0], p[2]], float); y0 = float(s.ground(*q)[0]); n = int(reach / st); wd = .55 * wander(n + 1, rng, 2.6, st); d = V(math.cos(a), math.sin(a))[:2]; L = []; e = .16; edge = []; was = 0.
+        for i in range(n):
+            g = s.ground(q[0] + np.array([0, e, -e, 0, 0]), q[1] + np.array([0, 0, 0, e, -e])); G = np.array([g[1] - g[2], g[3] - g[4]]) / (2 * e); m = float(np.hypot(*G)); k = np.clip((m - .3) / .7, 0, 1) * .6; want = (1 - k) * np.array([math.cos(a + wd[i]), math.sin(a + wd[i])]) - k * G / (m + 1e-6)
+            if keep_out is not None: want = want + keep_out(q)
+            d = .80 * d + .20 * want; d /= np.linalg.norm(d); nn = np.array([-G[0], 1., -G[1]]); nn /= np.linalg.norm(nn); L.append((q[0], g[0], q[1], *nn, m)); fall = float(G @ d); q = q + d * st / math.sqrt(1 + min(fall * fall, 60.))
+            if m > .8 >= was: edge.append(i)
+            was = m
+            if y0 - g[0] > drop: break
+        L = np.array(L); n = len(L)
+        if n < 12: return
+        u = np.linspace(0, 1, n); w = r * (1.08 - .86 * u ** .8) * (1 + .12 * wander(n, rng, 1.2, st)); up = np.array([np.convolve(np.pad(c, 4, mode="edge"), np.ones(9) / 9, "valid") for c in L[:, 3:6].T]).T; up /= np.linalg.norm(up, axis=1)[:, None]
+        X = L[:, :3] + up * (w * (.42 - 1.3 * np.clip((u - .88) / .12, 0, 1) ** 2))[:, None]; X[0] = p; h = np.exp(-np.arange(n) * st / .9)[:, None]; X = X + (np.array(p) - (L[0, :3] + up[0] * w[0] * .42)) * h * (np.arange(n) > 0)[:, None]; w = np.maximum(w * np.where(u > .75, 1 - .7 * (u - .75) / .25, 1), .03)
+        s.cord(X[::2], w[::2], k=.22, fold=(3, .20) if r > .2 else (0, 0.), tag=tag)
+        if split:
+            at = []      # one at a time, a good way apart, thick and thin: several from one spot are a hand
+            for i in sorted([max(int(i - rng.uniform(.2, 1.4) / st), 6) for i in edge[:3]] + [int(rng.uniform(.25, .75) * n)]):
+                if i < n - 10 and (not at or i - at[-1] > 1.5 / st): at.append(i)
+            for f in (rng.uniform(.62, .74), rng.uniform(.80, .90)):      # and thin ones near its end, as water parts on a slope
+                i = int(f * n)
+                if r > .10 and i < n - 5 and rng.random() < .8: j = min(i + 4, n - 1); b = math.atan2(L[j, 2] - L[i, 2], L[j, 0] - L[i, 0]); s.grip(X[i], b + rng.choice([-1, 1]) * rng.uniform(.4, .9), rng.uniform(1.3, 2.6), max(w[i] * rng.uniform(.40, .65), .04), drop=.9, split=0, tag=tag, keep_out=keep_out)
+            side = rng.choice([-1, 1])
+            for i in at: j = min(i + 4, n - 1); b = math.atan2(L[j, 2] - L[i, 2], L[j, 0] - L[i, 0]); side *= rng.choice([-1, -1, 1]); s.grip(X[i], b + side * rng.uniform(.30, .75), max((n - i) * st * rng.uniform(.8, 1.3), 2.6), w[i] * rng.uniform(.42, .82), drop=max(drop - (y0 - L[i, 1]), .6), split=split - 1, tag=tag, keep_out=keep_out)
     def prop(s, p, a, far, r, tag=3):
         """a root that left the trunk high up and stands free: the sand it once lay on is gone"""
         rng = s.rng; o = lambda d, y, e=0.: np.array(p, float) * [1, 0, 1] + V(math.cos(a + e) * d, y, math.sin(a + e) * d); X = crook(curve([V(*p) - [math.cos(a) * .5, -.9, math.sin(a) * .5], p, o(.9, p[1] + .05), o(far * .45, p[1] * .86, .05), o(far * .78, p[1] * .42, .12), o(far, .05, .16), o(far + .7, -.12, .18)]), rng, .14, 1.6); w = r * np.interp(np.linspace(0, 1, len(X)), [0, .3, .75, 1], [.8, 1., .82, .95]); s.cord(X, w, k=.4, fold=(3, .20), tag=tag)

@@ -6,7 +6,7 @@ import sys, os, struct, time, json
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cords
-from grow import sand_at
+from grow import sand_at, rock_at
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix, diags
 from scipy.sparse.csgraph import connected_components
@@ -90,13 +90,16 @@ def paint(z, V, N, F, W, on, P=PAINT, seed=3):
     for _ in range(5): room = .4 * room + .6 * (A @ room)
     q = step(.25, .75, calm(V, 2.2, 9))[:, None]; C = C * (1 - .92 * room[:, None]) + (srgb(P['heart'][0]) * (1 - q) + srgb(P['heart'][1]) * q) * ((1 + .22 * back) * (1 - .30 * ao) * (.85 - .40 * step(3., 5.5, y)) * room)[:, None]      # where her heart rotted out a young pale skin has grown over the wound, lilac to periwinkle, one calm tone (peach looked like skin, sea green beside it like smeared paint): dark outside, light within; and the shade in there is the water's alone, not painted in twice
     if 'stand' in z:      # and where a root goes under, the sand lies on it: grains in its folds and on its back, thinner the higher (with a clean edge it lay on the sand like something put down)
-        g_ = sand_at(tuple(z['stand']))(V[:, 0], V[:, 2]); up = y - g_; dust = step(.19, .07, up + .22 * (calm(V, .55, 21) - .5) + .20 * (calm(V, .13, 22) - .5) - .05 * N[:, 1]) * np.clip(.20 + .90 * N[:, 1] - .3 * back, 0, 1) * np.isin(tag, (0, 3, 4)) * (1 - room); C = C * (1 - .85 * dust[:, None]) + srgb(P.get('sand', '#c6c08a')) * .85 * dust[:, None]; bare = 1 - dust
-    else: bare = 1.
+        g_ = sand_at(tuple(z['stand']))(V[:, 0], V[:, 2]); up = y - g_; bed = rock_at(tuple(z['stand'])); stone = 0. if bed is None else bed(V[:, 0], V[:, 2])[1]      # (on her rock no sand lies on her)
+        dust = step(.19, .07, up + .22 * (calm(V, .55, 21) - .5) + .20 * (calm(V, .13, 22) - .5) - .05 * N[:, 1]) * np.clip(.20 + .90 * N[:, 1] - .3 * back, 0, 1) * np.isin(tag, (0, 3, 4)) * (1 - room) * (1 - stone); C = C * (1 - .85 * dust[:, None]) + srgb(P.get('sand', '#c6c08a')) * .85 * dust[:, None]; bare = 1 - dust; rim = stone * np.isin(tag, (0, 3, 4)) * step(.085, .015, up + .05 * (calm(V, .16, 23) - .5)) * step(.0, .5, N[:, 1] + .6) if bed is not None else 0 * y      # where her skin creeps out over the stone it is young: a paler thin edge, thick with polyps
+        C = C * (1 - .42 * rim[:, None]) + (.45 * srgb(P["tip"]) + .55 * np.clip(C * 2.1, 0, 1)) * .42 * rim[:, None]
+    else: bare, rim = 1., 0 * y
     for _ in range(4): climb = .4 * climb + .6 * (A @ climb)
     cover = np.clip(.34 + .40 * back + .22 * N[:, 1] + .55 * np.exp(-d / .5) - 1.1 * np.clip(ao - .25, 0, 1), 0, 1); crowd = .62 * calm(V, .75, 5) + .38 * calm(V, .30, 6); cover = np.clip(1.25 * cover, 0, 1) * step(.47, .59, crowd + .16 * (cover - .4))      # crowds with bare wood between them: the same ones are drawn on the skin and stand on it as bodies
     cover = np.maximum(cover, .85 * step(.35, .8, new) * np.clip(1.2 - 2 * ao, 0, 1))      # and all over the living heads
     cover = np.maximum(cover, climb * np.clip(.55 + .35 * back, 0, .9) * np.clip(1.3 - 2 * ao, 0, 1) * step(.36, .5, crowd))      # and along the backs of the climbers
     cover = np.maximum(cover, .9 * step(.5, .9, room) * step(.44, .56, crowd))      # in her room they open too: there they are the light
+    cover = np.maximum(cover, .8 * rim * step(.35, .55, crowd))
     for _ in range(2): cover = A @ (cover * bare)
     return np.clip(C, 0, 1), np.maximum(new, .5 * climb), np.maximum(ao, .8 * room), cover      # (her whole room counts as deep: there the shader lets the polyps be the light)
 def polyps(z, V, F, N, C, cover, seed=4, each=.0011):
