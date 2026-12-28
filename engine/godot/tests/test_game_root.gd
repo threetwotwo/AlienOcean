@@ -30,6 +30,7 @@ const Packet := preload("res://core/m01_input/input_packet.gd")
 const FishSenses := preload("res://core/m31_school/fish_senses.gd")
 const WaterOptics := preload("res://core/world/water_optics.gd")
 var light_first := -1.0
+var light_told := {}      # school -> what it was told in its last few ticks (G11)
 var light_last := -1.0
 var noise_seen := {}
 var prev_sky_lux := -1.0
@@ -254,12 +255,16 @@ func _check(tick: int) -> void:
 			if s.sim == null: continue
 			var wy: float = g.world_root.water.water_y(s.home.x, s.home.z, g.clock.t)
 			var want := FishSenses.light_level(g.fish_lux, wy - s.home.y, kd)
-			if absf(s.sim.light - want) > 1e-9 or s.sim.light < 0.0 or s.sim.light > 1.0: _fail("G11", "light %.5f want %.5f" % [s.sim.light, want])
+			if absf(s.light - want) > 1e-9 or s.light < 0.0 or s.light > 1.0: _fail("G11", "light %.5f want %.5f" % [s.light, want])
+			# (28 Dec 2026) the school takes it between two of its own steps, never under a step in flight (school_node.gd _hand_over): what it swims by is what it was told within its last step
+			var told: Array = light_told.get(s, []); told.append(want); light_told[s] = told
+			while told.size() > int(ceil(s.sim.dt / g.clock.dt)) + 1: told.pop_front()
+			if s.sim.steps > 0 and told.all(func(w): return absf(s.sim.light - w) > 1e-9): _fail("G11", "swims by light %.5f, told %s" % [s.sim.light, told])
 			for v in s.actors:
 				if v.kind == "player" and (float(v.get("noise_db", -1.0)) != g.girl_noise_db or g.girl_noise_db < 88.0 or g.girl_noise_db > 150.0): _fail("G11", "player noise %s vs %.1f" % [v.get("noise_db"), g.girl_noise_db])
 		if not g.school_nodes.is_empty() and g.school_nodes[0].sim != null:
-			if light_first < 0.0: light_first = g.school_nodes[0].sim.light
-			light_last = g.school_nodes[0].sim.light
+			if light_first < 0.0: light_first = g.school_nodes[0].light
+			light_last = g.school_nodes[0].light
 		noise_seen[snappedf(g.girl_noise_db, 1.0)] = true
 	prev_sky_lux = float(g.world_root.state.get("total", 10000.0))
 	# G8
