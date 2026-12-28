@@ -16,3 +16,7 @@ Numbers marked * are our own guess.
 | P6 | played by script: never stuck over 2 s, rock between her and the camera .5 s at most in all | | easy to swim |
 | P7 | start to the stone wave by the high way and by the low way: both 20 to 60 s without stops* | | neither way is wrong |
 | P8 | from anywhere under a roof 12 m or less to open water* | | never trapped |
+
+## Result, 29 Dec 2026 01:10 Bangkok (tests/run_grey_garden_rooms.sh)
+P1 MISSED by little: 8.6 m (today 2.2 by the same measure). P2 six of seven stops .03 to .25, over the bridge .52 (today up to .83). P3 yes: two forks, 8 to 11 m apart in height, both meet again. P4 judged by eye only, not measured. P5 yes, 0 of 2,131 moved. P6 yes: stuck .1 s, camera in rock 0 s on four ways. P7 yes: 27 s high, 32 s low. P8 yes: longest stretch under a roof 10 m.
+Blind judge: new shape better on framing 7:4, curiosity 8:3, height 8:2, readability 6:5, variety 8:2, breath 7:3; today better on rest for the eye 6:5. Its six faults mended after; not judged again.

@@ -64,9 +64,9 @@ def line(P,n=40): P=np.array(P,float); s=np.r_[0,np.cumsum(np.hypot(*np.diff(P[:
 def near(L):                                                  # -> metres to the line, and its other numbers there
     from scipy.spatial import cKDTree; q,i=cKDTree(L[:,:2]).query(np.c_[XX.ravel(),YY.ravel()]); return q.reshape(XX.shape),L[i].reshape(XX.shape+(L.shape[1],))
 POOL=[(-11.5,-35),(-6,-38),(2,-38.5),(9,-37),(13.5,-31),(12.5,-24),(13,-15),(11,-9.5),(5,-8.6),(-1.5,-9.6),(-7,-10.5),(-9,-17),(-12.5,-19.5),(-12.6,-28)]
-RUN=[(4.0,18.5,-11.5,3.0),(8,21,-14.5,4.4),(14,24,-17.2,5.6),(21,27.5,-17.8,6.0),(27,29.4,-16.6,4.0),(33,29.5,-14.8,5.2),(40,28.4,-12.2,4.2),(45,28.3,-11.4,3.4)]
-CRACK=[(3.0,-11.2,-17.6,2.4),(8.6,-10.4,-17.2,2.5),(8.9,-6,-16.8,2.2),(9.6,-1.5,-15.8,2.0),(13.4,1.6,-15.4,2.2),(14.5,8,-15.6,1.9),(14.2,14.5,-16.4,2.2),(13,21,-17.2,2.8)]
-ROOM=dict(at=(-8.6,-4.8),r=(6.4,6.0),floor=-18.4,roof=-12.6); SHAFT=(-13.0,-3.2,2.6); DOOR=[(-3.6,-14.5,-18.7,3.0),(-6,-10,-18.5,2.7),(-8,-6,-18.4,3)]
+RUN=[(4.0,18.5,-11.5,3.0),(8,21,-14.5,4.4),(14,24,-17.2,5.6),(21,27.5,-17.8,6.0),(27,29.4,-16.2,3.4),(33,29.5,-14.8,5.2),(40,28.4,-12.2,4.2),(45,28.3,-11.4,3.4)]
+CRACK=[(3.0,-11.2,-17.2,2.1),(8.6,-10.4,-17.0,2.3),(8.9,-6,-16.8,2.2),(9.6,-1.5,-15.8,2.0),(13.4,1.6,-15.4,2.2),(14.5,8,-15.6,1.9),(14.2,14.5,-16.4,2.2),(13,21,-17.2,2.8)]
+ROOM=dict(at=(-8.6,-4.8),r=(6.4,6.0),floor=-18.4,roof=-12.0); SHAFT=(-13.0,-3.2,2.85); DOOR=[(-3.0,-14.8,-18.7,3.7),(-5.8,-10.2,-18.5,3.3),(-8,-6,-18.4,3.2)]
 GROT=dict(at=(17.6,-33.5),r=(4.6,3.7),floor=-17.0,roof=-12.2,hole=(18.2,-34.4,1.25)); GDOOR=[(6.6,-26,-17.6,1.9),(7.6,-29.5,-17.4,2.0),(11,-31.8,-17.2,2.0),(17,-33.5,-16.8,1.9)]
 def build(d):
     Z0=d['Z0']; stone,coral=d['stone'],d['coral']
@@ -77,7 +77,7 @@ def build(d):
     pool=sd(inside(POOL)); fl=-19.2+.9*np.clip((7-pool)/7,0,1)**2+.25*w2; ramp=np.clip(-12.4-(XX-1)*0,-99,0)
     # one side is a slide of sand: the south-east corner, 31 degrees
     slide=-10.6-.58*np.clip(edt(~((XX>8)&(YY<-36)|(YY<-40)|(XX>16)))*C,0,30); fl=np.maximum(fl,np.where((XX>-2)&(YY<-24),slide,-99))
-    reef=K[...,None]-.55-.10*dep-.75*np.sin(np.clip(dep,0,9)*.42)*-1*0-np.where(dep>5,(dep-5)*.12,0)+.5*np.sin(dep*.75+1.2*w2[...,None])*np.clip(dep/2,0,1)
+    lean_=np.clip(.03+.15*noise(XX.shape,13,21),-.16,.20)[...,None]; reef=K[...,None]-.55+.45*np.clip(1-dep/1.6,0,1)**2-lean_*dep-np.where(dep>6,(dep-6)*.22,0)+.5*np.sin(dep*.75+1.2*w2[...,None])*np.clip(dep/2,0,1)      # each tower its own: some hang over, some stand broad, all with a foot
     v=np.minimum(np.minimum(pool[...,None]-steps(dep)+n*.55,reef+n*.45),Zf-fl[...,None])
     lipside=np.clip((-9-XX)/3,0,1)*(YY<-20)                      # under the edge where she comes in the wall falls back: she swims out over nothing
     v=np.maximum(v,np.minimum(np.minimum(pool[...,None]+.6+1.3*np.clip((dep-2.2)/2.5,0,1)*lipside[...,None]-9*(1-lipside[...,None])+n*.4,reef),np.minimum(Zf-fl[...,None],-14.0-Zf)))
@@ -88,10 +88,19 @@ def build(d):
         q,L=near(line(door)); h=Zf-L[...,2][...,None]; t=np.minimum(L[...,3][...,None]*(1+.10*np.sin(h+1))+n*.4-q[...,None]+.12*h,np.minimum(h,4.6+.22*(XX-x)[...,None]*0+.35*np.sin(XX*.9)[...,None]-h)); return np.maximum(r,t)
     v=np.maximum(v,cave(ROOM,DOOR)); v=np.maximum(v,cave(GROT,GDOOR))
     # the room under the wave: a leaning stone holds its roof, a shelf runs round its far side; its shaft leans the way the afternoon sun comes down (.49 m east and .45 m north a metre), so the light in it is the sun's own
-    h=Zf+18.4; post=1.05+.05*(h-2.6)**2+n*.3-np.hypot((XX+12.0)[...,None]-.22*h,((YY+6.6)*1.2)[...,None]+.18*h); shelf=np.minimum((-15.9+.25*n)-Zf,np.hypot((XX-ROOM['at'][0])/ROOM['r'][0],(YY-ROOM['at'][1])/ROOM['r'][1])[...,None]*5-3.9+n*.3-9*((XX>-4)|(YY<-7))[...,None])
+    h=Zf+18.4; edge_=np.hypot((XX-ROOM['at'][0])/ROOM['r'][0],(YY-ROOM['at'][1])/ROOM['r'][1])[...,None]; dome=np.maximum(Zf+17.6-5.4*np.clip(1.12-edge_**2*.8,0,1)-.25*n-1.0*np.clip((-XX-8)/5,-.4,1)[...,None],.9*(edge_-.62)*6-1.1*h)*np.where(YY>-9.5,1,0)[...,None]-9*(YY<=-9.5)[...,None]
+    post=1.0+.05*(h-2.6)**2+n*.3-np.hypot((XX+4.4)[...,None]+.20*h,((YY+3.0)*1.2)[...,None]+.12*h)
+    blocks=np.max([r_-np.sqrt(((XX-x_)[...,None]/a_)**2+((YY-y_)[...,None]/b_)**2+((Zf-z_)/c_+.25*(XX-x_)[...,None]/a_)**2)+n*.22 for x_,y_,z_,r_,a_,b_,c_ in ((-7.2,-.2,-17.9,1.0,1.7,1.2,1.3),(-9.6,.3,-17.9,1.0,1.1,1.0,.9),(-13.9,-4.9,-17.9,1.0,1.2,1.6,1.4),(-13.0,-7.2,-18.2,1.0,.9,1.0,.7))],0); shelf=np.maximum(blocks,dome)
     under_=Zf<-11.2; v=np.where(under_,np.minimum(v,np.maximum(-np.maximum(post,shelf),-3.0*0+np.where((np.abs(XX-ROOM['at'][0])<7.5)&(np.abs(YY-ROOM['at'][1])<7),-99,99)[...,None])),v)
     x,y,r=SHAFT; dn=np.maximum(-9.6-Zf,-3); v=np.maximum(v,np.minimum(r+n*.42+.5*np.sin(np.arctan2(YY-y,XX-x)*2+1)[...,None]-np.hypot((XX-x)[...,None]-.49*dn,((YY-y)*1.06)[...,None]-.45*dn),Zf+16.2))
     x,y,r=GROT['hole']; v=np.maximum(v,np.minimum(r+n*.2-np.hypot(XX-x,YY-y)[...,None],Zf+12))
+    # the run's north bank stands back half way up, so that its two sides are never alike
+    v=np.maximum(v,np.minimum(np.minimum(3.2+1.2*np.sin(XX*.31)[...,None]+n*.6-np.hypot(np.maximum(np.abs(XX-15)-6,0),YY-31.5)[...,None],Zf+12.6+.4*w2[...,None]),K[...,None]-.6+n*.3))
+    # what has fallen from the walls lies at their feet: a few big blocks, sunk, with smaller ones beside them
+    rng=np.random.default_rng(12); feet=np.argwhere((v>0).any(2)&(K>.6)&(K<2.6)&(np.where((v>0),Zs,9).min(2)<-15.5)&(YY<-11)|((v>0).any(2)&(np.where((v>0),Zs,9).min(2)<-15.5)&(np.abs(near(line(RUN))[0]-4.6)<.6)&(XX>8)&(XX<24))); fall_=np.full(v.shape,-9.0)
+    for a_,b_ in feet[rng.permutation(len(feet))[:26]]:
+        x_,y_=X[a_],Y[b_]; z_=np.where(v[a_,b_]>0,Zs,9).min(); r_=rng.choice([.55,.7,1.3],p=[.45,.35,.2]); g_=[(slice(max(a_-6,0),a_+7)),(slice(max(b_-6,0),b_+7))]; q_=r_-np.sqrt(((XX[g_[0],g_[1]]-x_)[...,None]/rng.uniform(.8,1.4))**2+((YY[g_[0],g_[1]]-y_)[...,None]/rng.uniform(.8,1.3))**2+((Zf[g_[0],g_[1]]-z_-.1*r_)/.8)**2)+n[g_[0],g_[1]]*.12; fall_[g_[0],g_[1]]=np.maximum(fall_[g_[0],g_[1]],q_)
+    v=np.minimum(v,-fall_)
     base=(Z0[...,None]-Zf)
     # a bar of reef over the run: a roof to pass under, a top to look out from
     t=np.clip((YY-14)/28,0,1); cx=27.5-3.2*np.sin(t*3.2+.2)+1.2*np.sin(YY*.5); hi=-5.4-1.7*np.sin(t*4.2)-5.5*np.clip(t-.62,0,1)/.38-3.5*np.clip(.16-t,0,1)/.16; wide=3.0+.9*np.sin(YY*.42+1)+.5*np.sin(YY*.9)
@@ -144,7 +153,7 @@ def main():
     low[(Y[gj] - y0).astype(int), (X[gi] - x0).astype(int)] = under[gi, gj]      # (no holes: what the water's look knows of the sea floor comes from this grid, and a hole reads as bottomless blue)
     put = lambda h, f_: open(os.path.join(OUT, f_), "w").write(base64.b64encode(np.round(h * 100).astype("<i2").tobytes()).decode()); put(H, "ground_today.b64"); put(low, "ground.b64")
     base = {"schema": "sandbox-profile/1", "level": "kit-level/1", "hour": 15.1, "light": "calm_garden", "water": {"depth": 9.0, "lee": .35}, "sun": {"turn": 244}, "swimmer": "girl", "spawn": {"at": [-32.3, -52.1, -9.4], "yaw": 40}}; gr = lambda f_: {"file": f_, "nx": H.shape[1], "ny": H.shape[0], "x0": x0, "y0": y0, "cell": 1.0, "tone": SAND}
-    streams = [{"at": [[2, 14, -12.5], [8, 21, -12.5], [14, 24, -14], [21, 27.5, -14.4], [27, 29.4, -13.4], [33, 29.5, -11.8], [45, 28.3, -9]], "r": 4.5, "speed": 1.1}, {"at": [[-4.4, -12.5, -16.0], [-7.8, -6, -15.8], [-9.8, -2.4, -14.9], [-11.6, -2.6, -12.2], [-13, -3.2, -9.6], [-12.4, -3.8, -6.8]], "r": 3.0, "speed": .8}, {"at": [[9.2, -13, -16], [8.7, -7, -14.8], [9.6, -1.5, -13.8], [13.4, 1.6, -13.4], [14.5, 8, -13.6], [14.2, 14.5, -14], [13, 21, -14.6]], "r": 2.2, "speed": .5}]
+    streams = [{"at": [[2, 14, -12.5], [8, 21, -12.5], [14, 24, -14], [21, 27.5, -14.4], [27, 29.4, -13.4], [33, 29.5, -11.8], [45, 28.3, -9]], "r": 4.5, "speed": 1.1}, {"at": [[-4.4, -12.5, -16.0], [-7.8, -6, -15.8], [-9.8, -2.4, -14.9], [-11.6, -2.6, -12.2], [-13, -3.2, -9.6], [-12.4, -3.8, -6.8]], "r": 3.6, "speed": .8}, {"at": [[9.2, -13, -16], [8.7, -7, -14.8], [9.6, -1.5, -13.8], [13.4, 1.6, -13.4], [14.5, 8, -13.6], [14.2, 14.5, -14], [13, 21, -14.6]], "r": 2.2, "speed": .5}]
     note = "Built by tools/blockout/garden_rooms_level.py; edit that, not this."
     json.dump({**base, "id": "grey_garden_rooms", "note": "The calm garden's sand sunk between its corals, in plain grey. " + note, "water": {**base["water"], "streams": streams}, "roofed": True, "cave": {"dark": .34, "clear": .5, "pools": [{"at": [-8.8, -0.6, -16.4], "r": 2.2, "k": .9, "reach": 26, "fill": .2, "fill_m": 14}]}, "ground": gr("ground.b64"), "shapes": new + both_new + wave}, open(os.path.join(OUT, "profile.json"), "w"), separators=(",", ":"))
     json.dump({**base, "id": "grey_garden_today", "note": "Today's calm garden in the same grey, to compare. " + note, "roofed": True, "cave": {"dark": .16, "clear": .35, "pools": []}, "ground": gr("ground_today.b64"), "shapes": both}, open(os.path.join(OUT, "today.json"), "w"), separators=(",", ":"))
