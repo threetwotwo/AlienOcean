@@ -164,7 +164,11 @@ func _push() -> void:
 	rs.global_shader_parameter_set("sky_map_drift", Vector4(a.x, a.y, b.x, b.y)); rs.global_shader_parameter_set("sky_map_unit", Vector4(_unit, float(mood.get("true_air", 1.0)), AIR.y, SIZE.y))
 func off() -> void: ShaderNumbers.put("sky_mood_on", 0.0); RenderingServer.global_shader_parameter_set("sky_map_k", OFF_K); RenderingServer.global_shader_parameter_set("sky_map_unit", OFF_UNIT)
 
-func _sun_turn() -> float: var s: Vector3 = _src[0][0] if _src[0][0].y > -.3 else (_src[2][0] if _src[2][0].y > _src[1][0].y else _src[1][0]); return atan2(s.z, s.x)
+## While the hours run by (adapters/godot/sky_pass.gd): the clouds stay where they were composed instead of swinging round with the sun, and thin away or gather (share 1 = as composed)
+var hold_turn := NAN; var share := 1.0
+func _sun_turn() -> float:
+	if not is_nan(hold_turn): return hold_turn
+	var s: Vector3 = _src[0][0] if _src[0][0].y > -.3 else (_src[2][0] if _src[2][0].y > _src[1][0].y else _src[1][0]); return atan2(s.z, s.x)
 func _clouds() -> PackedFloat32Array:
 	var all := []; var go := _wind() * time_s
 	for c in _field:
@@ -173,6 +177,7 @@ func _clouds() -> PackedFloat32Array:
 		elif c.wraps:
 			p = Vector2(fposmod(p.x + _span / 2, _span) - _span / 2, fposmod(p.y + _span / 2, _span) - _span / 2)
 			thick *= smoothstep(0.0, .1, .5 - maxf(absf(p.x), absf(p.y)) / _span)      # they come and go far away
+		thick *= share
 		if thick > .01: all.append([p.length(), PackedFloat32Array([p.x, c.base, p.y, c.w, c.body, c.turn, HEIGHTS[c.body], thick])])
 	all.sort_custom(func(a, b): return a[0] < b[0])
 	var out := PackedFloat32Array(); for a in all.slice(0, MOST): out.append_array(a[1])
@@ -180,7 +185,7 @@ func _clouds() -> PackedFloat32Array:
 func _rains() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var rs := _rain.duplicate(); rs.sort_custom(func(a, b): return float(a.km) < float(b.km))
-	for r in rs.slice(0, 8): var p := Vector2.from_angle(_sun_turn() + deg_to_rad(float(r.from_sun))) * 1000.0 * float(r.km); out.append_array([p.x, p.y, 1000.0 * float(r.wide_km), float(r.get("base_m", 600.0)), float(r.get("strength", 1.0)), float(r.get("slant", .4)), float(r.get("seed", 3.0)), 0.0])
+	for r in rs.slice(0, 8): var p := Vector2.from_angle(_sun_turn() + deg_to_rad(float(r.from_sun))) * 1000.0 * float(r.km); out.append_array([p.x, p.y, 1000.0 * float(r.wide_km), float(r.get("base_m", 600.0)), float(r.get("strength", 1.0)) * share, float(r.get("slant", .4)), float(r.get("seed", 3.0)), 0.0])
 	return out
 func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	var c: Dictionary = mood.get("clouds", {}); var a: Dictionary = mood.get("air", {}); var lit: Dictionary = c.get("light", {}); var ci: Dictionary = c.get("cirrus", {}); var al: Dictionary = c.get("alto", {}); var d: Dictionary = c.get("deck", {})
