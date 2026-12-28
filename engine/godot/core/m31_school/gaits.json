@@ -182,7 +182,7 @@
   "ostracion_cubicus": {
    "breath": {"is": "its shell cannot heave: the small mouth and the soft floor of the throat pump for it, quick and shallow, the gill only a slit", "hz": 2.6, "jaw": 0.55, "throat": 1.0, "cover": 0.3, "lag": 0.35, "work": 0.8},
    "is": "a little box that whirrs: level as a tray whatever it does, never bends and never leans; buzzes a short way straight ahead, stops dead, spins on the spot with its shut tail as a rudder, goes straight up or down like a lift, backs out",
-   "goes": {"rate": 225, "snap": 0.35, "up": 0.22, "down": 0.25, "noise": 0.05, "acts": {
+   "goes": {"rate": 225, "snap": 0.35, "keeps": 0.9, "up": 0.22, "down": 0.25, "noise": 0.05, "acts": {
     "buzz": {"w": 5, "s": [0.7, 1.4], "v": [1.4, 2.2], "turn": [0, 14], "then": "spin"},
     "hop": {"w": 2, "s": [0.4, 0.7], "v": [1.1, 1.6], "turn": [0, 30], "then": "stand"},
     "stand": {"w": 1.5, "s": [0.5, 1.1], "v": [-0.02, 0.05], "turn": [0, 20]},
@@ -202,7 +202,7 @@
   "lactoria_cornuta": {
    "breath": {"is": "slow puffs of a small pursed mouth, the throat's soft floor rises and falls", "hz": 1.5, "jaw": 0.55, "throat": 1.0, "cover": 0.3, "lag": 0.4, "work": 0.65},
    "is": "hangs over the sand as if on a thread, creeps on, swings round slowly like a ship; tips on to its nose and blows the sand away; now and then three beats of its broad tail and a long glide",
-   "goes": {"rate": 60, "up": 0.6, "down": 0.75, "noise": 0.1, "tip_s": 0.5, "acts": {
+   "goes": {"rate": 60, "keeps": 0.8, "up": 0.6, "down": 0.75, "noise": 0.1, "tip_s": 0.5, "acts": {
     "hang": {"w": 3, "s": [1.4, 2.8], "v": [-0.14, 0.06], "turn": [0, 20]},
     "creep": {"w": 3, "s": [2.2, 3.6], "v": [0.3, 0.5], "turn": [0, 25]},
     "swing": {"w": 2, "s": [2.6, 4.0], "v": [0.0, 0.1], "turn": [70, 140]},

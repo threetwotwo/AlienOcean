@@ -43,6 +43,7 @@ var sits_any := false; var rolls_any := false; var spines_any := false      # do
 var mean_v := 1.0                     # how fast it gets on, all in all
 var tip_s := 0.22                    # DEFAULT (s): how fast it tips and leans
 var noise := 1.0                      # x the school's own turning noise
+var keeps := 0.0                      # how much of the current it swims off of its own accord: 1 = it lives round one spot and stays there (a boxfish), 0 = it lets itself be carried
 var snap := 1.0; var _full := 2.0 / PI      # how it turns: 1 = it swings into a turn and out of it, towards 0 = at full rate from its start to its end (a boxfish); its mean rate then (x the most)
 var sit_h := 0.0; var sink := 0.0     # a fish that sits: its middle this high over its seat (BL), and how fast it sinks to it
 # what each fish wants now
@@ -76,7 +77,7 @@ func _init(goes: Dictionary, n: int, seed_: int) -> void:
 			if b.then < 0 or chain > 4: break
 			b = acts[b.then]
 	mean_v = maxf(far / maxf(took, 1e-6), 0.1)
-	tip_s = float(goes.get("tip_s", tip_s)); up = float(goes.up); down = float(goes.down); rate = deg_to_rad(float(goes.rate)); noise = float(goes.get("noise", 1.0)); snap = float(goes.get("snap", 1.0)); sit_h = float(goes.get("sit", 0.0)); sink = float(goes.get("sink", 0.0))
+	tip_s = float(goes.get("tip_s", tip_s)); up = float(goes.up); down = float(goes.down); rate = deg_to_rad(float(goes.rate)); noise = float(goes.get("noise", 1.0)); keeps = float(goes.get("keeps", 0.0)); snap = float(goes.get("snap", 1.0)); sit_h = float(goes.get("sit", 0.0)); sink = float(goes.get("sink", 0.0))
 	if snap != 1.0:
 		_full = 0.0; for q in 64: _full += pow(sin(PI * (q + 0.5) / 64.0), snap) / 64.0
 	for a in [v, tau, yaw, pitch, roll, lift, seated, _t, _len, _v, _turn, _turn_s, _pitch, _roll, _lift, down_v, _on_way, deeper]: a.resize(n)
@@ -137,7 +138,8 @@ func to_ground(i: int, gap: float) -> float:
 	if before[i] < INF:      # (a knob of coral stands between it and the ground: that is as good)
 		var far := _told(i, before[i], deeper[i]); var go_ := clampf(far / DOWN_S, -0.8, GO_V); v[i] = go_ * cos(pitch[i]); tau[i] = 0.12; settled = 1.0; down_v[i] = absf(go_) if _on_way[i] >= 0.0 else 0.0
 		if absf(far) < 0.05: _on_way[i] = -1.0
-		return go_ * sin(pitch[i])
+		var low := gap - (MOUTH * size[i] * sin(maxf(-pitch[i], 0.0)) + a.ground)
+		return maxf(go_ * sin(pitch[i]), clampf(-low / DOWN_S, 0.0, 0.8)) if far < 0.0 else go_ * sin(pitch[i])      # (too near and too low: it rises as well. Where the ground climbs behind it, backing off alone never got it clear: a small fish hung there for six seconds with its belly in the sand)
 	var over := gap - (MOUTH * size[i] * sin(maxf(-pitch[i], 0.0)) + a.ground); over = _told(i, over, deeper[i] * sin(maxf(-pitch[i], 0.0))); var r := clampf(-over / DOWN_S, -DOWN_V, 0.8); down_v[i] = absf(r) if _on_way[i] >= 0.0 else 0.0
 	if _on_way[i] >= 0.0:
 		if over > 0.5: v[i] = maxf(v[i], minf(1.6 * (over - 0.5), GO_V)); tau[i] = up; r = maxf(r, -maxf(v[i], 0.4))

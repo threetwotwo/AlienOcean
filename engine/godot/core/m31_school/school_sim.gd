@@ -512,7 +512,7 @@ func step(env: Dictionary = {}) -> void:
 	var turn_noise: float = p.noise * (1.0 + 1.5 * (1.0 - light)) * sqrt(dt)
 	var pace: float = 1.0 / float(p.get("v0_own", v0)); var on_way := 0.25 if lead_on else 1.0      # D12: a place that slows or hurries this school does so to its journey too; one on a path keeps to the path, and to its time
 	var wary := 1.0; if go != null: turn_noise *= 1.0 if lead_on else go.noise; pace *= float(p.get("v0_own", v0)) / go.mean_v if lead_on else 1.0; for i in N: wary = minf(wary, calm[i])      # (fish that do things together close ranks after a fright: none goes its own way until the last of them has calmed down)
-	var rises := PackedFloat64Array(); rises.resize(N if go != null else 0)
+	var rises := PackedFloat64Array(); rises.resize(N if go != null else 0); var stays := PackedFloat64Array(); stays.resize(N)
 	for i in N:
 		var xi := x[i]
 		var over_home := 0.0; var homeward := 0.0      # D12: past the end of its home, and swimming off: which way round is home, and how much it matters
@@ -733,7 +733,7 @@ func step(env: Dictionary = {}) -> void:
 		var gap := y - fy if fy > -INF else 0.0
 		if go != null: go.step(i, dt, v[i], minf(gap if fy > -INF else 1e9, xi.distance_to(wp) if wp.x != INF else 1e9), ei.cross(Si).y, homeward)      # (its clock runs on while it flees: fish that do things together would part for good at the first fright)
 		if own:
-			rises[i] = go.lift[i]
+			rises[i] = go.lift[i]; stays[i] = go.keeps
 			go.down_v[i] = 0.0
 			if go.eating(i):      # it has seen something on the ground or on the rock face before it (what is nearer as it sets out) and goes there
 				var face := _wall_n[i]; var far := maxf((xi - wp).dot(face), 0.0) if wp.x != INF else INF; var deep := gap if fy > -INF else INF
@@ -742,7 +742,7 @@ func step(env: Dictionary = {}) -> void:
 				elif go.wall[i] == 2:      # (it faces it: the rock pushes away only those who want nothing from it)
 					var to := Vector3(-face.x, 0.0, -face.z).normalized(); go.to_wall(i, far, ei.dot(to)); go.yaw[i] = 0.0; Si = to * (3.0 if ei.dot(to) < 0.97 else 1.0); dvv[i] = 0.0; rises[i] = 0.0
 				else:      # (its mouth goes there whatever height it likes to swim at, and near its food neither its fellows nor its home turn it from it)
-					rises[i] = go.to_ground(i, gap) - ei.y * v[i]; Si.y = 0.0; Si *= lerpf(1.0, Journey.AT_FOOD, go.settled)
+					rises[i] = go.to_ground(i, gap) - ei.y * v[i]; Si.y = 0.0; Si *= lerpf(1.0, Journey.AT_FOOD, go.settled); stays[i] = maxf(stays[i], go.settled)      # (one at its food stays over it: a current of 5 cm a second carried a boxfish of 3 cm off by two lengths a second, up the slope behind it, and it never got to bite)
 			if go.sit[i] == 1:
 				var over: float = gap - go.sit_h if fy > -INF else 0.0; seat = over < 0.04
 				rises[i] = clampf(-over / dt, -go.sink, 0.5)
@@ -790,7 +790,7 @@ func step(env: Dictionary = {}) -> void:
 	# move (all fish), then the overlap guard from the moved positions (as school.py); the swept guard against rock after
 	var xn := PackedVector3Array(); xn.resize(N)
 	for i in N:
-		xn[i] = x[i] + (e[i] * v[i] + flow) * dt
+		xn[i] = x[i] + (e[i] * v[i] + flow * (1.0 - stays[i])) * dt
 	if go != null: for i in N: xn[i].y += rises[i] * dt
 	var pushes := PackedVector3Array(); pushes.resize(N)
 	if p.no_overlap and pairs_on:
