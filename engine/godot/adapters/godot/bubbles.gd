@@ -309,7 +309,33 @@ func _rebase(by: float) -> void:
 		multimesh.set_instance_transform(i, xf)
 
 # ------------------------------------------------------------------ sources
+## She goes in part by part (28 Dec 2026): each part of her that comes down out of the air whitens the water where it breaks it, and tears air down along its own way for half a second.
+## (The swimmer's own splash comes when her eyes go under, .2 s after her feet: alone it was a burst beside her.)
+const PART_FAST := 1.2      # m/s down: slower, it slips in
+const PART_DRAGS := 0.55    # s
+var _parts: Array = []      # of each part: where it was, since when it is dry (INF: wet), when it went in
+func _goes_in(dt: float, t: float) -> void:
+	var o: Dictionary = girl.pose
+	if not (o.has("legL") and o.has("pelvisMat") and o.has("chestMat")): return
+	var hip: Vector3 = o.pelvisMat.origin; var l: Vector3 = o.legL.ik.eff; var r: Vector3 = o.legR.ik.eff
+	var at := [l, r, l.lerp(hip, 0.5), r.lerp(hip, 0.5), hip, o.chestMat.origin, o.headMat.origin]
+	if _parts.is_empty(): _parts = at.map(func(q): return [q, INF, -INF])
+	for i in at.size():
+		var part: Array = _parts[i]; var q: Vector3 = at[i]; var v: Vector3 = (q - part[0]) / dt; var wy := _water_y(q); var was: Vector3 = part[0]; part[0] = q
+		if q.y > wy: part[1] = minf(part[1], t); continue
+		if part[1] < INF:
+			if v.y < -PART_FAST and t - part[1] > 0.12 and v.length() < 15.0:
+				part[2] = t; var hard := clampf(-v.y / 3.0, 0.5, 1.3)
+				for k in 4: froth(Vector3(q.x, wy - 0.03, q.z) + _ball(0.07) * Vector3(1, 0, 1), _ball(0.22) * Vector3(1, 0, 1) * hard, rng.randf_range(0.05, 0.09), rng.randf_range(0.8, 1.3), rng.randf_range(1.0, 2.6), t - dt * rng.randf(), "entry_foam", 0.4, 2.0, rng.randf_range(0.1, 0.45), 0.02)
+			part[1] = INF
+		var age: float = t - part[2]
+		if age < PART_DRAGS and v.length() > 0.5 and rng.randf() < 26.0 * dt:
+			var left := 1.0 - age / PART_DRAGS; var born := was.lerp(q, rng.randf())
+			froth(born + _ball(0.05), v * rng.randf_range(0.15, 0.55) + _ball(0.12), rng.randf_range(0.035, 0.075), lerpf(0.4, 1.2, left), rng.randf_range(0.7, 1.7), t - dt * rng.randf(), "entry_froth", 0.28, 2.0, rng.randf_range(0.3, 0.75), 0.16)
+			if rng.randf() < 0.6: emit(born + _ball(0.05), v * 0.35 + _ball(0.15), _log_uniform(2.5, 8.0), t - dt * rng.randf(), NAN, -1, "entry", MAX_LIFE, 0.0)
+
 func _girl_sources(dt: float, t: float) -> void:
+	_goes_in(dt, t)
 	var pose: Dictionary = girl.pose
 	var head: Transform3D = pose.headMat
 	if not _have_head: _prev_head = head; _have_head = true
@@ -432,7 +458,7 @@ func _splash_burst(p: Vector3, impact: float, into: bool, t: float) -> void:
 		var turn := TAU * rng.randf()
 		for k in int(16.0 * hard) + 10:
 			var a := turn + k * 2.39996 + rng.randf_range(-0.5, 0.5); var out := Vector3(cos(a), 0, sin(a)); var far := sqrt(rng.randf()); var lace := rng.randf()      # (where each lands: even over the patch, not in rays)
-			froth(Vector3(p.x, wy - 0.03, p.z) + out * (0.06 + 0.30 * far) + _ball(0.05) * Vector3(1, 0, 1), out * (0.12 + 0.75 * far) * hard + _ball(0.12) * Vector3(1, 0, 1), rng.randf_range(0.05, 0.12), lerpf(1.5, 0.8, far), lerpf(1.2, 3.3, lace), t + 0.03 + rng.randf() * 0.22, "plunge_foam", 0.45, 2.0, lerpf(0.65, 0.25, lace), 0.02)
+			froth(Vector3(p.x, wy - 0.03, p.z) + out * (0.06 + 0.30 * far) + _ball(0.05) * Vector3(1, 0, 1), out * (0.10 + 0.45 * far) * hard + _ball(0.16) * Vector3(1, 0, 1), rng.randf_range(0.05, 0.12), lerpf(1.5, 0.8, far), lerpf(1.2, 3.3, lace), t + 0.03 + rng.randf() * 0.22, "plunge_foam", 0.45, 2.0, lerpf(0.5, 0.05, lace), 0.02)
 		ring(Vector3(p.x, wy, p.z), 1.5, t)
 	else:         # surfacing: the water runs off her and takes a little air down
 		for k in 4: froth(Vector3(p.x, wy - 0.06, p.z) + _ball(0.12) * Vector3(1, 0, 1), Vector3(0, -0.25, 0), rng.randf_range(0.07, 0.12), rng.randf_range(0.4, 0.7), rng.randf_range(0.6, 1.2), t + rng.randf() * 0.2, "surfacing_froth")

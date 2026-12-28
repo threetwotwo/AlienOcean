@@ -79,7 +79,7 @@ uniform float silver_k = 0.70;
 uniform float rim_k = 0.55;        // how dark its outline is: there the skin mirrors deep water, never the sky, and over bright sand that dark line is what shows a bubble
 uniform float glint_k = 2.8;       // the sun and the bright sky near it, small on the shoulder that faces them, from wherever you look
 uniform float froth_k = 0.62;      // how white froth is
-uniform float air_grey = 0.65;
+uniform float air_grey = 0.15;
 uniform float top_k = 1.75;        // how bright froth is from the air
 const float DRAFT_S = 1.2;
 
@@ -209,7 +209,7 @@ vec3 veil(vec3 v, vec3 N, float z) {
 float glint(vec3 v, vec3 N, float z) {
 	float c = max(dot(N, normalize(normalize(water_sun_w + vec3(0.0, 0.9, 0.0)) - v)), 0.0);
 	float near = smoothstep(2.5, 9.0, v_rpx);      // close to the lens it is a small hard point: as wide as on a far one it is a yolk in an egg
-	return glint_k * mix(1.0, 0.45, near) * smoothstep(mix(0.93, 0.9930, near), mix(0.992, 0.9992, near), c) * dot(water_ek0 * w_Tu(z) + water_es0 * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
+	return glint_k * (p_eye.w > 0.0 ? 2.2 : 1.0) * mix(1.0, 0.45, near) * smoothstep(mix(0.93, 0.9930, near), mix(0.992, 0.9992, near), c) * dot(water_ek0 * w_Tu(z) + water_es0 * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
 }
 // The light along v from o (both in equatorial radii) and how much passes straight through (tr). miss: how far past the outline the ray went (radii; under 0 = hit).
 // Two half ellipsoids share the equator: the dome Tt above, the flatter base Tb below; the skin swells on both.
@@ -383,7 +383,7 @@ void vertex() {
 		if (froth) {      // it spreads as it slows
 			float R1 = a0 * (mix(0.55, 0.95, COLOR.b) + mix(0.75, 0.45, COLOR.b) * (1.0 - exp(-tc / 0.35)) + mix(0.35, 0.80, COLOR.b) * tc); v_froth = vec4(R1, smoothstep(0.0, mix(0.05, 0.004, COLOR.b), tc) * mix(1.0, smoothstep(-0.10, 0.16, tc), COLOR.b) * pow(1.0 - clamp(tc / t_end, 0.0, 1.0), 1.4) * COLOR.a, tc, seed);
 			A = R1; rpx = A / (max(dist, 1e-4) * pix);
-			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)) * mix(1.0, wl / max(length(v0), 1e-3), v_dchi), kind > 2.5 ? -2.0 : 1.0 - kind);
+			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)) * mix(1.0, wl / max(length(v0), 1e-3), v_dchi) * (over ? 0.25 : 1.0), kind > 2.5 ? -2.0 : 1.0 - kind);
 			vec3 al = rt * v_way.x + uq * v_way.y, ac = uq * v_way.x - rt * v_way.y; wp = c + (al * VERTEX.x * drawn_out(v_dchi, v_way.z, tc) + ac * VERTEX.y) * 2.0 * R1;
 		} else {
 			float mm = a * 1000.0, big = smoothstep(1.8, 7.0, mm); big_v = clings ? 3.0 + 1.9 * flash : big;      // (kind 1.4: a bead that sits on cloth or hair. Its back is the dry side of the cloth, a mirror: silver, less seen through)
@@ -430,7 +430,7 @@ void fragment() {
 		vec3 col = mix(vec3(0.34, 0.86, 0.96), vec3(0.94, 0.99, 1.0), clamp(0.25 + 0.75 * crown * smoothstep(0.0, 0.7, thick) + 0.3 * glit * (b1.x + b2.x), 0.0, 1.0)) * mix(mix(0.55, 1.0, crown) * (0.80 + 0.30 * glit), mix(0.16, 1.55, smoothstep(0.15, 0.95, glit)), v_dchi);      // loose beads are lit one by one: a bright crown, a dark belly, so they show over bright sand too
 		float milk = clamp((-big_v - 1.0) * 2.5, 0.0, 1.0);      // kind 2.4: churned hard by a big propeller, so fine that it sends back all the light there is: whiter than the sand it passes over, never a stain on it
 		col = mix(col, vec3(1.52, 1.55, 1.52) * mix(0.84, 1.0, crown), milk * mix(1.0, 0.65, v_dchi));
-		if (p_eye.w > 0.0) col = mix(vec3(0.30, 0.88, 0.95), vec3(1.0, 1.0, 0.99), clamp(max(smoothstep(0.25, 0.95, a), min(1.2 * (b0.x + b1.x + b2.x), 1.0)), 0.0, 1.0)) * mix(0.95, 1.30, clamp(0.6 * thick + 0.6 * glit, 0.0, 1.0)) * top_k;      // from the air you look at the side the sky lights: white, and pale as shallow water where it is thin
+		if (p_eye.w > 0.0) col = mix(vec3(0.30, 0.88, 0.95), vec3(0.96, 1.0, 1.0), clamp(max(smoothstep(0.25, 0.95, a), 0.8 * min(b0.x + b1.x + b2.x, 1.0) * smoothstep(-0.05, 0.5, thick)), 0.0, 1.0)) * mix(0.95, 1.30, clamp(0.6 * thick + 0.6 * glit, 0.0, 1.0)) * top_k;      // from the air you look at the side the sky lights: white, and pale as shallow water where it is thin
 		ALBEDO = max((Ed * froth_k * col * v_tr + v_glow * place_speck(v_c)) * water_exposure, vec3(0.0)); ALPHA = a * v_alpha;
 		if (ALPHA < 0.004) discard;
 		}
