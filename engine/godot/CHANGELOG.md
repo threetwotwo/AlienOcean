@@ -30,6 +30,10 @@
 - The dashboard's line is no longer mirrored in the glass: it drew a bright bow across the middle of her view.
 - Near model 106,000 triangles (78,000 before the rework), the next ones 38,000 and 13,000.
 
+## 0.6.0-dev (28 Dec 2026, speed thread): a short Mac session for the calm garden
+- Nothing in the game changes. `tools/perf_runner/mac_session.sh` steps garden_today (19 questions at three views: the big parts, each cut of the day, splash, a sky mood, what lives there) and garden_shade (the same garden with the sun's shadows kept, AO_KEPT_SHADE=1); with garden_fast about 15 minutes. `place_time.gd --questions today`.
+- `place_time.gd`: "sand" hides all of it. It had stopped at the node that splits the ground, so part of the sand stayed: earlier "sand" numbers are too small.
+
 ## 0.6.0-dev (28 Dec 2026, coral trees thread): the giants' roots end round on the rock
 - What you will see: no zigzag edge and no polyps out of bare stone where the roots of the Grandmother and the two leaning trees end on the rock bed.
 - `tools/reef/kit/giants`: `grow.lip`, `finish.lighter`, `finish.polyps`; `check.py --stand=` G6 (teeth on the line: 458 before, 25 now). `assets/world/giants_r8`. Crab and cleaner stand 2 cm and 1 cm higher, on the new skin.
