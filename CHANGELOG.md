@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Softer sunbeams in the First Cave (28 Dec, god rays thread; Gary: "God rays in caves fixed?")
+- What you will see: at noon and in the afternoon the beams under the cave's openings no longer burn white, and rock shows through them; before, the strongest stood like solid tubes. Fine rays at the far door are a little fainter. The rest of the game keeps its rays.
+- CAUSE: the eye opens in the dark of a place with its own light grid ("deep"), and a beam was lifted by the darkness round it as if the beam itself were not there, up to three times. NOW it opens for the grid's light and the beam's together (`look/god_rays.gdshaderinc` 1.7.0, `god_light_from`).
+- Checked: gate, crack, First Cave from both ends, far door, dark door and Chimney at 12:12 and 14:36. No beam stands where there is no opening. `tests/test_god_rays.gd` green.
 ## Six fish in the film's hand, with eyes that sit in the face (28 Dec, fish maker thread; Gary: "Careful of straying too far from finding Nemo art style", "I think eyes need an upgrade, not just the look, but their surrounding tissue/base", then "Yes, all six" and, for the eyes, "Yes, all fish")
 - What you will see: the squirrelfish under the calm garden's roof are a deeper, cleaner red, with yellow side fins that grow from behind the gill cover. The convict surgeonfish and the freckled hawkfish are redrawn the same way. Three new fish are ready for places to cast: longfin batfish (`batfish`), threadfin butterflyfish (`butterflyfish`), foxface (`foxface`).
 - THE COAT: one deep colour owns each area, a scale is a shade of its own ground, the back is darker than the belly, the face is plain skin (`film_coat` in plans/handover/handlib.py, after `wear`).
