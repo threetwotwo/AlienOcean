@@ -168,6 +168,7 @@ func _do_comb(q: float, s: float, _dt: float) -> void:
 func _do_wipe(q: float, s: float, _dt: float) -> void:
 	var role := _hands_for("jaw"); _lend(role, q); var side := int(s / 2.4) % 2; var f := fposmod(s, 2.4); var down := smoothstep(0.0, 0.35, f) * (1.0 - smoothstep(1.95, 2.35, f)); var s_: String = ["_l", "_r"][side]; var m := 1.0 - 2.0 * side; if L_leg(role): _arm(side, Vector3(-m * 0.10, -0.45, -0.10) * q)      # (a front leg comes up between: the claw makes room)
 	stalk[side] += Vector3(-0.75, 0.35 * -m, 0.15 * m) * down * q; tilt.z += 0.05 * m * down * q
+	if L_leg(role): limb[role + s_].swing = 0.6 * m * down * q
 	var L: ShellLimb = limb[role + s_]; var ball := _bone("eye" + s_) + (_eye_way(side) * 0.13 * u); var c := fposmod(maxf(f - 0.35, 0.0), 0.8) / 0.8; L.to(ball + Vector3(0, lerpf(0.05, -0.13, c), lerpf(-0.03, -0.10, c)) * u, down * q, down * q > 0.98 and c > 0.3 and c < 0.7)
 ## Brushing its belly: tail curled under, hands scrub along it, long and thoroughly
 func _do_brush(q: float, s: float, _dt: float) -> void:
@@ -237,7 +238,7 @@ func _do_sway(q: float, _s: float, _dt: float) -> void: var g: Dictionary = body
 func _put(dt: float) -> void:
 	if curl_now > 0.0: tilt.x -= 0.45 * curl_now; for j in 2: feel_[j].x -= 0.4 * curl_now; _arm(j, Vector3((1.0 - 2.0 * j) * 0.15, -0.10, -0.25) * curl_now)      # (in a tail flip everything is swept forward)
 	_thorax = Basis.from_euler(tilt); b.turn("thorax", tilt); _thorax = Basis(b.skel.get_bone_pose_rotation(b.id.thorax)); b.skel.set_bone_pose_position(b.id.thorax, b.rest.thorax - b.rest.root + shift * u); _stood = shift
-	if keep_apart: for w in _push: _was_busy[w] = limb[w].busy(); limb[w].by(_push[w] * (1.0 - _was_busy[w]))
+	if keep_apart: for w in _push: _was_busy[w] = limb[w].busy(); limb[w].by(_push[w] * (1.0 - smoothstep(0.0, 0.15, float(_was_busy[w]))))
 	for L in limb.values(): if L.leg == null or L.leg.get("lent", false): L.solve(dt)
 	for role in ["hand", "jaw"]:
 		if has(role) and limb[role + "_l"].leg != null and not ["comb", "wipe", "brush", "pick"].any(func(w): return k_of.has(w)): _lend(role, 0.0)

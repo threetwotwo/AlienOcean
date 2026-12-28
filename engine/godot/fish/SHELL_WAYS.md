@@ -19,6 +19,11 @@ The naming rule was changed once: the first (nearest neighbours) had a fault in 
 
 Blind judges on still frames 1/12 s apart, one body: 3 of 6, 1 of 6, then 4 of 6 (boxer and harlequin mixed up). New against today, own bodies: better in 5, 4, then 6 of 6. A last pass came after that and was not judged. Scores of the new ones stayed at 37 to 62 of 100.
 
+## Parts that keep clear of each other (W7)
+Gary, 28 Dec, on the first films: "Careful of clipping of body parts especially harlequin. But looks good". Measured on the drawn skin: an edge of one part through a face of another, minus what touches at rest. Pass: over 2 mm in at most 2 looks of 100, never over 6 mm.
+Before, the harlequin cut in 320 looks of 320, 11 mm deep; now in 5 of 320, 2.4 mm. Cause: every limb went to its place alone and knew nothing of the others. `_apart()` in `shell_ways.gd` lets them feel each other: hind knees swing out from the belly while the foot stays (`splay`), great claws go ahead of the legs and off the middle, small hands go over the claws, each on its own side. `linger` in a record is how long a claw stays out of the way.
+The boxer crab may have 5 of 100 for now: its front leg brushes its forearm when it wipes an eye. Its new body gets 2 again.
+
 ## What Gary would notice first
 A frozen pose; a turn without steps; hands that miss the mouth; a tail flip that floats; two kinds that answer a fright alike; eyes that do not look.
 

@@ -3,6 +3,7 @@
 ## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): crabs and shrimps move each in its own way
 - What you will see: nothing in the game until Gary says yes (`AO_SHELL_WAYS=1` shows it). A cleaner shrimp rocks and calls, combs its feelers, picks, and claps its tail to flee; a boxer crab dashes sideways, waves, jerks and boxes; the harlequin pair lift their claws like shields and pull at their star with both hands; the clear shrimp's claws truly touch the fish it cleans.
 - `fish/shell_ways.json` a record a kind, `shell_mind.gd` what it does second by second, `shell_ways.gd` how limbs do it, `shell_limb.gd` a limb that reaches for a place. Method, sources, pass numbers: `fish/SHELL_WAYS.md`. Supersedes, once switched on, the `_act` scripts of the six bodies.
+- No part cuts into another (Gary, 28 Dec: "Careful of clipping of body parts especially harlequin"): the limbs feel each other. Harlequin 320 of 320 looks before, 5 now. Test W7.
 - `fish/shell_animal.gd`: signals `foot_landed`, `foot_left` for sand and puffs.
 - Tests: `tests/test_shell_ways.gd` in `run_shells.sh`; K12 in `test_cleaner.gd`; `run_grey_cleaner.sh` now fails on a script error (it had said ALL PASS over one).
 ## 0.6.0-dev (28 Dec 2026, ecosystem thread): the three sleeping sharks live on while the hour stands still
