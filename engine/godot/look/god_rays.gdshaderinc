@@ -23,6 +23,7 @@ global uniform vec4 god_loss;       // x: loss on the way to the eye, y: the sun
 global uniform mat4 god_rock_vp;
 global uniform vec4 god_rock_o;     // the depth camera, w = 0: there is no picture
 global uniform vec4 god_soft;       // how a rock's shade widens: x = m to either side a metre behind it, by the waves; y = light the water scatters on by a few degrees, /m; z = as x, for that light; w = the share of the level's glow gain that its beams take ("glow_beams" / "glow"); none named: 1 / "glow", water's true strength
+global uniform float god_spread;    // how far a beam widens a metre down, by the ripples a level leaves out of its drawn sea ("sun_ripple"); 0 = all its waves are drawn and traced
 global uniform vec4 god_rock_t;     // the beam's way, w = how far back the camera sits
 global uniform vec4 water_shade_o;  // the movers' (adapters/godot/mover_shade.gd)
 global uniform vec4 water_shade_t;
@@ -121,13 +122,16 @@ vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
 	vec4 soft = god_soft; float off = length(cross(dir, water_sun_w)); soft.z *= dot(dir, water_sun_w) > 0.0 ? off / (off + max(soft.z, 1e-4)) : 1.0;
 	// an eye that looks toward the sun sees what stands before it: nothing nearer the sun than the end of its ray matters for the shade there. Past 30 degrees off the sun this says nothing
 	float ahead = dot(dir, water_sun_w) > 0.0 ? 1.0 / max(1.0 - 4.0 * off * off, 1e-3) : 1e3;
+	// a ray seen end-on slides over nothing, so it was read as fine as the picture is: at the sun of the calm garden it stood as a white scrap with a cut edge ("torn paper" to two judges, 28 Dec). There it is as wide
+	// as the ripples left out of the drawing make it. From 13 degrees off the sun the reads are wide enough as they are, and the fan keeps its strength (softened everywhere it faded)
+	float end_on = god_spread * (1.0 - smoothstep(0.06, 0.22, off + (dot(dir, water_sun_w) > 0.0 ? 0.0 : 1.0)));
 	vec2 slide = dir.xz - water_sun_w.xz / max(water_sun_w.y, 0.2) * dir.y;       // how the place where its sun came in moves with a metre of the ray
 	for (int i = 0; i < GOD_STEPS; i++) {        // each step holds the same share of what reaches the eye: fine near, wide far
 		float s1 = -log(1.0 - g * float(i + 1) / float(GOD_STEPS)) / ks, ds = s1 - s0, m = 0.5 * (s0 + s1);
 		float thin = exp(-m * god_loss.z), full = exp(-kw * m) * ds, w = full * (1.0 - god_loss.w * (2.0 * thin - thin * thin));
 		vec3 q = cam + dir * (s0 + ds * j); float lit = GOD_LIT(q, i, soft, (len_m - s0 - ds * j) * ahead), over = length(slide) * ds, f = 0.0;
 		int n = clamp(int(ceil(over / GOD_READ_M)), 1, GOD_READS);
-		if (lit > 0.0) { vec3 p = cam + dir * m; f = god_gather(p, max(water_y - p.y, 0.0), slide, ds, n, max(over / float(n) * GOD_ACROSS, m * god_beam_k.w)); }
+		if (lit > 0.0) { vec3 p = cam + dir * m; f = god_gather(p, max(water_y - p.y, 0.0), slide, ds, n, max(max(over / float(n) * GOD_ACROSS, m * god_beam_k.w), end_on * max(water_y - p.y, 0.0))); }
 		// a level may ask for clear water near the eye ("clear"): that takes the even veil off things. Beams and gaps carry none (together they add nothing), so they keep true water
 		sum += vec3(full * lit * (f - 1.0) * float(lit > 0.0), w * lit, w); s0 = s1;
 	}

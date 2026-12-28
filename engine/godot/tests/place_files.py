@@ -36,8 +36,8 @@ for f in sorted(glob.glob("sandboxes/*/*.json")):
     want |= {p for p in re.findall(r'"(res://assets/[^"\s]+\.[a-z0-9]+)"', text)}
     if a.fault and not planted:
         tile = next((p for p in sorted(want) if p.endswith("_c.png")), None)
-        if tile: have.discard(tile[6:]); planted = True
-    seen += len(want); bad += [f"{f} names {p}" for p in sorted(want) if p[6:] not in have]
+        if tile: have.discard(os.path.normpath(tile[6:])); planted = True
+    seen += len(want); bad += [f"{f} names {p}" for p in sorted(want) if os.path.normpath(p[6:]) not in have]      # (a record may step sideways: coral_trees/../coral_trees_bed_r4)
 for b in bad: print("FAIL", b)
 print(f"PLACE FILES {seen} named by {len(glob.glob('sandboxes/*/*.json'))} records, {len(bad)} not in the lock")
 sys.exit(1 if bad else 0)

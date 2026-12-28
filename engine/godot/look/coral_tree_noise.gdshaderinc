@@ -22,3 +22,26 @@ float ct_specks(vec3 p, float px, float many, float CELL, float big) {      // m
 	return min(sum, 1.0);
 }
 
+// The closed ones: low warts, touching here, apart there. x = height, yzw = slope
+vec4 warts(vec3 p, float cell, float fat) {
+	vec3 q = TURN * p / cell, i0 = floor(q - 0.5); vec4 best = vec4(0.0);
+	for (int k = 0; k < 8; k++) { vec3 i = i0 + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)); float h = ct_h(i + 3.1); vec3 c = q - (i + 0.10 + 0.80 * vec3(h, fract(h * 17.3), fract(h * 91.7))); float r = (0.42 + 0.34 * fract(h * 37.0)) * fat, e = max(1.0 - dot(c, c) / (r * r), 0.0); e *= e; if (e > best.x) best = vec4(e, -4.0 * c / r * sqrt(e)); }
+	return vec4(best.x, best.yzw * TURN);
+}
+// Open polyps lying on the skin: x = the flower (arms and rim), y = its dark mouth, zw = the way out from its middle in the skin's two directions (A, B). many = the share of the places that hold one.
+vec4 open_polyps(vec3 p, vec3 n, vec3 A, vec3 B, float many, float cell, out float round_) {      // round_ = the shade in which each of them stands
+	round_ = 0.0;
+	vec3 q = TURN * p / cell, i0 = floor(q - 0.5), nq = TURN * n; vec4 best = vec4(0.0); float top = -1.0;
+	for (int k = 0; k < 8; k++) {
+		vec3 i = i0 + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)); float h = ct_h(i + 7.7); if (h > many) continue;
+		vec3 v = q - (i + 0.22 + 0.56 * vec3(ct_h(i + 1.3), ct_h(i + 12.9), ct_h(i + 27.1))); float off = dot(v, nq); v -= nq * off; float here = 1.0 - smoothstep(0.42, 0.62, abs(off)); if (here <= 0.0) continue;
+		float R = mix(0.15, 0.47, pow(fract(h * 53.0), 1.4)) * (0.6 + 0.4 * smoothstep(0.0, 0.25, many - h)) * mix(0.55, 1.12, smoothstep(0.10, 0.75, many)), r = length(v) / R; if (r > 1.45) continue; round_ = max(round_, (1.0 - smoothstep(0.75, 1.45, r)) * here); if (r > 1.0) continue;
+		vec3 w = v * TURN; vec2 e = vec2(dot(w, A), dot(w, B)); float arm = 0.5 + 0.5 * cos(8.0 * atan(e.y, e.x) + h * 40.0), edge = mix(0.60, 1.0, arm); float f = (1.0 - smoothstep(edge - 0.16, edge, r)) * here; if (f * (1.0 - 0.3 * r) <= top) continue;
+		top = f * (1.0 - 0.3 * r); best = vec4(f * mix(0.72, 1.0, arm) * mix(0.45, 1.0, fract(h * 91.0)), f * (1.0 - smoothstep(0.16, 0.30, r)), e / max(length(e), 1e-4) * f * smoothstep(0.1, 0.8, r));
+	}
+	return best;
+}
+// How much light the pigment in a giant coral's flesh gives back of the little blue (its paint times this, times its tone)
+float ct_pigment(vec3 blue, float z, float d) { return mix(0.85, 1.55, smoothstep(2.0, 16.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)); }
+// The whole canopy's faint light at night on flesh that faces up so much
+vec3 ct_canopy(vec3 alb, float up) { return 0.60 * (alb + 0.02) * min(1.0, 0.13 / max(max(alb.r, max(alb.g, alb.b)), 1e-3)) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(up, 0.0)); }

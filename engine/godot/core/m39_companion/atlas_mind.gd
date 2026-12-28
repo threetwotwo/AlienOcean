@@ -140,11 +140,13 @@ func _called(f, her: Dictionary, finds: Array) -> void:
 		heard[q.id] = true; seen[q.id] = 0.0; find = q; gaze = "find"; gaze_t = CALLED; return
 
 ## His face: wide awake for what he looks at, a smile when he shows her what he learnt, and a blink now and then, sooner when his eye leaps.
-var lid := Vector2(8, 4); var _eye0 := Vector2.ZERO; var _n := 0.4
+var lid := Vector2(8, 4); var _eye0 := Vector2.ZERO; var _n := 0.4; var _lift := 1.0
 func _face(dt: float) -> void:
 	feels = "happy" if state == SHOW else ("curious" if state in [GO, OPEN, WORK] or gaze == "find" or pass_t < PASS_S else "ease")
 	var g: Vector2 = LIDS[feels]; lid = Vector2(_soft(lid.x, g.x, 0.12, dt), _soft(lid.y, g.y, 0.12, dt))
-	blink -= dt * (1.0 + 6.0 * smoothstep(1.0, 3.0, (eye - _eye0).length() / maxf(dt, 1e-6))); _eye0 = eye
+	blink -= dt * (1.0 + (6.0 * smoothstep(1.0, 3.0, (eye - _eye0).length() / maxf(dt, 1e-6)) if blink > 0.0 else 0.0)); _eye0 = eye      # (a leap of his eye brings the blink sooner, it doesn't make it faster: his lids shut and opened within two steps)
+	if blink < 0.0 and _lift > 0.0: blink = -minf(-blink, dt); _lift = 0.0      # it always begins at its beginning
+	elif blink > 0.0: _lift = 1.0
 	if blink < -BLINK: blink = 3.2 + 2.6 * absf(sin(_n)); _n += 1.7
 	if pass_t < PASS_S: blink = maxf(blink, 0.5)      # no blink of his own among the winks
 	lids = lid.lerp(SHUT, sin(PI * clampf(-blink / BLINK, 0.0, 1.0)))

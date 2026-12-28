@@ -23,7 +23,9 @@ const START_DAY := 3
 const ORBITS := {"A": {"tilt_deg": 0.0, "node_days": 0.0, "node_deg": 0.0},
 		"B": {"tilt_deg": 0.0, "node_days": 0.0, "node_deg": 0.0}}
 const STUDY_ORBIT_B := {"tilt_deg": 13.0, "node_days": 352.0, "node_deg": 0.0}   # Atlas's tilted orbit for B (study)
-const MOON_TINTS := {"A": Color(1.55, 0.95, 0.50), "B": Color(0.60, 0.88, 1.70)}  # night colour per moon
+# The colour of each moon's light, whole, before the air takes its share: cool and blue (Gary, 28 Dec: "Let's give moonlight a cool calming bluish tone too"). The key light, the clouds
+# and the sea all read it here. Until then half of a warm and half of a cool tint went in, over the moon's own kelvin, and the air's yellow left a neutral grey
+const MOON_TINTS := {"A": Color(0.72, 0.98, 1.55), "B": Color(0.55, 0.95, 1.95)}
 const TOTALITY_FRAC := 1e-5
 const GLOW_WIDTH := 0.08
 const FULL_MOON_A_LUX := 0.32
@@ -39,7 +41,7 @@ const SUN_SIZE_NOW := 5.288461538461538   # drawn sun x real now (v136): 2.8 deg
 const AIR_EXT := Vector3(0.0862, 0.1665, 0.2961)   # per-band extinction of the air, x air mass (SUN_HLSL)
 const CORONA := 1.0
 const MOON_LOOK := {"albedo_A": 0.12, "albedo_B": 0.20, "maria": 0.3, "planetshine": 2e-4, "moon_sat": 0.5,
-		"moon_blue": 0.2, "moon_cap": 3.0, "moon_tint_mix": 0.5, "moon_edge": 1.5}
+		"moon_blue": 0.2, "moon_cap": 3.0, "moon_tint_mix": 0.3, "moon_edge": 1.5}
 const SUN_BIAS := 4.0
 const HANDOVER_FADE := 0.6
 # ---- exposure (Lighting): EV100 limits and per-place compensation

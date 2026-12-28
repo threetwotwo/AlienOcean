@@ -64,9 +64,9 @@ func setup(path: String, ground: Array, surface_y: float) -> void:
 
 ## [mesh, its place in the file] of what is drawn, and the bodies' blocks (points in the file's frame).
 static func _read(file: String, tangents := false) -> Dictionary:
-	return Kept.thing("read %s %s %s" % [file, tangents, GlbLoader.lods], [file] + BY, _read_now.bind(file, tangents)) if FileAccess.file_exists(file) else _read_now(file, tangents)
+	return Kept.thing("read %s %s %s%s" % [file, tangents, GlbLoader.lods, "" if CornerOrder.on else " as it came"], [file] + BY, _read_now.bind(file, tangents)) if FileAccess.file_exists(file) else _read_now(file, tangents)
 ## What is worked out from a stone's file is kept on disk (adapters/godot/kept.gd), until the file or one of these is another. what: with its scale, and all that is asked
-const BY := ["res://adapters/godot/scene_place.gd", "res://world_dress/shadow_copy.gd", "res://adapters/godot/glb_loader.gd"]
+const BY := ["res://adapters/godot/scene_place.gd", "res://world_dress/shadow_copy.gd", "res://adapters/godot/glb_loader.gd", "res://adapters/godot/corner_order.gd"]
 static func _of_stone(mi: MeshInstance3D, what: String, make: Callable) -> Variant:
 	var from: Array = mi.get_meta("from"); return Kept.thing("%s %s %d %s %.6f" % [what, from[0], from[1], GlbLoader.lods, mi.transform.basis.x.length()], [from[0]] + BY, make)
 static func _read_now(file: String, tangents: bool) -> Dictionary:
@@ -120,6 +120,15 @@ func _bank() -> Array:
 func _sand_at(x: float, z: float) -> float: return BlockoutKit.field_height(field, x, z)
 
 static var CAVE_MOSS := OS.get_environment("AO_CAVE_MOSS") != "0"      # =0 : every rock bare, as before (tools/reef/kit/cave_moss.py)
+static var _moss: Shader
+static func _mossy(m: ShaderMaterial, k: float) -> void:      # the stone's program with what grows on it (look/rock_surface.gdshader MOSS); one for all such stones
+	if not m.shader.resource_path.ends_with("rock_surface.gdshader") and m.shader != _moss: return
+	if _moss == null: _moss = Shader.new(); _moss.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define MOSS"); _moss.set_meta("made_from", m.shader.resource_path)
+	var had := {}
+	for u in m.shader.get_shader_uniform_list(): had[u.name] = m.get_shader_parameter(u.name)
+	m.shader = _moss; m.set_shader_parameter("moss_k", k)
+	for n in had: if had[n] != null: m.set_shader_parameter(n, had[n])
+
 func _stones(list: Array, rubble: Array) -> void:
 	var rocks := DressCell.new(); rocks.setup(LAYOUT, PIECES); var seen := {}      # asked only for a rock's skin and files
 	var bank := _bank(); var sand: ImageTexture = null if field.is_empty() else ImageTexture.create_from_image(Image.create_from_data(field.nx, field.nz, false, Image.FORMAT_RF, field.h.to_byte_array()))
@@ -131,7 +140,7 @@ func _stones(list: Array, rubble: Array) -> void:
 			if s.has("map") and mi.material_override is ShaderMaterial: var own_map := rocks._bake_dir(s.piece).path_join("T_%s_RC5_%s.png" % [s.piece, s.map]); if ResourceLoader.exists(own_map): mi.material_override = mi.material_override.duplicate(); mi.material_override.set_shader_parameter("bake_rc", rocks._image_tex(own_map))      # (this very place's bands, level with its neighbours': tools/rock_cast/world_bands.py)
 			if s.has("veil") and mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).get_shader_parameter("blend_h") != null: mi.material_override.set_shader_parameter("blend_h", float(s.veil))      # (m: rock that stands only a hand's length out of the sand would vanish under the veil of a high one)
 			if s.get("scars", []).size() > 0 and mi.material_override is ShaderMaterial: var cut := PackedVector4Array(); for c in s.scars.slice(0, 6): cut.append(Vector4(c[0], c[2] + lift, -c[1], c[3])); mi.material_override.set_shader_parameter("scar_n", cut.size()); cut.resize(6); mi.material_override.set_shader_parameter("scar", cut)      # (what broke off lies below: "rubble")
-			if s.has("moss") and s.has("map") and CAVE_MOSS and mi.material_override is ShaderMaterial: mi.material_override.set_shader_parameter("moss_k", float(s.moss))      # what grows on this very stone lies in its map's fourth channel (tools/reef/kit/cave_moss.py)
+			if s.has("moss") and s.has("map") and CAVE_MOSS and mi.material_override is ShaderMaterial: _mossy(mi.material_override, float(s.moss))      # what grows on this very stone lies in its map's fourth channel (tools/reef/kit/cave_moss.py)
 			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); mi.set_meta("from", [rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), seen[s.piece].drawn.find(q)]); add_child(mi, true)
 			ShadowCopy.give(mi, _of_stone(mi, "shadow %s" % ShadowCopy.shape_only, ShadowCopy.make.bind(mi.mesh, mi.transform.basis.x.length()))); _solid(mi, seen[s.piece].shape); _map_copy(mi); if seen[s.piece].shape is ConcavePolygonShape3D and not field.is_empty(): SunMap.stand(mi.transform * (seen[s.piece].shape as ConcavePolygonShape3D).get_faces(), _sand_at)
 			stats.stones += 1; if ReefCell.behind and not part: _to_screen(mi)
@@ -140,7 +149,7 @@ func _stones(list: Array, rubble: Array) -> void:
 	for r in rubble:
 		var got := _read(rocks._bake_dir(r.piece).path_join(r.piece + ".glb"), true); var skin := _skin_of(rocks, r.piece, r.get("coat", ""), 1.0, sand, bank)
 		if skin != null and not got.drawn.is_empty(): skin.set_shader_parameter("dust_dark", -1.0 if not bank.is_empty() and bank[2] else 1.0); skin.set_shader_parameter("blend_own", (got.drawn[0][0] as Mesh).get_aabb().get_longest_axis_size()); skin.set_shader_parameter("fresh_k", float(r.get("fresh", 0.0)))
-		if skin != null and r.has("moss") and CAVE_MOSS: skin = skin.duplicate(); skin.set_shader_parameter("moss_up", float(r.moss)); skin.set_shader_parameter("moss_k", 1.0)
+		if skin != null and r.has("moss") and CAVE_MOSS: skin = skin.duplicate(); _mossy(skin, 1.0); skin.set_shader_parameter("moss_up", float(r.moss))      # small stones lie any side up: it grows on what faces up
 		_fallen(r, got, skin)
 	rocks.free()
 
