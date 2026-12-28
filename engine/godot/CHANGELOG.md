@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, speed thread): what Atlas sees has no light shafts, so his eye may stay open
+- What you will see: his small picture has no sun rays in it. Hers is unchanged, and never dearer while his eye is open (it was: her haze took 1.75 times the work for as long as he looked).
+- For his own display in the cockpit (Gary, 28 Dec: "Also one more display for Atlas camera feed"). `OwnShafts` and its second programs are gone; `god_sum_view` gives a small picture from another eye no shafts. Test: test_sea_programs.gd SP3.
+- `tests/test_place_speed.gd` PS10 asks only cells whose corals are in view: the moss on the way out is hidden from the garden's start.
+
 ## 0.6.0-dev (28 Dec 2026, feeding thread and light thread): no white squares in the shade under her hand, small fish throw a shadow
 - Gary, 28 Dec: "I'm seeing squares artifacts in the film where the hand is". What you will see: a hand, a small fish or a shrimp a few centimetres over the sand has one soft, dark shade under it; before, a hand's was full of white squares and a small fish had none.
 - Root (`look/mover_shade.gdshaderinc`, found by the feeding thread): the search for what stands in the sun turned its ten looks once per centimetre of ground, so whole centimetres missed the hand together; it spread them evenly over 37 cm, and a margin of 7.5 cm skipped all that is close to the ground. Now a turn per millimetre, looks thickest in the middle, margin 1.2 cm. Still ten looks: no more work a pixel.
