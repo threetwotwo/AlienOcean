@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crustacean thread): an animal of glass, the clear cleaner shrimp
+- What you will see: nothing yet, it has no place in the game until Gary says yes. A shrimp one sees the reef through, with its gut, liver and milky muscle inside, wine-red spots, thin legs banded in rust and white; it stands high, sways, and reaches out with one claw at a time.
+- `creatures/shell/`: `"glass": true` in a record makes any shrimp see-through (README, GLASS): true bodies for its organs, a near and a far wall, clear limbs stored before and after the body so that the near ones always lie in front. First record: Urocaridella antonbruunii, kind `glass_shrimp` (`fish/glass_shrimp.gd`).
+- `fish/shell_hair.gdshader`: glass is drawn by what it mirrors, a rim with the water beside it and a wet line along the back. This surface is drawn after the underwater view, so it now dims and tints itself by the water in between; before, hairs and anemones kept their full colour from farther off. Seen beside the older pictures: the boxer crab, the porcelain crab and the cleaner shrimp look the same or fuller.
+- Body: store round r3 of assets/creatures/shell. Tests: tests/run_shells.sh, now six animals (.16 to .2 ms a tick in the cloud, feet within 1.4 mm of the ground).
+- Open: three blind judges gave it 57, the blue-lined snapper 69; its spots and organs were mended after that and not judged again. Not timed on the Mac, not tried on a moving fish.
+
 ## 0.6.0-dev (28 Dec 2026, speed thread): the fish's skins are not handed over anew in every picture
 - What you will see: nothing new. Less work for the processor in every picture where there are fish; not timed on the Mac.
 - Cause: since 24 Dec `world_root.gd` named the picture of the rocks' shade (`god_rock_tex`) again in every frame, though it is always the same one. Whoever names a global picture has Godot make every material that reads it ready anew: 75 fish skins a picture in the calm garden. Now it is named when it changes.
