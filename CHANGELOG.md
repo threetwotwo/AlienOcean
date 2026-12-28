@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Crabs and shrimps move each in its own way (28 Dec, crab and shrimp movement thread; Gary's card: "Yes, put it in")
+- What you will see: at the coral trees the cleaner shrimp rocks and calls, combs its feelers, picks, and claps its tail to flee; the boxer crab dashes sideways, waves and boxes; the harlequin pair lift their great claws like shields and pull at their star with both hands. In the calm garden the clear shrimp's claws truly touch the fish it cleans. None of them is ever completely still.
+- "Careful of clipping of body parts especially harlequin": the limbs feel each other and the ground. The harlequin cut into itself in every look before, now in 5 of 320, under 3 mm.
+- `engine/godot/fish/SHELL_WAYS.md` has the method, sources and pass numbers. `AO_SHELL_WAYS=0` = as before. Not timed on the Mac.
+
 ## Golden hour, moonlit night and both storm skies, seen from below (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
 - What you will see: with the sun low the water turns warm and the rays gold; by moonlight sand and stones show again while most of the picture stays dark; no white patch overhead and no bright outlines round the waves. A sunny day looks as before. Blue hour stays a draft: its water has to glow more.
 - WHY: the sun's light went into the water white at every hour, and the eye set for dark sand cannot take in the bright low sky as well.
