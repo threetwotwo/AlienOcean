@@ -353,7 +353,7 @@ void vertex() {
 		if (froth) {      // it spreads as it slows
 			float R1 = a0 * (mix(0.55, 0.95, COLOR.b) + mix(0.75, 0.45, COLOR.b) * (1.0 - exp(-tc / 0.35)) + mix(0.35, 0.80, COLOR.b) * tc); v_froth = vec4(R1, smoothstep(0.0, mix(0.05, 0.004, COLOR.b), tc) * mix(1.0, smoothstep(-0.10, 0.16, tc), COLOR.b) * pow(1.0 - clamp(tc / t_end, 0.0, 1.0), 1.4) * COLOR.a, tc, seed);
 			A = R1; rpx = A / (max(dist, 1e-4) * pix);
-			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)) * mix(1.0, wl / max(length(v0), 1e-3), v_dchi), kind > 2.5 ? -2.0 : 1.0 - kind);
+			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)) * mix(1.0, wl / max(length(v0), 1e-3), v_dchi), kind > 2.5 ? (kind > 3.2 ? -3.0 : -2.0) : 1.0 - kind);
 			vec3 al = rt * v_way.x + uq * v_way.y, ac = uq * v_way.x - rt * v_way.y; wp = c + (al * VERTEX.x * drawn_out(v_dchi, v_way.z, tc) + ac * VERTEX.y) * 2.0 * R1;
 		} else {
 			float mm = a * 1000.0, big = smoothstep(1.8, 7.0, mm); big_v = big;
@@ -382,8 +382,8 @@ void fragment() {
 		float h = sqrt(max(1.0 - r2 * (1.0 + 1.5 * max(0.62 - n, 0.0) * 2.0), 0.0));
 		float body = h * h * smoothstep(0.16, 0.86, n + 0.30 * h - 0.10 - 0.36 * (1.0 - min(v_froth.y, 1.0)));
 		body = mix(body, (1.0 - r2) * (1.0 - r2) * smoothstep(0.30, 0.66, n), v_dchi); float thick = body * v_froth.y;      // loose beads thin out to nothing: no outline
-		if (big_v < -1.5) {      // not air but sand in the water: the bottom's own light, no beads
-			ALBEDO = max((w_floor_nits() * mix(0.72, 1.06, smoothstep(-0.8, 0.8, q.y + n - 0.5)) * v_tr + v_glow * place_speck(v_c)) * water_exposure, vec3(0.0)); ALPHA = (1.0 - exp(-0.8 * thick)) * v_alpha; if (ALPHA < 0.004) discard;
+		if (big_v < -1.5) {      // not air but sand in the water: the bottom's own light, no beads (kind 3.5, a touch: close over its own sand only its shaded belly shows it)
+			ALBEDO = max((w_floor_nits() * mix(big_v < -2.5 ? 0.34 : 0.72, big_v < -2.5 ? 0.98 : 1.06, smoothstep(-0.8, 0.8, q.y + n - 0.5)) * v_tr + v_glow * place_speck(v_c)) * water_exposure, vec3(0.0)); ALPHA = (1.0 - exp(-0.8 * thick)) * v_alpha; if (ALPHA < 0.004) discard;
 		} else {
 		float cs = mix(1.0, clamp(R / 0.075, 0.42, 1.25), v_dchi);      // loose beads part as they go: a fine silver stream at the jet, single beads a metre on
 		vec2 b0 = beads(q * R, 0.0055 * cs, t, sd, px, clamp(thick * 1.3, 0.0, 0.9)), b1 = beads(q * R + 0.31, 0.0105 * cs, t, sd + 0.37, px, clamp(thick * 1.0, 0.0, 0.7)), b2 = beads(q * R + 0.77, 0.019 * cs, t, sd + 0.71, px, clamp(thick * 0.5, 0.0, 0.35));
