@@ -34,6 +34,7 @@ var acts: Array[Act] = []
 var up := 0.4; var down := 0.8        # s: how fast it gains speed, how slowly it loses it
 var rate := 2.0                       # rad/s: how sharply it turns at most
 var together := 0.0                   # how much of the school does the same things at the same time
+var sits_any := false; var rolls_any := false; var spines_any := false      # does this species ever do that
 var mean_v := 1.0                     # how fast it gets on, all in all
 var tip_s := 0.22                    # DEFAULT (s): how fast it tips and leans
 var noise := 1.0                      # x the school's own turning noise
@@ -51,7 +52,7 @@ var _seed := PackedInt64Array(); var _side := PackedInt32Array(); var _shares :=
 
 func _init(goes: Dictionary, n: int, seed_: int) -> void:
 	var names: Array = goes.acts.keys()
-	for k in names: acts.append(Act.new(k, goes.acts[k], names))
+	for k in names: var a := Act.new(k, goes.acts[k], names); acts.append(a); sits_any = sits_any or a.sits; rolls_any = rolls_any or a.roll != Vector2.ZERO; spines_any = spines_any or a.spines
 	var far := 0.0; var took := 0.0
 	for a in acts:
 		var b := a; var chain := 0

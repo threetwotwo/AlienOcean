@@ -25,6 +25,9 @@ var _share := Vector2.ONE; var _at := Vector2(0, 1); var _hz := 1.0; var _amp :=
 var _s_hz := Vector3.ZERO; var _s_deg := 0.0; var _s_rest := 0.0; var _s_until := Vector2(1e3, 2e3); var _down := 0.5; var _steer := 0.0; var _brake := 0.0; var _sails := false; var _held := false; var _p_lo := 0.45; var _p_hi := 1.15
 var _r_hz := Vector3.ZERO; var _r_deg := 0.0; var _r_until := Vector2(1e3, 2e3)
 var _heave := 0.0; var _nod := 0.0; var _waddle := 0.0; var _wobble := 0.0; var _rock := Vector2.ZERO; var _peck := Vector2.ZERO
+var sways := false; var plain := true      # do its strokes move the body; does it carry its other fins as any fish would
+var _k := PackedFloat64Array([0, 0, 0, 0, 0, 0, 0])      # this frame's easing: 1 - exp(-dt x EASE)
+const EASE := [14.0, 9.0, 12.0, 7.0, 6.0, 18.0, 3.5]
 var _lift_deg := 10.0; var _f_rec := 2.0; var _c := 1.0; var _u_rec := 1.2; var _u_min := 1.45
 var up := PackedFloat64Array()      # 0 .. 1: its back fin stands up; `raise` = it is to (school_node.gd, from its journey)
 var raise := PackedByteArray()
@@ -41,58 +44,61 @@ func _init(b: Dictionary, swim: Dictionary, n: int, seed_ := 1) -> void:
 	bend_most = float(b.get("bend_most", bend_most)); front = float(b.get("front", 0.6)); stiff = float(b.get("stiff", 1.0)); var pw: Array = s.get("power", [0.45, 1.15]); _p_lo = pw[0]; _p_hi = pw[1]
 	if b.has("rock"): _rock = Vector2(deg_to_rad(b.rock[0]), b.rock[1])
 	if b.has("peck"): _peck = Vector2(deg_to_rad(b.peck[0]), b.peck[1])
+	plain = fold.is_empty(); sways = _waddle != 0.0 or _wobble != 0.0 or _nod != 0.0 or _heave != 0.0 or _rock.x > 0.0 or _peck.x > 0.0
 	var st = swim.get("head_motion", {}).get("fan_strokes", swim.get("fan_strokes", {})); if st is Dictionary: _lift_deg = maxf(float(st.get("pectoral", {}).get("lift_deg", 10.0)), 1.0)
 	var law: Dictionary = swim.get("beat_law", {}); _f_rec = float(law.get("f_rec_Hz", 2.0)); _c = float(law.get("c_BLps", 1.0)); _u_rec = float(law.get("U_rec_BLps", 1.2)); _u_min = float(swim.get("steady", {}).get("U_min_BLps", 1.0))
 	for a in [_need, _tail, _power, _oar, _on, _stop, _ray, _ray_p, _own, _nose, _t, up]: a.resize(n)
 	raise.resize(n)
 	for i in n: _oar[i] = fposmod(i * 0.618034 + seed_ * 0.37, 1.0); _ray[i] = TAU * fposmod(i * 0.382 + 0.1, 1.0); _own[i] = TAU * fposmod(i * 0.754877, 1.0); _t[i] = fposmod(i * 0.569, 1.0) * 10.0
 
+## Once a frame, before move().
+func tick(dt: float) -> void:
+	for j in 7: _k[j] = 1.0 - exp(-dt * EASE[j])
+
 ## Fish i for dt seconds: v = its speed, gain = how fast that grows (BL/s2), rate = its own pace (about 1), st = how frightened, nose = how far its journey has it tipped (rad).
 ## Returns how far its tail's beat goes on (rad), the speed its wave is drawn for, how wide it swings (x the export's own).
 func move(i: int, dt: float, v: float, gain: float, rate: float, st: float, nose: float) -> Vector3:
 	var push := gain + DRAG * v * absf(v); if v < 0.0: push = -push
-	var want := minf(sqrt(maxf(push, 0.0) / EASY), 2.2); _need[i] += (want - _need[i]) * (1.0 - exp(-dt * 14.0)); var need := _need[i]; _t[i] += dt; var whim := sin(1.9 * _t[i] + _own[i]); rate *= 1.0 + WHIM * whim      # (no two strokes are alike)
-	_nose[i] = nose; up[i] += (raise[i] - up[i]) * (1.0 - exp(-dt * 9.0))
+	var want := minf(sqrt(maxf(push, 0.0) / EASY), 2.2); _need[i] += (want - _need[i]) * _k[0]; var need := _need[i]; _t[i] += dt; var whim := sin(1.9 * _t[i] + _own[i]); rate *= 1.0 + WHIM * whim      # (no two strokes are alike)
+	_nose[i] = nose; up[i] += (raise[i] - up[i]) * _k[1]
 	var u := absf(v); var q := smoothstep(_at.x, _at.y, maxf(v, 0.0)); var share := lerpf(lerpf(_share.x, _share.y, q), 1.0, clampf(2.0 * st, 0.0, 1.0)); if v < -0.05: share = 0.0
-	var a := clampf(need * share * _amp * (1.0 + 0.5 * st) * (1.0 - WHIM * whim), _rest, _most); _tail[i] += (a - _tail[i]) * (1.0 - exp(-dt * 12.0))
-	var on := (1.0 - smoothstep(_s_until.x, _s_until.y, v)) * (0.0 if _held else 1.0); _on[i] += (on - _on[i]) * (1.0 - exp(-dt * 7.0))
-	var power := smoothstep(0.35, 0.75, need) if _sails else clampf(_p_lo + 0.55 * need, _p_lo, _p_hi); _power[i] += (power * (1.0 - WHIM * whim) - _power[i]) * (1.0 - exp(-dt * 6.0))
+	var a := clampf(need * share * _amp * (1.0 + 0.5 * st) * (1.0 - WHIM * whim), _rest, _most); _tail[i] += (a - _tail[i]) * _k[2]
+	var on := (1.0 - smoothstep(_s_until.x, _s_until.y, v)) * (0.0 if _held else 1.0); _on[i] += (on - _on[i]) * _k[3]
+	var power := smoothstep(0.35, 0.75, need) if _sails else clampf(_p_lo + 0.55 * need, _p_lo, _p_hi); _power[i] += (power * (1.0 - WHIM * whim) - _power[i]) * _k[4]
 	var s_hz := minf(_s_hz.x + _s_hz.y * maxf(u, 0.6 * need), _s_hz.z) * rate; var stroke := s_hz * dt * (_power[i] if _sails else 1.0); _oar[i] = fposmod(_oar[i] + stroke, 1.0)
-	_stop[i] += (clampf(-gain / 8.0, 0.0, 1.0) * smoothstep(0.1, 0.5, u + 0.3) - _stop[i]) * (1.0 - exp(-dt * (18.0 if -gain > 1.0 else 3.5)))
+	_stop[i] += (clampf(-gain / 8.0, 0.0, 1.0) * smoothstep(0.1, 0.5, u + 0.3) - _stop[i]) * _k[5 if -gain > 1.0 else 6]
 	if waves > 0.0:
-		var ron := 1.0 - smoothstep(_r_until.x, _r_until.y, v); _ray_p[i] += (ron * clampf(0.6 + 0.4 * need, 0.6, 1.1) - _ray_p[i]) * (1.0 - exp(-dt * 6.0))
+		var ron := 1.0 - smoothstep(_r_until.x, _r_until.y, v); _ray_p[i] += (ron * clampf(0.6 + 0.4 * need, 0.6, 1.1) - _ray_p[i]) * _k[4]
 		var way := clampf((v + 0.12) / 0.08, -1.0, 1.0); _ray[i] = fposmod(_ray[i] + TAU * minf(_r_hz.x + _r_hz.y * u, _r_hz.z) * rate * way * dt, TAU)      # (it backs up on a wave that runs forward)
 	var U := clampf(maxf(v, need * _u_rec), _u_min, 6.0); var f := _f_rec * (_c + U) / (_c + _u_rec) * _hz * clampf(0.35 + 0.65 * need, 0.35, 1.15)
 	if _with and share < 0.95: f = s_hz * lerpf(1.0, f / maxf(s_hz, 0.1), q)      # (a clownfish's tail wags with its rowing)
 	else: f = lerpf(_rest_hz, f, smoothstep(_rest, _rest + 0.25, _tail[i]))
 	return Vector3(TAU * f * rate * dt, U, _tail[i])
 
-## What the strokes do to the whole fish: x ahead, y up (body lengths) ...
-func rides(i: int) -> Vector2:
-	if _heave == 0.0: return Vector2.ZERO
-	return Vector2(0.0, -_heave * _power[i] * _on[i] * sin(_turned(_oar[i])))
-## ... and how they swing its nose: to its side, up (rad).
-func swings(i: int) -> Vector2:
-	var y := _waddle * _on[i] * minf(_power[i], 1.0) * sin(TAU * _oar[i]); var p := _nod * _on[i] * cos(_turned(_oar[i]))
-	if _rock.x > 0.0: p += _rock.x * sin(TAU * _rock.y * _t[i] + _own[i])
-	if _peck.x > 0.0 and _nose[i] < -0.4: var b := maxf(sin(TAU * _peck.y * _t[i] + _own[i]), 0.0); p -= _peck.x * b * b * smoothstep(-0.4, -0.8, _nose[i])
-	return Vector2(y, p)
+## What the strokes do to the whole fish: they swing its nose to its side and up and roll it (rad), and lift it (body lengths). `sways` = this species' do any of it.
+func thrown(i: int) -> Vector4:
+	var on := _on[i]; var p := _power[i]; var a := TAU * _oar[i]; var least := on * minf(p, 1.0); var up_ := 0.0; var rise := 0.0
+	if _nod != 0.0 or _heave != 0.0: var b := _turned(_oar[i]); up_ = _nod * on * cos(b); rise = -_heave * p * on * sin(b)
+	if _rock.x > 0.0: up_ += _rock.x * sin(TAU * _rock.y * _t[i] + _own[i])
+	if _peck.x > 0.0 and _nose[i] < -0.4: var b := maxf(sin(TAU * _peck.y * _t[i] + _own[i]), 0.0); up_ -= _peck.x * b * b * smoothstep(-0.4, -0.8, _nose[i])
+	return Vector4(_waddle * least * sin(a), up_, _wobble * least * sin(a + 0.8), rise)      # (the roll: it goes over to the side whose fin pushes)
 
 ## A stroke's clock (0 .. 1) as an angle, the downstroke taking `_down` of it: 0 = up, PI = down.
 func _turned(o: float) -> float: return PI * o / _down if o < _down else PI + PI * (o - _down) / (1.0 - _down)
 
-## How far each side fin stands off the body (+z one, the other), in strokes of the maker's clip; `b` = how the body is bent.
-func side(i: int, b: float) -> Vector2:
-	var l := _s_rest * (lerpf(0.5, 1.0, smoothstep(0.0, 0.5, _power[i])) if _sails else 1.0); var r := l; var on := _on[i]      # (one that sails lays them back between two strokes)
-	if not wing and not _held: var a := TAU * _oar[i]; l += _s_deg * _power[i] * (0.5 - 0.5 * cos(a)); r += _s_deg * _power[i] * (0.5 - 0.5 * cos(a + (0.0 if both > 0.5 else PI)))
+## How far each side fin stands off the body (+z one, the other), in strokes of the maker's clip, and how far their tips hang behind; `b` = how the body is bent.
+func side(i: int, b: float) -> Vector4:
+	var sa := 0.0; var sb := 0.0; var l := _s_rest * (lerpf(0.5, 1.0, smoothstep(0.0, 0.5, _power[i])) if _sails else 1.0); var r := l; var on := _on[i]      # (one that sails lays them back between two strokes)
+	if not wing and not _held:
+		var a := TAU * _oar[i]; var w := 0.5 * _s_deg * _power[i]; var c := w * cos(a); sa = sin(a); l += w - c
+		if both > 0.5: r += w - c; sb = sa
+		else: r += w + c; sb = -sa
 	if not _held: l = lerpf(FOLDED, l, on); r = lerpf(FOLDED, r, on)
 	var t := clampf(b, -1.0, 1.0); l += _steer * maxf(t, 0.0) + _brake * _stop[i]; r += _steer * maxf(-t, 0.0) + _brake * _stop[i]
-	return Vector2(l, r) / _lift_deg
-## How far their tips hang behind.
-func tips(i: int) -> Vector2:
-	if _held: return Vector2.ZERO
-	if wing: return Vector2.ONE * TIP_LAG * _on[i] * _power[i] * sin(_turned(_oar[i]))
-	var a := TAU * _oar[i]; return Vector2(sin(a), sin(a + (0.0 if both > 0.5 else PI))) * (-0.5 * TIP_LAG * _on[i] * _power[i] * minf(_s_deg / 60.0, 1.0))
+	if _held: return Vector4(l / _lift_deg, r / _lift_deg, 0.0, 0.0)
+	var lag := TIP_LAG * on * _power[i]
+	if wing: lag *= sin(_turned(_oar[i])); return Vector4(l / _lift_deg, r / _lift_deg, lag, lag)
+	lag *= -0.5 * minf(_s_deg / 60.0, 1.0); return Vector4(l / _lift_deg, r / _lift_deg, lag * sa, lag * sb)
 ## How high a wing stands (rad, + = up).
 func wings(i: int) -> float: return _on[i] * (deg_to_rad(0.5 * _s_deg) * _power[i] * cos(_turned(_oar[i])) - DROOP) if wing else 0.0
 ## How far it stands on its side fins when it sits (strokes of the maker's clip).
@@ -100,8 +106,6 @@ func props() -> float: return _prop / _lift_deg
 var _prop := 42.0         # ESTIMATE (deg)
 ## The wave on the soft back fin and the belly's: how far a ray leans (rad), where the wave stands (rad).
 func rays(i: int) -> Vector2: return Vector2(deg_to_rad(_r_deg) * _ray_p[i], _ray[i]) if waves > 0.0 else Vector2.ZERO
-## How a stroke rolls it (rad): it goes over to the side whose fin pushes.
-func wobble(i: int) -> float: return _wobble * _on[i] * minf(_power[i], 1.0) * sin(TAU * _oar[i] + 0.8)
 ## The back (spiny, soft), belly and tail fins as this species carries them; w = as any fish would; sit = how far it is seated: the belly fin lies down under it.
 func carried(w: Color, sit := 0.0, raised := 0.0) -> Color:
 	if raised > 0.01: w.r = lerpf(w.r, -0.5, raised); w.g = lerpf(w.g, -0.15, raised); w.b = lerpf(w.b, -0.1, raised)

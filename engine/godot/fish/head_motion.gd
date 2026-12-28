@@ -272,11 +272,13 @@ func put_light(row: int, k: int, v: float, i := 0, hard := 0.0, lid := 0.0, corn
 ## pelvics stand off and how far each fan opens, in strokes of the maker's clip (0 = laid along the body).
 func fins(i: int, u: float, beat: float, bend := 0.0) -> Color:
 	if data.is_empty(): return Color(0, 0, 0, 0)
-	_go[i] = u; var slow := rowing(u); var flick := 0.5 - 0.5 * cos(beat); var a := TAU * _oar[i]; var b := a + PI * (1.0 - smoothstep(OAR_BOTH.x, OAR_BOTH.y, u))
-	var pull_ := ROW_PULL if rower else OAR_PULL; var l := lerpf(flick, OAR_REST + pull_ * (0.5 - 0.5 * cos(a)), slow); var r := lerpf(flick, OAR_REST + pull_ * (0.5 - 0.5 * cos(b)), slow)
-	_curl[i] = Vector2(sin(a), sin(b)) * (-0.5 * TAU * OAR_LAG * pull_ * slow * (1.0 - _clap[i]))
-	if gait != null: var g: Vector2 = gait.side(i, bend); l = g.x; r = g.y; _curl[i] = gait.tips(i) * (1.0 - _clap[i])
-	var t := clampf(bend, -1.0, 1.0) if gait == null else 0.0; l += maxf(t, 0.0); r += maxf(-t, 0.0)       # the fin on the inner side of a turn stands out and holds
+	var l := 0.0; var r := 0.0; _go[i] = u; var slow := rowing(u); var flick := 0.5 - 0.5 * cos(beat)
+	if gait != null: var g: Vector4 = gait.side(i, bend); l = g.x; r = g.y; _curl[i] = Vector2(g.z, g.w) * (1.0 - _clap[i])
+	else:
+		var a := TAU * _oar[i]; var b := a + PI * (1.0 - smoothstep(OAR_BOTH.x, OAR_BOTH.y, u))
+		var pull_ := ROW_PULL if rower else OAR_PULL; l = lerpf(flick, OAR_REST + pull_ * (0.5 - 0.5 * cos(a)), slow); r = lerpf(flick, OAR_REST + pull_ * (0.5 - 0.5 * cos(b)), slow)
+		_curl[i] = Vector2(sin(a), sin(b)) * (-0.5 * TAU * OAR_LAG * pull_ * slow * (1.0 - _clap[i]))
+		var t := clampf(bend, -1.0, 1.0); l += maxf(t, 0.0); r += maxf(-t, 0.0)       # the fin on the inner side of a turn stands out and holds
 	if mood.feels(i) != "":      # held out or clapped to the body, and rowing harder or hardly
 		var sc := mood.ch(i, Acting.SCULL); var sd := mood.ch(i, Acting.SIDE); var m := 0.5 * (l + r); l = maxf((m + (l - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0); r = maxf((m + (r - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0)
 	var sit := sits[i] if i < sits.size() else 0.0
@@ -304,7 +306,7 @@ func unpaired_now(i: int, u: float, bend := 0.0) -> Color:
 	if data.is_empty(): return Color(0, 0, 0, 0)
 	var w := FOLD_HANG.lerp(FOLD_CRUISE, smoothstep(OAR_U.x, OAR_U.y, u)); var turn := smoothstep(0.1, 0.6, absf(bend))      # (in a turn they stand up, a keel)
 	w.r += 0.3 * (0.5 - _bold[i]); w *= 1.0 - turn
-	if gait != null: w = gait.carried(w, sits[i] if i < sits.size() else 0.0, gait.up[i])
+	if gait != null and (not gait.plain or i < sits.size() or gait.up[i] > 0.01): w = gait.carried(w, sits[i] if i < sits.size() else 0.0, gait.up[i])
 	_rest[i] = w; return _fold[i]
 
 func put_unpaired(row: int, k: int, c: Color) -> void: put(4 * ROWS + row, k, c)
