@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ship's glass looks as thick as it is (28 Dec, ships thread; Gary: "also the glass needs some love too. 10/10 glass")
+- What you will see: the glass ball has a wall now, a clear ring of 10 cm round its edge that bends the sand and the sea behind it, with a fine line of light where it begins and where it ends. Before, it looked as thin as a soap bubble. Through the middle she is as plain to see as before.
+- From behind, a thin pale arc over her head is gone.
+
 ## Into the ship sooner in shallow water (28 Dec, ships thread)
 - What you will see: near the beach, with waves shoving her about, she dives beside the ship and sits about 1.5 s sooner. The ship waits for her while she dives instead of sliding in under her, so she no longer has to swim round it twice.
 - The camera stands lower while she climbs in, so you see her dive under the ship and come up into it; before, you looked at an empty ship for up to two seconds.

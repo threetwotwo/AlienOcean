@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, ships thread): the ship's glass looks as thick as it is
+- What you will see: a clear ring of glass round the ball's edge that shows the far side bent and turned over (light sand over the top, blue under the belly), a line of light where it begins and where it ends. Through the middle, and from her seat, nothing changed.
+- Root: the picture was right, and that was the trouble. Under water, acrylic (1.49) blows the air in it up by 1.49 / 1.333; with a wall under 10.5 % of the radius the air then fills the ball to its edge and the wall cannot be seen from any side. `look/ship_ball.gdshader` now draws the air at its true width (`inner`) and past it the glass as a solid ball of 1.49 bends it. A choice for the eye, said there.
+- The ring looks at the sea with the mirror's own words (around()) and at the ship through the finished picture and its depth, which the underwater view has asked for already. Only half of the ship's part is shown (ship_k): with all of it the dark arch made a rubber ring of the glass.
+- One look round for each pixel, whichever part it lies in: 4,386 instructions on the M1 (3,974 before; `tools/m1_weight`). Two looks were 8,635.
+- `look/ship_ball_within.gdshader`: her dashboard's line, mirrored in the glass, is seen from inside only; from behind the ship it drew an arc in the air over her head.
+- `vessel_rig.gd` WALL is the one number for the thickness; test_sub_model SM14 holds it to the builder's (fault bubble).
+
 ## 0.6.0-dev (28 Dec 2026, ships thread): into the ship sooner where the water is shallow
 - What you will see: in 5 m of water she dives beside the ship and is in her seat about 1.5 s sooner; she no longer slides over the ship's back and swims round it a second time. From key to seat, mean of 24 starts and swells: 6.9 to 5.4 s, the slowest 8.8 to 6.6; calm shallow water 7.0 to 5.3; deep water 5.4 to 4.7.
 - Root 1: the ship comes to meet her along the straight line between her and the next free place on her way (`core/m09_vessel/aboard.gd` _meet). Under the water's top it cannot rise, but it came sideways all the same, so it slid in under her. go_meet() now gives its speed from hers: it goes along with what a swell does to her, and sideways only as fast as she gets down.
