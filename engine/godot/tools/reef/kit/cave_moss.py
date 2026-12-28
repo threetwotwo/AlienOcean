@@ -60,6 +60,7 @@ def smooth(p, v, m):      # the mean of v within about m metres on the rock, acr
 
 if __name__ == "__main__":
     import trimesh
+    cups = np.concatenate([np.load(f)[:, :3] for f in sys.argv.pop(sys.argv.index("--cups") + 1).split(",")]) if "--cups" in sys.argv else None; sys.argv = [q for q in sys.argv if q != "--cups"]      # what cave_cups.py grew: no coral stands on clean rock, a crust lies under each colony and runs out a hand or two beyond it
     src, light, out = sys.argv[1:4]; rows = None if len(sys.argv) < 5 else [] if sys.argv[4] == "none" else [int(x) for x in sys.argv[4].split(",")]; os.makedirs(out, exist_ok=True); t0 = time.time(); S = json.load(open(src))["stones"]; H = {}
     for s in S: H.setdefault(s["piece"], rock(s["piece"]))
     M = [np.array(s["at"]).reshape(3, 4) for s in S]; big = [i for i, s in enumerate(S) if "drip" not in s["piece"]]
@@ -85,7 +86,9 @@ if __name__ == "__main__":
         for d in S_:
             face = nn @ d; c = np.nonzero(face > .02)[0]; free = ~rays.intersects_any(p[c] + .06 * nn[c] + .02 * d, np.tile(d, (len(c), 1))); sun[c] += free * face[c] / len(S_)
         sun = smooth(p, sun, .22); sky = np.log10(np.maximum(glow(p + .9 * nn), 1e-3)); np.savez_compressed(os.path.join(out, "at_%d.npz" % i), p=p.astype("f4"), n=nn.astype("f4"), sun=sun.astype("f4"), sky=sky.astype("f4"), has=has)
-        a = grow(p, nn, sun, sky, S_[0]); A = np.zeros((WIDE, WIDE), "f4"); A[has] = a; j_ = distance_transform_edt(~has, return_distances=False, return_indices=True); A = A[j_[0], j_[1]]
+        a = grow(p, nn, sun, sky, S_[0]);
+        if cups is not None: d = cKDTree(cups).query(p, distance_upper_bound=2.)[0]; e = np.random.default_rng(6); a = np.where(a > .04, a, np.minimum(a, -.62 * step(.62, .06, np.minimum(d, 9.) + .22 * noise(e, .45)(p) + .10 * noise(e, .16)(p))))
+        A = np.zeros((WIDE, WIDE), "f4"); A[has] = a; j_ = distance_transform_edt(~has, return_distances=False, return_indices=True); A = A[j_[0], j_[1]]
         rc = np.asarray(Image.open(os.path.join(BAKED, "T_%s_RC4.png" % s["piece"])).convert("RGB").resize((SIDE, SIDE), Image.BOX)).astype("f4") / 255; A = np.array(Image.fromarray(A).resize((SIDE, SIDE), Image.BICUBIC))
         thick = np.abs(A); live = thick > .01; q = spots(p, has, j_)[live]; g = np.random.default_rng(9); tuft = np.zeros_like(A); tuft[live] = .55 * noise(g, .17)(q) + .45 * noise(g, .07)(q)
         thick = np.clip(thick + (.42 * tuft + .55 * (rc[..., 1] - .5) + .35 * (.45 - rc[..., 0])) * np.clip(5 * thick * (1.25 - thick), 0, 1), 0, 1); fine = np.zeros_like(A); fine[live] = .4 * noise(g, .13)(q) + .35 * noise(g, .06)(q) + .35 * noise(g, .035)(q); thick *= np.clip(.80 + .17 * fine, .45, 1); A = .5 + .5 * np.sign(A) * thick      # it thins out in tufts that follow the stone's own pits and seams: one closed skin with a sharp rim looked cut out and laid on (the caves thread, 28 Dec). Its thickness goes up and down inside too, which the shader draws as light and dark: on smooth layered stone an even mat looked like paint
