@@ -44768,23 +44768,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body.glb",
-   "md5": "037de523c50417c67ab9ab7719b9a3a6",
-   "bytes": 11825116,
-   "store": "project files assets/creatures/shell/r4/boxer_crab.tar",
+   "md5": "63dbcafd3cac1c4acb5291bd586f1c5b",
+   "bytes": 12783540,
+   "store": "project files assets/creatures/shell/r5/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body_LOD1.glb",
-   "md5": "0876e2af3503f09e9f56b42ede190621",
-   "bytes": 539656,
-   "store": "project files assets/creatures/shell/r4/boxer_crab.tar",
+   "md5": "8e9a6536b9ce46443339a734dde9c198",
+   "bytes": 663896,
+   "store": "project files assets/creatures/shell/r5/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
    "path": "engine/godot/assets/creatures/boxer_crab/body_LOD2.glb",
-   "md5": "f93710125b7ff88fd9f564b7d0926729",
-   "bytes": 354540,
-   "store": "project files assets/creatures/shell/r4/boxer_crab.tar",
+   "md5": "c17478d76d9c4c867a2a1dbb532e646c",
+   "bytes": 359668,
+   "store": "project files assets/creatures/shell/r5/boxer_crab.tar",
    "built_by": "creatures/shell/crab.py lybia_tessellata"
   },
   {
