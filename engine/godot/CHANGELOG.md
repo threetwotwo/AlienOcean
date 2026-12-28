@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, water and light thread): bright light keeps its steps and its colour
+- Gary, 28 Dec: "In some scenes/conditions the light is blown out". What you will see: sunlit sand in the Canyons and at the Coral Trees shows its ripples and its cream again, rock in the sun its form, her suit its yellow. Shade and middle tones are as they were.
+- Measured: up to 23 % of the picture burnt to white on the way into the Canyons, 12 % in the crack at noon (7 % at 14:36), under .5 % in the garden. On his own picture the parked small ship's lamps had done it (mended in PR 849).
+- Root: the look's film (`look/agx_post.glsl` look_film) had a shoulder half a stop wide. With the stops and contrast the deep places ask of it (2.3 and 1.6) all that is brighter than middle grey ended at one white.
+- Now every stop from half white up to FILM_TOP (4.8 stops over middle grey) takes an equal step, worked out from each place's own stops and contrast (`adapters/godot/agx_effect.gd` film_softness), partly by the brightest layer alone, so cream stays cream. One place for all lights that wear the film; `AO_FILM_ROOM=0` = before.
+- `tests/test_film_room.gd` (new, 5 s, in the nightly run) puts the film itself to every light in `world_dress/light`, rooms included; the old shoulder fails it. `tools/blockout/level_stills.gd`: a look may name its "hour", and "as": "png".
 ## 0.6.0-dev (28 Dec 2026, bubbles thread): air that sticks to her when she comes back into the water
 - What you will see: whatever of her was out of the water takes small silver beads down with it. They creep up her hair and suit and join; one grown too big in her hair swells and bursts, its skin in rags and droplets flying off, one at a time; others let go and rise, the last small ones soak away. All gone in about two seconds.
 - New `adapters/godot/held_air.gd` 0.3.0 (Bubbles ticks it; `AO_HELD_AIR=0` = off): no bead has a time of its own, only a hold that fades against its lift and the stream past it. Kind 1.4 in `look/bubble.gdshader`, `tests/test_held_air.gd` (H1 to H6, three planted faults) in `tests/run_bubbles.sh`, `DIVE=1 LEAP=1` in `tools/bubble_girl.gd`.

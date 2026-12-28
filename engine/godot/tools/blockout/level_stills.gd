@@ -57,6 +57,7 @@ func _process(_d: float) -> bool:
 		_was.clear()
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
 		for k in S.looks[j][1].get("world", {}): _was.append(g.world_root.set.bind(k, g.world_root.get(k))); g.world_root.set(k, S.looks[j][1].world[k])
+	if n == 0 and S.looks[j][1].has("hour"): g.clock.set_hours(float(S.looks[j][1].hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0))); g._applied_hours = -99.0      # another time of day: "hour": 12 (it stays until a look names another)
 	if n == 0 and (_lit or S.looks[j][1].has("light")):    # the level's light with some of its numbers changed: "light": {"sun": {"places": [...]}, "water": {...}}; a look without any gets the level's own back
 		var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])); var by: Dictionary = S.looks[j][1].get("light", {}); for k: String in by: rec[k] = (rec.get(k, {}) as Dictionary).merged(by[k], true)
 		WorldRoot.set_light(rec, BlockoutLevel.light_frame(Y0), self); g._applied_hours = -99.0; _lit = not by.is_empty()
@@ -89,7 +90,7 @@ func _process(_d: float) -> bool:
 		elif n >= _settle() + int(S.film): n = 0; j += 1; i += int(j >= S.looks.size()); j %= S.looks.size()
 		return false
 	if n == _settle():
-		RenderingServer.frame_post_draw.connect(_save.bind("%s/%s_%s.jpg" % [a["--out"], P[0], S.looks[j][0]]), CONNECT_ONE_SHOT)
+		RenderingServer.frame_post_draw.connect(_save.bind("%s/%s_%s.%s" % [a["--out"], P[0], S.looks[j][0], S.get("as", "jpg")]), CONNECT_ONE_SHOT)
 	if n > _settle():
 		n = 0; j += 1
 		if j >= S.looks.size(): j = 0; i += 1
@@ -102,7 +103,9 @@ func _settle() -> int: return _rest() + int(S.get("settle", 50) if j == 0 else 2
 func _frame(f: String) -> void: root.get_texture().get_image().save_jpg(f, 0.92)
 
 func _save(f: String) -> void:
-	root.get_texture().get_image().save_jpg(f, 0.92); const TK := RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME; var parts := ""
+	if f.ends_with(".png"): root.get_texture().get_image().save_png(f)      # "as": "png": every step of light as it was drawn, for measuring
+	else: root.get_texture().get_image().save_jpg(f, 0.92)
+	const TK := RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME; var parts := ""
 	for q: Viewport in [root] + root.find_children("*", "SubViewport", true, false):      # thousands of triangles, each picture's own and its shadow maps'
 		var see := RenderingServer.viewport_get_render_info(q.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, TK); var shade := RenderingServer.viewport_get_render_info(q.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, TK)
 		if see + shade > 1000: parts += " %s %d+%d" % [q.name, see / 1000, shade / 1000]
