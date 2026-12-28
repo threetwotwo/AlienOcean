@@ -422,12 +422,12 @@ func _make_specks() -> void:
 	for i in SPECKS: m.set_instance_transform(i, Transform3D.IDENTITY); m.set_instance_custom_data(i, Color(g.randf(), g.randf(), g.randf(), g.randf()))
 	_specks = MultiMeshInstance3D.new(); _specks.multimesh = m; _specks.top_level = true; _specks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _specks.custom_aabb = AABB(Vector3.ONE * -7.0, Vector3.ONE * 14.0)
 	var sm := ShaderMaterial.new(); sm.shader = load("res://look/lamp_specks.gdshader"); sm.render_priority = 3; _specks.material_override = sm; _specks.visible = false; add_child(_specks)
-## ten times a second, while they shine: how far away is what they shine at? Along the axis, and along the lower part of the core: over open ground the axis goes on for ever, and the light lies on the sand long before
+## ten times a second, while they shine: how far away is what they shine at? Along the axis, and along the lower part of the core: over open ground the axis goes on for ever, and the light lies on the sand long before. (Under rock and in the deep the axis alone: there it is the way that counts, not the ledge in front)
 func _look_ahead(dt: float) -> void:
 	_ahead_t -= dt
 	if _ahead_t > 0.0: return
-	_ahead_t = 0.1; var f := frame(); var from := f * Vector3(0, float(rec.lamps[0][1]), float(rec.lamps[0][2]) - 0.6); var way := f.basis * (Basis.from_euler(Vector3(moves.lamp, moves.pan, 0)) * Vector3.FORWARD); _ahead = 30.0
-	for low: float in [0.0, 0.15]: var h: Dictionary = _wq.ray(from, from + (way + Vector3.DOWN * low).normalized() * 30.0); _ahead = minf(_ahead, from.distance_to(h.position) if not h.is_empty() else 30.0)
+	_ahead_t = 0.1; var alone: bool = optics.alone > 0.5; var f := frame(); var from := f * Vector3(0, float(rec.lamps[0][1]), float(rec.lamps[0][2]) - 0.6); var way := f.basis * (Basis.from_euler(Vector3(moves.lamp, moves.pan, 0)) * Vector3.FORWARD); _ahead = 30.0
+	for low: float in ([0.0, 0.15] if not alone else [0.0]): var h: Dictionary = _wq.ray(from, from + (way + Vector3.DOWN * low).normalized() * 30.0); _ahead = minf(_ahead, from.distance_to(h.position) if not h.is_empty() else 30.0)
 
 var _shone := []      # what its lights were last set by
 ## how dark it is round the ship, 0 the sunlit shallows, 1 dusk, night, the deep or under rock. ex: the picture's exposure (by day under .0003, from dusk over .01), deep: m under the surface, sky: how much open sky stands over her (sky_share.gd, only in places with a roof)
