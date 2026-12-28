@@ -805,7 +805,7 @@ func _feel_motor(pose: Dictionary, s) -> void:
 			if float(_fl.on[sd]) < 0.0 or float(_fl.u[sd]) < 0.98: pend = true
 	s.feel_body(_breath_wave(), palms, _limb_recoil(pose, palms, s), sc, {"swept": _fl_swept, "dt": _hd_dt, "pending": pend})
 	_fl_swept = 0.0
-	if people_swim and stroke_drives: s.feel_stroke(ps_w, _as_u, _as_rate); s.jets = jets_push; s.heft = turn_heft; s.feel_turn(scull.alone(), scull.push); s.ways = ways_on; s.feel_way(ways.w, ways.push / maxf(ways.w, 0.01))
+	if people_swim and stroke_drives: s.feel_stroke(ps_w, _as_u, _as_rate); s.feet_share = FootWater.SHARE if feet_work else 0.0; s.jets = jets_push; s.heft = turn_heft; s.feel_turn(scull.alone(), scull.push); s.ways = ways_on; s.feel_way(ways.w, ways.push / maxf(ways.w, 0.01))
 
 ## (living hover) her limbs' momentum against her trunk changed since the last frame (m/s, as a share of her whole
 ## body's: segment mass shares, Dempster), for the motor's recoil (m02 feel_body): a limb swung one way moves the trunk
@@ -3243,6 +3243,9 @@ var ways_on := OS.get_environment("AO_GIRL_WAYS") != "0"
 var _hw_chest := Basis()                            # her chest last tick, and how fast it turns in its own frame
 var _hw_turn := Vector3.ZERO
 var hands_work := OS.get_environment("AO_GIRL_HANDS_WORK") != "0"
+const FootWater := preload("res://core/m04_body/foot_water.gd")
+var foot_water = FootWater.new()                    # (28 Dec) ... and her feet: small fast kicks where her hands come back, a scull of their own as she hangs still (AO_GIRL_FEET_WORK=0: without)
+var feet_work := OS.get_environment("AO_GIRL_FEET_WORK") != "0"
 const HAND_SWEEP := 0.5                             # (Gary 28 Dec: "More movement first") in place her hands sweep so much wider than the mitts' float, but not where they feel for the sand
 var _hw_deep := 1.0
 var _hold := {"L": 0.0, "R": 0.0}                   # 0..1: how much each hand's slow scull holds her in place now (solve_arm)
@@ -3267,6 +3270,9 @@ func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) ->
 	_hw_chest = cb; _hw_turn = _hw_turn.lerp(turned.limit_length(6.0), 1.0 - exp(-dt / 0.08))
 	var fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN; _hw_deep = move_toward(_hw_deep, smoothstep(1.1, 1.8, s.pos.y - fy) if is_finite(fy) else 1.0, dt * 0.5)
 	hand_water.step(skel, scull, ways, {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}, _hold, free, clear, get_floor, dt); pose["work"] = hand_water.fingers
+	if feet_work:
+		var rests: float = maxf(float(reflex.hands.L.w), float(reflex.hands.R.w)) if reflex != null and _reflex_on() else 0.0
+		foot_water.step(skel, scull, ways, {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}, maxf(float(_hold.get("L", 0.0)), float(_hold.get("R", 0.0))), float(hand_water.tilt.get("L", 0.0)), swims * (1.0 - smoothstep(0.1, 0.7, rests)), get_floor, dt)
 var people_swim := false                           # (girl's swim) her strokes are one swimmer's, legs and back too (body_lengths.gd; AO_GIRL_SWIM=own: her arms' path beside the rules' kick)
 var _ps = null
 var ps_still := false                              # tests (J164): the stroke held in one pose

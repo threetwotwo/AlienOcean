@@ -1,4 +1,4 @@
-## M35 Lives, the heap 0.2.0 (ecosystem thread, 23 Dec 2026; the day: stories thread, 25 Dec): big sharks that sleep piled up in one bed, and go out at night to search a crack in the
+## M35 Lives, the heap 0.3.0 (ecosystem thread, 23 Dec 2026; the day: stories thread, 25 Dec; the hour that stands still: 28 Dec): big sharks that sleep piled up in one bed, and go out at night to search a crack in the
 ## reef hole by hole. Nobody plans the round. Each one knows:
 ##   its want     hunger, which grows while it sleeps; in the dark, and hungry enough for one of its boldness, it wakes
 ##   its skin     the others in the heap: one that gets up bumps them, and they wake sooner
@@ -9,7 +9,10 @@
 ## By day (place.shade, place.loop and `lit`, all three the place's; without them it sleeps until dark):
 ##   its eyes     the midday sun that comes down a chimney crawls over the sand; when it lies on a sleeper's face long enough, that one wakes, yawns, swims a slow round and lies down where no sun falls
 ##   its skin     one that is left alone in the bed has nobody against its side: it wakes for that, and goes to where the others lie. One that rises makes the others twitch
-##   its joints   a sleeper that has lain still for minutes turns over: the same round, back to the same bed (so that it lives at any hour, not only at noon)
+##   its joints   a sleeper that has lain still for minutes turns over: a round, short or long, back to the same bed; now and then it moves house, to the other beds, if no sun lies there, and the
+##                others, each when it turns over or finds itself alone, go after it (so that it lives at any hour, and for as long as she stays: the hour stands still until the story moves on
+##                or she sleeps, Gary, 28 Dec 2026). In between a sleeper twitches, or yawns
+##   waits_m      (a place's wish) by day nobody rises before she has once come this near: a story nobody sees is a story lost
 ## The way is a line of points along the crack, on its floor: the place's, not the sharks'. Going out and coming back each keeps to its own right, so they pass in the narrows.
 ## Real and ours: sandboxes/grey_heap/PASS.md. Engine-free, seeded, fixed step.
 extends RefCounted
@@ -22,7 +25,7 @@ const DOING := ["asleep in the heap", "waking up", "searching the floor with its
 const DEF := {"hungry_s": 260.0, "wakes_at": 0.62, "dark_lux": 40.0, "bump": 0.14, "wake_s": 4.0, "cruise": 0.62, "burst": 2.4, "low": 0.42, "side": 0.55, "len_smell": 34.0, "faint": 0.03, "meal": 0.34, "poke_s": 4.5,
 	"round_s": 210.0, "hears_m": 16.0, "again_s": [140.0, 260.0], "fid_m": 2.0, "still_k": 0.35, "rush_k": 3.6, "trust_s": 16.0, "notice_m": 14.0, "asleep_k": 0.6, "look_trust": 0.5, "look_curious": 0.6, "look_m": 8.0, "look_every": 70.0,
 	"look_s": 12.0, "sooner": 3.0, "calm_s": 40.0,
-	"sun_s": 11.0, "alone_s": 26.0, "stiff_s": 420.0, "laps": 1.0, "glide": 0.0, "ring_m": 1.45, "round_v": 0.62, "yawns": 0.75}
+	"sun_s": 11.0, "alone_s": 26.0, "stiff_s": 300.0, "stiff_0": 0.8, "fidget_s": [14.0, 48.0], "moves": 0.3, "waits_m": 0.0, "more_laps": 0.35, "laps": 1.0, "glide": 0.0, "ring_m": 1.45, "round_v": 0.62, "yawns": 0.75}
 const CLOSE := 2.7; const WARM := 4.6
 
 class Shark:
@@ -31,7 +34,7 @@ class Shark:
 	var body = Body.new(); var bed := Vector3.ZERO; var face := Vector3.FORWARD
 	var state := 0; var t := 0.0; var hunger := 0.5; var stirred := 0.0; var trust := 0.0; var fled := 0.0
 	var s := 0.0; var dir := 1; var out_t := 0.0; var fed := 0; var smell := 0.0; var hole := -1; var lost := 0.0; var goal_s := INF; var looked := -1e9; var ring := 0.0; var near := 0.0; var barren := {}
-	var order := 0; var set_ := 0; var glare := 0.0; var stiff := 0.0; var alone := 0.0; var twitch := 0.0; var yawn_at := 1e9; var u := 0.0; var laps := 0.0; var leg := 0; var past := 0.0; var why := ""; var had := false; var rose := -1e9
+	var order := 0; var set_ := 0; var glare := 0.0; var stiff := 0.0; var alone := 0.0; var twitch := 0.0; var yawn_at := 1e9; var u := 0.0; var laps := 0.0; var leg := 0; var past := 0.0; var why := ""; var had := false; var rose := -1e9; var fidget := INF; var moving := false; var from := 0; var more := 0.0
 
 var p := {}
 var sharks: Array = []
@@ -52,10 +55,13 @@ var beds: Array = []                     # the places to lie: [[Vector3, facing]
 var loop := PackedVector3Array()         # a ring of free water over the bed
 var _laid := 0                           # who lay down last lies on top
 var _rng := RandomNumberGenerator.new(); var _look := 0.0
+var _small := RandomNumberGenerator.new()      # the small things of the day have their own dice, so that the night stays as it was
+var _met := false
+var _newest := -1                        # the beds one has moved to last: whoever turns over next goes after it
 
 ## place: {way: [Vector3], holes: [Vector3], beds: [[Vector3, facing], ...], floor: Callable(x, z) -> y, flow, rooms}; who: [{name, length, who, temper}], one a bed
 func setup(place: Dictionary, who: Array, seed_: int, params := {}) -> void:
-	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; floor_y = place.floor; flow = float(place.get("flow", 1.0)); rooms = place.get("rooms", []); beds = [place.beds] + ([place.shade] if place.has("shade") else []); loop = PackedVector3Array(place.get("loop", []))
+	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; _small.seed = seed_ * 7 + 1; floor_y = place.floor; flow = float(place.get("flow", 1.0)); rooms = place.get("rooms", []); beds = [place.beds] + ([place.shade] if place.has("shade") else []); loop = PackedVector3Array(place.get("loop", []))
 	way = PackedVector3Array(place.way); var acc := 0.0
 	for i in way.size():
 		if i > 0: acc += way[i].distance_to(way[i - 1])
@@ -64,7 +70,7 @@ func setup(place: Dictionary, who: Array, seed_: int, params := {}) -> void:
 	for i in who.size():
 		var a := Shark.new(); var q: Dictionary = who[i]; a.name = q.get("name", "shark %d" % i); a.length = float(q.get("length", 2.5)); a.temper = Nature.Individual.temper(int(q.get("who", Nature.Individual.of(seed_, i))), q)
 		a.p = p.duplicate(); Nature.shape(a.p, a.temper); a.bed = place.beds[i][0]; a.face = place.beds[i][1]; a.body.half = 0.22; a.body.turn = 1.3; a.body.trail_len = a.length + 0.3; a.body.place(a.bed, a.face)
-		a.hunger = _rng.randf_range(0.36, 0.46); a.s = along(a.bed); bed_s = a.s if i == 0 else bed_s; a.order = i; _laid = i; a.stiff = _rng.randf_range(0.0, 0.4); sharks.append(a)
+		a.hunger = _rng.randf_range(0.36, 0.46); a.s = along(a.bed); bed_s = a.s if i == 0 else bed_s; a.order = i; _laid = i; a.stiff = _rng.randf_range(0.0, float(p.stiff_0)); a.fidget = _small.randf_range(4.0, float(p.fidget_s[1])); sharks.append(a)
 		if place.has("curl"): _curl(a, deg_to_rad(float(place.curl[i])))
 
 ## It lies bent: the way it came is a bow, turned by `by` from nose to tail.
@@ -104,12 +110,17 @@ func _choose(a) -> void:
 	for i in beds.size():
 		var v := -0.1 * i - (10.0 * float(lit.call(beds[i][k][0] + Vector3.UP * 0.15)) if lit.is_valid() else 0.0)
 		for b in sharks: if b != a and b.set_ == i and (in_bed(b) or b.state == SETTLE): v += 2.0
+		if a.moving and i != a.from: v += 5.0
+		elif i == _newest: v += 1.0
 		if v > bv: bv = v; best = i
 	a.set_ = best; a.bed = beds[best][k][0]; a.face = beds[best][k][1]
 func _runs_in(a) -> bool:
 	var to: Vector3 = (a.bed - a.body.pos) * Vector3(1, 0, 1); var far: float = to.dot(a.face); var aside: float = (to - a.face * far).length()
 	return far > a.length * 0.7 and far < a.length * 0.7 + 3.0 and aside < 0.3 + 0.35 * far and to.normalized().dot((a.body.fwd() * Vector3(1, 0, 1)).normalized()) > 0.5
-func _settle(a) -> void: _choose(a); _go(a, SETTLE); a.leg = 0; _say(a, "goes to lie down")
+func _settle(a) -> void:
+	_choose(a)
+	if a.moving and a.set_ != a.from: _newest = a.set_; _say(a, "moves house")
+	a.moving = false; _go(a, SETTLE); a.leg = 0; _say(a, "goes to lie down")
 ## How far its mouth is open, 0..1: once, as it wakes, or lying there when another one has stirred it
 func yawning(a) -> float: var q: float = t - a.yawn_at; return smoothstep(0.0, 0.9, q) * (1.0 - smoothstep(1.7, 2.5, q)) if q > 0.0 and q < 2.6 and a.state != FLEE else 0.0
 func _say(a, what: String) -> void: events.append([snappedf(t, 0.01), a.name, what])
@@ -187,6 +198,12 @@ func _think(a, dt: float, lux: float) -> void:
 
 ## By day it wakes for the sun on its face, for being left alone, or to turn over.
 func _doze(a, dt: float, close: bool, rest: float) -> void:
+	a.fidget -= dt
+	if a.fidget <= 0.0:
+		a.fidget = _small.randf_range(p.fidget_s[0], p.fidget_s[1]); a.twitch = maxf(a.twitch, _small.randf_range(0.5, 1.0))
+		if _small.randf() < 0.3 and (t - a.yawn_at > 60.0 or a.yawn_at > 1e8): a.yawn_at = t + _small.randf_range(0.2, 0.8); _say(a, "yawns in its sleep")
+	_met = _met or float(p.waits_m) <= 0.0 or a.body.pos.distance_to(her) < float(p.waits_m)
+	if not _met: return
 	var k: float = float(p.sooner) * 0.5 if close else 1.0; var sun: float = float(lit.call(a.body.pos + Vector3.UP * 0.12)) if lit.is_valid() else 0.0
 	a.glare = clampf(a.glare + dt / (float(p.sun_s) * rest) * (sun if sun > 0.0 else -0.3), 0.0, 1.0)
 	var mates := sharks.filter(func(b): return b != a and in_bed(b) and b.set_ == a.set_).size(); var gone := sharks.filter(func(b): return b.state in [SLEEP, SETTLE] and b.set_ != a.set_).size()
@@ -199,12 +216,16 @@ func _doze(a, dt: float, close: bool, rest: float) -> void:
 	else: return
 	_go(a, WAKE); _say(a, "stirs: " + a.why); a.yawn_at = t + 1.3 if a.why == "it turns over" or _rng.randf() < float(p.yawns) else 1e9
 
-func _rise(a) -> void: _go(a, ROUND); a.rose = t; a.u = _loop_at(a.body.pos); a.laps = 0.0; a.glare = 0.0; a.alone = 0.0; a.twitch = 0.0; _say(a, "rises"); _nudge(a, 1.0)
+func _rise(a) -> void:
+	a.more = float(_small.randi_range(1, 2)) if _small.randf() < float(p.more_laps) else 0.0; a.moving = a.why == "it turns over" and beds.size() > 1 and _small.randf() < float(p.moves) and range(beds.size()).any(func(i): return i != a.set_ and _dark(i))
+	a.from = a.set_; _go(a, ROUND); a.rose = t; a.u = _loop_at(a.body.pos); a.laps = 0.0; a.glare = 0.0; a.alone = 0.0; a.twitch = 0.0; _say(a, "rises"); _nudge(a, 1.0)
 ## One that rises or squeezes in is felt by those beside it: a twitch, sometimes a yawn, and they lie a little lighter
 func _nudge(a, k: float) -> void:
 	if not touch: return
 	for b in sharks: if b != a and b.state == SLEEP and b.set_ == a.set_: b.twitch = k; b.glare = minf(b.glare + 0.1 * k, 0.95); if _rng.randf() < 0.4: b.yawn_at = t + _rng.randf_range(1.0, 2.5)
-func _laps(a) -> float: return float(p.laps) * (0.35 + 0.8 * a.temper.lively)
+func _laps(a) -> float: return float(p.laps) * (0.35 + 0.8 * a.temper.lively) + a.more
+## No sun on any of these beds.
+func _dark(i: int) -> bool: return not lit.is_valid() or beds[i].all(func(b): return float(lit.call(b[0] + Vector3.UP * 0.15)) <= 0.0)
 func _loop_at(q: Vector3) -> float:
 	var best := INF; var r := 0.0
 	for i in loop.size(): var d := loop[i].distance_squared_to(q); if d < best: best = d; r = float(i)
