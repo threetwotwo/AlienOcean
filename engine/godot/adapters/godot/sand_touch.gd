@@ -7,7 +7,7 @@ class_name SandTouch
 extends RefCounted
 
 ## limb -> its points: [bone, toward bone, how far, radius m, how deep it sinks at rest m]. The first one finds the floor
-const HAND := [["hand", "middle_01", 0.62, 0.034, 0.020], ["hand", "pinky_01", 0.75, 0.026, 0.016], ["thumb_02", "thumb_03", 1.4, 0.012, 0.018], ["index_02", "index_03", 0.0, 0.011, 0.022], ["index_02", "index_03", 0.95, 0.011, 0.022], ["index_02", "index_03", 1.9, 0.011, 0.018], ["middle_02", "middle_03", 0.0, 0.011, 0.022], ["middle_02", "middle_03", 0.95, 0.011, 0.022], ["middle_02", "middle_03", 1.9, 0.011, 0.018],
+const HAND := [["hand", "middle_01", 0.62, 0.034, 0.020], ["hand", "pinky_01", 0.75, 0.026, 0.016], ["thumb_02", "thumb_03", 0.3, 0.013, 0.018], ["thumb_02", "thumb_03", 1.5, 0.012, 0.018], ["index_02", "index_03", 0.0, 0.011, 0.022], ["index_02", "index_03", 0.95, 0.011, 0.022], ["index_02", "index_03", 1.9, 0.011, 0.018], ["middle_02", "middle_03", 0.0, 0.011, 0.022], ["middle_02", "middle_03", 0.95, 0.011, 0.022], ["middle_02", "middle_03", 1.9, 0.011, 0.018],
 	["ring_02", "ring_03", 0.0, 0.011, 0.022], ["ring_02", "ring_03", 0.95, 0.011, 0.022], ["ring_02", "ring_03", 1.9, 0.011, 0.018], ["pinky_02", "pinky_03", 0.3, 0.010, 0.022], ["pinky_02", "pinky_03", 1.7, 0.010, 0.018]]
 const FOOT := [["foot", "ball", 0.0, 0.055, 0.012], ["foot", "ball", 0.55, 0.045, 0.012], ["foot", "ball", 1.15, 0.042, 0.012]]
 const SHIN := [["calf", "foot", 0.0, 0.080, 0.018], ["calf", "foot", 0.45, 0.070, 0.012]]
@@ -32,7 +32,7 @@ func girl(rig: ActorRig, dt: float, t: float) -> void:
 	if "pack" in g and g.pack != null and g.pack.jet > 0.15: _jets(g.pack.nozzles(), g.pack.jet, dt)
 
 func _limb(limb: String, points: Array, g, xf: Transform3D, s: String, dt: float, t: float) -> void:
-	var hand := points == HAND; var flat := false; var f := []; var most := 0.0; var where := Vector3.ZERO
+	var hand := points == HAND; var flat := false; var f := []; var most := 0.0; var where := Vector3.ZERO; var last := []
 	for i in points.size():
 		var q: Array = points[i]; var a: Vector3 = (xf * g._pose(q[0] + s)).origin; var p := a.lerp((xf * g._pose(q[1] + s)).origin, q[2])
 		if i == 0:
@@ -49,6 +49,11 @@ func _limb(limb: String, points: Array, g, xf: Transform3D, s: String, dt: float
 			if i > 1: reach = 0.034 if flat else 0.005; sink = q[4] if flat else 0.004      # only its tips graze the sand
 			elif not flat: _let(who); continue
 		var k := smoothstep(reach, 0.0, gap); most = maxf(most, k if flat or not hand else k * 0.15)
+		if hand and i > 1:      # its fingers are pressed as they are, long and round, from joint to joint
+			var here := _grip(who, p) if flat and gap < sink * k else p; var now := [q[0].left(5), here, (here.y - sink * k if gap < sink * k else maxf(p.y, y + q[3])) - y, y]
+			if not last.is_empty() and last[0] == now[0]: marks.bar(who, Vector3(last[1].x, 0, last[1].z), Vector3(here.x, 0, here.z), q[3], last[2], now[2], y)
+			if gap >= sink * k: _held.erase(who)
+			last = now; continue
 		if gap >= sink * k: _let(who); continue
 		marks.press(who, _grip(who, p) if flat or not hand else p, q[3], sink * k, y)
 	where.y = f[0]; _puff(limb, where, most, 1.0 if limb.begins_with("hand") else 1.5, dt, t)
@@ -76,7 +81,7 @@ func _puff(limb: String, p: Vector3, k: float, big: float, dt: float, t: float) 
 	if go >= 1.0: go -= 1.0; _grains(p + Vector3(_rng.randfn(), 0, _rng.randfn()) * 0.02, v * 0.3 + Vector3(0, _rng.randf_range(0.03, 0.12), 0), 0.055 * big, 0.85, t)
 	_dust[limb] = go
 
-func _grains(p: Vector3, v: Vector3, r: float, thick: float, t: float) -> void: bubbles.froth(p + Vector3(0, 0.02, 0), v, r * _rng.randf_range(0.8, 1.3), thick, _rng.randf_range(1.4, 2.8), t, "stir", 0.5, 3.5)
+func _grains(p: Vector3, v: Vector3, r: float, thick: float, t: float) -> void: bubbles.froth(p + Vector3(0, 0.045, 0), v, r * _rng.randf_range(0.8, 1.3), thick, _rng.randf_range(1.4, 2.8), t, "stir", 0.5, 3.5)
 
 ## the water of a jet digs where it strikes: ten small blows a second (the puff over it is the bubbles' own, _stir)
 func _jets(nz: Array, push: float, dt: float) -> void:

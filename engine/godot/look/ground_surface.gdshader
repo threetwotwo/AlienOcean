@@ -135,7 +135,7 @@ void vertex() {
 	float sm_up = (0.0004 + 0.0014 * length(sm_to)) * mix(1.5, 1.0, clamp(sm_low / 0.004, 0.0, 1.0));
 	// and where nothing is turned the piece dives under the floor again: no border, no two sands at one depth
 	float sm_is = 0.0; for (int i = 0; i < 9; i++) { vec4 q = textureLod(sm_marks, v_sm.xy + vec2(float(i % 3 - 1), float(i / 3 - 1)) * 12.0 / SM_ATLAS, 0.0); sm_is = max(sm_is, max(abs(q.r), abs(q.a))); }
-	sm_up = mix(-0.0025, sm_up, smoothstep(0.02, 0.6, sm_is * v_sm.z));      // (gently: the light in the corners is read from this depth)
+	sm_up = mix(-0.0025, sm_up, smoothstep(0.004, 0.05, sm_is * v_sm.z));      // (gently: the light in the corners is read from this depth)
 	if (sm_high > 0.02) sm_to *= max(sm_high - sm_up, 0.01) / (sm_high + sm_low);
 	vec4 sm_p = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(wpos, 1.0)), sm_d = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(sm_eye + sm_to, 1.0));
 	sm_p.z = sm_r.w > 0.5 ? sm_d.z / sm_d.w * sm_p.w : -sm_p.w; POSITION = sm_p;      // (rock or nothing under it: left out)
@@ -144,7 +144,8 @@ void vertex() {
 void fragment() {
 	vec3 P = vec3(wpos.x, -wpos.z, wpos.y);
 #ifdef SAND_MARKS
-	vec4 sm = texture(sm_marks, v_sm.xy); vec2 sm_px = vec2(SM_SOFT, 0.0), sm_t = 1.0 / SM_ATLAS; float sm_k = v_sm.z;
+	vec4 sm = texture(sm_marks, v_sm.xy); if (max(abs(sm.r), abs(sm.a)) * v_sm.z < 0.10 && sm.g * v_sm.z < 0.02) discard;      // where nothing is turned the floor itself is seen; the piece ends a hair over it, for where the two crossed a thin dark line lay round every mark
+	 vec2 sm_px = vec2(SM_SOFT, 0.0), sm_t = 1.0 / SM_ATLAS; float sm_k = v_sm.z;
 	vec2 sm_g = vec2(texture(sm_marks, v_sm.xy + sm_px.xy * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.xy * sm_t).r, texture(sm_marks, v_sm.xy + sm_px.yx * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.yx * sm_t).r) * (sm_k * SM_RELIEF * 0.001 / (2.0 * SM_SOFT * SM_CELL));
 	wnorm = normalize(vec3(v_sm_n.x / max(v_sm_n.y, 0.2) - sm_g.x, 1.0, v_sm_n.z / max(v_sm_n.y, 0.2) - sm_g.y));
 	float sm_turned = clamp(smoothstep(0.6, 3.0, abs(sm.r)) + sm.g, 0.0, 1.0) * sm_k, sm_deep = (1.0 - exp(-max(sm.a - sm.r, 0.0) / 6.0)) * sm_k;

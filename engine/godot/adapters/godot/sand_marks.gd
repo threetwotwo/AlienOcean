@@ -113,14 +113,25 @@ func _seat() -> void:
 		while left > 0 and not tl.seat.is_empty():
 			var i: Vector2i = tl.seat[-1]; tl.seat.pop_back()
 			if tl.done.has(i): continue
-			tl.done[i] = true; left -= 1; var o := Vector2i(tl.slot % COLS, tl.slot / COLS) * REST + i; var w: Vector2 = tl.at + Vector2(i) * REST_M
+			left -= 1; var o := Vector2i(tl.slot % COLS, tl.slot / COLS) * REST + i; var w: Vector2 = tl.at + Vector2(i) * REST_M
 			var f := floor_at(w.x, w.y, tl.y + 0.35)
+			tl.done[i] = NAN if f.is_empty() else f[0]
 			if f.is_empty(): _rest.set_pixelv(o, Color(tl.y, 0, 0, 0))
 			else: _rest.set_pixelv(o, Color(f[0], f[1].x, f[1].z, 1.0)); _paint.set_pixelv(o, f[2])
 			_rest_new = true
-		if tl.seat.is_empty() and not tl.wait.is_empty(): for b in tl.wait: tl.blocks[b] = true
+		if tl.seat.is_empty() and not tl.wait.is_empty(): _ridges(tl); for b in tl.wait: tl.blocks[b] = true
 		if tl.seat.is_empty() and not tl.wait.is_empty(): tl.wait.clear(); _laid = false
 	if _rest_new: _rest_new = false; _rest_tex.update(_rest); _paint_tex.update(_paint)
+
+## Where the floor's own triangles meet in a ridge or a dip, a straight line between two looks runs under it or over it, and the piece would show there as a thin line along each such edge. So it is raised or let down by what it lacks
+func _ridges(tl: Dictionary) -> void:
+	var base := Vector2i(tl.slot % COLS, tl.slot / COLS) * REST
+	for i: Vector2i in tl.done:
+		var h: float = tl.done[i]; if is_nan(h): continue
+		var up := 0.0
+		for e: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]: up += h - 0.5 * (tl.done.get(i + e, h) + tl.done.get(i - e, h)) if tl.done.has(i + e) and tl.done.has(i - e) else 0.0
+		if absf(up) > 0.00005 and not is_nan(up): var c := _rest.get_pixelv(base + i); c.r = h + clampf(up, -0.004, 0.004); _rest.set_pixelv(base + i, c)
+	_rest_new = true
 
 ## The floor under a hand that comes near is looked up before it lands
 func near(p: Vector3, y: float, r := 0.0) -> void: _open(Vector2(p.x, p.z), r + REACH, y)
@@ -157,7 +168,7 @@ func _stamp(who, p: Vector2, r: float, y: float, a: Vector4, b: Vector4, c: Vect
 	touches += 1
 	for tl in _open(p, r, y):
 		var o: Vector2 = tl.at; var q := [Vector4(a.x - o.x, a.y - o.y, a.z - o.x, a.w - o.y), b, c]; var had = tl.stamps.get(who) if who != null else null
-		if had != null: q[0].x = had[0].x; q[0].y = had[0].y; q[1].y = maxf(b.y, had[1].y); q[2].x += had[2].x
+		if had != null and c.w < 0.5: q[0].x = had[0].x; q[0].y = had[0].y; q[1].y = maxf(b.y, had[1].y); q[2].x += had[2].x
 		elif tl.stamps.size() >= MOST: continue
 		var spot := Rect2(p - o, Vector2.ZERO).grow(r + SPREAD_M); tl.box = spot if tl.box.size.x == 0.0 else tl.box.merge(spot)
 		tl.stamps[who if who != null else touches] = q; tl.seen = _t; tl.touched = true; tl.going = 0.0
@@ -174,6 +185,13 @@ func press(who, p: Vector3, r: float, sink: float, floor_y: float) -> void:
 	touching[who] = {"p": p, "mid": mid}
 	var still := l < 1e-4 and absf(mid - was.mid) < 1e-5      # it lies still, and so does the sand once it has settled
 	_stamp(who, (a + b) * 0.5, l * 0.5 + half + 0.03, floor_y, Vector4(a.x, a.y, b.x, b.y), Vector4(r, (minf(was.mid, r) if l > 1e-4 else mid) * 1000.0, mid * 1000.0, 0.0), Vector4.ZERO, not still)
+
+## ... and a finger, round and long, from a to b, its middle so many m over the floor at each end
+func bar(who, a: Vector3, b: Vector3, r: float, mid_a: float, mid_b: float, floor_y: float) -> void:
+	if minf(mid_a, mid_b) >= r: lift(who); return
+	mid_a = maxf(mid_a, r * 0.15); mid_b = maxf(mid_b, r * 0.15); var was: Dictionary = touching.get(who, {}); var still: bool = was.has("b") and was.p.distance_to(a) + was.b.distance_to(b) < 2e-4 and absf(was.mid - mid_a) + absf(was.mid_b - mid_b) < 2e-5
+	touching[who] = {"p": a, "b": b, "mid": mid_a, "mid_b": mid_b}
+	_stamp(who, Vector2(a.x + b.x, a.z + b.z) * 0.5, Vector2(a.x - b.x, a.z - b.z).length() * 0.5 + r + 0.03, floor_y, Vector4(a.x, a.z, b.x, b.z), Vector4(r, mid_a * 1000.0, mid_b * 1000.0, 0.0), Vector4(0, 0, 0, 1), not still)
 
 func lift(who) -> void:
 	if not touching.has(who): return
