@@ -145,13 +145,16 @@ def grow(B):
     V = _ease(form, mesh, V, held - set(lid), set(lid), [(h['foot'], h['rows']) for h in B.horns if h['laid']]); B.V, B.VN = V, vnormals(V, mesh.faces)
 
 
+STRIP_GAP = 0.03     # NUM: between two horns' strips (share of the map): the close-up level's faces at a foot reach over their strip's end by up to a face (0.007), and at 0.012 a cowfish's hind horns wore a thread of the front ones' white round their feet
+
+
 def strips(B, box):
     """the horns' own place in the UV map: each laid open along its length in a strip, side by side in box = {side: (u0, v0, u1, v1)}. Returns {face: (corners, 2)}."""
     mesh, V = B.mesh, B.V; at = {frozenset(f): k for k, f in enumerate(mesh.faces) if mesh.ftag[k] == 'horn'}; out = {}
     for sg, (u0, v0, u1, v1) in box.items():
         H = [h for h in B.horns if h['laid'] and h['side'] == sg]
         if not H: continue
-        gap = 0.012; w = (u1 - u0 - gap * (len(H) - 1)) / len(H)
+        gap = STRIP_GAP; w = (u1 - u0 - gap * (len(H) - 1)) / len(H)
         for i, h in enumerate(H):
             R = [h['foot']] + h['rows']; M = len(R[0]); c = np.array([V[r].mean(0) for r in R] + [V[h['tip']]]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; L = np.maximum.accumulate(L + 1e-4 * np.arange(len(L))); x = u0 + i * (w + gap) + w * L / L[-1]
             uv = lambda k, j: (x[k], v0 + (v1 - v0) * j / M)
