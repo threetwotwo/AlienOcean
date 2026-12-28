@@ -74,6 +74,9 @@ void vertex() {
 	vec2 st;
 	wi = sea_vertex_world(lp, cam, water_y, nq, st);
 	still = st;
+	vec2 gi, odd; float dl, m; sea_grid(lp, nq, gi, odd, dl, m); float heap = sea_foam_heap(st, length(st - cam.xy), dl * (1.0 + m));      // (it goes over from ring to ring as the waves do)
+	if (m > 0.0 && odd.x + odd.y > 0.5) { float hc = 0.0; for (int k = 0; k < 4; k++) { vec2 q = st + (vec2(float(k & 1), float(k >> 1)) * 2.0 - 1.0) * odd * dl; hc += 0.25 * sea_foam_heap(q, length(q - cam.xy), dl * (1.0 + m)); } heap = mix(heap, hc, m); }
+	wi.z += heap;
 	VERTEX = sea_gdt(wi);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
@@ -228,6 +231,13 @@ void fragment() {
 		float lobe = 0.25 * exp(-dot(ds, ds) / (2.0 * s2)) / (6.2832 * s2);   // GLOW_LOBE
 		glow = sea_crest_glow * water_sun_lux * 0.9 * exp(-c * th) * (beta * th + lobe) * gl * (1.0 - R) * (1.0 - fo.foam);
 	}
+	// 0.14.0 (28 Dec, the storm; NOAA's photograph of a ship in a gale): under a closed sky there is no beam, and still a high crest is paler and greener than the water below it: daylight comes in at its back and its
+	// top, and the air beaten into it sends it on to the eye. As the sun's glow above, with the sky's light, over the waves of 5 to 50 m, and only where the wind is strong enough to beat air in
+	float gale = clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0);
+	if (gale > 0.0) {
+		float up_ = smoothstep(-0.35, 1.0, crest / (2.2 * max(sea_crest_sd, 0.005))), vh = max(length(V.xy), 1e-3), turned = clamp(0.35 + 2.2 * dot(N.xy, V.xy) / vh, 0.0, 1.0);
+		glow += gale * sea_crest_glow * sf_daylight() * (0.030 + 0.22 * up_ * up_ * turned) / PI * exp(-water_a * mix(9.0, 2.5, up_)) * vec3(0.95, 1.05, 0.88) * (1.0 - R) * (1.0 - fo.foam);
+	}
 	// the foam lies opaque over the water (the mirror and the view through both give way to it); the bubble cloud
 	// under and behind a whitecap adds its turquoise to the water
 	// the mirror and the sun's glint (sea speed thread, 6 Dec: worked out here, after the march, the floor and the water's own
@@ -235,6 +245,7 @@ void fragment() {
 	vec3 Rd0 = reflect(-V, N);                            // the mirror ray of the drawn facet (the sun's glint)
 	vec3 Rd = normalize(Rd0 + vec3(0.0, 0.0, sea_horizon_lift * 1.414 * sv));   // the mean mirrored ray from higher sky (1.414: as before the per-axis sigma; art lever)
 	vec3 refl = (sea_prof & 256) == 0 ? sky_dome_nits(sea_gdt(Rd)) : vec3(water_sky_nits);   // profiling 256: no sky dome
+	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
 	// the sun's glint
 	float ang = sqrt(max(2.0 * (1.0 - dot(Rd0, Ls)), 0.0));
 	float sigs = 0.25 * pow(0.0046514 * sun_size, 2.0);
@@ -299,7 +310,9 @@ void fragment() {
 	// 0.8.1: art direction: the last half degree of sea under the horizon melts into the sky's horizon (look/sky does the
 	// same past the far plane). Physically the far sea sits a little darker than the haze above it, and beyond the reef
 	// the deep's own blue made that a thin dark band a few pixels high, which read as a seam (Gary 28 Nov playtest)
-	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012, V.z));
+	// 0.14.0: "far" is told by the level sea there, not by this wave: a crest that stands up against the sky is near, and it was painted over with the sky (a ship behind it hung in the air). On a level sea the same as before
+	vec2 hv = wi.xy - cam.xy; float stands = wi.z - water_y + dot(hv, hv) / (2.0 * SEA_CURVE_M) * sea_bends(cam.z - water_y);
+	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012, max(V.z + max(stands, 0.0) / max(length(cam - wi), 1.0), 0.004 * sea_wind.z * sea_wind.z / max(length(cam - wi), 1.0))));      // (an eye in a trough is under the level: the waves round it are not far off for that. The last term: a third of the waves' height in this wind, .02 m on the lagoon, 3.7 in a storm)
 	if (melt > 0.0) ALBEDO = mix(ALBEDO, sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015)))) * water_exposure, melt);
 	ALBEDO = hot_probe_paint(ALBEDO, vec3(0.0, 1.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	}   // profiling: flat

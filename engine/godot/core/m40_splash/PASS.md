@@ -50,8 +50,17 @@ ship is one more body of the same splash system, on a pool four times as large (
 - ST3 its bow throws water higher than its deck stands (7 m) at least once in 20 s, never higher than 30 m.
 - ST4 no row is given away while its water is still in the air (256 rows; the ship used 200 a second at first, now a large body leaves them farther apart).
 - ST5 cost: the storm's own (waves, foam, spray, ship) at most 1.5 ms a picture more than today's storm on the Mac; the splash part .5 ms as SP10. Not measured yet.
-- ST6 the sea stands as walls, not hills: from crest to crest 170 to 260 m at a height of 11.6 m (`SeaSpectrum.young_storm`); the grown sea of the Beaufort table has 350 m, and seen from the water it was a plain (critique, 36 of 100: "cotton pads", "flat sea", "paint chips", "no wind").
+- ST6 the sea stands as walls, not hills: from crest to crest 170 to 260 m at a height of 11.6 to 12 m (`SeaSpectrum.young_storm`), never steeper than 1 in 15; the grown sea of the Beaufort table has 350 m, and seen from the water it was a plain (critique, 36 of 100: "cotton pads", "flat sea", "paint chips", "no wind").
 - ST7 the wind is seen in everything: a torn crest is a flag, thick at the crest and thin downwind (`look/sea_spray.gdshader` 0.5.0), old foam lies in streaks at least eight times as long as wide, white water is brighter than the sky behind it.
+
+From the photographs (plans/bubbles_dec27/storm/REAL_STORM.md; Gary, 28 Dec 2026: "Can the horizontal sprays be better? Use real life references for all effects", "10/10 sea foam too. For wakes or floating things"):
+- ST8 foam is thread and lace on dark water, no sheet: on the near sea (the lower third of a picture from 8 m over the water) 4 to 20 % of the pixels are brighter than half way from water to foam. The Weather Service's force 9 has 8 %, NOAA's
+  ship in a gale 19 %; the sea before this had 22 to 49 %.
+- ST9 a sea breaks as much as was measured, whatever its shape: 1.5 to 5 % of it at a time, .45 to .6 of the foam map at force 11 (before: 8 % and .81, `SeaSpectrum._steeper`).
+- ST10 spray leaves the lip that falls over, flies level out over the trough at the height of that crest and is gone in 4 s; at most a third of any crest line smokes; none keeps its height over the water under it (that was a carpet).
+- ST11 no crest in front of a ship is painted over with sky or haze: a thing behind a wave has a wave before it, never air.
+- ST12 behind a ship lie three lanes: the boil from her screws and, clear water between, the two lanes of her bow wave, all three opening into cells and threads.
+- ST13 round whatever floats in a moving sea lies a thread of foam that drifts off in rafts; in still water there is none.
 What Gary would notice first here: spray that hangs like cotton or stands in balls; foam in flat patches of one grey, with cut edges; foam that has nothing to do with where a wave broke; a ship that slides instead of riding; a bow that goes through
 a wave and throws nothing; spray that flies against the wind; everything one grey, so that ship, sea and sky run together; waves that all look alike; drops as large as footballs beside the hull.
 
@@ -81,3 +90,10 @@ a wave and throws nothing; spray that flies against the wind; everything one gre
 | white tufts that hang alone in the air and shrink to nothing (critique of the first glassy film, 46 of 100) | a lump thrown white stayed white for its whole flight, and slow lumps flew two thirds as fast as the fastest | white water that tears is strings and drops too (one shader, white over clear), it comes apart from a fifth of a second on; what is white leaves at half the speed of what leads, so it stays low |
 | drops like ringed bubbles, a dark bar across them; a curtain of equal white dashes over her head; pale cards before the lens | the sea in the lens of a drop had a hard edge; every row that ran off her gave 24 drops all round; near drops were drawn sharp | a soft turn from sky to sea, one hard spark on the sun's side (from afar one drop in ten); `SplashFlight.runs`: 11 drops in three strings; a drop wider than a hundredth of the picture fades |
 | a plate of foam with one outline for seconds | thick foam wore away slower than thin, and its thickness hardly varied | both wear at nearly the same rate; the patchiness is half as strong again, so it opens into lace |
+| the storm (28 Dec, critique of the stills 49 of 100): the ship's water a woolly mat with a strip of dark hull under it | every puff as thick as the next, all strands, at any height and age | three of a row's eight puffs stay low and dense at the waterline, the rest thin with height, with width (it is the same water) and with age, at last to mist |
+| crest spray like searchlights, or smudges behind the crest | a card laid along the wind alone; its middle on the lip | the card is the outline of a flat cloud, its windward end on the lip and thickest there |
+| a storm that reads as low swell | the eye stood 8 m over the water, higher than most crests | the eye rides the wave it is on, 3 m over it (CAM=trough) |
+| storm foam in pads and pepper | fresh foam was a smooth heap; cells of two pixels were drawn one by one | the wind combs it into streaks; from two pixels down a cell is its mean |
+| a wake of three carpets that begin away from the ship | foam laid only from half her length aft, no air under it | the curl at her stem, faint foam along her side, then the two arms; milky water under all of it |
+| tufts beside the buoy | what drifted off was as thick as what had just been made | thinner the farther it has gone |
+| a gap between the buoy and its part under water, a thin red line below | what is under water is drawn for a LEVEL sea (port_view, sea_seen); in a trough the part between the waves and the level is bent too | open: the water thread's (film light, 4ynp) |

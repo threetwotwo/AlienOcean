@@ -1,4 +1,4 @@
-// Sea foam look 0.5.0 (0.5.0, 28 Dec 2026: a storm's foam torn into strings down the wind, thin where it is old, thick where it has just broken; 0.4.0: the tank's fine lace and streaks back, the small waves' squeeze read at the pixel's mip; 0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
+// Sea foam look 0.6.0 (0.6.0, 28 Dec 2026: a storm's foam is lace in chains, look/sea_foam_lace; 0.4.0: the tank's fine lace and streaks back, the small waves' squeeze read at the pixel's mip; 0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
 // Unreal open-water tank (openocean_tank v374, the assembled SEA_N_HLSL foam path and SEA_SHADE_HLSL's foam terms).
 // The foam MAP is adapters/godot/fft_sea.gd's (look/sea_foam.glsl, the tank's FOAM_HLSL); this file only draws it.
 //
@@ -120,6 +120,7 @@ float sf_hole(vec2 p, float rlo, float rhi) {   // v6: distance to the nearest h
 	return min(m, 2.0);
 }
 
+#include "res://look/sea_foam_lace.gdshaderinc"
 // Xl = the pixel's island still-water point, P = its island world point, cam = island camera, nq = the mesh's quads
 // per ring, clock = seconds (TIME)
 // jc0, jc1, jl: cascades 0-1's squeeze sums from sea_slope_j where it read them at mip 0 (jl = 1), the same reads this
@@ -253,6 +254,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 		fresh = max(fresh, roll);
 		foam = max(foam, roll);
 	}
+	float raw = foam;      // what the map and the crests carry, before it is drawn
 	// ragged edges and streaks along the wind
 	float rag = 0.5, streak = 0.5;
 	if (foam > 0.001) {
@@ -361,6 +363,12 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 		foam = mix(foam, lit, mix(max(wl, 0.85 * wl2), wl, SF_SOFT)); foam = max(foam, 0.34 * film * (0.55 + 0.9 * sf_vn(xw / vec2(2.6, 0.7) + 1.7 * rag, 33u)));
 	}
 	if (storm > 0.0 && foam > 0.001) o.thick = mix(0.5, clamp(0.5 + 0.62 * sf_vs(xw / vec2(3.4, 1.5) + 2.0 * rag, 31u) * (1.0 - smoothstep(0.4, 1.6, fp / 1.5)) + 0.42 * sf_vs(xw / vec2(0.9, 0.5) + 3.0 * streak, 32u) * (1.0 - smoothstep(0.4, 1.6, fp / 0.5)) + 0.40 * sf_vs(xw / vec2(0.42, 0.10) + 2.0 * rag, 34u) * (1.0 - smoothstep(0.4, 1.6, fp / 0.10)), 0.0, 1.0), storm);
+	float laced = clamp((U - 4.0) / 3.0, 0.0, 1.0), blown = clamp((U - 6.0) / 12.0, 0.0, 1.0);
+	if (laced > 0.0 && raw > 0.001) {      // 0.6.0: foam is lace, look/sea_foam_lace, and the harder it blows the more it lies in chains (it was chips, and in a storm soft sheets and streaks)
+		vec2 xl = vec2(dot(Xl, wd) - lace_off, dot(Xl, wp)); float cm = clamp(1.10 * pow(fcov, 1.15) * (1.0 - 0.30 * fcov) + mix(0.3, 0.5, blown) * fresh, 0.0, 1.2); cm *= mix(1.0, 0.50 + 0.85 * mix(sf_vn(xl / vec2(6.5, 1.3), 81u), sf_vn(xl / vec2(2.2, 0.5) + 4.0, 82u), 0.4), blown);      // (a gale combs it into streaks: a smooth heap was a pad of cotton)
+		 cm *= mix(1.0, smoothstep(0.12, 0.60, cm), clamp(2.5 * fr_cs, 0.0, 1.0));      // (what has just broken has a ragged edge, no net round it: a net takes time)
+		vec2 lc = foam_lace(xl, cm, fp, mix(0.6, 1.0, blown), mix(1.3, 2.6, blown), blown); foam = mix(foam, lc.x, laced); o.thick = mix(o.thick, lc.y, laced);
+	}
 	o.foam = foam;
 	o.fresh = fresh;
 	o.aged = aged;
@@ -370,6 +378,13 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	return o;
 }
 
+// 0.6.0: a crest that falls over is a heap of white water a foot or two high, not a painted patch: how much higher the sea stands there, m (still: the still-water point, away: m from the eye, grid: how wide the sea's squares are here). None by the lens, whose height others work out too
+float sea_foam_heap(vec2 still_, float away, float grid) {
+	float gale = clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0); if (gale <= 0.0 || sea_foam_on < 0.5 || sea_foam_org.w < 0.5) return 0.0;
+	vec2 fu = (still_ - sea_foam_org.xy) / sea_foam_org.z + 0.5; if (min(min(fu.x, fu.y), min(1.0 - fu.x, 1.0 - fu.y)) < 0.02) return 0.0;
+	float f = 0.0; for (int k = 0; k < 4; k++) f += 0.25 * sf_flare(textureLod(sea_foam, fu + (vec2(float(k & 1), float(k >> 1)) - 0.5) * 1.1 / sea_foam_org.z, 0.0).b);
+	return gale * f * (0.25 + mix(0.33, abs(sf_vs(still_ / 2.7, 71u)), 1.0 - smoothstep(0.7, 1.8, grid)) + 0.6 * mix(0.33, abs(sf_vs(still_ / 1.1, 72u)), 1.0 - smoothstep(0.3, 0.8, grid))) * 0.75 * smoothstep(6.0, 20.0, away);
+}
 // v24: the drawn foam, lace and all, is a 2 cm layer; its gradient on the still sea tilts the normal (island, z up)
 vec3 sea_foam_bump(vec3 N, float foam, vec2 Xl) {
 	float fh = 0.02 * foam;
@@ -400,7 +415,7 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 	if (f.foam <= 0.0) return vec3(0.0);
 	vec3 wc = water_b / max(water_a + water_b, vec3(1e-6));
 	// 0.5.0 (28 Dec 2026, the storm: flat grey patches of one tone). Old foam is thin and lets the dark water through, what has just broken is thick and white, and both lie in hills: so the crests lead and the rest steps back
-	vec3 alb = vec3(f.foam * mix(mix(0.55, 0.36, f.storm), mix(0.92, 1.0, f.storm), f.young) * mix(1.0, mix(0.62, 1.22, f.thick), f.storm));
+	vec3 alb = vec3(f.foam * mix(mix(0.55, 0.36, f.storm), mix(0.92, 1.0, f.storm), f.young) * mix(clamp((sea_wind.z - 4.0) / 3.0, 0.0, 1.0) > 0.0 ? mix(0.72, 1.16, f.thick) : 1.0, mix(mix(0.50, 0.30, f.young), 1.24, f.thick), f.storm));
 	alb *= mix(vec3(1.0), wc / max(max(wc.r, wc.g), max(wc.b, 1e-6)), 0.2 * (1.0 - f.young));   // v21
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	// 0.5.0: under a real closed sky most light comes from straight overhead, three times what the horizon sends (CIE overcast), so white water stands out against the sky behind it. The storm sky is painted dark overhead

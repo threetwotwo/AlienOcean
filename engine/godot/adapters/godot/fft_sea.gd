@@ -313,7 +313,7 @@ func height_at(gx: float, gz: float) -> float:
 
 func _run(t: float) -> void:
 	var v := PackedFloat32Array()
-	for x in _spec + [patch, ring_hi, Vector4(t, SeaSpectrum.T_REPEAT, 0.0, 1.0 if self_test else 0.0)]:
+	for x in _spec + [patch, ring_hi, Vector4(t, SeaSpectrum.T_REPEAT, float(params.get("heap", 1.0)) - 1.0, 1.0 if self_test else 0.0)]:
 		v.append_array([x.x, x.y, x.z, x.w])
 	rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
 	var g := NS / 16
