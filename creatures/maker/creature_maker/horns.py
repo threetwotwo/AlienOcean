@@ -11,9 +11,7 @@ from scipy.interpolate import CubicSpline
 
 FOOT = 0.9          # DEFAULT: the foot's flare, share of the horn's half thickness at its root (living cowfish: the brow draws out into the horn over about its own thickness)
 EYE_NEAR, EYE_FAR, EYE_FOOT, EYE_CLEAR = 1.1, 2.0, 0.5, 1.15      # DEFAULT: beside an eye a horn's foot flares less: from EYE_FAR to EYE_NEAR eye radii round the eye's axis its flare falls to the share EYE_FOOT, and nothing of the horn stands within EYE_CLEAR (living cowfish head-on)
-EVEN = (0.0005, 0.005)      # DEFAULT (SL): the body's distance is evened from this far off the skin, whole from the second on and over that width
-EVEN_MOST = 0.5         # DEFAULT: ... and by no more than this share of itself, so that open water stays open (a jump of .3 SL before a cowfish's brow made two thin blades there)
-AROUND = np.array([(i, j, k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)], float); AROUND /= np.maximum(np.linalg.norm(AROUND, axis=1, keepdims=True), 1)
+RELIEF = (0.003, 0.006)      # DEFAULT (SL): what lies over the bare body (plates' steps, lips) counts whole this near its skin and not at all from the second on
 STEPS = 40          # DEFAULT: pieces the line is cut into
 
 
@@ -71,18 +69,16 @@ def beside(Q, eye, share):
 def join(d, Q, horns, smin, eyes=(), body=None):
     """the body's distance d at the points Q with the horns grown into it. eyes: (middle, aim, radius) of each: a horn's foot gives way to an eye it stands at (a cowfish's brow lies round the eye's upper
     edge, it does not grow over the ball). Its flare does, not the horn: cut off by a round wall it left a cave between brow and eye.
-    body: the bare body's distance. It is taken along rays in each section, and off the skin it can jump from one ray to the next (before a blunt face by .5 % SL, a nick in the flare): there its mean
-    over EVEN is taken; at the skin itself it stays."""
-    for h in horns:
-        hd = h.sd(Q); m = np.nonzero(np.isfinite(hd))[0]
+    body: points -> (the bare body's field, its true distance). The field d is right at the skin and jumps from ray to ray off it; a foot this wide takes hold of the body from as far off as it is wide, and
+    over a cowfish's eye it caught on those jumps: a torn flap of skin between eye and brow. So the foot is grown on the true distance, with what lies over the bare body carried along near its skin."""
+    D = [h.sd(Q) for h in horns]; d = d.copy(); q = np.flatnonzero(np.isfinite(np.min(D, 0))) if body and len(D) else ()
+    if len(q): b, e = body(Q[q]); f = np.clip((np.abs(e) - RELIEF[0]) / (RELIEF[1] - RELIEF[0]), 0, 1); f = 1 - f * f * (3 - 2 * f); d[q] = np.where(e > 0, e + (d[q] - b) * f, d[q])
+    for h, hd in zip(horns, D):
+        m = np.nonzero(np.isfinite(hd))[0]
         if not len(m): continue
         a, k = hd[m], np.full(len(m), h.blend)
         for eye in eyes:
             f = np.clip(beside(Q[m], eye, EYE_NEAR) / (EYE_FAR - EYE_NEAR), 0, 1); k = np.minimum(k, h.blend * (EYE_FOOT + (1 - EYE_FOOT) * f * f * (3 - 2 * f)))
             a = -smin(-a, beside(Q[m], eye, EYE_CLEAR) * eye[2], EYE_FOOT * h.blend)
-        d = d.copy(); q = np.flatnonzero((a < d[m] + k) & (d[m] < a + k) & (d[m] > EVEN[0])) if body else ()
-        if len(q):
-            P = Q[m[q]]; e = d[m[q]]; f = np.clip((e - EVEN[0]) / (EVEN[1] - EVEN[0]), 0, 1); by = body((P[:, None] + EVEN[1] * AROUND).reshape(-1, 3)).reshape(len(q), -1).mean(1) - body(P)
-            d[m[q]] = e + f * f * (3 - 2 * f) * np.clip(by, -EVEN_MOST * e, EVEN_MOST * e)
         d[m] = smin(d[m], a, k)
     return d
