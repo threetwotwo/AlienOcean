@@ -79,3 +79,9 @@ def test_a_broad_ray_is_a_pale_wedge(tmp_path):
     a, b, c = look((0.35, 0.6, 0.97), split=0.1); wide = lambda v: float((v > (v.max() + v.min()) / 2).mean()); assert b[10] > b[[0, -1]].max() + 0.06 and wide(b) > wide(a) + 0.04, (a, b)
     assert np.ptp(c) < 0.5 * np.ptp(b), (b, c)
     many = look((0.6,))[0]; assert np.ptp(many) < 0.7 * np.ptp(b), many      # planted: nothing said, many fine strands and no wedge
+
+
+def test_a_fin_read_as_clear_is_as_clear_as_its_record_says(tmp_path, monkeypatch):
+    """Gary, 28 Dec: "Fish fins. They should be somewhat see through yes, for some species". A glassy sweeper's fins were read at 0.40 and came out at 0.50 in the middle and 0.85 along the front."""
+    m5, e5, m8, e8, _, least = fan(tmp_path, film=0.40); assert m5 < 0.52 and e8 < 0.8 and least > 0.3, (m5, e5, m8, e8, least)      # (never under the game's cut)
+    monkeypatch.setattr(FN, 'GLASS_LEAST', FN.TAIL_LEAST); monkeypatch.setattr(FN, 'GLASS_SHUT', FN.TAIL_SEE[0]); old = fan(tmp_path, film=0.40); assert old[0] > m5 + 0.04 and old[3] > e8 + 0.08, (old, m5, e8)      # planted: what it was until then
