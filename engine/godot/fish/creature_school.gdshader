@@ -382,6 +382,7 @@ varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish
 // A light organ (maker light_organ.py, surface 'glow'): it shines by itself, each fish blinking its own (head_motion.gd, third set of rows).
 // Far off the lamp is far under a pixel: it is drawn at least organ_px wide with its light thinned by as much, so a school in the dark stays
 // a cloud of steady points and does not twinkle by the pixel grid.
+// Never in the sun's own view (a parallel one): there its metres told it to be a thousand times as large, and the whole fish stood in its own lamp's shadow, black by day (28 Dec).
 uniform vec3 organ_glow = vec3(0.0);     // its light (linear, exposed units: 0.18 = middle grey, the same on the screen by day and night); 0 = no organ
 uniform vec3 organ_at = vec3(0.0);       // its middle on the fish's +z side (body lengths, the mesh's frame)
 uniform float organ_r = 0.03;            // its mean radius (body lengths)
@@ -634,7 +635,7 @@ void vertex() {
 		cl_gaze.x = head_on > 0.5 ? texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).x : 1.0;
 		vec3 c = organ_at * vec3(1.0, 1.0, VERTEX.z < 0.0 ? -1.0 : 1.0);
 		float px = organ_r * length(MODEL_MATRIX[0].xyz) * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y / max(length((MODELVIEW_MATRIX * vec4(c, 1.0)).xyz), 1e-3);
-		float k = max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
+		float k = PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
 	}
 	if (head_on > 0.5) {
 		if (eye_gaze > 0.0) { vec4 gz = gaze_of(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0)); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw);
