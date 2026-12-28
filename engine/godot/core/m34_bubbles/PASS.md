@@ -91,3 +91,9 @@ Salt water holds single bubbles of 4 mm at the surface for 1 to 2 s (JMSE 2017, 
 See it: tools/bubble_girl.gd DIVE=1 LEAP=1 DOWN=1.5 CAM=air FROM=1.3 TO=4.4 EVERY=2 (two minutes); tools/bubble_lab.gd SCENE=plunge OVER=45 FAR=2.4 DOWN=0.1 (one minute).
 
 Stand-in, labelled: the ripples do not bend a bubble as they bend the bottom (it lies still on a moving picture for the moment it lives).
+
+## Trails of her jets, the sub and Atlas (28 Dec 2026)
+Gary, 28 Dec 07:59Z: "sub bubbles needed another later off bigger brighter bubbles so it doesn't look too much like white smoke". What he would notice first: a white plume, handfuls that stay together, grey rings over bright sand, bubbles that sink, all of one size, two lying at the same tilt.
+- T1 no plume: the fizz lives .1 to .5 s and only at the fans; behind it single bubbles (tools/bubble_girl.gd JET=1; tools/ship_look.gd). Seen, not measured.
+- T2 sizes: 30 % of 2.6 to 5 mm, 44 % of 5 to 9, 26 % of 9 to 16 for her; Atlas 1.5 times, the sub 3.4 times that (as far as they are looked at from), none over 40 mm.
+- T3 cost: under 800 births a second on the boost, under 1500 at once (tests/test_craft_air.gd A2); each brings five smaller ones that are drawn, not counted.
