@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crab and shrimp thread): the red cleaner shrimp, rebuilt as a whole
+- What you will see: a slimmer red cleaner shrimp that carries its head high on longer legs with low knees, a closed face with a mouth where a hollow was, deep gold flesh with the organs in it, crimson with one broad white line, a wide tail fan.
+- `assets/creatures/shell/r6` (`creatures/shell/shrimp.py lysmata_amboinensis`, the same bytes twice). Maker: `mass()` = the soft body as one skin that fills the shell; `stalk()` = a feeler's root as one skin; the README's "The whole animal at a glance".
+- `fish/shell_hair.gdshader`: a clear body's flesh stays whole up to its rim (COLOR.b .90). `fish/shell_animal.gd`: a clear body's shade is lighter (`dense` in the body's file).
+- The maker's record of the harlequin shrimp already holds its next front; the game keeps today's body until Gary has seen it.
+- Tests: `test_shell_animals` counts both faces of a see-through body for the cleaner too.
+
 ## 0.6.0-dev (28 Dec 2026, speed thread): far corals lit at their corners, sorted triangles, no more long stops on the way in, 1.5 GB less at the Coral Trees
 - What you will see: the same picture. On the way in through the garden the game no longer stands still for 1.5 to 2.9 seconds some 60 m along (Mac, Quality, 28 Dec).
 - The stop: the shade under the cleaner shrimp was a mesh made as she came near, and its programs were built there and then. `ShellAnimal` now makes it with the animal, while the place loads. Test: test_shell_start.gd (nightly).
