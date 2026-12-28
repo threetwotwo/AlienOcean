@@ -282,7 +282,7 @@ def _marks(s):
         for sd in (1, -1):
             j = i if sd * S[i, 1] >= 0 else i; q = S[j] * [1, sd * np.sign(S[j, 1] or 1), 1]; ridge = abs(q[1]) < .05
             if ridge and sd < 0: continue
-            k = 1. if sd > 0 else np.exp(g.normal(0, .16)); q = q + (0 if sd > 0 or a > 30 else g.normal(0, .018, 3)); L.append((w[0], q, e, a / s.k * k, c / s.k * k))
+            k = np.exp(g.normal(0, .30 if a < 25 else .06)) if w[0] == 'r' else 1. if sd > 0 else np.exp(g.normal(0, .16)); q = q + (0 if sd > 0 or a > 30 else g.normal(0, .018, 3)); L.append((w[0], q, e, a / s.k * k, c / s.k * k))
     s.marks = L; return L
 def urocaridella_antonbruunii(part, P, u, v, o):
     n = noise(P * 3.2, 101); m = noise(P * 9, 102); f = noise(P * 34, 103); b = across(v); q = np.abs(b); inner = v > .5; seed = o['seed']; g = o.get('glass'); clear_ = lambda: np.full(P.shape, float(g if g is not None else .55)); z = 0 * u
@@ -292,7 +292,7 @@ def urocaridella_antonbruunii(part, P, u, v, o):
         cell, own = mosaic(P, 52, seed + 40); deep, mid, light = {'r': (lin('#5c1a08'), RUST, EMBER), 'c': (DARKRED, CARMINE, lin('#92201a'))}[kind]; C = mix(mid, deep, ss(d, .15, .75) * (.55 + .3 * n)); C = mix(C, light, .85 * ss(d, .30, .0)); return C * (1 - .16 * ss(cell, .3, .0))[..., None]
     def wear(C, h, kind, d, soft=.045):
         if kind == 'w': k = ss(d + .10 * m, -.02, .05); C = mix(C, mirror(), k); return C, h * (1 - k) + .006 * np.sqrt(np.clip(d, 0, 1)) * k
-        d = d + .20 * noise(P * 13, seed + 84) + .10 * noise(P * 34, seed + 85); loose = np.maximum(stars(P, 40, seed + 5, .42 * ss(d, -.55, .0)), stars(P, 72, seed + 6, .44 * ss(d, -.35, .0))) * .85; C = mix(C, EMBER if kind == 'r' else CARMINE, .22 * ss(d, -.35, .0)); return mix(C, pigment(kind, np.clip(d, 0, 1)), np.clip(.97 * ss(d, -.05, soft) + loose, 0, 1)), h
+        d = d + .20 * noise(P * 13, seed + 84) + .10 * noise(P * 34, seed + 85); loose = np.maximum(stars(P, 40, seed + 5, .42 * ss(d, -.55, .0)), stars(P, 72, seed + 6, .44 * ss(d, -.35, .0))) * .85; C = mix(C, EMBER if kind == 'r' else CARMINE, .26 * ss(d, -.40, .05)); cell, own = mosaic(P, 58, seed + 41); k = ss(d + .62 * (own - .5), -.04, .14) * lerp(.80, .97, ss(d, .0, .5)) * lerp(.72, 1., ss(cell + 1.6 * ss(d, .1, .6), .02, .30)); return mix(C, pigment(kind, np.clip(d + .25 * (own - .5), 0, 1)), np.clip(np.maximum(k, loose), 0, 1)), h      # (its edge is not cut: it frays into the single pigment cells it is made of, each of them wide open or shut)
     if part in ('carapace', 'ring', 'core', 'brow'):
         head = ss(P[..., 0], .15, .95) * (part != 'ring'); C = glass(.012 + .20 * head * ss(m, -.6, .7), mix(lin('#c4d2e8'), lin('#e2ac94'), .85 * head)); h = .0005 * f; C = mix(C, MIRROR, .95 * np.maximum(stars(P, 30, seed + 9, .13), stars(P, 13, seed + 10, .30 - .10 * (part == 'ring'))))
         if part == 'core': return C, h
@@ -311,7 +311,11 @@ def urocaridella_antonbruunii(part, P, u, v, o):
         w = o['what']; pic = {'gut': (lin('#6e3010'), .98), 'liver': (lin('#d08a62'), .50), 'stomach': (lin('#5a2418'), .85), 'heart': (lin('#e8c4bc'), .60), 'muscle': (lin('#c9d3e4'), .13)}[w]; c = pic[0] * (1 + .25 * m)[..., None]
         if w == 'liver': c = mix(c, lin('#a8662e'), .7 * ss(np.sin(P[..., 0] * 46 + 5 * n) * .5 + .5 * m, .1, .7) * ss(P[..., 2], 2.56, 2.44)); c = mix(c, lin('#c9b04a'), .4 * ss(n, .1, .6))
         if w == 'gut': return mix(clear_(), mix(c, lin('#3a1808'), .6 * ss(np.sin(u * 95 + 4 * n) + m, .2, .9)), .60 + .38 * ss(np.sin(u * 95 + 4 * n) + 1.2 * m, -.3, .8)), z      # (what it ate lies in it in lumps)
-        if w == 'muscle': seam = np.sin((P[..., 0] * .80 + .55 * (P[..., 2] - 2.4) + .03 * n) * 30); k = .10 + .30 * ss(seam, .55, 1.) + .06 * ss(np.sin(P[..., 2] * 70 + 6 * m), .3, 1.); return mix(clear_(), mix(c, lin('#e6b8a6'), .5 * ss(n, -.1, .6)), k * (1 + .5 * m)), z      # flesh so clear that only its slanting seams and long threads show
+        if w == 'muscle':
+            seam = np.sin((P[..., 0] * .80 + .55 * (P[..., 2] - 2.4) + .03 * n) * 30);
+            J = A([s_[1] for s_ in (o['shrimp'].B['a%d' % i] for i in range(1, 7))] + [o['shrimp'].B['tail'][1]])[:, [0, 2]]; gap = 0 * u
+            for i in range(7): way = unit(J[min(i + 1, 6)] - J[max(i - 1, 0)]); gap = np.maximum(gap, np.exp(-((((P[..., [0, 2]] - J[i]) @ way) + .02 * n) / .028) ** 2) * (np.linalg.norm(P[..., [0, 2]] - J[i], axis=-1) < .5))
+            k = (.20 + .24 * ss(seam, .45, 1.) + .08 * ss(np.sin(P[..., 2] * 70 + 6 * m), .3, 1.)) * (1 - .85 * gap); return mix(clear_(), mix(c, lin('#e8bca8'), .6 * ss(n, -.2, .6)), k * (1 + .4 * m)), z      # one milky block a ring, a clear gap at each joint; slanting seams and long threads in it
         return mix(clear_(), c, pic[1] * (1 + .2 * n)), z
     def bands(t, W, R=None, kind='c', C=None, h=None, w=.10):      # rings along a limb: white mirrors W, red between them or only in R
         C = glass(.10) if C is None else C; h = .0004 * f if h is None else h
