@@ -71,3 +71,12 @@ def test_the_form_carries_it_and_only_near_it():
     h = horns.read(dict(horns=dict(a=dict(line=[[0, 0, 0], [0, .3, 0]], r=[.02, .01], blend=None))))[0]; assert h.blend == horns.FOOT * .02
     Q = np.random.default_rng(1).uniform(-.5, .5, (4000, 3)); d = np.linalg.norm(Q, axis=1) - .1; j = horns.join(d, Q, [h], smin); far = np.isinf(h.sd(Q)); assert 0 < (~far).sum() < 400 and np.array_equal(j[far], d[far]) and (j <= d + 1e-12).all()
     assert horns.join(np.array([.2]), np.array([[0, .3, 0.]]), [h], smin)[0] < 0      # its tip is solid
+
+
+def test_open_water_before_a_brow_stays_open():
+    """the body's distance, evened round a horn's foot, never turns to skin where there is none. Off a blunt face it leaps by a third of the fish from one ray to the next: whole, the evening made two thin
+    blades in the water before a cowfish's brow (28 Dec)."""
+    h = horns.read(dict(horns=dict(a=dict(line=[[0, 0, 0], [0, .3, 0]], r=[.02, .01], blend=.05))))[0]; body = lambda P: np.where(P[:, 0] > .05, .03, -.2)      # (one step aside the ray runs deep into the head)
+    Q = np.stack([np.linspace(.0501, .064, 200), np.full(200, .15), np.zeros(200)], -1); d = body(Q); a = h.sd(Q); assert np.isfinite(a).all() and (d > 0).all(); j = horns.join(d, Q, [h], smin, body=body)
+    least = smin((1 - horns.EVEN_MOST) * d, a, h.blend); assert (j >= least - 1e-12).all() and (j[a > h.blend] > 0).all()
+    whole = d + body((Q[:, None] + horns.EVEN[1] * horns.AROUND).reshape(-1, 3)).reshape(200, -1).mean(1) - d; assert whole.min() < -.02      # (planted: evened whole, water turns to skin)
