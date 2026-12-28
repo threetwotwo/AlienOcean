@@ -41,3 +41,13 @@ def test_under_the_eye_it_can_stand_as_steep_as_over_it(heads):
 def test_a_record_without_the_words_is_built_as_before(heads):
     """not said and said at the maker's own numbers are one head, number for number."""
     r, P = heads['plain']; assert not {'reach', 'under'} & set(r['eye']); S = heads['said'][1]; assert np.array_equal(P._orb['L'], S._orb['L']) and np.array_equal(skin(P, 90, np.linspace(1, 4, 40)), skin(S, 90, np.linspace(1, 4, 40)))
+
+
+def test_no_iris_stands_through_a_skin_that_falls_away():
+    """an oval opening of 34 points whose skin drops steeply on one side (a cowfish's eye beside its horn): the even ring under it reaches past the rim there. Planted: laid flat it is over the skin."""
+    from creature_maker.cage import eye
+    t = np.linspace(-np.pi, np.pi, 34, endpoint=False); r = .06; rho = r * (1 - .09 * np.cos(2 * (t - .5))); steep = np.exp(-((t - 1.2) / .6) ** 2)
+    ring = lambda R, h: np.stack([R * np.cos(t), R * np.sin(t), h], -1); V = np.r_[ring(rho, 0 * t), ring(rho + .18 * r, -.14 * r * steep)]; c, n = np.zeros(3), np.array([0, 0, 1.0]); L = eye.rim_loop(V, list(range(34)), list(range(34, 68)), c, n)
+    o = eye.optics(dict(orbit=1.25 * r, axial=.8, lens_ED=.405, pupil_ED=.484, pupil=.5), r); X = np.array(eye.shell_meshes(dict(c=c, n=n, r=r, optics=o), L)['iris']['V']); q, R0, q0, h0, _, sl = eye.outer_ring(L, eye.IRIS_OVER); k = len(q)
+    skin = h0 + (R0 - q0) * sl; assert (o['iris_seat'] + h0 - skin).max() > .03 * r and (X[:k, 2] - skin).max() <= eye.IRIS_POKE * r + 1e-9
+    flat = o['iris_seat'] + h0 <= skin + eye.IRIS_POKE * r; assert flat.any() and np.abs(X[:k, 2] - (o['iris_seat'] + h0))[flat].max() < 1e-12      # everywhere else it lies as it always did
