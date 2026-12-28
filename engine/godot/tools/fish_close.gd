@@ -38,8 +38,6 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"back": [Vector3(0.45, 0.42, 1), 1.0, 0.42, 26.0],      # (where the back fin stands on the back)
 	"top": [Vector3(0.3, 1, 0.05), 1.7, 0.4, 26.0], "nape": [Vector3(0.75, 0.9, 0.3), 0.8, 0.28, 26.0],      # (from above: how the marks cross the back)
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],
-	"mouth": [Vector3(0.4, 0.03, 1), 0.95, 0.075, 14.0], "chin": [Vector3(0.85, -0.5, 0.65), 1.05, 0.11, 16.0], "throat": [Vector3(0.3, -0.75, 0.75), 1.15, 0.18, 20.0],      # (lips and their corner; under the chin from ahead; the gill covers' meeting from below: through a longer lens, so that nothing swells)
-	"ahead": [Vector3(1, 0.03, 0.0), 2.4, 0.1, 17.0],      # (head-on, to lay beside a living fish met head-on: how wide, where the eyes sit and whether they lean in)
 	"meet": [Vector3(1, 0.06, 0.12), 2.4, 0.1, 17.0], "photo": [Vector3(1, 0.47, 0.0), 2.4, 0.08, 11.0],      # (as divers photograph a face: from 25 degrees above)
 	 "greet": [Vector3(1, 0.36, 0.25), 2.4, 0.12, 17.0], "turn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.38, 21.0], "whole": [Vector3(0.12, 0.04, 1), 2.4, 0.56, 24.0], "all": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 28.0],
 	"tall": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 37.0], "tallturn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.42, 34.0], "hero": [Vector3(0.42, -0.16, 1), 2.8, 0.6, 38.0]}      # (their own lens, degrees)
@@ -151,7 +149,7 @@ func _serve(file: String) -> void:
 	if o.has("sun"): OS.set_environment("AO_CLOSE_SUN", str(o.sun))
 	OS.set_environment("AO_CLOSE_ROW", String(o.get("row", ""))); OS.set_environment("AO_CLOSE_WHO", String(o.get("who", ""))); OS.set_environment("AO_CLOSE_FINS", String(o.get("fins", ""))); OS.set_environment("AO_CLOSE_FOLD", String(o.get("fold", ""))); if o.has("crowd"): OS.set_environment("AO_CLOSE_CROWD", str(int(o.crowd)))
 	var sh: Shader = load("res://fish/creature_school.gdshader"); var inc := FileAccess.get_file_as_string("res://fish/creature_school.gdshader")
-	if sh.code != inc: sh.code = inc; print("CLOSE new shader text")
+	if sh.code != inc: sh.code = inc
 	if not o.get("reload", true): _order(); hold = 0; idle = false; print("CLOSE ORDER ", o); return      # (the same files: nothing is read again, each reading keeps its memory)
 	assets = {}
 	for id in ids:
@@ -174,7 +172,7 @@ func _next() -> bool:
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
 	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))
-	if OS.get_environment("AO_CLOSE_FIT") == "1": for q in CreatureMesh.materials(mm.mesh): ProgramFit.fit(q)
+	if OS.get_environment("AO_CLOSE_FIT") == "1": for k in mm.mesh.get_surface_count(): ProgramFit.fit(mm.mesh.surface_get_material(k) as ShaderMaterial)
 	# company: the rest of a school behind it, each its own way and blink (a light organ is judged by its school, not by one lamp)
 	# AO_CLOSE_ROW="114,116,103,112" with the view "row": these fish by number side by side, in twos up to four and in fours past that, nobody else
 	var row := OS.get_environment("AO_CLOSE_ROW").split(",", false); var cols := 2 if row.size() < 5 else 4
@@ -208,7 +206,7 @@ func _next() -> bool:
 		for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, fold)
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
 		if hs.get_slice_count("/") > 7: seat = HeadMotion.seat(float(hs.get_slice("/", 7)))
-		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, seat, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for q in CreatureMesh.materials(mm.mesh): q.set_shader_parameter("head_tex", hm.tex); q.set_shader_parameter("who_tex", wt)
+		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, seat, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
 	# its shadow is thrown as the game throws it (adapters/godot/school_node.gd): by the school's own light copy, not by the near fish itself. Thrown by itself, a thin belly fin lay
 	# in its own shadow every other point of the shadow's map: small bricks of light and dark no player ever saw (25 Dec)
@@ -243,11 +241,9 @@ func _set_terms(mm: MultiMesh, terms: String) -> void:
 		var m0 = mm.mesh.surface_get_material(i)
 		if not (m0 is ShaderMaterial) or m0.get_shader_parameter("cl_own_fill") == null: continue
 		var see = m0.get_shader_parameter("fin_see"); var fins: bool = see != null and float(see) > 0.0; var gaze = m0.get_shader_parameter("eye_gaze"); var eye: bool = gaze != null and float(gaze) > 0.0; var sm: ShaderMaterial = m0.duplicate(); mm.mesh.surface_set_material(i, sm)
-		var last := sm
-		while last.next_pass: last.next_pass = last.next_pass.duplicate(); last = last.next_pass
 		for kv in terms.split(",", false):
 			var key := kv.get_slice("=", 0); var of := key.get_slice(":", 0) if ":" in key else ""
-			if of == "" or (of == "eye" and eye) or (of != "eye" and (of == "fins") == fins): for q in CreatureMesh.materials_of(sm): q.set_shader_parameter(key.get_slice(":", 1) if of != "" else key, float(kv.get_slice("=", 1)))
+			if of == "" or (of == "eye" and eye) or (of != "eye" and (of == "fins") == fins): sm.set_shader_parameter(key.get_slice(":", 1) if of != "" else key, float(kv.get_slice("=", 1)))
 
 ## AO_CLOSE_HEAD's parts; "act:SECONDS:breathe=0,feed=1.7,yawn=3" = a clip: the fish breathing all through, each act begun at its time, 24 pictures a second.
 func _heads() -> PackedStringArray:

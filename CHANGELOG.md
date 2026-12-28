@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The fish maker makes mouths, teeth, gill edges and see-through fins (28 Dec, close fish thread; Gary: "move on to the next big weakest thing: mouth /throat area", "Teeth may need some more love", "Fish fins. They should be somewhat see through yes, for some species")
+- Nothing in the game changes yet. This is the shared maker alone, so that every bony fish can be built again with it. The five close fish and the game's side of it (light inside a mouth, fins one sees through: `creature_school.gdshader`, `creature_school_mesh.gd`, `sea_fresh`) come in a second change after Gary's yes. A fish built with this maker before that has its mouth, drawn with its own map (`tests/test_near_maps.gd`, nightly), but not yet that light: show its open mouth only after the second change.
+- MOUTH: lip, gutter, gum and tongue have rows of their own (`cage/near_mouth.py`); a pad and a crease at the corner (`face.RICTUS`); light falls with depth (`blender/interior.py`); the open mouth has a map of its own on the near level (`near_lining`). The gill cover ends in a soft edge that lies on the body.
+- THE TWO LIPS GO AS ONE at the corner (`near.mates`): each had gone with its own jaw's skin and they slid past each other, a pale splinter once the mouth opened (trevally, snapper, sergeant major).
+- TEETH of the near level grow on its own gum (`cage/near_teeth.py`: cone, fang, incisor, gum cuff) and have their own patch of the map. Record words: `tall` (share of the mouth's length, read off a photo), `rise`, `notch`, a canine's `lean`. Cutting teeth stand in one closed row (`teeth.CLOSED`).
+- LOWER LIP: record word `mouth.lower_lip` (0 to 1; unsaid: what the jaw plate is) makes it a cushion with a fold of skin under it.
+- FINS: soft rays are drawn on the web, not laid on it as rods (`near_fins`), and a record's clear film goes to the game as clear as it says.
+- A pout's slit (boxfish): a point past the front's edge stands on that edge. A hair's change of the outline had turned a face there and taken the pout its lips.
+- Tests: `tests/test_near_mouth.py`, `tests/test_near_teeth.py`, and new lines in test_maker, test_near_fins, test_face_motion, test_unusual_mouths.
+
 ## Every fish is checked from the front (28 Dec, fish maker thread; Gary: "Fish should have front view checks. Like box fish")
 - Nothing in the game changes. `python -m creature_maker front RECORD...` measures how wide a fish is and how far apart its eyes stand when it comes straight at you, and holds both against a photo of a living one (new record word `front`, with where it was read). A fish without such a photo reads "not looked at", never "passed".
 - So far: the triggerfish's width and eyes and the clownfish's eyes match; the squirrelfish FAILS (eyes a third too far apart) and is being redrawn; so does the foxface, by its marks (a broad white blaze with a yellow patch where a living one has a thin pale line up a dark mask); the silver sweeper was measured by hand while it was redrawn; the others have no true head-on photo yet. Colours on the forehead no number can judge: put `tools/fish_close.gd`, view `meet`, beside the photo.
