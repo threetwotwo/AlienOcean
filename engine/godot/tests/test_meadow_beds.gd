@@ -3,6 +3,7 @@
 ## B1 every leaf comes out of its 16 bytes as it went in, turned with the layout, 2 cm in the sand wherever that lies; B2 none stands on rock or passes through one, however
 ## the water and a swimmer turn it; B3 a square never leaves out a leaf the shader keeps, at any distance, and draws few more; B4 beds grown for another layout
 ## stay away; B5 what swims over a bed is felt there, what swims elsewhere is not; B6 the garden picture's plants stand in a level that has no meadow tile.
+## B10 GrassField.grass_top, which her hands ask: the bed's top and closeness as the leaves themselves give them, on flat sand and up the slope; nothing beside the bed; cheap.
 ## Planted faults: "-- blind" (leaves are laid down without asking for room) must fail B2; "-- late" (counts one step too far down) must fail B3;
 ## "-- behind" (the first round waits behind the engine's shader building, as before 24 Dec) must fail B9: the beds stand up while such jobs run.
 ## Run: godot --headless --path . --script res://tests/test_meadow_beds.gd [-- blind | late | behind]
@@ -103,4 +104,17 @@ func _run() -> void:
 	while q._made < q.squares.size() and Time.get_ticks_msec() - t0 < 6000: await physics_frame
 	var ms := Time.get_ticks_msec() - t0; for j in jobs: WorkerThreadPool.wait_for_task_completion(j)
 	_say(ms < 1500, "B9 %d of %d squares stand after %d ms while shaders are built" % [q._made, q.squares.size(), ms], q.behind)
+	g.beds = b; var off_y := 0.0; var off_n := 0.0; var asked := 0      # (leaves near an edge of the circle may fall on either side of it: their squares are a quarter of a metre)
+	for i in 60:
+		var c := Vector2(rng.randf_range(-5.5, 5.5), rng.randf_range(-5.5, 5.5)); var p := xf * Vector3(c.x, 0.7, c.y); if absf(p.x) < 1.0: continue
+		var top: Dictionary = g.grass_top(p, 0.75); var y := 0.0; var m := 0
+		for r in rows: if c.distance_to(Vector2(r[0], r[1])) < 0.75 and not Vector2(r[0], r[1]).is_zero_approx(): var w := xf * Vector3(r[0], 0, r[1]); if at.has(Vector2i(roundi(w.x * 500.0), roundi(w.z * 500.0))): y += maxf(w.x, 0.0) * tan(tilt) + minf(r[11], r[7]); m += 1
+		if m < 20: continue
+		asked += 1; off_y = maxf(off_y, absf(top.get("y", 99.0) - y / m)); off_n = maxf(off_n, absf(top.get("share", 0.0) * GrassField.TOP_FULL * PI * 0.5625 / m - 1.0))
+	var t1 := Time.get_ticks_usec(); for i in 1000: g.grass_top(xf * Vector3(1.0, 0.7, 2.0), 0.4)
+	var us := (Time.get_ticks_usec() - t1) / 1000.0
+	_say(asked > 20 and off_y < 0.09 and off_n < 0.35 and g.grass_top(xf * Vector3(9.5, 0.5, 0), 0.5).is_empty() and us < 60.0, "B10 the tips a hand asks for: %d places, height off by %.3f m at most, closeness by %.0f %%, %.0f us a question" % [asked, off_y, 100.0 * off_n, us])
+	if there:
+		var close := []; for sq in gp.beds.squares: if sq.has("tops"): for i in range(1, sq.tops.size(), 2): if sq.tops[i] > 0.0: close.append(sq.tops[i] / (GrassField.TOP_M * GrassField.TOP_M))
+		close.sort(); print("closeness of the garden's plants, leaves on a square metre: half of the squares ", close[close.size() / 2], ", nine in ten ", close[close.size() * 9 / 10])
 	quit(0 if ok else 1)
