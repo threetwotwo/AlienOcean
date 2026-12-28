@@ -11,7 +11,7 @@ V,F,uv=FH.read_glb('%s/%s.glb'%(D,N));V=V.astype(float)
 if os.environ.get('AT'):M=np.array(json.loads(os.environ['AT'])).reshape(3,4);V=V@M[:,:3].T+M[:,3]
 T=lambda k:np.asarray(Image.open('%s/T_%s_%s5.png'%(D,N,k)).convert('RGB'))/255.
 rc,nm,orm=T('RC'),T('N'),T('ORM');S=rc.shape[0]
-c=[np.array([int(h[i:i+2],16)/255 for i in(0,2,4)])**2.2 for h in("c8ab94","a08478","4c3b46","a4959f","7a6a78","3a344a")]
+c=[np.array([int(h[i:i+2],16)/255 for i in(0,2,4)])**2.2 for h in os.environ.get("COAT", "c8ab94 a08478 4c3b46 a4959f 7a6a78 3a344a").split()]      # COAT: crown body seam, then the quiet kind's three, as in world_dress/dress_cell.gd COATS
 ss=lambda a,b,x:np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
 vn=np.zeros_like(V);cr=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);[np.add.at(vn,F[:,k],cr) for k in range(3)];vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-9; tg = FH.tangents(V, vn, uv, F)
 out=[]
