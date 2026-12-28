@@ -62,3 +62,11 @@ def test_no_spot_is_cut_by_a_slit():
     """a spot stands whole on shell or not at all: at a boxfish's gill slit and at its nostril lay halves of spots with torn edges"""
     g = np.linspace(0, 1, 101); P = np.stack(np.meshgrid(g, g), -1).reshape(-1, 2); P = np.c_[P, 0 * P[:, 0]]; hard = (np.abs(P[:, 0] - 0.5) > 0.02).astype(float); Q = np.array([[0.2, 0.5, 0], [0.45, 0.5, 0], [0.58, 0.5, 0], [0.8, 0.5, 0]])
     assert plates.roomy(P, Q, dict(size=0.2), hard).tolist() == [1, 0, 0, 1] and plates.roomy(P, Q, dict(size=0.2, room=0.2), hard).tolist() == [1, 0, 1, 1]
+
+
+def test_a_horns_colour_climbs_evenly_round_a_bend():      # (read off the nearest piece of its line alone, the skin outside a bend belongs to a few corners: rings round a cowfish's front horns, 28 Dec 2026)
+    from creature_maker import horns
+    h = horns.Horn('brow', [[.18, .28, .046], [.12, .31, .066], [.06, .34, .092], [.02, .37, .11], [-.06, .417, .134], [-.14, .463, .15]], [.046, .036, .027, .019, .0145, .012, .0098][:6], .065, 1)
+    s = np.linspace(.05, .55, 240) * h.length; C = np.stack([np.interp(s, h.S, h.P[:, k]) for k in range(3)], 1); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; b = (h.P[0] + h.P[-1]) / 2 - h.P[len(h.P) // 2]
+    for q in (b, -b):
+        n = q - (T @ q)[:, None] * T; n /= np.linalg.norm(n, axis=1)[:, None]; t, own = horns.along(C + n * 1.5 * np.interp(s, h.S, h.R)[:, None], [h]); step = np.diff(t[own > 0]); assert step.max() < 2.5 * np.median(step) and (step > 0).mean() > 0.95
