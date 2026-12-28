@@ -21,8 +21,8 @@ import numpy as np
 
 ROUND = (1.0, 0.0, 0.0, 2.0)
 PUPIL = OPENING = ROUND      # DEFAULT: a record that says nothing keeps its circle. (The measured middle: pupil 1.15 long, egg 0.1; opening 1.06 long. Look at the living fish and say it.)
-HAND = 0.5             # DEFAULT: how much of a living eye's way off the circle the film's hand keeps. Records say what is measured; at 1.0 the eyes were true and lopsided (Gary 28 Dec 2026:
-                       # "If the eyes are too lopsided they might ruin the finding Nemo look. Find the balance"). One number for every fish: nobody bends a record for it.
+HAND = 1.0             # DEFAULT: how much of a living eye's way off the circle is drawn: all of it, as measured. (28 Dec 2026, morning: "If the eyes are too lopsided they might ruin the finding Nemo look. Find the
+                       # balance", half; 29 Dec: "The iris can be even more lopsided. Disregard my note about keeping finding Nemo look", "Yes other fish can get more lopsided eyes".) One number for every fish: nobody bends a record for it.
 WORDS = ('long', 'turn', 'egg', 'square', 'flat', 'slant', 'sag')
 CORNER = 4             # DEFAULT, measured (14 boxfish and 12 cowfish pupils: least left over at 4 to 8): how tight the corners of a flat upper edge are (the power of the mean that joins it to the oval; creature_school.gdshader eye_edge has the same)
 REACH = 2.0            # DEFAULT (x eye radius): the skin that goes with the opening runs out here
