@@ -10,7 +10,7 @@ render_mode blend_premul_alpha, unshaded, depth_draw_never, cull_back, shadows_d
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
-uniform float inner = 0.921;      // the air's radius over the ball's: 1.11 of 1.205 m
+uniform float inner = 0.921;      // the air's radius over the ball's: 1.16 of 1.26 m
 uniform float from = 0.74; uniform float full = 0.97; uniform float mirror = 0.85; uniform float line = 0.30; uniform float sky_k = 0.10;
 uniform float wide = 0.42;      // the waves in the mirror are drawn this much broader than they are: a ball squeezes them to grain, and grain is noise, not detail
 varying vec3 wpos;

@@ -1,5 +1,18 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, ships thread): a bigger glass ball that hugs its frame
+- What you will see: the ball is 2.52 m across (it was 2.41) and fills the yellow arch; the dark gap round it is gone, a thin rubber lip lies on the glass along both rims. More room in it, the same ship around it.
+- Root: ball and frame are drawn from the same few numbers in `tools/small_sub/chassis.py`: R (ball), AIR (to the lips it turns in), NEAR (so much further the covers); 30 and 56 mm became 14 and 22. What had to follow: the ball's three wheels 68 mm (80), Atlas's dock 2 cm up and 2.5 back (`dish`), water tanks 2 cm out, gills 4 cm back (the shoulder had become too thin there), sofa and sill 4.5 % wider (`cabin.py` WIDE), glass 10 cm, so still 200 m.
+- What rides on the ball (door ring, hinge, bolts) is sunk flush now, it stood 15 mm out and would have caught in the closer frame; test_sub_model SM11 holds it to 10 mm.
+- The deeper sill hid the way ahead in the steepest dive (SM10): before her it now falls away towards the glass.
+- The lip is looked for on the ball (`chassis.py` lip()): from the middle of each opening outward to the covers' edge, so it follows whatever the forms do. The dark lining of the arch keeps inside the same edge.
+- The painter hung for ever on a splinter of a triangle that lies flat as a line (Blender packs such a sheet without end): splinters under a hundredth of a square millimetre are dropped before (`paint.py` bake()).
+- `vessel_rig.gd` WINDOW is the one number the game keeps for the ball. `tools/ship_look.gd` view rim = where the glass meets the arch. Models assets/vessel/r14.
+
+## 0.6.0-dev (28 Dec 2026, ships thread): by day the ship's lamps only glow
+- What you will see: when the parked ship turns its lamps to her by day, the sand and the corals round her keep their colours and the net of light. (Found by the garden's picture thread; they went flat white.)
+- Root: the lamps' strength was divided by the picture's exposure, so they shone as strong against the noon sun as against the night. A lamp has one strength; `vessel_rig.gd` gloom() says how dark it is round the ship (hour, depth, a roof of rock) and LAMP_DAY leaves a fiftieth in the sunlit shallows: 9 % of the sun on the sand at most. At dusk, by night, from 45 m down and in caves nothing changed. Guarded by test_sub_model SM13 (fault noon).
+
 ## 0.6.0-dev (27 Dec 2026, ships thread): the ship keeps its scars
 - What you will see: where the hull hits rock, the yellow paint breaks off in chips, a pale rim of primer and bare metal under it; where it drags along, long straight scratches stay. Fresh places carry the reef's pale lime, which the sea washes off in some minutes. The glass never gets a mark. In the next place the ship still has them.
 - `core/m09_vessel/ship_scars.gd` keeps only where paint was taken, how much and which way the rock went: a box of points 7 cm apart round the hull, 48 places at most, and the more is gone the less a new knock takes. `look/ship_scars.gdshaderinc` (in painted_shell.gdshader, only where `scar_k` is set) lets the lacquer break along its own grain. How much is gone (alpha of the box) is the degree: `LIGHT` to `CRASH` by the speed of the blow, a scrape's most by its speed, blows at one place add up; the shader goes from soft and fine to torn (`deep`). `kind`, the stuff's own roughness, tells lacquer (primer, then metal) from the dark frame (metal at once) and from rubber and fin (only pale).
