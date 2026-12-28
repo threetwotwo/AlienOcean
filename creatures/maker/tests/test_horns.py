@@ -90,3 +90,13 @@ def test_a_low_one_is_a_swelling_of_the_skin_that_is_there(horned):
     S = np.array(sorted(set(v for f, t in zip(faces, B.mesh.ftag) if t == 'body' for v in f))); S = S[np.min([h.sd(was[S]) - .5 * h.blend for h in F.HORNS], 0) < 0]; off = lambda V: np.abs(F.sd_full(V[S], cleft=False))
     assert len(S) >= 8 and off(was).max() > .008 and off(B.V).max() < 2e-4 and np.array_equal(np.delete(B.V, np.flatnonzero((B.V != was).any(1)), 0), np.delete(was, np.flatnonzero((B.V != was).any(1)), 0))
     n0 = np.array([face_normal(was, f) for f in faces if len(f) == 4]); n1 = np.array([face_normal(B.V, f) for f in faces if len(f) == 4]); assert ((n0 * n1).sum(1) > 0).all()      # no cell turned over
+
+
+def test_the_near_levels_face_has_its_horns(horned):
+    """cage/near.py lays the skin of the head on the face's own field (face.py), not on the form: the horns stand in that too. Planted: a face without them, whose skin lies far under a horn's cells."""
+    from creature_maker.face import Face
+    (B, _), (P, _) = horned; F = B.form; face = Face(F); v = np.array(sorted(set(v for f, t in zip(B.mesh.faces, B.mesh.ftag) if t == 'horn' for v in f))); off = lambda: np.abs(face.sd(B.V[v]))
+    assert np.percentile(off(), 95) < 1e-3 and off().max() < .004; had, F.HORNS = F.HORNS, []
+    try: assert off().max() > .05
+    finally: F.HORNS = had
+    Q = P.V[::7]; bare = Face(P.form); assert P.form.horned(Q[:, 0], Q) is not None and np.array_equal(P.form.horned(Q[:, 0], Q), Q[:, 0]) and np.isfinite(bare.sd(Q)).all()
