@@ -28499,38 +28499,38 @@
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
-   "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_p2_x452_y194.glb",
-   "md5": "f7724c9a433467c12c17088b0c0db9b7",
-   "bytes": 412424,
-   "store": "project files assets/world/calm_garden_way_broken_r1/",
+   "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_p2_x483_y364.glb",
+   "md5": "7fb78bdb2988d33141db54fd048643c5",
+   "bytes": 838956,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
    "built_by": "engine/godot/tools/rock_cast/bare_part.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_p2_x664_y188.glb",
-   "md5": "e80053f0523956fa8dbff75dad4d869b",
-   "bytes": 630164,
-   "store": "project files assets/world/calm_garden_way_broken_r1/",
+   "md5": "0688d6aa5dce18f67245243d86aed98c",
+   "bytes": 468492,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
    "built_by": "engine/godot/tools/rock_cast/bare_part.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_broken/v8_head_isle_s2_x369_y327.glb",
-   "md5": "98cce4c3c9dc9c9be5ffd85161139bf2",
-   "bytes": 1771420,
-   "store": "project files assets/world/calm_garden_way_broken_r1/",
+   "md5": "3fccf8014bfe8a2a83aeb88cdd89243c",
+   "bytes": 1601200,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
    "built_by": "engine/godot/tools/rock_cast/bare_part.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_broken/way_broken_sand.glb",
-   "md5": "ee24ee898855025d6b5304e723c9904c",
-   "bytes": 746944,
-   "store": "project files assets/world/calm_garden_way_broken_r1/",
+   "md5": "6ac9257944fd3b8f47dcc7cfd236a86e",
+   "bytes": 790388,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
    "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/way_broken/way_broken_sand.sand",
-   "md5": "2ceec37cf4bd2a7e7a46d2c424d64885",
-   "bytes": 706340,
-   "store": "project files assets/world/calm_garden_way_broken_r1/",
+   "md5": "42ff19c6ba506ac832e903fe9e86c2d8",
+   "bytes": 652276,
+   "store": "project files assets/world/calm_garden_way_broken_r2/",
    "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
   },
   {
