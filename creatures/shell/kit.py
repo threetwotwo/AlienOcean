@@ -215,7 +215,7 @@ def build(surfs, bones, R, W, H, k, far=False):
             c[:, 2] = s.eye(U_, V_).ravel()
             if s.ball: p2 = np.stack([unit(p - A(s.ball[0])) @ unit(A(s.ball[1], float)), 0 * p[:, 0]], -1)
         see = bool(s.soft) and (k <= 1.6 or s.soft in ('glass', 'cloud'))      # flesh and clear limbs are see-through near by alone; a body of glass is glass from afar too
-        if see: c[:, 2] = {'glass': .70, 'stem': .74, 'cloud': .85}.get(s.soft, 1.); c[:, 2] -= .04 * (s.soft == 'glass' and s.clear != 'plate') * (V_.ravel() > .5); p2 = 0 * p2      # (.66: a glass wall's inner face, that is its far side as one looks through)
+        if see: c[:, 2] = {'glass': .70, 'stem': .74, 'cloud': .85, 'gel': .97}.get(s.soft, 1.); c[:, 2] -= .04 * (s.soft == 'glass' and s.clear != 'plate') * (V_.ravel() > .5); p2 = 0 * p2      # (.66: a glass wall's inner face, that is its far side as one looks through)
         J = np.zeros((len(p), 4), 'u2'); Wt = np.zeros((len(p), 4))
         if isinstance(s.bone, tuple):      # (names, knots): a soft skin over a chain of joints, bending over a short stretch at each knot (u)
             nm, kn = s.bone; kn = A(kn); uu = U_.ravel(); i = np.clip(np.searchsorted(kn, uu, 'right') - 1, 0, len(nm) - 1); j = np.array([min(range(1, len(kn)), key=lambda z: abs(kn[z] - x)) for x in u])[np.repeat(np.arange(len(u)), m + 1)]; n_ = np.array([names[x] for x in nm])

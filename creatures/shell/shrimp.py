@@ -173,11 +173,11 @@ def main(kind=None):
     if a.shape: R, q = pack(s.S, W, H)
     else: C, N, R, q = paint_all(s.S, W, H, 1.); png(a.out + '/albedo.png', C, True); png(a.out + '/normal.png', N * .5 + .5, False);  pics = [a.out + '/albedo.png', a.out + '/normal.png']
     if not a.shape and rec.get('clear', True): png(a.out + '/inside.png', s.inside(), True); pics.append(a.out + '/inside.png')
-    sizes = []; size = rec['unit_m']
+    sizes = []; size = rec['unit_m']; down = A([0, 0, rec.get('ground', 0.)]); s.B = {n: (par, tuple(A(at) - down * (par is not None))) for n, (par, at) in s.B.items()}      # (ground: how high the photograph's animal has the ground under it here: a body that sits lower on its legs)
     for l, k in enumerate(rec.get('levels', (1.25, 2.6, 5.))):
         m = build(s.S, s.B, R, W, H, k, far=l > 0); V, F, No, Co = m[0], m[1], m[4], m[3]
         if l == 0: solid = V, F[~m[9][F[:, 0]]] if rec.get('glass') else F; big = sorted(m[7].items(), key=lambda z: -z[1])[:8]
         Co[:, 1] = 1. if a.shape else .16 + .90 * open_sky(V, F, No, *solid, near=.03) ** 1.2
-        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **{k: rec[k] for k in ('flesh', 'clearness', 'rough') if k in rec}, **({'eye': rec['eye']['look']} if 'look' in rec.get('eye', {}) else {}))}, pics if l == 0 else ()); sizes.append(len(F))
+        m = (V - down, *m[1:]); ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **{k: rec[k] for k in ('flesh', 'clearness', 'rough') if k in rec}, **({'eye': rec['eye']['look']} if 'look' in rec.get('eye', {}) else {}))}, pics if l == 0 else ()); sizes.append(len(F))
     print('triangles', sizes, 'bones', len(s.B), 'texels a unit', round(q), big)
 if __name__ == '__main__': main()
