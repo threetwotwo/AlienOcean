@@ -1,7 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 ## 0.6.0-dev (28 Dec 2026, ships thread): into the ship sooner where the water is shallow
-- What you will see: in 5 m of water she dives beside the ship and is in her seat about 1.5 s sooner; she no longer slides over the ship's back and swims round it a second time. From key to seat, mean of 24 starts and swells: 6.9 to 5.4 s, the slowest 8.8 to 6.6; calm shallow water 7.0 to 5.3; deep water 5.4 to 4.9.
+- What you will see: in 5 m of water she dives beside the ship and is in her seat about 1.5 s sooner; she no longer slides over the ship's back and swims round it a second time. From key to seat, mean of 24 starts and swells: 6.9 to 5.4 s, the slowest 8.8 to 6.6; calm shallow water 7.0 to 5.3; deep water 5.4 to 4.7.
 - Root 1: the ship comes to meet her along the straight line between her and the next free place on her way (`core/m09_vessel/aboard.gd` _meet). Under the water's top it cannot rise, but it came sideways all the same, so it slid in under her. go_meet() now gives its speed from hers: it goes along with what a swell does to her, and sideways only as fast as she gets down.
 - Root 2: she took the hull for the sea floor. A swimmer levels out over the ground she sees (`swimmer_locomotion.gd` _floor_line), and her ray down met the tanks and engines. While she climbs in, the hull is left out of that ray (`vessel_rig.gd` hull_no_floor); she still cannot swim through it.
 - Root 3: from an upright hover her kick alone gets her down 0.5 m in 2 s. Where the way down is hers alone she dives as with the dive key, with an arms' pull: 1.3 m.
