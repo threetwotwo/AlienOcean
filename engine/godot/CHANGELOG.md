@@ -5,6 +5,7 @@
 - `world_dress/sky/moods.json` `"under"`: `ev` stops brighter or darker from below, `sun` how many times the sun's own share of the light in the water (an art gain: a sun 5 degrees up gives the water a tenth of what the sky does, and gold got lost in it), `sky` the colour its sky gives the water (rgb over the computed dome's), `top` the brightest the light seen through the surface may get on the picture, soft and keeping its colour (`w_window_top` in look/sea_under.gdshader; the sun or moon three times as high). Left out = as before.
 - A level's `"ev_dim"` (calm_garden 2.0): stops brighter by night, at dusk and in a storm under such a sky; dark corals close by need more than open water.
 - `tools/blockout/level_stills.gd`: a look may name a sky, `"mood": "golden_hour"`, and `"under": {}` for the same sky without its numbers.
+- `tools/blockout/piece_light.gd`: a grey rock piece in the world's own light: how much floor the sun reaches through its opening, and four pictures. No lamp, no beam by hand.
 - Test: `tests/test_mood_under.gd` U1 to U4.
 
 ## 0.6.0-dev (28 Dec 2026, crabs and shrimps thread): the boxer crab rebuilt part by part (Gary's card: "Yes, put it in")
