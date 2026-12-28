@@ -24,8 +24,7 @@ def lay(stones, reef):
     C = [(q[3], q[7], q[11], family(r['file'])) for r in reef if family(r['file']) for q in r['at']]; X = np.array([c[:3] for c in C]); F = [c[3] for c in C]; said = []
     size = lambda s: np.linalg.norm(np.array(s['at']).reshape(3, 4)[:, 0])
     for piece in sorted({s['piece'] for s in stones}):
-        at = [s for s in stones if s['piece'] == piece]
-        have = {os.path.basename(f)[:-4].rsplit('_', 1)[1] for f in glob.glob(os.path.join(PIECES, 'baked/T_%s_BC4_*.png' % at[0].get('skin', piece)))} & (CALM if '_ledge_' in piece or '_ridge_' in piece else ANY); V = points(piece) if have else None
+        have = {os.path.basename(f)[:-4].rsplit('_', 1)[1] for f in glob.glob(os.path.join(PIECES, 'baked/T_%s_BC4_*.png' % piece))} & (CALM if '_ledge_' in piece or '_ridge_' in piece else ANY); at = [s for s in stones if s['piece'] == piece]; V = points(piece) if have else None
         for s in at:
             s.pop('coat', None)
             if not have or s is max(at, key=size): continue

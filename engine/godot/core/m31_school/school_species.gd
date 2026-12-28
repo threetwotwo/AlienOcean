@@ -62,6 +62,7 @@ static func params(id: String, body_m: float = -1.0, over: Dictionary = {}) -> D
 		var pre: Dictionary = R.presets[over.mood]
 		for key in MOOD_KEYS: out[key] = pre[key]
 		out["v0"] = float(out.v0) * MOOD_PACE if float(pre.v0) < float(out.v0) else float(out.v0)
+	out["v0_own"] = float(rec.get("v0", R.presets[rec.get("base", "open")].v0))      # the species' own pace: a mood or a place that changes v0 changes its journey (journey.gd) by as much
 	out.merge(over, true)
 	var bl: float = body_m if body_m > 0.0 else float(out.bl_m_standin)
 	out["bl_m"] = bl

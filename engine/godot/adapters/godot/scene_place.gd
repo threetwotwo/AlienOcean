@@ -150,20 +150,19 @@ func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: 
 	return skin
 
 ## The rubble of a place (tools/rock_cast/rock_fall.py "rubble": {piece, coat, at: [3 x 4, ...]}): one draw a piece, a size and a square of RUBBLE_SQUARE. Stones over KNEE carry the piece's own levels and are solid;
-## smaller ones are drawn from one light form, true to RUBBLE_ERR in the world, and only near by. "true_to" (m) in a row: its large ones are drawn from a form that true to the piece, with coarser levels of its own: a clean block has no use for 26,000 triangles.
+## smaller ones are drawn from one light form, true to RUBBLE_ERR in the world, and only near by.
 const KNEE := 0.4; const RUBBLE_SQUARE := 16.0; const RUBBLE_ERR := 0.006; const RUBBLE_FAR := 38.0      # m
 func _fallen(r: Dictionary, got: Dictionary, skin: ShaderMaterial) -> void:
 	if got.drawn.is_empty(): return
-	var mesh: Mesh = got.drawn[0][0]; var own: Transform3D = got.drawn[0][1]; var wide := mesh.get_aabb().get_longest_axis_size(); var light: Mesh = null; var own_form: Mesh = null; var hull := PackedVector3Array(); var groups := {}; var large := 0.001
+	var mesh: Mesh = got.drawn[0][0]; var own: Transform3D = got.drawn[0][1]; var wide := mesh.get_aabb().get_longest_axis_size(); var light: Mesh = null; var hull := PackedVector3Array(); var groups := {}
 	for m in r.at:
 		var t := _xf(m, lift) * own; var big := wide * t.basis.x.length() > KNEE; var key := Vector3i(floori(t.origin.x / RUBBLE_SQUARE), floori(t.origin.z / RUBBLE_SQUARE), int(big))
 		if not groups.has(key): groups[key] = []
-		groups[key].append(t); large = maxf(large, t.basis.x.length())
+		groups[key].append(t)
 	for key: Vector3i in groups:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
 		if key.z == 0 and light == null: light = _light_form(mesh, RUBBLE_ERR / (KNEE / wide) / wide)
-		if key.z and r.has("true_to") and own_form == null: own_form = _light_form(mesh, float(r.true_to) / large / wide, [3.0, 8.0])
-		mm.mesh = light if not key.z else own_form if own_form != null else mesh; mm.instance_count = groups[key].size(); var mi := MultiMeshInstance3D.new(); mi.name = "Rubble_" + String(r.piece); mi.multimesh = mm; mi.material_override = skin; add_child(mi, true); stats["rubble"] = int(stats.get("rubble", 0)) + groups[key].size()
+		mm.mesh = mesh if key.z else light; mm.instance_count = groups[key].size(); var mi := MultiMeshInstance3D.new(); mi.name = "Rubble_" + String(r.piece); mi.multimesh = mm; mi.material_override = skin; add_child(mi, true); stats["rubble"] = int(stats.get("rubble", 0)) + groups[key].size()
 		var mid := Vector3((key.x + 0.5) * RUBBLE_SQUARE, groups[key][0].origin.y, (key.y + 0.5) * RUBBLE_SQUARE); mi.position = mid      # (the engine measures how far a draw is from its own middle)
 		for k in groups[key].size(): var t: Transform3D = groups[key][k]; t.origin -= mid; mm.set_instance_transform(k, t)
 		if key.z == 0: mi.visibility_range_end = RUBBLE_FAR; mi.visibility_range_end_margin = 4.0; mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF; continue
@@ -172,7 +171,7 @@ func _fallen(r: Dictionary, got: Dictionary, skin: ShaderMaterial) -> void:
 		for k in groups[key].size(): var c := ConvexPolygonShape3D.new(); c.points = mm.get_instance_transform(k) * hull; var cs := CollisionShape3D.new(); cs.shape = c; b.add_child(cs); stats.solids += 1
 
 ## The same form with fewer triangles and only the corners it still uses.
-static func _light_form(mesh: Mesh, err: float, further := []) -> ArrayMesh:      # further: coarser levels, in times of err
+static func _light_form(mesh: Mesh, err: float) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for si in mesh.get_surface_count():
 		var tool := SurfaceTool.new(); tool.create_from(mesh, si); var a := mesh.surface_get_arrays(si); var ix := tool.generate_lod(err, 0); if ix.size() > 0: a[Mesh.ARRAY_INDEX] = ix
@@ -185,11 +184,7 @@ static func _light_form(mesh: Mesh, err: float, further := []) -> ArrayMesh:    
 			var d = src.duplicate(); d.resize(order.size()); for n in order.size(): d[n] = src[order[n]]
 			pack[k] = d
 		if a[Mesh.ARRAY_TANGENT] != null: var g: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]; var d := PackedFloat32Array(); for n in order: d.append_array(g.slice(4 * n, 4 * n + 4)); pack[Mesh.ARRAY_TANGENT] = d
-		pack[Mesh.ARRAY_INDEX] = back; var far := {}
-		if not further.is_empty():
-			var t := SurfaceTool.new(); t.create_from_arrays(pack); var last := back.size()
-			for k: float in further: var li := t.generate_lod(err * k, 0); if li.size() > 0 and li.size() < last: far[err * k * mesh.get_aabb().get_longest_axis_size()] = li; last = li.size()
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pack, [], far)
+		pack[Mesh.ARRAY_INDEX] = back; out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pack)
 	return out
 
 ## Stones that are pushed into each other become one rock: each learns from the other's block of distances (tools/rock_cast/rock_field.py) where its skin runs. The one it shares most room with counts.
