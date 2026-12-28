@@ -64,22 +64,22 @@ func _air(q: Dictionary, j: Dictionary, wy: float, dt: float, since: float, t: f
 	var top := lerpf(1.6, 0.7, smoothstep(0.5, 4.0, wy - (jets[0][0] as Vector3).y))      # near the surface it sucks air down
 	if push < REST: q.full = minf(1.0, q.full + since / FILL_S)
 	elif q.full > 0.0:      # the caught air is blown out, most of it in the first half second and the last of it thinly after
-		var gone: float = q.full * (1.0 - exp(-dt * push / 0.30)); q.full -= gone; q.puff += gone * 40.0; q.one += gone * 26.0 * size
+		var gone: float = q.full * (1.0 - exp(-dt * push / 0.30)); q.full -= gone; q.puff += gone * 26.0; q.one += gone * 44.0 * size
 	var milky := 2.4 if wide > 0.1 else 2.15      # (kind of froth: how white it is churned)
 	# surges, never an even stream
 	var beat := 1.0 + minf(0.1 + wide * 1.6, 0.42) * (sin(t * 17.0 + wide * 40.0) + 0.9 * sin(t * 7.3)) * 0.9      # (a small propeller turns fast: its thread hardly beats)
 	var run := 1.0 + minf(vel.length() / 7.0, 2.0)      # a trail is so much air to the metre: the faster it goes, the more to the second
-	q.puff += dt * (200.0 if wide > 0.1 else 330.0) * run * float(j.air) * push * beat * minf(top, 1.2); q.one += dt * 30.0 * size * run * float(j.air) * push * top
+	q.puff += dt * (80.0 if wide > 0.1 else 110.0) * run * float(j.air) * push * beat * minf(top, 1.2); q.one += dt * 62.0 * size * run * float(j.air) * push * beat * top
 	while q.puff >= 1.0:
 		q.puff -= 1.0; q.side = (q.side + 1) % jets.size(); var g := r.randf(); var way: Vector3 = jets[q.side][1]; var off := _rim(way, r) * wide * sqrt(r.randf())
-		var core := r.randf() < 0.5 * float(j.air)      # hard pushed, the stream is milky white where it leaves, the air too fine to part; a metre or two on it has torn into beads
-		var out: Vector3 = vel * 0.18 + way * j.throw * (0.35 + 0.65 * push) * r.randf_range(0.55, 1.0) + bub._ball(0.12 * size)
-		if core: bub.froth(jets[q.side][0] - vel * dt * g + off * 0.7, out, r.randf_range(0.030, 0.055) * size, r.randf_range(0.9, 1.6) * minf(top, 1.0), r.randf_range(0.45, 1.0), t - dt * g, j.who + "_froth", 0.30, milky, r.randf_range(0.15, 0.40), 0.30)
-		else: bub.froth(jets[q.side][0] - vel * dt * g + off, out, r.randf_range(0.026, 0.070) * size, r.randf_range(1.3, 2.6) * minf(top, 1.0), r.randf_range(0.8, 2.2), t - dt * g, j.who + "_froth", 0.30, milky, r.randf_range(0.60, 0.92), 0.26)
+		# only where it leaves the fan is the air too fine to part, a milky fizz; an arm's length on it has run together into bubbles (until 28 Dec this fizz was the whole trail and hung about for two seconds: white smoke)
+		var out: Vector3 = vel * 0.45 + way * j.throw * (0.35 + 0.65 * push) * r.randf_range(0.55, 1.0) + bub._ball(0.12 * size)
+		bub.froth(jets[q.side][0] - vel * dt * g + off * 0.8, out, r.randf_range(0.024, 0.050) * size, r.randf_range(0.9, 1.7) * minf(top, 1.0), r.randf_range(0.18, 0.50), t - dt * g, j.who + "_froth", 0.24, milky, r.randf_range(0.45, 0.90), 0.28)
+	var cp: Dictionary = bub.find_cap(jets[0][0]) if q.one >= 1.0 else {}
 	while q.one >= 1.0:
 		q.one -= 1.0; q.side = (q.side + 1) % jets.size(); var g := r.randf(); var way: Vector3 = jets[q.side][1]; var off := _rim(way, r)
-		var mm := bub._log_uniform(1.5, 5.0) if r.randf() < 0.7 else bub._log_uniform(5.0, 13.0)
-		bub.emit(jets[q.side][0] - vel * dt * g + off * wide * 0.9, vel * 0.2 + way * j.throw * (0.35 + 0.65 * push) * r.randf_range(0.5, 1.0) + off * 0.25 + bub._ball(0.16), mm, t - dt * g, wy, 0, j.who + "_bubbles", r.randf_range(1.6, 4.0))
+		var k := 3.4 if wide > 0.1 else 1.5; var mm := bub.trail_mm(k)
+		bub.emit(jets[q.side][0] - vel * dt * g + off * wide * 0.9, vel * 0.2 + way * j.throw * (0.35 + 0.65 * push) * r.randf_range(0.5, 1.0) + off * 0.25 + bub._ball(0.16), mm, t - dt * g, cp.y, cp.kind, j.who + "_bubbles", bub.trail_life(mm, k), r.randf_range(0.25, 0.70) if wide > 0.1 else r.randf_range(0.10, 0.30), Bubbles.SHINE)
 
 static func _rim(way: Vector3, r: RandomNumberGenerator) -> Vector3:
 	var a := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized(); var k := TAU * r.randf(); return a * cos(k) + way.cross(a) * sin(k)

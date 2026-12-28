@@ -58,7 +58,8 @@ var _trail := 0.0
 var _dust := 0.0
 var _puff := 0.0
 var _side := 0
-const JET_AIR := 110.0            # /s: the jets' fine bubbles at full push
+const JET_AIR := 170.0            # /s: the jets' bubbles at full push
+const JET_FIZZ := 60.0            # /s: puffs of the fine fizz right behind the fans
 var _splashes: Array = []
 var _motes = null
 var exhale_style := "calm"         # style choice "Exhale bubbles": calm (real, thin stream; Gary 28 Nov 12:08Z, lush looked too big in game) | lush (fuller plume); AO_EXHALE=lush
@@ -74,8 +75,7 @@ func _init() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.use_custom_data = true
-	var q := QuadMesh.new(); q.size = Vector2(1, 1)
-	mm.mesh = q
+	mm.mesh = crowd_mesh()
 	mm.instance_count = SLOTS
 	mm.custom_aabb = AABB(Vector3(-1e5, -1e4, -1e5), Vector3(2e5, 2e4, 2e5))   # placed in the shader
 	multimesh = mm
@@ -94,6 +94,14 @@ func _init() -> void:
 		mm.set_instance_transform(i, dead)
 		mm.set_instance_custom_data(i, Color(0, -1, 0, 1))
 		mm.set_instance_color(i, Color(0, 0, 0, 0))
+
+## A bubble of a jet never comes alone: five smaller ones fly with it (look/bubble.gdshader, 0.5.0), so a full trail is six times as many as the game keeps count of. UV2.x: which of the six
+static func crowd_mesh(n := 6) -> ArrayMesh:
+	var a := []; a.resize(Mesh.ARRAY_MAX); var v := PackedVector3Array(); var u := PackedVector2Array(); var w := PackedVector2Array(); var ix := PackedInt32Array()
+	for k in n:
+		for c: Vector2 in [Vector2(-0.5, 0.5), Vector2(0.5, 0.5), Vector2(-0.5, -0.5), Vector2(0.5, -0.5)]: v.append(Vector3(c.x, c.y, 0)); u.append(Vector2(c.x + 0.5, 0.5 - c.y)); w.append(Vector2(k, 0))
+		for j in [0, 1, 2, 1, 3, 2]: ix.append(k * 4 + j)
+	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_TEX_UV2] = w; a[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
 
 # ------------------------------------------------------------------ plug
 func plug_ready(s) -> void:
@@ -169,14 +177,14 @@ func _drift_near(t: float) -> Vector3:
 ## One bubble: born at p (world) at absolute sim time t, leaving at v (m/s), radius a_mm. cap: the y it stops under
 ## (NAN = find it: the surface over p, or a ceiling a ray finds); kind 1 = a ceiling (rests longer, flatter).
 ## most: s, the longest it lasts (the jets' fine ones are gone in a second or two).
-func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1, source := "api", most := MAX_LIFE, draft := 0.0) -> Dictionary:
+func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1, source := "api", most := MAX_LIFE, draft := 0.0, shine := 0.0) -> Dictionary:
 	var wy := _water_y(p)
 	if p.y >= wy - 0.01: return {}
 	if is_nan(cap):
 		var cp := find_cap(p)
 		cap = cp.y; kind = cp.kind
 	if kind < 0: kind = 0
-	var a0 := clampf(a_mm, 0.05, 20.0) * 0.001
+	var a0 := clampf(a_mm, 0.05, 40.0) * 0.001
 	var w := BM.rise(a_mm)
 	var tau := BM.jet_tau(a_mm)
 	var a_cap := BM.grown(a0, wy - p.y, wy - cap)
@@ -191,7 +199,7 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 	multimesh.set_instance_transform(i, xf)
 	multimesh.set_instance_custom_data(i, Color(t_cap, t_end, w, tau))
 	var seed := rng.randf()
-	multimesh.set_instance_color(i, Color(seed, float(kind), draft, 1.0))
+	multimesh.set_instance_color(i, Color(seed, float(kind), draft, 1.0 + shine))
 	live += 1
 	births[source] = births.get(source, 0) + 1
 	var rec := {"slot": i, "p0": p, "v0": v, "a0": a0, "w": w, "tau": tau, "cap_y": cap, "a_cap": a_cap, "t_cap": t_cap,
@@ -234,8 +242,8 @@ func gulp(p: Vector3, v: Vector3, air: float, t: float, source := "exhale", cap 
 		emit(p + _ball(0.016 * k), v * rng.randf_range(0.4, 1.0) + _ball(0.13), _log_uniform(0.9, 2.6), t + rng.randf() * 0.16, cap, kind, source, MAX_LIFE, rng.randf_range(0.03, 0.14))
 	froth(p + v * 0.03, v * 0.8, 0.032 * k, 0.75, rng.randf_range(0.5, 0.8), t, source + "_froth")
 	var high := cap - p.y if kind == 1 else 99.0      # under a low roof the fine air thins out before it meets the rock
-	# a real diver's breath is a tall column of many small bubbles (Ifremer's photos): they come up behind the big ones, loose, for two metres and more
-	for j in 2: froth(p + _ball(0.02), v * rng.randf_range(0.5, 1.0) + _ball(0.05), 0.052 * k, rng.randf_range(0.6, 1.3), minf(rng.randf_range(2.8, 4.6), maxf(high, 0.1) / 0.32), t + rng.randf() * 0.2, source + "_froth", 0.16, 2.0, 0.92, rng.randf_range(0.20, 0.30))
+	# a real diver's breath is a tall column of many small bubbles (Ifremer's photos): they come up behind the big ones, loose, for two metres and more (a ship's tank blows off in gulps, no column: it hung there as smoke)
+	for j in (0 if source == "tank" else 2): froth(p + _ball(0.02), v * rng.randf_range(0.5, 1.0) + _ball(0.05), 0.052 * k, rng.randf_range(0.6, 1.3), minf(rng.randf_range(2.8, 4.6), maxf(high, 0.1) / 0.32), t + rng.randf() * 0.2, source + "_froth", 0.16, 2.0, 0.92, rng.randf_range(0.20, 0.30))
 
 ## a whole breath at once (the lab): gulps close together at first, then apart
 func breath_out(p: Vector3, v: Vector3, amount: float, t: float) -> void:
@@ -377,6 +385,16 @@ func _girl_sources(dt: float, t: float) -> void:
 	_last_cd = s.sprint_burst_cd
 	_prev_head = head
 
+## the air behind anything that drives itself, the girl's jets, Atlas, a ship: clear bubbles of all sizes, most of them small, a few large ones that catch the light. k: how much larger than the girl's
+## (Gary, 28 Dec: "another layer of bigger brighter bubbles so it doesn't look too much like white smoke")
+func trail_mm(k := 1.0) -> float: var q := rng.randf(); return k * (_log_uniform(2.6, 5.0) if q < 0.30 else _log_uniform(5.0, 9.0) if q < 0.74 else _log_uniform(9.0, 16.0))
+func trail_life(mm: float, k := 1.0) -> float: return rng.randf_range(9.0, 15.0) if mm > 8.0 * k else rng.randf_range(4.5, 9.0) if mm > 4.2 * k else rng.randf_range(2.0, 4.0)      # (the smallest are out of sight by then)
+const SHINE := 1.0      # how much more silver a jet's bubbles are than those of a breath: they tumble, and a tumbling skin throws the daylight about from every side
+
+## how a bit of air strays sideways as it leaves a jet: her legs are in the way on the inner side, what would go there slides off outward
+func _shed(q: int, apart: Vector3, wide: float) -> Vector3:
+	var o := _ball(wide); var away := apart if q == 1 else -apart; return o - away * minf(o.dot(away), 0.0) * 1.7
+
 ## her backpack's two jets (m02 jets): a puff as they light, then two fine threads of air the fans whip into the water, thicker the
 ## nearer the surface. They are the one thing seen of the push itself; the water it moves is clear
 func _jets(s, nz: Array, vel: Vector3, dt: float, t: float, wy: float) -> void:
@@ -384,23 +402,23 @@ func _jets(s, nz: Array, vel: Vector3, dt: float, t: float, wy: float) -> void:
 	if s.sprint_burst_cd > _last_cd + 0.01:      # the fans spin up: the air that sat in the ducts comes out at once, in one cough each
 		for q in 2:
 			var out: Vector3 = (nz[q][1] as Vector3) * 2.6 + vel * 0.25
-			for k in 5: froth(nz[q][0] + nz[q][1] * 0.03, out * rng.randf_range(0.5, 1.1) + _ball(0.12), rng.randf_range(0.04, 0.075), 1.2, rng.randf_range(0.35, 0.7), t - dt * rng.randf(), "jet_froth", 0.22)
-			for k in 9: emit(nz[q][0] + nz[q][1] * 0.04 + _ball(0.012), out * rng.randf_range(0.4, 1.0) + _ball(0.18), _log_uniform(1.6, 7.0), t - dt * rng.randf(), wy, 0, "sprint_burst", rng.randf_range(1.6, 3.4))
+			for k in 5: froth(nz[q][0] + nz[q][1] * 0.03, out * rng.randf_range(0.5, 1.1) + _ball(0.12), rng.randf_range(0.04, 0.075), 1.2, rng.randf_range(0.20, 0.36), t - dt * rng.randf(), "jet_froth", 0.22)
+			for k in 14: var mm := trail_mm(); emit(nz[q][0] + nz[q][1] * 0.04 + _ball(0.012), out * rng.randf_range(0.4, 1.0) + _ball(0.30), mm, t - dt * rng.randf(), wy, 0, "sprint_burst", trail_life(mm), 0.25, SHINE)
 	# a real stream is never even: it comes in surges, each jet in its own time
-	_puff += dt * 260.0 * push * (1.0 + 0.42 * sin(t * 23.0) + 0.38 * sin(t * 9.7 + 1.3))
+	var surge := 1.0 + 0.42 * sin(t * 23.0) + 0.38 * sin(t * 9.7 + 1.3); _puff += dt * JET_FIZZ * push * surge
 	var apart: Vector3 = ((nz[1][0] as Vector3) - nz[0][0]).normalized(); var rush := 1.0 + 2.0 * push; var body := 0.7 + 0.3 * near_top; var drag := vel * 0.22
-	while _puff >= 1.0:      # the fine air, as loose beads that the water carries a way and then leaves hanging behind her
+	while _puff >= 1.0:      # right behind the fan the air is still a fizz; a hand's breadth on it has run together into bubbles
 		_puff -= 1.0; _side = 1 - _side; var g := rng.randf(); var way: Vector3 = nz[_side][1]
-		var shed := _ball(0.26); var away := apart if _side == 1 else -apart; shed -= away * minf(shed.dot(away), 0.0) * 1.7      # her legs are in the way on the inner side: what would go there slides off outward
-		froth(nz[_side][0] - vel * dt * g + way * 0.005, drag + way * rush * rng.randf_range(0.6, 1.0) + shed, rng.randf_range(0.026, 0.075), rng.randf_range(1.3, 2.4) * body, rng.randf_range(0.6, 1.8), t - dt * g, "jet_froth", 0.28, 2.0, rng.randf_range(0.80, 1.0), 0.16)
-	_trail += dt * JET_AIR * push * push * near_top
-	while _trail >= 1.0:
+		froth(nz[_side][0] - vel * dt * g + way * 0.005, vel * 0.55 + way * rush * rng.randf_range(0.5, 0.9) + _shed(_side, apart, 0.18), rng.randf_range(0.018, 0.045), rng.randf_range(0.9, 1.7) * body, rng.randf_range(0.10, 0.22), t - dt * g, "jet_froth", 0.20, 2.0, rng.randf_range(0.80, 1.0), 0.16)
+	_trail += dt * JET_AIR * push * surge * near_top
+	var cp := find_cap(a0)
+	while _trail >= 1.0:      # the air itself: clear bubbles of all sizes. The jet carries the small ones far, the big ones slip out of it at once and climb: behind her they part by size, a curtain that leans
 		_trail -= 1.0; _side = 1 - _side; var f := rng.randf(); var to: Vector3 = nz[_side][1]
 		var turn := TAU * (t - dt * f) * 2.3 + PI * _side; var side := to.cross(Vector3.UP if absf(to.y) < 0.9 else Vector3.RIGHT).normalized()
 		var off := side * cos(turn) + side.cross(to) * sin(turn)      # they leave the fan's rim, so each thread is a loose screw
-		# most are beads of a millimetre or two that the water carries off; some are big enough to be seen one by one, slip out of it, hang behind her and rise
-		var big := rng.randf(); var mm := _log_uniform(0.7, 1.9) if big < 0.40 else (_log_uniform(1.9, 4.2) if big < 0.86 else _log_uniform(4.5, 9.5))
-		emit(nz[_side][0] - vel * dt * f + off * 0.018 + to * 0.02, vel * 0.25 + to * (1.2 + 2.2 * push) * rng.randf_range(0.55, 1.0) + off * 0.22 + _ball(0.14), mm, t - dt * f, wy, 0, "sprint_trail", rng.randf_range(0.6, 1.4) if mm < 1.9 else rng.randf_range(1.4, 3.2))
+		var mm := trail_mm()
+		emit(nz[_side][0] - vel * dt * f + off * 0.022 + to * 0.02, vel * 0.25 + to * (1.0 + 2.2 * push) * rng.randf_range(0.45, 1.0) + off * 0.22 + _shed(_side, apart, 0.20), mm, t - dt * f, cp.y, cp.kind, "sprint_trail", trail_life(mm), rng.randf_range(0.10, 0.30), SHINE)      # (so much air together lifts the water between, and that lifts them)
+		
 	_stir(nz, vel, push, dt, t)
 
 ## sand that a jet lifts where it blows near the bottom: the bottom's own grains in the water, so of its own colour, gone again in a few seconds
