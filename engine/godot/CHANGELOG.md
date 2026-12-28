@@ -1,6 +1,5 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-<<<<<<< HEAD
 ## 0.6.0-dev (28 Dec 2026, girl's body thread): her breath, her senses, small life at rest
 - What you will see: (`AO_GIRL_BREATH=0 AO_GIRL_MOMENTS=0 AO_GIRL_SINKS=0` = as before.) She breathes: jacket, belly, shoulders and pack rise and fall, once with every stroke in every direction, slow and shallow when she hangs still (12 a minute), quick and deep after a sprint (33 a minute, 1.8 times as deep), calm again some twelve seconds later. At rest she watches her hand in the water, stretches, looks behind her, at the light, at her shoes, lets a leg swing, sighs: one small thing every few seconds, never the same twice running, gone in half a second when the stick moves. Her head and eyes go to what lives round her.
 - You can SEE her breathe (Gary: "I am not seeing the torso/chest/belly/shoulder? Move with breath"): the breath sat in her jacket, not in her outline. `core/m04_body/breath_body.gd` 0.1.0 takes it through her whole trunk, one after another: hips, belly, ribs, shoulders (4 cm at rest, 8 mm before), elbows, head; her hands stay on the water and her elbows give. The jacket fills at her ribs, over the belt, and nowhere under it (Gary, on the second film: "Breath too big now", "also expanding at the wrong spot": the rows of `suit_cloth.gd` LUNG taken for her belly hang under the belt). Test L9.
@@ -15,7 +14,6 @@
 - Setting off from rest her hands stopped dead for two ticks (thrown back 11 mm in a tick) before the stroke: the pull began where the arm is and did not know how it moves. `body_rig.gd` PO_GOES (`AO_GIRL_TAKE=0` = before).
 - Test: `tests/test_girl_life.gd` L1 to L11.
 
-=======
 ## 0.6.0-dev (28 Dec 2026, girl's motion and Atlas threads): no snapping at the Mac's uneven pictures
 - What you will see: on the Mac her limbs, hair, jacket and pack no longer snap or tremble, and Atlas's ears, eye and hands no longer shake against his body (Gary: "during mac runs i still see snapping jittering", "the girl.", "sometimes atlas too").
 - Why no test saw it: every test draws one step of the game to a picture. The Mac draws 25 to 35 uneven pictures a second, so a picture brings one step, the next two or three.
@@ -33,7 +31,6 @@
 - `tools/blockout/level_stills.gd` `"lamps"`: a stand-in for a thing that shines, to see how a look treats it. `tests/test_look_film.gd` F6 is new; F1 asked for the film from before the wider shoulder and failed since that went in, mended.
 - Root (flakes): every wave mirrored the whole sharp disc in one warm white, far over the film's white at the night eye's exposure. `look/sea_top.gdshader`: the glint takes `water_sun_in` (gold from a low sun, blue from the moon), and by night (`sea_glint_soft`, `WorldRoot.MOON_GLINT`) most of it lies as one calm path held under `GLINT_TOP`. By day with the sun over 40 degrees nothing changes.
 - Root (dotted lines): `look/sea_under.gdshader` widened the disc to a pixel's reach and then took the "top" of it, so an edge crossed in a pixel shone like the disc itself. The "top" is taken first, then the pixel's share. Without a "top" the sum is the same as before.
->>>>>>> jit
 ## 0.6.0-dev (28 Dec 2026, speed thread): a short Mac session for the calm garden
 - Nothing in the game changes. `tools/perf_runner/mac_session.sh` steps garden_today (19 questions at three views: the big parts, each cut of the day, splash, a sky mood, what lives there) and garden_shade (the same garden with the sun's shadows kept, AO_KEPT_SHADE=1); with garden_fast about 15 minutes. `place_time.gd --questions today`.
 - `place_time.gd`: "sand" hides all of it. It had stopped at the node that splits the ground, so part of the sand stayed: earlier "sand" numbers are too small.
