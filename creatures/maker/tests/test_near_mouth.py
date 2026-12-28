@@ -262,3 +262,13 @@ def test_a_lower_lip_is_a_cushion_with_a_fold_under_it_where_the_record_says_so(
     assert b.rl[12] > 1.1 * a.rl[12] and not a.cushion and b.cushion == 1
     G = b.groove[4:12]; assert (b.sd(G, np.full(len(G), -1.0)) - a.sd(G, np.full(len(G), -1.0))).min() > 0.4 * face.CHIN_GROOVE[0]
     up = b.M[4:12] + b.U[4:12] * 0.03; assert np.abs(b.sd(up) - a.sd(up)).max() < 1e-4
+
+
+def test_the_distance_to_a_line_is_the_plain_one():
+    """tube and edge_side work column by column for speed: they give what the plain formulas give, a round cone by itself and a line's nearest link"""
+    r = np.random.default_rng(3); P = r.normal(size=(400, 3)) * 0.1
+    for k in (2, 12, 60):
+        C = np.cumsum(r.normal(size=(k, 3)) * 0.01, 0); R = r.random(k) * 0.01; e = np.diff(C, axis=0); q = P[:, None] - C[:-1]; t = np.clip((q * e).sum(2) / (e * e).sum(1), 0, 1); d = np.linalg.norm(q - t[..., None] * e, axis=2) - (R[:-1] + np.diff(R) * t)
+        a, u = face.tube(P, C, R); i = d.argmin(1); j = np.arange(len(P)); far = a - d[j, i]; assert far.min() > -1e-12 and (k > 48 or (far.max() < 1e-12 and np.allclose(u, (i + t[j, i]) / (k - 1)))), k      # (a fine chain asks only the links by its two nearest ends)
+    C = np.c_[0.01 * np.sin(np.linspace(0, 2, 12)), np.linspace(0.1, -0.1, 12)]; a, far, u = face.edge_side(P[:, :2], C); d = np.linalg.norm(P[:, None, :2] - C[None], axis=2)
+    assert np.allclose(far, np.mean(np.maximum(d, 1e-6) ** -4.0, 1) ** -0.25) and (np.sign(a[np.abs(P[:, 0]) > 0.05]) == -np.sign(P[np.abs(P[:, 0]) > 0.05, 0])).all() and (np.abs(a) <= d.min(1) + 1e-12).all()
