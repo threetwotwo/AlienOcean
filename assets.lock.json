@@ -815,45 +815,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "6106d8dcae55c04db36c1177cceffc47",
-   "bytes": 551767,
+   "md5": "acffca6e5a6a7f9fe85e4e1fd5726045",
+   "bytes": 555133,
    "store": "project files plans/look_refs/girl_hands_dec28/",
-   "built_by": "LC1 render of the girl's body branch 28 Dec (main 223bd499 and her eased legs), twice, the second within 1.8 of the first. Two changes since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec) and the bubbles round her (PR 844, air sticks to her and leaves on its own, 28 Dec)"
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "db6e0f58d43cf61eb521e2532b4b71b1",
-   "bytes": 555679,
+   "md5": "161850918ee9139fe22d154f2a02cbf1",
+   "bytes": 559623,
    "store": "project files plans/look_refs/girl_hands_dec28/",
-   "built_by": "LC1 render of the girl's body branch 28 Dec (main 223bd499 and her eased legs), twice, the second within 1.8 of the first. Two changes since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec) and the bubbles round her (PR 844, air sticks to her and leaves on its own, 28 Dec)"
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "26ca70fb9e8264b9f1e13846cc11a036",
-   "bytes": 551273,
+   "md5": "f5a518cba0a74a0cb16003ce9e034f0c",
+   "bytes": 555692,
    "store": "project files plans/look_refs/girl_hands_dec28/",
-   "built_by": "LC1 render of the girl's body branch 28 Dec (main 223bd499 and her eased legs), twice, the second within 1.8 of the first. Two changes since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec) and the bubbles round her (PR 844, air sticks to her and leaves on its own, 28 Dec)"
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "e1eb2cdb33b969d58e485a7e17c35ec8",
-   "bytes": 478155,
+   "md5": "2f2921ad38cd9323ee839c95fd3b5bdc",
+   "bytes": 479458,
    "store": "project files plans/look_refs/girl_hands_dec28/",
-   "built_by": "LC1 render of the girl's body branch 28 Dec (main 223bd499 and her eased legs), twice, the second within 1.8 of the first. Two changes since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec) and the bubbles round her (PR 844, air sticks to her and leaves on its own, 28 Dec)"
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "5b0f16ebf648e924ee0c1f0c2270be10",
-   "bytes": 480521,
+   "md5": "99b24cb60caf5a203d987f9c0e2d7e19",
+   "bytes": 479489,
    "store": "project files plans/look_refs/girl_hands_dec28/",
-   "built_by": "LC1 render of the girl's body branch 28 Dec (main 223bd499 and her eased legs), twice, the second within 1.8 of the first. Two changes since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec) and the bubbles round her (PR 844, air sticks to her and leaves on its own, 28 Dec)"
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "05e3b0acf13d9786fa5546f21ff8ca2d",
-   "bytes": 477454,
+   "md5": "b69a732d9285e9802ee2cfc1e346f5cd",
+   "bytes": 478510,
    "store": "project files plans/look_refs/girl_hands_dec28/",
-   "built_by": "LC1 render of the girl's body branch 28 Dec (main 223bd499 and her eased legs), twice, the second within 1.8 of the first. Two changes since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec) and the bubbles round her (PR 844, air sticks to her and leaves on its own, 28 Dec)"
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
