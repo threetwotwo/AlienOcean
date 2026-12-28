@@ -21,7 +21,7 @@ const CREEP := 3.2           # times a second a bead looks for a higher spot
 const CREEP_V := 0.17        # m/s it creeps at
 const NEAR := 0.07           # m to the next spot at most
 const SOAK := 1.7            # s after which what is left over soaks away
-const POP := 0.30            # s a pop lasts; it bursts at BURST of it
+const POP := 0.42            # s a pop lasts; it bursts at BURST of it
 const BURST := 0.3
 enum { POPS, VANISHES, RISES }
 
@@ -137,7 +137,7 @@ func _step(dt: float, t: float, wy: float, indoors: bool) -> void:
 		var v := (now_at[i] - was[i]) / dt if not first else fast
 		if left[i] >= 0.0: _going(i, t, dt, v); continue
 		var age := t - since[i]; var big := rad[i] / HOLD_MM; var lift := big * big * (0.35 + 0.65 * maxf(face[i].y, 0.0)); var pull := big * v.length_squared() / (FLOW * FLOW)
-		if lift + pull > hold[i] * exp(-age / FADE): _go(i, t, v, POPS if rad[i] > 7.6 or pull > lift and rad[i] > 7.0 else RISES)
+		if lift + pull > hold[i] * exp(-age / FADE): _go(i, t, v, POPS if rad[i] > 6.8 or pull > lift and rad[i] > 7.0 else RISES)
 		elif age > SOAK * (0.7 + 0.4 * seed_[i]): _go(i, t, v, VANISHES)
 		elif to[i] >= 0: _creep(i, dt)
 		elif rng.randf() < CREEP * dt: _look(i)
@@ -154,7 +154,7 @@ func _going(i: int, t: float, dt: float, v: Vector3) -> void:
 	if way[i] == POPS and p >= BURST and p - dt / POP < BURST: bub.emit(_at(i) + face[i] * 0.005, v.limit_length(4.0) * 0.7 + face[i] * 0.08, rad[i] * bub.rng.randf_range(0.45, 0.65), t, NAN, -1, "held")
 	if p >= 1.0: rad[i] = 0.0; left[i] = -1.0; to[i] = -1
 
-func _pop(i: int, t: float) -> float: return clampf((t - left[i]) / (POP if way[i] == POPS else 2.0 * POP), 0.0, 1.0) if left[i] >= 0.0 else 0.0
+func _pop(i: int, t: float) -> float: return clampf((t - left[i]) / (POP if way[i] == POPS else 0.6), 0.0, 1.0) if left[i] >= 0.0 else 0.0
 
 ## uphill, as she lies in the water now: to a spot near by, full or empty
 func _look(i: int) -> void:
