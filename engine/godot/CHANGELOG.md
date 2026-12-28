@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, bubbles thread): the trails are mist and bubbles, not smoke
+- What you will see: behind her jets, the sub and Atlas a soft, thin mist stays in the water and fades, and clear silver bubbles of all sizes rise out of it (Gary, 28 Dec: "Only the trails").
+- How: the white fizz lives only at the fans (a fifth to half a second), behind it a thin mist of the finest air stays in the water for a second and a half, and in it are clear, silver bubbles of mixed sizes (`Bubbles.trail_mm`), each with five smaller ones that part from it as they fly (`crowd_mesh`, drawn, not counted), tumbling, rising through the water they lift. The sub's tanks blow off in gulps, without the column of fine air that hung there as smoke.
+- A bubble that brushes past the lens melts away instead of standing there as a white pebble (`look/bubble.gdshader` 0.5.0).
+- Pass checks: T1 to T3 in `core/m34_bubbles/PASS.md` (`tests/test_craft_air.gd`, the mist counted too). The splash and the wake wait on their own branch.
 ## 0.6.0-dev (28 Dec 2026, speed thread): the sun's shadows of what stands still can be drawn once and kept (switched OFF)
 - What you will see: nothing yet. With AO_KEPT_SHADE=1 the shadows are practically the same (calm garden, mean difference 2 to 3 of 255); it is turned on after the Mac has timed it and Gary has seen both.
 - Why: the hour now stands still while she plays (Gary, 28 Dec), and rock and coral do not move, yet Godot draws up to 2.9 million triangles of shadow every frame (2.2 to 3.8 ms on the Mac in the garden).

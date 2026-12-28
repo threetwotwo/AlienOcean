@@ -76,6 +76,7 @@ uniform float rim_k = 0.55;        // how dark its outline is: there the skin mi
 uniform float glint_k = 2.8;       // the sun and the bright sky near it, small on the shoulder that faces them, from wherever you look
 uniform float froth_k = 0.62;      // how white froth is
 const float DRAFT_S = 1.2;
+float shiny() { return big_v > 1.0 && big_v < 2.5 ? clamp(big_v - 1.0, 0.0, 1.0) : 0.0; }      // 0.5.0: a jet's bubbles. They tumble, and a skin that tumbles throws the daylight about from every side: more silver, less dark at the outline. Over white sand a clear one is a grey glass bead, this one is a pearl
 
 // ---- motion (bubble_motion.gd) ----
 vec3 eddy(vec3 p0, float w, float t) {
@@ -159,7 +160,7 @@ vec3 bub_env(vec3 d, float z, float sig) {
 	} else if (d.y < -1e-3) {
 		float fd = w_floor_dist(d, z);
 		fd = fd < 0.0 ? 400.0 : min(fd, 400.0);
-		L = w_glow(d, z, fd) + exp(-c * fd) * mix(vec3(dot(w_floor_nits(), vec3(0.2126, 0.7152, 0.0722))) * vec3(0.72, 1.04, 1.10), w_floor_nits(), 0.4) * belly_k;
+		L = w_glow(d, z, fd) + exp(-c * fd) * mix(vec3(dot(w_floor_nits(), vec3(0.2126, 0.7152, 0.0722))) * vec3(0.72, 1.04, 1.10), w_floor_nits(), 0.4) * mix(belly_k, 0.95, shiny());
 	} else {
 		L = w_glow(d, z, 400.0);
 	}
@@ -198,12 +199,12 @@ float skin(vec3 u, out vec3 g) {
 // strongest toward the outline and the top, so a big bubble keeps its form against the blue
 vec3 veil(vec3 v, vec3 N, float z) {
 	float e = 1.0 - clamp(-dot(v, N), 0.0, 1.0);
-	return silver_k * vec3(0.80, 0.95, 1.0) * dot(water_ek0 * w_Tu(z), vec3(0.2126, 0.7152, 0.0722)) / PI * (0.25 + 0.75 * e * e) * (big_v > 2.5 ? mix(0.05, 1.5, smoothstep(0.15, 0.95, N.y)) : 0.35 + 0.65 * smoothstep(-0.6, 0.9, N.y));      // (a bead on her: silver on top, below it the colour of what it sits on)
+	return silver_k * (1.0 + 1.3 * shiny()) * mix(vec3(0.80, 0.95, 1.0), vec3(0.97, 1.0, 1.0), shiny()) * dot(water_ek0 * w_Tu(z), vec3(0.2126, 0.7152, 0.0722)) / PI * (0.25 + 0.75 * e * e) * (big_v > 2.5 ? mix(0.05, 1.5, smoothstep(0.15, 0.95, N.y)) : 0.35 + 0.65 * smoothstep(-0.6, 0.9, N.y));      // (a bead on her: silver on top, below it the colour of what it sits on)
 }
 float glint(vec3 v, vec3 N, float z) {
 	float c = max(dot(N, normalize(normalize(water_sun_w + vec3(0.0, 0.9, 0.0)) - v)), 0.0);
 	float near = smoothstep(2.5, 9.0, v_rpx);      // close to the lens it is a small hard point: as wide as on a far one it is a yolk in an egg
-	return glint_k * mix(1.0, 0.45, near) * smoothstep(mix(0.93, 0.9930, near), mix(0.992, 0.9992, near), c) * dot(water_ek0 * w_Tu(z) + water_es0 * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
+	return glint_k * (1.0 + 1.2 * shiny()) * mix(1.0, 0.45, near) * smoothstep(mix(0.93, 0.9930, near), mix(0.992, 0.9992, near), c) * dot(water_ek0 * w_Tu(z) + water_es0 * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
 }
 // The light along v from o (both in equatorial radii) and how much passes straight through (tr). miss: how far past the outline the ray went (radii; under 0 = hit).
 // Two half ellipsoids share the equator: the dome Tt above, the flatter base Tb below; the skin swells on both.
@@ -224,7 +225,7 @@ vec3 optics(vec3 o, vec3 v, mat3 Tt, mat3 Tb, vec3 ax, float z, float sig, out f
 	float ci = -dot(v, N);
 	if (ci < 0.02) { N = normalize(N - v * (ci - 0.02)); ci = 0.02; }      // a fold turned away from the eye: seen edge on
 	float F1 = fresnel(ci, NW); vec3 R = v + 2.0 * ci * N, Lr = bub_env(R, z, sig) + (big_v > 0.0 ? big_v * veil(v, N, z) : vec3(0.0)), t1 = refract(v, N, NW);
-	float rim = 1.0 - rim_k * smoothstep(0.62, 0.95, 1.0 - ci) * (1.0 - 0.75 * smoothstep(0.1, 0.8, N.y));
+	float rim = 1.0 - rim_k * (1.0 - 0.85 * shiny()) * smoothstep(0.62, 0.95, 1.0 - ci) * (1.0 - 0.75 * smoothstep(0.1, 0.8, N.y));
 	vec3 gl = vec3(glint(v, N, z)) * smoothstep(1.5, 9.0, v_rpx) * (big_v > 2.5 ? vec3(3.0, 2.8, 2.4) : vec3(1.0)); Lr *= rim;
 	if (F1 >= 1.0 || dot(t1, t1) < 1e-6) return Lr + gl;
 	float s2 = far_s(Tt, x1, t1); mat3 T2 = Tt;
@@ -236,7 +237,7 @@ vec3 optics(vec3 o, vec3 v, mat3 Tt, mat3 Tb, vec3 ax, float z, float sig, out f
 	// (Gary 28 Nov: seen from above, bubbles read as opaque discs of the model's mean floor colour)
 	tr = (1.0 - F1) * (1.0 - F2) * rim;
 	vec3 in_ = reflect(t1, -N2);                 // the far wall's own mirror: a second, softer glint low in the dome
-	vec3 vl = big_v > 0.0 ? big_v * veil(v, N, z) : vec3(0.0); tr *= 1.0 - 0.18 * big_v;
+	vec3 vl = big_v > 0.0 ? big_v * veil(v, N, z) : vec3(0.0); tr *= 1.0 - (big_v > 1.0 && big_v < 2.5 ? 0.18 + 0.40 * (big_v - 1.0) : 0.18 * big_v);      // (a jet's own are more silver than clear)
 	return F1 * max(Lr - vl, vec3(0.0)) + vl * rim + gl + (1.0 - F1) * F2 * bub_env(in_, z, sig * 1.5) * rim;
 }
 
@@ -283,6 +284,17 @@ void vertex() {
 			else { float an = TAU * (k / 5.0 + seed) + 1.9 * h; p0 += (e * cos(an) + cross(wall, e) * sin(an)) * b1 * (1.0 + 7.5 * fly * mix(0.5, 1.4, g)) + wall * b1 * 4.0 * fly; a0 = b1 * mix(0.46, 0.92, h * h) * (1.0 - smoothstep(0.45, 1.0, pop)); flash = 1.0; }
 		}
 	}
+	float shine = kind < 1.1 ? clamp(COLOR.a - 1.0, 0.0, 1.0) : 0.0;      // 0.5.0 (28 Dec 2026): a bubble of a jet (adapters/godot/bubbles.gd SHINE) flies with five smaller ones round it, each on its own way; every other bubble is alone
+	vec3 stray = vec3(0.0);
+	if (!clings && UV2.x > 0.5) {
+		if (shine <= 0.0) a0 = 0.0;
+		else {
+			float k = UV2.x, h = fract(seed * 17.3 + k * 0.618), g = fract(seed * 91.7 + k * 0.7549), q = fract(seed * 47.9 + k * 0.5698), an = TAU * h, lo = 2.0 * g - 1.0, sp = length(v0), wide = sqrt(1.0 - lo * lo);
+			vec3 o = vec3(wide * cos(an), lo, wide * sin(an)); p0 += o * (a0 * 2.0 + 0.12 * q); stray = o * vec3(1.0, 0.6, 1.0) * mix(0.08, 0.24, q);      // (they part the longer they fly: a handful that kept together was a dandelion)
+			 v0 = v0 * mix(0.55, 1.15, q) + o * 0.10 * sp;
+			a0 *= mix(0.30, 0.95, g * g); w *= mix(0.62, 1.0, g); seed = h;
+		}
+	}
 	float t = now - t0;
 	vec3 cam = INV_VIEW_MATRIX[3].xyz;
 	v_alpha = 0.0; big_v = 0.0; v_lump = vec4(0.0);
@@ -298,7 +310,7 @@ void vertex() {
 		vec3 up = vec3(0.0, w, 0.0);
 		vec3 c = p0 + up * tc + (v0 - up) * (tau * (1.0 - exp(-tc / tau))) + vec3(0.0, draft * DRAFT_S * (1.0 - exp(-tc / DRAFT_S)), 0.0);
 		if (froth) a_cap = a0 * 0.35;
-		c += eddy(p0, w, tc);
+		c += eddy(p0, w, tc) + stray * sqrt(tc);
 		float y_max = cap_y - a_cap;
 		float q = y_max - c.y;
 		float wk = smoothstep(0.0, 4.0 * a_cap, q);    // the wake dies as it comes to rest
@@ -330,7 +342,7 @@ void vertex() {
 			float x2 = 1.13 * om2 * t + 2.0 * ph;
 			ee = 0.8 * wa * vec2(cos(x2), sin(x2));
 		}
-		vec2 tl = wake_tilt(a0, w, tc, ph, spiral) * wk;
+		vec2 tl = wake_tilt(a0, w, tc, ph, spiral) * wk + shine * (0.16 + 0.5 * exp(-tc / 1.2)) * wk * vec2(sin(5.3 * t + 2.0 * ph), cos(4.1 * t + 5.0 * ph));      // (a jet tumbles them: no two lie alike)
 		float rest = 1.0 - smoothstep(0.0, 2.0 * a_cap, q);   // resting under its cap: pressed flat against it
 		chi = mix(chi, kind > 0.5 ? 1.9 : 1.5, rest);
 		float pop = clamp((t - t_end) / POP_S, 0.0, 1.0);
@@ -370,14 +382,14 @@ void vertex() {
 			vec2 wy = vec2(dot(v0, rt), dot(v0, uq)); float wl = length(wy); v_dchi = COLOR.b; v_way = vec4(wl > 0.05 ? wy / wl : vec2(0.0, 1.0), smoothstep(0.1, 1.2, length(v0)) * mix(1.0, wl / max(length(v0), 1e-3), v_dchi), kind > 2.5 ? (kind > 3.2 ? -3.0 : -2.0) : 1.0 - kind);
 			vec3 al = rt * v_way.x + uq * v_way.y, ac = uq * v_way.x - rt * v_way.y; wp = c + (al * VERTEX.x * drawn_out(v_dchi, v_way.z, tc) + ac * VERTEX.y) * 2.0 * R1;
 		} else {
-			float mm = a * 1000.0, big = smoothstep(1.8, 7.0, mm); big_v = clings ? 3.0 + 1.9 * flash : big;      // (kind 1.4: a bead that sits on cloth or hair. Its back is the dry side of the cloth, a mirror: silver, less seen through)
+			float mm = a * 1000.0, big = smoothstep(1.8, 7.0, mm); big_v = clings ? 3.0 + 1.9 * flash : mix(big, 1.2 + 1.2 * big, shine);      // (kind 1.4: a bead that sits on cloth or hair. Its back is the dry side of the cloth, a mirror: silver, less seen through)
 			v_lump = vec4(0.090 * big, 0.060 * smoothstep(2.5, 9.0, mm), t * min(om2 * 0.55, 13.0), ph) * vec4(vec2((1.0 - 0.6 * rest) * smoothstep(2.5, 5.0, rpx)), 1.0, 1.0);
 		}
 		v_c = c; v_A = A; v_T0 = Tm[0]; v_T1 = Tm[1]; v_T2 = Tm[2];
 		v_rpx = rpx; v_z = z; v_wp = wp;
 		v_sig = clamp(2.0 / max(rpx, 1e-3), 0.0524, 0.35);
 		float born = froth || slips ? 1.0 : clamp(t / 0.03, 0.0, 1.0);
-		v_alpha = skin_k * born * (1.0 - pop) * smoothstep(0.5 * near_fade_m, near_fade_m, dist) * (1.0 - smoothstep(30.0, 45.0, dist));
+		v_alpha = skin_k * born * (1.0 - pop) * smoothstep(0.5 * near_fade_m, near_fade_m, dist) * (clings || froth ? 1.0 : 1.0 - smoothstep(0.020, 0.040, a / dist)) * (1.0 - smoothstep(30.0, 45.0, dist));      // one that brushes past the lens is out of any camera's focus: it melts away instead of standing there as a white pebble
 		if (v_alpha > 0.0) POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(wp, 1.0)).xyz);
 	}
 }
