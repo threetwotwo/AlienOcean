@@ -156,7 +156,7 @@ func _contact(up: Vector3) -> void:
 	mat.set_shader_parameter("feet", feet_); mat.set_shader_parameter("unit", u); mat.set_shader_parameter("mid", global_transform * Vector3(0, 0, _belly.y)); mat.set_shader_parameter("side", sd / (_belly.x * size)); mat.set_shader_parameter("ahead", fw / (_belly.z * size))
 	var from := PackedVector4Array(); var to := PackedVector4Array(); var at_ := skel.global_transform
 	for q in _rods:
-		var g := at_ * skel.get_bone_global_pose(q[0]); var p0: Vector3 = g * (q[1] as Vector3); var p1: Vector3 = g * (q[2] as Vector3); from.append(Vector4(p0.x, p0.y, p0.z, q[3] * size)); to.append(Vector4(p1.x, p1.y, p1.z, q[3] * size))
+		var g := at_ * skel.get_bone_global_pose(q[0]); var p0: Vector3 = g * (q[1] as Vector3); var p1: Vector3 = g * (q[2] as Vector3); from.append(Vector4(p0.x, p0.y, p0.z, q[3] * size)); to.append(Vector4(p1.x, p1.y, p1.z, q[4]))
 	mat.set_shader_parameter("rods", from.size()); mat.set_shader_parameter("from", from); mat.set_shader_parameter("to", to)
 	if _net_at == _net_drawn and fw == _net_seen: return
 	_net_drawn = _net_at; _net_seen = fw
@@ -189,7 +189,7 @@ func _reach(l: Dictionary, _up: Vector3) -> void:
 	var qa := _frame(knee - hip, n1) * _frame(p[1] - p[0], n0).inverse(); var qb := _frame(wrist - knee, n1) * _frame(p[3] - p[1], n0).inverse(); var qd := _frame(toe - wrist, n1) * _frame(p[4] - p[3], n0).inverse()
 	skel.set_bone_pose_rotation(id[l.bones[0]], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(id[l.bones[1]], (qa.inverse() * qb).get_rotation_quaternion()); skel.set_bone_pose_rotation(id[l.bones[3]], (qb.inverse() * qd).get_rotation_quaternion())
 ## What throws its shadow: every limb's pieces and the solids of its body, each a rod with round ends, how thick its own skin says
-var _rods: Array = []                 # [bone, its two ends in that bone's frame, their radius]
+var _rods: Array = []                 # [bone, its two ends in that bone's frame, their radius, how dense it is 0..1]
 func _rod_list() -> void:
 	_rods.clear()
 	var pts := _skin_of(); var limb := RegEx.create_from_string("^((leg\\d+|claw|pick|jaw)[a-e]|fan(inner|outer))_[lr]$")
@@ -200,12 +200,12 @@ func _rod_list() -> void:
 		if end.length() < 0.002: continue
 		var ax := end.normalized(); var wide := 0.0
 		for p in own: wide += (p - ax * p.dot(ax)).length()
-		_rods.append([id[b], Vector3.ZERO, end, wide / own.size() * 0.9])
+		_rods.append([id[b], Vector3.ZERO, end, wide / own.size() * 0.9, 1.0])
 	for h in _solids:
 		if skel.get_bone_name(h[1]) == "tail": continue      # (its blades are rods of their own)
 		var hull: PackedVector3Array = (h[0].shape as ConvexPolygonShape3D).points; var box := AABB(hull[0], Vector3.ZERO)
 		for p in hull: box = box.expand(p)
-		var k := box.get_longest_axis_index(); var half := box.size * 0.5; var rad := (half[(k + 1) % 3] + half[(k + 2) % 3]) * (0.36 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.47); var way := Vector3.ZERO; way[k] = maxf(half[k] - rad * (1.6 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.4), 0.0); _rods.append([h[1], box.get_center() - way, box.get_center() + way, rad])
+		var k := box.get_longest_axis_index(); var half := box.size * 0.5; var rad := (half[(k + 1) % 3] + half[(k + 2) % 3]) * (0.44 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.47); var way := Vector3.ZERO; way[k] = maxf(half[k] - rad * (1.6 if skel.get_bone_name(h[1]).begins_with("polyp") else 0.4), 0.0); _rods.append([h[1], box.get_center() - way, box.get_center() + way, rad, 0.55 if skel.get_bone_name(h[1]).begins_with("polyp") else 1.0])
 	_rods.sort_custom(func(a, b): return a[3] > b[3]); if _rods.size() > 40: _rods.resize(40)
 ## every bone's own skin at rest, in that bone's frame, from the coarsest mesh
 func _skin_of() -> Dictionary:

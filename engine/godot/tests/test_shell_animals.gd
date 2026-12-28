@@ -5,7 +5,7 @@
 ## walked at 60 ticks a second before an eye 3.5 m and 8 m off it costs at most 0.6 and 0.3 of that beside her, its standing feet still don't move and it is never further behind its way than 5 mm (8 m: 10 mm).
 ## Run: godot --headless --path . --script res://tests/test_shell_animals.gd     (-- --fault slide: the feet are dragged along, must FAIL)
 extends SceneTree
-const WHO := {"harlequin_shrimp": {"tris": [90000, 8600, 3900], "far": "flap_l", "solids": 7, "ms": 0.4}, "cleaner_shrimp": {"tris": [90000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}, "banded_shrimp": {"tris": [90000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}, "boxer_crab": {"tris": [90000, 10500, 4400], "far": "polyp_l", "solids": 3, "ms": 0.5, "side": true}, "porcelain_crab": {"tris": [90000, 9000, 3900], "far": "clawc_l", "solids": 3, "ms": 0.5, "side": true}}
+const WHO := {"harlequin_shrimp": {"tris": [90000, 8600, 3900], "far": "flap_l", "solids": 7, "ms": 0.4}, "cleaner_shrimp": {"tris": [90000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}, "banded_shrimp": {"tris": [90000, 8800, 3900], "far": "whipa4_l", "solids": 5, "ms": 0.5}, "boxer_crab": {"tris": [90000, 10500, 4700], "far": "polyp_l", "solids": 3, "ms": 0.5, "side": true}, "porcelain_crab": {"tris": [90000, 9000, 3900], "far": "clawc_l", "solids": 3, "ms": 0.5, "side": true}}
 var who := ""; var row := {}
 var bad := 0
 func _initialize() -> void: _run.call_deferred()

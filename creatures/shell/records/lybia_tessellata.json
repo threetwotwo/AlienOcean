@@ -9,7 +9,7 @@
  "flesh": [0.80, 0.56, 0.58],
  "clearness": {"rod": 0.95, "blade": 0.5},
  "tufts": [[0.315, 0.19, 22, 0.10, 0.022], [0.10, 0.34, 9, 0.075, 0.035], [-0.10, 0.22, 8, 0.06, 0.05]],
- "levels": [1.15, 2.64, 4.92],
+ "levels": [1.15, 2.72, 5.12],
  "sources": "outline and stations: iNaturalist photo 463734589 (CC0), straight from the front; shell from above and its marks: 285107638 (CC BY). Measured, never copied. ESTIMATES: under side, how far the middle of the shell reaches fore and aft",
  "trace": {"origin": [875, 592], "px": 435, "note": "photo 463734589, front view; origin = the ground under the middle of the shell"},
  "hull": {
