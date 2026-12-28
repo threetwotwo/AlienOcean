@@ -414,7 +414,7 @@ static func _heightfield(world: Node3D, p: Dictionary) -> void:
 	for k in rim.size():
 		var k2 := (k + 1) % rim.size(); var a := int(rim[k].y) * nx + int(rim[k].x); var b := int(rim[k2].y) * nx + int(rim[k2].x)
 		if far > 0.0 and not is_nan(h[a] + h[b]): ix.append_array([a, base + k, b, b, base + k, base + k2])
-	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = CornerOrder.of(ix, vs)
 	var mat := grey_material()
 	if p.has("trail"): arr[Mesh.ARRAY_COLOR] = _trail(vs, p.trail); mat = mat.duplicate(); mat.set_shader_parameter("sand", 1.0)
 	if p.get("skin", "") == "sand": mat = _skin("sand"); arr[Mesh.ARRAY_COLOR] = null
@@ -469,7 +469,7 @@ static func _rock(world: Node3D, p: Dictionary) -> void:
 	for k in nt:                                  # Godot's front faces run clockwise
 		for j in 3:
 			var i := raw.decode_u16(w + (k * 3 + [0, 2, 1][j]) * 2); ix[k * 3 + j] = i; fs[k * 3 + j] = vs[i]
-	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = CornerOrder.of(ix, vs)
 	var skin: String = p.get("skin", "")
 	if skin != "": arr[Mesh.ARRAY_COLOR] = _paint(vs, ns, skin)
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)

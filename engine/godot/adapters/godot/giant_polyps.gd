@@ -42,5 +42,4 @@ func _process(_d: float) -> void:
 	for c in ids:
 		if rows.size() + cells[c].size() > MOST * 16: break
 		rows.append_array(cells[c])
-	multimesh.instance_count = 0; visible = rows.size() > 0      # (emptied first: no polyp takes another's place for its own last one)
-	if visible: multimesh.instance_count = rows.size() / 16; multimesh.buffer = rows
+	visible = rows.size() > 0; StillRows.hand(multimesh, rows, rows.size() / 16)      # (no polyp takes another's place for its own last one)
