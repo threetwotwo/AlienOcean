@@ -849,11 +849,25 @@ func _run() -> void:
 	if _want("S48"):
 		var HM5 := load("res://fish/head_motion.gd"); var ck5 := {"tempo": 0.2, "jaw": [[0.0, 1.0, 2.0, 3.0, 0.4]]}; var ex5 := {"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck5, "threat": ck5, "yawn": ck5, "startle": ck5}, "reach_deg": {"skull": 10.0}}}
 		var bend48 := {}; var step48 := 0.0; var home48 := true
-		for why in ["her", "rival", "yield", "clean", "rest", ""]:
+		for why in ["her", "rival", "yield", "clean", "tended", "rest", ""]:
 			var h = HM5.new(ex5, 1); h.hold_acts(); if why != "": h.show(0, why, 1.0, Vector3(0.5, 0, 1))
 			var was48: float = h.corner(0); var far48 := was48
 			for f in 60 * 20: h.advance(1.0 / 60.0); var c48: float = h.corner(0); step48 = maxf(step48, absf(c48 - was48)); was48 = c48; far48 = c48 if absf(c48 - HM5.CORNER_REST) > absf(far48 - HM5.CORNER_REST) else far48
 			bend48[why] = snappedf(far48, 0.01); home48 = home48 and absf(was48 - HM5.CORNER_REST) < 0.08
+		# (28 Dec) a mouth held open for a cleaner goes there and back as a muscle moves it, also when it is called again, frightened or let go half way: the corners jumped because the mouth did. No quicker than a calm fish breathes; its own breath is left out, to see the opening alone.
+		var breath48 := 0.0; var calm48 = HM5.new(ex5, 1); calm48.hold_acts(); var at48: Color = calm48.now(0)
+		for f in 60 * 20: calm48.advance(1.0 / 60.0); var c48: Color = calm48.now(0); breath48 = maxf(breath48, maxf(absf(c48.r - at48.r), maxf(absf(c48.g - at48.g), absf(c48.b - at48.b)))); at48 = c48
+		var held48 := 0.0; var wide48 := {}; var shut48 := true
+		for why in ["clean", "tended"]: for then in ["", "again", "calm", "fright"]:
+			var h = HM5.new(ex5, 1); h.hold_acts(); h.breathes({"jaw": 0.0, "throat": 0.0, "cover": 0.0}); var was48: Color = h.now(0); h.show(0, why, 1.0); var most48 := 0.0
+			for f in 60 * 20:
+				if f == 120 and then == "again": h.show(0, "clean", 0.5)
+				if f == 120 and then == "calm": h.calm(0)
+				if f == 120 and then == "fright": h.mood.show(h, 0, "fright")
+				h.advance(1.0 / 60.0); var c48: Color = h.now(0); most48 = maxf(most48, c48.r)
+				if h.doing(0) == "": for k in 3: held48 = maxf(held48, absf(c48[k] - was48[k]))      # (a clip of its own, the start's, has its own pace)
+				was48 = c48
+			wide48[why + " " + then] = snappedf(most48, 0.01); shut48 = shut48 and was48.r < 0.3
 		var pack48 := 0.0; var same48 := true
 		for i in [0, 1, 7, 511]: for c in [-1.0, -0.4, 0.0, 0.6, 1.0]: var y48: float = i + 0.45 * c; same48 = same48 and int(y48 + 0.5) == i; pack48 = maxf(pack48, absf((y48 - floorf(y48 + 0.5)) / 0.45 - c))
 		var rim48 := {}; var apart48 := {}; var bones48 := {}; var top48 := {}; var long48 := {}
@@ -868,9 +882,9 @@ func _run() -> void:
 			var from48 := INF; var to48 := -INF; for p in near48: from48 = minf(from48, v48[p].x); to48 = maxf(to48, v48[p].x)
 			var touch48 := minf(0.0015, 0.05 * (to48 - from48)); long48[id] = snappedf(to48 - from48, 0.0001)      # (touching: a twentieth of the mouth's moving corner at most, for on a triggerfish's tiny mouth 1.5 thousandths are a good way along one lip)
 			for p in near48: for q in near48: if q > p and v48[p].distance_to(v48[q]) < touch48: apart48[id] = maxf(apart48[id], absf(w48[4 * p + 3] - w48[4 * q + 3]) / 255.0); bones48[id] = maxf(bones48[id], absf(w48[4 * p] - w48[4 * q]) / 255.0)
-		_add("S48", "a mood at the mouth's corners: content lifts them, a warning and giving in draw them down, calm holds them where a calm mouth rests; no step over 0.2 a frame (a snap of the jaw is that quick), home again within 20 s; the fish's own number survives the packing; touching points of the two lips go within 0.15 of each other on every species; the skin at the eye's rim keeps still; planted: the corner bone's own weights part them",
-			bend48.clean > 0.4 and bend48.rival < -0.4 and bend48["yield"] < -0.2 and absf(bend48[""] - HM5.CORNER_REST) < 0.08 and step48 < 0.2 and home48 and same48 and pack48 < 0.001 and top48.values().all(func(x): return x > 220) and apart48.values().all(func(x): return x < 0.15) and bones48.values().max() > 0.3 and rim48.values().all(func(x): return x < 0.02),
-			{"corners": bend48, "worst_step": step48, "home": home48, "number_kept": same48, "packing_off": pack48, "lips_apart": apart48, "corner_long": long48, "lips_apart_on_the_bone": bones48, "top": top48, "eye_rim": rim48})
+		_add("S48", "a mood at the mouth's corners: content lifts them, a warning and giving in draw them down, calm holds them where a calm mouth rests; no step over 0.2 a frame (a snap of the jaw is that quick), home again within 20 s; a mouth held open for a cleaner opens and shuts no quicker than a calm fish breathes, also called again, let go or frightened half way; the fish's own number survives the packing; touching points of the two lips go within 0.15 of each other on every species; the skin at the eye's rim keeps still; planted: the corner bone's own weights part them",
+			bend48.clean > 0.4 and bend48.rival < -0.4 and bend48["yield"] < -0.2 and absf(bend48[""] - HM5.CORNER_REST) < 0.08 and step48 < 0.2 and held48 < breath48 and wide48.values().min() > 0.7 and shut48 and home48 and same48 and pack48 < 0.001 and top48.values().all(func(x): return x > 220) and apart48.values().all(func(x): return x < 0.15) and bones48.values().max() > 0.3 and rim48.values().all(func(x): return x < 0.02),
+			{"corners": bend48, "worst_step": step48, "held_step": held48, "breath_step": breath48, "held_wide": wide48, "home": home48, "number_kept": same48, "packing_off": pack48, "lips_apart": apart48, "corner_long": long48, "lips_apart_on_the_bone": bones48, "top": top48, "eye_rim": rim48})
 	# S56 (26 Dec, "every mouth is a sealed, drooping fold, so every fish looks glum", blind judge on all five): between breaths a calm mouth stands a crack open, each fish its own crack, and a
 	# breath still opens it much wider; the gill covers of a calm fish stay under the opening at which the dark behind them shows (0.5). Planted: a breath without the rest shuts it whole.
 	if _want("S56"):

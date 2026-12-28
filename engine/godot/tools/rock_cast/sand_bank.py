@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.8.9 (rock cast, 28 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.9.0 (rock cast, 28 Dec 2026): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -12,9 +12,11 @@ Rock that meets the sand along a clean line looks set down on it, however deep i
   With corals (--corals) four rules of the calm garden's own round hold too (0.2.4, joined 27 Dec): rock that stands less than 20 cm over the ground goes under (THIN), but for forty centimetres round a coral, whose rock has to show; a tip of rock smaller than a hand is covered; no front is steeper than sand can lie (LIE); rock level with the sand, which comes through it in flakes, goes under (FLAKE; since 0.8.1 beside every island rock too, for whole slivers: SLIVER). An island rock is laid there with the same small cells as a ledge: it is a low bed under corals, not a cliff.
   One rock of a finished garden changed (--keep): only the drifts of the stones that stand with the changed ones are laid anew; every other drift stays as it is, to the last corner.
 
+  One side (0.9.0): "lee": [x, y the water goes to, share of a rock's height the sand reaches on that side, on the other, at most in m, how dark the seam at the rock is (left out: .22)] in the laid file or the --also plan, e.g. [0.75, -0.66, 0.95, 0.35, 0.6]. The sand then climbs a bed in tongues up to a hand under its corals' feet, instead of keeping 40 cm from each.
+
   A wall of the Canyons (--wall <folder of its raw parts>, 0.8.9) gets its drift as well; laid.json may then name no stone.
 
-usage: sand_bank.py <laid.json: {"stones": [{"piece", "at"}], "clear": [[x, y, r], ...] no drift within r of these (a root's foot, a den), "dunes": [[x, y, r, high], ...] sand that must lie here, "over": [x0, y0, x1, y1] the ground it is worked out on, as the last run printed it: give it when a stone changes, so that every drift away from that stone stays as it was (without it the grid shifts with the stones, and 23 fallen stones thirty metres off lay under new sand)}> <level folder> <pieces folder> <out.glb> [--corals: the laid file is a scene with its "reef"] [--only v8_head_cast,v8_head_ledge] [--keep old_bank.glb --was old_scene.json] [--beside old_bank.glb: the laid file holds new stones only, and the old drift stays to the millimetre under and beside theirs (corals stand on the rock's foot there); --was names the old stones, for the count of open edges] [--also plan.json: "clear" and "dunes" from there, for a scene file that a tool writes whole]
+usage: sand_bank.py <laid.json: {"stones": [{"piece", "at"}], "clear": [[x, y, r], ...] no drift within r of these (a root's foot, a den; a fourth number = over how many metres it thins out, 1.4 if left out, .7 beside a low bed), "dunes": [[x, y, r, high], ...] sand that must lie here, "over": [x0, y0, x1, y1] the ground it is worked out on, as the last run printed it: give it when a stone changes, so that every drift away from that stone stays as it was (without it the grid shifts with the stones, and 23 fallen stones thirty metres off lay under new sand)}> <level folder> <pieces folder> <out.glb> [--corals: the laid file is a scene with its "reef"] [--only v8_head_cast,v8_head_ledge] [--keep old_bank.glb --was old_scene.json] [--beside old_bank.glb: the laid file holds new stones only, and the old drift stays to the millimetre under and beside theirs (corals stand on the rock's foot there); --was names the old stones, for the count of open edges] [--also plan.json: "clear" and "dunes" from there, for a scene file that a tool writes whole]
 A level whose ground is only its grid (the Coral Trees) needs nothing more: the drift lies on the grid. Put the file last in the level's ground "drawn", or in the part's own "ground" (blockout_level.gd "beside"). It is lit, drawn and solid as the rest of the sand.
 """
 import argparse, json, os, struct, sys
@@ -27,9 +29,10 @@ from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'reef_rock'), os.path.join(HERE, '..', 'reef')]
 from finish_head import write_glb
 from rock_way import Cast, Sand, lay_down
-SHARE, MOST, LEAST, ROOF, CLEAR, LOW, THIN, LIE, FLAKE = 0.40, 0.34, 0.03, 0.06, 0.003, 0.28, 0.20, 0.30, 0.04      # bank in shares of the rock; its height beside a boulder, m; rock higher than this over the ground is a roof; shaded sand over the ground; a patch of an island rock lower than this goes under; with corals: rock lower than this goes under; how steep a drift may stand; m2 of rock level with the sand that go under
+SHARE, MOST, LEAST, ROOF, CLEAR, LOW, THIN, LIE, FLAKE, HAND = 0.40, 0.34, 0.03, 0.06, 0.003, 0.28, 0.20, 0.30, 0.04, 0.06      # bank in shares of the rock; its height beside a boulder, m; rock higher than this over the ground is a roof; shaded sand over the ground; a patch of an island rock lower than this goes under; with corals: rock lower than this goes under; how steep a drift may stand; m2 of rock level with the sand that go under; how far under a coral's foot sand stays, m
 SLIVER = 0.5, 0.10      # m2, m: a patch of an island rock smaller and lower than this goes under: a hand's breadth of it, dusted with sand, lay before the leaning trees like cut paper (27 Dec)
 REST = 33      # degrees
+UP = 0.45      # how steeply a drift may rise from a coral's foot over its bed. At LIE it crept out over the level rock so flat that a strip two hands wide lay less than 5 cm out of the sand: it wore the sand's colour without the sand's light, a grey slab (28 Dec)
 TOE = 0.08      # m: thinner than this the drift runs out flat
 SKY, LINE = 0.55, 0.22      # the shade is painted on the sand and dims the sun there too, which the rock's own shadow does already: so of the sky's light that is hidden only the sky's share of all light goes; and a narrow dark seam where rock and sand touch
 KINDS = {5121: (np.uint8, 255.0), 5123: (np.uint16, 65535.0), 5125: (np.uint32, 1.0), 5126: (np.float32, 1.0)}
@@ -76,6 +79,26 @@ def living(reef, a, n, G, C, up=0.35):      # the cells where a coral's body com
         if (V[:, :2].max(0) < a).any() or (V[:, :2].min(0) > a + C * n).any(): continue
         q = ((V[:, :2] - a) / C).round().astype(int); k = (q >= 0).all(1) & (q < n).all(1); q, z = q[k], V[k, 2]; k = z < G[q[:, 1], q[:, 0]] + up; m[q[k, 1], q[k, 0]] = True
     d = ND.distance_transform_edt(~m) * C if m.any() else np.full(G.shape, 9.0); return np.clip((d - 0.09) / 0.35, 0, 1), np.clip((d - 0.05) / 0.10, 0, 1), np.clip((d - 0.20) / 0.25, 0, 1)
+
+
+def feet(reef, roots, a, n, G, C, hi):
+    """How high sand may lie round the corals: a hand under the foot of each, where it holds on to its rock, and up from there no steeper than sand lies; under its low branches a finger's breadth of water stays. So a drift climbs a bed's face right beside them and none looks grown out of it (28 Dec; before, sand stayed off everything within 40 cm of a coral, and as a bed's edge is where they stand, every bed kept a bare step: "coral clumps sit on bare slabs like displays")."""
+    z = np.full(G.shape, 9.0)
+    for V, o in zip(reef, roots):
+        if (V[:, :2].max(0) < a).any() or (V[:, :2].min(0) > a + C * n).any(): continue
+        q = ((V[:, :2] - a) / C).round().astype(int); k = (q >= 0).all(1) & (q < n).all(1); q, h, r = q[k], V[k, 2], np.hypot(*(V[k, :2] - o[:2]).T)
+        if not len(q): continue
+        g = G[q[:, 1], q[:, 0]]; k = (h - g > np.maximum(hi[q[:, 1], q[:, 0]], 0) - 0.02) & (h - g < 1.2); q, h, r, g = q[k], h[k], r[k], g[k]
+        if not len(q): continue
+        w = np.percentile(r, 90); near = r < max(0.12, 0.35 * w); lim = h - np.where(near, HAND, 0.03); np.minimum.at(z, (q[:, 1], q[:, 0]), lim - g)
+    m = int(1.4 / C); y, x = np.mgrid[-m:m + 1, -m:m + 1] * C; return ND.grey_erosion(z, structure=-UP * np.clip(np.hypot(x, y) - 0.14, 0, None), mode='nearest')
+
+
+def crevice(shows, tall, C):
+    """How dark the seam may be, 0.2 to 1: rock that stands two hands out of the sand leaves a crevice at its foot, a bed that runs out under it leaves none. (One dark seam for all: the sand on a bed's flat end, which takes its shade from the seam, turned to a grey slab)"""
+    return np.clip(ND.gaussian_filter(ND.maximum_filter(np.where(shows, tall, 0), max(3, int(0.24 / C) | 1)), 0.05 / C) / 0.22, 0.2, 1)
+
+def thick(h): return (h + np.sqrt(h * h + 4 * TOE * h)) / 2      # what h must be for the drift to stand that high once its toe has run out flat (h * h / (h + TOE), below)
 
 
 def stands(blocks, a, n, G, C):
@@ -140,7 +163,7 @@ def flakes(h, G, shells, a, C, free):      # rock that lies level with the sand 
     return h
 
 
-def bank(shells, ground, tree, rng, reef=(), blocks=(), clear=(), dunes=(), over=()):
+def bank(shells, ground, tree, rng, reef=(), blocks=(), clear=(), dunes=(), over=(), lee=(), roots=()):
     P, N, col, F = ground; C = 0.09 if len(reef) or max(np.ptp(np.concatenate([v[:, :2] for v, _ in shells]), axis=0)) < 18 else 0.2; roof = ROOF if C < 0.1 else 0.9      # m, a cell: beside a rock as big as an island a wider one will do, and there sand has filled what hangs less than .9 m over it (else its lowest lobes lie on the sand like drops, or a foot looks set on a table), and it goes on up to the middle of a round belly (.38 below)
     if len(reef): shells = [near_top(v, f, ground) for v, f in shells]
     a = np.min([v[:, :2].min(0) for v, _ in shells], 0) - 4; b = np.max([v[:, :2].max(0) for v, _ in shells], 0) + 4; a, b = (np.minimum(a, over[:2]), np.maximum(b, over[2:])) if len(over) else (a, b); print('worked out "over": %s' % json.dumps([float(x) for x in (*a, *b)])); n = ((b - a) / C).astype(int) + 1; shape = (n[1], n[0])
@@ -158,12 +181,17 @@ def bank(shells, ground, tree, rng, reef=(), blocks=(), clear=(), dunes=(), over
     if C > 0.1:      # a patch of rock that shows but nowhere stands a hand's length over the sand looks like spilt paint: it goes under, whole
         lab, cnt = ND.label((hi > 0) & foot, np.ones((3, 3))); tall = np.r_[99.0, ND.maximum(hi, lab, np.arange(1, cnt + 1))] if cnt else np.array([99.0]); flat = tall[lab] < LOW; flat[lab == 0] = False
     r = ND.gaussian_filter(rng.normal(size=shape), 7); r /= r.std(); free, near_free, far_free = living(reef, a, n, G, C); H = ND.gaussian_filter(np.clip(np.minimum(SHARE * high, MOST) + 0.2 * np.clip(high - MOST / SHARE, 0, None), LEAST, None) * np.clip(1 + 0.45 * np.clip(up, -1, 1) + 0.22 * r, 0.45, 1.6) * free, 2) * free; W = 0.30 + 3.2 * H
-    h = ND.gaussian_filter(H * np.clip(1 - d / (0.95 * W), 0, 1) ** 2.4, 1.0); over_low = ND.gaussian_filter(ND.grey_dilation(np.where((hi > -0.03) & (hi < 0.06), hi + 0.02, 0), 3), 0.8) * near_free; h = np.maximum(h, over_low); h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where(flat, hi + 0.10, 0), 5), 1.2)) if flat.any() else h; h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where((lo > 0) & (lo < roof) & foot, lo + 0.38, 0), 5), 2.2)) if C > 0.1 else h; h = np.maximum(h, blown(dunes, a, n, C)); h = slide(G, h, C) if C > 0.1 else h
+    if lee:      # the water comes from one side: in the rock's lee sand lies up to `share` of its height and trails off, on the other side it is scoured. The whole place leans one way then, and beds come out of the sand on one side and show their broken edge on the other
+        gy, gx = np.gradient(ND.gaussian_filter(np.clip(hi, -0.1, 1.2), 3), C); s = -(gx * lee[0] + gy * lee[1]) / np.maximum(np.hypot(gx, gy), 0.08); near_s = s[tuple(near)]; s = ND.gaussian_filter(np.where(foot, s, near_s), 4); s = np.clip(0.5 + 0.9 * s, 0, 1); s = s * s * (3 - 2 * s); share = lee[3] + (lee[2] - lee[3]) * s
+        may = feet(reef, roots, a, n, G, C, np.where(foot, hi, -9.0)) if len(reef) else np.full(shape, 9.0); swell = ND.gaussian_filter(rng.normal(size=shape), 0.55 / C); swell = np.clip(1 + 0.42 * swell / swell.std(), 0.6, 1.8)      # tongues: here it stops at half the face, a step farther it runs over the edge and onto the bed
+        H = ND.gaussian_filter(np.minimum(share * high * swell, lee[4] if len(lee) > 4 else 0.45), 2); H = thick(np.minimum(H, np.maximum(may, 0))); W = (0.30 + 3.2 * H) * (0.8 + 0.8 * s)
+    h = ND.gaussian_filter(H * np.clip(1 - d / (0.95 * W), 0, 1) ** (1.6 if lee else 2.4), 1.0); over_low = ND.gaussian_filter(ND.grey_dilation(np.where((hi > -0.03) & (hi < 0.06), hi + 0.02, 0), 3), 0.8) * near_free; h = np.maximum(h, over_low); h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where(flat, hi + 0.10, 0), 5), 1.2)) if flat.any() else h; h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where((lo > 0) & (lo < roof) & foot, lo + 0.38, 0), 5), 2.2)) if C > 0.1 else h; h = np.maximum(h, blown(dunes, a, n, C)); h = slide(G, h, C) if C > 0.1 else h
     if len(reef): over_low, h = bed(h, over_low, hi, near_free, far_free, C)
+    if lee: h = np.minimum(h, np.maximum(thick(np.maximum(may, 0)), over_low))
     stay = np.ones(shape)
-    for x, y, r in clear: open_ = np.clip((np.hypot(a[0] + np.arange(n[0]) * C - x, (a[1] + np.arange(n[1]) * C - y)[:, None]) - r) / 1.4, 0, 1); open_ = open_ * open_ * (3 - 2 * open_); h = h * open_; over_low = over_low * open_; stay = stay * open_      # a place that must stay as it is (a root's foot, a den): the drift thins out over 1.4 m before it (over .8 m its edge stood steeper than sand can)
+    for x, y, r, *out in clear: open_ = np.clip((np.hypot(a[0] + np.arange(n[0]) * C - x, (a[1] + np.arange(n[1]) * C - y)[:, None]) - r) / (out[0] if out else 1.4), 0, 1); open_ = open_ * open_ * (3 - 2 * open_); h = h * open_; over_low = over_low * open_; stay = stay * open_      # a place that must stay as it is (a root's foot, a den): the drift thins out over 1.4 m before it (over .8 m its edge stood steeper than sand can)
     h = np.maximum(h * h / (h + TOE), over_low)
-    shows = foot & ~flat & (hi > h + 0.05); dark = 1 - np.clip((0.8 * W - d) / (0.4 * W), 0, 1) * (SKY * hidden(np.where(shows, hi, -9.0) + G, G + h, C) + LINE * (np.exp(-ND.distance_transform_edt(~shows) * C / 0.12) if shows.any() else 0))
+    shows = foot & ~flat & (hi > h + 0.05); dark = 1 - np.clip((0.8 * W - d) / (0.4 * W), 0, 1) * (SKY * hidden(np.where(shows, hi, -9.0) + G, G + h, C) + (lee[5] if len(lee) > 5 else LINE) * (crevice(shows, hi - h, C) if lee else 1) * (np.exp(-ND.distance_transform_edt(~shows) * C / 0.12) if shows.any() else 0))
     over = ND.gaussian_filter(((lo > roof) & (hi > -90) & (lo < 0.9)).astype(float), 1.5); dark = np.minimum(dark, 1 - 0.45 * over); dark[shows] = np.minimum(dark[shows], 0.62)
     lies = ((h > 0.001) | foot | ((dark < 0.99) & (stay > 0.5))) & (ND.distance_transform_edt(foot) * C < (99 if C < 0.1 else 8 * C)); off = ND.distance_transform_cdt(~lies, 'chessboard'); live = (off <= 2) & ~bare; down = 0.025 * off; rim = np.clip((ND.distance_transform_edt(lies) - 1) / 4, 0, 1); rim = rim * rim * (3 - 2 * rim); dark = 1 - (1 - dark) * rim      # it thins out until it lies along the ground, then runs two cells on, under the drawn sand: cut off where it was still 2 cm thick, its edge stood out as a stair of cells, a jagged line on the sand. (Under a boulder it goes right through: left open there, a hollow of the ledge at her start showed the bare ground through the drift. Under an island 1.6 m are enough)
     for _ in range(3): c = np.maximum(fine - ND.map_coordinates(G + h, np.mgrid[:3 * n[1] - 2, :3 * n[0] - 2] / 3.0, order=1) + CLEAR, 0); c[fine < -90] = 0; h = h + ND.maximum_filter(c, 7)[::3, ::3] * np.clip((1 - dark) / 0.04, 0, 1)      # shaded sand lies clear of the ground everywhere between its corners: level with it, the bare ground came through in bright shards
@@ -183,6 +211,17 @@ def rise(tops, sand, path, c=0.2, beside=None):
     if beside:      # an older drift that stays: the higher of the two, the darker of the two
         b = open(beside, 'rb').read(); x, z, c0, w, k = np.frombuffer(b, '<f4', 5); w, k = int(w), int(k); q = np.frombuffer(b, '<f2', offset=20).reshape(k, w, 2)[::-1].astype(float); at = np.array([x, -z - (k - 1) * c0]); a_ = np.minimum(lo, at); e = np.maximum(lo + (n - 1) * c, at + (np.array([w, k]) - 1) * c0); n2 = np.ceil((e - a_) / c - 1e-3).astype(int) + 1; X, Y = np.meshgrid(a_[0] + np.arange(n2[0]) * c, a_[1] + np.arange(n2[1]) * c); own = lambda f, o, s_, none: ND.map_coordinates(f, [(Y - o[1]) / s_, (X - o[0]) / s_], order=1, mode='constant', cval=none); R = np.maximum(own(R, lo, c, 0), own(q[..., 0], at, c0, 0)); L = np.minimum(own(L, lo, c, 1), own(q[..., 1], at, c0, 1)); lo, n = a_, n2
     R = R[::-1]; L = L[::-1]; open(path, 'wb').write(np.array([lo[0], -(lo[1] + (n[1] - 1) * c), c, n[0], n[1]], '<f4').tobytes() + np.stack([R, L], -1).astype('<f2').tobytes()); print('%s: %d x %d, up to %.2f m' % (path, n[0], n[1], R.max()))      # (rows run north to south, as the game's z does)
+
+
+def laid(old):
+    """The drifts that stay (--keep) as rise() wants them: with only the new ones in its file, every other rock of the place was told that no sand has drifted there, and no sand ran up over its foot (28 Dec)."""
+    if not len(old['F']): return []      # (every drift is laid anew)
+    V = old['POSITION'][:, [0, 2, 1]].astype(float) * [1, -1, 1]; F = old['F']; lab = connected_components(coo_matrix((np.ones(2 * len(F)), (F[:, [0, 1]].ravel(), F[:, [1, 2]].ravel())), (len(V),) * 2), False)[1]; out = []; C = 0.09
+    for q in range(lab.max() + 1):
+        k = lab == q
+        if k.sum() < 60: continue      # (a crumb of a drift: its neighbour's edge)
+        f = F[k[F[:, 0]]]; a = V[k, :2].min(0); n = np.ceil((V[k, :2].max(0) - a) / C).astype(int) + 1; h = np.full((n[1], n[0]), -99.0); lay_down(V, f, *a, C, np.full(h.shape, 99.0), h); light = np.full(h.shape, -99.0); lay_down(np.c_[V[:, :2], old['TEXCOORD_1'][:, 0]], f, *a, C, np.full(h.shape, 99.0), light); out.append((a, C, np.where(h < -90, np.nan, h), np.where(light < -90, 1.0, light)))
+    return out
 
 
 def beside(shells, was, S, W, ground, near=2.5):
@@ -224,11 +263,18 @@ def main():
     if a.keep:
         again, gone = beside(shells, lie(mine(a.was)), S, mine(a.was), ground); S, shells = [S[i] for i in again], [shells[i] for i in again]; old = whole(a.keep); V = old['POSITION'] * [1, 1, -1]; lab = connected_components(coo_matrix((np.ones(2 * len(old['F'])), (old['F'][:, [0, 1]].ravel(), old['F'][:, [1, 2]].ravel())), (len(V),) * 2), False)[1]; V = V[:, [0, 2, 1]]
         out_ = np.bincount(lab, gone(V)) / np.bincount(lab) > .5; k = ~out_[lab]; f = old['F'][k[old['F'][:, 0]]]; u, q = np.unique(f, return_inverse=True); print('kept as they are: %d of %d corners; laid anew: %d stones' % (len(u), len(V), len(S))); old = {n: v[u] for n, v in old.items() if n != 'F'} | {'F': q.reshape(-1, 3)}
-    out = []; tops = []; rng = np.random.default_rng(3); reef = []; also = json.load(open(a.also or a.laid))
+    out = []; tops = []; rng = np.random.default_rng(3); reef = []; roots = []; also = json.load(open(a.also or a.laid))
     if a.corals: from perch import points; R = json.load(open(a.laid))['reef']; reef = [points(f if os.path.exists(f) else e['file'].replace('res:/', res)) @ M[:, :3].T + M[:, 3] for e in R if '/kf_' in e['file'] for f in [os.path.join(res, e['file']).replace('.glb', '_l1.glb')] for M in np.array(e['at'], float).reshape(-1, 3, 4)]
+    if a.corals: roots = [M[:, 3] for e in R if '/kf_' in e['file'] for M in np.array(e['at'], float).reshape(-1, 3, 4)]
+    if a.corals:      # a large anemone sits on rock as a coral does, though it is no coral: the sand stays under its foot
+        for e in json.load(open(a.laid)).get('soft', []):
+            for M in np.array(e['at'], float).reshape(-1, 3, 4) if 'anemone' in e['kind'] else ():
+                k = np.linalg.norm(M[:, 0]); t = np.linspace(0, 2 * np.pi, 12, endpoint=False)
+                if k >= 0.5: reef.append(np.concatenate([M[:, 3] + r * k * np.stack([np.cos(t), np.sin(t), 0 * t], 1) for r in (0.12, 0.3, 0.42)])); roots.append(M[:, 3])
     for q in groups([(v[:, :2].min(0), v[:, :2].max(0)) for v, _ in shells]):
-        M = [np.array(S[i]['at'], float).reshape(3, 4) for i in q]; rng = np.random.default_rng(3) if also.get('over') else rng; b = bank([shells[i] for i in q], ground, tree, rng, reef, [(field[S[i]['piece']], m[:, :3], m[:, 3]) for i, m in zip(q, M)] if all(S[i]['piece'] in field for i in q) else (), *(also.get(w, []) for w in ('clear', 'dunes', 'over')))
+        M = [np.array(S[i]['at'], float).reshape(3, 4) for i in q]; rng = np.random.default_rng(3) if also.get('over') else rng; b = bank([shells[i] for i in q], ground, tree, rng, reef, [(field[S[i]['piece']], m[:, :3], m[:, 3]) for i, m in zip(q, M)] if all(S[i]['piece'] in field for i in q) else (), *(also.get(w, []) for w in ('clear', 'dunes', 'over', 'lee')), roots=roots)
         if b is not None: out.append(b[0]); tops.append(b[1])
+    tops += laid(old) if old else []      # (--keep; --beside has a file of its own)
     rise(tops, Sand(a.level), os.path.splitext(a.out)[0] + '.sand', beside=a.beside and os.path.splitext(a.beside)[0] + '.sand'); old = whole(a.beside) if a.beside else old; n = np.cumsum([0] + [len(b[0]) for b in out]); V, N, col, dark = (np.concatenate([b[k] for b in out]) for k in range(4)); F = np.concatenate([b[4] + o for b, o in zip(out, n)]); y = lambda P: np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
     new = {'POSITION': y(V), 'NORMAL': y(N), 'COLOR_0': col, 'TEXCOORD_0': V[:, :2], 'TEXCOORD_1': np.c_[dark, np.where(fine(V), 2.0, dark)], 'F': F}
     if old and not a.apart: new = {n: np.concatenate([old[n], v + (len(old['POSITION']) if n == 'F' else 0)]) for n, v in new.items()}

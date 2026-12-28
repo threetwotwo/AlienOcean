@@ -7,6 +7,80 @@ day the milestone was reached.
 ## Two large golden ringed corals for the hill, ready to place (27 Dec, big corals thread; not in the game yet)
 - What you will see once they are placed: the two big orange domes that look like heaps of balls become two different 2 m colonies in golden orange, covered in small ringed cups, their edge creeping over the rock.
 - kf_star_l1_golden_v282 and kf_star_l2_golden_v282 (kit/hero_star.py 0.3.2, pack golden_stars_v282, seats in kit/star_seats.json) are meant to take the place of kf_dome_c1_salmon_v226 numbers 0 and 10 on the hill. Each is grown for its own seat.
+## The calm garden's low rocks lie in the sand (28 Dec, garden picture thread; Gary: "Maintain this manifesto and use it to make improvements starting with the high impact ones"; Gary's card "Put the low rocks that lie in the sand in the game?": "Yes, put them in")
+- What you will see: at her start and along the garden's low beds the sand runs up over the rock's edge and into it without a line, high on the side the water goes to, bare on the other. Before, each bed stood on the sand with a bare step and a hard line all round, like a display. Four tall sea fans that stood straight through another coral's plate have a place of their own on rock; the one at the pink table is a low lavender fan now.
+- WHY: the sand kept 40 cm away from every coral, and a bed's edge is where the corals stand. The garden never got the file that lets sand run up over a rock's foot. And the sand on its rocks was half as bright as the sand beside them: the ground had been made sunnier three times, that colour never followed.
+- HOW: `tools/rock_cast/sand_bank.py` 0.9.0 (a lee and a scoured side, `"lee"`; a hand of rock stays under each coral's foot), `"veil": 0` on the stones of `sandboxes/calm_garden/scene.json`, `"stones": {"sand", "sand_shade"}` in its profile. `tools/blockout/through.py` (new) finds a coral that stands through another one's plate.
+- Checked: the step you see from her start went from 24 cm to 14; 2,130 corals, none on sand. Eight blind judges, 24 comparisons: the new ground wins all; "one ground" 5.3 of 10 against 3.0 (my bar of 7 is not reached).
+- Still open: the slabs' own straight edges show where no sand lies (rock thread). Not timed on the Mac.
+
+## Her shoulders and upper arms hold their shape; softer light on her hair (28 Dec, girl's look thread; Gary: "Make her do some poses with arms flailing about , elbows bent to see what needs fixing", "the shoulder bicep area seems off"; his cards: "Yes, but without the ring", "Yes, put it in")
+- What you will see: a raised, turned or bent arm keeps a round, padded shoulder; nothing is wrung thin or caves in. Her sleeves are widest at the upper arm and a little slimmer towards the wrist. The knitted panel stays under each arm only, and its ribs run calm when she reaches. Her straps lie beside the collar, no longer through it. The two loose belt ends on her pack lie on her jacket. Her hair is the same chunky locks in a softer, a little deeper light.
+- WHY the arms looked off: her whole arm turned in one joint. When it turned about itself the sleeve was wrung like a cloth, down to a third of its girth. Five hidden bones in each arm share the turn now (`tools/girl_light/suit_fine/arm_bones.py`, `girl_model.gd` _arms); 86 % or more stays in twelve extreme poses.
+- WHY the ribs ran in zigzags: they were drawn on cloth that lies crumpled under a hanging arm. The panel has its own strip on the sheet now (`panel.py`). WHY the belt ends sank in: they lay on a jacket that never bent (`belt_ends.py`, `girl_pack.gd`).
+- New stress test: `COURSE=flail` in `tools/girl_clip_dump.gd` takes her arms up, out, behind, across, round like a windmill, elbows bent hard.
+- Clipping, millimetres of cut that show in a pose: swimming 1260 to 1209, jumping 1807 to 1702, the stress test 1383 to 1325. Loose belt ends in swimming: up to 12 mm deep before, now one reading in a hundred is deeper than 2 mm, 5 at worst.
+- Not in this: in the game `suit_room.gd` still keeps her arms lower and wider than they need to be; the swimming thread has been told.
+
+## The glassy sweeper: pale silver, with a head that is right from the front (28 Dec, fish maker thread; Gary: "Check more photo references", card "Yes, both", "Check front view of silver sweeper")
+- What you will see: a small pale silver fish with a breath of rose, a yellow green face, a very big yellow eye and clear fins. Seen head-on its eyes stand upright and its chin has the face's own colour. Until now it was a plain grey stand-in with no face of its own.
+- WHY the front was wrong: the maker turns every head to a line read off 79 scanned species ("a low eye looks down"). This fish's eye lies lowest of all, so its head came out a third wider over the eye than under it: eyes that leaned in and ended in points, a shelf at the brow, a scar on the crown where that shelf stopped. Its width had never been measured either, only guessed by a rule.
+- CURE, in its record: how the skin round the eye really faces (`skeleton.eye.skin_up`, `aim`), the head's width read off photos taken head-on (`above`), a rounder crown and a broad U below (`round`, `round_low`). All 16 records were checked: no other fish is turned by more than a hair, except the hawkfish a little.
+- The mouth's corner lay on the sharp lower edge of the jaw and tore on the first try; it lies on the cheek now.
+- `species_tracer/living.py`: the word `width` is a share ADDED, not a factor; the text said otherwise.
+- Pack `parapriacanthus_ransonneti_nemo` r2_dec28 supersedes r1_dec22.
+- Still rough: its body lets no light through (in life one sees the backbone against the light), and no place has it yet; the First Cave is its home.
+
+
+## A fish opens its mouth for the cleaner shrimp as a muscle moves it (28 Dec, feeding thread)
+- What you will see: a fish that hangs still for its cleaner parts its mouth and gill covers over a good second and a half (Gary: "Open slower", on a first try of half a second), and shuts them a little quicker. Before, they stood wide open from one picture to the next, and snapped shut if it was let go early.
+- WHY: the held-open mouth was the one part of a mood that did not go through the springs that move the rest of the face (`fish/acting.gd` face()). It had been so since the moods came; the wider mouth for the cleaner (#873) made the jump large enough for S48 to catch. #871 and #877 do not touch it.
+- HOW: `fish/acting.gd` OPENS, OPENS_OUT, for every fish. Both ESTIMATE. The limit in S48 is as it was.
+- Test: `tests/test_school.gd` S48 also has a fish called again, let go and frightened half way; the opening may go no quicker than a calm fish breathes. The old code moves .8 in one picture there, the new .030.
+
+## Crabs and shrimps move each in its own way (28 Dec, crab and shrimp movement thread; Gary's card: "Yes, put it in")
+- What you will see: at the coral trees the cleaner shrimp rocks and calls, combs its feelers, picks, and claps its tail to flee; the boxer crab dashes sideways, waves and boxes; the harlequin pair lift their great claws like shields and pull at their star with both hands. In the calm garden the clear shrimp's claws truly touch the fish it cleans. None of them is ever completely still.
+- "Careful of clipping of body parts especially harlequin": the limbs feel each other and the ground. The harlequin cut into itself in every look before, now in 5 of 320, under 3 mm.
+- `engine/godot/fish/SHELL_WAYS.md` has the method, sources and pass numbers. `AO_SHELL_WAYS=0` = as before. Not timed on the Mac.
+
+## Golden hour, moonlit night and both storm skies, seen from below (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
+- What you will see: with the sun low the water turns warm and the rays gold; by moonlight sand and stones show again while most of the picture stays dark; no white patch overhead and no bright outlines round the waves. A sunny day looks as before. Blue hour stays a draft: its water has to glow more.
+- WHY: the sun's light went into the water white at every hour, and the eye set for dark sand cannot take in the bright low sky as well.
+- HOW: the light carries its colour into the water; each sky says in `"under"` how it is seen from below. Test: `tests/test_mood_under.gd`. Details in engine/godot/CHANGELOG.md.
+
+## The clouds frame the sky: one line in each picture, uneven and wind-pulled, with thin see-through edges (28 Dec, clouds thread)
+- What you will see: in every sky mood but the storm the clouds are one family that frames the picture and leaves its middle open, each sky in its own way: fair day from both sides, golden hour with a high sheet and a low bank, blue hour only low and quiet, night with a dark cloud and a lit edge under the moon, rain with a heavy dark foot, after the storm a large one moving off. No round toy clouds: the wind pulls them out of shape and trails a few soft wisps off them. The sunny side is bright, the shade is violet and lets light through, low sun warms the side that looks at it. The storm is as it was. Nothing switches a mood on yet.
+- HOW: `tools/sky/grow_clouds.py`: a lead swell with others stepping down, then `stirred()` pulls the whole body out of round before it is baked (no cost in the game). `look/sky_map.glsl`: a thin outer skin (`dens`), wind threads on the lee side and foot only (`wisp`), heads so many metres wide, the glow of a low sun (`Lglow`). `world_dress/sky/moods.json`: each mood's near clouds stand on one line, few field clouds, and those far.
+## The squirrelfish's fins let the water through (28 Dec, fish maker thread; Gary: "Fish fins. They should be somewhat see through yes, for some species", card "Yes, both")
+- What you will see: the squirrelfish in the calm garden has clear side and belly fins with fine soft rays, as the living ones have. Until now they were solid orange paddles. Its body, face and eyes are as they were.
+- WHY its fins needed their own numbers: the maker's cure of this morning made clear fins come out clear, but this fish's rays were as solid as before in a web of glass, so the side fin looked like a contour map. The web is a little denser and the rays much softer now (record `sargocentron_spiniferum`, side fins .45 / .56, belly fins .48 / .58). Check that pair on every fish with clear fins.
+- Pack `sargocentron_spiniferum_nemo` r3_dec28 supersedes r2_dec28.
+- Still rough: a small zigzag at the belly fin's tip, a purple notch on the gill cover. What shows through a fin is the water's colour, not the coral behind it.
+
+## Her hips join her arms and legs (28 Dec, girl's body thread; Gary on her feet: "Looks better. Also what about the torso and especially hips that connect things together")
+- What you will see: her hips swim too. After each big kick they ride up and lean to one side, after the next to the other, and her legs follow. Going sideways and hanging still, her hip line tips one way and her shoulders the other, so one flank gets short and the other long. Going backwards her whole hips roll with her legs. Swimming straight up, her head stays upright.
+- HOW FAR: swimming ahead her hips roll by 62 degrees to and fro (15 before, a front crawl swimmer 50 to 60) and her whole body goes along by 9 to each side; the first version bent her waist only and could not be seen from the game's camera. In the game on Gary's card "Yes, put them in" (28 Dec 11:11Z).
+- ROOT 1: a leg swung from hips that stood still. Seen from the front, shoulders and hips were two level lines (swimming ahead they tipped against each other by 1 degree and turned by 8; a front crawl swimmer turns about 34).
+- ROOT 2: going backwards her two hip joints rolled by 25 degrees INSIDE hips that did not move: each leg slid 3.5 cm up and down in her trousers. The joints sit in the bone now, and the bone rolls.
+- ROOT 3: climbing, her head tipped aside by up to 29 degrees: the angle of her look was divided by next to nothing there, so a look one degree aside read as 22 (`body_rig.gd` g_side, g_bank).
+- NOW: `core/m04_body/hip_lead.gd`, after `foot_water.gd`: the legs pull at her hips, the arms at her shoulders, the waist lies between, each answers the other, her head keeps its look, every bone its length. Off: `AO_GIRL_HIPS=0`.
+- Checks: new `tests/test_girl_hips.gd` (tip, turn, hip with its leg, no two strokes on one side, head upright, no bone stretched, legs seated in the hips), planted fault `AO_GIRL_HIPS=0`. Body test on her body at 60 Hz: only B91d keeps its one old red. Her other tests pass.
+- Sources: plans/girl_body/turn_scull_dec27/SOURCES.md, "HER TORSO AND HIPS".
+
+## The canyon wall's sharp edges are worn round (28 Dec, rock thread; Gary: "some parts of the rock including the broken one at the foot are too sharp angular")
+- What you will see: at the way through beside the gap the fallen blocks are worn boulders, no wedge any more, and the wall's edges and ledges are soft. The outline, the way through, the porous pillar and the blocks' places are as before. The moss is grown again on the new shape.
+- HOW, `tools/blockout/wall_solid.py`: `worn` rolls a ball of 15 cm inside the rock, on the bare side only, so nothing grows and no way narrows; `seams` eats the hollows between the beds up to 20 cm deeper and darkens them, so that the layers still read. At 26 cm the ledges melted together and the wall was dough.
+- 19 parts instead of 22 (`solid_19` to `solid_21` are gone). Stores `canyons_r26` and `canyons_turf_r3` supersede `canyons_r24` and `canyons_turf_r2`.
+- Tools only, nothing in the game yet: `rock_cast/bed_carve.py`, `bed_skin.py`, `quiet_stone.py`, the layered bed under the coral trees.
+
+## The flashlight fish in its living colours, and fins that are as clear as in life (28 Dec, fish maker thread; Gary: "Check more photo references", card "Only the flashlight fish"; "Fish fins. They should be somewhat see through yes, for some species")
+- What you will see: the flashlight fish is dark copper with a black head and black fins, a dark eye with one thin copper ring, and its lamp glows under the eye. Until now it was a flat black shape. No place has it yet; the First Cave is its home.
+- WHY it took a second go: its colours had been read off one flash photo. Now they come from many living ones in different light (measured only, none is in the game).
+- LAMP: in a low sun the lamp's own mesh threw a shadow far too big and blackened the fish. Mended in `fish/creature_school.gdshader`.
+- FINS, in the maker, for every fish built from now on: a fin the record reads as clear comes out clear. Three causes: a floor that held every back, belly and tail fin half solid; rays laid in a clear skin as rods, which flickered through it; side and belly fins painted in stripes, clear beside solid. No fish in the game changes by this until it is built again.
+- NEW, off unless a fish asks: horns and spines grown from a fish's own skin (boxfish thread), cross-sections that change along the body.
+- Not in: the glassy sweeper; it is being redrawn paler and more silvery.
+
 ## Her finer suit, softly painted skin and hazel eyes (28 Dec, girl's look thread; Gary's cards: "Only the suit", "2: Softly painted", "Hazel green"; Gary: "Shoulder armpit neck cheeks need to be cleaner", "Perhaps the suit armor area needs an extra thing like a buffer for deformations", "Armpit area")
 - What you will see: a padded suit with sewn lines, gathers, knee pads, gaiters and round soles; under each arm a ribbed knitted panel that opens like a bellows when she reaches. Skin with blush, freckles and soft shade instead of one flat tone. Hazel green eyes with a grown iris.
 - No more spikes under her arms. WHY they were there: the cloth went over from trunk to sleeve within two centimetres that lay crumpled. Now it goes over in one even slope round the whole armhole and is laid smooth in ten arm positions at once (`tools/girl_light/suit_fine/shoulder.py`).
@@ -26,6 +100,7 @@ day the milestone was reached.
 - WHY: (1) this afternoon's film (PR 866) ends at white where open sunlit sand is. The sun in the cave is weaker, so its brightest sand ended at grey. A place may now say its own ("film_top", First Cave .5), and the eye opens a little more ("ev" .74, "glow_beams" 15). (2) The Canyons' eye was told its stops belong to sand 20 m down; the sand under its key frame lies at 18 m ("ev_sand" 18). (3) Sand and a nearly level slab crossed wherever the stone's small bumps said so. (4) Every pit was one flat dark tone.
 - Measured: the cave's pool of sun L* 83 (76 this afternoon, 87 on 26 Dec, Blender 85), nothing burnt white. The sand rises by 26 cm at most, runs out as flat as loose sand lies, and never sinks; the sleeping sharks pass all their tests on it (`tests/run_cave_noon.sh`).
 - NOT CHECKED: what the holes cost on the Mac (eight more looks at the stone's map within 5 m of the eye, in the First Cave alone).
+
 ## Red sea fans with stem and twig, and a table coral the sun shines through, in the calm garden (28 Dec, big corals thread; Gary's card "Put the new red sea fans and the glowing table coral in the garden?": "Yes, both")
 - What you will see: the red sea fans show deep red limbs in a lighter mesh, where they were one flat pink. With the sun behind it the pink table coral on her way in lights up warm along its thin plates, while its trunk stays solid.
 - WHY: a coral's glow from behind hung on how far a point lies from the foot, so only the farthest tips had it. Now each coral's file says how thin it is at every point.
@@ -37,6 +112,7 @@ day the milestone was reached.
 - HOW: `WorldRoot.set_sky_mood("trade_day" / "rain_coming")`, `""` = off. One map of the whole sky, drawn a piece a frame (`look/sky_map.glsl`, `adapters/godot/sky_map.gd`), moods in `world_dress/sky/moods.json`. A place without a mood carries none of it in its programs and looks the same pixel for pixel.
 - DRAFTS: blue hour, golden hour, moonlit night, storm, after the storm. The game refuses them until they are right under water too ("draft" says why); tools set `SkyMap.DRAFTS`.
 - Checks: `tests/test_sky_map.gd` SK1 to SK6, in the nightly run. Not measured: milliseconds on the Mac (`place_time.gd --questions "a sky mood"`).
+
 ## Her feet work, and she swims as one motion from top to toe (28 Dec, girl's body thread; Gary: "Feet can use same treatment. See where feet can add little fast kicks/ scully", "One coeherent motion from top to toe", "never completely still")
 - What you will see: when her hands come back for the next stroke, her feet go on with small fast kicks, one foot, then the other, about three a second. Hanging still, each foot draws a slow round of its own under her, and now and then she gives a few quick kicks. Her back bends from the chest down, joint after joint, so a stroke runs through her into hips, knees, ankles and toes. In a turn her legs come round after her. An ankle and the toes always move a little.
 - Before, her legs knew only the big frog kick, both at once. Between two kicks, sideways, backing away and hanging still they were carried along, and her back was a board.
@@ -44,6 +120,7 @@ day the milestone was reached.
 - ROOT of a small knock at each big kick, in the game since her stroke came: her knee was held at a hard stop of 88 degrees and let go within one picture (12 mm back and forth at the boot). It closes slower and slower now (`people_swim.gd` KNEE_SOFT).
 - Checks: new `tests/test_girl_feet.gd` (no foot carried along, one foot then the other, hands and feet take turns, thigh, shin and sole one after another, the trunk bends, no knock, ankles never cross), planted fault `AO_GIRL_FEET_WORK=0`. Body test on her body at 60 Hz: only B91d keeps its one old red. Boots counted on her drawn skin in six directions: never in each other, never in the trousers.
 - Sources: plans/girl_body/turn_scull_dec27/SOURCES.md, "HER FEET".
+
 ## No dark band under the horizon (28 Dec, film light thread; Gary: "I see a very dark band in the horizon")
 - What you will see: where the ground ends in the distance, the water goes on in one colour, without a dark stripe behind the arch.
 - WHY: past the last ground the water took a flat sheet of sand just under her for granted, though the ground there lies metres lower, and lost that sheet's light.
