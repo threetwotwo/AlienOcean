@@ -88,6 +88,8 @@ var mood := Acting.new()              # what each fish feels, and why (show, cal
 var close := PackedByteArray()        # 1 = near enough to her for its feelings to be seen; empty = all
 var sharp := PackedByteArray()        # how much of each fish the picture shows: 2 = its face, 1 = its fins and lamps, 0 = nothing; empty = all of it (advance)
 var sits := PackedFloat32Array()        # 1 = it sits on its side and belly fins (school_node.gd); empty = nobody does
+var eats = null                       # how this species takes its food (fish/eats.gd); null = the bite all share
+var suck := SUCK; var spit := SPIT; var chew := CHEW; var chew_cover := 0.0; var idle := true      # ... and what of it is the mouth's
 var hush := 0.0                       # 0 = calm: every fish shines and blinks; 1 = all dark
 var data := {}                        # the export's head_motion; {} = none: the head stays still
 var tex: ImageTexture
@@ -165,6 +167,14 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 static func ease_(t: float) -> float:
 	t = clampf(t, 0.0, 1.0); return t * t * t * (10.0 - 15.0 * t + 6.0 * t * t)
 
+## This species' own bite in place of the one all share (fish/eats.gd).
+func feeds(e) -> void:
+	if data.is_empty() or e == null: return
+	eats = e; data = data.duplicate(); data.clips = data.clips.duplicate(); data.clips.feed = e.rec.bite
+	if e.rec.has("suck"): suck = Vector2(e.rec.suck[0], e.rec.suck[1])
+	if e.rec.has("spit"): spit = Vector2(e.rec.spit[0], e.rec.spit[1])
+	e.knows(self); var c: Array = e.rec.chew; chew = Vector4(c[0], c[1], c[2], c[3]); chew_cover = float(c[4]); idle = e.rec.has("idle")
+
 func seconds(clip: String) -> float:
 	var c: Dictionary = data.clips[clip]; var m := 0.0
 	for d in data.drives: for k in c.get(d, []): m = maxf(m, float(k[3]))
@@ -201,7 +211,7 @@ func calm(i: int) -> void: mood.calm(i)
 ## How much of a bite's water has gone in, how much has left again (0 .. 1 each), and how large the bite is.
 func water(i: int) -> Vector3:
 	if data.is_empty() or _clip[i] != "feed": return Vector3.ZERO
-	var u := _t[i] / float(data.clips.feed.tempo); return Vector3(ease_((u - SUCK.x) / (SUCK.y - SUCK.x)), clampf((u - SPIT.x) / (SPIT.y - SPIT.x), 0.0, 1.0), _far[i])
+	var u := _t[i] / float(data.clips.feed.tempo); return Vector3(ease_((u - suck.x) / (suck.y - suck.x)), clampf((u - spit.x) / (spit.y - spit.x), 0.0, 1.0), _far[i] * (eats.draws if eats != null else 1.0))
 
 func has_water() -> bool: return _ways.size() == 5
 
@@ -364,7 +374,7 @@ func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 		if _due[i] < INF:
 			_due[i] -= dt
 			if _due[i] <= 0.0: _due[i] = INF; play(i, "feed", _bite[i])
-		if _chew[i] < INF: _chew[i] = _chew[i] + dt * _rate[i] if _chew[i] < CHEW.x * CHEW.y and not fear else INF
+		if _chew[i] < INF: _chew[i] = _chew[i] + dt * _rate[i] if _chew[i] < chew.x * chew.y and not fear else INF
 		if _clip[i] != "":
 			_t[i] += dt
 			if _t[i] >= seconds(_clip[i]):
@@ -377,8 +387,8 @@ func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 		_next[i] -= dt
 		if _next[i] <= 0.0 and mood.feels(i) == "":       # of its own accord a calm fish does two things: it snaps at the specks before its mouth, and now and then it yawns. (Looks of interest came
 			var r := _rng.randf(); _next[i] = _rng.randf_range(6.0, 22.0) / _busy[i]      # at random too, at nothing, to 23 Dec: they need a reason now, show())
-			if r < 0.88: bite(i, _rng.randf_range(0.4, 0.75))
-			else: play(i, "yawn", _rng.randf_range(0.8, 1.0))
+			if r < 0.88 and idle: bite(i, _rng.randf_range(0.4, 0.75))
+			elif r >= 0.88: play(i, "yawn", _rng.randf_range(0.8, 1.0))
 
 ## Nothing of its own accord (a filmed fish, a cutscene): it breathes, and does what play() says.
 func hold_acts() -> void: _next.fill(INF)
@@ -392,8 +402,8 @@ func now(i: int) -> Color:
 		var d := drives(_clip[i], _t[i])
 		for j in 4: c[j] = c[j] * (1.0 - ease_(d[j] * 3.0)) + d[j] * _far[i]       # the act takes the breath's place
 	elif _chew[i] < INF:
-		var k := _chew[i] / CHEW.x; var less := maxf(1.0 - 0.7 * k / CHEW.y, 0.0) * _far[i]; var on := sin(PI * fposmod(k, 1.0)); var runs := smoothstep(0.0, 0.4, k) * smoothstep(CHEW.y, CHEW.y - 0.4, k); var after := sin(PI * fposmod(k - 0.4, 1.0)) * float(k > 0.4) * runs
-		c.r = maxf(c.r * (1.0 - 0.7 * runs), CHEW.z * less * on * on); c.g = maxf(c.g, CHEW.w * less * after * after)
+		var k := _chew[i] / chew.x; var less := maxf(1.0 - 0.7 * k / chew.y, 0.0) * _far[i]; var on := sin(PI * fposmod(k, 1.0)); var runs := smoothstep(0.0, 0.4, k) * smoothstep(chew.y, chew.y - 0.4, k); var after := sin(PI * fposmod(k - 0.4, 1.0)) * float(k > 0.4) * runs
+		c.r = maxf(c.r * (1.0 - 0.7 * runs), chew.z * less * on * on); c.g = maxf(c.g, chew.w * less * after * after); c.b = maxf(c.b, chew_cover * less * after * after)
 	return mood.face(i, c)
 
 func put_gaze(row: int, k: int, c: Color) -> void: put(ROWS + row, k, c)

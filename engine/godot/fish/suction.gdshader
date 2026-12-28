@@ -8,7 +8,7 @@ uniform vec3 home; uniform vec3 sink; uniform vec3 ahead;      // where they flo
 uniform float field = 0.05; uniform float gape = 0.02; uniform float took = 0.0; uniform float took_was = 0.0;
 uniform float shown = 0.0; uniform float out_s = -1.0; uniform float seed = 0.0;
 uniform vec3 slit; uniform vec3 slit2; uniform vec3 back; uniform vec3 side; uniform vec3 upward; uniform vec3 swim;
-uniform float sand_y = -1e9; uniform float sand = 0.0;
+uniform vec3 ground = vec3(0.0, -1e9, 0.0); uniform vec3 ground_n = vec3(0.0, 1.0, 0.0); uniform float sand = 0.0;      // the ground it feeds off, which way it faces, how much of what is stirred is its grains
 uniform vec3 snow_colour : source_color = vec3(0.86, 0.84, 0.74);
 uniform vec3 sand_colour : source_color = vec3(0.80, 0.70, 0.52);
 varying flat vec3 cl_col;
@@ -24,7 +24,7 @@ void vertex() {
 	if (h.w < OUT_FROM) {
 		float ct = mix(-0.35, 1.0, g.x), st = sqrt(1.0 - ct * ct), a = TAU * g.y; vec3 u = normalize(cross(ahead, vec3(0.31, 0.9, 0.2))), w = cross(ahead, u);
 		p = home + (ahead * ct + (u * cos(a) + w * sin(a)) * st) * field * (0.1 + 0.9 * pow(g.z, 0.75));      // denser toward the mouth: that is where it looks
-		if (sand > 0.0) { if (grain > 0.5) p.y = sand_y + 0.02 * gape; else p.y = max(p.y, sand_y + 0.02 * gape); }
+		if (sand > 0.0) { float up = dot(p - ground, ground_n), low = 0.02 * gape; p += ground_n * ((grain > 0.5 ? low : max(up, low)) - up); }
 		p += 0.04 * gape * sin(TIME * (0.7 + g.zxy) + 6.28 * g.yzx) * (1.0 - grain);
 		was = drawn_in(p, took_was); p = drawn_in(p, took);
 		s *= smoothstep(0.12, 0.3, length(p - sink) / gape);      // in at the mouth: gone

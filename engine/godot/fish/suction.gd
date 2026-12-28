@@ -18,6 +18,7 @@ const SPECKS := 260                   # DEFAULT: discs a bite (520 triangles); t
 const REACH := 1.15                   # DEFAULT: a whole bite empties this many gapes round the mouth (engulfed water reaches about one gape: Day et al. 2005)
 const FIELD := 2.3                    # DEFAULT: specks are drawn out to this many gapes, so that one sees those further off stay
 const FADE := 1.6                     # DEFAULT (s): what the gills let out sinks and is gone after about this long
+const TAKES := {"sand": Color(0.90, 0.84, 0.71), "rock": Color(0.42, 0.43, 0.24)}      # what a bite off the ground stirs up: grains, or bits of turf (DEFAULT)
 const SHADER := preload("res://fish/suction.gdshader")
 
 var on := OS.get_environment("AO_SUCTION") != "0"
@@ -52,7 +53,8 @@ func _mouth(head, i: int, xf: Transform3D) -> Array:
 func aim(head, xf: Transform3D, far := 1.0) -> Vector3: var m: Vector3 = head.mouth(Color(far, far, 0.0, far)); return xf * Vector3(m.x, m.y, 0.0)
 
 ## Fish i as it is drawn this frame (near levels only). v = how it moves (m/s).
-func follow(head, i: int, xf: Transform3D, v: Vector3) -> void:
+## food: what it is after, {p, n, takes, solid} (fish/eats.gd at); {} = a speck before its mouth, or what was offered.
+func follow(head, i: int, xf: Transform3D, v: Vector3, food := {}) -> void:
 	if not on or not head.has_water(): return
 	var due: float = head.bite_in(i)
 	for b in _pool: if b.fish == i: b.xf = xf; b.v = v; b.now = true; return
@@ -66,8 +68,11 @@ func follow(head, i: int, xf: Transform3D, v: Vector3) -> void:
 	for id in _food: if _food[id].fish == i: free.id = id
 	# where the mouth will be when it is widest: what floats there is what it has seen
 	free.home = aim(head, xf) + v * (due + 0.11) if free.id < 0 else _food[free.id].where.call(); free.sink = m[0]; free.food0 = free.home
+	if not food.is_empty(): free.home = food.p
 	free.mat.set_shader_parameter("home", free.home); free.mat.set_shader_parameter("ahead", xf.basis.x.normalized()); free.mat.set_shader_parameter("field", FIELD * m[1]); free.mat.set_shader_parameter("seed", fposmod(i * 0.618 + time, 1.0))
-	free.mat.set_shader_parameter("sand_y", floor_y); free.mat.set_shader_parameter("sand", clampf(1.0 - (free.home.y - floor_y - m[1]) / (1.5 * m[1]), 0.0, 1.0) if floor_y > -INF else 0.0)
+	var on_it: bool = food.get("solid", false); free.mat.set_shader_parameter("ground", food.p if on_it else Vector3(free.home.x, floor_y, free.home.z)); free.mat.set_shader_parameter("ground_n", food.n if on_it else Vector3.UP); free.mat.set_shader_parameter("sand_colour", TAKES.get(food.get("takes", "sand"), TAKES.sand))
+	if on_it: free.mat.set_shader_parameter("sand", 0.85)
+	else: free.mat.set_shader_parameter("sand", clampf(1.0 - (free.home.y - floor_y - m[1]) / (1.5 * m[1]), 0.0, 1.0) if floor_y > -INF else 0.0)
 
 ## Once a frame, after the fish have been followed.
 func step(head, dt: float) -> void:

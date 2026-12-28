@@ -1,0 +1,65 @@
+## Does each fish eat in its own way, and is there something in its mouth when it bites? (feeding thread, 28 Dec 2026; pass numbers and sources: fish/EATS.md). One fish of each species with an `eats`
+## record lives for a minute over a bare floor by the game's own school code; what its mouth, throat, gills and body do in every bite is written down.
+##   godot --headless --fixed-fps 60 --path . --script res://tests/test_eats.gd -- [--fault same|air]     same: all bite as the snapper does (E2 must fail); air: no fish swims down to its food (E1 must fail)
+extends SceneTree
+
+const School := preload("res://adapters/godot/school_node.gd")
+const Journey := preload("res://core/m31_school/journey.gd")
+const Species := preload("res://core/m31_school/school_species.gd")
+const DT := 1.0 / 48.0; const SECS := 60.0; const FLOOR := -2.0
+const NAMES := ["gape (body lengths)", "mouth open (s)", "throat", "gills", "lunge (BL)", "nose turns (deg)", "shakes (deg)", "bites a second in a bout", "nose down (deg)"]
+const FINE := [0.012, 0.06, 0.2, 0.2, 0.05, 5.0, 5.0, 0.4, 12.0]      # less than this an eye does not see (ESTIMATE)
+
+var who: Array = []; var at := -1; var s = null; var tank: Node3D; var from := 0; var rows := {}; var bad := 0; var fault := ""; var hits := {}; var deep := {}; var jump := {}; var none := []
+
+func ok(id: String, good: bool, say: String) -> void: print("%s %s %s" % ["PASS" if good else "FAIL", id, say]); bad += int(not good)
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args(); var k := a.find("--fault"); if k >= 0: fault = a[k + 1]
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/m31_school/school_species.json")); all = all.get("species", all)
+	for n in all: if all[n] is Dictionary and Journey.record(String(all[n].get("asset", ""))).has("eats"): who.append(n)
+	for n in Journey._all:
+		var r: Dictionary = Journey._all[n]
+		if fault == "same" and r.has("eats"): r.eats = r.eats.duplicate(); for q in ["bite", "body", "again", "chew", "reach"]: r.eats[q] = Journey._all.lutjanus_kasmira.eats[q]
+		if fault == "air" and r.has("goes"): for q in r.goes.acts: r.goes.acts[q].erase("ground")
+
+func _process(_d: float) -> bool:
+	if s == null:
+		at += 1
+		if at >= who.size(): _judge(); return true
+		s = School.new(); s.species_id = who[at]; s.count = 1; s.seed_ = 5; s.threaded = false; s.home_radius_m = 0.0; s.near_px = 1.0; s.process_mode = Node.PROCESS_MODE_DISABLED; tank = Node3D.new(); root.add_child(tank); root.add_child(s); var bl: float = s.sim.bl; s.sim.p.R_home = 3.0
+		var g := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(80, 1, 80) * bl; g.position = Vector3(0, FLOOR - 0.5, 0) * bl; g.scale = Vector3.ONE; (c.shape as BoxShape3D).size.y = bl; g.add_child(c); tank.add_child(g); from = Engine.get_physics_frames(); return false
+	if Engine.get_physics_frames() < from + 3: return false
+	_watch(); s.free(); tank.free(); s = null; return false
+
+func _watch() -> void:
+	var n: String = who[at]; var bl: float = s.sim.bl; var e = s.eats; var all := []; var b := {}; var was := 0; var last := Vector3.INF; var ends := []; s.head.hold_acts(); deep[n] = 0.0; jump[n] = 0.0; var gape: float = s.head.mouth(Color(1, 0, 0, 0)).z
+	for f in int(SECS / DT):
+		s.advance(DT); var x0: Transform3D = s._xf[0]; var x: Transform3D = e.pose(0, x0); var d: Color = s.head.now(0); var m: Vector3 = s.head.mouth(d); var p := x * Vector3(m.x, m.y, 0.0)
+		if last != Vector3.INF: jump[n] = maxf(jump[n], (p - last).length() / bl / DT)
+		last = p
+		if e.bites > was: was = e.bites; b = {"t": f * DT, "gape": 0.0, "open": 0.0, "throat": 0.0, "gills": 0.0, "lunge": 0.0, "nose": 0.0, "yaw": 0.0, "off": INF, "down": -rad_to_deg(asin(x0.basis.x.normalized().y))}; all.append(b)
+		if b.is_empty() or not e.busy(0): continue
+		b.gape = maxf(b.gape, d.r * gape); b.open += DT if d.r > 0.3 else 0.0; b.throat = maxf(b.throat, d.g); b.gills = maxf(b.gills, d.b); b.lunge = maxf(b.lunge, absf((x * e._lips - x0 * e._lips).length()) / bl)
+		var q := x0.basis.orthonormalized().inverse() * x.basis.orthonormalized(); b.nose = maxf(b.nose, absf(rad_to_deg(asin(clampf(q.x.y, -1, 1))))); b.yaw = maxf(b.yaw, absf(rad_to_deg(atan2(q.x.z, q.x.x))))
+		if e.solid: b.off = minf(b.off, absf(p.y / bl - FLOOR)); deep[n] = maxf(deep[n], FLOOR - p.y / bl)
+	hits[n] = all.map(func(q): return q.off) if e.solid else []
+	if all.is_empty(): none.append(n); return
+	var gaps := []; for k in range(1, all.size()): if all[k].t - all[k - 1].t < 2.6: gaps.append(all[k].t - all[k - 1].t)
+	var mid := func(key: String) -> float: var v := all.map(func(q): return q[key]); v.sort(); return v[v.size() / 2]
+	gaps.sort(); rows[n] = [mid.call("gape"), mid.call("open"), mid.call("throat"), mid.call("gills"), mid.call("lunge"), mid.call("nose"), mid.call("yaw"), 1.0 / gaps[gaps.size() / 2] if not gaps.is_empty() else 0.0, mid.call("down")]
+	print("%-14s bites %3d  " % [n, all.size()], "  ".join(range(NAMES.size()).map(func(k): return "%s %.2f" % [NAMES[k], rows[n][k]])))
+
+func _judge() -> void:
+	var off := {}; for n in hits: for q in hits[n]: if q > 0.03: off[n] = maxf(off.get(n, 0.0), q)
+	ok("E1", off.is_empty() and none.is_empty(), "every bite off the ground meets it (0.03 body lengths), and every species eats within a minute; off: %s, never: %s" % [off, none])
+	var worst := 99; var pair := ""
+	for a in rows: for b in rows:
+		if a >= b: continue
+		var k := 0; for q in NAMES.size(): k += int(absf(rows[a][q] - rows[b][q]) > FINE[q])
+		if k < worst: worst = k; pair = "%s and %s" % [a, b]
+	ok("E2", worst >= 3, "every two species bite differently in at least 3 things an eye can see; the nearest pair, %s: %d" % [pair, worst])
+	var d := 0.0; for n in deep: d = maxf(d, deep[n])
+	ok("E3", d < 0.03, "no mouth goes into the ground (0.03 body lengths): %.3f %s" % [d, deep])
+	var j := 0.0; for n in jump: j = maxf(j, jump[n])
+	ok("E4", j < 9.0, "no mouth jumps: fastest %.1f body lengths a second, 9 allowed %s" % [j, jump])
+	quit(0 if bad == 0 else 1)
