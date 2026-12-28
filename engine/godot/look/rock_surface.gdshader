@@ -86,6 +86,10 @@ uniform float mate_reach = 0.0;    // m at the block's 0 and 1 (0 = no such rock
 uniform float mate_h = 0.55;       // m
 uniform vec4 scar[6];               // where a block broke off this rock (world, its size in w): tools/rock_cast/rock_fall.py "scars"
 uniform int scar_n = 0;
+#ifdef WIDE_HOLES
+uniform float wide_holes = 0.024;      // m: how deep the tile's alpha goes (stone_eaten.py DEEP)
+const float HOLES_M = 5.0;      // past here a hole is a few pixels wide and its paint alone does
+#endif
 uniform float wide_top_soft = 1.0;   // how many times wider the tops read their tile: at 1 as sharp as the sides; more = calmer tops ("ledges": "other": "top_soft")
 uniform float bump_m = 0.012;     // kf_family _finish near bump distance
 uniform float bump_k = 0.9;       // and strength
@@ -207,10 +211,24 @@ void fragment() {
 	vec3 wn = wnorm; float wide_ao = 1.0;
 	if (wide_k > 0.0) {
 		vec3 n0 = normalize(onorm); vec3 w = pow(abs(n0), vec3(wide_one)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile, F = P / wide_top_soft, S = T / mix(1.0, wide_top_soft, wide_top_own * smoothstep(0.3, 0.7, n0.y));
+#ifdef WIDE_HOLES      // the tile's pits as real holes: the line of sight goes down into them to their own floor, so the near lip hides the foot and the far wall shows (blockout_level "holes"; its wide_c keeps in alpha how high the stone stands)
+		if (d < HOLES_M) {
+			vec3 nq = vec3(n0.x, -n0.y, n0.z), v = transpose(mat3(MODEL_MATRIX)) * (wpos - CAMERA_POSITION_WORLD) / max(d, 1e-4); v.y = -v.y; vec3 go = v / max(-dot(v, nq), 0.3) + nq; float full = wide_holes * smoothstep(HOLES_M, 0.6 * HOLES_M, d), at = 0.0, was = 0.0;
+			for (int i = 1; i <= 8; i++) {
+				float to = full * float(i) / 8.0; vec3 p = q + go * to; vec2 uv = w.x > max(w.y, w.z) ? p.zy / T : w.z > w.y ? p.xy / T + 0.37 : p.xz / P; float deep = (1.0 - textureLod(wide_c, uv, log2(max(px_m * float(textureSize(wide_c, 0).x) / T, 1.0))).a) * full;
+				if (deep <= to) { float a0 = was, b0 = to - deep; at += full / 8.0 * a0 / max(a0 + b0, 1e-6); break; }
+				at = to; was = deep - to;
+			}
+			q += go * at;
+		}
+#endif
 		vec4 c = w.x * textureGrad(wide_c, q.zy / T, gx.zy / S, gy.zy / S) + w.z * textureGrad(wide_c, q.xy / T + 0.37, gx.xy / S, gy.xy / S) + w.y * (wide_top_own > 0.5 ? textureGrad(wide_c, q.xz / P, gx.xz / F, gy.xz / F) : vec4(vec3(pow(textureGrad(wide_top, q.xz / P, gx.xz / P, gy.xz / P).r / 0.5, 2.2) * 0.5), 1.0));
 		vec2 a = textureGrad(wide_n, q.zy / T, gx.zy / S, gy.zy / S).xy * 2.0 - 1.0, b = textureGrad(wide_n, q.xy / T + 0.37, gx.xy / S, gy.xy / S).xy * 2.0 - 1.0;
 		vec2 u = wide_top_own > 0.5 ? textureGrad(wide_n, q.xz / P, gx.xz / F, gy.xz / F).xy * 2.0 - 1.0 : vec2(0.0);
 		wn = normalize(mat3(MODEL_MATRIX) * (n0 + wide_bump * (w.x * vec3(0.0, a.y, a.x) + w.z * vec3(b.x, b.y, 0.0) + w.y * vec3(u.x, 0.0, -u.y)))); alb *= mix(vec3(0.5), c.rgb, wide_pits) * wide_paint; alb = max(mix(vec3(dot(alb, vec3(0.3, 0.55, 0.15))), alb, hue_k), vec3(0.01)); wide_ao = mix(1.0, c.a, wide_pits); NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+#ifdef WIDE_HOLES
+		wide_ao = 1.0;      // (its alpha is a height; what a hole sees of the light is in its paint)
+#endif
 	}
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze

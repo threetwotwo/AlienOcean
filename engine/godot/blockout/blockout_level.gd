@@ -233,6 +233,8 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 		m.set_shader_parameter("wide_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("wide_top_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("hue_k", float(o.get("hue", 1.0))); m.set_shader_parameter("wide_paint", 2.0 * float(o.get("tone", 1.0))); if o.has("bump"): m.set_shader_parameter("wide_bump", float(o.bump))
 		m.set_shader_parameter("paint_floor", float(o.get("floor", 0.0)))      # "floor": as in "stones": in the shade it is never painted darker
 		if o.has("one"): m.set_shader_parameter("wide_one", float(o.one))
+		if o.has("holes"):      # "holes": metres its pits go down; a program of its own, so no other rock carries it
+			var sh := Shader.new(); sh.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define WIDE_HOLES"); m.shader = sh; m.set_shader_parameter("wide_holes", float(o.holes))
 		if o.has("top_soft"): m.set_shader_parameter("wide_top_soft", float(o.top_soft))
 		other.append([String(o.begins), m])
 	c.free()
