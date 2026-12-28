@@ -4,6 +4,19 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her finer suit, softly painted skin and hazel eyes (28 Dec, girl's look thread; Gary's cards: "Only the suit", "2: Softly painted", "Hazel green"; Gary: "Shoulder armpit neck cheeks need to be cleaner", "Perhaps the suit armor area needs an extra thing like a buffer for deformations", "Armpit area")
+- What you will see: a padded suit with sewn lines, gathers, knee pads, gaiters and round soles; under each arm a ribbed knitted panel that opens like a bellows when she reaches. Skin with blush, freckles and soft shade instead of one flat tone. Hazel green eyes with a grown iris.
+- No more spikes under her arms. WHY they were there: the cloth went over from trunk to sleeve within two centimetres that lay crumpled. Now it goes over in one even slope round the whole armhole and is laid smooth in ten arm positions at once (`tools/girl_light/suit_fine/shoulder.py`).
+- Her neck and cheeks looked smeared in deep blue water: warm and cool clouds in the skin paint. They are a breath now (`skin_coat.py`).
+- Her sheets are read with their smaller copies (`girl_model.gd` `_tex`): until now none had any, and stitches glittered from two metres on. The suit's two sheets are 4096 (2048 before).
+- Clipping: millimetres of cut that show in a pose went from 1355 to 1255 swimming and from 1945 to 1804 jumping. Tests: weight, pack, suit cloth, suit room, hands, jets, hair, ways, submarine play all pass.
+- Switches: `AO_GIRL_FINISH=0` skin, eyes and light as before; `AO_GIRL_MIPS=0` sheets without smaller copies. Her hair is as it was (Gary: "Hair is mainly fine").
+- Not checked: speed on the Mac. By count of instructions suit and skin cost 6 % more, eyes 5 %.
+
+## A fish's eye under a roof of rock no longer mirrors open water (28 Dec, faces thread; found on the caves' and the fish maker's pictures)
+- What you will see: in a cave, or under a deep ledge, the white glint on a fish's eye is a faint one. On black fish it hung in the dark as a pale smudge. In the open nothing changes.
+- HOW: `creature_school.gdshader` EYE_ROOFED (0.25, an estimate): the glint is the bright round of the surface, so it follows how much of the surface stands over the fish (`creature_share` upward and `water_roof`, over the same range as IN_OPEN). No fish needs a new build.
+
 ## The First Cave glows again, its sand lies in a calm line and its rock has real holes; the Canyons' water is clear (28 Dec, caves and Canyons thread)
 - What you will see in the First Cave: the pool of sun on the sleeping sharks is warm and bright again. The sand meets the flat rock on the right in one soft line instead of a torn paper edge. The pits in the rock are holes you look down into, no longer grey spots.
 - What you will see in the Canyons: the water behind the manta is a third of a stop lighter and the sun's rays spread softly; one of them had stood hard and green at the upper right of the key frame.
