@@ -1,4 +1,4 @@
-// WHERE ATLAS LOOKS, in the glass ball (28 Dec 2026, thread "Design and build the ships"): a soft cone of light from his eye; the picture on her left comes from there.
+// WHERE ATLAS LOOKS, in the right display (28 Dec 2026, thread "Design and build the ships"): a soft cone of light from his eye; the picture on her left comes from there.
 shader_type spatial;
 render_mode blend_add, unshaded, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled;
 uniform float glow = 0.0;

@@ -22,7 +22,7 @@ func picture() -> Texture2D: return _vp.get_texture()
 
 ## For a display of its own: feed = Atlas.feed(); in_view = false while the display itself is outside her picture. Then no picture is drawn, and the last one stands.
 ## 8 a second at most, never in two pictures of hers one after the other (limits of the speed thread, 28 Dec 2026: 3 ms a picture, 25 ms a second, half a million triangles).
-const SHAPE := Vector2i(330, 204); const RATE := 7.5
+const SHAPE := Vector2i(400, 222); const RATE := 7.5
 var _since := 1.0; var _frame := -9
 func show_feed(dt: float, feed: Dictionary, in_view := true) -> void:
 	k = feed.lit; _since += dt

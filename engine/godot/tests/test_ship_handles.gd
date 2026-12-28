@@ -1,9 +1,9 @@
-## Lever, stick and lamp switch have weight and answer at once (core/m09_vessel/ship_handles.gd; thread "Design and build the ships", 28 Dec 2026). Gary: "real life handles/sticks that carry weight and are responsive".
-## Run: godot --headless --path . --script res://tests/test_ship_handles.gd [-- --fault slow|weightless|open|smooth|stuck|limp]     exit 0 = all pass
-##   slow: the lever is so heavy that it trails behind her hand; weightless: it stops dead where it is sent; open: no gate before full power; smooth: no notch in the middle; stuck: the switch stays half way; limp: the stick runs through its stop.
+## Lever and stick have weight and answer at once (core/m09_vessel/ship_handles.gd; thread "Design and build the ships", 28 Dec 2026). Gary: "real life handles/sticks that carry weight and are responsive".
+## Run: godot --headless --path . --script res://tests/test_ship_handles.gd [-- --fault slow|weightless|open|smooth|limp]     exit 0 = all pass
+##   slow: the lever is so heavy that it trails behind her hand; weightless: it stops dead where it is sent; open: no gate before full power; smooth: no notch in the middle; limp: the stick runs through its stop.
 extends SceneTree
 const FAULTS := {"slow": ["const LEVER := [17.0, 0.62]", "const LEVER := [5.0, 0.62]"], "weightless": ["0.62]; const HAND := [23.0, 0.66]", "1.4]; const HAND := [23.0, 1.4]"], "open": ["const GATE := 0.275", "const GATE := 0.20"], "smooth": ["* PI) * 9.0      # the notch", "* PI) * 0.0      # the notch"],
-	"stuck": ["if lamp * wants < 0.05: f += wants * SWITCH * SWITCH * 0.75", "if lamp * wants < 0.05: f += wants * SWITCH * SWITCH * 0.10"], "limp": ["var over := stick.length() - STICK * 1.12", "var over := stick.length() - STICK * 9.0"]}
+	"limp": ["var over := stick.length() - STICK * 1.12", "var over := stick.length() - STICK * 9.0"]}
 var fails := 0; var Handles: GDScript
 func ok(b: bool, s: String) -> void: print(("PASS " if b else "FAIL ") + s); if not b: fails += 1
 
@@ -32,13 +32,6 @@ func _initialize() -> void:
 	ok(s.first > 0.0 and s.half < 0.08, "the stick starts at once and is half way after %.3f s (under 0.08)" % s.half); ok(s.top > STICK * 1.02 and s.top <= STICK * 1.121, "it runs %.0f %% past, never through its stop (2 to 12)" % ((s.top / STICK - 1.0) * 100.0)); ok(absf(s.end - STICK) < 0.004, "and leans where it is asked")
 	h = Handles.new(); var far := 0.0; for i in 40: h.step(1.0 / 60.0, {"turn": Vector2(1, 0), "knock": Vector3(-0.5 if i % 9 == 0 else 0.0, 0, 0)}); far = maxf(far, h.stick.length())
 	ok(far <= STICK * 1.125, "shaken by knocks it stays inside its stop (%.3f of %.3f rad)" % [far, STICK * 1.12])
-	# the switch
-	h = Handles.new(); var hit := 0; var half := 0.0; var there := 0.0
-	for i in 60:
-		h.step(1.0 / 60.0, {"lamps": false}); if half == 0.0 and h.lamp < 0.0: half = (i + 1) / 60.0
-		if absf(h.lamp + 1.0) > 0.02: there = (i + 1) / 60.0
-	for q in h.felt: hit += int(q[0] == "interact")
-	ok(half > 0.0 and half < 0.12 and there < 0.40, "the switch is over its middle after %.2f s and lies still after %.2f s (0.12, 0.40)" % [half, there]); ok(hit >= 1, "it is felt as it hits its stop (%d)" % hit)
 	# the same whatever the game's step
 	var ends := []
 	for hz in [30, 60, 120]:

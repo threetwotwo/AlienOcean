@@ -6,8 +6,8 @@ extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 ## what she does: name, from (s), move forward, look aside, look up, rise, reach
 const ACTS := [["rest", 1.0, 0.0, 0.0, 0.0, 0.0, ""], ["ahead", 1.6, 1.0, 0.0, 0.0, 0.0, ""], ["back", 3.4, -1.0, 0.0, 0.0, 0.0, ""], ["left", 5.2, 0.5, -1.0, 0.0, 0.0, ""], ["right", 6.4, 0.5, 1.0, 0.0, 0.0, ""], ["climb", 7.6, 1.0, 0.0, -1.0, 1.0, ""],
-	["dive", 9.4, 1.0, 0.0, 1.0, -1.0, ""], ["lamps", 11.2, 0.0, 0.0, 0.0, 0.0, "lamps"], ["sonar", 13.2, 0.0, 0.0, 0.0, 0.0, "sonar"], ["call", 15.2, 0.0, 0.0, 0.0, 0.0, "call"]]
-const END := 17.2
+	["dive", 9.4, 1.0, 0.0, 1.0, -1.0, ""], ["lamps", 11.2, 0.0, 0.0, 0.0, 0.0, "lamps"], ["sonar", 13.2, 0.0, 0.0, 0.0, 0.0, "sonar"], ["call", 15.2, 0.0, 0.0, 0.0, 0.0, "call"], ["watch", 17.2, 0.0, 0.0, 0.0, 0.0, "watch"]]
+const END := 19.2
 var g: GameRoot; var v: VesselRig; var t := 0.0; var on := false; var out := "/tmp/fit"; var i := 0; var asked := false; var said := {}; var way := OS.get_environment("BOARD") != ""; var n := 0; var ticks := 0; var still := 0
 
 func _initialize() -> void:
@@ -40,8 +40,7 @@ func _physics_process(dt: float) -> bool:
 	while i + 1 < ACTS.size() and t >= ACTS[i + 1][1]: i += 1; asked = false
 	var act: Array = ACTS[i]; var till: float = ACTS[i + 1][1] if i + 1 < ACTS.size() else END
 	if act[6] != "":
-		if not asked: asked = true; print("REACH ", act[6], " ", v.reach(act[6]))
-		for h in v._busy: if v._busy[h].done >= 0.0: v._busy[h].done = v._busy[h].t      # the hand stays on it
+		for h in v._busy: if v._busy[h].done >= 0.0 and v._busy[h].what == act[6]: v._busy[h].done = v._busy[h].t      # the hand stays on it
 	if till - t < 1.5 * dt and not said.has(act[0]): said[act[0]] = true; _write(act[0])
 	if t > END: quit()
 	return false
@@ -58,11 +57,12 @@ func _write(what: String) -> void:      # each mesh once as it was made, with it
 				x.append(flat.call(to * sk.global_transform * sk.get_bone_global_pose(k) * mi.skin.get_bind_pose(b)))
 		stand[id] = x
 		if said.has(id): continue
-		said[id] = true; var p := PackedVector3Array(); var ix := PackedInt32Array(); var w := PackedFloat32Array(); var many := 4
+		said[id] = true; var p := PackedVector3Array(); var ix := PackedInt32Array(); var w := PackedFloat32Array(); var tri := PackedInt32Array(); var many := 4
 		for q in mi.mesh.get_surface_count():
-			var r := mi.mesh.surface_get_arrays(q); p.append_array(r[Mesh.ARRAY_VERTEX])
+			var r := mi.mesh.surface_get_arrays(q); var o := p.size(); p.append_array(r[Mesh.ARRAY_VERTEX])
+			for k in (r[Mesh.ARRAY_INDEX] as PackedInt32Array): tri.append(k + o)
 			if sk != null: ix.append_array(r[Mesh.ARRAY_BONES]); w.append_array(r[Mesh.ARRAY_WEIGHTS]); many = (r[Mesh.ARRAY_BONES] as PackedInt32Array).size() / (r[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-		for q in [["p", p.to_byte_array()], ["b", ix.to_byte_array()], ["w", w.to_byte_array()]]: FileAccess.open("%s/%s.%s" % [out, id, q[0]], FileAccess.WRITE).store_buffer(q[1])
+		for q in [["p", p.to_byte_array()], ["b", ix.to_byte_array()], ["w", w.to_byte_array()], ["f", tri.to_byte_array()]]: FileAccess.open("%s/%s.%s" % [out, id, q[0]], FileAccess.WRITE).store_buffer(q[1])
 	var bones := {}
 	for sk: Skeleton3D in g.girl.find_children("*", "Skeleton3D", true, false):
 		for b in sk.get_bone_count(): var o: Vector3 = to * (sk.global_transform * sk.get_bone_global_pose(b).origin); bones[sk.get_bone_name(b)] = [o.x, o.y, o.z]

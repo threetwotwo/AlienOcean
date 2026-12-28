@@ -1,4 +1,4 @@
-// THE SMALL THINGS IN THE GLASS BALL, drawn in light (28 Dec 2026, thread "Design and build the ships"): the ship in small, and marks that shine. COLOR is the root of the colour, as in the ship's own model; a = how much it shines by itself.
+// THE SMALL THINGS IN THE RIGHT DISPLAY, drawn in light (28 Dec 2026, thread "Design and build the ships"): the ship in small, and marks that shine. COLOR is the root of the colour, as in the ship's own model; a = how much it shines by itself.
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_back;
 uniform float glow = 0.0;

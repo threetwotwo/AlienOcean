@@ -122,17 +122,16 @@ func _initialize() -> void:
 	ok(built != null and absf(float(built.get_string(2)) - wall) < 0.001 and absf(float(built.get_string(1)) - VesselRig_.WINDOW) < 0.001 and absf(ball_ - VesselRig_.WINDOW) < 0.004, "SM14 the glass is drawn %.0f mm thick on a ball of %.0f mm, the model's reaches %.0f; built %s" % [wall * 1000.0, VesselRig_.WINDOW * 1000.0, ball_ * 1000.0, built.get_string() if built else "?"])
 	var sc_: Dictionary = rec.screens.duplicate(true); sc_.eye[1] -= 0.08 if fault == "tilt" else 0.0
 	for i_ in 2:
-		var q_ := Cockpit_.lies(sc_, i_); var hid := 0; var of_ := 0; var w_: float = sc_.size[0] if i_ == 0 else sc_.gauge * 1.9; var h_: float = sc_.size[1] if i_ == 0 else sc_.gauge * 1.9
+		var q_ := Cockpit_.lies(sc_, i_); var hid := 0; var of_ := 0; var w_: float = sc_.size[0]; var h_: float = sc_.size[1]
 		for y in 7: for x in 9:
 			var e_ := Vector2((x - 4) / 8.0 * 0.92, (y - 3) / 6.0 * 0.92)
-			if i_ == 1 and e_.length() > 0.46: continue
 			of_ += 1; var from_ := q_ * Vector3(e_.x * w_, e_.y * h_, 0.0); var to_e := from_ + q_.basis.z * 0.06; var hits := false
 			for k: String in pts:
 				if hits or not k.begins_with("room/") or k.ends_with("/glass"): continue
 				var v_: PackedVector3Array = pts[k]; var t_: PackedInt32Array = tri[k]; var o_: Vector3 = at[k]
 				for j in range(0, t_.size(), 3): if Geometry3D.segment_intersects_triangle(from_ - o_, to_e - o_, v_[t_[j]], v_[t_[j + 1]], v_[t_[j + 2]]) != null: hits = true; break
 			hid += int(hits)
-		ok(hid == 0, "SM15 nothing of its case stands before the %s: %d of %d places covered" % [["picture", "depth dial"][i_], hid, of_])
+		ok(hid == 0, "SM15 nothing of its case stands before the %s: %d of %d places covered" % [["picture", "small sea"][i_], hid, of_])
 	# climbing, the lens goes down behind her: the seats must not come between it and her head (nocut_camera.gd, climb_follow)
 	var c_: Dictionary = rec.camera; var follow: float = c_.climb_follow if fault != "sofa" else 0.94; var least := 1.0; var her := Vector3(seat[0], float(seat[1]) + Aboard.EYE_UP, float(seat[2]) - Aboard.EYE_FWD)
 	for deg in [0.0, 10.0, 20.0, 30.0, 35.0]:

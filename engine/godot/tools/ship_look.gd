@@ -108,7 +108,7 @@ func _aim(now: String) -> void:
 		"game": cam.global_transform = g.cam.global_transform; fov = g.cam.fov
 		"eyes": cam.global_transform = g.cam.global_transform; fov = g.cam.fov
 		"screen": var s: Vector3 = Vector3(v.rec.screens.at[0][0], v.rec.screens.at[0][1], v.rec.screens.at[0][2]); cam.look_at_from_position(f * (s + Vector3(0.10, 0.16, 0.42)), f * s); fov = 46.0
-		"display": var c_: Vector3 = f * Vector3(0, -0.04, -0.832); cam.look_at_from_position(f * Vector3(0, 0.20, -0.42), c_); fov = 40.0      # the glass ball, as her eye sees it, close
+		"display": var c_: Vector3 = f * Vector3(0.515, -0.028, -0.700); cam.look_at_from_position(f * Vector3(0.18, 0.26, -0.26), c_); fov = 46.0      # the small sea, as her eye sees it, close
 		"console": cam.look_at_from_position(f * Vector3(0.05, 0.24, -0.24), f * Vector3(0, -0.15, -0.62)); fov = 40.0
 		"ride": cam.look_at_from_position(f * Vector3(2.6, 2.6, 5.2), f * Vector3(0, 0.9, -0.6)); fov = 52.0
 		"beside": var c := f.origin; var y := Basis(Vector3.UP, v.sub.yaw); cam.look_at_from_position(c + y * Vector3(5.0, 0.7, -1.4), c + y * Vector3(0, 0.05, -0.1)); fov = 48.0      # goes along with it, but never tips with it
