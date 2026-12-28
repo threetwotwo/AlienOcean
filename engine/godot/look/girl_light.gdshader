@@ -129,7 +129,7 @@ void fragment() {
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 nb = plane_k > 0.0 ? normalize(mix(nw, (INV_VIEW_MATRIX * vec4(normalize(v_n), 0.0)).xyz, big_n)) : nw;      // a painter sees the big form, not every dent
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	v_nv = max(nv, abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW)));      // the edge of light belongs where the cloth itself turns away: at a raised arm the bent normals alone put a grey patch on her back
+	vec3 lies = cross(dFdx(VERTEX), dFdy(VERTEX)); v_nv = clamp(max(nv, abs(dot(lies, VIEW)) / max(length(lies), 1e-14)), 0.0, 1.0);      // the edge of light belongs where the cloth itself turns away: at a raised arm the bent normals alone put a grey patch on her back. Never over 1: a place that looked straight at the eye came out at 1.0000001, its rim was no number any more, and the picture's glow made a white ball of it
 	float sa = mix(screen_ao(SCREEN_UV), 1.0, max(fold_soft, 0.35 * skin_v * step(0.001, skin_soft)));
 	vec3 rim = water_rim_k * pow(1.0 - v_nv, 3.0) * (1.0 - 0.7 * skin_v) * (1.0 - kind.b) * w_fill_at(z, 1.0);
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0) * bounce_k;
