@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The big rocks on the way to the Canyons become one stone with its wall (28 Dec, rock thread, for the canyon wall's next round)
+- What you will see once Gary says yes to the canyon wall: the rock beside the wall is violet brown like the wall, no longer orange and green; cliff, low rock and arch before it wear one warm brown. No rock moved.
+- Cause: every rock wore the garden's colour, whatever stood next to it, and that colour mixes brown with olive, so of two rocks side by side one came out brown and the other yellow green.
+
 ## Three rocks in the garden lose their odd ends (27 Dec, rock thread; two asked by the garden's picture thread)
 - What you will see: nothing yet. Where they are placed: the garden's first reef ends in a short broken edge, its long thin green tail lies under the sand; the low olive ledge under the lilac brain coral on her way out no longer has a head, an eye and a flipper; a loose bare slab beside the ledge at (-3, -31), like a crumb on white sand, is gone.
 - Cause: they were grown with a lobe that left them through a thin neck, or with a piece that broke off beside them. Growing them anew would have moved the corals that sit well on them. `tools/rock_cast/part_under.py` lets one named lobe of a finished rock break off and go under the sand; the rest of the rock stays to the millimetre.

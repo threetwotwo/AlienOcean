@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, rock thread): the big rocks on the way become one stone with the canyon's wall
+- What you will see: the rock beside the canyon's first wall has the wall's violet brown instead of an orange and green of its own; cliff, low rock and arch before it wear one warm brown, and the low rock before the cliff is no longer yellow green. Shapes and places are unchanged.
+- `world_dress/dress_cell.gd` COATS: `loam` with its quiet kind `silt`. `sandboxes/calm_garden/way_out.json`: a coat for every rock and its fallen stones. Waits for Gary beside the canyon wall (PR 809).
+
 ## 0.6.0-dev (27 Dec 2026, rock thread): a part of a finished rock goes under the sand
 - What you will see and why: `CHANGELOG.md` of the repository. `tools/rock_cast/part_under.py` 0.1.0 with `garden_parts.json`; `adapters/godot/scene_place.gd`: a stone's row may name `skin`, the piece whose maps it wears. `tools/rock_cast/sand_bank.py` 0.8.5: the fine sand along her way is ground again beside the wide sheet's hole. 0.8.6: a drift's edge deep inside a rock no longer counts as cut off.
 
