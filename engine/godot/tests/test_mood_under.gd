@@ -4,6 +4,7 @@
 ##   U2 from below, looking up at the brightest sky, no more than WHITE of the picture is white in any mood that names a "top"
 ##   U3 a "top" of 0 draws the surface exactly as without a mood's numbers would: with "under" taken away golden hour burns again (the fault U2 looks for is really there)
 ##   U4 a level's "ev_dim" opens the eye by moonlight and in a storm, and does nothing by day
+##   U5 a mood's "dull" is the share of the night eye's lost colour it keeps lost (0 = all colour stays, blue hour), and "glow" how many times the water's own light
 ##   GALLIVM_PERF=no_aos_sampling AO_SKY_W=1024 xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_mood_under.gd
 extends SceneTree
 const WHITE := 0.02
@@ -23,7 +24,7 @@ func _say(ok: bool, what: String) -> void:
 
 func _process(_d: float) -> bool:
 	n += 1
-	if n == 2: _sun(); _deep()
+	if n == 2: _sun(); _deep(); _dusk()
 	if n < 2 or (at >= 0 and n % 16 != 2): return false
 	if at >= 0:
 		var im := root.get_texture().get_image(); var c := 0
@@ -55,3 +56,10 @@ func _deep() -> void:
 		wr.set_sky_mood(m)
 		for k: float in [0.0, 1.5]: WorldRoot.level_water = was.merged({"ev_dim": k}, true); wr.apply(LagoonWaterField.SURFACE_Y - 2.0); e.append(wr._bias0)
 	WorldRoot.level_water = was; _say(absf(e[1] - e[0] - 1.5) < 0.05 and absf(e[3] - e[2]) < 0.001 and e[5] - e[4] > 1.0, "U4 a level's ev_dim 1.5 opens the eye %.2f stops by moonlight, %.2f by day, %.2f in a storm" % [e[1] - e[0], e[3] - e[2], e[5] - e[4]])
+
+func _dusk() -> void:
+	var sat: Array[float] = []; var glow: Array[float] = []
+	for u: Dictionary in [{}, {"dull": 0.0, "glow": 5.0}]:
+		wr.set_sky_mood("moon_night"); wr.sky_mood = wr.sky_mood.duplicate(); wr.sky_mood.under = u; wr.apply(LagoonWaterField.SURFACE_Y - 2.0)
+		sat.append(wr.env.adjustment_saturation); glow.append(WorldRoot.live_glow)
+	_say(sat[0] < 0.7 * sat[1] and absf(glow[1] / glow[0] - 5.0) < 0.01, "U5 colour kept at dusk %.2f, by plain night %.2f; the water's own light %.1f times" % [sat[1], sat[0], glow[1] / glow[0]])

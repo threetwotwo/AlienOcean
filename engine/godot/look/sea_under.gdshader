@@ -100,7 +100,7 @@ void vertex() {
 	v_sun0 = w_eye_sun(0.0); v_sky0 = w_eye_sky(0.0);
 }
 
-vec3 glow0(vec3 esun, vec3 esky, vec3 d, float L) { return w_glow_from(esun, esky, d, 0.0, L, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(d, water_sun_w))); }      // w_glow from the surface down
+vec3 glow0(vec3 esun, vec3 esky, vec3 d, float L) { return w_glow_from(esun, esky * w_sky_side(d), d, 0.0, L, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(d, water_sun_w))); }      // w_glow from the surface down
 
 global uniform vec4 water_glint0;        // x, z, radius m: where the surface has firm glints ("glints", adapters/godot/sun_map.gd); radius 0 = none named
 global uniform vec4 water_glint1;
@@ -122,7 +122,7 @@ void fragment() {
 		L = min(length(pw - CAMERA_POSITION_WORLD), max_path);
 		vec3 d = normalize(pw - CAMERA_POSITION_WORLD);
 		float z0 = v_eye.x;
-		WEye e; e.z0 = z0; e.sun = v_sun; e.sky = v_sky; e.lobe = v_lobe; e.deep_u = v_deep_u;
+		WEye e; e.z0 = z0; e.sun = v_sun; e.sky = v_sky; e.lobe = v_lobe; e.deep_u = v_deep_u * w_sky_side(d);
 		vec3 ph = w_lobe_at(v_lobe, dot(d, water_sun_w));
 		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray
 		// looks into is the water where it goes, not only where the eye is: from the crest out over the drop-off it is the ocean's
@@ -131,7 +131,7 @@ void fragment() {
 		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
 		float reach = min(L, w_glow_reach()), there = sea_bathy_depth(eye.xz + d.xz * reach);      // the sea floor under the water that lights this ray
 		float ocean = max(v_eye.z, sea_bathy_ss(20.0, 120.0, there));
-		e.deep = ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep;
+		e.deep = (ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep) * w_sky_side(d);
 		// (look thread, Gary 6 Dec: a faint bright line at the keyframe's horizon) which water lights a level or upward ray is the
 		// water its glow forms in: nearly all of it within w_glow_reach of the eye. The probe went to the ray's far end (1e5 m),
 		// out past the reef, so the underside's farthest strip took the open ocean's brighter blue while the water just under
@@ -144,7 +144,7 @@ void fragment() {
 		float zend = z0 + max(-d.y, 0.0) * reach;   // how deep the water lies that lights this ray (24 Dec: it asked how deep the ray ENDS, so a ray just under eye level, landing far down a slope, took the deep's blue while the level one kept the reef's green: a band at eye height)
 		float kd = mix(clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0), 1.0, none);
 		kd = max(kd, w_open(d) * min(L / w_glow_reach(), 1.0));      // the ground this way has fallen away (as look/underwater_view)
-		vec3 glow = w_glow_from(v_sun, v_sky, d, z0, L, ph);
+		vec3 glow = w_glow_from(v_sun, v_sky * w_sky_side(d), d, z0, L, ph);
 		if (kd > 0.0) glow = mix(glow, w_deep_from(e, d, L, ph), kd);
 		vec3 here = place_glow(eye, d, L, dot(w_c_obj(), vec3(0.2126, 0.7152, 0.0722)), fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588 * sea_god.y, vec2(0.06711056, 0.00583715)))));   // (1 where the level has no light of its own)
 		glow *= w_silt_glow(L) * here;   // the silt is the lagoon's: far from it its share is 0

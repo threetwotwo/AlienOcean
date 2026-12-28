@@ -3,6 +3,11 @@
 ## 0.6.0-dev (28 Dec 2026, speed thread): the far sea's test notices its planted fault again
 - `tests/test_far_sea.gd`: the old fault (the sea bent down for an eye under it) no longer shows, not even a hundred times as strong, since today's haze hides the surface long before; the test passed with it. Its fault is now a faint bar laid over the picture, and is caught (11.3 of 255, limit 4; without it 1.4). `nightly.sh` runs it (far_sea_fault).
 
+## 0.6.0-dev (28 Dec 2026, film light thread): blue hour from below, and the coral trees' sand by night
+- What you will see: just after sunset the water itself glows deep blue, paler and a little rose toward where the sun went down, indigo on the other side; corals and her suit keep their colours. Under the coral trees the sand is no longer lawn green by night.
+- Root (blue hour): the night eye's lost colour (`night_desat`, half of it) was taken at dusk as in the full dark, so the glow came out grey however strong. A mood's `"under"` now may name `dull` (the share of that loss it keeps), `glow` (x the water's own light), `dim` (x the level's `ev_dim`) and `side` (rgb: how much more of the sky's light comes from the sun's side of the sky; `w_sky_side` in look/water_physics.gdshaderinc, mean 1 over all directions, so what lights the ground stays; 0 = as before). `WorldRoot._under(k, own)` reads them all.
+- Root (sand): the crowns' lamps shone in the tips' own blue-green, and warm sand gives back twice as much green as blue. The lamps are bluer (coral_forest.gd); what they wake in corals and wood (.4 green + .6 blue) is the same strength.
+- Tests: `tests/test_mood_under.gd` U5; `tests/test_sky_map.gd` SK6 makes its own draft, as no mood is one now.
 ## 0.6.0-dev (28 Dec 2026, speed thread): the calm garden's own work a tick is back under its limit
 - Nothing to see. G10 (tests/calm_garden_check.py), main and this one after the other on the same machine: 1.10 to 0.82 ms a tick; joined with the crabs' and shrimps' new movement 0.83 (limit .90). The game of 27 Dec reads .64 there. Not timed on the Mac.
 - What had grown, by a clock on each part, 27 Dec beside today: bubbles most (new trails), then the cleaner shrimp, the marks in the sand, the idol pair, the touched surface.
