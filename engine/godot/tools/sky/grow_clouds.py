@@ -14,18 +14,52 @@ import numpy as np
 
 N, NY = 96, 64
 RANGE = 0.14
-# kind: thermals, how wide they stand apart, size of the first, how high it climbs (x width), how it narrows, lean of the wind
+# A few big swells carry the shape and the small heads gather on what still rises, the crown; flanks and foot stay plain (STYLE.md: few big soft masses, detail at the edge).
+# kind: swells beside the lead, how far they stand apart, size of the lead and of the least, how high the lead climbs (x width), lean of the wind
 KINDS = {
-    "humilis":   dict(n=15, spread=.44, r=(.045, .10), top=(.03, .17), narrow=.35, lean=.10),
-    "mediocris": dict(n=22, spread=.46, r=(.045, .105), top=(.04, .30), narrow=.45, lean=.10),
-    "congestus": dict(n=30, spread=.46, r=(.05, .12), top=(.08, .58), narrow=.50, lean=.10),
+    "humilis":   dict(n=5, spread=.36, r=(.075, .135), top=(.03, .11), lean=.06),
+    "mediocris": dict(n=7, spread=.37, r=(.070, .125), top=(.03, .27), lean=.08),
+    "congestus": dict(n=10, spread=.42, r=(.075, .135), top=(.05, .46), lean=.10),
     "fractus":   dict(n=10, spread=.38, r=(.035, .085), top=(.04, .14), narrow=.5, lean=.25),
 }
-BODIES = [("humilis", 3), ("humilis", 11), ("mediocris", 5), ("mediocris", 21), ("mediocris", 34), ("congestus", 8), ("congestus", 19), ("fractus", 4)]
+BODIES = [("humilis", 1), ("humilis", 29), ("mediocris", 4), ("mediocris", 26), ("mediocris", 15), ("congestus", 2), ("congestus", 20), ("fractus", 4)]
 ASPECT = {"humilis": .42, "mediocris": .54, "congestus": .86, "fractus": .36}      # the box's height over its width
 
 
 def grow(kind, seed):
+    k = KINDS[kind]; g = np.random.default_rng(seed); balls = []; a0 = g.uniform(0, 2 * np.pi)
+    lean = np.array([np.cos(a0), np.sin(a0)]) * k["lean"]; long_ = np.array([np.cos(a0), np.sin(a0)]); cross = np.array([-long_[1], long_[0]])
+    lead = g.uniform(-.16, .16)                                           # the lead stands off the middle of a long foot, the others step down from it to both sides
+    for i in range(k["n"] + 1):
+        if i == 0: foot, w = lead * long_, 0.0
+        else:
+            side = 1 if (i % 2) == (seed % 2) else -1; out = (i + 1) // 2 / ((k["n"] + 1) // 2)
+            foot = lead * long_ + side * long_ * k["spread"] * (.12 + .88 * out ** 1.2) * g.uniform(.8, 1.1) + cross * g.normal(0, .12 if kind == "humilis" else .09); w = min((.12 if i == 1 else .22) + .78 * out * g.uniform(.7, 1.05), 1.0)
+        r0 = k["r"][1] + (k["r"][0] - k["r"][1]) * w; top = k["top"][1] + (k["top"][0] - k["top"][1]) * w
+        if i > 0: top *= g.uniform(.78, 1.05)
+        y = 0.0
+        while True:                                                       # the thermal climbs, one swell on the other, and keeps its round head
+            q = y / max(k["top"][1], 1e-3); r = r0 * (1.0 - .22 * min(y / max(top, 1e-3), 1.0)) * g.uniform(.9, 1.1)
+            at = foot + lean * q + g.normal(0, .22 * r, 2); balls.append((at[0], y + .2 * r, at[1], r, 0, min((y + .02) / (top + .02), 1.0) * (1.0 - .35 * w)))
+            if y >= top: break
+            y = min(y + r * g.uniform(.7, .95), top) if top - y > .35 * r else top + 1e-6
+    # heads: the crown of a swell that still climbs throws smaller ones, those once more; a flank that has stopped rising throws hardly any
+    level = balls[:]
+    for gen, (num, lo, hi, least) in enumerate([(10, .40, .66, .026), (7, .38, .60, .014)]):
+        nxt = []
+        for (x, y, z, r, _, rise) in level:
+            for _i in range(num):
+                v = g.normal(size=3); v[1] = abs(v[1]) * (.6 + rise) + .15 * rise; v /= np.linalg.norm(v)
+                if g.random() > rise * (.45 + .55 * v[1]) * 2.0: continue
+                rr = r * g.uniform(lo, hi)
+                if rr < least: continue
+                p = np.array([x, y, z]) + v * (r - .30 * rr); nxt.append((p[0], p[1], p[2], rr, gen + 1, rise * (.35 + .65 * max(v[1], 0))))
+        balls += nxt; level = nxt
+    return np.array(balls, np.float32)[:, :5]
+
+
+def grow_scrap(kind, seed):
+    """A torn scrap under a storm: many small thermals, no lead."""
     k = KINDS[kind]; g = np.random.default_rng(seed); balls = []
     lean_a = g.uniform(0, 2 * np.pi); lean = np.array([np.cos(lean_a), np.sin(lean_a)]) * k["lean"]
     stretch = g.uniform(.5, .8); turn = g.uniform(0, np.pi)
@@ -47,35 +81,38 @@ def grow(kind, seed):
             y += r * g.uniform(.55, .8)
     # turrets: every swell throws smaller ones out of its upper, outer skin; those again
     level = [b for b in balls]
-    for gen, (num, lo, hi) in enumerate([(6, .50, .74), (3, .46, .66)]):
+    for gen, (num, lo, hi) in enumerate([(7, .42, .62), (5, .38, .56)]):
         nxt = []
         for (x, y, z, r, _) in level:
             for _i in range(num):
                 v = g.normal(size=3); v[1] = abs(v[1]) * .9 + .1; v /= np.linalg.norm(v)
                 rr = r * g.uniform(lo, hi); p = np.array([x, y, z]) + v * (r - .22 * rr)
-                if rr < .024: continue                                        # smaller than this it is grit, not a turret (STYLE.md: few big soft masses)
+                if rr < .012: continue
                 nxt.append((p[0], p[1], p[2], rr, gen + 1))
         balls += nxt; level = nxt
     return np.array(balls, np.float32)
 
 
 def body(kind, seed):
-    b = grow(kind, seed); hy = ASPECT[kind]
+    b = (grow_scrap if kind == "fractus" else grow)(kind, seed); hy = ASPECT[kind]
     # fit the box: width 1 with a rim for the soft edge, the base at a rim's height
     lo = (b[:, [0, 2]] - b[:, 3:4]).min(0); hi = (b[:, [0, 2]] + b[:, 3:4]).max(0); mid = (lo + hi) / 2
     s = min((1 - 2 * .06) / (hi - lo).max(), (hy - .10) / (b[:, 1] + b[:, 3]).max())
     b[:, 0] = (b[:, 0] - mid[0]) * s; b[:, 2] = (b[:, 2] - mid[1]) * s; b[:, 1] = b[:, 1] * s + .05; b[:, 3] *= s
     X = (np.arange(N, dtype=np.float32) + .5) / N - .5; Y = (np.arange(NY, dtype=np.float32) + .5) / NY * hy
-    # a soft union: exp sums over the balls, sharper where the balls are small, so big swells melt and small turrets stay round
-    zz, yy, xx = np.meshgrid(X, Y, X, indexing="ij"); acc = np.zeros(xx.shape, np.float32); K = 105.0
-    for x, y, z, r, gen in b:
-        m = r + .10
-        i0, i1 = np.searchsorted(X, [x - m, x + m]); k0, k1 = np.searchsorted(X, [z - m, z + m]); j0, j1 = np.searchsorted(Y, [y - m, y + m])
-        if i0 >= i1 or j0 >= j1 or k0 >= k1: continue
-        sl = np.s_[k0:k1, j0:j1, i0:i1]
-        d = np.sqrt((xx[sl] - x) ** 2 + (yy[sl] - y) ** 2 + (zz[sl] - z) ** 2) - r
-        acc[sl] += np.exp(-K * d)
-    f = np.log(np.maximum(acc, 1e-9)) / K                                  # > 0 inside
+    # soft unions, one for each size: swells melt into one another, heads keep their crease
+    zz, yy, xx = np.meshgrid(X, Y, X, indexing="ij"); part = []
+    for gen, K in ([(None, 170.0)] if kind == "fractus" else [(0, 60.0), (1, 130.0), (2, 190.0)]):
+        acc = np.zeros(xx.shape, np.float32)
+        for x, y, z, r, _ in (b if gen is None else b[b[:, 4] == gen]):
+            m = r + .14
+            i0, i1 = np.searchsorted(X, [x - m, x + m]); k0, k1 = np.searchsorted(X, [z - m, z + m]); j0, j1 = np.searchsorted(Y, [y - m, y + m])
+            if i0 >= i1 or j0 >= j1 or k0 >= k1: continue
+            sl = np.s_[k0:k1, j0:j1, i0:i1]
+            acc[sl] += np.exp(-K * (np.sqrt((xx[sl] - x) ** 2 + (yy[sl] - y) ** 2 + (zz[sl] - z) ** 2) - r))
+        part.append(np.log(np.maximum(acc, np.exp(-K * RANGE))) / K)
+    f = part[0]                                                            # > 0 inside
+    for q in part[1:]: f = np.logaddexp(f * 170, q * 170) / 170
     base = yy - .055                                                       # the condensation level, with a soft lip
     f = -np.logaddexp(-f * 60, -base * 60) / 60
     q = np.clip(f / RANGE * 127 + 128, 0, 255).astype(np.uint8)
