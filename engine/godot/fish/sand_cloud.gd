@@ -16,7 +16,7 @@ var _rng := RandomNumberGenerator.new()
 func _init() -> void:
 	_rng.seed = 977; var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 12; ball.rings = 6
 	multimesh = MultiMesh.new(); multimesh.transform_format = MultiMesh.TRANSFORM_3D; multimesh.use_custom_data = true; multimesh.mesh = ball; multimesh.instance_count = MOST; multimesh.visible_instance_count = 0
-	var m := ShaderMaterial.new(); m.shader = SHADER; m.render_priority = 2; m.set_shader_parameter("full", 0.42); m.set_shader_parameter("soft", 0.02); m.set_shader_parameter("near_by", Vector2(0.03, 0.15)); material_override = m
+	var m := ShaderMaterial.new(); m.shader = SHADER; m.render_priority = 2; m.set_shader_parameter("full", 0.85); m.set_shader_parameter("soft", 0.012); m.set_shader_parameter("lit", Vector2(0.62, 1.12)); m.set_shader_parameter("near_by", Vector2(0.03, 0.15)); material_override = m
 	top_level = true; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gi_mode = GeometryInstance3D.GI_MODE_DISABLED; visible = false
 
 func puff(at: Vector3, v: Vector3, gape: float, wide: float, strength: float) -> void:

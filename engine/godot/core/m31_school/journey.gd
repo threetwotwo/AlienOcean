@@ -27,7 +27,7 @@ const MOUTH := 0.48         # its mouth is so far before its middle (BL)
 const DOWN_S := 0.28       # DEFAULT (s): how fast a fish closes the rest of its way to the ground ...
 const DOWN_V := 2.0        # DEFAULT, ESTIMATE (BL/s): ... and never faster than this
 const DOWN_MOST := 4.0     # DEFAULT (s): after this long on its way down it gives up and does something else
-const AT_FOOD := 0.1       # DEFAULT, ESTIMATE: how much its school, its home and the current's wander still steer a fish at its food
+const AT_FOOD := 0.1       # DEFAULT, ESTIMATE: how much its school, its home and the current's wander still steer a fish that goes to its food
 const LAG_S := 0.35       # DEFAULT (s): fish that do a thing together do it within this of each other
 
 var acts: Array[Act] = []
@@ -101,7 +101,7 @@ func step(i: int, dt: float, now_v: float, near: float, pull := 0.0, homeward :=
 	var a := acts[act[i]]; var t := maxf(_t[i], 0.0); var q := t / _len[i]
 	v[i] = _v[i] * (1.0 - a.fade * q); tau[i] = (a.up if a.up > 0.0 else up) if v[i] > now_v else down
 	yaw[i] = _turn[i] / _turn_s[i] * 0.5 * PI * sin(PI * t / _turn_s[i]) if t < _turn_s[i] else 0.0      # (it swings into a turn and out of it)
-	if at_food(i): homeward = 0.0
+	if eating(i): homeward = 0.0
 	if yaw[i] * pull < 0.0: yaw[i] *= maxf(1.0 - 2.0 * absf(pull), 0.0)
 	if homeward != 0.0: yaw[i] = lerpf(yaw[i], signf(homeward) * 0.6 * rate, minf(2.0 * absf(homeward), 1.0))
 	var k := 1.0 - exp(-dt / tip_s); pitch[i] += (_pitch[i] - pitch[i]) * k; roll[i] += (_roll[i] - roll[i]) * k * 0.6
@@ -114,7 +114,6 @@ func to_ground(i: int, gap: float) -> float:
 	var over := gap - (MOUTH * sin(maxf(-pitch[i], 0.0)) + a.ground); var r := clampf(-over / DOWN_S, -DOWN_V, 0.8); down_v[i] = absf(r) if _on_way[i] >= 0.0 else 0.0
 	if _on_way[i] >= 0.0 and absf(over) < 0.05 and absf(pitch[i] - _pitch[i]) < 0.12: _on_way[i] = -1.0
 	return r
-func at_food(i: int) -> bool: return acts[act[i]].ground >= 0.0 and _on_way[i] < 0.0
 func eating(i: int) -> bool: return acts[act[i]].ground >= 0.0
 ## Who is at its food: how many bites this act has, which act it is, how long it is in it, whether it is there (below 0), how long the act is.
 func meal() -> Array: return [nip.duplicate(), act.duplicate(), _t.duplicate(), _on_way.duplicate(), _len.duplicate()]

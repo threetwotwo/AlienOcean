@@ -1,12 +1,13 @@
 ## How each fish eats, filmed (feeding thread, 28 Dec 2026): fish of the game's own school code on the small stage (tools/stage.gd: the game's water, light and sand), from the moment one goes to its food.
 ## Nothing is drawn until then, so a film costs only its own pictures. All stage.gd settings hold (STAGE=key R=13 REEF=1 for the lagoon's corner; STAGE=sand = bare rolling sand, up in a minute).
-##   EATS="snapper:1@0,0,0.5~0.6|whole|6;wrasse:..."   one film each: species:how many@place~how far they roam | camera | seconds. Camera: whole (3 lengths wide), face (its head), wide (12 lengths)
+##   EATS="snapper:1@0,0,0.5~0.6|whole|6;wrasse:..."   one film each: species:how many@place~how far they roam | camera | seconds. Camera: whole (3 lengths wide), face (its head), mouth, wide (12 lengths)
+##   MARK=1       a red dot where the food is
 ##   FRAMES=dir   dir/N_species_camera/f0000.jpg at 24 a second, and `done`. SEED=1. AO_EATS=0 = as to 28 Dec (then it films from the first moment)
 ## Run: GALLIVM_PERF=no_aos_sampling STAGE=sand EATS=... FRAMES=/tmp/x xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 24 -s res://tools/fish_eats.gd
 extends "res://tools/stage.gd"
 
 const DT := 1.0 / 24.0
-const CAMS := {"whole": [3.0, Vector3(0.18, 0.16, 1.0), 0.0], "face": [0.95, Vector3(0.35, 0.02, 1.0), 0.33], "wide": [11.0, Vector3(0.3, 0.22, 1.0), 0.0]}      # how many lengths wide, from where (x = ahead), what it looks at (lengths before the middle)
+const CAMS := {"whole": [3.0, Vector3(0.18, 0.16, 1.0), 0.0], "face": [0.95, Vector3(0.35, 0.02, 1.0), 0.33], "mouth": [0.4, Vector3(0.05, 0.02, 1.0), 0.45], "wide": [11.0, Vector3(0.3, 0.22, 1.0), 0.0]}      # how many lengths wide, from where (x = ahead), what it looks at (lengths before the middle)
 
 func _run() -> void:
 	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); RenderingServer.render_loop_enabled = false      # (needs --fixed-fps; no GPU particles here)
@@ -20,7 +21,7 @@ func _run() -> void:
 func _film(k: int, q: PackedStringArray) -> void:
 	var w := q[0]; var at := w.get_slice("@", 1).get_slice("~", 0).split_floats(","); var s := FishSchool.new(); s.species_id = w.get_slice(":", 0); s.count = int(w.get_slice(":", 1).get_slice("@", 0)); s.seed_ = int(_env("SEED", "1")) * 17 + k
 	s.home = dress.to_world([at[0], at[1], at[2]]) if dress != null else Vector3(at[0], at[2], -at[1]); s.home_radius_m = float(w.get_slice("~", 1)); s.curious = 0.0; s.water_y = wr.water.water_y; s.current = wr.water.current; s.threaded = false; s.near_px = 60.0; s.lod_px = Vector2(20, 10); s.process_mode = Node.PROCESS_MODE_DISABLED
-	root.add_child(s); await physics_frame; await physics_frame
+	root.add_child(s); SeaFloorMap.mark_mover(s); await physics_frame; await physics_frame
 	if s.sim.go != null: for a in s.sim.go.acts: if a.nip > 0: a.w *= 6.0
 	var c: Array = CAMS[q[1]]; var bl: float = s.sim.bl; var fov := 30.0; var far: float = 0.5 * float(c[0]) * bl / (tan(deg_to_rad(fov * 0.5)) * 16.0 / 9.0); cam.near = 0.02
 	var see := func(aim: Vector3, off: Vector3) -> void: cam.look_at_from_position(aim + off, aim, Vector3.UP); wr.cam_attr.frustum_near = 0.02; wr.set_fov(fov); wr.apply(cam.global_position.y)
@@ -34,10 +35,13 @@ func _film(k: int, q: PackedStringArray) -> void:
 	print("EATS %s: %s goes to eat at %.0f s" % [w, "nobody" if act < 0 else "fish %d" % hero, Time.get_ticks_msec() / 1000.0])
 	var x: Transform3D = s._xf[hero]; var fwd := x.basis.x.normalized(); fwd.y = 0.0; fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var v: Vector3 = c[1]; var off := (fwd * v.x + Vector3.UP * v.y + side * v.z).normalized() * far
 	var aim := x.origin; var name_ := "%d_%s_%s" % [k, s.species_id, q[1]]; var dir := _env("FRAMES").path_join(name_); DirAccess.make_dir_recursive_absolute(dir); RenderingServer.render_loop_enabled = true
+	var mark: MeshInstance3D = null
+	if _env("MARK") == "1": mark = MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = 0.01 * bl; ball.height = 0.02 * bl; var red := StandardMaterial3D.new(); red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; red.albedo_color = Color.RED; red.no_depth_test = true; mark.mesh = ball; mark.material_override = red; s.add_child(mark); mark.top_level = true
 	var from := -40
 	for f in range(from, int(float(q[2]) * 24.0)):      # (the light and the anti-aliasing settle on it as it stands)
 		if f >= 0: s.advance(DT)
 		x = s.eats.pose(hero, s._xf[hero]) if s.eats != null else s._xf[hero]; aim = aim.lerp(x.origin + x.basis.x * float(c[2]), 1.0 if f < 0 else 1.0 - exp(-DT * 5.0)); see.call(aim, off)
+		if mark != null and s.eats != null: mark.visible = s.eats.at.has(hero); mark.position = s.eats.at[hero].p if mark.visible else mark.position
 		await RenderingServer.frame_post_draw
 		if f >= 0: root.get_texture().get_image().save_jpg(dir.path_join("f%04d.jpg" % f), 0.93)
 		await process_frame

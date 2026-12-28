@@ -10,6 +10,7 @@ uniform float full = 0.32;               // how much one fresh ball hides in its
 uniform vec3 grain = vec3(1.0);          // the colour of the sand of this spot beside the mean floor (a level that paints its own sand says so)
 uniform float soft = 0.35;               // m: how far before what lies in it the ball fades out (a fish's mouthful: 0.02)
 uniform vec2 near_by = vec2(0.25, 1.2);  // m from the eye: gone, whole
+uniform vec2 lit = vec2(0.80, 1.02);   // how bright its underside and its top are beside the floor
 varying flat vec3 k;
 varying vec3 own;
 void vertex() { k = INSTANCE_CUSTOM.xyz; own = VERTEX; }
@@ -18,7 +19,7 @@ void fragment() {
 	float through = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);   // the way through a ball is longest in its middle
 	vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
 	float behind = length(vp.xyz / vp.w) - len;                                  // soft where it meets the sand or an animal in it
-	vec3 nits = grain * w_floor_nits() * (1.0 - 0.72 * k.z) * mix(0.80, 1.02, clamp(NORMAL.y * 0.5 + 0.5, 0.0, 1.0)) * exp(-w_c_eye() * len) + w_glow(dir, max(water_y - eye.y, 0.0), len);
+	vec3 nits = grain * w_floor_nits() * (1.0 - 0.72 * k.z) * mix(lit.x, lit.y, clamp(NORMAL.y * 0.5 + 0.5, 0.0, 1.0)) * exp(-w_c_eye() * len) + w_glow(dir, max(water_y - eye.y, 0.0), len);
 	ALBEDO = nits * water_exposure;
 	vec3 q = own * 2.6 + k.y * 40.0; q += 0.8 * sin(q.yzx * 1.7 + 1.3);
 	float n = 0.5 + 0.25 * (sin(q.x) * sin(q.y + 0.7) + sin(q.z * 1.3) * sin(q.x * 1.9 + 2.0)) + 0.12 * sin(q.y * 3.7 + q.z * 2.9);
