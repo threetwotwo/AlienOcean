@@ -59,9 +59,9 @@ static func load_record(path: String) -> Dictionary:
 	for q: String in rec.get("beside", []): _beside(rec, String(rec["_dir"]).path_join(q))
 	return rec
 
-## AO_PARTS_OFF=way_broken,way_out: these parts ("beside", by their files' names) are left out, so that a speed test can time each (28 Dec 2026); ledges = the Canyons' first walls.
+## AO_PARTS_OFF=way_broken,way_out: these parts ("beside", by their files' names) are left out, so that a speed test can time each (28 Dec 2026); ledges = the Canyons' first walls, forest = their corals.
 static func _leave_out(rec: Dictionary) -> void:
-	var off := OS.get_environment("AO_PARTS_OFF").split(",", false); if "ledges" in off: rec.erase("ledges")
+	var off := OS.get_environment("AO_PARTS_OFF").split(",", false); for k: String in ["ledges", "forest"]: if k in off: rec.erase(k)
 	if off.is_empty() or not rec.has("beside"): return
 	rec["beside"] = Array(rec.beside).filter(func(q: String) -> bool: return not q.get_file().get_basename() in off)
 
@@ -233,6 +233,8 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 		m.set_shader_parameter("wide_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("wide_top_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("hue_k", float(o.get("hue", 1.0))); m.set_shader_parameter("wide_paint", 2.0 * float(o.get("tone", 1.0))); if o.has("bump"): m.set_shader_parameter("wide_bump", float(o.bump))
 		m.set_shader_parameter("paint_floor", float(o.get("floor", 0.0)))      # "floor": as in "stones": in the shade it is never painted darker
 		if o.has("one"): m.set_shader_parameter("wide_one", float(o.one))
+		if o.has("holes"):      # "holes": metres its pits go down; a program of its own, so no other rock carries it
+			var sh := Shader.new(); sh.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define WIDE_HOLES"); m.shader = sh; m.set_shader_parameter("wide_holes", float(o.holes))
 		if o.has("top_soft"): m.set_shader_parameter("wide_top_soft", float(o.top_soft))
 		other.append([String(o.begins), m])
 	c.free()

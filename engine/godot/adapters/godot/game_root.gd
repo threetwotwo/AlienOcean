@@ -109,7 +109,7 @@ func _ready() -> void:
 	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0; world_root.sim_clock = clock
 	add_child(world_root)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
-	FirstPicture.rest(get_tree()); _build_lagoon(); FirstPicture.rest(get_tree())
+	FirstPicture.rest(get_tree()); _build_lagoon(); KeptShade.take.call_deferred(lagoon); FirstPicture.rest(get_tree())
 	if use_sea and RenderingServer.get_rendering_device() != null:
 		sea = world_root.make_surface(); add_child(sea)
 	streamer = StreamLoader.new(); streamer.name = "Streamer"; streamer.cells_dir = cells_dir; add_child(streamer)

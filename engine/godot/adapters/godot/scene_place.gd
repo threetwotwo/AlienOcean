@@ -50,6 +50,7 @@ func setup(path: String, ground: Array, surface_y: float) -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); _cheap_sand(); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
 	if part and d.has("reef") and OS.get_environment("AO_BESIDE_REEF") != "0": var own_ := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own_      # what grows on this part's own rocks (kit/moss.py); AO_BESIDE_REEF=0 leaves it out, to time it
+	KeptShade.take.call_deferred(self)
 	if part: name = "Beside_" + path.get_file().get_basename(); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", name, " ", stats); return
 	var own := GlbLoader.lods; GlbLoader.lods = false; ReefCell.swing = ReefCell.swing_of(float(d.get("fans_swing", 0.0))); _reef(d.reef); GlbLoader.lods = own; FirstPicture.rest(get_tree())      # (corals bring their own far levels)
 	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
