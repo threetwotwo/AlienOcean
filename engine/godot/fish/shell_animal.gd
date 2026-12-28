@@ -149,7 +149,7 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	if _was != Vector3.INF and dt > 0.0: _vel = _vel.lerp((pos - _was) / dt, 1.0 - exp(-dt * 12.0))
 	_was = pos; _walk = clampf(_vel.length() / top_speed(), 0.0, 1.0)
 	for k in mood: mood[k] = lerpf(mood[k], (strength if k == reason else 0.0) if reason != "calm" else float(k == "calm"), 1.0 - exp(-dt * (9.0 if k == "fright" else 3.5)))
-	for l in legs: if not _set: l.at = _floor(global_transform * (l.home as Vector3), up); l.from = l.at; l.to = l.at
+	for l in legs: if not _set: l.at = _floor(global_transform * _home(l), up); l.from = l.at; l.to = l.at
 	_set = true
 	if afloat: _hang(up, dt)
 	else:
@@ -213,13 +213,19 @@ func _hang(up: Vector3, dt: float) -> void:
 	var u := unit * size
 	for l in legs: l.k = 1.0; l.at = (l.at as Vector3).lerp(global_transform * ((l.home as Vector3) * 0.8) - up * 0.05 * u, 1.0 - exp(-dt * 22.0)); l.to = l.at; l.from = l.at
 
+## Where a foot belongs: as the body was built, but the higher it stands on its legs the closer it draws its feet, so that no leg is stretched straight (`straight` of a kind's record: the most of its full length a standing leg may reach; a run keeps its wide stride)
+func _home(l: Dictionary) -> Vector3:
+	var h: Vector3 = l.home; var most: float = ways.body.get("straight", 0.0) if ways != null else 0.0; if most <= 0.0: return h
+	var p: Array = l.p; var whole: float = p[0].distance_to(p[1]) + p[1].distance_to(p[3]); var d: Vector3 = p[3] - p[0]; d.y -= maxf(ways._stood.y, 0.0) * unit
+	var flat := Vector2(d.x, d.z); most = lerpf(most, 0.92, _walk); var room := sqrt(maxf((most * whole) ** 2 - d.y * d.y, (0.25 * whole) ** 2)); if flat.length() <= room: return h
+	var in_ := flat.normalized() * (flat.length() - room); return h - Vector3(in_.x, 0, in_.y)
 ## Feet: stand, or step to where the body will be when they land
 func _step(up: Vector3, dt: float) -> void:
 	var u := unit * size; var air := [0, 0]
 	for l in legs: if l.k < 1.0 and not l.get("lent", false): air[l.group] += 1
 	for l in legs:
 		if l.get("lent", false): l.at = global_transform * (skel.get_bone_global_pose(id[l.bones[3]]) * ((l.p[4] as Vector3) - l.p[3])); l.from = l.at; l.k = 0.0; l["back"] = true; continue      # (this one is a hand just now, fish/shell_ways.gd; given back, it steps down from where it is)
-		var home: Vector3 = global_transform * (l.home as Vector3)
+		var home: Vector3 = global_transform * _home(l)
 		if l.k >= 1.0:
 			var off: Vector3 = l.at - home; off -= up * off.dot(up)
 			if off.length() > float(gait.reach) * u * lerpf(0.45, 0.8, _walk) and air[1 - l.group] == 0: l.from = l.at; l.k = 0.0; air[l.group] += 1; foot_left.emit(l.at, int(l.ix))
@@ -245,7 +251,10 @@ func _reach(l: Dictionary, _up: Vector3) -> void:
 	l["bend"] = bend; var knee := hip + (d * ca + high * sqrt(1.0 - ca * ca)) * la; wrist = hip + d * len
 	var n1 := (knee - hip).cross(wrist - hip).normalized()
 	var qa := _frame(knee - hip, n1) * (l.f0 as Basis); var qb := _frame(wrist - knee, n1) * (l.f1 as Basis); var qd := _frame(toe - wrist, n1) * (l.f2 as Basis)
-	skel.set_bone_pose_rotation(l.ids[0], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[1], (qa.inverse() * qb).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[3], (qb.inverse() * qd).get_rotation_quaternion())
+	skel.set_bone_pose_rotation(l.ids[0], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[1], (qa.inverse() * qb).get_rotation_quaternion())
+	var end := (qb.inverse() * qd).get_rotation_quaternion()
+	if float(l.k) < 1.0 and l.has("end"): var g := (l.end as Quaternion).angle_to(end); if g > 0.5: end = (l.end as Quaternion).slerp(end, 0.5 / g)      # (the last piece too: it points at where the foot will be, and a folding knee is not there yet)
+	l["end"] = end; skel.set_bone_pose_rotation(l.ids[3], end)
 ## What throws its shadow: every limb's pieces and the solids of its body, each a rod with round ends, how thick its own skin says
 var _rods: Array = []                 # [bone, its two ends in that bone's frame, their radius, how dense it is 0..1]
 func _rod_list() -> void:

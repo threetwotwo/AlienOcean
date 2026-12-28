@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): the boxer crab's moves fit its new body
+- `shell_ways.json` boxer: `guard` (one anemone up and out, the other lower, they change places), `run_arms` (carried higher as it dashes, the face stays free), `straight` .78 (the higher it stands, the closer it draws its feet).
+- `shell_animal.gd`, every kind: a leg's last piece turns no faster in the air than its knee may fold; it whipped round when a stretched leg lifted off (W3: 38 degrees a picture, now 29).
+
 ## 0.6.0-dev (28 Dec 2026, crab and shrimp maker thread): the boxer crab with a stronger outline and finer legs
 - What you will see (Gary's card, 28 Dec: "Yes, put it in"): the boxer crab at the two leaning trees carries its whole shell above its legs, anemones held forward and clear of its face; legs a third thinner that fan out from under the chin and go quiet toward the feet; arms cream like the face.
 - `fish/shell_animal.gd`: a broad body's shade is five rods side by side, a claw's shade runs out to a point, and the net under an animal lies 0.2 mm over the ground, so that each toe stands in its own shade.
