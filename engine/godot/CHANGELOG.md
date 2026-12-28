@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, speed thread): the far sea's test notices its planted fault again
+- `tests/test_far_sea.gd`: the old fault (the sea bent down for an eye under it) no longer shows, not even a hundred times as strong, since today's haze hides the surface long before; the test passed with it. Its fault is now a faint bar laid over the picture, and is caught (11.3 of 255, limit 4; without it 1.4). `nightly.sh` runs it (far_sea_fault).
+
 ## 0.6.0-dev (28 Dec 2026, speed thread): the calm garden's own work a tick is back under its limit
 - Nothing to see. G10 (tests/calm_garden_check.py), main and this one after the other on the same machine: 1.10 to 0.82 ms a tick; joined with the crabs' and shrimps' new movement 0.83 (limit .90). The game of 27 Dec reads .64 there. Not timed on the Mac.
 - What had grown, by a clock on each part, 27 Dec beside today: bubbles most (new trails), then the cleaner shrimp, the marks in the sand, the idol pair, the touched surface.
