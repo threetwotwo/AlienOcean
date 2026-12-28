@@ -26,8 +26,8 @@ def skin(v, x0, y0, n):      # the lowest and the highest of a stone over every 
 
 
 def main():
-    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('part', 'level', 'pieces', 'out')]; ap.add_argument('--drift', required=True); ap.add_argument('--piles', required=True); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--clear', default=''); ap.add_argument('--renew', type=float, default=0.0, help='older lumpy blocks (cast_one, cast_two) longer than this, m, become fallen blocks of the same size in the same place'); a = ap.parse_args()
-    d = json.load(open(a.part)); rng = np.random.default_rng(a.seed); drift = [Drifted(Sand(a.level), f) for f in a.drift.split(',')]; body = {k: read_glb(os.path.join(a.pieces, k + '.glb'))[0].astype(float) for k in KINDS}
+    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('part', 'level', 'pieces', 'out')]; ap.add_argument('--drift', required=True); ap.add_argument('--piles', required=True); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--clear', default=''); ap.add_argument('--renew', type=float, default=0.0, help='older lumpy blocks (cast_one, cast_two) longer than this, m, become fallen blocks of the same size in the same place'); ap.add_argument('--kinds', default=','.join(KINDS), help='the stones it piles; v8_head_slab_a..c = broken slabs that still show their layers'); ap.add_argument('--tilt', type=float, default=0.0, help='slabs: least height as they lie, in shares of their length; each then leans 14 to 40 degrees and rests on a third of itself. Level ones read as cut paper in the sand, or as crates'); a = ap.parse_args(); kinds = a.kinds.split(',')
+    d = json.load(open(a.part)); rng = np.random.default_rng(a.seed); drift = [Drifted(Sand(a.level), f) for f in a.drift.split(',')]; body = {k: read_glb(os.path.join(a.pieces, k + '.glb'))[0].astype(float) for k in kinds}
     body = {k: (v - (v.min(0) + v.max(0)) / 2, (v.min(0) + v.max(0)) / 2, float(np.ptp(v, 0).max())) for k, v in body.items()}
     rocks = [(Rock(os.path.join(a.pieces, s['piece'] + '.sdf'), 2.0), np.array(s['at'], float).reshape(3, 4), s) for s in d['stones']]; far = lambda p: np.min([k.far(p, M[:, :3], M[:, 3]) for k, M, _ in rocks], 0)
     lanes = [cKDTree(np.concatenate([p + (q - p) * np.linspace(0, 1, 25)[:, None] for w in d.get('ways', {}).values() for w in [np.array(w)[:, :2]] for p, q in zip(w[:-1], w[1:])]))] if d.get('ways') else []
@@ -39,13 +39,13 @@ def main():
         for s_i, s in enumerate(sizes):
             best = None
             for _ in range(70):
-                k = KINDS[rng.integers(len(KINDS))]; v, mid, big = body[k]; R = turn(rng, 0) * (s / big); w = v @ R.T; f = np.ptp(w, 0)
-                if f[2] > 0.72 * max(f[0], f[1]): continue      # it lies on a broad side, never on end
+                k = kinds[rng.integers(len(kinds))]; v, mid, big = body[k]; R = turn(rng, 0) * (s / big); w = v @ R.T; f = np.ptp(w, 0)
+                if not a.tilt * max(f[0], f[1]) <= f[2] <= 0.72 * max(f[0], f[1]) or (a.tilt and not 0.76 < abs(R[2, 2]) / np.linalg.norm(R[2]) < 0.97): continue      # it lies on a broad side, never on end
                 r = reach * (0.18 + 0.75 * rng.random()) if s_i else 0.0; t = rng.uniform(0, 6.283); x, y = px + r * np.cos(t), py + r * np.sin(t); w2 = w[::3] + [x, y, 0]; lo, hi = skin(w2, x0, y0, n); m = lo < 1e8
                 if not m.any(): continue
                 if lanes and lanes[0].query([x, y])[0] < CLEAR + 0.5 * s: continue
                 if any(np.hypot(x - c[0], y - c[1]) < c[2] + 0.5 * s for c in clear): continue
-                gap = np.sort((H - lo)[m])[::-1]; z = gap[int(0.10 * len(gap))]; on = float(np.mean((H - sand)[m] > 0.12)); z -= (0.42 if on < 0.4 else 0.16) * f[2]      # it sinks: into the sand by two fifths, among other stones a little
+                gap = np.sort((H - lo)[m])[::-1]; z = gap[int((0.35 if a.tilt else 0.10) * len(gap))]; on = float(np.mean((H - sand)[m] > 0.12)); z -= (0.42 - 0.3 * a.tilt if on < 0.4 else 0.16) * f[2]      # it sinks: into the sand by two fifths, among other stones a little
                 iz = np.clip(((z - sand[m]) / 0.2).astype(int) + 1, 0, near.shape[2] - 1); fr = near[m][np.arange(m.sum()), iz]; inside = float(np.mean(fr < -0.25))
                 if inside > 0.45: continue
                 rise = z + f[2] / 2 - np.median(sand[m]); lean = float(np.mean(np.abs(fr) < 0.3)); c = 0.9 * rise + 0.55 * r - 0.8 * lean + 0.7 * inside
@@ -63,7 +63,7 @@ def main():
                 if f.max() < a.renew: stay.append(m); continue
                 best = None
                 for _ in range(200):      # the turn that fills the same room best: what it hid and carried stays hidden and carried
-                    k = KINDS[rng.integers(len(KINDS))]; v, mid, big = body[k]; R = turn(rng, 0); g_ = np.ptp(v[::7] @ R.T, 0); q = float(np.cbrt(np.prod(f) / np.prod(g_))); c = float(np.abs(np.log(g_ * q / f)).sum())
+                    k = kinds[rng.integers(len(kinds))]; v, mid, big = body[k]; R = turn(rng, 0); g_ = np.ptp(v[::7] @ R.T, 0); q = float(np.cbrt(np.prod(f) / np.prod(g_))); c = float(np.abs(np.log(g_ * q / f)).sum())
                     if best is None or c < best[0]: best = (c, k, R * q, mid)
                 _, k, R, mid = best; T = (w.min(0) + w.max(0)) / 2 - R @ mid; new.setdefault((k, r['coat']), []).append([round(float(q), 5) for q in np.c_[R, T].ravel()]); n_ += 1
             r['at'] = stay
