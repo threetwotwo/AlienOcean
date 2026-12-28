@@ -2,7 +2,8 @@
 (tried, and Gary saw its holes), so here shell and back are never two things: the shell is read as the front of a mass, the mass is worked out as one field and skinned once.
   python3 tools/blockout/wall_solid.py shells <raw folder> <out folder> <name> PIECE,PIECE,...      -> <name>_00, _01, ...: those shells as one closed rock, cut into parts of 15 m. What is wrapped by them (winding number) is rock; away from them it wears in beds and blocks
   python3 tools/blockout/wall_solid.py grown <raw folder> <out folder> <name> WALL [cap]             -> <name>_00: one of picture_walls.WALLS grown in a box that holds all of it (in the Canyons its box saws it off)
-Each writes _col and _shade too (coral_trees_bake.gd makes them .res), and says how many open edges stand over the sand: that must be 0."""
+Each writes _col and _shade too (coral_trees_bake.gd makes them .res), and says how many open edges stand over the sand: that must be 0.
+The bare side tells one story (SCAR, BLOCKS, story(), 28 Dec): a corner came down. <part>_fresh.f32 says for each point how fresh the break is (0 to 1), for whoever grows moss there. WALL_FIELD=<npz> keeps the field before the story."""
 import base64, glob, json, os, sys
 import numpy as np
 from numba import njit, prange
@@ -73,8 +74,10 @@ def spread(e, far):      # points all over these faces, so far apart at most: (p
 def sawn(v, t):      # which faces lie in a side of the box the piece was grown in
     f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); big = np.linalg.norm(f, axis=1); m = v[t].mean(1); on = ((np.abs(f[:, :2]) > .97 * big[:, None]) & (np.minimum(m - v.min(0), v.max(0) - m)[:, :2] < .15)).any(1); return on & (big[on].sum() / 2 > 4)
 
-def big_parts(v, t, least):
-    a = np.r_[t[:, [0, 1]], t[:, [1, 2]]]; l = connected_components(coo_matrix((np.ones(len(a)), a.T), (len(v),) * 2))[1][t[:, 0]]; t = t[np.bincount(l)[l] > least]; use, r = np.unique(t, return_inverse=True); return v[use], r.reshape(-1, 3)
+def big_parts(v, t, least, keep=()):      # keep: boxes (middle, half as wide) whose parts stay, however small
+    a = np.r_[t[:, [0, 1]], t[:, [1, 2]]]; l = connected_components(coo_matrix((np.ones(len(a)), a.T), (len(v),) * 2))[1][t[:, 0]]; mine = np.zeros(l.max() + 1, bool)
+    for m, r in keep: k = (np.abs(v[t[:, 0]] - m) < r).all(1); mine[l[k]] = True
+    t = t[(np.bincount(l)[l] > least) | (mine & (np.bincount(l) > 500))[l]]; use, r = np.unique(t, return_inverse=True); return v[use], r.reshape(-1, 3)
 
 def open_edges(v, t): _, w = np.unique(np.round(v, 4), axis=0, return_inverse=True); w = w.ravel()[t]; w = w[(w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 2] != w[:, 0])]; E, c = np.unique(np.sort(np.concatenate([w[:, [0, 1]], w[:, [1, 2]], w[:, [2, 0]]]), 1), axis=0, return_counts=True); return int((c % 2 == 1).sum())
 
@@ -92,7 +95,7 @@ def write(OUT, name, v, N, C, t, own=None, sunk=.3, side=15.):
         k = long.argmax(); at = np.median(m[a, k]); cut(a[m[a, k] < at], b[mc[b, k] < at]); cut(a[m[a, k] >= at], b[mc[b, k] >= at])
     cut(np.arange(len(t)), np.arange(len(tc)))
     for k, (a, b) in enumerate(cuts):
-        at = lambda s: os.path.join(OUT, '%s_%02d%s.raw' % (name, k, s)); u, w = np.unique(t[a], return_inverse=True); uc, wc = np.unique(tc[b], return_inverse=True); wc = wc.reshape(-1, 3); no = np.zeros((len(uc), 3)); CL.raw(at(''), v[u], N[u], C[u], w.reshape(-1, 3)); CL.raw(at('_col'), vc[uc], 0 * vc[uc], no, wc); CL.raw(at('_shade'), vc[uc] - nc[uc] * sunk, nc[uc], no, wc)
+        at = lambda s: os.path.join(OUT, '%s_%02d%s.raw' % (name, k, s)); u, w = np.unique(t[a], return_inverse=True); uc, wc = np.unique(tc[b], return_inverse=True); wc = wc.reshape(-1, 3); no = np.zeros((len(uc), 3)); CL.raw(at(''), v[u], N[u], C[u, :4], w.reshape(-1, 3)); C.shape[1] > 4 and C[u, 4].astype('<f4').tofile(at('_fresh').replace('.raw', '.f32')); CL.raw(at('_col'), vc[uc], 0 * vc[uc], no, wc); CL.raw(at('_shade'), vc[uc] - nc[uc] * sunk, nc[uc], no, wc)
     print(name, 'in', len(cuts), 'parts of', [len(a) for a, _ in cuts])
 
 def normals(F, h, lo): g = [np.gradient(F, h, axis=k) for k in range(3)]; return lambda x: (lambda q: -q / (np.linalg.norm(q, axis=1, keepdims=True) + 1e-9))(np.c_[[map_coordinates(a, ((x - lo) / h).T, order=1, mode='nearest') for a in g]].T)
@@ -135,9 +138,11 @@ def shells(RAW, OUT, name, pieces):
     q = np.concatenate(R); q = np.unique(np.round((q - lo) / FINE).astype(int), axis=0); q = q[((q >= 0) & (q < n2)).all(1)]; e = np.ones(n2, bool); e[tuple(q.T)] = 0; e = np.clip(1.5 - distance_transform_edt(e) * FINE / .6, 0, 1).astype('f4'); n = 2 * int(round(.3 / FINE)) + 1; shut = np.maximum(gaussian_filter(minimum_filter(maximum_filter(F, n), n), .18 / FINE), F); F += e * (np.minimum(shut, gaussian_filter(maximum_filter(minimum_filter(shut, n + 2), n + 2), .1 / FINE)) - F)      # where a front ended, the groove between it and the grown rock is filled, and a spike of its ragged edge is broken off: rock goes on there
     F = fallen(F, lo)
     n = int(round(.9 / FINE)) | 1; z = V[:, 2].max() - lo[2] - FINE * np.arange(n2[2]); w = np.clip(4.5 - z, 0, 1); F += w * (gaussian_filter(np.minimum(maximum_filter(minimum_filter(F, n), n), F), .8) - F)      # what stands on the top, thinner than that, is gone too: an old front's ragged edge lay there as a skin a hand thick, and two horns of it stood against the light
-    F[[0, -1]] = -1; F[:, [0, -1]] = -1; F[:, :, [0, -1]] = -1; v, t, _, _ = marching_cubes(F, 0., spacing=(FINE,) * 3); v, t = big_parts(v + lo, t, 6000); v, t = closed(*CL.skin_down(v, t, .26 * (FINE / .15) ** 2)); nn = normals(gaussian_filter(F, .12 / FINE), FINE, lo); t = outward(v, t, nn); Nv = nn(v)
+    if os.environ.get('WALL_FIELD'): np.savez(os.environ['WALL_FIELD'], F=F.astype('f4'), lo=lo)      # to try a story on it in seconds
+    F, fresh = story(F, lo)
+    F[[0, -1]] = -1; F[:, [0, -1]] = -1; F[:, :, [0, -1]] = -1; v, t, _, _ = marching_cubes(F, 0., spacing=(FINE,) * 3); v, t = big_parts(v + lo, t, 6000, blocks()); v, t = closed(*CL.skin_down(v, t, .26 * (FINE / .15) ** 2)); nn = normals(gaussian_filter(F, .12 / FINE), FINE, lo); t = outward(v, t, nn); Nv = nn(v)
     # An underside is lit by the bright sand below it. (Where a front ended under rock of its own it was dark; that rock is gone here, and the dark stayed as a black patch like a hole: there the new light counts.) Rock round a point shuts out its light: cracks dark, broken edges bright. With the open sky's light alone the blocks looked like dough in the game
-    d, i = tree.query(v, k=6); own = np.clip(1.3 - d[:, 0] / .6, 0, 1)[:, None]; paint = PW.stone_paint(PW.to_picture(v).astype(float), t, 19, 1.3)[0]; paint = paint / paint.mean(0) * ROCK; paint += CALM * (ROCK - paint); shut = [map_coordinates(gaussian_filter((F > 0).astype('f4'), a / FINE), ((v + Nv * .6 * a - lo) / FINE).T, order=1, mode='nearest') for a in (.18, .5)]; shut = np.clip(1 - 1.5 * (.5 * shut[0] + .5 * shut[1] - .275), .22, 1.18)[:, None]; C = np.c_[paint * (.45 + .55 * shut), np.clip(bare_sky(v, Nv)[:, None] * shut, .2 + .22 * np.clip(-Nv[:, 2:], 0, 1), 1)]; old = K[i].mean(1); print('too dark in the old fronts', int(((old[:, 3] < .5 * C[:, 3]) & (own[:, 0] > .3)).sum())); own = own * np.clip(old[:, 3:] / (.5 * C[:, 3:]) * 2 - 1, 0, 1); C = own * old + (1 - own) * C; off = cKDTree(v[t].mean(1)).query(V[few])[0]; print('new skin from the old fronts, m: half', np.percentile(off, [50, 90, 99]).round(2)); write(OUT, name, v, Nv, C, t, own, .12)
+    d, i = tree.query(v, k=6); own = np.clip(1.3 - d[:, 0] / .6, 0, 1)[:, None]; paint = PW.stone_paint(PW.to_picture(v).astype(float), t, 19, 1.3)[0]; paint = paint / paint.mean(0) * ROCK; paint += CALM * (ROCK - paint); shut = [map_coordinates(gaussian_filter((F > 0).astype('f4'), a / FINE), ((v + Nv * .6 * a - lo) / FINE).T, order=1, mode='nearest') for a in (.18, .5)]; shut = np.clip(1 - 1.5 * (.5 * shut[0] + .5 * shut[1] - .275), .22, 1.18)[:, None]; C = np.c_[paint * (.45 + .55 * shut), np.clip(bare_sky(v, Nv)[:, None] * shut, .2 + .22 * np.clip(-Nv[:, 2:], 0, 1), 1)]; old = K[i].mean(1); print('too dark in the old fronts', int(((old[:, 3] < .5 * C[:, 3]) & (own[:, 0] > .3)).sum())); own = own * np.clip(old[:, 3:] / (.5 * C[:, 3:]) * 2 - 1, 0, 1); C = own * old + (1 - own) * C; q = fresh(v)[:, None]; C[:, :3] += q * (FRESH * (.55 + .45 * shut) * (C[:, :3].mean(1, keepdims=True) / C[:, :3].mean()).clip(.9, 1.1) - C[:, :3]); C = np.c_[C, q]; off = cKDTree(v[t].mean(1)).query(V[few])[0]; print('new skin from the old fronts, m: half', np.percentile(off, [50, 90, 99]).round(2)); write(OUT, name, v, Nv, C, t, own * (1 - q), .12)
 
 def fallen(F, lo, neck=.6, hold=.45, most=10., times=3):
     """A stone on a neck too thin for it has fallen (Gary, 28 Dec: "are these floating rocks?"; in the haze the neck behind it was not seen). A stone is a thick core with the rock nearest to it; it goes, cut across the neck, if it is under `most` m3
@@ -153,6 +158,34 @@ def fallen(F, lo, neck=.6, hold=.45, most=10., times=3):
         p = np.argwhere(m); foot, tall = p[:, 2].min(), np.ptp(p[:, 2]) + 1; ground = (sand()(p[:, :2].mean(0)[None] * h + lo[:2])[0] - lo[2]) / h - .33 * tall; low = max(int(round(foot - ground)), 0); down = next((d for d in range(tall, low) if S[p[:, 0], p[:, 1], np.maximum(p[:, 2] - d, 0)].mean() > .2), low)      # (a ledge below stops it)
         q = p - [0, 0, down]; q = q[q[:, 2] >= 0]; b = np.zeros_like(m); b[tuple(q.T)] = 1; lies = np.maximum(lies, soft(b, .7)); print('a stone of', round(len(p) * h ** 3, 1), 'm3 fell', round(down * h, 1), 'm to', (q.mean(0) * h + lo).round(1), 'on', 'sand' if down == low else 'a ledge')
     grow = lambda e: zoom(e, np.array(F.shape) / e.shape, order=1, grid_mode=False); return np.maximum(np.minimum(F, grow(out)), grow(lies)) if gone.any() else F
+
+# The bare side's story (Gary, 28 Dec: "Kind of look too barren now. Needs some thing. Complexity. Visual cues. Stories."), on the garden's map: a corner came down. One calm pale face where it broke off, two or three large clean blocks at its foot, trailing round the corner to the
+# gap. "The old one was cleaner and have less artifacts": no slivers, no crumbs.
+SCAR = [((90.6, 28.8), (-.72, -.69), 1.9, .16, -11.2, 3.6), ((97.6, 25.2), (-.04, -1.0), 1.2, .10, -8.9, 3.4)]      # the break's two faces, each one joint of the rock, open to the side and to the top: where the old skin stood; which way it looks; m deep; how far it leans back; the bed it stands on; half as wide, m
+BLOCKS = [((91.8, 24.1), (3.5, 2.5, 1.9), 150, 24), ((89.2, 25.4), (2.1, 1.7, 1.3), 75, -31), ((95.0, 22.3), (1.7, 1.4, 1.0), 38, 27)]      # where; long, wide, high; turned; tipped
+FRESH = np.array([.47, .375, .325])      # the inside of this rock: its own hue, lighter
+
+def blunt(q, r=.10): q = np.sort(np.asarray(q), 0); a, b = q[0], q[1]; h = np.clip(.5 + .5 * (b - a) / r, 0, 1); return a * h + b * (1 - h) - r * h * (1 - h)      # inside all of these faces, m; where two meet the edge is worn by a hand's width, not a knife
+
+def onto(g): at = sand(); O = [at(np.array([[0., 0, 0], [1, 0, 0]]), k) for k in (0, 1)]; c, s = O[0][1] - O[0][0], O[1][1] - O[1][0]; return np.array([c * (g[0] - O[0][0]) + s * (g[1] - O[1][0]), -s * (g[0] - O[0][0]) + c * (g[1] - O[1][0])])      # a place on the garden's map, on the wall's own axes
+
+def blocks(): return [(np.r_[onto(g), sand()(np.r_[onto(g), 0.][None])[0] + .28 * b[2]], .6 * b[0]) for g, b, _, _ in BLOCKS]      # they lie free of the wall: as small loose parts they would be swept out
+
+def story(F, lo):
+    """-> the field with it, and which points are a fresh break: 0 old skin ... 1 broken"""
+    at = sand(); n = np.array(F.shape); back = onto; F = F.copy(); young = np.zeros(F.shape, 'f4')
+    def near(g, z, R): m = np.r_[back(g), z]; a = np.clip(((m - R - lo) / FINE).astype(int), 0, n - 1); b = np.clip(((m + R - lo) / FINE).astype(int) + 1, 1, n); x = np.stack(np.meshgrid(*[lo[k] + FINE * np.arange(a[k], b[k]) for k in range(3)], indexing='ij'), -1).reshape(-1, 3); return tuple(slice(i, j) for i, j in zip(a, b)), np.c_[at(x, 0), at(x, 1), x[:, 2]]
+    wavy = lambda g, w, k: np.array([vnoise(a / w, b / w, d / w, k) for a, b, d in g], 'f4')
+    for g0, look, deep, lean, low, half in SCAR:
+        look = np.array(look) / np.hypot(*look); w, g = near(g0, low + 3., 7.); e = g[:, :2] - g0; out, along, z = e @ look, e @ [-look[1], look[0]], g[:, 2]
+        up = z - low; step = .5 * np.clip((along - .55 * up + .9) / .2, 0, 1); q = blunt([out + deep - step - lean * up, up + .16 * along - .08 * out, half + .30 * up - along, half - .42 * up + along], .14) + .05 * wavy(g, 1.1, 71); young[w] = np.maximum(young[w], np.clip(1.5 - np.abs(q) / .2, 0, 1).reshape(young[w].shape) * (F[w] > -.2)); F[w] = np.minimum(F[w].ravel(), -q).reshape(F[w].shape)      # its two sides lean the same way, as this rock's joints do, and one more joint steps the face (upright sides and one flat face made a garage door of it); it stands on a bed and is open above: a roof over it made a window of it
+    for k, (g0, size, turn, tip) in enumerate(BLOCKS):
+        size = np.array(size); z = at(np.r_[back(g0), 0.][None])[0] + .28 * size[2]; w, g = near(g0, z, .9 * size[0]); a, b = np.radians(turn), np.radians(tip); e = g - np.r_[g0, z]; u = np.c_[np.cos(a) * e[:, 0] + np.sin(a) * e[:, 1], -np.sin(a) * e[:, 0] + np.cos(a) * e[:, 1], e[:, 2]]; u = np.c_[np.cos(b) * u[:, 0] + np.sin(b) * u[:, 2], u[:, 1], -np.sin(b) * u[:, 0] + np.cos(b) * u[:, 2]]; rng = np.random.default_rng(410 + k); f = []
+        for j in range(3):
+            for sign in (1, -1): m = np.eye(3)[j] * sign + rng.normal(size=3) * .17; m /= np.linalg.norm(m); f.append(size[j] / 2 - u @ m)      # six faces, none square to another
+        for _ in range(3): m = rng.normal(size=3); m[2] = abs(m[2]); m /= np.linalg.norm(m); f.append((np.abs(m) * size).sum() / 2 * rng.uniform(.52, .68) - u @ m)      # three corners broken off flat
+        q = blunt(f) + .04 * wavy(g, .9, 80 + k); own = (np.argmin(f, 0) == 2 * (k % 2) + 1) & (np.abs(q) < .3); young[w] = np.maximum(young[w], own.reshape(young[w].shape)); F[w] = np.maximum(F[w], q.reshape(F[w].shape))      # the side it broke along is fresh, the rest is old skin
+    young = gaussian_filter(young, .8); return F, lambda v: np.clip(map_coordinates(young, ((v - lo) / FINE).T, order=1, mode='nearest') * 1.2 - .1, 0, 1)
 
 def grown(RAW, OUT, name, wall, cap=''):
     P, lo, hi, h, seed, _, _, keep = PW.WALLS[wall]; P = [[*p[:2], max(p[2], lo[1] + 1.5 * (p[0] == 1 and p[8] > 5)), *p[3:]] for p in P]      # (their long spine ran on past the box: now it begins in it)

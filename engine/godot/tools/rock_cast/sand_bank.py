@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.8.8 (rock cast, 28 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.8.9 (rock cast, 28 Dec 2026): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -11,6 +11,8 @@ Rock that meets the sand along a clean line looks set down on it, however deep i
 
   With corals (--corals) four rules of the calm garden's own round hold too (0.2.4, joined 27 Dec): rock that stands less than 20 cm over the ground goes under (THIN), but for forty centimetres round a coral, whose rock has to show; a tip of rock smaller than a hand is covered; no front is steeper than sand can lie (LIE); rock level with the sand, which comes through it in flakes, goes under (FLAKE; since 0.8.1 beside every island rock too, for whole slivers: SLIVER). An island rock is laid there with the same small cells as a ledge: it is a low bed under corals, not a cliff.
   One rock of a finished garden changed (--keep): only the drifts of the stones that stand with the changed ones are laid anew; every other drift stays as it is, to the last corner.
+
+  A wall of the Canyons (--wall <folder of its raw parts>, 0.8.9) gets its drift as well; laid.json may then name no stone.
 
 usage: sand_bank.py <laid.json: {"stones": [{"piece", "at"}], "clear": [[x, y, r], ...] no drift within r of these (a root's foot, a den), "dunes": [[x, y, r, high], ...] sand that must lie here, "over": [x0, y0, x1, y1] the ground it is worked out on, as the last run printed it: give it when a stone changes, so that every drift away from that stone stays as it was (without it the grid shifts with the stones, and 23 fallen stones thirty metres off lay under new sand)}> <level folder> <pieces folder> <out.glb> [--corals: the laid file is a scene with its "reef"] [--only v8_head_cast,v8_head_ledge] [--keep old_bank.glb --was old_scene.json] [--beside old_bank.glb: the laid file holds new stones only, and the old drift stays to the millimetre under and beside theirs (corals stand on the rock's foot there); --was names the old stones, for the count of open edges] [--also plan.json: "clear" and "dunes" from there, for a scene file that a tool writes whole]
 A level whose ground is only its grid (the Coral Trees) needs nothing more: the drift lies on the grid. Put the file last in the level's ground "drawn", or in the part's own "ground" (blockout_level.gd "beside"). It is lit, drawn and solid as the rest of the sand.
@@ -200,9 +202,18 @@ def open_ends(P, F, ground, rocks=(), C=0.06, most=0.01):
     return q
 
 
+def standing(raw):
+    """A wall of tools/blockout/wall_solid.py as a shell on the garden's map: its solid parts, joined. It is no stone of the cast and has no .sdf, so of a drift's edge under it nothing is known: "edges cut off" counts those too."""
+    sys.path.insert(0, os.path.join(HERE, '..', 'blockout')); import glob, re, first_cave_light as FC, wall_solid as WS
+    at = WS.sand(); V, F, n = [], [], 0
+    for f in sorted(q for q in glob.glob(os.path.join(raw, '*.raw')) if re.search(r'solid_\d+\.raw$', q)): v, _, _, t = FC.read(f); V.append(np.c_[at(v, 0), at(v, 1), v[:, 2]]); F.append(t + n); n += len(v)
+    V, F = np.concatenate(V).astype(float), np.concatenate(F).astype(np.int64); return V[::7], V, F
+
+
 def main():
-    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('laid', 'level', 'pieces', 'out')]; ap.add_argument('--corals', action='store_true'); [ap.add_argument(x) for x in ('--keep', '--was', '--also', '--beside')]; ap.add_argument('--apart', action='store_true'); ap.add_argument('--only', default='v8_head_cast,v8_head_ledge,v8_head_ridge'); a = ap.parse_args(); res = os.path.join(HERE, '..', '..')
+    ap = argparse.ArgumentParser(); [ap.add_argument(x) for x in ('laid', 'level', 'pieces', 'out')]; ap.add_argument('--corals', action='store_true'); [ap.add_argument(x) for x in ('--keep', '--was', '--also', '--beside', '--wall')]; ap.add_argument('--apart', action='store_true'); ap.add_argument('--only', default='v8_head_cast,v8_head_ledge,v8_head_ridge'); a = ap.parse_args(); res = os.path.join(HERE, '..', '..')
     mine = lambda path: [s for s in json.load(open(path))['stones'] if s['piece'].startswith(tuple(a.only.split(',')))]; S = mine(a.laid); cast = Cast(a.pieces)
+    if a.wall: cast.m['wall'] = standing(a.wall); S = [{'piece': 'wall', 'at': [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]}] + S
     names = json.load(open(os.path.join(a.level, 'profile.json')))['ground'].get('drawn', [])[:2]
     if names:
         g = [drawn(p.replace('res:/', res)) for p in names]; ground, tree, fine = seen_ground(*g)
@@ -221,7 +232,7 @@ def main():
     rise(tops, Sand(a.level), os.path.splitext(a.out)[0] + '.sand', beside=a.beside and os.path.splitext(a.beside)[0] + '.sand'); old = whole(a.beside) if a.beside else old; n = np.cumsum([0] + [len(b[0]) for b in out]); V, N, col, dark = (np.concatenate([b[k] for b in out]) for k in range(4)); F = np.concatenate([b[4] + o for b, o in zip(out, n)]); y = lambda P: np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
     new = {'POSITION': y(V), 'NORMAL': y(N), 'COLOR_0': col, 'TEXCOORD_0': V[:, :2], 'TEXCOORD_1': np.c_[dark, np.where(fine(V), 2.0, dark)], 'F': F}
     if old and not a.apart: new = {n: np.concatenate([old[n], v + (len(old['POSITION']) if n == 'F' else 0)]) for n, v in new.items()}
-    write_glb(a.out, [{'name': 'sand_bank'} | new]); print('%s: %d banks for %d stones, %d triangles' % (a.out, len(out), len(S), len(new['F']))); bad = open_ends(new['POSITION'][:, [0, 2, 1]] * [1, -1, 1], new['F'], ground, [(f, m[:, :3], m[:, 3]) for s in S + (mine(a.was) if a.beside and a.was else []) for f in [field.get(s['piece']) or Rock(os.path.join(a.pieces, s['piece'] + '.sdf'), 2.0)] if s['piece'] in field or a.beside for m in [np.array(s['at'], float).reshape(3, 4)]]); print('edges cut off in the open: %d corners%s' % (len(bad), '' if not len(bad) else ', the first at ' + str(bad[0].round(2))))
+    write_glb(a.out, [{'name': 'sand_bank'} | new]); print('%s: %d banks for %d stones, %d triangles' % (a.out, len(out), len(S), len(new['F']))); bad = open_ends(new['POSITION'][:, [0, 2, 1]] * [1, -1, 1], new['F'], ground, [(f, m[:, :3], m[:, 3]) for s in S + (mine(a.was) if a.beside and a.was else []) for f in [field.get(s['piece']) or (os.path.exists(os.path.join(a.pieces, s['piece'] + '.sdf')) and Rock(os.path.join(a.pieces, s['piece'] + '.sdf'), 2.0))] if f for m in [np.array(s['at'], float).reshape(3, 4)]]); print('edges cut off in the open: %d corners%s' % (len(bad), '' if not len(bad) else ', the first at ' + str(bad[0].round(2))))
 
 
 if __name__ == '__main__': main()
