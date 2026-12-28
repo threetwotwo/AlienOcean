@@ -69,6 +69,15 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 - `antennule.smooth`, `antenna.smooth`: a thick feeler root is ONE skin over its joints (`stalk()`); pieces pushed into one another show as a row of cups from the front.
 - A glass animal wears its see-through surface at every distance: the coarser levels count both surfaces, so `rows` and `round` of the organs decide whether level 1 stays under 8800 triangles. In test_shell_animals.gd its row needs `"glass": true`.
 
+## Claws that are shields, small arms that are petals (1.0, the harlequin shrimp)
+- `great` = claws as large as the chest: `hi` / `lo` are the outline above and below the line from wrist to tip, `fields` the patches of colour as polygons read off one living claw that shows it broadside, `soft` how round their corners grow, `wander` how far their edges stray, `grow` how bold they are, `puff` how far each swells out of the plate, `bulge` and `thick` how much body the plate has.
+- The second finger (`finger`) is a piece of the plate BEYOND a dark slit, in the plate's own plane: `lo` steps back where it begins. Laid on top of the plate it looks like glass, with a gap and stripes like a banana.
+- `face` turns the shields: half to the front, half to the side. Fully to the front they are narrow clams from the side.
+- `pads` = the small arms as `cushion`s: `dome` on the outer face, `hollow` .3 = a third of it on the inner one. A cupped lobe (below 0) is an empty shell from the side, an even one an egg. Two arms with air between them, so that the mouth shows.
+- Round, separate spots of uneven size. Large ones that merge are nearer to some living animals and still read as camouflage.
+- `ground` (record) lowers the whole body onto its legs. `tail.rings`: `corner`, `point`, `step` = tail plates with edges that overlap and pointed lower flaps.
+- A picture on the grey stage shows less than half of what one sees in the lagoon: choose the last version there.
+
 ## A new species, in this order
 1. One sharp photograph from the side (a crab: from the front, and one from above). Read the outline in its pixels into a record.
 2. `--shape`, then `clay.py --over`: lay the grey body over the photograph and move the record until the outlines meet. No coat before that.
