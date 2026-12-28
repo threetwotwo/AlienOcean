@@ -1,4 +1,4 @@
-## Does a turning fish keep its length and its skull? (close fish thread, 25 Dec 2026; a sibling of fish_lids.gd: the game's own mesh and the vertex half of its shader, painted by station and
+## Does a turning fish keep its length and its skull? (close fish thread, 25 Dec 2026; the game's own mesh and the vertex half of its shader, painted by station and
 ## looked at from above, in seconds.) Each species is bent as hard as the school ever bends one, front and rear together and one ahead of the other. The middle of each slice is found on the
 ## picture; the line through them must be as long as the straight fish's, and the head's part of it must stay straight. Planted: the sideways slide it was until 25 Dec must fail both.
 ##   xvfb-run godot --path engine/godot --rendering-driver vulkan --resolution 1000x1000 --script res://tools/fish_spine_check.gd -- OUT.json [species ...]

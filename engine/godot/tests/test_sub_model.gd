@@ -3,9 +3,10 @@
 ## stands in the door's round shaft, from under the ring up into the cabin.  SM4 a seat cushion under every seat, 50 to 130 mm below her hip joints.  SM5 the solid balls hold the hull: no hull point further than 120 mm outside them, the wheels behind the sofa included.
 ## SM9 the three wheels touch the clear ball, not more than 4 mm in or off, and nothing of what turns with the hull stands in it
 ## SM10 in the steepest dive she looks over her dashboard: along the way the ship goes nothing of the cabin stands within 5 degrees (fault dash: she does not bend forward).  SM11 all that is in the ball may turn right round in the hull: nothing of it reaches further from the middle than the glass
+## SM13 by day in the shallows the lamps throw a fiftieth of what they throw at dusk, by night, in the deep or under rock (fault noon)
 ## SM6 every seat fits from her (1.45 m) to a tall man (1.87 m): the cushion 340 to 420 mm over the floor, his head 40 mm or more from the glass.  SM7 each grip of the driver is 28 to 40 mm thick (its lean adds up to 10).
 ## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (lifted in his dock: his lens 318 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
-## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
+## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
 const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd"); const Aboard := preload("res://core/m09_vessel/aboard.gd")
 var fails := 0
@@ -111,7 +112,10 @@ func _initialize() -> void:
 			if k.get_slice("/", 1) == "glass" or l.length() < 0.05: continue
 			var a_ := rad_to_deg(l.angle_to(nose)); if a_ < clear: clear = a_; what = k
 	ok(clear > 5.0 and eye.length() < VesselRig_.WINDOW - 0.15, "SM10 in the steepest dive she sees where the ship goes: nearest to that line is %s, %.0f degrees off" % [what, clear])
-	ok(far < VesselRig_.WINDOW + 0.029, "SM11 the ball can turn right round in the hull: what is in it reaches %.0f mm from its middle, the hull is open to 1233" % (far * 1000.0))
+	ok(far < VesselRig_.WINDOW + 0.010, "SM11 the ball can turn right round in the hull: what is in it reaches %.0f mm from its middle, the hull is open to 1272" % (far * 1000.0))
+	# the lamps throw what a lamp can: little beside the sun, all of it at dusk, by night, in the deep and under rock (exposures as measured on the open sand at 11, 15, 18 and 21 o'clock)
+	var by := func(ex: float, deep: float, sky := 1.0) -> float: return lerpf(1.0 if fault == "noon" else VesselRig_.LAMP_DAY, 1.0, VesselRig_.gloom(ex, deep, sky))
+	ok(maxf(by.call(0.000146, 5.0), by.call(0.000211, 8.0)) < 0.022 and minf(minf(by.call(0.0116, 5.0), by.call(13.2, 5.0)), minf(by.call(0.000146, 50.0), by.call(0.000146, 8.0, 0.1))) > 0.99, "SM13 lamps: %.0f %% of their light by day over the reef, all of it at dusk, by night, 50 m down and in a cave" % (100.0 * by.call(0.000211, 8.0)))
 	# climbing, the lens goes down behind her: the seats must not come between it and her head (nocut_camera.gd, climb_follow)
 	var c_: Dictionary = rec.camera; var follow: float = c_.climb_follow if fault != "sofa" else 0.94; var least := 1.0; var her := Vector3(seat[0], float(seat[1]) + Aboard.EYE_UP, float(seat[2]) - Aboard.EYE_FWD)
 	for deg in [0.0, 10.0, 20.0, 30.0, 35.0]:
