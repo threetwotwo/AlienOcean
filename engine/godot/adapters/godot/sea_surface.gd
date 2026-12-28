@@ -43,6 +43,8 @@ func _init() -> void:
 	mesh_instance.mesh = ring_mesh(NQ, LEVELS, D0)
 	under_mat = ShaderMaterial.new(); under_mat.shader = under_program(1)
 	under_map_mat = ShaderMaterial.new(); under_map_mat.shader = under_program(2)
+	if WARM > 0: OwnShafts.ask(true)
+	OwnShafts.join(under_mat); OwnShafts.join(under_map_mat)
 	top_mat = ShaderMaterial.new(); top_mat.shader = load("res://look/sea_top.gdshader")
 	# after the underwater view's full-screen quad (it copies the opaque screen back when the eye is above the water).
 	# The underside too (0.2.0): it reads the scene behind it (a body above the water, seen through Snell's window), so it
@@ -106,7 +108,10 @@ func _pick_sides() -> void:
 		if dy > clear: want = 1
 		elif dy < -clear: want = -1
 	if mesh_instance.visible == out: mesh_instance.visible = not out
-	if _drawn < WARM: _drawn += 1; if _drawn < WARM: return
+	if _drawn < 2 * WARM:      # first both with the shafts summed from another eye (OwnShafts), then both as the game wears them
+		_drawn += 1
+		if _drawn == WARM: OwnShafts.ask(false)
+		if _drawn < 2 * WARM: return
 	var under := under_mat if mirror != null and SeaMirror.shown else under_map_mat
 	if want == _side and under == _under: return
 	_side = want; _under = under

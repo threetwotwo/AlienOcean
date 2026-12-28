@@ -99,6 +99,7 @@ func _run() -> void:
 		var stones := place.get_children().filter(func(q): return q is MeshInstance3D and not String(q.name).begins_with("Sand") and q.get_class() == "MeshInstance3D"); var sand := place.get_children().filter(func(q): return String(q.name).begins_with("Sand"))
 		for p in [["stones", stones], ["sand", sand]]: if not p[1].is_empty(): ask[p[0]] = [_show.bind(p[1], false), _show.bind(p[1], true)]
 	if place and place.bodies: ask["polyps"] = [func(): PolypField.on = false, func(): PolypField.on = true]      # (its own _process sets `visible` anew each frame)
+	if place: ask["corals' short program far off"] = [_far_corals.bind(place.cell, false), _far_corals.bind(place.cell, true)]      # "without" = one program for all, as before 28 Dec: saves less than nothing
 	if place: for n: String in PROGRAMS: ask["coral " + n] = [_program.bind(n), _program.bind("")]
 	if place: for n: String in SAND_PROGRAMS: ask["sand " + n] = [_sand.bind(place, n), _sand.bind(place, "")]
 	var places := root.find_children("*", "Node3D", true, false).filter(func(q): return q is ScenePlace)
@@ -256,6 +257,7 @@ const PROGRAMS := {
 }
 var _wore := {}      # material -> its own program
 var _cut := {}       # its program and the part's name -> the program without it
+func _far_corals(cell: ReefCell, on: bool) -> void: ReefCell.far_program = on; cell._wear_far(true)
 func _program(n: String) -> void:
 	for m_: ShaderMaterial in ReefCell._mats:
 		if m_.shader == null or not "coral_life" in m_.shader.code: continue      # (the shadows' own)
