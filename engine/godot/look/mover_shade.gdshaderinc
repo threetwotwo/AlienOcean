@@ -33,19 +33,20 @@ float mover_shade(vec3 wpos, float time_s) {
 	if (fade <= 0.0) return 1.0;
 	float dr = dot(wpos - water_shade_o.xyz, water_shade_t.xyz) - 40.0;   // as the map stores it (mover_shade.gd BACK_M)
 	float tm = water_shade_a.w;
-	float bias = 0.03 + 1.5 * tm;
-	float rot = 6.2832 * fract(sin(dot(floor(wpos * 97.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453 + time_s * 9.7);   // TAA averages the turn
-	// blocker search: over the wide lobe's disc for a caster 3 m up
+	float bias = 0.012;      // only a caster's own slack: what throws a shadow never reads this map, so nothing can shade itself. (It was 3 cm and a texel and a half: a small fish on the sand threw none)
+	float rot = 6.2832 * fract(sin(dot(mod(floor(wpos * 800.0), 289.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453 + time_s * 9.7);   // TAA averages the turn (a turn for every millimetre: one a centimetre stood on the sand as tiles beside a small fish)
+	// blocker search: over the wide lobe's disc for a caster 3 m up, thickest in the middle: a small fish near the ground covers only a few centimetres of it, and evenly spread
+	// (one of ten within 8 cm) the search never met it
 	float rs = max(3.0 * water_shade_a.y, 2.0 * tm);
 	float sb = 0.0, nb = 0.0;
 	for (int i = 0; i < 10; i++) {
-		vec2 q = textureLod(water_shade_tex, uv + ms_vogel(i, 10, rot) * rs * water_shade_a.z, 0.0).rg;
+		vec2 v = ms_vogel(i, 10, rot); vec2 q = textureLod(water_shade_tex, uv + v * length(v) * rs * water_shade_a.z, 0.0).rg;
 		if (q.g > 0.5 && dr - q.r > bias) { sb += q.r; nb += 1.0; }
 	}
 	if (nb < 0.5) return 1.0;
 	float h = max(dr - sb / nb, 0.0);
-	float fn = ms_pcf(uv, dr, max(h * water_shade_a.x, 0.7 * tm), rot + 1.3, bias);
-	float fw = ms_pcf(uv, dr, max(h * water_shade_a.y, 0.7 * tm), rot + 2.6, bias);
+	float fn = ms_pcf(uv, dr, max(h * water_shade_a.x, 1.1 * tm), rot + 1.3, bias);
+	float fw = ms_pcf(uv, dr, max(h * water_shade_a.y, 1.1 * tm), rot + 2.6, bias);
 	float s = water_shade_t.w;
 	return 1.0 - fade * ((1.0 - s) * fn + s * fw);
 }

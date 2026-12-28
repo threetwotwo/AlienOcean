@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, feeding thread and light thread): no white squares in the shade under her hand, small fish throw a shadow
+- Gary, 28 Dec: "I'm seeing squares artifacts in the film where the hand is". What you will see: a hand, a small fish or a shrimp a few centimetres over the sand has one soft, dark shade under it; before, a hand's was full of white squares and a small fish had none.
+- Root (`look/mover_shade.gdshaderinc`, found by the feeding thread): the search for what stands in the sun turned its ten looks once per centimetre of ground, so whole centimetres missed the hand together; it spread them evenly over 37 cm, and a margin of 7.5 cm skipped all that is close to the ground. Now a turn per millimetre, looks thickest in the middle, margin 1.2 cm. Still ten looks: no more work a pixel.
 ## 0.6.0-dev (28 Dec 2026, fish maker thread): triggerfish and Moorish idol with new eyes and tails
 - What you will see: see the root CHANGELOG.md. Packs rhinecanthus_aculeatus_nemo r3_dec28, zanclus_cornutus_nemo r2_dec28; no fish code in the engine changed. `look/ship_ball.gdshader` reads the projection's height with abs() (check S32 was red in main): four soft samples of the glass lie the other way up, nothing else.
 
