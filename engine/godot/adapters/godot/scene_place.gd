@@ -84,11 +84,6 @@ func _ground(files: Array, stamp_: Dictionary) -> void:
 			_solid(mi, q[0].create_trimesh_shape()); SandTiles.give(mi)
 		i += 1
 
-static func _skin(mesh: Mesh) -> float:
-	var f := mesh.get_faces(); var a := 0.0
-	for i in range(0, f.size(), 3): a += (f[i + 1] - f[i]).cross(f[i + 2] - f[i]).length()
-	return a * 0.5
-
 func _solid(mi: MeshInstance3D, sh: Shape3D) -> void:
 	var b := StaticBody3D.new(); b.name = String(mi.name) + "_solid"; b.collision_layer = 1; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs)
 	mi.set_meta("substrate", "soft"); b.set_meta("substrate", "soft"); mi.add_child(b); stats.solids += 1      # some plants of the picture stand in the stones' sand pockets
@@ -232,7 +227,7 @@ func _reef(list: Array) -> void:
 		var wide_box := box.grow(box.get_longest_axis_size() * BENDS)
 		var first := no; var ids := PackedInt32Array()
 		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1; for e in 8: cell.corners.append(t * wide_box.get_endpoint(e) if r.solid else Vector3.ZERO)
-		var start := PackedFloat32Array([0.0]); var wide: float = maxf(base.get_aabb().get_longest_axis_size(), sqrt(_skin(base) / SKIN)) * levels[0][1].basis.x.length()
+		var start := PackedFloat32Array([0.0]); var wide: float = maxf(base.get_aabb().get_longest_axis_size(), sqrt(ShadowCopy.skin(base) / SKIN)) * levels[0][1].basis.x.length()
 		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS * float(r.get("fine", 1.0)) / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0)) * (NEAR_FAR if l == 1 and low < 0 else 1.0)))
 		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l + low] = levels[l][0]
 		var tones: Array[Vector2] = []; var stand: Array[Transform3D] = []; var tint: Array[Color] = []
