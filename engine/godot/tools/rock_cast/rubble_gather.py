@@ -20,7 +20,8 @@ from isle_build import Rock
 from rock_fall import Drifted
 from rock_way import Sand, read_glb
 HEAP, LEAST, MOST, FOOT, CLEAR = 1.6, 1.1, 2.1, 0.30, 1.0      # m: stones nearer than this are one heap; a heap's block, long; so near the big rock a stone lies at its foot and stays; from a stone's edge to the middle of a way
-SHARE, SUNK = (1.0, 0.6, 0.42), (0.30, 0.40)
+SHARE, SUNK, GATHER = (1.0, 0.6, 0.42), (0.36, 0.42), 0.55      # ...; how many of the small ones lie against a block
+CHUNKS = 'v8_head_cast_one', 'v8_head_cast_two'      # what a block is made of: a slab grown to two metres is a torn crust
 
 
 def main():
@@ -45,19 +46,25 @@ def main():
             want = max(big * SHARE[len(lies)], s['size']); best = None
             for t in range(160):      # of the places with room the one nearest to the rock and to where it lay: pushed aside at random a block stood out in the open sand
                 p = s['xy'] + rng.normal(size=2) * 0.02 * t; w = want * (1 - 0.002 * t)
-                if free(p, w) and shown(p, w) and (f := far(*p)) > 0.12 * w and all(np.linalg.norm(p - o) > 0.42 * (w + v) for o, v in lies): c = f + 0.4 * np.linalg.norm(p - s['xy']) - 0.8 * w + (0.5 * np.linalg.norm(p - lies[0][0]) if lies else 0); best = (c, p, w) if best is None or c < best[0] else best
+                if free(p, w) and shown(p, w) and (f := far(*p)) > 0.12 * w and all(np.linalg.norm(p - o) > 0.42 * (w + v) for o, v in lies): c = 0.35 * f + 1.0 * np.linalg.norm(p - s['xy']) - 0.8 * w + (0.5 * np.linalg.norm(p - lies[0][0]) if lies else 0); best = (c, p, w) if best is None or c < best[0] else best
             p, w = best[1:] if best else (s['xy'], s['size']); s['xy'], s['to'] = p, w; lies.append((p, w))
         near = [far(*s['xy']) for s in q]; mid = np.mean([p for p, _ in lies], 0) if lies else q[0]['xy']; g = np.array([far(mid[0] + 0.3, mid[1]) - far(mid[0] - 0.3, mid[1]), far(mid[0], mid[1] + 0.3) - far(mid[0], mid[1] - 0.3)]); home = np.arctan2(-g[1], -g[0]); taken = list(lies)
         for s, f in zip(q[n:], near[n:]):      # crumbs
             s['to'] = s['size']
-            if lies and f > FOOT:
+            if lies and f > FOOT and rng.random() > GATHER:      # the trail of the fall, from the rock to its block: it stays, drawn together by a quarter. With every crumb against a block a fresh viewer saw no fall any more, but a smudge
+                p = s['xy'] + 0.25 * (lies[0][0] - s['xy'])
+                if free(p, s['size']) and all(np.linalg.norm(p - c) > 0.36 * (s['size'] + u) for c, u in taken): s['xy'] = p
+            elif lies and f > FOOT:
                 for t in range(80):
                     w = np.array([v for _, v in lies]); o, v = lies[rng.choice(len(lies), p=w / w.sum())]; turn = home + rng.normal(0, 0.75 + 0.01 * t); p = o + (0.36 * v + 0.4 * s['size'] + abs(rng.normal(0, 0.10 + 0.004 * t))) * np.array([np.cos(turn), np.sin(turn)])
                     if free(p, s['size']) and far(*p) > 0 and all(np.linalg.norm(p - c) > 0.36 * (s['size'] + u) for c, u in taken): s['xy'] = p; break
             taken.append((s['xy'], s['size']))
         told.append((len(q), big))
         for i, s in enumerate(q):
-            k = s['to'] / s['size']; A = s['M'][:, :3] * k; v = body[s['row']['piece']] @ A.T; lo, hi = v.min(0), v.max(0); x, y = s['xy']; T = np.r_[[x, y] - (lo + hi)[:2] / 2, sand(x, y) - lo[2] - SUNK[i >= n] * (hi - lo)[2]]; r = s['row']; block = i < n
+            r = s['row']; k = s['to'] / s['size']; A = s['M'][:, :3] * k
+            if i < n:
+                r = {**r, 'piece': CHUNKS[i % 2]}; v = body.setdefault(r['piece'], read_glb(os.path.join(a.pieces, r['piece'] + '.glb'))[0].astype(float)[::5]); t, u, w = rng.uniform(0, 6.28), *rng.normal(0, 0.22, 2); c_, s_ = np.cos(t), np.sin(t); A = np.array([[1, 0, u], [0, 1, w], [-u, -w, 1]]) / np.sqrt(1 + u * u + w * w) @ np.array([[c_, -s_, 0], [s_, c_, 0], [0, 0, 1]]); A = np.linalg.qr(A)[0] * np.sign(np.diag(np.linalg.qr(A)[1])); A = A * s['to'] / np.ptp((v @ A.T)[:, :2], axis=0).max()
+            v = body[r['piece']] @ A.T; lo, hi = v.min(0), v.max(0); x, y = s['xy']; T = np.r_[[x, y] - (lo + hi)[:2] / 2, sand(x, y) - lo[2] - SUNK[i >= n] * (hi - lo)[2]]; block = i < n
             out.setdefault((r['piece'], r['coat'], str(r.get('fresh')), block), {**{a_: b for a_, b in r.items() if a_ != 'at'}, **({'true_to': 0.008} if block else {}), 'at': []})['at'].append([round(float(u), 5) for u in np.c_[A, T].ravel()])
     for r in left: out.setdefault((r['piece'], r['coat'], str(r.get('fresh')), False), {**r, 'at': []})['at'] += r['at']
     d['rubble'] = list(out.values()); json.dump(d, open(a.out, 'w')); print('%d stones as before, in %d heaps; blocks up to %.1f m; the largest heaps: %s' % (sum(len(r['at']) for r in d['rubble']), len(told), max(b for _, b in told), sorted(told, reverse=True)[:6]))
