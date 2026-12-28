@@ -51,7 +51,7 @@ static func load_record(path: String) -> Dictionary:
 	var rec: Dictionary = JSON.parse_string(f.get_as_text())
 	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
 		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); _leave_out(rec); _leave_out(more); rec.erase("more"); b.merge(rec, true)
-		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not (q.get("species") if q is Dictionary else [q[2][0], q[2][1]]) in rec.less[k])
+		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not _less(q, rec.less[k]))
 		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
 		for q: String in Array(rec.get("beside", [])) + Array(more.get("beside", [])): _beside(b, String(b["_dir"]).path_join(q))      # (paths count from the base's folder, as all its files do)
 		return b
@@ -64,6 +64,14 @@ static func _leave_out(rec: Dictionary) -> void:
 	var off := OS.get_environment("AO_PARTS_OFF").split(",", false); for k: String in ["ledges", "forest"]: if k in off: rec.erase(k)
 	if off.is_empty() or not rec.has("beside"): return
 	rec["beside"] = Array(rec.beside).filter(func(q: String) -> bool: return not q.get_file().get_basename() in off)
+
+## Is this thing of the base's among those the level leaves out ("less": {list: [...]})? A species' name leaves out all of its groups; {"species": s, "near": [x, y], "m": 12} only the one whose first animal is that near (28 Dec 2026).
+static func _less(q, out: Array) -> bool:
+	if not q is Dictionary: return [q[2][0], q[2][1]] in out
+	for o in out:
+		if o is String and o == q.get("species"): return true
+		if o is Dictionary and o.species == q.get("species") and q.has("at") and Vector2(q.at[0][0], q.at[0][1]).distance_to(Vector2(o.near[0], o.near[1])) < float(o.m): return true
+	return false
 
 ## A part of the place that is built and changed on its own (its file: "scene-place/1") says itself which ways lead through it and where the sun must stand on it; so the record that names it stays one line longer.
 static func _beside(rec: Dictionary, file: String) -> void:

@@ -1,14 +1,14 @@
 ## Blockout hang 0.1.0 (ecosystem thread, 28 Dec 2026): a cloud of small fish that hangs under a roof (core/m35_lives/hang.gd), with the game's own fish (told_sim.gd). A GameRoot plug, and a thing she can film.
-## Record "hang": [{seed, body: a school species (core/m31_school/school_species.json), label, long: m from nose to tail, at: [x, y, z] the middle, wide: [x, y, z] half widths, m, looks: degrees from east against the clock, mixed: how unlike in size they are (.3 = 30 % from the least to the longest), params}]
+## Record "hang": [{seed, species: its name in her book (default: body), body: a school species (core/m31_school/school_species.json), label, long: m from nose to tail, at: [x, y, z] the middle, wide: [x, y, z] half widths, m, looks: degrees from east against the clock, mixed: how unlike in size they are (.3 = 30 % from the least to the longest), params}]
 extends Node3D
 
 const Hang := preload("res://core/m35_lives/hang.gd")
 const Told := preload("res://blockout/told_sim.gd")
 const SEEN := 45.0                       # m from its edge: farther off a cloud of finger-long fish is not drawn at all
-var mind = Hang.new(); var rec := {}; var school: FishSchool; var awake := true; var tick_ms := 0.0; var ticks := 0
+var mind = Hang.new(); var sim = mind; var species := ""; var rec := {}; var school: FishSchool; var awake := true; var tick_ms := 0.0; var ticks := 0
 
 func setup(rec_: Dictionary, surface_y: float) -> void:
-	rec = rec_; var a: Array = rec.at; var w: Array = rec.wide; var f := deg_to_rad(float(rec.get("looks", 0.0)))
+	rec = rec_; species = rec.get("species", rec.body); var a: Array = rec.at; var w: Array = rec.wide; var f := deg_to_rad(float(rec.get("looks", 0.0)))
 	mind.setup(Vector3(float(a[0]), float(a[2]) + surface_y, -float(a[1])), Vector3(float(w[0]), float(w[2]), float(w[1])), Vector3(cos(f), 0, -sin(f)), int(rec.get("seed", 1)), rec.get("params", {}))
 func _ready() -> void:
 	name = "Hang_" + String(rec.body); add_to_group("observe_subjects"); school = Told.school(String(rec.body), mind.n, int(rec.get("seed", 1)), mind.mid); add_child(school)
@@ -25,4 +25,4 @@ func _process(d: float) -> void: if awake and school.sim != null and not school.
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if eye.distance_to(mind.mid) > maxf(mind.wide.x, mind.wide.z) + 20.0: return {}
 	var f: Dictionary = mind.focus(eye, fwd); if f.is_empty(): return {}
-	f.merge({"id": name, "species": rec.body, "name": rec.get("label", "Glassy sweepers")}); return f
+	f.merge({"id": name, "species": species, "name": rec.get("label", "Glassy sweepers")}); return f
