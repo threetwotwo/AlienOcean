@@ -1290,7 +1290,7 @@ def _run_on(rec):
     out = []
     for L in rec['paint'].get('grown') or []:
         PB = L.get('prepattern') or {}
-        if not (PB.get('outlines') and L.get('run_on')): continue
+        if not (PB.get('outlines') and L.get('run_on')) or PB.get('above'): continue
         rgb = lab_to_lin(L['lab']) if L.get('lab') else cells_rgb(L['cells']); dark = cells_rgb(L['ring_cells']) if L.get('ring_cells') else rgb
         top = lab_to_lin(L['heart']['lab']) if (L.get('heart') or {}).get('down') else rgb      # (a bar that melts from one colour into another down the flank runs on over the back fin in its upper one)
         # places: the same outlines where a reader saw them, [[x, y], ...] in SL. Over a fin they are taken as they are: told in half depths of the body, a line in the lower fin near the tail's root, where the

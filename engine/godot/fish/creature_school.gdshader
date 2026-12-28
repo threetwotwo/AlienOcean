@@ -387,6 +387,7 @@ uniform vec3 eye_window = vec3(0.45, 0.70, 0.24);      // DEFAULT, ESTIMATE from
 uniform vec4 eye_foil = vec4(0.0);
 uniform float eye_foil_in = 0.6;        // where the sheet begins: the pupil's edge (share of the iris)
 uniform vec4 eye_hole = vec4(1.0, 0.0, 0.0, 2.0);      // the pupil's own outline: how much longer than tall, how its long way rises toward the snout (radians), how much narrower its front end is, and 2 = an oval, higher = a bar with blunt ends; maker eye_look/outline.py. 1, 0, 0, 2 = a circle
+uniform vec2 eye_flat = vec2(0.0, 1.0);        // a straight upper edge on that outline (a boxfish's, a cowfish's: the iris hangs into the pupil from above): 1 / the height of its line, and what brings the area back; 0, 1 = none
 uniform float eye_lip = 0.0;            // where clear skin runs over the eye's edge it shows as a soft pale line, strongest behind and above (record paint.eye.look.lip; Gary's moray close-ups, 28 Dec)
 uniform vec2 eye_point = vec2(0.0);     // the pupil's small point toward the snout: how much further out it lies there (share), where (radians over the snout); maker eye_look/maps.py pointed
 const float FOIL_CUP = 0.42;            // DEFAULT: how far the sheet leans toward the pupil at the iris's edge (slope): the light overhead is met under the pupil, as on the photos
@@ -464,9 +465,10 @@ float eye_cap(float e, float rise) { float h = max(rise, 1e-3), rs = (1.0 + h * 
 float eye_edge(float a) {
 	float k = sqrt(eye_hole.x), c = cos(a - eye_hole.y) / k, q = sin(a - eye_hole.y) * k, b = pow(pow(abs(c), eye_hole.w) + pow(abs(q), eye_hole.w), 2.0 / eye_hole.w), m = eye_hole.z * c * q * q, r = inversesqrt(b);
 	for (int i = 0; i < 2; i++) r -= (b * r * r + m * r * r * r - 1.0) / (2.0 * b * r + 3.0 * m * r * r);
+	if (eye_flat.x > 0.0) { float u = max(sin(a - eye_hole.y), 0.0) * eye_flat.x; u *= u; r *= r; r = eye_flat.y * inversesqrt(sqrt(1.0 / (r * r) + u * u)); }      // (the fourth power = the maker's CORNER)
 	return r;
 }
-float eye_edge_far() { return sqrt(max(eye_hole.x, 1.0 / eye_hole.x)); }
+float eye_edge_far() { return eye_flat.y * sqrt(max(eye_hole.x, 1.0 / eye_hole.x)); }
 
 // The iris of an eye that turns: its pupil (radius rp) goes along whole and round, the iris is narrow on the side it turns to and wide on the other, and its rim stays in the socket. ip: a point of the iris,
 // rim at 1; back comes the point of the iris as painted that is seen there. (Until 28 Dec the pupil's own outer part was held back too: turned far, it bent.)
