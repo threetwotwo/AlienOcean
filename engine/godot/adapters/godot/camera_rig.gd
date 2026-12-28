@@ -45,6 +45,17 @@ var follow_on := OS.get_environment("AO_GIRL_WEIGHT") != "0"
 var _fo_p := Vector3.INF
 var _fo_v := Vector3.ZERO
 var _fo_room := 1.0
+## A MOMENT WORTH SEEING (28 Dec, Atlas scans a new species): from 3 m behind her a small fish is 40 dots of the picture, and hidden by her own head. While lean_at names a point the lens
+## comes to her shoulder and narrows, and the look turns gently to it. It only offers: the player's stick takes the look back at once (HANDS_OFF s), her raised camera is never touched. INF = no such moment.
+var lean_at := Vector3.INF
+const LEAN := {"dist": 0.95, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.50, "shoulder_y": 0.34, "ots_fov": 48.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
+const LEAN_HL := 0.70           # s
+const HANDS_OFF := 1.6          # s without the stick before the look turns by itself again
+const LEAN_TURN := 0.60         # rad/s at most
+var _lean = Cam.Spring1.new()
+var _lean_p := Vector3.INF
+var _hands := 0.0
+var _lean_v := Vector2.ZERO
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
 var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts; "hers" in it: the share of the view that is still hers
@@ -92,7 +103,19 @@ func integrate_look(dt: float, look: Vector2) -> void:
 	_integrate(dt, look)
 	_look_done = true
 
+func _lean_look(dt: float, look: Vector2) -> Vector2:
+	_hands = HANDS_OFF if look.length() > 0.05 else maxf(0.0, _hands - dt)
+	var want := Vector2.ZERO
+	if lean_at.is_finite() and shot != "observe" and shot != "first_person" and not last_frame.is_empty():
+		_lean_p = _lean_p.lerp(lean_at, 1.0 - exp(-2.5 * dt)) if _lean_p.is_finite() else lean_at
+		if _hands <= 0.0:
+			var d: Vector3 = _lean_p - last_frame.pos
+			want = Vector2(-wrapf(atan2(-d.x, -d.z) - yaw, -PI, PI), atan2(d.y, Vector2(d.x, d.z).length()) - pitch).limit_length(0.4) * 1.5
+	_lean_v = _lean_v.move_toward(want.limit_length(LEAN_TURN), 1.2 * dt) if _hands <= 0.0 else Vector2.ZERO
+	return look + _lean_v
+
 func _integrate(dt: float, look: Vector2) -> void:
+	look = _lean_look(dt, look)
 	yaw = wrapf(yaw - look.x * dt, -PI, PI)
 	pitch = clampf(pitch + look.y * dt, -pitch_limit, pitch_limit)
 
@@ -120,6 +143,12 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 		for k in OVER_BACK: op[k] = lerpf(float(op[k]), float(OVER_BACK[k]), over)
 		for k in OVER_PACK: op[k] = float(op[k]) + (float(OVER_PACK[k]) - float(was[k])) * up
 		last_frame["camera_profile"] = op
+	var near: float = clampf(_lean.step(1.0 if lean_at.is_finite() else 0.0, LEAN_HL, dt), 0.0, 1.0) * hers
+	if near > 1e-3:
+		var np: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); np.merge(last_frame.get("camera_profile", {}), true)
+		for k in LEAN: np[k] = lerpf(float(np[k]), float(LEAN[k]), near)
+		np.look_ahead = lerpf(float(np.look_ahead), clampf(_lean_p.distance_to(last_frame.pos), 0.9, 6.0), near); last_frame["camera_profile"] = np
+	else: _lean_p = Vector3.INF
 	if over > 1e-3 and lie_line.size() == 2: last_frame["line_at"] = lie_line[0]; last_frame["line_dir"] = lie_line[1]
 	last_frame.pos -= _follow(last_frame.pos, last_frame.vel, over * lie if tp else 0.0, dt)
 	var env := {}

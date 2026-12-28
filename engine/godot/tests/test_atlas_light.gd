@@ -1,4 +1,4 @@
-## Atlas's light (adapters/godot/atlas_light.gd): the animal's points, the lamp's pictures, and when what is lit. No game, no drawing.
+## Atlas's light (adapters/godot/atlas_light.gd): the animal's points, the way of its line, and when what is lit. No game, no drawing.
 ## Run: godot --headless --path . --script res://tests/test_atlas_light.gd      exit 0 = pass
 extends SceneTree
 const Light := preload("res://adapters/godot/atlas_light.gd")
@@ -14,16 +14,10 @@ func _initialize() -> void:
 	ok("AL1", absi(P.size() - 24000) < 60 and off < 0.02 and absf(float(front) / P.size() - 0.5) < 0.02, "%d points on the skin, at most %.3f off it, %.2f of them in the front half (%d ms, off the main thread)" % [P.size(), off, float(front) / P.size(), ms])
 	var gap := 0.0; for i in s.ends.size(): gap = maxf(gap, absf(s.ends[i].x - (0.5 - (i + 0.5) / Light.RAYS)))
 	ok("AL2", s.ends.size() == Light.RAYS and gap < 0.05, "%d rays, spread from nose to tail (at most %.3f from their place)" % [s.ends.size(), gap])
-	u = Time.get_ticks_msec(); var pics := Light.pictures(); ms = Time.get_ticks_msec() - u; var w := []
-	for f in [0, 20, 39]:
-		var best := 0
-		for x in Light.PIC: best = x if pics[f].get_pixel(x, Light.PIC / 2 + 4).v > pics[f].get_pixel(best, Light.PIC / 2 + 4).v else best
-		w.append(best / float(Light.PIC) * 2.0 - 1.0)
-	ok("AL3", absf(w[0] + Light.FILLS) < 0.06 and absf(w[1]) < 0.08 and absf(w[2] - Light.FILLS) < 0.06, "the bright line stands at %.2f, %.2f, %.2f (%d ms once, off the main thread)" % [w[0], w[1], w[2], ms])
 	var jump := 0.0; var was := Way.path(0.0); var eye := 0
 	for i in range(1, 401):
 		var q := Way.path(i / 400.0); jump = maxf(jump, Vector2(q.x - was.x, (q.y - was.y) * 0.26).length()); was = q; eye += 1 if absf(q.x - Way.EYE) < 0.03 and Way.line(i / 400.0) > 3.0 else 0
-	ok("AL7", jump < 0.03 and eye > 40 and Way.line(0.42) > 1.5, "the line never jumps (%.3f of the animal in 10 ms), climbs once, rests %.0f %% of the scan at the eye" % [jump, eye / 4.0])
+	ok("AL3", jump < 0.03 and eye > 40 and Way.line(0.42) > 1.5, "the line never jumps (%.3f of the animal in 10 ms), climbs once, rests %.0f %% of the scan at the eye" % [jump, eye / 4.0])
 	light = Light.new(); root.add_child(light); var cam := Camera3D.new(); root.add_child(cam); cam.position = Vector3(-2, 0.2, 2); var school := School.new(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, body.get_mesh_arrays()); school._mm[0].multimesh.mesh = m; light.begin(school, 0)
 func _process(_d: float) -> bool:
 	n += 1
@@ -36,6 +30,7 @@ func _process(_d: float) -> bool:
 		if light.rays.visible: seen.rays = true; far = maxf(far, light.points.global_position.distance_to(f.cast_at)); if f.cast < 0.0: wrong += "rays before he shows; "
 		if light.points.visible and f.beat < Find.SCAN: wrong += "points before the scan; "
 		if light.lamp.visible: seen.lamp = true
+		if light.lamp.light_projector != null: wrong += "the lamp has a picture (that builds every shader anew); "
 	ok("AL4", wrong == "" and seen.size() == 2, "lamp only while he scans, rays only while he shows" if wrong == "" else wrong.left(120))
 	ok("AL5", far < 0.6 and far > 0.3 and not light.rays.visible, "the fish of light swims %.2f m out, comes back, and is home in his eye at the end" % far)
 	f.scan = 0.5; f.cast = -1.0; f.beat = Find.SCAN; light.stop()

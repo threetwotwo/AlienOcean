@@ -75,10 +75,17 @@ func _process(dt: float) -> void:
 		if school != null:
 			if light == null: light = Light.new(); add_child(light)
 			light.begin(school, q[1])
+	if _game.cam != null and _game.cam.get("lean_at") != null: _game.cam.lean_at = _to_see(k)
 	if light == null or light.level <= 0.0: return
 	if k.find == null: light.stop()
 	light.step(dt, _lit, atlas.eye_drawn(), k.fish(), _game.girl.eye_point())
 	if light.level <= 0.0: _lit = null
+## what is worth seeing now: the animal with him beside it, then the fish of light (camera_rig.gd lean_at)
+func _to_see(k) -> Vector3:
+	if k.find == null or k.find.beat < k.find.TELL: return Vector3.INF
+	var show: bool = k.find.beat == k.find.SHOW and k.find.t > k.find.CAST_FROM - 0.4
+	var p: Vector3 = k.find.cast_at if show else k.fish().get("pos", Vector3.INF)
+	return p.lerp(atlas.flight.pos, 0.28) if p.is_finite() else Vector3.INF
 var _lit = null                  # the find the light belongs to
 
 ## head and long: from the scene where it says so, else guessed from the size it is filmed with
