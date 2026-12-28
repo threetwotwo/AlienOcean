@@ -12,7 +12,7 @@ const AIMED := 0.17             # rad: docked the display wakes once he truly lo
 const SWINGS := 0.6             # the same for the way back: she needs that one soon
 const STAYS := 1.2; const WAKES := 0.35      # s it stays when he has turned away; s to come up and to go
 
-var feed := {"live": false, "lit": 0.0, "looks": "ahead", "at": null, "far": -1.0, "wide": WIDE, "shut": 0.0, "eye": Transform3D.IDENTITY}
+var feed := {"live": false, "lit": 0.0, "looks": "ahead", "at": null, "far": -1.0, "wide": WIDE, "shut": 0.0, "mark_at": Vector3.ZERO, "mark_r": 0.2, "marks": 0.0, "eye": Transform3D.IDENTITY}
 const DOWN := deg_to_rad(6.0); const TILT := Vector2(-24.0, 6.0)      # with nothing to look at: a little under level, and with the way up or down as far as this (degrees)
 const REACH := 0.55; const SOFT := 0.10      # rad the lens can stand off his eye's own axis; s to go half the way
 var _yaw := 0.0; var _up := 0.0; var _fresh := true
@@ -33,7 +33,16 @@ func step(dt: float, eye: Transform3D, m, aboard: bool) -> Dictionary:
 	var on_it: bool = looks == "find" and (-feed.eye.basis.z as Vector3).angle_to(to) < AIMED; feed.far = to.length() if on_it else -1.0      # (closer, and a distance, only once it is in the picture)
 	feed.wide = lerpf(LONG if on_it else WIDE, feed.wide, exp(-0.6931 * dt / CLOSER)) if feed.lit > 0.0 else WIDE
 	feed.shut = smoothstep(30.0, 72.0, m.lids.x)
+	if on_it: feed.mark_at = at; feed.mark_r = maxf(float(m.find.get("r", 0.0)), MARKS)
+	feed.marks = move_toward(feed.marks, 1.0 if on_it else 0.0, dt / MARKS_S)
 	return feed
+
+## What he looks at, for look/atlas_sight.gdshaderinc: its middle in the picture (0 .. 1, down), its half width in picture widths, how much (0 .. 1). cam, wide: of the picture as it was drawn, so the light stays on the thing between two pictures.
+const MARKS := 0.16; const MARKS_S := 0.30      # m, half of the smallest thing he marks (a fish says no size of its own); s to light it up
+static func mark(f: Dictionary, cam: Transform3D, wide: float, shape: Vector2) -> Vector4:
+	var p: Vector3 = cam.affine_inverse() * (f.mark_at as Vector3)
+	if f.marks <= 0.0 or p.z > -0.1: return Vector4(0.5, 0.5, 0.1, 0.0)
+	var h := tan(deg_to_rad(wide) * 0.5); return Vector4(0.5 + 0.5 * p.x / (-p.z * h), 0.5 - 0.5 * p.y / (-p.z * h) * shape.x / shape.y, clampf(1.35 * f.mark_r / (-p.z * h) * 0.5, 0.05, 0.40), f.marks)
 
 func _level(dt: float, eye: Transform3D, to: Vector3, along: Vector3) -> Basis:
 	var g := -eye.basis.z.normalized(); var d := to.normalized() if to.length() > 0.05 else g
