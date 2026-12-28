@@ -23,6 +23,16 @@ def test_an_egg_is_narrow_toward_the_snout_and_a_turn_lifts_its_front():
     assert O.share(np.radians(20), (1.45, 20, 0, 2)) == pytest.approx(np.sqrt(1.45)) and O.share(np.radians(-20), (1.45, 20, 0, 2)) < 1.12
 
 
+def test_a_flat_upper_edge_is_straight_has_two_corners_and_rides_to_the_engine():
+    f = O.form(dict(long=1.25, flat=0.4), O.PUPIL, 1); r, o = O.share(TH, f), O.share(TH, f[:4]); x, y = r * np.cos(TH), r * np.sin(TH); assert abs((r ** 2).mean() - 1) < 0.002 and len(f) == 5
+    top = (np.abs(x) < 0.5) & (y > 0); assert np.ptp(y[top]) < 0.5 * np.ptp((o * np.sin(TH))[top]) and np.ptp(y[top]) < 0.05 * np.ptp(y)      # straight, and the oval's own top is not
+    assert -y.min() > 1.4 * y.max() and np.abs(r / o - O.straight(f)[1])[y < 0].max() < 1e-6      # the underside stays the oval's
+    line, even = O.engine(f)[4:]; c, s = np.cos(TH) / 1.25 ** 0.5, np.sin(TH) * 1.25 ** 0.5; e = even * ((c * c + s * s) ** 2 + (np.maximum(np.sin(TH), 0) * line) ** 4) ** -0.25; assert np.abs(e - r).max() < 1e-3      # what the shader draws
+    assert O.form(dict(long=1.25), O.PUPIL, 1) == (1.25, 0, 0, 2) and len(O.engine(O.ROUND)) == 4      # who says nothing of it keeps its four numbers
+    half, own = O.form(dict(long=1.44, flat=0.4), O.PUPIL), O.form(dict(long=1.44, flat=0.4, hand=1.0), O.PUPIL); assert half[0] == pytest.approx(1.2) and half[4] == pytest.approx(0.2) and own[0] == 1.44 and own[4] == 0.4
+    with pytest.raises(ValueError): O.form(dict(flat=0.9), O.PUPIL)
+
+
 def test_a_record_says_its_words_and_the_rest_stays_round():
     assert O.form(None, O.PUPIL) == O.PUPIL and O.form(dict(long=1.45), O.PUPIL, 1)[1:] == O.PUPIL[1:] and O.form([1, 0, 0, 2], O.PUPIL, 1)[0] == 1
     for bad in (dict(wide=2), dict(long=9), dict(egg=0.9)):
