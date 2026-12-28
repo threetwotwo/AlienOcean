@@ -1,7 +1,7 @@
 // What each picture hands over to the graphics card, counted as Godot 4.7 does it on a Mac (27 Dec 2026, speed thread). A Vulkan layer, so the cloud can see a crash that only a Mac has.
 // Godot's Metal driver collects new uniform sets in a buffer of 64 KB (8 bytes a resource, 16 for one with a sampler) and empties it when the next does not fit. It asks for the free room before it rounds its place up to 16:
 // filled to the last byte, "free" is below zero, reads as endless, and the next set goes past the end (SIGBUS in _copy_queue_copy_to_buffer). A picture's end empties the buffer for good.
-// The end of a picture is told by a set of MARK bytes that place_time.gd makes after each (AO_FRAME_MARK=1). Out: one line a picture, "OVERRUN" where the Mac would have died. See run.sh.
+// The end of a picture is told by a set of MARK bytes that place_time.gd makes after each (AO_FRAME_MARK=1). Out: one line a picture, and one with how many sets there were of each size (497x104 = 497 of 104 bytes), "OVERRUN" where the Mac would have died. See run.sh.
 #include <vulkan/vulkan.h>
 #include <vulkan/vk_layer.h>
 #include <pthread.h>
@@ -9,13 +9,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { ROOM = 1 << 16, MARK = 296 };
+enum { ROOM = 1 << 16, MARK = 296, SIZES = 512 };
 static PFN_vkGetInstanceProcAddr next_instance; static PFN_vkGetDeviceProcAddr next_device; static PFN_vkUpdateDescriptorSets next_update; static VkInstance instance;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER; static FILE *out;
-static long place, sets, bytes, ones, filled, taken, pictures;   // ones: sets of 8 bytes; taken: with every place rounded up, however often the buffer was emptied
+static long place, sets, bytes, ones, filled, taken, pictures, sized[SIZES];   // ones: sets of 8 bytes; taken: with every place rounded up, however often the buffer was emptied
 
 static void picture_done(void) {
-	fprintf(out, "picture %ld sets %ld bytes %ld taken %ld ones %ld filled %ld\n", ++pictures, sets, bytes, taken, ones, filled); fflush(out);
+	fprintf(out, "picture %ld sets %ld bytes %ld taken %ld ones %ld filled %ld\n", ++pictures, sets, bytes, taken, ones, filled);
+	fprintf(out, "sizes %ld", pictures); for (int i = 0; i < SIZES; i++) if (sized[i]) fprintf(out, " %ldx%d", sized[i], i * 8); fprintf(out, "\n"); memset(sized, 0, sizeof sized); fflush(out);
 	place = sets = bytes = ones = filled = taken = 0;
 }
 
@@ -26,7 +27,7 @@ static VKAPI_ATTR void VKAPI_CALL update(VkDevice d, uint32_t n, const VkWriteDe
 	else if (s) {
 		if (place > ROOM) { fprintf(out, "OVERRUN in picture %ld at set %ld\n", pictures + 1, sets + 1); place = 0; }
 		if (ROOM - place < s) { place = 0; filled++; }
-		place = ((place + 15) & ~15L) + s; taken = ((taken + 15) & ~15L) + s; sets++; bytes += s; ones += s == 8;
+		place = ((place + 15) & ~15L) + s; taken = ((taken + 15) & ~15L) + s; sets++; bytes += s; sized[s / 8 < SIZES ? s / 8 : SIZES - 1]++; ones += s == 8;
 	}
 	pthread_mutex_unlock(&lock); next_update(d, n, w, nc, c);
 }

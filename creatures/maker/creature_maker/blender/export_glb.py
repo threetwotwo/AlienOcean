@@ -411,7 +411,7 @@ if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_do
         return out
     RING = socket_ring()
     MAT_X['eye']['alien_ocean']['eye']['dome'] = dict(axis_gltf=[float(v) for v in np.asarray(_el['n']) * [1, 1, -1]], rise=DOME, iris_share=float((((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}).get('share', LK['eye']['iris_share'])), socket_rgb=[round(float(v), 4) for v in np.median(RING, 0)], socket_ring=RING,
-        catch=list(EYE_INFO.get('catch') or LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, foil=EYE_INFO.get('foil'), point=EYE_INFO.get('point'), hole=EYE_INFO.get('hole'), foil_in=round(float(EYE_INFO.get('pupil_out') or 0.6) * 1.03 + 0.005, 4), rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
+        catch=list(EYE_INFO.get('catch') or LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, foil=EYE_INFO.get('foil'), point=EYE_INFO.get('point'), hole=EYE_INFO.get('hole'), lip=EYE_INFO.get('lip'), foil_in=round(float(EYE_INFO.get('pupil_out') or 0.6) * 1.03 + 0.005, 4), rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
 if LK:    # the eyes too (round 2): an engine draws the style's eye (nemo: a wet cornea's catch light)
     for _mn in ('eye', 'cornea'): MAT_X[_mn]['alien_ocean']['style'] = LK['name']
 
