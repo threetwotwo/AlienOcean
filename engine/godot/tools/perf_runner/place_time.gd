@@ -1,6 +1,7 @@
-## Place time 0.4.0 (60 fps thread, 27 Dec 2026): what a frame costs in a place built from a record (KitPlay: the calm garden), as the game draws it. She is held at each view, the
+## Place time 0.5.0 (60 fps thread, 28 Dec 2026): what a frame costs in a place built from a record (KitPlay: the calm garden), as the game draws it. She is held at each view, the
 ## game stands still, vsync off; then parts are left out in turn, each between two untouched readings. Run by mac_session.sh (step garden_level) or
 ##   godot --path . --script res://tools/perf_runner/place_time.gd -- --record <profile.json> --views views.json --out DIR [--secs 4] [--questions "mirror,corals"] [--windowed] [--count] [--ride 1.5]
+## --questions programs: what the corals' and the sand's own programs cost, piece by piece: each of its parts is taken out of the text in turn (PROGRAMS, SAND_PROGRAMS below), the shapes and the view stay as they are.
 ## --only a,b: these views alone. --water net_long=0,net_soft=1: the level's water with other settings than its record's.
 ## --ride: afterwards she is carried along the record's way in at so many metres a second, with the game running: what a frame costs on the move (picks, maps, the light net), its slowest too.
 ## Started with --rendering-driver vulkan --gpu-profile it also writes what each drawing pass takes on the card (Metal gives none).
@@ -98,10 +99,15 @@ func _run() -> void:
 		var stones := place.get_children().filter(func(q): return q is MeshInstance3D and not String(q.name).begins_with("Sand") and q.get_class() == "MeshInstance3D"); var sand := place.get_children().filter(func(q): return String(q.name).begins_with("Sand"))
 		for p in [["stones", stones], ["sand", sand]]: if not p[1].is_empty(): ask[p[0]] = [_show.bind(p[1], false), _show.bind(p[1], true)]
 	if place and place.bodies: ask["polyps"] = [func(): PolypField.on = false, func(): PolypField.on = true]      # (its own _process sets `visible` anew each frame)
+	if place: for n: String in PROGRAMS: ask["coral " + n] = [_program.bind(n), _program.bind("")]
+	if place: for n: String in SAND_PROGRAMS: ask["sand " + n] = [_sand.bind(place, n), _sand.bind(place, "")]
+	var places := root.find_children("*", "Node3D", true, false).filter(func(q): return q is ScenePlace)
+	if place and place.sand_split: ask["the sand's cut"] = [_sand_old.bind(places, true), _sand_old.bind(places, false)]      # "without" = as before it: saves less than nothing
 	var share := root.scaling_3d_scale; ask["a quarter of the pixels"] = fx.call(root, "scaling_3d_scale", share * 0.5, share)
 	if root.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT and Graphics.wanted() == "quality":      # what the smaller finished picture brings (Gary's pick B): this one saves less than nothing
 		ask["enlarged to every line"] = [func(): Graphics.picture_lines(root, 0); root.scaling_3d_scale = Graphics.QUALITY_SCALE, func(): Graphics.canvas(root, "quality"); root.scaling_3d_scale = share]
-	var names: Array = [] if a["--questions"] == "none" else a["--questions"].split(",") if a["--questions"] != "" else ask.keys().filter(func(n): return not LIFE.has(n) and not n in ["her drawing", "glass_cut"]) + ["suit_room", "redraw"]
+	var names: Array = [] if a["--questions"] == "none" else a["--questions"].split(",") if a["--questions"] != "" else ask.keys().filter(func(n): return not LIFE.has(n) and not n.begins_with("coral ") and not n.begins_with("sand ") and not n in ["her drawing", "glass_cut"]) + ["suit_room", "redraw"]
+	if a["--questions"] == "programs": names = ["corals"] + Array(PROGRAMS.keys()).map(func(n): return "coral " + n) + ["sand", "the sand's cut"] + Array(SAND_PROGRAMS.keys()).map(func(n): return "sand " + n)
 	var secs := float(a["--secs"])
 	for view in JSON.parse_string(FileAccess.get_file_as_string(a["--views"])):
 		if a["--only"] != "" and not view[0] in a["--only"].split(","): continue
@@ -142,7 +148,7 @@ func _run() -> void:
 		if how == "life" and not asks.is_empty() and view[0] == "life_garden": await _thinks(maxf(secs * 2.0, 1.0))
 		for n: String in asks:
 			if not ask.has(n): continue
-			ask[n][0].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var off := await _clock(secs * 0.5); var left := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME); var eye := _eye()
+			ask[n][0].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); await _built(); var off := await _clock(secs * 0.5); var left := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME); var eye := _eye()
 			ask[n][1].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var again := await _clock(secs * 0.5)
 			var saves: float = (base.mean_ms + again.mean_ms) * 0.5 - off.mean_ms; row.parts.append({"part": n, "saves_ms": saves, "off": off, "again": again, "triangles_left": left, "eye_left": eye})
 			print("PLACE %-8s without %-24s saves %+.1f ms (untouched %.1f and %.1f; %d thousand triangles left, the eye's %s)" % [view[0], n, saves, base.mean_ms, again.mean_ms, left / 1000, row.parts[-1].eye_left]); base = again
@@ -185,6 +191,9 @@ func _pick(c: ReefCell, on: bool) -> void: ReefCell.eye_tight = on; c._last_eye 
 ## What the thick suit's say in her pose costs (core/m04_body/suit_room.gd): its own time on the processor, a call, and the frame with and without it. The game runs, or she is not posed
 class Timed extends RefCounted:
 	var of: RefCounted; var ok := true; var us := 0; var calls := 0
+	var ground: Dictionary:      # (what she stands on is told to the room each frame: actor_rig.gd)
+		set(v): of.ground = v
+		get: return of.ground
 	func clear(a, b, c): var t := Time.get_ticks_usec(); var r = of.clear(a, b, c); us += Time.get_ticks_usec() - t; calls += 1; return r
 
 func _suit_room(secs: float) -> void:
@@ -220,16 +229,93 @@ func _ride(speed: float) -> void:
 	var way: Array = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])).ways["in"].map(func(q): return _v(q)); var b = g.girl.body; g.clock.paused = false; hold = false
 	var c := Curve3D.new(); for i in way.size(): c.add_point(way[i])
 	var long := c.get_baked_length(); var go := 0.0 if not count else long - 3.0; var ms := []; var where := []; var warm := Time.get_ticks_usec() + (int(6e6) if not count and float(a["--secs"]) >= 1.0 else 0); var prev := Time.get_ticks_usec()
+	var notes := SlowNotes.new(g.world_root._surface.floor_map if is_instance_valid(g.world_root._surface) else null)
 	while go < long - 1.0:
 		at_ = c.sample_baked(go); to_ = c.sample_baked(minf(go + 6.0, long)) if go < long - 6.0 else at_ + (way[-1] - way[-2]); var dir := (c.sample_baked(go + 0.5) - at_).normalized()
 		b.global_position = at_; b.velocity = dir * speed; b.motor.swimmer.vel = dir * speed; b.motor.mode = b.motor.Mode.SWIM; b.started = false; _aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw
 		await process_frame
 		var now := Time.get_ticks_usec(); var d := (now - prev) / 1000.0; prev = now
+		notes.frame(ms.size(), d)      # (in the warm-up too: they carry the frame the clock starts with, 0)
 		if now < warm: continue
 		ms.append(d); where.append(snappedf(go, 0.1)); go += speed * minf(d, 100.0) / 1000.0
 	var so := ms.duplicate(); so.sort(); var sum := 0.0; for x in ms: sum += x
-	rows.append({"view": "ride", "speed": speed, "metres": long, "frame_ms": ms, "at_m": where}); _save()
+	rows.append({"view": "ride", "speed": speed, "metres": long, "frame_ms": ms, "at_m": where, "slow": notes.notes}); _save(); notes.say("PLACE ride    ")
 	print("PLACE ride     %.0f m along the way in at %.1f m/s: mean %.1f ms, half under %.1f, 95 of 100 under %.1f, 99 under %.1f, slowest %.1f at %.0f m (%d frames)" % [long, speed, sum / ms.size(), so[so.size() / 2], so[int(so.size() * 0.95)], so[int(so.size() * 0.99)], so[-1], where[ms.find(so[-1])], ms.size()])
+
+## The corals' program without one of its parts at a time: [what to find in the text the corals wear (after ProgramFit), what stands there instead]; "fragment" and "light" = the whole body of that function
+const PLAIN := "DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI;"
+const PROGRAMS := {
+	"counted as moving, as before": [["PORT_VIEW(wpos);", "if (TIME < -1.0) VERTEX.x += 1.0; PORT_VIEW(wpos);"]],      # until 28 Dec 2026 (tests/test_still_programs.gd): saves less than nothing
+	"without its life": [["const float life_k = float(1.0);", "const float life_k = float(0.0);"]],
+	"without its grain": [["if (life_k > 0.0 && !cups) {", "if (false) {"]],
+	"without cups and grain": [["const float coral_macro_k = float(1.0);", "const float coral_macro_k = float(0.0);"], ["if (life_k > 0.0 && !cups) {", "if (false) {"]],
+	"with plain sunlight": [["light", PLAIN]],
+	"with plain paint": [["fragment", "ALBEDO = COLOR.rgb; ROUGHNESS = 0.85;"]],
+	"with plain paint and sun": [["fragment", "ALBEDO = COLOR.rgb; ROUGHNESS = 0.85;"], ["light", PLAIN]],
+	"with corners alone": [["fragment", "ALBEDO = COLOR.rgb; ROUGHNESS = 0.85;"], ["light", PLAIN], ["if (life_k > 0.0 && !IN_SHADOW_PASS) {", "if (false) {"]],
+}
+var _wore := {}      # material -> its own program
+var _cut := {}       # its program and the part's name -> the program without it
+func _program(n: String) -> void:
+	for m_: ShaderMaterial in ReefCell._mats:
+		if m_.shader == null or not "coral_life" in m_.shader.code: continue      # (the shadows' own)
+		if not _wore.has(m_): _wore[m_] = m_.shader
+		var own: Shader = _wore[m_]; var key := str(own.get_instance_id()) + n
+		if n == "": _put(m_, own); continue
+		if not _cut.has(key):
+			_cut[key] = _without(own, PROGRAMS[n], n)
+		_put(m_, _cut[key])
+
+## The text of `own` with each of these changes in it
+func _without(own: Shader, changes: Array, n: String) -> Shader:
+	var c := own.code
+	for p in changes:
+		if p[0] in ["fragment", "light"]:
+			var at := c.find("void %s() {" % p[0]); var end := c.find("\n}", at); assert(at >= 0); c = c.substr(0, at) + "void %s() { %s" % [p[0], p[1]] + c.substr(end)
+		else:
+			if not p[0] in c: push_error("PLACE program '%s': '%s' is not in the text" % [n, p[0]])
+			c = c.replace(p[0], p[1])
+	var sh := Shader.new(); sh.code = c; return sh
+
+## The same for the sand (look/ground_surface.gdshader), in the program each of its pieces wears here (GroundSplit)
+const SAND_PAINT := "ALBEDO = vec3(0.6, 0.5, 0.35); ROUGHNESS = 0.9;"
+const SAND_PROGRAMS := {
+	"without its glints": [["if (jewel_k > 0.0 &&", "if (false &&"], ["G.glit = glit;", "G.glit = 0.0;"]],
+	"with plain sunlight": [["light", PLAIN]],
+	"with plain paint": [["fragment", SAND_PAINT]],
+	"with plain paint and sun": [["fragment", SAND_PAINT], ["light", PLAIN]],
+}
+func _sand(place: ScenePlace, n: String) -> void:
+	for q: MeshInstance3D in place.find_children("*", "MeshInstance3D", true, false):
+		for m_ in [q.material_override] + range(q.get_surface_override_material_count()).map(q.get_surface_override_material):
+			if not m_ is ShaderMaterial or m_.shader == null or not ("GroundBlend" in m_.shader.code or _wore.has(m_)): continue
+			if not _wore.has(m_): _wore[m_] = m_.shader
+			var key := str(_wore[m_].get_instance_id()) + "sand " + n
+			if n != "" and not _cut.has(key): _cut[key] = _without(_wore[m_], SAND_PROGRAMS[n], n)
+			_put(m_, _wore[m_] if n == "" else _cut[key])
+
+## The sand as until 28 Dec 2026: its noise made anew for every pixel, in the one program of the whole ground
+func _sand_old(places: Array, old: bool) -> void:
+	GroundSplit.ON = not old
+	for p: ScenePlace in places:
+		if p.sand_split == null: continue
+		var had := {}
+		for q in p.sand_split.pieces: had[q[3]] = 1
+		for m_: ShaderMaterial in had: if p.sand_bake: m_.set_shader_parameter("sand_on", 0.0 if old else 1.0)
+		p.sand_split.same(); p.sand_split.pick()
+func _put(m_: ShaderMaterial, sh: Shader) -> void:      # (handed over by name, as ProgramFit does)
+	if m_.shader == sh: return
+	var had := {}; for u in m_.shader.get_shader_uniform_list(): had[u.name] = m_.get_shader_parameter(u.name)
+	m_.shader = sh
+	for k in had: if had[k] != null: m_.set_shader_parameter(k, had[k])
+
+## until no new program has been asked for in half a second
+func _built() -> void:
+	var last := -1; var still := Time.get_ticks_msec(); var end := still + (15000 if not count else 0)
+	while Time.get_ticks_msec() < end and Time.get_ticks_msec() - still < 500:
+		var n: int = SlowNotes.KINDS.reduce(func(s, k): return s + RenderingServer.get_rendering_info(k), 0)
+		if n != last: last = n; still = Time.get_ticks_msec()
+		_aim(); await process_frame
 
 ## A ReefCell draws through the RenderingServer, so its node's `visible` changes nothing: what it draws is put on no layer at all (no camera and no shadow map sees it), and back
 func _corals(c: ReefCell, on: bool) -> void:
