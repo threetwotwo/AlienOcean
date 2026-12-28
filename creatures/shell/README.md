@@ -27,6 +27,8 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 
 ## A crab that shows its face (0.5, the boxer crab part by part)
 - In a photograph from the front a flat crab stands REARED: `rear` tilts the shell with eyes, feelers and mouth; `hull.slant` lets the face run back as it goes down; `hull.sit` lowers the shell onto its legs; `breast` is the belly between them. It stays narrower than the shell, or it reads as a bowl under a lid.
+- But keep `rear` under about 15 degrees: above that the chin comes before the brow and the face is a wall. `python3 fit_outline.py` fits `hull.sag`, `hull.top` and `hull.low` to the outline measured on a photograph (shoulders lie below the brow, the eyes stand on them). `hull.round` shapes the shell behind the face: `dome` lets the back fall to either side, `edge` ends the shell at its side edge (the flank below belongs to the breast), `top` and `low` draw the walls in.
+- A claw with `gape` ends in two open fingers; the polyp's waist is then placed between them. `breast.chin` says where the chin's triangle begins.
 - Before any paint: the outline at eight heights and every field's border drawn over the photograph. Within .02 of the shell's width is enough.
 - The face is not one board: `hull.brow` (a step and a hollow under it), `hull.lobes`, `mouth[].plate` (doors with an outline of their own, `dome`, `thick`), `margin` (the shell's side edge).
 - The eye: `eye.egg` + `along` + `way` = a capsule that lies in a real orbit (the shell gives way round it); where its pupil is painted, `look.follow` 0 and `look.glint_on` 1 keep the light on the pupil.
