@@ -8,7 +8,7 @@
     "arc": {"w": 3, "s": [2.6, 3.8], "v": [1.5, 1.8], "turn": [100, 170]},
     "rush": {"w": 1.4, "s": [0.7, 1.0], "v": [3.2, 4.0], "turn": [0, 15], "up": 0.18, "then": "ease"},
     "ease": {"w": 0, "s": [1.6, 2.4], "v": [1.4, 1.6], "turn": [20, 60]}}},
-   "body": {"head": 4.5, "turn_max": 1.9, "speed": 4, "bank": 0.38, "bank_cap": 0.62, "bend": 0.55, "sway": 0.25,
+   "body": {"head": 4.5, "turn_max": 1.9, "speed": 4, "bank": 0.38, "bank_cap": 0.62, "bend": 0.7, "sway": 0.9,
     "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.35, "amp": 0.66, "most": 0.95, "rest": 0.5, "rest_hz": 1.8},
     "side": {"way": "held", "hz": [0, 0, 0], "deg": 0, "rest": 1, "steer": 26, "brake": 10}}},
   "thalassoma_lunare": {

@@ -29,6 +29,8 @@ const LAG_S := 0.35       # DEFAULT (s): fish that do a thing together do it wit
 var acts: Array[Act] = []
 var up := 0.4; var down := 0.8        # s: how fast it gains speed, how slowly it loses it
 var rate := 2.0                       # rad/s: how sharply it turns at most
+var together := 0.0                   # how much of the school does the same things at the same time
+var mean_v := 1.0                     # how fast it gets on, all in all
 var noise := 1.0                      # x the school's own turning noise
 var sit_h := 0.0; var sink := 0.0     # a fish that sits: its middle this high over its seat (BL), and how fast it sinks to it
 # what each fish wants now
@@ -38,26 +40,34 @@ var sit := PackedByteArray()          # 1 = it wants to be seated
 var seated := PackedFloat64Array()    # 0 .. 1: it is
 var nip := PackedInt32Array()         # how many times it picks at something in this act
 var _t := PackedFloat64Array(); var _len := PackedFloat64Array(); var _v := PackedFloat64Array(); var _turn := PackedFloat64Array(); var _turn_s := PackedFloat64Array(); var _pitch := PackedFloat64Array(); var _roll := PackedFloat64Array(); var _lift := PackedFloat64Array()
-var _seed := PackedInt64Array(); var _side := PackedInt32Array()
+var _seed := PackedInt64Array(); var _side := PackedInt32Array(); var _shares := PackedByteArray()
 
 func _init(goes: Dictionary, n: int, seed_: int) -> void:
 	var names: Array = goes.acts.keys()
 	for k in names: acts.append(Act.new(k, goes.acts[k], names))
+	var far := 0.0; var took := 0.0
+	for a in acts:
+		var b := a; var chain := 0
+		while true:
+			var q := a.w * (b.s.x + b.s.y) * 0.5; took += q; far += q * (b.v.x + b.v.y) * 0.5; chain += 1
+			if b.then < 0 or chain > 4: break
+			b = acts[b.then]
+	mean_v = maxf(far / maxf(took, 1e-6), 0.1)
 	up = float(goes.up); down = float(goes.down); rate = deg_to_rad(float(goes.rate)); noise = float(goes.get("noise", 1.0)); sit_h = float(goes.get("sit", 0.0)); sink = float(goes.get("sink", 0.0))
 	for a in [v, tau, yaw, pitch, roll, lift, seated, _t, _len, _v, _turn, _turn_s, _pitch, _roll, _lift]: a.resize(n)
-	act.resize(n); sit.resize(n); nip.resize(n); _seed.resize(n); _side.resize(n); tau.fill(up)
-	var share := float(goes.get("together", 0.0))
+	act.resize(n); sit.resize(n); nip.resize(n); _seed.resize(n); _side.resize(n); _shares.resize(n); tau.fill(up)
+	together = float(goes.get("together", 0.0)); var share := together
 	for i in n:
 		_seed[i] = (seed_ * 7919 + i * 104729 + 13) & 0x7fffffff; _side[i] = 1 if _r(i) < 0.5 else -1
 		var lag := _r(i) * LAG_S
-		if _r(i) < share: _seed[i] = (seed_ * 7919 + 77) & 0x7fffffff; _side[i] = 1      # (the same acts as its fellows, a moment sooner or later)
+		if _r(i) < share: _shares[i] = 1; _seed[i] = (seed_ * 7919 + 77) & 0x7fffffff; _side[i] = 1      # (the same acts as its fellows, a moment sooner or later)
 		else: lag = 0.0
-		_r(i); _next(i, 0.0); _t[i] = -lag if lag > 0.0 else _r(i) * _len[i]; v[i] = _v[i]
+		_r(i); _next(i, 0.0, 0.0); _t[i] = -lag if lag > 0.0 else _r(i) * _len[i]; v[i] = _v[i]
 
 func _r(i: int) -> float: _seed[i] = (_seed[i] * 1103515245 + 12345) & 0x7fffffff; return float(_seed[i] >> 8) / 8388608.0
 func _in(i: int, q: Vector2) -> float: return lerpf(q.x, q.y, _r(i))
 
-func _next(i: int, near: float) -> void:
+func _next(i: int, near: float, pull: float) -> void:
 	var k := acts[act[i]].then if _len[i] > 0.0 else -1
 	if k < 0:
 		var all := 0.0; for a in acts: if a.near == 0.0 or near < a.near: all += a.w
@@ -66,15 +76,19 @@ func _next(i: int, near: float) -> void:
 			if acts[j].near > 0.0 and near >= acts[j].near: continue
 			q -= acts[j].w; if q <= 0.0: k = j; break
 	var a := acts[k]; act[i] = k; _t[i] = 0.0; _len[i] = _in(i, a.s); _v[i] = _in(i, a.v); _pitch[i] = _in(i, a.pitch); _lift[i] = _in(i, a.lift); nip[i] = a.nip; sit[i] = 1 if a.sits else 0
-	_side[i] = -_side[i] if a.alt else (1 if _r(i) < 0.5 else -1); _turn[i] = _in(i, a.turn) * _side[i]; _roll[i] = _in(i, a.roll) * (1.0 if _r(i) < 0.5 else -1.0)
+	_side[i] = -_side[i] if a.alt else (1 if _r(i) < 0.5 + (0.0 if _shares[i] else clampf(1.5 * pull, -0.5, 0.5)) else -1); _turn[i] = _in(i, a.turn) * _side[i]; _roll[i] = _in(i, a.roll) * (1.0 if _r(i) < 0.5 else -1.0)
 	_turn_s[i] = clampf(absf(_turn[i]) / (rate * 2.0 / PI), 0.1, _len[i])
 
-## Fish i, `dt` further on. now_v: how fast it goes; near: how far floor or rock is (BL).
-func step(i: int, dt: float, now_v: float, near: float) -> void:
+## Fish i, `dt` further on. now_v: how fast it goes; near: how far floor or rock is (BL); pull: how hard its home, its school and the rocks would turn it, + to its left. How much it turns is
+## its own; which way, they say: a wrasse that swerves near the end of its home swerves back, and a turn that would part a fish from its school is not swum out.
+## homeward: past the end of its home and still leaving it, 0 .. 1 = how far, signed as pull: then it turns about, as sharply as its kind does.
+func step(i: int, dt: float, now_v: float, near: float, pull := 0.0, homeward := 0.0) -> void:
 	_t[i] += dt
-	if _t[i] >= _len[i]: _next(i, near)
+	if _t[i] >= _len[i]: _next(i, near, clampf(pull + homeward, -1.0, 1.0))
 	var a := acts[act[i]]; var t := maxf(_t[i], 0.0); var q := t / _len[i]
 	v[i] = _v[i] * (1.0 - a.fade * q); tau[i] = (a.up if a.up > 0.0 else up) if v[i] > now_v else down
 	yaw[i] = _turn[i] / _turn_s[i] * 0.5 * PI * sin(PI * t / _turn_s[i]) if t < _turn_s[i] else 0.0      # (it swings into a turn and out of it)
+	if yaw[i] * pull < 0.0: yaw[i] *= maxf(1.0 - 2.0 * absf(pull), 0.0)
+	if homeward != 0.0: yaw[i] = lerpf(yaw[i], signf(homeward) * 0.6 * rate, minf(2.0 * absf(homeward), 1.0))
 	var k := 1.0 - exp(-dt / LEAN_S); pitch[i] += (_pitch[i] - pitch[i]) * k; roll[i] += (_roll[i] - roll[i]) * k * 0.6
 	var l := _lift[i] * (sin(TAU * q) if a.way == 1 else maxf(1.0 - 1.4 * q, -0.4) if a.way == 2 else 1.0); lift[i] += (l - lift[i]) * (1.0 - exp(-dt / 0.08))

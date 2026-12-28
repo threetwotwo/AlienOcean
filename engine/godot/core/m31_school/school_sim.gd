@@ -510,11 +510,12 @@ func step(env: Dictionary = {}) -> void:
 	for a in actors: watched = watched or a.get("kind", "") == "observer"
 	var s_fade := exp(-dt / 0.25)
 	var turn_noise: float = p.noise * (1.0 + 1.5 * (1.0 - light)) * sqrt(dt)
-	var pace: float = 1.0 / float(p.get("v0_own", v0)); var on_way := 0.25 if lead_on else 1.0      # D12: a place that slows or hurries this school does so to its journey too; one on a path keeps to the path
-	if go != null: turn_noise *= go.noise
+	var pace: float = 1.0 / float(p.get("v0_own", v0)); var on_way := 0.25 if lead_on else 1.0      # D12: a place that slows or hurries this school does so to its journey too; one on a path keeps to the path, and to its time
+	var wary := 1.0; if go != null: turn_noise *= 1.0 if lead_on else go.noise; pace *= float(p.get("v0_own", v0)) / go.mean_v if lead_on else 1.0; for i in N: wary = minf(wary, calm[i])      # (fish that do things together close ranks after a fright: none goes its own way until the last of them has calmed down)
 	var rises := PackedFloat64Array(); rises.resize(N if go != null else 0)
 	for i in N:
 		var xi := x[i]
+		var over_home := 0.0; var homeward := 0.0      # D12: past the end of its home, and swimming off: which way round is home, and how much it matters
 		var lk := 1.0      # D10: a leader's speed factor (1 for every other fish)
 		var ei := e[i]
 		var Si := S[i]
@@ -562,6 +563,8 @@ func step(env: Dictionary = {}) -> void:
 			var dh := Vector2(hv.x, hv.z).length()
 			var pull := hv.normalized() * clampf((dh - R_home) / R_home, 0.0, 3.0) * (1.0 - 0.92 * obs_attr)
 			Si += (pull - ei * pull.dot(ei)) * 0.9
+			over_home = clampf((dh - R_home) / R_home, 0.0, 1.0) if go != null else 0.0
+			if over_home > 0.0 and ei.dot(hv) < 0.0: homeward = over_home * (1.0 if ei.cross(hv).y > 0.0 else -1.0)
 		# D10: an informed fish pursues the point ahead on the path, and eases its speed to keep lead_ahead from it
 		if i < lead_n:
 			var lv := lead_tgt - xi
@@ -585,6 +588,9 @@ func step(env: Dictionary = {}) -> void:
 				dist2 = maxf(ov2.dot(nrm), 0.0)    # the fish's own distance from the face (the cached point is ahead)
 			var push2: Vector3 = nrm * (exp(-maxf(dist2 - rock_clear, 0.0) / rock_fade) * rock_push)
 			Si += push2 - ei * push2.dot(ei)
+			if over_home > 0.0 and dist2 < 3.0:      # (home lies behind this rock: along its face first)
+				var hw := Vector3(home.x - xi.x, 0.0, home.z - xi.z); var into_h := hw.dot(nrm)
+				if into_h < 0.0: hw -= nrm * into_h; homeward = over_home * (1.0 if ei.cross(hw).y > 0.0 else -1.0) if ei.dot(hw) < 0.7 * hw.length() else 0.0
 			dvv[i] += k_speed * push2.dot(ei)      # D4: heading into rock slows the fish (Katz split, as for actors)
 			# and a fish heading into the face turns to swim along it (slides round the rock instead of piling on it)
 			var into := ei.dot(nrm)
@@ -723,10 +729,11 @@ func step(env: Dictionary = {}) -> void:
 			var ca := cdir[i] * 2.0
 			Si += ca - ei * ca.dot(ei)
 		# D12 its journey: what it does of its own accord while nothing frightens it
-		var own: bool = go != null and s[i] <= 0.2 and flee_v <= v0i[i]; var seat := false
+		var own: bool = go != null and s[i] <= 0.2 and flee_v <= v0i[i]; var seat := false; var ease := lerpf(calm[i], wary, go.together) if go != null else 1.0
+		var gap := y - fy if fy > -INF else 0.0
+		if go != null: go.step(i, dt, v[i], minf(gap if fy > -INF else 1e9, xi.distance_to(wp) if wp.x != INF else 1e9), ei.cross(Si).y, homeward)      # (its clock runs on while it flees: fish that do things together would part for good at the first fright)
 		if own:
-			var gap := y - fy if fy > -INF else 0.0
-			go.step(i, dt, v[i], minf(gap if fy > -INF else 1e9, xi.distance_to(wp) if wp.x != INF else 1e9)); rises[i] = go.lift[i]
+			rises[i] = go.lift[i]
 			if go.sit[i] == 1:
 				var over: float = gap - go.sit_h if fy > -INF else 0.0; seat = over < 0.04
 				rises[i] = clampf(-over / dt, -go.sink, 0.5)
@@ -741,8 +748,8 @@ func step(env: Dictionary = {}) -> void:
 		if Si.length() > 1e-12:
 			en = (ei * cos(ang) + Si.normalized() * sin(ang)).normalized()
 		# rotational diffusion, flatter in pitch; more in the dark (nothing to follow)
-		if own and go.yaw[i] != 0.0: en = en.rotated(Vector3.UP, go.yaw[i] * on_way * dt)
-		if own and absf(v[i]) < 0.8: en.y *= 1.0 - minf(2.5 * dt * (1.0 - absf(v[i]) / 0.8), 1.0)      # (a fish that hangs hangs level: how far it tips is its journey's to say)
+		if own and go.yaw[i] != 0.0: en = en.rotated(Vector3.UP, go.yaw[i] * on_way * ease * dt)
+		if own and absf(v[i]) < 0.35: en.y *= 1.0 - minf(4.0 * dt * (1.0 - absf(v[i]) / 0.35), 1.0)      # (a fish that hangs hangs level: how far it tips is its journey's to say)
 		if own and go.sit[i] == 1: en.y = lerpf(en.y, SIT_NOSE, minf(8.0 * dt, 1.0)); en = en.normalized()      # (it comes down level and sits propped on its front fins)
 		var nz: Vector3 = noise[i] * Vector3(1.0, 0.35, 1.0) * turn_noise
 		nz -= en * nz.dot(en)
@@ -759,7 +766,7 @@ func step(env: Dictionary = {}) -> void:
 		# speed
 		var vt: float = burst_v if burst else maxf(v0i[i] * (1.35 if agit else 1.0) * lk, flee_v)
 		if own and not agit:
-			vt = go.v[i] * v0i[i] * pace * lk
+			vt = lerpf(maxf(go.v[i] * pace, 1.0), go.v[i] * pace, ease) * v0i[i] * lk
 			dvv[i] = (0.0 if seat else dvv[i]) + (vt - v[i]) / maxf(go.tau[i], dt)
 			v[i] = clampf(v[i] + dvv[i] * dt, minf(vt, vmin * v0), burst_v + 2.0)      # (slower than the school's least only where its journey says so: it hovers, it backs up)
 		else:
