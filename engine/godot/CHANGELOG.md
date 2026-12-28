@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, big corals thread): the maps from above draw whole corals again
+- What you will see: nothing by eye. The rock under the lagoon's ledge has its bluer shade back (look check LC1 lagoon_key was 3.7 dE there, limit 3).
+- Cause: since 26 Dec (e57f2683) the maps of the sea floor and of the rock's shade draw lighter copies. The simplifier's error is a mean one: at the 4.7 cm meant for stones, corals were up to 40 cm off and lost a third of their skin, so the light worked out from those maps was wrong.
+- Now: a coral's copy is made at `ShadowCopy.CORAL_ERR` (1.2 cm) and must keep nine tenths of its skin, or the coral is drawn as it is. Stones as before (2.18 to .20 million triangles in the calm garden).
+- Test: SC9 in tests/test_shadow_copy.gd (the old tolerance fails 160 of 168 kinds).
+
 ## 0.6.0-dev (28 Dec 2026, ecosystem thread): a pair of Moorish idols in the calm garden
 - `core/m35_lives/couple.gd` 0.1.0: two fish that take turns along a rock face, hang out before the open water, let a calm visitor watch and hide from a rush. A mind of `blockout/blockout_dwell.gd` ("couple"), one more record under "dwell" in `sandboxes/calm_garden/profile.json`.
 - Places: `world_dress/calm_garden_idols.json`, found by `tools/blockout/couple_place.gd` on the drawn skin and from the player's own camera. Run it again when corals or stones on that shoulder move (its head says how).

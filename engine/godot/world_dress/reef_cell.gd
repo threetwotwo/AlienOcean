@@ -703,12 +703,12 @@ static func set_mirror(root: Node, on: bool, eye := false) -> void:
 ## 4 M triangles a look in the calm garden, where a texel is 19 cm wide. And they drew only what the eye's pick had kept: the corals behind her were missing in the maps, so what
 ## the water knew of the reef hung on where she had looked. Now the maps have a batch of their own: every colony of the cell, always, at its kind's last level. It never changes, so it
 ## is sent once.
-## That level again without what a texel of the maps cannot show (ShadowCopy.for_maps), at the size of the largest coral that wears it, true to a quarter of a texel
+## That level again without what a texel of the maps cannot show (ShadowCopy.for_maps), at the size of the largest coral that wears it. True to a coral's arms (CORAL_ERR), not only to a texel: at a quarter of a texel thin arms were gone
 func _map_mesh(i: int) -> Mesh:
 	var m := draw_mm[i].mesh; var b := draw_src[i]; var n := draw_mm[i].instance_count; if n == 0 or not ScenePlace.MAP_COPIES: return m
 	var w := b.size() / n; var big := 0.0
 	for k in n: big = maxf(big, Vector3(b[k * w], b[k * w + 4], b[k * w + 8]).length())
-	var light := ShadowCopy.for_maps(m, maxf(big, 0.01)); return light if light != null else m
+	var light := ShadowCopy.for_maps(m, maxf(big, 0.01), ShadowCopy.CORAL_ERR); return light if light != null else m
 func _map_draw(i: int, scen: RID, xf: Transform3D, mat: Material) -> void:
 	var rs := RenderingServer; var own: MultiMesh = draw_mm[i]; var mm := _as(own, _map_mesh(i)); mm.instance_count = own.instance_count; rs.multimesh_set_buffer(mm.get_rid(), draw_src[i])
 	var q := rs.instance_create2(mm.get_rid(), scen); rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid())
