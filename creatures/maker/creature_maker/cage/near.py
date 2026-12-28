@@ -156,6 +156,20 @@ def _is_cover(within, arc, ends):
     return q[arc & k].mean() > q[~arc & k].mean()
 
 
+def _flank(V, skin, at, else_):
+    """which way the skin looks round about each of the points `at`, over a reach of ROUND, each face by its size: what the flank does there, not what the two or three faces at the point do. skin: faces; else_: what the other points keep, and
+    those with no skin near. -> (n, 3)"""
+    N = np.array(else_, float); at = np.asarray(at, int)
+    if not len(at) or not len(skin): return N
+    lo, hi = V[at].min(0) - ROUND, V[at].max(0) + ROUND; Q = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f in skin]); q = V[Q].mean(1); k = ((q > lo) & (q < hi)).all(1); Q, q = Q[k], q[k]
+    if not len(q): return N
+    m = 0.5 * np.cross(V[Q[:, 2]] - V[Q[:, 0]], V[Q[:, 3]] - V[Q[:, 1]])
+    for v, near in zip(at, cKDTree(q).query_ball_point(V[at], ROUND)):
+        n = m[near].sum(0) if near else np.zeros(3); w = np.linalg.norm(n)
+        if w > 0: N[v] = n / w
+    return N
+
+
 def _gill_shut(V, VN, faces, tags, took=None):
     """how the gill slits' body rims move so each lies shut under its cover: a fish at rest holds the cover down on the body (CC0 scans: a crease and a low
     step, no gap; the cage leaves its slit a lens, and at half a metre that lens is a black cut). -> D (n, 3)"""
@@ -420,8 +434,9 @@ def build(C, V0, form, face):
     if grid is not None: shaped[np.ravel(grid['skin'][1:MOUTH.LIP_ROWS[0]])] = True
     if grid is not None and grid['covers']:
         # (which way is out there: by the skin beyond the fringe. By all the faces round a point the square cut end of a cover, a blade a hair from its skin's row, tipped it over by up to 90 degrees, and the roll lay
-        # on its side: its rim came up through the cover, a sunlit rose splinter in the clownfish's white bar, 28 Dec)
-        fringe = set(np.concatenate([np.ravel(np.asarray(G)[:-1]) for G in grid['covers']]).tolist()); out_ = vnormals(V, [f for f, t in zip(faces, tags) if t in SKIN_TAGS and not fringe & set(f)]); bare_ = np.linalg.norm(out_, axis=1) < 0.5; out_[bare_] = vnormals(V, faces)[bare_]
+        # on its side: its rim came up through the cover, a sunlit rose splinter in the clownfish's white bar, 28 Dec. By the faces at the point alone, where a cover's margin is cut in splinters a hair wide, it did the same:
+        # the squirrelfish's lining lay open in a dark patch just ahead of its cover's lower edge)
+        fringe = set(np.concatenate([np.ravel(np.asarray(G)[:-1]) for G in grid['covers']]).tolist()); out_ = _flank(V, [f for f, t in zip(faces, tags) if t in SKIN_TAGS and not fringe & set(f)], sorted(fringe | {v for G in grid['covers'] for v in np.ravel(np.asarray(G)[-1]).tolist()}), vnormals(V, faces))
         V1, edge_, turned, rolled_ = MOUTH.roll_covers(V, out_, grid['covers'], under, sorted(skin)); uv = MOUTH.wear(faces, uv, grid['covers'], turned); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
         if edge_ is not None and len(under):      # ... and what lies under it is laid under it again as it is now: it was laid there before the cover took the form's relief and its edge, and came through in a brown patch (snapper, 28 Dec)
             Q = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f, t in zip(faces, tags) if t in SKIN_TAGS]); q = V[Q].mean(1); lo, hi = edge_[0].min(0) - 2 * ROUND, edge_[0].max(0) + 2 * ROUND; Q = Q[((q > lo) & (q < hi)).all(1)]
@@ -452,6 +467,7 @@ def build(C, V0, form, face):
         for G, full_, w_ in zip(grid['covers'], turned, rolled_):
             G = np.asarray(G); j_ = np.where((full_ > 0) & (w_ < 0.4))[0]
             for r_ in range(len(G) - 1): q_ = np.clip(w_[j_] / 0.4, 0, 1)[:, None]; N_ = VN[G[r_, j_]] * q_ + VN[G[-1, j_]] * (1 - q_); VN[G[r_, j_]] = N_ / np.maximum(np.linalg.norm(N_, axis=1, keepdims=True), 1e-12)
+    lit = np.unique(np.concatenate([np.ravel(np.asarray(G)[:-1]) for G in grid['covers']])).astype(int) if grid is not None and grid['covers'] else np.zeros(0, int)      # the skin's points whose way round is given here: what packs the mesh takes it from VN and not from the faces (blender/lights.py)
     m = np.where(on_skin & (~held | eyed))[0]; m = m[V[m, 0] < end + 0.05]
     fold = shade(V, VN, m, [faces[k] for k, t in enumerate(tags) if t in SKIN_TAGS], side)
     # the last row before a rim turns with the rim: a ridge, not a fold, and thinner than a texel (a comb of dashes behind the damsel's gill cover, 22 Dec):
@@ -472,7 +488,7 @@ def build(C, V0, form, face):
     if grid is not None: uv = MOUTH.lip_coat(V, faces, uv, tags, grid); uv, tags = MOUTH.turn_in(V, faces, uv, tags, grid)
     faces, uv = along_the_folds(V, VN, faces, uv)
     if grid is not None and grid['covers']: faces, uv, tags, k_ = off_the_rim(faces, uv, tags, set(rim_.tolist())); up = up[k_]
-    R = dict(gum=gum, grown=grown, tongue=tq, lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
+    R = dict(lit=lit, gum=gum, grown=grown, tongue=tq, lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, coat=coat, **audit(C, R, face)); return R
 
 

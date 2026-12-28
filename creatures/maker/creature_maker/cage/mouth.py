@@ -146,6 +146,8 @@ TUBE_MG = 0.005    # the cavity tube stays this far inside (SL): the cage skin i
 SOCKET = 0.7       # DEFAULT, ESTIMATE: an eyeball stands this share of the eye's radius into the head
 BELOW_EYES = False # planted fault: the throat always under the eyes
 IN_MG = 0.0015     # interior surfaces stay at least this far inside the body (SL); thin snouts and puffer cheeks broke it
+MOUTH_WIDE = 0.7   # DEFAULT, ESTIMATE: the first oval behind the rictus is at least this share of the mouth's own width. Sized by the head's section alone it was half as wide as a wide, short mouth, and the lining
+                   # turned square across just behind the corner: a flat wall, and in it the throat as a dark hole beside the tongue (clownfish wide open, 29 Dec)
 TUBE_END = 0.6     # DEFAULT: the tube's last ring (the pharynx, before its dome) is this share of the first oval behind the rictus in height
                    # and width; between them it narrows evenly, so every ring's wall faces the mouth (OP4). The gullet is the
                    # narrowest part of the cavity; at 1.0 the tube is a straight pipe whose walls are seen edge-on from the mouth
@@ -694,6 +696,11 @@ def throat_room(form, x, ym, ex, eyy, er, z_eye):
     return (low, wc) if BELOW_EYES or low * wc >= hc * mid else (hc, mid)
 
 
+def behind_lips(form, x, y, w, corner):
+    """the throat's half width at x, y, just behind the lips: the head's own share of it (w), and no narrower than MOUTH_WIDE of the mouth's half width at its corner, as far as the head has room. -> half width"""
+    return max(w, min(MOUTH_WIDE * corner, float(form.z_on(np.array([x]), np.array([y]))[0]) - TUBE_MG))
+
+
 def build_cavity(B):
     """lip roll, mouth lining in to the first oval, oval rings back to the pharynx, domed end; holes in the side wall where
     the gill passages join. Writes M.CROWS, M.DOME, M.gut, M.HOLES ({side: (cells, loop)}, see gill.holes), M.NF."""
@@ -703,11 +710,13 @@ def build_cavity(B):
     x_c0 = float(LIP3[:, 0].mean()) + 0.004; y_l = float(LIP3[:, 1].mean())
 
     z_eye = float(form.z_on(np.array([ex]), np.array([eyy]))[0]) - SOCKET * er      # the socket's inner wall
+    w_c = float(np.abs(LIP3[[jr, N - jr], 2]).mean())      # half the mouth's width, at its corners
 
     def oval(x):
         c, a_, b_ = form.sec(x); s_ = np.clip((x - x_c0) / (x_back - x_c0), 0, 1); s_ = s_ * s_ * (3 - 2 * s_)
         ym = (1 - s_) * y_l + s_ * (c - 0.12 * a_)          # the pharynx lies low in the head, under the eyes and brain
-        hc, wc = throat_room(form, x, ym, ex, eyy, er, z_eye)
+        hc, wc = throat_room(form, x, ym, ex, eyy, er, z_eye); near_eye = x > ex - 1.2 * er
+        wc = wc if near_eye else behind_lips(form, x, ym, wc, w_c)      # (until the eyes stand in its way)
         if TAPER:        # behind the first oval the throat narrows evenly from it (TUBE_END)
             k_ = 1 - (1 - TUBE_END) * np.clip((x - TAPER[0]) / (x_back - TAPER[0]), 0, 1); hc, wc = min(hc, k_ * TAPER[1]), min(wc, k_ * TAPER[2])
         return ym, max(hc, 0.003), max(wc, 0.004)
