@@ -9,6 +9,27 @@
 - A ship throws twice as much as before (`SeaTouch.WILD`), nearly all white: the air tears it. Its drops and mist fly in the same wind as the sea's.
 - Stage: `tools/storm_lab.gd` (SEA, WIND, SPEED, CAM; YOUNG=0 = the table's sea). The ship floats by itself, the helm only holds course and speed.
 - Pass checks: ST1 to ST7 in `core/m40_splash/PASS.md`. Not measured: the speed on the Mac (ST5).
+## 0.6.0-dev (28 Dec 2026, animal stories thread): the far fish get their colours back; the first school she sees reads as fish
+- `adapters/godot/far_life.gd` 0.4.0: the simple far fish took the dark lining of the mouth and the gill slit (in the exports since 26 Dec) into its paint, so every far school was brown. Its paint now comes from the visible skin alone, felt over every face, and keeps its strength of colour. Fish of a group keep a length apart; a group keeps its distance from her by its outside, not its middle; a record may say how near she may come (`shy`).
+- `world_dress/calm_garden_far_life.json`: at her start 22 snappers of 0.4 m in the gap (90 small ones before), nearer, on a longer round: they swim ahead of her into the garden and turn off over the open sand.
+- `sandboxes/grey_far/PASS.md` L9: a far fish as bright and as strongly coloured as the game's own.
+- For the new First Cave's trial, used by no place of the game yet: `core/m35_lives/hang.gd` + `blockout/blockout_hang.gd` (record "hang": sweepers that open round her and close behind her), `blockout/told_sim.gd` (the game's own fish moved by any mind that keeps plain arrays), `blockout/blockout_lamps.gd` 0.2.0 ("body": real flashlight fish, their lights worked by the mind), checks `tests/test_told_alone.gd`; `core/m35_lives/heap.gd`: a shark that comes in high no longer lies down folded.
+
+## 0.6.0-dev (28 Dec 2026, garden picture thread): the calm garden's low rocks lie in the sand
+- What you will see and why: the project's CHANGELOG.md. Assets: `assets/world/calm_garden/ground_bank.glb` and, new, `ground_bank.sand` (store calm_garden_r17; `adapters/godot/scene_place.gd` reads it by itself, and rock then wears a band of sand unless its stone says `"veil": 0`, as the garden's do: rock level with the sand fades into it, with the band it wore a plaster cap).
+- A level's `"stones"` may say `"sand_shade"` (0.8 when left out): how much of a rock's baked shade the sand on it takes (`scene_place.gd` stone_sand_shade, `blockout_level.gd`). The calm garden says its own `"sand"` colour now, measured in linear light beside the ground.
+- `tools/rock_cast/sand_bank.py` 0.9.0: `"lee"` in the `--also` plan, `feet()` (rock left under each coral's foot, and how steeply sand may rise from there), `crevice()` (the dark seam by how high the rock stands out), `thick()`, `laid()`.
+- `tools/blockout/through.py` 0.1.0 (55 s): which coral stands through another's plate. `rooted.py`: each stone rolls its own dice, so one more stone does not move the corals of the next. `level_stills.gd`: a third person picture after an "eye" picture shows her again.
+
+## 0.6.0-dev (28 Dec 2026, fish maker thread): the glassy sweeper in pale silver
+- What you will see: school species `glassysweeper` is a pale silver fish with a yellow green face, very big yellow eyes and clear fins, instead of the grey stand-in. Pack `parapriacanthus_ransonneti_nemo` r2_dec28. No code changed.
+
+## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): crabs and shrimps move each in its own way
+- What you will see: (Gary's card, 28 Dec: "Yes, put it in"; `AO_SHELL_WAYS=0` = as before.) A cleaner shrimp rocks and calls, combs its feelers, picks, and claps its tail to flee; a boxer crab dashes sideways, waves, jerks and boxes; the harlequin pair lift their claws like shields and pull at their star with both hands; the clear shrimp's claws truly touch the fish it cleans.
+- `fish/shell_ways.json` a record a kind, `shell_mind.gd` what it does second by second, `shell_ways.gd` how limbs do it, `shell_limb.gd` a limb that reaches for a place. Method, sources, pass numbers: `fish/SHELL_WAYS.md`. Supersedes the `_act` scripts of the six bodies.
+- No part cuts into another (Gary, 28 Dec: "Careful of clipping of body parts especially harlequin"): the limbs feel each other. Harlequin 320 of 320 looks before, 5 now. Test W7.
+- `fish/shell_animal.gd`: signals `foot_landed`, `foot_left` for sand and puffs.
+- Tests: `tests/test_shell_ways.gd` in `run_shells.sh`; K12 in `test_cleaner.gd`; `run_grey_cleaner.sh` now fails on a script error (it had said ALL PASS over one).
 ## 0.6.0-dev (28 Dec 2026, film light thread): the sky moods from below
 - `water_sun_in` (world_root.gd `sun_in`): the colour of the sun's light in the water, seen from the picked afternoon (white from 40 degrees up, gold as it sinks; the moon's own by night). It goes with every `water_es0`: open water, haze, the sand's bounce, the surface's mirror, far fish, bubbles.
 - `world_dress/sky/moods.json` `"under"`: `ev` stops brighter or darker from below, `sun` how many times the sun's own share of the light in the water (an art gain: a sun 5 degrees up gives the water a tenth of what the sky does, and gold got lost in it), `sky` the colour its sky gives the water (rgb over the computed dome's), `top` the brightest the light seen through the surface may get on the picture, soft and keeping its colour (`w_window_top` in look/sea_under.gdshader; the sun or moon three times as high). Left out = as before.

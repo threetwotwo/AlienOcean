@@ -20,7 +20,7 @@ UNDER = 0.55   # m of stone kept under the sand, so ripples and a shifting bank 
 class Sand:
     """The level's ground under a point of the scene."""
     def __init__(s, level):
-        s.g = json.load(open(os.path.join(level, 'profile.json')))['ground']; s.Z = np.frombuffer(base64.b64decode(open(os.path.join(level, 'ground.b64')).read()), '<i2').reshape(s.g['ny'], s.g['nx']) / 100.0      # its grid lies in the picture's own frame, as the scene does
+        s.g = json.load(open(os.path.join(level, 'profile.json')))['ground']; s.Z = np.frombuffer(base64.b64decode(open(os.path.join(level, s.g.get('file', 'ground.b64'))).read()), '<i2').reshape(s.g['ny'], s.g['nx']) / 100.0      # its grid lies in the picture's own frame, as the scene does
     def __call__(s, x, y):
         from scipy.ndimage import map_coordinates
         return map_coordinates(s.Z, [(np.ravel(y) - s.g['y0']) / s.g['cell'], (np.ravel(x) - s.g['x0']) / s.g['cell']], order=1, mode='nearest').reshape(np.shape(x))

@@ -11,11 +11,12 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     (an edge or an eye that is not named was right on the specimen and stays)
   eye            {x, y, R, fwd, pupil, rim, rim_low, bulge, groove}   the visible eye; fwd (degrees, optional) = how far it faces toward the snout: head-on its ring is sin(fwd) as wide as it is tall;
                                     rim, rim_low (optional) = how high the soft ring of skin stands round it (x its radius), and the share of that under it
+                                    reach, under (optional) = an eye on a turret: where the skin that rises to it begins (x its radius from its middle), and how steep that is under it (share of over it)
                                     bulge, groove (optional) = how far the ball may stand out past the skin and sink under it (x its radius): an eye that faces forward (fwd) needs
                                     both, its front edge sunk, its hind edge out; without them the maker turned a clownfish's eyes back from 36 degrees to 18
                                     pupil (optional) = its radius, share of the visible eye's
   nostrils       {A, P}             [x, y] of the front and the rear nostril (P where the species has two), as seen from the side; not named: they keep their share of the way to the eye
-  width          [[x, gain], ...]   the half-width against the record's, where living fish seen from above or in front are wider or narrower
+  width          [[x, more], ...]   the half-width against the record's, as the share ADDED (0 = as it was, .2 = a fifth wider), where living fish seen from above or in front are wider or narrower
   above          [[x, half width], ...]   the body seen from above, or its width head-on, without the eyes and the side fins: goes over the record's half-widths whole
   round          [[x, n], ...]      how square the upper half of the section is there: 2 an ellipse, less a roof, more a broad flat brow; past its last point the record's own; round_low the lower half (full cheeks, a flat throat)
   fins           {fin: {edge, corners, root}}   d1, d2, an: [[x, height over the body's edge], ...] from the front of the foot round the ray tips to its rear end;
@@ -24,11 +25,14 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them.
                                     first = the point of the edge where the first ray ends, where its front edge is a row of ray tips and not one long ray (a round fin); last = where
                                     the last one ends (an open fan, a round tail)
+                                    open (pectoral) = degrees the spread side fin is held off the fish's side plane, for a fish that rows with them and never folds them back (boxfish)
   mouth          {corner: [x, y], front, lip_up, lip_low: [tip, corner]}   where the closed lips' line ends, from the side (x) and head-on (y, and the half-width it gives): the line runs flat across the front and turns
                                     down to it; its front is this frame's origin; the upper jaw's bones, the lips' edge and the lower jaw go with it, none of the way at the jaw's joint.
                                     front: how far over (-: under) the frame's origin the line starts, where the outline was laid by the snout's tip and not by the lips: a living snapper's and a
                                     trevally's upper jaw stands blunt over the line, and with the line at the very tip both had a duck's bill (26 Dec)
                                     lip_up, lip_low: how tall the upper and the lower lip stand off the line, at the tip and at the corner (not given: the record's own);
+                                    tall: how tall a lip may be, x the mouth's length over the skin (a pout: a thick ring round a short slit, about 1); not given: a share of its length from the side
+                                    loops: at least this many loops of the cage's skin between the lips and the head's first ring (a pout's tube needs about 8)
                                     roll: how far the upper and the lower lip roll out over the skin behind them (creature_maker.form LIP_FOLD x this is the fold's depth): a living lip that only shows as a line has little
                                     fall: the power by which the line falls to its corner (FALL); maxilla_show, plate: how much of the upper jaw bone's edge shows, and whether it ends in a blade over the corner
   teeth          {crown, n, len, wid}   the biting row of both jaws where the species' own teeth are known (cage/teeth.py: crown 'incisor' or none): laid over the record's rows
@@ -160,7 +164,7 @@ def apply(D, LV):
     if e and e.get('fwd') is not None: E['aim'] = dict(E.get('aim') or {}, fwd=float(e['fwd']))
     for k in ('rim', 'rim_low'):
         if e and e.get(k) is not None: E[k] = float(e[k])
-    for k in ('bulge', 'groove'):
+    for k in ('bulge', 'groove', 'reach', 'under'):
         if e and e.get(k) is not None: R.setdefault('eye', {})[k] = float(e[k]); R['eye'][f'_origin_{k}'] = LV.get('eye_from', src)
     if e and e.get('pupil'): E['pupil'] = float(e['pupil']); E['_origin_pupil'] = src
     RS.reseat(R, old['top'], old['bot'], slide=slide); O['_origin_living'] = src + ': ' + ', '.join(k for k in ('top', 'bot') if k in LV) + '; outline before in _before_living'; O['_before_living'] = was
@@ -190,6 +194,8 @@ def apply(D, LV):
             for q in J.get('rows') or []: q.update(LV['teeth'])
         R['teeth']['_origin_living'] = LV.get('teeth_from', src)
     if (LV.get('mouth') or {}).get('lip_up'): R['lips']['thick']['up'] = [round(v * SL, 3) for v in LV['mouth']['lip_up']]; R['lips']['_origin_living'] = LV.get('mouth_from', src)
+    if (LV.get('mouth') or {}).get('loops'): R['mouth']['loops'] = LV['mouth']['loops']
+    if (LV.get('mouth') or {}).get('tall') is not None: R['lips']['tall'] = LV['mouth']['tall']
     if (LV.get('mouth') or {}).get('lip_low'): R['lips']['thick']['lo'] = [round(v * SL, 3) for v in LV['mouth']['lip_low']]
     skin = {k: edge_of(O[k]) for k in old}
     ride(R, old, skip=tuple(LV['fins']))      # a fin nobody measured alive keeps its height over the body's edge and goes with the skin it stands on
@@ -207,6 +213,7 @@ def apply(D, LV):
         else:
             p = sk[k]; p['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; B = up(f['root']); p['base_line'] = [[r2(a), r2(b)] for a, b in B]; m = B[len(B) // 2]; p['base'] = dict(u=m[0], y=m[1])
             p['length'] = round(float(np.linalg.norm(P - np.mean([f['root'][0], f['root'][-1]], 0), axis=1).max()), 4); p['_origin_edge'] = src
+            if k == 'pectoral' and f.get('open') is not None: p['open'] = float(f['open']); p['_origin_open'] = f.get('open_from', src)
     a, b = M.get('d1'), M.get('d2')
     if a and b and 'd1' not in LV['fins'] and 'd2' in LV['fins'] and min(p[0] for p in b['edge']) <= sum(a['u']) / 2 and a['u'][1] <= b['u'][1]: M.pop('d1'); b['spines'] = int(a.get('spines', 0)); b['_origin_spines'] = 'the traced sheet holds the spines too (a moorish idol): the drafted first fin would stand in it a second time'
     carry_marks(R, R0)

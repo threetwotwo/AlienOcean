@@ -1,5 +1,5 @@
 ## Shader numbers (adapters/godot/shader_numbers.gd): the settings that stand still are numbers in the programs, and no picture knows it.
-##   N1 every setting in look/shader_numbers.gdshaderinc and look/shader_numbers_sea.gdshaderinc has a value from the start and is written in, and no other file of the game declares one
+##   N1 every setting in look/shader_numbers.gdshaderinc, look/shader_numbers_sea.gdshaderinc and look/sky_mood_number.gdshaderinc has a value from the start and is written in, and no other file of the game declares one
 ##   N2 no code of the game sets one past ShaderNumbers.put (the picture would keep the old number)
 ##   N3 a world gives its programs their numbers once, not once for its start and again for its level
 ##   N4 the sea from below, its haze and a rock: the same picture with numbers as with uniforms, dot for dot as near as two pictures of the paused game are
@@ -10,6 +10,7 @@
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_shader_numbers.gd
 extends SceneTree
 const SEA := "res://look/shader_numbers_sea.gdshaderinc"
+const MOOD := SkyMap.NUMBER      # whether a sky mood is on: a file of its own, so that turning one on builds only what shows the sky
 const GAME := ["adapters", "blockout", "core", "fish", "scenes", "world_dress"]
 var wr: WorldRoot; var n := 0; var bad := 0; var pic := {}; var b0 := {}
 func _say(id: String, yes: bool, what: String) -> void:
@@ -31,7 +32,7 @@ func _initialize() -> void:
 	var twice := PackedStringArray(); var past := PackedStringArray()
 	var dec := RegEx.create_from_string("(?m)^\\s*global uniform \\w+ (%s)\\b" % any); var put := RegEx.create_from_string("global_shader_parameter_set\\(\"(%s)\"" % any)
 	for d in ["look"] + GAME:
-		for f in _files("res://" + d, ["gdshader", "gdshaderinc"]): if f != ShaderNumbers.FILE and f != SEA and dec.search(FileAccess.get_file_as_string(f)): twice.append(f)
+		for f in _files("res://" + d, ["gdshader", "gdshaderinc"]): if f != ShaderNumbers.FILE and f != SEA and f != MOOD and dec.search(FileAccess.get_file_as_string(f)): twice.append(f)
 		for f in _files("res://" + d, ["gd"]): for hit in put.search_all(FileAccess.get_file_as_string(f)): past.append("%s: %s" % [f, hit.get_string(1)])
 	_say("N1", names.size() > 30 and ShaderNumbers._type.size() == names.size() and not RegEx.create_from_string("(?m)^global uniform").search(_text()) and twice.is_empty(), "%d settings, %d of them numbers, declared elsewhere too: %s" % [names.size(), ShaderNumbers._type.size(), twice])
 	_say("N2", past.is_empty(), "set past ShaderNumbers.put: %s" % [past])
@@ -40,7 +41,7 @@ func _process(_d: float) -> bool:
 	n += 1
 	if n < 40: wr.apply(1.0)
 	if n == 40:
-		_say("N3", b0 == {SEA: 1, ShaderNumbers.FILE: 1} and ShaderNumbers.builds == b0, "numbers written %s times by the start of the world, %s after 40 frames" % [b0.values(), ShaderNumbers.builds.values()])
+		_say("N3", b0 == {SEA: 1, MOOD: 1, ShaderNumbers.FILE: 1} and ShaderNumbers.builds == b0, "numbers written %s times by the start of the world, %s after 40 frames" % [b0.values(), ShaderNumbers.builds.values()])
 		Engine.time_scale = 0.0; root.use_taa = false      # every picture sees the same water
 	if n in [60, 80, 100, 120, 140]: pic[n] = root.get_texture().get_image()
 	if n == 60: ShaderNumbers.uniforms(true)                      # as uniforms
@@ -62,7 +63,7 @@ func _process(_d: float) -> bool:
 	if OS.get_environment("OUT") != "": for k: int in pic: pic[k].save_png(OS.get_environment("OUT").path_join("sn%d.png" % k))
 	print("== SHADER NUMBERS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(mini(bad, 1)); return true
 
-func _text() -> String: return (load(ShaderNumbers.FILE) as ShaderInclude).code + (load(SEA) as ShaderInclude).code
+func _text() -> String: return (load(ShaderNumbers.FILE) as ShaderInclude).code + (load(SEA) as ShaderInclude).code + (load(MOOD) as ShaderInclude).code
 
 func _off(a: Image, b: Image) -> float:
 	a = a.duplicate(); b = b.duplicate(); a.convert(Image.FORMAT_RGB8); b.convert(Image.FORMAT_RGB8); var x := a.get_data(); var y := b.get_data(); var s := 0

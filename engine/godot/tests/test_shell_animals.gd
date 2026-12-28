@@ -79,14 +79,17 @@ func _one() -> void:
 	_res("cost", us / 900.0 < row.ms * 1000.0, "%.2f ms a tick" % (us / 9e5))
 	for q in [[3.5, 0.6, 0.005], [8.0, 0.3, 0.010]]:
 		var c := _new(3); var off: float = q[0]; var u2 := 0; var u1 := 0; var lag := 0.0; var slid := 0.0; var old := []
+		var part := {true: [], false: []}      # (ticks by sixties, the middle one counts: a hiccup of the machine is not the animal's)
 		for near in [true, false]:
 			c.eye_at = func() -> Vector3: return Vector3(0, 0.5 if near else off, 0)
 			for i in 600:
 				var w := i / 60.0 * v / r; var p := _floor(Vector3(cos(w) * r, 0, sin(w) * r), Vector3.UP); t0 = Time.get_ticks_usec(); c.pose(p, Vector3(cos(w), 0, sin(w)) if row.has("side") else Vector3(-sin(w), 0, cos(w)), Vector3.UP, 1.0 / 60.0); t0 = Time.get_ticks_usec() - t0
-				if near: u1 += t0
-				else: u2 += t0
+				if i % 60 == 0: part[near].append(0)
+				part[near][-1] += t0
 				if i > 30 and not near: lag = maxf(lag, c.global_position.distance_to(p)); for j in c.legs.size(): if c.legs[j].k >= 1.0 and old[j][1]: slid = maxf(slid, (c.legs[j].at as Vector3).distance_to(old[j][0]))
 				old = c.legs.map(func(l): return [l.at, l.k >= 1.0])
+		for near in part: part[near].sort()
+		u1 = part[true][5] * 10; u2 = part[false][5] * 10
 		_res("cheaper %.1f m off" % off, u2 < u1 * float(q[1]) and lag < float(q[2]) and slid < 1e-5, "%.3f ms a tick for %.3f, %.1f mm behind, %.3f mm slip" % [u2 / 6e5, u1 / 6e5, lag * 1e3, slid * 1e3]); c.free()
 	steps = 0; var p0 := a.global_position; var f0 := -a.global_basis.z; var same := 0.0; b.pose(p0, f0, Vector3.UP, 0.0)
 	for i in 300:
