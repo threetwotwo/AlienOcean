@@ -88,6 +88,8 @@ const ALL_ROWS := FAR_ROW + (SETS - 1) * ROWS + 2
 
 # Each: spiny back fin, soft back fin, belly fin, tail; 0 = as the maker built it (spread), 1 = folded flat, RAISED = as far up as its muscles take it
 const FOLD_CRUISE := Color(0.6, 0.22, 0.3, 0.5)      # DEFAULT, ESTIMATE from photos of schooling snappers: spines mostly down, soft rays laid back a little; the tail 0.85 to 1.05 x as tall as the body is deep on five of them (at 0.12 ours stood 1.25 x, a fan held open for show; even one spread by hand reaches 1.0 to 1.1: 27 Dec)
+const FOLD_SPRINT := Color(0.95, 0.6, 0.65, 0.35)    # ESTIMATE: in a sprint it lays them back, they are only drag there (a batfish, whose back and belly fins stand as tall as its body, 28 Dec) ..
+const FOLD_AT := Vector2(3.0, 6.0)                   # ESTIMATE (body lengths a second): .. from here to here
 const FOLD_HANG := Color(0.12, 0.0, 0.0, 0.4)         # DEFAULT: a slow fish steadies itself with them; its tail stays drawn in (ESTIMATE from the same photos: hanging in their school they hold it no taller than their body)
 const FOLD_BURST := Color(1.0, 1.0, 1.0, 0.8)         # DEFAULT: a start is quickest with nothing standing out (perch, trout: Eaton et al.'s C-start films)
 const FAN_LEAN := 0.13                # ESTIMATE (rad): how far a fish's tail fan leans to one side at most, one lobe drawn in and the other opened. Read off 14 living tails (27 Dec, maker fins.py LOBES): 5 to 10 degrees off the stalk's way, more in a turn; a soft fan all of it, a stiff sickle its share (shader tail_flex.w)
@@ -336,6 +338,7 @@ func unpaired(i: int, spiny: float, soft: float, belly: float, tail: float, for_
 func unpaired_now(i: int, u: float, bend := 0.0) -> Color:
 	if data.is_empty(): return Color(0, 0, 0, 0)
 	var w := FOLD_HANG.lerp(FOLD_CRUISE, smoothstep(OAR_U.x, OAR_U.y, u)); var turn := smoothstep(0.1, 0.6, absf(bend))      # (in a turn they stand up, a keel)
+	if gait != null and u > FOLD_AT.x: w = w.lerp(FOLD_SPRINT, smoothstep(FOLD_AT.x, FOLD_AT.y, u))
 	w.r += 0.3 * (0.5 - _bold[i]); w *= 1.0 - turn
 	if gait != null and (not gait.plain or i < sits.size() or gait.up[i] > 0.01): w = gait.carried(w, sits[i] if i < sits.size() else 0.0, gait.up[i])
 	_rest[i] = w; return _fold[i]

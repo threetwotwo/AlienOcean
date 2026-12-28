@@ -13,7 +13,7 @@ Need decides the work, not a clock: need = the push that drag and the gain of sp
 A fish that a story moves (`thinks` is not the school) keeps the story's path, pitch and lean; it only gets its species' fins, tail and turning.
 Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as before.
 
-**Where to try a change:** the calm lagoon as a test level, itself untouched: `STAGE=key R=13 REEF=1 CLIP=8 SCHOOLS="species:count@x,y,height~roam;..." FRAMES=dir FPS=15` with `tools/stage.gd`; one fish in a bare tank, in its own coat or in grey: `tools/fish_gaits.gd`.
+**Where to try a change:** the calm lagoon as a test level, itself untouched: `AO_FIT=0 STAGE=key R=13 REEF=1 CLIP=8 SCHOOLS="species:count@x,y,height~roam;..." FRAMES=dir FPS=15` with `tools/stage.gd` (AO_FIT=0 = one program for all fish: with a fitted one for each, nine species need more than 15 GB); one fish in a bare tank, in its own coat or in grey: `tools/fish_gaits.gd`.
 
 **A new species** needs its record in gaits.json, each number with a source below or the word ESTIMATE, and `tests/test_gaits.gd` must still name every species.
 
@@ -29,6 +29,10 @@ Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as
 | blind | a fresh eye that never saw the code names species from anonymous grey films | 13 of 15 or more. As it was before 28 Dec: 3 of 12. This way: 9 of 12, then 11 of 15, then (new films, new judge) 15 of 15 |
 | cost | main thread, 420 fish, against AO_GAIT=0 | aim: 0.5 ms more at most with all in sight (speed thread). Cloud, one core, 1920 x 1080: 0.8 ms more with all 420 in sight, 0.5 with 150 in sight and close, 0.6 less with none in sight. Not measured on the Mac |
 | rest | every older fish test | as green as before |
+
+**Near and far:** fish whose face is drawn, and of the rest the 60 largest on screen (FINE_MOST in school_node.gd), move all their fins and are swung by them; the others keep their own tail, turns and ways (`far()`).
+**Speed:** from 3 body lengths a second a fish lays its back, belly and tail fins back, fully from 6 (ESTIMATE; FOLD_SPRINT in head_motion.gd), and raises them as it slows or turns.
+**Eyes:** a fish's strokes swing its head; its eyes hold the view against that as they do in a turn (`_swung` in school_node.gd).
 
 `--fault` gives the wrasse the surgeonfish's record: F1 and F2 must fail.
 
