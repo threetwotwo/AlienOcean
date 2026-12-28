@@ -15,6 +15,20 @@
 - With the ship's glass ball in the picture the haze over the whole screen fell back to its longest program; it has a short one with the ball now (`HazeProgram.BALL`: 3,393 instructions on the M1, before 4,841). Test: test_haze_programs.gd HP4.
 - `tools/perf_runner/script_cost/run.sh`: what every function of the scripts costs, in a place with the game running (Godot's own script profiler, read out). Four fifths of a game step is the girl.
 
+## 0.6.0-dev (28 Dec 2026, girl's motion and Atlas threads): no snapping below 60 pictures a second
+- What you will see: on the Mac her limbs, hair, jacket and pack no longer snap or tremble, and Atlas's ears, eye and hands no longer shake against his body (Gary: "during mac runs i still see snapping jittering", "the girl.", "sometimes atlas too").
+- Why no test saw it: every test draws one step of the game to a picture. The Mac draws about 30 pictures a second, so a picture brings one step or two; that is enough, however even they come (the same at an even 30, 33 and 36 ms).
+- Root (she): `girl_model.gd` is posed in every step but counted by the picture's time. The part that takes a limb's jumps (`calm_limbs.gd`; its limit grows with the square of the time) let jumps through in the first step of every picture; suit room, cloth, pack and hair were pushed by a time she had not moved in. The same swim ended up to 11 cm apart at 30 pictures a second and at 60; now 0.0 mm.
+- Root (what a shader is told): her jacket's cloth and her eyes went by whole steps over a body drawn between steps, 3 to 6 mm. `view_smoother.gd` 0.2.0 asks every part with `keep_step()` and `draw_between(f)`.
+- Root (Atlas): only his place was drawn between steps; now ears, eye, lids and hands too (`atlas.gd`).
+- Tests: `tests/test_mac_frames.gd` U1 to U4 and `tests/test_atlas_drawn.gd` run in real time at uneven pictures of 16 to 38 ms (`tests/mac_frame_times.json`), a harder case than the Mac: its ride was timed at the wrong moment and showed more unevenness than the game has.
+
+## 0.6.0-dev (28 Dec 2026, film light thread): the eye closes toward the sun under water
+- What you will see: when she turns to the sun in open water, the broken bright window lies in darker, deeper blue water and the sun's rays stand out as a fan. Over a reef or sand close by nothing changes, nor turned away from the sun, at night or above the water.
+- Root: the eye closed when she looked up (`UP_ADAPT`), but not when she faced the sun, so rays that are as strong and as wide as in a film of a real dive were washed out in pale blue. `WorldRoot.sun_stops`, up to `SUN_ADAPT` 1.3 stops, whole within 16 degrees of the sun as it stands in the water, none past 38 (it has left the picture, and the reef keeps its sunny sand), less the deeper she is, none up to 3 m over the ground and whole from 12 (sunlit sand close by keeps the eye open; two blind judges: open water 8.5 against 6.25, the reef better as it was); the larger of the two counts. AO_SUN_ADAPT=0 = as before.
+- Measured beside the dive: rays 3 to 5 degrees wide in both; ours swing 1.8 to 2.9 %, the dive's 2.5 to 4.6 %; both slide 5 to 25 degrees a second. The ray code is unchanged.
+- `tools/sky_lab.gd` view "shaft" (under water, up to the sun) with her eye as it is there; `tools/blockout/level_stills.gd`: a number for the point looked at = toward the sun, up by so many degrees, and a look's "sun_adapt". `tests/test_lagoon_finish.gd` LF11.
+
 ## 0.6.0-dev (28 Dec 2026, film light thread): cool blue moonlight
 - What you will see: moonlight is a calm blue, in the sky, on the sea and under water. The moon's path on the waves is made of soft blue strokes where hard white flakes were, and from below the dotted white lines round the patches of sky are gone but for a faint pale edge.
 - Root (colour): half of a warm and half of a cool tint, over the moon's own kelvin, less the air's yellow, left a neutral grey. `SkyClock.MOON_TINTS` is now the whole colour of each moon's light, and the key light, the clouds and the sea all read it. A mood's `"dull"` (moon_night .4 above, `"under"` .5 below) says how much of the night eye's lost colour stays lost.

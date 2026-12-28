@@ -27,6 +27,9 @@ day the milestone was reached.
 - A pout's slit (boxfish): a point past the front's edge stands on that edge. A hair's change of the outline had turned a face there and taken the pout its lips.
 - Tests: `tests/test_near_mouth.py`, `tests/test_near_teeth.py`, and new lines in test_maker, test_near_fins, test_face_motion, test_unusual_mouths.
 
+## Her eye closes toward the sun (28 Dec, film light thread; Gary's film of a real dive; "Yes, put it in")
+- What you will see: facing the sun in open water, a bright broken window in deeper blue water, with the rays as a clear fan. Over the reef, turned away from the sun, at night and above the water nothing changes. Details: engine/godot/CHANGELOG.md.
+
 ## Cool blue moonlight (28 Dec, film light thread; Gary: "Let's give moonlight a cool calming bluish tone too. Should elevate the mood")
 - What you will see: a calm blue night above and below the water, soft blue strokes of moonlight on the waves instead of hard white flakes. The moonlit garden is dark, calm and one blue, and whatever shines in it stands out in its own colour. Details in engine/godot/CHANGELOG.md.
 
