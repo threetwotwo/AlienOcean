@@ -4,7 +4,7 @@
 ## --questions programs: what the corals' and the sand's own programs cost, piece by piece: each of its parts is taken out of the text in turn (PROGRAMS, SAND_PROGRAMS below), the shapes and the view stay as they are.
 ## --questions today: the short list of 28 Dec (TODAY below).
 ## --only a,b: these views alone. --water net_long=0,net_soft=1: the level's water with other settings than its record's.
-## --ride: afterwards she is carried along the record's way in at so many metres a second, with the game running: what a frame costs on the move (picks, maps, the light net), its slowest too.
+## --ride: afterwards she swims along the record's way in at about so many metres a second (1.4 to 3.3), with the game running: what a frame costs on the move (picks, maps, the light net), its slowest too.
 ## Started with --rendering-driver vulkan --gpu-profile it also writes what each drawing pass takes on the card (Metal gives none).
 ## views.json: [[name, [x, y, z], [look x, y, z], "eyes"], ...]; "eyes" = through her own eyes, the lens (not she) at that point, for things as near as the polyps; "brief" = its speed only, no questions; "life" = the game runs on and each of what lives here is taken out in turn, drawing and thinking (Atlas, the small sub, the schools, she herself); "glass" = through her glass at its full zoom, with the questions about what it is given; in the record's frame (x east, y north, z up from the sea). Env AO_UNCAPPED=1, AO_PRESET. Writes DIR/place_time.json and a picture a view.
 extends SceneTree
@@ -238,30 +238,35 @@ func _redraw(w: Node, rounds: int) -> void:
 	var mean := func(what: String) -> float: return all[what].reduce(func(sum, q): return sum + q.ms.reduce(func(a_, b_): return a_ + b_, 0.0), 0.0) / (rounds * N)
 	print("PLACE redraw: slowest of %d frames, in the middle round and the worst: %s ms with the maps drawn again, %s without; the most triangles in a frame %s and %s thousand; mean %.1f and %.1f ms" % [N, worst.call("redraw", "ms"), worst.call("calm", "ms"), worst.call("redraw", "triangles_k"), worst.call("calm", "triangles_k"), mean.call("redraw"), mean.call("calm")])
 
-## Along the way in, steered by nobody: her place is set each frame, the lens looks ahead
+## Along the way in, swimming: tools/swim_along.gd holds the stick ahead and turns the lens, as a player does, so she strokes (until 29 Dec she was carried along and glided; Gary: "Why is the girl gliding. I see that
+## in Mac runs too"). First she hangs at the start until everything is warm
+const Along := preload("res://tools/swim_along.gd")
 func _ride(speed: float) -> void:
 	var way: Array = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])).ways["in"].map(func(q): return _v(q)); var b = g.girl.body; g.clock.paused = false; hold = false
 	var c := Curve3D.new(); for i in way.size(): c.add_point(way[i])
 	var long := c.get_baked_length(); var ms := []; var gaps := []; var where := []; var steps := []; var warm := Time.get_ticks_usec() + (int(6e6) if not count and float(a["--secs"]) >= 1.0 else 0); var prev := Time.get_ticks_usec()
 	var notes := SlowNotes.new(g.world_root._surface.floor_map if is_instance_valid(g.world_root._surface) else null)
-	var on := {"go": 0.0 if not count else long - 3.0, "way": false, "steps": 0}
-	# She is moved in the game's own fixed step, as swimming moves her, and the camera with her: ViewSmoother draws between two steps. Until 28 Dec she was set down anew before each picture while the steps moved
-	# her on in between, so what was drawn went to and fro, and that was the test's doing, not the game's
+	var along := Along.new(way, speed / 3.3); var on := {"steps": 0, "way": false}; var had: Callable = g.input_source
+	if count: along.went = long - 3.0
 	var step := func() -> void:
-		at_ = c.sample_baked(on.go); to_ = c.sample_baked(minf(on.go + 6.0, long)) if on.go < long - 6.0 else at_ + (way[-1] - way[-2]); var dir := (c.sample_baked(on.go + 0.5) - at_).normalized()
-		b.global_position = at_; b.velocity = dir * speed; b.motor.swimmer.vel = dir * speed; b.motor.mode = b.motor.Mode.SWIM; b.started = false; _aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw
-		on.steps += 1; if on.way: on.go += speed / Engine.physics_ticks_per_second
-	physics_frame.connect(step)
-	while on.go < long - 1.0:
+		on.steps += 1
+		if on.way: return
+		at_ = c.sample_baked(along.went); to_ = c.sample_baked(minf(along.went + 6.0, long)); b.global_position = at_; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
+		_aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw
+	physics_frame.connect(step); var stuck := 0.0; var went := -1.0
+	while not along.done and stuck < 8.0:
 		on.steps = 0; await process_frame
 		var now := Time.get_ticks_usec(); var d := (now - prev) / 1000.0; prev = now
 		notes.frame(ms.size(), d)      # (in the warm-up too: they carry the frame the clock starts with, 0)
 		if now < warm: continue
-		on.way = true; ms.append(d); gaps.append(_gap()); where.append(snappedf(on.go, 0.1)); steps.append(on.steps)
-	physics_frame.disconnect(step)
+		if not on.way: on.way = true; g.input_source = along.packet.bind(g); continue
+		stuck = 0.0 if along.went > went + 0.05 else stuck + d / 1000.0; went = maxf(went, along.went) if stuck == 0.0 else went
+		ms.append(d); gaps.append(_gap()); where.append(snappedf(along.went, 0.1)); steps.append(on.steps)
+	physics_frame.disconnect(step); g.input_source = had
+	if not along.done: print("PLACE ride     she got no further than %.0f of %.0f m" % [along.went, long])
 	var so := gaps.duplicate(); so.sort(); var sum := 0.0; for x in ms: sum += x
 	rows.append({"view": "ride", "speed": speed, "metres": long, "frame_ms": ms, "gap_ms": gaps, "at_m": where, "steps": steps, "slow": notes.notes}); _save(); notes.say("PLACE ride    ")
-	print("PLACE ride     %.0f m along the way in at %.1f m/s: mean %.1f ms, half under %.1f, 95 of 100 under %.1f, 99 under %.1f, slowest %.1f at %.0f m (%d frames)" % [long, speed, sum / ms.size(), so[so.size() / 2], so[int(so.size() * 0.95)], so[int(so.size() * 0.99)], ms.max(), where[ms.find(ms.max())], ms.size()])
+	print("PLACE ride     %.0f m along the way in, swimming at about %.1f m/s: mean %.1f ms, half under %.1f, 95 of 100 under %.1f, 99 under %.1f, slowest %.1f at %.0f m (%d frames)" % [long, speed, sum / ms.size(), so[so.size() / 2], so[int(so.size() * 0.95)], so[int(so.size() * 0.99)], ms.max(), where[ms.find(ms.max())], ms.size()])
 
 ## The corals' program without one of its parts at a time: [what to find in the text the corals wear (after ProgramFit), what stands there instead]; "fragment" and "light" = the whole body of that function
 const PLAIN := "DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI;"
