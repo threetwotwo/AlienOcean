@@ -1,5 +1,5 @@
 ## The cleaner by itself (sandboxes/grey_cleaner/PASS.md K1 to K8, K10): the plug as the game runs it, at 60 ticks and 60 pictures a second, without the garden. godot --headless --path . --script res://tests/test_cleaner.gd [-- --who alone|day|calm|rushed]
-##   alone: 6 minutes, every foot looked at; day: an hour of the mind alone; calm: she comes to 1.6 m, then .8 m; rushed: she dashes at it while it works
+##   alone: 6 minutes, every foot looked at; day: an hour of the mind alone; calm: she comes to 1.6 m, then .8 m; rushed: she dashes at it while it works; far: 14 m off, then she comes to 8
 extends SceneTree
 const Dwell := preload("res://blockout/blockout_dwell.gd"); const Clean := preload("res://core/m35_lives/clean.gd")
 class Someone:
@@ -12,7 +12,7 @@ class Actors:
 class Services:
 	extends RefCounted
 	var actors = Actors.new()
-var bad := 0; var file := "res://sandboxes/grey_cleaner/garden_cleaner.json"
+var bad := 0; var file := "res://world_dress/calm_garden_cleaner.json"
 func say(ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", what); bad += int(not ok)
 func _initialize() -> void: go.call_deferred()
 func go() -> void:
@@ -32,16 +32,18 @@ func day() -> void:
 func run(who: String) -> void:
 	var n := Dwell.new(); n.setup({"mind": "clean", "species": "squirrelfish", "count": 5, "seed": 1, "file": file}, 0.0); root.add_child(n); await process_frame
 	var sv := Services.new(); var her: Someone = sv.actors.p; var m = n.mind; var c = n.cleaner; var b: ShellAnimal = c.body; var dt := 1.0 / 60.0; var cam: Vector3 = m.hold + Vector3(0, 0, 0)
-	c.body.eye_at = func() -> Vector3: return m.hold + Vector3(0, 0.3, 1.2)      # (posed as from near by, whoever is there)
+	c.always = who != "far"; c.body.eye_at = func() -> Vector3: return m.hold + Vector3(0, 0.3, 1.2)      # (posed as from near by, whoever is there)
 	var open_ := 0.0; var slip := []; var off := []; var jump := 0.0; var fast := 0.0; var drift := 0.0; var quick := 0.0; var stand := {}; var last := Vector3.INF; var lasts := -1; var was := Vector3.INF; var lp := Vector3.INF; var secs := 360.0 if who == "alone" else 120.0; var kinds := {}; var t := 0.0; var from := -1.0; var ended := false; var order := true; var let := -1.0; var back := -1.0; var turned := 0.0; var ld := Vector3.ZERO; var steep := 0.0
 	var S = m.Shrimp; var picks := []
 	if b.ways != null: b.ways.bit.connect(func(at: Vector3) -> void:
 		if c.host < 0: return
 		var gap := INF; for h in ["hand_l", "hand_r"]: gap = minf(gap, (b.ways._here() * (b.ways.limb[h].end as Vector3)).distance_to(at))
 		picks.append([gap, c.skin.frame(c.host, c.hx).affine_inverse() * at, at]))
+	var away_ms := 0.0
 	while t < secs:
+		if t < secs * 0.6: away_ms = c.tick_ms / maxf(n.ticks, 1)
 		t += dt; her.pos = Vector3(0, 1e4, 0); n._eye = her.pos
-		if who == "alone": her.pos = m.hold + Vector3(0, 0, 8.0)
+		if who in ["alone", "far"]: her.pos = m.hold + Vector3(0, 0, 14.0 if who == "far" and t < secs * 0.6 else 8.0)
 		else:
 			her.pos = m.hold + Vector3(0, 0, 8.0)
 			if from < 0.0 and m.s == S.PICK: from = t; var out: Vector3 = -m.look.cross(Vector3.UP) * m.side
@@ -79,4 +81,5 @@ func run(who: String) -> void:
 	if who == "calm": say(ended and order, "K7 a calm visitor: it went on at 1.6 m, ended in order when she came to .8 m")
 	if who == "rushed": say(let >= 0.0 and order and back - let < 1.0, "K8 a rush: the shrimp let go as its guest fled, and was on its ledge %.2f s later" % (back - let))
 	say(open_ > 0.6, "K4 its gill covers stand open to %.2f of their reach for the shrimp" % open_)
+	if who == "far": say(away_ms < 0.05, "K10 while she is farther off than it is drawn, the shrimp takes %.3f ms a tick" % away_ms)
 	print("  a tick %.3f ms, of it the shrimp %.3f" % [n.tick_ms / maxf(n.ticks, 1), c.tick_ms / maxf(n.ticks, 1)]); n.queue_free()

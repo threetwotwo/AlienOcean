@@ -20,7 +20,7 @@ func _initialize() -> void: go.call_deferred()
 func go() -> void:
 	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = true
 	wr = WorldRoot.new(); root.add_child(wr); wr.hours = float(_env("HOURS", "11")); wr.tide_on = false; cam = Camera3D.new(); cam.near = 0.02; root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface())
-	d = Dwell.new(); d.setup({"mind": "clean", "species": "squirrelfish", "count": 5, "seed": 1, "shrimp": float(_env("SIZE", "0.68")), "file": _env("FILE", "res://sandboxes/grey_cleaner/garden_cleaner.json")}, 0.0); root.add_child(d)
+	d = Dwell.new(); d.setup({"mind": "clean", "species": "squirrelfish", "count": 5, "seed": 1, "shrimp": float(_env("SIZE", "0.68")), "file": _env("FILE", "res://world_dress/calm_garden_cleaner.json")}, 0.0); root.add_child(d)
 	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.22, 0.14, 0.24)); m.set_shader_parameter("roughness_base", 0.9)
 	var s := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(4, 0.2, 4); s.mesh = b; s.material_override = m; s.position = d.mind.hold - Vector3(0, 0.6, 0); root.add_child(s)
 	for q in _env("AT", "0.05,0.05,0.25;0.03,0.03,0.57").split(";"): var v := q.split_floats(","); shots.append(Vector3(v[0], v[1], v[2]))

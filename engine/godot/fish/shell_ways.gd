@@ -317,7 +317,7 @@ func _apart(dt: float) -> void:
 			for r: Array in rods:
 				var g := Geometry3D.get_closest_point_to_segment(p, r[0], r[1]); var d := p.distance_to(g); if d >= wide + 0.06 * u: continue
 				to.z = maxf(to.z, wide + 0.06 * u - d)
-				if _was_busy.get(key, 0.0) > 0.5 or k("mop") > 0.0: r[2]["splay"] = clampf(float(r[2].get("splay", 0.0)) + 9.0 * dt2, -1.6, 1.6)      # (a claw at work goes where it must: the leg makes room)
+				if _was_busy.get(key, 0.0) > 0.5 or k("mop") > 0.0: r[2]["splay"] = clampf(float(r[2].get("splay", 0.0)) + 9.0 * dt2, 0.0, 1.2)      # (a claw at work goes where it must: the leg makes room)
 		_shove(key, Vector3(-m * to.x, 0, -to.z), dt2)
 	# 3 small hands over claws
 	key = "hand" + s
@@ -329,7 +329,7 @@ func _apart(dt: float) -> void:
 			if _was_busy.get(key, 0.0) < 0.3 and p.x * -m < 0.11 * u: _shove(key, Vector3(-m, 0, 0) * (0.11 * u - p.x * -m), 0.0, dt2)      # (each on its own side)
 			for i in P.size(): deep = maxf(deep, float(f[2]) + _feel["arm" + s][i][-1] + FORE * u - p.distance_to(P[i]))
 		_shove(key, Vector3(0, 1.6, 0) * deep, dt2); _shove("arm" + s, Vector3(-m * 3.0, -0.6, 0) * deep, 0.0, dt2)
-func _shove(key: String, d: Vector3, fade: float, dt := -1.0) -> void: _push[key] = (_push[key] as Vector3 * exp(-fade * 0.7) + d * 30.0 * (dt if dt >= 0.0 else fade)).limit_length(0.9 * u)
+func _shove(key: String, d: Vector3, fade: float, dt := -1.0) -> void: _push[key] = (_push[key] as Vector3 * exp(-fade * float(body.get("linger", 1.5))) + d * 30.0 * (dt if dt >= 0.0 else fade)).limit_length(0.9 * u)
 
 ## Eyes on stalks. The view is held still while the body moves under it and jumps on when it has drifted too far; what it looks at draws it; each stalk has a little will of its own
 func _eyes(dt: float) -> void:

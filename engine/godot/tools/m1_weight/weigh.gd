@@ -26,7 +26,9 @@ func _go() -> void:
 	for k in [0, 1, 2, 1, 3, 2]: st.add_index(k)
 	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = mat; mi.extra_cull_margin = 100.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	printerr("AGXBEGIN"); root.add_child(mi)
+	var flat: ColorRect = null      # a canvas program (the sand's step) is drawn on a sheet
+	if code.contains("shader_type canvas_item"): flat = ColorRect.new(); flat.size = Vector2(256, 144); flat.material = mat
+	printerr("AGXBEGIN"); root.add_child(flat if flat else mi)
 	var t := Time.get_ticks_msec(); var n := -1
 	while true:
 		await process_frame

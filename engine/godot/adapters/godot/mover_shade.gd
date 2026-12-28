@@ -102,7 +102,12 @@ func _process(_dt: float) -> void:
 	var tan_s := tan(deg_to_rad(LOBE_DEG) * 0.5)
 	a_now = Vector4(tan_d, tan_s, 1.0 / SIZE_M, tm); RenderingServer.global_shader_parameter_set("water_shade_a", a_now)
 
+## What casts into Godot's own map all the same: big on the screen and small in the world, a fish at arm's length (4 cm across, seen along the beam) is a pixel of this map, and its shadow came and went as it leaned. Its owner
+## keeps it out of this map.
+const OWN_CAST := &"casts_itself"
+
 static func _no_cast(n: Node) -> void:
+	if n.has_meta(OWN_CAST): return
 	if n is GeometryInstance3D:
 		# a copy that is there for its shadow alone has nothing left to do. Only turned to "casts none" it would be drawn, in every camera: until 23 Dec 2026
 		# each fish within 25 m swam with its coarsest level drawn over it
