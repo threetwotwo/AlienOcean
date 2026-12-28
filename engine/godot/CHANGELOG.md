@@ -15,6 +15,10 @@
 - With the ship's glass ball in the picture the haze over the whole screen fell back to its longest program; it has a short one with the ball now (`HazeProgram.BALL`: 3,393 instructions on the M1, before 4,841). Test: test_haze_programs.gd HP4.
 - `tools/perf_runner/script_cost/run.sh`: what every function of the scripts costs, in a place with the game running (Godot's own script profiler, read out). Four fifths of a game step is the girl.
 
+## 0.6.0-dev (29 Dec 2026, film light thread): no white scrap at the garden's sun, a cleaner blue hour
+- Seen end-on (within 13 degrees of the sun) a ray widens on its way down by the ripples a calm level leaves out of its drawn sea ("slick"): `"sun_ripple"`, `god_spread`. Root: a ray seen so was read as fine as the picture is, so in the calm garden it stood before the sun as a white scrap with a cut edge ("torn paper", two blind judges). Levels that draw all their waves are unchanged. No cost per pixel: a wider read of the same picture.
+- Blue hour under water: the sky's light has more green (1.5, .85, 1.9 for 1.9, .6, 1.9), so her suit stays orange and the yellow ship reads as dull gold where it turned salmon pink, and white things are less lilac. The purple corals and the blue water stay.
+
 ## 0.6.0-dev (28 Dec 2026, girl's motion and Atlas threads): no snapping below 60 pictures a second
 - What you will see: on the Mac her limbs, hair, jacket and pack no longer snap or tremble, and Atlas's ears, eye and hands no longer shake against his body (Gary: "during mac runs i still see snapping jittering", "the girl.", "sometimes atlas too").
 - Why no test saw it: every test draws one step of the game to a picture. The Mac draws about 30 pictures a second, so a picture brings one step or two; that is enough, however even they come (the same at an even 30, 33 and 36 ms).
