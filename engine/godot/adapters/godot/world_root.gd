@@ -726,6 +726,14 @@ static var EYE_PHOTOPIC := OS.get_environment("AO_EYE_PHOTOPIC") == "1"   # the 
 ## the view's up component 0.3..0.95), easing in over ~0.7 s like an eye. Level and downward views (the key frame) are unchanged.
 ## AO_UP_ADAPT (stops; 0 = the old fixed eye). GameRoot calls view_adapt every tick; apply() keeps it.
 static var UP_ADAPT := float(OS.get_environment("AO_UP_ADAPT")) if OS.get_environment("AO_UP_ADAPT") != "" else 1.0
+## and toward the sun (28 Dec, Gary's film of a real dive): a diver's eye, like a camera, closes against the sun it faces, so the bright broken window lies in dark water and the shafts stand out of it.
+## Set for the reef behind her, the eye left them washed out in pale blue. By up to SUN_ADAPT stops, whole within 16 degrees of the sun in the water, none past 38, where it has left the picture (with a wider reach the garden, seen toward a sun over the frame, lost its sunny sand); by the sun's strength, so not by moonlight; less
+## the deeper she is, where the light comes from all sides. And only well over the ground (none up to 3 m over it, whole from 12): sunlit sand close by fills the eye as much as the window does, and closed there it made a sunny reef a late afternoon
+## (two blind judges, 28 Dec: open water 8.5 against 6 and 6.5, the garden 6 against 8 and 7.5). ground: m of water over the ground under her, below 0 = none near. AO_SUN_ADAPT (stops; 0 = as before)
+static var SUN_ADAPT := float(OS.get_environment("AO_SUN_ADAPT")) if OS.get_environment("AO_SUN_ADAPT") != "" else 1.3
+func sun_stops(view: Vector3, deep: float, ground := -1.0) -> float:
+	if not _under0 or view == Vector3.ZERO or _sun_w.y <= 0.0: return 0.0
+	return -SUN_ADAPT * smoothstep(cos(deg_to_rad(38.0)), cos(deg_to_rad(16.0)), view.dot(_sun_w)) * _day_eye * exp(-maxf(deep, 0.0) / 30.0) * (smoothstep(3.0, 12.0, ground - deep) if ground >= 0.0 else 1.0)
 var _bias0 := 0.0
 var _exp0 := 1.0
 var _under0 := false
@@ -741,8 +749,8 @@ func rise_stops(ground: float) -> float:
 	var set_for := of_level("ev_sand", 0.0); if set_for <= 0.0 or ground < 0.0 or ground >= set_for: return 0.0
 	var op := _water_optics(); return -(set_for - ground) * _art_k((op.a + op.bb) / 0.9).dot(Vector3(0.2126, 0.7152, 0.0722)) / log(2.0)
 
-func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0) -> void:      # deep = m of water over the eye (for a level's "ev_top"), ground = over the ground under it ("ev_sand")
-	var target := -UP_ADAPT * smoothstep(0.3, 0.95, view_up) if _under0 else 0.0
+func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0, view := Vector3.ZERO) -> void:      # view = where the eye looks (toward the sun it closes, sun_stops); deep = m of water over the eye (for a level's "ev_top"), ground = over the ground under it ("ev_sand")
+	var target := minf(-UP_ADAPT * smoothstep(0.3, 0.95, view_up) if _under0 else 0.0, sun_stops(view, deep, ground))      # (the window overhead and the sun in it are one light: the larger counts)
 	# (both say the same thing, that she has come up into brighter water: the larger counts, not their sum)
 	if deep >= 0.0: target += minf(of_level("ev_top", 0.0) * (1.0 - smoothstep(0.0, 0.6 * light_neutral_z, deep)), rise_stops(ground)) * _day_eye
 	if dark_eye > 0.0: _dark_stops = clampf(log(DARK_AIM / maxf(sea_light(maxf(deep, 0.0)), 1e-9)) / log(2.0), 0.0, DARK_MOST)

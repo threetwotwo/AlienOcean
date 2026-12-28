@@ -156,6 +156,20 @@ def _is_cover(within, arc, ends):
     return q[arc & k].mean() > q[~arc & k].mean()
 
 
+def _flank(V, skin, at, else_):
+    """which way the skin looks round about each of the points `at`, over a reach of ROUND, each face by its size: what the flank does there, not what the two or three faces at the point do. skin: faces; else_: what the other points keep, and
+    those with no skin near. -> (n, 3)"""
+    N = np.array(else_, float); at = np.asarray(at, int)
+    if not len(at) or not len(skin): return N
+    lo, hi = V[at].min(0) - ROUND, V[at].max(0) + ROUND; Q = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f in skin]); q = V[Q].mean(1); k = ((q > lo) & (q < hi)).all(1); Q, q = Q[k], q[k]
+    if not len(q): return N
+    m = 0.5 * np.cross(V[Q[:, 2]] - V[Q[:, 0]], V[Q[:, 3]] - V[Q[:, 1]])
+    for v, near in zip(at, cKDTree(q).query_ball_point(V[at], ROUND)):
+        n = m[near].sum(0) if near else np.zeros(3); w = np.linalg.norm(n)
+        if w > 0: N[v] = n / w
+    return N
+
+
 def _gill_shut(V, VN, faces, tags, took=None):
     """how the gill slits' body rims move so each lies shut under its cover: a fish at rest holds the cover down on the body (CC0 scans: a crease and a low
     step, no gap; the cage leaves its slit a lens, and at half a metre that lens is a black cut). -> D (n, 3)"""
@@ -331,6 +345,12 @@ def mates(V, fold, side):
     return mate
 
 
+def with_covers(grid, form):
+    """the mouth's and the gills' rows without a cover's edge to roll, where the record says the gill opening is a bare slit in the skin (a boxfish's, in its shell): its rows stay flat"""
+    from ..checks import no_cover
+    return dict(grid, covers=[]) if grid is not None and no_cover(form) else grid
+
+
 def build(C, V0, form, face):
     """-> dict(V, VN, faces, uv, tags, up = the cage face each comes from, S = weights near vertex x cage vertex, stats)."""
     V0 = np.asarray(V0, float); V, faces, uv, tags = V0, [list(f) for f in C['faces']], C['uv'], list(C['ftag'])
@@ -340,6 +360,7 @@ def build(C, V0, form, face):
         W, faces, uv, tags, p = _split(V, faces, uv, tags, {k for k in range(len(faces)) if cut(k)}); V = W @ V; S = W @ S; up = up[p]
     V = round_rims(C, V0, V)
     W, faces, uv, tags, p, grid = MOUTH.rows(faces, uv, tags, len(V)); V = W @ V; S = W @ S; up = up[p]
+    grid = with_covers(grid, form)
     still = {v for f, t in zip(faces, tags) if t in INNER_TAGS for v in f}       # linings, and the rims they share with the skin
     # what the cage seats by hand is not laid on the form: a nostril's pit goes with the skin round it, the trailing edge and the
     # orbit's lining stay where they are
@@ -389,6 +410,9 @@ def build(C, V0, form, face):
             for G in grid['covers']: D = MOUTH.with_skin(D, G)     # behind it and later rolled outward: a red crack beside the sergeant major's shut gill and three in the batfish's, 28 Dec)
         D = D + follow(V, D)                                       # ... and the lining with its rim (or it stood through a lip that had moved: a comb of slivers)
         V = V + D
+    # (asked here, before the gill cover is laid shut and the eye's lid let out: those are smooth pulls of the skin, and the paint goes with them as it would)
+    laid_ = on_skin & (~held | ((S @ pit > 0.01) & (S @ seat < 0.01) & ~np.isin(np.arange(len(V)), sorted(still))))
+    uv, coat = paint_stays(C, V0, V, faces, uv, tags, up, laid_ * (np.clip(cKDTree(V[edge]).query(V)[0] / SHORE, 0, 1) if len(edge) else 1.0))
     under = []; G = _gill_shut(V, vnormals(V, faces), faces, tags, under); V = V + G + follow(V, G)
     # where a face still looks the wrong way (the snapper's mouth corner: rows crowd in where two lips meet) the vertices round it slide along the
     # form to even places
@@ -410,8 +434,9 @@ def build(C, V0, form, face):
     if grid is not None: shaped[np.ravel(grid['skin'][1:MOUTH.LIP_ROWS[0]])] = True
     if grid is not None and grid['covers']:
         # (which way is out there: by the skin beyond the fringe. By all the faces round a point the square cut end of a cover, a blade a hair from its skin's row, tipped it over by up to 90 degrees, and the roll lay
-        # on its side: its rim came up through the cover, a sunlit rose splinter in the clownfish's white bar, 28 Dec)
-        fringe = set(np.concatenate([np.ravel(np.asarray(G)[:-1]) for G in grid['covers']]).tolist()); out_ = vnormals(V, [f for f, t in zip(faces, tags) if t in SKIN_TAGS and not fringe & set(f)]); bare_ = np.linalg.norm(out_, axis=1) < 0.5; out_[bare_] = vnormals(V, faces)[bare_]
+        # on its side: its rim came up through the cover, a sunlit rose splinter in the clownfish's white bar, 28 Dec. By the faces at the point alone, where a cover's margin is cut in splinters a hair wide, it did the same:
+        # the squirrelfish's lining lay open in a dark patch just ahead of its cover's lower edge)
+        fringe = set(np.concatenate([np.ravel(np.asarray(G)[:-1]) for G in grid['covers']]).tolist()); out_ = _flank(V, [f for f, t in zip(faces, tags) if t in SKIN_TAGS and not fringe & set(f)], sorted(fringe | {v for G in grid['covers'] for v in np.ravel(np.asarray(G)[-1]).tolist()}), vnormals(V, faces))
         V1, edge_, turned, rolled_ = MOUTH.roll_covers(V, out_, grid['covers'], under, sorted(skin)); uv = MOUTH.wear(faces, uv, grid['covers'], turned); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
         if edge_ is not None and len(under):      # ... and what lies under it is laid under it again as it is now: it was laid there before the cover took the form's relief and its edge, and came through in a brown patch (snapper, 28 Dec)
             Q = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f, t in zip(faces, tags) if t in SKIN_TAGS]); q = V[Q].mean(1); lo, hi = edge_[0].min(0) - 2 * ROUND, edge_[0].max(0) + 2 * ROUND; Q = Q[((q > lo) & (q < hi)).all(1)]
@@ -442,6 +467,7 @@ def build(C, V0, form, face):
         for G, full_, w_ in zip(grid['covers'], turned, rolled_):
             G = np.asarray(G); j_ = np.where((full_ > 0) & (w_ < 0.4))[0]
             for r_ in range(len(G) - 1): q_ = np.clip(w_[j_] / 0.4, 0, 1)[:, None]; N_ = VN[G[r_, j_]] * q_ + VN[G[-1, j_]] * (1 - q_); VN[G[r_, j_]] = N_ / np.maximum(np.linalg.norm(N_, axis=1, keepdims=True), 1e-12)
+    lit = np.unique(np.concatenate([np.ravel(np.asarray(G)[:-1]) for G in grid['covers']])).astype(int) if grid is not None and grid['covers'] else np.zeros(0, int)      # the skin's points whose way round is given here: what packs the mesh takes it from VN and not from the faces (blender/lights.py)
     m = np.where(on_skin & (~held | eyed))[0]; m = m[V[m, 0] < end + 0.05]
     fold = shade(V, VN, m, [faces[k] for k, t in enumerate(tags) if t in SKIN_TAGS], side)
     # the last row before a rim turns with the rim: a ridge, not a fold, and thinner than a texel (a comb of dashes behind the damsel's gill cover, 22 Dec):
@@ -462,8 +488,50 @@ def build(C, V0, form, face):
     if grid is not None: uv = MOUTH.lip_coat(V, faces, uv, tags, grid); uv, tags = MOUTH.turn_in(V, faces, uv, tags, grid)
     faces, uv = along_the_folds(V, VN, faces, uv)
     if grid is not None and grid['covers']: faces, uv, tags, k_ = off_the_rim(faces, uv, tags, set(rim_.tolist())); up = up[k_]
-    R = dict(gum=gum, grown=grown, tongue=tq, lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
-    R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
+    R = dict(lit=lit, gum=gum, grown=grown, tongue=tq, lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
+    R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, coat=coat, **audit(C, R, face)); return R
+
+
+SHORE = 0.012          # NUM (x the fish's length): from the lips, the gill slit's edges and the eye's rim out to here a point goes only part of the way back to its paint: over the slit lies the map of the other shore
+
+
+def paint_stays(C, V0, V, faces, uv, tags, up, free):
+    """the corners' places on the map, led back to where the coat was painted. A map is painted on the cage as it stands, each of its faces a flat patch; the close-up level's points are then laid on the
+    form and even out as they go, up to half a percent of the fish along its skin, while their places on the map stood still: the paint slid with them, at a line where wide cage faces meet narrow ones
+    all at once, and a round black spot beside a boxfish's eye had a nick in it (28 Dec 2026). So each point asks where on the painted patches it lies now (its foot on them, walked over the map, for
+    the next patch may be stretched otherwise) and takes that place. A corner on the map's seam stays, so does every point the cage seats by hand (free 0; between 0 and 1 = so much of the way); where a face would turn
+    over, its corners go only part of the way."""
+    tri = [(k, i) for k, t in enumerate(C['ftag']) if t in SKIN_TAGS for i in range(1, len(C['faces'][k]) - 1)]; pick = lambda A: np.array([[A[k][0], A[k][i], A[k][i + 1]] for k, i in tri], float)
+    X, U = V0[pick(C['faces']).astype(int)], pick(C['uv']); B = np.stack([U[:, 1] - U[:, 0], U[:, 2] - U[:, 0]], 2); det = B[:, 0, 0] * B[:, 1, 1] - B[:, 0, 1] * B[:, 1, 0]; ok = np.abs(det) > 1e-14; X, U, B = X[ok], U[ok], np.linalg.inv(B[ok]); T = np.stack([X[:, 1] - X[:, 0], X[:, 2] - X[:, 0]], 2) @ B      # (T: a step on the map -> a step on the patch)
+    back = np.linalg.pinv(T); find = cKDTree(U.mean(1)); size = np.linalg.norm(U - U.mean(1)[:, None], axis=2).max(1)
+    def patch(q):      # which patch of the map a place lies on, and how far outside it (0 = on it)
+        k = find.query(q, k=min(24, len(U)))[1]; b = np.einsum('nkij,nkj->nki', B[k], q[:, None] - U[k][:, :, 0]); out = np.maximum(np.maximum(-b[..., 0], -b[..., 1]), b.sum(-1) - 1).clip(0); out = out + 1e3 * (np.linalg.norm(q[:, None] - U[k].mean(2), axis=2) > 1.01 * size[k]) * (out > 1e-6); j = out.argmin(1); n = np.arange(len(q)); return k[n, j], out[n, j]
+    at = {}
+    for k, f in enumerate(faces):
+        if tags[k] in SKIN_TAGS:
+            for i, v in enumerate(f): at.setdefault(v, []).append((k, i))
+    own = {v: np.array([uv[k][i] for k, i in c], float) for v, c in at.items() if free[v]}; v = np.array([w for w, q in own.items() if np.ptp(q, 0).max() < 1e-9], int)
+    if not len(v): return uv, dict(slid=0.0, left=0.0, short=0, of=0)
+    q0 = np.array([own[w][0] for w in v]); q = q0.copy(); P = V[v]; k, out = patch(q); good = out < 1e-3; foot = lambda q, k: X[k][:, 0] + np.einsum('nij,nj->ni', T[k], q - U[k][:, 0]); far0 = _along(P - foot(q, k), T[k]); far = far0.copy()
+    step = np.ones(len(q))
+    for _ in range(24):      # (from a narrow patch into a wide one a whole step goes far too far: then half of it)
+        m = np.where(good & (far > 1e-5) & (step > 0.01))[0]
+        if not len(m): break
+        q1 = q[m] + step[m, None] * np.einsum('nij,nj->ni', back[k[m]], P[m] - foot(q[m], k[m])); k1, out = patch(q1); f1 = _along(P[m] - foot(q1, k1), T[k1]); go = (out < 1e-3) & (f1 < far[m]); w = m[go]; q[w], k[w], far[w] = q1[go], k1[go], f1[go]; step[m] = np.where(go, np.minimum(2 * step[m], 1.0), 0.5 * step[m])
+    way = np.zeros((len(V), 2)); way[v] = q - q0; go = np.zeros(len(V)); go[v] = np.asarray(free, float)[v]; turn = lambda u: 0.5 * float((u[:, 0] * np.roll(u[:, 1], -1) - u[:, 1] * np.roll(u[:, 0], -1)).sum()); ks = [k for k, t in enumerate(tags) if t in SKIN_TAGS and go[faces[k]].any()]; own = {k: np.asarray(uv[k], float) for k in ks}; area = {k: turn(own[k]) for k in ks}
+    laid = lambda k: own[k] + go[faces[k], None] * way[faces[k]]
+    for n in range(40):      # (where a face would turn over its corners go half as far, and half again: the lid's edge stands on another curve than the painted one)
+        bad = [k for k in ks if turn(laid(k)) * area[k] <= 0.04 * area[k] ** 2]
+        if not bad: break
+        go[sorted({w for k in bad for w in faces[k]})] *= 0.5 if n < 12 else 0.0
+    uv = list(uv)
+    for k in ks: uv[k] = laid(k)
+    m = go[v] == 1; p99 = lambda a: round(float(np.percentile(a, 99)) * 100, 3) if len(a) else 0.0; return uv, dict(slid=p99(far0[m]), left=p99(far[m]), short=int((~m).sum()), of=len(v))      # (% of the fish; short: those that went less than the whole way)
+
+
+def _along(d, T):
+    """how long the steps d (n, 3) are along the patches T (n, 3, 2)"""
+    n = np.cross(T[:, :, 0], T[:, :, 1]); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]; return np.linalg.norm(d - (d * n).sum(1)[:, None] * n, axis=1)
 
 
 def fold_map(R, skip, n):
