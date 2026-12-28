@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""isle_off.py 0.2.0 (rock cast, 28 Dec 2026): named parts of a grown island rock break off along the rock's own joints; --necks finds those that hang on a thin neck. Everything else stays to the millimetre.
+"""isle_off.py 0.3.0 (rock cast, 28 Dec 2026): named parts of a grown island rock break off along the rock's own joints; --necks finds those that hang on a thin neck. Everything else stays to the millimetre.
 
 For a rock that is right but for one part that sticks out. The cliff on the way out of the calm garden wore a cap over a dark seam: from the front a brow, from the side an animal's head. Laid sixteen other ways the cap stayed on top.
 Growing it anew with another record moves everything (and near thin parts even the cell size makes another rock), so the break is made in the field it was finished from, and only the ground round the break is worn again.
   WHY --necks: a knob on a neck is what turned rocks into heads, seals, snakes, fingers and floating stones (Gary, 28 Dec, on the canyon wall: "are these floating rocks?": they hung on necks hidden in the haze). Real rock breaks there first.
 usage: isle_off.py <cast.json's piece: its "from" (the field) and "off"> <fields folder> <out.npz>       then ../reef_rock/finish_head.py and rock_field.py, as cast.py does (cast.py calls this by itself)
   "off": [[0 joint | 1 joint | 2 bed, side, where, middle, middle, half, half, tilt, tilt, depth], ...] as isle_grow.split() reads them, along the three directions the rock splits in, in metres from its middle
+  "mend": [[x, y, z, r], ...] closes a small hole through a thin part before anything breaks (0.3.0). Only where the picture asks for it: a break had left the arch's leg with a hole right at its foot, and it seemed to stand on two threads.
 isle_off.py --necks <piece.sdf> [1.8]: lists every part that hangs on a neck narrower than 1.8 m, with the row for "off" that breaks it there. Look at the rock before and after: a thin fin can be the best of it.
 """
 import json, math, os, sys
@@ -18,6 +19,15 @@ ROOM, EDGE = 2.0, 0.6      # m round the break that are worked on; so wide the n
 
 
 def ways(r): t = math.radians(r.get('turn', 12)); q = t + math.radians(r.get('between', 76)); ln = r.get('lean', 0.22); return np.array([unit([math.cos(t), math.sin(t), ln]), unit([math.cos(q), math.sin(q), -0.7 * ln]), unit([0.05, -0.04, 1])])
+
+
+def mend(d, lo, h, balls):
+    """Closes a hole that goes right through where the rock is thin ("mend": [[x, y, z, r], ...], the rock's own frame): rock flows in from the rim, so no plug shows."""
+    d = d.copy()
+    for x, y, z, r in balls:
+        a = np.maximum(((np.array([x, y, z]) - 4 * r - lo) / h).astype(int), 0); b = np.minimum(((np.array([x, y, z]) + 4 * r - lo) / h).astype(int) + 1, d.shape); w = tuple(slice(i, j) for i, j in zip(a, b)); S = np.pad(d[w] > 0, 1); k = r / h; full = ndimage.distance_transform_edt(ndimage.distance_transform_edt(~S) <= k) > k      # closed by a ball of that size: what the ball cannot leave is filled
+        q = [np.arange(i, j) * h + l for i, j, l in zip(a, b, lo)]; far = np.sqrt((q[0][:, None, None] - x) ** 2 + (q[1][None, :, None] - y) ** 2 + (q[2][None, None, :] - z) ** 2); e = G.redistance(np.where(full, 1.0, -1.0)[1:-1, 1:-1, 1:-1].astype(np.float32) * h, h, 0.8); e = G.blur(e, max(1, round(0.12 / h))); in_ = np.clip((3.2 * r - far) / (0.6 * r), 0, 1).astype(np.float32); d[w] = np.maximum(d[w], e * in_ - (1 - in_) * 9)
+    return d.astype(np.float32)
 
 
 def off(d, lo, h, r, rows, log=print):
@@ -61,7 +71,7 @@ def rows(parts, M):
 
 
 def broken(w, fields):
-    g = np.load(os.path.join(fields, w['from'])); lo, h = np.array(g['lo'], float), float(g['h']); d = off(g['d'].astype(np.float32) * (float(g['step']) if 'step' in g.files else 1.0), lo, h, w['grow'], w['off']); return dict(d=d, lo=lo, h=h)
+    g = np.load(os.path.join(fields, w['from'])); lo, h = np.array(g['lo'], float), float(g['h']); d = g['d'].astype(np.float32) * (float(g['step']) if 'step' in g.files else 1.0); d = off(mend(d, lo, h, w['mend']) if w.get('mend') else d, lo, h, w['grow'], w['off']); return dict(d=d, lo=lo, h=h)
 
 
 if __name__ == '__main__' and sys.argv[1] == '--necks':

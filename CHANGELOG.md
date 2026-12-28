@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The arch stands clear over open sand (28 Dec, rock thread; Gary: "Framing first. Then details. No tunnel vision."; NOT in the game before his yes)
+- What you will see: no more dark lumps like seals in the sand under the arch, and no loose heap beside the tower. The tower is one clear spire, the way runs straight into the arch. The big old cliff, the arch's roof and the way are as they were. No rock was added.
+- CAUSE: one rock (`v8_head_isle_s2`) stands on the way twice, as tower and as arch, and one low ledge of it only just came through the sand in both places. NOW `v8_head_isle_s3`: the same rock with that ledge broken off along its own joints (185 m3 of 2,270) and a small hole at the foot of the arch's thin leg closed. All 292 fallen stones lie as before.
+- FOUND BY: swimming the whole way in plain grey, low and high, there and back (`engine/godot/tools/rock_cast/way_grey.py`, new, 48 views a minute). Each whole view was judged first; wider breaks that took mass from the arch were dropped.
+- Checks: `tests/test_way_out.py` all pass (rock 2.1 m away at least, 1.8 m of water under her, no stone under the sand). A judge who did not know which was which took the new one in four of four views (one clearly, three slightly).
+- Tried and dropped: a bank of sand against the arch's pointed left foot. It read as a pale disc in the shade.
+- Open: that foot still ends in a point; the tower is a little slimmer than before. Not measured on the Mac: one rock for one, the same number of triangles and maps.
+- Supersedes sand `calm_garden_way_r2` by r4; `v8_head_isle_s2` stays: the rocks beside the leaning trees use it.
+
 ## Her thumb points up along what she holds, and her palm is smooth (27 Dec, girl's model thread; Gary with a photo of his own hand round a bottle: "Palm looks a bit funky still. What if the thumb point slightly up too")
 - What you will see: when she holds a bar her thumb lies up along it with its nail in view, as in the photo. Under the thumb the palm is full and smooth: no hollow, no creases. Until now her thumb was bent like a hook and lay straight across.
 - CAUSE of the thumb: the bar lay straight across her palm (4 degrees). A real hand carries a bar on the slant, from under the index finger to the heel of the hand, and that alone turns the thumb up. NOW 20 degrees on bars, 12 on control sticks (the thumb must reach the button on top), 4 on thin rods and pull handles, where the thumb closes over the fingers (`core/m04_body/hand_grip.gd` SLANT).

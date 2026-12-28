@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, rock thread): the arch stands clear over open sand; the whole way seen in grey
+- `sandboxes/calm_garden/way_out.json`: tower and arch are `v8_head_isle_s3` (s2 without the low ledge that lay in the sand like seals), sand `calm_garden_way_r4`, the 292 fallen stones as they were.
+- tools/rock_cast: way_grey.py 0.1.0 (new: every outline she passes, there and back); isle_off.py 0.3.0 ("mend": closes a small hole); yard.py 0.2.0 (`ids='depth'`).
+
 ## 0.6.0-dev (27 Dec 2026, girl's model thread): thumb up along the bar, a full palm
 - `core/m04_body/hand_grip.gd`: a bar lies on the slant in her hand (SLANT 4 to 20 degrees by thickness, SLANT_STICK 12), the thumb points up along it (UP) and bends sharply in no joint; before(): square to the bar, a little low, then up into her place. `arm_hold.gd`: takes less of the slant where her wrist would tip sideways (LEANS).
 - `tools/girl_light/hands.py` BALL: one shape per hand that fills the hollow under a closed thumb (blend shapes ball_l, ball_r on girl_hands_LOD0 and 1); `adapters/godot/girl_model.gd` _thumbs drives it, `look/girl_light.gdshader` shut flattens the palm's painted lines. Store: light_r13.tar.
