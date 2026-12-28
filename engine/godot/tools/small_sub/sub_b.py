@@ -6,9 +6,9 @@ import importlib.util as iu; _s=iu.spec_from_file_location('atlas_parts',os.path
 mk.SRGB.update({k:v for k,v in _c[0].items()}); mk.KIND.update(_c[1]); mk.ROUGH.update(_c[2])
 P0=dict(shell='#ebe8e0',low='#c7d1d9',slate='#455463',graph='#1c252e',ti='#8f9ea8',ochre='#eb9e2e',linen='#dfd2ba',wood='#a37d54',stat='#73f7e6',lampc='#fff5db',coat=os.environ.get('COAT','#f2bd1a'),head=os.environ.get('HEADC',os.environ.get('COAT','#f2bd1a')),rib=os.environ.get('RIBC',os.environ.get('COAT','#f2bd1a')),under=os.environ.get('LOWC','#e9e6de'),
     # inside the ball, three things (Gary, 28 Dec 2026: "I prefer the black from the previous cockpit. Now it's too noisy with too many material"): soft black for all that is built (graph), pale cloth where a body rests (linen), the mission's yellow where a hand goes (ochre). bed: what lies behind a display
-    bed='#070a0d',shellpink='#e9b7a4')
+    bed='#070a0d',shellpink='#e9b7a4',shellpale='#f4e6d2',shellred='#dc9c84')
 def pal():
-    q=P0; return dict(coat=mat('m_coat',q['coat'],.32,.5),head=mat('m_head',q['head'],.32,.5),rib=mat('m_rib',q['rib'],.32,.5),under=mat('m_under',q['under'],.38,.4),shell=mat('m_shell',q['shell'],.34,.5),low=mat('m_low',q['low'],.42,.3),slate=mat('m_slate',q['slate'],.5,.2),graph=mat('m_graph',q['graph'],.65,0),ti=mat('m_ti',q['ti'],.3,.2,metal=.7),ochre=mat('m_ochre',q['ochre'],.4,.4),linen=mat('m_linen',q['linen'],.9,0),wood=mat('m_wood',q['wood'],.54,.2),bed=mat('m_bed',q['bed'],.9,0),shellpink=mat('m_pink',q['shellpink'],.45,.3),stat=mat('m_stat',q['stat'],.4,0,emit=1.2),lamp=mat('m_lamp',q['lampc'],.3,0,emit=5),line=mat('m_lining','#b9b3a4',.85,0))
+    q=P0; return dict(coat=mat('m_coat',q['coat'],.32,.5),head=mat('m_head',q['head'],.32,.5),rib=mat('m_rib',q['rib'],.32,.5),under=mat('m_under',q['under'],.38,.4),shell=mat('m_shell',q['shell'],.34,.5),low=mat('m_low',q['low'],.42,.3),slate=mat('m_slate',q['slate'],.5,.2),graph=mat('m_graph',q['graph'],.65,0),ti=mat('m_ti',q['ti'],.3,.2,metal=.7),ochre=mat('m_ochre',q['ochre'],.4,.4),linen=mat('m_linen',q['linen'],.9,0),wood=mat('m_wood',q['wood'],.54,.2),bed=mat('m_bed',q['bed'],1.,0),shellpink=mat('m_pink',q['shellpink'],.45,.3),shellpale=mat('m_pale',q['shellpale'],.45,.3),shellred=mat('m_red',q['shellred'],.45,.3),stat=mat('m_stat',q['stat'],.4,0,emit=1.2),lamp=mat('m_lamp',q['lampc'],.3,0,emit=5),line=mat('m_lining','#b9b3a4',.85,0))
 def near(e):      # what she sees from half a metre is drawn to e metres; in the models for further off to what is asked there
     def wrap(f):
         def g(*a,**k):
@@ -74,11 +74,16 @@ def charm(p):
 def crook(p):
     P,N=[Vector(q) for q in cb.face(-cb.SCR[0]-.012,1,cb.SCR[1]-.020)]; h=Vector(HOOK); tube('crook',[P-N*.012,P+Vector((-.009,-.018,.022)),h+Vector((.009,.018,.007)),h+Vector((0,.001,0))],[.0042,.0034,.0023,.0016],p['graph'],n=14,k=40)
 def keepsake(p):
-    """the first one: a scallop with seven ribs, a wavy rim and two small ears at the hinge"""
-    import kit; e_=kit.ERR; kit.ERR=0. if e_<.005 else e_*.2; h=Vector(HOOK); R=[]; f=np.linspace(-1,1,29); rib=np.cos(f*7*math.pi)
-    for r,sg in [(r,-1) for r in (.03,.3,.6,.85,1.)]+[(r,1) for r in (.7,.03)]:
-        a=f*1.15; e=r*.056*(1+.05*rib*r-.12*np.abs(f)**3); w=.013*math.sqrt(max(1-r*r,0))+(.0032*rib*r if sg<0 else 0); R.append(np.stack([h.x+sg*w*np.ones(29),h.y+np.sin(a)*e,h.z-.060-np.cos(a)*e],1))
-    V,F=grid(A(R),False); mesh('scallop',V,F,p['shellpink']); ball('scallop',(.005,.017,.006),p['shellpink'],T(h.x,h.y,h.z-.061),e=3,n=12); kit.ERR=e_
+    """the first one: a scallop as it grows (Gary, 28 Dec 2026: "just needs refinement"): nineteen round ribs that run from the hinge and widen to a softly waved rim, a few growth bands from pale to coral, a full belly toward her, two ears of unlike size"""
+    import kit; e_=kit.ERR; h=Vector(HOOK); top=h.z-.0545; W=1.03; D_=.0535; many=e_<.005; f=np.linspace(-1,1,19*(6 if many else 2)+1 if e_<.03 else 11); rib=np.abs(np.cos(f*9.5*math.pi))**.8 if e_<.03 else 0*f; a=f*W
+    out=D_*np.cos(a*.97)**.52*(1-.16*np.clip((np.abs(f)-.80)/.20,0,1)**2)      # how far it is from the hinge to the rim
+    def at(r,side): e=out*r*(1+.013*(rib-.5)*r**3); belly=(1-r**2.4)**.55*(1-np.abs(f)**3)**.4*(.62+.38*math.sin(math.pi*min(r*1.15+.12,1))); x=-.0135*belly-.0015*rib*r**.8-.0008 if side<0 else .0034*belly+.0005; x=x*(1-np.abs(f)**14); return np.stack([h.x+x*np.ones(len(f)),h.y+np.sin(a)*e,top-np.cos(a)*e],1)
+    kit.ERR=0.; n=(4,4,2,4) if many else (2,)*4; edge=(.02,.40,.70,.77,1.)
+    for i,m in enumerate(('shellpale','shellpink','shellpale','shellred')): V,F=grid(A([at(r,-1) for r in np.linspace(edge[i],edge[i+1],n[i])]),False); mesh('scallop',V,F,p[m])
+    V,F=grid(A([at(r,-1 if r==1. else 1) for r in (1.,.93,.5,.02)]),False); mesh('scallop',V,F,p['shellpale'])
+    for y,w in ((1,.0165),(-1,.0125)):      # the ears: a flat plate each side of the hinge, two soft folds in it
+        g=np.linspace(0,1,7); R=[np.stack([h.x+s_*(.0011+.0004*np.cos(g*4*math.pi))*(1-.7*g**3)-.0008,h.y+y*(g*w+.0006),top+.0030-t*(.0030+.0105*(1-.35*g))],1) for t,s_ in ((0,0),(.12,-1),(.88,-1),(1,0),(.88,1),(.12,1),(0,0))]; V,F=grid(A(R),False); mesh('scallop',V,F,p['shellpink'])
+    kit.ERR=e_
 def parts(f):      # shared parts of the mission kit; they arrive in their own colours
     k=set(bpy.data.objects); f(); 
     for o in bpy.data.objects:

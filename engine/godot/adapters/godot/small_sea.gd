@@ -14,7 +14,7 @@ const SHOWN := 7.9      # m: further off than this nothing is written
 const INK := Color(0.78, 0.93, 0.90); const LIFE := Color(0.62, 1.0, 0.66); const OCHRE := Color(1.0, 0.66, 0.20); const PALE := Color(0.94, 0.97, 0.94)
 
 var c: SubCockpit; var half := Vector3(0.2, 0.11, 0.12); var range_ := WIDE; var near := {"m": INF, "at": Vector3.ZERO}      # the nearest thing: m from the hull, where (world)
-var _front: ShaderMaterial; var _sea: ShaderMaterial; var _toy: ShaderMaterial; var _dots: ShaderMaterial; var _in: Node3D; var _ship: MeshInstance3D; var _many: MultiMesh; var _line: MeshInstance3D; var _says: Label3D; var _unit: Label3D; var _deep: Label3D; var _north: Label3D; var _left: MeshInstance3D; var _all: MeshInstance3D; var _cone: MeshInstance3D; var _said := ""; var _shown := 0.0; var _m := 0.0; var _to := Vector3.ZERO
+var _front: ShaderMaterial; var _sea: ShaderMaterial; var _toy: ShaderMaterial; var _dots: ShaderMaterial; var _in: Node3D; var _ship: MeshInstance3D; var _many: MultiMesh; var _line: MeshInstance3D; var _says: Label3D; var _unit: Label3D; var _deep: Label3D; var _left: MeshInstance3D; var _all: MeshInstance3D; var _cone: MeshInstance3D; var _said := ""; var _shown := 0.0; var _m := 0.0; var _to := Vector3.ZERO
 
 func setup(cockpit: SubCockpit, rec: Dictionary) -> void:
 	c = cockpit; name = "SmallSea"; transform = SubCockpit.lies(rec, 1); half = Vector3(float(rec.size[0]) * 0.5, float(rec.size[1]) * 0.5, rec.deep); _in = Node3D.new(); _in.top_level = true; add_child(_in)
@@ -33,7 +33,7 @@ func setup(cockpit: SubCockpit, rec: Dictionary) -> void:
 		var l := Label3D.new(); l.font = c._font; l.font_size = 64; l.pixel_size = high / 64.0; l.outline_size = 0; l.shaded = false; l.horizontal_alignment = side as HorizontalAlignment; l.modulate = col; l.render_priority = 9; l.visibility_range_end = SubCockpit.NEAR; l.position = at; add_child(l); return l
 	_says = word.call(Vector3(half.x - 0.052, half.y - 0.044, -0.030), 0.064, HORIZONTAL_ALIGNMENT_RIGHT, PALE); _unit = word.call(Vector3(half.x - 0.032, half.y - 0.053, -0.030), 0.028, HORIZONTAL_ALIGNMENT_CENTER, PALE); _unit.text = "m"
 	for m: ShaderMaterial in [_front, _sea]: m.set_shader_parameter("say", Vector4(half.x - 0.082, half.y - 0.046, 0.058, 0.026))
-	_deep = word.call(Vector3(-half.x + 0.030, half.y - 0.034, -0.030), 0.026, HORIZONTAL_ALIGNMENT_LEFT, INK); _north = word.call(Vector3.ZERO, 0.020, HORIZONTAL_ALIGNMENT_CENTER, INK); _north.text = "N"
+	_deep = word.call(Vector3(-half.x + 0.030, half.y - 0.034, -0.030), 0.026, HORIZONTAL_ALIGNMENT_LEFT, INK);
 	var bar := BoxMesh.new(); bar.size = Vector3(1, 1, 0.0004); _all = put.call(_tinted(bar, Color(INK, 1.0)), _toy, self); _left = put.call(_all.mesh, _toy, self)
 	_in.visible = false
 
@@ -124,5 +124,5 @@ func draw() -> void:
 	var to := _to * k; var a0 := to.normalized() * minf(k * 1.5, to.length()); var gap := to - a0; _line.visible = _shown > 0.0 and _on(to)
 	if _line.visible: var y := gap.normalized(); var x_ := y.cross(Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT).normalized(); _line.transform = Transform3D(Basis(x_ * w * 0.4, y * maxf(gap.length(), 1e-4), x_.cross(y) * w * 0.4), a0 + gap * 0.5)
 	var h := OCHRE.lerp(PALE, smoothstep(1.0, 3.6, _m)); _says.visible = _shown > 0.0; _unit.visible = _says.visible; _says.modulate = Color(h.r * g, h.g * g, h.b * g, _shown); _unit.modulate = _says.modulate
-	_deep.modulate = Color(INK.r * g, INK.g * g, INK.b * g, 0.85); _north.modulate = Color(INK.r * g, INK.g * g, INK.b * g, 0.55); _north.position = LOW + _turn * _fit(Vector3(0, 0, -1.0), 0.90)      # the way north, at the stage's edge
+	_deep.modulate = Color(INK.r * g, INK.g * g, INK.b * g, 0.85);
 	var full := clampf(v.sub.boost / 100.0, 0.0, 1.0); var from := Vector3(-half.x + 0.032, half.y - 0.058, -0.030); _all.transform = Transform3D(Basis.from_scale(Vector3(0.062, 0.0012, 1.0)), from + Vector3(0.031, 0, 0)); _left.transform = Transform3D(Basis.from_scale(Vector3(maxf(0.062 * full, 1e-4), 0.0042, 1.0)), from + Vector3(0.031 * full, 0, 0.0006))      # what is left of the boost

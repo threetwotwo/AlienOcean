@@ -19,7 +19,7 @@ const FAR := [11.0, 30.0]      # m: where the second and the third, lighter mode
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const CABIN_SEEN := 420.0      # lm, the same way: one warm lamp under the arch, dim enough to look out past it: by night she and her sofa are seen from behind
 const DASH_SEEN := 34.0        # lm: what the line of light and the screens throw on her face and hands
-const EMBER := Color(1.0, 0.29, 0.045); const EMBER_SEEN := 75.0; const EMBER_BACK := 30.0; const DASH_AT := Vector3(0, -0.06, -0.70); const EMBER_AT := Vector3(0, -0.27, -0.40)      # the quiet watch: one low warm lamp over her knees, under the dashboard's lip: it falls on her hands and lap and on the faces of the cases, and never into her eyes; a breath of it from the arch, so that from behind she is seen too
+const EMBER := Color(1.0, 0.52, 0.15); const EMBER_SEEN := 60.0; const EMBER_BACK := 30.0; const DARK_EYE := 2.0; const DARK_S := 5.0; const DASH_AT := Vector3(0, -0.06, -0.70); const EMBER_AT := Vector3(0, -0.26, -0.62)      # the quiet watch: one low warm lamp under the dashboard's lip: it falls on the faces of the cases, on her hands and lap from below, and never into her eyes. As an eye does that sits in the dark with only such a light, hers opens by so many stops in so many seconds: the longer she watches, the more she sees out there; a breath of it from the arch, so that from behind she is seen too
 const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): what the lamps throw to an eye that is used to the dark
 const LAMP_DAY := 0.02       # so much of it is left to an eye used to the sun: a lamp is no brighter by day than by night, the sea is. (Until 28 Dec all of it: by day they burned the sand to white wherever the ship looked at her)
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
@@ -310,7 +310,7 @@ func _grip(want: bool, dt: float) -> void:
 	if mats.has("line"):
 		var sat := _perch() == "sits"; var shows := cockpit.shine * lerpf(0.5, 1.0, cockpit.lit)      # the thread of light round a key: what it does goes on. Atlas's blinks while he is on his way and stays while he sits
 		for q in [["on_sonar", shows * 0.9 if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 if sat else shows * 0.9 * mind.ask], ["on_lamps", shows * 0.9 * _switch], ["on_watch", cockpit.glow * 0.5 * watch]]: (mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", q[1])
-		(mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(lerpf(0.55, 1.0, cockpit.lit), 0.55, watch), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring()); (mats.line as ShaderMaterial).set_shader_parameter("quiet", watch)
+		(mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(lerpf(0.55, 1.0, cockpit.lit), 0.8, watch), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring()); (mats.line as ShaderMaterial).set_shader_parameter("quiet", watch)
 var _lever_0 := {}
 func _lever_y(s: Node3D) -> float: return _lever_0.get_or_add(s, s.position.y)
 
@@ -341,8 +341,8 @@ func _watch(dt: float) -> void:
 	var her = game.actors.get_actor("girl") if game != null else null
 	if her != null and girl_aboard(): her.guise = "observer" if sub.silent else ""; her.ring_m = 5.5
 	elif her != null and _watched: her.guise = ""
-	_watched = sub.silent
-var _watched := false
+	_watched = sub.silent; _dark = move_toward(_dark, watch if watch >= 1.0 else 0.0, dt / (DARK_S if watch >= 1.0 else 1.2)); if game != null and game.world_root != null and (_dark > 0.0 or _was_dark): game.world_root.dark_eye = DARK_EYE * smoothstep(0.0, 1.0, _dark); _was_dark = _dark > 0.0
+var _watched := false; var _dark := 0.0; var _was_dark := false
 
 ## The dish on the crown is Atlas's place (Gary, 26 Dec 2026: "Atlas is its eyes if you read thalassa"). As in Thalassa he never comes by himself: she calls him with his key on the console, and sends him up again.
 ## He flies himself (core/m39_companion, its landing state) and asks for: pad() = where the dish is in this tick and how it moves, wants = he is called; pad_drawn() = the same as it is drawn in this frame.

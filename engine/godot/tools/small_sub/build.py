@@ -43,7 +43,8 @@ def collect(ratio):
         if n in sub.ch.FORMS: node=FORM_NODE.get(n,'body'); two=node in ('pod','lamp'); node,other=(node+'_l',node+'_r') if two else (node,node)
         if s=='shell' and node in OUTSIDE: s='hull'; e=-1. if m.name in ('m_ti','titanium') else e      # what is bolted on outside wears the same paint, bare metal is bare metal
         E_=(np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1))); PARTS[n]=PARTS.get(n,0)+len(F)*(2 if n in sub.ch.FORMS else 1)
-        if n=='dash': B_=sub.cb.stage(np.c_[-V[:,2],-V[:,0],V[:,1]]); E_[0][B_,:3]=np.sqrt([.0021,.0030,.0040]); E_[1][B_,0]=.95      # behind the displays it is black, whatever light falls in
+        if n in ('dash','key_seat','crook'): E_[0][:,:3]*=.42**.5      # it lies open to the sky under the glass: as dark as the cockpit Gary knew ("I prefer the black from the previous cockpit")
+        if n=='dash': B_=sub.cb.stage(np.c_[-V[:,2],-V[:,0],V[:,1]]); E_[0][B_,:3]=np.sqrt([.0021,.0030,.0040]); E_[1][B_,0]=1.      # behind the displays it is black, whatever light falls in (1 = no shine at all)
         if n=='fan':      # the soft fan lets light through where it is thin: dark at its root, sea green at its edge
             x_,z_=-V[:,2]-sub.ch.TJ[0],V[:,1]-sub.ch.TJ[2]; k_=np.clip(np.hypot(x_,z_)/np.maximum(sub.ch.edge(np.degrees(np.arctan2(z_,-x_))),.2),0,1)[:,None]; k_=np.clip((k_-.30)/.72,0,1)**1.7; c_0=np.array([.012,.022,.030]); c_1=np.array([.045,.200,.225]); E_=(np.c_[np.sqrt(c_0+(c_1-c_0)*k_),np.ones(len(V))],np.c_[np.full(len(V),r),.9*k_])
         if n in sub.ch.FORMS: M_=np.array([-1.,1,1]); P.setdefault((node,s),[]).append((V,N,F,*E_,n+':l')); P.setdefault((other,s),[]).append((V*M_,N*M_,F[:,::-1],E_[0].copy(),E_[1].copy(),n+':r'))
@@ -95,6 +96,8 @@ for lod,(err,small,cast) in enumerate(((.0036,.45,18900),(.012,.18,9300),(.05,.0
     J={k:join(L) for k,L in P.items() if L}; NEW=None
     if BALL: NEW=list(J); rides={k[0] for k in J}|{'ground'}; J={**{k:v for k,v in read(f'{BALL}/small_sub_{lod}.glb').items() if k[0] not in rides},**J}; [shutil.copy(f'{BALL}/small_sub_{lod}_{q}.png',OUTD) for q in 'mn' if lod<2 and os.path.abspath(BALL)!=os.path.abspath(OUTD)]
     openness(J,40 if lod<2 else 24,only=NEW)
+    for k in J:
+        if k[0]=='keepsake' and len(J[k][3]): J[k][3][:,3]=1.      # its ribs are finer than the rays can tell: they only gave it specks
     if lod<2 and not BALL:      # the painted skin of the big forms (paint.py): worked out for the left half, the right wears it mirrored
         S=[]; rest={}      # S: node, where its points lie in J, their number, triangles, form
         for key,L in P.items():

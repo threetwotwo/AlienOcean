@@ -713,6 +713,7 @@ var _bias0 := 0.0
 var _exp0 := 1.0
 var _under0 := false
 var _adapt := 0.0
+var dark_eye := 0.0             # stops more that an eye opens which has sat in the dark for a while (the ship's quiet watch, 28 Dec 2026); by day it counts for nothing
 var _day_eye := 1.0           # 1 by day, 0 in the full dark
 ## An eye that comes up from a deep floor onto shallower sand closes by what the sun gained: the Canyons' stops were set 18 m down, and in their bowl 9 m down all sand burnt (28 Dec). ground: m of water over the ground under the eye
 func rise_stops(ground: float) -> float:
@@ -723,6 +724,7 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0) -> void
 	var target := -UP_ADAPT * smoothstep(0.3, 0.95, view_up) if _under0 else 0.0
 	# (both say the same thing, that she has come up into brighter water: the larger counts, not their sum)
 	if deep >= 0.0: target += minf(of_level("ev_top", 0.0) * (1.0 - smoothstep(0.0, 0.6 * light_neutral_z, deep)), rise_stops(ground)) * _day_eye
+	target += dark_eye * (1.0 - _day_eye)
 	var a := _adapt + (target - _adapt) * clampf(dt / 0.7, 0.0, 1.0)
 	if absf(a - _adapt) < 1e-4 and absf(target - _adapt) < 1e-4: return
 	_adapt = a

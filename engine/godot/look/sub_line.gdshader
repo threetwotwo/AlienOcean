@@ -7,5 +7,5 @@ varying float way;
 void vertex() { way = atan(VERTEX.x, -VERTEX.z) / TAU * 24.0; }
 void fragment() {
 	float w = way < 0.0 ? way + 24.0 : way; int a = int(floor(w)) % 24; float n = whole > 0.0 ? 0.0 : mix(near[a], near[(a + 1) % 24], fract(w));
-	vec3 calm = mix(vec3(0.18, 0.62, 0.58), vec3(1.0, 0.22, 0.012), quiet); ALBEDO = (mix(calm, vec3(1.0, 0.36, 0.03), smoothstep(0.0, 0.55, n)) * (1.0 + 1.6 * n)) * (0.06 + glow) + vec3(0.004, 0.012, 0.012);      // unshaded = already in the camera's units
+	vec3 calm = mix(vec3(0.18, 0.62, 0.58), vec3(1.0, 0.33, 0.035), quiet); ALBEDO = (mix(calm, vec3(1.0, 0.36, 0.03), smoothstep(0.0, 0.55, n)) * (1.0 + 1.6 * n)) * (0.06 + glow) + vec3(0.004, 0.012, 0.012);      // unshaded = already in the camera's units
 }

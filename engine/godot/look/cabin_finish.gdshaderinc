@@ -6,7 +6,7 @@ float cf_line(float d, float w) { float f = max(fwidth(d), 1e-5); return clamp((
 float cf_stitch(float d, float along, float len) { float k = abs(fract(along / len) - 0.5) * 2.0; float f = max(fwidth(along) / len * 2.0, 1e-4); return cf_line(d, 0.0011) * mix(0.62, clamp((0.62 - k) / f + 0.5, 0.0, 1.0), clamp(1.5 - f * 1.5, 0.0, 1.0)); }      // a thread seen from too far for its single stitches is one pale line
 float cf_noise(vec3 p) { vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f); float s = 0.0; for (int k = 0; k < 8; k++) { vec3 o = vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)); vec3 w = mix(1.0 - f, f, o); s += w.x * w.y * w.z * fract(sin(dot(i + o, vec3(12.99, 78.23, 37.72))) * 43758.55); } return s; }
 void cabin_finish(vec3 p, vec3 n, float open, inout vec3 base, inout vec2 sur) {
-	bool cloth = sur.x > 0.85; bool dash = sur.x > 0.60 && sur.x < 0.70 && length(p.xz) > 0.50 && p.z < 0.05; if (!cloth && !dash) return;
+	bool cloth = sur.x > 0.85 && sur.x < 0.97; bool dash = sur.x > 0.60 && sur.x < 0.70 && length(p.xz) > 0.50 && p.z < 0.05; if (!cloth && !dash) return;
 	float q = length(vec2(p.x, p.z - 0.02)); float th = atan(p.x, -p.z); float seam = 0.0; float thread = 0.0; float use = 0.0;
 	for (int i = 0; i < 6; i++) use = max(use, 1.0 - smoothstep(0.35, 1.0, length(p - worn[i].xyz) / max(worn[i].w, 1e-3)));
 	float far = max(fwidth(p.x) + fwidth(p.y), fwidth(p.z));

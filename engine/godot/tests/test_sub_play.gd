@@ -215,8 +215,8 @@ func _after(_n: int) -> void:
 		if fault == "burns": v._switch = 1.0
 		if fault == "blunt": g.actors.get_actor("girl").guise = ""
 		if absf(t - 8.5) < 0.5 * dt:
-			var her_ = g.actors.perceived(sw().pos, 20.0); st.calm = {"speed": v.velocity.length(), "lamps": v._switch, "wants": v.lamps_on, "shine": v.cockpit.shine, "sea": v.cockpit.sea.visible, "lens": v.cockpit.lens._since if v.cockpit.lens != null else 9.0, "kinds": her_.map(func(q) -> String: return q.kind), "sonar": v.reach("sonar"), "ember": v._dash.visible if v._dash != null else false}
-		if absf(t - 11.5) < 0.5 * dt: var her_ = g.actors.perceived(sw().pos, 20.0); st.after = {"lamps": v._switch, "shine": v.cockpit.shine, "kinds": her_.map(func(q) -> String: return q.kind), "silent": v.sub.silent}
+			var her_ = g.actors.perceived(sw().pos, 20.0); st.calm = {"speed": v.velocity.length(), "lamps": v._switch, "wants": v.lamps_on, "shine": v.cockpit.shine, "sea": v.cockpit.sea.visible, "lens": v.cockpit.lens._since if v.cockpit.lens != null else 9.0, "kinds": her_.map(func(q) -> String: return q.kind), "sonar": v.reach("sonar"), "ember": v._dash.visible if v._dash != null else false, "eye": g.world_root.dark_eye}
+		if absf(t - 11.5) < 0.5 * dt: var her_ = g.actors.perceived(sw().pos, 20.0); st.after = {"lamps": v._switch, "shine": v.cockpit.shine, "kinds": her_.map(func(q) -> String: return q.kind), "silent": v.sub.silent, "eye": g.world_root.dark_eye}
 	if c.kind == "hands": st.push = maxf(st.get("push", 0.0), v._down.get("sonar", 0.0)); st.tip = maxf(st.get("tip", 0.0), minf(absf(v.handles.lever.x), v.handles.stick.length()))
 	if v.cockpit._near.size() > 0: st.line = maxf(st.get("line", 0.0), v.cockpit._near[0])
 	st.prev_v = v.velocity.length(); st.prev_eye = eye; st.prev_cam = g.cam.global_position
@@ -303,6 +303,7 @@ func _judge() -> void:
 			var q: Dictionary = st.get("calm", {}); var af: Dictionary = st.get("after", {}); _touched(n)
 			ok(st.get("hit", false) and q.lamps < 0.01 and q.wants and q.shine <= 0.0 and not q.sea and q.lens > 0.5 and q.ember, n + ": lamps %.2f, displays %.2f, Atlas's lens rests for %.1f s, the low warm light is on" % [q.lamps, q.shine, q.lens])
 			ok(q.speed < 0.6 * st.before and q.speed > 0.3 * st.before, n + ": it glides at %.1f m/s, was %.1f" % [q.speed, st.before]); ok("observer" in q.kinds and not "player" in q.kinds and not q.sonar, n + ": the fish see somebody who only watches (%s), and no sonar goes out" % str(q.kinds))
+			ok(q.eye > 0.8 and af.eye == 0.0, n + ": her eye gets used to the dark, %.1f stops after 4 s, and back" % q.eye)
 			ok(not af.silent and af.lamps > 0.99 and af.shine > 0.0 and "player" in af.kinds, n + ": a boost ends it: lamps %.2f and displays %.2f are back, she is a diver again" % [af.lamps, af.shine])
 		"wall": ok(v.sub.pos.z > -40.0, n + ": it did not go through"); ok(st.get("line", 0.0) > 0.6, n + ": the line of light glows ahead of her (%.1f)" % st.get("line", 0.0)); if st.has("jolt"): ok(st.jolt > 0.002 and st.jolt < 0.017, n + ": the knock goes through the cabin (%.0f mm), not through her eyes" % (st.jolt * 1000.0))
 		"surface": ok(st.high < v.sub.config.surface_y - 0.9, n + ": it stays in the water (middle at least 0.9 m under)")
