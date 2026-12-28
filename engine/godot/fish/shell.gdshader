@@ -36,6 +36,7 @@ uniform float eye_deep = 0.0004;      // m: how far under the clear cornea the c
 uniform vec3 eye_glow : source_color = vec3(0.86, 0.52, 0.16);      // light that has been through the ball and comes out low on its far side
 uniform float wrap_k = 0.42;
 #define CL_WRAP wrap_k
+#define CL_FLESH
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
@@ -67,7 +68,7 @@ void fragment() {
 	float gloss = (1.0 - thin) * (1.0 - spot.w) * (1.0 - jelly) * (1.0 - wet); float rough = mix(mix(roughness, 0.10, max(jelly, thin)), 0.07, wet); float glazed = texture(albedo_tex, UV).a, pit = mix(1.0, smoothstep(0.02, 0.16, glazed), gloss); rough = mix(rough, mix(0.60, rough, glazed), gloss);      // (a dense piece keeps in its picture's alpha how glazed it is: pores, folds and worn places are dull; a deep pit, 0, mirrors nothing: its own walls stand before the light)
 	ROUGHNESS = rough;
 	SPECULAR = 0.0;
-	cl_mir = vec4(0.0);
+	cl_mir = vec4(0.0); cl_spec_here = cl_spec_own * pit;
 	cl_bl = kind.r * through;
 	cl_fill = vec3(1.0);
 	vec2 uv = UV; vec3 look = VIEW;
