@@ -47,7 +47,7 @@ void fragment() {
 	else { float turn = PI - 2.0 * asin(s / inner); r = normalize(V * cos(turn) + e * sin(turn)); k = smoothstep(from, full, s) * mirror * under; }      // the air throws it back whole
 	vec3 col = vec3(0.0); if (k > 0.004) col = around(p, r, nx);
 	if (wall && k > 0.004) {      // what of the ship itself lies there, from four looks close together: its edges melt a little
-		vec4 q = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(p + r * 0.15, 1.0)); vec2 uv = q.xy / q.w * 0.5 + 0.5, off = vec2(PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[1][1]) * 0.5 * soft_r / q.w; off = min(off, 2.0 / VIEWPORT_SIZE); vec4 ship = vec4(0.0);
+		vec4 q = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(p + r * 0.15, 1.0)); vec2 uv = q.xy / q.w * 0.5 + 0.5, off = vec2(PROJECTION_MATRIX[0][0], abs(PROJECTION_MATRIX[1][1])) * 0.5 * soft_r / q.w; off = min(off, 2.0 / VIEWPORT_SIZE); vec4 ship = vec4(0.0);
 		for (int i = 0; i < 4; i++) {
 			vec2 at = uv + off * (i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.4) : vec2(0.4, float(i) * 2.0 - 5.0)); vec4 w = INV_PROJECTION_MATRIX * vec4(at * 2.0 - 1.0, texture(depth_tex, at).r, 1.0);
 			ship += vec4(textureLod(screen_tex, at, 2.0).rgb, 1.0) * smoothstep(far + 3.2, far + 2.6, length(w.xyz / w.w)) * 0.25;
