@@ -30859,10 +30859,17 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_bank.glb",
-   "md5": "d190fa3c84a072c48803d369c09a3492",
-   "bytes": 2310360,
-   "store": "project files assets/world/calm_garden_r14/",
-   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals"
+   "md5": "95d6b06dc3917564ec0d31c76de82759",
+   "bytes": 3669620,
+   "store": "project files assets/world/calm_garden_r17/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals (0.9.0, lee)"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/ground_bank.sand",
+   "md5": "3c579d456229fab08e908d6b8c5668b0",
+   "bytes": 485100,
+   "store": "project files assets/world/calm_garden_r17/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals (0.9.0, lee)"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden10_m1_x0_y0.glb",
