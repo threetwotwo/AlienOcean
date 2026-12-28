@@ -21,7 +21,7 @@ def painted_at(C, V0, q):      # where on the sheet a place of the map was paint
 
 def test_a_mark_lies_where_it_was_painted_though_the_points_have_moved():
     C, V0, V, F, U, up = close_up(); off = lambda uv: max(np.linalg.norm(painted_at(C, V0, np.array(u, float)) - V[f][:, :2], axis=1).max() for f, u in zip(F, uv)); assert off(U) > 0.004      # as it was: the paint slid with the points
-    uv, said = near.paint_stays(C, V0, V, F, U, ['body'] * len(F), up, np.ones(len(V), bool)); assert off(uv) < 2e-4 and said['stay'] == 0 and said['left'] < 0.02 < said['slid']
+    uv, said = near.paint_stays(C, V0, V, F, U, ['body'] * len(F), up, np.ones(len(V), bool)); assert off(uv) < 2e-4 and said['short'] == 0 and said['left'] < 0.02 < said['slid']
     area = [0.5 * np.cross(np.r_[np.subtract(u[2], u[0]), 0], np.r_[np.subtract(u[3], u[1]), 0])[2] for u in uv]; assert min(area) > 0      # no face of the map turned over
 
 
