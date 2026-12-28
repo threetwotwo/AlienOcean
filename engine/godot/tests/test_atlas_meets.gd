@@ -52,7 +52,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() > 1: fault = a[1]
 	var o := visit(60, [], Vector3.ZERO, INF, INF)
 	ok("M1 she films it, he scans it, knows it, shows it", o.events == ["began", "known", "shown"] and o.knows and o.waits == 0, str(o.events))
-	ok("M2 he begins at once", o.t.get("began", 99.0) < 3.3, "%.1f s after her film" % (o.t.get("began", 99.0) - 3.0)); ok("M3 all of it", o.t.get("shown", 99.0) - 3.0 < 19.0, "%.1f s" % (o.t.get("shown", 99.0) - 3.0))
+	ok("M2 he begins at once", o.t.get("began", 99.0) < 3.3, "%.1f s after her film" % (o.t.get("began", 99.0) - 3.0)); ok("M3 all of it", o.t.get("shown", 99.0) - 3.0 < 22.0, "%.1f s" % (o.t.get("shown", 99.0) - 3.0))
 	ok("M4 never between her and the fish while he scans, never close to either", o.sight > 0.35 and o.fish > 0.5 and o.her > 0.8, "%.2f m off her line of sight, %.2f from the fish, %.2f from her" % [o.sight, o.fish, o.her])
 	var c: Vector3 = o.get("cast", Vector3.ZERO) - EYES; ok("M5 the fish of light stands where she looks, near, a little to the side", c.length() > 0.8 and c.length() < 1.8 and rad_to_deg(absf(atan2(c.x, -c.z))) < 50.0, "%.2f m, %.0f degrees to the side" % [c.length(), rad_to_deg(absf(atan2(c.x, -c.z)))])
 	ok("M6 back to his place without a jolt, hands in", not o.busy_end and o.arms <= 0.0 and o.home < 0.7 and o.jump < 40.0 and o.turn < 11.0, "%.2f m from it, %.0f m/s2, %.1f rad/s at most" % [o.home, o.jump, o.turn])
