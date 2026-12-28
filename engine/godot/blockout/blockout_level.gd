@@ -120,7 +120,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		lies.sort_custom(func(a, b): return a.name.begins_with("Sand_") and not b.name.begins_with("Sand_"))
 		if not lies.is_empty(): GroundSplit.lay(parent, lies)
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(_borrowed(rec.forest) if rec.forest.has("of") else rec.forest, surface_y); parent.add_child(w); out.forest = w
-	if out.get("forest") != null and rec.get("ledges", {}).has("crust"): _crust(out.forest._giant(), rec.ledges.crust); out.forest.crusted = stones      # (the trees take the stone's tone where they stand on it, and their crust on it has their light at night)
+	if out.get("forest") != null and rec.get("ledges", {}).has("crust"): _crust(out.forest._giant(), rec.ledges.crust, stones[0]); out.forest.crusted = stones      # (the trees take the stone's tone where they stand on it, and their crust on it has their light at night)
 	for d in rec.get("doors", []): var n := PlaceDoorS.new(); n.setup(d, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("vessels", []):
 		var n = load("res://adapters/godot/vessel_rig.gd").new(); n.start = Transform3D(Basis(Vector3.UP, yaw_of(float(q.get("yaw", 0.0)))), world(q.at, surface_y)); n.doors = out.plugs.filter(func(d) -> bool: return d is PlaceDoorS); parent.add_child(n); out.plugs.append(n)
@@ -227,8 +227,9 @@ static func _borrowed(q: Dictionary) -> Dictionary:
 	f.trees = []; f.life = life; return f.merged(q, true)      # (its own "fine" and "shade_m" win: from here they are looked at from farther off)
 
 ## What grows on these rocks runs out over them: "crust": the line tools/rock_cast/crust_map.py prints ({"map": path without _c.png and _y.png, "at", "size", "y", "reach"}, "k": how far, 1 as it is)
-static func _crust(mat: ShaderMaterial, q: Dictionary) -> void:
-	for k: String in ["c", "y"]: mat.set_shader_parameter("crust_" + k, ImageTexture.create_from_image(Image.load_from_file("%s_%s.png" % [q.map, k])))
+## `beside`: a skin that wears this crust already; its two pictures are shared, not kept twice.
+static func _crust(mat: ShaderMaterial, q: Dictionary, beside: ShaderMaterial = null) -> void:
+	for k: String in ["c", "y"]: mat.set_shader_parameter("crust_" + k, beside.get_shader_parameter("crust_" + k) if beside != null else ImageTexture.create_from_image(Image.load_from_file("%s_%s.png" % [q.map, k])))
 	mat.set_shader_parameter("crust_at", Vector4(q.at[0], -q.at[1], q.size[0], q.size[1])); mat.set_shader_parameter("crust_h", Vector3(q.y[0] + LagoonWaterField.SURFACE_Y, q.y[1] + LagoonWaterField.SURFACE_Y, q.reach)); mat.set_shader_parameter("crust_k", float(q.get("k", 1.0)))
 
 ## Walls of real layered rock: each piece with its own levels of detail, in the reef rocks' material, solid from both sides.
