@@ -1,6 +1,6 @@
 ## The giant corals' workbench (27 Dec 2026): tools/blockout/place_keyframe.gd, kept open. The forest takes 8 minutes to load on a cloud machine, a new skin or a regrown giant only a few seconds: say them in a try (--live).
 ## a try's "giant": {"who": name, "shader": true = read look/giant_coral.gdshader again, "parts": folder/name of newly baked blocks (coral_trees_bake.gd), "set": {value of the skin: number or [r, g, b]}, "life": a level's record: its small corals instead}
-## a try's "rocks": {value of the big rocks' skin (look/rock_surface.gdshader): number, or "rrggbb"}
+## a try's "rocks": {value of the big rocks' skin (look/rock_surface.gdshader): number, or "rrggbb"; "crust": the line of tools/rock_cast/crust_map.py; "shader": true = read it again}
 ## a try's "path": {"keys": [[second, at, look, wide], ...], "fps": 30}: a swim instead of a picture, every step saved as <out>/<name>/0000.jpg; the sea runs on. A soft curve goes through the keys.
 ## a try's "follow": {"way": [[second, [x, y, z]], ...], "behind": seconds, "wide", "fps"}: the player's own girl swims along the way and the camera swims it after her (saved as a "path" is)
 ## a try's "swim": {"way": [[x, y, z], ...], "cams": [{"from": metres along the way, then "behind", "over", "side" (m: after her, above, to her right) or "eye": [x, y, z] (it stands and turns with her), "ahead": m, "lift": it looks so many m above her, "wide"}, ...], "every", "push": 0 to 1}: she swims it herself, with her own
@@ -95,7 +95,13 @@ func _stand_her(q: Dictionary) -> void:
 
 func _coral(t: Dictionary) -> void:
 	super(t)
-	if t.has("rocks"): _stone(g, t.rocks, {})
+	if t.has("rocks"):
+		if t.rocks.get("shader", false):      # "rocks": {"shader": true}: read look/rock_surface.gdshader and the crust on it again
+			for f in ["coral_tree_noise", "crust", "giant_coral"]: load("res://look/%s.gdshaderinc" % f).code = FileAccess.get_file_as_string("res://look/%s.gdshaderinc" % f)
+			var sh: Shader = load("res://look/rock_surface.gdshader"); sh.code = FileAccess.get_file_as_string("res://look/rock_surface.gdshader"); t.rocks.erase("shader")
+			if g.level.get("forest") != null: var gs: Shader = g.level.forest._giant().shader; gs.code = FileAccess.get_file_as_string(gs.resource_path)
+		if t.rocks.has("crust") and g.level.get("forest") != null: load("res://blockout/blockout_level.gd")._crust(g.level.forest._giant(), t.rocks.crust)
+		_stone(g, t.rocks, {})
 	var q: Dictionary = t.get("giant", {}); var fs: CoralForest = g.level.get("forest")
 	if q.is_empty() or fs == null: return
 	var mat := fs._giant(); var tree: MeshInstance3D = fs.named[q.get("who", "grandmother")]
@@ -117,5 +123,8 @@ func _stone(at: Node, set: Dictionary, done: Dictionary) -> void:
 	if at is MeshInstance3D and at.mesh != null:
 		for m in [at.material_override] + range(at.mesh.get_surface_count()).map(func(i: int): return at.get_active_material(i)):
 			if m is ShaderMaterial and not done.has(m) and m.shader.resource_path.ends_with("rock_surface.gdshader") and float(m.get_shader_parameter("wide_k") if m.get_shader_parameter("wide_k") != null else 0.0) > 0.5:
-				done[m] = true; for k: String in set: m.set_shader_parameter(k, Color(set[k]) if set[k] is String else set[k])
+				done[m] = true
+				for k: String in set:
+					if k == "crust": load("res://blockout/blockout_level.gd")._crust(m, set[k])
+					else: m.set_shader_parameter(k, Color(set[k]) if set[k] is String else set[k])
 	for c in at.get_children(): _stone(c, set, done)

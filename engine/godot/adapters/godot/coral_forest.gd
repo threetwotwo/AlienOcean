@@ -159,6 +159,7 @@ func _solid(path: String, k: float) -> ConcavePolygonShape3D:      # the physics
 	return _shapes[key]
 
 var polyps := {}               # a giant's tree -> its open polyps near the eye
+var crusted: Array[ShaderMaterial] = []      # the stone on which a crust of the giants grows (look/crust.gdshaderinc): at night it glows as they do
 var giant: ShaderMaterial      # the skin of the giants that come in blocks (look/giant_coral.gdshader)
 func _giant() -> ShaderMaterial:
 	if giant == null: giant = ShaderMaterial.new(); giant.shader = load("res://look/giant_coral.gdshader")
@@ -205,6 +206,7 @@ func _process(d: float) -> void:      # four times a second: night comes slowly,
 	if n != _night:
 		_night = n; var skins: Array[ShaderMaterial] = [mat]; if giant != null: skins.append(giant)
 		for t in polyps: skins.append(polyps[t].material_override)
+		skins.append_array(crusted)
 		for m in skins: m.set_shader_parameter("glow_nits", GLOW_NITS * glow_k * n)
 	if _life != null and n != _life.get_shader_parameter("fluor_night"): _life.set_shader_parameter("fluor_night", n); _far.set_shader_parameter("fluor_night", n); if _skin != null: _skin.set_shader_parameter("fluor_night", n)
 	var eye := get_viewport().get_camera_3d(); var near := []
