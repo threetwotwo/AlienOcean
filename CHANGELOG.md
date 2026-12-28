@@ -6,7 +6,7 @@ day the milestone was reached.
 
 ## The yellow boxfish and the longhorn cowfish learn to swim (29 Dec, fish movement thread; Gary: "Yes, both"; not in any place yet, he sees a film first)
 - What you will see: a little yellow box that whirrs, spins on the spot, pecks and backs out; a horned box that hangs over the sand, blows it away in puffs and rocks back with each, then kicks off three times and glides. Nothing of their shells ever bends.
-- For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again.
+- For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again; every bite of a quick eater lifts its puff of sand, small mouths too.
 - More: `engine/godot/CHANGELOG.md`, `engine/godot/fish/GAIT.md`.
 
 ## The small ship's cockpit: black leather, two displays, the quiet watch, lamps with a job (29 Dec, ships thread; in the game on Gary's yes, 03:19 Bangkok)

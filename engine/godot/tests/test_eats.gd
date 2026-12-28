@@ -10,7 +10,7 @@ const DT := 1.0 / 48.0; const SECS := 60.0; const FLOOR := -2.0
 const NAMES := ["gape (body lengths)", "mouth open (s)", "throat", "gills", "lunge (BL)", "nose turns (deg)", "shakes (deg)", "bites a second in a bout", "nose down (deg)"]
 const FINE := [0.012, 0.06, 0.2, 0.2, 0.05, 5.0, 5.0, 0.4, 12.0]      # less than this an eye does not see (ESTIMATE)
 
-var who: Array = []; var at := -1; var s = null; var tank: Node3D; var from := 0; var rows := {}; var bad := 0; var fault := ""; var hits := {}; var deep := {}; var jump := {}; var none := []; var wall := -1; var walls := []; var cliff := {}; var bumps := {}; var balls := []; var bumped := 0.0
+var who: Array = []; var at := -1; var s = null; var tank: Node3D; var from := 0; var rows := {}; var bad := 0; var fault := ""; var hits := {}; var deep := {}; var jump := {}; var none := []; var wall := -1; var walls := []; var cliff := {}; var bumps := {}; var balls := []; var bumped := 0.0; var drawn := {}
 
 func ok(id: String, good: bool, say: String) -> void: print("%s %s %s" % ["PASS" if good else "FAIL", id, say]); bad += int(not good)
 func _initialize() -> void:
@@ -53,6 +53,7 @@ func _watch() -> void:
 		if e.solid: deep[n] = maxf(deep[n], FLOOR - p.y / bl)
 		elif d.r > 0.5 and e.at.has(0): b.off = minf(b.off, p.distance_to(e.at[0].p) / bl)      # (a speck: how near the open mouth comes to it)
 	if e.takes == "rock": walls.append(n)
+	if e.bites > 0: drawn[n] = float(s.suction.seen_to) / e.bites if s.suction != null else 0.0
 	hits[n] = all.map(func(q): return q.off)
 	if all.is_empty(): none.append(n); return
 	var gaps := []; for k in range(1, all.size()): if all[k].t - all[k - 1].t < 2.6: gaps.append(all[k].t - all[k - 1].t)
@@ -105,6 +106,7 @@ func _judge() -> void:
 	ok("E3", d < 0.03, "no mouth goes into the ground (0.03 body lengths): %.3f %s" % [d, deep])
 	ok("E5", not cliff.is_empty() and cliff.values().all(func(q): return q[0] >= 3 and q[1] < 0.03 and q[2] > -3.0), "before a rock face over deep water: at least 3 bites in a minute, on the face (0.03 body lengths), and it does not sink past it (3): %s" % cliff)
 	ok("E6", not bumps.is_empty() and bumps.values().all(func(q): return q[0] >= 3 and q[1] <= 500.0 and q[2] <= 4.0) and bumped <= 500.0, "over corals: at least 3 bites in a minute, its head inside a coral for at most 4 %% of the time, and it never turns faster than 500 degrees a second, not even when it bumps into a slope (%.0f): %s" % [bumped, bumps])
+	ok("E8", not drawn.is_empty() and drawn.values().min() > 0.95, "every bite is seen to draw its water and lift its sand, however quick the next one comes (share of its bites, 0.95): %s" % drawn)
 	var j := 0.0; for n in jump: j = maxf(j, jump[n])
 	ok("E4", j < 9.0, "no mouth jumps: fastest %.1f body lengths a second, 9 allowed %s" % [j, jump])
 	var su = load("res://fish/suction.gd").new(); var cl = su.Cloud.new(); su._bite_node(0); su.add_child(cl); SeaFloorMap.mark_mover(su); var stray := 0

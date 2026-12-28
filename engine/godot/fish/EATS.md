@@ -21,6 +21,7 @@ Off: `AO_EATS=0`. A species without a record bites as before. Stories that move 
 | E5 | before a rock face over deep water it bites the face and does not sink past it | 3 bites a minute, 3 BL |
 | E6 | over corals it still finds its bites and nothing it bumps into turns it about at once | 3 bites a minute, 500 degrees/s, head inside a coral 4 % of the time (before: up to 6.5) |
 | E7 | grains and dust are drawn for the eye alone, never into the maps of shade and floor | no other layer |
+| E8 | every bite is seen to draw its water and lift its sand, however quick the next one comes (28 Dec: a bite held its place for 2.4 s, and of quick bites every second or third was left out) | 0.95 of its bites |
 | F1, F2 | movement still names every species (`tests/test_gaits.gd`) | as in GAIT.md |
 | blind | a fresh eye tells from the films which fish does what | all |
 
