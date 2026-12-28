@@ -66,15 +66,33 @@ class Stone:
     def off(s, Q, far=.7, k=5):
         d, i = s.tree.query(Q, k=k, distance_upper_bound=far, workers=-1); ok = np.isfinite(d[:, 0]); out, n = np.full(len(Q), 9.), np.tile([0., 1., 0.], (len(Q), 1)); i = np.where(np.isfinite(d), i, 0)[ok]; e = d[ok]; w = np.where(np.isfinite(e), 1 / (e * e + .0009), 0.); w /= w.sum(1)[:, None]
         m = (w[..., None] * s.N[i]).sum(1); m /= np.linalg.norm(m, axis=1)[:, None] + 1e-9; out[ok] = (w * ((Q[ok][:, None] - s.P[i]) * s.N[i]).sum(2)).sum(1); n[ok] = m; return out, n, d[:, 0]
+def over(P, stands):
+    """how far points of a giant stand off what she grows on, the sand or the carved stone, whichever is nearer (m, < 0 under it), and the way out of it there. None where no stone is given (GIANT_STONE)"""
+    if not os.environ.get("GIANT_STONE"): return None
+    from scipy.ndimage import map_coordinates
+    q = np.load(os.environ["GIANT_GROUND"]); x0, y0, z0, a = stands; c, t = math.cos(math.radians(a)), math.sin(math.radians(a)); k = float(q["cell"])
+    sand = P[:, 1] - map_coordinates(q["sand"], [(y0 + t * P[:, 0] - c * P[:, 2] - float(q["y0"])) / k, (x0 + c * P[:, 0] + t * P[:, 2] - float(q["x0"])) / k], order=1, mode="nearest") + z0
+    d, n, _ = stone_of(stands).off(P); m = sand < d; d = np.where(m, sand, d); n[m] = [0, 1, 0]; return d, n
 def no_scraps(V, F, stands, least=.5):
     """a root that dips under the stone or the sand and comes up again for less than `least` m2 looks like a scrap somebody dropped: such an end stays under. The skin itself stays closed: it is only drawn in"""
     if not os.environ.get("GIANT_STONE"): return V
-    from scipy.ndimage import map_coordinates; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-    q = np.load(os.environ["GIANT_GROUND"]); x0, y0, z0, a = stands; c, t = math.cos(math.radians(a)), math.sin(math.radians(a)); k = float(q["cell"]); low = np.flatnonzero(V[:, 1] < 1.6); P = V[low]
-    sand = P[:, 1] - map_coordinates(q["sand"], [(y0 + t * P[:, 0] - c * P[:, 2] - float(q["y0"])) / k, (x0 + c * P[:, 0] + t * P[:, 2] - float(q["x0"])) / k], order=1, mode="nearest") + z0
-    d, n, _ = stone_of(stands).off(P); m = sand < d; d = np.where(m, sand, d); n[m] = [0, 1, 0]; out = np.ones(len(V), bool); out[low] = d > 0
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    low = np.flatnonzero(V[:, 1] < 1.6); d, n = over(V[low], stands); out = np.ones(len(V), bool); out[low] = d > 0
     e = np.vstack([F[:, :2], F[:, 1:]]); e = e[out[e].all(1)]; _, who = connected_components(coo_matrix((np.ones(len(e), "i1"), (e[:, 0], e[:, 1])), (len(V),) * 2), directed=False); T = V[F]; ar = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 6; size = np.bincount(who[F].ravel(), np.repeat(ar, 3) * out[F].ravel(), who.max() + 1)
     s = out[low] & (size[who[low]] < least) & (d < .6); V = V.copy(); V[low[s]] -= n[s] * (d[s] + .04)[:, None]; print("scraps drawn in", len(np.unique(who[low[s]])), "with", int(s.sum()), "points"); return V
+def lip(V, F, stands, high=.07, least=.12):
+    """where the skin goes under the stone or the sand it does so over a small round lip, as living tissue ends on a rock. Before, it sank in as flat as the rock lies: a few millimetres up or down moved the line a hand's width, and it was drawn as teeth. Small spots of bare rock within the skin (under `least` m2) are grown over"""
+    if not os.environ.get("GIANT_STONE"): return V
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    low = np.flatnonzero(V[:, 1] < 1.6); d, n = over(V[low], stands); full = np.full(len(V), 9.); full[low] = d; to = np.full(len(V), -1); to[low] = np.arange(len(low)); T = V[F]; fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(fn, axis=1) / 6
+    face = np.zeros((len(V), 3)); [np.add.at(face, F[:, k], fn) for k in range(3)]; up = np.zeros(len(V)); up[low] = (face[low] * n).sum(1) / (np.linalg.norm(face[low], axis=1) + 1e-12)
+    under = full < 0; e = np.vstack([F[:, :2], F[:, 1:]]); e = e[under[e].all(1)]; _, who = connected_components(coo_matrix((np.ones(len(e), "i1"), (e[:, 0], e[:, 1])), (len(V),) * 2), directed=False); m = who.max() + 1; size = np.bincount(who[F].ravel(), np.repeat(ar, 3) * under[F].ravel(), m); worst = np.full(m, 9.); np.minimum.at(worst, who[low], np.where(under[low], np.minimum(up[low], 1 + (d + .05) * 99), 9.))
+    spot = under[low] & (size[who[low]] < least) & (worst[who[low]] > .3); d2 = np.where(spot, .004 - .2 * d, d)
+    e = to[np.vstack([F[:, :2], F[:, 1:], F[:, [2, 0]]])]; e = e[(e >= 0).all(1)]; A = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (len(low),) * 2).tocsr(); deg = np.maximum(np.asarray(A.sum(1)).ravel(), 1); u = up[low]
+    for _ in range(3): u = .4 * u + .6 * (A @ u) / deg
+    flat = np.clip((u - .40) / .35, 0, 1); w = flat * (np.abs(d) < .45); e = e[(w[e] > 0).all(1)]; A = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (len(low),) * 2).tocsr(); W = np.maximum(A @ w, 1e-9); q = d2.copy()      # the line itself runs calm: what lies flat on the rock takes the height of its neighbours within a hand's width (a root's steep sides do not: a thin one would sink)
+    for _ in range(14): q = np.where(w > 0, .4 * q + .6 * (A @ (w * q)) / W, q)
+    d2 = d2 + (q - d2) * flat * np.clip((.13 - np.abs(d2)) / .10, 0, 1); a = np.abs(d2); to_ = np.where(a < high, np.sign(d2) * np.sqrt(a * high), d2); to_ = d + (to_ - d) * np.maximum(flat, spot); V = V.copy(); V[low] += (n * (to_ - d)[:, None]).astype(V.dtype); print("lip", int((a < high).sum()), "points; bare spots grown over", len(np.unique(who[low[spot]])), "with", int(spot.sum()), "points"); return V
 def stone_of(stands): return Stone(os.environ["GIANT_STONE"], stands) if os.environ.get("GIANT_STONE") else None
 
 # ---- crowns

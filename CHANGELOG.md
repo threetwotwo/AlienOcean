@@ -12,6 +12,13 @@ day the milestone was reached.
 - WHY the hooks: a quick turn pushed a lock between ear cup and head and it stayed caught; it slides round the cup now (`adapters/godot/girl_hair.gd`, ROUND; new test H8 in `tests/test_girl_hair.gd`).
 - The artist's shapes stay; nothing of the headgear cuts deeper into her skin than before (1.8 mm at the chin, was 2.1).
 
+## The coral trees' roots end round on the rock (28 Dec, coral trees thread; Gary: "Unify its roots to the rock bed"; found by the First Cave and the crab threads; in the game on his card "Yes, put them in", 28 Dec 21:52 Bangkok)
+- What you will see: where the roots of the Grandmother and the two leaning trees end on the rock, they end in a small round lip, as living coral does. Before, their edge was a zigzag, and small polyps stood out of bare stone beside it.
+- WHY it was there: a root that lies almost flat on the rock sinks in so slowly that a few millimetres move its line by a hand's width; thinning the skin for the game then cut that line into straight pieces.
+- HOW: `tools/reef/kit/giants`: `grow.lip` (the lip and a calm line), `finish.lighter` (that line keeps its points), `finish.polyps` (none under the stone), `check.py` G6 measures it: 25 teeth over both trees, 458 before.
+- No coral, crab or shrimp moved. assets/world/giants_r8 supersedes giants_r7 (kept in the store).
+
+
 ## Her hands are a child's hands, no longer mittens (28 Dec, girl's look thread; judges had called them mitten-like)
 - What you will see: smooth fingers with short, stubby, round ends like the hand you chose, and nails you can see: pink, with a white tip and a pale half moon at the root; a ball under the thumb and a soft hollow in the palm with its lines; skin a touch deeper, like her face. The little white flecks on the back of her hands are gone.
 - WHY they looked like mittens: every finger was a tube, 25 mm wide from root to tip and cut flat (measured beside photographs of children's hands); nails half as wide as real ones. Lengths, joints, the stubby ends and the outline stay the artist's (Gary, 28 Dec: "don't make the tips too pointy. The model we chose were stubby for art direction") (`tools/girl_light/hands.py` grown(), fair(), warmth()).
