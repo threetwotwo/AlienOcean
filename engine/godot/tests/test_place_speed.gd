@@ -8,14 +8,16 @@
 ##   PS9 nothing that stands still is drawn as a moving thing (tests/test_still_programs.gd says what that costs)
 ##   PS10 corals far off have their short program (ReefCell.far_program)
 ##   PS13 the haze is drawn by its shortest program (HazeProgram)
+##   PS14 the triangles of every mesh of HEAVY and more lie in the graphics chip's order (CornerOrder): no corner is worked out much oftener than it must
 ##   PS11 the kept sun shade (KeptShade) knows everything that throws and stands still; PS12 whatever the sun lights asks it (SUN_ATT), or it would stand without shade while Godot's own map is off
-##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail
+##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail; AO_CORNER_ORDER=0: PS14 must fail
 extends SceneTree
 
 const PLAIN := ["gM", "fC", "sandA", "sandB", "sandC"]      # the sand's marks and its ripples' turn (24 Dec), and the bake, which holds numbers
 const CARD := ["normal_tex", "metallic_tex", "roughness_tex", "ao_tex"]
 const LOOSE_MB := 400.0
 const KNOWN := ["Rubble_"]      # fallen pieces throw with what is drawn: each picks its own far level (28 Dec, 86 pieces of 7,000 to 14,000 triangles in the whole garden)
+const HEAVY := 3000      # triangles
 const STEEP := 0.03      # of a sand's triangles may lie on the whole program (its steep spots)
 var bad := 0; var m: KitPlay; var g: GameRoot
 
@@ -109,10 +111,21 @@ func _run() -> void:
 		if q.is_visible_in_tree(): for x in _mats(q): var why := _deaf(x); if why != "": deaf[why] = deaf.get(why, []) + [String(q.name)] if deaf.get(why, []).size() < 3 else deaf[why]
 	_say("PS12", deaf.is_empty(), "lit by the sun without asking for the kept shade: %s" % str(deaf).left(900))
 	_say("PS13", w.haze.now == HazeProgram.OPEN, "the haze over her picture is its shortest program: %d (0 = the whole one)" % w.haze.now)
+	var jumbled := {}; var laid := {}
+	for q: GeometryInstance3D in all: _order(q.mesh if q is MeshInstance3D else q.multimesh.mesh if q is MultiMeshInstance3D and q.multimesh else null, String(root.get_path_to(q)), laid, jumbled)
+	for c: ReefCell in root.find_children("*", "ReefCell", true, false): for i in c.draw_mm.size(): _order(c.draw_mm[i].mesh, "%s level %d" % [c._file(i), c.draw_tier[i]], laid, jumbled)
+	_say("PS14", jumbled.is_empty() and laid.size() > 300, "%d heavy meshes; their triangles lie jumbled in %d: %s" % [laid.size(), jumbled.size(), str(jumbled).left(900)])
 	_say("PS8", not Graphics.fine_screen() or root.scaling_3d_scale < 0.6 and root.mesh_lod_threshold > 1.5, "drawn at %.2f, a level may be off by %.1f pixels of the window" % [root.scaling_3d_scale, root.mesh_lod_threshold])
 	if "--list" in OS.get_cmdline_user_args():
 		for x: ShaderMaterial in used: print("LIST %-34s %5d letters, on %d: %s" % [x.shader.resource_path.get_file() if x.shader.resource_path != "" else str(x.shader.get_meta("made_from", "made")).get_file(), x.shader.code.length(), used[x].size(), str(used[x].slice(0, 3).map(func(q): return String(q.name)))])
 	print("PLACE_SPEED %s" % ("ok" if bad == 0 else "%d FAILED" % bad)); quit(mini(bad, 1))
+
+func _order(mesh: Mesh, who: String, seen: Dictionary, out: Dictionary) -> void:
+	if not mesh is ArrayMesh or seen.has(mesh): return
+	for s in mesh.get_surface_count():
+		if mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES or mesh.surface_get_array_index_len(s) < HEAVY * 3: continue
+		var a := mesh.surface_get_arrays(s); var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var n: int = a[Mesh.ARRAY_VERTEX].size(); var runs := CornerOrder.runs(ix, n); seen[mesh] = runs
+		if runs > maxf(0.95, 1.25 * n * 3.0 / ix.size()): out[who.right(60)] = snappedf(runs, 0.01)
 
 static func _deaf(x: Material) -> String:
 	if x is BaseMaterial3D: return "" if x.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or x.disable_receive_shadows else "StandardMaterial3D"

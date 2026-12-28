@@ -118,7 +118,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 	if ScenePlaceS.cheap and parent.is_inside_tree():      # what wears the game's sand here: the fine sheets, then the ground under them (a place of its own has done its own: scene_place.gd)
 		var sand: Shader = load("res://look/ground_surface.gdshader"); var lies := parent.find_children("*", "MeshInstance3D", true, false).filter(func(q): return q.material_override is ShaderMaterial and q.material_override.shader == sand)
 		lies.sort_custom(func(a, b): return a.name.begins_with("Sand_") and not b.name.begins_with("Sand_"))
-		if not lies.is_empty(): GroundSplit.lay(parent, lies)
+		var start = rec.get("spawn", {}).get("at")
+		if not lies.is_empty(): GroundSplit.lay(parent, lies, Vector2(start[0], start[1]) if start != null else Vector2.INF)
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(_borrowed(rec.forest) if rec.forest.has("of") else rec.forest, surface_y); parent.add_child(w); out.forest = w
 	for d in rec.get("doors", []): var n := PlaceDoorS.new(); n.setup(d, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("vessels", []):
@@ -201,7 +202,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 ## A piece of the ground in finer grain than its 1 m cells, laid over them: real ripples as height ("sheets": [files without .res, beside them _col.res]). The drawn ripples stay off there.
 static func _sheet(parent: Node3D, path: String, surface_y: float, paint: Array) -> void:      # paint: the sheet's own dry sand, [the sand, its darker patches]; empty = the game's
 	if not ResourceLoader.exists(path + ".res"): push_warning("no sand sheet " + path + ": run tools/fetch_assets.py"); return
-	var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.position.y = surface_y; mi.lod_bias = 2.0; mi.name = "Sand_" + path.get_file(); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res") if SandMarks.FACES else CornerOrder.mesh(load(path + ".res")); mi.position.y = surface_y; mi.lod_bias = 2.0; mi.name = "Sand_" + path.get_file(); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = LayeredFloor.ground_of({"own_ripples": 1.0}.merged({"sand_paint": paint} if paint.size() == 2 else {}), WorldTextures.make_material("res://assets/world/worldtex")); mi.set_meta("substrate", "soft"); parent.add_child(mi)
 	var sb := StaticBody3D.new(); sb.name = "Sand"; sb.collision_layer = 1; sb.position.y = surface_y; sb.set_meta("substrate", "soft"); var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)
 
@@ -245,8 +246,8 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 		var path := String(q.dir).path_join(f)
 		if not ResourceLoader.exists(path + ".res"): push_warning("no wall " + path + ": run tools/fetch_assets.py"); continue
 		var grown := String(q.get("turf", "")).path_join(f + ".res"); if q.has("turf") and OS.get_environment("AO_WALL_TURF") != "0" and ResourceLoader.exists(grown): path = grown.trim_suffix(".res")      # "turf": a folder of the same walls with turf in their colours (tools/reef/kit/wall_moss.py); AO_WALL_TURF=0 shows them bare
-		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); path = String(q.dir).path_join(f); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = fine; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
+		var mi := MeshInstance3D.new(); mi.mesh = CornerOrder.mesh(load(path + ".res")); path = String(q.dir).path_join(f); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = fine; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
 		mi.name = "Rock_" + f; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
-		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.transform = stand; sh.visibility_range_end = seen; sh.lod_bias = fine; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
+		var sh := MeshInstance3D.new(); sh.mesh = CornerOrder.mesh(load(path + "_shade.res")); sh.transform = stand; sh.visibility_range_end = seen; sh.lod_bias = fine; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
 		if f in q.get("closed", []): var bk := MeshInstance3D.new(); bk.name = "Rock_back_" + f; bk.mesh = _turned(sh.mesh); bk.material_override = mi.material_override; bk.transform = stand; bk.visibility_range_end = seen; bk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(bk)
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = stand; var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)

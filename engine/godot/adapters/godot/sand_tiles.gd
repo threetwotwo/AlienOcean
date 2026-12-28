@@ -38,7 +38,7 @@ func _cut(m: ArrayMesh) -> void:
 			for j in old: to.append_array(from.slice(j * 4, j * 4 + 4))
 			b[Mesh.ARRAY_TANGENT] = to
 		for j in old: at[j] = -1
-		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)      # not packed: a packed piece rounds its corners to its own box, and the seams would open
+		b[Mesh.ARRAY_INDEX] = CornerOrder.of(new, b[Mesh.ARRAY_VERTEX]); var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)      # not packed: a packed piece rounds its corners to its own box, and the seams would open
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.layers = EYE; mi.material_override = whole.material_override; mi.cast_shadow = whole.cast_shadow; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(mi)
 
 ## Halved across its longer side, each half with as many triangles, until a piece has at most PIECE: the garden's sand has most of them in its middle, where even squares left one piece with a fifth of all
