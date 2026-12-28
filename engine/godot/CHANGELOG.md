@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, animal stories thread): the far fish get their colours back; the first school she sees reads as fish
+- `adapters/godot/far_life.gd` 0.4.0: the simple far fish took the dark lining of the mouth and the gill slit (in the exports since 26 Dec) into its paint, so every far school was brown. Its paint now comes from the visible skin alone, felt over every face, and keeps its strength of colour. Fish of a group keep a length apart; a group keeps its distance from her by its outside, not its middle; a record may say how near she may come (`shy`).
+- `world_dress/calm_garden_far_life.json`: at her start 24 snappers of 0.34 m at rest in the gap (90 small ones before), on a longer round: they swim ahead of her into the garden and turn off over the open sand.
+- `sandboxes/grey_far/PASS.md` L9: a far fish as bright and as strongly coloured as the game's own.
+
 ## 0.6.0-dev (28 Dec 2026, fish maker thread): the squirrelfish with see-through fins
 - What you will see: clear side and belly fins with fine soft rays on the squirrelfish in the calm garden, instead of solid orange ones. Pack `sargocentron_spiniferum_nemo` r3_dec28. No code changed.
 ## 0.6.0-dev (28 Dec 2026, speed thread): the sea seen from below wears a shorter program where nothing of the deep is needed
