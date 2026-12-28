@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, fish maker thread): new foxface and squirrelfish; no dark blot on a thin snout
+- What you will see: both fish read as their kind from the front (Gary: "Yes, both"). Packs siganus_vulpinus_nemo r2_dec29, sargocentron_spiniferum_nemo r4_dec29.
+- Every fish: `fish/creature_school.gdshader` `shade_in` replaces `mouth_roof`. A face that looks away from the sun, drawn in along its normal for the shadow pass, rose toward the sun through the snout and shaded its top; it goes down the light now. Same cost. Test: test_school.gd S52 (124 faces would rise on the old way, 0 now).
+
 ## 0.6.0-dev (28 Dec 2026, coral trees thread): coral and rock run into each other
 - What you will see: the roots of the Grandmother and the two leaning trees no longer end in one clean line on the rock; they run out over it as a thin crust in their own colour, warts and flowers. In the game on Gary's yes, 29 Dec 03:22 Bangkok.
 - `look/crust.gdshaderinc` + `tools/rock_cast/crust_map.py`: the stone's own shader draws the crust from a picture seen from above. A level says it in one line, "ledges": {"crust": ...}. Any coral on any big rock can use it.

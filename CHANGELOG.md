@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## New foxface and squirrelfish, right from the front (29 Dec, fish maker thread; Gary's card "Put the new foxface and squirrelfish in the game?": "Yes, both")
+- What you will see: the squirrelfish has the two silver stripes over its forehead and its eyes as far apart as in life; the foxface has one thin white line with a yellow spot instead of a white field, and clearer side fins. The black line behind the squirrelfish's gill is gone.
+- EVERY fish of the close kind: no dark blot or dots on top of a thin snout. WHY: for its own shadow a fish is drawn 2 % slimmer, along the way each face looks, and a chin that looks down rose up through the snout. It goes down the light now (`creature_school.gdshader shade_in`, test S52).
+- Records, living readings (word `above`) and packs: siganus_vulpinus_nemo r2_dec29, sargocentron_spiniferum_nemo r4_dec29; they supersede r1_dec28 and r3_dec28.
+- Still rough: up close a small torn scrap on the foxface's cheek and a sliver at its gill edge (what lies under the thin gill cover shows through), mended in its next build. Not checked: both swimming in the garden.
+
 ## Coral and rock run into each other at the coral trees (29 Dec, coral trees thread; Gary: "Can we have better mesh blending?"; in the game on his yes, 03:22 Bangkok)
 - What you will see: the roots of the Grandmother and the two leaning trees run out over the stone as a thin crust in their own colour, warts and flowers, no longer in one clean line.
 - WHY it never matched: coral stands in the warm sun, stone does not, so even one and the same paint on both sides showed a violet line. A place that is crust is lit as the coral is.
