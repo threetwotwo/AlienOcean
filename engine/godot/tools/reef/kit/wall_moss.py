@@ -86,7 +86,7 @@ def fans(src, out, ver, name="solid"):
     """Peacock's tail (Padina), the second kind: thin tan fans with cream bands, a hand high at most, rolled at the rim, a few to a rosette, a few rosettes to a group: the large ones in the middle, the small ones out. On the lip of a ledge under the turf, where light and moving water reach."""
     import coral_kit as KIT, kit_export as X
     os.makedirs(out, exist_ok=True); files, V, N, C, F, n = read(src, name); m = V[F].mean(1); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); w = np.linalg.norm(fn, axis=1); fn /= w[:, None] + 1e-12; rows = []
-    tan, dark, cream = (KIT.srgb(c) for c in ("#7d6a45", "#4b3f28", "#d6caa6"))
+    tan, dark, cream = (KIT.srgb(c) for c in ("#7c7148", "#3f3a24", "#cfc9a4"))
     for b, (at, reach, many) in enumerate(FANS):
         g = np.random.default_rng(140 + b); near = np.linalg.norm(m - at, axis=1) < reach * 1.6; ok = near & (fn[:, 2] > -.15) & (fn @ SUN > -.1) & (C[F][:, :, 4].mean(1) > .5); f = F[ok]; d = np.linalg.norm(m[ok] - at, axis=1); p = w[ok] * np.exp(-(d / (.45 * reach)) ** 2) * (d < reach)
         k = g.choice(len(f), 4000, p=p / p.sum()); u = g.dirichlet([1, 1, 1], 4000)[:, :, None]; P = (V[f[k]] * u).sum(1); M = fn[ok][k]; far = np.linalg.norm(P - at, axis=1) / reach; size = np.clip(.34 * (1 - .62 * np.clip(far, 0, 1)) * np.exp(.18 * g.normal(size=4000)), .08, .38); seat = []
@@ -95,16 +95,16 @@ def fans(src, out, ver, name="solid"):
             if all(np.linalg.norm(P[q] - P[o]) > .30 * (size[q] + size[o]) for o in seat): seat.append(q)
         leaves = []
         for q in seat:      # a rosette: fans round one foot, each turned a little out of the last
-            count = 2 + int(size[q] > .12) + int(g.random() < .5)
-            for a in np.linspace(-.9, .9, count) + g.normal(0, .25, count):      # they stand up toward the light with their faces to open water, fanned out like cards
-                face = M[q] * [1, 1, 0] * .8 + SUN * [1, 1, 0] + .001; yaw = np.arctan2(face[1], face[0]) + a; face = np.array([np.cos(yaw), np.sin(yaw), 0]); up = .85 * np.array([0, 0, 1]) + .45 * M[q] - g.uniform(.0, .45) * face; up /= np.linalg.norm(up); side = np.cross(up, face); side /= np.linalg.norm(side); up = np.cross(side, np.cross(up, side)); up /= np.linalg.norm(up)
-                leaves.append((P[q] - .010 * M[q] + side * np.sin(a) * .22 * size[q] + face * g.uniform(-.1, .2) * size[q], up, side, np.cross(side, up), size[q] * g.uniform(.6, 1.05), g.uniform(.62, .95), g.uniform(0, 1), 0.))
+            count = 3 + int(size[q] > .14) + int(g.random() < .5)
+            for a in np.linspace(-.7, .7, count) + g.normal(0, .15, count):      # they stand up toward the light with their faces to open water, fanned out like cards
+                face = M[q] * [1, 1, 0] * .8 + SUN * [1, 1, 0] + .001; yaw = np.arctan2(face[1], face[0]) + a; face = np.array([np.cos(yaw), np.sin(yaw), 0]); up = .85 * np.array([0, 0, 1]) + .45 * M[q] - g.uniform(.05, .7) * face; up /= np.linalg.norm(up); side = np.cross(up, face); side /= np.linalg.norm(side); up = np.cross(side, np.cross(up, side)); up /= np.linalg.norm(up)
+                leaves.append((P[q] - .010 * M[q] + side * np.sin(a) * .22 * size[q] + face * g.uniform(-.1, .2) * size[q], up, side, np.cross(side, up), size[q] * g.uniform(.6, 1.05), g.uniform(.50, .80), g.uniform(0, 1), 0.))
         mid = P[seat].mean(0).round(3); nm = "kf_kit_creeper_padina%d_%s" % (b, ver); size_ = []
-        for lv, (nr, na) in enumerate(((7, 10), (4, 6), (3, 4), (2, 3), (1, 2))):
+        for lv, (nr, na) in enumerate(((10, 8), (5, 6), (3, 4), (2, 3), (1, 2))):
             vs, cs, ns, fs, o = [], [], [], [], 0; r = np.linspace(0, 1, nr + 1) ** .85; th = np.linspace(-1, 1, na + 1); T, A = np.meshgrid(r, th, indexing="ij"); idx = np.arange((nr + 1) * (na + 1)).reshape(nr + 1, na + 1); a_, b_, c_, d_ = idx[:-1, :-1].ravel(), idx[1:, :-1].ravel(), idx[1:, 1:].ravel(), idx[:-1, 1:].ravel(); q = np.r_[np.c_[a_, b_, c_], np.c_[a_, c_, d_]]
             for foot, up, side, back, s, half, ph, tw in leaves:
-                R = T * s * (1 + .07 * np.sin(5 * A * half + 6 * ph) * T); an = A * half; cup = .16 * s * (A ** 2) * T * .8 + .05 * s * np.sin(4 * an + 6 * ph) * T ** 2 - .09 * s * np.clip(T - .78, 0, 1) / .22 * T      # a shallow funnel, waved, its rim rolled in
-                v = foot + (R * np.cos(an))[..., None] * up + (R * np.sin(an))[..., None] * side - cup[..., None] * back; v = v.reshape(-1, 3); band = .5 + .5 * np.cos(2 * np.pi * (T * 3.4 + .06 * np.sin(3 * an + 6 * ph))); band = step(.62, .95, band) * step(.25, .5, T); rim = step(.90, .99, T); c = dark + (tan - dark) * step(.0, .55, T)[..., None]; c = c + (cream - c) * np.maximum(.75 * band, .9 * rim)[..., None]; c = (c * (.88 + .24 * ph)).reshape(-1, 3)
+                R = T * s * (1 + .10 * np.sin(5 * A * half + 6 * ph) * T); an = A * half * (.35 + .65 * step(0, .45, T)); cup = .22 * s * A ** 2 * T ** 1.5 + .030 * s * np.sin(5 * an + 6 * ph) * T ** 2 - .05 * s * np.clip(T - .85, 0, 1) / .15      # a thin leaf on a narrow foot, opening like a hand of cards, a little hollow, its rim just rolled in
+                v = foot + (R * np.cos(an))[..., None] * up + (R * np.sin(an))[..., None] * side - cup[..., None] * back; v = v.reshape(-1, 3); band = .5 + .5 * np.cos(2 * np.pi * (T * 5 + .05 * np.sin(3 * an + 6 * ph))); band = step(.80, .98, band) * step(.35, .6, T) * (T < .92); rim = step(.93, 1., T); c = dark + (tan - dark) * step(.1, .85, T)[..., None]; c = c + (cream - c) * np.maximum(.42 * band, .75 * rim)[..., None]; c = (c * (.80 + .36 * ph)).reshape(-1, 3)
                 t_ = v[q]; k_ = np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0]); nn = np.zeros_like(v); [np.add.at(nn, q[:, j], k_) for j in range(3)]; nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-12; soft = up * .35
                 for sg, qq in ((1, q), (-1, q[:, ::-1])): x = nn * sg * .8 + soft; vs.append(v + nn * sg * .0008); ns.append(x / np.linalg.norm(x, axis=1)[:, None]); cs.append(c); fs.append(qq + o); o += len(v)
             v, c, nn, i = map(np.concatenate, (vs, cs, ns, fs)); v = v - mid; v = np.c_[v[:, 0], v[:, 2], -v[:, 1]]; nn = np.c_[nn[:, 0], nn[:, 2], -nn[:, 1]]; uv, close = X.cups("polyps", np.zeros(len(v))); uv[:, 1] = 1.; X.glb(os.path.join(out, nm + ("_l%d" % lv if lv else "") + ".glb"), nm, v, i, nn, c, None, *((uv, close) if lv < 3 else (None, None))); size_.append(len(i))

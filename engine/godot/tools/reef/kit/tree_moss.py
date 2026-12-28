@@ -11,16 +11,16 @@ from finger_cushion import step
 from ledge_film import noise
 from wall_moss import hollow
 
-TURF, DEEP = (.105, .118, .046), (.060, .070, .032)      # linear. A little yellower than the wall's: beside her violet a true green shouts
-MOST, HIGH, SEED = .80, 7.5, 5      # how much of her own colour it hides; no higher than this over the sand, m
+TURF, DEEP = (.112, .150, .062), (.058, .082, .038)      # linear. A clear soft green: half mixed with her violet it went brown, like dirt (28 Dec)
+MOST, HIGH, SEED = .94, 7.5, 5      # how much of her own colour it hides; no higher than this over the sand, m
 
 
 def life(V, N, C, F, seed=SEED):      # 0 bare to 1 thick; axes of the tree, z up from its foot
     g = np.random.default_rng(seed); wide, mid, small = (noise(g, w)(V) for w in (3.2, 1.3, .35)); near = hollow(V, N, F, .30); far = hollow(V, N, F, .9)
     paint = C[:, :3] ** 2; gold = step(1.5, 2.6, paint[:, 0] / np.maximum(paint[:, 2], 1e-3)); old = step(.12, .02, np.clip(C[:, 3], 0, 1))
     back = step(.35, .85, N[:, 2]); low = step(HIGH, HIGH - 3.5, V[:, 2] + .5 * mid) * step(.15, .7, V[:, 2] + .15 * small)
-    want = .75 * back + .55 * np.clip(4 * near, -1, 1) + .35 * np.clip(3 * far, -1, 1) + .85 * wide + .22 * mid + .07 * small - .55
-    return step(-.05, .55, want) * step(.10, .5, N[:, 2]) * low * old * (1 - gold)
+    want = .75 * back + .55 * np.clip(4 * near, -1, 1) + .35 * np.clip(3 * far, -1, 1) + .85 * wide + .22 * mid + .07 * small - .50
+    return step(.10, .42, want) * step(.15, .45, N[:, 2]) * low * old * (1 - gold)
 
 
 def read(folder, name):
