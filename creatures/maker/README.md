@@ -20,6 +20,7 @@ python -m creature_maker check OUT RECORD.json --planted        # every check, a
 python -m creature_maker board OUTROOT RECORD_DIR...            # all records: proves a rule is universal, not hero-only
 python -m creature_maker silboard OUTROOT RECORD_DIR...         # SIL1 only, fast: built vs traced outline per species + sheet.png
 python -m creature_maker sheet OUT RECORD.json                  # turnarounds: 8 angles x rest / real size / stylized, faults magenta
+python -m creature_maker front RECORD.json...                   # seen from straight ahead: head width and eye spacing beside a living one's (record word `front`)
 python -m creature_maker deviate OUTROOT RECORD_DIR...          # stylized proportions (eye, mouth, girth) on all records
 ```
 

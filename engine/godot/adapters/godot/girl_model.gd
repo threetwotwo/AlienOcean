@@ -189,6 +189,7 @@ func apply(bones: Dictionary) -> void:
 	_arms()
 	_palms(bones)
 	_thumbs()
+	_lips(float(face_now.get("mouth_open", 0.0)))
 	_no_head()
 	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
@@ -233,6 +234,12 @@ func _palms(bones: Dictionary) -> void:
 ## the ball of her thumb is a muscle: it swells as the thumb closes (tools/girl_light/hands.py BALL). By joints alone the skin there sinks in, and the palm of a hand that holds something looked hollow (Gary, 27 Dec 2026:
 ## "Palm looks a bit funky still"). How far the thumb has closed is read from where its first bone points, whoever moved it
 const PALM_FLAT := 0.85      # so much of the palm's painted lines goes: pressed skin is smooth, and in the shade under a thumb they read as creases
+var _parted := 0.0
+## Her skin knows how shut in each point is with her mouth closed (tools/girl_light/suit_fine/folds.py): as her lips part that shade lets go of teeth and tongue
+func _lips(open: float) -> void:
+	var t := smoothstep(0.0, 0.10, open)
+	if t == _parted or (absf(t - _parted) < 0.01 and t > 0.0 and t < 1.0): return
+	_parted = t; mats["skin"].set_shader_parameter("parted", t)
 var swell: Array[MeshInstance3D] = []
 var ball: Array[Vector3] = []      # where that bone points in the open hand and in the shut one, her hand's frame
 var swollen := {"l": 0.0, "r": 0.0}
@@ -317,6 +324,8 @@ func _apply_eyes(hd: Transform3D) -> void:
 		var g := (hd.basis.inverse() * Basis(skel.get_bone_pose_rotation(idx["eye_" + sd]))).orthonormalized()
 		var e := g.get_euler()
 		if e.x > 0.0: g = Basis.from_euler(Vector3(e.x * EYE_UP_SHARE, e.y, e.z))
+		var dip: float = face_now.get("eye_close_" + sd, 0.0) if RIG.Blink.NEW else 0.0      # a real eye rolls two degrees down and towards the nose under a falling lid and comes back with it (28 Dec 2026)
+		if dip > 0.0: g = Basis.from_euler(Vector3(-0.040 * dip, (-0.020 if sd == "l" else 0.020) * dip, 0.0)) * g
 		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("eye_b", g * (eye_rest[sd][1] as Basis))
 		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("lid_up", LID_UP_UV * float(face_now.get("eye_up_" + sd, 0.0)))
 

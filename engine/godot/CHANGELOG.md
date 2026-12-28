@@ -1,5 +1,28 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, film light thread): the eye closes toward the sun under water
+- What you will see: when she turns to the sun in open water, the broken bright window lies in darker, deeper blue water and the sun's rays stand out as a fan. Over a reef or sand close by nothing changes, nor turned away from the sun, at night or above the water.
+- Root: the eye closed when she looked up (`UP_ADAPT`), but not when she faced the sun, so rays that are as strong and as wide as in a film of a real dive were washed out in pale blue. `WorldRoot.sun_stops`, up to `SUN_ADAPT` 1.3 stops, whole within 16 degrees of the sun as it stands in the water, none past 38 (it has left the picture, and the reef keeps its sunny sand), less the deeper she is, none up to 3 m over the ground and whole from 12 (sunlit sand close by keeps the eye open; two blind judges: open water 8.5 against 6.25, the reef better as it was); the larger of the two counts. AO_SUN_ADAPT=0 = as before.
+- Measured beside the dive: rays 3 to 5 degrees wide in both; ours swing 1.8 to 2.9 %, the dive's 2.5 to 4.6 %; both slide 5 to 25 degrees a second. The ray code is unchanged.
+- `tools/sky_lab.gd` view "shaft" (under water, up to the sun) with her eye as it is there; `tools/blockout/level_stills.gd`: a number for the point looked at = toward the sun, up by so many degrees, and a look's "sun_adapt". `tests/test_lagoon_finish.gd` LF11.
+
+## 0.6.0-dev (28 Dec 2026, film light thread): cool blue moonlight
+- What you will see: moonlight is a calm blue, in the sky, on the sea and under water. The moon's path on the waves is made of soft blue strokes where hard white flakes were, and from below the dotted white lines round the patches of sky are gone but for a faint pale edge.
+- Root (colour): half of a warm and half of a cool tint, over the moon's own kelvin, less the air's yellow, left a neutral grey. `SkyClock.MOON_TINTS` is now the whole colour of each moon's light, and the key light, the clouds and the sea all read it. A mood's `"dull"` (moon_night .4 above, `"under"` .5 below) says how much of the night eye's lost colour stays lost.
+- The moonlit reef is dark, calm and one blue, and what shines by itself keeps its colour (Gary: "too bright and too colorful in the moonlight", "push the blue hue"). Root: neither film under water had a night eye, they only lost a little of all colour toward grey. `look/agx_post.glsl` `night_eye`: dark light is seen as one blue, bright light in its own colour; a mood's `"under"` `"rods"` is its share (moon_night .8, 0 elsewhere). Matched to moonlit film frames.
+- `"rim"` (moon_night 8): by moonlight the edge of light on the girl is that much stronger, so she stands clear of the dark reef (`moon_rim`, look/girl_light, look/girl_hair).
+- No black line on the horizon by night: the strip where the sea melts into the sky takes the drawn sky's night lift and grey (`sea_melt_lift`).
+- `tools/blockout/level_stills.gd` `"lamps"`: a stand-in for a thing that shines, to see how a look treats it. `tests/test_look_film.gd` F6 is new; F1 asked for the film from before the wider shoulder and failed since that went in, mended.
+- Root (flakes): every wave mirrored the whole sharp disc in one warm white, far over the film's white at the night eye's exposure. `look/sea_top.gdshader`: the glint takes `water_sun_in` (gold from a low sun, blue from the moon), and by night (`sea_glint_soft`, `WorldRoot.MOON_GLINT`) most of it lies as one calm path held under `GLINT_TOP`. By day with the sun over 40 degrees nothing changes.
+- Root (dotted lines): `look/sea_under.gdshader` widened the disc to a pixel's reach and then took the "top" of it, so an edge crossed in a pixel shone like the disc itself. The "top" is taken first, then the pixel's share. Without a "top" the sum is the same as before.
+## 0.6.0-dev (28 Dec 2026, speed thread): a short Mac session for the calm garden
+- Nothing in the game changes. `tools/perf_runner/mac_session.sh` steps garden_today (19 questions at three views: the big parts, each cut of the day, splash, a sky mood, what lives there) and garden_shade (the same garden with the sun's shadows kept, AO_KEPT_SHADE=1); with garden_fast about 15 minutes. `place_time.gd --questions today`.
+- `place_time.gd`: "sand" hides all of it. It had stopped at the node that splits the ground, so part of the sand stayed: earlier "sand" numbers are too small.
+
+## 0.6.0-dev (28 Dec 2026, coral trees thread): the giants' roots end round on the rock
+- What you will see: no zigzag edge and no polyps out of bare stone where the roots of the Grandmother and the two leaning trees end on the rock bed.
+- `tools/reef/kit/giants`: `grow.lip`, `finish.lighter`, `finish.polyps`; `check.py --stand=` G6 (teeth on the line: 458 before, 25 now). `assets/world/giants_r8`. Crab and cleaner stand 2 cm and 1 cm higher, on the new skin.
+- Tests: run_coral_trees and run_tree_shrimps all passed; test_shells_place P1 to P4 passed, P5 .423 ms (limit .4; main's own places take .414).
 ## 0.6.0-dev (28 Dec 2026, crab and shrimp movement thread): the boxer crab's moves fit its new body
 - `shell_ways.json` boxer: `guard` (one anemone up and out, the other lower, they change places), `run_arms` (carried higher as it dashes, the face stays free), `straight` .78 (the higher it stands, the closer it draws its feet).
 - `shell_animal.gd`, every kind: a leg's last piece turns no faster in the air than its knee may fold; it whipped round when a stretched leg lifted off (W3: 38 degrees a picture, now 29).
