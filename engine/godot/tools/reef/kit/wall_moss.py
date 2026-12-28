@@ -20,7 +20,7 @@ SUN = np.array([.10, -.62, .78])      # where the light stands over the garden: 
 SEED = 11
 FULL = float(os.environ.get('FULL', 1))      # how much farther it has spread and how much thicker it lies: 0 = the first, thin one (Gary, 28 Dec: "Looks good", then "What if they were thicker? Can we see some variation")
 CRUST, ROSE = float(os.environ.get('CRUST', .5)), (.30, .085, .16)
-BEDS = [(95.6, 26.9, -7.3, 1.20), (92.2, 24.1, -10.0, 1.05), (98.7, 29.3, -4.9, .70)]      # garden axes and reach in metres: the hollow over the broken corner; the top of the one fallen block that kept its old skin; the saddle under the summit
+BEDS = [(95.6, 26.9, -7.3, 1.20), (93.4, 24.0, -10.3, 1.05), (98.7, 29.3, -4.9, .70)]      # garden axes and reach in metres: the hollow over the broken corner; the top of the one fallen block that kept its old skin; the saddle under the summit
 
 
 def stand():      # the canyon's axes -> the garden's
