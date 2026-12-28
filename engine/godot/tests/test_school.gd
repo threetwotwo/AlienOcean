@@ -828,7 +828,7 @@ func _run() -> void:
 	if _want("S53"):
 		var HM53 := load("res://fish/head_motion.gd"); var ck53 := {"tempo": 0.11, "jaw": [[0.0, 1.0, 1.15, 2.2, 1.0]], "throat": [[0.3, 1.4, 1.55, 3.2, 1.0]]}; var got53 := {}
 		for act in ["feed", "yawn"]:
-			var h = HM53.new({"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck53, "yawn": ck53, "startle": ck53}}}, 1); h.hold_acts(); h.play(0, act)
+			var h = HM53.new({"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck53, "yawn": ck53, "startle": ck53}}}, 1); h.hold_acts(); h.breath_hz = 0.0; h._br[0] = 0.0; h.play(0, act)      # (it holds its breath: a breath that fell among the chews was counted as one)
 			while h.doing(0) != "": h.advance(1.0 / 60.0)
 			var tops := []; var was: Color = h.now(0); var up := false; var jump := 0.0
 			for f in 80:
