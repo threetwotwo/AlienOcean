@@ -6,7 +6,7 @@ shader_type spatial;
 render_mode blend_mix, depth_prepass_alpha, cull_disabled, shadows_disabled;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform float unit = 0.03;            // m
-uniform float least = 1.1;            // pixels
+uniform float least = 1.6;            // pixels
 uniform float marks = 1.0;            // how much of the light behind the marks in a wall of glass keep, and what lies inside it: under 1 a fish it walks on still shows through a body whose pale marks cover half of it (its red ones stay)
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_disable;
 uniform float shell_coat = 0.0;           // 1: where the marks on a wall of glass are dense they are a coat of shell and lit like one (fish/shell.gdshader): its grain, its own shade underneath, broken glints. 0: they glow like the glass they lie in
