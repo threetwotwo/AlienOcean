@@ -148,6 +148,12 @@ func _cuts(kind: String, loose := false) -> void:
 			m.step(dt); m.pose(dt); if m.act != w: break
 			if i % 9 != 8: continue
 			n += 1; var d := _depths(a, L); var most := 0.0
+			for l in L:
+				if (l[0] as String).begins_with("leg"): continue      # (toes stand on it)
+				var g: Transform3D = a.skel.global_transform * a.skel.get_bone_global_pose(l[1]); g.basis = g.basis.scaled(Vector3.ONE / BIG)
+				var low := INF
+				for p: Vector3 in l[2]: low = minf(low, (g * p).y)
+				if low < 0.0: d[l[0] + " in the ground"] = -low / a.unit
 			for k in d: var e: float = d[k] - maxf(rest.get(k, 0.0), 0.0); if e > 0.07: often[k] = often.get(k, 0) + 1; most = maxf(most, e); if e > worst.get(k, 0.0): worst[k] = snappedf(e, 0.01); in_[k] = w
 			if most > 0.07: bad_ += 1
 	# (the boxer crab: 5 in 100 for now. The root of its front leg stands where its forearm must pass to wipe an eye; its body is being built anew, and then this goes back to 2)

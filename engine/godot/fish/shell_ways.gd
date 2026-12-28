@@ -33,6 +33,7 @@ signal bit(at: Vector3)               # it has picked something up there
 
 ## What it stands on has moved (ShellAnimal.carry): the places its hands are at go along
 func carried(by: Transform3D) -> void:
+	_ride = 0.3
 	for w in _pick: if _pick[w].at != Vector3.INF: _pick[w].at = by * (_pick[w].at as Vector3)
 	if works_on != Vector3.INF: works_on = by * works_on
 
@@ -193,8 +194,11 @@ func _bite(id_: String, j: int, dt: float, s_all: float, ahead: Vector3) -> Arra
 		if food_at.is_valid(): p.at = food_at.call(j, p.n)
 		else: var w := _here() * (Vector3(-m * ahead.x * _rng.randf_range(0.4, 1.5), 0, -ahead.z * _rng.randf_range(0.85, 1.12)) * u + Vector3(0, mouth().y, mouth().z)); p.at = _near(w, limb[_hands_for(body.get(id_, {}).get("with", "hand")) + ["_l", "_r"][j]])
 	var f: float = maxf(p.t, 0.0) / p.s; var from := mouth(1.0 - 2.0 * j) + Vector3(0, -0.05, -0.04) * u; var to := to_body(p.at); var go := smoothstep(0.0, 0.30, f) * (1.0 - smoothstep(0.50, 0.78, f)); pinch[j] = maxf(pinch.get(j, 0.0), 0.8 * smoothstep(0.08, 0.25, f) * (1.0 - smoothstep(0.36, 0.42, f)))
+	if f > 0.40 and f < 0.50 and not p.get("told", false) and p.wait < 0.4:      # (the claw closes when it has arrived, not by the clock)
+		var L: ShellLimb = limb[_hands_for(body.get(id_, {}).get("with", "hand")) + ["_l", "_r"][j]]
+		if L.end.distance_to(to) > 0.04 * u: p.t -= dt; p.wait += dt; return [to, f > 0.38]
 	if f > 0.42 and not p.get("told", false): p.told = true; bit.emit(p.at)
-	if f < 0.1: p.told = false
+	if f < 0.1: p.told = false; p.wait = 0.0
 	return [from.lerp(to, go) + Vector3(0, 0.0, -0.10 * u) * sin(PI * go), f > 0.38 and f < 0.50]
 ## Grain by grain off the ground, hand after hand, quick as knitting
 func _do_pick(q: float, _s: float, dt: float) -> void:
@@ -253,7 +257,7 @@ func _put(dt: float) -> void:
 ## Each part's own skin says how thick it is, so a new body needs nothing. Looked at as it was last drawn, one side a tick.
 var _belly := []                      # [bone id, half width, half height, middle y, z from, z to] of the abdomen's rings
 var _feel := {}                       # limb -> [[bone id, point, how thick], ...]
-var _aside := [0.0, 0.0]; var _was_busy := {}; var _push := {}; var _apart_ready := false; var _turn_of := 0
+var _ride := 0.0; var _lift := 0.0; var _rear := []; var _aside := [0.0, 0.0]; var _was_busy := {}; var _push := {}; var _apart_ready := false; var _turn_of := 0
 const FORE := 0.07                    # units kept free
 func _sizes() -> void:
 	_apart_ready = true
@@ -262,6 +266,10 @@ func _sizes() -> void:
 		var q := AABB(_pts[n][0], Vector3.ZERO)
 		for p: Vector3 in _pts[n]: q = q.expand(p)
 		_belly.append([b.id[n], q.size.x * 0.5, q.size.y * 0.5, q.get_center().y, q.position.z, q.end.z])
+	for n in ["tail", "faninner_l", "faninner_r", "fanouter_l", "fanouter_r"]:
+		if not _pts.has(n): continue
+		var far: Vector3 = _pts[n][0]; for p: Vector3 in _pts[n]: if p.length_squared() > far.length_squared(): far = p
+		_rear.append([b.id[n], far])
 	for key: String in limb:
 		var L: ShellLimb = limb[key]; var o_ := []; _push[key] = Vector3.ZERO
 		for i in L.ids.size():
@@ -330,6 +338,20 @@ func _apart(dt: float) -> void:
 			if _was_busy.get(key, 0.0) < 0.3 and p.x * -m < 0.11 * u: _shove(key, Vector3(-m, 0, 0) * (0.11 * u - p.x * -m), 0.0, dt2)      # (each on its own side)
 			for i in P.size(): deep = maxf(deep, float(f[2]) + _feel["arm" + s][i][-1] + FORE * u - p.distance_to(P[i]))
 		_shove(key, Vector3(0, 1.6, 0) * deep, dt2); _shove("arm" + s, Vector3(-m * 3.0, -0.6, 0) * deep, 0.0, dt2)
+	_ground(back, s, dt, dt2)
+## 4 The ground under it, as a plane through its standing feet: claws and hands that hang are held off it, and a tail that would dip into it curls less
+func _ground(back: Transform3D, s: String, dt: float, dt2: float) -> void:
+	_ride = maxf(_ride - dt, 0.0); var P := Vector3.ZERO; var n := 0
+	for l in b.legs: if not l.get("lent", false): P += l.at; n += 1
+	if b.afloat or _ride > 0.0 or n == 0: _lift *= exp(-dt * 2.0); return
+	var up := (_here().basis.inverse() * b.global_basis.y).normalized(); P = to_body(P / n) + up * 0.03 * u; var deep := 0.0
+	for f: Array in _rear: deep = maxf(deep, (P - back * (b.skel.get_bone_global_pose(f[0]) * (f[1] as Vector3))).dot(up) / u)
+	_lift = clampf(_lift * exp(-dt * 0.8) + minf(40.0 * deep, 8.0) * dt, 0.0, 3.0) * (1.0 if curl_now < 0.05 else exp(-dt * 4.0))
+	for role in ["arm", "hand", "jaw"]:
+		var key: String = role + s; if not limb.has(key) or limb[key].leg != null: continue
+		deep = 0.0
+		for f: Array in _feel[key]: deep = maxf(deep, (P - back * (b.skel.get_bone_global_pose(f[0]) * (f[1] as Vector3))).dot(up) + (0.0 if f.size() > 3 else float(f[2])))
+		if deep > 0.0: _shove(key, up * (deep + 0.02 * u) * 2.5, 0.0, dt2)
 func _shove(key: String, d: Vector3, fade: float, dt := -1.0) -> void: _push[key] = (_push[key] as Vector3 * exp(-fade * float(body.get("linger", 1.5))) + d * 30.0 * (dt if dt >= 0.0 else fade)).limit_length(0.9 * u)
 
 ## Eyes on stalks. The view is held still while the body moves under it and jumps on when it has drifted too far; what it looks at draws it; each stalk has a little will of its own
@@ -360,9 +382,9 @@ func _feelers(_dt: float) -> void:
 
 var _curl := 0.0
 func _tail(dt: float) -> void:
-	_curl = lerpf(_curl, curl, 1.0 - exp(-dt * 7.0)); var c := _curl + curl_now * 3.2; var g: Dictionary = body.get("swim", {}); var hz := lerpf(float(body.get("idle_hz", 0.8)), float(g.get("hz", 4.5)), row); _row_ph = fposmod(_row_ph + hz * dt, 1.0)
+	_curl = lerpf(_curl, curl, 1.0 - exp(-dt * 7.0)); var c := _curl - _lift + curl_now * 3.2; var g: Dictionary = body.get("swim", {}); var hz := lerpf(float(body.get("idle_hz", 0.8)), float(g.get("hz", 4.5)), row); _row_ph = fposmod(_row_ph + hz * dt, 1.0)
 	if b.id.has("a1"):
-		for i in range(1, 7): b.turn("a%d" % i, Vector3(_curl * (0.06 if i == 1 else 0.155) + 3.2 * curl_now * ([0.03, 0.06][i - 1] if i < 3 else 0.185) + 0.010 * drift(70 - 0.4 * i, 0.3), 0.016 * drift(72 - 0.3 * i, 0.12) - 0.10 * tilt.y, 0))
+		for i in range(1, 7): b.turn("a%d" % i, Vector3((_curl - _lift) * (0.06 if i == 1 else 0.155) + 3.2 * curl_now * ([0.03, 0.06][i - 1] if i < 3 else 0.185) + 0.010 * drift(70 - 0.4 * i, 0.3), 0.016 * drift(72 - 0.3 * i, 0.12) - 0.10 * tilt.y, 0))
 		b.turn("tail", Vector3(c * 0.17 + 0.05 * drift(76, 0.2), 0, 0))
 		for j in 2: var s: String = ["_l", "_r"][j]; var m := 1.0 - 2.0 * j; var f := fan - 0.10 * absf(_curl) + 0.30 * curl_now + 0.05 * drift(77 + j, 0.12); b.turn("faninner" + s, Vector3(0, m * 0.5 * f, 0)); b.turn("fanouter" + s, Vector3(0, m * f, 0))
 	var n: int = _w.swim.size(); var amp := lerpf(float(body.get("idle_amp", 0.10)), 0.57, row)      # (65 degrees from end to end, measured)

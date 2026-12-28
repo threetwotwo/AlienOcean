@@ -66,7 +66,7 @@
     "flee": {"w": 0, "s": [1.2, 1.8], "way": "back", "v": [1.0, 1.1], "pulse": 0.42, "do": {"defy": 1.0}, "then": "hide"},
     "hide": {"w": 0, "s": [2.5, 4.0], "do": {"cower": 1.0}, "hold": 1}},
    "says": {"her": {"act": "shield", "faces": true, "near": 0.6, "sees": 1.7, "shy": 1.5, "rush": 1.4, "hides": 3.0}, "rival": {"act": "salute", "faces": true}, "food": {"act": "feast"}, "fright": {"act": "flee", "faces": true}, "after": "peek"},
-   "body": {"step": {"step_s": 0.2, "lift": 0.34, "reach": 0.27}, "tread": 0.02, "brisk": {"arm": 11, "hand": 20, "jaw": 24}, "tuck": 0.3, "linger": 0.7, "hide": [0.0, 0.7, -0.5], "defy": [0.45, 0.9, -0.28], "rise": 0.08, "life": 1.3, "rock": {"hz": 0.55, "side": 0.3, "roll": 0.6}, "paddle": {"hz": 0.36, "up": 1.25, "out": 0.75}, "whips": {"amp": 0.06, "hz": 0.16}, "eyes": 0.45, "low": 0.5, "swim": {"hz": 3.2}}},
+   "body": {"step": {"step_s": 0.2, "lift": 0.34, "reach": 0.27}, "tread": 0.02, "brisk": {"arm": 11, "hand": 20, "jaw": 24}, "tuck": 0.3, "arms": [0.1, 0.12, -0.05], "linger": 0.7, "hide": [0.0, 0.7, -0.5], "defy": [0.45, 0.9, -0.28], "rise": 0.08, "life": 1.3, "rock": {"hz": 0.55, "side": 0.3, "roll": 0.6}, "paddle": {"hz": 0.36, "up": 1.25, "out": 0.75}, "whips": {"amp": 0.06, "hz": 0.16}, "eyes": 0.45, "low": 0.5, "swim": {"hz": 3.2}}},
   "boxer_crab": {
    "is": "the brave little boxer: dashes sideways, stops dead, waves its pom-poms, twitches, dashes back; the nearer you come the taller it stands, and it hits first",
    "acts": {
@@ -94,6 +94,6 @@
     "flat": {"w": 0, "s": [1.6, 2.6], "do": {"cower": 1.0}, "hold": 1, "then": "watch"},
     "warn": {"w": 0.6, "s": [1.6, 2.6], "do": {"defy": 1.0, "fan": 0.5}}},
    "says": {"her": {"act": "warn", "faces": true, "sees": 1.0, "shy": 1.4, "rush": 1.2, "hides": 2.5}, "rival": {"act": "warn", "faces": true}, "food": {"act": "fish"}, "fright": {"act": "slip"}, "after": "fish"},
-   "body": {"step": {"step_s": 0.1, "lift": 0.09, "reach": 0.16}, "tread": 0.006, "brisk": {"arm": 14, "hand": 20}, "defy": [0.35, 0.5, -0.1], "hide": [0.3, 0.05, 0.1], "stalks": 0.2, "fan_hz": 0.95, "fan_turns": true, "whips": {"amp": 0.1, "hz": 0.25}, "eyes": 0.6, "low": 0.12, "sit": 0.6}}
+   "body": {"step": {"step_s": 0.1, "lift": 0.09, "reach": 0.16}, "tread": 0.006, "brisk": {"arm": 14, "hand": 20}, "defy": [0.35, 0.5, -0.1], "hide": [0.3, 0.05, 0.1], "stalks": 0.2, "fan_hz": 0.95, "fan_turns": true, "whips": {"amp": 0.1, "hz": 0.25}, "eyes": 0.6, "low": 0.04, "sit": 0.6}}
  }
 }
