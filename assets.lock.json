@@ -870,6 +870,55 @@
    "built_by": "seabed/unreal_port/sand_flow_map_v2.py (Terrain, 14 Nov; from island/lagoon/floor_v4 flow)"
   },
   {
+   "path": "engine/godot/assets/girl/light/girl_hands_coat.png",
+   "md5": "dbb1174a5699bd9401a927c5cb0225a8",
+   "bytes": 269568,
+   "store": "project files assets/girl/light_r14.tar",
+   "built_by": "engine/godot/tools/girl_light/skin_calm.py (README.md \"Her finish\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_hands_coat_color.png",
+   "md5": "65530477343e2e9dc46e8de576cffc74",
+   "bytes": 338578,
+   "store": "project files assets/girl/light_r14.tar",
+   "built_by": "engine/godot/tools/girl_light/skin_paint.py (README.md \"Her finish\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_iris.png",
+   "md5": "ce111f4f2c3ff5fc1fb43eaf2feb95cc",
+   "bytes": 261490,
+   "store": "project files assets/girl/light_r14.tar",
+   "built_by": "engine/godot/tools/girl_light/iris.py (README.md \"Her finish\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_skin_coat.png",
+   "md5": "c78ea39aad11b798421d63548972a867",
+   "bytes": 935908,
+   "store": "project files assets/girl/light_r14.tar",
+   "built_by": "engine/godot/tools/girl_light/skin_calm.py (README.md \"Her finish\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_skin_coat_color.png",
+   "md5": "65bd3911ce3e229b44dbd8e21b458a74",
+   "bytes": 1786569,
+   "store": "project files assets/girl/light_r15.tar",
+   "built_by": "engine/godot/tools/girl_light/skin_paint.py (README.md \"Her finish\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_suit_fine_color.png",
+   "md5": "5fea2eab0225f4395901a3f1ffca27ab",
+   "bytes": 8644136,
+   "store": "project files assets/girl/light_r15.tar",
+   "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_suit_fine_relief.png",
+   "md5": "f0134b3fcd4999be4fb8c2bebb749146",
+   "bytes": 12861937,
+   "store": "project files assets/girl/light_r15.tar",
+   "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
+  },
+  {
    "path": "engine/godot/assets/girl/route_a/girl_body.glb",
    "md5": "6585c7d502b8e923cf6623172a88e643",
    "bytes": 2182208,
@@ -6664,55 +6713,6 @@
    "bytes": 45372,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "tools/reef/kit/hero_fan.py + hero_export.py (hero corals, 22 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_near.glb",
-   "md5": "de7cd0192ad8bf3c73fefccfb099fd94",
-   "bytes": 4657564,
-   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish.glb",
-   "md5": "945cda8092c44099effd997b95f4fa54",
-   "bytes": 1801208,
-   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_LOD1.glb",
-   "md5": "58fbdfe932b424240f8fe389335d1295",
-   "bytes": 419196,
-   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_LOD2.glb",
-   "md5": "aa8577d560e63bb5ea11b316b898ad38",
-   "bytes": 327000,
-   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_far_base.png",
-   "md5": "9869e18562e41e2dd2ae74ba68039a71",
-   "bytes": 6313,
-   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_far_normal.png",
-   "md5": "bed9bfa14586effbb60c4870bc95806a",
-   "bytes": 6826,
-   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_far_orm.png",
-   "md5": "bab6c081d5cc1e905b74b0148139f6b3",
-   "bytes": 2782,
-   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_near.glb",
@@ -34422,10 +34422,10 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "edc927ba4e287326d15b1ef5ed454578",
-   "bytes": 10289408,
-   "store": "project files assets/girl/light_r13.tar",
-   "built_by": "engine/godot/tools/girl_light (README.md)"
+   "md5": "22e0e293c0af059e0d0d9e2258ddb94a",
+   "bytes": 10690384,
+   "store": "project files assets/girl/light_r15.tar",
+   "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
@@ -45822,6 +45822,55 @@
    "bytes": 411426,
    "store": "project files assets/world/canyons_turf_r2/canyons_turf.tar",
    "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_near.glb",
+   "md5": "92bc9b12d0656bf81687015b019c97fd",
+   "bytes": 11090648,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish.glb",
+   "md5": "13355274de9bd4cc350503cdd7298d70",
+   "bytes": 2254576,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_LOD1.glb",
+   "md5": "bf8c43f9d7d8f7d04f7ba84e83dac0c9",
+   "bytes": 496700,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_LOD2.glb",
+   "md5": "a057329ede92c8dd93ed0ea5b9b8291a",
+   "bytes": 393108,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_far_base.png",
+   "md5": "a8d046531731c48844662b0bcacd14a8",
+   "bytes": 12641,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_far_normal.png",
+   "md5": "1858184acde11d05c4f3dddb060e79cc",
+   "bytes": 4985,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_far_orm.png",
+   "md5": "6bb3fcd1571dd6e1fb2cce3cff84f9a5",
+   "bytes": 3140,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
 }

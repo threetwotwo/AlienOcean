@@ -1,0 +1,125 @@
+"""Horns and spines as geometry: the skin itself drawn out over the bone (horns.py: the record's word and the form's solid).
+
+After the cage's skin lies on the form, the cells a horn stands in are taken out; from the loop they leave, rings of the same number of vertices climb over the horn's foot, along it and over its round
+tip. No second shell pushed through the skin: one closed surface, whose foot is a slope and no seam."""
+import numpy as np
+from ..mesh import vnormals
+from ..form import grad
+
+FOOT_ROWS = 2        # DEFAULT: rings on the slope between the skin and the horn's own shaft
+ROW = 2.8            # DEFAULT: rings along the shaft stand this many half thicknesses apart
+TIP = (0.60, 0.92)   # DEFAULT: the last two rings lie on the round tip at this share of its radius out (the cap's pole at 1)
+ROWS_MOST = 14
+EASE = 3             # DEFAULT: over this many rings the loop's own spacing gives way to an even one
+STANDS = 0.1         # DEFAULT: a vertex this near the horn's own skin (share of its foot's flare) stands in it
+LOST = 1e-3          # DEFAULT (SL): ... and so does one left this far off the form by the snap, which reaches 1.2 % SL
+OFF = 1e-4           # DEFAULT (SL): a vertex of the loop further off than this is brought onto the form
+NOTCH, NOTCHES = np.radians(45.0), 12      # DEFAULT: a corner of the loop turned inward by more than this is a notch; most rounds of taking notches out
+TURN = (0.4, 1.7)     # DEFAULT: two neighbours of the loop stand this share of an even turn apart round the horn, at least and at most
+
+
+def _loop(faces):
+    """the one border loop round a patch of faces, in the order its faces run; None where the patch is no disc."""
+    E = {(f[i], f[(i + 1) % len(f)]) for f in faces for i in range(len(f))}; nx = {a: b for a, b in E if (b, a) not in E}
+    if len(nx) != sum((b, a) not in E for a, b in E) or not nx: return None
+    v = next(iter(nx)); out = [v]
+    while nx[out[-1]] != v:
+        out.append(nx[out[-1]])
+        if len(out) > len(nx): return None
+    return out if len(out) == len(nx) else None
+
+
+def _onto(form, P, it=8):
+    """points brought onto the form along its own slope."""
+    for _ in range(it): d = form.sd_full(P, cleft=False); g = grad(lambda Q: form.sd_full(Q, cleft=False), P); P = P - np.clip(d, -0.01, 0.01)[:, None] * g
+    return P
+
+
+def _patch(mesh, V, on, kept, S, d, h, form):
+    """the cells a horn stands in, as their vertex lists, or None."""
+    near = h.sd(V[S]); stood = set(int(v) for v in S[(near < STANDS * h.blend) | ((near < h.blend) & (d > LOST))])
+    if not stood: foot = h.P[int(np.argmax(form.sd_body(h.P) > 0))]; stood = {int(S[np.linalg.norm(V[S] - foot, axis=1).argmin()])}
+    out = [k for k in on if stood & set(mesh.faces[k])]; L = _loop([mesh.faces[k] for k in out])
+    for _ in range(NOTCHES):      # a cell with two of its edges on the loop, or a corner that points into it, is a notch: taken out too (held cells stay), so that the rings leave from a round loop
+        if L is None: break
+        E = {frozenset(e) for e in zip(L, L[1:] + L[:1])}; free = [k for k in on if k not in out and not kept & set(mesh.faces[k])]
+        more = [k for k in free if sum(frozenset(e) in E for e in zip(mesh.faces[k], mesh.faces[k][1:] + mesh.faces[k][:1])) > 1]
+        if not more:
+            P = V[L]; n = np.linalg.svd(P - P.mean(0))[2][2]; a, b = P - np.roll(P, 1, 0), np.roll(P, -1, 0) - P; t = np.arctan2(np.cross(a, b) @ n, (a * b).sum(1)); t *= np.sign(t.sum()); v = L[int(t.argmin())]
+            more = [k for k in free if v in mesh.faces[k]] if t.min() < -NOTCH else []
+        if not more: break
+        wide = _loop([mesh.faces[k] for k in out + more])
+        if wide is None: break
+        out, L = out + more, wide
+    return [list(mesh.faces[k]) for k in out] if L else None
+
+
+def _mirrored(mesh, V, on, cells):
+    """the same cells on the other side of the fish (a cage's two sides are twins to rounding, and a threshold must not part them)."""
+    vs = np.array(sorted(set(v for k in on for v in mesh.faces[k]))); at = {v: int(vs[np.linalg.norm(V[vs] - V[v] * [1, 1, -1], axis=1).argmin()]) for c in cells for v in c}; faces = {frozenset(mesh.faces[k]): mesh.faces[k] for k in on}
+    try: return [list(faces[frozenset(at[v] for v in c)]) for c in cells]
+    except KeyError: return None
+
+
+def grow(B):
+    """draw every horn of the record out of the cage's skin. Writes B.horns = [dict(name, side, laid, foot: the loop it stands on, rows: its rings, tip)]; B.V, B.VN and the mesh are renewed."""
+    form, mesh = B.form, B.mesh; B.horns = []
+    if not form.HORNS: return
+    V = np.array(B.V, float); held = set(v for r in B.rolls() + B.junctions() + list(B.commissures) for v in r) | set(v for e in B.sharp for v in e) | set(int(v) for _, r in B.eye['tucks'] for v in r) | set(B.eye.get('tissue', ()))
+    on = [k for k, t in enumerate(mesh.ftag) if t in ('body', 'eye')]; kept = set(v for k in on if held & set(mesh.faces[k]) for v in mesh.faces[k]); S = np.array(sorted(set(v for k in on for v in mesh.faces[k]) - kept))      # (the ring round an eye right under a horn, a slit, the lips: their own cells stay, and the horn's foot begins at them)
+    d = np.abs(form.sd_full(V[S], cleft=False)); places = []
+    for h in form.HORNS:
+        twin = next((q for q, g in zip(places, form.HORNS) if g.name == h.name and q), None); places.append((_mirrored(mesh, V, on, twin) if twin else None) or _patch(mesh, V, on, kept, S, d, h, form))
+    for h, cells in zip(form.HORNS, places):
+        ent = dict(name=h.name, side=h.side, laid=False, foot=[], rows=[], tip=None); B.horns.append(ent)
+        L = _loop([list(c) for c in cells]) if cells else None
+        if L is None or (h.P[:, 2] != 0).any() and np.ptp(np.sign(np.round(V[L][:, 2], 6))) > 1: ent['why'] = 'no whole patch of skin under its foot'; continue
+        cells = set(frozenset(c) for c in cells); out = [k for k, f in enumerate(mesh.faces) if frozenset(f) in cells]
+        far = [v for v in L if abs(float(form.sd_full(V[[v]], cleft=False)[0])) > OFF]
+        if far: V[far] = _onto(form, V[far])
+        # the shaft's own rings: from where it stands clear of the skin (its foot's slope behind it) to its round tip
+        s = np.linspace(0, h.length, 400); clear = form.sd_body(h.at(s)[0]) - h.at(s)[1]; s0 = float(s[np.argmax(clear > 0.3 * h.blend)]); r1 = float(h.R[-1]); n = int(np.clip(round((h.length - s0) / (ROW * float(np.interp(s0, h.S, h.R)))), 3, ROWS_MOST))
+        A = list(np.linspace(s0, h.length, n + 1)); M = len(L)
+        # a turning frame along it, and each loop vertex's place round it, none closer to the next or further from it than TURN (a foot on a sharp keel is seen edge-on)
+        T = np.gradient(h.P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); e = np.cross(T[0], [0.0, 0.0, 1.0] if abs(T[0, 2]) < 0.9 else [0.0, 1.0, 0.0]); F = []
+        for t in T: e = e - (e @ t) * t; e /= np.linalg.norm(e); F.append(e)
+        F = np.array(F); frame = lambda q: [(lambda v: v / np.linalg.norm(v))(np.array([np.interp(q, h.S, X[:, k]) for k in range(3)])) for X in (F, T)]
+        e1, t0 = frame(s0); e2 = np.cross(t0, e1); q = V[L] - V[L].mean(0); own = np.arctan2(q @ e2, q @ e1); way = np.sign(np.angle(np.exp(1j * (np.roll(own, -1) - own))).sum()) or 1.0
+        turn = np.clip(way * np.angle(np.exp(1j * (np.roll(own, -1) - own))), TURN[0] * 2 * np.pi / M, TURN[1] * 2 * np.pi / M); arc = way * 2 * np.pi * np.r_[0, np.cumsum(turn)[:-1]] / turn.sum(); arc += np.angle(np.exp(1j * (own - arc)).mean())
+        flat = way * 2 * np.pi * np.arange(M) / M; flat += np.angle(np.exp(1j * (arc - flat)).mean()); flat = arc + (flat - arc + np.pi) % (2 * np.pi) - np.pi
+        def ring(q, share=1.0, on=0.0, k=EASE):
+            c, r = h.at(q); u, t = frame(q); w = np.cross(t, u); a = arc + (flat - arc) * min((k + 1) / EASE, 1.0); return c + on * r * t + share * r * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * w)
+        R = [ring(a, k=k) for k, a in enumerate(A)]; first = _onto(form, R[0])
+        along = _onto(form, np.concatenate([(1 - f) * V[L] + f * first for f in np.linspace(0, 1, FOOT_ROWS + 2)[1:-1]] + R[1:])).reshape(-1, M, 3)
+        rows = list(along[:FOOT_ROWS]) + [first] + list(along[FOOT_ROWS:]) + [ring(A[-1], float(np.sqrt(1 - x * x)), x) for x in TIP]; c, r = h.at(A[-1]); pole = c + r * T[-1]
+        # its vertices take the places the cells left free first, then new ones; on the skin's chart they stand on the loop's own places, drawn in to its middle
+        free = sorted(set(v for k in out for v in mesh.faces[k]) - set(L)); xt = np.array([mesh.vuv[v] for v in L], float); xt[:, 1] = xt[0, 1] + (xt[:, 1] - xt[0, 1] + np.pi) % (2 * np.pi) - np.pi; mid = xt.mean(0); V = list(V)
+        def put(p, x):
+            x = (float(x[0]), float(x[1] % (2 * np.pi)))
+            if free: v = free.pop(0); V[v] = p; mesh.verts[v] = np.array(p); mesh.vuv[v] = x; return v
+            V.append(p); return mesh.add_v(p, *x)
+        N = len(rows); ids = [[put(p, mid + (xt[j] - mid) * (1 - (k + 1) / (N + 1))) for j, p in enumerate(r_)] for k, r_ in enumerate(rows)]; tip = put(pole, mid)
+        drop = set(out); mesh.faces, mesh.ftag = [f for k, f in enumerate(mesh.faces) if k not in drop], [t for k, t in enumerate(mesh.ftag) if k not in drop]
+        for a, b in zip([L] + ids[:-1], ids):
+            for j in range(M): mesh.add_face([a[j], a[(j + 1) % M], b[(j + 1) % M], b[j]], 'horn')
+        for j in range(M): mesh.add_face([ids[-1][j], ids[-1][(j + 1) % M], tip], 'horn')
+        V = np.array(V); ent.update(laid=True, foot=[int(v) for v in L], rows=[[int(v) for v in r_] for r_ in ids], tip=int(tip))
+    B.V, B.VN = V, vnormals(V, mesh.faces)
+
+
+def strips(B, box):
+    """the horns' own place in the UV map: each laid open along its length in a strip, side by side in box = {side: (u0, v0, u1, v1)}. Returns {face: (corners, 2)}."""
+    mesh, V = B.mesh, B.V; at = {frozenset(f): k for k, f in enumerate(mesh.faces) if mesh.ftag[k] == 'horn'}; out = {}
+    for sg, (u0, v0, u1, v1) in box.items():
+        H = [h for h in B.horns if h['laid'] and h['side'] == sg]
+        if not H: continue
+        gap = 0.012; w = (u1 - u0 - gap * (len(H) - 1)) / len(H)
+        for i, h in enumerate(H):
+            R = [h['foot']] + h['rows']; M = len(R[0]); c = np.array([V[r].mean(0) for r in R] + [V[h['tip']]]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; L = np.maximum.accumulate(L + 1e-4 * np.arange(len(L))); x = u0 + i * (w + gap) + w * L / L[-1]
+            uv = lambda k, j: (x[k], v0 + (v1 - v0) * j / M)
+            for k in range(len(R) - 1):
+                for j in range(M):
+                    place = {R[k][j]: uv(k, j), R[k][(j + 1) % M]: uv(k, j + 1), R[k + 1][(j + 1) % M]: uv(k + 1, j + 1), R[k + 1][j]: uv(k + 1, j)}; f = at[frozenset(place)]; out[f] = np.array([place[v] for v in mesh.faces[f]])
+            for j in range(M):
+                a, b = R[-1][j], R[-1][(j + 1) % M]; place = {a: uv(len(R) - 1, j), b: uv(len(R) - 1, j + 1), h['tip']: uv(len(R), j + 0.5)}; f = at[frozenset(place)]; out[f] = np.array([place[v] for v in mesh.faces[f]])
+    return out
