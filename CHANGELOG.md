@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Golden hour, blue hour, moonlit night and both storm skies, seen from below (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
+- What you will see: with the sun low the water turns warm and the rays gold; by moonlight sand and stones show again while most of the picture stays dark; no white patch overhead and no bright outlines round the waves. A sunny day looks as before.
+- WHY: the sun's light went into the water white at every hour, and the eye set for dark sand cannot take in the bright low sky as well.
+- HOW: the light carries its colour into the water; each sky says in `"under"` how it is seen from below. Test: `tests/test_mood_under.gd`. Details in engine/godot/CHANGELOG.md.
+
 ## Skies with clouds and weather: fair day and rain coming (28 Dec, sky thread; Gary: "Good time for 10/10 skies?", "If you're happy with the sky and the accompanying look underwater you can put them in")
 - What you will see: nothing by itself yet. A key frame or a story moment can now ask for a sky: a fair day with small clouds, or a front that brings rain. The sea mirrors it and it shows through the surface from below. The calm garden keeps its sunny look.
 - HOW: `WorldRoot.set_sky_mood("trade_day" / "rain_coming")`, `""` = off. One map of the whole sky, drawn a piece a frame (`look/sky_map.glsl`, `adapters/godot/sky_map.gd`), moods in `world_dress/sky/moods.json`. A place without a mood carries none of it in its programs and looks the same pixel for pixel.

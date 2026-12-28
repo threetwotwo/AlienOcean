@@ -153,7 +153,7 @@ vec3 bub_env(vec3 d, float z, float sig) {
 		vec3 mir = w_glow(vec3(d.x, -d.y, d.z), 0.02, 400.0);
 		L = w_glow(d, z, s) + exp(-c * s) * mix(mir, sky * crown_k, win);
 		float muw = max(water_sun_w.y, 0.05);
-		vec3 Es = water_es0 * w_Td(z) / muw;
+		vec3 Es = water_es0 * water_sun_in * w_Td(z) / muw;
 		float ang = acos(clamp(dot(d, water_sun_w), -1.0, 1.0));
 		L += Es * exp(-ang * ang / (2.0 * sig * sig)) / (TAU * sig * sig);
 	} else if (d.y < -1e-3) {
@@ -203,7 +203,7 @@ vec3 veil(vec3 v, vec3 N, float z) {
 float glint(vec3 v, vec3 N, float z) {
 	float c = max(dot(N, normalize(normalize(water_sun_w + vec3(0.0, 0.9, 0.0)) - v)), 0.0);
 	float near = smoothstep(2.5, 9.0, v_rpx);      // close to the lens it is a small hard point: as wide as on a far one it is a yolk in an egg
-	return glint_k * mix(1.0, 0.45, near) * smoothstep(mix(0.93, 0.9930, near), mix(0.992, 0.9992, near), c) * dot(water_ek0 * w_Tu(z) + water_es0 * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
+	return glint_k * mix(1.0, 0.45, near) * smoothstep(mix(0.93, 0.9930, near), mix(0.992, 0.9992, near), c) * dot(water_ek0 * w_Tu(z) + water_es0 * water_sun_in * w_Td(z) * 0.5, vec3(0.2126, 0.7152, 0.0722)) / PI;
 }
 // The light along v from o (both in equatorial radii) and how much passes straight through (tr). miss: how far past the outline the ray went (radii; under 0 = hit).
 // Two half ellipsoids share the equator: the dome Tt above, the flatter base Tb below; the skin swells on both.
@@ -405,7 +405,7 @@ void fragment() {
 		a *= smoothstep(0.0, mix(0.09, 0.015, min(v_froth.y, 1.0)), water_y - v_wp.y + 0.05 * (n - 0.6));      // where it meets the surface it frays out, or the water cuts it off in a straight line
 		// lit from above and thick: its crown is white, its belly and its thin edge take the water's blue
 		float crown = smoothstep(-0.9, 0.8, q.y + 1.1 * (n - 0.5)), glit = (b0.x * b0.y + b1.x * b1.y + b2.x * b2.y) / max(b0.x + b1.x + b2.x, 0.05);
-		float Ed = dot((water_es0 * w_Td(v_z) * 0.75 + water_ek0 * w_Tu(v_z)) / PI, vec3(0.2126, 0.7152, 0.0722));           // what falls on it from above
+		float Ed = dot((water_es0 * water_sun_in * w_Td(v_z) * 0.75 + water_ek0 * w_Tu(v_z)) / PI, vec3(0.2126, 0.7152, 0.0722));           // what falls on it from above
 		vec3 col = mix(vec3(0.34, 0.86, 0.96), vec3(0.94, 0.99, 1.0), clamp(0.25 + 0.75 * crown * smoothstep(0.0, 0.7, thick) + 0.3 * glit * (b1.x + b2.x), 0.0, 1.0)) * mix(mix(0.55, 1.0, crown) * (0.80 + 0.30 * glit), mix(0.16, 1.55, smoothstep(0.15, 0.95, glit)), v_dchi);      // loose beads are lit one by one: a bright crown, a dark belly, so they show over bright sand too
 		float milk = clamp((-big_v - 1.0) * 2.5, 0.0, 1.0);      // kind 2.4: churned hard by a big propeller, so fine that it sends back all the light there is: whiter than the sand it passes over, never a stain on it
 		col = mix(col, vec3(1.52, 1.55, 1.52) * mix(0.84, 1.0, crown), milk * mix(1.0, 0.65, v_dchi));

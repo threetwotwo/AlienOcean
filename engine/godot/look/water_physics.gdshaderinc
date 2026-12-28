@@ -34,6 +34,7 @@ vec3 w_Tu_ratio(float z1, float z0) {
 }
 global uniform vec3 water_sun_w;
 global uniform float water_es0;
+global uniform vec3 water_sun_in;    // the colour of the sun's light in the water, unit luminance, seen from the picked afternoon ((1,1,1) there; gold when it stands low): goes with every water_es0
 global uniform float water_ek0;
 global uniform vec3 water_sky_hue;   // lever AO_SKY_HUE: the sky light's colour with unit luminance ((1,1,1) = white, as before); every water_ek0 x w_Tu carries it
 global uniform float water_exposure;
@@ -148,7 +149,7 @@ global uniform vec4 water_floor_mean;   // the drawn floor's mean radiance in th
 vec3 w_bounce_src(vec3 EH) {
 	if (water_glow_floor > 0.5 && water_floor_mean.w > 0.5) {
 		float H0 = max(water_y - water_floor_y, 0.5);
-		vec3 E0 = water_es0 * w_Td(H0) + water_ek0 * water_sky_hue * w_Tu(H0);
+		vec3 E0 = water_es0 * water_sun_in * w_Td(H0) + water_ek0 * water_sky_hue * w_Tu(H0);
 		return PI * water_floor_mean.rgb * EH / max(E0, vec3(1e-6));
 	}
 	return EH * water_sand.rgb;
@@ -174,12 +175,12 @@ struct WEye {
 };
 vec3 w_ch() { return water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms); }   // the glow's own loss
 vec3 w_dials() { return water_glow_k * water_fog_k * w_b_glow(); }
-vec3 w_eye_sun(float z0) { return w_dials() * water_es0 * w_Td(z0) / max(water_sun_w.y, 0.05); }
+vec3 w_eye_sun(float z0) { return w_dials() * water_es0 * water_sun_in * w_Td(z0) / max(water_sun_w.y, 0.05); }
 vec3 w_eye_sky(float z0) { return w_dials() * water_ek0 * water_sky_hue * w_Tu(z0) / PI; }
 vec3 w_eye_deep(float z0, float ocean) {      // (w_deep_o says what it is)
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), ocean);
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;      // the open sea's art levers, as the sea seen from above (sea_top): the same deep water from both sides
-	return water_glow_k * water_fog_k * (water_es0 * w_Td(z0) + water_ek0 * water_sky_hue * w_Tu(z0)) * 1.8 * rrs * (w_c_obj() + w_kd_at(z0));
+	return water_glow_k * water_fog_k * (water_es0 * water_sun_in * w_Td(z0) + water_ek0 * water_sky_hue * w_Tu(z0)) * 1.8 * rrs * (w_c_obj() + w_kd_at(z0));
 }
 WEye w_eye(float z0, float ocean, float ocean_u) {
 	WEye e; e.z0 = z0; e.sun = w_eye_sun(z0); e.sky = w_eye_sky(z0); e.lobe = w_sun_lobe(z0, max(water_sun_w.y, 0.05));
@@ -198,7 +199,7 @@ vec3 w_glow_from(vec3 esun, vec3 esky, vec3 d, float z0, float L, vec3 ph) {   /
 	// sand's light at once and drew a dark band at eye height. Below H no light comes up, so the bounce is summed only that far (Lb)
 	float H = max(water_y - water_floor_y, z0 + max(-d.y, 0.0) * min(L, 3.0 / max((c.r + c.g + c.b) / 3.0, 1e-3)) + 0.05);
 	float Lb = min(L, (H - z0) / max(-d.y, 1e-5));
-	vec3 EH = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
+	vec3 EH = water_es0 * water_sun_in * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	float Wd = w_Wd(d.y);
 	// sun, sky and the sand's bounce by the depth profile along the ray (w_Ipr), each relative to its value at the eye
 	return w_glow_again(c) * (esun * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true) + esky * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
@@ -254,28 +255,28 @@ float w_floor_dist_at(vec3 d, float z0, float fell) {      // fell: m the ground
 	return d.y < -1e-3 ? (H - z0) / (-d.y) : -1.0;
 }
 float w_floor_dist(vec3 d, float z0) { return w_floor_dist_at(d, z0, 0.0); }
-vec3 w_floor_nits_at(float H) { return (water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * water_sand_k / PI; }
+vec3 w_floor_nits_at(float H) { return (water_es0 * water_sun_in * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * water_sand_k / PI; }
 vec3 w_floor_nits_by(vec3 sun_tint) {
 	float H = max(water_y - water_floor_y, 0.05);
-	return (water_es0 * sun_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * water_sand_k / PI;   // x water_sand_k: the far stand-in floor matches the drawn one (v8 lever)
+	return (water_es0 * water_sun_in * sun_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * water_sand_k / PI;   // x water_sand_k: the far stand-in floor matches the drawn one (v8 lever)
 }
 vec3 w_floor_nits() { return w_floor_nits_by(vec3(1.0)); }
 // irradiance on the flat sand (lux per band)
 vec3 w_EH() {
 	float H = max(water_y - water_floor_y, 0.05);
-	return water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
+	return water_es0 * water_sun_in * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 }
 
 // the water's diffuse light on a surface at depth z (m under the surface) whose normal points up by `up` (0.5 + 0.5 n.y), in nits per
 // unit albedo: sky from above exp(-Ku z), the sand's bounce from below (as under_model.py); seabed_surface and ground_surface
 vec3 w_fill_h(float z, float up, float H) {   // over a floor H m down
 	vec3 ek = water_ek0 * water_sky_hue * w_Tu(z);
-	vec3 eh = water_floor_sun * water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
+	vec3 eh = water_floor_sun * water_es0 * water_sun_in * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	// below the lagoon's floor (down a reef wall, open water) there is no sand under the point: what comes up is the deep
 	// water's own upwelling, pi x 1.8 Rrs x Ed (as w_deep_o draws the abyss), over the first 10 m past the floor. Before, the
 	// lagoon's sunlit sand lit her from below at any depth: the girl read lit at 400 m (5 Dec, Gary's deep shots)
-	vec3 eu_deep = (water_es0 * w_Td(z) + water_ek0 * water_sky_hue * w_Tu(z)) * PI * 1.8 * water_rrs;
+	vec3 eu_deep = (water_es0 * water_sun_in * w_Td(z) + water_ek0 * water_sky_hue * w_Tu(z)) * PI * 1.8 * water_rrs;
 	eu = mix(eu, eu_deep, smoothstep(H, H + 10.0, z));
 	return (ek * up + eu * (1.0 - up)) / PI;
 }
@@ -301,7 +302,7 @@ global uniform float water_nemo_bounce_k;   // lever AO_NEMO_BOUNCE=k (look thre
 vec3 w_bounce_deep(float z) {      // ... at depth z, on a face that looks straight down
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
 	if (z > H + 10.0) return vec3(0.0);
-	vec3 eh = water_floor_sun * water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
+	vec3 eh = water_floor_sun * water_es0 * water_sun_in * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	return 0.6 * water_nemo_bounce_k * eu / PI * (1.0 - smoothstep(H, H + 10.0, z));
 }
