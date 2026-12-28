@@ -13,6 +13,48 @@ day the milestone was reached.
 - Switches: `AO_GIRL_FINISH=0` skin, eyes and light as before; `AO_GIRL_MIPS=0` sheets without smaller copies. Her hair is as it was (Gary: "Hair is mainly fine").
 - Not checked: speed on the Mac. By count of instructions suit and skin cost 6 % more, eyes 5 %.
 
+## The First Cave glows again, its sand lies in a calm line and its rock has real holes; the Canyons' water is clear (28 Dec, caves and Canyons thread)
+- What you will see in the First Cave: the pool of sun on the sleeping sharks is warm and bright again. The sand meets the flat rock on the right in one soft line instead of a torn paper edge. The pits in the rock are holes you look down into, no longer grey spots.
+- What you will see in the Canyons: the water behind the manta is a third of a stop lighter and the sun's rays spread softly; one of them had stood hard and green at the upper right of the key frame.
+- WHY: (1) this afternoon's film (PR 866) ends at white where open sunlit sand is. The sun in the cave is weaker, so its brightest sand ended at grey. A place may now say its own ("film_top", First Cave .5), and the eye opens a little more ("ev" .74, "glow_beams" 15). (2) The Canyons' eye was told its stops belong to sand 20 m down; the sand under its key frame lies at 18 m ("ev_sand" 18). (3) Sand and a nearly level slab crossed wherever the stone's small bumps said so. (4) Every pit was one flat dark tone.
+- Measured: the cave's pool of sun L* 83 (76 this afternoon, 87 on 26 Dec, Blender 85), nothing burnt white. The sand rises by 26 cm at most, runs out as flat as loose sand lies, and never sinks; the sleeping sharks pass all their tests on it (`tests/run_cave_noon.sh`).
+- NOT CHECKED: what the holes cost on the Mac (eight more looks at the stone's map within 5 m of the eye, in the First Cave alone).
+## Red sea fans with stem and twig, and a table coral the sun shines through, in the calm garden (28 Dec, big corals thread; Gary's card "Put the new red sea fans and the glowing table coral in the garden?": "Yes, both")
+- What you will see: the red sea fans show deep red limbs in a lighter mesh, where they were one flat pink. With the sun behind it the pink table coral on her way in lights up warm along its thin plates, while its trunk stays solid.
+- WHY: a coral's glow from behind hung on how far a point lies from the foot, so only the farthest tips had it. Now each coral's file says how thin it is at every point.
+- Every coral stands where it stood; shapes and corners are the same.
+- Checked: the garden test; speed counted, not timed on the Mac: as many triangles as before, the corals' program .4 % heavier, the place's own work the same as main's beside it. Two blind judges gave the new corals 46 of 60 against 40 and 41.
+
+## Skies with clouds and weather: fair day and rain coming (28 Dec, sky thread; Gary: "Good time for 10/10 skies?", "If you're happy with the sky and the accompanying look underwater you can put them in")
+- What you will see: nothing by itself yet. A key frame or a story moment can now ask for a sky: a fair day with small clouds, or a front that brings rain. The sea mirrors it and it shows through the surface from below. The calm garden keeps its sunny look.
+- HOW: `WorldRoot.set_sky_mood("trade_day" / "rain_coming")`, `""` = off. One map of the whole sky, drawn a piece a frame (`look/sky_map.glsl`, `adapters/godot/sky_map.gd`), moods in `world_dress/sky/moods.json`. A place without a mood carries none of it in its programs and looks the same pixel for pixel.
+- DRAFTS: blue hour, golden hour, moonlit night, storm, after the storm. The game refuses them until they are right under water too ("draft" says why); tools set `SkyMap.DRAFTS`.
+- Checks: `tests/test_sky_map.gd` SK1 to SK6, in the nightly run. Not measured: milliseconds on the Mac (`place_time.gd --questions "a sky mood"`).
+## Her feet work, and she swims as one motion from top to toe (28 Dec, girl's body thread; Gary: "Feet can use same treatment. See where feet can add little fast kicks/ scully", "One coeherent motion from top to toe", "never completely still")
+- What you will see: when her hands come back for the next stroke, her feet go on with small fast kicks, one foot, then the other, about three a second. Hanging still, each foot draws a slow round of its own under her, and now and then she gives a few quick kicks. Her back bends from the chest down, joint after joint, so a stroke runs through her into hips, knees, ankles and toes. In a turn her legs come round after her. An ankle and the toes always move a little.
+- Before, her legs knew only the big frog kick, both at once. Between two kicks, sideways, backing away and hanging still they were carried along, and her back was a board.
+- NOW: `core/m04_body/foot_water.gd` (last pass on her drawn trunk and legs: the small kicks, the scull, the wave, the water's give at ankle and toes, the weight of a leg). m02 `_stroke_drive`: a tenth of what carries her ahead comes from the small kicks. Off: `AO_GIRL_FEET_WORK=0`. Near the sand and wherever something else has her legs (the ground, a creature she holds on to) it fades out.
+- ROOT of a small knock at each big kick, in the game since her stroke came: her knee was held at a hard stop of 88 degrees and let go within one picture (12 mm back and forth at the boot). It closes slower and slower now (`people_swim.gd` KNEE_SOFT).
+- Checks: new `tests/test_girl_feet.gd` (no foot carried along, one foot then the other, hands and feet take turns, thigh, shin and sole one after another, the trunk bends, no knock, ankles never cross), planted fault `AO_GIRL_FEET_WORK=0`. Body test on her body at 60 Hz: only B91d keeps its one old red. Boots counted on her drawn skin in six directions: never in each other, never in the trousers.
+- Sources: plans/girl_body/turn_scull_dec27/SOURCES.md, "HER FEET".
+## No dark band under the horizon (28 Dec, film light thread; Gary: "I see a very dark band in the horizon")
+- What you will see: where the ground ends in the distance, the water goes on in one colour, without a dark stripe behind the arch.
+- WHY: past the last ground the water took a flat sheet of sand just under her for granted, though the ground there lies metres lower, and lost that sheet's light.
+- HOW: the assumed ground now lies as low as the real one has fallen. Every place under water; details in engine/godot/CHANGELOG.md.
+- Gary, 28 Dec, on the film: "Looks better. Also what about the torso and especially hips that connect things together", card "Yes, put them in". Next: her torso and hips.
+
+## Every fish breathes in its own way, and one can see it (28 Dec, feeding thread; Gary: "And how about mouth work. Feeding/emoting etc")
+- What you will see: a fish at rest breathes: the mouth opens, the throat sinks, the gill covers follow. The snapper slowly and deep with a rest between, the clownfish quick and busy, the hawkfish slowest of the big heads. The trevally holds its mouth ajar as it swims and pumps only when it slows.
+- WHY one could not: 14 of 15 fish breathed at one pace with one small movement.
+- HOW: a key `breath` for each of the fifteen in `core/m31_school/gaits.json`, played by `fish/head_motion.gd` breathes(). All its numbers are ESTIMATE: no paper found counts breaths of these species. Swimming with the mouth open instead of pumping is measured on striped bass and bluefish. `AO_BREATH=0` = as before.
+- Test: `tests/test_eats.gd` B1 (no two alike), B2 (covers stay under the dark gap), B3 (trevally). Film: `tools/fish_eats.gd`, `rest`.
+
+## Moss on the canyon wall (28 Dec, small sea life thread; Gary: "Looks good", "What if they were thicker?", "one or two more algae kind?", and on the new shape: "Looks good")
+- What you will see: the first canyon wall at the end of the garden's way out wears green moss in its folds and ledges, thicker toward the way through, with patches of rose crust. Fresh breaks and the porous pillar stay bare.
+- HOW: colour on the wall's own points (`tools/reef/kit/wall_moss.py`), no piece and no work per pixel; about 3,000 triangles more in a view. The level reads the grown parts from `"turf"` beside `"dir"` in `ledges`; `AO_WALL_TURF=0` shows the wall bare. When the wall's shape changes the moss must be grown again.
+- Also: the seagrass can say where its leaf tips are (`GrassField.grass_top`), for her hands. Tools: `raw_of.gd` reads a baked wall or giant back; `tree_moss.py` tries moss on a giant tree (not placed).
+- Still open: up close it looks painted, not fluffy. Gary finds some edges of the rock and the broken block at its foot too sharp: the rock thread softens them.
+
 ## One sunlit group in each view of the calm garden (28 Dec, garden picture thread; Gary: "Should we increase the bar of key frames"; Gary's card "Put the sunlit coral groups in the game?": "Yes, put them in")
 - What you will see: past the first hill, half way in, before the middle, in the middle and at the exit one group of corals stands in the sun and its neighbour in shade. The sand is as sunny as before, and the view at her start is unchanged.
 - WHY: ten fresh looks at the garden found one view of ten that reads at a glance. The groups meant to lead were only a tenth brighter than the sand beside them.

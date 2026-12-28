@@ -85,9 +85,9 @@ void fragment() {
 	if (water_fill_ao > 0.5) { vec3 own = ao_own(AO, alb, 1.0); ALBEDO *= own; v_fr *= own; }      // and what its own folds and twigs throw at each other
 }
 
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, 1.0), fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
-	float att = LIGHT_IS_DIRECTIONAL ? ATTENUATION : min(ATTENUATION, 0.35);      // a lamp stands for a whole crown: no single branch beside it burns
+	float att = LIGHT_IS_DIRECTIONAL ? sun_att : min(sun_att, 0.35);      // a lamp stands for a whole crown: no single branch beside it burns
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * att * LIGHT_COLOR / PI * sun_k / fr;
 	if (!LIGHT_IS_DIRECTIONAL && glow_nits > 0.0) DIFFUSE_LIGHT += 1.7 * style_nl(dot(NORMAL, LIGHT)) * att * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;      // the tips' blue-green wakes the same pink at night
 }

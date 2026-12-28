@@ -52,6 +52,7 @@ suite() {   # suite NAME command...   (output to OUT/NAME.txt; records the time 
   if [ $st = 0 ]; then lines+=("PASS $name ($((SECONDS - t0)) s)"); else lines+=("FAIL $name ($((SECONDS - t0)) s): $(grep -E "FAIL|NOT CAUGHT" "$OUT/$name.txt" | head -3 | tr '\n' ' ' | cut -c1-300)"); rc=1; fi
 }
 suite run_all env OUT="$OUT/run_all" bash -c 'mkdir -p "$OUT"; bash tests/run_all.sh 2 60'
+suite sky_map $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_map.gd
 suite fft_sea $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fft_sea.gd
 suite leaf_chain $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd
 suite leaf_chain_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd -- late
@@ -64,6 +65,7 @@ suite sun_width env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering
 suite sun_width_fault bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL W1"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sun_width.gd -- --fault
 suite sand_bake "$G" --headless --path . --script res://tests/test_sand_bake.gd
 suite sun_screen env GODOT="$G" bash tests/run_sun_screen.sh
+suite kept_shade env GODOT="$G" bash tests/run_kept_shade.sh
 suite ground_split env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd
 suite ground_split_fault bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL GS7"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd -- --fault cold
 suite clear_sky_surface env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_clear_sky_surface.gd

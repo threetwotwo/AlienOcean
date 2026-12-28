@@ -22,9 +22,11 @@ uniform vec4 inside_box = vec4(0.0);  // x0, z0, x1, z1 of that picture; empty =
 uniform vec3 flesh : source_color = vec3(0.93, 0.56, 0.17);      // the clear flesh between the organs
 uniform float flesh_k = 0.60;          // how much of it one unit of the body holds
 uniform float organ_k = 13.0;
+uniform vec3 stain = vec3(0.97, 0.74, 0.36);      // what light keeps of each colour on its way through that flesh
 uniform float rod_k = 1.0;           // how dense a clear limb is straight through its middle
 uniform float blade_k = 0.50;         // the same for a clear blade looked at square on
 uniform float pupil = 0.50;           // rad: how wide the dark spot of an eye is, from its middle
+uniform float pupil_soft = 0.21;       // how wide its edge is, of its own width (.21 = a crisp spot, .4 = many facets that see you by half)
 uniform float follow = 0.62;          // how much of the way from the eye's own look to the viewer it goes
 uniform float eye_deep = 0.0004;      // m: how far under the clear cornea the colour lies
 uniform vec3 eye_glow : source_color = vec3(0.86, 0.52, 0.16);      // light that has been through the ball and comes out low on its far side
@@ -77,7 +79,7 @@ void fragment() {
 	float glass = (1.0 - spot.w) * (1.0 - thin * (1.0 - skin.a)) * smoothstep(0.3, 0.6, kind.r) * (1.0 - pale) * (1.0 - wet) * smoothstep(0.10, 0.28, cl_dalb.g / max(cl_dalb.r, 0.01)) * (1.0 - jelly);      // (dense red pigment shuts it) a clear flank: deep and warm where the eye looks straight into it, light where it looks along the skin
 	cl_dalb *= mix(vec3(1.0), mix(vec3(0.95, 0.80, 0.66), vec3(1.75, 1.75, 1.70), smoothstep(0.08, 0.62, edge)), glass);
 	if (wet > 0.01) {      // the ball: a dark spot that goes with the viewer, soft where facets half see him, a darker lash of shade under the brow, and the light that went in above comes out low on the far side
-		float a = acos(clamp(dot(g, look), -1.0, 1.0)), up_ = dot(g, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), hole = smoothstep(pupil * 1.22, pupil * 0.80, a), low = smoothstep(0.45, -0.75, up_ + 0.25 * dot(g, look));
+		float a = acos(clamp(dot(g, look), -1.0, 1.0)), up_ = dot(g, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), hole = smoothstep(pupil * (1.01 + pupil_soft), pupil * (1.01 - pupil_soft), a), low = smoothstep(0.45, -0.75, up_ + 0.25 * dot(g, look));
 		vec3 ball = cl_dalb * mix(0.30, 1.0, smoothstep(1.50, 0.70, a)) * mix(1.0, 0.45, smoothstep(0.0, 0.9, up_)); ball += eye_glow * (0.10 + 0.75 * low) * smoothstep(pupil * 0.95, pupil * 1.25, a) * smoothstep(1.65, 0.7, a) * (0.35 + cl_dalb);
 		cl_dalb = mix(cl_dalb, mix(ball, vec3(0.004, 0.0035, 0.006) + eye_glow * 0.03 * low, hole), wet);
 	}
@@ -91,7 +93,7 @@ void fragment() {
 			vec3 far = textureLod(inside_tex, at + vec2(0.0, 0.5), 0.0).rgb; float in_ = smoothstep(-0.03, 0.02, far.r - abs(q.y)), org = organ_k * smoothstep(-0.03, 0.10, far.g - abs(q.y)) * step(0.02, far.g);
 			float k = (flesh_k + org) * in_, a = 1.0 - exp(-k * DT); sum += left * a * mix(flesh * 0.62, textureLod(inside_tex, at, 0.0).rgb, org / (flesh_k + org)) * mix(1.0, 0.72, float(i) / 12.0); left *= 1.0 - a; way += in_ * DT; q += e * DT;
 		}
-		cl_dalb = mix(sum, cl_dalb, skin.a); gone = left * (1.0 - skin.a) * pow(vec3(0.97, 0.74, 0.36), vec3(way * 2.4)) * 1.5; cl_bl = max(cl_bl, 1.0 * (1.0 - skin.a)); even = 0.6 * (1.0 - skin.a);
+		cl_dalb = mix(sum, cl_dalb, skin.a); gone = left * (1.0 - skin.a) * pow(stain, vec3(way * 2.4)) * 1.5; cl_bl = max(cl_bl, 1.0 * (1.0 - skin.a)); even = 0.6 * (1.0 - skin.a);
 	}
 	if (thin > 0.5) {      // a clear limb or blade: long ways through it are deep in colour and glow, short ones let the water behind shine through; its light comes from every side
 		float open = 1.0 - skin.a, way = lean.x * nv * rod_k + lean.y * min(1.0 / max(nv, 0.22), 3.2) * blade_k; vec3 tint = flesh / max(flesh.r, max(flesh.g, flesh.b)); float held = 1.0 - exp(-1.3 * way);

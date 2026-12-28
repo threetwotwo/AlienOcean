@@ -53,8 +53,8 @@ void fragment() {
 	vec3 rr = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, ns), 0.0)).xyz; float fz = 0.035 + 0.96 * pow(1.0 - clamp(dot(ns, VIEW), 0.0, 1.0), 5.0);
 	EMISSION += bounce * sa + vec3(0.94, 1.0, 1.0) * win * sky * 7.0 * open_ + iris_k * vec3(0.80, 0.97, 1.0) * sky * 0.34 * smoothstep(1.3, 0.0, length(vec2(dot(ne - v_g2, s_) / 0.095, dot(ne - v_g2, q_) / 0.050 + 0.6 * pow(dot(ne - v_g2, s_) / 0.095, 2.0)))) * open_ * im + fz * smoothstep(-0.15, 0.85, rr.y) * mix(vec3(sky), f1_, 0.3) * 0.8 * smoothstep(0.04, 0.50, du) + vec3(0.95, 1.0, 1.0) * sky * 0.8 * exp(-pow((dl - 0.016) / 0.008, 2.0)) * smoothstep(0.05, 0.25, cn);
 }
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = LIGHT_IS_DIRECTIONAL ? w_sun_at(z) : w_lamp_k(wpos);
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0); float nl = dot(NORMAL, LIGHT); vec3 wr = vec3(0.40, 0.32, 0.28);
-	DIFFUSE_LIGHT += clamp((vec3(nl) + wr) / (1.0 + wr), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * corr / fr;
+	DIFFUSE_LIGHT += clamp((vec3(nl) + wr) / (1.0 + wr), 0.0, 1.0) * sun_att * LIGHT_COLOR / PI * corr / fr;
 }
