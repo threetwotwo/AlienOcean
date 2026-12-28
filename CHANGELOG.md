@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No more white balls of light in the First Cave (29 Dec, film light thread; found by the ships thread)
+- Soft white balls stood in the First Cave for one picture at a time. Each was one pixel on a coral whose colour could not be worked out; the glare took it for the brightest light there is. Both are mended, so no other material can throw one either. Details: `engine/godot/CHANGELOG.md`.
+
 ## The small ship's cockpit: black leather, two displays, the quiet watch, lamps with a job (29 Dec, ships thread; in the game on Gary's yes, 03:19 Bangkok)
 - What you will see: sitting in the ship, one black leather dashboard sewn in yellow, with nothing in the middle. Left: what Atlas sees, in his own colours. Right: the sea floor round the ship as height lines, warm where rock is near. Lever, stick and four controls, each with its own form.
 - The quiet watch (X or its bar): lamps and displays out, a low orange glow, half speed, fish come closer.

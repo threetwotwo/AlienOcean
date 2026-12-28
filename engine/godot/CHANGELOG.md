@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, film light thread): no white balls in the First Cave
+- What you will see: the soft white balls that stood in the First Cave for one picture at a time (blue hour, ships thread) are gone.
+- Root 1, the paint: a coral's vertex paint is nought in some channel at two points beside each other, and between them the card hands over a value a hair below nought. The living skin (`coral_life_paint`) takes a power of it: no number. `seabed_surface.gdshader` reads the paint from nought up now. No other material takes a power of its raw paint.
+- Root 2, the glare: `bloom.glsl` and `agx_post.glsl` did throw broken pixels away, but asked with isnan(), which a driver may answer with "never"; the clamp after it made the brightest light there is of the pixel. They read the number's bits now (also `sky_map.glsl`), and a broken pixel takes the colour round it. So no material can throw such a ball again.
+- Test: `test_look_film.gd` F7, one broken pixel moves nothing in the picture (35 of 255 with the old glare). No cost.
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): a way to draw the large corals near her coarser (off), and the haze test counts right again
 - `ReefCell.big_near` (AO_CORAL_BIG, 1 = off, as in the game today): a coral that stands wider than 260 of 540 lines in the picture takes its coarser shape at this share of its distance, one narrower than 150 keeps today's. Close by the levels go from 48,000 triangles straight to 12,000 or 4,000, two or three pixels a triangle. At .5 the pink ledge has 1.55 instead of 2.13 million coral triangles in the real drawing, the way in .585 instead of .60. Visible up close on the pink table coral, so it waits for Gary's look (plans/perf/coral_detail_dec29).
 - `tests/test_haze_programs.gd` HP4 failed since the light rays soften when seen end-on: it asked that the ship's ball changes 500 values by more than 8 of 255, and with less contrast only 288 did. The two programs draw the same picture as before. Time stands still in this test, so it counts from a change of 2 on now: 811 and 1,846 values with the ball, 0 without. `--fault ball` still fails.
