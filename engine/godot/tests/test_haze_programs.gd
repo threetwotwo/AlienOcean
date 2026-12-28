@@ -68,10 +68,10 @@ func _swim() -> bool:
 			if h == HOURS.size(): _free(); _grid(false); cam.position = Vector3(0, wr.water.level - 5.0, 0)
 	return false
 
-const BALLS := [[Vector3(0, 0, -6), 4], [Vector3(0, 0, 12), 3], [Vector3.ZERO, 3], [Vector3(0.4, 0.3, -3), 4], [Vector3(0, 0, 12), 4]]      # from the eye; the last one stands before Atlas's
+const BALLS := [[Vector3(0, -2.5, -5.4), 4], [Vector3(0, 0, 12), 3], [Vector3.ZERO, 3], [Vector3(0.4, -1.5, -3), 4], [Vector3(0, 0, 12), 4]]      # from the eye; the last one stands before Atlas's
 var wrong := []; var seen := []; var said := []
 func _ball() -> bool:
-	step += 1; var p: Vector3 = BALLS[i][0]
+	step += 1; var p: Vector3 = BALLS[i][0]; cam.rotation_degrees = Vector3(-25, 0, 0)      # (down to where the things stand)
 	if step == 1 and fault != "ball": var c := cam.position + p; HazeProgram.ball = Vector4(c.x, c.y, c.z, 1.6); RenderingServer.global_shader_parameter_set("ship_lens", HazeProgram.ball); RenderingServer.global_shader_parameter_set("ship_lens_way", Vector4(0.8, 0.6, 0.12, 0.004))
 	if step == 1 and i == BALLS.size() - 1: var his := Camera3D.new(); root.add_child(his); his.position = cam.position; his.rotation.y = PI; AtlasLens.looks = his
 	if step < 4: return false
