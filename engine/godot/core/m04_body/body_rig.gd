@@ -2036,9 +2036,10 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 ##    PURSUIT_MAX, the rest closed with a short spring). Fixation is held in the world: the eyes counter every head bob.
 ##    Micro-saccades every 0.8-2.0 s while fixating, 0.25-0.45 deg, each one back toward the centre of the last.
 ##    Near goals (gazeGoalPos) converge the eyes (distance eased in dioptres).
-##  - blinks: every 2-6 s at rest (x0.5 at full exertion), early on the start of an exhale when one is nearly due,
-##    and with 70 % of the saccades over BLINK_SHIFT; 50 ms close (ease in), 10 ms shut, 90 ms open (ease out). The
-##    upper lid rides the eye's pitch (85 %): it follows the eye down, lifts a little with it.
+##  - blinks (28 Dec 2026, Gary: "More natural, more weight, less robotic"; core/m04_body/blink.gd): a lid falls in about 80 ms, rests,
+##    and is lifted slowly with a long soft end; no two are alike, the two lids never quite together, brows and eyes go along. They come
+##    every 1.4-9 s at rest (x0.5 at full exertion), early on the start of an exhale when one is nearly due, and with 70 % of the
+##    saccades over BLINK_SHIFT. The upper lid rides the eye's pitch (85 %): it follows the eye down, lifts a little with it.
 ##  - jaw: closed under water; on land or at the surface it opens with exertion (mouth breathing past ~30 %), wider on
 ##    the inhale, up to JAW_MAX, through a critically damped spring (never pops).
 ##  - soft neck limits (solve_head): the head's yaw / pitch goal saturates smoothly past 75 % of its range instead of
@@ -2062,10 +2063,7 @@ const MICRO_AMP := Vector2(0.0045, 0.0080)
 const MICRO_DUR := 0.022
 const VERGE_HL := 0.10
 const FAR_DIOPTRE := 0.05         # 20 m
-const BLINK_EVERY := Vector2(2.0, 6.0)
-const BLINK_CLOSE := 0.050
-const BLINK_HOLD := 0.010
-const BLINK_OPEN := 0.090
+const Blink := preload("res://core/m04_body/blink.gd")
 const BLINK_REFRACT := 0.6        # s from one blink's start to the next
 const BLINK_SHIFT := 0.30         # rad: a gaze shift this big may bring a blink
 const BLINK_SHIFT_P := 0.70
@@ -2146,7 +2144,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 		_hd = {"rng": rng, "clock": 0.0, "fix": -hb.z, "goal_prev": Vector3.ZERO, "gv": Vector3.ZERO, "inv_d": FAR_DIOPTRE, "inv_v": 0.0,
 			"sacc": false, "s_t": 0.0, "s_dur": 0.0, "s_from": Vector3.ZERO, "since_sacc": 1.0, "sacc_n": 0, "sacc_amp": 0.0,
 			"m": Vector2.ZERO, "m_from": Vector2.ZERO, "m_to": Vector2.ZERO, "m_t": 1.0, "m_next": 1.0, "micro_n": 0,
-			"blink_t": -1.0, "blink_due": 2.5, "blink_scale": 1.0, "since_blink": 9.0, "blink_n": 0, "blink_kind": "",
+			"blink_t": -1.0, "blink_due": 2.5, "blink_scale": 1.0, "since_blink": 9.0, "blink_n": 0, "blink_kind": "", "blink": null,
 			"lid": [LID_OPEN, LID_OPEN], "lid_v": [0.0, 0.0], "jaw": 0.0, "jaw_v": 0.0}
 	var H: Dictionary = _hd
 	var rng: RandomNumberGenerator = H.rng
@@ -2249,22 +2247,21 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 		if blink_now != "" and H.since_blink >= BLINK_REFRACT:
 			H.blink_t = 0.0; H.since_blink = 0.0; H.blink_n += 1; H.blink_kind = blink_now
 			H.blink_scale = lerpf(1.0, 0.5, ex)     # (exertion shortens the next interval; tests read it, J42)
-			H.blink_due = rng.randf_range(BLINK_EVERY.x, BLINK_EVERY.y) * H.blink_scale
-	var closure := 0.0
+			H.blink_due = Blink.gap(rng) * H.blink_scale
+			H.blink = Blink.new(rng, blink_now, ex, {"alert": 1.0, "wonder": 0.4, "curious": 0.4}.get(String(o.get("mood", "serene")), 0.0), H.blink.kind if H.blink != null else "")
+	var shut := Vector2.ZERO      # how far each lid is down, 0..1
 	if H.blink_t >= 0.0:
-		H.blink_t += dt
-		var bt: float = H.blink_t
-		if bt < BLINK_CLOSE: closure = _mj(bt / BLINK_CLOSE)
-		elif bt < BLINK_CLOSE + BLINK_HOLD: closure = 1.0
-		elif bt < BLINK_CLOSE + BLINK_HOLD + BLINK_OPEN: closure = 1.0 - _mj((bt - BLINK_CLOSE - BLINK_HOLD) / BLINK_OPEN)
-		else: H.blink_t = -1.0
+		H.blink_t += dt; shut = (H.blink as Blink).at(H.blink_t)
+		if H.blink_t >= (H.blink as Blink).ends: H.blink_t = -1.0
+	var closure := maxf(shut.x, shut.y)
+	H.blink_drag = Blink.drag(H.get("blink_drag", Vector2.ZERO), (H.blink as Blink).pull * closure if H.blink_t >= 0.0 else 0.0, dt)
 	var lids := []
 	for side in [0, 1]:
 		var a: Vector2 = ang[side]
 		var want := clampf(LID_OPEN + LID_TRACK * a.y, LID_CLOSED + 0.12, LID_UP_MAX)
 		var rl := BM.crit(H.lid[side], H.lid_v[side], want, 0.0, LID_HL, dt)
 		H.lid[side] = rl.x; H.lid_v[side] = rl.y
-		var la := lerpf(clampf(rl.x, LID_CLOSED, LID_UP_MAX), LID_CLOSED, closure)
+		var la := lerpf(clampf(rl.x, LID_CLOSED, LID_UP_MAX), LID_CLOSED, shut[side])
 		lids.append(la)
 		var ec2: Vector3 = (skel["eye_l" if side == 0 else "eye_r"] as Transform3D).origin
 		skel["lid_l" if side == 0 else "lid_r"] = Transform3D(Basis(hb.x.normalized(), la) * hb, ec2)
@@ -2301,7 +2298,8 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 		var rf := BM.crit(x0, H.face_v.get(k, 0.0), fgoal[k], 0.0, FACE_ON_HL if fgoal[k] > x0 else FACE_OFF_HL, dt)
 		H.face[k] = clampf(rf.x, 0.0, 1.0); H.face_v[k] = rf.y
 	skel["face"] = (H.face as Dictionary).duplicate()
-	head_dbg = {"eye_l": ang[0], "eye_r": ang[1], "lid_l": lids[0], "lid_r": lids[1], "closure": closure, "jaw": H.jaw,
+	skel["face"]["brow_raise"] -= Blink.BROW * (H.blink_drag as Vector2).x; skel["face"]["blink"] = closure      # her brows sink a little after the lid and come up after it
+	head_dbg = {"eye_l": ang[0], "eye_r": ang[1], "lid_l": lids[0], "lid_r": lids[1], "closure": closure, "shut": shut, "jaw": H.jaw,
 		"under": under, "sacc_n": H.sacc_n, "sacc_amp": H.sacc_amp, "sacc": H.sacc, "micro_n": H.micro_n,
 		"blink_n": H.blink_n, "blink_kind": H.blink_kind, "blink_scale": H.blink_scale, "goal": goal, "fix": fix, "dist": dist,
 		"face": skel["face"]}

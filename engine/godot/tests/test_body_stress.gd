@@ -4537,8 +4537,8 @@ func _posture_end() -> String:
 const HD_EYE_PAD := 0.01
 const HD_LEAD_MIN := 0.15
 const HD_SACC_WIN := 0.10      # s: the eyes' own move (a saccade is 20-55 ms; pinned at a limit they then ride the head)
-const HD_BLINK_DUR := Vector2(0.08, 0.22)
-const HD_BLINK_GAP := Vector2(0.55, 6.3)
+const HD_BLINK_DUR := Vector2(0.16, 1.15)      # (28 Dec 2026: blink.gd, from a flick to a slow heavy one; people's take 572 +- 25 ms whole, was 0.08..0.22)
+const HD_BLINK_GAP := Vector2(0.55, 9.3)
 const HD_LID_OPEN_MIN := -0.40
 const HD_JAW_RATE := 1.2
 const HD_JAW_OPEN := 0.045
@@ -4626,7 +4626,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 		var lf: Vector3 = -lid.basis.z.normalized()
 		var la := atan2(lf.dot(hy), lf.dot(hf))
 		if la < rig.LID_CLOSED - 0.01 or la > rig.LID_UP_MAX + 0.01: _fail("J42 lid", "lid_%s edge at %.2f rad (%.2f..%.2f)" % [sd, la, rig.LID_CLOSED, rig.LID_UP_MAX])
-		var clo: float = rig.head_dbg.get("closure", 0.0)
+		var clo: float = (rig.head_dbg.get("shut", Vector2.ZERO) as Vector2)[0 if sd == "l" else 1]      # each lid by its own: they are a few milliseconds apart
 		if clo <= 0.0:
 			h.lid_min_open = minf(h.lid_min_open, la)
 			if la < HD_LID_OPEN_MIN: _fail("J42 lid", "lid_%s down to %.2f rad with the eye open" % [sd, la])
