@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, speed thread): the sea seen from below wears a shorter program where nothing of the deep is needed
+- What you will see: the same picture, not one dot different (compared at noon, golden hour and in the moon's light, looking level and up).
+- `SeaSurface.under_program(from, open)`: each of the two undersides (the mirror camera's and the floor map's) also without the deep's unified water and without a place's light grid. `HazeProgram.open_water` says when: every eye that looks is over the depth where the unified water begins, and the place has no grid of its own (garden, lagoon). Counted for the M1: 8,350 to 7,739 instructions and 81 to 73 picture reads (mirror), 9,286 to 8,535 and 111 to 103 (map). Not timed on the Mac yet. AO_HAZE_PROGRAMS=0 = before.
+- All are built while the place loads, now over six pictures: one picture each was too few, the very first one's light is not yet the later ones' and one program was asked for again in the middle of the swim.
+- Tests: `test_sea_programs.gd` SP2 and SP4, `test_haze_programs.gd` HP2 (looks up at the sea too).
 ## 0.6.0-dev (28 Dec 2026, speed thread): the haze's program is up to 38 % shorter wherever she swims well under the waves
 - What you will see: the same picture, not one dot different (compared at noon, golden hour and in the moon's light, at five depths).
 - Why: the haze covers the whole screen, and since the ship's glass came in more than a quarter of its program was for what is seldom there: the waterline on the lens, the glass ball that bends what lies behind it, the unified water of the deep, the light grid of a place with roofs. What a program holds costs on the Mac even where it never runs.
