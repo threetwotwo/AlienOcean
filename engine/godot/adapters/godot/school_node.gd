@@ -826,7 +826,9 @@ func _felt_turn(i: int, b: Basis) -> Basis:
 
 ## As fish i was last drawn, in the picture or not: [its place (one body length = 1), the wave's phase, its speed's table, its bend, its swing], for whatever must lie on its skin (fish/fish_skin.gd).
 func drawn(i: int) -> Array:
-	var xf: Transform3D = _xf[i]; var cd: Color = _cd[i]; var amp := cd.a; var bent := cd.b
+	var out: bool = _want[i] < 0; var r: float = sim.bl * sim.L[i] * _p_size[i]      # (outside the picture its pose is not worked out: where it swims then, without its strokes)
+	var xf: Transform3D = Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), _prev[i].lerp(_cur[i], _at_alpha)) if out else _xf[i]
+	var cd: Color = Color(_swim_ph[i], look_u[i], look_bend[i] * _bend_front, look_amp[i]) if out else _cd[i]; var amp := cd.a; var bent := cd.b
 	if head != null and head.mood.feels(i) != "": xf.basis = _felt_turn(i, xf.basis); amp *= head.mood.stroke(i); bent = clampf(bent + head.mood.bend(i), -_cap, _cap)
 	return [xf, cd.r, cd.g, bent, amp]
 
