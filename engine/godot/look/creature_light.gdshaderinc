@@ -176,7 +176,11 @@ void light() {
 		li = (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * LIGHT_COLOR * k; nd = mix(cl_shade, 1.0, lit);
 	}
 	if (cl_own_fill > 0.5) {
+#ifdef CL_WRAP      // flesh that light wanders in: past the edge of its lit side it still glows, longest in the pigment's own colour (shells: fish/shell.gdshader)
+		vec3 cl_w = CL_WRAP * cl_dalb / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-3); SPECULAR_LIGHT += cl_dalb * clamp((vec3(dot(cl_N, LIGHT)) + cl_w) / (1.0 + cl_w), 0.0, 1.0) * li / PI;
+#else
 		SPECULAR_LIGHT += cl_dalb * nd * li / PI;
+#endif
 		if (cl_backlight > 0.0) SPECULAR_LIGHT += cl_dalb * cl_bl * clamp(-dot(cl_N, LIGHT), 0.0, 1.0) * li / PI;
 	} else {
 	DIFFUSE_LIGHT += nd * li / PI / max(cl_fill, vec3(1e-6));
