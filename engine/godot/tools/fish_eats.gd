@@ -28,13 +28,13 @@ func _run() -> void:
 ## The lagoon's corals carry a few rough hulls, too coarse for a fish: heads went in where no hull was. Here they get the shape that is drawn, as the garden's corals have.
 func _as_drawn(at: Node) -> void:
 	for b in at.find_children("Body", "StaticBody3D", true, false):
-		if not b.get_children().any(func(q): return q is CollisionShape3D and q.shape is ConvexPolygonShape3D): continue
+		if b.get_children().all(func(q): return not (q is CollisionShape3D)): continue
 		var own: Array = []      # [mesh, where it stands]
 		for m in b.get_parent().find_children("*", "GeometryInstance3D", true, false):
 			if m is MeshInstance3D and m.mesh != null: own.append([m.mesh, m.global_transform])
 			elif m is MultiMeshInstance3D and m.multimesh != null and m.multimesh.mesh != null: for k in m.multimesh.instance_count: own.append([m.multimesh.mesh, m.global_transform * m.multimesh.get_instance_transform(k)])
 		if own.is_empty(): print("EATS %s keeps its rough hulls" % b.get_parent().get_path()); continue
-		for q in b.get_children(): if q is CollisionShape3D and q.shape is ConvexPolygonShape3D: q.disabled = true
+		for q in b.get_children(): if q is CollisionShape3D: q.disabled = true
 		for o: Array in own:
 			var c := CollisionShape3D.new(); c.shape = o[0].create_trimesh_shape(); (c.shape as ConcavePolygonShape3D).backface_collision = true; c.transform = b.global_transform.affine_inverse() * o[1]; b.add_child(c)
 

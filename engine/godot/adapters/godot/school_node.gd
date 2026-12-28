@@ -646,9 +646,12 @@ func _far_mesh(m: Mesh, box := FarFish.BOX, plain := true) -> Mesh:
 func _set_apart(on: bool) -> void:
 	var eye := 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var plain := eye_plain and on
 	var see := MAPS_LAYERS | eye if plain else MAPS_LAYERS
-	if on == _apart and _maps[0].layers == see: return
+	if on == _apart and _maps[1].layers == see and _shadow.has_meta(MoverShade.OWN_CAST) == (on and MoverShade.ON): return
 	_apart = on
 	for c in _maps: c.visible = on; c.layers = see
+	if MoverShade.ON:      # the fish near the eye (_maps[0]) throw their shadow into the sun's own map, fine enough for them; the others into the soft one
+		if on: _shadow.set_meta(MoverShade.OWN_CAST, true); _shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; _shadow.visible = true; _maps[0].layers = see & ~(1 << (MoverShade.SHADE_LAYER - 1))
+		elif _shadow.has_meta(MoverShade.OWN_CAST): _shadow.remove_meta(MoverShade.OWN_CAST)
 	for m in _mm + _far: m.layers = 0 if plain else eye if on else 1 << (SeaFloorMap.MOVER_LAYER - 1)
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
