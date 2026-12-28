@@ -341,6 +341,8 @@ const vec2 GILL_LIT = vec2(0.10, 0.65);              // DEFAULT: what of their c
 const vec3 TOOTH_SHUT = vec3(0.11, 0.075, 0.07);      // DEFAULT: ... the teeth in a mouth hardly open: in the lips' shade, in the light the lining throws back
 const vec2 MOUTH_FORM = vec2(0.42, 1.30);             // DEFAULT: what light a face in the mouth has that is turned away from the opening, and one turned to it
 uniform vec4 lip_rose = vec4(0.0);                    // the mouth's own tissue, which the skin inside the lips goes over into (COLOR.r: maker cage/near_mouth.py lip_in); a 0 = an export that does not say
+const float LIP_SHADE = 0.8;                         // DEFAULT: how much of the light two shut lips take from each other where they touch (COLOR.g: maker cage/near.py LIP_SHUT)
+const vec2 LIP_PARTED = vec2(0.02, 0.22);            // DEFAULT (share of the full gape): from here to here they come apart
 const vec4 MOUTH_WET = vec4(60.0, 0.5, 12.0, 0.04);  // DEFAULT: the bright water mirrored in wet teeth and gums: how narrow, how strong, and the soft sheen round it: how narrow, how strong
 uniform float head_on = 0.0;
 uniform sampler2D head_tex : filter_nearest, repeat_disable, hint_default_black;   // x = INSTANCE_ID, y = head_row: jaw, throat, cover, skull, 0 .. 1
@@ -685,7 +687,7 @@ void vertex() {
 		// (glass lies in the light of what stands behind it: lit as the raised fin, a snapper's clear web glowed like white cloth before its shaded belly)
 		if (fin_clear > 0.0 && CUSTOM2.r + CUSTOM2.g > 0.0) NORMAL = normalize(mix(normalize(NORMAL), vec3(0.0, -0.3, on), 0.6 * cl_over * smoothstep(0.62, 0.3, textureLod(albedo_tex, UV, 2.0).a)));
 	}
-	if (enclosed > 0.0) { vec4 hd = head_on > 0.5 ? texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0) : vec4(0.0); cl_over = hd.z; cl_under = hd.xy; }      // (the lining has no fin's words to carry: how far the cover and the jaw stand open, for its light)
+	if (enclosed > 0.0 || lip_rose.a > 0.0) { vec4 hd = head_on > 0.5 ? texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0) : vec4(0.0); cl_under = hd.xy; if (enclosed > 0.0) cl_over = hd.z; }      // (neither the lining nor the skin has a fin's words to carry: how far the cover and the jaw stand open, for its light)
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
 	float ph = INSTANCE_CUSTOM.r;
 	float U = INSTANCE_CUSTOM.g;
@@ -895,7 +897,11 @@ void fragment() {
 	// alpha 0.25-0.4, took the light through at up to 2.5 x: a pale dotted rim round every small fish's fins)
 	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
-	if (lip_rose.a > 0.0) ALBEDO = mix(ALBEDO, lip_rose.rgb, smoothstep(0.0, 1.0, 1.0 - COLOR.r));
+	if (lip_rose.a > 0.0) {
+		ALBEDO = mix(ALBEDO, lip_rose.rgb, smoothstep(0.0, 1.0, 1.0 - COLOR.r));
+		float open = 1.0 - LIP_SHADE * (1.0 - COLOR.g) * (1.0 - smoothstep(LIP_PARTED.x, LIP_PARTED.y, cl_under.x));      // two lips that lie on each other shade each other; parted they do not
+		ALBEDO *= open / (1.0 - ALBEDO * (1.0 - open));      // (what is left goes to and fro between them, so a fold in pink skin is a deeper pink)
+	}
 	if (foil > 0.0) ALBEDO *= 1.0 - 0.8 * foil;      // (what the sheet shows is added below)
 	if (seat_eye.w > 0.0 && !dome) { float e = distance(rest * vec3(1.0, 1.0, rest.z < 0.0 ? -1.0 : 1.0), seat_eye.xyz) / seat_eye.w; ALBEDO *= mix(vec3(1.0), EYE_FOOT, mix(1.0, eye_fold((rest.y - seat_eye.y) / seat_eye.w, 0.7), seat_soft) * exp(-max(e - 1.0, 0.0) / EYE_FOOT_TO) * (1.0 - cl_small)); }      // (without it the eye lay on the skin like a button: blind judge, 25 Dec)
 	float wet_in = 0.0;
@@ -944,6 +950,7 @@ void fragment() {
 	}
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, uv, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, uv, tex_bias + px_small_bias * cl_small).g; }
+	if (lip_rose.a > 0.0) m *= COLOR.r;      // (no silver in the skin inside a lip: a teal thread between lip and gum)
 	METALLIC = m;
 	if (pigment_full > 0.0) { vec3 full = pow(ALBEDO, vec3(1.0 + pigment_full)), lw = vec3(0.2126, 0.7152, 0.0722); ALBEDO = min(full * pow(dot(ALBEDO, lw) / max(dot(full, lw), 1e-5), PIGMENT_KEEP), vec3(1.0)); }
 	if (skin_deep > 0.0 && !dome) {

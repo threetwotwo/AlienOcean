@@ -113,7 +113,7 @@ def test_the_coat_goes_with_a_rolled_gill_cover():
 def test_a_tongue_has_no_slit_and_leaves_the_throat_open():
     """a slit down its tip where the gum's crest was read as the mouth's roof, and a ridge up into the throat (snapper wide open)"""
     x = np.linspace(0, 1, 41); a = 2 * np.pi * np.arange(48) / 48; V = np.array([[q, 0.2 * np.sin(t), 0.25 * np.cos(t)] for q in x for t in a]); V[np.abs(V[:, 2]) < 1e-9, 2] = 0.0; j = 36; V[[2 * 48 + j, 3 * 48 + j], 1] = 0.15      # (the gum's crest in the middle column)
-    gum = dict(jaw=-np.ones(3), u=np.zeros(3), crest=np.array([[0.05, 0, 0]] * 3), r=np.full(3, 0.05)); T = NM.tongue(V, np.arange(len(V)), gum, 1.0); y = T.reshape(41, 48, 3)[:, :, 1]; up = y - V.reshape(41, 48, 3)[:, :, 1]
+    gum = dict(jaw=-np.ones(3), u=np.zeros(3), crest=np.array([[0.05, 0, 0]] * 3), r=np.full(3, 0.05), rows=[]); T = NM.tongue(V, np.arange(len(V)), gum, 1.0); y = T.reshape(41, 48, 3)[:, :, 1]; up = y - V.reshape(41, 48, 3)[:, :, 1]
     assert up[:, j].max() > 0.05 and (np.abs(up[8:, j] - up[8:, j - 1]) < 0.03).all() and (up[:, :24] == 0).all() and up[36:].max() < 0.25 * up.max() and np.abs(np.diff(y[8:, j])).max() < 0.03
 
 
@@ -123,3 +123,17 @@ def test_the_inside_of_a_lip_takes_the_mouths_own_colour():
     assert w.min() >= 0 and w.max() <= 1 and np.allclose(w[grid['skin'][1:]], 0) and np.allclose(w[G[0]], 0)
     n = min(NM.TURN_IN, len(G) - 1); room = NM._room(V, G, n); full = room == n; assert full.sum() > 4      # (toward the corner there are fewer rows of it)
     m = w[G[:n + 1]][:, full]; assert (np.diff(m, axis=0) > 0).all() and np.allclose(m[-1], 1), m
+
+
+def test_the_mouths_floor_begins_behind_the_gum():
+    """a red curtain right behind the trevally's teeth: a steep head's floor stood higher than its lower gum"""
+    x = np.linspace(0, 1, 41); a = 2 * np.pi * np.arange(48) / 48; V = np.array([[q, 0.2 + 0.1 * np.sin(t), 0.25 * np.cos(t)] for q in x for t in a]); V[np.abs(V[:, 2]) < 1e-9, 2] = 0.0; j = 36; grid = lambda A: A.reshape(41, 48, 3)
+    gum = dict(jaw=-np.ones(3), u=np.zeros(3), crest=np.array([[0.05, 0, 0]] * 3), r=np.full(3, 0.05), rows=np.arange(5 * 48, 6 * 48)); T = grid(NM.tongue(V, np.arange(len(V)), gum, 1.0)); D = T[:, :, 1] - grid(V)[:, :, 1]
+    assert T[7, j, 1] < 0 and D[6:20, j].max() < 0 and (np.diff(T[7:39, j, 1]) > -0.01).all()      # it starts under the gum's crest and rises to the throat
+    assert (D[5] == 0).all() and (D[:, 12] == 0).all() and np.abs(D[:, [0, 24]]).max() == 0 and np.abs(D[39:, j]).max() < 0.02      # the gum, the roof, the sides and the throat stay
+
+
+def test_the_snouts_tip_is_even_across_the_middle(head, monkeypatch):
+    """a little beak on both lips of the clownfish's open mouth: right at the midline the body's own distance jumps where its rings run together"""
+    form, f = head; P = np.array([[0.004, y, z] for y in (-0.01, 0.0, 0.01) for z in (0.0, 2e-4, face.TIP_MID[1])]); real = form.sd_body
+    monkeypatch.setattr(form, 'sd_body', lambda Q: real(Q) + 3e-4 * (np.abs(Q[:, 2]) < 3e-4)); d = f.sd(P).reshape(3, 3); assert np.abs(d - d[:, 2:]).max() < 1e-6, d

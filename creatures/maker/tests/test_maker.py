@@ -2398,7 +2398,8 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     k = next(i for i, f in enumerate(R['faces']) if not R['held'][f].any()); B = copy.copy(R); B['faces'] = [f for i, f in enumerate(R['faces']) if i != k]; B['tags'] = [t for i, t in enumerate(R['tags']) if i != k]
     assert not st(B)['NL1_pass']           # one face missing
     lip = [v for v in np.where(R['side'] != 0)[0] if R['held'][v]]; B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][lip, 1] += 0.004 * R['side'][lip]; assert not st(B)['NL1_pass']       # the lips standing open
-    top = (R['V'][:, 0] > 0.15) & (R['V'][:, 0] < 0.33) & (R['VN'][:, 1] > 0.5) & ~R['held']; assert np.percentile(R['fold'][top], 90) < 0.12 and R['fold'].max() > 0.5       # a smooth nape is no fold (a dark smudge on the snapper, 22 Dec); the lip line is
+    top = (R['V'][:, 0] > 0.15) & (R['V'][:, 0] < 0.33) & (R['VN'][:, 1] > 0.5) & ~R['held']; assert np.percentile(R['fold'][top], 90) < 0.12 and R['lip_shut'].max() > 0.5       # a smooth nape is no fold (a dark smudge on the snapper, 22 Dec); the lip line is
+    touch = R['lip_shut'] > 0.4; assert touch.sum() > 20 and R['fold'][touch].max() < 0.5 * (R['fold'] + R['lip_shut'])[touch].max()      # and it is the shut mouth's own, not painted on: open, it stood inside the snapper's lip as a grey rubber seal (28 Dec)
     if len(R['teeth']): B = copy.copy(R); B['teeth'] = R['teeth'] + face.N[0] * 0.02; assert not st(B)['NL1_pass']       # tooth tips through the closed lips (a row of dark dots on the snapper, 22 Dec)
     from scipy.sparse import csr_matrix
     e = np.array([(a, b) for f in R['faces'] for a, b in zip(f, list(f[1:]) + [f[0]])]); n = len(R['V']); A_ = csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)); A_ = A_ + A_.T; gill = np.zeros(n)

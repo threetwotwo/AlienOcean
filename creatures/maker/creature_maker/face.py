@@ -57,6 +57,7 @@ BARE = (2.0, 3.2)  # DEFAULT: no scales nearer to the lips' line than the first,
 LIPS = (0.25, 0.7) # DEFAULT: the lips' own colour is whole on their rolls and out this far off them, x their radius
 ARCH_EVEN = 0.0035  # DEFAULT (SL): the mouth's line is faired over this much of its length
 ARCH_FINE = 97      # DEFAULT: ... and the lips' rolls run on this many points of it
+TIP_MID = (0.03, 0.0005)      # DEFAULT (SL): on a snout's tip (x under the first) the body's distance jumps by half within this much of the midline, where its rings run together; the skin is even across it, so what stands closer is read from there (a little beak on both lips of an open mouth, clownfish, 28 Dec)
 FRONT_STEP = 0.0018 # DEFAULT (SL): the grid the head's front has its true distance on
 FRONT_FROM = (0.0004, 0.0018)       # DEFAULT (SL): ... which takes over from the body's own first guess this far off the skin
 CORNER = 0.8       # DEFAULT: from this share of the jaw's length on the two lips grow into one at the corner
@@ -296,7 +297,7 @@ class Face:
 
     def sd(self, P, jaw=None):
         """jaw: +1 / -1 a point = of the upper / lower jaw alone (its own roll, not the one it meets), 0 = both."""
-        F = self.form; P = np.asarray(P, float); sh = P.shape[:-1]; Q = P.reshape(-1, 3).copy(); Q[:, 2] = np.abs(Q[:, 2]); d0 = F.sd_body(Q); out = d0.copy()
+        F = self.form; P = np.asarray(P, float); sh = P.shape[:-1]; Q = P.reshape(-1, 3).copy(); Q[:, 2] = np.where(Q[:, 0] < TIP_MID[0], np.maximum(np.abs(Q[:, 2]), TIP_MID[1]), np.abs(Q[:, 2])); d0 = F.sd_body(Q); out = d0.copy()
         m = (np.abs(d0) < NEAR) & (Q[:, 0] < self.end); q, b = Q[m], d0[m]
         if len(q):
             b = self.off(q, b); b = b - self.relief(q) * sstep(q[:, 2] / (0.35 * np.maximum(F.HW(np.clip(q[:, 0], 0, 1)), 1e-3)))      # (the sides' alone: none over the crown and throat)

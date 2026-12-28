@@ -37,6 +37,7 @@ FOLD_WAYS = 8              # DEFAULT: ways looked round each point
 FOLD_GAIN = 5.0            # DEFAULT: the folds drawn this much deeper than the open light alone would: a pale face in even water light has no other shade
 SHAPED = (0.0012, 0.008)  # DEFAULT (SL): how far skin with a shape of its own may lie out of the form, and in it (audit)
 LIP_LINE = (0.55, 0.45)    # DEFAULT: the shut mouth's own line: its depth, its half width x the lips' radius (0.8 while the lips were flat; two round lips make most of it themselves, and in an open mouth the line lay along both as a dark gasket, 28 Dec)
+LIP_SHUT = 1.1             # DEFAULT (the lips' radius): so far round the seam the shade is the shut mouth's alone. Painted on, it stayed as the mouth opened, and the skin inside a lip, which wears the lip's own coat as in a mirror, had it too: a grey rubber seal between a pink lip and a red gum (snapper, 28 Dec)
 RIM_WAVES = (2, 4)        # DEFAULT: the orbit's rim is an ellipse (a line of this many waves at most round the eye), the rings outside it of the second
 ORBIT_LEAN, ORBIT_LIP = (0.055, 0.14), (0.045, 0.15)      # DEFAULT (eye radii; under the eye, over it): how far the skin lies in over the ball, how high it stands beside it: a soft brow over the eye, next to nothing under it.
                           # (One height and one width all round, first try 27 Dec, was a rubber ring: a porthole)
@@ -398,6 +399,7 @@ def build(C, V0, form, face):
     fold[rim] = np.asarray(A[rim] @ (free_ * fold)).ravel() / np.maximum(np.asarray(A[rim] @ free_).ravel(), 1)
     for G in edges: fold[G[:-1]] = fold[G[-1]]      # (... and so do the rows of its roll)
     _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1) * face.quiet(V[m]); fold[m] = np.maximum(fold[m], face.line(V[m])); fold[under] = np.minimum(fold[under], UNDER_SHADE)      # ... and the line where the lips meet
+    shut = np.zeros(len(V)); shut[m] = fold[m] * w * np.exp(-(d / (LIP_SHUT * face.rm)) ** 2); fold = fold - shut      # (the two lips' shade on each other goes as they part: the engine lays it on, COLOR.g)
     T = C.get('teeth') or {}; teeth = np.zeros((0, 3))
     if T.get('F'):
         rows_ = O['cavity_rows'][1]; n_ = len(rows_); jr = O['jr']; upper = {v for r in O['cavity_rows'][:3] for j, v in enumerate(r) if len(r) == n_ and (j < jr or j > n_ - jr)}
@@ -405,7 +407,7 @@ def build(C, V0, form, face):
     seam = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int)
     if grid is not None: uv = MOUTH.lip_coat(V, faces, uv, tags, grid); uv, tags = MOUTH.turn_in(V, faces, uv, tags, grid)
     faces, uv = along_the_folds(V, VN, faces, uv)
-    R = dict(lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
+    R = dict(lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
 
 

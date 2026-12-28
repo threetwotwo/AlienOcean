@@ -24,6 +24,7 @@ GUM_ROOM = 5.4          # DEFAULT: the whole of it takes at most this part of th
 GUM_MEET = 0.42         # DEFAULT: ... but a gum's crest comes out over at most this share of the room between the two jaws there: shut, they do not go through each other
 CORNER = (0.72, 0.96)   # DEFAULT: from here to here along the jaw (0 tip, 1 corner) it runs out: the two jaws' linings are one fold at the corner
 THROAT_EVEN = 12        # DEFAULT: how often the lining behind the last fine row, and that row, are evened out before the tongue rises from them
+FLOOR = (1.0, 0.9, 0.45, 0.75)      # DEFAULT: the mouth's floor begins so far under the lower gum's crest (x the lip's radius) and has risen to where the cage has it after so much of the mouth's length; all of it to this share of the mouth's width, none from that
 TONGUE = (0.62, 0.27, 1.2, 0.34, (0.35, 0.85))      # DEFAULT: the tongue: its half width x the floor's, its height x the mouth's there, how far behind the gum its free tip lies (x the lip's radius), how far back it has reached its height (x the mouth's length), and where it goes down again into the throat (share of the way from its tip to the lining's end)
 COVER_ROWS = 3          # DEFAULT: the skin's first ring beside a gill slit is cut in so many rows: the turn of the cover's edge
 WORN = (0.20, 0.14, 0.09, 1.0)      # DEFAULT: ... and what of the old margin each of its rows wears, from the innermost one out and on to the open skin (0 its edge, 1 the ring's far side; not the edge itself: the dark of the gap is painted right beside it)
@@ -199,7 +200,7 @@ def lay(face, V, grid, jaw):
         else: t = (k - IN_ROWS) / (len(grid) - 1 - IN_ROWS); s = GUM_S[-1] * r * (1 - t) + L * t; h = GUM_E[-1] * r * (1 - t) ** 2
         P = A + D * s[:, None] + n * h[:, None]; V[grid[k]] = old[k] + (P - old[k]) * w[:, None]
     g = int(np.argmin(np.abs(S - GUM_S[int(np.argmin(GUM_E))])))
-    return V, dict(crest=V[grid[g]], way=-n, u=u, jaw=jaw, r=r, rim=A)
+    return V, dict(crest=V[grid[g]], way=-n, u=u, jaw=jaw, r=r, rim=A, rows=np.unique(np.asarray(grid)[:IN_ROWS + 1]))
 
 
 def stand(face, T, of, H, gum, jaw_of):
@@ -245,7 +246,11 @@ def tongue(V, inside, gum, length):
     up = np.array([y > 0.5 * (q.min() + q.max()) for (px, y), q in ((v[:2], P[np.abs(P[:, 0] - v[0]) < 0.1 * np.ptp(X[:, 0]) + 1e-9, 1]) for v in X)])      # (the midline's roof and floor: over or under the middle of the mouth there)
     if up.sum() < 3 or (~up).sum() < 3: return V
     roof, floor = (lambda x, A=X[up]: np.interp(x, A[:, 0], A[:, 1])), (lambda x, A=X[~up]: np.interp(x, A[:, 0], A[:, 1]))
+    # the floor begins behind the gum's foot and rises to the throat from there: a steep head's stood higher than its gum, a red curtain right behind the teeth of an open mouth (bluefin trevally, 28 Dec)
+    low0 = float(gum['crest'][m][:, 1].mean()) - FLOOR[0] * float(gum['r'][m].mean()); x1 = x0 + FLOOR[1] * length; base = floor; end_ = float(base(x1)); lim = lambda x: np.where(x < x1, low0 + (end_ - low0) * np.clip((x - x0) / (x1 - x0), 0, 1) ** 1.5, np.inf)
     x = P[:, 0]; edges = np.linspace(x.min(), x.max(), 24); wide = np.array([np.abs(P[(x >= a) & (x <= b), 2]).max(initial=0) for a, b in zip(edges[:-1], edges[1:])]); wide = np.convolve(np.pad(wide, 1, mode='edge'), [.25, .5, .25], 'valid')
+    out = np.abs(P[:, 2]) / np.maximum(np.interp(x, 0.5 * (edges[1:] + edges[:-1]), wide), 1e-9); sink = np.where(x > x0, np.maximum(base(x) - lim(x), 0), 0) * (1 - np.clip((P[:, 1] - base(x)) / np.maximum(roof(x) - base(x), 1e-9), 0, 1)) * _soft((FLOOR[3] - out) / (FLOOR[3] - FLOOR[2])) * ~np.isin(I, gum['rows'])      # (between the gums' sides alone, and never the gum itself)
+    P[:, 1] -= sink; V[I] = P; floor = lambda x: np.minimum(base(x), np.where(x > x0, lim(x), np.inf))
     half = TONGUE[0] * np.interp(x, 0.5 * (edges[1:] + edges[:-1]), wide); t = np.clip((x - x0) / (TONGUE[3] * length), 0, 1); back = np.clip(((x - x0) / max(x.max() - x0, 1e-9) - TONGUE[4][0]) / (TONGUE[4][1] - TONGUE[4][0]), 0, 1); tip = _soft(t) * (1 - _soft(back)); half = np.maximum(half * (0.35 + 0.65 * tip), 1e-6); room = roof(x) - floor(x)
     a = np.clip(np.abs(P[:, 2]) / half, 0, 1); top = floor(x) + TONGUE[1] * room * tip * _soft((1 - a) / 0.7); low = P[:, 1] < floor(x) + 0.5 * room; go = low & (x > x0) & (a < 1)
     V[I[go], 1] = np.maximum(P[go, 1], top[go]); return V
