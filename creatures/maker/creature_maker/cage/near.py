@@ -348,7 +348,7 @@ def mates(V, fold, side):
 def with_covers(grid, form):
     """the mouth's and the gills' rows without a cover's edge to roll, where the record says the gill opening is a bare slit in the skin (a boxfish's, in its shell): its rows stay flat"""
     from ..checks import no_cover
-    return dict(grid, covers=[]) if grid is not None and no_cover(form) else grid
+    return dict(grid, covers=[], flat=0) if grid is not None and no_cover(form) else grid
 
 
 def build(C, V0, form, face):
@@ -437,7 +437,16 @@ def build(C, V0, form, face):
         # on its side: its rim came up through the cover, a sunlit rose splinter in the clownfish's white bar, 28 Dec. By the faces at the point alone, where a cover's margin is cut in splinters a hair wide, it did the same:
         # the squirrelfish's lining lay open in a dark patch just ahead of its cover's lower edge)
         fringe = set(np.concatenate([np.ravel(np.asarray(G)[:-1]) for G in grid['covers']]).tolist()); out_ = _flank(V, [f for f, t in zip(faces, tags) if t in SKIN_TAGS and not fringe & set(f)], sorted(fringe | {v for G in grid['covers'] for v in np.ravel(np.asarray(G)[-1]).tolist()}), vnormals(V, faces))
-        V1, edge_, turned, rolled_ = MOUTH.roll_covers(V, out_, grid['covers'], under, sorted(skin)); uv = MOUTH.wear(faces, uv, grid['covers'], turned); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
+        V1, edge_, turned, rolled_ = MOUTH.roll_covers(V, out_, grid['covers'], under, sorted(skin)); uv = MOUTH.wear(faces, uv, grid['covers'], turned)
+        # (and no roll stands out of the head: where the throat turns in under a snout, the way down is not the flank's, and a foxface's edge stood 0.23 % out. It goes in as one, or its rows lie flat on each other, 29 Dec)
+        for G in grid['covers']:
+            G = np.asarray(G)[:-1, ~np.isin(np.asarray(G)[0], under)]
+            for _ in range(3):
+                if not G.size: break
+                d_ = face.sd(V1[G.ravel()]).reshape(G.shape); top_ = d_.argmax(0); c_ = np.arange(G.shape[1]); over_ = np.maximum(d_[top_, c_] - 0.9 * SHAPED[0], 0); w_ = np.where(over_ > 0)[0]
+                if not len(w_): break
+                go_ = -over_[w_, None] * grad(face.sd, V1[G[top_[w_], w_]]); ids_, k_ = np.unique(G[:, w_], return_index=True); V1[ids_] += np.tile(go_, (len(G), 1, 1)).reshape(-1, 3)[k_]
+        V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
         if edge_ is not None and len(under):      # ... and what lies under it is laid under it again as it is now: it was laid there before the cover took the form's relief and its edge, and came through in a brown patch (snapper, 28 Dec)
             Q = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f, t in zip(faces, tags) if t in SKIN_TAGS]); q = V[Q].mean(1); lo, hi = edge_[0].min(0) - 2 * ROUND, edge_[0].max(0) + 2 * ROUND; Q = Q[((q > lo) & (q < hi)).all(1)]
             # whose skin a point is, the cover's or the body's: the one it is nearer to along the skin (past the slit's ends the two are one). Taken for the cover's own, a row of the body that ends just inside the edge stayed out: a brown streak
@@ -489,7 +498,7 @@ def build(C, V0, form, face):
     faces, uv = along_the_folds(V, VN, faces, uv)
     if grid is not None and grid['covers']: faces, uv, tags, k_ = off_the_rim(faces, uv, tags, set(rim_.tolist())); up = up[k_]
     R = dict(lit=lit, gum=gum, grown=grown, tongue=tq, lip_shut=shut, lip_in=np.zeros(len(V)) if grid is None else MOUTH.lip_in(V, grid), seam=seam, teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, shaped=shaped, core=core, side=side, under=np.array(sorted(set(under)), int))
-    R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, coat=coat, **audit(C, R, face)); return R
+    R['stats'] = dict(covers_flat=0 if grid is None else grid['flat'], faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, coat=coat, **audit(C, R, face)); return R
 
 
 SHORE = 0.012          # NUM (x the fish's length): from the lips, the gill slit's edges and the eye's rim out to here a point goes only part of the way back to its paint: over the slit lies the map of the other shore
