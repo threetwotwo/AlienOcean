@@ -23,6 +23,7 @@ uniform float snow_k = 1.0;
 uniform float fwd_g = 0.8;
 uniform vec3 drift = vec3(0.0);
 uniform float reach_m = 2.5;
+uniform vec4 dry = vec4(0.0);      // a place with air in it, a ship's cabin: its middle, m round it. No specks drift in there (28 Dec 2026: one hung before the driver's buttons as a blue dot)
 
 varying flat vec4 v_h4;
 varying flat vec4 v_h2;
@@ -44,7 +45,7 @@ void vertex() {
 		occL = mote_share(o + normalize(m.sp - o), occ, t);
 		vec3 rel = m.sp + mote_wander(m, t) - o; float d = length(rel); vec3 dir = rel / max(d, 1e-4), wp = cam + rel;
 		float zd = water_y - wp.y;
-		if (h4.w < occL && m.life > 0.0 && zd > 0.02 && d > 0.05) {
+		if (h4.w < occL && m.life > 0.0 && zd > 0.02 && d > 0.05 && distance(wp, dry.xyz) >= dry.w) {
 			m = mote_at(cell, h4, occL, smax, t); rel = m.sp + mote_wander(m, t) - o; d = length(rel); dir = rel / d; wp = cam + rel; zd = water_y - wp.y;
 			float pix = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), tq = max(length(m.sp - o), 0.05), px = 0.7 * pix * tq;
 			float blur = 0.004 * abs(1.0 - tq / max(focus_m, 0.2)), sb2 = blur * blur + px * px, R = m.ext + 2.5 * sqrt(sb2);

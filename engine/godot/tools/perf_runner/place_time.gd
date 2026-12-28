@@ -2,8 +2,9 @@
 ## game stands still, vsync off; then parts are left out in turn, each between two untouched readings. Run by mac_session.sh (step garden_level) or
 ##   godot --path . --script res://tools/perf_runner/place_time.gd -- --record <profile.json> --views views.json --out DIR [--secs 4] [--questions "mirror,corals"] [--windowed] [--count] [--ride 1.5]
 ## --questions programs: what the corals' and the sand's own programs cost, piece by piece: each of its parts is taken out of the text in turn (PROGRAMS, SAND_PROGRAMS below), the shapes and the view stay as they are.
+## --questions today: the short list of 28 Dec (TODAY below).
 ## --only a,b: these views alone. --water net_long=0,net_soft=1: the level's water with other settings than its record's.
-## --ride: afterwards she is carried along the record's way in at so many metres a second, with the game running: what a frame costs on the move (picks, maps, the light net), its slowest too.
+## --ride: afterwards she swims along the record's way in at about so many metres a second (1.4 to 3.3), with the game running: what a frame costs on the move (picks, maps, the light net), its slowest too.
 ## Started with --rendering-driver vulkan --gpu-profile it also writes what each drawing pass takes on the card (Metal gives none).
 ## views.json: [[name, [x, y, z], [look x, y, z], "eyes"], ...]; "eyes" = through her own eyes, the lens (not she) at that point, for things as near as the polyps; "brief" = its speed only, no questions; "life" = the game runs on and each of what lives here is taken out in turn, drawing and thinking (Atlas, the small sub, the schools, she herself); "glass" = through her glass at its full zoom, with the questions about what it is given; in the record's frame (x east, y north, z up from the sea). Env AO_UNCAPPED=1, AO_PRESET. Writes DIR/place_time.json and a picture a view.
 extends SceneTree
@@ -13,6 +14,8 @@ const Clock := preload("res://tools/perf_runner/perf_runner.gd")
 var m: KitPlay; var g: GameRoot; var at_ := Vector3.ZERO; var to_ := Vector3.FORWARD
 const O := preload("res://core/m06_observe/observe_camera.gd"); var glass := false
 const LIFE := {"atlas": "AtlasPlug", "small_sub": "", "grazers": "Graze", "snappers": "Meeting", "clownfish": "Family", "far_schools": "FarLife"}      # what lives here -> its node's name (the subs are a group)
+const TODAY := ["a quarter of the pixels", "corals", "sand", "stones", "sun_shadows", "short_haze", "god_rays", "coral counted as moving, as before", "the sand's cut", "corals' short program far off", "anemones drawn as standing still",
+	"mirror", "sea", "polyps", "a splash that never ends", "a sky mood", "small_sub", "atlas", "her drawing"]      # --questions today: the short session of 28 Dec, the most telling first
 const GLASS_ASKS := ["corals", "sand", "stones", "sun_shadows", "glass_cut", "sand_tiles", "behind_stones"]
 var rows := []; var count := "--count" in OS.get_cmdline_user_args()      # triangles only, for a slow machine: a few frames a question and no times
 
@@ -54,20 +57,25 @@ var pinned := false
 func _pin(_tick = 0) -> void:
 	if pinned: g.cam.look_at_from_position(at_, to_)
 
+## ms from the last picture to this one, taken before this round's steps of the game. The clock read at process_frame comes after them: with one step in one picture and two in the next it goes to and fro by what a step
+## takes (7 ms on the Mac, 28 Dec), though the pictures come evenly: every p95 of a running game before 29 Dec 2026 is too high by that. Godot cuts it at eight steps: a long stop shows in the other clock
+func _gap() -> float: return root.get_process_delta_time() * 1000.0
+
 func _glass_down() -> void:
 	hold = false; pinned = false
 	if glass: glass = false; Input.action_release("thrust"); m.kit.cam_core._zoom_spr.reset(1.0); await _wait(1.5, 20)
 
 ## The mean of a stretch, ms; `ab`: the frames with the water's mirror and those without, apart (it is drawn every second frame)
+## 95 of 100: of what lies between two pictures, as Godot itself takes the time, at the start of a picture's round (_gap)
 func _clock(secs: float) -> Dictionary:
 	if count: _aim(); await process_frame; return {"mean_ms": 0.0, "ab": [0.0, 0.0], "p95_ms": 0.0, "frames": 1}
-	var ms := []; var prev := Time.get_ticks_usec(); var end := prev + int(secs * 1e6); var s := [0.0, 0.0]; var rd := RenderingServer.get_rendering_device(); var on_card := {}; var seen := 0; var last := -1
+	var ms := []; var gaps := []; var prev := Time.get_ticks_usec(); var end := prev + int(secs * 1e6); var s := [0.0, 0.0]; var rd := RenderingServer.get_rendering_device(); var on_card := {}; var seen := 0; var last := -1
 	while Time.get_ticks_usec() < end or ms.size() < 6 or ms.size() % 2 == 1:
 		_aim(); await process_frame
-		var now := Time.get_ticks_usec(); ms.append((now - prev) / 1000.0); prev = now; s[ms.size() % 2] += ms[-1]
+		var now := Time.get_ticks_usec(); ms.append((now - prev) / 1000.0); prev = now; s[ms.size() % 2] += ms[-1]; gaps.append(_gap())
 		if rd != null and rd.get_captured_timestamps_count() > 1 and rd.get_captured_timestamps_frame() != last: last = rd.get_captured_timestamps_frame(); seen += 1; Clock._add_passes(rd, on_card)
 	for k in on_card: on_card[k] = snappedf(on_card[k] / seen, 0.001)
-	var so := ms.duplicate(); so.sort(); var h := ms.size() / 2.0
+	var so := gaps.duplicate(); so.sort(); var h := ms.size() / 2.0
 	return {"mean_ms": (s[0] + s[1]) / ms.size(), "ab": [maxf(s[0], s[1]) / h, minf(s[0], s[1]) / h], "p95_ms": so[int(ms.size() * 0.95)], "frames": ms.size(), "passes": on_card}
 
 func _run() -> void:
@@ -94,12 +102,13 @@ func _run() -> void:
 	for n: String in LIFE:
 		var those: Array = get_nodes_in_group("vessels") if n == "small_sub" else root.find_children(LIFE[n], "Node", true, false)
 		if not those.is_empty(): ask[n] = [_life.bind(those, false), _life.bind(those, true)]
+	ask["Atlas's display"] = [_feed.bind(true), _feed.bind(false)]      # "without" = the display in the ship with what Atlas's camera sees is ON, from where she looks: saves less than nothing; limit 25 ms a second, 3 ms a picture
 	ask["a sky mood"] = [w.set_sky_mood.bind("trade_day", false), w.set_sky_mood.bind("", false)]      # "without" = clouds and true air on, at the place's own hour: saves less than nothing. Only when asked for by name
 	if g.girl.mq != null: ask["her drawing"] = fx.call(g.girl.mq, "visible", false, true)
 	if place: ask["glass_cut"] = [_pick.bind(place.cell, false), _pick.bind(place.cell, true)]
 	if place and place.cell.screen: ask["behind_stones"] = [func(): ReefCell.behind = false, func(): ReefCell.behind = true; place.cell._look_eye = Vector3(1e9, 1e9, 1e9)]      # "without" = the corals behind the stones given too: it saves less than nothing
 	if place:
-		var stones := place.get_children().filter(func(q): return q is MeshInstance3D and not String(q.name).begins_with("Sand") and q.get_class() == "MeshInstance3D"); var sand := place.get_children().filter(func(q): return String(q.name).begins_with("Sand"))
+		var stones := place.get_children().filter(func(q): return q is MeshInstance3D and not String(q.name).begins_with("Sand") and q.get_class() == "MeshInstance3D"); var sand := place.get_children().filter(func(q): return q is Node3D and String(q.name).begins_with("Sand"))
 		for p in [["stones", stones], ["sand", sand]]: if not p[1].is_empty(): ask[p[0]] = [_show.bind(p[1], false), _show.bind(p[1], true)]
 	if place and place.bodies: ask["polyps"] = [func(): PolypField.on = false, func(): PolypField.on = true]      # (its own _process sets `visible` anew each frame)
 	if place: ask["corals' short program far off"] = [_far_corals.bind(place.cell, false), _far_corals.bind(place.cell, true)]      # "without" = one program for all, as before 28 Dec: saves less than nothing
@@ -113,6 +122,7 @@ func _run() -> void:
 		ask["enlarged to every line"] = [func(): Graphics.picture_lines(root, 0); root.scaling_3d_scale = Graphics.QUALITY_SCALE, func(): Graphics.canvas(root, "quality"); root.scaling_3d_scale = share]
 	var names: Array = [] if a["--questions"] == "none" else a["--questions"].split(",") if a["--questions"] != "" else ask.keys().filter(func(n): return not LIFE.has(n) and not n.begins_with("coral ") and not n.begins_with("sand ") and not n in ["her drawing", "glass_cut", "a sky mood"]) + ["suit_room", "redraw"]
 	if a["--questions"] == "programs": names = ["corals"] + Array(PROGRAMS.keys()).map(func(n): return "coral " + n) + ["corals' short program far off", "anemones drawn as standing still"].filter(func(n): return ask.has(n)) + ["sand", "the sand's cut"] + Array(SAND_PROGRAMS.keys()).map(func(n): return "sand " + n)
+	if a["--questions"] == "today": names = TODAY.filter(func(n): return ask.has(n))
 	var secs := float(a["--secs"])
 	for view in JSON.parse_string(FileAccess.get_file_as_string(a["--views"])):
 		if a["--only"] != "" and not view[0] in a["--only"].split(","): continue
@@ -173,6 +183,17 @@ func _to_school() -> void:
 			if q.graze.clear.call(p, mid + Vector3.UP * 0.3) and q.graze.clear.call(p, p - Vector3.UP * 0.8): at_ = p; to_ = mid; return
 	print("PLACE life_school: no open side, so from where the list says")
 
+## What Atlas's camera draws for its display in the ship (adapters/godot/atlas_lens.gd), here from her own eye, at the rate it has in play
+class Fed extends Node:
+	var lens := AtlasLens.new(); var from_us := Time.get_ticks_usec()
+	func _ready() -> void: add_child(lens)
+	func _physics_process(dt: float) -> void: lens.show_feed(dt, {"live": true, "lit": 1.0, "wide": 56.0, "eye": get_viewport().get_camera_3d().global_transform})
+var _fed: Fed = null
+func _feed(on: bool) -> void:
+	if on: _fed = Fed.new(); root.add_child(_fed); _fed.lens.setup(g.world_root); return
+	var n := RenderingServer.viewport_get_render_info(_fed.lens._vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+	print("PLACE Atlas's display: %.1f pictures a second, %d thousand triangles in one" % [_fed.lens.drawn * 1e6 / (Time.get_ticks_usec() - _fed.from_us), n / 1000]); _fed.queue_free(); _fed = null
+
 ## Something alive taken out of the running game and put back: neither drawn nor thinking
 var _all := []
 func _life(those: Array, on: bool) -> void:
@@ -229,23 +250,35 @@ func _redraw(w: Node, rounds: int) -> void:
 	var mean := func(what: String) -> float: return all[what].reduce(func(sum, q): return sum + q.ms.reduce(func(a_, b_): return a_ + b_, 0.0), 0.0) / (rounds * N)
 	print("PLACE redraw: slowest of %d frames, in the middle round and the worst: %s ms with the maps drawn again, %s without; the most triangles in a frame %s and %s thousand; mean %.1f and %.1f ms" % [N, worst.call("redraw", "ms"), worst.call("calm", "ms"), worst.call("redraw", "triangles_k"), worst.call("calm", "triangles_k"), mean.call("redraw"), mean.call("calm")])
 
-## Along the way in, steered by nobody: her place is set each frame, the lens looks ahead
+## Along the way in, swimming: tools/swim_along.gd holds the stick ahead and turns the lens, as a player does, so she strokes (until 29 Dec she was carried along and glided; Gary: "Why is the girl gliding. I see that
+## in Mac runs too"). First she hangs at the start until everything is warm
+const Along := preload("res://tools/swim_along.gd")
 func _ride(speed: float) -> void:
 	var way: Array = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])).ways["in"].map(func(q): return _v(q)); var b = g.girl.body; g.clock.paused = false; hold = false
 	var c := Curve3D.new(); for i in way.size(): c.add_point(way[i])
-	var long := c.get_baked_length(); var go := 0.0 if not count else long - 3.0; var ms := []; var where := []; var warm := Time.get_ticks_usec() + (int(6e6) if not count and float(a["--secs"]) >= 1.0 else 0); var prev := Time.get_ticks_usec()
+	var long := c.get_baked_length(); var ms := []; var gaps := []; var where := []; var steps := []; var warm := Time.get_ticks_usec() + (int(6e6) if not count and float(a["--secs"]) >= 1.0 else 0); var prev := Time.get_ticks_usec()
 	var notes := SlowNotes.new(g.world_root._surface.floor_map if is_instance_valid(g.world_root._surface) else null)
-	while go < long - 1.0:
-		at_ = c.sample_baked(go); to_ = c.sample_baked(minf(go + 6.0, long)) if go < long - 6.0 else at_ + (way[-1] - way[-2]); var dir := (c.sample_baked(go + 0.5) - at_).normalized()
-		b.global_position = at_; b.velocity = dir * speed; b.motor.swimmer.vel = dir * speed; b.motor.mode = b.motor.Mode.SWIM; b.started = false; _aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw
-		await process_frame
+	var along := Along.new(way, speed / 3.3); var on := {"steps": 0, "way": false}; var had: Callable = g.input_source
+	if count: along.went = long - 3.0
+	var step := func() -> void:
+		on.steps += 1
+		if on.way: return
+		at_ = c.sample_baked(along.went); to_ = c.sample_baked(minf(along.went + 6.0, long)); b.global_position = at_; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
+		_aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw
+	physics_frame.connect(step); var stuck := 0.0; var went := -1.0
+	while not along.done and stuck < 8.0:
+		on.steps = 0; await process_frame
 		var now := Time.get_ticks_usec(); var d := (now - prev) / 1000.0; prev = now
 		notes.frame(ms.size(), d)      # (in the warm-up too: they carry the frame the clock starts with, 0)
 		if now < warm: continue
-		ms.append(d); where.append(snappedf(go, 0.1)); go += speed * minf(d, 100.0) / 1000.0
-	var so := ms.duplicate(); so.sort(); var sum := 0.0; for x in ms: sum += x
-	rows.append({"view": "ride", "speed": speed, "metres": long, "frame_ms": ms, "at_m": where, "slow": notes.notes}); _save(); notes.say("PLACE ride    ")
-	print("PLACE ride     %.0f m along the way in at %.1f m/s: mean %.1f ms, half under %.1f, 95 of 100 under %.1f, 99 under %.1f, slowest %.1f at %.0f m (%d frames)" % [long, speed, sum / ms.size(), so[so.size() / 2], so[int(so.size() * 0.95)], so[int(so.size() * 0.99)], so[-1], where[ms.find(so[-1])], ms.size()])
+		if not on.way: on.way = true; g.input_source = along.packet.bind(g); continue
+		stuck = 0.0 if along.went > went + 0.05 else stuck + d / 1000.0; went = maxf(went, along.went) if stuck == 0.0 else went
+		ms.append(d); gaps.append(_gap()); where.append(snappedf(along.went, 0.1)); steps.append(on.steps)
+	physics_frame.disconnect(step); g.input_source = had
+	if not along.done: print("PLACE ride     she got no further than %.0f of %.0f m" % [along.went, long])
+	var so := gaps.duplicate(); so.sort(); var sum := 0.0; for x in ms: sum += x
+	rows.append({"view": "ride", "speed": speed, "metres": long, "frame_ms": ms, "gap_ms": gaps, "at_m": where, "steps": steps, "slow": notes.notes}); _save(); notes.say("PLACE ride    ")
+	print("PLACE ride     %.0f m along the way in, swimming at about %.1f m/s: mean %.1f ms, half under %.1f, 95 of 100 under %.1f, 99 under %.1f, slowest %.1f at %.0f m (%d frames)" % [long, speed, sum / ms.size(), so[so.size() / 2], so[int(so.size() * 0.95)], so[int(so.size() * 0.99)], ms.max(), where[ms.find(ms.max())], ms.size()])
 
 ## The corals' program without one of its parts at a time: [what to find in the text the corals wear (after ProgramFit), what stands there instead]; "fragment" and "light" = the whole body of that function
 const PLAIN := "DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI;"

@@ -663,3 +663,35 @@ def test_a_dull_fin_keeps_to_its_one_colour():
     raw = skin.layers(own, P, np.zeros(n), K, T, np.zeros(n)); spread = lambda c: float(np.std(skin.to_lab(c)[:, 1:] @ np.array([18.0, -4.0]) / np.hypot(18.0, 4.0)))      # (across its own hue; 1 is about the least an eye tells apart)
     assert spread(raw) > 3.0 > 1.0 > spread(skin.fin_tone(own, raw)), (spread(raw), spread(skin.fin_tone(own, raw)))
     gold = skin.to_rgb(np.tile([75.0, 5.0, 70.0], (n, 1))); g2 = skin.layers(gold, P, np.zeros(n), K, T, np.zeros(n)); assert np.abs(skin.to_lab(skin.fin_tone(gold, g2)) - skin.to_lab(g2)).max() < 0.1      # (a strong pigment is held elsewhere: keep_hue)
+
+
+def test_a_mark_on_the_brow_is_laid_from_above(tmp_path):
+    """prepattern above (28 Dec, Gary: "Fish should have front view checks"): stripes up a squirrelfish's forehead, placed by their height from the side, swerved out over its eyes. Outlines drawn from
+    above, [[s, z], ...], run as straight as they are drawn whatever the brow does under them, on both sides, and never on the belly."""
+    import json, os, shutil, subprocess, pytest
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    from creature_maker.coat import grown as GC
+    a = np.linspace(-np.pi, np.pi, 65)[:-1]; X = np.linspace(20, 60, 61); wide = lambda x: 6 + 2.5 * np.exp(-((x - 40) / 5) ** 2)      # (a body that swells over the eye)
+    at = lambda x, t: np.c_[x, 8 * np.sin(t), wide(x) * np.cos(t)]; x, t = np.meshgrid(X, a, indexing='ij'); V = at(x.ravel(), t.ravel()); n = len(a)
+    F = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(60) for j in range(n)]
+    S = np.linspace(.27, .53, 27); Z = np.linspace(-.05, .05, 101); s, z = np.meshgrid(S, Z, indexing='ij'); up = np.c_[100 * s.ravel(), 8 * np.sqrt(1 - (100 * z.ravel() / wide(100 * s.ravel())) ** 2), 100 * z.ravel()]
+    stripe = [[.25 + .02 * i, .022] for i in range(16)] + [[.55 - .02 * i, .012] for i in range(16)]; line = [[.25 + .02 * i, .003] for i in range(16)] + [[.55 - .02 * i, -.003] for i in range(16)]
+    js = tmp_path / 'b.js'; js.write_text('''const GR = require(process.argv[2]), J = JSON.parse(require("fs").readFileSync(process.argv[3], "utf8"));
+const L = { kind: "grown", express: "soft", class: "bars", spacing_SL: 0.06, soft: 0.12, areas: false, growth: { span: 1 }, zone: { s: [-0.05, 1.2], region: "body", h_bottom: -1.3, h_top: 1.3, soft_h: 0.05 },
+  prepattern: { bars_s: [0.4, 0.41], bars_w: [0.3, 0.3], strength: [1, 1], outlines: J.O, above: true, lines_hold: 1, field_iters: 200, lines_edge: 0 } };
+const r = GR.layer(L, { m: { V: J.V, F: J.F }, faceLab: () => 1, solveLab: lb => lb, PV: J.PV, sampleLab: () => 1, extAt: () => ({ yc: 0, up: 8, lo: 8 }),
+  arcAt: null, SL: 100, llF: null, notes: [], lm: () => 0.2, eye: null, plan: null, planRegions: false });
+require("fs").writeFileSync(process.argv[4], JSON.stringify(Array.from(r.core)));''')
+    jf, of = tmp_path / 'j.json', tmp_path / 'o.json'; json.dump(dict(V=V.tolist(), F=F, PV=np.r_[up, up * [1, -1, 1]].tolist(), O=[stripe, line]), open(jf, 'w'))
+    subprocess.run(['node', str(js), os.path.join(os.path.dirname(GC.__file__), 'grow_rd.js'), str(jf), str(of)], check=True)
+    c = np.array(json.load(open(of))).reshape(2, 27, 101); d = abs(Z); on = ((d > .0145) & (d < .0195)) | (d < .001); off = ((d > .006) & (d < .009)) | (d > .025)
+    assert c[0][:, on].min() > .9 and c[0][:, off].max() < .1, (c[0][:, on].min(), c[0][:, off].max())
+    assert c[1].max() < 1e-6      # none on the belly
+
+
+def test_a_reader_draws_a_brow_from_above():
+    """living.json marks_seen `above`: kept as drawn, never run on over a fin, and left out of the flat side view"""
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tracer')); from species_tracer import read_coat as RC
+    LV = dict(top=[[0, .1], [1, .1]], bot=[[0, -.1], [1, -.1]], marks_seen=[dict(name='a', lab=[80, 0, 0], fins=True, above=[[[.05, .02], [.3, .02], [.3, .01], [.05, .01]]], **{'from': 'x'})])
+    m, = RC.by_eye(LV, []); o = np.array(m['prepattern']['outlines'][0]); assert m['prepattern']['above'] is True and not m['run_on'] and o[:, 1].min() == .01 and o[:, 1].max() == .02 and [.3, .02] in o.tolist()

@@ -63,7 +63,7 @@ void main() {
 		float bl = 0.5 * SpecA.z * (SpecA.y / cph) * fp;
 		float fm = lpm * jp * exp(-0.25 * (kk - 1.0) * (kk - 1.0));
 		float bh = 0.5 * SpecB.y * (CM / cph) * fm;
-		float S = (bl + bh) / (k * k * k);
+		float S = (bl + bh) / (k * k * k) * (1.0 + Tm.z * smoothstep(2.0, 5.0, k / SpecA.x) * (1.0 - smoothstep(3.0, 12.0, k)));      // (Tm.z: SeaSpectrum "heap" - 1)
 		float w = sqrt(G * k * (1.0 + kk * kk));
 		float r = max(w / SpecB.w, 0.56);
 		float beta = r < 0.95 ? 2.61 * pow(r, 1.3) : (r < 1.6 ? 2.28 * pow(r, -1.3) : pow(10.0, -0.4 + 0.8393 * exp(-0.567 * log(r * r))));
