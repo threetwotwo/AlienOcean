@@ -12,8 +12,8 @@ const SHADER := preload("res://fish/far_fish.gdshader")
 const N := 192                     # points on a round
 const FREE := 1.5                  # m: a ball this big must fit at every point of a round
 const TOP := 1.5                   # m under the sea's still level: no higher
-const SHY := Vector2(6.0, 19.0)    # m, and m more for each metre of its length: nearer than this to her and they leave (a damselfish 9 m, a trevally 16; a record's own "shy", m, wins)
-const FLEE := 4.5                  # m/s: ... at up to this
+const SHY := Vector2(6.4, 19.0)    # m, and m more for each metre of its length: nearer than this to her and they leave (a damselfish 9 m, a trevally 16; a record's own "shy", m, wins)
+const FLEE := 4.5                  # m/s: ... at up to this, if she rushes; a calm swimmer they only keep ahead of
 const SEEN := 60.0                 # m: farther off the water has taken them
 const TURN_S := 0.9                # s one fish takes to turn about (as in the shader)
 static var ON := true              # the switch (shadow_levers.gd "far_life")
@@ -184,8 +184,8 @@ func plug_tick(dt: float, services) -> void:   # services null: a stage with nob
 			var ahead := 1e6; var back := 1e6; var h: Vector3 = _her + _her_v * 1.5      # off along its round, whichever way leads from where she is going
 			for q in 3: ahead = minf(ahead, _at(g, g.s - half * q + 9.0 * g.way).distance_to(h)); back = minf(back, _at(g, g.s - half * q - 9.0 * g.way).distance_to(h))
 			if back > ahead + 1.5 and g.since > TURN_S + 0.5: g.way = -g.way; g.since = 0.0
-			want = lerpf(FLEE, g.cruise, smoothstep(0.6, 1.0, g.near / g.shy))
-		g.v = move_toward(g.v, g.way * want, dt * (4.5 if want > g.cruise * 1.2 else 0.5))
+			want = lerpf(lerpf(FLEE, clampf(1.0 + 1.5 * _her_v.length(), 1.2, FLEE), smoothstep(0.5, 0.7, g.near / g.shy)), g.cruise, smoothstep(0.6, 1.0, g.near / g.shy))
+		g.v = move_toward(g.v, g.way * want, dt * (4.5 if want > absf(g.v) and want > g.cruise * 1.2 else 0.5))
 		g.s = fposmod(g.s + g.v * dt, g.length); g.since = minf(g.since + dt, 9.0)
 
 ## By night the day's fish are at rest in the reef: a group goes, or is back, only while nobody can see it.
