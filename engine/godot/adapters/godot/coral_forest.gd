@@ -87,6 +87,8 @@ func _plant(rows: Array, file: String, surface_y: float, skin := 0.0) -> void:
 			if e.from[c] * _fine > _shade_m or (e.tilt > 60.0 and _shade_m < INF): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if alive: mi.set_instance_shader_parameter("life_mean", kind[0]); mi.set_instance_shader_parameter("life_form", kind[1])
 			mi.set_instance_shader_parameter("reef_win", Vector3(b.from[c], b.to[c], 1.0 if last else 0.0))
+			if _seen < INF: mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)      # (the eye's alone)
+		if _seen < INF: _others(b, e.mesh[-1], k, b.draw[-1])
 		_all = b.box if _beds.is_empty() else _all.merge(b.box); _beds.append(b)
 
 ## The corals of one kind in one block of water. A level's batch holds only those that are near enough to wear it, and STEP more, so that heavy near levels are not worked through for corals that do not show them
@@ -115,6 +117,18 @@ class Near:
 const STEP := 1.5              # m
 var _beds: Array[Bed] = []
 var _bed := 0
+## What the water's mirror and the maps from above get of a borrowed forest ("seen"): its larger corals only, in their coarsest shape. They took every coral as the eye has it: 1.1 million triangles a mirror picture
+## at the mouth of the first canyon, 1.4 million a look from above (28 Dec 2026).
+const OTHERS_R := 0.5         # m: half as wide as that a coral has to be
+func _others(b: Bed, mesh: Mesh, k: String, like: MultiMeshInstance3D) -> void:
+	var rows := PackedFloat32Array()
+	for j in b.r.size():
+		if b.r[j] > OTHERS_R: rows.append_array(b.rows.slice(j * 16, j * 16 + 16))
+	if rows.is_empty(): return
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = rows.size() / 16; mm.buffer = rows
+	var mi := MultiMeshInstance3D.new(); mi.name = "Others_" + k.validate_node_name(); mi.multimesh = mm; mi.material_override = like.material_override; mi.custom_aabb = b.box; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.layers = 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (SeaFloorMap.MAP_LAYER - 1); add_child(mi)
+	mi.set_instance_shader_parameter("reef_win", Vector3(0.0, 1.0e4, 1.0))
+	for q: String in ["life_mean", "life_form"]: var v: Variant = like.get_instance_shader_parameter(q); if v != null: mi.set_instance_shader_parameter(q, v)
 const WAKE := 48               # batches a frame while a forest of the next place wakes ("seen"): she is far off yet, and all at once they fill the Mac's hand-over buffer (first_picture.gd)
 func _tend(eye: Vector3) -> void:      # a few beds a frame; all of them at once when the eye has just come here
 	var n := _beds.size(); var new := 0
