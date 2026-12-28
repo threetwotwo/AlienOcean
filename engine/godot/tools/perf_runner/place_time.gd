@@ -81,7 +81,8 @@ func _run() -> void:
 	var w := g.world_root; var place: ScenePlace = null
 	for q in root.find_children("*", "Node3D", true, false): if q is ScenePlace and not q.part: place = q      # (what stands beside it, way_out.json, is no garden of its own)
 	var fx := func(what: Object, key: String, off, on) -> Array: return [what.set.bind(key, off), what.set.bind(key, on)]
-	var ask := {"mirror": [func(): SeaMirror.SHOW = false, func(): SeaMirror.SHOW = true], "god_rays": fx.call(w, "god_rays", false, true), "sun_shadows": fx.call(w.light, "shadow_enabled", false, true),
+	var ask := {"mirror": [func(): SeaMirror.SHOW = false, func(): SeaMirror.SHOW = true], "god_rays": fx.call(w, "god_rays", false, true), "sun_shadows": fx.call(w.light, "shadow_enabled", false, true), "kept_shade": [      # "without" = with the kept shade in place of Godot's map: saves what it brings
+		func(): KeptShade.ON = true, func(): KeptShade.ON = false],
 		"deep_net": [func(): CausticsMap.DEEP = false; w.caustics._push(), func(): CausticsMap.DEEP = true; w.caustics._push()], "shade_share": fx.call(w.light, "shadow_opacity", 1.0, w.light.shadow_opacity),
 		"spray_hidden": [func(): SeaSpray.UNDER = false, func(): SeaSpray.UNDER = true], "sand_tiles": [func(): SandTiles.on = false, func(): SandTiles.on = true], "sea": [g.mounts.set_mount.bind("sea", false), g.mounts.set_mount.bind("sea", true)]}
 	if place: ask["corals"] = [_corals.bind(place.cell, false), _corals.bind(place.cell, true)]; ask["soft_corals"] = fx.call(place.soft, "visible", false, true)
@@ -316,6 +317,8 @@ func _put(m_: ShaderMaterial, sh: Shader) -> void:      # (handed over by name, 
 
 ## until no new program has been asked for in half a second
 func _built() -> void:
+	var ks: KeptShade = g.world_root.kept_shade; var most := Time.get_ticks_msec() + 15000
+	while KeptShade.ON and Time.get_ticks_msec() < most and (not ks.on or not ks._next().is_empty()): _aim(); await process_frame
 	var last := -1; var still := Time.get_ticks_msec(); var end := still + (15000 if not count else 0)
 	while Time.get_ticks_msec() < end and Time.get_ticks_msec() - still < 500:
 		var n: int = SlowNotes.KINDS.reduce(func(s, k): return s + RenderingServer.get_rendering_info(k), 0)

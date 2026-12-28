@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, speed thread): the sun's shadows of what stands still can be drawn once and kept (switched OFF)
+- What you will see: nothing yet. With AO_KEPT_SHADE=1 the shadows are practically the same (calm garden, mean difference 2 to 3 of 255); it is turned on after the Mac has timed it and Gary has seen both.
+- Why: the hour now stands still while she plays (Gary, 28 Dec), and rock and coral do not move, yet Godot draws up to 2.9 million triangles of shadow every frame (2.2 to 3.8 ms on the Mac in the garden).
+- `adapters/godot/kept_shade.gd`: four pictures round the eye along the beam, 10 to 160 m wide, each cut into tiles; a tile is drawn when it comes into view, at most 3 a frame, and stays. A stone that moves, comes or goes: only its own tiles. Another sun: Godot's map serves until all is drawn anew. Swaying fans and fish close to the eye are drawn each frame in a small one of their own.
+- `look/kept_shade.gdshaderinc`: read softly once a pixel in the sun screen's pass; every lit material asks `SUN_ATT(world position)` in light() in place of ATTENUATION. A shader without a light() of its own takes `look/plain_light.gdshaderinc` (the clownfish eggs do). With Godot's map off a rock's program is 20 % shorter, a coral's 22 %, the sand's 8 % (tools/m1_weight, SHADOW=0).
+- Tests: `tests/run_kept_shade.sh` (KS1 to KS9, three planted faults), `test_place_speed.gd` PS11 (nothing that throws is unknown to it) and PS12 (nothing the sun lights forgets to ask), both in the nightly run. Mac row: place_time.gd question "kept_shade".
+
 ## 0.6.0-dev (28 Dec 2026, garden picture thread): one sunlit group in each view of the calm garden
 - What you will see and why: the project's CHANGELOG.md. Only `sandboxes/calm_garden/profile.json` "sun" "places" changed (16 before, 16 after); each now says in "what" what it is there for. A group of corals leads its view when it lies within 14 m of her, its neighbour is in shade ("sunny" below 0) and no wide sunny circle covers the hill behind it.
 

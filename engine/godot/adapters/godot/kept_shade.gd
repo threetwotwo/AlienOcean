@@ -3,9 +3,9 @@
 ## the Mac in the calm garden, up to 2.9 million triangles.
 ## How: a world of its own (a scenario) holds the light copies of everything that throws and stands still. Along the beam lie four RINGS round the eye, 10 to 160 m wide, each a picture of 2048 x 2048 depths on a
 ## torus of TILES x TILES tiles. As she swims, the tiles that come into a ring are drawn, one small camera a tile, WORKERS a frame; the others stay. So a frame never pays for more than a few tiles.
-## What sways (fans, soft life) is a small picture of its own round the eye, drawn each frame. Fish, the girl, Atlas have MoverShade. look/kept_shade.gdshaderinc reads it, once a pixel (SunScreenEffect).
+## What sways (fans, soft life), and fish close to the eye (MoverShade.OWN_CAST), is a small picture of its own round the eye, drawn each frame. Fish, the girl, Atlas have MoverShade. look/kept_shade.gdshaderinc reads it, once a pixel (SunScreenEffect).
 ## The sun's direction is asked every frame: another one = everything drawn again. Until enough stands ready Godot's own shadow map serves (light.shadow_enabled), so nothing is ever without shade.
-##   WorldRoot owns one (.kept_shade); a place says "I may be kept" with KeptShade.take(root) once it is built. AO_KEPT_SHADE=0 = Godot's shadow map, as before.
+##   WorldRoot owns one (.kept_shade); a place says "I may be kept" with KeptShade.take(root) once it is built. OFF until it has been timed on the Mac: AO_KEPT_SHADE=1 turns it on, or KeptShade.ON at run time (tools/perf_runner/place_time.gd asks "kept_shade").
 class_name KeptShade
 extends Node3D
 
