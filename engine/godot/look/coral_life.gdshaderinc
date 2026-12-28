@@ -38,7 +38,9 @@ varying vec3 life_w;      // (one varying for the three: a shader may have 32)
 varying vec4 life_v;      // how light it is here, its lean of hue (red, blue), and the share of its contrast that is left
 // life_w.y = how pale its growing edge is here
 // life_w.z = how much of the root's shade is here
-varying vec3 life_p;      // the colony's own space, metres as drawn
+#ifndef CORAL_FAR
+varying vec3 life_p;      // the colony's own space, metres as drawn (for the relief alone)
+#endif
 
 float life_h(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 vec4 life_noise(vec3 x) {      // value noise 0..1 (yzw: its slope), its lattice askew so that no grid shows
@@ -96,6 +98,7 @@ float coral_life_tip(vec3 own) { const vec3 L = vec3(0.30, 0.59, 0.11); return l
 vec3 coral_life_rich() { vec3 h = life_mean.rgb / max(max(life_mean.r, max(life_mean.g, life_mean.b)), 1e-3); return h * mix(vec3(1.0), h, 0.27); }
 
 // the relief: px = metres in a pixel, m = colony to view (turn only)
+#ifndef CORAL_FAR
 // One small round bump beside the other, all of about one size, as on a film coral (value noise gave wrinkles and blotches there: blind judge, 26 Dec). x = height 0..1, yzw = its slope
 vec4 life_bumps(vec3 x) {
 	const mat3 T = mat3(vec3(0.00, 0.80, 0.60), vec3(-0.80, 0.36, -0.48), vec3(-0.60, -0.48, 0.64));
@@ -128,6 +131,7 @@ void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
 	nrm = normalize(nrm - life_relief * life_form.z * g);
 	alb *= 1.0 + life_uneven * life_form.z * ((a.x - 0.5) * w1 + 0.6 * (b.x - 0.5) * w2);
 }
+#endif
 
 // The coat of fuzz: polyps' arms and cilia a fraction of a mm long stand on every living coral. Looked at straight on you see between them to the dark, rich skin; along the outline you look through many of them,
 // so there the coral is pale and bright (film stills: a lobe's edge is 2 to 4 times as light as its middle, ours was 0.3 to 0.8; garden thread, 25 Dec 2026).
