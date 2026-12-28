@@ -82,7 +82,7 @@ func move(id: String, p: PackedVector3Array, r: PackedFloat32Array, vol: PackedF
 	var us := Time.get_ticks_usec(); t_ = t; var n := p.size(); var b: Dictionary = _bodies.get(id, {})
 	if b.is_empty() or b.p.size() != n: b = _new_body(p, r, vol, water_y); b.id = id; _bodies[id] = b; return
 	var was: PackedVector3Array = b.p; b.p = p.duplicate(); b.r = r; b.vol = vol; b.n += 1; if dt <= 0.0: return
-	var jumped := p[0].distance_to(was[0]) > 25.0 * dt + 0.5; var reach: float = REACH * (4.0 if b.size > 2.5 else 1.0); var far := _eye().distance_squared_to(p[0]) > reach * reach
+	var jumped := p[0].distance_to(was[0]) > 25.0 * dt + 0.5; var reach: float = REACH * (4.0 if b.size > 2.5 else 1.0) * _lens(); var far := _eye().distance_squared_to(p[0]) > reach * reach
 	for i in n:
 		var rr := r[i]; var wy: float = water_y.call(p[i].x, p[i].z); var s1 := p[i].y - wy; var was_wy: float = b.y[i]; var s0: float = was[i].y - was_wy; b.y[i] = wy; var v := (p[i] - was[i]) / dt; b.v[i] = v
 		if jumped or far: b.wet[i] = 1.0 if s1 < 0.0 else 0.0; _settle(b, i); continue      # (set there, or too far off to be seen: the water knows nothing of it)
@@ -277,10 +277,11 @@ func _follow() -> void:
 		if n == 0: continue
 		c /= n; var d := eye.distance_to(c) * (0.7 if id == was else 1.0); if d < best: best = d; at = c; _on = id
 	if _on != was and best < INF: var sc := 4.0 if float(_bodies[_on].size) > 2.5 else 1.0; if sc != pool.scale: pool.scale = sc; pool.fresh = true; for id in _bodies: for i in _bodies[id].fed.size(): _settle(_bodies[id], i)
-	if best < REACH * pool.scale: _last = t_
+	if best < REACH * pool.scale * _lens(): _last = t_
 	elif not _dimples.is_empty() and t_ - _last > 2.0: var p: Vector3 = _dimples[-1][0]; if Vector2(p.x - pool.middle[0].x, -p.z - pool.middle[0].y).length() > 1.4: at = p
 	if at != Vector3.INF: for l in 2: pool.middle[l] = Vector2(at.x, -at.z)
-	pool.middle[2] = Vector2(eye.x, -eye.z); var m: Array = pool.middle
+	var e2 := Vector2(eye.x, -eye.z); if pool.scale > 1.0 and at != Vector3.INF: var q2 := Vector2(at.x, -at.z); e2 = q2 + (e2 - q2).limit_length(0.22 * TouchPool.SIZE[2] * pool.scale)      # (a ship is looked at from farther off than the big square reaches: it lies toward her then)
+	pool.middle[2] = e2; var m: Array = pool.middle
 	RenderingServer.global_shader_parameter_set("sea_touch_at", Vector4(m[0].x, m[0].y, m[1].x, m[1].y)); RenderingServer.global_shader_parameter_set("sea_touch_at2", Vector4(m[2].x, m[2].y, pool.scale, 1.0))
 var _last := -INF
 
@@ -309,4 +310,6 @@ func her(o: Dictionary, dt: float, t: float, water_y: Callable) -> void:
 func ring(p: Vector3, hard: float) -> void: if _eye().distance_squared_to(p) < 36.0: touched(t_, 2.5); _dimples.append([p, 0.026, 0.0035 * hard])
 
 func touched(t: float, stay := STAY) -> void: until = maxf(until, t + stay)
+## a long lens brings what is far off near: how many times nearer than the game's own 70 degrees
+func _lens() -> float: var c := get_viewport().get_camera_3d() if is_inside_tree() else null; return maxf(0.70 / tan(deg_to_rad(c.fov) * 0.5), 1.0) if c != null else 1.0
 func _eye() -> Vector3: var c := get_viewport().get_camera_3d() if is_inside_tree() else null; return c.global_position if c != null else Vector3.ZERO

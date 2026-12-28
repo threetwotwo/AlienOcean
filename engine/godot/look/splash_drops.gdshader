@@ -25,7 +25,7 @@ void vertex() {
 		vec3 v = q.v * (off ? 0.80 + 0.25 * h2 : 0.40) + sp * (cos(rise) * d + vec3(0.0, sin(rise), 0.0));
 		float low = 0.10 + 1.35 * h5; vec3 p0 = q.at + (off ? vec3(d.x * cos(low), -sin(low), d.z * cos(low)) : d) * q.r;      // (what runs off a body leaves from its under side)
 		float r = q.drop * exp(1.0 * (h4 - 0.62) + 0.6 * (h5 - 0.5)), k = clot ? 0.9 : clamp(1.6 - 150.0 * r, 0.75, 1.6), many = 1.0;
-		if (clot) { r = clamp(q.r * (0.15 + 0.48 * h4 * h4), 0.012, 0.30 + 0.3 * max(q.r - 0.6, 0.0)) * (off ? 0.42 : q.kind > 2.5 && q.kind < 3.5 ? 0.45 : 1.0); many = r / DROP; if (r < 0.021) { clot = false; r *= 0.5; } }      // (too small for a cloud of drops: one big one, else it is a white pill)
+		if (clot) { r = clamp(q.r * (0.15 + 0.48 * h4 * h4) * (1.15 - 0.62 * h2), 0.012, 0.30 + 0.3 * max(q.r - 0.6, 0.0)) * (off ? 0.42 : q.kind > 2.5 && q.kind < 3.5 ? 0.45 : 1.0); many = r / DROP; if (r < 0.021) { clot = false; r *= 0.5; } }      // (the fastest water is the thinnest: what leads is strings, the lumps stay low)      // (too small for a cloud of drops: one big one, else it is a white pill)
 		vec3 air = wind * (clot ? 0.35 : 0.6), p = sp_fly(p0, v, k, t, air), w = sp_speed(v, k, t, air); float level = (off ? q.at.y - q.before : q.at.y) + touch_top(vec2(p.x, -p.z), 0.05).x;      // the water as it stands there now, dent and wave
 		if (CAMERA_POSITION_WORLD.y > level && p.y > level - (clot ? r : 0.02) ) {      // (a lens under the water sees the splash from below: its white and its air, not what flies over them)
 			vec3 vp = (VIEW_MATRIX * vec4(p, 1.0)).xyz, vv = (VIEW_MATRIX * vec4(w, 0.0)).xyz; float z = -vp.z, px = z / (abs(PROJECTION_MATRIX[1][1]) * 0.5 * VIEWPORT_SIZE.y);      // m a pixel covers there
@@ -67,7 +67,7 @@ void fragment() {
 			vec2 o = vec2(float(x), float(y)) + 0.15 + 0.7 * vec2(float((h >> 8u) & 255u), float((h >> 16u) & 255u)) / 255.0 - f; float rad = (0.17 + 0.50 * h9 * h9 * h9) * clamp(0.55 + 0.9 * dens, 0.0, 1.35) * mix(v_d.z, 1.0, clamp(dens, 0.0, 1.0) * 0.5); rad = min(rad, max(0.016 * v_c.w / v_b2.x, 0.6 * soft)) * step(h0, dens * 1.25 + 0.12);
 			float c = 1.0 - smoothstep(rad - soft, rad + soft, length(o)); c *= min(rad * rad / (soft * soft), 1.0); if (c > m) { m = c; lit = h0; } }
 		float body = max(m, smoothstep(0.55, 0.95, dens) * (1.0 - 0.8 * v_b2.y) * smoothstep(0.025, 0.070, v_b2.x)), a = v_a.a * over * body * mix(0.96, 0.85, torn); if (a < 0.004) discard;
-		float round_ = clamp(dot(q, v_d.xy) * 0.8 + 0.42 + (big - 0.5) * 0.9 + (fine - 0.5) * 0.7, 0.0, 1.0);      // its sunny and its shaded side, lump by lump
+		float round_ = clamp(dot(q, v_d.xy) * 0.60 + 0.54 + (big - 0.5) * 0.9 + (fine - 0.5) * 0.7, 0.0, 1.0);      // its sunny and its shaded side, lump by lump
 		round_ = mix(round_, 0.70, 0.7 * smoothstep(0.35, 0.85, torn)); ALBEDO = (v_a.rgb + v_c.rgb * round_) * mix(0.86 + 0.14 * lit + 0.10 * m, 0.55 + 0.35 * lit + 0.30 * m, v_b2.y); ALPHA = a;
 	}
 }

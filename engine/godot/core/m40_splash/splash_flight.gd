@@ -31,7 +31,7 @@ static func drop(q: Dictionary, j: int) -> Dictionary:
 	var v: Vector3 = q.v * (0.80 + 0.25 * h2 if off else 0.40) + sp * (cos(rise) * d + Vector3(0, sin(rise), 0))
 	var low := 0.10 + 1.35 * h5; var p: Vector3 = q.at + (Vector3(d.x * cos(low), -sin(low), d.z * cos(low)) if off else d) * float(q.r)      # (what runs off a body leaves from its under side)
 	var r: float = q.drop * exp((h4 - 0.62) + 0.6 * (h5 - 0.5)); var k := 0.9 if clot else clampf(1.6 - 150.0 * r, 0.75, 1.6)
-	if clot: r = clampf(q.r * (0.15 + 0.48 * h4 * h4), 0.012, 0.30 + 0.3 * maxf(q.r - 0.6, 0.0)) * (0.42 if off else 0.45 if q.kind == 3 else 1.0)
+	if clot: r = clampf(q.r * (0.15 + 0.48 * h4 * h4) * (1.15 - 0.62 * h2), 0.012, 0.30 + 0.3 * maxf(q.r - 0.6, 0.0)) * (0.42 if off else 0.45 if q.kind == 3 else 1.0)
 	return {"p": p, "v": v, "k": k, "r": r, "clot": clot, "air": wind * (BLOWN[1] if clot else BLOWN[0])}
 ## s until it is back at the height y (INF: it starts under it and never comes over). Without the air first, then two steps of Newton with it
 static func lands(d: Dictionary, y: float) -> float:
