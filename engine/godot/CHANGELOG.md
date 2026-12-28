@@ -1,5 +1,19 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, crustacean thread): an animal of glass, the clear cleaner shrimp
+- What you will see: nothing yet, it has no place in the game until Gary says yes. A shrimp one sees the reef through, with its gut, liver and milky muscle inside, wine-red spots, thin legs banded in rust and white; it stands high, sways, and reaches out with one claw at a time.
+- `creatures/shell/`: `"glass": true` in a record makes any shrimp see-through (README, GLASS): true bodies for its organs, a near and a far wall, clear limbs stored before and after the body so that the near ones always lie in front. First record: Urocaridella antonbruunii, kind `glass_shrimp` (`fish/glass_shrimp.gd`).
+- `fish/shell_hair.gdshader`: glass is drawn by what it mirrors, a rim with the water beside it and a wet line along the back. This surface is drawn after the underwater view, so it now dims and tints itself by the water in between; before, hairs and anemones kept their full colour from farther off. Seen beside the older pictures: the boxer crab, the porcelain crab and the cleaner shrimp look the same or fuller.
+- Body: store round r3 of assets/creatures/shell. Tests: tests/run_shells.sh, now six animals (.16 to .2 ms a tick in the cloud, feet within 1.4 mm of the ground).
+- Open: three blind judges gave it 57, the blue-lined snapper 69; its spots and organs were mended after that and not judged again. Not timed on the Mac, not tried on a moving fish.
+
+## 0.6.0-dev (28 Dec 2026, speed thread): the fish's skins are not handed over anew in every picture
+- What you will see: nothing new. Less work for the processor in every picture where there are fish; not timed on the Mac.
+- Cause: since 24 Dec `world_root.gd` named the picture of the rocks' shade (`god_rock_tex`) again in every frame, though it is always the same one. Whoever names a global picture has Godot make every material that reads it ready anew: 75 fish skins a picture in the calm garden. Now it is named when it changes.
+- The fullest picture hands over 42 of the 64 KB a Mac holds, it was 53.
+- `tools/perf_runner/handover_count`: counts 44 pictures (it stopped at 26 and missed the fullest, number 29; found by the canyon wall's thread), says how many sets of each size a picture had, and HC4 = at rest hardly anything is handed over.
+- `place_time.gd` 0.5.1: rows for the haze without Atlas's shafts and for the anemones that stand still.
+
 ## 0.6.0-dev (28 Dec 2026, crustacean thread): shrimps and crabs closer to the best fish, and two new kinds
 - What you will see: the harlequin shrimps, the cleaner shrimp and the boxer crab at the leaning trees get living eyes (dark, wet, one bright window), flesh one looks into, soft darker joints, whole fine hairs, veins and freckles that follow the shell. The boxer crab has a mouth. New and ready for a place to cast: banded coral shrimp (`banded_shrimp`), porcelain crab (`porcelain_crab`, its two fans sweep the water in turn).
 - `creatures/shell/` 0.3: three kinds of surface (dense and glazed by point, clear, soft), see its README. `fish/shell_hair.gdshader` 0.3.0: hairs, fans and an anemone's fingers are truly see-through; the underwater view repaints the screen from a copy without such things, so they are drawn after it. Before, they broke into dots.

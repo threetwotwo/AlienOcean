@@ -815,45 +815,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "e895a6040020c38aa28504af61060ba0",
-   "bytes": 553532,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "acffca6e5a6a7f9fe85e4e1fd5726045",
+   "bytes": 555133,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "69b8e6ba6792d8b5d7a2f308d547f475",
-   "bytes": 554922,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "161850918ee9139fe22d154f2a02cbf1",
+   "bytes": 559623,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "6c2c0a1e659c53e3f9be6419a0185f24",
-   "bytes": 551778,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "f5a518cba0a74a0cb16003ce9e034f0c",
+   "bytes": 555692,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "dd69dcb8ca1d90da1eddb0963475fe2f",
-   "bytes": 479105,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "2f2921ad38cd9323ee839c95fd3b5bdc",
+   "bytes": 479458,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "93a076f226740c7d92b8e62b986bf7e4",
-   "bytes": 477286,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "99b24cb60caf5a203d987f9c0e2d7e19",
+   "bytes": 479489,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "675943e35c8dd642a2187ff7cc6583aa",
-   "bytes": 478604,
-   "store": "project files plans/look_refs/girl_jets_803/",
-   "built_by": "LC1 render of the girl's body branch 159244dc (main 27 Dec + PR 803): she treads water with her new swimming (PR 795), slimmer suit and backpack (PR 793), all approved by Gary. Only the blocks at her differ from girl_live_740 (20 to 33 of 480), the water does not. Before/after in the store"
+   "md5": "b69a732d9285e9802ee2cfc1e346f5cd",
+   "bytes": 478510,
+   "store": "project files plans/look_refs/girl_hands_dec28/",
+   "built_by": "LC1 render of the girl's body branch 28 Dec (main 725ad272 and her eased legs), twice, the second with 5 empty pictures drawn first (AO_WL_DRAWS=5), within 1.9 of the first. Since girl_jets_803: her hands (PR 814 and 824, both approved by Gary 27 Dec), other bubbles round her (PR 844), and the edges start at a fixed turn of their smoothing (_same_turn)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -44431,6 +44431,27 @@
    "built_by": "creatures/shell/crab.py neopetrolisthes_maculatus"
   },
   {
+   "path": "engine/godot/assets/creatures/glass_shrimp/body.glb",
+   "md5": "edf9dbe94f2e6bbe948714c67a0e2cb1",
+   "bytes": 8379476,
+   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
+  },
+  {
+   "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD1.glb",
+   "md5": "a316409f69abf240d815b678715a8de2",
+   "bytes": 578304,
+   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
+  },
+  {
+   "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD2.glb",
+   "md5": "e8e487088d7adf4376958f969c067b96",
+   "bytes": 323928,
+   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
+  },
+  {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_near.glb",
    "md5": "0e28b7db679d65f23b16d52b4f12ec6f",
    "bytes": 12334828,
@@ -44723,6 +44744,76 @@
    "bytes": 6147,
    "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r2_dec28/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284.glb",
+   "md5": "5328bc1a62b9229a2dd99cfff8f10df8",
+   "bytes": 942748,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l1.glb",
+   "md5": "87264c356c59a345f9ede176a97f00db",
+   "bytes": 325808,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l2.glb",
+   "md5": "287b74b049c59206ff470c48dd8e5b0f",
+   "bytes": 115660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l3.glb",
+   "md5": "85c5483e7a184b87957463867bcac3c9",
+   "bytes": 31176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l4.glb",
+   "md5": "01cf6a12843da5bda32c54b2b729c87a",
+   "bytes": 18536,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284.glb",
+   "md5": "ea2ab2a0f9f20b9bcabe3e0dcdc5b9a0",
+   "bytes": 947512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l1.glb",
+   "md5": "1f844d148bd1a5618d094d8ef5702804",
+   "bytes": 328880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l2.glb",
+   "md5": "ca408c0b518561bf123f00ff9068be2f",
+   "bytes": 117676,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l3.glb",
+   "md5": "ee73c4ff8ab0d13f9820995e0e51f897",
+   "bytes": 32208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l4.glb",
+   "md5": "13a75451a387ae5a71c04f65f8969f85",
+   "bytes": 14396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
   }
  ]
 }

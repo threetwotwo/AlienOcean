@@ -99,7 +99,8 @@
 ##                   clock (cycles + phase) never runs backwards and never faster than BRAIN_MAX_HZ; the stroke and kick
 ##                   phases never run backwards nor faster than BR_PHASE_MAX; the skeleton's sternum, shoulders and
 ##                   head facing pass J11 too. Cases with "breath": the sternum's breathing offset (mm) in the "rest" and
-##                   "exert" windows lies inside BR_REST_MM / BR_EXERT_MM and exertion breathes >= BR_EXERT_GAIN deeper;
+##                   "exert" windows lies inside BR_REST_MM / BR_EXERT_MM and exertion breathes >= BR_EXERT_GAIN deeper ("exert_jets":
+##                   the same depth, on a body whose jets push it, while they do);
 ##                   in "lock" windows the stroke stays within BR_LOCK_ERR turns of its beat on the breath and the kick of
 ##                   its beat on the stroke;
 ##                   in "land_lock" windows the breath runs within BR_LAND_RATIO of a whole fraction of the step cadence;
@@ -912,11 +913,13 @@ func _define_cases() -> void:
 	# (her jets, 27 Dec 2026: the jets on her backpack push her and her legs rest) B20, B70 and B101 judge the sprint KICK, which a body without jets still swims by: they run with the
 	# jets off (opts "jets"). B120 is the same water with them on: strokes, jets in a turn, strokes, the button half down, let go, jets from a hover, strokes; every tick rule
 	# (J1..J14, J94, J164) judges it, tests/test_girl_jets.gd judges how she goes
+	# (28 Dec 2026) her breath after effort is judged once she has let go, as in B61: a body without jets still kicks at 10..13 s, and under the kick's wave the breath bends the trunk little on purpose (J71,
+	# body_rig BR_EXT_WAVE). A body behind its jets rests its legs, so there it must show too (exert_jets)
 	_case("B120 her jets: strokes, jets in a turn, strokes, half, let go, from a hover", "pool", {"start": Vector3(0, -8, 60), "mode": Motor.Mode.SWIM}, 40.0,
 		func(tt):
 			var k = _pk(Vector2(0, 1) if (tt >= 1.0 and tt < 24.0) or tt >= 30.0 else Vector2.ZERO, clampf(tt - 8.0, 0.0, 2.5) * 0.9, 0.35 * sin(maxf(0.0, tt - 11.0) * 0.8) if tt < 24.0 else 0.0)
 			k.thrust = 1.0 if (tt >= 6.0 and tt < 13.0) or (tt >= 30.0 and tt < 34.0) else (0.5 if tt >= 18.0 and tt < 23.0 else 0.0)
-			return k, {"breath": {"exert": [10.0, 13.0]}, "wave": [{"name": "jets", "kind": "report", "t": [8.0, 13.0]}, {"name": "strokes", "kind": "stroke", "t": [35.5, 40.0]}]})
+			return k, {"breath": {"exert": [24.0, 28.0], "exert_jets": [10.0, 13.0]}, "wave": [{"name": "jets", "kind": "report", "t": [8.0, 13.0]}, {"name": "strokes", "kind": "stroke", "t": [35.5, 40.0]}]})
 	_hd_cases()     # (head upgrade)
 	_rf_cases()     # (reflex)
 	for m in monkey_runs:
@@ -3830,6 +3833,7 @@ func _check_breath(p: Dictionary, dt: float) -> void:
 			var fl := rad_to_deg(s3.basis.y.normalized().angle_to(s1.basis.y.normalized()))
 			br.flex_lo = minf(float(br.get("flex_lo", INF)), fl); br.flex_hi = maxf(float(br.get("flex_hi", -INF)), fl)
 	if _in_win(spec.get("exert")): br.exert = maxf(br.exert, mm)
+	if _in_win(spec.get("exert_jets")) and body.motor.swimmer.jets: br.exert_jets = maxf(float(br.get("exert_jets", 0.0)), mm)
 	for w in spec.get("lock", []):
 		if _in_win(w):
 			br.lock_arm = maxf(br.lock_arm, absf(rig.breath_lock.arm.err))
@@ -3879,6 +3883,9 @@ func _breath_end() -> String:
 		txt += ", sternum exertion %.1f mm" % br.exert
 		if br.exert < BR_EXERT_MM.x or br.exert > BR_EXERT_MM.y: _fail("J13 depth", "breath after effort moves the sternum %.1f mm (%.1f..%.1f)" % [br.exert, BR_EXERT_MM.x, BR_EXERT_MM.y])
 		if spec.has("rest") and br.exert < br.rest * BR_EXERT_GAIN: _fail("J13 depth", "effort breath %.1f mm not %.1fx the resting %.1f" % [br.exert, BR_EXERT_GAIN, br.rest])
+	if br.has("exert_jets"):
+		txt += ", behind the jets %.1f mm" % br.exert_jets
+		if br.exert_jets < BR_EXERT_MM.x or br.exert_jets > BR_EXERT_MM.y: _fail("J13 depth", "breath behind the jets moves the sternum %.1f mm (%.1f..%.1f)" % [br.exert_jets, BR_EXERT_MM.x, BR_EXERT_MM.y])
 	if spec.has("lock"):
 		txt += ", lock err arm %.3f kick %.3f turns" % [br.lock_arm, br.lock_kick]
 		if br.lock_arm > BR_LOCK_ERR or br.lock_kick > BR_LOCK_ERR: _fail("J13 lock", "stroke %.3f turns off the breath / kick %.3f off the stroke (max %.2f)" % [br.lock_arm, br.lock_kick, BR_LOCK_ERR])
