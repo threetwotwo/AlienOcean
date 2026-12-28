@@ -4,11 +4,18 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her collar stands on her back, and three faults of her suit are gone (28 Dec, girl's look thread)
+- What you will see: no dark gap under the collar from behind, the cloth of her back rises to it in one slope. No crooked dark line beside the blue badge on her arm. No white glowing dot on her suit or skin any more.
+- WHY the dot: where cloth looked straight at the camera, a number in her light came out at 1.0000001 instead of 1, the bright edge there was no number any more, and the picture's glow made a white ball of it (`look/girl_light.gdshader`, v_nv).
+- WHY the line: the sheet with her suit's paint was empty a few dots beyond each piece, and its smaller copies mixed that in (`suit_fine/make.py`).
+- The collar: `suit_fine/shoulder.py` sits(); her hair lies on the new slope (`girl_model.gd` _solids). A corner of one boot without a normal has one now.
+
 ## The big cliff has a den, and fallen stones lie in piles (28 Dec, rock thread; Gary, 18:02: "verticality and caves and cave like spaces are integral to the game")
 - What you will see: on the way to the Canyons the big cliff's square niche is now a small dark den on the sand, a tall crack on the left and a sagging bed over a low slot on the right (Gary, 19:20: "For any opening avoid making it too perfect/ mirrored. Openings need character:personality"); one sees it from the first tall rock on. The cliff's outline is as it was. At the foot of four big rocks the loose stones are calm worn blocks, the largest first, smaller ones piled on and between them; the crumbs are still there.
 - WHY: two blind judges called the loose stones "too few, tiny and thin" and the big rocks "melted clay". Measured beside two scanned cliffs (Poly Haven, CC0, the scans are not in the repository): real faces are calm and 3 to 11 % of them is thin crack, ours had 1 %.
 - HOW, `tools/rock_cast/`: `wear_den.py` (a broken hole worn into a den), `crack.py` (thin cracks, uneven, each stops at a bed or fades), `fall_grow.py` (a fallen block: a few broken faces, worn edges), `rubble_pile.py` (each stone comes down where it finds the lowest place), `room_grow.py` (feet, roofs, shafts, stalagmites), `split_grow.py` (one crag broken in two). The last two are tools only, nothing of them is in the game yet.
 - `v8_head_isle_p6` stands in for `v8_head_isle_p2` at this one cliff; p2 stays at the other places. New stores: `rocks_den_r2` (the cliff), `rocks_den_r1` (the stones).
+
 
 ## The coral trees stand on a bed of layered rock (28 Dec, coral trees thread; Gary: "Can the ground beneath the corral trees be more layered, since corral only grows on rocks", "grandmother sits on the largest rock. Unify its roots to the rock bed"; in the game on his yes, 28 Dec 19:46 Bangkok)
 - What you will see: long quiet beds of brown rock where the trees stood on bare sand. The Grandmother sits on the largest; her roots run over the steps and down the edges into the stone. The sand lies lower, a path of it leads to her door. Faint olive moss in the worn joints. Her skin has a touch more texture: soft swellings and finer ribs, no bark.
@@ -24,6 +31,7 @@ day the milestone was reached.
 - HOW: `tools/rock_cast/sand_bank.py` 0.9.0 (a lee and a scoured side, `"lee"`; a hand of rock stays under each coral's foot), `"veil": 0` on the stones of `sandboxes/calm_garden/scene.json`, `"stones": {"sand", "sand_shade"}` in its profile. `tools/blockout/through.py` (new) finds a coral that stands through another one's plate.
 - Checked: the step you see from her start went from 24 cm to 14; 2,130 corals, none on sand. Eight blind judges, 24 comparisons: the new ground wins all; "one ground" 5.3 of 10 against 3.0 (my bar of 7 is not reached).
 - Still open: the slabs' own straight edges show where no sand lies (rock thread). Not timed on the Mac.
+
 
 ## Her shoulders and upper arms hold their shape; softer light on her hair (28 Dec, girl's look thread; Gary: "Make her do some poses with arms flailing about , elbows bent to see what needs fixing", "the shoulder bicep area seems off"; his cards: "Yes, but without the ring", "Yes, put it in")
 - What you will see: a raised, turned or bent arm keeps a round, padded shoulder; nothing is wrung thin or caves in. Her sleeves are widest at the upper arm and a little slimmer towards the wrist. The knitted panel stays under each arm only, and its ribs run calm when she reaches. Her straps lie beside the collar, no longer through it. The two loose belt ends on her pack lie on her jacket. Her hair is the same chunky locks in a softer, a little deeper light.

@@ -66,7 +66,7 @@ def _strips(fine=2600 * S / 4096, pad=10, cell=8):      # the old place keeps it
             if a_ != "idx": M[a_] = np.concatenate([M[a_], PANEL[-1][a_] if a_ in PANEL[-1] else M[a_][v]])
         I = np.concatenate([I, base + PANEL[-1]["new"]]); tri_piece = np.r_[tri_piece, piece0[q["tri"]]]
     _f, _b = _raster(M["TEXCOORD_0"].astype(float), I, S); ok = _f >= 0
-def _own_place(fine=2800 * S / 4096, pad=5, cell=8):      # some crumbs of cloth lay on the sheet under another part's paint and wore it as a speck: each of them gets a free place of its own there, and is painted like the cloth it is
+def _own_place(fine=2800 * S / 4096, pad=10, cell=8):      # some crumbs of cloth lay on the sheet under another part's paint and wore it as a speck: each of them gets a free place of its own there, and is painted like the cloth it is
     global I, _f, _b, ok, p, n, tn, g, pid, CRUMBS
     P, uv = M["POSITION"].astype(float), M["TEXCOORD_0"].astype(float); c = np.clip(np.round(uv[I].mean(1) * S - .5).astype(int), 0, S - 1); own = _f[c[:, 1], c[:, 0]]; mid = P[I].mean(1); far = np.nonzero((own < 0) | ((own != np.arange(len(I))) & (np.linalg.norm(mid[np.maximum(own, 0)] - mid, axis=1) > .003)))[0]; far = np.setdiff1d(far, np.concatenate([q["tri"] for q in PANEL])); far = far[far < tris0]
     A, B, C = (P[I[:, k]] for k in range(3)); N = np.cross(B - A, C - A); N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]; E = np.stack([B - A, C - B, A - C], 1); T = E[np.arange(len(I)), np.linalg.norm(E, axis=2).argmax(1)]; T /= np.maximum(np.linalg.norm(T, axis=1), 1e-12)[:, None]; W = np.cross(N, T)
