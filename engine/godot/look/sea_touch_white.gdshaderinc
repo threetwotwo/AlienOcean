@@ -5,7 +5,7 @@ void touch_foam(inout SeaFoam f, vec2 x, float fp) {
 	vec4 w = touch_white(x); if (w.x < 0.004) return;
 	vec2 p = x - 0.4 * w.zw; float sz = max(sea_touch_at2.z, 1.0), size = 0.115 * pow(sz, 1.6);      // (the pattern rides with the water that carries it)
 	float c = clamp(w.x * (0.80 + 0.45 * (sf_vn(p / (0.42 * sz), 3u) - 0.5) * (1.0 - smoothstep(0.4, 1.6, fp / (0.42 * sz)))), 0.0, 1.2); c *= mix(1.0, smoothstep(0.10, 0.60, c), clamp(1.6 * w.y, 0.0, 1.0)); float gather = 0.75 * smoothstep(0.7, 0.15, w.x);      // thick here, thin there; the older the more it has drawn together. (New foam has a ragged edge and no net round it: a net takes time)
-	vec2 lc = foam_lace(p, c, fp, size, 1.25, gather);
+	vec2 lc = foam_lace(p, c, fp, size, 1.25, gather, vec2(1.0));
 	float cover = clamp(lc.x * smoothstep(0.004, 0.05, w.x), 0.0, 1.0), young = clamp(w.y * 0.6 + 0.5 * smoothstep(0.5, 1.1, c), 0.0, 1.0), near1 = 1.0 - smoothstep(0.0012, 0.0040, fp / sqrt(sz));
 	if (near1 > 0.0) { float b = sf_hole((p + 0.004 * vec2(sf_vs(p / 0.012, 11u), sf_vs(p / 0.012 + 9.0, 11u))) / 0.0085, 0.45, 0.95); cover *= mix(1.0, mix(0.45, 1.0, smoothstep(0.62 - 0.75 * c, 1.0 - 0.55 * c, b)), near1); }      // from close by its single bubbles, a centimetre and less: else it is flat paint
 	cover *= 0.80 + 0.26 * lc.y;      // it is a skin of bubbles, not paint: thin places let the water through

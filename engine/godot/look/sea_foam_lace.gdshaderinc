@@ -33,7 +33,7 @@ float sl_puff(vec2 p, uint seed) {
 	}
 	return m;
 }
-vec2 foam_lace(vec2 x, float c, float fp, float size, float along, float gather) {
+vec2 foam_lace(vec2 x, float c, float fp, float size, float along, float gather, vec2 rim) {
 	x /= size; fp /= size;
 	vec2 b = vec2(sf_vs(x / vec2(19.0, 11.0) + 3.1, 51u), sf_vs(x / vec2(19.0, 11.0) + 17.7, 52u)), s = vec2(sf_vs(x / 2.9 + 5.3, 53u), sf_vs(x / 2.9 + 23.9, 54u)), t = vec2(sf_vs(x / 0.62 + 1.9, 55u), sf_vs(x / 0.62 + 9.4, 56u)), u = vec2(sf_vs(x / 0.21 + 4.4, 65u), sf_vs(x / 0.21 + 8.3, 66u)) * (1.0 - smoothstep(0.08, 0.3, fp));
 	vec2 q = x + vec2(3.0, 2.6) * b + 0.36 * s + 0.085 * t + 0.03 * u;      // (bent, never folded: bent further than its own size a pattern runs in long smooth loops, and foam looked like something poured)
@@ -43,12 +43,13 @@ vec2 foam_lace(vec2 x, float c, float fp, float size, float along, float gather)
 	float h = clamp(c * mix(mix(0.42 + 0.62 * grain, 0.16 + 1.05 * chain * (0.30 + 1.15 * grain), gather), 1.20, full), 0.0, 1.25);
 	// 0.3.0 what has just fallen over is a heap of drops and froth, lump on lump down to a hand's width, with dark water in its pits; and every edge of the foam, thick or thin, is frayed by the same lumps
 	// (0.2.0 drew it as rolls: long smooth curves, like cream, and they stretched like jelly as the wave went under them. Gary: "the foam/crests seem to be wobbly/jiggly")
-	float roll = 0.5, up = 0.5;
+	float apron = 1.0 - smoothstep(0.45, 0.95, rim.x) * smoothstep(0.66, 1.12, c);      // (toward its edge a heap runs out: thinner, greyer, more and more pits, then crumbs. Without it a whitecap was cut out of paper)
+	float roll = 0.5, up = 0.5, pit = 0.5;
 	if (h > 0.02) {
 		vec2 o = x + 0.05 * t + 0.012 * u; float k1 = 1.0 - smoothstep(0.30, 0.9, fp), k2 = 1.0 - smoothstep(0.11, 0.32, fp), k3 = 1.0 - smoothstep(0.04, 0.12, fp), k4 = 1.0 - smoothstep(0.015, 0.045, fp);
 		float p1 = k1 > 0.0 ? mix(0.55, sl_puff(o / vec2(1.7, 1.0), 68u), k1) : 0.55, p2 = k2 > 0.0 ? mix(0.55, sl_puff(o / vec2(0.62, 0.36) + 0.3 * t, 69u), k2) : 0.55, p3 = k3 > 0.0 ? mix(0.55, sl_puff(o / vec2(0.21, 0.135) + 0.3 * u, 70u), k3) : 0.55, p4 = k4 > 0.0 ? mix(0.55, sl_puff(o / vec2(0.075, 0.052), 73u), k4) : 0.55;
-		up = 0.26 * p1 + 0.30 * p2 + 0.26 * p3 + 0.18 * p4; float lie = up + 0.50 * (0.5 * sf_vn(q / vec2(3.8, 2.4), 85u) + 0.5 * sf_vn(q / vec2(4.6, 0.8), 86u) - 0.5); roll = 1.22 * smoothstep(0.18, 0.98, lie);
-		h = clamp(h + 1.4 * (up - 0.60) * smoothstep(0.10, 0.55, h) * (1.0 - 0.4 * full), 0.0, 1.25);
+		up = 0.26 * p1 + 0.30 * p2 + 0.26 * p3 + 0.18 * p4; float lie = 0.58 + 1.5 * (up - 0.58) + 0.50 * (0.5 * sf_vn(q / vec2(3.8, 2.4), 85u) + 0.5 * sf_vn(q / vec2(4.6, 0.8), 86u) - 0.5); roll = 1.22 * smoothstep(0.18, 0.98, lie); pit = mix(up, lie, 0.6);
+		h = clamp(h + 1.4 * (up - 0.60) * smoothstep(0.10, 0.55, h) * (1.0 - 0.4 * full) - mix(0.35, 0.9, rim.y) * apron * (0.85 - up) * smoothstep(0.30, 0.7, h), 0.0, 1.25);
 	}
 	// the lines round the smaller cells, beaded: a thread is a row of clots, not a drawn stroke
 	vec2 p = q + 0.13 * t + 0.035 * u; float bead = 0.10 + 1.8 * mix(0.5, sf_vn(p / 0.24, 60u), 1.0 - smoothstep(0.1, 0.4, fp)), clot = 0.25 + 1.5 * mix(0.5, sf_vn(p / 0.075, 61u), 1.0 - smoothstep(0.04, 0.13, fp));
@@ -64,7 +65,7 @@ vec2 foam_lace(vec2 x, float c, float fp, float size, float along, float gather)
 		froth = mix(fine, froth, smoothstep(0.045, 0.12, fp));      // (cells of two pixels are pepper: before that their mean)
 	}
 	float cover = (1.0 - (1.0 - l1 * smoothstep(0.01, 0.10, h)) * (1.0 - froth)) * step(0.004, c);
-	cover *= mix(1.0, smoothstep(-0.05, 0.16, up - 0.42 + 0.34 * h), smoothstep(0.30, 0.7, h));      // (the pits: the thinner it lies the more of them)
-	return vec2(clamp(cover * mix(0.60, 1.0, smoothstep(0.05, 0.5, h)), 0.0, 1.0), mix(clamp(0.20 + 0.55 * h + (0.50 * (mix(0.5, sf_vn(p / 0.42, 83u), 1.0 - smoothstep(0.12, 0.4, fp)) - 0.5) + 0.40 * (mix(0.5, sf_vn(p / 0.13, 84u), 1.0 - smoothstep(0.04, 0.13, fp)) - 0.5)) * smoothstep(0.1, 0.4, h), 0.0, 0.95), roll, smoothstep(0.35, 0.8, h)));
+	cover *= mix(1.0, smoothstep(-0.05, 0.20, pit - 0.42 + 0.34 * h - mix(0.40, 0.62, rim.y) * apron), smoothstep(0.30, 0.7, h));      // (the pits: the thinner it lies the more of them)
+	return vec2(clamp(cover * mix(0.60, 1.0, smoothstep(0.05, 0.5, h)), 0.0, 1.0), mix(clamp(0.20 + 0.55 * h + (0.50 * (mix(0.5, sf_vn(p / 0.42, 83u), 1.0 - smoothstep(0.12, 0.4, fp)) - 0.5) + 0.40 * (mix(0.5, sf_vn(p / 0.13, 84u), 1.0 - smoothstep(0.04, 0.13, fp)) - 0.5)) * smoothstep(0.1, 0.4, h), 0.0, 0.95), roll * (1.0 - 0.60 * apron), smoothstep(0.35, 0.8, h)));
 }
 #endif

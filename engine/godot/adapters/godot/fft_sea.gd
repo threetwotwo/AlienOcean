@@ -50,7 +50,8 @@ var foam := {}                   # SeaSpectrum.foam_consts() of the current para
 var foam_eye := Vector2.ZERO     # island xy of the eye (set each frame from the camera)
 var _fa: RID; var _fb: RID; var _foam_ubo: RID; var _set_foam: RID
 var _foam_c := Vector2(INF, INF); var _foam_acc := Vector2.ZERO; var _foam_run := Vector2.ZERO      # how far the wind has carried the foam, m: all that is drawn on it rides with it (look/sea_foam_shade), on this one clock
-const FOAM_RUN := 16384.0      # (then it starts anew, or the numbers grow too coarse for a bubble)
+var _foam_n := Vector2i.ZERO      # the same in whole texels of the map: run = n texels + acc to the last digit, or what is counted in one and read in the other jumps to the texel beside it for a picture (spray veils that flashed)
+const FOAM_LAP := 40960      # texels, 16 km (then it starts anew, or the numbers grow too coarse for a bubble)
 var _last_t := -1.0
 var _hb := [PackedByteArray(), PackedByteArray()]   # RGBA16F texels, row major (written on the render thread)
 ## true: the heights are fetched on the spot, at the price of a stall. For pictures that must come out the same every time (tools/waterline_shots.gd with AO_LC): fetched without a stall they
@@ -241,8 +242,8 @@ func _foam_prep(t: float) -> void:
 	_last_t = t
 	var tx := FOAM_SIZE / FOAM_N
 	var drift: Vector2 = foam.get("drift", Vector2.ZERO)
-	_foam_acc = Vector2(fposmod(_foam_acc.x + drift.x * dt, tx), fposmod(_foam_acc.y + drift.y * dt, tx))
-	_foam_run = Vector2(fposmod(_foam_run.x + drift.x * dt, FOAM_RUN), fposmod(_foam_run.y + drift.y * dt, FOAM_RUN))
+	var ax := _foam_acc + drift * dt; var nx := Vector2i((ax / tx).floor()); _foam_acc = ax - Vector2(nx) * tx
+	_foam_n = Vector2i(posmod(_foam_n.x + nx.x, FOAM_LAP), posmod(_foam_n.y + nx.y, FOAM_LAP)); _foam_run = Vector2(_foam_n) * tx + _foam_acc
 	var c := ((foam_eye - _foam_acc) / tx).round() * tx + _foam_acc
 	var pc := _foam_c if _foam_c.x != INF else c
 	_foam_c = c
