@@ -5,6 +5,7 @@
 ## GAZE: ahead with her; now and then a look at her, or at the nearest find. While she swims he turns to a thing only as far as he can and still swims straight.
 ## STUDY: she lingers near a find: he goes there, blades up, arms out, looks close (GO, OPEN, WORK), turns to her with what he learnt (SHOW), tucks in (CLOSE). When she leaves he drops it at once.
 extends RefCounted
+const Ears := preload("res://core/m39_companion/atlas_ears.gd")
 
 enum {WITH, GO, OPEN, WORK, SHOW, CLOSE}
 const NEAR := 0.62              # m from a find to his middle while he looks close: his hand ends a good 0.2 m before it
@@ -40,6 +41,7 @@ var perch := "away"           # away, down, sits, up: on a ship's lid (atlas_per
 var gripped := false            # the dock's arms are on him (atlas_perch.gd): his wings may fold
 var dish := {}                  # the ship's place for him from the last 0.7 m of his way down (atlas_perch.gd: at, free)
 var tuck := 0.0; var laid := 0.0      # 0 wings free, 1 tucked in along his flanks: by time, and eased
+var ears := Ears.new(); var now := Vector3.ZERO      # his ears at work in the water; the current where he is (m/s): atlas.gd tells it
 var spin := 0.0                 # rad/s of his props
 var along := Vector3.FORWARD    # the way he looks when he looks at nothing
 var back_t := 0.0; var fore_t := 9.0      # s the ship has gone backwards; s since it last did
@@ -137,6 +139,7 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 		var flat := Vector2(full.x, full.z).length(); f.look_at = f.pos + Vector3(-sin(c) * flat, clampf(full.y, -(0.7 if perch != "sits" else 1.7) * flat, 0.7 * flat), -cos(c) * flat)
 	else: f.look_at = at
 	var l: Vector3 = (f.basis() as Basis).inverse() * (full if at != null else way); var e := Vector2.ZERO
+	if at == null and l.length() > 0.05: l = l.normalized() + Vector3(0.075 * Ears.wander(ears.t * 0.8, 31.0), 0.035 * Ears.wander(ears.t * 0.6, 32.0), 0)      # with nothing to look at his eye still wanders a little
 	if l.length() > 0.05: e = Vector2(clampf(atan2(-l.x, -l.z), -0.20, 0.20), clampf(asin(clampf(l.normalized().y, -1.0, 1.0)), -0.16, 0.16))
 	eye = Vector2(_soft(eye.x, e.x, 0.07, dt), _soft(eye.y, e.y, 0.07, dt))
 
@@ -164,7 +167,7 @@ func _face(dt: float) -> void:
 	blink -= dt * (1.0 + 6.0 * smoothstep(1.0, 3.0, (eye - _eye0).length() / maxf(dt, 1e-6))); _eye0 = eye
 	if blink < -BLINK: blink = 3.2 + 2.6 * absf(sin(_n)); _n += 1.7
 	if pass_t < PASS_S: blink = maxf(blink, 0.5)      # no blink of his own among the winks
-	lids = lid.lerp(SHUT, sin(PI * clampf(-blink / BLINK, 0.0, 1.0)))
+	lids = (lid + Vector2(1.6 * Ears.wander(ears.t * 0.9, 33.0), 1.0 * Ears.wander(ears.t * 0.7, 34.0))).lerp(SHUT, sin(PI * clampf(-blink / BLINK, 0.0, 1.0)))
 	for w: float in WINKS: lids = lids.lerp(SHUT, sin(PI * clampf((pass_t - w) / WINK_S, 0.0, 1.0)))
 	for i in 2: bend[i] = _soft(bend[i], (-30.0 if feels == "happy" else 6.0) * smoothstep(14.0, 44.0, blade[i].x), 0.10, dt) if blade[i].x > 14.0 else _soft(bend[i], 0.0, 0.05, dt)      # tips only turn in once the wing is up, clear of his cheeks
 
@@ -174,11 +177,11 @@ func _blades(dt: float, f, v: float) -> void:
 	elif state == SHOW: goal = SMILE
 	elif gaze == "find" and v < 1.4: goal = CURIOUS
 	tuck = clampf(tuck + (dt if gripped else -dt) / TUCK_S, 0.0, 1.0); laid = smoothstep(0.0, 1.0, tuck)
-	var m := ceili(dt * 120.0 - 1e-6); var h := dt / maxi(m, 1); var own: Vector3 = (f.basis() as Basis).inverse() * f.vel
+	var m := ceili(dt * 120.0 - 1e-6); var h := dt / maxi(m, 1)
+	var free := 1.0 if perch == "away" else 0.30; ears.step(dt, f, now, free, laid)
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0
 		# the water has its say: sinking lifts them, swimming ahead lays them back, a turn swings the outer one
-		var g := goal + (1.0 - laid) * Vector2(clampf(-own.y * 14.0, -6.0, 16.0), clampf(-own.z * 7.0, -4.0, 14.0) * (1.0 - smoothstep(0.9, 2.6, v)) + clampf(f.yaw_v * s * 5.0, -7.0, 7.0))
-		g += Vector2(1.6 * sin(f.bob * 1.15 - 0.6 - 0.3 * s), 1.2 * sin(f.bob * 0.83 + s)) * (1.0 - laid)
+		var g: Vector2 = goal + ears.lean[i] + Vector2(0.0, clampf(f.yaw_v * s * 5.0, -7.0, 7.0) * (1.0 - laid))
 		for j in m: blade_v[i] += ((g - blade[i]) * 38.0 - blade_v[i] * 9.5) * h; blade[i] += blade_v[i] * h      # a soft spring: they come a little late and swing once
-		blade[i] = Vector2(clampf(blade[i].x, -3.0, 72.0), clampf(blade[i].y, -12.0, 70.0))
+		blade[i] = Vector2(clampf(blade[i].x, -3.0, 72.0), clampf(blade[i].y, -12.0, 70.0)); ears.trail(dt, i, blade[i], free * (1.0 - laid))

@@ -70,7 +70,7 @@ func pass_on(p: Vector3) -> void: mind.pass_on(p)
 func start(her: Dictionary) -> void: flight.place(flight.seat(her, 1.0), her.yaw); now_ = Transform3D(flight.basis(), flight.pos); was = now_
 
 func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = [], pad := {}) -> void:
-	mind.step(dt, flight, her, finds, world)
+	mind.now = now; mind.step(dt, flight, her, finds, world)
 	if not pad.is_empty() and is_instance_valid(ship): pad.lean = ship.pad_drawn().basis.orthonormalized()
 	if seat_.step(dt, flight, mind, pad, world, water_top):
 		flight.lost = false
@@ -100,7 +100,8 @@ func feed(dt: float, aboard: bool) -> Dictionary: return feed_.step(dt, eye_draw
 
 ## the numbers of the mind on one body
 func pose(r: Rig) -> void:
-	r.blade("l", mind.blade[0].x, mind.blade[0].y, mind.bend[0], mind.laid); r.blade("r", mind.blade[1].x, mind.blade[1].y, mind.bend[1], mind.laid); r.lids(mind.lids.x, mind.lids.y)
+	for i in 2: var e: Vector3 = mind.ears.live[i]; r.blade("l" if i == 0 else "r", maxf(mind.blade[i].x + e.x, -1.5), mind.blade[i].y + e.y, maxf(mind.bend[i] + e.z, -34.0 if mind.blade[i].x > 14.0 else -2.0), mind.laid * (1.0 - mind.ears.breath))      # (the tips only turn in once the wing is up, clear of his cheeks)
+	r.lids(mind.lids.x, mind.lids.y)
 	var l := {}; var h := {}
 	for k: String in Rig.READY:
 		l[k] = lerpf(Rig.READY[k], Rig.REACH_OUT[k], mind.work); h[k] = lerpf(Rig.READY[k], Rig.HOLD_UP[k], maxf(mind.show_, mind.work * 0.6))

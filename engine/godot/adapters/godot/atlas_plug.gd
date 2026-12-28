@@ -41,7 +41,11 @@ func _tick(dt: float, services) -> void:
 	var her := _her(dt); ticks += 1; var pad := _pad()
 	if ticks % LOOKS == 1: _look_round(her)
 	var p: Vector3 = atlas.flight.pos
-	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), Vector3.ZERO, finds, pad)
+	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), _current(p, services), finds, pad)
+
+## The water moves him as it moves her
+func _current(p: Vector3, services) -> Vector3:
+	var w = services.water; return w.current(p, _game.clock.t) if w != null and w.has_method("current") and w.level > -999.0 else Vector3.ZERO
 
 ## the lid he may come down on: of the ship she sits in, and of the one he is still on when she has left it
 func _pad() -> Dictionary:
