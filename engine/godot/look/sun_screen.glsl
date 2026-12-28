@@ -10,6 +10,9 @@ layout(set = 0, binding = 2) uniform sampler2D water_sun_map;      // SunMap's p
 layout(set = 0, binding = 3) uniform sampler2D water_shade_tex;    // MoverShade's: r = the caster's depth along the beam, g = cover (nearest)
 layout(rgba16f, set = 0, binding = 4) uniform restrict writeonly image2D dst;
 layout(set = 0, binding = 6) uniform sampler2D water_caus_deep;    // the deep light net (repeat, linear)
+layout(set = 0, binding = 7) uniform highp sampler2DArray kept_tex;      // KeptShade's rings (repeat, nearest)
+layout(set = 0, binding = 8) uniform sampler2D normal_tex;         // the pre-pass's normals, view space
+layout(r8, set = 0, binding = 9) uniform restrict writeonly image2D dst_kept;
 layout(set = 0, binding = 5, std140) uniform P_ {
 	mat4 inv_proj;     // view from clip
 	mat4 inv_view;     // world from view
@@ -21,6 +24,7 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 	vec4 shade_o; vec4 shade_t; vec4 shade_a;
 	vec4 net;          // x = water_net_hue: how far red and blue part (1 = as water bends them)
 	vec4 misc;         // x = time, s (only the random turn of mover_shade's search goes by it: the net lies ready in its map), y = water_style, z = metres a pixel covers 1 m away, w = sea_view
+	vec4 kept_u; vec4 kept_v; vec4 kept_t; vec4 kept_a; vec4 kept_b; vec4 kept_c; vec4 kept_d; vec4 kept_s;      // look/kept_shade.gdshaderinc
 } P;
 #define PI 3.14159265
 #define water_y (P.water.x)
@@ -36,6 +40,15 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 #define water_style (P.misc.y)
 #define sea_view (P.misc.w)
 #define TIME (P.misc.x)
+#define kept_u (P.kept_u)
+#define kept_v (P.kept_v)
+#define kept_t (P.kept_t)
+#define kept_a (P.kept_a)
+#define kept_b (P.kept_b)
+#define kept_c (P.kept_c)
+#define kept_d (P.kept_d)
+#define kept_s (P.kept_s)
+#define KEPT_PASS
 #define CAUS_DEEP
 #define water_net_knots 0.0
 #define water_net_dark 1.0
@@ -69,4 +82,9 @@ void main() {
 		shade = (1.005 + 0.99 * clamp(shade, 0.0, 1.0)) * exp2(min(floor(abs(h) * 40.0 + 0.5), 28.0) - 14.0) * (h < 0.0 ? -1.0 : 1.0);
 	}
 	imageStore(dst, q, vec4(net, places, shade, dist));
+	if (kept_v.w > 0.5) {
+		vec4 nr = texelFetch(normal_tex, q, 0); vec3 n = dot(nr.xyz, nr.xyz) > 0.0 && textureSize(normal_tex, 0) == sz ? normalize(mat3(P.inv_view) * (nr.xyz * 2.0 - 1.0)) : vec3(0.0);
+		float rnd = fract(52.9829189 * fract(dot(vec2(q), vec2(0.06711056, 0.00583715))) + fract(TIME * 7.31) * 0.618034 * 8.0);
+		imageStore(dst_kept, q, vec4(kept_shade(wpos, n, rnd, 10, 14)));
+	}
 }

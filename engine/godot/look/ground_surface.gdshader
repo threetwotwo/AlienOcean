@@ -217,7 +217,7 @@ void fragment() {
 	}
 	EMISSION += nemo_b * ao_f * screen_ao(SCREEN_UV);
 }
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0);
 	// the sun's beam at this depth, with the light net (look/sun_under.gdshaderinc, one copy with the creatures)
 	vec3 sun_k = (LIGHT_IS_DIRECTIONAL ? sun_under(SUN_SCREEN(wpos), wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * caus_face(dot(v_rn, LIGHT)) * caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos));   // LIGHT_UNDER with the relief normal
@@ -237,8 +237,8 @@ void light() {
 		float nl_flat = dot((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, LIGHT);
 		nl = max(dot(normalize(v_rn + dv), LIGHT), mix(nl, 0.45 * nl_flat, kg));
 	}
-	DIFFUSE_LIGHT += style_nl(nl) * ATTENUATION * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // style light law (look/style_light: nemo wrap)
+	DIFFUSE_LIGHT += style_nl(nl) * sun_att * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // style light law (look/style_light: nemo wrap)
 	if (jewel_spec.r + jewel_spec.g + jewel_spec.b > 0.0)   // the grain's mirror, not the sand's diffuse: undo Godot's x ALBEDO (which carries the fill ratio too)
-		DIFFUSE_LIGHT += jewel_spec * clamp(dot(v_rn, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * sun_k / max(ALBEDO, vec3(0.02));
-	DIFFUSE_LIGHT += glint_w * glint_k * ATTENUATION * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // the facet mirrors the sun (shadow and light net act on it)
+		DIFFUSE_LIGHT += jewel_spec * clamp(dot(v_rn, LIGHT), 0.0, 1.0) * sun_att * LIGHT_COLOR * sun_k / max(ALBEDO, vec3(0.02));
+	DIFFUSE_LIGHT += glint_w * glint_k * sun_att * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // the facet mirrors the sun (shadow and light net act on it)
 }

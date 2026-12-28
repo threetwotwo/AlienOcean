@@ -9,6 +9,7 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
+#include "res://look/sun_under.gdshaderinc"
 
 uniform vec3 glow_colour = vec3(1.0, 0.37, 0.004);      // deep amber: the picture's curve pales a bright colour, so (1, .47, .07) came out as wheat; this one as gold
 uniform float glow = 1.7;             // in exposed units: 0.18 = middle grey, 1 = white: the same on the screen by day and in the dark
@@ -44,8 +45,8 @@ void fragment() {
 	ROUGHNESS = 0.25; SPECULAR = 0.4 * g; AO = 0.0; AO_LIGHT_AFFECT = 0.0;
 }
 
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = LIGHT_IS_DIRECTIONAL ? w_sun_at(z) : w_lamp_k(wpos);
-	DIFFUSE_LIGHT += ATTENUATION * LIGHT_COLOR / PI * corr * clamp((dot(NORMAL, LIGHT) + 0.4) / 1.4, 0.0, 1.0);
+	DIFFUSE_LIGHT += sun_att * LIGHT_COLOR / PI * corr * clamp((dot(NORMAL, LIGHT) + 0.4) / 1.4, 0.0, 1.0);
 }

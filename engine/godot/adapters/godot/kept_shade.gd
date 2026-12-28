@@ -1,0 +1,273 @@
+## Kept shade 0.1.0 (speed thread, 28 Dec 2026): the sun's shadows of what stands still, drawn once and kept, not every frame.
+## The hour stands still while she plays (Gary, 28 Dec: it goes on when the story does, or when she sleeps), and rock and coral do not move, yet Godot drew their shadows anew in every frame: 2.2 to 3.8 ms on
+## the Mac in the calm garden, up to 2.9 million triangles.
+## How: a world of its own (a scenario) holds the light copies of everything that throws and stands still. Along the beam lie four RINGS round the eye, 10 to 160 m wide, each a picture of 2048 x 2048 depths on a
+## torus of TILES x TILES tiles. As she swims, the tiles that come into a ring are drawn, one small camera a tile, WORKERS a frame; the others stay. So a frame never pays for more than a few tiles.
+## What sways (fans, soft life) is a small picture of its own round the eye, drawn each frame. Fish, the girl, Atlas have MoverShade. look/kept_shade.gdshaderinc reads it, once a pixel (SunScreenEffect).
+## The sun's direction is asked every frame: another one = everything drawn again. Until enough stands ready Godot's own shadow map serves (light.shadow_enabled), so nothing is ever without shade.
+##   WorldRoot owns one (.kept_shade); a place says "I may be kept" with KeptShade.take(root) once it is built. AO_KEPT_SHADE=0 = Godot's shadow map, as before.
+class_name KeptShade
+extends Node3D
+
+static var ON := OS.get_environment("AO_KEPT_SHADE") == "1"
+const N := 2048; const TILES := 8; const PX := 256      # texels of a ring, tiles across it, texels of a tile
+const SIZE := [10.24, 25.6, 64.0, 160.0]                 # m (look/kept_shade.gdshaderinc KEPT_SIZE)
+const FROM := [0.6, 4.4, 11.0, 28.0]                     # m from the eye where a ring begins to be read: how fine its casters must be
+const SQUARE := [4.0, 4.0, 16.0, 32.0]                   # m: corals of one kind in one square of the sea floor are one batch
+const DEEP := 160.0                                      # m along the beam a texel can tell
+const SWAY_M := 14.0; const SWAY_PX := 1024              # the swaying things' picture
+const SWAY_BIT := 5; const LAYERS := 5
+static var WORKERS := 2
+const TURN := 0.0005                                     # rad: the sun has moved
+
+var light: DirectionalLight3D
+var scenario := RID(); var cams := []; var sway_cam: Array = []      # [viewport, camera, effect]
+var tex := RID(); var gd_tex := Texture2DArrayRD.new(); var rd: RenderingDevice
+var on := false; var drawn := 0; var full := 0           # drawn = tiles so far; full = times everything was begun anew
+var u := Vector3.RIGHT; var v := Vector3.UP; var t := Vector3.FORWARD; var base := 0.0
+var _at := []            # per ring: the tile its window begins with (Vector2i), and which of its tiles stand ready (Dictionary Vector2i -> true)
+var _have := []; var _box := []; var _stale := []      # _stale: tiles that are shown as they were until they are drawn again (a stone was moved)
+var _things := []        # [node, instance, transform, box in the world] of what a node draws; corals are batches without a node
+var _rids: Array[RID] = []; var _mms := []; var _mats := []
+var _roots := []; var _n := 0; var _dirty := true
+var casters := 0; var sways := 0
+
+class Take extends CompositorEffect:      # from a small camera's depth picture into its place
+	const SRC := "#version 450
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform sampler2D depth;
+layout(set = 0, binding = 1, r16) uniform restrict writeonly image2DArray kept;
+layout(push_constant, std430) uniform P { ivec4 to; } p;
+void main() { ivec2 q = ivec2(gl_GlobalInvocationID.xy); int n = p.to.w; if (any(greaterThanEqual(q, ivec2(n)))) return;
+	float d = texelFetch(depth, q, 0).r; imageStore(kept, ivec3(p.to.x + q.x, p.to.y + n - 1 - q.y, p.to.z), vec4(d <= 0.0 ? 1.0 : 1.0 - d)); }"      # (depths run the other way: 1 at the camera, 0 = nothing there)
+	var rd: RenderingDevice; var sh := RID(); var pipe := RID(); var near := RID(); var kept := RID(); var to := Vector4i.ZERO; var go := false; var done := 0
+	func _init() -> void: effect_callback_type = EFFECT_CALLBACK_TYPE_PRE_OPAQUE; RenderingServer.call_on_render_thread(_make)
+	func _make() -> void:
+		rd = RenderingServer.get_rendering_device(); if rd == null: return
+		var s := RDShaderSource.new(); s.language = RenderingDevice.SHADER_LANGUAGE_GLSL; s.source_compute = SRC; var b := rd.shader_compile_spirv_from_source(s)
+		if b.compile_error_compute != "": push_error("SHADER ERROR kept_shade: " + b.compile_error_compute); return
+		sh = rd.shader_create_from_spirv(b); pipe = rd.compute_pipeline_create(sh); near = rd.sampler_create(RDSamplerState.new())
+	func _notification(what: int) -> void: if what == NOTIFICATION_PREDELETE and rd: for r in [pipe, sh, near]: if r.is_valid(): rd.free_rid(r)
+	func _render_callback(_t: int, data: RenderData) -> void:
+		if not go or not pipe.is_valid() or not kept.is_valid(): return
+		var bf := data.get_render_scene_buffers() as RenderSceneBuffersRD; if bf == null: return
+		var a := RDUniform.new(); a.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; a.binding = 0; a.add_id(near); a.add_id(bf.get_depth_layer(0))
+		var o := RDUniform.new(); o.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; o.binding = 1; o.add_id(kept)
+		var c := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(c, pipe); rd.compute_list_bind_uniform_set(c, UniformSetCacheRD.get_cache(sh, 0, [a, o]), 0)
+		rd.compute_list_set_push_constant(c, PackedInt32Array([to.x, to.y, to.z, to.w]).to_byte_array(), 16); rd.compute_list_dispatch(c, (to.w + 7) / 8, (to.w + 7) / 8, 1); rd.compute_list_end(); done += 1
+
+static func declare_globals() -> void:
+	if Engine.has_meta("kept_shade_globals"): return
+	var rs := RenderingServer; Engine.set_meta("kept_shade_globals", true)
+	rs.global_shader_parameter_add("kept_tex", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null); rs.global_shader_parameter_add("sun_kept_tex", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
+	for k in ["kept_u", "kept_v", "kept_t", "kept_a", "kept_b", "kept_c", "kept_d", "kept_s"]: rs.global_shader_parameter_add(k, rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+
+func _init(l: DirectionalLight3D = null) -> void:
+	name = "KeptShade"; light = l; declare_globals(); process_priority = 90; add_to_group(&"kept_shade")
+
+## A place that is built: what under it throws a shadow and stands still is kept from now on
+static func take(root: Node) -> void:
+	if not root.is_inside_tree(): return
+	for k in root.get_tree().get_nodes_in_group(&"kept_shade"): k._roots.append(root); k._dirty = true
+
+func _enter_tree() -> void: rd = RenderingServer.get_rendering_device()
+func _exit_tree() -> void: _drop(); _off()
+
+func _off() -> void:
+	if on and is_instance_valid(light): light.shadow_enabled = true
+	on = false; RenderingServer.global_shader_parameter_set("kept_v", Vector4.ZERO)
+
+func _make() -> void:
+	var f := RDTextureFormat.new(); f.width = N; f.height = N; f.array_layers = LAYERS; f.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY; f.format = RenderingDevice.DATA_FORMAT_R16_UNORM
+	f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
+	tex = rd.texture_create(f, RDTextureView.new()); gd_tex.texture_rd_rid = tex; RenderingServer.global_shader_parameter_set("kept_tex", gd_tex)
+	for k in WORKERS: cams.append(_camera(PX))
+	sway_cam = _camera(SWAY_PX)
+
+func _camera(px: int) -> Array:
+	var rs := RenderingServer; var vp := rs.viewport_create(); rs.viewport_set_size(vp, px, px); rs.viewport_set_scenario(vp, scenario); rs.viewport_set_active(vp, true); rs.viewport_set_update_mode(vp, rs.VIEWPORT_UPDATE_DISABLED)
+	rs.viewport_set_msaa_3d(vp, rs.VIEWPORT_MSAA_DISABLED); rs.viewport_set_use_taa(vp, false); rs.viewport_set_disable_2d(vp, true); rs.viewport_set_positional_shadow_atlas_size(vp, 0); rs.viewport_set_debug_draw(vp, rs.VIEWPORT_DEBUG_DRAW_UNSHADED)
+	if is_inside_tree(): rs.viewport_set_parent_viewport(vp, get_tree().root.get_viewport_rid())      # (drawn before the eye's own picture)
+	var cam := rs.camera_create(); rs.viewport_attach_camera(vp, cam)
+	var env := rs.environment_create(); rs.environment_set_background(env, rs.ENV_BG_COLOR); rs.camera_set_environment(cam, env)
+	var fx := Take.new(); fx.kept = tex; var comp := Compositor.new(); comp.compositor_effects = [fx]; rs.camera_set_compositor(cam, comp.get_rid())
+	return [vp, cam, fx, comp, env]
+
+func _drop() -> void:
+	for r in _rids: RenderingServer.free_rid(r)
+	_rids.clear(); _mms.clear(); _things.clear(); casters = 0; sways = 0
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE: return
+	for c in cams + ([sway_cam] if not sway_cam.is_empty() else []): for k in [0, 1, 4]: RenderingServer.free_rid(c[k])
+	if scenario.is_valid(): RenderingServer.free_rid(scenario)
+	if tex.is_valid() and rd: gd_tex.texture_rd_rid = RID(); rd.free_rid(tex)
+
+# ---- what throws
+
+func _gather() -> void:
+	_drop(); _dirty = false
+	for r in _roots.duplicate(): if not is_instance_valid(r): _roots.erase(r)
+	for r: Node in _roots:
+		for n in r.find_children("*", "GeometryInstance3D", true, false): _node(n)
+		for c in r.find_children("*", "ReefCell", true, false): _corals(c)
+	print("KEPT SHADE: %d throw their shade and stand still, %d sway" % [casters, sways])
+
+func _put(base_: RID, xf: Transform3D, mat: RID, bits: int) -> RID:
+	var rs := RenderingServer; var q := rs.instance_create2(base_, scenario); rs.instance_set_transform(q, xf); rs.instance_set_layer_mask(q, bits)
+	if mat.is_valid(): rs.instance_geometry_set_material_override(q, mat)
+	_rids.append(q); return q
+
+const ALL := 15
+func _node(g: GeometryInstance3D) -> void:
+	if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not g.is_visible_in_tree() or g.layers & ((1 << (SeaFloorMap.MOVER_LAYER - 1)) | (1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))) == (1 << (SeaFloorMap.MOVER_LAYER - 1)): return
+	var base_ := RID(); var mesh: Mesh = null
+	if g is MeshInstance3D and g.mesh != null: base_ = g.mesh.get_rid(); mesh = g.mesh
+	elif g is MultiMeshInstance3D and g.multimesh != null and g.multimesh.mesh != null: base_ = g.multimesh.get_rid(); mesh = g.multimesh.mesh
+	else: return
+	var own := g.material_override if g.material_override != null else mesh.surface_get_material(0) if mesh.get_surface_count() > 0 else null; var moves := false
+	if own is ShaderMaterial and own.shader != null: moves = "TIME" in own.shader.code.get_slice("void fragment", 0).get_slice("void vertex", 1)
+	var plain := _plain(g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
+	var q := _put(base_, g.global_transform, own.get_rid() if moves else plain.get_rid(), 1 << (SWAY_BIT - 1) if moves else ALL)
+	if g is MeshInstance3D and g.skin == null and own != null and moves: for p in RenderingServer.instance_geometry_get_shader_parameter_list(g.get_instance()): RenderingServer.instance_geometry_set_shader_parameter(q, p.name, RenderingServer.instance_geometry_get_shader_parameter(g.get_instance(), p.name))
+	if moves: sways += 1
+	else: casters += 1
+	_things.append([g, q, g.global_transform, g.global_transform * g.get_aabb(), true])
+
+static var _two: Array = []
+static func _plain(both: bool) -> ShaderMaterial:
+	if _two.is_empty():
+		for how in ["cull_back", "cull_disabled"]: var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = "shader_type spatial;\nrender_mode unshaded, fog_disabled, shadows_disabled, %s;\n" % how; _two.append(m)
+	return _two[int(both)]
+
+## The corals, each ring with the copy a coral that far off throws today (ReefCell._light_copy, its windows): the same shapes, so the same shade.
+var _coat := {}
+func _coat_of(c: ReefCell, i: int) -> ShaderMaterial:
+	var from := c.sh_mat(i); if _coat.has(from): return _coat[from]
+	var m: ShaderMaterial = from.duplicate(); m.set_shader_parameter("reef_end_m", 1.0e6); m.set_shader_parameter("morph_band", Vector2.ZERO); m.set_shader_parameter("morph_eye", Vector3.ZERO)
+	for tau in ReefCell._bend: if from == c._cast_mat(ReefCell._bend[tau]) or from == c._cast_mat(ReefCell._bend[tau], true) or from == c._cast_mat(ReefCell._bend[tau], false, true): WaterSway.join(m, tau); m.set_meta("sways", true)
+	_coat[from] = m; return m
+
+func _corals(c: ReefCell) -> void:
+	var xf := c.global_transform * Transform3D(Basis.IDENTITY, c.centre); var big := c.global_transform.basis.get_scale().x
+	for i in c.draw_mm.size():
+		if c.draw_mm[i].mesh == null or not c._casts(i): continue
+		var copy: MultiMesh = c._light_copy(i); var mesh: Mesh = copy.mesh if copy != null else c.draw_mm[i].mesh
+		var src: PackedFloat32Array = c.draw_src[i]; var n: int = c.draw_ids[i].size(); if n == 0: continue
+		var w := src.size() / n; var win: Vector3 = c._win[i] if i < c._win.size() else c.draw_win[i]; var mat := _coat_of(c, i); var bends := mat.has_meta("sways")
+		for ring in (1 if bends else SIZE.size()):
+			var parts := {}
+			for k in n:
+				var r := src[k * w + w - 4] * big; var d: float = 2.0 if bends else FROM[ring]
+				if d < win.x * r or d >= win.y * r: continue
+				var key := Vector2i(floori(src[k * w + 3] / SQUARE[ring]), floori(src[k * w + 11] / SQUARE[ring]))
+				if not parts.has(key): parts[key] = PackedFloat32Array()
+				parts[key].append_array(src.slice(k * w, k * w + w))
+			for key in parts:
+				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = c.draw_mm[i].use_colors; mm.use_custom_data = c.draw_mm[i].use_custom_data; mm.mesh = mesh
+				mm.instance_count = parts[key].size() / w; mm.buffer = parts[key]; _mms.append(mm)
+				var q := _put(mm.get_rid(), xf, mat.get_rid(), 1 << (SWAY_BIT - 1) if bends else 1 << ring); RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1.0e4, 0.0))
+				if bends: c._rise(q, i); sways += mm.instance_count
+				else: casters += mm.instance_count
+
+# ---- each frame
+
+func _process(_dt: float) -> void:
+	var vp := get_viewport(); var cam := vp.get_camera_3d() if vp else null
+	var can := ON and rd != null and cam != null and not _roots.is_empty() and SunScreenEffect.ON and is_instance_valid(light)
+	if can: _step(cam.global_position)
+	elif on: _off()
+
+func _step(eye: Vector3) -> void:
+	if not scenario.is_valid(): scenario = RenderingServer.scenario_create(); _make()
+	if _dirty: _gather(); _begin(eye)
+	_n += 1; if _n % 10 == 0: _moved()
+	var way := -light.global_transform.basis.z.normalized()
+	if way.angle_to(t) > TURN or absf(eye.dot(t) - base - 0.5 * DEEP) > 0.25 * DEEP: _begin(eye)
+	for k in SIZE.size():
+		var tile: float = SIZE[k] / TILES; var want := Vector2i(roundi(eye.dot(u) / tile) - TILES / 2, roundi(eye.dot(v) / tile) - TILES / 2)
+		if _at[k] != want:
+			_at[k] = want; var kept := {}
+			for q: Vector2i in _have[k]: if Rect2i(want, Vector2i(TILES, TILES)).has_point(q): kept[q] = true
+			_have[k] = kept; _box[k] = _ready_box(k); for q in _stale[k].keys(): if not kept.has(q): _stale[k].erase(q)
+	for c in cams: _tile(c)
+	_sway(eye); _tell()
+
+func _begin(eye: Vector3) -> void:
+	var b := light.global_transform.basis.orthonormalized(); u = b.x; v = b.y; t = -b.z; base = eye.dot(t) - 0.5 * DEEP; full += 1; _at = []; _have = []; _box = []; _stale = []
+	for k in SIZE.size(): _at.append(Vector2i(1 << 30, 0)); _have.append({}); _box.append(Rect2i()); _stale.append({})
+
+## The largest block of tiles that all stand ready, round the eye: whole rows only, so that a picture never ends in a corner
+func _ready_box(k: int) -> Rect2i:
+	var r := Rect2i(_at[k], Vector2i(TILES, TILES)); var have: Dictionary = _have[k]; var mid: Vector2i = _at[k] + Vector2i(TILES / 2, TILES / 2)
+	while r.size.x > 0 and r.size.y > 0:
+		var worst := Vector2i(-1, -1); var most := 0      # the edge row that lacks the most goes first
+		for e in 4:
+			var miss := 0; var len := r.size.y if e < 2 else r.size.x
+			for j in len: var q := r.position + (Vector2i(0 if e == 0 else r.size.x - 1, j) if e < 2 else Vector2i(j, 0 if e == 2 else r.size.y - 1)); if not have.has(q): miss += 1
+			if miss * 64 / len > most: most = miss * 64 / len; worst = Vector2i(e, miss)
+		if most == 0:
+			var hole := false
+			for y in range(1, r.size.y - 1): for x in range(1, r.size.x - 1): if not have.has(r.position + Vector2i(x, y)): hole = true
+			return Rect2i() if hole else r
+		match worst.x:
+			0: r = Rect2i(r.position + Vector2i(1, 0), r.size - Vector2i(1, 0))
+			1: r.size.x -= 1
+			2: r = Rect2i(r.position + Vector2i(0, 1), r.size - Vector2i(0, 1))
+			3: r.size.y -= 1
+		if not r.has_point(mid): return Rect2i()
+	return Rect2i()
+
+## The next tile a camera draws: the widest ring that is not whole first (a place just entered, a new hour), nearest to the eye first
+func _next() -> Array:
+	for k in SIZE.size(): if not _stale[k].is_empty(): return [k, _stale[k].keys()[0]]
+	for k in range(SIZE.size() - 1, -1, -1):
+		if _have[k].size() == TILES * TILES: continue
+		var best := Vector2i.ZERO; var near := 1e9; var mid := Vector2(_at[k]) + Vector2.ONE * (0.5 * TILES - 0.5)
+		for y in TILES: for x in TILES:
+			var q: Vector2i = _at[k] + Vector2i(x, y); if _have[k].has(q): continue
+			var d := Vector2(q).distance_squared_to(mid); if d < near: near = d; best = q
+		return [k, best]
+	return []
+
+func _tile(c: Array) -> void:
+	var rs := RenderingServer; var job := _next(); var fx: Take = c[2]; fx.go = not job.is_empty(); if job.is_empty(): return
+	var k: int = job[0]; var q: Vector2i = job[1]; var m: float = SIZE[k] / TILES
+	_aim(c, (q.x + 0.5) * m, (q.y + 0.5) * m, m, 1 << k); fx.to = Vector4i(posmod(q.x, TILES) * PX, posmod(q.y, TILES) * PX, k, PX)
+	_stale[k].erase(q); _have[k][q] = true; _box[k] = _ready_box(k); drawn += 1
+
+func _aim(c: Array, x: float, y: float, wide: float, bits: int) -> void:
+	var rs := RenderingServer; var from := u * x + v * y + t * base
+	rs.camera_set_orthogonal(c[1], wide, 0.001, DEEP); rs.camera_set_cull_mask(c[1], bits); rs.camera_set_transform(c[1], Transform3D(Basis(u, v, -t), from)); rs.viewport_set_update_mode(c[0], rs.VIEWPORT_UPDATE_ONCE)
+
+var _sway_at := Vector4.ZERO
+func _sway(eye: Vector3) -> void:
+	var fx: Take = sway_cam[2]; fx.go = sways > 0; _sway_at = Vector4.ZERO; if sways == 0: return
+	var tx := SWAY_M / SWAY_PX; var x := roundf(eye.dot(u) / tx) * tx; var y := roundf(eye.dot(v) / tx) * tx
+	_aim(sway_cam, x, y, SWAY_M, 1 << (SWAY_BIT - 1)); fx.to = Vector4i(0, 0, SIZE.size(), SWAY_PX); _sway_at = Vector4(x, y, 0.5 * SWAY_M, 0.0)
+
+func box(k: int) -> Vector4:
+	var r: Rect2i = _box[k]; var m: float = SIZE[k] / TILES; return Vector4(r.position.x, r.position.y, r.end.x, r.end.y) * m
+
+var now := []      # what the pass gets (SunScreenEffect): u, v, t, the four boxes, the swaying picture
+func _tell() -> void:
+	var good: bool = _box[SIZE.size() - 1].size.x >= TILES - 1 and _box[SIZE.size() - 1].size.y >= TILES - 1 and _box[2].size.x >= TILES - 3 and _box[2].size.y >= TILES - 3 and _box[1].has_area() and _box[0].has_area()
+	if good != on: on = good; light.shadow_enabled = not on
+	now = [Vector4(u.x, u.y, u.z, base), Vector4(v.x, v.y, v.z, 1.0 if on else 0.0), Vector4(t.x, t.y, t.z, tan(deg_to_rad(maxf(WorldRoot.sun_width(light), 0.1)) * 0.5)), box(0), box(1), box(2), box(3), Vector4(_sway_at.x, _sway_at.y, _sway_at.z, light.shadow_opacity)]
+	for i in now.size(): RenderingServer.global_shader_parameter_set(["kept_u", "kept_v", "kept_t", "kept_a", "kept_b", "kept_c", "kept_d", "kept_s"][i], now[i])
+
+## A stone that was moved, shown or hidden: its tiles, where it was and where it is, are drawn again
+func _moved() -> void:
+	for q in _things:
+		if not is_instance_valid(q[0]): _dirty = true; return
+		var g: GeometryInstance3D = q[0]; var seen := g.is_visible_in_tree()
+		if g.global_transform == q[2] and seen == q[4]: continue
+		RenderingServer.instance_set_visible(q[1], seen); q[4] = seen
+		var to := g.global_transform * g.get_aabb(); RenderingServer.instance_set_transform(q[1], g.global_transform); _again(q[3]); _again(to); q[2] = g.global_transform; q[3] = to
+
+func _again(b: AABB) -> void:
+	var lo := Vector2(1e9, 1e9); var hi := -lo
+	for i in 8: var e := b.get_endpoint(i); var p := Vector2(e.dot(u), e.dot(v)); lo = lo.min(p); hi = hi.max(p)
+	for k in SIZE.size():
+		var m: float = SIZE[k] / TILES; var r := Rect2(lo, hi - lo).grow(m * 0.02)
+		for q: Vector2i in _have[k].keys(): if r.intersects(Rect2(Vector2(q) * m, Vector2(m, m))): _stale[k][q] = true

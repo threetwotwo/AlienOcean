@@ -182,7 +182,7 @@ void fragment() {
 	}
 }
 
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = w_sun_at(z);
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
@@ -197,8 +197,8 @@ void light() {
 	// wrapped diffuse (thin blades take light on both faces) + the backlight path Godot adds from BACKLIGHT
 	float nl = dot(NORMAL, LIGHT);
 	float wrap = clamp((abs(nl) + 0.35) / 1.35, 0.0, 1.0);
-	DIFFUSE_LIGHT += wrap * ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr;
+	DIFFUSE_LIGHT += wrap * sun_att * LIGHT_COLOR / PI * corr * caus / fr;
 	// light through the blade when looking toward the sun
 	float tr = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 4.0);
-	DIFFUSE_LIGHT += BACKLIGHT * tr * ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr;
+	DIFFUSE_LIGHT += BACKLIGHT * tr * sun_att * LIGHT_COLOR / PI * corr * caus / fr;
 }
