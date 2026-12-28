@@ -15,7 +15,7 @@ layout(set = 0, binding = 4, std140) uniform U {
 	ivec4 area;          // x0, y0 of this piece, the whole map's size
 	ivec4 what;          // MODE, clouds, rain shafts, -
 	vec4 src[3];         // the sun and the two moons: toward it, lux over the air
-	vec4 src_col[3];     // its colour (white = the sun)
+	vec4 src_col[3];     // its colour (white = the sun); w = how strongly the sky over a low sun lights the clouds
 	vec4 air;            // sea haze x clear, 1 / the map's unit (nits), its blue x, vividness
 	vec4 light;          // brightness of a cloud's sunny side x, of its shade x, silver rim x, how far shade keeps the sky's colour
 	vec4 body;           // softness of the skin, wisps, thickness, how far one sees (m)
@@ -130,7 +130,7 @@ vec3 Lsun[3]; vec3 Ltop; vec3 Lbase; vec3 Lglow; vec3 to_glow;
 void lights(float h_km) { for (int n = 0; n < 3; n++) Lsun[n] = u.src[n].w > 0.0 ? through(vec3(0.0, RG + h_km, 0.0), u.src[n].xyz) * u.src[n].w * u.src_col[n].rgb * u.air.y * min(u.gain.x, 1.0) : vec3(0.0); }
 void ambient() {
 	// when the sun is low or just gone, the sky over it is by far the brightest: it lights the side of a cloud that looks that way
-	to_glow = normalize(vec3(u.src[0].x, 0.10, u.src[0].z)); Lglow = 0.30 * air_at(to_glow) * (1.0 - smoothstep(0.12, 0.40, u.src[0].y)) * smoothstep(-0.30, -0.12, u.src[0].y) * (1.0 - u.tint.w);
+	to_glow = normalize(vec3(u.src[0].x, 0.10, u.src[0].z)); Lglow = 0.30 * u.src_col[0].w * air_at(to_glow) * (1.0 - smoothstep(0.12, 0.40, u.src[0].y)) * smoothstep(-0.30, -0.12, u.src[0].y) * (1.0 - u.tint.w);
 	vec3 up = air_at(vec3(0, 1, 0)), ring = vec3(0.0);
 	for (int i = 0; i < 6; i++) { float a = float(i) * PI / 3.0; ring += air_at(normalize(vec3(cos(a), 0.35, sin(a)))) / 6.0; }
 	Ltop = mix(up, ring, 0.5); vec3 sea = 0.06 / PI * (Lsun[0] * max(u.src[0].y, 0.0) + Lsun[1] * max(u.src[1].y, 0.0) + Lsun[2] * max(u.src[2].y, 0.0)) + 0.05 * Ltop;
@@ -234,7 +234,7 @@ float alto_d(vec2 p, float far) {
 	if (bank <= 0.0) return 0.0;
 	vec2 q = rot(0.6) * p / u.alto.z; q += 1.3 * (vec2(n2(q * 0.3 + 4.0), n2(q * 0.3 + 31.0)) - 0.5); q *= vec2(1.0, 0.55);
 	float row = mix(0.72 * bulge(q) + 0.28 * bulge(q * 2.1 + 5.0), 0.55, far);
-	return smoothstep(0.14, 0.44, bank * 1.25 - 0.75 * (1.0 - row) * (1.0 - bank)) * mix(0.55, 1.0, row) * smoothstep(0.0, 0.30, bank + (1.0 - far) * 0.55 * (fbm(q * 2.6 + 11.0, 4) - 0.62));      // the rim thins into threads
+	return smoothstep(0.13, 0.46, bank * 1.22 - 0.64 * (1.0 - row) * (1.0 - bank)) * mix(0.55, 1.0, row) * smoothstep(0.0, 0.30, bank + (1.0 - far) * 0.85 * (1.0 - smoothstep(0.20, 0.60, bank)) * (fbm(q * 2.2 + 11.0, 6) - 0.58));      // the rim thins into threads
 }
 vec4 high(vec3 d, float h, bool ci) {
 	float amt = ci ? u.cirrus.x : u.alto.x; if (amt <= 0.0 || d.y < 0.002) return vec4(0, 0, 0, 1);
@@ -262,7 +262,7 @@ float front(vec2 p, vec2 q) {
 vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling with soft lumps, light where it is thin
 	if (u.deck.x <= 0.0 || d.y < 0.0005) return vec4(0, 0, 0, 1);
 	float t; vec2 p = plane(d, u.deck2.x, t); vec2 q = p - u.wind.xy * u.wind.z * u.deck2.x / 800.0 + u.wind.w * 913.0; float x = deck_h(q);
-	float far = smoothstep(4.0, 26.0, t / u.deck.z); x = mix(x, 0.5, 0.6 * far);
+	float far = smoothstep(4.0, 26.0, t / u.deck.z); x = mix(x, 0.5, (u.deck2.w > 0.0 ? 0.25 : 0.6) * far);
 	float cov = u.deck.x, shelf = 0.0;
 	if (u.deck2.w < 0.0) {      // a shelf: the sky is closed, and one darker, lower bank of it rolls in with a lit rim
 		vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (-u.deck2.w - 0.5) * 2.0 + 2.2 * (fbm(q / u.deck.z * 0.7 + 9.0, 4) - 0.5) + 0.9 * (x - 0.5);
@@ -276,6 +276,8 @@ vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling wit
 	float tau = u.deck.y * body * mix(0.35, 1.75, x) , T = exp(-tau * 1.2);
 	float thick = tau / max(u.deck.y, 1e-3); vec3 L = vec3(u.deck2.y) * mix(vec3(1.0), Ltop / max(dot(Ltop, LUM), 1e-9), 0.35 * u.light.w) * (1.0 + 2.0 * d.y) / 3.0;
 	L *= exp(-u.deck.w * 1.5 * max(thick - 0.9, -0.35) - 0.95 * shelf);                      // thick lumps dark, thin seams light
+	if (u.deck2.w > 0.0) L *= 1.0 - 0.60 * smoothstep(0.4, 0.95, cov / u.deck.x) * (1.0 - smoothstep(0.06, 0.55, d.y));
+	if (u.deck2.w > 0.0) L *= 1.0 + 0.9 * (x - 0.5);      // its hanging bodies stay readable from the side      // a front is heaviest at its foot, where the rain hangs
 	vec2 e = vec2(0.0); for (int n = 0; n < 3; n++) if (u.src[n].w > 0.0 && dot(Lsun[n], LUM) > 1e-7) {
 		vec3 s = u.src[n].xyz; float b = deck_h(q + s.xz / max(length(s.xz), 0.1) * u.deck.z * 0.14);
 		float rim = clamp((x - b) * 5.0, -0.6, 1.0), low = 1.0 - smoothstep(0.10, 0.45, s.y);
