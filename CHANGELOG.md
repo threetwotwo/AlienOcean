@@ -11,6 +11,12 @@ day the milestone was reached.
 - Packs: acanthurus_triostegus_nemo r3, sargocentron_spiniferum_nemo r2, paracirrhites_forsteri_nemo r2, platax_teira_nemo r1, chaetodon_auriga_nemo r1, siganus_vulpinus_nemo r1, all _dec28; the first three supersede r2_dec26, r1_dec26, r1_dec26.
 - Still rough: a small notch in the lower edge of the squirrelfish's gill cover; faint pastel clouds in the batfish's back fin; white bellies come out very bright in the garden. Not seen on the Mac.
 
+## The garden's sea fans and whips swing with the water (28 Dec, garden picture thread; Gary's card on the first film: "Yes, but calmer"; on the calmer film, 28 Dec: "Yes, put them in")
+- What you will see: the sea fans and sea whips of the calm garden nod slowly with the swell, from the foot up. Until now they stood still while grass, soft corals and fish moved. They go about half as far as in the first film.
+- How: the bending was built on 26 Dec and stayed off, because a swinging net lost its fine edges; that was mended the same day (`tests/test_sway_clock.gd`). A place now asks for it with a number, "fans_swing" in its scene.json: 0 = still, 1 = as far as the water carries them, .5 = the garden.
+- Calmer the right way (`look/water_sway.gdshaderinc`, sway_give): a stiffer fan alone would have lost the long slow swell and kept the quick waves, a tremble. Every part of the movement is halved, so it stays as slow and smooth.
+- Rough still: the finest twigs of a moving fan are a little softer than those of a still one. Not checked: Gary's Mac, and how it looks while swimming.
+
 ## A pair of Moorish idols lives in the calm garden (28 Dec, ecosystem thread; Gary's card "Yes, put them in")
 - What you will see: on the sunny right shoulder of the lilac hill two Moorish idols pick in seven cracks, turn about, and between two of them hang in the open water beside the hill, tall fins against the blue. Come softly and one crosses before you while its mate waits behind it; rush, and both go round behind the hill and come back when you are gone.
 - How it is built and measured: `engine/godot/CHANGELOG.md`. Their coat is the one in the game today; the next one is still being painted.
