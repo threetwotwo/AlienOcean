@@ -20,7 +20,7 @@ from .fins import build_fins, ray_json, RAYFIT
 from .checks import LOD0_TRIS, EYE_TRIS_MAX
 from . import rig as RIG
 from .eye_look import maps as eye_maps
-from . import ao_style, shape
+from . import ao_style, made, shape
 from .cage import teeth as TEETH
 
 
@@ -41,7 +41,7 @@ def beside(job, *a):
 
 def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, style=None, ao=None, eye_res=None):
     """eye_res: the size the eye's maps are made for (default: res)"""
-    T0 = time.time(); os.makedirs(out, exist_ok=True)
+    T0 = time.time(); os.makedirs(out, exist_ok=True); now = made.note(record_path)
     LK = ao_style.profile(ao)           # AO_STYLE candidate coat (ao_style.py: env AO_STYLE or ao); None = today's build, unchanged
     rec = adapt(record_path, ao_style.record_style(LK, style, shape.of(record_path)) if LK else style)   # a style's form knobs (nemo: eye) ride record.stylize
     if LK: ao_style.apply_record(rec, LK); rec['_look'] = LK
@@ -85,4 +85,4 @@ def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
                    uv_relax={str(k): v for k, v in uvr['uv_relax'].items()},
                    provenance=form.provenance() + map_prov,
                    stats=stats, **{k: rec[k] for k in ('ao_style', 'ao_coat', 'ao_fins', 'ao_wet', 'sculpt') if rec.get(k) or rec.get(k) == 0}),      # (a skin with no wet film at all says 0)
-              open(os.path.join(out, 'cage.json'), 'w'))
+              open(os.path.join(out, 'cage.json'), 'w')); made.write(out, now)
