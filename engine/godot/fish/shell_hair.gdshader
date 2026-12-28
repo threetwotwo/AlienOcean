@@ -1,5 +1,5 @@
 // Shell hair 0.3.0: what one sees through on an animal in a jointed shell (creatures/shell/kit.py), a surface of its own beside fish/shell.gdshader: bristles, fringes and filter fans (Hairs), and soft flesh
-// (COLOR.b = 1: an anemone's fingers; .85: a body that thins out toward its rim, as a liver inside a glass shrimp; .70: a wall of glass, seen by its marks and its rim, .66 its far side, paler; .74 and .76 a clear limb), whose picture's alpha says how much of it stands in the light's way.
+// (COLOR.b = 1; .97: jelly, an anemone's fingers, clear with a wet line; .85: a body that thins out toward its rim, as a liver inside a glass shrimp; .70: a wall of glass, seen by its marks and its rim, .66 its far side, paler; .74 and .76 a clear limb), whose picture's alpha says how much of it stands in the light's way.
 // Half a tenth of a millimetre falls between two pixels at arm's length: a hair broke into dots. So it is drawn a pixel wide at least, and what it is wider than it should be it lets
 // through again. Truly see-through, drawn after everything solid: only the finest level has it, within arm's length, where no water lies between. UV2.x = which edge and how far it lies from the hair's middle line (units).
 shader_type spatial;
@@ -27,18 +27,19 @@ void vertex() {
 	if (soft > 0.72 && soft < 0.78) { bool from_left = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).x < 0.0; if ((from_left == (COLOR.a > 0.5)) != (soft > 0.75)) VERTEX = vec3(0.0); }      // (a clear limb is there twice, laid on before the body and after it: only the right one is drawn)
 }
 void fragment() {
-	vec4 skin = texture(albedo_tex, UV); if (soft > 0.5 && soft < 0.72) skin.a *= mix(1.0, marks, smoothstep(0.08, 0.25, skin.g)); else if (soft > 0.78 && soft < 0.95) skin.a *= marks * marks; float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), glass = soft > 0.5 && soft < 0.78 ? 1.0 : 0.0, cloud = soft > 0.78 && soft < 0.95 ? 1.0 : 0.0, held = soft > 0.5 ? clamp(mix(skin.a, 1.0, mix(0.85 * edge * edge, 0.50 * edge * edge * edge, glass) * (1.0 - cloud)) * 0.94 + 0.05 * (1.0 - glass - cloud), 0.0, 1.0) * mix(1.0, pow(1.0 - edge, mix(2.0, 0.3, skin.a)), cloud) : min(pow(cover, 0.6) * 1.05, 1.0);      // (looked at along its skin even clear flesh is milk)
+	vec4 skin = texture(albedo_tex, UV); if (soft > 0.5 && soft < 0.72) skin.a *= mix(1.0, marks, smoothstep(0.08, 0.25, skin.g)); else if (soft > 0.78 && soft < 0.95) skin.a *= marks * marks; float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), glass = soft > 0.5 && soft < 0.78 ? 1.0 : 0.0, cloud = soft > 0.78 && soft < 0.95 ? 1.0 : 0.0, gel = soft > 0.95 && soft < 0.985 ? 1.0 : 0.0, held = soft > 0.5 ? clamp(mix(skin.a, 1.0, mix(0.85 * edge * edge, 0.50 * edge * edge * edge, max(glass, gel)) * (1.0 - cloud)) * 0.94 + 0.05 * (1.0 - glass - cloud), 0.0, 1.0) * mix(1.0, pow(1.0 - edge, mix(2.0, 0.3, skin.a)), cloud) : min(pow(cover, 0.6) * 1.05, 1.0);      // (looked at along its skin even clear flesh is milk)
 	if (soft > 0.5 && !FRONT_FACING) discard;
 	cl_dalb = skin.rgb; cl_n = NORMAL; cl_mir = vec4(0.0); cl_bl = 0.8; cl_fill = vec3(1.0); ALBEDO = vec3(0.0); METALLIC = 0.0; ROUGHNESS = mix(0.45, 0.16, soft); SPECULAR = 0.0;
 	float z = water_y - cl_wpos.y; vec3 fl = z > 0.0 ? 0.5 * (creature_fill_veiled(z, 0.9) + creature_fill_veiled(z, 0.4)) : water_amb_ref;
 	vec3 bx = w_box_radiance(cl_wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)); if (bx.x >= 0.0) fl = bx;      // the light of this very place, as on its solid parts (fish/shell.gdshader): lit as in open water, clear flesh glowed like cream under a roof of coral
 	float own_k = 1.0;
 	EMISSION = cl_dalb * fl * mix(shade, 1.0, mix(0.5, 0.75, soft)) * mix(1.0, 0.75 + 0.6 * edge, soft);
-	if (glass > 0.5) {      // glass is seen by what it mirrors: at its rim the water beside it, along its back a thin wet window of the light above. Both lie over the skin's own colour
+	if (glass + gel > 0.5) {      // glass is seen by what it mirrors: at its rim the water beside it, along its back a thin wet window of the light above. Both lie over the skin's own colour
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), away = reflect(-vw, wn);
-		float win = smoothstep(0.962, 0.990, dot(wn, normalize(vw + vec3(0.0, 1.15, 0.0)))) * step(0.0, wn.y) * 0.80, rim = 0.80 * pow(edge, 3.2), far_wall = step(soft, 0.68), own = min(skin.a * 1.05, 1.0) * mix(1.0, 0.40, far_wall), mir = mirrors * max(rim, win) * mix(1.0, 0.5, far_wall);
+		float win = smoothstep(0.962, 0.990, dot(wn, normalize(vw + vec3(0.0, 1.15, 0.0)))) * step(0.0, wn.y) * mix(0.80, 0.45, gel), rim = mix(0.80, 0.55, gel) * pow(edge, 3.2), far_wall = step(soft, 0.68), own = min(skin.a * 1.05, 1.0) * mix(1.0, 0.40, far_wall), mir = mirrors * max(rim, win) * mix(1.0, 0.5, far_wall);
 		vec3 sees = mix(creature_water_env(cl_wpos, away) * 1.5, 1.7 * creature_water_env(cl_wpos, vec3(0.0, 1.0, 0.0)), win / max(mir, 0.001));
+		float milk = gel * smoothstep(0.42, 0.80, edge); own = max(own, 0.92 * milk); EMISSION *= mix(1.0, mix(0.80, 1.28, milk), gel);      // (a petal of jelly is seen by its rim: there one looks through its whole wall lengthwise, and it is white)
 		held = own + mir * (1.0 - own); own_k = own / max(held, 0.001); EMISSION = mix(sees * (1.0 - 0.5 * own) , EMISSION, own_k); cl_dalb *= own_k;
 	}
-	EMISSION = EMISSION * water_lets + water_adds; cl_dalb *= water_lets; ALPHA = held;
+	EMISSION = EMISSION * water_lets + water_adds; cl_dalb *= water_lets; ALPHA = held * mix(1.0, smoothstep(0.0, 0.22, 1.0 - edge), gel);      // (jelly has no hard outline)
 }

@@ -300,6 +300,13 @@ def bones(C, V, rec):
     return out
 
 
+def stiff_horns(C, W):
+    """a horn is bone: every point of it goes with the middle of the skin it stands on, as one piece."""
+    for h in C.get('horns') or []:
+        if h['laid']:
+            for w in W.values(): w[[v for r in h['rows'] for v in r] + [h['tip']]] = w[h['foot']].mean()
+
+
 def weights(C, V, rec, jaw_w=None):
     """skin weights of the body cage: {bone name: array over V}. Rows sum to 1."""
     wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w; wc = cover_weights(C, V, rec); F = cover_fan(C, V, rec, wc)
@@ -326,7 +333,7 @@ def weights(C, V, rec, jaw_w=None):
             if not n.startswith('opercle'): W[n] = W[n] * L['keep']
         W['maxilla'] = wm; W['rictus'] = L['corner']
         if L['PL'] is not None: W['premax'] = wp
-    return W, dict(jaw_cover_overlap=int(over.sum()))
+    stiff_horns(C, W); return W, dict(jaw_cover_overlap=int(over.sum()))
 
 
 def rot(axis, deg):
