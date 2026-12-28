@@ -756,7 +756,7 @@ from creature_maker.cage import near_fins as NEARF
 open_eyes([near_ob] + _organs)
 _nfo = []
 _skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q}))
-_NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)
+_NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO, clear=NEARF.clear_fins(_R0))
 # ... every fin stands in a foot of flesh (cage/fin_foot.py): the skin climbs its rays, let into the body as it is drawn
 from creature_maker.cage import fin_foot as FOOTF
 _SKIN = (NR['V'], [f_ for f_, t_ in zip(NR['faces'], NR['tags']) if t_ not in interior.INNER])

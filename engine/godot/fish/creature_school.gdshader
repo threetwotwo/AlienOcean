@@ -389,6 +389,7 @@ varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish
 // A light organ (maker light_organ.py, surface 'glow'): it shines by itself, each fish blinking its own (head_motion.gd, third set of rows).
 // Far off the lamp is far under a pixel: it is drawn at least organ_px wide with its light thinned by as much, so a school in the dark stays
 // a cloud of steady points and does not twinkle by the pixel grid.
+// Never in the sun's own view (a parallel one): there its metres told it to be a thousand times as large, and the whole fish stood in its own lamp's shadow, black by day (28 Dec).
 uniform vec3 organ_glow = vec3(0.0);     // its light (linear, exposed units: 0.18 = middle grey, the same on the screen by day and night); 0 = no organ
 uniform vec3 organ_at = vec3(0.0);       // its middle on the fish's +z side (body lengths, the mesh's frame)
 uniform float organ_r = 0.03;            // its mean radius (body lengths)
@@ -665,7 +666,7 @@ void vertex() {
 		cl_gaze.x = head_on > 0.5 ? texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).x : 1.0;
 		vec3 c = organ_at * vec3(1.0, 1.0, VERTEX.z < 0.0 ? -1.0 : 1.0);
 		float px = organ_r * length(MODEL_MATRIX[0].xyz) * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y / max(length((MODELVIEW_MATRIX * vec4(c, 1.0)).xyz), 1e-3);
-		float k = max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
+		float k = PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
 	}
 	if (head_on > 0.5) {
 		if (eye_gaze > 0.0) { vec4 gz = gaze_of(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0)); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw);
@@ -810,6 +811,7 @@ uniform float under_shade = 0.0;
 //   before, 68 0 -1 after). pale is how near the paint stands to white.
 uniform float pale_fill = 0.0;
 const vec3 PALE_HUE = vec3(1.12, 1.03, 0.66); const vec2 PALE_LIFT = vec2(2.5, 1.9);      // on the side | right under it (one strength all round: an all white sergeant major read as a flat card)
+const float EYE_ROOFED = 0.25;              // DEFAULT, ESTIMATE: what is left of the glint on an eye with stone overhead (IN_OPEN): the glint is the bright round of the surface, and there is none there. On a black fish in a cave it hung beside the lamp as a pale smudge (28 Dec). Not 0: the light from the cave's mouth keeps the eye alive
 const vec2 IN_OPEN = vec2(0.15, 0.6);       // from what share of the open water's light on white skin and pigments get this help (from | whole). Both make up for a dim blue water with nothing over it; under a roof they were a lamp the fish carried (26 Dec)
 const vec2 PALE_FROM = vec2(0.5, 3.3);      // from which paint on, by how near its three colours lie to each other | 1 / how much further until it is wholly pale
 const vec2 PALE_WHITE = vec2(0.25, 2.5);      // ... and by how light it is: grey is as colourless as white, and a snapper's grey mauve snout stood pink as a person's skin, a trevally's dark back washed out (blind judge, 25 Dec)
@@ -1187,7 +1189,8 @@ void fragment() {
 			vec3 fnw = normalize((INV_VIEW_MATRIX * vec4(foil_n.x * et + foil_n.y * eb + foil_n.z * en, 0.0)).xyz), fr = reflect(-vw, fnw), seen = mix(creature_water_env(cl_wpos, normalize(fr * vec3(1.0, 0.25, 1.0))), 1.15 * lit, smoothstep(-0.05, 0.95, fr.y) * smoothstep(-0.1, 0.95, fr.y));      // (a rough sheet: the surface's light comes in over a wide lean, without the window's edge)
 			EMISSION += mix(seen, vec3(dot(seen, vec3(0.2126, 0.7152, 0.0722))), 0.85) * foil_c * foil; }
 		float d = eye_window_at(ep, eye_at, cl_wpos.x + 1.7 * cl_wpos.z) / (2.2 * eye_catch.x * eye_small);
-		EMISSION += lit * eye_catch_light * (eye_mirror + 0.04 * exp(-d * d));                // the light, and its bloom in the wet film
+		float above = smoothstep(IN_OPEN.x, IN_OPEN.y, dot(creature_share(vec3(0.0, 1.0, 0.0), z), vec3(0.2126, 0.7152, 0.0722)) * water_roof);      // how much of the open surface stands over it
+		EMISSION += lit * eye_catch_light * mix(EYE_ROOFED, 1.0, above) * (eye_mirror + 0.04 * exp(-d * d));                // the light, and its bloom in the wet film
 		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * (1.0 - 0.7 * eye_past * eye_ring_on) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
 		if (eye_socket.a < 1.0) {
 			vec3 out_w = normalize((INV_VIEW_MATRIX * vec4(eye_out, 0.0)).xyz); vec2 low = normalize(eye_at + vec2(0.0, 1e-4)); float e = length(ep), rim_ = (e - 0.94) / 0.03, g2 = length(ep + 0.62 * low) / 0.08;

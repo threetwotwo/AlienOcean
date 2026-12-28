@@ -35,6 +35,8 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   cover          {rear, apex, step} the gill cover's free edge, [[x, y], ...] from its top down to its lower corner, where the specimen's was read wrong or stands behind the side fin; step = how far it
                                     stands over the skin behind it (share of the length; a smooth cheeked fish's hardly at all); apex = x where the two gill openings end under the throat: far
                                     forward where the covers' skins are free (snapper), near their lower corner where they have grown to the throat (wrasses: a black slit ran along under the cheek)
+  horns          {name: {line, r, blend}}   horns and spines (creature_maker.horns): line = its middle, [[x, y, z], ...] from inside the body at its foot to its tip (z: off the midline; its twin on the
+                                    right is made), r = half thickness at even places along it, blend = how wide its foot runs out into the skin
   hand           {path: value}      THE PLACE FOR HAND FINISHING: numbers of the record set by whoever finishes this fish, dotted path from the record's top ("skeleton.gills.step", "style.pure",
                                     "outline.hw.3.1"), laid over everything else, last, at every rebuild. hand_from says why. A path the record does not hold yet is made; a list's place must exist
   bands          {mark, outlines}   the white bands of a coat, traced on the living fish: mark = its place in paint.marks, outlines = one {front, rear} per band, [[x, y], ...] from the back
@@ -92,21 +94,22 @@ def move_mouth(R, R0, corner, up, lip_up=None, fall=FALL, front=0.0):
     The line's front is the frame's own origin (top of this file), or `front` over it. Carried by the new outline instead (reseat), a sergeant major's slid 0.018 of the length down to the living snout's
     very underside: a square upper lip over a pointed lower one (24 Dec)."""
     m = R['mouth']; m0 = np.array([p[:2] for p in R0['mouth']['seam']], float); x0, y0 = m['seam'][-1][:2]; tip = m['seam'][0]; x1, y1 = up([corner])[0]; ty = up([[0, front]])[0][1]; dt = ty - tip[1]; J = float(R['skeleton']['jawJoint'][0]); SL = float(R['outline']['end'])
-    if not tip[0] < x1 < 0.9 * J: raise ValueError(f'mouth.corner {corner}: the lips would end at {x1}, not between the tip and the jaw joint at {J}')
-    w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((J - x) / (J - x0), 0, 1)); S0 = lambda x: np.interp(x, m0[:, 0], m0[:, 1]); S1 = lambda x: ty + (y1 - ty) * np.clip((x - tip[0]) / (x1 - tip[0]), 0, 1.5) ** fall
+    long_ = J <= x0; far = 1.3 * x0 if long_ else J      # a long mouth ends behind its joint (sweeper, flashlight fish): the way back to rest is measured from its own corner, and the bones that hang on the joint stay on it
+    if not tip[0] < x1 < (1.02 * x0 if long_ else 0.9 * J): raise ValueError(f'mouth.corner {corner}: the lips would end at {x1}, not between the tip and the jaw joint at {J}')
+    w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((far - x) / (far - x0), 0, 1)); S0 = lambda x: np.interp(x, m0[:, 0], m0[:, 1]); S1 = lambda x: ty + (y1 - ty) * np.clip((x - tip[0]) / (x1 - tip[0]), 0, 1.5) ** fall
     th = [v * SL for v in lip_up] if lip_up else R['lips']['thick']['up']; U = lambda x: float(np.interp(x, [tip[0], x1], th)); move = lambda x: x + (x1 - x0) * w(x)
     def go(p): return [r2(move(p[0])), round(float(p[1] + dt * (1 - np.clip(p[0] / x0, 0, 1)) + (y1 - y0) * w(p[0]) ** 2), 3)] + list(p[2:])
-    def line(P, P0, over):
+    def line(P, P0, over, hung=False):
         """over: how far up the lip an upper line runs (None: a line of the lower jaw)"""
         bad = over is not None and any(p[1] < S0(p[0]) for p in P0 if p[0] <= m0[-1, 0]); out = []
         for p, q in zip(P, P0):
-            x = move(p[0]); k = 1.0 if p[0] <= x0 else w(p[0]) ** 2; d = over * U(x) if bad else q[1] - S0(q[0]); out.append([r2(x), round(float(k * (S1(x) + d) + (1 - k) * p[1]), 3)] + list(p[2:]))
+            x = p[0] if hung else move(p[0]); k = 1.0 if p[0] <= x0 else w(p[0]) ** 2; d = over * U(x) if bad else q[1] - S0(q[0]); out.append([r2(x), round(float(k * (S1(x) + d) + (1 - k) * p[1]), 3)] + list(p[2:]))
         return out
     t = np.linspace(0, 1, len(m['seam'])); m['seam'] = [[r2(tip[0] + (x1 - tip[0]) * a), round(float(ty + (y1 - ty) * a ** fall), 3)] for a in t]; m['rictus'] = m['seam'][-1][0]
     if m.get('corner'): m['corner'] = go(m['corner'])
     for part, was, keys in ((R['jaw'], R0['jaw'], dict(maxilla=0.75, premax=0.5, dentary=None, articular=None, mandibleLow=None, innerTop=None)), (R.get('lips') or {}, R0.get('lips') or {}, dict(upEdge=1.0))):
         for k, over in keys.items():
-            if part.get(k): part[k] = line(part[k], was[k], over)
+            if part.get(k): part[k] = line(part[k], was[k], over, long_ and k in ('articular', 'mandibleLow', 'innerTop'))
 
 
 def marks_with_eye(R, x0, h0, x1, h1, front=0.02, rear=0.26):
@@ -218,6 +221,9 @@ def apply(D, LV):
         if C.get('apex') is not None and G.get('interopercle'):     # the bone under the cheek ends there: its points drawn together towards its rear end
             I = G['interopercle']; a, b = min(q[0] for q in I), max(q[0] for q in I); t = min(C['apex'] * SL, b); G['interopercle'] = [[r2(t + (q[0] - a) * (b - t) / (b - a))] + q[1:] for q in I]; G['_origin_apex'] = LV.get('cover_from', src)
         if C.get('step') is not None: G['step'] = round(C['step'] * SL, 4)
+    if LV.get('horns'):
+        lift = lambda p: up([p[:2]])[0] + [r2(p[2] * SL)]
+        sk['horns'] = {k: dict(line=[lift(p) for p in h['line']], r=[round(v * SL, 3) for v in h['r']], **({'blend': round(h['blend'] * SL, 3)} if h.get('blend') is not None else {}), _origin_living=LV.get('horns_from', src)) for k, h in LV['horns'].items()}
     if LV.get('hand'): by_hand(R, LV['hand']); R['_hand'] = dict(laid=LV['hand'], why=LV.get('hand_from', ''))
     D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + [k for k in ('above', 'round', 'round_low', 'bands') if LV.get(k)]); return D
 
