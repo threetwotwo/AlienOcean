@@ -4,6 +4,66 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The fish maker learns box-shaped fish (28 Dec, boxfish thread, taken in by the fish maker thread; Gary: "This is an opportunity to test and push the shared market. Even though the shape is wildly different")
+- What you will see: nothing in the game yet. The same maker that builds the wrasse can now draw what a boxfish and a longhorn cowfish need.
+- NEW WORDS in a record, each off unless a fish asks: `skeleton.pectoral.open` (side fins held open, degrees), `eye.reach` and `eye.under` (an eye on a turret of skin), `lips.tall` and `mouth.loops` (a small pouting mouth), `skeleton.gills.step` 0 (no gill cover, and the checks do not ask for its edge), broad and low horns, horns beside an eye, a box-shaped body from a few read lines (`species_tracer/box.py`).
+- FOR EVERY FISH: a run of cross-sections never swings past the measured ones, and an iris never stands through skin that falls away steeply behind the eye's rim. Whole builds of trevally, squirrelfish and triggerfish gave the same files (boxfish thread); no iris of those three moved.
+- NEW TEST `test_head_turn.py`: a fish whose record says how the skin round its eye faces is not turned to the scans' line (the glassy sweeper's front view).
+- Known: `form.dense_mesh` takes over 15 minutes on a fish with long horns. Missing: honeycomb plates, a stiff body, an upper jaw that does not slide.
+
+## Her collar stands on her back, and three faults of her suit are gone (28 Dec, girl's look thread)
+- What you will see: no dark gap under the collar from behind, the cloth of her back rises to it in one slope. No crooked dark line beside the blue badge on her arm. No white glowing dot on her suit or skin any more.
+- WHY the dot: where cloth looked straight at the camera, a number in her light came out at 1.0000001 instead of 1, the bright edge there was no number any more, and the picture's glow made a white ball of it (`look/girl_light.gdshader`, v_nv).
+- WHY the line: the sheet with her suit's paint was empty a few dots beyond each piece, and its smaller copies mixed that in (`suit_fine/make.py`).
+- The collar: `suit_fine/shoulder.py` sits(); her hair lies on the new slope (`girl_model.gd` _solids). A corner of one boot without a normal has one now.
+
+## The big cliff has a den, and fallen stones lie in piles (28 Dec, rock thread; Gary, 18:02: "verticality and caves and cave like spaces are integral to the game")
+- What you will see: on the way to the Canyons the big cliff's square niche is now a small dark den on the sand, a tall crack on the left and a sagging bed over a low slot on the right (Gary, 19:20: "For any opening avoid making it too perfect/ mirrored. Openings need character:personality"); one sees it from the first tall rock on. The cliff's outline is as it was. At the foot of four big rocks the loose stones are calm worn blocks, the largest first, smaller ones piled on and between them; the crumbs are still there.
+- WHY: two blind judges called the loose stones "too few, tiny and thin" and the big rocks "melted clay". Measured beside two scanned cliffs (Poly Haven, CC0, the scans are not in the repository): real faces are calm and 3 to 11 % of them is thin crack, ours had 1 %.
+- HOW, `tools/rock_cast/`: `wear_den.py` (a broken hole worn into a den), `crack.py` (thin cracks, uneven, each stops at a bed or fades), `fall_grow.py` (a fallen block: a few broken faces, worn edges), `rubble_pile.py` (each stone comes down where it finds the lowest place), `room_grow.py` (feet, roofs, shafts, stalagmites), `split_grow.py` (one crag broken in two). The last two are tools only, nothing of them is in the game yet.
+- `v8_head_isle_p6` stands in for `v8_head_isle_p2` at this one cliff; p2 stays at the other places. New stores: `rocks_den_r2` (the cliff), `rocks_den_r1` (the stones).
+
+
+## The coral trees stand on a bed of layered rock (28 Dec, coral trees thread; Gary: "Can the ground beneath the corral trees be more layered, since corral only grows on rocks", "grandmother sits on the largest rock. Unify its roots to the rock bed"; in the game on his yes, 28 Dec 19:46 Bangkok)
+- What you will see: long quiet beds of brown rock where the trees stood on bare sand. The Grandmother sits on the largest; her roots run over the steps and down the edges into the stone. The sand lies lower, a path of it leads to her door. Faint olive moss in the worn joints. Her skin has a touch more texture: soft swellings and finer ribs, no bark.
+- WHY there: hard ground to hold, food on the current from the north (the drifting specks now show it, the sea fans stand across it), sand kept away below her.
+- HOW: the trees stayed and the sand went down, up to 3.6 m, so that no animal's home on the wood moved. The roots are measured off the carved stone's own mesh. Way back and steps: `engine/godot/sandboxes/coral_trees/README.md`.
+- Moved with the ground: the harlequin pair, the crab, the cleaner, the two rocks by the gate, the young tree (it now stands on a low rock).
+- assets/world/giants_r7 and coral_trees_bed_r4 supersede giants_r2, giants_r3 and coral_trees_rocks_r7 (kept in the store).
+- Rough: the sand is strong green at night, as before. Not checked: speed on the Mac; on arriving there are 11 % more draw calls and 19 % more triangles.
+
+## The calm garden's low rocks lie in the sand (28 Dec, garden picture thread; Gary: "Maintain this manifesto and use it to make improvements starting with the high impact ones"; Gary's card "Put the low rocks that lie in the sand in the game?": "Yes, put them in")
+- What you will see: at her start and along the garden's low beds the sand runs up over the rock's edge and into it without a line, high on the side the water goes to, bare on the other. Before, each bed stood on the sand with a bare step and a hard line all round, like a display. Four tall sea fans that stood straight through another coral's plate have a place of their own on rock; the one at the pink table is a low lavender fan now.
+- WHY: the sand kept 40 cm away from every coral, and a bed's edge is where the corals stand. The garden never got the file that lets sand run up over a rock's foot. And the sand on its rocks was half as bright as the sand beside them: the ground had been made sunnier three times, that colour never followed.
+- HOW: `tools/rock_cast/sand_bank.py` 0.9.0 (a lee and a scoured side, `"lee"`; a hand of rock stays under each coral's foot), `"veil": 0` on the stones of `sandboxes/calm_garden/scene.json`, `"stones": {"sand", "sand_shade"}` in its profile. `tools/blockout/through.py` (new) finds a coral that stands through another one's plate.
+- Checked: the step you see from her start went from 24 cm to 14; 2,130 corals, none on sand. Eight blind judges, 24 comparisons: the new ground wins all; "one ground" 5.3 of 10 against 3.0 (my bar of 7 is not reached).
+- Still open: the slabs' own straight edges show where no sand lies (rock thread). Not timed on the Mac.
+
+
+## Her shoulders and upper arms hold their shape; softer light on her hair (28 Dec, girl's look thread; Gary: "Make her do some poses with arms flailing about , elbows bent to see what needs fixing", "the shoulder bicep area seems off"; his cards: "Yes, but without the ring", "Yes, put it in")
+- What you will see: a raised, turned or bent arm keeps a round, padded shoulder; nothing is wrung thin or caves in. Her sleeves are widest at the upper arm and a little slimmer towards the wrist. The knitted panel stays under each arm only, and its ribs run calm when she reaches. Her straps lie beside the collar, no longer through it. The two loose belt ends on her pack lie on her jacket. Her hair is the same chunky locks in a softer, a little deeper light.
+- WHY the arms looked off: her whole arm turned in one joint. When it turned about itself the sleeve was wrung like a cloth, down to a third of its girth. Five hidden bones in each arm share the turn now (`tools/girl_light/suit_fine/arm_bones.py`, `girl_model.gd` _arms); 86 % or more stays in twelve extreme poses.
+- WHY the ribs ran in zigzags: they were drawn on cloth that lies crumpled under a hanging arm. The panel has its own strip on the sheet now (`panel.py`). WHY the belt ends sank in: they lay on a jacket that never bent (`belt_ends.py`, `girl_pack.gd`).
+- New stress test: `COURSE=flail` in `tools/girl_clip_dump.gd` takes her arms up, out, behind, across, round like a windmill, elbows bent hard.
+- Clipping, millimetres of cut that show in a pose: swimming 1260 to 1209, jumping 1807 to 1702, the stress test 1383 to 1325. Loose belt ends in swimming: up to 12 mm deep before, now one reading in a hundred is deeper than 2 mm, 5 at worst.
+- Not in this: in the game `suit_room.gd` still keeps her arms lower and wider than they need to be; the swimming thread has been told.
+
+## The glassy sweeper: pale silver, with a head that is right from the front (28 Dec, fish maker thread; Gary: "Check more photo references", card "Yes, both", "Check front view of silver sweeper")
+- What you will see: a small pale silver fish with a breath of rose, a yellow green face, a very big yellow eye and clear fins. Seen head-on its eyes stand upright and its chin has the face's own colour. Until now it was a plain grey stand-in with no face of its own.
+- WHY the front was wrong: the maker turns every head to a line read off 79 scanned species ("a low eye looks down"). This fish's eye lies lowest of all, so its head came out a third wider over the eye than under it: eyes that leaned in and ended in points, a shelf at the brow, a scar on the crown where that shelf stopped. Its width had never been measured either, only guessed by a rule.
+- CURE, in its record: how the skin round the eye really faces (`skeleton.eye.skin_up`, `aim`), the head's width read off photos taken head-on (`above`), a rounder crown and a broad U below (`round`, `round_low`). All 16 records were checked: no other fish is turned by more than a hair, except the hawkfish a little.
+- The mouth's corner lay on the sharp lower edge of the jaw and tore on the first try; it lies on the cheek now.
+- `species_tracer/living.py`: the word `width` is a share ADDED, not a factor; the text said otherwise.
+- Pack `parapriacanthus_ransonneti_nemo` r2_dec28 supersedes r1_dec22.
+- Still rough: its body lets no light through (in life one sees the backbone against the light), and no place has it yet; the First Cave is its home.
+
+
+## A fish opens its mouth for the cleaner shrimp as a muscle moves it (28 Dec, feeding thread)
+- What you will see: a fish that hangs still for its cleaner parts its mouth and gill covers over a good second and a half (Gary: "Open slower", on a first try of half a second), and shuts them a little quicker. Before, they stood wide open from one picture to the next, and snapped shut if it was let go early.
+- WHY: the held-open mouth was the one part of a mood that did not go through the springs that move the rest of the face (`fish/acting.gd` face()). It had been so since the moods came; the wider mouth for the cleaner (#873) made the jump large enough for S48 to catch. #871 and #877 do not touch it.
+- HOW: `fish/acting.gd` OPENS, OPENS_OUT, for every fish. Both ESTIMATE. The limit in S48 is as it was.
+- Test: `tests/test_school.gd` S48 also has a fish called again, let go and frightened half way; the opening may go no quicker than a calm fish breathes. The old code moves .8 in one picture there, the new .030.
+
 ## Crabs and shrimps move each in its own way (28 Dec, crab and shrimp movement thread; Gary's card: "Yes, put it in")
 - What you will see: at the coral trees the cleaner shrimp rocks and calls, combs its feelers, picks, and claps its tail to flee; the boxer crab dashes sideways, waves and boxes; the harlequin pair lift their great claws like shields and pull at their star with both hands. In the calm garden the clear shrimp's claws truly touch the fish it cleans. None of them is ever completely still.
 - "Careful of clipping of body parts especially harlequin": the limbs feel each other and the ground. The harlequin cut into itself in every look before, now in 5 of 320, under 3 mm.

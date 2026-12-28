@@ -24,3 +24,11 @@ def test_sections_far_apart_keep_their_smooth_step():
     """every record of the game's fish: nothing about it changes, to the last digit."""
     xs = np.arange(0.2, 0.7, SECT_RUN * 3); F = loft(xs); x = np.linspace(0.1, 0.8, 500); k, k1, t = F._station(x); at = lambda j: F.SECT['w'][j, 300]
     assert np.array_equal(F._across(at, x), (1 - t) * at(k) + t * at(k1))
+
+
+def test_a_face_that_stands_up_square_is_not_overshot():
+    """from one station to the next the width leaps to four times itself, stations unevenly apart (a cowfish's face behind its lips, 28 Dec): the curve stays between its stations and goes only one way.
+    Planted: by the slopes of its neighbours alone it dips below the thinnest one, a section with no width, whose skin shot out to infinity."""
+    xs = np.r_[np.arange(.200, .210, .002), np.arange(.210, .262, .004)]; w = np.where(xs < .228, .1, .4); F = loft(xs); at = lambda j: w[j]; x = np.linspace(.202, .256, 2000); y = F._across(at, x)
+    assert y.min() > .1 - 1e-9 and y.max() < .4 + 1e-9 and np.diff(y).min() > -1e-9
+    k, k1, t = F._station(x); m = np.gradient(w, xs); h = xs[k1] - xs[k]; q = np.clip((x - xs[k]) / h, 0, 1); free = (1 - t) * at(k) + t * at(k1) + h * q * (1 - q) * ((1 - q) * m[k] - q * m[k1]); assert free.min() < .1 - .005
