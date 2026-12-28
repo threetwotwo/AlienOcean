@@ -15,36 +15,40 @@ const D := PI / 180.0
 const TUCK := 0.16          # of the lift of both legs: her hips tuck under (a person: 0.13 .. 0.37 of it)
 const TUCK_AHEAD := 0.35    # ... of that in her frog kick: her back has its own wave there (foot_water.gd WAVE)
 const USUAL := 2.5          # s: ... measured from how she has held them lately: how she carries herself stays as it is
-const COMES := 0.17         # of how much further one leg is ahead than the other: that hip comes ahead
-const RISES := 38.0         # deg for a whole leg's length one foot is drawn up further than the other: that hip rises
+const COMES := 0.20         # of how much further one leg is ahead than the other: that hip comes ahead
+const RISES := 44.0         # deg for a whole leg's length one foot is drawn up further than the other: that hip rises
 const SMALL := Vector2(0.75, 0.70)       # ... so much less of both in the small fast kicks: at three a second her hips would shimmy (their roll is foot_water.gd's)
 const REACH := Vector2(9.0, 8.0)        # deg her chest follows one hand for a whole arm's length: ahead, up
-const MOST := Vector3(12.0, 16.0, 13.0)  # deg, the most of each (nearer and nearer, no wall): tuck, turn, tip
-const CHEST_MOST := Vector3(1.0, 8.0, 7.0)   # ... of her chest
-const ANSWER := 0.45        # of what her hips do her shoulders do the other way
+const MOST := Vector3(20.0, 24.0, 18.0)  # deg, the most of each (nearer and nearer, no wall): tuck, turn, tip
+const CHEST_MOST := Vector3(1.0, 9.0, 8.0)   # ... of her chest
+const ANSWER := 0.50        # of what her hips do her shoulders do the other way
 const ANSWER_HIPS := 0.30   # of what her shoulders do her hips do the other way
-const WAIST := Vector2(23.0, 17.0)      # deg her hips are ever turned and tipped against her shoulders, all in all (a swimmer's turn: 30 to and fro .. 34); the last two fifths harder and harder
+const WAIST := Vector2(30.0, 23.0)      # deg her hips are ever turned and tipped against her shoulders, all in all (a swimmer's turn: 30 to and fro .. 34); the last two fifths harder and harder
 const ARCHED := Vector3(10.0, 26.0, 0.6)   # deg her back is arched (x .. y): as it is, z of all that is gone (a back bent far back turns and tips little; her jacket folds there)
 const QUICK := 0.045        # s half-life her hips take a leg's motion up in
 const SLOW := 0.09          # ... and the lift of both together (her back is slower than a hip)
 const LEAD := 0.135         # s they look ahead: less the lag of the above and of their own weight they are a little before the leg
 const HEAVY := 0.022        # s half-life: hips and chest have weight, no start in one picture
-const KICK := Vector3(12.0, 15.0, 12.0)  # deg after her big kick: her hips ride up (her chest pressed down by the kick), and lean on one side: turn, tip
+const KICK := Vector3(20.0, 20.0, 15.0)  # deg after her big kick: her hips ride up (her chest pressed down by the kick), and lean on one side: turn, tip
 const RIDE := Vector3(0.02, 0.24, 0.62) # of her stroke: her hips begin to rise, are highest, are level again
 const KICK_AT := 0.30       # of half a round: hips before shoulders (body_rig.gd AS_SWAY)
 const CARRY := Vector2(0.80, 0.25)      # of what her hips do of their own her legs go along with: swimming ahead, hanging still (there they hang)
 const LATER := 0.085        # s half-life: ... each after them
-const SHIFT := Vector3(1.2, 3.5, 5.5)   # deg from hip to hip, hanging still
+const SHIFT := Vector3(1.8, 5.0, 10.0)   # deg from hip to hip, hanging still
+const LEAN := Vector2(9.0, 4.5)         # deg her whole body goes along, hips first: swimming ahead it rolls to the side of the kick; hanging still it leans
+const LOOKS := 0.35         # ... of it her head
 const DOWN := [Vector2(0.35, 0.0), Vector2(0.75, 0.08)]     # share of her hips' motion spine_02 and spine_01 take: swimming, and hanging still (at rest her rib cage hardly bends, body test B61: the give is at her belt)
 const UP := [Vector2(0.40, 1.0), Vector2(0.10, 0.92)]       # ... of her chest's
 const LOOSE := 0.4          # so much of it while no stroke has her limbs (her jets carry her, she falls through the air)
 const START := 0.35         # s: it comes in so slowly after anything else had her body (a fall into the water, the sand)
+const ON_HEAD := ["head", "jaw", "eye_l", "eye_r", "lid_l", "lid_r"]
 const NECK := [0.70, 0.40, 0.15]        # neck_lower, neck_upper, head: her look stays
 
 var hips := Vector3.ZERO     # rad her hips add now: tuck (+ under), turn (+ right hip ahead), tip (+ right hip up)
 var chest := Vector3.ZERO    # ... her chest
 var legs := Vector3.ZERO     # ... her legs, about their hips
 var _s := {}                 # springs: [where, how fast]
+var lean := Vector3.ZERO     # ... her whole body, about her middle
 var _t := 0.0
 var _usual := 0.0
 var _on := 0.0
@@ -59,7 +63,7 @@ static func _turned(b: Basis, r: Vector3) -> Basis:      # about her own axes; r
 ## skel: her finished body; mix: [ahead, back, aside, hanging still, turning from rest] shares (foot_water.gd); half: her stroke, counted in halves of a round trip from side to side; small: 0..1 how much of the small kicks; f: 0..1 how far her trunk and legs are free
 func step(skel: Dictionary, mix: Array, half: float, small: float, f: float, dt: float) -> void:
 	_t += dt; _on = move_toward(_on, 1.0 if f > 0.001 else 0.0, dt / (START if f > 0.001 else dt)); f *= _on * _on * (3.0 - 2.0 * _on)
-	if f <= 0.0: hips = Vector3.ZERO; chest = Vector3.ZERO; legs = Vector3.ZERO; _s.clear(); return
+	if f <= 0.0: hips = Vector3.ZERO; chest = Vector3.ZERO; legs = Vector3.ZERO; lean = Vector3.ZERO; _s.clear(); return
 	var P: Transform3D = skel["pelvis"]; var C: Transform3D = skel["spine_03"]; var pb := P.basis.orthonormalized(); var cb := C.basis.orthonormalized(); var c: float = mix[0]; var h: float = mix[3]
 	# ---- what her legs and arms ask of the joints they hang from
 	var lift := {}; var up := {}; var hand := {}
@@ -74,7 +78,7 @@ func step(skel: Dictionary, mix: Array, half: float, small: float, f: float, dt:
 	var works := lerpf(LOOSE, 1.0, clampf(float(mix[0]) + mix[1] + mix[2] + mix[3] + mix[4], 0.0, 1.0)); p *= works; q *= works
 	# ---- her own: from one hip to the other
 	var a1 := PI * (half + KICK_AT); var u := fposmod(half, 1.0); var own := c * D * Vector3(KICK.x * smoothstep(RIDE.x, RIDE.y, u) * (1.0 - smoothstep(RIDE.y, RIDE.z, u)), KICK.y * sin(a1), KICK.z * sin(a1 + 0.6))
-	var x := 0.70 * sin(_t * 1.31) + 0.30 * sin(_t * 2.17 + 1.0); var y := 0.70 * sin(_t * 1.31 + 0.9) + 0.30 * sin(_t * 1.73 + 2.0); own += h * D * Vector3(SHIFT.x * sin(_t * 0.93), SHIFT.y * y, SHIFT.z * x); p += own
+	var x := 0.70 * sin(_t * 1.31) + 0.30 * sin(_t * 2.17 + 1.0); var y := 0.70 * sin(_t * 1.31 + 0.9) + 0.30 * sin(_t * 1.73 + 2.0); own += h * D * Vector3(SHIFT.x * sin(_t * 0.93), SHIFT.y * y, SHIFT.z * x); p += own; lean = f * D * Vector3(0.0, c * LEAN.x * sin(a1 - 0.5), h * LEAN.y * sin(_t * 0.87 + 0.6))
 	for i in 3: var w: Vector2 = _s.get("own%d" % i, Vector2(own[i], 0.0)); w = BM.Crit.step(w.x, w.y, own[i], 0.0, LATER, dt); _s["own%d" % i] = w; legs[i] = f * w.x * (c * CARRY.x + h * CARRY.y)
 	# (the roll the strokes gave her hip joints alone: her whole hips take it)
 	var line := pb.transposed() * ((skel["thigh_r"] as Transform3D).origin - (skel["thigh_l"] as Transform3D).origin).normalized(); p += works * Vector3(0.0, asin(clampf(-line.z, -1.0, 1.0)), asin(clampf(line.y, -1.0, 1.0)))
@@ -110,7 +114,15 @@ func _lay(skel: Dictionary, pb: Basis, cb: Basis, f: float, h: float) -> void:
 		if b.begins_with("thigh_") or b.begins_with("calf_") or b.begins_with("foot_") or b.begins_with("ball_"): var o: Vector3 = root[b.right(1)]; skel[b] = Transform3D(swing * x.basis, o + swing * (x.origin - o) + go["leg_" + b.right(1)] + home); continue
 		if b.begins_with("clavicle_"): k = "spine_03"
 		elif not turn.has(b):
-			if b in ["jaw", "eye_l", "eye_r", "lid_l", "lid_r"]: k = "head"
+			if b in ON_HEAD: k = "head"
 			elif b.ends_with("_l") or b.ends_with("_r"): x.origin += go["arm_" + b.right(1)] + home; skel[b] = x; continue
 			else: k = "spine_03"
 		skel[b] = Transform3D((turn[k] as Basis) * x.basis, (at[k] as Vector3) + (turn[k] as Basis) * (x.origin - (was[k] as Vector3)) + home)
+	if lean.length_squared() < 1e-9: return
+	var mid: Vector3 = ((skel["spine_03"] as Transform3D).origin + (skel["pelvis"] as Transform3D).origin) * 0.5; var up := ((skel["spine_03"] as Transform3D).origin - (skel["pelvis"] as Transform3D).origin).normalized(); var side := (pb.x - up * pb.x.dot(up)).normalized()
+	var all := _turned(Basis(side, up, side.cross(up)), lean); var hd: Vector3 = (skel["head"] as Transform3D).origin; var keep := _turned(Basis(side, up, side.cross(up)), lean * (LOOKS - 1.0)); var hn := mid + all * (hd - mid)
+	for b: String in skel:
+		if not skel[b] is Transform3D: continue
+		var x: Transform3D = skel[b]; x = Transform3D(all * x.basis, mid + all * (x.origin - mid))
+		if b in ON_HEAD: x = Transform3D(keep * x.basis, hn + keep * (x.origin - hn))
+		skel[b] = x
