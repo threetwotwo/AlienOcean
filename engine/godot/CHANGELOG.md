@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, big corals thread): the maps from above draw whole corals again
+- What you will see: nothing by eye. The rock under the lagoon's ledge has its bluer shade back (look check LC1 lagoon_key was 3.7 dE there, limit 3).
+- Cause: since 26 Dec (e57f2683) the maps of the sea floor and of the rock's shade draw lighter copies. The simplifier's error is a mean one: at the 4.7 cm meant for stones, corals were up to 40 cm off and lost a third of their skin, so the light worked out from those maps was wrong.
+- Now: a coral's copy is made at `ShadowCopy.CORAL_ERR` (1.2 cm) and must keep nine tenths of its skin, or the coral is drawn as it is. Stones as before (2.18 to .20 million triangles in the calm garden).
+- Test: SC9 in tests/test_shadow_copy.gd (the old tolerance fails 160 of 168 kinds).
+
 ## 0.6.0-dev (28 Dec 2026, fish maker thread): six fish in the film's hand, new eyes
 - What you will see and why: the project's CHANGELOG.md. New here: `core/m31_school/school_species.json` `batfish`, `butterflyfish`, `foxface`; six packs in assets/creatures; tests/test_school.gd holds them to what the other close fish are held to.
 
