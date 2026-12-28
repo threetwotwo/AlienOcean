@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""moss.py 0.1.0 (small sea life thread, 28 Dec 2026; Gary, 28 Dec: "we don't need big flashy corals for Visual cues. Utilize some smaller and subtle ones. Also the ones that looks like moss could be useful", and on the draft: "Looking pretty nice"): a quiet green growth that sits on a big rock beside an opening and tells her where the way goes on.
+"""moss.py 0.2.0 (small sea life thread, 28 Dec 2026; Gary, 28 Dec: "we don't need big flashy corals for Visual cues. Utilize some smaller and subtle ones. Also the ones that looks like moss could be useful", and on the draft: "Looking pretty nice"): a quiet green growth that sits on a big rock beside an opening and tells her where the way goes on.
 How it grows: spores settle where the rock faces her way, low down and near the opening; many take there, few far from it. The old ones in the middle have spread and run into each other, the young ones outside stay single small tufts, and poor ground between them stays bare rock. So the patch has no outline of its own: it thins out. (The draft was a run of ready creepers side by side; a blind judge called it "stuck on".)
 Every tuft is grown ON the rock's own drawn skin, so it fits that rock at that place only: when the rock moves, run this again. One mesh for each rock, its frame the scene's own axes about the patch's middle.
-usage (in engine/godot): moss.py <stones.json> <out dir> <version> [tower arch ...] [--row row.json]    -> kf_kit_creeper_moss_<rock>_<version>.glb and four coarser levels; row.json = the rows for a scene's "reef" list"""
+On a big wall ("wall" in PLACE) it stands only where kit/wall_moss.py finds turf, so both are one growth; the wall is read from <raw folder> of --wall.
+usage (in engine/godot): moss.py <stones.json> <out dir> <version> [tower arch ...] [--row row.json] [--wall <raw folder>]    -> kf_kit_creeper_moss_<rock>_<version>.glb and four coarser levels; row.json = the rows for a scene's "reef" list"""
 import json, os, sys
 import numpy as np
 from scipy.sparse import csr_matrix, diags
 from scipy.interpolate import LinearNDInterpolator
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "..")]
 sys.path.insert(0, os.path.join(HERE, "../../blockout"))
@@ -19,12 +21,23 @@ from carpet import sand, stone
 #        lift = paler, for a place in the shade; foot = how far above the sand it begins (m); the opening it leads to; how far the growth reaches from there (m); where she comes from; how many spores; its share of bare ground
 PLACE = {"tower": dict(open=(50.5, 27.6, -9.8), reach=4.6, wide=1.9, steep=.02, free=None, foot=.20, lift=0, eyes=((38, 27.1, -8), (43, 28.3, -8.3), (47, 29.2, -8.3)), n=330, bare=.35, seed=5),
          "arch": dict(open=(81.0, 35.7, -11.4), reach=5.0, wide=1.8, steep=-.50, foot=.42, lift=.14, free=((76.8, 34.4, -11.8), 3.4), eyes=((71.5, 29, -8.9), (73.9, 31, -9), (76, 34, -9.2)), n=240, bare=.38, seed=8)}
+SOUTH = ((88, 20, -8), (94, 20, -8), (92, 17, -6)); GATE = ((80, 39, -9.8), (81.8, 40.5, -10), (85, 42.6, -10.4), (89.4, 44.9, -10.8))
+PLACE |= {"south_ledge": dict(wall="solid", open=(97.4, 26.7, -7.3), reach=4.2, wide=2.0, steep=-.35, free=None, foot=.6, lift=.06, eyes=SOUTH, n=300, bare=.35, seed=21), "south_top": dict(wall="solid", open=(98.2, 29.3, -4.7), reach=3.6, wide=1.7, steep=-.2, free=None, foot=.6, lift=0, eyes=SOUTH, n=200, bare=.4, seed=22),
+          "gate": dict(wall="solid", open=(92.9, 39.0, -12.6), reach=5.4, wide=2.6, steep=-.4, free=None, foot=.5, lift=.10, eyes=GATE, n=430, bare=.33, seed=23)}
+WALL = {}      # the wall as read: its points, its turf
 TONES = ("#2c331f", "#717c49", "#adb27a"); FOOT = "#625a3a"      # between the tufts, their body, their tips (the draft's, which Gary liked); the thin edge, near the rock's brown
-TRIS = (26000, 9000, 3200, 1100, 360); START = [0, 4, 8, 14, 24]; FINE = .011; LOBE = .040; MAT = .009
+TRIS = (26000, 9000, 3200, 1100, 360); START = [0, 4, 8, 14, 24]; FINE = .011; LOBE = .040; MAT = .009; ISLE = .025
 
 
 BANK = LinearNDInterpolator(*(lambda v: (np.c_[v[:, 0], -v[:, 2]], v[:, 1]))(np.array(read_glb(os.path.join(HERE, "../../../assets/world/calm_garden/way_out_sand.glb"))[0], float)), fill_value=-99.)      # the way's own sand lies over the garden's
 def floor(P): return np.maximum(sand(P), BANK(P[:, :2]))
+
+
+def near_wall(o):      # the wall's own skin round the place, and the turf on it
+    import wall_moss as W
+    if not WALL: _, V, N, C, F, _ = W.read(WALL_DIR, o["wall"]); WALL.update(V=V, F=F, t=W.life(V, N, C, F, floor))
+    V, F, t = WALL["V"], WALL["F"], WALL["t"]; F = F[np.linalg.norm(V[F].mean(1) - np.array(o["open"]), axis=1) < o["reach"] + .8]; _, u, i = np.unique((V * 500).round().astype(np.int64), axis=0, return_index=True, return_inverse=True); f = i.ravel()[F]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; k, f = np.unique(f, return_inverse=True); u = u[k]; a, f = split(V[u], f.reshape(-1, 3), .06)      # (at a broken edge the wall has a point for each side: joined, or the moss tears there)
+    c = a[f].mean(1); return a, f[c[:, 2] > floor(c) + max(.05, o["foot"] - .21)], cKDTree(V[u]), t[u]
 
 
 def rock(stones, o):      # the drawn skin of all stones near the opening, without what lies inside another stone or under the sand
@@ -48,12 +61,13 @@ def E_area(V, F): return normal(V, F)[1].sum()
 
 
 def grow(name, stones):
-    o = PLACE[name]; g = np.random.default_rng(o["seed"]); V, F = rock(stones, o); n, area = normal(V, F); c = V[F].mean(1); P0 = np.array(o["open"]); d = np.linalg.norm(c - P0, axis=1); high = c[:, 2] - floor(c)
+    o = PLACE[name]; g = np.random.default_rng(o["seed"]); V, F, *turf = near_wall(o) if o.get("wall") else rock(stones, o); n, area = normal(V, F); c = V[F].mean(1); P0 = np.array(o["open"]); d = np.linalg.norm(c - P0, axis=1); high = c[:, 2] - floor(c)
     see = np.mean([np.clip(1.6 * (n * (np.array(e) - c)).sum(1) / np.linalg.norm(np.array(e) - c, axis=1), 0, 1) for e in o["eyes"]], 0)
     near = np.exp(-(d / o["wide"]) ** 2) * np.exp(-np.clip(high, 0, None) / 1.7) * see * step(o["steep"], o["steep"] + .45, n[:, 2]); near /= near.max(); patchy = noise(g, .55)(c) + .5 * noise(g, .22)(c); hollow = ((c[cKDTree(c).query(c, k=80)[1]].mean(1) - c) * n).sum(1); hollow = np.clip(hollow / (2 * np.std(hollow)), -1, 1)      # it keeps to creases and the backs of ledges, where silt and wet stay
     ground = .9 * step(-.15, .8, hollow) + .45 * step(-1.2 + 2.2 * o["bare"], -.2 + 2.2 * o["bare"], patchy)
     near = near * step(o["foot"], o["foot"] + .35, high + .12 * patchy)      # sand scours the foot bare, and not in a line
     if o["free"]: near = near * (np.linalg.norm(c - o["free"][0], axis=1) > o["free"][1])      # a stone that stays bare (the sand runs thin over it)
+    if turf: q, j = turf[0].query(c, k=3); q = 1 / (q + .02); near = near * step(.12, .6, (turf[1][j] * q).sum(1) / q.sum(1)); near /= near.max()      # (never outside the turf)
     p = area * near * (.015 + ground); i = g.choice(len(F), o["n"], p=p / p.sum()); u = g.dirichlet([1, 1, 1], o["n"]); Q = (V[F[i]] * u[:, :, None]).sum(1); old = near[i] * (.3 + .7 * ground[i])      # old = settled early, in the best place
     r = np.clip((.045 + .10 * old ** 1.2) * np.exp(.42 * g.normal(size=len(Q))), .042, .19); tall = np.clip(.20 * r ** .8 * g.uniform(.6, 1.3, len(Q)), .009, .027); keep = []
     for j in np.argsort(-r):      # a small one under a big one is not seen
@@ -74,16 +88,20 @@ def grow(name, stones):
     h2 = h * (.55 + .50 * lobe + .10 * lift * lobe + .16 * f[1]) + body * .007 * lobe; f[2] = lobe * 2 - 1.3
     for _ in range(3): h2 = .5 * h2 + .5 * (A @ h2)
     h2 = np.where(h > 0, h2, 0); up = -.012 + 1.5 * np.clip(h, 0, .008) + np.clip(h2, 0, None)
-    keep = (h[F] > 1e-4).any(1); F = F[keep]; used = np.unique(F); at = np.full(m, -1); at[used] = np.arange(len(used)); F = at[F]; V, M, h, up, body = V[used], M[used], h[used], up[used], body[used]; f = [q[used] for q in f]; m = len(V)
+    def isles(k): f = F[k]; q = connected_components(csr_matrix((np.ones(2 * len(f)), (f[:, [0, 1]].T.ravel(), f[:, [1, 2]].T.ravel())), shape=(m, m)), directed=False)[1][f[:, 0]]; return np.bincount(q, own[k])[q]      # the size of the island each face lies in
+    own = normal(V, F)[1]; keep = (h[F] > 1e-4).any(1); keep[keep] = isles(keep) > ISLE; gap = ~keep; gap[gap] = isles(gap) < .06; F = F[keep | gap]      # islands too small to be more than a stain go; small gaps are closed below the rock's skin, where nobody sees it: every rim must be drawn even from afar
+    used = np.unique(F); at = np.full(m, -1); at[used] = np.arange(len(used)); F = at[F]; V, M, h, up, body = V[used], M[used], h[used], up[used], body[used]; f = [q[used] for q in f]; m = len(V)
     e = F[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2); _, i, k = np.unique(np.sort(e, 1), axis=0, return_index=True, return_counts=True); e = e[i[k == 1]]; P = np.r_[V + M * up[:, None], V - M * .035]
     F2 = np.r_[F, F[:, ::-1] + m, np.c_[e[:, 1], e[:, 0], e[:, 0] + m], np.c_[e[:, 1], e[:, 0] + m, e[:, 1] + m]]
+    if turf: F2 = F      # a wall's moss is a sheet whose rim lies under the rock's skin: with a back it could not be drawn coarser than 15,000 triangles (28 Dec), and nobody sees the back
     v = np.clip(.18 + o["lift"] + .50 * np.clip(up / .046, 0, 1) ** .8 + .20 * f[2] + .08 * f[3] + .12 * f[4] + .06 * f[0], 0, .76 + o["lift"]); C = paint(P, np.r_[v, np.zeros(m)], TONES); thin = np.r_[1 - step(.004, .026, up), np.ones(m)]; C += .6 * thin[:, None] * (K.srgb(FOOT) - C)      # its thin edge takes the rock's colour
-    mid = V.mean(0).round(3); q = P - mid; q = np.c_[q[:, 0], q[:, 2], -q[:, 1]]; return q, F2, K.normals(q, F2), C, np.r_[.45 * body, np.zeros(m)], mid, len(Q), r
+    if turf: P, C = P[:m], C[:m]
+    mid = V.mean(0).round(3); q = P - mid; q = np.c_[q[:, 0], q[:, 2], -q[:, 1]]; return q, F2, K.normals(q, F2), C, np.r_[.45 * body, np.zeros(len(P) - m)], mid, len(Q), r
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; row = a[a.index("--row") + 1] if "--row" in a else None; a = a[:a.index("--row")] if row else a; scene, out, ver = a[:3]; os.makedirs(out, exist_ok=True); stones = json.load(open(scene))["stones"]; rows = []
-    for q in a[3:] or PLACE:
+    a = sys.argv[1:]; opt = {k: a[a.index(k) + 1] for k in ("--row", "--wall") if k in a}; row = opt.get("--row"); WALL_DIR = opt.get("--wall"); a = a[:min([a.index(k) for k in opt] or [len(a)])]; scene, out, ver = a[:3]; os.makedirs(out, exist_ok=True); stones = json.load(open(scene))["stones"]; rows = []
+    for q in a[3:] or [k for k in PLACE if WALL_DIR or "wall" not in PLACE[k]]:
         V, F, N, C, new, mid, k, r = grow(q, stones); name = "kf_kit_creeper_moss_%s_%s" % (q, ver); print(q, "%.1f m2," % (normal(V, F)[1].sum() / 2), "%d tufts of %.0f to %.0f cm," % (k, 200 * r.min(), 200 * r.max()), len(F), "->", write(out, name, V, F, N, C, new, [min(t, int(len(F) * s)) for t, s in zip(TRIS, (.9, .4, .15, .05, .02))], .55, .40), "middle", mid.tolist(), flush=True)
         rows.append({"file": "assets/world/lagoon_keyframe/style_nemo/%s.glb" % name, "start": START, "solid": False, "to": 0, "at": [np.c_[np.eye(3), mid].ravel().tolist()], "light": [1.0]})
     if row: json.dump(rows, open(row, "w"))
