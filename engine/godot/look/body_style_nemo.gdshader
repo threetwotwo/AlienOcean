@@ -72,7 +72,7 @@ void fragment() {
 	// style A's shared sand bounce (water_physics w_nemo_bounce, PR 321; replaces this shader's own A2 sand_bounce term), as body_surface
 	EMISSION += nemo_b * screen_ao(SCREEN_UV);
 }
-void light() {
+void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = w_sun_at(z);
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
@@ -82,7 +82,7 @@ void light() {
 	if (water_fill_ao > 0.5) fr = v_fr;
 	float nl = dot(NORMAL, LIGHT);
 	float ndl = clamp(nl, 0.0, 1.0);
-	vec3 lk = ATTENUATION * LIGHT_COLOR / PI * corr / fr;
+	vec3 lk = sun_att * LIGHT_COLOR / PI * corr / fr;
 	// suit: the nemo law (soft wrap); skin: wrap-diffuse subsurface, red reaching furthest round, energy kept (/ (1 + w))
 	vec3 d_suit = vec3(style_nl(nl));
 	vec3 d_skin = clamp((vec3(nl) + skin_scatter) / (1.0 + skin_scatter), 0.0, 1.0);
@@ -98,5 +98,5 @@ void light() {
 	float shin = 2.0 / max(r * r * r * r, 1e-3) - 2.0;
 	vec3 h = normalize(LIGHT + VIEW);
 	float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(h, VIEW), 0.0, 1.0), 5.0);
-	SPECULAR_LIGHT += sheen_k * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * ATTENUATION * LIGHT_COLOR * corr * caus;
+	SPECULAR_LIGHT += sheen_k * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * sun_att * LIGHT_COLOR * corr * caus;
 }
