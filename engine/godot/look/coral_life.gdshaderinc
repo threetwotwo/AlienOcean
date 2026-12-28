@@ -38,7 +38,9 @@ varying vec3 life_w;      // (one varying for the three: a shader may have 32)
 varying vec4 life_v;      // how light it is here, its lean of hue (red, blue), and the share of its contrast that is left
 // life_w.y = how pale its growing edge is here
 // life_w.z = how much of the root's shade is here
-varying vec3 life_p;      // the colony's own space, metres as drawn
+#ifndef CORAL_FAR
+varying vec3 life_p;      // the colony's own space, metres as drawn (for the relief alone)
+#endif
 
 float life_h(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 vec4 life_noise(vec3 x) {      // value noise 0..1 (yzw: its slope), its lattice askew so that no grid shows
@@ -96,6 +98,7 @@ float coral_life_tip(vec3 own) { const vec3 L = vec3(0.30, 0.59, 0.11); return l
 vec3 coral_life_rich() { vec3 h = life_mean.rgb / max(max(life_mean.r, max(life_mean.g, life_mean.b)), 1e-3); return h * mix(vec3(1.0), h, 0.27); }
 
 // the relief: px = metres in a pixel, m = colony to view (turn only)
+#ifndef CORAL_FAR
 // One small round bump beside the other, all of about one size, as on a film coral (value noise gave wrinkles and blotches there: blind judge, 26 Dec). x = height 0..1, yzw = its slope
 vec4 life_bumps(vec3 x) {
 	const mat3 T = mat3(vec3(0.00, 0.80, 0.60), vec3(-0.80, 0.36, -0.48), vec3(-0.60, -0.48, 0.64));
@@ -109,9 +112,9 @@ vec4 life_bumps(vec3 x) {
 // -> how much fuzz stands here: more on the bumps, less between them
 // sun: the way to the sun, in the eye's frame
 float coral_life_grain(float px, mat3 m, vec3 sun, inout vec3 nrm, inout vec3 alb) {
-	float much = life_form.z * reef_coral_grain * (life_form.x > 0.0 ? 1.0 : life_form.y > 0.0 ? 0.45 : 1.0) * (0.55 + 0.90 * life_noise(life_p / 0.11 + 5.0).x);      // (a plate has ribs of its own: whole, the bumps lay on it like a leopard's coat; and no coral bears them evenly. Steeper than .13 they go black where the light leaves the round: lizard skin)
 	float w1 = 1.0 - smoothstep(0.07, 0.22, px / 0.055), w2 = 1.0 - smoothstep(0.24, 0.50, px / life_grain_m);
-	if (life_form.z <= 0.0 || w2 <= 0.0) return 1.0;
+	if (life_form.z <= 0.0 || w2 <= 0.0) return 1.0;      // (before anything is asked of the noise: a coral past its bumps pays nothing)
+	float much = life_form.z * reef_coral_grain * (life_form.x > 0.0 ? 1.0 : life_form.y > 0.0 ? 0.45 : 1.0) * (0.55 + 0.90 * life_noise(life_p / 0.11 + 5.0).x);      // (a plate has ribs of its own: whole, the bumps lay on it like a leopard's coat; and no coral bears them evenly. Steeper than .13 they go black where the light leaves the round: lizard skin)
 	float slant = smoothstep(0.10, 0.55, abs(nrm.z));      // seen along the skin a bump's slope flips its light: dark scratches in every crease
 	slant *= mix(0.2, 1.0, smoothstep(0.0, 0.5, dot(nrm, sun)));      // where the sun leaves a round body each bump had a black side of its own: a jagged edge of scales round every lump (judges and phone zoom, 27 Dec)
 	vec4 b = life_bumps(life_p / life_grain_m); float k = (b.x - 0.35) * w2 * much, part = 1.0 + 0.15 * k; vec3 g = 0.13 * much * w2 * slant * b.yzw;
@@ -128,6 +131,7 @@ void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
 	nrm = normalize(nrm - life_relief * life_form.z * g);
 	alb *= 1.0 + life_uneven * life_form.z * ((a.x - 0.5) * w1 + 0.6 * (b.x - 0.5) * w2);
 }
+#endif
 
 // The coat of fuzz: polyps' arms and cilia a fraction of a mm long stand on every living coral. Looked at straight on you see between them to the dark, rich skin; along the outline you look through many of them,
 // so there the coral is pale and bright (film stills: a lobe's edge is 2 to 4 times as light as its middle, ours was 0.3 to 0.8; garden thread, 25 Dec 2026).

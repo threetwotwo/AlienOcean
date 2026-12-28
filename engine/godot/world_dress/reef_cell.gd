@@ -225,7 +225,7 @@ var pick_all := false                              # planted fault (tests/test_r
 ## Another material for the cells to come (a place whose corals wear their own: adapters/godot/scene_place.gd); before the first of them.
 static func wear(path: String) -> void:
 	if MATS == [path]: return
-	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _cast_solid.clear(); _registered = false; _eye_owner = 0
+	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _cast_solid.clear(); _far.clear(); _registered = false; _eye_owner = 0
 
 func _ready() -> void:
 	add_to_group(&"sea_view")
@@ -240,8 +240,10 @@ func _ready() -> void:
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("sun_tint_k", 0.0)
 		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		var hard: ShaderMaterial = _mats[0].duplicate(); hard.set_shader_parameter("skin_slime", 0.0); _mats.append(hard)      # the last one: for every coral without slime (mat_of)
-		if sways and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
-		if far_side: for m in _mats.duplicate(): _cast_mat(m); _cast_mat(m, true); _cast_mat(m, false, true)
+		if swing > 0.0 and life != "": _bending(BEND_FAN); _bending(BEND_WHIP)
+		var drawn := _mats.duplicate()
+		if far_side: for m in drawn: _cast_mat(m); _cast_mat(m, true); _cast_mat(m, false, true)
+		if far_program and life != "": for m in drawn: _far_mat(m)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:
@@ -256,6 +258,9 @@ func _ready() -> void:
 	_shade_init()
 	var v0 := _view()
 	_set_fpx(v0)
+	if not _far.is_empty():
+		_far_now.resize(draw_mm.size()); _far_now.fill(0); _far_worn = _far_now.duplicate(); _fine_m.resize(draw_mm.size()); _look_far()
+		for i in draw_mm.size(): _fine_m[i] = _fine_of(draw_mm[i].mesh)
 	_look_parts.resize(LOOK_PARTS); _look_us.resize(LOOK_PARTS); _alone.resize(draw_mm.size() if screen != null and behind else 0)
 	for i in _alone.size(): _alone[i] = 1 if draw_mm[i].mesh != null and (_light_copy(i) != null or not _casts(i)) else 0
 	_last_eye = _eye(); _fine_eye = _last_eye; _seen_eye = _last_eye; _last_fwd = v0[2] if v0.size() >= 5 else Vector3.ZERO
@@ -488,6 +493,7 @@ func _pick_fine(eye: Vector3, slack: float) -> void:
 		if not _no_glass.is_empty() and m < _alone.size() and _alone[m] == 1:
 			glass = PackedInt32Array()
 			for j in keep: if _no_glass[ids[j]] == 0: glass.append(j)
+		if not _fine_m.is_empty(): _far_rows(m, seen, eye, slack)
 		if not first and keep == _rows[m] and seen == _eye_rows[m] and lit == _lit_rows[m] and glass == _glass_rows[m]: continue
 		_rows[m] = keep; _eye_rows[m] = seen; _lit_rows[m] = lit; _glass_rows[m] = glass; changed.append(m)
 		var all := _packed(m, keep); all.append(keep); all.append(_bands(m, lit, eye, all if lit.size() == keep.size() else _packed(m, lit)) if _casts(m) else []); all.append(all.slice(0, 3) if seen.size() == keep.size() else _packed(m, seen)); all.append(all.slice(0, 3) if glass.size() == keep.size() else _packed(m, glass))
@@ -521,23 +527,24 @@ func pick_now(eye: Vector3, view := []) -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1; _apply()   # a job sends only what it changed: none may be skipped
 	if _tsq.size() != draw_mm.size(): _shade_init()
 	make_draws(-1.0)
-	_set_fpx(view)
+	_set_fpx(view); _look_far()
 	_pick(eye, view); _apply(); _last_eye = eye; _fine_eye = eye; _last_fwd = view[2] if view.size() >= 5 else Vector3.ZERO
 
 ## the material a skin is drawn with (CoralSkin.of)
 static func mat_of(skin: float, name := "") -> Material:
-	if sways and life != "" and (skin == 3.0 or name.contains("whip")): return _bending(BEND_FAN if skin == 3.0 else BEND_WHIP)
+	if swing > 0.0 and life != "" and (skin == 3.0 or name.contains("whip")): return _bending(BEND_FAN if skin == 3.0 else BEND_WHIP)
 	return _mats[0] if skin == 2.0 else _mats[-1]
 
 ## Fans and whips are horn, not stone: they bend with the water (look/water_sway.gdshaderinc), as the ones DressCell places. The reef's own fans
-## stood still until 26 Dec. Each stiffness has one material; how high a colony stands goes with its draw (sway_h). AO_REEF_SWAY=1 = they bend.
-## Off until a swinging net stays sharp: in the film of 26 Dec a fan lost 40 % of its fine edges while it moved (TAA took it for a still one).
-static var sways := OS.get_environment("AO_REEF_SWAY") == "1"
+## stood still until 26 Dec. Each stiffness has one material; how high a colony stands goes with its draw (sway_h). A place asks for it (scene_place.gd "fans_swing"); AO_REEF_SWAY=1 = they bend
+## anywhere, 0 = nowhere. Off elsewhere: a swinging net loses 8 to 15 % of its fine edges (40 % until 26 Dec, when TAA took it for a still one).
+static var swing := swing_of(0.0)      # 0 = they stand still, 1 = they go as far as the water carries them, .5 = half as far
+static func swing_of(asked: float) -> float: var e := OS.get_environment("AO_REEF_SWAY"); return float(e) if e != "" else asked
 const BEND_FAN := 0.4       # s: how slowly it comes back to rest: a stiff net nods with the swell
 const BEND_WHIP := 0.5      # a thin rod follows the water further
 static var _bend := {}      # stiffness -> material
 static func _bending(tau: float) -> Material:
-	if not _bend.has(tau): var m: ShaderMaterial = _mats[-1].duplicate(); _bend[tau] = m; _mats.insert(1, m); WaterSway.join(m, tau)
+	if not _bend.has(tau): var m: ShaderMaterial = _mats[-1].duplicate(); _bend[tau] = m; _mats.insert(1, m); m.set_shader_parameter("sway_give", swing); WaterSway.join(m, tau)
 	return _bend[tau]
 
 ## What a light copy throws its shadow with (look/reef_cast.gdshader): its far side alone, a little drawn in. Until 26 Dec 2026 the copy wore the coral's own material and threw from the side the sun
@@ -554,8 +561,64 @@ static func _cast_mat(of: ShaderMaterial, thin := false, round := false) -> Shad
 		if round: m.set_shader_parameter("cast_in", 0.0)
 		elif thin: m.set_shader_parameter("cast_in", WIDE_IN)
 		kept[of] = m; _mats.insert(1, m)      # (with the others: whoever moves the eye or the ground tells it too)
-		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
+		for tau in _bend: if _bend[tau] == of: m.set_shader_parameter("sway_give", of.get_shader_parameter("sway_give")); WaterSway.join(m, tau)
 	return kept[of]
+
+## The fine detail of a coral (its cups, its grain, its soft swellings) is gone from the picture a few metres off (3.5 m on Quality), but every coral's program carried it, a third of its length: it held so many values at once that
+## the chip works on few pixels at a time. Now a batch whose nearest coral stands beyond that wears a program without it. Same picture (tests/test_coral_far.gd); on the Mac not timed yet (28 Dec 2026). AO_REEF_FAR_PROGRAM=0 = one program for all.
+static var far_program := OS.get_environment("AO_REEF_FAR_PROGRAM") != "0"
+static var _far := {}      # a coral's material -> the one for far off
+const GRAIN_PX := 0.0075      # m a pixel from which the grain is gone (half of life_grain_m, coral_life_grain), and the swellings where a level has no grain, or on ringed domes (.22 x .055 m, coral_life_relief)
+const RELIEF_PX := 0.0121
+const FAR_BACK := 0.4         # m: so much farther than it must be before a batch goes back to the short program: none flips to and fro
+var _far_px := 0.0            # pixels a metre wide thing covers at one metre, for the eye's picture
+var _fine_m := PackedVector2Array()      # per entry: how near its cups show (m; INF = it must keep the whole program), and from how many metres a pixel its grain is gone
+var _far_now := PackedByteArray(); var _far_worn := PackedByteArray()      # per entry: 1 = far off. The worker's answer, and what is worn
+static func _far_mat(of: ShaderMaterial) -> ShaderMaterial:
+	if not _far.has(of):
+		var m: ShaderMaterial = of.duplicate(); var s := Shader.new(); s.code = of.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n#define CORAL_FAR\n"); s.set_meta("made_from", of.shader.get_meta("made_from", of.shader.resource_path)); m.shader = s
+		_far[of] = m; _mats.insert(1, m)
+		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
+	return _far[of]
+
+func _fine_of(mesh: Mesh) -> Vector2:      # look/coral_macro.gdshaderinc: UV = (cup width, its kind and relief), UV2.x = how near the skin is full
+	var out := Vector2(0.0, GRAIN_PX if WorldRoot.of_level("coral_grain", 0.0) > 0.0 else RELIEF_PX)
+	if mesh == null: return out
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		if a[Mesh.ARRAY_TEX_UV] == null: continue
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var near := PackedVector2Array(); if a[Mesh.ARRAY_TEX_UV2] != null: near = a[Mesh.ARRAY_TEX_UV2]
+		for i in uv.size():
+			var u := uv[i]; if u.x <= 0.0: continue
+			if u.y > 4.5: return Vector2(INF, 0.0)      # a star coral's own cups and a brain coral's sunny grooves are there at any distance
+			var ring := u.y > 2.5; if ring: out.y = RELIEF_PX
+			out.x = maxf(out.x, 2.0 * (near[i].x if u.y > 0.0 and i < near.size() and near[i].x > 0.0 else 1.5) * (1.5 if ring else 1.0))
+	return out
+
+## How far an eye at `eye` is from coral i at the least, m
+func _gap(i: int, eye: Vector3) -> float:
+	var a := i * 8
+	if a + 7 >= corners.size() or corners[a] == corners[a + 7]: return seat[i].distance_to(eye) - 2.4 * radius[i]
+	return eye.distance_to(eye.clamp(corners[a], corners[a + 7]))
+
+func _look_far() -> void:      # main thread, before a pick: the picture's own fineness
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	_far_px = 0.0 if cam == null else get_viewport().get_texture().get_size().y * get_viewport().scaling_3d_scale * 0.5 / tan(deg_to_rad(cam.fov * 0.5))
+
+func _far_rows(m: int, seen: PackedInt32Array, eye: Vector3, slack: float) -> void:      # worker thread
+	if seen.is_empty(): return
+	var f := _fine_m[m]; var lim := maxf(f.x, f.y * _far_px * 1.06) + slack + 0.05 + (FAR_BACK if _far_now[m] == 0 else 0.0); var ids: PackedInt32Array = draw_ids[m]
+	if not is_finite(lim) or _far_px <= 0.0: _far_now[m] = 0; return
+	for j in seen: if _gap(ids[j], eye) < lim: _far_now[m] = 0; return
+	_far_now[m] = 1
+
+func _wear_far(anew := false) -> void:      # main thread
+	if _far_now == _far_worn and not anew or _over: return
+	for i in _far_now.size():
+		var far := _far_now[i] if far_program else 0
+		if far == _far_worn[i] and not anew or not _rids[i].is_valid(): continue
+		_far_worn[i] = far; var m := mat_of(CoralSkin.of(_file(i)) if draw_mm[i].mesh != null else 0.0, _file(i)); RenderingServer.instance_geometry_set_material_override(_rids[i], (_far[m] if far == 1 else m).get_rid())
+var _over := false      # a check's own materials are on (set_override)
 
 ## what an entry's light copies are drawn with
 func sh_mat(i: int) -> ShaderMaterial:
@@ -752,13 +815,14 @@ func _apply_one(i: int) -> void:
 func _apply() -> void:
 	_picked = _fresh
 	for i in _fresh_new: _apply_one(i)
+	_wear_far()
 	picks += 1
 
 ## Pass materials (tools/coherence_shots mask/depth, 20 Dec): pick(kind: String) -> Material swaps every drawn MultiMesh to the material
 ## it returns (kind = the mesh file's kind, e.g. "staghorn"); an empty Callable restores the cell's own material. The material should
 ## use look/reef_mask.gdshader (keeps the detail window); its morph_eye is copied from the cell material so it draws the same levels.
 func set_override(pick: Callable) -> void:
-	var own: Material = _mats[0]
+	var own: Material = _mats[0]; _over = pick.is_valid(); _far_worn.fill(0)
 	for i in _rids.size():
 		if not _rids[i].is_valid(): continue
 		var m: Material = mat_of(CoralSkin.of(_file(i)) if draw_mm[i].mesh != null else 0.0, _file(i))
@@ -796,7 +860,7 @@ func _process(dt: float) -> void:
 	elif _task < 0:
 		var v := _view()
 		var f: Vector3 = v[2] if v.size() >= 5 else Vector3.ZERO
-		var ch := _set_fpx(v)
+		var ch := _set_fpx(v); _look_far()
 		if ch or eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < _turn_cos():
 			_last_eye = eye; _fine_eye = eye; _last_fwd = f
 			_task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), true, "reef pick")

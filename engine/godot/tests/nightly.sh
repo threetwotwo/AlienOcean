@@ -65,12 +65,14 @@ suite sun_width_fault bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev
 suite sand_bake "$G" --headless --path . --script res://tests/test_sand_bake.gd
 suite sun_screen env GODOT="$G" bash tests/run_sun_screen.sh
 suite ground_split env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd
+suite ground_split_fault bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL GS7"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd -- --fault cold
 suite clear_sky_surface env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_clear_sky_surface.gd
 suite level_light "$G" --headless --path . --script res://tests/test_level_light.gd
 suite look_film env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_look_film.gd
 suite look_film_cut bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL F5"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_look_film.gd -- --fault-cut
 suite true_mirror env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_true_mirror.gd
 suite sea_programs env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_programs.gd
+suite sea_programs_fault bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL SP3"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_programs.gd -- --fault own
 suite graphics env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_graphics.gd
 suite still_corals env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_still_corals.gd
 suite fsr2_history env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fsr2_history.gd
@@ -96,6 +98,17 @@ suite sand_tiles_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --
 # what is kept on disk between two starts is what was made (27 Dec: the garden loads in a third of the time)
 suite kept $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_kept.gd
 suite place_numbers "$G" --headless --path . --script res://tests/test_place_numbers.gd
+suite place_sand $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 640x360 --script res://tests/test_place_sand.gd
+suite place_sand_canyons $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 640x360 --script res://tests/test_place_sand.gd -- --canyons
+suite place_sand_fault bash -c "! $XVFB $G --path . --rendering-driver vulkan --windowed --resolution 640x360 --script res://tests/test_place_sand.gd -- --fault"
+# every speed-up reaches a place built from a record (28 Dec: the garden's sand had missed the bake and the small programs for a month), and the check sees it when one does not
+suite place_speed env AO_FINE_SCREEN=1 $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd
+suite place_speed_fault bash -c "! AO_FINE_SCREEN=1 AO_PLACE_SAND=0 $XVFB $G --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd"
+# what stands still is not drawn as moving (28 Dec: every coral was, for a sea fan's swaying that was switched off), and the check sees it when it is
+suite still_programs "$G" --headless --path . --script res://tests/test_still_programs.gd
+suite still_programs_fault bash -c "! $G --headless --path . --script res://tests/test_still_programs.gd -- --fault"
+suite coral_far $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_coral_far.gd
+suite coral_far_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL CF1"' _ $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_coral_far.gd -- --fault
 suite shader_slots $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_shader_slots.gd
 # no picture fills the hand-over buffer of Godot's Mac renderer (27 Dec: the garden's first one did, and the game died there, on a Mac alone)
 suite handover env GODOT="$G" OUT="${OUT:-/tmp}/handover" tools/perf_runner/handover_count/run.sh

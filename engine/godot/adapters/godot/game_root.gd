@@ -250,11 +250,11 @@ func _physics_process(_delta: float) -> void:
 					pv["noise_db"] = girl_noise_db
 					seen[k] = pv
 			if s.sim != null:
-				s.sim.water_c = _fish_water_c
+				s.water_c = _fish_water_c
 				# the light the school sees: the sky clock's light on the sea, down through the water to the school
 				var wy: float = world_root.water.water_y(s.home.x, s.home.z, clock.t)
 				fish_lux = float(world_root.state.get("total", 10000.0))      # last tick's sky (the world phase comes after)
-				s.sim.light = FishSenses.light_level(fish_lux, wy - s.home.y, _fish_kd)
+				s.light = FishSenses.light_level(fish_lux, wy - s.home.y, _fish_kd)
 			s.actors = seen
 			s.advance(dt, false)                  # step only; drawn once per rendered frame in _process
 	_mark("fauna", tp)
@@ -536,7 +536,7 @@ func _bake_sand(rect: Rect2) -> void:
 	if _ground is ShaderMaterial and not _ground in _bake_to: _bake_to.append(_ground)      # (whoever copies it later starts with the bake)
 	for m in _bake_to: b.apply(m)
 	if terrain and terrain.mats.live is ShaderMaterial and terrain.mats.live != _ground and terrain.mats.live.shader == _ground.shader: b.apply(terrain.mats.live)
-	if _ground is ShaderMaterial: sand_split = GroundSplit.new(); add_child(sand_split); sand_split.take(lagoon, _ground.shader, b.box)
+	if _ground is ShaderMaterial: sand_split = GroundSplit.new(); add_child(sand_split); sand_split.take(lagoon, _ground.shader, b.box); sand_split.all_kinds(FirstPicture.rest.bind(get_tree()))      # (built here, not when she first swims up to a piece: that stood still in the middle of a swim)
 	if sand_split: print("SAND SPLIT %d pieces in small programs, %d of them parted from their steep spots, %.0f ms" % [sand_split.pieces.size(), sand_split.parted, sand_split.ms])
 	print("SAND BAKE on %d materials, %dx%d texels over %.0fx%.0f m, %.1f MB, %.0f ms%s" % [_bake_to.size(), b.px.x, b.px.y, b.box.z, b.box.w, b.bytes() / 1048576.0, b.ms, " (from the disk cache)" if b.cached else ""])
 

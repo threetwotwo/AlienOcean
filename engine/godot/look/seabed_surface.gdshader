@@ -105,15 +105,23 @@ void vertex() {
 		VERTEX *= 1.0 - smoothstep(0.8, 1.0, d / (fade_r * mix(1.0, max(COLOR.a, 0.05), fade_own)));
 	}
 	if (near_k > 0.5) VERTEX = coral_near(VERTEX, UV, UV2, distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, INV_VIEW_MATRIX[3].xyz));
-	if (life_k > 0.0 && !IN_SHADOW_PASS) { vec4 lf_v; vec3 lf_p; float lf_e; float lf_r; vec3 lf_n = NORMAL; coral_life_v(VERTEX, lf_n, MODEL_MATRIX, morph_eye, lf_v, lf_p, lf_e, lf_r, v_tone.x > 9.5 && v_tone.x < 10.5 ? (v_tone.x - 10.0) / 0.4 : 0.0); life_v = lf_v; life_w.x = mix(life_near_k, 1.0, smoothstep(2.5, 8.0, distance(MODEL_MATRIX[3].xyz, morph_eye))); life_w.y = lf_e; life_w.z = lf_r; life_p = lf_p; NORMAL = lf_n; }
+	if (life_k > 0.0 && !IN_SHADOW_PASS) { vec4 lf_v; vec3 lf_p; float lf_e; float lf_r; vec3 lf_n = NORMAL; coral_life_v(VERTEX, lf_n, MODEL_MATRIX, morph_eye, lf_v, lf_p, lf_e, lf_r, v_tone.x > 9.5 && v_tone.x < 10.5 ? (v_tone.x - 10.0) / 0.4 : 0.0); life_v = lf_v; life_w.x = mix(life_near_k, 1.0, smoothstep(2.5, 8.0, distance(MODEL_MATRIX[3].xyz, morph_eye))); life_w.y = lf_e; life_w.z = lf_r; NORMAL = lf_n;
+#ifndef CORAL_FAR
+		life_p = lf_p;
+#endif
+	}
+#ifndef CORAL_FAR
 	if (UV.x > 0.0 || life_k > 0.0) { float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s; } else { cm_p = vec3(0.0); cm_n = vec3(0.0, 1.0, 0.0); cm_m = mat3(1.0); }
 	if (hide_k > 0.0) { cm_p = CUSTOM0.xyz * length(MODEL_MATRIX[0].xyz); cm_n = vec3(CUSTOM0.w); }
+#endif
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+#ifdef SWAYS      // written in by WaterSway.join, for the fans alone: a program whose vertex() so much as names TIME counts as moving, and Godot then works out each corner twice (now and a picture ago), in the depth pass and in a colour pass of its own ("Render Motion Pass"). Until 28 Dec 2026 every coral and stone here did, and none of them moves
 	if (sway_tau > 0.0) {
 		vec3 sw = colony_sway(wpos, MODEL_MATRIX[3].xyz, sway_h, sway_tau, sway_ago(TIME));
 		wpos += sw; VERTEX += inverse(mat3(MODEL_MATRIX)) * sw;
 	}
+#endif
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
@@ -135,21 +143,27 @@ void fragment() {
 		ALBEDO = mix(COLOR.rgb, mix(sand_d, sand_c, smoothstep(0.6, 1.0, pm)), sand_lock);
 		ALBEDO = wet_albedo(ALBEDO, sand_lock * water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // the far sand tiers are wet under water too (look/wet_ground.gdshaderinc), so the near floor fades into the same sand
 	}
+#ifndef CORAL_FAR
 	if (hide_k > 0.0) { vec3 hd_c = ALBEDO, hd_n = NORMAL; hide_skin(cm_p, cm_n.x, VERTEX, 0.5 * length(fwidth(cm_p)), hd_c, hd_n); ALBEDO = hd_c; NORMAL = hd_n; }
+#endif
 	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
 	float cm_j = length(fwidth(UV2)); vec3 lobe_0 = NORMAL, own_0 = ALBEDO;
 	bool ringed = UV.x > 0.0 && coral_macro_k > 0.0 && UV.y > 2.5 && UV.y < 4.5;      // a lumpy dome wears its cups as rings; the fine grain stays off it (Gary, 27 Dec, on a smooth one beside it: "Ringed coral was better")
+#ifndef CORAL_FAR      // (the program of the corals farther off than its fine detail shows, ReefCell.far_program: no cups, no grain, no relief)
 	if (UV.x > 0.0 && coral_macro_k > 0.0) {
 		vec3 cm_nrm = NORMAL, cm_alb = ALBEDO; float cm_d = length(wpos - CAMERA_POSITION_WORLD);
 		coral_macro(UV, UV2, cm_j, cm_d, 2.0 * cm_d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), VIEW_MATRIX, cm_nrm, cm_alb);
 		NORMAL = cm_nrm; ALBEDO = cm_alb;
 	}
+#endif
 	bool cups = UV.y > 6.5 && UV.x > 0.0; vec3 lobe_n = cups ? lobe_0 : NORMAL; float nub = cups ? clamp(1.9 * dot(ALBEDO, vec3(0.333)) / max(dot(own_0, vec3(0.333)), 1e-3) - 0.7, 0.1, 1.3) : 1.0;      // (a star coral's cups wear no pale outline each: that made cells of them; it stands on the rims, not in the dishes)
+#ifndef CORAL_FAR
 	if (life_k > 0.0 && !cups) {
 		vec3 lf_n = NORMAL, lf_a = ALBEDO; float lf_px = 2.0 * length(wpos - CAMERA_POSITION_WORLD) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); if (reef_coral_grain > 0.0 && !ringed) nub = coral_life_grain(lf_px, mat3(VIEW_MATRIX) * cm_m, mat3(VIEW_MATRIX) * water_sun_w, lf_n, lf_a); else coral_life_relief(lf_px, mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a);
 		NORMAL = lf_n; ALBEDO = lf_a; if (reef_coral_grain <= 0.0 || ringed) lobe_n = lf_n;
 	}
+#endif
 	float s_ao = screen_ao(SCREEN_UV); v_skin.z = 1.0;
 	ALBEDO = skin_paint(ALBEDO); vec3 skin_c = ALBEDO; vec2 rim = skin_rim(dot(NORMAL, VIEW)); ALBEDO *= rim.y;
 	skin_f = coral_fuzz_paint(skin_c); bool fuzz = life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0) && UV.x > -0.5; v_skin.y = 0.0;      // UV.x -1 = bare stone grown into a coral's or a shell's file (tools/reef/kit/giant_clam.py): no living coat on it
@@ -194,7 +208,9 @@ void light() {
 	vec3 sunny = life_k > 0.0 ? coral_sunny(skin_f) : vec3(1.0);
 	DIFFUSE_LIGHT += sunny * (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (life_k > 0.0) DIFFUSE_LIGHT += coral_life_thin(ndl_r, ALBEDO / fr) * (LIGHT_IS_DIRECTIONAL ? mix(THIN_LIT, 1.0, ATTENUATION) : ATTENUATION) * LIGHT_COLOR / PI * sun_k / fr;
+#ifndef CORAL_FAR      // (a brain coral never wears that program)
 	if (life_k > 0.0 && LIGHT_IS_DIRECTIONAL && UV.x > 0.0 && UV.y > 4.5 && UV.y < 6.5) DIFFUSE_LIGHT += coral_groove(NORMAL, LIGHT, normalize(mat3(VIEW_MATRIX) * (cm_m * (cm_p + vec3(0.0, 0.10, 0.0))))) * LIGHT_COLOR / PI * sun_k / fr;
+#endif
 	if (life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0)) SPECULAR_LIGHT += v_skin.y * skin_f * sunny * mix(clamp(1.35 * ndl_r + 0.12, 0.0, 1.0), clamp(ndl_r, 0.0, 1.0), reef_coral_lit) * ATTENUATION * LIGHT_COLOR / PI * sun_k;      // (its hairs stand every way, so they take the sun far round the lobe)
 	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0) SPECULAR_LIGHT += mix(0.5, 1.0, v_skin.z) * shade_water(ATTENUATION, ndl_r, ALBEDO / fr, z, fr);      // (less where the screen sees it closed in: even, it made a flat navy block of a table coral's foot)
 	if (hide_k > 0.0) SPECULAR_LIGHT += hide_sheen(NORMAL, LIGHT, VIEW) * ATTENUATION * LIGHT_COLOR / PI * sun_k;

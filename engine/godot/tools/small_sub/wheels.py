@@ -24,7 +24,9 @@ def wheel(p,a,e):
 def bearings(p,a,e):      # what its axle turns in: a block each side
     J=seat(a,e)
     for y in (-90,90): lathe('gw_bed',[(.034,.001),(.034,.018),(.038,.022),(.068,.022),(.074,.016),(.074,.001)],p['slate'],J@Rt('Z',y),n=20,smooth=False); lathe('gw_axle',[(.018,.010),(.040,.010)],p['ti'],J@Rt('Z',y),n=12,smooth=False)
-def hull(p): fine(.0014,lambda: [bearings(p,a,e) for a,e in WAY])      # what stands still
+def lips(p):      # a soft lip along the covers' edge, lying on the glass: it keeps sand out of the wheels and wipes the ball as it turns, and it closes the gap to the eye
+    for front,n in ((True,73),(False,65)): tube('lip',ch.lip(front,n),.0110,p['graph'],n=4,k=n)
+def hull(p): fine(.0014,lambda: [bearings(p,a,e) for a,e in WAY]); fine(.0012,lambda: lips(p))      # what stands still
 def moving(p,node):
     for (a,e),n in zip(WAY,('wheel_l','wheel_r','wheel_t')): node(n,lambda: fine(.0016,lambda: wheel(p,a,e)))
 def lid(p):

@@ -16,13 +16,16 @@
 // Cups in the mesh (0.6.0, big corals thread, 27 Dec 2026; Gary: "Why don't you like the ringed coral. Does it not happen naturally"): the packed cups above are cut out of a grid in space, so where the skin
 // passes between two of its points none stands: scattered rings, like stickers. A star coral made by tools/reef/kit/hero_star.py brings its own: UV.y 7 to 8 = relief + 7 (9 to 10: + 9, the cup's frame laid off x), UV.x = the cup's half width,
 // UV2 = the way from its middle, length 1 at its corners. Drawn here: a mound out of a dark groove, a round rim, a dish with blades down to a small dark mouth.
+#ifndef CORAL_FAR      // the corals farther off than this shows go without it, and without these five values a corner (ReefCell.far_program)
 varying vec3 cm_p;            // colony space, metres as drawn
 varying vec3 cm_n;
 varying mat3 cm_m;            // colony -> world turn
+#endif
 uniform float coral_macro_k : hint_range(0.0, 2.0) = 1.0;
 const float CM_NEAR = 1.5;
 const float SOFT_FAR = 2.6;
 
+#ifndef CORAL_FAR
 vec3 cm_hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 
 // jump = length(fwidth(UV2)), taken outside every branch (derivatives inside one are undefined)
@@ -87,3 +90,4 @@ void coral_macro(vec2 uv, vec2 uv2, float jump, float dist, float px, mat4 view,
 		alb = mix(alb, alb * alb * 0.9, clamp(0.42 * dark, 0.0, 1.0)); alb *= 1.0 + 0.10 * lit;
 	}
 }
+#endif

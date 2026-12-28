@@ -117,6 +117,7 @@ func _run(main) -> void:
 	Input.action_press("move_forward", speed)
 	Input.action_press("look_right", yaw_stick)
 	print("FREE_SWIM start preset=%s tp=%d minutes=%.1f turn %.0f s (stick %.3f) uncapped=%s window=%s" % [preset, tp, minutes, turn_s, yaw_stick, not capped, DisplayServer.window_get_size()])
+	var seas := root.find_children("*", "Node3D", true, false).filter(func(q): return q is SeaFloorMap); var notes := SlowNotes.new(seas[0] if not seas.is_empty() else null)
 	while Time.get_ticks_usec() < t_end:
 		var t := (Time.get_ticks_usec() - t0) / 1e6
 		# pitch: a slow sweep between looking down at the floor and the horizon, steered through the stick too
@@ -133,7 +134,7 @@ func _run(main) -> void:
 		var now := Time.get_ticks_usec()
 		var f := (now - prev) / 1000.0
 		if fault == "freeze" and t > warmup_s + 3.0 and t < warmup_s + 8.0: f = 2.0   # planted: a frozen GPU's short frames
-		ms.append(f); prev = now
+		notes.frame(ms.size(), f); ms.append(f); prev = now
 		ticks.append(mini(tick_n[0], 255)); tick_n[0] = 0
 		var sk := [sky_mat.get_shader_parameter("cube_eye"), sky_mat.get_shader_parameter("sky_rev")]
 		sky.append((1 if sk[0] != sky_key[0] else 0) + (2 if sk[1] != sky_key[1] else 0)); sky_key = sk
@@ -161,7 +162,7 @@ func _run(main) -> void:
 		"window": [root.size.x, root.size.y], "picture": [int(root.get_visible_rect().size.x), int(root.get_visible_rect().size.y)], "render_scale": root.scaling_3d_scale,
 		"fullscreen": DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN,
 		"summary": res, "memory": mem, "frame_ms": Array(ms), "pos": Array(pos), "look": Array(look),
-		"ticks": Array(ticks), "cpu_ms": Array(cpu_ms), "sky_rebuild": Array(sky)}
+		"ticks": Array(ticks), "cpu_ms": Array(cpu_ms), "sky_rebuild": Array(sky), "slow": notes.notes}; notes.say("FREE_SWIM")
 	var fo := FileAccess.open(out.path_join("free_swim.json"), FileAccess.WRITE)
 	fo.store_string(JSON.stringify(doc)); fo.close()
 	print("FREE_SWIM %s preset=%s frames=%d mean %.2f p99 %.2f worst %.1f ms (gate mean <= %.1f, p99 < %.1f) mem %+.1f %% frozen %d stuck %s -> %s" % [

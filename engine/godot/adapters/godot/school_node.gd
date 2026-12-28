@@ -342,6 +342,12 @@ func _step_actors() -> Array:
 	if actor_fn != null: list.append_array(actor_fn.call(sim.t))
 	return list
 
+## What the world tells the school, given to it only between two of its steps. Written straight into the sim (until 28 Dec 2026) the light changed under the step in flight, now before and now after
+## it was read, so the same moment was never swum twice the same way: the approved pictures (tests/look_check.py LC1) differed from run to run.
+var light := 1.0; var water_c := 0.2
+func _hand_over() -> void:
+	sim.actors = _step_actors(); sim.light = light; sim.water_c = water_c
+
 ## Wait for the step in flight without collecting it, so sim.* can be read; what is drawn does not change.
 var _joined := false
 func _join() -> void:
@@ -393,11 +399,11 @@ func advance(delta: float, draw := true) -> void:
 			_acc -= sim.dt
 			# below 30 fps: one extra step here on the main thread keeps the school in real time (down to 15 fps)
 			if _acc >= sim.dt:
-				sim.actors = _step_actors()
+				_hand_over()
 				sim.step(env())
 				_take_snapshot()
 				_acc -= sim.dt
-			sim.actors = _step_actors()
+			_hand_over()
 			var t0 := Time.get_ticks_usec()
 			sim.world_queries(env())
 			main_ms += (Time.get_ticks_usec() - t0) / 1000.0
@@ -408,7 +414,7 @@ func advance(delta: float, draw := true) -> void:
 		var guard := 0
 		while _acc >= sim.dt and guard < 4:
 			var t0 := Time.get_ticks_usec()
-			sim.actors = _step_actors()
+			_hand_over()
 			sim.step(env())
 			step_ms = (Time.get_ticks_usec() - t0) / 1000.0
 			_take_snapshot()
@@ -554,7 +560,7 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and _sharp[i] == 2
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
-		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i)), head.corner(i)); head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i])); head.put_spine(lod, k, look_rear[i] - look_bend[i], head.fan_lean(i))
+		if acts: head.turned(i, -look_yaw[i], -_bank[i]); head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i), head.skin(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.seat(head.stand(i)) if lod == 3 else 0.0, head.corner(i)); head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i])); head.put_spine(lod, k, look_rear[i] - look_bend[i], head.fan_lean(i))
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX:

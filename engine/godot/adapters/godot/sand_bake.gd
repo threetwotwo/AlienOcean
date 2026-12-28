@@ -1,4 +1,4 @@
-## Sand bake 0.1.0 (test level thread, 28 Nov 2026): bakes the lagoon sand's fixed world-xy noise fields (look/sand_bake.gdshader) into two
+## Sand bake 0.2.0 (28 Dec 2026, speed thread: bake_now, for a place that is built in one go; 0.1.0 test level thread, 28 Nov): bakes the lagoon sand's fixed world-xy noise fields (look/sand_bake.gdshader) into two
 ## half-float textures with mipmaps over a box of island xy, once at load, and hands them to ground materials (look/ground_surface.gdshader,
 ## WS_BAKED). Removes about 90 of the ~136 noise hashes per sand pixel; the picture stays the same (A/B in tools/sand_bake_ab.gd).
 ## The fields are pure functions of xy (no z, no time), so a bake is exact up to texel filtering on floors, slopes and walls alike.
@@ -26,23 +26,41 @@ static func island_rect(meshes: Array, margin := 2.0) -> Rect2:
 	return r.grow(margin)
 
 func bake(host: Node, rect: Rect2, texel := TEXEL) -> void:
-	var t0 := Time.get_ticks_usec()
+	var t0 := Time.get_ticks_usec(); var n := _over(rect, texel); var imgs := []
+	for which in [0, 1, 3]:                # cached on disk per bake recipe (shader texts, box, texel): a later start skips the GPU pass
+		var img := _kept(n, which)
+		if img == null: img = await _render(host, n, which); _keep(img, n, which)
+		imgs.append(img)
+	_take(imgs); ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+## The same without waiting for a picture: the graphics card is asked at once. false = there is none (headless)
+func bake_now(tree: SceneTree, rect: Rect2, texel := TEXEL) -> bool:
+	var t0 := Time.get_ticks_usec(); var n := _over(rect, texel); var imgs := []
+	for which in [0, 1, 3]:
+		var img := _kept(n, which)
+		if img == null:
+			if RenderingServer.get_rendering_device() == null: return false
+			img = _render_now(tree, n, which); _keep(img, n, which)
+		imgs.append(img)
+	_take(imgs); ms = (Time.get_ticks_usec() - t0) / 1000.0; return true
+
+func _over(rect: Rect2, texel: float) -> Vector2i:
 	var n := Vector2i(mini(MAX_PX, int(ceil(rect.size.x / texel)) + 1), mini(MAX_PX, int(ceil(rect.size.y / texel)) + 1))
 	px = Vector2(n)
 	box = Vector4(rect.position.x, rect.position.y, (n.x - 1) * texel, (n.y - 1) * texel)
-	var imgs := []
-	var key := _key(n)
-	for which in [0, 1, 3]:                # cached on disk per bake recipe (shader texts, box, texel): a later start skips the GPU pass
-		var p := "user://sand_bake/%s_%d.res" % [key, which]
-		var img: Image = ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_IGNORE) if ResourceLoader.exists(p) else null
-		if img == null or img.get_width() != n.x or img.get_height() != n.y:
-			img = await _render(host, n, which)
-			DirAccess.make_dir_recursive_absolute("user://sand_bake")
-			ResourceSaver.save(img, p)
-		else: cached = true
-		imgs.append(img)
+	return n
+
+func _kept(n: Vector2i, which: int) -> Image:
+	var p := "user://sand_bake/%s_%d.res" % [_key(n), which]
+	var img: Image = ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_IGNORE) if ResourceLoader.exists(p) else null
+	if img == null or img.get_width() != n.x or img.get_height() != n.y: return null
+	cached = true; return img
+
+func _keep(img: Image, n: Vector2i, which: int) -> void:
+	DirAccess.make_dir_recursive_absolute("user://sand_bake"); ResourceSaver.save(img, "user://sand_bake/%s_%d.res" % [_key(n), which])
+
+func _take(imgs: Array) -> void:
 	tex_a = ImageTexture.create_from_image(imgs[0]); tex_b = ImageTexture.create_from_image(imgs[1]); tex_c = ImageTexture.create_from_image(imgs[2])
-	ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 func _key(n: Vector2i) -> String:
 	var t := FileAccess.get_file_as_string("res://look/sand_bake.gdshader") + FileAccess.get_file_as_string("res://look/world_surface.gdshaderinc")
@@ -52,14 +70,35 @@ func _render(host: Node, n: Vector2i, which: int) -> Image:
 	var vp := SubViewport.new(); vp.size = n; vp.use_hdr_2d = true; vp.transparent_bg = true; vp.disable_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var cr := ColorRect.new(); cr.size = Vector2(n); cr.position = Vector2.ZERO
-	var m := ShaderMaterial.new(); m.shader = load("res://look/sand_bake.gdshader")
-	m.set_shader_parameter("org", Vector2(box.x, box.y)); m.set_shader_parameter("span", Vector2(box.z, box.w))
-	m.set_shader_parameter("px", px); m.set_shader_parameter("which", which)
+	var m := _recipe(which)
 	cr.material = m; vp.add_child(cr); host.add_child(vp)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
 	vp.queue_free()
+	return _packed(img, which)
+
+func _render_now(tree: SceneTree, n: Vector2i, which: int) -> Image:
+	var rs := RenderingServer; var m := _recipe(which); var quiet: Array[RID] = [tree.root.get_viewport_rid()]
+	for v: Viewport in tree.root.find_children("*", "Viewport", true, false): quiet.append(v.get_viewport_rid())
+	for v in quiet: rs.viewport_set_active(v, false)      # (they would draw a half-built place)
+	var canvas := rs.canvas_create(); var item := rs.canvas_item_create(); var vp := rs.viewport_create()
+	rs.canvas_item_set_parent(item, canvas); rs.canvas_item_add_rect(item, Rect2(Vector2.ZERO, Vector2(n)), Color.WHITE); rs.canvas_item_set_material(item, m.get_rid())
+	rs.viewport_set_size(vp, n.x, n.y); rs.viewport_set_use_hdr_2d(vp, true); rs.viewport_set_transparent_background(vp, true); rs.viewport_set_disable_3d(vp, true); rs.viewport_attach_canvas(vp, canvas)
+	rs.viewport_set_update_mode(vp, rs.VIEWPORT_UPDATE_ALWAYS); rs.viewport_set_active(vp, true)
+	rs.force_draw(true)
+	var img := rs.texture_2d_get(rs.viewport_get_texture(vp))
+	for r in [vp, item, canvas]: rs.free_rid(r)
+	for v in quiet: rs.viewport_set_active(v, true)
+	return _packed(img, which)
+
+func _recipe(which: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://look/sand_bake.gdshader")
+	m.set_shader_parameter("org", Vector2(box.x, box.y)); m.set_shader_parameter("span", Vector2(box.z, box.w))
+	m.set_shader_parameter("px", px); m.set_shader_parameter("which", which)
+	return m
+
+func _packed(img: Image, which: int) -> Image:
 	var fmt := Image.FORMAT_RH if which == 3 else Image.FORMAT_RGBAH
 	if img.get_format() != fmt: img.convert(fmt)
 	img.generate_mipmaps()
