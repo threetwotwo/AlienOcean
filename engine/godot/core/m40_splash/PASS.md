@@ -36,6 +36,7 @@ One law per layer, no amounts by hand for each body. adapters/godot/sea_touch.gd
 - SP9 AO_SEA_TOUCH=0: the picture of today without rings and splash.
 - SP10 cost: game's thinking under .15 ms a tick with her, a dolphin and a ship at once; the chip .5 ms (To5G's figure, 28 Dec; the Mac times it).
 - SP12 the white a dive leaves is over half closed at once and gone in four seconds; SP13 a square of the pool that moves on brings nothing from its other side; SP14 a hull that sets off draws no ring of white where the small square ends (28 Dec: it did, a cut-off that was a step in the water).
+- SP15 where a wave climbs a hull, the hull shows through it (splash lab, WHO=ship SPEED=4 at 2.0 and 3.3 s: no band of plain sea across the grey; until 28 Dec there was one, for the view through the surface only knew what lies under the level sea).
 - SP11 nothing burns: no patch of foam or drops over the white of the sea's own foam (picture, noon).
 
 ## What Gary would notice first
