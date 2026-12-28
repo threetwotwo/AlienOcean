@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Triggerfish and Moorish idol: new eyes and tails; a maker whose fish say what made them (28 Dec, fish maker thread; Gary's card "Put this triggerfish and Moorish idol in the game?": "Yes, both"; "Let the bony fish maker be stable first before moving to eels and other species")
+- What you will see: the triggerfish has a golden cap over a smoky iris, a pupil a little wider than tall in a thin gold ring, a calmer tail with broad pale rays and a soft edge, and hardly any of the pale net that lay over its yellow stripe. The Moorish idol has golden flecks before and behind its pupil, and a tail with a softer edge.
+- Tails: a record traced off one living fish must say `skeleton.median.caudal.lobes: false`, or the maker's own uneven lobes come on top (they had blunted the idol's tips). The triggerfish's pleats of the first try ("a scallop shell", blind judge) went with `split` .25, `film` .63, rays at lightness 80 on a web of 66, `rays_show` .4.
+- STABLE has a pass list (project files plans/handover/stable_bony_fish.md) and a command: `python -m creature_maker stable ../../engine/godot/assets/creatures` says per fish what is missing. Every pack now carries the maker and the record that made it (`creature_maker/made.py`, extras alien_ocean.swim.made, test_made.py), and the records of all 15 bony fish in the game lie in `creatures/maker/records`. Today 0 of 15: they are all made again once the mouths and gill edges are done.
+- A rebuild gives the same fish: the batfish's body, coat and fins, built twice side by side, came out equal to the byte.
+- Packs: rhinecanthus_aculeatus_nemo r3_dec28 (was r2_dec27), zanclus_cornutus_nemo r2_dec28 (was r1_dec27).
+
 ## Into the ship sooner in shallow water (28 Dec, ships thread)
 - What you will see: near the beach, with waves shoving her about, she dives beside the ship and sits about 1.5 s sooner. The ship waits for her while she dives instead of sliding in under her, so she no longer has to swim round it twice.
 - The camera stands lower while she climbs in, so you see her dive under the ship and come up into it; before, you looked at an empty ship for up to two seconds.
