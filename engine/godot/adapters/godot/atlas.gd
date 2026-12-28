@@ -68,6 +68,22 @@ func pass_on(p: Vector3) -> void: mind.pass_on(p)
 
 func start(her: Dictionary) -> void: flight.place(flight.seat(her, 1.0), her.yaw); now_ = Transform3D(flight.basis(), flight.pos); was = now_
 
+## All that is drawn of him, as two steps left it. The game steps 60 times a second and draws when it can (22 to 50 pictures on the Mac), so everything is drawn between them, as his place is; until
+## 28 Dec 2026 his ears, eye and hands were drawn as the last step left them: at uneven pictures they went on by one step here and by three there, and shook against his body.
+var pose0 := {}; var pose1 := {}; var smooth := true
+func _keep() -> void:
+	pose0 = pose1; pose1 = {"blade": [mind.blade[0], mind.blade[1]], "bend": [mind.bend[0], mind.bend[1]], "lids": mind.lids, "eye": mind.eye, "arms": mind.arms, "work": mind.work, "show_": mind.show_, "tuck": mind.laid}
+	if pose0.is_empty(): pose0 = pose1
+func now_all() -> Dictionary: var o := pose1.duplicate(); o.at = now_; return o
+## f: 0 = the last step but one, 1 = the last one
+func between(f: float) -> Dictionary:
+	if pose1.is_empty(): _keep()
+	var o := {"at": was.interpolate_with(now_, f)}; if not smooth: f = 1.0
+	for k: String in pose1:
+		if pose1[k] is Array: o[k] = [lerp(pose0[k][0], pose1[k][0], f), lerp(pose0[k][1], pose1[k][1], f)]
+		else: o[k] = lerp(pose0[k], pose1[k], f)
+	return o
+
 func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vector3.ZERO, finds: Array = [], pad := {}) -> void:
 	mind.step(dt, flight, her, finds, world)
 	if not pad.is_empty() and is_instance_valid(ship): pad.lean = ship.pad_drawn().basis.orthonormalized()
@@ -76,10 +92,10 @@ func tick(dt: float, her: Dictionary, world = null, water_top := INF, now := Vec
 		if not seat_.own: flight.face(dt, her, pad.vel, seat_.share())
 	else: flight.step(dt, her, world, water_top, now)
 	if flight.lost: start(her)
-	was = now_; now_ = Transform3D(flight.basis(), flight.pos)
+	was = now_; now_ = Transform3D(flight.basis(), flight.pos); _keep()
 
 func _process(dt: float) -> void:
-	t += dt; props = fposmod(props + mind.spin * dt, TAU); var part := Engine.get_physics_interpolation_fraction(); var at := was.interpolate_with(now_, part)
+	t += dt; props = fposmod(props + mind.spin * dt, TAU); var part := Engine.get_physics_interpolation_fraction(); var k := between(part); var at: Transform3D = k.at
 	global_transform = seat_.drawn(at, ship.pad_drawn(), part) if seat_.held and is_instance_valid(ship) else at
 	var c := get_viewport().get_camera_3d()
 	if c != null:
@@ -87,18 +103,19 @@ func _process(dt: float) -> void:
 		for i in 3: if d > FAR[i] * (1.0 if i > on else 1.0 / FADE): to = i
 		if to != on: lods[on][0].visible = false; lods[to][0].visible = true; on = to
 		if lugs != null: lugs.visible = on < 2
-	pose(lods[on][1])
-	if not stand.is_empty(): pose(stand[1])
+	pose(lods[on][1], k)
+	if not stand.is_empty(): pose(stand[1], k)
 
 ## His lens as drawn, -z = where it looks: what a screen on a ship shows starts here.
 func eye_drawn() -> Transform3D: return (lods[on][0].find_child("eye", true, false) as Node3D).global_transform.orthonormalized()
 
 ## the numbers of the mind on one body
-func pose(r: Rig) -> void:
-	r.blade("l", mind.blade[0].x, mind.blade[0].y, mind.bend[0], mind.laid); r.blade("r", mind.blade[1].x, mind.blade[1].y, mind.bend[1], mind.laid); r.lids(mind.lids.x, mind.lids.y)
+func pose(r: Rig, q := {}) -> void:
+	if q.is_empty(): _keep(); q = between(1.0)
+	r.blade("l", q.blade[0].x, q.blade[0].y, q.bend[0], q.tuck); r.blade("r", q.blade[1].x, q.blade[1].y, q.bend[1], q.tuck); r.lids(q.lids.x, q.lids.y)
 	var l := {}; var h := {}
 	for k: String in Rig.READY:
-		l[k] = lerpf(Rig.READY[k], Rig.REACH_OUT[k], mind.work); h[k] = lerpf(Rig.READY[k], Rig.HOLD_UP[k], maxf(mind.show_, mind.work * 0.6))
-	l.turn += 16.0 * mind.work * sin(t * 1.7); l.nod += 5.0 * mind.work * sin(t * 1.1); l.open += 7.0 * mind.work * sin(t * 2.3); h.turn += 10.0 * mind.show_ * sin(t * 1.9)      # careful hands, never quite still
-	r.arms(mind.arms, l, h)
-	r.turn("eye", Basis(Vector3.UP, mind.eye.x) * Basis(Vector3.RIGHT, mind.eye.y)); r.turn("prop_l", Basis(Vector3.BACK, props)); r.turn("prop_r", Basis(Vector3.BACK, -props))
+		l[k] = lerpf(Rig.READY[k], Rig.REACH_OUT[k], q.work); h[k] = lerpf(Rig.READY[k], Rig.HOLD_UP[k], maxf(q.show_, q.work * 0.6))
+	l.turn += 16.0 * q.work * sin(t * 1.7); l.nod += 5.0 * q.work * sin(t * 1.1); l.open += 7.0 * q.work * sin(t * 2.3); h.turn += 10.0 * q.show_ * sin(t * 1.9)      # careful hands, never quite still
+	r.arms(q.arms, l, h)
+	r.turn("eye", Basis(Vector3.UP, q.eye.x) * Basis(Vector3.RIGHT, q.eye.y)); r.turn("prop_l", Basis(Vector3.BACK, props)); r.turn("prop_r", Basis(Vector3.BACK, -props))
