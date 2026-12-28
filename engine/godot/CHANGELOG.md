@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, film light thread): no white scrap at the garden's sun, a cleaner blue hour
+- Seen end-on (within 13 degrees of the sun) a ray widens on its way down by the ripples a calm level leaves out of its drawn sea ("slick"): `"sun_ripple"`, `god_spread`. Root: a ray seen so was read as fine as the picture is, so in the calm garden it stood before the sun as a white scrap with a cut edge ("torn paper", two blind judges). Levels that draw all their waves are unchanged. No cost per pixel: a wider read of the same picture.
+- Blue hour under water: the sky's light has more green (1.5, .85, 1.9 for 1.9, .6, 1.9), so yellow things stay warm yellow to orange where they turned salmon pink (the ship), and white things are less lilac. The purple corals and the blue water stay.
+
 ## 0.6.0-dev (28 Dec 2026, film light thread): the eye closes toward the sun under water
 - What you will see: when she turns to the sun in open water, the broken bright window lies in darker, deeper blue water and the sun's rays stand out as a fan. Over a reef or sand close by nothing changes, nor turned away from the sun, at night or above the water.
 - Root: the eye closed when she looked up (`UP_ADAPT`), but not when she faced the sun, so rays that are as strong and as wide as in a film of a real dive were washed out in pale blue. `WorldRoot.sun_stops`, up to `SUN_ADAPT` 1.3 stops, whole within 16 degrees of the sun as it stands in the water, none past 38 (it has left the picture, and the reef keeps its sunny sand), less the deeper she is, none up to 3 m over the ground and whole from 12 (sunlit sand close by keeps the eye open; two blind judges: open water 8.5 against 6.25, the reef better as it was); the larger of the two counts. AO_SUN_ADAPT=0 = as before.
