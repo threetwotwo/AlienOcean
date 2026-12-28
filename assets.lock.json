@@ -44681,6 +44681,76 @@
    "bytes": 6147,
    "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r2_dec28/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284.glb",
+   "md5": "5328bc1a62b9229a2dd99cfff8f10df8",
+   "bytes": 942748,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l1.glb",
+   "md5": "87264c356c59a345f9ede176a97f00db",
+   "bytes": 325808,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l2.glb",
+   "md5": "287b74b049c59206ff470c48dd8e5b0f",
+   "bytes": 115660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l3.glb",
+   "md5": "85c5483e7a184b87957463867bcac3c9",
+   "bytes": 31176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l4.glb",
+   "md5": "01cf6a12843da5bda32c54b2b729c87a",
+   "bytes": 18536,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284.glb",
+   "md5": "ea2ab2a0f9f20b9bcabe3e0dcdc5b9a0",
+   "bytes": 947512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l1.glb",
+   "md5": "1f844d148bd1a5618d094d8ef5702804",
+   "bytes": 328880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l2.glb",
+   "md5": "ca408c0b518561bf123f00ff9068be2f",
+   "bytes": 117676,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l3.glb",
+   "md5": "ee73c4ff8ab0d13f9820995e0e51f897",
+   "bytes": 32208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l4.glb",
+   "md5": "13a75451a387ae5a71c04f65f8969f85",
+   "bytes": 14396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
+   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
   }
  ]
 }
