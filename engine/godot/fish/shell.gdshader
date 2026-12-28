@@ -58,7 +58,7 @@ void fragment() {
 	NORMAL = n;
 	cl_n = n;
 	METALLIC = 0.0;
-	float rough = mix(mix(roughness, 0.10, max(jelly, thin)), 0.07, wet);
+	float gloss = (1.0 - thin) * (1.0 - spot.w) * (1.0 - jelly) * (1.0 - wet); float rough = mix(mix(roughness, 0.10, max(jelly, thin)), 0.07, wet); rough = mix(rough, mix(0.60, rough, texture(albedo_tex, UV).a), gloss);      // (a dense piece keeps in its picture's alpha how glazed it is: pores, folds and worn places are dull)
 	ROUGHNESS = rough;
 	SPECULAR = 0.0;
 	cl_mir = vec4(0.0);
@@ -121,5 +121,9 @@ void fragment() {
 	if (glass > 0.01) lit = mix(lit, creature_water_env(cl_wpos, normalize(-vw + 0.25 * wn)) * mix(vec3(1.0), cl_dalb * 1.8, 0.75), clearness * glass * (0.45 + 0.55 * smoothstep(0.10, 0.6, edge)));      // the water behind it, bent and tinted by the flesh it shines through
 	if (gone.r + gone.g + gone.b > 0.0) { vec3 behind = creature_water_env(cl_wpos, normalize(-vw + 0.15 * wn)); lit += gone * mix(behind, max(behind, fl * 0.95), jelly); }      // (soft flesh passes on the light of all sides: in the shade it glows, it does not go dark)
 	vec3 mirrored = mix(creature_water_env(cl_wpos, back), fl, 0.85 * (1.0 - wet) * smoothstep(0.55, 0.95, edge));      // a shell is no clean mirror: looked at along its skin it throws back light from a wide fan, and half of that is the ground it stands on, not open water
+	if (wet > 0.01) {      // the bright window every wet eye carries, up and to one side of where one looks into it, and a faint one low on the other
+		vec3 sd = normalize(cross(vec3(0.0, 1.0, 0.0), vw) + vec3(1e-4)), h1 = normalize(vw + 0.42 * vec3(0.0, 1.0, 0.0) + 0.24 * sd), h2 = normalize(vw - 0.62 * vec3(0.0, 1.0, 0.0) - 0.30 * sd);
+		lit += wet * (smoothstep(0.968, 0.980, dot(wn, h1)) * 1.5 * creature_water_env(cl_wpos, vec3(0.0, 1.0, 0.0)) + smoothstep(0.93, 0.99, dot(wn, h2)) * 0.10 * fl);
+	}
 	EMISSION = (lit + f * mirrored) * ao;
 }

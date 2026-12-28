@@ -50,6 +50,7 @@ func wear(folder: String) -> bool:
 			var says: Dictionary = (src.get_meta("extras") as Dictionary).alien_ocean if src.has_meta("extras") else {}; var box: Array = says.get("inside", []); var fl: Array = says.get("flesh", []); var eye: Dictionary = says.get("eye", {})
 			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3]))
 			if fl.size() == 3: skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2]))
+			if says.has("rough"): skin.set_shader_parameter("roughness", float(says.rough))      # .14 = glazed like china, .35 = bare shell
 			var open_: Dictionary = says.get("clearness", {}); for k in ["rod", "blade"]: if open_.has(k): skin.set_shader_parameter(k + "_k", float(open_[k]))
 			if eye.has("glow"): skin.set_shader_parameter("eye_glow", Color(eye.glow[0], eye.glow[1], eye.glow[2]))
 			for k in ["pupil", "follow"]: if eye.has(k): skin.set_shader_parameter(k, float(eye[k]))
@@ -65,10 +66,10 @@ func wear(folder: String) -> bool:
 	# (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
 	_legs(_tips()); _rod_list(); return true
 
-## its hairs (creatures/shell/kit.py Hairs), a surface of their own and only in the finest file: each at least a pixel wide, so that a fan is a fan and not a row of dots
+## its hairs (creatures/shell/kit.py Hairs), a surface of their own and only in the finest file: each at least a pixel wide, so that a fan is a fan and not a row of dots. Drawn after the underwater view (0), which repaints the whole screen, and the marine snow (1)
 var hair: ShaderMaterial
 func _hair() -> ShaderMaterial:
-	hair = ShaderMaterial.new(); hair.shader = preload("res://fish/shell_hair.gdshader"); hair.set_shader_parameter("albedo_tex", skin.get_shader_parameter("albedo_tex")); hair.set_shader_parameter("unit", unit)
+	hair = ShaderMaterial.new(); hair.shader = preload("res://fish/shell_hair.gdshader"); hair.render_priority = 2; hair.set_shader_parameter("albedo_tex", skin.get_shader_parameter("albedo_tex")); hair.set_shader_parameter("unit", unit)
 	for k in ["cl_own_fill", "cl_veil_bounce", "cl_shadow", "cl_backlight"]: hair.set_shader_parameter(k, skin.get_shader_parameter(k))
 	return hair
 

@@ -28,9 +28,9 @@ def curve(pts):
 
 class Surface:
     """name; f(u, v) -> points; n x m quads at the finest level; bone = name, or a function (u, v) -> [(name or an array of names, weight), ...]; paint(P, u, v) -> (colour, relief height);
-    thin(u, v, P) -> 0..1; share = the name of the surface whose picture it wears (its mirror twin); clear = True (a window into the body), 'rod' or 'plate'; ball = (middle, way it looks) of an eye"""
-    def __init__(s, name, f, n, m, bone, paint, thin=0., eye=None, share=None, dens=1., least=(3, 5), far=True, inner=.5, clear=False, ball=None):
-        s.name, s.f, s.n, s.m, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.least, s.far, s.inner, s.clear, s.ball = name, f, n, m, bone, paint, thin, eye, share, dens, least, far, inner, clear, ball      # clear: a window into the body (the shader looks inside it)
+    thin(u, v, P) -> 0..1; share = the name of the surface whose picture it wears (its mirror twin); clear = True (a window into the body), 'rod' or 'plate'; soft = flesh one looks through (near by it is drawn with the hairs); ball = (middle, way it looks) of an eye"""
+    def __init__(s, name, f, n, m, bone, paint, thin=0., eye=None, share=None, dens=1., least=(3, 5), far=True, inner=.5, clear=False, ball=None, soft=False):
+        s.soft = soft; s.name, s.f, s.n, s.m, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.least, s.far, s.inner, s.clear, s.ball = name, f, n, m, bone, paint, thin, eye, share, dens, least, far, inner, clear, ball      # clear: a window into the body (the shader looks inside it)
         P = f(*np.meshgrid(np.linspace(0, 1, 33), np.linspace(0, 1, 49), indexing='ij')); s.high = np.linalg.norm(np.diff(P, axis=0), axis=-1).sum(0).max(); s.wide = np.linalg.norm(np.diff(P, axis=1), axis=-1).sum(1).max() * .5 / (1 - inner)
         s.flip = _volume(P) < 0
     def round_(s, k):
@@ -47,7 +47,7 @@ class Hairs(Surface):
     """bristles: roots, bends and tips (n x 4 x 3), how thick each is at its root; one bone, or one a hair. Each is a ribbon of two faces that narrows to nothing, rolled its own way, so that a fringe never vanishes as a whole"""
     def __init__(s, name, pts, r, bone, paint, thin=.9, share=None, dens=.5, finest=1.6, seed=0):
         s.pts = A(pts, float); s.r = np.broadcast_to(np.asarray(r, float), (len(s.pts),)); long = np.median(np.linalg.norm(np.diff(s.pts, axis=1), axis=-1).sum(1)); w = float(np.median(s.r)); s.long, s.finest, s.seed = long, finest, seed
-        s.name, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.far, s.inner, s.clear, s.ball, s.flip = name, bone, paint, thin, None, share, dens, False, .5, 'plate', None, False; s.high, s.wide = long, max(4 * w, .02)
+        s.soft = False; s.name, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.far, s.inner, s.clear, s.ball, s.flip = name, bone, paint, thin, None, share, dens, False, .5, 'plate', None, False; s.high, s.wide = long, max(4 * w, .02)
         c = curve(s.pts[0]); up = unit(np.cross(c.d(.5), [.3, .5, .8])); s.f = lambda u, v: c(u) + up * ((v - .5) * s.wide)[..., None]
     def mesh(s):
         n = len(s.pts); d = unit(np.gradient(s.pts, axis=1)); g = np.random.default_rng(s.seed); a = g.uniform(0, np.pi, n)[:, None, None]; e = unit(np.cross(d, unit(g.normal(size=(1, 1, 3))))); e = e * np.cos(a) + np.cross(d, e) * np.sin(a); t = np.linspace(0, 1, 4); half = s.r[:, None] * A([1., .8, .5, .12]); P = np.stack([s.pts - e * half[..., None], s.pts + e * half[..., None]], 2).reshape(n, 8, 3); N = np.repeat(np.cross(d, e), 2, axis=1)
@@ -187,7 +187,7 @@ def paint_all(surfs, W, H, relief=1., pad=6):
     def one(s):
         x, y, w, h = R[s.name]; v, u = np.meshgrid((np.arange(-pad, w + pad) + .5) / w, np.clip((np.arange(-pad, h + pad) + .5) / h, 0, 1)); v1 = s.along(np.mod(v, 1.)); P = s.f(u, v1); c, r = s.paint(P, u, v1)
         if s.clear: c1 = s.paint(P, u, v1, 1.)[0]; k = np.clip(1 - (c1 - c).mean(-1), 0, 1); base = s.paint(P, u, v1, None)[0]; c = np.concatenate([np.where((k > .04)[..., None], c / np.maximum(k, .04)[..., None], base), k[..., None]], -1)
-        else: c = np.concatenate([c, np.ones(c.shape[:-1] + (1,))], -1)
+        elif c.shape[-1] == 3: c = np.concatenate([c, np.ones(c.shape[:-1] + (1,))], -1)      # (a dense coat may give a fourth number of its own: how glazed it is there)
         n = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))) * (-1 if s.flip else 1); u2 = np.clip(u, .5 / h, 1 - .5 / h)
         t = tangent_normal(P + n * (np.asarray(r) * relief)[..., None], P, False, 1.); t = np.where(np.isfinite(t), t, A([0, 0, 1.])); return np.clip(c, 0, 1).astype('f4'), unit(t).astype('f4')
     global _ONE; _ONE = one; maze(np.zeros(1), np.zeros(1)); own = sorted((s for s in surfs if s.share is None), key=lambda s: -R[s.name][2] * R[s.name][3]); import multiprocessing as mp
@@ -214,6 +214,7 @@ def build(surfs, bones, R, W, H, k, far=False):
         if s.eye is not None:
             c[:, 2] = s.eye(U_, V_).ravel()
             if s.ball: p2 = np.stack([unit(p - A(s.ball[0])) @ unit(A(s.ball[1], float)), 0 * p[:, 0]], -1)
+        if s.soft and k <= 1.6: c[:, 2] = 1; p2 = 0 * p2
         J = np.zeros((len(p), 4), 'u2'); Wt = np.zeros((len(p), 4))
         if isinstance(s.bone, tuple):      # (names, knots): a soft skin over a chain of joints, bending over a short stretch at each knot (u)
             nm, kn = s.bone; kn = A(kn); uu = U_.ravel(); i = np.clip(np.searchsorted(kn, uu, 'right') - 1, 0, len(nm) - 1); j = np.array([min(range(1, len(kn)), key=lambda z: abs(kn[z] - x)) for x in u])[np.repeat(np.arange(len(u)), m + 1)]; n_ = np.array([names[x] for x in nm])
@@ -221,7 +222,7 @@ def build(surfs, bones, R, W, H, k, far=False):
         elif callable(s.bone):
             for j, (b, wt) in enumerate(s.bone(U_, V_)): J[:, j] = names[b] if isinstance(b, str) else np.vectorize(names.get)(b).ravel(); Wt[:, j] = np.broadcast_to(wt, U_.shape).ravel()
         else: J[:, 0] = names[s.bone]; Wt[:, 0] = 1
-        for o, a in zip(out, (p, uv, c, normals(p, f, w.ravel()), J, Wt / Wt.sum(1, keepdims=True), p2, np.zeros(len(p), bool))): o.append(a)
+        for o, a in zip(out, (p, uv, c, normals(p, f, w.ravel()), J, Wt / Wt.sum(1, keepdims=True), p2, np.full(len(p), s.soft and k <= 1.6))): o.append(a)
         F.append(f + at); at += len(p); tris[s.name] = len(f)
     V, UV, C, N, J, Wt, P2, hair = (np.concatenate(o) for o in out); return V, np.concatenate(F), UV, C, N, J, Wt, tris, P2, hair
 

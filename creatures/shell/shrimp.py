@@ -40,7 +40,7 @@ class Shrimp:
         """rows of stiff thorns over a piece that is there already, each a little off its row; lean = the way they all bend over; vs = the part of the way round that bears them"""
         q = next((q for q in s.S if q.name == name), None)
         if q is None or n < 1: return
-        g = np.random.default_rng(s.seed + len(s.S)); wide = q.wide * (vs[1] - vs[0]) * 2 * q.inner / max(q.inner, .5); rows = max(int(round((n * q.high * (us[1] - us[0]) / max(wide, 1e-3)) ** .5)), 1); m = max(n // rows, 1); i, j = np.meshgrid(np.arange(rows), np.arange(m), indexing='ij'); u = us[0] + (us[1] - us[0]) * (i + .5 + g.normal(0, .16, i.shape)) / rows; v = vs[0] + (vs[1] - vs[0]) * (j + .5 + .5 * (i % 2) - .25 + g.normal(0, .12, i.shape)) / m; u, v = np.clip(u.ravel(), 0, 1), np.clip(v.ravel(), 0., .9999)
+        g = np.random.default_rng(s.seed + len(s.S)); wide = q.wide * (vs[1] - vs[0]) * 2 * q.inner / max(q.inner, .5); rows = max(int(round((n * q.high * (us[1] - us[0]) / max(wide, 1e-3)) ** .5)), 1); m = max(n // rows, 1); i, j = np.meshgrid(np.arange(rows), np.arange(m), indexing='ij'); u = us[0] + (us[1] - us[0]) * (i + .5 + g.normal(0, .07, i.shape)) / rows; v = vs[0] + (vs[1] - vs[0]) * (j + .5 + .5 * (i % 2) - .25 + g.normal(0, .06, i.shape)) / m; u, v = np.clip(u.ravel(), 0, 1), np.clip(v.ravel(), 0., .9999)
         if keep: k = keep(u, v); u, v = u[k], v[k]
         P, N = outward(q.f, u, v); N = N * (-1 if q.flip else 1); L = long * np.exp(g.normal(0, .22, len(u))); s.S.append(Thorns('thorn' + name, bristle(P - N * long * .08, N + unit(A(lean, float)) * .75, L, unit(A(lean, float)) * .28, .10, s.seed + len(s.S)), L * r * .5, (q, u, v), seed=len(s.S)))
 
@@ -65,13 +65,14 @@ class Shrimp:
         return mid
 
     # ---- limbs: rows of stiff pieces, each slim at its root and widest just before the next joint, sliding into one another
-    def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, high=1.12, stout=False, **k):
+    def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, high=1.12, stout=False, square=2., knee=False, **k):
         q = '_l' if sd > 0 else '_r'; pts = [side(p, sd) for p in pts]; L = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])])]); n_ = len(radii)
         for j in range(n_):
             a, b = pts[j], pts[j + 1]; d = unit(b - a); n = names[j] + q; s.bone(n, first if j == 0 else names[j - 1] + q, a); r0, r1 = radii[j]; last = j == n_ - 1; ln = np.linalg.norm(b - a); lo, hi = a - d * r0 * (.9 if j else .3), b + d * (0 if last else r1 * .75)
+            if knee: lo, hi = a - d * r0 * (.10 if j else .3), b + d * (0 if last else r1 * .16)
             bow = unit(np.cross(d, np.cross(d, [0, 0, 1.])) + 1e-9) * -ln * .045 * (0 if last else 1); prof = _fn(A([(0, r0 * .92), (.12, r0 * .84), (.42, lerp(r0, r1, .25) * 1.06), (.86, r1 * 1.0), (.95, r1 * 1.20), (1, r1 * .80)])) if not last else _fn(A([(0, r0), (.3, r0 * .9), (1, r1)]))
-            if stout: prof = _fn(A([(0, r0 * .66), (.07, r0 * .74), (.20, r0 * .96), (.45, lerp(r0, r1, .5) * 1.12), (.78, r1 * 1.05), (.92, r1 * 1.16), (1, r1 * .84)] if not last else [(0, r0 * .85), (.16, r0 * 1.0), (.50, r0 * .66), (.86, r0 * .25), (1, r1)])); bow = bow if not last else unit(A([a[0], a[1], 0.])) * ln * .07      # a crab's: full in the middle, joints tucked in; the last one a bent spike
-            yield j, n, tube([lo, lerp(lo, hi, .5) + bow, hi], prof, lambda t, p=prof: p(t) * high, (0, 0, 1) if abs(d[2]) < .8 else (1, 0, 0), 2., ((.06, .10) if not stout else (.12, .16)) if not last else (.05, .06)), (L[j] - r0 * .9 * bool(j), L[j] + ln), L[-1], (a, b, d)
+            if stout: prof = _fn(A([(0, r0 * .74), (.06, r0 * .86), (.18, r0 * 1.03), (.45, lerp(r0, r1, .42) * 1.03), (.80, r1 * .98), (.93, r1 * 1.10), (1, r1 * .98)] if not last else [(0, r0 * .85), (.16, r0 * 1.0), (.50, r0 * .66), (.86, r0 * .25), (1, r1)])); bow = bow if not last else unit(A([a[0], a[1], 0.])) * ln * .07      # a crab's: full in the middle, joints tucked in; the last one a bent spike
+            yield j, n, tube([lo, lerp(lo, hi, .5) + bow, hi], prof, lambda t, p=prof: p(t) * high, (0, 0, 1) if abs(d[2]) < .8 else (1, 0, 0), square, ((.06, .10) if not stout else (.12, .16)) if not last else (.05, .06)), (L[j] - r0 * .9 * bool(j), L[j] + ln), L[-1], (a, b, d)
     def whip(s, name, sd, line, r, part, par, n=5, share=None, rows=44):
         q = '_l' if sd > 0 else '_r'; c = curve([side(p, sd) for p in line])
         for j in range(n): s.bone('%s%d%s' % (name, j + 1, q), par if j == 0 else '%s%d%s' % (name, j, q), c((j / n) ** 1.25))
@@ -86,7 +87,7 @@ class Shrimp:
         names = ['thorax'] + ['a%d' % i for i in range(1, 7)]; g = np.linspace(0, 1, 600); kn = [0.] + [g[np.argmin(np.linalg.norm(cc(g) - A(s.B[n][1]), axis=1))] for n in names[1:]]; add('core', tube(cc, PchipInterpolator(tt, stat[:, 2]), PchipInterpolator(tt, stat[:, 3]), (0, 0, 1), 2., (.05, .02)), 48, 26, (names, kn), 'core', thin=.3, dens=.45, clear=clear)
         add('carapace', sheet(car, lambda u, b: .013 + 0 * u, 14, 14, away=(.4, 0, 1.3)), 34, 64, 'thorax', 'carapace', thin=GLASS, dens=1.25, inner=.12, clear=clear)
         for i in range(6): add('ring%d' % (i + 1), sheet(rings[i], lambda u, b: .016 + 0 * u, 12, 10, away=P3(s.tC(i + .5))), (16, 22, 24, 20, 18, 18)[i], (40, 46, 46, 42, 38, 34)[i], 'a%d' % (i + 1), 'ring', thin=GLASS, dens=1.2, inner=.14, clear=clear, info=dict(i=i, at=r['tail']['rings'][i]['at'], lap=((r['tail']['rings'][i - 1]['at'][1] - r['tail']['rings'][i]['at'][0]) / (r['tail']['rings'][i]['at'][1] - r['tail']['rings'][i]['at'][0]) if i > (1 if r['tail'].get('second_over', True) else 0) else .115 if i == 0 else -1., .845 if i == 0 and r['tail'].get('second_over', True) else 2.)))
-        q = r.get('spines', {}); s.spines('carapace', *q.get('carapace', (0, 0)), (.9, 0, .1), (.03, .93), (.05, .45)); [s.spines('ring%d' % (i + 1), *q.get('ring', (0, 0)), (-.9, 0, .1), (.35, .93), (.06, .44)) for i in range(6)]
+        q = r.get('spines', {}); s.spines('carapace', *q.get('carapace', (0, 0)), (.9, 0, .1), (.03, .93), (.05, .45)); s.spines('carapace', *q.get('crest', (0, 0)), (.75, 0, .5), (.60, .94), (.19, .31)); [s.spines('ring%d' % (i + 1), *q.get('ring', (0, 0)), (-.9, 0, .1), (.35, .93), (.06, .44)) for i in range(6)]
         z_ = float(s.T(.96)); add('brow', tube([[.86, 0, z_ - .10], [.98, 0, z_ - .115], [1.07, 0, z_ - .13]], [.13, .125, .06], [.085, .080, .045], (0, 0, 1), 2., (.1, .5)), 10, 18, 'thorax', 'brow', thin=.3)      # between the eyes, under the blade
         # the blade over the brow and its teeth
         o = r['rostrum']; ln = s.at(o['line']); saw = lambda t, at: sum(np.clip((t - c + .055) / .055, 0, 1) * (t <= c) + np.clip(1 - (t - c) / .012, 0, 1) * (t > c) for c in at) * o['tooth'] * (1.1 - .6 * t); up, low = _fn(o['high']), _fn(o['low'])
@@ -121,7 +122,7 @@ class Shrimp:
                 n = 'palp%d' % (j + 1); c = curve([side(p, sd) for p in w['line']]); m = int(20 * hairy); t = np.linspace(.35, .98, m); s.hairs('hair' + n + q, n + q, c(t) + A([0, sd, 0]) * (_fn(w['r'])(t) * .5)[:, None], A([.5, .3 * sd, -.7]), .05, jit=.3); bone(n + q, 'thorax', side(w['line'][0], sd)); add(n + q, tube(c, w['r'], lambda t, w=w: _fn(w['r'])(t) * w['flat'], (.3, 0, 1), 2.1, (.2, .25)), 16, 16, n + q, 'palp', thin=.35, share=sh(n), dens=.7, clear='rod')
             if 'pads' in r:      # first claws of some are three broad pads on an arm
                 w = r['pads']; a, b = side(w['root'], sd), side(w['elbow'], sd); bone('picka' + q, 'thorax', a); add('picka' + q, tube([a, lerp(a, b, .5) + [0, 0, .03], b], w['arm']), 10, 10, 'picka' + q, 'pad', thin=.2, share=sh('picka'), dens=.6, info=dict(j=0))
-                for j, p in enumerate(w['list']): n = 'pick' + 'bcd'[j]; bone(n + q, 'pick' + 'abc'[j] + q, side(p['line'][0], sd)); add(n + q, tube([side(x, sd) for x in p['line']], p['flat'], p['wide'], unit(side(p['up'], sd)), 2., (.42, .46)), 22, 26, n + q, 'pad', thin=.3, share=sh(n), dens=1., info=dict(j=j + 1))
+                for j, p in enumerate(w['list']): n = 'pick' + 'bcd'[j]; bone(n + q, 'pick' + 'abc'[j] + q, side(p['line'][0], sd)); add(n + q, tube([side(x, sd) for x in p['line']], p['flat'], p['wide'], unit(side(p['up'], sd)), 2., (.42, .46)), 30, 40, n + q, 'pad', thin=.3, share=sh(n), dens=1., info=dict(j=j + 1))
             if 'great' in r: s.great(r['great'], sd, q, sh)
             # limbs: walking pairs carry their names for the gait; pincers get a second finger
             for key, l in r['limbs'].items():
@@ -174,6 +175,6 @@ def main(kind=None):
         m = build(s.S, s.B, R, W, H, k, far=l > 0); V, F, No, Co = m[0], m[1], m[4], m[3]
         if l == 0: solid = V, F; big = sorted(m[7].items(), key=lambda z: -z[1])[:8]
         Co[:, 1] = 1. if a.shape else .16 + .90 * open_sky(V, F, No, *solid, near=.03) ** 1.2
-        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **{k: rec[k] for k in ('flesh', 'clearness') if k in rec}, **({'eye': rec['eye']['look']} if 'look' in rec['eye'] else {}))}, pics if l == 0 else ()); sizes.append(len(F))
+        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **{k: rec[k] for k in ('flesh', 'clearness', 'rough') if k in rec}, **({'eye': rec['eye']['look']} if 'look' in rec.get('eye', {}) else {}))}, pics if l == 0 else ()); sizes.append(len(F))
     print('triangles', sizes, 'bones', len(s.B), 'texels a unit', round(q), big)
 if __name__ == '__main__': main()
