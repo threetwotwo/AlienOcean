@@ -26,7 +26,7 @@ var xform := Transform3D.IDENTITY; var pos := Vector3.ZERO; var vel := Vector3.Z
 var blade := [Vector2.ZERO, Vector2.ZERO]; var bend := [0.0, 0.0]; var lids := Vector2(8, 4); var eye := Vector2.ZERO; var arms := 0.0; var show_ := 0.0; var spin := 5.0
 var scan := -1.0; var beat := NOTICE; var t := 0.0; var all := 0.0      # s in this beat, s in all
 var _from := Vector3.ZERO; var _place := Vector3.ZERO; var _show := Vector3.ZERO; var _off := Vector3.UP; var _left := 0.0
-var spun := 0.0; var _look := Vector3.ZERO; var _lv := Vector3.ZERO      # how far round in his roll; the point of the scan, and how fast it goes
+var _side := 1.0; var spun := 0.0; var _look := Vector3.ZERO; var _lv := Vector3.ZERO      # how far round in his roll; the point of the scan, and how fast it goes
 var _yaw := 0.0; var _yv := 0.0; var _pitch := 0.0; var _pv := 0.0; var _roll := 0.0; var _rv := 0.0; var _b := [Vector2.ZERO, Vector2.ZERO]; var _bv := [Vector2.ZERO, Vector2.ZERO]; var _tip := [0.0, 0.0]; var _lid := Vector2(8, 4)
 
 func start(from: Vector3, face: Vector3, fish: Dictionary, her: Vector3, place: Vector3, show: Vector3, ears := []) -> void:
@@ -81,10 +81,12 @@ func _tick(fish: Dictionary, her: Vector3) -> void:
 			tip = 20.0 * brake; lid = Vector2(8, 5)
 		HOLD: goal = place(); w = 12.0; e = [Vector2(38, -11), Vector2(52, -11)]; ew = 10.0; ed = 0.8; lid = Vector2(27, 17); on = f + (fish.head as Vector3) * fish.long * 0.5 * u
 		SCAN:
-			scan = u; var p := Way.path(u); var q := (p - _look) / H if t > H else Vector3.ZERO; _look = p; _lv = _lv.lerp(q, 1.0 - exp(-H / 0.05)); var h: Vector3 = fish.head; var near := smoothstep(0.80, 0.92, u)
-			on = f + h * fish.long * (0.5 - p.x) + Vector3.UP * p.y * fish.long * 0.26; goal = place() + h * fish.long * (0.5 - p.x) * 0.15 + Vector3.UP * 0.030 * p.y + (f - place()).normalized() * 0.07 * near; w = 9.0; damp = 0.95; turn = 11.0
-			lean = -0.42 * p.z * signf(h.dot(Vector3(cos(_yaw), 0, -sin(_yaw))) + 1e-6); ew = 15.0; ed = 0.6      # (tilted as the line is, from where he stands)
-			for i in 2: var s := (-1.0 if i == 0 else 1.0) * clampf(_lv.x * 2.2, -9.0, 9.0) * signf(h.dot(Vector3(cos(_yaw), 0, -sin(_yaw))) + 1e-6); e[i] = Vector2(clampf(lerpf(44, 56, u) + 8.0 * p.y + s + (7.0 if i == 1 else 0.0) * (1.0 - near) + 12.0 * near, 20, 71), -10 + 0.4 * s)
+			scan = u; var p := Way.path(u); var q := (p - _look) / H if t > H else Vector3.ZERO; _look = p; _lv = _lv.lerp(q, 1.0 - exp(-H / 0.05)); var h: Vector3 = fish.head; var near := smoothstep(0.80, 0.92, u); var right_ := Vector3(cos(_yaw), 0, -sin(_yaw))
+			if t <= H * 1.5: _side = -1.0 if h.dot(right_) < 0.0 else 1.0      # which way its nose points from here: settled once, or before its face he would not know which way to lean, and twitch
+			var end_on := 1.0 - smoothstep(0.25, 0.7, absf(h.dot(right_)))      # from before or behind it the way along it is no turn of the head: he looks a little to both sides instead
+			on = f + h * fish.long * (0.5 - p.x) + Vector3.UP * p.y * fish.long * 0.26 + right_ * _side * (0.5 - p.x) * fish.long * 0.55 * end_on; goal = place() + h * fish.long * (0.5 - p.x) * 0.15 + Vector3.UP * 0.030 * p.y + (f - place()).normalized() * 0.07 * near; w = 9.0; damp = 0.95; turn = 11.0
+			lean = -0.42 * p.z * _side; ew = 15.0; ed = 0.6      # (tilted as the line is, from where he stands)
+			for i in 2: var s := (-1.0 if i == 0 else 1.0) * clampf(_lv.x * 2.2, -9.0, 9.0) * _side; e[i] = Vector2(clampf(lerpf(44, 56, u) + 8.0 * p.y + s + (7.0 if i == 1 else 0.0) * (1.0 - near) + 12.0 * near, 20, 71), -10 + 0.4 * s)
 			tip = 9.0 * near; lid = Vector2(20, 13).lerp(Vector2(1, 2), near)
 		JOY:
 			scan = -1.0; goal = place() + _off * _bow(clampf(t / 0.75, 0.0, 1.0)) + Vector3.UP * 0.07 * sin(PI * clampf((t - 1.12) / 0.34, 0.0, 1.0)); w = 17.0; on = f if t < 0.22 else her; turn = 6.0
