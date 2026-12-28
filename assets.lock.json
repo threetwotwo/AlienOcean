@@ -44620,6 +44620,27 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
+   "path": "engine/godot/assets/creatures/glass_shrimp/body.glb",
+   "md5": "edf9dbe94f2e6bbe948714c67a0e2cb1",
+   "bytes": 8379476,
+   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
+  },
+  {
+   "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD1.glb",
+   "md5": "a316409f69abf240d815b678715a8de2",
+   "bytes": 578304,
+   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
+  },
+  {
+   "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD2.glb",
+   "md5": "e8e487088d7adf4376958f969c067b96",
+   "bytes": 323928,
+   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284.glb",
    "md5": "5328bc1a62b9229a2dd99cfff8f10df8",
    "bytes": 942748,

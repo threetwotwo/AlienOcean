@@ -11,11 +11,12 @@ One kit, two makers, one record a species. From a record to a skinned body in th
 | `coats.py` | one function a species: marks, layers, relief |
 | `clay.py` | a grey look in seconds, and the outline drawn over the photograph (`--over`, `--from front`) |
 
-In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that reach) and one small script a species: `cleaner_shrimp.gd`, `banded_shrimp.gd`, `harlequin_shrimp.gd`, `boxer_crab.gd`, `porcelain_crab.gd`.
+In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that reach) and one small script a species: `cleaner_shrimp.gd`, `glass_shrimp.gd`, `banded_shrimp.gd`, `harlequin_shrimp.gd`, `boxer_crab.gd`, `porcelain_crab.gd`.
 
 ## Three kinds of surface (0.3)
 - DENSE shell: its coat's alpha says how glazed it is at each point (`glaze(C, k)` in coats.py), the record's `rough` how glazed the whole animal: .14 is china, .22 to .26 a wet living shell, .35 bare lime. A claw or a back of one even gloss reads as a toy whatever its colours.
 - CLEAR shell and limbs (`glass`): alpha is how much one sees of what lies inside.
+- GLASS (`"glass": true` in a record, 0.4): an animal one sees the reef through. Shell and limbs go to the see-through surface too: `soft='glass'` walls (seen by their marks, by what their rim mirrors and a wet line of light along the back), `soft='stem'` clear limbs, `soft='cloud'` for the true organs inside (`organs`: gut, liver, stomach, heart as bodies of their own, so they shift behind the shell as one goes round). `chest` = where the body's middle lies when back and belly are not level. What is see-through is laid on in the order of the list: far walls first, then organs, then near walls; a limb is there twice, before the body and after it, and the shader shows the one that is right for the side one looks from.
 - SOFT flesh and hairs (`Surface(soft=True)`, `Hairs`): a second surface of the finest level alone, truly see-through (`fish/shell_hair.gdshader`). The underwater view repaints the whole screen from a copy without see-through things, so it is drawn after that (render_priority 2). Coarser levels carry the soft flesh in their one skin and no hairs.
 
 ## What twelve blind judges said, and what helped (28 Dec 2026)
