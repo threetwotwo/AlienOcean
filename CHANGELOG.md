@@ -9,7 +9,7 @@ day the milestone was reached.
 - WHY the arms looked off: her whole arm turned in one joint. When it turned about itself the sleeve was wrung like a cloth, down to a third of its girth. Five hidden bones in each arm share the turn now (`tools/girl_light/suit_fine/arm_bones.py`, `girl_model.gd` _arms); 86 % or more stays in twelve extreme poses.
 - WHY the ribs ran in zigzags: they were drawn on cloth that lies crumpled under a hanging arm. The panel has its own strip on the sheet now (`panel.py`). WHY the belt ends sank in: they lay on a jacket that never bent (`belt_ends.py`, `girl_pack.gd`).
 - New stress test: `COURSE=flail` in `tools/girl_clip_dump.gd` takes her arms up, out, behind, across, round like a windmill, elbows bent hard.
-- Clipping, millimetres of cut that show in a pose: swimming 1260 to 1209, jumping 1807 to 1702, the stress test 1383 to 1325. Loose belt ends in swimming: up to 12 mm deep, now under 2.
+- Clipping, millimetres of cut that show in a pose: swimming 1260 to 1209, jumping 1807 to 1702, the stress test 1383 to 1325. Loose belt ends in swimming: up to 12 mm deep before, now one reading in a hundred is deeper than 2 mm, 5 at worst.
 - Not in this: in the game `suit_room.gd` still keeps her arms lower and wider than they need to be; the swimming thread has been told.
 
 

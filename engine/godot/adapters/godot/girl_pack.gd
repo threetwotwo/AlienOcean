@@ -128,8 +128,11 @@ func _tick(a: Transform3D, x: Transform3D, h: float) -> void:
 			var stir := (b.x * sin(_t * 5.1 + j * 0.9 + s * 2.0) + away * cos(_t * 4.3 + j * 0.8 + s)) * minf(v.length(), 3.0) * 0.55 * (1.0 - air)
 			var w: Vector3 = tail_v[i].lerp(tail_v[i - 1], 1.0 - exp(-TAIL_BEND * h)) + (flow + stir * 0.25 - tail_v[i]) * c + ((to - tail_p[i]) * TAIL_STIFF * (2.2 if j == 1 else 1.0) + Vector3.DOWN * fall) * h
 			var p := tail_p[i] + w * h; p = _link(tail_p[i - 1], p, dir)
-			var near := inv * p; near.x = _beside(near.x, s); var on := _lie(near); var rub := near.z < on + 0.002; if near.z < on: near.z = on; p = _link(tail_p[i - 1], x * near, dir)
-			if rub: var again := inv * p; var more := _lie(again) - again.z; if more > 0.0: again.z += more * 1.4; again.x = _beside(again.x, s); p = _link(tail_p[i - 1], x * again, dir)      # it lies on her jacket, not in it
+			var rub := false
+			for k in 6:      # it lies on her jacket and beside the pack, not in them: a link that is pushed out swings about the one before it, so that takes a few steps
+				var at := inv * p; var out_ := _beside(at.x, s); var off := absf(out_ - at.x); at.x = out_; var on := _lie(at); if k == 0: rub = at.z < on + 0.002
+				if off < 0.0005 and at.z > on - 0.0005: break
+				at.z += maxf(on - at.z, 0.0) * 1.4; p = tail_p[i - 1] + (x * at - tail_p[i - 1]).normalized() * TAIL.seg
 			var u := v + ((p - tail_p[i]) / h - v).limit_length(TAIL_FAST); tail_v[i] = u.lerp(v, 1.0 - exp(-TAIL_RUB * h)) if rub else u; tail_p[i] = p; dir = (dir * 0.35 + (p - tail_p[i - 1]) / TAIL.seg * 0.65).normalized()
 
 ## where the water leaves its two jets and which way, [[world, direction], [..]]; empty before it is drawn. The jets are canted: outward, so that the water passes beside her
