@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, fish maker thread): six fish in the film's hand, new eyes
+- What you will see and why: the project's CHANGELOG.md. New here: `core/m31_school/school_species.json` `batfish`, `butterflyfish`, `foxface`; six packs in assets/creatures; tests/test_school.gd holds them to what the other close fish are held to.
+
 ## 0.6.0-dev (27 Dec 2026, ships thread): the ship keeps its scars
 - What you will see: where the hull hits rock, the yellow paint breaks off in chips, a pale rim of primer and bare metal under it; where it drags along, long straight scratches stay. Fresh places carry the reef's pale lime, which the sea washes off in some minutes. The glass never gets a mark. In the next place the ship still has them.
 - `core/m09_vessel/ship_scars.gd` keeps only where paint was taken, how much and which way the rock went: a box of points 7 cm apart round the hull, 48 places at most, and the more is gone the less a new knock takes. `look/ship_scars.gdshaderinc` (in painted_shell.gdshader, only where `scar_k` is set) lets the lacquer break along its own grain. How much is gone (alpha of the box) is the degree: `LIGHT` to `CRASH` by the speed of the blow, a scrape's most by its speed, blows at one place add up; the shader goes from soft and fine to torn (`deep`). `kind`, the stuff's own roughness, tells lacquer (primer, then metal) from the dark frame (metal at once) and from rubber and fin (only pale).
