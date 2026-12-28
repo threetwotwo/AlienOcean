@@ -25,7 +25,7 @@ func _init() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED; env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	_cam.environment = env; _cam.compositor = Compositor.new(); DepthOnlyEffect.on(_cam)      # only depths are read: nothing is painted
 	var skip := 0      # the sea, the eye's own things, what moves, soft plants, other passes
-	for l in [SeaFloorMap.SEA_LAYER, SeaFloorMap.PASS_LAYER, SeaFloorMap.EYE_LAYER, SeaFloorMap.MOVER_LAYER, SeaFloorMap.FINE_MOVER_LAYER, SeaFloorMap.PLANT_LAYER, SeaFloorMap.FINE_PLANT_LAYER, MoverShade.SHADE_LAYER, SeaMirror.MIRROR_LAYER, SeaMirror.SUN_LAYER, AtlasLens.SUN_LAYER]: skip |= 1 << (l - 1)
+	for l in [SeaFloorMap.SEA_LAYER, SeaFloorMap.PASS_LAYER, SeaFloorMap.EYE_LAYER, SeaFloorMap.MOVER_LAYER, SeaFloorMap.FINE_MOVER_LAYER, SeaFloorMap.PLANT_LAYER, SeaFloorMap.FINE_PLANT_LAYER, MoverShade.SHADE_LAYER, SeaMirror.MIRROR_LAYER, SeaMirror.SUN_LAYER, AtlasLens.SUN_LAYER, SeaFloorMap.HERS_LAYER]: skip |= 1 << (l - 1)
 	_cam.cull_mask = 0xFFFFF & ~skip
 	var q := MeshInstance3D.new(); q.name = "RockShadePass"; var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
 	var m := ShaderMaterial.new(); m.shader = load("res://look/rock_shade_pass.gdshader"); m.set_shader_parameter("back", BACK_M); q.material_override = m
