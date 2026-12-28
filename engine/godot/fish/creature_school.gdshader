@@ -358,6 +358,7 @@ uniform vec3 eye_window = vec3(0.45, 0.70, 0.24);      // DEFAULT, ESTIMATE from
 // surface, under and behind the pupil, dark over it, broken into soft streaks that change as the eye turns). rgb its tint, a how much of the iris is that sheet (0 = paint alone).
 uniform vec4 eye_foil = vec4(0.0);
 uniform float eye_foil_in = 0.6;        // where the sheet begins: the pupil's edge (share of the iris)
+uniform vec4 eye_hole = vec4(1.0, 0.0, 0.0, 2.0);      // the pupil's own outline: how much longer than tall, how its long way rises toward the snout (radians), how much narrower its front end is, and 2 = an oval, higher = a bar with blunt ends; maker eye_look/outline.py. 1, 0, 0, 2 = a circle
 uniform vec2 eye_point = vec2(0.0);     // the pupil's small point toward the snout: how much further out it lies there (share), where (radians over the snout); maker eye_look/maps.py pointed
 const float FOIL_CUP = 0.42;            // DEFAULT: how far the sheet leans toward the pupil at the iris's edge (slope): the light overhead is met under the pupil, as on the photos
 const float FOIL_WAVE = 0.08;           // DEFAULT: the slope of its unevenness: at 0 one clean crescent, over 0.4 tinsel
@@ -427,6 +428,14 @@ float eye_fold(float y, float least) { return mix(least, 1.0, smoothstep(-0.55, 
 
 // The eye's clear dome is a piece of a ball standing `rise` over a rim of radius 1 (maker cage/eye.py cap): its height at e rim radii from the middle.
 float eye_cap(float e, float rise) { float h = max(rise, 1e-3), rs = (1.0 + h * h) / (2.0 * h); return sqrt(max(rs * rs - e * e, 0.0)) - (rs - h); }
+
+// How far out a pupil's edge lies at the angle a (0 = the snout, a quarter turn = up), x its mean radius; and the farthest of all.
+float eye_edge(float a) {
+	float k = sqrt(eye_hole.x), c = cos(a - eye_hole.y) / k, q = sin(a - eye_hole.y) * k, b = pow(pow(abs(c), eye_hole.w) + pow(abs(q), eye_hole.w), 2.0 / eye_hole.w), m = eye_hole.z * c * q * q, r = inversesqrt(b);
+	for (int i = 0; i < 2; i++) r -= (b * r * r + m * r * r * r - 1.0) / (2.0 * b * r + 3.0 * m * r * r);
+	return r;
+}
+float eye_edge_far() { return sqrt(max(eye_hole.x, 1.0 / eye_hole.x)); }
 
 // The iris of an eye that turns: its pupil (radius rp) goes along whole and round, the iris is narrow on the side it turns to and wide on the other, and its rim stays in the socket. ip: a point of the iris,
 // rim at 1; back comes the point of the iris as painted that is seen there. (Until 28 Dec the pupil's own outer part was held back too: turned far, it bent.)
@@ -832,14 +841,15 @@ void fragment() {
 		vec2 ip = at_iris + ed.xy * down;
 		// (does the ray leave through the ball's other side before it comes down to the iris? Then the water stands behind the clear layer there)
 		if (eye_socket.a < 1.0) { eye_clear = smoothstep(1.12, 0.88, -2.0 / eye_dome.y * dot(dome_n, ed) / down); eye_past = smoothstep(eye_socket.a * 0.92, eye_socket.a * 1.01, length(ip)); }
-		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip *= mix(1.0, 1.0 / eye_socket.a, mix(1.0, smoothstep(eye_foil_in * 0.97, mix(eye_foil_in, eye_socket.a, 0.8), eye_r), eye_ring_on));      // (only the iris is narrower: its pupil keeps the size read off the living fish)
-		ip = eye_turned(ip, cl_gaze.xy / eye_dome.z, eye_foil_in);
+		float hole_out = min(eye_foil_in * eye_edge_far(), 0.85);
+		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip *= mix(1.0, 1.0 / eye_socket.a, mix(1.0, smoothstep(hole_out * 0.97, mix(hole_out, eye_socket.a, 0.8), eye_r), eye_ring_on));      // (only the iris is narrower: its pupil keeps the size read off the living fish)
+		ip = eye_turned(ip, cl_gaze.xy / eye_dome.z, hole_out);
 		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
 		if (eye_foil.a > 0.0) {
 			float r = length(ip), at = atan(ip.y, ip.x), aw = fwidth(r); vec2 q = ip + 0.10 * vec2(sin(6.0 * ip.y + 0.8), sin(5.0 * ip.x + 2.3));
 			float ang = at + 0.25 * sin(5.0 * r + 2.0 * ip.x), run = sin(7.0 * ang + 3.0 * r + 1.1) + 0.5 * sin(16.0 * ang - 5.0 * r + 0.4) + 0.2 * sin(37.0 * ang + 4.0 * r + 2.6), lap = sin(14.0 * r + 2.0 * sin(3.0 * ang)) + 0.5 * sin(23.0 * q.x - 19.0 * q.y);
 			vec2 wave = (vec2(-ip.y, ip.x) * run + 0.8 * ip * lap) / max(r, 0.3);      // (streaks from the pupil outward, folds round it: how the sheet lies on a living eye)
-			float off = atan(sin(at - eye_point.y), cos(at - eye_point.y)) / 0.5, hole = eye_foil_in * (1.0 + eye_point.x * exp(-off * off));
+			float off = atan(sin(at - eye_point.y), cos(at - eye_point.y)) / 0.5, hole = eye_foil_in * (1.0 + eye_point.x * exp(-off * off)) * eye_edge(at);
 			foil_n = normalize(vec3(-FOIL_CUP * ip + FOIL_WAVE * wave, 1.0));
 			foil = eye_foil.a * smoothstep(hole - aw, hole + 0.03 + aw, r) * (1.0 - smoothstep(0.70, 0.95, r)) * (1.0 - 0.85 * smoothstep(0.1, 0.75, ip.y + 0.12 * sin(3.0 * at + 1.0))) * (1.0 - eye_past);
 			foil_c = mix(vec3(dot(eye_foil.rgb, vec3(0.2126, 0.7152, 0.0722))) * 0.8, eye_foil.rgb * eye_foil.rgb, clamp(0.35 + 0.9 * (r - eye_foil_in) / max(1.0 - eye_foil_in, 0.05) + 0.4 * run, 0.0, 1.0)) * (0.60 + 0.24 * run + 0.12 * lap);      // (its tint squared: the light goes through the stain on its way in and out again) a breath of silver at the pupil, its own tint further out, laid in brighter and darker streaks (one even cream in the garden's light: blind judge, 25 Dec)
