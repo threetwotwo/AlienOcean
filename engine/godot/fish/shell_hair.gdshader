@@ -38,6 +38,7 @@ void fragment() {
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), away = reflect(-vw, wn);
 		float win = smoothstep(0.962, 0.990, dot(wn, normalize(vw + vec3(0.0, 1.15, 0.0)))) * step(0.0, wn.y) * mix(0.80, 0.45, gel), rim = mix(0.80, 0.55, gel) * pow(edge, 3.2), far_wall = step(soft, 0.68), own = min(skin.a * 1.05, 1.0) * mix(1.0, 0.40, far_wall), mir = mirrors * max(rim, win) * mix(1.0, 0.5, far_wall);
 		vec3 sees = mix(creature_water_env(cl_wpos, away) * 1.5, 1.7 * creature_water_env(cl_wpos, vec3(0.0, 1.0, 0.0)), win / max(mir, 0.001));
+		float milk = gel * smoothstep(0.42, 0.80, edge); own = max(own, 0.92 * milk); EMISSION *= mix(1.0, mix(0.84, 1.55, milk), gel);      // (a petal of jelly is seen by its rim: there one looks through its whole wall lengthwise, and it is white)
 		held = own + mir * (1.0 - own); own_k = own / max(held, 0.001); EMISSION = mix(sees * (1.0 - 0.5 * own) , EMISSION, own_k); cl_dalb *= own_k;
 	}
 	EMISSION = EMISSION * water_lets + water_adds; cl_dalb *= water_lets; ALPHA = held * mix(1.0, smoothstep(0.0, 0.22, 1.0 - edge), gel);      // (jelly has no hard outline)

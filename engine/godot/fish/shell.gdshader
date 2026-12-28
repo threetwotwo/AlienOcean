@@ -29,6 +29,8 @@ uniform float pupil = 0.50;           // rad: how wide the dark spot of an eye i
 uniform float pupil_soft = 0.21;       // how wide its edge is, of its own width (.21 = a crisp spot, .4 = many facets that see you by half)
 uniform float follow = 0.62;          // how much of the way from the eye's own look to the viewer it goes
 uniform float lash = 0.55;            // how dark the shade of the brow makes the upper side of an eye
+uniform float eye_rim = 0.30;         // how much light the flanks of the ball keep
+uniform float glint = 0.968;          // how small the bright window in a wet eye is (cosine from its middle)
 uniform float eye_deep = 0.0004;      // m: how far under the clear cornea the colour lies
 uniform vec3 eye_glow : source_color = vec3(0.86, 0.52, 0.16);      // light that has been through the ball and comes out low on its far side
 uniform float wrap_k = 0.42;
@@ -70,7 +72,7 @@ void fragment() {
 	vec2 uv = UV; vec3 look = VIEW;
 	if (wet > 0.01) {      // the way the eye looks, read off this point's own frame (the picture runs up the ball toward its pole): right however the bone has turned it. And its colour lies under a clear cornea
 		float c = clamp(spot.x, -1.0, 1.0); vec3 own = normalize(g * c - normalize(BINORMAL) * sqrt(1.0 - c * c)); look = normalize(mix(own, VIEW, follow * smoothstep(-0.5, 0.4, dot(own, VIEW))));
-		vec3 ray = normalize(-VIEW - 0.28 * g); uv += clamp(uv_of((ray - g * dot(ray, g)) * eye_deep / max(-dot(ray, g), 0.35), VERTEX, g, UV), vec2(-0.004), vec2(0.004)) * wet;
+		vec3 ray = normalize(-VIEW - 0.28 * g); uv += clamp(uv_of((ray - g * dot(ray, g)) * eye_deep / max(-dot(ray, g), 0.35), VERTEX, g, UV), vec2(-0.0026), vec2(0.0026)) * wet;
 	}
 	vec4 skin = textureGrad(albedo_tex, uv, dFdx(UV), dFdy(UV)); cl_dalb = skin.rgb;
 	float nv = clamp(dot(n, VIEW), 0.0, 1.0), edge = 1.0 - nv;      // a pale shell is not chalk: seen on the slant one looks deeper into its milky layer, cool in the shade, and the thin hems let the water shine through
@@ -81,7 +83,7 @@ void fragment() {
 	cl_dalb *= mix(vec3(1.0), mix(vec3(0.95, 0.80, 0.66), vec3(1.75, 1.75, 1.70), smoothstep(0.08, 0.62, edge)), glass);
 	if (wet > 0.01) {      // the ball: a dark spot that goes with the viewer, soft where facets half see him, a darker lash of shade under the brow, and the light that went in above comes out low on the far side
 		float a = acos(clamp(dot(g, look), -1.0, 1.0)), up_ = dot(g, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), hole = smoothstep(pupil * (1.01 + pupil_soft), pupil * (1.01 - pupil_soft), a), low = smoothstep(0.45, -0.75, up_ + 0.25 * dot(g, look));
-		vec3 ball = cl_dalb * mix(0.30, 1.0, smoothstep(1.50, 0.70, a)) * (1.0 - lash * smoothstep(0.0, 0.9, up_)); ball += eye_glow * (0.10 + 0.75 * low) * smoothstep(pupil * 0.95, pupil * 1.25, a) * smoothstep(1.65, 0.7, a) * (0.35 + cl_dalb);
+		vec3 ball = cl_dalb * mix(eye_rim, 1.0, smoothstep(1.50, 0.70, a)) * (1.0 - lash * smoothstep(0.0, 0.9, up_)); ball += eye_glow * (0.10 + 0.75 * low) * smoothstep(pupil * 0.95, pupil * 1.25, a) * smoothstep(1.65, 0.7, a) * (0.35 + cl_dalb);
 		cl_dalb = mix(cl_dalb, mix(ball, vec3(0.004, 0.0035, 0.006) + eye_glow * 0.03 * low, hole), wet);
 	}
 	// A clear body is not a painted surface: the eye's ray goes in, bends at the shell, and gathers flesh and organs until it leaves on the far side. Short ways (the rim) let the water through.
@@ -126,7 +128,7 @@ void fragment() {
 	vec3 mirrored = mix(creature_water_env(cl_wpos, back), fl, 0.85 * (1.0 - wet) * smoothstep(0.55, 0.95, edge));      // a shell is no clean mirror: looked at along its skin it throws back light from a wide fan, and half of that is the ground it stands on, not open water
 	if (wet > 0.01) {      // the bright window every wet eye carries, up and to one side of where one looks into it, and a faint one low on the other
 		vec3 sd = normalize(cross(vec3(0.0, 1.0, 0.0), vw) + vec3(1e-4)), h1 = normalize(vw + 0.42 * vec3(0.0, 1.0, 0.0) + 0.24 * sd), h2 = normalize(vw - 0.62 * vec3(0.0, 1.0, 0.0) - 0.30 * sd);
-		lit += wet * (smoothstep(0.968, 0.980, dot(wn, h1)) * 1.5 * creature_water_env(cl_wpos, vec3(0.0, 1.0, 0.0)) + smoothstep(0.93, 0.99, dot(wn, h2)) * 0.10 * fl);
+		lit += wet * (smoothstep(glint, glint + 0.375 * (1.0 - glint), dot(wn, h1)) * 1.5 * creature_water_env(cl_wpos, vec3(0.0, 1.0, 0.0)) + smoothstep(0.93, 0.99, dot(wn, h2)) * 0.10 * fl);
 	}
 	EMISSION = (lit + f * mirrored) * ao;
 }
