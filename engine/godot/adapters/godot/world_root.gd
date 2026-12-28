@@ -457,6 +457,19 @@ var light: DirectionalLight3D
 var env: Environment
 var cam_attr: CameraAttributesPhysical
 var sky_mat: ShaderMaterial
+var sky_map: SkyMap              # the sky's clouds and true air (adapters/godot/sky_map.gd); null = no mood asked for: the plain dome, as before
+var sky_mood := {}
+## The sky's mood by name (world_dress/sky/moods.json), "" = none. It brings its hour and cloud cover unless told not to.
+func set_sky_mood(n: String, its_hour := true) -> void:
+	if n == "":
+		if sky_map: sky_map.off(); sky_map.free_rd_later(); sky_map = null; sky_overcast = 0.0
+		sky_mood = {}; return
+	var mood := SkyMap.named(n); if mood.has("draft") and not SkyMap.DRAFTS: push_error("sky mood %s is a draft: %s" % [n, mood.draft]); return
+	sky_mood = mood
+	if sky_mood.is_empty(): push_error("no sky mood " + n); return
+	if sky_map == null: sky_map = SkyMap.new(); sky_map.setup()
+	sky_overcast = float(sky_mood.get("cover", 0.0))
+	if its_hour: hours = 24.0 * floorf(hours / 24.0) + float(sky_mood.hour)
 var key := ""
 var last := {}
 var _gi_reset := 0   # frames left with SDFGI off to drop its cache after a jump in the light (apply)
@@ -812,6 +825,7 @@ func _process(_dt: float) -> void:
 	if waterline_fx: waterline_fx.water_y = water.level
 	_sky_time = fmod(_sky_time + _dt, 3600.0)   # the stars' clock (look/sky.gdshader: the built-in time there would rebuild the cubemap every frame)
 	RenderingServer.global_shader_parameter_set(&"sky_time", _sky_time)
+	if sky_map: sky_map.step(_dt)
 	var vc := get_viewport().get_camera_3d() if get_viewport() else null
 	if vc:
 		var e := vc.global_position
@@ -1104,6 +1118,8 @@ func apply(cam_y: float) -> Dictionary:
 	env.sdfgi_energy = gi_k
 	_push_water(water_y, up_air, beam_h, st.skylux)
 	_push_sky(st)
+	if sky_map: sky_map.light(st, sky_mood)
+	for k in ["moon_sky", "horizon_fog"]: sky_mat.set_shader_parameter(k, 0.0 if sky_map else null)      # the true air scatters the moon's light itself
 	# the sea surface's sky and sun (look/sky_dome.gdshaderinc, look/sea_*.gdshader): the dome the sky draws, the key body
 	var rsw := RenderingServer
 	rsw.global_shader_parameter_set("water_dome_sun", sky_mat.get_shader_parameter("dome_sun"))
@@ -1394,6 +1410,7 @@ static func declare_globals() -> void:
 	for k in defs:
 		RenderingServer.global_shader_parameter_add(k, defs[k][0], defs[k][1]); global_start[k] = defs[k][1]
 	ShaderNumbers.start(global_start)      # what stands still in play is written into the programs
+	SkyMap.declare()
 	RenderingServer.global_shader_parameter_add("water_light_map", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID())
 	RenderingServer.global_shader_parameter_add("water_sway_map", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()); RenderingServer.global_shader_parameter_add("water_sway_at", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	WaterSwayTable.make()      # how far the current carries a plant, worked out once a frame for every metre round the eye
