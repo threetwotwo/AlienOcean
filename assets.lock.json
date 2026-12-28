@@ -870,6 +870,55 @@
    "built_by": "seabed/unreal_port/sand_flow_map_v2.py (Terrain, 14 Nov; from island/lagoon/floor_v4 flow)"
   },
   {
+   "path": "engine/godot/assets/girl/light/girl_hands_coat.png",
+   "md5": "dbb1174a5699bd9401a927c5cb0225a8",
+   "bytes": 269568,
+   "store": "project files assets/girl/light_r14.tar",
+   "built_by": "engine/godot/tools/girl_light/skin_calm.py (README.md \"Her finish\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_hands_coat_color.png",
+   "md5": "65530477343e2e9dc46e8de576cffc74",
+   "bytes": 338578,
+   "store": "project files assets/girl/light_r14.tar",
+   "built_by": "engine/godot/tools/girl_light/skin_paint.py (README.md \"Her finish\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_iris.png",
+   "md5": "ce111f4f2c3ff5fc1fb43eaf2feb95cc",
+   "bytes": 261490,
+   "store": "project files assets/girl/light_r14.tar",
+   "built_by": "engine/godot/tools/girl_light/iris.py (README.md \"Her finish\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_skin_coat.png",
+   "md5": "c78ea39aad11b798421d63548972a867",
+   "bytes": 935908,
+   "store": "project files assets/girl/light_r14.tar",
+   "built_by": "engine/godot/tools/girl_light/skin_calm.py (README.md \"Her finish\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_skin_coat_color.png",
+   "md5": "65bd3911ce3e229b44dbd8e21b458a74",
+   "bytes": 1786569,
+   "store": "project files assets/girl/light_r15.tar",
+   "built_by": "engine/godot/tools/girl_light/skin_paint.py (README.md \"Her finish\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_suit_fine_color.png",
+   "md5": "5fea2eab0225f4395901a3f1ffca27ab",
+   "bytes": 8644136,
+   "store": "project files assets/girl/light_r15.tar",
+   "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_suit_fine_relief.png",
+   "md5": "f0134b3fcd4999be4fb8c2bebb749146",
+   "bytes": 12861937,
+   "store": "project files assets/girl/light_r15.tar",
+   "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
+  },
+  {
    "path": "engine/godot/assets/girl/route_a/girl_body.glb",
    "md5": "6585c7d502b8e923cf6623172a88e643",
    "bytes": 2182208,
@@ -34422,10 +34471,10 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "edc927ba4e287326d15b1ef5ed454578",
-   "bytes": 10289408,
-   "store": "project files assets/girl/light_r13.tar",
-   "built_by": "engine/godot/tools/girl_light (README.md)"
+   "md5": "22e0e293c0af059e0d0d9e2258ddb94a",
+   "bytes": 10690384,
+   "store": "project files assets/girl/light_r15.tar",
+   "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
