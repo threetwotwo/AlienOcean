@@ -67,7 +67,7 @@ def carve(P, seed, close):      # m the back is worn in: beds thick and thin, br
                     d = max(abs(a1 - p - .2 - .6 * _h(p, q, r, seed + 21)), abs(a2 - q - .2 - .6 * _h(p, q, r, seed + 22)), abs(a3 - r - .2 - .6 * _h(p, q, r, seed + 23)))
                     if d < b1: b1 = d; w = _h(p, q, r, seed + 24); lost = 0. if w < .42 else 1. if w < .72 else 2. if w < .9 else 3.
         lost *= PLATE * close[i] * min(max(.85 + 1.2 * vnoise(x / 4.5, y / 4.5, z / 4.5, seed + 25), .3), 1.)
-        o[i] = lost + min(.5 * bay + max(back + face, 0.) * (.5 + .5 * calm), 1.25) + calm * ((.3 if soft else 0.) + max(broken - edge, 0.) * .8 + .32 * max(1 - e / .11, 0.) * (.1 + 1.1 * _h(bi + bj, k, 3, seed + 16)) ) + .3 * max(1 - low / .12, 0.) * max(calm, .75)
+        o[i] = lost + min(.5 * bay + max(back + face, 0.) * (.5 + .5 * calm), 1.25) + calm * ((.3 if soft else 0.) + max(broken - edge, 0.) * .8 + (.36 + .3 * close[i]) * max(1 - e / (.12 + .06 * close[i]), 0.) * (.1 + 1.1 * _h(bi + bj, k, 3, seed + 16)) ) + (.3 + .25 * close[i]) * max(1 - low / (.12 + .06 * close[i]), 0.) * max(calm, .75)
     return o
 
 def coarse(v, t, c):      # one point a cell: far off a shell counts by its area alone
