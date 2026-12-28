@@ -431,17 +431,17 @@ def neopetrolisthes_maculatus(part, P, u, v, o):
         d = np.maximum(stars(P, 17, seed + 31, .34 * np.clip(amount, 0, 1) ** .5), stars(P, 30, seed + 32, .30 * np.clip(amount, 0, 1))); return mix(mix(C, ROSEWHITE, .40 * np.clip(amount, 0, 1)), mix(lin('#86101f'), BLOOD, .5 + .5 * n), .96 * np.clip(d * 1.2, 0, 1))
     if part == 'hull':
         Q = s.bare(u, v); x, y, z = Q[..., 0], np.abs(Q[..., 1]), Q[..., 2]; low = s.fields(Q)[3]; H = s.r['hull']; hem = H['belt'] + H['lip'][0] + H['lip'][2] * (Q[..., 1] / H['half']) ** 2; up = z - hem
-        def size(P, u, v): X = s.bare(u, v); k = np.hypot(X[..., 0] / .52, X[..., 1] / .5); hm = H['belt'] + H['lip'][0] + H['lip'][2] * (X[..., 1] / H['half']) ** 2; return np.where((X[..., 2] - hm > .035) & (X[..., 0] < .33), lerp(.050, .013, ss(k, .45, .86)) * (.72 + .6 * ss(noise(P * 3, seed + 5), -.4, .5)), 0.)
-        C, h = china(.22 * ss(x, .25, .42) + .10 * ss(up, .06, .01), .15 * ss(z, .50, .30)); wr = np.sin((up + .012 * n) * 330) * ss(y, .30, .46) * ss(up, .16, .10) * ss(up, .01, .03); C, h = drops(C, h, sown(s.shell, size, seed + 7, (0., 1.), 1.22)) if up.max() > 0 else (C, h); h = h + .0007 * wr; C = C * (1 - .05 * ss(wr, .2, -.9))[..., None]
+        def size(P, u, v): X = s.bare(u, v); k = np.hypot(X[..., 0] / .52, X[..., 1] / .5); hm = H['belt'] + H['lip'][0] + H['lip'][2] * (X[..., 1] / H['half']) ** 2; return np.where((X[..., 2] - hm > .035) & (X[..., 0] < .37), lerp(.046, .014, ss(k, .45, .95)) * (.72 + .62 * ss(noise(P * 3, seed + 5), -.4, .5)), 0.)
+        C, h = china(.22 * ss(x, .25, .42) + .10 * ss(up, .06, .01), .15 * ss(z, .50, .30)); wr = np.sin((up + .012 * n) * 330) * ss(y, .30, .46) * ss(up, .16, .10) * ss(up, .01, .03); C, h = drops(C, h, sown(s.shell, size, seed + 7, (0., 1.), 1.08)) if up.max() > 0 else (C, h); h = h + .0007 * wr; C = C * (1 - .05 * ss(wr, .2, -.9))[..., None]
         face = low & (x > .24); C = np.where(low[..., None], dust(C, .55 * ss(x, .10, .36) * ss(z, .26, .36)), C); C = mix(C, STRAW * .8, .5 * ss(x, .34, .44) * low * ss(y, .16, .04)); line = np.exp(-((up + .004) / .006) ** 2); C = C * (1 - .45 * line)[..., None]; C = mix(C, STRAW, .35 * np.exp(-((up - .012) / .008) ** 2)); return glaze(C, dull), h
     if part == 'shield':
         name = o['name']; edge = np.minimum(1 - q, np.minimum(u, 1 - u) * 2.2); up = v <= .5; C, h = china(.18 * ss(edge, .16, .02), .10 * ss(b, -.3, -1.))
         if up.mean() > .2 and name != 'clawe':
-            mid = {'clawb': (.50, .02, .34, .60), 'clawc': (.30, .12, .24, .46)}.get(name, (.5, 0, .3, .6)); reach = lambda u, b: np.hypot((u - mid[0]) / mid[2], (b - mid[1]) / mid[3])
-            C2, h2 = drops(C, h, sown(o['skin'], lambda P, u, v: np.where(reach(u, across(v)) < 1., lerp(.040, .015, ss(reach(u, across(v)), .3, 1.)), 0.), seed + 11 + len(name), (0., .5), 1.18)); C, h = np.where(up[..., None], C2, C), np.where(up, h2, h); C = mix(C, dust(C, .8 * ss(u, .22, .04)), 1. * (name == 'clawb'))
+            mid = {'clawb': (.50, .02, .36, .62), 'clawc': (.36, .08, .30, .52)}.get(name, (.5, 0, .3, .6)); reach = lambda u, b: np.hypot((u - mid[0]) / mid[2], (b - mid[1]) / mid[3])
+            C2, h2 = drops(C, h, sown(o['skin'], lambda P, u, v: np.where(reach(u, across(v)) < 1., lerp(.036, .013, ss(reach(u, across(v)), .3, 1.)), 0.), seed + 11 + len(name), (0., .5), 1.05)); C, h = np.where(up[..., None], C2, C), np.where(up, h2, h); C = mix(C, dust(C, .8 * ss(u, .22, .04)), 1. * (name == 'clawb'))
         C = mix(C, lin('#b98a4e'), .30 * ss(u, .86, 1.)); fold = np.sin(u * 46 + 2.2 * n) * ss(q, .55, .82) * ss(q, 1., .93) * up; brink = np.exp(-((q - .80) / .035) ** 2) * up; C = C * (1 - .07 * ss(fold, .2, -.9) - .10 * brink)[..., None]; C = mix(C, lin('#b08a5a'), .40 * ss(q + .06 * n, .84, .97)); C = mix(C, ROSEWHITE, .5 * ss(u, .14, .02)); return glaze(C, dull * (1 - .3 * ss(q, .8, .95))), h + .0022 * fold - .0050 * brink      # the rim is pleated, and a furrow sets it off
     if part == 'limb':
-        j, key = o['j'], o['key']; C, h = china(.14 * ss(np.maximum(np.exp(-(u / .06) ** 2), np.exp(-((1 - u) / .06) ** 2)), .3, 1.), .22 * ss(a, -.2, -1.)); claw = key == 'claw'; C = dust(C, {-1: 1., 0: .95 * ss(u, .95, .62) if not claw else .95, 1: .15 * ss(u, .5, .1), 2: 0., 3: 0.}[j]); C = C * (1 - .30 * np.exp(-((u - .05) / .03) ** 2))[..., None]
+        j, key = o['j'], o['key']; C, h = china(.14 * ss(np.maximum(np.exp(-(u / .06) ** 2), np.exp(-((1 - u) / .06) ** 2)), .3, 1.), .22 * ss(a, -.2, -1.)); claw = key == 'claw'; C = dust(C, {-1: 1., 0: 1. * ss(u, 1.02, .70) if not claw else 1., 1: .30 * ss(u, .7, .1), 2: 0., 3: 0.}[j]); C = C * (1 - .30 * np.exp(-((u - .05) / .03) ** 2))[..., None]
         C = mix(C, ROSEWHITE * .92, .55 * ss(u, .82, .97) * (j < 3)); C = mix(C, lin('#b08a5a'), .35 * ss(a, .3, 1.) * ss(m, -.2, .5))
         if j == 3: C = mix(C, lin('#a8743c'), .75 * ss(u, .62, .90)); C = mix(C, lin('#3a2014'), .8 * ss(u, .90, .98))
         return glaze(C, dull), h + .0005 * f
@@ -450,8 +450,8 @@ def neopetrolisthes_maculatus(part, P, u, v, o):
     if part == 'eye':
         q3 = unit(P - o['c']); ax = A(o['ax']); g_ = ss(u, o['edge'] - .02, o['edge'] + .02); C = dust(china(.2)[0], .6); C = mix(C, lin('#3a1a1c'), .8 * np.exp(-((u - o['edge'] + .02) / .018) ** 2)); return mix(C, facets(q3, ax, lin('#2a2c30'), lin('#6a7472'), lin('#141618'), lin('#b9bdb4')), g_), 0 * u
     if part == 'net': C, h = china(.12, .05); C = mix(C, lin('#c08a48'), .30 * np.exp(-((1 - u) / .10) ** 2)); return dust(C, .55 * (o['j'] == 0) * ss(a, .2, -.6)), h
-    if part == 'hair': return mix(np.full(P.shape, float(g if g is not None else .5)), lin('#e2cfa2'), .42 + .34 * ss(u, .1, .9)), 0 * u
+    if part == 'hair': return mix(np.full(P.shape, float(g if g is not None else .5)), lin('#dcc48e'), .50 + .22 * ss(u, .1, .9)), 0 * u
     if part == 'whip': w = u * o['long']; r_ = np.sin(w * 90); C = mix(np.full(P.shape, float(g if g is not None else .5)), mix(lin('#7a6a68'), lin('#b8aaa0'), ss(r_, -.5, .5)), .78); return C, .0012 * r_
     if part in ('feeler', 'horn'): C, h = china(.2, .2); return dust(C, .55), h
-    if part == 'palp': C, h = china(.35); return dust(C, .5 * ss(u, .7, .2)), h
+    if part == 'palp': C, h = china(.35); return dust(mix(C, lin('#a08468'), .55 + .2 * n), .9 * ss(u, 1.1, .3)), h      # (they lie in the shade of the mouth and stay there)
     return china(.1)
