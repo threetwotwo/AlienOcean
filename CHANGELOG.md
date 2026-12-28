@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Golden sun rays (28 Dec, god rays thread; Gary: "Can the God rays feel warmer?")
+- What you will see: the sun's rays are cream-gold instead of blue-green, in the First Cave, the garden and everywhere else. They are as bright as before.
+- Root: sunlit sand gets the level's cream sun (`water_lit_tint`) and keeps its red on the way to the eye (`water_view_red`); the rays got a plain white sun and lost all their red. They take both now (`engine/godot/look/god_rays.gdshaderinc` 1.8.0, GOD_RED 0.9), and a little more gold on top (GOD_GOLD), which is a choice of taste, not physics. Gaps and shades between the rays keep the water's colour.
+- Tried and left out: all of the red back (hard grey strips in the garden), half of it (green beams in the First Cave).
+
 ## Fish have no eyelids: the eye and the skin round it move, as on a living fish (28 Dec, faces thread; Gary: "Maybe we should not have eyelids at all", "Let the tissue and eye move around for emoting, more like in real life. Some fish have turret like eyes")
 - What you will see: no fish blinks, squints or frowns any more. Its eye turns in quick small jumps and the soft skin round it goes along; in a turn the eyes hold the view and then jump ahead; when it leans they stay level. A frightened or curious fish's eyes stand out a little, a resting one's lie drawn in, and a hard bite pulls them in.
 - Each species its own way (`engine/godot/fish/eye_ways.gd`): most fish turn both eyes together (butterflyfish, Fritsches and Marshall 2002), a triggerfish each by itself, a hawkfish too (keepers' reports only). How often and how far the others look is an estimate, said there.

@@ -1,4 +1,4 @@
-// God rays 1.7.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
+// God rays 1.8.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
 // correct and performant god rays that don't try too hard to match key frames"). Replaces the lagoonwater v98 port (0.8.0) with its gains.
 //
 // WHAT A SHAFT IS. The water already glows with the sun's light scattered toward the eye (look/water_physics w_glow), as if the sun came evenly through a flat
@@ -136,6 +136,11 @@ const float GOD_GAP_GLOW = 0.9;    // a gap or a shade never takes more than thi
 // an even haze in lit water, a level's own choice ("sun": {"haze"}, adapters/godot/sun_map.gd), an ART GAIN and no shaft: it gives the lagoon's open water its turquoise. In
 // shade there is none
 global uniform float god_haze;
+// The beams' colour (Gary, 28 Dec: "Can the God rays feel warmer?"). Sunlit sand gets the sun x water_lit_tint, cream, and keeps its red on the way to the eye (water_view_red); until 1.7.0
+// a beam got a plain white sun and lost all its red, so the same sun fell teal through the water and landed gold. Now it takes both, and GOD_GOLD on top: that last part is art, not physics.
+// Its brightness is what it was: only the colour turns. The gaps and shades keep the glow's colour, since they are glow taken away. All of the red back made hard grey strips in the garden
+const vec3 GOD_GOLD = vec3(1.2, 1.0, 0.5);
+const float GOD_RED = 0.9;         // how much of the red that things get back the beams get
 const float GOD_HAZE_SR = 0.107;   // 1 / sr: the gain of a haze of 1 (kept at what the water had until 0.8.0, tests/test_god_rays.gd G5)
 
 // the shafts' light, nits, from the three sums. L: the way to the scene, here: what the glow was multiplied by for a place with its own light grid (place_glow; 1 elsewhere)
@@ -167,11 +172,14 @@ vec3 god_light_from(vec3 sun, vec3 ph, float z0, vec3 dir, float L, vec3 sum, ve
 		float kw = max(god_loss.x - god_loss.y * dir.y, 0.04), way = (1.0 - exp(-kw * L)) / kw;      // the open water's own light on this way, whole: "clear" thins what is drawn of it, not what is there
 		lift = pow(min(dim + dot(beam, vec3(0.2126, 0.7152, 0.0722)) / max(dot(side, vec3(0.2126, 0.7152, 0.0722)) * way, 1e-9), 1.0), -open);
 	}
-	vec3 c = lift * sun * beam;
+	vec3 gold = lift * sun * max(beam, vec3(0.0)), c = lift * sun * min(beam, vec3(0.0));
 	c += sun * max(water_b - water_silt.x, vec3(0.0)) * GOD_HAZE_SR * god_haze * sum.y * (1.0 - smoothstep(8.0, 20.0, water_eye_floor));
 	// the sums were weighed in green: the other colours by their own loss over the mean way
 	vec3 kt = w_c_obj() - w_kd_at(z0) * dir.y; if (dir.y > 1e-3) L = min(L, z0 / dir.y);
-	return c * exp(-(kt - kt.g) * min(0.5 * L, 0.8 / max(kt.g, 0.04)));
+	const vec3 lum = vec3(0.2126, 0.7152, 0.0722);
+	float mid = min(0.5 * L, 0.8 / max(kt.g, 0.04));
+	vec3 kept = exp(-(kt - kt.g) * mid), warm = gold * exp(-(kt - GOD_RED * (w_c_obj() - w_c_eye()) - kt.g) * mid) * water_lit_tint * GOD_GOLD;
+	return c * kept + warm * (dot(gold * kept, lum) / max(dot(warm, lum), 1e-9));
 }
 
 // The sums at half size each way (adapters/godot/god_rays_effect.gd): 4 x 4 texels under a tent two wide, each weighed by how alike its way is to this pixel's
