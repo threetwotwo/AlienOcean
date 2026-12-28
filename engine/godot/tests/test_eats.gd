@@ -10,7 +10,7 @@ const DT := 1.0 / 48.0; const SECS := 60.0; const FLOOR := -2.0
 const NAMES := ["gape (body lengths)", "mouth open (s)", "throat", "gills", "lunge (BL)", "nose turns (deg)", "shakes (deg)", "bites a second in a bout", "nose down (deg)"]
 const FINE := [0.012, 0.06, 0.2, 0.2, 0.05, 5.0, 5.0, 0.4, 12.0]      # less than this an eye does not see (ESTIMATE)
 
-var who: Array = []; var at := -1; var s = null; var tank: Node3D; var from := 0; var rows := {}; var bad := 0; var fault := ""; var hits := {}; var deep := {}; var jump := {}; var none := []; var wall := -1; var walls := []; var cliff := {}; var bumps := {}; var bumped := 0.0
+var who: Array = []; var at := -1; var s = null; var tank: Node3D; var from := 0; var rows := {}; var bad := 0; var fault := ""; var hits := {}; var deep := {}; var jump := {}; var none := []; var wall := -1; var walls := []; var cliff := {}; var bumps := {}; var balls := []; var bumped := 0.0
 
 func ok(id: String, good: bool, say: String) -> void: print("%s %s %s" % ["PASS" if good else "FAIL", id, say]); bad += int(not good)
 func _initialize() -> void:
@@ -68,18 +68,21 @@ func _face() -> void:
 	cliff[n] = [e.bites, snappedf(off.max(), 0.001) if e.bites > 0 else INF, snappedf(sunk, 0.1)]
 
 func _corals(g: StaticBody3D, bl: float) -> void:
-	var rng := RandomNumberGenerator.new(); rng.seed = int(OS.get_environment("SD")) if OS.has_environment("SD") else 3
+	balls.clear(); var rng := RandomNumberGenerator.new(); rng.seed = int(OS.get_environment("SD")) if OS.has_environment("SD") else 3
 	for k in 260:
-		var c := CollisionShape3D.new(); var b := SphereShape3D.new(); b.radius = rng.randf_range(0.12, 0.45) * bl; c.shape = b; c.position = Vector3(rng.randf_range(-3.5, 3.5), 0.5 + rng.randf_range(0.0, 2.0), rng.randf_range(-3.5, 3.5)) * bl; g.add_child(c)
+		var c := CollisionShape3D.new(); var b := SphereShape3D.new(); b.radius = rng.randf_range(0.12, 0.45) * bl; c.shape = b; balls.append(c); c.position = Vector3(rng.randf_range(-3.5, 3.5), 0.5 + rng.randf_range(0.0, 2.0), rng.randf_range(-3.5, 3.5)) * bl; g.add_child(c)
 
 ## Over corals: it still finds its bites, and nothing it meets turns it about faster than a calm fish turns.
 func _knobs() -> void:
-	var was := Vector3.INF; var most := 0.0; s.head.hold_acts()
+	var was := Vector3.INF; var most := 0.0; var bl: float = s.sim.bl; var inside := 0; s.head.hold_acts()
 	for f in int(SECS / DT):
 		s.advance(DT); var fwd: Vector3 = s._xf[0].basis.x.normalized()
 		if was != Vector3.INF: most = maxf(most, rad_to_deg(was.angle_to(fwd)) / DT)
 		was = fwd
-	bumps[who[at]] = [s.eats.bites, roundf(most)]
+		var x: Transform3D = s.eats.pose(0, s._xf[0]); var into := 0.0
+		for q: CollisionShape3D in balls: for at_ in [0.44, 0.3]: into = maxf(into, (q.shape as SphereShape3D).radius - q.global_position.distance_to(x * Vector3(at_, 0, 0)))
+		inside += int(into > 0.06 * bl)
+	bumps[who[at]] = [s.eats.bites, roundf(most), snappedf(100.0 * inside / (SECS / DT), 0.1)]
 	var sim = s.sim; sim.s[0] = 0.0; sim.e[0] = Vector3.RIGHT; sim._swept[0] = 1; var once := [true]      # (it bumps into a slope: the guard puts it back outside and must not stand it on its tail in one step)
 	sim.guard(func(a: Vector3, _b: Vector3) -> Dictionary: var h := {"point": a, "normal": Vector3(-1, 1, 0).normalized()} if once[0] else {}; once[0] = false; return h)
 	bumped = maxf(bumped, rad_to_deg(Vector3.RIGHT.angle_to(sim.e[0])) / sim.dt)
@@ -96,7 +99,7 @@ func _judge() -> void:
 	var d := 0.0; for n in deep: d = maxf(d, deep[n])
 	ok("E3", d < 0.03, "no mouth goes into the ground (0.03 body lengths): %.3f %s" % [d, deep])
 	ok("E5", not cliff.is_empty() and cliff.values().all(func(q): return q[0] >= 3 and q[1] < 0.03 and q[2] > -3.0), "before a rock face over deep water: at least 3 bites in a minute, on the face (0.03 body lengths), and it does not sink past it (3): %s" % cliff)
-	ok("E6", not bumps.is_empty() and bumps.values().all(func(q): return q[0] >= 3 and q[1] <= 500.0) and bumped <= 500.0, "over corals: at least 3 bites in a minute, and it never turns faster than 500 degrees a second, not even when it bumps into a slope (%.0f): %s" % [bumped, bumps])
+	ok("E6", not bumps.is_empty() and bumps.values().all(func(q): return q[0] >= 3 and q[1] <= 500.0 and q[2] <= 4.0) and bumped <= 500.0, "over corals: at least 3 bites in a minute, its head inside a coral for at most 4 %% of the time, and it never turns faster than 500 degrees a second, not even when it bumps into a slope (%.0f): %s" % [bumped, bumps])
 	var j := 0.0; for n in jump: j = maxf(j, jump[n])
 	ok("E4", j < 9.0, "no mouth jumps: fastest %.1f body lengths a second, 9 allowed %s" % [j, jump])
 	quit(0 if bad == 0 else 1)

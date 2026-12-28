@@ -892,6 +892,9 @@ func world_queries(env: Dictionary) -> void:
 	for i in N:
 		if (i + steps) % per != 0: continue
 		var wpos := origin + x[i] * bl
+		if go != null and (go.eating(i) or _wall_pt[i].x != INF) and env.get("segment_hit") != null:      # what lies before its mouth: a fish that swims stops short of it and backs off (28 Dec 2026: only its middle was kept out of the coral, its head went in)
+			var nose := (Vector3(e[i].x, 0.0, e[i].z).normalized() * cos(go.pitch[i]) + Vector3.UP * sin(go.pitch[i])); var most: float = Journey.MOUTH + absf(go.stand(i)) + 0.35
+			var hit: Dictionary = env.segment_hit.call(wpos, wpos + nose * (most * bl)); go.before[i] = INF if hit.is_empty() else wpos.distance_to(hit.point) / bl - Journey.MOUTH - go.stand(i)
 		if go != null and go.eating(i) and go.looked[i] == 0 and go.wall[i] == 1 and env.get("segment_hit") != null:      # is there ground where it is heading? It would swim down along a falling slope and never come nearer (28 Dec 2026)
 			go.looked[i] = 1; var way := Vector3(e[i].x, 0.0, e[i].z).normalized()
 			if (env.segment_hit.call(wpos, wpos + (way + Vector3.DOWN) * (Journey.SEES * bl)) as Dictionary).is_empty(): go.give_up(i)
