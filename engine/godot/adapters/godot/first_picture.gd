@@ -8,6 +8,11 @@ extends RefCounted
 
 const SHARE := 1500      # new batches (MultiMesh) between two rests: 16 bytes each, so 24 of the 64 KB
 static var on := OS.get_environment("AO_FIRST_PICTURE") != "0"
+## Will the eye's own pictures be drawn with motion? Where the picture is drawn small and enlarged (every preset on a fine screen, Graphics.apply) or smoothed over time, yes; a plain picture never asks for it, and then the kinds
+## with motion are left out: in the cloud a garden's programs take 28 GB, 40 MB each (29 Dec 2026). want: 1 / 0 = a test or tool that knows better; AO_FIRST_MOTION the same from outside.
+static var want := int(OS.get_environment("AO_FIRST_MOTION")) if OS.get_environment("AO_FIRST_MOTION") != "" else -1
+static func moves(root: Window) -> bool:
+	return want == 1 if want >= 0 else root.use_taa or Graphics.fine_screen() or OS.get_environment("AO_SCALE") != ""
 static var rests := 0; static var resting := false      # pictures drawn so, and: one is being drawn
 
 ## Hands over what is there so far. The tree's own views stand still meanwhile: they would draw a half-built place. eye: the finished place through this camera, for what each thing gets when it is first seen
@@ -21,7 +26,7 @@ static func rest(tree: SceneTree, eye: Camera3D = null) -> void:
 	for v: Viewport in tree.root.find_children("*", "Viewport", true, false): quiet.append(v.get_viewport_rid())
 	for v in quiet: rs.viewport_set_active(v, false)
 	var world := rs.scenario_create(); var cam := rs.camera_create(); var view := rs.viewport_create()
-	rs.viewport_set_size(view, 16, 16); rs.viewport_set_scenario(view, world); rs.viewport_attach_camera(view, cam); rs.viewport_set_update_mode(view, rs.VIEWPORT_UPDATE_ALWAYS); rs.viewport_set_active(view, true); rs.viewport_set_use_taa(view, true)      # (a view is needed: only for one does Godot make the lists of new things, all of them, whatever it shows)
+	rs.viewport_set_size(view, 16, 16); rs.viewport_set_scenario(view, world); rs.viewport_attach_camera(view, cam); rs.viewport_set_update_mode(view, rs.VIEWPORT_UPDATE_ALWAYS); rs.viewport_set_active(view, true); rs.viewport_set_use_taa(view, moves(tree.root))      # (a view is needed: only for one does Godot make the lists of new things, all of them, whatever it shows)
 	if eye != null:
 		for c: ReefCell in tree.root.find_children("*", "ReefCell", true, false): c.settle()
 		rs.viewport_set_scenario(view, eye.get_world_3d().scenario); rs.camera_set_perspective(cam, eye.fov, eye.near, eye.far); rs.camera_set_transform(cam, eye.global_transform); rs.camera_set_cull_mask(cam, eye.cull_mask)

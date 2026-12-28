@@ -12,7 +12,7 @@ static var ON := OS.get_environment("AO_SEA_TOUCH") != "0"
 static var now: SeaTouch = null
 const ROWS := 384           # (her hardest leap throws about 250 in two seconds, a ship in a storm 50 a second)
 const EACH := SplashFlight.EACH
-const MIST := 5               # puffs of fine spray a row
+const MIST := 8               # puffs of fine spray a row (a small body uses 5)
 const STAY := 8.0            # s: the last long rings and threads of foam are gone by then
 const REACH := 32.0          # m from the eye: farther off nothing is worked out
 const STEPS := 5            # rows a part leaves on its way through
@@ -99,6 +99,9 @@ func move(id: String, p: PackedVector3Array, r: PackedFloat32Array, vol: PackedF
 		if up < -FAST: _goes_in(b, i, was[i], v, -up, s0, s1, wy, dt, t, flat)
 		elif up > FAST: _comes_out(b, i, was[i], v, up, s0, s1, wy, dt, t)
 		elif flat > 1.3 and absf(s1) < rr * 0.8: _along(b, i, p[i], v, s1, wy, flat, t)
+		b.orb += (b.wy[i] * b.wy[i] - b.orb) * dt / (4.0 * n)      # (waves move water to and fro as fast as up and down: what does not go with it is washed)
+		if rr > 1.0 and flat > 2.0 and absf(s1) < rr * 0.95: _lanes(b, i, p[i], v, s1, wy, flat, dt, t)
+		if absf(s1) < rr * 0.9: _laps(b, i, p[i], s1, wy, Vector3(up, 0.35 * flat, 0.8 * sqrt(b.orb)).length(), dt, t)
 		_run_off(b, i, dt, t, s1)
 	if b.hole > 0.0 and t - b.hole_t > 0.05: _closes(b, t)
 	_us += Time.get_ticks_usec() - us
@@ -110,7 +113,7 @@ func hollow(id: String, p: Vector3) -> Vector3: var b: Dictionary = _bodies.get(
 func _new_body(p: PackedVector3Array, r: PackedFloat32Array, vol: PackedFloat32Array, water_y: Callable) -> Dictionary:
 	var n := p.size(); var all := 0.0; for x in vol: all += x
 	_who = (_who + 1) % 97; var b := {"p": p.duplicate(), "r": r, "vol": vol, "n": 0, "size": pow(all * 0.2387, 1.0 / 3.0), "v": PackedVector3Array(), "y": PackedFloat32Array(), "wy": PackedFloat32Array(), "wet": PackedFloat32Array(), "row": PackedInt32Array(), "row_t": PackedFloat64Array(), "who": PackedInt32Array(), "open": PackedFloat32Array(), "nth": PackedInt32Array(),
-		"fed": [], "hole": 0.0, "hole_at": Vector3.ZERO, "last_at": Vector3.ZERO, "hole_t": -INF, "hole_r": 0.0, "hole_u": 0.0, "in_at": Vector3.ZERO, "in_t": -INF, "in_r": 0.0, "in_i": -1}
+		"fed": [], "hole": 0.0, "hole_at": Vector3.ZERO, "last_at": Vector3.ZERO, "hole_t": -INF, "hole_r": 0.0, "hole_u": 0.0, "in_at": Vector3.ZERO, "in_t": -INF, "in_r": 0.0, "in_i": -1, "orb": 0.0}
 	for k in ["v", "y", "wy", "wet", "row", "row_t", "who", "open", "nth"]: b[k].resize(n)
 	for i in n: b.y[i] = water_y.call(p[i].x, p[i].z); b.wet[i] = 1.0 if p[i].y < b.y[i] else 0.0; b.row_t[i] = -INF; b.who[i] = (_who * 41 + i * 13) % 4096; b.fed.append(Vector4.ZERO); _settle(b, i)
 	return b
@@ -124,7 +127,7 @@ func _settle(b: Dictionary, i: int) -> void: b.fed[i] = _load(b, i)
 ## GARY, 28 Dec 2026: "Splash size should act accordingly to how much force one uses when breaching the surface". On splashes of 1 and of 1.75 times life's speed: "Right idea, make it bigger", then "far too strong. Find balance. Use real life".
 ## So it stays near life: coming out, water leaves with a body and never faster than it (_comes_out); going in, the white goes about as high as the body fell. WILD is the one number of art, what is added to the speed of a hard entry.
 ## A ship's is larger: the air tears her sheets to spray, which these laws of a clean laboratory do not know
-const WILD := [0.10, 0.65]      # her and an animal; a ship
+const WILD := [0.10, 1.30]      # her and an animal; a ship
 static func wild(U: float, R := 0.0) -> float: return 1.0 + lerpf(WILD[0], WILD[1], smoothstep(0.6, 2.4, R)) * smoothstep(1.0, 4.0, U)
 
 ## going in: the wetted edge runs out over the ball at dc/dt (Wagner: c = sqrt(3 R h)), so the first water is thin, fast and low, the last slow, thick and steep
@@ -134,7 +137,7 @@ func _goes_in(b: Dictionary, i: int, was: Vector3, v: Vector3, U: float, s0: flo
 	for k in STEPS:      # one row at each of the same few depths, whenever in the tick it is passed: the same splash at any pace of the game
 		var h := (k + 0.5) * 2.0 * R / STEPS; if h <= h0 or h > h1: continue
 		var f := (h - h0) / (h1 - h0); var s := R - h; var a := sqrt(maxf(R * R - s * s, 0.0)); var c := minf(sqrt(3.0 * R * h), 1.25 * R)
-		var run := U * 0.5 * sqrt(3.0 * R / maxf(h, 0.08 * R)); var u := minf(1.30 * run + 0.38 * U, 2.4 * U) * clampf((U - FAST) / 1.0, 0.25, 1.0) * fit * wild(U, R); if R > 0.6: var top := lerpf(40.0, 18.0, smoothstep(0.6, 2.4, R)); u = top * tanh(u / top)      # (as fast as that the air tears it to spray)
+		var run := U * 0.5 * sqrt(3.0 * R / maxf(h, 0.08 * R)); var u := minf(1.30 * run + 0.38 * U, 2.4 * U) * clampf((U - FAST) / 1.0, 0.25, 1.0) * fit * wild(U, R); if R > 0.6: var top := lerpf(40.0, 23.0, smoothstep(0.6, 2.4, R)); u = top * tanh(u / top)      # (as fast as that the air tears it to spray)
 		var rise := lerpf(0.55, 1.28, smoothstep(0.1 * R, 1.3 * R, h))
 		var at := was.lerp(was + v * dt, f); at.y = wy; var bias := clampf(0.55 * flat / maxf(U, 0.5), 0.0, 0.75)
 		var lean := atan2(v.z, v.x); if R > 1.0: var o := _outward(b, i); if o.length() > 0.1: lean = atan2(o.z, o.x); bias = 0.8 * minf(o.length() * 1.5, 1.0)
@@ -176,18 +179,46 @@ func _run_off(b: Dictionary, i: int, dt: float, t: float, s: float) -> void:
 ## half in and moving along: the water piles up before its foremost part and is thrown off to the sides; behind its last part it closes, white
 func _along(b: Dictionary, i: int, p: Vector3, v: Vector3, s: float, wy: float, flat: float, t: float) -> void:
 	var R: float = b.r[i]; if t - b.row_t[i] < clampf(0.45 * R / flat, 0.03, 0.055 * slow(R)): return      # (close enough together for one unbroken skin)
-	var way := Vector3(v.x, 0.0, v.z) / flat; var bow := 1.0; var stern := 1.0      # how much of it stands out past the part before it, and past the one behind
+	var way := Vector3(v.x, 0.0, v.z) / flat; var ends := _ends(b, i, p, way); var bow := ends.x; var stern := ends.y
+	var a := sqrt(maxf(R * R - s * s, 0.0)); b.row_t[i] = t
+	if bow > 0.1: _throw(b, i, Vector3(p.x, wy, p.z), t, v * 0.6, a, 1.0 * (flat - 0.8) * bow, 0.95, 3, atan2(v.z, v.x), 0.85)
+	if bow > 0.1 and R < 1.0:
+		for side: float in [-1.0, 1.0]: _whites.append([Vector3(p.x, wy, p.z) + way * 0.2 * a + Vector3(-way.z, 0, way.x) * side * 1.15 * a, 0.30 * R, clampf((flat - 1.5) * 0.05, 0.0, 0.2) * bow])
+	if stern > 0.1: _whites.append([Vector3(p.x, wy, p.z) - way * 0.7 * R, 0.9 * R, clampf((flat - 1.2) * 0.032, 0.0, 0.13 if R < 1.0 else 0.20) * stern])
+
+## how much of a part stands out past the one before it (x) and past the one behind (y), 0..1
+func _ends(b: Dictionary, i: int, p: Vector3, way: Vector3) -> Vector2:
+	var R: float = b.r[i]; var o := Vector2.ONE
 	for j in b.p.size():
 		if j == i: continue
 		var d: Vector3 = b.p[j] - p; var on := d.dot(way); if absf(b.p[j].y - b.y[j]) > b.r[j] or d.length() > (R + b.r[j]) * 1.2: continue
 		var past := clampf(2.0 * (R - float(b.r[j])) / R, 0.0, 1.0)
-		if on > 0.25 * R: bow = minf(bow, past)
-		elif on < -0.25 * R: stern = minf(stern, past)
-	var a := sqrt(maxf(R * R - s * s, 0.0)); b.row_t[i] = t
-	if bow > 0.1: _throw(b, i, Vector3(p.x, wy, p.z), t, v * 0.6, a, 1.0 * (flat - 0.8) * bow, 0.95, 3, atan2(v.z, v.x), 0.85)
-	if bow > 0.1:
-		for side: float in [-1.0, 1.0]: _whites.append([Vector3(p.x, wy, p.z) + way * 0.2 * a + Vector3(-way.z, 0, way.x) * side * 1.15 * a, 0.30 * R, clampf((flat - 1.5) * 0.05, 0.0, 0.2) * bow])
-	if stern > 0.1: _whites.append([Vector3(p.x, wy, p.z) - way * 0.7 * R, 0.9 * R, clampf((flat - 1.2) * 0.032, 0.0, 0.13) * stern])
+		if on > 0.25 * R: o.x = minf(o.x, past)
+		elif on < -0.25 * R: o.y = minf(o.y, past)
+	return o
+
+## a ship's bow wave keeps on breaking as it runs out from her: the two outer lanes of a real wake (REAL_STORM.md RS8), some 17 degrees off her way. It does so while she pitches too, so this does not wait for a bow that rides level
+func _lanes(b: Dictionary, i: int, p: Vector3, v: Vector3, s: float, wy: float, flat: float, dt: float, t: float) -> void:
+	var R: float = b.r[i]; var every := 0.055 * slow(R); if floorf((t + i * 0.037) / every) == floorf((t - dt + i * 0.037) / every): return
+	var way := Vector3(v.x, 0.0, v.z) / flat; var bow := _ends(b, i, p, way).x; if bow < 0.1: return
+	var a := sqrt(maxf(R * R - s * s, 0.0))
+	for side: float in [-1.0, 1.0]: _whites.append([Vector3(p.x, wy, p.z) + way * 0.2 * a + Vector3(-way.z, 0, way.x) * side * 1.15 * a, 0.50 * R, clampf((flat - 1.5) * 0.10, 0.0, 0.5) * bow])      # (the curl at her stem)
+	for k in range(1, 10):      # (nearer to her it has hardly fallen over yet: dark water between the lanes and the boil from her screws)
+		var d := (k - 0.5 + rng.randf()) * 2.6 * R; var side := 1.0 if rng.randf() < 0.5 else -1.0; if rng.randf() < 0.3: continue
+		_whites.append([Vector3(p.x, wy, p.z) - way * d + Vector3(-way.z, 0, way.x) * side * (1.2 * a + 0.32 * d + rng.randf() * 0.6 * R), rng.randf_range(0.35, 0.95) * R, clampf((flat - 2.0) * 0.075, 0.0, 0.40) * (0.8 if k < 3 else 0.16 if k < 5 else 1.5 - k / 9.0) * bow])
+
+## the water laps at whatever floats, moving or not: it slops up and down its sides and beats a little air in there, so a thread of foam lies round it, and what is made drifts off in small rafts. As strong as the water goes along its skin; none in still water
+func _laps(b: Dictionary, i: int, p: Vector3, s: float, wy: float, slop: float, dt: float, t: float) -> void:
+	var R: float = b.r[i]; if slop < 0.10: return
+	var every := clampf(0.06 * pow(slow(R), 1.6), 0.06, 0.5); if floorf((t + i * 0.037) / every) == floorf((t - dt + i * 0.037) / every): return
+	var a := sqrt(maxf(R * R - s * s, 0.0))
+	var want := 1 if b.size > 2.5 else clampi(ceili(3.0 * R), 1, 4)      # (a thing of one or two parts is washed all round; a ship has forty)
+	for k in 4 + want:      # (a place on its waterline, not inside another part of it)
+		var way := rng.randf() * TAU; var at := Vector3(p.x, wy, p.z) + Vector3(cos(way), 0, sin(way)) * a * rng.randf_range(1.0, 1.2); var free := true
+		for j in b.p.size(): if j != i and Vector2(b.p[j].x - at.x, b.p[j].z - at.z).length() < 0.95 * float(b.r[j]) and absf(b.p[j].y - b.y[j]) < b.r[j]: free = false; break
+		if not free: continue
+		var lee := Vector3(SplashFlight.wind.x, 0.0, SplashFlight.wind.z) / 9.0; var off := pow(rng.randf(), 2.5); at += lee.limit_length(1.0) * R * 5.0 * off      # (and the wind takes it off, thinner and thinner)
+		_whites.append([at, maxf(rng.randf_range(0.16, 0.44) * R, 0.02), clampf((slop - 0.10) * 1.8, 0.0, 0.70) * (1.0 - 0.75 * off)]); touched(t, 6.0); want -= 1; if want < 1: return
 
 ## the hollow shuts behind it and throws up a last, narrow gush: a real one leans, and comes a moment after (sqrt(2 r / g) and a little)
 func _closes(b: Dictionary, t: float) -> void:
@@ -264,15 +295,19 @@ func _wake(on: bool) -> void:
 ## the two small squares lie round the nearest body that is at the surface (or the last ring), the big one round the eye
 ## white does not appear, it spreads: what lands gives its foam over SPREAD seconds, wider and wider. What falls near by at the same time is one patch
 const SPREAD := 0.45
-var _patches: Array = []      # [where, radius, cover, age]
+var _patches: Array = []; var _beat := 0      # [where, radius, cover, age, s it has not been laid for]
 func _foam(dt: float) -> void:
 	for q in _whites:
 		var own := true
 		for p: Array in _patches: if p[3] < 0.12 and p[0].distance_squared_to(q[0]) < 0.2 * p[1] * p[1] and q[1] < 1.5 * p[1]: p[2] = minf(p[2] + q[2] * minf(q[1] * q[1] / (p[1] * p[1]), 1.5), 1.2); own = false; break
-		if own: _patches.append([q[0], q[1], q[2], 0.0])
+		if own: _patches.append([q[0], q[1], q[2], 0.0, 0.0])
 	if dt <= 0.0: return
 	for k in range(_patches.size() - 1, -1, -1): var p: Array = _patches[k]; if p[3] >= SPREAD: _patches.remove_at(k)
-	for p: Array in _patches: var f: float = p[3] / SPREAD; pool.whiten(p[0], p[1] * lerpf(0.65, 1.25, f), p[2] * minf(dt, SPREAD - p[3]) / SPREAD * 1.25); p[3] += dt
+	# the water takes no more than so many patches a step (TouchPool.FOAM). A big ship makes more: then they take turns, each with what it is owed, or the last ones, her outer lanes, were never laid
+	var turns := ceili(_patches.size() / (0.9 * TouchPool.FOAM)); _beat += 1
+	for k in _patches.size():
+		var p: Array = _patches[k]; var f: float = p[3] / SPREAD; var d := minf(dt, SPREAD - p[3]); p[3] += dt; p[4] += d
+		if turns < 2 or (k + _beat) % turns == 0: pool.whiten(p[0], p[1] * lerpf(0.65, 1.25, f), p[2] * p[4] / SPREAD * 1.25); p[4] = 0.0
 
 var _named := false; var _warm := 4; var _on := ""
 func _follow() -> void:

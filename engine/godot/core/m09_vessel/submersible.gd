@@ -120,9 +120,10 @@ func _collide(dt: float, f: Vector3, env: Dictionary) -> void:
 	if env.has("resolve_collisions"):
 		var m: Dictionary = env.resolve_collisions.call(pos, vel, config.radius)
 		pos = m.pos; vel = m.vel; if m.get("contact", false): hit = m
+		var tilt := frame().basis
 		for p in config.probes:
-			var at: Vector3 = pos + f * float(p[0]) + Vector3.UP * float(p[1])
-			if p.size() > 3: at += right_of(yaw) * float(p[3])
+			# a hull with its own feelers carries them as it is tilted: held upright, a foot 1.2 m under the middle was felt 25 cm away from where it was in a climb (Thalassa's two, on its axis, stay as they were)
+			var at: Vector3 = pos + (tilt * Vector3(float(p[3]), float(p[1]), -float(p[0])) if p.size() > 3 else f * float(p[0]) + Vector3.UP * float(p[1]))
 			var q: Dictionary = env.resolve_collisions.call(at, vel, float(p[2]))
 			if q.get("contact", false):
 				pos += ((q.pos as Vector3) - at) * 0.90; vel = q.vel

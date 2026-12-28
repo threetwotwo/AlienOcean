@@ -39,6 +39,7 @@ func _count(fine := true) -> int:      # fine: with those Godot builds behind th
 
 func _process(_d: float) -> bool:
 	n += 1; if n == 1: root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; root.size = Vector2i(320, 180)
+	FirstPicture.want = 1      # the game's own eye draws with motion (HP3); this window only at the end
 	if n == 1: for k in 14: FirstPicture.rest(self)      # as a place does while it loads: pictures nobody sees, drawn before the eye's own first one
 	if n < 12:
 		cam.position = Vector3(0, wr.water.level - 5.0, 0)
@@ -81,7 +82,7 @@ func _ball() -> bool:
 		if step == 8: seen.append(root.get_texture().get_image().get_data()); RenderingServer.global_shader_parameter_set("ship_lens", Vector4.ZERO)
 		if step < 12: return false
 		seen.append(root.get_texture().get_image().get_data()); _free(); var most := 0; var bent := 0
-		for b in seen[0].size(): most = maxi(most, absi(seen[0][b] - seen[1][b])); bent += int(absi(seen[1][b] - seen[2][b]) > 8)
+		for b in seen[0].size(): most = maxi(most, absi(seen[0][b] - seen[1][b])); bent += int(absi(seen[1][b] - seen[2][b]) > 2)      # (time stands still: without a ball not one value differs. At 8 the count hung on how strong the light is: softer rays took it from over 500 to 288)
 		if most > 1 or p.z < 0.0 and bent < 500: wrong.append("%s: the two differ by up to %d, %d values bent" % [p, most, bent])
 		said.append("%d" % bent)
 	step = 0; i += 1
