@@ -41,7 +41,7 @@ MOUTH_ROSE = (1.50, 0.63, 0.90) # DEFAULT, measured in the garden's light (28 De
 TOOTH_WARM = (1.16, 0.90, 1.30)  # DEFAULT: ... and the teeth, for the same light (ivory was olive)
 MOUTH_LIGHT = 0.60              # DEFAULT: the light that comes in by an open mouth: at a depth of this x the mouth's half width half of it is left, a tenth at three times that (the opening's share of what a point in there sees)
 TONGUE_PALE = (0.55, 0.66)     # DEFAULT, ESTIMATE from photos of living mouths: the tongue is so far from the floor's red toward its own pale tone, which is that red to this power
-TONGUE_LIGHT = (0.80, 0.50)      # DEFAULT: ... stands so much more in the light than the floor it lies on, and takes this much of it from the furrow beside it
+TONGUE_LIGHT = (0.55, 0.50, 0.45)      # DEFAULT: ... stands so much more in the light than the floor it lies on, and takes this much of it from the furrow beside it; and it rises out of the depth's dark: so much of the way (as a power) back to the light at the lips. By the first alone it was lost in a deep mouth (snapper, bluefin trevally) and stood well in the clownfish's shallow one
 MOUTH_DARK = 0.012              # DEFAULT: ... and the least, in the throat: near black (living mouths beside ours, 28 Dec)
 AO_FLOOR = 0.05                 # DEFAULT: the least open sky the linings are given (an 8-bit texel darker than what comes of it has no hue left to keep, EX10)
 RIM_FADE = 0.014                # DEFAULT (SL): tissue colour from here in (the second passage row)
@@ -104,7 +104,8 @@ def near_lining(base, orm, NR, mouth):
             for j in range(1, len(f) - 1): tri.append([f[m] for m in (0, j, j + 1)]); tuv.append(own[k][[0, j, j + 1]])
     if tri:
         P, _, _, F = raster(tri, tuv, np.c_[np.nan_to_num(q, nan=9.0), np.zeros(len(q))], NR['VN'], n); P = dilate(np.nan_to_num(P, nan=9.0), F >= 0, 3)[::-1]; T, G = tongue_seen(P[..., :2]); rose = np.clip(np.asarray(mouth, float) * MOUTH_ROSE, 0, 1)
-        c = c * (1 + (TONGUE_PALE[0] * T)[..., None] * (rose ** (TONGUE_PALE[1] - 1) - 1)) * ((1 + TONGUE_LIGHT[0] * T) * (1 - TONGUE_LIGHT[1] * G))[..., None]
+        lum = np.median(c, 0).mean(-1); dark = np.clip(lum / max(lum[: w // 3].max(), 1e-4), 0.02, 1)[None]      # (how dark each depth of the mouth is painted, against its lips)
+        c = c * (1 + (TONGUE_PALE[0] * T)[..., None] * (rose ** (TONGUE_PALE[1] - 1) - 1)) * ((1 + TONGUE_LIGHT[0] * T) * (1 - TONGUE_LIGHT[1] * G) * dark ** (-TONGUE_LIGHT[2] * T))[..., None]
     for k in mine: half[k] = [(0.5 + 0.5 * a, b) for a, b in own[k]]
     byte = lambda A: np.clip(A + 0.5, 0, 255).astype(np.uint8)
     return np.concatenate([byte(base), byte(np.clip(c, 0, 1) ** (1 / 2.2) * 255)], 1), np.concatenate([byte(orm), byte(o)], 1), half
