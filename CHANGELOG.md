@@ -4,11 +4,17 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The coral trees' roots end round on the rock (28 Dec, coral trees thread; Gary: "Unify its roots to the rock bed"; found by the First Cave and the crab threads)
+## The coral trees' roots end round on the rock (28 Dec, coral trees thread; Gary: "Unify its roots to the rock bed"; found by the First Cave and the crab threads; in the game on his card "Yes, put them in", 28 Dec 21:52 Bangkok)
 - What you will see: where the roots of the Grandmother and the two leaning trees end on the rock, they end in a small round lip, as living coral does. Before, their edge was a zigzag, and small polyps stood out of bare stone beside it.
 - WHY it was there: a root that lies almost flat on the rock sinks in so slowly that a few millimetres move its line by a hand's width; thinning the skin for the game then cut that line into straight pieces.
 - HOW: `tools/reef/kit/giants`: `grow.lip` (the lip and a calm line), `finish.lighter` (that line keeps its points), `finish.polyps` (none under the stone), `check.py` G6 measures it: 25 teeth over both trees, 458 before.
 - No coral, crab or shrimp moved. assets/world/giants_r8 supersedes giants_r7 (kept in the store).
+
+## Her hands are a child's hands, no longer mittens (28 Dec, girl's look thread; judges had called them mitten-like)
+- What you will see: smooth fingers with short, stubby, round ends like the hand you chose, and nails you can see: pink, with a white tip and a pale half moon at the root; a ball under the thumb and a soft hollow in the palm with its lines; skin a touch deeper, like her face. The little white flecks on the back of her hands are gone.
+- WHY they looked like mittens: every finger was a tube, 25 mm wide from root to tip and cut flat (measured beside photographs of children's hands); nails half as wide as real ones. Lengths, joints, the stubby ends and the outline stay the artist's (Gary, 28 Dec: "don't make the tips too pointy. The model we chose were stubby for art direction") (`tools/girl_light/hands.py` grown(), fair(), warmth()).
+- WHY the flecks: the shine jumped to full strength where the skin was a hair moister; now it grows (`look/girl_light.gdshader`).
+- Holding: a finger is thicker between its joints than at them, and the grips count that in; on eight things nothing cuts deeper than before.
 
 ## Blue hour, seen from below; the coral trees' sand by night (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
 - What you will see: just after sunset the water glows deep blue, with a paler, faintly rose side where the sun went down. The sand under the coral trees is no longer green by night.
@@ -20,6 +26,7 @@ day the milestone was reached.
 - FOR EVERY FISH: a run of cross-sections never swings past the measured ones, and an iris never stands through skin that falls away steeply behind the eye's rim. Whole builds of trevally, squirrelfish and triggerfish gave the same files (boxfish thread); no iris of those three moved.
 - NEW TEST `test_head_turn.py`: a fish whose record says how the skin round its eye faces is not turned to the scans' line (the glassy sweeper's front view).
 - Known: `form.dense_mesh` takes over 15 minutes on a fish with long horns. Missing: honeycomb plates, a stiff body, an upper jaw that does not slide.
+
 
 ## Her collar stands on her back, and three faults of her suit are gone (28 Dec, girl's look thread)
 - What you will see: no dark gap under the collar from behind, the cloth of her back rises to it in one slope. No crooked dark line beside the blue badge on her arm. No white glowing dot on her suit or skin any more.
