@@ -25,7 +25,8 @@ class Shrimp:
     def at(s, p): p = A(p, float); return np.stack([(s.o[0] - p[..., 0]) / s.k, (s.o[1] - p[..., 1]) / s.k], -1)      # a point of the photograph -> (x, z)
     def bone(s, n, par, p): s.B[n] = (par, tuple(np.round(A(p, float), 5)))
     def add(s, name, f, n, m, bone, part, **k):
-        if s.r.get('glass') and part in ('limb', 'feeler', 'horn', 'palp'): k['clear'] = k.get('clear') or 'rod'; k['soft'] = 'stem'
+        if (s.r.get('glass') or s.r.get('stem_limbs')) and part in ('limb', 'feeler', 'horn', 'palp'): k['clear'] = k.get('clear') or 'rod'; k['soft'] = 'stem'
+        if s.r.get('stem_limbs') and part == 'swim': k['soft'] = True      # (a dense body may still have clear legs and clear swimmerets)
         info = k.pop('info', {}); paint = (lambda P, u, v, g=None: (np.full(P.shape, .5), 0 * u)) if s.coat is None else (lambda P, u, v, g=(0. if k.get('clear') else None): s.coat(part, P, u, v, dict(info, seed=s.seed, glass=g, shrimp=s))); s.S.append(Surface(name, f, n, m, bone, paint, **k))
 
     def hairs(s, name, bone, root, way, long, bend=(0, 0, 0), jit=.15, r=.0030):
@@ -66,14 +67,18 @@ class Shrimp:
         return mid
 
     # ---- limbs: rows of stiff pieces, each slim at its root and widest just before the next joint, sliding into one another
-    def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, high=1.12, stout=False, square=2., knee=False, **k):
+    def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, high=1.12, stout=False, square=2., knee=False, bend=.045, knot=1.20, plain=False, **k):
         q = '_l' if sd > 0 else '_r'; pts = [side(p, sd) for p in pts]; L = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])])]); n_ = len(radii)
         for j in range(n_):
             a, b = pts[j], pts[j + 1]; d = unit(b - a); n = names[j] + q; s.bone(n, first if j == 0 else names[j - 1] + q, a); r0, r1 = radii[j]; last = j == n_ - 1; ln = np.linalg.norm(b - a); lo, hi = a - d * r0 * (.9 if j else .3), b + d * (0 if last else r1 * .75)
             if knee: lo, hi = a - d * r0 * (.10 if j else .3), b + d * (0 if last else r1 * .16)
-            bow = unit(np.cross(d, np.cross(d, [0, 0, 1.])) + 1e-9) * -ln * .045 * (0 if last else 1); prof = _fn(A([(0, r0 * .92), (.12, r0 * .84), (.42, lerp(r0, r1, .25) * 1.06), (.86, r1 * 1.0), (.95, r1 * 1.20), (1, r1 * .80)])) if not last else _fn(A([(0, r0), (.3, r0 * .9), (1, r1)]))
+            bow = unit(np.cross(d, np.cross(d, [0, 0, 1.])) + 1e-9) * -ln * bend * (0 if last else 1); prof = _fn(A([(0, r0 * .92), (.12, r0 * .84), (.42, lerp(r0, r1, .25) * 1.06), (.86, r1 * 1.0), (.95, r1 * knot), (1, r1 * .80)])) if not last else _fn(A([(0, r0), (.3, r0 * .9), (1, r1)]))
             if stout: prof = _fn(A([(0, r0 * .74), (.06, r0 * .86), (.18, r0 * 1.03), (.45, lerp(r0, r1, .42) * 1.03), (.80, r1 * .98), (.93, r1 * 1.10), (1, r1 * .98)] if not last else [(0, r0 * .85), (.16, r0 * 1.0), (.50, r0 * .66), (.86, r0 * .25), (1, r1)])); bow = bow if not last else unit(A([a[0], a[1], 0.])) * ln * .07      # a crab's: full in the middle, joints tucked in; the last one a bent spike
-            yield j, n, tube([lo, lerp(lo, hi, .5) + bow, hi], prof, lambda t, p=prof: p(t) * high, (0, 0, 1) if abs(d[2]) < .8 else (1, 0, 0), square, ((.06, .10) if not stout else (.12, .16)) if not last else (.05, .06)), (L[j] - r0 * .9 * bool(j), L[j] + ln), L[-1], (a, b, d)
+            if plain: prof = _fn(A([(0, r0 * .90), (.05, r0 * .97), (.14, r0), (.50, lerp(r0, r1, .5) * 1.05), (.84, r1 * 1.0), (.95, r1 * .97), (1, r1 * .90)] if not last else [(0, r0 * .96), (.10, r0), (.45, r0 * .70), (.80, r0 * .34), (1, r1)])); bow = bow * (.0 if not last else .8)      # a walker's leg as it is: straight stiff pieces, flat like a board on edge, and all the bend in the knee
+            yield j, n, tube([lo, lerp(lo, hi, .5) + bow, hi], prof, lambda t, p=prof, tall=high[j] if isinstance(high, list) else high: p(t) * tall, s.plane(pts, d) if plain else (0, 0, 1) if abs(d[2]) < .8 else (1, 0, 0), square, ((.06, .10) if not stout else (.12, .16)) if not last else (.05, .06)), (L[j] - r0 * .9 * bool(j), L[j] + ln), L[-1], (a, b, d)
+    def plane(s, pts, d):
+        """a leg bends in one plane and is a board that stands in it: which way its height runs where it heads along d"""
+        n = np.cross(pts[1] - pts[0], pts[-2] - pts[1]); up = np.cross(unit(n), d); return tuple(unit(up) * (np.sign(up[2]) or 1.) if abs(up[2]) > .2 else unit(up))
     def whip(s, name, sd, line, r, part, par, n=5, share=None, rows=44):
         q = '_l' if sd > 0 else '_r'; c = curve([side(p, sd) for p in line])
         for j in range(n): s.bone('%s%d%s' % (name, j + 1, q), par if j == 0 else '%s%d%s' % (name, j, q), c((j / n) ** 1.25))
@@ -131,7 +136,7 @@ class Shrimp:
             for key, l in r['limbs'].items():
                 nm = [key + x for x in 'abcd'[:len(l['r'])]]; pts = [A(p, float) for p in l['line']]
                 if key[:3] == 'leg': j_ = s.rng.normal(0, .045, 2); pts[3] = pts[3] + [*j_, 0]; pts[4] = pts[4] + [*j_, 0]
-                for j, n, fn, span, L, (a, b, d) in s.limb(key, sd, nm, pts, l['r'], key, stout=bool(l.get('stout'))):
+                for j, n, fn, span, L, (a, b, d) in s.limb(key, sd, nm, pts, l['r'], key, stout=bool(l.get('stout')), bend=l.get('bend', .045), knot=l.get('knot', 1.20), square=l.get('square', 2.)):
                     own = None if key[:3] == 'leg' and False else sh(nm[j]); beads = j in l.get('beads', []); add(n, fn if not beads else (lambda u, v, f=fn: f(u, v)), (12, 10, 12, 10)[j], 12, n, 'limb', share=own, thin=(.5, .6, .65, .75)[j], dens=.8, least=(3, 4), clear='rod', info=dict(key=key, j=j, span=A(span) / L, beads=beads))
                     if l.get('pincer') and j == len(l['r']) - 1:      # the finger that moves
                         r0 = l['r'][j][0]; out = unit(np.cross(d, [0, 1., 0])) * r0; n2 = key + 'e' + q; bone(n2, nm[j - 1] + q, a + out * .9); add(n2, tube([a + out * 1.0 - d * r0 * .5, lerp(a, b, .5) + out * 1.9, b + out * .5], [r0 * .72, r0 * .70, r0 * .45, r0 * .12], ends=(.12, .08)), 9, 9, n2, 'limb', share=sh(key + 'e'), thin=.35, dens=.8, least=(3, 4), clear='rod', info=dict(key=key, j=j, span=A(span) / L, beads=False))
@@ -173,11 +178,11 @@ def main(kind=None):
     if a.shape: R, q = pack(s.S, W, H)
     else: C, N, R, q = paint_all(s.S, W, H, 1.); png(a.out + '/albedo.png', C, True); png(a.out + '/normal.png', N * .5 + .5, False);  pics = [a.out + '/albedo.png', a.out + '/normal.png']
     if not a.shape and rec.get('clear', True): png(a.out + '/inside.png', s.inside(), True); pics.append(a.out + '/inside.png')
-    sizes = []; size = rec['unit_m']
+    sizes = []; size = rec['unit_m']; down = A([0, 0, rec.get('ground', 0.)]); s.B = {n: (par, tuple(A(at) - down * (par is not None))) for n, (par, at) in s.B.items()}      # (ground: how high the photograph's animal has the ground under it here: a body that sits lower on its legs)
     for l, k in enumerate(rec.get('levels', (1.25, 2.6, 5.))):
         m = build(s.S, s.B, R, W, H, k, far=l > 0); V, F, No, Co = m[0], m[1], m[4], m[3]
         if l == 0: solid = V, F[~m[9][F[:, 0]]] if rec.get('glass') else F; big = sorted(m[7].items(), key=lambda z: -z[1])[:8]
         Co[:, 1] = 1. if a.shape else .16 + .90 * open_sky(V, F, No, *solid, near=.03) ** 1.2
-        ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **{k: rec[k] for k in ('flesh', 'clearness', 'rough') if k in rec}, **({'eye': rec['eye']['look']} if 'look' in rec.get('eye', {}) else {}))}, pics if l == 0 else ()); sizes.append(len(F))
+        m = (V - down, *m[1:]); ex = {'animal': rec['animal'], 'unit_m': size, **({'solids': solids(m, s.B, dict(s.SOLIDS, **({'clawc_l': ['clawc_l', 'clawd_l'], 'clawc_r': ['clawc_r', 'clawd_r']} if 'great' in rec else {})), size)} if l == 0 else {})}; glb('%s/body%s.glb' % (a.out, '_LOD%d' % l if l else ''), rec['animal'], m, s.B, size, {'alien_ocean': dict(ex, **({'inside': rec.get('box', s.BOX)} if len(pics) > 2 else {}), **{k: rec[k] for k in ('flesh', 'clearness', 'rough') if k in rec}, **({'eye': rec['eye']['look']} if 'look' in rec.get('eye', {}) else {}))}, pics if l == 0 else ()); sizes.append(len(F))
     print('triangles', sizes, 'bones', len(s.B), 'texels a unit', round(q), big)
 if __name__ == '__main__': main()
