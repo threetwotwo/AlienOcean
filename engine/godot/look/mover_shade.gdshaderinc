@@ -34,7 +34,7 @@ float mover_shade(vec3 wpos, float time_s) {
 	float dr = dot(wpos - water_shade_o.xyz, water_shade_t.xyz) - 40.0;   // as the map stores it (mover_shade.gd BACK_M)
 	float tm = water_shade_a.w;
 	float bias = 0.012;      // only a caster's own slack: what throws a shadow never reads this map, so nothing can shade itself. (It was 3 cm and a texel and a half: a small fish on the sand threw none)
-	float rot = 6.2832 * fract(sin(dot(floor(wpos * 800.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453 + time_s * 9.7);   // TAA averages the turn (a turn for every millimetre: one a centimetre stood on the sand as tiles beside a small fish)
+	float rot = 6.2832 * fract(sin(dot(mod(floor(wpos * 800.0), 289.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453 + time_s * 9.7);   // TAA averages the turn (a turn for every millimetre: one a centimetre stood on the sand as tiles beside a small fish)
 	// blocker search: over the wide lobe's disc for a caster 3 m up, thickest in the middle: a small fish near the ground covers only a few centimetres of it, and evenly spread
 	// (one of ten within 8 cm) the search never met it
 	float rs = max(3.0 * water_shade_a.y, 2.0 * tm);

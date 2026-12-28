@@ -364,6 +364,12 @@ func _step_actors() -> Array:
 	if actor_fn != null: list.append_array(actor_fn.call(sim.t))
 	return list
 
+## What the world tells the school, given to it only between two of its steps. Written straight into the sim (until 28 Dec 2026) the light changed under the step in flight, now before and now after
+## it was read, so the same moment was never swum twice the same way: the approved pictures (tests/look_check.py LC1) differed from run to run.
+var light := 1.0; var water_c := 0.2
+func _hand_over() -> void:
+	sim.actors = _step_actors(); sim.light = light; sim.water_c = water_c
+
 ## Wait for the step in flight without collecting it, so sim.* can be read; what is drawn does not change.
 var _joined := false
 func _join() -> void:
@@ -424,11 +430,11 @@ func advance(delta: float, draw := true) -> void:
 			_acc -= sim.dt
 			# below 30 fps: one extra step here on the main thread keeps the school in real time (down to 15 fps)
 			if _acc >= sim.dt:
-				sim.actors = _step_actors()
+				_hand_over()
 				sim.step(env())
 				_take_snapshot()
 				_acc -= sim.dt
-			sim.actors = _step_actors()
+			_hand_over()
 			var t0 := Time.get_ticks_usec()
 			sim.world_queries(env())
 			main_ms += (Time.get_ticks_usec() - t0) / 1000.0
@@ -439,7 +445,7 @@ func advance(delta: float, draw := true) -> void:
 		var guard := 0
 		while _acc >= sim.dt and guard < 4:
 			var t0 := Time.get_ticks_usec()
-			sim.actors = _step_actors()
+			_hand_over()
 			sim.step(env())
 			step_ms = (Time.get_ticks_usec() - t0) / 1000.0
 			_take_snapshot()
