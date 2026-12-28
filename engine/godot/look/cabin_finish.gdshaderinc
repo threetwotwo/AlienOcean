@@ -28,8 +28,6 @@ void cabin_finish(vec3 p, vec3 n, float open, inout vec3 base, inout vec2 sur) {
 		base = mix(base, base * 0.35, seam * 0.85); base = mix(base, vec3(0.80, 0.44, 0.10), thread * 0.80);      // ochre thread: the mission's colour for what hands touch
 		base *= mix(1.0, 0.80, use * (0.6 + 0.4 * grain)); sur.x = mix(sur.x, 0.70, use);
 	} else {
-		// the dashboard: one calm soft black piece, no seam and no stitch (Gary, 28 Dec 2026: "too noisy with too many material", "unify everything"); a skin's fine grain close by, and the shine of use
-		base *= 0.95 + 0.10 * grain;
-		float rub = use * smoothstep(0.35, 0.75, grain + 0.25 * use); base = mix(base, base * 1.7 + vec3(0.003), rub * 0.5); sur.x = mix(sur.x, 0.52, use * 0.8);      // where hands and knees come by it is paler and shines
+		base *= 0.96 + 0.08 * grain;      // the dashboard: one calm soft black piece, no seam, no stitch, no worn places (Gary, 28 Dec 2026: "too noisy with too many material", "unify everything"); from close by a skin's fine grain
 	}
 }

@@ -38,12 +38,12 @@ def collect(ratio):
         m=o.data.materials[0]; b=m.node_tree.nodes.get('Principled BSDF')
         if b: col=np.array(b.inputs['Base Color'].default_value[:3]); r=b.inputs['Roughness'].default_value; e=min(b.inputs['Emission Strength'].default_value,5) if m.name in GLOW else 1.2 if n=='door' else 0
         else: col,r,e=np.ones(3),.03,0
-        s='lamp' if n=='nose_lamp' else 'pulse' if n in ('beacon','charge_bar') else 'way' if n=='door' else 'line' if n=='lightline' else n if n.startswith('on_') else 'pool' if n=='door_water' else 'glass' if m.name=='glass' else 'hull' if n in paint.FORMS else 'shell'; node=o.get('node') or (o.parent.get('node') if o.parent else None) or 'body'
+        s='lamp' if n=='nose_lamp' else 'pulse' if n in ('beacon','charge_bar') else 'way' if n=='door' else 'line' if n=='lightline' else 'halo' if n=='halo' else n if n.startswith('on_') else 'pool' if n=='door_water' else 'glass' if m.name=='glass' else 'hull' if n in paint.FORMS else 'shell'; node=o.get('node') or (o.parent.get('node') if o.parent else None) or 'body'
         if n in ('blade','hub','spiral'): c=V.mean(0); node=min(('prop_l','prop_r'),key=lambda k:np.linalg.norm(np.array(NODES[k])-c))
         if n in sub.ch.FORMS: node=FORM_NODE.get(n,'body'); two=node in ('pod','lamp'); node,other=(node+'_l',node+'_r') if two else (node,node)
         if s=='shell' and node in OUTSIDE: s='hull'; e=-1. if m.name in ('m_ti','titanium') else e      # what is bolted on outside wears the same paint, bare metal is bare metal
         E_=(np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1))); PARTS[n]=PARTS.get(n,0)+len(F)*(2 if n in sub.ch.FORMS else 1)
-        if n in ('dash','key_seat','crook'): E_[0][:,:3]*=.42**.5      # it lies open to the sky under the glass: as dark as the cockpit Gary knew ("I prefer the black from the previous cockpit")
+        if n in ('dash','key_seat','crook','bezel','plate','rail','key_well','stick_head','grip_cap','drum_cap','stick_ring','thumb_ring'): E_[0][:,:3]*=.42**.5      # it lies open to the sky under the glass: as dark as the cockpit Gary knew ("I prefer the black from the previous cockpit")
         if n=='dash': B_=sub.cb.stage(np.c_[-V[:,2],-V[:,0],V[:,1]]); E_[0][B_,:3]=np.sqrt([.0021,.0030,.0040]); E_[1][B_,0]=1.      # behind the displays it is black, whatever light falls in (1 = no shine at all)
         if n=='fan':      # the soft fan lets light through where it is thin: dark at its root, sea green at its edge
             x_,z_=-V[:,2]-sub.ch.TJ[0],V[:,1]-sub.ch.TJ[2]; k_=np.clip(np.hypot(x_,z_)/np.maximum(sub.ch.edge(np.degrees(np.arctan2(z_,-x_))),.2),0,1)[:,None]; k_=np.clip((k_-.30)/.72,0,1)**1.7; c_0=np.array([.012,.022,.030]); c_1=np.array([.045,.200,.225]); E_=(np.c_[np.sqrt(c_0+(c_1-c_0)*k_),np.ones(len(V))],np.c_[np.full(len(V),r),.9*k_])
@@ -63,6 +63,7 @@ def openness(J,rays=40,reach=1.3,only=None):      # part of the half ball over a
             for d in D@np.array([u,w,n]):
                 r=T.ray_cast(o,Vector(d),reach)[3]; h+=1. if r is None else (r/reach)**.7
             q[3][a,3]=h/rays
+        E=np.vstack([q[2][:,[0,1]],q[2][:,[1,2]],q[2][:,[2,0]]]); E=np.vstack([E,E[:,::-1]]); o_=q[3][:,3].copy(); hi=np.zeros(len(o_)); lo=np.ones(len(o_)); np.maximum.at(hi,E[:,0],o_[E[:,1]]); np.minimum.at(lo,E[:,0],o_[E[:,1]]); k_=np.unique(E[:,0]); q[3][k_,3]=np.clip(o_,lo,hi)[k_]      # one point whose rays slipped through another part shone as a blue dot in the black: none is more open than all its neighbours, none less
 def read(path):      # a model written by glb(), as collect() and join() hold it
     b=open(path,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); B=b[28+n:]; J={}
     def get(i): a=j['accessors'][i]; v=j['bufferViews'][a['bufferView']]; d=np.frombuffer(B,{5126:'<f4',5121:'u1',5125:'<u4'}[a['componentType']],offset=v['byteOffset'],count=v['byteLength']//{5126:4,5121:1,5125:4}[a['componentType']]); return d.reshape(a['count'],-1) if a['type']!='SCALAR' else d.reshape(-1,3).astype(int)
@@ -87,8 +88,8 @@ def glb(path,J):
     j=json.dumps(dict(asset=dict(version='2.0',generator='small_sub/build.py'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,materials=[dict(name=m) for m in mats],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(B))]),separators=(',',':')).encode(); j+=b' '*(-len(j)%4); B+=b'\0'*(-len(B)%4)
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
 FINE=('lamp','blade','hub','vane','duct','handle','foot','nr','guard','spiral')
-MID=('bolt','gw_key','gw_nut','key_sign','thumb_ring')      # not seen from 11 m
-FAR=(*MID,'crook','thread','thumb','stick_boot','stick_ring','drum_cap','rest_rod','mat_','grip_cap','rod','roller','hold','grip_out','eye_foot','eye_ring','valve','spiral','guard','nose_ring','duct_band','duct_lip','air','handle','screen','lamp_house','foot','nr','key','key_sign','key_seat','on_call','on_lamps','on_sonar','on_watch','boot','bead','scallop','hook','vane','gw_key','gw_mark','gw_nut','gw_axle','gw_bridge','gw_band','gw_ear','gy_pin','gy_pin2','gy_cup','gy_spot','gy_nut','gy_axle','gy_glass','gy_root','gy_grip','gy_line')      # too small to be seen from the far model's distance
+MID=('bolt','gw_key','gw_nut','key_sign','thumb_ring','key_well','halo')      # not seen from 11 m
+FAR=(*MID,'crook','thread','thumb','stick_boot','stick_ring','drum_cap','rest_rod','mat_','grip_cap','bezel','plate','rail','stick_head','rod','roller','hold','grip_out','eye_foot','eye_ring','valve','spiral','guard','nose_ring','duct_band','duct_lip','air','handle','screen','lamp_house','foot','nr','key','key_sign','key_seat','on_call','on_lamps','on_sonar','on_watch','boot','bead','scallop','hook','vane','gw_key','gw_mark','gw_nut','gw_axle','gw_bridge','gw_band','gw_ear','gy_pin','gy_pin2','gy_cup','gy_spot','gy_nut','gy_axle','gy_glass','gy_root','gy_grip','gy_line')      # too small to be seen from the far model's distance
 for lod,(err,small,cast) in enumerate(((.0036,.45,18900),(.012,.18,9300),(.05,.06,3200))):
     if ONLY is not None and lod!=ONLY: continue
     t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build('ball' if BALL else ''); bpy.context.view_layer.update(); P=collect(lambda n: CLOSE[n][lod] if n in CLOSE else cast*CAST[n] if n in CAST else small if n.split('_')[0] in FINE else 1)

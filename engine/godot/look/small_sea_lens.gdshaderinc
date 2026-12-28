@@ -1,0 +1,10 @@
+// THE RIGHT DISPLAY IS A WINDOW (28 Dec 2026, thread "Design and build the ships"): the small sea reaches further back than its case is deep. Every point is drawn nearer along the line to her eye, so that it stands where it stood and yet fits
+// into the case: she sees twice as far ahead of the ship as the case alone would show, and looking round it still has depth.
+uniform mat4 pane;      // the world seen in the display's own axes (right, up, to her eye); 0 = the pane of glass
+uniform vec2 stage = vec2(0.205, 0.114);      // half as wide, half as high
+const float DEEP = 0.075;      // m behind the glass where the furthest ends
+vec3 into_case(vec3 w, vec3 eye) {
+	vec3 q = (pane * vec4(w, 1.0)).xyz, e = (pane * vec4(eye, 1.0)).xyz; float z = q.z < 0.0 ? q.z * DEEP / (DEEP - q.z) : q.z; q = e + (q - e) * ((z - e.z) / min(q.z - e.z, -1e-3)); return transpose(mat3(pane)) * (q - pane[3].xyz);
+}
+vec2 on_pane(vec3 w, vec3 eye) { vec3 q = (pane * vec4(w, 1.0)).xyz, e = (pane * vec4(eye, 1.0)).xyz; return e.xy + (q.xy - e.xy) * (e.z / max(e.z - q.z, 1e-3)); }      // where she sees it on the glass
+float pane_edge(vec2 p, float r) { vec2 e = abs(p) - stage + r; return length(max(e, vec2(0.0))) + min(max(e.x, e.y), 0.0) - r; }      // m from the glass's edge, below 0 inside

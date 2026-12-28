@@ -19,7 +19,7 @@ const FAR := [11.0, 30.0]      # m: where the second and the third, lighter mode
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const CABIN_SEEN := 420.0      # lm, the same way: one warm lamp under the arch, dim enough to look out past it: by night she and her sofa are seen from behind
 const DASH_SEEN := 34.0        # lm: what the line of light and the screens throw on her face and hands
-const EMBER := Color(1.0, 0.52, 0.15); const EMBER_SEEN := 60.0; const EMBER_BACK := 30.0; const DARK_EYE := 2.0; const DARK_S := 5.0; const DASH_AT := Vector3(0, -0.06, -0.70); const EMBER_AT := Vector3(0, -0.26, -0.62)      # the quiet watch: one low warm lamp under the dashboard's lip: it falls on the faces of the cases, on her hands and lap from below, and never into her eyes. As an eye does that sits in the dark with only such a light, hers opens by so many stops in so many seconds: the longer she watches, the more she sees out there; a breath of it from the arch, so that from behind she is seen too
+const EMBER := Color(1.0, 0.56, 0.0); const EMBER_SEEN := 15.0; const EMBER_BACK := 4.0; const DARK_EYE := 2.0; const DARK_S := 5.0; const DASH_AT := Vector3(0, -0.06, -0.70); const EMBER_AT := Vector3(0, -0.19, -0.74)      # the quiet watch: one low warm lamp under the dashboard's lip: it falls on the faces of the cases, on her hands and lap from below, and never into her eyes. As an eye does that sits in the dark with only such a light, hers opens by so many stops in so many seconds: the longer she watches, the more she sees out there; a breath of it from the arch, so that from behind she is seen too
 const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): what the lamps throw to an eye that is used to the dark
 const LAMP_DAY := 0.02       # so much of it is left to an eye used to the sun: a lamp is no brighter by day than by night, the sea is. (Until 28 Dec all of it: by day they burned the sand to white wherever the ship looked at her)
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
@@ -311,6 +311,7 @@ func _grip(want: bool, dt: float) -> void:
 		var sat := _perch() == "sits"; var shows := cockpit.shine * lerpf(0.5, 1.0, cockpit.lit)      # the thread of light round a key: what it does goes on. Atlas's blinks while he is on his way and stays while he sits
 		for q in [["on_sonar", shows * 0.9 if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 if sat else shows * 0.9 * mind.ask], ["on_lamps", shows * 0.9 * _switch], ["on_watch", cockpit.glow * 0.5 * watch]]: (mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", q[1])
 		(mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(lerpf(0.55, 1.0, cockpit.lit), 0.8, watch), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring()); (mats.line as ShaderMaterial).set_shader_parameter("quiet", watch)
+		if mats.has("halo"): (mats.halo as ShaderMaterial).set_shader_parameter("glow", (mats.line as ShaderMaterial).get_shader_parameter("glow")); (mats.halo as ShaderMaterial).set_shader_parameter("near", (mats.line as ShaderMaterial).get_shader_parameter("near")); (mats.halo as ShaderMaterial).set_shader_parameter("quiet", watch)
 var _lever_0 := {}
 func _lever_y(s: Node3D) -> float: return _lever_0.get_or_add(s, s.position.y)
 
@@ -405,11 +406,11 @@ func _shine() -> void:
 	if same: return
 	_shone = by
 	if mats.has("lamp"): (mats.lamp as ShaderMaterial).set_shader_parameter("lit", _lit); _beam.set_shader_parameter("lit", _lit)
-	var used := _lit * smoothstep(0.0, 1.0, _cam_w)      # her eye is used to the ship's lamps while she sits in it
+	var used := maxf(_lit, watch) * smoothstep(0.0, 1.0, _cam_w)      # her eye is used to the ship's lamps while she sits in it, and the quiet watch's low warm light keeps its colour
 	if game != null and game.world_root != null and (used > 0.0 or _used > 0.0): game.world_root.lamp_eye = used
 	_used = used
 	# the cabin's two small lights are for dusk, night and the deep: by day they would tint her face
-	if _dash != null: _cabin.visible = _lit > 0.0 or watch > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim + EMBER_BACK * watch * (1.0 - 0.8 * _eyes_w) / ex; _cabin.light_color = Color(1.0, 0.60, 0.20).lerp(EMBER, watch); _dash.light_intensity_lumens = DASH_SEEN * dim + EMBER_SEEN * watch / ex; _dash.light_color = Color(0.90, 1.0, 0.94).lerp(EMBER, watch); _dash.omni_range = lerpf(1.2, 1.7, watch); _dash.position = DASH_AT.lerp(EMBER_AT, watch)
+	if _dash != null: _cabin.visible = _lit > 0.0 or watch > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim + EMBER_BACK * watch * (1.0 - 0.8 * _eyes_w) / ex; _cabin.light_color = Color(1.0, 0.60, 0.20).lerp(EMBER, watch); _dash.light_intensity_lumens = DASH_SEEN * dim + EMBER_SEEN * watch / ex; _dash.light_color = Color(0.90, 1.0, 0.94).lerp(EMBER, watch); _dash.omni_range = lerpf(1.2, 1.7, watch); _dash.omni_attenuation = lerpf(1.0, 0.35, watch); _dash.position = DASH_AT.lerp(EMBER_AT, watch)
 	for l in _lamps: l.visible = _lit > 0.0; l.light_intensity_lumens = LAMP_SEEN * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var i := _lamps.find(l); var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); l.position = ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); l.rotation = Vector3(moves.lamp, moves.pan, 0)
 
 func lights() -> bool: lamps_on = not lamps_on; return lamps_on
@@ -608,6 +609,7 @@ func _draw_model() -> bool:
 	var shell := func(two: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); m.set_shader_parameter("two_tone", two); return m
 	var film := func(edge: float, sky: float, power: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); m.set_shader_parameter("power", power); m.render_priority = 2; return m      # after the underwater view (0), which repaints the whole screen
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "bubble": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
+	var ha := ShaderMaterial.new(); ha.shader = load("res://look/sub_halo.gdshader"); ha.render_priority = 5; mats.halo = ha      # after the big dome, which paints over what light was drawn before it
 	for k in ["line", "on_call", "on_lamps", "on_sonar", "on_watch", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); lm.set_shader_parameter("quiet", 1.0 if k == "on_watch" else 0.0); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
 	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand

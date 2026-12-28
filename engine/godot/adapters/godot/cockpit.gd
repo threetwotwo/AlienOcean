@@ -41,13 +41,13 @@ static func lies(s: Dictionary, i: int) -> Transform3D:
 func setup(rig) -> void:
 	v = rig; name = "Cockpit"; _h.resize(CELLS * CELLS); _h.fill(-1000.0); _img = Image.create_from_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex = ImageTexture.create_from_image(_img)
 	ring.resize(DIRS); ring.fill(ROOM); _near.resize(DIRS); _ball.radius = FIST; _side.shape = _ball; _side.collision_mask = 1
-	var fv := FontVariation.new(); fv.base_font = ThemeDB.fallback_font; fv.variation_embolden = 0.5; _font = fv
+	var ff := (load("res://look/fonts/barlow_semi_condensed_600.woff2") as FontFile).duplicate() as FontFile; ff.generate_mipmaps = true; _font = ff      # Barlow, drawn after Californian road signs and number plates: read at a glance, and all displays and words of the ship wear it
 	_page = SubViewport.new(); _page.size = PAGE; _page.disable_3d = true; _page.msaa_2d = Viewport.MSAA_4X; _page.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(_page)
 	_dial = Control.new(); _dial.size = PAGE; _dial.draw.connect(_draw_page); _page.add_child(_dial)
 	var s: Dictionary = v.rec.screens
 	var pl := QuadMesh.new(); pl.size = Vector2(s.size[0], s.size[1]); _screen = MeshInstance3D.new(); _screen.mesh = pl; _screen.transform = lies(s, 0); _screen.visibility_range_end = 14.0; _screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mat = ShaderMaterial.new(); _mat.shader = load("res://look/sub_screen.gdshader"); _mat.set_shader_parameter("page", _page.get_texture()); _mat.set_shader_parameter("size", pl.size); _screen.material_override = _mat; add_child(_screen)
-	_far = Label3D.new(); _far.font = _font; _far.font_size = 48; _far.pixel_size = 0.00062; _far.outline_size = 10; _far.shaded = false; _far.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _far.position = Vector3(pl.size.x * 0.5 - 0.050, pl.size.y * -0.5 + 0.026, 0.001); _far.visibility_range_end = NEAR; _far.render_priority = 2; _far.outline_render_priority = 1; _screen.add_child(_far)
+	_far = Label3D.new(); _far.font = _font; _far.font_size = 96; _far.pixel_size = 0.0195 / (96 * SmallSea.CAP); _far.outline_size = 14; _far.shaded = false; _far.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _far.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; _far.position = Vector3(pl.size.x * 0.5 - 0.034, pl.size.y * -0.5 + 0.026 - _font.get_descent(96) * _far.pixel_size, 0.001); _far.visibility_range_end = NEAR; _far.render_priority = 2; _far.outline_render_priority = 1; _screen.add_child(_far)
 	sea = SmallSea.new(); add_child(sea); sea.setup(self, s); _up.collision_mask = 1
 
 ## how far the sonar has gathered itself, 1 = ready; how close rock is round the sub, 24 directions, 0 free .. 1 close
@@ -79,7 +79,12 @@ func step(dt: float, on: bool) -> void:
 	if _n % EVERY == 0: _img.set_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex.update(_img)
 	if (words and _n % EVERY == 0 or not _drawn) and cam != null and cam.global_position.distance_to(f.origin) < NEAR: _drawn = true; _dial.queue_redraw(); _page.render_target_update_mode = SubViewport.UPDATE_ONCE
 
-func _process(_dt: float) -> void: if sea != null: sea.draw()
+const DRY := 1.22      # m round the ball's middle: air, no water
+var _motes: GeometryInstance3D = null
+func _process(_dt: float) -> void:
+	if sea != null: sea.draw()
+	if _motes == null and v.game != null and v.game.world_root != null: _motes = v.game.world_root.get_node_or_null("Motes")
+	if _motes != null: var at: Vector3 = v.body.global_position; (_motes.material_override as ShaderMaterial).set_shader_parameter("dry", Vector4(at.x, at.y, at.z, DRY))      # the sea's drifting specks stay outside her cabin
 
 ## what his camera sees, on the left screen while she sits before it: he says what and when (Atlas.feed), atlas_lens.gd draws it, and only while the screen itself is in her picture
 func _see(dt: float, on: bool) -> void:

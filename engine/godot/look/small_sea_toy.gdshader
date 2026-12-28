@@ -1,7 +1,13 @@
-// THE SMALL THINGS IN THE RIGHT DISPLAY, drawn in light (28 Dec 2026, thread "Design and build the ships"): the ship in small, and marks that shine. COLOR is the root of the colour, as in the ship's own model; a = how much it shines by itself.
+// THE SMALL THINGS IN THE RIGHT DISPLAY, drawn in light (28 Dec 2026, thread "Design and build the ships"): the ship in small, and marks that shine. COLOR is the root of the colour, as in the ship's own model; a = how much it shines by itself, 0 = clear glass.
 shader_type spatial;
-render_mode unshaded, shadows_disabled, cull_back;
+render_mode unshaded, shadows_disabled, cull_back, world_vertex_coords;
+#include "res://look/small_sea_lens.gdshaderinc"
 uniform float glow = 0.0;
-varying vec3 n_; varying vec3 at_;
-void vertex() { n_ = mat3(MODEL_MATRIX) * NORMAL; at_ = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() { vec3 n = normalize(n_), v = normalize(INV_VIEW_MATRIX[3].xyz - at_), c = COLOR.rgb * COLOR.rgb; float l = 0.30 + 0.75 * clamp(dot(n, normalize(vec3(-0.45, 0.75, 0.48))), 0.0, 1.0); ALBEDO = (c * mix(l, 1.0, COLOR.a) + (c + vec3(0.12, 0.30, 0.28)) * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.5) * 0.8) * glow; }
+varying vec3 n_; varying vec3 at_; varying float up_;
+void vertex() { n_ = NORMAL; at_ = VERTEX; up_ = VERTEX.y - MODEL_MATRIX[3].y; VERTEX = into_case(VERTEX, INV_VIEW_MATRIX[3].xyz); }
+void fragment() {
+	vec3 n = normalize(n_), v = normalize(INV_VIEW_MATRIX[3].xyz - at_), c = COLOR.rgb * COLOR.rgb; float l = clamp(dot(n, normalize(vec3(-0.62, 0.62, 0.48))) * 0.80 + 0.20, 0.0, 1.0);
+	float f = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6);
+	if (COLOR.a < 0.04) ALBEDO = c * (0.05 + 0.16 * l + 0.95 * f + 0.9 * pow(clamp(dot(n, normalize(vec3(-0.45, 0.75, 0.48))), 0.0, 1.0), 40.0)) * glow;      // her clear ball: dark within, bright at its edge, one light on it
+	else ALBEDO = (c * mix(0.06 + 0.86 * l * l, 1.0, COLOR.a) + mix(c, vec3(0.30, 0.85, 0.80), 0.7) * f * 0.45) * glow;
+}
