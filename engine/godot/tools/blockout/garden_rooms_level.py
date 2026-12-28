@@ -80,11 +80,12 @@ def build(d):
     x,y=WHITE['at']; far=np.hypot((XX-x)/WHITE['r'][0],(YY-y)/np.where(YY>y,18.5,WHITE['r'][1])); dish=WHITE['floor']+(-9.6-WHITE['floor'])*np.clip(far,0,1.3)**2.2; fl=np.maximum(fl,np.where(XX>-9,-19.2+.30*np.clip(-24-YY,0,14),-99))
     # its dunes as moving water lays them: a long back she glides up, a crest, a short steep face; the crests bend and die out toward the rim
     g,h=WHITE['dune']; ph=(XX*.86-YY*.51)/g+.22*np.sin((XX*.51+YY*.86)/9.5)+.18*w2; ph=ph-np.floor(ph); dune=np.where(ph<.72,.5-.5*np.cos(np.pi*ph/.72),.5+.5*np.cos(np.pi*(ph-.72)/.28)); dish=dish+h*(dune-.35)*np.clip((1.15-far)/.45,0,1)*(.8+.3*np.sin((XX*.51+YY*.86)/7))
+    o=np.hypot(np.maximum(np.abs(XX-14)-5,0),YY+31)-6.5; up=-9.2-.42*np.maximum(o,0)-.012*np.maximum(o,0)**2; q=np.clip(.5+(up-dish)/5,0,1); dish=dish+(up-dish)*q+1.25*q*(1-q)      # over the hidden room's roof the sand swells up in one soft rise
     lean_=np.clip(.03+.15*noise(XX.shape,13,21),-.16,.20)[...,None]; reef=K[...,None]-.55+.45*np.clip(1-dep/1.6,0,1)**2-lean_*dep-np.where(dep>6,(dep-6)*.22,0)+.5*np.sin(dep*.75+1.2*w2[...,None])*np.clip(dep/2,0,1)      # each tower its own: some hang over, some stand broad, all with a foot
     v=np.minimum(np.minimum(pool[...,None]-steps(dep)+n*.55,reef+n*.45),Zf-fl[...,None])
     lipside=np.clip((-9-XX)/3,0,1)*(YY<-20)                      # under the edge where she comes in the wall falls back: she swims out over nothing
     v=np.maximum(v,np.minimum(np.minimum(pool[...,None]+.6+1.3*np.clip((dep-2.2)/2.5,0,1)*lipside[...,None]-9*(1-lipside[...,None])+n*.4,reef),np.minimum(Zf-fl[...,None],-14.0-Zf)))
-    v=np.maximum(v,np.minimum(np.minimum(Zf-dish[...,None],K[...,None]-1.2),np.minimum((1.25-far)*8,np.hypot(np.maximum(np.abs(XX-14)-5,0),YY+31)-6.5)[...,None]))      # (it keeps clear of the hidden room's roof)
+    v=np.maximum(v,np.minimum(np.minimum(Zf-dish[...,None],K[...,None]-1.2),(1.25-far)[...,None]*8))
     q,L=near(line(RUN)); hr=np.maximum(Zf-L[...,2][...,None],0); run=np.minimum(np.minimum(L[...,3][...,None]+.10*hr+.85*np.floor(hr/2.9+.3)-q[...,None]+n*.6,K[...,None]-.5+n*.3),Zf-L[...,2][...,None]-.02*q[...,None]**2); v=np.maximum(v,run)
     q,L=near(line(CRACK)); hc=Zf-L[...,2][...,None]; crack=np.minimum(L[...,3][...,None]*(1-.09*np.clip(hc-2.5,0,5))+.28*np.sin(hc*1.3+XX[...,None]*.5)+n*.3-q[...,None],hc); crack=np.minimum(crack,np.where(Zf>-11.5,K[...,None]-.35,9)); v=np.maximum(v,crack)
     def cave(c,door):
