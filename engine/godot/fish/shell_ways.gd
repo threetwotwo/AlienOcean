@@ -95,6 +95,11 @@ func _carriage(_dt: float) -> void:
 			if b.seen_from < 1.2 or _beat % 4 == 0 or not _sway.has(w): var q_ := role.length(); _sway[w] = Vector3(0.03 * drift(20 + 3 * j + q_, 0.16), 0.035 * drift(21 + 5 * j + q_, 0.13), 0.03 * drift(23 + 7 * j + q_, 0.15)) * u
 			limb[w].by((_sway[w] as Vector3) * life)
 		if limb.has("arm" + s) and body.has("arms"): var a: Array = body.arms; limb["arm" + s].by(Vector3(-m * float(a[0]), float(a[1]), float(a[2])) * u)
+	if body.has("run_arms") and has("arm"): var ra: Array = body.run_arms; for j in 2: _arm(j, Vector3(-(1.0 - 2.0 * j) * float(ra[0]), float(ra[1]), float(ra[2])) * b._walk)      # (as it runs its body dips between them: they are carried higher and wider, the face stays free)
+	# a boxer's guard: one hand up and out, the other forward and lower, and every so often they change places
+	if body.has("guard") and has("arm"):
+		var gd: Array = body.guard; var turn_ := clampf(4.0 * sin(t * TAU * 0.045 + 0.8 * drift(46, 0.05)), -1.0, 1.0); var much := 1.0 - 0.6 * k("cower")      # (guard: [the high hand, the low hand], each out, up, back)
+		for j in 2: var m := 1.0 - 2.0 * j; var hi := 0.5 + 0.5 * turn_ * m; _arm(j, Vector3(-m * lerpf(gd[1][0], gd[0][0], hi), lerpf(gd[1][1], gd[0][1], hi), lerpf(gd[1][2], gd[0][2], hi)) * much)
 
 # ---------------------------------------------------------------- moods
 ## You are worth a look: it rises on its legs, leans in, feelers forward, stalks up

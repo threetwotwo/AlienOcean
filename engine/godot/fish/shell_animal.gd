@@ -59,7 +59,7 @@ func carry(by: Transform3D) -> void:
 	global_transform = by * global_transform; _was = by * _was; _vel = by.basis * _vel
 	if ways != null: ways.carried(by)
 	for l in legs: l.at = by * (l.at as Vector3); l.from = by * (l.from as Vector3); l.to = by * (l.to as Vector3)
-	if _net == null: return
+	if not _net_at.is_finite(): return      # (never drawn yet)
 	_net_at = by * _net_at; _net_drawn = by * _net_drawn; _net_way = by.basis * _net_way; _net_seen = by.basis * _net_seen; _net_p = by * _net_p; _net.global_transform = by * _net.global_transform
 	if _net.visible: _net_marks()
 
@@ -91,7 +91,7 @@ func wear(folder: String) -> bool:
 	for b in skel.get_bone_count(): id[skel.get_bone_name(b)] = b; rest[skel.get_bone_name(b)] = skel.get_bone_global_rest(b).origin
 	# The movers' soft shade map has a point every 3 cm and the sun's own one a dot every 5 mm: legs of half a millimetre came out as stairs. So the net under it works its shadow out from its limbs (_contact), and only the eye sees the mesh
 	# (layer 17: no print on the floor map). Not in the movers' group: MoverShade takes the shadow from all that is.
-	_legs(_tips()); _rod_list(); return true
+	_legs(_tips()); _rod_list(); _make_net(); return true
 
 ## its hairs (creatures/shell/kit.py Hairs), a surface of their own and only in the finest file: each at least a pixel wide, so that a fan is a fan and not a row of dots. Drawn after the underwater view (0), which repaints the whole screen, and the marine snow (1)
 var hair: ShaderMaterial
@@ -161,7 +161,7 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	if _was != Vector3.INF and dt > 0.0: _vel = _vel.lerp((pos - _was) / dt, 1.0 - exp(-dt * 12.0))
 	_was = pos; _walk = clampf(_vel.length() / top_speed(), 0.0, 1.0)
 	for k in mood: mood[k] = lerpf(mood[k], (strength if k == reason else 0.0) if reason != "calm" else float(k == "calm"), 1.0 - exp(-dt * (9.0 if k == "fright" else 3.5)))
-	for l in legs: if not _set: l.at = _floor(global_transform * (l.home as Vector3), up); l.from = l.at; l.to = l.at
+	for l in legs: if not _set: l.at = _floor(global_transform * _home(l), up); l.from = l.at; l.to = l.at
 	_set = true
 	if afloat: _hang(up, dt)
 	else:
@@ -198,10 +198,16 @@ var _net_seen := Vector3.ZERO
 var _net_drawn := Vector3.ZERO
 var _net_p := PackedVector3Array()
 var _net_ix := PackedInt32Array()
+## Made when the animal is, with one flat cell in it, so that the card's programs for it are built while the place loads. Made at the first step near her, they stopped the picture for 1.5 to 2.9 s as she swam up to
+## the cleaner shrimp (Quality on the Mac, 28 Dec 2026). tests/test_shell_start.gd
+func _make_net() -> void:
+	_net = MeshInstance3D.new(); _net.mesh = ArrayMesh.new(); _net.top_level = true; _net.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _net.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var m := ShaderMaterial.new(); m.shader = preload("res://fish/shell_contact.gdshader"); m.render_priority = 1; _net.material_override = m; add_child(_net)
+	for y in NET - 1: for x in NET - 1: var a := y * NET + x; _net_ix.append_array([a, a + 1, a + NET, a + 1, a + NET + 1, a + NET])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]); arr[Mesh.ARRAY_COLOR] = PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK]); arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	(_net.mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); _net.visible = false
+
 func _contact(up: Vector3) -> void:
-	if _net == null:
-		_net = MeshInstance3D.new(); _net.mesh = ArrayMesh.new(); _net.top_level = true; _net.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _net.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var m := ShaderMaterial.new(); m.shader = preload("res://fish/shell_contact.gdshader"); m.render_priority = 1; _net.material_override = m; add_child(_net)
-		for y in NET - 1: for x in NET - 1: var a := y * NET + x; _net_ix.append_array([a, a + 1, a + NET, a + 1, a + NET + 1, a + NET])
+	if _net == null: _make_net()
 	_net.visible = not afloat
 	if afloat: return
 	var far := _reach_m; for l in legs: far = maxf(far, Vector2(l.home.x, l.home.z).length())
@@ -231,13 +237,19 @@ func _hang(up: Vector3, dt: float) -> void:
 	var u := unit * size
 	for l in legs: l.k = 1.0; l.at = (l.at as Vector3).lerp(global_transform * ((l.home as Vector3) * 0.8) - up * 0.05 * u, 1.0 - exp(-dt * 22.0)); l.to = l.at; l.from = l.at
 
+## Where a foot belongs: as the body was built, but the higher it stands on its legs the closer it draws its feet, so that no leg is stretched straight (`straight` of a kind's record: the most of its full length a standing leg may reach; a run keeps its wide stride)
+func _home(l: Dictionary) -> Vector3:
+	var h: Vector3 = l.home; var most: float = ways.body.get("straight", 0.0) if ways != null else 0.0; if most <= 0.0: return h
+	var p: Array = l.p; var whole: float = p[0].distance_to(p[1]) + p[1].distance_to(p[3]); var d: Vector3 = p[3] - p[0]; d.y -= maxf(ways._stood.y, 0.0) * unit
+	var flat := Vector2(d.x, d.z); most = lerpf(most, 0.92, _walk); var room := sqrt(maxf((most * whole) ** 2 - d.y * d.y, (0.25 * whole) ** 2)); if flat.length() <= room: return h
+	var in_ := flat.normalized() * (flat.length() - room); return h - Vector3(in_.x, 0, in_.y)
 ## Feet: stand, or step to where the body will be when they land
 func _step(up: Vector3, dt: float) -> void:
 	var u := unit * size; var air := [0, 0]
 	for l in legs: if l.k < 1.0 and not l.get("lent", false): air[l.group] += 1
 	for l in legs:
 		if l.get("lent", false): l.at = global_transform * (skel.get_bone_global_pose(id[l.bones[3]]) * ((l.p[4] as Vector3) - l.p[3])); l.from = l.at; l.k = 0.0; l["back"] = true; continue      # (this one is a hand just now, fish/shell_ways.gd; given back, it steps down from where it is)
-		var home: Vector3 = global_transform * (l.home as Vector3)
+		var home: Vector3 = global_transform * _home(l)
 		if l.k >= 1.0:
 			var off: Vector3 = l.at - home; off -= up * off.dot(up)
 			if off.length() > float(gait.reach) * u * lerpf(0.45, 0.8, _walk) and air[1 - l.group] == 0: l.from = l.at; l.k = 0.0; air[l.group] += 1; foot_left.emit(l.at, int(l.ix))
@@ -263,7 +275,10 @@ func _reach(l: Dictionary, _up: Vector3) -> void:
 	l["bend"] = bend; var knee := hip + (d * ca + high * sqrt(1.0 - ca * ca)) * la; wrist = hip + d * len
 	var n1 := (knee - hip).cross(wrist - hip).normalized()
 	var qa := _frame(knee - hip, n1) * (l.f0 as Basis); var qb := _frame(wrist - knee, n1) * (l.f1 as Basis); var qd := _frame(toe - wrist, n1) * (l.f2 as Basis)
-	skel.set_bone_pose_rotation(l.ids[0], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[1], (qa.inverse() * qb).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[3], (qb.inverse() * qd).get_rotation_quaternion())
+	skel.set_bone_pose_rotation(l.ids[0], (body.basis.inverse() * qa).get_rotation_quaternion()); skel.set_bone_pose_rotation(l.ids[1], (qa.inverse() * qb).get_rotation_quaternion())
+	var end := (qb.inverse() * qd).get_rotation_quaternion()
+	if float(l.k) < 1.0 and l.has("end"): var g := (l.end as Quaternion).angle_to(end); if g > 0.5: end = (l.end as Quaternion).slerp(end, 0.5 / g)      # (the last piece too: it points at where the foot will be, and a folding knee is not there yet)
+	l["end"] = end; skel.set_bone_pose_rotation(l.ids[3], end)
 ## What throws its shadow: every limb's pieces and the solids of its body, each a rod with round ends, how thick its own skin says
 var _rods: Array = []                 # [bone, its two ends in that bone's frame, their radius, how dense it is 0..1]
 func _rod_list() -> void:

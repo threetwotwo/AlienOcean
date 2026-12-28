@@ -63,9 +63,9 @@ func setup(path: String, ground: Array, surface_y: float) -> void:
 
 ## [mesh, its place in the file] of what is drawn, and the bodies' blocks (points in the file's frame).
 static func _read(file: String, tangents := false) -> Dictionary:
-	return Kept.thing("read %s %s %s" % [file, tangents, GlbLoader.lods], [file] + BY, _read_now.bind(file, tangents)) if FileAccess.file_exists(file) else _read_now(file, tangents)
+	return Kept.thing("read %s %s %s%s" % [file, tangents, GlbLoader.lods, "" if CornerOrder.on else " as it came"], [file] + BY, _read_now.bind(file, tangents)) if FileAccess.file_exists(file) else _read_now(file, tangents)
 ## What is worked out from a stone's file is kept on disk (adapters/godot/kept.gd), until the file or one of these is another. what: with its scale, and all that is asked
-const BY := ["res://adapters/godot/scene_place.gd", "res://world_dress/shadow_copy.gd", "res://adapters/godot/glb_loader.gd"]
+const BY := ["res://adapters/godot/scene_place.gd", "res://world_dress/shadow_copy.gd", "res://adapters/godot/glb_loader.gd", "res://adapters/godot/corner_order.gd"]
 static func _of_stone(mi: MeshInstance3D, what: String, make: Callable) -> Variant:
 	var from: Array = mi.get_meta("from"); return Kept.thing("%s %s %d %s %.6f" % [what, from[0], from[1], GlbLoader.lods, mi.transform.basis.x.length()], [from[0]] + BY, make)
 static func _read_now(file: String, tangents: bool) -> Dictionary:
@@ -126,6 +126,7 @@ func _stones(list: Array, rubble: Array) -> void:
 		var near := String(s.get("near", ""))      # the same stone, finer where she swims past it here (tools/reef_rock/near_stones.py)
 		for q in (_read(near, true).drawn if near != "" and FileAccess.file_exists(near) else seen[s.piece].drawn):
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; mi.material_override = _skin_of(rocks, s.piece, s.get("coat", ""), mi.mesh.get_aabb().size.length() * mi.transform.basis.x.length(), sand, bank)
+			if s.has("map") and mi.material_override is ShaderMaterial: var own_map := rocks._bake_dir(s.piece).path_join("T_%s_RC5_%s.png" % [s.piece, s.map]); if ResourceLoader.exists(own_map): mi.material_override = mi.material_override.duplicate(); mi.material_override.set_shader_parameter("bake_rc", rocks._image_tex(own_map))      # (this very place's bands, level with its neighbours': tools/rock_cast/world_bands.py)
 			if s.has("veil") and mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).get_shader_parameter("blend_h") != null: mi.material_override.set_shader_parameter("blend_h", float(s.veil))      # (m: rock that stands only a hand's length out of the sand would vanish under the veil of a high one)
 			if s.get("scars", []).size() > 0 and mi.material_override is ShaderMaterial: var cut := PackedVector4Array(); for c in s.scars.slice(0, 6): cut.append(Vector4(c[0], c[2] + lift, -c[1], c[3])); mi.material_override.set_shader_parameter("scar_n", cut.size()); cut.resize(6); mi.material_override.set_shader_parameter("scar", cut)      # (what broke off lies below: "rubble")
 			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); mi.set_meta("from", [rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), seen[s.piece].drawn.find(q)]); add_child(mi, true)
@@ -148,7 +149,7 @@ func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: 
 	skin.set_shader_parameter("calm_k", 0.65 if wide > ISLAND else 0.0)
 	if wide > ISLAND:
 		for k: String in ISLAND_NEAR: var v: Variant = ISLAND_NEAR[k]; skin.set_shader_parameter(k, rocks._image_tex(v, k == "wide_n") if v is String else v)
-		skin.set_shader_parameter("wide_pits", stone_pits); skin.set_shader_parameter("wide_bump", lerpf(0.5, 1.0, stone_pits))
+		var pits := 0.0 if rocks.skin_of(piece) == DressCell.STONE else stone_pits; skin.set_shader_parameter("wide_pits", pits); skin.set_shader_parameter("wide_bump", lerpf(0.5, 1.0, pits) if pits > 0.0 else 0.0)      # layered stone has its own grain: over it the canyon's pores read as printed spots (caves thread, 28 Dec 2026)
 	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.92 if not drifted else 0.35 if not bank.is_empty() else 0.0); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55 * stone_shade); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
 	return skin

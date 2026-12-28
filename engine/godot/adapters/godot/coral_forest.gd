@@ -42,14 +42,14 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 		var at := Vector3(float(t[1][0]), float(t[1][2]) + surface_y, -float(t[1][1])); var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(float(t[3]))).scaled(Vector3.ONE * float(t[2])), at)
 		var mi := MeshInstance3D.new(); mi.transform = xf; add_child(mi)
 		for one: MeshInstance3D in _drawn(mi, dir.path_join(t[0])): one.material_override = mat if mi.mesh != null else _giant(); one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; one.set_instance_shader_parameter("tree_hue", HUES[int(t[4]) % HUES.size()])
-		var sh := MeshInstance3D.new(); sh.mesh = load(dir.path_join(t[0] + "_shade.res")); sh.transform = xf; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(sh)
+		var sh := MeshInstance3D.new(); sh.mesh = CornerOrder.mesh(load(dir.path_join(t[0] + "_shade.res"))); sh.transform = xf; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(sh)
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = xf.orthonormalized(); var cs := CollisionShape3D.new(); cs.shape = _solid(dir.path_join(t[0] + "_col.res"), float(t[2])); sb.add_child(cs); add_child(sb)
 		each.append(mi)
 		if t.size() > 5 and String(t[5]) != "": named[t[5]] = mi
 	for b: Array in rec.get("hidden_from", []): _hid.append(Rect2(b[0], b[1], b[2] - b[0], b[3] - b[1]))
 	_seen = float(rec.get("seen", INF)); _fine = float(rec.get("fine", LIFE_FINE)); _shade_m = float(rec.get("shade_m", INF)); var skin := float(rec.get("skin", 0.0)); _own_glow = float(rec.get("own_glow", 1.0)); _plant(rec.get("life", []), dir.path_join("life.res"), surface_y, skin)
 	if rec.has("sapling"):
-		var q: Array = rec.sapling; _young = MeshInstance3D.new(); _young.mesh = load(dir.path_join(q[0] + ".res")); _young.material_override = mat; _young.position = Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])); _young.visible = false; add_child(_young)
+		var q: Array = rec.sapling; _young = MeshInstance3D.new(); _young.mesh = CornerOrder.mesh(load(dir.path_join(q[0] + ".res"))); _young.material_override = mat; _young.position = Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])); _young.visible = false; add_child(_young)
 	for c: Array in rec.get("crowns", []): crowns.append(Vector3(float(c[0]), float(c[2]) + surface_y, -float(c[1])))
 	for k in mini(LAMPS, crowns.size()):
 		var l := OmniLight3D.new(); l.light_color = Color(0.35, 0.735, 1.0); l.omni_range = 26.0; l.omni_attenuation = 0.8; l.shadow_enabled = false; l.light_specular = 0.0; l.visible = false; add_child(l); _lamps.append(l)
@@ -83,7 +83,7 @@ func _plant(rows: Array, file: String, surface_y: float, skin := 0.0) -> void:
 			var t := AABB(x.origin - Vector3.ONE * size * e.D, Vector3.ONE * 2.0 * size * e.D); b.box = t if j == 0 else b.box.merge(t)
 		for c: int in e.mesh.size():
 			var last: bool = c == e.mesh.size() - 1; b.from.append(e.from[c] * _fine / r0); b.to.append(1.0e4 if last else e.from[c + 1] * _fine / r0)
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = e.mesh[c]
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = CornerOrder.mesh(e.mesh[c])
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = _skin if alive else _far if far or k.begins_with("pic_") else _life; mi.custom_aabb = b.box; mi.visible = false; add_child(mi); b.draw.append(mi)
 			if e.from[c] * _fine > _shade_m or (e.tilt > 60.0 and _shade_m < INF): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if alive: mi.set_instance_shader_parameter("life_mean", kind[0]); mi.set_instance_shader_parameter("life_form", kind[1])
@@ -93,7 +93,7 @@ func _plant(rows: Array, file: String, surface_y: float, skin := 0.0) -> void:
 		_all = b.box if _beds.is_empty() else _all.merge(b.box); _beds.append(b)
 
 ## The corals of one kind in one block of water. A level's batch holds only those that are near enough to wear it, and STEP more, so that heavy near levels are not worked through for corals that do not show them
-## (look/reef_window.gdshaderinc draws the exact edge between two levels). Filled again when the eye has gone STEP on: emptied first, so that no coral takes its neighbour's place for its own last one (motion for the smooth edges).
+## (look/reef_window.gdshaderinc draws the exact edge between two levels). Filled again when the eye has gone STEP on (StillRows: no coral takes its neighbour's place for its own last one, motion for the smooth edges).
 class Bed:
 	var at := PackedVector3Array(); var r := PackedFloat32Array(); var end := PackedFloat32Array(); var rows := PackedFloat32Array(); var box: AABB
 	var from := []; var to := []; var draw: Array[MultiMeshInstance3D] = []; var seen := Vector3.INF
@@ -111,8 +111,8 @@ class Bed:
 					if d > from[c] * one - STEP and d < to[c] * one + STEP: got[c].append_array(rows.slice(j * 16, j * 16 + 16)); who[c].append(j)
 		for c in draw.size():
 			if who[c] == on[c]: continue
-			on[c] = who[c]; var mm := draw[c].multimesh; mm.instance_count = 0; draw[c].visible = not who[c].is_empty()
-			if draw[c].visible: mm.instance_count = who[c].size(); mm.buffer = got[c]; new += 1
+			on[c] = who[c]; draw[c].visible = not who[c].is_empty()
+			if draw[c].visible: StillRows.hand(draw[c].multimesh, got[c], who[c].size()); new += 1
 		return new
 class Near:
 	static func dist(b: AABB, p: Vector3) -> float: return p.distance_to(p.clamp(b.position, b.end))
@@ -159,15 +159,16 @@ func _solid(path: String, k: float) -> ConcavePolygonShape3D:      # the physics
 	return _shapes[key]
 
 var polyps := {}               # a giant's tree -> its open polyps near the eye
+var crusted: Array[ShaderMaterial] = []      # the stone on which a crust of the giants grows (look/crust.gdshaderinc): at night it glows as they do
 var giant: ShaderMaterial      # the skin of the giants that come in blocks (look/giant_coral.gdshader)
 func _giant() -> ShaderMaterial:
 	if giant == null: giant = ShaderMaterial.new(); giant.shader = load("res://look/giant_coral.gdshader")
 	return giant
 ## A tree as it is drawn. The largest come in blocks (<name>_parts.res, meta "parts": [mesh, ...]; tools/reef/kit/giants/finish.py): inside a crown 40 m wide only the blocks near her need their finest level, and those behind her none.
 func _drawn(mi: MeshInstance3D, path: String) -> Array[MeshInstance3D]:
-	if not ResourceLoader.exists(path + "_parts.res"): mi.mesh = load(path + ".res"); return [mi]
+	if not ResourceLoader.exists(path + "_parts.res"): mi.mesh = CornerOrder.mesh(load(path + ".res")); return [mi]
 	var out: Array[MeshInstance3D] = []
-	for m: Mesh in load(path + "_parts.res").get_meta("parts"): var one := MeshInstance3D.new(); one.mesh = m; mi.add_child(one); out.append(one)
+	for m: Mesh in load(path + "_parts.res").get_meta("parts"): var one := MeshInstance3D.new(); one.mesh = CornerOrder.mesh(m); mi.add_child(one); out.append(one)
 	if GiantPolyps.on and ResourceLoader.exists(path + "_polyps.res"): var q := GiantPolyps.new(); q.setup(path + "_polyps.res", _giant()); add_child(q); q.transform = mi.transform; polyps[mi] = q
 	return out
 ## The meshes of one tree (its number or name): one, or one for each block.
@@ -205,6 +206,7 @@ func _process(d: float) -> void:      # four times a second: night comes slowly,
 	if n != _night:
 		_night = n; var skins: Array[ShaderMaterial] = [mat]; if giant != null: skins.append(giant)
 		for t in polyps: skins.append(polyps[t].material_override)
+		skins.append_array(crusted)
 		for m in skins: m.set_shader_parameter("glow_nits", GLOW_NITS * glow_k * n)
 	if _life != null and n != _life.get_shader_parameter("fluor_night"): _life.set_shader_parameter("fluor_night", n); _far.set_shader_parameter("fluor_night", n); if _skin != null: _skin.set_shader_parameter("fluor_night", n)
 	var eye := get_viewport().get_camera_3d(); var near := []

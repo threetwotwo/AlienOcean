@@ -12,7 +12,7 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 	vec4 cam;           // the eye as the underwater view takes it, w = the frame's step of the shade's look-up (0 when nothing averages frames)
 	vec4 water;         // x = still level, yzw = water_sun_w
 	vec4 misc;          // x = longest way, yz = full internal size, w = the movers' camera's way back
-	vec4 god_beam_org; vec4 god_beam_k; vec4 god_loss; vec4 god_rock_o; vec4 god_rock_t; vec4 water_shade_o; vec4 water_shade_t; vec4 god_soft;
+	vec4 god_beam_org; vec4 god_beam_k; vec4 god_loss; vec4 god_rock_o; vec4 god_rock_t; vec4 water_shade_o; vec4 water_shade_t; vec4 god_soft; vec4 god_spread;
 } P;
 #define water_y (P.water.x)
 #define water_sun_w (P.water.yzw)
@@ -20,6 +20,7 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 #define god_beam_k P.god_beam_k
 #define god_loss P.god_loss
 #define god_soft P.god_soft
+#define god_spread P.god_spread.x
 float god_lit_at(vec3 q, int i, vec4 soft, float most);
 #define GOD_LIT(q, i, soft, most) god_lit_at(q, i, soft, most)
 //@GOD_SUM_HERE
