@@ -18,6 +18,7 @@ const LIFE_S := 720.0        # s after the last touch: then nothing is left to s
 const GO_S := 3.0            # s a tile takes to be smoothed away
 const RAYS := 36             # floor samples a tick at most (about a quarter of a millisecond)
 const NEAR_M := 1.6          # m: nearer blocks are drawn at 6 mm, the others at 19
+const SPREAD_M := 0.06      # m round all that was touched in a tile that is worked out with it: as far as pushed sand and a slumping rim get
 const REACH := 0.07          # m round a touch that is drawn with it
 const FAR_M := 14.0          # m: not drawn beyond, nor touched
 
@@ -25,18 +26,22 @@ var tiles := {}              # Vector2i -> {slot, at, seen, stamps, beat, fresh,
 var grounds := {}            # collider id -> [mesh instance, its corners' numbers, arrays, where it stands]
 var touching := {}           # who presses -> {p, deep, t}
 var touches := 0             # since the start; the tests and the lab ask
+var cells := 0               # cells worked out since the start: what it costs
 var steps := 0               # passes drawn since the start
 var _free: Array = range(SLOTS)
 var _t := 0.0; var _vp: Array[RID] = []; var _items := []; var _mats := []; var _keep := []
-var _rest: Image; var _paint: Image; var _rest_tex: ImageTexture; var _paint_tex: ImageTexture; var _rest_new := false
+var _noise: ImageTexture; var _rest: Image; var _paint: Image; var _rest_tex: ImageTexture; var _paint_tex: ImageTexture; var _rest_new := false
 var _mm: Array[MultiMeshInstance3D] = []; var _mat: ShaderMaterial = null; var _look: ShaderMaterial = null
-var _q := PhysicsRayQueryParameters3D.new(); var _laid := true; var _beats := 0; var _due := 0.0
+var _q := PhysicsRayQueryParameters3D.new(); var _laid := true; var _beats := 0; var _due := 0.0; var _pulse := 0.0
 
 func _init() -> void:
 	name = "SandMarks"; top_level = true
 	_rest = Image.create_empty(REST * COLS, REST * ROWS, false, Image.FORMAT_RGBAF); _paint = Image.create_empty(REST * COLS, REST * ROWS, false, Image.FORMAT_RGBA8)
 	_rest_tex = ImageTexture.create_from_image(_rest); _paint_tex = ImageTexture.create_from_image(_paint)
 	var rs := RenderingServer; var sh := load("res://look/sand_marks_step.gdshader") as Shader; _keep.append(sh)
+	var dice := RandomNumberGenerator.new(); dice.seed = 28; var nz := Image.create_empty(64, 64, false, Image.FORMAT_R8)
+	for i in 4096: nz.set_pixel(i % 64, i / 64, Color(dice.randf(), 0, 0))
+	_noise = ImageTexture.create_from_image(nz)
 	for k in 2:
 		var vp := rs.viewport_create(); rs.viewport_set_size(vp, ATLAS.x, ATLAS.y); rs.viewport_set_disable_3d(vp, true); rs.viewport_set_use_hdr_2d(vp, true); rs.viewport_set_transparent_background(vp, true)
 		rs.viewport_set_clear_mode(vp, RenderingServer.VIEWPORT_CLEAR_NEVER); rs.viewport_set_update_mode(vp, RenderingServer.VIEWPORT_UPDATE_DISABLED); rs.viewport_set_active(vp, true)
@@ -46,7 +51,7 @@ func _init() -> void:
 		for s in SLOTS:
 			var it := rs.canvas_item_create(); var m := rs.material_create(); var c := Vector2i(s % COLS, s / COLS) * TILE
 			rs.canvas_item_set_parent(it, canvas); rs.material_set_shader(m, sh.get_rid()); rs.canvas_item_set_material(it, m); rs.canvas_item_add_rect(it, Rect2(c, Vector2(TILE, TILE)), Color.WHITE); rs.canvas_item_set_visible(it, false)
-			rs.material_set_param(m, "was", rs.viewport_get_texture(_vp[1 - k])); rs.material_set_param(m, "corner", c); its.append(it); ms.append(m)
+			rs.material_set_param(m, "was", rs.viewport_get_texture(_vp[1 - k])); rs.material_set_param(m, "corner", c); rs.material_set_param(m, "noise", _noise.get_rid()); its.append(it); ms.append(m)
 		_items.append(its); _mats.append(ms)
 
 func _notification(what: int) -> void:
@@ -143,7 +148,7 @@ func _tile(key: Vector2i, y: float):
 		if tiles[old].going == 0.0: tiles[old].going = 1.0
 		return null
 	var s: int = _free.pop_back(); var o := Vector2i(s % COLS, s / COLS) * REST; _rest.fill_rect(Rect2i(o, Vector2i(REST, REST)), Color(y, 0, 0, 0))
-	tiles[key] = {"slot": s, "at": Vector2(key) * TILE_M, "seen": _t, "stamps": {}, "beat": 0.0, "fresh": true, "amount": 1.0, "going": 0.0, "blocks": {}, "wait": {}, "seat": [], "done": {}, "y": y, "awake": _t + 0.1, "touched": false}
+	tiles[key] = {"slot": s, "at": Vector2(key) * TILE_M, "seen": _t, "stamps": {}, "beat": 0.0, "fresh": true, "amount": 1.0, "going": 0.0, "blocks": {}, "wait": {}, "seat": [], "done": {}, "y": y, "awake": _t + 0.1, "touched": false, "box": Rect2(), "drawn": Rect2i()}
 	return tiles[key]
 
 # ---- touching ----
@@ -154,6 +159,7 @@ func _stamp(who, p: Vector2, r: float, y: float, a: Vector4, b: Vector4, c: Vect
 		var o: Vector2 = tl.at; var q := [Vector4(a.x - o.x, a.y - o.y, a.z - o.x, a.w - o.y), b, c]; var had = tl.stamps.get(who) if who != null else null
 		if had != null: q[0].x = had[0].x; q[0].y = had[0].y; q[1].y = maxf(b.y, had[1].y); q[2].x += had[2].x
 		elif tl.stamps.size() >= MOST: continue
+		var spot := Rect2(p - o, Vector2.ZERO).grow(r + SPREAD_M); tl.box = spot if tl.box.size.x == 0.0 else tl.box.merge(spot)
 		tl.stamps[who if who != null else touches] = q; tl.seen = _t; tl.touched = true; tl.going = 0.0
 		if wake: tl.awake = _t + AWAKE_S
 
@@ -191,7 +197,8 @@ func tick(dt: float) -> void:
 func _step() -> void:
 	var dt := _due; _due = 0.0
 	if dt <= 0.0 or tiles.is_empty(): return
-	var rs := RenderingServer; var draw := false
+	var rs := RenderingServer; var draw := false; _pulse += dt; var pulse := _pulse >= BEAT_S      # one heartbeat for all: they heal in the same picture
+	if pulse: _pulse = 0.0
 	for key: Vector2i in tiles.keys():
 		var tl: Dictionary = tiles[key]; var s: int = tl.slot
 		if tl.going == 0.0 and _t - tl.seen > (LIFE_S if tl.touched else 4.0): tl.going = 1.0
@@ -200,17 +207,23 @@ func _step() -> void:
 			if tl.amount <= 0.0: tiles.erase(key); _free.append(s); for k in 2: rs.canvas_item_set_visible(_items[k][s], false)
 			if tl.amount <= 0.0: continue
 		elif tl.amount < 1.0: tl.amount = minf(tl.amount + dt / GO_S, 1.0); _laid = false
-		tl.beat += dt; var on: bool = tl.fresh or _t < tl.awake or (tl.touched and tl.beat >= BEAT_S)
+		tl.beat += dt; var on: bool = tl.fresh or _t < tl.awake or (tl.touched and pulse)
 		var round_it := PackedInt32Array()
 		if on: for j in range(-1, 2): for i in range(-1, 2): var nb = tiles.get(key + Vector2i(i, j)); round_it.append_array([-1, -1] if nb == null or nb.fresh and nb != tl else [nb.slot % COLS * TILE, nb.slot / COLS * TILE])
+		if on:      # only the touched part of a tile is worked out: the rest is still as it was, and that is untouched
+			var all := Rect2i(0, 0, TILE, TILE); var lo := Vector2i((tl.box.position / CELL).floor()) + Vector2i.ONE * GUTTER; var hi := Vector2i((tl.box.end / CELL).ceil()) + Vector2i.ONE * GUTTER
+			var box := all if tl.fresh else Rect2i(lo, hi - lo).intersection(all)
+			if not tl.fresh and box.size.x * box.size.y == 0: on = false; tl.stamps.clear()
+			elif box != tl.drawn: tl.drawn = box; for k in 2: rs.canvas_item_clear(_items[k][s]); rs.canvas_item_add_rect(_items[k][s], Rect2(Vector2(s % COLS, s / COLS) * TILE + Vector2(box.position), box.size), Color.WHITE)
+		if on: cells += 2 * tl.drawn.size.x * tl.drawn.size.y
 		for k in 2:
 			rs.canvas_item_set_visible(_items[k][s], on)
 			if not on: continue
 			var m: RID = _mats[k][s]; var st: Array = tl.stamps.values() if k == 0 else tl.stamps.values().filter(func(q): return q[1].w == 0.0); var n := st.size()      # a body lies there in both, a blow falls once
-			rs.material_set_param(m, "at0", tl.at); rs.material_set_param(m, "dt", dt * 0.5 if _t < tl.awake else 0.0); rs.material_set_param(m, "beat", tl.beat if tl.beat >= BEAT_S and k == 0 else 0.0)
-			rs.material_set_param(m, "fresh_start", 1.0 if tl.fresh and k == 0 else 0.0); rs.material_set_param(m, "count", n); rs.material_set_param(m, "round_it", round_it)
+			rs.material_set_param(m, "at0", tl.at); rs.material_set_param(m, "dt", dt * 0.5 if _t < tl.awake else 0.0); rs.material_set_param(m, "beat", tl.beat if pulse and k == 0 else 0.0)
+			rs.material_set_param(m, "fresh_start", 1.0 if tl.fresh and k == 0 else 0.0); rs.material_set_param(m, "count", n); rs.material_set_param(m, "when", float((steps + k) % 1024)); rs.material_set_param(m, "round_it", round_it)
 			if n > 0: for i in 3: var v := PackedVector4Array(st.map(func(q): return q[i])); v.resize(MOST); rs.material_set_param(m, ["pa", "pb", "pc"][i], v)
-		if on: draw = true; tl.fresh = false; tl.stamps.clear(); if tl.beat >= BEAT_S: tl.beat = 0.0
+		if on: draw = true; tl.fresh = false; tl.stamps.clear(); if pulse: tl.beat = 0.0
 	if draw: steps += 2; for v in _vp: rs.viewport_set_update_mode(v, RenderingServer.VIEWPORT_UPDATE_ONCE)
 
 func _process(_dt: float) -> void:

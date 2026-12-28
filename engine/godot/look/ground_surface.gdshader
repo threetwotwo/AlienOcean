@@ -144,8 +144,8 @@ void vertex() {
 void fragment() {
 	vec3 P = vec3(wpos.x, -wpos.z, wpos.y);
 #ifdef SAND_MARKS
-	vec4 sm = texture(sm_marks, v_sm.xy); vec2 sm_px = vec2(1.0, 0.0), sm_t = 1.0 / SM_ATLAS; float sm_k = v_sm.z;
-	vec2 sm_g = vec2(texture(sm_marks, v_sm.xy + sm_px.xy * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.xy * sm_t).r, texture(sm_marks, v_sm.xy + sm_px.yx * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.yx * sm_t).r) * (sm_k * SM_RELIEF * 0.001 / (2.0 * SM_CELL));
+	vec4 sm = texture(sm_marks, v_sm.xy); vec2 sm_px = vec2(SM_SOFT, 0.0), sm_t = 1.0 / SM_ATLAS; float sm_k = v_sm.z;
+	vec2 sm_g = vec2(texture(sm_marks, v_sm.xy + sm_px.xy * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.xy * sm_t).r, texture(sm_marks, v_sm.xy + sm_px.yx * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.yx * sm_t).r) * (sm_k * SM_RELIEF * 0.001 / (2.0 * SM_SOFT * SM_CELL));
 	wnorm = normalize(vec3(v_sm_n.x / max(v_sm_n.y, 0.2) - sm_g.x, 1.0, v_sm_n.z / max(v_sm_n.y, 0.2) - sm_g.y));
 	float sm_turned = clamp(smoothstep(0.6, 3.0, abs(sm.r)) + sm.g, 0.0, 1.0) * sm_k, sm_deep = (1.0 - exp(-max(sm.a - sm.r, 0.0) / 6.0)) * sm_k;
 #endif

@@ -12,3 +12,4 @@
 #define FRESH_S 80.0
 #define SM_RELIEF 2.1        // under water the sun stands high and the light net is strong: slopes are lit as if so much steeper (Journey's way; the garden's sand has 2.5)
 #define SM_SLOPE 1.3          // how much more of a mark's slope the sun sees (look/ground_surface.gdshader, "slope gain")
+#define SM_SOFT 2.4          // cells to each side over which a slope is read: a crest of loose grains is round, one cell to the next it looked pressed
