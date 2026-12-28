@@ -13,7 +13,7 @@ const WIDE := deg_to_rad(58.0)          # a petal all the way open
 const HANG := 95.0; const HANG_DAMP := 11.0; const HANG_MAX := deg_to_rad(4.0)      # 1/s2, 1/s, rad: how it hangs from its straps: it swings out once and comes to rest
 const SWAY_MAX := deg_to_rad(3.2)
 const TAIL := {"n": 5, "seg": 0.0185, "at": Vector3(0.1260, 0.0490, -0.0320), "wide": 0.0068, "thick": 0.0018}      # a strap's loose end: joints, m between them, where it leaves the belt's buckle (the pack's own axes, x mirrored)
-const LIE := [-0.039, -0.029, -0.018, -0.013, -0.012, -0.006, 0.004, 0.009, 0.006, -0.006]      # m: how far out her jacket stands beside the pack, from 0.06 above its middle down in steps of 0.02: the ends lie on it
+const LIE := [-0.049, -0.045, -0.028, -0.023, -0.020, -0.018, -0.006, -0.001, -0.006, -0.029]; const THICK := 0.0032; const RIM := 0.117      # m: how far out her jacket stands beside the pack, from 0.06 above its middle down in steps of 0.02: the ends lie on it
 const TAIL_DRAG := [9.0, 1.2]; const TAIL_FALL := [0.5, 9.0]; const TAIL_STIFF := 42.0      # 1/s in water, in air; m/s2; 1/s2: webbing likes to be straight
 const TAIL_RUB := 9.0; const TAIL_FAST := 1.1      # 1/s: where they lie on her jacket they rub on it; m/s: never faster than that against her
 const TAIL_BEND := 14.0      # 1/s: webbing loses its swing in its own bending, link by link
@@ -31,12 +31,16 @@ var nod := 0.0; var _nod_v := 0.0
 var part := [{}, {}, {}]; var rest := [{}, {}, {}]; var home := Transform3D(); var mats: Array = []; var ring_mat: ShaderMaterial
 var _was = null; var _v := Vector3.ZERO; var _room = null; var _turn := 0.0; var _fan := 0.0; var _t := 0.0
 var wild := false      # a planted fault for tests/test_girl_pack.gd: nothing stops the swing, the cabin's own way is felt
-var puff := [PackedFloat32Array([0, 0, 0]), PackedFloat32Array([0, 0, 0])]      # m her jacket stands out just now where the two belt ends lie, at LIE's heights 0, -0.05 and -0.10 (girl_model.gd)
+var lie := []      # what each end lies on just now, from the top down: how high, how far out, in the pack's own axes (girl_model.gd carry_pack; LIE without her)
 var tail_p := PackedVector3Array(); var tail_v := PackedVector3Array(); var tails: Skeleton3D; var usec := 0
 
 static func available() -> bool: return ResourceLoader.exists(DIR + "pack_0.glb") and OS.get_environment("AO_GIRL_PACK") != "0"
 
 func _init() -> void:
+	for s in 2:
+		var l := PackedVector2Array()
+		for i in LIE.size(): l.append(Vector2(0.06 - 0.02 * i, LIE[i]))
+		lie.append(l)
 	ring_mat = ShaderMaterial.new(); ring_mat.shader = load("res://look/pack_ring.gdshader")
 	for i in 3:
 		if not ResourceLoader.exists(DIR + "pack_%d.glb" % i): continue
@@ -124,8 +128,11 @@ func _tick(a: Transform3D, x: Transform3D, h: float) -> void:
 			var stir := (b.x * sin(_t * 5.1 + j * 0.9 + s * 2.0) + away * cos(_t * 4.3 + j * 0.8 + s)) * minf(v.length(), 3.0) * 0.55 * (1.0 - air)
 			var w: Vector3 = tail_v[i].lerp(tail_v[i - 1], 1.0 - exp(-TAIL_BEND * h)) + (flow + stir * 0.25 - tail_v[i]) * c + ((to - tail_p[i]) * TAIL_STIFF * (2.2 if j == 1 else 1.0) + Vector3.DOWN * fall) * h
 			var p := tail_p[i] + w * h; p = _link(tail_p[i - 1], p, dir)
-			var near := inv * p; var lie := _lie(near) + _puff(s, near.y); var rub := near.z < lie + 0.002; if near.z < lie: near.z = lie; p = _link(tail_p[i - 1], x * near, dir)
-			if rub: var again := inv * p; var more := _lie(again) + _puff(s, again.y) - again.z; if more > 0.0: p = _link(tail_p[i - 1], p + away * more * 1.4, dir)      # it lies on her jacket, not in it
+			var rub := false
+			for k in 6:      # it lies on her jacket and beside the pack, not in them: a link that is pushed out swings about the one before it, so that takes a few steps
+				var at := inv * p; var out_ := _beside(at.x, s); var off := absf(out_ - at.x); at.x = out_; var on := _lie(at); if k == 0: rub = at.z < on + 0.002
+				if off < 0.0005 and at.z > on - 0.0005: break
+				at.z += maxf(on - at.z, 0.0) * 1.4; p = tail_p[i - 1] + (x * at - tail_p[i - 1]).normalized() * TAIL.seg
 			var u := v + ((p - tail_p[i]) / h - v).limit_length(TAIL_FAST); tail_v[i] = u.lerp(v, 1.0 - exp(-TAIL_RUB * h)) if rub else u; tail_p[i] = p; dir = (dir * 0.35 + (p - tail_p[i - 1]) / TAIL.seg * 0.65).normalized()
 
 ## where the water leaves its two jets and which way, [[world, direction], [..]]; empty before it is drawn. The jets are canted: outward, so that the water passes beside her
@@ -143,15 +150,18 @@ func _cant(d: Vector3, left: bool) -> Vector3:
 func _link(from: Vector3, p: Vector3, dir: Vector3) -> Vector3:      # one length away, and never folded back on the link before it
 	var w := p - from; if w.dot(dir) < 0.25 * w.length(): w += dir * (0.25 * w.length() - w.dot(dir) + 1e-5)
 	return from + w.normalized() * TAIL.seg
-func _lie(q: Vector3) -> float: var f := clampf((0.06 - q.y) / 0.02, 0.0, LIE.size() - 1.001); var i := int(f); return lerpf(LIE[i], LIE[i + 1], f - i) - maxf(absf(q.x) - 0.125, 0.0) * 0.8
-func _puff(s: int, y: float) -> float: var f := clampf(-y / 0.05, 0.0, 1.999); var i := int(f); return maxf(lerpf(puff[s][i], puff[s][i + 1], f - i), 0.0)
+func _beside(x: float, s: int) -> float: return maxf(x, RIM) if s == 0 else minf(x, -RIM)      # the pack itself stands there: they hang beside it, not under it
+func _lie(q: Vector3) -> float:      # how far out her jacket stands at that height, at the end on that side
+	var l: PackedVector2Array = lie[0 if q.x >= 0.0 else 1]; var i := 0
+	while i < l.size() - 2 and q.y < l[i + 1].x: i += 1
+	var f := clampf((l[i].x - q.y) / maxf(l[i].x - l[i + 1].x, 0.002), 0.0, 1.0); return lerpf(l[i].y, l[i + 1].y, f) + THICK - maxf(absf(q.x) - 0.133, 0.0) * 0.8
 func _settle(x: Transform3D) -> void:      # at rest: they hang down over her jacket
 	var n: int = TAIL.n; var inv := x.affine_inverse(); var down := (-x.basis.y + x.basis.z * 0.12).normalized()
 	for s in 2:
 		var q := s * (n + 1); tail_p[q] = _anchor(x, s); tail_v[q] = Vector3.ZERO
 		for i in range(q + 1, q + n + 1):
 			var p: Vector3 = tail_p[i - 1] + down * TAIL.seg
-			for _k in 2: var at := inv * p; p = _link(tail_p[i - 1], p + x.basis.z * maxf(_lie(at) + _puff(s, at.y) - at.z, 0.0) * 1.2, down)
+			for _k in 2: var at := inv * p; p = _link(tail_p[i - 1], p + x.basis.z * maxf(_lie(at) - at.z, 0.0) * 1.2, down)
 			tail_p[i] = p; tail_v[i] = Vector3.ZERO
 
 ## a moment to keep, and to put back (tools/girl_clip_dump.gd, girl_pose_film.gd); from: the place its belt ends are counted from

@@ -61,10 +61,12 @@ func _load() -> bool:
 		rest[n] = Transform3D(Basis(_v3(f.x), _v3(f.y), _v3(f.z)), _v3(f.o))
 	for n in bind.twist.bones: idx[n] = skel.add_bone(n)
 	for n in bind.get("hips_front", []): idx[n] = skel.add_bone(n); hips_front.append(String(n))
+	for n in (bind.get("arm_share", {}) as Dictionary).get("bones", []): idx[n] = skel.add_bone(n); arm_share = bind.arm_share.turn
 	for n in (bind.get("palm", {}) as Dictionary).get("bones", []): idx[n] = skel.add_bone(n); palms.append(String(n))
 	if OS.get_environment("AO_CALM_LIMBS") != "0": calm = preload("res://core/m04_body/calm_limbs.gd").new()
 	if OS.get_environment("AO_SUIT_ROOM") != "0": room = SuitRoom.new(bind, DIR + "girl_room.bin")
 	if OS.get_environment("AO_SUIT_CLOTH") != "0": cloth = SuitCloth.new(bind, rest)
+	for e in bind.get("belt_ends", []): for q in e: _belt.append([Vector3(q.p[0], q.p[1], q.p[2]), q.b, q.w, q.k, q.kw])
 	for b in bind.twist.bones: twist.append([b, String(b).right(1), float(int(String(b).get_slice("_", 1).trim_prefix("tw"))) / float(bind.twist.k)])
 	smile_rest = SMILE_REST; brow_rest = BROW_REST; strain_share = STRAIN_SHARE
 	var hinv: Transform3D = (rest["head"] as Transform3D).affine_inverse()
@@ -132,7 +134,7 @@ const FINISH := {
 	"skin": {"tex_color": "girl_skin_coat_color", "tex_coat": "girl_skin_coat", "coat_k": 1.0, "turn_k": 0.1, "form_k": 1.0, "form_shade": Vector3(1.35, 1.12, 1.03), "edge_k": 1.0, "plane_k": 0.2, "level_k": 1.0, "bounce_k": 0.8, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
 	"hands": {"tex_color": "girl_hands_coat_color", "tex_coat": "girl_hands_coat", "coat_k": 1.0, "turn_k": 0.25, "form_k": 1.0, "edge_k": 1.0, "plane_k": 0.15, "level_k": 1.0, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "form_shade": Vector3(1.25, 1.02, 0.98), "thin_k": 0.9, "thin_tone": Vector3(1.0, 0.46, 0.30), "thin_lo": 0.32, "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
 	"suit": {"form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "cloth_dark": 0.36, "cloth_glow": 0.35, "level_k": 0.60, "bounce_k": 0.3, "sun_pow": 1.8, "net_gain": 2.0, "form_lit": Vector3(1.12, 1.06, 0.94), "form_shade": Vector3(0.95, 0.95, 1.06), "plane_n": 3.0, "big_n": 0.25},
-	"hair": {"form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "plane_n": 3.0},
+	"hair": {"soft_k": 1.0, "form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "plane_n": 3.0},
 	"eye_l": {"iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)},
 	"eye_r": {"iris_turn": 0.37, "iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)}}
 var finished := false
@@ -184,6 +186,7 @@ func apply(bones: Dictionary) -> void:
 	super.apply(bones)
 	if not loaded: return
 	_hips_front()
+	_arms()
 	_palms(bones)
 	_thumbs()
 	_no_head()
@@ -205,6 +208,19 @@ func _hips_front() -> void:
 		var rel := pel.affine_inverse() * _pose(th) * (rest[th] as Transform3D).affine_inverse(); var way := rel.basis * Vector3.DOWN; var past := maxf(atan2(way.z, -way.y) - HEM_BACK, 0.0)
 		var bs := Basis(Vector3.RIGHT, past * past / (past + 0.10)) * rel.basis if past > 0.0 else rel.basis
 		var x := pel * Transform3D(bs, rel * o - bs * o) * (rest[b] as Transform3D); skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
+
+## five bones in each arm that share its turn (tools/girl_light/suit_fine/arm_bones.py, 28 Dec 2026, Gary: "the shoulder bicep area seems off"). With the whole turn in one joint the sleeve was wrung thin at the shoulder and
+## caved in when she reached. "round": half of the arm's swing away from her chest; "tw0" to "tw2": all of the swing, and 0, 1/3, 2/3 of how far the arm has turned about itself; "bend": half of the elbow's bend
+var arm_share := []
+func _arms() -> void:
+	if arm_share.is_empty(): return
+	var chest := _pose("spine_03") * (rest["spine_03"] as Transform3D).affine_inverse(); var qc := chest.basis.get_rotation_quaternion()
+	for s in ["_l", "_r"]:
+		var ra: Transform3D = rest["upperarm" + s]; var rl: Transform3D = rest["lowerarm" + s]; var a := _pose("upperarm" + s); var l := _pose("lowerarm" + s); var ax := (rl.origin - ra.origin).normalized()
+		var qa := (a.basis * ra.basis.inverse()).get_rotation_quaternion(); var rel := qc.inverse() * qa; var swing := Quaternion(ax, (rel * ax).normalized()); var own := swing.inverse() * rel; var turn := wrapf(2.0 * atan2(Vector3(own.x, own.y, own.z).dot(ax), own.w), -PI, PI)
+		_put("upperarm_round" + s, Transform3D(Basis(qc * Quaternion().slerp(swing, 0.5)) * ra.basis, (a.origin + chest * ra.origin) * 0.5))
+		for i in 3: _put("upperarm_tw%d%s" % [i, s], Transform3D(Basis(qc * swing * Quaternion(ax, turn * float(arm_share[i]))) * ra.basis, a.origin))
+		_put("lowerarm_bend" + s, Transform3D(Basis(qa.slerp((l.basis * rl.basis.inverse()).get_rotation_quaternion(), 0.5)) * rl.basis, l.origin))
 
 ## four bones in each palm, one behind each finger (tools/girl_light/hands.py CUP, 28 Dec 2026, Gary: "Fingers. Maybe add more bones/motion. Feeling of graceful fingers, tactile"): the palm cups and opens. Whoever moves
 ## her fingers may turn them (bones["palm_ring_l"] in the world, core/m04_body/hand_rig.gd); left alone they go with the hand, and she looks as she did without them
@@ -237,18 +253,20 @@ func _cloth(dt: float) -> void:
 	for b in ["pelvis", "spine_02", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: at[b] = skel.get_bone_pose_position(idx[b])
 	cloth.step(m, skel.global_position, at, clampf(maxf(in_air, 0.0), 0.0, 1.0), dt); show_cloth()
 const PACK_LUNG := Vector2(0.0060, 0.0018)      # m a full breath at rest carries her pack out: her chest's, her belly's (suit_cloth.gd LUNG, behind)
-var _beside := []      # the cloth's knots that lie under the two loose belt ends, three each, from the top
+var _belt := []      # what the two loose belt ends lie on: [place in the made pose, joints, shares, the cloth's knots, shares], ten for each end, from the top down
 func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
-	var a := _pose("spine_01") * (rest["spine_01"] as Transform3D).affine_inverse(); var b := _pose("spine_02") * (rest["spine_02"] as Transform3D).affine_inverse(); var on := a.interpolate_with(b, Pack.ON["spine_02"]); var out_: Vector3 = (on.basis * pack.home.basis.z).normalized()
-	if cloth != null and cloth.ok:
-		if _beside.is_empty():
-			for s in 2:
-				for y in [0.0, -0.05, -0.10]:
-					var at: Vector3 = pack.home * Vector3(0.126 if s == 0 else -0.126, y, 0.0); var best := 9.0; var who := 0
-					for i in cloth.act.size(): if cloth.act[i] < cloth.nu * cloth.nv and (cloth.kp[i] as Vector3).distance_to(at) < best: best = (cloth.kp[i] as Vector3).distance_to(at); who = i
-					_beside.append(who)
-		on.origin += out_ * cloth.lungs.dot(PACK_LUNG)      # her back swells under it
-		for k in 6: var e: Vector4 = cloth.out[cloth.act[_beside[k]]]; pack.puff[k / 3][k % 3] = Vector3(e.x, e.y, e.z).dot(out_)
+	var a := _pose("spine_01") * (rest["spine_01"] as Transform3D).affine_inverse(); var b := _pose("spine_02") * (rest["spine_02"] as Transform3D).affine_inverse(); var on := a.interpolate_with(b, Pack.ON["spine_02"])
+	if cloth != null and cloth.ok: on.origin += (on.basis * pack.home.basis.z).normalized() * cloth.lungs.dot(PACK_LUNG)      # her back swells under it
+	if cloth != null and cloth.ok and not _belt.is_empty():
+		# where her jacket is now, seen from the pack: ten places under each end (tools/girl_light/suit_fine/belt_ends.py), bent with her and swollen as the cloth is
+		var seen: Transform3D = (on.orthonormalized() * pack.home).affine_inverse(); var m := {}
+		for k in _belt.size():
+			var q: Array = _belt[k]; var at := Vector3.ZERO
+			for u in q[1].size():
+				if not m.has(q[1][u]): m[q[1][u]] = _pose(q[1][u]) * (rest[q[1][u]] as Transform3D).affine_inverse()
+				at += ((m[q[1][u]] as Transform3D) * (q[0] as Vector3)) * float(q[2][u])
+			for u in q[3].size(): var e: Vector4 = cloth.out[q[3][u]]; at += Vector3(e.x, e.y, e.z) * float(q[4][u])
+			at = seen * at; pack.lie[k / 10][k % 10] = Vector2(at.y, at.z)
 	if kept.is_empty(): pack.step(skel.global_transform * on, dt)
 	else: pack.put_back(kept, skel.global_transform * on, skel.global_position)
 func show_cloth() -> void:

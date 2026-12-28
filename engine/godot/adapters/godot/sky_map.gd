@@ -27,6 +27,7 @@ var _st := {}
 var _unit := 1.0
 var _gain := 1.0               # the true air x this: its light on level ground is then the clock's, so the eye's exposure fits
 var _weighing := false
+var hue := Vector3.ONE        # the colour of the air's light on level ground, unit luminance (_weigh)
 var _clear := 0.0              # the clock's clear sky light, lux
 var _src := []                # [toward (Vector3), lux, colour (Color)] x 3
 var _deck_nits := 0.0
@@ -185,7 +186,7 @@ func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	var c: Dictionary = mood.get("clouds", {}); var a: Dictionary = mood.get("air", {}); var lit: Dictionary = c.get("light", {}); var ci: Dictionary = c.get("cirrus", {}); var al: Dictionary = c.get("alto", {}); var d: Dictionary = c.get("deck", {})
 	var i := PackedInt32Array([0, 0, size.x, size.y, mode, _clouds().size() / 8, _rains().size() / 8, 0]); var w := _wind(); var f := PackedFloat32Array()
 	for s in _src: f.append_array([s[0].x, s[0].y, s[0].z, s[1]])
-	for s in _src: f.append_array([s[2].r, s[2].g, s[2].b, 0.0])
+	for s in _src: f.append_array([s[2].r, s[2].g, s[2].b, lit.get("glow", 1.0)])
 	f.append_array([a.get("haze", 1.0), 1.0 / _unit, a.get("ozone", 1.0), a.get("vivid", 1.0)])
 	f.append_array([lit.get("sunny", 1.0), lit.get("shade", 1.0), lit.get("rim", 1.0), lit.get("shade_colour", 1.0)])
 	f.append_array([c.get("soft", .02), c.get("wisps", .05), c.get("thick", 1.0), 1000.0 * float(a.get("sight_km", 30.0))])
@@ -218,8 +219,9 @@ func free_rd() -> void:
 	rd = null
 func _weigh() -> void:      # what the air as worked out gives on level ground, once per change of light (the clock stands still in play)
 	if rd == null: return
-	var im := Image.create_from_data(AIR.x, AIR.y, false, Image.FORMAT_RGBAH, rd.texture_get_data(_air, 0)); var sum := 0.0
+	var im := Image.create_from_data(AIR.x, AIR.y, false, Image.FORMAT_RGBAH, rd.texture_get_data(_air, 0)); var sum := 0.0; var rgb := Vector3.ZERO
 	for y in AIR.y:
 		var t := float(y) / (AIR.y - 1); var e := t * t * PI / 2; var k := sin(e) * cos(e) * t * PI / (AIR.y - 1) * TAU / (AIR.x / 8.0)
-		for x in range(0, AIR.x, 8): var c := im.get_pixel(x, y); sum += (.2126 * c.r + .7152 * c.g + .0722 * c.b) * k
+		for x in range(0, AIR.x, 8): var c := im.get_pixel(x, y); sum += (.2126 * c.r + .7152 * c.g + .0722 * c.b) * k; rgb += Vector3(c.r, c.g, c.b) * k
+	hue = rgb / maxf(sum, 1e-9)
 	_gain = clampf(_clear / maxf(sum * _unit, 1e-9), .05, 8.0)
