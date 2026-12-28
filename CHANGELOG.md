@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A gill cover's soft edge keeps its light; a throat that narrows evenly behind a wide mouth (29 Dec, close fish thread; Gary: "Make sure mouth doesn’t regress")
+- Nothing in the game changes until a fish is built again. Then the shut gill cover has one soft edge all along, without a dark chip at its upper end (clownfish), and no dark patch lies open just ahead of its lower edge (squirrelfish).
+- WHY the chip: the maker gives each point of that edge the way it faces, and the packed file lost it. Blender read it off the edge's own faces, a hair across and turned back under themselves. `blender/lights.py` now writes the maker's own directions; how far a mesh still misses them stands in the build's stats (`light_off_deg`).
+- WHY the patch: the edge turned by the two or three faces at each point, and where the cover's margin is cut in splinters those face anywhere. It turns by the flank round about now (`cage/near.py _flank`). Squirrelfish: 661 dots of lining in sight before, 0 after.
+- THROAT: the head just behind a wide, short mouth is narrower than the mouth, so the throat began half as wide as the lips and stood as a dark hole in a flat wall beside the tongue (clownfish wide open). It begins at least 0.7 as wide now (`cage/mouth.py behind_lips`), and light goes in by the opening's size, width by height, not by its width alone (`interior.mouth_light`).
+- FASTER: the face's distance to its lines is reckoned column by column (`face.tube`, `edge_side`): the same numbers in half the time.
+
 ## Forehead marks as seen from above; paint that stays where it was painted (28 Dec, fish maker and boxfish threads; Gary: "Fish should have front view checks. Like box fish")
 - Nothing in the game changes until a fish is built again. Then a squirrelfish's silver stripes and a foxface's white line run straight up the forehead, and close up the coat no longer slides over the skin.
 - WHY the stripes swerved: every mark was placed by its height as seen from the side, and across a flat forehead the height hardly changes. New word `prepattern.above`: outlines drawn from above, along the body and out from the midline (`coat/grow_rd.js`); a reader writes `above` for a mark in a living file (`read_coat.py`).
