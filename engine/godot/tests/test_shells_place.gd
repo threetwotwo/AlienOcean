@@ -18,7 +18,7 @@ class Services:
 func _initialize() -> void: _run.call_deferred()
 func _res(k: String, ok: bool, m: String) -> void: bad += int(not ok); print("%s  %s  (%s)" % ["PASS" if ok else "FAIL", k, m])
 func _run() -> void:
-	var u := OS.get_cmdline_user_args(); var n = load("res://blockout/blockout_shells.gd").new(); var fault := "--fault" in u; n.setup(u[0] if u.size() > 0 and not fault else "res://sandboxes/coral_trees/shells.json"); root.add_child(n)
+	var u := OS.get_cmdline_user_args(); var n = load("res://blockout/blockout_shells.gd").new(); var fault := "--fault" in u; n.setup(u[0] if u.size() > 0 and not fault else "res://world_dress/coral_trees_shells.json"); root.add_child(n)
 	if fault:
 		for o in n.ones: o.body.ground = func(p: Vector3, _up: Vector3) -> Vector3: return o.relief.at(p).p + o.up * 0.004
 	var w := Who.new(); var ac := Actors.new(); ac.who = w; var s := Services.new(); s.actors = ac; var dt := 1.0 / 60.0

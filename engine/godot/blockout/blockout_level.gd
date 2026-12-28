@@ -50,14 +50,20 @@ static func load_record(path: String) -> Dictionary:
 	if f == null: push_error("BlockoutLevel: no record at " + path); return {}
 	var rec: Dictionary = JSON.parse_string(f.get_as_text())
 	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
-		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); rec.erase("more"); b.merge(rec, true)
+		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); _leave_out(rec); _leave_out(more); rec.erase("more"); b.merge(rec, true)
 		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not (q.get("species") if q is Dictionary else [q[2][0], q[2][1]]) in rec.less[k])
 		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
 		for q: String in Array(rec.get("beside", [])) + Array(more.get("beside", [])): _beside(b, String(b["_dir"]).path_join(q))      # (paths count from the base's folder, as all its files do)
 		return b
-	rec["_dir"] = path.get_base_dir()
+	rec["_dir"] = path.get_base_dir(); _leave_out(rec)
 	for q: String in rec.get("beside", []): _beside(rec, String(rec["_dir"]).path_join(q))
 	return rec
+
+## AO_PARTS_OFF=way_broken,way_out: these parts ("beside", by their files' names) are left out, so that a speed test can time each (28 Dec 2026); ledges = the Canyons' first walls.
+static func _leave_out(rec: Dictionary) -> void:
+	var off := OS.get_environment("AO_PARTS_OFF").split(",", false); if "ledges" in off: rec.erase("ledges")
+	if off.is_empty() or not rec.has("beside"): return
+	rec["beside"] = Array(rec.beside).filter(func(q: String) -> bool: return not q.get_file().get_basename() in off)
 
 ## A part of the place that is built and changed on its own (its file: "scene-place/1") says itself which ways lead through it and where the sun must stand on it; so the record that names it stays one line longer.
 static func _beside(rec: Dictionary, file: String) -> void:
