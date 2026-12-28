@@ -31,6 +31,7 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 a0;          // Godot's film for the rest of the share: exposure, AgX contrast, picture contrast, colour strength
 	vec4 h0;          // the veil (mode 3): the share of every point's light spread round it, and its PSF weights 0-2
 	vec4 h1;          // PSF weights 3-4, the alpha written (1; FSR 2 reads it as its reactive mask: agx_effect.gd), BloomMax
+	vec4 r0;          // the look's film: the room above middle grey (agx_effect.gd film_room): where its shoulder begins (0 = the short one of 23 Dec), how soft it is, how much of a bright colour's own hue it keeps
 } P;
 layout(set = 0, binding = 4) uniform sampler2D glare0;
 layout(set = 0, binding = 5) uniform sampler2D glare1;
@@ -93,6 +94,17 @@ vec3 look_film(vec3 x) {
 	// coming up. Now each layer fills softly, and what TWO full layers can't hold goes into the third, so the brightest light pales toward white and keeps
 	// its form. Counted by the second layer, not the brightest: a sunlit yellow (red full, blue empty) keeps its colour. Under SOFT_FROM nothing changes
 	y = 0.18 * pow(max(y, vec3(1e-6)) / 0.18, vec3(P.f0.z));
+	// ROOM ABOVE MIDDLE GREY (28 Dec, Gary: "In some scenes/conditions the light is blown out"). The shoulder below fills within half a stop, so with a place's own stops and contrast (the
+	// Canyons: 2.3 and 1.6) all that is brighter than middle grey ended at the same white: sunlit sand, walls, her suit. Now every stop up to FILM_TOP takes an equal step toward white. Shade
+	// and middle tones are untouched (under r0.x nothing changes). Part of it goes by the brightest layer alone, so cream stays cream and yellow yellow; blue-green light too bright for its two
+	// layers still pales toward white, as the sky overhead does
+	if (P.r0.x > 0.0) {
+		float m = max(y.r, max(y.g, y.b)), fm = m < P.r0.x ? m : P.r0.x + P.r0.y * log(1.0 + (m - P.r0.x) / P.r0.y);
+		vec3 f = mix(y, P.r0.x + P.r0.y * log(1.0 + max(y - P.r0.x, vec3(0.0)) / P.r0.y), step(vec3(P.r0.x), y));
+		float gb = min(y.g, y.b), pale = max(gb - 1.0, 0.0) * clamp(1.0 - y.r / max(gb, 1e-6), 0.0, 1.0);
+		y = min(mix(f, y * (fm / max(m, 1e-6)), P.r0.z), vec3(1.0));
+		return y + (max(y.r, max(y.g, y.b)) - y) * pale / (1.0 + pale);
+	}
 	const float SOFT_FROM = 0.9, ROOM = 1.0 - SOFT_FROM;
 	float over = max(max(min(y.r, y.g), min(max(y.r, y.g), y.b)) - 1.0, 0.0);
 	y = min(y, SOFT_FROM + ROOM * (1.0 - exp(-max(y - SOFT_FROM, 0.0) / ROOM)));
