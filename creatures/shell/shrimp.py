@@ -72,16 +72,16 @@ class Shrimp:
 
     def mass(s, w):
         """the soft body as one skin that fills the shell from a closed face to the tail: every cross section is the shell's own, a little smaller; in front it ends along the slope of the shell's front edge. -> f(u, v), where each tail plate begins (u)"""
-        k = w['fill']; a = np.deg2rad(s.r['carapace']['round']); wid = s.r['carapace'].get('widest', .52); st = []
-        for x, z, wide, roof in w['front']: t = float(s.T(min(x, 1.04))) - roof; st.append(((x, t), (x, z), wide if wide else float(s.W(x)) * k, 0))
-        for x in (.50, .34, .18, .04): t, h = float(s.T(x)), float(s.H(x)); st.append(((x, t - (t - h) * (1 - k) * .6), (x, h + (t - h) * (1 - k) * w.get('low', .6)), float(s.W(x)) * k, 0))
-        for i in w.get('tail', (.35, 1, 1.6, 2.2, 3, 4, 5, 5.7)): t, h = s.tT(i), s.tB(i); st.append((tuple(t + (h - t) * (1 - k) * .6), tuple(h + (t - h) * (1 - k) * w.get('low', .6) * (1 + .5 * (i > 4))), float(s.tW(i)) * k, i))
+        k = w['fill']; kw = k * w.get('wide', 1.); a = np.deg2rad(s.r['carapace']['round']); wid = s.r['carapace'].get('widest', .52); st = []
+        for x, z, wide, roof in w['front']: t = float(s.T(min(x, 1.04))) - roof; st.append(((x, t), (x, z), wide if wide else float(s.W(x)) * kw, 0))
+        for x in (.50, .34, .18, .04): t, h = float(s.T(x)), float(s.H(x)); st.append(((x, t - (t - h) * (1 - k) * .6), (x, h + (t - h) * (1 - k) * w.get('low', .6)), float(s.W(x)) * kw, 0))
+        for i in w.get('tail', (.35, 1, 1.6, 2.2, 3, 4, 5, 5.7)): t, h = s.tT(i), s.tB(i); st.append((tuple(t + (h - t) * (1 - k) * .6), tuple(h + (t - h) * (1 - k) * w.get('low', .6) * (1 + .5 * (i > 4))), float(s.tW(i)) * kw, i))
         T, B, W = (A([q[j] for q in st], float) for j in range(3)); g = np.concatenate([[0], np.cumsum(np.maximum(np.linalg.norm(np.diff((T + B) / 2, axis=0), axis=1), .06))]); g /= g[-1]; fT, fB, fW = PchipInterpolator(g, T), PchipInterpolator(g, B), PchipInterpolator(g, W)
         def f(u, v):
             e = lerp(w.get('blunt', 2.9), 2.15, ss(u, .10, .34)); q = v * 2 * np.pi; c, n = np.cos(q), np.sin(q); r_ = (np.abs(c) ** e + np.abs(n) ** e) ** (-1 / e); c, n = c * r_, n * r_; end = np.sqrt(np.clip(1 - (1 - np.clip(u / .05, 0, 1)) ** 2, 0, 1)) * np.sqrt(np.clip(1 - (1 - np.clip((1 - u) / .06, 0, 1)) ** 2, 0, 1)); T, B = fT(u), fB(u); C = lerp(T, B, .5)
             P = C + np.where((n >= 0)[..., None], (T - C) * n[..., None], (C - B) * n[..., None]) * end[..., None]; X, Y, Z = P[..., 0], fW(u) * c * end * np.where(n > 0, np.abs(c) ** ((s.r['carapace'].get('wedge', 1.) - 1) * ss(P[..., 0], .12, .62)), 1.), P[..., 1]
             if (X > 0).any():      # never through its own shell: at every height a little narrower than the wall there
-                xx = np.clip(X, 0, 1.04); th, hh = s.T(xx), s.H(xx); mm = lerp(th, hh, wid); cs = np.where(Z > mm, (Z - mm) / (th - mm), (mm - Z) / (mm - hh) * np.cos(a)); sn = np.sqrt(np.clip(1 - np.clip(cs, -1, 1) ** 2, 1e-4, 1)); most = s.W(xx) * sn * np.where(Z > mm, sn ** ((s.r['carapace'].get('wedge', 1.) - 1) * ss(xx, .12, .62)), 1.) * k; most = lerp(9., most, ss(X, .0, .06)); Y = Y * most / (np.abs(Y) ** 8 + most ** 8) ** .125
+                xx = np.clip(X, 0, 1.04); th, hh = s.T(xx), s.H(xx); mm = lerp(th, hh, wid); cs = np.where(Z > mm, (Z - mm) / (th - mm), (mm - Z) / (mm - hh) * np.cos(a)); sn = np.sqrt(np.clip(1 - np.clip(cs, -1, 1) ** 2, 1e-4, 1)); most = s.W(xx) * sn * np.where(Z > mm, sn ** ((s.r['carapace'].get('wedge', 1.) - 1) * ss(xx, .12, .62)), 1.) * kw; most = lerp(9., most, ss(X, .0, .06)); Y = Y * most / (np.abs(Y) ** 8 + most ** 8) ** .125
             if w.get('face'):      # what a face has: a ridge down its middle under the feelers, a full cheek (the jaw) on either side, a fold round each
                 y_ = np.abs(Y); on = ss(u, .30, .16) * ss(X, .62, .74); X = X + w['face'] * on * (.55 * np.exp(-(Y / .020) ** 2) * ss(Z, 1.36, 1.44) * ss(Z, 1.70, 1.62) + np.exp(-((y_ - .088) / .042) ** 2 - ((Z - 1.36) / .11) ** 2) - .8 * np.exp(-((y_ - .040 - .16 * np.clip(1.58 - Z, 0, .3)) / .012) ** 2) * ss(Z, 1.18, 1.26) * ss(Z, 1.60, 1.54) - .7 * np.exp(-((y_ - .150 - .10 * np.clip(Z - 1.36, 0, .3)) / .016) ** 2) * ss(Z, 1.10, 1.2) * ss(Z, 1.66, 1.56))
             return np.stack([X, Y, Z], -1)
