@@ -6,9 +6,9 @@ from creature_maker.cage import near
 def ring(rise=0.38, r=0.02):
     """a flat side of a head round an eye that looks out along z, its snout toward -x, and the eye's clear dome."""
     q = np.linspace(0, 2 * np.pi, 72, endpoint=False); e = np.arange(1.0, 2.6, 0.05); E, Q = np.meshgrid(e, q, indexing='ij')
-    V = np.stack([E * np.cos(Q), E * np.sin(Q), 0 * E], -1).reshape(-1, 3) * r; d = np.linspace(0, 1, 20)
-    dome = np.stack([d, 0 * d, near._dome(d, rise)], -1) * r
-    return dict(eyes=[dict(c=[0, 0, 0], n=[0, 0, 1], r=r, side=1, shells=dict(dome=dict(V=dome)))]), V, E.ravel(), np.degrees(Q.ravel()) % 360, r, rise
+    V = np.stack([E * np.cos(Q), E * np.sin(Q), 0 * E], -1).reshape(-1, 3) * r; d = np.linspace(1, 0.1, 10); w = np.linspace(-np.pi, np.pi, 64, endpoint=False)
+    dome = np.concatenate([np.stack([x * np.cos(w), x * np.sin(w), 0 * w + near._dome(x, rise)], -1) for x in d] + [[[0, 0, rise]]]) * r      # (as cage/eye.py dome_mesh lays it: rings from its foot to its top)
+    return dict(eyes=[dict(c=[0, 0, 0], n=[0, 0, 1], r=r, side=1, shells=dict(dome=dict(V=dome, rings=[64] * len(d))))]), V, E.ravel(), np.degrees(Q.ravel()) % 360, r, rise
 
 
 def test_brow_over_the_ball_and_flush_under_it():
@@ -28,3 +28,28 @@ def test_no_gap_behind_the_clear_eye():
 def test_opening_has_a_corner_toward_the_snout():
     C, V, e, turn, r, rise = ring(); W, _ = near.orbit_skin(C, V, np.ones(len(V), bool)); edge = e < 1.01; rho = np.hypot(W[edge, 0], W[edge, 1]) / r; t = turn[edge]
     assert rho[abs(t - 200) < 12].mean() > rho[abs(t - 340) < 12].mean() + 0.015      # (the snout lies at 180 degrees, the corner a little under it)
+
+
+def test_skin_that_falls_away_still_lies_on_the_ball():
+    """behind a cowfish's brow the head falls away from the eye (its eye is higher than the roof of its box): the clear ball stood out through its own lid there, a dark step"""
+    C, V, e, turn, r, rise = ring(); V = V.copy(); behind = np.abs(turn - 90) < 40; V[behind, 2] -= 2.6 * r * (e[behind] - 1)
+    W, _ = near.orbit_skin(C, V, np.ones(len(V), bool)); rho = np.hypot(W[:, 0], W[:, 1]) / r; over = behind & (e > 1.01) & (rho < 1)
+    assert over.any() and (W[over, 2] / r > near._dome(rho[over], rise) + 0.5 * near.ORBIT_SEAT).all()
+    flat, _ = near.orbit_skin(C, ring()[1], np.ones(len(V), bool)); assert np.allclose(W[~behind], flat[~behind])      # (and nothing else moves)
+
+
+def test_the_sockets_own_wall_stays_behind_the_ball():
+    """its floor ring stands as wide as the rim and well under it, as the skin behind a cowfish's brow does: lifted with it, the lid of every fish got a second, ragged edge on the clear eye (28 Dec)"""
+    C, V, e, turn, r, rise = ring(); floor = V[e < 1.01] * 1.01 - [0, 0, 0.26 * r]; W0 = np.concatenate([V, floor]); on = np.ones(len(W0), bool); wall = np.arange(len(W0)) >= len(V)
+    W, _ = near.orbit_skin(C, W0, on, 1.0, wall); rho = np.hypot(W[wall, 0], W[wall, 1]) / r
+    assert (W[wall, 2] / r < near._dome(rho, rise) - 0.1).all() and np.allclose(W[~wall], near.orbit_skin(C, V, on[~wall], 1.0, wall[~wall])[0])
+    assert not np.allclose(W, near.orbit_skin(C, W0, on)[0])      # (planted: not told which is the wall, it lifts it)
+
+
+def test_a_turrets_wall_goes_down_outside_the_clear_eye():
+    """a cowfish's eye stands on a turret: behind it the skin goes straight down. All of that wall was as near to the eye's middle as the lip is, so it was drawn in and up with it, and the clear eye's foot stood out behind its own lid"""
+    C, V, e, turn, r, rise = ring(); V = V.copy(); behind = np.minimum(turn, 360 - turn) < 30; deep = np.clip((e - 1.05) / 0.5, 0, 1.2)
+    out = np.where(e < 1.05, e, 1.05 + 0.02 * deep); V[behind, 0] = (r * out * np.cos(np.radians(turn)))[behind]; V[behind, 1] = (r * out * np.sin(np.radians(turn)))[behind]; V[behind, 2] = -r * deep[behind]
+    foot = 1.10; D = C['eyes'][0]['shells']['dome']['V']; D[:64, :2] *= foot; D[:64, 2] = -0.07 * r      # (its foot wider than the turret, a little down it: as the cowfish's)
+    W, _ = near.orbit_skin(C, V, np.ones(len(V), bool), 1.0, np.zeros(len(V), bool)); rho = np.hypot(W[:, 0], W[:, 1]) / r; low = behind & (W[:, 2] / r < -0.07) & (W[:, 2] / r > -0.25); far = behind & (V[:, 2] < -0.9 * r)
+    assert low.any() and (rho[low] > foot - 0.02).all() and np.abs(W[far] - V[far]).max() < 0.02 * r, (rho[low], np.abs(W[far] - V[far]).max() / r)

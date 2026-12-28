@@ -49,6 +49,7 @@ uniform float plane_n = 3.0; uniform float brush_w = 0.45;    // and the edge of
 vec4 coat_read(vec3 t) { return vec4(t.r, max(t.g * 2.0 - 1.0, 0.0), t.b * 2.0 - 1.0, min(t.g * 2.0, 1.0)); }      // its green holds two things: tools/girl_light/skin_calm.py
 float planes(float x, float b, float n, float k) { if (plane_k <= 0.0) return x; float v = x * n + b * brush_w; float i = floor(v); return mix(x, (i + smoothstep(0.5 - plane_e, 0.5 + plane_e, v - i)) / n, plane_k * k); }
 uniform float big_n = 0.90;     // how far that light sees only the big form: on skin a painter leaves out the dents, on her suit the folds are what he paints
+global uniform float moon_rim;       // by moonlight her edge of light is this much stronger, so she stands clear of a dark reef (0 by day; a mood's "under" "rim")
 uniform float edge_k = 0.0;
 uniform float dye_k = 0.0;       // cloth and hair: where light goes from fold to fold their own colour gets deeper, white stays white
 vec3 form_at(vec3 n, vec2 b, vec3 base) {
@@ -141,7 +142,7 @@ void fragment() {
 		vec3 own = ao_own(AO, base, 1.0); own = mix(own, max(own.r, max(own.g, own.b)) * mix(vec3(1.0, 0.86, 0.78), vec3(1.0), clamp(AO, 0.0, 1.0)), skin_v * step(0.001, skin_soft)); fr *= own; v_fr = fr; ALBEDO = base * fr; EMISSION = rim;      // the garden lets folds sink into the paint's own deep colour: right for a coral, but on her lids and beside her locks it was a red patch, like make-up
 	} else { EMISSION = base * skin_white(w_fill_at(z, up), skin_fill) * form_at(nb, v_coat.ba, base) + rim; AO = 0.0; v_open = smoothstep(0.35, 0.90, sa); }
 	EMISSION += bounce * sa + mix(base * glow_k * kind.g, blood_k * vec3(1.0, 0.27, 0.16) * kind.g + 0.25 * base * vec3(1.0, 0.5, 0.4) * kind.b, skin_v) * w_fill_at(z, 1.0);      // on skin: light that went in on either side comes back red where lip lies on lip (her paint is nearly black there), else her mouth is a hard black line
-	if (edge_k > 0.0) EMISSION += edge_k * pow(1.0 - v_nv, 3.5) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 1.6, vec3(1.0), 0.35) * w_fill_at(z, 1.0);
+	if (edge_k > 0.0) EMISSION += edge_k * (1.0 + moon_rim) * pow(1.0 - v_nv, 3.5) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 1.6, vec3(1.0), 0.35) * w_fill_at(z, 1.0);
 	if (coat_k > 0.0 && skin_v > 0.5) {      // the wet film: a soft mirror of the bright water above her, uneven as the skin is
 		vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz; float fz = 0.030 + (0.55 * v_coat.r) * pow(1.0 - nv, 4.0); float win = smoothstep(-0.25, 0.95, rw.y);
 		EMISSION += coat_k * film_k * (0.35 + 1.1 * v_coat.r) * fz * win * (1.0 + 2.2 * win * win) * sa * w_fill_at(z, 1.0) * vec3(1.05, 1.0, 0.96);
