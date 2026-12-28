@@ -13,6 +13,8 @@ const AIR := Vector2i(256, 128)
 const PLANE := 800.0          # m: the height the wind carries the picture at
 const PIECE := Vector2i(512, 8)
 const MOST := 96
+const OFF_K := Vector4.ZERO              # what the shaders read while no mood is asked for: the plain dome
+const OFF_UNIT := Vector4(1, 0, 128, 512)
 static var SIZE := Vector2i(int(OS.get_environment("AO_SKY_W")), int(OS.get_environment("AO_SKY_W")) / 4) if OS.get_environment("AO_SKY_W") != "" else Vector2i(2048, 512)
 static var _moods := {}
 
@@ -45,9 +47,9 @@ static func declare() -> void:
 	var rs := RenderingServer
 	rs.global_shader_parameter_add("sky_map_tex", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null)
 	rs.global_shader_parameter_add("sky_air_tex", rs.GLOBAL_VAR_TYPE_SAMPLER2D, RID())
-	rs.global_shader_parameter_add("sky_map_k", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	rs.global_shader_parameter_add("sky_map_k", rs.GLOBAL_VAR_TYPE_VEC4, OFF_K)
 	rs.global_shader_parameter_add("sky_map_drift", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
-	rs.global_shader_parameter_add("sky_map_unit", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 0, AIR.y, SIZE.y))
+	rs.global_shader_parameter_add("sky_map_unit", rs.GLOBAL_VAR_TYPE_VEC4, OFF_UNIT)
 
 static func moods() -> Dictionary:
 	if _moods.is_empty(): _moods = JSON.parse_string(FileAccess.get_file_as_string(MOODS))
@@ -155,7 +157,7 @@ func _push() -> void:
 	var rs := RenderingServer; var w := _wind() / PLANE; var a: Vector2 = w * (time_s - _born[_show.x]); var b: Vector2 = w * (time_s - _born[_show.y])
 	rs.global_shader_parameter_set("sky_map_k", Vector4(1.0 if has_clouds() else 0.0, _show.x, _show.y, smoothstep(0.0, 1.0, _k)))
 	rs.global_shader_parameter_set("sky_map_drift", Vector4(a.x, a.y, b.x, b.y)); rs.global_shader_parameter_set("sky_map_unit", Vector4(_unit, float(mood.get("true_air", 1.0)), AIR.y, SIZE.y))
-func off() -> void: RenderingServer.global_shader_parameter_set("sky_map_k", Vector4.ZERO); RenderingServer.global_shader_parameter_set("sky_map_unit", Vector4(1, 0, AIR.y, SIZE.y))
+func off() -> void: RenderingServer.global_shader_parameter_set("sky_map_k", OFF_K); RenderingServer.global_shader_parameter_set("sky_map_unit", OFF_UNIT)
 
 func _sun_turn() -> float: var s: Vector3 = _src[0][0] if _src[0][0].y > -.3 else (_src[2][0] if _src[2][0].y > _src[1][0].y else _src[1][0]); return atan2(s.z, s.x)
 func _clouds() -> PackedFloat32Array:
@@ -187,7 +189,7 @@ func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	f.append_array([al.get("amount", 0.0), al.get("cover", .5), al.get("cell_m", 420.0), al.get("seed", 1.0)])
 	f.append_array([d.get("cover", 0.0), d.get("thick", 4.0), d.get("lump_m", 2600.0), d.get("relief", .6)])
 	f.append_array([d.get("base_m", 900.0), _deck_nits / _unit, _sun_turn() + deg_to_rad(float(d.get("from_sun", 0.0))), float(d.get("spread", 0.0))])
-	f.append_array([w.x, w.y, time_s, float(c.get("seed", 1)) * .17]); f.append_array([_gain, a.get("no_green", .6), mood.get("rainbow", 0.0), 0]); var ti: Array = a.get("tint", [1, 1, 1]); var tl := float(a.get("light", 1.0)) if mode != 1 or not _weighing else 1.0; f.append_array([ti[0] * tl, ti[1] * tl, ti[2] * tl, 0])
+	f.append_array([w.x, w.y, time_s, float(c.get("seed", 1)) * .17]); f.append_array([_gain, a.get("no_green", .6), mood.get("rainbow", 0.0), 0]); var ti: Array = [1, 1, 1] if _weighing else a.get("tint", [1, 1, 1]); var tl := 1.0 if _weighing else float(a.get("light", 1.0)); f.append_array([ti[0] * tl, ti[1] * tl, ti[2] * tl, 0])
 	return i.to_byte_array() + f.to_byte_array()
 static func _at(p: PackedByteArray, at: Vector2i) -> PackedByteArray: var q := p.duplicate(); q.encode_s32(0, at.x); q.encode_s32(4, at.y); return q
 
