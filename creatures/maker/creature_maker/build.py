@@ -20,7 +20,7 @@ from .fins import build_fins, ray_json, RAYFIT
 from .checks import LOD0_TRIS, EYE_TRIS_MAX
 from . import rig as RIG
 from .eye_look import maps as eye_maps
-from . import ao_style, shape
+from . import ao_style, made, shape
 from .cage import teeth as TEETH
 
 
@@ -41,7 +41,7 @@ def beside(job, *a):
 
 def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, style=None, ao=None, eye_res=None):
     """eye_res: the size the eye's maps are made for (default: res)"""
-    T0 = time.time(); os.makedirs(out, exist_ok=True)
+    T0 = time.time(); os.makedirs(out, exist_ok=True); now = made.note(record_path)
     LK = ao_style.profile(ao)           # AO_STYLE candidate coat (ao_style.py: env AO_STYLE or ao); None = today's build, unchanged
     rec = adapt(record_path, ao_style.record_style(LK, style, shape.of(record_path)) if LK else style)   # a style's form knobs (nemo: eye) ride record.stylize
     if LK: ao_style.apply_record(rec, LK); rec['_look'] = LK
@@ -61,6 +61,7 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     t_bake = time.time() - t_b
     eyes = shells(B, B.V, ((LK or {}).get('eye') or {}).get('dome'))
     write(B, uvr, fins, eyes, rec, form, map_prov, out, dict(build_s=round(time.time() - T0, 1), bake_s=round(t_bake, 1), res=res))
+    made.write(out, now)
     eye_maps.bake(out, eye_res or res)       # stage 7b: the eye's maps (iris designer, pupil, the cornea's highlight and limbus), from what write() just wrote
     faces = B.mesh.faces; nq = sum(len(f) == 4 for f in faces); nt = sum(len(f) == 3 for f in faces)
     log(f'cage verts {len(B.V)} quads {nq} tris {nt}  -> body tris {2 * nq + nt}; fins {sum(2 * len(v["F"]) for v in fins.values())} tris; rays {RAYFIT.get('tris')} tris (forks {RAYFIT.get('forks')}, budget {RAYFIT.get('budget')}, tubes on {RAYFIT.get('tubes')}); '
