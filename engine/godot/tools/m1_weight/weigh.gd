@@ -7,7 +7,7 @@ func _go() -> void:
 	FftSea.declare_globals()
 	root.size = Vector2i(256, 144)
 	var cam := Camera3D.new(); root.add_child(cam); cam.position = Vector3(0, 0, 3)
-	var sun := DirectionalLight3D.new(); sun.shadow_enabled = true; sun.rotation_degrees = Vector3(-60, 20, 0); sun.light_angular_distance = 0.5; root.add_child(sun)
+	var sun := DirectionalLight3D.new(); sun.shadow_enabled = OS.get_environment("SHADOW") != "0"; sun.rotation_degrees = Vector3(-60, 20, 0); sun.light_angular_distance = 0.5; root.add_child(sun)
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 	var env := WorldEnvironment.new(); env.environment = Environment.new(); env.environment.background_mode = Environment.BG_COLOR; root.add_child(env)
 	for i in 6: await process_frame
