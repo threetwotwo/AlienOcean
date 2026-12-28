@@ -734,8 +734,15 @@ func step(env: Dictionary = {}) -> void:
 		if go != null: go.step(i, dt, v[i], minf(gap if fy > -INF else 1e9, xi.distance_to(wp) if wp.x != INF else 1e9), ei.cross(Si).y, homeward)      # (its clock runs on while it flees: fish that do things together would part for good at the first fright)
 		if own:
 			rises[i] = go.lift[i]
-			if fy > -INF: var dn: float = go.to_ground(i, gap); if not is_nan(dn): rises[i] = dn - ei.y * v[i]; Si.y = 0.0      # (it eats off the ground: its mouth goes there, whatever height it likes to swim at)
-			if go.at_food(i): Si *= Journey.AT_FOOD      # (it has found something: neither its fellows nor its home turn it from it)
+			go.down_v[i] = 0.0
+			if go.eating(i):      # it has seen something on the ground or on the rock face before it (what is nearer as it sets out) and goes there
+				var face := _wall_n[i]; var far := maxf((xi - wp).dot(face), 0.0) if wp.x != INF else INF; var deep := gap if fy > -INF else INF
+				if go.wall[i] == 0: go.wall[i] = 2 if far < deep and absf(face.y) < 0.6 else 1
+				if (far if go.wall[i] == 2 else deep) == INF or go.deeper[i] == INF: go.give_up(i)
+				elif go.wall[i] == 2:      # (it faces it: the rock pushes away only those who want nothing from it)
+					var to := Vector3(-face.x, 0.0, -face.z).normalized(); go.to_wall(i, far, ei.dot(to)); go.yaw[i] = 0.0; Si = to * (3.0 if ei.dot(to) < 0.97 else 1.0); dvv[i] = 0.0; rises[i] = 0.0
+				else:      # (its mouth goes there whatever height it likes to swim at, and near its food neither its fellows nor its home turn it from it)
+					rises[i] = go.to_ground(i, gap) - ei.y * v[i]; Si.y = 0.0; Si *= lerpf(1.0, Journey.AT_FOOD, go.settled)
 			if go.sit[i] == 1:
 				var over: float = gap - go.sit_h if fy > -INF else 0.0; seat = over < 0.04
 				rises[i] = clampf(-over / dt, -go.sink, 0.5)
@@ -851,6 +858,10 @@ func guard(seg: Callable) -> void:
 		# the put-back point must itself be reachable (concave corners): else the fish stays where it was
 		if not seg.call(a, put).is_empty(): put = a
 		x[i] = (put - origin) / bl
+		if go != null and s[i] <= 0.5:      # a calm fish turns away no faster than it ever turns, and one that eats is where it wants to be (28 Dec 2026: put straight about, a wrasse nosing down into a coral stood on its tail one frame later)
+			if go.eating(i): continue
+			var away := (e[i] - hn * minf(e[i].dot(hn), 0.0) * 2.0).normalized(); var ax := e[i].cross(away)
+			e[i] = e[i].rotated(ax.normalized() if ax.length() > 1e-3 else Vector3.UP, minf(e[i].angle_to(away), p.wmax * dt)).normalized(); continue
 		var ee := e[i] - hn * minf(e[i].dot(hn), 0.0) * 2.0      # turn away from the face it met
 		e[i] = ee.normalized()
 
@@ -881,8 +892,15 @@ func world_queries(env: Dictionary) -> void:
 	for i in N:
 		if (i + steps) % per != 0: continue
 		var wpos := origin + x[i] * bl
+		if go != null and (go.eating(i) or _wall_pt[i].x != INF) and env.get("segment_hit") != null:      # what lies before its mouth: a fish that swims stops short of it and backs off (28 Dec 2026: only its middle was kept out of the coral, its head went in)
+			var nose := (Vector3(e[i].x, 0.0, e[i].z).normalized() * cos(go.pitch[i]) + Vector3.UP * sin(go.pitch[i])); var mouth: float = Journey.MOUTH * L[i]; go.size[i] = L[i]; var most: float = mouth + absf(go.stand(i)) + (1.0 if go.eating(i) else 0.35)
+			var hit: Dictionary = env.segment_hit.call(wpos, wpos + nose * (most * bl)); go.before[i] = INF if hit.is_empty() else wpos.distance_to(hit.point) / bl - mouth - go.stand(i)
+		if go != null and go.eating(i) and go.looked[i] == 0 and go.wall[i] == 1 and env.get("segment_hit") != null:      # is there ground where it is heading? It would swim down along a falling slope and never come nearer (28 Dec 2026)
+			go.looked[i] = 1; var way := Vector3(e[i].x, 0.0, e[i].z).normalized()
+			if (env.segment_hit.call(wpos, wpos + (way + Vector3.DOWN) * (Journey.SEES * bl)) as Dictionary).is_empty(): go.give_up(i)
 		if fb != null:      # the floor under the fish itself (a lintel or a table plate above it is not its floor)
-			var f2: float = fb.call(wpos.x, wpos.y, wpos.z)
+			var at := wpos if go == null or not go.eating(i) else wpos + e[i] * (Journey.MOUTH * L[i] * cos(go.pitch[i]) * bl)      # (a fish that eats goes by what lies under its mouth)
+			var f2: float = fb.call(at.x, wpos.y, at.z)
 			_floor_y[i] = (f2 - origin.y) / bl if f2 > -INF else -INF
 		elif fh != null:
 			var f: float = fh.call(wpos.x, wpos.z)
