@@ -14,7 +14,7 @@ render_mode cull_disabled, depth_draw_opaque;
 //! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
 //! fit: tone_spread fin_flank fin_over mirror_neutral scale_mirror mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome eye_foil organ_glow
 //! fit: seat_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus pigment_full skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen pale_fill
-//! fit: fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
+//! fit: fan_wing ray_waves fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
 // (never repeated: a fin's foot lies at the lower edge of its map, and seen at a slant its pixels took in the map's other edge, the coloured tips of other fins: two blue slivers along the
 // foot of a moon wrasse's green back fin, 24 Dec)
@@ -359,6 +359,7 @@ uniform vec3 eye_window = vec3(0.45, 0.70, 0.24);      // DEFAULT, ESTIMATE from
 uniform vec4 eye_foil = vec4(0.0);
 uniform float eye_foil_in = 0.6;        // where the sheet begins: the pupil's edge (share of the iris)
 uniform vec4 eye_hole = vec4(1.0, 0.0, 0.0, 2.0);      // the pupil's own outline: how much longer than tall, how its long way rises toward the snout (radians), how much narrower its front end is, and 2 = an oval, higher = a bar with blunt ends; maker eye_look/outline.py. 1, 0, 0, 2 = a circle
+uniform float eye_lip = 0.0;            // where clear skin runs over the eye's edge it shows as a soft pale line, strongest behind and above (record paint.eye.look.lip; Gary's moray close-ups, 28 Dec)
 uniform vec2 eye_point = vec2(0.0);     // the pupil's small point toward the snout: how much further out it lies there (share), where (radians over the snout); maker eye_look/maps.py pointed
 const float FOIL_CUP = 0.42;            // DEFAULT: how far the sheet leans toward the pupil at the iris's edge (slope): the light overhead is met under the pupil, as on the photos
 const float FOIL_WAVE = 0.08;           // DEFAULT: the slope of its unevenness: at 0 one clean crescent, over 0.4 tinsel
@@ -373,6 +374,7 @@ const float EYE_BROW = 0.5;             // DEFAULT: how dark the iris lies in th
 const float EYE_FULL = 0.2;             // DEFAULT: the iris swells out with the eye, by this share of the dome's height. Measured on a living clownfish head-on (iNaturalist 149269077): from the pupil to the eye's own outline
                                         // 0.10 to 0.13 of the eye's width in the picture; here 0.11. (Flat under a dome of 0.52 it was 0.19 to 0.34 = goggles; swollen by 0.62 the pupil touched the outline = 0.04.)
 const float EYE_LOW = 0.6;              // DEFAULT: where the iris leaves a ring of soft clear skin round it, it sits this share of that ring lower: living ones' ring is wider over the iris (eight close photos, 27 Dec)
+const vec3 EYE_OWN = vec3(0.22, 0.022, 0.14);      // DEFAULT: how far each fish's iris is its own: turned (radians), borders bent (eye radii), lighter or darker (share)
 const float EYE_ROLL = 0.8;            // DEFAULT: ... and as the eye turns the whole iris goes along in that ring, by this share of its width: a ball that rolls, not a pupil that slides on a fixed disc (28 Dec: on a snapper's wide pupil that alone could not be seen)
 const vec2 EYE_GEL = vec2(0.85, 0.62);  // DEFAULT: that ring in the skin's own colour: this share of it in the brow's shade over the iris, and this under it
 const float EYE_CHAMBER = 0.06;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
@@ -439,9 +441,10 @@ float eye_edge_far() { return sqrt(max(eye_hole.x, 1.0 / eye_hole.x)); }
 
 // The iris of an eye that turns: its pupil (radius rp) goes along whole and round, the iris is narrow on the side it turns to and wide on the other, and its rim stays in the socket. ip: a point of the iris,
 // rim at 1; back comes the point of the iris as painted that is seen there. (Until 28 Dec the pupil's own outer part was held back too: turned far, it bent.)
-vec2 eye_turned(vec2 ip, vec2 g, float rp) {
-	rp = min(rp * 1.04, 0.9); float m = 0.9 * (1.0 - rp); g *= m / sqrt(m * m + dot(g, g)); vec2 d = ip - g; float r = length(d); if (r <= rp || dot(ip, ip) >= 1.0) return r <= rp ? d : ip;
-	vec2 way = d / r; float b = dot(g, way), far = sqrt(b * b + 1.0 - dot(g, g)) - b, u = (r - rp) / max(far - rp, 1e-3);      // (how far on the way from the pupil's edge to the rim)
+vec2 eye_turned(vec2 ip, vec2 g, float rp, float rim) {
+	if (dot(ip, ip) >= rim * rim) return ip / rim;
+	rp = min(rp * 1.02, 0.95); float m = 0.9 * max(mix(rim, 1.0, 0.15) - rp, 0.09); g *= m / sqrt(m * m + dot(g, g)); vec2 d = ip - g; float r = length(d); if (r <= rp) return d;      // (a wide pupil goes a little way in under the skin's edge, as a living one does)
+	vec2 way = d / r; float b = dot(g, way), far = sqrt(max(b * b + rim * rim - dot(g, g), 0.0)) - b, u = clamp((r - rp) / max(far - rp, 1e-3), 0.0, 1.0);      // (how far on the way from the pupil's edge to the rim)
 	return normalize(mix(way, g + way * far, u)) * mix(rp, 1.0, u);
 }
 
@@ -528,6 +531,8 @@ uniform float fan_on = 0.0;
 uniform vec3 fan_pv[4];        // the heads of the first and the last ray: pectoral, pelvic; the left fin's (z < 0 here), the right is its mirror
 uniform vec3 fan_axes[4];      // the row of heads (positive lifts the fin off the body) and the fin's own normal: pectoral, pelvic
 uniform vec3 fan_far[2];       // a whole stroke: lift, how far the first and the last ray turn apart (rad)
+uniform float fan_wing = 0.0;  // 1 = this species' side fins beat up and down as wings (28 Dec, fish/gait.gd: wrasses, surgeonfish, the moorish idol); they stood off and swung to and fro like oars on every fish
+const float WING_MOST = 1.05;   // DEFAULT (rad)
 uniform float fan_sweep = 0.0; // the pectoral swings down as it leaves the body and up as it comes back: so far (rad) where its tip hangs a whole stroke behind
 
 const float FAN_LONG = 4.5;    // DEFAULT (1/BL): a side fin's tip lies about 0.22 body lengths off its root
@@ -536,10 +541,22 @@ void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float la
 	int f = w.x + w.y > w.z + w.w ? 0 : 1; vec2 a = f == 0 ? w.xy : w.zw;
 	if (a.x + a.y < 0.002) return;
 	vec3 m = vec3(1.0, 1.0, V.z * fan_pv[2 * f].z < 0.0 ? -1.0 : 1.0);
+	float high = floor(d.z / 16.0); d.z -= 16.0 * high; high = high > 0.5 ? 0.01 * high - 1.28 : 0.0;      // (.. and how high the two stand as wings, rad)
 	float up = f == 0 ? (V.z > 0.0 ? d.x : d.y) : d.z, wide = d.w * m.z, by = floor(up / 16.0);      // (head_motion.gd bent: the lift, and how far the tip hangs behind)
 	up = (up - 16.0 * by) * fan_far[f].x * m.z; by = by > 0.5 ? (0.01 * by - 1.28) * m.z : 0.0; float down = by * fan_sweep * sign(fan_far[f].y); by *= FAN_LONG * fan_far[f].x;
 	V += (a.x + a.y) * larger * (V - (a.x * fan_pv[2 * f] + a.y * fan_pv[2 * f + 1]) / (a.x + a.y) * m);      // (this fish's own fins: longer or shorter from the bone out)
 	vec3 u = fan_axes[2 * f] * m, o = fan_axes[2 * f + 1] * m, v = V, n = N, t = T; float r = 1.0 - a.x - a.y; V *= r; N *= r; T *= r;      // (r below 0 is right: head_pose)
+	if (f == 0 && fan_wing > 0.5) {
+		// a wing: the fin comes off the body, turns about its own length until its first ray leads and its face lies level, and beats about the fish's long axis, the tip behind the root, the
+		// leading edge down on the way down and up on the way up (bird wrasse, Walker and Westneat 1997: both fins together, 125 to 173 degrees in all, about 20 degrees off the vertical)
+		float to_side = v.z > 0.0 ? 1.0 : -1.0, off = abs(up), g = smoothstep(0.1, 0.8, off), out_ = max(off, 1.45 * g), beat = (by == 0.0 ? 0.0 : by / (FAN_LONG * fan_far[f].x)) * m.z;
+		// (one turn for each point, as much of it as the point is fin: near the root it bends round. Mixed from where it lay and where it went, a fin turned so far was torn at its foot)
+		float W = a.x + a.y, h = a.y / W; vec3 p = mix(fan_pv[0], fan_pv[1], h) * m; W = min(W, 1.0); const vec3 X = vec3(1.0, 0.0, 0.0), Y = vec3(0.0, 1.0, 0.0), Z = vec3(0.0, 0.0, 1.0);
+		float rise = high + 0.55 * beat * FAN_LONG * length(v - p); rise = WING_MOST * tanh(rise / WING_MOST);      // (the flank is in the way: it never comes nearer to it than this)
+		float a_x = -to_side * W * rise, a_y = -to_side * W * ((out_ - off) * 0.9 + 0.22 * g), a_z = -g * W * (1.15 + 0.5 * beat), a_o = W * wide * mix(fan_far[0].y, fan_far[0].z, h), a_u = W * out_ * m.z;
+		V = p + turn3(turn3(turn3(turn3(turn3(v - p, o, a_o), u, a_u), Z, a_z), Y, a_y), X, a_x); N = turn3(turn3(turn3(turn3(n, u, a_u), Z, a_z), Y, a_y), X, a_x); T = turn3(turn3(turn3(turn3(t, u, a_u), Z, a_z), Y, a_y), X, a_x);
+		N = normalize(N); T = normalize(T); return;
+	}
 	for (int k = 0; k < 2; k++) {
 		vec3 p = fan_pv[2 * f + k] * m; float e = wide * (k == 0 ? fan_far[f].y : fan_far[f].z) + down, q = k == 0 ? a.x : a.y;
 		float w_up = up + by * length(v - p);
@@ -551,6 +568,16 @@ void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float la
 // The back fins, the belly's and the tail rise and fold (23 Dec, Gary: "Fins need their bases too"; maker cage/fin_fold.py): CUSTOM3 = each point's own ray's hinge (x, y), its turn
 // when the fin lies down (rad), and its drive: 0 spiny back fin .. 1 soft back fin, 2 belly, 3 tail. How far, head_motion.gd says (a fifth set of rows: 0 as it stands, 1 folded, below 0 raised).
 uniform float fold_on = 0.0;
+
+// A triggerfish swims with the soft rays of its back fin and of the fin under its belly (28 Dec, Gary: "each should carry its own motion fingerprint"; Korsmeyer 2002: both at one rate, the tail only
+// helps in a hurry): each ray leans to one side and the other about its own hinge, a little after the ray ahead of it, so a wave runs back along the fin and drives the fish on. d.z = how far a
+// ray leans, d.w = where the wave stands (rad; head_motion.gd put_spine). A squirrelfish that hangs still shivers with the same rays.
+uniform float ray_waves = 0.0;           // waves in a body length of fin; 0 = none
+void ray_wave(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d) {
+	vec2 r = V.xy - w.xy; float len = length(r), k = 6.2831853 * ray_waves, g = smoothstep(0.25, 0.7, w.w) * (0.55 + 0.45 * smoothstep(0.0, 0.12, len));
+	float at = d.w - k * (0.5 - w.x) - 5.0 * len, th = d.z * g * sin(at), c = cos(th), s = sin(th), slope = len * d.z * g * cos(at) * k, up = r.y < 0.0 ? -1.0 : 1.0;      // (a soft ray's tip comes after its root)
+	V = vec3(w.xy + r * c, V.z * c + len * s); N = normalize(vec3(N.x - N.z * slope, N.y * c - up * s * N.z, N.z * c)); T = normalize(T + vec3(0.0, 0.0, T.x * slope));
+}
 
 void fold_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d) {
 	turn2(V, N, T, w.xy, w.z * (w.w < 1.5 ? mix(d.x, d.y, clamp(w.w, 0.0, 1.0)) : w.w < 2.5 ? d.z : d.w));
@@ -634,7 +661,8 @@ void vertex() {
 		float k = max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
 	}
 	if (head_on > 0.5) {
-		if (eye_gaze > 0.0) { vec4 gz = gaze_of(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0)); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
+		if (eye_gaze > 0.0) { vec4 gz = gaze_of(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0)); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw);
+			if (who_on > 0.5) { float me = texelFetch(who_tex, ivec2(int(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).y + 0.5), 1), 0).w; if (me != 0.0) cl_gaze.zw = vec2(fract(me * 5.13 + (VERTEX.z > 0.0 ? 0.0 : 0.37)), fract(me * 2.71) + 0.001); } }      // (this eye's own number, this fish's own number)
 		if (cheek_at.z > 0.0) { float pull = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).z; if (abs(pull) > 0.01) { vec3 kv = VERTEX, kn = normalize(NORMAL); cheek_pose(kv, kn, pull); VERTEX = kv; NORMAL = kn; } }
 		if (seat_eye.w > 0.0) {
 			float seat = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).w;
@@ -656,7 +684,9 @@ void vertex() {
 			vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0); vec4 own = CUSTOM3;
 			if (tail_flex.w > 0.0 && CUSTOM3.w > 2.5) { float a = lateral(0.97, INSTANCE_CUSTOM.r, INSTANCE_CUSTOM.g).x, b = lateral(0.97, INSTANCE_CUSTOM.r + 1.5707963, INSTANCE_CUSTOM.g).x; fd.w += TAIL_BREATH * min(INSTANCE_CUSTOM.a * swim_on, 1.0) * (a * a / max(a * a + b * b, 1e-9) - 0.5); float bow = mix(TAIL_BOW.x, TAIL_BOW.y, clamp(length(fv.xy - CUSTOM3.xy) / tail_flex.x, 0.0, 1.0));
 				own.z = bow * (CUSTOM3.z * fd.w + (head_on > 0.5 ? tail_flex.w * texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0).y : 0.0)); fd.w = 1.0; }      // (.. and the whole fan leans a little, each fish its own way: head_motion.gd fan_lean)
-			fold_pose(fv, fn, ft, own, fd); VERTEX = fv; NORMAL = fn; TANGENT = ft;
+			fold_pose(fv, fn, ft, own, fd);
+			if (ray_waves > 0.0 && CUSTOM3.w > 0.25 && CUSTOM3.w < 2.5) { vec4 rd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0); if (rd.z > 0.002) ray_wave(fv, fn, ft, CUSTOM3, rd); }
+			VERTEX = fv; NORMAL = fn; TANGENT = ft;
 		}
 		if (who_on > 0.5) { vec3 wv = VERTEX; who_build(wv, rest, build, smoothstep(0.9, 1.0, COLOR.b)); VERTEX = wv; }
 	}
@@ -803,6 +833,7 @@ void fragment() {
 	cl_spec_here = mix(cl_spec_own, flesh_spec, foot);
 	// (the skin round an eye is soft and matt)
 	float soft_skin = seat_eye.w > 0.0 ? smoothstep(SOFT_REACH + 0.05, SOFT_REACH - 0.25, distance(vec3(cl_pn.w, cl_wn.w, abs(cl_side.w)), seat_eye.xyz) / seat_eye.w) : 0.0; cl_spec_here *= 1.0 - SOFT_MATT * soft_skin;
+	vec3 iris_own = vec3(1.0);
 	vec2 uv = UV; if (own && who_uv.x != 0.0 && cl_small < 1.0) uv += (1.0 - cl_small) * who_uv * who_bend * who_wave(rest * WHO_RUN + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
 	// a fin's map has no one run along the fish and up it: which way it runs under this pixel, the surface says (its steps from pixel to pixel, on the fish at rest and on the map)
 	vec3 lx = vec3(0.0), ly = vec3(0.0); vec2 ux = vec2(0.0), uy = vec2(0.0); mat2 lay = mat2(0.0);
@@ -841,10 +872,16 @@ void fragment() {
 		vec2 ip = at_iris + ed.xy * down;
 		// (does the ray leave through the ball's other side before it comes down to the iris? Then the water stands behind the clear layer there)
 		if (eye_socket.a < 1.0) { eye_clear = smoothstep(1.12, 0.88, -2.0 / eye_dome.y * dot(dome_n, ed) / down); eye_past = smoothstep(eye_socket.a * 0.92, eye_socket.a * 1.01, length(ip)); }
-		float hole_out = min(eye_foil_in * eye_edge_far(), 0.85);
-		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip *= mix(1.0, 1.0 / eye_socket.a, mix(1.0, smoothstep(hole_out * 0.97, mix(hole_out, eye_socket.a, 0.8), eye_r), eye_ring_on));      // (only the iris is narrower: its pupil keeps the size read off the living fish)
-		ip = eye_turned(ip, cl_gaze.xy / eye_dome.z, hole_out);
-		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
+		float hole_out = min(eye_foil_in * eye_edge_far(), 0.92);
+		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip *= mix(1.0 / eye_socket.a, 1.0, eye_ring_on);      // (only the iris is narrower: its pupil keeps the size read off the living fish)
+		ip = eye_turned(ip, cl_gaze.xy / eye_dome.z, hole_out, mix(1.0, eye_socket.a, eye_ring_on));      // (the iris is narrower, its pupil is not: both in one step. Squeezed first and turned after, a pupil that looked ahead was bent at its front end, 28 Dec)
+		vec2 ix = ip;
+		if (cl_gaze.w > 0.0) {      // no two irises of a species are alike, nor a fish's own two: the marks lie a little further round and their borders run another way; the pupil stays (28 Dec, Gary: "As long as they don't look copy pasted")
+			float r = length(ip), k = smoothstep(0.02, 0.22, r - eye_foil_in * eye_edge(atan(ip.y, ip.x))) * smoothstep(1.0, 0.9, r), a = EYE_OWN.x * (2.0 * cl_gaze.z - 1.0) * k; vec2 z = 6.2832 * vec2(cl_gaze.z, cl_gaze.w);
+			ix = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * ip + EYE_OWN.y * k * vec2(sin(5.0 * ip.y + z.x) + 0.6 * sin(11.0 * ip.x + z.y), sin(6.0 * ip.x + z.y) + 0.6 * sin(10.0 * ip.y + z.x));
+			iris_own = mix(vec3(1.0), vec3(1.0 + EYE_OWN.z * (2.0 * cl_gaze.w - 1.0)) * mix(vec3(0.95, 1.0, 1.05), vec3(1.05, 1.0, 0.92), fract(3.0 * cl_gaze.w)), k);
+		}
+		uv = vec2(0.5 + ix.x * eye_dome.z, 0.5 - ix.y * eye_dome.z);
 		if (eye_foil.a > 0.0) {
 			float r = length(ip), at = atan(ip.y, ip.x), aw = fwidth(r); vec2 q = ip + 0.10 * vec2(sin(6.0 * ip.y + 0.8), sin(5.0 * ip.x + 2.3));
 			float ang = at + 0.25 * sin(5.0 * r + 2.0 * ip.x), run = sin(7.0 * ang + 3.0 * r + 1.1) + 0.5 * sin(16.0 * ang - 5.0 * r + 0.4) + 0.2 * sin(37.0 * ang + 4.0 * r + 2.6), lap = sin(14.0 * r + 2.0 * sin(3.0 * ang)) + 0.5 * sin(23.0 * q.x - 19.0 * q.y);
@@ -862,6 +899,7 @@ void fragment() {
 		vec2 sz = vec2(textureSize(albedo_tex, 0)), gx = dFdx(uv) * sz, gy = dFdy(uv) * sz; float across = length(vec2(gx.x, gy.x)), up_ = length(vec2(gx.y, gy.y)), most = max(across, up_);
 		col *= textureLod(albedo_tex, uv, max(log2(max(max(min(across, up_), most / mix(fin_grain, 1.0, cl_small)), 1e-4)), 0.0) + soft_by);
 	} else if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, soft_by);
+	col.rgb *= iris_own;
 	if (own) {
 		// its marks stronger or weaker: a pixel is as much of a mark as its colour lies on the way from the ground's to the mark's (what lies off that way, a pale belly, is neither)
 		if (own_ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, own_way) / own_ww, 0.0, 1.2); vec3 offw = d - k * own_way; float is_it = exp(-5.0 * dot(offw, offw) / own_ww - WHO_PALE * who_pale(offw) / own_ww);
@@ -911,6 +949,8 @@ void fragment() {
 			ALBEDO = mix(ALBEDO, gel, eye_past) * (1.0 - 0.8 * eye_clear); }
 		ALBEDO *= 1.0 - EYE_BROW * smoothstep(-0.15, 0.85, ep.y + 0.15 * ep.x * ep.x);
 		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * mix(1.0, 0.5 * eye_fold(ep.y, 0.35), eye_ring_on) * smoothstep(eye_socket.a < 1.0 ? 0.90 : 0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
+		if (eye_lip > 0.0) { float l = length(ep), way = dot(ep / max(l, 1e-3), vec2(-0.75, 0.66)); vec3 pale = mix(vec3(dot(eye_socket.rgb, vec3(0.2126, 0.7152, 0.0722))), eye_socket.rgb, 0.85) * 1.35 + vec3(0.03, 0.05, 0.065);
+			ALBEDO = mix(ALBEDO, pale, eye_lip * (0.15 + 0.85 * smoothstep(-0.7, 0.9, way)) * smoothstep(0.84, 0.95, l) * (1.0 - smoothstep(0.96, 1.0, l)) * (1.0 - eye_mirror)); }
 		float ring_skin = eye_socket.a < 1.0 ? eye_ring_on * smoothstep(0.80, 0.97, eye_r / eye_socket.a) : 0.0;      // (the ring is skin that lies under the clear layer: it takes the light as the skin beside it does. Lit by the dome's own lean its lower half looked down into the green water: a teal crescent under a snapper's eye, 28 Dec)
 		NORMAL = normalize(en + 0.5 * (1.0 - ring_skin) * (dome_n.x * et + mix(dome_n.y, max(dome_n.y, 0.0), eye_ring_on) * eb));      // (and the iris never leans down: the clear dome bends the light from above on to its lower half. Lit by the green water from below, a batfish's amber iris was green up to its middle, 28 Dec)
 	}
