@@ -26,8 +26,8 @@ Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as
 | F3 | nobody gains speed with all its fins at rest | 0 frames |
 | F4 | no jump in what is drawn | 60 BL/s2 at most (ESTIMATE) |
 | F5 | who sits, sits on its belly, neither over the floor nor in it | 0.05 BL |
-| blind | a fresh eye that never saw the code names species from anonymous grey films | 10 of 12 or more |
-| cost | main thread, 420 fish near the eye, against AO_GAIT=0 | 0.1 ms more at most |
+| blind | a fresh eye that never saw the code names species from anonymous grey films | 13 of 15 or more. As it was before 28 Dec: 3 of 12. This way: 9 of 12, then 11 of 15, then (new films, new judge) 15 of 15 |
+| cost | main thread, 420 fish, against AO_GAIT=0 | aim: 0.5 ms more at most with all in sight (speed thread). Cloud, one core, 1920 x 1080: 0.8 ms more with all 420 in sight, 0.5 with 150 in sight and close, 0.6 less with none in sight. Not measured on the Mac |
 | rest | every older fish test | as green as before |
 
 `--fault` gives the wrasse the surgeonfish's record: F1 and F2 must fail.

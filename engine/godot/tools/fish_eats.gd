@@ -35,6 +35,11 @@ func _film(k: int, q: PackedStringArray) -> void:
 			if act >= 0: break
 	print("EATS %s: %s goes to eat at %.0f s" % [w, "nobody" if act < 0 else "fish %d" % hero, Time.get_ticks_msec() / 1000.0])
 	var x: Transform3D = s._xf[hero]; var fwd := x.basis.x.normalized(); fwd.y = 0.0; fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var v: Vector3 = c[1]; var off := (fwd * v.x + Vector3.UP * v.y + side * v.z).normalized() * far
+	var free := func(o: Vector3) -> bool:      # (nothing stands between it and the lens, now or where it goes down to)
+		for y in [0.0, -0.5, -1.2]: if s.segment_hit(x.origin + o * 0.15, x.origin + o + Vector3(0, y * bl, 0)): return false
+		return true
+	var other := (fwd * v.x + Vector3.UP * v.y - side * v.z).normalized() * far
+	if not free.call(off) and free.call(other): off = other
 	var aim := x.origin; var name_ := "%d_%s_%s" % [k, s.species_id, q[1]]; var dir := _env("FRAMES").path_join(name_); DirAccess.make_dir_recursive_absolute(dir); RenderingServer.render_loop_enabled = true
 	var mark: MeshInstance3D = null
 	if _env("MARK") == "1": mark = MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius = 0.01 * bl; ball.height = 0.02 * bl; var red := StandardMaterial3D.new(); red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; red.albedo_color = Color.RED; red.no_depth_test = true; mark.mesh = ball; mark.material_override = red; s.add_child(mark); mark.top_level = true

@@ -16,7 +16,7 @@ func _initialize() -> void:
 	for q in a.slice(2): o[q.get_slice("=", 0)] = q.get_slice("=", 1) if "=" in q else "1"
 	var code := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); code = code.substr(0, code.find("\nvoid fragment()")).replace("render_mode ", "render_mode unshaded, ")
 	var coat := "vec3(0.62)" if o.has("grey") else "texture(albedo_tex, UV).rgb"
-	plain = Shader.new(); plain.code = code + "\nvoid fragment() { vec3 n = normalize(NORMAL), l = normalize((VIEW_MATRIX * vec4(-0.25, 0.85, 0.45, 0.0)).xyz); float d = dot(n, l); d = fan_on > 0.5 ? 0.25 + 0.6 * abs(d) : max(d, 0.0); ALBEDO = %s * (0.34 + 0.80 * d); }\n" % coat
+	plain = Shader.new(); plain.code = code + "\nvoid fragment() { if (alpha_mode > 0 && texture(albedo_tex, UV).a < max(alpha_cut, 0.25)) discard; vec3 n = normalize(NORMAL), l = normalize((VIEW_MATRIX * vec4(-0.25, 0.85, 0.45, 0.0)).xyz); float d = dot(n, l); d = fan_on > 0.5 ? 0.25 + 0.6 * abs(d) : max(d, 0.0); ALBEDO = %s * (0.34 + 0.80 * d); }\n" % coat
 	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.20, 0.42, 0.56)
 	cam = Camera3D.new(); cam.environment = env; cam.fov = 24.0; cam.near = 0.01; cam.far = 60.0; root.add_child.call_deferred(cam)
 
