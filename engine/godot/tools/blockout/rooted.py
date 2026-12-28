@@ -32,8 +32,9 @@ def corals(s):
         if "/kf_" in e["file"] and e["at"] and not any(w in e["file"] for w in ON_SAND): yield e
 
 def tops(s, sand, up=.05):      # where rock stands over the sand clearly enough to be seen as rock (its lowest centimetres wear dust), from above
-    o = []; r = np.random.default_rng(0)
-    for q in s["stones"]:
+    o = []
+    for n, q in enumerate(s["stones"]):
+        r = np.random.default_rng(n)      # (each stone its own dice: with one for all, sand on one rock moved the count at corals thirty metres off, 28 Dec)
         m = np.array(q["at"]).reshape(3, 4); V, F = g.read_glb(os.path.join(g.PIECES, q["piece"] + ".glb"))[:2]; T = (V.astype(float) @ m[:, :3].T + m[:, 3])[np.array(F).reshape(-1, 3)]; c = T.mean(1); T = T[c[:, 2] < sand(c) + 1.2]
         if not len(T): continue
         a = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2; i = r.choice(len(T), int(a.sum() / .03 ** 2) + 1, p=a / a.sum()); w = r.random((len(i), 2)); k = w.sum(1) > 1; w[k] = 1 - w[k]; P = T[i, 0] + w[:, :1] * (T[i, 1] - T[i, 0]) + w[:, 1:] * (T[i, 2] - T[i, 0]); o.append(P[P[:, 2] > sand(P) + up])

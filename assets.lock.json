@@ -906,16 +906,16 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_fine_color.png",
-   "md5": "5fea2eab0225f4395901a3f1ffca27ab",
-   "bytes": 8644136,
-   "store": "project files assets/girl/light_r15.tar",
+   "md5": "af4e6cc08429c7f53a20f8215756a503",
+   "bytes": 7277537,
+   "store": "project files assets/girl/light_r17.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_fine_relief.png",
-   "md5": "f0134b3fcd4999be4fb8c2bebb749146",
-   "bytes": 12861937,
-   "store": "project files assets/girl/light_r15.tar",
+   "md5": "d78f05e958300a6a34ee045ca4c9b34a",
+   "bytes": 10852639,
+   "store": "project files assets/girl/light_r17.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
@@ -6713,55 +6713,6 @@
    "bytes": 45372,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/loose_dec28_01.tar",
    "built_by": "tools/reef/kit/hero_fan.py + hero_export.py (hero corals, 22 Dec 2026)"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_near.glb",
-   "md5": "951fb22c6e19e0825c2c99a1cd51b185",
-   "bytes": 4655744,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish.glb",
-   "md5": "3428f95d59d252266a8136658c67716b",
-   "bytes": 1837700,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_LOD1.glb",
-   "md5": "5a670352f1f8846d6357350d7678ec05",
-   "bytes": 392492,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_LOD2.glb",
-   "md5": "e307ef27340dd6e3d6c5e40e4f49dff5",
-   "bytes": 301588,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_base.png",
-   "md5": "757189a83697a109afed9b2abaa46c43",
-   "bytes": 4780,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_normal.png",
-   "md5": "244841c76e292e2e7f6cbaf44f95845e",
-   "bytes": 4067,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_orm.png",
-   "md5": "c4c179dc2b05d6ddd30c035e8e535e8f",
-   "bytes": 1924,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_2_v113.glb",
@@ -30908,10 +30859,17 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_bank.glb",
-   "md5": "d190fa3c84a072c48803d369c09a3492",
-   "bytes": 2310360,
-   "store": "project files assets/world/calm_garden_r14/",
-   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals"
+   "md5": "95d6b06dc3917564ec0d31c76de82759",
+   "bytes": 3669620,
+   "store": "project files assets/world/calm_garden_r17/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals (0.9.0, lee)"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/ground_bank.sand",
+   "md5": "3c579d456229fab08e908d6b8c5668b0",
+   "bytes": 485100,
+   "store": "project files assets/world/calm_garden_r17/",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals (0.9.0, lee)"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden10_m1_x0_y0.glb",
@@ -34471,9 +34429,9 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "22e0e293c0af059e0d0d9e2258ddb94a",
-   "bytes": 10690384,
-   "store": "project files assets/girl/light_r15.tar",
+   "md5": "a693e73db31a52eb5cfbdf1a37045138",
+   "bytes": 11577820,
+   "store": "project files assets/girl/light_r17.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
@@ -45835,6 +45793,55 @@
    "md5": "2ca1b5adf212379dadc1092ffe75cab3",
    "bytes": 20058,
    "store": "project files assets/creatures/sargocentron_spiniferum_nemo/r3_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_near.glb",
+   "md5": "967e7a435f2feb33126947216e6a3eff",
+   "bytes": 10081880,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish.glb",
+   "md5": "9f4a78dcc8518d0af8bf23a626a0b323",
+   "bytes": 2339768,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_LOD1.glb",
+   "md5": "9b781f564639ce54a1059113fba81d3b",
+   "bytes": 457724,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_LOD2.glb",
+   "md5": "f0c2bf6a5fba387aab0d77bb7bd42b90",
+   "bytes": 364740,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_base.png",
+   "md5": "19181dee75dcd549bb53919bbb96edf7",
+   "bytes": 7525,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_normal.png",
+   "md5": "d54dd1d922c1d9e6dda43a825967ff2c",
+   "bytes": 2982,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r2_dec28/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_orm.png",
+   "md5": "e12d813f0c9e02c6b3c2af9b66ee7d80",
+   "bytes": 2003,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r2_dec28/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
