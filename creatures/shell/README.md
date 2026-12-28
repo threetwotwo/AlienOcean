@@ -52,6 +52,15 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 - `look_first.py` gives the face's pull over the legs' (aim over 1.9) and the picture as it reads at a glance.
 - A leg pulled nearly straight in one of the acts turns its claw with a jerk (W3 in tests/run_shells.sh): raise its knee until rest length over the two long pieces is under .80 for the middle pairs, .83 for the front.
 
+## A clear shrimp with a face (0.8, the red cleaner shrimp part by part)
+- `face` = how much the body inside narrows at its front end (.42 when the word is missing); .16 closes the face under the eyes, as on a cleaner. `carapace.widest` = how far down its side the chest is widest (.52 when missing); .42 = higher up, so the breast narrows downward like a wedge. `carapace.fold` = the ledge of the shell's hem over the gills.
+- `antenna.foot_r` = the big round foot of the long feelers. They root right UNDER the eyes; a foot of its own width fills the hole an open face leaves.
+- `mouth`: each limb is a line with a KNEE (two points close together at its top), rooted under the chin, up and forward, then folded back down and inward; the pairs lie nested, one behind the other. Straight ones side by side read as a row of fingers. `hair` = [from, to] along the limb where it wears hairs (only the shin). The outer pair stays inside x 1.04, y .16, or the claws cut it while it grazes (W7).
+- `fan.tilt` opens the tail blades toward the side, `swim.hair` and `tuft` = hairs on the swimmerets and the last segment.
+- `skin` = how thick the clear skin over the organs is, `flesh_k` = how much flesh stands between them (.60 when missing; .35 = glassy). Organs in ONE hue and different depths; two hues read as paint.
+- The picture's alpha is stored on the same curve as its colours: .014 is seen as .12, .09 as .33. For a clear belly `veil` and `haze` must be a tenth of what looks right on paper.
+- Judge pictures are taken near (`NEAR=.74`, face `.50`) and without a flash of caustics on the slab.
+
 ## A new species, in this order
 1. One sharp photograph from the side (a crab: from the front, and one from above). Read the outline in its pixels into a record.
 2. `--shape`, then `clay.py --over`: lay the grey body over the photograph and move the record until the outlines meet. No coat before that.
