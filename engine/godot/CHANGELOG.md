@@ -1,5 +1,17 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, water and light thread): bright light keeps its steps and its colour
+- Gary, 28 Dec: "In some scenes/conditions the light is blown out". What you will see: sunlit sand in the Canyons and at the Coral Trees shows its ripples and its cream again, rock in the sun its form, her suit its yellow. Shade and middle tones are as they were.
+- Measured: up to 23 % of the picture burnt to white on the way into the Canyons, 12 % in the crack at noon (7 % at 14:36), under .5 % in the garden. On his own picture the parked small ship's lamps had done it (mended in PR 849).
+- Root: the look's film (`look/agx_post.glsl` look_film) had a shoulder half a stop wide. With the stops and contrast the deep places ask of it (2.3 and 1.6) all that is brighter than middle grey ended at one white.
+- Now every stop from half white up to FILM_TOP (4.8 stops over middle grey) takes an equal step, worked out from each place's own stops and contrast (`adapters/godot/agx_effect.gd` film_softness), partly by the brightest layer alone, so cream stays cream. One place for all lights that wear the film; `AO_FILM_ROOM=0` = before.
+- Second root: the eye stayed set for the deep floor when she came up onto shallow, brighter sand (the Canyons' bowl, 9 m down, burnt 27 %). A level's light may now say how deep the sand lies its stops were set for (`"ev_sand"`, metres; Canyons 20, Coral Trees 21); over shallower ground the eye closes by what the sun gained (`world_root.gd` rise_stops). Left out = as before (lagoon, garden). Check LF10 in `tests/test_lagoon_finish.gd`.
+- `tests/test_film_room.gd` (new, 5 s, in the nightly run) puts the film itself to every light in `world_dress/light`, rooms included; the old shoulder fails it. `tools/blockout/level_stills.gd`: a look may name its "hour", and "as": "png".
+## 0.6.0-dev (28 Dec 2026, speed thread): what Atlas sees has no light shafts, so his eye may stay open
+- What you will see: his small picture has no sun rays in it. Hers is unchanged, and never dearer while his eye is open (it was: her haze took 1.75 times the work for as long as he looked).
+- For his own display in the cockpit (Gary, 28 Dec: "Also one more display for Atlas camera feed"). `OwnShafts` and its second programs are gone; `god_sum_view` gives a small picture from another eye no shafts. Test: test_sea_programs.gd SP3.
+- `tests/test_place_speed.gd` PS10 asks only cells whose corals are in view: the moss on the way out is hidden from the garden's start.
+
 ## 0.6.0-dev (28 Dec 2026, fish movement thread): every fish moves in its own way
 - What you will see and why: the project's CHANGELOG.md. Pass numbers, sources, what is an estimate: `fish/GAIT.md`.
 - `core/m31_school/gaits.json`: one record a species. `core/m31_school/journey.gd`: what it does second by second (acts with their own length, speed, turn, pitch, lean), in the school's step, engine free. `fish/gait.gd`: which fins carry it; the work comes from the push that drag and the gain of speed ask for, shared between tail, side fins (oars or wings) and the wave along back and belly fins.
