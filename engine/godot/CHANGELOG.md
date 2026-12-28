@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, big corals thread): sunlight through thin coral, red sea fans with stem and twig, ready to place, not in the game yet
+- What you will see once they are placed: with the sun behind it, a table coral's thin plates light up warm while its trunk stays solid; the 20 red sea fans show deep red limbs in a lighter mesh, where they were one flat pink.
+- Cause, light: the corals' glow from behind was tied to the distance from the foot, so only the farthest tips had it. Now a coral's file says how thin it is at each point (alpha of its paint, 1 = thick, as in every file until today), measured by rays with the new `tools/reef/kit/thin_paint.py` 0.1.0, and `coral_through` in look/coral_life.gdshaderinc lets the sun through there (life_through .70). Corals whose files say nothing look the same.
+- Cause, fans: their paint lay above what the coral skin can show in the sun (.64), limb and twig alike. `thin_paint.py --deep` paints limbs deep and twigs below the cap, from the same measure. Shape and corners are unchanged.
+- Checked: two blind judges, order swapped: 46.5 against 41 and 46 against 40 of 60; one more pass on their notes after that, not judged again. test_shader_slots PASS. Cost: a few multiplications a pixel, no new value from corner to pixel. Not yet: the garden test and the Mac.
+- Tried and left out: a new pink table coral, five forms, none clearly better than today's for blind judges.
+
 ## 0.6.0-dev (28 Dec 2026, big corals thread): new leaf corals, ready to place, not in the game yet
 - What you will see once they are placed: the pink and violet leaf corals (114 places in the calm garden) are crowns of overlapping leaves with thick, round, wavy rims and fine growth ridges, instead of one pleated sheet with torn edges.
 - Cause: the old plates were a disc on a post whose ribs ran over the rim as points, and the rim was thinner than the middle. `tools/reef/kit/hero_leaf.py` 0.3.0 grows them as the living one is built: scoops of even thickness with a round lip, one after the other. Shapes w1, w2, w3; files kf_plate_w1..3_pink / _violet v287 (64,000 triangles, only within 3.5 m; then 22,000 / 5,000 / 1,200 / 300). They take the place of kf_plate_a1..3 pink / violet.
