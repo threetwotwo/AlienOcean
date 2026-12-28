@@ -1,6 +1,6 @@
 # Alien Ocean: Design
 
-Version 1.2, 22 Dec 2026. This is the one design doc: lean on purpose. Detail lives in the linked docs, which open in the
+Version 1.3, 28 Dec 2026. This is the one design doc: lean on purpose. Detail lives in the linked docs, which open in the
 phone hub (https://claude.ai/artifact/EvoG2t9NgZib39bWsr47d5, built by project files tools/publish/docs_hub.py).
 **Decided** lines carry Gary's date; **proposed** lines are open (section 9). It replaces the Unreal-era design.md 0.9,
 a watch-only sim with no player and no goals (archived in Firebase, knowledge/design.md).
@@ -47,6 +47,8 @@ a watch-only sim with no player and no goals (archived in Firebase, knowledge/de
 - **Moment (30-90 s):** notice, approach (patience is the skill), observe in first person, sample, Bio-Log entry.
 - **Expedition (20-40 min):** chart at Haven, then dive or take the sub, find, return and upload.
 - **Campaign:** acts by place and depth, opened by new capability, never keys. The main loop is missions with the companions (27 Nov).
+- **What she finds is kept on real things, not on a screen** (28 Dec): Atlas scans a new species with his own light and remembers it; later a wall in the bigger ship shows them all. No book, no counters.
+- **The hour is locked** (28 Dec, Gary: "World clock will only go forward when The story continues or when she goes to sleep. So it's locked, not continuous", "she has all the time to observe animal behavior. More control in presentation"). Waves, clouds, stars and animals keep moving; only the hour holds. In code: `hours_per_second` stays 0 wherever she plays, and only the story or her sleep calls `SimClock.set_hours`. Still to change: the First Cave (`sandboxes/cave_noon`), where the hour runs. Our reading: animal stories loop inside one held hour, and the tide, which follows the hour, holds too.
 
 ## 5. World
 
