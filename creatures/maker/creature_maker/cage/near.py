@@ -14,6 +14,7 @@ from scipy.spatial import cKDTree
 from ..mesh import INNER_TAGS, SKIN_TAGS, vnormals
 from ..face import SEAM
 from ..form import grad
+from . import near_mouth as MOUTH
 from .finish import snap
 
 OFF_FAR = 0.003     # DEFAULT (SL): a point of the near skin further off the form than this is a fault, however few they are (an angelfish's nape, 23 Dec: 30 points, 2 % SL)
@@ -296,9 +297,11 @@ def build(C, V0, form, face):
     """-> dict(V, VN, faces, uv, tags, up = the cage face each comes from, S = weights near vertex x cage vertex, stats)."""
     V0 = np.asarray(V0, float); V, faces, uv, tags = V0, [list(f) for f in C['faces']], C['uv'], list(C['ftag'])
     S = identity(len(V), format='csr'); up = np.arange(len(faces)); end = face.end + 0.03
-    for cut in (lambda k: True, lambda k: tags[k] in SKIN_TAGS and V[faces[k]][:, 0].min() < end):
+    O = C['openings']; front = {v for r in O.get('cavity_rows', [])[:O.get('mouth_lining_rows', 0)] for v in r}; front = {k for k, f in enumerate(faces) if tags[k] == 'cavity' and all(v in front for v in f)}      # (the mouth's front: as many columns as the lips have)
+    for cut in (lambda k: True, lambda k: tags[k] in SKIN_TAGS and V[faces[k]][:, 0].min() < end or up[k] in front):
         W, faces, uv, tags, p = _split(V, faces, uv, tags, {k for k in range(len(faces)) if cut(k)}); V = W @ V; S = W @ S; up = up[p]
     V = round_rims(C, V0, V)
+    W, faces, uv, tags, p, grid = MOUTH.rows(faces, uv, tags, len(V)); V = W @ V; S = W @ S; up = up[p]
     still = {v for f, t in zip(faces, tags) if t in INNER_TAGS for v in f}       # linings, and the rims they share with the skin
     # what the cage seats by hand is not laid on the form: a nostril's pit goes with the skin round it, the trailing edge and the
     # orbit's lining stay where they are
@@ -357,6 +360,10 @@ def build(C, V0, form, face):
         for _ in range(6):
             V[z] += 0.5 * ((near_skin[z] @ V) / cnt[z] - V[z]); s_ = face.sd(V[z], side[z]); P = V[z] - s_[:, None] * grad(lambda P: face.sd(P, np.tile(side[z], len(P) // len(z))), V[z]); on_ = face.sd(P, side[z])
             V[z] = np.where(((on_ * s_ < 0) & (np.abs(on_) > 0.25 * np.abs(s_)))[:, None], V[z], P)      # (a step that lands as far off on the other side crossed a jump of the field, and the skin is where it was: a dimple by beryx's great eye)
+    gum = None
+    if grid is not None and len(lip):
+        jaw = side[grid['inside'][0]]; k_ = np.where(jaw != 0)[0]; jaw = np.array([jaw[k_[np.argmin(np.minimum(np.abs(k_ - i), len(jaw) - np.abs(k_ - i)))]] for i in range(len(jaw))]); V = MOUTH.round_lips(face, V, grid['skin'], jaw, grad); V, gum = MOUTH.lay(face, V, grid['inside'], jaw); V = MOUTH.tongue(V, sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f}), gum, float(face.M[:, 0].max()))
+    if grid is not None and grid['covers']: V1 = MOUTH.roll_covers(V, vnormals(V, faces), grid['covers'], under, sorted(skin)); V = V1 + follow(V, np.where(on_skin[:, None], V1 - V, 0))
     # a lining lies under the skin: at the narrow foot of the gill slit it is a hair behind the sheet the form has moved, and stood through it in a
     # comb of slivers
     if len(edge) and len(inner):
@@ -371,7 +378,10 @@ def build(C, V0, form, face):
     free_ = np.zeros(len(V)); free_[m] = 1; rim = m[np.asarray(A[m] @ (held & ~eyed & on_skin).astype(float)).ravel() > 0]; free_[rim] = 0
     fold[rim] = np.asarray(A[rim] @ (free_ * fold)).ravel() / np.maximum(np.asarray(A[rim] @ free_).ravel(), 1)
     _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1) * face.quiet(V[m]); fold[m] = np.maximum(fold[m], face.line(V[m])); fold[under] = np.minimum(fold[under], UNDER_SHADE)      # ... and the line where the lips meet
-    T = C.get('teeth') or {}; teeth = seat_teeth(face, T['V'], T['of']) if T.get('F') else np.zeros((0, 3))
+    T = C.get('teeth') or {}; teeth = np.zeros((0, 3))
+    if T.get('F'):
+        rows_ = O['cavity_rows'][1]; n_ = len(rows_); jr = O['jr']; upper = {v for r in O['cavity_rows'][:3] for j, v in enumerate(r) if len(r) == n_ and (j < jr or j > n_ - jr)}
+        teeth = seat_teeth(face, T['V'], T['of']) if gum is None else MOUTH.stand(face, T['V'], np.asarray(T['of']), np.asarray(T['H'], float), gum, [1 if sum(w for v, w in r if v in upper) >= 0.5 * sum(w for _, w in r) else -1 for r in T['root']])
     faces, uv = along_the_folds(V, VN, faces, uv)
     R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side, under=np.array(sorted(set(under)), int))
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R

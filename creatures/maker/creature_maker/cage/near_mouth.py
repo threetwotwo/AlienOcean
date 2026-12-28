@@ -1,0 +1,240 @@
+"""The mouth of the near level, in one piece from the lips to the throat.
+
+A fish's lip is a roll of flesh that turns in over itself: its inside lies on the other lip's, runs up into a gutter, and comes down again as the gum the
+teeth stand in; behind the gum lie the palate and, on the floor, the tongue. The plain level's mouth is a tube that starts on the lips' edge. Cut finer it
+stayed one: the last row of a lip's skin ran straight to the seam, so every shut lip had a flat top that lay in the sun like the edge of a tin, and an open
+mouth was a thin bag with teeth standing on nothing (28 Dec, eleven fish).
+
+rows() gives the lips' round and the mouth's front their own rows (whole rings, so no finer face meets a coarser one); lay() puts the lining on that form.
+Lengths of the form are in lip radii (face.ru, face.rl), so a small mouth has a small gutter and a small gum.
+"""
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+from scipy.sparse import csr_matrix, identity
+from ..mesh import SKIN_TAGS
+
+LIP_ROWS = (4, 2)       # DEFAULT: the skin's first rings beside the seam are cut in so many rows: the turn of the lip
+INNER = 8               # DEFAULT: the lining's rings the lips' own columns run on over (the cage's two rows of them, each cut twice)
+IN_ROWS = 16            # DEFAULT: rows from the seam to the back of the gum; two more to where the cage's own lining goes on
+#                the seam,  they lie on   the gutter      up to     the gum's   behind it,   the palate
+#                           each other    begins   its top   the gum   crest                   or floor
+GUM_S = np.array([0.0,      0.45,         0.95,    1.55,     2.15,     2.85,      3.55,        4.6])      # DEFAULT: how far in along the lining, x the lip's radius
+GUM_E = np.array([0.0,      0.0,          0.42,    0.85,     0.45,    -0.75,     -0.05,        0.40])      # DEFAULT: ... and how far into the flesh there (- out of it, toward the other jaw)
+GUM_ROOM = 5.4          # DEFAULT: the whole of it takes at most this part of the way in: 1 / this x that way = the most a lip's radius counts for
+GUM_MEET = 0.42         # DEFAULT: ... but a gum's crest comes out over at most this share of the room between the two jaws there: shut, they do not go through each other
+CORNER = (0.72, 0.96)   # DEFAULT: from here to here along the jaw (0 tip, 1 corner) it runs out: the two jaws' linings are one fold at the corner
+TONGUE = (0.55, 0.42, 1.2, 0.30)      # DEFAULT: the tongue: its half width x the floor's, its height x the mouth's there, how far behind the gum its free tip lies (x the lip's radius), how far back it has reached its height (x the mouth's length)
+COVER_ROWS = 3          # DEFAULT: the skin's first ring beside a gill slit is cut in so many rows: the turn of the cover's edge
+COVER_TURN = 0.0050     # DEFAULT (SL): ... how far under itself that edge turns in
+COVER_THICK = (0.0007, 0.0040)      # DEFAULT (SL): ... down onto the body, whatever lies between them, from this to this
+TOOTH_SINK = 0.12       # DEFAULT: a tooth stands so much of its length in the gum
+
+
+def _loop(E):
+    nb = {}
+    for a, b in E: nb.setdefault(a, []).append(b); nb.setdefault(b, []).append(a)
+    if not nb or any(len(x) != 2 for x in nb.values()): return None
+    s = min(nb); L = [s]; prev = None
+    while True:
+        n = nb[L[-1]][0] if nb[L[-1]][0] != prev else nb[L[-1]][1]; prev = L[-1]
+        if n == s: break
+        L.append(n)
+    return L if len(L) == len(nb) else None
+
+
+def _loops(E):
+    """every closed line in a set of edges"""
+    nb = {}
+    for a, b in E: nb.setdefault(a, set()).add(b); nb.setdefault(b, set()).add(a)
+    out = []
+    while nb:
+        go, own = [next(iter(nb))], set()
+        while go:
+            v = go.pop()
+            if v not in own: own.add(v); go += [q for q in nb[v] if q not in own]
+        L = _loop([(a, b) for a, b in E if a in own]); out += [L] if L else []; nb = {v: x for v, x in nb.items() if v not in own}
+    return out
+
+
+def rings(faces, tags, loop, side, n):
+    """whole rings of quads from a closed line of vertices on: [(the ring's faces, one an edge of the line, the line on their far side)], at most n; it ends where a ring is not whole."""
+    at = {}
+    for k, f in enumerate(faces):
+        if side(tags[k]):
+            for a, b in zip(f, f[1:] + f[:1]): at.setdefault((a, b) if a < b else (b, a), []).append(k)
+    out, used = [], set()
+    for _ in range(n):
+        K, far = [], {}
+        for a, b in zip(loop, loop[1:] + loop[:1]):
+            k = [q for q in at.get((a, b) if a < b else (b, a), []) if q not in used]
+            if len(k) != 1 or len(faces[k[0]]) != 4: return out
+            f = faces[k[0]]; i = f.index(a); c = f[(i - 1) % 4] if f[(i + 1) % 4] == b else f[(i + 1) % 4]; d = f[(i + 2) % 4]
+            if far.setdefault(a, c) != c or far.setdefault(b, d) != d: return out
+            K.append(k[0])
+        nxt = [far[v] for v in loop]
+        if len(set(K)) != len(K) or len(set(nxt)) != len(nxt): return out
+        used |= set(K); out.append((K, nxt)); loop = nxt
+    return out
+
+
+def rows(faces, uv, tags, nv):
+    """-> (weights new x old, faces, uv, tags, parent face, dict(skin, inside: grids of vertices, rows from the seam x columns) or None): the lips' first rings cut in rows, the mouth's front in IN_ROWS + 2."""
+    same = lambda: (identity(nv, format='csr'), faces, uv, tags, np.arange(len(faces)), None); kinds = {}
+    for f, t in zip(faces, tags):
+        for a, b in zip(f, f[1:] + f[:1]): kinds.setdefault((a, b) if a < b else (b, a), []).append(t)
+    rim = _loop([e for e, t in kinds.items() if len(t) == 2 and 'cavity' in t and any(x in SKIN_TAGS for x in t)])
+    slits = _loops([e for e, t in kinds.items() if len(t) == 2 and 'gill' in t and any(x in SKIN_TAGS for x in t)])
+    if rim is None: return same()
+    lips = rings(faces, tags, rim, lambda t: t in SKIN_TAGS, len(LIP_ROWS)); inn = rings(faces, tags, rim, lambda t: t == 'cavity', INNER)
+    if len(lips) < len(LIP_ROWS) or len(inn) < 4: return same()
+    row, col, val = list(range(nv)), list(range(nv)), [1.0] * nv; n = nv; new = {}; gone = set(); F2, U2, T2, up = [], [], [], []
+
+    def cut(lines, K, shares):
+        """the rings between lines[0] .. lines[-1] laid anew in rows at `shares` (0 .. the number of rings)"""
+        nonlocal n
+        grid = [list(lines[0])]
+        for s in shares[1:-1]:
+            i = min(int(s), len(lines) - 2); t = s - i; ids = []
+            for a, b in zip(lines[i], lines[i + 1]): row.extend((n, n)); col.extend((a, b)); val.extend((1 - t, t)); ids.append(n); n += 1
+            grid.append(ids)
+        grid.append(list(lines[-1])); m = len(lines[0])
+        for j in range(m):
+            q = [faces[r[j]] for r in K]; u = [np.asarray(uv[r[j]], float) for r in K]; a, b = lines[0][j], lines[0][(j + 1) % m]; fwd = q[0][(q[0].index(a) + 1) % 4] == b
+            A = [u[0][q[0].index(a)]] + [u[i][q[i].index(lines[i + 1][j])] for i in range(len(K))]; B = [u[0][q[0].index(b)]] + [u[i][q[i].index(lines[i + 1][(j + 1) % m])] for i in range(len(K))]
+            ta = lambda P, s: (lambda i: P[i] + (P[i + 1] - P[i]) * (s - i))(min(int(s), len(P) - 2))
+            for r in range(len(grid) - 1):
+                c = [grid[r][j], grid[r][(j + 1) % m], grid[r + 1][(j + 1) % m], grid[r + 1][j]]; w = [ta(A, shares[r]), ta(B, shares[r]), ta(B, shares[r + 1]), ta(A, shares[r + 1])]
+                if not fwd: c, w = c[::-1], w[::-1]
+                k = K[min(int(0.5 * (shares[r] + shares[r + 1])), len(K) - 1)][j]; F2.append(c); U2.append(np.array(w)); T2.append(tags[k]); up.append(k)
+        gone.update(k for r in K for k in r); return grid
+
+    def fringe(L):
+        """the skin's first faces along the closed line L in COVER_ROWS rows. Where more than one face stands on a point of the line (a slit's turn) the wedge between takes the same rows, so nothing is torn."""
+        nonlocal n
+        at, near = {}, {}
+        for k, f in enumerate(faces):
+            if tags[k] in SKIN_TAGS and k not in gone:
+                for a, b in zip(f, f[1:] + f[:1]): at.setdefault((a, b) if a < b else (b, a), []).append(k)
+        ways, cells = [], []
+        for a, b in zip(L, L[1:] + L[:1]):
+            k = at.get((a, b) if a < b else (b, a), [])
+            if len(k) != 1 or len(faces[k[0]]) != 4: return None
+            f = faces[k[0]]; i = f.index(a); fwd = f[(i + 1) % 4] == b; c, d = (f[i - 1], f[(i + 2) % 4]) if fwd else (f[(i + 1) % 4], f[(i + 2) % 4]); cells.append((k[0], a, b, c, d, fwd)); ways += [(a, c), (b, d)]
+        if len({q[0] for q in cells}) != len(cells) or {v for _, v in ways} & set(L): return None
+        ways = list(dict.fromkeys(ways)); pts = {}
+        for a, c in ways:
+            ids = []
+            for i in range(1, COVER_ROWS): row.extend((n, n)); col.extend((a, c)); val.extend((1 - i / COVER_ROWS, i / COVER_ROWS)); ids.append(n); n += 1
+            pts[a, c] = [a] + ids + [c]
+        lerp = lambda a, b: [a + (b - a) * i / COVER_ROWS for i in range(COVER_ROWS + 1)]
+        def put(k, f, w): F2.append(f); U2.append(np.array(w)); T2.append(tags[k]); up.append(k)
+        for k, a, b, c, d, fwd in cells:
+            f = faces[k]; u = np.asarray(uv[k], float); A, B = pts[a, c], pts[b, d]; ua, ub = lerp(u[f.index(a)], u[f.index(c)]), lerp(u[f.index(b)], u[f.index(d)])
+            for r in range(COVER_ROWS):
+                q, w = [A[r], B[r], B[r + 1], A[r + 1]], [ua[r], ub[r], ub[r + 1], ua[r + 1]]; put(k, q if fwd else q[::-1], w if fwd else w[::-1])
+            gone.add(k)
+        for k in {q for w in ways for q in at.get(tuple(sorted(w)), [])} - gone:      # the wedges
+            f = faces[k]; u = np.asarray(uv[k], float); m = len(f); v = [i for i in range(m) if (f[i], f[(i + 1) % m]) in pts and (f[i], f[i - 1]) in pts]
+            if len(v) == 1:
+                i = v[0]; A, B = pts[f[i], f[(i + 1) % m]], pts[f[i], f[i - 1]]; ua, ub = lerp(u[i], u[(i + 1) % m]), lerp(u[i], u[i - 1]); put(k, [f[i], A[1], B[1]], [u[i], ua[1], ub[1]])
+                for r in range(1, COVER_ROWS - 1): put(k, [A[r], A[r + 1], B[r + 1], B[r]], [ua[r], ua[r + 1], ub[r + 1], ub[r]])
+                put(k, [A[-2]] + [f[(i + 1 + q) % m] for q in range(m - 1)] + [B[-2]], [ua[-2]] + [u[(i + 1 + q) % m] for q in range(m - 1)] + [ub[-2]])
+            else:
+                g, h = [], []
+                for i in range(m):
+                    a, b = f[i], f[(i + 1) % m]; g.append(a); h.append(u[i]); mid = pts.get((a, b)) or (pts.get((b, a)) or [])[::-1]
+                    for r in range(1, COVER_ROWS) if mid else (): g.append(mid[r]); h.append(u[i] + (u[(i + 1) % m] - u[i]) * r / COVER_ROWS)
+                put(k, g, h)
+            gone.add(k)
+        return np.array([pts[w] for w in ways]).T
+    line, turn = rim, []
+    for (K, far), k in zip(lips, LIP_ROWS): turn += cut([line, far], [K], [i / k for i in range(k + 1)])[bool(turn):]; line = far
+    grid = cut([rim] + [far for _, far in inn], [K for K, _ in inn], [len(inn) * i / (IN_ROWS + 2) for i in range(IN_ROWS + 3)])
+    covers = [g for g in (fringe(L) for L in slits) if g is not None]
+    keep = [k for k in range(len(faces)) if k not in gone]
+    return csr_matrix((val, (row, col)), shape=(n, nv)), [faces[k] for k in keep] + F2, [uv[k] for k in keep] + U2, [tags[k] for k in keep] + T2, np.array(keep + up), dict(skin=np.array(turn), inside=np.array(grid), covers=covers)
+
+
+def frame(face, P):
+    """of points near the lips' line: (share along it 0 tip .. 1 corner, the point of it, the way out of the mouth there, the way up over the skin, the lip's radius up / down)."""
+    q = P * [1, 1, 0] + np.abs(P[:, 2:]) * [0, 0, 1]; M = face.M; best = np.full(len(q), 1e9); u = np.zeros(len(q))
+    for i in range(len(M) - 1):
+        e = M[i + 1] - M[i]; t = np.clip(((q - M[i]) @ e) / (e @ e + 1e-15), 0, 1); d = np.linalg.norm(q - M[i] - t[:, None] * e, axis=1); m = d < best; best = np.where(m, d, best); u = np.where(m, i + t, u)
+    at = lambda A: np.stack([np.interp(u, np.arange(len(M)), A[:, c]) for c in range(3)], -1); s = np.where(P[:, 2:] < 0, -1.0, 1.0) * [0, 0, 1] + [1, 1, 0]
+    one = lambda r: np.interp(u, np.arange(len(M)), r)
+    return u / (len(M) - 1), at(M) * s, at(face.N) * s, at(face.U) * s, one(face.ru), one(face.rl)
+
+
+def round_lips(face, V, grid, jaw, grad, it=10):
+    """the rows of the lips' turn laid on their own jaw's roll: evenly between the seam and the roll's face, then each to the nearest point of the form (sent along its own normal a row that lies
+    flat between two lips found the other one, or nothing: the line was notched)."""
+    V = V.copy(); A, B = V[grid[0]], V[grid[LIP_ROWS[0]]]; n = LIP_ROWS[0]; P = np.concatenate([A + (B - A) * (k / n) for k in range(1, n)]); j = np.tile(jaw, n - 1); f = lambda Q: face.sd(Q, np.tile(j, len(Q) // len(j)))
+    for _ in range(it): d = f(P); P = P - np.clip(d, -0.003, 0.003)[:, None] * grad(f, P)
+    P = P.reshape(n - 1, -1, 3); full = np.concatenate([A[None], P, B[None]]); L = np.concatenate([np.zeros((1, len(A))), np.cumsum(np.linalg.norm(np.diff(full, axis=0), axis=2), 0)]); L /= np.maximum(L[-1], 1e-9)
+    for i in range(len(A)): V[grid[1:n, i]] = np.stack([np.interp(np.arange(1, n) / n, L[:, i], full[:, i, c]) for c in range(3)], -1)      # (... and even along it)
+    return V
+
+
+def lay(face, V, grid, jaw):
+    """the lining's front laid as lip, gutter, gum and what lies behind it. jaw: +1 upper, -1 lower, a column of the grid. -> V, {'crest': the gum's crest a column, 'way': the way out of the gum there}."""
+    V = V.copy(); A, E = V[grid[0]], V[grid[-1]]; u, _, N, U, ru, rl = frame(face, A); D = E - A; L = np.linalg.norm(D, axis=1); D = D / np.maximum(L, 1e-9)[:, None]
+    r = np.minimum(np.where(jaw > 0, ru, rl), L / GUM_ROOM); w = 1 - np.clip((u - CORNER[0]) / (CORNER[1] - CORNER[0]), 0, 1); w = w * w * (3 - 2 * w)
+    n = U * jaw[:, None]; n = n - (n * D).sum(1, keepdims=True) * D; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    for _ in range(4): n = 0.5 * n + 0.25 * (np.roll(n, 1, 0) + np.roll(n, -1, 0)); w = 0.5 * w + 0.25 * (np.roll(w, 1) + np.roll(w, -1)); r = 0.5 * r + 0.25 * (np.roll(r, 1) + np.roll(r, -1))
+    e = PchipInterpolator(np.r_[GUM_S, GUM_S[-1] + 3], np.r_[GUM_E, GUM_E[-1]]); s_ = np.linspace(0, GUM_S[-1], 400); arc = np.r_[0, np.cumsum(np.hypot(np.diff(s_), np.diff(e(s_))))]; S = np.interp(np.linspace(0, arc[-1], IN_ROWS + 1), arc, s_)      # (even along the form, not along the way in)
+    old = V[grid]; c_ = int(np.argmin(GUM_E)); base = A + D * (GUM_S[c_] * r)[:, None]; out = np.zeros(len(A))      # (how far the crest may come out: by the other jaw's, straight across)
+    for j in (1, -1):
+        a, b = np.where(jaw == j)[0], np.where(jaw == -j)[0]; k = b[np.argmin(np.linalg.norm((base[a][:, None] - base[b][None]) * [1, 0, 1], axis=2), 1)]; out[a] = np.abs(((base[k] - base[a]) * n[a]).sum(1))
+    much = np.clip(GUM_MEET * out / np.maximum(-GUM_E[c_] * r, 1e-9), 0, 1)
+    for k in range(1, len(grid) - 1):
+        if k <= IN_ROWS: s = S[k] * r; h = float(e(S[k])) * r; h = np.where(h < 0, h * much, h)
+        else: t = (k - IN_ROWS) / (len(grid) - 1 - IN_ROWS); s = GUM_S[-1] * r * (1 - t) + L * t; h = GUM_E[-1] * r * (1 - t) ** 2
+        P = A + D * s[:, None] + n * h[:, None]; V[grid[k]] = old[k] + (P - old[k]) * w[:, None]
+    g = int(np.argmin(np.abs(S - GUM_S[int(np.argmin(GUM_E))])))
+    return V, dict(crest=V[grid[g]], way=-n, u=u, jaw=jaw, r=r, rim=A)
+
+
+def stand(face, T, of, H, gum, jaw_of):
+    """the teeth stood on the gum: each tooth, whole, goes to the crest on its own jaw as far along it as it stood along the lips. The gum's arch is smaller than the lips', so a tooth is narrower by as much:
+    set on it as wide as before they stood in each other. H: how high up the tooth each of its vertices stands, 0 root .. 1 tip."""
+    T = np.array(T, float); C, side = gum['crest'], np.sign(gum['rim'][:, 2])
+    for t in range(int(of.max()) + 1):
+        m = of == t; h = H[m]; lo = h <= h.min() + 0.25 * np.ptp(h); root = T[m][lo].mean(0); long = np.linalg.norm(T[m][np.argmax(h)] - root)
+        c = np.where((gum['jaw'] == jaw_of[t]) & ((side == np.sign(root[2])) | (side == 0) | (root[2] == 0)))[0]
+        if len(c) < 3: continue
+        c = c[np.argsort(gum['u'][c])]; uc = gum['u'][c]; u = float(frame(face, root[None])[0][0]); at = lambda A, u: np.array([np.interp(u, uc, A[c, k]) for k in range(A.shape[1])]); e = 0.03
+        a, b = at(C, min(u + e, uc[-1])) - at(C, max(u - e, 0)), at(gum['rim'], min(u + e, uc[-1])) - at(gum['rim'], max(u - e, 0)); k = min(np.linalg.norm(a) / max(np.linalg.norm(b), 1e-9), 1.0); a = a / max(np.linalg.norm(a), 1e-9)
+        d = T[m] - root; d = d + (k - 1) * (d @ a)[:, None] * a; w = at(gum['way'], u); T[m] = at(C, u) - w / max(np.linalg.norm(w), 1e-9) * TOOTH_SINK * long + d
+    return T
+
+
+def tongue(V, inside, gum, length):
+    """the tongue on the mouth's floor: a pad with a free round tip behind the lower gum, flat-topped, steep to the furrow on either side, that runs on into the throat. (The cage's own is a low
+    swelling of its few columns.) inside: the mouth's lining vertices."""
+    V = V.copy(); I = np.asarray(inside, int); P = V[I]; mid = np.abs(P[:, 2]) < 1e-5; X = P[mid]
+    if mid.sum() < 6: return V
+    o = np.argsort(X[:, 0]); X = X[o]; line = np.convolve(np.pad(X[:, 1], 3, mode='edge'), np.ones(7) / 7, 'valid'); up = X[:, 1] > line      # (the midline's roof and floor, told apart by the way between them)
+    if up.sum() < 3 or (~up).sum() < 3: return V
+    roof, floor = (lambda x, A=X[up]: np.interp(x, A[:, 0], A[:, 1])), (lambda x, A=X[~up]: np.interp(x, A[:, 0], A[:, 1]))
+    m = np.where((gum['jaw'] < 0) & (gum['u'] < 0.08))[0]; x0 = float(gum['crest'][m][:, 0].mean()) + TONGUE[2] * float(gum['r'][m].mean()); x = P[:, 0]; edges = np.linspace(x.min(), x.max(), 24); wide = np.array([np.abs(P[(x >= a) & (x <= b), 2]).max(initial=0) for a, b in zip(edges[:-1], edges[1:])]); wide = np.convolve(np.pad(wide, 1, mode='edge'), [.25, .5, .25], 'valid')
+    half = TONGUE[0] * np.interp(x, 0.5 * (edges[1:] + edges[:-1]), wide); t = np.clip((x - x0) / (TONGUE[3] * length), 0, 1); tip = np.sqrt(1 - (1 - t) ** 2); half = np.maximum(half * (0.35 + 0.65 * tip), 1e-6); room = roof(x) - floor(x)
+    a = np.clip(np.abs(P[:, 2]) / half, 0, 1); top = floor(x) + TONGUE[1] * room * tip * (1 - a ** 3) ** 0.5; low = P[:, 1] < floor(x) + 0.5 * room; go = low & (x > x0) & (a < 1)
+    V[I[go], 1] = np.maximum(P[go, 1], top[go]); return V
+
+
+def roll_covers(V, VN, grids, under, skin):
+    """a gill cover ends in a soft edge that lies on the body, not in a blade: seen along the throat its lining stood in the gap as a red or grey slit (28 Dec). Each of its edge's columns turns down onto the body and
+    in under itself; the lining goes on from there. under: the vertices of the body's own rim, tucked in under the cover (near._gill_shut); skin: the skin's vertices."""
+    from scipy.spatial import cKDTree
+    V = V.copy(); hid = np.zeros(len(V), bool); hid[np.asarray(under, int)] = True
+    for G in grids:
+        on = ~hid[G[0]]; n_ = len(on)
+        if not on.any() or on.all(): continue
+        w = np.array([min((min(abs(i - k), n_ - abs(i - k)) for k in np.where(~on)[0]), default=0) for i in range(n_)], float); w = np.clip(w / 4.0, 0, 1) * on; w = w * w * (3 - 2 * w)      # (nothing at the slit's two ends, where cover and body are one skin)
+        E, K = V[G[0]], V[G[-1]]; n = VN[G[-1]]; g = K - E; g = g - (g * n).sum(1, keepdims=True) * n; long = np.linalg.norm(g, axis=1); g = g / np.maximum(long, 1e-9)[:, None]
+        own = set(G.ravel().tolist()); body = np.array([v for v in skin if v not in own and np.abs(V[v] - E.mean(0)).max() < 0.25], int); body = np.r_[body, G[0][~on]]
+        far, k = cKDTree(V[body]).query(E - 0.4 * COVER_TURN * -g, k=6); gap = ((E[:, None] - V[body][k]) * n[:, None]).sum(2); T = np.clip([np.median(q[q > 0]) if (q > 0).any() else COVER_THICK[0] for q in gap], *COVER_THICK)
+        for _ in range(6): T = 0.5 * T + 0.25 * (np.roll(T, 1) + np.roll(T, -1))
+        turn = np.minimum(COVER_TURN, 0.8 * long)
+        for r, (a, h) in enumerate(((1.0, 1.0), (0.22, 0.85), (0.0, 0.30))): P = E + g * (a * turn)[:, None] - n * (h * T)[:, None]; V[G[r]] += (P - V[G[r]]) * w[:, None]
+    return V
