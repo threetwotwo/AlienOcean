@@ -92,9 +92,9 @@ func _process(dt: float) -> void:
 ## what is worth seeing now: the animal with him beside it, then the fish of light (camera_rig.gd lean_at)
 func _to_see(k) -> Vector3:
 	if k.find == null or k.find.beat < k.find.TELL: return Vector3.INF
-	var show: bool = k.find.beat == k.find.SHOW and k.find.t > k.find.CAST_FROM - 0.4
+	var show: bool = k.find.beat == k.find.SHOW and k.find.t > 0.1      # (at once: he is on his way there, and the view goes with him)
 	var p: Vector3 = k.find.cast_at if show else k.fish().get("pos", Vector3.INF)
-	return p.lerp(atlas.flight.pos, 0.28) if p.is_finite() else Vector3.INF
+	return p.lerp(atlas.flight.pos, 0.5 if k.find.beat == k.find.JOY else 0.28) if p.is_finite() else Vector3.INF
 var _lit = null                  # the find the light belongs to
 
 ## head and long: from the scene where it says so, else guessed from the size it is filmed with

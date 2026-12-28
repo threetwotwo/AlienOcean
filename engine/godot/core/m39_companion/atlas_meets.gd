@@ -116,12 +116,21 @@ static func _shows(s: float) -> Array:
 				for k: float in [s, -s]: out.append(Vector4(far, turn, k, shy))
 	return out
 
+## Light shows before dark water or rock, not before sunlit sand: is that what lies behind the fish of light, seen from over her shoulder?
+static func _pale_behind(her: Vector3, q: Vector3, world) -> bool:
+	if world == null or not world.has_method("ray"): return false
+	var to := q - her; to.y = 0.0; to = to.normalized(); var at := q - to * 0.46 + Vector3.DOWN * 0.13; var lens := her - to * 1.2 + Vector3.UP * 0.45
+	var hit: Dictionary = world.ray(at, at + (at - lens).normalized() * 6.0); return not hit.is_empty() and (hit.get("normal", Vector3.ZERO) as Vector3).y > 0.75
+
 ## Where he shows it to her: before her, a little to one side of where she looks (her own back would hide it), at the height of her eyes, on the side he is on where that is free.
 func _place_show(her: Dictionary, world) -> void:
-	var l: Vector3 = her.look; l.y = 0.0; l = l.normalized() if l.length() > 0.1 else Vector3(find.pos.x - her.pos.x, 0, find.pos.z - her.pos.z).normalized(); var from: Vector3 = find.joy(); var s := signf((from - her.pos).dot(l.cross(Vector3.UP))); s = s if s != 0.0 else 1.0
-	for w: Vector4 in _shows(s):
-		var far := w.x; var turn := w.y; var k := w.z; var shy := w.w
+	var l: Vector3 = _at - her.pos if _at.is_finite() else her.look; l.y = 0.0;      # (she is watching the animal: her body may still be turned elsewhere, and the view would have to swing round)
+	l = l.normalized() if l.length() > 0.1 else Vector3(find.pos.x - her.pos.x, 0, find.pos.z - her.pos.z).normalized(); var from: Vector3 = find.joy(); var s := signf((from - her.pos).dot(l.cross(Vector3.UP))); s = s if s != 0.0 else 1.0
+	var places := _shows(s); for w: Vector4 in places.duplicate(): places.append(w)
+	for n in places.size():
+		var w: Vector4 = places[n]; var far := w.x; var turn := w.y; var k := w.z; var shy := w.w
 		var q: Vector3 = her.pos + l.rotated(Vector3.UP, -k * turn) * far + Vector3.UP * 0.12
+		if n < places.size() / 2 and _pale_behind(her.pos, q, world): continue      # (only when there is nothing better)
 		if _open(q, BODY, world) and _open(q.lerp(her.pos, 0.3), 0.2, world) and _open(from.lerp(q, 0.5), PASSES, world) and _open(from.lerp(q, 0.75), PASSES, world) and Geometry3D.get_closest_point_to_segment(her.pos, from, q).distance_to(her.pos) > 0.75 and (shy == 0.0 or Geometry3D.get_closest_point_to_segment(_at, from, q).distance_to(_at) > shy): find.show_at(q); return
 	find.show_at(from)      # no room before her: he shows it where he is
 
