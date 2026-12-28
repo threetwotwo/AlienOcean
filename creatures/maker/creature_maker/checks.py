@@ -1806,6 +1806,7 @@ FN_OUTER_MIN = 0.25     # DEFAULT: the tail's two outer rays are at least this s
                         # 0.6-0.8, drawn to a point 0.3). With every ray ended somewhere on the outline, lobe edges included, the outer
                         # rays had no length (0.00-0.12 on the 27 traced tails): the rays ran into the lobes' leading edges, cells
                         # folded behind them and the lobe tips were cut off (export r7, trevally)
+PF_ROOT_SHARE = 0.8     # DEFAULT: ... which is this share of the largest rest angle (fins.PAIR_REST_OUT 25); asked of a fin the record holds open too
 PF_LAST_MIN = 0.1       # DEFAULT: where a paired fin's rear edge stands on its root line, its last ray is at least this share of its
                         # longest (it had no length: every ray ended on the rear edge, down to the root, and fanned out of the corner)
 PF_STAND_TOL = 1.15     # DEFAULT: a paired fin's tip may stand off its root line's plane by fins.PAIR_STAND and this much over
@@ -1873,7 +1874,7 @@ def paired_fin_checks(sheets, form):
         if side_ray(O, B[0] - B[-1]) > 0 and np.linalg.norm(O[0] - B[-1]) < EDGE_FAIR_TOL: last.append(float(Lc[-1] / (Lc.max() + 1e-15)))
         # PF6: how far the sheet stands off the plane of its root line; a blade that lies against the body was pushed out by it
         clear = float(form.sd_body(V[blade_pts(dist, f)]).min()) if blade_pts(dist, f).any() else 1.0
-        stand.append((float((sg * Q[..., 2]).max()), clear))
+        if not f.get('open'): stand.append((float((sg * Q[..., 2]).max()), clear))      # (a fin the record holds open stands off as far as its angle takes it: PB2)
         # PF7: a fin hung under the belly (its root line on the midline side of PAIR_GAP x 2) has turned out at its root: the
         # cells of its base lie near the blade's plane (PF_HANG_MAX of the out angle), no curtain hanging straight down first
         if np.abs(V[0, :, 2]).max() < 2.5 * PAIR_GAP and blade.any():
@@ -1881,7 +1882,7 @@ def paired_fin_checks(sheets, form):
             if base_c.any(): hang.append((float(np.degrees(np.arccos(np.clip(n[base_c] @ mb, -1, 1))).max()), PF_HANG_MAX * float(f['out'])))
         # PF8: a fin on the flank (root line off the midline) lies along the skin under it: no blade point further off it than
         # PAIR_HUG (off the side outline, the skin is the outline's edge)
-        if np.abs(V[0, :, 2]).max() >= 2.5 * PAIR_GAP and blade_pts(dist, f).any():
+        if np.abs(V[0, :, 2]).max() >= 2.5 * PAIR_GAP and blade_pts(dist, f).any() and not f.get('open'):
             # off the skin: the gap in z (off the side outline, to the outline's edge), or the body's own distance where that is less
             # (critic loop round 2: near the belly line, where the flank turns under, the z gap reads a fin draped along the skin as
             # standing off it; a flat blade standing off a narrowing flank is far off by both)
@@ -1904,10 +1905,11 @@ def paired_fin_checks(sheets, form):
     R['PF3_turned_area_share'] = round(turned, 4); R['PF3_blade_bend_deg'] = round(max(flat), 1); R['PF3_blade_crease_deg'] = round(max(crease), 1)
     # a fin at rest (record fins.<name>.rest: the pectoral) is read for creases, any other for its bend off its mean plane (a cup)
     R['PF3_pass'] = turned <= PF_TURNED_MAX and max(c_ if f_.get('rest') else b_ for c_, b_, (_, f_) in zip(crease, flat, sheets.values())) <= PF_FLAT_MAX
-    R['PF4_root_to_skin_deg'] = round(max(root), 1) if root else None; R['PF4_pass'] = not root or max(root) <= PF_ROOT_MAX
+    held = max([float(f_.get('open') or 0.0) for _, f_ in sheets.values()])      # (a fin the record holds open has turned further over the same base: the same share of its angle, PF_ROOT_SHARE)
+    R['PF4_root_to_skin_deg'] = round(max(root), 1) if root else None; R['PF4_pass'] = not root or max(root) <= max(PF_ROOT_MAX, PF_ROOT_SHARE * held)
     R['PF5_last_ray_share'] = round(min(last), 3) if last else None; R['PF5_pass'] = not last or min(last) >= PF_LAST_MIN
     over = [s_ for s_, cl in stand if s_ > PF_STAND_TOL * PAIR_STAND and cl > 3 * PAIR_CLEAR]
-    R['PF6_tip_stand_pctSL'] = round(max(s_ for s_, _ in stand) * 100, 2); R['PF6_pass'] = not over
+    R['PF6_tip_stand_pctSL'] = round(max(s_ for s_, _ in stand) * 100, 2) if stand else None; R['PF6_pass'] = not over
     R['PF7_under_root_bend_deg'] = round(max(h_ for h_, _ in hang), 1) if hang else None; R['PF7_pass'] = all(h_ <= m_ for h_, m_ in hang)
     R['PF8_flank_stand_pctSL'] = round(max(hug) * 100, 2) if hug else None; R['PF8_pass'] = not hug or max(hug) <= PF_HUG_TOL * PAIR_HUG
     return R
@@ -1925,6 +1927,7 @@ PB_TIP = (0.02, 0.06)     # DEFAULT (SL): ... and its tip (the point farthest fr
                           # tips lifted 2-6 % SL, not lying on the flank as a sticker)
 PB_TALL = 0.6             # DEFAULT: in the side view a pectoral is no taller than this share of the body's depth at its root (critique r1 5.1:
                           # the snapper's stood as tall as the body, its specimen's erect fan)
+PB_OPEN_TOL = 8.0         # DEFAULT (deg): a fin the record holds open (skeleton.pectoral.open) stands off the fish's side plane by that angle, this much more or less, over the outer half of its blade
 PB_GAP = 0.003            # DEFAULT (SL): over its fleshy base the fin lies within this of the skin (no daylight between root and body)
 PB_LOBE_MIN = 0.5         # DEFAULT: the fleshy base is the body's own: the form stands at least this share of its lobe's step (form.LOBE) off the bare
                           # body somewhere along the root line (a lobe on the fin sheet was refused by PF4, 4 Dec: it goes in the form)
@@ -2013,6 +2016,8 @@ def pectoral_pose_checks(C, V, form, rec, fins=None):
     plane and the bare body's tangent plane under them);
     PB3 its tip (the point farthest from the root line's middle) stands PB_TIP off the skin (to its nearest point, form.foot);
     PB4 in the side view it is no taller than PB_TALL x the body's depth at its root;
+    (a fin the record holds open, skeleton.pectoral.open, is spread and stands off: PB1, PB3 and PB4, which ask a folded one, are left out, and PB2 reads its blade's angle
+    off the fish's side plane against the record's, PB_OPEN_TOL)
     PB5 fleshy base: every root row point is under the skin (form with its plates), the base band lies within PB_GAP of the
     skin, and the form carries a lobe under the fin's base (at least PB_LOBE_MIN x its step off the bare body there)."""
     from .fins import PAIR_BASE
@@ -2048,6 +2053,12 @@ def pectoral_pose_checks(C, V, form, rec, fins=None):
     R['PB4_height_over_depth'] = round(max(tall), 3); R['PB4_pass'] = max(tall) <= PB_TALL
     R['PB5_root_under_skin_max_pctSL'] = round(max(under) * 100, 3); R['PB5_base_gap_pctSL'] = round(max(gap) * 100, 3) if gap else None
     R['PB5_lobe_pctSL'] = round(min(lobe) * 100, 3)
+    if f.get('open'):
+        for k_ in ('PB1', 'PB3', 'PB4'): R.pop(k_ + '_pass')
+        off = []
+        for k in keys:
+            G = pectoral_grid(fins[k]); h = len(G) // 2; n = np.cross(G[h + 1:, 1:] - G[h:-1, :-1], G[h + 1:, :-1] - G[h:-1, 1:]).sum((0, 1)); off.append(float(np.degrees(np.arccos(abs(n[2]) / np.linalg.norm(n)))))
+        R['PB2_open_deg'] = [round(v, 1) for v in off]; R['PB2_pass'] = max(abs(v - f['open']) for v in off) <= PB_OPEN_TOL
     st = (getattr(form, 'LOBE', None) or {}).get('step', 0.0); R['PB5_lobe_step_pctSL'] = round(st * 100, 3)
     R['PB5_pass'] = max(under) < 0 and (not gap or max(gap) <= PB_GAP) and st > 0 and min(lobe) >= PB_LOBE_MIN * st
     return R
@@ -2734,7 +2745,7 @@ def planted_fins(C0, form, rec):
         PL['PF1 (one fin moved 1 % SL across the midline)'] = not paired_fin_checks({**sh, n0: (v1, f0)}, form)['PF1_pass']
         base_ = paired_fin_checks(sh, form)
         if base_['PF5_last_ray_share'] is not None: PL['PF5 (no last ray: every ray ended on the rear edge down to the root)'] = not paired_fin_checks(fault('nolast'), form)['PF5_pass']
-        if max(f['out'] for _, f in sh.values()) >= 20 and base_['PF6_tip_stand_pctSL'] < 100 * PF_STAND_TOL * PAIR_STAND:
+        if max(f['out'] for _, f in sh.values()) >= 20 and base_['PF6_tip_stand_pctSL'] is not None and base_['PF6_tip_stand_pctSL'] < 100 * PF_STAND_TOL * PAIR_STAND:
             wing = paired_fin_checks(fault('wing'), form)
             if wing['PF6_tip_stand_pctSL'] > 100 * PF_STAND_TOL * PAIR_STAND: PL['PF6 (the record out angle on a long fin: the tip stands far off the body, a needle from below)'] = not wing['PF6_pass']
         if base_.get('PF8_flank_stand_pctSL') is not None and base_['PF8_pass']:
@@ -2762,10 +2773,11 @@ def planted_pectoral(C0, V0, form, rec):
         return out
     run = lambda fins, form_=form: pectoral_pose_checks(C0, V0, form_, rec, fins={**C0['fins'], **fins})
     PL['PB planted baseline passes'] = all(v for k, v in run({}).items() if k.endswith('_pass'))
-    w = run(built('wing')); PL['PB1 (the record out angle as a flat blade: the pectorals stand out as ears)'] = not w['PB1_pass']
-    PL['PB3 (the same: the tip far off the skin)'] = not w['PB3_pass']
+    if not f.get('open'):
+        w = run(built('wing')); PL['PB1 (the record out angle as a flat blade: the pectorals stand out as ears)'] = not w['PB1_pass']
+        PL['PB3 (the same: the tip far off the skin)'] = not w['PB3_pass']
     PL['PB2 (round 1 rule: the fin laid flat on the flank, a sticker)'] = not run(built('sticker'))['PB2_pass']
-    if f.get('edge_open') and np.ptp(np.asarray(f['edge_open'], float)[:, 1]) > np.ptp(np.asarray(f['edge'], float)[:, 1]) * 1.05:
+    if not f.get('open') and f.get('edge_open') and np.ptp(np.asarray(f['edge_open'], float)[:, 1]) > np.ptp(np.asarray(f['edge'], float)[:, 1]) * 1.05:
         PL['PB4 (the specimen\'s erect fan kept at rest: as tall as the body)'] = not run(built('erect'))['PB4_pass']
     r2 = _c.deepcopy(rec); r2['fins']['fault'] = 'nolobe'
     from .form import Form

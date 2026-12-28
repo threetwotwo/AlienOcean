@@ -479,6 +479,10 @@ def adapt(path, style=None):
         ot = np.asarray(out['outline']['top'], float); ob = np.asarray(out['outline']['bot'], float); px = fins['pectoral']['x']
         fins['pectoral'].update(synth_pectoral(fins['pectoral'], lambda x: np.interp(x, ot[:, 0], ot[:, 1]), lambda x: np.interp(x, ob[:, 0], ob[:, 1])))
         fins['pectoral']['fan'] = 90.0 + fins['pectoral']['sweep_rest'][0]      # the rest pose is the drawn one: the fold leaves it as drawn
+    if PE.get('open'):      # held open and never folded back (a fish that rows with its side fins): degrees off the fish's side plane (fins.paired_sheet); its outline is the spread fan's
+        fins['pectoral']['open'] = float(PE['open'])
+        if fins['pectoral'].get('edge_open'): fins['pectoral']['edge'] = fins['pectoral']['edge_open']
+        P('side fins held open', 'record.skeleton.pectoral.open (deg)')
     P('pectoral fin', 'record.skeleton.pectoral ' + ('(edge + base_line traced: side-view outline root to root; out)' if not fins['pectoral'].get('synth') else '(base, length (SL), span, sweep, out, prof: outline drawn from them, record.synth_pectoral)'))
     if 'pelvic' in R['skeleton']:            # puffers, porcupinefish, filefish have no pelvic fins (anatomy, not a gap)
         PV = R['skeleton']['pelvic']

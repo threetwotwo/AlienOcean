@@ -24,6 +24,7 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them.
                                     first = the point of the edge where the first ray ends, where its front edge is a row of ray tips and not one long ray (a round fin); last = where
                                     the last one ends (an open fan, a round tail)
+                                    open (pectoral) = degrees the spread side fin is held off the fish's side plane, for a fish that rows with them and never folds them back (boxfish)
   mouth          {corner: [x, y], front, lip_up, lip_low: [tip, corner]}   where the closed lips' line ends, from the side (x) and head-on (y, and the half-width it gives): the line runs flat across the front and turns
                                     down to it; its front is this frame's origin; the upper jaw's bones, the lips' edge and the lower jaw go with it, none of the way at the jaw's joint.
                                     front: how far over (-: under) the frame's origin the line starts, where the outline was laid by the snout's tip and not by the lips: a living snapper's and a
@@ -207,6 +208,7 @@ def apply(D, LV):
         else:
             p = sk[k]; p['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; B = up(f['root']); p['base_line'] = [[r2(a), r2(b)] for a, b in B]; m = B[len(B) // 2]; p['base'] = dict(u=m[0], y=m[1])
             p['length'] = round(float(np.linalg.norm(P - np.mean([f['root'][0], f['root'][-1]], 0), axis=1).max()), 4); p['_origin_edge'] = src
+            if k == 'pectoral' and f.get('open') is not None: p['open'] = float(f['open']); p['_origin_open'] = f.get('open_from', src)
     a, b = M.get('d1'), M.get('d2')
     if a and b and 'd1' not in LV['fins'] and 'd2' in LV['fins'] and min(p[0] for p in b['edge']) <= sum(a['u']) / 2 and a['u'][1] <= b['u'][1]: M.pop('d1'); b['spines'] = int(a.get('spines', 0)); b['_origin_spines'] = 'the traced sheet holds the spines too (a moorish idol): the drafted first fin would stand in it a second time'
     carry_marks(R, R0)

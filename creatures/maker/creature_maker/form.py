@@ -185,6 +185,8 @@ LOBE_FRONT = 0.1        # DEFAULT: ... and runs out in front of the root line ov
 LOBE_BASE = 0.12        # DEFAULT: its depth behind the root line, a share of the fin's reach: the fin's base band (record baseBand.w; fins.PAIR_BASE)
 LOBE_MIN, LOBE_MAX = 0.003, 0.01   # DEFAULTS (SL): its step (what the fin rises over its base at its rest angle: sin(angle) / 2 of the
                         # base's depth) is kept within these
+LOBE_OPEN = 0.022, 0.7  # DEFAULT (SL; share): under a fin the record holds open (skeleton.pectoral.open) the base is the muscle that rows it, a stub that stands out of the
+                        # flank: its step may go up to the first, its sides be as steep as the second (living boxfish and cowfish, head-on: 2 to 3 % of the length, 28 Dec)
 PLATE_P = 4.0           # DEFAULT: where plates overlap their thicknesses join as a p-norm: the thicker one, with a round fillet
 MAXILLA_STEP = 0.6      # DEFAULT: the maxilla's step, a share of the gill cover's (record cover.step; it was the plate call's own 0.6)
 MAXILLA_END_H = 0.6     # DEFAULT: behind the mouth corner the maxilla runs on as a blade this share of its height (mouth.maxilla_h) tall at its end
@@ -722,10 +724,11 @@ class Form:
         if np.linalg.norm(R0[-1] - R0[0]) < 1e-4: return None
         # the fin's rest angle as the builder sets it (fins.paired_sheet: the record's out clamped, lowered until the exit stands no
         # further off than the tip will; the front-view width rule, which needs the draped fin, is left to the builder)
-        out_ = float(np.clip(float(f.get('out', 30.0)), *PAIR_REST_OUT))
-        while out_ > PAIR_REST_OUT[0] and rest_offset(np.zeros(1), reach, band, np.radians(out_), bw)[1] > PAIR_HUG: out_ -= 1.0
+        open_ = float(f.get('open') or 0.0); most, slope = LOBE_OPEN if open_ else (LOBE_MAX, LOBE_SLOPE)
+        out_ = open_ or float(np.clip(float(f.get('out', 30.0)), *PAIR_REST_OUT))
+        while not open_ and out_ > PAIR_REST_OUT[0] and rest_offset(np.zeros(1), reach, band, np.radians(out_), bw)[1] > PAIR_HUG: out_ -= 1.0
         rise = 0.5 * np.sin(np.radians(out_))                         # the fin's rise over its base at its rest angle
-        step = float(np.clip(LOBE_FULL * rise * band, LOBE_MIN, LOBE_MAX)); ridge = max(LOBE_FALL * band, 1.5 * step / LOBE_SLOPE); over = band + LOBE_FALL * band
+        step = float(np.clip(LOBE_FULL * rise * band, LOBE_MIN, most)); ridge = max(LOBE_FALL * band, 1.5 * step / slope); over = band + LOBE_FALL * band
         # rear: along each ray (grid column) `over` from its root; the ends turn round past the root's two ends
         rear = []
         for j in range(G.shape[1]):
