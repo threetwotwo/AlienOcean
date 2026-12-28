@@ -393,7 +393,7 @@ void vertex() {
 		v_rpx = rpx; v_z = z; v_wp = wp;
 		v_sig = clamp(2.0 / max(rpx, 1e-3), 0.0524, 0.35);
 		float born = froth || slips ? 1.0 : clamp(t / 0.03, 0.0, 1.0);
-		v_alpha = through * skin_k * born * (1.0 - pop) * smoothstep(0.5 * near_fade_m, near_fade_m, dist) * (1.0 - smoothstep(30.0, 45.0, dist));
+		v_alpha = through * skin_k * born * (1.0 - pop) * smoothstep(0.5 * near_fade_m, near_fade_m, dist) * (clings || froth ? 1.0 : 1.0 - smoothstep(0.020, 0.040, a / dist)) * (1.0 - smoothstep(30.0, 45.0, dist));      // one that brushes past the lens is out of any camera's focus: it melts away instead of standing there as a white pebble
 		if (over) { vec3 o = wp - c, r1 = normalize(cross(ray, abs(ray.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))); wp = lens + (ray * dist + r1 * dot(o, rt) + cross(r1, ray) * dot(o, uq)) * (front / dist); }
 		if (v_alpha > 0.0) POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(wp, 1.0)).xyz);
 	}
@@ -422,6 +422,7 @@ void fragment() {
 		} else {
 		float cs = mix(1.0, clamp(R / 0.075, 0.42, 1.25), v_dchi);      // loose beads part as they go: a fine silver stream at the jet, single beads a metre on
 		vec2 b0 = beads(q * R, 0.0055 * cs, t, sd, px, clamp(thick * 1.3, 0.0, 0.9)), b1 = beads(q * R + 0.31, 0.0105 * cs, t, sd + 0.37, px, clamp(thick * 1.0, 0.0, 0.7)), b2 = beads(q * R + 0.77, 0.019 * cs, t, sd + 0.71, px, clamp(thick * 0.5, 0.0, 0.35));
+		{ float dl = length(v_wp - cam); b0.x *= smoothstep(0.07, 0.13, dl); b1.x *= smoothstep(0.13, 0.26, dl); b2.x *= smoothstep(0.24, 0.48, dl); }      // its beads too melt away where the lens goes through them (a cloud of white pebbles hung before it in a dive); the haze stays
 		float haze = max(1.0 - v_dchi, 0.45 * (1.0 - smoothstep(0.04, 0.34, t))) * (1.0 - exp(-0.66 * thick * mix(0.45, 1.0, smoothstep(0.25, 0.8, thick)))), a = 1.0 - (1.0 - haze) * (1.0 - 0.75 * b0.x * (1.0 - 0.6 * v_dchi)) * (1.0 - 0.8 * b1.x) * (1.0 - 0.8 * b2.x);
 		if (p_eye.w <= 0.0) a *= smoothstep(0.0, mix(0.09, 0.015, min(v_froth.y, 1.0)), water_y - v_wp.y + 0.05 * (n - 0.6));      // where it meets the surface it frays out, or the water cuts it off in a straight line
 		// lit from above and thick: its crown is white, its belly and its thin edge take the water's blue

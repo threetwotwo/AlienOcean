@@ -3,7 +3,7 @@
 ##   WHO=ship      a grey hull of 4.4 x 2.3 m, half sunk, that drives off to SPEED (3 m/s)      WHO=ball  a ball of R (.25 m) dropped from DROP (1 m)
 ##   WHO=line      a small float drawn along the top at SPEED (2 m/s): its V
 ##   CAM=side|front|back|low|high|under   AT="0.9,1.2" the seconds to save, or FROM TO EVERY a film.   OUT W HH HOURS WIND
-##   ONLY=sheet|drops  one layer alone      POOL=s  writes what lies on the water at that second
+##   ONLY=sheet|drops  one layer alone, none = nobody tells the water (the game before)      POOL=s  writes what lies on the water at that second
 ## Times: the leap breaks out at 0.6 s. Run: OUT=/tmp/s WHO=dolphin AT="0.8" xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 60 -s res://tools/splash_lab.gd
 extends "res://tools/bubble_lab.gd"
 const Rider := preload("res://blockout/blockout_rider.gd")
@@ -57,7 +57,9 @@ func _aim() -> void:
 
 func _feed(t: float, dt: float) -> void:
 	if told == 0: for q in body.find_children("*", "MeshInstance3D", true, false): q.material_override = grey
-	_put(t); touch.move("it", beads, rad, vol, dt, t, sv.water_y); touch.tick(dt, t); _aim(); if _env("TELL", "") != "" and told % 5 == 0: print("TELL ", snappedf(t, 0.01), " rows ", touch.log.size(), " awake ", touch.awake, " until ", snappedf(touch.until, 0.1), " named ", touch._named, " steps ", touch.pool.steps, " at ", beads[0].snappedf(0.01), " drops ", touch._drops.visible, " eye ", touch._eye().snappedf(0.1), " fed ", touch._bodies.it.fed[0])
+	_put(t)
+	if _env("ONLY", "") != "none": touch.move("it", beads, rad, vol, dt, t, sv.water_y)
+	touch.tick(dt, t); _aim(); if _env("TELL", "") != "" and told % 5 == 0: print("TELL ", snappedf(t, 0.01), " rows ", touch.log.size(), " awake ", touch.awake, " until ", snappedf(touch.until, 0.1), " named ", touch._named, " steps ", touch.pool.steps, " at ", beads[0].snappedf(0.01), " drops ", touch._drops.visible, " eye ", touch._eye().snappedf(0.1), " fed ", touch._bodies.it.fed[0])
 	told += 1; if _env("ONLY", "") == "sheet": touch._drops.layers = 0
 	if _env("ONLY", "") == "drops": touch._sheet.layers = 0
 	if _env("POOL", "") != "" and absf(t - float(_env("POOL", ""))) < 0.5 / 60.0:      # what lies on the water then, as pictures: height (grey = still, .1 m), its white
