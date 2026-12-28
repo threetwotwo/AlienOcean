@@ -109,10 +109,10 @@ def paint(z, V, N, F, W, on, P=PAINT, seed=3):
 def polyps(z, V, F, N, C, cover, seed=4, each=.0011):
     """where the open polyps stand: crowds where `cover` is high, none in the hollows, never closer than they are wide. -> place, way out, size (m), paint, turn of its own"""
     from numba import njit
-    low = np.flatnonzero(V[:, 1] < 1.6); q = over(V[low], tuple(z["stand"])) if "stand" in z else None
-    if q is not None: cover = cover.copy(); cover[low] *= q[0] > .012      # (none on what lies under the stone: they stood out through it)
     g = np.random.default_rng(seed); T = V[F]; ar = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2; k = g.choice(len(F), int(ar.sum() / each), p=ar / ar.sum()); w = np.sqrt(g.random(len(k))); u = g.random(len(k)); b = np.c_[1 - w, w * (1 - u), w * u]; at = lambda Q: (Q[F[k]] * b[..., None]).sum(1); P = at(V); c = (cover[F[k]] * b).sum(1)
-    keep = g.random(len(k)) < c * np.where(P[:, 1] > 9, .12, 1.); P, k, b, c = P[keep], k[keep], b[keep], c[keep]; R = .0055 + .0205 * g.random(len(P)) ** 1.6 * np.clip(1.5 * c - .15, .1, 1.1) ** 1.3; pairs = cKDTree(P).query_pairs(.044, output_type="ndarray"); d = np.linalg.norm(P[pairs[:, 0]] - P[pairs[:, 1]], axis=1); pairs = pairs[d < .86 * (R[pairs[:, 0]] + R[pairs[:, 1]])]
+    keep = g.random(len(k)) < c * np.where(P[:, 1] > 9, .12, 1.); P, k, b, c = P[keep], k[keep], b[keep], c[keep]; low = np.flatnonzero(P[:, 1] < 1.6); q = over(P[low], tuple(z["stand"])) if "stand" in z else None
+    if q is not None: keep = np.ones(len(P), bool); keep[low] = q[0] > .004; P, k, b, c = P[keep], k[keep], b[keep], c[keep]      # (none on skin that lies under the stone: they stood out through the bare rock)
+    R = .0055 + .0205 * g.random(len(P)) ** 1.6 * np.clip(1.5 * c - .15, .1, 1.1) ** 1.3; pairs = cKDTree(P).query_pairs(.044, output_type="ndarray"); d = np.linalg.norm(P[pairs[:, 0]] - P[pairs[:, 1]], axis=1); pairs = pairs[d < .86 * (R[pairs[:, 0]] + R[pairs[:, 1]])]
     @njit
     def drop(n, E):
         gone = np.zeros(n, np.bool_)

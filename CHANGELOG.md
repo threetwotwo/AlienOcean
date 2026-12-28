@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The coral trees' roots end round on the rock (28 Dec, coral trees thread; Gary: "Unify its roots to the rock bed"; found by the First Cave and the crab threads)
+- What you will see: where the roots of the Grandmother and the two leaning trees end on the rock, they end in a small round lip, as living coral does. Before, their edge was a zigzag, and small polyps stood out of bare stone beside it.
+- WHY it was there: a root that lies almost flat on the rock sinks in so slowly that a few millimetres move its line by a hand's width; thinning the skin for the game then cut that line into straight pieces.
+- HOW: `tools/reef/kit/giants`: `grow.lip` (the lip and a calm line), `finish.lighter` (that line keeps its points), `finish.polyps` (none under the stone), `check.py` G6 measures it: 25 teeth over both trees, 458 before.
+- No coral, crab or shrimp moved. assets/world/giants_r8 supersedes giants_r7 (kept in the store).
+
 ## Blue hour, seen from below; the coral trees' sand by night (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
 - What you will see: just after sunset the water glows deep blue, with a paler, faintly rose side where the sun went down. The sand under the coral trees is no longer green by night.
 - Four of four fresh judges chose it over the version before. Details in engine/godot/CHANGELOG.md.
