@@ -1,6 +1,6 @@
 ## The sand's marks in the game itself (28 Dec 2026, sand thread): a real place with her in it, the plug joined by the game (adapters/godot/sand_plug.gd), a hand's worth of pressing before the eye. Says how much sand was
 ## joined, that nothing runs before a touch, that the floor's paint is found (no white sand), what a tick costs; saves two pictures.
-##   AO_SAND_MARKS=1 OUT=dir xvfb-run -a godot --path . --rendering-driver vulkan --windowed --resolution 960x540 --script res://tools/sand_in_game.gd [-- --record <profile.json>]
+##   AO_SAND_MARKS=1 OUT=dir xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 60 --windowed --resolution 960x540 --script res://tools/sand_in_game.gd [-- --record <profile.json>]
 extends SceneTree
 var m: KitPlay; var g: GameRoot
 func _initialize() -> void:
@@ -8,7 +8,8 @@ func _initialize() -> void:
 func _run() -> void:
 	root.add_child(m)
 	while not g.ready_done or m.kit == null: await process_frame
-	for i in 90: await process_frame
+	root.disable_3d = true; for i in 90: await process_frame      # (the software renderer needs seconds for a picture: only those that are kept are drawn)
+	print("SAND GAME loaded, %d s" % (Time.get_ticks_msec() / 1000))
 	var plug: SandPlug = g.get_node_or_null("SandPlug"); if plug == null: print("SAND GAME off: no plug"); await _shot("off"); quit(); return
 	var mk := plug.marks; print("SAND GAME joined %d, before a touch: %d passes, %d tiles, %.3f ms a tick" % [mk.grounds.size(), mk.steps, mk.tiles.size(), plug.us / 1000.0])
 	var cam := root.get_camera_3d(); var her: Vector3 = g.girl.body.global_position; var spot := []; var white := 0; var seen := 0
@@ -29,5 +30,5 @@ func _run() -> void:
 	for i in 40: await process_frame
 	print("SAND GAME after: %d passes, %d tiles, worst tick %.2f ms here" % [mk.steps, mk.tiles.size(), worst / 1000.0]); await _shot("after"); quit()
 func _shot(n: String) -> void:
-	for i in 8: await process_frame
-	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg("%s/%s.jpg" % [OS.get_environment("OUT"), n], 0.93)
+	root.disable_3d = false; for i in 6: await process_frame
+	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg("%s/%s.jpg" % [OS.get_environment("OUT"), n], 0.93); root.disable_3d = true

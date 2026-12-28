@@ -9,6 +9,7 @@
 class_name SandMarks
 extends Node3D
 
+static var FACES := bool(ProjectSettings.get_setting("physics/jolt_physics_3d/queries/enable_ray_cast_face_index", false))
 static var ON := OS.get_environment("AO_SAND_MARKS") == "1"
 const ATLAS := Vector2i(2048, 1024); const COLS := 8; const ROWS := 4; const TILE := 256; const GUTTER := 8; const CELL := 0.0025; const REST := 32; const REST_M := 0.0375      # look/sand_marks_layout.gdshaderinc
 const TILE_M := 0.6; const BLOCK := 0.3; const SLOTS := 32; const MOST := 32
@@ -90,16 +91,17 @@ func same() -> void:
 	_tell()
 
 # ---- the floor under a touch ----
+func _learn(g: Array) -> void: var a: Array = (g[0].get_meta("whole", g[0].mesh) as Mesh).surface_get_arrays(0); g[1] = a[Mesh.ARRAY_INDEX]; g[2] = a; g[3] = g[0].global_transform
 ## [y, normal, paint] of the sand at x z, or [] where the first thing below `from` is no sand
 func floor_at(x: float, z: float, from: float, deep := 1.5) -> Array:
 	_q.from = Vector3(x, from, z); _q.to = Vector3(x, from - deep, z); _q.collision_mask = 1
 	var h := get_world_3d().direct_space_state.intersect_ray(_q)
 	if h.is_empty() or not grounds.has(h.collider_id): return []
 	var g: Array = grounds[h.collider_id]
-	if g[1] == null:
-		var a: Array = (g[0].get_meta("whole", g[0].mesh) as Mesh).surface_get_arrays(0); g[1] = a[Mesh.ARRAY_INDEX]; g[2] = a; g[3] = g[0].global_transform
-	var f: int = h.face_index
-	if f < 0 or g[1] == null or f * 3 + 2 >= g[1].size(): return [h.position.y, h.normal, Color.WHITE]
+	var f: int = h.face_index      # (-1 unless the project asks Jolt for it, physics/jolt_physics_3d/queries/enable_ray_cast_face_index: then the flat height and slope, no paint; _ridges makes the slope smooth)
+	if f < 0: return [h.position.y, h.normal, Color.WHITE]
+	if g[1] == null: _learn(g)
+	if g[1] == null or f * 3 + 2 >= g[1].size(): return [h.position.y, h.normal, Color.WHITE]
 	var i: int = g[1][f * 3]; var j: int = g[1][f * 3 + 1]; var k: int = g[1][f * 3 + 2]; var v: PackedVector3Array = g[2][Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = g[2][Mesh.ARRAY_NORMAL]
 	var xf: Transform3D = g[3]; var b := Geometry3D.get_triangle_barycentric_coords(xf.affine_inverse() * (h.position as Vector3), v[i], v[j], v[k]); var c := Color.WHITE
 	if g[2][Mesh.ARRAY_COLOR] != null: var cs: PackedColorArray = g[2][Mesh.ARRAY_COLOR]; c = cs[i] * b.x + cs[j] * b.y + cs[k] * b.z
@@ -128,9 +130,11 @@ func _ridges(tl: Dictionary) -> void:
 	var base := Vector2i(tl.slot % COLS, tl.slot / COLS) * REST
 	for i: Vector2i in tl.done:
 		var h: float = tl.done[i]; if is_nan(h): continue
-		var up := 0.0
-		for e: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]: up += h - 0.5 * (tl.done.get(i + e, h) + tl.done.get(i - e, h)) if tl.done.has(i + e) and tl.done.has(i - e) else 0.0
-		if absf(up) > 0.00005 and not is_nan(up): var c := _rest.get_pixelv(base + i); c.r = h + clampf(up, -0.004, 0.004); _rest.set_pixelv(base + i, c)
+		var up := 0.0; var c := _rest.get_pixelv(base + i); var n := Vector3(c.g, sqrt(maxf(1.0 - c.g * c.g - c.b * c.b, 0.01)), c.b); var dip := Vector2(-n.x, -n.z) / n.y
+		for k in 2:
+			var e := Vector2i(1 - k, k); var a: float = tl.done.get(i + e, NAN); var b: float = tl.done.get(i - e, NAN)
+			if not is_nan(a + b): up += h - 0.5 * (a + b); if not FACES: dip[k] = (a - b) / (2.0 * REST_M)
+		n = Vector3(-dip.x, 1.0, -dip.y).normalized(); _rest.set_pixelv(base + i, Color(h + clampf(up, -0.004, 0.004), n.x, n.z, c.a))
 	_rest_new = true
 
 ## The floor under a hand that comes near is looked up before it lands
@@ -270,6 +274,7 @@ func _process(_dt: float) -> void:
 
 ## both pictures' programs, and the marks' own, are built while the place loads: rest = a way to wait for a drawn picture (FirstPicture.rest)
 func prepare(at: Vector3, rest: Callable) -> void:
+	if FACES: for g in grounds.values(): if g[1] == null and is_instance_valid(g[0]): _learn(g)      # (a big floor's corners take a while to fetch: now, not at the first touch)
 	near(at, at.y); tick(1.0 / 60.0); _step()
 	for k in _mm.size(): _mm[k].multimesh.visible_instance_count = 1; _mm[k].multimesh.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), at)); _mm[k].visible = true
 	rest.call(); _laid = false
