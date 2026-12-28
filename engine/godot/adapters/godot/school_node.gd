@@ -140,6 +140,7 @@ var head = null                         # what each fish does with its mouth (fi
 var asset := {}                          # {meshes, swim, bl_m} of that export ({} = the stand-in)
 var _swim_ph := PackedFloat64Array()     # drawing-side swim phase (the export's beat law), rad
 var by_hand := {}                       # {i: {temper, build, coat}} what a level's record says of a fish by name (core/m36_individual); its number gives the rest
+var held := {}                          # {i: 0..1} how much of its own slow wander a fish keeps while it holds still for something (a guest at a cleaner); the picture alone wanders, its path never did
 var vary_look := true                   # each fish its own size, beat rate, amplitude and slowly wandering pose
 var _p_size := PackedFloat64Array()      # drawn size factor (on top of the sim's L), ~N(1, 0.10): ~11 % with L
 var _p_rate := PackedFloat64Array()      # beat-rate factor, ~N(1, 0.06)
@@ -548,7 +549,7 @@ func _draw(alpha: float) -> void:
 		var k: int = _place[lod].take(i)
 		var xf := _xf[i]; var cd := _cd[i]; var pos := xf.origin; var px := _px[i]
 		if head != null and head.mood.feels(i) != "":      # what it feels turns the body too, and it swims with less or more
-			var tn: Vector3 = head.mood.body(i) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
+			xf.basis = _felt_turn(i, xf.basis)
 			if has_asset: cd.a *= head.mood.stroke(i); cd.b = clampf(cd.b + head.mood.bend(i), -_cap, _cap)
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
@@ -676,12 +677,13 @@ func _look(i: int, alpha: float) -> void:
 	# each fish's own pose: a slow personal curl and roll that wander (Fable critique 28 Nov: "clones, same pose")
 	var curl := 0.0; var lean := 0.0
 	if vary_look:
-		curl = 0.35 * sin(_look_t * _p_w[4 * i] + _p_ph[4 * i])
-		lean = 0.12 * sin(_look_t * _p_w[4 * i + 1] + _p_ph[4 * i + 1])     # ~7 deg sway (schoollab v32), so the far wall glints
+		var own: float = held.get(i, 1.0)
+		curl = own * 0.35 * sin(_look_t * _p_w[4 * i] + _p_ph[4 * i])
+		lean = own * 0.12 * sin(_look_t * _p_w[4 * i + 1] + _p_ph[4 * i + 1])     # ~7 deg sway (schoollab v32), so the far wall glints
 		# heading spread (key frame v7c critique 28 Nov: "it still shares one heading"): each fish points up to 15 deg
 		# (SD ~10 deg) off the school's heading and up to 6 deg in pitch, wandering slowly; drawn only, the path is the sim's
-		look_yaw_off[i] = 0.26 * sin(_look_t * _p_w[4 * i + 2] + _p_ph[4 * i + 2])
-		look_pitch_off[i] = 0.10 * sin(_look_t * _p_w[4 * i + 3] + _p_ph[4 * i + 3])
+		look_yaw_off[i] = own * 0.26 * sin(_look_t * _p_w[4 * i + 2] + _p_ph[4 * i + 2])
+		look_pitch_off[i] = own * 0.10 * sin(_look_t * _p_w[4 * i + 3] + _p_ph[4 * i + 3])
 	# bank into the turn: Thalassa roll = 0.22 x yaw rate, cap 0.40 rad, eased at 5.5/s
 	# silver flash (schoollab v32, Gary 1 Nov "ripples of light that run across the school when it's alarmed"): a
 	# startled or agitated fish rolls up to 60 deg toward its turn and back as the startle fades, so the alarm wave runs
@@ -747,6 +749,15 @@ func _swim_drive(i: int, v: float) -> float:
 		_bc_k[i] -= _bc_k[i] * _k_bc_down
 		if _bc_k[i] > 0.3: _swim_ph[i] = fmod(_swim_ph[i] + TAU * f * dt, TAU)   # finish the stroke, then hold
 	return um
+
+func _felt_turn(i: int, b: Basis) -> Basis:
+	var tn: Vector3 = head.mood.body(i) * (PI / 180.0); return b * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
+
+## As fish i was last drawn, in the picture or not: [its place (one body length = 1), the wave's phase, its speed's table, its bend, its swing], for whatever must lie on its skin (fish/fish_skin.gd).
+func drawn(i: int) -> Array:
+	var r: float = sim.bl * sim.L[i] * _p_size[i]; var b := fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)); var amp: float = look_amp[i]; var bent: float = look_bend[i]
+	if head != null and head.mood.feels(i) != "": b = _felt_turn(i, b); amp *= head.mood.stroke(i); bent = clampf(bent + head.mood.bend(i), -_cap, _cap)
+	return [Transform3D(b, _prev[i].lerp(_cur[i], _at_alpha)), _swim_ph[i], look_u[i], bent, amp]
 
 ## The heading fish i is drawn with: the smoothed heading plus its own yaw and pitch offsets.
 func drawn_heading(i: int) -> Vector3:
