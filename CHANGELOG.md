@@ -10,6 +10,11 @@ day the milestone was reached.
 - Every coral stands where it stood; shapes and corners are the same.
 - Checked: the garden test; speed counted, not timed on the Mac: as many triangles as before, the corals' program .4 % heavier, the place's own work the same as main's beside it. Two blind judges gave the new corals 46 of 60 against 40 and 41.
 
+## Skies with clouds and weather: fair day and rain coming (28 Dec, sky thread; Gary: "Good time for 10/10 skies?", "If you're happy with the sky and the accompanying look underwater you can put them in")
+- What you will see: nothing by itself yet. A key frame or a story moment can now ask for a sky: a fair day with small clouds, or a front that brings rain. The sea mirrors it and it shows through the surface from below. The calm garden keeps its sunny look.
+- HOW: `WorldRoot.set_sky_mood("trade_day" / "rain_coming")`, `""` = off. One map of the whole sky, drawn a piece a frame (`look/sky_map.glsl`, `adapters/godot/sky_map.gd`), moods in `world_dress/sky/moods.json`. A place without a mood carries none of it in its programs and looks the same pixel for pixel.
+- DRAFTS: blue hour, golden hour, moonlit night, storm, after the storm. The game refuses them until they are right under water too ("draft" says why); tools set `SkyMap.DRAFTS`.
+- Checks: `tests/test_sky_map.gd` SK1 to SK6, in the nightly run. Not measured: milliseconds on the Mac (`place_time.gd --questions "a sky mood"`).
 ## Her feet work, and she swims as one motion from top to toe (28 Dec, girl's body thread; Gary: "Feet can use same treatment. See where feet can add little fast kicks/ scully", "One coeherent motion from top to toe", "never completely still")
 - What you will see: when her hands come back for the next stroke, her feet go on with small fast kicks, one foot, then the other, about three a second. Hanging still, each foot draws a slow round of its own under her, and now and then she gives a few quick kicks. Her back bends from the chest down, joint after joint, so a stroke runs through her into hips, knees, ankles and toes. In a turn her legs come round after her. An ankle and the toes always move a little.
 - Before, her legs knew only the big frog kick, both at once. Between two kicks, sideways, backing away and hanging still they were carried along, and her back was a board.
