@@ -277,6 +277,7 @@ func _ready() -> void:
 	if gait != null: _set_waves()
 	eats = Eats.new(moves.eats, n, seed_) if moves.has("eats") and Eats.on and head != null else null
 	if eats != null: head.feeds(eats)
+	if head != null and OS.get_environment("AO_BREATH") != "0": head.breathes(moves.get("breath", {}))
 	if gait != null and thinks == Sim and sim.go != null: _d_nose.resize(n); if sim.go.rolls_any: rolls.resize(n)
 	if _d_nose.size() == n and sim.go.sits_any: sits.resize(n); seat_up.resize(n); seat_up.fill(Vector3.UP); sim.go.sit_h = _belly()
 	if head != null: head.sits = sits

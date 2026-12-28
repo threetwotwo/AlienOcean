@@ -106,4 +106,33 @@ func _judge() -> void:
 	var su = load("res://fish/suction.gd").new(); var cl = su.Cloud.new(); su._bite_node(0); su.add_child(cl); SeaFloorMap.mark_mover(su); var stray := 0
 	for q: Node in su.get_children(): stray |= (q as GeometryInstance3D).layers & ~SeaFloorMap.EYE_ONLY
 	ok("E7", stray == 0, "grains and dust are drawn for the eye alone, not into the maps of shade and of the floor (else each bite puts the ground in the shade); other layers: %d" % stray); su.free()
+	_breaths()
 	quit(0 if bad == 0 else 1)
+
+## How each breathes at rest, read off what is drawn for ten seconds.
+func _breaths() -> void:
+	const FELT := [0.12, 0.05, 0.12, 0.08, 0.08]      # what an eye tells apart (ESTIMATE): pace as a share of itself, mouth, throat, covers, how much of a breath is stillness
+	var got := {}; var wide := 0.0; var shut := 9.0; var ram := []
+	for n in Journey._all:
+		if not Journey._all[n].has("breath"): continue
+		var id := ""; var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/m31_school/school_species.json")); all = all.get("species", all)
+		for k in all: if all[k] is Dictionary and String(all[k].get("asset", "")).begins_with(n): id = k
+		var f = School.new(); f.species_id = id; f.count = 1; f.threaded = false; f.process_mode = Node.PROCESS_MODE_DISABLED; root.add_child(f); var h = f.head; h.hold_acts(); h._go[0] = 0.0; h._rate[0] = 1.0
+		if fault == "same": h.breathes(Journey._all.lutjanus_kasmira.breath)
+		var top := Color(0, 0, 0, 0); var still := 0; var ups := 0; var was := 0.0
+		for q in 480:
+			h.advance(DT); var c: Color = h.now(0); top = Color(maxf(top.r, c.r), maxf(top.g, c.g), maxf(top.b, c.b), 0); shut = minf(shut, c.r); still += int(c.g < 0.02); ups += int(c.g >= 0.02 and was < 0.02); was = c.g
+		wide = maxf(wide, top.b); got[n] = [ups / 10.0, top.r, top.g, top.b, still / 480.0]
+		if h.air.ram[0] < INF:
+			h._go[0] = 1.4; var lo := 9.0; var hi := 0.0
+			for q in 96: h.advance(DT); lo = minf(lo, h.now(0).r); hi = maxf(hi, h.now(0).r)
+			ram.append([lo, hi])
+		f.free()
+	var least := 99; var pair := ""
+	for a in got: for b in got:
+		if a >= b: continue
+		var k := int(absf(got[a][0] / got[b][0] - 1.0) > FELT[0]); for q in range(1, 5): k += int(absf(got[a][q] - got[b][q]) > FELT[q])
+		if k < least: least = k; pair = "%s and %s" % [a, b]
+	ok("B1", got.size() == 15 and least >= 1, "%d fish breathe, no two alike to the eye; the nearest pair, %s, differ in %d things" % [got.size(), pair, least])
+	ok("B2", wide < 0.5 and shut > 0.03, "gill covers of a calm fish stay under the opening at which the dark behind them shows (0.5): %.2f; no mouth is shut tight: %.2f" % [wide, shut])
+	ok("B3", ram.size() == 1 and ram[0][1] - ram[0][0] < 0.02 and ram[0][0] > 0.3, "at speed the trevally holds its mouth open and pumps no more: %s" % [ram])

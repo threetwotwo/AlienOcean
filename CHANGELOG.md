@@ -4,6 +4,25 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Every fish breathes in its own way, and one can see it (28 Dec, feeding thread; Gary: "And how about mouth work. Feeding/emoting etc")
+- What you will see: a fish at rest breathes: the mouth opens, the throat sinks, the gill covers follow. The snapper slowly and deep with a rest between, the clownfish quick and busy, the hawkfish slowest of the big heads. The trevally holds its mouth ajar as it swims and pumps only when it slows.
+- WHY one could not: 14 of 15 fish breathed at one pace with one small movement.
+- HOW: a key `breath` for each of the fifteen in `core/m31_school/gaits.json`, played by `fish/head_motion.gd` breathes(). All its numbers are ESTIMATE: no paper found counts breaths of these species. Swimming with the mouth open instead of pumping is measured on striped bass and bluefish. `AO_BREATH=0` = as before.
+- Test: `tests/test_eats.gd` B1 (no two alike), B2 (covers stay under the dark gap), B3 (trevally). Film: `tools/fish_eats.gd`, `rest`.
+
+## Moss on the canyon wall (28 Dec, small sea life thread; Gary: "Looks good", "What if they were thicker?", "one or two more algae kind?", and on the new shape: "Looks good")
+- What you will see: the first canyon wall at the end of the garden's way out wears green moss in its folds and ledges, thicker toward the way through, with patches of rose crust. Fresh breaks and the porous pillar stay bare.
+- HOW: colour on the wall's own points (`tools/reef/kit/wall_moss.py`), no piece and no work per pixel; about 3,000 triangles more in a view. The level reads the grown parts from `"turf"` beside `"dir"` in `ledges`; `AO_WALL_TURF=0` shows the wall bare. When the wall's shape changes the moss must be grown again.
+- Also: the seagrass can say where its leaf tips are (`GrassField.grass_top`), for her hands. Tools: `raw_of.gd` reads a baked wall or giant back; `tree_moss.py` tries moss on a giant tree (not placed).
+- Still open: up close it looks painted, not fluffy. Gary finds some edges of the rock and the broken block at its foot too sharp: the rock thread softens them.
+
+## One sunlit group in each view of the calm garden (28 Dec, garden picture thread; Gary: "Should we increase the bar of key frames"; Gary's card "Put the sunlit coral groups in the game?": "Yes, put them in")
+- What you will see: past the first hill, half way in, before the middle, in the middle and at the exit one group of corals stands in the sun and its neighbour in shade. The sand is as sunny as before, and the view at her start is unchanged.
+- WHY: ten fresh looks at the garden found one view of ten that reads at a glance. The groups meant to lead were only a tenth brighter than the sand beside them.
+- HOW: only the `"sun"` `"places"` in `sandboxes/calm_garden/profile.json`. A group leads when it lies within 14 m of her, its neighbour is in shade (`"sunny"` below 0) and no wide sunny circle covers the hill behind it.
+- Judged blind three times: the new light won 13 of 18 comparisons; how well the views read went from 5.5 to 6.3 of 10. Burnt white stays under .01 % of the picture.
+- Still open: half way in is close to a tie; the sand near her is still the brightest thing.
+
 ## Each fish eats in its own way (28 Dec, feeding thread; Gary: "And how about mouth work. Feeding/emoting etc", "Fish also suck in water to feed")
 - What you will see: the snapper swims down, gulps sand and lets it smoke from its gills. The moon wrasse picks off rock and coral and shakes its head. The surgeonfish grazes in rows, nose down. The sergeant major snaps specks in open water.
 - HOW: a third key `eats` in `core/m31_school/gaits.json` (mouth, body, water and dust of one bite), played by `fish/eats.gd`. The journey brings the fish to its food; a bite starts only when a ray from the mouth finds something, and the ground stops the mouth.
