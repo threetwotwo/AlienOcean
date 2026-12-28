@@ -57,9 +57,11 @@ var _last_cd := 0.0
 var _trail := 0.0
 var _dust := 0.0
 var _puff := 0.0
+var _mist := 0.0
 var _side := 0
 const JET_AIR := 170.0            # /s: the jets' bubbles at full push
 const JET_FIZZ := 60.0            # /s: puffs of the fine fizz right behind the fans
+const JET_MIST := 170.0           # /s: puffs of the mist that stays in the water behind her: the finest air, too small to rise
 var _splashes: Array = []
 var _motes = null
 var exhale_style := "calm"         # style choice "Exhale bubbles": calm (real, thin stream; Gary 28 Nov 12:08Z, lush looked too big in game) | lush (fuller plume); AO_EXHALE=lush
@@ -410,6 +412,11 @@ func _jets(s, nz: Array, vel: Vector3, dt: float, t: float, wy: float) -> void:
 	while _puff >= 1.0:      # right behind the fan the air is still a fizz; a hand's breadth on it has run together into bubbles
 		_puff -= 1.0; _side = 1 - _side; var g := rng.randf(); var way: Vector3 = nz[_side][1]
 		froth(nz[_side][0] - vel * dt * g + way * 0.005, vel * 0.55 + way * rush * rng.randf_range(0.5, 0.9) + _shed(_side, apart, 0.18), rng.randf_range(0.018, 0.045), rng.randf_range(0.9, 1.7) * body, rng.randf_range(0.10, 0.22), t - dt * g, "jet_froth", 0.20, 2.0, rng.randf_range(0.80, 1.0), 0.16)
+	# the finest air does not run together and hardly rises: it stays where the water stands, a thin mist in the shape of the two streams, wide and faint within a second and a half (Gary, 28 Dec, on the trail without it: "completely lost its mist trail. Find balance")
+	_mist += dt * JET_MIST * push * lerpf(1.0, surge, 0.4)      # (an even breath: in full surges it stood in balls)
+	while _mist >= 1.0:
+		_mist -= 1.0; _side = 1 - _side; var e := rng.randf(); var on: Vector3 = nz[_side][1]
+		froth(nz[_side][0] - vel * dt * e + on * 0.03, drag + on * rush * rng.randf_range(0.45, 1.0) + _shed(_side, apart, 0.22), rng.randf_range(0.035, 0.085), rng.randf_range(0.65, 1.15) * body, rng.randf_range(0.8, 2.0), t - dt * e, "jet_mist", 0.28, 2.0, rng.randf_range(0.25, 0.60), 0.05)
 	_trail += dt * JET_AIR * push * surge * near_top
 	var cp := find_cap(a0)
 	while _trail >= 1.0:      # the air itself: clear bubbles of all sizes. The jet carries the small ones far, the big ones slip out of it at once and climb: behind her they part by size, a curtain that leans
@@ -467,7 +474,7 @@ func _splash_burst(p: Vector3, impact: float, into: bool, t: float) -> void:
 		# the froth goes down in a few torn fingers of uneven length, wide under the surface and thin at their tips (a dive on film is a ragged plume, never a ball)
 		var tips: Array = []
 		for k in rng.randi_range(4, 6): var a := TAU * rng.randf(); tips.append(Vector3(cos(a) * rng.randf_range(0.05, 0.55), -rng.randf_range(0.7, 2.6), sin(a) * rng.randf_range(0.05, 0.55)) * hard)
-		for k in int(68.0 * hard) + 12:
+		for k in int(52.0 * hard) + 12:
 			var tip: Vector3 = tips[rng.randi() % tips.size()]; var far := rng.randf(); far *= far; var late := rng.randf()
 			froth(Vector3(p.x, wy - 0.07, p.z) + _ball(0.12 + 0.12 * hard) * Vector3(1, 0.3, 1) * (1.0 - 0.5 * far), tip * lerpf(0.12, 1.0, far) + _ball(0.22) * Vector3(1, 0.6, 1), rng.randf_range(0.06, 0.13) * (1.0 - 0.45 * far), rng.randf_range(0.7, 1.6), rng.randf_range(0.7, 2.2), t + late * 0.22, "plunge_froth", 0.42, 2.0, rng.randf_range(0.55, 0.95), rng.randf_range(0.10, 0.22))
 		for k in int(5.0 * hard) + 2: froth(Vector3(p.x, wy - 0.05, p.z) + _ball(0.13) * Vector3(1, 0, 1), Vector3(0, -0.12, 0), rng.randf_range(0.10, 0.16), rng.randf_range(0.5, 0.8), rng.randf_range(1.0, 1.8), t + rng.randf() * 0.15, "plunge_froth")

@@ -47,7 +47,7 @@ void main() {
 	vec4 o = textureLod(foam_was, vec3(was, float(l)), 0.0) * vec4(keep, keep, 1.0, 1.0); vec2 run = o.zw + u * dt;
 	float add = 2.2 * brk;
 	for (int i = 0; i < int(k.y); i++) { vec2 r = (x - fsrc[i].xy) / max(fsrc[i].z, 1.2 * dx); float q = dot(r, r); if (q < 5.0) add += fsrc[i].w * exp(-1.6 * q); }
-	float big = L / SIZE[l], slow = 0.62 * dt / (big * sqrt(big));      // (a ship's foam, metres deep in air, lies there for a minute, a swimmer's for a few seconds)
+	float big = L / SIZE[l], slow = 0.75 * dt / (big * sqrt(big));      // (a ship's foam, metres deep in air, lies there for a minute, a swimmer's for a few seconds)
 	o.x *= exp(-slow * mix(0.80, 0.50, clamp(o.x, 0.0, 1.0))); o.x = max(o.x - slow * 0.035, 0.0);      // thick foam stands longer than its last threads
 	float was_x = o.x; o.x = min(o.x + add * (1.0 - 0.7 * min(o.x, 1.0)), 1.15); o.y = mix(o.y * exp(-dt / 0.8), 1.0, clamp(add / max(o.x, 1e-3), 0.0, 1.0));
 	o.zw = o.x > 1e-3 ? run * was_x / max(was_x + add, 1e-3) : vec2(0.0);
