@@ -19,7 +19,7 @@ const FAR := [11.0, 30.0]      # m: where the second and the third, lighter mode
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const CABIN_SEEN := 420.0      # lm, the same way: one warm lamp under the arch, dim enough to look out past it: by night she and her sofa are seen from behind
 const DASH_SEEN := 34.0        # lm: what the line of light and the screens throw on her face and hands
-const EMBER := Color(1.0, 0.56, 0.0); const EMBER_SEEN := 15.0; const EMBER_BACK := 4.0; const DARK_EYE := 2.0; const DARK_S := 5.0; const DASH_AT := Vector3(0, -0.06, -0.70); const EMBER_AT := Vector3(0, -0.19, -0.74)      # the quiet watch: one low warm lamp under the dashboard's lip: it falls on the faces of the cases, on her hands and lap from below, and never into her eyes. As an eye does that sits in the dark with only such a light, hers opens by so many stops in so many seconds: the longer she watches, the more she sees out there; a breath of it from the arch, so that from behind she is seen too
+const EMBER := Color(1.0, 0.56, 0.0); const EMBER_SEEN := 15.0; const EMBER_BACK := 4.0; const DARK_EYE := 2.6; const DARK_S := 5.0; const DASH_AT := Vector3(0, -0.06, -0.70); const EMBER_AT := Vector3(0, -0.19, -0.74)      # the quiet watch: one low warm lamp under the dashboard's lip: it falls on the faces of the cases, on her hands and lap from below, and never into her eyes. As an eye does that sits in the dark with only such a light, hers opens by so many stops in so many seconds: the longer she watches, the more she sees out there; a breath of it from the arch, so that from behind she is seen too
 const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): what the lamps throw to an eye that is used to the dark
 const LAMP_DAY := 0.02       # so much of it is left to an eye used to the sun: a lamp is no brighter by day than by night, the sea is. (Until 28 Dec all of it: by day they burned the sand to white wherever the ship looked at her)
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
@@ -405,6 +405,7 @@ func _shine() -> void:
 	if same: for i in by.size(): same = same and absf(by[i] - _shone[i]) <= (absf(ex) * 0.002 if i == 1 else 0.0005)
 	if same: return
 	_shone = by
+	if mats.has("glass"): ((mats.glass as ShaderMaterial).next_pass as ShaderMaterial).set_shader_parameter("made", 0.55 * lerpf(1.0, 0.35, dark) * lerpf(1.0, 0.4, watch))      # from her seat the joint of the ball's halves is all but gone by day; before a dark sea the same light would draw a pale bow through the middle of her view
 	if mats.has("lamp"): (mats.lamp as ShaderMaterial).set_shader_parameter("lit", _lit); _beam.set_shader_parameter("lit", _lit)
 	var used := maxf(_lit, watch) * smoothstep(0.0, 1.0, _cam_w)      # her eye is used to the ship's lamps while she sits in it, and the quiet watch's low warm light keeps its colour
 	if game != null and game.world_root != null and (used > 0.0 or _used > 0.0): game.world_root.lamp_eye = used

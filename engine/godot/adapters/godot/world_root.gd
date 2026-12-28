@@ -734,7 +734,7 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0) -> void
 	var target := -UP_ADAPT * smoothstep(0.3, 0.95, view_up) if _under0 else 0.0
 	# (both say the same thing, that she has come up into brighter water: the larger counts, not their sum)
 	if deep >= 0.0: target += minf(of_level("ev_top", 0.0) * (1.0 - smoothstep(0.0, 0.6 * light_neutral_z, deep)), rise_stops(ground)) * _day_eye
-	target += dark_eye * (1.0 - _day_eye)
+	target += dark_eye * smoothstep(0.05, 0.45, 1.0 - _day_eye)      # from dusk on, not only in the full dark
 	var a := _adapt + (target - _adapt) * clampf(dt / 0.7, 0.0, 1.0)
 	if absf(a - _adapt) < 1e-4 and absf(target - _adapt) < 1e-4: return
 	_adapt = a
