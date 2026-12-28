@@ -4,12 +4,20 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Triggerfish and Moorish idol: new eyes and tails; a maker whose fish say what made them (28 Dec, fish maker thread; Gary's card "Put this triggerfish and Moorish idol in the game?": "Yes, both"; "Let the bony fish maker be stable first before moving to eels and other species")
+- What you will see: the triggerfish has a golden cap over a smoky iris, a pupil a little wider than tall in a thin gold ring, a calmer tail with broad pale rays and a soft edge, and hardly any of the pale net that lay over its yellow stripe. The Moorish idol has golden flecks before and behind its pupil, and a tail with a softer edge.
+- Tails: a record traced off one living fish must say `skeleton.median.caudal.lobes: false`, or the maker's own uneven lobes come on top (they had blunted the idol's tips). The triggerfish's pleats of the first try ("a scallop shell", blind judge) went with `split` .25, `film` .63, rays at lightness 80 on a web of 66, `rays_show` .4.
+- STABLE has a pass list (project files plans/handover/stable_bony_fish.md) and a command: `python -m creature_maker stable ../../engine/godot/assets/creatures` says per fish what is missing. Every pack now carries the maker and the record that made it (`creature_maker/made.py`, extras alien_ocean.swim.made, test_made.py), and the records of all 15 bony fish in the game lie in `creatures/maker/records`. Today 0 of 15: they are all made again once the mouths and gill edges are done.
+- A rebuild gives the same fish: the batfish's body, coat and fins, built twice side by side, came out equal to the byte.
+- Packs: rhinecanthus_aculeatus_nemo r3_dec28 (was r2_dec27), zanclus_cornutus_nemo r2_dec28 (was r1_dec27).
+
 ## Each species its own eye: shape and iris (28 Dec, faces thread; Gary: "Fish in real life do not have perfectly round eyes/iris", "If the eyes are too lopsided they might ruin the finding Nemo look. Find the balance", "the iris can add another level of personality and fingerprint to each species", "As long as they don't look copy pasted")
 - What you will see, as each fish is built again: pupils that are soft eggs, not circles, and an iris you can tell the species by. The Picasso triggerfish wears a yellow cap over a smoky eye, the hawkfish a white rim in hot red, the snapper dark wedges in gold, the Moorish idol golden grains before and behind the pupil, the moon wrasse blue with an orange rim.
 - HOW: records say what is measured or read on living photos; `eye_look/outline.py` HAND (0.5) is how much of the way off the circle the film's hand keeps, one number for every fish. `eye_look/iris_marks.py` grows the marks (record `paint.eye.look.marks`: rim, halo, edge, ring, cap, wedges, flecks, clouds), seeded by the species' name. `look.lip`: the pale edge where clear skin runs over the eye (over 0.35 it is a washer).
 - NO TWO FISH ALIKE: shader EYE_OWN turns, bends and tints the iris's marks for each fish and each of its two eyes; the pupil stays.
 - A pupil near the iris's edge no longer bends (`eye_turned` does the narrower iris and the turn in one step). This changes fish already in the game a little: far glances go slightly less far.
 - Words for 13 fish: plans/handover/living/eye_outlines.json; no fish wears them until its next build. Test: `tests/test_eye_outline.py`.
+
 
 ## The ship's glass has a wall, bends what lies behind it and shows its years (28 Dec, ships thread; Gary: "also the glass needs some love too. 10/10 glass"; "Yes, but thinner"; "Add slight optic refraction/ very slight imperfections")
 - What you will see: a clear edge round the glass ball that bends the sand and the sea behind it, with a fine line of light where it begins and where it ends. Before, it looked as thin as a soap bubble. It is drawn half as thick as it is built: Gary's choice.

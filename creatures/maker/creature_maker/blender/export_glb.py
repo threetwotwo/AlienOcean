@@ -517,7 +517,7 @@ rigging.key_clip(rig, 'breathe_loop', timed_b(SW['breathe'], SW['breathe_fps']),
 rigging.key_clip(rig, 'gape', rigging.hinge_frames(rig, JAW, GAPE_CLIP), FPS)
 rigging.key_clip(rig, 'flare', rigging.hinge_frames(rig, COVERS, FLARE_CLIP), FPS)
 # the head in motion (head_clip.py): the feeding strike and the rest, from the same bones; held to the clean range like the two above
-from creature_maker import head_clip as HC
+from creature_maker import head_clip as HC, made as MADE
 HEAD_FAR = dict(HC.reach(C, REC), jaw=GAPE_CLIP, cover=FLARE_CLIP); _T = np.array([[S, 0, 0, 0], [0, 0, -S, 0], [0, S, 0, 0], [0, 0, 0, 1.0]]); _Ti = np.linalg.inv(_T)
 def head_frames(name):
     n = int(math.ceil(swim_clip.KEY_HZ * HC.length(name))); out = []
@@ -532,7 +532,7 @@ for _n in HC.CLIPS:
     rigging.key_clip(rig, _n, head_frames(_n), FPS); SW['extras']['clips'][_n] = dict(seconds=round(HC.length(_n), 5), loop=False)
 SW['extras']['fin_fold'] = {k_: dict(channel=d_['channel'], way=d_['way'], room_deg=[round(v_, 1) for v_ in d_['room']], **({'seam_m': [round(v_ * S, 6) for v_ in d_['seam']]} if 'seam' in d_ else {}), **({'middle_m': round(d_['middle'] * S, 6)} if 'middle' in d_ else {})) for k_, d_ in FOLDS.items()}      # what the game's fold_pose needs beside each point's own hinge and turn
 if SW['extras']['fin_fold']: SW['extras']['fin_fold']['far_step_m'] = FAR_STEP
-SW['extras']['head_motion'] = HC.extras(REC, BL, HEAD_FAR, S, C, V)
+SW['extras']['head_motion'] = HC.extras(REC, BL, HEAD_FAR, S, C, V); SW['extras']['made'] = MADE.read(OUT, REC_PATH)      # (which maker, which record: made.py)
 SW['extras']['clips']['gape']['peak_deg'] = GAPE_CLIP; SW['extras']['clips']['flare']['peak_deg'] = FLARE_CLIP
 SW['extras']['clips']['gape']['peak_rule'] = SW['extras']['clips']['flare']['peak_rule'] = 'min(real angle, SR1_safe): the clip never opens past the clean stress-test range'
 SW['extras']['head_bones'] = {n: dict(pivot_m=[round(c, 6) for c in (B(bspec[n]['pivot']).x, B(bspec[n]['pivot']).z, -B(bspec[n]['pivot']).y)],
