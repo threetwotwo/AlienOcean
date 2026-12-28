@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Blue hour, seen from below; the coral trees' sand by night (28 Dec, film light thread; Gary: "If you're happy with the sky and the accompanying look underwater you can put them in")
+- What you will see: just after sunset the water glows deep blue, with a paler, faintly rose side where the sun went down. The sand under the coral trees is no longer green by night.
+- Four of four fresh judges chose it over the version before. Details in engine/godot/CHANGELOG.md.
+
 ## The coral trees stand on a bed of layered rock (28 Dec, coral trees thread; Gary: "Can the ground beneath the corral trees be more layered, since corral only grows on rocks", "grandmother sits on the largest rock. Unify its roots to the rock bed"; in the game on his yes, 28 Dec 19:46 Bangkok)
 - What you will see: long quiet beds of brown rock where the trees stood on bare sand. The Grandmother sits on the largest; her roots run over the steps and down the edges into the stone. The sand lies lower, a path of it leads to her door. Faint olive moss in the worn joints. Her skin has a touch more texture: soft swellings and finer ribs, no bark.
 - WHY there: hard ground to hold, food on the current from the north (the drifting specks now show it, the sea fans stand across it), sand kept away below her.

@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Dec 2026, film light thread): blue hour from below, and the coral trees' sand by night
+- What you will see: just after sunset the water itself glows deep blue, paler and a little rose toward where the sun went down, indigo on the other side; corals and her suit keep their colours. Under the coral trees the sand is no longer lawn green by night.
+- Root (blue hour): the night eye's lost colour (`night_desat`, half of it) was taken at dusk as in the full dark, so the glow came out grey however strong. A mood's `"under"` now may name `dull` (the share of that loss it keeps), `glow` (x the water's own light), `dim` (x the level's `ev_dim`) and `side` (rgb: how much more of the sky's light comes from the sun's side of the sky; `w_sky_side` in look/water_physics.gdshaderinc, mean 1 over all directions, so what lights the ground stays; 0 = as before). `WorldRoot._under(k, own)` reads them all.
+- Root (sand): the crowns' lamps shone in the tips' own blue-green, and warm sand gives back twice as much green as blue. The lamps are bluer (coral_forest.gd); what they wake in corals and wood (.4 green + .6 blue) is the same strength.
+- Tests: `tests/test_mood_under.gd` U5; `tests/test_sky_map.gd` SK6 makes its own draft, as no mood is one now.
+
 ## 0.6.0-dev (28 Dec 2026, garden picture thread): the calm garden's low rocks lie in the sand
 - What you will see and why: the project's CHANGELOG.md. Assets: `assets/world/calm_garden/ground_bank.glb` and, new, `ground_bank.sand` (store calm_garden_r17; `adapters/godot/scene_place.gd` reads it by itself, and rock then wears a band of sand unless its stone says `"veil": 0`, as the garden's do: rock level with the sand fades into it, with the band it wore a plaster cap).
 - A level's `"stones"` may say `"sand_shade"` (0.8 when left out): how much of a rock's baked shade the sand on it takes (`scene_place.gd` stone_sand_shade, `blockout_level.gd`). The calm garden says its own `"sand"` colour now, measured in linear light beside the ground.
