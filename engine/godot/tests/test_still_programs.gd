@@ -2,11 +2,12 @@
 ## twice, now and a picture ago, in the depth pass and again in a colour pass of its own ("Render Motion Pass"). The corals and lagoon stones carried a sea fan's swaying, switched off, and cost that from 22 to 28 Dec.
 ##   ST1 the drawing programs with TIME in vertex() are the ones that are known to move (MOVES); a new one is named there with what it moves, or loses its TIME
 ##   ST2 look/seabed_surface.gdshader has none, the copy WaterSway.join makes of it for a sea fan has it, and keeps what was set on the material; ProgramFit after it or before it changes nothing in that
+##   ST3 look/soft_life.gdshader: only the program of the kinds that pulse has it
 ##   godot --headless --path . --script res://tests/test_still_programs.gd [-- --fault]      --fault: every program asked as if SWAYS were written in: ST1 must fail
 extends SceneTree
 
 const MOVES := {"blockout_animal": "grey animals", "blockout_fall": "falling water", "suction": "a fish's gulp", "giant_polyps": "polyps", "marine_snow_quads": "drifting snow", "snow_far": "drifting snow",
-	"reef_cast": "a shadow alone: no colour pass draws it", "reef_cast_solid": "a shadow alone", "ribbon_grass": "seagrass", "ribbon_shade": "its shadow", "seagrass": "seagrass", "soft_life": "anemones and jellyfish"}
+	"reef_cast": "a shadow alone: no colour pass draws it", "reef_cast_solid": "a shadow alone", "ribbon_grass": "seagrass", "ribbon_shade": "its shadow", "seagrass": "seagrass"}
 var bad := 0
 func _ok(id: String, ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", id, " ", what); bad += int(not ok)
 
@@ -64,4 +65,5 @@ func _go() -> void:
 		if first == "join": ProgramFit.fit(m)
 		said.append(names_time(m.shader.code)); ProgramFit.set_value(m, "sheet_k", 1.0); said.append(names_time(m.shader.code) and m.get_shader_parameter("roughness_base") == 0.37 and String(m.shader.get_meta("made_from")).ends_with("seabed_surface.gdshader"))
 	_ok("ST2", not names_time((load("res://look/seabed_surface.gdshader") as Shader).code) and not false in said, "still without joining, swaying with it: %s" % [said])
+	_ok("ST3", not names_time(SoftLife.program(false).code) and names_time(SoftLife.program(true).code), "anemones and feather stars are drawn as standing still, a kind that pulses as moving")
 	print("STILL_PROGRAMS %s" % ("ok" if bad == 0 else "%d FAILED" % bad)); quit(mini(bad, 1))

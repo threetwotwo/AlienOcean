@@ -92,10 +92,12 @@ void vertex() {
 			float k = smoothstep(lod_a, lod_b, distance(wr, CAMERA_POSITION_WORLD) / s);
 			if (UV.x < lod_share) size = mix(1.0, lod_size, k); else { size = 1.0 - k; L *= 1.0 - k; }
 		}
+#ifdef PULSES                                                                         // only in the kinds that pulse (adapters/godot/soft_life.gd): what names TIME here is drawn twice in every picture (tests/test_still_programs.gd)
 		if (pulse_s > 0.0) {                                                          // the hand closes quickly and opens slowly
 			float u = fract((clock + sway_ago(TIME)) / pulse_s - CUSTOM2.y / 6.28318530718), c = u < 0.35 ? smoothstep(0.0, 0.35, u) : 1.0 - smoothstep(0.35, 1.0, u);
 			if (dot(axis, axis) > 0.0) { foot = mix(foot, axis, 0.75 * c); tip = mix(tip, axis, 0.88 * c); }
 		}
+#endif
 		vec2 bend = vec2(0.0);
 		if (sway_tau > 0.0) { vec2 d = water_sway(wr.xz, sway_tau * (0.8 + 0.4 * fract(CUSTOM2.y * 0.159155))); vec3 o = vec3(d.x, 0.0, d.y) * B; bend = soft_cap(o.xz * water_turn, turn_max); }
 		if (movers > 0 && length(wr - mover_bound.xyz) < mover_bound.w + L * s + push_soft) {

@@ -89,7 +89,7 @@ func _run() -> void:
 	var still := {}; const Still := preload("res://tests/test_still_programs.gd")
 	for x: ShaderMaterial in used.keys() + ReefCell._mats:
 		var n := (x.shader.resource_path + String(x.shader.get_meta("made_from", ""))).get_file().get_basename()
-		if not Still.MOVES.has(n) and not (n == "seabed_surface" and WaterSway._mats.has(x)) and Still.names_time(x.shader.code): still[n] = still.get(n, 0) + 1
+		if not Still.MOVES.has(n) and not (n == "seabed_surface" and WaterSway._mats.has(x)) and x.shader != SoftLife._pulsing and Still.names_time(x.shader.code): still[n] = still.get(n, 0) + 1
 	_say("PS9", still.is_empty() and not ReefCell._mats.is_empty(), "%d materials, drawn as moving though they stand still: %s" % [used.size() + ReefCell._mats.size(), still])
 	var own := OwnShafts._mats.filter(func(q): var x = q[0].get_ref(); return x != null and "#define OWN_SHAFTS" in x.shader.code).size(); var cells := root.find_children("*", "ReefCell", true, false); var short := cells.filter(func(c): return c._far_worn.has(1)).size()
 	_say("PS10", own == 0 and not OwnShafts._mats.is_empty() and short == cells.size() and short > 0, "%d of %d water programs sum another eye's shafts; %d of %d cells have corals in the short program" % [own, OwnShafts._mats.size(), short, cells.size()])
