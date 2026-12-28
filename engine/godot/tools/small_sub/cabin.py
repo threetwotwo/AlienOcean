@@ -25,10 +25,11 @@ def pilot(X,Y,Z):      # the driver's cushions: a pan with raised sides and a fr
     w=np.interp(z,[0,.28,.46],[.225,.222,.215]); f=spine(z)+.55*y*y; back=smax(smax(rbox([np.abs(x-f+.030)-.034,y-w,np.abs(z-.225)-.225],.032),pillars(y,z,w),.02),-gap(y,z),.030)
     pad=limb(x,y,z+.0,[(-.10,.285,.205),(.17,.285,.212)],[.040,.040]); pad=smax(pad,.196-z,.012)
     return np.minimum(smin(pan,back,.035),pad)
+CUP_=(.495,.262)      # where they stand, both sides: ahead, aside
 def pilot_shell(X,Y,Z):      # what carries them: one bent shell, two arms that end under the grips, a foot on two rails
     x,y,z=X-DRIVER[0],np.abs(Y),Z-Z0; f=spine(z)+.55*y*y; w=np.interp(z,[0,.28,.46],[.245,.240,.232])
     s=smax(smax(rbox([np.abs(x-f+.082)-.024,y-w,np.abs(z-.19)-.27],.022),pillars(y,z,w)-.004,.02),-gap(y,z,.004),.020); s=smin(s,rbox([np.abs(x-.055)-.235,y-.245,np.abs(z+.105)-.035],.03),.07)
-    s=smin(s,limb(x,y,z,curve([(-.20,.20,.02),(-.17,.275,.12),(-.09,.290,.172),(.17,.290,.178),(.29,.270,.115)],20),np.full(21,.027)),.04)
+    s=smin(s,limb(x,y,z,curve([(-.20,.20,.02),(-.17,.275,.12),(-.09,.290,.172),(.17,.290,.178),(.265,.277,.130),(.325,.262,.040)],25),np.linspace(.027,.030,26)),.04); s=smin(s,rr(np.hypot(x-CUP_[0]+DRIVER[0],y-CUP_[1])-.060,np.abs(z-.050)-.036,.024),.030)
     s=smin(s,rbox([np.abs(x-.02)-.085,y-.085,np.abs(z+.24)-.13],.04),.07); return smin(s,rbox([np.abs(x-.03)-.20,np.abs(y-.13)-.026,np.abs(z+SEAT-.012)-.018],.012),.03)
 def _q(X,Y): return np.hypot(X+.02,Y)
 def _z(X): t=np.clip((-X-.02)/.60,0,1); return .185+.25*t*t*(3-2*t)      # the back's upper edge over the cushion: shoulder blades behind, falling in one curve to an arm rest at the open ends
@@ -57,29 +58,44 @@ def sofa_base(X,Y,Z):      # the plinth, set back so that heels find room; it le
     y=np.abs(Y); z=Z-Z0; q=_q(X,Y); s=smax(rbox([q-.86,np.abs(z+.115)-.030],.02),X+.25,.03); f=smax(rbox([q-.80,np.abs(z+.24)-.15],.03),X+.36,.04); s=smin(s,f,.05)
     s=smax(s,.320-y,.015); s=smax(s,.555-np.hypot(A_-DOOR,B_),.02); return smax(s,_wall(A_,B_,Z),.02)
 def smooth(a,b,v): t=np.clip((v-a)/(b-a),0,1); return t*t*(3-2*t)
-GAUGE=.105      # m from the depth gauge's middle to its rim: a hand's length across, its figures as tall as a fingernail
-SCREEN=(.800,.335,.0); EYE=(DRIVER[0]+.06,0.,DRIVER[2]+.62)      # middle of the left screen, further off and larger than an arm's length away: the eye goes from reef to screen and back with little to refocus; the driver's eyes
+GAUGE=.064; DEPTH_AT=(.800,-.272,-.052)      # the depth dial, small and plain (Gary, 28 Dec 2026: "Those can be more minimal"): m from its middle to its rim, its middle
+SCREEN=(.800,.305,-.030); SCR=(.146,.090); EYE=(DRIVER[0]+.06,0.,DRIVER[2]+.62)      # middle of the left screen, further off and larger than an arm's length away: the eye goes from reef to screen and back with little to refocus; the driver's eyes
 def facing(at,to):      # axes of a plate that looks from at to the eye: away from it, sideways, up
     x=np.array(at,float)-np.array(to,float); x/=np.linalg.norm(x); y=np.cross([0,0,1.],x); y/=np.linalg.norm(y); return x,y,np.cross(x,y)
-def dash(X,Y,Z):      # one dark sill along the glass from armrest to armrest: it closes the gap at the ball's seat, hides the bright arms outside from the driver's eyes and rises twice, for the screen on the left and the round depth gauge on the right; low in the middle, where the way ahead is
-    y=np.abs(Y); q=np.hypot(X,Y); th=np.degrees(np.arctan2(y,X)); side=smooth(28,62,th); g=np.sqrt(np.maximum((R-.030)**2-Z*Z,.01))
-    top=-.285+.075*side; inn=.883+.055*side; low=-.475+.02*side; s=smax(smax(inn-q,q-g,.02),np.maximum(Z-top-np.where(q<.95,.10,-.50)*(q-.95)*(1-side),low-Z+.55*np.maximum(.93-q,0)),.035); s=smax(s,.035-X,.04)      # before her it falls away towards the glass: in the steepest dive she looks over it
-    x_,y_,z_=facing(SCREEN,EYE); D=[X-SCREEN[0],y-SCREEN[1],Z-SCREEN[2]]; a,b,c=[sum(v*k for v,k in zip(D,e)) for e in (x_,y_,z_)]      # in the screen's own axes
-    e=np.maximum(-c-.105,0); rr=lambda u,v,r: np.sqrt(np.maximum(u+r,0)**2+np.maximum(v+r,0)**2)+np.minimum(np.maximum(u,v)+r,0)-r      # under the screen it draws back and in, clear of the knees
-    pod=smax(rr(np.abs(b)-.200+.55*e,np.abs(c+.045)-.170,.050),np.abs(a-.050-.9*e)-.048-.10*np.maximum(.04-np.abs(c),0),.028); o=rr(np.abs(b)-.206,np.abs(c)-.133,.052); hood=smax(np.abs(o)-.009,np.maximum(a-.03,-a-.072*smooth(-.115,.03,c)+.012),.014)      # the hood goes round the screen's upper half and keeps the surface's light off it
-    m=Y<0      # on the right a round housing: the depth gauge (sub_b.py gauge), a clock's case on a short neck, its visor over the upper half
-    r_=np.hypot(b,c); case=smax(r_-(GAUGE+.020)+.30*np.maximum(a-.05,0),np.abs(a-.050)-.052,.026); neck=smax(rbox([np.abs(b)-.085+.12*np.clip(-c-.12,0,1),np.abs(c+.13)-.10,np.abs(a-.062)-.034],.03),-9.,.01); vis=smax(np.abs(r_-GAUGE-.022)-.009,np.maximum(a-.03,-a-.075*smooth(-.07,.05,c)+.012),.014)
-    pod=np.where(m,smin(case,neck,.05),pod); hood=np.where(m,vis,hood)
-    pod=smin(pod,hood,.022); pod=smax(pod,np.sqrt(X*X+Y*Y+Z*Z)-(R-.035),.02); return smin(s,pod,.10)
-TOP=[(.555,-.176),(.60,-.166),(.70,-.146),(.80,-.138),(.86,-.170),(.93,-.285)]      # the console's top along its middle: a hand's breadth over the knees, rising away from her so that every control faces her
-def console(X,Y,Z):      # a tongue that grows out of the sill between the screens to where a child's hand reaches from the sticks: compass, lamp lever, sonar plunger, charge dial
-    y=np.abs(Y); t=np.interp(X,[q[0] for q in TOP],[q[1] for q in TOP]); w=np.interp(X,[.55,.70,.86,.95],[.112,.122,.105,.135]); d=np.interp(X,[.55,.62,.80,.90],[.034,.044,.075,.150])
-    u=np.maximum(np.abs(X-.745)-.190+.05,0); v=np.maximum(y-w+.05,0); return smax(np.sqrt(u*u+v*v)-.05,np.maximum(Z-t,t-d-Z),.022)
+def _ax(X,Y,Z,at): x_,y_,z_=facing(at,EYE); D=[X-at[0],Y-at[1],Z-at[2]]; return [sum(v*k for v,k in zip(D,e)) for e in (x_,y_,z_)]      # a screen's own axes: away from her eye, sideways, up
+def rr(u,v,r): return np.sqrt(np.maximum(u+r,0)**2+np.maximum(v+r,0)**2)+np.minimum(np.maximum(u,v)+r,0)-r      # a rectangle with round corners
+def pod(a,q,c,full,rim,up):
+    """a housing like a pebble hollowed out in front: q = the outline seen from her eye (0 at its edge), full = how fat its back is, rim = how thick its wall; up = where its lid ends, it falls from there down the sides to a thin lip: it keeps the surface's light off the face"""
+    t=np.clip(-q/.105,0,1); back=a-.014-full*np.sqrt(np.maximum(1-(1-t)**2,0)); lid=.012+.050*smooth(-.75*up,.95*up,c); s=smax(smax(q,back,.030),-a-lid,.014); return smax(s,-np.maximum(q+rim,a-.004),.010)
+def neck(a,b,c,w,top): t=top-c; f=smooth(.03,.30,t); return smax(np.sqrt((b/(w*(.88+1.1*f)))**2+((a-.044-.034*smooth(0,.20,t))/(.024+.022*f))**2)*.026-.026,c-top,.03)      # what carries it: a stalk that spreads into the sill, in one long curve
+def sill(X,Y,Z):      # one dark sill along the glass from armrest to armrest: it closes the gap at the ball's seat and hides the bright arms outside from the driver's eyes; low in the middle, where the way ahead is; at both ends it runs out like the tip of a ski
+    y=np.abs(Y); q=np.hypot(X,Y); th=np.degrees(np.arctan2(y,X)); side=smooth(28,62,th); g=np.sqrt(np.maximum((R-.030)**2-Z*Z,.01)); end=smooth(.34,.03,X)
+    top=-.285+.075*side-.030*end; inn=.883+.055*side; low=-.475+.02*side+.085*end; s=smax(smax(inn-q,q-g,.02),np.maximum(Z-top-np.where(q<.95,.10,-.50)*(q-.95)*(1-side),low-Z+.55*np.maximum(.93-q,0)),.048); return smax(s,.030-X,.085)      # before her it falls away towards the glass: in the steepest dive she looks over it
+def dash(X,Y,Z):      # the sill and what grows out of it: the screen on the left, the round depth gauge (sub_b.py gauge) on the right, one family
+    a,b,c=_ax(X,Y,Z,SCREEN); l=smin(pod(a,rr(np.abs(b)-SCR[0]-.020,np.abs(c)-SCR[1]-.020,.056),c,.044,.014,SCR[1]+.02),smax(neck(a,b,c,.042,-SCR[1]+.030),-.40-Z,.05),.035)
+    a,b,c=_ax(X,Y,Z,DEPTH_AT); r=smin(pod(a,np.hypot(b,c)-GAUGE-.019,c,.040,.011,GAUGE),smax(neck(a,b,c,.029,-GAUGE+.025),-.40-Z,.05),.030); m=Y<0
+    p=smax(np.where(m,r,l),np.sqrt(X*X+Y*Y+Z*Z)-(R-.035),.02); return smin(sill(X,Y,Z),p,.050)
+def rail(X,Y,Z):      # the wood on it: one board from end to end along the glass, a window sill to lean on and to set a mug on; 14 mm thick, it follows the soft form under it
+    q=np.hypot(X,Y); s=sill(X,Y,Z); side=smooth(28,62,np.degrees(np.arctan2(np.abs(Y),X)))
+    return smax(rr(rr(.115-X,(.883+.055*side)+.010-q,.035),np.abs(s)-.007,.0060),-.325-Z,.006)
+TOP=[(.50,-.192),(.60,-.166),(.70,-.146),(.80,-.140),(.88,-.165),(.96,-.285)]      # the console's top along its middle: a hand's breadth over the knees, rising away from her so that every control faces her
+BALL=(.812,0.,-.062); BALL_R=.100      # the glass ball on the console: the ship in small and what is round it, as large as her two hands can hold; its middle, its radius
+from scipy.interpolate import PchipInterpolator as _P
+_top=_P(*np.array(TOP).T); _deep=_P([.50,.60,.70,.80,.93],[.046,.052,.062,.090,.150])
+def plan(X,Y):      # its outline from above: blown round what she uses. The key and the dial in the middle, lever and plunger at the sides, the compass beyond
+    c=lambda x,y,r: np.hypot(X-x,Y-y)-r; return smin(smin(smin(c(.628,.069,.064),c(.628,-.069,.064),.05),c(.610,0,.080),.05),c(BALL[0],0,.120),.060)
+def console(X,Y,Z):      # a pebble that grows out of the sill between the screens to where a child's hand reaches from the sticks; no edge on it anywhere
+    x=np.clip(X,.50,.93); t=_top(x)-.35*Y*Y; d=_deep(x)-1.2*Y*Y; return rr(rr(plan(X,Y),Z-t,.030),np.maximum(t-d-Z,X-.93),.028)
+def lay(x,y,f=None):      # how high the console's top is at x, y: everything on it is set down on this
+    f=f or console; x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float)); lo=np.full(x.shape,-.215); hi=np.full(x.shape,-.10)
+    for _ in range(22): m=(lo+hi)/2; k=f(x,y,m)<0; lo=np.where(k,m,lo); hi=np.where(k,hi,m)
+    return (lo+hi)/2
 def dash_all(X,Y,Z): return smin(dash(X,Y,Z),console(X,Y,Z),.05)
-FORMS=dict(dash=dash_all,sofa=sofa,sofa_flap=sofa_flap,sofa_base=sofa_base,sofa_shell=sofa_shell,pilot=pilot,pilot_shell=pilot_shell)
+FORMS=dict(dash=dash_all,rail=rail,sofa=sofa,sofa_flap=sofa_flap,sofa_base=sofa_base,sofa_shell=sofa_shell,pilot=pilot,pilot_shell=pilot_shell)
 HINGE=(-.80*WIDE,0.,Z0-.03)
-HID=dict(sofa=sofa_shell,sofa_shell=sofa)      # each hides the other's inner side: those triangles go to what is seen
-def build(name,step=.0105):
-    V,F=made(FORMS,name,('cabin.py','blend.py'),[-1.2,-1.2,-.80],[1.15,1.2,.35],step,half=False)
+HID=dict(sofa=sofa_shell,sofa_shell=sofa,dash=rail,rail=dash_all)      # each hides the other's inner side: those triangles go to what is seen
+BOX=dict(dash=([-.12,-1.12,-.60],[1.12,1.12,.17]),rail=([-.12,-1.12,-.40],[1.12,1.12,-.10])); FINE=dict(dash=.0045,rail=.0045)      # where a form lies, so that nothing is worked out in empty air; how finely, for what she sees close by
+def build(name,step=None):
+    V,F=made(FORMS,name,('cabin.py','blend.py'),*BOX.get(name,([-1.2,-1.2,-.80],[1.15,1.2,.35])),step or FINE.get(name,.0105),half=False)
     if name in HID: F=F[(HID[name](*V.T)>-.004)[F].any(1)]; u,i=np.unique(F,return_inverse=True); V,F=V[u],i.reshape(F.shape)
     return V,F

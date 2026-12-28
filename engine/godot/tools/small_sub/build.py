@@ -1,15 +1,16 @@
 """build.py: the small sub as game models (thread "Design and build the ships", 25 Dec 2026). Blender 5.1 python:
   python build.py OUT_DIR [0|1|2]    -> small_sub_0.glb (near), _1, _2 (far), and one line of numbers each. About a minute.
+  BALL=DIR python build.py OUT_DIR    -> only what rides in the glass ball is built anew (cabin, controls, seats); the hull and its paint come from the models in DIR.
 Game axes: x right, y up, -z ahead; origin = middle of the round window, the frame of core/m09_vessel/small_sub.json.
 Surfaces (= material names): hull (its two colours are drawn by look/painted_shell.gdshader), shell, glass, pool, lamp (look/ship_lamp.gdshader), pulse (the light that beats: hatch ring, charge bar), way (the ring she climbs in by); nodes: body, pod_l, pod_r (the rotors' rings, tilt round x), prop_l, prop_r (ride on them, turn round z), fan_l, fan_r (lift, turn round y), fan_x (sideways, turns round x), flap (the middle of the sofa, folds up round x), charge (scaled along x).
 COLOR = square root of the linear colour, a = how open the place is to light; UV = roughness, own glow."""
-import sys,os,json,struct,time
+import sys,os,json,struct,time,shutil
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy,numpy as np,kit,thin,paint,sub_b as sub
 from mathutils import Matrix,Vector
 from mathutils.bvhtree import BVHTree
-OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); AX,TJ,c_=sub.ch.AX,sub.ch.TJ,np.array(sub.ch.PORT); TIP=TJ+np.array(sub.ch.RAM[1]); RB=np.array(sub.ch.RAM[0]); both=lambda n,p: {n+'_l':g3(p),n+'_r':g3(p,-1)}
-NODES=dict(body=(0,0,0),room=(0,0,0),**both('pod',AX),**both('prop',AX+[-.99,0,0]),**both('lamp',AX),tail=g3(TJ),boot=g3(TJ),**both('ram',RB),**both('rod',TIP),lid=g3((sub.ch.LID[0]+sub.ch.LID[1],0,-.13)),plug=g3(sub.HINGE),**both('charge',(-1.0,1.0,-.45)),flap=g3(sub.cb.HINGE),compass=g3(sub.CUP),charm=g3(sub.HOOK),lever=g3(sub.LEVER),push=g3(sub.PUSH),needle=g3(sub.DIAL),ready=g3(sub.PUSH),call=g3(sub.CALL),called=g3(sub.CALL),line=(0,0,0),deep=g3(sub.GAUGE),ground=g3(sub.GAUGE),stick_l=g3(sub.STICK),stick_r=g3(sub.STICK,-1),**{k:g3(sub.wh.seat(*w).translation) for k,w in zip(('wheel_l','wheel_r','wheel_t'),sub.wh.WAY)}); FORM_NODE=dict(cowl='pod',lampshell='lamp',tail_root='tail',fan='tail',boot='boot',cover_lid='lid'); PARTS={}
+OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); BALL=os.environ.get('BALL'); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); AX,TJ,c_=sub.ch.AX,sub.ch.TJ,np.array(sub.ch.PORT); TIP=TJ+np.array(sub.ch.RAM[1]); RB=np.array(sub.ch.RAM[0]); both=lambda n,p: {n+'_l':g3(p),n+'_r':g3(p,-1)}
+NODES=dict(body=(0,0,0),room=(0,0,0),**both('pod',AX),**both('prop',AX+[-.99,0,0]),**both('lamp',AX),tail=g3(TJ),boot=g3(TJ),**both('ram',RB),**both('rod',TIP),lid=g3((sub.ch.LID[0]+sub.ch.LID[1],0,-.13)),plug=g3(sub.HINGE),**both('charge',(-1.0,1.0,-.45)),flap=g3(sub.cb.HINGE),compass=g3(sub.CUP),charm=g3(sub.HOOK),lever=g3(sub.LEVER),push=g3(sub.PUSH),needle=g3(sub.DIAL),ready=g3(sub.PUSH),call=g3(sub.CALL),called=g3(sub.CALL),line=(0,0,0),deep=g3(sub.GAUGE),stick_l=g3(sub.LEVER_L),stick_r=g3(sub.STICK_R),**{k:g3(sub.wh.seat(*w).translation) for k,w in zip(('wheel_l','wheel_r','wheel_t'),sub.wh.WAY)}); FORM_NODE=dict(cowl='pod',lampshell='lamp',tail_root='tail',fan='tail',boot='boot',cover_lid='lid'); PARTS={}
 HULL=('cover_top','cover_low','cover_rib','cover_lid','cowl','lampshell','tail_root')      # the big outer forms: the solid balls of the record are measured against them
 OUTSIDE=('body','pod_l','pod_r','prop_l','prop_r','lamp_l','lamp_r','tail','boot','ram_l','ram_r','rod_l','rod_r','lid','wheel_l','wheel_r','wheel_t')
 def middle(f,X,F,N):
@@ -47,18 +48,25 @@ def collect(ratio):
         if n in sub.ch.FORMS: M_=np.array([-1.,1,1]); P.setdefault((node,s),[]).append((V,N,F,*E_,n+':l')); P.setdefault((other,s),[]).append((V*M_,N*M_,F[:,::-1],E_[0].copy(),E_[1].copy(),n+':r'))
         else: P.setdefault((node,s),[]).append((V,N,F,*E_,n))
     return P
-CAST=dict(chassis=.20,cover_top=.32,cover_low=.12,cover_rib=.40,cover_lid=.035,cowl=.30,lampshell=.10,tail_root=.10,fan=.05,boot=.05,dash=.105,sofa=.060,sofa_shell=.060,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
+CAST=dict(chassis=.20,cover_top=.32,cover_low=.12,cover_rib=.40,cover_lid=.035,cowl=.30,lampshell=.10,tail_root=.10,fan=.05,boot=.05,sofa=.060,sofa_shell=.060,sofa_flap=.012,sofa_base=.02,pilot=.055,pilot_shell=.035)      # the big forms' shares of the triangles set for them
+CLOSE=dict(dash=(9000,1500,340),rail=(2600,700,160))      # she sits half a metre from them: many more than their size would ask for
 GLOW=('m_lamp','m_stat','lamp','status','shine')
 def join(L):
     k=np.cumsum([0]+[len(q[0]) for q in L]); return [np.vstack([q[0] for q in L]),np.vstack([q[1] for q in L]),np.vstack([q[2]+a for q,a in zip(L,k)]),np.vstack([q[3] for q in L]),np.vstack([q[4] for q in L])]
-def openness(J,rays=40,reach=1.3):      # part of the half ball over a point from which light can come
+def openness(J,rays=40,reach=1.3,only=None):      # part of the half ball over a point from which light can come
     S=[J[k] for k in J if k[1] in ('hull','shell')]; k=np.cumsum([0]+[len(q[0]) for q in S]); T=BVHTree.FromPolygons(np.vstack([q[0] for q in S]).tolist(),np.vstack([q[2]+a for q,a in zip(S,k)]).tolist()); i=np.arange(rays)+.5; z=np.sqrt(1-i/rays); f=i*2.39996; D=np.stack([np.sqrt(1-z*z)*np.cos(f),np.sqrt(1-z*z)*np.sin(f),z],1)
-    for q in S:
+    for q in (S if only is None else [J[k] for k in only if k[1] in ('hull','shell')]):
         for a,(v,n) in enumerate(zip(q[0],q[1])):
             u=np.cross(n,[1,0,0] if abs(n[0])<.8 else [0,1,0]); u/=np.linalg.norm(u)+1e-9; w=np.cross(n,u); o=Vector(v+n*.006); h=0.
             for d in D@np.array([u,w,n]):
                 r=T.ray_cast(o,Vector(d),reach)[3]; h+=1. if r is None else (r/reach)**.7
             q[3][a,3]=h/rays
+def read(path):      # a model written by glb(), as collect() and join() hold it
+    b=open(path,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); B=b[28+n:]; J={}
+    def get(i): a=j['accessors'][i]; v=j['bufferViews'][a['bufferView']]; d=np.frombuffer(B,{5126:'<f4',5121:'u1',5125:'<u4'}[a['componentType']],offset=v['byteOffset'],count=v['byteLength']//{5126:4,5121:1,5125:4}[a['componentType']]); return d.reshape(a['count'],-1) if a['type']!='SCALAR' else d.reshape(-1,3).astype(int)
+    for q in j['nodes']:
+        for p in j['meshes'][q['mesh']]['primitives']: a=p['attributes']; J[q['name'],j['materials'][p['material']]['name']]=[get(a['POSITION'])+np.array(q['translation']),get(a['NORMAL']),get(p['indices']),get(a['COLOR_0'])/255.,get(a['TEXCOORD_0'])]+([get(a['TEXCOORD_1'])] if 'TEXCOORD_1' in a else [])
+    return J
 def glb(path,J):
     B=b''; views=[]; acc=[]; meshes=[]; nodes=[]; mats=sorted({k[1] for k in J})
     def put(a,ct,ty,target,norm=False):
@@ -77,14 +85,16 @@ def glb(path,J):
     j=json.dumps(dict(asset=dict(version='2.0',generator='small_sub/build.py'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,materials=[dict(name=m) for m in mats],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(B))]),separators=(',',':')).encode(); j+=b' '*(-len(j)%4); B+=b'\0'*(-len(B)%4)
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
 FINE=('lamp','blade','hub','vane','duct','handle','foot','nr','guard','spiral')
-MID=('bolt','gw_key','gw_nut')      # not seen from 11 m
-FAR=('bolt','cup','cup_ring','roller','hold','grip_out','eye_foot','eye_ring','valve','spiral','guard','nose_ring','duct_band','duct_lip','air','handle','screen','lamp_house','foot','nr','compass','cl','sign','dial','dial_face','pin','rim','push_seat','lever_seat','ready','key','key_sign','key_eye','key_seat','called','boot','push','knob','bead','scallop','hook','vane','gw_key','gw_mark','gw_nut','gw_axle','gw_bridge','gw_band','gw_ear','gy_pin','gy_pin2','gy_cup','gy_spot','gy_nut','gy_axle','gy_glass','gy_root','gy_grip','gy_line')      # too small to be seen from the far model's distance
+MID=('bolt','gw_key','gw_nut','tick','compass_mark','cl','slot','thumb_ring','tea')      # not seen from 11 m
+FAR=(*MID,'plate','stem','cup_in','cup_mark','compass_ring','mug','mug_ear','mug_ring','thumb','stick_boot','stick_ring','drum_cap','grip_cap','rod','pillow','cup','cup_ring','roller','hold','grip_out','eye_foot','eye_ring','valve','spiral','guard','nose_ring','duct_band','duct_lip','air','handle','screen','lamp_house','foot','nr','compass','cl','sign','dial','dial_face','pin','rim','push_seat','lever_seat','ready','key','key_sign','key_eye','key_seat','called','boot','push','knob','bead','scallop','hook','vane','gw_key','gw_mark','gw_nut','gw_axle','gw_bridge','gw_band','gw_ear','gy_pin','gy_pin2','gy_cup','gy_spot','gy_nut','gy_axle','gy_glass','gy_root','gy_grip','gy_line')      # too small to be seen from the far model's distance
 for lod,(err,small,cast) in enumerate(((.0036,.45,18900),(.012,.18,9300),(.05,.06,3200))):
     if ONLY is not None and lod!=ONLY: continue
-    t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build(); bpy.context.view_layer.update(); P=collect(lambda n: cast*CAST[n] if n in CAST else small if n.split('_')[0] in FINE else 1)
+    t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build('ball' if BALL else ''); bpy.context.view_layer.update(); P=collect(lambda n: CLOSE[n][lod] if n in CLOSE else cast*CAST[n] if n in CAST else small if n.split('_')[0] in FINE else 1)
     if lod: P={k:[q for q in L if q[5].split(':')[0] not in (FAR if lod==2 else MID)] for k,L in P.items()}
-    J={k:join(L) for k,L in P.items() if L}; openness(J,40 if lod<2 else 24)
-    if lod<2:      # the painted skin of the big forms (paint.py): worked out for the left half, the right wears it mirrored
+    J={k:join(L) for k,L in P.items() if L}; NEW=None
+    if BALL: NEW=list(J); rides={k[0] for k in J}|{'ground'}; J={**{k:v for k,v in read(f'{BALL}/small_sub_{lod}.glb').items() if k[0] not in rides},**J}; [shutil.copy(f'{BALL}/small_sub_{lod}_{q}.png',OUTD) for q in 'mn' if lod<2 and os.path.abspath(BALL)!=os.path.abspath(OUTD)]
+    openness(J,40 if lod<2 else 24,only=NEW)
+    if lod<2 and not BALL:      # the painted skin of the big forms (paint.py): worked out for the left half, the right wears it mirrored
         S=[]; rest={}      # S: node, where its points lie in J, their number, triangles, form
         for key,L in P.items():
             if key[1]!='hull': continue
