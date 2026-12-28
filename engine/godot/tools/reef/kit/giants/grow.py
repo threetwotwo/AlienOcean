@@ -163,13 +163,13 @@ class Tree:
     def tie(s, X, w, lines, k=.5, fold=(3, .18), tag=0):
         """a late strand along X that comes out of one of `lines` and goes into another: its two ends lie in the middle of what stands nearest"""
         A = np.vstack(lines); T = cKDTree(A); a, b = A[T.query(X[0])[1]], A[T.query(X[-1])[1]]; X = curve(np.vstack([a, X[2:-2:3], b]), .2); u = np.linspace(0, 1, len(X)); w = w * (1 + .2 * wander(len(X), s.rng, .9, .2)) * (.45 + .55 * np.sin(np.pi * u) ** .5); s.cord(soften(X, w), w, k=k, fold=fold, tag=tag)
-    def grip(s, p, a, reach, r, drop=2.4, split=2, tag=3, keep_out=None):
+    def grip(s, p, a, reach, r, drop=2.4, split=2, tag=3, keep_out=None, lean=0):
         """a root that holds the rock: out over the bed towards a (radians), and where the bed breaks off down over its edge, bed by bed, close to the stone, parting there like a hand; its ends go into the rock's cracks"""
-        rng = s.rng; st = .10; q = np.array([p[0], p[2]], float); y0 = float(s.ground(*q)[0]); n = int(reach / st); wd = .55 * wander(n + 1, rng, 2.6, st); d = V(math.cos(a), math.sin(a))[:2]; L = []; e = .16; edge = []; was = 0.; stone = getattr(s.ground, "stone", None); off = 0; body = getattr(s.ground, "body", None) is not None; lean0 = rng.choice([-1, 1]) * rng.uniform(.25, .95) if body else 0.; quick = .20
+        rng = s.rng; st = .10; q = np.array([p[0], p[2]], float); y0 = float(s.ground(*q)[0]); n = int(reach / st); wd = .55 * wander(n + 1, rng, 2.6, st); d = V(math.cos(a), math.sin(a))[:2]; L = []; e = .16; edge = []; was = 0.; stone = getattr(s.ground, "stone", None); off = 0; body = getattr(s.ground, "body", None) is not None; lean0 = (rng.choice([-1, 1]) if not lean else lean) * rng.uniform(.25, .90) if body else 0.; quick = .20
         for i in range(n):
             g = s.ground(q[0] + np.array([0, e, -e, 0, 0]), q[1] + np.array([0, 0, 0, e, -e])); G = np.array([g[1] - g[2], g[3] - g[4]]) / (2 * e); m = float(np.hypot(*G)); k = np.clip((m - .3) / .7, 0, 1) * .6; want = (1 - k) * np.array([math.cos(a + wd[i]), math.sin(a + wd[i])]) - k * G / (m + 1e-6)
-            if body and m > .7:      # down a steep face it is no plumb line: it goes aslant over the face, now to one side, now to the other, as it finds its hold (lean = its angle from straight down, on the face itself)
-                D = -G / (m + 1e-6); quick = .20 + .35 * np.clip(m - .7, 0, 1); lean = lean0 + 1.9 * wd[i]; f = np.clip((m - .7) / .6, 0, 1); steep = math.sin(lean) * np.array([-D[1], D[0]]) + math.cos(lean) / math.sqrt(1 + m * m) * D; want = (1 - f) * want + f * 1.6 * steep / np.linalg.norm(steep)
+            if body and m > .7:      # down a steep face it is no plumb line: it goes aslant over the face, now to one side, now to the other, as it finds its hold (turn = its angle from straight down, on the face itself; a branch keeps to its own side of the root it left, or the two close into a ring)
+                D = -G / (m + 1e-6); quick = .20 + .35 * np.clip(m - .7, 0, 1); turn = np.clip(lean0 + 1.2 * wd[i], -1.05, 1.05); f = np.clip((m - .7) / .6, 0, 1); steep = math.sin(turn) * np.array([-D[1], D[0]]) + math.cos(turn) / math.sqrt(1 + m * m) * D; want = (1 - f) * want + f * 1.6 * steep / np.linalg.norm(steep)
             if keep_out is not None: want = want + keep_out(q)
             if stone is not None:      # it holds rock: on a level bed it turns away from open sand (never at an edge: there it goes down), and where it gets there all the same it soon ends (a thin one lying across a sand lane was a wire)
                 b_ = stone(q[0] + np.array([0, .35, -.35, 0, 0]), q[1] + np.array([0, 0, 0, .35, -.35])); want = want + .8 * max(0., 1 - m / .5) * np.array([b_[1] - b_[2], b_[3] - b_[4]]); off = off + 1 if b_[0] < .4 else 0
@@ -190,9 +190,9 @@ class Tree:
                 if i < n - 10 and (not at or i - at[-1] > 1.5 / st): at.append(i)
             for f in (rng.uniform(.62, .74), rng.uniform(.80, .90)):      # and thin ones near its end, as water parts on a slope
                 i = int(f * n)
-                if r > .10 and i < n - 5 and rng.random() < .8: j = min(i + 4, n - 1); b = math.atan2(L[j, 2] - L[i, 2], L[j, 0] - L[i, 0]); s.grip(X[i], b + rng.choice([-1, 1]) * rng.uniform(.4, .9), rng.uniform(1.3, 2.6), max(w[i] * rng.uniform(.40, .65), .04), drop=.9, split=0, tag=tag, keep_out=keep_out)
+                if r > .10 and i < n - 5 and rng.random() < .8: j = min(i + 4, n - 1); b = math.atan2(L[j, 2] - L[i, 2], L[j, 0] - L[i, 0]); o_ = rng.choice([-1, 1]); s.grip(X[i], b + o_ * rng.uniform(.4, .9), rng.uniform(1.3, 2.6), max(w[i] * rng.uniform(.40, .65), .04), drop=.9, split=0, tag=tag, keep_out=keep_out, lean=o_)
             side = rng.choice([-1, 1])
-            for i in at: j = min(i + 4, n - 1); b = math.atan2(L[j, 2] - L[i, 2], L[j, 0] - L[i, 0]); side *= rng.choice([-1, -1, 1]); s.grip(X[i], b + side * rng.uniform(.30, .75), max((n - i) * st * rng.uniform(.8, 1.3), 2.6), w[i] * rng.uniform(.42, .82), drop=max(drop - (y0 - L[i, 1]), .6), split=split - 1, tag=tag, keep_out=keep_out)
+            for i in at: j = min(i + 4, n - 1); b = math.atan2(L[j, 2] - L[i, 2], L[j, 0] - L[i, 0]); side *= rng.choice([-1, -1, 1]); s.grip(X[i], b + side * rng.uniform(.30, .75), max((n - i) * st * rng.uniform(.8, 1.3), 2.6), w[i] * rng.uniform(.42, .82), drop=max(drop - (y0 - L[i, 1]), .6), split=split - 1, tag=tag, keep_out=keep_out, lean=side)
     def press(s, X, w, sunk, hold):
         """a line X of a root (radii w) laid against the face of the carved stone: `sunk` (share of w) of it stands out of the stone, `hold` 0..1 how firmly each point is held to it"""
         body = getattr(s.ground, "body", None)
