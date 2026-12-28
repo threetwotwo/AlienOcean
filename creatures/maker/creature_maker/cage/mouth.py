@@ -217,10 +217,14 @@ def plan(B):
         if jj <= jr: t = (jj / jr) ** B.lean; off = B.lip_gap / 2 * (1 - t ** 2)
         else: t = (N // 2 - jj) / m_; off = -B.lip_gap / 2 * (1 - t ** 2)
         u, y0 = seam_at(t); y = y0 + off
-        if t == 0 or u < 1e-4:    # lip tips sit on the front disc, on the midline (a pout's lips run on across it)
-            z = across(t) if t else 0.0; p = np.array([0.0, y, sg * z]); th = float(S.disc_theta(np.array(y), np.array(sg * z))); f = float(np.hypot(y - y_m0, z)) / float(S.rho0(np.array(th)))
-            LIP3.append(p); LIPT.append(th); LIPF.append(f); LIPX.append(-(1 - f) * float(S.rho0(np.array(th))))
+        z = across(t) if t and u < 1e-4 else 0.0; front = t == 0 or u < 1e-4
+        if front: th = float(S.disc_theta(np.array(y), np.array(sg * z))); f = float(np.hypot(y - y_m0, z)) / float(S.rho0(np.array(th)))
+        if front and (f <= 1 or t == 0):    # lip tips sit on the front disc, on the midline (a pout's lips run on across it)
+            LIP3.append(np.array([0.0, y, sg * z])); LIPT.append(th); LIPF.append(f); LIPX.append(-(1 - f) * float(S.rho0(np.array(th))))
         else:
+            # (a point of a pout's slit past the front's edge stands on that edge, by the side's rule: charted as a place on the front its angle was another than its neighbour's, the line had a step there, and
+            # a hair's change of the outline turned a face at it and took the pout its lips, 28 Dec)
+            u = max(u, 1e-6)
             # |z| is the mouth line's own (at y0, not y): the gap opens in y only, so both lips' edges stand at one |z| along the
             # slit. Taken at y the side wall's slope across the gap put the upper lip out over the lower lip (snapper: 0.14 % SL, MO1).
             p = np.array([u, y, sg * float(form.z_on(np.array(u), np.array(y0)))]); th = float(form.theta_of(u, y, p[2]))

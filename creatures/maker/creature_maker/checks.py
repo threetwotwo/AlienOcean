@@ -1738,8 +1738,8 @@ def teeth_check(C, V, form, rec):
     from . import ao_style as AO
     D = rec.get('dentition') or {}; T = C.get('teeth') or {}; ST = ((AO.from_cage(C) or {}).get('teeth')) or {}
     if D.get('teeth') and ST: D = dict(D, teeth=AO.style_teeth(D['teeth'], ST))      # (a style's teeth are counted as the style draws them)
-    ed = T.get('edge') or (None, None); S = [q for up, e in zip((True, False), ed) for q in TE.slots(D, up, e)] if D.get('teeth') else []
-    seen = sum(q[2] * D.get('f', 1.0) >= TE.SEEN for q in S); want = 2 * (seen if seen >= TH1_SEEN_MIN * len(S) else len(S))      # (a row's last teeth, too small to be drawn, are the map's: teeth.SEEN)
+    ed = T.get('edge') or (None, None); S = [q for up, e in zip((True, False), ed) for sg in (1, -1) for q in TE.slots(D, up, e, sg)] if D.get('teeth') else []
+    seen = sum(q[2] * D.get('f', 1.0) >= TE.SEEN for q in S); want = (seen if seen >= TH1_SEEN_MIN * len(S) else len(S))      # (a row's last teeth, too small to be drawn, are the map's: teeth.SEEN)
     got = len(T.get('root', []))
     if not want: return dict(TH1_record=0, TH1_built=got, TH1_pass=got == 0)
     if not got: return dict(TH1_record=want, TH1_built=0, TH1_pass=False)
