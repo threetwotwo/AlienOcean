@@ -13,6 +13,7 @@ var full := false
 var lvl = null
 
 func _initialize() -> void:
+	RenderingServer.frame_post_draw.connect(func() -> void: _drawn += 1); _drawn = -Engine.get_frames_drawn()
 	var a := OS.get_cmdline_user_args()
 	var w := 1352; var h := 878
 	for i in a.size():
@@ -38,6 +39,19 @@ func _initialize() -> void:
 	var main = load("res://scenes/test_level.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred(main)
+
+## Edges are smoothed with 16 sample places taken in turn, one with each picture the card draws, and those drawn while loading (a sand bake, a first picture: force_draw) count too.
+## One bake more and every edge of every view is sampled in another order: 1.3 of 255 all over, up to 4.1 in a block at her pack (28 Dec, PR 847; limit 3). So draw empty ones
+## until the turn stands where it does without any
+const TURNS := 16
+var _drawn := 0
+func _same_turn() -> void:
+	var vp := root.get_viewport_rid(); RenderingServer.viewport_set_active(vp, false)
+	for i in int(OS.get_environment("AO_WL_DRAWS")): RenderingServer.force_draw(false)      # (as if loading had drawn so many more: the views must stay the same)
+	var extra := _drawn - Engine.get_frames_drawn()
+	for i in posmod(-extra, TURNS): RenderingServer.force_draw(false)
+	RenderingServer.viewport_set_active(vp, true)
+	print("WL pictures drawn while loading %d, now %d" % [extra, _drawn - Engine.get_frames_drawn()])
 
 func _hide(n: Node) -> void:
 	if n is CanvasItem: n.visible = false
@@ -112,6 +126,7 @@ func _run(main) -> void:
 	Input.action_press("ascend")
 	await _frames(150, 0.0, 0.0)
 	Input.action_release("ascend")
+	if OS.get_environment("AO_LC") != "": _same_turn()
 	_f0 = Engine.get_frames_drawn()
 	if OS.get_environment("AO_WL_SEA_OFF") == "1": lvl.set_toggle("sea", false)   # the scene under the surface, straight (checks)
 	# AO_WL_HIDE_GIRL=1: her meshes draw only their shadow (she still swims and casts it), so a run with and a run without her
