@@ -65,6 +65,9 @@ func _pin(_tick = 0) -> void:
 
 ## ms from the last picture to this one, taken before this round's steps of the game. The clock read at process_frame comes after them: with one step in one picture and two in the next it goes to and fro by what a step
 ## takes (7 ms on the Mac, 28 Dec), though the pictures come evenly: every p95 of a running game before 29 Dec 2026 is too high by that. Godot cuts it at eight steps: a long stop shows in the other clock
+func _shot(to: String) -> void:
+	if DisplayServer.get_name() == "headless": return      # (a dry run without a window: nothing is ever drawn)
+	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg(a["--out"].path_join(to), 0.92)
 func _gap() -> float: return root.get_process_delta_time() * 1000.0
 
 func _glass_down() -> void:
@@ -87,7 +90,7 @@ func _clock(secs: float) -> Dictionary:
 func _run() -> void:
 	root.add_child(m)
 	while not g.ready_done or m.kit == null: await process_frame
-	while Kept._busy >= 0 or not Kept._todo.is_empty(): await process_frame      # at a first start the fish's pictures are packed behind the play: not while the clock runs
+	while (Kept._busy >= 0 or not Kept._todo.is_empty()) and DisplayServer.get_name() != "headless": await process_frame      # at a first start the fish's pictures are packed behind the play: not while the clock runs
 	m.ui.visible = false
 	if not "--windowed" in OS.get_cmdline_user_args() and OS.get_environment("AO_WINDOWED") != "1":
 		await _wait(8.0)
@@ -139,7 +142,9 @@ func _run() -> void:
 		if a["--only"] != "" and not view[0] in a["--only"].split(","): continue
 		at_ = _v(view[1]); to_ = _v(view[2]); g.clock.paused = false
 		if view[0] == "life_school": _to_school()
+		if view.size() > 3 and view[3] in ["seated", "scan"]: print("PLACE at %s, %d s" % [view[0], Time.get_ticks_msec() / 1000])
 		if view.size() > 3 and view[3] == "seated": await _seated(ship, secs); continue
+		if view.size() > 3 and view[3] == "scan": await _scan(secs); continue
 		if view.size() > 3 and view[3] == "ship" and ship: to_ = ship.global_position if ship is Node3D and ship.global_position != Vector3.ZERO else ship.frame().origin; at_ = to_ + (at_ - to_).normalized() * float(view[4])
 		var b = g.girl.body; b.global_position = at_; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		_aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw; g.cam.core = g.cam.core.get_script().new()
@@ -166,7 +171,7 @@ func _run() -> void:
 		if "suit_room" in names and view[0] in ["arrival", "ledge"]: await _suit_room(secs)
 		var asks: Array = [] if how == "brief" or names.is_empty() else SHIP_ASKS if how == "ship" else names if a["--questions"] != "" else (LIFE.keys() + ["her drawing"] if how == "life" else GLASS_ASKS if glass else names)
 		g.clock.paused = not how in ["life", "ship"]; await _wait(1.0); var base := await _clock(secs)
-		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg(a["--out"].path_join(view[0] + ".jpg"), 0.92)
+		await _shot(view[0] + ".jpg")
 		var R := RenderingServer; var tris := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		var row := {"view": view[0], "running": run, "still": base, "triangles": tris, "eye": _eye(), "size": str(root.get_visible_rect().size), "scale": share, "parts": []}; rows.append(row)
 		print("PLACE %-8s running %.1f ms (95 of 100 under %.1f), standing still %.1f, %d thousand triangles (the eye's own + its sun shadows: %s), %s at %.2f; polyps %d" % [view[0], run.mean_ms, run.p95_ms, base.mean_ms, tris / 1000, row.eye, row.size, share, place.bodies.drawn if place and place.bodies else 0])
@@ -177,7 +182,7 @@ func _run() -> void:
 		for n: String in asks:
 			if not ask.has(n): continue
 			ask[n][0].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); await _built(); var off := await _clock(secs * 0.5); var left := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME); var eye := _eye()
-			if n in PICTURED: await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg(a["--out"].path_join("%s_without_%s.jpg" % [view[0], n.validate_filename().replace(" ", "_")]), 0.92)
+			if n in PICTURED: await _shot("%s_without_%s.jpg" % [view[0], n.validate_filename().replace(" ", "_")])
 			ask[n][1].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4)
 			if n in ["sun_shadows", "kept_shade"]: await _built()      # the kept shadows stand again before the clock runs
 			var again := await _clock(secs * 0.5)
@@ -232,12 +237,32 @@ func _seated(ship: Node, secs: float) -> void:
 	while not (act.kind == "aboard" and act.phase == "seated") and t < 40.0:
 		await process_frame; t += root.get_process_delta_time(); again -= root.get_process_delta_time(); if again < 0.0 and act.kind != "aboard": _press = true; again = 4.0
 	if act.kind != "aboard": print("PLACE seated   she did not get in (%s)" % act.refused); g.input_source = had; return
-	free_aim = true; await _wait(6.0 if secs >= 1.0 else 1.0, 20); var run := await _clock(secs); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg(a["--out"].path_join("seated.jpg"), 0.92)
+	free_aim = true; await _wait(6.0 if secs >= 1.0 else 1.0, 20); var run := await _clock(secs); await _shot("seated.jpg")
 	var row := {"view": "seated", "running": run, "still": run, "eye": _eye(), "parts": []}; rows.append(row); print("PLACE %-8s running %.1f ms (95 of 100 under %.1f), %s thousand triangles" % ["seated", run.mean_ms, run.p95_ms, row.eye])
 	_feed(true); await _wait(2.0 if secs >= 1.0 else 0.1, 4); await _built(); var fed := await _clock(secs); _feed(false); row.parts.append({"part": "Atlas's display", "saves_ms": run.mean_ms - fed.mean_ms, "off": fed}); print("PLACE %-8s with Atlas's camera on the display %.1f ms (95 of 100 under %.1f)" % ["seated", fed.mean_ms, fed.p95_ms])
 	free_aim = false; _press = true; t = 0.0
 	while act.kind == "aboard" and t < 15.0: await process_frame; t += root.get_process_delta_time()
 	g.input_source = had; _save()
+
+## Atlas meets a species he does not know (since 29 Dec): his whole scan of a snapper, seen as she plays, every picture timed. It begins as her finished film would begin it (atlas_plug.gd met); what to look for is a stop at its first picture
+func _scan(secs: float) -> void:
+	var comp = get_first_node_in_group("companions"); if comp == null or comp.atlas == null or comp.atlas.get("meets") == null: print("PLACE scan     nobody here to scan"); return
+	var had: Callable = g.input_source; hold = false; await _glass_down(); g.clock.paused = false; var b = g.girl.body; b.motor.mode = b.motor.Mode.SWIM; var k = comp.atlas.meets; k.known = {}
+	b.motor.swimmer.set_pose(at_, 0.0, 0.0); b.global_position = at_; _aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw; g.cam.core = g.cam.core.get_script().new(); g.cam.shot = "explore"
+	g.input_source = func(_t: float): return preload("res://core/m01_input/input_packet.gd").new()
+	free_aim = true; await _wait(6.0 if secs >= 1.0 else 1.0, 20); var before := await _clock(secs); var seen := {}; var t := 0.0
+	while k.find == null and t < 90.0:      # the snappers come to her by themselves; he begins once one is calm and near
+		if seen.is_empty(): for n in get_nodes_in_group("observe_subjects"): var s: Dictionary = n.observe_subject(g.girl.eye_point(), -g.cam.global_basis.z); if s.get("species", "") == "snapper": seen = s; comp.met(s); break
+		await process_frame; t += root.get_process_delta_time()
+	if k.find == null: print("PLACE scan     he did not begin in 90 s (%s)" % ("a snapper seen" if not seen.is_empty() else "no snapper seen")); g.input_source = had; free_aim = false; return
+	var gaps := []; var beats := []; var notes := SlowNotes.new(null); var ends: int = k.events.size(); var shot := false; t = 0.0
+	while t < 45.0 and not k.events.slice(ends).any(func(e): return e[0] == "shown" or String(e[0]).begins_with("broken")):
+		await process_frame; var d := _gap(); t += d / 1000.0; notes.frame(gaps.size(), d); gaps.append(d); beats.append(k.find.beat if k.find != null else -1)
+		if not shot and beats[-1] == 4: shot = true; await _shot("scan.jpg"); await process_frame; await process_frame
+	var so := gaps.duplicate(); so.sort(); var sum := 0.0; for x in gaps: sum += x
+	rows.append({"view": "scan", "before": before, "gap_ms": gaps, "beats": beats, "slow": notes.notes, "events": k.events.slice(ends)}); notes.say("PLACE scan    ")
+	print("PLACE scan     before it %.1f ms; his scan %.0f s, mean %.1f ms, 95 of 100 under %.1f, slowest %.1f in picture %d of %d (beat %d); %s" % [before.mean_ms, sum / 1000.0, sum / gaps.size(), so[int(so.size() * 0.95)], so[-1], gaps.find(so[-1]), gaps.size(), beats[gaps.find(so[-1])], k.events.slice(ends)])
+	g.input_source = had; free_aim = false; _save()
 
 func _life(those: Array, on: bool) -> void:
 	for q: Node in those: q.visible = on
