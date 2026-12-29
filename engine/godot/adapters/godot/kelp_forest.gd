@@ -48,7 +48,7 @@ func _ready() -> void:
 		var p: Dictionary = rec.plants[pi]
 		for s: Array in p.stems:
 			var foot := Vector3(p.at[0] + s[0], p.at[2] + surf, -(p.at[1] + s[1])); var L: float = s[2]
-			stems.append_array([foot.x, foot.y, foot.z, L, s[6], s[3], 1.0, 0.03, s[0] * 0.16, -s[1] * 0.16, 0, 0]); tab.append_array([L, s[3], s[4], s[5]])
+			stems.append_array([foot.x, foot.y, foot.z, L, s[6], s[3], 1.0, 0.03, s[0] * 0.5, -s[1] * 0.5, 0, 0]); tab.append_array([L, s[3], s[4], s[5]])
 			for k in ceili(L / SEG): var b := int(minf(k * SEG, -p.at[2] - 0.5) / BAND); (bands.get_or_add([pi, b], []) as Array).append([n, k * SEG, fposmod(s[3] * 3.7 + k * 0.37, 1.0), exp(-float(s[7]) * clampf(1.0 - k * SEG / maxf(-p.at[2], 1.0), 0.0, 1.0))])
 			n += 1
 	tab.resize(ceili(n / 1024.0) * 4096); for i in tab.size(): if tab[i] == null: tab[i] = 0.0
@@ -69,14 +69,16 @@ func _ready() -> void:
 
 ## A holdfast: fingers that leave the foot of the stems, fork, creep out and down over the rock and end in it. Three shapes, turned.
 func _holdfasts() -> void:
-	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.34, 0.20, 0.075)); m.set_shader_parameter("roughness_base", 0.75)
+	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.17, 0.105, 0.04)); m.set_shader_parameter("roughness_base", 0.75)
 	for v in 3:
 		var mine := range(v, (rec.plants as Array).size(), 3); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = holdfast(v + 5); mm.instance_count = mine.size()
-		for i in mine.size(): var p: Dictionary = rec.plants[mine[i]]; mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, mine[i] * 2.4).scaled(Vector3(1, 0.9, 1) * float(p.r) * 2.5), Vector3(p.at[0], p.at[2] + surf, -p.at[1])))
+		for i in mine.size(): var p: Dictionary = rec.plants[mine[i]]; mm.set_instance_transform(i, Transform3D(_lie(p.get("tilt", [0.0, 0.0])) * Basis(Vector3.UP, mine[i] * 2.4).scaled(Vector3(1, 0.9, 1) * float(p.r) * 2.5), Vector3(p.at[0], p.at[2] + surf, -p.at[1])))
 		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.visibility_range_end = 45.0; add_child(n)
+## how the rock leans under a plant (rise to the east, rise to the north)
+static func _lie(t: Array) -> Basis: var up := Vector3(-t[0], 1.0, t[1]).normalized(); return Basis(Quaternion(Vector3.UP, up))
 static func holdfast(seed_: int) -> ArrayMesh:
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var v := 0; var go := []
-	for i in 16: var a := TAU * i * 0.618; go.append([Vector3(cos(a), 0, sin(a)) * 0.13 * sqrt(i / 16.0 + 0.1) + Vector3.UP * (0.62 - 0.45 * i / 16.0), Vector3(cos(a + r.randf_range(-.4, .4)), r.randf_range(0.0, 0.7), sin(a + r.randf_range(-.4, .4))).normalized(), 0.062, 0])
+	for i in 16: var a := TAU * i * 0.618; go.append([Vector3(cos(a), 0, sin(a)) * 0.13 * sqrt(i / 16.0 + 0.1) + Vector3.UP * (0.62 - 0.45 * i / 16.0), Vector3(cos(a + r.randf_range(-.4, .4)), r.randf_range(0.0, 0.7), sin(a + r.randf_range(-.4, .4))).normalized(), 0.085, 0])
 	while not go.is_empty():
 		var q: Array = go.pop_back(); var p: Vector3 = q[0]; var d: Vector3 = q[1]; var w: float = q[2]; var len := 7 if q[3] == 0 else 5; var turn := r.randf_range(-0.25, 0.25)
 		for j in len:
