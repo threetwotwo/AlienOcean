@@ -137,5 +137,5 @@ func _look_round(her: Dictionary) -> void:
 	finds = []; var eye: Vector3 = atlas.flight.pos; var f: Vector3 = her.vel.normalized() if her.vel.length() > 0.3 else her.look
 	for n in get_tree().get_nodes_in_group("observe_subjects"):
 		var s: Dictionary = n.observe_subject(eye, f)
-		if s.has("pos"): finds.append({"id": "%s %s" % [n.name, s.get("label", "")], "pos": s.pos, "study": false, "calls": s.get("calls", 0.0)})      # calls = m: it happens now, noticed from so far
+		if s.has("pos"): finds.append({"id": "%s %s" % [n.name, s.get("label", "")], "pos": s.pos, "study": false, "calls": s.get("calls", 0.0), "species": s.get("species", ""), "new": s.get("species", "") != "" and not atlas.meets.known.has(s.species)})      # calls = m: it happens now, noticed from so far
 		if n.has_method("study_spot"): var q: Dictionary = n.study_spot(); finds.append({"id": "%s, close" % n.name, "pos": q.pos, "r": q.r, "study": true})
