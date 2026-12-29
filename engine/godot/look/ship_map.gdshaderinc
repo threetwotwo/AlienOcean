@@ -1,7 +1,7 @@
 // THE SHIP'S MAP ON THE LEFT DISPLAY (29 Dec 2026, thread "Design and build the ships"). Gary: "Good to have the older world map / minimap too in the left display, as the primary feed"; "What makes a good minimap ? Refine."; "Minimap tracks positions of other ships and companion."
 // One glance answers three questions: what the ground is like where the glass does not show it, where Atlas and the other ships are, which way leads out. Ahead is up; the ship stands low in it, so most of the map is what comes next.
 // Blue = she goes over it, paler the nearer it comes to her keel; amber = it stands as high as the ship. White = what is not ground. Dark = nobody has been there. No words, no grid, no way drawn in: the sea is what she looks at.
-// Prior work: our own first map (sub_sea_map.gdshader, 26 Dec) and Thalassa v20.19 src/style/cockpit-mfd.js, terrain scan. Kept: ahead is up, warm for what stands as high as the keel with a bright line round it, friends that wait at the rim. Changed: the
+// Prior work: our own first map (look/sub_sea_map.gdshader of 26 Dec, taken out with this one) and Thalassa v20.19 src/style/cockpit-mfd.js, terrain scan. Kept: ahead is up, warm for what stands as high as the keel with a bright line round it, friends that wait at the rim. Changed: the
 // real tops of rock and coral instead of a cell every 1.25 m, a ground that is lit like a relief, and it remembers.
 uniform sampler2D known : repeat_enable, filter_linear;      // look/ship_map_keep.gdshader
 uniform sampler2D felt : repeat_enable, filter_nearest;      // what the ship felt with rays (cockpit.gd): under a roof the ground itself
@@ -41,10 +41,10 @@ float map_door(vec2 p) { p.y += 0.20; p.x = abs(p.x); float arch = p.y > 0.0 ? a
 vec2 map_turn(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 vec3 ship_map(vec2 p) {      // p: m on the glass from its middle, y up. Gives light, linear
 	float px = max(fwidth(p.x) + fwidth(p.y), 1e-6) * 0.6, cs = cos(map_yaw), sn = sin(map_yaw); vec2 q = (p - MAP_SHIP) * map_scale, w = map_at.xz + vec2(cs * q.x - sn * q.y, -sn * q.x - cs * q.y);
-	vec2 g = map_ground(w); const float STEP_ = 0.7; float hx = map_ground(w + vec2(STEP_, 0.0)).x - map_ground(w - vec2(STEP_, 0.0)).x, hz = map_ground(w + vec2(0.0, STEP_)).x - map_ground(w - vec2(0.0, STEP_)).x; vec2 up = vec2(cs * hx - sn * hz, -sn * hx - cs * hz) / (2.0 * STEP_);      // how it rises to the right and ahead
-	float under = map_keel - g.x, lit = dot(normalize(vec3(-up * 1.15, 1.0)), normalize(vec3(-0.55, 0.60, 0.75))), sw = map_scale * px;      // lit from the upper left, as every relief map is
+	const float STEP_ = 0.7; vec2 g = map_ground(w); vec4 b = vec4(map_ground(w + vec2(STEP_, 0.0)).x, map_ground(w - vec2(STEP_, 0.0)).x, map_ground(w + vec2(0.0, STEP_)).x, map_ground(w - vec2(0.0, STEP_)).x); float hx = b.x - b.y, hz = b.z - b.w; vec2 up = vec2(cs * hx - sn * hz, -sn * hx - cs * hz) / (2.0 * STEP_);      // how it rises to the right and ahead
+	float under = map_keel - g.x, mean = map_keel - 0.2 * (g.x + b.x + b.y + b.z + b.w), lit = dot(normalize(vec3(-up * 1.15, 1.0)), normalize(vec3(-0.55, 0.60, 0.75))), sw = map_scale * px;      // lit from the upper left, as every relief map is
 	vec3 sea = mix(vec3(0.090, 0.330, 0.560), vec3(0.006, 0.045, 0.110), pow(clamp(under / 11.0, 0.0, 1.0), 0.60)), rock = mix(vec3(0.560, 0.235, 0.040), vec3(0.900, 0.480, 0.140), clamp(-under / 5.0, 0.0, 1.0));
-	float over = smoothstep(0.10, -0.10, under), slope = max(length(up), 0.35), rim = 1.0 - smoothstep(0.4, 1.5, abs(under) / slope / sw);
+	float over = smoothstep(0.30, -0.10, mean), slope = max(length(up), 0.35), rim = 1.0 - smoothstep(0.4, 1.5, abs(mean - 0.10) / slope / sw);      // (from the mean of five places: a flat top right at the height of the keel is one piece of amber, not crumbs)
 	vec3 c = mix(sea, rock, over) * (0.30 + 1.05 * clamp(lit, 0.0, 1.0)); float l = abs(fract(under / 2.0) - 0.5); l = (0.5 - l) * 2.0 / slope / sw; c += vec3(0.030, 0.085, 0.120) * (1.0 - smoothstep(0.4, 1.4, l)) * (1.0 - over) * smoothstep(0.30, 0.6, length(up));
 	c = mix(c, vec3(1.0, 0.72, 0.32), rim * smoothstep(0.30, 0.55, length(up)));
 	c = mix(vec3(0.0016, 0.0060, 0.0110), c, smoothstep(0.30, 0.75, g.y));      // nobody has been there

@@ -91,7 +91,7 @@ func _nearest() -> void:
 	if c.over < near.m: near.m = c.over; near.at = f.origin + Vector3.UP * (c.TOP + c.over)
 	if c.under < near.m: near.m = maxf(c.under, 0.0); near.at = f.origin + Vector3.DOWN * (1.41 + near.m)
 
-const BELT := 4.0      # m from the hull to where the last band ends (look/small_sea_near.gdshader STEP, BANDS)
+const BELT := 4.0      # m from the hull: further off no shield stands (look/small_sea_near.gdshader)
 func _least_gap() -> float:
 	var m := INF
 	for q in gap: m = minf(m, q)
@@ -139,10 +139,7 @@ func draw() -> void:
 		if a == null: continue
 		var d: Vector3 = (a.pos - f.origin) * k; var al := smoothstep(0.0, 0.25, q.age) * (1.0 - smoothstep(c.SONAR_KEEP - 2.0, c.SONAR_KEEP, q.age))
 		if _on(d): n = _dot(n, d, clampf(q.r * k, w * 1.4, w * 5.0) * (1.0 + 0.12 * sin(q.age * 5.0)), LIFE * al)
-	if is_instance_valid(v.atlas) and v._perch() != "sits" and _on((v.atlas.global_position - f.origin) * k): n = _dot(n, (v.atlas.global_position - f.origin) * k, maxf(0.28 * k, w * 3.4), PALE)
-	for a in v.game.actors.near(v.sub.pos, range_ * 1.2, ["companion", "vessel"], v.id):      # only who is really this near: the map on the left follows them further (ship_map.gd)
-		var d: Vector3 = (a.pos - f.origin) * k
-		if _on(d): n = _dot(n, d, maxf(a.radius * k, w * 2.6), PALE)
+	# (Atlas and other ships are not here: a white dot said nothing. The map on the left has them, each with its own sign: ship_map.gd)
 	_many.visible_instance_count = n
 	_deep.modulate = Color(PALE.r * g, PALE.g * g, PALE.b * g, 0.92)
 	var full := clampf(v.sub.boost / 100.0, 0.0, 1.0); var seen := 1.0 - smoothstep(BOOST_S - 0.5, BOOST_S, _full); _boost_is.visible = seen > 0.0; _all.visible = _boost_is.visible; _left.visible = _all.visible      # what is left of the boost: only while some of it is gone
