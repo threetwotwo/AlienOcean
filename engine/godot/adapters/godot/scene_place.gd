@@ -190,7 +190,7 @@ func _fallen(r: Dictionary, got: Dictionary, skin: ShaderMaterial) -> void:
 		if key.z == 0: mi.visibility_range_end = RUBBLE_FAR; mi.visibility_range_end_margin = 4.0; mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF; continue
 		var b := StaticBody3D.new(); b.name = "Rubble_solid"; b.collision_layer = 1; b.set_meta("substrate", "soft"); mi.add_child(b)
 		if hull.is_empty(): hull = (mesh.create_convex_shape(true, true) as ConvexPolygonShape3D).points
-		for k in groups[key].size(): var c := ConvexPolygonShape3D.new(); c.points = mm.get_instance_transform(k) * hull; var cs := CollisionShape3D.new(); cs.shape = c; b.add_child(cs); stats.solids += 1
+		for k in groups[key].size(): var c := ConvexPolygonShape3D.new(); c.points = Transform3D(groups[key][k].basis, groups[key][k].origin - mid) * hull; var cs := CollisionShape3D.new(); cs.shape = c; b.add_child(cs); stats.solids += 1
 
 ## The same form with fewer triangles and only the corners it still uses.
 static func _light_form(mesh: Mesh, err: float) -> ArrayMesh:

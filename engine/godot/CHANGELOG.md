@@ -8,6 +8,8 @@
 - The walls at the cave's door wear the cave's close-up skin (`ledges.other`: "crust").
 - Animals (ecosystem thread): beds, noon walk and way home by night fit the new rock. `blockout_hang.gd` and `blockout_lamps.gd` think at the beat of the school that draws them; they ran twice as often as any picture showed.
 - Tests: the visitors of `test_canyons.gd` swim the new way; C7 counts the growth on the cave's own rocks; C9 and C10 of `test_chimney.gd` count rocks that stand beside a level; `test_place_sand.gd --canyons` looks at the cave's floor (there is no extra sheet any more).
+- Moss and mood (Gary: "Moss work?", "how can the scene and vibe be improved"): the lit rocks wear a closed olive turf with short tufts and moss hangs at the roof opening (`tools/reef/kit/cave_moss.py` 0.2.0, `cave_fringe.py`), corners are darker, the pool of sun is warmer, a small silver school stands in the light. Four blind judges, both orders: 7.8 against 7.3 before. Not timed on the Mac.
+- MENDED, `scene_place.gd`: the solid shapes of loose stones took their place back from the MultiMesh. A run without a screen does not keep those, so in tests they all stood in one point. With true places the sun never reached the old shark's face; the stones in the opening are fitted anew so it does.
 - How it was made: project files plans/open_world_map/audit_dec28/ (rock table, rubble, dripstones, tufts, skin, slim.py, pack.py).
 
 ## 0.6.0-dev (29 Dec 2026, calm garden + robots threads): Atlas scans a new species; his ears live

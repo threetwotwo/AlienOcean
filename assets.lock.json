@@ -47435,10 +47435,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_a_RC5_12.png",
-   "md5": "a944173e85526c7b1b4aab872d1c616c",
-   "bytes": 4582869,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "13882aa910063dc5f1facd4b45629eb3",
+   "bytes": 4928023,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_foot_a_c20.glb",
@@ -47491,10 +47491,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_a_c20_RC5_20.png",
-   "md5": "3633475dd1eb6132898bc62f448612b9",
-   "bytes": 6324258,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "33e21978333efe9ea923313ad1261707",
+   "bytes": 7031530,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_foot_b2_c1.glb",
@@ -47547,10 +47547,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_foot_b2_c1_RC5_1.png",
-   "md5": "f5e99e9483dcf9cc9c1be6d85b93454d",
-   "bytes": 4867395,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "e985e40e573897c1adc7adbb5022b753",
+   "bytes": 5118135,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_N5.png",
@@ -47575,31 +47575,31 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_RC5_11.png",
-   "md5": "55e9044726b2f17d3a88022a45b183fe",
-   "bytes": 6132477,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "97872642c1f1c285c5bdb8887985f33a",
+   "bytes": 6610323,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_RC5_13.png",
-   "md5": "ed65aaf469878b780768a7ecf14aff42",
-   "bytes": 6411836,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "2f824deea93c78950e3f905e3a4d310d",
+   "bytes": 7069114,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_RC5_15.png",
-   "md5": "4992f0e02e0d1e80ae0270b8dadd6d65",
-   "bytes": 5920502,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "8d6c241bf736a514fe4149dcf7cc8743",
+   "bytes": 6352106,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_RC5_9.png",
-   "md5": "01f5ae2fceb9d211156bcb5d1a5cbf71",
-   "bytes": 6501327,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "3af7e713a5a900f046dc6c1c1a555a9a",
+   "bytes": 7084086,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p2_c16.glb",
@@ -47652,10 +47652,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_c16_RC5_16.png",
-   "md5": "e6519dc25fc4830ec5800ac345b7b801",
-   "bytes": 7428431,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "1bed8db5d8027f3c09d40933fa1a19a1",
+   "bytes": 7945182,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_p2_c3.glb",
@@ -47708,10 +47708,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_p2_c3_RC5_3.png",
-   "md5": "7259e6694ebb923e9029d94e6b5972b0",
-   "bytes": 7617285,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "866fe6b9488edb1dc14be748ae6b28a1",
+   "bytes": 7989029,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_N5.png",
@@ -47736,10 +47736,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_RC5_10.png",
-   "md5": "4c31a53f1dcc22c8b862fc0d1425b3ff",
-   "bytes": 6162163,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "7f7b657ec2d1567ffe4b6253d70e817d",
+   "bytes": 6630626,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_r2_c5.glb",
@@ -47792,10 +47792,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_c5_RC5_5.png",
-   "md5": "a2d7fd76bfe481a12adedc9ffc3cd68c",
-   "bytes": 6507609,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "0abf6aba0123918a96a6de7d7fb7a48e",
+   "bytes": 6894072,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_r2_c8.glb",
@@ -47848,10 +47848,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_r2_c8_RC5_8.png",
-   "md5": "921f8d48d1bb1061496e5413ce1841dd",
-   "bytes": 6319091,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "95ca5ccee16504bb4911b2c5a99f8b56",
+   "bytes": 6560542,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_N5.png",
@@ -47876,45 +47876,45 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_7.png",
-   "md5": "e9c08df702980f7f4bd878f03cf30732",
-   "bytes": 6063166,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "1d774a42a430d2484404196188e26272",
+   "bytes": 6565079,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_18.png",
-   "md5": "c84a179eb48f3f09bf0b0a46cfc84eb4",
-   "bytes": 5491638,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "5aa4f4b20e6cb54e5b635b4252cf7454",
+   "bytes": 6092634,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_6.png",
-   "md5": "6077b8b97b7bc8552853633ce54d9458",
-   "bytes": 6445711,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "1559ad26af82392bc538d4a33e381894",
+   "bytes": 6803820,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_17.png",
-   "md5": "cd91a317ecb786b7e17411024a59eb9b",
-   "bytes": 6355944,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "e2b608bb3587c6fce2d891f82ee30a92",
+   "bytes": 6768736,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_19.png",
-   "md5": "71db715bee735fa349af21c3295cc393",
-   "bytes": 7184341,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "ae383f9e0bf3bd0f5be0d31cc5f4eab9",
+   "bytes": 7630023,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_RC5_4.png",
-   "md5": "ebd0d6ce63bd96e064b8ac000bbadc81",
-   "bytes": 5695747,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "a12498eebed734739f6baffdad72d8a6",
+   "bytes": 6120571,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_s2_c14.glb",
@@ -47967,10 +47967,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_c14_RC5_14.png",
-   "md5": "3c57795bd1aba2522ad288fda3637c74",
-   "bytes": 7237261,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "7d4452575f68762990480d29897cd84a",
+   "bytes": 7680637,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_isle_s2_c2.glb",
@@ -48023,10 +48023,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_isle_s2_c2_RC5_2.png",
-   "md5": "31920769d09daac6d103a4bf860fb039",
-   "bytes": 7398441,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "2d374b87f576feb4d991f051cd021a86",
+   "bytes": 7776239,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_roof_b.glb",
@@ -48079,17 +48079,17 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_roof_b_RC5_0.png",
-   "md5": "4ea47b1242930de52c69d7ac365091c6",
-   "bytes": 5650970,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "b72ecd2540ba9899ad16f997749174f5",
+   "bytes": 6366572,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_roof_b_RC5_21.png",
-   "md5": "d3a35c180dd065c5d72ff8f541cde652",
-   "bytes": 4619856,
-   "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast (README.md)"
+   "md5": "c5a53493ac5a50c0aea096595ca09b56",
+   "bytes": 5194001,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_a.glb",
@@ -48328,6 +48328,27 @@
    "bytes": 8424064,
    "store": "project files assets/world/new_first_cave_r1/new_first_cave_r1.tar",
    "built_by": "plans/open_world_map/audit_dec28 (tufts.py)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cast_one_RC5_70.png",
+   "md5": "abce66627b57cc1bcbd74977b4b948e3",
+   "bytes": 4813315,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cave/fringe_roof.tufts",
+   "md5": "6dcc2aeb8967552d23f6daddcd09e3f5",
+   "bytes": 47520112,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_fringe.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cave/cups_wall.tufts",
+   "md5": "62590f9b222fefcd8211e11c68e3c263",
+   "bytes": 3734128,
+   "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/cave_cups.py"
   }
  ]
 }
