@@ -125,13 +125,6 @@ void fragment() {
 #ifdef SEA_TOUCH
 	touch_foam(fo, wi.xy, tfp);
 #endif
-#ifdef WHITE_WATER
-	{   // the sea's own white gives way; the event's lies where its water carries air
-		float k = 1.0 - 0.85 * ww_w; fo.foam *= k; fo.fresh *= k; fo.plume *= k; float fp_ = length(wi - cam) * 0.0012 / sqrt(clamp(abs(dot(rn, normalize(cam - wi))), 0.08, 1.0));
-		float c = 1.2 * (1.0 - exp(-4.5 * wf * ww_w)); vec2 lc = foam_lace(wi.xy - ww_at.zw * wi.z, c, fp_, 1.0, 1.25, 0.35, vec2(0.0)); float cover = clamp(lc.x * smoothstep(0.01, 0.12, c), 0.0, 1.0), y_ = smoothstep(0.15, 0.7, c);
-		fo.thick = mix(fo.thick, lc.y, cover); fo.young = mix(fo.young, y_, cover); fo.foam = max(fo.foam, cover); fo.plume = max(fo.plume, smoothstep(0.02, 0.5, c));
-	}
-#endif
 	N = sea_foam_bump(N, fo.foam, still);
 	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);      // (off_: a facet that turns its back to the eye. Open water v144 stood it up level, and in wind that made a dark spot in a bright ring; there it is
 	N = normalize(N + mix(vec3(0.0, 0.0, 2.0 * min(off_ / 0.05, 1.0)), off_ * V, windy));      // turned only until it is seen edge on, as its neighbours are)

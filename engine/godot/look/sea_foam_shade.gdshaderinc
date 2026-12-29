@@ -165,6 +165,9 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		float e = 0.0004883; vec2 lo = along / sea_foam_org.z; fmr = 0.0; flr = 0.0;
 		for (int q = 0; q < 4; q++) { vec3 m = textureLod(sea_foam, clamp(fw_u + lo * (float(q) - 1.5) * 0.25 + vec2(q == 0 || q == 3 ? e : -e, q < 2 ? e : -e), 0.0, 1.0), 0.0).rgb; fmr += 0.25 * m.r; flr += 0.25 * sf_flare(m.b); }
 	}
+#ifdef WHITE_WATER
+	{ float c = 1.0 - exp(-4.5 * ww_tap(ww_p).z); fmr = max(fmr * (1.0 - 0.85 * ww_w), c * ww_w); flr = max(flr * (1.0 - ww_w), ww_w * smoothstep(0.35, 0.9, c)); }      // a recorded event's own air (look/white_water): one foam, drawn by one hand
+#endif
 	// the fold of cascades 0-1 at full detail (v361 mp_a0: four taps along the view), wanted beyond the map, for the
 	// roller and for the small waves' modulation; and the squeeze of cascades 2-3 while the tank draws them
 	float L2 = sea_patch.z;
@@ -195,6 +198,9 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 			}
 		}
 		J0 = jxx * jyy - jxy * jxy;
+#ifdef WHITE_WATER
+		J0 = mix(J0, 1.0, ww_w);
+#endif
 		if (w2 > 0.0) {
 			float v0 = SEA_CHOP * SEA_CHOP * (sea_mom_x.x + sea_mom_y.x + sea_mom_x.y + sea_mom_y.y);
 			float md = clamp(1.0 + SEA_MOD * (1.0 - J0), 0.3, 2.5) * inversesqrt(1.0 + SEA_MOD * SEA_MOD * v0);
@@ -223,6 +229,9 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 	vec2 xw = vec2(dot(Xr, wd), dot(Xr, wp));
 	// the bubble cloud under breaking water: the map over about 2 m round the point; v331: the bright crest too
 	float plume = 0.0, fr_cs = 0.0, lies = 0.0;      // (lies: how much foam lies within half a metre: 1 inside a patch, a half at its edge)
+#ifdef WHITE_WATER
+	plume = fmr; fr_cs = flr;
+#else
 	if (edge > 0.0) {
 		// (the tank: four taps 1.1 m out. Here a 3 x 3 tent, 0.59 m (1.5 texels) apart, the same 2.2 m footprint: the
 		// map here is not smoothed by the foam fluid's carry, and four taps of it drew the texel lattice)
@@ -236,6 +245,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 			fr_cs += pw * sf_flare(pfb.y);
 		}
 	}
+#endif
 	lies = max(plume, fr_cs);
 	plume = clamp(mix(max(1.5 * now, 0.6 * nowf), max(plume, 0.6 * fmr), edge) * SF_AMOUNT, 0.0, 1.0);
 	// v325-v331: bright and opaque only while the crest breaks
