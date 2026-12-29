@@ -27,7 +27,7 @@ class Place:
     def at(s, t, n, z=None): p = s.a + s.u * t + s.r * n; return p if z is None else np.array([*p, z])
     def ground(s, q=None):
         G = np.load(WORLD)["Z"].astype(float); GX, GY = np.meshgrid(s.gx, s.gy, indexing="ij"); H = mc(gf(G, 2.0), [GY + s.mid[1] + 460, GX + s.mid[0] + 640], order=1, mode="nearest"); P, N = s.tn(GX, GY); n = noise(H.shape, 13, 9); side = s.q.get("side", 30)
-        near = np.clip(1.6 - np.hypot(np.maximum(np.abs(P - s.len / 2 + 2) - s.len / 2 - 16, 0) / 14, np.maximum(np.abs(N) - side * .55, 0) / 12), 0, 1); near = near * near * (3 - 2 * near); H = H * (1 - near) + (s.q.get("sand", -12.8) + .4 * n) * near
+        near = np.clip(1.6 - np.hypot(np.maximum(np.abs(P - s.len / 2 + 2) - s.len / 2 - 16, 0) / 14, np.maximum(np.abs(N) - side * .55, 0) / 12), 0, 1); near = near * near * (3 - 2 * near); sand = s.q.get("sand", -12.8); H = H * (1 - near) + (sand + (s.q.get("sand_end", sand) - sand) * np.clip(P / s.len, 0, 1.15) + .4 * n) * near      # "sand_end": the bed falls evenly to that depth
         for p in s.q["pieces"]:
             t, m = p.get("at", (0, 0))[:2]
             if p["is"] == "dune": k = np.radians(p.get("turn", 0)); a, b = (P - t) * np.cos(k) + (N - m) * np.sin(k), -(P - t) * np.sin(k) + (N - m) * np.cos(k); H += p["high"] * np.exp(-np.abs(a / p["size"][0]) ** 2.4) * np.exp(-np.abs(b / p["size"][1]) ** 2.4)
