@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her eyes read what they look at, and her pupils breathe (29 Dec, girl's look thread; Gary: "Add micro movements to eyeballs like real ones do")
+- What you will see, close to her: her eyes no longer stand on one spot. They hop between a few spots of what she looks at, two or three quick hops and then a longer look, mostly back to the middle. A long glance lands a touch short and puts itself right. Her pupils breathe a little and open when something new catches her. Hard at work she looks where she goes.
+- Looking aside, her eyes' small hops were pressed flat with the glance at the end of the eye's way: they are kept apart from it now (`eye_hop` in `adapters/godot/girl_model.gd`, L6 in `tests/test_girl_lids.gd`), and the last two degrees before the corner are theirs.
+- WHY it was not there: she had tiny jumps of a third of a degree, a tenth of a millimetre on her eye: true to life, but nobody can see them. Of the jumps people make in everyday life a third are under 2 degrees and most of the others under 15. Viewers call eyes that jump at random jittery and eyes that jump with a purpose friendly, so hers go by the spots of a thing, not by dice alone (sources in `core/m04_body/eye_life.gd`).
+- Switch: AO_EYE_LIFE=0. New `tests/test_eye_life.gd`; J40 in `tests/test_body_stress.gd` allows the reading. Film: `CAM=headeyes` in `tools/girl_film.gd`.
+
 ## Her pupils stay whole when she glances aside or down (29 Dec, girl's look thread; found by the check up close that the girl's body thread asked for)
 - What you will see: when she glances far to the side (over her shoulder, at her hand) both pupils stay whole and she looks curious; before, half a pupil went behind the corner of the eye by her nose, or under her lid as she looked down, and the look turned sly for up to a second.
 - WHY: the rig lets an eye turn 35 degrees, as a person's does, but her iris is drawn wide, and the corner of her eye stands at 31. It was rare until the new rest gave her eyes real things to look at. Now they follow exactly up to 6 degrees and near 13; her head goes the rest (`adapters/godot/girl_model.gd` EYE_SIDE, like EYE_UP_SHARE for looking up). Looking down, her lids follow half of the way (LID_DOWN; a person's 0.85 laid them over half the pupil). `AO_GIRL_EYE_SIDE=0` = before, both.
