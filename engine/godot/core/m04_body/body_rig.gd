@@ -3290,7 +3290,7 @@ func _moment(s, ctx: Dictionary, right: Vector3, ahead: Vector3, dt: float) -> v
 	if ctx.get("objectiveFocus") != null or bool(ctx.get("inCriticalTransition", false)) or not CharacterBrain.BEATS or not people_swim: rest = 0.0
 	moments.step(rest, water, brain.own_eyes(), water and is_finite(s.floor_seen) and s.pos.y - s.floor_seen < 1.15, bool(brain_out.get("inhaleStart", false)), dt); brain.own = {}
 	if moments.sighs: brain.sigh()
-	hip_lead.more_hips = moments.hips; hip_lead.more_chest = moments.chest + (along.chest if water else Vector3.ZERO); foot_water.more = moments.legs
+	hip_lead.more_hips = moments.hips; hip_lead.more_chest = moments.chest; hip_lead.reaches = along.chest if water else Vector3.ZERO; foot_water.more = moments.legs
 	if moments.look.is_empty():
 		if water and not along.look.is_empty(): brain.own = {"w": along.look.w, "tilt": 0.0, "pos": along.look.pos, "dir": ahead}      # her eyes go to what her hand reaches for
 		return
@@ -3438,6 +3438,9 @@ const HV_LOOK_AHEAD := 0.40                       # m: (living hover) lying alon
 const HV_DROP := Vector2(0.75, 1.05)              # rad: that look's drop, kept within this (43-60 deg; no floor seen: the deepest)
 const HV_GLANCE := 0.80                          # (living hover) the head's share of the turn to a touch she glances at (the eyes go all the way, the brain's eye goal; the head most of it: an orienting turn, critique fault 7 asks 8 deg or more before the hand goes)
 const HV_LOOKS := 0.86                            # ... and of the turn to what she watches, hanging still
+const TL_YAW := 1.22                             # what she reaches for as she swims: rad her neck turns to it at most (a child's turns 80 deg), how much less it bends for it, s it takes
+const TL_BEND := 0.80
+const TL_NECK := 0.15
 const HV_CHIN := -0.30                            # rad: ... her chin comes no nearer to her chest for it (the band of her headphones pressed 9 mm into her collar); her eyes and her chest do the rest
 const HV_GLANCE_NECK := 0.095                    # s: (living hover) the neck's half-life as she glances at a touch (the brisk look's, objectiveFast: an orienting turn, not a drift)
 const HV_GO_LIFT := 0.05                          # rad: meaning to swim, her look lifts to just over the level ahead of her before she moves
@@ -6339,7 +6342,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var sa_gaze: Vector3 = brain_swim.gazeDirWorld
 	var lw_ := 0.0
 	var rg_w := 0.0     # (living hover) the reflex glance's hold on the look (below)
-	var sf_bend := 0.0
+	var sf_bend := 0.0; var tl_w := 0.0
 	var sf_stab := Quaternion()
 	if not thalassa_exact:
 		# (swim r10) the relaxed head is the float's too, once she has come to rest let go (_sc_rest): round 9 dropped it
@@ -6415,6 +6418,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var g_side := atan2(sa_gaze.dot(chest_x), maxf(0.6 * sqrt(maxf(0.0, 1.0 - pow(sa_gaze.dot(chest_x), 2.0))), g_ax))
 		# (girl light) head_lift: how much further this body lifts her face as she swims, x at an easy pace, y at full speed (streamlined)
 		var hd_l := lerpf(head_lift.x, head_lift.y, smoothstep(2.5, 6.0, spd))
+		# (28 Dec) while she reaches for something as she swims her head goes with her eyes (they turn 13 deg in their lids at most), and starts with them. Not by a bend: looking down and aside her face points along the
+		# line the bend turns about, and the bend turned her crown and not her look. A swimmer who looks at a wall beside her turns her neck about its own length
+		tl_w = float(along.look.get("w", 0.0)) * clampf(float(brain_swim.get("lookW", 0.0)) * 2.0, 0.0, 1.0) if brain_swim.get("focusId") == null else 0.0      # (a fish she watches she goes on watching: her hand finds its way alone)
 		var sf_ext := clampf(SF_HEAD + hd_l + 0.45 * g_up, -0.20, 0.75 + hd_l * 0.6)
 		# (swim r9) the drift's look is a bend whatever her speed: slowing, the side look passed to the neck's yaw about
 		# the trunk's axis (sf_w), which prone rolls the face and tips the crown the other way under the raised head
@@ -6426,10 +6432,11 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var g_h := Vector3(sa_gaze.x, 0.0, sa_gaze.z).normalized()
 			var g_out := (chest_fwd_swim * cos(sf_ext)).dot(g_h.cross(Vector3.UP))
 			var g_x := chest_x.dot(g_h.cross(Vector3.UP))
-			if absf(g_x) > 0.3: g_bank = -clampf(atan2(g_out, sin(sf_ext) * g_x) if g_x > 0.0 else atan2(-g_out, -sin(sf_ext) * g_x), -0.7, 0.7) * turn_look * stream_mix * smoothstep(0.35, 0.75, Vector2(chest_axis_y.x, chest_axis_y.z).length())     # (28 Dec) ... only while she lies: climbing upright there is no bank
-		sf_bend = _sf_bend.step(clampf(clampf(0.85 * g_side + g_bank, -0.62, 0.62) * sf_w + SF_DRIFT_BEND.y * _sf_curve, -0.62, 0.62), 0.21, dt)
+			if absf(g_x) > 0.3: g_bank = -clampf(atan2(g_out, sin(sf_ext) * g_x) if g_x > 0.0 else atan2(-g_out, -sin(sf_ext) * g_x), -0.7, 0.7) * turn_look * stream_mix * smoothstep(0.35, 0.75, Vector2(chest_axis_y.x, chest_axis_y.z).length()) * smoothstep(0.08, 0.40, sf_ext)     # (28 Dec) ... (face lifted: as she looks down along her own belly sin(sf_ext) runs through nothing, and up to 40 deg of bend stood there, now on this side, now on that) and only while she lies: climbing upright there is no bank
+		sf_bend = _sf_bend.step(clampf(clampf(0.85 * g_side + g_bank, -0.62, 0.62) * sf_w * (1.0 - TL_BEND * tl_w) + SF_DRIFT_BEND.y * _sf_curve, -0.62, 0.62), 0.21, dt)
 		var sf_look := chest_fwd_swim * cos(sf_ext) + chest_axis_y * sin(sf_ext)
 		sa_gaze = sa_gaze.slerp(sf_look, sf_w) if sa_gaze.dot(sf_look) > -0.95 else sf_look
+		if tl_w > 0.0: var tl_d := ((along.look.pos as Vector3) - neck_pos).normalized(); sa_gaze = sa_gaze.slerp(tl_d, tl_w) if sa_gaze.dot(tl_d) > -0.95 else sa_gaze
 		# (lever 5 round 2; critique_descent fault 1: "the head stays in line (+4-5 deg), so it does not lead") leaving the
 		# hover for a dive her head leads her turn: she looks down into the dive, her chin toward her chest, by the turn she
 		# has still to make (m02 dive_turn_left) up to SF_DIVE_HEAD, eased in as her push-off starts and out as she comes
@@ -6469,8 +6476,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var fh_go := BM.fwd(body_yaw, 0.0)
 			var go_look := BM.nrm(fh_go * cos(HV_GO_LIFT) + Vector3.UP * sin(HV_GO_LIFT))
 			sa_gaze = BM.nrm(sa_gaze).slerp(go_look, go_w)
-	var sw_hlim := {"maxYaw": 1.04, "minPitch": lerpf(-0.58, HV_CHIN, lw_), "maxPitch": lerpf(0.72, 1.08, clampf(maxf(swim_blend, 0.0 if thalassa_exact else 1.0 - smoothstep(0.70, 1.15, s.att_pitch)), 0.0, 1.0)), "neckPitchShare": 0.44,
-		"extraRoll": brain_swim.headTiltRad, "neckHalflife": 0.095 if brain_swim.get("objectiveFast", false) else lerpf(0.21, HV_GLANCE_NECK, rg_w), "bend": sf_bend, "stab": sf_stab}
+	var sw_hlim := {"maxYaw": lerpf(1.04, TL_YAW, tl_w), "minPitch": lerpf(-0.58, HV_CHIN, lw_), "maxPitch": lerpf(0.72, 1.08, clampf(maxf(swim_blend, 0.0 if thalassa_exact else 1.0 - smoothstep(0.70, 1.15, s.att_pitch)), 0.0, 1.0)), "neckPitchShare": 0.44,
+		"extraRoll": brain_swim.headTiltRad, "neckHalflife": 0.095 if brain_swim.get("objectiveFast", false) else lerpf(lerpf(0.21, HV_GLANCE_NECK, rg_w), TL_NECK, tl_w), "bend": sf_bend, "stab": sf_stab}
 	if _sf_dive_head > 1e-5: sw_hlim["neckFwd"] = SF_DIVE_NECK * _sf_dive_head     # (lever 5 r2: leading a dive, her neck reaches forward with the look, SF_DIVE_NECK)
 	var head := solve_head(dt, chest_pos, neck_pos, chest_x, chest_axis_y, chest_fwd_swim, sa_gaze, sw_hlim)
 	swim_pose = {
