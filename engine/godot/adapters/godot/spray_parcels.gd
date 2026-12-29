@@ -5,7 +5,7 @@ const SIDE := 256
 static var _mesh: ArrayMesh
 static var now: SprayParcels = null      # the one in the picture: SeaTouch gives it what a ship throws up
 const ROWS := 24
-var fft: FftSea; var much := 3.0; var reach := 190.0; var mat := ShaderMaterial.new(); var eye := Vector2.ZERO
+var fft: FftSea; var much := 3.0; var reach := 190.0; var mat := ShaderMaterial.new(); var eye := Vector2.ZERO; var _life := 0.0
 var _a: RID; var _b: RID; var _sh: RID; var _pipe: RID; var _ubo: RID; var _set: RID; var _own: Array[RID] = []; var _t := -1.0; var _ta := Texture2DRD.new(); var _tb := Texture2DRD.new()
 
 func _init(of: FftSea) -> void:
@@ -23,6 +23,7 @@ static func quads() -> ArrayMesh:
 
 func _process(_d: float) -> void:
 	var c := get_viewport().get_camera_3d(); if c: eye = Vector2(c.global_position.x, -c.global_position.z); global_position = c.global_position
+	var life := float(fft.params.get("mist_s", 7.0)); if life != _life: _life = life; mat.set_shader_parameter("mist_s", life)
 
 func _make(rd: RenderingDevice) -> bool:      # (render thread)
 	var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = FileAccess.get_file_as_string("res://look/spray_parcels.glsl")
@@ -41,7 +42,7 @@ func _step(rd: RenderingDevice, t: float) -> void:      # (render thread, after 
 	if not _pipe.is_valid() and not _make(rd): return
 	var dt := clampf(t - _t, 0.0, 0.1) if _t >= 0.0 else 0.0; _t = t; if dt <= 0.0: return
 	var m: Vector2 = fft._foam_c; var w: Vector2 = fft.foam.wind
-	var v := PackedFloat32Array([m.x, m.y, FftSea.FOAM_SIZE, dt, w.x, w.y, fft.foam.U, fmod(t, 4096.0), eye.x, eye.y, reach, much, fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w]); _lock.lock(); var q := _thrown; _thrown = PackedFloat32Array(); var ask := _asked; _asked = 0.0; _lock.unlock(); v.append_array([q.size() / 12, ask, maxf(3.0 * ask, 0.55 * SIDE * SIDE), 0.0]); v.append_array(q); rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
+	var v := PackedFloat32Array([m.x, m.y, FftSea.FOAM_SIZE, dt, w.x, w.y, fft.foam.U, fmod(t, 4096.0), eye.x, eye.y, reach, much * float(fft.params.get("spray_much", 1.0)), fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w]); _lock.lock(); var q := _thrown; _thrown = PackedFloat32Array(); var ask := _asked; _asked = 0.0; _lock.unlock(); v.append_array([q.size() / 12, ask, maxf(3.0 * ask, 0.55 * SIDE * SIDE), 0.0]); v.append_array(q); rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
 	var cl := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(cl, _pipe); rd.compute_list_bind_uniform_set(cl, _set, 0); rd.compute_list_dispatch(cl, SIDE / 8, SIDE / 8, 1); rd.compute_list_end()
 
 ## a row of SeaTouch's (a body broke the surface: where, how wide a ring, how fast, how steep): the wider and the harder, the more parcels

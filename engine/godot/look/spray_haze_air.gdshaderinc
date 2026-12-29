@@ -38,4 +38,6 @@ vec3 spray_haze_nits(vec3 day, vec3 sun_lux, float cs, float glow) {
 	float ph = (1.0 - 0.36) / (12.566 * pow(max(1.36 - 1.2 * cs, 1e-4), 1.5));
 	return day * (0.8 * 0.3183) + sun_lux * glow * min(ph, 1.0) * 0.6;
 }
+// under an open sky the spray sends on what the air behind it sends: the light of the horizon there (rim, nits), else it lies as a grey strip along it. open_ = how much of the day's light is the sun's own beam
+vec3 spray_haze_open(vec3 nits, vec3 rim, vec3 day, vec3 sun_lux, float up) { return mix(nits, rim, clamp(1.6 * dot(sun_lux, vec3(0.333)) * max(up, 0.0) / max(dot(day, vec3(0.333)), 1e-3), 0.0, 1.0)); }
 #endif

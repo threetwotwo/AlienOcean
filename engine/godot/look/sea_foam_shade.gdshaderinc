@@ -318,7 +318,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		// second and let go, every spot at its own moment. The veil: what the roller left behind, lying still in the water. How much of the water it still covers is what the map says (it fades as measured foam does), and its thin folds open first, so it dies by
 		// opening, not by greying. The grain: near the eye both are made of bubbles
 		vec4 rl = textureLod(sea_foam, clamp(fw_u, 0.0, 1.0), 0.0); vec3 jj = jc0 + jc1; float sq = -0.5 * (jj.x + jj.y) + sqrt(0.25 * (jj.x - jj.y) * (jj.x - jj.y) + jj.z * jj.z), near_ = 1.0 - smoothstep(0.02, 0.12, fp);
-		float cap = mix(smoothstep(0.45, 0.75, sq), smoothstep(0.10, 0.80, rl.g), edge), m = clamp(cov, 0.0, 1.0);
+		float cap = mix(smoothstep(0.45, 0.75, sq), smoothstep(0.10, 0.80, rl.g), edge), m = clamp(cov * (1.0 + 2.6 * max(sq, 0.0)) + 0.42 * smoothstep(0.24, 0.58, sq), 0.0, 1.0);      // (where the sea draws its surface together, on every sharp ridge, the foam that floats on it is drawn together too)
 		if (max(m, cap) > 0.004) {
 			// 0.11.0 (29 Dec; Gary: "I would be happy if the look can match sea of thieves", "Soft cloudy wisps. Can you use cloud work?"): foam lies on the water as thin cloud lies in the sky, by the same laws (look/white_water ww_wisps). The map says which share of
 			// the water is under it; a wide read of the same tile gathers that share in some places and leaves others clear. A swimmer has it a yard from the eye: there small holes fray its thin rims
@@ -542,7 +542,7 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 #ifdef WHITE_VEIL
 	// foam is full of light: a low sun behind it comes through where it is thin, and its lit side goes softly over into its shade. (The sky of a gale is lifted only as far as it is a closed one: a low sun through a gap is bright enough by itself)
 	float nl = dot(N, Ls), sun_ = water_sun_lux * step(0.0, water_sun_air.y), own = clamp(sun_ * max(Ls.z, 0.0) / max(dot(sf_sky_lux(), vec3(0.33)), 1e-3), 0.0, 1.0);
-	return alb * vec3(0.80, 0.78, 0.70) * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max(nl, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + sf_sky_lux() * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
+	return alb * vec3(0.86, 0.81, 0.69) * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max(nl, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + mix(sf_sky_lux(), vec3(dot(sf_sky_lux(), vec3(0.2126, 0.7152, 0.0722))), 0.55) * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
 #endif
 	return alb * (sf_sun_lux() * max(dot(N, Ls), 0.0) + sf_sky_lux()) / PI * mix(1.0, SF_STORM_SKY, f.storm);
 }

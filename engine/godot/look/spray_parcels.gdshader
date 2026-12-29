@@ -6,23 +6,25 @@ render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, fo
 uniform sampler2D place : filter_nearest, repeat_disable; uniform sampler2D speed : filter_nearest, repeat_disable;
 global uniform float water_y; global uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform vec3 water_sun_in; global uniform float water_exposure;
 uniform float shutter = 0.012;      // s
+uniform float mist_s = 7.0;      // a puff is gone after so long (dry air on a fair day drinks it up; in a storm it only leaves by falling)
 varying flat vec4 p_;      // thickness, how long for its width, mist 0/1, how much of its drops one can tell apart (near the lens)
 varying flat vec3 light_; varying flat vec2 seed_;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest; varying float deep_;      // m before the lens
 uniform sampler2D grain : hint_default_white, filter_linear_mipmap, repeat_enable;
 void vertex() {
 	ivec2 at = ivec2(UV * 256.0); vec4 a = texelFetch(place, at, 0), b = texelFetch(speed, at, 0); vec2 c = VERTEX.xy; UV = c; POSITION = vec4(0.0, 0.0, -2.0, 1.0);
 	if (a.w >= 0.0) {
 		vec3 w = vec3(a.x, a.z + water_y, -a.y), v = vec3(b.x, b.z, -b.y), eye = (VIEW_MATRIX * vec4(w, 1.0)).xyz, ev = mat3(VIEW_MATRIX) * v; float dist = -eye.z;
 		if (dist > 0.4) {
-			float lump = b.w > 10.0 ? 1.0 : 0.0, mist = b.w < 0.0 || lump > 0.5 ? 1.0 : 0.0, px = 2.0 * dist / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y), far_ = pow(max(dist / 30.0, 1.0), 0.32), real = lump > 0.5 ? 0.22 + 0.55 * a.w : mist > 0.5 ? far_ * (0.20 + 0.52 * pow(a.w, 0.8)) : 0.006 + 0.004 * b.w, r = max(real, 0.75 * abs(px));
-			float much = mist > 0.5 ? 0.034 * far_ * far_ / (real * real + 0.045) : 0.9; if (lump > 0.5) much = 0.55; much *= (real * real) / (r * r); much *= smoothstep(0.0, mist > 0.5 && lump < 0.5 ? 0.30 : 0.06, a.w) * smoothstep(0.4, mist > 0.5 ? 11.0 : 1.5, dist);      // (never thinner than a pixel: what is smaller is drawn that much fainter)
+			float lump = b.w > 10.0 ? 1.0 : 0.0, mist = b.w < 0.0 || lump > 0.5 ? 1.0 : 0.0, px = 2.0 * dist / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y), far_ = pow(max(dist / 30.0, 1.0), 0.32), real = lump > 0.5 ? 0.13 + 0.55 * a.w : mist > 0.5 ? far_ * (0.20 + 0.52 * pow(a.w, 0.8)) : 0.006 + 0.004 * b.w, r = max(real, 0.75 * abs(px));
+			float much = mist > 0.5 ? 0.034 * far_ * far_ / (real * real + 0.045) : 0.9; if (lump > 0.5) much = 0.55; much *= (real * real) / (r * r); much *= smoothstep(0.0, mist > 0.5 && lump < 0.5 ? 0.30 : 0.06, a.w) * smoothstep(0.4, mist > 0.5 ? 24.0 : 1.5, dist) * (mist > 0.5 ? smoothstep(mist_s, 0.3 * mist_s, a.w) : 1.0);      // (never thinner than a pixel: what is smaller is drawn that much fainter)
 			vec2 way = ev.xy - eye.xy / eye.z * ev.z; float run = lump > 0.5 ? min(length(way) * 0.05, 0.9) : length(way) * shutter * (mist > 0.5 ? 2.0 : 0.4) + mist * 0.55 * r;      // (a drop's streak is short and runs out at both ends: long ones with blunt ends were scratches on the sky)
 			 vec2 d = run > 1e-4 ? normalize(way) : vec2(1.0, 0.0); float len = r + run;
 			p_ = vec4(much * mix(1.0, r / len, 0.7), len / r, mist + lump, mist * smoothstep(1.2, 6.0, r / abs(px))); seed_ = vec2(at) * 0.618;
-			eye.xy += d * c.x * len + vec2(-d.y, d.x) * c.y * r; POSITION = PROJECTION_MATRIX * vec4(eye, 1.0);
+			eye.xy += d * c.x * len + vec2(-d.y, d.x) * c.y * r; POSITION = PROJECTION_MATRIX * vec4(eye, 1.0); deep_ = dist;
 			vec3 L = normalize(water_sun_air), V = normalize(w - CAMERA_POSITION_WORLD); float cs = dot(V, L), hg = 0.36 / pow(1.64 - 1.6 * cs, 1.5);      // (g .8, over what an even one gives)
 			vec3 sky = PI * (0.4 * sky_dome_nits(vec3(0.0, 1.0, 0.0)) + 0.3 * sky_dome_nits(normalize(vec3(V.x, 0.6, V.z))) + 0.3 * sky_dome_nits(normalize(vec3(-V.x, 0.6, -V.z))));
-			light_ = (step(0.0, L.y) * water_sun_lux * mix(vec3(1.0, 0.95, 0.85), water_sun_in, 0.6) * (0.28 * min(hg, 6.0) + 0.34) + mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.8) * 1.05) / PI;      // (every drop sends on all colours alike: under a blue sky mist is white with a cool shade, not blue)
+			light_ = (step(0.0, L.y) * water_sun_lux * mix(vec3(1.0, 0.95, 0.85), water_sun_in, 0.6) * (0.30 * min(hg, 6.0) + 0.42) + mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.9) * 1.05) * vec3(1.14, 1.09, 1.00) / PI;      // (every drop sends on all colours alike: under a blue sky mist is white with a cool shade, not blue)
 		}
 	}
 }
@@ -30,6 +32,7 @@ void fragment() {
 	vec2 c = UV; float l = p_.y, x = max(abs(c.x) * l - (l - 1.0), 0.0), r2 = x * x + c.y * c.y; if (r2 > 1.0) discard;
 	float s = 1.0 - r2, g = 1.0; if (p_.w > 0.0) { float n = 0.65 * texture(grain, seed_ + vec2(c.x * l, c.y) * 0.13, 2.4).r + 0.35 * texture(grain, seed_.yx + vec2(c.y, c.x * l) * 0.34, 1.8).r; n = smoothstep(0.2, 0.8, n); s = mix(s, max(1.0 - r2 * (1.0 + 3.2 * (1.0 - n)), 0.0), p_.w); g = mix(1.0, 0.7 + 1.1 * n, p_.w); }      // (the tile's coarse levels alone: mist has no edges. Drawn sharp, a puff by the eye was a slice of agate with rings in it. Its rim wears away first)
 	if (p_.z < 0.5) g *= 1.0 - c.x * c.x;
-	if (p_.z > 1.5) { float y = c.y / (0.30 + 0.70 * smoothstep(-1.0, 0.6, c.x)); s = max(1.0 - y * y, 0.0) * smoothstep(-1.0, 0.3, c.x) * smoothstep(1.0, 0.35, c.x); s = sqrt(s * max(s, 0.0) + 1e-6) * mix(0.6, 1.0, s); }      // (a lump: thick in front, drawn out behind)
+	if (p_.z > 1.5) { float y = c.y / (0.30 + 0.70 * smoothstep(-1.0, 0.6, c.x)); s = max(1.0 - y * y, 0.0) * smoothstep(-1.0, 0.3, c.x) * smoothstep(1.0, 0.35, c.x); s = sqrt(s * max(s, 0.0) + 1e-6) * mix(0.6, 1.0, s) * smoothstep(0.25, 0.60, texture(grain, seed_ + vec2(c.x * l, c.y) * 0.21, 0.6).r + 0.25 * s); }      // (a lump: thick in front, drawn out behind)
+	if (p_.z > 0.5) { float d = textureLod(depth_tex, SCREEN_UV, 0.0).r; if (d > 1e-7) { vec4 q = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0); g *= smoothstep(0.0, 0.9, -q.z / q.w - deep_); } }      // (a puff that touches a hull goes over into it: cut by the deck it lay there as a row of slivers)
 	ALPHA = clamp(p_.x * s * s * g, 0.0, 0.95); ALBEDO = light_ * water_exposure;
 }

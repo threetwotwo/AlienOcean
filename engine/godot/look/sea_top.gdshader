@@ -374,13 +374,20 @@ void fragment() {
 	// 0.16.0 (29 Dec): the moon's path. A round lobe about the mirrored ray lies on the sea as a round blob; seen flat, a facet tilted sideways hardly turns its ray, so the real thing is one tall narrow column under the moon. Its brightness
 	// from the slope a facet needs to show the moon (half way between eye and moon) and the share of facets that have it (Cox and Munk; with more steep ones than a bell curve has, as on the real sea, so the path thins out into stray sparks and does not stop at an edge). By night only: the picked day keeps its sparkle
 #ifdef WHITE_VEIL
-	const float path_ = 0.55;      // (0.20.0: a low sun over a rough sea lays the same path, broad and torn, from the horizon to the eye)
+	float gate_ = 0.0; const float path_ = 1.0;      // (0.20.0: a low sun over a rough sea lays the same path, broad and torn, from the horizon to the eye)
 #else
 	const float path_ = 0.0;
 #endif
 	if (max(sea_glint_soft, path_) > 0.0) {
 		vec3 hv = normalize(V + Ls); vec2 dz = hv.xy / max(hv.z, 0.05) - N.xy / max(N.z, 0.05); vec2 nw = fwidth(N.xy);
+#ifdef WHITE_VEIL
+		gate_ = exp(-0.5 * dot(dz, dz) / 0.028); vec2 calm_ = mix(N.xy / max(N.z, 0.05), -(texture(sea_deriv, vec3(still / sea_patch.x, 0.0)).xy + texture(sea_deriv, vec3(still / sea_patch.y, 1.0)).xy), 0.75); dz = hv.xy / max(hv.z, 0.05) - calm_; nw *= 0.25;      // (0.22.0; the sun lies on the WAVE as a soft shine; what its ripples do with it are the sparks below. Each ripple with a shine of its own was crumpled foil)
+#endif
+#ifdef WHITE_VEIL
+		float s2 = 0.5 * max(S.z, 1e-5) + 0.5 * dot(nw, nw) + 0.022;
+#else
 		float s2 = 0.5 * max(S.z, 1e-5) + sigs * 0.25 + 0.5 * dot(nw, nw) + 1.6e-3;
+#endif
 		g_mean = mix(g_mean, sun_c * pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(V.z, 0.0), 0.5 * sv + 0.02) * pow(max(hv.z, 0.2), 4.0)), max(smoothstep(0.0, 0.3, sea_glint_soft), path_));
 	}
 	// 0.5.0: the glitter sparkles (the tank v98/v129/v157/v166 moon sparkle, run for the sun by day; there Unreal's own
@@ -403,7 +410,11 @@ void fragment() {
 	float sig2s = max(max(sigs, pow(1.5 * rw, 2.0)), 0.0036 * sea_glint_soft * sea_glint_soft);
 	vec3 g_disc = sun_c / (6.2831853 * sig2s) * exp(-0.5 * ang * ang / sig2s);   // the drawn facets' own sharp sun
 	vec2 tw_jx = dFdx(ms_p), tw_jy = dFdy(ms_p);
+#ifdef WHITE_VEIL
+	vec2 tw_l2 = log2(max(max(abs(tw_jx), abs(tw_jy)) * 7.0, vec2(0.02)));      // (sparks as small near the eye as far off: a pixel or two, some seven apart at the least)
+#else
 	vec2 tw_l2 = log2(max(max(abs(tw_jx), abs(tw_jy)) * 3.0, vec2(1.0)));
+#endif
 	float tw_l = max(tw_l2.x, tw_l2.y);
 	float tw_f = tw_l - floor(tw_l);
 	float tw = 0.0;
@@ -425,13 +436,17 @@ void fragment() {
 		vec2 tw_px = vec2(tw_ay.y * tw_d.x - tw_ay.x * tw_d.y, tw_ax.x * tw_d.y - tw_ax.y * tw_d.x) / tw_dt;
 		float tw_dot = clamp(1.0 - length(tw_px), 0.0, 1.0);
 		float tw_nm = min(1.0 / max(1.047 * abs(tw_dt), 1e-6), 12.0);
+#ifdef WHITE_VEIL
+		tw += (tq == 0 ? 1.0 - tw_f : tw_f) * step(tw_h1, 0.30) * tw_pu * smoothstep(0.0, 0.7, clamp(1.0 - (0.60 + 0.5 * tw_h2) * length(tw_px), 0.0, 1.0));
+#else
 		tw += (tq == 0 ? 1.0 - tw_f : tw_f) * step(tw_h1 * 2.0, 1.0) * tw_pu * tw_dot * tw_nm / (0.5 * 0.3);
+#endif
 	}
 	float tw_m = mix(1.0, tw, 0.6);
 	vec3 g_all = mix(mix(g_disc + g_pts, g_mean, sea_glint_soft), g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
 	// the night eye stands so wide open that every flake went far over the film's white and lost its colour: by night a flake nears GLINT_TOP and no more, its hue kept
 #ifdef WHITE_VEIL
-	g_all = 0.48 * vec3(1.0, 0.95, 0.86) * g_mean + min(0.30 * g_pts * sea_sparkle, 9.0 * g_mean) * smoothstep(0.05, 0.25, ms_fr) * (1.0 - ms_far); refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
+	g_all = 0.30 * vec3(1.0, 0.94, 0.82) * g_mean + 40.0 * g_mean * tw * gate_ * sea_sparkle; refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
 #endif
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
 	}
@@ -452,14 +467,19 @@ void fragment() {
 	float low = max(sqrt(2.0 * max(cam.z - water_y, 0.0) / SEA_CURVE_M) - 0.0045, 0.0);
 	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, max(V.z - low + max(stands, 0.0) / max(length(cam - wi), 1.0), 0.004 * sea_wind.z * sea_wind.z / max(length(cam - wi), 1.0))));      // (an eye in a trough is under the level: the waves round it are not far off for that. The last term: a third of the waves' height in this wind, .02 m on the lagoon, 3.7 in a storm)
 	// 0.18.0 (29 Dec; Gary: "atmosphere might be the missing piece/glue"): damp air lies on the sea and takes the light over the horizon; without it sea and sky were two cards with a knife's edge between
-	if (sky_mood_on > 0.0) melt = 1.0 - (1.0 - melt) * mix(1.0, exp(-length(cam - wi) * sky_mist), 0.9);
+#ifdef WHITE_VEIL
+	float salt_ = sky_mist + gale / 4000.0;      // (a gale fills the air over the sea with salt: the far waves go over into the light)
+#else
+	float salt_ = sky_mist;
+#endif
+	if (sky_mood_on > 0.0) melt = 1.0 - (1.0 - melt) * mix(1.0, exp(-length(cam - wi) * salt_), 0.9);
 	if (melt > 0.0) {
 		// by night the drawn sky is lifted and the finish takes the lift off again, off this strip too as far as it is sky (look/agx_post, the same sums; 29 Dec: a guess at what the finish does stood here, and left a pale row)
 		vec3 hz = sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015))));
 		ALBEDO = mix(ALBEDO, hz * water_exposure, melt) * pow(sea_melt_lift.x, melt);
 	}
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
-	if (spray_haze.x > 0.0) ALBEDO = mix(ALBEDO, spray_haze_nits(sf_daylight(), sf_sun_lux(), -dot(V, Ls), 0.25) * water_exposure, spray_haze_share(spray_haze, spray_clock, max(cam.z - water_y, 0.0), -V, length(cam - wi), wi.xy, sea_wind.xy, true));
+	if (spray_haze.x > 0.0) ALBEDO = mix(ALBEDO, spray_haze_open(spray_haze_nits(sf_daylight(), sf_sun_lux(), -dot(V, Ls), 0.25), sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.012)))), sf_daylight(), sf_sun_lux(), Ls.z) * water_exposure, spray_haze_share(spray_haze, spray_clock, max(cam.z - water_y, 0.0), -V, length(cam - wi), wi.xy, sea_wind.xy, true));
 #endif
 	ALBEDO = hot_probe_paint(ALBEDO, vec3(0.0, 1.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	}   // profiling: flat

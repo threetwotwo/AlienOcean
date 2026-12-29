@@ -133,7 +133,7 @@ static func breaking_storm(deg := 40.0) -> Dictionary:
 ## The same in a fair sky, after Sea of Thieves (29 Dec 2026; Gary: "I would be happy if the look can match sea of thieves. It's more fitting"): waves of 3 m, 29 m from crest to crest, long ridges that gather to a point, small steep waves between them, foam near its
 ## crest and not in sheets (foam_s: it lives 5 s), and little of a storm's haze (spray_haze: a share). Measured on that game's stills: plans/whitewater/NOTES.md
 static func fair_gale(deg := 40.0) -> Dictionary:
-	var p := breaking_storm(deg); p.merge({"swell_hs": 3.0, "swell_tp": 4.3, "swell_s": 9.0, "heap": 2.4, "fetch_km": 12.0, "chop": 2.0, "break": [0.46, 0.32, 0.5, 5.0], "foam_s": 5.0, "spray_haze": 0.3}, true); return p
+	var p := breaking_storm(deg); p.merge({"swell_hs": 3.0, "swell_tp": 4.3, "swell_s": 9.0, "heap": 2.4, "fetch_km": 12.0, "chop": 2.0, "break": [0.46, 0.32, 0.5, 5.0], "foam_s": 5.0, "spray_haze": 0.3, "spray_much": 0.3, "mist_s": 3.2}, true); return p
 
 static func _table(t: Array, U: float) -> float:
 	if U <= t[0][0]: return t[0][1]

@@ -95,6 +95,6 @@ void fragment() {
 	float lost = spray_haze_share(haze, clock, z0, d, L, CAMERA_POSITION_WORLD.xz * vec2(1.0, -1.0) + d.xy * L, sea_wind.xy, hit > 0.5);
 	vec3 Ld = normalize(water_sun_air);
 	vec3 Es = vec3(1.0, 0.97, 0.9) * water_sun_lux * step(0.0, water_sun_air.y);
-	ALBEDO = spray_haze_nits(e_day, Es, dot(Ld, dg), glow_share) * water_exposure;
+	ALBEDO = spray_haze_open(spray_haze_nits(e_day, Es, dot(Ld, dg), glow_share), sky_dome_nits(normalize(vec3(dg.x, 0.012, dg.z))), e_day, Es, Ld.y) * water_exposure;
 	ALPHA = lost;
 }
