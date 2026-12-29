@@ -14,10 +14,17 @@ day the milestone was reached.
 - A fish that does not say how long it is (`size.SL_mm`) is not built any more. Until now the maker quietly took the outline's own units for millimetres, and both of these stood in the files as 16 cm (`build.py`; asked for by the fish maker thread).
 - Tests: test_plates (belly), test_shell_reach, test_maker (the far map).
 
+## Her eyes read what they look at, and her pupils breathe (29 Dec, girl's look thread; Gary: "Add micro movements to eyeballs like real ones do")
+- What you will see, close to her: her eyes no longer stand on one spot. They hop between a few spots of what she looks at, two to four quick hops and then a longer look, often back to the middle, about 95 a minute. A long glance lands a touch short and puts itself right. Her pupils breathe a little and open when something new catches her. Hard at work she looks where she goes.
+- Looking aside, her eyes' small hops were pressed flat with the glance at the end of the eye's way: they are kept apart from it now (`eye_hop` in `adapters/godot/girl_model.gd`, L6 in `tests/test_girl_lids.gd`), and the last two degrees before the corner are theirs.
+- WHY it was not there: she had tiny jumps of a third of a degree, a tenth of a millimetre on her eye: true to life, but nobody can see them. Of the jumps people make in everyday life a third are under 2 degrees and most of the others under 15. Viewers call eyes that jump at random jittery and eyes that jump with a purpose friendly, so hers go by the spots of a thing, not by dice alone (sources in `core/m04_body/eye_life.gd`).
+- Switch: AO_EYE_LIFE=0. New `tests/test_eye_life.gd`; J40 in `tests/test_body_stress.gd` allows the reading. Film: `CAM=headeyes` in `tools/girl_film.gd`.
+
 ## The yellow boxfish and the longhorn cowfish learn to swim (29 Dec, fish movement thread; Gary on the film: "Yes, both"; a place on the reef for each comes next)
 - What you will see: a little yellow box that whirrs, spins on the spot, pecks and backs out; a horned box that hangs over the sand, blows it away in puffs and rocks back with each, then kicks off three times and glides. Nothing of their shells ever bends. Their back and belly fins whirr twice as fast as in the film (Gary: "The dorsals might need to flap faster").
 - For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again; every bite of a quick eater lifts its puff of sand, small mouths too.
 - More: `engine/godot/CHANGELOG.md`, `engine/godot/fish/GAIT.md`.
+
 
 ## No white flash when the hour jumps (29 Dec, film light thread; found by the ships thread)
 - What you will see: when the story or her sleep moves the clock from day to dusk while she is under water, the picture goes straight to dusk. Before, five to seven pictures were plain white.
@@ -36,6 +43,7 @@ day the milestone was reached.
 ## A banded coral shrimp lives at the leaning trees (29 Dec, crab and shrimp thread; Gary's card, 07:48 Bangkok: "Yes, at the two leaning trees")
 - What you will see: on the sunlit rock at the foot of the second leaning tree, 2 m from the harlequin pair, a new shrimp with its arms raised like a boxer's, dark red bands with rows of thorns, a milky body with a white saddle glowing inside, a white blaze between the eyes, blue under the belly, snow white feelers. About twice life size.
 - Hairs and feelers of every crab and shrimp are drawn a little firmer far off and no longer break into dots seen edge on.
+
 
 ## Her pupils stay whole when she glances aside or down (29 Dec, girl's look thread; found by the check up close that the girl's body thread asked for)
 - What you will see: when she glances far to the side (over her shoulder, at her hand) both pupils stay whole and she looks curious; before, half a pupil went behind the corner of the eye by her nose, or under her lid as she looked down, and the look turned sly for up to a second.
