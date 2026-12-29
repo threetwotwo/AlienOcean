@@ -123,6 +123,7 @@ func _bind(s: String, from: Dictionary, to: String, with_bodies := false, with_s
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE or _all.is_empty(): return
+	if _alive_on: RenderingServer.global_shader_parameter_set(&"water_alive", 0.0)
 	_spark_tex.texture_rd_rid = RID(); water_tex.texture_rd_rid = RID(); map_tex.texture_rd_rid = RID(); var ids := _all; var d := rd; var go := func(): for r in ids: if r.is_valid(): d.free_rid(r)
 	if d == RenderingServer.get_rendering_device(): RenderingServer.call_on_render_thread(go)
 	else: go.call()
@@ -236,8 +237,10 @@ func _light(on: bool) -> void:
 		for q in lights: q[0].material_overlay = q[1] if on else null
 	if on: for q in lights: var l: ShaderMaterial = q[1]; l.set_shader_parameter("map", map_tex); l.set_shader_parameter("box_mid", middle); l.set_shader_parameter("box", Vector3(WATER) * CELL); l.set_shader_parameter("level", see_ * lit_gain * 11.3); l.set_shader_parameter("sea_y", water_y); if q[0].material_overlay == null: q[0].material_overlay = l
 
+var _alive_on := false      # (the game's own fish are bent in their shader: they take the light from water_alive, fish/creature_school.gdshader)
 func _show(on: bool) -> void:
 	_light(on)
+	if on or _alive_on: RenderingServer.global_shader_parameter_set(&"water_alive", see_ * lit_gain * 11.3 if on else 0.0); _alive_on = on
 	if _quad.visible != on: _quad.visible = on; _pts.visible = on; fx.active = on
 
 func step(rows: PackedVector4Array, dt: float) -> void:
