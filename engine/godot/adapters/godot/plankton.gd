@@ -26,8 +26,9 @@ var actors = null; var schools: Array = []; var parts_fn := {}; var lux := Calla
 var haze_gain := 0.030; var trail_gain := 0.0034; var spark_gain := 0.45      # cd/m2 (v47: haze 0.12 x 0.07, after-glow 0.12 x 0.02 x 0.25 x 2, sparks 0.8)
 var eye_most := 24.0                                # the eye's opening counts up to here (the tank's night eye was 11.6): in deeper dark the glow stays a glow
 var skin_v := Vector2(0.06, 1.0); var after_s := 2.6; var sparks_m3 := 1600.0; var flash_s := 0.6      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s)
+var rows_of := {}      # id -> its parts as they go now, four rows each, for whoever has points on its skin (plankton_skin.gd put_boned)
 var skin_gain := 0.8; var see_ := 0.0; var water_tex := Texture3DRD.new()      # what PlanktonSkin asks for
-var awake := 0.0; var bodies := 0; var middle := Vector3.ZERO; var eye: Camera3D = null
+var _was_mid := Vector3.ONE * 1e6; var awake := 0.0; var bodies := 0; var middle := Vector3.ZERO; var eye: Camera3D = null
 var fx: Haze; var _t := 0.0; var _frame := 0; var _last := {}; var _seen := {}; var _at := -1; var _quad: MeshInstance3D; var _pts: MultiMeshInstance3D; var _mq: ShaderMaterial; var _mp: ShaderMaterial; var _spark_tex := Texture2DRD.new()
 var rd: RenderingDevice; var _sh := {}; var _pipe := {}; var _tex := {}; var _all: Array[RID] = []; var _sets := {}; var _now: RID; var _buf: RID; var _spk: RID; var _lin: RID; var _side := 0; var bad := false
 
@@ -48,6 +49,7 @@ func _give() -> void: if not bad: _spark_tex.texture_rd_rid = _tex.sparks; water
 func live_in(g: Node) -> void:
 	actors = g.actors; schools = g.school_nodes; parts_fn["girl"] = func() -> Array: var a = g.girl.body.motor.act; return [] if a.kind == "aboard" and a.phase == "seated" else g.girl.parts()      # (in the ship she stirs no sea)
 	lux = func() -> float: return float(g.world_root.state.get("total", 1e6)); live_eye = func() -> float: return g.world_root.exposure
+	for q in [["girl_suit_LOD0", 9000], ["girl_skin_LOD0", 3000], ["girl_hands_LOD0", 3500]]: for mi in (g.girl as Node).find_children(q[0], "MeshInstance3D", true, false): PlanktonSkin.put_boned(mi, self, "girl", q[1])      # her own skin shines where the water shears at it
 	water_y = g.world_root.water.level; join(g.world_root.compositor())
 
 ## the pass that looks along the view rays goes to the camera's own list (WorldRoot's compositor)
@@ -74,7 +76,7 @@ func build(device: RenderingDevice) -> void:
 	_tex.sparks = rd.texture_create(q, RDTextureView.new()); rd.texture_clear(_tex.sparks, Color(0, 0, 0, 0), 0, 1, 0, 1)
 	var ss := RDSamplerState.new(); ss.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; ss.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	ss.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; ss.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; ss.repeat_w = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; _lin = rd.sampler_create(ss)
-	_now = rd.uniform_buffer_create(112); _buf = rd.storage_buffer_create(BODIES * 64); var no := PackedByteArray(); no.resize(16 + SPARKS * 32); _spk = rd.storage_buffer_create(no.size(), no)
+	_now = rd.uniform_buffer_create(128); _buf = rd.storage_buffer_create(BODIES * 64); var no := PackedByteArray(); no.resize(16 + SPARKS * 32); _spk = rd.storage_buffer_create(no.size(), no)
 	_all.append_array([_lin, _now, _buf, _spk]); for k in _tex: _all.append(_tex[k])
 	for i in 2:      # which of the two holds the water / the glow of the last frame
 		var w := "w%d" % i; var w2 := "w%d" % (1 - i); var d := "d%d" % i; var d2 := "d%d" % (1 - i)
@@ -117,6 +119,7 @@ func gather(at: Vector3) -> PackedVector4Array:
 	var tick := Engine.get_physics_frames(); var f := Engine.get_physics_interpolation_fraction(); var hz := float(Engine.physics_ticks_per_second); var half := Vector3(WATER) * CELL * 0.5; var box := AABB(at - half, half * 2.0).grow(-CELL)
 	if tick != _at: _last = _seen if tick - _at == 1 else {}; _seen = _parts(); _at = tick
 	var list := []
+	for id in rows_of: rows_of[id] = PackedVector4Array()
 	for id in _seen:
 		var now: Array = _seen[id]; var was: Array = _last.get(id, [])
 		if was.size() != now.size(): was = now
@@ -125,6 +128,7 @@ func gather(at: Vector3) -> PackedVector4Array:
 			if (p[0] as Vector3).distance_to(n[0]) > 1.0: p = n      # it was put there and did not swim
 			var a := (p[0] as Vector3).lerp(n[0], f); var b := (p[1] as Vector3).lerp(n[1], f)
 			if box.grow(n[2]).has_point((a + b) * 0.5): list.append([-1.0, a, b, n[2], n[2], (n[0] - p[0]) * hz, (n[1] - p[1]) * hz, 1.0])
+			if rows_of.has(id): var va: Vector3 = (n[0] - p[0]) * hz; var vb: Vector3 = (n[1] - p[1]) * hz; var rw: PackedVector4Array = rows_of[id]; rw.append_array([Vector4(a.x, a.y, a.z, n[2]), Vector4(b.x, b.y, b.z, n[2]), Vector4(va.x, va.y, va.z, 0), Vector4(vb.x, vb.y, vb.z, 0)]); rows_of[id] = rw
 	for sc in schools:
 		if not is_instance_valid(sc) or not "_cur" in sc or (sc._cur as PackedVector3Array).is_empty() or sc.sim == null: continue
 		var cur: PackedVector3Array = sc._cur; var prv: PackedVector3Array = sc._prev
@@ -149,7 +153,7 @@ func _process(delta: float) -> void:
 	if bad: return
 	eye = get_viewport().get_camera_3d(); var dark := (not lux.is_valid() or float(lux.call()) < DARK) and strength > 0.0; awake -= delta
 	if eye == null or not dark: awake = 0.0; _show(false); return
-	var fwd := -eye.global_basis.z; middle = eye.global_position + Vector3(fwd.x, fwd.y * 0.35, fwd.z) * AHEAD * WATER.x * CELL
+	var fwd := -eye.global_basis.z; middle = eye.global_position + (Vector3(fwd.x, 0.0, fwd.z) * AHEAD * WATER.x + Vector3(0.0, fwd.y * 0.32 * WATER.y, 0.0)) * CELL
 	middle.y = minf(middle.y, water_y + 0.3 - 0.5 * WATER.y * CELL)      # from over the sea: the box stays in it
 	var rows := gather(middle)
 	if awake <= 0.0: _show(false); return
@@ -163,7 +167,7 @@ func _show(on: bool) -> void:
 func step(rows: PackedVector4Array, dt: float) -> void:
 	if dt <= 0.0: return
 	_t += dt; _frame += 1; var L := Vector3(WATER) * CELL
-	var now := PackedFloat32Array([middle.x, middle.y, middle.z, dt, L.x, L.y, L.z, _t, CELL, CELL * 0.5, rows.size() / 4, _frame % 65536, 0.12, 0.5, 20.0, after_s, 0.06, flash_s, 0.8, 6.0, skin_v.x, skin_v.y, 7.0, sparks_m3, water_y, SPARKS, 4.0, 40.0])
+	var now := PackedFloat32Array([middle.x, middle.y, middle.z, dt, L.x, L.y, L.z, _t, CELL, CELL * 0.5, rows.size() / 4, _frame % 65536, 0.12, 0.5, 20.0, after_s, 0.06, flash_s, 0.8, 6.0, skin_v.x, skin_v.y, 7.0, sparks_m3, water_y, SPARKS, 4.0, 40.0, _was_mid.x, _was_mid.y, _was_mid.z, 0.0]); _was_mid = middle
 	if rd != null and rd != RenderingServer.get_rendering_device(): run(now, rows)
 	else: RenderingServer.call_on_render_thread(run.bind(now, rows))
 

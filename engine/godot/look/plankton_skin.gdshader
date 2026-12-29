@@ -15,6 +15,7 @@ uniform float level = 1.0;
 uniform float full = 2.3;      // m/s of slip that lights all
 uniform float size_mm = 7.0;
 uniform float sea_y = 0.0;      // the still sea's height
+uniform int parts = 0; uniform vec4 part[96];      // a body on a skeleton: its parts, front end and radius, back end and radius, how fast each end goes
 varying float v_k; varying float v_hot;
 void vertex() {
 	vec3 a = VERTEX + NORMAL * 0.004, b = a, n = NORMAL;
@@ -23,6 +24,7 @@ void vertex() {
 		n = normalize(n - vec3(mode == 1 ? (lift_at(VERTEX + vec3(e, 0.0, 0.0), COLOR, phase) - y) / e : 0.0, 0.0, (lift_at(VERTEX + vec3(0.0, 0.0, e), COLOR, phase) - y) / e) * n.y);
 	}
 	vec3 at = (MODEL_MATRIX * vec4(a, 1.0)).xyz, v = (at - (was * vec4(b, 1.0)).xyz) / max(step_s, 1e-3), wn = normalize(mat3(MODEL_MATRIX) * n);
+	if (parts > 0) { float least_d = 1e9; for (int i = 0; i < parts; i++) { vec3 p = part[i * 4].xyz, q = part[i * 4 + 1].xyz - p; float h = clamp(dot(at - p, q) / max(dot(q, q), 1e-6), 0.0, 1.0), d = length(at - p - q * h) - part[i * 4].w; if (d < least_d) { least_d = d; v = mix(part[i * 4 + 2].xyz, part[i * 4 + 3].xyz, h); } } }
 	vec3 o = abs(at - box_mid) / box; float in_box = 1.0 - smoothstep(0.42, 0.485, max(o.x, max(o.y, o.z)));
 	vec3 slip = v - 0.5 * textureLod(water, at / box, 0.0).xyz * in_box; float go = length(slip), ahead = dot(wn, slip) / max(go, 1e-3), edge = UV2.x;
 	float k = pow(clamp((go - 0.12) / full, 0.0, 1.5), 1.5) * (1.0 - smoothstep(-0.05, 0.6, ahead)) * mix(0.10, 2.6, edge) * (1.0 + 1.2 * smoothstep(0.05, 0.7, -ahead));

@@ -34,7 +34,8 @@ func _run() -> void:
 	var top := 0.0
 	for i in 150: x += SPEED / 60.0; _swim(x, SPEED); if i % 50 == 49: top = maxf(top, _fastest())
 	var side := R + 0.04; var by := _glow(Vector3(x - 0.15, side, 0)); var back := _glow(Vector3(x - 1.5, 0, 0)); var far := _glow(Vector3(x - 0.3 - SPEED * 1.6, 0, 0)); var ahead := _glow(Vector3(x + R + 0.30, 0, 0))
-	_say(by.y > 0.25 and back.x > 0.25, "P2", "at its skin %.2f, 1.5 m behind it %.2f" % [by.y, back.x])
+	# (the skin asked 0.25 before 29 Dec, 08:47Z, Gary: "Brightest where the water shears the most": torn water behind it leads now, the skin itself has its own points, plankton_skin.gd)
+	_say(by.y > 0.15 and back.x > 0.25, "P2", "at its skin %.2f, 1.5 m behind it %.2f" % [by.y, back.x])
 	var bright := _sparks(); var close := bright.filter(func(q): return Vector2(q.y, q.z).length() < 0.7 and q.x < x + 0.4 and q.x > -2.6).size()
 	for i in 40: _swim(x, 0.0)
 	var after := _glow(Vector3(x - 1.0, 0, 0)); var mid := _fastest()

@@ -19,6 +19,7 @@ layout(set = 0, binding = 0, std140) uniform Now {
 	vec4 flash;       // s up, s down, 1/s of shear below which it is dark, 1/s over that for all of it
 	vec4 skin;        // m/s: slower skin lights nothing, skin that lights all; after-glow a second at the skin; sparks a second in a cubic metre of full flash
 	vec4 more;        // the still sea's height, spark slots, x the sparks where a skin touched the water, how fast a body takes the water along (1/s)
+	vec4 was_mid;     // the box's middle a step ago
 } N;
 #define dt N.mid_dt.w
 #define L N.size_t.xyz
@@ -28,6 +29,7 @@ layout(set = 0, binding = 0, std140) uniform Now {
 vec3 place(ivec3 p, float h, out float rim) {      // the middle of a cell in the world
 	vec3 x = (vec3(p) + 0.5) * h, o = x - N.mid_dt.xyz; o -= L * floor(o / L + 0.5); vec3 a = abs(o) / L; rim = max(a.x, max(a.y, a.z)); return N.mid_dt.xyz + o;
 }
+bool new_here(vec3 x) { vec3 o = abs(x - N.was_mid.xyz) / L; return max(o.x, max(o.y, o.z)) > 0.5; }      // the box was not over this place a step ago (the eye jumped): what the cell holds is another place's
 float still(float rim) { return 1.0 - smoothstep(0.42, 0.485, rim); }      // nothing where the box comes round
 
 #if defined(STEP_BODIES) || defined(STEP_GLOW)
@@ -56,7 +58,7 @@ layout(set = 0, binding = 2) uniform sampler3D water;
 layout(set = 0, binding = 3, rgba16f) uniform writeonly image3D to;
 void main() {
 	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hv, rim), v = texelFetch(water, p, 0).xyz; v = textureLod(water, (x - 0.5 * dt * v) / L, 0.0).xyz;
-	imageStore(to, p, textureLod(water, (x - dt * v) / L, 0.0));
+	imageStore(to, p, new_here(x) ? vec4(0.0) : textureLod(water, (x - dt * v) / L, 0.0));
 }
 #endif
 
@@ -72,7 +74,7 @@ void main() {
 	vec4 v = c + 0.5 * (v0 - textureLod(carried, (x + dt * v0.xyz) / L, 0.0));
 	vec3 m = textureLod(water, (x - 0.5 * dt * v0.xyz) / L, 0.0).xyz; ivec3 b = ivec3(floor((x - dt * m) / hv - 0.5)); vec4 lo = vec4(1e9), hi = vec4(-1e9); ivec3 n = textureSize(water, 0);
 	for (int i = 0; i < 8; i++) { vec4 q = texelFetch(water, ((b + ivec3(i & 1, (i >> 1) & 1, i >> 2)) % n + n) % n, 0); lo = min(lo, q); hi = max(hi, q); }
-	v = clamp(v, lo, hi);
+	v = clamp(v, lo, hi); if (new_here(x)) v = vec4(0.0);
 	vec3 xp = at(p + ivec3(1, 0, 0)).xyz, xm = at(p - ivec3(1, 0, 0)).xyz, yp = at(p + ivec3(0, 1, 0)).xyz, ym = at(p - ivec3(0, 1, 0)).xyz, zp = at(p + ivec3(0, 0, 1)).xyz, zm = at(p - ivec3(0, 0, 1)).xyz;
 	vec3 gx = (xp - xm) / (2.0 * hv), gy = (yp - ym) / (2.0 * hv), gz = (zp - zm) / (2.0 * hv), s = vec3(gx.y + gy.x, gx.z + gz.x, gy.z + gz.y);
 	float S = sqrt(2.0 * (gx.x * gx.x + gy.y * gy.y + gz.z * gz.z) + dot(s, s)), nu = 0.09 * hv * hv * S;      // Cs 0.30 (v18)
@@ -131,7 +133,7 @@ layout(set = 0, binding = 4) uniform sampler3D dye;
 layout(set = 0, binding = 7) uniform sampler3D map;
 layout(set = 0, binding = 3, rgba16f) uniform writeonly image3D to;
 void main() {
-	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); if (textureLod(map, x / L, 0.0).x <= 0.0) { imageStore(to, p, vec4(0.0)); return; }      // dark here and all round
+	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); if (new_here(x) || textureLod(map, x / L, 0.0).x <= 0.0) { imageStore(to, p, vec4(0.0)); return; }      // dark here and all round
 	vec3 v = textureLod(water, x / L, 0.0).xyz; v = textureLod(water, (x - 0.5 * dt * v) / L, 0.0).xyz;
 	imageStore(to, p, textureLod(dye, (x - dt * v) / L, 0.0));
 }
@@ -158,7 +160,7 @@ void main() {
 	vec4 was = texelFetch(dye, p, 0), s = texelFetch(drifted, p, 0) + 0.5 * (was - textureLod(drifted, (x + dt * w0.xyz) / L, 0.0));
 	ivec3 b = ivec3(floor((x - dt * m) / hd - 0.5)), n = textureSize(dye, 0); vec4 lo = vec4(1e9), hi = vec4(-1e9);
 	for (int i = 0; i < 8; i++) { vec4 q = texelFetch(dye, ((b + ivec3(i & 1, (i >> 1) & 1, i >> 2)) % n + n) % n, 0); lo = min(lo, q); hi = max(hi, q); }
-	s = clamp(s, lo, hi); s.r *= exp(-dt / N.rest.w);
+	s = new_here(x) ? vec4(0.0) : clamp(s, lo, hi); s.r *= exp(-dt / N.rest.w);
 	vec3 e = vec3(0.5 * hv, 0.0, 0.0);
 	vec3 gx = (textureLod(water, (x + e.xyy) / L, 0.0).xyz - textureLod(water, (x - e.xyy) / L, 0.0).xyz) / hv, gy = (textureLod(water, (x + e.yxy) / L, 0.0).xyz - textureLod(water, (x - e.yxy) / L, 0.0).xyz) / hv,
 		gz = (textureLod(water, (x + e.yyx) / L, 0.0).xyz - textureLod(water, (x - e.yyx) / L, 0.0).xyz) / hv, k3 = vec3(gx.y + gy.x, gx.z + gz.x, gy.z + gz.y);
@@ -172,10 +174,10 @@ void main() {
 	s.b = max(s.b * exp(-dt / 1.4), min(tg, 1.0)); s.r = max(s.r, 0.8 * min(s.g, 1.5));
 	float in_ = 0.0, rub = 0.0;
 	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) {
-		float r; vec3 bv; uint i = near_[k]; float d = skin_dist(i, x, r, bv), wgt = body[i].va.w; float skin = d > -0.5 * hd ? exp(-pow(d / (0.5 * hd + 0.25 * r), 2.0)) : 0.0;
+		float r; vec3 bv; uint i = near_[k]; float d = skin_dist(i, x, r, bv), wgt = body[i].va.w; float skin = d > -0.5 * hd ? exp(-pow(d / (0.5 * hd + 0.25 * min(r, 0.3)), 2.0)) : 0.0;
 		// a small body tears the water at its skin more than a large one as fast (the layer it drags is thinner: shear goes with speed^1.5 / length^0.5)
 		float sp = length(bv - w0.xyz * 0.5) * clamp(pow(0.10 / r, 0.3333), 0.6, 1.8), sh = pow(clamp((sp - N.skin.x) / (N.skin.y - N.skin.x), 0.0, 1.0), 1.1) * fresh * skin * wgt * SKIN * smoothstep(0.1, 0.8, open_);      // half the drag: the water at the skin already goes along
-		s.r = min(s.r + N.skin.z * dt * sh, max(s.r, 1.5)); s.g = max(s.g, mix(s.g, sh, up)); s.b = max(s.b, sh); rub = max(rub, skin * wgt * fresh * smoothstep(N.skin.x, 1.0, sp));
+		s.r = min(s.r + N.skin.z * dt * sh, max(s.r, 1.5)); s.g = max(s.g, mix(s.g, sh, up)); s.b = max(s.b, sh); rub = max(rub, (0.1 + 0.9 * smoothstep(0.1, 0.8, open_)) * skin * wgt * fresh * smoothstep(N.skin.x, 1.0, sp));
 		if (d < -hd) in_ = 1.0;
 	}
 	if (rub > 0.02) s.b = max(s.b, 1.0 + rub);

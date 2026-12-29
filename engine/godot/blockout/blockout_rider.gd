@@ -253,6 +253,11 @@ func wet_parts() -> Array:
 			var p: Vector3 = f * (w[0] as Node3D).position
 			if last != null: o.append([last, p, lerpf(0.09, 0.03, absf(w[1])) * LENGTH * 0.6])
 			last = p
+	return o + _wet_boxes()
+
+## its flukes and flippers alone
+func _wet_boxes() -> Array:
+	var f := global_transform; var o := []
 	for b in _boxes: var x: float = (b.mesh.get_aabb().size as Vector3).x * 0.42; if x > 0.03 * LENGTH: var g: Transform3D = f * (b.get_parent() as Node3D).transform * (b as Node3D).transform; o.append([g * Vector3(-x, 0, 0), g * Vector3(x, 0, 0), 0.02 * LENGTH])
 	return o
 

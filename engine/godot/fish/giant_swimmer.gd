@@ -58,6 +58,30 @@ func _build_hulls(list: Array) -> void:
 		var cs := CollisionShape3D.new(); cs.shape = sh; add_child(cs)
 		_hulls.append([cs, h])
 
+## What of it stirs the water (blockout_rider.gd), measured on the skin's own hulls: the grey blocks are fatter than the animal, and what it stirs would stand off its skin.
+func wet_parts() -> Array:
+	if _hulls.is_empty() or prof.mode == "flap": return super.wet_parts()      # (a wing's strips fit it)
+	if _wet.is_empty():
+		for h in _hulls:
+			var pts: PackedVector3Array = h[0].shape.points; var box := AABB(pts[0], Vector3.ZERO); for p in pts: box = box.expand(p)
+			var c := box.get_center(); var a := c; var b := c; var r: float
+			if h[1].part in ["pec", "fluke"]:      # from its root to its tip
+				r = clampf(box.size.z * 0.12, 0.008 * LENGTH, 0.03 * LENGTH)
+				var near := box.position.x if box.end.x > -box.position.x else box.end.x; var far := box.end.x if near == box.position.x else box.position.x
+				a = _mean(pts, near, 0.25 * box.size.x); b = _mean(pts, far, 0.25 * box.size.x)
+			else:
+				r = 0.25 * (box.size.x + box.size.y) * (0.8 if h[1].u < 0.15 else 1.0); a.z = box.position.z + (0.9 * r if h[1].u < 0.15 else 0.0); b.z = box.end.z
+			_wet.append([a, b, r])
+	var f := global_transform; var o := []
+	for i in _hulls.size(): var g: Transform3D = f * (_hulls[i][0] as Node3D).transform; o.append([g * (_wet[i][0] as Vector3), g * (_wet[i][1] as Vector3), _wet[i][2]])
+	return o if _hulls.any(func(h): return h[1].part == "pec") else o + _wet_boxes()
+var _wet := []
+static func _mean(pts: PackedVector3Array, x: float, within: float) -> Vector3:
+	var o := Vector3.ZERO; var n := 0
+	for p in pts:
+		if absf(p.x - x) <= within: o += p; n += 1
+	return o / maxf(n, 1)
+
 ## The swim pose at time tt: phase to the skin, the same law to the hulls; the markers ride it as before (blockout_rider.gd).
 func _swim(tt: float) -> void:
 	super._swim(tt)
