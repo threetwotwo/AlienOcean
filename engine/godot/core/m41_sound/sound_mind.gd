@@ -29,6 +29,30 @@ var _way := {}; var _gap := {}; var _talks := -1.0      # the way a word was sai
 var _said := {}                # family -> the pieces heard last
 var _since := {}; var _armed := {}; var _last := {}; var _next := {}; var _dice := RandomNumberGenerator.new(); var _rests := {}
 
+## the book as the game plays it: what is marked "not_yet" (made, Gary has not said yes) stays out, or keeps its old lines; all = true: with everything that waits
+static func agreed(recipes: Dictionary, all := false) -> Dictionary:
+	for part: String in ["beds", "cues", "rains", "buses"]:
+		for k: String in recipes[part].keys():
+			var w = recipes[part][k].get("not_yet"); if w == null: continue
+			if w is Dictionary and all: recipes[part][k].merge(w, true)
+			if w is Dictionary or all: recipes[part][k].erase("not_yet")
+			else: recipes[part].erase(k)
+	recipes.starts = recipes.starts.filter(func(q): return recipes.cues.has(q.cue)); return recipes
+## without the recipes whose recordings are not there (the files are older than the book: tools/fetch_assets.py); all others play
+static func known(recipes: Dictionary, grains: Dictionary) -> Array:
+	var gone := []
+	for b: String in recipes.beds.keys(): if not grains.beds.has(recipes.beds[b].of): gone.append(b); recipes.beds.erase(b)
+	for part: String in ["cues", "rains"]:
+		for k: String in recipes[part].keys(): if _of(recipes[part][k]).any(func(f): return not grains.grains.has(f)): gone.append(k); recipes[part].erase(k)
+	recipes.starts = recipes.starts.filter(func(q): return recipes.cues.has(q.cue)); return gone
+static func _of(r: Dictionary) -> Array: return r.get("layers", []).map(func(l): return l.of) + ([r.of] if r.has("of") else [])      # (a word of notes may have layers beside it)
+## the packs of pieces a book needs
+static func packs(recipes: Dictionary) -> Array:
+	var out := {}
+	for part: String in ["cues", "rains"]:
+		for k: String in recipes[part]: for f: String in _of(recipes[part][k]): out[f] = true
+	return out.keys()
+
 func _init(recipes: Dictionary, grains: Dictionary, seed_ := 29) -> void:
 	book = recipes; bank = grains; rng.seed = seed_; _dice.seed = seed_ + 1000
 	for b: String in book.beds: beds[b] = {"db": SILENT, "hz": 0.0, "lanes": range(int(book.beds[b].get("lanes", 2))).map(func(k): return {"left": -1.0, "file": {}, "from": 0.0, "side": k, "fresh": false})}

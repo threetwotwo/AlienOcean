@@ -13,7 +13,8 @@
 ##   S12 the picture leads: what is large and in the middle of it counts, what is behind the lens does not; the rest steps back while the eye is on Atlas; her breath sinks as she grows small in it
 ##   S13 touch: a hand that comes down on sand is heard once, not while it rests there or trembles; it is heard as long as it slides; a steep face is rock; a hand down among the leaves is heard as it goes in; a hanging girl touches nothing
 ##   S14 the ship: its start-up is heard name by name, once each, in the clock's order; a lever pushed on clicks once a notch and is silent while it rests; its screws beat at 7.2 blades a second at full; a ship that hovers unmanned says nothing
-## Planted faults (-- --fault NAME, must FAIL): flat (Atlas a third of a tone off), echo (one way for each word), deaf (nothing steps back for music), repeat (no memory of what was heard), slack (a mark that starts again at every tremble), curve (a curve out of order), rush (every cue twelve times)
+##   S15 a sound that waits for Gary's yes (recipes.json, "not_yet") is not in the game, and what he approved keeps its lines; the ship's start-up is in
+## Planted faults (-- --fault NAME, must FAIL): eager (what waits is played all the same), flat (Atlas a third of a tone off), echo (one way for each word), deaf (nothing steps back for music), repeat (no memory of what was heard), slack (a mark that starts again at every tremble), curve (a curve out of order), rush (every cue twelve times)
 ## Run: godot --headless --path . --script res://tests/test_sound.gd
 extends SceneTree
 var bad := 0; var told := 0; var fault := ""; var book: Dictionary; var bank: Dictionary
@@ -39,11 +40,11 @@ func run(m: SoundMind, secs: float, rate: float) -> Dictionary:
 func _initialize() -> void:
 	var A := OS.get_cmdline_user_args(); if A.has("--fault"): fault = A[A.find("--fault") + 1]
 	say("S8", GameSound.wanted("", false) and not GameSound.wanted("0", false) and not GameSound.wanted("", true) and GameSound.wanted("1", true), "in the game, silent with AO_SOUND=0 and in a run without a window")
-	book = JSON.parse_string(FileAccess.get_file_as_string(GameSound.RECIPES))
+	SoundEar.NEW = true; SoundEar.PULL = 0.62; var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameSound.RECIPES)); book = SoundMind.agreed(raw.duplicate(true), true)      # (S1 to S14 try all there is, S15 what the game plays)
 	if not GameSound.there(): print("FAIL S0  assets/sound is not there: run tools/fetch_assets.py"); quit(1); return
 	bank = JSON.parse_string(FileAccess.get_file_as_string(GameSound.DIR + "grains.json"))
 	if fault == "curve": book.beds["reef body"].db = [-10, ["deep", [[3, 0], [1, -4]]]]
-	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); _picture(); _touches(); await process_frame; _ship(); bad += absi(14 - told); print("SOUND ", "ok" if bad == 0 else "%d wrong, %d of 14 told" % [bad, told]); quit(1 if bad > 0 else 0)      # (a check that broke off says nothing: that is a fault too)
+	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); _picture(); _touches(); await process_frame; _ship(); _waits(raw); bad += absi(15 - told); print("SOUND ", "ok" if bad == 0 else "%d wrong, %d of 15 told" % [bad, told]); quit(1 if bad > 0 else 0)      # (a check that broke off says nothing: that is a fault too)
 
 func _curves(v, at: String, wrong: Array) -> void:
 	if v is Dictionary: for k in v: _curves(v[k], at + " " + str(k), wrong)
@@ -51,6 +52,20 @@ func _curves(v, at: String, wrong: Array) -> void:
 		if v.size() == 2 and v[0] is String and v[1] is Array:
 			for i in range(1, v[1].size()): if float(v[1][i][0]) <= float(v[1][i - 1][0]): wrong.append(at)
 		else: for q in v: _curves(q, at, wrong)
+## S15: what Gary has not said yes to stays out of the game
+func _waits(raw: Dictionary) -> void:
+	var mine := SoundMind.agreed(raw.duplicate(true), fault == "eager"); var m := SoundMind.new(mine.duplicate(true), bank, 29); var P := SoundMind.packs(mine); var heard := []; var mute := []; var held := 0; var odd := []
+	for c: String in raw.cues:
+		m.tick(0.5, story(0.0), m.t + 30.0); m.take(); m.cue(c, Vector3(0, -6, -2), {"long": 1.6, "hard": 1.0, "fast": 1.0, "amp": 1.0, "mm": 10.0, "pull": 1.5, "kick": 1.2, "flick": 1.5, "size": 0.5}); var got := m.due.size() > 0 or m.take().size() > 0; m.due.clear()
+		var back: bool = raw.cues[c].get("not_yet") is bool; held += int(back)
+		if back and got: heard.append(c)
+		if not back and not got and c.begins_with("ship "): mute.append(c)
+	for b: String in raw.beds: if raw.beds[b].get("not_yet") is bool: held += 1; if mine.beds.has(b): heard.append(b)
+	for k: String in ["cues", "buses"]: for c: String in mine[k]: if mine[k][c].has("not_yet") or (raw[k][c].get("not_yet") is Dictionary and mine[k][c].db_by != raw[k][c].db_by if k == "buses" else raw[k][c].get("not_yet") is Dictionary and mine[k][c].db != raw[k][c].db): odd.append(c)
+	for f: String in P: if not bank.grains.has(f): odd.append(f)
+	var few := bank.duplicate(); few.beds = bank.beds.duplicate(); few.beds.erase("ship_engine"); few.grains = bank.grains.duplicate(); few.grains.erase("ship_bell"); var old := mine.duplicate(true); var gone := SoundMind.known(old, few); if not gone.has("ship engine left") or not gone.has("ship ready") or gone.has("ship relay") or gone.has("breath in") or not SoundMind.known(mine.duplicate(true), bank).is_empty(): odd.append("older files: %s" % [gone])
+	say("S15", heard.is_empty() and mute.is_empty() and odd.is_empty() and held > 0, "%d sounds wait for Gary's yes and are not in the game %s; silent though they should be heard: %s" % [held, heard + odd, mute])
+
 func _book() -> void:
 	var wrong := []; _curves(book, "", wrong)
 	for b: String in book.beds:

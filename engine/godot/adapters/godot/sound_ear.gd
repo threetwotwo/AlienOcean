@@ -4,7 +4,8 @@ class_name SoundEar
 extends RefCounted
 
 const NEAR_FISH := 4.0        # m: fish nearer than this are felt
-const PULL := 0.62            # m/s a hand goes past her body when a stroke begins to be heard (0.85 was a fifth of a second after the arms had begun to close)
+static var NEW := OS.get_environment("AO_SOUND_NEW") == "1"      # with the sounds that wait for Gary's yes (recipes.json, "not_yet")
+static var PULL := 0.62 if NEW else 0.85            # m/s a hand goes past her body when a stroke begins to be heard (0.85 is a fifth of a second after the arms have begun to close; 0.62 waits for his yes)
 const KICK := 0.75
 var numbers := {}
 var said: Array = []           # what happened this tick: [cue, where, its numbers]
@@ -28,7 +29,7 @@ func tick(dt: float, t: float, s) -> void:
 	N.deep = clampf(wy - e.y, -20.0, 400.0); N.at_top = Vector3(e.x, wy, e.z); N.at_ear = e; _swell(wy, t)
 	if _k % 6 == 1: _around(s, e); N.night = _night(hour_fn.call()); N.force = force_fn.call()
 	N.reef = _reef
-	if girl != null and not girl.pose.is_empty(): _her(dt, t, s); _touch(dt, s)
+	if girl != null and not girl.pose.is_empty(): _her(dt, t, s); if NEW: _touch(dt, s)
 	_atlas(dt, t); ship.tick(dt, t, self)
 	look(dt); _camera(); _animal(e)
 	_air(e)

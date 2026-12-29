@@ -1,4 +1,4 @@
-## The game's sound 1.2.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"). AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
+## The game's sound 1.3.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"); the ship's start-up since the card of 29 Dec, 08:37Z. AO_SOUND_NEW=1: also what waits for a yes (recipes.json, "not_yet"). AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
 ##   SoundEar  (sound_ear.gd)                 the game as numbers and happenings
 ##   SoundMind (core/m41_sound/sound_mind.gd) which pieces of which recordings, when, how loud (recipes.json)
 ##   here                                     the voices and the mixing desk
@@ -19,10 +19,11 @@ static func there() -> bool: return FileAccess.file_exists(DIR + "grains.json")
 func _init() -> void: name = "GameSound"
 func _ready() -> void:
 	if not there(): push_warning("GameSound: assets/sound is not there (tools/fetch_assets.py), the game stays silent"); return
-	bank = JSON.parse_string(FileAccess.get_file_as_string(DIR + "grains.json")); var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RECIPES))
+	bank = JSON.parse_string(FileAccess.get_file_as_string(DIR + "grains.json")); var book: Dictionary = SoundMind.agreed(JSON.parse_string(FileAccess.get_file_as_string(RECIPES)), SoundEar.NEW)
+	var gone := SoundMind.known(book, bank); if not gone.is_empty(): push_warning("GameSound: no recordings for %s, these stay silent: run tools/fetch_assets.py" % [gone])
 	mind = SoundMind.new(book, bank, int(OS.get_environment("AO_SOUND_SEED")) if OS.get_environment("AO_SOUND_SEED") != "" else 29); _desk(book.buses)
-	for f: String in bank.grains: _packs[f] = AudioStreamWAV.load_from_file(DIR + f + ".wav").data
-	for b: String in bank.beds: for r: Dictionary in bank.beds[b]: _files[r.file] = AudioStreamOggVorbis.load_from_file(DIR + String(r.file))
+	for f: String in SoundMind.packs(book): _packs[f] = AudioStreamWAV.load_from_file(DIR + f + ".wav").data
+	for q: String in book.beds: for r: Dictionary in bank.beds[book.beds[q].of]: if not _files.has(r.file): _files[r.file] = AudioStreamOggVorbis.load_from_file(DIR + String(r.file))
 	for i in VOICES: _voices.append({"p": _player("sea"), "till": -INF, "db": -99.0, "rides": "", "off": Vector3.ZERO})
 	for b: String in mind.beds:
 		var L := []; for l in mind.beds[b].lanes: L.append({"a": _player(book.beds[b].bus), "b": _player(book.beds[b].bus), "fade": 1.0, "len": 1.0})
