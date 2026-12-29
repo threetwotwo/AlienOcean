@@ -2,7 +2,8 @@
 ## S1 a knock leaves its mark where the hull met the wall   S2 dragging leaves scratches that run the way it went   S3 a gentle touch leaves none   S4 the glass stays clear, she must see   S5 however it is driven, it stays a ship: few places, little of the coat
 ## S6 the next place knows the same scars   S7 the reef's lime is off again after some minutes, the scars are not   S8 it costs next to nothing
 ## S9 the harder the blow and the faster the scrape, the worse the mark, and blows at one place add up   S10 every part outside can be marked: tail first into the wall, up into a roof, and each part touched from outside keeps its mark on itself
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_ship_scars.gd [-- --fault beside|forgets]      beside: the marks sit half a metre off; forgets: the next place starts with a new ship. Both must fail.
+## S11 the metal gives way only under a hard blow: the harder the deeper, at most six dents, each inside its own torn paint, and a scratch knows which way the hull looks there (fault soft_metal: a light touch dents it)   S12 the painted 03 counts as paint, so it chips with the coat (fault rubber: as it was until 29 Dec 2026)
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_ship_scars.gd [-- --fault beside|forgets|soft_metal|rubber]      beside: the marks sit half a metre off; forgets: the next place starts with a new ship. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd"); const Scars = preload("res://core/m09_vessel/ship_scars.gd")
 const WALL := 40.0      # x of the wall's face
@@ -77,6 +78,13 @@ func _rest() -> void:
 	ok(full == Scars.MOST and s.marks.size() == Scars.MOST and top.size() == 1 and top[0].at.y > 1.2, "S5 with all %d places taken by scuffs a crash still leaves its mark where it was" % full)
 	var again = Scars.new(); again.retold(s.told()); var same := 0; for z in s.sheets.size(): same += int(s.sheets[z].get_data() == again.sheets[z].get_data())
 	print("-- told again: %d of %d sheets the same" % [same, s.sheets.size()])
+	s = Scars.new(); var deep := []; for w in [1.0, 2.6, 3.4, 4.0]: s.marks.clear(); s._calm = 0.0; s.touch(at, w + (2.0 if fault == "soft_metal" and w == 1.0 else 0.0), Vector3.ZERO, Vector3.RIGHT); var d: Array = s.dents(); deep.append(float(d[1][0].w) if d[0][0].w > 0.0 else 0.0)
+	var within: bool = s.dents()[0][0].w < s.marks[0].r; s = Scars.new(); for i in 12: s._calm = 0.0; s.touch(skin[(i * 211) % skin.size()][0], 4.0, Vector3.ZERO, skin[(i * 211) % skin.size()][1])
+	var many: Array = s.dents()[0]; var out: Color = s.sides[clampi(roundi((s.marks[0].at.z - Scars.LO.z) / Scars.CELL), 0, Scars.N.z - 1)].get_pixel(clampi(roundi((s.marks[0].at.x - Scars.LO.x) / Scars.CELL), 0, 63), clampi(roundi((s.marks[0].at.y - Scars.LO.y) / Scars.CELL), 0, 43)); var looks := Vector3(out.r, out.g, out.b) * 2.0 - Vector3.ONE
+	ok(deep[0] == 0.0 and deep[1] > 0.05 and deep[2] > deep[1] and deep[3] > deep[2] and within and many.size() == Scars.DENTS and many[5].w > 0.0 and looks.dot(skin[0][1]) > 0.7, "S11 dents by the blow: %s; %d of them at most; the hull looks out where it was knocked (%.2f)" % [str(deep.map(func(q): return snappedf(q, 0.01))), many.size(), looks.dot(skin[0][1])])
+	var ink := 0; var paint := 0
+	for q: Array in _number(): ink += 1; paint += int((0.65 if fault == "rubber" else q[1]) < 0.43)
+	ok(ink > 50 and paint == ink, "S12 %d of the number's %d points are paint" % [paint, ink])
 	VesselRig._lived = {} if fault == "forgets" else {v.rec.id: _kept}; var next := _rig(); ok(next.scars.told() == _kept and next.scars.marks.size() > 0 and next._box != null, "S6 the ship in the next place has the same %d scars" % next.scars.marks.size())
 	for i in 60 * 60 * 6: v.scars.step(1.0 / 60.0)
 	ok(v.scars.fresh.is_empty(), "S7 the lime is washed off after six minutes")
@@ -84,3 +92,13 @@ func _rest() -> void:
 	var show := (Time.get_ticks_usec() - t0) / 20.0; t0 = Time.get_ticks_usec(); v.sub.touch = {}; for i in 2000: v._scar(1.0 / 60.0)
 	took.sort(); var most: float = took[570]
 	var idle := (Time.get_ticks_usec() - t0) / 2000.0; ok(most < 1500.0 and show < 1500.0 and idle < 4.0, "S8 a knock takes %.0f us (19 of 20 are quicker), handing it to the picture %.0f, a tick without one %.1f" % [most, show, idle])
+
+## the points of the painted number on the right engine: where, how rough
+func _number() -> Array:
+	var o := []
+	for mi: MeshInstance3D in v.body.find_children("pod_r*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(k); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var c = a[Mesh.ARRAY_COLOR]; var u = a[Mesh.ARRAY_TEX_UV]
+			if c == null or u == null: continue
+			for i in p.size(): if p[i].x > 0.34 and absf(p[i].z - 0.62) < 0.10 and p[i].y > -0.05 and p[i].y < 0.11 and c[i].r < 0.3: o.append([p[i], u[i].x])
+	return o

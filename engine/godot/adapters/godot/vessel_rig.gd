@@ -597,16 +597,18 @@ static func _scene(lod: int) -> Node3D:
 
 ## Its scars: where it was knocked, bare metal stays (core/m09_vessel/ship_scars.gd). It is one ship, so they go with it from place to place; a saved game can keep `_lived` as it is.
 const Scars = preload("res://core/m09_vessel/ship_scars.gd"); static var scars_on := OS.get_environment("AO_SHIP_SCARS") != "0"; static var _lived := {}
-var scars = Scars.new(); var _box: ImageTexture3D = null; var _skin_at := {}; var _limed := 0; var _drawn := 0.0; var fault_scar := Vector3.ZERO
+var scars = Scars.new(); var _box: ImageTexture3D = null; var _sides: ImageTexture3D = null; var _skin_at := {}; var _limed := 0; var _drawn := 0.0; var fault_scar := Vector3.ZERO
 func _scar(dt: float, felt := true) -> void:
 	var t: Dictionary = sub.touch if felt else {}; scars.step(dt); _drawn += dt
 	if t.has("point") and scars.feels(t.impact, (t.vel as Vector3).length()):
 		var f := frame().affine_inverse(); var n: Vector3 = f.basis * (t.normal as Vector3); var at := on_skin(f * (t.point as Vector3), n)
-		if at != Vector3.INF and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3)): _lived[rec.id] = scars.told()
+		if at != Vector3.INF and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3), skin_side): _lived[rec.id] = scars.told()
 	if scars.changed and _drawn > 0.15 or scars.fresh.size() + _limed > 0 and _drawn > 0.4: _show_scars()
 
 ## the place on the drawn skin a rock touches: the balls it is felt with are rounder than the hull. INF = only glass there, and that stays clear: she must see. An engine is felt as it stands and marked as it would hang at rest.
+var skin_side := Vector3.ZERO      # which way the skin looks at the place on_skin found last
 func on_skin(p: Vector3, n: Vector3) -> Vector3:
+	skin_side = Vector3.ZERO
 	if _skin_at.is_empty(): return p
 	for i in 2:
 		var hub := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0)
@@ -615,7 +617,7 @@ func on_skin(p: Vector3, n: Vector3) -> Vector3:
 	for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2):
 		for q: Array in _skin_at.get(c + Vector3i(x, y, z), []):
 			var r := (q[0] as Vector3) - p; var gap := r.dot(n); var d := absf(gap) + 0.4 * (r - n * gap).length() + 0.12 * maxf(0.0, 0.3 + n.dot(q[1]))      # what stands out farthest towards the rock is what it touches
-			if d < best: best = d; at = q[0]
+			if d < best: best = d; at = q[0]; skin_side = q[1]
 	return at
 
 func _touchable(mi: MeshInstance3D) -> void:
@@ -630,17 +632,26 @@ func _show_scars() -> void:
 	if scars.changed:
 		scars.changed = false
 		if _box == null:
-			_box = ImageTexture3D.new(); _box.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sheets)
-			for m: ShaderMaterial in hulls: m.set_shader_parameter("scar_box", _box); m.set_shader_parameter("scar_grain", _grain()); m.set_shader_parameter("scar_k", 1.0)
-		else: _box.update(scars.sheets)
+			_box = ImageTexture3D.new(); _box.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sheets); _sides = ImageTexture3D.new(); _sides.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sides)
+			for m: ShaderMaterial in hulls: m.set_shader_parameter("scar_box", _box); m.set_shader_parameter("scar_side", _sides); m.set_shader_parameter("scar_grain", _grain()); m.set_shader_parameter("scar_k", 1.0)
+		else: _box.update(scars.sheets); _sides.update(scars.sides)
+		var dents := scars.dents(); for m: ShaderMaterial in hulls: m.set_shader_parameter("dent_at", dents[0]); m.set_shader_parameter("dent_way", dents[1])
 	var at := []; var way := []; _limed = scars.fresh.size()
 	for i in 4: var f = scars.fresh[i] if i < _limed else null; at.append(Vector4(f.at.x, f.at.y, f.at.z, f.r) if f != null else Vector4()); way.append(Vector4(f.along.x, f.along.y, f.along.z, f.k) if f != null else Vector4())
 	for m: ShaderMaterial in hulls: m.set_shader_parameter("lime_at", at); m.set_shader_parameter("lime_way", way)
-static var _grained: ImageTexture = null
-static func _grain() -> ImageTexture:      # the lacquer's own grain: large and small flaws in one, without a seam
+static var _grained: ImageTexture = null; const FLAKES := 0.16      # how much the straight edges of flakes show in it
+static func _grain() -> ImageTexture:      # the lacquer's own grain, without a seam: large and small flaws and the straight cracks between flakes; beside how fast the paint holds, which way it holds faster, so that a torn edge can catch the light at any distance
 	if _grained == null:
 		var fn := FastNoiseLite.new(); fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; fn.seed = 11; fn.frequency = 0.024; fn.fractal_octaves = 3; fn.fractal_gain = 0.38
-		var im := fn.get_seamless_image(256, 256); im.generate_mipmaps(); _grained = ImageTexture.create_from_image(im)
+		var ce := FastNoiseLite.new(); ce.noise_type = FastNoiseLite.TYPE_CELLULAR; ce.seed = 4; ce.frequency = 0.040; ce.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE; ce.fractal_type = FastNoiseLite.FRACTAL_NONE; ce.cellular_jitter = 1.0
+		const S := 256; var a := fn.get_seamless_image(S, S).get_data(); var b := ce.get_seamless_image(S, S).get_data(); var h := PackedFloat32Array(); h.resize(S * S)
+		for i in S * S: h[i] = a[i] / 255.0 + (b[i] / 255.0 - 0.5) * FLAKES
+		var o := PackedByteArray(); o.resize(S * S * 3)
+		for y in S:
+			for x in S:
+				var i := y * S + x; var dx := h[y * S + (x + 1) % S] - h[y * S + (x + S - 1) % S]; var dy := h[((y + 1) % S) * S + x] - h[((y + S - 1) % S) * S + x]
+				o[i * 3] = clampi(int(h[i] * 255.0 + 0.5), 0, 255); o[i * 3 + 1] = clampi(int(127.5 + dx * 1400.0), 0, 255); o[i * 3 + 2] = clampi(int(127.5 + dy * 1400.0), 0, 255)
+		var im := Image.create_from_data(S, S, false, Image.FORMAT_RGB8, o); im.generate_mipmaps(); _grained = ImageTexture.create_from_image(im)
 	return _grained
 
 ## her coat: lacquer that mirrors the sky's round window, and on the two nearer weights the skin painted from the exact forms (tools/small_sub/paint.py)
