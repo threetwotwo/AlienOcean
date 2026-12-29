@@ -33,6 +33,7 @@ CLEAR = .0012     # DEFAULT (body lengths): two lips that come together while th
 DOOR = .016        # ESTIMATE (heads): how far the door stands out of the cheek while it is swung out
 BONE = (.06, .30, .05)  # ESTIMATE (mouth lengths): the bone under the eye ends this far above the jaw bone's line, in front and (added) at its rear end; it holds still and the jaw slides out from below it: all the skin's give lies in the strip from there to the third below the line
 BONE_FRONT = (.20, .50)  # ESTIMATE (mouth lengths behind the snout's tip): in front of this the snout's soft skin goes with the lip; behind it the bone holds
+BONE_HOLD = .65         # DEFAULT, by eye on two fish: ... and how firmly: the skin over that bone gives a little too. Held whole, all the way of the jaw fell on the narrow strip below: the trevally's slim jaw plate grew into a broad oval and the tip of the snapper's stripe was drawn out (a blind critic, 29 Dec); at half the stripe grew wide again
 
 PEAK = dict(maxilla=1.10, throat=1.30, lips=1.35, skull=1.40, sides=1.50, cover=1.80)
 def ease(t): t = np.clip(t, 0, 1); return t ** 3 * (10 - 15 * t + 6 * t * t)
@@ -97,10 +98,10 @@ class Mouth:
         # the door: a ridge along the jaw bone's own line, broad at its lower end
         M_=L['ML']; q=np.linspace(0,1,40); Lx=np.interp(q*np.r_[0,np.cumsum(np.linalg.norm(np.diff(M_,axis=0),axis=1))][-1],np.r_[0,np.cumsum(np.linalg.norm(np.diff(M_,axis=0),axis=1))],M_[:,0]); Ly=np.interp(Lx,M_[:,0],M_[:,1]); d_,i_=cKDTree(np.c_[Lx,Ly]).query(V[:,:2]); wd=ml*(.06+.10*i_/39); s.bone=s._bone(M_,ml,hwx); s.door=np.exp(-(d_/wd)**2*1.2)*po.smooth(i_/10)*(1-po.smooth(1-dd/(.12*ml)))*(np.abs(z)>.3*hwx)*(~np.isin(np.arange(len(V)),list(set(v for rr in O['cavity_rows'] for v in rr))))
     def _bone(s,ML,ml,hwx):
-        """how firmly each point of skin sits on the bone under the eye (1 = does not go with the jaw at all). 29 Dec: the skin gave way all the way up to the eye, and the snapper's blue stripe there grew twice as wide in a bite."""
+        """how firmly each point of skin sits on the bone under the eye (1 = does not go with the jaw at all; BONE_HOLD at most). 29 Dec: the skin gave way all the way up to the eye, and the snapper's blue stripe there grew twice as wide in a bite."""
         V=s.V; x,y,z=V.T; q=np.clip((x-ML[0,0])/max(ML[-1,0]-ML[0,0],1e-6),0,1); low=np.interp(x,ML[:,0],ML[:,1])-BONE[2]*ml; h=np.clip((y-low)/(ml*(BONE[2]+BONE[0]+BONE[1]*q**3)),0,1)*po.smooth(((x-s.tip)/ml-BONE_FRONT[0])/(BONE_FRONT[1]-BONE_FRONT[0]))
         skin=np.zeros(len(V),bool); skin[[v for f,t in zip(s.C['faces'],s.C['ftag']) if t in ('body','cap','mouth','eye') for v in f]]=True; skin[[v for rr in s.C['openings']['mouth_rows'][:3] for v in rr]]=False
-        return np.where(skin,h,0.)
+        return np.where(skin,BONE_HOLD*h,0.)
     def contact(s,p):
         """least jaw turn that clears a lip that is out by share p"""
         L=s.L; d=L['prot']*p; yy=L['seam'][0][1]-d*math.sin(math.radians(ph.LINK_PROT_DIR)); lo,hi=0.,s.g

@@ -187,14 +187,15 @@ def gills(q, red):
     return red * v[..., None]
 
 
-GILL_SHEETS = (0.12, 0.24, 0.38, 0.88)      # DEFAULT, ESTIMATE from photos of lifted covers: seen from outside the gills lie one under another like the leaves of a book; of the two that lie behind only the tips' edge shows, of the
+GILL_SHEETS = (0.10, 0.22, 0.36, 0.54, 0.90)      # DEFAULT, ESTIMATE from photos of lifted covers: seen from outside the gills lie one under another like the leaves of a book; of those that lie behind only the tips' edge shows, of the
                                        # foremost its whole sheet of filaments. Where each begins on the way from the slit (0) to the hole in the throat's wall (1), and where the last ends
-GILL_FINE = 84                  # DEFAULT, ESTIMATE from photos: filaments a gill shows along the slit, on the near level's own map
-GILL_LEAF = (0.34, 0.035, 0.42)    # DEFAULT: how dark the groove between two filaments is, how unlike they are in length (share of the way in), and how much of the red a tip loses: thin, it lets light through
-GILL_SHADE = (0.30, 0.22, 0.45)    # DEFAULT: the light under the edge of the gill above, over this share of a sheet; and what is left of it at the foremost gill's root
+GILL_FINE = 110                 # DEFAULT, ESTIMATE from photos: filaments a gill shows along the slit, on the near level's own map
+GILL_LEAF = (0.34, 0.020, 0.42)    # DEFAULT: how dark the groove between two filaments is, how unlike they are in length (share of the way in), and how much of the red a tip loses: thin, it lets light through
+GILL_SHADE = (0.10, 0.34, 0.34)    # DEFAULT: the light under the edge of the gill above, over this share of a sheet; and what is left of it at the foremost gill's root
 COVER_PEARL = (0.86, 0.46, 0.43)   # DEFAULT, ESTIMATE from photos (linear): a cover's inner side is a thin pale rose skin over bone, no coat ...
-COVER_IN = (0.05, 0.16, 0.80)      # DEFAULT: ... from here to here on the way in from its edge the coat gives way to it; and what is left of its light where the gills hide it
-COVER_GILL = (0.37, 0.88)        # DEFAULT, ESTIMATE from photos: ... for the gills fill the room under a cover: past a hand's breadth of rose skin their tips come toward one, and from there in it is they one sees (the pocket is an empty bag here: its
+COVER_OWN = 0.5                    # DEFAULT: ... and so much of the fish's own colour at the cover's edge shines through it (one beige for all was a plaster on a green wrasse and in a clownfish's white band: a blind critic, 29 Dec)
+COVER_IN = (0.05, 0.22, 0.42)      # DEFAULT: ... from here to here on the way in from its edge the coat gives way to it; and what is left of its light where the gills hide it
+COVER_GILL = (0.36, 0.50, 0.66, 0.90)      # DEFAULT, ESTIMATE from photos (as GILL_SHEETS, seen from the cover's side): ... for the gills fill the room under a cover: past a hand's breadth of rose skin their tips come toward one, and from there in it is they one sees (the pocket is an empty bag here: its
                                        # whole wall in rose was a plaster over the moon wrasse's slit)
 GILL_AIR = 0.75                # DEFAULT, ESTIMATE: ... and of the light round the fish so much reaches the gills under a cover that stands wide open
 NEAR_GILL = 0.02                # DEFAULT: the bare margin round each of the two strips of the near map (share of its half)
@@ -230,7 +231,9 @@ def near_gills(C, base, orm, paint, box, n):
         mine = [i for i, t in enumerate(C['ftag']) if t == 'gill' and where.get(C['faces'][i][0]) == k]; uv = [own(C['uv'][i]) for i in mine]; A = np.concatenate(uv); u0, u1 = float(A[:, 0].min()), float(A[:, 0].max()); g = NEAR_GILL; to = lambda q: np.c_[g + (1 - 2 * g) * (q[:, 0] - u0) / (u1 - u0), q[:, 1]]; span.append((u0, u1))
         P, _, _, F = raster([C['faces'][i] for i in mine], [to(q) for q in uv], np.c_[Q[:, 0], Q[:, 1], side], np.ones((len(Q), 3)), n); P = dilate(np.nan_to_num(P), F >= 0, 10)[::-1]; F_ = dilate((F >= 0).astype(float)[..., None], F >= 0, 10)[::-1][..., 0]
         x = ((u0 + ((np.arange(n) + 0.5) / n - g) / (1 - 2 * g) * (u1 - u0)) * w - 0.5); i = np.clip(np.floor(x).astype(int), 0, w - 2); t = np.clip(x - i, 0, 1)[None, :, None]; c = ((base[:, i] * (1 - t) + base[:, i + 1] * t) / 255.0) ** 2.2; o = orm[:, i] * (1 - t) + orm[:, i + 1] * t
-        d, y, cover = P[..., 0], P[..., 1], ss((P[..., 2] - 0.25) / 0.5); G, on = leaves(d, y, red); pearl = np.asarray(COVER_PEARL) * (1 - (1 - COVER_IN[2]) * ss((d - 0.10) / 0.35))[..., None]; pearl = pearl * (1 - 0.10 * (0.5 + 0.5 * np.cos(2 * np.pi * (y * 9 + 0.6 * np.sin(4 * y)))) * ss(d / 0.3))[..., None]
+        d, y, cover = P[..., 0], P[..., 1], ss((P[..., 2] - 0.25) / 0.5); G, on = leaves(d, y, red); edge_ = (d > 0.005) & (d < 0.05) & (cover > 0.5) & (F_ > 0); own_ = np.array([c[q, m_].mean(0) if m_.any() else [np.nan] * 3 for q, m_ in enumerate(edge_)]); has = np.where(np.isfinite(own_[:, 0]))[0]
+        own_ = np.stack([np.convolve(np.pad(np.interp(np.arange(n), has, own_[has, q]), n // 24, mode='edge'), np.ones(2 * (n // 24) + 1) / (2 * (n // 24) + 1), 'valid') for q in range(3)], 1) if len(has) else np.tile(np.asarray(COVER_PEARL), (n, 1))      # the coat along the cover's edge, evened out: one tint, no stripes
+        pearl = ((1 - COVER_OWN) * np.asarray(COVER_PEARL) + COVER_OWN * own_[:, None]) * (1 - (1 - COVER_IN[2]) * ss((d - 0.08) / 0.28))[..., None]; pearl = pearl * (1 - 0.10 * (0.5 + 0.5 * np.cos(2 * np.pi * (y * 9 + 0.6 * np.sin(4 * y)))) * ss(d / 0.3))[..., None]
         rim = (1 - ss((d - COVER_IN[0]) / (COVER_IN[1] - COVER_IN[0])))[..., None]; body = (1 - ss((d - 0.02) / 0.07))[..., None]
         G2, on2 = leaves(d, y, red, 5, COVER_GILL); near_ = np.exp(-np.maximum(COVER_GILL[0] - d, 0) / 0.05)[..., None]; pearl = (1 - on2[..., None]) * pearl * (1 - 0.35 * near_) + on2[..., None] * G2
         a = cover[..., None] * (rim * c + (1 - rim) * pearl) + (1 - cover[..., None]) * (body * c + (1 - body) * G); a = np.where(F_[..., None] > 0, a, c)
