@@ -383,13 +383,15 @@ for ob in dome_obs: ob.hide_render = True
 IRIS_OVER = 1.04                                 # DEFAULT: the far LODs' flat eye disc reaches this far under the rim (x eye radius), no gap at a glancing view
 def lathe(c, n, prof, seg, name, mat, uv_r):
     """a shell of revolution round the eye's axis: prof = [(radius, height over the rim plane)] from the outer edge in; a
-    last radius of 0 is a pole. UV = the disc, radius / uv_r."""
-    n = np.array(n); c = np.array(c); t = np.cross(n, [0, 1, 0]); t /= np.linalg.norm(t); b = np.cross(n, t)
+    last radius of 0 is a pole. UV = the disc, radius / uv_r, u toward the snout and v up as on the eye's own shells (cage/eye.py frame). Laid along the
+    shell's own turn, every fish's eye stood on its head from far away, and on one side back to front: on a round eye nobody saw it (29 Dec)."""
+    from creature_maker.cage.eye import frame
+    n = np.array(n); c = np.array(c); t = np.cross(n, [0, 1, 0]); t /= np.linalg.norm(t); b = np.cross(n, t); e1, e2, _ = frame(n)
     pole = prof[-1][0] <= 0; rings = prof[:-1] if pole else prof; vs, uvs = [], []
     for rad, hgt in rings:
         for s in range(seg):
             ph = 2 * math.pi * s / seg; d = t * math.cos(ph) + b * math.sin(ph)
-            vs.append(c + n * hgt + d * rad); rr = min(rad / uv_r, 1.0); uvs.append((0.5 + 0.5 * rr * math.cos(ph), 0.5 + 0.5 * rr * math.sin(ph)))
+            vs.append(c + n * hgt + d * rad); rr = min(rad / uv_r, 1.0); uvs.append((0.5 + 0.5 * rr * float(d @ e1), 0.5 + 0.5 * rr * float(d @ e2)))
     fs = [[k * seg + s, k * seg + (s + 1) % seg, (k + 1) * seg + (s + 1) % seg, (k + 1) * seg + s] for k in range(len(rings) - 1) for s in range(seg)]
     if pole:
         vs.append(c + n * prof[-1][1]); uvs.append((0.5, 0.5))
@@ -693,12 +695,12 @@ for lod, ratio, budget in [(c['lod'], 0.4 if c['lod'] == 1 else 0.14, c['tris'])
         ratio = min(ratio * 0.97 * budget / got, 1.0)
         if not (r_lo < ratio < r_hi): ratio = 0.5 * (r_lo + r_hi)
     CHAIN[lod]['tris_built'] = got
-    open_e = FL.close_holes(obs[0]); open_after = _open_edges(obs[0]); sock = _socket_depth(obs[0])
+    open_e = FL.close_holes(obs[0]); open_after = _open_edges(obs[0]); sock = _socket_depth(obs[0]); lid = FL.socket_lid(obs[0], _sockets)
     discs = FL.eye_discs(eye_discs, lod)
     far = FL.merged(f'fish_LOD{lod}', obs[0], obs[1:], far_b, far_f, extra_body=discs); far.hide_render = True
     keep = [far, rig] + organ_far
     pth = os.path.join(OUT, f'fish_LOD{lod}.glb'); _exp(pth, keep); finish(pth, lod)
-    lods[f'LOD{lod}'] = dict(tris=tris_of(keep), kb=round(os.path.getsize(pth) / 1024), interior_tris=0, meshes=1, surfaces=len(far.data.materials), open_edges_simplified=open_e, open_edges=open_after, socket_depth=sock)
+    lods[f'LOD{lod}'] = dict(tris=tris_of(keep), kb=round(os.path.getsize(pth) / 1024), interior_tris=0, meshes=1, surfaces=len(far.data.materials), open_edges_simplified=open_e, open_edges=open_after, socket_depth=sock, socket_lid=lid, eye_upright=FL.eye_upright(eye_discs))
     lod_obs[lod] = [far]
 # ---------------------------------------------------------------- the near level (cage/near.py): the head's form as geometry, for the fish within an arm's length
 from creature_maker.cage import near as NEARL
