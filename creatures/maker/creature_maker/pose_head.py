@@ -40,10 +40,10 @@ MX_MOST = 40.0         # DEFAULT, ESTIMATE (deg): the maxilla never turns furthe
 SLIDE_MOST = 0.6       # DEFAULT: the corner slides forward over no more than this share of the lower lip (a long mouth further and its cheek is drawn out half again as long; _lower_run keeps the lip in order well past it)
 OPEN_DEPTH = 0.58      # at the record's gape the corner lies this many heights of the opening behind the line from lip to lip. MEASURED on an open-mouthed Lutjanus analis (record mouth.open:
                        # len 0.42 of front 0.72). Flat as a cut pipe draws hardest: a corner half a height back costs a third of the pull (Skorczewski et al. 2012)
-OPEN_REAR = 0.36       # ... and its rear edge stands this high there, in heights of the opening. ESTIMATE between 0.42 (MEASURED on the same photo, rear 0.30 of front 0.72) and what the moon wrasse's cheek allows (at 0.42 it rides up, GP2)
+OPEN_REAR = 0.2        # ... and its rear edge stands this high there, in heights of the opening. DEFAULT, by eye beside living mouths: a round end. MEASURED on the same photo 0.42 (rear 0.30 of front 0.72), but upright that far it made a box
 UP_EVEN = 0.7          # DEFAULT: the upper lip goes over from the premaxilla to the maxilla as evenly as a lower lip that slides this share of itself (_lower_run)
 FOLD_LOW = 0.15        # DEFAULT: beside the corner the lower lip eases into that edge over this share of the mouth's length
-PREMAX_TURN = 0.4      # DEFAULT, ESTIMATE: the premaxilla tips by this share of the maxilla's turn
+PREMAX_TURN = 0.75     # DEFAULT, ESTIMATE: the premaxilla tips by this share of the maxilla's turn (at 1 the forehead dents; at 0.4 the upper lip lies flat under a pointed nose, and a clownfish's mouth is a box)
 SLIDE_EASE = 0.8       # DEFAULT, ESTIMATE: the corner slides a little slower at first than at last (1 = evenly, above 1 quicker at first: at 2 the lips crossed)
 TURN_TABLE = 90        # deg of gape tabled
 RUN = 0.93             # DEFAULT: the lower lip in front of this share of its length, from the corner, is wholly the jaw's (_lower_run)
@@ -235,7 +235,7 @@ def uj_move(L, name, deg):
 
 def premax_turn(L, deg):
     """the premaxilla bone's turn (degrees, about the maxilla's axis through K) at a gape of deg, before its slide: a share of the maxilla's (PREMAX_TURN). In life it slides down the snout on its
-    rising arm and tips but little, while the maxilla behind it swings. Turned as far as the maxilla (to 29 Dec; harmless while that turned 21 degrees) it tipped the snout's skin over with it: a dent in the forehead."""
+    rising arm and tips less, while the maxilla behind it swings. Turned as far as the maxilla (to 29 Dec; harmless while that turned 21 degrees) it tipped the snout's skin over with it: a dent in the forehead."""
     return PREMAX_TURN * maxilla_turn(L, deg)
 
 
