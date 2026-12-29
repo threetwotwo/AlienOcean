@@ -44768,23 +44768,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/glass_shrimp/body.glb",
-   "md5": "edf9dbe94f2e6bbe948714c67a0e2cb1",
-   "bytes": 8379476,
-   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "md5": "4b94adc24b351f6556098ac4dea14708",
+   "bytes": 7898660,
+   "store": "project files assets/creatures/shell/r8/glass_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
   },
   {
    "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD1.glb",
-   "md5": "a316409f69abf240d815b678715a8de2",
-   "bytes": 578304,
-   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "md5": "744db8f2197f856b8ed26575a40937d0",
+   "bytes": 605244,
+   "store": "project files assets/creatures/shell/r8/glass_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
   },
   {
    "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD2.glb",
-   "md5": "e8e487088d7adf4376958f969c067b96",
-   "bytes": 323928,
-   "store": "project files assets/creatures/shell/r3/glass_shrimp.tar",
+   "md5": "6bc2cc5a08f773a1bd26b92ab30eca50",
+   "bytes": 340068,
+   "store": "project files assets/creatures/shell/r8/glass_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
   },
   {
