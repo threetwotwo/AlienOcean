@@ -4,7 +4,7 @@
 // before rock in amber nobody saw it.) roof 1: the same as a ring over the ship, for what hangs above it.
 // UV: x once round from ahead clockwise, y 0 its lower edge .. 1 its upper edge.
 shader_type spatial;
-render_mode blend_premul_alpha, unshaded, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
+render_mode blend_premul_alpha, unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, world_vertex_coords;
 #include "res://look/small_sea_lens.gdshaderinc"
 uniform float gap[24];      // m of free water beyond the hull, 24 ways round, from ahead clockwise
 uniform float turned = 0.0; uniform float range = 14.0; uniform float wide = 0.24; uniform float glow = 0.0; uniform float roof = 0.0;
@@ -15,7 +15,7 @@ void vertex() {
 	float a = UV.x * TAU, d = room(UV.x * 23.999), r = hull + max(d - 0.35, 0.15); vec3 way = vec3(sin(a), 0.0, -cos(a)); float cs = cos(turned), sn = sin(turned); way = vec3(cs * way.x + sn * way.z, 0.0, -sn * way.x + cs * way.z);
 	x_ = UV.x * 23.999; y_ = UV.y; tall_ = mix(1.70, 0.60, smoothstep(0.5, 3.4, d));
 	vec3 p = roof > 0.5 ? way * mix(1.05, 1.75, UV.y) + vec3(0.0, top + max(d - 0.25, 0.1), 0.0) : way * r + vec3(0.0, lap + (UV.y - 0.5) * tall_, 0.0);
-	VERTEX = into_case(MODEL_MATRIX[3].xyz + p * wide / range, INV_VIEW_MATRIX[3].xyz);
+	vec3 eye = INV_VIEW_MATRIX[3].xyz; VERTEX = into_case(MODEL_MATRIX[3].xyz + p * wide / range, eye); VERTEX += (eye - VERTEX) * 0.012;      // what lies between the ship and her eye is before the ship, what lies beyond it behind; a hand's breadth nearer, or bumps of the rock would bite into it
 }
 vec3 warm(float d) { vec3 c = mix(vec3(1.0, 0.36, 0.03), vec3(1.0, 0.80, 0.38), smoothstep(1.3, 2.8, d)); return mix(vec3(1.0, 0.035, 0.012), c, smoothstep(0.5, 1.4, d)); }
 void fragment() {

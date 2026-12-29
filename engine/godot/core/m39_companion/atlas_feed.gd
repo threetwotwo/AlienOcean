@@ -7,7 +7,7 @@
 ##   blinks   the picture shuts with his eyelids
 ## step(dt, eye, mind, aboard) -> feed: {live: draw it now, lit 0 rests .. 1 on, looks: ahead find behind her, at: world point or null, far: m to it or -1, big: 0 only a glance .. 1 important, show it to her (atlas_mind.gd big; from the moment he truly looks at it), wide: degrees across, shut 0..1, eye: Transform3D, -z = his gaze}
 extends RefCounted
-const WIDE := 56.0; const LONG := 30.0; const CLOSER := 0.6      # degrees across, and when he looks at a find; s to go half the way there
+const WIDE := 56.0; const LONG := 30.0; const LONGEST := 11.0; const FILLS := 5.0; const CLOSER := 0.6      # degrees across, and when he looks at a find: so close that it takes a fifth of the picture (a small fish at 6 m was a dozen dots on a phone, 29 Dec 2026), never closer than LONGEST; s to go half the way there
 const AIMED := 0.17             # rad: docked the display wakes once he truly looks at it, else one sees his eye swing over the roof
 const SWINGS := 0.6             # the same for the way back: she needs that one soon
 const STAYS := 1.2; const WAKES := 0.35      # s it stays when he has turned away; s to come up and to go
@@ -32,7 +32,8 @@ func step(dt: float, eye: Transform3D, m, aboard: bool) -> Dictionary:
 	feed.big = m.big if aimed or feed.big > 0.0 else 0.0
 	feed.looks = looks; feed.at = at; feed.eye = Transform3D(_level(dt, eye, to, m.along), eye.origin)
 	var on_it: bool = looks == "find" and (-feed.eye.basis.z as Vector3).angle_to(to) < AIMED; feed.far = to.length() if on_it else -1.0      # (closer, and a distance, only once it is in the picture)
-	feed.wide = lerpf(LONG if on_it else WIDE, feed.wide, exp(-0.6931 * dt / CLOSER)) if feed.lit > 0.0 else WIDE
+	var close := clampf(rad_to_deg(2.0 * atan(FILLS * maxf(float(m.find.get("r", 0.0)), MARKS) / maxf(to.length(), 0.3))), LONGEST, LONG) if on_it else WIDE
+	feed.wide = lerpf(close, feed.wide, exp(-0.6931 * dt / CLOSER)) if feed.lit > 0.0 else WIDE
 	feed.shut = smoothstep(30.0, 72.0, m.lids.x)
 	if on_it: feed.mark_at = at; feed.mark_r = maxf(float(m.find.get("r", 0.0)), MARKS)
 	feed.marks = move_toward(feed.marks, 1.0 if on_it else 0.0, dt / MARKS_S)
