@@ -18,7 +18,7 @@ def noise(p,cell,s):
     return o
 def warp(p,cell,amt,s): return p+amt*np.stack([noise(p,cell,s),noise(p,cell,s+1),noise(p,cell,s+2)],1)
 g=lambda d,r:np.exp(-(d/r)**2)
-K_NOSE=.85      # the artist painted the tip of her nose pink already
+K_NOSE=.70      # the artist painted the tip of her nose pink already
 def face(p,n):
     a=np.abs(p[:,0]); q=np.stack([a,p[:,1],p[:,2]],1); D=lambda x,y,z,k=(1,1,1):np.linalg.norm((q-[x,y,z])*k,axis=1)
     w=warp(q,.018,.0045,11); Dw=lambda x,y,z,k=(1,1,1):np.linalg.norm((w-[x,y,z])*k,axis=1)
