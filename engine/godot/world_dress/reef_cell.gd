@@ -226,7 +226,7 @@ var pick_all := false                              # planted fault (tests/test_r
 ## Another material for the cells to come (a place whose corals wear their own: adapters/godot/scene_place.gd); before the first of them.
 static func wear(path: String) -> void:
 	if MATS == [path]: return
-	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _cast_solid.clear(); _far.clear(); _registered = false; _eye_owner = 0
+	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _cast_solid.clear(); _far.clear(); _knob_mats.clear(); _own.clear(); _registered = false; _eye_owner = 0
 
 ## Its larger corals are worth a look of the girl's (adapters/godot/brain_senses.gd).
 func sights() -> Array: return BrainSenses.of_seats("%s_%d" % [name, get_instance_id()], "coral", global_transform * seat, radius)
@@ -379,9 +379,19 @@ func _set_fpx(view: Array) -> bool:
 		var own := lens * fpx * 2.0 / SHADE_REF_H * (1.0 if "_fan" in _file(m) else detail) if lens > 0.0 else 1.0
 		var seen := 0.0 if knobbed(_file(m)) else fpx      # (0 = big() leaves it alone)
 		_win[m] = shade_win(Vector3(big(draw_win[m].x * own, seen), draw_win[m].y if draw_win[m].z > 0.5 else big(draw_win[m].y * own, seen), draw_win[m].z), _tsq[m], _tsqn[m], fpx)
-		if m < _rids.size() and _rids[m].is_valid():
-			for q in [_rids[m], _mi_rids[m]] + _sh_rids.slice(m * BANDS, (m + 1) * BANDS): if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
+	_win_new = true
 	return true
+
+## The windows reach the GPU together with the rows picked for them (_apply). Until 29 Dec they went at once and the rows a picture or two later: whenever the lens changed (the camera held up, put away, zoomed) the
+## corals whose old level's window had just closed were gone for as long: whole table corals blinked in Gary's film ("major coral popping ins").
+var _win_new := false
+var _win_on := PackedVector3Array()                # per entry: the window the GPU has now
+static var win_late := false                       # planted fault (tests/test_reef_blink.gd): the windows at once, as before
+func _send_win() -> void:
+	_win_new = false; _win_on = _win.duplicate()
+	for m in mini(_win.size(), _rids.size()):
+		if _rids[m].is_valid():
+			for q in [_rids[m], _mi_rids[m]] + _sh_rids.slice(m * BANDS, (m + 1) * BANDS): if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
 
 func sea_view_reach(m: float) -> void:   # WorldRoot.sea_air
 	for r in _rids: if r.is_valid(): RenderingServer.instance_set_extra_visibility_margin(r, m)
@@ -549,7 +559,7 @@ func pick_now(eye: Vector3, view := []) -> void:
 	if _tsq.size() != draw_mm.size(): _shade_init()
 	make_draws(-1.0)
 	_set_fpx(view); _look_far()
-	_pick(eye, view); _apply(); _last_eye = eye; _fine_eye = eye; _last_fwd = view[2] if view.size() >= 5 else Vector3.ZERO
+	_asked = [eye, eye, FINE_M + FINE_SLACK, view, _hid]; _pick(eye, view); _apply(); _last_eye = eye; _fine_eye = eye; _last_fwd = view[2] if view.size() >= 5 else Vector3.ZERO
 
 ## the material a skin is drawn with (CoralSkin.of)
 static func mat_of(skin: float, name := "") -> Material:
@@ -602,17 +612,59 @@ static func _far_mat(of: ShaderMaterial) -> ShaderMaterial:
 		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
 	return _far[of]
 
-## Knobs as a picture (Gary, 29 Dec 2026: "Can't you use normals"): a coral whose small form was triangles alone has from its second level on a smooth body, and a picture of the fine shape's normals, paint and gaps on it.
-## knobs: the coral's file -> [the smooth body (CUSTOM0.xy = its place in the picture), the picture, from how many metres (at size 1) it is worn]. Its own program, so no other coral pays (#define CORAL_KNOBS, look/seabed_surface.gdshader).
-static var knobs := {}
+## Knobs as a picture (Gary, 29 Dec 2026: "Can't you use normals"): a coral whose small form was triangles alone wears a coarser body of its own, and on it a picture of the fine shape's normals, paint and gaps.
+## A file `<coral>_knobs.res` beside it (tools/coral_knobs) says so: the body (CUSTOM0.xy = its place in the picture `<coral>_knobs.png`), with what it takes the place of: meta "from_m" (at size 1 m it is worn from there on), "to_level" (up to
+## and with this level of the file's own). Its own two programs, near and far, so no other coral pays (#define CORAL_KNOBS, look/seabed_surface.gdshader). AO_KNOBS=0 = without, as before.
+static var knobs := {}      # the coral's file -> [body, picture, from_m, to_level], [] = it has none
+static var knobs_on := OS.get_environment("AO_KNOBS") != "0"
+static func knobs_of(path: String) -> Array:
+	var file := path.get_file()
+	if not knobs_on: return []
+	if not knobs.has(file):
+		var at := path.trim_suffix(".glb") + "_knobs"; knobs[file] = []
+		if FileAccess.file_exists(at + ".sdf") and OS.get_environment("AO_MARCH") == "1": knobs[file] = _march_of(at + ".sdf", file)
+		elif FileAccess.file_exists(at + ".res") and FileAccess.file_exists(at + ".png"):
+			var b: ArrayMesh = load(at + ".res").duplicate(); var im := Image.load_from_file(ProjectSettings.globalize_path(at + ".png")); im.generate_mipmaps()
+			b.resource_path = ""; b.resource_name = file      # (a mesh with a path of its own is taken for another coral: _file)
+			knobs[file] = [b, ImageTexture.create_from_image(im), b.get_meta("from_m", 6.0), b.get_meta("to_level", 2)]
+	return knobs[file]
+## Its knobs searched for in a volume (look/seabed_surface.gdshader CORAL_MARCH): the file holds the volume and the shell
+static func _march_of(path: String, file: String) -> Array:
+	var f := FileAccess.open(path, FileAccess.READ); var d := Vector3i(f.get_32(), f.get_32(), f.get_32()); var lo := Vector3(f.get_float(), f.get_float(), f.get_float()); var h := f.get_float(); var im: Array[Image] = []
+	for z in d.z: im.append(Image.create_from_data(d.x, d.y, false, Image.FORMAT_RGBA8, f.get_buffer(d.x * d.y * 4)))
+	var tex := ImageTexture3D.new(); tex.create(Image.FORMAT_RGBA8, d.x, d.y, d.z, false, im); var b: ArrayMesh = load(path.trim_suffix(".sdf") + "_shell.res").duplicate(); b.resource_path = ""; b.resource_name = file
+	return [b, tex, 0.5, 1, {"march_vol": tex, "march_lo": lo, "march_size": Vector3(d) * h, "march_h": h}]
 static var _knob_mats := {}
-static func _knob_mat(of: ShaderMaterial, map: Texture2D) -> ShaderMaterial:
-	if not _knob_mats.has(map):
-		var m: ShaderMaterial = _far_mat(of).duplicate(); var s := Shader.new(); s.code = m.shader.code.replace("#define CORAL_FAR\n", "#define CORAL_FAR\n#define CORAL_KNOBS\n"); s.set_meta("made_from", m.shader.get_meta("made_from", "")); m.shader = s
-		m.set_shader_parameter("knob_map", map); _knob_mats[map] = m; _mats.insert(1, m)
-	return _knob_mats[map]
+static func _knob_mat(of: ShaderMaterial, knob: Array, far: bool) -> ShaderMaterial:
+	var key := [of, knob[1], far]
+	if not _knob_mats.has(key):
+		var m: ShaderMaterial = (_far_mat(of) if far else of).duplicate(); var s := Shader.new(); s.code = m.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n#define CORAL_KNOBS\n"); s.set_meta("made_from", m.shader.get_meta("made_from", m.shader.resource_path)); m.shader = s
+		if knob.size() > 4: m.shader.code = m.shader.code.replace("#define CORAL_KNOBS\n", "#define CORAL_MARCH\n"); for k: String in knob[4]: m.set_shader_parameter(k, knob[4][k])
+		else: m.set_shader_parameter("knob_map", knob[1])
+		_knob_mats[key] = m; _mats.insert(1, m)
+		var uv2 = (knob[0] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]; m.set_shader_parameter("knob_uv2", uv2[0] if uv2 != null and uv2.size() > 0 else Vector2.ZERO)
+	return _knob_mats[key]
 func _wear(i: int, of: ShaderMaterial, far: bool) -> ShaderMaterial:
-	return _knob_mat(of, knobs[_file(i)][1]) if draw_tier[i] == 1 and knobs.has(_file(i)) else _far[of] if far else of
+	var knob: Array = knobs.get(_file(i), []); if not knob.is_empty() and draw_mm[i].mesh != knob[0]: knob = []      # (by its body, not by its level's number: the coral's other levels have no place in the picture and would come out black)
+	var m: ShaderMaterial = _knob_mat(of, knob, far) if not knob.is_empty() else _far[of] if far else of
+	return _own_mat(m) if _ours_now else m
+var _reach := AABB()
+func reach_box() -> AABB:      # all its corals, in the world
+	if _reach.size == Vector3.ZERO and not seat.is_empty():
+		_reach = AABB(seat[0], Vector3.ONE * 0.01); for i in seat.size(): _reach = _reach.expand(seat[i] - Vector3.ONE * 2.4 * radius[i]).expand(seat[i] + Vector3.ONE * 2.4 * radius[i])
+	return global_transform * _reach
+## The same without Godot's own light (look/own_light.gd): while no lamp can shine on the corals
+const OwnLight := preload("res://look/own_light.gd")
+static var light_ours := OS.get_environment("AO_OWN_LIGHT") == "1"
+var _ours_now := false      # Godot's light is left out just now: one sun, its shade kept, and no lamp that reaches this cell
+static var _own := {}      # a material -> the one without Godot's light
+static func _own_mat(of: ShaderMaterial) -> ShaderMaterial:
+	if not _own.has(of):
+		var code := OwnLight.of(of.shader.code); var m: ShaderMaterial = of
+		if code != "": m = of.duplicate(); var s := Shader.new(); s.code = code; s.set_meta("made_from", of.shader.get_meta("made_from", of.shader.resource_path)); m.shader = s; _mats.insert(1, m)
+		_own[of] = m
+		for tau in _bend: if _bend[tau] == of or _far.get(_bend[tau]) == of: WaterSway.join(m, tau)
+	return _own[of]
 
 func _fine_of(mesh: Mesh) -> Vector2:      # look/coral_macro.gdshaderinc: UV = (cup width, its kind and relief), UV2.x = how near the skin is full
 	var out := Vector2(0.0, GRAIN_PX if WorldRoot.of_level("coral_grain", 0.0) > 0.0 else RELIEF_PX)
@@ -646,7 +698,9 @@ func _far_rows(m: int, seen: PackedInt32Array, eye: Vector3, slack: float) -> vo
 	_far_now[m] = 1
 
 func _wear_far(anew := false) -> void:      # main thread
+	var ours := light_ours and OwnLight.may(self); anew = anew or ours != _ours_now; _ours_now = ours
 	if _far_now == _far_worn and not anew or _over: return
+	if anew: for i in _mi_rids.size(): if _mi_rids[i].is_valid(): RenderingServer.instance_geometry_set_material_override(_mi_rids[i], _wear(i, mat_of(CoralSkin.of(_file(i)), _file(i)), false).get_rid())
 	for i in _far_now.size():
 		var far := _far_now[i] if far_program else 0
 		if far == _far_worn[i] and not anew or not _rids[i].is_valid(): continue
@@ -673,7 +727,7 @@ func make_draws(budget_ms: float) -> bool:
 	while _made < _rids.size():
 		if budget_ms < 0.0 and held >= FirstPicture.SHARE: held = 0; FirstPicture.rest(get_tree())
 		held += 1 + (BANDS if _sh_rids[maxi(_made - 1, 0) * BANDS].is_valid() else 0) + 2      # (at most: what the one before has)
-		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = _win[_made] if _made < _win.size() else draw_win[_made]
+		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = _win_on[_made] if _made < _win_on.size() else _win[_made] if _made < _win.size() else draw_win[_made]
 		mm.instance_count = (draw_ids[_made] as PackedInt32Array).size(); mm.visible_instance_count = 0
 		var rid := rs.instance_create2(mm.get_rid(), scen); _rids[_made] = rid
 		rs.instance_set_transform(rid, xf)
@@ -850,7 +904,8 @@ func _apply_one(i: int) -> void:
 		RenderingServer.instance_set_visible(_mi_rids[i], int(glass[1]) > 0)
 
 func _apply() -> void:
-	_picked = _fresh
+	_picked = _fresh; _on = _asked
+	if _win_new: _send_win()
 	for i in _fresh_new: _apply_one(i)
 	_wear_far()
 	picks += 1
@@ -898,14 +953,38 @@ func _process(dt: float) -> void:
 		var v := _view()
 		var f: Vector3 = v[2] if v.size() >= 5 else Vector3.ZERO
 		var ch := _set_fpx(v); _look_far()
+		if ch and win_late: _send_win()
 		if ch or eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < _turn_cos():
 			_last_eye = eye; _fine_eye = eye; _last_fwd = f
-			_task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), true, "reef pick")
+			_asked = [eye, eye, slack, v, _hid]; _task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), true, "reef pick")
 		elif new or fine_pick and eye.distance_to(_fine_eye) > FINE_M:
 			_fine_eye = eye
-			_task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
+			_asked = [_last_eye, eye, slack, _asked[3] if not _asked.is_empty() else v, _hid]; _task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
+	if not _on.is_empty() and not _serves(eye): _at_once(eye, slack)
+	if light_ours and OwnLight.may(self) != _ours_now: _wear_far()
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
+
+## Do the rows the GPU has serve this eye? A pick holds for as far as its slack and its margin reach; the next one is asked for long before that. But when the eye jumps (the camera put away: from her eyes to behind her
+## in one picture; a cut) nothing was asked in time, and until it lands what stands in the new picture alone is missing. Then the pick is made at once, on this thread: a few ms once, no hole.
+var _asked := []      # what the last pick was asked for: [the wide one's eye, the fine one's, its slack, view, the corals behind stones]
+var _on := []         # ... and the one whose rows the GPU has
+static var jumps := OS.get_environment("AO_REEF_JUMPS") != "0"
+var at_once := 0      # how often (checks)
+func _serves(eye: Vector3) -> bool:
+	if not jumps or pick_all or WorldRoot.sea_air > 0.0: return true
+	if eye.distance_to(_on[0]) > PICK_MARGIN or fine_pick and eye.distance_to(_on[1]) > maxf(_on[2], FINE_M + FINE_SLACK): return false
+	var was: Array = _on[3]; if was.size() < 8: return true
+	var v := _view(); if v.size() < 8: return true
+	var m := deg_to_rad(eye_margin(get_viewport().get_camera_3d().fov)); var f: Vector3 = v[2]; var z := f.dot(was[2])
+	return z > 0.0 and absf(atan2(f.dot(was[0]), z)) + atan(v[6]) - m <= atan(was[6]) + 0.002 and absf(atan2(f.dot(was[1]), z)) + atan(v[7]) - m <= atan(was[7]) + 0.002
+func _at_once(eye: Vector3, slack: float) -> void:
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1; _apply()
+	if _serves(eye): return      # (the one under way was for here)
+	at_once += 1; var v := _view(); _set_fpx(v); _look_far()
+	if not _hid.is_empty() and eye.distance_to(_hid_eye) > HOLD_M: _hid = PackedByteArray()
+	_last_eye = eye; _fine_eye = eye; _last_fwd = v[2] if v.size() >= 5 else Vector3.ZERO; _asked = [eye, eye, slack, v, _hid]
+	_pick(eye, v, slack); _apply()
 
 ## The pick for where the eye is now, at once (while a place loads: FirstPicture)
 func settle() -> void:
