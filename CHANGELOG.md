@@ -7,6 +7,9 @@ day the milestone was reached.
 ## A banded coral shrimp lives at the leaning trees (29 Dec, crab and shrimp thread; Gary's card, 07:48 Bangkok: "Yes, at the two leaning trees")
 - What you will see: on the sunlit rock at the foot of the second leaning tree, 2 m from the harlequin pair, a new shrimp with its arms raised like a boxer's, dark red bands with rows of thorns, a milky body with a white saddle glowing inside, a white blaze between the eyes, blue under the belly, snow white feelers. About twice life size.
 - Hairs and feelers of every crab and shrimp are drawn a little firmer far off and no longer break into dots seen edge on.
+
+## The ship wears the orange of her suit (29 Dec, ships thread; in the game on Gary's yes, 07:23 Bangkok)
+- What you will see: the small ship in the same orange as her suit instead of yellow, near and far. At blue hour it turns copper with a little pink.
 - More: `engine/godot/CHANGELOG.md`.
 
 ## From 11 m on the ship is drawn in few pieces (29 Dec, ships thread; for the Mac, asked by the speed thread)

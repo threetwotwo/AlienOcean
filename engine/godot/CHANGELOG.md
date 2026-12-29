@@ -7,6 +7,15 @@
 - `fish/shell_hair.gdshader`: a hair's ribbon turns to the eye (one seen edge on broke into dots) and is at least 1.6 dots wide, 1.1 before.
 - The maker's records of the harlequin shrimp and the porcelain crab already hold their next bodies. The game keeps today's until Gary has answered on them.
 
+## 0.6.0-dev (29 Dec 2026, crab and shrimp movement thread): the red cleaner shrimp's call fits its new body
+- When it calls, its white pair now does the calling: on this body the white limbs are the long mouth limbs, and they hung still while the orange arms rose. They are held out by turns, up past the eyes, and shake (`rock.jaws` 1.4 in `_do_rock`; `rock.arms` 1.0 to .3).
+- It stands a little lower and sways a little less (`stand`, `rock.side`), so its legs stay bent: nearly straight in 6.5 of 100, before 18.5.
+
+## 0.6.0-dev (29 Dec 2026, ships thread): the ship wears the orange of her suit
+- Gary, 29 Dec: "How about painting the ship closer to the girl orange suit instead of yellow"; in the game on his card "Yes, her suit's orange". Hull, engines, lamps, tail and lid are #ee9f12, the dye of her suit, instead of #fbd020. Tried beside it: #e8850f, too deep.
+- Only the paint: `tools/small_sub/recoat.py` changes the colour that stands in the points of a built model, every form and every other colour stays byte for byte (assets/vessel r25; the skins stay r20). `sub_b.py` builds in the same colour from now on. Test: `test_sub_model.gd` SM17 (fault yellow).
+- Known: at blue hour the hull turns copper with a little pink, where the yellow turned dull gold.
+
 ## 0.6.0-dev (28 Dec 2026, girl's body thread): her breath, her senses, small life at rest
 - IN THE GAME 29 Dec 2026 on Gary's card, 07:28 Bangkok: "Yes, put it in".
 - What you will see: (`AO_GIRL_BREATH=0 AO_GIRL_MOMENTS=0 AO_GIRL_SINKS=0` = as before.) She breathes: jacket, belly, shoulders and pack rise and fall, once with every stroke in every direction, slow and shallow when she hangs still (12 a minute), quick and deep after a sprint (33 a minute, 1.8 times as deep), calm again some twelve seconds later. At rest she watches her hand in the water, stretches, looks behind her, at the light, at her shoes, lets a leg swing, sighs: one small thing every few seconds, never the same twice running, gone in half a second when the stick moves. Her head and eyes go to what lives round her.
