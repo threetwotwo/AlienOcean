@@ -1,11 +1,11 @@
 extends SceneTree
 ## Way film 0.1.0 (rock cast, 27 Dec 2026): she swims a level's way from end to end through the game's own input, seen through the game's own camera. Shows what leads her: a still cannot.
 ## Run: GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 24 (12: half the pictures, half the time) --script res://tools/rock_cast/way_film.gd -- --record sandboxes/calm_garden/profile.json --way out --out DIR [--size W H] [--hide "v8_head_cast*,v8_head_ledge*"] [--from m] [--secs s]
-## Writes DIR/f_0000.jpg and so on, from her first stroke to the last point of the way. --hide leaves nodes out by name, for the picture before.
+## Writes DIR/f_0000.jpg and so on, from her first stroke to the last point of the way. --path "[[x,y,z],...]" swims a way of your own in place of the level's. --hide leaves nodes out by name, for the picture before.
 const KitPlay := preload("res://adapters/godot/kit_play.gd")
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Y0 := LagoonWaterField.SURFACE_Y
-var a := {"--record": "", "--way": "out", "--out": "/tmp/way", "--hide": "", "--from": "0", "--secs": "60"}
+var a := {"--record": "", "--way": "out", "--out": "/tmp/way", "--hide": "", "--from": "0", "--secs": "60", "--path": ""}
 var size_ := Vector2i(960, 540); var m: Node; var g: Node; var way := PackedVector3Array(); var long := PackedFloat32Array([0.0]); var turn_ := Vector2.ZERO; var n := 0; var saved := 0; var her := 0.0
 const SETTLE := 30      # frames before the first picture: the light builds up
 
@@ -16,7 +16,8 @@ func _initialize() -> void:
 		if u[k] == "--size": size_ = Vector2i(int(u[k + 1]), int(u[k + 2]))
 	root.size = size_; Engine.physics_ticks_per_second = 60; Engine.max_physics_steps_per_frame = 8; DirAccess.make_dir_recursive_absolute(a["--out"])
 	m = KitPlay.new(); m.g = KitPlay.make_game(a["--record"]); g = m.g; g.input_source = _pad; root.add_child.call_deferred(m)
-	for q: Array in g.kit_level.ways[a["--way"]]: way.append(Vector3(q[0], q[2] + Y0, -q[1])); if way.size() > 1: long.append(long[-1] + way[-1].distance_to(way[-2]))
+	var pts: Array = g.kit_level.ways[a["--way"]] if a["--path"] == "" else JSON.parse_string(a["--path"])
+	for q: Array in pts: way.append(Vector3(q[0], q[2] + Y0, -q[1])); if way.size() > 1: long.append(long[-1] + way[-1].distance_to(way[-2]))
 	her = float(a["--from"])
 
 func _at(s: float) -> Vector3:
@@ -42,4 +43,6 @@ func _process(d: float) -> bool:
 	if n >= SETTLE: RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
 	return n > SETTLE and (g.girl.centre().distance_to(way[-1]) < 3.0 or saved * d > float(a["--secs"]))
 
-func _save() -> void: root.get_texture().get_image().save_jpg("%s/f_%04d.jpg" % [a["--out"], saved], 0.92); saved += 1
+func _save() -> void:
+	root.get_texture().get_image().save_jpg("%s/f_%04d.jpg" % [a["--out"], saved], 0.92); 
+	print("EYE %d x %.1f room %.2f her %.2f all %.2f" % [saved, g.cam.global_position.x, WorldRoot.of_level("ev", 0.0), WorldRoot.of_level("ev", 0.0) + g.world_root._lag, g.world_root._bias0 + g.world_root._adapt]); saved += 1

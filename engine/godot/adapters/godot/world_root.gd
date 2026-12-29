@@ -224,7 +224,7 @@ static var level_water := {}
 var _lw := 0                # which level's water this world runs on now, 0 = its own
 var _lw_own := []           # ... and what it had before: [floor_y, cdom]
 static func set_level_water(w: Dictionary, by: Object) -> void:
-	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}; _rooms = []; room_k = 0.0; _room_in = PackedFloat32Array(); _room_share = PackedFloat32Array()
+	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}; _rooms = []; _eye_ev = NAN; room_k = 0.0; _room_in = PackedFloat32Array(); _room_share = PackedFloat32Array()
 	for k in w:
 		if not LEVEL_WATER.has(k): push_error("level water: no such setting: %s" % k)
 		elif LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": level_water[k] = float(w[k])
@@ -258,6 +258,8 @@ static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 ## True when the light has changed: apply() then takes it. In 32 steps a room, so that a swim through a door sets the light 32 times, not every frame.
 ## Where rooms overlap they share her: each counts by how far she is in it, so one room's light turns into the next one's. (Until 29 Dec 2026 only the strongest counted: the light jumped in one frame where a hall gave way to its door.)
 static func room_step(eye: Vector3) -> bool:
+	if _eye_at.distance_to(eye) > ROOM_LEAP: _eye_ev = NAN      # put somewhere else (a new start, a cut): an eye that has long been there
+	_eye_at = eye
 	if _rooms.is_empty() or level_water.is_empty(): return false
 	var ks := PackedFloat32Array(); var most := 0.0; var sum := 0.0
 	for r: Array in _rooms:
@@ -282,6 +284,28 @@ static func room_says(k: String) -> float:
 	for i in _room_share.size(): if (_rooms[i][3] as Dictionary).has(k): s += _room_share[i]
 	return s
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
+## HER EYE TAKES TIME (29 Dec 2026, Gary's "sure" to a cave that stays darker than the sea outside, with a way out that glares and then settles): a room's "ev" is where her eye ends up, not where it is at once.
+## From the bright into the dark it opens slowly, so the hall is dark at first and then shows itself; from the dark into the bright it closes faster, so the way out glares and soon settles.
+## Only between a level's rooms; the two ends are the level's own stops and the room's, so it never goes past either. ROOM_EYE: seconds to do 63 % of the way toward the bright (0 = at once, as before), ROOM_DARK x as long toward the dark
+static var ROOM_EYE := float(OS.get_environment("AO_ROOM_EYE")) if OS.get_environment("AO_ROOM_EYE") != "" else 0.0
+const ROOM_DARK := 1.5            # (3, as real eyes do, left the First Cave near black while she crossed it: 44 % of the picture; 29 Dec)
+const ROOM_LEAP := 4.0            # m in one step: no swimmer does that
+static var _eye_ev := NAN         # the stops her eye is at now; NAN = settled
+static var _eye_at := Vector3.ZERO
+static func room_lag(dt: float) -> float:      # stops her eye still is from where the room wants it: below 0 = not yet open
+	if ROOM_EYE <= 0.0 or _rooms.is_empty() or not level_water.has("ev"): _eye_ev = NAN; return 0.0
+	var to: float = level_water.ev
+	if is_nan(_eye_ev): _eye_ev = to
+	_eye_ev += (to - _eye_ev) * (1.0 - exp(-dt / (ROOM_EYE * (ROOM_DARK if to > _eye_ev else 1.0))))
+	return _eye_ev - to
+## and it dazzles: an eye open for the dark lets the bright way out spill over all it sees, a soft glow round the light that fades as the eye closes outside. ROOM_DAZZLE = the share of every point's light that spreads so
+## with the eye as open as the level's darkest room makes it (on top of the level's "veil"); less by as much as it has closed. Nothing where the eye takes no time (ROOM_EYE 0)
+static var ROOM_DAZZLE := float(OS.get_environment("AO_ROOM_DAZZLE")) if OS.get_environment("AO_ROOM_DAZZLE") != "" else 0.15      # (.3: her suit glowed in the dark and she went pale outside)
+static func room_dazzle() -> float:
+	if is_nan(_eye_ev): return 0.0
+	var own := 0.0; var most := 0.0
+	for r: Array in _rooms: if (r[3] as Dictionary).has("ev"): own = r[3].ev[0]; most = maxf(most, r[3].ev[1] - own)
+	return ROOM_DAZZLE * clampf((_eye_ev - own) / most, 0.0, 1.0) if most > 0.0 else 0.0
 ## How the sky mood of the hour is seen from below ("under" in world_dress/sky/moods.json), `own` where it says nothing
 func _under(k: String, own: float) -> float: return float(sky_mood.get("under", {}).get(k, own))
 func _set_motes() -> void:   # the level's own motes: the near ones' light, and the second, far layer (adapters/godot/snow_far.gd)
@@ -769,6 +793,8 @@ var _bias0 := 0.0
 var _exp0 := 1.0
 var _under0 := false
 var _adapt := 0.0
+var _veil0 := 0.0               # the level's own veil
+var _lag := 0.0                  # of it: what the way from room to room still owes her eye (room_lag)
 var dark_eye := 0.0             # 0 .. 1: how far her eye has got used to the dark (the ship's quiet watch, 28 Dec 2026): it opens until the sea round it is as bright as DARK_AIM, a little in a clear dusk, more over a deep garden, not at all by day
 const MOOD_DARK := 0.5      # stops: a sky mood with its own numbers for below is already as bright as an eye in it sees it (blue hour, moonlit night): only so much is left to open
 const DARK_AIM := 4.5; const DARK_MOST := 4.0      # (a clear noon at 5 m: 16, dusk there: 1.1) the daylight of the sea at her depth in the camera's units; stops
@@ -787,9 +813,11 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0, view :=
 	if dark_eye > 0.0: _dark_stops = clampf(log(DARK_AIM / maxf(sea_light(maxf(deep, 0.0)), 1e-9)) / log(2.0), 0.0, DARK_MOST)
 	if dark_eye > 0.0 and sky_mood.has("under"): _dark_stops = minf(_dark_stops, MOOD_DARK)
 	target += dark_eye * _dark_stops
-	var a := _adapt + (target - _adapt) * clampf(dt / 0.7, 0.0, 1.0)
-	if absf(a - _adapt) < 1e-4 and absf(target - _adapt) < 1e-4: return
-	_adapt = a
+	var lag := room_lag(dt) if _under0 else 0.0; if agx_fx and not is_nan(_eye_ev): agx_fx.veil = _veil0 + (room_dazzle() if _under0 else 0.0)
+	var was := _adapt - _lag      # (the room's part apart: it has its own pace)
+	var a := was + (target - was) * clampf(dt / 0.7, 0.0, 1.0)
+	if absf(a - was) < 1e-4 and absf(target - was) < 1e-4 and absf(lag - _lag) < 1e-4: return
+	_adapt = a + lag; _lag = lag
 	if cam_attr: cam_attr.exposure_multiplier = pow(2.0, _bias0 + _adapt)
 	exposure = _exp0 * pow(2.0, _adapt); live_exposure = exposure      # (lamps set in the eye's own units read it: while it stayed behind, they grew with every stop her eye opened)
 	RenderingServer.global_shader_parameter_set("water_exposure", exposure)
@@ -1171,7 +1199,7 @@ func apply(cam_y: float) -> Dictionary:
 	env.tonemap_agx_contrast = lerpf(AGX_CON, of_level("contrast", FILM_CON), film)
 	if env.adjustment_enabled or agx_fx.film > 0.0:
 		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, of_level("strength", FILM_SAT), film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - of_level("night_desat", night_desat) * (_under("dull", 1.0) if under else float(sky_mood.get("dull", 1.0))) * nw * (1.0 - 0.7 * lamp_eye))
-	agx_fx.veil = of_level("veil", VEIL) * clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0) if under and interior_lux <= 0.0 else 0.0; agx_fx.far_soft = Vector2(deg_to_rad(of_level("far_soft", 0.0)), of_level("far_soft_from", 9.0))
+	_veil0 = of_level("veil", VEIL) * clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0) if under and interior_lux <= 0.0 else 0.0; agx_fx.veil = _veil0 + (room_dazzle() if under else 0.0); agx_fx.far_soft = Vector2(deg_to_rad(of_level("far_soft", 0.0)), of_level("far_soft_from", 9.0))
 	RenderingServer.global_shader_parameter_set("moon_rim", _under("rim", 0.0) * nw if under else 0.0)
 	agx_fx.rods = _under("rods", 0.0) * nw * (1.0 - 0.7 * lamp_eye); agx_fx.rods_half = _under("rods_half", AgxEffect.ROD_HALF); var rb: Array = sky_mood.get("under", {}).get("rods_blue", [AgxEffect.ROD_BLUE.x, AgxEffect.ROD_BLUE.y, AgxEffect.ROD_BLUE.z]); agx_fx.rods_blue = Vector3(rb[0], rb[1], rb[2])   # what the night eye makes of the look's film
 	_look_film(of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0)
