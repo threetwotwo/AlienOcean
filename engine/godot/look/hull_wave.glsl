@@ -5,6 +5,7 @@
 // and mist off it).
 //  STAGE 0, the ROOTS: where the hull meets the water this moment (its own form, a table of half widths; the sea of this very step), how hard it pushes there: w = (speed of the hull - speed of the water) along the hull's own normal. A bow that drops on a wave
 //    pushes with its flare too. The water escapes the only way there is, up along the plate, at some JET x w (a wedge going into water sends up a jet of twice its own speed and more, the blunter the more: Wagner 1932), and keeps its way along the hull
+//  And the RAILS: where the sea stood over the deck it leaves water on it, a metre at most, and as the ship lifts again that pours off over the side for some seconds, in falls between dry places, thinner and thinner. The same law from there on
 //  STAGE 1, the SHEET: a new row every TAU s, laid between the last roots and these, so the picture rate does not show. Gravity, and air that pulls the harder the thinner the sheet has become. Where it falls on the sea it stops, and the sea is white there from then on
 layout(local_size_x = 8, local_size_y = 1, local_size_z = 1) in;
 layout(rgba32f, set = 0, binding = 0) uniform image2D A;      // place (island m, z over the still level), water in it (m3; 0 = none)
@@ -23,7 +24,8 @@ layout(set = 0, binding = 6, std140) uniform Ship {
 	vec4 More;      // how thick it leaves m, how uneven, -, -
 } P;
 layout(push_constant, std430) uniform Push { int stage; int a; int b; int c; } Q;
-const int S = 96, AGES = 96;      // stations a side, rows
+const int S = 96, AGES = 96;      // stations a side, rows. Columns: port and starboard bow wave, then the same stations of the two rails
+const int HALF = 2 * S;
 const float G = 9.81, N = 1024.0;
 
 uint pcg(uint h) { h = h * 747796405u + 2891336453u; h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u; return (h >> 22u) ^ h; }
@@ -63,14 +65,25 @@ void roots(int x) {
 	imageStore(R, ivec2(x, 4), vec4(X, y, hw)); imageStore(R, ivec2(x, 5), vec4(shift(X), ds)); imageStore(R, ivec2(x, 6), vec4(n, jet));
 }
 
+void rails(int x) {
+	int i = x - HALF; float side = i < S ? -1.0 : 1.0, s = float(i % S) / float(S - 1), z = along(s), ds = abs(along(min(s + 0.5 / float(S - 1), 1.0)) - along(max(s - 0.5 / float(S - 1), 0.0))), dt = P.Clock.z; bool first = P.Z.w > 0.5;
+	vec4 r0 = imageLoad(R, ivec2(x, 0)), r1 = imageLoad(R, ivec2(x, 1)), was = imageLoad(R, ivec2(x, 4)); mat3 M = mat3(P.X.xyz, P.Y.xyz, P.Z.xyz);
+	ivec2 n = imageSize(H); float yd = imageLoad(H, ivec2(clamp((z - P.Hull.x) / (P.Hull.y - P.Hull.x), 0.0, 1.0) * float(n.x - 1) + 0.5, 0)).y, hw = half_(vec2(z, yd - 0.1)); vec3 l = vec3(side * hw, yd, z), w = isl(M * l + P.O.xyz), o = normalize(isl(M * vec3(side, 0.0, 0.0))); float lev; rest(w.xy, lev);
+	float over = lev - w.z, D = first ? 0.0 : was.w, heel = clamp(1.0 - 3.0 * o.z, 0.2, 2.0);      // (the side that hangs lower sheds more)
+	D = max(D, clamp(over, 0.0, 1.0)); float T = P.Y.w, fall_ = 0.5 + 0.5 * n2(vec2(z / 1.5 + side * 9.0, T / 4.0)), few = smoothstep(0.50 - 0.45 * D, 0.80 - 0.30 * D, 0.8 * fall_ + 0.2 * (0.5 + 0.5 * n2(vec2(z / 0.5, T / 2.0)))), sp = (0.5 + 1.8 * sqrt(D)) * heel, q = 0.45 * D * sp * few;
+	if (over < 0.0) D *= exp(-dt * (0.12 + 0.24 * few) * heel);
+	vec3 v = isl(P.V.xyz + cross(P.W.xyz, M * l)) + o * sp; float vol = over < 0.0 && D > 0.02 ? q * ds * P.X.w * smoothstep(0.02, 0.10, D) * smoothstep(0.1, 0.5, hw) : 0.0;
+	imageStore(R, ivec2(x, 2), first ? vec4(w, vol) : r0); imageStore(R, ivec2(x, 3), first ? vec4(v, 0.0) : r1); imageStore(R, ivec2(x, 0), vec4(w + 0.05 * o, vol)); imageStore(R, ivec2(x, 1), vec4(v, 0.0)); imageStore(R, ivec2(x, 4), vec4(0.0, 0.0, yd, D)); imageStore(R, ivec2(x, 6), vec4(o, sp));
+}
+
 void whiten(vec2 X, float much, float runs) {
 	ivec2 c = ivec2(((X - P.Map.xy) / P.Map.z + 0.5) * N); if (any(lessThan(c, ivec2(3))) || any(greaterThan(c, ivec2(N - 4.0)))) return;
 	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { ivec2 q = c + ivec2(i, j); float w = much * (i == 0 && j == 0 ? 1.0 : 0.7); vec4 f = imageLoad(foam, q); if (w > f.r || w > f.g) imageStore(foam, q, vec4(max(f.r, w), max(f.g, 0.75 * w), min(f.b, 0.3), max(f.a, runs))); }
 }
 
 void main() {
-	ivec2 at = ivec2(gl_GlobalInvocationID.xy); if (at.x >= 2 * S) return;
-	if (Q.stage == 0) { if (at.y == 0) roots(at.x); return; }
+	ivec2 at = ivec2(gl_GlobalInvocationID.xy); if (at.x >= 2 * HALF) return;
+	if (Q.stage == 0) { if (at.y == 0) { if (at.x < HALF) roots(at.x); else rails(at.x); } return; }
 	if (at.y >= AGES) return;
 	int back = (int(P.Clock.x) - at.y + 2 * AGES) % AGES; float age = (float(back) + P.Clock.y) * P.X.w, dt = P.Clock.z; vec4 a, b;
 	if (back < int(P.Clock.w)) {      // born since the last step, at its own moment between the two
@@ -82,10 +95,10 @@ void main() {
 	float thin = 0.35 / (0.15 + 0.5 * age); vec3 w = vec3(P.Wind.xy * P.Wind.z * 0.8, 0.0); float r = 0.035 * length(w - b.xyz) / max(thin, 0.1) * 0.5;      // (air: hardly felt while the sheet is thick, more and more as it thins)
 	vec3 v = (b.xyz + (w * r - vec3(0.0, 0.0, G)) * dt) / (1.0 + r * dt); a.xyz += 0.5 * (v + b.xyz) * dt; b = vec4(v, age);
 	if (age < 1.5) {      // (a plate that flares out over it shoulders it aside: no water goes through a hull)
-		mat3 M = mat3(P.X.xyz, P.Y.xyz, P.Z.xyz); vec3 l = transpose(M) * (vec3(a.x, a.z, -a.y) - P.O.xyz); float hw = half_(l.zy) + 0.10 + 0.35 * smoothstep(0.0, 0.5, age), in_ = hw - abs(l.x), sd_ = at.x < S ? -1.0 : 1.0;
+		mat3 M = mat3(P.X.xyz, P.Y.xyz, P.Z.xyz); vec3 l = transpose(M) * (vec3(a.x, a.z, -a.y) - P.O.xyz); float hw = half_(l.zy) + 0.10 + 0.35 * smoothstep(0.0, 0.5, age), in_ = hw - abs(l.x), sd_ = (at.x / S) % 2 == 0 ? -1.0 : 1.0;
 		if (in_ > 0.0 && in_ < 3.0 && l.y < P.Hull.w && l.y > P.Hull.z && sd_ * l.x > 0.0) { vec3 o = isl(M * vec3(sd_, 0.0, 0.0)); a.xyz += o * in_; b.xyz += o * max(dot(isl(P.V.xyz), o) - dot(b.xyz, o), 0.0) + o * in_ / max(P.Clock.z, 0.016) * 0.15; }
 	}
 	X = rest(a.xy, lev);
-	if (a.z < lev && age > 0.05 && v.z < 0.0) { if (a.w > 1e-5) whiten(X, clamp(a.w / (P.More.x * 0.12) , 0.0, 1.0) * 0.95, length(v.xy)); a.z = lev; b.w = -1e-3; b.xy = 0.35 * v.xy; }
+	if (a.z < lev && age > 0.05 && v.z < 0.0) { if (a.w > 1e-5) whiten(X, clamp(a.w / (P.More.x * (at.x < HALF ? 0.12 : 0.03)) , 0.0, 1.0) * 0.95, length(v.xy)); a.z = lev; b.w = -1e-3; b.xy = 0.35 * v.xy; }
 	imageStore(A, at, a); imageStore(B, at, b);
 }

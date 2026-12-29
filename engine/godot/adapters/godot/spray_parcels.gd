@@ -50,7 +50,7 @@ func _step(rd: RenderingDevice, t: float) -> void:      # (render thread, after 
 	var cl := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(cl, _pipe); rd.compute_list_bind_uniform_set(cl, _set, 0); rd.compute_list_dispatch(cl, SIDE / 8, SIDE / 8, 1); rd.compute_list_end()
 
 ## a row of SeaTouch's (a body broke the surface: where, how wide a ring, how fast, how steep): the wider and the harder, the more parcels
-const FRAYS := 400000.0      # bits of a ship's sheet looked at a second
+const FRAYS := 700000.0      # bits of a ship's sheet looked at a second
 var _of := RID(); var _sets := Callable()
 var _thrown := PackedFloat32Array(); var _asked := 0.0; var _lock := Mutex.new()
 func throw_(q: Dictionary, level: float) -> void:
