@@ -94,14 +94,34 @@ def test_round_a_pair_of_fins_the_two_sides_wear_one_coat():
     assert np.allclose(maps.both_alike(P, fins)(coat[:, 0]), new[:, 0]) and maps.both_alike(P, dict(dorsal1=fins['dorsal1'])) is None
 
 
-def test_a_side_fins_base_is_a_smooth_pad_with_a_fold_and_the_rays_start_in_an_arc():
-    """25 Dec, both blind judges on four of five fish: a side fin's root wore the flank's scales a second time, beside the true ones, and thinned away in a milky patch. In life it is a pad of plain flesh."""
-    fin, skin, fm, sm = scene(256); n = 256; q = (np.indices((n, n)) // 5).sum(0) % 4 == 0; sm = [np.where(q[..., None], [200.0, 60, 60], [90.0, 160, 60]), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); r = np.linspace(0, 1, 13).repeat(9)
-    foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n)); row = lambda t: n - 1 - int(t * n)
-    old, new = (NF.root_skin(dict(foot, lobe=k), skin, fm, sm)[0] for k in (False, True)); spread = lambda m, t: float(m[0][row(t), col, 0].std())
-    assert spread(new, 0.25) < 12 < 20 < spread(old, 0.25) and spread(new, 0.01) > 20 and new[0][row(0.25), col, 1].min() > 150      # no red marks in it, no scales but at the very line where it leaves the flank; planted: the skin as it is
-    light = lambda t: float(new[0][row(t), col, :3].sum(1).mean()); assert 0.7 < light(0.01) / light(0.25) < 0.95      # the fold: a shade (and the fin is a little lighter than the flank here). Darker than that it was a drawn ring round a disc, a porthole on the trevally's flank (25 Dec)
-    assert np.abs(new[0][row(0.98), col, :3] - (225, 180, 40)).max() < 6 and np.abs(new[1][row(0.25), col, :2] - 127.5).max() < 6 < np.abs(old[1][row(0.25), col, :2] - 127.5).max()      # its rays' own colour at the top, no scale's relief below
+def side_foot(fin, top=1.0):
+    """a side fin's foot over the scene's flank: it rises rearward out of the skin, `top` of the map's height tall."""
+    r = np.linspace(0, 1, 13).repeat(9); V = np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r]; one = lambda *q: np.tile(np.array(q, float), (len(r), 1))
+    return dict(V=V, real=V + np.c_[0 * r, 0 * r, 0.01 * r], F1=fin['F'], UV=fin['UV'] * (1, top), rise=r, worn=V + (V - V.mean(0)) * 0.4, climb=one(1, 0, 0), N=one(0, 0, 1), back=np.array([1.0, 0, 0]), wide_=np.array([0, 1.0, 0]), base=np.full(len(r), 0.5))
+
+
+def test_a_side_fins_foot_wears_small_scales_of_its_own_and_no_mark_of_the_flanks(monkeypatch):
+    """25 to 29 Dec: a side fin's foot was one blurred colour from edge to edge, a gap in the scales (every blind judge's "pad"). In life it is skin with small scales in the flank's ground colour, a fold where it
+    rises out of the flank, and the fin's own colour and rays begin near its upper edge."""
+    fin, skin, fm, sm = scene(256); n = 256; q = (np.indices((n, n)) // 5).sum(0) % 4 == 0; sm = [np.where(q[..., None], [104.0, 174, 74], [90.0, 160, 60]), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); foot = side_foot(fin); col = slice(int(0.12 * n), int(0.38 * n)); row = lambda t: n - 1 - int(t * n)
+    m = NF.pair_skin(foot, skin, fm, sm)[0]; spread = lambda m, t: float(m[0][row(t), col, 0].std())
+    assert 1.0 < spread(m, 0.25) < 12 and spread(m, 0.9) < 1.0      # scales, small ones; smooth before the rays
+    light = lambda t: float(m[0][row(t), col, :3].sum(1).mean()); assert 0.7 < light(0.01) / light(0.3) < 0.95      # the fold: a shade, not a drawn ring
+    assert np.abs(m[0][row(0.99), col, :3] - (225, 180, 40)).max() < 8 and np.abs(m[1][row(0.25), col, :2] - 127.5).max() > 6 > np.abs(m[1][row(0.97), col, :2] - np.asarray(fm[1])[row(0.97), col, :2]).max()
+    plain = [np.full((n, n, 3), 120.0), np.full((n, n, 3), (127.5, 127.5, 255.0)), sm[2]]; assert spread(NF.pair_skin(foot, skin, fm, plain)[0], 0.25) < 0.5      # planted: a flank without scales gives none
+    # a bar of the flank's that ends right where the foot reads its scales leaves nothing on it (29 Dec: a dark scalloped patch on the sergeant major's blue foot)
+    bar = [np.where(np.arange(n)[:, None, None] < n // 2, [20.0, 30, 90], [200.0, 205, 210]) * np.ones((n, n, 1)), sm[1], sm[2]]; own = dict(rgb=[0.02, 0.05, 0.3], over=[0, 0.05]); mark = lambda: float(NF.pair_skin(foot, skin, fm, bar, root=own)[0][0][row(0.4):row(0.12), col, :3].mean(2).std())
+    kept = mark(); monkeypatch.setattr(NF, 'PAIR_MARK', 1e9); assert kept < 2.5 and mark() > 2 * kept, (kept, mark())      # planted: read like scales
+
+
+def test_a_side_fins_foot_has_the_colours_its_record_names():
+    """29 Dec, living photos: a bluestripe snapper's foot is orange on a silver flank, a sergeant major's the dark blue its first bar ends in, and a moon wrasse has a magenta line along the rays' heads with blue past it."""
+    fin, skin, fm, sm = scene(256); n = 256; sm = [np.full((n, n, 3), 170.0), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); foot = side_foot(fin, 0.5); col = slice(int(0.12 * n), int(0.38 * n)); at = lambda m, t: m[0][n - 1 - int(0.5 * t * n), col, :3].mean(0)
+    own = NF.pair_skin(foot, skin, fm, sm)[0]; blue = NF.pair_skin(foot, skin, fm, sm, root=dict(rgb=[0.01, 0.02, 0.2]))[0]; late = NF.pair_skin(foot, skin, fm, sm, root=dict(rgb=[0.01, 0.02, 0.2], over=[0.45, 0.6]))[0]
+    line = NF.pair_skin(foot, skin, fm, sm, root=dict(bands=[dict(rgb=[0.5, 0.0, 0.2], at=0.5, w=0.1), dict(rgb=[0.0, 0.1, 0.6], at=1.3, w=0.2)]))[0]
+    assert np.ptp(at(own, 0.4)) < 12 and at(blue, 0.4)[2] - at(blue, 0.4)[0] > 60 and np.abs(at(blue, 1.02) - at(own, 1.02)).max() < 12      # on the foot alone: past it the fin's own colour
+    assert np.abs(at(late, 0.3) - at(own, 0.3)).max() < 3 and at(late, 0.6)[2] - at(late, 0.6)[0] > 40
+    assert at(line, 0.5)[0] - at(line, 0.5)[1] > 100 and np.abs(at(line, 0.2) - at(own, 0.2)).max() < 3 and at(line, 1.3)[2] - at(line, 1.3)[0] > 100 and np.abs(at(line, 1.8) - at(own, 1.8)).max() < 3
 
 
 def test_a_fins_own_rays_and_colour_run_down_over_its_foot():
@@ -109,13 +129,12 @@ def test_a_fins_own_rays_and_colour_run_down_over_its_foot():
     thin: their dark and light shows through it, and it is the fin's colour, but where a dark spot covers the root."""
     fin, skin, fm, sm = scene(256); n = 256; sm = [np.full((n, n, 3), 200.0) * (0.95, 0.8, 0.25), sm[1], sm[2]]; stripes = np.where((np.arange(n) // 4) % 2, 1.0, 0.7)[None, :, None]; r = np.linspace(0, 1, 13).repeat(9)
     fm[0][..., :3] = np.array([230.0, 110, 40]) * stripes; fin['UV'] = fin['UV'] * (1, 0.5); foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n)); row = lambda t: n - 1 - int(0.5 * t * n)
-    for lobe in (True, False):
-        m = NF.root_skin(dict(foot, lobe=lobe), skin, fm, sm)[0][0]; rays = lambda t: float(m[row(t), col, 0].std() / m[row(t), col, 0].mean())
-        if not lobe: assert rays(0.05) < 0.04 and rays(0.8) > 0.55 * rays(0.98) > 0.04 and rays(0.6) > 0.02, [rays(t) for t in (0.05, 0.6, 0.8, 0.98)]
-        else:      # a side fin's pad is flesh: the rays sink into it from its far end, none over its front (a grille), and it wears the flank's colour in the half that is seen first, the fin's before the rays (a red base with a seam on a wrasse's green flank)
-            assert max(rays(0.05), rays(0.5)) < 0.04 and rays(0.92) > 0.5 * rays(0.98) > 0.02, [rays(t) for t in (0.05, 0.5, 0.92, 0.98)]
-            green = [m[row(t), col, 1].mean() for t in (0.05, 0.4, 0.75, 0.95)]; assert min(green[:2]) > 130 > 115 > green[3] and green[1] > green[2] > green[3], green
-    dark = [np.full((n, n, 3), 40.0), sm[1], sm[2]]; m = NF.root_skin(dict(foot, lobe=True), skin, [np.where(np.arange(4) < 3, 230.0, fm[0]), *fm[1:]], dark)[0][0]; assert m[row(0.4), col, :3].max() < 60      # a damsel's dark spot stays whole
+    rays = lambda m, t: float(m[row(t), col, 0].std() / m[row(t), col, 0].mean()); m = NF.root_skin(foot, skin, fm, sm)[0][0]
+    assert rays(m, 0.05) < 0.04 and rays(m, 0.8) > 0.55 * rays(m, 0.98) > 0.04 and rays(m, 0.6) > 0.02, [rays(m, t) for t in (0.05, 0.6, 0.8, 0.98)]
+    side = side_foot(dict(fin, UV=fin['UV'] / (1, 0.5)), 0.5); m = NF.pair_skin(side, skin, fm, sm)[0][0]      # a side fin's foot is flesh: the rays sink into it from its far end, none over its front (a grille), and it wears the flank's colour in the half that is seen first
+    assert max(rays(m, 0.05), rays(m, 0.4)) < 0.04 and rays(m, 0.95) > 0.5 * rays(m, 0.99) > 0.02, [rays(m, t) for t in (0.05, 0.4, 0.95, 0.99)]
+    green = [m[row(t), col, 1].mean() for t in (0.05, 0.4, 0.8, 0.97)]; assert min(green[:2]) > 125 > 115 > green[3] and green[1] > green[2] > green[3], green
+    dark = [np.full((n, n, 3), 40.0), sm[1], sm[2]]; m = NF.pair_skin(side, skin, [np.where(np.arange(4) < 3, 230.0, fm[0]), *fm[1:]], dark)[0][0]; assert m[row(0.4), col, :3].max() < 60      # a damsel's dark spot stays whole
 
 
 def test_the_flank_folds_round_a_side_fins_base():

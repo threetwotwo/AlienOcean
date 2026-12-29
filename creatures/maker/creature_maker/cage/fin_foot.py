@@ -136,6 +136,7 @@ def tuck(foot, skin, sd, columns=0):
         # one line round the foot, and stays out)
         X = (h / LIFT > TUCK[0]).reshape(-1, columns); first = np.where(X[:, ::-1].all(1), 0, columns - np.argmin(X[:, ::-1], 1)).astype(float); first[X[:, -1] == 0] = columns - 1
         m = len(first) - 1; line = gaussian_filter1d(maximum_filter1d(np.minimum(first[:m], columns - 3), 7, mode='wrap'), 4.0, mode='wrap')[np.r_[:m, 0]]; x = ease((np.arange(columns)[None] - line[:, None] + 0.5) / 1.0).ravel(); h = np.where(x > 0, np.maximum(h, 3 * LIFT * x), h)
+        q_ = up.reshape(-1, columns); q0 = np.array([np.interp(l_, np.arange(columns), r_) for l_, r_ in zip(line, q_)])[:, None]; foot['seen'] = np.clip((q_ - q0) / np.maximum(1 - q0, 1e-6), 0, 1).ravel()      # (how far up each point is of what stands out of the skin: near_fins.pair_skin paints by it)
     foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - was))[:, None]; w = ((d != 0) * (1 - ease(np.maximum((h / LIFT - TUCK[0]) / TUCK_LIT, up / TUCK_LIT_UP))))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it)
 
 
@@ -281,6 +282,11 @@ def _pair(name, card, fine, form, skin=None):
     h = sd(g); r = np.array([(np.flatnonzero((h[:-1, j] < 0) & (h[1:, j] >= 0)).tolist() or [0])[0] for j in range(nc)]); j = np.arange(nc); lv = t[r, j] + (t[r + 1, j] - t[r, j]) * np.clip(-h[r, j] / (h[r + 1, j] - h[r, j] + 1e-15), 0, 1)
     lv = gaussian_filter1d(lv, 2, mode='nearest'); long_ = np.linalg.norm(g[-1] - g[0], axis=1); at = lambda s: np.stack([[np.interp(s[c], t[:, c], g[:, c, q]) for q in range(3)] for c in range(nc)])
     base = np.linalg.norm(np.diff(at(lv), axis=0), axis=1).sum(); lens = _lens(np.linspace(-1, 1, nc), PAIR_LENS); edge = lv + gaussian_filter1d(np.minimum(np.minimum(PAIR_HIGH[name[:-2]] * np.maximum(long_, 0.5 * long_.max()), PAIR_LOW * base) / long_, 0.35) * lens, 2, mode='nearest') * (1 - lv)
+    # (the rays leave the flesh on one round arc, whichever way they run: where a trevally's first rays climb slantwise it came to a point, an arrowhead of yellow on its flank, 29 Dec)
+    e0 = edge - lv; pin = ease(np.minimum(np.arange(nc), np.arange(nc)[::-1]) / max(0.12 * nc, 1.0))      # (its two ends stay as low as they lay: lifted with the rest the first ray's stood over the fin as a small knob)
+    for _ in range(4):
+        E = at(edge); ch = E[-1] - E[0]; L_ = np.linalg.norm(ch) + 1e-12; ch = ch / L_; x_ = np.clip(((E - E[0]) @ ch) / L_, 0, 1); run_ = unit(E - at(np.maximum(edge - 0.03, 0))); m_ = run_.mean(0); m_ = unit(m_ - (m_ @ ch) * ch); d_ = (E - E[0]) @ m_; round_ = np.sqrt(np.clip(1 - (2 * x_ - 1) ** 2, 0, 1)); D = float((d_ * round_).sum() / (round_ ** 2).sum())
+        edge = np.clip(edge + (D * round_ - d_) / np.maximum(run_ @ m_, 0.35) / long_, lv + 0.3 * e0, lv + 2.5 * e0); edge = gaussian_filter1d(edge, 2, mode='nearest'); edge = (lv + e0) * (1 - pin) + edge * pin
     def onto(P):      # the skin next to a point
         for _ in range(8):
             G = grad(sd, P); P = P - np.clip(sd(P), -0.02, 0.02)[..., None] * G
@@ -309,7 +315,7 @@ def _pair(name, card, fine, form, skin=None):
         if not m.any(): break
     W = gaussian_filter1d(maximum_filter1d(W[:-1], 5, mode='wrap'), EVEN * nc, mode='wrap')[np.r_[:len(W) - 1, 0]]; S0 = P1[c] + go * W[:, None]
     for q in (np.arange(len(TURN), len(TURN) + nc), np.arange(len(c) - 2, len(TURN) * 2 + nc - 1, -1)): S0[q] = S0[q[np.argsort(S0[q] @ unit(P1[-1] - P1[0]), kind='stable')]]
-    S0 = gaussian_filter1d(S0[:-1], 1.5, axis=0, mode='wrap')[np.r_[:len(c) - 1, 0]]; rl = np.array(sorted((form.rec.get('cover') or {}).get('rear') or [], key=lambda p_: p_[1]), float)
+    S0 = gaussian_filter1d(S0[:-1], 1.5, axis=0, mode='wrap')[np.r_[:len(c) - 1, 0]]; rl = np.array(sorted((getattr(form, 'rec', {}).get('cover') or {}).get('rear') or [], key=lambda p_: p_[1]), float)
     if len(rl) > 1:      # (it hangs on the shoulder girdle behind the gill's opening: where its front reached under the cover its edge came up again along the cover's, a spur over the trevally's fin, 29 Dec)
         S0[:, 0] = np.where((S0[:, 1] >= rl[0, 1]) & (S0[:, 1] <= rl[-1, 1]), np.maximum(S0[:, 0], np.interp(S0[:, 1], rl[:, 1], rl[:, 0]) + GILL_CLEAR), S0[:, 0])
     S0 = onto(S0); n0 = grad(sd, S0)
