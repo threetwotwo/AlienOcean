@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The five close fish: side fins that grow out of the body (29 Dec, close fish thread; in the game on Gary's card, 15:07 Bangkok, "All five")
+- What you will see: on the bluestripe snapper, bluefin trevally, sergeant major, moon wrasse and clownfish the flank's small scales run onto the side fin, its rays begin one by one, and the fin lays a soft shade on the body under it. Before, every root was one blurred patch with a pale torn rim. The clownfish's white band is solid over its back fin, and the dotted dark line under that fin is gone.
+- WHY it looked stuck on (every blind critic since 25 Dec): the foot wore one blurred colour; only the flank had the fold's shade, the foot beside it stayed lit; the light on the foot turned by its own height and not by the line where it leaves the skin; and nothing lay under the blade. All four are cured in the shared maker (`cage/near_fins.py`, `cage/fin_foot.py`), driven by the records: `paint.fins.pectoral.foot` {over, bands}, `root`, mark word `dense` (maker's README, "root of a side fin"). Other fish get it with their next pack.
+- Shader: each fish's own small shift of its marks dies away toward the back and belly line (`WHO_FREE`), or skin and fin do not meet there.
+- Packs: snapper r24, trevally r23, sergeant major r13, moon wrasse r12, clownfish r19 (all _dec29); with the linked mouths of PR 1006 on them; they take the place of r23_mouth, r22_mouth, r12_mouth, r11_mouth, r18_mouth.
+- The build stopped for a fish without a sliding upper jaw since the linked mouths went in (only the proof record has none): `mouth_system.fits` now says what the chain needs.
+- Still rough: a small torn grey patch at the lower front end of the snapper's gill cover when the mouth is wide open (also in the packs before these, since the linked mouths); the tip of the sergeant major's belly fin, the snapper's lower blue stripe at the widest gape and the hard pale edge inside its upper lip. Not checked: speed on the Mac (same points and maps as before, so no change is expected), and test_place_speed, which needs more memory than the cloud machine has.
+
 ## One linked mouth: the five close fish bite and breathe with the whole head (29 Dec, eating thread; Gary's card 20:09 Bangkok "Yes, put them in")
 - Gary: "Have you checked how real fish mouth works/feeds? ... Needs a complete robust and coherent system connecting every relevant body part"; "So we need to give breath/life too?" "Do".
 - What you will see: snapper, bluefin trevally, sergeant major, moon wrasse and clownfish drop the jaw, push the lips out into a round opening, fill the throat, and let the water out at the gills last.
