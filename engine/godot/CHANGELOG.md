@@ -10,6 +10,10 @@
 - Its moves were made for the old low arms and lifted the new, raised ones a second time: they stood at .98 of their full length in every act. Now calm = folded (.81), threat = opened a third wider (.95) (`arms`, `defy`, `paddle` in `shell_ways.json`).
 - `_do_pick`: `pick.arms` holds great arms up and away while the small hands pick under them; the arm no longer brushes the second leg (W7: 2 of 367 looks, before 6).
 
+## 0.6.0-dev (29 Dec 2026, robots thread): a scan cut short comes again
+- `atlas_meets.gd _end`: broken off before the fish of light stands = not known, it waits for her again. test_atlas_meets M12.
+- Nothing is kept between games (Gary, 29 Dec: "Game still at its testing phase. No persistence").
+
 ## 0.6.0-dev (29 Dec 2026, crab and shrimp thread): a banded coral shrimp at the leaning trees
 - What you will see: a new animal on the rock at the foot of the second leaning tree (30.3, 5.6), 2 m from the harlequin pair: arms raised like a boxer's with a hard bend at elbow and wrist, bands from plum to orange, rows of thorns, a milky body with a white saddle inside it, a white blaze between the eyes, blue belly and leg roots, snow white feelers that fan away from the face.
 - Body: whole new, store `shell/r7/banded_shrimp.tar`, by `creatures/shell/shrimp.py stenopus_hispidus`. New in the maker: the word `arms` (arm, wrist, palm, two fingers in one skin with their joints; README "Arms that end in hands"), rows of thorns, fans of hairs that keep clear of what the eyes look at (`nets.sight`, `nets.swing`, for the porcelain crab). The one before was never in a place.
