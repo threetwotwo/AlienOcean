@@ -36,13 +36,14 @@ On only for a sea with "breakers": true: SeaSurface.take(sea) puts the storm's p
 | under a closed sky | water steel, foam and mist white (sf_clear) | seen beside today's storm, 22:45 |
 | tests: sea_programs, fft_sea, foam_life, shader_numbers, sea_cull, far_sea, horizon_row, mood_under | pass | pass |
 | storm waves: height within 20 % of the WMO table, no octave over .60 of it, long, middle and short waves all there (tests/test_storm_waves.gd) | pass | pass, 29 Dec 20:55: 5.6, 7.1, 9.0, 11.6 m at force 8 to 11 |
-| a hull (tests/test_hull_wave.gd): lying still it throws nothing; let down at 4 and 8 m/s the water goes higher each time; neighbours in the sheet under 1 m apart (the middle one); under 2 % of it inside the hull | pass | 30 Dec, 01:48: 0.00 m3; 4.6 and 10.3 m; .86 m; .04 % |
-| a hull's program on the Mac's compiler | to be agreed | 787 a pixel (up to five skins deep), 667 a corner, 147,000 corners, only while a ship is there |
+| a hull (tests/test_hull_wave.gd): lying still it throws nothing; let down at 4 and 8 m/s the water goes higher each time; neighbours in the sheet under 1 m apart (the middle one); under 2 % of it inside the hull | pass | 30 Dec, 03:52: pass (01:48: 0.00 m3; 4.6 and 10.3 m; .86 m; .04 %) |
+| a hull's program on the Mac's compiler | to be agreed | 869 a pixel (up to five skins deep), 793 a corner, 147,000 corners, only while a ship is there |
 | time on the Mac | to be agreed | NOT MEASURED |
 
 ## What Gary would notice first
 A carpet of white with hard rims; foam that slides or flickers; grey slits; black specks; spray as cotton balls or rows of dots; all patches of one size; a crest that is a line of teeth. Each was seen, and has its cause written at its place in the code.
 
 ## Open
+The test of the splash (tests/test_splash.gd SP10, her dive under 400 us in its dearest tick) sits on its limit on this machine: 385 to 440 with this work, 385 to 396 with the game's own file (30 Dec).
 A ship's bow wave is made this way (HullWave, so far on the grey test ship only: the game has no ship at the surface yet); its stern wash is not. The girl's, the animals' and Atlas's splashes can be (AO_SPLASH_CLOUD=1), but stay as approved (PR 893) until Gary has seen both side by side.
 The calm sea's mirror has the same slip that made the storm's black specks: straight down it ends in nought instead of 2 % (look/sea_top, the line of R). To be mended with a before and after.
