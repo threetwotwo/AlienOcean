@@ -135,7 +135,7 @@ func _aim() -> void:
 
 ## LIVE=folder: one sea held still and looked at again and again while its shaders are being written (seconds instead of a minute each time). Put a line of JSON in folder/go: {"name": "a", "cams": ["bridge", "swell"],
 ## "sea": {changes to the sea's record}, "at": seconds of sea before it is held, "foam": 0|1, "spray": 0..1}; its pictures are folder/a_bridge.png. {"quit": 1} ends it
-const LIVE_FILES := ["sea_waves.gdshaderinc", "shader_numbers_sea.gdshaderinc", "sea_foam_shade.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_spray.gdshader", "sea_spray_haze.gdshader", "splash_mist.gdshader", "splash_drops.gdshader", "splash_sheet.gdshader"]
+const LIVE_FILES := ["sea_waves.gdshaderinc", "shader_numbers_sea.gdshaderinc", "sea_foam_lace.gdshaderinc", "sea_foam_shade.gdshaderinc", "spray_shreds.gdshaderinc", "sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_spray.gdshader", "sea_spray_haze.gdshader", "splash_mist.gdshader", "splash_drops.gdshader", "splash_sheet.gdshader"]
 var hold := float(_env("HOLD", "0"))      # with a ship: it sails until then and is held with its water in the air. {"run": 1.5} lets it go on so long
 var seen_ := {}; var job := {}; var jobs: Array = []; var idle := 0
 func _live() -> bool:

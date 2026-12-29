@@ -19,7 +19,7 @@ void vertex() {
 			float a = UV.x * 6.2831853, m = UV.y; vec3 p = mix(at_row(q, a, t), at_row(b, a, tb), m); p.y = max(p.y, q.at.y - 0.05); v_w = p;
 			vec3 pq = at_row(q, a, t), pb = at_row(b, a, tb); float drawn = length(pq - pb) / max(0.7 * q.u * (tb - t), 0.012) * (length((p - q.at).xz) + 0.02) / (q.r + 0.02);      // how many times its first width and length: it is that much thinner
 			v_s = vec4(a, mix(q.t0, b.t0, m), mix(t, tb, m), max(clamp(mix(t, tb, m) / stand, 0.0, 1.6), 0.28 * (drawn - 1.0))); v_n = vec2(q.who, q.kind > 2.5 && q.kind < 3.5 ? 1.0 : 0.0);
-			v_l = vec4(sp_light(normalize(p - CAMERA_POSITION_WORLD), normalize(vec3(cos(a), 0.6, sin(a))), sp_sky()), 1.0 - 0.75 * smoothstep(0.8, 2.2, q.r) * smoothstep(10.0, 45.0, length(p - CAMERA_POSITION_WORLD))); POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
+			v_l = vec4(sp_light(normalize(p - CAMERA_POSITION_WORLD), normalize(vec3(cos(a), 0.6, sin(a))), sp_sky()), 1.0 - smoothstep(0.8, 2.2, q.r) * smoothstep(10.0, 45.0, length(p - CAMERA_POSITION_WORLD))); POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 		}
 	}
 }

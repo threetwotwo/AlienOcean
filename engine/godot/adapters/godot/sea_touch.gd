@@ -206,8 +206,9 @@ func _lanes(b: Dictionary, i: int, p: Vector3, v: Vector3, s: float, wy: float, 
 	var a := sqrt(maxf(R * R - s * s, 0.0))
 	for side: float in [-1.0, 1.0]: _whites.append([Vector3(p.x, wy, p.z) + way * 0.2 * a + Vector3(-way.z, 0, way.x) * side * 1.15 * a, 0.50 * R, clampf((flat - 1.5) * 0.10, 0.0, 0.5) * bow])      # (the curl at her stem)
 	for k in range(1, 10):      # (nearer to her it has hardly fallen over yet: dark water between the lanes and the boil from her screws)
-		var d := (k - 0.5 + rng.randf()) * 2.6 * R; var side := 1.0 if rng.randf() < 0.5 else -1.0; if rng.randf() < 0.3: continue
-		_whites.append([Vector3(p.x, wy, p.z) - way * d + Vector3(-way.z, 0, way.x) * side * (1.35 * a + 0.42 * d + rng.randf() * 0.5 * R), rng.randf_range(0.30, 0.70) * R, clampf((flat - 2.0) * 0.075, 0.0, 0.40) * (0.8 if k < 3 else 0.16 if k < 5 else 1.5 - k / 9.0) * bow])
+		for side: float in [-1.0, 1.0]:      # (both sides every time, each a little: thrown by dice the lanes were islands with gaps; a real one runs on without a break, ragged only at its edges)
+			var d := (k - 0.5 + rng.randf()) * 2.6 * R; var out := rng.randf(); out *= out
+			_whites.append([Vector3(p.x, wy, p.z) - way * d + Vector3(-way.z, 0, way.x) * side * (1.35 * a + 0.42 * d + (out - 0.12) * 0.8 * R), rng.randf_range(0.26, 0.55) * (1.0 - 0.45 * out) * R, clampf((flat - 2.0) * 0.032, 0.0, 0.17) * (0.8 if k < 3 else 0.3 if k < 5 else 1.5 - k / 9.0) * bow])
 
 ## the water laps at whatever floats, moving or not: it slops up and down its sides and beats a little air in there, so a thread of foam lies round it, and what is made drifts off in small rafts. As strong as the water goes along its skin; none in still water
 func _laps(b: Dictionary, i: int, p: Vector3, s: float, wy: float, slop: float, dt: float, t: float) -> void:

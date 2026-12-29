@@ -1,4 +1,4 @@
-// Sea seen from above 0.16.0 (0.16.0, 29 Dec: SEA_AIR, the open sea's finest waves are drawn, in a program of its own (SeaSurface.top_program): the lagoon's does not carry them; what changed since 0.12.2 is told at its place below; 0.12.2, 28 Dec: a wave shows the hull it has climbed; 0.12.1, 23 Dec: near the picture's edge a ripple no longer looks outside the picture; 0.12.0, water and light thread 22 Dec: things under the water are drawn bent, port_view sea_seen, no march; 0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.17.0 (0.17.0, 29 Dec: in a gale spray runs over the water in long lines; 0.16.0, 29 Dec: SEA_AIR, the open sea's finest waves are drawn, in a program of its own (SeaSurface.top_program): the lagoon's does not carry them; what changed since 0.12.2 is told at its place below; 0.12.2, 28 Dec: a wave shows the hull it has climbed; 0.12.1, 23 Dec: near the picture's edge a ripple no longer looks outside the picture; 0.12.0, water and light thread 22 Dec: things under the water are drawn bent, port_view sea_seen, no march; 0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -240,7 +240,7 @@ void fragment() {
 	float gale = clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0);
 	if (gale > 0.0) {
 		float up_ = smoothstep(-0.35, 1.0, crest / (2.2 * max(sea_crest_sd, 0.005))), vh = max(length(V.xy), 1e-3), turned = clamp(0.35 + 2.2 * dot(N.xy, V.xy) / vh, 0.0, 1.0);
-		glow += gale * sea_crest_glow * sf_daylight() * (0.030 + 0.22 * up_ * up_ * turned) / PI * exp(-water_a * mix(9.0, 2.5, up_)) * vec3(0.95, 1.05, 0.88) * (1.0 - R) * (1.0 - fo.foam);
+		glow += gale * sea_crest_glow * sf_daylight() * (0.052 + 0.24 * up_ * up_ * turned) / PI * exp(-water_a * mix(9.0, 2.5, up_)) * vec3(0.95, 1.05, 0.88) * (1.0 - R) * (1.0 - fo.foam);
 	}
 	// the foam lies opaque over the water (the mirror and the view through both give way to it); the bubble cloud
 	// under and behind a whitecap adds its turquoise to the water
@@ -317,6 +317,16 @@ void fragment() {
 	}
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + glow) * water_exposure;
+	// 0.17.0 (29 Dec; Gary, of the storm: "Can the horizontal sprays be better", "struggled with sprays"). In NOAA's photograph of a gale most of the spray is no plume. It is a thin sheet that hugs the water, white in long soft lines, thickest in the lee of what has just
+	// broken, and it runs over the waves much faster than anything the waves themselves carry: that is what one takes the wind from. Half a metre thick, so it needs no cards: it is laid over the water here, on the drawn wave, thicker where one looks along it
+	if (gale > 0.0) {
+		vec2 wd = normalize(sea_wind.xy + vec2(1e-6, 0.0)), a = vec2(dot(wi.xy, wd) - 20.0 * dot(sea_foam_run, wd), dot(wi.xy, vec2(-wd.y, wd.x)));      // (the foam goes at .03 of the wind, the spray at .6: one clock)
+		a.y += 1.3 * sf_vs(a / vec2(31.0, 9.0), 121u); vec2 mp = (still - wd * 5.0 - sea_foam_org.xy) / sea_foam_org.z + 0.5; vec2 up_ = textureLod(sea_foam, mp, 1.0).rb; float inn = sea_foam_org.w * step(max(abs(mp.x - 0.5), abs(mp.y - 0.5)), 0.49);
+		float apx = max(fwidth(a.y), 0.12 * fwidth(a.x)), d1 = mix(0.5, sf_vn(a / vec2(26.0, 3.4), 122u), 1.0 - smoothstep(1.1, 3.4, apx)), d2 = mix(0.5, sf_vn(a / vec2(12.0, 1.15), 123u), 1.0 - smoothstep(0.38, 1.15, apx)), d3 = mix(0.5, sf_vn(a / vec2(5.0, 0.38), 124u), 1.0 - smoothstep(0.12, 0.4, apx)), d4 = mix(0.5, sf_vn(a / vec2(2.1, 0.13), 125u), 1.0 - smoothstep(0.05, 0.14, apx));
+		float comb = 0.36 * d1 + 0.30 * d2 + 0.21 * d3 + 0.13 * d4, src = mix(0.25, clamp(0.03 + 0.26 * up_.x + 1.1 * sf_flare(up_.y), 0.0, 1.0), inn);
+		float veil = 1.0 - exp(-gale * src * smoothstep(0.40, 0.80, comb) * 0.26 / max(abs(V.z), 0.16));
+		ALBEDO = mix(ALBEDO, sf_daylight() * (0.80 / PI) * mix(1.0, SF_STORM_SKY, fo.storm) * water_exposure, veil * smoothstep(2.0, 9.0, length(cam - wi)));
+	}
 	// 0.8.1: art direction: the last half degree of sea under the horizon melts into the sky's horizon (look/sky does the
 	// same past the far plane). Physically the far sea sits a little darker than the haze above it, and beyond the reef
 	// the deep's own blue made that a thin dark band a few pixels high, which read as a seam (Gary 28 Nov playtest)
