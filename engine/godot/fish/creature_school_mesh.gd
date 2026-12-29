@@ -344,19 +344,27 @@ const MOUTH_MOOD := 0.18      # DEFAULT: how far the corners go at the strongest
 const MOUTH_BEHIND := 0.8     # DEFAULT: behind the corner it runs out over this share of the mouth's length ...
 const MOUTH_BESIDE := 0.6     # DEFAULT: ... and above and below it over this one
 const EYE_KEEPS := Vector2(1.15, 1.9)     # DEFAULT: the skin out to x radii of the eye keeps still, from y on it follows the mouth
-## Where the mouth's corner lies (x, y, the school's frame): the middle of the skin that the corner's bone holds alone. ZERO = no such bone.
-static func mouth_corner(gs: Array, bl: float) -> Vector2:
-	var s := Vector2.ZERO; var n := 0
+## The least weight that counts as "held by the corner's bone": nine tenths, or on a short stiff mouth, whose corner shares its bone with the jaw all along
+## (triggerfish: 0.89 at most; two points of its older pack had just reached 0.9), nearly the most it has. 256 = no such bone.
+static func corner_held(gs: Array) -> int:
+	var most := 0
 	for g in gs:
 		if g.c1.size() < 4 * g.v.size(): continue
-		for k in g.v.size(): if g.c1[4 * k] >= 230: s += Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl); n += 1
+		for k in g.v.size(): most = maxi(most, g.c1[4 * k])
+	return 230 if most >= 230 else int(0.97 * most) if most > 128 else 256
+## Where the mouth's corner lies (x, y, the school's frame): the middle of the skin that the corner's bone holds alone. ZERO = no such bone.
+static func mouth_corner(gs: Array, bl: float) -> Vector2:
+	var s := Vector2.ZERO; var n := 0; var held := corner_held(gs)
+	for g in gs:
+		if g.c1.size() < 4 * g.v.size(): continue
+		for k in g.v.size(): if g.c1[4 * k] >= held: s += Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl); n += 1
 	return s / n if n > 0 else Vector2.ZERO
 ## How far to the side those corners lie (body lengths). 0 = no jaw.
 static func mouth_wide(gs: Array, bl: float) -> float:
-	var s := 0.0; var n := 0
+	var s := 0.0; var n := 0; var held := corner_held(gs)
 	for g in gs:
 		if g.c1.size() < 4 * g.v.size(): continue
-		for k in g.v.size(): if g.c1[4 * k] >= 230: s += absf(g.v[k].z) / bl; n += 1
+		for k in g.v.size(): if g.c1[4 * k] >= held: s += absf(g.v[k].z) / bl; n += 1
 	return s / n if n > 0 else 0.0
 ## Where the mouth begins in front (x, y, the school's frame): the top of the skin that the jaw holds, in the first tenth of the mouth. ZERO = no jaw.
 static func mouth_front(gs: Array, bl: float, corner: Vector2) -> Vector2:
