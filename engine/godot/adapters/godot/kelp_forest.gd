@@ -28,7 +28,7 @@ static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, kite :=
 	for k in LEAVES:
 		var at := Vector2((k + 0.5) / LEAVES, fposmod(k * 0.618034 + 0.11, 1.0))
 		if bulb_rows > 1:
-			var prof := [[0.0, 0.22], [0.36, 0.45], [0.68, 1.0], [1.0, 0.25]] if bulb_rows > 3 else [[0.0, 0.25], [0.62, 1.0], [1.0, 0.25]]
+			var prof := [[0.0, 0.2], [0.2, 0.26], [0.38, 0.52], [0.54, 0.86], [0.7, 1.0], [0.85, 0.82], [1.0, 0.3]] if bulb_rows > 4 else [[0.0, 0.22], [0.36, 0.45], [0.68, 1.0], [1.0, 0.25]] if bulb_rows > 3 else [[0.0, 0.25], [0.62, 1.0], [1.0, 0.25]]
 			for q in prof: for i in sides + 1: put.call(Vector2(0, q[0]), at, Color(0.5, q[1], float(i) / sides))
 			quads.call(v, prof.size(), sides + 1); v += prof.size() * (sides + 1)
 		for j in rows: for i in cols: var h := float(j) / (rows - 1); put.call(Vector2(2.0 * i / (cols - 1) - 1.0, pow(h, 1.1)), at, Color(1, 0, 0))
@@ -43,7 +43,7 @@ func setup(r: Dictionary, surface_y: float) -> void:
 func _ready() -> void:
 	if not on: return
 	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader")
-	var pieces := [leaf_piece(16, 5, 8, 4), leaf_piece(8, 3, 5, 4), leaf_piece(5, 3, 3, 3), leaf_piece(4, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true)]; var bands := {}; var n := 0
+	var pieces := [leaf_piece(16, 5, 8, 7), leaf_piece(8, 3, 5, 4), leaf_piece(5, 3, 3, 3), leaf_piece(4, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true)]; var bands := {}; var n := 0
 	for pi in (rec.plants as Array).size():
 		var p: Dictionary = rec.plants[pi]
 		for s: Array in p.stems:
