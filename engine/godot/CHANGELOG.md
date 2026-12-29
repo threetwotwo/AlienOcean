@@ -6,6 +6,15 @@
 - `world_dress/dress_cell.gd` coats "shore" (warm pale stone, moss as its quiet kind) and "moss". `sandboxes/calm_garden/profile.json`: a place of sun on the red fans behind the opening.
 - `tools/rock_cast/sand_bank.py` 0.9.1: drifts that stay (`--keep`) keep the light of the open sand beside them. `tools/perf_runner/handover_count/run.sh`: `WAIT` for machines that have to swap.
 
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps movement thread): the clear shrimp calls with its long arms
+- `fish/shell_ways.gd` `_do_sway`: `sway.arms` [out, up, back]: the long arms are raised in turn as the body rocks, a little behind it. A kind without it moves as before.
+- `fish/shell_ways.json` clear shrimp: arms held wider at rest (`arms`), raised in turn when it calls or dances (`sway.arms`), out of the way of the small hands while it picks (`pick.arms`). WHY: its new body holds the banded arms out in front, and there they hung still while the rest of it danced; from the front one was lost among the legs.
+
+## 0.6.0-dev (29 Dec 2026, ships thread): the lamps' switch, fat and stubby
+- Gary: "can make the level bigger/stumpier, cartoonish light switch." `tools/small_sub/sub_b.py` key, collar GATE: a round club on a ball, 38 mm wide and 30 mm thick (26 and 10 before), 39 mm long, thrown 26 degrees up and down; a small light in its end (`on_end`; `look/sub_line.gdshader`: by day it outshines the sunlit paint round it). `cabin.py` KEYS, SIGNS: the left group moved so that every distance stayed (12 mm from sign to control, 32 mm to the next pair). `small_sub.json` controls.lamps, `reach.py`: her fingertip meets its end.
+- `build.py`: the painted 03 gets the coat's own roughness when the hull is built anew, so that it can chip with the coat (the scars tell stuffs by how rough they are).
+- Near model 107,700 triangles (limit 108,000). `test_sub_model.gd` 30, `test_sub_play.gd` hands 17, called 22, quiet watch 12.
+
 ## 0.6.0-dev (29 Dec 2026, ecosystem thread): homes for the yellow boxfish and the longhorn cowfish; a small fish keeps its belly out of the sand
 - Two homes in the calm garden (Gary 29 Dec, on their film: "Yes, put them in"): the young boxfish among the rubble before the pale lilac coral [0.72, -4.6, -8.95], roaming 0.3 m, the half-grown cowfish on the sand beside the pink coral [-1.6, -2.0, -8.95], roaming 0.8 m (`sandboxes/calm_garden/profile.json` "schools", seeds 8 and 6). Found by measure: every spot along her way where the sand is flat, shelter stands near and she sees it from 1 to 2.5 m.
 - With them the garden's fullest picture took 59 of the 64 KB the Mac's hand-over buffer holds (limit 48; 47.5 without them): the girl and all schools came in one picture. `GameRoot` now draws one between them: 43 KB (tools/perf_runner/handover_count).
