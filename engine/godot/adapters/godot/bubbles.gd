@@ -46,7 +46,9 @@ var _rec_end := PackedFloat64Array()
 var _prev_t := 0.0
 var _prev_head := Transform3D()
 var _have_head := false
-var _exh := {"on": false, "sig": 0.0, "n": 0.0, "total": 0.0, "next": 1.0, "ex": 0.0}
+var _exh := {"on": false, "sig": 0.0, "n": 0.0, "total": 0.0, "next": 1.0, "ex": 0.0, "big": 1.0, "first": 1.0}
+const EXH_WORK := 1.2     # gulps more in a breath at her hardest (2.6 before)
+const SIGH_AIR := 2.4     # calm gulps in the one a sigh begins with
 var _pop_next := INF      # s: when the next of them opens
 var _pops: Array = []              # bubbles on their way to the surface: [when, where, how hard], the next to open last
 var old_nose := false              # (test: her breath as it was, out through the glass)
@@ -360,7 +362,10 @@ func _girl_sources(dt: float, t: float) -> void:
 	if _seen_exhales >= 0 and n_ex > _seen_exhales:
 		var amp := float(bo.get("breathAmp", 1.0)); var ex := float(bo.get("exertion", 0.0))
 		# a calm breath is about four gulps of air, the first one the moment her chest gives way; a hard one more and bigger
-		_exh = {"on": true, "sig": float(bo.get("breathSignal", 1.0)), "n": 1.0, "total": (3.2 * amp + 2.6 * ex) * (1.8 if exhale_style == "lush" else 1.0), "ex": ex, "next": 0.9}
+		# (28 Dec 2026, the girl's thread, with her new breath) as much air leaves as her chest gives back: twice as much a breath after hard work, and that three times as often, in fewer gulps than before (one upon the other
+		# they turned to white smoke), each bigger; a sigh begins with one great one
+		var many := 3.2 * amp + EXH_WORK * ex; var full := clampf(1.0 + (amp - 1.0) * 2.4, 0.6, 2.3); var sighs: bool = bo.get("breathSigh", false) and ex < 0.5
+		_exh = {"on": true, "sig": float(bo.get("breathSignal", 1.0)), "n": 1.0, "total": many * (1.8 if exhale_style == "lush" else 1.0), "ex": ex, "next": 0.9, "big": full * 3.2 / many, "first": SIGH_AIR if sighs else 1.0}
 	_seen_exhales = n_ex
 	if _exh.on:
 		var ph := float(bo.get("breathPhase", 0.0)); var sig := float(bo.get("breathSignal", 0.0))
@@ -371,7 +376,7 @@ func _girl_sources(dt: float, t: float) -> void:
 			_exh.sig = sig
 			while _exh.n >= _exh.next:
 				_exh.n -= _exh.next
-				_exhale(_prev_head, head, vel, t - dt, t, rng.randf(), _exh.next)
+				_exhale(_prev_head, head, vel, t - dt, t, rng.randf(), _exh.next * _exh.big * _exh.first); _exh.first = 1.0
 				_exh.next = _log_uniform(0.35, 1.3) * (1.0 + 0.5 * _exh.ex)      # never two alike
 	var eye_under: bool = s.pos.y < wy - 0.1
 	var pack = girl.mq.skin_body.pack if s.jets and girl.mq != null and girl.mq.skin_body != null and "pack" in girl.mq.skin_body else null

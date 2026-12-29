@@ -9,6 +9,7 @@
 ##   (no nodes), one chunk a frame nearest the eye first, so a cell arriving costs no frame spike. Ray hits report this node.
 class_name ReefCell
 extends Node3D
+const BrainSenses := preload("res://adapters/godot/brain_senses.gd")
 
 const LIB := "res://assets/world/reef/lib/reef.tres"
 static var MATS := [LIB]   # one material (a loader may point it at its own lib before the first cell: test_level AO_REEF_LIB): each MultiMesh carries its own detail window (instance uniform reef_win)
@@ -227,7 +228,11 @@ static func wear(path: String) -> void:
 	if MATS == [path]: return
 	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _cast_solid.clear(); _far.clear(); _registered = false; _eye_owner = 0
 
+## Its larger corals are worth a look of the girl's (adapters/godot/brain_senses.gd).
+func sights() -> Array: return BrainSenses.of_seats("%s_%d" % [name, get_instance_id()], "coral", global_transform * seat, radius)
+
 func _ready() -> void:
+	add_to_group(&"her_sights")
 	add_to_group(&"sea_view")
 	if _mats.is_empty():
 		if OS.get_environment("AO_REEF_LIB") != "": MATS = [OS.get_environment("AO_REEF_LIB").path_join("reef.tres")]

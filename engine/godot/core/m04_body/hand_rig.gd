@@ -156,6 +156,7 @@ var each := {}      # (hand_water.gd) each finger's own curl beside the row's, h
 var each_w := {}
 var each_slow := {}
 var cup_v := {"L": Vector2.ZERO, "R": Vector2.ZERO}
+var since_born := {"L": 0.0, "R": 0.0}       # s since her hand was first drawn
 var since_touch := {"L": 99.0, "R": 99.0}   # s since the hand last reached for or lay on a surface
 ## (28 Dec, Gary: "almost as of they have a mind of their own") her own hands only: little gestures in the water, and fingers that find what is near (finger_mind.gd; AO_GIRL_MIND=0 = without)
 const FingerMind := preload("res://core/m04_body/finger_mind.gd")
@@ -336,6 +337,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		if mind != null and own_thumb:
 			calm = (1.0 - float(rig.hand_water.press.get(k, 0.0))) * (1.0 - 0.5 * gw) if not (mode.begins_with("ride") or mode.begins_with("rest") or str(ro.get("kind", "")) in SURF and float(ro.get("w", 0.0)) > 0.05) else 0.0
 			calm = lerpf(float(_own.get(k, 0.0)), calm, 1.0 - exp(-dt / 0.10)); _own[k] = calm
+			since_born[k] += dt; calm *= smoothstep(0.2, 0.8, float(since_born[k]))      # (put into the world beside a wall her fingers were at it in the same moment as her arm: first she arrives)
 			mind.step(k, _feel(k, hx, env) if gw < 0.5 and not (str(ro.get("kind", "")) in SURF and float(ro.get("w", 0.0)) > 0.05) else {}, cvel_s.length(), calm, dt)      # (a hand the reflex lays on something has its own rules)
 		# ---- what the hand is doing
 		var hv := Vector3.ZERO

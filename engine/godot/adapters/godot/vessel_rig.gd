@@ -698,9 +698,37 @@ func _draw_model() -> bool:
 			if String(mi.name) in ["wheel_l", "wheel_r", "wheel_t"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
 			if lod == 0 and String(mi.name).begins_with("key_"): _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
 			if lod == 0 and String(mi.name) in ["on_lamps", "on_watch"]: _part[String(mi.name)] = mi      # their light rides on what moves
+	for lod in [1, 2]: _join(lod)
 	if _lived.has(rec.id): scars.retold(_lived[rec.id])      # the same ship in the next place
 	if scars.changed: _show_scars()
 	return true
+
+## From 11 m on nobody sees its small parts move (a ram, a stick, a wheel, the lid in the ball), yet each was a piece of its own to draw, and again for its shadow (To5G's Mac run, 28 Dec 2026). So in the two lighter weights they are one
+## with what they sit on, at rest; engines, propellers, tail and, up to 30 m, the lamps still move. The pieces they came from stay as nodes, hidden: whoever turns them need not know. AO_SHIP_JOIN=0 = as before (tests/test_sub_model.gd SM17)
+const JOINED := {"body": ["lid", "boot", "ram_l", "ram_r", "rod_l", "rod_r", "wheel_l", "wheel_r", "wheel_t"], "room": ["plug", "flap", "line", "key_call", "key_lamps", "key_sonar", "key_watch", "rest_l", "rest_r", "stick_l", "stick_r"], "charge_l": ["charge_r"]}
+const TOO_SMALL := ["on_call", "on_lamps", "on_beam", "on_sonar", "on_watch"]      # signs of a finger's breadth: under a dot of the picture from 11 m on
+var _whole := []      # the joined pieces, for the test
+func _join(lod: int) -> void:
+	if OS.get_environment("AO_SHIP_JOIN") == "0": return
+	var all := {}
+	for home: Node in [body.get_child(_rooms[lod].get_index() - 1), _rooms[lod]]:
+		for mi in home.find_children("*", "MeshInstance3D", true, false): all[String(mi.name)] = mi
+	for main: String in JOINED:
+		if not all.has(main): continue
+		var base: MeshInstance3D = all[main]; var by := {}; var box := base.get_aabb() if base.custom_aabb.size == Vector3.ZERO else base.custom_aabb; var names: Array = [main] + JOINED[main] + (["lamp_l", "lamp_r"] if main == "body" and lod == 2 else [])
+		for nm: String in names:
+			var mi: MeshInstance3D = all.get(nm); if mi == null: continue
+			var to := base.transform.affine_inverse() * mi.transform; box = box.merge(to * mi.custom_aabb)
+			for k in mi.mesh.get_surface_count():
+				var m := mi.get_surface_override_material(k)
+				if not by.has(m): by[m] = SurfaceTool.new(); by[m].begin(Mesh.PRIMITIVE_TRIANGLES)
+				by[m].append_from(mi.mesh, k, to)
+			mi.visible = false; mi.set_meta("joined", true)
+		var mesh := ArrayMesh.new(); for m in by: by[m].commit(mesh)
+		var one := MeshInstance3D.new(); one.name = main + "_whole"; one.mesh = mesh; one.transform = base.transform; one.custom_aabb = box; one.visibility_range_begin = base.visibility_range_begin; one.visibility_range_end = base.visibility_range_end
+		var i := 0; for m in by: one.set_surface_override_material(i, m); i += 1
+		base.get_parent().add_child(one); one.set_instance_shader_parameter("part_at", base.position); _whole.append(one)
+	for nm in TOO_SMALL: if all.has(nm): all[nm].visible = false
 
 ## Grey stand-in, the sizes of small_sub.json: hull, window, ducts, skids, seats, the ring.
 func _draw_grey() -> void:

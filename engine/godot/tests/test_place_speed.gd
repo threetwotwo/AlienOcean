@@ -9,9 +9,10 @@
 ##   PS10 corals far off have their short program (ReefCell.far_program)
 ##   PS13 the haze is drawn by its shortest program (HazeProgram)
 ##   PS14 the triangles of every mesh of HEAVY and more lie in the graphics chip's order (CornerOrder): no corner is worked out much oftener than it must
-##   PS15 of what sways the kept sun shade draws each thing once, in the shape it has at its way off (29 Dec: 647,000 triangles a picture at the ledge, all of it twice or as fine as from 2 m)
+##   PS15 a ship that is 11 m off and more is drawn in few pieces (vessel_rig.gd _join; tests/test_ship_thrift.gd T5 says that nothing is missing)
+##   PS16 of what sways the kept sun shade draws each thing once, in the shape it has at its way off (29 Dec: 647,000 triangles a picture at the ledge, all of it twice or as fine as from 2 m)
 ##   PS11 the kept sun shade (KeptShade) knows everything that throws and stands still; PS12 whatever the sun lights asks it (SUN_ATT), or it would stand without shade while Godot's own map is off
-##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail; AO_CORNER_ORDER=0: PS14 must fail
+##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail; AO_CORNER_ORDER=0: PS14 must fail; AO_SHIP_JOIN=0: PS15 must fail
 extends SceneTree
 
 const PLAIN := ["gM", "fC", "sandA", "sandB", "sandC"]      # the sand's marks and its ripples' turn (24 Dec), and the bake, which holds numbers
@@ -115,7 +116,7 @@ func _run() -> void:
 			thrown += s[7]; var key := "%s %d" % [s[1].snapped(Vector3.ONE * 0.001), int(s[5] == null)]; if there.has(key): twice[key] = true
 			there[key] = true
 		if thrown > most: most = thrown; where = at
-	_say("PS15", twice.is_empty() and ks._spans.size() > 0 and most < SWAYING, "the picture of what sways, drawn each time anew, has at most %d thousand triangles (at %s; limit %d); things that stand in it twice: %d" % [most / 1000, where.snapped(Vector3.ONE * 0.1), SWAYING / 1000, twice.size()])
+	_say("PS16", twice.is_empty() and ks._spans.size() > 0 and most < SWAYING, "the picture of what sways, drawn each time anew, has at most %d thousand triangles (at %s; limit %d); things that stand in it twice: %d" % [most / 1000, where.snapped(Vector3.ONE * 0.1), SWAYING / 1000, twice.size()])
 	var deaf := {}
 	for q: GeometryInstance3D in all:
 		if q.is_visible_in_tree(): for x in _mats(q): var why := _deaf(x); if why != "": deaf[why] = deaf.get(why, []) + [String(q.name)] if deaf.get(why, []).size() < 3 else deaf[why]
@@ -125,6 +126,14 @@ func _run() -> void:
 	for q: GeometryInstance3D in all: _order(q.mesh if q is MeshInstance3D else q.multimesh.mesh if q is MultiMeshInstance3D and q.multimesh else null, String(root.get_path_to(q)), laid, jumbled)
 	for c: ReefCell in root.find_children("*", "ReefCell", true, false): for i in c.draw_mm.size(): _order(c.draw_mm[i].mesh, "%s level %d" % [c._file(i), c.draw_tier[i]], laid, jumbled)
 	_say("PS14", jumbled.is_empty() and laid.size() > 300, "%d heavy meshes; their triangles lie jumbled in %d: %s" % [laid.size(), jumbled.size(), str(jumbled).left(900)])
+	var ships := []; var loose_ship := false
+	for v: VesselRig in get_nodes_in_group("vessels"):
+		for lod in [1, 2]:
+			var n := 0
+			for q: MeshInstance3D in v.body.find_children("*", "MeshInstance3D", true, false):
+				if q.mesh != null and q.visible and absf(q.visibility_range_begin - VesselRig.FAR[lod - 1]) < 0.01: n += q.mesh.get_surface_count()
+			ships.append("%s from %.0f m on: %d" % [v.rec.id, VesselRig.FAR[lod - 1], n]); loose_ship = loose_ship or n > [20, 16][lod - 1]
+	_say("PS15", not loose_ship, "pieces a ship is drawn in: %s" % str(ships))
 	_say("PS8", not Graphics.fine_screen() or root.scaling_3d_scale < 0.6 and root.mesh_lod_threshold > 1.5, "drawn at %.2f, a level may be off by %.1f pixels of the window" % [root.scaling_3d_scale, root.mesh_lod_threshold])
 	if "--list" in OS.get_cmdline_user_args():
 		for x: ShaderMaterial in used: print("LIST %-34s %5d letters, on %d: %s" % [x.shader.resource_path.get_file() if x.shader.resource_path != "" else str(x.shader.get_meta("made_from", "made")).get_file(), x.shader.code.length(), used[x].size(), str(used[x].slice(0, 3).map(func(q): return String(q.name)))])
