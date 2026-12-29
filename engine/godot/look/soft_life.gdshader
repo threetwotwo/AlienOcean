@@ -62,10 +62,22 @@ varying float along;                  // 0 at an arm's foot .. 1 at its end; the
 varying vec4 fur;                     // the body: the colour of its polyps' heads (sRGB), how furred it is
 varying vec3 at_rest;                 // where on the body this is, before it folds
 varying float gloss;                 // how much this skin shines
+#ifdef PLUME                          // soft tufts (adapters/godot/cave_tufts.gd): an arm is a flat plume, a rib with fine hairs down both sides. UV2 = how far across it (-1..1), its own number; NORMAL = the way out of its bush, so a bush is lit as one soft body
+varying vec2 plume;
+varying flat vec2 plume_m;            // its length, half its width (m)
+uniform float hair_m = 0.0030;        // m from one hair to the next. Farther off they draw together in twos, fours, eights: never finer than the picture can show, so a tuft keeps its frayed rim and does not flicker
+#endif
 varying vec3 v_fr;                    // the fill ALBEDO carries; light() divides it out again
 
 vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
 vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+#ifdef PLUME
+bool in_plume(vec2 at, float h, vec2 m, float px) {
+	float a = abs(at.x), wide = m.y * a, body = smoothstep(0.0, 0.16, h) * (1.0 - 0.80 * h * h), p = hair_m * exp2(ceil(log2(max(px * 1.7 / hair_m, 1.0)))), s = (h * m.x - wide * (0.9 + 0.9 * a)) / p + 0.5 * step(0.0, at.x);
+	vec2 k = hash2(vec2(floor(s) + 0.5, floor(at.y * 97.0) + 31.0 * step(0.0, at.x)));
+	return wide < max(0.0011 * (1.0 - 0.6 * h), 0.45 * px) || (h < 0.985 && a < body * (0.20 + 0.80 * k.x) && abs(fract(s) - 0.5 + 0.35 * (k.y - 0.5)) < 0.27 * (1.15 - 0.80 * a / max(body, 0.05)));
+}
+#endif
 vec3 nearest_polyp(vec2 x) {          // -> from its middle to here (cells), how far
 	vec2 i = floor(x), f = x - i; vec3 best = vec3(0.0, 0.0, 9.0);
 	for (int a = -1; a < 2; a++) for (int b = -1; b < 2; b++) { vec2 g = vec2(float(a), float(b)), o = f - g - 0.5 - 0.62 * (hash2(i + g) - 0.5); float d = dot(o, o); if (d < best.z) best = vec3(o, d); }
@@ -118,6 +130,9 @@ void vertex() {
 		if (IN_SHADOW_PASS) size *= shade_k * (shade_far > 0.0 ? 1.0 - smoothstep(0.5 * shade_far, 0.95 * shade_far, distance((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) / s) : 1.0);
 		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + 0.25 * fold));
 		n = UV.y > 5.0 ? turn_to(t, cos(UV.y - 10.0), sin(UV.y - 10.0)) : normalize(turn_to(t, c.x, c.y) - t * UV.y);      // over 5: a feather's flat side branch, its face looks 10 less round the arm (creatures/soft/feather_star.py)
+#ifdef PLUME
+		n = NORMAL; plume = UV2; plume_m = vec2(L, max(r * size, 1e-5));
+#endif
 	} else { p.xz *= 1.0 - 0.30 * fold; p.y *= 1.0 - 0.12 * fold; }
 	open_ *= 1.0 - 0.3 * fold;
 	VERTEX = p; NORMAL = n;
@@ -128,6 +143,10 @@ void vertex() {
 vec3 dyed(vec3 c) { return min(dye.rgb * pow(dot(c, vec3(1.0 / 3.0)) / dye.a, 0.8), vec3(1.0)); }
 
 void fragment() {
+#ifdef PLUME
+	if (!in_plume(plume, along, plume_m, max(length(fwidth(vec2(plume.x * plume_m.y, along * plume_m.x))), 1e-5))) discard;
+	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);      // (both faces of a plume look the way its bush does)
+#endif
 	vec3 c = lin(COLOR.rgb);
 	vec3 heads = lin(fur.rgb), between = vec3(0.60, 0.52, 0.38);
 	if (dye.a > 0.0) { c = dyed(c); heads = dyed(heads); between = vec3(0.50); }      // its polyps take the new colour too: they cover almost all of a cap

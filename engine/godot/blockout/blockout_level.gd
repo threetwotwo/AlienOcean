@@ -51,7 +51,7 @@ static func load_record(path: String) -> Dictionary:
 	var rec: Dictionary = JSON.parse_string(f.get_as_text())
 	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
 		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); _leave_out(rec); _leave_out(more); rec.erase("more"); b.merge(rec, true)
-		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not (q.get("species") if q is Dictionary else [q[2][0], q[2][1]]) in rec.less[k])
+		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not _less(q, rec.less[k]))
 		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
 		for q: String in Array(rec.get("beside", [])) + Array(more.get("beside", [])): _beside(b, String(b["_dir"]).path_join(q))      # (paths count from the base's folder, as all its files do)
 		return b
@@ -64,6 +64,14 @@ static func _leave_out(rec: Dictionary) -> void:
 	var off := OS.get_environment("AO_PARTS_OFF").split(",", false); for k: String in ["ledges", "forest"]: if k in off: rec.erase(k)
 	if off.is_empty() or not rec.has("beside"): return
 	rec["beside"] = Array(rec.beside).filter(func(q: String) -> bool: return not q.get_file().get_basename() in off)
+
+## Is this thing of the base's among those the level leaves out ("less": {list: [...]})? A species' name leaves out all of its groups; {"species": s, "near": [x, y], "m": 12} only the one whose first animal is that near (28 Dec 2026).
+static func _less(q, out: Array) -> bool:
+	if not q is Dictionary: return [q[2][0], q[2][1]] in out
+	for o in out:
+		if o is String and o == q.get("species"): return true
+		if o is Dictionary and o.species == q.get("species") and q.has("at") and Vector2(q.at[0][0], q.at[0][1]).distance_to(Vector2(o.near[0], o.near[1])) < float(o.m): return true
+	return false
 
 ## A part of the place that is built and changed on its own (its file: "scene-place/1") says itself which ways lead through it and where the sun must stand on it; so the record that names it stays one line longer.
 static func _beside(rec: Dictionary, file: String) -> void:
@@ -111,7 +119,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var n := ScenePlaceS.new(); n.field = fp; parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.stone_sand = String(sp.get("sand", "")); n.stone_sand_shade = float(sp.get("sand_shade", 0.8)); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
 	out.beside = []; var paint: Dictionary = rec.get("stones", {})
 	for q: String in rec.get("beside", []):
-		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", "")); b.stone_sand_shade = float(paint.get("sand_shade", 0.8)); b.stone_pits = float(paint.get("pits", 1.0)); b.stone_shade = float(paint.get("shade", 1.0))
+		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", "")); b.stone_sand_shade = float(paint.get("sand_shade", 0.8)); b.stone_pits = float(paint.get("pits", 1.0)); b.stone_near = String(paint.get("near", "")); b.stone_shade = float(paint.get("shade", 1.0))
 		parent.add_child(b); b.setup(String(rec.get("_dir", "res://")).path_join(q), [], surface_y); out.beside.append(b)
 	var stones: Array[ShaderMaterial] = []; if rec.has("ledges"): stones = _ledges(parent, rec.ledges, surface_y)
 	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))

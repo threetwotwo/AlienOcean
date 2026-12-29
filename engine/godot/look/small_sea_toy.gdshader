@@ -9,8 +9,8 @@ void vertex() { n_ = NORMAL; at_ = VERTEX; up_ = VERTEX.y - MODEL_MATRIX[3].y; V
 void fragment() {
 	vec3 n = normalize(n_), v = normalize(INV_VIEW_MATRIX[3].xyz - at_), c = COLOR.rgb * COLOR.rgb; float l = clamp(dot(n, normalize(vec3(-0.62, 0.62, 0.48))) * 0.80 + 0.20, 0.0, 1.0);
 	float f = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6);
-	if (COLOR.a < 0.04) ALBEDO = c * (0.05 + 0.16 * l + 0.95 * f + 0.9 * pow(clamp(dot(n, normalize(vec3(-0.45, 0.75, 0.48))), 0.0, 1.0), 40.0)) * glow;      // her clear ball: dark within, bright at its edge, one light on it
-	else if (COLOR.a < 0.5) { float e = 1.0 - clamp(dot(n, v), 0.0, 1.0); ALBEDO = (c * (0.035 + 0.09 * l + 0.58 * e * e) + vec3(0.36, 0.72, 1.0) * e * e * e * 0.36) * glow; }
+	if (COLOR.a < 0.04) ALBEDO = c * (0.12 + 0.30 * l + 0.95 * f + 0.9 * pow(clamp(dot(n, normalize(vec3(-0.45, 0.75, 0.48))), 0.0, 1.0), 40.0)) * glow;      // her clear ball: paler than the hull, bright at its edge, one light on it
+	else if (COLOR.a < 0.5) { float e = 1.0 - clamp(dot(n, v), 0.0, 1.0); ALBEDO = (c * (0.16 + 0.46 * l + 0.60 * e * e) + vec3(0.36, 0.72, 1.0) * (0.05 + e * e * e * 0.40)) * glow; }
 	else ALBEDO = c * mix(0.06 + 0.86 * l * l, 1.0, COLOR.a) * glow;
 	if (COLOR.a < 0.5) ALBEDO *= 1.5;      // she is the brightest thing on the stage: a rock of the same blue behind her must not take her outline
 	ALBEDO = own_colour(ALBEDO);
