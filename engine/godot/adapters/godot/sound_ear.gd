@@ -4,12 +4,13 @@ class_name SoundEar
 extends RefCounted
 
 const NEAR_FISH := 4.0        # m: fish nearer than this are felt
-const PULL := 0.85            # m/s a hand goes past her body when a stroke begins to be heard
+const PULL := 0.62            # m/s a hand goes past her body when a stroke begins to be heard (0.85 was a fifth of a second after the arms had begun to close)
 const KICK := 0.75
 var numbers := {}
 var said: Array = []           # what happened this tick: [cue, where, its numbers]
 var eye := Transform3D()       # where the ears are: the lens
-var her := {"head": Vector3.ZERO, "her": Vector3.ZERO, "hand": Vector3.ZERO, "atlas": Vector3.ZERO}
+var her := {"head": Vector3.ZERO, "her": Vector3.ZERO, "hand": Vector3.ZERO, "atlas": Vector3.ZERO, "touch": Vector3.ZERO, "ship": Vector3.ZERO, "ship_l": Vector3.ZERO, "ship_r": Vector3.ZERO, "board": Vector3.ZERO, "ring": Vector3.ZERO}      # (board: what her hands work in the ship; ring: the water in its floor)
+const ShipEar := preload("res://adapters/godot/ship_ear.gd"); var ship := ShipEar.new()
 var atlas_fn := func(): return null      # who the small robot is (Atlas), null = not here
 var girl = null; var bubbles = null; var schools: Array = []; var kit = null      # kit: her hand camera (field_kit.gd)
 var hour_fn := func() -> float: return 12.0
@@ -27,8 +28,8 @@ func tick(dt: float, t: float, s) -> void:
 	N.deep = clampf(wy - e.y, -20.0, 400.0); N.at_top = Vector3(e.x, wy, e.z); N.at_ear = e; _swell(wy, t)
 	if _k % 6 == 1: _around(s, e); N.night = _night(hour_fn.call()); N.force = force_fn.call()
 	N.reef = _reef
-	if girl != null and not girl.pose.is_empty(): _her(dt, t, s)
-	_atlas(dt, t)
+	if girl != null and not girl.pose.is_empty(): _her(dt, t, s); _touch(dt, s)
+	_atlas(dt, t); ship.tick(dt, t, self)
 	look(dt); _camera(); _animal(e)
 	_air(e)
 	if _k % 6 == 3: _life(e)
@@ -110,9 +111,11 @@ func _her(dt: float, _t: float, s) -> void:
 	# in the ship's cabin the sea is outside: aboard 0 to 1
 	var act = girl.body.motor.act; var in_ship: bool = act.kind == "aboard" and act.holding(); N.aboard = move_toward(float(N.get("aboard", 0.0)), 1.0 if in_ship else 0.0, dt / 0.7)
 	if in_ship: N.turn = 0.0; N.jet = 0.0; N.jet_want = 0.0; N.speed = minf(N.speed, 3.0); _limb.clear(); _over = N.her_deep < 0.0; _have = false; return
+	N.pull = 0.0
 	# arms and legs: each sounds as it starts to push the water, as loud as its last push was strong
 	if o.has("armL") and o.has("legL"):
 		var chest: Vector3 = o.chestMat.origin if o.has("chestMat") else mid
+		numbers.pull = 0.0
 		for k in 4: _push(["armL", "armR", "legL", "legR"][k], o.armL.eff if k == 0 else o.armR.eff if k == 1 else o.legL.ik.eff if k == 2 else o.legR.ik.eff, chest if k < 2 else mid, dt, s, float(N.jet))
 	if sw.sprint_burst_cd > _burst + 0.01 and not sw.jets: say("burst away", mid)
 	_burst = sw.sprint_burst_cd
@@ -125,7 +128,7 @@ var _burst := 0.0
 func _push(id: String, p: Vector3, from: Vector3, dt: float, s, jet: float) -> void:
 	var L: Dictionary = _limb.get_or_add(id, {"p": p - from, "v": 0.0, "top": 1.0, "on": false}); var rel := p - from; var v := ((rel - (L.p as Vector3)) / dt).length(); L.p = rel
 	if v > 12.0: return      # she was set down elsewhere
-	L.v = lerpf(L.v, v, 0.35); var arm := id.begins_with("arm"); var mark := PULL if arm else KICK
+	L.v = lerpf(L.v, v, 0.35); var arm := id.begins_with("arm"); var mark := PULL if arm else KICK; if arm: numbers.pull = maxf(float(numbers.get("pull", 0.0)), L.v)
 	if L.on:
 		L.peak = maxf(L.peak, L.v)
 		if L.v < mark * 0.6: L.on = false; L.top = lerpf(L.top, L.peak, 0.6)
@@ -134,10 +137,67 @@ func _push(id: String, p: Vector3, from: Vector3, dt: float, s, jet: float) -> v
 		if arm: her.hand = p; say("stroke", p, {"pull": lerpf(L.top, L.v, 0.35)})
 		elif jet < 0.4: say("kick", p, {"kick": lerpf(L.top, L.v, 0.35)})
 
+# ------------------------------------------------------------------ what she touches, and what she wears (Gary, 29 Dec: "What makes a good foley")
+## Read off the drawn pose, whoever moved the hand: a palm or a sole that comes to lie on something, slides along it, goes in among the leaves; the folds of her suit as an arm or a leg bends; her pack as it swings on its straps.
+##   numbers   pull (m/s her faster arm goes past her body), rub_sand, rub_rock (m/s a hand or a foot slides along it), in_grass (0 to 1: how far she is in among the leaves), grass_go (m/s of her that goes through them), sand_blow (0 to 1: how hard her jets strike the sand)
+##   happens   hand on sand, hand on rock, foot on sand, foot on rock {hard: m/s it comes down with}, hand in grass {fast}, suit moves {fold: how fast it bends, lengths a second; limb}, bag shifts {hard: rad/s}
+const PALM := 0.030; const SOLE := 0.050; const FEEL := 0.16      # m: skin that near lies on it; from there on it is looked for
+const LIFTED := 0.35           # s: so long off it, and it is a new touch
+const FOLDS := 0.55            # of its own length a second a limb bends before the cloth is heard
+const SWINGS := 0.24           # rad/s her pack swings before its straps are heard
+var grass = null; var marks = null      # the meadow (GrassField), the sand that can be marked (SandMarks): GameSound finds them
+var _skin := {}; var _folds := {}; var _bag := 0.0; var _bag_on := false; var _bag_top := 0.5; var _leaf := {}; var _nth_leaf := 0
+func _touch(dt: float, s) -> void:
+	var o: Dictionary = girl.pose; var N := numbers; var rub := {"sand": 0.0, "rock": 0.0}; var c := 1.0 - exp(-dt / 0.06); N.in_grass = 0.0; var go := 0.0
+	if float(N.get("aboard", 0.0)) > 0.0 or not o.has("handLMat") or not o.has("legL"): N.rub_sand = 0.0; N.rub_rock = 0.0; N.grass_go = 0.0; _skin.clear(); _folds.clear(); return
+	var world = s.get("world"); var at := {"handL": (o.handLMat as Transform3D) * Vector3(0, 0.07, 0), "handR": (o.handRMat as Transform3D) * Vector3(0, 0.07, 0), "footL": o.legL.ik.eff + (o.legL.finDir as Vector3) * 0.07, "footR": o.legR.ik.eff + (o.legR.finDir as Vector3) * 0.07, "her": her.her}
+	for id: String in at:
+		var p: Vector3 = at[id]; var L: Dictionary = _skin.get_or_add(id, {"p": p, "v": Vector3.ZERO, "off": 0.0, "on": false, "of": "sand", "in": 0.0, "n": Vector3.UP}); var v := (p - (L.p as Vector3)) / dt; L.p = p
+		if v.length() > 12.0: v = Vector3.ZERO; L.on = true      # (she was set down elsewhere: that is no touch)
+		L.v = (L.v as Vector3).lerp(v, c); var u: float = (L.v as Vector3).length()
+		if id != "her" and world != null:
+			var h: Dictionary = world.nearest_surface(p, FEEL); var near: float = float(h.dist) if not h.is_empty() else INF; var skin := PALM if id.begins_with("hand") else SOLE
+			if near < skin or (L.on and near < skin * 1.5):
+				L.n = (h.normal as Vector3).normalized()
+				if not L.on:
+					L.of = _what(p, h, s)
+					if L.off > LIFTED: say(("hand on " if id.begins_with("hand") else "foot on ") + String(L.of), h.point, {"hard": maxf(-(L.v as Vector3).dot(L.n), 0.0), "fast": u})
+				L.on = true; L.off = 0.0; var along: float = ((L.v as Vector3) - (L.n as Vector3) * (L.v as Vector3).dot(L.n)).length()
+				if along > float(rub[L.of]): rub[L.of] = along; her.touch = h.point
+			else: L.on = false; L.off += dt
+		# among the leaves: two of the five a tick, the meadow is asked where its tips are
+		if grass != null and (_nth_leaf + (at.keys().find(id))) % 3 == 0:
+			var top: Dictionary = grass.grass_top(p, 0.22); var room := 0.05 if id != "her" else 0.16; var deep: float = clampf((float(top.y) - p.y + room) / 0.18, 0.0, 1.0) * minf(float(top.share) * 1.6, 1.0) if not top.is_empty() else 0.0
+			if id.begins_with("hand") and deep > 0.3 and u > 0.12 and (float(L["in"]) < 0.12 or (u > float(L.get("slow", 0.0)) * 1.3 + 0.12 and not L.get("sweeps", false))): say("hand in grass", p, {"fast": u}); L.sweeps = true      # as it goes in, and at every sweep among them
+			elif u < float(L.get("slow", 0.0)): L.sweeps = false
+			L["in"] = deep
+		L.slow = lerpf(float(L.get("slow", u)), u, 1.0 - exp(-dt / 0.5))
+		N.in_grass = maxf(N.in_grass, L["in"]); go = maxf(go, float(L["in"]) * u)
+	_nth_leaf += 1; N.grass_go = lerpf(float(N.get("grass_go", 0.0)), go, c); N.rub_sand = lerpf(float(N.get("rub_sand", 0.0)), rub.sand, c); N.rub_rock = lerpf(float(N.get("rub_rock", 0.0)), rub.rock, c)
+	_suit(dt, o)
+	# her jets on the sand under them
+	N.sand_blow = _blow * float(N.jet)
+	if _k % 6 == 2 and world != null and float(N.jet) > 0.1: var d: Dictionary = world.ray(her.her, (her.her as Vector3) + Vector3(0, -1.5, 0)); _blow = clampf(1.0 - (her.her as Vector3).distance_to(d.position) / 1.5, 0.0, 1.0) if not d.is_empty() and _sandy(d.position, d.normal) else 0.0
+var _blow := 0.0
+func _sandy(p: Vector3, n: Vector3) -> bool: return n.y > 0.7 and (marks == null or not is_instance_valid(marks) or marks.grounds.is_empty() or not marks.floor_at(p.x, p.z, p.y + 0.1, 0.3).is_empty())
+func _what(_p: Vector3, h: Dictionary, _s) -> String: return "sand" if _sandy(h.point, (h.normal as Vector3).normalized()) else "rock"
+func _suit(dt: float, o: Dictionary) -> void:
+	for id: String in ["armL", "armR", "legL", "legR"]:
+		var ik: Dictionary = o[id] if id.begins_with("arm") else o[id].ik; var long: float = (ik.eff as Vector3).distance_to(ik.root) / maxf(float(ik.len1) + float(ik.len2), 0.05); var F: Dictionary = _folds.get_or_add(id, {"l": long, "v": 0.0, "on": false, "top": 0.8})
+		var v := absf(long - float(F.l)) / dt; F.l = long; if v > 14.0: continue
+		F.v = lerpf(F.v, v, 1.0 - exp(-dt / 0.05))
+		if F.on:
+			F.peak = maxf(F.peak, F.v); if F.v < FOLDS * 0.5: F.on = false; F.top = lerpf(F.top, F.peak, 0.6)
+		elif F.v > FOLDS: F.on = true; F.peak = F.v; say("suit moves", ik.mid, {"fold": lerpf(F.top, F.v, 0.35), "leg": float(id.begins_with("leg"))})
+	var body = girl.mq.skin_body if girl.get("mq") != null else null; var pack = body.pack if body != null and "pack" in body else null; if pack == null: return
+	var w := Vector2(pack._swing_v, pack._sway_v).length()
+	if not _bag_on and w > SWINGS: _bag_on = true; _bag = w; say("bag shifts", her.her, {"hard": lerpf(_bag_top, w, 0.35)})      # (as it starts to swing, as hard as it last swung)
+	elif _bag_on: _bag = maxf(_bag, w); if w < SWINGS * 0.6: _bag_on = false; _bag_top = lerpf(_bag_top, _bag, 0.6)
+
 # ------------------------------------------------------------------ Atlas
 ## The small robot: two rotors, small motors that turn eye and ears, and a language (its words: recipes.json). It is heard before it is seen.
 ##   numbers   atlas (1 = about), atlas_go (rotors, 0 to 1), atlas_push (0 to 1), atlas_v (m/s), atlas_near (m from the ear), atlas_turn (rad/s), atlas_scan and atlas_cast (0 to 1 while the light runs, else -1)
-##   happens   atlas passes (so that its loudest moment falls on the nearest one), atlas pushes, atlas says {word}, atlas reads and atlas draws (one note at a time while the light runs over an animal, or forms one)
+##   happens   atlas ear {fast} (one of his ears strokes the water), atlas focuses {on} (his lens), atlas passes (so that its loudest moment falls on the nearest one), atlas pushes, atlas says {word}, atlas reads and atlas draws (one note at a time while the light runs over an animal, or forms one)
 const PASS_AHEAD := 0.34       # s before the nearest point a pass begins to be heard
 const PASS_NEAR := 3.4         # m: farther off nothing whizzes
 const PASS_FAST := 0.5         # m/s past the ear, and fast enough to be seen crossing: PASS_TURN (a second, his way over his distance)
@@ -162,6 +222,17 @@ func _atlas(dt: float, t: float) -> void:
 	var eye_: Vector2 = p.eye; var ears := Vector2(p.blade[0].x, p.blade[1].x) * (PI / 180.0); var u := maxf(_eye_was.distance_to(eye_), _ears_was.distance_to(ears) * 0.7) / dt; _eye_was = eye_; _ears_was = ears
 	if u < 30.0: _whirr = lerpf(_whirr, u, 0.25)
 	N.atlas_turn = _whirr
+	# each ear strokes the water by itself; his lens draws sharp on what he has found, and lets go of it
+	var E = a.mind.get("ears"); if E == null: return
+	for i in 2:
+		var now: Vector2 = E.lean[i]; var w: Array = _strokes[i]; var v := (now - (w[0] as Vector2)).length() / maxf(dt, 1e-4); w[0] = now; if v > 900.0: continue
+		w[1] = lerpf(w[1], v, 0.3)
+		if w[2]: w[2] = w[1] > EAR * 0.45
+		elif w[1] > EAR and N.atlas > 0.0: w[2] = true; say("atlas ear", a.now_ * Vector3(-0.3 if i == 0 else 0.3, 0.05, 0), {"fast": w[1] / EAR})
+	var looks: bool = a.mind.gaze == "find" or a.mind.gaze == "her"
+	if looks != _looks: _looks = looks; say("atlas focuses", at, {"on": float(looks)})
+const EAR := 26.0      # degrees a second: slower than this an ear only drifts
+var _strokes := [[Vector2.ZERO, 0.0, false], [Vector2.ZERO, 0.0, false]]; var _looks := false
 func _atlas_says(a, dt: float, t: float, at: Vector3) -> void:
 	var F = a.meets.find; var m = a.mind; var N := numbers; var word := ""
 	if F != null:
@@ -189,8 +260,9 @@ func _atlas_says(a, dt: float, t: float, at: Vector3) -> void:
 
 # ------------------------------------------------------------------ air and splash
 ## the bubbles that were born this tick (bubbles.gd tells): the first of a gulp speaks for all of it; of the rest one in some
-var _room := 0.0
+var _room := 0.0; var _few := 0.0
 func _air(e: Vector3) -> void:
+	_few = minf(_few + 0.05, 3.0)      # (3 a second)
 	_room = minf(_room + 0.4, 6.0)      # (24 single bubbles a second at most: more is a hiss, not bubbles)
 	if bubbles == null: return
 	for b: Array in bubbles.heard:
@@ -199,6 +271,8 @@ func _air(e: Vector3) -> void:
 		if from == "opens": say("plip", p, {"mm": mm})
 		elif from in ["exhale", "tank"] and mm > 7.0: say("gulp", p, {"mm": mm, "nth": float(_nth)}); _nth += 1
 		elif from in ["exhale", "opened", "plunge", "surfacing"]: continue      # (told by the gulp, the splash)
+		elif from.ends_with("_bubbles") or from in ["tank", "roof_edge", "roof_spill"]:      # (a machine's trail is a cloud, told by its wash: only a few of them speak)
+			if _few >= 1.0 and rng.randf() < 0.12: _few -= 1.0; say("bubble", p, {"mm": minf(mm, 11.0) * 0.8})
 		elif _room >= 1.0 and rng.randf() < clampf(mm / 9.0, 0.08, 0.9) * (0.35 if from == "sprint_trail" else 1.0): _room -= 1.0; say("bubble", p, {"mm": mm})
 	bubbles.heard.clear()
 ## a body breaks the surface part by part: the first part begins the sound, all that comes in the next tenth of a second makes it as big as it is

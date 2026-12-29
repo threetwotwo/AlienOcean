@@ -21,6 +21,10 @@ What Gary would notice first if it were fake:
 8. The sea stops when nothing happens, or it is a wall of noise. There is always the reef's low body and a far shimmer, both slowly rising and falling; waves breathe slowly overhead.
 9. A tiring noise: what goes on without change sinks back by 4 dB within half a minute, and comes back when something happens.
 10. A robot toy: Atlas purrs softly beside you and nearly falls silent when he hangs still; he is heard when he does something. The same word the same way twice running, or a word every few seconds, makes a toy of him.
+11. Touch that is not there: a hand on the sand, a foot on rock, a swim through long grass without a sound; or a sound where nothing touches.
+12. A suit that rustles all the time, like a raincoat. Cloth is heard when an arm or a leg really folds, the bag when it really swings; both lie under the swim stroke, and sink back when they go on.
+13. A dry sound under water: crisp leaves, a zip, a slap on bare skin. Everything she touches is dulled and soft, as heard through water and her helmet.
+14. A rustle that goes on when she stops among the leaves. It follows how fast she goes through them, and is still when she is.
 
 | Check | Number | Where |
 |---|---|---|
@@ -36,6 +40,10 @@ What Gary would notice first if it were fake:
 | His motor climbs with his rotors; higher coming, lower going; a cut of the camera is no flight | yes | S10 |
 | With music everything that goes on steps back; Atlas's words stay | 3 dB or more | S11 |
 | What is large in the picture is heard in front, what is behind the lens is not; her breath sinks as she grows small in it; the rest steps back while Atlas shows something | yes, 3 dB | S12 |
+| What she touches: a landing once, not at rest nor trembling; as long as it slides; a steep face is rock; into the leaves; nothing when she hangs free | yes | S13 |
+| Heard through all the rest: hands in the leaves, on sand, on rock | 80 % of the times | HC |
+| Suit and bag (worn, small, often under a stroke or among leaves) | four times in ten in the garden swim, and soft: the middle one no more than 3 dB over the middle one of her breaths, 4 dB under her strokes | HC, each alone |
+| Leaves against the sea, 300 to 800 Hz | 3 dB or more under it: a rustle, no wall | alone and without, tools/sound/heard.sh |
 | Loudness, whole, without music | -22 LUFS as he approved it (with music -18), 2 over, 4 under; AO_SOUND_LEVEL=home, for a television: 6 softer | MX1 tools/sound/mix_check.py |
 | True peak | -1 dBTP at most | MX2 |
 | Biggest jump (.4 s against the calm just before it) | 12 LU at most | MX3 |
