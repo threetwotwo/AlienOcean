@@ -272,48 +272,102 @@ func adopt(root: Node) -> void:
 				var b := Basis(Vector3.UP, yaw0 + side * fan + _rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, _rng.randf_range(0.04, 0.16))
 				var tc: Color = r[2]
 				leaves.append([Transform3D(b.scaled(Vector3(1.0, L, 1.0)), p + b.x * side * gap), tc, Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), clampf(hue + _rng.randf_range(-0.05, 0.05), 0.0, 1.0), L)])
-		var lo := Vector3.INF; var hi := -Vector3.INF
-		for l in leaves:
-			var o: Vector3 = (l[0] as Transform3D).origin
-			lo = lo.min(o); hi = hi.max(o + Vector3(0, (l[0] as Transform3D).basis.y.y if ribbon else (l[2] as Color).a, 0))
-		var reach := 0.5 if own.is_empty() and not ribbon else 1.4   # a tile blade's tip rests up to its own length downstream
-		var box := AABB(lo - Vector3(reach, 0.2, reach), hi - lo + Vector3(2.0 * reach, 0.4, 2.0 * reach))
-		# one set per tier: tier i holds the blades whose rank < share_i (the ones the shader can still keep once every blade of the
-		# tile is past the distance where k = share_i). Godot measures visibility range to the box centre, so each switch is pushed
-		# out by the box's half diagonal. Every set keeps a blade by the same rank test, so a switch never changes the picture.
-		var r_box := Vector2(box.size.x, box.size.z).length() * 0.5
-		var sets := []
-		for ti in shares.size():
-			var share: float = shares[ti]
-			var idx := _tier_idx(leaves, share)
-			var m := _mmi(String(mi.name) + ("_blades" if ti == 0 else "_blades_t%d" % ti), leaves, idx, [blade, blade_mid, blade_far][mini(ti, 2)], material, box)
-			if ti > 0: m.visibility_range_begin = _set_end(ti - 1) + r_box
-			if ti + 1 < shares.size(): m.visibility_range_end = _set_end(ti) + r_box
-			sets.append({"mmi": m, "idx": idx})
-		var shade: MultiMeshInstance3D = null
-		if shade_mat != null:   # the leaves again, coarse and fewer (a leaf lets some light through), seen by the shade map's camera alone
-			shade = _mmi(String(mi.name) + "_blades_shade", leaves, _tier_idx(leaves, float(style.shade_share)), blade_far, shade_mat, box)
-			shade.layers = 1 << (MoverShade.SHADE_LAYER - 1)
-		var mmi: MultiMeshInstance3D = sets[0].mmi
-		mi.visible = false
-		var src_tris: int = mi.mesh.get_faces().size() / 3
-		var twins := []       # the coarse sets once more, for the mirror alone, each from nearer on (set_mirror)
-		if ribbon and SeaMirror.ON:
-			for ti in range(2, shares.size()):
-				var m := MultiMeshInstance3D.new(); m.name = String(mi.name) + "_blades_m%d" % ti; m.multimesh = sets[ti].mmi.multimesh; m.material_override = material; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-				m.layers = 1 << (SeaMirror.MIRROR_LAYER - 1); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = box; m.visible = false
-				if ti > 2: m.visibility_range_begin = _set_end(ti - 1) / MIRROR_FAR + r_box
-				if ti + 1 < shares.size(): m.visibility_range_end = _set_end(ti) / MIRROR_FAR + r_box
-				add_child(m); twins.append(m)
-		tiles.append({"src": mi, "twins": twins, "mmi": mmi, "sets": sets, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false, "shade": shade})
-		stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * segs * 2; _blade_tris = segs * 2
-		var gb := mmi.custom_aabb.grow(1.2)   # wide enough that a fish arriving cannot reach a blade yet (no pop)
-		_union = gb if _boxes.is_empty() else _union.merge(gb)
-		_boxes.append(gb)
+		_lay(mi, leaves, [blade, blade_mid, blade_far], material, 0.5 if own.is_empty() and not ribbon else 1.4, ribbon, segs)
+	if ribbon and kinds_on:      # what grows round this meadow
+		var by: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KINDS_FILE)).kinds
+		for t in tiles.duplicate(): for kind: String in by: if by[kind].has(String(t.src.name)): plant(kind, "%s_%s" % [t.src.name, kind], by[kind][String(t.src.name)], t.src.global_transform)
 	set_mirror(SeaMirror.LIGHT)
 	stats.build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	stats["seated"] = 0; stats["seat_moved_cm"] = 0.0; stats["seat_miss"] = 0
 	print("GRASS ", stats)
+
+## one patch of leaves (a tile of the layout, or a patch of another kind), in all its sets, for the eye, the shade map and the mirror
+func _lay(mi: MeshInstance3D, leaves: Array, blades: Array, mat: Material, reach: float, ribbon: bool, segs: int) -> void:
+	var lo := Vector3.INF; var hi := -Vector3.INF
+	for l in leaves:
+		var o: Vector3 = (l[0] as Transform3D).origin
+		lo = lo.min(o); hi = hi.max(o + Vector3(0, (l[0] as Transform3D).basis.y.y if ribbon else (l[2] as Color).a, 0))
+	# a tile blade's tip rests up to its own length downstream
+	var box := AABB(lo - Vector3(reach, 0.2, reach), hi - lo + Vector3(2.0 * reach, 0.4, 2.0 * reach))
+	# one set per tier: tier i holds the blades whose rank < share_i (the ones the shader can still keep once every blade of the
+	# tile is past the distance where k = share_i). Godot measures visibility range to the box centre, so each switch is pushed
+	# out by the box's half diagonal. Every set keeps a blade by the same rank test, so a switch never changes the picture.
+	var r_box := Vector2(box.size.x, box.size.z).length() * 0.5
+	var sets := []
+	for ti in shares.size():
+		var share: float = shares[ti]
+		var idx := _tier_idx(leaves, share)
+		var m := _mmi(String(mi.name) + ("_blades" if ti == 0 else "_blades_t%d" % ti), leaves, idx, blades[mini(ti, 2)], mat, box)
+		if ti > 0: m.visibility_range_begin = _set_end(ti - 1) + r_box
+		if ti + 1 < shares.size(): m.visibility_range_end = _set_end(ti) + r_box
+		sets.append({"mmi": m, "idx": idx})
+	var shade: MultiMeshInstance3D = null
+	if shade_mat != null:   # the leaves again, coarse and fewer (a leaf lets some light through), seen by the shade map's camera alone
+		shade = _mmi(String(mi.name) + "_blades_shade", leaves, _tier_idx(leaves, float(style.shade_share)), blades[2], shade_mat, box)
+		shade.layers = 1 << (MoverShade.SHADE_LAYER - 1)
+	var mmi: MultiMeshInstance3D = sets[0].mmi
+	mi.visible = false
+	var src_tris: int = mi.mesh.get_faces().size() / 3 if mi.mesh != null else 0
+	var twins := []       # the coarse sets once more, for the mirror alone, each from nearer on (set_mirror)
+	if ribbon and SeaMirror.ON:
+		for ti in range(2, shares.size()):
+			var m := MultiMeshInstance3D.new(); m.name = String(mi.name) + "_blades_m%d" % ti; m.multimesh = sets[ti].mmi.multimesh; m.material_override = mat; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			m.layers = 1 << (SeaMirror.MIRROR_LAYER - 1); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = box; m.visible = false
+			if ti > 2: m.visibility_range_begin = _set_end(ti - 1) / MIRROR_FAR + r_box
+			if ti + 1 < shares.size(): m.visibility_range_end = _set_end(ti) / MIRROR_FAR + r_box
+			add_child(m); twins.append(m)
+	tiles.append({"src": mi, "twins": twins, "mmi": mmi, "sets": sets, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false, "shade": shade})
+	stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * segs * 2; _blade_tris = segs * 2
+	var gb := mmi.custom_aabb.grow(1.2)   # wide enough that a fish arriving cannot reach a blade yet (no pop)
+	_union = gb if _boxes.is_empty() else _union.merge(gb)
+	_boxes.append(gb)
+
+## The other kinds of seagrass (29 Dec 2026, Gary: "let's do more grass types"), one system with the ribbons: each kind is another outline laid on the same curve (UV: across, height
+## share; UV2.x: how wide there), its own greens, and a table of leaves like the meadow's (tools/lagoon_dress/grow_kinds.py). Water, touch, rock, shade and mirror are the ribbons' own.
+##   paddle  Halophila ovalis: small round leaves on stalks, in pairs, a low soft carpet      noodle  Syringodium isoetifolium: thin round strands, very close
+## (a third, fern  Halophila spinulosa, was shown rough and dropped by Gary, 29 Dec)
+const KINDS := {
+	"paddle": {"par": {"col_root": Color(0.16, 0.30, 0.18), "col_mid": Color(0.22, 0.41, 0.22), "col_tip": Color(0.30, 0.51, 0.26), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.55, "canopy_k": 1.5, "body_mix": 0.35}},
+	"noodle": {"par": {"col_root": Color(0.17, 0.32, 0.25), "col_mid": Color(0.27, 0.46, 0.30), "col_tip": Color(0.41, 0.62, 0.40), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
+}
+const KINDS_FILE := "res://world_dress/seagrass_kinds.json"      # grow_kinds.py --edge
+static var kinds_on := OS.get_environment("AO_GRASS_KINDS") != "0"      # noodle and paddle grass round the meadows (Gary, 29 Dec: "Yes, put them in"); 0 = the long grass alone
+var kind_mats := {}
+static func kind_meshes(kind: String) -> Array:
+	match kind:
+		"paddle":
+			var o := []
+			for n: int in [9, 6, 3]:
+				var r: Array = [[0.0, 0.15], [0.28, 0.12], [0.44, 0.13]]
+				for i: int in range(n + 1): var t := float(i) / n; r.append([0.47 + 0.53 * t, maxf(sqrt(maxf(1.0 - pow(2.0 * pow(t, 0.92) - 1.0, 2.0), 0.0)), 0.13 if i == 0 else 0.04)])
+				o.append(ribbon_mesh(r))
+			return o
+		"noodle": return [ribbon_mesh([[0.0, 0.8], [0.12, 0.95], [0.24, 1.0], [0.36, 1.0], [0.48, 1.0], [0.60, 0.97], [0.72, 0.92], [0.84, 0.86], [0.95, 0.78], [1.0, 0.45]]), ribbon_mesh([[0.0, 0.8], [0.25, 1.0], [0.45, 1.0], [0.65, 0.95], [0.85, 0.8], [1.0, 0.25]]), ribbon_mesh([[0.0, 0.8], [0.45, 1.0], [0.75, 0.9], [1.0, 0.3]])]
+	return []
+func plant(kind: String, nm: String, rows: Array, place: Transform3D) -> void:      # rows: grow_kinds.py's leaves, in metres round `place`. After adopt()
+	if not kind_mats.has(kind):
+		var m: ShaderMaterial = material.duplicate(); kind_mats[kind] = m
+		if flow_sway: WaterSway.join(m, float(style.get("tau", SWAY_TAU)))
+		for k in KINDS[kind].par: m.set_shader_parameter(k, KINDS[kind].par[k])
+		m.set_meta("meshes", kind_meshes(kind))
+	var src := MeshInstance3D.new(); src.name = nm; src.transform = place; add_child(src); _blade_table[nm] = rows
+	_lay(src, _meadow_leaves(src), kind_mats[kind].get_meta("meshes"), kind_mats[kind], 0.7, true, 8)
+	tiles[-1].lazy = true
+## The other kinds are many leaves, more than the memory of the bent ones holds at once (LeafChain.CAP): like the outer beds' squares, a patch has a place in it only while something is in it and a while after
+func _touch_kinds() -> void:
+	for t in tiles:
+		if not t.get("lazy", false) or not t.seated: continue
+		var b: AABB = t.aabb; var here := false
+		for i in movers.count:
+			if not movers.is_body(i): continue
+			var c: Vector4 = 0.5 * (movers.a[i] + movers.b[i]); var m := Vector3(c.x, c.y, c.z); var r: float = movers.c[i].w + 1.8
+			if m.y < b.end.y + r and m.x > b.position.x - r and m.x < b.end.x + r and m.z > b.position.z - r and m.z < b.end.z + r: here = true; break
+		if here: t.touched = _t
+		if here and t.get("at", -1) < 0: _give_place(t, chain.take(t.sets[0].mmi.multimesh.buffer))
+		elif t.get("at", -1) >= 0 and _t - float(t.touched) > MeadowBeds.STAY: chain.give_back(t.at); _give_place(t, -1)
+func _give_place(t: Dictionary, at: int) -> void:
+	t.at = at
+	for m in t.sets.map(func(x): return x.mmi) + t.twins + ([t.shade] if t.get("shade") != null else []): m.set_instance_shader_parameter("chain_at", at)
 
 func _mmi(nm: String, leaves: Array, idx: PackedInt32Array, blade: Mesh, mat: Material, box: AABB) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
@@ -489,8 +543,8 @@ func _rebuild(t: Dictionary) -> void:
 		st.idx = _tier_idx(leaves, shares[ti])
 		_fill(st.mmi.multimesh, leaves, st.idx, chain != null)
 	if chain != null:
-		if t.has("at"): chain.give_back(t.at)
-		t.at = chain.take(t.sets[0].mmi.multimesh.buffer); for m in t.sets.map(func(x): return x.mmi) + t.twins + ([t.shade] if t.get("shade") != null else []): m.set_instance_shader_parameter("chain_at", t.at)
+		if t.get("at", -1) >= 0: chain.give_back(t.at)
+		t.at = -1 if t.get("lazy", false) else chain.take(t.sets[0].mmi.multimesh.buffer); for m in t.sets.map(func(x): return x.mmi) + t.twins + ([t.shade] if t.get("shade") != null else []): m.set_instance_shader_parameter("chain_at", t.at)
 	if t.get("shade") != null: _fill(t.shade.multimesh, leaves, _tier_idx(leaves, float(style.shade_share)), chain != null)
 
 static func _tier_idx(leaves: Array, share: float) -> PackedInt32Array:
@@ -655,14 +709,15 @@ func set_stir(on: bool) -> void:
 	if sheet != null: sheet.settle()
 
 func _push(what: String, v: Variant) -> void:
-	for m: ShaderMaterial in [material, shade_mat] + ([beds.material, beds.shade_mat] if beds != null else []): if m != null: m.set_shader_parameter(what, v)
+	for m: ShaderMaterial in [material, shade_mat] + kind_mats.values() + ([beds.material, beds.shade_mat] if beds != null else []): if m != null: m.set_shader_parameter(what, v)
 
 ## What swims by moves the water at the height of the leaves' tops: along with itself, and down under it (water is pressed away below a body that glides close over a bed). The nearer to the
-## tops, the more; half a metre over them it is still felt.
+## tops, the more; half a metre over them it is still felt. A push a third as wide (WIDE .30, LEAD_M .4, WASH .35, WaterSheet.spread .3) is built and waits for Gary (29 Dec, "Maybe the force field is too big").
 const OVER := 0.45                  # m
-const LEAD := 0.45                  # s: the water ahead of her head already makes way for where she will be this much later (a body pushes a wave before it)
-const LEAD_M := 0.8
-const WASH := 0.6                   # how much of its speed goes down
+static var LEAD := 0.45                  # s: the water ahead of her head already makes way for where she will be this much later (a body pushes a wave before it)
+static var LEAD_M := 0.8
+static var WIDE := 0.70              # m: the water she moves reaches this far beyond her body at most
+static var WASH := 0.6                  # how much of its speed goes down
 func _stir(delta: float, rows: PackedVector4Array) -> void: stir(sheet, movers.ids, rows, delta, func(p): return grass_top(p, 0.4), girl_fn.call() if girl_fn != null else Vector3.ZERO)
 static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta: float, top_at: Callable, else_at: Vector3) -> void:
 	var tops := {}; var mid := Vector3.INF
@@ -676,7 +731,7 @@ static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta:
 		if (tops[key] as Array).is_empty(): continue
 		var gap := maxf(minf(A.y, B.y) - r - float(tops[key][0]), 0.0) / OVER; var v := (0.5 * (A + B) - 0.5 * Vector3(p0.x + q0.x, p0.y + q0.y, p0.z + q0.z)) / maxf(delta, 1e-4)
 		if ids[i][1] is int and ids[i][1] == 0 and id is String: A += (v * LEAD).limit_length(LEAD_M)
-		sheet.push(A, B, r, clampf(r * 4.0, 0.12, 0.70), Vector3(v.x, WASH * Vector2(v.x, v.z).length() - 0.8 * v.y, v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
+		sheet.push(A, B, r, clampf(r * WIDE / 0.175, 0.12, WIDE), Vector3(v.x, WASH * Vector2(v.x, v.z).length() - 0.8 * v.y, v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
 	if mid == Vector3.INF: mid = else_at
 	sheet.step(delta, Vector2(mid.x, mid.z))
 
@@ -694,6 +749,7 @@ func _process(delta: float) -> void:
 			var rows := movers.rows()
 			if sheet != null and stir_on: _stir(delta, rows)
 			if beds != null: beds.touch(movers, _t)
+			if not kind_mats.is_empty(): _touch_kinds()
 			chain.frame(delta, sway, movers, rows)
 		if probe: _measure_jitter([], delta, movers.rows())
 		stats["process_ms"] = snappedf(lerpf(float(stats.get("process_ms", 0.0)), (Time.get_ticks_usec() - tp) / 1000.0, 0.1), 0.001)
