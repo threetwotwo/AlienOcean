@@ -45,6 +45,7 @@ vec3 ww_vertex(vec2 uv, vec3 cam, float surf, float w_, float nq_, out vec2 stil
 	vec2 gi, odd; float dl, m; sea_grid(still - round(cam.xy / SEA_SNAP) * SEA_SNAP, nq_, gi, odd, dl, m); float de = mix(max(dl * (1.0 + m), SEA_D0), max(sz.x / 256.0, SEA_D0), smoothstep(0.03, 0.4, w_));
 	vec3 F = sea_disp_at(still, de), r = ww_tap(uv); vec3 all_ = textureLod(sea_disp, vec3(still / sea_patch.x, 0.0), 0.0).xyz;
 	vec3 D = mix(F, ww_long(still) + 0.55 * (F - all_) + vec3(ww_turn(vec2(r.x, 0.0)), r.y), w_);
+	vec2 er = min(uv, 1.0 - uv); D.z += 0.10 * de * (1.0 - smoothstep(0.006, 0.030, min(er.x, er.y)));      // (its last hand's width lies a little over the sea: lower than the sea's cut edge, one looked in under that edge, a thin black line along the crest)
 	vec3 w = vec3(still + D.xy, surf + D.z); vec2 cv = w.xy - cam.xy; w.z -= dot(cv, cv) / (2.0 * SEA_CURVE_M) * sea_bends(cam.z - surf); return w;
 }
 vec3 ww_normal(out float foam, out float high) {      // of the recorded sheet, island frame; it may look down

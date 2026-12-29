@@ -43,7 +43,11 @@ int main(int n,char**v){ int NX=128,NY=96,NZ=48,F0=0,F1=99,S=256,R=96,blur=2; fl
       for(int r=0;r<R;r++)for(int s=1;s<S-1;s++)for(int k=0;k<2;k++){ const Q_&a_=o[(r+R-1)%R*S+s],&b_=o[(r+1)%R*S+s],&c_=o[r*S+s-1],&d_=o[r*S+s+1]; q[r*S+s].x[k]=.6f*o[r*S+s].x[k]+.1f*(a_.x[k]+b_.x[k]+c_.x[k]+d_.x[k]); q[r*S+s].y[k]=.6f*o[r*S+s].y[k]+.1f*(a_.y[k]+b_.y[k]+c_.y[k]+d_.y[k]); } }
     for(int r=0;r<R;r++)for(int s=1;s<S-1;s++){ float wt=1-fabsf(2*(((f+0)%T)/(float)T)-1); int k=wt>.5f?0:1; const T_&m=at[r*S+s],&n_=at[r*S+s+1]; float al=hypotf(n_.x-m.x,n_.z-m.z),dq=DS+q[r*S+s+1].x[k]-q[r*S+s].x[k]; if(fo[r*S+s]>.05f){st_n++; float st=fabsf(dq)/max(al,.02f); st_b+=(st<.4f||st>2.5f);} }
     O2.emplace_back(S/2*(R/2)*4); auto&o=O2.back(); for(int r=0;r<R/2;r++)for(int s=0;s<S/2;s++)for(int k=0;k<2;k++){ int i=2*r*S+2*s,j=i+S; auto cl=[](float v){return (short)max(-32000.f,min(32000.f,v*1000));}; o[(r*(S/2)+s)*4+2*k]=cl(.25f*(q[i].x[k]+q[i+1].x[k]+q[j].x[k]+q[j+1].x[k])); o[(r*(S/2)+s)*4+2*k+1]=cl(.25f*(q[i].y[k]+q[i+1].y[k]+q[j].y[k]+q[j+1].y[k])); }
-    for(size_t i=0;i<fo.size();i++) at[i].f=fo[i]; };
+    // a strip a few spots wide between two whites (where the lip has closed on the water, or the outline leapt over a hollow) is no dark water but a seam: it closes. (It was drawn as a thin black line across the white)
+    V c1=fo,c2; auto pick=[&](V&v,int n_,bool mx){ for(int it=0;it<n_;it++){ c2=v;
+      #pragma omp parallel for
+      for(int r=0;r<R;r++)for(int s=1;s<S-1;s++){ float a_=c2[r*S+s-1],b_=c2[r*S+s+1],d_=c2[(r+1)%R*S+s],e_=c2[(r+R-1)%R*S+s],m=c2[r*S+s]; v[r*S+s]=mx?max(m,max(max(a_,b_),max(d_,e_))):min(m,min(min(a_,b_),min(d_,e_))); } } }; pick(c1,5,true); pick(c1,5,false);
+    for(size_t i=0;i<fo.size();i++) at[i].f=max(fo[i],c1[i]); };
   for(int f=0;f<nf;f++){ rd(F0+f); for(size_t i=0;i<N;i++){g[i]=ph[i]/63.f-2;a[i]=ar[i]/255.f;} V raw=g; auto bl=[&](V&q,int it){for(int r=0;r<it;r++)for(int ax=0;ax<3;ax++){
       #pragma omp parallel for
       for(int j=0;j<NY;j++)for(int k=0;k<NZ;k++)for(int i=0;i<NX;i++){size_t e=((size_t)j*NZ+k)*NX+i,x,y; if(ax==0){x=e-i+(i+NX-1)%NX;y=e-i+(i+1)%NX;}else if(ax==1){x=((size_t)((j+NY-1)%NY)*NZ+k)*NX+i;y=((size_t)((j+1)%NY)*NZ+k)*NX+i;}else{x=k?e-NX:e;y=k<NZ-1?e+NX:e;} t[e]=.5f*q[e]+.25f*(q[x]+q[y]);} q.swap(t);} };

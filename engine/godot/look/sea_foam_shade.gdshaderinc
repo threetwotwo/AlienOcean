@@ -270,9 +270,10 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 	// 0.7.0: what a recorded event has just beaten white is a heap, not lace: white from edge to edge, its rim torn by lumps a hand to a foot wide. (Gary found the foam of the first rough film the best: it was this.) Where it is white the record alone says; the pattern only tears its rim (it made whole patches come and go each time it took its turn: they flickered). The pattern lies on the water that
 	// carries it, not on the sheet: two of them take turns (ww_shift). The lace is the still sea's round it
 	float aged = clamp(foam - fresh, 0.0, 1.0); o.thick = 0.5; float sea_own = mix(nowf, lies_, edge), blown = clamp((U - 6.0) / 12.0, 0.0, 1.0); foam = 0.0;
-	if (sea_own > 0.001) {
-		float cm = clamp(1.10 * pow(sea_own, 1.15) * (1.0 - 0.30 * sea_own), 0.0, 1.2) * mix(1.0, 0.50 + 0.85 * mix(sf_vn(xw / vec2(6.5, 1.3), 81u), sf_vn(xw / vec2(2.2, 0.5) + 4.0, 82u), 0.4), blown);
-		vec2 lc = foam_lace(xw, cm, max(fp, 0.4 * fpa / mu), mix(0.6, 1.0, blown), mix(1.3, 2.6, blown), blown, vec2(1.0, 0.0)); foam = lc.x; o.thick = lc.y;
+	if (max(sea_own, fresh * (1.0 - ww_w)) > 0.001) {
+		float fr_ = fresh * (1.0 - ww_w), cm = clamp(1.10 * pow(sea_own, 1.15) * (1.0 - 0.30 * sea_own) + mix(0.3, 0.5, blown) * fr_, 0.0, 1.2) * mix(1.0, 0.50 + 0.85 * mix(sf_vn(xw / vec2(6.5, 1.3), 81u), sf_vn(xw / vec2(2.2, 0.5) + 4.0, 82u), 0.4), blown);
+		cm *= mix(1.0, smoothstep(0.12, 0.60, cm), clamp(2.5 * fr_cs * (1.0 - ww_w), 0.0, 1.0));      // (word for word as the sea does below: at the rim the two have to be one)
+		vec2 lc = foam_lace(xw, cm, max(fp, 0.4 * fpa / mu), mix(0.6, 1.0, blown), mix(1.3, 2.6, blown), blown, vec2(1.0 - smoothstep(0.45, 0.95, lies) * smoothstep(0.66, 1.12, cm), clamp(2.0 * fr_cs * (1.0 - ww_w), 0.0, 1.0))); foam = lc.x; o.thick = lc.y;
 	}
 	float air_ = ww_tap(ww_p).z * ww_w;
 	if (air_ > 0.01) {
