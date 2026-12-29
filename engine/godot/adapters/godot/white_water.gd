@@ -88,7 +88,7 @@ func keep(n: int, eye: Vector2, wind: float, names: Array, dt: float, reach := 1
 	if best == Vector2.INF: return
 	var e := play(nm, best, wind + _rng.randf_range(-0.42, 0.42), k); if first and not e.is_empty(): e.f = _rng.randf() * 0.8 * r.n
 func step(dt: float) -> void:
-	for e in events: e.f += dt * e.rec.fps / sqrt(e.k); e.at += Vector2(cos(e.head), sin(e.head)) * e.rec.c * sqrt(e.k) * dt
+	for e in events: e.f += dt * e.rec.fps / sqrt(e.k); e.at += Vector2(cos(e.head), sin(e.head)) * float(e.get("v", e.rec.c)) * sqrt(e.k) * dt
 	for e in events.filter(func(q): return q.f >= q.rec.n - 1.0): e.sheet.queue_free(); e.spray.queue_free(); events.erase(e)
 	show_()
 func show_() -> void:
