@@ -6,7 +6,8 @@ class_name PlanktonSkin
 extends MeshInstance3D
 const AtlasLight := preload("res://adapters/godot/atlas_light.gd")
 var sea: Plankton; var m := ShaderMaterial.new(); var mo := ShaderMaterial.new(); var over: MeshInstance3D      # over: the body as a dark shape in the glow, for an eye over the sea (look/plankton_over.gdshader)
-var bend := Callable(); var _was := Transform3D(); var _ph := 0.0; var _new := true; var who := ""
+var bend := Callable(); var _was := Transform3D(); var _ph := 0.0; var _new := true; var who := ""; var share := 1.0
+const SHARE := 7.3e-4      # m2 of skin a point stands for (edges counted EDGES-fold) at which it gives its plain light
 const EDGES := 14.0      # how much thicker the points lie on an edge
 static var _kept := {}      # mesh -> its points: a school shares them
 
@@ -15,7 +16,7 @@ static func put(on: MeshInstance3D, plankton: Plankton, points: int, law := {}, 
 	s.over = MeshInstance3D.new(); s.over.mesh = on.mesh; s.over.material_override = s.mo; s.over.cast_shadow = SHADOW_CASTING_SETTING_OFF; s.over.gi_mode = GI_MODE_DISABLED; s.over.layers = Plankton.LAYER; s.over.extra_cull_margin = 3.0; s.over.visible = false
 	s.mo.set_shader_parameter("bends", phase.is_valid())
 	for k in law: s.m.set_shader_parameter(k, law[k]); s.mo.set_shader_parameter(k, law[k])
-	on.add_child(s); on.add_child(s.over); return s
+	on.add_child(s); on.add_child(s.over); var k3 := on.scale.x; s.share = clampf(float(s.mesh.get_meta("share")) * k3 * k3 / SHARE, 0.2, 2.5); return s      # a small body's points lie close together: each gives less, or its fins are sticks of light
 
 ## the same on a body moved by a skeleton: how fast its skin goes is asked of the parts it swims with (Plankton.parts_fn[id]: arms, legs, trunk), each point of the one it lies on
 static func put_boned(on: MeshInstance3D, plankton: Plankton, id: String, points: int) -> PlanktonSkin:
@@ -27,17 +28,18 @@ func _init() -> void:
 static func points_of(from: Mesh, points: int) -> Mesh:
 	if _kept.has(from): return _kept[from]
 	var parts := []; for i in from.get_surface_count(): var a := from.surface_get_arrays(i); a[Mesh.ARRAY_TEX_UV2] = edges(a); parts.append(a)
-	var am := ArrayMesh.new(); var of: Array = AtlasLight.sample(parts, points, 1, EDGES).arrays; am.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, of, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if of[Mesh.ARRAY_BONES] != null and of[Mesh.ARRAY_BONES].size() == 8 * of[Mesh.ARRAY_VERTEX].size() else 0); _kept[from] = am; return am
+	var am := ArrayMesh.new(); var got := AtlasLight.sample(parts, points, 1, EDGES); var of: Array = got.arrays; am.set_meta("share", got.area / maxf(of[Mesh.ARRAY_VERTEX].size(), 1)); am.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, of, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if of[Mesh.ARRAY_BONES] != null and of[Mesh.ARRAY_BONES].size() == 8 * of[Mesh.ARRAY_VERTEX].size() else 0); _kept[from] = am; return am
 
-## how sharply the skin turns at each corner of the mesh: 0 flat .. 1 a fin's edge or tip
+## how sharply the skin turns at each corner of the mesh: 0 flat .. 1 a fin's edge or tip. An edge's own direction is the mean of the faces that meet there (a fin's front edge looks forward and stays dark,
+## its back edge looks back and shines; so does a ray's lip against the corner of its mouth): it takes the place of the corner's normal
 static func edges(a: Array) -> PackedVector2Array:
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var sum := {}; var n := {}; var o := PackedVector2Array(); o.resize(v.size())
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var sum := {}; var n := {}; var o := PackedVector2Array(); o.resize(v.size()); var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	for i in range(0, ix.size(), 3):
 		var c := (v[ix[i + 1]] - v[ix[i]]).cross(v[ix[i + 2]] - v[ix[i]]); if c.length() < 1e-12: continue
-		c = c.normalized()
+		c = -c.normalized()      # (a face Godot shows runs clockwise)
 		for j in 3: var k := Vector3i((v[ix[i + j]] * 2000.0).round()); sum[k] = sum.get(k, Vector3.ZERO) + c; n[k] = n.get(k, 0) + 1
-	for i in v.size(): var k := Vector3i((v[i] * 2000.0).round()); if n.has(k): o[i].x = smoothstep(0.03, 0.4, 1.0 - (sum[k] as Vector3).length() / float(n[k]))
-	return o
+	for i in v.size(): var k := Vector3i((v[i] * 2000.0).round()); if n.has(k): o[i].x = smoothstep(0.03, 0.4, 1.0 - (sum[k] as Vector3).length() / float(n[k])); if (sum[k] as Vector3).length() > 0.05: nn[i] = nn[i].lerp((sum[k] as Vector3).normalized(), smoothstep(0.1, 0.5, o[i].x)).normalized()
+	a[Mesh.ARRAY_NORMAL] = nn; return o
 
 func _process(dt: float) -> void:
 	visible = sea != null and is_instance_valid(sea) and sea.awake > 0.0 and sea.fx != null and sea.fx.active
@@ -47,6 +49,6 @@ func _process(dt: float) -> void:
 	if over.visible: mo.set_shader_parameter("phase", ph); mo.set_shader_parameter("sea_y", sea.water_y)
 	if visible and dt > 0.0:
 		m.set_shader_parameter("was", Projection(_was)); m.set_shader_parameter("phase", ph); m.set_shader_parameter("phase_was", ph + wrapf(_ph - ph, -TAU, TAU)); m.set_shader_parameter("step_s", dt)
-		m.set_shader_parameter("water", sea.water_tex); m.set_shader_parameter("sea_y", sea.water_y); m.set_shader_parameter("box_mid", sea.middle); m.set_shader_parameter("box", Vector3(Plankton.WATER) * Plankton.CELL); m.set_shader_parameter("level", sea.see_ * sea.skin_gain)
+		m.set_shader_parameter("water", sea.water_tex); m.set_shader_parameter("sea_y", sea.water_y); m.set_shader_parameter("box_mid", sea.middle); m.set_shader_parameter("box", Vector3(Plankton.WATER) * Plankton.CELL); m.set_shader_parameter("level", sea.see_ * sea.skin_gain * share)
 		if who != "": var q: PackedVector4Array = sea.rows_of[who]; visible = not q.is_empty(); m.set_shader_parameter("parts", mini(q.size() / 4, 24)); q.resize(96); m.set_shader_parameter("part", q)
 	_was = x; _ph = ph

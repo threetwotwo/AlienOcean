@@ -102,7 +102,7 @@ static func sample(parts: Array, most: int, seed_: int, edges := 0.0) -> Diction
 	if C.size() == P.size() and not C.is_empty(): o[Mesh.ARRAY_COLOR] = C
 	if W.size() == P.size() and not W.is_empty(): o[Mesh.ARRAY_TEX_UV2] = W
 	if not B.is_empty(): o[Mesh.ARRAY_BONES] = B; o[Mesh.ARRAY_WEIGHTS] = BW
-	return {"arrays": o, "ends": ends}
+	return {"area": all, "arrays": o, "ends": ends}
 
 static func _fan() -> ArrayMesh:      # apex at 0, one long along z, UV.y = way from the eye
 	var P := PackedVector3Array(); var U := PackedVector2Array(); var I := PackedInt32Array(); const N := 12

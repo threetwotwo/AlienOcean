@@ -36,7 +36,7 @@ func _physics_process(dt: float) -> bool:
 	if not set_:
 		set_ = true; g.lagoon.find_child("StandInFloor", true, false).position.y = -DEEP; g.world_root.floor_y = -DEEP
 		if scene == "ship":
-			v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), AT + Vector3(0, 0.2, 0)); g.add_child(v); g.register_plug(v)
+			v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), AT + Vector3(0, -minf(3.5, DEEP * 0.4), 0)); g.add_child(v); g.register_plug(v)
 			var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = 0; ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated")
 		if CAST.has(scene): _herd()
 		if scene == "atlas" and g.get_tree().get_nodes_in_group("companions").is_empty(): var p = load("res://adapters/godot/atlas_plug.gd").new(); g.add_child(p); g.register_plug(p)
@@ -44,7 +44,8 @@ func _physics_process(dt: float) -> bool:
 		if _env("UNDER_EV", "") != "": g.world_root.sky_mood = g.world_root.sky_mood.duplicate(true); g.world_root.sky_mood.under.ev = float(_env("UNDER_EV", ""))      # a trial: how bright the night is seen from below, stops
 
 		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current()
-		eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye); print("PF ready ", Time.get_ticks_msec() / 1000, " s")
+		eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye); for q in root.find_children("*", "PlanktonSkin", true, false): print("PF skin on ", q.get_parent().name, ", ", q.who, ", share ", snappedf(q.share, 0.01), ", points ", q.mesh.surface_get_array_len(0))
+		print("PF ready ", Time.get_ticks_msec() / 1000, " s")
 	t += dt; ticks += 1; if ticks % 30 == 0: print("PF tick ", ticks, " clock ", Time.get_ticks_msec() / 1000.0)
 	return false
 var ticks := 0

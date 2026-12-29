@@ -43,13 +43,21 @@ func _ready() -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = QuadMesh.new(); mm.instance_count = SPARKS; mm.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4); _pts = MultiMeshInstance3D.new(); _pts.multimesh = mm; _pts.material_override = _mp
 	for g: GeometryInstance3D in [_quad, _pts]: g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.layers = LAYER; g.visible = false; add_child(g)
 
+var _home: Node = null
+## her own skin shines where the water shears at it: once, as soon as she has been built (her model comes later than this)
+func _dress() -> void:
+	if not _home.ready_done: return
+	var g := _home; _home = null
+	for q in [["girl_suit_LOD0", 9000], ["girl_skin_LOD0", 3000], ["girl_hands_LOD0", 3500]]:
+		for mi in g.find_children(q[0], "MeshInstance3D", true, false): PlanktonSkin.put_boned(mi, self, "girl", q[1])
+
 func _give() -> void: if not bad: _spark_tex.texture_rd_rid = _tex.sparks; water_tex.texture_rd_rid = _tex.w2
 
 ## the game's own sea: its eye, its light, everyone in it
 func live_in(g: Node) -> void:
 	actors = g.actors; schools = g.school_nodes; parts_fn["girl"] = func() -> Array: var a = g.girl.body.motor.act; return [] if a.kind == "aboard" and a.phase == "seated" else g.girl.parts()      # (in the ship she stirs no sea)
 	lux = func() -> float: return float(g.world_root.state.get("total", 1e6)); live_eye = func() -> float: return g.world_root.exposure
-	for q in [["girl_suit_LOD0", 9000], ["girl_skin_LOD0", 3000], ["girl_hands_LOD0", 3500]]: for mi in (g.girl as Node).find_children(q[0], "MeshInstance3D", true, false): PlanktonSkin.put_boned(mi, self, "girl", q[1])      # her own skin shines where the water shears at it
+	_home = g
 	water_y = g.world_root.water.level; join(g.world_root.compositor())
 
 ## the pass that looks along the view rays goes to the camera's own list (WorldRoot's compositor)
@@ -150,6 +158,7 @@ func gather(at: Vector3) -> PackedVector4Array:
 	return o
 
 func _process(delta: float) -> void:
+	if _home != null: _dress()
 	if bad: return
 	eye = get_viewport().get_camera_3d(); var dark := (not lux.is_valid() or float(lux.call()) < DARK) and strength > 0.0; awake -= delta
 	if eye == null or not dark: awake = 0.0; _show(false); return

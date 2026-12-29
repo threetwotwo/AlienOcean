@@ -4,7 +4,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mul, depth_draw_never, shadows_disabled, fog_disabled, cull_back;
 #include "res://fish/giant_lift.gdshaderinc"
-uniform float phase = 0.0; uniform bool bends = false; uniform float sea_y = 0.0; uniform float dark = 0.72;
+uniform float phase = 0.0; uniform bool bends = false; uniform float sea_y = 0.0; uniform float dark = 0.85;
 varying float v_deep;
 void vertex() {
 	vec3 a = VERTEX; if (bends) a.y += lift_at(VERTEX, COLOR, phase);
