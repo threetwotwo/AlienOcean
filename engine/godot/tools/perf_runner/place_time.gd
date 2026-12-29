@@ -250,11 +250,14 @@ func _scan(secs: float) -> void:
 	var had: Callable = g.input_source; hold = false; await _glass_down(); g.clock.paused = false; var b = g.girl.body; b.motor.mode = b.motor.Mode.SWIM; var k = comp.atlas.meets; k.known = {}
 	b.motor.swimmer.set_pose(at_, 0.0, 0.0); b.global_position = at_; _aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw; g.cam.core = g.cam.core.get_script().new(); g.cam.shot = "explore"
 	g.input_source = func(_t: float): return preload("res://core/m01_input/input_packet.gd").new()
-	free_aim = true; await _wait(6.0 if secs >= 1.0 else 1.0, 20); var before := await _clock(secs); var seen := {}; var t := 0.0
+	free_aim = true; await _wait(6.0 if secs >= 1.0 else 1.0, 20); var before := await _clock(secs); var seen := {}; var ever := false; var t := 0.0
 	while k.find == null and t < 90.0:      # the snappers come to her by themselves; he begins once one is calm and near
-		if seen.is_empty(): for n in get_nodes_in_group("observe_subjects"): var s: Dictionary = n.observe_subject(g.girl.eye_point(), -g.cam.global_basis.z); if s.get("species", "") == "snapper": seen = s; comp.met(s); break
-		await process_frame; t += root.get_process_delta_time()
-	if k.find == null: print("PLACE scan     he did not begin in 90 s (%s)" % ("a snapper seen" if not seen.is_empty() else "no snapper seen")); g.input_source = had; free_aim = false; return
+		if seen.is_empty(): for n in get_nodes_in_group("observe_subjects"): var s: Dictionary = n.observe_subject(g.girl.eye_point(), -g.cam.global_basis.z); if s.get("species", "") == "snapper": seen = s; ever = true; comp.met(s); break
+		await process_frame; t += root.get_process_delta_time(); if int(t / 15.0) != int((t - root.get_process_delta_time()) / 15.0): seen = {}      # (every 15 s she films one anew: the first may have left)
+	if k.find == null:      # (29 Dec, on the Mac, twice, and never in the cloud: so it says what he waits for)
+		var was_: float = k._wait; k._wait = 0.0; var f: Dictionary = comp._new_one(); k._wait = was_; var mind = comp.atlas.mind
+		print("PLACE scan     he did not begin in 90 s (%s); he waits for %s, his seat %s for %.1f s, the animal %s, %.1f m from him, calm %.2f, she swims %.2f m/s" % ["a snapper seen" if ever else "no snapper seen", k.waits, mind.perch, mind.pass_t, f.get("id", "out of sight"), f.pos.distance_to(comp.atlas.flight.pos) if f.has("pos") else -1.0, f.get("calm", 0.0), b.velocity.length()])
+	if k.find == null: g.input_source = had; free_aim = false; return
 	var gaps := []; var beats := []; var notes := SlowNotes.new(null); var ends: int = k.events.size(); var shot := false; t = 0.0
 	while t < 45.0 and not k.events.slice(ends).any(func(e): return e[0] == "shown" or String(e[0]).begins_with("broken")):
 		await process_frame; var d := _gap(); t += d / 1000.0; notes.frame(gaps.size(), d); gaps.append(d); beats.append(k.find.beat if k.find != null else -1)

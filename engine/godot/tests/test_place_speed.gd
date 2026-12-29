@@ -11,8 +11,9 @@
 ##   PS14 the triangles of every mesh of HEAVY and more lie in the graphics chip's order (CornerOrder): no corner is worked out much oftener than it must
 ##   PS15 a ship that is 11 m off and more is drawn in few pieces (vessel_rig.gd _join; tests/test_ship_thrift.gd T5 says that nothing is missing)
 ##   PS16 of what sways the kept sun shade draws each thing once, in the shape it has at its way off (29 Dec: 647,000 triangles a picture at the ledge, all of it twice or as fine as from 2 m)
+##   PS17 no lamp of some reach is on that is too faint to be seen (29 Dec: the ship's two headlights by day)
 ##   PS11 the kept sun shade (KeptShade) knows everything that throws and stands still; PS12 whatever the sun lights asks it (SUN_ATT), or it would stand without shade while Godot's own map is off
-##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail; AO_CORNER_ORDER=0: PS14 must fail; AO_SHIP_JOIN=0: PS15 must fail
+##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail; AO_CORNER_ORDER=0: PS14 must fail; AO_LAMP_COUNTS=0: PS17 must fail; AO_SHIP_JOIN=0: PS15 must fail
 extends SceneTree
 
 const PLAIN := ["gM", "fC", "sandA", "sandB", "sandC"]      # the sand's marks and its ripples' turn (24 Dec), and the bake, which holds numbers
@@ -115,6 +116,13 @@ func _run() -> void:
 			there[key] = true
 		if thrown > most: most = thrown; where = at
 	_say("PS16", twice.is_empty() and ks._spans.size() > 0 and most < SWAYING, "the picture of what sways, drawn each time anew, has at most %d thousand triangles (at %s; limit %d); things that stand in it twice: %d" % [most / 1000, where.snapped(Vector3.ONE * 0.1), SWAYING / 1000, twice.size()])
+	# lamps that nobody sees: each is asked at every pixel within its reach, however faint it is (29 Dec: the ship's two by day, over 2 ms on the Mac by all signs)
+	var faint := []; var lamps := 0
+	for q in root.find_children("*", "Light3D", true, false):
+		if not (q is SpotLight3D or q is OmniLight3D) or not q.is_visible_in_tree(): continue
+		var far: float = q.spot_range if q is SpotLight3D else q.omni_range; if far < 4.0: continue
+		lamps += 1; if q.light_intensity_lumens * q.light_energy * WorldRoot.live_exposure < 0.5: faint.append("%s %.2f lm over %.0f m" % [q.get_path(), q.light_intensity_lumens * q.light_energy * WorldRoot.live_exposure, far])
+	_say("PS17", faint.is_empty(), "lamps that reach 4 m or farther: %d; too faint to be seen, and on all the same: %s" % [lamps, faint])
 	var deaf := {}
 	for q: GeometryInstance3D in all:
 		if q.is_visible_in_tree(): for x in _mats(q): var why := _deaf(x); if why != "": deaf[why] = deaf.get(why, []) + [String(q.name)] if deaf.get(why, []).size() < 3 else deaf[why]
