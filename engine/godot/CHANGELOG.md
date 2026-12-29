@@ -17,6 +17,36 @@
 - Setting off from rest her hands stopped dead for two ticks (thrown back 11 mm in a tick) before the stroke: the pull began where the arm is and did not know how it moves. `body_rig.gd` PO_GOES (`AO_GIRL_TAKE=0` = before).
 - Test: `tests/test_girl_life.gd` L1 to L11.
 
+## 0.6.0-dev (29 Dec 2026, speed thread): large corals close to her in their coarser shape
+- What you will see: close up, the largest corals are a little smoother; from where she swims the picture is the same (Gary: "Yes, use them"). The pink table corals keep their fine shape: their knobs are triangles alone, and Gary asked for a normal map there first.
+- `ReefCell.big_near` is .5 now (`BIG_NEAR`; AO_CORAL_BIG=1 = as before): a coral wider than 260 of 540 lines takes its next level at half the distance. Performance, whose corals all change sooner, has the same shapes at the same distance (`Graphics.canvas`). Pink ledge: corals within 15 m 3.87 to 2.84 million triangles, nearly 3 of 45 ms (estimate, not timed).
+- Test: tests/test_reef_big_near.gd BN1 to BN4 (no gap between two levels in 18,547 joints; planted fault caught), in the nightly run.
+
+## 0.6.0-dev (29 Dec 2026, boxfish and fish maker threads): a pupil's upper edge may rise toward the snout and hang in
+- `fish/creature_school.gdshader` `eye_flat` carries four numbers (was two), `creature_school_mesh.gd` reads them; packs with the older two look as before.
+
+## 0.6.0-dev (29 Dec 2026, speed thread): small fish close by throw a round shadow (in the kept sun shadows, which are still switched off)
+- What you will see: nothing yet. With `AO_KEPT_SHADE=1` a small fish near the eye throws a shadow with a smooth edge; before it had steps like a staircase, and in the game as it is today it is stripy or missing (found by the fish movement thread). Waits for Gary's yes.
+- `adapters/godot/kept_shade.gd` draws the picture of what moves close to the eye once more at a quarter of its width (3.5 m, 1.7 mm a texel), only while a fish is close; `look/kept_shade.gdshaderinc` reads the finer of the two, one look as before, and keeps every other look for what throws near. 8 MB. AO_KEPT_CLOSE=0 = without.
+- `adapters/godot/school_node.gd`: a fish under 30 cm goes into that picture as far off as thirty times its length (`KeptShade.holds`). Until now what was shorter than 160 pixels went into the soft picture of what moves, 3 cm a texel, where a clownfish is a texel or two: no shadow at .9 m. Only while the kept shadows serve.
+- Test: test_kept_shade.gd KS11 (balls of 8 and 3 cm, 12 cm over the sand): the edge .3 mm off the true ellipse (1.3 and 1.0 without), the size within a seventh; planted fault `coarse`. KS12: three clownfish are in it at .9 m and not at 3 m. `--small` runs both alone in a minute.
+
+## 0.6.0-dev (29 Dec 2026, fish maker thread): new foxface and squirrelfish; no dark blot on a thin snout
+- What you will see: both fish read as their kind from the front (Gary: "Yes, both"). Packs siganus_vulpinus_nemo r2_dec29, sargocentron_spiniferum_nemo r4_dec29.
+- Every fish: `fish/creature_school.gdshader` `shade_in` replaces `mouth_roof`. A face that looks away from the sun, drawn in along its normal for the shadow pass, rose toward the sun through the snout and shaded its top; it goes down the light now. Same cost. Test: test_school.gd S52 (124 faces would rise on the old way, 0 now).
+
+## 0.6.0-dev (29 Dec 2026, speed thread): the garden loads in half the time and half the memory where the picture has no motion (cloud)
+- Since 28 Dec evening the pictures drawn while a place loads (`FirstPicture.rest`) asked for every program's kind with motion too. The game needs them: it is drawn small and enlarged by FSR 2, and without them they were built in mid-swim. A plain picture (the cloud's test and film tools at full size) never does, and there each program takes about 40 MB. `FirstPicture.moves()` now asks how the eye will draw: on a fine screen, with AO_SCALE or with TAA on they are built as before, otherwise not.
+- Calm garden in the cloud, plain picture, up to the second picture: 803 to 635 programs, 406 to 230 seconds, 32 to 17.5 GB. On the Mac nothing changes (803 programs, FSR 2). Found by the ships thread.
+- A tool that turns TAA on only after loading sets `FirstPicture.want = 1` first (as `tests/test_haze_programs.gd` does), or AO_FIRST_MOTION=1.
+- Counted on the way: 85 shaders, 3 of them twice with the same text; 96 pairs of a program and a kind of corner data. The short programs for far corals and for the haze add 2 of the 580 there are when the place stands.
+
+## 0.6.0-dev (29 Dec 2026, film light thread): no white balls in the First Cave
+- What you will see: the soft white balls that stood in the First Cave for one picture at a time (blue hour, ships thread) are gone.
+- Root 1, the paint: a coral's vertex paint is nought in some channel at two points beside each other, and between them the card hands over a value a hair below nought. The living skin (`coral_life_paint`) takes a power of it: no number. `seabed_surface.gdshader` reads the paint from nought up now. No other material takes a power of its raw paint.
+- Root 2, the glare: `bloom.glsl` and `agx_post.glsl` did throw broken pixels away, but asked with isnan(), which a driver may answer with "never"; the clamp after it made the brightest light there is of the pixel. They read the number's bits now (also `sky_map.glsl`), and a broken pixel takes the colour round it. So no material can throw such a ball again.
+- Test: `test_look_film.gd` F7, one broken pixel moves nothing in the picture (35 of 255 with the old glare). No cost.
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): a way to draw the large corals near her coarser (off), and the haze test counts right again
 - `ReefCell.big_near` (AO_CORAL_BIG, 1 = off, as in the game today): a coral that stands wider than 260 of 540 lines in the picture takes its coarser shape at this share of its distance, one narrower than 150 keeps today's. Close by the levels go from 48,000 triangles straight to 12,000 or 4,000, two or three pixels a triangle. At .5 the pink ledge has 1.55 instead of 2.13 million coral triangles in the real drawing, the way in .585 instead of .60. Visible up close on the pink table coral, so it waits for Gary's look (plans/perf/coral_detail_dec29).
 - `tests/test_haze_programs.gd` HP4 failed since the light rays soften when seen end-on: it asked that the ship's ball changes 500 values by more than 8 of 255, and with less contrast only 288 did. The two programs draw the same picture as before. Time stands still in this test, so it counts from a change of 2 on now: 811 and 1,846 values with the ball, 0 without. `--fault ball` still fails.

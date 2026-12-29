@@ -61,9 +61,19 @@ def test_it_goes_as_one_piece_with_the_skin_under_it(horned):
 def test_it_has_its_own_place_in_the_coats_map(horned):
     """each horn a strip of its own under its side's island, nothing laid on anything else; without horns no texel of the map moves (HORN_H is only given away where one stands)."""
     B = horned[0][0]; box = {sg: (uv.U_LEFT, uv.V_TOP[sg] - uv.ISLAND_H, uv.U_LEFT + uv.ISLAND_W, uv.V_TOP[sg] - uv.ISLAND_H + uv.HORN_H - uv.HORN_GAP) for sg in (1, -1)}; S = horn.strips(B, box)
-    assert set(S) == {k for k, t in enumerate(B.mesh.ftag) if t == 'horn'}
+    foot = horn.slopes(B); assert foot and not set(S) & foot and set(S) | foot == {k for k, t in enumerate(B.mesh.ftag) if t == 'horn'}
     area = lambda q: 0.5 * (q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]).sum(); a = np.array([area(q) for q in S.values()]); assert (np.abs(a) > 1e-9).all()
     assert all(any((q >= [x0 - 1e-9, y0 - 1e-9]).all() and (q <= [x1 + 1e-9, y1 + 1e-9]).all() for x0, y0, x1, y1 in box.values()) for q in S.values()) and np.abs(a).sum() < sum((x1 - x0) * (y1 - y0) for x0, y0, x1, y1 in box.values())
+
+
+def test_its_foot_is_painted_as_finely_as_the_skin_beside_it(horned):
+    """a horn's broad foot lies in the body's own part of the map: two feet as wide as a cowfish's brow, laid in the horns' strips, had a fifth of the texels of the face round them, and the spots there came
+    out in rags. Planted: the same faces in a strip."""
+    B = horned[0][0]; V, f = B.V, B.mesh.faces; foot = horn.slopes(B); U = uv.unwrap(B)['face_uv']; assert all(v['flips_after'] == 0 for v in uv.unwrap(B)['uv_relax'].values())
+    def least(k, q):      # texels along the way it has fewest of them
+        p = V[f[k][:3]]; e = p[1:] - p[0]; x = e[0] / np.linalg.norm(e[0]); y = np.cross(np.cross(*e) / np.linalg.norm(np.cross(*e)), x); return np.linalg.svd(np.linalg.solve(np.c_[e @ x, e @ y], q[1:3] - q[0]), compute_uv=False)[1]
+    body = np.median([least(k, U[k]) for k, t in enumerate(B.mesh.ftag) if t == 'body']); ours = np.median([least(k, U[k]) for k in foot]); print(body, ours); assert ours > .6 * body
+    strip = [[h['foot']] + h['rows'] for h in B.horns if h['laid']]; round_ = max(np.linalg.norm(V[r[0]] - np.roll(V[r[0]], 1, 0), axis=1).sum() for r in strip); assert (uv.HORN_H - uv.HORN_GAP) / round_ < ours
 
 
 def test_the_form_carries_it_and_only_near_it():

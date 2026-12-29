@@ -280,6 +280,11 @@ def adapt(path, style=None):
         if get(PO, k_, None, need=False) is not None: out['eye'][k_] = float(PO[k_]); P("the eye's turret", 'record.eye.reach, record.eye.under')
     # the soft skin that lies in over the ball (cage/near.py orbit_skin): record.eye.soft = how much of it, 1 = as on the living fish it was read off, 0 = none
     if get(PO, 'soft', None, need=False) is not None: out['eye']['soft'] = float(PO['soft']); P('soft skin round the eye', 'record.eye.soft')
+    # a brow over it (cage/near.py BROW): record.eye.brow {over, high, turn} = how far its edge lies down over the ball, how thick it stands on it (both eye radii), how its edge rises toward the snout (degrees); none where the record has none
+    if get(PO, 'brow', None, need=False) is not None:
+        bad = set(k_ for k_ in PO['brow'] if not k_.startswith('_')) - {'over', 'high', 'turn'}
+        if bad: raise ValueError(f'record.eye.brow: unknown words {sorted(bad)}, known are over, high, turn')
+        out['eye']['brow'] = {k_: float(v_) for k_, v_ in PO['brow'].items() if not k_.startswith('_')}; P('the brow over the eye', 'record.eye.brow')
     # the soft ring of skin on the orbit's margin (form.orbit_roll): record.skeleton.eye.rim = how high it stands (x eye radius), rim_low = the share of that under the eye
     for k_ in ('rim', 'rim_low'):
         if get(E, k_, None, need=False) is not None: out['eye'][k_] = float(E[k_]); P('ring of skin round the eye', 'record.skeleton.eye.rim, rim_low')
