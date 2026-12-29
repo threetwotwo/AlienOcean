@@ -5,10 +5,10 @@
 ##   G7 at rest on the sand she looks aside (57 deg to her left, 120 to her right) and swims off: she has to be set turning (at most 330 deg/s2), her hips stay within 25 cm of where they were across her new way
 ##      while she turns, and no picture shows a jerk (drawn hips at most 5 mm out of line in a tick, boots 25)
 ##   G8 it is her hands that turn her (Gary 27 Dec: "arms elbows hands and fingers need to move too. That's where some of the thrust is from"), there and hanging in open water (90 deg to her left, 60 to her right):
-##      her outer hand sweeps at least 35 cm out and back past her, the inner one at least 10 cm in before her, both elbows bend at least 50 deg, both palms face their way within 60 deg on average in open water, the
+##      her outer hand sweeps at least 35 cm out and back past her, the inner one at least 10 cm in before her, both elbows bend at least 50 deg, both palms face their way within 60 deg on average while they sweep (out and back, in; on the way to the catch a hand goes edge on: until 29 Dec 2026 that way was counted too, it was short), in open water, the
 ##      fingers close for it, no more than a fifth of the turn is gained while her hands are still, and no hand jerks (30 mm out of line in a tick)
 ##   G9 her hands work (Gary 27 Dec: "Her hands and fingers also need to do something when sculling. Right now they are limp"): hanging in open water her palms lie down on the water and tilt to their way like a blade (at
-##      least 0.45 of a palm's width between out and in), no wrist hangs, her fingers are long and open and close; as she turns each wrist swings at least 30 deg, set back for the catch, firm while it presses (trailing at most 4 deg), bent through at the end
+##      least 0.45 of a palm's width between out and in), no wrist hangs, her fingers are long and open and close, by 0.30 and more; as she turns each wrist swings at least 30 deg, set back for the catch, firm while it presses (trailing at most 4 deg), bent through at the end
 ## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_weight.gd      planted faults: AO_GIRL_WEIGHT=0 (she is carried, main of 26 Dec): G1 and G3 must fail; AO_GIRL_HEFT=0 (she turns
 ##      like a compass needle, main of 27 Dec): G7 must fail; AO_GIRL_SCULL=0 (she turns, her arms only trail): G8 must fail; AO_GIRL_HANDS_WORK=0 (her hands trail behind their wrists): G9 must fail
 extends "res://tools/girl_swim_speed.gd"
@@ -37,7 +37,8 @@ func _done() -> void:
 	rig.queue_free(); cam.queue_free()
 	var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(80, 1, 80); cs.shape = bx; b.add_child(cs); b.position = Vector3(0, -20.5, 0); root.add_child(b)
 	for w: Array in [[57.0, -10.0, -18.0], [-120.0, 10.0, -18.0], [90.0, -20.0, -10.0], [-60.0, 20.0, -10.0]]:
-		var g := ActorRig.new(); root.add_child(g); g.spawn(Vector3(w[1], w[2], 0), true); turns.append({"rig": g, "deg": w[0], "open": w[2] > -15.0, "gain": Vector2.ZERO, "arms": {}, "was": {}, "work": {}, "jerk": {}, "acc": 0.0, "side": 0.0, "from": Vector3.INF, "rate": 0.0})
+		var g := ActorRig.new(); root.add_child(g); g.spawn(Vector3(w[1], w[2], 0), true); g.brig.moments.on = false      # (her small moments at rest take a hand now and then: here her hands' hold on the water is judged, tests/test_girl_life.gd judges those)
+		turns.append({"rig": g, "deg": w[0], "open": w[2] > -15.0, "gain": Vector2.ZERO, "arms": {}, "was": {}, "work": {}, "jerk": {}, "acc": 0.0, "side": 0.0, "from": Vector3.INF, "rate": 0.0})
 	ended = true; t = 0.0; wait = 6
 
 ## her turn from rest, both ways at once
@@ -112,5 +113,6 @@ func _arms(w: Dictionary, g: ActorRig, skin, s, rest: bool, dt: float) -> void:
 		if turning:
 			a.back += maxf(0.0, d.x) + maxf(0.0, -d.y) if at.x > 0.12 else 0.0; a.come += maxf(0.0, -d.x); a.bend = maxf(a.bend, (el - sh).angle_to(hand - el))
 			var open: float = g.brig.fingers.spread[sd]; a.apart = Vector2(minf(a.apart.x, open), maxf(a.apart.y, open))
-			var pd: Vector3 = d * Vector3(sg, 1.0, 1.0); if v > 0.4: a.n += 1.0; a.off += (-(cb.inverse() * ((g.pose.skel as Dictionary)["hand_" + sd.to_lower()] as Transform3D).basis.z)).angle_to(pd)
+			var pd: Vector3 = d * Vector3(sg, 1.0, 1.0); var sweeps: bool = (d.x > 0.0 or d.y < -absf(d.x)) and at.x > 0.12 if (sg > 0.0) == (float(w.deg) > 0.0) else d.x < 0.0
+			if v > 0.4 and sweeps and (not g.brig.scull.on or g.brig.scull.u < 0.66): a.n += 1.0; a.off += (-(cb.inverse() * ((g.pose.skel as Dictionary)["hand_" + sd.to_lower()] as Transform3D).basis.z)).angle_to(pd)
 	if turning: w.gain += Vector2(gained, 0.0) if busiest > 0.25 else Vector2(0.0, gained)

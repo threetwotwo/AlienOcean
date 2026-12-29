@@ -8,6 +8,7 @@
 ##   KS9 a round stone's lit side does not speckle itself with shade
 ##   KS8 a fish close to the eye (MoverShade.OWN_CAST) throws its shade where it is now, not where it was
 ##   KS11 a small fish close to the eye (balls of 8 and 3 cm, 12 cm over the sand) throws a shade of the size the sun gives it, with an edge that is round, not a staircase
+##   KS12 the school hands its small fish to that picture as far off as they matter (thirty lengths), whatever the screen's size (29 Dec: clownfish at .9 m had none)
 ##   KS5 the sun turns: until the new shade is ready Godot's own serves, afterwards the kept one again, and it is the new one
 ##   KS6 the switch: off = Godot's shadow map, and what the materials are told is "nothing kept"
 ## --fault still: moved stones are not noticed (KS4 must fail); --fault turn: the sun's turn is not noticed (KS5 must fail); --fault deep: depths off by 30 cm (KS1 must fail); --fault coarse: without the fine picture for close fish (KS11 must fail)
@@ -65,7 +66,14 @@ func _small(place: Node3D, mat: Material) -> void:
 				r += 0.25
 			off += pow((r - true_) * mm_px, 2.0); n += 1
 		var rough := sqrt(off / n); said.append("%d cm: %.0f of %.0f mm2, the edge %.2f mm off, %.0f %% of the light gone, the sand %.2f" % [int(wide * 100.0), is_, want, rough, 100.0 * most / maxf(bare.get_pixel(root.size.x / 2, 20).srgb_to_linear().g, 0.01), bare.get_pixel(root.size.x / 2, 20).g]); good = good and absf(is_ / want - 1.0) < 0.25 and rough < EDGE and most > 0.02
-	_ok("KS11", good, "small fish close by: " + "; ".join(said)); fish.queue_free(); KeptShade.CLOSE_ON = true; wr.env.tonemap_exposure = bright
+	_ok("KS11", good, "small fish close by: " + "; ".join(said)); fish.remove_from_group(MoverShade.OWN_CAST); fish.queue_free(); wr.env.tonemap_exposure = bright; await _frames(12)
+	# KS12: the school's own choice (no picture is drawn: the fish's programs would take a minute)
+	RenderingServer.render_loop_enabled = false; var got := []; var sees := cam.cull_mask; cam.cull_mask = sees & ~FishSchool.MAPS_LAYERS      # (as the sea's mirror leaves the eye in the game)
+	for far: float in [0.9, 3.0]:
+		var s := FishSchool.new(); s.species_id = "clownfish"; s.count = 3; s.seed_ = 7; s.home = Vector3(3.0, y + 0.13, 2.0); s.home_radius_m = 0.1; s.curious = 0.0; s.threaded = false; s.process_mode = Node.PROCESS_MODE_DISABLED; s.water_y = wr.water.water_y; s.current = wr.water.current; place.add_child(s); await physics_frame; await physics_frame
+		for i in 8: cam.look_at_from_position(s._cur[0] + Vector3(0.1, 0.8, 0.6).normalized() * far, s._cur[0]); s.advance(1.0 / 24.0)
+		got.append(s._shadow.multimesh.visible_instance_count if s._shadow.is_in_group(MoverShade.OWN_CAST) else -1); s.queue_free(); await physics_frame
+	_ok("KS12", got == [3, 0], "of three clownfish %s throw into the fine picture at .9 m and %s at 3 m (3 and 0)" % got); RenderingServer.render_loop_enabled = true; KeptShade.CLOSE_ON = true; cam.cull_mask = sees
 const EDGE := 0.7      # mm; 29 Dec: .3 with the fine picture, 1.0 and 1.3 without
 func _godot() -> void: KeptShade.ON = false; await _frames(4)
 
@@ -81,7 +89,7 @@ func _go() -> void:
 	for i in 6: _stone(Vector3.ONE * (0.3 + 0.1 * i), Vector3(-3.0 + 1.3 * i, y + 0.2, -2.4), place, mat, true)
 	_stone(Vector3(5, 0.3, 1.0), Vector3(1.0, y + 2.6, -5.5), place, mat); var stone := _stone(Vector3(0.8, 1.6, 0.8), Vector3(-1.0, y + 0.8, -3.4), place, mat)
 	KeptShade.take(place); wr.apply(y + 1.5)
-	if "--small" in a: await _small(place, mat); print("KEPT_SHADE ", "ok" if bad == 0 else "FAILED"); quit(bad); return      # (KS11 alone, half a minute)
+	if "--small" in a: await _small(place, mat); print("KEPT_SHADE ", "ok" if bad == 0 else "FAILED"); quit(bad); return      # (KS11 and KS12 alone, a minute)
 	# KS1, KS2
 	var speck := 0.0
 	var eyes := [[Vector3(0, y + 1.6, 0.5), Vector3(0, y + 0.3, -4)], [Vector3(5.5, y + 3.0, -1.0), Vector3(-1, y, -5)]]; var worst := Vector2.ZERO
