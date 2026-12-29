@@ -72,7 +72,7 @@ vec3 leaf_dir(float v, vec3 d0, vec3 d1, vec3 side, float t, float q, float amp)
 	float cu = fract(q * 7.31), roll = (cu * cu * 2.6 - 0.25) * (fract(q * 3.77) > 0.35 ? 1.0 : -1.0) * v * v; vec3 up_ = cross(d1, side); d = d * cos(roll) + up_ * sin(roll);      // each leaf its own curl: most hang, some roll over at the end
 	return normalize(d + (up_ * sin(5.2 * v - t * (1.3 + 0.5 * q) + q * 40.0) + side * 0.55 * sin(3.6 * v - t * (0.9 + 0.4 * q) + q * 71.0)) * amp * v);
 }
-float leaf_shape(float v) { return pow(clamp(v / 0.24, 0.0, 1.0), 0.75) * (1.0 - smoothstep(0.24, 1.0, v) * 0.88) * sqrt(clamp((1.0 - v) * 9.0, 0.0, 1.0)) * (0.82 + 0.18 * smoothstep(0.0, 0.1, v)); }
+float leaf_shape(float v) { return pow(clamp(v / 0.24, 0.0, 1.0), 0.75) * (1.0 - smoothstep(0.24, 1.0, v) * 0.88) * sqrt(clamp((1.0 - v) * 3.2, 0.0, 1.0)) * (0.82 + 0.18 * smoothstep(0.0, 0.1, v)); }
 
 void vertex() {
 	int id = int(INSTANCE_CUSTOM.x + 0.5); vec4 st = texelFetch(stems, ivec2(id % 1024, id / 1024), 0); float L = st.x, ph = st.y;
@@ -107,6 +107,7 @@ void vertex() {
 			vec3 ac = a0 * cos(tw) + nn * sin(tw); nn = cross(ac, d); float hw = 0.5 * leaf_wide * mix(0.6, 1.0, size) * leaf_shape(v) * inversesqrt(keep) * slim * (0.85 + 0.3 * h11(own * 7.7)) * (0.75 + 0.55 * h11(own * 3.3));
 			wp = base + d0 * bl * 0.96 + c + ac * UV.x * hw + nn * ((0.15 + 0.5 * h11(own * 77.0)) * hw * (UV.x * UV.x - 0.5) + ruffle * size * abs(UV.x) * (1.0 - far_) * sin(v * 26.0 + UV.x * 1.3 + own * 60.0) * smoothstep(0.02, 0.2, v));
 			vec3 vd = ortho ? vec3(0.0, -1.0, 0.0) : normalize(wp - CAMERA_POSITION_WORLD), sp = cross(d, vd); float sl = length(sp); if (sl > 1e-3) { sp /= sl; float pr = dot(ac, sp) * hw, need = max(0.45 * px * min(leaf_shape(v) * 3.0, 1.0) * slim, 0.12 * hw * far_); wp += sp * (sign(pr + 1e-6) * max(need - abs(pr), 0.0)) * UV.x; }
+			if (!ortho) { float near_ = distance(wp, CAMERA_POSITION_WORLD); wp -= ac * UV.x * hw * (1.0 - smoothstep(0.45, 1.0, near_)); }      // a leaf right before the lens would be a wall: it goes thin there
 			n = nn; acr = ac; lng = d; luv = vec2(UV.x * hw, v * len);
 		}
 	}
