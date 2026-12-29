@@ -51,7 +51,7 @@ const float SEA_TAP2 = 2.0;         // 0.2.0: the v98 4-tap box from this many (
 #ifdef SEA_SHORT_WAVES
 const float SEA_GATHER = 0.80;      // how far a storm's crest may gather its water (1 = to a knife's edge; .72 until 29 Dec, 17:55 Bangkok)
 const float SEA_PUSH[4] = float[4](1.0, 1.0, 0.40, 0.15);      // a storm: which part of its way sideways each set of waves really goes (sea_disp_at says why). Whoever works out the drawn surface's slope or squeeze asks here too
-const float SEA_RIPPLE[4] = float[4](1.0, 1.0, 0.68, 0.32);      // how steep each band is drawn from above: ripples of a hand's width at their full steepness were crumpled foil by the eye; what is left out is in the mirror's roughness (look/sea_top, sv)
+const float SEA_RIPPLE[4] = float[4](1.0, 1.0, 0.85, 0.42);      // how steep each band is drawn from above: ripples of a hand's width at their full steepness were crumpled foil by the eye; what is left out is in the mirror's roughness (look/sea_top, sv)
 #endif
 
 vec3 sea_isl(vec3 g) { return vec3(g.x, -g.z, g.y); }
@@ -224,7 +224,7 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 			float v0 = SEA_CHOP * SEA_CHOP * (sea_mom_x.x + sea_mom_y.x + sea_mom_x.y + sea_mom_y.y);
 			md = clamp(1.0 + SEA_MOD * (1.0 - J0m), 0.3, 2.5) * inversesqrt(1.0 + SEA_MOD * SEA_MOD * v0);
 #ifdef SEA_SHORT_WAVES
-			md = min(md, 1.25);      // (a storm's crests gather the water so hard that every ripple there stood twice as steep as it was: most of them turned their backs, flat dark flecks. A crest makes its ripples a quarter steeper, then they break)
+			md = clamp(md, 0.70, 1.10);      // (every part of the sea has its ripples: nearly none in the hollows and all of them on the crests stood there as furry patches on glass. Before, 1.25 at most: a storm's crests gather the water so hard that every ripple there stood twice as steep as it was: most of them turned their backs, flat dark flecks. A crest makes its ripples a quarter steeper, then they break)
 #endif
 		}
 		float gm = c >= 2 ? md * (c == 3 ? clamp(fine3, 0.0, 1.0) : 1.0) : 1.0;

@@ -98,7 +98,7 @@ static func foam_consts(d: Dictionary) -> Dictionary:
 	var a: float = d.wind
 	var ch := float(d.get("chop", CHOP)) / CHOP; var h1 := _steeper(d, 2) * ch; var h2 := _steeper(d, 3) * ch      # (chop: a sea pushed more sideways at its crests than the sums say: pointed ones)
 	return {"jt": foam_jt(U, h1) if on else -10.0, "jt2": foam_jt(U, h2, true) if on else -10.0,
-		"da": foam_delta_a(U, h1), "da2": foam_delta_a(U, h2, true), "soft": FOAM_SOFT, "tau": foam_life(U),
+		"da": foam_delta_a(U, h1), "da2": foam_delta_a(U, h2, true), "soft": FOAM_SOFT, "tau": float(d.get("foam_s", foam_life(U))),
 		"cbreak": clampf(0.45 * float(d.cp), 2.0, 10.0), "drift": Vector2(cos(a), sin(a)) * 0.03 * U,
 		"wind": Vector2(cos(a), sin(a)), "U": U, "storm": clampf((U - 20.0) / 10.0, 0.0, 1.0), "on": on,
 		"rows": FOAM_ROW_A * U * clampf((U - 6.0) / 6.0, 0.0, 1.0)}
@@ -129,6 +129,11 @@ static func young_storm(force := 11, deg := 40.0) -> Dictionary:
 ## real sea, on purpose: so near the eye there is always a crest about to fall. breakers: the sea wears WhiteWater's storm programs; break: at which gathering of the water a crest breaks and how it goes on (look/sea_white.glsl). Sources: plans/whitewater/NOTES.md
 static func breaking_storm(deg := 40.0) -> Dictionary:
 	var p := young_storm(11, deg); p.merge({"swell_hs": 6.5, "swell_tp": 6.0, "swell_s": 5.0, "heap": 2.6, "U10": 26.0, "fetch_km": 60.0, "chop": 1.25, "breakers": true, "break": [0.5, 0.34, 0.5, 5.0]}, true); return p
+
+## The same in a fair sky, after Sea of Thieves (29 Dec 2026; Gary: "I would be happy if the look can match sea of thieves. It's more fitting"): waves of 3 m, 29 m from crest to crest, long ridges that gather to a point, small steep waves between them, foam near its
+## crest and not in sheets (foam_s: it lives 5 s), and little of a storm's haze (spray_haze: a share). Measured on that game's stills: plans/whitewater/NOTES.md
+static func fair_gale(deg := 40.0) -> Dictionary:
+	var p := breaking_storm(deg); p.merge({"swell_hs": 3.0, "swell_tp": 4.3, "swell_s": 9.0, "heap": 2.4, "fetch_km": 12.0, "chop": 2.0, "break": [0.46, 0.32, 0.5, 5.0], "foam_s": 5.0, "spray_haze": 0.3}, true); return p
 
 static func _table(t: Array, U: float) -> float:
 	if U <= t[0][0]: return t[0][1]
@@ -166,6 +171,7 @@ static func derive(p: Dictionary) -> Dictionary:
 		"ustar": ustar, "alpha_m": alpha_m, "wp": wp, "wind": deg_to_rad(float(p.get("wind_deg", 0.0))),
 		"calm_k": _calm_k(float(p.get("calm_k", 0.0))), "depth": float(p.get("depth", 100.0)),
 		"cascades": p.get("cascades", CASCADES), "ring_hi": p.get("ring_hi", RING_HI), "heap": float(p.get("heap", 1.0)), "chop": float(p.get("chop", CHOP))}
+	if p.has("foam_s"): d.foam_s = float(p.foam_s)
 	var hs := maxf(float(p.get("swell_hs", 0.0)), 0.0)
 	var ws := TAU / maxf(float(p.get("swell_tp", 12.0)), 2.0)
 	d.swell_w = ws; d.swell_gamma = 7.0

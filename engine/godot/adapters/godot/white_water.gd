@@ -61,9 +61,10 @@ static func draw_with(sea: SeaSurface, which: String) -> void:
 	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("ww_veil", skin(which)); m.set_shader_parameter("ww_age", skin("foam_age"))
 ## The sea of this surface makes room for events, and lays the storm's haze over itself (look/spray_haze_air).
 func join(sea: SeaSurface) -> Shader:
-	fft = sea.fft; like = sea.top_mat; var sh := coat("WHITE_HOLE"); like.shader = sh; like.set_shader_parameter("ww_skin", skin("foam_skin")); finer(sea)
+	fft = sea.fft; like = sea.top_mat; var sh := coat("WHITE_HOLE"); like.shader = SeaTouch.coat(sh);      # (and once more with the touched water in it, for as long as something breaks the surface: without that a ship left no wake in a storm)
+	like.set_shader_parameter("ww_skin", skin("foam_skin")); finer(sea)
 	for q in sea.get_children(): if q is SeaSpray: q.sea_hazes(like)
-	for m: ShaderMaterial in [sea.under_mat, sea.under_map_mat]: m.shader = coat("WHITE_HOLE", m.shader)
+	for m: ShaderMaterial in [sea.under_mat, sea.under_map_mat]: m.shader = SeaTouch.coat(coat("WHITE_HOLE", SeaTouch._dry.get(m.shader, m.shader)))
 	draw_with(sea, tile)
 	return sh
 

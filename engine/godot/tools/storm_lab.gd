@@ -17,7 +17,7 @@ class Sea:      # the water the ship floats on: the waves that are drawn
 
 var wr: WorldRoot; var cam: Camera3D; var ship: Node3D; var sea := Sea.new(); var buoy := Buoy.new(); var fft: FftSea
 var t := 0.0; var wait := 30; var n := 0; var at: Array = []; var every := 0; var from_ := 0.0; var to_ := 0.0; var shown := false; var tick := 0; var step := 4; var course := Vector3.FORWARD; var speed := 5.0
-var touch: SeaTouch; var beads: Array = []; var vel := Vector3.ZERO; var spin := Vector3.ZERO; var mass := 0.0; var inert := Vector3.ONE
+var white: WhiteWater; var touch: SeaTouch; var beads: Array = []; var vel := Vector3.ZERO; var spin := Vector3.ZERO; var mass := 0.0; var inert := Vector3.ONE
 ## SWAP=file.json: [["sea_foam_shade.gdshaderinc", "old text", "new text"], ..]: the same sea with a line of its shaders other than it is, to find what a fault comes from
 func _swap() -> void:
 	if tries > 1: RenderingServer.global_shader_parameter_add("sea_try", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
@@ -37,6 +37,9 @@ func _initialize() -> void:
 	var w := float(_env("WIND", "40")); var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), w); if _env("YOUNG", "1") == "0": p = SeaSpectrum.beaufort(int(_env("SEA", "11"))); p.wind_deg = w; p.swell_deg = w
 	if _env("MOOD", "") != "" and wr.has_method("set_sky_mood"): wr.call("set_sky_mood", _env("MOOD", ""))
 	_swap()
+	if _env("WHITE", "") != "":      # WHITE=fair (or 1, the grey storm): the sea that breaks by itself, cloud foam and flown spray (adapters/godot/white_water.gd, spray_parcels.gd). SP={..}: its own numbers.
+		p = SeaSpectrum.fair_gale(w) if _env("WHITE", "") == "fair" else SeaSpectrum.breaking_storm(w); if _env("SP", "") != "": p.merge(JSON.parse_string(_env("SP", "{}")), true)
+		WhiteWater.declare_globals(); white = WhiteWater.new(); white.fft = fft; wr._surface.add_child(white); white.like = wr._surface.top_mat; wr._surface.add_child(SprayParcels.new(fft))
 	fft.set_params(p); fft.time_s = 60.0 + float(_env("SHIFT", "0")); if _env("NOFOAM", "") != "": ShaderNumbers.put("sea_foam_on", 0.0)      # (to see the waves alone)
 	course = -Vector3(cos(deg_to_rad(w)), 0, -sin(deg_to_rad(w)))      # into the wind (island x, y = x, -z)
 	if _env("DIM", "") != "": wr.storm_dim = float(_env("DIM", "2.5"))
@@ -176,6 +179,9 @@ func _process(_d: float) -> bool:
 	if wait > 0:
 		wait -= 1; if wait == 10: var sun: Vector3 = wr.agx_fx.sun_dir; var look := -cam.global_basis.z; print("STORM looks at %.0f deg, the sun is at %.0f" % [rad_to_deg(atan2(look.z, look.x)), rad_to_deg(atan2(sun.z, sun.x))])
 		root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); if wait == 20: fft.set_process(false); fft.preroll(float(_env("PRE", "14")), 1.0 / 8.0); fft.step_now()
+		if wait == 20 and white:
+			white.join(wr._surface)
+			for q in wr._surface.get_children(): if q is SeaSpray: q.mesh_instance.layers = 0
 		if wait == 20 and _env("SPRAY", "") != "": for q in wr._surface.get_children(): if q is SeaSpray: q.amount = float(_env("SPRAY", "1")); q.haze_amount = q.amount
 		_aim(); return false
 	if shown and tries > 1:      # TRY=n: every picture n times, with sea_try 0 .. n - 1 (a number SWAP's text reads): what a line does, seen in the very same water

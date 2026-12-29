@@ -73,7 +73,7 @@ func _process(dt: float) -> void:
 	# drops start at 3 m/s; without whitecaps (sea_foam_k.x = -10) the break clock never starts
 	mesh_instance.visible = amount > 0.0 and fft.foam_on and fft.ready_ok and U > 3.0 and fft.foam.get("on", true)
 	var hs: float = fft.moments.get("hs", 0.0)
-	var sigma := HAZE_SIGMA * pow(clampf((U - 15.0) / 19.0, 0.0, 1.0), 2.5) * amount * haze_amount
+	var sigma := HAZE_SIGMA * pow(clampf((U - 15.0) / 19.0, 0.0, 1.0), 2.5) * amount * haze_amount * float(fft.params.get("spray_haze", 1.0))
 	haze_instance.visible = mesh_instance.visible and sigma > 1e-6
 	if not mesh_instance.visible: return
 	var cam := get_viewport().get_camera_3d()
