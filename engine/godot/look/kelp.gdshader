@@ -35,7 +35,7 @@ uniform vec3 col_leaf : source_color = vec3(0.45, 0.43, 0.11);
 uniform vec3 col_young : source_color = vec3(0.62, 0.61, 0.18);
 uniform vec3 col_old : source_color = vec3(0.40, 0.28, 0.09);
 uniform vec3 col_stem : source_color = vec3(0.55, 0.47, 0.18);
-uniform vec3 col_through : source_color = vec3(0.98, 0.80, 0.13);
+uniform vec3 col_through : source_color = vec3(0.92, 0.84, 0.13);
 uniform float through_k = 0.60;    // what a wet blade lets through, x its own colour: a fifth or so of the light
 uniform float shade_k = 1.2;          // the same for the light of the whole water: leaves in shade stay olive, not slate
 uniform float far_shade = 0.5;        // what a plant's own leaves take of the sun, for one so far off that its shadow map is a blur or none
@@ -44,7 +44,7 @@ uniform float sheen = 0.02;
 uniform float gloss = 0.04;          // the mirror in it: more, and every leaf seen flat wears the pale sky
 uniform float calm = 0.95;            // ART: how far the sun is held level from the ground (calm_z) to the canopy. True light is four times stronger up there and the film turns gold to cream
 uniform float calm_z = 13.0;
-uniform float ridge = 0.55;           // how strongly the wrinkles turn the light
+uniform float ridge = 0.95;           // how strongly the wrinkles turn the light
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 varying vec3 wpos; varying vec3 nrm; varying vec3 acr; varying vec3 lng;
@@ -134,14 +134,14 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz) * (leaf ? (FRONT_FACING ? 1.0 : 1.0) : 1.0);
 	float tone = h11(own * 13.0) - 0.5, old = smoothstep(0.62, 1.0, h11(own * 23.0)) * (1.0 - young);
 	vec3 c = leaf ? mix(mix(col_leaf, col_old, 0.7 * old), col_young, max(0.7 * young, 0.35 * smoothstep(0.35, 0.0, along))) : col_stem; if (part > 0.25 && !leaf) c = mix(col_stem, col_young, 0.4);
-	c *= 1.0 + tone * vec3(0.30, 0.26, 0.10); if (leaf) c *= (1.0 + 0.10 * rid * fine) * (1.0 + 0.13 * fold);
+	c *= 1.0 + tone * vec3(0.30, 0.26, 0.10); if (leaf) c *= (1.0 + 0.24 * rid * fine) * (1.0 + 0.13 * fold);
 	c = mix(c, c * vec3(1.12, 1.04, 0.8), leaf ? smoothstep(0.7, 1.0, abs(edge)) * 0.5 : 0.0);
 	ALBEDO = c; ROUGHNESS = leaf ? 0.52 : 0.4; SPECULAR = gloss;
 	AO = own_shade(mix(0.55, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	if (water_fill_ao > 0.5) { v_fr = w_fill_here(wpos, vec3(0.447, 0.775, 0.447), z, 0.8); ALBEDO *= v_fr; } else { EMISSION = ALBEDO * AO * w_fill_at(z, 0.8); AO = 0.0; }
 	vec3 back = w_fill_at(z, 0.5); float lv = level_(back, w_fill_at(calm_z, 0.5)); back *= lv; AO *= lv; if (water_fill_ao > 0.5) back *= v_fr / max(w_ratio_at(z, 0.8), vec3(1e-5));
-	float thin = leaf ? mix(0.75, 1.0, smoothstep(0.1, 0.6, along)) * (1.0 - 0.14 * rid * fine) * (1.0 - 0.18 * fold) : 0.35;
+	float thin = leaf ? mix(0.75, 1.0, smoothstep(0.1, 0.6, along)) * (1.0 - 0.26 * rid * fine) * (1.0 - 0.18 * fold) : 0.35;
 	EMISSION += c * col_through * shade_k * back * thin * mix(0.6, 1.0, open_);
 	BACKLIGHT = col_through * mix(vec3(1.0), c / max(max(c.r, c.g), 1e-3), 0.5) * through_k * thin * 0.5;
 }

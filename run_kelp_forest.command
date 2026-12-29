@@ -1,5 +1,5 @@
 #!/bin/bash
-# Alien Ocean: open the kelp forest (the forest of giant kelp forest, by day). Double-click in Finder.
+# Alien Ocean: open the kelp forest (giant kelp, by day). Double-click in Finder.
 cd "$(dirname "$0")"
 GODOT="../Godot_4.7/Godot.app/Contents/MacOS/Godot"
 [ -x "$GODOT" ] || GODOT="/Applications/Godot.app/Contents/MacOS/Godot"

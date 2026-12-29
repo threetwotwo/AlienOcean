@@ -35,22 +35,25 @@ def sand(px, py): i = (np.asarray(px) - X0) / CELL; j = (np.asarray(py) - Y0) / 
 # the ribs: rock laid along lines that run with her way, 7 m apart, some stretches missing, each piece sunk
 def Rx(t): c, s = math.cos(t), math.sin(t); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
 def Rz(t): c, s = math.cos(t), math.sin(t); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
-KINDS = ['v8_head_isle_s2', 'v8_head_isle_p6', 'v8_head_isle_r2']; have = {k: Rock(os.path.join(a.pieces, k + '.sdf')) for k in KINDS}; stones = []; rows = []
+# the pieces and how they lie are the rock thread's word (29 Dec 2026): worn round stones, never one alone, turned about the vertical only, leaning 10 degrees at most, sunk by 40 to 50 % of their height
+RIBS = ['v8_head_stone_a', 'v8_head_stone_c', 'v8_head_stone_d']; SIDE = ['v8_head_boulder_a', 'v8_head_boulder_b']; have = {k: Rock(os.path.join(a.pieces, k + '.sdf')) for k in RIBS + SIDE}; stones = []; rows = []
+def lay(k, x, y, long_, turn, role, free=2.6, sink=(0.40, 0.50)):      # one stone, its middle at x, y, so long; not laid when it would stand in her way or in the clearing
+    r = have[k]; b = r.body; e = np.ptp(b[:, :2], axis=0); M = Rz(turn - (0 if e[1] >= e[0] else math.pi / 2)) @ Rx(math.radians(rng.uniform(-8, 8))) * (long_ / e.max()); w = b @ M.T; h = np.ptp(w[:, 2])
+    at = np.array([x - (w[:, 0].min() + w[:, 0].max()) / 2, y - (w[:, 1].min() + w[:, 1].max()) / 2, float(sand(x, y)) + h * (1 - rng.uniform(*sink)) - w[:, 2].max()]); w = w + at; up = w[:, 2] > sand(w[:, 0], w[:, 1])
+    if not up.any() or off_way(w[up, 0], w[up, 1]).min() < free: return False
+    stones.append({'piece': k, 'at': np.c_[M, at].round(5).ravel().tolist(), 'coat': 'earth', 'role': role}); rows.append((r, M, at)); return True
 for off in (-25, -17, -9.5, 8.5, 16, 24.5):
     for s in np.arange(-38, 42, 8.5):
         yy = s + rng.uniform(-2, 2); xx = np.interp(yy, WAY[:, 1], WAY[:, 0]) + off + rng.uniform(-1.2, 1.2)
         if rng.random() < 0.18 or math.hypot(xx - GLADE[0], yy - GLADE[1]) < GLADE[2] + 1.5: continue
-        best = None
-        for _ in range(24):
-            k = KINDS[rng.integers(len(KINDS))]; r = have[k]; size = np.ptp(r.body, axis=0); M = Rz(math.radians(rng.normal(8, 14))) @ Rx(rng.choice([0, math.pi, 0.35, -0.35])) @ Rz(rng.uniform(0, 2 * math.pi)); w0 = r.body @ M.T
-            sc = rng.uniform(6.5, 9.5) / max(np.ptp(w0[:, 0]), np.ptp(w0[:, 1])); w0 = w0 * sc; wid = np.ptp(w0[:, 0]) / np.ptp(w0[:, 1]); top = rng.uniform(0.9, 2.3) if abs(off) < 20 else rng.uniform(1.2, 3.4)
-            at = np.array([xx - w0[:, 0].mean(), yy - w0[:, 1].mean(), sand(xx, yy) + top - w0[:, 2].max()]); w1 = w0 + at; up = w1[:, 2] > sand(w1[:, 0], w1[:, 1])
-            if up.sum() < 20 or off_way(w1[up, 0], w1[up, 1]).min() < 2.6: continue
-            sc2 = len(np.unique(np.floor(w1[up, :2] / 0.5).astype(int), axis=0)) - 30 * max(wid - 0.9, 0)
-            if best is None or sc2 > best[0]: best = (sc2, k, M * sc, at)
-        if best: stones.append({'piece': best[1], 'at': np.c_[best[2], best[3]].round(5).ravel().tolist(), 'coat': 'earth', 'role': 'a rib of the reef the kelp holds on to'}); rows.append((have[best[1]], best[2], best[3]))
-k = 'v8_head_isle_r2'; r = have[k]; w0 = r.body * (3.6 / np.ptp(r.body[:, :2], axis=0).max()); at = np.array([GLADE[0] + 1.6 - w0[:, 0].mean(), GLADE[1] + 1.2 - w0[:, 1].mean(), float(sand(GLADE[0], GLADE[1])) + 0.75 - w0[:, 2].max()])
-M0 = np.eye(3) * (3.6 / np.ptp(r.body[:, :2], axis=0).max()); stones.append({'piece': k, 'at': np.c_[M0, at].round(5).ravel().tolist(), 'coat': 'earth', 'role': 'the low rock in the clearing: a place to rest and look up'}); rows.append((r, M0, at))
+        turn = math.radians(rng.normal(-6, 12)); big = rng.uniform(6.0, 8.0) * (1.0 if abs(off) < 20 else 1.15); order = rng.permutation(RIBS); role = 'a rib of the reef the kelp holds on to'
+        for q in range(8):
+            if lay(order[0], xx + np.sign(off) * 0.4 * q, yy, big, turn, role): xx += np.sign(off) * 0.4 * q; break
+        else: continue
+        for side, k in ((1, order[1]), (-1, order[2])):
+            d = side * big * rng.uniform(0.42, 0.55); lay(k, xx - math.sin(turn) * d + rng.normal(0, 0.7), yy + math.cos(turn) * d, big * rng.uniform(0.5, 0.78), turn + rng.normal(0, 0.35), role)
+        for _ in range(rng.integers(1, 3)): u = rng.uniform(-0.5, 0.5) * big; lay(SIDE[rng.integers(2)], xx + rng.choice([-1, 1]) * big * rng.uniform(0.30, 0.40), yy + u, rng.uniform(1.0, 2.6), rng.uniform(0, 6.28), 'a boulder beside it', sink=(0.3, 0.5))
+lay('v8_head_stone_c', GLADE[0] + 1.6, GLADE[1] + 1.2, 3.8, 0.9, 'the low rock in the clearing: a place to rest and look up', free=0.0, sink=(0.45, 0.5))
 
 # rock's top over every half metre, and how level it is
 gx = np.arange(-36, 36.1, 0.4); gy = np.arange(-44, 44.1, 0.4); GX, GY = np.meshgrid(gx, gy); top = np.full(GX.shape, -99.0); S0 = sand(GX, GY)

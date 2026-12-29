@@ -9,7 +9,7 @@ const LeafMovers := preload("res://adapters/godot/leaf_movers.gd")
 const WaterSheet := preload("res://adapters/godot/water_sheet.gd")
 const SEG := 3.0              # m of stem a piece
 const LEAVES := 12            # on a piece
-const ENDS := [6.0, 13.0, 26.0, 0.0]     # m: where the finest piece ends, the middle one, the coarse one; the last goes on
+const ENDS := [2.6, 6.0, 13.0, 26.0, 0.0]     # m: where the finest piece ends, and each coarser one; the last goes on
 const BAND := 6.0             # m of height that is one drawn node
 static var on := OS.get_environment("AO_KELP") != "0"
 var rec := {}; var surf := 0.0; var game = null
@@ -22,7 +22,7 @@ static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, kite :=
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var v := 0
 	var put := func(u: Vector2, w: Vector2, c: Color): st.set_uv(u); st.set_uv2(w); st.set_color(c); st.set_normal(Vector3.UP); st.add_vertex(Vector3(u.x, u.y, w.x))
 	var quads := func(first: int, a: int, b: int): for j in a - 1: for i in b - 1: for q in [0, b, 1, 1, b, b + 1]: st.add_index(first + j * b + i + q)
-	var sr := 6 if rows > 5 else (3 if bulb_rows > 1 else 2)
+	var sr := 12 if rows > 9 else 6 if rows > 5 else (3 if bulb_rows > 1 else 2)
 	for j in sr: for i in sides + 1: put.call(Vector2(0, float(j) / (sr - 1)), Vector2.ZERO, Color(0, 0, float(i) / sides))
 	quads.call(v, sr, sides + 1); v += sr * (sides + 1)
 	for k in LEAVES:
@@ -43,7 +43,7 @@ func setup(r: Dictionary, surface_y: float) -> void:
 func _ready() -> void:
 	if not on: return
 	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader")
-	var pieces := [leaf_piece(8, 3, 5, 4), leaf_piece(5, 3, 3, 3), leaf_piece(4, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true)]; var bands := {}; var n := 0
+	var pieces := [leaf_piece(16, 5, 8, 4), leaf_piece(8, 3, 5, 4), leaf_piece(5, 3, 3, 3), leaf_piece(4, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true)]; var bands := {}; var n := 0
 	for pi in (rec.plants as Array).size():
 		var p: Dictionary = rec.plants[pi]
 		for s: Array in p.stems:
@@ -58,13 +58,13 @@ func _ready() -> void:
 	for key: Array in bands:
 		var p: Dictionary = rec.plants[key[0]]; var list: Array = bands[key]; var y0: float = p.at[2] + surf + key[1] * BAND; var up: float = (y0 + BAND * 0.5 - surf - p.at[2]) / maxf(-p.at[2], 1.0)
 		var over: Vector2 = (cur.normalized() * (1.0 + 3.5 * up)); var mid := Vector3(p.at[0] + over.x, y0 + BAND * 0.5, -p.at[1] + over.y)
-		for l in 5:      # the fifth throws the shade of all: a shadow needs no bulbs
+		for l in 6:      # the sixth throws the shade of all: a shadow needs no bulbs
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = pieces[l]; mm.instance_count = list.size()
 			for i in list.size(): mm.set_instance_transform(i, Transform3D(Basis(), Vector3.ZERO)); var q: Array = list[i]; mm.set_instance_custom_data(i, Color(q[0], q[1], q[2], q[3]))
 			var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.material_override = mat; m.position = mid; var e := Vector3(4.5 + 3.0 * up, 4.0, 4.5 + 3.0 * up); m.custom_aabb = AABB(-e, e * 2.0); add_child(m)
-			m.visibility_range_begin = ENDS[l - 1] if l in [1, 2, 3] else 0.0; m.visibility_range_end = ENDS[l] if l < 4 else 70.0; m.layers = 1 << (SeaFloorMap.PLANT_LAYER - 1); m.cast_shadow = 3 if l == 4 else 0
+			m.visibility_range_begin = ENDS[l - 1] if l in [1, 2, 3, 4] else 0.0; m.visibility_range_end = ENDS[l] if l < 5 else 70.0; m.layers = 1 << (SeaFloorMap.PLANT_LAYER - 1); m.cast_shadow = 3 if l == 5 else 0; if l == 5: m.add_to_group(KeptShade.TALL)
 	_holdfasts()
-	stats = {"plants": rec.plants.size(), "stems": n, "metres": tab.reduce(func(a, b): return a + b, 0.0), "nodes": bands.size() * 5, "piece_tris": pieces.map(func(q): return q.surface_get_array_index_len(0) / 3)}
+	stats = {"plants": rec.plants.size(), "stems": n, "metres": tab.reduce(func(a, b): return a + b, 0.0), "nodes": bands.size() * 6, "piece_tris": pieces.map(func(q): return q.surface_get_array_index_len(0) / 3)}
 	process_priority = 5
 
 ## A holdfast: fingers that leave the foot of the stems, fork, creep out and down over the rock and end in it. Three shapes, turned.
