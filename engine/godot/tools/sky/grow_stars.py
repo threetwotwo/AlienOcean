@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Grow the stars 0.1.0 (sky thread, 29 Dec 2026): one list of all the stars of the night, as nature hands them out: few bright, very many faint, by one law, never three kinds of them.
+"""Grow the stars 0.2.0 (sky thread, 29 Dec 2026): one list of all the stars of the night, as nature hands them out: few bright, very many faint, by one law, never three kinds of them.
 
 After real night photos (plans/look/night_dec29/PHOTOS.md): they show 100 to 250 stars where our first night showed 10. More of them stand where the Milky Way is bright and few in front of its
 dust; some hang together in clusters; the bright ones lean to blue or amber, the faint ones are nearly white. The sea animals (world_dress/sky/figures.json) are told by their stars alone.
@@ -19,7 +19,7 @@ def figure_stars(f):      # as StarField.frame_of and star_of
     return [(unit(at + a * s[0] * k + b * s[1] * k), 3.0 * 10 ** (-0.25 * (s[2] - 0.45)), COLOURS[s[3]]) for s in f["stars"]]      # a little brighter than their neighbours, so the eye joins them itself
 
 if __name__ == "__main__":
-    a = argparse.ArgumentParser(); a.add_argument("milky"); a.add_argument("figures"); a.add_argument("out"); a.add_argument("--n", type=int, default=60000); a.add_argument("--seed", type=int, default=3); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument("milky"); a.add_argument("figures"); a.add_argument("out"); a.add_argument("--n", type=int, default=60000); a.add_argument("--seed", type=int, default=3); a.add_argument("--leaders", type=int, default=170); a = a.parse_args()
     rng = np.random.default_rng(a.seed); im = np.asarray(Image.open(io.BytesIO(open(a.milky, "rb").read())).convert("RGB").resize((1536, 358), Image.BOX), float) / 255; im = (im ** 2 @ [.2126, .7152, .0722]) * 2.2
     p = unit(POLE); c = unit(CORE - p * (CORE @ p)); y = np.cross(p, c)
     def bright(d):
@@ -33,18 +33,21 @@ if __name__ == "__main__":
             if rng.random() < .06 + 1.6 * bright(m[None])[0] and np.max(own @ m) < math.cos(math.radians(4)): break
         n = int(rng.integers(14, 70)); w = math.radians(rng.uniform(.5, 1.7)); young = rng.random() < .7; dd = unit(m + rng.standard_normal((n, 3)) * w * (.35 + .65 * rng.random((n, 1)))); l = .10 * (1 - rng.random(n)) ** (-1 / 1.25)
         for d, q in zip(dd, l): D.append(d); Y.append(min(q, 1.1)); C.append(COLOURS["b" if young else "g"] if q > .2 else COLOURS["w"])
+    # 0.2.0: no even sprinkle: crowds, chains and almost empty places (Gary on round 3: refine it to 10/10; our own note 3). Low waves over the sphere, two sizes
+    W = [(unit(rng.standard_normal(3)) * f, rng.uniform(0, 2 * math.pi), g) for f, g, m in ((6.0, 1.0, 14), (17.0, .75, 22)) for _ in range(m)]
+    def crowd(d): return np.exp(.62 * sum(g * np.sin(d @ w * 1.0 + q) for w, q, g in W) / math.sqrt(14 / 2 + 22 * .5625 / 2) * 1.55)
     n = a.n - len(D); got = []
-    while sum(map(len, got)) < n: d = unit(rng.standard_normal((400000, 3))); got.append(d[rng.random(len(d)) < .06 + .34 * np.clip(bright(d), 0, 2)])
+    while sum(map(len, got)) < n: d = unit(rng.standard_normal((400000, 3))); got.append(d[rng.random(len(d)) < (.045 + .26 * np.clip(bright(d), 0, 2)) * np.clip(crowd(d), .08, 4.0)])
     d = np.vstack(got)[:n]
     l = .072 * (1 - rng.random(n)) ** (-1 / 1.62); l = np.where(l > 7.5, 7.5 * rng.uniform(.5, 1, n), l)
-    # a very bright one never stands in a figure or beside another very bright one
-    big = np.flatnonzero(l > 1.5); kept = [own]; far = lambda v, L, g: np.max(L @ v) < math.cos(math.radians(g))
+    # a very bright one never stands in a figure or beside another very bright one. The leaders (over 4.6) are few, far from each other, and a clear step brighter than the next
+    lead = rng.permutation(n)[:a.leaders]; l = np.where(l > 3.0, rng.uniform(1.2, 3.0, n), l); l[lead] = rng.uniform(5.0, 8.5, len(lead)); big = np.flatnonzero(l > 1.5); kept = [own]; far = lambda v, L, g: np.max(L @ v) < math.cos(math.radians(g))
     for i in big[np.argsort(-l[big])]:
-        g = 11 if l[i] > 3.5 else 3.2
+        g = 13 if l[i] > 4.6 else 3.2
         if not all(far(d[i], K, g) for K in kept): l[i] = rng.uniform(.08, .5); continue
         kept.append(d[i][None])
-    t = rng.random(n); k = np.array([COLOURS[q] for q in "bbbbwwggar"])[rng.integers(0, 10, n)]; pale = np.clip(np.where(l > .8, t * .30, .25 + t * .55), 0, 1)[:, None]; k = k * (1 - pale) + pale
+    t = rng.random(n); k = np.array([COLOURS[q] for q in "bbbbwwggar"])[rng.integers(0, 10, n)]; pale = np.clip(np.where(l > .8, t * .22, np.where(l > .25, .20 + t * .45, .45 + t * .45)), 0, 1)[:, None]; k = k * (1 - pale) + pale
     D = np.vstack([np.array(D), d]); Y = np.concatenate([Y, l]); C = np.vstack([np.array(C), k])
     o = D / np.abs(D).sum(1, keepdims=True); s = np.where(o[:, :2] >= 0, 1.0, -1.0); xy = np.where(o[:, 2:3] >= 0, o[:, :2], (1 - np.abs(o[:, 1::-1])) * s)
     q = np.clip(C / 1.6 * 255 + .5, 0, 255).astype(int); out = np.column_stack([xy, Y, q[:, 0] + 256 * q[:, 1] + 65536 * q[:, 2]]).astype(np.float32); H = -(-len(out) // WIDE); out = np.vstack([out, np.zeros((H * WIDE - len(out), 4), np.float32)])
-    open(a.out, "wb").write(gzip.compress(out.tobytes(), 9, mtime=0)); print(len(D), "stars,", len(figs), "in figures; brighter than 1:", int((Y > 1).sum()), " than 2.5:", int((Y > 2.5).sum()), " fainter than .15:", int((Y < .15).sum()), "| %d x %d" % (WIDE, H))
+    open(a.out, "wb").write(gzip.compress(out.tobytes(), 9, mtime=0)); print(len(D), "stars,", len(figs), "in figures; brighter than 1:", int((Y > 1).sum()), " leaders:", int((Y > 4.6).sum()), " fainter than .15:", int((Y < .15).sum()), "| %d x %d" % (WIDE, H))

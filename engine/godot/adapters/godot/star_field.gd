@@ -33,7 +33,7 @@ var _toward := Vector3.ZERO
 func step(t: float) -> void:
 	if float(way.falling) <= 0.0: return
 	if _next < 0.0: _next = t + _rng.randf_range(0.3, 1.0) * float(way.falling)
-	if t >= _next: var az := _rng.randf() if _toward == Vector3.ZERO else fposmod(atan2(_toward.z, _toward.x) / TAU, 1.0); _toward = Vector3.ZERO; mat.set_shader_parameter("fall", Vector4(t, az, _rng.randf(), _rng.randf())); _next = t + _rng.randf_range(0.5, 1.5) * float(way.falling)
+	if t >= _next: var az := _rng.randf() if _toward == Vector3.ZERO else fposmod(atan2(_toward.z, _toward.x) / TAU, 1.0); var h := _rng.randf() if _toward == Vector3.ZERO else (_toward.y / maxf(Vector2(_toward.x, _toward.z).length(), .01) - .35) / .4; _toward = Vector3.ZERO; mat.set_shader_parameter("fall", Vector4(t, az, h, _rng.randf())); _next = t + _rng.randf_range(0.5, 1.5) * float(way.falling)
 
 # ---- the list of all stars, grown by tools/sky/grow_stars.py; six corners a star, everything else the program reads from the list
 static func frame_of(f: Dictionary) -> Array:      # where a figure lies: middle, right, up

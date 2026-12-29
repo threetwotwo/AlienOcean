@@ -1213,7 +1213,7 @@ func apply(cam_y: float) -> Dictionary:
 		agx_fx.exposure = exposure; agx_fx.buf_scale = exposure   # Godot's buffer arrives already exposed (measured 27 Nov)
 		agx_fx.white_now = SkyClock.white_now(st)
 		agx_fx.sun_dir = to_godot(st.sun.dir); agx_fx.under = under
-		var open_sea := is_instance_valid(_surface) and _surface.fft != null; agx_fx.sea_y = water.level; agx_fx.sea_melt = FftSea.MELT if open_sea else 0.0; agx_fx.sea_waves = 0.004 * pow(float(_surface.fft.foam.U), 2.0) if open_sea else 0.0
+		var open_sea := is_instance_valid(_surface) and _surface.fft != null; agx_fx.sea_y = water.level; agx_fx.sea_melt = FftSea.MELT if open_sea else 0.0; agx_fx.sea_mist = SkyMap.mist(sky_mood) if open_sea else 0.0; agx_fx.sea_waves = 0.004 * pow(float(_surface.fft.foam.U), 2.0) if open_sea else 0.0
 		agx_fx.moon_a = _moon_view(st.A.dir, SkyClock.MOONS[0].drawn_deg * MOON_DRAWN_K)
 		agx_fx.moon_b = _moon_view(st.B.dir, SkyClock.MOONS[1].drawn_deg * MOON_DRAWN_K)
 		var kw := clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0)

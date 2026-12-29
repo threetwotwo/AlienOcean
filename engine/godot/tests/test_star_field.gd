@@ -1,7 +1,7 @@
-## The stars of a mood (adapters/godot/star_field.gd, look/star_field.gdshader), the sky alone, half a minute:
+## The stars of a mood (adapters/godot/star_field.gd, look/star_field.gdshader), the sky alone, a minute:
 ##  SF1 the sea animals' figures keep out of each other's way, and none crosses the moons of the moonlit night
 ##  SF2 the figures' stars stand in the picture where figures.json puts them (seen under the moonless night)
-##  SF3 the stars twinkle one by one while the sky as a whole keeps its light
+##  SF3 the bright stars flash once in a while, one by one and never all together, while the sky as a whole keeps its light
 ##  SF4 no stars by day, none under the water, none with no mood asked for (the old ones are drawn then)
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_star_field.gd
 extends SceneTree
@@ -32,11 +32,11 @@ func _look(mood: String, y: float) -> void:
 func _process(_d: float) -> bool:
 	n += 1
 	if n == 3: _look("star_night", w.water.level + 1.8)
-	if n >= 30 and n < 60: var im := root.get_texture().get_image(); im.convert(Image.FORMAT_RGBF); pics.append(im)
-	if n == 60: _judge(); _look("trade_day", w.water.level + 1.8)
-	if n == 64: _ok("SF4", not w.star_field.visible, "by day no stars are drawn"); _look("star_night", w.water.level - 3.0)
-	if n == 68: _ok("SF4", not w.star_field.visible, "under the water no stars are drawn"); w.set_sky_mood(""); w.apply(w.water.level + 1.8)
-	if n == 72: _ok("SF4", not is_instance_valid(w.star_field) and float(w.sky_mat.get_shader_parameter("stars_apart")) == 0.0, "no mood: the old stars"); print("star field: ", bad, " failed"); quit(1 if bad else 0); return true
+	if n >= 30 and n < 190 and n % 2 == 0: var im := root.get_texture().get_image(); im.convert(Image.FORMAT_RGBF); pics.append(im)
+	if n == 190: _judge(); _look("trade_day", w.water.level + 1.8)
+	if n == 194: _ok("SF4", not w.star_field.visible, "by day no stars are drawn"); _look("star_night", w.water.level - 3.0)
+	if n == 198: _ok("SF4", not w.star_field.visible, "under the water no stars are drawn"); w.set_sky_mood(""); w.apply(w.water.level + 1.8)
+	if n == 202: _ok("SF4", not is_instance_valid(w.star_field) and float(w.sky_mat.get_shader_parameter("stars_apart")) == 0.0, "no mood: the old stars"); print("star field: ", bad, " failed"); quit(1 if bad else 0); return true
 	return false
 static func _lum(c: Color) -> float: return .2126 * c.r + .7152 * c.g + .0722 * c.b
 func _judge() -> void:
@@ -49,7 +49,7 @@ func _judge() -> void:
 			if maxi(absi(x), absi(y)) <= 3 and l > best: best = l; where = Vector2(q) + Vector2(.5, .5)
 		if best > ring + 0.06: seen += 1; off = maxf(off, where.distance_to(p))
 	_ok("SF2", seen >= at.size() - 1 and off < 4.0, "%d of the whale's %d stars shine where they should (%.1f px off at most)" % [seen, at.size(), off])
-	var whole := []; var each := []
+	var whole := []; var each := []; var all := []
 	for i: Image in pics:
 		var sum := 0.0
 		for k in 3000: sum += _lum(i.get_pixel((k * 197) % 960, (k * 61) % 540))
@@ -60,5 +60,10 @@ func _judge() -> void:
 			var s := 0.0
 			for k in 25: s += _lum(i.get_pixelv(Vector2i(p).clamp(Vector2i(2, 2), Vector2i(957, 537)) + Vector2i(k % 5 - 2, k / 5 - 2)))
 			v.append(s)
-		each.append((v.max() - v.min()) / v.max())
-	each.sort(); _ok("SF3", each[each.size() / 2] > .05 and (whole.max() - whole.min()) / whole.max() < .01, "in two seconds a star's light changes by %.0f %% (middle one), the sky's by %.2f %%" % [100 * each[each.size() / 2], 100 * (whole.max() - whole.min()) / whole.max()])
+		var calm: Array = v.duplicate(); calm.sort(); var mid: float = calm[calm.size() / 2]; each.append(v.max() / mid - 1.0); all.append(v.map(func(q: float) -> int: return 1 if q > 1.12 * mid else 0))
+	var most := 0
+	for k in pics.size():
+		var up := 0
+		for v: Array in all: up += v[k]
+		most = maxi(most, up)
+	each.sort(); _ok("SF3", each[each.size() / 2] > .12 and most <= roundi(0.6 * at.size()) and (whole.max() - whole.min()) / whole.max() < .02, "in eleven seconds a star flashes %.0f %% over its calm light (middle one; the strongest %.0f %%), %d of %d at the same moment, the whole sky changes by %.2f %%" % [100 * each[each.size() / 2], 100 * each[-1], most, at.size(), 100 * (whole.max() - whole.min()) / whole.max()])

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Grow the Milky Way 0.3.0 (sky thread, 29 Dec 2026): the galaxy as it is built, seen from inside, instead of a painted stripe. GENTLE: soft light, no grain, few dust shapes.
+"""Grow the Milky Way 0.4.0 (sky thread, 29 Dec 2026): the galaxy as it is built, seen from inside, instead of a painted stripe. GENTLE: soft light, no grain, few dust shapes, one bright half.
 
 A disc of old gold stars with a bar and a round heart, four winding arms of young blue-white ones, thin dust along the arms' inner edges torn into threads. Every point of the strip looks out
 through it, from near to far: stars add light, the dust in front takes it away, the blue first. So the dark lanes, the bright windows between them and the gold heart are not drawn, they come out.
@@ -7,8 +7,11 @@ through it, from near to far: stars add light, the dust in front takes it away, 
 0.2.0 had eight sheets of torn dust and star grain, after real photos. Gary, 29 Dec: "the new milky way might be too noisy. the old one looks more gentle." So 0.1.0's galaxy is back, with gentle(): the haze falls
 off sooner (dark sky beside the band), a peach heart, rose edges, and nothing brighter than the map can hold (a cut red turned the heart green).
 
+0.4.0 (round 4, "from good to 10/10"): the heart's two halves were equally bright, so neither led. layers(): one half leads and the other falls back, 0.2.0's near dust lies soft over the edges as a second depth, and the
+band pales away from the heart, so it ends before the picture's corner.
+
 Map: galactic longitude left to right (0 = the heart, in the middle; it grows to the LEFT, as seen from inside), latitude B_MAX .. -B_MAX top to bottom. Linear light, stored as sqrt.
-Usage: python3 grow_milky_way.py OUT.png [--w 4096] [--steps 80] [--seed 7]   (3 min)   also writes OUT.webp.bin = assets/sky/milky_way.webp.bin
+Usage: python3 grow_milky_way.py OUT.png [--w 4096] [--steps 80] [--seed 7]   (3 min, 0.4.0: 20 s more)   also writes OUT.webp.bin = assets/sky/milky_way.webp.bin
 """
 import argparse, math
 import numpy as np
@@ -123,6 +126,52 @@ def finish(im):
     c = np.maximum(1 + 1.35 * (c - (c @ Y)[..., None]) , 0.05) * np.where(k < .5, cool + (rose - cool) * 2 * k, rose + (warm - rose) * (2 * k - 1)); c /= (c @ Y)[..., None]
     return np.clip(np.sqrt(np.clip(c * P[..., None] / 2.2, 0, 1)) * 255 + .5, 0, 255).astype(np.uint8)
 
+# ---- 0.2.0's dust, eight sheets near to far, torn at every size (its own noise: a little rougher)
+SHEETS = np.array([0.14, 0.22, 0.36, 0.60, 1.0, 1.7, 2.8, 4.6])      # kpc
+@njit(cache=True)
+def rough(x, y, z, s, n, g):
+    a = 1.0; r = 0.0; t = 0.0
+    for o in range(n):
+        r += a * vn(x, y, z, s + o); t += a; a *= g
+        x, y, z = 1.93 * (0.8 * x - 0.6 * y) + 3.1, 1.93 * (0.6 * x + 0.8 * y) - 1.7, 1.93 * z + 5.3
+    return r / t
+@njit(cache=True)
+def torn(x, y, z, s, n):
+    a = 1.0; r = 0.0; t = 0.0
+    for o in range(n):
+        v = max(1.0 - abs(vn(x, y, z, s + o)) * 1.7, 0.0); r += a * v * v; t += a; a *= 0.6
+        x, y, z = 2.03 * (0.8 * x - 0.6 * y) + 1.3, 2.03 * (0.6 * x + 0.8 * y) + 4.1, 2.03 * z - 2.9
+    return r / t
+@njit(parallel=True, cache=True)
+def dust_sheets(W, H, sheets, seed):      # how much dust stands before each point of the band
+    out = np.zeros((H, W), np.float32); pix = 2 * math.pi / W
+    for py in prange(H):
+        b = B_MAX * (1.0 - 2.0 * (py + 0.5) / H); cb = math.cos(b); dz = math.sin(b)
+        for px in range(W):
+            l = math.pi * (1.0 - 2.0 * (px + 0.5) / W); dx = cb * math.cos(l); dy = cb * math.sin(l); tau = 0.0
+            for k in range(len(sheets)):      # clouds torn at every size. Near ones look big and stand high over the band, far ones are small and low
+                D = sheets[k]; f = 5.2 * (D / 0.36) ** 0.62; thick = math.atan(0.052 / D) + 0.020
+                z_ = (b + 0.030 * rough(dx * 3.0, dy * 3.0, 0.0, seed + 60 + k, 3, 0.5) * (1.0 + 0.5 / D)) / thick
+                if abs(z_) > 4.5: continue
+                R = math.sqrt((R0 - D * dx) ** 2 + (D * dy) ** 2); inner = math.exp(-(R - R0) / 5.0) * (1.0 if R > 2.4 else 0.3)
+                sx = seed + 200 + 17 * k; n = min(max(int(math.log(1.0 / (pix * f * 1.6)) / 0.66), 2), 10); x = dx * f; y = dy * f; z = dz * f * 1.35
+                w1 = rough(x * 0.8, y * 0.8, z * 0.8, sx + 1, 4, 0.55); w2 = rough(x * 0.8 + 9.0, y * 0.8, z * 0.8, sx + 2, 4, 0.55); w3 = rough(x * 0.8, y * 0.8 + 9.0, z * 0.8, sx + 3, 4, 0.55)
+                x += 0.62 * w1; y += 0.62 * w2; z += 0.75 * w3
+                c = rough(x, y, z, sx + 5, n, 0.60) + 0.55 * (torn(x * 1.5, y * 1.5, z * 1.5, sx + 9, min(n, 8)) - 0.42) + (0.03 if k < 3 else 0.20) - 0.13 * z_ * z_
+                d = (0.22 if k < 3 else 0.36) * inner * math.exp(-0.25 * abs(z_)) * (math.exp(2.3 * math.tanh(2.35 * c)) - 0.80 if c > -0.04 else 0.0); t = min(max((D - 0.10) / 0.35, 0.0), 1.0)
+                tau += max(d, 0.0) * (0.55 + 0.45 * t * t * (3 - 2 * t))
+            out[py, px] = tau
+    return out
+
+def layers(a, tau, lead=0.62, dust=0.52, side=1):
+    """Depth: soft near dust off the band, one half of the heart leads (side: 1 = the one over the lane), the band pales away from it. a = finish()'s picture, tau = dust_sheets, any size"""
+    from scipy.ndimage import gaussian_filter
+    H, W = a.shape[:2]; t = gaussian_filter(np.minimum(tau, 1.3), 1.7 * tau.shape[1] / 2048, mode=("nearest", "wrap")); t = np.asarray(Image.fromarray(t.astype(np.float32)).resize((W, H), Image.BICUBIC))
+    b = np.degrees(B_MAX) * (1 - 2 * (np.arange(H) + .5) / H)[:, None]; l = 180 * (1 - 2 * (np.arange(W) + .5) / W)[None, :]
+    def ss(p, q, x): u = np.clip((x - p) / (q - p), 0, 1); return u * u * (3 - 2 * u)
+    f = np.exp(-dust * t * (0.25 + 0.75 * ss(2.0, 5.5, np.abs(b)))) * (1 - (1 - lead) * ss(-3.0, 5.0, side * b) * np.exp(-(l / 34.0) ** 2)) * (1 - 0.62 * ss(24.0, 78.0, np.abs(l)))
+    return np.sqrt((a.astype(np.float32) / 255) ** 2 * f[..., None]) * 255
+
 def gentle(a, haze=0.14, gold=0.72, hold=0.42):
     from scipy.ndimage import gaussian_filter
     L = (a.astype(np.float32) / 255) ** 2 * 2.2; Y = np.array([.2126, .7152, .0722], np.float32); y = L @ Y; soft = gaussian_filter(y, 22 * a.shape[1] / 4096, mode=("nearest", "wrap"))
@@ -138,4 +187,4 @@ if __name__ == "__main__":
     import time; t = time.time(); im, tau = grow(W, H, a.steps, a.seed, 0.02)
     lum = im @ np.array([.2126, .7152, .0722]); print("%d x %d, %.0f s, light: middle %.3f, 99 %% %.3f, most %.3f; dust middle %.2f, 90 %% %.2f" % (W, H, time.time() - t, np.median(lum), np.percentile(lum, 99), lum.max(), np.median(tau), np.percentile(tau, 90)))
     if a.raw: np.save(a.raw, im)
-    out = Image.fromarray(gentle(finish(im))); out.save(a.out); out.save(a.out.rsplit(".", 1)[0] + ".webp.bin", "WEBP", quality=95)
+    out = Image.fromarray(gentle(layers(finish(im), dust_sheets(2048, int(round(2048 * (2 * B_MAX) / (2 * math.pi) / 4) * 4), SHEETS, a.seed)))); out.save(a.out); out.save(a.out.rsplit(".", 1)[0] + ".webp.bin", "WEBP", quality=95)

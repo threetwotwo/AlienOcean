@@ -53,6 +53,7 @@ static func declare() -> void:
 	rs.global_shader_parameter_add("sky_map_k", rs.GLOBAL_VAR_TYPE_VEC4, OFF_K)
 	rs.global_shader_parameter_add("sky_map_drift", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sky_map_unit", rs.GLOBAL_VAR_TYPE_VEC4, OFF_UNIT)
+	rs.global_shader_parameter_add("sky_mist", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)      # the damp air lying on the sea ("mist_m", how far one sees through it): the far sea melts into the light over the horizon
 
 const NUMBER := "res://look/sky_mood_number.gdshaderinc"
 static func moods() -> Dictionary:
@@ -188,7 +189,9 @@ func _push() -> void:
 	var rs := RenderingServer; var w := _wind() / PLANE; var a: Vector2 = w * (time_s - _born[_show.x]); var b: Vector2 = w * (time_s - _born[_show.y])
 	rs.global_shader_parameter_set("sky_map_k", Vector4(1.0 if has_clouds() else 0.0, _show.x, _show.y, smoothstep(0.0, 1.0, _k)))
 	rs.global_shader_parameter_set("sky_map_drift", Vector4(a.x, a.y, b.x, b.y)); rs.global_shader_parameter_set("sky_map_unit", Vector4(_unit, float(mood.get("true_air", 1.0)), AIR.y, SIZE.y))
-func off() -> void: ShaderNumbers.put("sky_mood_on", 0.0); RenderingServer.global_shader_parameter_set("sky_map_k", OFF_K); RenderingServer.global_shader_parameter_set("sky_map_unit", OFF_UNIT)
+	rs.global_shader_parameter_set("sky_mist", mist(mood))
+static func mist(m: Dictionary) -> float: var far := float(m.get("air", {}).get("mist_m", 0.0)); return 1.0 / far if far > 0.0 else 0.0
+func off() -> void: RenderingServer.global_shader_parameter_set("sky_mist", 0.0); ShaderNumbers.put("sky_mood_on", 0.0); RenderingServer.global_shader_parameter_set("sky_map_k", OFF_K); RenderingServer.global_shader_parameter_set("sky_map_unit", OFF_UNIT)
 
 ## While the hours run by (adapters/godot/sky_pass.gd): the clouds stay where they were composed instead of swinging round with the sun, and thin away or gather (share 1 = as composed)
 var hold_turn := NAN; var share := 1.0

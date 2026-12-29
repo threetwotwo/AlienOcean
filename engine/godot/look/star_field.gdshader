@@ -20,8 +20,11 @@ uniform sampler2D list : filter_nearest, hint_default_black;      // tools/sky/g
 varying vec3 light_;
 varying flat vec3 hue_;             // a star is white in its middle and shows its colour in the glow round it
 varying flat vec4 what;             // kind, the core's width (px), the points' light, their length (px)
+varying flat vec2 more;             // a leader's shape, how far its colours part now
 varying vec2 at_;
 float wave(float t, float s) { return 0.5 * sin(t + s) + 0.3 * sin(t * 1.73 + s * 5.1) + 0.2 * sin(t * 2.91 + s * 9.7); }
+float bit(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+float puff(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bit(i), bit(i + vec2(1.0, 0.0)), f.x), mix(bit(i + vec2(0.0, 1.0)), bit(i + 1.0), f.x), f.y); }      // pockets of air
 float past(vec3 d, vec4 m) { return smoothstep(m.w * 1.00, m.w * 1.12 + 0.002, acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0))); }
 float near(vec3 d, vec4 m) { if (m.w <= 0.0) return 0.0; float a = acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0)); return exp(-a / 0.16); }      // how much of a moon's glow lies here
 void vertex() {
@@ -37,19 +40,25 @@ void vertex() {
 	float free = min(past(d, moon_a), past(d, moon_b)) * sky_clouds(d).a;
 	vec4 p = PROJECTION_MATRIX * vec4(to_view * d, 0.0); float px = 0.0; at_ = corner;
 	if (kind < 0.5) {
-		// a star flickers because the air before it moves: low ones much and in colours, high ones hardly. The big ones breathe slowly besides
-		float low = smoothstep(1.2, 5.0, air), t = sky_time * mix(2.6 + 2.6 * luck, 5.0 + 4.0 * luck, low), s = luck * 91.7;
-		float deep = twinkle * mix(0.62, 1.25, low) * mix(0.35, 1.0, smoothstep(0.15, 0.9, y));      // (the air's lens flashes more than it fades: the logarithm swings evenly, as measured in real starlight)
-		vec3 tw = exp(deep * vec3(wave(t, s), wave(t - 0.55 * low, s), wave(t - 1.1 * low, s)) - 0.12 * deep * deep);
+		// 0.3.0 (29 Dec; Gary: "can we add layers/complexity. colors. twinkle sequence. twinkle shapes. how do stars twinkle - i think because of the atmosphere yes?"). FOUR LAYERS by light alone: dust that hardly stirs, small stars that
+		// flicker softly, bright ones in clear colours, and a few leaders with points of their own shape. All twinkle because pockets of warm and cold air bend their light, and the wind carries the pockets on: the twinkling travels over the sky from
+		// star to star. Low stars shine through ten times the air: quicker, and red, green and blue apart; high ones are nearly calm
+		float low = smoothstep(1.2, 5.0, air), s = luck * 91.7, t = sky_time * mix(2.4 + 2.2 * luck, 4.5 + 3.5 * luck, low);
+		vec2 lie = d.xz / (d.y + 0.18); float pocket = smoothstep(0.42, 0.78, puff(lie * 2.3 - vec2(0.21, 0.13) * sky_time));
 		// POINTED, as the Unreal night had it (sun_v184.py M_Stars, v27 to v87; Gary on it: "stars are back with glints! i want it this style, keep it", and on 29 Dec: "instead of a radial blur we used a pointed star"):
-		// a sharp point, and the brighter ones flash four short arms, each on its own time; no round glow. Near a moon they drown in its light (Gary, v42: "stars should be more dim closer to the moon")
+		// a sharp point with short arms, no round glow. Near a moon they drown in its light (Gary, v42: "stars should be more dim closer to the moon")
 		y *= mix(faint, 1.0, smoothstep(0.25, 0.9, y)) * (drowned > 0.0 ? smoothstep(0.7 * drowned, 1.8 * drowned, y) : 1.0);
 		float veil = near(d, moon_a) + near(d, moon_b); y *= y / (y + 2.2 * veil + 1e-4);
-		float g = clamp(log2(max(y / 0.7, 1.0)) / 3.6, 0.0, 1.0), ph = fract(sky_time * mix(0.45, 0.8, luck) + luck * 13.7);
-		float flash = mix(1.0, 0.30 + 0.70 * smoothstep(0.0, 0.25, ph) * (1.0 - smoothstep(0.55, 0.95, ph)), twinkle);
-		float core = mix(0.62, 1.15, g) * k; core = max(core, 0.6); float arm = mix(2.5, 13.0, g * g) * k; px = max(4.0 * core, arm + 1.0);
-		hue_ = mix(vec3(1.0), own, colour); light_ = dim * tw * min(y, 1.2 + 0.35 * y) * through * free * mix(1.0, 0.55 + 0.45 * flash, step(0.01, g));
-		what = vec4(0.0, core, pow(g, 0.8) * flash, arm); at_ = corner * px;
+		float g = clamp(log2(max(y / 0.7, 1.0)) / 3.6, 0.0, 1.0), lead = smoothstep(3.6, 4.6, y);
+		// a bright star's own sequence: long calm, a quick flicker as a pocket's edge comes over it, one flash in which its points shoot out and its colours part, calm again
+		float ph = fract(sky_time / mix(6.5, 10.0, fract(luck * 7.31)) - dot(lie, vec2(0.30, 0.19)) + 0.35 * luck), rush = smoothstep(0.50, 0.60, ph) * (1.0 - smoothstep(0.76, 0.80, ph)), burst = smoothstep(0.785, 0.815, ph) * pow(1.0 - smoothstep(0.80, 0.97, ph), 1.5);
+		float big = step(0.01, g) * twinkle; rush *= big; burst *= big;
+		float deep = twinkle * mix(mix(0.06, 0.34, pocket) * smoothstep(0.05, 0.40, y), mix(0.10, 0.20, low), step(0.01, g)) * mix(1.0, 2.2, low), quick = 1.5 * rush * wave(sky_time * (11.0 + 4.0 * luck), s + 5.0);      // (its own clock: a clock that speeds up jumps)
+		float apart = max(low, 0.5 * rush); vec3 tw = exp(deep * vec3(wave(t, s), wave(t - 0.75 * apart, s), wave(t - 1.5 * apart, s)) - 0.12 * deep * deep + quick * vec3(1.05, 0.95, 0.80));      // (the air's lens flashes more than it fades: the logarithm swings evenly, as measured in real starlight)
+		float core = mix(0.62, 1.15, g) * k; core = max(core, 0.6); float arm = mix(2.5, 13.0, g * g) * k * (0.80 + 0.55 * quick + 0.75 * burst); px = max(4.0 * core, arm * 1.25 + 1.0);
+		vec3 own_ = mix(vec3(1.0), own, clamp(colour * mix(0.8, 1.8, smoothstep(0.0, 0.30, g)), 0.0, 1.9)); hue_ = max(own_, vec3(0.05)); light_ = dim * tw * min(y, 1.2 + 0.35 * y) * through * free * mix(1.0, 0.78 + 0.75 * burst, step(0.01, g));
+		float form = lead > 0.5 ? 1.0 + floor(fract(luck * 23.17) * 2.999) : 0.0;      // a leader: 1 four long points, 2 four long and four short between, 3 tall and thin
+		what = vec4(0.0, core, pow(g, 0.8) * clamp(0.62 + 0.60 * quick + 0.55 * burst, 0.05, 1.2), max(arm, 1.5)); more = vec2(form, burst * smoothstep(0.1, 0.5, g)); at_ = corner * px;
 		p.xy += corner * px * 2.0 / VIEWPORT_SIZE * p.w;
 	} else {                       // the falling star: a thin bright streak, a second long
 		float t = (sky_time - fall.x) / 0.9; float az = fall.y * 6.2831853, h = mix(0.35, 0.75, fall.z); vec3 a = normalize(vec3(cos(az), h, sin(az)));
@@ -67,10 +76,13 @@ void vertex() {
 void fragment() {
 	vec2 q = at_; float r2 = dot(q, q), a = 0.0; vec3 tint = vec3(1.0);
 	if (what.x < 0.5) {
-		float core = exp(-0.5 * r2 / (what.y * what.y)); a = core; tint = mix(hue_, vec3(1.0), 0.6 * core);
+		float core = exp(-0.5 * r2 / (what.y * what.y)); a = core; tint = mix(hue_, vec3(1.0), 0.22 * core);
 		if (what.z > 0.0) {
-			vec2 w = abs(q); float th = 0.42 * what.y * what.y; vec2 l = pow(max(1.0 - w / what.w, 0.0), vec2(2.0));
-			a += 0.85 * what.z * (1.0 - core) * max(exp(-w.y * w.y / th) * l.x, exp(-w.x * w.x / th) * l.y);
+			vec2 w = abs(q), long_ = what.w * (more.x > 2.5 ? vec2(0.50, 1.22) : vec2(1.0)); float th = 0.42 * what.y * what.y; vec2 l = pow(max(1.0 - w / long_, 0.0), vec2(2.0));
+			float arms = max(exp(-w.y * w.y / th) * l.x, exp(-w.x * w.x / th) * l.y);
+			if (more.x > 1.5 && more.x < 2.5) { vec2 x = abs(vec2(q.x + q.y, q.x - q.y)) * 0.70711, m = pow(max(1.0 - x / (what.w * 0.46), 0.0), vec2(2.0)); arms = max(arms, 0.75 * max(exp(-x.y * x.y / th) * m.x, exp(-x.x * x.x / th) * m.y)); }
+			a += 0.85 * what.z * (1.0 - core) * arms;
+			float out_ = clamp(sqrt(r2) / max(what.w, 1.0), 0.0, 1.0); tint = mix(tint, clamp(vec3(1.5 - abs(out_ - 0.85) * 3.2, 1.35 - abs(out_ - 0.5) * 3.2, 1.5 - abs(out_ - 0.2) * 3.0), 0.25, 1.4), 0.55 * more.y * (1.0 - core));      // in the flash an arm runs from blue to red, as light parted by the air
 		}
 	} else { float l = 0.5 + 0.5 * q.x; a = exp(-q.y * q.y / (0.09 * (0.25 + 0.75 * l))) * l * l * smoothstep(1.0, 0.96, l); }
 	ALBEDO = light_ * tint * a;
