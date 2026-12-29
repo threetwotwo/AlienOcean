@@ -69,7 +69,7 @@ func _ready() -> void:
 
 ## A holdfast: fingers that leave the foot of the stems, fork, creep out and down over the rock and end in it. Three shapes, turned.
 func _holdfasts() -> void:
-	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.17, 0.105, 0.04)); m.set_shader_parameter("roughness_base", 0.75)
+	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.10, 0.066, 0.028)); m.set_shader_parameter("roughness_base", 0.75)
 	for lod in 2: for v in 3:
 		var mine := range(v, (rec.plants as Array).size(), 3); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = holdfast(v + 5) if lod == 0 else holdfast(v + 5, 22, 3, 5); mm.instance_count = mine.size()
 		for i in mine.size(): var p: Dictionary = rec.plants[mine[i]]; mm.set_instance_transform(i, Transform3D(_lie(p.get("tilt", [0.0, 0.0])) * Basis(Vector3.UP, mine[i] * 2.4).scaled(Vector3(1, 0.9, 1) * float(p.r) * 2.5), Vector3(p.at[0], p.at[2] + surf, -p.at[1])))

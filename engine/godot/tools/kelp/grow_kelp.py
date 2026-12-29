@@ -10,6 +10,7 @@ Plants settle one after another, best place first: rock under them, room beside 
 
 usage: grow_kelp.py <sandbox folder> <pieces folder with .sdf> [--seed 4] [--plants 74]
 writes ground.b64, rocks.json (scene-place/1), kelp.json; prints the checks (every foot on rock: K7)
+The sand drifted against the ribs (ground) is made for this layout by tools/rock_cast/sand_bank.py: grow anew, then run that anew too.
 """
 import argparse, base64, json, math, os, sys
 import numpy as np
@@ -84,7 +85,7 @@ for p in plants:
     d2 = (top_at[:, 0] - p['at'][0]) ** 2 + (top_at[:, 1] - p['at'][1]) ** 2; cover = float((top_at[:, 2] * np.exp(-d2 / 3.6 ** 2)).sum() / 330.0)
     for s in p['stems']: s[7] = round(cover, 3); s[:] = [round(float(v), 3) for v in s]
 raw = np.round(Z * 100).astype('<i2').tobytes(); open(os.path.join(a.out, 'ground.b64'), 'w').write(base64.b64encode(raw).decode())
-json.dump({'schema': 'scene-place/1', 'what': 'the ribs of rock the kelp holds on to: written by tools/kelp/grow_kelp.py', 'ground': [], 'pools': [], 'stones': stones, 'rubble': [], 'clear': [], 'dunes': []}, open(os.path.join(a.out, 'rocks.json'), 'w'), separators=(',', ':'))
+json.dump({'schema': 'scene-place/1', 'what': 'the ribs of rock the kelp holds on to: written by tools/kelp/grow_kelp.py', 'ground': ['res://assets/world/kelp_forest/kelp_sand.glb'], 'pools': [], 'stones': stones, 'rubble': [], 'clear': [], 'dunes': []}, open(os.path.join(a.out, 'rocks.json'), 'w'), separators=(',', ':'))
 json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': 0.35, 'eddy': 0.15, 'depth': 17.6, 'plants': plants}, open(os.path.join(a.out, 'kelp.json'), 'w'), separators=(',', ':'))
 L = [s[2] for p in plants for s in p['stems']]; on = [min(np.min(np.abs(r.far(np.array([[p['at'][0], p['at'][1], p['at'][2]]]), M, at))) for r, M, at in rows) for p in plants]
 print('stones %d, rock %.0f m2 | plants %d, stems %d, %.1f km of stem, about %d leaves | K7 furthest foot from rock %.2f m | nearest plant to her way %.1f m' % (len(stones), rock.sum() * .16, len(plants), len(L), sum(L) / 1000, sum(L) * 4, max(on), min(off_way(p['at'][0], p['at'][1]) for p in plants)))

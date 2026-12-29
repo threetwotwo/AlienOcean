@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A forest of giant kelp, in its own test place (29 Dec, kelp thread; not in the game: where it stands is Gary's choice)
+- Gary, 29 Dec: "And kelp. That's a big one."; "Photo refs are the bar."
+- What you will see (sandboxes/kelp_forest, run_kelp_forest.command): 170 plants up to the surface on ribs of rock, a roof of gold leaves with sunbeams through it, a dark floor, a sand way between. Leaves trail with the current, close round her when she swims through.
+- HOW: tools/kelp/grow_kelp.py grows it (rock, room, light and age decide). Each stem is a rope of 40 points worked out on the graphics chip (look/kelp_rope.glsl); stem, air bulbs and leaves are 3 m pieces laid along it by look/kelp.gdshader, five kinds by distance (kelp_forest.gd). Test: tests/run_kelp_forest.sh.
+- Touches shared code in two places: kept_shade.gd (group TALL: a place with tall swaying plants keeps Godot's own shadow map) and blockout_level.gd (key "kelp").
+- Rock v8_head_rib_a/b/c and the sand against it by the rock thread; store kelp_forest_r1. Not timed on the Mac; 5 to 6.5 million triangles in view, too many for the game as it is.
+
 ## The big cliff, grown as one rock and then broken (29 Dec, rock thread; Gary's card 15:38 Bangkok "Yes, put it in")
 - Gary, 28 Dec: "Can we make them at least 75 across the board. Any root fixes?"; "The terrain should be a character of is own. Take your breath away. Visual storytelling".
 - What you will see: on her way out of the calm garden the big cliff is one great leaning rock with layers running right through it, a cracked roof, a long back that lies in the sand and an opening she can look through. Fallen blocks lie at its side. The low rock in front of it is gone, so its outline stands free.
