@@ -29,7 +29,7 @@ var eye_most := 24.0                                # the eye's opening counts u
 var skin_v := Vector2(0.06, 1.0); var after_s := 2.6; var sparks_m3 := 1600.0; var flash_s := 0.6      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s)
 var rows_of := {}      # id -> its parts as they go now, four rows each, for whoever has points on its skin (plankton_skin.gd put_boned)
 var skin_gain := 0.8; var see_ := 0.0; var water_tex := Texture3DRD.new()      # what PlanktonSkin asks for
-var _was_mid := Vector3.ONE * 1e6; var awake := 0.0; var bodies := 0; var middle := Vector3.ZERO; var eye: Camera3D = null
+var _was_mid := Vector3.ONE * 1e6; var awake := 0.0; var bodies := 0; var _ticks := 1; var middle := Vector3.ZERO; var eye: Camera3D = null
 var fx: Haze; var _t := 0.0; var _frame := 0; var _last := {}; var _seen := {}; var _at := -1; var _quad: MeshInstance3D; var _pts: MultiMeshInstance3D; var _mq: ShaderMaterial; var _mp: ShaderMaterial; var _spark_tex := Texture2DRD.new()
 var rd: RenderingDevice; var _sh := {}; var _pipe := {}; var _tex := {}; var _all: Array[RID] = []; var _sets := {}; var _now: RID; var _buf: RID; var _spk: RID; var _lin: RID; var _side := 0; var bad := false
 
@@ -127,7 +127,8 @@ const SHIP := [[Vector3(0, 0, 0), Vector3(0, -0.3, 1.1), 1.2], [Vector3(0, -0.2,
 ## every body near enough as four rows: front end and radius, back end and radius, how fast each end goes; the nearest first
 func gather(at: Vector3) -> PackedVector4Array:
 	var tick := Engine.get_physics_frames(); var f := Engine.get_physics_interpolation_fraction(); var hz := float(Engine.physics_ticks_per_second); var half := Vector3(WATER) * CELL * 0.5; var box := AABB(at - half, half * 2.0).grow(-CELL)
-	if tick != _at: _last = _seen if tick - _at == 1 else {}; _seen = _parts(); _at = tick
+	if tick != _at: _ticks = tick - _at; _last = _seen if _ticks <= 12 else {}; _seen = _parts(); _at = tick      # (under 60 pictures a second several ticks lie between two looks)
+	hz /= _ticks; f = 1.0 - (1.0 - f) / _ticks
 	var list := []
 	for id in rows_of: rows_of[id] = PackedVector4Array()
 	for id in _seen:
@@ -135,7 +136,7 @@ func gather(at: Vector3) -> PackedVector4Array:
 		if was.size() != now.size(): was = now
 		for i in now.size():
 			var n: Array = now[i]; var p: Array = was[i]
-			if (p[0] as Vector3).distance_to(n[0]) > 1.0: p = n      # it was put there and did not swim
+			if (p[0] as Vector3).distance_to(n[0]) > 1.0 * _ticks: p = n      # it was put there and did not swim
 			var a := (p[0] as Vector3).lerp(n[0], f); var b := (p[1] as Vector3).lerp(n[1], f)
 			if box.grow(n[2]).has_point((a + b) * 0.5): var thin := clampf(sqrt(THICK / maxf(n[2], 0.01)), 0.4, 1.0) * (float(n[3]) if n.size() > 3 else 1.0); list.append([-1.0, a, b, n[2], n[2], (n[0] - p[0]) * hz * thin, (n[1] - p[1]) * hz * thin, 1.0])      # the layer a large hull drags along is thin for its size: our cells would let it tear all the water round it (the ship drowned in its own light)
 			if rows_of.has(id): var va: Vector3 = (n[0] - p[0]) * hz; var vb: Vector3 = (n[1] - p[1]) * hz; var rw: PackedVector4Array = rows_of[id]; rw.append_array([Vector4(a.x, a.y, a.z, n[2]), Vector4(b.x, b.y, b.z, n[2]), Vector4(va.x, va.y, va.z, 0), Vector4(vb.x, vb.y, vb.z, 0)]); rows_of[id] = rw

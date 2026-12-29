@@ -2,6 +2,7 @@
 ## fish swims through the box of water at SPEED, stops, and the water is read back.
 ##  P1 whoever stands still lights nothing   P2 whoever swims shines, and behind it lies a trail   P3 the trail outlives the flash and is gone in the end   P4 no dome of light before it
 ##  P5 the water never runs faster than what stirs it, and calms down   P6 sparks are born where it swam, few at a time, and go out   P7 by day nothing is worked out or drawn, at night it is
+##  P8 speeds are right below 60 pictures a second too
 ## Planted fault "-- numb" (bodies do not touch the water) must fail P2.
 ## Needs the renderer (compute): xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_plankton.gd [-- numb]
 extends SceneTree
@@ -53,5 +54,12 @@ func _run() -> void:
 	for i in 6: await physics_frame; await process_frame
 	var day: bool = q._quad.visible or q._frame > 0; lux[0] = 0.007
 	for i in 6: await physics_frame; await process_frame
-	_say(not day and q._quad.visible and q._frame > 0, "P7", "by day drawn: %s; at night drawn: %s" % [day, q._quad.visible]); q.queue_free(); cam.queue_free(); await process_frame
+	_say(not day and q._quad.visible and q._frame > 0, "P7", "by day drawn: %s; at night drawn: %s" % [day, q._quad.visible])
+	# however few pictures a second, a body is as fast as it is: 1 m/s by the ticks
+	var told := []; q.set_process(false)
+	for gap in [1, 2, 4]:
+		await physics_frame; q.gather(q.middle)
+		for i in gap: await physics_frame
+		var o := q.gather(q.middle); told.append(Vector3(o[2].x, o[2].y, o[2].z).length() if o.size() > 2 else 0.0)
+	_say(told.all(func(v): return absf(v - 1.0) < 0.05), "P8", "1 m/s, looked at every 1, 2 and 4 ticks: %s" % [told]); q.set_process(false); q.queue_free(); cam.queue_free(); await process_frame
 	print("ALL PASS" if ok else "SOME FAILED"); quit(0 if ok else 1)
