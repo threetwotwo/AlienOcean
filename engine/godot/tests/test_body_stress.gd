@@ -2347,6 +2347,8 @@ func _finger_row(p: Dictionary, dt: float) -> void:
 			elif (dirn > 0 and q.y > ext) or (dirn < 0 and q.y < ext): ext = q.y
 		if n > fg.rev: fg.rev = n; fg.rev_t = t; fg.rev_k = key
 ## the ground just under a finger point (from 3 cm over it: a low ceiling or an upper bunk over her hand is not the ground)
+## this hand is the one that trails along something (feel_along.gd)
+func _trails_on(k: String) -> bool: return "along" in rig and rig.along.on and float(rig.along.ws[k]) > 0.0
 func _fg_sand_y(q: Vector3) -> float:
 	var h: Dictionary = wq.ray_down(q.x, q.z, q.y + 0.03, 0.3)
 	return NAN if h.is_empty() else float((h.position as Vector3).y)
@@ -5061,7 +5063,7 @@ func _trace_arm(p: Dictionary) -> void:
 ##                 the stroke), no hand weight grows, and after RF_SUP_GRACE it is under 0.01; cases "reflex_off": every
 ##                 hand weight under 0.01 the whole case
 ##  J53 jitter     the drawn hand (position and palm direction) passes J11 while a reflex moves it
-##  J54 outcome    each expected reflex [side, kind, by t] reaches weight 0.5 by then (onsets and contact points are
+##  J54 outcome    each expected reflex [side, kind, by t] reaches weight 0.5 by then (swim_touch: or a hand trails on it) (onsets and contact points are
 ##                 written to --out so tests/compare_reflex.py can hold 20 Hz to 120 Hz; a peak is where the hand went:
 ##                 a palm where it first lands, in the world and against her shoulder, a balance / catch / stumble hand
 ##                 against her shoulder RF_POSE_AT after its onset)
@@ -5355,6 +5357,9 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 			# J53: the drawn hand while a reflex moves it
 			_jitter(prev.jit, "reflex hand" + k, hx.origin, JIT_AMP)
 			_jitter(prev.jit, "reflex palm" + k, hx.basis.z.normalized(), JIT_AMP_DIR)
+		# (29 Dec 2026, Gary: "hand should only reach forward when stopping or almost stopping. otherwise it looks more natural for the hand the be behind, trailing, feeling, as she cruises along a surface."
+		# skimming the sand she feels it with the hand that trails, feel_along.gd: lying on it, that is her touch)
+		if _trails_on(k) and float(rig.along.palm[k]) > 0.6 and not rf.onset.has("swim_trail_" + k): rf.onset["swim_trail_" + k] = t
 		# J54: onsets and where the hand went
 		if w > 0.5 and h.kind != "":
 			var key: String = h.kind + "_" + k
@@ -5967,6 +5972,7 @@ func _rf_end() -> String:
 			"R": got = tr
 			"both": got = maxf(tl, tr)
 			_: got = minf(minf(tl, tr), tf)
+		if kind == "swim_touch" and side == "any": got = minf(got, float(rf.onset.get("swim_trail_L", INF))); got = minf(got, float(rf.onset.get("swim_trail_R", INF)))
 		if got > by: _fail("J54", "no %s (%s) by t=%.1f" % [kind, side, by])
 	if spec.get("in_reach", false) and rf.sup_reach < RF_SUP_REACH:
 		_fail("J52", "a hand had a surface in its reach for %.2f s of the act (at least %.1f): nothing for the brain to hold back, the case proves nothing on this body" % [rf.sup_reach, RF_SUP_REACH])
@@ -6433,6 +6439,7 @@ func _living_row(p: Dictionary) -> void:
 		var ax: Vector3 = (p.neckPos - p.pelvisPos).normalized()
 		r["wa" + sd] = (awr - ash).dot(ax)
 		r["ph" + sd] = str((o.get(sd.to_upper(), {}) as Dictionary).get("phase", "idle"))
+		r["tr" + sd] = _trails_on(sd.to_upper())
 		if OS.has_environment("BS_LV_DUMP"): r["sy" + sd] = ash.y - sy if is_finite(sy) else INF; r["wp" + sd] = awr; r["ep" + sd] = ael; r["sp" + sd] = ash
 	if OS.has_environment("BS_LV_DUMP"):
 		r["ax"] = (p.neckPos - p.pelvisPos).normalized(); r["vel"] = sw.vel
@@ -6714,6 +6721,7 @@ func _flow_end(rows: Array, stick: float, hover_nose: float, at: Callable) -> St
 	for r in rows:
 		if float(r.t) >= stick or str(r.phl) != "idle" or str(r.phr) != "idle": ntc = r.t; break
 		for sd in ["l", "r"]:
+			if r["tr" + sd]: continue     # (29 Dec 2026: she feels it already, with the hand that trails; Gary's words at J54 above)
 			if float(r["wy" + sd]) < float(dip[sd]): dip[sd] = r["wy" + sd]; dip_t[sd] = r.t
 		if float(r.t) >= LV_FLARE.x - 1e-6 and float(r.span) > span: span = r.span; span_t = r.t
 	for sd in ["l", "r"]:
@@ -6766,7 +6774,7 @@ func _carriage_end(rows: Array, ntc: float) -> String:
 			if i - hw >= 0 and i + hw < rows.size():
 				var v: float = ((rows[i + hw]["wr" + sd] as Vector3) - (rows[i - hw]["wr" + sd] as Vector3)).length() / (float(rows[i + hw].t) - float(rows[i - hw].t))
 				if v > float(vmax[sd]): vmax[sd] = v; vt[sd] = r.t
-			if float(r["fa" + sd]) < float(fmin[sd]): fmin[sd] = r["fa" + sd]; ft[sd] = r.t
+			if not r["tr" + sd] and float(r["fa" + sd]) < float(fmin[sd]): fmin[sd] = r["fa" + sd]; ft[sd] = r.t
 			if float(r["e" + sd]) > float(emax[sd]): emax[sd] = r["e" + sd]; et[sd] = r.t
 		# the swing: the first tick forward after a tick trailing
 		var i_tr := -1; var i_fw := -1
