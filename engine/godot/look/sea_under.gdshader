@@ -94,6 +94,9 @@ void vertex() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec2 lp = vec2(VERTEX.x, -VERTEX.z);
 	vec2 st;
+#ifdef WHITE_VEIL
+	vec3 lie; if (sea_unseen(lp, cam, water_y, nq, VIEW_MATRIX, PROJECTION_MATRIX, lie)) { wi = lie; st = lie.xy; } else
+#endif
 	wi = sea_vertex_world(lp, cam, water_y, nq, st);
 	still = st;
 	VERTEX = sea_gdt(wi);

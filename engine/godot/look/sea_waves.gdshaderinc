@@ -57,7 +57,7 @@ float sea_c_sel(vec4 v, int c) { return c == 0 ? v.x : (c == 1 ? v.y : (c == 2 ?
 vec3 sea_disp_at(vec2 X, float de) {
 	vec3 D = vec3(0.0); float mb = mip_bias();
 #ifdef SEA_SHORT_WAVES
-	vec3 pinch = vec3(0.0);
+	float held = 0.0, most = mix(0.72, 0.50, smoothstep(0.25, 1.5, de));
 #endif
 	for (int c = 0; c < 4; c++) {
 		float L = sea_c_sel(sea_patch, c);
@@ -73,17 +73,16 @@ vec3 sea_disp_at(vec2 X, float de) {
 		if (w > 0.0) {
 			float lod = max(log2(max(de, 1e-5) * 256.0 / L) + more, 0.0);
 #ifdef SEA_SHORT_WAVES
-			vec4 at_ = textureLod(sea_disp, vec3(X / L, float(c)), lod - mb); D += w * at_.xyz; pinch += w * vec3(textureLod(sea_deriv, vec3(X / L, float(c)), lod - mb).zw, at_.w);
+			vec4 at_ = w * textureLod(sea_disp, vec3(X / L, float(c)), lod - mb); vec3 pinch = vec3(w * textureLod(sea_deriv, vec3(X / L, float(c)), lod - mb).zw, at_.w);
+			// A crest may come to a point, never through itself. The push sideways gathers the water at a crest; where several waves meet it gathered more than there was, the sheet crossed itself and stood open with its grey underside up. So
+			// there is only so much gathering to be had (1 = all the water; most = .72, nearer to 1 the crest was a crease as in cloth; less where the net is coarse), and the long waves take their share first, each band held back by what the longer
+			// ones left it. (All bands held back by one number was wrong: it changed from one ripple to the next, and tore at the metres the long waves push)
+			float sq = -0.5 * (pinch.x + pinch.y) + sqrt(0.25 * (pinch.x - pinch.y) * (pinch.x - pinch.y) + pinch.z * pinch.z), room = max(most - held, 0.04), f = sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0; held += max(sq, 0.0) * f; D += vec3(at_.xy * f, at_.z);
 #else
 			D += w * textureLod(sea_disp, vec3(X / L, float(c)), lod - mb).xyz;
 #endif
 		}
 	}
-#ifdef SEA_SHORT_WAVES
-	// A crest may come to a point, never through itself. The push sideways gathers the water at a crest; where several waves meet it gathered more than there was, the sheet crossed itself and stood open with its grey underside up (29 Dec, in
-	// front of the lens). How much is gathered the narrow way (1 = all of it): past a third it is held back more and more, and never passes .72 (nearer to 1 the crest was a crease, as in cloth; less where the mesh is coarse, or its triangles saw the crest into a dotted line). At the crest itself the push is nought, so the crest stays where it is
-	{ float sq = -0.5 * (pinch.x + pinch.y) + sqrt(0.25 * (pinch.x - pinch.y) * (pinch.x - pinch.y) + pinch.z * pinch.z), over = max(sq - 0.35, 0.0); float most = mix(0.37, 0.15, smoothstep(0.25, 1.5, de)); if (over > 0.0) D.xy *= (0.35 + most * (1.0 - exp(-over / most))) / sq; }
-#endif
 	return D;
 }
 
@@ -114,6 +113,15 @@ void sea_grid(vec2 lp, float nq, out vec2 idx, out vec2 odd, out float dl, out f
 	idx = round(lp / dl);
 	odd = idx - 2.0 * floor(idx * 0.5);
 }
+#ifdef SEA_SHORT_WAVES
+// 0.1.0 (29 Dec): is this corner of the net well out of the picture? Then no wave is asked for it: a storm's net has 16 times as many corners as the calm one, and two thirds of them stand behind the eye or beside the picture. Well out: by more than
+// the highest wave and two squares of the net, so no triangle with a corner in the picture ever loses its shape. flat_ = where it stands without waves
+bool sea_unseen(vec2 lp, vec3 cam, float surf, float nq, mat4 view, mat4 proj, out vec3 flat_) {
+	vec2 idx, odd; float dl, m; sea_grid(lp, nq, idx, odd, dl, m); vec2 X = round(cam.xy / SEA_SNAP) * SEA_SNAP + idx * dl, off = X - cam.xy; float sink = dot(off, off) / (2.0 * SEA_CURVE_M);
+	flat_ = vec3(X, surf - sink * sea_bends(cam.z - surf)); vec3 e = (view * vec4(flat_.x, flat_.z, -flat_.y, 1.0)).xyz; float room = 14.0 + 4.0 * dl; vec2 k = vec2(abs(proj[0][0]), abs(proj[1][1]));
+	return e.z > room || any(greaterThan((abs(e.xy) * k + e.z) / sqrt(k * k + 1.0), vec2(room)));
+}
+#endif
 vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
 	vec2 idx, odd; float dl, m; sea_grid(lp, nq, idx, odd, dl, m);
 	vec2 C = round(cam.xy / SEA_SNAP) * SEA_SNAP;

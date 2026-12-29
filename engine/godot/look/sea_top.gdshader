@@ -93,11 +93,17 @@ void vertex() {
 #else
 	vec2 lp = vec2(VERTEX.x, -VERTEX.z);
 	vec2 st;
+#ifdef WHITE_VEIL
+	vec3 lie; if (sea_unseen(lp, cam, water_y, nq, VIEW_MATRIX, PROJECTION_MATRIX, lie)) { wi = lie; still = lie.xy; } else {
+#endif
 	wi = sea_vertex_world(lp, cam, water_y, nq, st);
 	still = st;
 	vec2 gi, odd; float dl, m; sea_grid(lp, nq, gi, odd, dl, m); float heap = sea_foam_heap(st, length(st - cam.xy), dl * (1.0 + m));      // (it goes over from ring to ring as the waves do)
 	if (m > 0.0 && odd.x + odd.y > 0.5) { float hc = 0.0; for (int k = 0; k < 4; k++) { vec2 q = st + (vec2(float(k & 1), float(k >> 1)) * 2.0 - 1.0) * odd * dl; hc += 0.25 * sea_foam_heap(q, length(q - cam.xy), dl * (1.0 + m)); } heap = mix(heap, hc, m); }
 	wi.z += heap;
+#ifdef WHITE_VEIL
+	}
+#endif
 #endif
 	VERTEX = sea_gdt(wi);
 #ifdef SF_SKY_CORNERS
