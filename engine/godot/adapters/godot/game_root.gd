@@ -477,6 +477,7 @@ func adopt_grass() -> GrassField:
 	grass.girl_fn = func(): return girl.centre()
 	grass.girl_capsule_fn = func(): return [girl.capsule.centre, girl.capsule.axis, girl.capsule.half_len] if not girl.pose.is_empty() else [girl.centre(), Vector3.UP, 0.3]
 	grass.schools = school_nodes
+	girl.soft_top = grass.grass_top; if not girl.benv.is_empty(): girl.benv["soft_top"] = grass.grass_top
 	grass.flow_sway = flow_sway
 	if grass.style.has("meadow"):      # everything that swims or walks here, at its own size (leaf_movers.gd)
 		grass.movers = GrassField.LeafMovers.new(); grass.movers.actors = actors; grass.movers.schools = school_nodes; grass.movers.parts_fn["girl"] = girl.parts

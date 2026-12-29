@@ -2474,6 +2474,8 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	_elbow_side(skel)     # (r6 elbows) last of the arm's passes: the elbow on its anatomical side
 	if hands_work and people_swim and not thalassa_exact: _hands_work(skel, pose, s, get_floor, dt)     # (28 Dec) her hands work on the water: before the forearm's limit
 	_forearm_roll(skel, dt)     # (drawn checks D4) and the hand's roll about the forearm inside a person's range
+	if along.on: along.finish(skel)     # (28 Dec) ... and a hand that runs along something is laid on it on the forearm as it really is
+	elif not along.drawn.is_empty(): along.drawn.clear()
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
 	if fingers_on and not thalassa_exact: fingers.step(self, skel, pose, dt, s, env)     # (fingers 0.1) on the final hands
 	pose["skel"] = skel
@@ -2701,7 +2703,7 @@ func _reflex_step(pose: Dictionary, dt: float, s, env: Dictionary, act_live: boo
 	pose["sup_push"] = _sup_push(s)     # (r3 flow) published before the reflex reads the pose
 	if not _reflex_on(): return pose
 	if reflex == null: reflex = LimbReflex.new()
-	reflex.fault = reflex_fault; reflex.sweep = 1.0 if scull.on else 0.0
+	reflex.fault = reflex_fault; reflex.sweep = 1.0 if scull.on else 0.0; reflex.taken = along.ws
 	pose = reflex.step(self, pose, dt, s, env, act_live)
 	reflex_out = reflex.out
 	brain_out["reflex"] = reflex_out
@@ -3260,6 +3262,9 @@ var scull = TurnScull.new()                        # her hands bring her round f
 var scull_on := OS.get_environment("AO_GIRL_SCULL") != "0"
 const HandWater := preload("res://core/m04_body/hand_water.gd")
 var hand_water = HandWater.new()                    # her wrists and fingers at work as she sculls and holds herself in place (AO_GIRL_HANDS_WORK=0: without)
+const FeelAlong := preload("res://core/m04_body/feel_along.gd")
+var along = FeelAlong.new()                         # a hand that trails along what she swims past (AO_GIRL_TOUCH=0: without)
+var touch_on := OS.get_environment("AO_GIRL_TOUCH") != "0" and OS.get_environment("AO_GIRL_HANDS_WORK") != "0"
 const WaterWays := preload("res://core/m04_body/water_ways.gd")
 var ways = WaterWays.new()                          # her arms' strokes back and sideways (AO_GIRL_WAYS=0: without)
 var ways_on := OS.get_environment("AO_GIRL_WAYS") != "0"
@@ -3348,6 +3353,8 @@ func _aside(s) -> bool:
 func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) -> void:
 	var gw := clampf(float(s.ground_walk_blend), 0.0, 1.0); var free := {}; var clear := {}; var swims := (1.0 if str(pose.get("mode", "")) == "swim" else 0.0) * (1.0 - smoothstep(0.0, 0.3, gw))
 	for k: String in ["L", "R"]: var rw: float = float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0; free[k] = swims * (1.0 - smoothstep(0.0, 0.4, rw)); clear[k] = swims * (1.0 - smoothstep(0.35, 1.0, rw))
+	for k: String in ["L", "R"]:
+		if along.ws[k] > 0.0: free[k] *= 1.0 - smoothstep(0.0, 0.35, along.ws[k]); clear[k] *= 1.0 - along.ws[k]
 	var cb := (skel["spine_03"] as Transform3D).basis.orthonormalized(); var turned := Vector3.ZERO
 	if _hw_chest != Basis(): var q := (_hw_chest.transposed() * cb).get_rotation_quaternion(); turned = Vector3(q.x, q.y, q.z) * 2.0 * signf(q.w) / maxf(dt, 1e-4)
 	_hw_chest = cb; _hw_turn = _hw_turn.lerp(turned.limit_length(6.0), 1.0 - exp(-dt / 0.08))
@@ -6482,6 +6489,13 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	if people_swim and turn_heft and ways_on:
 		ways.swim(Basis(Vector3.UP, s.att_yaw).inverse() * (s.wish as Vector3), not scull.on and s.surface_tread_blend < 0.3 and bp <= 0.01 and not (s.jets and s.jet_lead) and _ways_room(s, get_floor, query, dt) and not _act_live(s), s.get_speed(), dt)
 		swim_pose = ways.pose(swim_pose, self, get_floor, dt)
+	if people_swim and touch_on:
+		var going: Vector3 = s.vel if s.get_speed() > 0.35 else BM.fwd(s.att_yaw, 0.0); var taken := {}
+		for k: String in ["L", "R"]: taken[k] = float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0
+		along.soft_top = env.get("soft_top", Callable()); along.pressing = float(s.floor_press); along.feel(swim_pose, query, not scull.on and ways.w <= 0.05 and s.surface_tread_blend < 0.3 and bp <= 0.01 and not s.sprinting and not (s.jets and s.jet_lead) and absf(s.att_yaw_rate) < 1.4 and not _act_live(s), going.normalized(), s.get_speed(), upper_arm_len + forearm_len, taken, dt)
+		swim_pose = along.pose(swim_pose, self, get_floor, dt)
+		if fingers.mind != null:
+			for k: String in ["L", "R"]: fingers.mind.comb[k] = float(along.ws[k]) * float(along.soft[k]); fingers.mind.along[k] = float(along.ws[k]) * (1.0 - float(along.soft[k])); fingers.mind.landed[k] = along.palm[k]
 	var gwb := clampf(s.ground_walk_blend, 0.0, 1.0)
 	_ml_swim(swim_pose, dt, s.pos)
 	_ml_surf = float(s.config.surface_y) if bool(s.config.get("has_surface", true)) else INF     # (motion10 r2 merge) the water a leg leaving the ground moves in

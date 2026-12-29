@@ -1,0 +1,66 @@
+## Her hands touch what she swims past (28 Dec 2026, Gary: "Feeling of graceful fingers, tactile. She wants to touch. The water. The grass. The surfaces."): past a wall on her right and one on her left, slowly
+## and at her usual speed, low over the sand, and over a meadow; fourteen seconds each.
+##   T1 she touches: a hand's fingertips are on it (within 2 cm; in the grass 2 cm to 14 cm under its tips) for at least 1.2 s of every 10, and once for 0.8 s or longer
+##   T2 no fingertip, knuckle or wrist goes further than 5 mm into anything hard
+##   T3 lying there it is a hand, not a claw: at least three fingertips on it for half of that time, its palm toward it
+##   T4 no hand jerks (30 mm out of line in a tick) and no finger snaps (900 deg/s) on the way there and back
+##   T5 one hand at a time: the other arm swims on
+##   T6 at jet speed she touches nothing
+## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_touch.gd      planted fault: AO_GIRL_TOUCH=0 (her hands know only the stroke, main of 28 Dec): T1 must fail
+extends SceneTree
+const Packet := preload("res://core/m01_input/input_packet.gd")
+class Water:
+	var level := 0.0
+	func water_y(_x: float, _z: float, _t: float) -> float: return 0.0
+	func current(_p: Vector3, _t: float) -> Vector3: return Vector3.ZERO
+const FLOOR := -40.0; const FROM := 2.5; const TO := 14.0; const GRASS := 0.35
+## [name, where she starts, her stick, how much she holds herself down, what she passes ("wall": its x and which way it looks; "sand"; "grass"), jets]
+const WAYS := [["a wall on her right, slowly", Vector3(19.45, -35, 0), 0.28, 0.0, ["wall", 19.95, -1.0], false], ["a wall on her left, at her usual speed", Vector3(60.9, -35, 0), 0.55, 0.0, ["wall", 60.45, 1.0], false],
+	["low over the sand", Vector3(-60, -39.4, 0), 0.33, 0.3, ["sand"], false], ["over a meadow", Vector3(-80, -39.2, 0), 0.33, 0.0, ["grass"], false], ["a wall, with her jets", Vector3(99.45, -35, 0), 1.0, 0.0, ["wall", 99.95, -1.0], true]]
+var girls: Array[Dictionary] = []; var water := Water.new(); var t := 0.0; var bad := 0
+func _say(ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", what); bad += 0 if ok else 1
+func _box(size: Vector3, at: Vector3) -> void:
+	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = size; c.shape = x; b.add_child(c); b.position = at; root.add_child(b)
+
+func _initialize() -> void:
+	Engine.physics_ticks_per_second = 60
+	_box(Vector3(400, 1, 400), Vector3(0, FLOOR - 0.5, 0)); _box(Vector3(1, 12, 160), Vector3(20.45, -34, -70)); _box(Vector3(1, 12, 160), Vector3(59.95, -34, -70)); _box(Vector3(1, 12, 160), Vector3(100.45, -34, -70))
+	for i in WAYS.size():
+		var g := ActorRig.new(); root.add_child(g)
+		if WAYS[i][4][0] == "grass": g.soft_top = func(_p: Vector3, _r: float) -> Dictionary: return {"y": FLOOR + GRASS, "share": 0.7}
+		g.spawn(WAYS[i][1], true); girls.append({"rig": g, "way": WAYS[i], "L": _hand(), "R": _hand(), "both": 0.0, "v": 0.0, "n": 0})
+func _hand() -> Dictionary: return {"at": [], "on": 0.0, "run": 0.0, "longest": 0.0, "three": 0.0, "palm": 0.0, "in": 0.0, "jerk": 0.0, "snap": 0.0, "mcp": []}
+## m from p out to what she passes (below 0: in it), and its way out
+func _off(p: Vector3, what: Array) -> float: return minf(p.y - FLOOR, (what[1] - p.x) * -what[2] if what[0] == "wall" else INF)
+
+func _physics_process(dt: float) -> bool:
+	for q in girls:
+		var g: ActorRig = q.rig; var w: Array = q.way; var k = Packet.new(); var what: Array = w[4]
+		if t > 1.0: k.move = Vector2(0, w[2]); k.descend_amount = w[3]; k.thrust = 1.0 if w[5] else 0.0
+		g.tick(dt, k, water, t); g.draw(1.0)
+		if t < FROM: continue
+		var skel: Dictionary = g.pose.skel; var n := Vector3(what[2], 0, 0) if what[0] == "wall" else Vector3.UP; q.v += (g.body.motor.swimmer.vel as Vector3).length(); q.n += 1; var on := {}
+		for sd: String in ["L", "R"]:
+			var h: Dictionary = q[sd]; var d: Dictionary = g.brig.fingers.dbg.get(sd, {}); if d.is_empty(): continue
+			var hx: Transform3D = skel["hand_" + sd.to_lower()]; var tips: Array = d.pts.slice(0, 4).map(func(f): return f[3]); var there := 0; h["in"] = minf(h["in"], _off(hx.origin, what))
+			for f: Array in d.pts: for p: Vector3 in f: h["in"] = minf(h["in"], _off(p, what))
+			for p: Vector3 in tips:
+				var o: float = GRASS + FLOOR - p.y if what[0] == "grass" else _off(p, what); there += 1 if (o >= 0.02 and o <= 0.14 if what[0] == "grass" else o < 0.02) else 0
+			on[sd] = there >= 1; h.at = (h.at + [hx.origin - (skel.spine_03 as Transform3D).origin]).slice(-3); if h.at.size() == 3: h.jerk = maxf(h.jerk, (h.at[2] - 2.0 * h.at[1] + h.at[0]).length() * 1000.0)
+			for i in h.mcp.size(): h.snap = maxf(h.snap, absf(d.mcp[i] - h.mcp[i]) / dt)
+			h.mcp = (d.mcp as Array).duplicate()
+			if on[sd]: h.on += dt; h.run += dt; h.longest = maxf(h.longest, h.run); h.three += dt if there >= 3 else 0.0; h.palm += dt * hx.basis.z.normalized().dot(n)
+			else: h.run = 0.0
+		if on.get("L", false) and on.get("R", false): q.both += dt
+	t += dt
+	if t < TO: return false
+	for q in girls:
+		var n: String = q.way[0]; var L: Dictionary = q.L; var R: Dictionary = q.R; var on: float = L.on + R.on; var hard: bool = q.way[4][0] != "grass"; var span := TO - FROM
+		if q.way[5]: _say(on < 0.05, "T6 %s: touching for %.2f s at %.1f m/s (0)" % [n, on, q.v / q.n])
+		else:
+			_say(on * 10.0 / span >= 1.2 and maxf(L.longest, R.longest) >= 0.8, "T1 %s: fingertips on it %.1f s of 10 (1.2), the longest %.1f s (0.8), at %.1f m/s" % [n, on * 10.0 / span, maxf(L.longest, R.longest), q.v / q.n])
+			_say(L.three + R.three >= 0.5 * on and L.palm + R.palm >= 0.5 * on, "T3 %s: three fingers or more for %d %% of that (50), palm to it %.2f (0.5)" % [n, roundi(100.0 * (L.three + R.three) / maxf(on, 1e-3)), (L.palm + R.palm) / maxf(on, 1e-3)])
+			_say(q.both <= 0.25, "T5 %s: both hands at once for %.2f s (0.25)" % [n, q.both])
+		if hard: _say(minf(L["in"], R["in"]) >= -0.005, "T2 %s: a hand at most %.1f mm in it (5)" % [n, maxf(0.0, -minf(L["in"], R["in"]) * 1000.0)])
+		_say(maxf(L.jerk, R.jerk) <= 30.0 and maxf(L.snap, R.snap) <= 900.0, "T4 %s: hands at most %d mm out of line in a tick (30), a finger turns at most %d deg/s (900)" % [n, roundi(maxf(L.jerk, R.jerk)), roundi(maxf(L.snap, R.snap))])
+	print("girl touch: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0); return true

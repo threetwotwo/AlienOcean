@@ -130,6 +130,7 @@ func pose(own: Dictionary, rig, get_floor, dt: float) -> Dictionary:
 		if get_floor != null:
 			var fy: float = get_floor.call(at.x, at.z)
 			if is_finite(fy): var h := at.y - (fy + HAND_OVER); at.y += (0.5 * (h + sqrt(h * h + 0.0009)) - h) * smoothstep(0.0, 0.3, k)
+		at = _off(s, at, k)
 		# the elbow high: out and toward her back, leading
 		var pole := f * _pole(s, outer, up); var mid: Vector3 = (arm.mid as Vector3) - (sh + arm.eff) * 0.5; if mid.length() > 1e-3: pole = mid.normalized().slerp(pole.normalized(), k) if mid.normalized().dot(pole.normalized()) > -0.98 else pole
 		var ik := BM.two_bone(sh, at, BM.anat_pole(sh, at, sh + pole, cb.x * sg, cb.y, -cb.z), rig.upper_arm_len, rig.forearm_len, 0.992, 0.01, 142.0); var na := arm.duplicate(); na.merge(ik, true); out["arm" + s] = na
@@ -144,7 +145,10 @@ func pose(own: Dictionary, rig, get_floor, dt: float) -> Dictionary:
 			var bent := (hinge.cross(fd) * -sg).normalized(); if bent.dot(((ik.mid as Vector3) - sh).normalized()) > 0.0: bent = -bent
 			var r0: Vector3 = hb.x * -sg; var f0 := _roll(r0 - fd * r0.dot(fd), hinge, bent); var rest: Basis = _hand(f0, hinge, bent, fd, sg).inverse() * hb
 			var to := f0; var hard := _hard(press, k) * PALM * smoothstep(0.05, 0.40, c.length())
-			if hard > 1e-3: to = lerpf(f0, _roll(fd.cross(c.normalized()) * sg, hinge, bent), hard)
+			if hard > 1e-3: to = lerpf(to, _roll(fd.cross(c.normalized()) * sg, hinge, bent), 1.0 if whole else hard)
+			if whole:
+				var tw := Quaternion(rest.orthonormalized()); var turn := wrapf(2.0 * atan2(tw.y, tw.w), -PI, PI); rest = Basis(Vector3.UP, -turn) * rest; f0 += turn; if _phi.has(s): f0 = float(_phi[s]) + wrapf(f0 - float(_phi[s]), -PI, PI)
+				to = lerpf(f0, to, hard) if hard > 1e-3 else f0
 			if not _phi.has(s): _phi[s] = f0
 			_phi[s] = float(_phi[s]) + clampf((to - float(_phi[s])) * (1.0 - exp(-dt / 0.035)), -ROLL * dt, ROLL * dt)
 			var free := _free()
@@ -163,6 +167,11 @@ static func _roll(thumb: Vector3, hinge: Vector3, bent: Vector3) -> float:
 
 static func _hand(roll: float, hinge: Vector3, bent: Vector3, fd: Vector3, sg: float) -> Basis:
 	var x := (hinge * cos(roll) + bent * sin(roll)) * -sg; return Basis(x, fd, x.cross(fd)).orthonormalized()
+
+## true: her own hand may be rolled past what a forearm rolls (it is brought back later, body_rig.gd FA_RANGE), and its roll is followed all the way, or it jumps to the other stop there
+var whole := false
+## her wrist kept off what is beside her (feel_along.gd)
+func _off(_s: String, at: Vector3, _k: float) -> Vector3: return at
 
 ## +1 while the water holds the hand back, -1 as it lets go of it
 func _flick() -> float:

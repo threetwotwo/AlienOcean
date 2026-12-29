@@ -22,6 +22,7 @@ var brig = BodyRig.new()
 var mq: Node3D = null
 var wq = null
 var benv := {}
+var soft_top := Callable()     # where the grass's tips are, for her hands (GrassField.grass_top); given before her first tick
 var pose := {}
 var head_visible := true
 var senses = null              # BrainSenses (adapters/godot/brain_senses.gd): what her brain sees and hears; null = nothing
@@ -53,7 +54,7 @@ func tick(dt: float, inp, water, t: float) -> void:
 	var p: Vector3 = body.global_position
 	s.config.surface_y = water.water_y(p.x, p.z, t) if water.level > -999.0 else -1000.0
 	if wq == null:
-		wq = WorldQuery.new(get_world_3d(), 1); wq.exclude.append(body.get_rid()); benv = wq.as_env()
+		wq = WorldQuery.new(get_world_3d(), 1); wq.exclude.append(body.get_rid()); benv = wq.as_env(); benv["soft_top"] = soft_top
 	if senses != null and senses.wq == null: senses.wq = wq; senses.hears = hear; add_to_group("her_ears")      # (her_ears: whatever makes a sound calls hear on this group)
 	if senses != null: var seen_ = brig.brain_out.get("focusId"); senses.watched = "" if seen_ == null else String(seen_)
 	wq.top = s.pos.y + 0.05      # floor rays start at the eye (from higher up a cave roof reads as floor)

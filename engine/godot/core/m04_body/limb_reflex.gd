@@ -195,6 +195,7 @@ const CATCH_T := 0.32                   # s the catch is held before the arms co
 ## swimming
 const SWIM_SPEED_MAX := 1.6
 
+var taken := {}              # per hand 0..1: it trails along something already (feel_along.gd), not this one's to lay down
 var sweep := 0.0             # 0..1: her hands are wanted for the scull that turns her (turn_scull.gd): a hand resting on the sand peels at once and is handed over quickly
 const SWEEP_CARRY := 0.08    # s it is carried off the sand then (TOUCH_CARRY_T), its hand over no faster than SWEEP_V (m/s, SEABED_VMAX)
 const SWEEP_V := 1.8
@@ -632,7 +633,8 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 			else:
 				var slow := _speed < (WALL_SPEED_OUT if holding else WALL_SPEED_IN) or (absf(_yaw_rate) > WALL_TURN and _speed < 1.0)
 				if slow: c = _sense_wall(side, sh, fr, env, L, holding)
-		cands[k] = c
+		cands[k] = c if float(taken.get(k, 0.0)) <= 0.0 else {}
+		if float(taken.get(k, 0.0)) > 0.3: _brush_cool = maxf(_brush_cool, BRUSH_COOL)      # (it has just felt the sand)
 	# ---- the push off (before the brain: while it holds her palms, the touch is still the brain's tactile one)
 	_push_off(s, swim, stick, spd, dt)
 	# ---- the brain: who may act
@@ -1464,7 +1466,7 @@ func pin_skeleton(rig, skel: Dictionary) -> void:
 			h.turn_s = _turn_carried(Quaternion(hb0), Quaternion(h.basis.orthonormalized()), tu_s, h.turn_s)
 			hb = Basis(Quaternion(hb0) * _turn_part(h.turn_s, tu_s))
 		else: h.turn_s = null
-		h.fend_s = _fend(Transform3D(hb, H), h.fend_s, h)
+		h.fend_s = _fend(Transform3D(hb, H), h.fend_s, h) * (1.0 - smoothstep(0.0, 0.5, float(taken.get(k, 0.0))))      # (28 Dec: a hand that trails along it knows how far off it is, feel_along.gd; kept off here too it was let go with a snap)
 		if not live: h.mid_s = null
 		h.sh_off = S - (_sh_pose.get(k, S) as Vector3); h.L_s = S.distance_to(la.origin) + la.origin.distance_to(hx.origin)
 		if not live and h.fend_s == Vector3.ZERO: continue
