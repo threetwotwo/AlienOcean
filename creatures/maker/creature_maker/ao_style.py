@@ -574,6 +574,7 @@ def body_px_per_m(out, sl_m, res_now):
 
 
 DRAWN_PX = 450.0     # the school's plain copy (fish.glb) is drawn up to this many pixels a fish; only above it comes the near one (engine school_node.gd near_px: keep the two the same)
+DRAWN_FAR = 120.0 / DRAWN_PX     # the far copies take over under so many pixels a fish (engine school_node.gd lod_px.x: keep the two the same). By the style's number alone a 3 cm boxfish's far map had 18 texels from snout to tail, a clownfish's 46 (29 Dec)
 DRAWN_FINS = 0.5     # DEFAULT: the fins' share of that: their rays are kept by RAY_TEXELS, and a free edge drawn in clear texels likes to be soft
 
 

@@ -37,6 +37,7 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"stern": [Vector3(-0.1, 0.06, 1), 1.4, 0.92, 17.0], "sternq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.92, 18.0], "fan": [Vector3(-0.3, 0.06, 1), 1.4, 0.94, 25.0], "fanq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.95, 24.0],      # (the root of the tail and the tail whole, each from the side and from behind)
 	"back": [Vector3(0.45, 0.42, 1), 1.0, 0.42, 26.0],      # (where the back fin stands on the back)
 	"top": [Vector3(0.3, 1, 0.05), 1.7, 0.4, 26.0], "nape": [Vector3(0.75, 0.9, 0.3), 0.8, 0.28, 26.0],      # (from above: how the marks cross the back)
+	"keel": [Vector3(0.3, -1, 0.35), 2.4, 0.45, 26.0],      # (from below: a fish that tips on its nose to feed shows its belly)
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],
 	"mouth": [Vector3(0.4, 0.03, 1), 0.95, 0.075, 14.0], "chin": [Vector3(0.85, -0.5, 0.65), 1.05, 0.11, 16.0], "throat": [Vector3(0.3, -0.75, 0.75), 1.15, 0.18, 20.0],      # (lips and their corner; under the chin from ahead; the gill covers' meeting from below: through a longer lens, so that nothing swells)
 	"ahead": [Vector3(1, 0.03, 0.0), 2.4, 0.1, 17.0],      # (head-on, to lay beside a living fish met head-on: how wide, where the eyes sit and whether they lean in)

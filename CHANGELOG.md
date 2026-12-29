@@ -4,6 +4,46 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her brows follow her eyes, a beat behind (29 Dec, girl's look thread; Gary: "Brows: should slightly trail behind where the pupils are going?")
+- What you will see, close to her: she looks up and her brows rise 5 mm after her eyes, about a tenth of a second behind, and sink back by a third while she goes on looking up; down they give way a little; aside both lean that way. The brow on the side she looks to leads: it goes first and higher, most of all into a top corner (Gary: "the leading brow should be lifter slightly higher yea?"; on the film: "Yes, but stronger").
+- WHY it was not there: her brows knew only her mood and her blinks, and her body had no shape for a brow that rides up as a whole: the two it had are for moods, and along one brow they move it by 2 to 7 mm. Three new shapes, made from her own skin so that it slides over the skull and the hairs go with it: `tools/girl_light/suit_fine/brows.py`, light_r22.tar.
+- Her ears stay as they are: the headphones cover them.
+- `core/m04_body/brow_trail.gd`, switch AO_BROWS=0, new `tests/test_brow_trail.gd`.
+
+## No black specks beside the eyes of the boxfish and the cowfish (29 Dec, boxfish thread)
+- What you will see: at an arm's length the front of their eyes is clean. Before, a broken black line stood on the cheek beside it.
+- WHY: the maker paints a dark shade on the clear shell over an eye, where the skin's edge lies under it. Under a brow the orbit's own skin lies over that edge, so the shade was out of sight but for a scrap at the front, and these eyes look 30 to 34 degrees forward: from the side the scrap slid onto the cheek. An eye under a brow has no such shade now (`eye_look/maps.cornea_maps`; check EY5 with a planted fault; test_eye_outline). Every other fish keeps its own.
+- Packs: assets/creatures/{ostracion_cubicus_nemo,lactoria_cornuta_nemo}/r2_dec29, in place of r1_dec29: the same bodies point for point.
+- Their two records lie in creatures/maker/records now, so anybody can make them again.
+
+
+## A shell's own words in the fish maker: a belly with plates, a gill cover that hardly swings (29 Dec, boxfish thread)
+- What you will see: a thin pale line down the middle of both bellies is gone. The words are the yellow boxfish's and the longhorn cowfish's; they are in the game since #946 (Gary, 29 Dec, on the film: "Yes, both").
+- WHY: the cowfish tips on its nose to feed and shows its belly for seconds, and that was one flat orange. Six real bellies: gold, amber down the middle, the same bony plates as the flank's with amber seams, fine pale warts.
+- New words in a fish's record, off unless said: `plates.zone.h` (plates between two heights, the flank's own run on), `jaw.linkage.cover` (how far the gill covers swing: 4 degrees on a shell, 23 as before on every other fish). `tools/fish_close.gd` has a view from below, `keel`.
+- EVERY SMALL FISH from its next pack on: its map for far away holds as many texels as it is drawn with. WHY: the map was sized by a number for big fish (512 texels a metre), so a 9 cm clownfish had 46 texels for up to 120 pixels, and a 3 cm boxfish would have had 18 (`ao_style.DRAWN_FAR`, tied to `school_node.gd lod_px`). A fish over 23 cm is as before.
+- A fish with a brow keeps its eye from far away: the dark lid that closes the eye socket in the far copies hung on the socket's edge, which stands proud under a brow, and lay over half of the flat eye (`far_lod.closed_body`; check FL2 reads `socket_lid` and `eye_upright` now). Without it every boxfish under 120 pixels had a red pupil.
+- EVERY FISH from its next pack on: its eye stands the right way up from far away (`export_glb.lathe`). Until now the flat eye of the far copies stood on its head, and on one side back to front; on round eyes nobody saw it, with the lopsided pupils the highlight lay at the bottom.
+- A fish that does not say how long it is (`size.SL_mm`) is not built any more. Until now the maker quietly took the outline's own units for millimetres, and both of these stood in the files as 16 cm (`build.py`; asked for by the fish maker thread).
+- Tests: test_plates (belly), test_shell_reach, test_maker (the far map).
+
+
+## Her eyes read what they look at, and her pupils breathe (29 Dec, girl's look thread; Gary: "Add micro movements to eyeballs like real ones do")
+- What you will see, close to her: her eyes no longer stand on one spot. They hop between a few spots of what she looks at, two to four quick hops and then a longer look, often back to the middle, about 95 a minute. A long glance lands a touch short and puts itself right. Her pupils breathe a little and open when something new catches her. Hard at work she looks where she goes.
+- Looking aside, her eyes' small hops were pressed flat with the glance at the end of the eye's way: they are kept apart from it now (`eye_hop` in `adapters/godot/girl_model.gd`, L6 in `tests/test_girl_lids.gd`), and the last two degrees before the corner are theirs.
+- WHY it was not there: she had tiny jumps of a third of a degree, a tenth of a millimetre on her eye: true to life, but nobody can see them. Of the jumps people make in everyday life a third are under 2 degrees and most of the others under 15. Viewers call eyes that jump at random jittery and eyes that jump with a purpose friendly, so hers go by the spots of a thing, not by dice alone (sources in `core/m04_body/eye_life.gd`).
+- Switch: AO_EYE_LIFE=0. New `tests/test_eye_life.gd`; J40 in `tests/test_body_stress.gd` allows the reading. Film: `CAM=headeyes` in `tools/girl_film.gd`.
+
+## The yellow boxfish and the longhorn cowfish learn to swim (29 Dec, fish movement thread; Gary on the film: "Yes, both"; a place on the reef for each comes next)
+- What you will see: a little yellow box that whirrs, spins on the spot, pecks and backs out; a horned box that hangs over the sand, blows it away in puffs and rocks back with each, then kicks off three times and glides. Nothing of their shells ever bends. Their back and belly fins whirr twice as fast as in the film (Gary: "The dorsals might need to flap faster").
+- For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again; every bite of a quick eater lifts its puff of sand, small mouths too.
+- More: `engine/godot/CHANGELOG.md`, `engine/godot/fish/GAIT.md`.
+
+
+## No white flash when the hour jumps (29 Dec, film light thread; found by the ships thread)
+- What you will see: when the story or her sleep moves the clock from day to dusk while she is under water, the picture goes straight to dusk. Before, five to seven pictures were plain white.
+- For everyone who draws pictures: a tool with a camera of its own had two layers of water in the picture, and the outdated one won now and then (the First Cave stood white at blue hour). A world has one layer now. A white cave in an older picture was this, not the game. Details: `engine/godot/CHANGELOG.md`.
+
 ## The five close fish have mouths, teeth and see-through fins (29 Dec, close fish thread; in the game on Gary's card, 29 Dec 08:06 Bangkok, "All five"; Gary: "move on to the next big weakest thing: mouth /throat area", "Make sure mouth doesn’t regress. Teeth may need some more love.", "Fish fins. They should be somewhat see through yes, for some species")
 - What you will see (bluestripe snapper, bluefin trevally, sergeant major, moon wrasse, clownfish): lips that close softly on each other, with a pad and a crease at the corner; open, the lip's skin runs on inside and goes over into red gum, each fish's own teeth stand in the gum, there is a tongue, and behind it the throat falls dark. The gill cover ends in a soft edge. Where a living one's fins are clear, the reef shows through them.
 - TEETH, each fish its own, after fish guides and living photos (sources in each record, `teeth._origin_28dec`): snapper small uneven cones and a small pair of fangs above; trevally strong cones set apart; moon wrasse two stout front fangs in each jaw; sergeant major one closed row of flat teeth, about half of them notched; clownfish one row of small cones. All a little rounder and shorter than life, for a friendly face.
@@ -17,6 +57,7 @@ day the milestone was reached.
 ## A banded coral shrimp lives at the leaning trees (29 Dec, crab and shrimp thread; Gary's card, 07:48 Bangkok: "Yes, at the two leaning trees")
 - What you will see: on the sunlit rock at the foot of the second leaning tree, 2 m from the harlequin pair, a new shrimp with its arms raised like a boxer's, dark red bands with rows of thorns, a milky body with a white saddle glowing inside, a white blaze between the eyes, blue under the belly, snow white feelers. About twice life size.
 - Hairs and feelers of every crab and shrimp are drawn a little firmer far off and no longer break into dots seen edge on.
+
 
 ## Her pupils stay whole when she glances aside or down (29 Dec, girl's look thread; found by the check up close that the girl's body thread asked for)
 - What you will see: when she glances far to the side (over her shoulder, at her hand) both pupils stay whole and she looks curious; before, half a pupil went behind the corner of the eye by her nose, or under her lid as she looked down, and the look turned sly for up to a second.

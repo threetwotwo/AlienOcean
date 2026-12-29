@@ -107,7 +107,7 @@ bspec = {b['name']: b for b in BL}
 def hinge(name):
     b = bspec[name]; ax = B(b['axis']) / S; return (name, B(b['pivot']), ax)
 from creature_maker.pose import FLARE_REAL
-for clip, names, deg in (('gape', ['jaw'], float(D.get('gape_deg', 30.0))), ('flare', ['opercleL', 'opercleR'], FLARE_REAL)):
+for clip, names, deg in (('gape', ['jaw'], float(D.get('gape_deg', 30.0))), ('flare', ['opercleL', 'opercleR'], float(D.get('flare_deg', FLARE_REAL)))):
     if all(n in moving for n in names):   # the jaw block and the cover plates move: their clips open the mouth and the gill slits
         rigging.key_clip(rig, clip, rigging.hinge_frames(rig, [hinge(n) for n in names], deg), FPS); SW['extras']['clips'][clip]['peak_deg'] = deg
     else: SW['extras']['clips'].pop(clip, None)
