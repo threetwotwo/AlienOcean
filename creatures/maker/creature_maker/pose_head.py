@@ -5,7 +5,7 @@ jaw.maxKnob) so its back end comes down over the mouth's corner, and the premaxi
 carrying the upper lip) slides forward and down: the open mouth is a short tube pointing forward, not a cut back to the corner.
 Ported from the Unreal-era cage rig (tools/creature_sculpt/cage/rig.js, MOUTH_LINK + UJ_BONE, jaw fundamentals v1, 10 Nov):
   - the maxilla turns as far as keeps the mouth's corner, which hangs from its back end, on the lower lip as the jaw carries it
-    (_on_lip): the corner slides forward along the jaw, up to SLIDE_MOST of it, and the upper jaw swings toward upright. Held instead to
+    (corner_slide): the corner slides forward along the jaw until the open mouth is as deep as a living one (OPEN_DEPTH), the bone turning (MX_MOST at most) and gliding after it. Held instead to
     the one point of the lip it lies over at rest (to 22 Dec) it could turn 2 deg of a snapper's 32: the lower jaw opened alone, a duck's bill;
   - the premaxilla rides the maxilla's turn and slides LINK_PROT_DIR degrees below the body's axis by its protrusion (record
     linkage.protrusion at linkage.gape), in proportion to the gape, up to LINK_OVER of its stroke;
@@ -31,13 +31,19 @@ CORNER_HOLD = 0.9      # DEFAULT: the premaxilla lets go of the lip over this sh
                        # seam's end; it needs at least 0.2, the tracer trevally's bone ends 0.37 before the corner). At 0.35 the sweetlips' upper lip slid
                        # forward whole just in front of the corner, over a lower lip that draws together slowly: 86 crossing pairs, at 0.6 none (23 Dec);
                        # 0.9 since the slide is as long as measured (mouth.open.protrude)
-LINING_OWN = 1.0       # DEFAULT: the lining inside the lower lip draws together by its own place along the mouth at its inmost row (1), by the lip's column in
+LINING_OWN = 0.6       # DEFAULT: the lining inside the lower lip draws together by this share of its own place along the mouth at its inmost row (to 28 Dec wholly; a Moorish idol's then came out through the lip in front of it), by the lip's column in
                        # front of it at the margin. It lies further back than its lip, so by the lip's share alone its columns overtook each other as
                        # the mouth opened (grouper at 40 deg: 44 crossing pairs, 58 faces turned over; by its own place 0 and 14)
 UJ_SOFTEN = 12         # DEFAULT: neighbour-averaging passes over the snout skin's shares (pose.SOFTEN_IT)
 UJ_REAR = 0.1          # DEFAULT: behind the mouth's corner the band fades within this share of the mouth's length
-MX_MOST = 65.0         # DEFAULT (deg): the maxilla never turns further (upright)
-SLIDE_MOST = 0.42       # DEFAULT: the corner slides forward over no more than this share of the lower lip (open snapper and grouper: about half)
+MX_MOST = 40.0         # DEFAULT, ESTIMATE (deg): the maxilla never turns further; what the corner still needs is its glide (records: a swing of 25 to 30, trevally 25 to 40; at 65 a sergeant major's snout tipped over with it)
+SLIDE_MOST = 0.74      # DEFAULT: the corner slides forward over no more than this share of the lower lip (_lower_run keeps the lip in order up to here)
+OPEN_DEPTH = 0.58      # at the record's gape the corner lies this many heights of the opening behind the line from lip to lip. MEASURED on an open-mouthed Lutjanus analis (record mouth.open:
+                       # len 0.42 of front 0.72). Flat as a cut pipe draws hardest: a corner half a height back costs a third of the pull (Skorczewski et al. 2012)
+OPEN_REAR = 0.36       # ... and its rear edge stands this high there, in heights of the opening. ESTIMATE between 0.42 (MEASURED on the same photo, rear 0.30 of front 0.72) and what the moon wrasse's cheek allows (at 0.42 it rides up, GP2)
+UP_EVEN = 0.7          # DEFAULT: the upper lip goes over from the premaxilla to the maxilla as evenly as a lower lip that slides this share of itself (_lower_run)
+FOLD_LOW = 0.15        # DEFAULT: beside the corner the lower lip eases into that edge over this share of the mouth's length
+SLIDE_EASE = 0.8       # DEFAULT, ESTIMATE: the corner slides a little slower at first than at last (1 = evenly, above 1 quicker at first: at 2 the lips crossed)
 TURN_TABLE = 90        # deg of gape tabled
 RUN = 0.93             # DEFAULT: the lower lip in front of this share of its length, from the corner, is wholly the jaw's (_lower_run)
 UP_RUN = 0.2           # DEFAULT: the upper lip hands to the corner over this share of the mouth's length
@@ -101,36 +107,62 @@ def _rot2(p, c, a):
     return c + np.stack([ca * d[..., 0] - sa * d[..., 1], sa * d[..., 0] + ca * d[..., 1]], -1)
 
 
-def _on_lip(L, deg):
-    """the maxilla's turn (deg) at a gape of deg that keeps the mouth's corner ON the lower lip: the corner hangs from the maxilla's end,
-    which rides along the outside of the lower jaw as both turn. So the corner is where the circle it goes round the knob meets the
-    lower lip's line as the jaw has carried it, and it slides forward along the jaw as the mouth opens (open mouths of snapper and
-    grouper: upper jaw near upright, its end beside the lower jaw at about half its length, sides shut, the opening a short tall tube)."""
-    c, K, J = L['seam'][-1], L['K'], L['joint']; low = _rot2(L['seam'], J, math.radians(deg)); far = low[-1] + 0.5 * (low[-1] - low[-2])
-    xs, ys = np.r_[low[:, 0], far[0]], np.r_[low[:, 1], far[1]]; o = np.argsort(xs); xs, ys = xs[o], ys[o]
-    f = lambda t: (lambda p: p[1] - float(np.interp(p[0], xs, ys)))(_rot2(c, K, -math.radians(t)))        # height of the corner over the lip
-    lip = float(np.linalg.norm(c - L['seam'][0])); slid = lambda t: float(np.linalg.norm(_rot2(c, K, -math.radians(t)) - low[-1]))
-    t = 0.0      # (no further forward than SLIDE_MOST: from there on the membrane between the maxilla's end and the jaw is taut and stands open)
-    while t < MX_MOST and f(t) > 1e-9 and slid(t) < SLIDE_MOST * lip: t += 0.5
-    if t == 0.0: return 0.0
-    lo, hi = t - 0.5, t
-    for _ in range(30): m = 0.5 * (lo + hi); lo, hi = (m, hi) if f(m) > 0 else (lo, m)
-    return min(hi, MX_MOST)
+def _lip_at(L, s, deg):
+    """the point of the lower lip a share s of its length in front of the corner, as the jaw has carried it at a gape of deg."""
+    P = _rot2(L['seam'], L['joint'], math.radians(deg))[::-1]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    return np.array([np.interp(s * d[-1], d, P[:, 0]), np.interp(s * d[-1], d, P[:, 1])])
+
+
+def mouth_depth(L, s, deg):
+    """how far the mouth's corner lies behind the line from lip to lip, in heights of the opening, with the corner a share s along the lower lip (side view)."""
+    a = math.radians(LINK_PROT_DIR); q = L['prot'] * min(L['over'], deg / L['stroke']); up = L['seam'][0] - q * np.array([math.cos(a), math.sin(a)]); lo = _lip_at(L, 1.0, deg)
+    ax = lo - up; H = float(np.linalg.norm(ax)); b = np.array([-ax[1], ax[0]]) / max(H, 1e-12); b = b if b[0] > 0 else -b; return float((_lip_at(L, s, deg) - up) @ b) / max(H, 1e-12)
+
+
+def corner_slide(L, deg):
+    """how far along the lower lip (share of it) the mouth's corner has slid at a gape of deg. The lip's skin draws it forward, and the jaw bone follows: at the record's gape it stands
+    where the open mouth is as deep as a living one (OPEN_DEPTH), a little slower at first.
+    To 28 Dec 2026 the bone led: the corner could lie only where the circle the bone's end goes round its knob meets the lip, and where that circle leaves the lip at once (trevally: a
+    turn of 6 degrees at the full gape) or runs too flat (sergeant major) the open mouth was a wedge, cut back to the cheek."""
+    if 's_open' not in L:
+        lo, hi = 0.0, SLIDE_MOST
+        if mouth_depth(L, hi, L['stroke']) < OPEN_DEPTH:
+            for _ in range(40): m = 0.5 * (lo + hi); lo, hi = (m, hi) if mouth_depth(L, m, L['stroke']) > OPEN_DEPTH else (lo, m)
+        L['s_open'] = hi
+    return L['s_open'] * (1 - (1 - min(max(deg / L['stroke'], 0.0), 1.0)) ** SLIDE_EASE)
+
+
+def corner_at(L, deg): return _lip_at(L, corner_slide(L, deg), deg)
+
+
+def bone_end_at(L, deg):
+    """where the maxilla carries its side of the mouth's corner: over the point of the lower lip that carries the other (corner_at), as high as the rear edge of the open mouth stands. Between the two
+    the lip's skin hangs upright, and the corner is its middle: seen from the side the opening is a D. Both on one point of the lip made it a V."""
+    q = min(max(deg / L['stroke'], 0.0), 1.0); a = math.radians(LINK_PROT_DIR); pr = L['prot'] * min(L['over'], deg / L['stroke']); up = L['seam'][0] - pr * np.array([math.cos(a), math.sin(a)])
+    return corner_at(L, deg) + OPEN_REAR * q * (up - _lip_at(L, 1.0, deg))
 
 
 def maxilla_turn(L, deg):
-    """the maxilla's turn (degrees, its back end down and forward) at a gape of deg: what keeps the mouth's corner on the lower lip (_on_lip),
+    """the maxilla's turn (degrees, its back end down and forward) at a gape of deg: it points at the mouth's corner, which the lip's skin draws forward (corner_slide),
     tabled a degree at a time (every reader, the export and the game read the same table)."""
     T = L.get('turns')
-    if T is None: T = L['turns'] = np.maximum.accumulate([_on_lip(L, g) for g in range(TURN_TABLE + 1)])      # (it never turns back as the jaw goes on)
+    if T is None:
+        c = L['seam'][-1] - L['K']; at = [bone_end_at(L, g) - L['K'] for g in range(TURN_TABLE + 1)]
+        T = L['turns'] = np.maximum.accumulate([min(max(-math.degrees(math.atan2(c[0] * p[1] - c[1] * p[0], c @ p)), 0.0), MX_MOST) for p in at])      # (it never turns back as the jaw goes on)
     return float(np.interp(deg, np.arange(TURN_TABLE + 1), T))
+
+
+def maxilla_slide(L, deg):
+    """the maxilla's move (x, y; SL) at a gape of deg, on top of its turn: what brings its end to the mouth's corner. Its head is no fixed pin: it glides forward on the snout with the premaxilla it
+    is tied to. Held to a pin the corner hung half from a bone that ended elsewhere, and lay under the crest of the lower lip (29 Dec)."""
+    return bone_end_at(L, deg) - _rot2(L['seam'][-1], L['K'], -math.radians(maxilla_turn(L, deg)))
 
 
 def corner_move(L, deg):
     """the lip membrane's bone at a gape of deg: it turns with the lower jaw (by deg, the other way from the maxilla) and moves (x, y; SL)
-    so that the mouth's corner is where the maxilla's end is. So the lower lip's rear part draws together ALONG the jaw. Its turn is
+    so that the mouth's corner is where the lip's skin has drawn it (corner_at). So the lower lip's rear part draws together ALONG the jaw. Its turn is
     taken about the knob here, the axis the three bones of the upper jaw share."""
-    c = L['seam'][-1]; return _rot2(c, L['K'], -math.radians(maxilla_turn(L, deg))) - _rot2(c, L['K'], math.radians(deg))
+    return corner_at(L, deg) - _rot2(L['seam'][-1], L['K'], math.radians(deg))
 
 
 def premax_slide(L, deg):
@@ -191,13 +223,13 @@ def moves(L, deg):
 
 def uj_move(L, name, deg):
     """(turn in degrees about -z through K, move (x, y, 0) in SL) of one bone of the upper jaw at a gape of deg, exactly as apply() poses it."""
-    if name == 'maxilla': return maxilla_turn(L, deg), np.zeros(3)
+    if name == 'maxilla': return maxilla_turn(L, deg), np.r_[maxilla_slide(L, deg), 0.0]
     return (-float(deg), np.r_[corner_move(L, deg), 0.0]) if name == 'rictus' else (premax_turn(L, deg), np.r_[premax_slide(L, deg), 0.0])
 
 
 def premax_turn(L, deg):
     """the premaxilla bone's turn (degrees, about the maxilla's axis through K) at a gape of deg, before its slide: the maxilla's own. The
-    arm of the premaxilla that carries the upper lip swings down with the maxilla behind it (open mouths, see _on_lip)."""
+    arm of the premaxilla that carries the upper lip swings down with the maxilla behind it (open mouths, see corner_slide)."""
     return maxilla_turn(L, deg)
 
 
@@ -251,8 +283,8 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
     # the upper lip's shares, no lower than the seam (the roll hangs under it)
     Vs = V.copy(); up = np.array([v for v in lipset if upper[v]], int); Vs[up, 1] = np.maximum(y[up], np.interp(x[up], sm[:, 0], sm[:, 1])); wm, wp = shares(L, Vs)
     # the corner's own field
-    g = float(rec.get('gape_deg', 30.0)) if isinstance(rec, dict) else 30.0; mv = _rot2(c, L['K'], -math.radians(maxilla_turn(L, g))) - _rot2(c, L['joint'], math.radians(g))
-    dr = _rot2(c, L['joint'], math.radians(g)) - _rot2(tip, L['joint'], math.radians(g)); L['slide_share'] = d = max(0.0, float(-(mv @ dr) / (dr @ dr))); u = np.clip((c[0] - x) / ml, 0, 1)
+    g = float(rec.get('gape_deg', 30.0)) if isinstance(rec, dict) else 30.0; 
+    L['slide_share'] = d = corner_slide(L, g); u = np.clip((c[0] - x) / ml, 0, 1)
     along = np.where(lower, _lower_run(u, d), np.where(upper, 1 - cs(0, UP_RUN, u), 1 - cs(0, REAR_RUN * ml, x - c[0])))
     bot = _tab(L['bot'], x); ht = np.maximum(LOW_RUN * (seam - bot), 0.15 * ml); eye = rec.get('eye') if isinstance(rec, dict) else None
     hu = max(UP_ROOM * float(c[1] * -1 + (eye['y'] - eye.get('r', 0.0) if eye else 0.0)), 0.25 * ml)
@@ -261,16 +293,19 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
     # and straight behind the corner each by the other's turn (one lifts, one drops: together they leave the cheek a plain pull forward, and nothing rides up)
     hinge = (c - tip) / np.linalg.norm(c - tip); r_ = V[:, :2] - c; a_ = np.degrees(np.arctan2(r_ @ np.array([-hinge[1], hinge[0]]), r_ @ hinge))
     mid = max(maxilla_turn(L, g), 1.0); mid = np.log(mid / (g + mid)) / np.log(0.5)
-    F = np.where(upper, 0.0, np.where(lower, 1.0, (1 - cs(-SPLIT, SPLIT, a_)) ** mid))
+    # (and never more of the jaw's side than leaves the skin where it lies, turn and glide together: the membrane turning with the jaw lifts what is behind the joint)
+    ym, yr = ((_rot2(V[:, :2], L['K'], -math.radians(t)) + m[:2] - V[:, :2])[:, 1] for t, m in (uj_move(L, 'maxilla', g), uj_move(L, 'rictus', g)))
+    level = np.where(yr <= 0, 1.0, np.clip(-ym, 0, None) / np.maximum(np.clip(-ym, 0, None) + np.maximum(yr, 0), 1e-9))
+    F = np.where(upper, 0.0, np.where(lower, 1.0, np.minimum((1 - cs(-SPLIT, SPLIT, a_)) ** mid, level)))
     m0 = O['mouth_rows'][0]
     deep = {id(r): LINING_OWN * i / max(nl - 1, 1) for i, r in enumerate(O['cavity_rows'][:nl])}      # the lining's rows, by how far in they lie
     for row in lips:
         for j, v in enumerate(row):
-            q = m0[j]; h = 0.5 * float(1 - cs(0, FOLD_RUN, u[q])); F[v] = 0.5 if col(j) == jr else 1.0 if col(j) > jr else h      # (either lip eases into the fold it shares with the other)
+            q = m0[j]; h = 0.5 * float(1 - cs(0, FOLD_RUN, u[q])); F[v] = 0.5 if col(j) == jr else 1 - 0.5 * float(1 - cs(0, FOLD_LOW, u[q])) if col(j) > jr else h      # (either lip eases into the fold it shares with the other)
             T[v] = 1.0 if col(j) == jr else _lower_run(u[q] + deep.get(id(row), 0.0) * (u[v] - u[q]), d) if col(j) > jr else 1 - cs(0, UP_RUN, u[q])      # (upper: the maxilla's, by F)
             if col(j) == jr: wm[v] = wp[v] = 0.0
             elif col(j) > jr: wm[v] = wp[v] = 0.0
-            else: wp[v] = float(_pm_reach(L, x[q])); wm[v] = 1 - wp[v]
+            else: wm[v] = float(_lower_run(u[q] + deep.get(id(row), 0.0) * (u[v] - u[q]), UP_EVEN)) if L['PL'] is not None else 1.0; wp[v] = 1 - wm[v]      # (evenly, as the lower lip: by an eased step its middle was squeezed half again as hard and buckled)
     still = set(v for f, t in zip(C['faces'], C['ftag']) if t in ('eye', 'gill') for v in f); wc = np.clip(cover_weights(C, V, rec), 0, 1) if isinstance(rec, dict) else 0.0
     for w in (T, wm, wp): w[list(still)] = 0.0; w *= 1 - wc
     held = lipset | still; tags = ('body', 'cap', 'mouth', 'cavity')
@@ -301,7 +336,7 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
 def apply(V, uj, deg):
     """the upper jaw's move at a gape of deg (linear blend skinning of its bones, as the export rig does it): displacement."""
     wm, wp, L = uj; ph = -math.radians(maxilla_turn(L, deg)); Q = V.copy(); Q[:, :2] = _rot2(V[:, :2], L['K'], ph); R = V.copy(); R[:, :2] = _rot2(V[:, :2], L['K'], math.radians(deg))
-    return (wm + wp)[:, None] * (Q - V) + wp[:, None] * np.r_[premax_slide(L, deg), 0.0] + L['corner'][:, None] * (R + np.r_[corner_move(L, deg), 0.0] - V)
+    return (wm + wp)[:, None] * (Q - V) + wm[:, None] * np.r_[maxilla_slide(L, deg), 0.0] + wp[:, None] * np.r_[premax_slide(L, deg), 0.0] + L['corner'][:, None] * (R + np.r_[corner_move(L, deg), 0.0] - V)
 
 
 def protrusion_check(C, V, rec, deg=None):

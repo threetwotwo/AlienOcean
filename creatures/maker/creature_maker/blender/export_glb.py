@@ -512,7 +512,7 @@ def _hinge_m(name, deg):
     b = bspec[name]; pv = B(b['pivot']); ax = B(b['axis']) / S
     return Matrix.Translation(pv) @ Matrix.Rotation(math.radians(deg), 4, ax) @ Matrix.Translation(-pv)
 def _uj_move(name, deg):
-    t, s_ = pose_head.uj_move(_UJL, name, deg); return (t, None) if name == 'maxilla' else (t, B(s_))
+    t, s_ = pose_head.uj_move(_UJL, name, deg); return t, B(s_)
 def hinge(name):
     b = bspec[name]; ax = B(b['axis']) / S                                 # B scales by S: axis back to unit length
     return (name, B(b['pivot']), ax, (lambda d, n=name: _uj_move(n, d)) if name in UJ else float(b.get('share', 1.0)))
