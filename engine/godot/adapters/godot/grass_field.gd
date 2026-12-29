@@ -36,6 +36,9 @@ var seat_mask := Substrate.GROUND_MASK   # physics layers the planting ray hits:
 var schools: Array = []             # FishSchool nodes (their _cur positions are world space)
 const LeafMovers := preload("res://adapters/godot/leaf_movers.gd")
 const LeafChain := preload("res://adapters/godot/leaf_chain.gd")
+const WaterSheet := preload("res://adapters/godot/water_sheet.gd")
+var sheet: WaterSheet = null          # the water that what swims by sets going, at the height of the leaves' tops
+static var stirs := OS.get_environment("AO_GRASS_STIR") != "0"      # AO_GRASS_STIR=0: the leaves answer a touch only and lie nearly still between, as until 29 Dec 2026
 var chain: LeafChain = null           # the memory of the leaves something touches (null = nothing bends them: an older style, or no renderer)
 const MeadowBeds := preload("res://adapters/godot/meadow_beds.gd")
 var beds: MeadowBeds = null           # the big beds between the outer islands, drawn with this meadow's leaves (GameRoot opens them)
@@ -196,7 +199,7 @@ func _ready() -> void:
 ## The ribbons lie the way the water runs here (LagoonCurrent), and its mean flow leans them.
 func lie_with(flow) -> void:
 	var lie: Vector3 = flow.mean(maxf(flow.depth - PlantSway.HEIGHT, 0.0)); var v := Vector2(lie.x, lie.z)
-	drift = v.length() * float(style.get("tau", 0.0))
+	drift = v.length() * float(style.get("tau", 0.0)) + (LIFE_LEAN if stirs else 0.0)
 	if v.length() > 1e-4: comb = v.normalized()
 
 ## Leaves kept in a file of their own (grow_meadow.py --ground, --clumps), after adopt(): place = where the file's frame lies in the world, layout = the level they were
@@ -223,8 +226,10 @@ func adopt(root: Node) -> void:
 	var blade_mid := ribbon_mesh(RIBBON_NEAR) if ribbon else blade
 	var blade_far := ribbon_mesh(RIBBON_FAR) if ribbon else blade
 	if ribbon and chain == null and bends:
-		chain = LeafChain.new()
-		if not chain.start(): chain = null
+		if stirs: sheet = WaterSheet.new()
+		if sheet != null and not sheet.open(128, 0.08): sheet = null
+		chain = LeafChain.new(); chain.sheet = sheet
+		if not chain.start(): chain = null; sheet = null
 		else: _push("chain_now", chain.now); _push("chain_was", chain.was)      # the outer beds' materials are copies of these
 	for k in style.get("par", {}): material.set_shader_parameter(k, style.par[k])
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
@@ -392,6 +397,7 @@ const LeafRoom := preload("res://adapters/godot/leaf_room.gd")
 var room: LeafRoom = null
 var room_on := true                 # false = the planted fault: a leaf knows only the sand it stands on (before 22 Dec)
 var drift := 0.0                    # m: how far the water's mean flow carries a leaf (GameRoot: speed x the leaf's own slowness)
+const LIFE_LEAN := 0.09             # m: and how far the meadow's own waves carry it beyond that
 func _physics_process(_dt: float) -> void:
 	if movers != null: movers.tick()
 	else: _tick_capsule()
@@ -644,6 +650,26 @@ func set_enabled(on: bool) -> void:
 func _push(what: String, v: Variant) -> void:
 	for m: ShaderMaterial in [material, shade_mat] + ([beds.material, beds.shade_mat] if beds != null else []): if m != null: m.set_shader_parameter(what, v)
 
+## What swims by moves the water at the height of the leaves' tops: along with itself, and down under it (water is pressed away below a body that glides close over a bed). The nearer to the
+## tops, the more; half a metre over them it is still felt.
+const OVER := 0.45                  # m
+const WASH := 0.45                  # how much of its speed goes down
+func _stir(delta: float, rows: PackedVector4Array) -> void: stir(sheet, movers.ids, rows, delta, func(p): return grass_top(p, 0.4), girl_fn.call() if girl_fn != null else Vector3.ZERO)
+static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta: float, top_at: Callable, else_at: Vector3) -> void:
+	var tops := {}; var mid := Vector3.INF
+	for i in ids.size():
+		var id = ids[i][0]
+		if id is String and id == "lens": continue
+		var p := rows[4 * i]; var q := rows[4 * i + 1]; var p0 := rows[4 * i + 2]; var q0 := rows[4 * i + 3]; var r := maxf(p.w, q.w); var A := Vector3(p.x, p.y, p.z); var B := Vector3(q.x, q.y, q.z)
+		if id is String and id == "girl" and mid == Vector3.INF: mid = A
+		var key = id if id is String else ids[i]
+		if not tops.has(key): var g: Dictionary = top_at.call(0.5 * (A + B)); tops[key] = [float(g.y), float(g.share)] if not g.is_empty() else []
+		if (tops[key] as Array).is_empty(): continue
+		var gap := maxf(minf(A.y, B.y) - r - float(tops[key][0]), 0.0) / OVER; var v := (0.5 * (A + B) - 0.5 * Vector3(p0.x + q0.x, p0.y + q0.y, p0.z + q0.z)) / maxf(delta, 1e-4)
+		sheet.push(A, B, r, clampf(r * 2.6, 0.12, 0.45), Vector3(v.x, WASH * Vector2(v.x, v.z).length() - 0.8 * v.y, v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
+	if mid == Vector3.INF: mid = else_at
+	sheet.step(delta, Vector2(mid.x, mid.z))
+
 func _process(delta: float) -> void:
 	if not enabled or material == null: return
 	var tp := Time.get_ticks_usec()
@@ -654,8 +680,11 @@ func _process(delta: float) -> void:
 		if beds != null and eye != null: beds.frame(eye.global_position, maxf(0.7 / tan(deg_to_rad(eye.fov) * 0.5), 1.0))
 		if chain != null:
 			var sway := WaterSway.now + [material.get_shader_parameter("sway_tau")] if flow_sway and not WaterSway.now.is_empty() else _still_water()
+			if stirs and flow_sway and not WaterSway.now.is_empty(): sway.append(PlantSway.life(WaterSway.at_t, comb)); _push("life_k", sway[4][0]); _push("life_u", sway[4][1])
+			var rows := movers.rows()
+			if sheet != null: _stir(delta, rows)
 			if beds != null: beds.touch(movers, _t)
-			chain.frame(delta, sway, movers)
+			chain.frame(delta, sway, movers, rows)
 		if probe: _measure_jitter([], delta, movers.rows())
 		stats["process_ms"] = snappedf(lerpf(float(stats.get("process_ms", 0.0)), (Time.get_ticks_usec() - tp) / 1000.0, 0.1), 0.001)
 		return

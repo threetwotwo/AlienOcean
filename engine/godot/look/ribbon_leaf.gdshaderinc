@@ -27,6 +27,10 @@ float rank_of(float phase) { return fract(phase * (61.8034 / 6.28318530718)); } 
 // the water's push on this leaf: how far a quick and a slow part of it have been carried (m). ago: sway_ago(TIME). (look/leaf_chain.glsl has its own, which adds the waves up)
 void sway2(vec2 at, float ago, float t0, float t1, out vec2 d0, out vec2 d1) { d0 = water_sway_ago(at, t0, ago); d1 = water_sway_ago(at, t1, ago); }
 
+#define LIFE 5
+uniform vec4 life_k[LIFE];      // the meadow's own life (PlantSway.life): waves that run over it with the current, and each leaf's own slow stir. kx, kz (rad/m), w (rad/s), phase now
+uniform vec4 life_u[LIFE];      // how far each carries a tip: x, z (m); how much of a leaf's own phase is in it; 0
+
 // <the leaf's own curve: look/leaf_chain.glsl is given these lines as they stand, so what is bent is what is drawn>
 const float foot_share = 0.14;        // the share of its lean a leaf already has where it leaves the sand
 const float stiff_lo = 0.6;           // s: the foot's answer to the water
@@ -40,6 +44,7 @@ struct Pose { vec2 foot; vec2 tip; vec2 d0; vec2 d1; vec2 wall; float L; };
 Pose pose_of(vec2 at, vec4 leans, float ph, vec2 wall, float L, float ago) {
 	vec2 d0 = vec2(0.0), d1 = vec2(0.0); float stiff = 0.75 + 0.5 * hash11(ph * 2.71);
 	if (sway_tau > 0.0) sway2(at, ago, stiff_lo / stiff, sway_tau / stiff, d0, d1);
+	for (int i = 0; i < LIFE; i++) { float th = dot(life_k[i].xy, at) + life_k[i].w - life_k[i].z * ago + ph * life_u[i].z; d1 += life_u[i].xy * sin(th); d0 += life_u[i].xy * (0.45 * cos(th)); }     // the foot goes first, so it runs up the leaf
 	return Pose(leans.xy, leans.zw, d0, d1, wall, L);
 }
 float rise_of(float h) { return mix(foot_share, 1.0, h * h * h * (4.0 - 3.0 * h)); }     // it rises for half its length, then rolls over once; its free end is straight, as nothing pulls beyond it
