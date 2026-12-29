@@ -40,9 +40,10 @@ MX_MOST = 40.0         # DEFAULT, ESTIMATE (deg): the maxilla never turns furthe
 SLIDE_MOST = 0.6       # DEFAULT: the corner slides forward over no more than this share of the lower lip (a long mouth further and its cheek is drawn out half again as long; _lower_run keeps the lip in order well past it)
 OPEN_DEPTH = 0.58      # at the record's gape the corner lies this many heights of the opening behind the line from lip to lip. MEASURED on an open-mouthed Lutjanus analis (record mouth.open:
                        # len 0.42 of front 0.72). Flat as a cut pipe draws hardest: a corner half a height back costs a third of the pull (Skorczewski et al. 2012)
-OPEN_REAR = 0.2        # ... and its rear edge stands this high there, in heights of the opening. DEFAULT, by eye beside living mouths: a round end. MEASURED on the same photo 0.42 (rear 0.30 of front 0.72), but upright that far it made a box
+OPEN_REAR = 0.3        # ... and its rear edge stands this high there, in heights of the opening. DEFAULT, by eye beside living mouths. MEASURED on the same photo 0.42 (rear 0.30 of front 0.72)
 UP_EVEN = 0.7          # DEFAULT: the upper lip goes over from the premaxilla to the maxilla as evenly as a lower lip that slides this share of itself (_lower_run)
-FOLD_LOW = 0.15        # DEFAULT: beside the corner the lower lip eases into that edge over this share of the mouth's length
+FOLD_LOW = 0.8         # DEFAULT: beside the corner the lower lip rises into that edge over this share of the mouth's length (at 0.15 it turned up within one row of points: a square cut, and a flat lip where a clownfish's is a bowl)
+ROUND = 1.0            # DEFAULT: how much of that rise follows a circle (_round_end)
 PREMAX_TURN = 0.75     # DEFAULT, ESTIMATE: the premaxilla tips by this share of the maxilla's turn (at 1 the forehead dents; at 0.4 the upper lip lies flat under a pointed nose, and a clownfish's mouth is a box)
 SLIDE_EASE = 0.8       # DEFAULT, ESTIMATE: the corner slides a little slower at first than at last (1 = evenly, above 1 quicker at first: at 2 the lips crossed)
 TURN_TABLE = 90        # deg of gape tabled
@@ -239,6 +240,11 @@ def premax_turn(L, deg):
     return PREMAX_TURN * maxilla_turn(L, deg)
 
 
+def _round_end(q):
+    """1 at the mouth's corner, 0 from q = 1 on: the profile of a quarter circle, so that the two lips meet in a round end. By an eased step they ran along together at first and met in a pinch."""
+    q = min(max(float(q), 0.0), 1.0); return (1 - ROUND) * (1 - q * q * (3 - 2 * q)) + ROUND * (1 - math.sqrt(1 - (1 - q) ** 2))
+
+
 def _lower_run(u, d):
     """the corner's share along the lower lip, u = 0 at the corner .. 1 at its tip: 1 at the corner, 0 in front of RUN. Its slope, times the
     share d of the lip the corner slides over, stays under 1, so the lip's rear part draws together behind the maxilla's end and never
@@ -307,7 +313,7 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
     deep = {id(r): LINING_OWN * i / max(nl - 1, 1) for i, r in enumerate(O['cavity_rows'][:nl])}      # the lining's rows, by how far in they lie
     for row in lips:
         for j, v in enumerate(row):
-            q = m0[j]; h = 0.5 * float(1 - cs(0, FOLD_RUN, u[q])); F[v] = 0.5 if col(j) == jr else 1 - 0.5 * float(1 - cs(0, FOLD_LOW, u[q])) if col(j) > jr else h      # (either lip eases into the fold it shares with the other)
+            q = m0[j]; h = 0.5 * _round_end(u[q] / FOLD_RUN); F[v] = 0.5 if col(j) == jr else 1 - 0.5 * _round_end(u[q] / FOLD_LOW) if col(j) > jr else h      # (either lip eases into the fold it shares with the other)
             T[v] = 1.0 if col(j) == jr else _lower_run(u[q] + deep.get(id(row), 0.0) * (u[v] - u[q]), d) if col(j) > jr else 1 - cs(0, UP_RUN, u[q])      # (upper: the maxilla's, by F)
             if col(j) == jr: wm[v] = wp[v] = 0.0
             elif col(j) > jr: wm[v] = wp[v] = 0.0
