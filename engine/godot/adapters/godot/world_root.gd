@@ -468,7 +468,7 @@ var swell_hs := float(OS.get_environment("AO_SWELL_HS")) if OS.get_environment("
 	set(v):
 		swell_hs = v
 		water.flow.configure(sea_params())
-		if is_instance_valid(_surface): _surface.fft.set_params(sea_params())
+		if is_instance_valid(_surface): _surface.take(sea_params())
 ## The drawn sea and the water that carries her, from the level's and the mood's settings; nothing is built when they stand as they stood
 func _take_sea() -> void:
 	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
@@ -477,13 +477,13 @@ func _take_sea() -> void:
 		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
 	if sea.hash() != _lw_sea:
 		_lw_sea = sea.hash()
-		if is_instance_valid(_surface): _surface.fft.set_params(sea)
+		if is_instance_valid(_surface): _surface.take(sea)
 func sea_params() -> Dictionary:
 	var p := SeaSpectrum.LAGOON.duplicate(); p.swell_hs = swell_hs
 	for k in LEVEL_SEA: if level_water.has(k): p[LEVEL_SEA[k]] = float(level_water[k])
-	# a mood brings its own sea: the calm before rain, a storm's. "open_sea": [force, degrees] = the full storm (SeaSpectrum.young_storm), over deep water alone: waves of 11 m can't stand over a reef 9 m down
+	# a mood brings its own sea: the calm before rain, a storm's. "open_sea": [force, degrees] = the full storm (SeaSpectrum.tank_storm), over deep water alone: waves of 11 m can't stand over a reef 9 m down
 	var open: Array = sky_mood.get("open_sea", [])
-	if not open.is_empty() and water.level - floor_y > OPEN_M: return SeaSpectrum.young_storm(int(open[0]), float(open[1]))
+	if not open.is_empty() and water.level - floor_y > OPEN_M: return SeaSpectrum.tank_storm(int(open[0]), float(open[1]))
 	return p.merged(sky_mood.get("sea", {}), true)
 const OPEN_M := 60.0      # m of water: from here the storm's own sea is worn
 var streamer = null                   # M12 open-world streamer, later
@@ -1070,7 +1070,7 @@ func make_surface(_size_m := 160.0) -> Node3D:
 	var s := SeaSurface.new()
 	if s.mirror: s.mirror.set_sun(light)
 	if REEF_LIGHT: set_reef_light(true)   # only a world with a sea and its floor map: the aquarium, turnarounds and bare tests keep SDFGI
-	s.fft.set_params(sea_params())
+	s.take(sea_params())
 	water.waves = s.fft            # water.water_y(x, z) follows the drawn crests
 	_surface = s
 	return s

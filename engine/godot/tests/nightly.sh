@@ -151,6 +151,7 @@ suite god_rays env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-
 suite sway_clock env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_sway_clock.gd
 suite far_sea env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd
 suite far_sea_fault bash -c "! GALLIVM_PERF=no_aos_sampling $XVFB $G --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd -- --fault"
+suite storm_dress env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_storm_dress.gd
 suite smooth_steps env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_smooth_steps.gd
 suite eye_shade env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_eye_shade.gd
 suite place_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_place_light.gd

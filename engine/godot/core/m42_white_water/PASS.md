@@ -16,7 +16,7 @@ Sources and numbers: project files plans/whitewater/NOTES.md, first chapter.
 | the sun on it | a soft shine on the wave, small sparks on its ripples | look/sea_top (WHITE_VEIL) |
 | the seas before it | breaking_storm and fair_gale put 60 to 64 % of their height into one octave of lengths and nothing over 100 m: folds in a cloth, not a sea (tests/test_storm_waves.gd measures it). Kept for comparison in tools/storm_lab.gd, worn by no place | core/world/sea_spectrum.gd |
 
-On only for a sea with "breakers": true. No place turns it on yet.
+On only for a sea with "breakers": true: SeaSurface.take(sea) puts the storm's programs, net and spray on with such a sea and takes them off with any other (tests/test_storm_dress.gd). WorldRoot.sea_params gives it to a mood with "open_sea" (storm, storm_break) over more than 60 m of water.
 
 ## Pass numbers
 | check | limit | 29 Dec, 17:00 Bangkok |

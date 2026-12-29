@@ -39,8 +39,7 @@ func _initialize() -> void:
 	_swap()
 	if _env("WHITE", "") != "":      # WHITE=fair (or 1, the grey storm): the sea that breaks by itself, cloud foam and flown spray (adapters/godot/white_water.gd, spray_parcels.gd). SP={..}: its own numbers.
 		p = SeaSpectrum.fair_gale(w) if _env("WHITE", "") == "fair" else (SeaSpectrum.tank_storm(int(_env("SEA", "10")), w) if _env("WHITE", "") == "tank" else SeaSpectrum.breaking_storm(w)); if _env("SP", "") != "": p.merge(JSON.parse_string(_env("SP", "{}")), true)
-		WhiteWater.declare_globals(); white = WhiteWater.new(); white.fft = fft; wr._surface.add_child(white); white.like = wr._surface.top_mat; wr._surface.add_child(SprayParcels.new(fft))
-	fft.set_params(p); fft.time_s = 60.0 + float(_env("SHIFT", "0")); if _env("NOFOAM", "") != "": ShaderNumbers.put("sea_foam_on", 0.0)      # (to see the waves alone)
+	wr._surface.take(p); white = wr._surface.white; fft.time_s = 60.0 + float(_env("SHIFT", "0")); if _env("NOFOAM", "") != "": ShaderNumbers.put("sea_foam_on", 0.0)      # (to see the waves alone)
 	course = -Vector3(cos(deg_to_rad(w)), 0, -sin(deg_to_rad(w)))      # into the wind (island x, y = x, -z)
 	if _env("DIM", "") != "": wr.storm_dim = float(_env("DIM", "2.5"))
 	if _env("THING", "ship") == "buoy": _buoy()
@@ -185,9 +184,6 @@ func _process(_d: float) -> bool:
 	if wait > 0:
 		wait -= 1; if wait == 10: var sun: Vector3 = wr.agx_fx.sun_dir; var look := -cam.global_basis.z; print("STORM looks at %.0f deg, the sun is at %.0f" % [rad_to_deg(atan2(look.z, look.x)), rad_to_deg(atan2(sun.z, sun.x))])
 		root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); if wait == 20: fft.set_process(false); fft.preroll(float(_env("PRE", "14")), 1.0 / 8.0); fft.step_now()
-		if wait == 20 and white:
-			white.join(wr._surface)
-			for q in wr._surface.get_children(): if q is SeaSpray: q.mesh_instance.layers = 0
 		if wait == 20 and _env("SPRAY", "") != "": for q in wr._surface.get_children(): if q is SeaSpray: q.amount = float(_env("SPRAY", "1")); q.haze_amount = q.amount
 		_aim(); return false
 	if shown and tries > 1:      # TRY=n: every picture n times, with sea_try 0 .. n - 1 (a number SWAP's text reads): what a line does, seen in the very same water
