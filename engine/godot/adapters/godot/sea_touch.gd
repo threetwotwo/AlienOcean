@@ -31,7 +31,7 @@ var _drops: MultiMeshInstance3D; var _sheet: MultiMeshInstance3D; var _mist: Mul
 var _land: Array = []        # [when, where, radius, how much white, dimple m]
 var _later: Array = []; var _jet := -1       # rows still to come (the jet), the last of them
 var _whites: Array = []; var _dimples: Array = []; var _hollows: Array = []
-var _flying := -INF; var _us := 0; var _who := 0
+var _flying := -INF; var _flown := -1.0; var _us := 0; var _who := 0
 var rng := RandomNumberGenerator.new()
 signal went_in(id: String, at: Vector3, v: Vector3, r: float, share: float)      # a part broke the surface there: Bubbles drags air down with it
 
@@ -303,7 +303,10 @@ func flush() -> void:
 	for q in _dimples: pool.dimple(q[0], q[1], q[2])
 	_dimples.clear(); _whites.clear(); _hollows.clear(); if _dt > 0.0: pool.step(minf(_dt, 0.05)); _dt = 0.0
 	if _new: _tex.update(_img); _new = false
-	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; _mist.visible = flying; if flying: for m: ShaderMaterial in _mats: m.set_shader_parameter("flown", 0.0 if SprayParcels.now == null else 2.0 if CLOUD else 1.0)
+	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; _mist.visible = flying; var fl_ := 0.0 if SprayParcels.now == null else 2.0 if CLOUD else 1.0
+	if flying and fl_ != _flown:
+		_flown = fl_
+		for m: ShaderMaterial in _mats: m.set_shader_parameter("flown", fl_)      # (only when it changes)
 	if not flying: _fly = 0; return
 	while _fly > 0 and _when[posmod(_slot - _fly, ROWS)] < t_: _fly -= 1
 	_drops.multimesh.visible_instance_count = _fly * EACH; _sheet.multimesh.visible_instance_count = _fly; _mist.multimesh.visible_instance_count = _fly * MIST
