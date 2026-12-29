@@ -1,7 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 ## 0.6.0-dev (29 Dec 2026, ecosystem thread): homes for the yellow boxfish and the longhorn cowfish; a small fish keeps its belly out of the sand
-- Two homes in the calm garden, tried in a test copy and NOT IN THE GAME before Gary has seen them: the young boxfish at the foot of the pale lilac coral [0.8, -4.95, -8.96], the half-grown cowfish on the open sand across her way from it [-0.9, -4.2, -8.95]. Found by measure: every spot along her way where the sand is flat, shelter stands near and she sees it from 1 to 2.5 m.
+- Two homes in the calm garden, tried in a test copy and NOT IN THE GAME before Gary has seen them: the young boxfish among the rubble before the pale lilac coral [0.72, -4.6, -8.95], roaming 0.3 m, the half-grown cowfish on the sand beside the pink coral [-1.6, -2.0, -8.95], roaming 0.8 m (`sandboxes/calm_garden/profile.json` "schools", seeds 8 and 6). Found by measure: every spot along her way where the sand is flat, shelter stands near and she sees it from 1 to 2.5 m.
 - Mended for every fish: one that was done with its food swam off no higher than it had fed, and where the ground climbs its belly hung in the sand for up to ten seconds (a boxfish of 3 cm: 50 looks of 540; now none in two of three runs, and 36 of 540 beside one piece of rubble in the third). `journey.gd` BELLY = how high a fish swims that neither eats nor sits, LOW = and one that eats.
 - `tests/test_calm_homes.gd` H1 to H4: out of rock and coral, near its home and moving, near the ground, near her as she swims by. `tools/homes_live.gd`: "alone 0" and "beside" = a camera that swims beside a lone fish.
 

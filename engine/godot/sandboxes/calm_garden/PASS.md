@@ -17,3 +17,12 @@ Only Gary can judge that. These numbers find what would be in the way. * = our o
 | G11 | on Gary's M1 Pro: Performance 16.7 ms, Quality 25 ms on average | his pick, 24 Dec |
 | G12 | every coral roots on rock, none on the sand bed (mushroom corals and giant clams live there) | Gary 13 Dec and 26 Dec: "Corals are growing on the sand bed again n they aren't supposed to do?" |
 | KEY | the key frame shot in the level: a judge who does not know which is which finds no clear loser beside the approved picture; then Gary | his rule: a place is finished only then |
+
+## Fish that live alone at one spot (29 Dec 2026, `tests/test_calm_homes.gd`)
+| # | Number | Why |
+|---|---|---|
+| H1 | in rock, coral or the ground in at most 1 % of all looks | a fish of 3 cm shows every millimetre |
+| H2 | never farther from its home than 2.5 times how far it roams, and it moves over 0.4 of that | it lives there, it is no ornament |
+| H3 | half its time lower than 0.6 m over the ground | both feed at the ground |
+| H4 | she passes it nearer than 2.2 m* on her way in | smaller than a finger: farther off nobody sees it |
+| H5 | nothing between it and her eyes in over half of the looks nearer than 4 m | she can find it |
