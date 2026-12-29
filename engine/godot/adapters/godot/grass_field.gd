@@ -650,7 +650,7 @@ func set_enabled(on: bool) -> void:
 ## false = the meadow as until 29 Dec 2026 (it answers a touch only, comes back sooner, no waves of its own): for a film of both
 var stir_on := true
 func set_stir(on: bool) -> void:
-	stir_on = on; _push("nap", 0.45 if on else 0.0)
+	stir_on = on; _push("nap", 0.7 if on else 0.0)
 	if chain != null: chain.rest = LeafChain.REST if on else 0.9; chain.lay_down()
 	if sheet != null: sheet.settle()
 
@@ -673,7 +673,7 @@ static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta:
 		if not tops.has(key): var g: Dictionary = top_at.call(0.5 * (A + B)); tops[key] = [float(g.y), float(g.share)] if not g.is_empty() else []
 		if (tops[key] as Array).is_empty(): continue
 		var gap := maxf(minf(A.y, B.y) - r - float(tops[key][0]), 0.0) / OVER; var v := (0.5 * (A + B) - 0.5 * Vector3(p0.x + q0.x, p0.y + q0.y, p0.z + q0.z)) / maxf(delta, 1e-4)
-		sheet.push(A, B, r, clampf(r * 2.6, 0.12, 0.45), Vector3(v.x, WASH * Vector2(v.x, v.z).length() - 0.8 * v.y, v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
+		sheet.push(A, B, r, clampf(r * 4.0, 0.12, 0.70), Vector3(v.x, WASH * Vector2(v.x, v.z).length() - 0.8 * v.y, v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
 	if mid == Vector3.INF: mid = else_at
 	sheet.step(delta, Vector2(mid.x, mid.z))
 

@@ -1,4 +1,4 @@
-// Ribbon leaf 0.6.0 (thread "Rebuild the seagrass", 22 Dec 2026): where a leaf of tape seagrass is. One place for its curve, the water's
+// Ribbon leaf 0.7.0 (thread "Rebuild the seagrass", 22 Dec 2026): where a leaf of tape seagrass is. One place for its curve, the water's
 // push, what it lies against and how what swims by has bent it (look/leaf_chain.glsl), used by what draws it (look/ribbon_grass.gdshader) and by
 // what shades the sand under it (look/ribbon_shade.gdshader). The includer brings look/water_sway.gdshaderinc first. CPU copy for the checks:
 // GrassField.leaf_curve (tests/test_grass_jitter.gd holds the two together, tests/test_grass_clip.gd lays it against the lagoon's rocks).

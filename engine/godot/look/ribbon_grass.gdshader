@@ -28,7 +28,7 @@ uniform vec3 col_through : source_color = vec3(0.40, 0.60, 0.33);   // light tha
 uniform float through_k = 1.0;
 uniform float canopy_k = 2.2;         // how fast light is lost going down into the meadow: leaf area over a point at the sand, x 0.7 because green leaves pass on half the green light they catch
 uniform float sheen = 0.09;           // velvet: pale at grazing angles
-uniform float nap = 0.45;             // how much of a leaf's own turn the bed's top goes along with
+uniform float nap = 0.7;              // how much of a leaf's own turn the bed's top goes along with
 uniform float body_mix = 0.45;        // the bed is lit as one body: how far a leaf's light normal is bent toward the slope of the bed's own top, near; 0.88 from 11 m on, where a leaf is a few pixels
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
