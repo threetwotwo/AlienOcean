@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, film light thread): no white flash when the hour jumps; one layer of water for one world
+- Root 1, the flash: the water is lit from below by the sea floor's mean light (`water_floor_mean`), measured in the floor map and read back some pictures later. After a jump of the hour the water kept noon's sand under an eye open for the dusk. `SeaFloorMap._tell_mean` now hands it over times what the light has become since it was measured.
+- Root 2, the floor map takes its next step only when a picture was really drawn: tools that draw only what they save had steps counted for maps nobody drew.
+- Root 3, picture tools: `WorldRoot.attach_camera` gave each camera its own full-screen water. A tool's camera beside the game's made two; the last one drawn won, by a hair's breadth of the camera's place, and the first was kept up to date by nobody (in the First Cave: open water's light, all white). The layer moves to the camera attached last. The game attaches one, so a player never saw this.
+- Test: `test_hour_jump.gd` HJ1, HJ2 (mean light after the jump within .12 of the settled one; `-- --fault` holds noon's number: 1.0 against .33, both fail), HJ3 (one layer after a second camera). No cost.
+
 ## 0.6.0-dev (29 Dec 2026, film light thread): no white balls in the First Cave
 - What you will see: the soft white balls that stood in the First Cave for one picture at a time (blue hour, ships thread) are gone.
 - Root 1, the paint: a coral's vertex paint is nought in some channel at two points beside each other, and between them the card hands over a value a hair below nought. The living skin (`coral_life_paint`) takes a power of it: no number. `seabed_surface.gdshader` reads the paint from nought up now. No other material takes a power of its raw paint.

@@ -162,6 +162,14 @@ func set_ambient(nits: Vector3, light := Vector3.ZERO) -> void:
 	_env.ambient_light_color = col.linear_to_srgb() if UNDER_ON else col   # Godot takes a display colour and converts it (as WorldRoot._amb_col)
 	_env.ambient_light_energy = mx
 	light_now = light      # open sand's light (nits) at this moment: a capture is known by the light it was drawn in (reef_light.gd)
+	_tell_mean()
+
+## The floor's mean light as the shaders read it: as measured, times what the light has become since that capture. A new one is ready only some pictures later; until then the water, whose haze is
+## lit from below by this number, kept noon's sand under an eye open for the dusk: five to seven white pictures after every jump of the hour (28 Dec 2026)
+func _tell_mean() -> void:
+	if not _mean_ok: RenderingServer.global_shader_parameter_set("water_floor_mean", Vector4.ZERO); return
+	var m := mean_nits; if mean_light != Vector3.ZERO and light_now != Vector3.ZERO: m *= light_now / mean_light.max(Vector3.ONE * 1e-9)
+	RenderingServer.global_shader_parameter_set("water_floor_mean", Vector4(m.x, m.y, m.z, 1.0))
 
 func refresh() -> void:
 	## the light changed (the hour, the eye going under or out): the radiance captured under the old light is stale,
@@ -187,7 +195,9 @@ func follow(eye: Vector3) -> void:
 			for k in shape.looks(): looks.append(k)
 			looks.append("took"); _shaped = centre
 		_hurry = jump; _todo = maps + looks + ["ready"] if jump else looks + maps + ["ready"]
+	if Engine.get_frames_drawn() == _drawn_at: return      # (a tool that draws only the pictures it saves: steps taken in between asked for maps that nobody drew, and the map then counted as new)
 	if not _hurry and SeaMirror.due() and (_todo[0] is int or _todo[0] in ["draw", "tops"]): return      # a picture of the reef from above beside the mirror's in one frame was the slowest frame of a swim (26 Dec 2026)
+	_drawn_at = Engine.get_frames_drawn()
 	while true:   # (what needs no frame of its own runs with the step before it)
 		_step(_todo.pop_front())
 		if _todo.is_empty() or not (_todo[0] is String and _todo[0] in ["show", "ready"]): return
@@ -230,7 +240,8 @@ func rd_maps() -> Array:
 		o.append(r)
 	return o + [shape.solid]
 
-var _mean_pending := false
+var _drawn_at := -1
+var _mean_pending := false; var _mean_ok := false
 var _mean_of := Vector3.ZERO
 
 func _floor_mean() -> void:
@@ -276,8 +287,9 @@ func _got_mean(data: PackedByteArray, w: int, h: int, f: int) -> void:
 			elif bpp == 16: c = Color(data.decode_float(i), data.decode_float(i + 4), data.decode_float(i + 8), data.decode_float(i + 12))
 			else: c = Color(data[i] / 255.0, data[i + 1] / 255.0, data[i + 2] / 255.0, data[i + 3] / 255.0)
 			if c.a > 0.5: sum += Vector3(c.r, c.g, c.b); n += 1
-	var m := sum / maxf(float(n), 1.0); if n > 64: mean_nits = m; mean_light = _mean_of
-	RenderingServer.global_shader_parameter_set("water_floor_mean", Vector4(m.x, m.y, m.z, 1.0 if n > 64 else 0.0))
+	_mean_ok = n > 64 and _mean_of != Vector3.ZERO      # (no: hardly any ground in the map, or it was drawn before the world had its light)
+	if _mean_ok: mean_nits = sum / float(n); mean_light = _mean_of
+	_tell_mean()
 
 # HOW OPEN THE WATER IS (24 Dec, water and light thread). The water's light knows one floor, the level's. Where a reef's ground falls away (the calm garden:
 # 9 m on the reef, 21 m past it) the rays that met no drawn ground still ended on sand assumed at 9 m, and the ones beside them on the true ground: a
