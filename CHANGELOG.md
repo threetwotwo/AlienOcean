@@ -4,6 +4,24 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ship's lamps have a fat, stubby switch (29 Dec, ships thread; in the game on Gary's card, 12:08 Bangkok, "Yes, put it in"; Gary: "can make the level bigger/stumpier, cartoonish light switch")
+- A round club she throws up and down, three times as thick as the slim lever it replaces, with a small light in its end that shows by day and at night.
+- The distances between signs and controls stayed as they were.
+
+## The triggerfish has its own mouth (29 Dec, fish maker thread; in the game on Gary's card, 11:09 Bangkok, "Yes, put it in")
+- What you will see: its mouth is small and low on the snout, under a tall round upper lip, with ochre lips, as read off living fish. Before, the mouth was borrowed: too high, brown, and hardly a mouth from the front. The blue band over its snout has no crack any more.
+- Its gill slit is a fine dark line in front of the side fin. Before, it stood open, with hard flat blue pieces inside, seen from straight aside.
+- WHY: the maker lays the lower lip of a gill slit in under the cover, and asked the cover's first faces which way that is. This cover's edge is cut off square: those faces are a hair wide and turned to and fro, and sent the lip the other way. Both sides of the slit are asked now (`cage/near.py _gill_shut`, `tests/test_gill_shut.py`). Of the 17 fish in the game only this one had the fault.
+- The face reader (`species_tracer/faces.py`) takes a mouth this small and steep.
+- Pack: triggerfish r5 `_dec29`. Its record is in `creatures/maker/records`.
+- Still rough: the folds over the lips look a little stepped from a hand's width away. The edge of its cheek plate can't be seen on a living fish, so none is drawn.
+
+## The ship's cabin: controls one cannot mix up, a brow over each display, glass one believes (29 Dec, ships thread; in the game on Gary's card, 11:31 Bangkok, "Yes, put it in"; Gary: "The buttons can be of a different shape no need to be all round", "Need better spacing especially for the right button, or unify the crescent moon and fish into one symbol", "CRT: just some slight yet tasteful screen optics effect. To sell the illusion")
+- Four controls with four shapes and four motions: an ivory shield calls Atlas, a paddle throws the lamps on, a square plunger is the sonar, a slider starts the quiet watch.
+- Their signs lie beside them, evenly spaced on both sides. Moon and fish are one sign. Amber is on, pale is off.
+- A soft padded brow over each display keeps the light from above off the picture. It hides nothing of the picture from her seat.
+- The screens look like glass: fine lines up close, a soft sheen, light that runs out softly at the edge. Nothing moves.
+
 ## She sleeps and wakes under another sky; the storm has its sea (29 Dec, sky thread; Gary's cards: "Fade, then wake", then "Fade, sky for big moments")
 - What you will see: nothing yet by yourself, the story decides when she sleeps. Then the picture closes like eyes do, bright things last, and opens on the new hour. On a night the story makes special the sky passes over her instead: nine seconds of moon, stars, sunrise and clouds, and she wakes under the new sky.
 - ONE CALL for both: `SleepFade.begin(game, "trade_day", hour, big)` (adapters/godot/sleep_fade.gd; the sky's way: sky_pass.gd). The clock only goes forward. From or to a place's plain sky, or without `big`, it is the fade.
