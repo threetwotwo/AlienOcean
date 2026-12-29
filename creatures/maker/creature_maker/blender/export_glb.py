@@ -645,7 +645,7 @@ from creature_maker.blender import far_lod as FL
 FAR = dict(cap_rgb=FL.atlas(OUT), levels={}, eye_patch=[*FL._uv_patch(FL.EYE_PATCH, 0, 0), *FL._uv_patch(FL.EYE_PATCH, 1, 1)])   # (u0, v0, u1, v1), v up
 if LK:   # H1: the far atlas at the style's density too (its body half holds the whole body atlas)
     _W0 = _PI.open(os.path.join(OUT, FL.FILES[0])).size[0]
-    _fw = ao_style.size_for(_W0, ao_style.body_px_per_m(OUT, S, RES) * (_W0 / 2) / RES, LK['px_per_m'], mult=32, lo=64)
+    _fw = ao_style.size_for(_W0, ao_style.body_px_per_m(OUT, S, RES) * (_W0 / 2) / RES, ao_style.drawn_px_per_m(LK['px_per_m'], S, ao_style.DRAWN_FAR), mult=32, lo=64); _fw = min(_fw, _W0)
     for _f in FL.FILES: ao_style.resample(os.path.join(OUT, _f), (_fw, _fw // 2))
     FAR['ao_style'] = dict(style=LK['name'], atlas=[_fw, _fw // 2])
 _fb, _fn, _fo = image('far_base', FL.FILES[0]), image('far_normal', FL.FILES[1], True), image('far_orm', FL.FILES[2], True)
