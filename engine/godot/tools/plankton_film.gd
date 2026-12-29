@@ -47,7 +47,7 @@ func _physics_process(dt: float) -> bool:
 		if _env("MOOD", "star_night") != "": g.world_root.set_sky_mood(_env("MOOD", "star_night")); g.clock.set_hours(g.world_root.hours)
 		if _env("UNDER_EV", "") != "": g.world_root.sky_mood = g.world_root.sky_mood.duplicate(true); g.world_root.sky_mood.under.ev = float(_env("UNDER_EV", ""))      # a trial: how bright the night is seen from below, stops
 
-		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current()
+		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current(); g.film_cam = cam
 		eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye); for q in root.find_children("*", "PlanktonSkin", true, false): print("PF skin on ", q.get_parent().name, ", ", q.who, ", points ", q.mesh.surface_get_array_len(0))
 		print("PF ready ", Time.get_ticks_msec() / 1000, " s")
 	t += dt; ticks += 1; if ticks % 30 == 0: print("PF tick ", ticks, " clock ", Time.get_ticks_msec() / 1000.0)

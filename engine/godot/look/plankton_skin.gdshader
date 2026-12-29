@@ -37,13 +37,14 @@ void vertex() {
 	// wildest: where the water beside the skin goes one way and the water behind it another
 	vec3 back = -slip / max(go, 1e-3); float wild = length(textureLod(water, (at + wn * 0.12) / box, 0.0).xyz - textureLod(water, (at + back * 0.2) / box, 0.0).xyz) * in_box;
 	k *= 0.7 + 1.6 * smoothstep(0.15, 1.6, wild);
+	k *= 1.25 / (1.0 + 0.3 * k);      // the wildest flick stays a glow round the animal and does not paint it over
 	float over = smoothstep(0.0, 0.12, at.y - sea_y); k *= mix(1.0, 0.5 * exp(-air_s / 0.45), over);      // in the air only what still runs off it shines, and not for long
 	float u = bends ? clamp(VERTEX.z / len_m + 0.5, 0.0, 1.0) : 0.5, h = -log(1.0 - 0.95 * UV.x), thick = layer_m * (0.55 + 0.9 * u) * (0.8 + 0.9 * min(k, 1.6));
 	at += (wn * 0.8 * h + back * h * (0.5 + 1.3 * edge)) * thick; at.y -= over * h * thick * 1.5;
-	float ball = thick * (0.45 + 0.4 * h);
+	float ball = thick * (0.55 + 0.45 * h);
 	float beat = 0.45 + 0.55 * (0.5 + 0.5 * sin(TIME * (5.0 + 8.0 * UV.y) + UV.x * 91.0));      // each point is a few living things that flash and rest
 	vec3 e3 = (VIEW_MATRIX * vec4(at, 1.0)).xyz; float turned = 1.0 - abs(dot(normalize(e3), normalize(mat3(VIEW_MATRIX) * wn)));
-	v_hot = smoothstep(0.5, 2.2, k); v_k = k * beat * mix(0.03, 1.0, mix(turned * turned, 1.0, 0.6 * edge)) * in_box * exp(-0.05 * length(e3)) * min(share_m2 / (1.0 + more_at_edges * edge) / (1.2 * ball * ball), 0.5);
+	v_hot = smoothstep(0.5, 2.2, k); v_k = k * beat * mix(0.03, 1.0, mix(turned * turned, 1.0, 0.35 * edge)) * in_box * exp(-0.05 * length(e3)) * min(share_m2 / (1.0 + more_at_edges * edge) / (1.2 * ball * ball), 0.5);
 	float px = 2.0 * ball * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.5 / max(-e3.z, 0.05), least = 1.6 * VIEWPORT_SIZE.y / 1080.0 + 0.6;
 	v_k *= min(1.0, px * px / (least * least)); POINT_SIZE = clamp(px, least, 90.0);      // smaller than a pixel: fainter instead
 	POSITION = v_k < 0.0005 ? vec4(2.0, 2.0, 2.0, 1.0) : PROJECTION_MATRIX * vec4(e3, 1.0);
