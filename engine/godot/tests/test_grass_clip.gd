@@ -47,7 +47,7 @@ func _run() -> void:
 	_solid("v8_head_1", _ball(0.7), Transform3D(Basis(), Vector3(0.6, 0.95, 1.6)))      # a head with a brow: narrower at the sand than above
 	_solid("kf_brain_1", _ball(0.28), Transform3D(Basis(), Vector3(-1.6, 0.08, 1.2)))      # a low coral
 	var tile := MeshInstance3D.new(); tile.name = "bed_seagrass"; tile.mesh = BoxMesh.new(); var holder := Node3D.new(); root.add_child(holder); holder.add_child(tile)
-	g = GrassField.new(); g.style = GrassField.STYLES["ribbon"]; g.room_on = fault != "noroom"; g.comb = Vector2(0.9, 0.44); g.drift = 0.065
+	g = GrassField.new(); g.style = GrassField.STYLES["ribbon"]; g.room_on = fault != "noroom"; g.comb = Vector2(0.9, 0.44); g.drift = 0.065 + GrassField.LIFE_LEAN
 	var rng := RandomNumberGenerator.new(); rng.seed = 5; var rows := []
 	for i in 3600:
 		var L := rng.randf_range(0.25, 1.3)
@@ -62,7 +62,7 @@ func _run() -> void:
 	for li in leaves.size():
 		var l: Array = leaves[li]; var o: Vector3 = l[0].origin; var L: float = l[0].basis.y.y
 		for k in 6:
-			var t := 5.0 * k + 40.0; var q := _pose(l, ps.tip(Vector2(o.x, o.z), t, 0.6), ps.tip(Vector2(o.x, o.z), t, 5.0)); var a := o + Vector3(0, 0.025, 0)
+			var t := 5.0 * k + 40.0; var al := PlantSway.alive(Vector2(o.x, o.z), l[2].r, PlantSway.life(t, g.comb)); var q := _pose(l, ps.tip(Vector2(o.x, o.z), t, 0.6) + al[0], ps.tip(Vector2(o.x, o.z), t, 5.0) + al[1]); var a := o + Vector3(0, 0.025, 0)
 			for i in 9:
 				var e := _at((i + 1) / 9.0, l, q); rq.from = a; rq.to = e; var h := sp.intersect_ray(rq); a = e
 				if h.is_empty(): continue
@@ -84,7 +84,7 @@ func _run() -> void:
 			var o: Vector3 = leaves[li][0].origin
 			if absf(o.z - (-0.35 + 0.15 * (o.x + 3.4))) < 0.9 and o.x < 1.7 and leaves[li][0].basis.y.y > 0.45: near.append(li)      # past there the bank rises to it
 		near = near.slice(0, 260)
-		var steps := int((6.8 / 0.8 + 6.0) * 30.0); if who == "hover": v = Vector3(0.8, 0, 0.12)
+		var steps := int((6.8 / 0.8 + 7.5) * 30.0); if who == "hover": v = Vector3(0.8, 0, 0.12)
 		for f in steps:
 			T += 1.0 / 30.0
 			if who == "hover" and f > 130: v = v * 0.9

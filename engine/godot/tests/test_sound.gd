@@ -1,0 +1,174 @@
+## Sound checks 1.1.0 (29 Dec 2026, sound thread): the live sound system without a game and without a speaker (the mix itself is judged by tools/sound/mix_check.py on a wav).
+##   S1  every recipe names pieces, beds and buses that are there, and every curve climbs along its numbers
+##   S2  same story, same seed: the same pieces at the same moments; another seed: another choice
+##   S3  no copy: a piece is not heard again before seven tenths of its family's memory have passed (what was chosen first may sound later), and over five minutes no two breaths in a row are the same recording
+##   S4  30, 60 or 120 ticks a second: the same happenings, the beds as loud (within 1.5 dB)
+##   S5  a stretch of a bed never runs past the end of its recording, and never goes back to where it just was
+##   S6  the ear: her breath says in and out by turns, one gulp's bubbles are one gulp, a mark that trembles starts a cue once, day and night cross without a gap
+##   S7  a busy minute stays inside the voices: at most 40 of 48 at once, none stolen
+##   S8  in the game with a window, silent with AO_SOUND=0, and in a run without a window unless AO_SOUND=1
+##   S9  Atlas speaks: every note lands on the music's scale (within 12 cents), no word comes twice running the same way, two words never lie over each other
+##   S10 his motor climbs with his rotors, sounds higher coming near and lower going away, and a cut of the camera does not make it howl
+##   S11 room for music: with music every sound that goes on all the time steps back by 3 dB or more, and none of Atlas's words does
+##   S12 the picture leads: what is large and in the middle of it counts, what is behind the lens does not; the rest steps back while the eye is on Atlas; her breath sinks as she grows small in it
+## Planted faults (-- --fault NAME, must FAIL): flat (Atlas a third of a tone off), echo (one way for each word), deaf (nothing steps back for music), repeat (no memory of what was heard), slack (a mark that starts again at every tremble), curve (a curve out of order), rush (every cue twelve times)
+## Run: godot --headless --path . --script res://tests/test_sound.gd
+extends SceneTree
+var bad := 0; var fault := ""; var book: Dictionary; var bank: Dictionary
+func say(id: String, ok: bool, what: String) -> void:
+	print("%s %s  %s" % ["PASS" if ok else "FAIL", id, what]); if not ok: bad += 1
+func mind(seed_ := 29) -> SoundMind: return SoundMind.new(book.duplicate(true), bank, seed_)
+## a made story: numbers and happenings of a second, by the clock only
+func story(t: float) -> Dictionary:
+	var v := 2.0 + 2.0 * sin(t * 0.4); var j := 1.0 if fmod(t, 20.0) > 14.0 else 0.0
+	return {"deep": 6.0, "her_deep": 6.0, "speed": v, "jet": j, "jet_want": j, "reef": 0.5, "night": 0.0, "swell": 0.06 * sin(t * 1.1), "lift": 0.05, "force": 2.0, "work": 0.3, "atlas": 1.0, "atlas_go": 0.5 + 0.5 * sin(t * 0.7), "atlas_scan": -1.0, "atlas_cast": -1.0, "at_atlas": Vector3(1, -6, -3), "turn": 0.1, "used": 0.0, "at_top": Vector3(0, 0, 0), "at_her": Vector3(0, -6, -2)}
+func run(m: SoundMind, secs: float, rate: float) -> Dictionary:
+	var out := []; var level := {}; var n := int(secs * rate); var most := 0; var live := []
+	for k in n:
+		var t := k / rate; m.tick(1.0 / rate, story(t), t)
+		for q: Array in [["breath in", 4.0, 0.2], ["breath out", 4.0, 1.9], ["gulp", 4.0, 2.0], ["stroke", 1.3, 0.5], ["kick", 0.7, 0.1], ["fish passes", 2.7, 0.3]]:
+			if int(floor((t + 1e-6 - q[2]) / q[1])) > int(floor((t + 1e-6 - 1.0 / rate - q[2]) / q[1])):
+				for r in (12 if fault == "rush" else 1): m._last.erase(q[0] if fault == "rush" else ""); m.cue(q[0], Vector3(0, -6, -2), {"long": 1.6, "amp": 1.0, "mm": 10.0, "pull": 1.5, "kick": 1.2, "flick": 1.5, "nth": 0.0})
+		for g: Dictionary in m.take(): out.append([snappedf(t, 0.001), g.of, g.i, g.cue]); live.append(t + float(bank.grains[g.of][g.i].n) / bank.rate)
+		live = live.filter(func(x): return x > t); most = maxi(most, live.size())
+		for b: String in m.beds: level[b] = float(level.get(b, 0.0)) + float(m.beds[b].db) / n
+	return {"out": out, "level": level, "most": most}
+
+func _initialize() -> void:
+	var A := OS.get_cmdline_user_args(); if A.has("--fault"): fault = A[A.find("--fault") + 1]
+	say("S8", GameSound.wanted("", false) and not GameSound.wanted("0", false) and not GameSound.wanted("", true) and GameSound.wanted("1", true), "in the game, silent with AO_SOUND=0 and in a run without a window")
+	book = JSON.parse_string(FileAccess.get_file_as_string(GameSound.RECIPES))
+	if not GameSound.there(): print("FAIL S0  assets/sound is not there: run tools/fetch_assets.py"); quit(1); return
+	bank = JSON.parse_string(FileAccess.get_file_as_string(GameSound.DIR + "grains.json"))
+	if fault == "curve": book.beds["reef body"].db = [-10, ["deep", [[3, 0], [1, -4]]]]
+	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); _picture(); print("SOUND ", "ok" if bad == 0 else "%d wrong" % bad); quit(1 if bad > 0 else 0)
+
+func _curves(v, at: String, wrong: Array) -> void:
+	if v is Dictionary: for k in v: _curves(v[k], at + " " + str(k), wrong)
+	elif v is Array:
+		if v.size() == 2 and v[0] is String and v[1] is Array:
+			for i in range(1, v[1].size()): if float(v[1][i][0]) <= float(v[1][i - 1][0]): wrong.append(at)
+		else: for q in v: _curves(q, at, wrong)
+func _book() -> void:
+	var wrong := []; _curves(book, "", wrong)
+	for b: String in book.beds:
+		if not bank.beds.has(book.beds[b].of): wrong.append("bed " + b)
+		if not book.buses.has(book.beds[b].bus): wrong.append("bus of " + b)
+	for c: String in book.cues:
+		var C: Dictionary = book.cues[c]; if not C.has("ways"): continue
+		if not bank.grains.has(C.of) or not book.buses.has(C.get("bus", "atlas")): wrong.append(c); continue
+		for w: Array in C.ways: for q: Array in w: if q[1] != "" and not bank.grains[C.of].any(func(g): return g.get("shape", "") == q[1]): wrong.append("%s: no syllable %s" % [c, q[1]])
+	for c: String in book.cues: for l: Dictionary in book.cues[c].get("layers", []):
+		if not bank.grains.has(l.of): wrong.append("%s: no %s" % [c, l.of])
+		if not book.buses.has(l.get("bus", "sea")): wrong.append("%s: no bus %s" % [c, l.bus])
+		if l.has("by") and l.by != "len" and bank.grains.has(l.of) and not bank.grains[l.of][0].has(l.by): wrong.append("%s: %s knows no %s" % [c, l.of, l.by])
+	for s: Dictionary in book.starts: if not book.cues.has(s.cue): wrong.append("start " + s.cue)
+	say("S1", wrong.is_empty(), "%d beds, %d cues, all their pieces and buses there, all curves in order %s" % [book.beds.size(), book.cues.size(), wrong])
+func _same() -> void:
+	var a: Array = run(mind(), 40.0, 60.0).out; var b: Array = run(mind(), 40.0, 60.0).out; var c: Array = run(mind(5), 40.0, 60.0).out
+	say("S2", a == b and a != c and a.size() > 60, "%d pieces, the same again with the same seed, others with another" % a.size())
+func _copies() -> void:
+	var m := mind(); var last := {}; var again := 0; var kinds := {}; var n := 0
+	for q: Array in _five(m):
+		var keep := int(mini(int(bank.grains[q[1]].size() * 0.6), 24) * 0.7); var L: Array = last.get_or_add(q[1], []); n += 1
+		if q[2] in L.slice(maxi(L.size() - keep, 0)): again += 1
+		L.append(q[2]); kinds.get_or_add(q[1], {})[q[2]] = true
+	var used := 0; var have := 0
+	for f in kinds: used += kinds[f].size(); have += bank.grains[f].size()
+	say("S3", again == 0 and used > have * 0.7, "%d pieces in five minutes, %d came back too soon, %d of %d recordings heard" % [n, again, used, have])
+func _five(m: SoundMind) -> Array:
+	var out := []
+	for k in 300 * 20:
+		var t := k / 20.0; m.tick(0.05, story(t), t)
+		if k % 80 == 4: m.cue("breath in", Vector3.ZERO, {"long": 1.6})
+		if k % 80 == 38: m.cue("breath out", Vector3.ZERO, {"long": 2.0}); m.cue("gulp", Vector3.ZERO, {"mm": 6.0 + (k % 7)})
+		if k % 26 == 0: m.cue("stroke", Vector3.ZERO, {"pull": 0.8 + (k % 5) * 0.3})
+		if fault == "repeat": m._said.clear()
+		for g: Dictionary in m.take(): out.append([t, g.of, g.i])
+	return out
+func _rates() -> void:
+	var R := {}
+	for r in [30.0, 60.0, 120.0]: R[r] = [run_counts(r), run(mind(), 40.0, r).level]
+	var worst := 0.0; var where := ""
+	for b: String in R[60.0][1]: for r in [30.0, 120.0]: var d := absf(R[r][1][b] - R[60.0][1][b]); if d > worst: worst = d; where = b
+	say("S4", R[30.0][0] == R[60.0][0] and R[120.0][0] == R[60.0][0] and worst < 1.5, "the same happenings at 30, 60 and 120 ticks (%s), beds within %.2f dB (%s)" % [R[60.0][0], worst, where])
+func run_counts(r: float) -> Dictionary: var m := mind(); run(m, 40.0, r); return m.played
+func _beds() -> void:
+	var m := mind(); var over := 0; var back := 0; var n := 0; var was := {}
+	for k in 600 * 10:
+		m.tick(0.1, story(k * 0.1), k * 0.1)
+		for b: String in m.beds: for i in m.beds[b].lanes.size():
+			var l: Dictionary = m.beds[b].lanes[i]
+			if not l.fresh: continue
+			n += 1; var id := b + str(i)
+			if l.from + l.left + l.fade * (2.0 if book.beds[b].has("pitch") else 1.0) > float(l.file.s) + 0.01 or l.from < 0.0: over += 1
+			if was.has(id) and was[id][0] == l.file.file and absf(was[id][1] - l.from) < 0.2: back += 1
+			was[id] = [l.file.file, l.from]
+	say("S5", over == 0 and back <= n * 0.02, "%d stretches in ten minutes, %d ran past the end, %d began where the last one did" % [n, over, back])
+class Air: var heard: Array = []
+func _ear() -> void:
+	var e := SoundEar.new(); var a := Air.new(); e.bubbles = a; a.heard = [[Vector3.ZERO, 9.0, "exhale"], [Vector3.ZERO, 3.0, "exhale"], [Vector3.ZERO, 12.0, "exhale"], [Vector3(200, 0, 0), 12.0, "exhale"]]; e._air(Vector3.ZERO)
+	var gulps := e.said.filter(func(q): return q[0] == "gulp"); var order: bool = gulps.size() == 2 and gulps[0][2].nth == 0.0 and gulps[1][2].nth == 1.0
+	e.said = []; for k in 12: e.went_in("girl", Vector3(k, 0, 0), Vector3(0, -4, 0), 0.1, 0.2); e._goes_in(0.0)
+	for k in 60: e._goes_in(0.0)
+	var one: bool = e.said.filter(func(q): return q[0] == "goes in").size() == 1
+	var gap := 0.0; var was := SoundEar._night(0.0)
+	for k in 24 * 60: var w := SoundEar._night((k + 1) / 60.0); gap = maxf(gap, absf(w - was)); was = w
+	var night := SoundEar._night(0.0) == 1.0 and SoundEar._night(12.0) == 0.0 and gap < 0.03
+	var m := mind(); if fault == "slack": for s: Dictionary in m.book.starts: s.slack = -1.0
+	for k in 600: var N := story(0.0); N.jet_want = 0.15 + 0.02 * sin(k * 0.9); m.tick(1.0 / 60.0, N, k / 60.0)
+	var lit := int(m.played.get("jets light", 0))
+	say("S6", order and one and night and lit <= 1, "the gulps of a breath in order %s, a body that goes in is heard once %s, night and day join %s, a trembling mark starts the jets %d times" % [order, one, night, lit])
+func _voices() -> void:
+	var r := run(mind(), 60.0, 60.0); say("S7", r.most <= 40 and r.most > 4, "at most %d pieces at once (48 voices)" % r.most)
+func _speaks() -> void:
+	var b2: Dictionary = book.duplicate(true)
+	if fault == "echo": for c: String in b2.cues: if b2.cues[c].has("ways"): b2.cues[c].ways = [b2.cues[c].ways[0], b2.cues[c].ways[0]]
+	var m := SoundMind.new(b2, bank, 29); var W: Array = b2.cues.keys().filter(func(c): return c.begins_with("atlas says")); var last := {}; var twice := 0; var off := 0.0; var over := 0; var said := 0; var till := -1.0; var ends := {}; var t := 0.0
+	for k in 240 * 30:
+		t = k / 30.0; m.tick(1.0 / 30.0, story(t), t)
+		if k % 40 == 0:
+			var w: String = W[(k / 40) % W.size()]; var n0 := m.due.size(); m._last.erase(w); m.cue("atlas says", Vector3.ZERO, {"word": w.trim_prefix("atlas says ")}); if m.due.size() == n0: continue
+			said += 1; var mine: Array = m.due.filter(func(g): return g.cue == w and g.t >= t - 1e-6); var shape := ""; mine.sort_custom(func(a, b): return a.t < b.t)
+			for g: Dictionary in mine: shape += "%s " % bank.grains[g.of][g.i].shape
+			if last.get(w, "") == str(b2.cues[w].ways[m._way[w]]) : twice += 1
+			last[w] = str(b2.cues[w].ways[m._way[w]]); if (mine[0].t as float) < till - 1e-3: over += 1
+			till = m._talks
+			for g: Dictionary in mine: off = maxf(off, absf(m.astray(float(bank.grains[g.of][g.i].hz) * g.rate * (1.019 if fault == "flat" else 1.0)))); ends[w] = true
+		m.take()
+	var cents := 1200.0 * log(1.0 + off) / log(2.0)
+	say("S9", cents < 12.0 and twice == 0 and over == 0 and ends.size() == W.size() and W.size() >= 10, "%d words said %d times, at most %.0f cents beside the scale, %d times the same way twice, %d over one another" % [ends.size(), said, cents, twice, over])
+func _motor() -> void:
+	var m := mind(); var hz := []
+	for go in [0.0, 0.4, 1.0]:
+		for k in 120: var N := story(0.0); N.atlas_go = go; m.tick(1.0 / 60.0, N, hz.size() * 2.0 + k / 60.0)
+		hz.append(m.beds["atlas motor"].hz)
+	var g := GameSound.new(); g._went["x"] = [-1.0, 0.0]; var turn := []
+	for v in [-5.0, 5.0]:
+		g._went["x"] = [-1.0, 0.0]; var gap := 10.0; var b := 1.0
+		for k in 60: gap += v / 60.0; b = g.bend_("x", gap, 1.0 / 60.0, 1.0)
+		turn.append(b)
+	g._went["x"] = [-1.0, 0.0]; g.bend_("x", 2.0, 1.0 / 60.0, 1.0); var cut: float = g.bend_("x", 14.0, 1.0 / 60.0, 1.0); g.free()
+	say("S10", hz[0] < hz[1] * 0.85 and hz[1] < hz[2] * 0.8 and turn[0] > 1.05 and turn[1] < 0.95 and absf(cut - 1.0) < 0.01, "the motor at rest %.0f, cruising %.0f, flat out %.0f Hz; coming %.2f, going %.2f times its pitch, over a cut %.2f" % [hz[0], hz[1], hz[2], turn[0], turn[1], cut])
+func _music() -> void:
+	var L := []; var words := []
+	for loud in [0.0, 1.0]:
+		var m := mind(); if fault == "deaf": loud = 0.0
+		var N := story(3.0); N.music = loud
+		for k in 600: m.tick(1.0 / 60.0, N, k / 60.0)
+		var d := {}; for b: String in m.beds: d[b] = float(m.beds[b].db) + m.value(m.book.buses[m.book.beds[b].bus].get("db_by", 0.0))
+		L.append(d); words.append(m.value(m.book.buses.atlas.get("db_by", 0.0)))
+	var least := INF; var which := ""
+	for b: String in L[0]: if L[0][b] > -50.0 and L[0][b] - L[1][b] < least: least = L[0][b] - L[1][b]; which = b
+	say("S11", least >= 3.0 - 1e-3 and is_equal_approx(words[0], words[1]), "with music every bed steps back by %.1f dB or more (least: %s), Atlas's words stay" % [least, which])
+func _picture() -> void:
+	var e := SoundEar.new(); e.eye = Transform3D.IDENTITY; var R := []
+	for q: Array in [[Vector3(0.3, 0, -1.4), Vector3(0, -0.5, -1.6)], [Vector3(0.3, 0, -7.0), Vector3(0, -0.5, -3.0)], [Vector3(0.3, 0, 1.4), Vector3(0, -0.5, -1.6)]]:      # beside the lens, far off, behind it
+		e.numbers = {"atlas": 1.0, "atlas_scan": -1.0, "atlas_cast": -1.0}; e.her.atlas = q[0]; e.her.her = q[1]; e.her.head = q[1]
+		for k in 120: e.look(1.0 / 60.0)
+		R.append(e.numbers.duplicate())
+	e.numbers.atlas_scan = 0.5; for k in 120: e.look(1.0 / 60.0)
+	var m := mind(); var A := story(0.0); var B := story(0.0); A.atlas_leads = 0.0; B.atlas_leads = float(e.numbers.atlas_leads); A.her_big = R[0].her_big; B.her_big = R[1].her_big
+	m.n = B; var sea_b := m.value(book.buses.sea.db_by); var breath_b := m.value(book.cues["breath in"].layers[0].db); m.n = A; var sea_a := m.value(book.buses.sea.db_by); var breath_a := m.value(book.cues["breath in"].layers[0].db)
+	say("S12", R[0].atlas_seen > 0.8 and R[1].atlas_seen < 0.35 and R[2].atlas_seen < 0.01 and sea_a - sea_b > 2.5 and breath_a - breath_b > 3.0 and SoundEar.inside(Transform3D.IDENTITY, Vector3(9, 0, -2), 74.0) == 0.0,
+		"Atlas near %.2f, far %.2f, behind %.2f; the sea steps back %.1f dB while he shows her something; her breath %.1f dB when she is half as large" % [R[0].atlas_seen, R[1].atlas_seen, R[2].atlas_seen, sea_a - sea_b, breath_a - breath_b])
