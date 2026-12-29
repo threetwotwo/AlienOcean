@@ -133,7 +133,8 @@ void fragment() {
 	vec3 mirrored = mix(creature_water_env(cl_wpos, back), fl, 0.85 * (1.0 - wet) * smoothstep(0.55, 0.95, edge));      // a shell is no clean mirror: looked at along its skin it throws back light from a wide fan, and half of that is the ground it stands on, not open water
 	if (wet > 0.01) {      // the bright window every wet eye carries, up and to one side of where one looks into it, and a faint one low on the other
 		vec3 sd = normalize(cross(vec3(0.0, 1.0, 0.0), vw) + vec3(1e-4)), h1 = normalize(mix(vw, normalize((INV_VIEW_MATRIX * vec4(look, 0.0)).xyz + 0.2 * vw), glint_on) + glint_up * (0.42 * vec3(0.0, 1.0, 0.0) + 0.24 * sd)), h2 = normalize(vw - 0.62 * vec3(0.0, 1.0, 0.0) - 0.30 * sd);
-		lit += wet * (smoothstep(glint, glint + 0.375 * (1.0 - glint), dot(wn, h1)) * 1.5 * creature_water_env(cl_wpos, vec3(0.0, 1.0, 0.0)) + smoothstep(0.93, 0.99, dot(wn, h2)) * 0.10 * fl);
+		float in_ = smoothstep(glint - 0.12 * (1.0 - glint), 1.0, dot(wn, h1)); vec3 sky = creature_water_env(cl_wpos, vec3(0.0, 1.0, 0.0));      // (the round of the bright surface: blue toward its hem, white where the sun stands in it; one even blue all over is a sticker)
+		lit += wet * (smoothstep(0.0, 0.30, in_) * mix(sky * 1.15, vec3(max(sky.b, max(sky.r, sky.g))) * vec3(1.0, 0.99, 0.94) * 2.6, smoothstep(0.12, 0.75, in_)) + smoothstep(0.93, 0.99, dot(wn, h2)) * 0.10 * fl);
 	}
 	EMISSION = (lit + f * mirrored) * ao;
 }
