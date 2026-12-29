@@ -18,14 +18,15 @@ def noise(p,cell,s):
     return o
 def warp(p,cell,amt,s): return p+amt*np.stack([noise(p,cell,s),noise(p,cell,s+1),noise(p,cell,s+2)],1)
 g=lambda d,r:np.exp(-(d/r)**2)
+K_NOSE=.85      # the artist painted the tip of her nose pink already
 def face(p,n):
     a=np.abs(p[:,0]); q=np.stack([a,p[:,1],p[:,2]],1); D=lambda x,y,z,k=(1,1,1):np.linalg.norm((q-[x,y,z])*k,axis=1)
     w=warp(q,.018,.0045,11); Dw=lambda x,y,z,k=(1,1,1):np.linalg.norm((w-[x,y,z])*k,axis=1)
-    blood=.95*g(Dw(.058,1.392,-.150,(1.,1.12,.7)),.030)+.50*g(Dw(.030,1.388,-.175,(.8,1.2,.7)),.020)+.95*g(Dw(0,1.388,-.206),.0165)+.80*g(Dw(.018,1.380,-.180),.010)      # cheeks run into the nose, its tip and its wings
+    blood=.95*g(Dw(.058,1.392,-.150,(1.,1.12,.7)),.030)+.50*g(Dw(.030,1.388,-.175,(.8,1.2,.7)),.020)+.95*K_NOSE*g(Dw(0,1.388,-.206),.0165)+.80*g(Dw(.018,1.380,-.180),.010)      # cheeks run into the nose, its tip and its wings
     blood+=1.05*g(np.maximum(.108-w[:,0],0),.010)*g(np.maximum(np.abs(w[:,1]-1.425)-.03,0),.02)+.28*g(Dw(0,1.284,-.165),.018)+.06*np.exp(-((D(.0545,1.445,-.160)-.027)/.007)**2)*(p[:,2]<-.12)+.10*g(Dw(0,1.355,-.196),.008)
     yellow=.85*g(np.maximum(1.475-w[:,1],0),.022)*(w[:,2]<-.02)+.30*np.clip((1.285-p[:,1])/.07,0,1)
     cool=.75*g(Dw(0,1.312,-.170,(1.,1.,1.)),.017)+.65*g(Dw(.030,1.335,-.160),.013)+.55*g(Dw(.050,1.412,-.158,(.6,1.8,1)),.018)+.7*g(Dw(.094,1.455,-.110),.026)+.35*g(Dw(0,1.442,-.186,(1.4,1,1)),.011)
-    moist=.40+.32*g(D(0,1.40,-.200,(1.6,.45,1)),.014)+.30*g(D(0,1.52,-.17,(.7,1,1)),.030)+.22*g(D(0,1.29,-.17),.014)+.35*np.exp(-((D(.0545,1.445,-.160)-.026)/.006)**2)-.12*g(D(.062,1.385,-.145),.022)
+    moist=.40+.13*g(D(0,1.40,-.200,(1.6,.45,1)),.014)+.30*g(D(0,1.52,-.17,(.7,1,1)),.030)+.12*g(D(0,1.29,-.17),.014)+.35*np.exp(-((D(.0545,1.445,-.160)-.026)/.006)**2)-.12*g(D(.062,1.385,-.145),.022)
     return blood,yellow,cool,moist
 def hand(p,n,tips,knuck,palm):
     d_t=np.min([np.linalg.norm(p-t,axis=1) for t in tips],0); d_k=np.min([np.linalg.norm(p-k,axis=1) for k in knuck],0) if len(knuck) else np.full(len(p),9.)
@@ -34,7 +35,7 @@ def hand(p,n,tips,knuck,palm):
 KB=np.array([.030,.300,.265]); KY=np.array([.035,.075,.300]); KC=np.array([.215,.075,.090])
 def layers(p,n,f,K):
     b,y,c,mo=f; c1=noise(warp(p,.012,.003,31),.011,41); c2=noise(warp(p,.005,.0013,51),.0046,61); c3=noise(p,.0019,71); c4=noise(p,.00085,81)
-    k=K.get('cloud',1.); blood=np.maximum(b*(1+.30*k*c1+.22*k*c2)+k*(.150*c1+.105*c2+.060*c3),-.35); yel=np.maximum(y*(1+.25*k*c2)+k*.10*noise(p,.016,91),-.2); cool=np.maximum(c*(1+.3*k*c1)+k*.10*noise(p,.0085,101),-.15)
+    k=K.get('cloud',1.); z=K.get('zone',1.); b=b*z; c=c*K.get('cool',1.); blood=np.maximum(b*(1+.30*k*c1+.22*k*c2)+k*(.150*c1+.105*c2+.060*c3),-.35); yel=np.maximum(y*(1+.25*k*c2)+k*.10*noise(p,.016,91),-.2); cool=np.maximum(c*(1+.3*k*c1)+k*.10*noise(p,.0085,101),-.15)
     s=K.get('coat',1.); od=s*(blood[:,None]*KB+yel[:,None]*KY+cool[:,None]*KC)+s*.022*c4[:,None]
     mo=np.clip(mo+.10*c1+.12*c2+.12*c4,0.02,1.); return od,mo
 @nb.njit(parallel=True,cache=True)
