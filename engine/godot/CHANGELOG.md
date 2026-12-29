@@ -1,5 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, grass thread): the long grass goes with the water she moves
+- What you will see: wherever she swims low over a meadow the grass parts, lies down and closes slowly behind her, in every direction, also the way the tips point; and with nobody near, slow waves run over the bed and no two blades stir alike. Gary, 29 Dec: "need a bigger force, capsule so the impact of the girl is more prominent", "if they are too stationary like they are now, they read as plastic".
+- Root: a leaf answered only what touched it, and she swims with her body a hand or two over the tips. The water between was not there. Now it is: `adapters/godot/water_sheet.gd` + `look/water_sheet.glsl`, a flat square of 10 m of moving water that follows her (128 x 128, the method of the fog video Gary shared, after Stam 1999), pushed by every limb, fish and actor (`GrassField.stir`).
+- `look/leaf_chain.glsl` 0.2.0: what of that water goes across a leaf turns it, over its whole length; a sharp bend evens out (EVEN_S); 1.2 s to come back instead of 0.9; 8 rounds instead of 5.
+- `PlantSway.life`: the waves of the bed itself and each leaf's own stir, in the shared curve, so the clip tests know them. `LeafRoom.FREE` tells a leaf that stands clear but within reach of a rock, which gets less of the water.
+- `look/ribbon_grass.gdshader` `nap`: the top of the bed takes the light by how far it is laid over, as velvet does.
+- One system for all long grass: the garden's bed, the outer beds and the garden's plants all use it. `AO_GRASS_STIR=0` = as before; `GrassField.set_stir(false)` in a running game.
+- Tests: `test_grass_wake.gd` (fault dry), `test_grass_rocks.gd` (fault norock), both need the renderer (nightly). Cost: 11 % more at the corners of the leaves, nothing at the pixels; the sheet itself is not timed on the Mac.
+- `tools/lagoon_dress/meadow_film.gd`: the garden's meadow with the real girl alone on sand, for films in 3 GB instead of 13.
+
 ## 0.6.0-dev (29 Dec 2026, sound thread): the game has its first sound
 - In on Gary's card of 29 Dec 05:53Z ("Yes, put it in"), as loud as the film he heard. `AO_SOUND=0`: silent; a run without a window is silent too unless `AO_SOUND=1`. Page with a sample of every sound: "Sound manifesto" (project files plans/sound/, data in SOUNDS.json).
 - How it works: `adapters/godot/sound_ear.gd` turns the game into numbers and happenings, `core/m41_sound/sound_mind.gd` (no engine in it) reads `recipes.json` and says which small pieces of real recordings are heard, when, how loud and where, `adapters/godot/game_sound.gd` holds 48 voices and the mixing desk.
