@@ -6,7 +6,7 @@ shader_type spatial;
 render_mode blend_mix, depth_prepass_alpha, cull_disabled, shadows_disabled;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform float unit = 0.03;            // m
-uniform float least = 1.1;            // pixels
+uniform float least = 1.6;            // pixels
 uniform float marks = 1.0;            // how much of the light behind the marks in a wall of glass keep, and what lies inside it: under 1 a fish it walks on still shows through a body whose pale marks cover half of it (its red ones stay)
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_disable;
 uniform float shell_coat = 0.0;           // 1: where the marks on a wall of glass are dense they are a coat of shell and lit like one (fish/shell.gdshader): its grain, its own shade underneath, broken glints. 0: they glow like the glass they lie in
@@ -22,7 +22,11 @@ varying vec3 water_lets;       // what the water between leaves of its light, an
 varying vec3 water_adds;
 void vertex() {
 	shade = COLOR.g; soft = COLOR.b; float half_ = abs(UV2.x) * unit, px = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), want = max(half_, 0.5 * least * px);
-	cover = clamp(half_ / want, 0.0, 1.0); if (soft < 0.5) VERTEX += normalize(TANGENT) * sign(UV2.x) * (want - half_);
+	cover = clamp(half_ / want, 0.0, 1.0);
+	if (soft < 0.5) {      // a hair is round: its ribbon turns to the eye, or one that is seen edge on breaks into dots
+		vec3 across = normalize(TANGENT), eye = normalize((CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz) * mat3(MODEL_MATRIX)), flat_ = cross(cross(normalize(NORMAL), across), eye); float turn = length(flat_);
+		VERTEX += (turn > 0.05 ? flat_ / turn : across) * sign(UV2.x) * want - across * UV2.x * unit;
+	}
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE
 	PORT_VIEW(cl_wpos);
 	vec3 way = cl_wpos - CAMERA_POSITION_WORLD; float far = length(way); water_lets = vec3(1.0); water_adds = vec3(0.0);
@@ -31,7 +35,7 @@ void vertex() {
 }
 void fragment() {
 	vec2 gx = dFdx(UV), gy = dFdy(UV); float tip = min(1.0, 6.0 * length(vec2(gx.y, gy.y)) / (length(vec2(gx.x, gy.x)) + 1e-9)); gx.x *= tip; gy.x *= tip;      // where a piece closes in one point: as in fish/shell.gdshader (there the slivers of its net are thinner than a pixel, and what they say of its slope is wild too: an anemone's finger had a hole of two pixels in its tip)
-	vec4 skin = textureGrad(albedo_tex, UV, gx, gy); if (soft > 0.5 && soft < 0.72) skin.a *= mix(1.0, marks, smoothstep(0.08, 0.25, skin.g)); else if (soft > 0.78 && soft < 0.95) skin.a *= marks * marks; float edge = (1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)) * smoothstep(0.1, 0.5, tip), glass = soft > 0.5 && soft < 0.78 ? 1.0 : 0.0, cloud = soft > 0.78 && soft < 0.95 ? 1.0 : 0.0, stem = soft > 0.72 && soft < 0.78 ? 1.0 : 0.0, gel = soft > 0.95 && soft < 0.985 ? 1.0 : 0.0, held = soft > 0.5 ? clamp(mix(skin.a, 1.0, mix(0.85 * edge * edge, 0.50 * edge * edge * edge, max(glass, gel)) * (1.0 - cloud)) * 0.94 + 0.05 * (1.0 - glass - cloud), 0.0, 1.0) * mix(1.0, pow(1.0 - edge, mix(2.0, 0.3, skin.a)), cloud) : min(pow(cover, 0.6) * 1.05, 1.0);      // (looked at along its skin even clear flesh is milk)
+	vec4 skin = textureGrad(albedo_tex, UV, gx, gy); if (soft > 0.5 && soft < 0.72) skin.a *= mix(1.0, marks, smoothstep(0.08, 0.25, skin.g)); else if (soft > 0.78 && soft < 0.95) skin.a *= marks * marks; float edge = (1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)) * smoothstep(0.1, 0.5, tip), glass = soft > 0.5 && soft < 0.78 ? 1.0 : 0.0, cloud = soft > 0.78 && soft < 0.95 ? 1.0 : 0.0, stem = soft > 0.72 && soft < 0.78 ? 1.0 : 0.0, gel = soft > 0.95 && soft < 0.985 ? 1.0 : 0.0, held = soft > 0.5 ? clamp(mix(skin.a, 1.0, mix(0.85 * edge * edge, 0.50 * edge * edge * edge, max(glass, gel)) * (1.0 - cloud)) * 0.94 + 0.05 * (1.0 - glass - cloud), 0.0, 1.0) * mix(1.0, pow(1.0 - edge, mix(2.0, 0.3, skin.a)), cloud) : min(pow(cover, 0.6) * 1.05, 0.975);      // (never quite 1, or a hair writes its depth where it is wide and not where it is thin, and a grey ring stands round its root; looked at along its skin even clear flesh is milk)
 	if (soft > 0.5 && !FRONT_FACING) discard;
 	float dense = shell_coat * glass * smoothstep(0.50, 0.92, skin.a);
 	if (dense > 0.0) { vec3 t = textureGrad(normal_tex, UV, gx, gy).xyz * 2.0 - 1.0; t.z = sqrt(max(1.0 - dot(t.xy, t.xy), 0.0)); NORMAL = normalize(mix(NORMAL, normalize(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z), dense)); }

@@ -69,6 +69,25 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 - `antennule.smooth`, `antenna.smooth`: a thick feeler root is ONE skin over its joints (`stalk()`); pieces pushed into one another show as a row of cups from the front.
 - A glass animal wears its see-through surface at every distance: the coarser levels count both surfaces, so `rows` and `round` of the organs decide whether level 1 stays under 8800 triangles. In test_shell_animals.gd its row needs `"glass": true`.
 
+## Claws that are shields, small arms that are petals (1.0, the harlequin shrimp)
+- `great` = claws as large as the chest: `hi` / `lo` are the outline above and below the line from wrist to tip, `fields` the patches of colour as polygons read off one living claw that shows it broadside, `soft` how round their corners grow, `wander` how far their edges stray, `grow` how bold they are, `puff` how far each swells out of the plate, `bulge` and `thick` how much body the plate has.
+- The second finger (`finger`) is a piece of the plate BEYOND a dark slit, in the plate's own plane: `lo` steps back where it begins. Laid on top of the plate it looks like glass, with a gap and stripes like a banana.
+- `face` turns the shields: half to the front, half to the side. Fully to the front they are narrow clams from the side.
+- `pads` = the small arms as `cushion`s: `dome` on the outer face, `hollow` .3 = a third of it on the inner one. A cupped lobe (below 0) is an empty shell from the side, an even one an egg. Two arms with air between them, so that the mouth shows.
+- Round, separate spots of uneven size. Large ones that merge are nearer to some living animals and still read as camouflage.
+- `ground` (record) lowers the whole body onto its legs. `tail.rings`: `corner`, `point`, `step` = tail plates with edges that overlap and pointed lower flaps.
+- A picture on the grey stage shows less than half of what one sees in the lagoon: choose the last version there.
+
+## Fans that are baskets (1.1, the porcelain crab)
+- `nets.pieces` = the five pieces of a fan arm: `r` (half widths from root to end), `flat`, `lobe` [where, how long, how far] = the round flap on the outer edge, `arch` = how far a piece bows out. Pieces that are pinched at both ends read as a string of beads: let them overlap (`over`) and keep the ends as thick as three quarters of the middle.
+- `nets.fans`: every fan stands on ONE piece (`piece`, `span`) and opens `[from, parting, to]` in degrees. All hairs out of one point look like a broom; along the edge of the piece they look alive. `comb`, `bow` = away from the parting, `hollow` = the basket, `curl` = how far a hair has turned at its end (95 degrees). A flat fan is a board from the side.
+- Judges want the shell free of hairs: no fan on the lowest pieces, the arms wide apart.
+- Hairs: gold only where they stand, silver on the way, half clear at the tip. In fish/shell_hair.gdshader a hair is a ribbon that turns to the eye, and its alpha stays under .98: at 1 it writes a depth, and a grey ring stands round the root of the fan.
+- `hull.orbit` [how deep, how far the brow stands out] and `hull.beak` [how far, how broad, how high]: an eye that lies in a notch under a brow, with a point between the eyes. An eye on the rim is a glass bead.
+- A white face behind white arms is a heap of lumps: the plates of the mouth are amber and lie further back.
+- Claws: `keel` [where, how broad, how much] and `edge` .86 make a plate with a ridge; `edge` .62 is a boxing glove. No claw lower than .1 over the ground, or the shade on the ground cuts a grey band across it.
+- Dark spots lose their gloss (alpha .007 in the coat, which is seen as .08), or they look faded wherever the light falls on them.
+
 ## A new species, in this order
 1. One sharp photograph from the side (a crab: from the front, and one from above). Read the outline in its pixels into a record.
 2. `--shape`, then `clay.py --over`: lay the grey body over the photograph and move the record until the outlines meet. No coat before that.
@@ -78,3 +97,22 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 
 ## Sea star (star.py)
 `python3 star.py fromia_monilis OUT` (15 s), then copy OUT/body*.glb to engine/godot/assets/creatures/sea_star/ and import. 12 cm, on its back, food for the harlequin pair: fish/sea_star.gd, arm(1..5) = where a shrimp eats. Measures are estimates, no photo traced.
+
+## Arms that end in hands (1.2, the banded shrimp)
+Word `arms` in a shrimp's record: `line` = hip, elbow, wrist, hinge, tip, where they stand in the world; `open` = which way the two fingers part; `upper`, `wrist`, `palm` = half widths along each piece; `flat` = how thin the palm is; `fingers`, `gap` = how thick they are and how far apart at root, knee, two thirds, tip; `thorns` = rows (where round the piece, how long at its root end, at its far end); `hair` = (how many on the palm, how long). Bones stay clawa .. clawe.
+- What made it another animal at a glance was the STANCE and the thickness, not the paint: arms raised above the head like a boxer's, palms half as wide as the body, a slim tail behind a full chest. In the old one the arms hung in front of the body and were a third as thick.
+- Thorns stand in rows like the teeth of a saw, the longest on the two edges of the palm; scattered evenly they read as fur. They wear the skin they stand on, so a dark band has dark ones.
+- A band has a dark plum middle, blood red round it, a rim that burns orange, and an edge that frays into single stars. A smooth glow round it reads as neon.
+- The face behind the mouth limbs is a deep colour (wine), or it reads as an open mouth with a tongue.
+- The long feelers leave the head forward and up. One that first goes down reads as a hose.
+- How much of a clear piece one sees is written as seen(0..1) in its coat: the picture keeps alpha on the colours' curve.
+
+What the judges' notes taught on the last pass:
+- Elbow and wrist bend hard. One even curve from hip to hand reads as a striped stocking.
+- Nothing dark under a pale brow: it reads as an open mouth. A white blaze from the brow down makes the face.
+- The long feelers point mostly forward in the record; the movement turns them outward by itself.
+- White that glows inside a clear shell, soft at its edge, is alive; the same white on the shell is plastic.
+- The second leg's knee stands behind the arm's root and a little lower than it, or the arm cuts it in the snatch.
+
+## Eyes stay free (crab.py, words `sight` and `swing` of the nets)
+A fan's hairs end where they would cross what the eyes look at: a cone in front of each eye, tried at rest and with the arm swung down and folded in, as it is while the crab feeds. In the lagoon hairs had lain across one eye, which no picture at rest shows.

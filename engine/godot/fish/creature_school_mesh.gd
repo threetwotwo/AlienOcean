@@ -243,6 +243,8 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var u2 := PackedVector2Array(); u2.resize(v2.size())
 				for k in u2.size(): u2[k].x = 1.0 - g.col[k].a
 				arr2[Mesh.ARRAY_TEX_UV2] = u2
+			var lip_in = g.src.get_meta("extras").alien_ocean.get("lip_in") if key.begins_with("body") and _style_extras(g.src) != "" else null      # (how far the skin inside the lips has gone over into the mouth's own tissue, and that tissue's colour)
+			if lip_in is Array: arr2[Mesh.ARRAY_COLOR] = g.col
 			if key == "eye": _dome_frame(g.src, v2, n2, t2); arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
 			var fmt := 0
 			if out.swim.has("head_motion"):
@@ -258,6 +260,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			var mk: String = key + "@near" if li == 3 and (key.begins_with("fins") or key == "interior") else key
 			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x)); mats[mk].set_shader_parameter("lip_wide", lip_wide); mats[mk].set_shader_parameter("lip_line", Vector4(corner.x, corner.y, lip_front.x, lip_front.y))
 			if tight: mats[mk].set_shader_parameter("film_tight", 1.0)
+			if lip_in is Array: mats[mk].set_shader_parameter("lip_rose", Vector4(lip_in[0], lip_in[1], lip_in[2], 1.0))
 			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key == "fins" and li == 3 and _style_extras(g.src) == "nemo" and g.src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"): mats[mk].set_shader_parameter("fin_clear", 1.0)
 			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
@@ -281,6 +284,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 	for p in [["fins", "body"], ["fins@near", "body_near"]]:
 		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
 	if flank.size() == 2 and mats.has("fins@near") and float(mats["fins@near"].get_shader_parameter("fin_solid") if mats["fins@near"].get_shader_parameter("fin_solid") != null else 1.0) < 1.0: flank_uniforms(mats["fins@near"], mats["body_near"], flank[0], flank[1])
+	if mats.has("fins@near") and mats["fins@near"].get_shader_parameter("fin_see") != null and float(mats["fins@near"].get_shader_parameter("fin_see")) > 0.0: through_material(mats["fins@near"], float(out.bl_m))
 	return out
 
 ## Where the eye sits (creature_school.gdshader seat_pose): the z-side eye's middle and rim radius, its axis, how far its rim is from a circle; [] = an eye without a dome.
@@ -591,14 +595,42 @@ static func _lighting_extras(src: Material) -> Dictionary:
 	return l if typeof(l) == TYPE_DICTIONARY and not l.get("direct", true) else {}
 
 static func ambient_shader() -> Shader:
-	if _ambient_shader == null:
-		var lines := SHADER.code.split("\n")   # the define after shader_type (look/creature_light.gdshaderinc swaps in an empty light())
-		var at := 0
-		for k in lines.size():
-			if lines[k].begins_with("shader_type"): at = k + 1; break
-		lines.insert(at, "#define CL_AMBIENT_ONLY")
-		_ambient_shader = Shader.new(); _ambient_shader.code = "\n".join(lines)
+	if _ambient_shader == null: _ambient_shader = _shader_with("CL_AMBIENT_ONLY")
 	return _ambient_shader
+
+## The fish shader with one of its switches on: the define goes in after shader_type (look/creature_light.gdshaderinc swaps in an empty light()).
+static func _shader_with(word: String, mode := "") -> Shader:
+	var lines := SHADER.code.split("\n"); var at := 0
+	for k in lines.size():
+		if lines[k].begins_with("shader_type"): at = k + 1
+		if mode != "" and lines[k].begins_with("render_mode"): lines[k] = mode
+	lines.insert(at, "#define " + word)
+	var s := Shader.new(); s.code = "\n".join(lines); s.set_meta("made_from", SHADER.resource_path); return s
+
+## A close fish's fins lie over the finished picture (creature_school.gdshader fin_through): two materials more, after the full-screen water (render_priority 1, and 2 as the bubbles and the ship's glass).
+## The first one keeps the sun's shadow and stands in where the picture behind is not whole.
+static var _through_shader: Array[Shader] = []
+static var _through_of := ""      # (the text it was made from: a tool may change that while it runs)
+static func through_material(fins: ShaderMaterial, bl: float) -> void:
+	if _through_shader.is_empty() or _through_of != SHADER.code:
+		_through_of = SHADER.code; _through_shader = [_shader_with("FIN_THROUGH\n#define FIN_DIM", "render_mode cull_disabled, unshaded, fog_disabled, blend_mul, depth_draw_always;"),
+			_shader_with("FIN_THROUGH", "render_mode cull_disabled, blend_premul_alpha, depth_draw_never;")]
+	fins.set_shader_parameter("fin_through", 1.0); fins.set_shader_parameter("fin_through_bl", bl); var last := fins
+	for k in 2: var over: ShaderMaterial = fins.duplicate(); over.next_pass = null; over.shader = _through_shader[k]; over.render_priority = 1 + k; last.next_pass = over; last = over
+
+## Every material a mesh is drawn with, the second one of a close fish's fins too. Whoever sets a value on a fish's materials asks here, not surface by surface.
+static func materials(m: Mesh) -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for k in m.get_surface_count(): out.append_array(materials_of(m.surface_get_material(k) as ShaderMaterial))
+	return out
+static func materials_of(mat: ShaderMaterial) -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	while mat != null: out.append(mat); mat = mat.next_pass as ShaderMaterial
+	return out
+
+## How long a fish is on screen when its near level comes on (SchoolNode.near_px): down to there what shows through its fins goes over into the water's colour.
+static func through_from(m: Mesh, px: float) -> void:
+	for mat in materials(m): if mat.get_shader_parameter("fin_through") == 1.0: mat.set_shader_parameter("fin_through_px", px)
 
 ## The maker's PBR material, with the swim wave from its extras.
 ## A texture with mipmaps (export thread 11 Dec). The far LODs' shared atlas (fish_far_*.png, EXP-LOD-1) sits beside the
