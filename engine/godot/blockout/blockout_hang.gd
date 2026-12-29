@@ -4,7 +4,7 @@ extends Node3D
 
 const Hang := preload("res://core/m35_lives/hang.gd")
 const Told := preload("res://blockout/told_sim.gd")
-const SEEN := 45.0                       # m from its edge: farther off a cloud of finger-long fish is not drawn at all
+const SEEN := 32.0                       # m from its edge: farther off a cloud of finger-long fish is not drawn at all
 var _held := 0.0                         # s since it last thought: the school takes a new pose from it at its own beat only and glides between two (school_node.gd _beat_s), so it thinks no oftener
 var mind = Hang.new(); var sim = mind; var species := ""; var rec := {}; var school: FishSchool; var awake := true; var tick_ms := 0.0; var ticks := 0
 
