@@ -15,7 +15,7 @@ def test_web_hangs_between_rods_and_the_weights_follow_the_card():
     f = card(); a = N.refine(f, 'anal'); assert 0.003 < N.slack(a, 9) < 0.012 and 0.035 < N.slack(N.refine(card(spines=9), 'dorsal1'), 9) < 0.08      # (a thin skin with a little give: at 0.11 every gap stood as a pillow, a quilt beside a living fin, 24 Dec; at 0.045 still folds, between soft rays, 25 Dec; at 0.018 a clownfish's side fin was still pleated, 26 Dec)
     assert N.slack(N.refine(f, 'anal', flat=True), 9) < 0.001                     # planted: a flat sheet
     assert abs(a['S'].sum(1) - 1).max() < 1e-9 and np.abs(a['S'] @ f['V'] - a['V']).max() < 0.5 * 0.4 / 8      # each point within half a gap of where the card's own points put it
-    n = a['cols'] * a['rows']; assert len(a['V']) > n and len(a['F']) and max(max(q) for q in a['F']) < len(a['V'])      # sheet and rods
+    a = N.refine(card(spines=9), 'dorsal1'); n = a['cols'] * a['rows']; assert len(a['V']) > n and len(a['F']) and max(max(q) for q in a['F']) < len(a['V'])      # sheet and rods
 
 
 def test_a_spines_point_stands_clear_and_a_soft_ray_forks_twice():
@@ -64,6 +64,14 @@ def test_a_pad_wears_the_colour_most_of_its_skin_has():
 def side_card(nr=9, R=9):
     """a side fin's card: a fan of rays whose web lies drawn in toward the body from its base on (fins.PLEAT), its root on z = 0."""
     M = 2 * nr - 1; f = card(nr, M, R); V = f['V'].copy(); col = np.tile(np.arange(M), R); V[:, 2] = 0.3 * V[:, 1] - 0.003 * (col % 2) * np.clip(f['T'] / 0.1, 0, 1); f = dict(f, V=V, fan=dict(cols=M, rows=R)); f.pop('median'); return f
+
+
+def test_a_pad_on_a_small_dark_spot_wears_the_flank():
+    """a bluefin trevally has a dark spot where its side fin leaves the flank: the pad's corner over it came out black on a silver flank (28 Dec)."""
+    reach = 0.03; P = np.stack(np.meshgrid(np.linspace(-0.08, 0.08, 161), np.linspace(-0.08, 0.08, 161)), -1).reshape(-1, 2); P = np.c_[P, np.zeros(len(P))]
+    r = np.linalg.norm(P, axis=1); C = np.where((r < 0.019)[:, None], [40.0, 48, 60], [150.0, 176, 196]); pad = P[r < 0.012]
+    assert N.ground(P, C, pad, N.LOBE_GROUND * reach).max(1).min() > 150 and N.ground(P, C, pad, 0.8 * reach).max(1).min() < 100
+    bar = np.where((P[:, 0] < 0)[:, None], [40.0, 48, 60], [150.0, 176, 196]); g = N.ground(P, bar, P[(np.abs(P[:, 1]) < 0.01) & (np.abs(P[:, 0]) > 0.02) & (np.abs(P[:, 0]) < 0.03)], N.LOBE_GROUND * reach); assert g.max(1).min() < 80 and g.max(1).max() > 180      # (a broad bar stays a bar)
 
 
 def test_a_side_fins_edge_runs_over_its_ray_tips_in_one_curve():
@@ -322,18 +330,11 @@ def test_a_foot_wears_the_paint_of_the_place_it_stands_at():
     assert np.allclose(c[:2, 0], (P[:2, 0] / 0.4 * 0.9 + 0.05) * 200, atol=2) and (c[2] == 7).all()          # its own place's, whatever height it has off the sheet; far from it a point keeps what it had
 
 
-def test_a_tails_rays_are_drawn_and_no_ridge_stands_on_its_sheet(monkeypatch):
-    # (27 Dec: a triggerfish's tail close from the side: the edges of ridges a hair high came through its skin as white slivers)
-    f = side_card(); sheet = lambda d: d['cols'] * d['rows']; tail, side = N.refine(f, 'caudal'), N.refine(f, 'pectoral_L')
-    assert len(tail['V']) == sheet(tail) == tail['S'].shape[0] == len(tail['UV']) == len(tail['T']) and max(map(max, tail['F'])) < sheet(tail) and len(side['V']) > sheet(side)      # (a side fin keeps its own)
-    monkeypatch.setattr(N, 'TAIL_RODS', True); assert len(N.refine(f, 'caudal')['V']) > sheet(tail)      # planted: the ridges it had
-
-
-def test_a_clear_fins_soft_rays_are_drawn_and_its_spines_stand():
-    # (28 Dec: solid rods a millionth of a body length off a clear web: a squirrelfish's side fin stood full of contour lines, where the picture took now the rod, now the web)
-    sheet = lambda d: d['cols'] * d['rows']; f = dict(pectoral_L=side_card(), pelvic_R=side_card(), anal=card(spines=3)); rec = {'paint': {'fins': dict(pectoral={'film': 0.34}, pelvic={'film': 0.8}, anal={'film': 0.42}, base='x')}}
-    clear = N.clear_fins(rec); assert clear == {'pectoral', 'anal'} and N.clear_fins({}) == set() == N.clear_fins(None)
-    now, was = N.build(dict(fins=f), clear=clear), N.build(dict(fins=f)); assert all(len(d['V']) == d['S'].shape[0] == len(d['UV']) == len(d['T']) and max(map(max, d['F'])) < len(d['V']) for d in now.values())
-    assert len(now['pectoral_L']['V']) == sheet(now['pectoral_L']) < len(was['pectoral_L']['V'])            # planted: the ridges it had
-    assert sheet(now['anal']) < len(now['anal']['V']) < len(was['anal']['V'])                                 # its spines alone
-    assert np.array_equal(now['pelvic_R']['V'], was['pelvic_R']['V']) and np.array_equal(now['pelvic_R']['UV'], was['pelvic_R']['UV'])      # a dense fin as it was, number for number
+def test_soft_rays_are_drawn_and_only_a_spine_stands_on_its_sheet(monkeypatch):
+    # (a ridge a hair high, a millionth of a body length off the web: a triggerfish's tail close from the side showed white slivers, 27 Dec; a squirrelfish's clear side fin contour lines and a clownfish's
+    # dense one flat darker flakes, 28 Dec: the picture took now the ridge, now the web)
+    sheet = lambda d: d['cols'] * d['rows']; f = dict(pectoral_L=side_card(), pelvic_R=side_card(), anal=card(spines=3), caudal=side_card()); now = N.build(dict(fins=f))
+    assert all(len(d['V']) == d['S'].shape[0] == len(d['UV']) == len(d['T']) and max(map(max, d['F'])) < len(d['V']) for d in now.values())
+    assert all(len(now[k]['V']) == sheet(now[k]) for k in ('pectoral_L', 'pelvic_R', 'caudal')) and sheet(now['anal']) < len(now['anal']['V'])
+    monkeypatch.setattr(N, 'SOFT_RODS', True); was = N.build(dict(fins=f)); assert all(len(was[k]['V']) > len(now[k]['V']) for k in f)      # planted: the ridges it had
+    k = sheet(now['anal']); a, b = now['anal']['V'], was['anal']['V']; assert np.array_equal(a, b[:len(a)]) and len(a) > k      # its spines as they were, number for number

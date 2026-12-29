@@ -5,6 +5,7 @@
 ## GAZE: ahead with her; now and then a look at her, or at the nearest find. While she swims he turns to a thing only as far as he can and still swims straight.
 ## STUDY: she lingers near a find: he goes there, blades up, arms out, looks close (GO, OPEN, WORK), turns to her with what he learnt (SHOW), tucks in (CLOSE). When she leaves he drops it at once.
 extends RefCounted
+const Ears := preload("res://core/m39_companion/atlas_ears.gd")
 
 enum {WITH, GO, OPEN, WORK, SHOW, CLOSE}
 const NEAR := 0.62              # m from a find to his middle while he looks close: his hand ends a good 0.2 m before it
@@ -23,6 +24,9 @@ const SEES := 5.0               # m: a find he turns his eye to
 const SEES_SHIP := 14.0         # m: the same from a ship, before it or on its lid: he is its eyes, and his lens zooms
 const HOLDS := 2.4; const HOLDS_SHIP := 4.0      # s he stays on a find; with a ship long enough for her to look at her screen
 
+const BACKS := 0.35; const BACKS_ON := 0.15; const BACKS_OFF := 1.0      # m/s the ship goes backwards, s until he turns round on its lid and looks where it goes, s until he lets it be again (Thalassa: docked he was its mirror to the rear)
+const REAR := Vector2(10.0, 2.5)      # m behind him, m down: the horizon near the upper edge of his picture, the stern under the lower one
+
 const CALLED := 3.5             # s he stays on a thing that called him
 
 var state := WITH; var t := 0.0; var rest := 6.0; var slow := 0.0
@@ -37,7 +41,10 @@ var perch := "away"           # away, down, sits, up: on a ship's lid (atlas_per
 var gripped := false            # the dock's arms are on him (atlas_perch.gd): his wings may fold
 var dish := {}                  # the ship's place for him from the last 0.7 m of his way down (atlas_perch.gd: at, free)
 var tuck := 0.0; var laid := 0.0      # 0 wings free, 1 tucked in along his flanks: by time, and eased
+var ears := Ears.new(); var now := Vector3.ZERO      # his ears at work in the water; the current where he is (m/s): atlas.gd tells it
 var spin := 0.0                 # rad/s of his props
+var along := Vector3.FORWARD    # the way he looks when he looks at nothing
+var back_t := 0.0; var fore_t := 9.0      # s the ship has gone backwards; s since it last did
 var sees = null                 # the point he looks at now (world), null while he looks straight ahead: others may turn to it too, he is the ship's eyes
 
 static func _soft(x: float, goal: float, half: float, dt: float) -> float: return goal + (x - goal) * exp(-0.6931 * dt / half)
@@ -81,6 +88,11 @@ func _place(f, her: Dictionary, world) -> void:
 	if at == null: rest = 8.0; _to(WITH)
 	f.errand = at
 
+## Before a ship under way he turns only so far (`most` below): what lies farther round he can't get into his picture.
+func _can_turn(p: Vector3, f, her: Dictionary, v: float, most: float) -> bool:
+	if not her.has("hull") or perch == "sits" or v < 0.3: return true
+	return Vector2(p.x - f.pos.x, p.z - f.pos.z).angle_to(Vector2(her.vel.x, her.vel.z)) > -most and Vector2(p.x - f.pos.x, p.z - f.pos.z).angle_to(Vector2(her.vel.x, her.vel.z)) < most
+
 ## From a ship's lid the ship's own body hides what is close below it. Seen = the whole height of his long lens is clear over the edge there (`more`: degrees to spare).
 const LENS_HALF := 9.0
 func _over_edge(p: Vector3, f, more := 0.0) -> bool:
@@ -101,25 +113,33 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 				gaze = "her"; gaze_t = 1.5; var best := -1.0
 				if turns % 8 != 1:      # three looks at the world for one at her; what he has not seen for longest comes first
 					for q in finds:
-						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best and _over_edge(q.pos, f, 2.0): best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
+						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best and _over_edge(q.pos, f, 2.0) and _can_turn(q.pos, f, her, v, 1.15): best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
 				if gaze == "find": seen[find.id] = 0.0
-		_called(f, her, finds)
+				elif ship and turns % 8 != 1: gaze = "ahead"; gaze_t = 1.2; turns += 1      # beside a ship he keeps watch: his picture stands still while he looks at her
+		var backs: bool = perch == "sits" and Vector2(her.vel.x, her.vel.z).dot(Vector2(her.look.x, her.look.z).normalized()) < -BACKS
+		back_t = back_t + dt if backs else 0.0; fore_t = 0.0 if back_t > BACKS_ON else fore_t + dt
+		if perch == "sits" and fore_t < BACKS_OFF: gaze = "behind"
+		elif gaze == "behind": gaze = "ahead"; gaze_t = 0.6
+		if gaze != "behind": _called(f, her, finds)
 		if gaze == "find":
 			for q in finds: if q.id == find.id: find = q      # it swims on
 			at = find.pos
-			if not _over_edge(at, f): at = null; gaze = "ahead"; gaze_t = 0.6      # the ship has moved on over it
+			if not _over_edge(at, f) or not _can_turn(at, f, her, v, 1.35): at = null; gaze = "ahead"; gaze_t = 0.6      # the ship has moved on over it
+		elif gaze == "behind": at = f.pos - Vector3(her.look.x, 0, her.look.z).normalized() * REAR.x + Vector3.DOWN * REAR.y
 		elif gaze == "her": at = her.pos + Vector3.UP * 0.05
 	if pass_t < PASS_S:      # he passes a call on: nothing else matters for that moment
 		pass_t += dt; at = pass_at
 	sees = at
 	# the eye turns first and a little; the body follows, while they travel only so far that he still swims straight
 	var way: Vector3 = her.vel if v > 0.3 else her.look
+	along = way
 	var full := Vector3.ZERO if at == null else (at - f.pos) as Vector3
 	if at != null and full.length() > 0.05 and state in [WITH, CLOSE]:
 		var most := lerpf(1.9, 0.60, clampf((v - 0.2) / 0.8, 0.0, 1.0)) if perch != "sits" and pass_t >= PASS_S else PI; var a := atan2(-full.x, -full.z); var b := atan2(-way.x, -way.z); var c := b + clampf(wrapf(a - b, -PI, PI), -most, most)
 		var flat := Vector2(full.x, full.z).length(); f.look_at = f.pos + Vector3(-sin(c) * flat, clampf(full.y, -(0.7 if perch != "sits" else 1.7) * flat, 0.7 * flat), -cos(c) * flat)
 	else: f.look_at = at
 	var l: Vector3 = (f.basis() as Basis).inverse() * (full if at != null else way); var e := Vector2.ZERO
+	if at == null and l.length() > 0.05: l = l.normalized() + Vector3(0.075 * Ears.wander(ears.t * 0.8, 31.0), 0.035 * Ears.wander(ears.t * 0.6, 32.0), 0)      # with nothing to look at his eye still wanders a little
 	if l.length() > 0.05: e = Vector2(clampf(atan2(-l.x, -l.z), -0.20, 0.20), clampf(asin(clampf(l.normalized().y, -1.0, 1.0)), -0.16, 0.16))
 	eye = Vector2(_soft(eye.x, e.x, 0.07, dt), _soft(eye.y, e.y, 0.07, dt))
 
@@ -140,14 +160,16 @@ func _called(f, her: Dictionary, finds: Array) -> void:
 		heard[q.id] = true; seen[q.id] = 0.0; find = q; gaze = "find"; gaze_t = CALLED; return
 
 ## His face: wide awake for what he looks at, a smile when he shows her what he learnt, and a blink now and then, sooner when his eye leaps.
-var lid := Vector2(8, 4); var _eye0 := Vector2.ZERO; var _n := 0.4
+var lid := Vector2(8, 4); var _eye0 := Vector2.ZERO; var _n := 0.4; var _lift := 1.0
 func _face(dt: float) -> void:
-	feels = "happy" if state == SHOW else ("curious" if state in [GO, OPEN, WORK] or gaze == "find" or pass_t < PASS_S else "ease")
+	feels = "happy" if state == SHOW else ("curious" if state in [GO, OPEN, WORK] or gaze in ["find", "behind"] or pass_t < PASS_S else "ease")
 	var g: Vector2 = LIDS[feels]; lid = Vector2(_soft(lid.x, g.x, 0.12, dt), _soft(lid.y, g.y, 0.12, dt))
-	blink -= dt * (1.0 + 6.0 * smoothstep(1.0, 3.0, (eye - _eye0).length() / maxf(dt, 1e-6))); _eye0 = eye
+	blink -= dt * (1.0 + (6.0 * smoothstep(1.0, 3.0, (eye - _eye0).length() / maxf(dt, 1e-6)) if blink > 0.0 else 0.0)); _eye0 = eye      # (a leap of his eye brings the blink sooner, it doesn't make it faster: his lids shut and opened within two steps)
+	if blink < 0.0 and _lift > 0.0: blink = -minf(-blink, dt); _lift = 0.0      # it always begins at its beginning
+	elif blink > 0.0: _lift = 1.0
 	if blink < -BLINK: blink = 3.2 + 2.6 * absf(sin(_n)); _n += 1.7
 	if pass_t < PASS_S: blink = maxf(blink, 0.5)      # no blink of his own among the winks
-	lids = lid.lerp(SHUT, sin(PI * clampf(-blink / BLINK, 0.0, 1.0)))
+	lids = (lid + Vector2(1.6 * Ears.wander(ears.t * 0.9, 33.0), 1.0 * Ears.wander(ears.t * 0.7, 34.0))).lerp(SHUT, sin(PI * clampf(-blink / BLINK, 0.0, 1.0)))
 	for w: float in WINKS: lids = lids.lerp(SHUT, sin(PI * clampf((pass_t - w) / WINK_S, 0.0, 1.0)))
 	for i in 2: bend[i] = _soft(bend[i], (-30.0 if feels == "happy" else 6.0) * smoothstep(14.0, 44.0, blade[i].x), 0.10, dt) if blade[i].x > 14.0 else _soft(bend[i], 0.0, 0.05, dt)      # tips only turn in once the wing is up, clear of his cheeks
 
@@ -157,11 +179,13 @@ func _blades(dt: float, f, v: float) -> void:
 	elif state == SHOW: goal = SMILE
 	elif gaze == "find" and v < 1.4: goal = CURIOUS
 	tuck = clampf(tuck + (dt if gripped else -dt) / TUCK_S, 0.0, 1.0); laid = smoothstep(0.0, 1.0, tuck)
-	var m := ceili(dt * 120.0 - 1e-6); var h := dt / maxi(m, 1); var own: Vector3 = (f.basis() as Basis).inverse() * f.vel
+	var m := ceili(dt * 120.0 - 1e-6); var h := dt / maxi(m, 1)
+	var free := 1.0 if perch == "away" else 0.30; ears.step(dt, f, now, free, laid)
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0
 		# the water has its say: sinking lifts them, swimming ahead lays them back, a turn swings the outer one
-		var g := goal + (1.0 - laid) * Vector2(clampf(-own.y * 14.0, -6.0, 16.0), clampf(-own.z * 7.0, -4.0, 14.0) * (1.0 - smoothstep(0.9, 2.6, v)) + clampf(f.yaw_v * s * 5.0, -7.0, 7.0))
-		g += Vector2(1.6 * sin(f.bob * 1.15 - 0.6 - 0.3 * s), 1.2 * sin(f.bob * 0.83 + s)) * (1.0 - laid)
+		var g: Vector2 = goal + ears.lean[i] + Vector2(0.0, clampf(f.yaw_v * s * 5.0, -7.0, 7.0) * (1.0 - laid))
+		g.x = lerpf(0.5 * (g.x + 1.0 + sqrt((g.x - 1.0) * (g.x - 1.0) + 12.0)), g.x, laid)      # hanging plumb they would touch him: he slows before it, never stops dead
 		for j in m: blade_v[i] += ((g - blade[i]) * 38.0 - blade_v[i] * 9.5) * h; blade[i] += blade_v[i] * h      # a soft spring: they come a little late and swing once
-		blade[i] = Vector2(clampf(blade[i].x, -3.0, 72.0), clampf(blade[i].y, -12.0, 70.0))
+		blade[i] = Vector2(clampf(blade[i].x, -3.0, 72.0), clampf(blade[i].y, -12.0, 70.0)); ears.trail(dt, i, blade[i], free * (1.0 - laid))
+	f.lift = ears.lift if goal.x < 30.0 else 0.0; f.tip = ears.tip if goal.x < 30.0 else 0.0      # (raised to say something they do not swim)

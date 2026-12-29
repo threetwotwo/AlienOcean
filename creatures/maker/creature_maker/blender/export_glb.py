@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from creature_maker import rig as RIG, swim_clip, collision, glbpatch
 from creature_maker.record import adapt
 from creature_maker.shape import load
-from creature_maker.blender import interior, rigging, lods as LODS
+from creature_maker.blender import interior, lights, rigging, lods as LODS
 
 OUT = sys.argv[1]; C = json.load(open(os.path.join(OUT, 'cage.json'))); Z = np.load(os.path.join(OUT, 'cage.npz'))
 S = C['SL_mm'] / 1000.0
@@ -96,6 +96,11 @@ MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, web=FI
          'interior': {'alien_ocean': dict(lighting=dict(direct=False, specular=0.0,
                                                         rule='inside the head: ambient light only (no lamps, no reflections), occlusion map kept'))}}
 _OWN = json.load(open(os.path.join(OUT, 'coat_stats.json'))).get('own')
+# Two kinds of fish keep their marks where the species has them, and vary in colour and build alone. A shell of plates: a spot sits in the middle of its bone, it cannot lie a little aside from fish to fish
+# (and moved, the spots on a broad flat back were cut at the middle line, where the two flanks' maps end). Horns: they lie on the map in strips of their own, so it has no one run along the fish: bent as if it
+# had, a cowfish's skin was torn at the feet of its hind horns.
+_marks = lambda q: ((q.get('record', q).get('paint') or {}).get('marks') or [])
+if _OWN and (any(h_.get('laid') for h_ in C.get('horns') or []) or '--record' in sys.argv and any(m_.get('plates') for m_ in _marks(json.load(open(sys.argv[sys.argv.index('--record') + 1]))))): _OWN.pop('uv_BL', None)
 if LK:    # the style rides in the materials' extras, so an engine draws the candidate's own light model (school shader) from the asset itself
     for _mn in ('body', 'fins', 'interior'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
         MAT_X.setdefault(_mn, {}).setdefault('alien_ocean', {})['style'] = LK['name']
@@ -321,7 +326,7 @@ def foot_normals(k, fv, f, foot=None):
     """a side fin grows out of the flank: at its root it faces the way the skin there does and turns to its own facing over FOOT_TURN of its
     rays. Shaded as a flat card from its first row, the light changed in one line along the root: a leaf glued on (23 Dec). A fin on the midline
     keeps its own (both its faces are seen, and the body's thins to a blade there). None: Blender's own (a far fish's fin on the midline)."""
-    n1 = f.get('cols', 0) * f.get('rows', 0); side = k.endswith(('_L', '_R')); near = 0 < n1 <= len(fv)      # (a near fin's sheet comes first and its rods after it; a tail has no rods, near_fins.TAIL_RODS)
+    n1 = f.get('cols', 0) * f.get('rows', 0); side = k.endswith(('_L', '_R')); near = 0 < n1 <= len(fv)      # (a near fin's sheet comes first and its rods after it; only spines have one, near_fins.SOFT_RODS)
     if not side and not near: return None
     from scipy.spatial import cKDTree
     fv = np.asarray(fv, float); n = np.zeros_like(fv)
@@ -359,7 +364,7 @@ for k, f in FINS_M.items():
 # lies on it; cornea: its flat cap's sphere). Triangle budget: checks EX8.
 # the eye's maps are drawn again from the record given here, so a word changed about an eye needs no new body (a pack of before 28 Dec 2026 gets its pupil's own outline this way)
 from creature_maker.eye_look import maps as EYE_MAPS
-if '--record' in sys.argv: C['eye'] = dict(C['eye'], look=adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']['look']); EYE_MAPS.bake(OUT, RES, C)
+if '--record' in sys.argv: _said = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']; C['eye'] = dict(C['eye'], **{k: _said[k] for k in ('look', 'iris', 'pupil_rgb', 'ball', 'brow') if k in _said}); EYE_MAPS.bake(OUT, RES, C)
 EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
 cor_m = pbr('cornea', image('cornea_base', 'cornea_base.png'), image('cornea_normal', 'cornea_normal.png', True), image('cornea_orm', 'cornea_orm.png', True), blend=True)
@@ -427,6 +432,7 @@ rigging.bind_groups(body, rig, W_body)
 tooth_obs = []; TEETH = C.get('teeth') or {}
 if TEETH.get('F'):
     _tw = (interior.TOOTH_PX / 2) / _PI.open(os.path.join(OUT, 'interior_base.png')).size[0]
+    # (one ivory, half way up the strip: from a distance a tooth is a few dots, and drawn up the whole of a strip 5 texels wide they took in the gum's pink beside it)
     _t = mesh_obj('teeth', TEETH['V'], TEETH['F'], [[(_tw, 0.45 + 0.01 * TEETH['H'][i]) for i in q] for q in TEETH['F']], int_m); tooth_obs.append(_t)
     colour0(_t, np.ones(len(TEETH['V']))); _of = np.asarray(TEETH['of'])
     rigging.bind_groups(_t, rig, {n: np.array([sum(s * w[v] for v, s in r) for r in TEETH['root']])[_of] for n, w in W_body.items()})
@@ -606,6 +612,10 @@ def open_eyes(obs):
     for ob in obs:
         P = np.empty(3 * len(ob.data.vertices)); ob.data.vertices.foreach_get('co', P); P = P.reshape(-1, 3) / S; P = EYE_FORM.opened(np.stack([P[:, 0], P[:, 2], -P[:, 1]], -1), C['eyes'], OPENING)
         ob.data.vertices.foreach_set('co', (np.stack([P[:, 0], -P[:, 2], P[:, 1]], -1) * S).ravel()); ob.data.update()
+if C['eye'].get('brow'):      # a brow (cage/near.py orbit_skin) is form, not finish: the fish an arm's length off wears it too, or its eyes would open as it comes near
+    from creature_maker.cage import near as _NB
+    _sf = [f_ for f_, t_ in zip(C['faces'], C['ftag']) if t_ in _NB.SKIN_TAGS]; _on, _wl = np.zeros((2, len(V)), bool); _on[[v_ for f_ in _sf for v_ in f_]] = True; _wl[[v_ for r_ in C['openings']['eye_rings'] for v_ in r_[-1]]] = True
+    _bw = _NB.orbit_skin(C, V, _on, float(C['eye'].get('soft', 1.0)), _wl, C['eye']['brow'], _NB.vnormals(V, _sf))[0]; body.data.vertices.foreach_set('co', (np.stack([_bw[:, 0], -_bw[:, 2], _bw[:, 1]], -1) * S).ravel()); body.data.update()
 open_eyes([body] + eye_obs + dome_obs + eye_discs + organ_obs + organ_far)
 glb = os.path.join(OUT, 'fish.glb'); LOD0 = [body, rig] + list(fin_obs.values()) + eye_obs + organ_obs + tooth_obs + col_obs
 _exp(glb, LOD0); finish(glb, 0)
@@ -714,11 +724,7 @@ if all(os.path.exists(os.path.join(OUT, f_)) for f_ in _OWN):
 for _a, _b in zip(_na, NEAR_FILES): ao_style.resample(os.path.join(OUT, _a), (_ns, _ns), _nv, os.path.join(OUT, _b))
 # ... and what the form's folds shade (lip line, gum fold, behind the cheek and the covers) is laid into occlusion and colour: water light comes
 # from all round, so on a pale throat no lamp draws these forms (22 Dec, first look in the game: the lower face one flat white)
-from creature_maker.maps import raster as _raster, dilate as _dilate
-_sf = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER and NR['fold'][NR['faces'][k_]].max() > 0.01]; _tr, _tu = [], []
-for k_ in _sf:
-    for i_ in range(1, len(NR['faces'][k_]) - 1): _tr.append([NR['faces'][k_][j_] for j_ in (0, i_, i_ + 1)]); _tu.append(np.asarray(NR['uv'][k_])[[0, i_, i_ + 1]])
-_fd, _, _, _ff = _raster(_tr, _tu, np.repeat(NR['fold'][:, None], 3, 1), NR['VN'], _ns); _fd = np.clip(_dilate(np.nan_to_num(_fd), _ff >= 0, 6)[::-1, :, 0], 0, 1)
+_fd = NEARL.fold_map(NR, interior.INNER + ('lip',), _ns)
 for _f, _amt in ((NEAR_FILES[0], NEAR_FOLD[0]), (NEAR_FILES[2], NEAR_FOLD[1])):
     _im = np.asarray(_I.open(os.path.join(OUT, _f))).astype(np.float32); _c = _im[..., :3] / 255; _open = 1 - _amt * _fd[..., None]
     if _f == NEAR_FILES[0]:      # (linear light, on an sRGB map; with the pockets' pigment)
@@ -729,21 +735,32 @@ for _f, _amt in ((NEAR_FILES[0], NEAR_FOLD[0]), (NEAR_FILES[2], NEAR_FOLD[1])):
     _im[..., :3] = np.clip(_c, 0, 1) * 255 + 0.5; _I.fromarray(_im.astype(np.uint8)).save(os.path.join(OUT, _f))
 near_m = pbr('body_near', image('near_base', NEAR_FILES[0]), image('near_normal', NEAR_FILES[1], True), image('near_orm', NEAR_FILES[2], True))
 near_m.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
-if LK: MAT_X['body_near'] = {'alien_ocean': dict(MAT_X['body']['alien_ocean'])}
+if LK: MAT_X['body_near'] = {'alien_ocean': dict(MAT_X['body']['alien_ocean'], lip_in=[round(float(q), 4) for q in np.clip(np.array(C['mouth_paint']['mouth']) * interior.MOUTH_ROSE, 0, 1)])}      # (COLOR.r: cage/near_mouth.py lip_in, COLOR.g: near.py LIP_SHUT)
 from creature_maker.cage import sculpt as SCULPT
 NR['V'] = SCULPT.press(NR['V'], C.get('sculpt'), sorted({v_ for f_, t_ in zip(NR['faces'], NR['tags']) if t_ not in interior.INNER for v_ in f_}))      # (the finisher's own strokes, last of all)
-near_ob = mesh_obj('body_near', NR['V'], NR['faces'], NR['uv'], near_m); near_ob.data.materials.append(int_m)
+# ... and a lining of its own (interior.py near_lining): the mouth's strip drawn out, the tongue on it
+_li = ('interior_base.png', 'interior_orm.png'); _ln = ('interior_near_base.png', 'interior_near_orm.png'); _lb, _lo, _lu = interior.near_lining(*(_I.open(os.path.join(OUT, f_)).convert('RGB') for f_ in _li), NR, C['mouth_paint']['mouth'])
+for _g, _m in zip(_ln, (_lb, _lo)): _I.fromarray(_m).save(os.path.join(OUT, _g))
+_lt = {k_ for k_, t_ in enumerate(NR['tags']) if t_ in interior.INNER}
+near_ob = mesh_obj('body_near', NR['V'], NR['faces'], [_lu[k_] if k_ in _lt else u_ for k_, u_ in enumerate(NR['uv'])], near_m); near_ob.data.materials.append(int_m)
 for p_, t_ in zip(near_ob.data.polygons, NR['tags']): p_.material_index = 1 if t_ in interior.INNER else 0
 _ek = {}
 for p_ in near_ob.data.polygons:
     for _k in p_.edge_keys: _ek.setdefault(_k, set()).add(1 if p_.material_index else 2 if NR['up'][p_.index] in _ln_all else 0)
 for _e in near_ob.data.edges: _e.use_edge_sharp = len(_ek.get(tuple(sorted(_e.vertices)), ())) == 2
-colour0(near_ob, np.ones(len(NR['V']))); rigging.bind_groups(near_ob, rig, {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()})
+colour0(near_ob, 1 - NR['lip_in'], sway=NR['lip_shut']); rigging.bind_groups(near_ob, rig, {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()})
 _bm = bmesh.new(); _bm.from_mesh(near_ob.data); bmesh.ops.triangulate(_bm, faces=[f_ for f_ in _bm.faces if len(f_.verts) > 4]); _bm.to_mesh(near_ob.data); _bm.free()     # (the faces that took in a finer neighbour's points: tangents need triangles)
-_teeth = []
-for _t0 in tooth_obs:
-    _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
-    for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
+NR['stats']['light_off_deg'] = lights.given(near_ob.data, [B(q_) for q_ in NR['VN']], NR['lit'], lambda p_: p_.material_index == 0)
+_teeth = []; _g = NR['grown']
+if _g and _g['F']:      # its teeth are grown on its own gum (cage/near_teeth.py): a crown wears the ivory patch from the gum up, the cuff round its neck the gum it grows from; both ride with that gum
+    _at = {v_: u_ for k_, f_ in enumerate(NR['faces']) if NR['tags'][k_] == 'cavity' for v_, u_ in zip(f_, _lu[k_])}; _uv = [interior.near_tooth(h_) if h_ >= 0 else _at[max(_g['root'][t_], key=lambda q_: q_[1])[0]] for h_, t_ in zip(_g['H'], _g['of'])]
+    _t1 = mesh_obj('teeth_near', _g['V'], _g['F'], [[_uv[i] for i in q] for q in _g['F']], int_m, normals=_g['N']); _teeth.append(_t1); colour0(_t1, np.ones(len(_g['V'])))
+    _rt = {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()}; rigging.bind_groups(_t1, rig, {n_: np.array([sum(s_ * w_[v_] for v_, s_ in r_) for r_ in _g['root']])[_g['of']] for n_, w_ in _rt.items()})
+elif NR['teeth'] is not None and len(NR['teeth']):
+    for _t0 in tooth_obs:
+        _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
+        for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
+        for _l in _t1.data.uv_layers['UV0'].data: _l.uv = interior.near_tooth((_l.uv[1] - 0.45) / 0.01)
 _organs = []      # (its light organ sits on its own, finer skin: seated on the plain level's, that skin came through its rim, 25 Dec)
 if organ_obs: organs(NR['V'], NR['faces'], NR['tags'], {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()}, 'near', _organs)
 for _t0, _t1 in zip(organ_obs, _organs): _t1.name = _t0.name + '_close'
@@ -752,7 +769,7 @@ from creature_maker.cage import near_fins as NEARF
 open_eyes([near_ob] + _organs)
 _nfo = []
 _skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q}))
-_NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO, clear=NEARF.clear_fins(_R0))
+_NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)
 # ... every fin stands in a foot of flesh (cage/fin_foot.py): the skin climbs its rays, let into the body as it is drawn
 from creature_maker.cage import fin_foot as FOOTF
 _SKIN = (NR['V'], [f_ for f_, t_ in zip(NR['faces'], NR['tags']) if t_ not in interior.INNER])
@@ -773,7 +790,7 @@ if LK:
     for _f, _g in zip(FIN_FILES, ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png')):
         ao_style.resample(os.path.join(OUT, _f.replace('_ao', '')), (_fn, _fn), _fv, os.path.join(OUT, _g))
     # ... and the skin's own scales, marks and relief run out onto the roots of the side fins and the tail (both sides of a pair read one map)
-    _out = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER]; _sk = dict(V=NR['V'], faces=[NR['faces'][k_] for k_ in _out], uv=[np.asarray(NR['uv'][k_]) for k_ in _out])
+    _out = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER + ('lip',)]; _sk = dict(V=NR['V'], faces=[NR['faces'][k_] for k_ in _out], uv=[np.asarray(NR['uv'][k_]) for k_ in _out])
     _rd = lambda n_: np.asarray(_I.open(os.path.join(OUT, n_))).astype(float); _sm = [_rd(n_)[..., :3] for n_ in NEAR_FILES]; _fg = ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png'); _fm = [_rd(n_) for n_ in _fg]; _bare = [m_.copy() for m_ in _fm]
     for k in ('pectoral_L', 'pelvic_L', 'caudal'):
         if k in _NF and not (k in ('caudal', 'pectoral_L') and k in _FEET):      # (a tail and a side fin have a foot, and it alone wears the skin: under it the fin's own root wore it too, a second ring of scales past the first)
@@ -793,6 +810,10 @@ if LK:
         for _nd in fin_m.node_tree.nodes:
             if _nd.type == 'TEX_IMAGE' and _nd.image and os.path.basename(_nd.image.filepath) == _f: _swap.append((_nd, _nd.image)); _nd.image = _im
     if len(_swap) != len(FIN_FILES): raise SystemExit(f'near fins: {len(_swap)} of {len(FIN_FILES)} maps found in the fin material')
+# ... and the lining's own maps
+for _f, _g in zip(_li, _ln):
+    for _nd in int_m.node_tree.nodes:
+        if _nd.type == 'TEX_IMAGE' and _nd.image and os.path.basename(_nd.image.filepath) == _f: _swap.append((_nd, _nd.image)); _nd.image = image(_g[:-4], _g, _g == _ln[1])
 _exp(_np, NEAR_OBS); finish(_np, -1)
 for _nd, _im in _swap: _nd.image = _im
 NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, fin_px=_fn if LK else 0, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True

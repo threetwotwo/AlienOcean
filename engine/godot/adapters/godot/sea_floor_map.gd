@@ -21,6 +21,7 @@ const PASS_LAYER := 3          # the height pass quad (only the height capture s
 const EYE_LAYER := 4           # the eye's own full-screen quads (WorldRoot.attach_camera: the underwater view)
 const MOVER_LAYER := 5         # things that move (mark_mover): never frozen into the map
 const FINE_MOVER_LAYER := 17   # the finer levels of what moves (adapters/godot/school_node.gd), when a coarse copy stands in for them in the mirror and the shade map, and the reef's drawn levels (ReefCell): the eye's camera only
+const HERS_LAYER := 13         # what only the game's own eye is given while another small picture is up (AtlasLens): corals chosen for her place, the whole sand, spray
 const EYE_ONLY := 1 << (FINE_MOVER_LAYER - 1)      # `layers` of what no map and no mirror has any use for
 const MAP_LAYER := 14          # coarse copies for the maps alone (ReefCell._map_draw): this one's cameras and RockShade's; every eye leaves it out (hide_from)
 const FINE_PLANT_LAYER := 16   # the same leaves where the mirror has sets of its own (GrassField.set_mirror): seen by every camera but the mirror's and the reef light's
@@ -79,7 +80,7 @@ func _init() -> void:
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = size_m
 		cam.near = 0.05; cam.far = ALTITUDE + 100.0
 		cam.environment = env; cam.attributes = attr; cam.compositor = Compositor.new()
-		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (AtlasLens.SUN_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1)) & ~(1 << (FINE_MOVER_LAYER - 1)) & ~(1 << (SeaMirror.MIRROR_LAYER - 1)) & ~(1 << (RockShade.LAYER - 1)) & ~(1 << (MoverShade.SHADE_LAYER - 1))      # (nor the quads of the two shade maps: MoverShade's painted nothing here but had its program built, RockShade's knows its camera by the sun's layer missing and wrote over the heights)
+		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (AtlasLens.SUN_LAYER - 1)) & ~(1 << (HERS_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1)) & ~(1 << (FINE_MOVER_LAYER - 1)) & ~(1 << (SeaMirror.MIRROR_LAYER - 1)) & ~(1 << (RockShade.LAYER - 1)) & ~(1 << (MoverShade.SHADE_LAYER - 1))      # (nor the quads of the two shade maps: MoverShade's painted nothing here but had its program built, RockShade's knows its camera by the sun's layer missing and wrote over the heights)
 		if k >= 1: cam.cull_mask = cam.cull_mask & ~(1 << (SeaMirror.SUN_LAYER - 1)) | 1 << (PASS_LAYER - 1); DepthOnlyEffect.on(cam)      # (heights are read from the depths: nothing is painted, so nothing is lit: with the sun in sight Godot drew its shadow maps for every look, 2 to 6 M triangles in the calm garden)
 		if k == 2: cam.near = 0.02; cam.far = 80.0; cam.cull_mask &= ~(1 << (PLANT_LAYER - 1)) & ~(1 << (FINE_PLANT_LAYER - 1))
 		vp.add_child(cam); add_child(vp); _cams.append(cam)
@@ -138,7 +139,7 @@ static func mark_mover(n: Node) -> void:
 static func _to_mover_layer(n: Node) -> void:
 	if n is VisualInstance3D:
 		var v := n as VisualInstance3D
-		if v.layers & (1 << (FINE_MOVER_LAYER - 1) | 1 << (SeaMirror.MIRROR_LAYER - 1)): return      # it has said itself which cameras see it
+		if v.layers & (1 << (FINE_MOVER_LAYER - 1) | 1 << (HERS_LAYER - 1) | 1 << (SeaMirror.MIRROR_LAYER - 1)): return      # it has said itself which cameras see it
 		if v is Light3D and v.layers != 1: return      # so has a light on a layer of its own (Godot counts lights as things): moved, the sun of Atlas's lens shone in the eye's picture too
 		var keep := v.layers & ((1 << (SEA_LAYER - 1)) | (1 << (EYE_LAYER - 1)))
 		v.layers = keep | (1 << (MOVER_LAYER - 1))

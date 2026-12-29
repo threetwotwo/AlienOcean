@@ -16,12 +16,21 @@ const FROM := [0.6, 4.4, 11.0, 28.0]                     # m from the eye where 
 const SQUARE := [4.0, 4.0, 16.0, 32.0]                   # m: corals of one kind in one square of the sea floor are one batch
 const DEEP := 160.0                                      # m along the beam a texel can tell
 const SWAY_M := 14.0; const SWAY_PX := 2048              # the swaying things' picture
-const SWAY_BIT := 5; const LAYERS := 5
+const SWAY_BIT := 5; const LAYERS := 6
+## The same once more for a quarter of that width round the eye, 1.7 mm a texel, drawn while a fish is close (29 Dec 2026, found by the fish movement thread): in the wide one an 8 cm fish's shadow had steps like a staircase, a 3 cm
+## fish's was a smear of a few texels. A quarter, not less: both pictures step by the wide one's texel, so neither crawls. AO_KEPT_CLOSE=0 = without.
+const CLOSE := 4.0                                       # (look/kept_shade.gdshaderinc KEPT_CLOSE)
+static var CLOSE_ON := OS.get_environment("AO_KEPT_CLOSE") != "0"
+## Which swimmers of a school belong in it (asked by FishSchool for each fish): the soft picture of what moves (MoverShade) has 3 cm a texel, so a fish under 30 cm is a texel or two there and had no shade at all, however near. By its own
+## size and way off, not by its pixels: the same on every screen. Beyond thirty lengths its shade is a few pixels and nobody misses it.
+const SMALL_M := 0.3; const LENGTHS := 30.0
+static var live := false                                 # the kept pictures serve just now
+static func holds(long_m: float, d2: float) -> bool: return live and CLOSE_ON and long_m < SMALL_M and d2 < minf(LENGTHS * LENGTHS * long_m * long_m, pow(0.5 * SWAY_M - 1.0, 2.0))
 static var WORKERS := 3
 const TURN := 0.0005                                     # rad: the sun has moved
 
 var light: DirectionalLight3D
-var scenario := RID(); var cams := []; var sway_cam: Array = []      # [viewport, camera, effect]
+var scenario := RID(); var cams := []; var sway_cam: Array = []; var close_cam: Array = []      # [viewport, camera, effect]
 var tex := RID(); var gd_tex := Texture2DArrayRD.new(); var rd: RenderingDevice
 var on := false; var drawn := 0; var full := 0           # drawn = tiles so far; full = times everything was begun anew
 var u := Vector3.RIGHT; var v := Vector3.UP; var t := Vector3.FORWARD; var base := 0.0
@@ -82,14 +91,14 @@ func _exit_tree() -> void: _drop(); _off()
 
 func _off() -> void:
 	if on and is_instance_valid(light): light.shadow_enabled = true
-	on = false; RenderingServer.global_shader_parameter_set("kept_v", Vector4.ZERO)
+	on = false; live = false; RenderingServer.global_shader_parameter_set("kept_v", Vector4.ZERO)
 
 func _make() -> void:
 	var f := RDTextureFormat.new(); f.width = N; f.height = N; f.array_layers = LAYERS; f.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY; f.format = RenderingDevice.DATA_FORMAT_R16_UNORM
 	f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
 	tex = rd.texture_create(f, RDTextureView.new()); gd_tex.texture_rd_rid = tex; RenderingServer.global_shader_parameter_set("kept_tex", gd_tex)
 	for k in WORKERS: cams.append(_camera(PX))
-	sway_cam = _camera(SWAY_PX)
+	sway_cam = _camera(SWAY_PX); close_cam = _camera(SWAY_PX)
 
 func _camera(px: int) -> Array:
 	var rs := RenderingServer; var vp := rs.viewport_create(); rs.viewport_set_size(vp, px, px); rs.viewport_set_scenario(vp, scenario); rs.viewport_set_active(vp, true); rs.viewport_set_update_mode(vp, rs.VIEWPORT_UPDATE_DISABLED)
@@ -106,7 +115,7 @@ func _drop() -> void:
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE: return
-	for c in cams + ([sway_cam] if not sway_cam.is_empty() else []): for k in [0, 1, 4]: RenderingServer.free_rid(c[k])
+	for c in cams + ([sway_cam, close_cam] if not sway_cam.is_empty() else []): for k in [0, 1, 4]: RenderingServer.free_rid(c[k])
 	for g in _own: RenderingServer.free_rid(_own[g])
 	if scenario.is_valid(): RenderingServer.free_rid(scenario)
 	if tex.is_valid() and rd: gd_tex.texture_rd_rid = RID(); rd.free_rid(tex)
@@ -270,7 +279,7 @@ func _aim(c: Array, x: float, y: float, wide: float, bits: int) -> void:
 	var rs := RenderingServer; var from := u * x + v * y + t * base
 	rs.camera_set_orthogonal(c[1], wide, 0.001, DEEP); rs.camera_set_cull_mask(c[1], bits); rs.camera_set_transform(c[1], Transform3D(Basis(u, v, -t), from)); rs.viewport_set_update_mode(c[0], rs.VIEWPORT_UPDATE_ONCE)
 
-var _sway_at := Vector4.ZERO
+var _sway_at := Vector4.ZERO; var _close := false
 var _own := {}      # fish close to the eye, too fine for the soft picture of what moves (MoverShade.OWN_CAST, SchoolNode): drawn with what sways. MultiMeshInstance3D -> its copy here
 func _swimmers() -> void:
 	for g in _own.keys(): if not is_instance_valid(g) or not g.is_in_group(MoverShade.OWN_CAST): RenderingServer.free_rid(_own[g]); _own.erase(g)
@@ -280,12 +289,14 @@ func _swimmers() -> void:
 		if g.material_override: rs.instance_geometry_set_material_override(q, g.material_override.get_rid())
 		_own[g] = q
 func _sway(eye: Vector3) -> void:
-	var any := sways > 0
+	var fish := false
 	for g in _own:
-		if is_instance_valid(g): var there: bool = g.is_visible_in_tree() and g.multimesh.visible_instance_count != 0; RenderingServer.instance_set_visible(_own[g], there); any = any or there
+		if is_instance_valid(g): var there: bool = g.is_visible_in_tree() and g.multimesh.visible_instance_count != 0; RenderingServer.instance_set_visible(_own[g], there); fish = fish or there
+	var any := sways > 0 or fish; _close = fish and CLOSE_ON; close_cam[2].go = _close
 	var fx: Take = sway_cam[2]; fx.go = any; _sway_at = Vector4.ZERO; if not any: return
 	var tx := SWAY_M / SWAY_PX; var x := roundf(eye.dot(u) / tx) * tx; var y := roundf(eye.dot(v) / tx) * tx
 	_aim(sway_cam, x, y, SWAY_M, 1 << (SWAY_BIT - 1)); fx.to = Vector4i(0, 0, SIZE.size(), SWAY_PX); _sway_at = Vector4(x, y, 0.5 * SWAY_M, 0.0)
+	if _close: _aim(close_cam, x, y, SWAY_M / CLOSE, 1 << (SWAY_BIT - 1)); close_cam[2].to = Vector4i(0, 0, SIZE.size() + 1, SWAY_PX)
 
 func box(k: int) -> Vector4:
 	var r: Rect2i = _box[k]; var m: float = SIZE[k] / TILES; return Vector4(r.position.x, r.position.y, r.end.x, r.end.y) * m
@@ -294,7 +305,8 @@ var now := []      # what the pass gets (SunScreenEffect): u, v, t, the four box
 func _tell() -> void:
 	var good: bool = _box[SIZE.size() - 1].size.x >= TILES - 1 and _box[SIZE.size() - 1].size.y >= TILES - 1 and _box[2].size.x >= TILES - 3 and _box[2].size.y >= TILES - 3 and _box[1].has_area() and _box[0].has_area()
 	if good != on: on = good; light.shadow_enabled = not on
-	now = [Vector4(u.x, u.y, u.z, base), Vector4(v.x, v.y, v.z, 1.0 if on else 0.0), Vector4(t.x, t.y, t.z, tan(deg_to_rad(maxf(WorldRoot.sun_width(light), 0.1)) * 0.5)), box(0), box(1), box(2), box(3), Vector4(_sway_at.x, _sway_at.y, _sway_at.z, light.shadow_opacity)]
+	live = on
+	now = [Vector4(u.x, u.y, u.z, base), Vector4(v.x, v.y, v.z, (2.0 if _close else 1.0) if on else 0.0), Vector4(t.x, t.y, t.z, tan(deg_to_rad(maxf(WorldRoot.sun_width(light), 0.1)) * 0.5)), box(0), box(1), box(2), box(3), Vector4(_sway_at.x, _sway_at.y, _sway_at.z, light.shadow_opacity)]
 	for i in now.size(): RenderingServer.global_shader_parameter_set(["kept_u", "kept_v", "kept_t", "kept_a", "kept_b", "kept_c", "kept_d", "kept_s"][i], now[i])
 
 ## A stone that was moved, shown, hidden or taken away, and one that came: its tiles, where it was and where it is, are drawn again

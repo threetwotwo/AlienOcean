@@ -78,6 +78,15 @@ static func foam_life(U: float) -> float:
 static func foam_delta_a(U: float, chop := CHOP, cascades_02 := false) -> float:
 	return _table(FOAM_JTA2_D if cascades_02 else FOAM_JTA_D, U) * maxf(chop, 0.05)
 
+## The bars under which the sea breaks (FOAM_JT) were fitted on the grown sea of each wind. A steeper one (a "heap", a young storm) folds deeper everywhere, and with those bars it broke twice as often as was ever measured and lay
+## white over four fifths of its face (28 Dec 2026). How much breaks is what was measured, so its bars go down as its slopes spread: this is how much wider they are over the first n cascades than the grown sea's
+static func _steeper(d: Dictionary, n: int) -> float:
+	if float(d.get("heap", 1.0)) == 1.0: return CHOP
+	var U: float = d.U; var f := 11; for k: int in BEAUFORT: if absf(float(BEAUFORT[k][0]) - U) < absf(float(BEAUFORT[f][0]) - U): f = k
+	var g := beaufort(f); g.U10 = U; var gd := derive(g); var b := bands(d.cascades, d.ring_hi); var v := 0.0; var w := 0.0
+	for i in n: var x := band_moments(d, b[i].x, b[i].y); var y := band_moments(gd, b[i].x, b[i].y); v += x.y + x.z; w += y.y + y.z
+	return CHOP * sqrt(v / maxf(w, 1e-9))
+
 const FOAM_ROW_A := 0.012   # v336 FFLOW_ROW_A: the windrows' speed, m/s per m/s of wind, from 6 m/s (full at 12)
 
 static func foam_consts(d: Dictionary) -> Dictionary:
@@ -87,8 +96,9 @@ static func foam_consts(d: Dictionary) -> Dictionary:
 	var U: float = d.U
 	var on := breaking_share(U, TAU / float(d.wp)) > 0.0
 	var a: float = d.wind
-	return {"jt": foam_jt(U) if on else -10.0, "jt2": foam_jt(U, CHOP, true) if on else -10.0,
-		"da": foam_delta_a(U), "da2": foam_delta_a(U, CHOP, true), "soft": FOAM_SOFT, "tau": foam_life(U),
+	var h1 := _steeper(d, 2); var h2 := _steeper(d, 3)
+	return {"jt": foam_jt(U, h1) if on else -10.0, "jt2": foam_jt(U, h2, true) if on else -10.0,
+		"da": foam_delta_a(U, h1), "da2": foam_delta_a(U, h2, true), "soft": FOAM_SOFT, "tau": foam_life(U),
 		"cbreak": clampf(0.45 * float(d.cp), 2.0, 10.0), "drift": Vector2(cos(a), sin(a)) * 0.03 * U,
 		"wind": Vector2(cos(a), sin(a)), "U": U, "storm": clampf((U - 20.0) / 10.0, 0.0, 1.0), "on": on,
 		"rows": FOAM_ROW_A * U * clampf((U - 6.0) / 6.0, 0.0, 1.0)}
@@ -107,6 +117,13 @@ static func beaufort(force: int, base: Dictionary = OPEN_OCEAN) -> Dictionary:
 	var p := base.duplicate()
 	p.U10 = b[0]; p.fetch_km = b[1]
 	return p
+
+## A storm that has just risen (28 Dec 2026, bubbles thread; Gary: "Almost maximum Beaufort"): as high as the table says (11.6 m at force 11) but shorter, some 180 m from crest to crest where the grown sea has 350: its fronts are
+## walls, not hills, as steep as storms are measured (about 1 in 15). Half the height is a young sea of 10.8 s with the wind, the rest the wind's own over half the fetch. heap: the waves of
+## 2 to 60 m on its back stand 2.6 times as thick (their energy) as in the grown sea of this spectrum, as hard wind heaps them (saturation about .012, Romero & Melville 2010). deg: where wind and waves come from
+static func young_storm(force := 11, deg := 40.0) -> Dictionary:
+	var p := beaufort(force); var up := float(WMO_HS[force]) / 11.5
+	p.wind_deg = deg; p.swell_deg = deg; p.fetch_km = 0.515 * float(p.fetch_km); p.swell_hs = 7.4 * up; p.swell_tp = 10.8 * sqrt(up); p.swell_s = 14.0; p.heap = 2.6; return p
 
 static func _table(t: Array, U: float) -> float:
 	if U <= t[0][0]: return t[0][1]
@@ -143,7 +160,7 @@ static func derive(p: Dictionary) -> Dictionary:
 	var d := {"U": U, "Omega": om, "kp": kp, "cp": cp, "alpha_p": alpha_p, "gamma": gamma, "sigma": sigma,
 		"ustar": ustar, "alpha_m": alpha_m, "wp": wp, "wind": deg_to_rad(float(p.get("wind_deg", 0.0))),
 		"calm_k": _calm_k(float(p.get("calm_k", 0.0))), "depth": float(p.get("depth", 100.0)),
-		"cascades": p.get("cascades", CASCADES), "ring_hi": p.get("ring_hi", RING_HI)}
+		"cascades": p.get("cascades", CASCADES), "ring_hi": p.get("ring_hi", RING_HI), "heap": float(p.get("heap", 1.0))}
 	var hs := maxf(float(p.get("swell_hs", 0.0)), 0.0)
 	var ws := TAU / maxf(float(p.get("swell_tp", 12.0)), 2.0)
 	d.swell_w = ws; d.swell_gamma = 7.0
@@ -185,6 +202,8 @@ static func spectrum(kx: float, ky: float, d: Dictionary) -> float:
 	var fm: float = lpm * jp * exp(-0.25 * pow(k / KM - 1.0, 2))
 	var bh: float = 0.5 * d.alpha_m * (CM / c) * fm
 	var s := (bl + bh) / pow(k, 3)
+	var heap: float = d.get("heap", 1.0)
+	if heap != 1.0: s *= 1.0 + (heap - 1.0) * smoothstep(2.0, 5.0, k / d.kp) * (1.0 - smoothstep(3.0, 12.0, k))
 	var w := sqrt(G * k * (1.0 + pow(k / KM, 2)))
 	var r := maxf(w / d.wp, 0.56)
 	var beta: float
