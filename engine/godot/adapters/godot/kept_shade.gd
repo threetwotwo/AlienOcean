@@ -102,7 +102,7 @@ static func at_once(tree: SceneTree, eye: Camera3D) -> void:
 
 var _known := {}; var _new := []      # what is kept already (instance ids); what came into the tree since
 func _came(n: Node) -> void:
-	if ON and (n is GeometryInstance3D or n is ReefCell) and strangers.is_empty(): _new.append(weakref(n))
+	if ON and rd != null and (n is GeometryInstance3D or n is ReefCell) and strangers.is_empty(): _new.append(weakref(n))
 
 func _enter_tree() -> void: rd = RenderingServer.get_rendering_device()
 func _exit_tree() -> void: _drop(); _off()
