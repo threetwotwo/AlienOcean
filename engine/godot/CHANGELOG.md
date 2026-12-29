@@ -8,6 +8,22 @@
 - Tests: `test_ship_map.gd` (new; faults north, clump, always), `test_sub_play.gd` "Atlas on the lid" (his picture for a species he does not know, the map else; fault known).
 - Not timed on the Mac.
 
+## 0.6.0-dev (29 Dec 2026, boxfish thread): no pale stripe down the middle of a flat belly
+- What you will see: the yellow boxfish and the longhorn cowfish lose a thin pale line down the middle of the belly, seen from right below; only a belly as flat as theirs shows it. No other fish changes by more than the one row of faces along its middle.
+- WHY: the skin's mirror faces the fish's own side, and which side that is was read off the sign of the normal. On the midline that is zero, so the right half's midline had the left half's mirror and the row of faces beside it turned through every direction between. `fish/creature_school.gdshader` `own_side` reads it there from the way the half's own map turns.
+- `tools/fish_close.gd` has the view `keel`, from below.
+
+## 0.6.0-dev (29 Dec 2026, fish movement thread): the yellow boxfish and the longhorn cowfish swim their own way; a body that is a hard box
+- What you will see, once they are placed (nobody is yet): the boxfish whirrs along on its small fins, spins on the spot with its shut tail as a rudder, pecks in quick taps and backs out; the cowfish hangs over the sand, trims with its tail, tips on to its nose and blows the sand away with jets that rock it back, now and then three kicks of its tail and a long glide.
+- NEW for any species, by a word in its record (`core/m31_school/gaits.json`, words in `fish/GAIT.md`): `body.box` = nothing before the tail's stalk bends, whatever the fish does (`creature_school.gdshader boxed()`, `school_node.gd _box_uniforms`); turns that come in surges, a shell that swings against its tail (`turns`, `recoil`); `drift` = a fish that hangs is never still; `tail.burst`; `goes.snap`, `goes.keeps`; `eats.blows` = it blows its food free.
+- `tools/fish_box_check.gd`: 0 pixels of the shell move while the tail beats and steers as hard as it can; the same fish without its box is caught.
+- Mended for every fish: (1) `stiff` in a record reached its fins alone, not its skin and eyes: the fins' feet slid on the flank by up to a hundredth of its length; (2) a fish that backs up stops before rock behind its tail (`journey.behind`): one backed into a coral and stayed there; (3) at its food it stays over it, whatever the current, and rises when it is too low: 5 cm a second carried a fish of 3 cm off by two lengths a second, up the slope behind it, and it never got to bite (`school_sim.gd stays`). (4) Every bite is drawn now (`fish/suction.gd`): one held its place for 2.4 s after it was done, so of quick bites only some were seen to draw water and lift sand (surgeonfish 23 of 100, wrasse and damsel half; `test_eats.gd` E8). (5) The dust a small mouth lifts shows (`fish/sand_cloud.gd`): it faded out over 12 mm before the ground, which is more than the whole puff of a fish of 8 cm; both lengths follow the mouth now, those of mouths wider than 12 mm are as they were. A jet widens on its way and lifts what it strikes.
+- `tools/fish_goes.gd`: one fish filmed in the game's own light at its real size, a camera swimming beside it.
+- Mended too: a fish that eats off rock stirred up dark bits of turf when it pecked at plain sand (`fish/eats.gd sandy()` asks what the ground it hit is made of).
+- Tests: `test_gaits.gd` names 169 of 170 clips of 17 species on one grey body; two blind judges each named 8 of 8 of the species that move most alike.
+- Gary, 29 Dec, on the film: "Yes, both", and "The dorsals might need to flap faster": their back and belly fins beat twice as fast now, and the back fin keeps half its swing when the fish hangs still.
+- In the lock: ostracion_cubicus_nemo and lactoria_cornuta_nemo, r1_dec29 (boxfish_p16, cowfish_p21 of the boxfish thread).
+
 ## 0.6.0-dev (29 Dec 2026, film light thread): no white flash when the hour jumps; one layer of water for one world
 - Root 1, the flash: the water is lit from below by the sea floor's mean light (`water_floor_mean`), measured in the floor map and read back some pictures later. After a jump of the hour the water kept noon's sand under an eye open for the dusk. `SeaFloorMap._tell_mean` now hands it over times what the light has become since it was measured.
 - Root 2, the floor map takes its next step only when a picture was really drawn: tools that draw only what they save had steps counted for maps nobody drew.

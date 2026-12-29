@@ -110,9 +110,13 @@ func _process(_d: float) -> bool:
 	frame += 1; if frame % 100 == 1: print("GIRL t ", snappedf(t, 0.01), " after ", Time.get_ticks_msec() / 1000, " s")
 	_drawn(t >= from_ - 0.15 and (t < from_ or frame % every == 0))      # what is not saved is not drawn: 20 s of swimming before the first picture took minutes
 	var c := rig.centre()
-	if _env("CAM", "q").begins_with("head"):      # rides with her head: headq, headside, headback, headfront, headnear (her blink: SCENE=ways WAY=hanging)
-		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1), "headnear": Vector3(-0.20, 0.03, -0.66)}[_env("CAM", "q")]
-		var at := h * Vector3(0, 0.1, 0); cam.look_at_from_position(at + h.basis.orthonormalized() * o, at, h.basis.y); wr.set_fov(34.0); wr.apply(cam.global_position.y)
+	if _env("CAM", "q").begins_with("head"):      # rides with her head: headq, headside, headback, headfront, headnear (her blink: SCENE=ways WAY=hanging), headeyes (her eyes alone)
+		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1), "headnear": Vector3(-0.20, 0.03, -0.66), "headeyes": Vector3(-0.13, 0.02, -0.62)}[_env("CAM", "q")]
+		var at := h * Vector3(0, 0.1, 0)
+		if _env("CAM", "q") == "headeyes" and rig.mq.skin_body != null:      # by the two eyes that are drawn
+			at = Vector3.ZERO; var e2: Dictionary = rig.mq.skin_body.eye_mi
+			for sd in e2: at += (e2[sd] as MeshInstance3D).global_transform * (e2[sd] as MeshInstance3D).get_aabb().get_center() / e2.size()
+		cam.look_at_from_position(at + h.basis.orthonormalized() * o, at, h.basis.y); wr.set_fov(34.0 if _env("CAM", "q") != "headeyes" else 17.0); wr.apply(cam.global_position.y)
 		if t >= to_: print("GIRL film ", n, " frames, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
 		return false
 	if _env("CAM", "q").begins_with("hand") and rig.mq.skin_body != null:      # swims along with her hand (hand_l, hand_r), a little behind its strokes, so they are seen: CX (outwards) CY CZ (minus: ahead of her), FOV; BONE=foot: the same with her foot
