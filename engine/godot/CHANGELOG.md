@@ -1,13 +1,18 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (29 Dec 2026, sound thread): the game's first sound, switched off until Gary has said yes
-- Out unless `AO_SOUND=1`; without it nothing is loaded and nothing changes. Page with a sample of every sound: "Sound manifesto" (project files plans/sound/, data in SOUNDS.json).
+## 0.6.0-dev (29 Dec 2026, sound thread): the game has its first sound
+- In on Gary's card of 29 Dec 05:53Z ("Yes, put it in"), as loud as the film he heard. `AO_SOUND=0`: silent; a run without a window is silent too unless `AO_SOUND=1`. Page with a sample of every sound: "Sound manifesto" (project files plans/sound/, data in SOUNDS.json).
 - How it works: `adapters/godot/sound_ear.gd` turns the game into numbers and happenings, `core/m41_sound/sound_mind.gd` (no engine in it) reads `recipes.json` and says which small pieces of real recordings are heard, when, how loud and where, `adapters/godot/game_sound.gd` holds 48 voices and the mixing desk.
 - Second version (his notes of 04:06Z to 04:40Z: softer crackle and breaths, stylised and calm, room for music, Atlas's language and rotors, "let the picture lead the sounds"): the ear measures the picture (how large she, Atlas and the nearest fish are in it, how much bright surface is seen) and the mix follows; Atlas has a motor, rotors, thrust, a pass with its rise and fall, and twelve words on the music's own scale; her camera is heard; number `music` makes the rest step back.
 - Heard: reef by day and night, waves overhead, breath, bubbles, arms and legs, water past her, jets, dive, leap, open air, fish and schools, Atlas, her camera. Not yet: what she touches, ship, caves, storm, animal voices, music.
 - 158 recordings under CC0, CC BY or US government (`core/m41_sound/CREDITS.md`), 26 MB, store `assets/sound/sound_r4.tar`.
 - Checks: `tests/run_sound.sh` (S1 to S12, seven planted faults, licences), `tools/sound/mix_check.py` (fourteen: loudness, peaks, jumps, sharpness, rests, walls, width, room for music, calm...), `tools/sound/heard_check.py` (is each thing plainly heard through the rest). In others' files: `bubbles.gd` says which bubbles were born (only when asked), `game_root.gd` has the plug.
 - Usual cost .5 ms a tick on the cloud, not timed on the Mac. Known: her breath is several people's and is lost under jets and while Atlas shows something (soft on purpose); the mix is darker than the first.
+- In the ship's cabin the sea stays outside (number `aboard`); the ship itself is still silent.
+
+## 0.6.0-dev (29 Dec 2026, face paint thread): her skin is painted by what blood and sun do
+- `tools/girl_light/skin_touch.py` (new, called by `skin_paint.py`), `suit_fine/shut_in.py` (new, once on girl.glb): the blue of COLOR_0 on her brows is 0.3 now, not 1; what looks for her brows by it takes everything over 0.2 (`tests/test_brow_trail.gd`).
+- `adapters/godot/girl_model.gd` FINISH: `turn_k` .35 (skin), .4 (hands). Assets: light_r25.
 
 ## 0.6.0-dev (29 Dec 2026, garden picture thread): the stone wave; only stones that touch are joined
 - `adapters/godot/scene_place.gd` `_meet()`: two stones are joined where their skins come within half a metre of each other (`MEET`, read from the other's block of distances), with the stone they touch most; before, all whose boxes met were joined with the biggest box. A joined stone needs a skin of its own (208 bytes of the 64 KB that a Mac takes in one picture): the wave's wide box joined 19 stones, and the calm garden's fullest picture took 49.6 KB. Its light copy for the maps wears the joined skin too, so the shared one is no longer handed over beside it. With the wave: 45.4 KB, without it 45.2.
