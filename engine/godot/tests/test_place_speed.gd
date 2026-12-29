@@ -98,12 +98,12 @@ func _run() -> void:
 			var t = x.get_shader_parameter(p.name)
 			if not t is Texture2D or seen.has(t.get_rid()): continue
 			seen[t.get_rid()] = 1; var f: int = RenderingServer.texture_get_format(t.get_rid()); var size: float = t.get_width() * t.get_height() * _bits(f) / 8.0 * 1.33 / 1048576.0; mb += size
-			var fish: bool = p.name == "knob_map" and Kept.PACK == "" or "creature_school" in x.shader.resource_path + String(x.shader.get_meta("made_from", "")) and p.name in CARD and Kept.PACK == ""      # (packed in the game, never in a test: Kept.packed)
+			var fish: bool = p.name in ["knob_map", "tex_mark"] and Kept.PACK == "" or "creature_school" in x.shader.resource_path + String(x.shader.get_meta("made_from", "")) and p.name in CARD and Kept.PACK == ""      # (packed in the game, never in a test: Kept.packed)
 			if fish: later += size; continue
 			if f < Image.FORMAT_DXT1 and maxi(t.get_width(), t.get_height()) >= 1024 and not p.name in PLAIN: var who := "%s %s" % [(x.shader.resource_path + String(x.shader.get_meta("made_from", ""))).get_file(), p.name]; loose[who] = loose.get(who, 0.0) + size
 	var sum := 0.0
 	for k in loose: sum += loose[k]; loose[k] = roundi(loose[k])
-	_say("PS7", sum <= LOOSE_MB, "%d pictures, %.0f MB (the fish's and the corals' bumps, %.0f MB, are packed on a real card); %.0f MB of them unpacked: %s" % [seen.size(), mb, later, sum, str(loose).left(900)])
+	_say("PS7", sum <= LOOSE_MB, "%d pictures, %.0f MB (the fish's and the corals' bumps, the ship's wear, %.0f MB, are packed on a real card); %.0f MB of them unpacked: %s" % [seen.size(), mb, later, sum, str(loose).left(900)])
 	var still := {}; const Still := preload("res://tests/test_still_programs.gd")
 	for x: ShaderMaterial in used.keys() + ReefCell._mats:
 		var n := (x.shader.resource_path + String(x.shader.get_meta("made_from", ""))).get_file().get_basename()

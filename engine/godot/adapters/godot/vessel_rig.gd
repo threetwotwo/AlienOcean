@@ -697,7 +697,7 @@ static func _skin(m: ShaderMaterial, lod: int) -> void:
 	var p := (DIR % lod).get_basename()
 	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]:
 		if not ResourceLoader.exists(p + q[1]): return
-		var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
+		m.set_shader_parameter(q[0], Kept.shell(p + q[1], q[0] == "tex_mark"))
 	m.set_shader_parameter("baked", 1.0); m.set_shader_parameter("halves", 1.0)
 
 ## the built model: three weights of it, each drawn in its own distance; glass and the water in the door need no far version of their own

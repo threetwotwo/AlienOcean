@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The wear on the ship, Atlas and her pack in a quarter of the memory (30 Dec, speed thread)
+- What you will see: nothing. WHY: Gary asked why there is a 400 MB line: it is our own warning for large uncompressed pictures; they had grown to 430 MB, now 371 (test_place_speed PS7).
+- `Kept.shell` loads a painted shell's two pictures and packs its marks (paint rubbed through, silt, stains: .2 of 255 off in the mean; the ship drawn both ways .02 apart). Its relief stays whole (1.8 off, rough at seams), and so do the fish's colours. AO_PACK=0 = nothing packed.
+
 ## Corals, rock and sand without Godot's own light by day (29 Dec, speed thread)
 - What you will see: nothing, and that is the point: the same picture for less work.
 - WHY: Godot's lit program asks for lamps, decals, probes and its own shadow maps at every pixel, before a line of ours. By day the garden has one sun, whose shade we keep ourselves, and one even light. So corals, rock and sand wear their own text "unshaded" and the sum of the light is made there (`look/own_light.gd`, `adapters/godot/own_light_place.gd`). By the M1 weights, steps a pixel: corals about 5,700 to 2,600, rock 8,200 to 4,200, near sand 15,700 to 10,900, far sand 10,000 to 6,000. Not timed on the Mac.
