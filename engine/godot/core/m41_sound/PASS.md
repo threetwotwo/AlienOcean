@@ -31,12 +31,12 @@ What Gary would notice first if it were fake:
 | A bed never runs over its end nor falls back to where it was | 0, under 2 % | S5 |
 | The ear: gulps in order, one dive is one dive, a trembling mark starts a sound once | yes | S6 |
 | Voices | at most 40 of 48, none stolen | S7 |
-| Out unless AO_SOUND=1 | yes | S8 |
+| In the game; silent with AO_SOUND=0 and in a run without a window (unless AO_SOUND=1) | yes | S8 |
 | Atlas's words: on the music's scale, never the same way twice running, never over each other | within 12 cents, 0, 0 | S9 |
 | His motor climbs with his rotors; higher coming, lower going; a cut of the camera is no flight | yes | S10 |
 | With music everything that goes on steps back; Atlas's words stay | 3 dB or more | S11 |
 | What is large in the picture is heard in front, what is behind the lens is not; her breath sinks as she grows small in it; the rest steps back while Atlas shows something | yes, 3 dB | S12 |
-| Loudness, whole, without music | -28 LUFS in the game, -22 for a telephone (with music -24 and -18), 2 over, 4 under | MX1 tools/sound/mix_check.py |
+| Loudness, whole, without music | -22 LUFS as he approved it (with music -18), 2 over, 4 under; AO_SOUND_LEVEL=home, for a television: 6 softer | MX1 tools/sound/mix_check.py |
 | True peak | -1 dBTP at most | MX2 |
 | Biggest jump (.4 s against the calm just before it) | 12 LU at most | MX3 |
 | Time spent loud | 10 % at most | MX4 |

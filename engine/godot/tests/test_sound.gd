@@ -6,7 +6,7 @@
 ##   S5  a stretch of a bed never runs past the end of its recording, and never goes back to where it just was
 ##   S6  the ear: her breath says in and out by turns, one gulp's bubbles are one gulp, a mark that trembles starts a cue once, day and night cross without a gap
 ##   S7  a busy minute stays inside the voices: at most 40 of 48 at once, none stolen
-##   S8  out unless asked for: GameSound.ON is false without AO_SOUND=1
+##   S8  in the game with a window, silent with AO_SOUND=0, and in a run without a window unless AO_SOUND=1
 ##   S9  Atlas speaks: every note lands on the music's scale (within 12 cents), no word comes twice running the same way, two words never lie over each other
 ##   S10 his motor climbs with his rotors, sounds higher coming near and lower going away, and a cut of the camera does not make it howl
 ##   S11 room for music: with music every sound that goes on all the time steps back by 3 dB or more, and none of Atlas's words does
@@ -36,7 +36,7 @@ func run(m: SoundMind, secs: float, rate: float) -> Dictionary:
 
 func _initialize() -> void:
 	var A := OS.get_cmdline_user_args(); if A.has("--fault"): fault = A[A.find("--fault") + 1]
-	say("S8", not GameSound.ON or OS.get_environment("AO_SOUND") == "1", "the game is silent unless AO_SOUND=1")
+	say("S8", GameSound.wanted("", false) and not GameSound.wanted("0", false) and not GameSound.wanted("", true) and GameSound.wanted("1", true), "in the game, silent with AO_SOUND=0 and in a run without a window")
 	book = JSON.parse_string(FileAccess.get_file_as_string(GameSound.RECIPES))
 	if not GameSound.there(): print("FAIL S0  assets/sound is not there: run tools/fetch_assets.py"); quit(1); return
 	bank = JSON.parse_string(FileAccess.get_file_as_string(GameSound.DIR + "grains.json"))

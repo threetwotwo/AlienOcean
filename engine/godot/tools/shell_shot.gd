@@ -1,5 +1,5 @@
 ## Shell shot 0.1.0: a shell animal (fish/shell_animal.gd) at arm's length in the game's own water on a pale slab, a picture per camera or a run of frames.
-## CAMS=side,q,front,face,back,top,low,meet  OUT=dir  W HH  DEPTH  HOURS   MOOD=calm|her|rival|food|fright   FRAMES=n (first camera, 1/30 s apart)  WALK=1: it walks round, WALK=side: to and fro sideways, as crabs do   WHO=folder in assets/creatures   PAIR=1   TAG
+## CAMS=side,q,front,face,back,top,low,meet  OUT=dir  W HH  DEPTH  HOURS   MOOD=calm|her|rival|food|fright   FRAMES=n (first camera, 1/30 s apart)  WALK=1: it walks round, WALK=side: to and fro sideways, as crabs do   WHO=folder in assets/creatures   PAIR=1   TAG   LODM=.05: the level for far away, seen close
 ## LIVE=file: stays open; when that file appears it takes the next order from it, KEY=value lines (CAMS, OUT, KIND, TAG, MOOD, WALK, PAIR, FRAMES, WHO, FOVLESS), reads mesh and scripts afresh, and removes it; QUIT=1 ends it
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/shell_shot.gd
 extends SceneTree
@@ -21,7 +21,8 @@ func _cast() -> void:
 	a.clear(); t = 0.0
 	var kind: GDScript = load("res://fish/%s.gd" % _env("KIND", "harlequin_shrimp"))
 	for i in (2 if _env("PAIR", "") == "1" else 1):
-		var h: Node3D = kind.new(); root.add_child(h); h.dress(_env("WHO", ""), i + 1, 1.0 - 0.14 * i); h.ground = _slab; h.pose(_place(i)[0], _place(i)[1], Vector3.UP, 0.0); a.append(h)
+		var h: Node3D = kind.new(); root.add_child(h); if _env("LODM", "") != "": h.lod_m = [float(_env("LODM", "")), 2.6]
+		h.dress(_env("WHO", ""), i + 1, 1.0 - 0.14 * i); h.ground = _slab; h.pose(_place(i)[0], _place(i)[1], Vector3.UP, 0.0); a.append(h)
 func _slab(p: Vector3, _up: Vector3) -> Vector3: return Vector3(p.x, y, p.z)
 func _place(i: int) -> Array:
 	if _env("WALK", "") == "side": var s_ := sin(t * 0.9 + i * PI) * 0.045; return [Vector3(s_ + 0.005, y, 0.02), Vector3(0.12 * sin(t * 0.6), 0, -1)]      # a crab goes sideways

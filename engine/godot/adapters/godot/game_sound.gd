@@ -1,14 +1,15 @@
-## The game's sound 1.1.0 (29 Dec 2026, sound thread). A GameRoot plug, in with AO_SOUND=1 (out until Gary has heard it). Three parts that know nothing of each other's trade:
+## The game's sound 1.2.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"). AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
 ##   SoundEar  (sound_ear.gd)                 the game as numbers and happenings
 ##   SoundMind (core/m41_sound/sound_mind.gd) which pieces of which recordings, when, how loud (recipes.json)
 ##   here                                     the voices and the mixing desk
 ## The desk: "sea" (all that is heard through water), "her" (the water she moves), "atlas" (his rotors and his voice, with a little room), "helmet" (her breath, inside the glass), "air" (over the surface) run into "mix", where a slow
-## hand evens the loud and the soft and a limiter holds the peaks. AO_SOUND_LEVEL=phone: 6 dB up, for films heard on a telephone (-18 LUFS; the game itself -24).
+## hand evens the loud and the soft and a limiter holds the peaks. As loud as the film he said yes to (-22 LUFS, -18 with music: right for a laptop and a telephone); AO_SOUND_LEVEL=home: 6 dB softer, as games are for a television.
 class_name GameSound
 extends Node
 
 const VOICES := 48; const DIR := "res://assets/sound/"; const RECIPES := "res://core/m41_sound/recipes.json"; const LEAN := 1.5; const HALF := 2.6; const UNSEEN := 4.0; const PASSING := 42.0      # m: the lens is so far behind her, that is where a sound has its own level. LEAN: left and right are taken from a place so far before the lens, nearer to her: from the lens itself all she does would come from the middle. UNSEEN (dB): what happens out of the picture steps back by so much. PASSING (m/s): how strongly a motor's pitch bends as it flies by: a true sea (1500) would hardly let it be heard, this is told, not measured
-static var ON: bool = OS.get_environment("AO_SOUND") == "1"
+static var ON: bool = wanted(OS.get_environment("AO_SOUND"), DisplayServer.get_name() == "headless")
+static func wanted(said: String, windowless: bool) -> bool: return said == "1" or (said != "0" and not windowless)
 var mind: SoundMind; var ear := SoundEar.new(); var bank := {}; var ready_ := false; var us := 0.0
 var _packs := {}; var _cut := {}; var _files := {}; var _voices: Array = []; var _beds := {}; var _went := {}; var _bus := {}; var _eye := Transform3D()
 var track: Array = []; var tracking := OS.get_environment("AO_SOUND_TRACK")      # a file: keeps what the ear heard, for tools/sound/play_track.gd (then nothing is played: a film is drawn slower than it sounds)
@@ -38,7 +39,7 @@ func _player(bus: String) -> AudioStreamPlayer3D:
 func _desk(B: Dictionary) -> void:
 	_new_bus("ao mix", "Master"); var m := AudioServer.get_bus_index("ao mix")
 	var hold := AudioEffectCompressor.new(); hold.threshold = -12.0; hold.ratio = 2.0; hold.attack_us = 15000.0; hold.release_ms = 320.0; hold.gain = 0.0; AudioServer.add_bus_effect(m, hold)
-	var up := AudioEffectAmplify.new(); up.volume_db = 4.8 + float(OS.get_environment("AO_SOUND_GAIN")) + (6.0 if OS.get_environment("AO_SOUND_LEVEL") == "phone" else 0.0); AudioServer.add_bus_effect(m, up)
+	var up := AudioEffectAmplify.new(); up.volume_db = 10.8 + float(OS.get_environment("AO_SOUND_GAIN")) - (6.0 if OS.get_environment("AO_SOUND_LEVEL") == "home" else 0.0); AudioServer.add_bus_effect(m, up)
 	var top := AudioEffectHardLimiter.new(); top.ceiling_db = -2.0; top.pre_gain_db = 0.0; top.release = 0.15; AudioServer.add_bus_effect(m, top)
 	for id: String in B:
 		_new_bus("ao " + id, "ao mix"); var i := AudioServer.get_bus_index("ao " + id); var lp := AudioEffectLowPassFilter.new(); lp.resonance = 0.35; lp.db = AudioEffectFilter.FILTER_12DB; AudioServer.add_bus_effect(i, lp); var r := {"lp": lp, "rec": B[id], "hz": 20000.0, "db": 0.0}
@@ -48,7 +49,7 @@ func _new_bus(id: String, to: String) -> void: AudioServer.add_bus(); var i := A
 func _turn_knobs(dt: float) -> void:
 	for id: String in _bus:
 		var b: Dictionary = _bus[id]; var r: Dictionary = b.rec; var k := 1.0 - exp(-dt / 0.09)      # (as fast as a head goes under, not as a switch)
-		b.hz = exp(lerpf(log(b.hz), log(mind.value(r.low_pass)), k)); b.db = lerpf(b.db, float(r.db) + mind.value(r.get("db_by", 0.0)), k); (b.lp as AudioEffectLowPassFilter).cutoff_hz = b.hz
+		b.hz = exp(lerpf(log(b.hz), log(minf(mind.value(r.low_pass), mind.value(r.get("dull", 20000.0)))), k)); b.db = lerpf(b.db, float(r.db) + mind.value(r.get("db_by", 0.0)), k); (b.lp as AudioEffectLowPassFilter).cutoff_hz = b.hz
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index("ao " + id), b.db); if b.has("room"): (b.room as AudioEffectReverb).wet = mind.value(r.room)
 
 # ------------------------------------------------------------------ in the game

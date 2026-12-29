@@ -1,6 +1,6 @@
 #!/bin/bash
 # The score of a track, for the sound manifesto: score.sh in.track outdir [home|phone]: every kind of sound alone (as in heard.sh, and the sea, the water past her, the air), and outdir/score.json, how loud each is, ten times a second
-set -eu; : "${GODOT:?set GODOT to the Godot binary}"; H=$(cd "$(dirname "$0")" && pwd); T=$(realpath "$1"); mkdir -p "$2"; O=$(realpath "$2"); [ "${3:-phone}" = phone ] && export AO_SOUND_LEVEL=phone
+set -eu; : "${GODOT:?set GODOT to the Godot binary}"; H=$(cd "$(dirname "$0")" && pwd); T=$(realpath "$1"); mkdir -p "$2"; O=$(realpath "$2"); export AO_SOUND_LEVEL=${3:-phone}
 L="sea|reef body,reef crackle,night crackle,snaps,waves overhead
 flow|water past her: low,water past her: mid,water past her: high
 breath|breath in,breath out,gulp,bubble,plip

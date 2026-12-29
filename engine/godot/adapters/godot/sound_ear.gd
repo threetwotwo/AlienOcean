@@ -1,4 +1,4 @@
-## What the sound hears of the game 1.1.0 (29 Dec 2026, sound thread): once a tick it turns the game into plain numbers and happenings for core/m41_sound/sound_mind.gd.
+## What the sound hears of the game 1.2.0 (29 Dec 2026, sound thread): once a tick it turns the game into plain numbers and happenings for core/m41_sound/sound_mind.gd.
 ## It only reads. Nothing here knows a decibel; how a thing sounds is in core/m41_sound/recipes.json.
 class_name SoundEar
 extends RefCounted
@@ -107,6 +107,9 @@ func _her(dt: float, _t: float, s) -> void:
 		if ph < _phase - 0.4: with["long"] = long * 0.4; say("breath in", head, with)
 		elif ph >= 0.4 and _phase < 0.4: _nth = 0; with["long"] = long * 0.55; say("breath out", head, with)
 	_phase = ph
+	# in the ship's cabin the sea is outside: aboard 0 to 1
+	var act = girl.body.motor.act; var in_ship: bool = act.kind == "aboard" and act.holding(); N.aboard = move_toward(float(N.get("aboard", 0.0)), 1.0 if in_ship else 0.0, dt / 0.7)
+	if in_ship: N.turn = 0.0; N.jet = 0.0; N.jet_want = 0.0; N.speed = minf(N.speed, 3.0); _limb.clear(); _over = N.her_deep < 0.0; _have = false; return
 	# arms and legs: each sounds as it starts to push the water, as loud as its last push was strong
 	if o.has("armL") and o.has("legL"):
 		var chest: Vector3 = o.chestMat.origin if o.has("chestMat") else mid

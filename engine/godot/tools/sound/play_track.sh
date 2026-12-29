@@ -1,5 +1,5 @@
 #!/bin/bash
-# Mixes a kept track to a wav: play_track.sh in.track out.wav   (env as tools/sound/play_track.gd: ONLY, WITHOUT, EVENTS, AO_SOUND_LEVEL=phone). GODOT = the Godot binary.
+# Mixes a kept track to a wav: play_track.sh in.track out.wav   (env as tools/sound/play_track.gd: ONLY, WITHOUT, EVENTS, AO_SOUND_LEVEL=home: 6 dB softer; MUSIC=1). GODOT = the Godot binary.
 # The same project with a picture of 64 x 36 (a movie is as large as the project says, and 960 x 540 of nothing took nine tenths of the time)
 set -eu
 R=$(cd "$(dirname "$0")/../.." && pwd); T=$(realpath "$1"); O=$(realpath -m "$2"); L=$(mktemp -d); trap 'rm -rf "$L"' EXIT
