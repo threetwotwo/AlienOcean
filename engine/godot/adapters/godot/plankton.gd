@@ -26,7 +26,7 @@ static var ON := OS.get_environment("AO_PLANKTON") != "0"
 var actors = null; var schools: Array = []; var parts_fn := {}; var lux := Callable(); var strength := 1.0; var water_y := 1e4
 var haze_gain := 0.030; var trail_gain := 0.0034; var spark_gain := 0.45      # cd/m2 (v47: haze 0.12 x 0.07, after-glow 0.12 x 0.02 x 0.25 x 2, sparks 0.8)
 var eye_most := 24.0                                # the eye's opening counts up to here (the tank's night eye was 11.6): in deeper dark the glow stays a glow
-var skin_v := Vector2(0.06, 1.0); var after_s := 0.5; var sparks_m3 := 1600.0; var flash_s := 0.12; var tires_s := 0.25      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s, 0.5 s; short since 29 Dec, Gary: "the overall glow should hug them more tightly. Maybe shorten the half life?")
+var skin_v := Vector2(0.06, 1.0); var after_s := 1.4; var sparks_m3 := 1600.0; var flash_s := 0.28; var tires_s := 0.35      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s, 0.5 s; short since 29 Dec, Gary: "the overall glow should hug them more tightly. Maybe shorten the half life?")
 var rows_of := {}      # id -> its parts as they go now, four rows each, for whoever has points on its skin (plankton_skin.gd put_boned)
 var skin_gain := 0.045; var see_ := 0.0; var water_tex := Texture3DRD.new()      # what PlanktonSkin asks for
 const SPLASH := Vector3(0.002, 0.04, 0.21) # nits

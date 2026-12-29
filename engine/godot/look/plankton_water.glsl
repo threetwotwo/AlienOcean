@@ -169,9 +169,9 @@ void main() {
 	// the cells are far thicker than the water a skin really drags, so the push before a swimmer would shine as a dome round its head: ahead of a body only its skin lights
 	float open_ = 1.0;
 	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { uint i = near_[k]; vec3 a = body[i].a.xyz, go = body[i].va.xyz; float v = length(go); if (v > 0.2) { vec3 q = x - mix(a, body[i].b.xyz, clamp(dot(x - a, body[i].b.xyz - a) / max(dot(body[i].b.xyz - a, body[i].b.xyz - a), 1e-6), 0.0, 1.0)); float w = max(body[i].a.w, body[i].b.w), l = length(q); open_ = min(open_, 1.0 - 0.97 * smoothstep(-0.25, 0.35, dot(q, go) / (v * max(l, 1e-4))) * (1.0 - smoothstep(2.8 * w + hd, 5.0 * w + 2.0 * hd, l))); } }
-	// strong silhouettes, no comets (Gary, 29 Dec 2026): the light stays at whoever tears the water, as deep as half its own thickness; what it leaves behind is a hint
-	float at_it = 0.0; for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { float r; vec3 bv; float d = skin_dist(near_[k], x, r, bv); at_it = max(at_it, exp(-max(d, 0.0) / (0.06 + 0.45 * r))); }
-	tg *= open_ * mix(0.10, 1.0, at_it);
+	// strong silhouettes, no comets (Gary, 29 Dec 2026): the light stays at whoever tears the water, as deep as half its own thickness; what it leaves behind is a tail that falls off fast and stays under the light at its skin ("the comet tail was awe inspiring. Bring that back, but make falloff higher so the rim is heightened")
+	float at_it = 0.0; for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { float r; vec3 bv; float d = skin_dist(near_[k], x, r, bv); at_it = max(at_it, exp(-max(d, 0.0) / (0.05 + 0.32 * r))); }
+	tg *= open_ * mix(0.42, 1.0, at_it);
 	s.g = tg > s.g ? mix(s.g, tg, up) : s.g * exp(-dt / N.flash.y);
 	s.b = max(s.b * exp(-dt / 1.4), min(tg, 1.0)); s.r = max(s.r, 0.8 * min(s.g, 1.5));
 	float in_ = 0.0, rub = 0.0;
@@ -190,7 +190,7 @@ void main() {
 		uvec3 h = pcg(uvec3(p) + uvec3(uint(N.cells.w)) * uvec3(71u, 1931u, 40503u)); vec3 g = u01(h);
 		if (g.x < odds) {
 			uint j = atomicAdd(made, 1u) % uint(N.more.y); vec3 q = u01(pcg(h ^ 0x9e3779b9u)), c = u01(pcg(h.zxy + 77u));
-			spark[j].at = vec4(x + (q - 0.5) * hd * 1.6, N.size_t.w); spark[j].is = vec4(0.4 + 1.0 * c.x * c.x, c.y, c.z, step(g.y, 0.2));
+			spark[j].at = vec4(x + (q - 0.5) * hd * 1.6, N.size_t.w); spark[j].is = vec4(0.5 + 1.3 * c.x * c.x, c.y, c.z, step(g.y, 0.2));
 		}
 	}
 }
