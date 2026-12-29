@@ -33,7 +33,7 @@ void vertex() {
 }
 void fragment() {
 	vec2 c = UV; float l = p_.y, x = max(abs(c.x) * l - (l - 1.0), 0.0), r2 = x * x + c.y * c.y; if (r2 > 1.0) discard;
-	float s = 1.0 - r2, g = 1.0; if (p_.w > 0.0) { float n = 0.65 * texture(grain, seed_ + vec2(c.x * l, c.y) * 0.13, 1.6).r + 0.35 * texture(grain, seed_.yx + vec2(c.y, c.x * l) * 0.34, 1.0).r; n = smoothstep(0.2, 0.8, n); s = mix(s, max(1.0 - r2 * (1.0 + 4.6 * (1.0 - n)), 0.0), p_.w); g = mix(1.0, 0.7 + 1.1 * n, p_.w); }      // (the tile's coarse levels alone: mist has no edges. Drawn sharp, a puff by the eye was a slice of agate with rings in it. Its rim wears away first)
+	float s = 1.0 - r2, g = 1.0; if (p_.w > 0.0) { float n = 0.65 * texture(grain, seed_ + vec2(c.x * l, c.y) * 0.13, 1.6).r + 0.35 * texture(grain, seed_.yx + vec2(c.y, c.x * l) * 0.34, 1.0).r; n = smoothstep(0.2, 0.8, n); s = mix(s, max(1.0 - r2 * (1.0 + 4.6 * (1.0 - n)), 0.0), 0.6 * p_.w); g = mix(1.0, 0.7 + 1.1 * n, 0.6 * p_.w); }      // (the tile's coarse levels alone: mist has no edges. Drawn sharp, a puff by the eye was a slice of agate with rings in it. Its rim wears away first)
 	if (p_.z < 0.5) g *= 1.0 - c.x * c.x;
 	if (p_.z > 1.5) {      // (a lump of thrown water: strings and drops close together, soft where they are too fine to see, thick in front, thinning out behind. As one white body each was a piece of popcorn)
 		vec2 q = vec2(c.x * l * 0.45, c.y); float y = c.y / (0.30 + 0.70 * smoothstep(-1.0, 0.6, c.x)), in_ = max(1.0 - y * y, 0.0) * smoothstep(-1.0, 0.5, c.x) * smoothstep(1.0, 0.3, c.x);

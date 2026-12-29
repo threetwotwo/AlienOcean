@@ -70,7 +70,7 @@ void rails(int x) {
 	vec4 r0 = imageLoad(R, ivec2(x, 0)), r1 = imageLoad(R, ivec2(x, 1)), was = imageLoad(R, ivec2(x, 4)); mat3 M = mat3(P.X.xyz, P.Y.xyz, P.Z.xyz);
 	ivec2 n = imageSize(H); float yd = imageLoad(H, ivec2(clamp((z - P.Hull.x) / (P.Hull.y - P.Hull.x), 0.0, 1.0) * float(n.x - 1) + 0.5, 0)).y, hw = half_(vec2(z, yd - 0.1)); vec3 l = vec3(side * hw, yd, z), w = isl(M * l + P.O.xyz), o = normalize(isl(M * vec3(side, 0.0, 0.0))); float lev; rest(w.xy, lev);
 	float over = lev - w.z, D = first ? 0.0 : was.w, heel = clamp(1.0 - 3.0 * o.z, 0.2, 2.0);      // (the side that hangs lower sheds more)
-	D = max(D, clamp(over, 0.0, 1.0)); float T = P.Y.w, fall_ = 0.5 + 0.5 * n2(vec2(z / 1.5 + side * 9.0, T / 4.0)), few = smoothstep(0.50 - 0.45 * D, 0.80 - 0.30 * D, 0.8 * fall_ + 0.2 * (0.5 + 0.5 * n2(vec2(z / 0.5, T / 2.0)))), sp = (0.5 + 1.8 * sqrt(D)) * heel, q = 0.45 * D * sp * few;
+	D = max(D, clamp(over, 0.0, 1.0)); float T = P.Y.w, fall_ = 0.5 + 0.5 * n2(vec2(z / 0.95 + side * 9.0, T / 4.0)), few = smoothstep(0.50 - 0.45 * D, 0.80 - 0.30 * D, 0.8 * fall_ + 0.2 * (0.5 + 0.5 * n2(vec2(z / 0.35, T / 2.0)))), sp = (0.5 + 1.8 * sqrt(D)) * heel, q = 0.45 * D * sp * few;
 	if (over < 0.0) D *= exp(-dt * (0.12 + 0.24 * few) * heel);
 	vec3 v = isl(P.V.xyz + cross(P.W.xyz, M * l)) + o * sp; float vol = over < 0.0 && D > 0.02 ? q * ds * P.X.w * smoothstep(0.02, 0.10, D) * smoothstep(0.1, 0.5, hw) : 0.0;
 	imageStore(R, ivec2(x, 2), first ? vec4(w, vol) : r0); imageStore(R, ivec2(x, 3), first ? vec4(v, 0.0) : r1); imageStore(R, ivec2(x, 0), vec4(w + 0.05 * o, vol)); imageStore(R, ivec2(x, 1), vec4(v, 0.0)); imageStore(R, ivec2(x, 4), vec4(0.0, 0.0, yd, D)); imageStore(R, ivec2(x, 6), vec4(o, sp));

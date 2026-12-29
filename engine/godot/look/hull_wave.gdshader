@@ -12,7 +12,7 @@ varying vec3 at_; varying vec3 n_; varying vec4 q_;      // q_: m along the hull
 varying vec4 w_;      // how thick m, how much was thrown here (0..1), fallen (1 .. 0), -
 varying float k_;      // how many times longer than when it was painted it has been drawn out
 varying flat float rail_;      // 1: it pours off the deck
-varying flat vec3 sun_; varying flat vec3 sky_; varying flat vec3 low_;
+varying flat vec3 sun_; varying flat vec3 sky_; varying flat vec3 low_; varying flat vec3 white_; varying flat float soft_;
 
 vec4 bit(int x, int j, out float age) {
 	if (j <= 0) { vec4 r = texelFetch(roots, ivec2(x, 0), 0); age = 0.0; return r; }
@@ -31,7 +31,7 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(w, 1.0)); if (whole < 1e-6) POSITION = vec4(0.0, 0.0, -2.0, 1.0);
 	vec3 L = normalize(water_sun_air); float beam_ = water_sun_lux * max(L.y, 0.0), clear_ = smoothstep(0.08, 0.45, beam_ / max(beam_ + PI * water_sky_nits, 1e-3));
 	vec3 up_ = sky_dome_nits(vec3(0.0, 1.0, 0.0)), side_ = 0.5 * (sky_dome_nits(normalize(vec3(0.8, 0.5, 0.3))) + sky_dome_nits(normalize(vec3(-0.8, 0.5, -0.3)))); vec3 sk = 0.55 * up_ + 0.45 * side_; sk = mix(sk, vec3(dot(sk, vec3(0.2126, 0.7152, 0.0722))), 0.75);
-	sun_ = step(0.0, L.y) * water_sun_lux * vec3(1.0, 0.95, 0.86) / PI; sky_ = sk * mix(3.0, 1.45, clear_); low_ = sk * mix(1.25, 0.66, clear_) * vec3(0.74, 0.84, 0.85);
+	sun_ = step(0.0, L.y) * water_sun_lux * vec3(1.0, 0.95, 0.86) / PI; sky_ = sk * mix(3.0, 2.3, clear_); low_ = sk * mix(vec3(0.92, 1.05, 1.06), vec3(1.30, 1.42, 1.42), clear_); white_ = mix(vec3(0.94, 0.955, 0.95), vec3(1.0, 0.975, 0.92), clear_); soft_ = mix(0.45, 0.66, clear_);      // (white water sends light on from drop to drop: in the shade of a sunny day it is a pale blue white, never stone)
 }
 void fragment() {
 	float age = q_.z, c = q_.w; vec2 q = q_.xy; vec3 V = normalize(at_ - CAMERA_POSITION_WORLD), n = normalize(n_), L = normalize(water_sun_air);
@@ -47,8 +47,8 @@ void fragment() {
 	float white = clamp(smoothstep(0.02, 0.24, age + 0.22 * (f - 0.5) + 0.12 * rail_) + 0.5 * out_ + 0.7 * rim, 0.0, 1.0);
 	// its own bumps, and the light: sun from in front, sun through it, the sky over it, the dark sea under it
 	vec3 tx = normalize(dFdx(at_)), ty = normalize(cross(n, tx)); n = dot(n, V) > 0.0 ? -n : n; vec2 b = mix(0.9 * (t1.ba - 0.5) + 1.1 * (t2.ba - 0.5), 1.2 * (u1.ba - 0.5) + 1.5 * (u2.ba - 0.5), clot) + 0.8 * (1.0 - clot) * (t3.ba - 0.5); vec3 m = normalize(n + b.x * tx + b.y * ty);
-	float nl = dot(m, L), front = max(0.75 * nl + 0.25, 0.0), thru = max(-nl, 0.0) * 0.45 + 0.18 * pow(max(dot(V, L), 0.0), 6.0), up = 0.5 + 0.5 * m.y, heads = mix(0.45, 1.20, smoothstep(0.14, 0.80, mix(0.45 * t1.r + 0.55 * t2.r, 0.45 * u1.r + 0.35 * u2.r + 0.20 * u2.g, clot))) * mix(0.72, 1.06, 0.5 + 0.5 * c);      // (bright heads, dark hollows between them, and what lies inside is darker than what lies outside)
-	vec3 lit = sun_ * (0.75 * front + thru) + mix(low_, sky_, smoothstep(0.0, 0.85, up)); vec3 foam_ = lit * vec3(0.94, 0.955, 0.95) * heads;
+	float nl = dot(m, L), front = max(0.75 * nl + 0.25, 0.0), thru = max(-nl, 0.0) * 0.60 + 0.18 * pow(max(dot(V, L), 0.0), 6.0), up = 0.5 + 0.5 * m.y, heads = mix(soft_, 1.20, smoothstep(0.14, 0.80, mix(0.45 * t1.r + 0.55 * t2.r, 0.45 * u1.r + 0.35 * u2.r + 0.20 * u2.g, clot))) * mix(0.72, 1.06, 0.5 + 0.5 * c);      // (bright heads, dark hollows between them, and what lies inside is darker than what lies outside)
+	vec3 lit = sun_ * (0.75 * front + thru) + mix(low_, sky_, smoothstep(0.0, 0.85, up)); vec3 foam_ = lit * white_ * heads;
 	vec3 R = reflect(V, m); float fr = 0.02 + 0.6 * pow(1.0 - abs(dot(V, m)), 5.0); vec3 glass = vec3(0.05, 0.30, 0.26) * (sky_ * 0.9 + sun_ * (0.35 * front + 1.4 * thru)) + fr * sky_dome_nits(normalize(vec3(R.x, abs(R.y) + 0.05, R.z)));
 	float d = textureLod(depth_tex, SCREEN_UV, 0.0).r; if (d > 1e-7) { vec4 e = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0); a *= smoothstep(-0.01, 0.01 + 0.5 * smoothstep(0.35, 1.2, age), -e.z / e.w + (VIEW_MATRIX * vec4(at_, 1.0)).z); }      // (old spray goes over softly into what it blows against; young water lies on the plate)
 	ALBEDO = mix(glass, foam_, white) * water_exposure; ALPHA = clamp(a, 0.0, 1.0);
