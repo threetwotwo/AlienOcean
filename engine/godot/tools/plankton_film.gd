@@ -77,6 +77,7 @@ func _process(_d: float) -> bool:
 	if not set_: return false
 	if t > from_ - 0.6 and not sky_ and g.world_root.sky_map != null: sky_ = true; g.world_root.sky_map.now()      # the night's sky, whole at once
 	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540")))      # (again: the project's own size comes back after _initialize)
+	if _env("LODPX", "") != "": root.mesh_lod_threshold = float(_env("LODPX", ""))      # LODPX=0.1: no simplified shapes (from 3 m Godot's own steps drop her upper arms, 29 Dec 2026)
 	RenderingServer.render_loop_enabled = t > from_ - 0.6; k += 1
 	if t > from_ and k % every == 0 and RenderingServer.render_loop_enabled:
 		root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.94); n += 1
