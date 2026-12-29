@@ -9,6 +9,7 @@
 ##   (no nodes), one chunk a frame nearest the eye first, so a cell arriving costs no frame spike. Ray hits report this node.
 class_name ReefCell
 extends Node3D
+const BrainSenses := preload("res://adapters/godot/brain_senses.gd")
 
 const LIB := "res://assets/world/reef/lib/reef.tres"
 static var MATS := [LIB]   # one material (a loader may point it at its own lib before the first cell: test_level AO_REEF_LIB): each MultiMesh carries its own detail window (instance uniform reef_win)
@@ -227,7 +228,11 @@ static func wear(path: String) -> void:
 	if MATS == [path]: return
 	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _cast_solid.clear(); _far.clear(); _registered = false; _eye_owner = 0
 
+## Its larger corals are worth a look of the girl's (adapters/godot/brain_senses.gd).
+func sights() -> Array: return BrainSenses.of_seats("%s_%d" % [name, get_instance_id()], "coral", global_transform * seat, radius)
+
 func _ready() -> void:
+	add_to_group(&"her_sights")
 	add_to_group(&"sea_view")
 	if _mats.is_empty():
 		if OS.get_environment("AO_REEF_LIB") != "": MATS = [OS.get_environment("AO_REEF_LIB").path_join("reef.tres")]
@@ -330,8 +335,13 @@ static func shade_win(win: Vector3, tsq: float, tsqn: float, fpx: float) -> Vect
 ## A coral that stands large in the picture changes to its coarser shape sooner (29 Dec 2026). Close by the levels go from 48,000 triangles straight to 12,000 or 4,000, so a dozen corals round her at the pink
 ## ledge had a third of all coral triangles, two or three pixels each. From BIG_PX[0] of a 540 px picture on, a change comes at `big_near` of its distance; under BIG_PX[1] nothing changes: there a level less
 ## shows as melted knobs. Where one level ends the next begins with the same number, so no gap opens.
-static var big_near := float(OS.get_environment("AO_CORAL_BIG")) if OS.get_environment("AO_CORAL_BIG") != "" else 1.0
+## In the game since 29 Dec (Gary: "Yes, use them"); AO_CORAL_BIG=1 = as before. Performance, whose corals all change sooner (Graphics.canvas), has the same shapes at the same distance.
+const BIG_NEAR := 0.5
+static var big_near := float(OS.get_environment("AO_CORAL_BIG")) if OS.get_environment("AO_CORAL_BIG") != "" else BIG_NEAR
 const BIG_PX := Vector2(260.0, 150.0)
+## The pink table corals stay as fine as before: their knobs are triangles alone, and the coarser shape loses them (Gary, 29 Dec: "Can't you use normals"; a normal map for them is being made, then this list goes).
+const KNOBBED := ["_tiers_a_rose", "_tiers_t_softrose", "_shelf_a_rose", "_plate_a1_pink", "_plate_a2_pink", "_plate_a3_pink"]
+static func knobbed(file: String) -> bool: return KNOBBED.any(func(q): return q in file)
 static func big(d: float, fpx: float) -> float:      # d: how many of its radii away the level changes
 	if big_near >= 1.0 or d <= 0.0 or fpx <= 0.0: return d
 	var near := 2.0 * DRAW_R * fpx / BIG_PX.x; var far := 2.0 * DRAW_R * fpx / BIG_PX.y
@@ -367,7 +377,8 @@ func _set_fpx(view: Array) -> bool:
 	_fpx = fpx; _detail = detail; _dear = PackedFloat32Array()
 	for m in draw_mm.size():
 		var own := lens * fpx * 2.0 / SHADE_REF_H * (1.0 if "_fan" in _file(m) else detail) if lens > 0.0 else 1.0
-		_win[m] = shade_win(Vector3(big(draw_win[m].x * own, fpx), draw_win[m].y if draw_win[m].z > 0.5 else big(draw_win[m].y * own, fpx), draw_win[m].z), _tsq[m], _tsqn[m], fpx)
+		var seen := 0.0 if knobbed(_file(m)) else fpx      # (0 = big() leaves it alone)
+		_win[m] = shade_win(Vector3(big(draw_win[m].x * own, seen), draw_win[m].y if draw_win[m].z > 0.5 else big(draw_win[m].y * own, seen), draw_win[m].z), _tsq[m], _tsqn[m], fpx)
 		if m < _rids.size() and _rids[m].is_valid():
 			for q in [_rids[m], _mi_rids[m]] + _sh_rids.slice(m * BANDS, (m + 1) * BANDS): if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
 	return true

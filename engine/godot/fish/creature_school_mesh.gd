@@ -311,7 +311,7 @@ static func _across(ring: PackedVector3Array, mid: Vector3, ax: Vector3) -> Vect
 static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
 	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
 	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in)); sm.set_shader_parameter("eye_lip", float(dm.get("lip", 0.0) if dm.get("lip") != null else 0.0)); var pt = dm.get("point"); if pt != null: sm.set_shader_parameter("eye_point", Vector2(pt[0], deg_to_rad(pt[1])))
-	var ho = dm.get("hole"); if ho != null: sm.set_shader_parameter("eye_hole", Vector4(ho[0], deg_to_rad(ho[1]), ho[2], ho[3])); sm.set_shader_parameter("eye_flat", Vector2(ho[4], ho[5]) if ho.size() > 5 else Vector2(0, 1))      # (packed since 28 Dec)
+	var ho = dm.get("hole"); if ho != null: sm.set_shader_parameter("eye_hole", Vector4(ho[0], deg_to_rad(ho[1]), ho[2], ho[3])); sm.set_shader_parameter("eye_flat", Vector4(ho[4], ho[5], ho[6] if ho.size() > 7 else 0.0, ho[7] if ho.size() > 7 else 0.0) if ho.size() > 5 else Vector4(0, 1, 0, 0))      # (packed since 28 Dec)
 	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
 	if dm.has("socket_ring"): var ring := PackedVector3Array(); for c in dm.socket_ring: ring.append(Vector3(c[0], c[1], c[2])); sm.set_shader_parameter("eye_ring", ring); sm.set_shader_parameter("eye_ring_on", 1.0)      # (packed since 27 Dec)
 

@@ -49,6 +49,7 @@ var hips := Vector3.ZERO     # rad her hips add now: tuck (+ under), turn (+ rig
 var chest := Vector3.ZERO    # ... her chest
 var legs := Vector3.ZERO     # ... her legs, about their hips
 var _s := {}                 # springs: [where, how fast]
+var more_hips := Vector3.ZERO; var more_chest := Vector3.ZERO      # rad, small_moments.gd's: same axes
 var lean := Vector3.ZERO     # ... her whole body, about her middle
 var _t := 0.0
 var _usual := 0.0
@@ -84,6 +85,7 @@ func step(skel: Dictionary, mix: Array, half: float, small: float, f: float, dt:
 	var a1 := PI * (half + KICK_AT); var u := fposmod(half, 1.0); var own := c * D * Vector3(KICK.x * smoothstep(RIDE.x, RIDE.y, u) * (1.0 - smoothstep(RIDE.y, RIDE.z, u)), KICK.y * sin(a1), -KICK.z * sin(a1 + 0.6))
 	var x := 0.70 * sin(_t * 1.31) + 0.30 * sin(_t * 2.17 + 1.0); var y := 0.70 * sin(_t * 1.31 + 0.9) + 0.30 * sin(_t * 1.73 + 2.0); own += h * D * Vector3(SHIFT.x * sin(_t * 0.93), SHIFT.y * y, SHIFT.z * x); p += own; lean = f * D * Vector3(0.0, c * LEAN * sin(a1 - 0.5), 0.0)
 	for i in 3: var w: Vector2 = _s.get("own%d" % i, Vector2(own[i], 0.0)); w = BM.Crit.step(w.x, w.y, own[i], 0.0, LATER, dt); _s["own%d" % i] = w; legs[i] = f * w.x * (c * CARRY.x + h * CARRY.y)
+	p += more_hips; q += more_chest
 	# (the roll the strokes gave her hip joints alone: her whole hips take it)
 	var line := pb.transposed() * ((skel["thigh_r"] as Transform3D).origin - (skel["thigh_l"] as Transform3D).origin).normalized(); p += works * Vector3(0.0, asin(clampf(-line.z, -1.0, 1.0)), asin(clampf(line.y, -1.0, 1.0)))
 	for i in 3: p[i] = _soft(p[i], MOST[i] * D); q[i] = _soft(q[i], CHEST_MOST[i] * D)
@@ -110,7 +112,7 @@ func _lay(skel: Dictionary, pb: Basis, cb: Basis, f: float, h: float) -> void:
 	for i in 3:
 		var b: String = ["neck_lower", "neck_upper", "head"][i]
 		if not skel.has(b): continue
-		var o: Vector3 = (skel[b] as Transform3D).origin; to += with * (o - from); from = o; with = _turned(cb, chest * float(NECK[i])); at[b] = to; was[b] = o; turn[b] = with
+		var o: Vector3 = (skel[b] as Transform3D).origin; to += with * (o - from); from = o; with = _turned(cb, (chest - f * more_chest) * float(NECK[i]) + f * more_chest); at[b] = to; was[b] = o; turn[b] = with
 	var swing := _turned(pb, legs); var root := {"l": (skel["thigh_l"] as Transform3D).origin, "r": (skel["thigh_r"] as Transform3D).origin}
 	for b: String in skel:
 		if not skel[b] is Transform3D: continue

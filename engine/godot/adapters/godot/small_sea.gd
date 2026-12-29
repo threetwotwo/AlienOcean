@@ -49,14 +49,14 @@ func _grid() -> ArrayMesh:
 		for i in CELLS:
 			if Vector2(i - CELLS * 0.5 + 0.5, j - CELLS * 0.5 + 0.5).length() > CELLS * 0.5 + 1.5: continue
 			var k := j * n + i; ix.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n])
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = CornerOrder.of(ix, v); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
 
 func _belt() -> ArrayMesh:      # one strip round the ship; its shader says where each point lies
 	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array(); var n := 96
 	for i in n + 1:
 		for j in 2: v.append(Vector3.ZERO); uv.append(Vector2(float(i) / n, float(j)))
 	for i in n: ix.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = CornerOrder.of(ix, v); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
 
 static func _tinted(m: PrimitiveMesh, col: Color) -> ArrayMesh:      # COLOR = the root of the colour, a = its own shine
 	var a := m.get_mesh_arrays(); var k := PackedColorArray(); k.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()); k.fill(Color(sqrt(col.r), sqrt(col.g), sqrt(col.b), col.a)); a[Mesh.ARRAY_COLOR] = k; var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return o
@@ -72,7 +72,7 @@ func wear(parts: Array) -> void:
 		for q in mi.mesh.get_surface_count():
 			var s := mi.mesh.surface_get_arrays(q); var at := v.size(); v.append_array(mi.transform * (s[Mesh.ARRAY_VERTEX] as PackedVector3Array)); n.append_array(s[Mesh.ARRAY_NORMAL]); for i: int in s[Mesh.ARRAY_INDEX]: ix.append(i + at)
 			var c_ := PackedColorArray(); c_.resize(v.size() - at); c_.fill(HULL_); k.append_array(c_)
-	var o := []; o.resize(Mesh.ARRAY_MAX); o[Mesh.ARRAY_VERTEX] = v; o[Mesh.ARRAY_NORMAL] = n; o[Mesh.ARRAY_COLOR] = k; o[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o); _ship.mesh = m
+	var o := []; o.resize(Mesh.ARRAY_MAX); o[Mesh.ARRAY_VERTEX] = v; o[Mesh.ARRAY_NORMAL] = n; o[Mesh.ARRAY_COLOR] = k; o[Mesh.ARRAY_INDEX] = CornerOrder.of(ix, v); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o); _ship.mesh = m
 
 ## what is nearest: all round at the height of its lap, over it, under it
 func _nearest() -> void:

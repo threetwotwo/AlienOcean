@@ -14,22 +14,23 @@ const COAST := 0.30                    # s: she turns on for this long by hersel
 const TURNED := 0.30                   # rad past her way: she wants to go the other way round, her arms let go
 const SWEEP := Vector2(0.05, 0.66)     # of the scull: her hands have the water from x to y (feel_turn)
 const TRAIL := Vector3(0.44, -0.80, 0.02)   # and back beside her, where her first stroke takes them over
-const CATCH := 0.8                     # of the way to where a hand would take the water it goes there: she starts from where it is
+const CATCH := 1.0                     # of the way to where a hand would take the water it goes there (0.8 until 29 Dec 2026: her hands now scull at rest between her side and before her, so it may have to come in from beside her first),
+const CATCH_IN := 0.5                  # ... her inner hand in open water half of it: it may sweep in from where it is
 const KEY := 0.16                      # of the scull: about then her hands are there
-const REACH_V := 2.4                   # m/s: no faster on average does a hand go there; from far behind her it takes longer before the scull begins
+const REACH_V := 1.1                   # m/s: no faster on average does a hand go there (2.4 until 29 Dec 2026: from beside her it shot there, 42 mm out of line in a tick); from far behind her it takes longer before the scull begins
 const HAND_ON := 0.72                  # of the scull: from here on her arms may go on into her first stroke
 const HAND_ON_LOW := 0.52              # ... her inner arm at the sand sooner: out from under her chin it goes straight on
 const LET_GO := 0.18                   # s: the stick let go, her arms leave it over this
 ## where the wrist is, from its shoulder: [when (of the scull), out, toward her head, toward her belly] in arm lengths
 ## (lying along her way; hanging upright the same two sweeps run level round her, before her chest)
 const OUTER := [[0.14, 0.44, 0.78, 0.10], [0.38, 0.78, 0.26, 0.14], [0.56, 0.62, -0.34, 0.16], [0.76, 0.52, -0.70, 0.04]]
-const OUTER_UP := [[0.16, 0.26, 0.06, 0.80], [0.36, 0.68, -0.16, 0.42], [0.56, 0.84, -0.32, -0.05], [0.78, 0.54, -0.68, -0.02]]
+const OUTER_UP := [[0.16, 0.18, 0.06, 0.80], [0.36, 0.72, -0.18, 0.40], [0.56, 0.90, -0.36, -0.08], [0.78, 0.54, -0.68, -0.02]]
 const INNER := [[0.14, 0.22, 0.80, 0.24], [0.40, -0.26, 0.50, 0.44], [0.60, -0.12, -0.08, 0.52], [0.80, 0.34, -0.60, 0.24]]
-const INNER_UP := [[0.17, 0.62, -0.06, 0.44], [0.36, 0.40, -0.04, 0.62], [0.56, -0.10, 0.00, 0.64], [0.80, 0.34, -0.62, 0.26]]
+const INNER_UP := [[0.17, 0.62, -0.24, 0.44], [0.36, 0.40, -0.14, 0.62], [0.56, -0.10, -0.06, 0.64], [0.80, 0.34, -0.62, 0.26]]      # (28 Dec 2026: her hands float lower at rest, so it sweeps in lower; it first had to climb, its palm edgeways to its way)
 const INNER_LOW := [[0.18, 0.38, 0.74, 0.28], [0.44, 0.02, 0.78, 0.24], [0.60, 0.20, 0.78, 0.20], [0.76, 0.58, 0.62, 0.14]]      # low over the sand it comes in before her chin and goes out again the way it came: under her there is no room for it
 const ROOM := Vector2(0.38, 0.60)      # m under her chest: at x her inner hand keeps out from under her, from y it sweeps through there
 const HAND_OVER := 0.075               # m: a wrist stays this far over the sand
-const PALM := 0.85                     # how far the palm turns to face its way
+const PALM := 0.95                     # how far the palm turns to face its way (0.85 until 28 Dec 2026: 59 to 61 deg off it by where in a breath she set off, test_girl_weight G8 asks 60)
 const TURN := Vector2(0.0, 3.05)       # rad: the forearm's roll at most, from the thumb out to the thumb in
 const ROLL := 14.0                     # rad/s it turns at most
 const LAG := 0.30                      # rad: the hand trails behind its wrist while it pushes, and flicks through after
@@ -70,11 +71,11 @@ func clock(left: float, rate: float, asks: bool, still: float, busy: bool, room:
 	w = smoothstep(_u0, _u0 + 0.14, u) * (1.0 - smoothstep(0.80, 1.0, u)) * smoothstep(0.0, 1.0, _go)
 	if u >= 1.0 or _go <= 0.0: clear()
 
-func _at(keys: Array, p0: Vector3, x: float) -> Vector3:
+func _at(keys: Array, p0: Vector3, x: float, near := CATCH) -> Vector3:
 	var t := [_u0]; var p := [p0]
 	for k: Array in keys: t.append(k[0]); p.append(Vector3(k[1], k[2], k[3]))
 	t.append(1.0); p.append(TRAIL)
-	p[1] = p0.lerp(p[1], CATCH)
+	p[1] = p0.lerp(p[1], near)
 	var i := 0
 	while i < t.size() - 2 and x > t[i + 1]: i += 1
 	var a: Vector3 = p[i]; var b: Vector3 = p[i + 1]; var h: float = t[i + 1] - t[i]; var s := clampf((x - float(t[i])) / h, 0.0, 1.0)
@@ -87,7 +88,7 @@ func alone() -> float: return (1.0 - smoothstep(SWEEP.y, SWEEP.y + 0.20, u)) * _
 
 func _way(outer: bool, from: Vector3, x: float, up: float) -> Vector3:
 	if outer: return _at(OUTER, from, x).lerp(_at(OUTER_UP, from, x), up)
-	return _at(INNER, from, x).lerp(_at(INNER_UP, from, x), up).lerp(_at(INNER_LOW, from, x), _low)
+	return _at(INNER, from, x).lerp(_at(INNER_UP, from, x, CATCH_IN), up).lerp(_at(INNER_LOW, from, x), _low)
 
 ## this arm is the scull's yet, her first stroke waits
 func holds(sg: float) -> bool: return on and u < (HAND_ON_LOW if _low > 0.5 and sg != side else HAND_ON)
@@ -102,7 +103,8 @@ func _begin(own: Dictionary, cb: Basis, up: float, ln: float) -> void:
 	else: _u0 = 0.0
 func _path(s: String, outer: bool, up: float) -> Vector3: return _way(outer, _from[s], u, up)
 func _share(outer: bool) -> float: return w * lerpf(0.55, 1.0, size) * (1.0 if outer else 1.0 - _low * smoothstep(HAND_ON_LOW + 0.02, HAND_ON_LOW + 0.26, u))
-func _pole(_s: String, outer: bool, up: float) -> Vector3: return Vector3(0.75, 0.15, -0.55).lerp(Vector3(0.70, 0.60, -0.35), up) if outer else Vector3(0.90, 0.10, -0.35)
+## the elbow's side. Her outer one hanging upright: out beside her, no higher than her shoulder (0.70, 0.60 until 29 Dec 2026: with her elbows hanging at rest it flew up 24 cm past her ear and the hand hung behind, then shot)
+func _pole(_s: String, outer: bool, up: float) -> Vector3: return Vector3(0.75, 0.15, -0.55).lerp(Vector3(0.85, 0.10, -0.35), up) if outer else Vector3(0.90, 0.10, -0.35)
 func _press(_s: String) -> float: return smoothstep(SWEEP.x - 0.06, SWEEP.x + 0.10, u) * (1.0 - smoothstep(SWEEP.y - 0.06, SWEEP.y + 0.08, u))
 ## which way the palm turns, and how surely
 func _face(_s: String, v: Vector3, _cb: Basis, _sg: float, _press_now: float) -> Vector3: return v
