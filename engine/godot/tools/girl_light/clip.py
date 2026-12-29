@@ -17,7 +17,7 @@ def region(b):
     return b
 def hair_raw(path):      # the near mesh of locks.py: points, triangles, joints, weights
     b=open(path,'rb').read(); k=int(np.frombuffer(b,'<u4',1)[0]); m=json.loads(b[4:4+k])['meshes'][0]; n,t=m['n'],m['t']; o=4+k; g=lambda a,c,ty: np.frombuffer(b,ty,n*c,o+4*n*a).reshape(n,c)
-    return g(0,3,'<f4'),np.frombuffer(b,'<i4',t*3,o+4*n*26).reshape(t,3),g(18,4,'<i4'),g(22,4,'<f4')
+    return g(0,3,'<f4'),np.frombuffer(b,'<i4',t*3,o+4*n*34).reshape(t,3),g(18,8,'<i4'),g(26,8,'<f4')
 def parts(rig,hair,out):
     d=pickle.load(open(rig,'rb')); B=list(d['BONES']); V=[];T=[];W=[];L=[];E=[]; o=0
     for g in ('suit','skin'):
@@ -65,7 +65,7 @@ class Body:
         t0=BVHTree.FromPolygons(s.V.tolist(),s.T.tolist()); P=np.array(t0.overlap(t0)); P=P[(s.Li[P[:,0]]!=s.Li[P[:,1]])|(np.linalg.norm(s.mid[P[:,0]]-s.mid[P[:,1]],axis=1)>.004)]; key=s.Li[P[:,0]]*1000+s.Li[P[:,1]]; s.sewn={k:cKDTree(s.mid[P[key==k,0]]) for k in np.unique(key)}
     def mats(s,i): M=s.R[i][1:].reshape(-1,4,3).astype(float); return M[:s.nb][s.col],M[s.nb:]
     def pose(s,i):
-        M,H=s.mats(i); X=sum(s.W[:,j,None]*(np.einsum('ni,nij->nj',s.V,M[s.K[:,j]][:,:3])+M[s.K[:,j]][:,3]) for j in range(4)); Y=sum(s.HW[:,j,None]*(np.einsum('ni,nij->nj',s.HV,H[s.HB[:,j]][:,:3])+H[s.HB[:,j]][:,3]) for j in range(4)); X=cloth(X,s.cm,s.lo,s.C[i]) if s.nc and os.environ.get('STIFF') is None else X; return X,Y
+        M,H=s.mats(i); X=sum(s.W[:,j,None]*(np.einsum('ni,nij->nj',s.V,M[s.K[:,j]][:,:3])+M[s.K[:,j]][:,3]) for j in range(4)); Y=sum(s.HW[:,j,None]*(np.einsum('ni,nij->nj',s.HV,H[s.HB[:,j]][:,:3])+H[s.HB[:,j]][:,3]) for j in range(s.HB.shape[1])); X=cloth(X,s.cm,s.lo,s.C[i]) if s.nc and os.environ.get('STIFF') is None else X; return X,Y
     def at(s,i,bone,p=None): M=s.mats(i)[0][s.B.index(bone)]; q=s.rest(bone) if p is None else p; return q@M[:3]+M[3]
     def rest(s,bone): k=s.B.index(bone); m=(s.K[:,0]==k); return s.V[m].mean(0)
     def yaw(s,i): M=s.mats(i)[0][s.B.index('pelvis')][:3]; f=np.array([0,0,-1.])@M+np.array([0,1.,0])@M; return np.arctan2(-f[0],-f[2])      # which way she faces, standing or lying in the water
