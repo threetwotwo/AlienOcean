@@ -2,7 +2,7 @@
 ## Gary, 28 Dec 14:37Z: "Yes, in amber", "Exciting but still composed. Need to get a good scan."; 06:55Z: "Atlas remembers it" (no book, no line of text).
 ## met(species, id): she has just filmed a species he does not know. He begins as soon as he can do it well: the animal calm and near, she slow, clear water at every place he will stand and on the ways between. Until then it waits, as long as that species is about.
 ## step(dt, flight, mind, her, fish, world) -> true while he is busy with it (then he is not flown by companion_flight.gd). fish = the animal now: {id, species, pos, head (unit), long (m), calm} or {} when it is out of sight.
-## It ends early without a sound when she leaves, the animal flees or is lost: before the scan is whole he doesn't know it yet and tries again later. `known` belongs in the save file.
+## It ends early without a sound when she leaves, the animal flees or is lost: before the scan is whole he doesn't know it yet and tries again later. And one that broke off before the fish of light stood before her is not known either: she has not had it yet. `known` lasts while the game is open (Gary, 29 Dec 2026: "Game still at its testing phase. No persistence").
 extends RefCounted
 const Find := preload("res://core/m39_companion/atlas_find.gd")
 const AWAY := 0.70               # m from the animal's side to his middle while the light runs
@@ -27,10 +27,11 @@ func met(sp: String, animal: String, long := 0.2) -> bool:
 	waits[sp] = animal; _wait = 0.0; _turn = waits.keys().find(sp); return true
 
 ## for the save file
-func as_dict() -> Dictionary: return {"known": known.keys()}
+func as_dict() -> Dictionary: return {"v": 1, "known": known.keys()}
 func from_dict(d: Dictionary) -> void:
 	known = {}
-	for k: String in d.get("known", []): known[k] = true
+	var L = d.get("known", [])
+	if L is Array: for k in L: if k is String and k != "": known[k] = true
 
 func busy() -> bool: return find != null
 func fish() -> Dictionary: return _fish
@@ -141,5 +142,6 @@ func _give(f, mind) -> void:
 	mind.lids = find.lids; mind.lid = find.lids; mind.eye = find.eye; mind.arms = find.arms; mind.show_ = find.show_; mind.work = 0.0; mind.spin = find.spin; mind.gaze = "find"; mind.gaze_t = 0.4; mind.find = {"id": id, "pos": _at}; mind.sees = _at if not done else null; mind.feels = "curious" if not done else "happy"
 
 func _end(f, mind, why: String) -> void:
+	if done and why != "shown" and (find.beat != Find.SHOW or find.t < Find.CAST_FROM + Find.CAST_S): known.erase(species); waits[species] = id      # she has not seen it: it comes again
 	events.append([why if why == "shown" else "broken: " + why, species]); mind.sees = null; mind.gaze = "ahead"; mind.gaze_t = 1.5; mind.find = {"id": id, "pos": _at}; mind.state = mind.CLOSE; mind.t = 0.0
 	f.errand = null; find = null; _wait = AGAIN
