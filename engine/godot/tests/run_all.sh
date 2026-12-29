@@ -78,6 +78,7 @@ for f in branch early; do "$G" --headless --path . --script res://tests/test_sky
 "$G" --headless --path . --script res://tests/test_overcast.gd -- --fault >/dev/null 2>&1 && { echo "OVERCAST PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Overcast planted fault caught"
 "$G" --headless --path . --script res://tests/test_storm_overcast.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_storm_overcast.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_foam_life.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_foam_life.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_storm_waves.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_storm_waves.gd >/dev/null 2>&1 || rc=1
 echo "== The sunny lagoon's finish (key frame lead)"
 "$G" --headless --path . --script res://tests/test_lagoon_finish.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_lagoon_finish.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_lagoon_finish.gd -- --fault >/dev/null 2>&1 && { echo "LAGOON FINISH PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Lagoon finish planted fault caught"
