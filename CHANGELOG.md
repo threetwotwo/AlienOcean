@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Atlas remembers what it has scanned (29 Dec, robots thread; the coordinator's go, after Gary's pick of 28 Dec "Atlas remembers it")
+- What you will see: a species scanned once is not scanned again the next time you open the game. A scan that breaks off before the fish of light stands comes again. To see the scans again, open `run_calm_garden_first_visit.command`.
+- Kept in the player's own folder (`atlas_knows.json`); tests, films and speed runs neither read nor write it.
+
 ## Atlas scans a new species (29 Dec, calm garden and robots threads; in the game on Gary's yes, 07:51 Bangkok; Atlas's ears on his yes, 07:33)
 - What you will see: the first time she films a new species well, Atlas darts over, scans it with amber light in three moves, rolls for joy, and the rays from his eye build a fish of light beside her head. Her view leans in by itself and lets go when you steer. The snapper turns its side and holds still for it. Everywhere else Atlas's ears and body move with the water, never quite still.
 - Not timed on the Mac yet. Animals over 1.6 m keep the line of text. More: `engine/godot/CHANGELOG.md`.

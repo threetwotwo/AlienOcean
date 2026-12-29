@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, robots thread): Atlas remembers the species he has scanned
+- `adapters/godot/atlas_memory.gd`: user://atlas_knows.json, read when his body is made, written when a visit is over (`atlas_plug.gd _remember`), first beside the old file, then in its place. Only for who plays: headless runs, scripts and runs with arguments have none. AO_ATLAS_FRESH=1: knows nothing, keeps nothing (`run_calm_garden_first_visit.command`). AO_ATLAS_KEEP=<file>: that file, for tests.
+- `atlas_meets.gd _end`: broken off before the fish of light stands = not known, it waits for her again (until now it counted from the end of the scan).
+- Test: test_atlas_memory AM1 to AM9, faults forgets, early, touches; test_atlas_meets M12 now asks both.
+
 ## 0.6.0-dev (29 Dec 2026, calm garden + robots threads): Atlas scans a new species; his ears live
 - IN THE GAME on Gary's cards of 29 Dec, 07:51 Bangkok ("Yes, put it in", the scan as played) and 07:33 ("Yes, put it in", the bigger ear motion).
 - When and where: `core/m39_companion/atlas_meets.gd` (first calm film of a species, `field_kit.gd`); how he moves: `atlas_find.gd`, the way of the light over the animal: `atlas_scan_path.gd`; the light: `adapters/godot/atlas_light.gd` (lines on the animal's own mesh, 24,000 points of that mesh as the fish of light; no new model, no lamp with a picture); ears: `atlas_ears.gd`.
