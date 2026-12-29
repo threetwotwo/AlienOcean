@@ -36,6 +36,7 @@ engine/godot/assets/girl/pack/*.png
 engine/godot/assets/girl/light/*.png
 engine/godot/assets/girl/light/*.bin
 engine/godot/assets/girl/hair/*.res
+engine/godot/assets/girl/hair/girl_touch.bin
 # the small sub's painted skin (assets.lock.json)
 engine/godot/assets/vessel/*.png
 # the game's sound: pieces of recordings, from the project files (assets.lock.json); made by engine/godot/tools/sound/grains.py

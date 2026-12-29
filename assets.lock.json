@@ -34681,24 +34681,31 @@
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_0.res",
-   "md5": "82fdfd0db7c3af82a74d0d69adad0354",
-   "bytes": 898603,
-   "store": "project files assets/girl/hair_r4.tar",
+   "md5": "bce2d3d6dd18aa118be15432a3df93ab",
+   "bytes": 928548,
+   "store": "project files assets/girl/hair_r5.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_1.res",
-   "md5": "1e71882b6c6d860ddb37c6257ed88a14",
-   "bytes": 265999,
-   "store": "project files assets/girl/hair_r4.tar",
+   "md5": "ec0ed9db0c1858b7cd69ad7a1f878658",
+   "bytes": 297554,
+   "store": "project files assets/girl/hair_r5.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_2.res",
-   "md5": "f2a7abe7a2ae907bb2a10a326197e9ab",
-   "bytes": 136393,
-   "store": "project files assets/girl/hair_r4.tar",
+   "md5": "d600426d604f6e7356d2ecf6a99a6352",
+   "bytes": 149893,
+   "store": "project files assets/girl/hair_r5.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
+  },
+  {
+   "path": "engine/godot/assets/girl/hair/girl_touch.bin",
+   "md5": "6ba8c6cc4941b5fce8fe140bb0f53ce4",
+   "bytes": 3116664,
+   "store": "project files assets/girl/hair_r5.tar",
+   "built_by": "engine/godot/tools/girl_light/touch.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_a_rose_v242.glb",
