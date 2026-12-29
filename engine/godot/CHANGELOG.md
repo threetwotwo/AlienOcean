@@ -5,6 +5,12 @@
 - `sea_touch.gd _plane()`: from the body's parts and the waves; full up to 3 m radius, none from 6 m (PLANE_R). About 3 us a tick.
 - Known: `test_splash` SP10 (time a tick) is over its limit on a slow machine with or without this.
 
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps thread): the clear shrimp's new body, glass that keeps its rim
+- `assets/creatures/glass_shrimp/`: new body, `shell/r8/glass_shrimp.tar`, built by `creatures/shell/shrimp.py urocaridella_antonbruunii` (README there, "Glass with a heart"). Same bones, the arms rest further forward.
+- `fish/shell_hair.gdshader`: a wall of clear glass no longer loses its rim where its picture is squeezed (at the outline it was a row of dots). `rim_pow`: how thin the rim is; `rim_light` (0 = as before): light that runs along inside the wall and leaves it at the outline. WHY: a rim that only mirrors the water beside it is not seen before that same water. `glass_shrimp.gd` sets both, and `marks` 1.0, `mirrors` 0.7.
+- `fish/harlequin_shrimp.gd`: moves outer mouth leaves with knees (`jawa..c`) where a body has them; today's body has none and moves as before.
+- `core/m35_lives/clean.gd` `longer`, `blockout/blockout_cleaner.gd _longer()`: the cleaner walks as fast round a brow as along a flank. WHY: the mind takes a fish for a tube; where the head bulges the same step was twice as long on the skin, and with this morning's squirrelfish pack it jerked (K3 2.13 mm a picture, limit 2; now 1.40).
+
 ## 0.6.0-dev (29 Dec 2026, light thread): the horizon from high up
 - `world_root.gd`: over 80 m the camera's far plane goes out to the curved sea's edge (the ring mesh reaches 32 km); below, VIEW_FAR_M as before.
 - `look/sea_top`, `look/sky`, `look/agx_post`: the sea melts into the haze at its curved edge, `low` under the level, not at the level line. 0 for an eye up to 2 m.
