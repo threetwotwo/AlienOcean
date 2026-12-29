@@ -224,7 +224,7 @@ static var level_water := {}
 var _lw := 0                # which level's water this world runs on now, 0 = its own
 var _lw_own := []           # ... and what it had before: [floor_y, cdom]
 static func set_level_water(w: Dictionary, by: Object) -> void:
-	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}; _rooms = []; room_k = 0.0; _room = 0
+	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}; _rooms = []; room_k = 0.0; _room_in = PackedFloat32Array(); _room_share = PackedFloat32Array()
 	for k in w:
 		if k == "streams": level_water[k] = w[k]      # water drawn through its gaps, a list (core/world/lagoon_current.gd set_streams)
 		elif not LEVEL_WATER.has(k): push_error("level water: no such setting: %s" % k)
@@ -246,7 +246,7 @@ static func set_light(manifest: Dictionary, frame: Transform3D, by: Object) -> v
 static func drop_level_water(by: Object) -> void:
 	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
 ## A cave or a hall inside a level has its own light: "rooms": [{"what", "at": [x, y, metres above the sea's level (below: under 0)], "r": m, "edge": m, "water": {any of LEVEL_WATER but the sea and the depth}, "sun": {"waves", "wave_m", "haze"}: its own waves over it (SunMap.room)}].
-## Whole within r of at, the level's own from r + edge outward; between them it changes with her as she swims, as an eye that grows used to the dark. The nearest room counts.
+## Whole within r of at, the level's own from r + edge outward; between them it changes with her as she swims, as an eye that grows used to the dark. Rooms that overlap turn into each other.
 static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}, its own sun]
 static var room_k := 0.0          # how far she is in one now, 0 to 1
 static func set_rooms(rooms: Array, frame: Transform3D) -> void:
@@ -256,22 +256,32 @@ static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 			if not level_water.has(k) or LEVEL_SEA.has(k) or k == "depth": push_error("level room: %s must stand in the level's own water, and the sea is one for all" % k); continue
 			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]
 		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {})])
-## True when the light has changed: apply() then takes it. In 32 steps, so that a swim through a door sets the light 32 times, not every frame.
+## True when the light has changed: apply() then takes it. In 32 steps a room, so that a swim through a door sets the light 32 times, not every frame.
+## Where rooms overlap they share her: each counts by how far she is in it, so one room's light turns into the next one's. (Until 29 Dec 2026 only the strongest counted: the light jumped in one frame where a hall gave way to its door.)
 static func room_step(eye: Vector3) -> bool:
-	if _rooms.is_empty(): return false
-	var best := 0.0; var room := 0
+	if _rooms.is_empty() or level_water.is_empty(): return false
+	var ks := PackedFloat32Array(); var most := 0.0; var sum := 0.0
+	for r: Array in _rooms:
+		var k := roundf((1.0 - smoothstep(0.0, 1.0, (eye.distance_to(r[0]) - r[1]) / r[2])) * 32.0) / 32.0; ks.append(k); most = maxf(most, k); sum += k
+	if ks == _room_in: return false
+	_room_in = ks; room_k = most; _room_share = PackedFloat32Array()
+	for k in ks: _room_share.append(k * most / sum if sum > 0.0 else 0.0)      # together as much as she is in the one she is deepest in
+	var now := {}; var suns := {}
 	for i in _rooms.size():
-		var k := 1.0 - smoothstep(0.0, 1.0, (eye.distance_to(_rooms[i][0]) - _rooms[i][1]) / _rooms[i][2]); if k > best: best = k; room = i
-	best = roundf(best * 32.0) / 32.0
-	if best == room_k and room == _room: return false
-	if room != _room: for k: String in _rooms[_room][3]: level_water[k] = _rooms[_room][3][k][0]
-	room_k = best; _room = room
-	for k: String in _rooms[room][3]: level_water[k] = lerpf(_rooms[room][3][k][0], _rooms[room][3][k][1], best)
-	SunMap.room(best, _rooms[room][4])
-	level_water.id = hash([level_water.by, level_water.id, room, best]); return true
-static var _room := 0
-## how far a room's own word on a setting counts where she is now: 0 outside, or in a room that says nothing about it
-static func room_says(k: String) -> float: return room_k if _room < _rooms.size() and (_rooms[_room][3] as Dictionary).has(k) else 0.0
+		for k: String in _rooms[i][3]: var w: Array = _rooms[i][3][k]; now[k] = now.get(k, w[0]) + (w[1] - w[0]) * _room_share[i]
+		suns[_rooms[i][4]] = suns.get(_rooms[i][4], 0.0) + _room_share[i]
+	level_water.merge(now, true)
+	var sun: Dictionary = _rooms[0][4]
+	for q: Dictionary in suns: if suns[q] > suns[sun]: sun = q
+	SunMap.room(maxf(2.0 * suns[sun] - most, 0.0), sun)      # waves of two lengths cannot be mixed: between two rooms with different ones they lie down to the level's
+	level_water.id = hash([level_water.by, level_water.id, ks]); return true
+static var _room_in := PackedFloat32Array()         # how far she is in each room, 0 to 1
+static var _room_share := PackedFloat32Array()      # and how much of the light each one says
+## how far the rooms' own word on a setting counts where she is now: 0 outside, or in rooms that say nothing about it
+static func room_says(k: String) -> float:
+	var s := 0.0
+	for i in _room_share.size(): if (_rooms[i][3] as Dictionary).has(k): s += _room_share[i]
+	return s
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
 ## How the sky mood of the hour is seen from below ("under" in world_dress/sky/moods.json), `own` where it says nothing
 func _under(k: String, own: float) -> float: return float(sky_mood.get("under", {}).get(k, own))
@@ -293,14 +303,7 @@ func _take_level_water() -> void:
 	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2]); sky_fill_k = of_level("fill", _lw_own[3])
 	if caustics: caustics._push()
 	_set_motes()
-	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
-	var bed: float = floor_y if level_water.has("depth") else 0.0; var deeper := bed != water.bed_y; water.bed_y = bed; water.flow.lee = of_level("lee", 1.0)
-	water.flow.set_streams(level_water.get("streams", []), water.level)      # (without them: none)
-	if sea.hash() != _lw_sea or deeper:      # the water moves as deep as the place is: the lagoon's 2.4 m under a garden 9 m down made a surge of 1 m/s at its bed, and carried her off (24 Dec 2026)
-		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
-	if sea.hash() != _lw_sea:
-		_lw_sea = sea.hash()
-		if is_instance_valid(_surface): _surface.fft.set_params(sea)
+	_take_sea()
 	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) >= 0.0; ShaderNumbers.put("water_ripple", of_level("ripple", RIPPLE))
 	for k: String in ["sand", "sand_slope"]:
 		ShaderNumbers.put({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
@@ -467,10 +470,24 @@ var swell_hs := float(OS.get_environment("AO_SWELL_HS")) if OS.get_environment("
 		swell_hs = v
 		water.flow.configure(sea_params())
 		if is_instance_valid(_surface): _surface.fft.set_params(sea_params())
+## The drawn sea and the water that carries her, from the level's and the mood's settings; nothing is built when they stand as they stood
+func _take_sea() -> void:
+	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
+	var bed: float = floor_y if level_water.has("depth") else 0.0; var deeper := bed != water.bed_y; water.bed_y = bed; water.flow.lee = of_level("lee", 1.0)
+	water.flow.set_streams(level_water.get("streams", []), water.level)      # (without them: none)
+	if sea.hash() != _lw_sea or deeper:      # the water moves as deep as the place is: the lagoon's 2.4 m under a garden 9 m down made a surge of 1 m/s at its bed, and carried her off (24 Dec 2026)
+		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
+	if sea.hash() != _lw_sea:
+		_lw_sea = sea.hash()
+		if is_instance_valid(_surface): _surface.fft.set_params(sea)
 func sea_params() -> Dictionary:
 	var p := SeaSpectrum.LAGOON.duplicate(); p.swell_hs = swell_hs
 	for k in LEVEL_SEA: if level_water.has(k): p[LEVEL_SEA[k]] = float(level_water[k])
-	return p
+	# a mood brings its own sea: the calm before rain, a storm's. "open_sea": [force, degrees] = the full storm (SeaSpectrum.young_storm), over deep water alone: waves of 11 m can't stand over a reef 9 m down
+	var open: Array = sky_mood.get("open_sea", [])
+	if not open.is_empty() and water.level - floor_y > OPEN_M: return SeaSpectrum.young_storm(int(open[0]), float(open[1]))
+	return p.merged(sky_mood.get("sea", {}), true)
+const OPEN_M := 60.0      # m of water: from here the storm's own sea is worn
 var streamer = null                   # M12 open-world streamer, later
 var state := {}
 var exposure := 1.0
@@ -482,8 +499,16 @@ var cam_attr: CameraAttributesPhysical
 var sky_mat: ShaderMaterial
 var sky_map: SkyMap              # the sky's clouds and true air (adapters/godot/sky_map.gd); null = no mood asked for: the plain dome, as before
 var sky_mood := {}
-## The sky's mood by name (world_dress/sky/moods.json), "" = none. It brings its hour and cloud cover unless told not to.
+## The light has jumped (she slept): whoever keeps a light of its own looks again. GameRoot lights the world anew at its next tick.
+signal lit_anew
+## The hour the sky is drawn at. A mood is one composition, sun and moons where they were set: it stands on the first game day's sky, whatever day the clock counts.
+var run_day := NAN      # the sky's own clock while the hours run by (adapters/godot/sky_pass.gd)
+func sky_hours() -> float: return run_day if not is_nan(run_day) else hours if sky_mood.is_empty() else 24.0 * SkyClock.START_DAY + fposmod(hours, 24.0)
+var held_ev := 0.0      # stops the eye is held back, or helped, while they do: the light of a night and a day in nine seconds goes in leaps, an eye does not
+## The sky's mood by name (world_dress/sky/moods.json), "" = none. It brings its sea and cloud cover, and its hour unless told not to.
 func set_sky_mood(n: String, its_hour := true) -> void:
+	_wear_mood(n, its_hour); _take_sea()
+func _wear_mood(n: String, its_hour: bool) -> void:
 	if n == "":
 		if sky_map: sky_map.off(); sky_map.free_rd_later(); sky_map = null; sky_overcast = 0.0
 		sky_mood = {}; return
@@ -1083,7 +1108,7 @@ func apply(cam_y: float) -> Dictionary:
 	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.refresh()   # its radiance was lit by the old light
 	if tide_on: water.set_clock(hours)   # the sea level follows the two moons (core/world/tide.gd)
 	var water_y := water.level
-	var st := SkyClock.overcast(SkyClock.sky_state(hours, float(SunMap.level.get("turn", noon_yaw))), effective_overcast())
+	var st := SkyClock.overcast(SkyClock.sky_state(sky_hours(), float(SunMap.level.get("turn", noon_yaw))), effective_overcast())
 	state = st
 	key = SkyClock.pick_key(st, key)
 	var body: Dictionary = st[key]
@@ -1166,6 +1191,7 @@ func apply(cam_y: float) -> Dictionary:
 	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (of_level("ev_dim", 0.0) * _under("dim", 1.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
+	bias += held_ev
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
 	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)
 	exposure = _exp0 * pow(2.0, _adapt)  # buffer units per nit (Godot's normalisation)

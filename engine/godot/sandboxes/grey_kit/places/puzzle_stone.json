@@ -1,4 +1,4 @@
-{"what": "PUZZLE turn the water: a hill with a hall; water pours down the shaft to the ledge and out by the front door side; in the side room a leaning stone stands in the stream. Turn it and the water leaves by the side room: it carries her out and leaves the shaft open", "map_middle": [240, -112], "from": [226, -120], "to": [168, -109], "sand": -13.0, "side": 34, "air": 8, "pieces": [
+{"what": "PUZZLE turn the water: a hill with a hall; water pours down the shaft to the ledge and out by the front door side; a leaning stone stands in the side door, in sight of the shaft. Turn it and the sea comes in by the side door: it turns the water round and carries her up the shaft", "map_middle": [240, -112], "from": [226, -120], "to": [168, -109], "sand": -13.0, "side": 34, "air": 8, "pieces": [
   {"is": "hall", "name": "hill", "at": [30, 0], "size": [21, 22], "top": -1.2, "floor": -15.4, "room": [7.5, 7.0, 7.0]},
   {"is": "hall", "name": "side", "at": [32, 18], "size": [12, 12], "top": -5.0, "floor": -15.2, "room": [6.0, 5.4, 6.0]},
   {"is": "tunnel", "through": [[2, 0, -11.4, 3.0], [12, 0, -12.6, 2.6], [24, 0, -13.2, 2.8]], "flat": 2.0},
@@ -14,7 +14,7 @@
  "puzzle": {"rivers": [
    {"id": "down the shaft", "at": [[45, -3, -2.0], [42, -2.4, -4.0], [38.5, -2, -6.5], [34, -1, -10.5], [30, -4, -13.0], [26, -14, -13.0], [20, -28, -12.4]], "half": 3.0, "soft": 1.0, "speed": 7.0, "stone": "leaf", "when": 0},
    {"id": "out of the side room", "at": [[35, 36, -10.8], [33.5, 24, -12.2], [32.4, 17, -12.6], [30.5, 8, -12.6], [30.5, 1, -12.2], [34, -1, -10.5], [38.5, -2, -6.5], [42, -2.4, -4.0], [44.5, -3, -1.6]], "half": 3.0, "soft": 1.6, "speed": 3.0, "stone": "leaf", "when": 1}],
-  "stones": [{"id": "leaf", "at": [33.6, 24.4, -12.4], "pivot": true, "long": 4.8, "high": 4.8, "closed": [-1.0, 0.14], "open": [-0.1, -1.0]}],
+  "stones": [{"id": "leaf", "at": [30.7, 9.0, -12.6], "pivot": true, "long": 4.8, "high": 4.8, "closed": [-1.0, 0.14], "open": [-0.1, -1.0]}],
   "goal": {"at": [44.5, -3, -1.2], "r": 2.2}},
  "dark": [{"at": [30, 0, -14.0], "r": 3.0, "k": 0.7, "reach": 16, "fill": 0.25, "fill_m": 9}],
  "views": [[[-7, 0, -8.6], [20, 0, -11]], [[23, -2, -12.8], [36, 0, -9]], [[30, 6, -12.6], [33, 20, -11]], [[44, -5, -1.6], [45, -1, 4]]]}

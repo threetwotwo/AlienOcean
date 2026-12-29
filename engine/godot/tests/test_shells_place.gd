@@ -10,6 +10,8 @@ var bad := 0
 class Who:
 	var pos := Vector3(0, 1e6, 0)
 	var vel := Vector3.ZERO
+	var pace: float:
+		get: return vel.length()
 class Actors:
 	var who
 	func player(): return who
