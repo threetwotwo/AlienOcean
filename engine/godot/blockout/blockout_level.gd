@@ -21,6 +21,7 @@
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   forest   the giant coral trees (adapters/godot/coral_forest.gd)
 ##            "of": another level's record whose small corals these are, "from": as in ledges, "in": [[x0, y0, x1, y1], ...] the pieces of our ground that show them, "walls": [name, ...] and those that belong to these walls of it, all of them (tools/blockout/one_wall.py), "not": [kinds left out]
+##   kelp     a file with a forest of giant kelp (adapters/godot/kelp_forest.gd, grown by tools/kelp/grow_kelp.py)
 ##   place    a file with a key picture's own stones, corals and soft life (adapters/godot/scene_place.gd); ground "drawn": [meshes that are this ground], "even": its water is lit as one depth (water.depth), as the picture was
 ##   beside   [files of the same kind]: parts of the place that belong to others than the picture's lead, each with its own stones, rubble, drifted sand ("ground"), "ways" (they win over the record's of that name) and "pools" of sun
 ##            (e.g. the big rocks on the way out of the calm garden, tools/rock_cast/way_part.py). The picture's own stones and sand stay as they are.
@@ -130,6 +131,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		if not lies.is_empty(): GroundSplit.lay(parent, lies, Vector2(start[0], start[1]) if start != null else Vector2.INF)
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(_borrowed(rec.forest) if rec.forest.has("of") else rec.forest, surface_y); parent.add_child(w); out.forest = w
 	if out.get("forest") != null and rec.get("ledges", {}).has("crust"): _crust(out.forest._giant(), rec.ledges.crust, stones[0]); out.forest.crusted = stones      # (the trees take the stone's tone where they stand on it, and their crust on it has their light at night)
+	if rec.has("kelp") and KelpForest.on: var kf := KelpForest.new(); kf.setup(JSON.parse_string(FileAccess.get_file_as_string(String(rec.get("_dir", "res://")).path_join(rec.kelp))), surface_y); parent.add_child(kf); out.kelp = kf
 	for d in rec.get("doors", []): var n := PlaceDoorS.new(); n.setup(d, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("vessels", []):
 		var n = load("res://adapters/godot/vessel_rig.gd").new(); n.start = Transform3D(Basis(Vector3.UP, yaw_of(float(q.get("yaw", 0.0)))), world(q.at, surface_y)); n.doors = out.plugs.filter(func(d) -> bool: return d is PlaceDoorS); parent.add_child(n); out.plugs.append(n)

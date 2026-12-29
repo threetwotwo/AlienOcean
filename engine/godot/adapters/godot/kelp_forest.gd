@@ -1,0 +1,132 @@
+## Kelp forest 0.1.0 (thread "Grow a forest of kelp", 29 Dec 2026; Gary: "And kelp. That's a big one."): plants grown by tools/kelp/grow_kelp.py, drawn with look/kelp.gdshader on ropes the
+## water carries (adapters/godot/kelp_rope.gd). A level names it: "kelp": {"file": ...}. What swims through is LeafMovers' list, her water a WaterSheet that lies at her depth.
+## File: {"current": [east, north] m/s, "bed", "eddy", "depth", "plants": [{"at": [x, y, z], "r": holdfast m, "stems": [[dx, dy, length, phase, leaf size, age, rise, open], ...]}]} (record coordinates: x east, y north, z up from the surface)
+class_name KelpForest
+extends Node3D
+
+const Rope := preload("res://adapters/godot/kelp_rope.gd")
+const LeafMovers := preload("res://adapters/godot/leaf_movers.gd")
+const WaterSheet := preload("res://adapters/godot/water_sheet.gd")
+const SEG := 3.0              # m of stem a piece
+const LEAVES := 12            # on a piece
+const NEAR := 7.0; const MID := 18.0     # m: the finest, the middle and the coarse pieces change here
+const BAND := 6.0             # m of height that is one drawn node
+static var on := OS.get_environment("AO_KELP") != "0"
+var rec := {}; var surf := 0.0; var game = null
+var rope: Rope; var movers: LeafMovers = null; var sheet: WaterSheet = null
+var mat: ShaderMaterial; var stats := {}; var _water := {}; var _frac := Callable(); var _ready_ := false
+var stems: PackedFloat32Array
+
+static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, every := 1) -> ArrayMesh:
+	## a stretch of stem with its leaves, laid out by numbers (the shader puts it in place)
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var v := 0
+	var put := func(u: Vector2, w: Vector2, c: Color): st.set_uv(u); st.set_uv2(w); st.set_color(c); st.set_normal(Vector3.UP); st.add_vertex(Vector3(u.x, u.y, w.x))
+	var quads := func(first: int, a: int, b: int): for j in a - 1: for i in b - 1: for q in [0, b, 1, 1, b, b + 1]: st.add_index(first + j * b + i + q)
+	var sr := 7 if rows > 5 else (4 if rows > 3 else 2)
+	for j in sr: for i in sides + 1: put.call(Vector2(0, float(j) / (sr - 1)), Vector2.ZERO, Color(0, 0, float(i) / sides))
+	quads.call(v, sr, sides + 1); v += sr * (sides + 1)
+	for k in range(0, LEAVES, every):
+		var at := Vector2((k + 0.5) / LEAVES, fposmod(k * 0.618034 + 0.11, 1.0))
+		if bulb_rows > 1:
+			var prof := [[0.0, 0.22], [0.3, 0.3], [0.62, 1.0], [0.85, 0.8], [1.0, 0.25]] if bulb_rows > 4 else [[0.0, 0.25], [0.62, 1.0], [1.0, 0.25]]
+			for q in prof: for i in sides + 1: put.call(Vector2(0, q[0]), at, Color(0.5, q[1], float(i) / sides))
+			quads.call(v, prof.size(), sides + 1); v += prof.size() * (sides + 1)
+		for j in rows: for i in cols: var h := float(j) / (rows - 1); put.call(Vector2(2.0 * i / (cols - 1) - 1.0, pow(h, 1.1)), at, Color(1, 0, 0))
+		quads.call(v, rows, cols); v += rows * cols
+	return st.commit()
+
+func setup(r: Dictionary, surface_y: float) -> void:
+	rec = r; surf = surface_y; name = "Kelp"
+
+func _ready() -> void:
+	if not on: return
+	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader")
+	var pieces := [leaf_piece(11, 3, 6, 5), leaf_piece(5, 3, 4, 3), leaf_piece(4, 2, 2, 0), leaf_piece(3, 2, 2, 0)]; var bands := {}; var n := 0
+	for pi in (rec.plants as Array).size():
+		var p: Dictionary = rec.plants[pi]
+		for s: Array in p.stems:
+			var foot := Vector3(p.at[0] + s[0], p.at[2] + surf, -(p.at[1] + s[1])); var L: float = s[2]
+			stems.append_array([foot.x, foot.y, foot.z, L, s[6], s[3], 1.0, 0.03, s[0] * 0.16, -s[1] * 0.16, 0, 0]); tab.append_array([L, s[3], s[4], s[5]])
+			for k in ceili(L / SEG): var b := int(minf(k * SEG, -p.at[2] - 0.5) / BAND); (bands.get_or_add([pi, b], []) as Array).append([n, k * SEG, fposmod(s[3] * 3.7 + k * 0.37, 1.0), exp(-float(s[7]) * clampf(1.0 - k * SEG / maxf(-p.at[2], 1.0), 0.0, 1.0))])
+			n += 1
+	tab.resize(ceili(n / 1024.0) * 4096); for i in tab.size(): if tab[i] == null: tab[i] = 0.0
+	mat.set_shader_parameter("stems", ImageTexture.create_from_image(Image.create_from_data(1024, tab.size() / 4096, false, Image.FORMAT_RGBAF, PackedFloat32Array(tab).to_byte_array()))); mat.set_shader_parameter("seg_m", SEG)
+	var c: Array = rec.current; _water = {"waves": [], "surf": surf, "depth": float(rec.depth), "current": Vector2(c[0], -c[1]), "bed": float(rec.get("bed", 0.35)), "eddy": float(rec.get("eddy", 0.05))}
+	var cur: Vector2 = _water.current
+	for key: Array in bands:
+		var p: Dictionary = rec.plants[key[0]]; var list: Array = bands[key]; var y0: float = p.at[2] + surf + key[1] * BAND; var up: float = (y0 + BAND * 0.5 - surf - p.at[2]) / maxf(-p.at[2], 1.0)
+		var over: Vector2 = (cur.normalized() * (1.0 + 3.5 * up)); var mid := Vector3(p.at[0] + over.x, y0 + BAND * 0.5, -p.at[1] + over.y)
+		for l in 4:      # the fourth throws the shade of the near two: a shadow needs no bulbs
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = pieces[l]; mm.instance_count = list.size()
+			for i in list.size(): mm.set_instance_transform(i, Transform3D(Basis(), Vector3.ZERO)); var q: Array = list[i]; mm.set_instance_custom_data(i, Color(q[0], q[1], q[2], q[3]))
+			var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.material_override = mat; m.position = mid; var e := Vector3(4.5 + 3.0 * up, 4.0, 4.5 + 3.0 * up); m.custom_aabb = AABB(-e, e * 2.0); add_child(m)
+			m.visibility_range_begin = [0.0, NEAR, MID, 0.0][l]; m.visibility_range_end = [NEAR, MID, 0.0, MID][l]; m.layers = 1 << (SeaFloorMap.PLANT_LAYER - 1); m.cast_shadow = [0, 0, 1, 3][l]
+	_holdfasts()
+	stats = {"plants": rec.plants.size(), "stems": n, "metres": tab.reduce(func(a, b): return a + b, 0.0), "nodes": bands.size() * 3, "piece_tris": pieces.map(func(q): return q.surface_get_array_index_len(0) / 3)}
+	process_priority = 5
+
+## A holdfast: fingers that leave the foot of the stems, fork, creep out and down over the rock and end in it. Three shapes, turned.
+func _holdfasts() -> void:
+	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.34, 0.20, 0.075)); m.set_shader_parameter("roughness_base", 0.75)
+	for v in 3:
+		var mine := range(v, (rec.plants as Array).size(), 3); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = holdfast(v + 5); mm.instance_count = mine.size()
+		for i in mine.size(): var p: Dictionary = rec.plants[mine[i]]; mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, mine[i] * 2.4).scaled(Vector3(1, 0.9, 1) * float(p.r) * 1.7), Vector3(p.at[0], p.at[2] + surf, -p.at[1])))
+		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.visibility_range_end = 45.0; add_child(n)
+static func holdfast(seed_: int) -> ArrayMesh:
+	var r := RandomNumberGenerator.new(); r.seed = seed_; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var v := 0; var go := []
+	for i in 16: var a := TAU * i * 0.618; go.append([Vector3(cos(a), 0, sin(a)) * 0.13 * sqrt(i / 16.0 + 0.1) + Vector3.UP * (0.62 - 0.45 * i / 16.0), Vector3(cos(a + r.randf_range(-.4, .4)), r.randf_range(0.0, 0.7), sin(a + r.randf_range(-.4, .4))).normalized(), 0.062, 0])
+	while not go.is_empty():
+		var q: Array = go.pop_back(); var p: Vector3 = q[0]; var d: Vector3 = q[1]; var w: float = q[2]; var len := 7 if q[3] == 0 else 5; var turn := r.randf_range(-0.25, 0.25)
+		for j in len:
+			var t := float(j) / (len - 1); var s := (d.cross(Vector3.UP) + Vector3(1e-3, 0, 0)).normalized(); var u := s.cross(d)
+			for k in 5: var c := TAU * k / 4.0; var o := s * cos(c) + u * sin(c); st.set_normal(o); st.set_color(Color.WHITE); st.set_uv(Vector2(k / 4.0, t)); st.add_vertex(p + o * w * (1.0 - 0.45 * t))
+			if j > 0: for k in 4: for e in [0, 1, 5, 5, 1, 6]: st.add_index(v - 5 + k + e)
+			v += 5; p += d * 0.14; d = (d + Vector3(-d.z * turn, -0.34 if p.y > 0.05 else 0.12, d.x * turn) + Vector3(r.randf_range(-.12, .12), r.randf_range(-.08, .08), r.randf_range(-.12, .12))).normalized(); p.y = maxf(p.y, -0.10)
+		if q[3] < 1: for sgn in [-1, 1]: go.append([p - d * 0.02, (d.rotated(Vector3.UP, sgn * r.randf_range(0.35, 0.7)) + Vector3.DOWN * 0.15).normalized(), w * 0.62, q[3] + 1])
+	return st.commit()
+
+func join(g) -> void:
+	## GameRoot's: the waves, the clock, who swims here
+	game = g; _water.waves = g.world_root.water.flow.comps; WaterSway.join(mat, 1.0)
+	movers = LeafMovers.new(); movers.actors = g.actors; movers.schools = g.school_nodes; movers.parts_fn["girl"] = g.girl.parts; movers.parts_fn["lens"] = func(): return [] if g.cam == null else [[g.cam.global_position, g.cam.global_position, 0.22]]
+	sheet = WaterSheet.new(); sheet.spread = 0.3
+	if not sheet.open(128, 0.08): sheet = null
+	rope = Rope.new(); rope.sheet = sheet
+	if not rope.start(stems): rope = null; return
+	mat.set_shader_parameter("pose_now", rope.now); mat.set_shader_parameter("pose_was", rope.was); rope.step(0.1, time(), _water, PackedVector4Array(), Vector4(0, -1e6, 0, 0), 260); _ready_ = true
+
+func time() -> float: return game.clock.t - (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
+func _physics_process(_d: float) -> void: if movers != null: movers.tick()
+
+const LEAD := 0.45
+func _process(dt: float) -> void:
+	if game == null and get_parent() != null:
+		var p := get_parent()
+		while p != null and not p.has_method("adopt_grass"): p = p.get_parent()
+		if p != null and p.ready_done: join(p)
+	if not _ready_ or rope == null: return
+	var eye := get_viewport().get_camera_3d(); var h: float = -rec.depth + surf
+	movers.frame(dt, Engine.get_physics_interpolation_fraction(), eye.global_position if eye != null else Vector3.ZERO, [_box()], _box()); var rows := movers.rows()
+	if sheet != null: _stir(dt, rows)
+	rope.step(dt, time(), _water, rows, movers.bound)
+	var a := PackedVector4Array(); var b := PackedVector4Array(); var nb := mini(rows.size() / 4, 24); for i in 24: a.append(rows[4 * i] if i < nb else Vector4.ZERO); b.append(rows[4 * i + 1] if i < nb else Vector4.ZERO)
+	mat.set_shader_parameter("body_a", a); mat.set_shader_parameter("body_b", b); mat.set_shader_parameter("bodies", nb); mat.set_shader_parameter("body_bound", movers.bound); mat.set_shader_parameter("clock", fposmod(time(), 3600.0))
+
+var _bx := AABB()
+func _box() -> AABB:
+	if _bx.size == Vector3.ZERO:
+		for p in rec.plants: var q := Vector3(p.at[0], surf + p.at[2], -p.at[1]); _bx = AABB(q, Vector3.ONE * 0.1) if _bx.size == Vector3.ZERO else _bx.expand(q)
+		_bx = _bx.expand(Vector3(_bx.position.x, surf, _bx.position.z)).grow(9.0)
+	return _bx
+
+## the water every swimmer sets going, at her depth (sizes as the grass thread's smaller push of 29 Dec)
+func _stir(dt: float, rows: PackedVector4Array) -> void:
+	var her: Vector3 = game.girl.centre(); rope.her_y = lerpf(rope.her_y, her.y, 1.0 - exp(-dt / 0.15)) if rope.her_y != 0.0 else her.y
+	for i in movers.ids.size():
+		var id = movers.ids[i][0]
+		if id is String and id == "lens": continue
+		var p := rows[4 * i]; var q := rows[4 * i + 1]; var p0 := rows[4 * i + 2]; var q0 := rows[4 * i + 3]; var A := Vector3(p.x, p.y, p.z); var B := Vector3(q.x, q.y, q.z); var r := maxf(p.w, q.w)
+		var v := (A + B - Vector3(p0.x + q0.x, p0.y + q0.y, p0.z + q0.z)) * 0.5 / maxf(dt, 1e-4); var gap := (0.5 * (A.y + B.y) - rope.her_y) / 0.8
+		if id is String and id == "girl" and movers.ids[i][1] == 0: A += (v * LEAD).limit_length(0.4)
+		sheet.push(A, B, r, clampf(r * 2.4, 0.12, 0.45), Vector3(v.x, 0.35 * absf(v.y), v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
+	sheet.step(dt, Vector2(her.x, her.z))
