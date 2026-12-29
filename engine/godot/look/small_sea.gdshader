@@ -11,15 +11,16 @@ void fragment() {
 	vec3 d = w_ - at; float cs = cos(turned), sn = sin(turned); vec3 q = vec3(cs * d.x - sn * d.z, d.y, sn * d.x + cs * d.z);      // seen from the ship
 	vec3 e_ = (q - vec3(0.0, 0.0, 0.25)) / vec3(2.20, 1.36, 2.35); float gap = (length(e_) - 1.0) * mix(2.2, 1.36, clamp(abs(e_.y) / max(length(e_), 1e-3), 0.0, 1.0));      // m from its skin: an egg, near enough
 	vec3 n = normalize(up_), v = normalize(INV_VIEW_MATRIX[3].xyz - (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz); float lit = 0.25 + 0.85 * clamp(dot(n, normalize(vec3(-0.45, 0.75, 0.48))), 0.0, 1.0), k = clamp((w_.y - at.y) * 0.13 + 0.42, 0.0, 1.0), rim = pow(1.0 - abs(dot(n, v)), 3.0);
-	vec3 hue = mix(vec3(0.012, 0.085, 0.260), vec3(0.260, 0.600, 1.000), k * k * (3.0 - 2.0 * k)); vec3 col = hue * (0.13 + 0.10 * k) * lit + hue * rim * 0.40;      // blue light (Gary, 28 Dec: "bluish hologram. More minimal"): a skin just dark enough to be one, so that a few lines of height carry the form
+	vec3 hue = mix(vec3(0.020, 0.120, 0.300), vec3(0.260, 0.600, 1.000), k * k * (3.0 - 2.0 * k)); vec3 col = hue * (0.80 + 0.20 * k) * lit + hue * rim * 0.45;      // blue light (Gary, 28 Dec: "bluish hologram. More minimal"), full enough to be a ground by itself: with a thin skin only its lines were left, and by day not even those (29 Dec: "how to improve readability")
+	float stands = smoothstep(-1.60, -1.30, d.y); vec3 rock = mix(vec3(0.560, 0.235, 0.040), vec3(0.900, 0.480, 0.140), clamp(d.y * 0.16 + 0.24, 0.0, 1.0)); col = mix(col, rock * (0.62 * lit + 0.40 * rim), stands); hue = mix(hue, vec3(1.0, 0.70, 0.30), stands);      // what stands as high as the hull is amber, as on the map beside it: she could run into it
 	float below = 1.0 - smoothstep(-2.3, -1.2, d.y), near = mix(1.0 - smoothstep(2.4, 3.6, gap), 1.0 - smoothstep(0.7, 1.5, gap), below), close = 1.0 - smoothstep(0.30, 1.30, gap), warm = near * mix(0.22, 1.0, 1.0 - smoothstep(0.2, 3.2, gap)); vec3 fire = vec3(1.0, 0.34, 0.035);      // near: within 3 m of the hull; close: it will soon touch. The ground she glides over is no danger until it is much nearer (below)
-	float fw = max(fwidth(w_.y), 1e-5); float on = clamp(1.35 - abs(fract(w_.y * 0.5 + 0.5) - 0.5) * 2.0 / fw, 0.0, 1.0) * clamp(0.60 / fw - 0.6, 0.0, 1.0);
+	float fw = max(fwidth(w_.y), 1e-5); float on = clamp(2.30 - abs(fract(w_.y * 0.5 + 0.5) - 0.5) * 2.0 / fw, 0.0, 1.0) * clamp(0.60 / fw - 0.6, 0.0, 1.0);
 	float line = on;      // one line every two metres and no others
-	col = mix(col, fire * (0.05 + 0.34 * lit + 0.5 * rim), max(near * 0.13, close * 0.80)); col += mix(mix(hue, vec3(0.50, 0.78, 1.00), 0.45) * 0.80, vec3(1.0, 0.60, 0.20) * 1.05, warm) * line * (1.0 - 0.55 * near);
+	col = mix(col, fire * (0.05 + 0.34 * lit + 0.5 * rim), max(near * 0.45, close * 0.90)); col += mix(mix(hue, vec3(0.50, 0.78, 1.00), 0.45) * 0.80, vec3(1.0, 0.60, 0.20) * 1.05, warm) * line * (1.0 - 0.55 * near);
 	// (the ground wore the same bands as the water round the ship for an hour: too many stripes. Now one arc speaks for each side, look/small_sea_near.gdshader, and the ground only glows where it is close)
-	col *= mix(1.0, 0.45, smoothstep(0.30, 0.95, r));      // the ship's own place is the bright one
+	col *= mix(1.0, 0.55, smoothstep(0.30, 0.95, r));      // the ship's own place is the bright one
 	if (sonar >= 0.0) { float s = length(d.xz) - sonar; col += vec3(0.55, 0.85, 1.0) * exp(-s * s / (range * range * 0.0009)) + vec3(0.03, 0.10, 0.20) * smoothstep(-0.30 * range, 0.0, s) * step(s, 0.0); }
 	here *= 1.0 - smoothstep(0.80, 1.0, r);
 	if (!FRONT_FACING) col *= 0.25;
-	ALBEDO = own_colour(col) * 1.25 * here * glow; ALPHA = 0.8 * here * glow;      // unshaded = already in the camera's units
+	ALBEDO = own_colour(col) * 1.25 * here * glow; ALPHA = 0.9 * here * glow;      // unshaded = already in the camera's units
 }
