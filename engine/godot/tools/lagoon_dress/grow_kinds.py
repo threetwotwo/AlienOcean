@@ -53,7 +53,7 @@ def bed(kind, F, inside, rng):
         for q in range(n):
             L = (k["L"][0] + (k["L"][1] - k["L"][0]) * rng.beta(2.2, 1.6)) * s; a = th + 2 * np.pi * q / n + rng.normal(0, 0.35); f = np.array([np.cos(a), np.sin(a)]); old = float(rng.random() ** 2)
             if kind == "paddle": foot, side, along, over, W = f * 0.30 + rng.normal(0, 0.06, 2), f * 1.0 + rng.normal(0, 0.15, 2), 0.5, rng.uniform(0.95, 1.35), L * k["slim"] * rng.uniform(0.9, 1.1)
-            else: foot, side, along, over, W = f * 0.20 + rng.normal(0, 0.10, 2), f * 0.55 + rng.normal(0, 0.25, 2), 0.9, rng.uniform(0.55, 1.4) + 0.12 * M[i], 0.0078 * rng.uniform(0.85, 1.15)
+            else: foot, side, along, over, W = f * 0.20 + rng.normal(0, 0.10, 2), f * 0.55 + rng.normal(0, 0.25, 2), 0.9, max(rng.uniform(0.62, 1.4) + 0.12 * M[i], 0.62), 0.0078 * rng.uniform(0.85, 1.15)
             o = np.array([x, z]) + f * (0.006 if kind == "paddle" else 0.012) + rng.normal(0, 0.004, 2)
             out.append([o[0], 0.0, o[1], *foot, *side, along, 0.3 * T[i] + rng.normal(0, 0.12), over, L, W, old, canopy, tone, rng.random() * 2 * np.pi, gx[i], gz[i]])
     return [[round(float(v), 4) for v in r] for r in out]
@@ -80,7 +80,7 @@ def meadows(table, layout, out, seed=29):      # both kinds round every meadow o
                 M[:, 1] = np.median(src[n][:, 1]); M[:, [0, 2]] -= o
                 for c in ([0, 2], [3, 4], [5, 6], [16, 17]): M[:, c] = turned(M[:, c], -a)
                 A[kind][n] = [[round(float(v), {11: 4, 15: 5}.get(c, 3)) for c, v in enumerate(r)] for r in M]
-    json.dump({"version": "0.2.0", "seed": seed, "kinds": A}, open(out, 'w'), separators=(',', ':'))
+    json.dump({"version": "0.3.0", "seed": seed, "kinds": A}, open(out, 'w'), separators=(',', ':'))
 
 
 if __name__ == '__main__':
