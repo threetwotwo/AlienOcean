@@ -1,19 +1,23 @@
 #version 450
-// Leaf chain 0.1.0 (thread "Rebuild the seagrass", 22 Dec 2026; Gary: "Make sure the grass never clips and reacts to things swimming/moving
+// Leaf chain 0.2.0 (thread "Rebuild the seagrass", 22 Dec 2026; Gary: "Make sure the grass never clips and reacts to things swimming/moving
 // through it"): a leaf that something touches is a bending blade with a memory. One pass a frame, one invocation a leaf (adapters/godot/leaf_chain.gd).
 // What is kept is how far each of a leaf's N stretches is turned from where the water alone would lay it (rad toward world x and z).
 //  - It leaves a body on the side it lies on, because it was there a moment ago. A shape worked out fresh each frame has to guess the side.
 //  - A touch is a force on a blade held at its foot: the turn it takes spreads over the whole length below it (K, a rod's stiffness, and how much the
 //    leaf wants to float), so a leaf can not turn a corner, and it keeps its length.
+//  - The water a body moves goes along with a leaf as well, over its whole length and without a touch: only what of it goes across the leaf turns it, so
+//    a stream lays a leaf along itself and then leaves it alone. (29 Dec 2026, thread "Make the grass react to her")
 //  - Let go, it comes back slowly (rest_s), never past its rest.
 // CHAIN_CURVE is replaced by the marked part of look/ribbon_leaf.gdshaderinc: the leaf that is bent here is the leaf that is drawn.
 layout(local_size_x = 64) in;
 #define N 10
 #define SWAY_WAVES 28
+#define LIFE 5
 layout(set = 0, binding = 0, std430) readonly buffer Leaves { vec4 leaf[]; };     // five a leaf: a MultiMesh's own row (three of the matrix, colour, custom)
 layout(set = 0, binding = 1, std430) buffer Kept { vec2 kept[]; };                // N + 1 a leaf; the last: x = frames asleep
-layout(set = 0, binding = 2, std430) readonly buffer Frame { vec4 sway_k[SWAY_WAVES]; vec4 sway_u[SWAY_WAVES]; vec4 sway_m; vec4 body[]; };   // body: four each: front end + radius, rear end + radius, the two ends a frame ago
+layout(set = 0, binding = 2, std430) readonly buffer Frame { vec4 sway_k[SWAY_WAVES]; vec4 sway_u[SWAY_WAVES]; vec4 sway_m; vec4 life_k[LIFE]; vec4 life_u[LIFE]; vec4 sheet; vec4 body[]; };   // body: four each: front end + radius, rear end + radius, the two ends a frame ago
 layout(set = 0, binding = 3, rg16f) uniform writeonly image2D bent;
+layout(set = 0, binding = 4) uniform sampler2D flow;      // the water that what swims by has set going (look/water_sheet.glsl); sheet: its middle x z, one cell (m), cells a side, below 0 = it is at rest
 layout(push_constant) uniform Now { int leaves; int bodies; int subs; int rows; float dt; float rest_s; float soft_m; float soft_s; vec4 bound; };
 #define sway_mean sway_m.xy
 #define sway_tau sway_m.z
@@ -35,7 +39,11 @@ const float ELL = 0.25;       // m: how far along a leaf a push is felt before i
 const float FOOT = 1.0;       // how stiffly it stands in the sand, against one stretch of itself
 const float MOST = 2.2;       // rad from upright: further over no leaf is laid
 const float CAP = 0.35;       // rad a stretch may turn in one round of the solver
-const int ROUNDS = 5;
+const float EVEN_S = 0.1;     // s
+const int ROUNDS = 8;
+const float TAKE = 0.6;       // how much of the way the water goes a leaf goes with it, among its neighbours
+const float SHELTER = 0.35;   // the water deep in the bed, against that over its top
+const float BY_ROCK = 0.4;    // a leaf with a rock or a coral within reach is given this much of it: the water goes round there
 
 Pose q; vec3 root; float W, seg; vec2 rise; vec2 b0[N], be[N]; vec3 P[N + 1]; float cp[N];
 
@@ -43,7 +51,7 @@ vec3 grounded(float h, vec3 c) { float r = 0.02 * smoothstep(0.0, 0.2, h) + dot(
 void place() { vec3 c = vec3(0.0); P[0] = root; for (int j = 0; j < N; j++) { c += seg * dir_of(b0[j] + be[j]); P[j + 1] = root + grounded(float(j + 1) / float(N), c); } }
 void hold(int j) {            // never further over than MOST, never into the rock beside it
 	vec2 b = b0[j] + be[j]; float m = length(b); if (m > MOST) b *= MOST / m;
-	float w = length(q.wall); if (w > 0.0) { vec2 n = q.wall / w; float h = (float(j) + 0.5) / float(N); b -= n * max(dot(b, n) - (w - 1.0) * rise_of(h), 0.0); }
+	float w = length(q.wall); if (w > 0.0 && w < 3.5) { vec2 n = q.wall / w; float h = (float(j) + 0.5) / float(N); b -= n * max(dot(b, n) - (w - 1.0) * rise_of(h), 0.0); }
 	be[j] = b - b0[j];
 }
 // the closest places of the leaf's stretch p..p1 and the body's axis a..b
@@ -66,12 +74,34 @@ void push(int k, float s, vec3 n, float d) {      // move the place s of stretch
 	for (int j = 0; j < N; j++) { be[j] += x[j] * l; hold(j); }
 }
 
+vec3 water(vec3 p, float top) {      // the moved water at a place of the leaf (m/s)
+	vec2 o = abs(p.xz - sheet.xy); float side = sheet.z * sheet.w; if (max(o.x, o.y) > 0.49 * side) return vec3(0.0);
+	vec4 v = textureLod(flow, p.xz / side, 0.0); return vec3(v.x, -v.z, v.y) * mix(SHELTER, 1.0, smoothstep(0.1, 0.9, (p.y - root.y) / max(top, 0.1)));
+}
+void go_along(float top, float h) {       // a push along the whole leaf at once: the same rod, the sum of what lies beyond each stretch
+	vec3 f[N], sum = vec3(0.0); vec2 g[N], x[N]; float power = 0.0;
+	for (int j = 0; j < N; j++) { vec3 u = water(0.5 * (P[j] + P[j + 1]), top), t = dir_of(b0[j] + be[j]); f[j] = u - t * dot(u, t); power += dot(f[j], f[j]); }
+	if (power < 1e-6) return;
+	for (int j = N - 1; j >= 0; j--) {
+		vec3 n = sum + 0.5 * f[j]; sum += f[j]; vec2 b = b0[j] + be[j]; float m = max(length(b), 1e-3), sn = sin(m) / m, c = (cos(m) - sn) / (m * m), nb = n.x * b.x + n.z * b.y;
+		g[j] = (vec2(n.x, n.z) * sn + b * (nb * c - n.y * sn)) * seg;
+	}
+	x[0] = g[0] * cp[0];
+	for (int j = 1; j < N; j++) x[j] = (g[j] + x[j - 1]) * cp[j];
+	for (int j = N - 2; j >= 0; j--) x[j] += x[j + 1] * cp[j];
+	float gx = 0.0, most = 1e-9; for (int j = 0; j < N; j++) { gx += dot(g[j], x[j]); most = max(most, length(x[j])); }
+	float l = h * TAKE * power / max(gx, 1e-6); l /= 1.0 + l * most / CAP;
+	for (int j = 0; j < N; j++) { be[j] += x[j] * l; hold(j); }
+}
+
 void main() {
 	int id = int(gl_GlobalInvocationID.x); if (id >= leaves) return;
 	vec4 m0 = leaf[5 * id], m1 = leaf[5 * id + 1], m2 = leaf[5 * id + 2], le = leaf[5 * id + 3]; int at = id * (N + 1); float L = m1.y;
 	root = vec3(m0.w, m1.w, m2.w); W = m0.x; seg = L / float(N); rise = vec2(m1.x, m2.x);
 	bool near = L > 0.0 && bodies > 0 && length(root - bound.xyz) < bound.w + L; float slept = kept[at + N].x;
-	if (!near && slept > 0.5) return;                         // at rest, and so is its picture
+	float top = leaf[5 * id + 4].z, side = sheet.z * sheet.w; bool wet = false;
+	if (sheet.w > 0.0 && L > 0.0) { vec2 o = abs(root.xz - sheet.xy); if (max(o.x, o.y) < 0.49 * side) wet = length(textureLod(flow, root.xz / side, 0.0).xyz) > 0.012; }
+	if (!near && !wet && slept > 0.5) return;                         // at rest, and so is its picture
 	float ph = leaf[5 * id + 4].x; q = pose_of(root.xz, le, ph, vec2(m0.y, m2.y), L, 0.0);
 	float k2 = (seg / ELL) * (seg / ELL), was = 0.0;
 	for (int j = 0; j < N; j++) { b0[j] = lean((float(j) + 0.5) / float(N), q); be[j] = kept[at + j]; was = max(was, dot(be[j], be[j])); }
@@ -82,11 +112,13 @@ void main() {
 		if (length(root + vec3(0.0, 0.4 * L, 0.0) - mid) < 0.5 * length(A.xyz - B.xyz) + max(A.w, B.w) + soft_m + 0.8 * L) nb[n++] = i;
 	}
 	bool touched = false; float h = dt / float(subs);
-	if (was > 0.0 || n > 0) for (int u = 0; u < subs; u++) {
+	float share = length(q.wall) > 0.0 ? BY_ROCK : 1.0;
+	if (was > 0.0 || n > 0 || wet) for (int u = 0; u < subs; u++) {
 		float back = exp(-h / rest_s), f = float(u + 1) / float(subs), ease = 1.0 - exp(-h / soft_s);
-		for (int j = 0; j < N; j++) { be[j] *= back; hold(j); }
-		if (n == 0) continue;
-		place();
+		vec2 pre = be[0]; float even = 0.25 * (1.0 - exp(-h / EVEN_S));      // a sharp bend goes out of a blade long before the blade is back: its own stiffness evens it out
+		for (int j = 0; j < N; j++) { vec2 e = be[j]; be[j] = (e + even * (pre + (j < N - 1 ? be[j + 1] : e) - 2.0 * e)) * back; pre = e; hold(j); }
+		if (n == 0 && !wet) continue;
+		place(); if (wet) { go_along(top, h * share); if (n > 0) place(); }
 		for (int r = 0; r < ROUNDS; r++) {
 			bool hit = false;
 			for (int c = 0; c < n; c++) {
@@ -105,7 +137,7 @@ void main() {
 		}
 	}
 	float most = 0.0; for (int j = 0; j < N; j++) most = max(most, dot(be[j], be[j]));
-	bool rest = !touched && most < 1e-7; ivec2 px = ivec2((id % rows) * N, id / rows);
+	bool rest = !touched && !wet && most < 1e-7; ivec2 px = ivec2((id % rows) * N, id / rows);
 	for (int j = 0; j < N; j++) { if (rest) be[j] = vec2(0.0); kept[at + j] = be[j]; imageStore(bent, px + ivec2(j, 0), vec4(be[j], 0.0, 0.0)); }
 	kept[at + N].x = rest ? slept + 1.0 : 0.0;
 }

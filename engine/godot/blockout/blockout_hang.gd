@@ -23,7 +23,7 @@ func plug_tick(dt: float, services) -> void:
 	school._beat_s = _beat * (2.0 if off > NEAR else 1.0)
 	_held += dt; if _held < school._beat_s - 1e-4 and not school.sim.pos.is_empty(): return
 	dt = _held; _held = 0.0
-	var u := Time.get_ticks_usec(); mind.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
+	var u := Time.get_ticks_usec(); mind.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
 	var s = school.sim
 	if s.pos.is_empty(): for i in mind.n: s.L[i] = float(rec.get("long", 0.08)) * (1.0 + float(rec.get("mixed", 0.3)) * (fmod(i * 0.618, 1.0) - 0.5)) / (s.bl * school._p_size[i])
 	s.hangs = 0.4; s.pos = mind.pos; s.vel = mind.vel; s.faces = mind.faces; s.flees = mind.flees; school.advance(dt, false); tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1
