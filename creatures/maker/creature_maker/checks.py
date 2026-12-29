@@ -2630,9 +2630,9 @@ def far_checks(out, st):
     R = {}; lods = st.get('lods') or {}; far = st.get('far') or {}
     R['FL1_levels'] = {k: (v.get('meshes'), v.get('surfaces')) for k, v in lods.items()}
     R['FL1_pass'] = bool(lods) and all(v.get('meshes') == 1 and 1 <= (v.get('surfaces') or 0) <= 2 for v in lods.values())
-    R['FL2_levels'] = {k: dict(interior_tris=v.get('interior_tris'), open_edges=v.get('open_edges'), socket_depth=v.get('socket_depth')) for k, v in lods.items()}
+    R['FL2_levels'] = {k: dict(interior_tris=v.get('interior_tris'), open_edges=v.get('open_edges'), socket_depth=v.get('socket_depth'), socket_lid=v.get('socket_lid'), eye_upright=v.get('eye_upright')) for k, v in lods.items()}
     R['FL2_pass'] = bool(lods) and all(v.get('interior_tris') == 0 and v.get('open_edges') == 0 and v.get('socket_depth') is not None
-                                       and v['socket_depth'] <= FL_SOCKET_MAX for v in lods.values())
+                                       and v['socket_depth'] <= FL_SOCKET_MAX and (v.get('socket_lid') is None or v['socket_lid'] < 0.0) and (v.get('eye_upright') is None or v['eye_upright'] > 0.7) for v in lods.values())      # (the lid behind the flat eye, the eye the right way up; packs from before 29 Dec do not say)
     shared = {}
     for k in lods:
         gp = os.path.join(out, f'fish_{k}.glb')
@@ -3374,6 +3374,8 @@ def planted(C0, V0, VN0, form, rec):
     PL['FL2 (a far LOD keeping the mouth lining)'] = not ex(lods=_lv(interior_tris=120))['FL2_pass']
     PL['FL2 (an opening left uncapped: the head see-through at the gape)'] = not ex(lods=_lv(open_edges=13))['FL2_pass']
     PL['FL2 (the eye socket left deep under the flat disc: a dark wall beside it)'] = not ex(lods=_lv(socket_depth=0.57))['FL2_pass']
+    PL['FL2 (the flat eye on its head)'] = not ex(lods=_lv(eye_upright=-1.0))['FL2_pass']
+    PL['FL2 (the lid of the eye socket in front of the flat eye: a brow over it)'] = not ex(lods=_lv(socket_lid=0.082))['FL2_pass']
     PL['FL3 (each far GLB embedding its own maps)'] = not ex(far=dict(good['far'], shared=dict(LOD1=['<embedded>'], LOD2=list(FL_FILES))))['FL3_pass']
     PL['FL4 (caps the lit lining colour: brown planes in an open mouth)'] = not ex(far=dict(good['far'], cap_rgb=[84.1, 65.5, 63.8]))['FL4_pass']
     PL['FL5 planted baseline passes'], PL['FL5 (an atlas with black past the skin and beside the eye patch)'] = [

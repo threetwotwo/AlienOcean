@@ -30,6 +30,7 @@ from .record import adapt
 from .form import Form
 from .fins import build_fins
 from . import rig as RIG
+from .pose import flare_of
 
 PER_BONE = 2          # DEFAULT: ellipsoids per spine bone. One per bone leaves the outline scalloped between segments; two keep the
                       # side view within BK1's line on the traced set at 10 bones
@@ -591,7 +592,7 @@ def blockout(record_path, out, style=None, log=print, kit=True, gaps=True):
     tris = sum(len(q) - 2 for q in F) + sum(2 * len(v['F']) for v in fins.values())     # the plain blocks; the clean LOD0's count is in blockout_glb.json
     D = dict(kind='blockout', species=rec['species'], SL_mm=rec['SL_mm'], xend=form.XEND, x_end_body=x_end, bones=rec['bones'], head_end=RIG.head_end(rec),
              jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'], mouth_line=np.asarray(rec['mouth']['line']).tolist(),
-             cover_rear=np.asarray(rec['cover']['rear']).tolist(), gape_deg=float(rec.get('gape_deg', 30.0)),
+             cover_rear=np.asarray(rec['cover']['rear']).tolist(), gape_deg=float(rec.get('gape_deg', 30.0)), flare_deg=flare_of(rec),
              segments=segs, prims=[{k: v for k, v in q.items()} for q in prims if q['kind'] != 'segment'], V=V.tolist(), F=F, vbone=VB.tolist(),
              fins={k: dict(V=np.asarray(v['V']).tolist(), F=v['F'], T=v['T']) for k, v in fins.items()},
              plates={k: dict(V=np.asarray(v['V']).tolist(), F=v['F'], T=v['T']) for k, v in PL.items()},
