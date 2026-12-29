@@ -5,13 +5,13 @@
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Play := preload("res://adapters/godot/kit_play.gd")
-var g: GameRoot; var orders := []; var o := {}; var n := -1; var k := 0; var eye: Camera3D; var saved := 0; var way := PackedVector3Array(); var turn_ := Vector2.ZERO; var hd := 0.0; var at_ := Vector3.ZERO; var wait := 0; var seen := ""
+var g: GameRoot; var orders := []; var o := {}; var n := -1; var k := 0; var eye: Camera3D; var saved := 0; var way := PackedVector3Array(); var turn_ := Vector2.ZERO; var hd := 0.0; var at_ := Vector3.ZERO; var wait := 0; var seen := ""; var up := false
 func _initialize() -> void:
-	Engine.physics_ticks_per_second = 60; var a := OS.get_cmdline_user_args(); orders = JSON.parse_string(FileAccess.get_file_as_string(a[0])); root.size = Vector2i(960, 540); root.use_taa = true; _start.call_deferred(a[1] if a.size() > 1 else "res://sandboxes/kelp_forest/profile.json")
+	Engine.physics_ticks_per_second = 60; var a := OS.get_cmdline_user_args(); orders = JSON.parse_string(FileAccess.get_file_as_string(a[0])); root.size = Vector2i(960, 540); root.use_taa = true; RenderingServer.render_loop_enabled = false; _start.call_deferred(a[1] if a.size() > 1 else "res://sandboxes/kelp_forest/profile.json")
 func _start(p: String) -> void:
 	g = Play.make_game(p); g.input_source = _pad; root.add_child(g); eye = Camera3D.new(); eye.near = 0.05; eye.far = 400.0; root.add_child(eye)
 	for i in 4: await physics_frame
-	g.adopt_grass(); eye.attributes = g.cam.attributes; eye.environment = g.cam.environment; eye.cull_mask = g.cam.cull_mask; print("F ready ", Time.get_ticks_msec() / 1000, " ", g.level.kelp.stats if g.level.has("kelp") else ""); wait = 20
+	g.adopt_grass(); eye.attributes = g.cam.attributes; eye.environment = g.cam.environment; eye.cull_mask = g.cam.cull_mask; print("F ready ", Time.get_ticks_msec() / 1000, " ", g.level.kelp.stats if g.level.has("kelp") else ""); wait = 20; up = true
 func w3(p: Array) -> Vector3: return Vector3(p[0], p[2] + LagoonWaterField.SURFACE_Y, -p[1])
 func _pad(_t: float):
 	var inp = Packet.new(); if n < 6 or k >= way.size(): return inp
@@ -25,8 +25,9 @@ func _in(s: float, early := 0.0) -> bool:
 	for w: Array in o.get("take", []): if s >= w[0] - early and s < w[1]: return true
 	return false
 func _process(_d: float) -> bool:
-	if wait > 0: wait -= 1; return false
-	if g == null or eye == null or eye.environment == null: return false
+	if OS.get_environment("TICKS") != "": print("F t ", Time.get_ticks_msec(), " n ", n, " phys ms ", snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, 1), " proc ", snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000, 1), " pf ", Engine.get_physics_frames(), " draw ", RenderingServer.render_loop_enabled)
+	if wait > 0: wait -= 1; RenderingServer.render_loop_enabled = false; return false      # (drawing only for a shot: each picture nobody asked for costs seconds here)
+	if not up: return false
 	if n < 0:
 		if orders.is_empty():
 			var f := OS.get_environment("WATCH"); if f == "": return true
@@ -34,11 +35,12 @@ func _process(_d: float) -> bool:
 			if "quit" in t: return true
 			if t == seen or t == "": RenderingServer.render_loop_enabled = false; OS.delay_msec(200); return false
 			var js = JSON.parse_string(t); if js == null: return false
-			seen = t; orders = js
-		RenderingServer.render_loop_enabled = true; o = orders.pop_front(); n = 0; k = 1; saved = 0; turn_ = Vector2.ZERO; DirAccess.make_dir_recursive_absolute(o.out); way = PackedVector3Array(); for w: Array in o.get("way", []): way.append(w3(w))
+			seen = t; orders = js; if orders.is_empty(): return false
+		o = orders.pop_front(); RenderingServer.render_loop_enabled = o.has("still"); n = 0; k = 1; saved = 0; turn_ = Vector2.ZERO; DirAccess.make_dir_recursive_absolute(o.out); way = PackedVector3Array(); for w: Array in o.get("way", []): way.append(w3(w))
 		eye.fov = float(o.get("fov", 60)); var z: Array = o.get("size", [960, 540]); root.size = Vector2i(z[0], z[1])
 		if o.has("mat"): for q in o.mat: var v = o.mat[q]; g.level.kelp.mat.set_shader_parameter(q, Vector3(v[0], v[1], v[2]) if v is Array else v)
 		if o.has("reload"): var sh := Shader.new(); sh.code = FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://look/kelp.gdshader")); g.level.kelp.mat.shader = sh
+		if g.level.has("kelp"): g.level.kelp.visible = o.get("kelp", 1) > 0      # (0: what the place costs without it)
 		if not way.is_empty():
 			var b = g.girl.body; var to := (way[1] if way.size() > 1 else way[0] + Vector3(0, 0, -1)) - way[0]; b.global_position = way[0]; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false; b.motor.swimmer.yaw = atan2(-to.x, -to.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.core = g.cam.core.get_script().new(); g.cam.yaw = b.motor.swimmer.yaw; g.cam.pitch = 0.0
 	n += 1; var s := n / float(Engine.get_frames_per_second() if false else 30.0); var c0: Vector3 = g.girl.centre(); var y0: float = g.girl.body.motor.swimmer.yaw; at_ = c0 if n < 3 else at_.lerp(c0, 0.12); hd = y0 if n < 3 else lerp_angle(hd, y0, 0.03); var fw := Vector3(-sin(hd), 0, -cos(hd)); var rt := Vector3(cos(hd), 0, -sin(hd)); var v: Variant = o.get("eye", "hers"); var mid := c0 * 0.6 + at_ * 0.4
@@ -46,10 +48,11 @@ func _process(_d: float) -> bool:
 	elif v is Dictionary: eye.global_position = w3(v.at); eye.look_at(w3(v.to)); eye.current = true
 	else: g.cam.current = true
 	if o.has("still"):
+		RenderingServer.render_loop_enabled = n > int(o.still) - 9
 		if n == int(o.still): RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
 		if n > int(o.still): print("F still ", o.out, " ", Time.get_ticks_msec() / 1000, " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)); n = -1
 		return false
-	RenderingServer.render_loop_enabled = _in(s, 0.5); if _in(s) and n % int(o.get("every", 1)) == 0: RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
+	RenderingServer.render_loop_enabled = _in(s, float(o.get("early", 0.3))); if _in(s) and n % int(o.get("every", 1)) == 0: RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
 	var end := 0.0; for w: Array in o.take: end = maxf(end, w[1])
 	if n % 60 == 0: print("F %.0f s at %s, %.2f m/s" % [s, c0.snapped(Vector3.ONE * 0.1), g.girl.body.motor.swimmer.vel.length()])
 	if s > end: print("F done ", o.out, " pictures ", saved, " at ", Time.get_ticks_msec() / 1000); n = -1

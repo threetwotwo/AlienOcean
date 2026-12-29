@@ -66,11 +66,11 @@ for i in range(a.plants):
     j = np.unravel_index(np.argmax(score * (0.75 + 0.25 * rng.random(score.shape))), score.shape)
     if score[j] < 0.05: break
     px, py, pz = GX[j], GY[j], top[j]; g = math.hypot(px - GLADE[0], py - GLADE[1]) - GLADE[2]; young = (g < 3.5 and rng.random() < 0.55) or rng.random() < 0.10; age = rng.uniform(0.15, 0.4) if young else rng.uniform(0.55, 1.0); hr = 0.14 + 0.34 * age
-    room = 1.5 + 1.9 * age; score *= 1 - np.exp(-((GX - px) ** 2 + (GY - py) ** 2) / (0.62 * room) ** 2); n = int(round(2 + 9 * age + rng.uniform(-1, 1.5))); st = []; depth = -pz
+    room = 1.5 + 1.9 * age; score *= 1 - np.exp(-((GX - px) ** 2 + (GY - py) ** 2) / (0.62 * room) ** 2); n = int(round(2 + 12 * age + rng.uniform(-1, 2))); st = []; depth = -pz
     for q in range(n):
         b = 2 * math.pi * (q + rng.uniform(-.3, .3)) / n; rr = hr * (0.35 + 0.6 * rng.random()); fresh = rng.random() < 0.16
-        L = depth * rng.uniform(0.3, 0.8) if (young or fresh) else depth * rng.uniform(1.05, 1.12) + rng.uniform(1.0, 7.0) * age
-        st.append([rr * math.cos(b), rr * math.sin(b), L, rng.uniform(0, 6.283), rng.uniform(0.85, 1.18) * (0.85 if young else 1.0), age, rng.uniform(0.26, 0.38), 0.0])
+        L = depth * rng.uniform(0.3, 0.8) if (young or fresh) else depth * rng.uniform(1.05, 1.12) + rng.uniform(4.0, 13.0) * age
+        st.append([rr * math.cos(b), rr * math.sin(b), L, rng.uniform(0, 6.283), rng.uniform(1.0, 1.35) * (0.85 if young else 1.0), age, rng.uniform(0.26, 0.38), 0.0])
     plants.append({'at': [round(float(px), 3), round(float(py), 3), round(float(pz) - 0.05, 3)], 'r': round(hr, 3), 'stems': st})
 # what stands over whom: leaves at the surface, downstream of their feet, seen along the sun
 c = np.array(CURRENT) / np.hypot(*CURRENT); top_at = np.array([[p['at'][0] + c[0] * 4.0, p['at'][1] + c[1] * 4.0, sum(s[2] for s in p['stems'] if s[2] > -p['at'][2])] for p in plants])
