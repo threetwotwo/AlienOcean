@@ -4,10 +4,11 @@
 extends SceneTree
 const Rope := preload("res://adapters/godot/kelp_rope.gd")
 const Leaf := preload("res://adapters/godot/kelp_leaf.gd")
+const Forest := preload("res://adapters/godot/kelp_forest.gd")
 func _say(s: String, good: bool) -> bool: print("PASS " if good else "FAIL ", s); return good
 func _initialize() -> void:
 	var ok := true; var rd := RenderingServer.create_local_rendering_device(); var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/kelp_forest/kelp.json")); var st := PackedFloat32Array(); var surf := 4.0
-	for p in file.plants.slice(0, 12): for s in p.stems: st.append_array([p.at[0] + s[0], p.at[2] + surf, -(p.at[1] + s[1]), s[2], s[6], s[3], 1.0, 0.03, s[0] * 0.5, -s[1] * 0.5, s[4], s[5]])
+	for p in file.plants.slice(0, 12): for s in p.stems: st.append_array([p.at[0] + s[0], p.at[2] + surf, -(p.at[1] + s[1]), s[2], s[6], s[3], 1.0, 0.03, s[0] * 0.5, -s[1] * 0.5, s[4] * Forest.leaf_of(file).x, s[5]])
 	var r := Rope.new(); r.build(rd, st); var flow := LagoonCurrent.new(); flow.depth = 17.6; var w := {"waves": flow.comps, "surf": surf, "depth": 17.6, "current": Vector2(file.current[0], -file.current[1]), "bed": file.bed, "eddy": file.eddy}; var none := PackedVector4Array(); var no := Vector4(0, -1e6, 0, 0)
 	r.step(0.1, 26.0, w, none, no, 260); var P := r.points(); var c: Vector3 = P[Rope.K / 3]; var lv := Leaf.new(); r.leaves = lv; lv.build(r)
 	if lv.bad: print("KELP LEAF FAIL"); quit(1); return

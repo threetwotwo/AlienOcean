@@ -44,6 +44,9 @@ func look(what: String, v: Variant) -> void: for q in [mat, near_mat]: q.set_sha
 func reload() -> void:
 	for q in [[mat, "kelp"], [near_mat, "kelp_near"]]: var sh := Shader.new(); sh.code = FileAccess.get_file_as_string("res://look/%s.gdshader" % q[1]).replace("#include \"res://look/kelp_body.gdshaderinc\"", FileAccess.get_file_as_string("res://look/kelp_body.gdshaderinc")); q[0].shader = sh
 
+## how large the leaves are, x and m across: the forest's file says it ("leaf", "leaf_wide"), left out = 1 and .28, as first built. AO_KELP_LEAF=.5,.16 tries another without touching the file
+static func leaf_of(r: Dictionary) -> Vector2:
+	var e := OS.get_environment("AO_KELP_LEAF").split_floats(","); return Vector2(e[0], e[1]) if e.size() == 2 else Vector2(r.get("leaf", 1.0), r.get("leaf_wide", 0.28))
 func setup(r: Dictionary, surface_y: float) -> void:
 	rec = r; surf = surface_y; name = "Kelp"
 
@@ -52,11 +55,12 @@ func _ready() -> void:
 	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader"); near_mat = ShaderMaterial.new(); near_mat.shader = load("res://look/kelp_near.gdshader"); var skin: Image = (load("res://look/kelp_leaf.png") as Texture2D).get_image(); skin.generate_mipmaps(); look("leaf_skin", ImageTexture.create_from_image(skin))
 	var pieces := [leaf_piece(27, 7, 10, 10), leaf_piece(16, 5, 7, 6), leaf_piece(9, 3, 4, 4), leaf_piece(6, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 4)];      # (the last holds 4 leaves for 9, each wider: for whole blocks of forest far off, and their shade)
 	var cells := {}; var bands := {}; var n := 0
+	var big := leaf_of(rec); look("leaf_wide", big.y)
 	for pi in (rec.plants as Array).size():
 		var p: Dictionary = rec.plants[pi]
 		for s: Array in p.stems:
 			var foot := Vector3(p.at[0] + s[0], p.at[2] + surf, -(p.at[1] + s[1])); var L: float = s[2]
-			stems.append_array([foot.x, foot.y, foot.z, L, s[6], s[3], 1.0, 0.03, s[0] * 0.5, -s[1] * 0.5, s[4], s[5]]); tab.append_array([L, s[3], s[4], s[5]])
+			stems.append_array([foot.x, foot.y, foot.z, L, s[6], s[3], 1.0, 0.03, s[0] * 0.5, -s[1] * 0.5, s[4] * big.x, s[5]]); tab.append_array([L, s[3], s[4] * big.x, s[5]])
 			for k in ceili(L / SEG): var b := band_of(k * SEG, -p.at[2]); var q := [n, k * SEG, fposmod(s[3] * 3.7 + k * 0.37, 1.0), exp(-float(s[7]) * clampf(1.0 - k * SEG / maxf(-p.at[2], 1.0), 0.0, 1.0))]; (bands.get_or_add([pi, b], []) as Array).append(q); (cells.get_or_add(_cell(p), []) as Array).append(q)
 			n += 1
 	tab.resize(ceili(n / 1024.0) * 4096); for i in tab.size(): if tab[i] == null: tab[i] = 0.0
