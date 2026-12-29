@@ -6,7 +6,7 @@ extends SceneTree
 
 const School := preload("res://adapters/godot/school_node.gd")
 const Journey := preload("res://core/m31_school/journey.gd")
-const WHO := ["trevally", "wrasse", "clownfish", "snapper", "damsel", "surgeonfish", "hawkfish", "squirrelfish", "triggerfish", "moorish_idol", "flashlightfish", "glassysweeper", "batfish", "butterflyfish", "foxface"]
+const WHO := ["trevally", "wrasse", "clownfish", "snapper", "damsel", "surgeonfish", "hawkfish", "squirrelfish", "triggerfish", "moorish_idol", "flashlightfish", "glassysweeper", "batfish", "butterflyfish", "foxface", "boxfish", "cowfish"]
 const BODY := "acanthurus_triostegus_nemo"
 static var AO_OFF := OS.get_environment("AO_GAIT") == "0"
 const DT := 1.0 / 48.0; const CLIP := 12.0; const CLIPS := 5
@@ -55,14 +55,14 @@ func _watch() -> void:
 			var sp := step.dot(f) if absf(h.y) < 0.9 else 0.0; v.append(sp); up.append(step.y); y.append(p.y); nose.append(rad_to_deg(asin(clampf(h.y, -1, 1)))); turn.append(absf(rad_to_deg(Vector2(h0.x, h0.z).angle_to(Vector2(h.x, h.z)))) / DT / 57.3)
 			roll.append(rad_to_deg(asin(clampf(xf.basis.z.normalized().y, -1, 1)))); hd.append(rad_to_deg(atan2(h.z, h.x)))
 			tail.append(0.1 * s.look_amp[0] * sin(s._swim_ph[0])); var fins: Color = s.head.fins(0, s.look_v[0], s._swim_ph[0], s.look_bend[0]) if s.head != null else Color(0, 0, 0, 0); l.append(10.0 * fins.r); r.append(10.0 * fins.g)
-			w.append(rad_to_deg(s.wing(0))); ray.append(rad_to_deg(s.gait.rays(0).x) if s.gait != null else 0.0)
+			w.append(rad_to_deg(s.wing(0))); ray.append(rad_to_deg(s.gait.rays_far(0)) if s.gait != null else 0.0)
 			acc.append(absf(sp - v0) / DT); v0 = sp; p0 = p; h0 = h
 			if s.gait != null and s.sim.go.seated[0] >= 1.0: sat[name_] = maxf(sat.get(name_, 0.0), absf(p.y + 0.95 - s._belly()))      # (how far its belly is off the floor)
 			if not moving and sp > 0.8: moving = true; go += 1
 			elif moving and sp < 0.35: moving = false
 			# nothing slides: whoever gains speed has fins at work for it
 			var gain: float = (s.sim.v[0] - s.look_v[0]) if s.gait != null else 0.0
-			if s.gait != null and gain > 0.25 and s.gait._tail[0] < 0.12 and s.gait._on[0] * s.gait._power[0] < 0.2 and s.gait.rays(0).x < 0.05: slid[name_] = slid.get(name_, 0) + 1
+			if s.gait != null and gain > 0.25 and s.gait._tail[0] < 0.12 and s.gait._on[0] * s.gait._power[0] < 0.2 and s.gait.rays_far(0) < 0.05: slid[name_] = slid.get(name_, 0) + 1
 		var fast: Array = []; for k in range(6, hd.size() - 6): fast.append(0.5 * (wrapf(hd[k] - hd[k - 6], -180, 180) + wrapf(hd[k] - hd[k + 6], -180, 180)))
 		var ys: Array = []; for k in range(8, y.size() - 8): ys.append(y[k] - 0.5 * (y[k - 8] + y[k + 8]))
 		var ml := _mean(l); var mr := _mean(r); var cc := 0.0; var dl := 0.0; var dr := 0.0; for k in l.size(): cc += (l[k] - ml) * (r[k] - mr); dl += (l[k] - ml) ** 2; dr += (r[k] - mr) ** 2
