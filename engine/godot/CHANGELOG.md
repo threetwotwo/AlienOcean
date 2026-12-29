@@ -9,6 +9,17 @@
 - For the Mac run of 29 Dec: `tools/perf_runner/place_time.gd` (`--questions now29`, the ship near and far, from her seat in the cockpit), `mac_session.sh` steps `garden_now29`, `garden_was29`.
 - Not worn by anything yet: a coral's fine knobs as a picture on a smooth shape (`world_dress/reef_cell.gd` `knobs`, `look/seabed_surface.gdshader` CORAL_KNOBS), for the pink table corals once Gary likes it.
 
+## 0.6.0-dev (29 Dec 2026, crab and shrimp movement thread): the banded shrimp's arms keep the bend of its new body
+- Its moves were made for the old low arms and lifted the new, raised ones a second time: they stood at .98 of their full length in every act. Now calm = folded (.81), threat = opened a third wider (.95) (`arms`, `defy`, `paddle` in `shell_ways.json`).
+- `_do_pick`: `pick.arms` holds great arms up and away while the small hands pick under them; the arm no longer brushes the second leg (W7: 2 of 367 looks, before 6).
+
+## 0.6.0-dev (29 Dec 2026, crab and shrimp thread): a banded coral shrimp at the leaning trees
+- What you will see: a new animal on the rock at the foot of the second leaning tree (30.3, 5.6), 2 m from the harlequin pair: arms raised like a boxer's with a hard bend at elbow and wrist, bands from plum to orange, rows of thorns, a milky body with a white saddle inside it, a white blaze between the eyes, blue belly and leg roots, snow white feelers that fan away from the face.
+- Body: whole new, store `shell/r7/banded_shrimp.tar`, by `creatures/shell/shrimp.py stenopus_hispidus`. New in the maker: the word `arms` (arm, wrist, palm, two fingers in one skin with their joints; README "Arms that end in hands"), rows of thorns, fans of hairs that keep clear of what the eyes look at (`nets.sight`, `nets.swing`, for the porcelain crab). The one before was never in a place.
+- `blockout/blockout_shells.gd` knows `banded_shrimp`; `world_dress/coral_trees_shells.json` has its spot (tools/blockout/shells_place.gd). From 5 m off an animal there lives every other tick, each in its turn: three cost no more than two did (.28 to .36 ms a tick beside the first, limit .4).
+- `fish/shell_hair.gdshader`: a hair's ribbon turns to the eye (one seen edge on broke into dots) and is at least 1.6 dots wide, 1.1 before.
+- The maker's records of the harlequin shrimp and the porcelain crab already hold their next bodies. The game keeps today's until Gary has answered on them.
+
 ## 0.6.0-dev (29 Dec 2026, calm garden + robots threads): Atlas scans a new species; his ears live
 - IN THE GAME on Gary's cards of 29 Dec, 07:51 Bangkok ("Yes, put it in", the scan as played) and 07:33 ("Yes, put it in", the bigger ear motion).
 - When and where: `core/m39_companion/atlas_meets.gd` (first calm film of a species, `field_kit.gd`); how he moves: `atlas_find.gd`, the way of the light over the animal: `atlas_scan_path.gd`; the light: `adapters/godot/atlas_light.gd` (lines on the animal's own mesh, 24,000 points of that mesh as the fish of light; no new model, no lamp with a picture); ears: `atlas_ears.gd`.
