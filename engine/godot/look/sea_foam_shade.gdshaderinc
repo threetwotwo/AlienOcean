@@ -320,7 +320,9 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		vec4 rl = textureLod(sea_foam, clamp(fw_u, 0.0, 1.0), 0.0); vec3 jj = jc0 + jc1; float sq = -0.5 * (jj.x + jj.y) + sqrt(0.25 * (jj.x - jj.y) * (jj.x - jj.y) + jj.z * jj.z), near_ = 1.0 - smoothstep(0.02, 0.12, fp);
 		float cap = mix(smoothstep(0.45, 0.75, sq), smoothstep(0.10, 0.80, rl.g), edge), m = clamp(cov, 0.0, 1.0);
 		if (max(m, cap) > 0.004) {
-			vec4 v = ww_folds(xw), g = ww_folds(xw * 5.3 + 2.7); 
+			vec4 v = ww_folds(xw), g = ww_folds(xw * 5.3 + 2.7);
+			float by_ = 1.0 - smoothstep(0.003, 0.009, fp); if (by_ > 0.0) g = mix(g, 0.5 * g + 0.5 * ww_folds(xw * 21.0 + 7.3) , by_);      // (a swimmer has it a yard from the eye: strings of bubbles a finger wide, else it was out of focus)
+		 
 			// (0.10.0: the map says which share of the water is under foam, so the tile is cut where just that share of it lies higher (its values are spread like a bell, .5 and .185 wide): .2 of the map is .2 of the picture, it was .01. And foam is a sheer film
 			// that gathers in folds: how white a spot is, is how far it lies above the cut. Old foam, little above it, stays a film; it was one white carpet)
 			float u_ = 1.0 - 2.0 * m, cut_ = 0.5 + 0.5 * u_ * (0.455 + 0.26 * u_ * u_) - 0.20 * smoothstep(0.85, 1.0, m), vx = v.x + 0.22 * (g.x - 0.5) * near_, fold_ = smoothstep(cut_ + 0.02, cut_ + 0.55, vx);

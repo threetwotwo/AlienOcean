@@ -74,6 +74,9 @@ global uniform vec3 sea_air_white;
 global uniform float sea_air_true;     // 1 = seen from the air, the light that reached a thing lost its colours on the way down as the water takes them (WorldRoot.AIR_TRUE); 0 = the diver's neutral light
 // The eye gets used to the air as it rises: at the water it still sees as the diver (one lens, one white: the sand jumped from cream to turquoise across the water's
 // edge on the lens), half a metre up it sees the water's own colour whole
+#ifdef WHITE_VEIL
+global uniform float sea_eye_wave;      // the wave over the still level at the eye, m (WorldRoot.set_eye_wave)
+#endif
 const float SEA_AIR_USED = 0.5;
 vec3 sea_true_down(float z, float air) {   // z m deep, air as below. Below the neutral depth the light has its true colour already (w_Td)
 	return exp(-sea_air_true * air * (water_kd_true - water_kd) * clamp(z, 0.0, water_neutral_z));
@@ -194,6 +197,9 @@ void fragment() {
 	// by sea_refract_k of the drawn ripples' tilt (1 = the true bend). At the lagoon's 2.5 m/s the true bend breaks a
 	// trevally into fragments; the waves, glints, caustics and the reflection keep the full slope
 	float eye_over = cam.z - water_y;
+#ifdef WHITE_VEIL
+	eye_over -= sea_eye_wave;      // (0.21.0: over the water where the eye is. In the trough of a storm's wave an eye is metres under the still level and high in the air all the same: the sea turned grey there and blue again on the next crest)
+#endif
 	float nw = sea_view > 0.5 ? sea_n(eye_over) : 1.333;     // as look/port_view bends the things under it (less with the lens at the water)
 	vec3 Nb = mix(vec3(0.0, 0.0, 1.0), N, sea_refract_k);
 #ifdef SEA_TOUCH
