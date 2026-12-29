@@ -96,7 +96,21 @@ def near_tooth(h):
     return 0.218 * NEAR_TOOTH[0], NEAR_TOOTH[1] + NEAR_TOOTH[2] * min(max(float(h), 0.0), 1.0)
 
 
-def near_lining(base, orm, NR, mouth):
+def own_from(C):
+    """how far along the lining's map (u) the mouth is its own tissue: its first rings carry the lip's skin (MOUTH_SKIN); None: a cage that has no such rings"""
+    rows = ((C or {}).get('openings') or {}).get('cavity_rows') or []
+    if len(rows) < 2: return None
+    a, b = (set(r) for r in rows[:2]); u = ([], [])
+    for f, t, q in zip(C['faces'], C['ftag'], C['uv']):
+        if t == 'cavity':
+            for v, p in zip(f, q):
+                if v in a: u[0].append(p[0])
+                elif v in b: u[1].append(p[0])
+    if not u[0] or not u[1]: return None
+    lo, hi = island_box(C); return float(0.02 + 0.96 * (np.mean(u[0]) + MOUTH_SKIN[1] * (np.mean(u[1]) - np.mean(u[0])) - lo[0]) / (hi[0] - lo[0]))
+
+
+def near_lining(base, orm, NR, mouth, C=None):
     """the lining's maps (as their files hold them) for the near level -> (colour, occlusion/roughness, the near mesh's texture places). The plain level gives the mouth, lip to gullet, 60 texels of a map it shares with the gill
     passages: 3 between the gum and the tongue's tip, so whatever is painted there has a front like a torn brush (snapper wide open, 28 Dec). Here the map is twice as wide: the plain one on the left, moved aside for the teeth's patch at the very edge, and on the right the
     mouth's strip alone, drawn out over the whole half. On it lies the tongue (cage/near_mouth.py tongue: the near level alone has it as a form), by where the points of this level's own lining lie to it: paler than the floor
@@ -110,6 +124,9 @@ def near_lining(base, orm, NR, mouth):
     U = np.concatenate([np.asarray(NR['uv'][k], float)[:, 0] for k in mine]); u0, u1 = float(U.min()) - 0.5 / w, float(U.max()) + 0.5 / w; own = {k: np.c_[(np.asarray(NR['uv'][k], float)[:, 0] - u0) / (u1 - u0), np.asarray(NR['uv'][k], float)[:, 1]] for k in mine}
     x = (u0 + (np.arange(w) + 0.5) / w * (u1 - u0)) * w - 0.5; i = np.clip(np.floor(x).astype(int), 0, w - 2); t = np.clip(x - i, 0, 1)[None, :, None]; wide = lambda A: A[:, i] * (1 - t) + A[:, i + 1] * t
     c, o = (wide(base) / 255.0) ** 2.2, wide(orm); q = NR['tongue']; tri, tuv = [], []
+    first = own_from(C)
+    if first is not None:      # (this level's lip has gone over into the mouth's tissue where the lining takes over, cage/near_mouth.py lip_in: skin once more behind it was a hard pale thread round the corner of a wide open mouth, snapper 29 Dec)
+        k = int(np.clip(np.ceil((first - u0) / (u1 - u0) * w), 0, w // 8)); c[:, :k] = np.clip(np.asarray(mouth, float) * MOUTH_ROSE, 0, 1)
     for k in mine:
         f = NR['faces'][k]
         if np.isfinite(q[list(f)]).all():
@@ -119,6 +136,10 @@ def near_lining(base, orm, NR, mouth):
         lum = np.median(c, 0).mean(-1); dark = np.clip(lum / max(lum[: w // 3].max(), 1e-4), 0.02, 1)[None]      # (how dark each depth of the mouth is painted, against its lips)
         c = c * (1 + (TONGUE_PALE[0] * T)[..., None] * (rose ** (TONGUE_PALE[1] - 1) - 1)) * ((1 + TONGUE_LIGHT[0] * T) * (1 - TONGUE_LIGHT[1] * G) * dark ** (-TONGUE_LIGHT[2] * T))[..., None]
     for k in mine: half[k] = [(0.5 + 0.5 * a, b) for a, b in own[k]]
+    if C is not None and (C.get('openings') or {}).get('gill_rows') and any(t == 'gill' for t in NR['tags']):
+        gc, go, place = near_gills(C, base, orm, C['mouth_paint'], (m, w), n); plain[:, m:], plain_o[:, m:] = gc, go
+        for k, t in enumerate(NR['tags']):
+            if t == 'gill': half[k] = place(NR['uv'][k])
     byte = lambda A: np.clip(A + 0.5, 0, 255).astype(np.uint8)
     return np.concatenate([byte(plain), byte(np.clip(c, 0, 1) ** (1 / 2.2) * 255)], 1), np.concatenate([byte(plain_o), byte(o)], 1), half
 
@@ -164,6 +185,59 @@ def gills(q, red):
     v = GILL_DEEP + body * (0.75 + 0.25 * comb) * (1 - GILL_DEEP) + (GILL_TIP - 1) * np.exp(-((p - 0.2) / 0.12) ** 2) * comb
     v = np.where((s < 0) | (s >= GILL_ARCHES), GILL_DEEP, v); v = GILL_DEEP + (v - GILL_DEEP) * ends
     return red * v[..., None]
+
+
+GILL_SHEETS = (0.12, 0.24, 0.38, 0.88)      # DEFAULT, ESTIMATE from photos of lifted covers: seen from outside the gills lie one under another like the leaves of a book; of the two that lie behind only the tips' edge shows, of the
+                                       # foremost its whole sheet of filaments. Where each begins on the way from the slit (0) to the hole in the throat's wall (1), and where the last ends
+GILL_FINE = 84                  # DEFAULT, ESTIMATE from photos: filaments a gill shows along the slit, on the near level's own map
+GILL_LEAF = (0.34, 0.035, 0.42)    # DEFAULT: how dark the groove between two filaments is, how unlike they are in length (share of the way in), and how much of the red a tip loses: thin, it lets light through
+GILL_SHADE = (0.30, 0.22, 0.45)    # DEFAULT: the light under the edge of the gill above, over this share of a sheet; and what is left of it at the foremost gill's root
+COVER_PEARL = (0.80, 0.36, 0.34)   # DEFAULT, ESTIMATE from photos (linear): a cover's inner side is a thin pale rose skin over bone, no coat ...
+COVER_IN = (0.05, 0.16, 0.80)      # DEFAULT: ... from here to here on the way in from its edge the coat gives way to it; and what is left of its light where the gills hide it
+GILL_AIR = 0.75                # DEFAULT, ESTIMATE: ... and of the light round the fish so much reaches the gills under a cover that stands wide open
+NEAR_GILL = 0.02                # DEFAULT: the bare margin round each of the two strips of the near map (share of its half)
+
+
+def leaves(d, y, red, seed=3):
+    """the gills as a close look has them (d the way in from the slit 0..1, y the place along it 0..1; linear light) -> (colour, 1 = gill). Each filament is a round thread across its sheet, from its root to a tip of its own length; their tips make
+    one soft, uneven edge, pale where the light comes through, and lay a shade on the sheet below. gills() above says the same in the few texels the plain levels have."""
+    d, y = np.asarray(d, float), np.asarray(y, float); red = np.asarray(red, float); rng = np.random.default_rng(seed); n = GILL_FINE; ss = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); v = np.full(d.shape, 0.45); tip = np.zeros(d.shape); on = np.zeros(d.shape); lit = np.ones(d.shape)
+    for k in range(3):      # from the hindmost, that lies lowest, to the foremost
+        a, b = GILL_SHEETS[k], GILL_SHEETS[k + 1]; w = b - a; off = 0.37 * k; bow = 0.10 * w * np.sin(np.pi * y) ; j = y * n + off + 0.5 * np.sin(5 * y + 2 * k) + 0.35 * (d - a) / w * np.sin(9 * y + k); i = np.floor(j).astype(int); f = j - i
+        l = rng.random(n + 8); l = 0.5 * l + 0.5 * np.interp(np.arange(n + 8), np.arange(0, n + 9, 4), rng.random(len(np.arange(0, n + 9, 4)))); e = a - bow + GILL_LEAF[1] * l[np.clip(i, 0, n + 7)] + 0.25 * GILL_LEAF[1] * (2 * f - 1) ** 4      # (rounded tips)
+        px = max(abs(float(np.median(np.diff(d, axis=1)))) if d.ndim > 1 and d.shape[1] > 1 else 0.01, 0.004); here = ss((d - e) / (1.5 * px)); s = np.clip((d - e) / w, 0, 1); lit = lit * (1 - (1 - GILL_SHADE[0]) * np.exp(-np.maximum(e - d, 0) / (GILL_SHADE[1] * w)) * (d < e + px))
+        groove = 1 - GILL_LEAF[0] * (np.abs(2 * f - 1) ** 3) * (0.75 + 0.5 * rng.random(n + 8)[np.clip(i, 0, n + 7)]); body = groove * (1 - (1 - GILL_SHADE[2]) * ss((s - 0.35) / 0.65)) * (0.86 + 0.22 * rng.random(n + 8)[np.clip(i, 0, n + 7)])
+        v = (1 - here) * v + here * body; tip = (1 - here) * tip + here * np.exp(-s / 0.14); on = np.maximum(on, here); lit = np.where(d >= e, 1.0, lit)
+    ends = ss(np.minimum(y, 1 - y) / 0.07); past = 1 - ss((d - GILL_SHEETS[3]) / 0.08); light = v * (0.35 + 0.65 * ends) * past + (1 - past) * 0.12
+    pale = red ** (1 - GILL_LEAF[2]) ; col = red * (1 - tip[..., None]) + pale * tip[..., None]
+    return col * (light * np.where(on > 0, 1.0, 1.0))[..., None] * lit[..., None] ** 0.5, on
+
+
+def near_gills(C, base, orm, paint, box, n):
+    """the gill passages' own two strips of the near map -> (colour as its file holds it, occlusion/roughness, texture place of a plain one). A lifted cover showed the plain map's passage, 12 texels of red across and the coat's own colours down the inside of the cover, where
+    life has red combs and a pale rose skin (29 Dec; Gary: "Do we need gills or something cheap that looks like gills"). Same points, same map: the plain half's mouth, which this level does not use, makes the room.
+    paint: the record's mouth colours; box: (first, last) column of the room, in texels of a map n high."""
+    from creature_maker.maps import raster, dilate
+    lo, hi = island_box(C); mg = 0.02; own = lambda uv: mg + (1 - 2 * mg) * (np.asarray(uv, float) - lo) / (hi - lo); w = base.shape[1]; R = C['openings'].get('gill_rows') or []; Q = gill_place(C, len(C['P']) if 'P' in C else 1 + max(max(f) for f in C['faces'])); where = {}; side = np.zeros(len(Q))
+    for k, rows in enumerate(R):
+        h = max(len(rows[0]) // 2, 1)
+        for row in rows:
+            for m_, v in enumerate(row): where[v] = k; side[v] = 1.0 if m_ < h and m_ > 0 else 0.0 if m_ > h else 0.5
+    wide = (box[1] - box[0]) // max(len(R), 1); col = np.zeros((n, box[1] - box[0], 3)); out = np.zeros((n, box[1] - box[0], 3)); span = []; red, mouth = np.asarray(paint['gill'], float), np.asarray(paint['mouth'], float); ss = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    for k in range(len(R)):
+        mine = [i for i, t in enumerate(C['ftag']) if t == 'gill' and where.get(C['faces'][i][0]) == k]; uv = [own(C['uv'][i]) for i in mine]; A = np.concatenate(uv); u0, u1 = float(A[:, 0].min()), float(A[:, 0].max()); g = NEAR_GILL; to = lambda q: np.c_[g + (1 - 2 * g) * (q[:, 0] - u0) / (u1 - u0), q[:, 1]]; span.append((u0, u1))
+        P, _, _, F = raster([C['faces'][i] for i in mine], [to(q) for q in uv], np.c_[Q[:, 0], Q[:, 1], side], np.ones((len(Q), 3)), n); P = dilate(np.nan_to_num(P), F >= 0, 10)[::-1]; F_ = dilate((F >= 0).astype(float)[..., None], F >= 0, 10)[::-1][..., 0]
+        x = ((u0 + ((np.arange(n) + 0.5) / n - g) / (1 - 2 * g) * (u1 - u0)) * w - 0.5); i = np.clip(np.floor(x).astype(int), 0, w - 2); t = np.clip(x - i, 0, 1)[None, :, None]; c = ((base[:, i] * (1 - t) + base[:, i + 1] * t) / 255.0) ** 2.2; o = orm[:, i] * (1 - t) + orm[:, i + 1] * t
+        d, y, cover = P[..., 0], P[..., 1], ss((P[..., 2] - 0.25) / 0.5); G, on = leaves(d, y, red); pearl = np.asarray(COVER_PEARL) * (1 - (1 - COVER_IN[2]) * ss((d - 0.10) / 0.35))[..., None]; pearl = pearl * (1 - 0.10 * (0.5 + 0.5 * np.cos(2 * np.pi * (y * 9 + 0.6 * np.sin(4 * y)))) * ss(d / 0.3))[..., None]
+        deep = ss((d - 0.55) / 0.35)[..., None]; pearl = pearl * (1 - deep) + red * 0.22 * deep; rim = (1 - ss((d - COVER_IN[0]) / (COVER_IN[1] - COVER_IN[0])))[..., None]; body = (1 - ss((d - 0.02) / 0.07))[..., None]
+        a = cover[..., None] * (rim * c + (1 - rim) * pearl) + (1 - cover[..., None]) * (body * c + (1 - body) * G); a = np.where(F_[..., None] > 0, a, c)
+        o[..., 0] = np.maximum(o[..., 0], np.where(F_ > 0, 255 * GILL_AIR * (1 - 0.6 * ss((d - 0.45) / 0.4)), 0))      # (the plain map's shade was baked with the cover down: it left a fifth of the light on the foremost comb. How far the cover stands open is the engine's to say)
+        s = slice(k * wide, (k + 1) * wide); e = np.linspace(0, n, wide + 1); pick = np.clip(((np.arange(4 * wide) + 0.5) / (4 * wide) * n).astype(int), 0, n - 1); sq = lambda M: M[:, pick].reshape(n, wide, 4, 3).mean(2); col[:, s] = sq(a); out[:, s] = sq(o)
+    W = 2 * w
+    def place(uv):      # plain texture place -> the near map's
+        u = np.asarray(uv, float); k = int(np.argmin([abs(u[:, 0].mean() - 0.5 * (a + b)) for a, b in span])); a, b = span[k]
+        return [((box[0] + wide * (k + NEAR_GILL + (1 - 2 * NEAR_GILL) * (x - a) / (b - a))) / W, float(v)) for x, v in u]
+    return np.clip(col, 0, 1) ** (1 / 2.2) * 255, out, place
 
 
 VILLI_WIDE = 0.8               # DEFAULT, ESTIMATE: a villiform band (record teeth row, crown 'villiform') is this many lining rows wide (one: about 0.5 % SL): the strip

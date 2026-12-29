@@ -64,4 +64,29 @@ class Twins(unittest.TestCase):
         self.assertGreater((np.abs(probe[cKDTree(P0).query(v)[1]] - probe).max(1) > .02).sum(), 30, 'planted: by nearness alone many go with the wrong lip')
 
 
+class Under(unittest.TestCase):
+    def test_what_lies_under_a_gill_cover_goes_with_the_cover_over_it(self):
+        """a torn grey patch at the lower edge of the snapper's gill cover: cover and body each took their own share of the throat's drop (29 Dec)"""
+        nx, xs = 11, np.linspace(0, .2, 11); V, F, T, rows, flaps, wc = [], [], [], [], [], []
+        def sheet(ys, z, tag, share, own=None):      # a grid of points at x, y; `own`: a first row that is there already
+            r = [own] if own is not None else []; 
+            for y in ys: r.append(list(range(len(V), len(V) + nx))); V.extend((x, y, z) for x in xs); wc.extend([share] * nx)
+            for a, b in zip(r, r[1:]):
+                for j in range(nx - 1): F.append([a[j], a[j + 1], b[j + 1], b[j]]); T.append(tag)
+            return r
+        for side in (1, -1):
+            cov = sheet(np.linspace(0, .1, 11), .05 * side, 'body', 1.); bod = sheet(np.linspace(.006, -.12, 15), .0495 * side, 'body', 0.); edge = [cov[0][nx - 1]] + cov[0][nx - 2:0:-1] + [bod[0][0]] + bod[0][1:nx - 1]
+            wall = sheet([.02], .0498 * side, 'x', 0.)[0]; inner = sheet([.02], .0496 * side, 'x', 0.)[0]; deep = [wall[nx - 1]] + wall[nx - 2:0:-1] + [inner[0]] + inner[1:nx - 1]; n = len(edge)
+            for j in range(n): F.append([edge[j], edge[(j + 1) % n], deep[(j + 1) % n], deep[j]]); T.append('gill')
+            rows.append([edge, deep]); flaps.append(cov[0][1:nx - 1])
+        V = np.array(V, float); wc = np.array(wc); m = type('Mouth', (), dict(C=dict(openings=dict(gill_rows=rows, gill_flaps=flaps)), V=V, wc=wc))(); go = M.under(m, dict(V=V, S=np.eye(len(V)), faces=F, tags=T))
+        held = np.zeros((1,) + V.shape); held[0, :, 1] = np.where(wc > .5, -.03, -.01); D = held.copy(); D[0, wc > .5, 2] += .01 * np.sign(V[wc > .5, 2]); E = go(D, held)[0]
+        mid = np.abs(V[:, 0] - .13) < .055; end = (V[:, 0] < .015) & (V[:, 1] > -.001) & (V[:, 1] < .007) & (wc < .5) & (np.abs(np.abs(V[:, 2]) - .0495) < 1e-6); lip = mid & (wc < .5) & (np.abs(np.abs(V[:, 2]) - .0495) < 1e-6) & (V[:, 1] > -.001); far = (wc < .5) & (V[:, 1] < -.06); wall = mid & (np.abs(np.abs(V[:, 2]) - .0498) < 1e-6)
+        self.assertGreater(lip.sum(), 5); self.assertTrue(np.allclose(E[lip], [0, -.03, 0], atol=1e-3), E[lip][:3]); self.assertTrue(np.allclose(E[far], [0, -.01, 0]))      # ... the body's lip drops with the cover, but does not swing out with it
+        z_ = E[wall, 2] * np.sign(V[wall, 2]); self.assertTrue((z_ > .003).all() and (z_ < .0099).all() and np.allclose(E[wall, 1], -.03, atol=2e-3), z_)                                                               # ... the pocket's outer wall does, a little less far (M.SLACK), so that it never comes out through the cover
+        body = [f for f, t in zip(F, T) if t == 'body' and wc[f].max() < .5 and mid[f].all()]; self.assertLess(max(np.ptp(E[f, 1]) for f in body), .009)                                    # ... and it runs out evenly over the skin beside the slit
+        self.assertTrue(end.any() and (np.abs(E[end, 1] + .01) < .004).all(), E[end])      # ... and at the slit's upper end each skin keeps its own step, so it runs out to a point (all it left there else was a blunt notch)
+        self.assertTrue(np.array_equal(D[0, wc < .5][:, 2], np.zeros((wc < .5).sum())))      # (what it is given stays as it was)
+
+
 if __name__ == '__main__': unittest.main()

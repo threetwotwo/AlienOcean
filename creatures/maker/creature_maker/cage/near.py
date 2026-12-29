@@ -212,6 +212,24 @@ def _gill_shut(V, VN, faces, tags, took=None):
     return D
 
 
+def _beneath(V, faces, tags, S, rows, on_skin):
+    """a gill pocket's walls lie under the skin they line AS IT IS NOW: the body's skin has gone in under the shut cover, a hair deeper than the form, and its lining, kept under the form alone, stood up to 0.0017 out
+    of it. With the cover down nobody sees that; lifted, it was a thin red strip beside the slit (trevally, snapper, moon wrasse, 29 Dec). rows: openings.gill_rows (row 0 the rim; the first half of each the
+    cover's side, the second the body's), S: near points from cage points. Each wall asks only the skin of its own side, told by the way along the skin. -> V"""
+    n = len(V); V = V.copy(); sk = [f for f, t in zip(faces, tags) if t in SKIN_TAGS]; e = np.array([(a, b) for f in sk for a, b in zip(f, f[1:] + f[:1])]); share = lambda ids: np.asarray(S @ np.isin(np.arange(S.shape[1]), ids).astype(float)).ravel()
+    N = vnormals(V, sk) if len(rows) else None
+    for R in rows:
+        R = np.asarray(R); h = R.shape[1] // 2; halves = (R[:, 1:h], R[:, h + 1:]); rim = [np.where((share(q[0]) > 0.9) & on_skin)[0] for q in halves]
+        if not all(len(q) for q in rim): continue
+        A = csr_matrix((np.linalg.norm(V[e[:, 0]] - V[e[:, 1]], axis=1) + 1e-9, (e[:, 0], e[:, 1])), shape=(n, n)); way = [dijkstra(A, directed=False, indices=q, min_only=True, limit=4 * ROUND) for q in rim]; deep_ = [share(q[1:]) for q in halves]
+        for k in (0, 1):
+            w = np.where((deep_[k] > 0.3) & (deep_[k] > deep_[1 - k]) & ~on_skin)[0]; own = np.where((way[k] < way[1 - k]) & np.isfinite(way[k]))[0]; own = np.setdiff1d(own, rim[1 - k]); t, edge = cKDTree(V[own]), cKDTree(V[rim[k]])
+            for _ in range(4):
+                d, a = t.query(V[w], k=4); q = 1 / (d + 1e-4); q *= d < ROUND; q /= np.maximum(q.sum(1, keepdims=True), 1e-9); m = (N[own][a] * q[..., None]).sum(1); m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
+                up = (((V[w][:, None] - V[own][a]) * N[own][a]).sum(-1) * q).sum(1) + np.minimum(0.5 * edge.query(V[w])[0], UNDER); V[w] -= np.where(d[:, 0] < ROUND, np.maximum(up, 0), 0)[:, None] * m
+    return V
+
+
 def _under(V, D, moved, X, G, q, m, much=None):
     """what has gone in under a cover stays under it: the cover is a bent shell, and a straight way in from its edge came out through it where it bends most (a grey slot in the snapper's cheek near the
     foot of its gill, 27 Dec, once the skin ran in 0.016 instead of 0.009). moved: the points asked; X, G: the cover's edge and which way is in; q, m: the skin's faces round about, middle and
@@ -482,6 +500,7 @@ def build(C, V0, form, face):
         if grid is not None and grid['covers']:      # (where the skin's next row lies far from a cover's edge the skin between is one long flat face, a chord under the form's curve: the lining behind it goes as much deeper)
             E_, K_ = (np.concatenate([V[np.asarray(G)[r_][np.asarray(t_) > 0]] for G, t_ in zip(grid['covers'], turned)]) for r_ in (0, -1)); d_, k_ = cKDTree(E_).query(V[w]); long_ = np.linalg.norm(K_ - E_, axis=1)[k_]; deep = deep + SLACK * np.clip(1 - d_ / np.maximum(1.5 * long_, 1e-9), 0, 1) * long_
         for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
+        V = _beneath(V, faces, tags, S, C['openings'].get('gill_rows') or [], on_skin)
     much = float(getattr(form, 'EY', {}).get('soft', 1.0)); eyed = np.zeros(len(V), bool)
     floor = np.zeros(len(V0)); floor[[v for r in C['openings']['eye_rings'] for v in r[-1]]] = 1
     if much > 0: V, eyed = orbit_skin(C, V, on_skin, much, S @ floor > WALL, getattr(form, 'EY', {}).get('brow'), vnormals(V, [f for f, t in zip(faces, tags) if t in SKIN_TAGS]))

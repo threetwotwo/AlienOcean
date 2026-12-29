@@ -139,6 +139,7 @@ class Mouth:
         P=V+(1-s.bone)[:,None]*(P-V)      # the bone under the eye holds still
         # the sides swing out about their hinge (small angle: out, and up a little)
         b=math.radians(SIDE_DEG*st['sides']); sg=np.sign(V[:,2]); P[:,2]+=sg*s.ws*s.arm*math.sin(b); P[:,1]+=s.ws*s.arm*(1-math.cos(b))*.5
+        s.held=P-V      # (every step but the covers' own swing: what lies under a cover takes this one from it, `under`)
         if s.fan: P=P+(ph.flare_fan(V,s.fan,COVER_DEG*st['cover'])-V)
         elif st['cover']>0: O=s.C['openings']; P=P+(po.flare(V,s.wc,O['opercle_hinge'],COVER_DEG*st['cover'],ph._hinge_z(s.C,V),po.flare_apex(s.C))-V)
         for R in s.C['openings'].get('gill_rows',[]):      # the pocket behind each cover hangs on its rim, and the deeper it lies the more it goes with the throat round it (else it came out through the cover)
@@ -177,13 +178,13 @@ def takes(n=TAKES[0], seed=2):
 
 def shapes(M, k=SHAPES, X=None):
     """-> dict(D k x points x 3, table terms x k, states, coefficients, off (99th, worst: shares of the head's length))"""
-    X = takes() if X is None else X; P = np.array([M.pose(dict(zip(PARTS, x))) - M.V for x in X]); Y = P.reshape(len(P), -1)
+    X = takes() if X is None else X; P, H = (np.array(q) for q in zip(*((M.pose(dict(zip(PARTS, x))) - M.V, M.held) for x in X))); Y = P.reshape(len(P), -1)
     w = np.repeat(1 + LIPS_FIRST * M.lw, 3)      # (where two lips meet, a small error is a gap)
     U, s, W = np.linalg.svd(Y * w, full_matrices=False); D = W[:k]; T = terms(X); tab = np.linalg.lstsq(T, (Y * w) @ D.T, rcond=None)[0]
     m = np.abs(T @ tab).max(0); D = D * m[:, None]; tab = tab / m      # (each shape's strength stays within -1 .. 1)
     D = np.linalg.lstsq(T @ tab, Y, rcond=None)[0]                     # (the shapes once more, for the strengths the table really gives)
     e = np.linalg.norm((T @ tab @ D - Y).reshape(P.shape), axis=2) / M.head
-    return dict(D=D.reshape(k, -1, 3), table=tab, X=X, c=T @ tab, off=(float(np.percentile(e, 99)), float(e.max())))
+    return dict(D=D.reshape(k, -1, 3), held=np.linalg.lstsq(T @ tab, H.reshape(len(H), -1), rcond=None)[0].reshape(k, -1, 3), table=tab, X=X, c=T @ tab, off=(float(np.percentile(e, 99)), float(e.max())))
 
 
 def _normals(P, tri):
@@ -252,10 +253,72 @@ def _twins(v, f, jaw, P0, probe):
     return k2[w], s[w]
 
 
+EDGE, REACH = .008, .04      # DEFAULT (body lengths): so far from a gill slit's edge every sheet goes with the edge itself; so far off the skin has nothing of it any more
+UPPER = (.12, .38)      # DEFAULT (of the slit's length): so near its upper end the edge has no say over its neighbours, and from here down its whole one
+SLACK = .12           # DEFAULT: ... and the pocket stays back under its skin by this share of the way out and down (its few wide facets under a skin that bends came out through it as a dark chip; told as a sum, for a pose adds and takes away shapes)
+UNDER = .02           # DEFAULT (body lengths): so deep under a gill cover the skin and the pocket still go with the cover over them, less and less
+
+
+def _film(P, edges, told, near):
+    """a step told at some points of a skin runs out evenly to nothing at the rim of `near` -> add(D, steps of the told points)"""
+    from scipy.sparse import coo_matrix, diags
+    from scipy.sparse.linalg import splu
+    n = len(P); free = near.copy(); free[told] = False; free[~np.isin(np.arange(n), edges)] = False; free = np.where(free)[0]; w = 1 / np.maximum(np.linalg.norm(P[edges[:, 0]] - P[edges[:, 1]], axis=1), 1e-5)
+    A = coo_matrix((np.r_[w, w], (np.r_[edges[:, 0], edges[:, 1]], np.r_[edges[:, 1], edges[:, 0]])), shape=(n, n)).tocsr(); L = (diags(np.asarray(A.sum(1)).ravel()) - A).tocsr()[free]; lu = splu(L[:, free].tocsc()) if len(free) else None; B = -L[:, told]
+    def add(D, step):
+        D[:, told] += step
+        if lu is not None:
+            for i in range(len(D)): D[i, free] += lu.solve(B @ step[i])
+    add.fixed = len(told); return add
+
+
+def under(M, NR):
+    """what lies under a gill cover goes the way of the very spot of the cover over it: (steps, steps without the covers' own swing) -> steps. (At the slit's low, forward end nothing parts the cover and the body, and each took its own share of the throat's
+    drop: the body's lip and the pocket came out through the cover, a torn grey patch at the snapper's widest gape and a small one in every breath, 29 Dec.) The body's side stays when the cover swings out; the pocket's outer wall swings with it."""
+    C = M.C; O = C['openings']; P = np.asarray(NR['V'], float); S = NR['S']; flaps = set(v for q in O.get('gill_flaps', []) for v in q); mark = lambda q: np.asarray(S @ np.array([float(v in q) for v in range(len(M.V))])).ravel()
+    if not flaps or not O.get('gill_rows'): return lambda D, held: D
+    cov = np.asarray(S @ np.maximum(np.clip(M.wc, 0, 1), [float(v in flaps) for v in range(len(M.V))])).ravel(); h = len(O['gill_rows'][0][0]) // 2; wall = mark({v for R in O['gill_rows'] for r in R for v, u in zip(r, R[0]) if u in flaps})
+    tri = [(f[0], f[i], f[i + 1]) for f, t in zip(NR['faces'], NR['tags']) if t == 'body' and cov[list(f)].min() > .5 for i in range(1, len(f) - 1)]; tri = np.array(tri); who, at, share = [], [], []; lie = {}
+    skin = np.zeros(len(P), bool); skin[[v for f, t in zip(NR['faces'], NR['tags']) if t == 'body' for v in f]] = True; gill = np.zeros(len(P), bool); gill[[v for f, t in zip(NR['faces'], NR['tags']) if t == 'gill' for v in f]] = True
+    for side in (1, -1):
+        t = tri[P[tri][:, :, 2].mean(1) * side > 0]; A, B, K = (P[t[:, i]] for i in range(3)); d = (B[:, 0] - A[:, 0]) * (K[:, 1] - A[:, 1]) - (K[:, 0] - A[:, 0]) * (B[:, 1] - A[:, 1]); ok = np.abs(d) > 1e-12; t, A, B, K, d = t[ok], A[ok], B[ok], K[ok], d[ok]
+        lo, hi = P[t][:, :, :2].min((0, 1)), P[t][:, :, :2].max((0, 1)); q = np.where((skin & (cov < .5) | gill & ~skin) & (P[:, 2] * side > 0) & (P[:, :2] >= lo).all(1) & (P[:, :2] <= hi).all(1))[0]
+        for v in q:
+            x, y, z = P[v]; b = ((x - A[:, 0]) * (K[:, 1] - A[:, 1]) - (K[:, 0] - A[:, 0]) * (y - A[:, 1])) / d; c = ((B[:, 0] - A[:, 0]) * (y - A[:, 1]) - (x - A[:, 0]) * (B[:, 1] - A[:, 1])) / d; over = (b * (B[:, 2] - A[:, 2]) + c * (K[:, 2] - A[:, 2]) + A[:, 2] - z) * side
+            j = np.where((b >= -1e-6) & (c >= -1e-6) & (b + c <= 1 + 1e-6) & (over > -1e-4) & (over < UNDER))[0]
+            if not len(j): continue
+            j = j[over[j].argmin()]; w = (1 - b[j] - c[j], b[j], c[j])
+            if skin[v]: who.append(v); at.append(t[j]); share.append(w)
+            else: lie[v] = (t[j], w, max(over[j], 0))
+    if not who: return lambda D, held: D
+    # round the slit's edge every sheet goes with the edge: the cover's round, which hangs over it, was drawn out of points farther up and lagged behind (a red strip at the slit's forward end). Between what is told where to go and the skin beyond
+    # REACH each step runs out evenly over the skin (a soap film: no facets beside the slit)
+    edge = np.where((mark({v for R in O['gill_rows'] for v in R[0] if v in flaps or v in (R[0][0], R[0][h])}) > .9) & gill)[0]; d, k = cKDTree(P[edge]).query(P, k=3); q = 1 / np.maximum(d, 1e-5) ** 2; q /= q.sum(1, keepdims=True); d = d[:, 0]
+    hinge = np.array([max((np.asarray(M.V[R[0][k_]], float) for k_ in (0, h)), key=lambda x: x[1]) for R in O['gill_rows']]); run = [max(float(np.linalg.norm(np.asarray(M.V[R[0][0]], float) - np.asarray(M.V[R[0][h]], float))), 1e-6) for R in O['gill_rows']]
+    low = np.min([po.smooth((np.linalg.norm(P - a, axis=1) / b - UPPER[0]) / (UPPER[1] - UPPER[0])) for a, b in zip(hinge, run)], axis=0)      # (the slit's upper end hangs on the hinge, no throat pulls at it: there each skin's own step runs out to a point, and the edge's in its place left a blunt black notch)
+    who, at, share = np.array(who), np.array(at), np.array(share); v_ = np.where((skin | gill) & (d < EDGE))[0]; k, q = edge[k[v_]], q[v_]; ours = ((cov > .5) & skin | (wall > .5))[v_][:, None]
+    e_ = np.unique(np.sort(np.array([(a, b) for f, t in zip(NR['faces'], NR['tags']) if t == 'body' for a, b in zip(f, (*f[1:], f[0]))]), 1), axis=0); near_ = skin & (d < REACH)
+    first, second = _film(P, e_, v_[skin[v_]], near_), _film(P, e_, np.r_[who, np.setdiff1d(v_[skin[v_]], who)], near_ & (cov < .5)); n_ = len(who); on_ = skin[v_]
+    hang = []      # (the pocket: its outer wall on the cover, its inner one on the body's skin, each by the few points of it that lie nearest)
+    for wall_ in (True, False):
+        on, v = np.where(skin & ((cov > .5) == wall_))[0], np.where(gill & ~skin & ((wall > .5) == wall_))[0]
+        if not len(v) or len(on) < 5: continue
+        d, k_ = cKDTree(P[on]).query(P[v], k=4); k_ = on[k_]; q_ = 1 / np.maximum(d, 1e-5) ** 2; q_ /= q_.sum(1, keepdims=True); d = d[:, 0]
+        for i_, u in enumerate(v):
+            if wall_ and u in lie: k_[i_, :3], q_[i_, :3], q_[i_, 3], d[i_] = lie[u][0], lie[u][1], 0, lie[u][2]      # (right under the cover: the very spot over it)
+        hang.append((v, k_, q_, (1 - po.smooth(d / UNDER))[:, None], np.c_[np.zeros((len(v), 2)), SLACK * wall_ * np.sign(P[v, 2])]))
+    def go(D, held):
+        D, held = D.copy(), held.copy(); at_edge = lambda A: np.einsum('kvji,vj->kvi', A[:, k], q); b = at_edge(held); a = np.where(ours, at_edge(D), b) - D[:, v_]; b = b - held[:, v_]; a, b = a * low[v_][:, None], b * low[v_][:, None]; D[:, v_[~on_]] += a[:, ~on_]; first(D, a[:, on_]); first(held, b[:, on_])
+        step = (np.einsum('kvji,vj->kvi', held[:, at], share) - D[:, who]) * low[who][:, None]; second(D, np.concatenate([step, np.zeros((len(D), second.fixed - n_, 3))], 1))
+        for v, k_, q_, m_, in_ in hang: go_ = np.einsum('kvji,vj->kvi', D[:, k_], q_); D[:, v] += m_ * (go_ - in_ * (go_[..., 2] * np.sign(P[v, 2]) - go_[..., 1])[..., None] - D[:, v])
+        return D
+    return go
+
+
 def write(path, C, V, rec, NR):
     """the shapes onto the near level NR (cage/near.py build) of the finished file `path` -> what an engine needs beside them (swim extras `mouth_shapes`)."""
     from . import glbpatch
-    M = Mouth(C, V, rec); s = shapes(M); S = NR['S']; D = np.stack([S @ d for d in s['D']]); P0 = np.asarray(NR['V'], float)
+    M = Mouth(C, V, rec); s = shapes(M); S = NR['S']; P0 = np.asarray(NR['V'], float); D = under(M, NR)(*(np.stack([S @ d for d in q]) for q in (s['D'], s['held'])))
     tri = np.array([(f[0], f[i], f[i + 1]) for f in NR['faces'] for i in range(1, len(f) - 1)]); N = normal_shapes(P0, D, tri, s['c'])
     # (a face normal of the maker's points inward or outward as the cage winds; the file's own normals say which)
     js, rest = glbpatch.read(path); mm = C['SL_mm'] / 1000.0; far = STILL * M.head; at = lambda p: np.asarray(p, float) / mm * [1, 1, -1]      # glTF metres (x, y up, z right) -> record units
