@@ -28,14 +28,15 @@ void vertex() {
 	vec3 o = abs(at - box_mid) / box; float in_box = 1.0 - smoothstep(0.42, 0.485, max(o.x, max(o.y, o.z)));
 	vec3 slip = v - 0.5 * textureLod(water, at / box, 0.0).xyz * in_box; float go = length(slip), ahead = dot(wn, slip) / max(go, 1e-3), edge = UV2.x;
 	float k = pow(clamp((go - 0.12) / full, 0.0, 1.5), 1.5) * (1.0 - smoothstep(-0.05, 0.6, ahead)) * mix(0.10, 2.1, edge) * (1.0 + 1.2 * smoothstep(0.05, 0.7, -ahead));
+	if (bends) k *= smoothstep(0.05, 0.22, VERTEX.z / len_m + 0.5);      // beak, lips and forehead part the water smoothly: dark, whichever way a lip's edge looks
 	float beat = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(TIME * (5.0 + 8.0 * UV.y) + UV.x * 91.0), 3.0);      // each point is a few living things that flash and rest
 	vec3 e3 = (VIEW_MATRIX * vec4(at, 1.0)).xyz; float turned = 1.0 - abs(dot(normalize(e3), normalize(mat3(VIEW_MATRIX) * wn)));
 	v_hot = smoothstep(0.25, 1.2, k); v_k = k * beat * mix(0.12, 1.5, pow(turned, 3.0) * (1.0 - edge) + edge) * in_box * exp(-0.05 * length(e3));
 	float px = size_mm * 0.001 * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.5 / max(-e3.z, 0.05) * mix(0.6, 1.4, UV.y * UV.y), least = 1.6 * VIEWPORT_SIZE.y / 1080.0 + 0.6;
-	v_k *= min(1.0, px * px / (least * least)) * 0.7 + 0.3 * min(1.0, px / least); POINT_SIZE = clamp(px, least, 9.0);      // smaller than a pixel: fainter instead
+	v_k *= min(1.0, px * px / (least * least)) * 0.85 + 0.15 * min(1.0, px / least); POINT_SIZE = clamp(px, least, 9.0);      // smaller than a pixel: fainter instead
 	POSITION = v_k < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : PROJECTION_MATRIX * vec4(e3, 1.0);
-	if (CAMERA_POSITION_WORLD.y > sea_y && at.y < sea_y) {      // from over the sea the surface hides what is under it: the point stands just over the waves on the way to the eye, and only the side turned to the eye shows
-		vec3 up = CAMERA_POSITION_WORLD - at; float to = clamp((sea_y + 0.6 - at.y) / max(up.y, 1e-3), 0.0, 0.95); vec4 c = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at + up * to, 1.0);
+	if (CAMERA_POSITION_WORLD.y > sea_y && at.y < sea_y) {      // from over the sea the surface hides what is under it: the point stands just over the waves on the way to the eye, fainter (the waves scatter it), and only the side turned to the eye shows
+		v_k *= 0.18; vec3 up = CAMERA_POSITION_WORLD - at; float to = clamp((sea_y + 0.6 - at.y) / max(up.y, 1e-3), 0.0, 0.95); vec4 c = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at + up * to, 1.0);
 		POSITION.z = c.z / c.w * POSITION.w; if (dot(wn, up) < 0.0 && edge < 0.3) POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 	}
 }

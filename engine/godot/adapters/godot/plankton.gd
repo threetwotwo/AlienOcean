@@ -19,6 +19,7 @@ const AHEAD := 0.30                                 # of the box's width: its mi
 const REACH := 8.0                                  # s after the last stir it is dark again
 const HUE := Vector3(0.0, 0.6976, 11.3244)          # the tank's plankton blue (hue 233), luminance 1
 const SPARK := Vector3(0.25, 2.6, 9.0)              # a spark's: a little nearer to the 482 nm of the real ones, so that it stays blue where it is bright
+const THICK := 0.30                                 # m: a thicker body than this takes less of its cells' water along
 const LAYER := 1 << 3                               # the eye's own layer, as the marine snow
 static var ON := OS.get_environment("AO_PLANKTON") != "0"
 
@@ -44,12 +45,12 @@ func _ready() -> void:
 	for g: GeometryInstance3D in [_quad, _pts]: g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.layers = LAYER; g.visible = false; add_child(g)
 
 var _home: Node = null
-## her own skin shines where the water shears at it: once, as soon as she has been built (her model comes later than this)
+## her hands shine where the water shears at them: once, as soon as she has been built (her model comes later than this). Her suit and face have no points: tried 29 Dec, their belts, seams and
+## goggles count as edges and lit up like strings of beads; without them she is a clear dark shape in her own light
 func _dress() -> void:
 	if not _home.ready_done: return
 	var g := _home; _home = null
-	for q in [["girl_suit_LOD0", 9000], ["girl_skin_LOD0", 3000], ["girl_hands_LOD0", 3500]]:
-		for mi in g.find_children(q[0], "MeshInstance3D", true, false): PlanktonSkin.put_boned(mi, self, "girl", q[1])
+	for mi in g.find_children("girl_hands_LOD0", "MeshInstance3D", true, false): PlanktonSkin.put_boned(mi, self, "girl", 3500)
 
 func _give() -> void: if not bad: _spark_tex.texture_rd_rid = _tex.sparks; water_tex.texture_rd_rid = _tex.w2
 
@@ -135,7 +136,7 @@ func gather(at: Vector3) -> PackedVector4Array:
 			var n: Array = now[i]; var p: Array = was[i]
 			if (p[0] as Vector3).distance_to(n[0]) > 1.0: p = n      # it was put there and did not swim
 			var a := (p[0] as Vector3).lerp(n[0], f); var b := (p[1] as Vector3).lerp(n[1], f)
-			if box.grow(n[2]).has_point((a + b) * 0.5): list.append([-1.0, a, b, n[2], n[2], (n[0] - p[0]) * hz, (n[1] - p[1]) * hz, 1.0])
+			if box.grow(n[2]).has_point((a + b) * 0.5): var thin := clampf(sqrt(THICK / maxf(n[2], 0.01)), 0.4, 1.0); list.append([-1.0, a, b, n[2], n[2], (n[0] - p[0]) * hz * thin, (n[1] - p[1]) * hz * thin, 1.0])      # the layer a large hull drags along is thin for its size: our cells would let it tear all the water round it (the ship drowned in its own light)
 			if rows_of.has(id): var va: Vector3 = (n[0] - p[0]) * hz; var vb: Vector3 = (n[1] - p[1]) * hz; var rw: PackedVector4Array = rows_of[id]; rw.append_array([Vector4(a.x, a.y, a.z, n[2]), Vector4(b.x, b.y, b.z, n[2]), Vector4(va.x, va.y, va.z, 0), Vector4(vb.x, vb.y, vb.z, 0)]); rows_of[id] = rw
 	for sc in schools:
 		if not is_instance_valid(sc) or not "_cur" in sc or (sc._cur as PackedVector3Array).is_empty() or sc.sim == null: continue
