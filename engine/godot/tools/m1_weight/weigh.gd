@@ -1,9 +1,11 @@
-## M1 weigher 0.1.2 (60 fps thread, 24 Dec 2026): one material alone on the stand-in M1 driver, what its programs weigh (weigh.sh calls this; README.md)
+## M1 weigher 0.1.3 (60 fps thread, 24 Dec 2026): one material alone on the stand-in M1 driver, what its programs weigh (weigh.sh calls this; README.md)
 extends SceneTree
 func _init() -> void: _go.call_deferred()
 func _go() -> void:
 	ShaderNumbers.ON = OS.get_environment("AO_SHADER_NUMBERS") != "0"      # as in the game: the settings that stand still are in the program as numbers
-	WorldRoot.declare_globals(); ShaderNumbers.put("water_bathy", Vector4(0, 0, 150, 0)); ShaderNumbers.settle(); MoverShade.declare_globals(); SeaFloorMap.declare_globals(); SeaMirror.declare_globals(); SeaSurface.globals()
+	WorldRoot.declare_globals(); ShaderNumbers.put("water_bathy", Vector4(0, 0, 150, 0))
+	for q in OS.get_environment("NUMBERS").split(",", false): ShaderNumbers.put(q.get_slice("=", 0), float(q.get_slice("=", 1)))      # NUMBERS="sky_mood_on=1": weighed with a sky mood on
+	ShaderNumbers.settle(); MoverShade.declare_globals(); SeaFloorMap.declare_globals(); SeaMirror.declare_globals(); SeaSurface.globals()
 	FftSea.declare_globals()
 	root.size = Vector2i(256, 144)
 	var cam := Camera3D.new(); root.add_child(cam); cam.position = Vector3(0, 0, 3)

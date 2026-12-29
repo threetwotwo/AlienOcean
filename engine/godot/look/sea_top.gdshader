@@ -249,7 +249,7 @@ void fragment() {
 	// light, not before them: the same sums, but none of their values is held through the march, which keeps the shader smaller)
 	vec3 Rd0 = reflect(-V, N);                            // the mirror ray of the drawn facet (the sun's glint)
 	vec3 Rd = normalize(Rd0 + vec3(0.0, 0.0, sea_horizon_lift * 1.414 * sv));   // the mean mirrored ray from higher sky (1.414: as before the per-axis sigma; art lever)
-	vec3 refl = (sea_prof & 256) == 0 ? sky_dome_nits(sea_gdt(Rd)) : vec3(water_sky_nits);   // profiling 256: no sky dome
+	vec3 refl = (sea_prof & 256) == 0 ? sky_dome_rough(sea_gdt(Rd), sea_gdt(Rd0), sea_horizon_lift * sv) : vec3(water_sky_nits);   // profiling 256: no sky dome
 	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
 	// 0.15.0 (28 Dec; Gary: "the foam/crests seem to be wobbly/jiggly"): a steep back of a wave mirrors what lies below the horizon, and there is no sky there but the next wave: dark water with a little of the sky in it. It got the horizon's
 	// own light, the brightest there is, so every such face was a pale spot or a ring with a hard edge that swam about on the dark sea like a drop of quicksilver. How much of the mirror looks down: the facets' own spread (sv) round the ray
@@ -333,8 +333,10 @@ void fragment() {
 	// (29 Dec, seen from high up: the edge lies lower the higher the eye, with a wider rim of haze. An eye up to 2 m over the sea sees it as before)
 	float low = max(sqrt(2.0 * max(cam.z - water_y, 0.0) / SEA_CURVE_M) - 0.0045, 0.0);
 	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, max(V.z - low + max(stands, 0.0) / max(length(cam - wi), 1.0), 0.004 * sea_wind.z * sea_wind.z / max(length(cam - wi), 1.0))));      // (an eye in a trough is under the level: the waves round it are not far off for that. The last term: a third of the waves' height in this wind, .02 m on the lagoon, 3.7 in a storm)
+	// 0.18.0 (29 Dec; Gary: "atmosphere might be the missing piece/glue"): damp air lies on the sea and takes the light over the horizon; without it sea and sky were two cards with a knife's edge between
+	if (sky_mood_on > 0.0) melt = 1.0 - (1.0 - melt) * mix(1.0, exp(-length(cam - wi) * sky_mist), 0.9);
 	if (melt > 0.0) {
-		// by night the drawn sky is lifted and the finish takes the lift off again, off this strip too as far as it is sky (look/agx_post; 29 Dec: a guess at what the finish does stood here, and left a pale row)
+		// by night the drawn sky is lifted and the finish takes the lift off again, off this strip too as far as it is sky (look/agx_post, the same sums; 29 Dec: a guess at what the finish does stood here, and left a pale row)
 		vec3 hz = sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015))));
 		ALBEDO = mix(ALBEDO, hz * water_exposure, melt) * pow(sea_melt_lift.x, melt);
 	}
