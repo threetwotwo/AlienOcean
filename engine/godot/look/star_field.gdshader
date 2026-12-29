@@ -1,0 +1,74 @@
+// The stars of a sky mood (sky thread, 29 Dec 2026): every star is its own small light, so its size, its colour and its twinkle are its own, and only the pixels it stands on cost anything
+// (look/sky_stars.gdshaderinc, the stars until now, asked every pixel of the sky for every star near it). Built by adapters/godot/star_field.gd: stars, the sea animals' figures (told by their stars alone: Gary, 29 Dec, "no lines please. that looks so artificial"), a
+// falling star now and then. They hang at infinity behind everything, thin out in the low air, stand behind clouds and moons, and go when the eye goes under.
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+#include "res://look/sky_map.gdshaderinc"
+uniform mat3 turn;                  // the sky's own axes to the world's, now
+uniform float lift = 1.0;           // what the night's finish takes off the sky, given back
+uniform float gain = 1.0;
+uniform float size = 1.0;
+uniform float colour = 1.0;
+uniform float twinkle = 1.0;
+uniform float faint = 1.0;          // share of the small stars: a moonlit sky drowns them
+uniform vec4 moon_a;                // direction, radius (rad)
+uniform vec4 moon_b;
+uniform vec4 fall;                  // the falling star: when it starts (s), three numbers of chance
+global uniform float sky_time;
+uniform sampler2D list : filter_nearest, hint_default_black;      // tools/sky/grow_stars.py: direction (octahedral), light, colour
+varying vec3 light_;
+varying flat vec3 hue_;             // a star is white in its middle and shows its colour in the glow round it
+varying flat vec4 what;             // kind, core size in the quad, rays, turn
+varying vec2 at_;
+float wave(float t, float s) { return 0.5 * sin(t + s) + 0.3 * sin(t * 1.73 + s * 5.1) + 0.2 * sin(t * 2.91 + s * 9.7); }
+float past(vec3 d, vec4 m) { return smoothstep(m.w * 1.00, m.w * 1.12 + 0.002, acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0))); }
+void vertex() {
+	int id = VERTEX_ID / 6, at = VERTEX_ID % 6, wide = textureSize(list, 0).x; bool falls = id >= wide * textureSize(list, 0).y;
+	vec2 corner = vec2(at == 1 || at == 2 || at == 4 ? 1.0 : -1.0, at == 2 || at == 4 || at == 5 ? 1.0 : -1.0);
+	vec4 star = falls ? vec4(0.0, 0.0, 1.0, 0.0) : texelFetch(list, ivec2(id % wide, id / wide), 0);
+	vec3 o = vec3(star.xy, 1.0 - abs(star.x) - abs(star.y)); if (o.z < 0.0) o.xy = (1.0 - abs(o.yx)) * vec2(o.x >= 0.0 ? 1.0 : -1.0, o.y >= 0.0 ? 1.0 : -1.0);
+	vec3 d = normalize(turn * normalize(o)), own = vec3(mod(star.w, 256.0), mod(floor(star.w / 256.0), 256.0), floor(star.w / 65536.0)) / 255.0 * 1.6; float kind = falls ? 2.0 : 0.0, luck = fract(float(id) * 0.61803399);
+	float y = star.z, k = VIEWPORT_SIZE.y / 1080.0 * size;
+	mat3 to_view = mat3(VIEW_MATRIX);
+	float el = max(d.y, 0.0), air = 1.0 / (el + 0.025 * exp(-11.0 * el)), through = exp(-0.13 * (air - 1.0)) * smoothstep(0.0, 0.05, d.y);
+	vec3 dim = exp(-vec3(0.02, 0.06, 0.16) * min(air - 1.0, 14.0));      // low stars are warmer
+	float free = min(past(d, moon_a), past(d, moon_b)) * sky_clouds(d).a;
+	vec4 p = PROJECTION_MATRIX * vec4(to_view * d, 0.0); float px = 0.0; at_ = corner;
+	if (kind < 0.5) {
+		// a star flickers because the air before it moves: low ones much and in colours, high ones hardly. The big ones breathe slowly besides
+		float low = smoothstep(1.2, 5.0, air), t = sky_time * mix(2.6 + 2.6 * luck, 5.0 + 4.0 * luck, low), s = luck * 91.7;
+		float deep = twinkle * mix(0.62, 1.25, low) * mix(0.35, 1.0, smoothstep(0.15, 0.9, y));      // (the air's lens flashes more than it fades: the logarithm swings evenly, as measured in real starlight)
+		vec3 tw = exp(deep * vec3(wave(t, s), wave(t - 0.55 * low, s), wave(t - 1.1 * low, s)) - 0.12 * deep * deep);
+		float breath = 0.5 + 0.5 * sin(sky_time * (0.35 + 0.4 * fract(luck * 7.3)) + luck * 40.0);
+		float big = smoothstep(0.9, 5.0, y);
+		y *= mix(faint, 1.0, smoothstep(0.25, 0.9, y));
+		float core = mix(0.66, 2.7, pow(clamp(y / 5.0, 0.0, 1.0), 0.55)) * k; core = max(core, 0.7);
+		float reach = core * mix(3.0, 11.0, smoothstep(0.3, 4.0, y)); px = reach;
+		hue_ = mix(vec3(1.0), own, colour * 1.5); light_ = vec3(1.0) * dim * tw * y * through * free * (1.0 + 0.35 * twinkle * big * (breath - 0.5));
+		what = vec4(0.0, core / reach, big * (0.35 + 0.65 * breath * breath), luck * 0.6 - 0.3);
+		p.xy += corner * px * 2.0 / VIEWPORT_SIZE * p.w;
+	} else {                       // the falling star: a thin bright streak, a second long
+		float t = (sky_time - fall.x) / 0.9; float az = fall.y * 6.2831853, h = mix(0.35, 0.75, fall.z); vec3 a = normalize(vec3(cos(az), h, sin(az)));
+		vec3 side = normalize(cross(a, vec3(0, 1, 0))); vec3 way = normalize(side * (fall.w > 0.5 ? 1.0 : -1.0) - vec3(0, 0.55 + 0.4 * fall.w, 0));
+		vec3 head = normalize(a + way * 0.24 * t), tail = normalize(a + way * max(0.24 * t - 0.075 * smoothstep(0.0, 0.3, t), 0.0));
+		p = PROJECTION_MATRIX * vec4(to_view * head, 0.0); vec4 q = PROJECTION_MATRIX * vec4(to_view * tail, 0.0);
+		bool on = t > 0.0 && t < 1.0 && min(p.w, q.w) > 0.02; vec2 dir = normalize((p.xy / p.w - q.xy / q.w) * VIEWPORT_SIZE + 1e-5);
+		vec4 o = corner.x < 0.0 ? q : p; o.xy += vec2(-dir.y, dir.x) * corner.y * 2.6 * k * 2.0 / VIEWPORT_SIZE * o.w; p = o;
+		light_ = on ? vec3(0.85, 0.95, 1.15) * 3.2 * sin(3.14159 * t) * through * sky_clouds(head).a : vec3(0.0); what = vec4(2.0, 0.3, 0.0, 0.0);
+	}
+	light_ *= gain * lift;
+	bool off = p.w <= 0.0 || y <= 0.0 || d.y < -0.02 || max(light_.r, light_.b) < 1e-5; p.z = 0.0;      // (the far end of a reversed depth)
+	POSITION = off ? vec4(2.0, 2.0, 2.0, -1.0) : p;
+}
+void fragment() {
+	vec2 q = at_; float r2 = dot(q, q), a = 0.0; vec3 tint = vec3(1.0);
+	if (what.x < 0.5) {
+		float c2 = what.y * what.y; float core = exp(-0.5 * r2 / (c2 * 0.36)), glow = 0.20 * exp(-sqrt(r2) / (what.y * 0.95)) + 0.010 * (1.0 - r2) * (1.0 - r2); a = core + glow; tint = max(mix(vec3(1.0), hue_, mix(1.25, 0.45, core * smoothstep(0.25, 0.4, what.y) + core * what.z)), 0.0);      // a small clear core in a soft glow
+		if (what.z > 0.0) {      // the few brightest have fine rays that come and go
+			float s = sin(what.w), k = cos(what.w); vec2 w = abs(vec2(k * q.x + s * q.y, k * q.y - s * q.x)); float th = what.y * 0.34, l = 0.30 + 0.45 * what.z;
+			a += what.z * 0.30 * (exp(-w.y * w.y / (th * th)) * pow(max(1.0 - w.x / l, 0.0), 3.0) + exp(-w.x * w.x / (th * th)) * pow(max(1.0 - w.y / l, 0.0), 3.0));
+		}
+		a *= smoothstep(1.0, 0.7, r2);
+	} else { float l = 0.5 + 0.5 * q.x; a = exp(-q.y * q.y / (0.09 * (0.25 + 0.75 * l))) * l * l * smoothstep(1.0, 0.96, l); }
+	ALBEDO = light_ * tint * a;
+}

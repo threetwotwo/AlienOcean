@@ -22,12 +22,15 @@ func _initialize() -> void:
 func _add(to: Node, mesh: Mesh, p: Vector3, c: Color, size := Vector3.ONE) -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(c.r, c.g, c.b)); m.set_shader_parameter("roughness_base", 0.9)
 	var i := MeshInstance3D.new(); i.mesh = mesh; i.material_override = m; i.position = p; i.scale = size; to.add_child(i)
+var _drawn := 0
 func _process(_d: float) -> bool:
 	if wait > 0: wait -= 1; return false
+	_drawn += 1; if at >= 0 and plays > 0 and _drawn % int(_env("EVERY", "1")) != 0: return false      # (EVERY=2 with --fixed-fps 60: the picture smooths over several frames as in the game, the film keeps every second one)
 	if at >= 0:
 		var im := root.get_texture().get_image(); im.save_png("%s/%s__%s%s.png" % [_env("OUT", "user://"), shots[at][0], str(shots[at][1]).replace(":", "_"), "_%03d" % plays if _env("FILM", "") != "" else ""])
 		print("SKY ", shots[at], " ", Time.get_ticks_msec() / 1000, " s, sun ", snappedf(wr.state.sun.elev, .1), " deg, sky ", snappedf(wr.state.skylux, .0001), " lux, exposure ", wr.exposure, ", sun in the water ", RenderingServer.global_shader_parameter_get("water_sun_in"), ", sky in the water ", RenderingServer.global_shader_parameter_get("water_sky_hue"), ", the mood's own sky ", wr.sky_map.hue if wr.sky_map else Vector3.ONE)
 		plays += 1
+		if plays == 1 and _env("FILM", "") != "" and wr.star_field: wr.star_field.falls_at(wr._sky_time + 2.0, -cam.global_basis.z.rotated(Vector3.UP, 0.25))      # (a film of the night has its falling star)
 		if _env("FILM", "") != "" and plays < int(_env("FILM", "60")):
 			for i in int(_env("FAST", "6")) - 1: if wr.sky_map: wr.sky_map.step(_d)
 			return false
@@ -38,7 +41,8 @@ func _process(_d: float) -> bool:
 	var sun: Vector3 = wr._sun_w if wr.sky_map == null else wr.sky_map._src[0][0]
 	if wr.state.sun.elev < -14.0: sun = WorldRoot.to_godot(wr.state.B.dir if wr.state.B.elev > wr.state.A.elev else wr.state.A.dir)
 	else: sun = WorldRoot.to_godot(wr.state.sun.dir)
-	var c: Array = CAMS[shots[at][0]]; var turn: float = c[0] if c[0] != 0.0 else float(SkyMap.named(str(shots[at][1]).trim_prefix("today:")).get("view", 60.0)); var a := atan2(sun.z, sun.x) + deg_to_rad(turn); var e := deg_to_rad(c[2]); var from := Vector3(0, wr.water.level + c[1], 0)
+	var c: Array = CAMS[shots[at][0]].duplicate(); var turn: float = c[0] if c[0] != 0.0 else float(SkyMap.named(str(shots[at][1]).trim_prefix("today:")).get("view", 60.0)); var a := atan2(sun.z, sun.x) + deg_to_rad(turn); if shots[at][0] == "frame": c[2] = float(wr.sky_mood.get("look_up", c[2])); c[3] = float(wr.sky_mood.get("lens", c[3]))      # (a sky whose picture stands higher)
+	var e := deg_to_rad(c[2]); var from := Vector3(0, wr.water.level + c[1], 0)
 	stand.rotation.y = -a - PI / 2
 	cam.look_at_from_position(from, from + Vector3(cos(a) * cos(e), sin(e), sin(a) * cos(e)), Vector3.UP); wr.set_fov(c[3]); wr.apply(cam.global_position.y); var see := -cam.global_basis.z; wr.view_adapt(see.y, 9.0, wr.water.level - cam.global_position.y, -1.0, see); wait = 30      # (her eye as it is after a while of looking there)
 	return false

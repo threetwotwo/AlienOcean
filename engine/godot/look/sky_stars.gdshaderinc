@@ -115,6 +115,14 @@ vec3 s_planck(float kelvin) {
 }
 vec4 s_cat(int i) { return texelFetch(star_cat, ivec2(i % 64, i / 64), 0); }
 
+uniform float stars_apart = 0.0;          // 1 = the stars are lights of their own (adapters/godot/star_field.gd): here only what glows softly behind them, and the grown Milky Way
+uniform sampler2D milky_map : filter_linear_mipmap, repeat_enable, hint_default_black;      // tools/sky/grow_milky_way.py: longitude, latitude +-42 degrees, sqrt of light / 2.2
+uniform float milky_k = 0.0;              // nits
+// The Milky Way at galactic longitude l, latitude b (rad): look/sky_map.glsl night() holds the same, soft, in the air's own map, where the sea and the clouds read it
+vec3 galaxy(float l, float b, float lod) {
+	vec3 c = textureLod(milky_map, vec2(0.5 - l * 0.15915494, clamp(0.5 - b / (2.0 * 0.7330383), 0.0, 1.0)), lod).rgb; c *= c * 2.2; float y = dot(c, S_LUMA);
+	return max(mix(vec3(y), c, 1.5), 0.0) * (0.55 + 0.8 * y) * (1.0 - smoothstep(0.56, 0.72, abs(b)));
+}
 // eye: view direction (Godot axes); cam: camera position (Godot axes, metres); sun_g, ma_g, mb_g: the sun and the moons
 // (Godot axes). Returns nits, to add over the sky.
 vec3 stars(vec3 eye, vec3 cam, float time, vec3 sun_g, vec3 ma_g, vec3 mb_g) {
@@ -198,7 +206,7 @@ vec3 stars(vec3 eye, vec3 cam, float time, vec3 sun_g, vec3 ma_g, vec3 mb_g) {
 		catN = int(texelFetch(star_cat, ivec2(cbj % 64, 37 + cbj / 64), 0).r + 0.5) - cb0;
 	}
 	float limC = clamp(radians(cat_margin) / max(sqrt(Opx), 1e-9) - 0.5, 0.5, 25.0);   // a catalogue star's arms, px
-	for (int k = 0; k < 2 + catN; k++) {
+	for (int k = 0; k < (stars_apart > 0.5 ? 0 : 2 + catN); k++) {
 		float h1, h2, h3, h4, h5, mag, bv, lim0;
 		vec3 s3;
 		if (k < 2) {
@@ -378,7 +386,8 @@ vec3 stars(vec3 eye, vec3 cam, float time, vec3 sun_g, vec3 ma_g, vec3 mb_g) {
 		+ exp(-((glon - 0.3) * (glon - 0.3) + (gb - 0.02) * (gb - 0.02)) / (2.0 * 0.015 * 0.015))
 		+ exp(-((glon + 0.6) * (glon + 0.6) + (gb + 0.01) * (gb + 0.01)) / (2.0 * 0.025 * 0.025))
 		+ exp(-((glon - 1.2) * (glon - 1.2) + (gb - 0.04) * (gb - 0.04)) / (2.0 * 0.03 * 0.03));
-	bS += photo * 900.0 * hii * T0 * vec3(1.5, 0.55, 0.85);                // v81: HII regions
+	if (stars_apart > 0.5) bS = vec3(15.0 * T0);
+	else bS += photo * 900.0 * hii * T0 * vec3(1.5, 0.55, 0.85);                // v81: HII regions
 	// v81 Haze: the unresolved faint stars off the band, patchy
 	bS += haze * photo * 2.0 * (40.0 + 70.0 * exp(-abs(gb) / 0.45)) * (1.0 + 0.45 * vn[2]) * T0 * vec3(0.98, 1.0, 1.04);
 	// airglow: the 97 km layer, brighter toward the horizon (van Rhijn), dimmed by the air and lit back by the low
@@ -399,7 +408,7 @@ vec3 stars(vec3 eye, vec3 cam, float time, vec3 sun_g, vec3 ma_g, vec3 mb_g) {
 	// v81 Speckle: stars too faint to pick out one by one, one point in ~23 % of the cells of a 4x finer cube (more
 	// toward the band), on screen; fades where a fine cell is under 2-4 px so it can't shimmer
 	vec3 spk = vec3(0.0);
-	if (photo > 0.0 && speckle > 0.0) {
+	if (photo > 0.0 && speckle > 0.0 && stars_apart < 0.5) {
 		float C4 = star_cells * 4.0;
 		vec2 c4 = floor(uv * C4);
 		vec2 o4 = c4 + face * 523.0;
@@ -442,6 +451,7 @@ vec3 stars(vec3 eye, vec3 cam, float time, vec3 sun_g, vec3 ma_g, vec3 mb_g) {
 		}
 		cx *= T0 * wash;
 	}
+	if (stars_apart > 0.5) { cx = vec3(0.0); bS = vec3(0.0); bAg = vec3(0.0); }
 	vec3 bF = (backdrop * bS / 220.0 * wash + Fm + spk + cx) * wn0;        // exposed, on screen
 	float yF = dot(bF, S_LUMA);
 	float qd = log2(max(yF * exp2(night_sky * wn0), 1e-12));               // before the sky's night darkening
@@ -467,5 +477,10 @@ vec3 stars(vec3 eye, vec3 cam, float time, vec3 sun_g, vec3 ma_g, vec3 mb_g) {
 	fc /= max(dot(fc, S_LUMA), 1e-6);
 	vec3 fog = horizon_fog * hzS * wn0 / Expo * exp2(night_sky * wn0) * fc;
 	acc *= 1.0 - 0.85 * hzS * s_sat(horizon_fog / 0.01);
-	return (acc * LightTint * nsk + glow + mw * (1.0 - fAir)) * mask + mw * fAir + fog;
+	vec3 far_mw = vec3(0.0);
+	if (stars_apart > 0.5 && milky_k > 0.0) {      // the fine picture over the soft one the air's map holds already
+		float px = sqrt(Opx) * max(float(textureSize(milky_map, 0).x) * 0.15915494, 1.0);      // (its own size of a texel: the seam behind the heart has no derivative)
+		far_mw = (galaxy(glon, gb, max(log2(px), 0.0)) - galaxy(glon, gb, 4.0)) * milky_k * exp(-0.13 * (1.0 / (max(eye.y, 0.0) + 0.025 * exp(-11.0 * max(eye.y, 0.0))) - 1.0)) * exp2(night_sky * wn0);
+	}
+	return (acc * LightTint * nsk + glow + mw * (1.0 - fAir) + far_mw) * mask + mw * fAir + fog;
 }

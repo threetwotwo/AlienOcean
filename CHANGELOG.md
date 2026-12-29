@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The night sky after real photos: 60,000 stars, a Milky Way in layers, two moons in one picture (29 Dec, sky thread; NOT merged before Gary's card)
+- Gary: "Also night sky! Stars, constellations. Moons. Milky Way. Colors. Twinkles.", then "no lines please. that looks so artificial.", "check photo refs of things like patagonia night sky.", "layers/".
+- What you will see: moonlit night (`moon_night`) with a cool and a warm full moon, round, and stars of every size and colour. A second night without moons (`star_night`): the Milky Way lights the sea and shines in it, green and rose air glows over the horizon, a low line of dark clouds stands before it.
+- Stars: one list of 60,000 (tools/sky/grow_stars.py, assets/sky/stars.bin.gz), each a small light of its own with its own twinkle (adapters/godot/star_field.gd, look/star_field.gdshader). Few bright, very many faint, by one law. Seven sea animals (world_dress/sky/figures.json) are told by their stars alone, no lines. A falling star about once a minute.
+- Milky Way: grown, not painted (tools/sky/grow_milky_way.py): starlight behind eight sheets of dust, rose clouds, two side galaxies. Soft copy in the sky's own map, so sea, clouds and horizon read it; fine picture over it.
+- Glowing air: up to three layers a mood ("stars": "glow"). The night's own light is counted into the clock's (SkyMap.night_light), before this a night without moons left the sea black.
+- A mood may stand on its own night and tilt the moons' ways ("day", "tilt"). Tests: test_star_field.gd (new), test_sky_map.gd SK7. Tool: tools/sky/night_look.gd draws a night in half a minute, no sea needed.
+- Supersedes the stars drawn inside the sky's program wherever a mood is on; without a mood nothing changes. Not timed on the Mac. The warm moon lays no path on the sea yet.
+
 ## She sleeps and wakes under another sky; the storm has its sea (29 Dec, sky thread; Gary's cards: "Fade, then wake", then "Fade, sky for big moments")
 - What you will see: nothing yet by yourself, the story decides when she sleeps. Then the picture closes like eyes do, bright things last, and opens on the new hour. On a night the story makes special the sky passes over her instead: nine seconds of moon, stars, sunrise and clouds, and she wakes under the new sky.
 - ONE CALL for both: `SleepFade.begin(game, "trade_day", hour, big)` (adapters/godot/sleep_fade.gd; the sky's way: sky_pass.gd). The clock only goes forward. From or to a place's plain sky, or without `big`, it is the fade.

@@ -13,6 +13,7 @@ const PASS_S := 9.0          # s
 const LOW := [[-15.0, 0.0, 0.0], [-13.0, -0.26, 0.55], [-11.0, -1.19, 0.53], [-9.5, -2.3, -0.17], [-8.0, -2.54, -1.01], [-6.8, -2.18, -1.01], [-5.6, -1.14, -0.12], [-4.6, 0.02, 0.81], [-3.7, 0.64, 1.41], [-2.9, 0.67, 1.25], [-2.1, 0.66, 0.98], [-1.3, 0.55, 0.62], [-0.6, 0.33, 0.25], [0.1, -0.82, -1.0], [0.8, -1.27, -1.17], [1.5, -1.37, -1.16], [2.2, -1.15, -1.12], [3.0, -0.77, -1.02], [4.4, -0.48, -0.99], [6.0, -0.17, -0.84], [8.0, 0.06, -0.6], [10.0, 0.14, -0.47], [13.0, 0.16, -0.26], [17.0, 0.07, -0.12], [21.0, 0.0, 0.0]]
 const WIND := 260.0          # how many times as fast as in play the clouds go by at the fastest
 const OWN := {"cover": 0.0, "dull": 1.0, "true_air": 1.0, "rainbow": 0.0, "under": {"ev": 0.0, "dim": 1.0, "dull": 1.0, "glow": 1.0, "sun": 1.0, "top": 0.0, "sky": [1.0, 1.0, 1.0], "side": [0.0, 0.0, 0.0], "rods": 0.0, "rim": 0.0},
+	"stars": StarField.WAYS, "moons": StarField.FACE,
 	"air": {"haze": 1.0, "ozone": 1.0, "vivid": 1.0, "sight_km": 30.0, "no_green": 0.6, "light": 1.0, "tint": [1.0, 1.0, 1.0]}}      # what a mood that does not name them means
 var game: Object; var a := {}; var b := {}; var h0 := 0.0; var h1 := 0.0; var p := 0.0; var w := 0.0; var t := 0.0; var late := false
 var _turns := [0.0, 0.0]; var _day := 0.0; var _hours := []; var _change := 0.0; var _first := 0.0; var _low := {}; var _dusk := {}; var g := 0.0; var gb := 0.0; var e_ := 0.0
@@ -22,12 +23,12 @@ static func begin(g: Object, mood: String) -> SkyPass:
 	var s := SkyPass.new(); s.game = g; s.b = SkyMap.named(mood); (g.world_root as Node).get_parent().add_child(s); return s
 func _ready() -> void:
 	add_to_group(&"sleep_fade")
-	var r: WorldRoot = game.world_root; a = r.sky_mood.duplicate(true); h0 = r.hours; h1 = SleepFade.next(h0, float(b.hour)); _day = 24.0 * SkyClock.START_DAY + float(b.hour) - h1
+	var r: WorldRoot = game.world_root; a = r.sky_mood.duplicate(true); h0 = r.hours; h1 = SleepFade.next(h0, float(b.hour)); _day = 24.0 * float(b.get("day", SkyClock.START_DAY)) + float(b.hour) - h1
 	var keep := r.sky_mood; _seas = [_whole(r.sea_params())]; r.sky_mood = b; _seas.append(_whole(r.sea_params())); r.sky_mood = keep
-	# each mood stands on the first game day's sky, so the moons must change days once on the way: while no moon is up, or by day, when they are faint
-	var on := 24.0 * SkyClock.START_DAY - 24.0 * floorf(h0 / 24.0); _change = h1
+	# each mood stands on its own day's sky ("day" and "tilt" in moods.json), so the moons must change days once on the way: while no moon is up, or by day, when they are faint
+	var on := 24.0 * float(a.get("day", SkyClock.START_DAY)) - 24.0 * floorf(h0 / 24.0); _change = h1
 	for i in 240:
-		var h := lerpf(h0, h1, i / 239.0); var x := _state(h + on); var y := _state(h + _day)
+		var h := lerpf(h0, h1, i / 239.0); var x := _state(h + on, a); var y := _state(h + _day, b)
 		if x.sun.elev > 12.0 or maxf(maxf(x.A.elev, x.B.elev), maxf(y.A.elev, y.B.elev)) < -1.0: _change = h; break
 	_first = on; _low = SkyMap.named("golden_hour"); _dusk = SkyMap.named("blue_hour")
 	# the film's own time: dawn and dusk go by slowly, the hours without sun or moon quickly
@@ -43,10 +44,10 @@ func _hold(e: float) -> float:
 	var eye := (game.world_root as Node).get_viewport().get_camera_3d(); var col := 2 if eye != null and eye.global_position.y < game.world_root.water.level else 1; var i := 0
 	while i < LOW.size() - 2 and e > LOW[i + 1][0]: i += 1
 	return lerpf(LOW[i][col], LOW[i + 1][col], clampf(inverse_lerp(LOW[i][0], LOW[i + 1][0], e), 0.0, 1.0))
-func _state(h: float) -> Dictionary: return SkyClock.sky_state(h, float(SunMap.level.get("turn", (game.world_root as WorldRoot).noon_yaw)))
-func _sky(h: float) -> Dictionary: return _state(h + (_first if h < _change else _day))
+func _state(h: float, m: Dictionary) -> Dictionary: return SkyClock.sky_state(h, float(SunMap.level.get("turn", (game.world_root as WorldRoot).noon_yaw)), 24.0, SkyClock.MONTHS, {}, SkyMap.orbits_of(m))
+func _sky(h: float) -> Dictionary: return _state(h + _first, a) if h < _change else _state(h + _day, b)
 func _turn_at(h: float) -> float:
-	var st := _state(24.0 * SkyClock.START_DAY + h); var k := "sun" if WorldRoot.to_godot(st.sun.dir).y > -.3 else ("B" if WorldRoot.to_godot(st.B.dir).y > WorldRoot.to_godot(st.A.dir).y else "A")
+	var st := _state(24.0 * float(b.get("day", SkyClock.START_DAY)) + h, b); var k := "sun" if WorldRoot.to_godot(st.sun.dir).y > -.3 else ("B" if WorldRoot.to_godot(st.B.dir).y > WorldRoot.to_godot(st.A.dir).y else "A")
 	var d := WorldRoot.to_godot(st[k].dir); return atan2(d.z, d.x)
 ## Numbers of x running into those of y; a number one of them lacks is what its absence means
 static func blend(x: Variant, y: Variant, k: float) -> Variant:
@@ -83,6 +84,7 @@ func _process(dt: float) -> void:
 	var fast := WIND * p * (1.0 - p) * 4.0 / 2.6
 	k.time_s = k.time_s + fast * dt if not late else -WIND * (1.0 - p) * (1.0 - p) * PASS_S * 0.5      # (the new clouds arrive where they were composed)
 	var m := _mixed() if t < PASS_S else b
+	if t < PASS_S: m["tilt"] = (a if h < _change else b).get("tilt", {})
 	r.held_ev = _hold(e) if t < PASS_S and e0 * e1 < 0.0 else 0.0; r.sky_mood = m; k.mood = m; k._stale = true; r.sky_overcast = float(m.get("cover", 0.0)); r._take_sea()
 	r.run_day = (h + (_first if h < _change else _day)) if t < PASS_S else NAN; game.clock.set_hours(h if t < PASS_S else h1); r.hours = game.clock.hours; r.lit_anew.emit()
 	if t >= PASS_S: k.share = 1.0; k.hold_turn = NAN; k.time_s = 0.0; woke.emit(); remove_from_group(&"sleep_fade"); queue_free()

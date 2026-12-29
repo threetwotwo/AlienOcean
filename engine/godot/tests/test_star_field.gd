@@ -1,0 +1,64 @@
+## The stars of a mood (adapters/godot/star_field.gd, look/star_field.gdshader), the sky alone, half a minute:
+##  SF1 the sea animals' figures keep out of each other's way, and none crosses the moons of the moonlit night
+##  SF2 the figures' stars stand in the picture where figures.json puts them (seen under the moonless night)
+##  SF3 the stars twinkle one by one while the sky as a whole keeps its light
+##  SF4 no stars by day, none under the water, none with no mood asked for (the old ones are drawn then)
+##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_star_field.gd
+extends SceneTree
+var w: WorldRoot; var cam := Camera3D.new(); var n := 0; var bad := 0; var pics := []; var at := []
+func _ok(id: String, ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", id, " ", what); bad += 0 if ok else 1
+func _initialize() -> void:
+	SkyMap.DRAFTS = true; root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; root.size = Vector2i(960, 540); root.use_taa = false
+	w = WorldRoot.new(); w.tide_on = false; root.add_child(w); root.add_child(cam); w.attach_camera(cam)
+	var F := StarField.figures(); var ks := F.keys(); var near := 999.0; var pair := ""
+	for i in ks.size():
+		var a: Dictionary = F[ks[i]]; var pa: Vector3 = StarField.frame_of(a)[0]
+		for j in range(i + 1, ks.size()):
+			var b: Dictionary = F[ks[j]]; var gap := rad_to_deg(pa.angle_to(StarField.frame_of(b)[0])) - 0.5 * (float(a.wide) + float(b.wide))
+			if gap < near: near = gap; pair = "%s and %s" % [ks[i], ks[j]]
+	_ok("SF1", near > 2.0, "nearest figures: %s, %.1f degrees between their edges" % [pair, near])
+	var m := SkyMap.named("moon_night"); var st := SkyMap.with_night(SkyMap.state_of(m, float(m.hour)), m); near = 999.0
+	for k in ks:
+		var fr := StarField.frame_of(F[k])
+		for s in F[k].stars: for q in ["A", "B"]: near = minf(near, rad_to_deg(((st.sky as Basis) * StarField.star_of(F[k], fr, s)).angle_to(WorldRoot.to_godot(st[q].dir))))
+	_ok("SF1", near > 2.5, "no figure's star nearer to a moon than %.1f degrees" % near)
+func _look(mood: String, y: float) -> void:
+	w.set_sky_mood(mood); w.apply(y); var st := w.state; var to := Vector3(0.3, 0.6, 0.7).normalized()
+	if mood == "star_night": var f: Dictionary = StarField.figures().whale; to = ((st.sky as Basis) * (StarField.frame_of(f)[0] as Vector3)).normalized()
+	cam.look_at_from_position(Vector3(0, y, 0), Vector3(0, y, 0) + to, Vector3.UP); w.set_fov(60.0); w.apply(y)
+	if mood == "star_night":
+		var f: Dictionary = StarField.figures().whale; var fr := StarField.frame_of(f); at = []
+		for s in f.stars: at.append(cam.unproject_position(cam.global_position + (st.sky as Basis) * StarField.star_of(f, fr, s) * 100.0))
+func _process(_d: float) -> bool:
+	n += 1
+	if n == 3: _look("star_night", w.water.level + 1.8)
+	if n >= 30 and n < 60: var im := root.get_texture().get_image(); im.convert(Image.FORMAT_RGBF); pics.append(im)
+	if n == 60: _judge(); _look("trade_day", w.water.level + 1.8)
+	if n == 64: _ok("SF4", not w.star_field.visible, "by day no stars are drawn"); _look("star_night", w.water.level - 3.0)
+	if n == 68: _ok("SF4", not w.star_field.visible, "under the water no stars are drawn"); w.set_sky_mood(""); w.apply(w.water.level + 1.8)
+	if n == 72: _ok("SF4", not is_instance_valid(w.star_field) and float(w.sky_mat.get_shader_parameter("stars_apart")) == 0.0, "no mood: the old stars"); print("star field: ", bad, " failed"); quit(1 if bad else 0); return true
+	return false
+static func _lum(c: Color) -> float: return .2126 * c.r + .7152 * c.g + .0722 * c.b
+func _judge() -> void:
+	var seen := 0; var im: Image = pics[0]; var off := 0.0
+	for p: Vector2 in at:
+		var best := 0.0; var where := p; var ring := 0.0
+		for y in range(-6, 7): for x in range(-6, 7):
+			var q := Vector2i(p) + Vector2i(x, y); if q.x < 0 or q.y < 0 or q.x >= 960 or q.y >= 540: continue
+			var l := _lum(im.get_pixelv(q)); ring += l / 169.0
+			if maxi(absi(x), absi(y)) <= 3 and l > best: best = l; where = Vector2(q) + Vector2(.5, .5)
+		if best > ring + 0.06: seen += 1; off = maxf(off, where.distance_to(p))
+	_ok("SF2", seen >= at.size() - 1 and off < 4.0, "%d of the whale's %d stars shine where they should (%.1f px off at most)" % [seen, at.size(), off])
+	var whole := []; var each := []
+	for i: Image in pics:
+		var sum := 0.0
+		for k in 3000: sum += _lum(i.get_pixel((k * 197) % 960, (k * 61) % 540))
+		whole.append(sum)
+	for p: Vector2 in at:
+		var v := []
+		for i: Image in pics:
+			var s := 0.0
+			for k in 25: s += _lum(i.get_pixelv(Vector2i(p).clamp(Vector2i(2, 2), Vector2i(957, 537)) + Vector2i(k % 5 - 2, k / 5 - 2)))
+			v.append(s)
+		each.append((v.max() - v.min()) / v.max())
+	each.sort(); _ok("SF3", each[each.size() / 2] > .05 and (whole.max() - whole.min()) / whole.max() < .01, "in two seconds a star's light changes by %.0f %% (middle one), the sky's by %.2f %%" % [100 * each[each.size() / 2], 100 * (whole.max() - whole.min()) / whole.max()])
