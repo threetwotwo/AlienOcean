@@ -250,9 +250,9 @@ def adapt(path, style=None):
     O = R['outline']
     # real size: record.size.SL_mm (measured standard length of an adult); record.SL is the outline length in record
     # units on older records, so it is only the fallback, listed as a DEFAULT row when used
-    sl_mm = get(R, 'size.SL_mm', None, need=False)
+    sl_mm = get(R, 'size.SL_mm', None, need=False); sized = sl_mm is not None
     if sl_mm is None: sl_mm = get(R, 'SL', SL, need=False); DEFAULTS.append(dict(input='size.SL_mm', source='DEFAULT', value=f'record.SL ({sl_mm}), outline units, not mm'))
-    out = dict(species=D.get('species'), label=get(R, 'name', '', need=False), SL_mm=float(sl_mm))
+    out = dict(species=D.get('species'), label=get(R, 'name', '', need=False), SL_mm=float(sl_mm), sized=sized)      # (unsized: good for a look at its form; build.build refuses it)
     sc = lambda tab: [[a * f, b * f] for a, b in tab]
     out['outline'] = dict(top=fair_outline(sc(O['top'])), bot=close_jaw(fair_outline(sc(O['bot'])))[0], hw=sc(O['hw']),
                           nUp=[[a * f, b] for a, b in O['nUp']], nLo=[[a * f, b] for a, b in O['nLo']])
