@@ -10,7 +10,7 @@ from grey_rock import noise
 A, B = (-10.5, -73.0), (-3.5, -53.0)                # the two feet; her way passes between them
 LINE = np.array([(-10.6, -5, 4.9), (-10.4, 1.5, 4.0), (-9.2, 6.0, 3.1), (-6.0, 9.7, 2.5), (-1.2, 11.5, 2.05), (3.2, 11.3, 1.85), (7.0, 9.2, 1.9), (9.6, 5.4, 2.2), (10.6, .5, 2.9), (10.9, -5, 3.5)])      # the whole arch: metres along A to B, metres over the sand, half its thickness; heavy on A's side, slim on B's
 BREAK = ((-2.0, 11.4, (.99, .16), .75), (5.6, 10.0, (.93, -.36), .8))      # where it broke: along, up, which way the break faces, how rough
-FALL = dict(at=(12.5, -66.0), up=1.5, roll=42.0, yaw=70.0, tip=-16.0)      # the top now: where, its middle over the sand, turned on end by roll, faced by yaw
+FALL = dict(at=(12.5, -66.0), up=.7, roll=42.0, yaw=70.0, tip=-16.0)      # the top now: where, its middle over the sand, turned on end by roll, faced by yaw
 C = .35
 
 def arch(s, w, h):                                # the whole arch in its own frame: + inside the rock
