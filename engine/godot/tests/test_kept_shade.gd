@@ -14,7 +14,8 @@
 ##   KS13 the game goes on while nothing is drawn (its window behind another one) and she swims on: no tile is taken for ready that was never drawn
 ##   KS14 what throws and was never named to it (29 Dec: the lagoon's reef) keeps Godot's map serving; once named, its shade is kept too
 ##   KS15 when it is gone again, the kept shade serves again
-## --fault still: moved stones are not noticed (KS4 must fail); --fault turn: the sun's turn is not noticed (KS5 must fail); --fault deep: depths off by 30 cm (KS1 must fail); --fault coarse: without the fine picture for close fish (KS11 must fail); --fault hidden: tiles are asked for while nothing is drawn (KS13 must fail); --fault stranger: it does not ask for them (KS14 must fail)
+##   KS16 a bed of small corals (CoralForest: its node stands far from its corals, and its program has a swaying part it does not use) throws as Godot's map has it, and counts as standing still
+## --fault bed: the bed is not known for one, its batches are asked as any node (KS16 must fail); --fault still: moved stones are not noticed (KS4 must fail); --fault turn: the sun's turn is not noticed (KS5 must fail); --fault deep: depths off by 30 cm (KS1 must fail); --fault coarse: without the fine picture for close fish (KS11 must fail); --fault hidden: tiles are asked for while nothing is drawn (KS13 must fail); --fault stranger: it does not ask for them (KS14 must fail)
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_kept_shade.gd [-- --fault still] [--out <folder>]
 extends SceneTree
 var wr: WorldRoot; var cam: Camera3D; var ks: KeptShade; var bad := 0; var fault := ""; var out := ""; var y := 0.0
@@ -130,6 +131,14 @@ func _go() -> void:
 	KeptShade.ASKS = true; KeptShade.take(beside); KeptShade.ON = true; await _frames(2); await _ready_now(); now = await _shot("ks14_kept"); var named := _apart(was, now)
 	_ok("KS14", off and dif.x < 2.0 and dif.y < 1.5 and ks.on and named.x < 2.0 and named.y < 1.5, "a stone beside the place that nobody named: Godot's map serves %s, mean %.2f, %.2f %% over 40; once named, kept %s, mean %.2f, %.2f %%" % [off, dif.x, dif.y, ks.on, named.x, named.y]); beside.free(); await _frames(20)
 	KeptShade.ON = true; var pass_by := Node3D.new(); root.add_child(pass_by); _stone(Vector3.ONE, Vector3(0.6, y + 0.7, -2.4), pass_by, mat); await _frames(20); var out_ := not ks.on; pass_by.free(); await _frames(40); await _ready_now(); _ok("KS15", out_ and ks.on, "it comes and goes: Godot's map while it is there %s, then the kept one again %s" % [out_, ks.on])
+	# KS16
+	var forest := CoralForest.new(); forest.set_process(false); forest.position = Vector3(-40, 0, 0); var bed := CoralForest.Bed.new(); var bm := MultiMesh.new(); bm.transform_format = MultiMesh.TRANSFORM_3D; bm.use_custom_data = true; var orb := SphereMesh.new(); orb.radius = 0.5; orb.height = 1.0; bm.mesh = CornerOrder.mesh(orb)
+	for q in [Vector3(40.6, y + 0.5, -2.4), Vector3(39.2, y + 0.6, -1.6)]: bed.at.append(q); bed.r.append(0.5); bed.end.append(45.0); bed.rows.append_array([1, 0, 0, q.x, 0, 1, 0, q.y, 0, 0, 1, q.z, 0.5, 0, 0, 1])
+	bed.box = AABB(Vector3(35, y - 2, -8), Vector3(10, 6, 12)); bed.from = [0.0]; bed.to = [1.0e4]; var bd := MultiMeshInstance3D.new(); bd.multimesh = bm; bd.custom_aabb = bed.box; var bmat := ShaderMaterial.new(); bmat.shader = load("res://look/seabed_surface.gdshader")
+	for q: Array in [["reef_tier", 0], ["reef_end_m", 45.0], ["morph_band", Vector2.ZERO], ["morph_eye", cam.global_position]]: bmat.set_shader_parameter(q[0], q[1])
+	bd.material_override = bmat; bd.set_instance_shader_parameter("reef_win", Vector3(0.0, 1.0e4, 1.0)); forest.add_child(bd); bed.draw.append(bd); bed.fill(cam.global_position + Vector3(40, 0, 0)); if fault != "bed": forest._beds.append(bed)
+	var bare := await _shot(); place.add_child(forest); await _frames(30); await _ready_now(); var sway := ks.sways; var kept_b := await _shot("bed_kept"); await _godot(); var godot_b := await _shot("bed_godot"); KeptShade.ON = true; await _frames(4); await _ready_now()
+	dif = _apart(kept_b, godot_b); var it := _apart(bare, godot_b); _ok("KS16", dif.x < 1.0 and dif.y < 0.5 and sway == 0 and it.y > 1.0, "a bed of small corals: mean %.2f, %.2f %% over 40 (itself and its shade: %.2f %%), %d taken for swaying" % [dif.x, dif.y, it.y, sway]); forest.free(); await _frames(20); await _ready_now()
 	if "--short" in a: print("KEPT_SHADE ", "ok" if bad == 0 else "FAILED"); quit(bad); return      # (KS1 to KS4, KS7, KS9, KS13 to KS15)
 	# KS8
 	var fish := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var ball := SphereMesh.new(); ball.radius = 0.2; ball.height = 0.4; mm.mesh = ball; mm.instance_count = 2; fish.multimesh = mm; fish.material_override = mat

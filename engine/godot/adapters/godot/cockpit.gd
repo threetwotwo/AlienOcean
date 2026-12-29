@@ -3,7 +3,7 @@
 ## Gary, 28 Dec 2026: "What is useful is the one that shows how close the ship is to a surface, like in thalassa"; "Also one more display for Atlas camera feed"; "Displays are too small"; "Clear the middle part ... displays should be placed left and right of the screen";
 ## "Player should spend time looking at the ocean not the displays": they stay dim until something matters, and in the quiet watch they are out.
 ## Prior work: Thalassa v20.19 src/style/cockpit-mfd.js, kora-feed.js, core/silent-observation.js. This file feels what is round the ship; the displays read it.
-##   var c := Cockpit.new(); c.setup(vessel_rig); a tick: c.step(dt, on)      c.ping() sends the sonar out      c.quiet = 0 .. 1: how far the quiet watch has put the displays out
+##   var c := Cockpit.new(); c.setup(vessel_rig); a tick: c.step(dt, on, start), start = the clock by which the ship wakes (core/m09_vessel/ship_start.gd)      c.ping() sends the sonar out      c.quiet = 0 .. 1: how far the quiet watch has put the displays out
 ## A tick feels 48 rays of floor and 3 of the ring; the page with the words for who climbs in is drawn when it changes.
 class_name SubCockpit
 extends Node3D
@@ -20,7 +20,7 @@ const INK := Color("efe6d2"); const SOFT := Color("a59c86"); const LINE := Color
 
 var v = null
 var ring := PackedFloat32Array()      # m of free water beyond the hull, DIRS ways round, from ahead clockwise
-var depth := 0.0; var under := 60.0; var over := ROOM; var glow := 0.0; var open := 0.0; var knock := 0.0; var lit := 1.0
+var depth := 0.0; var under := 60.0; var over := ROOM; var glow := 0.0; var open := Vector2.ONE; var tube := Vector2.ONE; var waking: RefCounted = null; var knock := 0.0; var lit := 1.0
 var found := []      # what the sonar met: {pos, r, age}
 var sonar := -1.0      # m the sonar's ring has gone; below 0 = none out
 var quiet := 0.0; var shine := 0.0      # the quiet watch puts the displays out; how bright they are then
@@ -61,22 +61,23 @@ func ping() -> bool:
 	if _wait > 0.0 or shine <= 0.0: return false
 	sonar = 0.0; _wait = SONAR_WAIT; _met.clear(); _calm = 0.0; return true
 
-func step(dt: float, on: bool) -> void:
-	_n += 1
-	glow = move_toward(glow, 1.0 if on else 0.0, dt / 0.35); open = move_toward(open, 1.0 if on else 0.0, dt / 1.5)      # lit at once, then the picture opens from the sub outward
+## glow: it feels what is round it (as soon as she comes in, so the pictures are true when they open); tube, open: left and right screen, how far each has struck and its picture has opened
+func step(dt: float, on: bool, s) -> void:
+	_n += 1; waking = s; glow = move_toward(glow, 1.0 if on else 0.0, dt / 0.35); open = s.open; tube = s.tube
 	var cam := get_viewport().get_camera_3d()
 	var f: Transform3D = v.frame(); var top: float = v.sub.config.surface_y; depth = maxf(top - f.origin.y, 0.0) if top < 1e5 else 0.0; under = v.room_below()
-	shine = glow * (1.0 - smoothstep(0.0, 0.7, quiet)); _see(dt, on and quiet < 0.7); map.step(dt, on)
+	shine = glow * (1.0 - smoothstep(0.0, 0.7, quiet)); _see(dt, on and quiet < 0.7 and tube.x > 0.0); map.step(dt, on); _mat.set_shader_parameter("tube", tube.x)
 	if glow <= 0.0: found.clear(); sonar = -1.0; _card = 0.0; return
 	_feel_floor(f.origin); _feel_ring(v.cabin()); _listen(dt, f.origin)
 	_up.exclude = v._wq.exclude; _up.from = f.origin + Vector3.UP * TOP; _up.to = _up.from + Vector3.UP * ROOM; var roof := get_world_3d().direct_space_state.intersect_ray(_up); over = (roof.position as Vector3).y - _up.from.y if not roof.is_empty() else ROOM
 	knock = maxf(knock * exp(-2.2 * dt), clampf(v.sub.shake * 2.5, 0.0, 1.0))
 	var least := _least()
 	if under < LOW: least = under
-	_calm = 0.0 if least < CLOSE or knock > 0.05 or sonar >= 0.0 or not found.is_empty() or open < 1.0 else _calm + dt
+	_calm = 0.0 if least < CLOSE or knock > 0.05 or sonar >= 0.0 or not found.is_empty() or minf(open.x, open.y) < 1.0 else _calm + dt
 	lit += ((REST if _calm > REST_AFTER else 1.0) - lit) * (1.0 - exp(-(1.2 if _calm > 0.0 else 9.0) * dt))
 	var his := maxf(lit, 1.0 if _far.visible else 0.0); _his += (his - _his) * (1.0 - exp(-2.0 * dt)); _mat.set_shader_parameter("glow", shine * lerpf(0.6, 1.0, _his)); sea.step(dt)      # his picture is bright while he looks at something
-	_card += dt; var words := not card.is_empty() and _card < CARD; _mat.set_shader_parameter("words", 1.0 if words else 0.0)
+	if s.has_been("ready"): _card += dt
+	var words := not card.is_empty() and _card > 0.0 and _card < CARD; _mat.set_shader_parameter("words", smoothstep(0.0, 0.3, _card) if words else 0.0)
 	if _n % EVERY == 0: _img.set_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex.update(_img)
 	if (words and _n % EVERY == 0 or not _drawn) and cam != null and cam.global_position.distance_to(f.origin) < NEAR: _drawn = true; _dial.queue_redraw(); _page.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -101,7 +102,7 @@ func _see(dt: float, on: bool) -> void:
 	var cam := get_viewport().get_camera_3d(); var at := _screen.global_position
 	lens.show_feed(dt, feed if not feed.is_empty() else {"lit": 0.0, "live": false}, cam != null and cam.is_position_in_frustum(at) and cam.global_position.distance_to(at) < NEAR and _screen.global_basis.z.dot(cam.global_position - at) > 0.0)
 	_mat.set_shader_parameter("iris", smoothstep(0.0, 1.0, lens.k)); _mat.set_shader_parameter("mark", lens.mark); _mat.set_shader_parameter("shut", float(feed.get("shut", 0.0)))
-	var m := float(feed.get("far", -1.0)); _far.visible = m >= 0.0 and lens.k > 0.5 and shine > 0.0 and (card.is_empty() or _card > CARD)
+	var m := float(feed.get("far", -1.0)); _far.visible = m >= 0.0 and lens.k > 0.5 and shine > 0.0 and tube.x >= 1.0 and (card.is_empty() or _card > CARD)
 	if _far.visible: var t := _m(m); _far.modulate = Color(INK.r * shine, INK.g * shine, INK.b * shine, 1.0); _far.outline_modulate = Color(0, 0.02, 0.025, 0.7); if t != _far.text: _far.text = t
 func _least() -> float:
 	var m := ROOM
