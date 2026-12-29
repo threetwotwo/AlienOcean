@@ -324,7 +324,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 			// (0.10.0: the map says which share of the water is under foam, so the tile is cut where just that share of it lies higher (its values are spread like a bell, .5 and .185 wide): .2 of the map is .2 of the picture, it was .01. And foam is a sheer film
 			// that gathers in folds: how white a spot is, is how far it lies above the cut. Old foam, little above it, stays a film; it was one white carpet)
 			float u_ = 1.0 - 2.0 * m, cut_ = 0.5 + 0.5 * u_ * (0.455 + 0.26 * u_ * u_) - 0.20 * smoothstep(0.85, 1.0, m), vx = v.x + 0.22 * (g.x - 0.5) * near_, fold_ = smoothstep(cut_ + 0.02, cut_ + 0.55, vx);
-			float veil = smoothstep(cut_ - 0.05 - 0.06 * (1.0 - m), cut_ + 0.07 + 0.14 * (1.0 - m), vx) * mix(0.30, 0.95, fold_) * smoothstep(0.0, 0.05, m), top_ = 0.0, tx_ = 0.0; vec2 ts = vec2(0.0);
+			float veil = smoothstep(cut_ - 0.07 - 0.10 * (1.0 - m), cut_ + 0.05 + 0.10 * (1.0 - m), vx) * mix(0.30, 0.95, fold_) * smoothstep(0.0, 0.05, m), top_ = 0.0, tx_ = 0.0; vec2 ts = vec2(0.0);
 			if (cap > 0.004) {
 				float own = 0.5 + 0.5 * sf_vs(Xr / 7.0, 91u);
 				for (int k = 0; k < 2; k++) {
