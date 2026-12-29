@@ -49,7 +49,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 // a turquoise of the same blue (Abzu's lighter sea; art direction over the physical ink-navy)
 // sea_open_gain / sea_open_teal: declared in water_physics.gdshaderinc (the abyss under water uses them too)
 global uniform float sea_crest_sd;      // the crests' height spread, m (cascades 1-2; the tank's SeaK.x; FftSea)
-global uniform vec2 sea_melt_lift;      // what look/sky lifts a mood's night sky by, and how much of its colour the finish turns grey (1, 0 by day)
+global uniform vec2 sea_melt_lift;      // x = what look/sky lifts a mood's night sky by (1 by day)
 global uniform float sea_glint_soft;    // 0 = each drawn wave mirrors the sharp disc (by day); more = that share of its light lies as one calm path, and what is left spreads on the wave (by night: the moon tore the sea into hard white flakes)
 const float GLINT_TOP = 0.3;      // of the film's scale: under it a flake keeps the moon's blue
 global uniform float sea_sparkle;       // 1 = the sparkling glitter (0.5.0), 0 = one smooth lobe as before (FftSea, AO_SPARKLE)
@@ -331,9 +331,9 @@ void fragment() {
 	vec2 hv = wi.xy - cam.xy; float stands = wi.z - water_y + dot(hv, hv) / (2.0 * SEA_CURVE_M) * sea_bends(cam.z - water_y);
 	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012, max(V.z + max(stands, 0.0) / max(length(cam - wi), 1.0), 0.004 * sea_wind.z * sea_wind.z / max(length(cam - wi), 1.0))));      // (an eye in a trough is under the level: the waves round it are not far off for that. The last term: a third of the waves' height in this wind, .02 m on the lagoon, 3.7 in a storm)
 	if (melt > 0.0) {
-		vec3 hz = sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015)))) * sea_melt_lift.x;      // by night the drawn sky is lifted and the finish greys it (look/agx_post "night sky"); the sea is no sky to the finish, so
-		float hy = dot(hz, vec3(0.2126, 0.7152, 0.0722));                                       // the strip takes both here: it was a dark line, and with the lift alone a neon one
-		ALBEDO = mix(ALBEDO, mix(hz, hy * vec3(0.93, 1.0, 1.12) / 0.993782, sea_melt_lift.y) * water_exposure, melt);
+		// by night the drawn sky is lifted and the finish takes the lift off again, off this strip too as far as it is sky (look/agx_post; 29 Dec: a guess at what the finish does stood here, and left a pale row)
+		vec3 hz = sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015))));
+		ALBEDO = mix(ALBEDO, hz * water_exposure, melt) * pow(sea_melt_lift.x, melt);
 	}
 	ALBEDO = hot_probe_paint(ALBEDO, vec3(0.0, 1.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	}   // profiling: flat

@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One path of moonlight on the sea, and no fine line at the horizon (29 Dec, light thread)
+- What you will see: on a moonlit night one path of light runs from under the moon to you. Before, the glints lay as a wide round patch. Gary's card 29 Dec 02:19Z: "Yes, put it in".
+- Gary 02:19Z: "There is a very fine hairline at the horizon do you see it". Gone at night, at dusk and at midday.
+- WHY: the light lay round the mirrored ray, not on the slopes that really show the moon. The line: the sea curves away, and dark far water was painted into the gap under the true level; under it a pale row, which the finish took for sea and the sea took for sky.
+- Pictures: plans/look/moon_path_dec29/.
+
 ## No black specks beside the eyes of the boxfish and the cowfish (29 Dec, boxfish thread)
 - What you will see: at an arm's length the front of their eyes is clean. Before, a broken black line stood on the cheek beside it.
 - WHY: the maker paints a dark shade on the clear shell over an eye, where the skin's edge lies under it. Under a brow the orbit's own skin lies over that edge, so the shade was out of sight but for a scrap at the front, and these eyes look 30 to 34 degrees forward: from the side the scrap slid onto the cheek. An eye under a brow has no such shade now (`eye_look/maps.cornea_maps`; check EY5 with a planted fault; test_eye_outline). Every other fish keeps its own.
