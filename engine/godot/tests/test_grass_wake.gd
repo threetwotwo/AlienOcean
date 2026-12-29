@@ -3,7 +3,7 @@
 ## A bed of the lagoon's own leaf sizes, all bowed one way; a child swims over it, her middle SKIM over the tops, with the tips, against them and across.
 ## (With the tips a leaf has less way to go than against them, where it is laid right over: so ALIKE is not 1.)
 ##  W1 leaves within a hand's reach of her way (0.3 m) give way by PART m or more, the middle one of them   W2 the way with the tips is no weaker than ALIKE of the strongest
-##  W3 it is felt SIDE m to each side   W4 they come back slowly (half way after BACK s) and wholly   W5 nothing jerks: no tip turns its speed by more than JERK in a 60th of a second
+##  W3 it is felt SIDE m to each side, but at most half as much as under her (29 Dec, Gary: "Maybe the force field is too big"; before: as much)   W4 they come back slowly (half way after BACK s) and wholly   W5 nothing jerks: no tip turns its speed by more than JERK in a 60th of a second
 ##  W6 nobody near: the leaves are never still (the tips' own path, m/s, and how far they swing, m)
 ## Planted fault "-- dry" (the water she moves is not told to the grass, as until 29 Dec) must fail W1.
 ## The leaves are bent by the game's own pass on a device of the check's own (LeafChain, WaterSheet), and read back.
@@ -67,7 +67,7 @@ func _run() -> void:
 			near.sort(); far.sort(); hb.sort(); jerk.sort(); var nm: float = near[near.size() / 2]; got[name_] = nm
 			_say((nm >= PART) != dry, "W1 they give way " + name_, ": %.0f cm in the middle leaf under her way (from %.0f to %.0f)%s" % [nm * 100, near[0] * 100, near[-1] * 100, " (fault dry: caught)" if dry and nm < PART else ""])
 			if dry: continue
-			_say(far[far.size() / 2] >= 0.04, "W3 felt %.1f m to the side %s" % [SIDE, name_], ": %.0f cm" % (far[far.size() / 2] * 100))
+			_say(far[far.size() / 2] >= 0.04 and far[far.size() / 2] <= 0.5 * nm, "W3 felt %.1f m to the side, no more than half as much %s" % [SIDE, name_], ": %.0f cm" % (far[far.size() / 2] * 100))
 			_say(hb[hb.size() / 2] > BACK[0] and hb[hb.size() / 2] < BACK[1] and left < 0.01, "W4 back slowly " + name_, ": half way after %.1f s, %.1f mm left after ten" % [hb[hb.size() / 2], left * 1000])
 			_say(jerk[int(jerk.size() * 0.999)] < JERK * maxf(v, 1.0), "W5 nothing jerks " + name_, ": 999 of 1000 turn by less than %.1f mm a frame squared, the most %.1f" % [jerk[int(jerk.size() * 0.999)], jerk[-1]])
 	if not dry:
