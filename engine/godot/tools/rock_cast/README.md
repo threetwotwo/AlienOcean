@@ -35,6 +35,18 @@ Gary: "Terrain like broken formation are getting low scores ... Any root fixes? 
 
 `stone_skin.py` reads some more keys from the field: `joints` 0 to 1 (0: the piece brings its own cracks), `warm` 0 to 1 (light bands keep the warm colour, from afar they went to grey), `foot` (as before), `rough` and `grit` (where the crust sits and how rough it is), `seam` (how dark a soft bed is where it is not cut deep). A field whose lowest bed has no layers under it gives a bare cuff at the foot: let the stack go on downwards.
 
+## Low rocks half sunk in the sand, and the cure for dough (29 Dec)
+For a group of corals that stands on thin flat slabs: `low_beds.py` (record `lows/start_rocks.json`, her start in the calm garden) lets one buried set of beds come out of the sand as several rocks up to 1.2 m high, each higher bed stands back, so the corals get storeys. Then `stone_skin.py`, `rock_field.py`, `coral_seat.py --fall` (the corals fall onto it, each on a level spot), `sand_bank.py`.
+- No edge of a bed at the height of the sand: there stone and sand cut each other into holes, and what is left reads as toes. First edge .14 to .19 m above it.
+- A rock she starts beside is seen from one metre: relief under .05 m and `grit` under 1.5 looked like leather there.
+- One stone for one place: the start wears the coat of the garden's landmark (`shore`), in a coat of its own it looked bought elsewhere.
+- Sand against it: lee at most .5 (`sand_bank.py`), more buries the steps.
+- A coral's foot on a slope shows its underside as a flat pad. `coral_seat.py` looks for level stone within 30 cm.
+
+**Dough** (soft swells that take the light everywhere alike, dead in the shade) is a fault of the shape, not of the maps: `broad_planes.py` parts the skin into cells of 1 to 3 m, lays each flat and turns it its own way, with a broken step between. Used on the stone wave (2.6 m, then 1.1 m) and on the start rocks (.95 m, .42 m). `rock_edges.py`: joints and knapped edges, softened only at the bite.
+
+`../blockout/quick_stills.gd`: real pictures of a garden from given places on a machine without a graphics card, before and after from exactly one stand (`AO_STANDS`); about 8 minutes to load, 2 to 4 for a picture.
+
 ## The stone wave (29 Dec): one big rock as a garden's landmark
 Gary on the third draft: "Yes, finish it and show me", on the finished one: "Yes, all of it". Fourteen shapes in two days; its tools, records and every step are in project files `plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round94/` (`HEIGHT.md`, `stone_wave_l.tar`), what follows is what the next one can start from.
 - A mound among mounds is no landmark, a gesture is: one long slope out of the sand up to an unbroken lip that hangs over. Two equal legs under a long body are an elephant; a step in the lip is a head on a neck.
