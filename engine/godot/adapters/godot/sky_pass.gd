@@ -51,6 +51,10 @@ func _turn_at(h: float) -> float:
 	var d := WorldRoot.to_godot(st[k].dir); return atan2(d.z, d.x)
 ## Numbers of x running into those of y; a number one of them lacks is what its absence means
 static func blend(x: Variant, y: Variant, k: float) -> Variant:
+	if x is Array and (x.size() != y.size() or not x.is_empty() and x[0] is Array):      # layers of light ("glow"): one that only the other side has comes up out of the dark, in its own place
+		var out := []
+		for i in maxi(x.size(), y.size()): out.append(blend(x[i] if i < x.size() else [0.0, 0.0, 0.0] + y[i].slice(3), y[i] if i < y.size() else [0.0, 0.0, 0.0] + x[i].slice(3), k))
+		return out
 	if x is Array: return range(x.size()).map(func(i: int) -> float: return lerpf(x[i], y[i], k))
 	return lerpf(float(x), float(y), k)
 func _mixed() -> Dictionary:

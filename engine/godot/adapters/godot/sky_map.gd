@@ -144,7 +144,7 @@ func wear(m: Dictionary) -> void:
 func _cloud(p: Vector2, base: float, wide: float, kind: String, rng: RandomNumberGenerator, wraps: bool, thick: float) -> Dictionary:
 	return {"x": p.x, "z": p.y, "base": base, "w": wide, "body": KINDS[kind][rng.randi() % KINDS[kind].size()], "turn": rng.randf() * TAU, "thick": thick, "wraps": wraps}
 func _wind() -> Vector2:
-	var w: Dictionary = mood.get("wind", {}); return Vector2.from_angle(deg_to_rad(float(w.get("toward", 40.0)))) * float(w.get("m_s", 6.0))
+	var w: Dictionary = mood.get("wind", {}); return Vector2.from_angle(-deg_to_rad(float(w.get("toward", 40.0)))) * float(w.get("m_s", 6.0))      # counted as the sea counts its waves, from x toward -z: clouds and waves of one mood go one way (29 Dec: they parted by twice the angle)
 
 ## The light of this moment (SkyClock's state): the maps are drawn anew only where it has changed
 func light(st: Dictionary, m: Dictionary) -> void:
