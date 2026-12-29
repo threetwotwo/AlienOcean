@@ -13,6 +13,11 @@ day the milestone was reached.
 - Tests: creatures/maker/tests/test_mouth_system.py (six fish), test_school S46 S54, test_eats B1. Blind judge on strips: new picked for 5 of 5 (two narrowly), 32 v 23.
 - Packs: lutjanus r23_mouth, caranx r22_mouth, abudefduf r12_mouth, thalassoma r11_mouth, amphiprion r18_mouth (_dec29). Same species records as before.
 - Still rough: the snapper's inner upper lip shows as a hard pale edge, its blue stripe stretches; the moon wrasse is only a little better; small folds deep in the gullet. Not timed on the Mac.
+## A clean cockpit and new lamps on the small ship (29 Dec, ship's cabin and lamps thread)
+- Gary: "Cockpit artifacts and stitching could use cleaning. Ship flashlight can use an upgrade . Now they are flat circles."
+- What you will see: the lamps are deep: behind a domed glass seven bright cups pressed in facets, each with its own small light at the bottom, held by a broad dark ring. The light they throw is the one Gary approved, unchanged. The yellow thread runs clean round both displays and along the base and ends where the hides are sewn together; no thread over the displays' backs, no dark creases there. No dotted dark line round the glass ball, no white flake on the roof.
+- CAUSES, each mended where it came from: the base's seam was a circle seen from above that climbed whatever looked up (now the builder writes into each point how far it is from the join, `cabin.py root_of`); the displays' seam lay over a round edge and followed a brow bent like an S (`HEM`, `browed`); long thin triangles in the padded hide (`thin.py even`); a leftover scrap of skin (`thin.py crumbs`); the dots were the dark arch, bent outward behind the glass and cut off at its very edge (`look/ship_lens.gdshaderinc`), and a ball of 84 flat sides (now a true ball, `look/ship_ball.gdshader`).
+- `look/ship_lamp.gdshader` follows each line of sight into the lamp; no triangles for it. Near model 106,655 triangles, before 107,673. Models: `assets/vessel/r35/`.
 
 ## The big cliff, grown as one rock and then broken (29 Dec, rock thread; Gary's card 15:38 Bangkok "Yes, put it in")
 - Gary, 28 Dec: "Can we make them at least 75 across the board. Any root fixes?"; "The terrain should be a character of is own. Take your breath away. Visual storytelling".

@@ -33,12 +33,18 @@ def axle(m,s):
     lathe('shaft',[(1.38,.060),(2.02,.060)],m['ti'],A(0),n=28,smooth=False); spun('bearing',[(0,.176),(.006,.176),(.012,.168),(.012,.120),(.006,.112),(.006,.092),(.022,.088),(.024,.060)],m['ti'],A(ch.HUB+.030),n=40,smooth=False)
     for k in range(8): a=math.radians(22.5+45*k); bolt((ch.AX[0]+.146*math.cos(a),(ch.HUB+.041)*s,ch.AX[2]+.146*math.sin(a)),(0,s,0),m['ti'],.012)
 def lamp(m,s):
-    """a headlight: a bowl of bright metal, a thick glass with rings pressed into it, a dark lip that keeps the light out of her eyes"""
-    x,y,z=ch.AX; J=T(x+.345,y*s,z); r=.168
-    e_=kit.ERR; kit.ERR=.0012 if e_<.005 else e_      # what the player sees from near is round
-    spun('nose_rim',[(-.10,r*.80),(-.05,r*1.04),(-.004,r*1.075),(.012,r*1.05),(.010,r*.985),(-.006,r*.975),(-.030,r*.86)],m['graph'],J,n=36); spun('nose_ring',[(.002,r*1.005),(.009,r*.985),(.004,r*.955),(-.008,r*.95)],m['ti'],J,n=36)
-    spun('nose_lamp',[(-.014,r*.965),(-.004,r*.80),(.003,r*.40),(.005,.001)],m['lamp'],J,n=32)
+    """a headlight: what one sees of it from the front, and the drive that turns it"""
+    front(m,s); x,y,z=ch.AX; e_=kit.ERR; kit.ERR=.0012 if e_<.005 else e_
     for q in (-1,1): lathe('collar',[(.166,.150),(.178,.150),(.184,.142),(.184,.066)],m['slate'],at((x,y*s,z),(0,q,0)),n=32,smooth=False)      # the lamp's own drive
+    kit.ERR=e_
+FRONT=dict(x=.22,r=.216)      # everything bolted on before x, inside r of the lamp's axis, is its front: build.py BALL=... puts a new one on a hull that stays
+def front(m,s):
+    """a broad dark ring clamps a thick domed glass; a thin bright ring holds the glass in it. What lies behind the glass (seven cups, each with its light) is drawn by looking through it: look/ship_lamp.gdshader, which knows these sizes"""
+    x,y,z=ch.AX; J=T(x+.345,y*s,z)
+    e_=kit.ERR; kit.ERR=.0012 if e_<.005 else e_      # what the player sees from near is round
+    spun('nose_rim',[(-.020,.2090),(-.004,.2125),(.010,.2120),(.020,.2070),(.0245,.1990),(.0240,.1900),(.0190,.1820),(.0110,.1765),(.0030,.1745)],m['graph'],J,n=72,err=.0005)
+    spun('nose_ring',[(.0010,.1765),(.0085,.1755),(.0110,.1725),(.0095,.1690),(.0040,.1670),(-.0040,.1665)],m['ti'],J,n=72,err=.0004)
+    g=np.linspace(0,1,9); spun('nose_lamp',[(-.004+.020*(1-v*v),max(.1672*v,.00001)) for v in g[::-1]],m['lamp'],J,n=48,err=.0004)
     kit.ERR=e_
 def engine(m,s,parts,ap):
     """a jet in a cowl: water comes in round the lamp, five broad blades, four fins straighten it"""
