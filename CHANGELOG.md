@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A stone wave leans over the calm garden: its landmark, with a way through (29 Dec, garden picture thread; in the game on Gary's card, 10:17 Bangkok, "Put the finished stone wave in the calm garden?": "Yes, all of it"; on the draft, 28 Dec: "Yes, finish it and show me"; Gary: "the whole terrain might be too flat with too much open sand. that's why framing is hard.", "The terrain should be a character of is own. Take your breath away. Visual storytelling")
+- What you will see: left of her way into the garden a rock of layered stone, 9 m high, rises out of the sand in one long slope and breaks forward like a wave. Under its lip an uneven opening leads through to a small group of red fans in the sun; she sees it on her way in. Its stone is bare, with a little moss low down; corals stand only low at its foot. Two blocks that fell off it lie half in the sand.
+- At her start one more fallen block and a dune beside the straight edge, and a branching coral where the ochre plate was. Two teal bushes that stood in the way of the opening are gone. 5 new stones, about 80 corals, no new kind of coral.
+- WHY: the garden was mounds among mounds, all of one height. What makes a landmark is a gesture seen from afar as a flat dark outline, with its foot free.
+- HOW: `tools/rock_cast/README.md` "The stone wave"; pieces `v8_head_stone_wave`, `v8_head_wave_piece`, store `rocks_wave_r1` (with the garden's sand laid anew round them). `engine/godot/CHANGELOG.md`: only stones that touch get a skin of their own.
+- Checked: she swims through the opening slowly and in a rush without a bump; 2,212 corals, all on rock; a step of the garden takes 1.65 ms, 1.63 without the wave, side by side; its fullest picture takes 47.7 of a Mac's 64 KB (limit 48; the wave is .2 of it). Three blind judges prefer it to the garden before, 8.5 to 9 of 10 sure
+- Still open: its shaded side is flat and dark, and the line of its foot in the sand is clean. Not looked at or timed on the Mac.
+
 ## She sleeps and wakes under another sky; the storm has its sea (29 Dec, sky thread; Gary's cards: "Fade, then wake", then "Fade, sky for big moments")
 - What you will see: nothing yet by yourself, the story decides when she sleeps. Then the picture closes like eyes do, bright things last, and opens on the new hour. On a night the story makes special the sky passes over her instead: nine seconds of moon, stars, sunrise and clouds, and she wakes under the new sky.
 - ONE CALL for both: `SleepFade.begin(game, "trade_day", hour, big)` (adapters/godot/sleep_fade.gd; the sky's way: sky_pass.gd). The clock only goes forward. From or to a place's plain sky, or without `big`, it is the fade.

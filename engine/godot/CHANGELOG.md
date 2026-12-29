@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, garden picture thread): the stone wave; only stones that touch are joined
+- `adapters/godot/scene_place.gd` `_meet()`: two stones are joined where their skins come within half a metre of each other (`MEET`, read from the other's block of distances), with the stone they touch most; before, all whose boxes met were joined with the biggest box. A joined stone needs a skin of its own (208 bytes of the 64 KB that a Mac takes in one picture): the wave's wide box joined 19 stones, and the calm garden's fullest picture took 49.6 KB. Its light copy for the maps wears the joined skin too, so the shared one is no longer handed over beside it. With the wave: 45.4 KB, without it 45.2.
+- A stone's row in `scene.json` may say `"paint": {...}`: numbers for this one stone's skin. `look/rock_surface.gdshader` `life_shade` (1 = as before): how much of its own shade is painted on it. Under a roof that she swims below, the water's own light and the painted shade counted twice, and the roof went black.
+- `world_dress/dress_cell.gd` coats "shore" (warm pale stone, moss as its quiet kind) and "moss". `sandboxes/calm_garden/profile.json`: a place of sun on the red fans behind the opening.
+- `tools/rock_cast/sand_bank.py` 0.9.1: drifts that stay (`--keep`) keep the light of the open sand beside them. `tools/perf_runner/handover_count/run.sh`: `WAIT` for machines that have to swap.
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): small fish throw a real shadow, everywhere
 - What you will see: a fish shorter than a hand that swims close to her has its own shadow on the sand (a clownfish 90 cm away had none, a cowfish a striped one). Everything else looks as before. Gary's card, 29 Dec: "Yes, give them shadows".
 - How: the sun's shadows that are drawn once and kept (`adapters/godot/kept_shade.gd` 0.2.0, PR 883, 947, 950) are now ON in every place, in place of Godot's own. `AO_KEPT_SHADE=0` = as before.
