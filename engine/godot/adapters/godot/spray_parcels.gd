@@ -23,7 +23,7 @@ static func quads() -> ArrayMesh:
 
 func _process(_d: float) -> void:
 	var c := get_viewport().get_camera_3d(); if c: eye = Vector2(c.global_position.x, -c.global_position.z); global_position = c.global_position
-	var life := float(fft.params.get("mist_s", 7.0)); if life != _life: _life = life; mat.set_shader_parameter("mist_s", life)
+	var life := float(fft.params.get("mist_s", 7.0 if fft.params.get("breakers", false) else 2.0)); if life != _life: _life = life; mat.set_shader_parameter("mist_s", life)
 
 func _make(rd: RenderingDevice) -> bool:      # (render thread)
 	var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = FileAccess.get_file_as_string("res://look/spray_parcels.glsl")
@@ -48,7 +48,7 @@ func _step(rd: RenderingDevice, t: float) -> void:      # (render thread, after 
 ## a row of SeaTouch's (a body broke the surface: where, how wide a ring, how fast, how steep): the wider and the harder, the more parcels
 var _thrown := PackedFloat32Array(); var _asked := 0.0; var _lock := Mutex.new()
 func throw_(q: Dictionary, level: float) -> void:
-	var n := minf(500.0 * pow(q.u / 19.0, 2.0) * pow(q.r / 3.5, 2.0), 600.0) if q.r > 1.0 else minf(16.0 * pow(maxf(q.u - 0.8, 0.0) / 3.0, 1.6) * sqrt(q.r / 0.15), 90.0); if n < 1.0 or _thrown.size() >= ROWS * 12: return      # (a small body: most of its water stays whole, a glassy sheet and drops, look/splash_*. This is the breath of fine spray in it)
+	var n := minf(500.0 * pow(q.u / 19.0, 2.0) * pow(q.r / 3.5, 2.0), 600.0) if q.r > 1.0 else minf(16.0 * pow(maxf(q.u - 0.8, 0.0) / 3.0, 1.6) * sqrt(q.r / 0.15), 70.0); if n < 1.0 or _thrown.size() >= ROWS * 12: return      # (a small body: most of its water stays whole, a glassy sheet and drops, look/splash_*. This is the breath of fine spray in it)
 	_until = maxf(_until, fft.time_s + 8.0)
 	_lock.lock(); _thrown.append_array([q.at.x, -q.at.z, q.at.y - level, q.r, q.v.x, -q.v.z, q.v.y, q.u, q.rise, -q.lean, q.bias, n]); _asked += n; _lock.unlock()
 func _exit_tree() -> void:

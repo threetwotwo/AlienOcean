@@ -325,17 +325,22 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 			vec4 v = ww_folds(xw), g = ww_folds(xw * 4.3 + 2.7); float wide_ = texture(ww_veil, xw.yx / 71.0 + 0.4).r, by_ = 1.0 - smoothstep(0.004, 0.016, fp), fr_ = 0.0;
 			if (by_ > 0.0) fr_ = by_ * (0.7 * texture(ww_age, vec2(xw.x * 0.94 - xw.y * 0.34, xw.x * 0.34 + xw.y * 0.94) * vec2(0.62, 0.80)).r + 0.3 * texture(ww_age, xw * 2.3 + 0.37).r - 0.5);
 			float m_ = clamp(m * (0.45 + 1.1 * wide_), 0.0, 1.0), full_ = v.x + 0.16 * (g.x - 0.5) * near_ + 0.10 * fr_, fold_ = smoothstep(1.0 - m_, 1.0 - 0.35 * m_, full_);
-			float veil = 0.92 * ww_wisps(full_, mix(v.w, g.w, 0.35 * near_), m_) * smoothstep(0.0, 0.05, m), top_ = 0.0, tx_ = 0.0; vec2 ts = vec2(0.0);
-			if (cap > 0.004) {
-				float own = 0.5 + 0.5 * sf_vs(Xr / 7.0, 91u);
+			float top_ = 0.0, tx_ = 0.0, hd_ = v.w; vec2 ts = vec2(0.0);
+			// 0.12.0: where the sea is squeezed together (on every sharp crest to a fifth) whatever is drawn on the water is squeezed with it: soft folds lay there side by side like combed hair. Real foam is stirred anew there. So on a crest the folds are laid out in the
+			// world, not on the water, and run along with the crest
+			float comb_ = smoothstep(0.22, 0.55, sq);
+			if (max(cap, comb_) > 0.004) {
+				float own = 0.5 + 0.5 * sf_vs(Xr / 7.0, 91u), run_ = max(rl.a, 5.0); vec2 pw = vec2(dot(P.xy, wd), dot(P.xy, wp));
 				for (int k = 0; k < 2; k++) {
-					float ph = sea_clock / 1.2 + 0.5 * float(k) + own, n_ = floor(ph); ph -= n_; vec2 at_ = 1.7 * (xw - vec2(rl.a * 1.2 * (ph - 0.5), 0.0)) + vec2(5.31, 3.17) * mod(n_, 32.0) + 8.0 * float(k); vec4 q = ww_folds(at_); float w = 1.0 - abs(2.0 * ph - 1.0);
-					tx_ += w * (q.x - 0.5); ts += w * q.yz;
+					float ph = sea_clock / 1.2 + 0.5 * float(k) + own, n_ = floor(ph); ph -= n_; vec2 at_ = 1.7 * (pw - vec2(run_ * 1.2 * (ph - 0.5), 0.0)) + vec2(5.31, 3.17) * mod(n_, 32.0) + 8.0 * float(k); vec4 q = ww_folds(at_); float w = 1.0 - abs(2.0 * ph - 1.0);
+					tx_ += w * (q.x - 0.5); ts += w * q.yz; hd_ = mix(hd_, q.w, comb_ * w);
 				}
+				full_ = mix(full_, 0.5 + 1.15 * tx_ + 0.10 * fr_, comb_); fold_ = smoothstep(1.0 - m_, 1.0 - 0.35 * m_, full_);
 				tx_ = 0.5 + tx_ * 0.90 + 0.20 * (g.x - 0.5) * near_ + 0.10 * fr_; top_ = 0.97 * smoothstep(0.94 - 1.14 * cap, 1.36 - 1.10 * cap, tx_);
 			}
+			float veil = 0.92 * ww_wisps(full_, mix(hd_, g.w, 0.35 * near_ * (1.0 - comb_)), m_) * smoothstep(0.0, 0.05, m);
 			float deep_ = mix(fold_, smoothstep(0.10, 0.85, tx_), top_); foam = max(veil, top_); o.thick = foam * mix(0.35, 1.0, deep_) * (0.75 + 0.25 * top_); o.milk = 0.75 * smoothstep(0.05, 0.9, max(m, cap));
-			o.body = vec4(mix(v.yz, 1.6 * ts, top_) + 0.8 * g.yz * near_, mix(0.45, 1.0, deep_), foam); fresh = max(fresh, top_);
+			o.body = vec4(mix(v.yz, 1.6 * ts, max(top_, comb_)) + 0.8 * g.yz * near_ * (1.0 - 0.7 * comb_), mix(0.45, 1.0, deep_), foam); fresh = max(fresh, top_);
 		}
 		fresh = min(fresh, foam); aged = min(aged, foam - fresh);
 	}

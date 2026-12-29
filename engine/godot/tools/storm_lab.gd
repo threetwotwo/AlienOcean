@@ -34,11 +34,11 @@ func _initialize() -> void:
 	every = int(_env("EVERY", "0")) if at.is_empty() else 0; from_ = float(_env("FROM", "0")); to_ = float(_env("TO", "8")); speed = float(_env("SPEED", "5")); step = int(_env("STEP", "4")); DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/storm"))
 	wr = WorldRoot.new(); wr.floor_y = S - 4000.0; root.add_child(wr); wr.lagoon_radius = 0.0; wr.water_type = 1.0; wr.hours = float(_env("HOURS", "14")); wr.tide_on = false
 	cam = Camera3D.new(); cam.near = 0.1; cam.far = 4000.0; root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface()); fft = wr._surface.fft; sea.fft = fft; fft.readback_frames = 1
-	var w := float(_env("WIND", "40")); var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), w); if _env("YOUNG", "1") == "0": p = SeaSpectrum.beaufort(int(_env("SEA", "11"))); p.wind_deg = w; p.swell_deg = w
+	var w := float(_env("WIND", "40")); var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), w); if _env("YOUNG", "1") == "0": p = SeaSpectrum.tank_storm(int(_env("SEA", "10")), w); p.breakers = false      # (the Unreal tank's storm in the everyday sea's own dress)
 	if _env("MOOD", "") != "" and wr.has_method("set_sky_mood"): wr.call("set_sky_mood", _env("MOOD", ""))
 	_swap()
 	if _env("WHITE", "") != "":      # WHITE=fair (or 1, the grey storm): the sea that breaks by itself, cloud foam and flown spray (adapters/godot/white_water.gd, spray_parcels.gd). SP={..}: its own numbers.
-		p = SeaSpectrum.fair_gale(w) if _env("WHITE", "") == "fair" else SeaSpectrum.breaking_storm(w); if _env("SP", "") != "": p.merge(JSON.parse_string(_env("SP", "{}")), true)
+		p = SeaSpectrum.fair_gale(w) if _env("WHITE", "") == "fair" else (SeaSpectrum.tank_storm(int(_env("SEA", "10")), w) if _env("WHITE", "") == "tank" else SeaSpectrum.breaking_storm(w)); if _env("SP", "") != "": p.merge(JSON.parse_string(_env("SP", "{}")), true)
 		WhiteWater.declare_globals(); white = WhiteWater.new(); white.fft = fft; wr._surface.add_child(white); white.like = wr._surface.top_mat; wr._surface.add_child(SprayParcels.new(fft))
 	fft.set_params(p); fft.time_s = 60.0 + float(_env("SHIFT", "0")); if _env("NOFOAM", "") != "": ShaderNumbers.put("sea_foam_on", 0.0)      # (to see the waves alone)
 	course = -Vector3(cos(deg_to_rad(w)), 0, -sin(deg_to_rad(w)))      # into the wind (island x, y = x, -z)

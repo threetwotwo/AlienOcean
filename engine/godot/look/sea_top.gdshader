@@ -183,7 +183,7 @@ void fragment() {
 	// near isotropic). Was the sum: the horizon's mirror ran ~0.4 where it should be ~0.55 (waterline thread, 28 Nov)
 	float sv = sqrt(0.5 * max(S.z, 0.0));
 #ifdef WHITE_VEIL
-	sv = max(sv, 0.20 * clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (0.21.0: a gale covers every hand's width with ripples of its own, a fifth steep (Cox and Munk 1954), smaller than our finest wave. Without them each short wave by the lens turned from sky to dark at one hard line: black scribbles)
+	sv = max(sv, 0.12 * clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (0.21.0: a gale covers every hand's width with ripples of its own, a fifth steep (Cox and Munk 1954), smaller than our finest wave. Without them each short wave by the lens turned from sky to dark at one hard line: black scribbles)
 #endif
 #ifdef WHITE_VEIL
 	float R = fresnel_air(ci) * pow(max(1.0 - ci, 1e-3), 5.0 * exp(-2.69 * sv) - 5.0) / (1.0 + 22.7 * pow(sv, 1.5));      // (0.21.0: the same law. As written below it ends in nought over a millionth where a facet looks straight at the eye: no mirror at all there, black flecks with a hard edge)
@@ -349,7 +349,7 @@ void fragment() {
 	// how the sky brightens upward (the closed sky's own law, CIE). In the everyday sea's program this line is not
 #ifdef WHITE_VEIL
 	// (0.20.0: that gave every sky the same grey mirror. A rough patch gathers the sky from a tall strip over its mirrored ray: thin bands are gone in it, the warm side under a low sun and the dark deck overhead stay)
-	refl = mix(refl, 0.40 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.05)))) + 0.35 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.20)))) + 0.25 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.50)))), 0.9 * gale);
+	refl = mix(refl, 0.40 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.05)))) + 0.35 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.20)))) + 0.25 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.50)))), 0.6 * gale);
 #else
 	refl = mix(refl, sf_sky_lux() / PI * 0.43 * (1.0 + 2.0 * max(Rd.z, 0.0)), 0.85 * gale);
 #endif
@@ -381,10 +381,10 @@ void fragment() {
 	if (max(sea_glint_soft, path_) > 0.0) {
 		vec3 hv = normalize(V + Ls); vec2 dz = hv.xy / max(hv.z, 0.05) - N.xy / max(N.z, 0.05); vec2 nw = fwidth(N.xy);
 #ifdef WHITE_VEIL
-		gate_ = exp(-0.5 * dot(dz, dz) / 0.028); vec2 calm_ = mix(N.xy / max(N.z, 0.05), -(texture(sea_deriv, vec3(still / sea_patch.x, 0.0)).xy + texture(sea_deriv, vec3(still / sea_patch.y, 1.0)).xy), 0.75); dz = hv.xy / max(hv.z, 0.05) - calm_; nw *= 0.25;      // (0.22.0; the sun lies on the WAVE as a soft shine; what its ripples do with it are the sparks below. Each ripple with a shine of its own was crumpled foil)
+		gate_ = exp(-0.5 * dot(dz, dz) / 0.028); vec2 calm_ = mix(N.xy / max(N.z, 0.05), -(texture(sea_deriv, vec3(still / sea_patch.x, 0.0)).xy + texture(sea_deriv, vec3(still / sea_patch.y, 1.0)).xy), 0.0); dz = hv.xy / max(hv.z, 0.05) - calm_; nw *= 0.25;      // (0.22.0; the sun lies on the WAVE as a soft shine; what its ripples do with it are the sparks below. Each ripple with a shine of its own was crumpled foil)
 #endif
 #ifdef WHITE_VEIL
-		float s2 = 0.5 * max(S.z, 1e-5) + 0.5 * dot(nw, nw) + 0.022;
+		float s2 = 0.5 * max(S.z, 1e-5) + 0.5 * dot(nw, nw) + 0.0035;
 #else
 		float s2 = 0.5 * max(S.z, 1e-5) + sigs * 0.25 + 0.5 * dot(nw, nw) + 1.6e-3;
 #endif
@@ -446,7 +446,7 @@ void fragment() {
 	vec3 g_all = mix(mix(g_disc + g_pts, g_mean, sea_glint_soft), g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
 	// the night eye stands so wide open that every flake went far over the film's white and lost its colour: by night a flake nears GLINT_TOP and no more, its hue kept
 #ifdef WHITE_VEIL
-	g_all = 0.30 * vec3(1.0, 0.94, 0.82) * g_mean + 40.0 * g_mean * tw * gate_ * sea_sparkle; refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
+	g_all = 0.20 * vec3(1.0, 0.95, 0.86) * g_mean + 6.0 * g_mean * tw * gate_ * gate_ * sea_sparkle; refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
 #endif
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
 	}
