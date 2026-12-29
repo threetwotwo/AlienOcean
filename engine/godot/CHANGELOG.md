@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, girl's look thread): the panel under her arms is sewn into the jacket
+- `tools/girl_light/suit_fine/sunk.py` (new), `top.py` gusset(), seam(), lies(): the knitted panel lies 5 mm lower than the padding, which rolls down to its seam all round and puckers there; seven ribs with the collar's colour and small stitches. WHY: it was only drawn on the cloth, at one level with it, redder than collar and cuffs, and read as a sticker (two blind judges, 28 Dec).
+- `panel.py` CALM, `sheet.py` evened(): a sewn line that meets the panel follows evened cloth. WHY: drawn by height it ran in loops over the crumpled cloth and looked like loose thread.
+- `assets/girl/light/`: girl.glb (jacket only: 2,380 points more up close), girl_suit_fine_color.png, girl_suit_fine_relief.png, all in light_r23.tar. Face, hands, hair and weights as before.
+- Clipping with her arms flailing: 1266 mm of cut a pose before, 1267 now. Not checked: the garden's own light, the Mac.
+
 ## 0.6.0-dev (29 Dec 2026, ships thread): the ship's map, and displays that read at a glance
 - `adapters/godot/ship_map.gd` (new) + `look/ship_map.gdshaderinc`, `look/ship_map_keep.gdshader`: the map on the left display. It remembers: each new look of the sea floor map (tops of rock and coral) is written into a square of 256 m wrapped round the world, half a metre a dot, one small pass every 12 m of way; the glass reads it as a relief, 46 m from foot to top, 64 m at speed. Signs: Atlas, vessels within 400 m (with their heading), doors, what the sonar met; at the rim they keep apart and carry their distance. Under a roof it shows what the ship felt with rays. Prior work: our own first map (26 Dec, `look/sub_sea_map.gdshader`, removed) and Thalassa v20.19 cockpit-mfd.js, terrain scan.
 - `cockpit.gd`: Atlas's camera is drawn only while `feed.big` says that it matters, and 1.5 s after (`stays`); before, for each look of his. So it costs less than before.
