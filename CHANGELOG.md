@@ -9,6 +9,10 @@ day the milestone was reached.
 - For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again; every bite of a quick eater lifts its puff of sand, small mouths too.
 - More: `engine/godot/CHANGELOG.md`, `engine/godot/fish/GAIT.md`.
 
+## No white flash when the hour jumps (29 Dec, film light thread; found by the ships thread)
+- What you will see: when the story or her sleep moves the clock from day to dusk while she is under water, the picture goes straight to dusk. Before, five to seven pictures were plain white.
+- For everyone who draws pictures: a tool with a camera of its own had two layers of water in the picture, and the outdated one won now and then (the First Cave stood white at blue hour). A world has one layer now. A white cave in an older picture was this, not the game. Details: `engine/godot/CHANGELOG.md`.
+
 ## The five close fish have mouths, teeth and see-through fins (29 Dec, close fish thread; in the game on Gary's card, 29 Dec 08:06 Bangkok, "All five"; Gary: "move on to the next big weakest thing: mouth /throat area", "Make sure mouth doesn’t regress. Teeth may need some more love.", "Fish fins. They should be somewhat see through yes, for some species")
 - What you will see (bluestripe snapper, bluefin trevally, sergeant major, moon wrasse, clownfish): lips that close softly on each other, with a pad and a crease at the corner; open, the lip's skin runs on inside and goes over into red gum, each fish's own teeth stand in the gum, there is a tongue, and behind it the throat falls dark. The gill cover ends in a soft edge. Where a living one's fins are clear, the reef shows through them.
 - TEETH, each fish its own, after fish guides and living photos (sources in each record, `teeth._origin_28dec`): snapper small uneven cones and a small pair of fangs above; trevally strong cones set apart; moon wrasse two stout front fangs in each jaw; sergeant major one closed row of flat teeth, about half of them notched; clownfish one row of small cones. All a little rounder and shorter than life, for a friendly face.
