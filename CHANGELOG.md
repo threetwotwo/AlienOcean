@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The moss on the way to the Canyons lies on its rock and runs out into it (29 Dec, small sea life thread; Gary, 14:18 Bangkok: "Better blending and then move on when stable")
+- What you will see: at both big rocks on the way the moss no longer ends in a cut edge. A thin film of it, painted in the stone itself, runs out from under the raised moss and thins out over a hand or two. At the second rock it also lies on the stone again: since that rock was worn down (PR 986) it hung off it by up to half a metre.
+- HOW, for every rock with raised moss: `tools/reef/kit/moss.py` 0.2.0 grows the moss and writes one small grey map a rock beside it; the stone's row names it ("film": map, paint, deep) and `look/rock_surface.gdshader` MOSS draws it, the program the cave's moss has. Run it again when a rock or its sand changes. AO_CAVE_MOSS=0 = without the film.
+- Also: moss.py read the way's sand with two axes swapped, and always the old piece. It now reads whichever sand the scene lays there. Store moss_v286.tar supersedes moss_v284.tar.
+- Still rough: the film is a little greyer than the moss. Not timed on the Mac.
+
 ## The nightly runs the quit and coral-blink checks (29 Dec, tests thread)
 - tests/nightly.sh adds suites quit_clean (tests/run_quit_clean.sh: closes three times out of three, hangs with the cure off) and reef_blink (tests/test_reef_blink.gd), both from the speed thread's PR 994.
 
