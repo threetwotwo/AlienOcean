@@ -1,7 +1,7 @@
 ## The crust box (28 Dec 2026): a level's own rock ("ledges") and its giant corals in the game's water and light, and nothing else, to try how the one grows over the other (look/crust.gdshaderinc). Loads in two minutes and takes under half a minute a picture,
 ## where the whole place takes ten minutes and two. The last word has the place itself (tools/blockout/giant_look.gd): the shade of the crowns further off, sand and small corals are missing here.
 ## xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/blockout/crust_box.gd -- --level <record> --views <file: {name: {"at", "look", "wide"}}, metres from "from"> --from 12,-9,-22.12 --only b,hold --out <folder> [--size 640 360] [--trees 2] [--still 6: frames before a picture] [--ev -2.3: stops, for without the other crowns it is too light here] [--live S]
-## --live S: then it waits up to S seconds for <out>/go.json: {"tag": "x2", "only": ["b"], "crust": the line of crust_map.py, "set": {value of the skins: number}, "hour": h}; it reads the shaders again each time
+## --live S: then it waits up to S seconds for <out>/go.json: {"tag": "x2", "only": ["b"], "crust": the line of crust_map.py, "set": {value of the skins: number}, "hour": h}; it reads the shaders and the views again each time
 extends SceneTree
 
 var a := {"--level": "res://sandboxes/coral_trees/profile.json", "--views": "", "--from": "0,0,0", "--only": "", "--out": "/tmp", "--trees": "2", "--live": "0", "--ev": "-2.3", "--still": "6"}
@@ -35,7 +35,7 @@ func _process(_d: float) -> bool:
 	while not FileAccess.file_exists(go):
 		if Time.get_ticks_msec() - t0 > 1000 * int(a["--live"]): OS.kill(OS.get_process_id()); return true
 		OS.delay_msec(300)
-	var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(go)); DirAccess.remove_absolute(go); tag = "_" + String(q.get("tag", "")); todo = q.get("only", views.keys())
+	var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(go)); DirAccess.remove_absolute(go); views = JSON.parse_string(FileAccess.get_file_as_string(a["--views"])); tag = "_" + String(q.get("tag", "")); todo = q.get("only", views.keys())
 	for f in ["coral_tree_noise", "crust", "giant_coral"]: load("res://look/%s.gdshaderinc" % f).code = FileAccess.get_file_as_string("res://look/%s.gdshaderinc" % f)
 	for m: ShaderMaterial in skins + [forest._giant()]:
 		m.shader.code = FileAccess.get_file_as_string("res://look/rock_surface.gdshader").replace("shader_type spatial;", "shader_type spatial;\n#define CRUST") if "#define CRUST" in m.shader.code else FileAccess.get_file_as_string(m.shader.resource_path)
