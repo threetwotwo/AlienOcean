@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, speed thread): small fish throw a real shadow, everywhere
+- What you will see: a fish shorter than a hand that swims close to her has its own shadow on the sand (a clownfish 90 cm away had none, a cowfish a striped one). Everything else looks as before. Gary's card, 29 Dec: "Yes, give them shadows".
+- How: the sun's shadows that are drawn once and kept (`adapters/godot/kept_shade.gd` 0.2.0, PR 883, 947, 950) are now ON in every place, in place of Godot's own. `AO_KEPT_SHADE=0` = as before.
+- Root (a shadow missing at the pink ledge): a tile asked for while no picture was drawn (window hidden, still loading) counted as drawn and stayed empty for good. It now steps on only when a picture has been drawn since. Test: `tests/test_kept_shade.gd` KS13 (fault hidden).
+- They are ready before her first picture: 256 tiles are drawn while the place loads (`at_once`), before it took three seconds.
+- Every swaying fan and anemone is in the shadow's picture once, in the shape its distance needs: pink ledge 647,000 to 145,000 triangles a picture. So it should save time on the Mac now; not timed yet.
+- For the Mac run of 29 Dec: `tools/perf_runner/place_time.gd` (`--questions now29`, the ship near and far, from her seat in the cockpit), `mac_session.sh` steps `garden_now29`, `garden_was29`.
+- Not worn by anything yet: a coral's fine knobs as a picture on a smooth shape (`world_dress/reef_cell.gd` `knobs`, `look/seabed_surface.gdshader` CORAL_KNOBS), for the pink table corals once Gary likes it.
+
 ## 0.6.0-dev (29 Dec 2026, ships thread): the ship wears the orange of her suit
 - Gary, 29 Dec: "How about painting the ship closer to the girl orange suit instead of yellow"; in the game on his card "Yes, her suit's orange". Hull, engines, lamps, tail and lid are #ee9f12, the dye of her suit, instead of #fbd020. Tried beside it: #e8850f, too deep.
 - Only the paint: `tools/small_sub/recoat.py` changes the colour that stands in the points of a built model, every form and every other colour stays byte for byte (assets/vessel r25; the skins stay r20). `sub_b.py` builds in the same colour from now on. Test: `test_sub_model.gd` SM17 (fault yellow).

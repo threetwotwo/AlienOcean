@@ -16,8 +16,8 @@ const O := preload("res://core/m06_observe/observe_camera.gd"); var glass := fal
 const LIFE := {"atlas": "AtlasPlug", "small_sub": "", "grazers": "Graze", "snappers": "Meeting", "clownfish": "Family", "far_schools": "FarLife"}      # what lives here -> its node's name (the subs are a group)
 const TODAY := ["a quarter of the pixels", "corals", "sand", "stones", "sun_shadows", "short_haze", "god_rays", "coral counted as moving, as before", "the sand's cut", "corals' short program far off", "anemones drawn as standing still",
 	"mirror", "sea", "polyps", "a splash that never ends", "a sky mood", "small_sub", "atlas", "her drawing"]      # --questions today: the short session of 28 Dec, the most telling first
-const NOW29 := ["a quarter of the pixels", "corals", "large corals as fine as before", "sun_shadows", "kept_shade", "MetalFX instead of FSR 2", "sand", "stones", "god_rays", "short_haze", "lists that stand still", "corals' short program far off", "sea", "mirror", "polyps",
-	"a splash that never ends", "a sky mood", "her drawing"]      # --questions now29: the run of 29 Dec
+const NOW29 := ["a quarter of the pixels", "corals", "large corals as fine as before", "sun_shadows", "kept_shade", "MetalFX instead of FSR 2", "sand", "stones", "god_rays", "short_haze", "lists that stand still", "corals' short program far off", "sea", "mirror",
+	"a splash that never ends", "her drawing"]      # --questions now29: the run of 29 Dec (polyps and a sky mood: 0 on 28 Dec, not asked again)
 const SHIP_ASKS := ["small_sub", "ship in few pieces", "atlas"]      # at the ship, near and from 14 m
 const PICTURED := ["MetalFX instead of FSR 2", "kept_shade", "large corals as fine as before"]      # their picture is kept too
 const GLASS_ASKS := ["corals", "sand", "stones", "sun_shadows", "glass_cut", "sand_tiles", "behind_stones"]
@@ -178,7 +178,9 @@ func _run() -> void:
 			if not ask.has(n): continue
 			ask[n][0].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); await _built(); var off := await _clock(secs * 0.5); var left := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME); var eye := _eye()
 			if n in PICTURED: await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg(a["--out"].path_join("%s_without_%s.jpg" % [view[0], n.validate_filename().replace(" ", "_")]), 0.92)
-			ask[n][1].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var again := await _clock(secs * 0.5)
+			ask[n][1].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4)
+			if n in ["sun_shadows", "kept_shade"]: await _built()      # the kept shadows stand again before the clock runs
+			var again := await _clock(secs * 0.5)
 			var saves: float = (base.mean_ms + again.mean_ms) * 0.5 - off.mean_ms; row.parts.append({"part": n, "saves_ms": saves, "off": off, "again": again, "triangles_left": left, "eye_left": eye})
 			print("PLACE %-8s without %-24s saves %+.1f ms (untouched %.1f and %.1f; %d thousand triangles left, the eye's %s)" % [view[0], n, saves, base.mean_ms, again.mean_ms, left / 1000, row.parts[-1].eye_left]); base = again
 			_save()

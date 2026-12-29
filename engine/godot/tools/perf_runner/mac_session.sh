@@ -71,7 +71,7 @@ garden_parts() { GARDEN_RUNS=parts PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_l
 garden_old() { GARDEN_RUNS=old garden_level; }
 garden_programs() { GARDEN_RUNS=programs PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_level; }      # the corals' and the sand's own programs, piece by piece
 garden_today() { GARDEN_RUNS=today PLACE_TIMEOUT=${PLACE_TIMEOUT:-1200} garden_level; }      # the short session of 28 Dec: what the big parts cost and what each cut of the day brings
-garden_now29() { GARDEN_RUNS=now29 PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_level; }      # the run of 29 Dec: how fast it is, what each cut of the day before brings, the ship near and far and from its seat
+garden_now29() { GARDEN_RUNS=now29 PLACE_TIMEOUT=${PLACE_TIMEOUT:-2400} garden_level; }      # the run of 29 Dec: how fast it is, what each cut of the day before brings, the ship near and far and from its seat
 garden_was29() { GARDEN_RUNS=was29 garden_level; }      # the same garden with those cuts off, in one
 garden_shade() { GARDEN_RUNS=shade garden_level; }      # the same garden with the sun's shadows drawn once and kept (AO_KEPT_SHADE=1): its time and its pictures beside garden_today's
 garden_net() { GARDEN_RUNS=net garden_level; }
