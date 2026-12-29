@@ -19,25 +19,39 @@ Z_ = lambda z: LAYERS[z] if isinstance(z, str) else float(z)
 
 class Place:
     def __init__(s, name):
-        s.name = name; s.q = q = json.load(open(os.path.join(PLACES, name + ".json"))); s.mid = np.array(q["map_middle"], float); a, b = (np.array(q[k], float) - s.mid for k in ("from", "to")); s.a = a; s.len = float(np.hypot(*(b - a))); s.u = (b - a) / s.len; s.r = np.array([s.u[1], -s.u[0]])
+        s.name = name; s.q = q = json.load(open(os.path.join(PLACES, name + ".json"))); s.mid = np.array(q["map_middle"], float); a, b = (np.array(q[k], float) - s.mid for k in ("from", "to")); s.a = a; s.len = float(np.hypot(*(b - a))); s.u = (b - a) / s.len; s.r = np.array([s.u[1], -s.u[0]]); s.own = (s.a, s.u, s.r)
+        s.parts = [(s.own, s.len, q)] if q.get("pieces") else []; s.took = {}      # "join": other places built in here as they are, each along its own line
+        for k in q.get("join", []):
+            o = json.load(open(os.path.join(PLACES, k + ".json"))); oa, ob = (np.array(o[e], float) - s.mid for e in ("from", "to")); ol = float(np.hypot(*(ob - oa))); ou = (ob - oa) / ol; s.took[k] = o; s.parts.append(((oa, ou, np.array([ou[1], -ou[0]])), ol, o)); q["free"] = q.get("free", []) + o.get("free", [])
+            for e in ("streams", "dark"): q[e] = q.get(e, []) + [dict(w, at=[s.mine(k, x) for x in w["at"]] if isinstance(w["at"][0], list) else s.mine(k, w["at"])) for w in o.get(e, []) if w.get("name") not in q.get("without", {}).get(k, [])]
         side = q.get("side", 30); c = np.array([a + s.u * t + s.r * n for t in (-30, s.len + 22) for n in (-side, side)]); lo, hi = np.floor(c.min(0)), np.ceil(c.max(0)); s.x, s.y, s.z = np.arange(lo[0], hi[0], C), np.arange(lo[1], hi[1], C), np.arange(-26, .51, C)
         X, Y = np.meshgrid(s.x, s.y, indexing="ij"); s.P, s.N = s.tn(X, Y); s.gx, s.gy = np.arange(lo[0] - 24, hi[0] + 25), np.arange(lo[1] - 24, hi[1] + 25)
-        s.n1, s.n2 = noise(X.shape + (len(s.z),), 11, 3).astype("f4"), noise(X.shape + (len(s.z),), 4.6, 4).astype("f4"); s.ways = {k: [[t, n, Z_(z)] for t, n, z in w] for k, w in q["ways"].items()}
-    def tn(s, X, Y): return (X - s.a[0]) * s.u[0] + (Y - s.a[1]) * s.u[1], (X - s.a[0]) * s.r[0] + (Y - s.a[1]) * s.r[1]
+        s.n1, s.n2 = noise(X.shape + (len(s.z),), 11, 3).astype("f4"), noise(X.shape + (len(s.z),), 4.6, 4).astype("f4"); s.PN = {id(f): s.tn(X, Y, f) for f, _, _ in s.parts}; s.ways = {k: [[t, n, Z_(z)] for e in w for t, n, z in (s.borrow(e) if isinstance(e, str) else [e])] for k, w in q["ways"].items()}
+    def mine(s, k, x):                            # a point of the joined place k, in this place's own t and n
+        (a, u, r), _, _ = next(p for p in s.parts if p[2] is s.took[k]); p = a + u * x[0] + r * x[1] - s.own[0]; return [float(p @ s.own[1]), float(p @ s.own[2]), *[Z_(z) for z in x[2:]]]
+    def borrow(s, e): k, w, *c = e.split(":"); W = s.took[k]["ways"][w]; return [s.mine(k, x) for x in (W[int(c[0]):] if c else W)]      # "PLACE:WAY[:first point]" in a way
+    def tn(s, X, Y, f=None): a, u, r = f or s.own; return (X - a[0]) * u[0] + (Y - a[1]) * u[1], (X - a[0]) * r[0] + (Y - a[1]) * r[1]
     def at(s, t, n, z=None): p = s.a + s.u * t + s.r * n; return p if z is None else np.array([*p, z])
     def ground(s, q=None):
-        G = np.load(WORLD)["Z"].astype(float); GX, GY = np.meshgrid(s.gx, s.gy, indexing="ij"); H = mc(gf(G, 2.0), [GY + s.mid[1] + 460, GX + s.mid[0] + 640], order=1, mode="nearest"); P, N = s.tn(GX, GY); n = noise(H.shape, 13, 9); side = s.q.get("side", 30)
-        near = np.clip(1.6 - np.hypot(np.maximum(np.abs(P - s.len / 2 + 2) - s.len / 2 - 16, 0) / 14, np.maximum(np.abs(N) - side * .55, 0) / 12), 0, 1); near = near * near * (3 - 2 * near); sand = s.q.get("sand", -12.8); H = H * (1 - near) + (sand + (s.q.get("sand_end", sand) - sand) * np.clip(P / s.len, 0, 1.15) + .4 * n) * near      # "sand_end": the bed falls evenly to that depth
-        for p in s.q["pieces"]:
+        G = np.load(WORLD)["Z"].astype(float); GX, GY = np.meshgrid(s.gx, s.gy, indexing="ij"); H = mc(gf(G, 2.0), [GY + s.mid[1] + 460, GX + s.mid[0] + 640], order=1, mode="nearest"); n = noise(H.shape, 13, 9)
+        for f, ln, q0 in s.parts: P, N = s.tn(GX, GY, f); H = s.bed(H, P, N, n, ln, q0)
+        for f, ln, q0 in s.parts: P, N = s.tn(GX, GY, f); H = s.dig(H, P, N, n, q0)
+        s.H = H; s.hs = lambda x, y: mc(H, [np.asarray(x) - s.gx[0], np.asarray(y) - s.gy[0]], order=1, mode="nearest"); return H
+    def bed(s, H, P, N, n, ln, q0):
+        side = q0.get("side", 30)
+        near = np.clip(1.6 - np.hypot(np.maximum(np.abs(P - ln / 2 + 2) - ln / 2 - 16, 0) / 14, np.maximum(np.abs(N) - side * .55, 0) / 12), 0, 1); near = near * near * (3 - 2 * near); sand = q0.get("sand", -12.8); H = H * (1 - near) + (sand + (q0.get("sand_end", sand) - sand) * np.clip(P / ln, 0, 1.15) + .4 * n) * near      # "sand_end": the bed falls evenly to that depth
+        for p in q0["pieces"]:
             t, m = p.get("at", (0, 0))[:2]
             if p["is"] == "dune": k = np.radians(p.get("turn", 0)); a, b = (P - t) * np.cos(k) + (N - m) * np.sin(k), -(P - t) * np.sin(k) + (N - m) * np.cos(k); H += p["high"] * np.exp(-np.abs(a / p["size"][0]) ** 2.4) * np.exp(-np.abs(b / p["size"][1]) ** 2.4)
             if p["is"] == "pool": e = np.hypot((P - t) / p["size"][0], (N - m) / p["size"][1]) + .10 * n; q = np.clip((1.3 - e) / .75, 0, 1); q = q * q * (3 - 2 * q) * .5 + q * .5; H = np.minimum(H, H * (1 - q) + (Z_(p["floor"]) + .25 * n) * q)
-        for p in s.q["pieces"]:                   # a room and a door dig their own sand: it lies on their floor, and slopes in from outside
+        return H
+    def dig(s, H, P, N, n, q0):
+        for p in q0["pieces"]:                    # a room and a door dig their own sand: it lies on their floor, and slopes in from outside
             if p["is"] == "hall": e = np.hypot((P - p["at"][0]) / p["room"][0], (N - p["at"][1]) / p["room"][1]); k = np.clip((1.35 - e) / .4, 0, 1); H = H + (np.minimum(H, Z_(p["floor"]) + .15 * n) - H) * k
             if p["is"] == "tunnel" and "flat" in p:
                 A = np.array([[a, b, Z_(z), w] for a, b, z, w in p["through"]])
                 for a, b in zip(A, A[1:]): v = b[:2] - a[:2]; f = np.clip(((P - a[0]) * v[0] + (N - a[1]) * v[1]) / (v @ v), 0, 1); d = np.hypot(P - a[0] - f * v[0], N - a[1] - f * v[1]); to = a[2] + (b[2] - a[2]) * f - p["flat"]; H = np.minimum(H, to + np.maximum(d - (a[3] + (b[3] - a[3]) * f) - .6, 0) * .75)
-        s.H = H; s.hs = lambda x, y: mc(H, [np.asarray(x) - s.gx[0], np.asarray(y) - s.gy[0]], order=1, mode="nearest"); return H
+        return H
     def box(s, t, n, R): c = s.at(t, n); return tuple(slice(max(int((c[k] - R - g[0]) / C), 0), max(int((c[k] + R - g[0]) / C) + 1, 0)) for k, g in ((0, s.x), (1, s.y)))
     # ---- the pieces: rock (rock > 0) and water cut out of it (cut > 0)
     def tower(s, p, i):                           # at, r (crown), top; lean [t, n] m over its height; waist 0..; foot m; flat 0..1 = how level its crown is
@@ -74,17 +88,18 @@ class Place:
         return I, None, o + .5 * s.n1[I] * p.get("rough", 1)      # its rim is never round: the same worn noise as the rock, coarse
     # ----
     def xy(s, I): return np.meshgrid(s.x[I[0]], s.y[I[1]], indexing="ij")
-    def named(s, k): return next(p for p in s.q["pieces"] if p.get("name") == k)
+    def named(s, k): return next(p for p in s.now["pieces"] if p.get("name") == k)
+    def turn(s, f, q0): s.a, s.u, s.r = f; s.P, s.N = s.PN[id(f)]; s.now = q0; return True      # build along this part's own line
     def law(s, S, Z):                             # one reef: beds 2.6 m thick on the whole, tilted the same way everywhere, bent by the same noise; hard beds stand out, soft ones are eaten back
         g = Z + .09 * s.P[..., None] + .05 * s.N[..., None] + .5 * s.n1; bed = np.sin(2 * np.pi * (g / 2.6 + .22 * np.sin(g * .9))); return S + (.30 + .12 * s.n2.clip(-1, 1)) * np.sign(bed) * np.abs(bed) ** .55 + .38 * s.n1 + .15 * s.n2
     def build(s):
         s.ground(); rock = np.full(s.P.shape + (len(s.z),), -9.0, "f4"); cut = rock.copy()
-        for i, p in enumerate(s.q["pieces"]):
+        for i, p in ((i, p) for f, _, q0 in s.parts for i, p in enumerate(q0["pieces"]) if s.turn(f, q0)):
             if p["is"] in ("pool", "dune"): continue
             I, r, c = getattr(s, p["is"])(p, i)
             if r is not None: rock[I] = np.maximum(rock[I], r)
             if c is not None: cut[I] = np.maximum(cut[I], c)
-        X, Y = np.meshgrid(s.x, s.y, indexing="ij"); s.fl = s.hs(X, Y); S = s.law(rock, s.z[None, None]); s.s = gf(np.minimum(S, -cut + .12 * s.n2), .55).astype("f4"); s.cut = cut; s.solid = np.maximum(s.s, s.fl[..., None] - s.z[None, None]); return s
+        s.a, s.u, s.r = s.own; X, Y = np.meshgrid(s.x, s.y, indexing="ij"); s.P, s.N = s.tn(X, Y); s.fl = s.hs(X, Y); S = s.law(rock, s.z[None, None]); s.s = gf(np.minimum(S, -cut + .12 * s.n2), .55).astype("f4"); s.cut = cut; s.solid = np.maximum(s.s, s.fl[..., None] - s.z[None, None]); return s
     # ---- measuring
     def path(s, way, step=.5): A = np.array(s.ways[way], float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))]; k = np.arange(0, d[-1], step); return np.c_[[np.interp(k, d, A[:, j]) for j in range(3)]].T
     def ijk(s, W): return [(W[..., 0] - s.x[0]) / C, (W[..., 1] - s.y[0]) / C, (W[..., 2] - s.z[0]) / C]
@@ -132,7 +147,7 @@ class Place:
         return out
 
 def main():
-    name = sys.argv[1]; t0 = time.time(); s = Place(name).build(); t1 = time.time(); print("%s: %d pieces, built in %.0f s" % (name, len(s.q["pieces"]), t1 - t0)); m, ok = s.measure()
+    name = sys.argv[1]; t0 = time.time(); s = Place(name).build(); t1 = time.time(); print("%s: %d pieces, built in %.0f s" % (name, sum(len(p[2]["pieces"]) for p in s.parts), t1 - t0)); m, ok = s.measure()
     if "--look" in sys.argv:
         from PIL import Image
         o = os.environ.get("OUT", "/tmp/kit"); os.makedirs(o, exist_ok=True); t1 = time.time(); V = s.q["views"]; n = 2; w, h = 640, 360; c = Image.new("RGB", (w * n, h * ((len(V) + n - 1) // n)))
