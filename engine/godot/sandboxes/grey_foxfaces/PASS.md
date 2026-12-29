@@ -20,4 +20,4 @@ What would look fake first: 1 yellow fish glued to a rock; 2 both tip down as on
 - X1 to X6 pass, 6 seeds. X5 "afterwards they go on" is a peck within 60 s (first 30: seed 2 went out to hang for 25 s before it fed).
 - X7, X8 in a copy of the garden without its schools and vessels, seeds 1 to 3 slow, seed 1 rushed: 40 px or more for 17 to 18 s, plainly fish for 42 to 45 s, no fright by the slow one, never in rock; before the arch 16 px or more for 1.4 s together at most, a bit of yellow for 7 s. "Slow" = she eases off to a quarter of the stick before the arch: at half (1.4 m/s) one seed of three took fright.
 - X8 cost: .07 to .09 ms a tick on this cloud machine, NOT under .06.
-- First tried at 19 cm on the wave's own leg: an overhang hid them from the player's camera, and they were too small on her screen. Now 24 cm, the largest a living one grows (FishBase), on the low rock of the red fans.
+- First tried at 19 cm on the wave's own leg: an overhang hid them from the player's camera, and they were too small on her screen. Now 24 cm (20 is usual, 25 the largest: FishBase), on the low rock of the red fans.
