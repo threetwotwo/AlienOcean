@@ -5,8 +5,8 @@
 ##   waits: the ship does not come to meet her when she wants to get in, so it takes too long.
 ##   close: her own place for the lens still counts while the view is lent to the ship (needs AO_GIRL_BODY=girl): the lens dives at the glass as she climbs in.
 ##   early: her head goes as soon as the change to her eyes begins, seen from behind.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways|slides|above|himself|burns|blunt]     exit 0 = all pass
-##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. burns: the lamps stay lit in the quiet watch; blunt: she is still a diver to the fish in it. All must fail.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways|slides|above|himself|burns|blunt|known]     exit 0 = all pass
+##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. burns: the lamps stay lit in the quiet watch; known: he knows every fish there, so the map stays (what he looks at never comes up); blunt: she is still a diver to the fish in it. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var t := 0.0; var fails := 0; var only := ""; var fault := ""; var case_i := -1; var cases: Array = []; var c := {}; var st := {}
@@ -63,7 +63,7 @@ func _next() -> void:
 	b.set_pose(at, 0.0, 0.0); g.girl.body.global_position = at - Vector3(0, 0.42, 0); g.girl.body.started = true; g.girl.body.swimming_shape = true; g.girl.body.col.shape = g.girl.body.swim_shape; g.girl.body.col.position = Vector3(0, 0.42, 0)
 	if c.kind not in ["board"]: _seat_now()
 	if c.kind == "lid":
-		for q in [Vector3(-6, -9, -5), Vector3(0.6, -10.4, -2.6)]: var fish := Sight.new(); fish.at = q; g.add_child(fish)
+		for q in [Vector3(-6, -9, -5), Vector3(0.6, -10.4, -2.6)]: var fish := Sight.new(); fish.at = q; fish.kind = "" if fault == "known" else "fish %d" % roundi(q.y); g.add_child(fish)
 		if fault == "roof": v.rec.erase("dish_free")
 	if fault == "edgeways": for w in v.rec.controls: v.rec.controls[w].grip.merge({"axis": [0, 1, 0], "palm": [0, -0.57, -0.82]}, true)
 	if c.kind == "lid": plug = preload("res://adapters/godot/atlas_plug.gd").new(); g.add_child(plug); g.register_plug(plug); var late := Late.new(); late.look = _hubs; g.add_child(late)
@@ -93,7 +93,8 @@ var plug = null
 class Sight extends Node:      # something worth looking at: one 8 m off to her left, one close below the nose, which the ship's own roof hides from him (fault "roof": he does not know that)
 	var at := Vector3.ZERO
 	func _init() -> void: add_to_group("observe_subjects")
-	func observe_subject(_eye: Vector3, _f: Vector3) -> Dictionary: return {"pos": at, "label": "a fish"}
+	var kind := ""      # a species he does not know yet: only such a one brings his picture up in place of the map (Gary, 29 Dec 2026: "Switch to atlas feed only when something important catches her eye")
+	func observe_subject(_eye: Vector3, _f: Vector3) -> Dictionary: return {"pos": at, "label": "a fish", "species": kind}
 class Late extends Node:      # looks once everything of this frame stands where it is drawn
 	var look: Callable
 	func _init() -> void: process_priority = 100
@@ -127,7 +128,8 @@ func _lid(dt: float) -> void:
 		if a.perch == "sits" and a.mind.sees != null and a.mind.gaze == "find":
 			var d: Vector3 = (p.at as Transform3D).basis.inverse() * (a.mind.sees - a.flight.pos); var fr: Array = v.rec.dish_free; var w := fposmod(atan2(-d.x, -d.z), TAU) / TAU * fr.size(); st.steep = maxf(st.get("steep", -90.0), rad_to_deg(atan2(-d.y, Vector2(d.x, d.z).length())) - lerpf(fr[int(w) % fr.size()], fr[(int(w) + 1) % fr.size()], w - int(w)))
 		if l.k > 0.9 and fd.looks == "find": st.seen = st.get("seen", 0.0) + dt; st.good = st.get("good", 0.0) + dt * float((-fd.eye.basis.z).angle_to(fd.at - fd.eye.origin) < 0.21)
-		if v.cockpit.feed.live: st.on = st.get("on", 0.0) + dt
+		if v.cockpit.shine > 0.5: st.sat = st.get("sat", 0.0) + dt; st.maps = st.get("maps", 0.0) + dt * float(l.k < 0.05)
+		if v.cockpit.feed.get("live", false): st.on = st.get("on", 0.0) + dt
 		elif l._since > 0.2 and l._sun.visible: st.idle = st.get("idle", 0) + 1
 	if a.perch == "down": st.blink = maxf(st.get("blink", 0.0), v.mind.ask); st.dark = minf(st.get("dark", 1.0), v.mind.ask)
 
@@ -274,6 +276,7 @@ func _judge() -> void:
 			ok(st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0 < 5.0, n + ": lifted free %.1f s after he touched down" % (st.get("lifted", 99.0) - at.call("sits", 1.0) - 1.0))
 			ok(st.get("seen", 0.0) > 1.0 and st.get("good", 0.0) > 0.8 * st.get("seen", 0.0), n + ": what he looks at is on her left screen for %.1f s, within 12 degrees of its middle for %.1f s of them" % [st.get("seen", 0.0), st.get("good", 0.0)])
 			var l = v.cockpit.lens; ok(l != null and l.drawn > 0 and l.drawn <= st.get("on", 0.0) * 8.0 + 2 and st.get("idle", 0) == 0, n + ": it is drawn %d times in %.1f s, 8 a second at most, and never while it rests" % [l.drawn if l != null else -1, st.get("on", 0.0)])
+			ok(st.get("maps", 0.0) > 0.5 * st.get("sat", 99.0), n + ": the map is what the left screen shows, for %.0f of %.0f s" % [st.get("maps", 0.0), st.get("sat", 0.0)])
 			ok(not st.has("himself"), n + ": nothing of himself stands in his own picture%s" % ("" if not st.has("himself") else ": " + st.himself))
 			ok(not st.has("lit") and l._cam.cull_mask & l._sun.layers != 0, n + ": his lens has a sun of its own that no other camera sees%s" % ("" if not st.has("lit") else ", but %s does" % st.lit))
 			ok(st.get("wide", 99.0) < 38.0 and st.get("long", 99.0) < 34.0 and st.get("nigh", 0.0) > 0.25 and v.cockpit.lens._vp.msaa_3d == Viewport.MSAA_DISABLED, n + ": his lens is his own: %.0f degrees high, %.0f across as he looks closer, from %.2f m on" % [st.get("wide", 99.0), st.get("long", 99.0), st.get("nigh", 0.0)])
