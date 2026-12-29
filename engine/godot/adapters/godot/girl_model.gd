@@ -135,10 +135,10 @@ func _load() -> bool:
 ## cheeks, nose and joints, cool temples, uneven moist, light through ears), the water's light from a side, folds of cloth and hair deeper in their own colour, a grown iris. How the sheets are made:
 ## tools/girl_light/README.md "Her finish". AO_GIRL_FINISH=0: the girl before it.
 const FINISH := {
-	"skin": {"tex_color": "girl_skin_coat_color", "tex_coat": "girl_skin_coat", "coat_k": 1.0, "turn_k": 0.1, "form_k": 1.0, "form_shade": Vector3(1.35, 1.12, 1.03), "edge_k": 1.0, "plane_k": 0.2, "level_k": 1.0, "bounce_k": 0.8, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
-	"hands": {"tex_color": "girl_hands_coat_color", "tex_coat": "girl_hands_coat", "coat_k": 1.0, "turn_k": 0.25, "form_k": 1.0, "edge_k": 1.0, "plane_k": 0.15, "level_k": 0.88, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "form_shade": Vector3(1.25, 1.02, 0.98), "thin_k": 0.9, "thin_tone": Vector3(1.0, 0.46, 0.30), "thin_lo": 0.22, "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
+	"skin": {"tex_color": "girl_skin_coat_color", "tex_coat": "girl_skin_coat", "coat_k": 1.0, "turn_k": 0.35, "form_k": 1.0, "form_shade": Vector3(1.35, 1.12, 1.03), "edge_k": 1.0, "plane_k": 0.2, "level_k": 1.0, "bounce_k": 0.8, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
+	"hands": {"tex_color": "girl_hands_coat_color", "tex_coat": "girl_hands_coat", "coat_k": 1.0, "turn_k": 0.4, "form_k": 1.0, "edge_k": 1.0, "plane_k": 0.15, "level_k": 0.88, "bounce_k": 0.5, "sun_pow": 1.4, "form_lit": Vector3(1.42, 1.38, 1.28), "form_shade": Vector3(1.25, 1.02, 0.98), "thin_k": 0.9, "thin_tone": Vector3(1.0, 0.46, 0.30), "thin_lo": 0.22, "film_k": 2.2, "plane_n": 4.0, "brush_w": 0.38, "plane_e": 0.36},
 	"suit": {"form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "cloth_dark": 0.36, "cloth_glow": 0.35, "level_k": 0.60, "bounce_k": 0.3, "sun_pow": 1.8, "net_gain": 2.0, "form_lit": Vector3(1.12, 1.06, 0.94), "form_shade": Vector3(0.95, 0.95, 1.06), "plane_n": 3.0, "big_n": 0.25},
-	"hair": {"soft_k": 1.0, "form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "plane_n": 3.0},
+	"hair": {"soft_k": 1.0, "shut_k": 0.9, "loose": 0.4, "form_k": 1.15, "dye_k": 0.45, "edge_k": 0.8, "plane_k": 0.4, "plane_n": 3.0},
 	"eye_l": {"iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)},
 	"eye_r": {"iris_turn": 0.37, "iris_tex": "girl_iris", "iris_k": 1.0, "white_k": 0.6, "iris_out": Vector3(0.080, 0.092, 0.030), "iris_in": Vector3(0.36, 0.18, 0.042), "iris_lit": Vector3(0.24, 0.255, 0.095), "iris_rim": Vector3(0.016, 0.017, 0.008)}}
 var finished := false
@@ -205,7 +205,7 @@ func apply(bones: Dictionary) -> void:
 	if finished: _light_side()
 	if cloth != null and cloth.ok: cloth.ride(rides); _cloth(own)
 	if pack != null: pack.air = in_air; pack.ride(rides); carry_pack(own)
-	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), own)
+	if hair != null: hair.air = in_air; hair.ride(rides); var z := _solids(); hair.step(skel.global_transform * hd, z, own); touch_hair(z)
 
 ## the front of her jacket's hem is an elastic band: a thigh that rises pushes it up, a thigh that swings back lets go of it. Two joints of its own (tools/girl_light/rig.py HIPF) go with the thighs but keep only
 ## HEM_BACK of their way backwards; on the thigh itself the hem was pulled down like a tongue in every long stride (27 Dec 2026)
@@ -345,6 +345,15 @@ func _solids() -> Array:
 		out.append([a.lerp(e, 0.15), e, 0.066]); out.append([e, e.lerp(h, 0.9), 0.052])
 	return out
 
+## from how a joint was made to where it is now, in the world
+func _from_rest(b: String) -> Transform3D: return skel.global_transform * _pose(b) * (rest[b] as Transform3D).affine_inverse()
+func touch_hair(z: Array) -> void: hair.touches(_from_rest("spine_03"), _from_rest("neck_lower"), _shoulders(), z.slice(-4))
+## her shoulders for her hair: each as its arm carries it, and halfway between arm and chest, where the cloth hangs on both
+func _shoulders() -> Array:
+	var c := _from_rest("spine_03"); var out := []
+	for s in ["_l", "_r"]:
+		var a := _from_rest("upperarm_round" + s); var o: Vector3 = (rest["upperarm_round" + s] as Transform3D).origin; var b := Basis(c.basis.get_rotation_quaternion().slerp(a.basis.get_rotation_quaternion(), 0.5)); out.append(a); out.append(Transform3D(b, (a * o + c * o) * 0.5 - b * o))
+	return out
 func _put(b: String, x: Transform3D) -> void:
 	skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
 func _pose(b: String) -> Transform3D: return Transform3D(Basis(skel.get_bone_pose_rotation(idx[b])), skel.get_bone_pose_position(idx[b]))

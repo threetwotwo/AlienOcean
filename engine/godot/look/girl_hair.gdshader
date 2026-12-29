@@ -45,6 +45,7 @@ vec3 form_at(vec3 n, float b, vec3 base) {
 // softer light on the same chunky locks (28 Dec 2026, Gary: "Hair is mainly fine. Don't make all the hair u into individual strands. That will lose the charm"): light sees the whole head of hair first and the
 // lock second, the lines of single hairs step back, and the bright water overhead lies on the locks as one wide soft band. No lock is cut, thinned or moved. 0 = without
 uniform float whole = 0.48;          // how much of the light goes by the whole head's round form
+uniform float loose = 1.0;           // and how much of that is left at a lock's end, where it stands free and has a form of its own
 uniform float sheen = 18.0;
 uniform float gap = 0.32;            // how deep a lock's colour gets where it turns away, so one chunk stands before the next
 uniform float under = 0.30;           // locks that lie under others: how much deeper their colour is
@@ -53,7 +54,8 @@ uniform float root_deep = 0.30;      // colour is deeper at the root and opens t
 uniform float tone = 0.76;           // and starts a little deeper, so that the shine has room above it
 uniform float sheen_e = 26.0;        // how narrow that band is
 uniform float own_shine = 0.28;       // each lock carries its own piece of the shine, a little higher or lower than its neighbour's
-varying float v_in; varying flat float v_id;
+uniform float shut_k = 0.0;          // how deep the colour gets where one lock lies on another (COLOR.a, tools/girl_light/locks.py shut())
+varying float v_shut; varying float v_in; varying flat float v_id;
 uniform vec3 tip_tone = vec3(1.14, 1.09, 1.03);      // tips have seen more sun
 varying vec3 v_vol; varying vec3 v_geo;
 varying vec3 v_fr;
@@ -62,12 +64,50 @@ varying vec3 v_col;
 varying vec3 v_tw;
 float h1(float x) { return fract(sin(x * 91.17) * 4375.85); }
 float strand(float x) { float f = fract(x); return mix(h1(floor(x)), h1(floor(x) + 1.0), smoothstep(0.2, 0.8, f)) - 0.5; }
+// SHE CAN BE FELT (29 Dec 2026, Gary: "ensure hair doesnt clip anywhere first before merging"). A lock is as broad as a hand and hangs on a thin line of joints; the line kept clear of her, its edges went through ear cups,
+// neck, collar and shoulders by up to 3 cm in a swim. Now every point of it feels her: four small rooms hold how far each place is from her surface (.a) and which way is out (.rgb) (tools/girl_light/touch.py): her head with all
+// that is fixed to it, her jacket with collar, straps and pack, her neck, her shoulders. A point may lie as deep as it was made (CUSTOM0, its root grows out of her head), no deeper; pressed on, a lock keeps some of its thickness.
+uniform float touch_on = 0.0;
+uniform sampler3D room_head : filter_linear, repeat_disable; uniform vec3 head_at; uniform vec3 head_size;
+uniform sampler3D room_chest : filter_linear, repeat_disable; uniform vec3 chest_at; uniform vec3 chest_size;
+uniform sampler3D room_neck : filter_linear, repeat_disable; uniform vec3 neck_at; uniform vec3 neck_size;
+uniform sampler3D room_arm : filter_linear, repeat_disable; uniform vec3 arm_at; uniform vec3 arm_size;      // her left shoulder; the right one is its mirror picture
+uniform mat4 to_chest; uniform mat4 to_neck; uniform mat4 to_arm[4];      // from the hair's own space (her head as she was made) to that of her chest, neck and shoulders as they were made (a shoulder twice: with the arm, and halfway between arm and chest, where the cloth is carried by both); girl_model.gd, every tick
+uniform vec4 sleeve_a[4]; uniform vec3 sleeve_b[4];      // her sleeves: from, to, how thick (.w), in the hair's space
+const float LIE = 0.003; const float LIE_CLOTH = 0.010; const float PRESS = 0.6;      // m over her skin and over cloth, which gives a little; how much of its thickness a lock keeps where it is pressed on (locks.py lies() makes them so)
+vec3 off_room(sampler3D room, vec3 p, vec3 at, vec3 size, float lim, int times) {
+	for (int i = 0; i < times; i++) {
+		vec3 u = (p - at) / size; if (any(lessThan(u, vec3(0.0))) || any(greaterThan(u, vec3(1.0)))) return p;
+		vec3 n = vec3(textureSize(room, 0)); vec4 q = textureLod(room, (u * (n - 1.0) + 0.5) / n, 0.0); float d = (q.a - 0.5) * 0.064;
+		if (d >= lim) return p;
+		vec3 g = q.rgb * 2.0 - 1.0; p += g * ((lim - d) / max(length(g), 0.05));
+	}
+	return p;
+}
+vec3 touched(vec3 p, vec4 made) {
+	float lay = PRESS * made.b * 0.032; float own = min((made.g - 0.502) * 0.064, LIE_CLOTH + lay);
+	vec3 q = (to_chest * vec4(p, 1.0)).xyz; vec3 o = off_room(room_chest, q, chest_at, chest_size, own, 4); p += (o - q) * mat3(to_chest);
+	q = (to_neck * vec4(p, 1.0)).xyz; o = off_room(room_neck, q, neck_at, neck_size, own, 3); p += (o - q) * mat3(to_neck);
+	vec3 was = p; for (int i = 0; i < 4; i++) { q = (to_arm[i] * vec4(p, 1.0)).xyz; o = off_room(room_arm, q, arm_at, arm_size, own, 3); p += (o - q) * mat3(to_arm[i]); }
+	for (int i = 0; i < 4; i++) { vec3 ab = sleeve_b[i] - sleeve_a[i].xyz; vec3 g = p - sleeve_a[i].xyz - ab * clamp(dot(p - sleeve_a[i].xyz, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); float l = length(g); float r = sleeve_a[i].w + LIE_CLOTH + lay; if (l < r && l > 1e-4) p += g * (r / l - 1.0); }
+	if (distance(was, p) > 0.001) {      // her arm may not push it into her chest
+		q = (to_chest * vec4(p, 1.0)).xyz; o = off_room(room_chest, q, chest_at, chest_size, own, 4); p += (o - q) * mat3(to_chest);
+		q = (to_neck * vec4(p, 1.0)).xyz; o = off_room(room_neck, q, neck_at, neck_size, own, 2); p += (o - q) * mat3(to_neck);
+	}
+	was = p; p = off_room(room_head, p, head_at, head_size, min((made.r - 0.502) * 0.064, LIE + lay), 4);      // her head last: what her shoulder pushes away must not end in her ear
+	if (distance(was, p) > 0.002) {      // caught between her head and her collar: it lies as thin as it must
+		q = (to_chest * vec4(p, 1.0)).xyz; o = off_room(room_chest, q, chest_at, chest_size, min(own, 0.002), 3); p += (o - q) * mat3(to_chest);
+		q = (to_neck * vec4(p, 1.0)).xyz; o = off_room(room_neck, q, neck_at, neck_size, min(own, 0.002), 3); p += (o - q) * mat3(to_neck);
+		p = off_room(room_head, p, head_at, head_size, min((made.r - 0.502) * 0.064, 0.001), 3);
+	}
+	return p;
+}
 void vertex() {
-	v_form = form_from();
+	v_form = form_from(); if (touch_on > 0.5) VERTEX = touched(VERTEX, CUSTOM0);
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_tw = normalize(mat3(MODEL_MATRIX) * TANGENT);
 	v_col = COLOR.rgb * COLOR.rgb * hair_tone * (1.0 + (vary + vary_more * soft_k) * (2.0 * UV2.x - 1.0));
 	v_vol = MODELVIEW_NORMAL_MATRIX * normalize((VERTEX - vec3(0.0, 1.440, 0.0)) / vec3(0.0196, 0.0272, 0.0196)); v_geo = MODELVIEW_NORMAL_MATRIX * NORMAL;
-	v_id = UV2.x; v_in = length((VERTEX - vec3(0.0, 1.440, 0.0)) / vec3(0.140, 0.165, 0.140));
+	v_shut = COLOR.a; v_id = UV2.x; v_in = length((VERTEX - vec3(0.0, 1.440, 0.0)) / vec3(0.140, 0.165, 0.140));
 	PORT_VIEW(wpos);
 }
 void fragment() {
@@ -75,8 +115,8 @@ void fragment() {
 	float x = UV.x + 1.5 * sin(UV.y * 5.0 + UV2.x * 40.0); vec3 w = vec3(1.0 / 7.0, 1.0 / 2.1, 1.0 / 0.62); vec3 fw = clamp(1.3 - fwidth(UV.x) * w, 0.0, 1.0);
 	vec3 s = vec3(strand(x * w.x + UV2.x * 91.0), strand(x * w.y + 17.0), strand(x * w.z)) * fw; float g = s.x * 0.50 + s.y * 0.55 + s.z * 0.45;
 	vec3 tv = normalize(mat3(VIEW_MATRIX) * v_tw); float tip = smoothstep(0.55, 1.0, UV.y); float face_ = abs(dot(normalize(v_geo), VIEW));
-	NORMAL = normalize(normalize(mix(NORMAL, normalize(v_vol), whole * soft_k)) + normalize(cross(tv, VIEW)) * dot(s, mix(vec3(0.55, 0.50, 0.35), vec3(0.34, 0.20, 0.10), soft_k)));
-	vec3 base = v_col * (1.0 + streak * 2.0 * mix(g, dot(s, vec3(0.34, 0.26, 0.16)), soft_k)) * mix(vec3(1.0), tone * mix(1.0 - root_deep, 1.0, smoothstep(0.0, 0.45, UV.y)) * mix(vec3(1.0), tip_tone, tip) * mix(gap, 1.0, max(smoothstep(0.05, 0.62, face_), 0.7 * tip)) * mix(1.0 - under, 1.0, smoothstep(0.86, 1.02, v_in)), soft_k); SPECULAR = 0.0; ROUGHNESS = 0.6;
+	NORMAL = normalize(normalize(mix(NORMAL, normalize(v_vol), whole * mix(1.0, loose, smoothstep(0.30, 0.85, UV.y)) * soft_k)) + normalize(cross(tv, VIEW)) * dot(s, mix(vec3(0.55, 0.50, 0.35), vec3(0.34, 0.20, 0.10), soft_k)));
+	vec3 base = v_col * (1.0 + streak * 2.0 * mix(g, dot(s, vec3(0.34, 0.26, 0.16)), soft_k)) * mix(vec3(1.0), tone * mix(1.0 - root_deep, 1.0, smoothstep(0.0, 0.45, UV.y)) * mix(vec3(1.0), tip_tone, tip) * mix(gap, 1.0, max(smoothstep(0.05, 0.62, face_), 0.7 * tip)) * mix(1.0 - under, 1.0, smoothstep(0.86, 1.02, v_in)), soft_k); base *= mix(vec3(1.0), pow(vec3(v_shut), vec3(0.85, 1.05, 1.2)), shut_k); SPECULAR = 0.0; ROUGHNESS = 0.6;
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float sa = screen_ao(SCREEN_UV);
 	vec3 rim = water_rim_k * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * mix(base * 4.0, vec3(1.0), 0.3) * w_fill_at(z, 1.0); vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0);
 	if (water_fill_ao > 0.5) {
