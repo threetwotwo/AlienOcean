@@ -485,6 +485,11 @@ def neopetrolisthes_maculatus(part, P, u, v, o):
         return glaze(C, dull), h + .0005 * f
     if part == 'breast': C, h = china(.10, .15); C = dust(C, .75 * ss(P[..., 0], -.1, .2)); return glaze(C * (1 - .35 * ss(np.abs(P[..., 1]), .05, .0))[..., None], dull), h
     if part == 'knee': C, h = china(.3, .1); return glaze(mix(C, lin('#b0787a'), .55), .5), h + .0012 * np.sin(u * 40)
+    if part == 'flap':      # the folded tail: plates of china with a rose brink, straw in the seams, fine dots that gather toward its sides; the fan at its end has ribs
+        C, h = china(.12, .10); k = o['rings']; C = dust(C, .9 * ss(np.abs(P[..., 1]), .05, .20) * (k > 0) + .3)
+        if k: w = np.exp(-((((u * k) % 1.) - .5) / .06) ** 2) * (u > .5 / k); C = mix(mix(C, ROSEWHITE * .9, .6 * np.exp(-((((u * k) % 1.) - .38) / .08) ** 2)), lin('#8a5a3a'), .55 * w); h = h - .002 * w
+        else: C = mix(C, STRAW, .35 * ss(u, .6, 1.)); h = h + .0014 * np.sin(a * 14)
+        return glaze(C, dull), h
     if part == 'eye':
         q3 = unit(P - o['c']); ax = A(o['ax']); g_ = ss(u, o['edge'] - .02, o['edge'] + .02); C = dust(china(.2)[0], .6); C = mix(C, lin('#3a1a1c'), .8 * np.exp(-((u - o['edge'] + .02) / .018) ** 2)); return mix(C, facets(q3, ax, lin('#2a2c30'), lin('#6a7472'), lin('#141618'), lin('#b9bdb4')), g_), 0 * u
     if part == 'net': C, h = china(.10, .0); C = mix(C, STRAW, .45 * np.exp(-((1 - u) / .10) ** 2) + .45 * np.exp(-(u / .07) ** 2)); out = ss(np.cos(v * 2 * np.pi) * o['sg'], .1, .9); rib = np.sin(u * 60 + 1.5 * n) * out * ss(u, .1, .3) * ss(u, .95, .7) * (o['j'] in (0, 1, 2)); C = C * (1 - .16 * ss(rib, .0, -.9) - .34 * np.exp(-((u - .10) / .022) ** 2) * (o['j'] > 0) - .10 * ss(np.sin(v * 2 * np.pi), -.1, -1.))[..., None]; C = mix(C, HONEY, .30 * ss(n + .5 * m, .0, .7) * ss(out, .1, .8)); return dust(C, .45 * (o['j'] == 0) * ss(out, .5, .0) * ss(u, .8, .3)), h + .0012 * rib      # (the flaps are pleated like a shell)

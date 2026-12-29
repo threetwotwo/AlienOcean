@@ -125,3 +125,9 @@ A fan's hairs end where they would cross what the eyes look at: a cone in front 
 - Limb word `gape` [half way, at the tip]: how far the second finger of a small pincer stands off. Open tongs read as hands, closed ones as a felt pen.
 - The two long arms held out in front at the height of the chest made it another animal at a glance; hung down they were three more legs.
 - Walking legs carry few, uneven bands with clear stretches between; the arms keep all of theirs. Every limb banded alike is a tangle. Leg roots stand apart along the chest, or all legs come out of one knot.
+
+## A tail under the body (1.4, the porcelain crab)
+- `flap` in a crab's record: the tail folded under it, from behind the shell down and forward along the breast. `line`, `wide`, `thick`, `rings` (plates), `cup` (its sides bend in round the body: without it one looks between tail and body from behind, and it reads as a rolled sausage), `fan` (the small blades at its end). It begins INSIDE the shell, under its hind rim, or a gap shows.
+- Its bones are flapa, flapb, .. as in a limb, never a1 and tail: by those names the game knows a shrimp and moves plates a crab does not have.
+- The tiny last legs are a limb like any other (`pick`, three pieces and `pincer`), folded over the hind rim of the shell. Laid along the last walking leg they are cut by it whenever that leg wipes.
+- Under the belly it stands .07 over the ground at rest; lower, and it dips in when the crab ducks.
