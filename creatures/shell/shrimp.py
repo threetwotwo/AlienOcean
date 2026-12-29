@@ -198,20 +198,20 @@ class Shrimp:
         p = [A(x, float) for x in g['line']]; p = p[:1] + [lean(x, s.r['lean'], True) for x in p[1:]] if 'lean' in s.r else p; p = [side(x, sd) for x in p]; nm = ['claw' + x + q for x in 'abcde']; L = [np.linalg.norm(y - x) for x, y in zip(p, p[1:])]; D = [unit(y - x) for x, y in zip(p, p[1:])]; wide = side(g['open'], sd); info = lambda j: dict(key='claw', j=j, long=L[min(j, 3)], sd=sd)
         for j in range(4): s.bone(nm[j], 'thorax' if j == 0 else nm[j - 1], p[j])
         w = unit(wide - D[2] * (wide @ D[2])); n = np.cross(D[2], w); bow = unit(np.cross(D[0], np.cross(D[0], [0, 0, 1.]))) * -L[0] * g.get('bow', .05)
-        s.add(nm[0], tube([p[0] - D[0] * .03, lerp(p[0], p[1], .5) + bow, p[1] + D[0] * .035], _fn(g['upper']), lambda t: _fn(g['upper'])(t) * 1.08, (0, 0, 1), 2.3, (.03, .10)), 34, 22, nm[0], 'arm', share=sh('clawa'), thin=.3, dens=1.2, clear='rod', soft='stem', info=info(0))
-        s.add(nm[1], tube([p[1] - D[1] * .05, lerp(p[1], p[2], .5) + unit(p[1] - (p[0] + p[2]) / 2) * L[1] * .06, p[2] + D[1] * .03], _fn(g['wrist']), lambda t: _fn(g['wrist'])(t) * 1.05, (0, 0, 1), 2.3, (.12, .12)), 22, 22, nm[1], 'arm', share=sh('clawb'), thin=.2, dens=1.2, info=info(1))
+        s.add(nm[0], tube([p[0] - D[0] * .03, lerp(p[0], p[1], .5) + bow, p[1] + D[0] * .035], _fn(g['upper']), lambda t: _fn(g['upper'])(t) * 1.08, (0, 0, 1), 2.3, (.03, .10)), 28, 20, nm[0], 'arm', share=sh('clawa'), thin=.3, dens=1.2, clear='rod', soft='stem', info=info(0))
+        s.add(nm[1], tube([p[1] - D[1] * .05, lerp(p[1], p[2], .5) + unit(p[1] - (p[0] + p[2]) / 2) * L[1] * .06, p[2] + D[1] * .03], _fn(g['wrist']), lambda t: _fn(g['wrist'])(t) * 1.05, (0, 0, 1), 2.3, (.12, .12)), 18, 20, nm[1], 'arm', share=sh('clawb'), thin=.2, dens=1.2, info=info(1))
         r0 = float(_fn(g['upper'])(0.)); up_ = s.r.get('hipup', .10); inn = side([g['line'][0][0] - .015, .10, g['line'][0][2] + up_], sd); s.add('clawhip' + q, tube([inn, lerp(inn, p[0], .62) - [0, 0, .35 * up_], p[0] + D[0] * r0 * .9], [r0 * x for x in (1.9, 1.75, 1.2)], ends=(.1, .10), shape=lambda u, a: 1 - .16 * np.exp(-((u - .60) / .05) ** 2)), 12, 16, 'thorax', 'arm', share=sh('clawhip'), thin=.25, dens=.8, info=info(-1))
-        palm = tube([p[2] - D[2] * .045, lerp(p[2], p[3], .5) - n * 0, p[3] + D[2] * .05], lambda t: _fn(g['palm'])(t) * g.get('flat', .72), _fn(g['palm']), w, 2.5, (.10, .16)); s.add(nm[2], palm, 30, 28, nm[2], 'arm', share=sh('clawc'), thin=.2, dens=1.3, info=info(2))
+        palm = tube([p[2] - D[2] * .045, lerp(p[2], p[3], .5) - n * 0, p[3] + D[2] * .05], lambda t: _fn(g['palm'])(t) * g.get('flat', .72), _fn(g['palm']), w, 2.5, (.10, .16)); s.add(nm[2], palm, 26, 26, nm[2], 'arm', share=sh('clawc'), thin=.2, dens=1.3, info=info(2))
         h, off = g['fingers'], g['gap']; a = p[3]; ln = L[3]; d = D[3]; w2 = unit(w - d * (w @ d))
         for k, (name, par, sg) in enumerate(((nm[3], None, -1), (nm[4], nm[2], 1))):
             if par: s.bone(name, par, a + w2 * off[0] * sg)
-            c = [a - d * .07 + w2 * off[0] * sg * .9, a + d * ln * .30 + w2 * off[1] * sg, a + d * ln * .72 + w2 * off[2] * sg, a + d * ln * (1.0 + .02 * sg) + w2 * off[3] * sg]; s.add(name, tube(c, lambda t: _fn(h)(t) * .80, _fn(h), w2, 2.2, (.08, .02)), 26, 14, name, 'arm', share=sh('claw' + 'de'[k]), thin=.55, dens=1.2, info=info(3 + k))
+            c = [a - d * .07 + w2 * off[0] * sg * .9, a + d * ln * .30 + w2 * off[1] * sg, a + d * ln * .72 + w2 * off[2] * sg, a + d * ln * (1.0 + .02 * sg) + w2 * off[3] * sg]; s.add(name, tube(c, lambda t: _fn(h)(t) * .80, _fn(h), w2, 2.2, (.08, .02)), 22, 14, name, 'arm', share=sh('claw' + 'de'[k]), thin=.55, dens=1.2, info=info(3 + k))
         for j, key in enumerate(('upper', 'wrist', 'palm')):
             rows = g['thorns'].get(key)
             if rows: s.comb(nm[j], [(x if sd > 0 else (.5 - x) % 1, a_, b_) for x, a_, b_ in rows], g.get('step', .07), D[j], g['thorns'].get(key + '_at', (.06, .93)))
         if g.get('hair'):      # long clear bristles between the thorns
             r_ = np.random.default_rng(s.seed + 77)
-            for j in (1, 2): m = int(g['hair'][0] * L[j] / L[2]); u, v = r_.uniform(.05, .97, m), r_.random(m); P, N = outward(next(x for x in s.S if x.name == nm[j]).f, u, v); s.hairs('hair' + nm[j], nm[j], P, N + D[j] * .5, g['hair'][1], D[j] * .25, .2)
+            for j in (1, 2): m = int(g['hair'][0] * L[j] / L[2]); u, v = r_.uniform(.05, .97, m), r_.random(m); k_ = next(x for x in s.S if x.name == nm[j]); P, N = outward(k_.f, u, v); N = N * (-1 if k_.flip else 1); s.hairs('hair' + nm[j], nm[j], P, N + D[j] * .5, g['hair'][1], D[j] * .25, .2)
     def great(s, g, sd, q, sh):
         """claws that are shields: arm, wrist, then a plate as large as the back shell: its outline and its fields of colour are read off a living one that shows it broadside (t = 0 wrist .. 1 tip along its middle line, h = how far above or below that line, units).
         Every field swells a little out of the plate, the wrist end is ruffled and thorned, the far rim finely scalloped; a small finger lies along the lower edge"""

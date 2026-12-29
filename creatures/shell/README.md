@@ -97,3 +97,15 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 
 ## Sea star (star.py)
 `python3 star.py fromia_monilis OUT` (15 s), then copy OUT/body*.glb to engine/godot/assets/creatures/sea_star/ and import. 12 cm, on its back, food for the harlequin pair: fish/sea_star.gd, arm(1..5) = where a shrimp eats. Measures are estimates, no photo traced.
+
+## Arms that end in hands (1.2, the banded shrimp)
+Word `arms` in a shrimp's record: `line` = hip, elbow, wrist, hinge, tip, where they stand in the world; `open` = which way the two fingers part; `upper`, `wrist`, `palm` = half widths along each piece; `flat` = how thin the palm is; `fingers`, `gap` = how thick they are and how far apart at root, knee, two thirds, tip; `thorns` = rows (where round the piece, how long at its root end, at its far end); `hair` = (how many on the palm, how long). Bones stay clawa .. clawe.
+- What made it another animal at a glance was the STANCE and the thickness, not the paint: arms raised above the head like a boxer's, palms half as wide as the body, a slim tail behind a full chest. In the old one the arms hung in front of the body and were a third as thick.
+- Thorns stand in rows like the teeth of a saw, the longest on the two edges of the palm; scattered evenly they read as fur. They wear the skin they stand on, so a dark band has dark ones.
+- A band has a dark plum middle, blood red round it, a rim that burns orange, and an edge that frays into single stars. A smooth glow round it reads as neon.
+- The face behind the mouth limbs is a deep colour (wine), or it reads as an open mouth with a tongue.
+- The long feelers leave the head forward and up. One that first goes down reads as a hose.
+- How much of a clear piece one sees is written as seen(0..1) in its coat: the picture keeps alpha on the colours' curve.
+
+## Eyes stay free (crab.py, words `sight` and `swing` of the nets)
+A fan's hairs end where they would cross what the eyes look at: a cone in front of each eye, tried at rest and with the arm swung down and folded in, as it is while the crab feeds. In the lagoon hairs had lain across one eye, which no picture at rest shows.
