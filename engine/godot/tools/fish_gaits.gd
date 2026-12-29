@@ -34,7 +34,7 @@ func _tank() -> void:
 	for c in school.get_children():
 		if c is MultiMeshInstance3D and c.multimesh.mesh != null: for k in c.multimesh.mesh.get_surface_count():
 			var q := c.multimesh.mesh.surface_get_material(k) as ShaderMaterial
-			if q != null: q.shader = plain; q.set_shader_parameter("who_on", 0.0)
+			if q != null: q.shader = plain; q.next_pass = null; q.set_shader_parameter("who_on", 0.0)
 	tank.set_meta("from", Engine.get_physics_frames()); school.set_meta("sand", sand); if school.head != null: school.head.hold_acts()
 	DirAccess.make_dir_recursive_absolute(out.path_join(name_)); f = -48; aim = Vector3.ZERO      # (two seconds to settle)
 	var wide := float(o.get("wide", "4.6")) * bl; var far := 0.5 * wide / (tan(deg_to_rad(cam.fov * 0.5)) * 16.0 / 9.0); cam.position = Vector3(0, 0.40 * far, 0.92 * far); cam.set_meta("off", cam.position); cam.look_at(Vector3(0, -0.1 * bl, 0))
