@@ -117,10 +117,11 @@ func _parts() -> Dictionary:
 	if actors != null: for ac in actors.order: if not o.has(ac.id) and ac.kind != "fish": var h: Vector3 = ac.axis * ac.half_len; o[ac.id] = [[ac.pos + h, ac.pos - h, ac.radius]]
 	if is_inside_tree():
 		for n in get_tree().get_nodes_in_group("vessels"):      # the ship: its round hull, its tail, the engine at each side (small_sub.json)
-			var f: Transform3D = n.frame(); o[n.id] = SHIP.map(func(q): return [f * (q[0] as Vector3), f * (q[1] as Vector3), q[2]])
+			var f: Transform3D = n.frame(); o[n.id] = SHIP.map(func(q): return [f * (q[0] as Vector3), f * (q[1] as Vector3), q[2], SHIP_STIRS])
 		for n in get_tree().get_nodes_in_group("companions"):
 			if n.get("atlas") != null and n.atlas.visible: var p: Vector3 = n.atlas.flight.pos; var b: Vector3 = n.atlas.flight.basis().z * 0.14; o["atlas"] = [[p - b, p + b, 0.24]]
 	return o
+const SHIP_STIRS := 0.4      # a smooth hull at 5 to 6 m/s: with all its speed the whole view goes white-blue and the ship is lost in it
 const SHIP := [[Vector3(0, 0, 0), Vector3(0, -0.3, 1.1), 1.2], [Vector3(0, -0.2, 1.5), Vector3(0, -0.2, 2.7), 0.3], [Vector3(1.8, -0.3, -0.12), Vector3(1.8, -0.3, 0.6), 0.38], [Vector3(-1.8, -0.3, -0.12), Vector3(-1.8, -0.3, 0.6), 0.38]]
 
 ## every body near enough as four rows: front end and radius, back end and radius, how fast each end goes; the nearest first
@@ -136,7 +137,7 @@ func gather(at: Vector3) -> PackedVector4Array:
 			var n: Array = now[i]; var p: Array = was[i]
 			if (p[0] as Vector3).distance_to(n[0]) > 1.0: p = n      # it was put there and did not swim
 			var a := (p[0] as Vector3).lerp(n[0], f); var b := (p[1] as Vector3).lerp(n[1], f)
-			if box.grow(n[2]).has_point((a + b) * 0.5): var thin := clampf(sqrt(THICK / maxf(n[2], 0.01)), 0.4, 1.0); list.append([-1.0, a, b, n[2], n[2], (n[0] - p[0]) * hz * thin, (n[1] - p[1]) * hz * thin, 1.0])      # the layer a large hull drags along is thin for its size: our cells would let it tear all the water round it (the ship drowned in its own light)
+			if box.grow(n[2]).has_point((a + b) * 0.5): var thin := clampf(sqrt(THICK / maxf(n[2], 0.01)), 0.4, 1.0) * (float(n[3]) if n.size() > 3 else 1.0); list.append([-1.0, a, b, n[2], n[2], (n[0] - p[0]) * hz * thin, (n[1] - p[1]) * hz * thin, 1.0])      # the layer a large hull drags along is thin for its size: our cells would let it tear all the water round it (the ship drowned in its own light)
 			if rows_of.has(id): var va: Vector3 = (n[0] - p[0]) * hz; var vb: Vector3 = (n[1] - p[1]) * hz; var rw: PackedVector4Array = rows_of[id]; rw.append_array([Vector4(a.x, a.y, a.z, n[2]), Vector4(b.x, b.y, b.z, n[2]), Vector4(va.x, va.y, va.z, 0), Vector4(vb.x, vb.y, vb.z, 0)]); rows_of[id] = rw
 	for sc in schools:
 		if not is_instance_valid(sc) or not "_cur" in sc or (sc._cur as PackedVector3Array).is_empty() or sc.sim == null: continue

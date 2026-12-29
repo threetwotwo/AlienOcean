@@ -28,7 +28,7 @@ void vertex() {
 	vec3 o = abs(at - box_mid) / box; float in_box = 1.0 - smoothstep(0.42, 0.485, max(o.x, max(o.y, o.z)));
 	vec3 slip = v - 0.5 * textureLod(water, at / box, 0.0).xyz * in_box; float go = length(slip), ahead = dot(wn, slip) / max(go, 1e-3), edge = UV2.x;
 	float k = pow(clamp((go - 0.12) / full, 0.0, 1.5), 1.5) * (1.0 - smoothstep(-0.05, 0.6, ahead)) * mix(0.10, 2.1, edge) * (1.0 + 1.2 * smoothstep(0.05, 0.7, -ahead));
-	if (bends) k *= smoothstep(0.05, 0.22, VERTEX.z / len_m + 0.5);      // beak, lips and forehead part the water smoothly: dark, whichever way a lip's edge looks
+	if (bends) k *= smoothstep(0.18, 0.30, VERTEX.z / len_m + 0.5);      // beak, lips and forehead part the water smoothly: dark, whichever way a lip's edge looks
 	float beat = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(TIME * (5.0 + 8.0 * UV.y) + UV.x * 91.0), 3.0);      // each point is a few living things that flash and rest
 	vec3 e3 = (VIEW_MATRIX * vec4(at, 1.0)).xyz; float turned = 1.0 - abs(dot(normalize(e3), normalize(mat3(VIEW_MATRIX) * wn)));
 	v_hot = smoothstep(0.25, 1.2, k); v_k = k * beat * mix(0.12, 1.5, pow(turned, 3.0) * (1.0 - edge) + edge) * in_box * exp(-0.05 * length(e3));
