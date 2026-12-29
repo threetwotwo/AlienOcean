@@ -181,6 +181,12 @@ func apply(bones: Dictionary) -> void:
 	if bones.has("pelvis"): skel.global_transform = Transform3D(Basis(), (bones["pelvis"] as Transform3D).origin - (rest["pelvis"] as Transform3D).origin)
 	var t := Time.get_ticks_usec() * 1e-6 if Engine.is_editor_hint() else float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
 	var dt := clampf(t - _t_last, 0.0, 0.1) if _t_last >= 0.0 else 0.0
+	# In her seat, seen through her own eyes, her hair, jacket and pack are not moved. What she did meanwhile is no motion of this step, so as she is seen whole again they start afresh from how she is now
+	if _hidden and not headless:
+		if hair != null: hair.started = false
+		if cloth != null: cloth.started = false
+		if pack != null: pack._was = null
+	_hidden = headless
 	_t_last = t
 	# The game poses her once in every one of its steps, and a picture may bring one step, two or three: each step counts for itself, never the picture's time. Until 28 Dec 2026 all of this counted by the picture. At an
 	# even 60 pictures a second that is the same; at the Mac's 30 to 36 ms the first step of a picture was taken for two: the part that takes her limbs' jumps let them through (its limit grows with the square of
@@ -310,7 +316,7 @@ func show_cloth() -> void:
 
 ## seen from her own eyes (seated in a vessel): she sees her arms, hands and legs; what is above her waist is folded away behind her back, out of the picture
 const SEEN := ["upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky", "palm", "thigh", "calf", "foot", "ball", "pelvis", "spine_01"]
-var headless := false; var _was_headless := false
+var headless := false; var _was_headless := false; var _hidden := false
 func _no_head() -> void:
 	if headless:
 		var back := _pose("spine_01") * Vector3(0, 0.05, 0.16)
