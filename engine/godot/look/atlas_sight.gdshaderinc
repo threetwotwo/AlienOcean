@@ -16,8 +16,8 @@ vec3 atlas_sight(sampler2D seen, vec2 uv, vec2 px, vec4 mark) {
 	float grown = smoothstep(0.02, 0.16, (min(c.r, c.b) - c.g) / top);      // pink and violet: not sand (yellow), not water (green, blue)
 	float calm = mix(s_lum(l + r + u + d) * 0.25, y, 0.35);      // the sand's fine ripples and sun lines go quiet, what grows keeps every edge
 	float v = smoothstep(0.05, 0.90, mix(calm, y, grown)) * mix(0.62, 1.0, grown);
-	vec3 water = mix(vec3(0.070, 0.245, 0.340), vec3(0.150, 0.420, 0.540), smoothstep(0.08, 0.62, y));
-	vec3 thing = mix(mix(vec3(0.115, 0.330, 0.390), vec3(0.62, 0.93, 0.89), clamp(v * 1.45, 0.0, 1.0)), vec3(0.90, 1.0, 0.94), smoothstep(0.60, 1.0, v));
+	vec3 water = mix(vec3(0.090, 0.310, 0.420), vec3(0.180, 0.490, 0.610), smoothstep(0.08, 0.62, y));
+	vec3 thing = mix(mix(vec3(0.150, 0.400, 0.470), vec3(0.68, 0.96, 0.92), clamp(v * 1.45, 0.0, 1.0)), vec3(0.90, 1.0, 0.94), smoothstep(0.60, 1.0, v));
 	vec3 e = mix(water, thing, near) + vec3(0.40, 0.78, 0.74) * edge * (0.40 + 0.20 * near) * mix(0.7, 1.0, grown) * (1.0 - 0.7 * v);
 	vec2 to = (uv - mark.xy) * vec2(1.0, px.x / px.y); float far = length(to), at = smoothstep(1.15, 0.75, far / max(mark.z, 0.001)) * mark.w;
 	e *= 1.0 - 0.22 * mark.w * (1.0 - at);      // the rest steps back

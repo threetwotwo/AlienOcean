@@ -45,7 +45,7 @@ vec3 ship_map(vec2 p) {      // p: m on the glass from its middle, y up. Gives l
 	float under = map_keel - g.x, mean = map_keel - 0.2 * (g.x + b.x + b.y + b.z + b.w), lit = dot(normalize(vec3(-up * 1.15, 1.0)), normalize(vec3(-0.55, 0.60, 0.75))), sw = map_scale * px;      // lit from the upper left, as every relief map is
 	vec3 sea = mix(vec3(0.090, 0.330, 0.560), vec3(0.006, 0.045, 0.110), pow(clamp(under / 11.0, 0.0, 1.0), 0.60)), rock = mix(vec3(0.560, 0.235, 0.040), vec3(0.900, 0.480, 0.140), clamp(-under / 5.0, 0.0, 1.0));
 	float over = smoothstep(0.45, -0.15, mean), slope = max(length(up), 0.35), rim = 1.0 - smoothstep(0.4, 1.5, abs(mean - 0.10) / slope / sw);      // (from the mean of five places: a flat top right at the height of the keel is one piece of amber, not crumbs)
-	vec3 c = mix(sea, rock, over) * (0.30 + 1.05 * clamp(lit, 0.0, 1.0)); float l = abs(fract(under / 2.0) - 0.5); l = (0.5 - l) * 2.0 / slope / sw; c += vec3(0.030, 0.085, 0.120) * (1.0 - smoothstep(0.4, 1.4, l)) * (1.0 - over) * smoothstep(0.30, 0.6, length(up));
+	const vec3 SHORE = vec3(0.60, 0.42, 0.22); vec3 c = (over < 0.5 ? mix(sea, SHORE, over * 2.0) : mix(SHORE, rock, over * 2.0 - 1.0)) * (0.30 + 1.05 * clamp(lit, 0.0, 1.0)); float l = abs(fract(under / 2.0) - 0.5); l = (0.5 - l) * 2.0 / slope / sw; c += vec3(0.030, 0.085, 0.120) * (1.0 - smoothstep(0.4, 1.4, l)) * (1.0 - over) * smoothstep(0.30, 0.6, length(up));
 	c = mix(c, vec3(1.0, 0.72, 0.32), rim * smoothstep(0.30, 0.55, length(up)));
 	c = mix(vec3(0.0016, 0.0060, 0.0110), c, smoothstep(0.30, 0.75, g.y));      // nobody has been there
 	float far = length(q); c *= 1.0 - smoothstep(map_open * map_open * 90.0 - 6.0, map_open * map_open * 90.0, far);      // it opens from the ship outward

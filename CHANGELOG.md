@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The small ship's displays read at a glance; the left one is a map (29 Dec, ships thread; NOT in the main game until Gary says yes; Gary: "Hologram / displays : how to improve readability", "Good to have the older world map / minimap too in the left display, as the primary feed. / Switch to atlas feed only when something important catches her eye.", "Minimap tracks positions of other ships and companion.")
+- LEFT: a map of the sea round the ship. Ahead is up, the ship stands low in it. Blue = she goes over it, amber = it stands as high as the ship, dark = nobody has been there yet; it fills in as she travels. Atlas has the same sign as on his key, other ships are small ships turned the way they look, the way out is an arch that waits at the edge with its distance. No route line, no words, no fish.
+- Atlas's camera takes the map's place only when it matters: a species he does not know, something that happens now, what lies behind while the ship backs up. It opens from the place where he is on the map and goes back there. Its water is deep blue instead of black, the animal he looks at glows with a ring round it, and he looks closer: a small fish at 6 m fills a fifth of the picture.
+- RIGHT: the ship among the rocks, a third larger and more than twice as bright; the ground is a full blue ground, no longer thin lines. Warm means one thing there: too near. A shield of light stands between ship and rock, closer, taller and redder the nearer it is. The depth is written large under a drawn wave.
+- Supersedes the left display that was dark until Atlas looked at something, and the flat warning line of 28 Dec.
+
 ## No white flash when the hour jumps (29 Dec, film light thread; found by the ships thread)
 - What you will see: when the story or her sleep moves the clock from day to dusk while she is under water, the picture goes straight to dusk. Before, five to seven pictures were plain white.
 - For everyone who draws pictures: a tool with a camera of its own had two layers of water in the picture, and the outdated one won now and then (the First Cave stood white at blue hour). A world has one layer now. A white cave in an older picture was this, not the game. Details: `engine/godot/CHANGELOG.md`.
