@@ -27,7 +27,7 @@ var logs := false; var log: Array = []      # checks: [when, cue, her speed] of 
 var _hush_to := 0.0; var _hush_till := -1.0; var _hush_back := 1.0
 var _way := {}; var _gap := {}; var _talks := -1.0      # the way a word was said last; until when Atlas is speaking
 var _said := {}                # family -> the pieces heard last
-var _since := {}; var _armed := {}; var _last := {}; var _next := {}; var _dice := RandomNumberGenerator.new()
+var _since := {}; var _armed := {}; var _last := {}; var _next := {}; var _dice := RandomNumberGenerator.new(); var _rests := {}
 
 func _init(recipes: Dictionary, grains: Dictionary, seed_ := 29) -> void:
 	book = recipes; bank = grains; rng.seed = seed_; _dice.seed = seed_ + 1000
@@ -46,6 +46,10 @@ func value(v, with := {}) -> float:
 		for q in v: s += value(q, with)
 		return s
 	return float(v)
+func _rest(what: String) -> float:      # how long until it may come again; each cue has its own dice, so that a cue mixed alone comes when it comes in the whole
+	var a = book.cues[what].get("again", 0.0); if not a is Array: return _between(a)
+	if not _rests.has(what): _rests[what] = RandomNumberGenerator.new(); _rests[what].seed = _dice.seed + what.hash()
+	return _rests[what].randf_range(a[0], a[1])
 func _between(v, with := {}) -> float:      # [lo, hi]: anywhere between; else as value()
 	if v is Array and v.size() == 2 and not v[0] is String and not v[0] is Array: return rng.randf_range(v[0], v[1])
 	return value(v, with)
@@ -81,7 +85,7 @@ func cue(what: String, at := Vector3.INF, with := {}) -> void:
 	var c: Dictionary = book.cues.get(what, {}); if c.is_empty(): return
 	if t - float(_last.get(what, -INF)) < float(_gap.get(what, 0.0)): return
 	if c.has("ways") and not _free(c): return
-	_gap[what] = _between(c.get("again", 0.0)); _last[what] = t; played[what] = int(played.get(what, 0)) + 1; if logs: log.append([snappedf(t, 0.001), what, snappedf(float(n.get("speed", 0.0)), 0.01), at])
+	_gap[what] = _rest(what); _last[what] = t; played[what] = int(played.get(what, 0)) + 1; if logs: log.append([snappedf(t, 0.001), what, snappedf(float(n.get("speed", 0.0)), 0.01), at])
 	if c.has("ways"): _sing(what, c, at, with)
 	for l: Dictionary in c.get("layers", []):
 		if l.has("only") and value(l.only, with) <= 0.0: continue
@@ -93,7 +97,7 @@ func cue(what: String, at := Vector3.INF, with := {}) -> void:
 			if l.has("sides") and at != Vector3.INF: off += (at - (n.get("at_ear", at + Vector3.BACK) as Vector3)).cross(Vector3.UP).normalized() * value(l.sides, with) * (float(k % 2) * 2.0 - 1.0)      # one left, one right
 			var late := maxf(_between(l.get("after", 0.0), with), 0.0)      # sinks: dB a second, what comes later is softer
 			_wait({"t": t + late, "of": l.of, "i": i, "db": db - late * float(l.get("sinks", 0.0)), "at": at + off if at != Vector3.INF else Vector3.INF, "bus": l.get("bus", "sea"), "rate": _rate(l, i, with), "cue": what, "rides": l.get("rides", "")})
-	for q: String in c.get("instead", {}): _last[q] = t + float(c.instead[q]); _gap[q] = _between(book.cues[q].get("again", 0.0))      # (it stands in for these: a gasp in the air is the next breath)
+	for q: String in c.get("instead", {}): _last[q] = t + float(c.instead[q]); _gap[q] = _rest(q)      # (it stands in for these: a gasp in the air is the next breath)
 	if c.has("hush"):
 		var h: Array = c.hush; var deep := value(h[0], with)
 		if deep < _hush_to or t > _hush_till: _hush_to = deep; _hush_till = t + value(h[1], with); _hush_back = float(h[2])

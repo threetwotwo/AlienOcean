@@ -35,6 +35,7 @@ What Gary would notice first if it were fake:
 | Atlas's words: on the music's scale, never the same way twice running, never over each other | within 12 cents, 0, 0 | S9 |
 | His motor climbs with his rotors; higher coming, lower going; a cut of the camera is no flight | yes | S10 |
 | With music everything that goes on steps back; Atlas's words stay | 3 dB or more | S11 |
+| What is large in the picture is heard in front, what is behind the lens is not; her breath sinks as she grows small in it; the rest steps back while Atlas shows something | yes, 3 dB | S12 |
 | Loudness, whole, without music | -28 LUFS in the game, -22 for a telephone (with music -24 and -18), 2 over, 4 under | MX1 tools/sound/mix_check.py |
 | True peak | -1 dBTP at most | MX2 |
 | Biggest jump (.4 s against the calm just before it) | 12 LU at most | MX3 |
