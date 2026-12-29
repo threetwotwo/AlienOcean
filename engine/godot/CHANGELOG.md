@@ -8,6 +8,16 @@
 - `test_ship_scars.gd` 19: S11 dents by the blow (fault soft_metal), S12 the number is paint (fault rubber). `tools/ship_look.gd` SCARS uses the skin's direction.
 - Not timed on the Mac. A hull that was never knocked costs nothing more.
 
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps thread): eyes that sit in the head
+- New bodies for `cleaner_shrimp`, `banded_shrimp`, `glass_shrimp` (store `shell/r9`; supersede r6, r7, r8): `creatures/shell/shrimp.py` `eyecup`, record word `eye.cup`: the stalk's shell runs on round the ball, higher over the top; its edge shades the ball. No new bones. Middle level: 8,772 / 7,220 / 8,458 triangles, as before; near level + 1,092 (within .9 m only).
+- `fish/shell.gdshader`: the light in every eye is a window with a soft edge, white in the core, blue at the hem. Where the picture's alpha is 0 on an eye's ball there is no eye but the cup's dull skin: from .9 m on the cup is only that picture. Bodies without a cup have alpha 1 there.
+- `tools/shell_shot.gd` LODM=.05: the level for far away, seen close. `tools/blockout/cleaner_shot.gd` draws small while it waits (undrawn frames piled up memory until it hung).
+- Maker, not in the game: the next bodies of the harlequin and the porcelain crab (`flap`: a tail folded under the body; `pick`: tiny last legs). `creatures/shell/README.md` 1.4, 1.5.
+
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps movement thread): the clear shrimp calls with its long arms
+- `fish/shell_ways.gd` `_do_sway`: `sway.arms` [out, up, back]: the long arms are raised in turn as the body rocks, a little behind it. A kind without it moves as before.
+- `fish/shell_ways.json` clear shrimp: arms held wider at rest (`arms`), raised in turn when it calls or dances (`sway.arms`), out of the way of the small hands while it picks (`pick.arms`). WHY: its new body holds the banded arms out in front, and there they hung still while the rest of it danced; from the front one was lost among the legs.
+
 ## 0.6.0-dev (29 Dec 2026, ships thread): the lamps' switch, fat and stubby
 - Gary: "can make the level bigger/stumpier, cartoonish light switch." `tools/small_sub/sub_b.py` key, collar GATE: a round club on a ball, 38 mm wide and 30 mm thick (26 and 10 before), 39 mm long, thrown 26 degrees up and down; a small light in its end (`on_end`; `look/sub_line.gdshader`: by day it outshines the sunlit paint round it). `cabin.py` KEYS, SIGNS: the left group moved so that every distance stayed (12 mm from sign to control, 32 mm to the next pair). `small_sub.json` controls.lamps, `reach.py`: her fingertip meets its end.
 - `build.py`: the painted 03 gets the coat's own roughness when the hull is built anew, so that it can chip with the coat (the scars tell stuffs by how rough they are).
