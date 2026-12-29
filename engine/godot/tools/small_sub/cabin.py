@@ -81,20 +81,27 @@ def flank(X,y,Z):      # a display's outer side runs down into the base like the
 def bed(b,c): return rr(np.abs(b)-SCR[0]-.006,np.abs(c)-SCR[1]-.006,.058)      # the opening in the padding; the frame that sits in it (sub_b.py bezel) closes it down to what her eye sees
 def lid(c): return .012+.038*np.clip((c+SCR[1]+.020)/(2*SCR[1]+.040),0,1)      # how far the case comes out toward her at height c: a true plane, so that a straight frame lies on it
 BROW=.052; LIP=.0068      # how far the brow reaches toward her over the case, half as thick
-def browed(c): return smooth(-.085,.104,c)**1.5      # how much of it there is at height c (look/cabin_finish.gdshaderinc sews its seam by the same line)
+def browed(c):      # how much of it there is at height c: it comes out toward her at one even slope, so its two sides and the seam on them are straight lines from wherever one looks (29 Dec 2026: with a soft swing in and out of it they were bent like an S)
+    t=np.clip((c+.135)/.239,0,1); return t*t/(t+.15)*1.15
 def brow(X,Y,Z):
     """a low padded brow over each display (Gary, 29 Dec 2026: "Similar displays have a raised brow. What is the use of that. Is it a good fit here"): her roof is clear glass, so the surface's light falls on the screens all day; at dusk it keeps their glow off the glass ahead.
     It is drawn along her own lines of sight: from her eye it lies on the frame's upper edge, hides nothing of the picture and stands no higher than the case behind it. It is deepest in the middle and runs out down both sides"""
     a,b,c=_ax(X,np.abs(Y),Z,SCREEN); W,H=SCR; f=browed(c); u=rr(np.abs(b)-W,np.abs(c)-H,.052); out=-a-lid(c); ext=BROW*f*(1-.12*np.clip(b/W,-1.2,1.2)**2)
     t=np.clip(out/BROW,0,1.2); w=smooth(.0,.10,H-c); mid=.0222-.0050*w-.0065*(1-f)-.0060*smooth(-.03,-.13,out)-.0250*((1-w)*f*t**1.6+w*t**1.1)      # the middle of its thickness: it swells out of the case's top, passes over the frame, and bends down along her line of sight
-    return smax(smax(np.abs(u-mid)-LIP,out-ext+.016*(1-f),.011),-out-.13,.02)+.020*(1-f)**2
-def side(X,Y,Z):      # what carries a display: it swells out of the base like a shoulder, no neck, no edge; under the display a padded roll, where a hand may rest and where the keys lie
-    y=np.abs(Y); a,b,c=_ax(X,y,Z,SCREEN); W,H=SCR; q=rr(np.abs(b)-W-.024,np.abs(c)-H-.024,.075); t=np.clip(-q/.085,0,1)
+    return smax(smax(np.abs(u-mid)-LIP,out-ext+.006*(1-f),.011),-out-.13,.02)+.004*(1-f)**2
+def side(X,Y,Z,wing=True):      # what carries a display: it swells out of the base like a shoulder, no neck, no edge; under the display a padded roll, where a hand may rest and where the keys lie
+    y=np.abs(Y); a,b,c=_ax(X,y,Z,SCREEN); W,H=SCR; b0=b; b=np.where(b<0,np.minimum(b+HEM,0.),b); q=rr(np.abs(b)-W-.024,np.abs(c)-H-.024,.075); t=np.clip(-q/.085,0,1)
     back=a-.052-.165*np.sqrt(np.maximum(1-(1-t)**2,0)); s=smax(smax(q,back,.045),-a-lid(c),.018)      # its lid keeps the surface's light off the face
     foot=smax(rr(rr(np.abs(b)-W-.010+.25*np.maximum(-c-H-.05,0),np.abs(c+H+.10)-.13,.07),np.abs(a-.075)-.085,.06),-.52-Z,.03); roll=rr(np.abs(b)-W-.012,np.hypot(a-.022,(c+H+.062)/1.12)-.056,.045)
-    s=smin(smin(smin(s,foot,.06),roll,.035),flank(X,y,Z),.10); s=smax(s,-np.maximum(bed(b,c),a-np.where(Y<0,DEEP,.012)),.010); return smin(s,brow(X,Y,Z),.014) if BROW else s      # left a pane of glass, right a dark stage for the light
+    s=smin(smin(s,foot,.06),roll,.035); s=smin(s,flank(X,y,Z),.10) if wing else s; s=smax(s,-np.maximum(bed(b0,c),a-np.where(Y<0,DEEP,.012)),.010); return smin(s,brow(X,Y,Z),.014) if BROW else s      # left a pane of glass, right a dark stage for the light
 def dash(X,Y,Z): return smin(sill(X,Y,Z),smax(side(X,Y,Z),np.sqrt(X*X+Y*Y+Z*Z)-(R-.035),.02),.090)
-def stage(P): a,b,c=_ax(P[:,0],np.abs(P[:,1]),P[:,2],SCREEN); return (bed(b,c)<.004)&(a>-.004)&(a<DEEP+.02)      # which points lie in a display's bed: they are black, whatever light falls in
+def root_of(P):
+    """m along the skin from the line where a display's case grows out of the base: over 0 = base, under 0 = case. There the two hides are sewn together, and there the base's long seam ends (look/cabin_finish.gdshaderinc; build.py writes it into the points).
+    Until 29 Dec 2026 the seam was drawn as a circle seen from above, wherever the skin looked up: it climbed over the cases' backs and broke off in the middle of the leather (Gary: "Cockpit artifacts and stitching could use cleaning")"""
+    f=lambda q: side(*q,wing=False)-smin(sill(*q),flank(q[0],np.abs(q[1]),q[2]),.10); q=np.asarray(P,float).T; e=.002; g=np.stack([f(q+d[:,None])-f(q-d[:,None]) for d in np.eye(3)*e])/(2*e); n=np.stack([dash(*(q+d[:,None]))-dash(*(q-d[:,None])) for d in np.eye(3)*e]); n/=np.maximum(np.linalg.norm(n,axis=0),1e-9); g-=n*(g*n).sum(0)
+    return f(q)/np.maximum(np.linalg.norm(g,axis=0),.35)
+def stage(P): a,b,c=_ax(P[:,0],np.abs(P[:,1]),P[:,2],SCREEN); return (bed(b,c)<.004)&(a>-.004)&(a<np.where(P[:,1]<0,DEEP,.012)+.005)      # which points lie in a display's bed: they are black, whatever light falls in
+HEM=.013      # m: how much wider the case is on the side of the way ahead: room for the seam and its thread between the frame and the round edge (29 Dec 2026: it ran over the edge there and broke up)
 ROW=-SCR[1]-.050      # how far under a display's middle its controls lie: close under it, so that a hand on lever or stick covers none of them
 def face(b,s=1,c=ROW):      # the dashboard's skin where she sees it at b, c of a display (s: 1 left, -1 right): the place and the way out of it
     x,y,z=facing(SCREEN,EYE); E=np.array(EYE); d=np.array(SCREEN)+b*y+c*z-E; d/=np.linalg.norm(d); t=np.arange(.3,1.2,.0005); v=dash(*(E[:,None]+d[:,None]*t)); k=int(np.argmax(v<0)); p=E+d*(t[k]-.0005*v[k]/(v[k]-v[k-1])); g=np.array([float(dash(*(p+e))-dash(*(p-e))) for e in np.eye(3)*.002]); m=np.array([1,s,1]); return p*m,g/np.linalg.norm(g)*m

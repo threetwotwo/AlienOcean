@@ -34632,51 +34632,51 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "acd8383721a469b8a7359d1eaf16b411",
-   "bytes": 4143860,
-   "store": "project files assets/vessel/r30/",
+   "md5": "cd30c4f0af8b40ff2e958b3ab119c6ac",
+   "bytes": 4128464,
+   "store": "project files assets/vessel/r35/",
    "built_by": "engine/godot/tools/small_sub/build.py (BALL: the hull of r25 kept)"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "b60cdcfd388104a1bc7399a79bad98e0",
-   "bytes": 1568060,
-   "store": "project files assets/vessel/r30/",
+   "md5": "51a7565f6fe9953b7b6b880db9740abe",
+   "bytes": 1601592,
+   "store": "project files assets/vessel/r35/",
    "built_by": "engine/godot/tools/small_sub/build.py (BALL: the hull of r25 kept)"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "9545a59eb662a655bf4a2039c7b45121",
-   "bytes": 542780,
-   "store": "project files assets/vessel/r30/",
+   "md5": "1ae7d0b31a96ce413a0b1e7e135cfbb2",
+   "bytes": 545364,
+   "store": "project files assets/vessel/r35/",
    "built_by": "engine/godot/tools/small_sub/build.py (BALL: the hull of r25 kept)"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_m.png",
-   "md5": "5464e27e498004404e7b22de4dddb49d",
-   "bytes": 1367025,
-   "store": "project files assets/vessel/r20/",
+   "md5": "b25f02f22d4840d86011477d44f3809b",
+   "bytes": 1380207,
+   "store": "project files assets/vessel/r32/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_n.png",
-   "md5": "5f35624d244f770fb8d599cecf971625",
-   "bytes": 3747684,
-   "store": "project files assets/vessel/r20/",
+   "md5": "4f2647c058c09cd3167ad1d1ad7ccd3c",
+   "bytes": 3751440,
+   "store": "project files assets/vessel/r32/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_m.png",
-   "md5": "756be628926411e089829026ffee891a",
-   "bytes": 481457,
-   "store": "project files assets/vessel/r20/",
+   "md5": "448c7794d08743d85294565713643db7",
+   "bytes": 481871,
+   "store": "project files assets/vessel/r32/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_n.png",
-   "md5": "f5285504464843a2bc77e152ca7ab0dc",
-   "bytes": 1208366,
-   "store": "project files assets/vessel/r20/",
+   "md5": "ab64397e3fd0acc6f991961cf59ad3cc",
+   "bytes": 1204475,
+   "store": "project files assets/vessel/r32/",
    "built_by": "engine/godot/tools/small_sub/build.py"
   },
   {
@@ -40358,247 +40358,247 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
-   "md5": "203471512906cd134ef51cf04ea73523",
-   "bytes": 19235624,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
+   "md5": "5945880d85d50548e374246f99ca9c8f",
+   "bytes": 28378624,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "45dc72faddb4597462294d8ec2210546",
-   "bytes": 2523852,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
+   "md5": "56d60cc5b38fa0ded23298e7c4bc835c",
+   "bytes": 2541592,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "c1cb5297cb53f5072242b9886e221f2a",
-   "bytes": 500776,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
+   "md5": "18ecf80c9762e45216bddf0edff3c3ab",
+   "bytes": 518488,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "990a34c3abe2e85ea3da3d48c6d87066",
-   "bytes": 392316,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
+   "md5": "4e8cb74f4dd9cfdd4e17aac37501333a",
+   "bytes": 410028,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "3f70c2252455afc3e627257dc0fd07e9",
-   "bytes": 268381,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
+   "md5": "e7886f0fb7f3d4e958a8952df5fd5cc5",
+   "bytes": 268382,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
    "md5": "6ee2ed221c62ed10f86bd56f9fcea2e6",
    "bytes": 106246,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
    "md5": "fda74126694988a1e8cd558afe8c9c70",
    "bytes": 49850,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_near.glb",
-   "md5": "c91c5085055288cb58a201eda94c41e3",
-   "bytes": 11616220,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
+   "md5": "465cc1f2e34c7a1e780089eb46ee9cee",
+   "bytes": 19729500,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish.glb",
-   "md5": "efc1a1ff89a759d2aa7bbd14f3d59547",
-   "bytes": 2590024,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
+   "md5": "b97a9f8cb4e0caabea6ef8078e7656a8",
+   "bytes": 2607288,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD1.glb",
-   "md5": "255a76e06984826414c895e5ae04aad9",
-   "bytes": 482180,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
+   "md5": "46eb0be2aa7a54643913246ed2ae5caf",
+   "bytes": 499452,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD2.glb",
-   "md5": "8aef79053e8bf7c33b480275a726f577",
-   "bytes": 377764,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
+   "md5": "530b27941ca0260da0d75ec8d40c5f7c",
+   "bytes": 395036,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_base.png",
-   "md5": "8a780d188727607f9b4fbba04ab1e935",
+   "md5": "34282ca2c17a4be9231b2714fd5d9506",
    "bytes": 10795,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_normal.png",
    "md5": "a90a328a08147041bb1de8fb920c9313",
    "bytes": 3444,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_orm.png",
    "md5": "72390de3dd49888a2074105977001cb4",
    "bytes": 2106,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_near.glb",
-   "md5": "23f0905741921a463b9f6b8f177ad6d3",
-   "bytes": 11455452,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
+   "md5": "0480b4a8b0a0a754d099124c5919424a",
+   "bytes": 19978272,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish.glb",
-   "md5": "ae82e8fa714e6a100ed242ff947b34cf",
-   "bytes": 2626696,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
+   "md5": "cf220f0dfc28c7f15618d77bdb68c6f0",
+   "bytes": 2644244,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD1.glb",
-   "md5": "61497d7f88b45aa18914556c96cc0413",
-   "bytes": 473780,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
+   "md5": "b723b1edfa22d7b98caaf1a5d46998bc",
+   "bytes": 491352,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD2.glb",
-   "md5": "6e8133678aedddf87e5e36f7b218a1a5",
-   "bytes": 376168,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
+   "md5": "6fb0161840f7a7ab37132e763a8d45ab",
+   "bytes": 393736,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_base.png",
-   "md5": "8fafdb77928c36c062629d04b474a0de",
+   "md5": "392534facd8b05fee2594d2e30135e92",
    "bytes": 24994,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_normal.png",
    "md5": "ea0b0c6c137b81f5348104a113bebde0",
    "bytes": 7454,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_orm.png",
    "md5": "e7a932c47f6cdfa58849359d6da6f248",
    "bytes": 7963,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
-   "md5": "10bb2367324819c92f89251b1dd3bf42",
-   "bytes": 13903920,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
+   "md5": "94df1e7996241df854864f8e3f86e5fd",
+   "bytes": 23133852,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
-   "md5": "701348783000a50477d8fb0995d44e8a",
-   "bytes": 2806644,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
+   "md5": "8e3b1dcd0d3f6de19c40b4b3dee72481",
+   "bytes": 2824488,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
-   "md5": "e10a7b5f659ce3403a42315c08dfb344",
-   "bytes": 485572,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
+   "md5": "c06d020c50b56d2dab36fe7738097b9f",
+   "bytes": 503468,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
-   "md5": "6a85f9f52be9360b11da47186efa9ec5",
-   "bytes": 382756,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
+   "md5": "4285b6c22b94ec16f8fb9bf3d3db9465",
+   "bytes": 400652,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
-   "md5": "d07d9360bd570bf39bf9752ec7d5e6bb",
+   "md5": "cc2b436df377660d6af319845eba4a24",
    "bytes": 52354,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
    "md5": "a3c2b703745a9323c05e1c8b75a4a7d7",
    "bytes": 22032,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
    "md5": "e9d5878c000e3e126e3f8c3713070b6f",
    "bytes": 17549,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_near.glb",
-   "md5": "fc26346256f6c920e006850e9799bc14",
-   "bytes": 12269932,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
+   "md5": "f2714a8b68d4461f46d15f0a3e3d77b5",
+   "bytes": 19299436,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish.glb",
-   "md5": "e8f2146e6d845ebadb5616c5056890a1",
-   "bytes": 3127088,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
+   "md5": "45abe76fcbfe090706cbb76e56925fb3",
+   "bytes": 3144076,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD1.glb",
-   "md5": "6b5bf392120eaa58d8b80a36b53613ab",
-   "bytes": 428544,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
+   "md5": "ca06c54f8c515fb593b82f1b2a8f484c",
+   "bytes": 445744,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD2.glb",
-   "md5": "bc27bf48b4b6d80dd61f8b6e1797b89c",
-   "bytes": 329656,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
+   "md5": "e75b7a27f3b4ee4db8d2ae201cb67850",
+   "bytes": 346856,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_base.png",
-   "md5": "cc19e2f84ba5ce466b7c659687240aef",
+   "md5": "904884362f6e497a815d97d6d5a464fe",
    "bytes": 25218,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_normal.png",
    "md5": "c7fa51af09a92869214c9462e466028b",
    "bytes": 9373,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_orm.png",
    "md5": "0480b3c1b26d903262af1ff78b785b53",
    "bytes": 10881,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_mouth_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -44795,74 +44795,88 @@
    "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284.glb",
-   "md5": "5328bc1a62b9229a2dd99cfff8f10df8",
-   "bytes": 942748,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
-   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/film_0_v286.png",
+   "md5": "036d309e2d46ddf6a8c72848a324f047",
+   "bytes": 28045,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l1.glb",
-   "md5": "87264c356c59a345f9ede176a97f00db",
-   "bytes": 325808,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
-   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/film_1_v286.png",
+   "md5": "ec327b78558dbfca2b879e8dbf79a9b5",
+   "bytes": 29106,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l2.glb",
-   "md5": "287b74b049c59206ff470c48dd8e5b0f",
-   "bytes": 115660,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
-   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v286.glb",
+   "md5": "c38e04e35fc91d0971f795aaa859e754",
+   "bytes": 941360,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l3.glb",
-   "md5": "85c5483e7a184b87957463867bcac3c9",
-   "bytes": 31176,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
-   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v286_l1.glb",
+   "md5": "b0bfd553ccf32ce563dfc56f5587c72f",
+   "bytes": 326240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v284_l4.glb",
-   "md5": "01cf6a12843da5bda32c54b2b729c87a",
-   "bytes": 18536,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
-   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v286_l2.glb",
+   "md5": "6b3412b9f9f582b1a19ca0d5cfacb00c",
+   "bytes": 117628,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284.glb",
-   "md5": "ea2ab2a0f9f20b9bcabe3e0dcdc5b9a0",
-   "bytes": 947512,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
-   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v286_l3.glb",
+   "md5": "4cfb6b14c87fc82a72cc1e03de7816c1",
+   "bytes": 66072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l1.glb",
-   "md5": "1f844d148bd1a5618d094d8ef5702804",
-   "bytes": 328880,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
-   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v286_l4.glb",
+   "md5": "748b3ce9c7ebf6f5806a5e8621a1aa47",
+   "bytes": 66072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l2.glb",
-   "md5": "ca408c0b518561bf123f00ff9068be2f",
-   "bytes": 117676,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
-   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v286.glb",
+   "md5": "2d905783943cdd60bcb9c93e5db20ddd",
+   "bytes": 940400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l3.glb",
-   "md5": "ee73c4ff8ab0d13f9820995e0e51f897",
-   "bytes": 32208,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
-   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v286_l1.glb",
+   "md5": "b5e791eab9a7e9256f4a7ffeae00fcea",
+   "bytes": 325760,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v284_l4.glb",
-   "md5": "13a75451a387ae5a71c04f65f8969f85",
-   "bytes": 14396,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v284.tar",
-   "built_by": "moss.py 0.1.0 (small sea life thread, 28 Dec 2026)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v286_l2.glb",
+   "md5": "1f7d5aa1e28c2367efb6854819841fa3",
+   "bytes": 117340,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v286_l3.glb",
+   "md5": "ea8a194322132be31b0e0f715d223c39",
+   "bytes": 32492,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v286_l4.glb",
+   "md5": "f3a39b4f1d34664bf32e25e8f76e2acd",
+   "bytes": 11832,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/moss_v286.tar",
+   "built_by": "moss.py 0.2.0 (small sea life thread, 29 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/canyons/picGL_00.res",
@@ -49058,459 +49072,823 @@
    "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
   },
   {
+   "path": "engine/godot/assets/sound/arm_motor.wav",
+   "md5": "3eb1b9e24633595f2bc20e1c4130989e",
+   "bytes": 166956,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
    "path": "engine/godot/assets/sound/atlas_bell.wav",
    "md5": "ed54453885004e072e863754e30bbf88",
    "bytes": 865196,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/atlas_motor_0.ogg",
    "md5": "a46fe0e0a9324501ae0219342b17f577",
    "bytes": 19640,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/atlas_rotor_0.ogg",
    "md5": "4d75355921bba62a24c18b34d9ee827b",
    "bytes": 52598,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/atlas_voice.wav",
    "md5": "f701234a4df54033102547483752c425",
    "bytes": 1402972,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/atlas_wash_0.ogg",
    "md5": "3f603a2a41abdac0efe014f59e94f20e",
    "bytes": 28138,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/atlas_wash_1.ogg",
    "md5": "61ad6c383e5de35b3e1d66c88321a713",
    "bytes": 26251,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/boom.wav",
    "md5": "467810baca3bc8e1e77fcdda8d088ebb",
    "bytes": 549036,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/breath_in.wav",
    "md5": "f23b43cc217fc0dc7d2474ea063766fb",
    "bytes": 1244588,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/breath_out.wav",
    "md5": "11db1c2eebac5baab981cd4ccc42d450",
    "bytes": 1264300,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/bubble.wav",
    "md5": "faf2d247dc863477e2d06c152a7fba0f",
    "bytes": 481954,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/burst.wav",
    "md5": "7fed044e7e49d11e42323b7318e48f9b",
    "bytes": 983596,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/button.wav",
+   "md5": "7a10d15f785c617b1806ae46147065d4",
+   "bytes": 105134,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/cabin_air_0.ogg",
+   "md5": "fc4a4751fd161a6ef4f08b64655c6707",
+   "bytes": 45191,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/cabin_air_1.ogg",
+   "md5": "d2874ca724f734a6ab568aeb7aa0f4cc",
+   "bytes": 29148,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/cabin_low_0.ogg",
+   "md5": "0fc7342a7af292e5dfabc44fffd180a9",
+   "bytes": 54060,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/clamp.wav",
+   "md5": "dffc46374d2ac1c883d1745fa020d3d9",
+   "bytes": 76076,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/cloth.wav",
+   "md5": "233455d3b3c9386f098064d94cec42e3",
+   "bytes": 782188,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/cloud.wav",
    "md5": "87128cf29c8af7df1ab1476754f8d90b",
    "bytes": 1323448,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/crackle_day_0.ogg",
    "md5": "1bd5ba45c0efa10771e2dc6e841decd9",
    "bytes": 496476,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/crackle_day_1.ogg",
    "md5": "714614531facddde4ced91ec0659d377",
    "bytes": 496229,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/crackle_day_2.ogg",
    "md5": "ef472226706b6f64d7984a6705b459d5",
    "bytes": 467860,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/crackle_night_0.ogg",
    "md5": "30386ba003df02de8bbece6bbe82053d",
    "bytes": 432492,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/crackle_night_1.ogg",
    "md5": "a23fdf944f15f072b18a6d566ea0d66e",
    "bytes": 444298,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/drip.wav",
    "md5": "f744a9c7e1e7caf85dcbb191ea80918d",
    "bytes": 327466,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/drip_in.wav",
+   "md5": "838a9114f971cf1b31b96ef219bbcd19",
+   "bytes": 287930,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/fall.wav",
    "md5": "3dbf1f46a18802052682693362b85f56",
    "bytes": 960940,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/flap.wav",
+   "md5": "b9bb5450cf6eed7dedbcbb9e6b5a1d3f",
+   "bytes": 155052,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flick.wav",
    "md5": "83cd765e433413e75fa5c12727ad1ad2",
    "bytes": 249324,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/flick_lamp.wav",
+   "md5": "15ed561028e12ae281956ee3487b5d59",
+   "bytes": 191788,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_high_0.ogg",
    "md5": "7ffc2de6946168c515bbfa9b79bc3df9",
    "bytes": 156033,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_high_1.ogg",
    "md5": "bee3e4b039c4fa4a7130aa5248c80f50",
    "bytes": 63092,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_high_2.ogg",
    "md5": "62c5288dc7f1c43b734a8468ae1591f6",
    "bytes": 109884,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_high_3.ogg",
    "md5": "98389626d78c499507fb513cf874032f",
    "bytes": 75639,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_high_4.ogg",
    "md5": "5f1c786ca16518238a180c5df7a77bba",
    "bytes": 177701,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_low_0.ogg",
    "md5": "6c3589c9225040417dca3753ebc70d5f",
    "bytes": 107317,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_low_1.ogg",
    "md5": "4b385b0a92ba240b3fcd8fe128bd5178",
    "bytes": 38629,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_low_2.ogg",
    "md5": "623c07a392d4e8639e6ee1077d35ba5f",
    "bytes": 92639,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_low_3.ogg",
    "md5": "caf51ef99f6c7770df9322f078bebc66",
    "bytes": 108138,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_low_4.ogg",
    "md5": "d66a32643fd4fe8b4354aa7c1e007b82",
    "bytes": 120437,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_mid_0.ogg",
    "md5": "2dab012010c4137efcfd18022e82b4a2",
    "bytes": 127512,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_mid_1.ogg",
    "md5": "9ed922081d76f0c4118ceb0bbbd9d449",
    "bytes": 47941,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_mid_2.ogg",
    "md5": "6ff5d4a8cd0eb3abc11ef53af0f663ee",
    "bytes": 155800,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_mid_3.ogg",
    "md5": "6ac1bc4aec02e84353603876985dc945",
    "bytes": 103080,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_mid_4.ogg",
    "md5": "965668789dce588b0b4397e7005c883e",
    "bytes": 118764,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/flow_mid_5.ogg",
    "md5": "dbc1b7e784dee2ca939bd6db7ecd4a98",
    "bytes": 126242,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/gate.wav",
+   "md5": "54f219c704d053a476a0f955870137c1",
+   "bytes": 88236,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/grains.json",
-   "md5": "43af2b7f7fc4115fad14019c40b9676e",
-   "bytes": 56597,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "md5": "6b187fab8e16dcd274814b3a41437e72",
+   "bytes": 82091,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/gulp.wav",
    "md5": "b25d4c2687bcc1e4078e49eda6735b88",
    "bytes": 978924,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/hull_bump.wav",
+   "md5": "64870454f3bc5dde19e64cdcb892f86c",
+   "bytes": 204204,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/in_leaves_0.ogg",
+   "md5": "1b6d172b7b49fb28d4a65d7e84913a4b",
+   "bytes": 97439,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/in_leaves_1.ogg",
+   "md5": "276f21e04c1d7621d95017b694f4856a",
+   "bytes": 11419,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/in_leaves_2.ogg",
+   "md5": "eae86cd8f21bf9076436ad4e77649351",
+   "bytes": 40351,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/jet_hum_0.ogg",
    "md5": "62a06e784eee603d27246148c7bc9405",
    "bytes": 68913,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/jet_water_0.ogg",
    "md5": "a2f6ee1db1c3fcc89c8c418d0791fb91",
    "bytes": 24705,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/jet_water_1.ogg",
    "md5": "f685aa99be02a4e7deb3b98c72572140",
    "bytes": 27861,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/jet_water_2.ogg",
    "md5": "c192833a7f0f5571e4072cb5cc7bea56",
    "bytes": 25323,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/lap.wav",
    "md5": "bc3e1e8f7d1688c1b6aab56e6fe3ac58",
    "bytes": 533036,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/lap_air_0.ogg",
    "md5": "73af9c83217616d89e48e56baf234eaa",
    "bytes": 152225,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/lap_air_1.ogg",
    "md5": "781a698cb4eb0afb0d39c2fe21884de8",
    "bytes": 165256,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/leaves.wav",
+   "md5": "095d05c8fa3f5bb06667eb0e6e29c3c8",
+   "bytes": 725868,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/lens.wav",
+   "md5": "99a0d413831418142f13cfc440a3f2dd",
+   "bytes": 284460,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/lid_motor.wav",
+   "md5": "b61833aad2691ee998042c9405c5ef70",
+   "bytes": 490028,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/notch.wav",
+   "md5": "14c413f80ed79aa363771ceedce10c08",
+   "bytes": 122540,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/on_rock_0.ogg",
+   "md5": "5483f7ec5adc93ef11a8fa22fff82b55",
+   "bytes": 18811,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/on_rock_1.ogg",
+   "md5": "c3f137922bb7b1513472c28e04ae95fc",
+   "bytes": 19970,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/on_rock_2.ogg",
+   "md5": "3f9b873e361edac41ea7ffd8c498635c",
+   "bytes": 15311,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/on_sand_0.ogg",
+   "md5": "6c531fcfbeef95d64f857da940e695de",
+   "bytes": 49894,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/on_sand_1.ogg",
+   "md5": "f5d6beebb69c5d7da1dcee10747904a4",
+   "bytes": 67471,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/on_sand_2.ogg",
+   "md5": "170dfd68cd7ed38961317328b3b30460",
+   "bytes": 54985,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/pat.wav",
+   "md5": "4ade613ac21dba5e4dfd6f4a1f749385",
+   "bytes": 210092,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/plunger.wav",
+   "md5": "0b5775101e993a0d96a0c081bbdb4fbb",
+   "bytes": 119084,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/reef_low_0.ogg",
    "md5": "040e356290769882477731c6cf2b19a8",
    "bytes": 240645,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/reef_low_1.ogg",
    "md5": "f93515ecb81a6091f3437802dc742f5c",
    "bytes": 271613,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/reef_low_2.ogg",
    "md5": "46cbdc75e3f5ad0e214a902dc8eba56c",
    "bytes": 182516,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/reef_low_3.ogg",
    "md5": "17d484d0c638370244329bff2fd3a1c9",
    "bytes": 220675,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/reef_low_4.ogg",
    "md5": "472d5a9d59e85fdeebd39410d1892477",
    "bytes": 201849,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/relay.wav",
+   "md5": "91be9ae6b4f99e7f03390dce9ef30cea",
+   "bytes": 202668,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/ring_lap_0.ogg",
+   "md5": "20c8a423ba2fe03d740551250310e59e",
+   "bytes": 102961,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/ring_lap_1.ogg",
+   "md5": "dd7bae9eb1f4347be7f479ee065897d3",
+   "bytes": 58905,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/runoff.wav",
    "md5": "9effe5ba15043b2fcf7f1eb96fa25918",
    "bytes": 1125126,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/runoff_in.wav",
+   "md5": "864bc3b521e72d613513fda664f6bbea",
+   "bytes": 1125126,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/sand_lands.wav",
+   "md5": "14af19d92be35847ce1350abfe6f70bc",
+   "bytes": 572460,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/seal.wav",
+   "md5": "365d419b85fb0d78e7a075e7b905bc85",
+   "bytes": 137388,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/seat.wav",
+   "md5": "ce05f5e2d75884288c99122ce4aeea97",
+   "bytes": 151660,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/servo.wav",
    "md5": "559ae5b995680b1e05fc40f77972d7ef",
    "bytes": 284618,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/ship_bell.wav",
+   "md5": "7f1f26e6dd37b294027f0a4833e568f3",
+   "bytes": 2049324,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/ship_engine_0.ogg",
+   "md5": "5c0ab0c36f74aa89ef5d0051c15b23a2",
+   "bytes": 28187,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/ship_gimbal_0.ogg",
+   "md5": "fbd9aa087b1154f4faf87b3c6cde7ed2",
+   "bytes": 15587,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/ship_gimbal_1.ogg",
+   "md5": "31c74b96fd8de4959b08176f696e0014",
+   "bytes": 16981,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/ship_wash_0.ogg",
+   "md5": "96242b12b0d3c66deb5e46bbaaf816e7",
+   "bytes": 39958,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/ship_wash_1.ogg",
+   "md5": "9e1b695b891eb6fb2a50c3688e483b84",
+   "bytes": 29214,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/ship_wash_2.ogg",
+   "md5": "b42117fb28ac8eea7c44c54785ac282f",
+   "bytes": 155237,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/slap.wav",
    "md5": "03448757ae72c10191b1617c4e55a894",
    "bytes": 342700,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/slider.wav",
+   "md5": "bdd069bbf822c14771b21979437483d8",
+   "bytes": 183212,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/snap.wav",
    "md5": "2fe2a0673a90f9cb1cba04595bc85178",
    "bytes": 145964,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/spin_down.wav",
    "md5": "e246ac42137bc55a2c4c902aabb18239",
    "bytes": 208300,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/spin_up.wav",
    "md5": "8d9cee4a1b3fd798df3c985ca355ea14",
    "bytes": 144300,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/stir.wav",
    "md5": "464010aa8a2ce185a8f22f068d2651de",
    "bytes": 888748,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/strap.wav",
+   "md5": "99e0676d75271ff540010e7ff37bd911",
+   "bytes": 345324,
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/stroke.wav",
    "md5": "3339c2745843f1098d8f8f6f52338c87",
    "bytes": 1898890,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/surge.wav",
    "md5": "da7a4f1afc36ccc05a55c9ea99b51240",
    "bytes": 2458412,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/waves_air_0.ogg",
    "md5": "4649dfb56e82fc97d014756602cdc9aa",
    "bytes": 467133,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/waves_below_0.ogg",
    "md5": "a5206bd0afd3075b282fbce8b82ee6cc",
    "bytes": 188814,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/whirr.wav",
    "md5": "bf545b48d01d9f495517c11e9609b166",
    "bytes": 838444,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/whoosh.wav",
    "md5": "c8785473c7c436f49be9bbfda3c7706e",
    "bytes": 638716,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/wind_air_0.ogg",
    "md5": "628e5d2f3f0a10c8e2533513f53843d0",
    "bytes": 53181,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/wind_air_1.ogg",
    "md5": "8f44da72fed61b7139a68cbe3cb8620f",
    "bytes": 37083,
-   "store": "project files assets/sound/sound_r4.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+   "store": "project files assets/sound/sound_r7.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cliff_e6.glb",
+   "md5": "d96d6ace269f448ad10924692796285d",
+   "bytes": 6535532,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cliff_e6.sdf",
+   "md5": "d4371b1271d36751f75c8ee1095eaf88",
+   "bytes": 614822,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_cliff_e6.glb",
+   "md5": "d96d6ace269f448ad10924692796285d",
+   "bytes": 6535532,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_cliff_e6.sdf",
+   "md5": "d4371b1271d36751f75c8ee1095eaf88",
+   "bytes": 614822,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cliff_e6_RC5.png",
+   "md5": "fda474276d6685321b5d27bd6ca9e35d",
+   "bytes": 13031795,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cliff_e6_N5.png",
+   "md5": "2c807e10f1de04dc6c2cd8093e94ca1d",
+   "bytes": 22164480,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cliff_e6_ORM5.png",
+   "md5": "0eb7207e9263a280d132e4fd1bf7ec63",
+   "bytes": 7084864,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_cliff/way_cliff_sand.glb",
+   "md5": "c5980d3e8cba49cfefdd350fa4788dbc",
+   "bytes": 2400400,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_cliff/way_cliff_sand.sand",
+   "md5": "49f4738f16b8fee2771974f257e0b048",
+   "bytes": 541392,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
   }
  ]
 }
