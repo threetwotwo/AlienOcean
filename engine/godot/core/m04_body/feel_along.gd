@@ -28,9 +28,13 @@ const IN := 0.78                         # s: out to it
 const OUT := 0.75                        # s: ... and back into the stroke
 ## (29 Dec 2026, Gary: "hand should only reach forward when stopping or almost stopping. otherwise it looks more natural for the hand the be behind, trailing, feeling, as she cruises along a surface.")
 ## Which way her arm points along the surface goes by her speed: ahead near a stop, round by her side (over ground) or by her front (beside a wall) to behind her as she cruises
-const CRUISE := Vector2(0.20, 0.45)      # m/s: slower than x her hand reaches ahead, faster than y it trails
+const CRUISE := Vector2(0.45, 0.85)      # m/s: gliding to a stop, slower than x her hand reaches ahead, faster than y it trails
 const RIDES := Vector2(0.30, 0.70)       # ... and for one who presses down onto the sand to stop on it, a little sooner
-const BEHIND := Vector2(2.45, 2.15)      # rad from straight ahead to where it trails: behind her, beside a wall .. over ground, there farther out, or her own hip hides it and the player's picture ends before it
+const BEHIND := Vector2(2.45, 2.20)      # rad from straight ahead to where it trails: behind her, beside a wall .. over ground, there farther out, or her own hip hides it and the player's picture ends before it
+const SETS_OFF := Vector2(2.4, 3.2)      # s: the stick is pushed so long and she still does not move: something stands in her way, and there she reaches ahead after all
+const MOVES := Vector2(0.12, 0.30)       # ... m/s
+const MEANS := Vector2(0.12, 0.28)       # of the stick: whoever swims on trails it however slow she is, setting off too (by her speed alone she set off with her hand held up before her shoulder)
+const ARRIVES := 2.4                      # s: come near a stop her hand goes ahead to what is there, and stays so long at least
 const TURNS := 0.30                      # s: so softly it goes from the one to the other
 const TRAILS := 0.90                     # of her arm: a trailing arm is longer, its elbow soft
 const BACK_ROOM := 0.17                  # m: over ground a trailing hand lies at least so far out and back from under her shoulder
@@ -47,11 +51,13 @@ const NOTICE := 0.42                      # s her eyes are on it before her hand
 const GOES_ON := 0.85                     # s: what she sets out for must still be there so much later
 const LOOKED := 0.35                      # s ... and on it still once her palm lies there
 const OTHER := 0.10                       # m: over ground, where either could, it is the other hand's turn
+const LOOKS_ON := 0.40                    # s
 const LONELY := 5.0                       # s: a touch that comes sooner after the last one she looks at only every second time: her fingers know the way
 const LEANS := Vector3(2.0, 7.0, 5.0)     # deg her ribs go along with the hand that reaches: to the front, that shoulder ahead, that shoulder down to it
 const FEEL := Vector2(0.075, 0.030)      # m her hand strays to and fro along it, hanging still .. swimming
 
 var back := 0.0                          # 0: her hand reaches ahead .. 1: it trails behind her
+var means := 0.0                         # 0..1: how far the stick is pushed: one who sets off does not reach ahead
 var rides := 0.0                         # 0: pressing down onto the sand she is about to stop, a hand goes ahead to rest on it (limb_reflex.gd) .. 1: she swims on over it
 var _gap := 0.0; var _kept := {}         # how long there has been nothing under it, and how it lay last
 var _hand_at := Vector3.ZERO             # where its fingertips lie (world)
@@ -103,6 +109,7 @@ func _seek(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 		else: under_ = 0.0
 	var n: Vector3 = it[1]; var gives: bool = it[2] > 0.0
 	if not gives and n.y > 0.7 and pressing > 0.3 and rides < (0.5 if s != hand else 0.25): return []      # (she wants down onto the sand and hardly moves: her hand goes to rest on it, limb_reflex.gd; cruising over it she trails it like along anything else)
+	if not gives and n.y > 0.7 and s != hand and back < 0.5: return []      # (nor does she set out for bare ground as she comes to a stop: what lies down there is a resting hand)
 	if not gives and spd < (SLOW.y if n.y > 0.7 else SLOW.x) * (1.0 if s != hand else 0.75): return []      # (there a hand comes to rest: limb_reflex.gd)
 	var along := go - n * go.dot(n)
 	if along.length() < 0.2: along = -cb.z - n * (-cb.z).dot(n)
@@ -130,7 +137,10 @@ func _comes(at: Vector3, travel: Vector3, spd: float, t: float) -> Vector3: retu
 
 ## own: her pose; ok: her arms may; travel: the way she goes (unit) or her heading
 func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: float, busy: Dictionary, dt: float) -> void:
-	_tt += dt; var found := {}; back = lerpf(back, smoothstep(CRUISE.x, CRUISE.y, spd), 1.0 - exp(-dt / TURNS))
+	_tt += dt; _held = _held + dt if means > MEANS.x else 0.0; var found := {}; back = lerpf(back, maxf(smoothstep(CRUISE.x, CRUISE.y, spd), smoothstep(MEANS.x, MEANS.y, means) * maxf(1.0 - smoothstep(SETS_OFF.x, SETS_OFF.y, _held), smoothstep(MOVES.x, MOVES.y, spd))), 1.0 - exp(-dt / TURNS))
+	# (coming to a stop is itself a reason to reach out: left to her pauses alone she most often stopped with both hands by her sides)
+	if back > 0.9: _cruised = true
+	elif back < 0.5 and _cruised: _cruised = false; left = maxf(left, ARRIVES if hand != "" else -0.1) if pressing <= 0.3 else left
 	rides = lerpf(rides, smoothstep(RIDES.x, RIDES.y, spd), 1.0 - exp(-dt / TURNS))
 	if query != null and ok:
 		if hand != "":
@@ -147,7 +157,9 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 			var best := ""
 			for s in found: if not (found[s] as Array).is_empty() and (best == "" or (found[s][0] as Vector3).length() + (OTHER if s == _had else 0.0) < (found[best][0] as Vector3).length() + (OTHER if best == _had else 0.0)): best = s
 			if _aim != "" and (_aim == best or not (found.get(_aim, []) as Array).is_empty()): best = _aim      # (what she has set her eyes on)
-			if best != _aim: _aim = best; _aim_t = 0.0; _looks = best != "" and (_alone > LONELY or count % 2 == 0)
+			if best != "" and _lost > 0.0: _aim_t = minf(_aim_t, NOTICE - LOOKS_ON)
+			_lost = _lost + dt if best == "" and _aim != "" else 0.0      # (out of reach for a moment, she keeps her eyes there; she looked away and back again within a third of a second)
+			if best != _aim and (best != "" or _lost > LOOKS_ON): _aim = best; _aim_t = 0.0; _looks = best != "" and (_alone > LONELY or count % 2 == 0)
 			if best != "": _aim_t += dt; _look_at = _comes(_spot(own, best, found[best]), travel, spd, NOTICE - _aim_t + IN)
 			if best != "" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks):
 				if _seek(best, own, query, travel, ln, REACH.y, _tt, spd, minf(spd, FAST.x) * GOES_ON).is_empty(): left = -0.35; _aim = ""; best = ""      # (it ends just there: a hand sent out and called back at once is a twitch)
@@ -177,7 +189,7 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 	_felt_sand()
 	for s: String in ws: if ws[s] <= 0.0: _swing.erase(s)
 	if not on: _was.clear(); _phi.clear()
-var _tt := 0.0
+var _tt := 0.0; var _cruised := false; var _held := 0.0; var _lost := 0.0
 
 func _begin(own: Dictionary, cb: Basis, _up: float, ln: float) -> void:
 	_own = own; _cb0 = cb; _ln = ln
