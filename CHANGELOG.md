@@ -9,6 +9,12 @@ day the milestone was reached.
 - WHY: the wet film draws a clean bright line where the skin turns tightly, and the game judged that triangle by triangle. Round a nostril the triangles are small and uneven, so one mirrored the light and the next did not. The maker reads it over the skin itself now (`cage/near.py film_tight`, near level COLOR_0 alpha; shader `film_tight`). Test: `tests/test_film_tight.py`.
 - `tools/fish_close.gd` has a view `nose`.
 
+## No black specks beside the eyes of the boxfish and the cowfish (29 Dec, boxfish thread)
+- What you will see: at an arm's length the front of their eyes is clean. Before, a broken black line stood on the cheek beside it.
+- WHY: the maker paints a dark shade on the clear shell over an eye, where the skin's edge lies under it. Under a brow the orbit's own skin lies over that edge, so the shade was out of sight but for a scrap at the front, and these eyes look 30 to 34 degrees forward: from the side the scrap slid onto the cheek. An eye under a brow has no such shade now (`eye_look/maps.cornea_maps`; check EY5 with a planted fault; test_eye_outline). Every other fish keeps its own.
+- Packs: assets/creatures/{ostracion_cubicus_nemo,lactoria_cornuta_nemo}/r2_dec29, in place of r1_dec29: the same bodies point for point.
+- Their two records lie in creatures/maker/records now, so anybody can make them again.
+
 ## A shell's own words in the fish maker: a belly with plates, a gill cover that hardly swings (29 Dec, boxfish thread)
 - What you will see: a thin pale line down the middle of both bellies is gone. The words are the yellow boxfish's and the longhorn cowfish's; they are in the game since #946 (Gary, 29 Dec, on the film: "Yes, both").
 - WHY: the cowfish tips on its nose to feed and shows its belly for seconds, and that was one flat orange. Six real bellies: gold, amber down the middle, the same bony plates as the flank's with amber seams, fine pale warts.

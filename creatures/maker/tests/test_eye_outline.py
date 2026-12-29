@@ -87,3 +87,10 @@ def test_an_upper_edge_that_falls_to_the_snout_or_hangs_in():
 
 def test_a_ring_keeps_its_width_along_a_hanging_edge():
     assert np.allclose(O.across(TH, O.ROUND), 1) and O.across(TH, O.form(dict(long=1.38, egg=.4, flat=.12, sag=.3, hand=1), O.PUPIL)).min() < 0.85
+
+
+def test_an_eye_under_a_brow_has_no_shade_painted_on_its_clear_shell():
+    """the orbit's own skin lies over the shell's edge there; a scrap of the shade that showed before it was a line of black specks on the cheek (boxfish, 29 Dec 2026)."""
+    uv = dict(rim=1 / 1.3, rim_in=0.762, rim_out=0.777, edge_in=0.868); _, _, s, _ = M.grid(256)
+    bare, under = (M.cornea_maps(uv, 256, brow=b)[0][..., 3] for b in (None, dict(over=0.3))); ring = (s > 0.95 * uv['rim'])
+    assert bare[ring].max() > 0.9 and under[ring].max() < 0.01 and np.allclose(bare[s < 0.5 * uv['rim']], under[s < 0.5 * uv['rim']])      # (the glow stays)
