@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The yellow boxfish and the longhorn cowfish learn to swim (29 Dec, fish movement thread; Gary on the film: "Yes, both"; a place on the reef for each comes next)
+- What you will see: a little yellow box that whirrs, spins on the spot, pecks and backs out; a horned box that hangs over the sand, blows it away in puffs and rocks back with each, then kicks off three times and glides. Nothing of their shells ever bends. Their back and belly fins whirr twice as fast as in the film (Gary: "The dorsals might need to flap faster").
+- For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again; every bite of a quick eater lifts its puff of sand, small mouths too.
+- More: `engine/godot/CHANGELOG.md`, `engine/godot/fish/GAIT.md`.
+
 ## No white flash when the hour jumps (29 Dec, film light thread; found by the ships thread)
 - What you will see: when the story or her sleep moves the clock from day to dusk while she is under water, the picture goes straight to dusk. Before, five to seven pictures were plain white.
 - For everyone who draws pictures: a tool with a camera of its own had two layers of water in the picture, and the outdated one won now and then (the First Cave stood white at blue hour). A world has one layer now. A white cave in an older picture was this, not the game. Details: `engine/godot/CHANGELOG.md`.
