@@ -55,7 +55,7 @@ func _dress() -> void:
 	if not _home.ready_done: return
 	var g := _home; _home = null
 	for mi in g.find_children("girl_hands_LOD0", "MeshInstance3D", true, false): PlanktonSkin.put_boned(mi, self, "girl", 3500)
-	for mi: MeshInstance3D in g.girl.find_children("girl_*", "MeshInstance3D", true, false): PlanktonSkin.light(mi, self)
+	for mi: MeshInstance3D in g.girl.find_children("girl_*", "MeshInstance3D", true, false): PlanktonSkin.light(mi, self, {"share": 0.35})      # (she swims in the middle of her own glow: lit as fully as it, her suit melted into the water)
 
 func _give() -> void: if not bad: _spark_tex.texture_rd_rid = _tex.sparks; water_tex.texture_rd_rid = _tex.w2; map_tex.texture_rd_rid = _tex.map
 

@@ -51,6 +51,7 @@ func _physics_process(dt: float) -> bool:
 		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current(); g.film_cam = cam
 		eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye); for q in root.find_children("*", "PlanktonSkin", true, false): print("PF skin on ", q.get_parent().name, ", ", q.who, ", points ", q.mesh.surface_get_array_len(0))
 		print("PF ready ", Time.get_ticks_msec() / 1000, " s")
+	if g.plankton and _env("LIT", "") != "": g.plankton.lit_gain = float(_env("LIT", ""))      # LIT=0: bodies not lit by the glow, a trial
 	if g.plankton: g.plankton.strength = 1.0 if t > from_ - float(_env("LATE", "99")) else 0.0      # LATE=1.0: the glow is worked out only that long before the first picture, for a quick look
 	t += dt; ticks += 1; if ticks % 30 == 0: print("PF tick ", ticks, " clock ", Time.get_ticks_msec() / 1000.0)
 	return false

@@ -1716,6 +1716,7 @@ func _push_stars(st: Dictionary) -> void:
 	for k in face: sky_mat.set_shader_parameter(k, face[k])
 	var rim := func(n: String, i: int) -> Vector4: var d := to_godot(st[n].dir); return Vector4(d.x, d.y, d.z, deg_to_rad(SkyClock.MOONS[i].drawn_deg * MOON_DRAWN_K * 0.5))
 	for f: StarField in [star_field, stars_below]: f.push(way, st.sky, up * dark, rim.call("A", 0), rim.call("B", 1), float(st.total))
+	stars_below.mat.set_shader_parameter("held", pow(2.0, 1.8 * clampf(0.7 - _under("ev", 0.7), 0.0, 1.8)))      # (0.7: the night sea they were set in; half as much again, the film swallows more of a faint light)
 
 func _push_sky(st: Dictionary) -> void:
 	var mat := sky_mat; agx_fx.photo_sky = float(StarField.asked(sky_mood).photo) if not sky_mood.is_empty() else PHOTO_SKY
