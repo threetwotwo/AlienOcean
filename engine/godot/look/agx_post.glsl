@@ -12,7 +12,7 @@ layout(set = 0, binding = 1) uniform sampler2D color_src;
 layout(set = 0, binding = 2) uniform sampler2D depth_tex;
 layout(set = 0, binding = 3, std140) uniform Params {
 	mat4 inv_proj;
-	mat4 cam_basis;
+	mat4 cam_basis;  // its last column, no part of the turn: how high the eye is over the sea (m), how far the sea's last strip melts into the sky (0 = no sea), the waves' share of that (m)
 	vec4 MA;          // moon A: direction (world, y-up), angular radius (rad); w 0 = none
 	vec4 MB;
 	vec4 DG;          // depth gain rgb (under-water white point), w: teal trim (mode 3)
@@ -164,6 +164,15 @@ void main() {
 	float skym = (depth <= 0.0 && P.SunT.w < 0.5) ? 1.0 : 0.0;
 	vec4 vp = P.inv_proj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
 	vec3 vd = normalize(mat3(P.cam_basis) * (vp.xyz / vp.w)); // view direction, world (Unreal -normalize(CamV))
+
+	// THE SEA'S LAST HALF DEGREE (29 Dec, Gary: "There is a very fine hairline at the horizon"): look/sea_top melts it into the sky, but the finish took the one for sky and the other not, so it stood as a pale row
+	// under the sky at night and dusk. As far as it is sky there, it is sky here: the same sums as sea_top's melt, for what lies at the sea's own height and nothing that stands on it (the far mesh is coarse: a metre off the curve 32 km out)
+	vec4 sea = P.cam_basis[3];
+	if (depth > 0.0 && sea.y > 0.0 && sea.x > 0.0 && P.SunT.w < 0.5) {
+		vec4 q = P.inv_proj * vec4(uv * 2.0 - 1.0, depth, 1.0); vec3 at = mat3(P.cam_basis) * (q.xyz / q.w); float far = length(at);
+		float stands = sea.x + at.y + dot(at.xz, at.xz) / 4.0e5 * smoothstep(0.0, 1.0, sea.x);
+		if (abs(stands) < 0.3 + sea.z + 2.0e-9 * far * far) { float low = max(sqrt(2.0 * sea.x / 2.0e5) - 0.0045, 0.0); skym = sea.y * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, max(-at.y / far - low + max(stands, 0.0) / max(far, 1.0), sea.z / max(far, 1.0)))); }
+	}
 
 	// the picture in scene units (nits): Godot's buffer is already multiplied by its exposure normalisation
 	vec3 c = max(buf / max(BufScale, 1e-30), vec3(0.0));

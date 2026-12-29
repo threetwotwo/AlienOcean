@@ -37,6 +37,7 @@ var rise := ""                           # beside a drifted sand mesh: how much 
 var drifted := false                     # real sand is drifted against its rocks (tools/rock_cast/sand_bank.py)
 var field := {}                          # the ground's grid (BlockoutKit.field_height), for the same dust: it lies where the two meet
 var stone_sand := ""                     # the level's "stones": {"sand": "cbb38a"}: the colour of the sand that lies on its rocks and in their fresh breaks, "" = the calm garden's (rock_surface.gdshader dust_c). Rock and ground take their light by different laws, so each place says its own: the ground's paint (BIBLE sand and sand_d, their mean), wet, x the light's "sand", then looked at beside the sand by day AND by night (picked in the sun alone it was a fifth too light and stood round the rock at night as a pale rim): with the garden's, sand on rock lay in the Coral Trees like a sheet of mint (27 Dec 2026)
+var stone_near := ""                     # the level's "stones": {"near": "res://.../crust"}: another close-up skin for its big rocks (…_c.png, …_n.png, 4 m wide), layered ones too; "" = the pores
 var stone_sand_shade := 0.8              # the level's "stones": {"sand_shade": 0.3}: how much of the rock's own broad shade that sand takes (dust_shade). 0.8 between the knobs of big rocks; less where beds lie low and level in the sand (calm garden, 28 Dec): their paint was baked before the sand lay on them, and the sand over their ends came out a third too dark, a grey slab
 var stone_pits := 1.0                    # the level's "stones": {"pits": 0.5}: how dark and deep the pits of its big rocks are close by (rock_surface.gdshader wide_pits, wide_bump): in the Coral Trees the rock is the quiet part of the picture (Gary, 27 Dec: "Tasteful.")
 var stone_shade := 1.0                   # the level's "stones": {"shade": 0.55}: how much darker the foot of its big rocks is painted where it comes down to the sand (rock_surface.gdshader under_k). Under crowns little light comes there anyway, and both together made black patches
@@ -51,6 +52,8 @@ func setup(path: String, ground: Array, surface_y: float) -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); _cheap_sand(); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
 	if part and d.has("reef") and OS.get_environment("AO_BESIDE_REEF") != "0": var own_ := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own_      # what grows on this part's own rocks (kit/moss.py); AO_BESIDE_REEF=0 leaves it out, to time it
+	if CaveTufts.ON:
+		for f: String in d.get("tufts", []): var t := CaveTufts.stand(path.get_base_dir().path_join(f)); if t != null: add_child(t)      # soft growth in the gaps of its heaps (tools/reef/kit/cave_tufts.py)
 	KeptShade.take.call_deferred(self)
 	if part: name = "Beside_" + path.get_file().get_basename(); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", name, " ", stats); return
 	var own := GlbLoader.lods; GlbLoader.lods = false; ReefCell.swing = ReefCell.swing_of(float(d.get("fans_swing", 0.0))); _reef(d.reef); GlbLoader.lods = own; FirstPicture.rest(get_tree())      # (corals bring their own far levels)
@@ -116,6 +119,16 @@ func _bank() -> Array:
 
 func _sand_at(x: float, z: float) -> float: return BlockoutKit.field_height(field, x, z)
 
+static var CAVE_MOSS := OS.get_environment("AO_CAVE_MOSS") != "0"      # =0 : every rock bare, as before (tools/reef/kit/cave_moss.py)
+static var _moss: Shader
+static func _mossy(m: ShaderMaterial, k: float) -> void:      # the stone's program with what grows on it (look/rock_surface.gdshader MOSS); one for all such stones
+	if not m.shader.resource_path.ends_with("rock_surface.gdshader") and m.shader != _moss: return
+	if _moss == null: _moss = Shader.new(); _moss.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define MOSS"); _moss.set_meta("made_from", m.shader.resource_path)
+	var had := {}
+	for u in m.shader.get_shader_uniform_list(): had[u.name] = m.get_shader_parameter(u.name)
+	m.shader = _moss; m.set_shader_parameter("moss_k", k)
+	for n in had: if had[n] != null: m.set_shader_parameter(n, had[n])
+
 func _stones(list: Array, rubble: Array) -> void:
 	var rocks := DressCell.new(); rocks.setup(LAYOUT, PIECES); var seen := {}      # asked only for a rock's skin and files
 	var bank := _bank(); var sand: ImageTexture = null if field.is_empty() else ImageTexture.create_from_image(Image.create_from_data(field.nx, field.nz, false, Image.FORMAT_RF, field.h.to_byte_array()))
@@ -127,6 +140,7 @@ func _stones(list: Array, rubble: Array) -> void:
 			if s.has("map") and mi.material_override is ShaderMaterial: var own_map := rocks._bake_dir(s.piece).path_join("T_%s_RC5_%s.png" % [s.piece, s.map]); if ResourceLoader.exists(own_map): mi.material_override = mi.material_override.duplicate(); mi.material_override.set_shader_parameter("bake_rc", rocks._image_tex(own_map))      # (this very place's bands, level with its neighbours': tools/rock_cast/world_bands.py)
 			if s.has("veil") and mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).get_shader_parameter("blend_h") != null: mi.material_override.set_shader_parameter("blend_h", float(s.veil))      # (m: rock that stands only a hand's length out of the sand would vanish under the veil of a high one)
 			if s.get("scars", []).size() > 0 and mi.material_override is ShaderMaterial: var cut := PackedVector4Array(); for c in s.scars.slice(0, 6): cut.append(Vector4(c[0], c[2] + lift, -c[1], c[3])); mi.material_override.set_shader_parameter("scar_n", cut.size()); cut.resize(6); mi.material_override.set_shader_parameter("scar", cut)      # (what broke off lies below: "rubble")
+			if s.has("moss") and s.has("map") and CAVE_MOSS and mi.material_override is ShaderMaterial: _mossy(mi.material_override, float(s.moss))      # what grows on this very stone lies in its map's fourth channel (tools/reef/kit/cave_moss.py)
 			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); mi.set_meta("from", [rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), seen[s.piece].drawn.find(q)]); add_child(mi, true)
 			ShadowCopy.give(mi, _of_stone(mi, "shadow %s" % ShadowCopy.shape_only, ShadowCopy.make.bind(mi.mesh, mi.transform.basis.x.length()))); _solid(mi, seen[s.piece].shape); _map_copy(mi); if seen[s.piece].shape is ConcavePolygonShape3D and not field.is_empty(): SunMap.stand(mi.transform * (seen[s.piece].shape as ConcavePolygonShape3D).get_faces(), _sand_at)
 			stats.stones += 1; if ReefCell.behind and not part: _to_screen(mi)
@@ -135,6 +149,7 @@ func _stones(list: Array, rubble: Array) -> void:
 	for r in rubble:
 		var got := _read(rocks._bake_dir(r.piece).path_join(r.piece + ".glb"), true); var skin := _skin_of(rocks, r.piece, r.get("coat", ""), 1.0, sand, bank)
 		if skin != null and not got.drawn.is_empty(): skin.set_shader_parameter("dust_dark", -1.0 if not bank.is_empty() and bank[2] else 1.0); skin.set_shader_parameter("blend_own", (got.drawn[0][0] as Mesh).get_aabb().get_longest_axis_size()); skin.set_shader_parameter("fresh_k", float(r.get("fresh", 0.0)))
+		if skin != null and r.has("moss") and CAVE_MOSS: skin = skin.duplicate(); _mossy(skin, 1.0); skin.set_shader_parameter("moss_up", float(r.moss))      # small stones lie any side up: it grows on what faces up
 		_fallen(r, got, skin)
 	rocks.free()
 
@@ -145,9 +160,13 @@ func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: 
 	skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 	if sand == null or skin.get_shader_parameter("use_rc") != 1.0: return skin
 	skin.set_shader_parameter("calm_k", 0.65 if wide > ISLAND else 0.0)
-	if wide > ISLAND:
+	if wide > ISLAND or stone_near != "":
 		for k: String in ISLAND_NEAR: var v: Variant = ISLAND_NEAR[k]; skin.set_shader_parameter(k, rocks._image_tex(v, k == "wide_n") if v is String else v)
-		var pits := 0.0 if rocks.skin_of(piece) == DressCell.STONE else stone_pits; skin.set_shader_parameter("wide_pits", pits); skin.set_shader_parameter("wide_bump", lerpf(0.5, 1.0, pits) if pits > 0.0 else 0.0)      # layered stone has its own grain: over it the canyon's pores read as printed spots (caves thread, 28 Dec 2026)
+		var pits := stone_pits if stone_near != "" or rocks.skin_of(piece) != DressCell.STONE else 0.0
+		if stone_near != "":
+			for k: String in ["c", "n"]: skin.set_shader_parameter("wide_" + k, rocks._image_tex(stone_near + "_" + k + ".png", k == "n"))
+		if stone_near != "": var near_m := 4.0 if wide > ISLAND else 2.2; skin.set_shader_parameter("wide_tile", near_m); skin.set_shader_parameter("wide_top_tile", near_m)      # a fallen stone is as old, its crust younger: smaller lumps
+		skin.set_shader_parameter("wide_pits", pits); skin.set_shader_parameter("wide_bump", lerpf(0.5, 1.0, pits) if pits > 0.0 else 0.0)      # layered stone has its own grain: over it the canyon's pores read as printed spots (caves thread, 28 Dec 2026)
 	skin.set_shader_parameter("dust_slope", sand_slope); skin.set_shader_parameter("sand_map", sand); skin.set_shader_parameter("dust_k", 0.92 if not drifted else 0.35 if not bank.is_empty() else 0.0); skin.set_shader_parameter("sand_at", Vector4(field.x0, field.z0, field.cell, 1.0))
 	if not bank.is_empty(): skin.set_shader_parameter("bank_map", bank[0]); skin.set_shader_parameter("bank_at", bank[1]); skin.set_shader_parameter("blend_h", JOIN * clampf(wide / 8.0, 1.0, 1.25)); skin.set_shader_parameter("under_k", 0.55 * stone_shade); skin.set_shader_parameter("dust_dark", -1.0 if bank[2] else 0.58)
 	return skin
@@ -171,7 +190,7 @@ func _fallen(r: Dictionary, got: Dictionary, skin: ShaderMaterial) -> void:
 		if key.z == 0: mi.visibility_range_end = RUBBLE_FAR; mi.visibility_range_end_margin = 4.0; mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF; continue
 		var b := StaticBody3D.new(); b.name = "Rubble_solid"; b.collision_layer = 1; b.set_meta("substrate", "soft"); mi.add_child(b)
 		if hull.is_empty(): hull = (mesh.create_convex_shape(true, true) as ConvexPolygonShape3D).points
-		for k in groups[key].size(): var c := ConvexPolygonShape3D.new(); c.points = mm.get_instance_transform(k) * hull; var cs := CollisionShape3D.new(); cs.shape = c; b.add_child(cs); stats.solids += 1
+		for k in groups[key].size(): var c := ConvexPolygonShape3D.new(); c.points = Transform3D(groups[key][k].basis, groups[key][k].origin - mid) * hull; var cs := CollisionShape3D.new(); cs.shape = c; b.add_child(cs); stats.solids += 1
 
 ## The same form with fewer triangles and only the corners it still uses.
 static func _light_form(mesh: Mesh, err: float) -> ArrayMesh:
