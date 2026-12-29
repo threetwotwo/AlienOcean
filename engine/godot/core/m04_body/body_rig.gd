@@ -2070,6 +2070,7 @@ const BLINK_SHIFT_P := 0.70
 const BLINK_BREATH_WIN := 0.9     # s: a blink this close to due waits for nothing and goes on the exhale's start
 const LID_OPEN := 0.32            # rad: the upper lid's edge above the eye's centre line, looking straight ahead
 const LID_TRACK := 0.85           # share of the eye's pitch the lid follows
+var lid_down := LID_TRACK         # ... downwards; a body whose iris is drawn wide asks for less (girl_model.gd LID_DOWN, told by actor_rig.gd)
 const LID_CLOSED := -0.52         # the edge where it meets the lower lid
 const LID_UP_MAX := 0.80
 const LID_HL := 0.022
@@ -2258,7 +2259,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	var lids := []
 	for side in [0, 1]:
 		var a: Vector2 = ang[side]
-		var want := clampf(LID_OPEN + LID_TRACK * a.y, LID_CLOSED + 0.12, LID_UP_MAX)
+		var want := clampf(LID_OPEN + (LID_TRACK if a.y > 0.0 else lid_down) * a.y, LID_CLOSED + 0.12, LID_UP_MAX)
 		var rl := BM.crit(H.lid[side], H.lid_v[side], want, 0.0, LID_HL, dt)
 		H.lid[side] = rl.x; H.lid_v[side] = rl.y
 		var la := lerpf(clampf(rl.x, LID_CLOSED, LID_UP_MAX), LID_CLOSED, shut[side])
