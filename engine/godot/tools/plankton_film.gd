@@ -75,9 +75,10 @@ func _see() -> void:
 func _process(_d: float) -> bool:
 	if not set_: return false
 	if t > from_ - 0.6 and not sky_ and g.world_root.sky_map != null: sky_ = true; g.world_root.sky_map.now()      # the night's sky, whole at once
+	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540")))      # (again: the project's own size comes back after _initialize)
 	RenderingServer.render_loop_enabled = t > from_ - 0.6; k += 1
 	if t > from_ and k % every == 0 and RenderingServer.render_loop_enabled:
 		root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.94); n += 1
-		if n % 15 == 1: var p := g.plankton; print("PF %.1f s, at %s, %.2f m/s, eye %.1f, %.4f lux, plankton: %s bodies, awake %.1f, clock %d s" % [t, _who().snapped(Vector3.ONE * 0.1), g.girl.velocity().length(), g.world_root.exposure, float(g.world_root.state.get("total", -1)), p.bodies if p else -1, p.awake if p else 0.0, Time.get_ticks_msec() / 1000])
+		if n % 15 == 1: var p := g.plankton; print("PF %.1f s, at %s, %.2f m/s, eye %.1f, %.4f lux, plankton: %s bodies, awake %.1f, rings %s, clock %d s" % [t, _who().snapped(Vector3.ONE * 0.1), g.girl.velocity().length(), g.world_root.exposure, float(g.world_root.state.get("total", -1)), p.bodies if p else -1, p.awake if p else 0.0, str(p._rings.map(func(q): return "%.2f" % q[2])) if p else "", Time.get_ticks_msec() / 1000])
 	if t > to_: print("PF done ", n, " pictures ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
 	return false

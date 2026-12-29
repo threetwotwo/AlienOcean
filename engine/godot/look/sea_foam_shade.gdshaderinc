@@ -399,7 +399,7 @@ vec3 sea_foam_bump(vec3 N, float foam, vec2 Xl) {
 
 #ifdef SEA_TOUCH
 global uniform vec3 plankton_glow;      // nits: at night torn water shines by itself (adapters/godot/plankton.gd). Gary, 29 Dec 2026: "wakes, sprays are supposed to light the bioplankton"
-vec3 sf_alive(SeaFoam f) { return plankton_glow * (f.foam * mix(0.25, 0.9, f.young) + 0.40 * f.plume * (1.0 - f.foam)); }
+vec3 sf_alive(SeaFoam f) { return plankton_glow * (f.foam * mix(0.15, 0.7, f.young) + 0.08 * f.plume * (1.0 - f.foam)); }
 #else
 vec3 sf_alive(SeaFoam f) { return vec3(0.0); }
 #endif

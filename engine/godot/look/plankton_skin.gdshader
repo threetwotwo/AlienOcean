@@ -13,7 +13,7 @@ uniform vec3 box_mid; uniform vec3 box = vec3(1.0);
 uniform mat4 was;              // where the body was a moment ago
 uniform float step_s = 0.0167;
 uniform float phase = 0.0; uniform float phase_was = 0.0; uniform bool bends = false;
-uniform vec3 neon = vec3(0.0, 0.8, 8.0); uniform vec3 neon_hot = vec3(0.0, 1.8, 12.0);      // the picture's own numbers: all the light the rim can have, and where it is torn the most
+uniform vec3 neon = vec3(0.0, 0.8, 8.0); uniform vec3 neon_hot = vec3(0.0, 3.6, 28.0);      // the picture's own numbers: all the light the rim can have, and where it is torn the most
 uniform float level = 1.0;
 uniform float full = 2.3;      // m/s of slip that lights all
 uniform float layer_m = 0.07;   // how thick the layer is at the middle of the body
@@ -46,7 +46,8 @@ void vertex() {
 	vec3 e3 = (VIEW_MATRIX * vec4(at, 1.0)).xyz; float turned = 1.0 - abs(dot(normalize(e3), normalize(mat3(VIEW_MATRIX) * wn)));
 	// (an edge that looks at the eye, a gill's or a lip's, is no outline: it stays dark, else a small fish has blotches on its side)
 	// (a fin's edge is a line, a trunk's rim is a whole curved flank seen edge-on: without its share of more the fins stay without a rim; Gary, 29 Dec 2026: "Fins too")
-	v_hot = smoothstep(0.5, 2.2, k); v_k = k * mix(1.0, 3.5, edge * (1.0 - smoothstep(-0.1, 0.6, ahead))) * beat * mix(0.03, 1.0, mix(turned * turned * turned, 0.7 * smoothstep(0.35, 0.85, turned), edge)) * in_box * exp(-0.05 * length(e3)) * min(share_m2 / (1.0 + more_at_edges * edge) / (1.2 * ball * ball), 0.5);
+	v_hot = smoothstep(0.75, 1.7, k);      // the hottest alone: tail tips, fins' back edges in a wild turn (Gary: "accent of white hot where the activity is hottest"); look/agx_post living() makes the white of it
+	 v_k = k * mix(1.0, 3.5, edge * (1.0 - smoothstep(-0.1, 0.6, ahead))) * beat * mix(0.03, 1.0, mix(turned * turned * turned, 0.7 * smoothstep(0.35, 0.85, turned), edge)) * in_box * exp(-0.05 * length(e3)) * min(share_m2 / (1.0 + more_at_edges * edge) / (1.2 * ball * ball), 0.5);
 	float px = 2.0 * ball * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.5 / max(-e3.z, 0.05), least = 1.6 * VIEWPORT_SIZE.y / 1080.0 + 0.6;
 	v_k *= min(1.0, px * px / (least * least)); POINT_SIZE = clamp(px, least, 90.0);      // smaller than a pixel: fainter instead
 	POSITION = v_k < 0.0005 ? vec4(2.0, 2.0, 2.0, 1.0) : PROJECTION_MATRIX * vec4(e3, 1.0);

@@ -144,7 +144,7 @@ const SHIP := [[Vector3(0, 0, 0), Vector3(0, -0.3, 1.1), 1.2], [Vector3(0, -0.2,
 ## every body near enough as four rows: front end and radius, back end and radius, how fast each end goes; the nearest first
 func gather(at: Vector3) -> PackedVector4Array:
 	var tick := Engine.get_physics_frames(); var f := Engine.get_physics_interpolation_fraction(); var hz := float(Engine.physics_ticks_per_second); var half := Vector3(WATER) * CELL * 0.5; var box := AABB(at - half, half * 2.0).grow(-CELL)
-	if tick != _at: _ticks = tick - _at; _last = _seen if _ticks <= 12 else {}; _seen = _parts(); _at = tick      # (under 60 pictures a second several ticks lie between two looks)
+	if tick != _at: _ticks = tick - _at; _last = _seen if _ticks <= 12 else {}; _seen = _parts(); _shed(hz / _ticks); _at = tick      # (under 60 pictures a second several ticks lie between two looks)
 	hz /= _ticks; f = 1.0 - (1.0 - f) / _ticks
 	var list := []
 	for id in rows_of: rows_of[id] = PackedVector4Array()
@@ -177,6 +177,41 @@ func gather(at: Vector3) -> PackedVector4Array:
 		if maxf(va.length(), vb.length()) > skin_v.x: awake = REACH
 	return o
 
+## SWIRLS: whenever a tail (a wing's tip, a foot, a hand) turns back at the end of its stroke it lets go of a turning ring of water (a swimmer's wake is a street of them, each turning against the last). As wide as the stroke was
+const RING_S := 2.6
+var _strokes := {}; var _rings: Array = []; var whirls := _no_whirls()
+static func _no_whirls() -> PackedFloat32Array: var o := PackedFloat32Array(); o.resize(128); return o
+func _shed(hz: float) -> void:
+	for id in _seen:
+		var now: Array = _seen[id]; var was: Array = _last.get(id, []); if now.is_empty() or was.size() != now.size() or rows_stir(now) < 1.0: continue
+		var go: Vector3 = (now[0][0] - was[0][0]) * hz; var sp := go.length(); if sp < 0.15 or sp > 40.0: continue
+		var fwd := go / sp; var side := fwd.cross(Vector3.UP).normalized(); var ends := []; var aft := 0; var out_ := [-1, -1]; var far := [0.0, 0.0]; var long := 0.0; var mid: Vector3 = now[0][0]
+		for i in now.size():
+			var q: Vector3 = now[i][1] - mid; if q.dot(fwd) < (now[aft][1] - mid).dot(fwd): aft = i
+			long = maxf(long, -q.dot(fwd)); var x := q.dot(side); var k := int(x > 0.0); if absf(x) > far[k]: far[k] = absf(x); out_[k] = i
+		if id == "girl": for i in now.size(): if now[i][2] < 0.1: ends.append(i)
+		if id != "girl": ends = [aft]; for k in 2: if far[k] > 0.45 * long and not out_[k] in ends: ends.append(out_[k])
+		for i in ends:
+			var p: Vector3 = now[i][1]; var v: Vector3 = (p - was[i][1]) * hz - go; v -= fwd * v.dot(fwd); var key := "%s/%d" % [id, i if id == "girl" or i != aft else -1]; var st: Array = _strokes.get(key, [])
+			if v.length() < 0.12: continue
+			if st.is_empty(): _strokes[key] = [v.normalized(), 0.0]; continue
+			st[1] += v.length() / hz
+			if v.dot(st[0]) >= 0.0: st[0] = (st[0] as Vector3).lerp(v.normalized(), 0.2).normalized(); continue
+			var r := clampf(1.15 * st[1], 0.0, 0.22 * long + 0.05);      # (how far the stroke went, not where the whole animal went meanwhile)
+			var ax := fwd.cross(st[0]).normalized()
+			if r > 0.07 and ax != Vector3.ZERO: _rings.append([p - fwd * 0.4 * r, ax, r, _t, go * 0.06 + (st[0] as Vector3) * 0.10])
+			_strokes[key] = [v.normalized(), 0.0]
+static func rows_stir(parts: Array) -> float: return float(parts[0][3]) if (parts[0] as Array).size() > 3 else 1.0
+func _whirl(dt: float) -> void:
+	_rings = _rings.filter(func(q): return _t - q[3] < RING_S); var at := eye.global_position if eye else middle
+	for q in _rings: q[0] += q[4] * dt
+	if _rings.size() > 16: _rings.sort_custom(func(x, y): return (x[0] as Vector3).distance_squared_to(at) / (x[2] * x[2]) < (y[0] as Vector3).distance_squared_to(at) / (y[2] * y[2]))
+	var o := _no_whirls()
+	for i in mini(_rings.size(), 16):
+		var q: Array = _rings[i]; var age: float = _t - q[3]; var on := smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(0.5 * RING_S, RING_S, age)); var c: Vector3 = q[0]; var x: Vector3 = q[1] * maxf(on, 0.001); var r: float = q[2] * (1.0 + 0.45 * age)
+		for k in 8: o[i * 8 + k] = [c.x, c.y, c.z, r, x.x, x.y, x.z, 0.6 + 6.5 * (1.0 - exp(-age / 0.8))][k]
+	whirls = o
+
 func _process(delta: float) -> void:
 	if _home != null: _dress()
 	if bad: return
@@ -189,7 +224,7 @@ func _process(delta: float) -> void:
 	var sea := SeaTouch.now; var beaten := sea != null and is_instance_valid(sea) and sea.awake and sea.pool.ready_ok
 	if beaten: awake = maxf(awake, 1.0)
 	if awake <= 0.0: _show(false); return
-	_show(true); step(rows, minf(delta, LONGEST)); var see := minf(float(live_eye.call()) if live_eye.is_valid() else 11.6, eye_most) * strength; see_ = see
+	_whirl(minf(delta, LONGEST)); _show(true); step(rows, minf(delta, LONGEST)); var see := minf(float(live_eye.call()) if live_eye.is_valid() else 11.6, eye_most) * strength; see_ = see
 	_mq.set_shader_parameter("level", see); _mq.set_shader_parameter("hue", HUE); _mq.set_shader_parameter("whole", haze_gain); _mp.set_shader_parameter("level", see * spark_gain); _mp.set_shader_parameter("hue", SPARK)
 var live_eye := Callable()      # Callable() -> the eye's opening now (WorldRoot.exposure)
 
@@ -248,7 +283,7 @@ void main() { ivec2 p = ivec2(gl_GlobalInvocationID.xy); if (any(greaterThanEqua
 	func _make() -> void:
 		rd = RenderingServer.get_rendering_device(); var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = FileAccess.get_file_as_string("res://look/plankton_haze.glsl"); var sp := rd.shader_compile_spirv_from_source(src)
 		if sp.compile_error_compute != "": push_error("plankton_haze.glsl: " + sp.compile_error_compute); return
-		_sh = rd.shader_create_from_spirv(sp, "plankton haze"); _pipe = rd.compute_pipeline_create(_sh); _ubo = rd.uniform_buffer_create(208); _near = rd.sampler_create(RDSamplerState.new())
+		_sh = rd.shader_create_from_spirv(sp, "plankton haze"); _pipe = rd.compute_pipeline_create(_sh); _ubo = rd.uniform_buffer_create(208 + 512); _near = rd.sampler_create(RDSamplerState.new())
 		src.source_compute = SKY_GLSL; _sky = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(src), "sky mark"); _sky_pipe = rd.compute_pipeline_create(_sky)
 	func _render_callback(_type: int, data: RenderData) -> void:
 		var o = own.get_ref()
@@ -262,7 +297,7 @@ void main() { ivec2 p = ivec2(gl_GlobalInvocationID.xy); if (any(greaterThanEqua
 		Plankton.lit = Engine.get_frames_drawn()
 		var a := PackedFloat32Array(); for m: Projection in [rsd.get_view_projection(0).inverse(), Projection(rsd.get_cam_transform())]: for c in 4: a.append_array([m[c].x, m[c].y, m[c].z, m[c].w])
 		var L := Vector3(Plankton.WATER) * Plankton.CELL
-		a.append_array([o.middle.x, o.middle.y, o.middle.z, Plankton.CELL * 0.5, L.x, L.y, L.z, o._t, full.x, full.y, SMALL, o._frame % 8, o.water_y, 0.0, 0.0, 0.0, o.haze_gain, o.trail_gain, 0.75, 0.08]); var by := a.to_byte_array(); rd.buffer_update(_ubo, 0, by.size(), by)
+		a.append_array([o.middle.x, o.middle.y, o.middle.z, Plankton.CELL * 0.5, L.x, L.y, L.z, o._t, full.x, full.y, SMALL, o._frame % 8, o.water_y, 0.0, 0.0, 0.0]); a.append_array(o.whirls); a.append_array([o.haze_gain, o.trail_gain, 0.75, 0.08]); var by := a.to_byte_array(); rd.buffer_update(_ubo, 0, by.size(), by)
 		var us := []; var k := 0
 		for t: RID in [rsb.get_depth_layer(0), o._tex["d%d" % o._side], o._tex.w2, o._tex.map, o._tex.noise]: var u := RDUniform.new(); u.binding = k; u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u.add_id(_near if k == 0 else o._lin); u.add_id(t); us.append(u); k += 1
 		var im := RDUniform.new(); im.binding = 5; im.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; im.add_id(out); us.append(im); var ub := RDUniform.new(); ub.binding = 6; ub.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; ub.add_id(_ubo); us.append(ub)
