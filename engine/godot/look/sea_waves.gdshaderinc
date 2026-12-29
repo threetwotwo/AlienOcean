@@ -195,6 +195,10 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 	float fpa = vl * pa;                                  // m across the view
 	vec2 alongv = vu.xy * (fpa / mu);
 	float alongl = length(alongv);
+#ifdef SEA_SHORT_WAVES
+	// (how much water a pixel holds was told as if the sea lay level. A storm's steep back, seen nearly along itself, holds ten times that: its ripples fell between the pixels and stood there as a weave of dots, picture by picture another one. Now it is told by the sheet itself)
+	vec2 px_ = dFdx(Xl) * SEA_READ, py_ = dFdy(Xl) * SEA_READ; float lx_ = length(px_), ly_ = length(py_), ar_ = abs(px_.x * py_.y - px_.y * py_.x); alongv = lx_ > ly_ ? px_ : py_; alongl = max(max(lx_, ly_), 1e-6); fpa = max(max(ar_ / alongl, 0.25 * alongl), fpa); mu = 1.0;
+#endif
 	float fp = max(max(fpa, 0.25 * fpa / mu), max(lp, 1e-5));
 	vec3 tbw = caus_tb_weights(x);
 	float sx = 0.0, sy = 0.0, dxx = 0.0, dyy = 0.0, dxy = 0.0, vxx = 0.0, vyy = 0.0;

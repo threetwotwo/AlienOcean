@@ -30,9 +30,9 @@ vec4 ww_puffs(vec2 x) {      // the skin at x (in tiles): height 0..1, sky seen,
 }
 #ifdef WHITE_VEIL
 uniform sampler2D ww_veil : filter_linear_mipmap_anisotropic, repeat_enable;      // tools/white_water/foam_veil.py: foam that eddies have drawn into folds. r = the great folds, g = finer ones, ba = slope of r / 2 + .5
-vec4 ww_folds(vec2 x) {      // x: m along the wind and across it. How thick (0..1, every value as often), slope along and across
-	vec2 p = x / vec2(17.0, 9.0); vec4 b = texture(ww_veil, p), f = texture(ww_veil, vec2(p.x * 0.92 - p.y * 0.39, p.x * 0.39 + p.y * 0.92) * 1.9 + 0.31);
-	return vec4(0.52 * b.r + 0.48 * f.g, (b.ba - 0.5) * 1.4, 0.0);
+vec4 ww_folds(vec2 x) {      // x: m along the wind and across it. How thick (0..1, every value as often), slope along and across. (29 Dec: great folds of 24 m lead, the finer ones only fray them; at half and half every patch was the size of its neighbour)
+	vec2 p = x / vec2(24.0, 12.0); vec4 b = texture(ww_veil, p), f = texture(ww_veil, vec2(p.x * 0.92 - p.y * 0.39, p.x * 0.39 + p.y * 0.92) * 2.3 + 0.31);
+	return vec4(0.64 * b.r + 0.36 * f.g, (b.ba - 0.5) * 1.4, 0.0);
 }
 global uniform float sea_clock;         // the waves' own clock, s
 global uniform float sea_top_sd;        // how high the crests of the whole sea stand: their spread, m (FftSea)
