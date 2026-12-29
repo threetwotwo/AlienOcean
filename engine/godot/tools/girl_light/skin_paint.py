@@ -8,7 +8,7 @@ from PIL import Image
 from scipy.spatial import cKDTree
 from scipy import ndimage as nd
 D=os.path.join(HERE,'../../assets/girl/light/')
-what,out=sys.argv[1:3]; K=dict(soft=1.,tone=.55,paint=1.,body=.35,coat=1.,cloud=1.,stroke=1.,turn=9.,mix=.62,col=1.,zone=1.,L=1.,W=1.,cover=5.,seed=3,small=1.,touch=1.,warm=.85,lip=1.,seal=1.,freckle=1.,many=150,brow=1.,blush=1.)
+what,out=sys.argv[1:3]; K=dict(soft=1.,tone=.55,paint=1.,body=.35,coat=1.,cloud=1.,stroke=1.,turn=9.,mix=.62,col=1.,zone=1.,L=1.,W=1.,cover=5.,seed=3,small=1.,touch=1.,warm=.85,lip=1.,seal=1.,freckle=1.,many=150,brow=1.,blush=1.,knuckle=1.,pad=1.,pale=1.)
 for a in sys.argv[3:]: k,v=a.split('='); K[k]=float(v)
 t0=time.time(); rng=np.random.default_rng(int(K['seed']))
 m=G(D+'girl.glb').mesh('girl_%s_LOD0'%what); P=m['POSITION'].astype(float); N=m['NORMAL'].astype(float); T=m['TANGENT'].astype(float); UV=m['TEXCOORD_0'].astype(float); I=m['idx'].astype(int); C=m['COLOR_0'].astype(float)
@@ -131,6 +131,15 @@ else:
     kn=np.array(kn); tips=np.array(tips)
     dk=np.min([np.linalg.norm(pt-k,axis=1) for k in kn],0); print('palm share',pa.mean().round(2),'nearest to a joint, mm',(dk.min()*1e3).round(1)); kn=[k for k in kn]
     # a joint lies inside the finger: on the skin over it, not at it
+    if K['touch']>0:
+        import skin_touch; J_=[]
+        for sd in 'lr':
+            for fg in ('thumb','index','middle','ring','pinky'):
+                a_,b_,c_=[o('%s_0%d_%s'%(fg,q,sd)) for q in (1,2,3)]; z_=1. if fg!='pinky' else .85
+                if fg!='thumb': J_.append((a_,.68,.0120*z_,.0115*z_,nz(b_-a_)))      # the knuckle: round
+                J_.append((b_,.74 if fg!='thumb' else .50,.0080*z_,.0130*z_,nz(c_-b_)))      # the middle joint: broad across the finger
+                J_.append((c_,.36,.0055*z_,.0110*z_,nz(c_-b_)))
+        q_,kb_=skin_touch.hand(pt,nt,lin[live],J_,tips,pa,skin[live],K); lin[live]=q_; print('blood over the joints, most',kb_.max().round(2))
     fe=coat.hand(pt,nt,tips,[k+0 for k in kn],pa); w_=np.exp(-((np.maximum(dk-.0125,0))/.005)**2)*(1-pa); fe=(fe[0]+.55*w_,fe[1],fe[2]*(1-w_),fe[3])
 od,mo=coat.layers(pt,nt,fe,K); od-=np.average(od,axis=0,weights=skin[live]); print('layers, spread',od.std(0).round(3))
 th=coat.thick(P,N,.05); thin=np.exp(-at(th[:,None])[:,0]/.009)

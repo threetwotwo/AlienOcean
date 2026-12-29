@@ -11,7 +11,7 @@ from scipy.spatial import cKDTree
 from skin_coat import noise, warp
 W=np.array([.2126,.7152,.0722]); ss=lambda v,a,b:np.clip((v-a)/(b-a),0,1)**2*(3-2*np.clip((v-a)/(b-a),0,1))
 WARM=np.array([.60,1.06,1.22])       # what shade on skin takes out of red, green, blue
-MELANIN=np.array([.62,1.12,1.30])     # a freckle
+MELANIN=np.array([.88,1.12,1.18])     # a freckle
 LIP=np.array([.055,.430,.270])       # a child's lip against her skin
 
 def front(P,I,x0,x1,y0,y1,q):        # her face seen from before: how far away the nearest skin is, and which way it looks up, on a grid of q metres
@@ -41,11 +41,11 @@ def lips(p,lin,P,N,I,skin,K):
     sx=np.array(sx); sy=nd.median_filter(np.array(sy,float),15); lo,hi=sx.min(),sx.max(); cx=x0+(lo+hi)/2*q; half=(hi-lo)/2*q
     seal=lambda x:y1-np.interp((x-x0)/q,sx,sy)*q
     on=np.where((np.abs(p[:,0]-cx)<half+.004)&(p[:,1]>y0)&(p[:,1]<y1-.001)&(p[:,2]<-.12))[0]; a=p[on]; u=np.abs(a[:,0]-cx)/half; g=np.stack([(y1-a[:,1])/q,(a[:,0]-x0)/q])
-    dz=a[:,2]-nd.map_coordinates(np.where(zb>1e8,0,zb),g,order=1,mode='nearest'); vis=1-ss(dz,.0010,.0034); s=seal(a[:,0])
+    dz=a[:,2]-nd.map_coordinates(np.where(zb>1e8,0,zb),g,order=1,mode='nearest'); s=seal(a[:,0]); lip_=((a[:,1]<s+.0004)&(a[:,1]>s-.0042)).astype(float); vis=1-ss(dz,.0010+.0028*lip_,.0034+.0030*lip_)      # the lower lip runs in under the upper one: its edge there is lip too, not the dark of the mouth
     up=y1-np.interp(u,[0,.27,.50,.72,.90,1.02],[93,93,136,184,226,249])*q; dn=y1-np.interp(u,[0,.20,.42,.60,.75,.90,1.02],[437,430,404,366,325,283,251])*q      # the ridges, read off the sculpture
     y=a[:,1]; e=.0002*noise(a,.003,7)
     above=(y>s); hi_=np.clip((y-s+e)/np.maximum(up-s,.0008),0,2); lo_=np.clip((s-y+e)/np.maximum(s-dn,.0008),0,2)      # strongest where they meet, thinning out to the ridge above and nearly to the rim below: a child's lips, never painted ones
-    m=np.where(above,(1-.97*ss(hi_,.06,.92))*.86,1-ss(lo_,.72,1.22))*(1-.45*ss(u,.55,1.0)); 
+    m=np.where(above,(1-.97*ss(hi_,.06,.92))*.86,(1-ss(lo_,.58,1.14))*.94)*(1-.45*ss(u,.55,1.0)); 
     tone=np.where(above,1.12,.94)*(1+.10*noise(a*[1,.18,.18],.0011,21)+.08*noise(a,.004,22)); tone=tone*(1-.16*g2(np.hypot((a[:,0]-cx)/.011,(y-(s+dn)/2)/.0040)))      # fine lines from the seal outwards; the lower lip's middle a little lighter
     ring=(skin[on]>.9)&(vis>.9)&(m<.01)&(np.abs(y-1.318)<.012); own=np.median(lin[on][ring],0) if ring.sum()>50 else np.median(lin[on],0)
     d=np.abs(y-s); od=LIP*(m*tone*K['lip'])[:,None]+np.array([.55,1.15,1.05])*(np.exp(-(d/.00055)**2)*(1-.35*ss(u,.8,1.))*K['seal'])[:,None]+np.array([.16,.42,.42])*(np.exp(-(d/.0020)**2)*np.where(above,1.,.45)*ss(1.04-u,0,.25))[:,None]
@@ -82,9 +82,21 @@ def blush(p,n,lin,skin,k):      # the apples of her cheeks, drawn out a little t
 
 def brows(p,lin,q,K):      # hairs: at her nose they stand up, over the eye they lie outwards, at the end they come down
     a=p[q]; s=np.sign(a[:,0]); x=np.abs(a[:,0]); t=np.clip((x-.027)/.070,0,1); th=np.interp(t,[0,.14,.35,.7,1.],[1.20,.72,.28,.02,-.42]); d=np.stack([np.cos(th),np.sin(th)],1); u=x*d[:,0]+a[:,1]*d[:,1]; v=-x*d[:,1]+a[:,1]*d[:,0]
-    f=lambda c,l,k:noise(np.stack([v/c,u/l,s*3.+k],1).astype(np.float64),1.,int(k)); h=.75*f(.0013,.016,5)+.40*f(.0007,.011,6)+.30*f(.0034,.02,7); mid=np.array([.066,.0285,.0165])*K['brow']
-    out=lin.copy(); out[q]=mid*np.exp(.55*h)[:,None]*np.where(h[:,None]>.25,[1.12,1.0,.92],1.); return out
+    f=lambda c,l,k:noise(np.stack([v/c,u/l,s*3.+k],1).astype(np.float64),1.,int(k)); h=.70*f(.0024,.018,5)+.45*f(.0046,.022,7); mid=np.array([.054,.0245,.0145])*K['brow']      # tufts, not single hairs: her brows have few dots on the sheet, finer than this turns into wood grain
+    out=lin.copy(); out[q]=mid*np.exp(.34*h)[:,None]*1.; return out
 
 def face(p,n,c0,vc,P,N,I,ok,S,i_,eyes,skin,K,rng):
     lin=c0**2.2; near=(p[:,2]<-.12)&(p[:,1]>1.29)&(p[:,1]<1.47)&(skin>.95); ref=np.median(lin[near],0); print('her skin',ref.round(3)); hairs=(vc[:,2]>.98)&(vc[:,1]<.02)&(p[:,1]>1.460)&(p[:,1]<1.492)&(p[:,2]<-.13)&((c0@W)<.36)
     lin,w=shade(lin,np.maximum(skin,ss(c0@W,.28,.40)*(vc[:,2]<.9)*(vc[:,0]<.1)),ref,K['warm']); lin,mo=lips(p,lin,P,N,I,skin,K); lin=blush(p,n,lin,np.maximum(skin,.0),K['blush']); lin,od=freckles(p,n,lin,ok,S,i_,eyes,K,rng); lin=brows(p,lin,hairs,K); print('brow dots',hairs.sum()); return np.clip(lin,0,1)**(1/2.2),mo
+
+
+def hand(p,n,lin,joints,tips,palm,skin,K):
+    """a child's hand from life: blood stands where the skin lies thin over a joint, on the knuckles most, in the last joints least; between them the back is paler and a little cooler; the pads of the fingers are pink, not red.
+    joints: [place, share, how wide in m along the finger, how wide across, the finger's own way]"""
+    w=warp(p,.022,.0030,83); b=np.zeros(len(p)); back=1-ss(palm,.15,.65)
+    for c,am,l,q,ax in joints:
+        r=w-c; hi=(r*n).sum(1); t=r-n*hi[:,None]; u=t@ax; v=np.sqrt(np.maximum((t*t).sum(1)-u*u,0)); m=am*np.exp(-(u/l)**2-(v/q)**2)*(np.linalg.norm(r,axis=1)<.034)*(hi>0); b=np.maximum(b,m)+.35*np.minimum(b,m)
+    d_t=np.min([np.linalg.norm(p-t,axis=1) for t in tips],0); pad=np.exp(-(np.maximum(d_t-.006,0)/.011)**2); near=np.min([np.linalg.norm(p-j[0],axis=1) for j in joints],0)
+    pale=back*ss(near,.014,.030)*(1-pad); mot=noise(warp(p,.016,.004,87),.014,88)
+    od=(b*back*(1+.22*mot)*K['knuckle']-.26*pad*K['pad'])[:,None]*np.array([.025,.300,.225])+(pale*(.10+.06*mot)*K['pale'])[:,None]*np.array([.060,-.10,-.16])
+    return lin*np.exp(-od*skin[:,None]),b*back
