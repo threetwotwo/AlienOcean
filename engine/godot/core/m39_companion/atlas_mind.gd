@@ -47,6 +47,12 @@ var along := Vector3.FORWARD    # the way he looks when he looks at nothing
 var back_t := 0.0; var fore_t := 9.0      # s the ship has gone backwards; s since it last did
 var sees = null                 # the point he looks at now (world), null while he looks straight ahead: others may turn to it too, he is the ship's eyes
 
+## Is what he looks at important, not only worth a glance (Gary, 29 Dec: the ship's display is a map, and goes over to him "only when something important catches her eye")? 0 .. 1
+##   1: a species he does not know (find.new), a thing that happens now (find.calls), what lies behind while the ship backs up. A new species is told once, then not for TOLD s: a display that keeps leaping to him tells nothing.
+var big := 0.0; var told := {}      # species -> s since he looked at it as something new
+const TOLD := 180.0; const HOLDS_BIG := 5.0      # s; he stays on it so long (she has to find it on the glass first)
+func _news(q: Dictionary) -> bool: return q.get("new", false) and told.get(q.get("species", ""), TOLD) >= TOLD
+
 static func _soft(x: float, goal: float, half: float, dt: float) -> float: return goal + (x - goal) * exp(-0.6931 * dt / half)
 
 func _to(s: int) -> void: state = s; t = 0.0
@@ -54,6 +60,7 @@ func _to(s: int) -> void: state = s; t = 0.0
 func step(dt: float, f, her: Dictionary, finds: Array = [], world = null) -> void:
 	t += dt; rest = maxf(0.0, rest - dt); var v: float = her.vel.length(); slow = slow + dt if v < SLOW else 0.0
 	for k in seen.keys(): seen[k] += dt
+	for k in told.keys(): told[k] += dt
 	var leaves: bool = v > LEAVES or f.pos.distance_to(her.pos) > 4.5 or perch != "away"
 	match state:
 		WITH:
@@ -107,14 +114,16 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 	else:
 		var ship: bool = her.has("hull") or perch == "sits"; gaze_t -= dt
 		if gaze_t <= 0.0:
-			turns += 1
+			turns += 1; big = 0.0
 			if gaze != "ahead": gaze = "ahead"; gaze_t = (2.6 + 1.7 * fposmod(turns * 0.618, 1.0)) * (0.4 if ship else 1.0)
 			else:
 				gaze = "her"; gaze_t = 1.5; var best := -1.0
 				if turns % 8 != 1:      # three looks at the world for one at her; what he has not seen for longest comes first
 					for q in finds:
-						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) > best and _over_edge(q.pos, f, 2.0) and _can_turn(q.pos, f, her, v, 1.15): best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
-				if gaze == "find": seen[find.id] = 0.0
+						if q.pos.distance_to(f.pos) < (SEES_SHIP if ship else SEES) and (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) and seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) + 200.0 * float(_news(q)) > best and _over_edge(q.pos, f, 2.0) and _can_turn(q.pos, f, her, v, 1.15): best = seen.get(q.id, 60.0) - q.pos.distance_to(f.pos) + 200.0 * float(_news(q)); find = q; gaze = "find"; gaze_t = HOLDS_SHIP if ship else HOLDS
+				if gaze == "find":
+					seen[find.id] = 0.0
+					if _news(find): big = 1.0; told[find.species] = 0.0; gaze_t = maxf(gaze_t, HOLDS_BIG if ship else 0.0)
 				elif ship and turns % 8 != 1: gaze = "ahead"; gaze_t = 1.2; turns += 1      # beside a ship he keeps watch: his picture stands still while he looks at her
 		var backs: bool = perch == "sits" and Vector2(her.vel.x, her.vel.z).dot(Vector2(her.look.x, her.look.z).normalized()) < -BACKS
 		back_t = back_t + dt if backs else 0.0; fore_t = 0.0 if back_t > BACKS_ON else fore_t + dt
@@ -130,6 +139,8 @@ func _look(dt: float, f, her: Dictionary, finds: Array, v: float) -> void:
 	if pass_t < PASS_S:      # he passes a call on: nothing else matters for that moment
 		pass_t += dt; at = pass_at
 	sees = at
+	if gaze == "behind": big = 1.0
+	elif gaze != "find" or at == null or pass_t < PASS_S or state in [GO, OPEN, WORK, SHOW]: big = 0.0
 	# the eye turns first and a little; the body follows, while they travel only so far that he still swims straight
 	var way: Vector3 = her.vel if v > 0.3 else her.look
 	along = way
@@ -157,7 +168,7 @@ func _called(f, her: Dictionary, finds: Array) -> void:
 	for q in now.values():
 		if heard.has(q.id) or q.pos.distance_to(f.pos) > q.calls or not (perch == "sits" or (q.pos - her.pos).normalized().dot(her.look) > -0.2) or not _over_edge(q.pos, f, 2.0): continue
 		if gaze == "ahead": turns += 1      # (an odd count is a look, an even one the way ahead)
-		heard[q.id] = true; seen[q.id] = 0.0; find = q; gaze = "find"; gaze_t = CALLED; return
+		heard[q.id] = true; seen[q.id] = 0.0; find = q; gaze = "find"; gaze_t = maxf(CALLED, HOLDS_BIG if her.has("hull") or perch == "sits" else 0.0); big = 1.0; return
 
 ## His face: wide awake for what he looks at, a smile when he shows her what he learnt, and a blink now and then, sooner when his eye leaps.
 var lid := Vector2(8, 4); var _eye0 := Vector2.ZERO; var _n := 0.4; var _lift := 1.0
