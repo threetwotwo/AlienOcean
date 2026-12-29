@@ -1,0 +1,124 @@
+{
+ "what": "RIDE the lift (room puzzle_stone) on its spot in the park: south of the Chimney, 12 m off the main way",
+ "map_middle": [
+  104,
+  -152
+ ],
+ "from": [
+  127.4,
+  -138.5
+ ],
+ "to": [
+  76.3,
+  -168.0
+ ],
+ "side": 34,
+ "air": 8,
+ "sand": -13.0,
+ "join": [
+  {
+   "place": "puzzle_stone",
+   "along": [
+    0,
+    0
+   ]
+  }
+ ],
+ "ways": {
+  "low": [
+   "puzzle_stone:low"
+  ],
+  "high": [
+   "puzzle_stone:high"
+  ]
+ },
+ "spawn": [
+  -3,
+  0,
+  -9.0
+ ],
+ "views": [
+  [
+   [
+    -7,
+    0,
+    -8.6
+   ],
+   [
+    20,
+    0,
+    -11
+   ]
+  ],
+  [
+   [
+    23,
+    -2,
+    -12.8
+   ],
+   [
+    36,
+    0,
+    -9
+   ]
+  ],
+  [
+   [
+    30,
+    6,
+    -12.6
+   ],
+   [
+    33,
+    20,
+    -11
+   ]
+  ],
+  [
+   [
+    44,
+    -5,
+    -1.6
+   ],
+   [
+    45,
+    -1,
+    4
+   ]
+  ]
+ ],
+ "goal": [
+  [
+   42,
+   -2.4,
+   -4
+  ]
+ ],
+ "pieces": [
+  {
+   "is": "tunnel",
+   "through": [
+    [
+     4,
+     0,
+     -11.8,
+     3.5
+    ],
+    [
+     14,
+     0,
+     -12.7,
+     3.4
+    ],
+    [
+     24,
+     0,
+     -13.1,
+     3.2
+    ]
+   ],
+   "flat": 2.2,
+   "seed": 40
+  }
+ ]
+}

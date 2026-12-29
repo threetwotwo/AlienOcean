@@ -1,0 +1,94 @@
+{
+ "what": "RIDE the river (room puzzle_crossing) on its spot in the park: between the coral trees and the slide, 14 m off the main way",
+ "map_middle": [
+  -162,
+  -14
+ ],
+ "from": [
+  -137.9,
+  -20.5
+ ],
+ "to": [
+  -197.7,
+  -4.4
+ ],
+ "side": 42,
+ "air": 8,
+ "sand": -12.4,
+ "join": [
+  {
+   "place": "puzzle_crossing",
+   "along": [
+    0,
+    0
+   ]
+  }
+ ],
+ "ways": {
+  "low": [
+   "puzzle_crossing:low"
+  ]
+ },
+ "spawn": [
+  -4,
+  -9,
+  -6.6
+ ],
+ "views": [
+  [
+   [
+    -9,
+    -9,
+    -7.0
+   ],
+   [
+    26,
+    -3,
+    -7
+   ]
+  ],
+  [
+   [
+    4,
+    -8,
+    -7.4
+   ],
+   [
+    26,
+    -4,
+    -6
+   ]
+  ],
+  [
+   [
+    26,
+    1,
+    -7.0
+   ],
+   [
+    48,
+    -2,
+    -7
+   ]
+  ],
+  [
+   [
+    20,
+    26,
+    -5
+   ],
+   [
+    30,
+    -8,
+    -8
+   ]
+  ]
+ ],
+ "goal": [
+  [
+   49,
+   -1,
+   -6.4
+  ]
+ ]
+}
