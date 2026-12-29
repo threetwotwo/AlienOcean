@@ -20,6 +20,7 @@ static func _of(code: String) -> String:
 	NORMAL = normalize(NORMAL);      // (Godot does it after fragment(); a twig's normal, mixed from corners that look far apart, is a fifth too short)
 	vec3 own_l = normalize(mat3(VIEW_MATRIX) * own_way);
 	{""" + light + """}
+	own_d *= water_exposure; own_s *= water_exposure;
 	ALBEDO = EMISSION * water_exposure + ALBEDO * (own_even * AO + own_d) + own_s; EMISSION = vec3(0.0);
 }
 """
@@ -41,8 +42,26 @@ static func _body(code: String, head: String) -> Array:
 static func declare_globals() -> void:
 	if Engine.has_meta("own_light"): return
 	Engine.set_meta("own_light", true); for q in ["own_sun", "own_even", "own_way"]: RenderingServer.global_shader_parameter_add(q, RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.UP if q == "own_way" else Vector3.ZERO)
-## The sun and the even light as Godot would hand them to a material. In lux Godot also tints a lamp by its temperature, 6,500 K when nobody set one: 6 % less green, not white (exposure = Godot's own factor for lights in lux)
-static func tell(sun: DirectionalLight3D, env: Environment, exposure: float) -> void:
-	var c := sun.light_color.srgb_to_linear() * sun.get_correlated_color().srgb_to_linear() * (sun.light_energy * sun.light_intensity_lux * exposure if sun.visible else 0.0); var rs := RenderingServer
+## The sun and the even light as Godot would hand them to a material. In lux Godot also tints a lamp by its temperature, 6,500 K when nobody set one: 6 % less green, not white. The sun is told without the eye's own
+## opening (water_exposure, which changes from picture to picture); the even light is set in the picture's units and does not follow it
+static func tell(sun: DirectionalLight3D, env: Environment) -> void:
+	var c := sun.light_color.srgb_to_linear() * sun.get_correlated_color().srgb_to_linear() * (sun.light_energy * sun.light_intensity_lux if sun.visible else 0.0); var rs := RenderingServer
 	var e := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy if env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR else Color.BLACK
+	told = env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR and not env.sdfgi_enabled
 	rs.global_shader_parameter_set("own_sun", Vector3(c.r, c.g, c.b)); rs.global_shader_parameter_set("own_even", Vector3(e.r, e.g, e.b)); rs.global_shader_parameter_set("own_way", sun.global_basis.z if sun.is_inside_tree() else sun.basis.z)
+
+## May this node leave Godot's light out just now? Only with the sun's shade kept, one even light, and no lamp that is on and reaches its box. Lamps are known from the moment they enter the tree
+static var told := false
+static var any_shade := false      # checks: also without the kept shade
+static var _lamps := []; static var _tree: SceneTree = null
+static func may(n: Node3D) -> bool:
+	if not told or not (KeptShade.live or any_shade): return false
+	if _tree != n.get_tree(): _watch(n.get_tree())
+	for l in _lamps:
+		if not is_instance_valid(l) or not (l as Light3D).is_visible_in_tree() or l.light_energy <= 0.0: continue
+		var far: float = l.omni_range if l is OmniLight3D else l.spot_range; var b: AABB = n.reach_box()
+		if l.global_position.distance_to(l.global_position.clamp(b.position, b.end)) < far: return false
+	return true
+static func _watch(t: SceneTree) -> void:
+	_tree = t; _lamps = t.root.find_children("*", "OmniLight3D", true, false) + t.root.find_children("*", "SpotLight3D", true, false)
+	t.node_added.connect(func(q: Node) -> void: if q is OmniLight3D or q is SpotLight3D: _lamps = _lamps.filter(func(l): return is_instance_valid(l) and l != q) + [q])

@@ -647,10 +647,16 @@ static func _knob_mat(of: ShaderMaterial, knob: Array, far: bool) -> ShaderMater
 func _wear(i: int, of: ShaderMaterial, far: bool) -> ShaderMaterial:
 	var knob: Array = knobs.get(_file(i), []); if not knob.is_empty() and draw_mm[i].mesh != knob[0]: knob = []      # (by its body, not by its level's number: the coral's other levels have no place in the picture and would come out black)
 	var m: ShaderMaterial = _knob_mat(of, knob, far) if not knob.is_empty() else _far[of] if far else of
-	return _own_mat(m) if light_ours else m
+	return _own_mat(m) if _ours_now else m
+var _reach := AABB()
+func reach_box() -> AABB:      # all its corals, in the world
+	if _reach.size == Vector3.ZERO and not seat.is_empty():
+		_reach = AABB(seat[0], Vector3.ONE * 0.01); for i in seat.size(): _reach = _reach.expand(seat[i] - Vector3.ONE * 2.4 * radius[i]).expand(seat[i] + Vector3.ONE * 2.4 * radius[i])
+	return global_transform * _reach
 ## The same without Godot's own light (look/own_light.gd): while no lamp can shine on the corals
 const OwnLight := preload("res://look/own_light.gd")
 static var light_ours := OS.get_environment("AO_OWN_LIGHT") == "1"
+var _ours_now := false      # Godot's light is left out just now: one sun, its shade kept, and no lamp that reaches this cell
 static var _own := {}      # a material -> the one without Godot's light
 static func _own_mat(of: ShaderMaterial) -> ShaderMaterial:
 	if not _own.has(of):
@@ -692,7 +698,9 @@ func _far_rows(m: int, seen: PackedInt32Array, eye: Vector3, slack: float) -> vo
 	_far_now[m] = 1
 
 func _wear_far(anew := false) -> void:      # main thread
+	var ours := light_ours and OwnLight.may(self); anew = anew or ours != _ours_now; _ours_now = ours
 	if _far_now == _far_worn and not anew or _over: return
+	if anew: for i in _mi_rids.size(): if _mi_rids[i].is_valid(): RenderingServer.instance_geometry_set_material_override(_mi_rids[i], _wear(i, mat_of(CoralSkin.of(_file(i)), _file(i)), false).get_rid())
 	for i in _far_now.size():
 		var far := _far_now[i] if far_program else 0
 		if far == _far_worn[i] and not anew or not _rids[i].is_valid(): continue
@@ -953,6 +961,7 @@ func _process(dt: float) -> void:
 			_fine_eye = eye
 			_asked = [_last_eye, eye, slack, _asked[3] if not _asked.is_empty() else v, _hid]; _task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
 	if not _on.is_empty() and not _serves(eye): _at_once(eye, slack)
+	if light_ours and OwnLight.may(self) != _ours_now: _wear_far()
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
 

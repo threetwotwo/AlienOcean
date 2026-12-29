@@ -15,6 +15,11 @@ func _run() -> void:
 	if cell._task >= 0: WorkerThreadPool.wait_for_task_completion(cell._task); cell._task = -1; cell._apply()
 	Engine.time_scale = 0.0; var at := {}; for v in JSON.parse_string(FileAccess.get_file_as_string("res://tools/perf_runner/views_calm_garden.json")): at[v[0]] = v
 	for q in u.slice(1):
+		if q.begins_with("walk:"):      # walk:<view>:<steps>:<metres a step>:<degrees she turns a step>: pictures in a row, to see what jumps when a coral changes its shape (tools/coral_knobs/jumps.py)
+			var w := q.split(":"); var a := _p(at[w[1]][1]); var to := (_p(at[w[1]][2]) - a).normalized()
+			for k in int(w[2]):
+				var e := a + to * (k - int(w[2]) / 2) * float(w[3]); _look(e, e + to.rotated(Vector3.UP, deg_to_rad(float(w[4]) * (k - int(w[2]) / 2))) * 5.0); var p := await _shot(true); p.resize(960, 600, Image.INTERPOLATE_LANCZOS); p.save_png(u[0].path_join("walk_%03d.png" % k))
+			continue
 		if at.has(q): _look(_p(at[q][1]), _p(at[q][2]))
 		else:
 			var s := q.get_slice("@", 0).split_floats(","); var w := q.get_slice("@", 1).split_floats(":"); var to := Vector3(s[0], s[1], s[2]); var yaw := deg_to_rad(w[1]); var up := deg_to_rad(w[2]); var i0 := 0
