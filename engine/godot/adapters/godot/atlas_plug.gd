@@ -3,7 +3,6 @@
 extends Node3D
 const Atlas := preload("res://adapters/godot/atlas.gd")
 const Light := preload("res://adapters/godot/atlas_light.gd")
-const Memory := preload("res://adapters/godot/atlas_memory.gd")
 const LOOKS := 6                  # ticks between two looks round for what is worth seeing
 const HULL := 2.45                # m: the ball round the small sub's drawn body
 var atlas: Atlas = null; var ticks := 0; var finds: Array = []; var yaw := 0.0; var last := Vector3.INF; var move := Vector3.ZERO
@@ -16,11 +15,7 @@ func _init() -> void: name = "AtlasPlug"; process_priority = 11; add_to_group("c
 ## His body is made while the place loads (three bodies and his painted skin, a fifth of a second in the cloud), not in his first tick, where the game stood still for it. He is seen from that tick on.
 var begun := false
 func plug_ready(_services) -> void:
-	if atlas == null: atlas = Atlas.new(); atlas.visible = false; add_child(atlas); keep = Memory.place(); atlas.meets.from_dict(Memory.read(keep)); kept = atlas.meets.known.size()
-var keep := ""; var kept := 0      # the file of the species he knows, "" = none; how many are in it
-func _remember() -> void:
-	if atlas.meets.busy() or atlas.meets.known.size() == kept: return
-	kept = atlas.meets.known.size(); Memory.write(keep, atlas.meets.as_dict())
+	if atlas == null: atlas = Atlas.new(); atlas.visible = false; add_child(atlas)
 
 func _her(dt: float) -> Dictionary:
 	var v: Vector3 = _game.girl.velocity(); var c = _game.cam; var l: Vector3 = -c.global_basis.z if c != null else v.normalized()
@@ -47,7 +42,7 @@ func _tick(dt: float, services) -> void:
 	var her := _her(dt); ticks += 1; var pad := _pad()
 	if ticks % LOOKS == 1: _look_round(her)
 	var p: Vector3 = atlas.flight.pos
-	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), _current(p, services), finds, pad, _new_one()); _calls(); _remember()
+	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), _current(p, services), finds, pad, _new_one()); _calls()
 	_hold_still()
 
 ## She has filmed something he may not know yet (field_kit.gd): true = he takes it from here, and no line of text is needed.

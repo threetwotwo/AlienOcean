@@ -2,7 +2,7 @@
 ## Gary, 28 Dec 14:37Z: "Yes, in amber", "Exciting but still composed. Need to get a good scan."; 06:55Z: "Atlas remembers it" (no book, no line of text).
 ## met(species, id): she has just filmed a species he does not know. He begins as soon as he can do it well: the animal calm and near, she slow, clear water at every place he will stand and on the ways between. Until then it waits, as long as that species is about.
 ## step(dt, flight, mind, her, fish, world) -> true while he is busy with it (then he is not flown by companion_flight.gd). fish = the animal now: {id, species, pos, head (unit), long (m), calm} or {} when it is out of sight.
-## It ends early without a sound when she leaves, the animal flees or is lost: before the scan is whole he doesn't know it yet and tries again later. And one that broke off before the fish of light stood before her is not known either: she has not had it yet. `known` is kept in a file (adapters/godot/atlas_memory.gd).
+## It ends early without a sound when she leaves, the animal flees or is lost: before the scan is whole he doesn't know it yet and tries again later. And one that broke off before the fish of light stood before her is not known either: she has not had it yet. `known` lasts while the game is open (Gary, 29 Dec 2026: "Game still at its testing phase. No persistence").
 extends RefCounted
 const Find := preload("res://core/m39_companion/atlas_find.gd")
 const AWAY := 0.70               # m from the animal's side to his middle while the light runs

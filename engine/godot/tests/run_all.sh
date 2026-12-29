@@ -410,8 +410,6 @@ AO_GIRL_BODY=girl "$G" --headless --path . --script res://tests/test_mac_frames.
 AO_GIRL_BODY=girl "$G" --headless --path . --script res://tests/test_mac_frames.gd -- --fault >/dev/null 2>&1 && { echo "MAC FRAMES PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "MAC FRAMES planted fault caught"
 "$G" --headless --path . --script res://tests/test_atlas_drawn.gd > "$OUT/atlas_drawn.txt" 2>&1 || rc=1; grep -E "FAIL|PASS|SCRIPT ERROR" "$OUT/atlas_drawn.txt"
 "$G" --headless --path . --script res://tests/test_atlas_drawn.gd -- --fault steps >/dev/null 2>&1 && { echo "ATLAS DRAWN PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "ATLAS DRAWN planted fault caught"
-"$G" --headless --path . --script res://tests/test_atlas_memory.gd > "$OUT/atlas_memory.txt" 2>&1 || rc=1; grep -E "FAIL|ATLAS MEMORY|SCRIPT ERROR" "$OUT/atlas_memory.txt"
-for f in forgets early touches; do "$G" --headless --path . --script res://tests/test_atlas_memory.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS MEMORY PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas memory planted fault $f caught"; done
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd > "$OUT/suit_room.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/suit_room.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --fault >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit room planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --shake >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED JITTER NOT CAUGHT"; rc=1; } || echo "Suit room planted jitter caught"
