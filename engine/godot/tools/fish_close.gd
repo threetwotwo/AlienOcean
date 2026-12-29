@@ -153,7 +153,7 @@ func _serve(file: String) -> void:
 	if o.has("sun"): OS.set_environment("AO_CLOSE_SUN", str(o.sun))
 	OS.set_environment("AO_CLOSE_ROW", String(o.get("row", ""))); OS.set_environment("AO_CLOSE_WHO", String(o.get("who", ""))); OS.set_environment("AO_CLOSE_FINS", String(o.get("fins", ""))); OS.set_environment("AO_CLOSE_FOLD", String(o.get("fold", ""))); if o.has("crowd"): OS.set_environment("AO_CLOSE_CROWD", str(int(o.crowd)))
 	var sh: Shader = load("res://fish/creature_school.gdshader"); var inc := FileAccess.get_file_as_string("res://fish/creature_school.gdshader")
-	if sh.code != inc: sh.code = inc; print("CLOSE new shader text")
+	if sh.code != inc: sh.code = inc; ProgramFit._made.clear(); ProgramFit._texts.clear(); print("CLOSE new shader text")      # (the fitted programs are kept by the shader, not by its text: they stayed the old ones)
 	if not o.get("reload", true): _order(); hold = 0; idle = false; print("CLOSE ORDER ", o); return      # (the same files: nothing is read again, each reading keeps its memory)
 	assets = {}
 	for id in ids:
