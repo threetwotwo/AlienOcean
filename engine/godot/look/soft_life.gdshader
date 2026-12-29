@@ -33,6 +33,7 @@ uniform vec4 mover_c[MOVERS];         // x, y: how long ago it was there (0 now 
 uniform vec4 mover_bound = vec4(0.0, -1e6, 0.0, 0.0);
 uniform int movers = 0;
 
+instance uniform float cast_k = 0.0;
 instance uniform float shut = 0.0;    // 0 = open .. 1 = folded in
 instance uniform float tone = 0.0;    // -1 .. 1: each animal its own shade
 instance uniform vec4 dye = vec4(0.0);    // its colour (linear), a = the mean lightness of its own paint; a = 0: as painted. Light and dark stay, only the colour is new (tools/reef/kit/dye.py, the same rule)
@@ -125,6 +126,7 @@ void vertex() {
 		L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold;
 		vec3 t = dir_of(mix(foot, tip, h));
 		float r = length(CUSTOM2.zw); vec2 c = r > 1e-6 ? CUSTOM2.zw / r : vec2(1.0, 0.0);
+		if (cast_k > 0.0) size *= cast_k;      // its copy in the kept sun shadows' picture (KeptShade): no shadow pass, the same thinning, told from outside
 		if (IN_SHADOW_PASS) size *= shade_k * (shade_far > 0.0 ? 1.0 - smoothstep(0.5 * shade_far, 0.95 * shade_far, distance((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) / s) : 1.0);
 		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + 0.25 * fold));
 		n = UV.y > 5.0 ? turn_to(t, cos(UV.y - 10.0), sin(UV.y - 10.0)) : normalize(turn_to(t, c.x, c.y) - t * UV.y);      // over 5: a feather's flat side branch, its face looks 10 less round the arm (creatures/soft/feather_star.py)
