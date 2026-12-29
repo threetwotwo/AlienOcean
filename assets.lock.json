@@ -49511,6 +49511,13 @@
    "bytes": 37083,
    "store": "project files assets/sound/sound_r4.tar",
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cave/sand_out.glb",
+   "md5": "854c3b361e523a534fc4d293a8f8c393",
+   "bytes": 2618476,
+   "store": "project files assets/world/new_first_cave_r3/new_first_cave_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_waves.py"
   }
  ]
 }
