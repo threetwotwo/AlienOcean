@@ -7,12 +7,12 @@
 class_name SmallSea
 extends Node3D
 
-const WIDE := 11.0; const TIGHT := 6.6; const EASE := 1.6      # m from the ship to where the ground ends, in open water and with rock near; s it takes to look closer
-const R := 0.26; const LOW := Vector3(0.0, -0.012, -0.078); const CELLS := 96; const MARKS := 96      # m from the small ship to where the ground ends; where it floats, from the display's middle: behind the glass, or the near ground would be cut off at it; squares along a side; how many small things there may be
+const WIDE := 17.0; const TIGHT := 10.2; const EASE := 1.6      # m from the ship to where the ground ends, in open water and with rock near; s it takes to look closer
+const R := 0.40; const LOW := Vector3(0.0, -0.012, -0.078); const CELLS := 96; const MARKS := 96      # m from the small ship to where the ground ends; where it floats, from the display's middle: behind the glass, or the near ground would be cut off at it; squares along a side; how many small things there may be
 const CAP := 0.70      # a capital letter is so high, of its type's size
 const DIM := 0.80      # how bright it stays while nothing is near. It was 0.35 ("Player should spend time looking at the ocean not the displays"), and by day nothing could be read on it (Gary, 29 Dec: "how to improve readability"): one glance that tells it keeps her eyes on the sea better than a dim picture she has to study
 const BOOST_S := 2.5      # s the boost's line stays once it is full again
-const PANE_Z := -0.0045; const TEXT_Z := -0.012      # where the glass lies, and the words behind it, from the display's own plane
+const PANE_Z := -0.0045; const TEXT_Z := -0.0062      # where the glass lies, and the words behind it, from the display's own plane
 const INK := Color(0.78, 0.93, 0.90); const LIFE := Color(0.62, 1.0, 0.66); const OCHRE := Color(1.0, 0.66, 0.20); const PALE := Color(0.94, 0.97, 0.94)
 
 var c: SubCockpit; var half := Vector3(0.2, 0.11, 0.12); var range_ := WIDE; var near := {"m": INF, "at": Vector3.ZERO}      # the nearest thing: m from the hull, where (world)
@@ -33,7 +33,7 @@ func setup(cockpit: SubCockpit, rec: Dictionary) -> void:
 	for m: ShaderMaterial in [_round, _roof]: m.render_priority = 7; m.set_shader_parameter("wide", R); m.set_shader_parameter("stage", Vector2(half.x, half.y)); var b := put.call(_belt(), m, _in) as MeshInstance3D; b.custom_aabb = g.custom_aabb; _bands.append(b)
 	_toy.set_shader_parameter("stage", Vector2(half.x, half.y))
 	var word := func(at: Vector2, high: float, side: int, col: Color, t := "") -> Label3D:      # at: the foot of its letters; high: m of a capital letter
-		var l := Label3D.new(); var size := 96; var px := high / (size * CAP); l.font = c._font; l.font_size = size; l.pixel_size = px; l.outline_size = 0; l.shaded = false; l.horizontal_alignment = side as HorizontalAlignment; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; l.modulate = col; l.render_priority = 9; l.visibility_range_end = SubCockpit.NEAR; l.text = t
+		var l := Label3D.new(); var size := 96; var px := high / (size * CAP); l.font = c._font; l.font_size = size; l.pixel_size = px; l.outline_size = 20; l.outline_modulate = Color(0.0, 0.015, 0.030, 0.8); l.outline_render_priority = 8; l.shaded = false; l.horizontal_alignment = side as HorizontalAlignment; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; l.modulate = col; l.render_priority = 9; l.visibility_range_end = SubCockpit.NEAR; l.text = t
 		l.position = Vector3(at.x, at.y - c._font.get_descent(size) * px, TEXT_Z); add_child(l); return l
 	var top := half.y - 0.024      # one glance: warm bands say where rock is near; the only number is how deep she is, under a drawn wave (no word: 1 cm of letters could not be read)
 	_wave = put.call(_waves(0.050, 0.0032), _toy, self); _wave.position = Vector3(-half.x + 0.028, top - 0.0060, TEXT_Z); _deep = word.call(Vector2(-half.x + 0.028, top - 0.0470), 0.0290, HORIZONTAL_ALIGNMENT_LEFT, PALE)
@@ -139,7 +139,7 @@ func draw() -> void:
 		if a == null: continue
 		var d: Vector3 = (a.pos - f.origin) * k; var al := smoothstep(0.0, 0.25, q.age) * (1.0 - smoothstep(c.SONAR_KEEP - 2.0, c.SONAR_KEEP, q.age))
 		if _on(d): n = _dot(n, d, clampf(q.r * k, w * 1.4, w * 5.0) * (1.0 + 0.12 * sin(q.age * 5.0)), LIFE * al)
-	if is_instance_valid(v.atlas) and v._perch() != "sits" and _on((v.atlas.global_position - f.origin) * k): n = _dot(n, (v.atlas.global_position - f.origin) * k, maxf(0.28 * k, w * 2.6), PALE)
+	if is_instance_valid(v.atlas) and v._perch() != "sits" and _on((v.atlas.global_position - f.origin) * k): n = _dot(n, (v.atlas.global_position - f.origin) * k, maxf(0.28 * k, w * 3.4), PALE)
 	for a in v.game.actors.near(v.sub.pos, range_ * 1.2, ["companion", "vessel"], v.id):      # only who is really this near: the map on the left follows them further (ship_map.gd)
 		var d: Vector3 = (a.pos - f.origin) * k
 		if _on(d): n = _dot(n, d, maxf(a.radius * k, w * 2.6), PALE)

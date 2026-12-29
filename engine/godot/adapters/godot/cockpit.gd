@@ -87,22 +87,14 @@ func _process(_dt: float) -> void:
 	if _motes == null and v.game != null and v.game.world_root != null: _motes = v.game.world_root.get_node_or_null("Motes")
 	if _motes != null: var at: Vector3 = v.body.global_position; (_motes.material_override as ShaderMaterial).set_shader_parameter("dry", Vector4(at.x, at.y, at.z, DRY))      # the sea's drifting specks stay outside her cabin
 
-## what is worth the map's place (Gary, 29 Dec 2026: "Switch to atlas feed only when something important catches her eye"): a species he does not know, something that happens now, what lies behind while the ship backs up. He says so himself where he can (atlas_feed.gd "big")
 const HOLDS := 4.0      # s his picture stays at least
-var _big := 0.0; var _known := {}
-func important(a) -> bool:
-	if feed.has("big"): return feed.big > 0.5
-	var m = a.mind; if m.sees == null or not m.gaze in ["find", "behind"]: return false
-	if m.gaze == "behind": return true
-	var id: String = m.find.get("id", ""); if float(m.find.get("calls", 0.0)) > 0.0: return true
-	if m.find.get("study", false): return false
-	if not _known.has(id): _known[id] = _n
-	return _n - int(_known[id]) < 90      # (once for each, until he says it himself)
+var _big := 0.0      # s it still stays: the map makes room only for what is worth it (Gary, 29 Dec 2026: "Switch to atlas feed only when something important catches her eye"); he says what that is (atlas_feed.gd "big")
+func stays(dt: float, big: bool) -> float: return HOLDS if big else maxf(_big - dt, 0.0)
 
 ## what his camera sees, on the left screen while she sits before it: he says what and when (Atlas.feed), atlas_lens.gd draws it, and only while the screen itself is in her picture
 func _see(dt: float, on: bool) -> void:
 	var a = v.atlas if is_instance_valid(v.atlas) and v.atlas.has_method("feed") else null
-	_big = HOLDS if on and a != null and important(a) else maxf(_big - dt, 0.0); on = on and _big > 0.0; feed = a.feed(dt, on) if a != null else {}
+	_big = stays(dt, on and float(feed.get("big", 0.0)) > 0.5); feed = a.feed(dt, on and _big > 0.0) if a != null else {}
 	if lens == null:
 		if a == null or not on: return
 		lens = AtlasLens.new(); add_child(lens); lens.setup(v.game.world_root); _mat.set_shader_parameter("seen", lens.picture())

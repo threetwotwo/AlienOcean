@@ -12,7 +12,7 @@ const NEAR_M := 46.0; const FAR_M := 64.0; const FAST := 6.0; const EASE := 2.5 
 const RIM := 0.021; const FRIENDS := 400.0      # m from the glass's edge to a sign that waits there; m: so far friends are followed
 const MARKS := 8; const WORDS := 3; const WAY := 30; const BACK := 24; const STEP := 2.6      # signs, distances, dots: behind her, m apart
 const ATLAS := 1; const SHIP := 2; const DOOR := 3; const LIFE := 4
-const WORD := 0.0165      # m: a figure's height
+const WORD := 0.0205      # m: a figure's height
 const INK := Color(1.0, 0.98, 0.92)
 
 var c: SubCockpit; var mat: ShaderMaterial; var half := Vector2(0.205, 0.114); var across := NEAR_M; var trail := PackedVector2Array(); var signs: Array = []      # signs: what stands on it now {kind, at (glass), out, far}
@@ -52,6 +52,7 @@ func _sign(kind: int, p: Vector3, turned: float, at: Vector2, yaw: float) -> voi
 	if absf(o.y) > 1e-5: k = minf(k, (room.y - signf(o.y) * HERE.y) / absf(o.y))
 	var out := k < 1.0
 	if kind == LIFE and out: return
+	if kind != LIFE and o.length() * k < 0.030: o = (o if o.length() > 1e-4 else Vector2(0, 1e-3)).normalized() * 0.030 / k      # he swims right beside her: the two signs stand side by side
 	signs.append({"kind": kind, "at": HERE + o * k, "out": out, "far": far, "turned": turned if not out or kind == SHIP else 0.0})
 
 func draw() -> void:
@@ -77,18 +78,24 @@ func draw() -> void:
 	if sp > 0.5:      # the next 3 s at this turn; its size is told by the sign (the shader)
 		var p := at; var way := Vector2(v.sub.vel.x, v.sub.vel.z)
 		for i in WAY - BACK: p += way * 0.5; way = way.rotated(-v.sub.yaw_rate * 0.5); var g := on_glass(p, at, yaw); _way[BACK + i] = Vector3(g.x, g.y, -(1.0 - 0.13 * i)) if g.distance_to(HERE) > 0.019 else Vector3.ZERO
+	var env = v.game.world_root.env if v.game.world_root != null else null; mat.set_shader_parameter("map_rich", clampf(1.30 / maxf(env.adjustment_saturation, 0.5), 1.0, 1.6) if env != null else 1.0)
 	for q in [["map_at", f.origin], ["map_yaw", yaw], ["map_scale", k], ["map_keel", f.origin.y - 1.45], ["map_ping", c.sonar], ["map_open", smoothstep(0.0, 1.0, c.open)], ["map_marks", _marks], ["map_way", _way]]: mat.set_shader_parameter(q[0], q[1])
 	var n := 0; var up: float = 1.0 - (c.lens.k if c.lens != null else 0.0)
 	for q in signs:
 		if not q.out or q.kind == LIFE or n >= WORDS: continue
 		var l := _words[n]; n += 1; var t := "%d m" % roundi(q.far); if l.text != t: l.text = t
-		var left: bool = q.at.x > 0.0; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if left else HORIZONTAL_ALIGNMENT_LEFT; l.position = Vector3(q.at.x + (-0.018 if left else 0.018), q.at.y, 0.001); l.visible = up > 0.5; var g: float = c.shine; l.modulate = Color(INK.r * g, INK.g * g, INK.b * g, up)
+		var left: bool = q.at.x > 0.0; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if left else HORIZONTAL_ALIGNMENT_LEFT; l.position = Vector3(q.at.x + (-0.020 if left else 0.020), q.at.y, 0.001); l.visible = up > 0.5; var g: float = c.shine; l.modulate = Color(INK.r * g, INK.g * g, INK.b * g, up)
 	for i in range(n, WORDS): _words[i].visible = false
 
-## two signs never stand on each other at the rim: the second one moves on along it
+## two signs never cover each other at the rim, nor their distances: the later one goes to the nearest free place beside, up or down first
+const APART := Vector2(0.095, 0.034)      # m a sign with its figure takes
 func _part() -> void:
 	var room := half - Vector2.ONE * RIM
 	for i in signs.size():
-		for j in i:
-			if signs[i].out and signs[j].out and absf(signs[i].at.y - signs[j].at.y) < 0.027 and absf(signs[i].at.x - signs[j].at.x) < 0.075:
-				var y: float = signs[j].at.y; signs[i].at.y = y - 0.028 if y > 0.0 else y + 0.028; signs[i].at.y = clampf(signs[i].at.y, -room.y, room.y)
+		if not signs[i].out: continue
+		for n in 26:      # 0, then one step up, down, right, left, then two ...
+			var g: Vector2 = signs[i].at + ([Vector2.UP, Vector2.DOWN, Vector2.RIGHT, Vector2.LEFT][(n - 1) % 4] as Vector2) * APART * float((n + 3) / 4) * float(n > 0)
+			if absf(g.x) > room.x + 1e-5 or absf(g.y) > room.y + 1e-5: continue
+			var free := true
+			for j in i: if signs[j].out and absf(g.x - signs[j].at.x) < APART.x - 1e-4 and absf(g.y - signs[j].at.y) < APART.y - 1e-4: free = false
+			if free: signs[i].at = g; break
