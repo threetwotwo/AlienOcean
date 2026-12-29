@@ -7,7 +7,8 @@ extends SceneTree
 const OwnLight := preload("res://look/own_light.gd")
 const DIR := "res://sandboxes/calm_garden/"
 const MEAN := 0.3; const SHIFT := 0.1; const FAR_OFF := 0.001      # of 255; how much lighter or darker as a whole; the share more than 30 apart
-const LIGHT := {"sun": 2.0, "water_es0": 1.5, "water_ek0": 1.0}      # lux at exposure 1: the sun itself, its light in the water, the sky's
+const EXPOSED := 0.25      # the eye's opening. Never 1: what is counted in the picture's units and what in the world's cannot be told apart there (29 Dec: the water's milk in the shade went missing, and this test said "the same")
+const LIGHT := {"sun": 2.0 / EXPOSED, "water_es0": 1.5 / EXPOSED, "water_ek0": 1.0 / EXPOSED, "water_exposure": EXPOSED, "reef_shade_water": 1.0}      # lux at that exposure: the sun itself, its light in the water, the sky's
 var bad := 0; var cell: ReefCell; var vp := SubViewport.new(); var cam := Camera3D.new()
 func _ok(id: String, ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", id, " ", what); bad += int(not ok)
 func _init() -> void: _run.call_deferred()
@@ -30,9 +31,10 @@ func _run() -> void:
 	WorldRoot.declare_globals(); FftSea.declare_globals(); MoverShade.declare_globals(); SeaFloorMap.declare_globals(); SeaMirror.declare_globals(); SeaSurface.globals()
 	var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "profile.json"))
 	WorldRoot.level_water = {"coral_grain": 1.0}; RenderingServer.global_shader_parameter_set("reef_coral_grain", 1.0); RenderingServer.global_shader_parameter_set("reef_coral_lit", 0.6)
-	for q in ["water_es0", "water_ek0"]: RenderingServer.global_shader_parameter_set(q, LIGHT[q])
+	for q in LIGHT: if q != "sun": RenderingServer.global_shader_parameter_set(q, LIGHT[q])
 	vp.size = Vector2i(1150, 720); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; root.add_child(vp)
 	var env := WorldEnvironment.new(); env.environment = Environment.new(); env.environment.background_mode = Environment.BG_COLOR; env.environment.background_color = Color.BLACK; vp.add_child(env)
+	var eye := CameraAttributesPhysical.new(); eye.exposure_aperture = 2.0; eye.exposure_sensitivity = 100.0; eye.exposure_shutter_speed = 1.0 / (1.2 * EXPOSED * 4.0); env.camera_attributes = eye
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-60, 20, 0); sun.light_energy = 1.0; sun.light_intensity_lux = LIGHT.sun; vp.add_child(sun); env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.environment.ambient_light_color = Color(0.5, 0.7, 0.8); env.environment.ambient_light_energy = 0.3; env.environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED; OwnLight.declare_globals(); OwnLight.tell(sun, env.environment); OwnLight.any_shade = true
 	cam.fov = 74.0; cam.far = 200.0; cam.cull_mask = 1 | 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); vp.add_child(cam); cam.make_current()
 	var place := ScenePlace.new(); vp.add_child(place); place.setup(DIR + "scene.json", [], LagoonWaterField.SURFACE_Y); cell = place.cell; cell.set_process(false)

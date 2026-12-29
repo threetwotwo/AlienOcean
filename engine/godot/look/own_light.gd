@@ -19,12 +19,11 @@ static func _of(code: String) -> String:
 		frag = RegEx.create_from_string("\\bNORMAL_MAP_DEPTH\\b").sub(frag, "own_deep", true); frag = RegEx.create_from_string("\\bNORMAL_MAP\\b").sub(frag, "own_map", true)
 		map = ["\n	vec3 own_map = vec3(0.5, 0.5, 1.0); float own_deep = 1.0;", "\n	{ vec2 q = own_map.xy * 2.0 - 1.0; NORMAL = normalize(mix(NORMAL, TANGENT * q.x + BINORMAL * q.y + NORMAL * sqrt(max(1.0 - dot(q, q), 0.0)), own_deep)); }"]
 	var out := code.substr(0, f[0]) + code.substr(f[2] + 1, l[0] - f[2] - 1) + code.substr(l[2] + 1)
-	out += "\nglobal uniform vec3 own_sun;\nglobal uniform vec3 own_even;\nglobal uniform vec3 own_way;\n#define LIGHT_IS_DIRECTIONAL true\n#define ATTENUATION 1.0\n#define LIGHT own_l\n#define LIGHT_COLOR own_sun\n#define DIFFUSE_LIGHT own_d\n#define SPECULAR_LIGHT own_s\nvoid fragment() {" + map[0] + frag + """
+	out += "\nglobal uniform vec3 own_sun;\nglobal uniform vec3 own_even;\nglobal uniform vec3 own_way;\n#define LIGHT_IS_DIRECTIONAL true\n#define ATTENUATION 1.0\n#define LIGHT own_l\n#define LIGHT_COLOR (own_sun * water_exposure)\n#define DIFFUSE_LIGHT own_d\n#define SPECULAR_LIGHT own_s\nvoid fragment() {" + map[0] + frag + """
 	vec3 own_d = vec3(0.0), own_s = vec3(0.0);
 	NORMAL = normalize(NORMAL);      // (Godot does it after fragment(); a twig's normal, mixed from corners that look far apart, is a fifth too short)""" + map[1] + """
 	vec3 own_l = normalize(mat3(VIEW_MATRIX) * own_way);
 	{""" + light + """}
-	own_d *= water_exposure; own_s *= water_exposure;
 	ALBEDO = EMISSION * water_exposure + ALBEDO * (own_even * AO + own_d) + own_s; EMISSION = vec3(0.0);
 }
 """
@@ -46,6 +45,7 @@ static func _body(code: String, head: String) -> Array:
 static func declare_globals() -> void:
 	if Engine.has_meta("own_light"): return
 	Engine.set_meta("own_light", true); for q in ["own_sun", "own_even", "own_way"]: RenderingServer.global_shader_parameter_add(q, RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.UP if q == "own_way" else Vector3.ZERO)
+## (LIGHT_COLOR reaches a light() in the picture's units, exposure and all, and what light() adds of its own is in them too, the water's milk in the shade: so the sun is brought into them before, never the sum after)
 ## The sun and the even light as Godot would hand them to a material. In lux Godot also tints a lamp by its temperature, 6,500 K when nobody set one: 6 % less green, not white. The sun is told without the eye's own
 ## opening (water_exposure, which changes from picture to picture); the even light is set in the picture's units and does not follow it
 static func tell(sun: DirectionalLight3D, env: Environment) -> void:

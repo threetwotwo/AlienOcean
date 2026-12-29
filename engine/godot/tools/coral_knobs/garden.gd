@@ -2,6 +2,7 @@
 ##   xvfb-run -a -s "-screen 0 1600x1000x24" godot --path . --rendering-driver vulkan --resolution 1600x1000 --script res://tools/coral_knobs/garden.gd -- --windowed --record <the garden's profile.json> --out <folder> --look "ledge x,y,z@metres:heading:up ..."      (x,y,z = a coral's seat, census.gd with AO_NEAR says it)
 extends "res://tools/perf_runner/place_time.gd"
 const OwnLightPlace := preload("res://adapters/godot/own_light_place.gd")
+var light_ := ReefCell.light_ours
 func _run() -> void:
 	root.add_child(m); var look := OS.get_cmdline_user_args()[OS.get_cmdline_user_args().find("--look") + 1].split(" ", false)
 	while not g.ready_done or m.kit == null: await process_frame
@@ -17,14 +18,16 @@ func _run() -> void:
 			to_ = Vector3(s[0], s[1], s[2]) + Vector3(0, 0.9, 0); at_ = to_ + Vector3(sin(yaw) * cos(up), sin(up), cos(yaw) * cos(up)) * w[0]
 		stand_ = at_ + Vector3(0, 0.3, 0) + (at_ - to_).normalized() * 2.0      # (she waits behind the lens)
 		for i in 14: _aim(); await process_frame
-		KeptShade.at_once(self, root.get_camera_3d())      # (after a jump of the eye the kept sun shadows need a hundred pictures: all at once here)
+		KeptShade.at_once(self, root.get_camera_3d().global_position)      # (after a jump of the eye the kept sun shadows need a hundred pictures: all at once here)
 		for c: ReefCell in root.find_children("*", "ReefCell", true, false): c._last_eye = Vector3(1e9, 0, 0)
 		for i in 12: _aim(); await process_frame
-		Engine.time_scale = 0.00001      # the sea stands still for the pair
-		for own in ([false, true] if "--pair-light" in OS.get_cmdline_user_args() else [ReefCell.light_ours]):      # --pair-light: each view with Godot's light (_plain) and with ours, one after the other 
+		var pair := "--pair-light" in OS.get_cmdline_user_args(); var names := ["_plain", "", "_plain2"] if pair else [""]      # --pair-light: Godot's light, ours, Godot's once more: what the two plain ones differ by is the sea's and the haze's own settling, not the light
+		if pair: Engine.time_scale = 0.00001; for k in 16: _aim(); await process_frame
+		for name_: String in names:
+			var own := name_ == "" and light_
 			ReefCell.light_ours = own; OwnLightPlace.on = own
-			for i in 5: _aim(); await process_frame
-			await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(a["--out"].path_join(q.replace(",", "_").replace(":", "_").replace("@", "_at_") + ("_plain" if "--pair-light" in OS.get_cmdline_user_args() and not own else "") + ".png")); print("GARDEN ", q, " %d s" % (Time.get_ticks_msec() / 1000)); _own_light()
+			for i in 8 if pair else 1: _aim(); await process_frame
+			await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(a["--out"].path_join(q.replace(",", "_").replace(":", "_").replace("@", "_at_") + name_ + ".png")); print("GARDEN ", q, " %d s" % (Time.get_ticks_msec() / 1000)); _own_light()
 		Engine.time_scale = 1.0
 	print("GARDEN done"); OS.kill(OS.get_process_id())
 ## which corals, stones and sand leave Godot's light out just now, and what holds the others back
