@@ -23,6 +23,8 @@ func _run() -> void:
 	var U := []; U.resize(Mesh.ARRAY_MAX); U[Mesh.ARRAY_VERTEX] = V; U[Mesh.ARRAY_NORMAL] = C[Mesh.ARRAY_NORMAL]; U[Mesh.ARRAY_TEX_UV] = who; U[Mesh.ARRAY_INDEX] = C[Mesh.ARRAY_INDEX]
 	var um := ArrayMesh.new(); um.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, U); var err := um.lightmap_unwrap(Transform3D(), texel); assert(err == OK)
 	var size := um.lightmap_size_hint; wide = size.x; high = size.y; var W := um.surface_get_arrays(0); uv = W[Mesh.ARRAY_TEX_UV2]; ci = W[Mesh.ARRAY_INDEX]; var from: PackedVector2Array = W[Mesh.ARRAY_TEX_UV]
+	var by4 := Vector2i((wide + 3) / 4 * 4, (high + 3) / 4 * 4); for i in uv.size(): uv[i] *= Vector2(wide, high) / Vector2(by4)      # (sides that divide by four: only such a picture can be packed for the card, Kept.packed)
+	wide = by4.x; high = by4.y
 	var CN: PackedVector3Array = C[Mesh.ARRAY_NORMAL]; var CC: PackedColorArray = C[Mesh.ARRAY_COLOR]; cv.resize(uv.size()); cn.resize(uv.size()); cc.resize(uv.size())
 	for i in uv.size(): var k := int(from[i].x); cv[i] = V[k]; cn[i] = CN[k]; cc[i] = CC[k]
 	print("KNOB unwrapped: %d x %d, corners %d -> %d, %d ms" % [wide, high, V.size(), uv.size(), Time.get_ticks_msec() - t0])
@@ -32,7 +34,7 @@ func _run() -> void:
 	for r: Array in rows: for q in r: im.set_pixel(q[0], q[1], q[2]); n += 1
 	im = _grow(im, 3); im.save_png(a[2] + ".png")
 	# the coarse shape with its place in the picture
-	var D := []; D.resize(Mesh.ARRAY_MAX); D[Mesh.ARRAY_VERTEX] = cv; D[Mesh.ARRAY_NORMAL] = cn; D[Mesh.ARRAY_COLOR] = cc; D[Mesh.ARRAY_INDEX] = ci
+	var D := []; D.resize(Mesh.ARRAY_MAX); D[Mesh.ARRAY_VERTEX] = cv; D[Mesh.ARRAY_NORMAL] = cn; D[Mesh.ARRAY_COLOR] = cc; D[Mesh.ARRAY_INDEX] = CornerOrder.of(ci, cv)      # (the unwrapping leaves the triangles jumbled: nearly twice the corners to work out, test_place_speed PS14)
 	for k in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
 		if C[k] == null: continue
 		var src: PackedVector2Array = C[k]; var to := PackedVector2Array(); to.resize(uv.size()); for i in uv.size(): to[i] = src[int(from[i].x)]

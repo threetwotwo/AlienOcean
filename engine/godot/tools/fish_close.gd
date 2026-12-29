@@ -210,7 +210,9 @@ func _next() -> bool:
 		for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, fold)
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
 		if hs.get_slice_count("/") > 7: seat = HeadMotion.seat(float(hs.get_slice("/", 7)))
-		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, seat, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for q in CreatureMesh.materials(mm.mesh): q.set_shader_parameter("head_tex", hm.tex); q.set_shader_parameter("who_tex", wt)
+		if hs == "": hm.put_head(0, 0, 0)
+		else: hm.put(0, 0, d); hm.put_mouth(0, 0, HeadMotion.at_rest(d))
+		hm.put_light(0, 0, 1.0, 0, hard, seat, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for q in CreatureMesh.materials(mm.mesh): q.set_shader_parameter("head_tex", hm.tex); q.set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
 	# its shadow is thrown as the game throws it (adapters/godot/school_node.gd): by the school's own light copy, not by the near fish itself. Thrown by itself, a thin belly fin lay
 	# in its own shadow every other point of the shadow's map: small bricks of light and dark no player ever saw (25 Dec)

@@ -10,6 +10,19 @@
 - `tools/blockout/giant_look.gd`: a try's `"kept": true/false` draws the same view with the kept or with Godot's own shadows, from one load.
 - Checked beside the game without it (the same views in the same order): Canyons' first view, canyon wall, First Cave: only what stands far off in the sun changes. `handover_count` on the calm garden: 43 of 64 KB in the fullest picture (47 before), as many pictures to load as before (on a busy machine a few more, and then HC4 looks at the wrong one).
 
+## 0.6.0-dev (29 Dec 2026, speed thread): domes, plates and thick branches wear a picture of their bumps
+- What you will see: the same garden. In on Gary's card of 29 Dec 07:29Z ("Yes, use them"), after his "For the coarse pink coral. Can't you use normals".
+- 37 kinds of coral wear, from a few metres on, their own coarser shape (so the outline stays theirs) with a picture of the finest one on it: slope, paint, how open it lies. At the pink ledge a third fewer coral triangles in her view (1,617 to 1,094 thousand by `test_knob_maps.gd`). By run 12 (6 ms a million) that is 2 to 3 ms in Quality: an estimate, not timed on the Mac.
+- `ReefCell.knobs_of` finds `<coral>_knobs.res` + `.png` beside the coral; `AO_KNOBS=0` = as before. The pictures go packed to the card (`Kept.packed`, 25 MB instead of 100). A coral made anew keeps its triangles until its picture is baked: a minute each, `tools/coral_knobs/README.md`.
+- Not among them: the pink table corals (a picture leaves their spikes flat), the ringed star coral, and two teal finger corals not baked yet.
+- Test: `test_knob_maps.gd` (KN1 to KN3, fault: bodies moved aside). `test_place_speed.gd` PS14 found the bodies' triangles jumbled by the unwrapping: `knob_map.gd` now lays them in the graphics chip's order, half the corner work.
+
+## 0.6.0-dev (29 Dec 2026, ship's cabin and lamps thread): a clean cockpit and new lamps on the small ship
+- Gary: "Cockpit artifacts and stitching could use cleaning. Ship flashlight can use an upgrade . Now they are flat circles."
+- What you will see: the lamps are deep: behind a domed glass seven bright cups pressed in facets, each with its own small light at the bottom, held by a broad dark ring. The light they throw is the one Gary approved, unchanged. The yellow thread runs clean round both displays and along the base and ends where the hides are sewn together; no thread over the displays' backs, no dark creases there. No dotted dark line round the glass ball, no white flake on the roof.
+- CAUSES, each mended where it came from: the base's seam was a circle seen from above that climbed whatever looked up (now the builder writes into each point how far it is from the join, `cabin.py root_of`); the displays' seam lay over a round edge and followed a brow bent like an S (`HEM`, `browed`); long thin triangles in the padded hide (`thin.py even`); a leftover scrap of skin (`thin.py crumbs`); the dots were the dark arch, bent outward behind the glass and cut off at its very edge (`look/ship_lens.gdshaderinc`), and a ball of 84 flat sides (now a true ball, `look/ship_ball.gdshader`).
+- `look/ship_lamp.gdshader` follows each line of sight into the lamp; no triangles for it. Near model 106,655 triangles, before 107,673. Models: `assets/vessel/r35/`.
+
 ## 0.6.0-dev (29 Dec 2026, grass thread): noodle and paddle grass round the lagoon's meadows
 - What you will see: the tall grass steps down through thin noodle grass to a low carpet of oval paddle leaves that runs out over the sand. In on Gary's card of 29 Dec 08:07Z ("Yes, put them in"). `AO_GRASS_KINDS=0`: the long grass alone.
 - One system: `GrassField.KINDS`, `plant()`: another outline on the ribbons' own curve, so water, touch, rock, shade and mirror are shared. Paddle = Halophila ovalis, noodle = Syringodium isoetifolium, shapes by photographs. `tools/lagoon_dress/grow_kinds.py --edge` grows them round every meadow of the layout -> `world_dress/seagrass_kinds.json`.
