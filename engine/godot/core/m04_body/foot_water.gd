@@ -4,7 +4,9 @@
 ##  - THE RULE: hands and feet take turns. While her hands press, her legs stream or gather; while her hands come back, her feet go on with small fast kicks (3 a second, one foot, then the other).
 ##  - ONE WAVE: a kick begins at the hips and goes down through the knee, the ankle and the toes, each a little after the one before; a turn runs down her the same way, so her feet arrive last.
 ##  - HER BACK PASSES IT ON: what the hands do bends her trunk from the chest down, joint after joint, into her hips and legs: it arches as she pulls and rounds as she rides, folds as she pushes herself back, swings aside as she goes aside.
-##  - SCULLING: hanging still, each foot draws a small round of its own under her, the sole tilted to its way like her palms, two of their rounds to one of her hands'; now and then a few quick kicks.
+##  - SCULLING: hanging still, each foot draws a small round of its own under her, the sole tilted to its way like her palms, two of their rounds to one of her hands'.
+##  - HER SMALL KICKS HOLD HER UP (28 Dec, Gary: "the girl should slowly sink and then that's when the little kicks fire. Now the kicks have no job."): a handful comes when she has sunk so far under the depth she
+##    wants, and goes on until she is up again (m02 _rest_step gives her weight and takes their push). A body nobody weighs (no "sag") still has them by the clock, as before.
 ##  - NEVER STILL: the water always moves an ankle and the toes a little.
 ## Joints stay inside a person's range (SOURCES.md, "HER FEET"). Last on the drawn legs, before the fingers; the ground's and the sand's legs are not touched. Portable core (no nodes, no rendering). AO_GIRL_FEET_WORK=0 = without.
 extends RefCounted
@@ -24,6 +26,12 @@ const ROUND := Vector3(9.0, 10.0, 4.0)  # deg of that round: the knee, the thigh
 const TILT := 15.0                      # deg the sole tilts to its way
 const BURST := Vector2(2.0, 4.6)        # s from one handful of quick kicks to the next, hanging still
 const BURST_T := Vector2(0.75, 1.25)    # s it lasts
+const SUNK := Vector2(0.13, 0.21)       # m she has sunk when she kicks herself up again: never twice the same
+const FALLS := 0.13                     # m/s: ... or she sinks faster than this
+const UP := Vector2(0.015, 0.75)        # m over her depth and s ahead: she stops kicking so early that she comes to rest up there
+const UP_T := Vector2(0.65, 3.5)        # s a handful lasts at least, at most
+const UP_AMP := 0.92; const UP_HZ := 2.9     # how large and how fast these are: more than the ones by the clock, they carry her
+const EVEN := 0.318                     # `push` at its fullest, on average
 const TURN := 13.0                      # deg each leg sweeps, one ahead and one back, as she turns from rest
 const DRAG := 0.17                      # rad an ankle gives per m/s the water comes at the foot
 const DRAG_MOST := 0.38
@@ -54,6 +62,7 @@ var hz := 2.6
 var sph := 0.0               # rounds of the scull
 var work := 0.0              # how much of her feet's work is on (tests)
 var push := 0.0              # 0..1 the small kicks' push now
+var more := {}               # small_moments.gd: "L", "R" -> deg [thigh ahead, knee, ankle, toes, out]
 var mix := [0.0, 0.0, 0.0, 0.0, 0.0]      # how much she swims ahead, back, aside, hangs still, turns from rest now (hip_lead.gd)
 var _t := 0.0
 var _free := 0.0
@@ -113,14 +122,18 @@ func step(skel: Dictionary, scull, ways, swim: Dictionary, hold: float, hands: f
 	if u < _u - 0.5: _n += 1
 	_u = u
 	if h > 0.5:
-		_next -= dt
-		if _next <= 0.0 and _left <= 0.0: _n += 1; _left = lerpf(BURST_T.x, BURST_T.y, _row(_n, 0.7548777)); _next = _left + lerpf(BURST.x, BURST.y, _row(_n, 0.5698403))
+		if swim.has("sag"):
+			var low: float = swim.sag; var goes: float = swim.climbs; _next = maxf(0.0, _next - dt)
+			if _left <= 0.0 and _next <= 0.0 and (low > lerpf(SUNK.x, SUNK.y, _row(_n + 1, 0.5698403)) or low > 0.03 and goes < -FALLS): _n += 1; _left = UP_T.y
+			elif _left > 0.0 and _left < UP_T.y - UP_T.x and low - goes * UP.y < -UP.x: _left = 0.0; _next = 0.4
+		else: _next -= dt
+		if not swim.has("sag") and _next <= 0.0 and _left <= 0.0: _n += 1; _left = lerpf(BURST_T.x, BURST_T.y, _row(_n, 0.7548777)); _next = _left + lerpf(BURST.x, BURST.y, _row(_n, 0.5698403))
 	_left = maxf(0.0, _left - dt)
 	var some := lerpf(0.72, 1.0, _row(_n, 0.6180340)); var moment: float = ways.moment("L") if y > 0.0 else 0.0
-	var want := c * _at(AHEAD, u) * some + yb * _at(BACK, moment) * 0.9 + ys * _at(ASIDE, moment) * 0.8 + h * (0.55 if _left > 0.0 else 0.0) + t * 0.5 * smoothstep(0.55, 0.80, float(scull.u)) + rest * 0.30 * smoothstep(0.4, 1.6, v)
+	var want := c * _at(AHEAD, u) * some + yb * _at(BACK, moment) * 0.9 + ys * _at(ASIDE, moment) * 0.8 + h * ((UP_AMP if swim.has("sag") else 0.55) if _left > 0.0 else 0.0) + t * 0.5 * smoothstep(0.55, 0.80, float(scull.u)) + rest * 0.30 * smoothstep(0.4, 1.6, v)
 	if amp < 0.03 and want > 0.05: ph = floorf(ph) + (0.0 if _n % 2 == 0 else 0.5)      # (a handful begins with one foot, the next with the other)
 	var a2 := BM.Crit.step(amp, _amp_v, want * f, 0.0, 0.07, dt); amp = maxf(0.0, a2.x); _amp_v = a2.y
-	hz = lerpf(hz, lerpf(RATE.x, RATE.y, smoothstep(0.6, 3.0, v)) * lerpf(0.92, 1.08, _row(_n, 0.4142136)), 1.0 - exp(-dt / 0.2)); ph += hz * dt
+	hz = lerpf(hz, lerpf(lerpf(RATE.x, UP_HZ, h if swim.has("sag") else 0.0), RATE.y, smoothstep(0.6, 3.0, v)) * lerpf(0.92, 1.08, _row(_n, 0.4142136)), 1.0 - exp(-dt / 0.2)); ph += hz * dt
 	# ---- her feet's scull keeps time with her hands': two rounds to one of theirs
 	var had: float = _s.get("hand", Vector2.ZERO).x; _s["hand"] = Vector2(hands, 0.0); var catch_up := _off * (1.0 - exp(-dt / 0.45)); _off -= catch_up; sph += SCULL * dt - catch_up
 	if h > 0.5 and had * hands <= 0.0 and absf(had - hands) > 1e-5: _off = clampf(wrapf(sph - 0.10, -0.5, 0.5), -0.16, 0.16)
@@ -163,6 +176,8 @@ func step(skel: Dictionary, scull, ways, swim: Dictionary, hold: float, hands: f
 			hip += TURN * way * a; knee += t * f * 7.0 * (1.0 - absf(way)); ankle += (-8.0 if a > 0.0 else 12.0) * absf(a) * smoothstep(0.1, 0.35, x) * (1.0 - smoothstep(0.55, 0.8, x)); out += 14.0 * float(scull.side) * -sg * t * f * smoothstep(0.1, 0.4, x) * (1.0 - smoothstep(0.6, 0.9, x))
 		# sideways: both soles look to the side she comes from while her legs snap shut
 		if ys > 0.0: var w := ys * f * (1.0 - smoothstep(0.26, 0.42, moment) + smoothstep(0.86, 1.0, moment)); tilt -= w * 16.0 * from * sg; out -= w * 8.0 * from * sg; ankle += w * -9.0; toe += w * -8.0
+		# her small moments at rest
+		if more.has(s): var m: Array = more[s]; hip += m[0] * f; knee += m[1] * f; ankle += m[2] * f; toe += m[3] * f; out += m[4] * f
 		# never still
 		var live := f * (0.45 + 0.55 * (1.0 - c)); ankle += live * (2.6 * sin(_t * 2.1 + n) + 1.7 * sin(_t * 3.7 + n * 2.3)); toe += live * (4.0 * sin(_t * 1.6 + n * 1.4) + 2.5 * sin(_t * 2.9 + n)); tilt += live * 2.4 * sin(_t * 1.3 + n * 1.7)
 		legs[s] = [hip * D + fore[0] * -1.0, knee * D + maxf(0.0, fore[1]), ankle * D, toe * D, about * D * sg, tilt * D * sg, out * D * sg, lat[0], th, ca, ft, ba, sg]
