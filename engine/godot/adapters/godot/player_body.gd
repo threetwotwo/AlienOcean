@@ -53,6 +53,10 @@ func _init() -> void:
 		"water_current": _water_current, "resolve_collisions": _resolve, "stand_blocked": _stand_blocked,
 		"floor_under": _floor_under, "ceiling_height": _ceiling_height, "wall_ahead": _wall_ahead}
 
+## Water that takes her along, (eye) -> m/s; only a puzzle place sets it (blockout/blockout_puzzle.gd). ROOT: the ocean_current layer (Thalassa) adds the water's velocity to hers as an ACCELERATION
+## against her steering, so 5.4 m/s of water moves her at 1.4 m/s: right for the lagoon's soft water, but nothing she would ever have to read. Owner of that layer: the motor (her swim).
+var carry := Callable()
+
 func _stand_center() -> float:
 	return step_height + (1.38 - step_height) * 0.5
 
@@ -176,6 +180,7 @@ func _resolve(pos: Vector3, vel: Vector3, _r: float, grounded: bool) -> Dictiona
 	_set_swim_shape(not grounded)
 	var cur_eye: Vector3 = _body_eye()
 	var motion := pos - cur_eye
+	if carry.is_valid() and not grounded: motion += (carry.call(pos) as Vector3) * _dt
 	if grounded:
 		motion.y = 0.0                  # the core owns standing height (floor + eye); slide only across
 	# ROOT (stress B29 at 20 Hz: wedged in a cave mouth narrower than the swim sphere, the eye shook 5 mm every tick and

@@ -226,7 +226,8 @@ var _lw_own := []           # ... and what it had before: [floor_y, cdom]
 static func set_level_water(w: Dictionary, by: Object) -> void:
 	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}; _rooms = []; room_k = 0.0; _room = 0
 	for k in w:
-		if not LEVEL_WATER.has(k): push_error("level water: no such setting: %s" % k)
+		if k == "streams": level_water[k] = w[k]      # water drawn through its gaps, a list (core/world/lagoon_current.gd set_streams)
+		elif not LEVEL_WATER.has(k): push_error("level water: no such setting: %s" % k)
 		elif LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": level_water[k] = float(w[k])
 ## A level's light, from its manifest: "sun" (adapters/godot/sun_map.gd) and "water" (LEVEL_WATER). "light": "sunny_garden" wears a ready set, world_dress/light/sunny_garden.json,
 ## which holds the same two; what the manifest says itself wins over the set. So one light can stand over many places
@@ -294,6 +295,7 @@ func _take_level_water() -> void:
 	_set_motes()
 	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
 	var bed: float = floor_y if level_water.has("depth") else 0.0; var deeper := bed != water.bed_y; water.bed_y = bed; water.flow.lee = of_level("lee", 1.0)
+	water.flow.set_streams(level_water.get("streams", []), water.level)      # (without them: none)
 	if sea.hash() != _lw_sea or deeper:      # the water moves as deep as the place is: the lagoon's 2.4 m under a garden 9 m down made a surge of 1 m/s at its bed, and carried her off (24 Dec 2026)
 		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
 	if sea.hash() != _lw_sea:

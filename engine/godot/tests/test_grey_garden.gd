@@ -145,6 +145,19 @@ func _pad(t: float):
 			if her.distance_to(s[1]) < float(s[3]) or step_t > 30.0:
 				if step_t > 30.0: marks.append([snappedf(t, 0.01), "late to %d %s" % [i, s[1]]])
 				_next()
+		"leap":                                         # up to s[1] at speed, ascend held; out of the water she turns to s[2]
+			var out: bool = g.girl.eye_point().y > Y0 + 0.05
+			var el := _aim(inp, s[2] if out else her + Vector3.UP * 5.0 + ((s[2] - her) * Vector3(1, 0, 1)).normalized() * (0.7 if her.y < Y0 - 4.0 else 2.6)); inp.move = Vector2(0, 1.0 if el < 0.9 or out else 0.3); inp.thrust = 1.0 if float(s[3]) > 1.5 and el < 0.9 else 0.0; inp.ascend = her.y > Y0 - 5.0 or out; inp.jump_pressed = inp.ascend
+			if step_t > float(s[4]): _next()
+		"press":                                        # leans on a stone until it has turned
+			_aim(inp, s[1]); inp.move = Vector2(0, 0.8)
+			if step_t > float(s[2]) or _turned(): _next()
+		"until":                                        # hang still until it is so
+			if s.size() > 2: _aim(inp, s[2])
+			if s[1].call() or step_t > 30.0: _next()
+		"for":                                          # swim at one point for so long, there or not
+			var ef := _aim(inp, s[1]); inp.move = Vector2(0, minf(float(s[2]), 1.0) * (1.0 if ef < 0.6 else 0.25)); inp.thrust = 1.0 if float(s[2]) > 1.5 else 0.0
+			if step_t > float(s[3]) or her.distance_to(s[1]) < 1.5: _next()
 		"wait":
 			_aim(inp, s[3].call(), 0.6)
 			if s[1].call() or step_t > float(s[2]): _next()
@@ -196,6 +209,7 @@ func _pad(t: float):
 		"end": done = true
 	return inp
 var _zoom := 0.0
+func _turned() -> bool: return false      # (tests/test_puzzle.gd)
 
 ## ---- measuring, 10 times a second ----
 func _live() -> Array:                    # [pos, name] of everything alive and out
