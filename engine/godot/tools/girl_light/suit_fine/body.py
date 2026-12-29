@@ -62,4 +62,5 @@ def build(path, out, forms, normals):
         pr = b.prim(lod); N = normals[lod].astype(float); t = np.nan_to_num(b.get(pr, "TANGENT").astype(float)); q = t[:, :3] - N * (t[:, :3] * N).sum(1)[:, None]; b.put(pr, "NORMAL", N.astype("<f4")); b.put(pr, "TANGENT", np.c_[q / np.maximum(np.linalg.norm(q, axis=1), 1e-6)[:, None], t[:, 3]].astype("<f4"))
     pr = b.prim(NEAR); hug(b, pr); split(b, pr, lambda P, c: is_sole(P, c) | ((P[:, 1] < .105) & (np.abs(P[:, 0]) > .05)))
     for lod, k in ((NEAR, 1.), (MID, .7)): stand_out(b, b.prim(lod), forms, k)
+    import sunk; sunk.both(b); pr = b.prim(NEAR)      # the panels under her arms lie lower than the padding
     b.write(out); print("suit now", len(b.get(pr, "POSITION")), "points,", len(b.tris(pr)), "triangles")

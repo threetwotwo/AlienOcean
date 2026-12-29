@@ -2,10 +2,10 @@
 # Does a Mac survive a place's first pictures? (27 Dec 2026, speed thread; layer.c says what is counted and why.) Loads the place, counts its first pictures as Godot's Metal driver would, and stops.
 # Usage: GODOT=... tools/perf_runner/handover_count/run.sh [profile, default the calm garden] [views]    MOST=48 (KB a picture; the Mac's buffer holds 64)    AO_FIRST_PICTURE=0: the way it was, must fail
 # PASS = no picture takes more than MOST, none overruns, and the last ones, with her at rest, hand over nearly nothing (REST sets, 12): until 28 Dec 75 fish skins went over anew in each.
-# PICTURES must reach past the fullest one, the first or second after the place is loaded (number 29 of the calm garden on 28 Dec; the check had stopped at 26 and saw none of it). Needs libvulkan-dev and gcc; about 3 minutes and 9 GB in the cloud.
+# PICTURES must reach past the fullest one, the first or second after the place is loaded (number 29 of the calm garden on 28 Dec; the check had stopped at 26 and saw none of it), and stop before she is taken to the next view (number 44 since 29 Dec). Needs libvulkan-dev and gcc; about 3 minutes and 9 GB in the cloud.
 set -u
 H="$(cd "$(dirname "$0")" && pwd)"; cd "$H/../../.."; : "${GODOT:?set GODOT to the Godot binary}"
-P=${1:-res://sandboxes/calm_garden/profile.json}; V=${2:-res://tools/perf_runner/views_calm_garden.json}; O=${OUT:-$(mktemp -d)}; mkdir -p "$O"; N=${PICTURES:-44}
+P=${1:-res://sandboxes/calm_garden/profile.json}; V=${2:-res://tools/perf_runner/views_calm_garden.json}; O=${OUT:-$(mktemp -d)}; mkdir -p "$O"; N=${PICTURES:-42}
 [ -f /usr/include/vulkan/vk_layer.h ] || { echo "FAIL HC0 libvulkan-dev is missing"; exit 1; }
 gcc -O2 -shared -fPIC -o "$O/libhandover.so" "$H/layer.c" || exit 1
 echo '{"file_format_version":"1.0.0","layer":{"name":"VK_LAYER_AO_handover","type":"GLOBAL","library_path":"'"$O"'/libhandover.so","api_version":"1.3.275","implementation_version":"1","description":"counts uniform sets","functions":{"vkGetInstanceProcAddr":"handover_instance","vkGetDeviceProcAddr":"handover_device"}}}' > "$O/layer.json"

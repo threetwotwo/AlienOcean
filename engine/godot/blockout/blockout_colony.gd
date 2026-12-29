@@ -99,7 +99,7 @@ func plug_tick(dt: float, services) -> void:
 		sim.lux = float(services.world_root.state.get("total", 1e4)) * exp(-Kd.kd_look() * maxf(0.0, services.world_root.water.level - sim.middle.y))
 		if _n == 1:                                       # a level that starts at night: they are in already
 			for i in sim.n: sim.out[i] = sim._day(i)
-	if a != null: sim.step(dt, a.pos, (a.vel as Vector3).length())
+	if a != null: sim.step(dt, a.pos, a.pace)
 	if not sim.bed.is_empty() and (_n + get_index()) % 30 == 0:
 		abed = kind != "glow" and sim._day_max() <= 0.0
 		for i in sim.n: if sim.out[i] > 0.001: abed = false; break

@@ -200,7 +200,9 @@ def _gill_shut(V, VN, faces, tags, took=None):
             g = np.cross(e, n); go.append((v, X, n, g / (np.linalg.norm(g) + 1e-12), at, far))
         # which way is in under the cover: the rim is walked one way all along, so one answer holds for all of it, and the whole edge gives it. (Asked vertex by vertex, three of the moon wrasse's went
         # the other way where its cover's edge is hollow and the skin beside it leans across: a slot with straight corners, open with the cover shut, 26 Dec)
-        way = np.sign(sum(g @ within[at] / (np.linalg.norm(within[at]) + 1e-12) for _, _, _, g, at, _ in go))
+        # (both sides are asked, and a broad face counts for more than a narrow one: where the cover's edge is cut off square its own first faces are that cut, a hair wide and turned to and fro. They alone sent
+        # the triggerfish's body lip back, away from its cover, and the slit stood open with the bare lining in it, seen from straight aside in the garden, 29 Dec)
+        way = np.sign(sum(g @ (within[at] - within[v]) for v, _, _, g, at, _ in go))
         for v, X, n, g, at, far in go: D[v] = X - TUCK * n + min(UNDER_COVER, UNDER_END * far) * way * g - UNDER_DEEP * min(1.0, far / 0.013) * n - V[v]
         body += [v for v, *_ in go]; still += [v for v in loop if v not in {q[0] for q in go}]; edge += [(X, way * g) for _, X, _, g, _, _ in go]
     if body:
