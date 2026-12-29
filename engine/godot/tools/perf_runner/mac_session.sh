@@ -57,7 +57,8 @@ garden_level() {      # card: on Vulkan, what each drawing pass takes on the car
   local p ok=0; for p in ${GARDEN_RUNS:-quality performance card plain}; do local e=(AO_UNCAPPED=1 AO_PRESET=quality) f=() q=(--questions none)
     case $p in quality) q=(--ride 1.5);; performance) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; card) e+=(AO_GPU_MARKS=1); f=(--rendering-driver vulkan --gpu-profile);; plain) e+=(AO_CORAL_LIFE=0);; grey) e+=(AO_GIRL_BODY=grey);;
       now) q=(--questions none --ride 1.5);; fast) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; parts) q=();; programs) q=(--questions programs --only ${PROGRAM_VIEWS:-arrival,ledge,way_in} --ride 1.5);; next) q=(--questions none --ride 1.5);; next_plain) q=(--questions none --only arrival,ledge --water gap_dark=0,sand_seam=0);;
-      today) q=(--questions today --only start,arrival,ledge,way_in --ride 1.5);; shade) e+=(AO_KEPT_SHADE=1); q=(--questions none --only arrival,ledge,way_in --ride 1.5);;
+      today) q=(--questions today --only start,arrival,ledge,way_in --ride 1.5);; now29) q=(--questions now29 --only start,arrival,ledge,way_in,ship_near,ship_far,seated,scan --ride 1.5);;
+      was29) q=(--questions none --only start,arrival,ledge,way_in --ride 1.5); e+=(AO_CORAL_BIG=1 AO_KEPT_SHADE=0 AO_CORNER_ORDER=0 AO_STILL_ROWS=0 AO_HAZE_PROGRAMS=0 AO_REEF_FAR_PROGRAM=0 AO_VIEW_SMOOTH=0);; shade) e+=(AO_KEPT_SHADE=1); q=(--questions none --only arrival,ledge,way_in --ride 1.5);;
       net) q=(--questions none --only arrival,ledge --water net_long=0,net_soft=1,net_knots=0,net_dark=1,net_hue=0);; sway) e+=(AO_REEF_SWAY=1);; bare) q=(--questions none --ride 1.5); e+=(AO_SUIT_CLOTH=0 AO_GIRL_PACK=0 AO_FISH_SHADE=0);;
       old) q=(--questions none --ride 1.5); e+=(AO_REEF_BEHIND=0 AO_ROCK_SHADOW_SHAPE=0 AO_MAP_COPIES=0 AO_REEF_EYE_TIGHT=0 AO_REEF_GLASS_TIGHT=0 AO_SAND_TILES=0 AO_QUALITY_LINES=0);; esac
     mkdir -p "$D/$p"; AO_LAST="PLACE done" AO_TIMEOUT=${PLACE_TIMEOUT:-900} ao_godot_open "$D/$p/godot.log" "${e[@]}" -- --path "$P" ${f[@]+"${f[@]}"} $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
@@ -70,6 +71,8 @@ garden_parts() { GARDEN_RUNS=parts PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_l
 garden_old() { GARDEN_RUNS=old garden_level; }
 garden_programs() { GARDEN_RUNS=programs PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_level; }      # the corals' and the sand's own programs, piece by piece
 garden_today() { GARDEN_RUNS=today PLACE_TIMEOUT=${PLACE_TIMEOUT:-1200} garden_level; }      # the short session of 28 Dec: what the big parts cost and what each cut of the day brings
+garden_now29() { GARDEN_RUNS=now29 PLACE_TIMEOUT=${PLACE_TIMEOUT:-2400} garden_level; }      # the run of 29 Dec: how fast it is, what each cut of the day before brings, the ship near and far and from its seat
+garden_was29() { GARDEN_RUNS=was29 garden_level; }      # the same garden with those cuts off, in one
 garden_shade() { GARDEN_RUNS=shade garden_level; }      # the same garden with the sun's shadows drawn once and kept (AO_KEPT_SHADE=1): its time and its pictures beside garden_today's
 garden_net() { GARDEN_RUNS=net garden_level; }
 garden_card() { GARDEN_RUNS=card garden_level; }

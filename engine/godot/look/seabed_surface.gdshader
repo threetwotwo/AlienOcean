@@ -93,6 +93,9 @@ varying vec3 far_w;       // how its living ends glow, what the grid has darkene
 #include "res://look/hide_skin.gdshaderinc"       // a big shark's skin (off unless hide_k); its place on the straight body travels in CUSTOM0
 #include "res://look/coral_life.gdshaderinc"      // each colony its own tone, one coat from heart to edge, calm from afar, relief up close (off unless life_k)
 #include "res://look/coral_near.gdshaderinc"   // hero corals: the polyps' tubes rise out of the arm as the eye comes near
+#ifdef CORAL_KNOBS
+uniform sampler2D knob_map : filter_linear_mipmap_anisotropic, repeat_disable;
+#endif
 void vertex() {
 #ifdef CORAL_FAR
 	vec2 v_tone; vec4 life_v;
@@ -147,6 +150,9 @@ void vertex() {
 		far_w = vec3(tip * life_glow * 0.40 * dot(w_fill_at(z, 0.8), vec3(0.333)), ao_reef_part(far_fill, z, up), clamp(0.25 + 0.17 * eye_m, 0.45, 1.0));
 	}
 #endif
+#ifdef CORAL_KNOBS
+	UV2 = CUSTOM0.xy;      // (in place of UV2: a Mac has no slot to spare; this program reads nothing else there)
+#endif
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
@@ -159,9 +165,14 @@ void fragment() {
 		if (ign >= cov) discard;
 	}
 #ifdef CORAL_FAR
-	float s_ao = screen_ao(SCREEN_UV), nv = dot(NORMAL, VIEW); vec3 skin_c = far_c; vec2 rim = skin_rim(nv); ALBEDO = skin_c * rim.y;
+	vec3 knob_c = vec3(1.0); float knob_open = 1.0;
+#ifdef CORAL_KNOBS      // the fine shape's normal in the smooth body's own frame (T along the picture's u, B = N x T), its paint against the body's, how open it lies between its knobs
+	{ vec4 k = texture(knob_map, UV2); vec2 t1 = dFdx(UV2), t2 = dFdy(UV2); vec3 T = (dFdx(VERTEX) * t2.y - dFdy(VERTEX) * t1.y) * sign(t1.x * t2.y - t2.x * t1.y); T = normalize(T - NORMAL * dot(NORMAL, T)); vec2 q = k.rg * 2.0 - 1.0;
+	NORMAL = normalize(T * q.x + cross(NORMAL, T) * q.y + NORMAL * sqrt(max(1.0 - dot(q, q), 0.02))); knob_c = vec3(k.b * 2.0); knob_open = (k.a - 0.1) / 0.9; }
+#endif
+	float s_ao = screen_ao(SCREEN_UV) * knob_open, nv = dot(NORMAL, VIEW); vec3 skin_c = far_c * knob_c; vec2 rim = skin_rim(nv); ALBEDO = skin_c * rim.y;
 	bool fuzz = life_fuzz > 0.0 && !skin_is(3.0) && UV.x > -0.5; v_skin = vec3(0.0, 0.0, 1.0); float tip = far_w.x;
-	if (fuzz) { v_skin.y = coral_fuzz(nv, length(wpos - CAMERA_POSITION_WORLD), 1.0) * far_w.z; tip *= s_ao * s_ao; ALBEDO = far_u * rim.y * (1.0 - v_skin.y) * mix(0.55, 1.0, s_ao); }
+	if (fuzz) { v_skin.y = coral_fuzz(nv, length(wpos - CAMERA_POSITION_WORLD), 1.0) * far_w.z; tip *= s_ao * s_ao; ALBEDO = far_u * knob_c * rim.y * (1.0 - v_skin.y) * mix(0.55, 1.0, s_ao); }
 	ROUGHNESS = roughness_base;
 	vec3 nemo_b = ALBEDO * w_bounce_at(max(water_y - wpos.y, 0.0), wnorm.y);
 	if (water_fill_ao > 0.5) {

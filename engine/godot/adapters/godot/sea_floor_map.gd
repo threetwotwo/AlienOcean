@@ -12,7 +12,9 @@
 ## Shader globals: water_floor_albedo (sampler2D: the floor's radiance in nits, linear; alpha 0 = nothing there),
 ## water_floor_height (sampler2D: world y = r / g, alpha 0 = nothing there),
 ## water_open (vec3: how far the ground round the eye has fallen away under the level's floor, by direction: share = x + y dir.x + z dir.z),
-## water_floor_org (vec4: centre x, centre z, size m, 1 = valid), water_floor_mean (vec4: the mean radiance, nits; 1 = valid).
+## water_floor_org (vec4: centre x, centre z, size m, 1 = valid), water_floor_mean (vec4: the mean radiance, nits; 1 = valid),
+## water_floor_now, water_floor_soft_now (vec3: how much light there is now for each part there was when the light map, and its soft copy, were drawn: a new map takes six
+## pictures, and while the hours ran by the old light under the new eye flickered; sky thread, 29 Dec 2026).
 class_name SeaFloorMap
 extends Node3D
 
@@ -52,7 +54,7 @@ var _vp_u: SubViewport
 var _vp_s: SubViewport         # the same reef in big soft shapes (look/sea_floor_soft.gdshader), for its image in the surface
 var version := 0               # + 1 when a capture is ready (reef light draws again from it)
 var light_now := Vector3.ZERO
-var _light_drawn := Vector3.ZERO
+var _light_drawn := Vector3.ZERO; var _drawn_in := -1      # and the frame it was asked for in: the picture is drawn with whatever light stands at that frame's end
 var light_of := Vector3.ZERO   # the light the ready capture was drawn in
 var org_now := Vector2.ZERO    # the centre of the capture that is ready (centre runs ahead while one is drawn)
 var mean_nits := Vector3.ZERO  # the floor's mean radiance (water_floor_mean), 0 until the first read back
@@ -119,6 +121,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("water_floor_soft", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("water_floor_org", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 96, 0))
 	rs.global_shader_parameter_add("water_floor_mean", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	rs.global_shader_parameter_add("water_floor_now", rs.GLOBAL_VAR_TYPE_VEC3, Vector3.ONE); rs.global_shader_parameter_add("water_floor_soft_now", rs.GLOBAL_VAR_TYPE_VEC3, Vector3.ONE)
 	rs.global_shader_parameter_add("water_open", rs.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
 	Engine.set_meta("floor_map_globals", true)
 
@@ -162,7 +165,14 @@ func set_ambient(nits: Vector3, light := Vector3.ZERO) -> void:
 	_env.ambient_light_color = col.linear_to_srgb() if UNDER_ON else col   # Godot takes a display colour and converts it (as WorldRoot._amb_col)
 	_env.ambient_light_energy = mx
 	light_now = light      # open sand's light (nits) at this moment: a capture is known by the light it was drawn in (reef_light.gd)
-	_tell_mean()
+	if _drawn_in == Engine.get_process_frames(): _light_drawn = light_now
+	_tell_mean(); _carry()
+
+## how much light stands now for each part of l; 1 while one of them is not known
+func _since(l: Vector3) -> Vector3: return light_now / l if minf(minf(l.x, l.y), l.z) > 0.0 and light_now != Vector3.ZERO else Vector3.ONE
+## The same for the two maps the surface's underside mirrors (sky thread, 29 Dec 2026)
+func _carry() -> void:
+	RenderingServer.global_shader_parameter_set("water_floor_now", _since(_light_drawn)); RenderingServer.global_shader_parameter_set("water_floor_soft_now", _since(light_of))
 
 ## The floor's mean light as the shaders read it: as measured, times what the light has become since that capture. A new one is ready only some pictures later; until then the water, whose haze is
 ## lit from below by this number, kept noon's sand under an eye open for the dusk: five to seven white pictures after every jump of the hour (28 Dec 2026)
@@ -212,13 +222,13 @@ func _step(st) -> void:
 	elif st == "draw":
 		for cam in _cams.slice(0, 2):
 			cam.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), Vector3(centre.x, ALTITUDE, centre.y))
-		_vp_alb.render_target_update_mode = SubViewport.UPDATE_ONCE; _light_drawn = light_now
+		_vp_alb.render_target_update_mode = SubViewport.UPDATE_ONCE; _light_drawn = light_now; _drawn_in = Engine.get_process_frames(); _carry()
 	elif st == "tops": _vp_h.render_target_update_mode = SubViewport.UPDATE_ONCE      # a frame later: both at once were more triangles than the whole view (24 Dec 2026)
 	elif st == "show": RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
 	elif st == "ready":
 		_vp_s.get_child(0).material.set_shader_parameter("floor_y", floor_level); _vp_s.render_target_update_mode = SubViewport.UPDATE_ONCE
 		if shape: RenderingServer.call_on_render_thread(shape.run.bind(1, 0, _vp_h.get_texture().get_rid()))
-		version += 1; org_now = centre; light_of = _light_drawn
+		version += 1; org_now = centre; light_of = _light_drawn; _carry()
 		_floor_mean(); _ask_tops()
 
 ## a new map is being drawn, and nobody jumped

@@ -353,7 +353,7 @@ void fragment() {
 				if (any(lessThan(f_u, vec2(0.01))) || any(greaterThan(f_u, vec2(0.99)))) break;
 				vec4 f_s = textureLod(water_floor_soft, f_u, 0.0); float f_up = f_s.a - (wi.z - H);
 				float f_c = clamp(0.5 + (f_s.a - f_q.z) / (2.0 * (0.12 + f_sp * f_t)), 0.0, 1.0) * smoothstep(0.1, 0.5, f_up);
-				if (f_c > f_best) { f_best = f_c; f_th = f_t; f_soft = f_s.rgb; }
+				if (f_c > f_best) { f_best = f_c; f_th = f_t; f_soft = f_s.rgb * water_floor_soft_now; }
 			}
 			f_hit = smoothstep(0.0, 1.0, f_best);
 		} else {
