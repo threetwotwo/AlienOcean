@@ -250,9 +250,9 @@ def adapt(path, style=None):
     O = R['outline']
     # real size: record.size.SL_mm (measured standard length of an adult); record.SL is the outline length in record
     # units on older records, so it is only the fallback, listed as a DEFAULT row when used
-    sl_mm = get(R, 'size.SL_mm', None, need=False)
+    sl_mm = get(R, 'size.SL_mm', None, need=False); sized = sl_mm is not None
     if sl_mm is None: sl_mm = get(R, 'SL', SL, need=False); DEFAULTS.append(dict(input='size.SL_mm', source='DEFAULT', value=f'record.SL ({sl_mm}), outline units, not mm'))
-    out = dict(species=D.get('species'), label=get(R, 'name', '', need=False), SL_mm=float(sl_mm))
+    out = dict(species=D.get('species'), label=get(R, 'name', '', need=False), SL_mm=float(sl_mm), sized=sized)      # (unsized: good for a look at its form; build.build refuses it)
     sc = lambda tab: [[a * f, b * f] for a, b in tab]
     out['outline'] = dict(top=fair_outline(sc(O['top'])), bot=close_jaw(fair_outline(sc(O['bot'])))[0], hw=sc(O['hw']),
                           nUp=[[a * f, b] for a, b in O['nUp']], nLo=[[a * f, b] for a, b in O['nLo']])
@@ -280,6 +280,11 @@ def adapt(path, style=None):
         if get(PO, k_, None, need=False) is not None: out['eye'][k_] = float(PO[k_]); P("the eye's turret", 'record.eye.reach, record.eye.under')
     # the soft skin that lies in over the ball (cage/near.py orbit_skin): record.eye.soft = how much of it, 1 = as on the living fish it was read off, 0 = none
     if get(PO, 'soft', None, need=False) is not None: out['eye']['soft'] = float(PO['soft']); P('soft skin round the eye', 'record.eye.soft')
+    # a brow over it (cage/near.py BROW): record.eye.brow {over, high, turn} = how far its edge lies down over the ball, how thick it stands on it (both eye radii), how its edge rises toward the snout (degrees); none where the record has none
+    if get(PO, 'brow', None, need=False) is not None:
+        bad = set(k_ for k_ in PO['brow'] if not k_.startswith('_')) - {'over', 'high', 'turn'}
+        if bad: raise ValueError(f'record.eye.brow: unknown words {sorted(bad)}, known are over, high, turn')
+        out['eye']['brow'] = {k_: float(v_) for k_, v_ in PO['brow'].items() if not k_.startswith('_')}; P('the brow over the eye', 'record.eye.brow')
     # the soft ring of skin on the orbit's margin (form.orbit_roll): record.skeleton.eye.rim = how high it stands (x eye radius), rim_low = the share of that under the eye
     for k_ in ('rim', 'rim_low'):
         if get(E, k_, None, need=False) is not None: out['eye'][k_] = float(E[k_]); P('ring of skin round the eye', 'record.skeleton.eye.rim, rim_low')
@@ -313,7 +318,7 @@ def adapt(path, style=None):
     else: DEFAULTS.append(dict(input='skeleton.eye.skin_up', source='DEFAULT', value='scan line from eye height (checks.EA1_LINE)'))
     seam = np.array(get(R, 'mouth.seam')) * f
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)),
-                        grown=float(get(R, 'mouth.grown', 0.0, need=False)), plate_edge=float(get(R, 'mouth.plate_edge', 1.0, need=False)), maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)), plate_end=get(R, 'mouth.plate_end', None, need=False), soft=float(get(R, 'mouth.soft', 0.0, need=False)), dark=float(get(R, 'mouth.dark', 0.0, need=False)), pout=float(get(R, 'mouth.pout', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
+                        grown=float(get(R, 'mouth.grown', 0.0, need=False)), plate_edge=float(get(R, 'mouth.plate_edge', 1.0, need=False)), maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)), plate_end=get(R, 'mouth.plate_end', None, need=False), lower_lip=get(R, 'mouth.lower_lip', None, need=False), soft=float(get(R, 'mouth.soft', 0.0, need=False)), dark=float(get(R, 'mouth.dark', 0.0, need=False)), pout=float(get(R, 'mouth.pout', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
     P('mouth cleft + maxilla', 'record.mouth.seam')
     # mouth.loops: how many loops of skin the cage lays between the lips and the head's first whole ring, at least (without it as many as the head has rings in front of that one). A mouth at the end of a
     # pout has few rings before it and a whole tube to cover
@@ -438,6 +443,8 @@ def adapt(path, style=None):
         out['hyoid']['suction_deg'] = float(sd); P('hyoid suction turn', 'record.jaw.linkage.hyoid')
     sk = get(R, 'jaw.linkage.skull', None, need=False)
     if sk is not None: out['skull_deg'] = float(sk); P('head lift in a strike', 'record.jaw.linkage.skull')      # head_clip.reach
+    cv = get(R, 'jaw.linkage.cover', None, need=False)
+    if cv is not None: out['flare_deg'] = float(cv); P('gill cover swing', 'record.jaw.linkage.cover')      # pose.flare_of
     hg = get(G, 'opercle.hinge', None, need=False)
     if hg is not None: out['opercle_hinge'] = [hg[0] * f, hg[1] * f]; P('opercle hinge', 'record.skeleton.gills.opercle.hinge')
     else:
@@ -526,6 +533,7 @@ def adapt(path, style=None):
     # where the head is scaled: 1, only its upper half 0.5, or bare 0 (record scales.grow.regions; a wrasse's whole head is bare skin, and until 25 Dec every head was drawn scaled)
     kind = lambda v: 0.0 if str(v).lower().startswith('naked') else 0.5 if 'upper' in str(v).lower() else 1.0
     if get(S, 'net', None, need=False) is not None: out['scales']['net'] = float(S['net'])          # (how plainly the pigment draws them; unset: as plainly as they stand up)
+    if get(S, 'grain', None, need=False) is not None: out['scales']['grain'] = float(S['grain'])          # (a fish without scales: how long the scale would be whose fine grain its skin has, maps.scale_step)
     if get(S, 'nape', None, need=False) is not None: out['scales']['nape'] = float(S['nape'])          # (maps.scaled_from)
     out['scales']['head'] = {k: kind(get(S, 'grow.regions.' + k, 'scaled', need=False)) for k in ('cheek', 'opercle', 'nape')}
     # ... and how those scales are laid (record scales.head: show, front, size, rim; maps.py): what the record leaves out the maker decides
@@ -553,7 +561,7 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_split = {}; fins_fringe = {}; fins_worn = {}; fins_hem = {}; fins_ray = {}; fins_root = {}; fins_own_hue = []
+    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_split = {}; fins_fringe = {}; fins_worn = {}; fins_hem = {}; fins_ray = {}; fins_root = {}; fins_own_hue = []; fins_wedge = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
@@ -583,6 +591,7 @@ def adapt(path, style=None):
         if one('own_hue'): fins_own_hue.append(mk)
         if one('film') is not None: fins_film[mk] = float(one('film'))
         if one('ray_film') is not None: fins_ray_film[mk] = float(one('ray_film'))
+        if one('wedge') is not None: fins_wedge[mk] = float(one('wedge'))      # (1 .. 0: how much of the dense front edge of a tail, a back or a belly fin this one has, unset all of it: a boxfish's are clear from edge to edge)
         if one('hem') is not None: fins_hem[mk] = float(one('hem'))      # (how plain the thin dark hem of a tail is, 0 none .. 1, default; none where a border or a mark draws its margin: fins.TAIL_HEM)
         if one('fringe') is not None: fins_fringe[mk] = float(one('fringe')); fins_worn[mk] = int(one('worn') or 0)      # (0 .. 1: a tail's worn edge of loose ray tips, fins.tail_fringe; worn: which one of all the ways it can wear, a whole number: no two fish wear alike)
         if one('split') is not None: fins_split[mk] = float(one('split'))      # (0 few broad rays .. 1 many fine strands: fins.tail_lines)
@@ -617,6 +626,7 @@ def adapt(path, style=None):
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), mirror=float(np.clip(G0.get('mirror', 1.0), 0, 1)), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
+    if fins_wedge: out['paint']['fins_wedge'] = fins_wedge
     if G0.get('living'): out['paint']['living'] = G0['living']      # (pale skin of cells, each a tone of its own: coat/pigment.ground)
     if get(R, 'paint.as_seen', None, need=False): out['paint']['as_seen'] = True      # (its colours are what the game's picture is to show, not paints: ao_style.own_colours, garden_light)
     # a scale of two tones (record paint.ground.scales {lab, reach [back, belly], soft, share}): coat/skin.py pale_edge

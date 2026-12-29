@@ -12,7 +12,7 @@ layout(set = 0, binding = 1) uniform sampler2D color_src;
 layout(set = 0, binding = 2) uniform sampler2D depth_tex;
 layout(set = 0, binding = 3, std140) uniform Params {
 	mat4 inv_proj;
-	mat4 cam_basis;
+	mat4 cam_basis;  // its last column, no part of the turn: how high the eye is over the sea (m), how far the sea's last strip melts into the sky (0 = no sea), the waves' share of that (m)
 	vec4 MA;          // moon A: direction (world, y-up), angular radius (rad); w 0 = none
 	vec4 MB;
 	vec4 DG;          // depth gain rgb (under-water white point), w: teal trim (mode 3)
@@ -31,7 +31,8 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 a0;          // Godot's film for the rest of the share: exposure, AgX contrast, picture contrast, colour strength
 	vec4 h0;          // the veil (mode 3): the share of every point's light spread round it, and its PSF weights 0-2
 	vec4 h1;          // PSF weights 3-4, the alpha written (1; FSR 2 reads it as its reactive mask: agx_effect.gd), BloomMax
-	vec4 r0;          // the look's film: the room above middle grey (agx_effect.gd film_room): where its shoulder begins (0 = the short one of 23 Dec), how soft it is, how much of a bright colour's own hue it keeps
+	vec4 r0;          // the look's film: the room above middle grey (agx_effect.gd film_room): where its shoulder begins (0 = the short one of 23 Dec), how soft it is, how much of a bright colour's own hue it keeps; w: the night eye's share (0 = by day)
+	vec4 r1;          // the night eye: the blue it sees the dark in (luminance 1), and the light (exposed units) at which half the colour is back
 } P;
 layout(set = 0, binding = 4) uniform sampler2D glare0;
 layout(set = 0, binding = 5) uniform sampler2D glare1;
@@ -58,6 +59,8 @@ mat3 hm(float a, float b, float c, float d, float e, float f, float g, float h, 
 	return transpose(mat3(a, b, c, d, e, f, g, h, i));
 }
 
+bool broken(vec3 v) { return any(equal(floatBitsToUint(v) & uvec3(0x7f800000u), uvec3(0x7f800000u))); }      // no number at all, or past what the picture holds; off its bits: a driver may take isnan() for "never" (look/bloom.glsl)
+
 // SOFT DISTANCE (26 Dec, two critics: "far reefs keep every twig, so they look small instead of far"; the locked picture and the films have a soft background): water throws light a little
 // aside on its long way to the eye. A point past P.p7.z metres spreads over P.p7.y x (1 - from / its distance) radians. A look counts only if what it finds is itself spread that far, so a near
 // thing keeps its knife edge and never bleeds into the reef behind it; what stands behind counts no wider than the pixel's own thing. Open water and the sea overhead have no depth: they only
@@ -75,7 +78,7 @@ vec3 far_soften(ivec2 px, ivec2 sz, vec3 own) {
 		float a = 2.39996 * float(i) + 0.7, o = r * sqrt((float(i) + 0.8) / 12.0); ivec2 q = clamp(px + ivec2(round(vec2(cos(a), sin(a)) * o)), ivec2(0), sz - 1);
 		float zq = metres(q, vec2(sz)), rq = zq > 0.0 ? most * max(1.0 - P.p7.z / zq, 0.0) : (z > 0.0 ? r : 0.0); if (z > 0.0 && zq > z) rq = min(rq, r);
 		float w = clamp(rq - o + 1.0, 0.0, 1.0);
-		vec3 cq = texelFetch(color_src, q, 0).rgb; if (any(isnan(cq)) || any(isinf(cq))) w = 0.0;
+		vec3 cq = texelFetch(color_src, q, 0).rgb; if (broken(cq)) w = 0.0;
 		sum += mix(own, cq, w); n += 1.0;
 	}
 	return sum / n;
@@ -126,12 +129,24 @@ vec3 godot_film(vec3 x) {
 	return to_linear(clamp(mix(vec3(dot(y, vec3(0.33333))), y, P.a0.w), vec3(0.0), vec3(1.0)));
 }
 
+// THE NIGHT EYE (28 Dec, Gary: "too bright and too colorful in the moonlight"; film stills by moon: Life of Pi, Finding Nemo, Coco). Neither film had one that knew light from dark: all colour went a
+// little, everywhere, toward grey, and the garden's corals stood in the moon in their daytime colours. In the dark the eye sees no colour, only light, all of it bluish, and red things darkest; what is
+// bright or shines by itself is seen in its own colour. So a dim reef is one quiet blue and a glowing animal in it keeps its colour, with no list of what glows
+vec3 night_eye(vec3 x) {
+	float l = 0.5 * dot(x, LUMA) + 0.5 * max(max(x.r, x.g), x.b), v = dot(x, vec3(0.06, 0.62, 0.32));
+	return mix(x, v * P.r1.rgb, P.r0.w * P.r1.w / (l + P.r1.w));
+}
+
 void main() {
 	ivec2 sz = ivec2(P.p5.xy);
 	ivec2 px = ivec2(gl_GlobalInvocationID.xy);
 	if (px.x >= sz.x || px.y >= sz.y) return;
 	float mode = P.p4.w;
 	vec3 buf = texelFetch(color_src, px, 0).rgb;
+	if (broken(buf)) {      // a pixel some material could not work out takes the colour round it
+		vec4 sum = vec4(0.0); for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { vec3 q = texelFetch(color_src, clamp(px + ivec2(i, j), ivec2(0), sz - 1), 0).rgb; if (!broken(q)) sum += vec4(q, 1.0); }
+		buf = sum.rgb / max(sum.w, 1.0);
+	}
 	if (mode > 2.5 && P.p7.y > 0.0 && P.SunT.w > 0.5) buf = far_soften(px, sz, buf);
 	if (mode > 1.5 && mode < 2.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, P.h1.z)); return; }
 	if (mode > 0.5 && mode < 1.5) { imageStore(color_out, px, vec4(buf, P.h1.z)); return; }
@@ -149,6 +164,15 @@ void main() {
 	float skym = (depth <= 0.0 && P.SunT.w < 0.5) ? 1.0 : 0.0;
 	vec4 vp = P.inv_proj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
 	vec3 vd = normalize(mat3(P.cam_basis) * (vp.xyz / vp.w)); // view direction, world (Unreal -normalize(CamV))
+
+	// THE SEA'S LAST HALF DEGREE (29 Dec, Gary: "There is a very fine hairline at the horizon"): look/sea_top melts it into the sky, but the finish took the one for sky and the other not, so it stood as a pale row
+	// under the sky at night and dusk. As far as it is sky there, it is sky here: the same sums as sea_top's melt, for what lies at the sea's own height and nothing that stands on it (the far mesh is coarse: a metre off the curve 32 km out)
+	vec4 sea = P.cam_basis[3];
+	if (depth > 0.0 && sea.y > 0.0 && sea.x > 0.0 && P.SunT.w < 0.5) {
+		vec4 q = P.inv_proj * vec4(uv * 2.0 - 1.0, depth, 1.0); vec3 at = mat3(P.cam_basis) * (q.xyz / q.w); float far = length(at);
+		float stands = sea.x + at.y + dot(at.xz, at.xz) / 4.0e5 * smoothstep(0.0, 1.0, sea.x);
+		if (abs(stands) < 0.3 + sea.z + 2.0e-9 * far * far) { float low = max(sqrt(2.0 * sea.x / 2.0e5) - 0.0045, 0.0); skym = sea.y * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, max(-at.y / far - low + max(stands, 0.0) / max(far, 1.0), sea.z / max(far, 1.0)))); }
+	}
 
 	// the picture in scene units (nits): Godot's buffer is already multiplied by its exposure normalisation
 	vec3 c = max(buf / max(BufScale, 1e-30), vec3(0.0));
@@ -189,14 +213,13 @@ void main() {
 	// camera veiling glare (bloom): same exposed units as the pyramid's prefilter (look/bloom.glsl)
 	if (P.p6.x > 0.0) {
 		vec3 ex = clamp(c - P.p6.y, vec3(0.0), vec3(P.p6.w));
-		ex = mix(ex, vec3(0.0), bvec3(uvec3(isnan(c)) | uvec3(isinf(c))));   // as the prefilter: a broken texel gives no glare
 		// the same lone-texel rule as the pyramid's prefilter (neighbours in the same exposed units)
 		float kx = Exposure * exp2(Bias) / max(BufScale, 1e-30);
 		vec3 nb = vec3(0.0);
 		for (int q = 0; q < 4; q++) {
 			ivec2 o4 = q == 0 ? ivec2(1, 0) : q == 1 ? ivec2(-1, 0) : q == 2 ? ivec2(0, 1) : ivec2(0, -1);
 			vec3 bn = texelFetch(color_src, clamp(px + o4, ivec2(0), sz - 1), 0).rgb;
-			bn = mix(bn, vec3(0.0), bvec3(uvec3(isnan(bn)) | uvec3(isinf(bn))));
+			if (broken(bn)) bn = vec3(0.0);   // as the prefilter: a broken texel gives no glare
 			nb = max(nb, clamp(bn * kx * max(P.DG.rgb, vec3(0.0)) - P.p6.y, vec3(0.0), vec3(P.p6.w)));
 		}
 		ex = min(ex, max(vec3(P.p8.z), P.p8.w * nb));
@@ -316,6 +339,7 @@ void main() {
 			g = max(g + P.h0.x * (v - clamp(buf, vec3(0.0), vec3(P.h1.w))), vec3(0.0));
 		}
 		g *= vig;
+		if (P.r0.w > 0.0) g = night_eye(g);
 		if (P.f0.x > 0.0) g = mix(godot_film(g), look_film(g), P.f0.x);
 		imageStore(color_out, px, vec4(g, P.h1.z)); return;
 	}

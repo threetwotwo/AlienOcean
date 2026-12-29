@@ -51,7 +51,7 @@ static func load_record(path: String) -> Dictionary:
 	var rec: Dictionary = JSON.parse_string(f.get_as_text())
 	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
 		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); _leave_out(rec); _leave_out(more); rec.erase("more"); b.merge(rec, true)
-		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not (q.get("species") if q is Dictionary else [q[2][0], q[2][1]]) in rec.less[k])
+		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not _less(q, rec.less[k]))
 		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
 		for q: String in Array(rec.get("beside", [])) + Array(more.get("beside", [])): _beside(b, String(b["_dir"]).path_join(q))      # (paths count from the base's folder, as all its files do)
 		return b
@@ -64,6 +64,14 @@ static func _leave_out(rec: Dictionary) -> void:
 	var off := OS.get_environment("AO_PARTS_OFF").split(",", false); for k: String in ["ledges", "forest"]: if k in off: rec.erase(k)
 	if off.is_empty() or not rec.has("beside"): return
 	rec["beside"] = Array(rec.beside).filter(func(q: String) -> bool: return not q.get_file().get_basename() in off)
+
+## Is this thing of the base's among those the level leaves out ("less": {list: [...]})? A species' name leaves out all of its groups; {"species": s, "near": [x, y], "m": 12} only the one whose first animal is that near (28 Dec 2026).
+static func _less(q, out: Array) -> bool:
+	if not q is Dictionary: return [q[2][0], q[2][1]] in out
+	for o in out:
+		if o is String and o == q.get("species"): return true
+		if o is Dictionary and o.species == q.get("species") and q.has("at") and Vector2(q.at[0][0], q.at[0][1]).distance_to(Vector2(o.near[0], o.near[1])) < float(o.m): return true
+	return false
 
 ## A part of the place that is built and changed on its own (its file: "scene-place/1") says itself which ways lead through it and where the sun must stand on it; so the record that names it stays one line longer.
 static func _beside(rec: Dictionary, file: String) -> void:
@@ -111,15 +119,17 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var n := ScenePlaceS.new(); n.field = fp; parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.stone_sand = String(sp.get("sand", "")); n.stone_sand_shade = float(sp.get("sand_shade", 0.8)); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
 	out.beside = []; var paint: Dictionary = rec.get("stones", {})
 	for q: String in rec.get("beside", []):
-		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", "")); b.stone_sand_shade = float(paint.get("sand_shade", 0.8)); b.stone_pits = float(paint.get("pits", 1.0)); b.stone_shade = float(paint.get("shade", 1.0))
+		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", "")); b.stone_sand_shade = float(paint.get("sand_shade", 0.8)); b.stone_pits = float(paint.get("pits", 1.0)); b.stone_near = String(paint.get("near", "")); b.stone_shade = float(paint.get("shade", 1.0))
 		parent.add_child(b); b.setup(String(rec.get("_dir", "res://")).path_join(q), [], surface_y); out.beside.append(b)
-	if rec.has("ledges"): _ledges(parent, rec.ledges, surface_y)
+	var stones: Array[ShaderMaterial] = []; if rec.has("ledges"): stones = _ledges(parent, rec.ledges, surface_y)
 	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))
 	if ScenePlaceS.cheap and parent.is_inside_tree():      # what wears the game's sand here: the fine sheets, then the ground under them (a place of its own has done its own: scene_place.gd)
 		var sand: Shader = load("res://look/ground_surface.gdshader"); var lies := parent.find_children("*", "MeshInstance3D", true, false).filter(func(q): return q.material_override is ShaderMaterial and q.material_override.shader == sand)
 		lies.sort_custom(func(a, b): return a.name.begins_with("Sand_") and not b.name.begins_with("Sand_"))
-		if not lies.is_empty(): GroundSplit.lay(parent, lies)
+		var start = rec.get("spawn", {}).get("at")
+		if not lies.is_empty(): GroundSplit.lay(parent, lies, Vector2(start[0], start[1]) if start != null else Vector2.INF)
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(_borrowed(rec.forest) if rec.forest.has("of") else rec.forest, surface_y); parent.add_child(w); out.forest = w
+	if out.get("forest") != null and rec.get("ledges", {}).has("crust"): _crust(out.forest._giant(), rec.ledges.crust, stones[0]); out.forest.crusted = stones      # (the trees take the stone's tone where they stand on it, and their crust on it has their light at night)
 	for d in rec.get("doors", []): var n := PlaceDoorS.new(); n.setup(d, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("vessels", []):
 		var n = load("res://adapters/godot/vessel_rig.gd").new(); n.start = Transform3D(Basis(Vector3.UP, yaw_of(float(q.get("yaw", 0.0)))), world(q.at, surface_y)); n.doors = out.plugs.filter(func(d) -> bool: return d is PlaceDoorS); parent.add_child(n); out.plugs.append(n)
@@ -201,7 +211,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 ## A piece of the ground in finer grain than its 1 m cells, laid over them: real ripples as height ("sheets": [files without .res, beside them _col.res]). The drawn ripples stay off there.
 static func _sheet(parent: Node3D, path: String, surface_y: float, paint: Array) -> void:      # paint: the sheet's own dry sand, [the sand, its darker patches]; empty = the game's
 	if not ResourceLoader.exists(path + ".res"): push_warning("no sand sheet " + path + ": run tools/fetch_assets.py"); return
-	var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.position.y = surface_y; mi.lod_bias = 2.0; mi.name = "Sand_" + path.get_file(); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res") if SandMarks.FACES else CornerOrder.mesh(load(path + ".res")); mi.position.y = surface_y; mi.lod_bias = 2.0; mi.name = "Sand_" + path.get_file(); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = LayeredFloor.ground_of({"own_ripples": 1.0}.merged({"sand_paint": paint} if paint.size() == 2 else {}), WorldTextures.make_material("res://assets/world/worldtex")); mi.set_meta("substrate", "soft"); parent.add_child(mi)
 	var sb := StaticBody3D.new(); sb.name = "Sand"; sb.collision_layer = 1; sb.position.y = surface_y; sb.set_meta("substrate", "soft"); var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)
 
@@ -225,10 +235,18 @@ static func _borrowed(q: Dictionary) -> Dictionary:
 		life.append(n)
 	f.trees = []; f.life = life; return f.merged(q, true)      # (its own "fine" and "shade_m" win: from here they are looked at from farther off)
 
+## What grows on these rocks runs out over them: "crust": the line tools/rock_cast/crust_map.py prints ({"map": path without _c.png and _y.png, "at", "size", "y", "reach"}, "k": how far, 1 as it is)
+## `beside`: a skin that wears this crust already; its two pictures are shared, not kept twice.
+static func _crust(mat: ShaderMaterial, q: Dictionary, beside: ShaderMaterial = null) -> void:
+	for k: String in ["c", "y"]: mat.set_shader_parameter("crust_" + k, beside.get_shader_parameter("crust_" + k) if beside != null else ImageTexture.create_from_image(Image.load_from_file("%s_%s.png" % [q.map, k])))
+	mat.set_shader_parameter("crust_at", Vector4(q.at[0], -q.at[1], q.size[0], q.size[1])); mat.set_shader_parameter("crust_h", Vector3(q.y[0] + LagoonWaterField.SURFACE_Y, q.y[1] + LagoonWaterField.SURFACE_Y, q.reach)); mat.set_shader_parameter("crust_k", float(q.get("k", 1.0)))
+
 ## Walls of real layered rock: each piece with its own levels of detail, in the reef rocks' material, solid from both sides.
-static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
+static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> Array[ShaderMaterial]:
 	var mat := Kit._skin("rock"); var c := DressCell.new(); var stone := String(q.get("stone", q.dir)); mat.set_shader_parameter("wide_c", c._image_tex(stone.path_join("stone_c.png"))); mat.set_shader_parameter("wide_n", c._image_tex(stone.path_join("stone_n.png"), true))      # "stone": the folder of another place whose stone it shares
 	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); mat.set_shader_parameter("hue_k", float(q.get("hue", 1.0)))
+	if q.has("crust"):      # (before the copies for "other" are made; a program of its own, so no other rock carries it)
+		var sh := Shader.new(); sh.code = mat.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CRUST"); sh.set_meta("made_from", mat.shader.resource_path); mat.shader = sh; _crust(mat, q.crust)
 	var other := []      # "other": [{"begins": "cave", "stone": "pores", "tile": 3.0, "hue": 1.0}]: parts whose names begin so wear another tile of the same folder (<stone>_c.png, <stone>_n.png), on their sides and tops
 	for o: Dictionary in q.get("other", []):
 		var m: ShaderMaterial = mat.duplicate(); var own := c._image_tex(stone.path_join(o.stone + "_c.png")); m.set_shader_parameter("wide_c", own); m.set_shader_parameter("wide_top", own); m.set_shader_parameter("wide_top_own", 1.0); m.set_shader_parameter("wide_n", c._image_tex(stone.path_join(o.stone + "_n.png"), true))
@@ -245,8 +263,10 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 		var path := String(q.dir).path_join(f)
 		if not ResourceLoader.exists(path + ".res"): push_warning("no wall " + path + ": run tools/fetch_assets.py"); continue
 		var grown := String(q.get("turf", "")).path_join(f + ".res"); if q.has("turf") and OS.get_environment("AO_WALL_TURF") != "0" and ResourceLoader.exists(grown): path = grown.trim_suffix(".res")      # "turf": a folder of the same walls with turf in their colours (tools/reef/kit/wall_moss.py); AO_WALL_TURF=0 shows them bare
-		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); path = String(q.dir).path_join(f); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = fine; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
+		var mi := MeshInstance3D.new(); mi.mesh = CornerOrder.mesh(load(path + ".res")); path = String(q.dir).path_join(f); mi.material_override = mat; mi.transform = stand; mi.visibility_range_end = seen; mi.lod_bias = fine; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
 		mi.name = "Rock_" + f; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
-		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.transform = stand; sh.visibility_range_end = seen; sh.lod_bias = fine; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
+		var sh := MeshInstance3D.new(); sh.mesh = CornerOrder.mesh(load(path + "_shade.res")); sh.transform = stand; sh.visibility_range_end = seen; sh.lod_bias = fine; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
 		if f in q.get("closed", []): var bk := MeshInstance3D.new(); bk.name = "Rock_back_" + f; bk.mesh = _turned(sh.mesh); bk.material_override = mi.material_override; bk.transform = stand; bk.visibility_range_end = seen; bk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(bk)
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = stand; var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)
+	var skins: Array[ShaderMaterial] = [mat]; for o in other: skins.append(o[1])
+	return skins

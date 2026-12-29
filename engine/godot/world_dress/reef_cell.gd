@@ -9,6 +9,7 @@
 ##   (no nodes), one chunk a frame nearest the eye first, so a cell arriving costs no frame spike. Ray hits report this node.
 class_name ReefCell
 extends Node3D
+const BrainSenses := preload("res://adapters/godot/brain_senses.gd")
 
 const LIB := "res://assets/world/reef/lib/reef.tres"
 static var MATS := [LIB]   # one material (a loader may point it at its own lib before the first cell: test_level AO_REEF_LIB): each MultiMesh carries its own detail window (instance uniform reef_win)
@@ -227,7 +228,11 @@ static func wear(path: String) -> void:
 	if MATS == [path]: return
 	MATS = [path]; _mats.clear(); _bend.clear(); _cast.clear(); _cast_wide.clear(); _cast_solid.clear(); _far.clear(); _registered = false; _eye_owner = 0
 
+## Its larger corals are worth a look of the girl's (adapters/godot/brain_senses.gd).
+func sights() -> Array: return BrainSenses.of_seats("%s_%d" % [name, get_instance_id()], "coral", global_transform * seat, radius)
+
 func _ready() -> void:
+	add_to_group(&"her_sights")
 	add_to_group(&"sea_view")
 	if _mats.is_empty():
 		if OS.get_environment("AO_REEF_LIB") != "": MATS = [OS.get_environment("AO_REEF_LIB").path_join("reef.tres")]
@@ -327,6 +332,21 @@ static func shade_win(win: Vector3, tsq: float, tsqn: float, fpx: float) -> Vect
 	var y := win.y if win.z > 0.5 or tsqn <= 0.0 else maxf(win.y, minf(a / tsqn, b))
 	return Vector3(x, maxf(y, x), win.z)
 
+## A coral that stands large in the picture changes to its coarser shape sooner (29 Dec 2026). Close by the levels go from 48,000 triangles straight to 12,000 or 4,000, so a dozen corals round her at the pink
+## ledge had a third of all coral triangles, two or three pixels each. From BIG_PX[0] of a 540 px picture on, a change comes at `big_near` of its distance; under BIG_PX[1] nothing changes: there a level less
+## shows as melted knobs. Where one level ends the next begins with the same number, so no gap opens.
+## In the game since 29 Dec (Gary: "Yes, use them"); AO_CORAL_BIG=1 = as before. Performance, whose corals all change sooner (Graphics.canvas), has the same shapes at the same distance.
+const BIG_NEAR := 0.5
+static var big_near := float(OS.get_environment("AO_CORAL_BIG")) if OS.get_environment("AO_CORAL_BIG") != "" else BIG_NEAR
+const BIG_PX := Vector2(260.0, 150.0)
+## The pink table corals stay as fine as before: their knobs are triangles alone, and the coarser shape loses them (Gary, 29 Dec: "Can't you use normals"; a normal map for them is being made, then this list goes).
+const KNOBBED := ["_tiers_a_rose", "_tiers_t_softrose", "_shelf_a_rose", "_plate_a1_pink", "_plate_a2_pink", "_plate_a3_pink"]
+static func knobbed(file: String) -> bool: return KNOBBED.any(func(q): return q in file)
+static func big(d: float, fpx: float) -> float:      # d: how many of its radii away the level changes
+	if big_near >= 1.0 or d <= 0.0 or fpx <= 0.0: return d
+	var near := 2.0 * DRAW_R * fpx / BIG_PX.x; var far := 2.0 * DRAW_R * fpx / BIG_PX.y
+	return d * big_near if d <= near else d if d >= far else lerpf(near * big_near, far, (d - near) / (far - near))
+
 static var _tsq_of := {}                          # mesh path -> sqrt(triangles), shared by every cell (main thread)
 func _shade_init() -> void:
 	var n := draw_mm.size()
@@ -357,7 +377,8 @@ func _set_fpx(view: Array) -> bool:
 	_fpx = fpx; _detail = detail; _dear = PackedFloat32Array()
 	for m in draw_mm.size():
 		var own := lens * fpx * 2.0 / SHADE_REF_H * (1.0 if "_fan" in _file(m) else detail) if lens > 0.0 else 1.0
-		_win[m] = shade_win(Vector3(draw_win[m].x * own, draw_win[m].y if draw_win[m].z > 0.5 else draw_win[m].y * own, draw_win[m].z), _tsq[m], _tsqn[m], fpx)
+		var seen := 0.0 if knobbed(_file(m)) else fpx      # (0 = big() leaves it alone)
+		_win[m] = shade_win(Vector3(big(draw_win[m].x * own, seen), draw_win[m].y if draw_win[m].z > 0.5 else big(draw_win[m].y * own, seen), draw_win[m].z), _tsq[m], _tsqn[m], fpx)
 		if m < _rids.size() and _rids[m].is_valid():
 			for q in [_rids[m], _mi_rids[m]] + _sh_rids.slice(m * BANDS, (m + 1) * BANDS): if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
 	return true
@@ -581,6 +602,18 @@ static func _far_mat(of: ShaderMaterial) -> ShaderMaterial:
 		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
 	return _far[of]
 
+## Knobs as a picture (Gary, 29 Dec 2026: "Can't you use normals"): a coral whose small form was triangles alone has from its second level on a smooth body, and a picture of the fine shape's normals, paint and gaps on it.
+## knobs: the coral's file -> [the smooth body (CUSTOM0.xy = its place in the picture), the picture, from how many metres (at size 1) it is worn]. Its own program, so no other coral pays (#define CORAL_KNOBS, look/seabed_surface.gdshader).
+static var knobs := {}
+static var _knob_mats := {}
+static func _knob_mat(of: ShaderMaterial, map: Texture2D) -> ShaderMaterial:
+	if not _knob_mats.has(map):
+		var m: ShaderMaterial = _far_mat(of).duplicate(); var s := Shader.new(); s.code = m.shader.code.replace("#define CORAL_FAR\n", "#define CORAL_FAR\n#define CORAL_KNOBS\n"); s.set_meta("made_from", m.shader.get_meta("made_from", "")); m.shader = s
+		m.set_shader_parameter("knob_map", map); _knob_mats[map] = m; _mats.insert(1, m)
+	return _knob_mats[map]
+func _wear(i: int, of: ShaderMaterial, far: bool) -> ShaderMaterial:
+	return _knob_mat(of, knobs[_file(i)][1]) if draw_tier[i] == 1 and knobs.has(_file(i)) else _far[of] if far else of
+
 func _fine_of(mesh: Mesh) -> Vector2:      # look/coral_macro.gdshaderinc: UV = (cup width, its kind and relief), UV2.x = how near the skin is full
 	var out := Vector2(0.0, GRAIN_PX if WorldRoot.of_level("coral_grain", 0.0) > 0.0 else RELIEF_PX)
 	if mesh == null: return out
@@ -617,7 +650,7 @@ func _wear_far(anew := false) -> void:      # main thread
 	for i in _far_now.size():
 		var far := _far_now[i] if far_program else 0
 		if far == _far_worn[i] and not anew or not _rids[i].is_valid(): continue
-		_far_worn[i] = far; var m := mat_of(CoralSkin.of(_file(i)) if draw_mm[i].mesh != null else 0.0, _file(i)); RenderingServer.instance_geometry_set_material_override(_rids[i], (_far[m] if far == 1 else m).get_rid())
+		_far_worn[i] = far; var m := mat_of(CoralSkin.of(_file(i)) if draw_mm[i].mesh != null else 0.0, _file(i)); RenderingServer.instance_geometry_set_material_override(_rids[i], _wear(i, m, far == 1).get_rid())
 var _over := false      # a check's own materials are on (set_override)
 
 ## what an entry's light copies are drawn with
@@ -645,7 +678,7 @@ func make_draws(budget_ms: float) -> bool:
 		var rid := rs.instance_create2(mm.get_rid(), scen); _rids[_made] = rid
 		rs.instance_set_transform(rid, xf)
 		var skin := CoralSkin.of(_file(_made)) if mm.mesh != null else 0.0; var mat := mat_of(skin, _file(_made)); var bends := mat in _bend.values()
-		rs.instance_geometry_set_material_override(rid, mat.get_rid())
+		rs.instance_geometry_set_material_override(rid, _wear(_made, mat, false).get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
 		if skin > 0.0: rs.instance_geometry_set_shader_parameter(rid, "skin_kind", skin)
 		if bends: _rise(rid, _made)
@@ -664,7 +697,7 @@ func make_draws(budget_ms: float) -> bool:
 		if far != null:
 			far.instance_count = mm.instance_count; far.visible_instance_count = 0
 			var q := rs.instance_create2(far.get_rid(), scen)
-			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
+			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, _wear(_made, mat, false).get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF); rs.instance_set_visible(q, false)
 			if skin > 0.0: rs.instance_geometry_set_shader_parameter(q, "skin_kind", skin)
 			if bends: _rise(q, _made)
@@ -750,11 +783,18 @@ func m_alone(i: int) -> bool: return i < _alone.size() and _alone[i] == 1
 static var eye_copy := false        # a question for the bench, never the game: what would the eye's view cost with the mirror's copies? (lever "eye_reef_coarse")
 func _layers(i: int) -> void:      # who sees the entry, who its copies
 	var rs := RenderingServer; var bit := func(l: int) -> int: return 1 << (l - 1)
-	var eye: int = bit.call(SeaFloorMap.FINE_MOVER_LAYER); var mir: int = bit.call(SeaMirror.MIRROR_LAYER); var twin := _mi_rids[i].is_valid()
+	var eye: int = bit.call(SeaFloorMap.HERS_LAYER if _apart else SeaFloorMap.FINE_MOVER_LAYER); var mir: int = bit.call(SeaMirror.MIRROR_LAYER); var twin := _mi_rids[i].is_valid()
 	rs.instance_set_layer_mask(_rids[i], 0 if twin and eye_copy else eye if twin and mirror_copy else eye | mir)
 	for b in BANDS: if _sh_rids[i * BANDS + b].is_valid(): rs.instance_set_layer_mask(_sh_rids[i * BANDS + b], eye | mir)
 	if twin: rs.instance_set_layer_mask(_mi_rids[i], eye | mir if eye_copy else mir if mirror_copy else 0)
 	if _ma_rids[i].is_valid(): rs.instance_set_layer_mask(_ma_rids[i], bit.call(SeaFloorMap.MAP_LAYER))
+
+## While another eye has a choice of corals of its own (world_dress/reef_second_eye.gd), what was chosen for her picture is hers alone.
+var _apart := false
+static func apart(c: ReefCell, on: bool) -> void:
+	if c._apart == on: return
+	c._apart = on
+	for i in c._rids.size(): if c._rids[i].is_valid(): c._layers(i)
 
 ## Bench and picture lever ("mirror_light", test_level/shadow_levers.gd): the mirror's own coarser colonies, or the eye's.
 static func set_mirror(root: Node, on: bool, eye := false) -> void:
@@ -780,35 +820,32 @@ func _map_draw(i: int, scen: RID, xf: Transform3D, mat: Material) -> void:
 
 ## Corals stand still, but a pick packs the ones in view to the front of the buffer, so a slot holds another coral than a frame ago. Godot
 ## remembers last frame's place by slot (mesh_storage.cpp, motion_vectors_previous_offset) and told TAA that every packed coral had jumped to its
-## neighbour's place: swimming, the reef lost its smoothing at every pick, about 13 times a second. A buffer made new has no past: both of
-## its halves get the same rows, so nothing moved. (tests/test_still_corals.gd; AO_REEF_STILL=0 = as before.)
+## neighbour's place: swimming, the reef lost its smoothing at every pick, about 13 times a second. StillRows writes them where Godot does not
+## count it as a move (until 28 Dec a store made new for every change did, at the price of drawing the changed corals as moving things). (tests/test_still_corals.gd; AO_REEF_STILL=0 = as Godot takes it.)
 static var still := OS.get_environment("AO_REEF_STILL") != "0"
-static func _send(mm: MultiMesh, rows: PackedFloat32Array) -> void:
-	var rs := RenderingServer; var id := mm.get_rid()
-	if still:
-		rs.multimesh_allocate_data(id, 0, rs.MULTIMESH_TRANSFORM_3D, mm.use_colors, mm.use_custom_data)
-		rs.multimesh_allocate_data(id, mm.instance_count, rs.MULTIMESH_TRANSFORM_3D, mm.use_colors, mm.use_custom_data)
-	rs.multimesh_set_buffer(id, rows)
+static func _send(mm: MultiMesh, rows: PackedFloat32Array, count := -1) -> void:
+	if still: StillRows.hand(mm, rows, mm.instance_count if count < 0 else count)
+	else: RenderingServer.multimesh_set_buffer(mm.get_rid(), rows)
 
 func _apply_one(i: int) -> void:
 	var res: Array = _picked[i]
 	var mm: MultiMesh = draw_mm[i]
 	if not _rids[i].is_valid(): return
 	var own: Array = res[5]      # what the eye is given: the rows without those behind a stone
-	if int(own[1]) > 0: _send(mm, own[0])
+	if int(own[1]) > 0: _send(mm, own[0], int(own[1]))
 	mm.visible_instance_count = int(own[1])
 	mm.custom_aabb = own[2]
 	RenderingServer.instance_set_visible(_rids[i], int(own[1]) > 0)
 	for b in BANDS:
 		if not _sh_rids[i * BANDS + b].is_valid(): break
 		var c: MultiMesh = _sh_mm[i * BANDS + b]; var part: Array = res[4][b]
-		if int(part[1]) > 0 and part[3] != _sh_sent.get(i * BANDS + b): RenderingServer.multimesh_set_buffer(c.get_rid(), part[0]); _sh_sent[i * BANDS + b] = part[3]
+		if int(part[1]) > 0 and part[3] != _sh_sent.get(i * BANDS + b): _send(c, part[0], int(part[1])); _sh_sent[i * BANDS + b] = part[3]
 		c.visible_instance_count = int(part[1]); c.custom_aabb = part[2]
 		RenderingServer.instance_set_visible(_sh_rids[i * BANDS + b], int(part[1]) > 0)
 	if _mi_rids[i].is_valid():
 		var c: MultiMesh = _mi_mm[i]
 		var glass: Array = res[6]
-		if int(glass[1]) > 0: RenderingServer.multimesh_set_buffer(c.get_rid(), glass[0])
+		if int(glass[1]) > 0: _send(c, glass[0], int(glass[1]))
 		c.visible_instance_count = int(glass[1]); c.custom_aabb = glass[2]
 		RenderingServer.instance_set_visible(_mi_rids[i], int(glass[1]) > 0)
 

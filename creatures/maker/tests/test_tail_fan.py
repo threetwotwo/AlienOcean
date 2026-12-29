@@ -93,3 +93,9 @@ def test_a_clear_side_fin_is_one_even_skin(tmp_path, monkeypatch):
         at, nr, _ = paint(tmp_path, dict(translucent=True, film=0.40, ray_film=0.75), key='pectoral_L'); a = at(np.linspace(1, nr - 2, 1200), 0.7)[:, 3]; return np.percentile(a, 5), np.median(a) - np.percentile(a, 5)
     low, swing = webs(); assert low > 0.33 and swing < 0.05, (low, swing)
     monkeypatch.setattr(FN, 'GLASS_EVEN', 0.0); monkeypatch.setattr(FN, 'GLASS_LEAST', 0.0); low0, swing0 = webs(); assert swing0 > 1.5 * swing, (low0, swing0, swing)      # planted: what it was until then
+
+
+def test_a_fin_without_a_dense_front_edge(tmp_path):
+    """record paint.fins.<fin>.wedge 0: a boxfish's back fin is clear from edge to edge. With the wedge half of a cowfish's stood as solid skin beside the other half's glass, a hard line down the middle (28 Dec)."""
+    _, edge, _, high, _, _ = fan(tmp_path, film=0.36, ray_film=0.36); mid, clear, mid8, clear8, _, _ = fan(tmp_path, film=0.36, ray_film=0.36, wedge=0)
+    assert clear < edge - 0.05 and clear8 < high - 0.05 and abs(clear - mid) < 0.12 and abs(clear8 - mid8) < 0.12, (edge, clear, mid, high, clear8, mid8)

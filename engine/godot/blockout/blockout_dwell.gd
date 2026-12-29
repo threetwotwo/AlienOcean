@@ -59,7 +59,7 @@ func plug_tick(dt: float, services) -> void:
 	if not _live:
 		_live = true; s.brain = mind
 		for i in mind.fish.size(): s.L[i] = mind.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (mind.fish[i].pos - s.origin) / s.bl
-	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = (a.vel as Vector3).length(); school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
+	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 	if far(): return
 	school.advance(dt, false)
 	for q in s.felt:
@@ -90,4 +90,4 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized())
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "%s_%d" % [rec.mind, best.i], "species": String(rec.species), "name": rec.get("label", String(rec.species).capitalize()), "pos": best.pos, "radius": best.len * 0.6, "calm": 0.1 if best.state == mind.State.FLEE else 1.0, "doing": mind.DOING[best.state]}
+	return {"id": "%s_%d" % [rec.mind, best.i], "species": String(rec.species), "name": rec.get("label", String(rec.species).capitalize()), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == mind.State.FLEE else 1.0, "doing": mind.DOING[best.state]}

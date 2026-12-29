@@ -43,7 +43,7 @@ func plug_tick(dt: float, services) -> void:
 		while n != null and n.get("girl") == null: n = n.get_parent()
 		_game = n
 	if a != null:
-		_eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = (a.vel as Vector3).length(); school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
+		_eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 		if _game != null: var m = _game.girl.body.motor.swimmer; meeting.look = m.forward(m.att_yaw, 0.0)      # where her body is turned, not where the camera looks
 	if not _set: _set = true; _settle()
 	_from_y = meeting.fish[meeting.who].pos.y; school.advance(dt, false)
@@ -58,6 +58,10 @@ func _show(q: Array) -> void:
 func _process(d: float) -> void:
 	if _eye.distance_to(meeting.home) < 45.0: school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d)
 
+## Atlas scans one of them (atlas_plug.gd): it holds still and turns its side to her. id "" = over.
+func study(id: String) -> void: meeting.study(int(id.get_slice("_", 1)) if id != "" else -1)
+func broadside(id: String) -> Vector3: return meeting.broadside(int(id.get_slice("_", 1)))
+
 ## The one that comes, else the nearest to where she looks.
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	var best = null; var most := 0.0
@@ -66,4 +70,4 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized()) + (0.05 if f.i == meeting.who else 0.0)
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "meeting_%d" % best.i, "species": "snapper", "name": rec.get("label", "Bluestripe snapper"), "pos": best.pos, "radius": best.len * 0.6, "calm": 0.1 if best.state == Meeting.State.HIDE else 1.0, "doing": Meeting.DOING[best.state]}
+	return {"id": "meeting_%d" % best.i, "species": "snapper", "name": rec.get("label", "Bluestripe snapper"), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == Meeting.State.HIDE else 1.0, "doing": Meeting.DOING[best.state]}

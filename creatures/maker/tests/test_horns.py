@@ -61,9 +61,19 @@ def test_it_goes_as_one_piece_with_the_skin_under_it(horned):
 def test_it_has_its_own_place_in_the_coats_map(horned):
     """each horn a strip of its own under its side's island, nothing laid on anything else; without horns no texel of the map moves (HORN_H is only given away where one stands)."""
     B = horned[0][0]; box = {sg: (uv.U_LEFT, uv.V_TOP[sg] - uv.ISLAND_H, uv.U_LEFT + uv.ISLAND_W, uv.V_TOP[sg] - uv.ISLAND_H + uv.HORN_H - uv.HORN_GAP) for sg in (1, -1)}; S = horn.strips(B, box)
-    assert set(S) == {k for k, t in enumerate(B.mesh.ftag) if t == 'horn'}
+    foot = horn.slopes(B); assert foot and not set(S) & foot and set(S) | foot == {k for k, t in enumerate(B.mesh.ftag) if t == 'horn'}
     area = lambda q: 0.5 * (q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]).sum(); a = np.array([area(q) for q in S.values()]); assert (np.abs(a) > 1e-9).all()
     assert all(any((q >= [x0 - 1e-9, y0 - 1e-9]).all() and (q <= [x1 + 1e-9, y1 + 1e-9]).all() for x0, y0, x1, y1 in box.values()) for q in S.values()) and np.abs(a).sum() < sum((x1 - x0) * (y1 - y0) for x0, y0, x1, y1 in box.values())
+
+
+def test_its_foot_is_painted_as_finely_as_the_skin_beside_it(horned):
+    """a horn's broad foot lies in the body's own part of the map: two feet as wide as a cowfish's brow, laid in the horns' strips, had a fifth of the texels of the face round them, and the spots there came
+    out in rags. Planted: the same faces in a strip."""
+    B = horned[0][0]; V, f = B.V, B.mesh.faces; foot = horn.slopes(B); U = uv.unwrap(B)['face_uv']; assert all(v['flips_after'] == 0 for v in uv.unwrap(B)['uv_relax'].values())
+    def least(k, q):      # texels along the way it has fewest of them
+        p = V[f[k][:3]]; e = p[1:] - p[0]; x = e[0] / np.linalg.norm(e[0]); y = np.cross(np.cross(*e) / np.linalg.norm(np.cross(*e)), x); return np.linalg.svd(np.linalg.solve(np.c_[e @ x, e @ y], q[1:3] - q[0]), compute_uv=False)[1]
+    body = np.median([least(k, U[k]) for k, t in enumerate(B.mesh.ftag) if t == 'body']); ours = np.median([least(k, U[k]) for k in foot]); print(body, ours); assert ours > .6 * body
+    strip = [[h['foot']] + h['rows'] for h in B.horns if h['laid']]; round_ = max(np.linalg.norm(V[r[0]] - np.roll(V[r[0]], 1, 0), axis=1).sum() for r in strip); assert (uv.HORN_H - uv.HORN_GAP) / round_ < ours
 
 
 def test_the_form_carries_it_and_only_near_it():
@@ -73,13 +83,13 @@ def test_the_form_carries_it_and_only_near_it():
     assert horns.join(np.array([.2]), np.array([[0, .3, 0.]]), [h], smin)[0] < 0      # its tip is solid
 
 
-def test_open_water_before_a_brow_stays_open():
-    """the body's distance, evened round a horn's foot, never turns to skin where there is none. Off a blunt face it leaps by a third of the fish from one ray to the next: whole, the evening made two thin
-    blades in the water before a cowfish's brow (28 Dec)."""
-    h = horns.read(dict(horns=dict(a=dict(line=[[0, 0, 0], [0, .3, 0]], r=[.02, .01], blend=.05))))[0]; body = lambda P: np.where(P[:, 0] > .05, .03, -.2)      # (one step aside the ray runs deep into the head)
-    Q = np.stack([np.linspace(.0501, .064, 200), np.full(200, .15), np.zeros(200)], -1); d = body(Q); a = h.sd(Q); assert np.isfinite(a).all() and (d > 0).all(); j = horns.join(d, Q, [h], smin, body=body)
-    least = smin((1 - horns.EVEN_MOST) * d, a, h.blend); assert (j >= least - 1e-12).all() and (j[a > h.blend] > 0).all()
-    whole = d + body((Q[:, None] + horns.EVEN[1] * horns.AROUND).reshape(-1, 3)).reshape(200, -1).mean(1) - d; assert whole.min() < -.02      # (planted: evened whole, water turns to skin)
+def test_a_foot_beside_a_bulging_eye_is_one_smooth_slope(horned):
+    """a wide foot takes hold of the body from as far off as it is wide, and there it must grow on the true distance. Between a horn and an eye on a turret the body's own field jumps from ray to ray: on that
+    a cowfish's brow grew a torn flap (28 Dec). At the skin the true distance is the field; off it a step changes it by no more than the step. Planted: the field leaps further."""
+    F = horned[1][0].form; Q = np.random.default_rng(2).uniform([.02, -.1, 0], [.3, .15, .25], (3000, 3)); b, e = F.off_skin(Q); near = np.abs(b) < .002
+    assert np.array_equal(b, F.sd_body(Q)) and (np.sign(b) == np.sign(e))[near].all() and np.abs(e[near] - b[near]).max() < .002      # at the skin the two are one
+    P = np.random.default_rng(3).normal(0, 1, (3000, 3)); P *= .004 / np.linalg.norm(P, axis=1, keepdims=True); assert np.abs(F.off_skin(Q + P)[1] - e)[np.abs(e) > .01].max() < .00401      # a true distance changes by no more than the step taken
+    assert np.abs(F.sd_body(Q + P) - b)[np.abs(e) > .01].max() > .006      # (planted: the field does)
 
 
 def test_a_low_one_is_a_swelling_of_the_skin_that_is_there(horned):

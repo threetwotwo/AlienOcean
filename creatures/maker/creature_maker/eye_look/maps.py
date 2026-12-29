@@ -147,7 +147,7 @@ def iris_maps(EY, uv, n, ST=None):
     if round_pupil(pup): pup['pupil'] *= PUPIL_FIT
     if look.get('hole'): look = dict(look, point=None)      # (an outline takes the point's place)
     own = outline.form(look.get('hole'), outline.PUPIL) if round_pupil(pup) else (1.0, 0.0, 0.0, 2.0); far_out = outline.farthest(own)      # (a pupil the designer draws, a W or a U, has its own)
-    if ST and own[0] != 1.0: uv['pupil'] = min(uv['pupil'], 0.8 / far_out)      # (a long pupil leaves some iris at its ends)
+    if ST and (own[0] != 1.0 or len(own) > 4): uv['pupil'] = min(uv['pupil'], 0.8 / far_out)      # (a long pupil leaves some iris at its ends)
     pup['pupil'] = min(pup['pupil'], float(uv['pupil'] / uv['iris_edge']) * PUPIL_FIT) * outline.nearest(own) if round_pupil(pup) else pup['pupil']; form_ = outline.share(np.arctan2(y, x), own)
     planes, meta = designer(n, look, pup, span=1.0 / uv['iris_edge'])
     ball = _lin(EY.get('ball', [0.17, 0.16, 0.15])); d = s / uv['iris_edge']
@@ -158,9 +158,9 @@ def iris_maps(EY, uv, n, ST=None):
     else:
         col = _lin(np.clip(np.moveaxis(planes[:3], 0, -1), 0, 1)); pupil = pupil_edge(planes[3], x, y, pup, n, uv['pupil'], look.get('point'), form_); mirror = planes[5]
         info = dict(designer='eye_look/iris_designer.js (Eyes v11 EYESHINE)', shine=meta['shine'], look=meta['look'])
-    info['hole'] = [round(float(v), 4) for v in own]
+    info['hole'] = outline.engine(own)
     if ST: info['foil'] = foil(EY, ST); info['point'] = look.get('point'); info['catch'] = look.get('catch')      # (the light's radius and softness, eye radii: one glint on every species read as one recipe, blind judge 25 Dec)
-    if ST: col = styled_iris(col, EY, uv, x, y, s, ST, form_); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
+    if ST: col = styled_iris(col, EY, uv, x, y, s, ST, form_, outline.across(np.arctan2(y, x), own)); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
     col = iris_marks.grown(col, float(uv['pupil']), own, look.get('marks'), str(EY.get('species') or '')); info['lip'] = float(look.get('lip') or 0.0)
     tint = LENS_TINT * hole / max(float(hole.max()), 1e-6) + (1 - LENS_TINT)
     dark = (0.6 if ST else 1.0) * PUPIL_PAINT * hole[None, None] + tint[None, None] * lens_glow(x, y, uv.get('lens_r', uv['pupil']))[..., None]
@@ -217,13 +217,13 @@ def around(x, y):
     th = np.arctan2(y, x); return np.clip(0.55 * np.sin(2 * th + 0.7) + 0.4 * np.sin(3 * th + 2.1) + 0.3 * np.sin(5 * th + 4.0) + 0.2 * np.sin(9 * th + 1.3), -1, 1)
 
 
-def styled_iris(col, EY, uv, x, y, s, ST, form_=1.0):
+def styled_iris(col, EY, uv, x, y, s, ST, form_=1.0, across=1.0):
     """the iris in a style's values (ao_style PROFILES eye): the record's hues, the light laid on them, and in it the iris's own build: strands from the
     pupil's ring outward (`strands`), pale and warm on their crests, dark between, and the designer's platelets as a fine grain over them. (The platelets
     alone read as a flat ring of felt: 'fine radial fibres are missing', both blind judges 23 Dec.)
     How bright a fish's iris is, is its own too (24 Dec: a dark-eyed clownfish given every fish's pale ring stopped reading as a clownfish): the record's
     paint.eye.look may say `bright` (x the style's iris) and `ring` (x the style's bright ring at the pupil; then its width is look.inner, where stated, and its
-    colour iris_ring as it is, with no silver mixed in), `edge` (the light left at the iris's outer edge: 1 = no dark ring) and `strands` (x the style's). A living clownfish's iris is the face's
+    colour iris_ring as it is, with no silver mixed in), `edge` (the light left at the iris's outer edge: 1 = no dark ring) and `strands` (x the style's), `grain` (x the style's: 0 = as smooth as skin). A living clownfish's iris is the face's
     own orange up to the rim, so the eye reads as a black dot in a soft swelling; with every fish's dark edge and strands it was a doll's glass eye.
     Where the look says nothing, a dark iris stays dark and keeps its hue (IRIS_MID): a living snapper shows a black pupil in a thin gold ring, the rest of its
     iris a dark copper; lifted to every fish's brightness and leaned to its silver it was a wide beige disc (both blind judges, 25 Dec).
@@ -242,8 +242,8 @@ def styled_iris(col, EY, uv, x, y, s, ST, form_=1.0):
     outer, strand = float(look.get('edge', ST['outer'])), ST['strand'] * float(look.get('strands', STRANDS_LEFT))
     k = np.clip((s - uv['pupil'] * form_) / np.maximum(uv['iris_edge'] - uv['pupil'] * form_, 1e-6), 0, 1); slow, up = around(x, y), y / np.maximum(s, 1e-6)
     alive = ST.get('uneven', 0.0) * (0.0 if own and 'bright' in look else 1.0) * min(float(look.get('uneven', 1.0)), 1.0)      # (an iris the record draws whole, a clownfish's, is even: living ones are)
-    r_k = r_w * (1 + alive * np.clip(0.45 * slow - 0.45 * up, -0.65, 0.9)); w = (1 - _sst(0.5 * r_k, 1.5 * r_k, k)) * (1 - alive * (1 - ST.get('ring_top', 1.0)) * _sst(-0.1, 0.9, up + 0.25 * slow))
-    fib = L(col); m = fib[(k > 0.15) & (k < 0.7)]; fib = np.clip(fib / max(float(m.mean()) if m.size else 1.0, 1e-6), 0.45, 1.8) ** ST['grain']
+    r_k = r_w * (1 + alive * np.clip(0.45 * slow - 0.45 * up, -0.65, 0.9)); w = (1 - _sst(0.5 * r_k, 1.5 * r_k, k * across)) * (1 - alive * (1 - ST.get('ring_top', 1.0)) * _sst(-0.1, 0.9, up + 0.25 * slow))
+    fib = L(col); m = fib[(k > 0.15) & (k < 0.7)]; fib = np.clip(fib / max(float(m.mean()) if m.size else 1.0, 1e-6), 0.45, 1.8) ** (ST['grain'] * float(look.get('grain', 1.0)))
     fine, bun = strands(x, y, k); run = _sst(0.02, 0.2, k) * (1 - 0.6 * _sst(0.6, 1.0, k)); st = np.clip(strand * fine + 0.8 * strand * bun, -1.2, 1.2) * run; fib = fib * np.exp(st)
     th = np.radians(ST['catch_at'][1]); away = -(x * np.cos(th) + y * np.sin(th)) / np.maximum(s, 1e-6); lit = 1 + ST['lit'] * away
     val = (ST['iris'] * bright * (1 - w) + r_l * w) * lit * (1 - (1 - outer) * _sst(0.45, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
@@ -314,11 +314,13 @@ def limbus(s, a, uv, n):
     return LIMBUS_COVER * np.clip((s - (r_in - near)) / near, 0, 1) ** 2 * (1 - np.clip((s - r_out) / far, 0, 1)) ** 2
 
 
-def cornea_maps(uv, n, ball=None, ST=None):
+def cornea_maps(uv, n, ball=None, ST=None, brow=None):
     """(rgba, orm, normal): clear over the window but for the soft fallback glow; the limbus's shade over the skin's edge. ball = the
-    eyeball's colour (linear rgb): the shade is its hue, nearly black."""
+    eyeball's colour (linear rgb): the shade is its hue, nearly black. An eye under a brow has no such shade: there the export lays the
+    skin of the orbit over the shell's edge (export_glb.py, near.orbit_skin) and that skin has its own; painted on the shell as well, a
+    scrap of it stood out before the skin at the front of the eye, a line of black specks on the cheek (boxfish, cowfish, 29 Dec 2026)."""
     x, y, s, a = grid(n); rim = uv['rim']; dark = shade_colour(ball)
-    hi = np.zeros_like(s) if ST else glow(x / rim, y / rim); sh = limbus(s, a, uv, n)
+    hi = np.zeros_like(s) if ST else glow(x / rim, y / rim); sh = np.zeros_like(s) if brow else limbus(s, a, uv, n)
     al = hi + sh - hi * sh; m = np.where(al > 1e-6, hi * (1 - sh) / np.maximum(al, 1e-6), 0.0)     # the glow lies under the shade (it never reaches the rim)
     rgb = m[..., None] + dark[None, None] * (1 - m[..., None])
     return np.dstack([rgb, al]), np.dstack([np.ones_like(s), np.ones_like(s), np.zeros_like(s)]), np.dstack([np.zeros_like(s), np.zeros_like(s), np.ones_like(s)]) * 0.5 + 0.5
@@ -331,7 +333,7 @@ def bake(out, res, C=None, log=None):
     if all('rim_in' in e['uv'] for e in C['eyes']): uv.update(rim_in=min(e['uv']['rim_in'] for e in C['eyes']), rim_out=max(e['uv']['rim_out'] for e in C['eyes']))     # and both skin edges
     ST = (ao_style.from_cage(C) or {}).get('eye')      # the style's own values for the eye, None = the record's
     base, nrm, orm, info = iris_maps(dict(C['eye'], species=C.get('species')), uv, n, ST)
-    crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])), ST)
+    crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])), ST, C['eye'].get('brow'))
     u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(_srgb8(base)).save(os.path.join(out, 'eye_base.png'))
     fp, far = os.path.join(out, 'eye_far.png'), info.pop('far', None)
@@ -343,7 +345,7 @@ def bake(out, res, C=None, log=None):
     Image.fromarray(u8(corm)).save(os.path.join(out, 'cornea_orm.png'))
     Image.fromarray(u8(cnrm)).save(os.path.join(out, 'cornea_normal.png'))
     info.update(tex=n, style_eye=ST, cornea_tex=nc, style=EYE_STYLE, wet=dict(rough=WET_ROUGH), glow=dict(at=GLOW_AT, cover=GLOW[0], radius=GLOW[1]),
-                limbus=dict(inside=LIMBUS_IN, outside=LIMBUS_OUT, cover=LIMBUS_COVER, lum=LIMBUS_LUM), lens=dict(glow=LENS_GLOW, tint=LENS_TINT, pupil_paint=PUPIL_PAINT), uv=uv,
+                limbus=dict(inside=LIMBUS_IN, outside=LIMBUS_OUT, cover=0.0 if C['eye'].get('brow') else LIMBUS_COVER, lum=LIMBUS_LUM), lens=dict(glow=LENS_GLOW, tint=LENS_TINT, pupil_paint=PUPIL_PAINT), uv=uv,
                 paint=C['eye'].get('paint_source'))
     json.dump(info, open(os.path.join(out, 'eye_look.json'), 'w'), indent=1)
     if log is not None and info['designer'].startswith('SKIPPED'): log.append(dict(input='paint.eye.look (iris designer)', source='SKIPPED', value='node not found: plain iris disc'))

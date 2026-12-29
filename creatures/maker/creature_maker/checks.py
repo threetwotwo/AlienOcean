@@ -604,15 +604,17 @@ def eye_look_checks(M, uv, EY=None, edges=None):
     reach = lambda a0, a1: float(np.median(np.clip(r_in - sr[np.argmax(ring[:, a0:a1] >= 0.1, axis=0)], 0, None)) / rim) if (ring[:, a0:a1] >= 0.1).any() else 0.0
     R['EY5_limbus_reach'] = [round(reach(250, 291), 3), round(reach(70, 111), 3)]             # below, and at the top
     at = R['EY5_glow_at']; tx = 2.0 / (n * rim)                                               # one texel, in rim radii
+    # (an eye under a brow has the orbit's own skin over the shell's edge, and no shade painted on the shell: what of one shows before that skin is a line of specks on the cheek)
+    under = bool((EY or {}).get('brow')); shaded = float(ring[(sr >= 0.95 * rim)].max()) <= EY5_CLEAR_MAX if under else bool(
+        R['EY5_limbus_alpha'] >= EY5_LIMBUS_MIN and R['EY5_limbus_lum'] <= EY5_LIMBUS_LUM_MAX and R['EY5_limbus_width'] <= EY5_LIMBUS_WIDTH_MAX + 4 * tx
+        and R['EY5_limbus_reach'][0] <= EY5_LIMBUS_REACH[0] + 2 * tx and R['EY5_limbus_reach'][1] >= EY5_LIMBUS_REACH[1] * max(R['EY5_limbus_reach'][0], tx))
     R['EY5_pass'] = bool(EY5_WET_ROUGH[0] <= R['EY5_pupil_rough'] <= EY5_WET_ROUGH[1] and EY5_WET_ROUGH[0] <= R['EY5_iris_rough'] <= EY5_WET_ROUGH[1]
                          and abs(R['EY5_pupil_rough'] - R['EY5_iris_rough']) <= EY5_WET_SAME and R['EY5_pupil_metal'] <= EY5_PUPIL_METAL_MAX
                          and R['EY5_pupil_step'] <= EY5_PUPIL_STEP_MAX and R['EY5_lens_glow'] >= EY5_LENS_MIN and R['EY5_lens_step'] <= EY5_LENS_STEP_MAX
                          and R['EY5_window_alpha'] <= EY5_CLEAR_MAX and R['EY5_mirror'] <= EY5_MIRROR_MAX
                          and EY5_GLOW[0] <= R['EY5_glow'] <= EY5_GLOW[1] and R['EY5_glows'] == 1 and R['EY5_glow_edge'] <= EY5_GLOW_EDGE_MAX
                          and R['EY5_glow_area'] <= EY5_GLOW_AREA_MAX and at is not None and EY5_GLOW_AT[0] <= float(np.hypot(*at)) <= EY5_GLOW_AT[1] and at[1] > 0
-                         and R['EY5_edge_alpha'] <= EY5_EDGE_ALPHA_MAX and R['EY5_limbus_alpha'] >= EY5_LIMBUS_MIN and R['EY5_limbus_lum'] <= EY5_LIMBUS_LUM_MAX
-                         and R['EY5_limbus_width'] <= EY5_LIMBUS_WIDTH_MAX + 4 * tx
-                         and R['EY5_limbus_reach'][0] <= EY5_LIMBUS_REACH[0] + 2 * tx and R['EY5_limbus_reach'][1] >= EY5_LIMBUS_REACH[1] * max(R['EY5_limbus_reach'][0], tx))
+                         and R['EY5_edge_alpha'] <= EY5_EDGE_ALPHA_MAX and shaded)
     return R
 
 
@@ -1738,8 +1740,8 @@ def teeth_check(C, V, form, rec):
     from . import ao_style as AO
     D = rec.get('dentition') or {}; T = C.get('teeth') or {}; ST = ((AO.from_cage(C) or {}).get('teeth')) or {}
     if D.get('teeth') and ST: D = dict(D, teeth=AO.style_teeth(D['teeth'], ST))      # (a style's teeth are counted as the style draws them)
-    ed = T.get('edge') or (None, None); S = [q for up, e in zip((True, False), ed) for q in TE.slots(D, up, e)] if D.get('teeth') else []
-    seen = sum(q[2] * D.get('f', 1.0) >= TE.SEEN for q in S); want = 2 * (seen if seen >= TH1_SEEN_MIN * len(S) else len(S))      # (a row's last teeth, too small to be drawn, are the map's: teeth.SEEN)
+    ed = T.get('edge') or (None, None); S = [q for up, e in zip((True, False), ed) for sg in (1, -1) for q in TE.slots(D, up, e, sg)] if D.get('teeth') else []
+    seen = sum(q[2] * D.get('f', 1.0) >= TE.SEEN for q in S); want = (seen if seen >= TH1_SEEN_MIN * len(S) else len(S))      # (a row's last teeth, too small to be drawn, are the map's: teeth.SEEN)
     got = len(T.get('root', []))
     if not want: return dict(TH1_record=0, TH1_built=got, TH1_pass=got == 0)
     if not got: return dict(TH1_record=want, TH1_built=0, TH1_pass=False)
@@ -2630,9 +2632,9 @@ def far_checks(out, st):
     R = {}; lods = st.get('lods') or {}; far = st.get('far') or {}
     R['FL1_levels'] = {k: (v.get('meshes'), v.get('surfaces')) for k, v in lods.items()}
     R['FL1_pass'] = bool(lods) and all(v.get('meshes') == 1 and 1 <= (v.get('surfaces') or 0) <= 2 for v in lods.values())
-    R['FL2_levels'] = {k: dict(interior_tris=v.get('interior_tris'), open_edges=v.get('open_edges'), socket_depth=v.get('socket_depth')) for k, v in lods.items()}
+    R['FL2_levels'] = {k: dict(interior_tris=v.get('interior_tris'), open_edges=v.get('open_edges'), socket_depth=v.get('socket_depth'), socket_lid=v.get('socket_lid'), eye_upright=v.get('eye_upright')) for k, v in lods.items()}
     R['FL2_pass'] = bool(lods) and all(v.get('interior_tris') == 0 and v.get('open_edges') == 0 and v.get('socket_depth') is not None
-                                       and v['socket_depth'] <= FL_SOCKET_MAX for v in lods.values())
+                                       and v['socket_depth'] <= FL_SOCKET_MAX and (v.get('socket_lid') is None or v['socket_lid'] < 0.0) and (v.get('eye_upright') is None or v['eye_upright'] > 0.7) for v in lods.values())      # (the lid behind the flat eye, the eye the right way up; packs from before 29 Dec do not say)
     shared = {}
     for k in lods:
         gp = os.path.join(out, f'fish_{k}.glb')
@@ -2664,7 +2666,7 @@ NL_TRIS = (3.0, 7.0)     # DEFAULT: its triangles, x the plain level's: enough t
 def near_checks(st):
     """NL1 (export stage): the near level (cage/near.py) from what it measured on itself (near.audit)."""
     n = st.get('near') or {}; k = (n.get('tris_all') or 0) / max(st.get('tris_total') or 1, 1); R = {'NL1_near': dict(n, x_plain=round(k, 2))}
-    R['NL1_pass'] = bool(n) and n['off_p95_pctSL'] <= NL_OFF_MAX and not n.get('off_points') and n['turned_share'] <= NL_TURNED_MAX and n['torn_edges'] == 0 and n['lips_apart_pctSL'] <= NL_LIPS_MAX and not n.get('teeth_out') and NL_TRIS[0] <= k <= NL_TRIS[1]
+    R['NL1_pass'] = bool(n) and n['off_p95_pctSL'] <= NL_OFF_MAX and not n.get('off_points') and n['turned_share'] <= NL_TURNED_MAX and n['torn_edges'] == 0 and not n.get('covers_flat') and n['lips_apart_pctSL'] <= NL_LIPS_MAX and not n.get('teeth_out') and NL_TRIS[0] <= k <= NL_TRIS[1]
     return R
 
 
@@ -2886,10 +2888,12 @@ def planted_eyes(C0, V0):
     if all('rim_in' in e['uv'] for e in C0['eyes']): uv.update(rim_in=min(e['uv']['rim_in'] for e in C0['eyes']), rim_out=max(e['uv']['rim_out'] for e in C0['eyes']))
     ball = EM._lin(EY.get('ball', [0.17, 0.16, 0.15])); lk0 = EY.get('look') or {}; round_pupil = lk0.get('shape', 'round') == 'round' and lk0.get('notch') is None and not lk0.get('oval')
     base, nrm, orm, info = EM.iris_maps(EY, uv, n); crgba, corm, _ = EM.cornea_maps(uv, n, ball)
+    BR, EY = dict(EY, brow=EY.get('brow') or {'over': 0.1}), {k: v for k, v in EY.items() if k != 'brow'}      # (the faults of an open eye's shade, whatever this one wears; one under a brow has none)
     M0 = dict(base=base, normal=nrm, orm=orm, cornea=crgba, cornea_orm=corm, info=info); look = lambda **kw: eye_look_checks({**M0, **kw}, uv, kw.pop('EY', EY), edges)
     if str(info['designer']).startswith('SKIPPED'):
         PL['EY4 (no iris designer: node missing, a plain disc)'] = not look()['EY4_pass']; return PL
-    PL['EY4 EY5 planted baseline passes'] = look()['EY4_pass'] and look()['EY5_pass']
+    PL['EY4 EY5 planted baseline passes'] = look()['EY4_pass'] and look()['EY5_pass'] and look(cornea=EM.cornea_maps(uv, n, ball, brow=BR['brow'])[0], EY=BR)['EY5_pass']
+    PL['EY5 (the shade painted on the shell under a brow: black specks before the skin at the front of the eye)'] = not look(EY=BR)['EY5_pass']
     x, y, s, a = EM.grid(n); iris = ((s > uv['pupil']) & (s < uv['iris_edge']))[..., None]; pup = s < uv['pupil']; rim = uv['rim']
     flat = np.where(iris, base[(s > uv['pupil']) & (s < uv['iris_edge'])].mean(0), base)
     PL['EY4 (iris one flat colour: a bezel ring)'] = not look(base=flat)['EY4_pass']
@@ -3374,6 +3378,8 @@ def planted(C0, V0, VN0, form, rec):
     PL['FL2 (a far LOD keeping the mouth lining)'] = not ex(lods=_lv(interior_tris=120))['FL2_pass']
     PL['FL2 (an opening left uncapped: the head see-through at the gape)'] = not ex(lods=_lv(open_edges=13))['FL2_pass']
     PL['FL2 (the eye socket left deep under the flat disc: a dark wall beside it)'] = not ex(lods=_lv(socket_depth=0.57))['FL2_pass']
+    PL['FL2 (the flat eye on its head)'] = not ex(lods=_lv(eye_upright=-1.0))['FL2_pass']
+    PL['FL2 (the lid of the eye socket in front of the flat eye: a brow over it)'] = not ex(lods=_lv(socket_lid=0.082))['FL2_pass']
     PL['FL3 (each far GLB embedding its own maps)'] = not ex(far=dict(good['far'], shared=dict(LOD1=['<embedded>'], LOD2=list(FL_FILES))))['FL3_pass']
     PL['FL4 (caps the lit lining colour: brown planes in an open mouth)'] = not ex(far=dict(good['far'], cap_rgb=[84.1, 65.5, 63.8]))['FL4_pass']
     PL['FL5 planted baseline passes'], PL['FL5 (an atlas with black past the skin and beside the eye patch)'] = [

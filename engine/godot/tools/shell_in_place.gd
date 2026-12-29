@@ -1,6 +1,7 @@
 ## Shell in place 0.1.0: the shell animals (fish/shell_animal.gd) in a real place's light: tools/blockout/giant_look.gd, kept open (--live), with animals stood on what is there.
 ## a try's "stand": [{"kind": script in fish/, "at": [x, y, z] in the shot's metres (a ray falls from here), "face": [x, y, z], "size": 1, "mood": "calm", "fall": metres the ray looks down}, ...] They stay until a try names others.
 ## a try's "shell": {parameter: number} sets that on every animal's skin, to see what one part of the light does.
+## An animal of the level's own has its shade and its small movements only while SHE is within 5 m of it: put "her" beside it, not where the picture's frame had her.
 ## Run: as giant_look.gd, --script res://tools/shell_in_place.gd
 extends "res://tools/blockout/giant_look.gd"
 var _shells: Array = []

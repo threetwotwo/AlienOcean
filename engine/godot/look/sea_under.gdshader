@@ -239,15 +239,17 @@ void fragment() {
 		float ang_i = sqrt(max(2.0 * (1.0 - dot(Tn, Ls)), 0.0));
 		float bl_i = max(max(sqrt(0.014 * max(S.z, 0.004)), 1.5 * fwidth(ang_i)), 2e-3);
 		float sp_i = 0.33 / max(Tn.z, 0.15);
-		float s2_i = 0.25 * Rw_s * Rw_s + bl_i * bl_i + 0.496 * max(S.z, 0.0) * sp_i * sp_i;
+		float s2_o = 0.25 * Rw_s * Rw_s + 0.496 * max(S.z, 0.0) * sp_i * sp_i, s2_i = s2_o + bl_i * bl_i; s2_o += max(0.014 * max(S.z, 0.004), 4e-6);
+		// what a pixel crosses faster than the disc is wide is only partly lit: the "top" is taken of the disc as it is, then its share of the pixel. Taken of the widened disc, every edge the
+		// ray swings over in a pixel or two came out as bright as the disc itself: a dotted white line round each patch of sky
 		float up = step(0.0, water_sun_air.y);
 		// v8 lever (water_snell.y > 1): the disc also gets a soft halo 3x wider, so the sun reads as a bright disc, not a pin
 		float halo = max(water_snell.y - 1.0, 0.0);
-		acc += w_window_top(up * tok * tr * vec3(1.0, 0.97, 0.9) * water_sun_in * (1.7689 * water_sun_lux / (6.2831853 * s2_i)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
-			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER);
+		acc += w_window_top(up * tok * tr * vec3(1.0, 0.97, 0.9) * water_sun_in * (1.7689 * water_sun_lux / (6.2831853 * s2_o)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
+			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER) * s2_o / s2_i;
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
-	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
+	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
 #ifdef SEA_TOUCH
 	touch_foam(fo, wi.xy, tfp);      // (a body's own splash: there wherever it is)
@@ -351,7 +353,7 @@ void fragment() {
 				if (any(lessThan(f_u, vec2(0.01))) || any(greaterThan(f_u, vec2(0.99)))) break;
 				vec4 f_s = textureLod(water_floor_soft, f_u, 0.0); float f_up = f_s.a - (wi.z - H);
 				float f_c = clamp(0.5 + (f_s.a - f_q.z) / (2.0 * (0.12 + f_sp * f_t)), 0.0, 1.0) * smoothstep(0.1, 0.5, f_up);
-				if (f_c > f_best) { f_best = f_c; f_th = f_t; f_soft = f_s.rgb; }
+				if (f_c > f_best) { f_best = f_c; f_th = f_t; f_soft = f_s.rgb * water_floor_soft_now; }
 			}
 			f_hit = smoothstep(0.0, 1.0, f_best);
 		} else {

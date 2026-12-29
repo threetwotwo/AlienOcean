@@ -57,7 +57,16 @@ func _kept(n: Vector2i, which: int) -> Image:
 	cached = true; return img
 
 func _keep(img: Image, n: Vector2i, which: int) -> void:
-	DirAccess.make_dir_recursive_absolute("user://sand_bake"); ResourceSaver.save(img, "user://sand_bake/%s_%d.res" % [_key(n), which])
+	DirAccess.make_dir_recursive_absolute("user://sand_bake"); ResourceSaver.save(img, "user://sand_bake/%s_%d.res" % [_key(n), which]); tidy()
+
+## what is kept on disk stays under KEPT_MB: every new recipe or place leaves its last bake behind, the oldest go first
+const KEPT_MB := 500.0
+static func tidy(dir := "user://sand_bake", most_mb := KEPT_MB) -> void:
+	var all := []; var sum := 0
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".res"): var p := dir.path_join(f); var size := FileAccess.get_size(p); sum += size; all.append([FileAccess.get_modified_time(p), size, p])
+	all.sort()
+	while all.size() > 3 and sum > most_mb * 1048576.0: var q: Array = all.pop_front(); sum -= q[1]; DirAccess.remove_absolute(q[2])      # (never the three pictures just made)
 
 func _take(imgs: Array) -> void:
 	tex_a = ImageTexture.create_from_image(imgs[0]); tex_b = ImageTexture.create_from_image(imgs[1]); tex_c = ImageTexture.create_from_image(imgs[2])

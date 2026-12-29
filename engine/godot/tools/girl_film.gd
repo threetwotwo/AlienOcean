@@ -17,7 +17,7 @@ static var DEEP := float(_env("DEPTH", "6"))
 const WAYS := [[3.0, "hanging", 0, 0, 0, 0, 0], [9.5, "ahead", 0, 0.75, 0, 0, 0], [11.0, "hanging", 0, 0, 0, 0, 0], [15.0, "back", 0, -0.75, 0, 0, 0], [16.0, "hanging", 0, 0, 0, 0, 0], [19.0, "left", -0.75, 0, 0, 0, 0], [22.0, "right", 0.75, 0, 0, 0, 0],
 	[23.5, "hanging", 0, 0, 0, 0, 0], [26.5, "up", 0, 0, 0.55, 0, 0], [29.5, "down", 0, 0, 0, 0.55, 0], [31.0, "hanging", 0, 0, 0, 0, 0], [36.0, "ahead, turning", 0, 0.75, 0, 0, 0.9]]
 const VIEWS := {
-	"swim": [Vector3(-2.7, 1.45, -1.7), Vector3(0, 0.85, 0), 38.0], "swimside": [Vector3(3.2, 1.1, 0), Vector3(0, 0.80, 0), 38.0], "under": [Vector3(1.9, -0.6, -1.9), Vector3(0, 0.80, 0), 40.0], "behind": [Vector3(0.9, 1.9, 2.8), Vector3(0, 0.80, 0), 38.0],      # from (her frame: x her right, z behind her), to, field of view
+	"hipside": [Vector3(1.15, 0.86, 0.12), Vector3(0, 0.80, 0.12), 30.0], "hipfront": [Vector3(0.8, 0.35, -0.75), Vector3(0, 0.76, 0.05), 30.0], "swim": [Vector3(-2.7, 1.45, -1.7), Vector3(0, 0.85, 0), 38.0], "swimside": [Vector3(3.2, 1.1, 0), Vector3(0, 0.80, 0), 38.0], "under": [Vector3(1.9, -0.6, -1.9), Vector3(0, 0.80, 0), 40.0], "behind": [Vector3(0.9, 1.9, 2.8), Vector3(0, 0.80, 0), 38.0],      # from (her frame: x her right, z behind her), to, field of view
 	"whole": [Vector3(-2.3, 1.0, -2.6), Vector3(0, 0.76, 0), 36.0], "wholeside": [Vector3(3.3, 0.95, -0.9), Vector3(0, 0.76, 0), 36.0], "wholefront": [Vector3(0.4, 0.95, -3.4), Vector3(0, 0.76, 0), 36.0], "feet": [Vector3(1.75, 0.45, -1.1), Vector3(0, 0.24, 0), 32.0],      # from top to toe; her feet alone, level with them
 	"front": [Vector3(0.1, 0.95, -3.0), Vector3(0, 0.82, 0), 34.0], "side": [Vector3(3.0, 0.95, 0), Vector3(0, 0.82, 0), 34.0], "back": [Vector3(0.6, 1.5, 2.9), Vector3(0, 0.82, 0), 34.0],
 	"q": [Vector3(-1.9, 1.15, -2.3), Vector3(0, 0.82, 0), 34.0], "near": [Vector3(-0.35, 1.38, -1.55), Vector3(0, 1.12, 0), 38.0], "nearfront": [Vector3(0.15, 1.2, -2.7), Vector3(0, 1.0, 0), 36.0], "nearq": [Vector3(-1.45, 0.55, -1.75), Vector3(0, 0.85, -0.1), 36.0], "nearside": [Vector3(-1.2, 1.3, -2.2), Vector3(0, 0.98, 0), 40.0], "face": [Vector3(-0.35, 1.45, -1.05), Vector3(0, 1.42, 0), 30.0], "top": [Vector3(-0.8, 2.7, 1.5), Vector3(0, 0.95, 0), 34.0], "above": [Vector3(0, 3.6, 1.6), Vector3(0, 0.82, 0), 38.0]}      # above: does not turn with her
@@ -25,7 +25,7 @@ const VIEWS := {
 var wr: WorldRoot; var cam: Camera3D; var rig: ActorRig; var water
 var t := 0.0; var frame := 0; var n := 0; var ci := -1; var wait := 40
 var gcam: Camera3D = null
-var beside := Vector3.INF; var was := Vector3.ZERO
+var blinks := 0; var beside := Vector3.INF; var was := Vector3.ZERO
 var views: PackedStringArray; var still := false; var yaw := 0.0; var to_ := 22.0; var from_ := 0.0; var every := 1; var model: Node3D
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 
@@ -86,6 +86,8 @@ func _physics_process(dt: float) -> bool:
 	if still: model.apply(_rest_pose()); return false
 	if wait > 0: return false
 	var k = _input_at(t); rig.tick(dt, k, water, t); t += dt
+	var hd: Dictionary = rig.brig.head_dbg
+	if int(hd.get("blink_n", 0)) != blinks: blinks = hd.blink_n; print("GIRL blink at ", snappedf(t, 0.01), " ", hd.blink_kind, " ", rig.brig._hd.blink.told())
 	if gcam != null: gcam.lie = rig.lie_share(); gcam.lie_line = rig.lie_line(); gcam.stand = rig.stand_share(); gcam.yaw = k.cam_yaw; gcam.pitch = k.cam_pitch; gcam.tick(dt, rig.eye_point(), Vector2.ZERO, 0.0)
 	return false
 
@@ -108,9 +110,13 @@ func _process(_d: float) -> bool:
 	frame += 1; if frame % 100 == 1: print("GIRL t ", snappedf(t, 0.01), " after ", Time.get_ticks_msec() / 1000, " s")
 	_drawn(t >= from_ - 0.15 and (t < from_ or frame % every == 0))      # what is not saved is not drawn: 20 s of swimming before the first picture took minutes
 	var c := rig.centre()
-	if _env("CAM", "q").begins_with("head"):      # rides with her head: headq, headside, headback, headtop
-		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1)}[_env("CAM", "q")]
-		var at := h * Vector3(0, 0.1, 0); cam.look_at_from_position(at + h.basis.orthonormalized() * o, at, h.basis.y); wr.set_fov(34.0); wr.apply(cam.global_position.y)
+	if _env("CAM", "q").begins_with("head"):      # rides with her head: headq, headside, headback, headfront, headnear (her blink: SCENE=ways WAY=hanging), headeyes (her eyes alone)
+		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1), "headnear": Vector3(-0.20, 0.03, -0.66), "headeyes": Vector3(-0.13, 0.02, -0.62)}[_env("CAM", "q")]
+		var at := h * Vector3(0, 0.1, 0)
+		if _env("CAM", "q") == "headeyes" and rig.mq.skin_body != null:      # by the two eyes that are drawn
+			at = Vector3.ZERO; var e2: Dictionary = rig.mq.skin_body.eye_mi
+			for sd in e2: at += (e2[sd] as MeshInstance3D).global_transform * (e2[sd] as MeshInstance3D).get_aabb().get_center() / e2.size()
+		cam.look_at_from_position(at + h.basis.orthonormalized() * o, at, h.basis.y); wr.set_fov(34.0 if _env("CAM", "q") != "headeyes" else 17.0); wr.apply(cam.global_position.y)
 		if t >= to_: print("GIRL film ", n, " frames, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
 		return false
 	if _env("CAM", "q").begins_with("hand") and rig.mq.skin_body != null:      # swims along with her hand (hand_l, hand_r), a little behind its strokes, so they are seen: CX (outwards) CY CZ (minus: ahead of her), FOV; BONE=foot: the same with her foot

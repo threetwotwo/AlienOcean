@@ -219,7 +219,8 @@ void sky() {
 	vec3 air = sky_overcast_air(dome(v, normalize(dome_sun)) * sky_norm, v);
 	// at night the finish takes night_sky stops off all that stands in the sky (the stars are lifted for it in stars()): the clouds and the true air are lifted
 	// the same, or the moonlit clouds would hang there as black cut-outs over their own bright mirror picture
-	if (sky_mood_on > 0.0) air *= exp2(night_sky * clamp((1.477 - log(max(0.18 / max(star_expo, 1e-12), 1e-9)) / log(10.0)) / 3.0, 0.0, 1.0));
+	float lift = sky_mood_on > 0.0 ? exp2(night_sky * clamp((1.477 - log(max(0.18 / max(star_expo, 1e-12), 1e-9)) / log(10.0)) / 3.0, 0.0, 1.0)) : 1.0;
+	air *= lift;
 	vec3 col = air;
 	float beam_k = sky_mood_on > 0.0 && sky_map_k.x > 0.0 ? sky_clouds(v).a : sky_oc_beam;      // what stands in front of the sun, the moons and the stars here: the drawn cloud itself, or the flat deck's share
 	// sun disc + corona (SUN_HLSL)
@@ -263,7 +264,7 @@ void sky() {
 			// lagoon that goes on (no reef) a dark line sat between the drawn sea and the sky (Gary 28 Nov playtest "still a
 			// slight seaming happening in the horizon")
 			vec3 far_c = sea_deep_nits;
-			float ch = eye_p.y - water_y;
+			float ch = eye_p.y - water_y;      // how high the eye is over the level
 			if (ch > 0.0) {
 				vec2 xz = eye_p.xz + v.xz * (ch / max(-v.y, 1e-4));
 				float H = sea_bathy_depth(xz);
@@ -276,8 +277,13 @@ void sky() {
 				far_c = sea_bathy_sand(H) * exp(-c * Lb) + w_glow(Tg, 0.0, Lb) + rrs * Ed / 0.98 * (vec3(1.0) - exp(-(water_kd + water_ku) * H));
 			}
 			COLOR = F * sky_overcast_air(dome(r, normalize(dome_sun)) * sky_norm, r) + (1.0 - F) * far_c;
+			float low = max(sqrt(2.0 * max(ch, 0.0) / 2.0e5) - 0.0045, 0.0);      // (look/sea_top: the edge as seen from high up)
 			vec3 hz = normalize(vec3(v.x, 0.0015, v.z));          // the sea's last half degree melts into the horizon (look/sea_top)
-			COLOR = mix(COLOR, sky_overcast_air(dome(hz, normalize(dome_sun)) * sky_norm, hz), sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012, -v.y)));
+			COLOR = mix(COLOR, sky_overcast_air(dome(hz, normalize(dome_sun)) * sky_norm, hz) * lift, sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, -v.y - low)));
+			// 29 Dec (Gary: "There is a very fine hairline at the horizon"): the drawn sea curves away (look/sea_waves SEA_CURVE_M), so its edge lies sqrt(2 h / R) under the level, two rows of a picture for an eye 2 m up.
+			// Down to that edge there is only sky; far sea was painted into the gap, a thin dark line
+			float bent = ch > 0.0 && !AT_CUBEMAP_PASS ? smoothstep(0.0, 1.0, ch) : 0.0;
+			if (v.y > -sqrt(2.0 * max(ch, 0.0) * bent / 2.0e5)) COLOR = sky_overcast_air(dome(hz, normalize(dome_sun)) * sky_norm, hz) * lift;
 		} else { COLOR = vec3(sea_nits); }
 	}
 	else COLOR = col;

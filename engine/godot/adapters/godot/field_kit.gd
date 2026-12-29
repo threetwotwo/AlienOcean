@@ -57,6 +57,7 @@ func filter(_dt: float, inp) -> void:
 		if not n.girl_aboard(): continue
 		if Input.is_action_just_pressed("sonar") and n.reach("sonar"): events.append([game.clock.t, "sonar", String(n.name)])
 		if Input.is_action_just_pressed("lights") and n.reach("lamps"): events.append([game.clock.t, "lamps", not n.lamps_on])
+		if Input.is_action_just_pressed("silent_mode") and n.reach("watch"): events.append([game.clock.t, "watch", not n.sub.silent])
 		if Input.is_action_just_pressed("companion"): _asked = game.clock.t
 		if Input.is_action_just_released("companion") and game.clock.t - _asked < Actions.HOLD_SEC and n.reach("call"): events.append([game.clock.t, "call", not n.calls])      # a tap; holding it is kept for his orders
 		for q in n.felt: if ui != null and ui.reader != null: ui.reader.rumble(q[0], q[1])
@@ -81,7 +82,8 @@ func plug_tick(dt: float, services) -> void:
 		var f: Dictionary = cam_core.finished
 		var depth: float = services.water_y(eye.x, eye.z) - eye.y
 		var fresh: bool = log_.add_clip(f.species, f.name, f.doing, f.seconds, f.dist, depth, services.clock.t)
-		_say("%s, %s" % [f.name, f.doing], fresh); events.append([services.clock.t, "clip", "%s/%s" % [f.species, f.doing]])
+		if not get_tree().get_nodes_in_group("companions").any(func(n): return n.met(f)): _say("%s, %s" % [f.name, f.doing], fresh)      # a species Atlas does not know: he scans it, that says it all
+		events.append([services.clock.t, "clip", "%s/%s" % [f.species, f.doing]])
 	# her hands: a sample being taken is seen through her own eyes, never a cut (DESIGN.md)
 	taking = ui != null and ui.picker.progress > 0.02 and String(ui.picker.current.get("id", "")).begins_with("sample:")
 	if cam != null:
@@ -124,7 +126,7 @@ func act(id: String) -> void:
 		game.girl.body.motor.act.release()
 	elif id.begins_with("board:"):
 		for n in get_tree().get_nodes_in_group("vessels"):
-			if n.board_target().id == id and game.girl.body.motor.request_board(n) and ui != null: n.cockpit.card = [[ui.key_of("sonar"), "sonar"], [ui.key_of("lights"), "lamps"]] + ([[ui.key_of("companion"), "Atlas"]] if is_instance_valid(n.atlas) else []) + [[ui.key_of("camera_view"), "her eyes"], [ui.key_of("board"), "climb out"]]      # the sub says it itself, on its right screen
+			if n.board_target().id == id and game.girl.body.motor.request_board(n) and ui != null: n.cockpit.card = [[ui.key_of("sonar"), "sonar"], [ui.key_of("lights"), "lamps"], [ui.key_of("silent_mode"), "quiet watch"]] + ([[ui.key_of("companion"), "Atlas"]] if is_instance_valid(n.atlas) else []) + [[ui.key_of("camera_view"), "her eyes"], [ui.key_of("board"), "climb out"]]      # the sub says it itself, on its right screen
 	elif id.begins_with("hold:"):
 		for n in get_tree().get_nodes_in_group("holdable"):
 			if "hold:" + String(n.name) == id and game.girl.body.motor.request_ride(n):

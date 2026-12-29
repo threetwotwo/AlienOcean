@@ -107,7 +107,7 @@ func _ready() -> void:
 	clock.hours_per_second = hours_per_second
 	# the world: light, sky, exposure, water (engine thread)
 	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0; world_root.sim_clock = clock
-	add_child(world_root)
+	add_child(world_root); world_root.lit_anew.connect(func() -> void: _applied_hours = -INF)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	FirstPicture.rest(get_tree()); _build_lagoon(); KeptShade.take.call_deferred(lagoon); FirstPicture.rest(get_tree())
 	if use_sea and RenderingServer.get_rendering_device() != null:
@@ -135,10 +135,11 @@ func _ready() -> void:
 	services.clock = clock; services.water = world_root.water; services.actors = actors; services.mounts = mounts
 	services.world_root = world_root; services.streamer = streamer
 	services.world = WorldQuery.new(get_world_3d(), 1)
+	if not schools.is_empty(): FirstPicture.rest(get_tree())      # the girl in one picture, the schools in the next: together two fish took the calm garden's fullest to 59 of 64 KB (tools/perf_runner/handover_count, 29 Dec)
 	for s in schools: add_school(s)
 	# her senses: registry actors, the schools, the authored place's landmarks, the camera (adapters/godot/brain_senses.gd)
 	var bs := ActorRig.BrainSenses.new()
-	bs.actors = actors; bs.schools = school_nodes; bs.camera = cam; bs.dress = _dress
+	bs.actors = actors; bs.schools = school_nodes; bs.camera = cam; bs.dress = _dress; bs.tree = get_tree()
 	girl.senses = bs
 	world_root.apply(spawn_feet.y + 1.0)
 	_applied_hours = clock.hours
@@ -305,7 +306,7 @@ func _world_phase(tp: int) -> void:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step; _applied_roof = world_root.roof_light      # under a roof of rock (sky_share.gd) the light changes as she swims
-		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time(), world_root.water.level - eye_y, world_root.water.level - float(level.height.call(eye.x, eye.z)) if under and level.has("height") else -1.0)   # the eye adapts to what it faces, and to the ground it swims over
+		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time(), world_root.water.level - eye_y, world_root.water.level - float(level.height.call(eye.x, eye.z)) if under and level.has("height") else -1.0, -cam.global_transform.basis.z)   # the eye adapts to what it faces, and to the ground it swims over
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):

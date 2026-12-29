@@ -129,7 +129,7 @@ func light(st: Dictionary, m: Dictionary) -> void:
 		var b: Dictionary = st[k]; var up: Vector3 = WorldRoot.to_godot(b.dir)
 		var on: bool = float(b.elev) > (-14.0 if k == "sun" else -4.0) and float(b.toa) > 0.0
 		var col := Color.WHITE
-		if k != "sun": col = SkyClock.MOON_TINTS[k].lerp(Color.WHITE, .5); col = col / (.2126 * col.r + .7152 * col.g + .0722 * col.b)
+		if k != "sun": col = SkyClock.MOON_TINTS[k]; col = col / (.2126 * col.r + .7152 * col.g + .0722 * col.b)
 		if k != "sun" and float(st.sun.elev) > -4.0: on = false      # by day the moons give nothing
 		src.append([up, float(b.toa) if on else 0.0, col])
 	var unit := pow(10.0, roundf(log(maxf(float(st.skylux), .003) / PI) / log(10.0)))
@@ -164,7 +164,11 @@ func _push() -> void:
 	rs.global_shader_parameter_set("sky_map_drift", Vector4(a.x, a.y, b.x, b.y)); rs.global_shader_parameter_set("sky_map_unit", Vector4(_unit, float(mood.get("true_air", 1.0)), AIR.y, SIZE.y))
 func off() -> void: ShaderNumbers.put("sky_mood_on", 0.0); RenderingServer.global_shader_parameter_set("sky_map_k", OFF_K); RenderingServer.global_shader_parameter_set("sky_map_unit", OFF_UNIT)
 
-func _sun_turn() -> float: var s: Vector3 = _src[0][0] if _src[0][0].y > -.3 else (_src[2][0] if _src[2][0].y > _src[1][0].y else _src[1][0]); return atan2(s.z, s.x)
+## While the hours run by (adapters/godot/sky_pass.gd): the clouds stay where they were composed instead of swinging round with the sun, and thin away or gather (share 1 = as composed)
+var hold_turn := NAN; var share := 1.0
+func _sun_turn() -> float:
+	if not is_nan(hold_turn): return hold_turn
+	var s: Vector3 = _src[0][0] if _src[0][0].y > -.3 else (_src[2][0] if _src[2][0].y > _src[1][0].y else _src[1][0]); return atan2(s.z, s.x)
 func _clouds() -> PackedFloat32Array:
 	var all := []; var go := _wind() * time_s
 	for c in _field:
@@ -173,6 +177,7 @@ func _clouds() -> PackedFloat32Array:
 		elif c.wraps:
 			p = Vector2(fposmod(p.x + _span / 2, _span) - _span / 2, fposmod(p.y + _span / 2, _span) - _span / 2)
 			thick *= smoothstep(0.0, .1, .5 - maxf(absf(p.x), absf(p.y)) / _span)      # they come and go far away
+		thick *= share
 		if thick > .01: all.append([p.length(), PackedFloat32Array([p.x, c.base, p.y, c.w, c.body, c.turn, HEIGHTS[c.body], thick])])
 	all.sort_custom(func(a, b): return a[0] < b[0])
 	var out := PackedFloat32Array(); for a in all.slice(0, MOST): out.append_array(a[1])
@@ -180,13 +185,14 @@ func _clouds() -> PackedFloat32Array:
 func _rains() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var rs := _rain.duplicate(); rs.sort_custom(func(a, b): return float(a.km) < float(b.km))
-	for r in rs.slice(0, 8): var p := Vector2.from_angle(_sun_turn() + deg_to_rad(float(r.from_sun))) * 1000.0 * float(r.km); out.append_array([p.x, p.y, 1000.0 * float(r.wide_km), float(r.get("base_m", 600.0)), float(r.get("strength", 1.0)), float(r.get("slant", .4)), float(r.get("seed", 3.0)), 0.0])
+	for r in rs.slice(0, 8): var p := Vector2.from_angle(_sun_turn() + deg_to_rad(float(r.from_sun))) * 1000.0 * float(r.km); out.append_array([p.x, p.y, 1000.0 * float(r.wide_km), float(r.get("base_m", 600.0)), float(r.get("strength", 1.0)) * share, float(r.get("slant", .4)), float(r.get("seed", 3.0)), 0.0])
 	return out
 func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	var c: Dictionary = mood.get("clouds", {}); var a: Dictionary = mood.get("air", {}); var lit: Dictionary = c.get("light", {}); var ci: Dictionary = c.get("cirrus", {}); var al: Dictionary = c.get("alto", {}); var d: Dictionary = c.get("deck", {})
 	var i := PackedInt32Array([0, 0, size.x, size.y, mode, _clouds().size() / 8, _rains().size() / 8, 0]); var w := _wind(); var f := PackedFloat32Array()
 	for s in _src: f.append_array([s[0].x, s[0].y, s[0].z, s[1]])
-	for s in _src: f.append_array([s[2].r, s[2].g, s[2].b, lit.get("glow", 1.0)])
+	var mo: Array = lit.get("moon", [1, 1, 1]) if mode == 2 else [1, 1, 1]; var ml: float = .2126 * mo[0] + .7152 * mo[1] + .0722 * mo[2]      # "moon": the moons' light on the clouds alone, its colour (as bright as before): the long way through the air leaves it grey
+	for n in 3: var q: Color = _src[n][2]; f.append_array([q.r, q.g, q.b, lit.get("glow", 1.0)] if n == 0 else [q.r * mo[0] / ml, q.g * mo[1] / ml, q.b * mo[2] / ml, lit.get("glow", 1.0)])
 	f.append_array([a.get("haze", 1.0), 1.0 / _unit, a.get("ozone", 1.0), a.get("vivid", 1.0)])
 	f.append_array([lit.get("sunny", 1.0), lit.get("shade", 1.0), lit.get("rim", 1.0), lit.get("shade_colour", 1.0)])
 	f.append_array([c.get("soft", .02), c.get("wisps", .05), c.get("thick", 1.0), 1000.0 * float(a.get("sight_km", 30.0))])

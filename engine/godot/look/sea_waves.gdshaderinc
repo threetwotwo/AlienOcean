@@ -81,14 +81,19 @@ float sea_bends(float over) { return smoothstep(0.0, 1.0, over); }   // how much
 #endif
 // the sea mesh vertex: lp = the mesh vertex (island xy, rings centred at 0), cam = island camera, surf = still level.
 // Returns the world point (island) and writes the still-water point.
-vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
+// the grid's own place of a vertex: how wide its ring's squares are (dl), how far it has gone over to the next ring's (m), and whether that ring has it at all (odd). Whatever is laid on the waves' height must go over the same way, or the rings
+// gape where they meet: a black blade through the picture
+void sea_grid(vec2 lp, float nq, out vec2 idx, out vec2 odd, out float dl, out float m) {
 	float W0 = SEA_D0 * nq;
 	float cheb = max(abs(lp.x), abs(lp.y));
 	float l = max(0.0, ceil(log2(max(cheb, 1e-3) / W0) - 1e-3));
-	float dl = SEA_D0 * exp2(l);
-	float m = clamp((cheb / (W0 * exp2(l)) - 0.70) / 0.25, 0.0, 1.0);
-	vec2 idx = round(lp / dl);
-	vec2 odd = idx - 2.0 * floor(idx * 0.5);
+	dl = SEA_D0 * exp2(l);
+	m = clamp((cheb / (W0 * exp2(l)) - 0.70) / 0.25, 0.0, 1.0);
+	idx = round(lp / dl);
+	odd = idx - 2.0 * floor(idx * 0.5);
+}
+vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
+	vec2 idx, odd; float dl, m; sea_grid(lp, nq, idx, odd, dl, m);
 	vec2 C = round(cam.xy / SEA_SNAP) * SEA_SNAP;
 	vec2 X = C + idx * dl;
 	float de = dl * (1.0 + m);

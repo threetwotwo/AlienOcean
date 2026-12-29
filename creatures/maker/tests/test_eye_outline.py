@@ -23,6 +23,16 @@ def test_an_egg_is_narrow_toward_the_snout_and_a_turn_lifts_its_front():
     assert O.share(np.radians(20), (1.45, 20, 0, 2)) == pytest.approx(np.sqrt(1.45)) and O.share(np.radians(-20), (1.45, 20, 0, 2)) < 1.12
 
 
+def test_a_flat_upper_edge_is_straight_has_two_corners_and_rides_to_the_engine():
+    f = O.form(dict(long=1.25, flat=0.4), O.PUPIL, 1); r, o = O.share(TH, f), O.share(TH, f[:4]); x, y = r * np.cos(TH), r * np.sin(TH); assert abs((r ** 2).mean() - 1) < 0.002 and len(f) == 5
+    top = (np.abs(x) < 0.5) & (y > 0); assert np.ptp(y[top]) < 0.5 * np.ptp((o * np.sin(TH))[top]) and np.ptp(y[top]) < 0.05 * np.ptp(y)      # straight, and the oval's own top is not
+    assert -y.min() > 1.4 * y.max() and np.abs(r / o - O.upper(f)[1])[y < 0].max() < 1e-6      # the underside stays the oval's
+    line, even = O.engine(f)[4:]; c, s = np.cos(TH) / 1.25 ** 0.5, np.sin(TH) * 1.25 ** 0.5; e = even * ((c * c + s * s) ** 2 + (np.maximum(np.sin(TH), 0) * line) ** 4) ** -0.25; assert np.abs(e - r).max() < 1e-3      # what the shader draws
+    assert O.form(dict(long=1.25), O.PUPIL, 1) == (1.25, 0, 0, 2) and len(O.engine(O.ROUND)) == 4      # who says nothing of it keeps its four numbers
+    half, own = O.form(dict(long=1.44, flat=0.4, hand=0.5), O.PUPIL), O.form(dict(long=1.44, flat=0.4), O.PUPIL); assert half[0] == pytest.approx(1.2) and half[4] == pytest.approx(0.2) and own[0] == 1.44 and own[4] == 0.4
+    with pytest.raises(ValueError): O.form(dict(flat=0.9), O.PUPIL)
+
+
 def test_a_record_says_its_words_and_the_rest_stays_round():
     assert O.form(None, O.PUPIL) == O.PUPIL and O.form(dict(long=1.45), O.PUPIL, 1)[1:] == O.PUPIL[1:] and O.form([1, 0, 0, 2], O.PUPIL, 1)[0] == 1
     for bad in (dict(wide=2), dict(long=9), dict(egg=0.9)):
@@ -45,8 +55,8 @@ def test_the_maps_draw_the_pupil_the_record_asks_for_and_a_finished_pack_gets_th
     back = O.redraw(new, 0.5, None, f, undo=True); assert np.abs(back - hole)[(np.abs(s - 0.5) > 0.03) & (s < 0.9)].max() < 0.02
 
 
-def test_the_films_hand_keeps_the_kind_of_an_outline_and_half_of_its_way():
-    a, b = O.form(dict(long=1.48, turn=-18, egg=0.4), O.PUPIL, 1), O.form(dict(long=1.48, turn=-18, egg=0.4), O.PUPIL); assert a == (1.48, -18, 0.4, 2) and 1.15 < b[0] < 1.3 and b[1] == -9 and b[2] == 0.2
+def test_an_eye_is_as_lopsided_as_it_was_measured_and_a_softer_hand_keeps_its_kind():
+    a, b = O.form(dict(long=1.48, turn=-18, egg=0.4), O.PUPIL), O.form(dict(long=1.48, turn=-18, egg=0.4, hand=0.5), O.PUPIL); assert a == (1.48, -18, 0.4, 2) and 1.15 < b[0] < 1.3 and b[1] == -9 and b[2] == 0.2
     assert O.form(dict(long=0.92), O.PUPIL)[0] < 1 and O.form(None, O.PUPIL) == O.ROUND
 
 
@@ -61,3 +71,26 @@ def test_a_species_marks_stay_in_the_iris_lie_where_the_record_says_and_are_no_t
     front = I.grown(col, 0.5, f, [dict(kind='flecks', rgb=red, to=0, spread=45)], 'a_b')[..., 0]; assert front[on & (x > 0.7)].mean() > 0.25 and np.abs(front[on & (x < 0)] - 0.2).max() < 1e-9
     for bad in (dict(kind='star', rgb=red), dict(kind='cap', rgb=red, size=2), dict(kind='cap')):
         with pytest.raises(ValueError): I.said([bad])
+
+
+def test_an_upper_edge_that_falls_to_the_snout_or_hangs_in():
+    """a boxfish's pupil is a drop with its point to the snout, a cowfish's a bean (Gary 28 Dec: "The iris can be even more lopsided")"""
+    drop, bean = (O.form(dict(long=1.38, hand=1, **w), O.PUPIL) for w in (dict(turn=5, egg=.4, flat=.26, slant=-17), dict(egg=.4, flat=.12, sag=.3)))
+    for f in (drop, bean):
+        line, even, m, q = O.engine(f)[4:]; t = TH - np.radians(f[1]); h = np.maximum(np.sin(t) - m * np.cos(t), 0); u = line * h * (1 + q * h ** 3); r = O.share(TH, f)      # what the shader draws (creature_school.gdshader eye_edge)
+        assert np.abs(even * (O.share(TH, f[:4]) ** -4 + u ** 4) ** -0.25 - r).max() < 1e-3 and abs((r ** 2).mean() - 1) < 0.01      # ... and as large as the circle it stands for
+    def high(f, x):      # its upper edge over the place x (the snout at +x)
+        k = (TH > 0.05) & (TH < np.pi - 0.05); r = O.share(TH[k], f); return np.interp(x, (r * np.cos(TH[k]))[::-1], (r * np.sin(TH[k]))[::-1])
+    assert high(drop, -0.5) > high(drop, 0.5) + 0.15 and high(bean, 0.0) < min(high(bean, -0.6), high(bean, 0.4)) - 0.02
+    assert O.form(dict(flat=.2, hand=1), O.PUPIL) == (1, 0, 0, 2, .2) and len(O.engine(O.form(dict(flat=.2), O.PUPIL))) == 6      # who says nothing of the two keeps the numbers it had
+
+
+def test_a_ring_keeps_its_width_along_a_hanging_edge():
+    assert np.allclose(O.across(TH, O.ROUND), 1) and O.across(TH, O.form(dict(long=1.38, egg=.4, flat=.12, sag=.3, hand=1), O.PUPIL)).min() < 0.85
+
+
+def test_an_eye_under_a_brow_has_no_shade_painted_on_its_clear_shell():
+    """the orbit's own skin lies over the shell's edge there; a scrap of the shade that showed before it was a line of black specks on the cheek (boxfish, 29 Dec 2026)."""
+    uv = dict(rim=1 / 1.3, rim_in=0.762, rim_out=0.777, edge_in=0.868); _, _, s, _ = M.grid(256)
+    bare, under = (M.cornea_maps(uv, 256, brow=b)[0][..., 3] for b in (None, dict(over=0.3))); ring = (s > 0.95 * uv['rim'])
+    assert bare[ring].max() > 0.9 and under[ring].max() < 0.01 and np.allclose(bare[s < 0.5 * uv['rim']], under[s < 0.5 * uv['rim']])      # (the glow stays)

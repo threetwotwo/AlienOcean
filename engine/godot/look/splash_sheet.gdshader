@@ -5,7 +5,7 @@ render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, fo
 #include "res://look/splash_events.gdshaderinc"
 varying vec4 v_s;                    // round the ring (rad), when it left (s), its age s, how thin 0..1
 varying vec3 v_w;
-varying flat vec4 v_l;               // the white water's light, 1 = drawn
+varying flat vec4 v_l;               // the white water's light; how much of it is seen, 0 = not drawn (a ship's, from a ship's length away: single fingers of skin stood there like flames; the lumps carry it, look/splash_mist)
 varying flat vec2 v_n;               // the part's number, 1 = a bow wave
 
 vec3 at_row(Row q, float a, float t) {
@@ -19,14 +19,14 @@ void vertex() {
 			float a = UV.x * 6.2831853, m = UV.y; vec3 p = mix(at_row(q, a, t), at_row(b, a, tb), m); p.y = max(p.y, q.at.y - 0.05); v_w = p;
 			vec3 pq = at_row(q, a, t), pb = at_row(b, a, tb); float drawn = length(pq - pb) / max(0.7 * q.u * (tb - t), 0.012) * (length((p - q.at).xz) + 0.02) / (q.r + 0.02);      // how many times its first width and length: it is that much thinner
 			v_s = vec4(a, mix(q.t0, b.t0, m), mix(t, tb, m), max(clamp(mix(t, tb, m) / stand, 0.0, 1.6), 0.28 * (drawn - 1.0))); v_n = vec2(q.who, q.kind > 2.5 && q.kind < 3.5 ? 1.0 : 0.0);
-			v_l = vec4(sp_light(normalize(p - CAMERA_POSITION_WORLD), normalize(vec3(cos(a), 0.6, sin(a))), sp_sky()), 1.0); POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
+			v_l = vec4(sp_light(normalize(p - CAMERA_POSITION_WORLD), normalize(vec3(cos(a), 0.6, sin(a))), sp_sky()), 1.0 - 0.75 * smoothstep(0.8, 2.2, q.r) * smoothstep(10.0, 45.0, length(p - CAMERA_POSITION_WORLD))); POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 		}
 	}
 }
 float vn(vec2 p, uint w) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); uint x = uint(int(i.x) + 4096), y = uint(int(i.y) + 4096);
 	return mix(mix(sp_rnd(x * 7919u + y + w, 1u), sp_rnd((x + 1u) * 7919u + y + w, 1u), f.x), mix(sp_rnd(x * 7919u + y + 1u + w, 1u), sp_rnd((x + 1u) * 7919u + y + 1u + w, 1u), f.x), f.y); }
 void fragment() {
-	if (v_l.a < 0.5) discard;
+	if (v_l.a < 0.05) discard;
 	uint w = uint(v_n.x); vec2 p = vec2(v_s.x * 5.0, v_s.y * 26.0);      // (round it, and along the way it was thrown: ropes run along)
 	float holes = 0.55 * vn(p, w) + 0.30 * vn(p * vec2(2.7, 1.9) + 9.0, w + 3u) + 0.15 * vn(p * vec2(6.1, 4.2) + 4.0, w + 8u), thin = v_s.w * (v_n.y > 0.5 ? 1.0 : 1.35);      // (what a dive throws tears sooner than a bow's skin, which is fed all the time)
 	float left = holes - mix(-0.05, 0.86, clamp(thin, 0.0, 1.0)); float px = fwidth(left) + 0.012, a = smoothstep(0.0, px * 1.5, left);
@@ -37,5 +37,5 @@ void fragment() {
 	float lip = 1.0 - smoothstep(0.0, 0.10, left), white = clamp(0.75 * lip + 0.55 * smoothstep(0.35 - 0.30 * v_n.y, 0.9 - 0.45 * v_n.y, thin) + 0.35 * smoothstep(0.55, 0.8, holes), 0.0, 1.0);      // its torn edges are thick and full of air
 	vec3 r = reflect(to, n); vec3 sky = sky_dome_nits(vec3(r.x, abs(r.y), r.z)); float sun = pow(max(dot(r, normalize(water_sun_air)), 0.0), 220.0) * water_sun_lux * 0.6 * step(0.0, water_sun_air.y);
 	vec3 clear = sky * fr * 2.0 + vec3(sun) * fr + v_l.rgb * vec3(0.30, 0.72, 0.74) * 0.45; float ac = clamp(0.20 + 1.2 * fr, 0.0, 0.8);
-	ALBEDO = mix(clear, v_l.rgb * (0.68 + 0.5 * beads), white) * water_exposure; ALPHA = a * mix(ac, 0.90, white) * (1.0 - smoothstep(1.0, 1.55, thin)) * smoothstep(0.0, 0.02, v_s.z + 0.01);
+	ALBEDO = mix(clear, v_l.rgb * (0.68 + 0.5 * beads), white) * water_exposure; ALPHA = a * v_l.a * mix(ac, 0.90, white) * (1.0 - smoothstep(1.0, 1.55, thin)) * smoothstep(0.0, 0.02, v_s.z + 0.01);
 }

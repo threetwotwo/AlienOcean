@@ -4,6 +4,7 @@
 ##   body    what the whole fish does in it: ahead (share of the way to the food), nose (deg, + up), yaw (deg, to the side it shakes first), roll (deg): [[seconds from the mouth's first stir, how much] ...]
 ##   from    "sand", "rock": it bites only where its mouth meets something solid within `reach` (BL): the lunge ends exactly there. "water": a speck drifts `reach` ahead of it
 ##   again   s between two bites of a bout; sees: s it looks at its food before it takes it; draws: how much water a bite takes (1 = its whole gape round the mouth); suck, spit: when it goes in and out (tempo)
+##   blows   it takes nothing off the ground, it blows it away (a cowfish): so many times the dust of a bite goes up where its jet strikes
 ##   chew    [every s, times, jaw, throat, cover]; idle: 1 = it also snaps at specks of its own accord
 ## AO_EATS=0: every species bites as to 28 Dec. Sources: fish/EATS.md.
 extends RefCounted
@@ -69,7 +70,16 @@ func take(head, i: int, x: Transform3D, ray: Callable) -> bool:
 		p = hit.point; n = hit.normal      # (it may lie behind the lips: it stands too near and backs off as it bites)
 	if not head.bite(i, _rng.randf_range(0.88, 1.0), sees): return false
 	if not solid: p += _v[i] * (sees + _met)
-	_t[i] = -sees; _k[i] = 1.0; _gap[i] = x.affine_inverse() * p - _lips; _side[i] = 1.0 if _rng.randf() < 0.5 else -1.0; at[i] = {"p": p, "n": n, "solid": solid, "takes": takes}; bites += 1; return true
+	_t[i] = -sees; _k[i] = 1.0; _gap[i] = x.affine_inverse() * p - _lips; _side[i] = 1.0 if _rng.randf() < 0.5 else -1.0; at[i] = {"p": p, "n": n, "solid": solid, "takes": "sand" if sandy(hit) else takes, "much": float(rec.get("blows", 1.0))}; bites += 1; return true
+
+## Is it sand that it bites? (What wears the ground's own look and lies flat enough for sand to stay on it: a boxfish pecks at rock and at sand, and over sand it stirred up dark bits of turf.)
+static var _sands := {}
+static func sandy(hit: Dictionary) -> bool:
+	var c = hit.get("on"); if c == null or hit.normal.y < 0.8: return false
+	if not _sands.has(c.get_instance_id()):
+		var m = c.get_parent(); var w = null if not m is MeshInstance3D or m.mesh == null else m.material_override if m.material_override != null else m.get_active_material(0)
+		_sands[c.get_instance_id()] = w is ShaderMaterial and w.shader != null and (w.shader.resource_path.ends_with("/ground_surface.gdshader") or w.shader.code.contains("WS_SAND_ONLY"))
+	return _sands[c.get_instance_id()]
 
 ## Where this export's mouth is when it stands open for a bite.
 func knows(head) -> void: if head.has_water(): var m: Vector3 = head.mouth(open()); _lips = Vector3(m.x, m.y, 0.0)

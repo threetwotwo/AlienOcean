@@ -109,11 +109,12 @@ func _pick_sides() -> void:
 		if dy > clear: want = 1
 		elif dy < -clear: want = -1
 	if mesh_instance.visible == out: mesh_instance.visible = not out
-	if _drawn < 2 * WARM:      # first with touched water (SeaTouch), then as the game wears them; each time the whole program, then the short one
-		_drawn += 1
-		if _drawn == WARM + 1: SeaTouch.wear(false)
-		_wear((_drawn - 1) % WARM >= WARM / 2)
-		if _drawn < 2 * WARM: return
+	var early := FirstPicture.resting and WARM > 0 and _drawn == 0      # (a picture of the loading: it builds a program, but only the eye's own give it its last touch, so they go through all of them again)
+	if early or _drawn < 2 * WARM:      # first with touched water (SeaTouch), then as the game wears them; each time the whole program, then the short one
+		var step := FirstPicture.rests % (2 * WARM) if early else _drawn
+		if not early: _drawn += 1
+		SeaTouch.wear(step < WARM); _wear(step % WARM >= WARM / 2)
+		if early or _drawn < 2 * WARM: return
 	_wear(HazeProgram.open_water(level, cam, _open))
 	var under := under_mat if mirror != null and SeaMirror.shown else under_map_mat
 	if want == _side and under == _under: return
@@ -171,7 +172,7 @@ static func ring_mesh(nq: int, levels: int, d0: float) -> ArrayMesh:
 				if (i + j) & 1: idx.append_array([a, c, b, a, e, c])
 				else: idx.append_array([a, e, b, b, e, c])
 	var arr := []; arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_INDEX] = idx
+	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_INDEX] = CornerOrder.of(idx, verts)
 	var nrm := PackedVector3Array(); nrm.resize(verts.size()); nrm.fill(Vector3.UP); arr[Mesh.ARRAY_NORMAL] = nrm
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m

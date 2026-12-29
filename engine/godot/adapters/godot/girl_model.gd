@@ -10,6 +10,9 @@ const SMILE_REST := 1.35      # the sculpted face is still and reads stern from 
 const BROW_REST := -0.55      # ... with the inner ends of her brows a little up (26 Dec 2026: flat brows and 0.45 of the smile took her charm away; brow_raise lifts the outer ends and made her look cross)
 const STRAIN_SHARE := 0.35    # and a swim doesn't make her frown
 const EYE_UP_SHARE := 0.4     # of the rig's gaze upwards: her iris is wide (36 deg of the ball, a real one 29), at a real eye's 25 deg up it went under the lid and she looked bored
+const EYE_END := 0.235      # rad: here her pupil still stands whole beside the corner of her eye; the last 2 deg before it are for her eyes' small hops
+const EYE_SIDE := Vector2(0.11, 0.205)      # rad: sideways her iris follows the rig's gaze as it is up to the first and nears the second, never past it: for the same wide iris the rig's 35 deg (a person's) put half her pupil behind the corner of the eye, a sly look (29 Dec 2026, seen when her eyes got real things to look at); her head goes the rest
+const LID_DOWN := 0.5         # of her eyes' way down her lids follow (a person's 0.85): over her wide iris they stood on half the pupil as she looked at her hand, a sly look again (29 Dec 2026)
 const LID_UP_UV := 0.22       # how far the upper lid's edge goes up with eye_up at full, in the eye's own measure (1 = 30 mm): the lid's shade on the eye goes with it
 const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 ## metres from which the next, lighter version is drawn
@@ -43,6 +46,7 @@ var in_air := 0.0       # 1 = her head is out of the water: the hair falls and s
 var rides = null        # the moving room her head is in (Transform3D), or null (actor_rig.gd)
 var on_land := 0.0      # 0 swimming, 1 standing or walking (actor_rig.gd)
 var _clock := 0.0
+var by_picture := false      # (tests: as before 28 Dec 2026)
 
 static func girl_available() -> bool:
 	return ResourceLoader.exists(DIR + "girl.glb") and FileAccess.file_exists(DIR + "girl_bind.json")
@@ -89,7 +93,7 @@ func _load() -> bool:
 			var sd := nm.right(1); var fr: Array = bind.eyes[sd]
 			var o := _v3(fr[0])
 			var bs := Basis(_v3(fr[1]) - o, _v3(fr[2]) - o, _v3(fr[3]) - o)
-			eye_rest[sd] = [o, bs]
+			eye_rest[sd] = [o, bs, (_v3(fr[4]) - o).length() / bs.x.length()]
 			var em := _mat("girl_light_eye", {"eye_o": o, "eye_b": bs, "pupil_r": (_v3(fr[4]) - o).length() / bs.x.length(), "iris_r": (_v3(fr[5]) - o).length() / bs.x.length()})
 			mats["eye_" + sd] = em; m.material_override = em; m.visibility_range_end = FAR.LOD2
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -178,8 +182,12 @@ func apply(bones: Dictionary) -> void:
 	var t := Time.get_ticks_usec() * 1e-6 if Engine.is_editor_hint() else float(Engine.get_physics_frames()) / Engine.physics_ticks_per_second
 	var dt := clampf(t - _t_last, 0.0, 0.1) if _t_last >= 0.0 else 0.0
 	_t_last = t
+	# The game poses her once in every one of its steps, and a picture may bring one step, two or three: each step counts for itself, never the picture's time. Until 28 Dec 2026 all of this counted by the picture. At an
+	# even 60 pictures a second that is the same; at the Mac's 30 to 36 ms the first step of a picture was taken for two: the part that takes her limbs' jumps let them through (its limit grows with the square of
+	# the time), and hair, jacket and pack were pushed by a time she had not moved in (Gary: "during mac runs i still see snapping jittering"; tests/test_mac_frames.gd). Who poses her once a picture (films, benches) has the picture's
+	var own := get_physics_process_delta_time() if Engine.is_in_physics_frame() and not by_picture else (_clock if _clock > 0.0 else dt); _clock = 0.0
 	if bones.has("spine_03"):
-		var o: Vector3 = bones["spine_03"].origin; var since := (_clock if _clock > 0.0 else dt) if o.distance_to(_chest) < 1.0 else 0.0; _chest = o
+		var o: Vector3 = bones["spine_03"].origin; var since := own if o.distance_to(_chest) < 1.0 else 0.0; _chest = o
 		if calm != null: bones = calm.step(bones, on_land, since)
 		if room != null and room.ok: bones = room.clear(bones, on_land, since)
 	if hands != null and hands.ready(): hands.step(bones, dt)      # last: a hand that holds stays on the handle
@@ -193,11 +201,11 @@ func apply(bones: Dictionary) -> void:
 	_no_head()
 	if headless: return
 	var hd := Transform3D(Basis(skel.get_bone_pose_rotation(idx["head"])), skel.get_bone_pose_position(idx["head"]))
-	_apply_eyes(hd)
+	var fc: Dictionary = bones.get("face", {}); _apply_eyes(hd, float(fc.get("pupil", 1.0)), fc.get("life", Vector2.ZERO))
 	if finished: _light_side()
-	if cloth != null and cloth.ok: cloth.ride(rides); _cloth(_clock if _clock > 0.0 else dt)
-	if pack != null: pack.air = in_air; pack.ride(rides); carry_pack(_clock if _clock > 0.0 else dt)
-	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), _clock if _clock > 0.0 else dt); _clock = 0.0
+	if cloth != null and cloth.ok: cloth.ride(rides); _cloth(own)
+	if pack != null: pack.air = in_air; pack.ride(rides); carry_pack(own)
+	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), own)
 
 ## the front of her jacket's hem is an elastic band: a thigh that rises pushes it up, a thigh that swings back lets go of it. Two joints of its own (tools/girl_light/rig.py HIPF) go with the thighs but keep only
 ## HEM_BACK of their way backwards; on the thigh itself the hem was pulled down like a tongue in every long stride (27 Dec 2026)
@@ -259,9 +267,12 @@ func _cloth(dt: float) -> void:
 	for b in cloth.used: m[cloth.used[b]] = _pose(b) * (rest[b] as Transform3D).affine_inverse()
 	for b in ["pelvis", "spine_02", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: at[b] = skel.get_bone_pose_position(idx[b])
 	cloth.step(m, skel.global_position, at, clampf(maxf(in_air, 0.0), 0.0, 1.0), dt); show_cloth()
+const PACK_RISE := 0.0025      # m ... and lifts it by its straps: this is how her breath is seen from the player's own place, behind her
+const PACK_LUNG := Vector2(0.0066, 0.0020)      # m a full breath at rest carries her pack out: her chest's, her belly's (suit_cloth.gd LUNG, behind)
 var _belt := []      # what the two loose belt ends lie on: [place in the made pose, joints, shares, the cloth's knots, shares], ten for each end, from the top down
 func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
 	var a := _pose("spine_01") * (rest["spine_01"] as Transform3D).affine_inverse(); var b := _pose("spine_02") * (rest["spine_02"] as Transform3D).affine_inverse(); var on := a.interpolate_with(b, Pack.ON["spine_02"])
+	if cloth != null and cloth.ok: on.origin += (on.basis * pack.home.basis.z).normalized() * cloth.lungs.dot(PACK_LUNG) + on.basis.y.normalized() * (cloth.lungs.x * PACK_RISE)      # her back swells under it
 	if cloth != null and cloth.ok and not _belt.is_empty():
 		# where her jacket is now, seen from the pack: ten places under each end (tools/girl_light/suit_fine/belt_ends.py), bent with her and swollen as the cloth is
 		var seen: Transform3D = (on.orthonormalized() * pack.home).affine_inverse(); var m := {}
@@ -274,6 +285,26 @@ func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
 			at = seen * at; pack.lie[k / 10][k % 10] = Vector2(at.y, at.z)
 	if kept.is_empty(): pack.step(skel.global_transform * on, dt)
 	else: pack.put_back(kept, skel.global_transform * on, skel.global_position)
+## What her shaders are told (the cloth, where her eyes look) is drawn between the game's steps like her joints: ViewSmoother calls these two, once a step and once a picture. Left at the last step the jacket went by
+## whole steps over a body that went smoothly, 3 to 6 mm to and fro at the Mac's 30 pictures a second (28 Dec 2026)
+var _told := [[], []]      # last step but one, last step: cloth.out, axis, mid, fold, fold2, left eye, right eye
+func keep_step() -> void:
+	_told[0] = _told[1]; var a := []
+	if cloth != null and cloth.ok: for v: PackedVector4Array in [cloth.out, cloth.axis, cloth.mid, cloth.fold, cloth.fold2]: a.append(v.duplicate())
+	else: a = [null, null, null, null, null]
+	for sd in ["l", "r"]: a.append(eye_told.get(sd))
+	_told[1] = a
+func draw_between(f: float) -> void:
+	var a: Array = _told[0]; var b: Array = _told[1]
+	if a.size() != b.size() or b.is_empty(): return
+	for k in 5:
+		if a[k] == null or b[k] == null or a[k] == b[k] or a[k].size() != b[k].size(): continue
+		var u: PackedVector4Array = a[k]; var v: PackedVector4Array = b[k]; var o := PackedVector4Array(); o.resize(v.size())
+		for i in v.size(): o[i] = u[i].lerp(v[i], f)
+		(mats["suit"] as ShaderMaterial).set_shader_parameter(["cloth_d", "cloth_axis", "cloth_mid", "cloth_fold", "cloth_fold2"][k], o)
+	for k in 2:
+		if a[5 + k] == null or b[5 + k] == null or a[5 + k] == b[5 + k]: continue
+		var u: Basis = a[5 + k]; var v: Basis = b[5 + k]; (mats["eye_" + ["l", "r"][k]] as ShaderMaterial).set_shader_parameter("eye_b", Basis(u.x.lerp(v.x, f), u.y.lerp(v.y, f), u.z.lerp(v.z, f)))
 func show_cloth() -> void:
 	var s: ShaderMaterial = mats["suit"]; s.set_shader_parameter("cloth_on", 1.0); s.set_shader_parameter("cloth_d", cloth.out); s.set_shader_parameter("cloth_axis", cloth.axis); s.set_shader_parameter("cloth_mid", cloth.mid); s.set_shader_parameter("cloth_fold", cloth.fold); s.set_shader_parameter("cloth_fold2", cloth.fold2)
 
@@ -300,7 +331,7 @@ func hold(side: String, g: Dictionary, part: Node3D = null) -> void:
 func let_go(side: String) -> void:
 	if hands != null: hands.let_go(side)
 
-func _process(d: float) -> void: _clock += d      # the picture's own time, so the hair is as smooth as the picture
+func _process(d: float) -> void: _clock += d      # the picture's own time, for whoever poses her once a picture
 
 ## what no lock may go through: her neck, the collar round it, her shoulders, back, the top of her pack and her sleeves, as capsules in the world [from, to, radius]
 func _solids() -> Array:
@@ -318,12 +349,23 @@ func _put(b: String, x: Transform3D) -> void:
 	skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
 func _pose(b: String) -> Transform3D: return Transform3D(Basis(skel.get_bone_pose_rotation(idx[b])), skel.get_bone_pose_position(idx[b]))
 
-func _apply_eyes(hd: Transform3D) -> void:
+static func eye_side(a: float) -> float:
+	var k := EYE_SIDE.x; var room := EYE_SIDE.y - k
+	return a if absf(a) <= k or OS.get_environment("AO_GIRL_EYE_SIDE") == "0" else signf(a) * (k + room * tanh((absf(a) - k) / room))
+## her eyes' small hops (core/m04_body/eye_life.gd) keep their size at the end of the eye's way: with the glance itself they were pressed flat there and her eyes stood still whenever she looked aside. A hop that would go past the end goes back in instead
+static func eye_hop(a: float, hop: float) -> float:
+	var x := eye_side(a - hop) + hop; var over := absf(x) - EYE_END
+	return x if over <= 0.0 or hop == 0.0 or OS.get_environment("AO_GIRL_EYE_SIDE") == "0" else signf(x) * (EYE_END - over)
+var eye_told := {}      # what each eye's shader was told last
+func _apply_eyes(hd: Transform3D, pupil := 1.0, hop := Vector2.ZERO) -> void:
 	for sd in eye_mi:
 		(eye_mi[sd] as MeshInstance3D).transform = hd * (rest["head"] as Transform3D).affine_inverse()
 		var g := (hd.basis.inverse() * Basis(skel.get_bone_pose_rotation(idx["eye_" + sd]))).orthonormalized()
-		var e := g.get_euler()
-		if e.x > 0.0: g = Basis.from_euler(Vector3(e.x * EYE_UP_SHARE, e.y, e.z))
-		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("eye_b", g * (eye_rest[sd][1] as Basis))
+		var e := g.get_euler(); var up := e.x - hop.y
+		g = Basis.from_euler(Vector3(up * (EYE_UP_SHARE if up > 0.0 else 1.0) + hop.y, eye_hop(e.y, -hop.x), e.z))
+		var dip: float = face_now.get("eye_close_" + sd, 0.0) if RIG.Blink.NEW else 0.0      # a real eye rolls two degrees down and towards the nose under a falling lid and comes back with it (28 Dec 2026)
+		if dip > 0.0: g = Basis.from_euler(Vector3(-0.040 * dip, (-0.020 if sd == "l" else 0.020) * dip, 0.0)) * g
+		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("eye_b", g * (eye_rest[sd][1] as Basis)); eye_told[sd] = g * (eye_rest[sd][1] as Basis)
+		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("pupil_r", float(eye_rest[sd][2]) * pupil)      # (core/m04_body/eye_life.gd)
 		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("lid_up", LID_UP_UV * float(face_now.get("eye_up_" + sd, 0.0)))
 

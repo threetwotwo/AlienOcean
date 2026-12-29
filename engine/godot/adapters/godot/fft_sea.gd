@@ -49,7 +49,9 @@ var foam_tex: Texture2DRD
 var foam := {}                   # SeaSpectrum.foam_consts() of the current params
 var foam_eye := Vector2.ZERO     # island xy of the eye (set each frame from the camera)
 var _fa: RID; var _fb: RID; var _foam_ubo: RID; var _set_foam: RID
-var _foam_c := Vector2(INF, INF); var _foam_acc := Vector2.ZERO
+var _foam_c := Vector2(INF, INF); var _foam_acc := Vector2.ZERO; var _foam_run := Vector2.ZERO      # how far the wind has carried the foam, m: all that is drawn on it rides with it (look/sea_foam_shade), on this one clock
+var _foam_n := Vector2i.ZERO      # the same in whole texels of the map: run = n texels + acc to the last digit, or what is counted in one and read in the other jumps to the texel beside it for a picture (spray veils that flashed)
+const FOAM_LAP := 40960      # texels, 16 km (then it starts anew, or the numbers grow too coarse for a bubble)
 var _last_t := -1.0
 var _hb := [PackedByteArray(), PackedByteArray()]   # RGBA16F texels, row major (written on the render thread)
 ## true: the heights are fetched on the spot, at the price of a stall. For pictures that must come out the same every time (tools/waterline_shots.gd with AO_LC): fetched without a stall they
@@ -68,6 +70,8 @@ func _init() -> void:
 	disp_tex = Texture2DArrayRD.new(); deriv_tex = Texture2DArrayRD.new(); foam_tex = Texture2DRD.new()
 	RenderingServer.call_on_render_thread(_init_rd)
 
+static var MELT := float(OS.get_environment("AO_HORIZON_MELT")) if OS.get_environment("AO_HORIZON_MELT") != "" else 0.8      # how far the sea's last half degree melts into the sky
+
 static func declare_globals() -> void:
 	if Engine.has_meta("sea_globals"): return
 	MipRuler.declare_globals(); SeaFreshEffect.declare_globals()
@@ -78,7 +82,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("sea_ring_hi", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(32, 32, 32, 64))
 	rs.global_shader_parameter_add("sea_open_gain", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_OPEN_GAIN")) if OS.get_environment("AO_OPEN_GAIN") != "" else 2.0)   # look/sea_top: open water art levers (1, 0 = the physical deep sea; 2, 0.5 = the lifted Abzu blue, 28 Nov)
 	rs.global_shader_parameter_add("sea_open_teal", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_OPEN_TEAL")) if OS.get_environment("AO_OPEN_TEAL") != "" else (0.15 if AoStyle.current() == "nemo" else 0.5))
-	rs.global_shader_parameter_add("sea_horizon_melt", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_HORIZON_MELT")) if OS.get_environment("AO_HORIZON_MELT") != "" else 0.8)   # look/sea_top + look/sky: art lever, the last ~0.5 deg of sea melts into the sky's horizon (0 = a hard line)
+	rs.global_shader_parameter_add("sea_horizon_melt", rs.GLOBAL_VAR_TYPE_FLOAT, MELT)   # look/sea_top + look/sky: art lever, the last ~0.5 deg of sea melts into the sky's horizon (0 = a hard line)
 	rs.global_shader_parameter_add("sea_mom_x", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sea_mom_y", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sea_mom_r", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
@@ -86,11 +90,14 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("sea_px", rs.GLOBAL_VAR_TYPE_FLOAT, 1.0)
 	WaterChecks.from_env()   # checks: parts of the water left out (look/sea_waves.gdshaderinc; 32 here = the FFT not re-run each frame), 0 in play
 	rs.global_shader_parameter_add("sea_crest_sd", rs.GLOBAL_VAR_TYPE_FLOAT, 0.35)
+	rs.global_shader_parameter_add("sea_melt_lift", rs.GLOBAL_VAR_TYPE_VEC2, Vector2(1.0, 0.0))   # WorldRoot, by night under a mood
+	rs.global_shader_parameter_add("sea_glint_soft", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)   # WorldRoot, by night
 	rs.global_shader_parameter_add("sea_sparkle", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_SPARKLE")) if OS.get_environment("AO_SPARKLE") != "" else 1.0)   # look/sea_top 0.5.0
 	rs.global_shader_parameter_add("sea_refract_k", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_REFRACT_K")) if OS.get_environment("AO_REFRACT_K") != "" else 0.5)   # look/sea_top 0.11.2: art lever, the ripples' share of the bend in the view down through the surface (1 = the true bend)
 	rs.global_shader_parameter_add("sea_crest_glow", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_CREST_GLOW")) if OS.get_environment("AO_CREST_GLOW") != "" else 1.0)   # art lever, 1 = the tank
 	rs.global_shader_parameter_add("sea_foam", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("sea_foam_org", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, FOAM_SIZE, 0))
+	rs.global_shader_parameter_add("sea_foam_run", rs.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO)
 	rs.global_shader_parameter_add("sea_foam_k", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(-10.0, 0.04, 0.0, 1.0))
 	rs.global_shader_parameter_add("sea_foam_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0); ShaderNumbers.start({"sea_foam_on": 0.0}, "res://look/shader_numbers_sea.gdshaderinc")
 	rs.global_shader_parameter_add("sea_wind", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 0, 2, 0))
@@ -239,7 +246,8 @@ func _foam_prep(t: float) -> void:
 	_last_t = t
 	var tx := FOAM_SIZE / FOAM_N
 	var drift: Vector2 = foam.get("drift", Vector2.ZERO)
-	_foam_acc = Vector2(fposmod(_foam_acc.x + drift.x * dt, tx), fposmod(_foam_acc.y + drift.y * dt, tx))
+	var ax := _foam_acc + drift * dt; var nx := Vector2i((ax / tx).floor()); _foam_acc = ax - Vector2(nx) * tx
+	_foam_n = Vector2i(posmod(_foam_n.x + nx.x, FOAM_LAP), posmod(_foam_n.y + nx.y, FOAM_LAP)); _foam_run = Vector2(_foam_n) * tx + _foam_acc
 	var c := ((foam_eye - _foam_acc) / tx).round() * tx + _foam_acc
 	var pc := _foam_c if _foam_c.x != INF else c
 	_foam_c = c
@@ -249,6 +257,7 @@ func _foam_prep(t: float) -> void:
 		patch.x, patch.y, patch.z, patch.w])
 	rd.buffer_update(_foam_ubo, 0, v.size() * 4, v.to_byte_array())
 	RenderingServer.global_shader_parameter_set.call_deferred("sea_foam_org", Vector4(c.x, c.y, FOAM_SIZE, 1.0))
+	RenderingServer.global_shader_parameter_set.call_deferred("sea_foam_run", _foam_run)
 
 func _foam_step(cl: int) -> void:
 	## one foam step in the compute list, after the cascades are made
@@ -313,7 +322,7 @@ func height_at(gx: float, gz: float) -> float:
 
 func _run(t: float) -> void:
 	var v := PackedFloat32Array()
-	for x in _spec + [patch, ring_hi, Vector4(t, SeaSpectrum.T_REPEAT, 0.0, 1.0 if self_test else 0.0)]:
+	for x in _spec + [patch, ring_hi, Vector4(t, SeaSpectrum.T_REPEAT, float(params.get("heap", 1.0)) - 1.0, 1.0 if self_test else 0.0)]:
 		v.append_array([x.x, x.y, x.z, x.w])
 	rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
 	var g := NS / 16

@@ -15,6 +15,7 @@ var night_look := 1.0
 var hue_keep := 0.6
 var star_keep := 1.0
 var night_deep := 1.5
+var sea_y := 0.0; var sea_melt := 0.0; var sea_waves := 0.0      # the open sea's level, how far its last strip melts into the sky (0 = no sea), a third of its waves' height (look/sea_top)
 var photo_sky := 0.5
 var twilight_soft := 1.0
 var emit_keep := 1.0
@@ -38,6 +39,9 @@ const FILM_WHITE := Vector3(1.12, 1.0, 1.03)   # the locked picture's own white 
 var film_white := FILM_WHITE
 ## The room the look's film keeps above middle grey, for every place that wears it (28 Dec; look/agx_post.glsl look_film): light of FILM_TOP (5 = 4.8 stops over middle grey, more than sunlit white sand
 ## anywhere on the way) is where white begins, whatever stops and contrast a place asks for. The shoulder starts at FILM_FROM of white. AO_FILM_ROOM=0 = the short shoulder before
+## the night eye (28 Dec, look/agx_post.glsl night_eye): its share (0 by day), the blue it sees the dark in, and the light at which half of a thing's own colour is back
+var rods := 0.0; var rods_blue := ROD_BLUE; var rods_half := ROD_HALF
+const ROD_BLUE := Vector3(0.04, 0.80, 4.4); const ROD_HALF := 0.15      # its strength and hue in the finished picture lie among moonlit frames of Life of Pi, Coco and Song of the Sea
 var film_top := FILM_TOP      # a place's own (light file, "film_top"): where no light comes near FILM_TOP, as in a cave, its brightest sand would end at grey (28 Dec: the pool of sun on the sharks)
 const FILM_TOP := 5.0; const FILM_FROM := 0.5; const FILM_KEEP := 0.4
 static var film_room := OS.get_environment("AO_FILM_ROOM") != "0"
@@ -54,9 +58,9 @@ static func film_softness(ev: float, con: float, most := FILM_TOP) -> float:
 		else: hi = c
 	return lo
 func _film_room() -> Array:
-	if not film_room or film <= 0.0: return [0.0, 0.0, 0.0, 0.0]
+	if not film_room or film <= 0.0: return [0.0, 0.0, 0.0, rods]
 	if _room.x != film_ev or _room.y != film_con or _room.z != film_top or _room.w <= 0.0: _room = Vector4(film_ev, film_con, film_top, film_softness(film_ev, film_con, film_top))
-	return [FILM_FROM, _room.w, FILM_KEEP, 0.0]
+	return [FILM_FROM, _room.w, FILM_KEEP, rods]
 var godot_film := Vector4(0.76, 1.25, 1.07, 1.02)   # Godot's: exposure, AgX contrast, picture contrast, strength (WorldRoot)
 ## mode 3, the veil: the share of every point's light that water and lens spread round it, all of it, with no threshold, so no light is made and
 ## nothing pops in or out as it passes one (WorldRoot, a level's "veil"; 0 = off). Wider than the glare below: air in the picture, not a halo
@@ -157,7 +161,7 @@ func _init_compute() -> void:
 		push_error("bloom.glsl: " + bv.compile_error_compute); return
 	bloom_shader = rd.shader_create_from_spirv(bv)
 	bloom_pipeline = rd.compute_pipeline_create(bloom_shader)
-	ubo = rd.uniform_buffer_create(27 * 16)
+	ubo = rd.uniform_buffer_create(28 * 16)
 
 static func bloom_plan(width: int) -> Array:
 	## [level, sigma in that level's px] per PSF part. Each level halves; the 13-tap chain already blurs ~0.7 px at a level,
@@ -267,7 +271,8 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 		var f := PackedFloat32Array()
 		_pack_mat(rsd.get_view_projection(view).inverse(), f)
 		var b := rsd.get_cam_transform().basis
-		_pack_mat(Projection(Transform3D(b, Vector3.ZERO)), f)
+		var turn := Projection(Transform3D(b, Vector3.ZERO)); turn.w = Vector4(rsd.get_cam_transform().origin.y - sea_y, sea_melt, sea_waves, 1.0)      # (look/agx_post: the sea's last half degree)
+		_pack_mat(turn, f)
 		f.append_array([moon_a.x, moon_a.y, moon_a.z, moon_a.w, moon_b.x, moon_b.y, moon_b.z, moon_b.w,
 			depth_gain.x, depth_gain.y, depth_gain.z, teal_trim, sun_dir.x, sun_dir.y, sun_dir.z, 1.0 if under else 0.0,
 			exposure, bias, buf_scale, white_now,
@@ -282,7 +287,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 			film if mode == 3 else 0.0, film_ev, film_con, film_sat, film_white.x, film_white.y, film_white.z, film_hue,
 			godot_film.x, godot_film.y, godot_film.z, godot_film.w,
 			veil if glare.size() == 5 else 0.0, veil_w[0], veil_w[1], veil_w[2], veil_w[3], veil_w[4], react if rsb.get_scaling_3d_mode() == RenderingServer.VIEWPORT_SCALING_3D_MODE_FSR2 else 1.0, bloom_max])
-		f.append_array(_film_room())
+		f.append_array(_film_room()); f.append_array([rods_blue.x, rods_blue.y, rods_blue.z, rods_half])
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 		var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u0.binding = 0; u0.add_id(color)
 		var u1 := RDUniform.new(); u1.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u1.binding = 1; u1.add_id(sampler); u1.add_id(copy)

@@ -11,6 +11,10 @@ import numpy as np
 from kit import A, curve, leaf, lerp, noise, outward, sheet, ss, tube, unit, _fn
 from shrimp import Shrimp, THORNS, main, side
 
+def curve_all(H, t):
+    """many hairs at once, each read at the places t along it"""
+    z = np.asarray(t) * (H.shape[1] - 1); i = np.clip(z.astype(int), 0, H.shape[1] - 2); k = (z - i)[None, :, None]; return H[:, i] * (1 - k) + H[:, i + 1] * k
+
 class Crab(Shrimp):
     @property
     def SOLIDS(s): return {'thorax': ['thorax'], **({'polyp' + q: ['polyp' + q] + ['polyp%d%s' % (i, q) for i in range(1, 7)] for q in ('_l', '_r')} if 'polyp' in s.r else {'clawc' + q: ['clawc' + q, 'clawe' + q] for q in ('_l', '_r')} if s.r['limbs']['claw'].get('flat') else {})}
@@ -33,6 +37,8 @@ class Crab(Shrimp):
                 w_ = h['margin']; y_ = np.abs(P[..., 1]) / half; ez = h['edge'][0] - h['edge'][1] * (P[..., 1] / .5) ** 2 + w_[1]; back_ = ss(P[..., 0], .26, .10) * ('rim' in h); ez = lerp(ez, zc + h.get('sag', 0) * y_ ** 2 + .012, back_); dz = P[..., 2] - ez; on = np.maximum(ss(y_, .55, .85), ss(-P[..., 0], .22, .33) * ('rim' in h)); sharp = np.where(dz > 0, lerp(w_[2], .036, back_), lerp(w_[2], .013, back_)); up = up + lerp(w_[0], h.get('rim', 0.), back_) * np.exp(-(dz / sharp) ** 2) * on
                 if 'tooth' in h: up = up + h['tooth'][1] * np.exp(-((P[..., 0] - h['tooth'][0]) / .034) ** 2 - (dz / .020) ** 2) * ss(y_, .7, .9)
             if 'lip' in h: up = up - h['lip'][1] * ss(zc + h['lip'][0] + h['lip'][2] * np.abs(P[..., 1] / half) ** 2 - P[..., 2], 0., .022) + .35 * h['lip'][1] * np.exp(-((P[..., 2] - zc - h['lip'][0] - h['lip'][2] * np.abs(P[..., 1] / half) ** 2 - .012) / .010) ** 2)
+            if 'orbit' in h:      # the eye lies in a notch of the shell's front: how deep, and how far the brow over it stands out; beak = how far the front runs out to a point between the eyes, and how broad it is
+                o_ = h['orbit']; y_ = np.abs(P[..., 1]); near = ss(P[..., 0], .24, .36); up = up + near * (o_[1] * np.exp(-((y_ - e[1] - .01) / .085) ** 2 - ((P[..., 2] - e[2] - .085) / .030) ** 2) - o_[0] * np.exp(-((y_ - e[1] - .015) / .062) ** 2 - ((P[..., 2] - e[2] - .012) / .052) ** 2)) + h['beak'][0] * np.exp(-(y_ / h['beak'][1]) ** 2 - ((P[..., 2] - h['beak'][2]) / .040) ** 2) * near
             if 'lobes' in h: y_ = np.abs(P[..., 1]); up = up + h['lobes'] * (.45 * np.exp(-((y_ - .095) / .055) ** 2) - np.exp(-(y_ / .030) ** 2) - .55 * ss(y_, .15, .20)) * ss(P[..., 2], .82, .92) * ss(P[..., 0], .26, .40)      # the brow: two soft lobes with a notch between them
             if 'brow' in h: b = h['brow']; y_ = np.abs(P[..., 1]); up = up - b[0] * ss(P[..., 2], b[1] + .008, b[1] - .014) * ss(P[..., 2], b[1] - b[2], b[1] - .4 * b[2]) * ss(y_, .200, .150) * ss(P[..., 0], .2, .3)      # the brow stands over the face: a step, and the hollow of the small feelers under it
             R = s.lift(P + out * up[..., None])
@@ -73,7 +79,7 @@ class Crab(Shrimp):
         for q, k in ((r['eye'], 'root'), (r['eye'], 'at'), (r['antennule'], 'line'), (r['antenna'], 'foot'), (r['antenna']['whip'], 'line'), *((w, 'line') for w in r['mouth'] + [r[k] for k in ('jaw',) if k in r])): q[k] = s.lift(q[k]).tolist()
         for w in r['mouth']: w['up'] = s.lift(w.get('up', [1, 0, 0]), True).tolist()
         if 'way' in r['eye']: r['eye']['way'] = s.lift(r['eye']['way'], True).tolist()
-        if 'nets' in r and r.get('rear'): raise SystemExit('rear: nets are not turned yet')
+        if 'nets' in r: r['nets']['line'] = s.lift(r['nets']['line']).tolist(); r['nets']['up'] = s.lift(r['nets']['up'], True).tolist()
         add, bone = s.add, s.bone; bone('root', None, (0, 0, 0)); bone('thorax', 'root', (0, 0, r['hull']['belt'])); H = s.hull_; s.shell = H
         add('hull', H, 72, 96, 'thorax', 'hull', thin=.05, dens=1.25, least=(16, 20))
         if 'breast' in r: w = r['breast']; add('breast', tube(w['line'], w['wide'], w['deep'], (0, 0, 1), w.get('square', 2.3), w.get('ends', (.30, .30))), 30, 40, 'thorax', 'breast', thin=.12, dens=.9, least=(8, 12))      # the underside between the legs, as it stands
@@ -126,18 +132,34 @@ class Crab(Shrimp):
         """one piece of a limb that is a broad plate: hi, lo = how far it reaches out from its line, away from the body and toward it; thick; face = the way its upper side looks; notch = [from, to, depth], where the finger lies in the lower edge"""
         nrm = unit(side(w['face'], sd)); nrm = unit(nrm - d * (nrm @ d)); out = np.cross(nrm, d) * sd; L = np.linalg.norm(b - a); hi, lo, th, bend = _fn(w['hi']), _fn(w['lo']), _fn(w['thick']), w.get('bow', .0); ax = curve([a - d * w.get('tuck', .05), lerp(a, b, .5) + out * bend * L + nrm * w.get('arch', .02) * L, b])
         mid = leaf(ax, out, lo, hi, camber=lambda t: sd * w.get('camber', .02) * np.sin(np.pi * np.clip(t, 0, 1)), teeth_lo=(lambda t: THORNS(t, w['teeth_lo'])) if 'teeth_lo' in w else None, teeth_hi=(lambda t: THORNS(t, w['teeth_hi'])) if 'teeth_hi' in w else None)
-        skin = sheet(mid, lambda u, b: th(u) * (1 - w.get('edge', .72) * np.abs(b) ** 3.4), 9, 6, face=nrm); s.add(n, skin, 34, 30, own, 'shield', thin=lambda u, v, P: .08 + .35 * ss(np.abs(np.where(v > .5, 3 - 4 * v, 4 * v - 1)), .75, 1.), share=sh(n[:-2]), dens=1.25, least=(8, 8), inner=.4, info=dict(info, skin=skin, name=n[:-2]))
+        ke = w.get('keel', [0, 1, 0]); skin = sheet(mid, lambda u, b: th(u) * (1 - w.get('edge', .72) * np.abs(b) ** w.get('flank', 3.4)) * (1 + ke[2] * np.exp(-((b - ke[0]) / ke[1]) ** 2)), 9, 6, face=nrm); s.add(n, skin, 34, 30, own, 'shield', thin=lambda u, v, P: .08 + .35 * ss(np.abs(np.where(v > .5, 3 - 4 * v, 4 * v - 1)), .75, 1.), share=sh(n[:-2]), dens=1.25, least=(8, 8), inner=.4, info=dict(info, skin=skin, name=n[:-2]))
         if finger and 'finger' in w:
             f = w['finger']; h0, h1 = (mid(A(p[0]), A(p[1])) for p in f['line']); c = curve([h0, lerp(h0, h1, .5) + out * f.get('bow', -.03) * L + nrm * .012, h1]); s.bone(finger, own, h0); m2 = leaf(c, out, f['lo'], f['hi'], camber=lambda t: sd * .012 * np.sin(np.pi * np.clip(t, 0, 1))); t2 = _fn(f['thick']); s.add(finger, sheet(m2, lambda u, b: t2(u) * (1 - .6 * np.abs(b) ** 2.2), 9, 6, face=nrm), 20, 18, finger, 'shield', thin=.2, share=sh(finger[:-2]), dens=1.1, least=(6, 6), inner=.4, info=dict(info, name=finger[:-2]))
     def net(s, w, sd, q, sh):
-        """a mouth limb of five pieces, the first two broad like doors, with a fan of long hairs along one side and round its tip"""
-        P = [side(p, sd) for p in w['line']]; n_ = len(P) - 1
-        for j in range(n_):
-            a, b = P[j], P[j + 1]; d = unit(b - a); n = 'net%d' % (j + 1); s.bone(n + q, 'net%d%s' % (j, q) if j else 'thorax', a); r0, r1 = w['r'][j]; fl = w['flat'][j]; f = tube([a - d * r0 * .4, lerp(a, b, .5) + unit(side(w['way'], sd)) * -.03, b + d * r1 * .5], [r0 * .75, r0 * 1.02, lerp(r0, r1, .5) * 1.12, r1 * 1.10, r1 * .8], lambda t, p=_fn([r0 * .75, r0 * 1.02, lerp(r0, r1, .5) * 1.12, r1 * 1.10, r1 * .8]), fl=fl: p(t) * fl, side(w['up'], sd), 2., (.2, .25)); s.add(n + q, f, 16, 16, n + q, 'net', share=sh(n), thin=.35, dens=.9, least=(3, 5), info=dict(j=j, sd=sd))
-        # the fan: its hairs stand as evenly as spokes, from below the side it opens to, over its tip, to behind it; each a bow that hollows the fan like a hand
-        g = np.random.default_rng(s.seed + 70 + (sd < 0)); c = curve(P[1:]); m = w['hairs']; k = np.linspace(0, 1, m); t = ss(k, -.35, .80) * .985; t = (t - t[0]) / (t[-1] - t[0]) * .985; way = unit(side(w['way'], sd)); up = A([0, 0, 1.]); up = unit(up - way * (up @ way)); an = np.deg2rad(lerp(*w['open'], k) + g.normal(0, .9, m))[:, None]; hair = way * np.cos(an) + up * np.sin(an); turn = up * np.cos(an) - way * np.sin(an)
-        hollow = np.cross(way, up) * sd; long = w['long'] * (.62 + .38 * np.sin(np.pi * np.clip(k * .9 + .12, 0, 1)) ** .7) * np.exp(g.normal(0, .025, m)); L = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(P[1:], P[2:])])]) / c.length; bones = ['net%d%s' % (min(int(np.searchsorted(L, x, 'right')), n_ - 1) + 1, q) for x in np.clip(t, 0, .994)]; z = np.linspace(0, 1, 4)[None, :, None]
-        s.hairs_at('netfan' + q, c(t)[:, None] + (hair[:, None] * z + (turn * .42 + hollow * .34)[:, None] * z ** 2) * long[:, None, None], w.get('hair_r', .0032), bones)
+        """a mouth limb of five pieces that carries baskets of long hairs. pieces: each with its half widths from root to end, flat (how thick against its width), lobe = [where, how long, how far] of the round flap on its outer edge, arch = how far it bows out.
+        fans: each stands on one piece (piece, span = where on it, root by root) and opens from .. parting .. to (degrees: 0 = out from the body, 90 = up, 180 = over the head). The hairs leave the edge they stand on side by side, bow away from the parting,
+        lean back a little first and then come forward, and curl at their ends (curl: degrees), so that each fan is a basket, not a disc"""
+        P = [side(p, sd) for p in w['line']]; way = unit(side(w['way'], sd)); up = A([0, 0, 1.]); up = unit(up - way * (up @ way)); hollow = np.cross(way, up) * sd; C = []
+        for j, p in enumerate(w['pieces']):
+            a, b = P[j], P[j + 1]; d = unit(b - a); n = 'net%d' % (j + 1); s.bone(n + q, 'net%d%s' % (j, q) if j else 'thorax', a); face = side(w['up'], sd); r = _fn(p['r']); r0 = p['r'][0]; out = way - d * (way @ d); path = [a - d * r0 * .4, lerp(a, b, .5) + unit(out) * p.get('arch', -.03), b + d * p.get('over', .02)]; sg = np.sign(np.cross(unit(face), d) @ way); lb = p.get('lobe', [.4, .2, 0.])
+            f = tube(path, r, lambda t, r=r, p=p: r(t) * p['flat'], face, 2., p.get('ends', (.2, .25)), shape=lambda u, a, lb=lb, sg=sg: 1 + lb[2] * np.exp(-((u - lb[0]) / lb[1]) ** 2) * np.clip(np.cos(a) * sg, 0, 1) ** 1.5)
+            s.add(n + q, f, 18, 18, n + q, 'net', share=sh(n), thin=.35, dens=.9, least=(3, 5), info=dict(j=j, sd=sd, sg=sg)); C.append((f.curve, r, p))
+        g = np.random.default_rng(s.seed + 70 + (sd < 0)); H, B = [], []; K = w.get('points', 9); z = np.linspace(0, 1, K); zm = (z[1:] + z[:-1]) / 2
+        for fan in w['fans']:
+            m = fan['hairs']; k = np.linspace(0, 1, m); from_, part, to = fan['open']; deg = lerp(from_, to, k); c, r, p = C[fan['piece'] - 1]; t = np.interp(k, np.linspace(0, 1, len(fan['span'])), fan['span']); an = np.deg2rad(deg + g.normal(0, .5, m)); sign = np.where(deg < part, -1., 1.); away = np.clip(np.abs(deg - part) / 60, 0, 1)
+            straight = way * np.cos(an)[:, None] + up * np.sin(an)[:, None]; an = an - sign * away * np.deg2rad(fan.get('comb', 20)); hair = way * np.cos(an)[:, None] + up * np.sin(an)[:, None]; turn = (up * np.cos(an)[:, None] - way * np.sin(an)[:, None]) * sign[:, None]; ax = c.d(t); off = unit(straight - ax * (straight * ax).sum(-1, keepdims=True)); long = fan['long'] * np.interp(k, np.linspace(0, 1, len(fan['reach'])), fan['reach']) * np.exp(g.normal(0, .035, m)); cup = fan.get('hollow', w.get('hollow', .3))
+            lean = turn * (fan.get('bow', .5) * (.12 + .88 * away))[:, None] + hollow * cup; much = np.linalg.norm(lean, axis=1)[:, None, None]; ph = np.deg2rad(fan.get('curl', 95)) * np.clip(much / .6, 0, 1.25) * (zm ** 1.35)[None, :, None] - .16 * (cup > 0); D = hair[:, None] * np.cos(ph) + (lean[:, None] / (much + 1e-9)) * np.sin(ph)
+            H.append(c(t)[:, None] + off[:, None] * (r(t) * .72)[:, None, None] + np.concatenate([np.zeros((m, 1, 3)), np.cumsum(D, 1) / (K - 1)], 1) * long[:, None, None]); B += ['net%d%s' % (fan['piece'], q)] * m
+        H = np.concatenate(H)
+        if 'sight' in w:      # no hair grows across what the eyes look at: sight = how wide the free way is at the eye, how fast it widens
+            eye = A(s.r['eye']['at']); fine = np.linspace(0, 1, 60); Q = curve_all(H, fine); hit = np.zeros(Q.shape[:2], bool)
+            def turned(X, about, deg): c_, s_ = np.cos(np.deg2rad(deg)), np.sin(np.deg2rad(deg)); y, z_ = (X[..., 1] - about[1]) * sd, X[..., 2] - about[2]; return np.stack([X[..., 0], (y * c_ - z_ * s_) * sd + about[1], z_ * c_ + y * s_ + about[2]], -1)
+            outer = np.array([b[3] in '45' for b in B])[:, None, None]
+            for down, fold in w.get('swing', [[0, 0]]):      # (and none does while it feeds: the arm swings out and down, its hand folds in; degrees)
+                T = turned(np.where(outer, turned(Q, P[3], fold), Q), P[0], -down)
+                for e in (1, -1): v = T - eye * [1, e, 1]; x = v[..., 0]; hit |= (x > -.03) & (np.hypot(v[..., 1] - e * .22 * x, v[..., 2] - .12 * x) < w['sight'][0] + w['sight'][1] * np.clip(x, 0, 2))
+            end = np.where(hit.any(1), fine[np.argmax(hit, 1)] * .97, 1.); keep = end > .22; H = np.stack([curve_all(h[None], z * k)[0] for h, k in zip(H[keep], end[keep])]); B = [b for b, k in zip(B, keep) if k]
+        s.hairs_at('netfan' + q, H, w.get('hair_r', .0032), B)
     def polyp(s, a, sd, q, sh):
         """the small anemone a boxer crab holds in each claw: a plump clear column that the claw pinches at its foot, a disc, and thick blunt fingers in rings round the disc's rim that lean out and curl up a little at their ends"""
         o, ax = side(a['at'], sd), unit(side(a['way'], sd)); l = s.r['limbs']['claw']; g_ = l.get('gape', 0.)

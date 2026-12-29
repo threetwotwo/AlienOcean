@@ -8,14 +8,20 @@
 ##   PS9 nothing that stands still is drawn as a moving thing (tests/test_still_programs.gd says what that costs)
 ##   PS10 corals far off have their short program (ReefCell.far_program)
 ##   PS13 the haze is drawn by its shortest program (HazeProgram)
+##   PS14 the triangles of every mesh of HEAVY and more lie in the graphics chip's order (CornerOrder): no corner is worked out much oftener than it must
+##   PS15 a ship that is 11 m off and more is drawn in few pieces (vessel_rig.gd _join; tests/test_ship_thrift.gd T5 says that nothing is missing)
+##   PS16 of what sways the kept sun shade draws each thing once, in the shape it has at its way off (29 Dec: 647,000 triangles a picture at the ledge, all of it twice or as fine as from 2 m)
+##   PS17 no lamp of some reach is on that is too faint to be seen (29 Dec: the ship's two headlights by day)
 ##   PS11 the kept sun shade (KeptShade) knows everything that throws and stands still; PS12 whatever the sun lights asks it (SUN_ATT), or it would stand without shade while Godot's own map is off
-##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail
+##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail; AO_CORNER_ORDER=0: PS14 must fail; AO_LAMP_COUNTS=0: PS17 must fail; AO_SHIP_JOIN=0: PS15 must fail
 extends SceneTree
 
 const PLAIN := ["gM", "fC", "sandA", "sandB", "sandC"]      # the sand's marks and its ripples' turn (24 Dec), and the bake, which holds numbers
 const CARD := ["normal_tex", "metallic_tex", "roughness_tex", "ao_tex"]
 const LOOSE_MB := 400.0
 const KNOWN := ["Rubble_"]      # fallen pieces throw with what is drawn: each picks its own far level (28 Dec, 86 pieces of 7,000 to 14,000 triangles in the whole garden)
+const HEAVY := 3000      # triangles
+const SWAYING := 300000
 const STEEP := 0.03      # of a sand's triangles may lie on the whole program (its steep spots)
 var bad := 0; var m: KitPlay; var g: GameRoot
 
@@ -100,19 +106,51 @@ func _run() -> void:
 	var ks: KeptShade = w.kept_shade; if not ks.scenario.is_valid(): ks.scenario = RenderingServer.scenario_create()
 	if ks._known.is_empty(): ks._gather()
 	while not ks._jobs.is_empty(): ks._work()
-	var unknown := {}; var mover := 1 << (SeaFloorMap.MOVER_LAYER - 1)
-	for q: GeometryInstance3D in all:
-		if q.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and q.is_visible_in_tree() and q.layers & mover == 0 and w.light.shadow_caster_mask & q.layers and not ks._known.has(q.get_instance_id()): var who := String(root.get_path_to(q)); unknown[who.left(90)] = q.layers
+	ks._ask_strangers(); var unknown := ks.strangers
 	_say("PS11", unknown.is_empty() and ks.casters > 1000, "%d kept, %d sway; throw but are not known: %d %s" % [ks.casters, ks.sways, unknown.size(), str(unknown).left(900)])
+	var most := 0; var twice := {}; var where := Vector3.ZERO      # from wherever something sways, a metre over it
+	for i in range(0, ks._spans.size(), 3):
+		var at: Vector3 = ks._spans[i][1] + Vector3.UP; ks._pick(at, ks._spans.size()); var thrown := 0; var there := {}
+		for s: Array in ks._spans.filter(func(q): return q[4]):
+			thrown += s[7]; var key := "%s %d" % [s[1].snapped(Vector3.ONE * 0.001), int(s[5] == null)]; if there.has(key): twice[key] = true
+			there[key] = true
+		if thrown > most: most = thrown; where = at
+	_say("PS16", twice.is_empty() and ks._spans.size() > 0 and most < SWAYING, "the picture of what sways, drawn each time anew, has at most %d thousand triangles (at %s; limit %d); things that stand in it twice: %d" % [most / 1000, where.snapped(Vector3.ONE * 0.1), SWAYING / 1000, twice.size()])
+	# lamps that nobody sees: each is asked at every pixel within its reach, however faint it is (29 Dec: the ship's two by day, over 2 ms on the Mac by all signs)
+	var faint := []; var lamps := 0
+	for q in root.find_children("*", "Light3D", true, false):
+		if not (q is SpotLight3D or q is OmniLight3D) or not q.is_visible_in_tree(): continue
+		var far: float = q.spot_range if q is SpotLight3D else q.omni_range; if far < 4.0: continue
+		lamps += 1; if q.light_intensity_lumens * q.light_energy * WorldRoot.live_exposure < 0.5: faint.append("%s %.2f lm over %.0f m" % [q.get_path(), q.light_intensity_lumens * q.light_energy * WorldRoot.live_exposure, far])
+	_say("PS17", faint.is_empty(), "lamps that reach 4 m or farther: %d; too faint to be seen, and on all the same: %s" % [lamps, faint])
 	var deaf := {}
 	for q: GeometryInstance3D in all:
 		if q.is_visible_in_tree(): for x in _mats(q): var why := _deaf(x); if why != "": deaf[why] = deaf.get(why, []) + [String(q.name)] if deaf.get(why, []).size() < 3 else deaf[why]
 	_say("PS12", deaf.is_empty(), "lit by the sun without asking for the kept shade: %s" % str(deaf).left(900))
 	_say("PS13", w.haze.now == HazeProgram.OPEN, "the haze over her picture is its shortest program: %d (0 = the whole one)" % w.haze.now)
+	var jumbled := {}; var laid := {}
+	for q: GeometryInstance3D in all: _order(q.mesh if q is MeshInstance3D else q.multimesh.mesh if q is MultiMeshInstance3D and q.multimesh else null, String(root.get_path_to(q)), laid, jumbled)
+	for c: ReefCell in root.find_children("*", "ReefCell", true, false): for i in c.draw_mm.size(): _order(c.draw_mm[i].mesh, "%s level %d" % [c._file(i), c.draw_tier[i]], laid, jumbled)
+	_say("PS14", jumbled.is_empty() and laid.size() > 300, "%d heavy meshes; their triangles lie jumbled in %d: %s" % [laid.size(), jumbled.size(), str(jumbled).left(900)])
+	var ships := []; var loose_ship := false
+	for v: VesselRig in get_nodes_in_group("vessels"):
+		for lod in [1, 2]:
+			var n := 0
+			for q: MeshInstance3D in v.body.find_children("*", "MeshInstance3D", true, false):
+				if q.mesh != null and q.visible and absf(q.visibility_range_begin - VesselRig.FAR[lod - 1]) < 0.01: n += q.mesh.get_surface_count()
+			ships.append("%s from %.0f m on: %d" % [v.rec.id, VesselRig.FAR[lod - 1], n]); loose_ship = loose_ship or n > [20, 16][lod - 1]
+	_say("PS15", not loose_ship, "pieces a ship is drawn in: %s" % str(ships))
 	_say("PS8", not Graphics.fine_screen() or root.scaling_3d_scale < 0.6 and root.mesh_lod_threshold > 1.5, "drawn at %.2f, a level may be off by %.1f pixels of the window" % [root.scaling_3d_scale, root.mesh_lod_threshold])
 	if "--list" in OS.get_cmdline_user_args():
 		for x: ShaderMaterial in used: print("LIST %-34s %5d letters, on %d: %s" % [x.shader.resource_path.get_file() if x.shader.resource_path != "" else str(x.shader.get_meta("made_from", "made")).get_file(), x.shader.code.length(), used[x].size(), str(used[x].slice(0, 3).map(func(q): return String(q.name)))])
 	print("PLACE_SPEED %s" % ("ok" if bad == 0 else "%d FAILED" % bad)); quit(mini(bad, 1))
+
+func _order(mesh: Mesh, who: String, seen: Dictionary, out: Dictionary) -> void:
+	if not mesh is ArrayMesh or seen.has(mesh): return
+	for s in mesh.get_surface_count():
+		if mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES or mesh.surface_get_array_index_len(s) < HEAVY * 3: continue
+		var a := mesh.surface_get_arrays(s); var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var n: int = a[Mesh.ARRAY_VERTEX].size(); var runs := CornerOrder.runs(ix, n); seen[mesh] = runs
+		if runs > maxf(0.95, 1.25 * n * 3.0 / ix.size()): out[who.right(60)] = snappedf(runs, 0.01)
 
 static func _deaf(x: Material) -> String:
 	if x is BaseMaterial3D: return "" if x.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or x.disable_receive_shadows else "StandardMaterial3D"

@@ -46,7 +46,7 @@ func plug_tick(dt: float, services) -> void:
 	if sky < DARK:
 		for i in shift.n: if shift.state[i] != Shift.HANG: stir.stir(shift.pos[i], shift.vel[i], 0.07, dt)
 		if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
-	shift.step(dt, sky, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
+	shift.step(dt, sky, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
 
 func _process(dt: float) -> void: _draw_all(1.0 - exp(-7.0 * dt))
 
