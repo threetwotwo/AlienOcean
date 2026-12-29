@@ -237,6 +237,12 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the sway channel is read on the fins alone, and only from an export that says it carries it (far models before it
 			# left COLOR_0 at 0 on their eye discs and caps, which would read as a full share)
 			if key.begins_with("fins") and out.swim.get("rig", {}).get("median_sway") is Dictionary: arr2[Mesh.ARRAY_COLOR] = g.col
+			# how tightly the skin turns, read by the maker over the skin itself (cage/near.py film_tight): the wet film's clean line lies there
+			var tight: bool = key.begins_with("body") and _style_extras(g.src) != "" and g.src.get_meta("extras").alien_ocean.has("film_tight")
+			if tight:
+				var u2 := PackedVector2Array(); u2.resize(v2.size())
+				for k in u2.size(): u2[k].x = 1.0 - g.col[k].a
+				arr2[Mesh.ARRAY_TEX_UV2] = u2
 			var lip_in = g.src.get_meta("extras").alien_ocean.get("lip_in") if key.begins_with("body") and _style_extras(g.src) != "" else null      # (how far the skin inside the lips has gone over into the mouth's own tissue, and that tissue's colour)
 			if lip_in is Array: arr2[Mesh.ARRAY_COLOR] = g.col
 			if key == "eye": _dome_frame(g.src, v2, n2, t2); arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
@@ -253,6 +259,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# ... and so does the inside of its mouth (maker interior.near_lining, 28 Dec): the same trap, a lining drawn all black with the plain mouth's map
 			var mk: String = key + "@near" if li == 3 and (key.begins_with("fins") or key == "interior") else key
 			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x)); mats[mk].set_shader_parameter("lip_wide", lip_wide); mats[mk].set_shader_parameter("lip_line", Vector4(corner.x, corner.y, lip_front.x, lip_front.y))
+			if tight: mats[mk].set_shader_parameter("film_tight", 1.0)
 			if lip_in is Array: mats[mk].set_shader_parameter("lip_rose", Vector4(lip_in[0], lip_in[1], lip_in[2], 1.0))
 			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key == "fins" and li == 3 and _style_extras(g.src) == "nemo" and g.src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"): mats[mk].set_shader_parameter("fin_clear", 1.0)
@@ -337,19 +344,27 @@ const MOUTH_MOOD := 0.18      # DEFAULT: how far the corners go at the strongest
 const MOUTH_BEHIND := 0.8     # DEFAULT: behind the corner it runs out over this share of the mouth's length ...
 const MOUTH_BESIDE := 0.6     # DEFAULT: ... and above and below it over this one
 const EYE_KEEPS := Vector2(1.15, 1.9)     # DEFAULT: the skin out to x radii of the eye keeps still, from y on it follows the mouth
-## Where the mouth's corner lies (x, y, the school's frame): the middle of the skin that the corner's bone holds alone. ZERO = no such bone.
-static func mouth_corner(gs: Array, bl: float) -> Vector2:
-	var s := Vector2.ZERO; var n := 0
+## The least weight that counts as "held by the corner's bone": nine tenths, or on a short stiff mouth, whose corner shares its bone with the jaw all along
+## (triggerfish: 0.89 at most; two points of its older pack had just reached 0.9), nearly the most it has. 256 = no such bone.
+static func corner_held(gs: Array) -> int:
+	var most := 0
 	for g in gs:
 		if g.c1.size() < 4 * g.v.size(): continue
-		for k in g.v.size(): if g.c1[4 * k] >= 230: s += Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl); n += 1
+		for k in g.v.size(): most = maxi(most, g.c1[4 * k])
+	return 230 if most >= 230 else int(0.97 * most) if most > 128 else 256
+## Where the mouth's corner lies (x, y, the school's frame): the middle of the skin that the corner's bone holds alone. ZERO = no such bone.
+static func mouth_corner(gs: Array, bl: float) -> Vector2:
+	var s := Vector2.ZERO; var n := 0; var held := corner_held(gs)
+	for g in gs:
+		if g.c1.size() < 4 * g.v.size(): continue
+		for k in g.v.size(): if g.c1[4 * k] >= held: s += Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl); n += 1
 	return s / n if n > 0 else Vector2.ZERO
 ## How far to the side those corners lie (body lengths). 0 = no jaw.
 static func mouth_wide(gs: Array, bl: float) -> float:
-	var s := 0.0; var n := 0
+	var s := 0.0; var n := 0; var held := corner_held(gs)
 	for g in gs:
 		if g.c1.size() < 4 * g.v.size(): continue
-		for k in g.v.size(): if g.c1[4 * k] >= 230: s += absf(g.v[k].z) / bl; n += 1
+		for k in g.v.size(): if g.c1[4 * k] >= held: s += absf(g.v[k].z) / bl; n += 1
 	return s / n if n > 0 else 0.0
 ## Where the mouth begins in front (x, y, the school's frame): the top of the skin that the jaw holds, in the first tenth of the mouth. ZERO = no jaw.
 static func mouth_front(gs: Array, bl: float, corner: Vector2) -> Vector2:
