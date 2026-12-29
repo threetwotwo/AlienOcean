@@ -5,7 +5,7 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## A shell's own words in the fish maker: a belly with plates, a gill cover that hardly swings (29 Dec, boxfish thread)
-- What you will see: nothing yet. The yellow boxfish and the longhorn cowfish use them; they come into the game with their swimming (Gary, 29 Dec, on the film: "Yes, both"), in the movement thread's pull request.
+- What you will see: a thin pale line down the middle of both bellies is gone. The words are the yellow boxfish's and the longhorn cowfish's; they are in the game since #946 (Gary, 29 Dec, on the film: "Yes, both").
 - WHY: the cowfish tips on its nose to feed and shows its belly for seconds, and that was one flat orange. Six real bellies: gold, amber down the middle, the same bony plates as the flank's with amber seams, fine pale warts.
 - New words in a fish's record, off unless said: `plates.zone.h` (plates between two heights, the flank's own run on), `jaw.linkage.cover` (how far the gill covers swing: 4 degrees on a shell, 23 as before on every other fish). `tools/fish_close.gd` has a view from below, `keel`.
 - EVERY SMALL FISH from its next pack on: its map for far away holds as many texels as it is drawn with. WHY: the map was sized by a number for big fish (512 texels a metre), so a 9 cm clownfish had 46 texels for up to 120 pixels, and a 3 cm boxfish would have had 18 (`ao_style.DRAWN_FAR`, tied to `school_node.gd lod_px`). A fish over 23 cm is as before.
@@ -13,6 +13,15 @@ day the milestone was reached.
 - EVERY FISH from its next pack on: its eye stands the right way up from far away (`export_glb.lathe`). Until now the flat eye of the far copies stood on its head, and on one side back to front; on round eyes nobody saw it, with the lopsided pupils the highlight lay at the bottom.
 - A fish that does not say how long it is (`size.SL_mm`) is not built any more. Until now the maker quietly took the outline's own units for millimetres, and both of these stood in the files as 16 cm (`build.py`; asked for by the fish maker thread).
 - Tests: test_plates (belly), test_shell_reach, test_maker (the far map).
+
+## The yellow boxfish and the longhorn cowfish learn to swim (29 Dec, fish movement thread; Gary on the film: "Yes, both"; a place on the reef for each comes next)
+- What you will see: a little yellow box that whirrs, spins on the spot, pecks and backs out; a horned box that hangs over the sand, blows it away in puffs and rocks back with each, then kicks off three times and glides. Nothing of their shells ever bends. Their back and belly fins whirr twice as fast as in the film (Gary: "The dorsals might need to flap faster").
+- For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again; every bite of a quick eater lifts its puff of sand, small mouths too.
+- More: `engine/godot/CHANGELOG.md`, `engine/godot/fish/GAIT.md`.
+
+## No white flash when the hour jumps (29 Dec, film light thread; found by the ships thread)
+- What you will see: when the story or her sleep moves the clock from day to dusk while she is under water, the picture goes straight to dusk. Before, five to seven pictures were plain white.
+- For everyone who draws pictures: a tool with a camera of its own had two layers of water in the picture, and the outdated one won now and then (the First Cave stood white at blue hour). A world has one layer now. A white cave in an older picture was this, not the game. Details: `engine/godot/CHANGELOG.md`.
 
 ## The five close fish have mouths, teeth and see-through fins (29 Dec, close fish thread; in the game on Gary's card, 29 Dec 08:06 Bangkok, "All five"; Gary: "move on to the next big weakest thing: mouth /throat area", "Make sure mouth doesn’t regress. Teeth may need some more love.", "Fish fins. They should be somewhat see through yes, for some species")
 - What you will see (bluestripe snapper, bluefin trevally, sergeant major, moon wrasse, clownfish): lips that close softly on each other, with a pad and a crease at the corner; open, the lip's skin runs on inside and goes over into red gum, each fish's own teeth stand in the gum, there is a tongue, and behind it the throat falls dark. The gill cover ends in a soft edge. Where a living one's fins are clear, the reef shows through them.

@@ -52,7 +52,7 @@
     "stand": {"w": 0, "s": [1.0, 1.6], "do": {"defy": 1.0}, "hold": 1, "then": "lunge"},
     "lunge": {"w": 0.8, "s": [0.5, 0.8], "way": "ahead", "v": [0.9, 1.0], "up": 0.05, "do": {"defy": 0.8, "punch": 1.0}, "then": "loom"}},
    "says": {"her": {"act": "square", "faces": true, "near": 0.45, "sees": 1.5, "shy": 0.7, "rush": 1.9, "hides": 1.2}, "rival": {"act": "square", "faces": true}, "food": {"act": "snatch"}, "fright": {"act": "flee"}, "after": "lunge"},
-   "body": {"paddle": {"hz": 0.17, "up": 0.95}, "arms": [0.35, 0.1, 0.05], "step": {"step_s": 0.24, "lift": 0.22, "reach": 0.34}, "tread": 0.018, "brisk": {"arm": 8, "hand": 16, "jaw": 30}, "defy_hz": 0.42, "swing": 0.85, "defy": [0.45, 0.6, 0.05], "whips": {"amp": 0.15, "hz": 0.1, "wide": 0.45, "lag": 0.16}, "pick": {"s": 1.25, "ahead": 0.5, "wide": 0.25, "bow": 0.08}, "eyes": 0.3, "low": 0.35, "swim": {"hz": 3.6}, "stand": [0.16, 0.1]}},
+   "body": {"paddle": {"hz": 0.17, "up": 0.6}, "arms": [-0.25, -0.3, -0.1], "step": {"step_s": 0.24, "lift": 0.22, "reach": 0.34}, "tread": 0.018, "brisk": {"arm": 8, "hand": 16, "jaw": 30}, "defy_hz": 0.42, "swing": 0.8, "defy": [0.75, 0.15, 0.0], "whips": {"amp": 0.15, "hz": 0.1, "wide": 0.45, "lag": 0.16}, "pick": {"s": 1.25, "ahead": 0.5, "wide": 0.25, "bow": 0.08, "arms": [0.0, 0.35, 0.05]}, "eyes": 0.3, "low": 0.35, "swim": {"hz": 3.6}, "stand": [0.16, 0.1]}},
   "harlequin_shrimp": {
    "is": "the shy nobleman: one step and a stop, rocks before the next, lifts its painted shields by turns as if to music, feelers flicking; hides behind them and peeks",
    "always": {"flick": 1.0},
