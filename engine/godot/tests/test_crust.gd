@@ -2,6 +2,7 @@
 ## About 20 s. godot --headless --path . --script res://tests/test_crust.gd [-- <level's record>, ...]
 extends SceneTree
 
+const TALL := 0.10      # m: how far the line runs above and below the height that the picture gives (look/crust.gdshaderinc CRUST_TALL)
 const NEAR := 0.15      # m: a place on the line and the nearest skin
 var bad := 0
 
@@ -34,14 +35,14 @@ func _initialize() -> void:
 					var p := lies * V[j]; if not box.has_point(p): continue
 					var at := Vector2i(floori(p.x / NEAR), floori(p.z / NEAR)); if not stone.has(at): stone[at] = []
 					stone[at].append(Vector4(p.x, p.y, p.z, N[j].y))
-		var wall := _on_walls(q, c, y, stone); check("C4 no crust on a wall", wall.x < 0.02, "%.1f %% of the picture's crust lies where the stone as a whole is steeper than 65 degrees (limit 2; the picture of 28 Dec, with loose flakes on the walls, had 4.9), %d places asked" % [100.0 * wall.x, int(wall.y)])
+		var wall := _on_walls(q, c, y, stone); check("C4 no crust on a wall", wall.x < 0.02, "%.1f %% of the picture's crust lies where the stone as a whole is steeper than 65 degrees (limit 2; a picture made with the walls left in, whose loose flakes hung there on 28 Dec, has 6.8), %d places asked" % [100.0 * wall.x, int(wall.y)])
 	print("ALL PASS" if bad == 0 else "%d FAILED" % bad); quit(int(bad > 0))
 
 func _beside(q: Dictionary, c: Image, y: Image, skin: Dictionary, off: float) -> float:
 	var n := 0; var far := 0; var r := RandomNumberGenerator.new(); r.seed = 5
 	while n < 3000:
 		var i := r.randi_range(0, c.get_width() - 1); var j := r.randi_range(0, c.get_height() - 1); if absf(q.reach - c.get_pixel(i, j).a * (q.reach + 0.10)) > 0.03: continue      # (0.10: crust_map.py IN)
-		n += 1; var p := Vector2(q.at[0] + (i + 0.5) * q.size[0] / c.get_width() + off, -q.at[1] + (j + 0.5) * q.size[1] / c.get_height()); var h := y.get_pixel(i, j); var lo := lerpf(q.y[0], q.y[1], h.r) - NEAR; var hi := lerpf(q.y[0], q.y[1], h.g) + NEAR; var ok := false
+		n += 1; var p := Vector2(q.at[0] + (i + 0.5) * q.size[0] / c.get_width() + off, -q.at[1] + (j + 0.5) * q.size[1] / c.get_height()); var h := y.get_pixel(i, j); var lo := lerpf(q.y[0], q.y[1], h.r) - TALL - NEAR; var hi := lo + 2.0 * (TALL + NEAR); var ok := false
 		for a in range(-1, 2):
 			for b in range(-1, 2):
 				for s: Vector3 in skin.get(Vector2i(floori(p.x / NEAR) + a, floori(p.y / NEAR) + b), []):
@@ -53,7 +54,7 @@ func _on_walls(q: Dictionary, c: Image, y: Image, stone: Dictionary) -> Vector2:
 	var n := 0; var steep := 0; var r := RandomNumberGenerator.new(); r.seed = 7
 	for _k in 60000:
 		var i := r.randi_range(0, c.get_width() - 1); var j := r.randi_range(0, c.get_height() - 1); var e: float = q.reach - c.get_pixel(i, j).a * (q.reach + 0.10); if e < 0.0 or e > 0.05: continue
-		var p := Vector2(q.at[0] + (i + 0.5) * q.size[0] / c.get_width(), -q.at[1] + (j + 0.5) * q.size[1] / c.get_height()); var h := y.get_pixel(i, j); var lo := lerpf(q.y[0], q.y[1], h.r) - NEAR; var hi := lerpf(q.y[0], q.y[1], h.g) + NEAR; var w := 0.0; var up := 0.0
+		var p := Vector2(q.at[0] + (i + 0.5) * q.size[0] / c.get_width(), -q.at[1] + (j + 0.5) * q.size[1] / c.get_height()); var h := y.get_pixel(i, j); var lo := lerpf(q.y[0], q.y[1], h.r) - NEAR; var hi := lo + 2.0 * NEAR; var w := 0.0; var up := 0.0
 		for a in range(-1, 2):
 			for b in range(-1, 2):
 				for s: Vector4 in stone.get(Vector2i(floori(p.x / NEAR) + a, floori(p.y / NEAR) + b), []):
