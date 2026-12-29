@@ -21,6 +21,9 @@ render_mode unshaded, cull_back, world_vertex_coords, fog_disabled, shadows_disa
 #include "res://look/sky_dome.gdshaderinc"
 #define SEA_READ 1.0
 #include "res://look/sea_waves.gdshaderinc"
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+#include "res://look/white_water.gdshaderinc"
+#endif
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
 #include "res://look/sea_floor_map.gdshaderinc"
@@ -73,6 +76,9 @@ varying vec3 wi;
 
 void vertex() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
+#ifdef WHITE_WATER
+	ww_p = UV; ww_w = ww_window(UV, ww_run.z); vec2 st; wi = ww_vertex(UV, cam, water_y, ww_w, nq, st); still = st;
+#else
 	vec2 lp = vec2(VERTEX.x, -VERTEX.z);
 	vec2 st;
 	wi = sea_vertex_world(lp, cam, water_y, nq, st);
@@ -80,6 +86,7 @@ void vertex() {
 	vec2 gi, odd; float dl, m; sea_grid(lp, nq, gi, odd, dl, m); float heap = sea_foam_heap(st, length(st - cam.xy), dl * (1.0 + m));      // (it goes over from ring to ring as the waves do)
 	if (m > 0.0 && odd.x + odd.y > 0.5) { float hc = 0.0; for (int k = 0; k < 4; k++) { vec2 q = st + (vec2(float(k & 1), float(k >> 1)) * 2.0 - 1.0) * odd * dl; hc += 0.25 * sea_foam_heap(q, length(q - cam.xy), dl * (1.0 + m)); } heap = mix(heap, hc, m); }
 	wi.z += heap;
+#endif
 	VERTEX = sea_gdt(wi);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
@@ -94,6 +101,12 @@ float fresnel_air(float ci) {          // unpolarised, air -> water, n 1.333
 }
 
 void fragment() {
+#ifdef WHITE_HOLE
+	if (ww_taken(still)) discard;      // a recorded event draws the sea here
+#endif
+#ifdef WHITE_WATER
+	if (ww_window(ww_p, ww_run.z) <= 0.008) discard;      // and here the sea itself does
+#endif
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.004, 0.02, 0.05) * water_sky_nits * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
@@ -103,11 +116,21 @@ void fragment() {
 #endif
 	vec3 V = normalize(cam - wi);                          // toward the eye (island)
 	vec3 N = normalize(vec3(-S.x, -S.y, 1.0));
+#ifdef WHITE_WATER
+	float wf, wh; vec3 rn = ww_normal(wf, wh); rn = normalize(mix(vec3(0.0, 0.0, 1.0), rn, ww_w)); N = normalize(rn + vec3(-S.xy, 0.0) * mix(1.0, 0.7, ww_w));
+#endif
 	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #ifdef SEA_TOUCH
 	touch_foam(fo, wi.xy, tfp);
+#endif
+#ifdef WHITE_WATER
+	{   // the sea's own white gives way; the event's lies where its water carries air
+		float k = 1.0 - 0.85 * ww_w; fo.foam *= k; fo.fresh *= k; fo.plume *= k; float fp_ = length(wi - cam) * 0.0012 / sqrt(clamp(abs(dot(rn, normalize(cam - wi))), 0.08, 1.0));
+		float c = clamp(1.5 * wf * ww_w, 0.0, 1.2); vec2 lc = foam_lace(wi.xy - ww_at.zw * wi.z, c, fp_, 1.0, 1.25, 0.35, vec2(0.0)); float cover = clamp(lc.x * smoothstep(0.01, 0.12, c), 0.0, 1.0), y_ = smoothstep(0.15, 0.7, c);
+		fo.thick = mix(fo.thick, lc.y, cover); fo.young = mix(fo.young, y_, cover); fo.foam = max(fo.foam, cover); fo.plume = max(fo.plume, smoothstep(0.02, 0.5, c));
+	}
 #endif
 	N = sea_foam_bump(N, fo.foam, still);
 	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);      // (off_: a facet that turns its back to the eye. Open water v144 stood it up level, and in wind that made a dark spot in a bright ring; there it is
@@ -216,6 +239,9 @@ void fragment() {
 	// is also seen straight through the top (a soft lobe round the sun: the crest is a rough lens).
 	float crest = 0.0;
 	for (int k = 1; k <= 2; k++) crest += texture(sea_disp, vec3(still / sea_c_sel(sea_patch, k), float(k))).z;
+#ifdef WHITE_WATER
+	crest = mix(crest, 2.6 * max(sea_crest_sd, 0.005) * clamp(wh / (0.095 * ww_dim.x), -0.5, 1.0), ww_w);
+#endif
 	float hn = clamp(crest / (2.0 * max(sea_crest_sd, 0.005)), 0.0, 1.0);
 	vec3 glow = vec3(0.0);
 	if (hn > 0.0 && water_sun_air.y > 0.0 && (sea_prof & 512) == 0) {   // profiling 512: no crest glow

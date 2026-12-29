@@ -1,0 +1,99 @@
+## White water 0.1.0 (29 Dec 2026): one player for every event where water breaks. Gary, 29 Dec: "How about one unified splash/wake/foam system". An event is recorded once from water that really moved (tools/white_water) and
+## played back wherever the sea or a body calls for it, turned and scaled (a wave k times as long runs sqrt(k) times as slow: Froude). Now: breaking waves. Next: a bow's slam, a body falling in.
+## Use: a child of SeaSurface.  play("a", middle (island xy), heading (rad), scale)  or keep(n) = the sea breaks by itself round the eye.
+class_name WhiteWater
+extends Node3D
+
+const MAX := 12
+const DIR := "res://assets/sea/white/"
+static var _recs := {}
+var events: Array = []            # {rec, at, head, k, f, age, sheet, spray}
+var fft: FftSea
+var spray_on := true
+var like: ShaderMaterial          # the sea's own top side: an event wears what it wears
+func _as_sea(mat: ShaderMaterial) -> void:
+	for u in like.shader.get_shader_uniform_list():
+		if not (u.name as String).begins_with("ww_"): var v: Variant = like.get_shader_parameter(u.name); if v != null: mat.set_shader_parameter(u.name, v)
+
+class Rec:
+	var tex: Texture2DArray; var fly: Texture2DArray; var n := 0; var s := 0; var r := 0; var fps := 20.0; var len := 40.0; var wide := 30.0; var c := 8.0; var slots := 0
+
+static func rec(name_: String) -> Rec:
+	if _recs.has(name_): return _recs[name_]
+	var o := Rec.new(); var b := FileAccess.get_file_as_bytes(DIR + name_ + ".rec"); o.n = b.decode_s32(0); o.s = b.decode_s32(4); o.r = b.decode_s32(8); o.fps = b.decode_float(16); o.len = b.decode_float(20); o.wide = b.decode_float(24); o.c = b.decode_float(28)
+	var im: Array[Image] = []; var px := o.s * o.r
+	for f in o.n:
+		var h := PackedFloat32Array(); h.resize(px * 4); var at := 32 + f * px * 6
+		for i in px: h[i * 4] = b.decode_s16(at + i * 6) * 0.001; h[i * 4 + 1] = b.decode_s16(at + i * 6 + 2) * 0.001; h[i * 4 + 2] = b.decode_s16(at + i * 6 + 4) * 0.001
+		var g := Image.create_from_data(o.s, o.r, false, Image.FORMAT_RGBAF, h.to_byte_array()); g.convert(Image.FORMAT_RGBAH); im.append(g)
+	o.tex = Texture2DArray.new(); o.tex.create_from_images(im)
+	var t := FileAccess.get_file_as_bytes(DIR + name_ + ".trk"); o.slots = t.size() / 8 / o.n; var fl: Array[Image] = []
+	for f in o.n:
+		var h := PackedFloat32Array(); h.resize(o.slots * 4); var at := f * o.slots * 8
+		for i in o.slots:
+			var q := t.decode_u16(at + i * 8 + 6); if q & 255 == 0: continue
+			h[i * 4] = t.decode_s16(at + i * 8) * 0.005; h[i * 4 + 1] = t.decode_s16(at + i * 8 + 2) * 0.005; h[i * 4 + 2] = t.decode_s16(at + i * 8 + 4) * 0.005; h[i * 4 + 3] = float(q >> 8) + float(q & 255) / 256.0
+		fl.append(Image.create_from_data(128, o.slots / 128, false, Image.FORMAT_RGBAF, h.to_byte_array()))
+	o.fly = Texture2DArray.new(); o.fly.create_from_images(fl); _recs[name_] = o; return o
+
+static func declare_globals() -> void:
+	if Engine.has_meta("white_globals"): return
+	Engine.set_meta("white_globals", true); for q in ["ww_a", "ww_b", "ww_c", "ww_a2", "ww_b2", "ww_c2"]: RenderingServer.global_shader_parameter_add(q, RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO))
+static func coat(what: String) -> Shader:
+	var sh := Shader.new(); sh.code = (load("res://look/sea_top.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define " + what); return sh
+
+static var _sheets := {}; static var _quads := {}
+static func sheet(nu: int, nv: int) -> ArrayMesh:
+	if _sheets.has(nu * 10000 + nv): return _sheets[nu * 10000 + nv]
+	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array()
+	for j in nv + 1: for i in nu + 1: v.append(Vector3.ZERO); uv.append(Vector2(float(i) / nu, float(j) / nv))
+	for j in nv: for i in nu: var a := j * (nu + 1) + i; ix.append_array([a, a + nu + 1, a + 1, a + 1, a + nu + 1, a + nu + 2])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); _sheets[nu * 10000 + nv] = m; return m
+static func quads(n: int) -> ArrayMesh:
+	if _quads.has(n): return _quads[n]
+	var v := PackedVector3Array(); v.resize(n * 4); var uv := PackedVector2Array(); uv.resize(n * 4); var u2 := PackedVector2Array(); u2.resize(n * 4); var ix := PackedInt32Array(); ix.resize(n * 6)
+	for i in n:
+		for k in 4: uv[i * 4 + k] = Vector2(k & 1, k >> 1); u2[i * 4 + k] = Vector2(i, 0)
+		var o := [0, 1, 2, 2, 1, 3]; for k in 6: ix[i * 6 + k] = i * 4 + o[k]
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_TEX_UV2] = u2; arr[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); _quads[n] = m; return m
+
+var _top: Shader; var _spr: Shader
+func _init() -> void: name = "WhiteWater"; declare_globals(); _top = coat("WHITE_WATER"); _spr = load("res://look/white_spray.gdshader")
+
+func play(name_: String, at: Vector2, head: float, k := 1.0, from := 0.0) -> Dictionary:
+	if events.size() >= MAX: return {}
+	var r := rec(name_); var e := {"rec": r, "at": at, "head": head, "k": k, "f": from, "sheet": MeshInstance3D.new(), "spray": MeshInstance3D.new()}
+	for w in ["sheet", "spray"]:
+		var m: MeshInstance3D = e[w]; var mat := ShaderMaterial.new(); mat.shader = _top if w == "sheet" else _spr; mat.render_priority = 1 if w == "sheet" else 4; m.mesh = sheet(256, 96) if w == "sheet" else quads(r.slots)
+		mat.set_shader_parameter("ww_rec", r.tex); mat.set_shader_parameter("ww_fly", r.fly) ; mat.set_shader_parameter("ww_dim", Vector4(r.len, r.wide, r.n, r.s)); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		if w == "sheet" and like != null: _as_sea(mat)
+		m.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5)); m.layers = 1 << (SeaFloorMap.SEA_LAYER - 1); add_child(m)
+	events.append(e); return e
+
+## The storm breaks by itself: up to n waves at once round the eye (island xy), down the wind (heading, rad), each where the sea stands high just then. The same call at the same times gives the same storm.
+const FADE_S := 1.6      # s in which a wave rises out of the sea it stands in, and sinks back
+var _rng := RandomNumberGenerator.new(); var _wait := 0.0
+func keep(n: int, eye: Vector2, wind: float, names: Array, dt: float, reach := 190.0, first := false) -> void:
+	_wait -= dt; if events.size() >= mini(n, MAX) or (_wait > 0.0 and not first): return
+	_wait = _rng.randf_range(0.15, 0.6); var best := Vector2.INF; var top := -INF; var k := lerpf(0.9, 1.9, pow(_rng.randf(), 1.6)); var nm: String = names[_rng.randi() % names.size()]; var r := rec(nm); var w := Vector2.from_angle(wind)
+	for q in 40:
+		var X := eye + Vector2(sqrt(_rng.randf()) * reach, 0.0).rotated(_rng.randf() * TAU) - w * r.c * sqrt(k) * 2.5; var clear := true
+		for e in events: if e.at.distance_to(X) < 0.42 * (e.rec.len * e.k + r.len * k): clear = false; break
+		if not clear: continue
+		var h := (fft.height_at(X.x, -X.y) if fft != null and fft.has_height() else 0.0) - 0.004 * X.distance_to(eye); if h > top: top = h; best = X
+	if best == Vector2.INF: return
+	var e := play(nm, best, wind + _rng.randf_range(-0.42, 0.42), k); if first and not e.is_empty(): e.f = _rng.randf() * 0.8 * r.n
+func step(dt: float) -> void:
+	for e in events: e.f += dt * e.rec.fps / sqrt(e.k); e.at += Vector2(cos(e.head), sin(e.head)) * e.rec.c * sqrt(e.k) * dt
+	for e in events.filter(func(q): return q.f >= q.rec.n - 1.0): e.sheet.queue_free(); e.spray.queue_free(); events.erase(e)
+	show_()
+func show_() -> void:
+	var a := []; var b := []
+	for i in MAX:
+		if i >= events.size(): a.append(Vector4.ZERO); b.append(Vector4.ZERO); continue
+		var e: Dictionary = events[i]; var r: Rec = e.rec; var fd := FADE_S * r.fps; var there := smoothstep(0.0, 1.0, e.f / fd) * smoothstep(0.0, 1.0, (r.n - 1 - e.f) / fd)
+		a.append(Vector4(e.at.x, e.at.y, cos(e.head), sin(e.head))); b.append(Vector4(r.len * e.k, r.wide * e.k, there, 1.0))
+		for m in [e.sheet, e.spray]: m.material_override.set_shader_parameter("ww_at", a[i]); m.material_override.set_shader_parameter("ww_run", Vector4(e.f, e.k, there, r.r))
+		e.spray.visible = spray_on
+		if like != null: _as_sea(e.sheet.material_override)
+	for q in 3: RenderingServer.global_shader_parameter_set(["ww_a", "ww_b", "ww_c"][q], Projection(a[q * 4], a[q * 4 + 1], a[q * 4 + 2], a[q * 4 + 3])); RenderingServer.global_shader_parameter_set(["ww_a2", "ww_b2", "ww_c2"][q], Projection(b[q * 4], b[q * 4 + 1], b[q * 4 + 2], b[q * 4 + 3]))

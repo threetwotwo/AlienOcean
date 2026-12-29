@@ -145,6 +145,9 @@ float sea_tap_off(int k, int n, float r) {          // tap k's place along the s
 // lp (22 Dec, water and light thread): the shortest reach of water read, m: waves under ~2 lp are averaged out (0 = the pixel's own footprint).
 // The surface from below reads its mirror through this, so the ceiling keeps the waves' larger shapes while the net on the sand, which the
 // short waves draw, stays crisp
+#ifdef WHITE_WATER
+varying float ww_w;      // how far a recorded event (look/white_water) owns this spot: the 250 m tile's slope gives way to its own
+#endif
 vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out vec3 jc0, out vec3 jc1, out vec2 jl) {
 	jc0 = vec3(0.0); jc1 = vec3(0.0); jl = vec2(0.0);
 	if (sea_on < 0.5 || (sea_prof & 4) != 0) return vec3(0.0, 0.0, 0.0047);
@@ -210,6 +213,9 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 			}
 		}
 		a *= gm; b *= gm;
+#ifdef WHITE_WATER
+		if (c == 0) { a *= 1.0 - ww_w; b *= 1.0 - ww_w; }
+#endif
 		sx += w * a.x; sy += w * a.y;
 		dxx += w * a.z; dyy += w * b.x; dxy += w * b.y;
 		float un = (1.0 - w * w) * gm * gm;
