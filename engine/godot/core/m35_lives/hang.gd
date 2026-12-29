@@ -41,8 +41,12 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 	var slow := 1.0 - exp(-2.5 * dt); var soon := 1.0 - exp(-7.0 * dt)
 	for i in n: vel[i] = vel[i].lerp(_aim[i], soon if _keen[i] > 3.0 else slow); pos[i] += vel[i] * dt; gone += int(_hold[i] > 0.0)
 	var every := 2 if close else 4; var h := dt * every; _turn = (_turn + 1) % every
+	# what is the same for all of them is worked out once a tick, not once a fish: two fifths of the time went into reading it (29 Dec)
+	var calm: float = p.calm; var rim := wide * float(p.edge); var looks := float(p.looks); var sway := float(p.sway); var w := TAU / float(p.sway_s); var k := TAU / float(p.wave_m) * 0.5
+	var w1 := w * t; var w2 := w * 1.31 * t; var w3 := w * 0.83 * t; var t1 := t * 0.9; var t2 := t * 1.1; var t3 := t * 0.8; var y1 := t * 0.35; var y2 := t * 0.6
 	for i in range(_turn, n, every):
-		var me := pos[i]; var to := rocked(i); var top: float = p.calm; flees[i] = 0
+		var me := pos[i]; var top := calm; flees[i] = 0; var hm := home[i]; var a := (hm.x + 0.6 * hm.z) * k; var ph := _ph[i]
+		var to := hm + Vector3(sin(w1 + a), 0.45 * sin(w2 + a * 1.2 + 1.0), cos(w3 + a)) * sway + Vector3(sin(t1 + ph), sin(t2 + ph * 2.0), cos(t3 + ph)) * 0.03      # rocked(i)
 		if close:
 			var off := me - her; var l := off.length(); near = minf(near, l)
 			if fast and l < reach * (0.7 + 0.6 * fmod(_ph[i], 1.0)): _hold[i] = _rng.randf_range(p.hold_s[0], p.hold_s[1])
@@ -53,10 +57,9 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 		if _hold[i] > 0.0:
 			_hold[i] -= h
 			var tight := dark + (home[i] - mid) * 0.62; to = tight + (tight - her).normalized() * 0.8; top = lerpf(p.quick, p.burst, clampf(_hold[i] / float(p.hold_s[0]), 0.0, 1.0)) if me.distance_to(to) > 0.3 else float(p.calm); flees[i] = int(me.distance_to(to) > 0.5)
-		var o := (to - mid) / (wide * float(p.edge)); if o.length() > 1.0: to = mid + o.normalized() * wide * float(p.edge)      # no farther out than the free water goes
-		var go := to - me; var want := go.limit_length(1.0) * minf(top / maxf(go.limit_length(1.0).length(), 1e-3), 2.2)
-		_aim[i] = want; _keen[i] = 7.0 if top > float(p.calm) else 2.5
-		var y := float(p.looks) * (sin(t * 0.35 + (home[i].x + home[i].z) * 0.9) + 0.4 * sin(t * 0.6 + _ph[i])); faces[i] = face.rotated(Vector3.UP, y)
+		var o := (to - mid) / rim; if o.length_squared() > 1.0: to = mid + o.normalized() * rim      # no farther out than the free water goes
+		var go := (to - me).limit_length(1.0); _aim[i] = go * minf(top / maxf(go.length(), 1e-3), 2.2); _keen[i] = 7.0 if top > calm else 2.5
+		faces[i] = face.rotated(Vector3.UP, looks * (sin(y1 + (hm.x + hm.z) * 0.9) + 0.4 * sin(y2 + ph)))
 	trust = Wariness.company(trust, near, her_v, float(gone) / n, dt, p)
 
 var middle: Vector3:                    # (as a colony of core/m08_wary says it)

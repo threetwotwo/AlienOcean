@@ -3,6 +3,7 @@
 ## 0.6.0-dev (29 Dec 2026, caves thread): rooms of a level turn into each other
 - What you will see: swimming out of the First Cave, the light changes softly from the blue hall to the bright way out. Before, it jumped in one frame.
 - `world_root.gd` `room_step`: only the strongest of a level's "rooms" counted, each mixed with the open level alone, so where a hall gave way to its door one light replaced the other. Now overlapping rooms share her by how far she is in each. One room alone is as before. Test: `test_level_light` T26 (fails on the old code: a jump of 1.5; now .045).
+- `core/m35_lives/hang.gd`: a hanging cloud thinks in .145 ms a step where it took .237 (420 fish): settings are read once a tick, not once a fish. They swim as before (6,000 steps beside the old code: .007 mm apart). The First Cave had sat on C8's limit.
 
 ## 0.6.0-dev (29 Dec 2026, speed thread): small fish throw a real shadow, everywhere
 - What you will see: a fish shorter than a hand that swims close to her has its own shadow on the sand (a clownfish 90 cm away had none, a cowfish a striped one). Everything else looks as before. Gary's card, 29 Dec: "Yes, give them shadows".
