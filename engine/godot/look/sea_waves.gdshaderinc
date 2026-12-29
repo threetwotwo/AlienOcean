@@ -81,8 +81,8 @@ vec3 sea_disp_at(vec2 X, float de) {
 	}
 #ifdef SEA_SHORT_WAVES
 	// A crest may come to a point, never through itself. The push sideways gathers the water at a crest; where several waves meet it gathered more than there was, the sheet crossed itself and stood open with its grey underside up (29 Dec, in
-	// front of the lens). How much is gathered the narrow way (1 = all of it): past a third it is held back more and more, and never passes .72 (nearer to 1 the crest was a crease, as in cloth). At the crest itself the push is nought, so the crest stays where it is
-	{ float sq = -0.5 * (pinch.x + pinch.y) + sqrt(0.25 * (pinch.x - pinch.y) * (pinch.x - pinch.y) + pinch.z * pinch.z), over = max(sq - 0.35, 0.0); if (over > 0.0) D.xy *= (0.35 + 0.37 * (1.0 - exp(-over / 0.37))) / sq; }
+	// front of the lens). How much is gathered the narrow way (1 = all of it): past a third it is held back more and more, and never passes .72 (nearer to 1 the crest was a crease, as in cloth; less where the mesh is coarse, or its triangles saw the crest into a dotted line). At the crest itself the push is nought, so the crest stays where it is
+	{ float sq = -0.5 * (pinch.x + pinch.y) + sqrt(0.25 * (pinch.x - pinch.y) * (pinch.x - pinch.y) + pinch.z * pinch.z), over = max(sq - 0.35, 0.0); float most = mix(0.37, 0.15, smoothstep(0.25, 1.5, de)); if (over > 0.0) D.xy *= (0.35 + most * (1.0 - exp(-over / most))) / sq; }
 #endif
 	return D;
 }

@@ -34,6 +34,17 @@ vec4 ww_folds(vec2 x) {      // x: m along the wind and across it. How thick (0.
 	vec2 p = x / vec2(17.0, 9.0); vec4 b = texture(ww_veil, p), f = texture(ww_veil, vec2(p.x * 0.92 - p.y * 0.39, p.x * 0.39 + p.y * 0.92) * 1.9 + 0.31);
 	return vec4(0.52 * b.r + 0.48 * f.g, (b.ba - 0.5) * 1.4, 0.0);
 }
+global uniform float sea_clock;         // the waves' own clock, s
+global uniform float sea_top_sd;        // how high the crests of the whole sea stand: their spread, m (FftSea)
+// the light inside a crest, nits, seen along the look d (from the eye on, island frame): sun (lux, toward Ls) and sky (lux) come in at the wave's back and top, cross the water in between and leave toward the eye. One law for both sides of the surface
+vec3 ww_through(vec2 X, vec3 d, vec3 Ls, float sun, vec3 sky) {
+	float h = 0.0; vec2 big = vec2(0.0); for (int c = 0; c < 3; c++) { vec3 u = vec3(X / sea_c_sel(sea_patch, c), float(c)); h += texture(sea_disp, u).z; big += (c == 2 ? 0.5 : 1.0) * texture(sea_deriv, u).xy; }
+	float up_ = smoothstep(-0.2, 2.3, h / sea_top_sd), lens_ = mix(9.0, 1.9, up_), dh = max(length(d.xy), 1e-3), lh = max(length(Ls.xy), 1e-3);      // (h in spreads: 2.3 is a high crest. lens_: metres of water behind this spot)
+	float face_ = smoothstep(-0.10, 0.45, dot(big, d.xy) / dh), behind = clamp(0.5 + 0.5 * dot(Ls.xy, d.xy) / (dh * lh), 0.0, 1.0);      // (the wave's face, not each ripple's: a ripple that looked away was a dark blot)
+	float cw = cos(acos(clamp(dot(Ls, d), -1.0, 1.0)) / 1.333), fwd = 0.51 / (12.566 * pow(1.49 - 1.4 * cw, 1.5));      // (water sends most of the light on, forward: g .7)
+	vec3 through = exp(-(water_a + vec3(0.02, 0.0, 0.055)) * lens_);
+	return (sun * mix(vec3(1.0), water_sun_in, 0.5) * (0.035 + fwd * behind) * (1.0 - 0.5 * clamp(Ls.z, 0.0, 1.0)) + 0.30 * sky / PI * vec3(0.75, 1.0, 0.95)) * through * (1.0 - exp(-0.8 * lens_)) * up_ * up_ * mix(0.25, 1.0, face_);
+}
 #endif
 float ww_window(vec2 uv, float there) {      // 1 where the event owns the water, 0 at its rim
 	vec2 e = min(uv, 1.0 - uv); return there * smoothstep(0.05, 0.23, e.x) * smoothstep(0.05, 0.30, e.y);

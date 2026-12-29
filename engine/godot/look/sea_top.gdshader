@@ -253,6 +253,10 @@ void fragment() {
 	// the drop-off the deep's royal blue takes over as the floor falls away: the deep read near-black navy from the air)
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), sea_bathy_ss(20.0, 120.0, H));
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
+#ifdef WHITE_VEIL
+	// (0.20.0; Gary: "Color") air beaten into the top metres makes a gale's water milky: it sends back five times the light of a calm deep sea, and by then it is blue-green
+	rrs = mix(rrs, rrs0.z * vec3(0.03, 0.55, 1.0) * 5.5, clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));
+#endif
 	under += air * rrs * Ed / 0.98 * (vec3(1.0) - exp(-(water_kd + water_ku) * H)) * water_exposure;
 	}
 	if (water_style > 0.5 && water_style < 1.5) under = mix(w_nemo(under, th), under, air);
@@ -300,6 +304,11 @@ void fragment() {
 #endif
 		glow += gale * sea_crest_glow * sf_daylight() * (0.030 + 0.22 * up_ * up_ * turned) / PI * exp(-water_a * mix(9.0, 2.5, up_)) * vec3(0.95, 1.05, 0.88) * (1.0 - R) * (1.0 - fo.foam);
 	}
+#ifdef WHITE_VEIL
+	// 0.20.0 (29 Dec; Gary: "Add layers. Color.", "Underwater crest glow", "Surpass sea of thieves"): the light inside a crest, as one thing in place of the two above. A wave is a lens of water that thins toward its top: sun and sky come in at its back and
+	// leave at its face, and what is left of them is what the water in between lets through: at two metres green, at seven deep blue, below nothing (look/white_water ww_through: the sea seen from below asks the same)
+	glow = 0.8 * sea_crest_glow * ww_through(still, -V, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - R) * (1.0 - fo.foam);
+#endif
 	// the foam lies opaque over the water (the mirror and the view through both give way to it); the bubble cloud
 	// under and behind a whitecap adds its turquoise to the water
 	// the mirror and the sun's glint (sea speed thread, 6 Dec: worked out here, after the march, the floor and the water's own
@@ -310,7 +319,12 @@ void fragment() {
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
 	// 0.18.0 (29 Dec; Gary: "faint black thin hairlines"): the storm sky has dark bands of cloud, and each lay mirrored on the near water as a thin dark ring, clean as on a pond. A gale roughens every hand's width of the water: it mirrors no band, only
 	// how the sky brightens upward (the closed sky's own law, CIE). In the everyday sea's program this line is not
+#ifdef WHITE_VEIL
+	// (0.20.0: that gave every sky the same grey mirror. A rough patch gathers the sky from a tall strip over its mirrored ray: thin bands are gone in it, the warm side under a low sun and the dark deck overhead stay)
+	refl = mix(refl, 0.40 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.05)))) + 0.35 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.20)))) + 0.25 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.50)))), 0.9 * gale);
+#else
 	refl = mix(refl, sf_sky_lux() / PI * 0.43 * (1.0 + 2.0 * max(Rd.z, 0.0)), 0.85 * gale);
+#endif
 #endif
 	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
 	// 0.15.0 (28 Dec; Gary: "the foam/crests seem to be wobbly/jiggly"): a steep back of a wave mirrors what lies below the horizon, and there is no sky there but the next wave: dark water with a little of the sky in it. It got the horizon's
@@ -331,10 +345,15 @@ void fragment() {
 	vec3 g_mean = sun_c / (6.2831853 * sig2) * exp(-0.5 * ang * ang / sig2);   // the glitter's average over the facets
 	// 0.16.0 (29 Dec): the moon's path. A round lobe about the mirrored ray lies on the sea as a round blob; seen flat, a facet tilted sideways hardly turns its ray, so the real thing is one tall narrow column under the moon. Its brightness
 	// from the slope a facet needs to show the moon (half way between eye and moon) and the share of facets that have it (Cox and Munk; with more steep ones than a bell curve has, as on the real sea, so the path thins out into stray sparks and does not stop at an edge). By night only: the picked day keeps its sparkle
-	if (sea_glint_soft > 0.0) {
+#ifdef WHITE_VEIL
+	const float path_ = 0.55;      // (0.20.0: a low sun over a rough sea lays the same path, broad and torn, from the horizon to the eye)
+#else
+	const float path_ = 0.0;
+#endif
+	if (max(sea_glint_soft, path_) > 0.0) {
 		vec3 hv = normalize(V + Ls); vec2 dz = hv.xy / max(hv.z, 0.05) - N.xy / max(N.z, 0.05); vec2 nw = fwidth(N.xy);
 		float s2 = 0.5 * max(S.z, 1e-5) + sigs * 0.25 + 0.5 * dot(nw, nw) + 1.6e-3;
-		g_mean = mix(g_mean, sun_c * pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(V.z, 0.0), 0.5 * sv + 0.02) * pow(max(hv.z, 0.2), 4.0)), smoothstep(0.0, 0.3, sea_glint_soft));
+		g_mean = mix(g_mean, sun_c * pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(V.z, 0.0), 0.5 * sv + 0.02) * pow(max(hv.z, 0.2), 4.0)), max(smoothstep(0.0, 0.3, sea_glint_soft), path_));
 	}
 	// 0.5.0: the glitter sparkles (the tank v98/v129/v157/v166 moon sparkle, run for the sun by day; there Unreal's own
 	// per-pixel glint sparkled): near, the facets too small to draw that tilt just right flash the sun back as sharp

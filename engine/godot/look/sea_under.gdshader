@@ -28,6 +28,9 @@ render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_dis
 #include "res://look/sea_waves.gdshaderinc"
 #ifdef WHITE_HOLE
 #include "res://look/white_water.gdshaderinc"
+#ifdef WHITE_VEIL
+global uniform float sea_crest_glow;
+#endif
 #endif
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
@@ -454,6 +457,10 @@ void fragment() {
 	// lagoon's glow plus the deep floor's sand at 400 m read black, and the facets flipping between reef and void streaked it
 	u_mir = mix(u_mir, u_deep, (1.0 - f_on) * kdm);
 	acc += (1.0 - tr) * mirror_k * mix(u_mir, ghost_c, ghost);
+#ifdef WHITE_VEIL
+	// 0.13.0 (29 Dec; Gary: "Underwater crest glow"): from below, the crests are lamps: the low sun shines into their backs and lights the water in them, green where it is thin, while the troughs between stay dark (look/white_water ww_through)
+	acc += 3.0 * sea_crest_glow * vec3(0.55, 1.0, 0.86) * ww_through(still, I, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - fo.foam);
+#endif
 	acc = sea_foam_under_haze(fo, acc);                     // the bubble cloud under breaking water: a bright haze
 	vec3 col = acc * water_exposure;
 	if (eye.y < water_y) {

@@ -1,0 +1,59 @@
+#version 450
+// Spray parcels 0.1.0 (29 Dec 2026, white water; Gary: "Focus on the physics / math first", "The foam work we are pretty good, but struggled with sprays"): what a gale tears off breaking crests, as so many parcels of drops, each thrown and flown by itself.
+// No card with a painted cloud on it: a sheet of spray is what many parcels off one lip make together.
+//  BORN where the roller runs (look/sea_white.glsl: g), most at the lip, with the speed of the crest (c = the roller's / .8) and a throw upward of a part of it, seldom much (drops off breaking waves leave at .1 to .5 c). The harder it blows, the more (spume: from
+//    some 12 m/s on, steeply rising)
+//  SIZE: half are mist (some .1 mm: it falls at .2 to .5 m/s and goes where the air goes), half drops of .3 to 3 mm (they fall at 1 to 8 m/s and keep their own way). vt: how fast it falls in still air
+//  AIR: the wind over the sea grows with the logarithm of the height (z0 = 3 mm), and behind a steep crest it leaves the water: in the lee, under a line that sinks from the crest by one in six, there is hardly any. So spray goes out level from the lip and then drops
+//    into the trough. Drag: small drops linear, large ones with the square of the speed. Gusts: eddies of 3 to 12 m that go with the wind and braid the sheet
+//  DIES where it meets the water
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(rgba32f, set = 0, binding = 0) uniform restrict image2D A;      // place (island m, z over the still level), age s (< 0: not there)
+layout(rgba32f, set = 0, binding = 1) uniform restrict image2D B;      // speed m/s, vt m/s
+layout(rgba16f, set = 0, binding = 2) uniform restrict readonly image2D disp[4];
+layout(rgba16f, set = 0, binding = 3) uniform restrict readonly image2D foam;
+layout(set = 0, binding = 4, std140) uniform Air {
+	vec4 Map;      // the foam map: centre x, y, size m, dt s
+	vec4 Wind;     // way x, y, U10 m/s, time s
+	vec4 Eye;      // x, y, how far round it spray is made m, how much
+	vec4 Patch;
+} P;
+const float G = 9.81, N = 1024.0;
+
+uint pcg(uint h) { h = h * 747796405u + 2891336453u; h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u; return (h >> 22u) ^ h; }
+float rnd(inout uint s) { s = pcg(s); return float(s & 0xFFFFFFu) / 16777216.0; }
+vec3 tap(int c, vec2 X) {
+	vec2 u = fract(X / P.Patch[c]) * 256.0 - 0.5; ivec2 i = ivec2(floor(u)); vec2 f = u - vec2(i); ivec2 a = (i + 256) & 255, b = (i + 257) & 255;
+	return mix(mix(imageLoad(disp[c], a).xyz, imageLoad(disp[c], ivec2(b.x, a.y)).xyz, f.x), mix(imageLoad(disp[c], ivec2(a.x, b.y)).xyz, imageLoad(disp[c], b).xyz, f.x), f.y);
+}
+vec3 push(vec2 X) { return tap(0, X) + tap(1, X) + tap(2, X); }
+float level(vec2 x) { vec2 X = x; vec3 d = vec3(0.0); for (int i = 0; i < 2; i++) { d = tap(0, X) + tap(1, X); X = x - d.xy; } return d.z; }      // the sea's height over a place in the world
+float hash3(ivec3 i) { uint h = pcg(uint(i.x + 8192) * 1597334677u ^ uint(i.y + 8192) * 3812015801u ^ uint(i.z + 8192) * 2798796415u); return float(h & 0xFFFFu) / 32767.5 - 1.0; }
+float noise(vec3 p) {
+	ivec3 i = ivec3(floor(p)); vec3 f = p - vec3(i); f = f * f * (3.0 - 2.0 * f); float r = 0.0;
+	for (int k = 0; k < 8; k++) { ivec3 o = ivec3(k & 1, (k >> 1) & 1, k >> 2); r += hash3(i + o) * (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y) * (o.z == 1 ? f.z : 1.0 - f.z); } return r;
+}
+vec3 gust(vec3 p) { return vec3(noise(p), noise(p + vec3(31.7, 5.1, 9.3)), noise(p + vec3(7.9, 57.3, 21.1))); }
+
+void main() {
+	ivec2 at = ivec2(gl_GlobalInvocationID.xy); vec4 a = imageLoad(A, at), b = imageLoad(B, at); float dt = P.Map.w; vec2 wd = P.Wind.xy; if (dt <= 0.0) return;
+	uint s = pcg(uint(at.x) + uint(at.y) * 4096u + floatBitsToUint(P.Wind.w));
+	if (a.w >= 0.0) {
+		vec3 p = a.xyz, v = b.xyz; float vt = b.w, here = level(p.xy), lee = here;
+		for (int k = 1; k < 4; k++) { float up = k == 1 ? 4.0 : (k == 2 ? 10.0 : 20.0); lee = max(lee, level(p.xy - wd * up) - up / 6.0); }      // the line that sinks from the crest upwind
+		float z = p.z - lee, U = P.Wind.z * (z > 0.0 ? 0.10 + 0.90 * clamp(log(max(z, 0.004) / 0.003) / 8.11, 0.0, 1.2) : 0.10);
+		vec3 q = vec3((p.xy - wd * 0.75 * P.Wind.z * P.Wind.w), p.z * 1.6), w = vec3(wd * U, 0.0) + (0.65 * gust(q / 9.0) + 0.45 * gust(q / 2.7 + 3.3)) * vec3(1.0, 1.0, 0.55) * 0.24 * (0.35 * P.Wind.z + 0.65 * U);
+		float r = G / vt * max(1.0, vt > 1.0 ? length(w - v) / vt : 1.0);
+		v = (v + (w * r - vec3(0.0, 0.0, G)) * dt) / (1.0 + r * dt); p += v * dt; a.w += dt;
+		if (p.z < level(p.xy) - 0.10 || a.w > 7.0 || length(p.xy - P.Eye.xy) > P.Eye.z * 1.4) a.w = -1.0;
+		imageStore(A, at, vec4(p, a.w)); imageStore(B, at, vec4(v, vt)); return;
+	}
+	// not in the air: look at one spot of the sea; is it breaking there, this one may go up
+	float far_ = P.Eye.z * pow(rnd(s), 0.72), th = 6.2831853 * rnd(s); vec2 X = P.Eye.xy + far_ * vec2(cos(th), sin(th)), uv = (X - P.Map.xy) / P.Map.z + 0.5; if (any(lessThan(uv, vec2(0.01))) || any(greaterThan(uv, vec2(0.99)))) return;
+	vec4 f = imageLoad(foam, ivec2(uv * N)); if (f.g < 0.15) return;
+	vec3 d = push(X), e = push(X + wd * 0.8); float falls = clamp((d.z - e.z) / 0.8, 0.0, 1.0), c = f.a / 0.8, blow = clamp((P.Wind.z - 12.0) / 14.0, 0.0, 1.4);      // (falls: how steep the water goes down from here. Most is torn off the lip, where it is still level)
+	if (rnd(s) > P.Eye.w * dt * 60.0 * f.g * f.g * mix(1.0, 0.22, smoothstep(0.05, 0.4, falls)) * blow * blow * clamp(c / 9.0, 0.1, 1.3)) return;
+	float mist = rnd(s) < 0.62 ? 1.0 : 0.0, q = rnd(s), up = rnd(s);
+	imageStore(A, at, vec4(X + d.xy + wd * dt * c * rnd(s), d.z + 0.05 + 0.25 * rnd(s), 0.0));
+	imageStore(B, at, vec4(wd * c * mix(0.85, 1.15, rnd(s)) + vec2(-wd.y, wd.x) * (rnd(s) - 0.5) * 0.25 * c, c * (0.03 + 0.42 * up * up * up) , mist > 0.5 ? mix(0.18, 0.55, q) : exp(mix(0.0, 2.08, q * q))));
+}

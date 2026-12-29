@@ -11,10 +11,10 @@ func _initialize() -> void:
 	cam = Camera3D.new(); cam.near = 0.1; cam.far = 4000.0; root.add_child(cam); wr.attach_camera(cam); WhiteWater.declare_globals(); root.add_child(wr.make_surface()); fft = wr._surface.fft; fft.readback_frames = 1
 	var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))) if int(_env("SEA", "11")) > 7 else SeaSpectrum.beaufort(int(_env("SEA", "11"))); fft.set_params(p); fft.time_s = 60.0
 	if _env("MOOD", "storm") != "none": wr.call("set_sky_mood", _env("MOOD", "storm"))
-	wr.storm_dim = float(_env("DIM", "2.5")); ww = WhiteWater.new(); ww.fft = fft; wr._surface.add_child(ww); top = wr._surface.top_mat; ww.like = top; _look([0, 8, 0], [40, 0, 0], 42.0)
+	wr.storm_dim = float(_env("DIM", "2.5")); ww = WhiteWater.new(); ww.fft = fft; wr._surface.add_child(ww); parcels = SprayParcels.new(fft); wr._surface.add_child(parcels); top = wr._surface.top_mat; ww.like = top; _look([0, 8, 0], [40, 0, 0], 42.0)
 func _g(a: Array) -> Vector3: return Vector3(a[0], S + a[1], -a[2])
 func _look(e: Array, to: Array, fov: float) -> void: cam.look_at_from_position(_g(e), _g(to), Vector3.UP); wr.set_fov(fov); wr.apply(S + float(job.ride) if job.has("ride") else cam.global_position.y)      # (over the water where it is, not over the still sea: in a trough it was lit as if it had dived)
-var sky := _env("MOOD", "storm"); var hull: MeshInstance3D; var hull_e := {}
+var sky := _env("MOOD", "storm"); var parcels: SprayParcels; var hull: MeshInstance3D; var hull_e := {}
 func _hull(e: Dictionary) -> void:      # a grey stand-in with the lines of the fore body that tools/white_water/flip.cpp drove through the water (event bow)
 	hull_e = e; if hull: hull.visible = not e.is_empty()
 	if e.is_empty() or hull: return
@@ -30,7 +30,7 @@ func _hull_step() -> void:
 func _bob() -> void:      # "ride": the eye floats that high over the sea where it is, as a swimmer's does
 	if job.has("ride"): var e: Array = job.eye; var h := fft.height_at(e[0], -e[2]); wr.set_eye_wave(h); _look([e[0], h + float(job.ride), e[2]], [job.to[0], job.to[1] + 0.5 * h, job.to[2]], job.get("fov", 42.0))
 func _shaders() -> void:
-	for f in ["sea_waves.gdshaderinc", "white_water.gdshaderinc", "sea_foam_shade.gdshaderinc", "spray_haze_air.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_top.gdshader", "white_spray.gdshader"]: load("res://look/" + f).code = FileAccess.get_file_as_string("res://look/" + f)
+	for f in ["sea_waves.gdshaderinc", "white_water.gdshaderinc", "sea_foam_shade.gdshaderinc", "spray_haze_air.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_top.gdshader", "white_spray.gdshader", "spray_parcels.gdshader"]: load("res://look/" + f).code = FileAccess.get_file_as_string("res://look/" + f)
 	ww._top.code = WhiteWater.coat("WHITE_WATER").code; base0.code = WhiteWater.coat("WHITE_HOLE").code
 func _process(_d: float) -> bool:
 	if wait > 0:
@@ -50,8 +50,13 @@ func _process(_d: float) -> bool:
 		if o.has("dim"): wr.storm_dim = float(o.dim)
 		if o.has("heap") or o.has("hs"): var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); p.heap = float(o.get("heap", p.heap)); p.swell_hs *= float(o.get("hs", 1.0)); fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)
 		if o.has("sp"): var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); p.merge(o.sp, true); fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)      # any of the sea's own numbers
+		if o.has("parcels"): parcels.much = float(o.parcels); parcels.visible = parcels.much > 0.0
 		if o.has("tau"): fft.foam.tau = float(o.tau)
 		if o.has("jt"): fft.foam.jt2 += float(o.jt); fft.foam.jt += float(o.jt); RenderingServer.global_shader_parameter_set("sea_foam_k", Vector4(fft.foam.jt, fft.foam.soft, fft.foam.da, 1.0))
+		if o.has("white"):      # how much of the sea is white (R16: against Monahan's 3.84e-6 U^3.41)
+			fft.preroll(6.0, 1.0 / 24.0); var f_ := fft.read_foam(); var a_ := 0.0; var b_ := 0.0; var c_ := 0.0; var n_ := 0; for q in range(0, f_.size(), 4 * 7): n_ += 1; a_ += f_[q]; b_ += float(f_[q + 1] > 0.3); c_ += f_[q + 3] if f_[q + 1] > 0.3 else 0.0
+			print(parcels.count())
+			print("COVER foam %.3f roller %.4f its speed %.1f m/s" % [a_ / n_, b_ / n_, c_ / maxf(b_, 1.0)])
 		if o.has("glob"): for q: String in o.glob: RenderingServer.global_shader_parameter_set(q, o.glob[q])
 		if o.has("gusts"): for q in wr._surface.get_children(): if q is SeaSpray: q.mesh_instance.layers = 1 if float(o.gusts) > 0.0 else 0
 		if o.has("haze"): for q in wr._surface.get_children(): if q is SeaSpray: q.haze_amount = float(o.haze)

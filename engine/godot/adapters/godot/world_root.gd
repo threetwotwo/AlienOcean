@@ -1078,6 +1078,7 @@ func make_surface(_size_m := 160.0) -> Node3D:
 ## storms bring overcast from force 7, full by force 10).
 func effective_overcast() -> float:
 	var oc := sky_overcast
+	if not sky_mood.is_empty(): return oc      # a drawn sky says itself how closed it is (29 Dec: a storm with one gap in its clouds and the low sun in it lost all its sun, the sea under it was grey)
 	if is_instance_valid(_surface) and _surface.visible and _surface.fft:
 		oc = maxf(oc, SeaSpectrum.storm_overcast(float(_surface.fft.params.get("U10", 0.0))))
 	return oc

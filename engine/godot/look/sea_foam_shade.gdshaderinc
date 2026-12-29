@@ -314,10 +314,23 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 	// crests, thick in its folds, thin between, green water shining through; no holes, no hard edge, none on the rest of the sea. How much: the map's foam over some 2 m, so it has no grain of its own, and only its young half. Its folds: look/white_water ww_folds
 	float aged = clamp(foam - fresh, 0.0, 1.0); o.thick = 0.5; foam = 0.0;
 	{
-		float m = clamp(0.34 * smoothstep(0.10, 0.55, cov) + 0.36 * smoothstep(0.5, 1.0, cov) + 0.50 * fr_cs, 0.0, 1.0);
-		if (m > 0.004) {
-			vec4 v = ww_folds(xw); foam = 0.90 * smoothstep(1.0 - 1.13 * m, 1.75 - 0.86 * m, v.x); o.thick = 0.30 + 0.62 * foam; o.milk = 0.75 * smoothstep(0.05, 0.9, m);
-			o.body = vec4(v.yz, 1.0, foam);
+		// Two bodies of foam (look/sea_white.glsl works out both). The roller: white water that rides on the front of a breaking crest and runs with it, so its folds run with it too: two copies of them take turns, each carried on at the breaker's own speed for a
+		// second and let go, every spot at its own moment. The veil: what the roller left behind, lying still in the water. How much of the water it still covers is what the map says (it fades as measured foam does), and its thin folds open first, so it dies by
+		// opening, not by greying. The grain: near the eye both are made of bubbles
+		vec4 rl = textureLod(sea_foam, clamp(fw_u, 0.0, 1.0), 0.0); vec3 jj = jc0 + jc1; float sq = -0.5 * (jj.x + jj.y) + sqrt(0.25 * (jj.x - jj.y) * (jj.x - jj.y) + jj.z * jj.z), near_ = 1.0 - smoothstep(0.02, 0.12, fp);
+		float cap = mix(smoothstep(0.45, 0.75, sq), smoothstep(0.10, 0.80, rl.g), edge), m = clamp(cov, 0.0, 1.0);
+		if (max(m, cap) > 0.004) {
+			vec4 v = ww_folds(xw), g = ww_folds(xw * 5.3 + 2.7); float vx = v.x + 0.22 * (g.x - 0.5) * near_, veil = 0.86 * smoothstep(0.96 - 1.04 * m, 1.40 - 1.10 * m, vx) * smoothstep(0.0, 0.06, m), top_ = 0.0, tx_ = 0.0; vec2 ts = vec2(0.0);
+			if (cap > 0.004) {
+				float own = 0.5 + 0.5 * sf_vs(Xr / 7.0, 91u);
+				for (int k = 0; k < 2; k++) {
+					float ph = sea_clock / 1.2 + 0.5 * float(k) + own, n_ = floor(ph); ph -= n_; vec2 at_ = 1.7 * (xw - vec2(rl.a * 1.2 * (ph - 0.5), 0.0)) + vec2(5.31, 3.17) * mod(n_, 32.0) + 8.0 * float(k); vec4 q = ww_folds(at_); float w = 1.0 - abs(2.0 * ph - 1.0);
+					tx_ += w * (q.x - 0.5); ts += w * q.yz;
+				}
+				tx_ = 0.5 + tx_ * 1.35 + 0.30 * (g.x - 0.5) * near_; top_ = 0.97 * smoothstep(0.94 - 1.14 * cap, 1.36 - 1.10 * cap, tx_);
+			}
+			float deep_ = smoothstep(0.10, 0.85, mix(vx, tx_, top_)); foam = max(veil, top_); o.thick = foam * mix(0.35, 1.0, deep_) * (0.75 + 0.25 * top_); o.milk = 0.75 * smoothstep(0.05, 0.9, max(m, cap));
+			o.body = vec4(mix(v.yz, 1.6 * ts, top_) + 0.8 * g.yz * near_, mix(0.45, 1.0, deep_), foam); fresh = max(fresh, top_);
 		}
 		fresh = min(fresh, foam); aged = min(aged, foam - fresh);
 	}
@@ -466,6 +479,12 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 float sea_foam_heap(vec2 still_, float away, float grid) {
 	float gale = clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0); if (gale <= 0.0 || sea_foam_on < 0.5 || sea_foam_org.w < 0.5) return 0.0;
 	vec2 fu = (still_ - sea_foam_org.xy) / sea_foam_org.z + 0.5; if (min(min(fu.x, fu.y), min(1.0 - fu.x, 1.0 - fu.y)) < 0.02) return 0.0;
+#ifdef WHITE_VEIL
+	{      // (the roller's own body: a wave that runs at 8 m/s carries a heap a third of a metre high)
+		vec2 h_ = vec2(0.0); for (int k = 0; k < 4; k++) h_ += 0.25 * textureLod(sea_foam, fu + (vec2(float(k & 1), float(k >> 1)) - 0.5) * 1.1 / sea_foam_org.z, 0.0).ga;
+		return gale * smoothstep(0.15, 0.85, h_.x) * 0.045 * h_.y * smoothstep(3.0, 14.0, away) * (1.0 - smoothstep(1.0, 3.0, grid));
+	}
+#endif
 	vec2 on_ = still_ - sea_foam_run; float f = 0.0; for (int k = 0; k < 4; k++) f += 0.25 * sf_flare(textureLod(sea_foam, fu + (vec2(float(k & 1), float(k >> 1)) - 0.5) * 1.1 / sea_foam_org.z, 0.0).b);
 	return gale * f * (0.25 + mix(0.33, abs(sf_vs(on_ / 2.7, 71u)), 1.0 - smoothstep(0.7, 1.8, grid)) + 0.6 * mix(0.33, abs(sf_vs(on_ / 1.1, 72u)), 1.0 - smoothstep(0.3, 0.8, grid))) * 0.60 * smoothstep(8.0, 30.0, away);
 }
@@ -515,6 +534,11 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	// 0.5.0: under a real closed sky most light comes from straight overhead, three times what the horizon sends (CIE overcast), so white water stands out against the sky behind it. The storm sky is painted dark overhead
 	// for its mood, and its foam came out as grey as the horizon: it gets the light such a sky would send
+#ifdef WHITE_VEIL
+	// foam is full of light: a low sun behind it comes through where it is thin, and its lit side goes softly over into its shade. (The sky of a gale is lifted only as far as it is a closed one: a low sun through a gap is bright enough by itself)
+	float nl = dot(N, Ls), sun_ = water_sun_lux * step(0.0, water_sun_air.y), own = clamp(sun_ * max(Ls.z, 0.0) / max(dot(sf_sky_lux(), vec3(0.33)), 1e-3), 0.0, 1.0);
+	return alb * (sun_ * mix(vec3(1.0, 0.97, 0.9), water_sun_in, 0.6) * (0.75 * max(nl, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + sf_sky_lux() * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
+#endif
 	return alb * (sf_sun_lux() * max(dot(N, Ls), 0.0) + sf_sky_lux()) / PI * mix(1.0, SF_STORM_SKY, f.storm);
 }
 // the turquoise bubble cloud under and behind a whitecap, seen from above, nits (F = the surface's Fresnel mirror)
@@ -527,6 +551,9 @@ vec3 sea_foam_plume_nits(SeaFoam f, float F) {
 // seen from below: Lin = the light through the window (nits); foam lets daylight through in its place
 vec3 sea_foam_under_window(SeaFoam f, vec3 Lin) {
 	if (f.foam <= 0.0) return Lin;
+#ifdef WHITE_VEIL
+	return Lin * (1.0 - f.foam) + f.foam * sf_daylight() * mix(0.85, 0.40, f.thick) * 0.3183;      // (a low sun and a wide sky come through a hand of foam white, where it lies thick it is a shade)
+#endif
 	return Lin * (1.0 - f.foam) + f.foam * sf_daylight() * mix(0.3, 0.18, f.young) * 0.3183;   // v58
 }
 // seen from below: Ls = the whole surface (window + mirror, nits); the bubble cloud is a bright haze in front of it
