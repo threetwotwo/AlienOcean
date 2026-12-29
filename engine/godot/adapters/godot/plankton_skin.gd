@@ -28,7 +28,7 @@ static func put_boned(on: MeshInstance3D, plankton: Plankton, id: String, points
 	var s := put(on, plankton, points, {}, Callable(), 1.6); s.who = id; s.skin = on.skin; s.skeleton = s.get_path_to(on.get_node(on.skeleton)); s.over.skin = on.skin; s.over.skeleton = s.skeleton; plankton.rows_of[id] = PackedVector4Array(); return s
 
 func _init() -> void:
-	name = "PlanktonSkin"; m.shader = load("res://look/plankton_skin.gdshader"); m.render_priority = 4; mo.shader = load("res://look/plankton_over.gdshader"); mo.render_priority = 3; material_override = m; cast_shadow = SHADOW_CASTING_SETTING_OFF; gi_mode = GI_MODE_DISABLED; layers = Plankton.LAYER; extra_cull_margin = 3.0; visible = false; process_priority = 60
+	name = "PlanktonSkin"; m.shader = load("res://look/plankton_skin.gdshader"); m.render_priority = 7; mo.shader = load("res://look/plankton_over.gdshader"); mo.render_priority = 6; material_override = m; cast_shadow = SHADOW_CASTING_SETTING_OFF; gi_mode = GI_MODE_DISABLED; layers = Plankton.LAYER; extra_cull_margin = 3.0; visible = false; process_priority = 60
 
 static func points_of(from: Mesh, points: int) -> Mesh:
 	if _kept.has(from): return _kept[from]

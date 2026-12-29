@@ -39,9 +39,10 @@ func _ready() -> void:
 	if not ON or RenderingServer.get_rendering_device() == null: set_process(false); return
 	RenderingServer.call_on_render_thread(func(): build(RenderingServer.get_rendering_device()); _give.call_deferred())
 	fx = Haze.new(self)
-	_mq = ShaderMaterial.new(); _mq.shader = load("res://look/plankton_haze.gdshader"); _mq.render_priority = 2; _mq.set_shader_parameter("haze", fx.tex)
+	# after the stars seen from below (adapters/godot/star_field.gd, 4): they multiply what is behind them, and the glow is before them, not behind
+	_mq = ShaderMaterial.new(); _mq.shader = load("res://look/plankton_haze.gdshader"); _mq.render_priority = 5; _mq.set_shader_parameter("haze", fx.tex)
 	_quad = MeshInstance3D.new(); _quad.mesh = QuadMesh.new(); _quad.material_override = _mq; _quad.extra_cull_margin = 16384.0
-	_mp = ShaderMaterial.new(); _mp.shader = load("res://look/plankton_spark.gdshader"); _mp.render_priority = 3; _mp.set_shader_parameter("sparks", _spark_tex)
+	_mp = ShaderMaterial.new(); _mp.shader = load("res://look/plankton_spark.gdshader"); _mp.render_priority = 6; _mp.set_shader_parameter("sparks", _spark_tex)
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = QuadMesh.new(); mm.instance_count = SPARKS; mm.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4); _pts = MultiMeshInstance3D.new(); _pts.multimesh = mm; _pts.material_override = _mp
 	for g: GeometryInstance3D in [_quad, _pts]: g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.layers = LAYER; g.visible = false; add_child(g)
 

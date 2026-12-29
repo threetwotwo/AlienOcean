@@ -3,6 +3,7 @@
 ## CAM=0:...,4:... cuts from one to the next at those seconds   UNDER_EV=-1 a darker or lighter sea, stops
 ## MOOD=star_night ("" = the plain day, HOUR=11)   PACE=.8 how hard she swims   FISH=snapper COUNT=24
 ## Run: AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --audio-driver Dummy --fixed-fps 60 -s res://tools/plankton_film.gd
+## TAA=0 = without Godot's own smoothing over time: it wipes sparks out wherever the sea's floor is behind them and leaves them before open water, so they end at the horizon's line (the game smooths with FSR 2)
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const AT := Vector3(110, -0.4, 110); static var DEEP := float(_env("DEEP", "4.6"))
@@ -10,7 +11,7 @@ var g: GameRoot; var v: VesselRig; var cam: Camera3D; var eye: Node; var t := 0.
 static func _env(q: String, d: String) -> String: return OS.get_environment(q) if OS.has_environment(q) else d
 var scene := _env("SCENE", "her"); var out := _env("OUT", "/tmp/pf"); var from_ := float(_env("FROM", "3")); var to_ := float(_env("TO", "9")); var every := int(_env("EVERY", "2")); var view := _env("CAM", "3.0/0.8/0.5/0.0/50")
 func _initialize() -> void:
-	SkyMap.DRAFTS = true; Engine.physics_ticks_per_second = 60; root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = true; DirAccess.make_dir_recursive_absolute(out)
+	SkyMap.DRAFTS = true; Engine.physics_ticks_per_second = 60; root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = _env("TAA", "1") == "1"; DirAccess.make_dir_recursive_absolute(out)
 	if scene == "atlas": OS.set_environment("AO_ATLAS", "1")
 	g = GameRoot.new(); g.input_source = _pad; g.spawn_feet = AT; g.spawn_swim = true; g.start_hour = float(_env("HOUR", "11")); g.schools = []; g.tide_on = false
 	if scene == "fish" or _env("FISH", "") != "": g.schools = [{"species": _env("FISH", "snapper"), "home": AT + Vector3(0.5, 0.2, -7.0), "count": int(_env("COUNT", "24")), "seed": 3, "home_r": 3.0, "spawn_len": 3.0}]
