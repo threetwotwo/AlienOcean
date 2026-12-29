@@ -626,7 +626,7 @@ static func knobs_of(path: String) -> Array:
 		elif FileAccess.file_exists(at + ".res") and FileAccess.file_exists(at + ".png"):
 			var b: ArrayMesh = load(at + ".res").duplicate(); var im := Image.load_from_file(ProjectSettings.globalize_path(at + ".png")); im.generate_mipmaps()
 			b.resource_path = ""; b.resource_name = file      # (a mesh with a path of its own is taken for another coral: _file)
-			knobs[file] = [b, ImageTexture.create_from_image(im), b.get_meta("from_m", 6.0), b.get_meta("to_level", 2)]
+			knobs[file] = [b, Kept.packed(ImageTexture.create_from_image(im), at + ".png"), b.get_meta("from_m", 6.0), b.get_meta("to_level", 2)]
 	return knobs[file]
 ## Its knobs searched for in a volume (look/seabed_surface.gdshader CORAL_MARCH): the file holds the volume and the shell
 static func _march_of(path: String, file: String) -> Array:

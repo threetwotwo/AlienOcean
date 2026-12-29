@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, speed thread): domes, plates and thick branches wear a picture of their bumps
+- What you will see: the same garden. In on Gary's card of 29 Dec 07:29Z ("Yes, use them"), after his "For the coarse pink coral. Can't you use normals".
+- 37 kinds of coral wear, from a few metres on, their own coarser shape (so the outline stays theirs) with a picture of the finest one on it: slope, paint, how open it lies. At the pink ledge a third fewer coral triangles in her view (1,617 to 1,094 thousand by `test_knob_maps.gd`). By run 12 (6 ms a million) that is 2 to 3 ms in Quality: an estimate, not timed on the Mac.
+- `ReefCell.knobs_of` finds `<coral>_knobs.res` + `.png` beside the coral; `AO_KNOBS=0` = as before. The pictures go packed to the card (`Kept.packed`, 25 MB instead of 100). A coral made anew keeps its triangles until its picture is baked: a minute each, `tools/coral_knobs/README.md`.
+- Not among them: the pink table corals (a picture leaves their spikes flat), the ringed star coral, and two teal finger corals not baked yet.
+- Test: `test_knob_maps.gd` (KN1 to KN3, fault: bodies moved aside).
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): no coral blinks when the lens changes or the camera jumps
 - What you will see: corals no longer vanish for a picture or two when she holds up the camera, zooms, puts it away, or the view jumps. Gary, 29 Dec 06:20Z, on the sound film: "Also there were major coral popping ins in the last footage."
 - Root: `ReefCell` gave the graphics the new viewing distances of every level at once (`reef_win`), and the corals that fit them only when the worker had picked them, one or two pictures later. In between, a coral whose level had just closed had none. Now both arrive together (`_send_win` in `_apply`). And when the eye jumps farther than the last pick reaches, the pick is made at once (`_serves`, `_at_once`; about 7 ms once, never while she swims). `AO_REEF_JUMPS=0` = without the second part.
