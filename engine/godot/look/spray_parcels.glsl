@@ -21,8 +21,11 @@ layout(set = 0, binding = 4, std140) uniform Air {
 	vec4 Eye;      // x, y, how far round it spray is made m, how much
 	vec4 Patch;
 	vec4 Thrown;      // how many rows, parcels they ask for, how many are free
+	vec4 Sheet;       // a ship's sheet of water (look/hull_wave.glsl): its newest row, how far into the next, bits looked at this step, s a row
 	vec4 Row[72];     // three each: place over the still level, ring m / speed m/s, throw m/s / rise, way it leans rad, how much, parcels
 } P;
+layout(rgba32f, set = 0, binding = 5) uniform restrict readonly image2D sheet_at;      // place, water in it m3
+layout(rgba32f, set = 0, binding = 6) uniform restrict readonly image2D sheet_v;       // speed, age (under 0: it has just struck the sea)
 const float G = 9.81, N = 1024.0;
 
 uint pcg(uint h) { h = h * 747796405u + 2891336453u; h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u; return (h >> 22u) ^ h; }
@@ -66,6 +69,18 @@ void main() {
 		for (int k = 0; k < 3; k++) { float big = ring(a_, 5.0, w_), few = ring(a_ + 0.7, 13.0, w_ + 77u); f = (0.30 + 0.95 * big * big * big + 0.45 * few * few) * (1.0 + C0.z * cos(a_ - C0.y)); if (rnd(s) * 1.6 < f) break; a_ = 6.2831853 * rnd(s); }      // (a few strong tongues lead, and most of it goes there)
 		float el = C0.x + (rnd(s) - 0.5) * 0.55, sp = B0.w * min(f, 1.5) * mix(0.30, 1.0, rnd(s)), late = rnd(s) * dt; vec3 d_ = vec3(cos(a_), sin(a_), 0.0), v_ = 0.4 * B0.xyz + sp * vec3(cos(el) * d_.xy, sin(el)), p_ = A0.xyz + d_ * A0.w * mix(0.75, 1.05, rnd(s)) + v_ * late;
 		imageStore(A, at, vec4(p_, 0.0)); imageStore(B, at, vec4(v_, 12.0 + (A0.w > 1.0 ? 0.0 : A0.w > 0.17 ? 50.0 : 100.0))); return;
+	}
+	// Is there a ship's sheet of water in the air? It frays: the older and thinner it is the more, most at its rim. What leaves it goes on as it went: drops keep their way, mist is taken by the wind. Where it strikes the sea, drops leap up again
+	if (P.Sheet.z > 0.0 && rnd(s) * P.Thrown.z < P.Sheet.z) {
+		ivec2 q = min(ivec2(rnd(s) * 192.0, rnd(s) * 96.0), ivec2(191, 95)); vec4 c = imageLoad(sheet_at, q), v = imageLoad(sheet_v, q); if (c.w < 2e-4) return;
+		int sd = q.x / 96, l = max(q.x - 1, sd * 96), r = min(q.x + 1, sd * 96 + 95), u = (q.y + 95) % 96; vec4 cl = imageLoad(sheet_at, ivec2(l, q.y)), cr = imageLoad(sheet_at, ivec2(r, q.y)), cu = imageLoad(sheet_at, ivec2(q.x, u)); if (distance(cu.xyz, c.xyz) > 3.0) cu = c;
+		float round_ = min(min(imageLoad(sheet_at, ivec2(max(q.x - 3, sd * 96), q.y)).w, imageLoad(sheet_at, ivec2(min(q.x + 3, sd * 96 + 95), q.y)).w), min(imageLoad(sheet_at, ivec2(q.x, (q.y + 92) % 96)).w, cu.w));
+		float much = smoothstep(2e-4, 0.006, c.w), rim = 1.0 - smoothstep(0.0, 0.7, round_ / max(c.w, 1e-6)); bool fell = v.w < 0.0;
+		if (v.w < -0.12 || rnd(s) > much * (fell ? 0.8 : 0.015 + 0.16 * smoothstep(0.5, 1.6, v.w) + 0.8 * rim)) return;
+		vec3 e = vec3(rnd(s), rnd(s), rnd(s)) + vec3(rnd(s), rnd(s), rnd(s)) - 1.0, w = v.xyz * mix(1.0, mix(0.96, 1.10, rnd(s)), rim) + e * (0.8 + 0.09 * length(v.xyz)), at_ = c.xyz + (rnd(s) - 0.5) * (rnd(s) < 0.5 ? cr.xyz - cl.xyz : cu.xyz - c.xyz) + e * (0.12 + 0.35 * max(v.w, 0.0)); bool mist_ = rnd(s) < (fell ? 0.45 : 0.62);
+		if (!fell && rnd(s) < 0.15 + 0.35 * rim) { imageStore(A, at, vec4(at_, 0.0)); imageStore(B, at, vec4(w, 12.0)); return; }      // (strings and drops still close together: torn in half a second, look above)
+		if (fell) { float h = rnd(s); w = vec3(1.2 * v.xy, 1.0 + 5.0 * h * h) + e * vec3(2.2, 2.2, 0.8); at_.z += 0.1; }
+		imageStore(A, at, vec4(at_, 0.0)); imageStore(B, at, vec4(w, mist_ ? -mix(1.0, 3.0, rnd(s)) : 1.0 + 6.0 * pow(rnd(s), 2.0))); return;
 	}
 	// else look at one spot of the sea; is it breaking there, this one may go up
 	vec2 X; vec4 f = vec4(0.0);      // (three looks: only one spot in twenty-five is breaking)

@@ -30,24 +30,31 @@ func _make(rd: RenderingDevice) -> bool:      # (render thread)
 	var sp := rd.shader_compile_spirv_from_source(src); if sp.compile_error_compute != "": push_error("spray_parcels: " + sp.compile_error_compute); return false
 	_sh = rd.shader_create_from_spirv(sp); _pipe = rd.compute_pipeline_create(_sh)
 	var f := RDTextureFormat.new(); f.format = RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT; f.width = SIDE; f.height = SIDE; f.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
-	_a = rd.texture_create(f, RDTextureView.new()); _b = rd.texture_create(f, RDTextureView.new()); rd.texture_clear(_a, Color(0, 0, 0, -1), 0, 1, 0, 1); _ubo = rd.uniform_buffer_create(80 + ROWS * 48)
+	_a = rd.texture_create(f, RDTextureView.new()); _b = rd.texture_create(f, RDTextureView.new()); rd.texture_clear(_a, Color(0, 0, 0, -1), 0, 1, 0, 1); _ubo = rd.uniform_buffer_create(96 + ROWS * 48)
 	var im := func(n: int, t: Array) -> RDUniform: var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u.binding = n; u = _ids(u, t); return u
 	var d := []; for l in 4: d.append(rd.texture_create_shared_from_slice(RDTextureView.new(), fft.disp_tex.texture_rd_rid, l, 0, 1, RenderingDevice.TEXTURE_SLICE_2D)); _own.append(d[-1])
 	var ub := RDUniform.new(); ub.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; ub.binding = 4; ub.add_id(_ubo)
-	_set = rd.uniform_set_create([im.call(0, [_a]), im.call(1, [_b]), im.call(2, d), im.call(3, [fft.foam_tex.texture_rd_rid]), ub], _sh, 0)
+	f.width = 1; f.height = 1; var none := rd.texture_create(f, RDTextureView.new()); _own.append(none)
+	_sets = func(p: RID, q: RID) -> RID: return rd.uniform_set_create([im.call(0, [_a]), im.call(1, [_b]), im.call(2, d), im.call(3, [fft.foam_tex.texture_rd_rid]), ub, im.call(5, [p if p.is_valid() else none]), im.call(6, [q if q.is_valid() else none])], _sh, 0)
+	_set = _sets.call(RID(), RID())
 	_ta.texture_rd_rid = _a; _tb.texture_rd_rid = _b; return true
 
 func _step(rd: RenderingDevice, t: float) -> void:      # (render thread, after the sea's own step)
 	var storm: bool = fft.params.get("breakers", false) and much > 0.0; if not storm and t > _until: return      # (a sea that does not break: awake only while a body's water is in the air)
 	if not _pipe.is_valid() and not _make(rd): return
+	var hull: HullWave = HullWave.now if HullWave.now and HullWave.now.on and HullWave.now.ta.is_valid() else null; var of: RID = hull.ta if hull else RID()      # (a ship's sheet of water, or none)
+	if of != _of or not rd.uniform_set_is_valid(_set): _of = of; _set = _sets.call(of, hull.tb if hull else RID())
 	var dt := clampf(t - _t, 0.0, 0.1) if _t >= 0.0 else 0.0; _t = t; if dt <= 0.0: return
 	var m: Vector2 = fft._foam_c; var w: Vector2 = fft.foam.wind
-	var v := PackedFloat32Array([m.x, m.y, FftSea.FOAM_SIZE, dt, w.x, w.y, fft.foam.U, fmod(t, 4096.0), eye.x, eye.y, reach, much * float(fft.params.get("spray_much", 1.0)) if storm else 0.0, fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w]); _lock.lock(); var q := _thrown; _thrown = PackedFloat32Array(); var ask := _asked; _asked = 0.0; _lock.unlock(); v.append_array([q.size() / 12, ask, maxf(3.0 * ask, 0.55 * SIDE * SIDE), 0.0]); v.append_array(q); rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
+	var v := PackedFloat32Array([m.x, m.y, FftSea.FOAM_SIZE, dt, w.x, w.y, fft.foam.U, fmod(t, 4096.0), eye.x, eye.y, reach, much * float(fft.params.get("spray_much", 1.0)) if storm else 0.0, fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w]); _lock.lock(); var q := _thrown; _thrown = PackedFloat32Array(); var ask := _asked; _asked = 0.0; _lock.unlock(); v.append_array([q.size() / 12, ask, maxf(3.0 * ask, 0.55 * SIDE * SIDE), 0.0, float(hull.k % HullWave.AGES) if hull else 0.0, 0.0, FRAYS * dt if hull else 0.0, HullWave.TAU_S]); v.append_array(q); rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
 	var cl := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(cl, _pipe); rd.compute_list_bind_uniform_set(cl, _set, 0); rd.compute_list_dispatch(cl, SIDE / 8, SIDE / 8, 1); rd.compute_list_end()
 
 ## a row of SeaTouch's (a body broke the surface: where, how wide a ring, how fast, how steep): the wider and the harder, the more parcels
+const FRAYS := 400000.0      # bits of a ship's sheet looked at a second
+var _of := RID(); var _sets := Callable()
 var _thrown := PackedFloat32Array(); var _asked := 0.0; var _lock := Mutex.new()
 func throw_(q: Dictionary, level: float) -> void:
+	if q.r > 1.0 and HullWave.now and HullWave.now.on: return      # (a hull's water leaves it as one sheet, and its drops leave the sheet: look/hull_wave.glsl)
 	var n := minf(500.0 * pow(q.u / 19.0, 2.0) * pow(q.r / 3.5, 2.0), 600.0) if q.r > 1.0 else minf(16.0 * pow(maxf(q.u - 0.8, 0.0) / 3.0, 1.6) * sqrt(q.r / 0.15), 70.0); if n < 1.0 or _thrown.size() >= ROWS * 12: return      # (a small body: most of its water stays whole, a glassy sheet and drops, look/splash_*. This is the breath of fine spray in it)
 	_until = maxf(_until, fft.time_s + 8.0)
 	_lock.lock(); _thrown.append_array([q.at.x, -q.at.z, q.at.y - level, q.r, q.v.x, -q.v.z, q.v.y, q.u, q.rise, -q.lean, q.bias, n]); _asked += n; _lock.unlock()
