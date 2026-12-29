@@ -38,7 +38,7 @@ func _ready() -> void:
 		ui.graphics_set = func(n: String): _preset = n; Graphics.apply(get_viewport(), g.world_root.light, n); Graphics.save(n)
 	kit = FieldKit.new(); kit.name = "FieldKit"; add_child(kit); kit.setup(g, ui)
 	view = Viewfinder.new(); view.name = "Viewfinder"; view.kit = kit; add_child(view)
-	KeptShade.at_once(get_tree(), g.cam)
+	KeptShade.at_once(get_tree(), g.girl.eye_point())
 	# corals, rock and sand without Godot's light while the one sun is all that shines; both kinds of program are built while the place loads (a lamp may come on)
 	if ReefCell.light_ours:
 		for own in [false, true]:

@@ -13,7 +13,8 @@
 ##   PS16 of what sways the kept sun shade draws each thing once, in the shape it has at its way off (29 Dec: 647,000 triangles a picture at the ledge, all of it twice or as fine as from 2 m)
 ##   PS17 no lamp of some reach is on that is too faint to be seen (29 Dec: the ship's two headlights by day)
 ##   PS11 the kept sun shade (KeptShade) knows everything that throws and stands still; PS12 whatever the sun lights asks it (SUN_ATT), or it would stand without shade while Godot's own map is off
-##   PS18 corals, rock and sand can leave Godot's own light out (look/own_light.gd): no lamp that is on by day holds them back
+##   PS18 the kept sun shade that is drawn while the place loads is really there, and lies round her start (until 29 Dec 2026 its tiles were counted and never drawn: full shade; and they lay round 0, 0, 0)
+##   PS19 corals, rock and sand can leave Godot's own light out (look/own_light.gd): no lamp that is on by day holds them back
 ##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail; AO_CORNER_ORDER=0: PS14 must fail; AO_LAMP_COUNTS=0: PS17 must fail; AO_SHIP_JOIN=0: PS15 must fail
 extends SceneTree
 
@@ -42,6 +43,14 @@ func _mats(q: GeometryInstance3D) -> Array:      # what each of its surfaces is 
 func _run() -> void:
 	root.add_child(m)
 	while not g.ready_done or m.kit == null: await process_frame
+	var early: KeptShade = g.world_root.kept_shade; var blank := 0; var ready_ := 0; var off_m := INF      # PS18, before she has moved
+	if not early._at.is_empty() and early.tex.is_valid():
+		off_m = absf(g.girl.eye_point().dot(early.t) - early.base - 0.5 * KeptShade.DEEP)
+		for r in early._have.size():
+			var pic := early.rd.texture_get_data(early.tex, r)
+			for q: Vector2i in early._have[r]:
+				var none := true; for i in 64: none = none and pic.decode_u16(2 * ((posmod(q.y, KeptShade.TILES) * KeptShade.PX + 4 * i) * KeptShade.N + posmod(q.x, KeptShade.TILES) * KeptShade.PX + (i * 37) % KeptShade.PX)) == 0
+				ready_ += 1; blank += int(none)
 	while Kept._busy >= 0 or not Kept._todo.is_empty(): await process_frame
 	for i in 12: await process_frame
 	var w := g.world_root; var all := root.find_children("*", "GeometryInstance3D", true, false); var used := {}      # material -> [names]
@@ -103,6 +112,7 @@ func _run() -> void:
 	var cells := root.find_children("*", "ReefCell", true, false).filter(func(c): return range(c._fine_m.size()).any(func(k): return is_finite(c._fine_m[k].x) and k < c._eye_rows.size() and not c._eye_rows[k].is_empty()))      # (whose corals she sees: the moss on the way out is hidden from here)
 	var short := cells.filter(func(c): return c._far_worn.has(1)).size()
 	_say("PS10", short == cells.size() and short > 0, "%d of %d cells in view have corals in the short program" % [short, cells.size()])
+	_say("PS18", ready_ > 0 and blank == 0 and off_m < 2.0, "%d tiles of the kept shade count as ready when she starts, %d of them never drawn; laid %.1f m along the beam from her" % [ready_, blank, off_m])
 	# the kept sun shade
 	var ks: KeptShade = w.kept_shade; if not ks.scenario.is_valid(): ks.scenario = RenderingServer.scenario_create()
 	if ks._known.is_empty(): ks._gather()
@@ -128,7 +138,7 @@ func _run() -> void:
 	const OwnLight := preload("res://look/own_light.gd"); OwnLight.any_shade = true; var held := []
 	for q in root.find_children("*", "ReefCell", true, false) + root.find_children("OwnLight", "Node3D", true, false): if not OwnLight.may(q): held.append(q.get_path())
 	OwnLight.any_shade = false
-	_say("PS18", held.is_empty() and OwnLight.told and ReefCell.light_ours, "corals, rock and sand that cannot leave Godot's light out here: %s; one even light all round: %s" % [held, OwnLight.told])
+	_say("PS19", held.is_empty() and OwnLight.told and ReefCell.light_ours, "corals, rock and sand that cannot leave Godot's light out here: %s; one even light all round: %s" % [held, OwnLight.told])
 	var deaf := {}
 	for q: GeometryInstance3D in all:
 		if q.is_visible_in_tree(): for x in _mats(q): var why := _deaf(x); if why != "": deaf[why] = deaf.get(why, []) + [String(q.name)] if deaf.get(why, []).size() < 3 else deaf[why]

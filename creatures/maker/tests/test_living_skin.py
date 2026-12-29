@@ -166,6 +166,16 @@ def test_what_lies_under_the_skin_does_not_dye_a_coat():
     finally: skin.UNDYED = keep
 
 
+def test_green_swallows_the_red_under_it():
+    """29 Dec: a moon wrasse's green flank had a brown smear round each side fin's root, where the skin is thin and the flesh shines through. Under green a red shows as a darker green."""
+    green = (0.06, 0.16, 0.10); P, hs, col, _ = flank(green); n = len(P); meat = [np.full(n, 1.0), np.zeros(n)]
+    def look(): L = skin.to_lab(skin.layers(col, P, hs, K, np.full(n, 0.9), np.full(n, 0.6), meat=meat)); return L - skin.to_lab(col)
+    d, was = look(), skin.SWALLOW
+    try: skin.SWALLOW = (0.0, *was[1:]); p = look()      # planted: added up as numbers
+    finally: skin.SWALLOW = was
+    assert np.percentile(d[:, 1], 95) < 3 < 6 < np.percentile(p[:, 1], 95) and d[:, 0].mean() < p[:, 0].mean(), (np.percentile(d[:, 1], 95), np.percentile(p[:, 1], 95), d[:, 0].mean(), p[:, 0].mean())
+
+
 def test_a_species_says_how_far_blood_reddens_its_bare_skin():
     """a grey snout stays grey where the record says so (style.flush), and says nothing about its vessels."""
     P, hs, col, _ = flank((0.27, 0.26, 0.28)); n = len(P); T, blood = np.full(n, 0.8), np.full(n, 0.9)
