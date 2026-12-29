@@ -35,6 +35,9 @@ def fade(x, i, o):
 def env(x, ms): n = int(ms * SR / 1000); w = np.hanning(n * 2 + 1); return np.sqrt(S.fftconvolve(x * x, w / w.sum(), 'same').clip(1e-16))
 def calm(x, over):      # single snaps far over the rest are brought down: a snap a hand from the hydrophone is no sound of a reef heard from a swimmer's place, and it tires the ear
     e = env(x, 1.5); lim = np.median(env(x, 40)) * 10 ** (over / 20); return x * np.minimum(1, lim / e)
+def rounded(x, over):      # water knocking on the microphone sticks out of its own piece as a small tap: no moment rises more than this many dB over its own tenth of a second
+    for _ in 0, 1: x = x * np.minimum(1, env(x, 60) * 10 ** (over / 20) / env(x, 2))
+    return x
 def even(x, db):      # the slow swings of the level (a boat far away, a hand on the cable) held inside db
     e = env(x, 700)[::320]; e = np.repeat(e, 320)[:len(x)]; e = np.pad(e, (0, len(x) - len(e)), 'edge'); m = np.median(e); g = np.clip(e / m, 10 ** (-db / 20), 10 ** (db / 20)) / (e / m); return x * S.sosfiltfilt(S.butter(1, 1.0, fs=SR, output='sos'), g)
 def hush(x, db):      # the recording's own steady noise, learnt from its quietest moments, is taken down by at most db (never out: what is left hides the seam)
@@ -89,6 +92,7 @@ for fam, c in CUT['grains'].items():
         if 'soft' in c: i = c['soft']      # (seconds to its full level: a click becomes a tap)
         if 'crop' in c: P = [y[max(0, int(env(y, 60)[:int(len(y) * c['crop'])].argmax()) - int(0.05 * SR)):] for y in P]      # it begins where it is at its strongest
         if 'dies' in c: P = [y * np.exp(-np.arange(len(y)) / SR / c['dies'] / max(1, len(y) / SR / 3)) for y in P]      # a blow and what is left of it: a wave that broke goes on, a plunge is over
+        if 'round' in c: P = [rounded(y, c['round']) for y in P]
         G += [(fade(y, i, o), {'src': ref, 'raw': round(loud(y), 1), **({'hz': c['hz'][ref_k]} if 'hz' in c else {})}) for y in P if len(y) > 0.03 * SR]
     m = c.get('most', 60)
     if len(G) > m: G = [G[k] for k in np.unique(np.linspace(0, len(G) - 1, m).astype(int))]
