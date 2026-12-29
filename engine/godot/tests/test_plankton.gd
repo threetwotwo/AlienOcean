@@ -35,17 +35,18 @@ func _run() -> void:
 	var top := 0.0
 	for i in 150: x += SPEED / 60.0; _swim(x, SPEED); if i % 50 == 49: top = maxf(top, _fastest())
 	var side := R + 0.04; var by := _glow(Vector3(x - 0.15, side, 0)); var back := _glow(Vector3(x - 1.5, 0, 0)); var far := _glow(Vector3(x - 0.3 - SPEED * 1.6, 0, 0)); var ahead := _glow(Vector3(x + R + 0.30, 0, 0))
+	# (29 Dec, 14:57Z and 15:12Z, Gary: "shorten the half life", "make falloff higher so the rim is heightened": the tail is about half as bright as it was, gone sooner, with fewer sparks; P2, P3 and P6 ask for that much less)
 	# (the skin asked 0.25 before 29 Dec, 08:47Z, Gary: "Brightest where the water shears the most": torn water behind it leads now, the skin itself has its own points, plankton_skin.gd)
-	_say(by.y > 0.15 and back.x > 0.25, "P2", "at its skin %.2f, 1.5 m behind it %.2f" % [by.y, back.x])
+	_say(by.y > 0.10 and back.x > 0.12, "P2", "at its skin %.2f, 1.5 m behind it %.2f" % [by.y, back.x])
 	var bright := _sparks(); var close := bright.filter(func(q): return Vector2(q.y, q.z).length() < 0.7 and q.x < x + 0.4 and q.x > -2.6).size()
 	for i in 40: _swim(x, 0.0)
 	var after := _glow(Vector3(x - 1.0, 0, 0)); var mid := _fastest()
 	for i in 350: _swim(x, 0.0, 1.0 / 30.0)
 	var end := _glow(Vector3(x - 1.0, 0, 0)); var late := _fastest()
-	_say(after.x > 0.15 and maxf(end.x, end.y) < 0.03, "P3", "1.0 m behind: %.2f two thirds of a second after it stopped, %.3f after twelve" % [after.x, maxf(end.x, end.y)])
+	_say(after.x > 0.07 and maxf(end.x, end.y) < 0.03, "P3", "1.0 m behind: %.2f two thirds of a second after it stopped, %.3f after twelve" % [after.x, maxf(end.x, end.y)])
 	_say(maxf(ahead.x, ahead.y) < 0.12 * maxf(by.y, 0.01) + 0.02, "P4", "0.3 m before its nose: %.3f" % maxf(ahead.x, ahead.y))
 	_say(top < 1.35 * SPEED and mid < top + 0.01 and late < 0.25 * SPEED, "P5", "fastest water %.2f m/s, then %.2f, then %.2f" % [top, mid, late])
-	_say(bright.size() > 20 and bright.size() < 2500 and close == bright.size() and _sparks().is_empty(), "P6", "%d sparks, %d of them on its way, %d in the end" % [bright.size(), close, _sparks().size()])
+	_say(bright.size() > 2 and bright.size() < 2500 and close == bright.size() and _sparks().is_empty(), "P6", "%d sparks, %d of them on its way, %d in the end" % [bright.size(), close, _sparks().size()])
 	p.free(); rd.free(); rd = null
 	# in a picture of its own: day and night
 	var q := Plankton.new(); var lux := [1.0e4]; q.lux = func(): return lux[0]
