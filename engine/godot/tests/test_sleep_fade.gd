@@ -60,7 +60,7 @@ func _woke() -> void:
 	if m == "": ok = w._surface.fft.params.hash() == own.hash()
 	_ok("SF5", ok and sea.hash() == w._surface.fft.params.hash(), "%s: the drawn sea is the mood's" % m)
 	if m != "":
-		var was := SkyClock.sky_state(24.0 * SkyClock.START_DAY + float(mood.hour), float(SunMap.level.get("turn", w.noon_yaw))); var off := 0.0
+		var was := SkyMap.state_of(mood, float(mood.hour), float(SunMap.level.get("turn", w.noon_yaw))); var off := 0.0
 		for k in ["sun", "A", "B"]: off = maxf(off, (was[k].dir as Vector3).distance_to(w.state[k].dir))
 		_ok("SF5", off < 1e-4, "%s: sun and moons stand as composed (day %d)" % [m, int(g.clock.hours / 24.0)])
 	s = null; n = 30
