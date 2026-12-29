@@ -65,7 +65,7 @@ func _physics_process(dt: float) -> bool:
 
 func _process(_d: float) -> bool:
 	if out == "" or v == null: return false
-	frame += 1; RenderingServer.render_loop_enabled = t > from_ - 0.7
+	frame += 1; RenderingServer.render_loop_enabled = t > from_ - 0.7 or frame % 12 == 0      # (now and then all the same: what is not drawn piles up)
 	if t >= from_ and frame % every == 0: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.92); n += 1
 	if t >= to_: print("STORY film ", n, " pictures"); quit(); return true
 	return false
