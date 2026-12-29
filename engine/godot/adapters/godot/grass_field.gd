@@ -331,7 +331,7 @@ const KINDS := {
 	"noodle": {"par": {"col_root": Color(0.17, 0.32, 0.25), "col_mid": Color(0.27, 0.46, 0.30), "col_tip": Color(0.41, 0.62, 0.40), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
 }
 const KINDS_FILE := "res://world_dress/seagrass_kinds.json"      # grow_kinds.py --edge
-static var kinds_on := OS.get_environment("AO_GRASS_KINDS") == "1"      # until Gary has said yes: noodle and paddle grass round the meadows
+static var kinds_on := OS.get_environment("AO_GRASS_KINDS") != "0"      # noodle and paddle grass round the meadows (Gary, 29 Dec: "Yes, put them in"); 0 = the long grass alone
 var kind_mats := {}
 static func kind_meshes(kind: String) -> Array:
 	match kind:
@@ -712,12 +712,12 @@ func _push(what: String, v: Variant) -> void:
 	for m: ShaderMaterial in [material, shade_mat] + kind_mats.values() + ([beds.material, beds.shade_mat] if beds != null else []): if m != null: m.set_shader_parameter(what, v)
 
 ## What swims by moves the water at the height of the leaves' tops: along with itself, and down under it (water is pressed away below a body that glides close over a bed). The nearer to the
-## tops, the more; half a metre over them it is still felt. 29 Dec (Gary: "Maybe the force field is too big"): as strong under her, but a third as wide (WIDE .70, LEAD_M .8, WASH .6, spread 1 before).
+## tops, the more; half a metre over them it is still felt. A push a third as wide (WIDE .30, LEAD_M .4, WASH .35, WaterSheet.spread .3) is built and waits for Gary (29 Dec, "Maybe the force field is too big").
 const OVER := 0.45                  # m
 static var LEAD := 0.45                  # s: the water ahead of her head already makes way for where she will be this much later (a body pushes a wave before it)
-static var LEAD_M := 0.4
-static var WIDE := 0.30              # m: the water she moves reaches this far beyond her body at most
-static var WASH := 0.35                  # how much of its speed goes down
+static var LEAD_M := 0.8
+static var WIDE := 0.70              # m: the water she moves reaches this far beyond her body at most
+static var WASH := 0.6                  # how much of its speed goes down
 func _stir(delta: float, rows: PackedVector4Array) -> void: stir(sheet, movers.ids, rows, delta, func(p): return grass_top(p, 0.4), girl_fn.call() if girl_fn != null else Vector3.ZERO)
 static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta: float, top_at: Callable, else_at: Vector3) -> void:
 	var tops := {}; var mid := Vector3.INF

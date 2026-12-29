@@ -13,7 +13,7 @@ const LONGEST := 1.0 / 30.0
 var n := 128; var cell := 0.08
 var calm := 1.1             # s: how slowly the water comes to rest
 var press_calm := 0.35      # s: the same for what is pressed down
-var spread := 0.3          # how much of what is pressed down leaves sideways (1/m)
+var spread := 1.0          # how much of what is pressed down leaves sideways (1/m)
 var curl := 5.0             # how lively the small curls are kept
 var grip := 14.0            # 1/s: how fast a body takes the water beside it along
 var fade := 4.0             # s: how long the carried amount lasts (give, in push: how much of it a body makes in a second)

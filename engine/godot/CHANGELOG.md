@@ -1,10 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (29 Dec 2026, grass thread): her push a third as wide; noodle and paddle grass
-- What you will see: she lies in a groove of her own and the grass beside her stays up (Gary: "Maybe the force field is too big"). Root of the width: what she presses down ran out sideways, so at speed the bed lay flat 2.5 m to each side. `GrassField.WIDE` .30 (was .70), `LEAD_M` .4 (.8), `WASH` .35 (.6), `WaterSheet.spread` .3 (1). As strong under her. `test_grass_wake.gd` W3 now also holds the upper limit.
-- Two more kinds of sea grass on the ribbons' own system (`GrassField.KINDS`, `plant()`): another outline on the same curve, so water, touch, rock, shade and mirror are shared. Paddle (Halophila ovalis) and noodle (Syringodium isoetifolium), shapes by photographs. `tools/lagoon_dress/grow_kinds.py --edge` grows them round every meadow of the layout -> `world_dress/seagrass_kinds.json`. Switch `AO_GRASS_KINDS`.
+## 0.6.0-dev (29 Dec 2026, grass thread): noodle and paddle grass round the lagoon's meadows
+- What you will see: the tall grass steps down through thin noodle grass to a low carpet of oval paddle leaves that runs out over the sand. In on Gary's card of 29 Dec 08:07Z ("Yes, put them in"). `AO_GRASS_KINDS=0`: the long grass alone.
+- One system: `GrassField.KINDS`, `plant()`: another outline on the ribbons' own curve, so water, touch, rock, shade and mirror are shared. Paddle = Halophila ovalis, noodle = Syringodium isoetifolium, shapes by photographs. `tools/lagoon_dress/grow_kinds.py --edge` grows them round every meadow of the layout -> `world_dress/seagrass_kinds.json`.
 - They are in the memory of bent leaves only while something is in them (`_touch_kinds`), as that holds 32,768 at once.
-- Tests: `test_grass_rocks.gd -- low`; `test_grass_in_level.gd` with the kinds: 0 of 47,443 through anything solid. Not timed on the Mac: 26,000 more leaves near the garden's meadows.
+- `look/leaf_chain.glsl` BY_ROCK_L: a leaf under 60 cm beside rock gets less of the water's push, by its length: the same push turns a short leaf further, and paddle leaves went 4 cm into a wall.
+- Tests: `test_grass_rocks.gd -- low` (0 of 104 into rock); all the grass tests hold with them. Not timed on the Mac: 32,000 more leaves near the meadows.
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): no coral blinks when the lens changes or the camera jumps
 - What you will see: corals no longer vanish for a picture or two when she holds up the camera, zooms, puts it away, or the view jumps. Gary, 29 Dec 06:20Z, on the sound film: "Also there were major coral popping ins in the last footage."
 - Root: `ReefCell` gave the graphics the new viewing distances of every level at once (`reef_win`), and the corals that fit them only when the worker had picked them, one or two pictures later. In between, a coral whose level had just closed had none. Now both arrive together (`_send_win` in `_apply`). And when the eye jumps farther than the last pick reaches, the pick is made at once (`_serves`, `_at_once`; about 7 ms once, never while she swims). `AO_REEF_JUMPS=0` = without the second part.
