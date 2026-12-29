@@ -150,6 +150,8 @@ FOOT_GOES = 0.3      # DEFAULT: ... and on a belly fin's foot of flesh, from thi
 
 
 SCALE_TONE = 14.0     # DEFAULT (levels): what a scale's own light and dark is at most, where only that is wanted of it
+OPPOSITE = 105.0, 130.0      # DEFAULT (degrees of hue): from so far apart on two pigments are opposite
+BLUE = np.radians(265.0)      # (the hue of that blue, Lab)
 PURE = 2.0            # DEFAULT: between two pigments the colour is kept as strong as theirs, up to x this what their mixture has (opposite hues have none in the middle, whatever is done)
 TONE_BLUR = 0.012     # DEFAULT: how far round a place its tone is taken, x the map's side: a scale and a half
 
@@ -224,13 +226,19 @@ def _place_in(bands, P, S):
     return keep
 
 
-def pigments(a, b, w):
+def pigments(a, b, w, under=0.0):
     """from one colour to another (levels, 0 .. 255) as living skin goes there: cells of the one stand between cells of the other, and what is seen between them keeps its strength. Mixed as light, a green
-    and a pink made mud (a moon wrasse's tail stood in a brown plate; both blind judges, 25 Dec)."""
+    and a pink made mud (a moon wrasse's tail stood in a brown plate; both blind judges, 25 Dec).
+    under: how much of the skin's own blue shows between two opposite ones: a green is yellow cells over a layer that shines blue, a magenta is red cells over the same; where both run out the blue is left
+    (a moon wrasse's rays began in the green with a brown outline round each; critics, 29 Dec)."""
     from ..maps import lab_rows
     from ..coat.skin import to_rgb
     lin = lambda q: np.where(q <= 10.3, q / 255 / 12.92, ((q / 255 + 0.055) / 1.055) ** 2.4); A, B = lab_rows(lin(np.clip(a, 0, 255))), lab_rows(lin(np.clip(b, 0, 255))); C = lambda q: np.hypot(q[:, 1], q[:, 2])[:, None]
-    M = A * (1 - w) + B * w; M[:, 1:] *= np.clip((C(A) * (1 - w) + C(B) * w) / np.maximum(C(M), 1.0), 1, PURE); q = np.clip(to_rgb(M), 0, 1); return np.where(q <= 0.0031308, 12.92 * q, 1.055 * q ** (1 / 2.4) - 0.055) * 255
+    M = A * (1 - w) + B * w; M[:, 1:] *= np.clip((C(A) * (1 - w) + C(B) * w) / np.maximum(C(M), 1.0), 1, PURE); 
+    if under:
+        ha, hb = (np.arctan2(q[:, 2], q[:, 1]) for q in (A, B)); far = np.degrees(np.abs((hb - ha + np.pi) % (2 * np.pi) - np.pi)); opp = np.clip((far - OPPOSITE[0]) / (OPPOSITE[1] - OPPOSITE[0]), 0, 1) * np.clip((np.minimum(C(A), C(B))[:, 0] - 8) / 8, 0, 1) * under
+        up = (hb - ha) % (2 * np.pi); by = (BLUE - ha) % (2 * np.pi) < up; h = ha + np.where(by, up, up - 2 * np.pi) * w[:, 0]; c = (C(A) * (1 - w) + C(B) * w)[:, 0]; M[:, 1:] = M[:, 1:] * (1 - opp[:, None]) + np.stack([c * np.cos(h), c * np.sin(h)], -1) * opp[:, None]
+    q = np.clip(to_rgb(M), 0, 1); return np.where(q <= 0.0031308, 12.92 * q, 1.055 * q ** (1 / 2.4) - 0.055) * 255
 
 
 def ground(pts, col, Q, R, n=2500):
@@ -363,7 +371,7 @@ PAIR_ALIKE = 25.0          # DEFAULT (Lab): so far apart a fin's colour and the 
 PAIR_MARK = 14.0      # DEFAULT (dE): a scale this far off the calm coat round it is no light or dark scale but a mark's edge: a sergeant major's foot reads its scales where its bar ends, and the bar's border stood on it as a dark scalloped patch
 PAIR_FINGER = 0.08, 0.20, 0.16   # ESTIMATE: ... on a ray this much sooner than between two, on some rays so much sooner or later than on others, and each strand of a ray so much for itself (0.28 on whole rays alone stood in five big saw teeth on a moon wrasse: both blind critics, 29 Dec)
 PAIR_LEFT = 0.3, 1.0       # DEFAULT: over this part of the way up the fold's shade is left behind (or the foot ends in a line on its fin)
-PAIR_SEAM = 0.05, 0.3      # DEFAULT: over this part of the way up, where it leaves the skin without a step, it goes from the very colour of the skin under it into its own
+PAIR_SEAM = 0.05, 0.5      # DEFAULT: over this part of the way up, where it leaves the skin without a step, it goes from the very colour of the skin under it into its own
 PAIR_FOLD = 0.45, 0.13     # ESTIMATE: how much less light comes out of the fold round it where the foot stands up steepest from the skin, and how far up the foot it reaches
 PAIR_NEAR, PAIR_STEP = 0.4, 30.0      # DEFAULT: the skin right beside its edge is that of so far round (x reach), and lends it at most so much (levels) more or less than the wide ground
 PAIR_SOLID = 0.45          # DEFAULT: it is solid this far up (fin_foot.FLESH), then the web's own thinness comes in
@@ -402,7 +410,7 @@ def pair_skin(fin, skin, fin_maps, skin_maps, reach=0.03, root=None, under=None)
     def lines(c, q, lit, j):
         for rgb, m, w_, much_ in bands: c = pigments(c, np.clip(rgb * lit, 0, 255), (much_ * (1 - ease(np.abs(q - m - 0.5 * w_ * slow[j]) / np.maximum(1 + 0.7 * loose[j], 0.3), 0.3 * w_, 1.4 * w_)))[:, None])
         return c
-    tint = lines(pigments(tint, own_ray, r[:, None]), q, np.clip(lum(tint) / np.maximum(lum(tone), 1), 0.7, 1.3)[:, None] * (1 - r[:, None]) + ray_u[at_c] * r[:, None], at_c); steep = np.clip(on(np.repeat(np.asarray(fin['base'], float)[:, None], 3, 1))[0][want][:, 0], 0, 1); real = np.asarray(fin['real'], float); from_ = cKDTree(real[np.asarray(fin.get('seen', fin['rise']), float)[:len(real)] <= 0]).query(on(real)[0][want])[0]
+    tint = lines(pigments(tint, own_ray, r[:, None], 1.0), q, np.clip(lum(tint) / np.maximum(lum(tone), 1), 0.7, 1.3)[:, None] * (1 - r[:, None]) + ray_u[at_c] * r[:, None], at_c); steep = np.clip(on(np.repeat(np.asarray(fin['base'], float)[:, None], 3, 1))[0][want][:, 0], 0, 1); real = np.asarray(fin['real'], float); from_ = cKDTree(real[np.asarray(fin.get('seen', fin['rise']), float)[:len(real)] <= 0]).query(on(real)[0][want])[0]
     k_ = (1 - ease(q, *PAIR_SEAM)) * np.clip(1 - 2 * steep, 0, 1); d_, i_ = tree.query(Pf[want], k=4); w_ = 1 / (d_ + 1e-6); w_ /= w_.sum(1, keepdims=True); skin_ = (sm[at[i_][..., 0], at[i_][..., 1], :3] * w_[..., None]).sum(1); tint = tint * (1 - k_[:, None]) + skin_ * k_[:, None]
     tint = _srgb(_lin(tint) * np.minimum(fold_dark(from_) ** (1 - ease(q, *PAIR_LEFT)), 1 - PAIR_FOLD[0] * steep * np.exp(-(q / PAIR_FOLD[1]) ** 2))[:, None])
     out = [np.array(m, float)[::-1].copy() for m in fin_maps]
@@ -410,7 +418,7 @@ def pair_skin(fin, skin, fin_maps, skin_maps, reach=0.03, root=None, under=None)
     out[0][want, :3] = tint
     # ... and past its upper edge the fin's map, where the flank's colour still runs out on it, comes into the same colour
     low = np.full(nf, nf); np.minimum.at(low, cc, rr); tall = np.maximum(top[cols] - low[cols], 1); past_ = max([m + 3 * w_ - 1 for _, m, w_, _ in bands] + [PAIR_OWN[1] + np.abs(early).max() - 1]); n_ = int(max(LOBE_AT[1] * s_, np.ceil(past_ * tall.max()))); step = np.arange(1, n_ + 1); r1 = top[cols][:, None] + step; c1 = np.repeat(cols[:, None], n_, 1); in_ = r1 < nf; k_ = np.clip(1 - step / (LOBE_AT[1] * s_), 0, 1)[None, :, None]; k_ = k_ * k_ * (3 - 2 * k_); was = ink[np.minimum(r1, nf - 1), c1, :3]; was = was * (1 - k_) + (own_u * ray_u)[:, None] * k_
-    edge = np.zeros((nf, 3)); edge[cc[rr == top[cc]]] = tone[rr == top[cc]]; edge = even(edge[cols]); s1 = 1 + step[None] / tall[:, None]; lit1 = ray_u[:, None] ** np.clip((s1 - 1) / 0.3, 0, 1)[..., None]; was = pigments((edge[:, None] * lit1).reshape(-1, 3), was.reshape(-1, 3), ease(s1 + early[:, None], *PAIR_OWN).reshape(-1, 1)).reshape(was.shape)      # (what the foot has at its upper edge runs out along the rays)
+    edge = np.zeros((nf, 3)); edge[cc[rr == top[cc]]] = tone[rr == top[cc]]; edge = even(edge[cols]); s1 = 1 + step[None] / tall[:, None]; lit1 = ray_u[:, None] ** np.clip((s1 - 1) / 0.3, 0, 1)[..., None]; was = pigments((edge[:, None] * lit1).reshape(-1, 3), was.reshape(-1, 3), ease(s1 + early[:, None], *PAIR_OWN).reshape(-1, 1), 1.0).reshape(was.shape)      # (what the foot has at its upper edge runs out along the rays)
     past1 = 1 + step[None] / tall[:, None]; was = lines(was.reshape(-1, 3), past1.ravel(), np.repeat(ray_u[:, None], n_, 1).reshape(-1, 3), np.repeat(np.arange(len(cols)), n_)).reshape(was.shape)
     out[0][r1[in_], c1[in_], :3] = np.clip(was, 0, 255)[in_]
     solid = np.zeros((nf, nf)); solid[want] = 1 - ease(q, PAIR_SOLID, 1.0)

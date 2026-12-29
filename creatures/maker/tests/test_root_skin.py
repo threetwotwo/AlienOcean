@@ -140,6 +140,16 @@ def test_the_fold_of_a_side_fin_is_dark_on_both_its_sides(monkeypatch):
     monkeypatch.setattr(NF, 'fold_dark', lambda d, scale=1.0: np.ones(len(d))); assert step() > 15, step()      # planted: a lit foot in its own dark ring
 
 
+def test_between_two_opposite_pigments_the_skins_own_blue_shows_and_no_brown():
+    """29 Dec, both blind critics: a moon wrasse's magenta rays began in the green skin with a brown outline round each ("pinking shears"). Green is yellow cells over a layer that shines blue, magenta red cells
+    over the same: where both run out the blue is left. Colours that are not opposite, and pale ones, mix as they did."""
+    from creature_maker.maps import lab_rows
+    w = np.linspace(0, 1, 21)[:, None]; two = lambda a, b: (np.tile(np.array(a, float), (21, 1)), np.tile(np.array(b, float), (21, 1))); green, pink = two((78, 128, 88), (210, 88, 112)); lab = lambda c: lab_rows(NF._lin(np.clip(c, 0, 255)))
+    warm = lambda m: float(lab(m)[3:14, 2].max()); assert warm(NF.pigments(green, pink, w, 1.0)) < 17 and lab(NF.pigments(green, pink, w, 1.0))[8:13, 2].max() < 0 and lab(NF.pigments(green, pink, w))[8:13, 2].min() > 8      # planted: straight across
+    for a, b in (((78, 128, 88), (210, 88, 112)), ((200, 180, 60), (110, 165, 140)), ((240, 238, 236), (30, 40, 90))): m = NF.pigments(*two(a, b), w, 1.0); assert np.abs(m[0] - a).max() < 1.5 and np.abs(m[-1] - b).max() < 1.5 and np.abs(np.diff(m, axis=0)).max() < 60
+    for a, b in (((200, 180, 60), (110, 165, 140)), ((240, 238, 236), (30, 40, 90))): assert np.abs(NF.pigments(*two(a, b), w, 1.0) - NF.pigments(*two(a, b), w)).max() < 1
+
+
 def test_a_side_fin_throws_a_soft_shade_on_the_flank_below_it():
     """29 Dec, both blind critics: the shade lay round the root like a halo and none under the blade, so the fin lay on the flank like a cut-out. Water light comes mostly from above: it is darkest under the
     fin and below it, a little of it above, none far off."""
