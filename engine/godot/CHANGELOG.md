@@ -6,6 +6,10 @@
 - Her view: `camera_rig.gd` `lean_at` (INF = as before); any stick takes it back at once, and it stays off while her camera is raised. The snapper holds still side-on: `core/m35_lives/meeting.gd` `study`, `broadside`; fright still wins.
 - Tests: test_atlas_find, _meets, _light, _drawn, _alive. Not done: full sun, Mac cost, animals over 1.6 m (they keep the line of text), `known` is not saved between games.
 
+## 0.6.0-dev (29 Dec 2026, crab and shrimp movement thread): the red cleaner shrimp's call fits its new body
+- When it calls, its white pair now does the calling: on this body the white limbs are the long mouth limbs, and they hung still while the orange arms rose. They are held out by turns, up past the eyes, and shake (`rock.jaws` 1.4 in `_do_rock`; `rock.arms` 1.0 to .3).
+- It stands a little lower and sways a little less (`stand`, `rock.side`), so its legs stay bent: nearly straight in 6.5 of 100, before 18.5.
+
 ## 0.6.0-dev (29 Dec 2026, ships thread): the ship wears the orange of her suit
 - Gary, 29 Dec: "How about painting the ship closer to the girl orange suit instead of yellow"; in the game on his card "Yes, her suit's orange". Hull, engines, lamps, tail and lid are #ee9f12, the dye of her suit, instead of #fbd020. Tried beside it: #e8850f, too deep.
 - Only the paint: `tools/small_sub/recoat.py` changes the colour that stands in the points of a built model, every form and every other colour stays byte for byte (assets/vessel r25; the skins stay r20). `sub_b.py` builds in the same colour from now on. Test: `test_sub_model.gd` SM17 (fault yellow).
