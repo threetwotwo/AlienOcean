@@ -303,7 +303,7 @@ func flush() -> void:
 	for q in _dimples: pool.dimple(q[0], q[1], q[2])
 	_dimples.clear(); _whites.clear(); _hollows.clear(); if _dt > 0.0: pool.step(minf(_dt, 0.05)); _dt = 0.0
 	if _new: _tex.update(_img); _new = false
-	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; _mist.visible = flying; if flying: _mats[2].set_shader_parameter("flown", 0.0 if SprayParcels.now == null else 2.0 if CLOUD else 1.0)
+	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; _mist.visible = flying; if flying: for m: ShaderMaterial in _mats: m.set_shader_parameter("flown", 0.0 if SprayParcels.now == null else 2.0 if CLOUD else 1.0)
 	if not flying: _fly = 0; return
 	while _fly > 0 and _when[posmod(_slot - _fly, ROWS)] < t_: _fly -= 1
 	_drops.multimesh.visible_instance_count = _fly * EACH; _sheet.multimesh.visible_instance_count = _fly; _mist.multimesh.visible_instance_count = _fly * MIST

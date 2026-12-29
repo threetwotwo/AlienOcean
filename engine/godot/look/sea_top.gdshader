@@ -338,7 +338,8 @@ void fragment() {
 #ifdef WHITE_VEIL
 	// 0.20.0 (29 Dec; Gary: "Add layers. Color.", "Underwater crest glow", "Surpass sea of thieves"): the light inside a crest, as one thing in place of the two above. A wave is a lens of water that thins toward its top: sun and sky come in at its back and
 	// leave at its face, and what is left of them is what the water in between lets through: at two metres green, at seven deep blue, below nothing (look/white_water ww_through: the sea seen from below asks the same)
-	glow = 1.35 * sea_crest_glow * ww_through(still, -V, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - R) * (1.0 - fo.foam);
+	glow = 1.15 * sea_crest_glow * ww_through(still, -V, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - R) * (1.0 - fo.foam);
+	if (gale > 0.0) { vec2 rip = texture(sea_deriv, vec3(still / sea_patch.x, 0.0)).xy + texture(sea_deriv, vec3(still / sea_patch.y, 1.0)).xy + N.xy / max(N.z, 0.2); glow *= clamp(1.0 + 2.2 * dot(rip, Ls.xy) / max(length(Ls.xy), 1e-3), 0.45, 1.9); }      // (0.22.0: it leaves through a rippled face, and each ripple turns it: without them lit water was a flat teal)
 #endif
 	// the foam lies opaque over the water (the mirror and the view through both give way to it); the bubble cloud
 	// under and behind a whitecap adds its turquoise to the water
