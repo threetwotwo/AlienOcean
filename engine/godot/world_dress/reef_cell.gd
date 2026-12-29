@@ -655,7 +655,7 @@ func reach_box() -> AABB:      # all its corals, in the world
 	return global_transform * _reach
 ## The same without Godot's own light (look/own_light.gd): while no lamp can shine on the corals
 const OwnLight := preload("res://look/own_light.gd")
-static var light_ours := OS.get_environment("AO_OWN_LIGHT") == "1"
+static var light_ours := OS.get_environment("AO_OWN_LIGHT") != "0"
 var _ours_now := false      # Godot's light is left out just now: one sun, its shade kept, and no lamp that reaches this cell
 static var _own := {}      # a material -> the one without Godot's light
 static func _own_mat(of: ShaderMaterial) -> ShaderMaterial:
@@ -961,7 +961,7 @@ func _process(dt: float) -> void:
 			_fine_eye = eye
 			_asked = [_last_eye, eye, slack, _asked[3] if not _asked.is_empty() else v, _hid]; _task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
 	if not _on.is_empty() and not _serves(eye): _at_once(eye, slack)
-	if light_ours and OwnLight.may(self) != _ours_now: _wear_far()
+	if (light_ours and OwnLight.may(self)) != _ours_now: _wear_far()
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
 
