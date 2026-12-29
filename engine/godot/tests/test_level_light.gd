@@ -107,9 +107,11 @@ func _bounce(level: Node) -> void:
 	WorldRoot.set_light({"water": {"neutral": 20.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); deep_blue.append(wr._grade_floor(2.4, -7.0)); WorldRoot.drop_level_water(level); wr.apply(-1.0)      # (the Canyons and the Coral Trees: a place that does not ask keeps its look)
 	_say("T13 the deep blue laid over near things, eye 9 m down in a place whose \"tint_from\" is 17 m: %.2f, 32 m down there: %.2f, 9 m down in the lagoon's water: %.2f, in a neutral place that does not ask: %.2f" % deep_blue, deep_blue[0] == 0.0 and deep_blue[1] > 0.9 and deep_blue[2] > 0.3 and deep_blue[3] == deep_blue[2])
 	_say("T6 the light stays neutral down to %s m before, with and after the level" % [nz], nz[1] == 20.0 and nz[0] == nz[2] and nz[0] != 20.0)
-	WorldRoot.set_light({"water": {"ev": -0.6, "silt": 1.0}, "rooms": [{"what": "a cave", "at": [10, 20, -5], "r": 4, "edge": 4, "water": {"ev": 1.0, "silt": 3.0}}]}, Transform3D.IDENTITY, level)
+	WorldRoot.set_light({"sun": {"waves": 0.1, "wave_m": 3.5}, "water": {"ev": -0.6, "silt": 1.0}, "rooms": [{"what": "a cave", "at": [10, 20, -5], "r": 4, "edge": 4, "water": {"ev": 1.0, "silt": 3.0}, "sun": {"waves": 0.6, "wave_m": 1.2}}]}, Transform3D.IDENTITY, level)
 	var mid := Vector3(10, LagoonWaterField.SURFACE_Y - 5.0, -20); var evs := []; var steps := 0
-	for m: float in [30.0, 6.0, 3.0, 30.0]: WorldRoot.room_step(mid + Vector3(m, 0, 0)); evs.append(snappedf(WorldRoot.of_level("ev", 9.0), 0.01))
+	var waves := []
+	for m: float in [30.0, 6.0, 3.0, 30.0]: WorldRoot.room_step(mid + Vector3(m, 0, 0)); evs.append(snappedf(WorldRoot.of_level("ev", 9.0), 0.01)); waves.append([snappedf(SunMap.level.waves, 0.01), SunMap.level.wave_m])
+	_say("T9 and its own waves over it, which lie still in the door: %s" % [waves], waves == [[0.1, 3.5], [0.0, 1.2], [0.6, 1.2], [0.1, 3.5]])
 	for i in 400: steps += int(WorldRoot.room_step(mid + Vector3(12.0 - 0.03 * i, 0, 0)))
 	_say("T9 a room's own light: far out, in the door, inside, out again %s; one swim in sets it %d times" % [evs, steps], evs == [-0.6, 0.2, 1.0, -0.6] and steps <= 32 and is_equal_approx(WorldRoot.of_level("silt", 9.0), 3.0))
 	var says := [WorldRoot.room_says("silt"), WorldRoot.room_says("glow")]; WorldRoot.room_step(mid + Vector3(30, 0, 0)); says.append(WorldRoot.room_says("silt"))

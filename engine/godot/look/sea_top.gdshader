@@ -49,7 +49,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 // a turquoise of the same blue (Abzu's lighter sea; art direction over the physical ink-navy)
 // sea_open_gain / sea_open_teal: declared in water_physics.gdshaderinc (the abyss under water uses them too)
 global uniform float sea_crest_sd;      // the crests' height spread, m (cascades 1-2; the tank's SeaK.x; FftSea)
-global uniform vec2 sea_melt_lift;      // what look/sky lifts a mood's night sky by, and how much of its colour the finish turns grey (1, 0 by day)
+global uniform vec2 sea_melt_lift;      // x = what look/sky lifts a mood's night sky by (1 by day)
 global uniform float sea_glint_soft;    // 0 = each drawn wave mirrors the sharp disc (by day); more = that share of its light lies as one calm path, and what is left spreads on the wave (by night: the moon tore the sea into hard white flakes)
 const float GLINT_TOP = 0.3;      // of the film's scale: under it a flake keeps the moon's blue
 global uniform float sea_sparkle;       // 1 = the sparkling glitter (0.5.0), 0 = one smooth lobe as before (FftSea, AO_SPARKLE)
@@ -143,7 +143,8 @@ void fragment() {
 	vec2 uvh = SCREEN_UV;
 	float th = 0.0;                                         // m along the bent ray to what it meets, 0 = nothing drawn there
 	float cz = max(-T.z, 0.05);
-	float wet = water_y + 0.03 + 2.0 * sea_crest_sd;        // under water: below the level sea and its waves
+	float lv = sea_level_at(sea_gdt(wi));                   // the water's height round what floats here, else the still level (look/port_view 0.3.0)
+	float wet = lv + 0.03 + 2.0 * sea_crest_sd * (sea_here.z > 0.0 ? smoothstep(1.0, 2.0, length(wi.xy - vec2(sea_here.x, -sea_here.y)) / sea_here.z) : 1.0);        // under water: below the level sea and its waves
 	for (int k = 0; k < 3; k++) {
 		vec2 uv = SCREEN_UV;
 		if (k > 0) {
@@ -164,9 +165,9 @@ void fragment() {
 		// (Left out until 28 Dec: the climbed part then showed the empty sea, a flat blue band across the hull.)
 		if (k == 0 && cam.z + ps.z > wet) { th = length(ps + cam - wi); uvh = uv; break; }
 		if (cam.z + ps.z > wet || down < 1e-4) break;       // her head, a rock over the water in front of that spot: the last one stays
-		float way = max(D - (cam.z - water_y) / down, 0.0); // through the water
+		float way = max(D - (cam.z - lv) / down, 0.0); // through the water
 		float dz = way * sqrt(1.0 - (1.0 - down * down) / (nw * nw));   // how deep it lies
-		th = max(wi.z - water_y + dz, 0.0) / cz; uvh = uv;
+		th = max(wi.z - lv + dz, 0.0) / cz; uvh = uv;
 	}
 	float hsc = th * cz;                                    // the depth of what the ray meets
 	vec3 ph = wi + T * th;
@@ -266,6 +267,13 @@ void fragment() {
 	float up = step(0.0, water_sun_air.y);
 	vec3 sun_c = up * vec3(1.0, 0.97, 0.9) * water_sun_in * water_sun_lux;      // (water_sun_in: gold from a low sun, blue from the moon, as below the water; it was one warm white at every hour)
 	vec3 g_mean = sun_c / (6.2831853 * sig2) * exp(-0.5 * ang * ang / sig2);   // the glitter's average over the facets
+	// 0.16.0 (29 Dec): the moon's path. A round lobe about the mirrored ray lies on the sea as a round blob; seen flat, a facet tilted sideways hardly turns its ray, so the real thing is one tall narrow column under the moon. Its brightness
+	// from the slope a facet needs to show the moon (half way between eye and moon) and the share of facets that have it (Cox and Munk; with more steep ones than a bell curve has, as on the real sea, so the path thins out into stray sparks and does not stop at an edge). By night only: the picked day keeps its sparkle
+	if (sea_glint_soft > 0.0) {
+		vec3 hv = normalize(V + Ls); vec2 dz = hv.xy / max(hv.z, 0.05) - N.xy / max(N.z, 0.05); vec2 nw = fwidth(N.xy);
+		float s2 = 0.5 * max(S.z, 1e-5) + sigs * 0.25 + 0.5 * dot(nw, nw) + 1.6e-3;
+		g_mean = mix(g_mean, sun_c * pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(V.z, 0.0), 0.5 * sv + 0.02) * pow(max(hv.z, 0.2), 4.0)), smoothstep(0.0, 0.3, sea_glint_soft));
+	}
 	// 0.5.0: the glitter sparkles (the tank v98/v129/v157/v166 moon sparkle, run for the sun by day; there Unreal's own
 	// per-pixel glint sparkled): near, the facets too small to draw that tilt just right flash the sun back as sharp
 	// points (35 cm cells, each its own tilt, within 1.5 deg of the sun), with the drawn waves' own sharp reflection of
@@ -322,11 +330,13 @@ void fragment() {
 	// the deep's own blue made that a thin dark band a few pixels high, which read as a seam (Gary 28 Nov playtest)
 	// 0.14.0: "far" is told by the level sea there, not by this wave: a crest that stands up against the sky is near, and it was painted over with the sky (a ship behind it hung in the air). On a level sea the same as before
 	vec2 hv = wi.xy - cam.xy; float stands = wi.z - water_y + dot(hv, hv) / (2.0 * SEA_CURVE_M) * sea_bends(cam.z - water_y);
-	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012, max(V.z + max(stands, 0.0) / max(length(cam - wi), 1.0), 0.004 * sea_wind.z * sea_wind.z / max(length(cam - wi), 1.0))));      // (an eye in a trough is under the level: the waves round it are not far off for that. The last term: a third of the waves' height in this wind, .02 m on the lagoon, 3.7 in a storm)
+	// (29 Dec, seen from high up: the edge lies lower the higher the eye, with a wider rim of haze. An eye up to 2 m over the sea sees it as before)
+	float low = max(sqrt(2.0 * max(cam.z - water_y, 0.0) / SEA_CURVE_M) - 0.0045, 0.0);
+	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, max(V.z - low + max(stands, 0.0) / max(length(cam - wi), 1.0), 0.004 * sea_wind.z * sea_wind.z / max(length(cam - wi), 1.0))));      // (an eye in a trough is under the level: the waves round it are not far off for that. The last term: a third of the waves' height in this wind, .02 m on the lagoon, 3.7 in a storm)
 	if (melt > 0.0) {
-		vec3 hz = sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015)))) * sea_melt_lift.x;      // by night the drawn sky is lifted and the finish greys it (look/agx_post "night sky"); the sea is no sky to the finish, so
-		float hy = dot(hz, vec3(0.2126, 0.7152, 0.0722));                                       // the strip takes both here: it was a dark line, and with the lift alone a neon one
-		ALBEDO = mix(ALBEDO, mix(hz, hy * vec3(0.93, 1.0, 1.12) / 0.993782, sea_melt_lift.y) * water_exposure, melt);
+		// by night the drawn sky is lifted and the finish takes the lift off again, off this strip too as far as it is sky (look/agx_post; 29 Dec: a guess at what the finish does stood here, and left a pale row)
+		vec3 hz = sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015))));
+		ALBEDO = mix(ALBEDO, hz * water_exposure, melt) * pow(sea_melt_lift.x, melt);
 	}
 	ALBEDO = hot_probe_paint(ALBEDO, vec3(0.0, 1.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	}   // profiling: flat

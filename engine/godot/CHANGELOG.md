@@ -9,6 +9,68 @@
 - What you will see: swim gently and the snapper that comes to look at her does come; it no longer flees at every stroke. A dash frightens as before, at once.
 - Root: every mind was given her speed at that instant. Since she swims in strokes, a gentle 1.15 m/s peaks at 1.6, over the 1.5 at which a snapper starts: four flights in 40 s, at her face after 65 s (`run_grey_meeting.sh` M9, limit 50; now 44 s). `core/m32_game/actor_registry.gd` now keeps each actor's `pace` (the mean over about a stroke, or at once what no stroke at that mean would reach) and every plug in `blockout/` passes that on. The water she stirs still follows her true speed. Test: `test_pace.gd` P1 to P4.
 - Nothing is remembered from one play to the next while the game is tested (Gary, 29 Dec: "Game still at its testing phase. No persistence"): `blockout/keeps.gd` is the one switch for the clownfish family, the grey days and the young coral tree; `AO_KEEP=1` brings the saving back. Test: `test_keeps.gd` K1, K2.
+## 0.6.0-dev (29 Dec 2026, light thread): the bend at the water's own height round what floats
+- `look/port_view.gdshaderinc` 0.3.0: `sea_level_at(p)`, a tilted plane round the floating body nearest the eye (globals `sea_here`, `sea_here_tilt`); `sea_seen`, `sea_true`, `look/sea_top`'s look-up and `look/sun_screen.glsl` bend there. No body: water_y, all as before.
+- `sea_touch.gd _plane()`: from the body's parts and the waves; full up to 3 m radius, none from 6 m (PLANE_R). About 3 us a tick.
+- Known: `test_splash` SP10 (time a tick) is over its limit on a slow machine with or without this.
+
+## 0.6.0-dev (29 Dec 2026, caves thread): the First Cave, built anew from the game's reusable rocks
+- What you will see: a hall of layered rock with one torn opening, the sun's rays falling on a heap of fallen stone with red tufts, orange cup corals and olive moss, three sharks asleep round it, a cloud of silver fish under the roof, and a far opening that glows. Judged blind beside the old Blender picture by four judges: 7.1 against 6.7.
+- `sandboxes/canyons/cave_rocks.json` (71 rocks, 624 small stones, tufts) stands "beside" the level; its ground is `ground_cave.b64`. No shells, no patches: every rock is closed, and the light is the world's own sun of 14:36 through the opening. The old cave's walls (`cave*`) and its sheet of sand are no longer in the record; their files stay in the store.
+- `beam_edge` (a level's "water" or one of its rooms): how soft the rim of a ray is, x what the sun's disc makes. A rim never grows wider than the hole (`GOD_RIM_M`), or a pale copy of the hole stands beside each ray.
+- A room of a level may have its own waves over it ("rooms": "sun", `SunMap.room`): the cave needs strong ones for its uneven rays, the open canyon keeps its own calm ones and its light of before.
+- The walls at the cave's door wear the cave's close-up skin (`ledges.other`: "crust").
+- Animals (ecosystem thread): beds, noon walk and way home by night fit the new rock. `blockout_hang.gd` and `blockout_lamps.gd` think at the beat of the school that draws them; they ran twice as often as any picture showed.
+- Tests: the visitors of `test_canyons.gd` swim the new way; C7 counts the growth on the cave's own rocks; C9 and C10 of `test_chimney.gd` count rocks that stand beside a level; `test_place_sand.gd --canyons` looks at the cave's floor (there is no extra sheet any more).
+- Moss and mood (Gary: "Moss work?", "how can the scene and vibe be improved"): the lit rocks wear a closed olive turf with short tufts and moss hangs at the roof opening (`tools/reef/kit/cave_moss.py` 0.2.0, `cave_fringe.py`), corners are darker, the pool of sun is warmer, a small silver school stands in the light. Four blind judges, both orders: 7.8 against 7.3 before. Not timed on the Mac.
+- MENDED, `scene_place.gd`: the solid shapes of loose stones took their place back from the MultiMesh. A run without a screen does not keep those, so in tests they all stood in one point. With true places the sun never reached the old shark's face; the stones in the opening are fitted anew so it does.
+- How it was made: project files plans/open_world_map/audit_dec28/ (rock table, rubble, dripstones, tufts, skin, slim.py, pack.py).
+
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps thread): the clear shrimp's new body, glass that keeps its rim
+- `assets/creatures/glass_shrimp/`: new body, `shell/r8/glass_shrimp.tar`, built by `creatures/shell/shrimp.py urocaridella_antonbruunii` (README there, "Glass with a heart"). Same bones, the arms rest further forward.
+- `fish/shell_hair.gdshader`: a wall of clear glass no longer loses its rim where its picture is squeezed (at the outline it was a row of dots). `rim_pow`: how thin the rim is; `rim_light` (0 = as before): light that runs along inside the wall and leaves it at the outline. WHY: a rim that only mirrors the water beside it is not seen before that same water. `glass_shrimp.gd` sets both, and `marks` 1.0, `mirrors` 0.7.
+- `fish/harlequin_shrimp.gd`: moves outer mouth leaves with knees (`jawa..c`) where a body has them; today's body has none and moves as before.
+- `core/m35_lives/clean.gd` `longer`, `blockout/blockout_cleaner.gd _longer()`: the cleaner walks as fast round a brow as along a flank. WHY: the mind takes a fish for a tube; where the head bulges the same step was twice as long on the skin, and with this morning's squirrelfish pack it jerked (K3 2.13 mm a picture, limit 2; now 1.40).
+
+## 0.6.0-dev (29 Dec 2026, light thread): the horizon from high up
+- `world_root.gd`: over 80 m the camera's far plane goes out to the curved sea's edge (the ring mesh reaches 32 km); below, VIEW_FAR_M as before.
+- `look/sea_top`, `look/sky`, `look/agx_post`: the sea melts into the haze at its curved edge, `low` under the level, not at the level line. 0 for an eye up to 2 m.
+
+## 0.6.0-dev (29 Dec 2026, girl's look thread): the panel under her arms is sewn into the jacket
+- `tools/girl_light/suit_fine/sunk.py` (new), `top.py` gusset(), seam(), lies(): the knitted panel lies 5 mm lower than the padding, which rolls down to its seam all round and puckers there; seven ribs with the collar's colour and small stitches. WHY: it was only drawn on the cloth, at one level with it, redder than collar and cuffs, and read as a sticker (two blind judges, 28 Dec).
+- `panel.py` CALM, `sheet.py` evened(): a sewn line that meets the panel follows evened cloth. WHY: drawn by height it ran in loops over the crumpled cloth and looked like loose thread.
+- `assets/girl/light/`: girl.glb (jacket only: 2,380 points more up close), girl_suit_fine_color.png, girl_suit_fine_relief.png, all in light_r23.tar. Face, hands, hair and weights as before.
+- Clipping with her arms flailing: 1266 mm of cut a pose before, 1267 now. Not checked: the garden's own light, the Mac.
+
+## 0.6.0-dev (29 Dec 2026, ships thread): the ship's map, and displays that read at a glance
+- `adapters/godot/ship_map.gd` (new) + `look/ship_map.gdshaderinc`, `look/ship_map_keep.gdshader`: the map on the left display. It remembers: each new look of the sea floor map (tops of rock and coral) is written into a square of 256 m wrapped round the world, half a metre a dot, one small pass every 12 m of way; the glass reads it as a relief, 46 m from foot to top, 64 m at speed. Signs: Atlas, vessels within 400 m (with their heading), doors, what the sonar met; at the rim they keep apart and carry their distance. Under a roof it shows what the ship felt with rays. Prior work: our own first map (26 Dec, `look/sub_sea_map.gdshader`, removed) and Thalassa v20.19 cockpit-mfd.js, terrain scan.
+- `cockpit.gd`: Atlas's camera is drawn only while `feed.big` says that it matters, and 1.5 s after (`stays`); before, for each look of his. So it costs less than before.
+- From the robots thread's branch: `feed.big` (`atlas_mind.gd`, `atlas_feed.gd`: once per species, then not for 3 minutes) and a scan cut short comes again (`atlas_meets.gd`). New here: `atlas_feed.gd` LONGEST, FILLS: how close he looks goes by the animal's size and distance; `look/atlas_sight.gdshaderinc`: water deep blue, warm for whatever he looks at (an orange fish got a third of the light a pink one got), a ring round it.
+- `small_sea.gd` 0.4.0: DIM .80 (was .35), the small ship is a third larger in open water and the ground reaches 17 m (was 15), words behind the glass with a dark outline, dots for friends out (the map has them). `small_sea_near.gdshader`: the warning is a standing shield (height, place and colour say how near); it goes behind the ship where it is behind it. `small_sea.gdshader`: rock as high as the hull is pale, only what is near is warm.
+- Tests: `test_ship_map.gd` (new; faults north, clump, always), `test_sub_play.gd` "Atlas on the lid" (his picture for a species he does not know, the map else; fault known).
+- Not timed on the Mac.
+
+## 0.6.0-dev (29 Dec 2026, fish maker thread): ten fish repacked with the full living eye outline
+- `assets/creatures/`: idol, surgeonfish, triggerfish, hawkfish, batfish, butterflyfish, silver sweeper, flashlight fish, foxface, squirrelfish, all new packs `_dec29` (root CHANGELOG.md). They are the first to carry `film_tight`.
+- `fish/creature_school_mesh.gd corner_held`: the mouth's corner is found on a short stiff mouth too. WHY: it asked for skin held nine tenths by the corner's bone; the triggerfish has 0.89 at most, so its mood no longer reached its mouth (S48).
+- `tests/test_school.gd`: S45 counts clear fin skin too (it left out everything clearer than half, and called a fish with clearer side fins denser); S46 knows `film_tight`.
+
+## 0.6.0-dev (29 Dec 2026, fish maker thread): the wet film's clean line is read off the maker's own channel
+- `fish/creature_school.gdshader`: with `film_tight` 1 the turn of the skin comes from UV2.x (`creature_school_mesh.gd` fills it from COLOR_0 alpha of a near level that says so); older packs keep the reading by triangle. One derivative less per pixel for new packs.
+
+## 0.6.0-dev (29 Dec 2026, light thread): the moon's path; a clean horizon
+- `look/sea_top.gdshader` 0.16.0: by night the mean glint comes from the slope half way between eye and moon and the share of facets that have it, with more steep ones than a bell curve. By day (sea_glint_soft 0) pixel for pixel as before.
+- `look/sky.gdshader`: down to the curved sea's edge, sqrt(2 h / R) under the level, there is sky; far sea was painted there.
+- `look/agx_post.glsl`, `agx_effect.gd` (sea_y, sea_melt, sea_waves in the camera matrix' last column): the sea's last half degree is graded as sky as far as it melts into it. `sea_melt_lift.y` is not used any more.
+- `tests/test_horizon_row.gd` HR1 to HR3: no row gets brighter from the sky down over the edge. Old game: 17 (night), 38 (blue hour) of 255; now under 1.
+
+## 0.6.0-dev (29 Dec 2026, boxfish thread): no pale stripe down the middle of a flat belly
+- What you will see: the yellow boxfish and the longhorn cowfish lose a thin pale line down the middle of the belly, seen from right below; only a belly as flat as theirs shows it. No other fish changes by more than the one row of faces along its middle.
+- WHY: the skin's mirror faces the fish's own side, and which side that is was read off the sign of the normal. On the midline that is zero, so the right half's midline had the left half's mirror and the row of faces beside it turned through every direction between. `fish/creature_school.gdshader` `own_side` reads it there from the way the half's own map turns.
+- `tools/fish_close.gd` has the view `keel`, from below.
+
+
+
 ## 0.6.0-dev (29 Dec 2026, fish movement thread): the yellow boxfish and the longhorn cowfish swim their own way; a body that is a hard box
 - What you will see, once they are placed (nobody is yet): the boxfish whirrs along on its small fins, spins on the spot with its shut tail as a rudder, pecks in quick taps and backs out; the cowfish hangs over the sand, trims with its tail, tips on to its nose and blows the sand away with jets that rock it back, now and then three kicks of its tail and a long glide.
 - NEW for any species, by a word in its record (`core/m31_school/gaits.json`, words in `fish/GAIT.md`): `body.box` = nothing before the tail's stalk bends, whatever the fish does (`creature_school.gdshader boxed()`, `school_node.gd _box_uniforms`); turns that come in surges, a shell that swings against its tail (`turns`, `recoil`); `drift` = a fish that hangs is never still; `tail.burst`; `goes.snap`, `goes.keeps`; `eats.blows` = it blows its food free.
@@ -29,6 +91,10 @@
 ## 0.6.0-dev (29 Dec 2026, crab and shrimp movement thread): the banded shrimp's arms keep the bend of its new body
 - Its moves were made for the old low arms and lifted the new, raised ones a second time: they stood at .98 of their full length in every act. Now calm = folded (.81), threat = opened a third wider (.95) (`arms`, `defy`, `paddle` in `shell_ways.json`).
 - `_do_pick`: `pick.arms` holds great arms up and away while the small hands pick under them; the arm no longer brushes the second leg (W7: 2 of 367 looks, before 6).
+
+## 0.6.0-dev (29 Dec 2026, robots thread): a scan cut short comes again
+- `atlas_meets.gd _end`: broken off before the fish of light stands = not known, it waits for her again. test_atlas_meets M12.
+- Nothing is kept between games (Gary, 29 Dec: "Game still at its testing phase. No persistence").
 
 ## 0.6.0-dev (29 Dec 2026, crab and shrimp thread): a banded coral shrimp at the leaning trees
 - What you will see: a new animal on the rock at the foot of the second leaning tree (30.3, 5.6), 2 m from the harlequin pair: arms raised like a boxer's with a hard bend at elbow and wrist, bands from plum to orange, rows of thorns, a milky body with a white saddle inside it, a white blaze between the eyes, blue belly and leg roots, snow white feelers that fan away from the face.

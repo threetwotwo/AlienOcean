@@ -84,8 +84,13 @@ func _ready() -> void:
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _fog; mi.material_override = sm; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-600, -80, -600), Vector3(1200, 90, 1200)); add_child(mi)
 
+const FAR := 40.0        # m: farther off, behind the cave's rock, they live at every second step
+var _held := 0.0
 func plug_tick(dt: float, services) -> void:
-	var a = services.actors.player(); var sky := float(services.world_root.state.get("total", 1e4)); stir.tick(dt); if heap.width.is_empty(): feel_walls()
+	var a = services.actors.player(); _held += dt
+	if a != null and _held < 1.5 * dt and not heap.sharks.is_empty() and a.pos.distance_to(heap.sharks[0].body.pos) > FAR: return
+	dt = _held; _held = 0.0
+	var sky := float(services.world_root.state.get("total", 1e4)); stir.tick(dt); if heap.width.is_empty(): feel_walls()
 	_eye = a.pos if a != null else _eye
 	if heap.loop.size() > 2:
 		_sun_t -= dt
