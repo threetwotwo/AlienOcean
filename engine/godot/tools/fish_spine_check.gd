@@ -34,6 +34,7 @@ func _next() -> void:
 		mm.set_instance_transform(0, Transform3D(Basis(Vector3.RIGHT, 0.5 * PI), Vector3.ZERO))
 	for k in one.multimesh.mesh.get_surface_count():
 		var m: ShaderMaterial = one.multimesh.mesh.surface_get_material(k); var tex = m.get_shader_parameter("albedo_tex"); if j[1] == 0 and tex is Texture2D: var what := (String(tex.resource_path) + String(tex.resource_name)).get_file(); skin[k] = not ("fin" in what or "eye" in what or "cornea" in what or "interior" in what)
+		m.next_pass = null
 		if not skin.get(k, false): m.shader = _gone(); continue
 		m.shader = shaders[j[2]]; m.set_shader_parameter("head_tex", hm.tex)
 	one.multimesh.set_instance_custom_data(0, Color(0.0, 1.5, POSES[j[1]][0], 0.0)); hm.put_spine(0, 0, POSES[j[1]][1]); hm.flush(); cam.position = Vector3(0, 0, 5)

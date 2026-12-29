@@ -105,4 +105,4 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized()) + 0.02 * (3 - f.i)
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "family_%d" % best.i, "species": "clownfish", "name": (WHO if family.gone < 0.0 else HEIRS)[best.i], "pos": best.pos, "radius": best.len * 0.6, "calm": 1.0, "doing": Family.DOING[best.state]}
+	return {"id": "family_%d" % best.i, "species": "clownfish", "name": (WHO if family.gone < 0.0 else HEIRS)[best.i], "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 1.0, "doing": Family.DOING[best.state]}

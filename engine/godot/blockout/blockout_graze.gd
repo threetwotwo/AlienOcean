@@ -113,4 +113,4 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized())
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "graze_%d" % best.i, "species": String(rec.get("species", "surgeonfish")), "name": rec.get("label", "Convict surgeonfish"), "pos": best.pos, "radius": best.len * 0.6, "calm": 0.1 if best.state == Graze.State.FLEE else 1.0, "doing": Graze.DOING[best.state]}
+	return {"id": "graze_%d" % best.i, "species": String(rec.get("species", "surgeonfish")), "name": rec.get("label", "Convict surgeonfish"), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == Graze.State.FLEE else 1.0, "doing": Graze.DOING[best.state]}

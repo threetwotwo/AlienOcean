@@ -1,11 +1,12 @@
 ## Blockout shells 0.1.0 (blockout kit, crustacean thread, 27 Dec 2026): single small animals in a jointed shell (fish/shell_animal.gd), each on its own spot of wood or sand. A GameRoot plug, and things she can film.
-## Record "shells": a file with a list of {species, body: "boxer_crab" | "cleaner_shrimp" | "harlequin_shrimp", label, seed, p, up: its spot in engine metres, face: the way it looks at rest, roam: m it goes from there, side: true = walks sideways,
+## Record "shells": a file with a list of {species, body: "banded_shrimp" | "boxer_crab" | "cleaner_shrimp" | "harlequin_shrimp", label, seed, p, up: its spot in engine metres, face: the way it looks at rest, roam: m it goes from there, side: true = walks sideways,
 ##   relief: the skin one sees under it (blockout/drawn_skin.gd)}. Written by tools/blockout/shells_place.gd.
 ## What it does: stands, now and then goes a little way and stands again. She comes near: it looks at her. She rushes near it: it draws back to the far side of its spot and waits until she is calm or gone.
 extends Node3D
 
 const Drawn := preload("res://blockout/drawn_skin.gd")
-const BODIES := {"boxer_crab": "res://fish/boxer_crab.gd", "cleaner_shrimp": "res://fish/cleaner_shrimp.gd", "harlequin_shrimp": "res://fish/harlequin_shrimp.gd"}
+const BODIES := {"banded_shrimp": "res://fish/banded_shrimp.gd", "boxer_crab": "res://fish/boxer_crab.gd", "cleaner_shrimp": "res://fish/cleaner_shrimp.gd", "harlequin_shrimp": "res://fish/harlequin_shrimp.gd"}
+const HALF := 5.0                         # m: from here on it lives every other tick, each in its turn (a step of it between two poses is under a pixel there)
 const FAR := 9.0                          # m from her eye: under ten pixels there: not drawn, and it waits
 const SEES := 2.2                         # m: it looks at her from here on
 const SHY := 1.4                          # m: and draws back when she comes faster than RUSH within this
@@ -15,6 +16,7 @@ const DOING := {"rest": "stands still", "walk": "goes a little way", "back": "ha
 class One:
 	extends RefCounted
 	var d: Dictionary; var body: ShellAnimal; var relief: Drawn.Relief; var rng := RandomNumberGenerator.new()
+	var owed := 0.0                 # s since it last lived
 	var mind: ShellMind = null      # its own movement (fish/shell_mind.gd), where the level asks for it
 	var home: Vector3; var up: Vector3; var u: Vector3; var w: Vector3; var at := Vector2.ZERO; var goal := Vector2.ZERO; var face := 0.0; var turn := 0.0; var state := "rest"; var wait := 2.0; var pos := Vector3.ZERO
 	func start(q: Dictionary) -> void:
@@ -69,10 +71,12 @@ func plug_tick(dt: float, services) -> void:
 		while n != null and n.get("girl") == null: n = n.get_parent()
 		_game = n
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos
-	for o: One in ones:
-		o.body.visible = _eye.distance_to(o.home) < FAR
+	for i in ones.size():
+		var o: One = ones[i]; var off := _eye.distance_to(o.home); o.body.visible = off < FAR
 		if not o.body.visible or o.body.skel == null: continue
-		if o.mind != null: o.live(dt, _eye, a.pace if a != null else 0.0); continue
+		if o.mind != null:
+			o.owed += dt; if off > HALF and (ticks + i) % 2: continue
+			o.live(o.owed, _eye, a.pace if a != null else 0.0); o.owed = 0.0; continue
 		o.think(dt, _eye, a.pace if a != null else 0.0); o.body.pose(o.pos, o.way(o.face), o.relief.at(o.pos, 0.02).n.slerp(o.up, 0.5), dt)
 	tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; ticks += 1
 

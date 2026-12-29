@@ -4,9 +4,50 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her eyes read what they look at, and her pupils breathe (29 Dec, girl's look thread; Gary: "Add micro movements to eyeballs like real ones do")
+- What you will see, close to her: her eyes no longer stand on one spot. They hop between a few spots of what she looks at, two to four quick hops and then a longer look, often back to the middle, about 95 a minute. A long glance lands a touch short and puts itself right. Her pupils breathe a little and open when something new catches her. Hard at work she looks where she goes.
+- Looking aside, her eyes' small hops were pressed flat with the glance at the end of the eye's way: they are kept apart from it now (`eye_hop` in `adapters/godot/girl_model.gd`, L6 in `tests/test_girl_lids.gd`), and the last two degrees before the corner are theirs.
+- WHY it was not there: she had tiny jumps of a third of a degree, a tenth of a millimetre on her eye: true to life, but nobody can see them. Of the jumps people make in everyday life a third are under 2 degrees and most of the others under 15. Viewers call eyes that jump at random jittery and eyes that jump with a purpose friendly, so hers go by the spots of a thing, not by dice alone (sources in `core/m04_body/eye_life.gd`).
+- Switch: AO_EYE_LIFE=0. New `tests/test_eye_life.gd`; J40 in `tests/test_body_stress.gd` allows the reading. Film: `CAM=headeyes` in `tools/girl_film.gd`.
+
+## The yellow boxfish and the longhorn cowfish learn to swim (29 Dec, fish movement thread; Gary on the film: "Yes, both"; a place on the reef for each comes next)
+- What you will see: a little yellow box that whirrs, spins on the spot, pecks and backs out; a horned box that hangs over the sand, blows it away in puffs and rocks back with each, then kicks off three times and glides. Nothing of their shells ever bends. Their back and belly fins whirr twice as fast as in the film (Gary: "The dorsals might need to flap faster").
+- For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again; every bite of a quick eater lifts its puff of sand, small mouths too.
+- More: `engine/godot/CHANGELOG.md`, `engine/godot/fish/GAIT.md`.
+
+
+## No white flash when the hour jumps (29 Dec, film light thread; found by the ships thread)
+- What you will see: when the story or her sleep moves the clock from day to dusk while she is under water, the picture goes straight to dusk. Before, five to seven pictures were plain white.
+- For everyone who draws pictures: a tool with a camera of its own had two layers of water in the picture, and the outdated one won now and then (the First Cave stood white at blue hour). A world has one layer now. A white cave in an older picture was this, not the game. Details: `engine/godot/CHANGELOG.md`.
+
+## The five close fish have mouths, teeth and see-through fins (29 Dec, close fish thread; in the game on Gary's card, 29 Dec 08:06 Bangkok, "All five"; Gary: "move on to the next big weakest thing: mouth /throat area", "Make sure mouth doesn’t regress. Teeth may need some more love.", "Fish fins. They should be somewhat see through yes, for some species")
+- What you will see (bluestripe snapper, bluefin trevally, sergeant major, moon wrasse, clownfish): lips that close softly on each other, with a pad and a crease at the corner; open, the lip's skin runs on inside and goes over into red gum, each fish's own teeth stand in the gum, there is a tongue, and behind it the throat falls dark. The gill cover ends in a soft edge. Where a living one's fins are clear, the reef shows through them.
+- TEETH, each fish its own, after fish guides and living photos (sources in each record, `teeth._origin_28dec`): snapper small uneven cones and a small pair of fangs above; trevally strong cones set apart; moon wrasse two stout front fangs in each jaw; sergeant major one closed row of flat teeth, about half of them notched; clownfish one row of small cones. All a little rounder and shorter than life, for a friendly face.
+- Each of the five wears its own iris, and its pupil and the opening round the eye are as lopsided as they were measured on living ones (Gary: "The iris can be even more lopsided. Disregard my note about keeping finding Nemo look", "Yes other fish can get more lopsided eyes"; `HAND` 1.0 in `eye_look/outline.py`).
+- IN THE GAME: `creature_school.gdshader` lights a mouth from its opening (MOUTH_FORM, MOUTH_WET), the inside of a lip goes over into the mouth's own colour (`lip_rose`, COLOR.r) and the shut lips' shade goes as they part (COLOR.g). A close fish's clear fins lie over the finished picture in two materials more (`fin_through`, `creature_school_mesh.through_material`), so what shows through is what is really behind, coloured by the fin's own pigment; whoever sets a value on a fish's materials asks `Mesher.materials(mesh)`. `sea_fresh` tells the water by its height, no longer by what lies in the picture's depth.
+- Checked: blind, the new mouth was picked in 20 of 20 pairs (54 against 32; Nestaeric's, our bar, 76). Still rough: the upper jaw's plate has no free rear end with a fold above it, the tongue has no clear tip, the trevally looks thin from straight ahead. Not timed on the Mac.
+- Tests: `tests/test_fins_through.gd` (new, nightly).
+- Packs: lutjanus_kasmira_nemo r23_dec29, caranx_melampygus_nemo r22_dec29, abudefduf_vaigiensis_nemo r12_dec29, thalassoma_lunare_nemo r11_dec29, amphiprion_ocellaris_nemo r18_dec29; they supersede r22, r21, r11, r10 and r17 of 28 Dec. Their records lie in `creatures/maker/records`.
+- EVERY fish with clear fins: the coat of the flank is no longer painted into the back, belly and tail fins from a few metres away; only a side fin has a flank behind it.
+
+## A banded coral shrimp lives at the leaning trees (29 Dec, crab and shrimp thread; Gary's card, 07:48 Bangkok: "Yes, at the two leaning trees")
+- What you will see: on the sunlit rock at the foot of the second leaning tree, 2 m from the harlequin pair, a new shrimp with its arms raised like a boxer's, dark red bands with rows of thorns, a milky body with a white saddle glowing inside, a white blaze between the eyes, blue under the belly, snow white feelers. About twice life size.
+- Hairs and feelers of every crab and shrimp are drawn a little firmer far off and no longer break into dots seen edge on.
+
+
+## Her pupils stay whole when she glances aside or down (29 Dec, girl's look thread; found by the check up close that the girl's body thread asked for)
+- What you will see: when she glances far to the side (over her shoulder, at her hand) both pupils stay whole and she looks curious; before, half a pupil went behind the corner of the eye by her nose, or under her lid as she looked down, and the look turned sly for up to a second.
+- WHY: the rig lets an eye turn 35 degrees, as a person's does, but her iris is drawn wide, and the corner of her eye stands at 31. It was rare until the new rest gave her eyes real things to look at. Now they follow exactly up to 6 degrees and near 13; her head goes the rest (`adapters/godot/girl_model.gd` EYE_SIDE, like EYE_UP_SHARE for looking up). Looking down, her lids follow half of the way (LID_DOWN; a person's 0.85 laid them over half the pupil). `AO_GIRL_EYE_SIDE=0` = before, both.
+- Test: `tests/test_girl_lids.gd` L4, L5. The nightly run now also has her blink, lids, lips and sleeves with their planted faults (`tests/run_all.sh`).
+
+## Atlas scans a new species (29 Dec, calm garden and robots threads; in the game on Gary's yes, 07:51 Bangkok; Atlas's ears on his yes, 07:33)
+- What you will see: the first time she films a new species well, Atlas darts over, scans it with amber light in three moves, rolls for joy, and the rays from his eye build a fish of light beside her head. Her view leans in by itself and lets go when you steer. The snapper turns its side and holds still for it. Everywhere else Atlas's ears and body move with the water, never quite still.
+- Not timed on the Mac yet. Animals over 1.6 m keep the line of text. More: `engine/godot/CHANGELOG.md`.
+
 ## The ship wears the orange of her suit (29 Dec, ships thread; in the game on Gary's yes, 07:23 Bangkok)
 - What you will see: the small ship in the same orange as her suit instead of yellow, near and far. At blue hour it turns copper with a little pink.
 - More: `engine/godot/CHANGELOG.md`.
+
 
 ## From 11 m on the ship is drawn in few pieces (29 Dec, ships thread; for the Mac, asked by the speed thread)
 - What you will see: nothing new. Farther than 11 m off the ship is 17 pieces to draw instead of 43, from 30 m 13 instead of 31, and as many fewer in its shadow. Not timed on the Mac yet.
