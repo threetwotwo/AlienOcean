@@ -49826,6 +49826,69 @@
    "bytes": 37083,
    "store": "project files assets/sound/sound_r7.tar",
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cliff_e6.glb",
+   "md5": "d96d6ace269f448ad10924692796285d",
+   "bytes": 6535532,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cliff_e6.sdf",
+   "md5": "d4371b1271d36751f75c8ee1095eaf88",
+   "bytes": 614822,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_cliff_e6.glb",
+   "md5": "d96d6ace269f448ad10924692796285d",
+   "bytes": 6535532,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_cliff_e6.sdf",
+   "md5": "d4371b1271d36751f75c8ee1095eaf88",
+   "bytes": 614822,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cliff_e6_RC5.png",
+   "md5": "fda474276d6685321b5d27bd6ca9e35d",
+   "bytes": 13031795,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cliff_e6_N5.png",
+   "md5": "2c807e10f1de04dc6c2cd8093e94ca1d",
+   "bytes": 22164480,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cliff_e6_ORM5.png",
+   "md5": "0eb7207e9263a280d132e4fd1bf7ec63",
+   "bytes": 7084864,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_cliff/way_cliff_sand.glb",
+   "md5": "c5980d3e8cba49cfefdd350fa4788dbc",
+   "bytes": 2400400,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_cliff/way_cliff_sand.sand",
+   "md5": "49f4738f16b8fee2771974f257e0b048",
+   "bytes": 541392,
+   "store": "project files assets/world/rocks_cliff_r1/rocks_cliff_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
   }
  ]
 }
