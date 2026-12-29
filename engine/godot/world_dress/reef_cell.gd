@@ -379,9 +379,19 @@ func _set_fpx(view: Array) -> bool:
 		var own := lens * fpx * 2.0 / SHADE_REF_H * (1.0 if "_fan" in _file(m) else detail) if lens > 0.0 else 1.0
 		var seen := 0.0 if knobbed(_file(m)) else fpx      # (0 = big() leaves it alone)
 		_win[m] = shade_win(Vector3(big(draw_win[m].x * own, seen), draw_win[m].y if draw_win[m].z > 0.5 else big(draw_win[m].y * own, seen), draw_win[m].z), _tsq[m], _tsqn[m], fpx)
-		if m < _rids.size() and _rids[m].is_valid():
-			for q in [_rids[m], _mi_rids[m]] + _sh_rids.slice(m * BANDS, (m + 1) * BANDS): if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
+	_win_new = true
 	return true
+
+## The windows reach the GPU together with the rows picked for them (_apply). Until 29 Dec they went at once and the rows a picture or two later: whenever the lens changed (the camera held up, put away, zoomed) the
+## corals whose old level's window had just closed were gone for as long: whole table corals blinked in Gary's film ("major coral popping ins").
+var _win_new := false
+var _win_on := PackedVector3Array()                # per entry: the window the GPU has now
+static var win_late := false                       # planted fault (tests/test_reef_blink.gd): the windows at once, as before
+func _send_win() -> void:
+	_win_new = false; _win_on = _win.duplicate()
+	for m in mini(_win.size(), _rids.size()):
+		if _rids[m].is_valid():
+			for q in [_rids[m], _mi_rids[m]] + _sh_rids.slice(m * BANDS, (m + 1) * BANDS): if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
 
 func sea_view_reach(m: float) -> void:   # WorldRoot.sea_air
 	for r in _rids: if r.is_valid(): RenderingServer.instance_set_extra_visibility_margin(r, m)
@@ -549,7 +559,7 @@ func pick_now(eye: Vector3, view := []) -> void:
 	if _tsq.size() != draw_mm.size(): _shade_init()
 	make_draws(-1.0)
 	_set_fpx(view); _look_far()
-	_pick(eye, view); _apply(); _last_eye = eye; _fine_eye = eye; _last_fwd = view[2] if view.size() >= 5 else Vector3.ZERO
+	_asked = [eye, eye, FINE_M + FINE_SLACK, view, _hid]; _pick(eye, view); _apply(); _last_eye = eye; _fine_eye = eye; _last_fwd = view[2] if view.size() >= 5 else Vector3.ZERO
 
 ## the material a skin is drawn with (CoralSkin.of)
 static func mat_of(skin: float, name := "") -> Material:
@@ -709,7 +719,7 @@ func make_draws(budget_ms: float) -> bool:
 	while _made < _rids.size():
 		if budget_ms < 0.0 and held >= FirstPicture.SHARE: held = 0; FirstPicture.rest(get_tree())
 		held += 1 + (BANDS if _sh_rids[maxi(_made - 1, 0) * BANDS].is_valid() else 0) + 2      # (at most: what the one before has)
-		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = _win[_made] if _made < _win.size() else draw_win[_made]
+		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = _win_on[_made] if _made < _win_on.size() else _win[_made] if _made < _win.size() else draw_win[_made]
 		mm.instance_count = (draw_ids[_made] as PackedInt32Array).size(); mm.visible_instance_count = 0
 		var rid := rs.instance_create2(mm.get_rid(), scen); _rids[_made] = rid
 		rs.instance_set_transform(rid, xf)
@@ -886,7 +896,8 @@ func _apply_one(i: int) -> void:
 		RenderingServer.instance_set_visible(_mi_rids[i], int(glass[1]) > 0)
 
 func _apply() -> void:
-	_picked = _fresh
+	_picked = _fresh; _on = _asked
+	if _win_new: _send_win()
 	for i in _fresh_new: _apply_one(i)
 	_wear_far()
 	picks += 1
@@ -934,14 +945,37 @@ func _process(dt: float) -> void:
 		var v := _view()
 		var f: Vector3 = v[2] if v.size() >= 5 else Vector3.ZERO
 		var ch := _set_fpx(v); _look_far()
+		if ch and win_late: _send_win()
 		if ch or eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < _turn_cos():
 			_last_eye = eye; _fine_eye = eye; _last_fwd = f
-			_task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), true, "reef pick")
+			_asked = [eye, eye, slack, v, _hid]; _task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), true, "reef pick")
 		elif new or fine_pick and eye.distance_to(_fine_eye) > FINE_M:
 			_fine_eye = eye
-			_task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
+			_asked = [_last_eye, eye, slack, _asked[3] if not _asked.is_empty() else v, _hid]; _task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
+	if not _on.is_empty() and not _serves(eye): _at_once(eye, slack)
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
+
+## Do the rows the GPU has serve this eye? A pick holds for as far as its slack and its margin reach; the next one is asked for long before that. But when the eye jumps (the camera put away: from her eyes to behind her
+## in one picture; a cut) nothing was asked in time, and until it lands what stands in the new picture alone is missing. Then the pick is made at once, on this thread: a few ms once, no hole.
+var _asked := []      # what the last pick was asked for: [the wide one's eye, the fine one's, its slack, view, the corals behind stones]
+var _on := []         # ... and the one whose rows the GPU has
+static var jumps := OS.get_environment("AO_REEF_JUMPS") != "0"
+var at_once := 0      # how often (checks)
+func _serves(eye: Vector3) -> bool:
+	if not jumps or pick_all or WorldRoot.sea_air > 0.0: return true
+	if eye.distance_to(_on[0]) > PICK_MARGIN or fine_pick and eye.distance_to(_on[1]) > maxf(_on[2], FINE_M + FINE_SLACK): return false
+	var was: Array = _on[3]; if was.size() < 8: return true
+	var v := _view(); if v.size() < 8: return true
+	var m := deg_to_rad(eye_margin(get_viewport().get_camera_3d().fov)); var f: Vector3 = v[2]; var z := f.dot(was[2])
+	return z > 0.0 and absf(atan2(f.dot(was[0]), z)) + atan(v[6]) - m <= atan(was[6]) + 0.002 and absf(atan2(f.dot(was[1]), z)) + atan(v[7]) - m <= atan(was[7]) + 0.002
+func _at_once(eye: Vector3, slack: float) -> void:
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1; _apply()
+	if _serves(eye): return      # (the one under way was for here)
+	at_once += 1; var v := _view(); _set_fpx(v); _look_far()
+	if not _hid.is_empty() and eye.distance_to(_hid_eye) > HOLD_M: _hid = PackedByteArray()
+	_last_eye = eye; _fine_eye = eye; _last_fwd = v[2] if v.size() >= 5 else Vector3.ZERO; _asked = [eye, eye, slack, v, _hid]
+	_pick(eye, v, slack); _apply()
 
 ## The pick for where the eye is now, at once (while a place loads: FirstPicture)
 func settle() -> void:

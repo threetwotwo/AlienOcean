@@ -17,6 +17,7 @@ static func _of(code: String) -> String:
 	var out := code.substr(0, f[0]) + code.substr(f[2] + 1, l[0] - f[2] - 1) + code.substr(l[2] + 1)
 	out += "\nglobal uniform vec3 own_sun;\nglobal uniform vec3 own_even;\nglobal uniform vec3 own_way;\n#define LIGHT_IS_DIRECTIONAL true\n#define ATTENUATION 1.0\n#define LIGHT own_l\n#define LIGHT_COLOR own_sun\n#define DIFFUSE_LIGHT own_d\n#define SPECULAR_LIGHT own_s\nvoid fragment() {" + frag + """
 	vec3 own_d = vec3(0.0), own_s = vec3(0.0);
+	NORMAL = normalize(NORMAL);      // (Godot does it after fragment(); a twig's normal, mixed from corners that look far apart, is a fifth too short)
 	vec3 own_l = normalize(mat3(VIEW_MATRIX) * own_way);
 	{""" + light + """}
 	ALBEDO = EMISSION * water_exposure + ALBEDO * (own_even * AO + own_d) + own_s; EMISSION = vec3(0.0);

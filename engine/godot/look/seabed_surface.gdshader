@@ -117,7 +117,8 @@ float march_to(vec3 o, vec3 v, inout vec3 nrm, inout vec3 paint) {
 	for (int i = 0; i < 36; i++) { float q = march_sd(o + od * t); if (q < 0.0008) { hit = true; break; } t += max(q * 0.95, 0.001); vec3 a = (o + od * t - march_lo) / march_size; if (t > 0.6 || any(lessThan(a, vec3(0.0))) || any(greaterThan(a, vec3(1.0)))) break; }
 	if (!hit) return -1.0;
 	vec3 p = o + od * t; vec2 e = vec2(march_h * 0.6, 0.0); vec3 g = vec3(march_sd(p + e.xyy) - march_sd(p - e.xyy), march_sd(p + e.yxy) - march_sd(p - e.yxy), march_sd(p + e.yyx) - march_sd(p - e.yyx));
-	vec3 h1 = cross(o2, on), h2 = cross(on, o1); float j = dot(o1, h1); nrm = normalize(v1 * dot(g, h1) / j + v2 * dot(g, h2) / j + vn * dot(g, on) * s);
+	vec3 h1 = cross(o2, on), h2 = cross(on, o1); float j = dot(o1, h1); nrm = normalize(normalize(v1 * dot(g, h1) / j + v2 * dot(g, h2) / j + vn * dot(g, on) * s) + 0.9 * nrm);      // (half the shell's own: the coral's file has its spikes' normals leaning to the plate they stand on, and with the true ones every spike stood there black on its far side)
+	
 	paint = textureLod(march_vol, (p - march_lo) / march_size, 0.0).rgb; return t * s;
 }
 #else
