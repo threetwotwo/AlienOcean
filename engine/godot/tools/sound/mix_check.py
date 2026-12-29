@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""mix_check.py 0.2.0 (sound thread, 29 Dec 2026): is a mix calm on the ears? Measures a film or a recording of the game and says pass or fail.
+"""mix_check.py 0.3.0 (sound thread, 29 Dec 2026): is a mix calm on the ears? Measures a film or a recording of the game and says pass or fail.
 
 Gary, 29 Dec: "10/10 sound mixing with checks that maintain atmosphere without ear fatigue/ big jumps in decibel".
 
-  python3 -I tools/sound/mix_check.py FILE [--target phone|home] [--quiet-ok] [--json OUT]
+  python3 -I tools/sound/mix_check.py FILE [--target phone|home] [--music] [--quiet-ok] [--json OUT]        --music: there is music in it already
 
-MX1 loudness      whole piece within 2 LU of the target: home -24, phone -18 LUFS (Sony's figures as given by Audiokinetic; phone is the handheld one)
+MX1 loudness      whole piece no more than 2 LU over the target, 4 under (a calm scene may be softer than a story): with music home -24, phone -18 LUFS (Sony's figures as given by Audiokinetic; phone is the handheld one); the sea without
+                  music 4 LU under that: the music needs that room (Gary, 29 Dec: "make room for music")
 MX2 true peak     never over -1 dBTP (the same source)
 MX3 big jumps     the loudness of 0.4 s never rises more than 12 LU over the calm just before it (middle of the 3 s before), a hard splash included       (our number)
 MX4 loud share    no more than a tenth of the time is over 8 LU louder than the whole piece                                                          (our number)
@@ -15,8 +16,11 @@ MX7 atmosphere    it never drops dead: no more than 0.6 s in a row lies over 30 
 MX8 range         loudness range between 4 and 15 LU: under 4 is a wall (tiring), over 15 is lost on a phone (IESD: 10 to 15 on handhelds, 20 the most at home)
 MX9 same again    no half second comes back as an exact copy within 60 s (the "copy paste" ear catch)                                                  (our number)
 MX10 width       what differs left and right lies 3 to 11 dB under what is the same: under that a flat picture, over it a phone's one speaker loses it      (our number)
-MX11 rest         at least a twelfth of the time lies 6 LU or more under the whole: the ear gets its rests                                               (our number)
+MX11 rest         at least a twelfth of the time lies 6 LU or more under the whole: the ear gets its rests (a scene that is soft all through is one)                                               (our number)
 MX12 wall         nothing loud (1 LU over the whole) stands still, inside 5 LU, for more than 3 s: it tires and hides everything                              (our number)
+MX13 room         what goes on all the time (there seven tenths of it, band by band from 120 Hz to 4 kHz) lies under where our own music has its body in that band: 5 dB or more from 250 Hz up, where the
+                  tune is, 0 under that; the desk takes 5 more off once there is music (recipes.json, "music")                                                            (our number)
+MX14 calm         in the usual 5 s no more than one small sharp tick a second over 1.5 kHz (a splash has its drops) (Gary, 29 Dec: "reduce /soften the crackling sound", "calm, inviting")                               (our number)
 (MX10 to MX12 after a blind critic's notes, 29 Dec: a nearly mono picture, no silence, five seconds of jets as one wall.)
 "Our number" = chosen by us, to be set right by Gary's ear. Loudness after ITU-R BS.1770 (K weighting, gates of -70 and -10). Exit 0 = all pass.
 """
@@ -25,6 +29,7 @@ import numpy as np
 from scipy.signal import lfilter, resample_poly, butter, sosfilt
 
 SR = 48000
+BAND = [120, 250, 500, 1000, 2000, 4000]; MUSIC = [-36.8, -28.8, -31.5, -35.4, -42.6]; ROOM = [0, 5, 5, 5, 5]      # dB of our Wonder, Curiosity and Home in these bands when they play at -20 LUFS (score_studio/hq/motifs, 29 Dec), their mean
 
 
 def load(path):
@@ -86,7 +91,19 @@ def measure(x):
     for v in mom < whole - 30.0:
         dead = dead + 1 if v else 0; best = max(best, dead)
     return {"seconds": len(x) / SR, "loudness_lufs": whole, "true_peak_dbtp": float(peak), "jump_lu": jump, "jump_at_s": at, "loud_share": loud, "sharp_db": worst, "sharp_at_s": where,
-            "hiss_db": float(hiss), "dead_s": best * 0.05 + (0.35 if best else 0.0), "range_lu": lra, "width_db": width, "rest_share": rest, "wall_s": wall, "copies": copies(mono)}
+            "hiss_db": float(hiss), "dead_s": best * 0.05 + (0.35 if best else 0.0), "range_lu": lra, "width_db": width, "rest_share": rest, "wall_s": wall, "usual_db": usual(mono), "ticks_s": ticks(mono, whole), "copies": copies(mono)}
+
+
+def usual(mono):      # what each band holds at least seven tenths of the time, dB: that is what "goes on"
+    y = np.lib.stride_tricks.sliding_window_view(mono, 8192)[::4096] * np.hanning(8192); P = np.abs(np.fft.rfft(y, axis=1)) ** 2 * 2 / (8192 * (np.hanning(8192) ** 2).sum()); f = np.fft.rfftfreq(8192, 1 / SR)
+    return [float(10 * np.log10(np.percentile(P[:, (f >= a) & (f < b)].sum(1), 30) + 1e-14)) for a, b in zip(BAND, BAND[1:])]
+
+
+def ticks(mono, whole):      # short rises (5 ms) of 9 dB and more over the 0.15 s about them, that can be heard (their peak no more than 30 dB under the piece)
+    e = sosfilt(butter(4, [1500, 9000], "band", fs=SR, output="sos"), mono) ** 2; h = SR // 1000; e = e[:len(e) // h * h].reshape(-1, h).mean(1); s = np.convolve(e, np.ones(5) / 5, "same")
+    from scipy.ndimage import median_filter
+    d = 10 * np.log10((s + 1e-13) / (median_filter(s, 151) + 1e-13)); hot = (d > 9.0) & (10 * np.log10(s + 1e-13) > whole - 30.0); t = np.flatnonzero(np.diff(hot.astype(int)) == 1) / 1000
+    return float(np.median([((t >= a) & (t < a + 5)).sum() / 5 for a in np.arange(0, max(len(mono) / SR - 5, 0) + 0.01, 1.0)]))
 
 
 def low_cut(x): return sosfilt(butter(2, 120, "high", fs=SR, output="sos"), x)      # (what is very low has no side)
@@ -109,9 +126,9 @@ def copies(mono):
     return found
 
 
-def judge(m, target, quiet_ok):
-    goal = {"home": -24.0, "phone": -18.0}[target]
-    rows = [("MX1", "loudness", "%.1f LUFS (goal %.0f)" % (m["loudness_lufs"], goal), abs(m["loudness_lufs"] - goal) <= 2.0),
+def judge(m, target, quiet_ok, music=False):
+    goal = {"home": -24.0, "phone": -18.0}[target] - (0.0 if music else 4.0); lift = 0.0 if target == "phone" else -6.0; room = [b + lift - a for a, b in zip(m["usual_db"], MUSIC)]; worst = int(np.argmin(np.array(room) - ROOM))
+    rows = [("MX1", "loudness", "%.1f LUFS (goal %.0f)" % (m["loudness_lufs"], goal), -4.0 <= m["loudness_lufs"] - goal <= 2.0),
             ("MX2", "true peak", "%.1f dBTP (-1 the most)" % m["true_peak_dbtp"], m["true_peak_dbtp"] <= -1.0),
             ("MX3", "biggest jump", "%.1f LU at %.1f s (12 the most)" % (m["jump_lu"], m["jump_at_s"]), m["jump_lu"] <= 12.0),
             ("MX4", "loud share", "%.0f %% (10 the most)" % (100 * m["loud_share"]), m["loud_share"] <= 0.10),
@@ -121,16 +138,17 @@ def judge(m, target, quiet_ok):
             ("MX8", "range", "%.1f LU (4 to 15)" % m["range_lu"], 4.0 <= m["range_lu"] <= 15.0),
             ("MX9", "copies", "%d (none)" % m["copies"], m["copies"] == 0),
             ("MX10", "width", "%.1f dB (-11 to -3)" % m["width_db"], -11.0 <= m["width_db"] <= -3.0),
-            ("MX11", "rest", "%.0f %% of the time (8 at least)" % (100 * m["rest_share"]), m["rest_share"] >= 0.08),
+            ("MX11", "rest", "%.0f %% of the time (8 at least)" % (100 * m["rest_share"]), m["rest_share"] >= 0.08 or m["loudness_lufs"] < goal - 1.5),
             ("MX12", "wall", "%.1f s (3 the most)" % m["wall_s"], m["wall_s"] <= 3.0)]
+    if not music: rows += [("MX13", "room", "%.0f dB at %d to %d Hz (%d at least)" % (room[worst], BAND[worst], BAND[worst + 1], ROOM[worst]), room[worst] >= ROOM[worst]), ("MX14", "calm", "%.1f ticks a second (1 the most)" % m["ticks_s"], m["ticks_s"] <= 1.0)]
     return rows
 
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(); a.add_argument("file", nargs="+"); a.add_argument("--target", default="phone", choices=["phone", "home"])
-    a.add_argument("--quiet-ok", action="store_true"); a.add_argument("--json"); o = a.parse_args(); bad = 0; out = {}
+    a.add_argument("--quiet-ok", action="store_true"); a.add_argument("--music", action="store_true"); a.add_argument("--json"); o = a.parse_args(); bad = 0; out = {}
     for f in o.file:
-        m = measure(load(f)); rows = judge(m, o.target, o.quiet_ok); out[f] = m; print("MIX", f, "%.1f s" % m["seconds"])
+        m = measure(load(f)); rows = judge(m, o.target, o.quiet_ok, o.music); out[f] = m; print("MIX", f, "%.1f s" % m["seconds"])
         for r in rows: print("  %-4s %-4s %-13s %s" % (r[0], "ok" if r[3] else "FAIL", r[1], r[2])); bad += not r[3]
     if o.json: json.dump(out, open(o.json, "w"), indent=1)
     sys.exit(1 if bad else 0)

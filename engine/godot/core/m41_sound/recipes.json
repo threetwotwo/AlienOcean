@@ -1,63 +1,68 @@
 {
-"note": "The game's sounds as recipes (core/m41_sound/sound_mind.gd reads them). Levels in dB over the piece's own (every piece is set to the same loudness by tools/sound/grains.py). Numbers a curve may read: deep (m of water over the ear, less than 0: over the water), her_deep, speed (m/s), jet (0 to 1), reef (0 far, 1 close to rock and coral), night (0 to 1), swell (m/s the sea over the ear moves up or down), force (wind, Beaufort), fish (fish within 4 m, felt number), rush (how fast they go), work (0 to 1 how hard she breathes), used (0 to 1: how long nothing has changed, so that what repeats sinks back), nth (which gulp of this breath), atlas (1 when he is about), atlas_go (how hard his fans push), atlas_turn (how fast his eye or ears turn, rad/s), top (0 far from the surface, 1 at it), and the clocks below (seconds).",
+"note": "The game's sounds as recipes (core/m41_sound/sound_mind.gd reads them). Levels in dB over the piece's own (every piece is set to the same loudness by tools/sound/grains.py). Numbers a curve may read: deep (m of water over the ear, less than 0: over the water), her_deep, speed (m/s), jet (0 to 1), reef (0 far, 1 close to rock and coral), night (0 to 1), swell (m/s the sea over the ear moves up or down), force (wind, Beaufort), fish (fish within 4 m, felt number), rush (how fast they go), work (0 to 1 how hard she breathes), used (0 to 1: how long nothing has changed, so that what repeats sinks back), nth (which gulp of this breath), atlas (1 when he is about), atlas_go (how hard his fans push), atlas_turn (how fast his eye or ears turn, rad/s), atlas_push, atlas_v, atlas_near, atlas_scan, atlas_cast, her_big, atlas_seen, atlas_leads, sky (see sound_ear.gd: the picture leads), still (0 to 1: how long he has hung in one place), music (0 to 1: how much music there is just now; all that goes on makes room for it), key (semitones the music has moved from D), top (0 far from the surface, 1 at it), and the clocks below (seconds). Words of Atlas: ways of saying it, each a row of notes [step of the scale, shape, when, dB].",
 "beds": {
- "reef body":     {"of": "reef_low", "sways": 3.5, "bus": "sea", "wide": 1.0, "stretch": [14, 26], "fade": 4.0, "rise": 0.5, "fall": 0.8, "db": [-16.5, ["deep", [[-0.4, -40], [0.0, -10], [0.6, -2], [3, 0], [12, 1], [40, 2.5]]], ["reef", [[0, -4], [0.5, -0.5], [1, 1.5]]]]},
- "reef crackle":  {"of": "crackle_day", "sways": 5, "bus": "sea", "wide": 1.0, "stretch": [12, 24], "fade": 4.0, "rise": 1.2, "fall": 1.2, "db": [-24.5, ["deep", [[-0.3, -40], [0.0, -10], [0.8, 0], [15, 0], [40, -5]]], ["reef", [[0, -15], [0.5, -4], [1, 2.5]]], ["night", [[0, 0], [1, -10]]]]},
- "night crackle": {"of": "crackle_night", "sways": 5, "bus": "sea", "wide": 1.0, "stretch": [12, 24], "fade": 4.0, "rise": 1.2, "fall": 1.2, "db": [-18, ["deep", [[-0.3, -40], [0.0, -10], [0.8, 0], [15, 0], [40, -5]]], ["reef", [[0, -15], [0.5, -4], [1, 2.5]]], ["night", [[0, -45], [0.2, -14], [1, 0]]]]},
- "water past her: low":  {"of": "flow_low", "sways": 1.5, "bus": "her", "wide": 0.5, "stretch": [3.5, 7], "fade": 1.4, "rise": 0.18, "fall": 0.35, "hush": 0.3, "db": [-14, ["speed", [[0, -34], [0.3, -20], [1, -9], [2, -4], [4, 0], [7, 2]]], ["her_deep", [[-0.2, -50], [0.2, 0]]], ["jet", [[0, 0], [1, -2]]], ["jet_on", [[0, 0], [0.9, 0], [2.4, -5]]], ["fast_on", [[0.5, 1], [4, -3]]]]},
- "water past her: mid":  {"of": "flow_mid", "sways": 3, "bus": "her", "wide": 0.8, "stretch": [3.5, 7], "fade": 1.4, "rise": 0.15, "fall": 0.3, "hush": 0.3, "db": [-14, ["speed", [[0, -45], [0.5, -28], [1.2, -14], [2.5, -6], [4.5, 0], [7, 3]]], ["her_deep", [[-0.2, -50], [0.2, 0]]], ["turn", [[0, 0], [1.5, 2.5]]], ["jet", [[0, 0], [1, -3]]], ["jet_on", [[0, 0], [0.9, 0], [2.4, -5]]], ["fast_on", [[0.5, 1], [4, -3]]]]},
- "water past her: high": {"of": "flow_high", "sways": 4, "bus": "her", "wide": 1.2, "stretch": [3.5, 7], "fade": 1.4, "rise": 0.12, "fall": 0.25, "hush": 0.3, "db": [-16, ["speed", [[0, -50], [1.5, -34], [2.5, -16], [4.5, -3], [7, 2]]], ["her_deep", [[-0.2, -50], [0.2, 0]]], ["turn", [[0, 0], [1.5, 3]]]]},
- "jet water": {"of": "jet_water", "sways": 4.5, "pace": 3.5, "bus": "her", "wide": 0.55, "stretch": [1.6, 2.4], "fade": 0.6, "rise": 0.22, "fall": 0.30, "hush": 0.2, "at": "her", "db": [-8.5, ["jet_on", [[0, -8], [0.3, -4], [0.8, 0], [1.3, 0], [2.6, -7], [8, -10]]], ["jet", [[0, -60], [0.05, -28], [0.3, -10], [1, 0]]], ["her_deep", [[-0.3, -14], [0.1, 0]]]]},
- "jet motor": {"of": "jet_hum", "bus": "her", "wide": 0.2, "lanes": 1, "stretch": [4, 6], "fade": 0.9, "rise": 0.35, "fall": 0.45, "hush": 0.2, "at": "her", "db": [-10, ["jet_on", [[0, -3], [0.5, 1], [3, -1], [8, -4]]], ["jet", [[0, -60], [0.05, -20], [0.4, -4], [1, 0]]]]},
- "atlas fans": {"of": "atlas_wash", "sways": 2.5, "bus": "sea", "wide": 0.2, "lanes": 1, "stretch": [1.6, 2.4], "fade": 0.6, "rise": 0.15, "fall": 0.3, "hush": 0.4, "at": "atlas", "db": [-17, ["atlas", [[0, -60], [1, 0]]], ["atlas_go", [[0.1, -8], [0.4, -2], [1, 4]]], ["used", [[0, 0], [1, -4]]]]},
+ "reef body":     {"of": "reef_low", "sways": 3.5, "bus": "sea", "wide": 1.0, "stretch": [14, 26], "fade": 4.0, "rise": 0.5, "fall": 0.8, "db": [-22.5, ["deep", [[-0.4, -40], [0.0, -10], [0.6, -2], [3, 0], [12, 1], [40, 2.5]]], ["reef", [[0, -4], [0.5, -0.5], [1, 1.5]]]]},
+ "reef crackle":  {"of": "crackle_day", "sways": 5, "bus": "sea", "wide": 1.0, "stretch": [12, 24], "fade": 4.0, "rise": 1.2, "fall": 1.2, "db": [-37, ["deep", [[-0.3, -40], [0.0, -10], [0.8, 0], [15, 0], [40, -5]]], ["reef", [[0.3, -14], [0.5, -4], [0.75, 5], [1, 7]]], ["night", [[0, 0], [1, -10]]]]},
+ "night crackle": {"of": "crackle_night", "sways": 5, "bus": "sea", "wide": 1.0, "stretch": [12, 24], "fade": 4.0, "rise": 1.2, "fall": 1.2, "db": [-30, ["deep", [[-0.3, -40], [0.0, -10], [0.8, 0], [15, 0], [40, -5]]], ["reef", [[0.3, -14], [0.5, -4], [0.75, 5], [1, 7]]], ["night", [[0, -45], [0.2, -14], [1, 0]]]]},
+ "waves overhead": {"of": "waves_below", "bus": "sea", "wide": 1.0, "stretch": [14, 24], "fade": 5.0, "rise": 0.4, "fall": 0.8, "hush": 0.5, "db": [-19, ["deep", [[-0.2, -40], [0.3, -4], [1.5, 0], [6, -2], [15, -8], [40, -22]]], ["sky", [[0, -6], [0.35, -1], [0.6, 2.5]]], ["force", [[0, -3], [3, 0], [9, 5]]]]},
+ "water past her: low":  {"of": "flow_low", "sways": 1.5, "bus": "her", "wide": 0.5, "stretch": [3.5, 7], "fade": 1.4, "rise": 0.18, "fall": 0.35, "hush": 0.3, "db": [-17, ["speed", [[0, -34], [0.3, -20], [1, -9], [2, -4], [4, 0], [7, 2]]], ["her_deep", [[-0.2, -50], [0.2, 0]]], ["jet", [[0, 0], [1, -2]]], ["jet_on", [[0, 0], [0.9, 0], [2.4, -5]]], ["fast_on", [[0.5, 1], [4, -3]]]]},
+ "water past her: mid":  {"of": "flow_mid", "sways": 3, "bus": "her", "wide": 0.8, "stretch": [3.5, 7], "fade": 1.4, "rise": 0.15, "fall": 0.3, "hush": 0.3, "db": [-19.5, ["speed", [[0, -45], [0.5, -28], [1.2, -14], [2.5, -6], [4.5, 0], [7, 3]]], ["her_deep", [[-0.2, -50], [0.2, 0]]], ["turn", [[0, 0], [1.5, 2.5]]], ["jet", [[0, 0], [1, -3]]], ["jet_on", [[0, 0], [0.9, 0], [2.4, -5]]], ["fast_on", [[0.5, 1], [4, -3]]]]},
+ "water past her: high": {"of": "flow_high", "sways": 4, "bus": "her", "wide": 1.2, "stretch": [3.5, 7], "fade": 1.4, "rise": 0.12, "fall": 0.25, "hush": 0.3, "db": [-19, ["speed", [[0, -50], [1.5, -34], [2.5, -16], [4.5, -3], [7, 2]]], ["her_deep", [[-0.2, -50], [0.2, 0]]], ["turn", [[0, 0], [1.5, 3]]]]},
+ "jet water": {"of": "jet_water", "sways": 4.5, "pace": 3.5, "bus": "her", "wide": 0.55, "stretch": [1.6, 2.4], "fade": 0.6, "rise": 0.22, "fall": 0.30, "hush": 0.2, "at": "her", "db": [-11.5, ["jet_on", [[0, -8], [0.3, -4], [0.7, 0], [1.1, 0], [2.4, -9], [8, -12]]], ["jet", [[0, -60], [0.05, -28], [0.3, -10], [1, 0]]], ["her_deep", [[-0.3, -14], [0.1, 0]]]]},
+ "jet motor": {"of": "jet_hum", "bus": "her", "wide": 0.2, "lanes": 1, "stretch": [4, 6], "fade": 0.9, "rise": 0.35, "fall": 0.45, "hush": 0.2, "at": "her", "glide": 0.35, "pitch": [["jet", [[0, 262], [0.3, 330], [1, 440]]], ["jet_on", [[0, -90], [0.7, -20], [1.6, 0]]], ["speed", [[1, -30], [5, 0], [8, 40]]]], "db": [-16, ["jet_on", [[0, -3], [0.5, 1], [3, -1], [8, -4]]], ["jet", [[0, -60], [0.05, -20], [0.4, -4], [1, 0]]]]},
+ "jet rotor": {"of": "atlas_rotor", "sways": 2, "pace": 2.5, "bus": "her", "wide": 0.35, "stretch": [2, 3.4], "fade": 0.7, "rise": 0.3, "fall": 0.6, "hush": 0.2, "at": "her", "glide": 0.35, "pitch": [["jet", [[0, 92], [0.3, 110], [1, 147]]], ["jet_on", [[0, -35], [0.7, -8], [1.6, 0]]]], "db": [-17, ["jet_on", [[0, -4], [0.5, 1], [3, -1], [8, -4]]], ["jet", [[0, -60], [0.05, -20], [0.4, -4], [1, 0]]]]},
+ "atlas motor": {"of": "atlas_motor", "sways": 1.5, "pace": 2, "bus": "atlas", "wide": 0.15, "lanes": 1, "stretch": [0.8, 1.3], "fade": 0.4, "rise": 0.12, "fall": 0.3, "hush": 0.3, "at": "atlas", "passes": 1, "glide": 0.16, "pitch": [["atlas_go", [[0, 196], [0.06, 220], [0.4, 294], [1, 440]]], ["atlas_push", [[0, 0], [1, 40]]], ["atlas_turn", [[0.6, 0], [4, 24]]]], "db": [-19.5, ["atlas", [[0, -60], [1, 0]]], ["atlas_go", [[0, -5], [0.1, -2], [0.4, 2], [1, 4]]], ["atlas_scan", [[-1, 0], [0, -4]]], ["music", [[0, 0], [1, -4]]], ["still", [[0, 0], [1, -5]]]]},
+ "atlas rotors": {"of": "atlas_rotor", "sways": 3, "pace": 2.2, "bus": "atlas", "wide": 0.3, "stretch": [2, 3.4], "fade": 0.7, "rise": 0.15, "fall": 0.35, "hush": 0.3, "at": "atlas", "passes": 1, "glide": 0.2, "pitch": [["atlas_go", [[0, 98], [0.06, 110], [0.4, 147], [1, 220]]], ["atlas_push", [[0, 0], [1, 20]]]], "db": [-26, ["atlas", [[0, -60], [1, 0]]], ["atlas_go", [[0, -7], [0.1, -3], [0.4, 3], [1, 6]]], ["music", [[0, 0], [1, -4]]], ["still", [[0, 0], [1, -4]]]]},
+ "atlas fans": {"of": "atlas_wash", "sways": 2.5, "bus": "atlas", "wide": 0.2, "lanes": 1, "stretch": [1.6, 2.4], "fade": 0.6, "rise": 0.15, "fall": 0.4, "hush": 0.4, "at": "atlas", "db": [-24, ["atlas", [[0, -60], [1, 0]]], ["atlas_go", [[0, -8], [0.1, -5], [0.4, 1], [1, 5]]], ["atlas_push", [[0, 0], [1, 4]]], ["music", [[0, 0], [1, -4]]], ["still", [[0, 0], [1, -4]]]]},
  "sea from above": {"of": "waves_air", "bus": "air", "wide": 1.0, "stretch": [12, 22], "fade": 4.0, "rise": 0.10, "fall": 0.10, "hush": 0.6, "db": [-6, ["deep", [[-1.5, 0], [-0.1, -2], [0.15, -16], [1.5, -26], [5, -42]]], ["force", [[0, -7], [2, -4], [5, 1], [9, 6]]]]},
  "lapping": {"of": "lap_air", "bus": "air", "wide": 0.8, "stretch": [6, 12], "fade": 2.0, "rise": 0.10, "fall": 0.10, "hush": 0.6, "db": [-5, ["deep", [[-3, -14], [-1.2, -6], [-0.2, 0], [0.05, -3], [0.3, -20], [1.2, -40]]]]},
  "wind": {"of": "wind_air", "sways": 5, "bus": "air", "wide": 1.0, "stretch": [10, 18], "fade": 4.0, "rise": 0.10, "fall": 0.10, "db": [-13, ["deep", [[-2, 0], [-0.2, -4], [0.05, -45]]], ["force", [[0, -8], [3, -3], [6, 4], [10, 10]]]]}
 },
+"scale": {"root": 587.33, "steps": [0, 2, 4, 7, 9]},
 "clocks": {"jet_on": ["jet_want", 0.1], "fast_on": ["speed", 1.8]},
 "rains": {
- "snaps": {"of": "snap", "bus": "sea", "rate": [["reef", [[0, 0.8], [0.3, 3], [0.7, 8], [1, 14]]], ["night", [[0, 0], [1, 6]]]], "far": [1.6, 9], "up": [-0.9, 0.3], "loose": 4.0, "top": 4, "live": 0.03, "db": [-8, ["deep", [[-0.1, -40], [0.1, -8], [1, 0], [30, -4]]], ["used", [[0, 0], [1, -2]]]]}
+ "snaps": {"of": "snap", "bus": "sea", "rate": [["reef", [[0, 0.2], [0.3, 0.7], [0.7, 1.8], [1, 3]]], ["night", [[0, 0], [1, 2]]]], "far": [1.6, 9], "up": [-0.9, 0.3], "loose": 3.0, "top": 2.0, "live": 0.03, "db": [-20, ["deep", [[-0.1, -40], [0.1, -8], [1, 0], [30, -4]]], ["used", [[0, 0], [1, -2]]]]}
 },
 "cues": {
  "breath in": {"again": 0.4, "layers": [
-  {"hush": 0.5, "of": "breath_in", "bus": "helmet", "by": "len", "want": ["long", [[0.3, 0.6], [3, 3]]], "db": [-8, ["used", [[0, 0], [1, -4]]], ["work", [[0, 0], [1, 6]]], ["amp", [[0.8, -1.5], [1, 0], [1.6, 3]]], ["jet_on", [[0, 0], [0.9, 0], [2.4, -5]]], ["her_deep", [[-0.3, -5], [0.1, 0]]]], "loose": 1.0, "live": 0.03, "rides": "head"}]},
+  {"hush": 0.5, "of": "breath_in", "bus": "helmet", "by": "len", "want": ["long", [[0.3, 0.6], [3, 3]]], "db": [-17, ["her_big", [[0.28, -5], [0.36, -2.5], [0.46, 0]]], ["used", [[0, 0], [1, -6]]], ["work", [[0, 0], [1, 6]]], ["amp", [[0.8, -1.5], [1, 0], [1.6, 3]]], ["jet_on", [[0, 0], [0.9, 0], [2.4, -5]]], ["her_deep", [[-0.3, -5], [0.1, 0]]]], "loose": 1.0, "live": 0.03, "rides": "head"}]},
  "breath out": {"again": 0.4, "layers": [
-  {"hush": 0.5, "of": "breath_out", "bus": "helmet", "by": "len", "want": ["long", [[0.3, 0.7], [4, 3.6]]], "db": [-11.5, ["used", [[0, 0], [1, -4]]], ["work", [[0, 0], [1, 5]]], ["amp", [[0.8, -1.5], [1, 0], [1.6, 3]]], ["jet_on", [[0, 0], [0.9, 0], [2.4, -5]]], ["her_deep", [[-0.3, 3], [0.1, 0]]]], "loose": 1.0, "live": 0.03, "rides": "head"}]},
+  {"hush": 0.5, "of": "breath_out", "bus": "helmet", "by": "len", "want": ["long", [[0.3, 0.7], [4, 3.6]]], "db": [-19, ["her_big", [[0.28, -5], [0.36, -2.5], [0.46, 0]]], ["used", [[0, 0], [1, -6]]], ["work", [[0, 0], [1, 5]]], ["amp", [[0.8, -1.5], [1, 0], [1.6, 3]]], ["jet_on", [[0, 0], [0.9, 0], [2.4, -5]]], ["her_deep", [[-0.3, 3], [0.1, 0]]]], "loose": 1.0, "live": 0.03, "rides": "head"}]},
  "gulp": {"again": 0.13, "layers": [
-  {"hush": 0.5, "of": "gulp", "bus": "sea", "by": "bright", "want": ["mm", [[6, 900], [12, 480], [20, 300]]], "db": [-10, ["mm", [[5, -8], [11, 0], [20, 4]]], ["nth", [[0, 0], [2, -4], [5, -9], [9, -13]]], ["used", [[0, 0], [1, -4]]]], "loose": 2.0, "live": 0.04},
-  {"hush": 0.5, "of": "bubble", "bus": "sea", "many": [0.8, 2.4], "by": "hz", "vary": 0.35, "want": ["mm", [[5, 700], [11, 420], [20, 280]]], "after": [0.03, 0.38], "db": [-15, ["mm", [[5, -5], [11, 0], [20, 3]]], ["nth", [[0, 0], [2, -3], [5, -6], [9, -9]]], ["used", [[0, 0], [1, -4]]]], "loose": 3.0, "spread": 0.05, "live": 0.03},
-  {"hush": 0.5, "of": "bubble", "bus": "sea", "many": [0, 1.3], "by": "hz", "vary": 0.6, "want": 1000, "after": [0.15, 0.8], "db": [-22, ["used", [[0, 0], [1, -4]]]], "loose": 3.0, "spread": 0.12, "live": 0.03}]},
+  {"hush": 0.5, "of": "gulp", "bus": "sea", "by": "bright", "want": ["mm", [[6, 900], [12, 480], [20, 300]]], "db": [-19.5, ["mm", [[5, -8], [11, 0], [20, 4]]], ["nth", [[0, 0], [1, -4], [3, -10], [6, -34]]], ["used", [[0, 0], [1, -4]]]], "loose": 2.0, "live": 0.04},
+  {"hush": 0.5, "of": "bubble", "bus": "sea", "many": [0.4, 1.6], "by": "hz", "vary": 0.35, "tune": 1, "want": ["mm", [[5, 700], [11, 420], [20, 280]]], "after": [0.03, 0.38], "db": [-21, ["mm", [[5, -5], [11, 0], [20, 3]]], ["nth", [[0, 0], [1, -4], [3, -9], [6, -30]]], ["used", [[0, 0], [1, -4]]]], "loose": 3.0, "spread": 0.05, "live": 0.03},
+  {"hush": 0.5, "of": "bubble", "bus": "sea", "many": [0, 0.7], "by": "hz", "tune": 1, "vary": 0.5, "want": 800, "after": [0.15, 0.8], "db": [-25, ["used", [[0, 0], [1, -4]]]], "loose": 3.0, "spread": 0.12, "live": 0.03}]},
  "bubble": {"layers": [
-  {"hush": 0.5, "of": "bubble", "bus": "sea", "by": "hz", "want": ["mm", [[1.0, 3000], [1.6, 2040], [3.3, 990], [5, 650], [10, 326], [16, 204]]], "vary": 0.3, "after": [0.0, 0.09], "db": [-15, ["mm", [[1, -12], [4, -5], [8, 1], [16, 4]]], ["jet", [[0, 0], [1, -3]]], ["jet_on", [[0, 0], [0.9, 0], [2.4, -5]]]], "loose": 3.0, "live": 0.03}]},
+  {"hush": 0.5, "of": "bubble", "bus": "sea", "by": "hz", "tune": 1, "want": ["mm", [[1.0, 3000], [1.6, 2040], [3.3, 990], [5, 650], [10, 326], [16, 204]]], "vary": 0.3, "after": [0.0, 0.09], "db": [-22, ["mm", [[1, -22], [3, -11], [8, 0], [16, 4]]], ["jet", [[0, 0], [1, -3]]], ["jet_on", [[0, 0], [0.9, 0], [2.4, -5]]]], "loose": 3.0, "live": 0.03}]},
  "plip": {"again": 0.05, "layers": [
   {"of": "bubble", "bus": "sea", "by": "hz", "want": ["mm", [[2, 1500], [10, 700]]], "db": [-18, ["mm", [[2, -4], [10, 2]]]], "loose": 3.0, "only": ["deep", [[0, 0], [0.01, 1]]]},
   {"of": "drip", "bus": "air", "db": -16, "loose": 3.0, "only": ["deep", [[-0.01, 1], [0, 0]]]}]},
  "stroke": {"again": 0.22, "layers": [
-  {"hush": 0.9, "of": "stroke", "bus": "her", "by": "bright", "want": ["pull", [[0.6, 420], [2.6, 700]]], "db": [-3.5, ["pull", [[0.6, -10], [1.3, -4], [2.6, 2]]], ["jet_want", [[0, 0], [1, -4]]]], "loose": 1.5, "live": 0.04, "rides": "hand"},
-  {"hush": 0.9, "of": "stir", "bus": "her", "many": [0.4, 1.4], "after": [0.0, 0.25], "db": [-12, ["pull", [[0.6, -8], [2.6, 1]]]], "loose": 2.5, "live": 0.04, "rides": "hand"}]},
+  {"hush": 0.9, "of": "stroke", "bus": "her", "by": "bright", "want": ["pull", [[0.6, 420], [2.6, 700]]], "db": [-10.5, ["pull", [[0.6, -10], [1.3, -4], [2.6, 2]]], ["jet_want", [[0, 0], [1, -4]]]], "loose": 1.5, "live": 0.04, "rides": "hand"},
+  {"hush": 0.9, "of": "stir", "bus": "her", "many": [0.4, 1.4], "after": [0.0, 0.25], "db": [-17, ["pull", [[0.6, -8], [2.6, 1]]]], "loose": 2.5, "live": 0.04, "rides": "hand"}]},
  "kick": {"again": 0.16, "layers": [
-  {"hush": 0.9, "of": "stir", "bus": "her", "db": [-15, ["kick", [[0.5, -8], [2.5, 2]]]], "loose": 2.0, "live": 0.04, "rides": "her"}]},
+  {"hush": 0.9, "of": "stir", "bus": "her", "db": [-19, ["kick", [[0.5, -8], [2.5, 2]]]], "loose": 2.0, "live": 0.04, "rides": "her"}]},
  "burst away": {"again": 0.6, "layers": [
   {"of": "stroke", "bus": "her", "by": "bright", "want": 700, "db": -7, "rides": "her"},
   {"of": "boom", "bus": "her", "db": -13, "rides": "her"}]},
  "jets light": {"again": 0.5, "hush": [-1.5, 0.4, 1.2], "layers": [
-  {"of": "spin_up", "bus": "her", "db": [-14, ["jet_want", [[0.3, -4], [1, 0]]]], "rides": "her"},
-  {"of": "boom", "bus": "her", "after": 0.1, "db": [-16, ["jet_want", [[0.3, -5], [1, 0]]]], "rides": "her"},
-  {"of": "cloud", "bus": "her", "by": "len", "want": 1.6, "after": 0.15, "db": [-17, ["jet_want", [[0.3, -6], [1, 0]]]], "rides": "her"},
-  {"of": "gulp", "bus": "sea", "many": [2, 4], "after": [0.12, 0.6], "db": -12, "loose": 2.5, "spread": 0.15, "rides": "her"},
-  {"of": "bubble", "bus": "sea", "many": [4, 8], "by": "hz", "vary": 0.4, "want": 600, "after": [0.15, 1.1], "db": -15, "loose": 3.5, "spread": 0.2, "rides": "her"}]},
+  {"of": "spin_up", "bus": "her", "db": [-18, ["jet_want", [[0.3, -4], [1, 0]]]], "rides": "her"},
+  {"of": "boom", "bus": "her", "after": 0.1, "db": [-20, ["jet_want", [[0.3, -5], [1, 0]]]], "rides": "her"},
+  {"of": "cloud", "bus": "her", "by": "len", "want": 1.6, "after": 0.15, "db": [-21, ["jet_want", [[0.3, -6], [1, 0]]]], "rides": "her"},
+  {"of": "gulp", "bus": "sea", "many": [2, 4], "after": [0.12, 0.6], "db": -15, "loose": 2.5, "spread": 0.15, "rides": "her"},
+  {"of": "bubble", "bus": "sea", "many": [4, 8], "by": "hz", "tune": 1, "vary": 0.4, "want": 600, "after": [0.15, 1.1], "db": -18, "loose": 3.5, "spread": 0.2, "rides": "her"}]},
  "jets rest": {"again": 0.5, "layers": [
-  {"of": "spin_down", "bus": "her", "db": -14, "rides": "her"},
-  {"of": "bubble", "bus": "sea", "many": [4, 8], "by": "hz", "vary": 0.4, "want": 480, "after": [0.1, 1.5], "db": -17, "loose": 3.5, "spread": 0.3, "rides": "her"},
-  {"of": "surge", "bus": "sea", "by": "len", "want": 3.2, "db": -19, "rides": "her"}]},
+  {"of": "spin_down", "bus": "her", "db": -17, "rides": "her"},
+  {"of": "bubble", "bus": "sea", "many": [4, 8], "by": "hz", "tune": 1, "vary": 0.4, "want": 480, "after": [0.1, 1.5], "db": -20, "loose": 3.5, "spread": 0.3, "rides": "her"},
+  {"of": "surge", "bus": "sea", "by": "len", "want": 3.2, "db": -26, "rides": "her"}]},
  "goes in": {"again": 0.7, "hush": [["size", [[0.1, -2], [0.5, -7], [1, -10]]], ["size", [[0.1, 0.4], [1, 2.2]]], 4.5], "layers": [
-  {"of": "slap", "bus": "air", "many": ["size", [[0.1, 1], [0.6, 2.2], [1, 3]]], "after": [0.0, 0.05], "db": ["size", [[0.05, -16], [0.3, -4], [1, 2]]], "loose": 2.0, "spread": 0.2},
-  {"of": "burst", "bus": "air", "many": ["size", [[0.15, 1], [1, 2]]], "after": [0.01, 0.12], "by": "len", "want": ["size", [[0.1, 1.2], [1, 2.2]]], "db": ["size", [[0.05, -18], [0.3, -6], [1, 1]]], "loose": 1.5, "sides": 0.7, "spread": 0.5},
-  {"of": "fall", "bus": "air", "many": ["size", [[0.2, 0.6], [1, 2]]], "after": [0.45, 0.9], "db": ["size", [[0.05, -26], [0.3, -17], [1, -9]]], "loose": 2.0, "spread": 0.6},
-  {"of": "boom", "bus": "sea", "many": ["size", [[0.1, 1], [1, 2]]], "after": [0.03, 0.16], "db": ["size", [[0.05, -14], [0.3, -1], [1, 6]]], "loose": 1.0, "sides": 0.4},
-  {"of": "cloud", "bus": "sea", "many": ["size", [[0.1, 1], [0.6, 2]]], "after": [0.04, 0.3], "by": "len", "want": ["size", [[0.1, 1.9], [1, 4.5]]], "db": ["size", [[0.05, -16], [0.3, -2], [1, 4]]], "loose": 1.5, "sides": 1.0, "spread": 0.5},
-  {"of": "gulp", "bus": "sea", "many": ["size", [[0.1, 1], [1, 7]]], "after": [0.25, 1.9], "sinks": 5, "db": ["size", [[0.05, -17], [0.3, -9], [1, -3]]], "loose": 3.0, "spread": 1.0},
-  {"of": "bubble", "bus": "sea", "many": ["size", [[0.1, 5], [1, 22]]], "by": "hz", "vary": 0.5, "want": 600, "after": [0.4, 3.4], "sinks": 3, "db": -11, "loose": 5.0, "spread": 0.5}]},
+  {"of": "slap", "bus": "air", "many": ["size", [[0.1, 1], [0.6, 2.2], [1, 3]]], "after": [0.0, 0.05], "db": ["size", [[0.05, -21], [0.3, -12], [1, -7]]], "loose": 2.0, "spread": 0.2},
+  {"of": "burst", "bus": "air", "many": ["size", [[0.15, 1], [1, 2]]], "after": [0.01, 0.12], "by": "len", "want": ["size", [[0.1, 1.2], [1, 2.2]]], "db": ["size", [[0.05, -22], [0.3, -13], [1, -7]]], "loose": 1.5, "sides": 0.7, "spread": 0.5},
+  {"of": "fall", "bus": "air", "many": ["size", [[0.2, 0.6], [1, 2]]], "after": [0.45, 0.9], "db": ["size", [[0.05, -28], [0.3, -20], [1, -13]]], "loose": 2.0, "spread": 0.6},
+  {"of": "boom", "bus": "sea", "many": ["size", [[0.1, 1], [1, 2]]], "after": [0.03, 0.16], "db": ["size", [[0.05, -18], [0.3, -7], [1, 0]]], "loose": 1.0, "sides": 0.4},
+  {"of": "cloud", "bus": "sea", "many": ["size", [[0.1, 1], [0.6, 2]]], "after": [0.04, 0.3], "by": "len", "want": ["size", [[0.1, 1.9], [1, 4.5]]], "db": ["size", [[0.05, -21], [0.3, -9], [1, -4]]], "loose": 1.5, "sides": 1.0, "spread": 0.5},
+  {"of": "gulp", "bus": "sea", "many": ["size", [[0.1, 1], [1, 7]]], "after": [0.25, 1.9], "sinks": 5, "db": ["size", [[0.05, -21], [0.3, -14], [1, -9]]], "loose": 3.0, "spread": 1.0},
+  {"of": "bubble", "bus": "sea", "many": ["size", [[0.1, 5], [1, 22]]], "by": "hz", "tune": 1, "vary": 0.5, "want": 600, "after": [0.4, 3.4], "sinks": 3, "db": -17, "loose": 5.0, "spread": 0.5}]},
  "comes out": {"again": 0.7, "instead": {"breath in": 1.0}, "layers": [
   {"of": "breath_in", "bus": "air", "by": "len", "want": 0.8, "after": [0.18, 0.3], "db": ["size", [[0.05, -14], [0.4, -8]]], "loose": 0.5, "rides": "head"},
   {"of": "burst", "bus": "air", "by": "len", "want": 1.3, "db": ["size", [[0.05, -26], [0.4, -15], [1, -8]]], "spread": 0.2},
@@ -65,30 +70,53 @@
   {"of": "runoff", "bus": "air", "many": ["size", [[0.1, 1.5], [1, 3]]], "after": [0.06, 0.4], "db": ["size", [[0.05, -16], [0.4, -9], [1, -5]]], "spread": 0.7},
   {"of": "drip", "bus": "air", "many": [9, 16], "after": [0.25, 3.0], "db": -14, "loose": 5.0, "spread": 0.8},
   {"of": "cloud", "bus": "sea", "by": "len", "want": 2.0, "db": ["size", [[0.05, -26], [1, -12]]]}]},
- "atlas turns": {"again": 2.0, "layers": [
-  {"of": "whirr", "bus": "sea", "by": "len", "want": ["atlas_turn", [[0.8, 0.4], [3, 0.9]]], "db": [-12, ["atlas_turn", [[0.8, -3], [3, 3]]], ["used", [[0, 0], [1, -5]]]], "loose": 1.5, "live": 0.03, "rides": "atlas"}]},
+ "atlas turns": {"again": 1.6, "layers": [
+  {"of": "servo", "bus": "atlas", "by": "len", "want": ["atlas_turn", [[0.8, 0.6], [3, 1.0]]], "rate": ["atlas_turn", [[0.8, 0.9], [4, 1.25]]], "db": [-22, ["atlas_turn", [[0.8, -4], [3, 3]]], ["still", [[0, 0], [1, -5]]]], "loose": 1.5, "live": 0.08, "rides": "atlas"},
+  {"of": "stir", "bus": "atlas", "after": [0.0, 0.1], "db": [-24, ["atlas_turn", [[0.8, -4], [3, 4]]]], "loose": 2.0, "rides": "atlas"}]},
+ "atlas pushes": {"again": 0.35, "layers": [
+  {"of": "cloud", "bus": "atlas", "by": "len", "want": 1.3, "rate": 1.1, "db": [-17, ["hard", [[0.5, -5], [1, 2]]]], "rides": "atlas"},
+  {"of": "whoosh", "bus": "atlas", "db": [-17, ["hard", [[0.5, -5], [1, 2]]]], "rate": 0.75, "live": 0.08, "rides": "atlas"},
+  {"of": "bubble", "bus": "sea", "many": [3, 6], "by": "hz", "tune": 1, "vary": 0.35, "want": 620, "after": [0.05, 0.7], "db": -20, "loose": 3.0, "spread": 0.12, "rides": "atlas"}]},
+ "atlas passes": {"again": 0.8, "layers": [
+  {"of": "whoosh", "bus": "atlas", "rate": ["fast", [[1, 0.62], [4, 0.95], [6, 1.1]]], "live": 0.07, "db": [-13, ["fast", [[0.5, -13], [1, -9], [2.5, -2], [5, 3]]], ["gap", [[0.8, 2], [3.4, -4]]]], "loose": 1.0, "rides": "atlas"},
+  {"of": "stir", "bus": "atlas", "many": [1, 2.4], "after": [0.12, 0.4], "db": [-17, ["fast", [[1, -9], [5, 3]]]], "loose": 2.0, "spread": 0.2, "rides": "atlas"}]},
+ "atlas reads": {"of": "atlas_bell", "rides": "atlas", "over": true, "db": -20, "step": ["part", [[0, -5], [1, 2.4]]], "moves": [0, 0, 1], "ways": [[[0, "", 0.0]], [[0, "", 0.0], [2, "", 0.12, -5]], [[1, "", 0.0]]]},
+ "atlas draws": {"of": "atlas_bell", "bus": "atlas", "over": true, "db": -19, "step": ["part", [[0, -3], [1, 5]]], "moves": [0, 0, 1], "ways": [[[0, "", 0.0]], [[0, "", 0.0], [2, "", 0.09, -4]], [[-2, "", 0.0, -4], [0, "", 0.09]]]},
+ "atlas says found": {"of": "atlas_voice", "rides": "atlas", "moves": [0, 0, 1], "db": -15, "ways": [[[-2, "flat", 0], [0, "up", 0.16]], [[-3, "flat", 0], [-1, "up", 0.17]], [[-2, "hop", 0], [0, "long", 0.24]], [[-4, "flat", 0], [-2, "flat", 0.13], [0, "up", 0.27]]]},
+ "atlas says look": {"waits": 1.4, "of": "atlas_voice", "rides": "atlas", "moves": [0, 0, -1], "db": -14, "ways": [[[-2, "up", 0], [0, "up", 0.2], [-2, "flat", 0.5], [1, "up", 0.64]], [[0, "hop", 0], [0, "hop", 0.27], [2, "up", 0.54]], [[-1, "up", 0], [1, "up", 0.22], [1, "flat", 0.5], [2, "hop", 0.64]]]},
+ "atlas says careful": {"waits": 1.6, "of": "atlas_voice", "rides": "atlas", "db": -19, "ways": [[[-5, "flat", 0], [-5, "down", 0.32]], [[-4, "down", 0], [-5, "long", 0.36]], [[-5, "flat", 0], [-4, "flat", 0.22], [-5, "down", 0.46]]]},
+ "atlas says joy": {"waits": 1.6, "of": "atlas_voice", "rides": "atlas", "moves": [0, 0, -1], "db": -14, "ways": [[[-2, "flat", 0], [0, "flat", 0.1], [1, "flat", 0.2], [2, "trill", 0.31], [3, "hop", 0.78]], [[0, "hop", 0], [2, "hop", 0.22], [3, "trill", 0.46]], [[-1, "flat", 0], [1, "flat", 0.11], [2, "up", 0.22], [4, "hop", 0.44], [3, "long", 0.7]]]},
+ "atlas says here": {"waits": 1.6, "of": "atlas_voice", "rides": "atlas", "db": -14, "ways": [[[-2, "flat", 0], [-2, "flat", 0.15], [2, "long", 0.32]], [[0, "flat", 0], [3, "long", 0.24]], [[-2, "flat", 0], [0, "flat", 0.13], [2, "flat", 0.26], [3, "long", 0.42]]]},
+ "atlas says mine": {"waits": 2.5, "of": "atlas_voice", "rides": "atlas", "db": -16, "ways": [[[2, "flat", 0], [0, "down", 0.2], [-2, "long", 0.48]], [[1, "hop", 0], [-1, "flat", 0.3], [0, "long", 0.46]], [[0, "long", 0], [-2, "flat", 0.75], [0, "hop", 0.95]]]},
+ "atlas says hm": {"again": 8.0, "of": "atlas_voice", "rides": "atlas", "moves": [0, 0, 1], "db": -19, "ways": [[[-4, "hop", 0]], [[-3, "up", 0]], [[-4, "flat", 0], [-3, "up", 0.24]], [[-5, "hop", 0], [-4, "flat", 0.3]]]},
+ "atlas says you": {"again": 15.0, "of": "atlas_voice", "rides": "atlas", "moves": [0, 0, -1], "db": -17, "ways": [[[0, "hop", 0], [-2, "down", 0.28]], [[-2, "up", 0], [0, "down", 0.3]], [[-1, "flat", 0], [0, "hop", 0.17], [-2, "long", 0.47]]]},
+ "atlas says sings": {"of": "atlas_voice", "rides": "atlas", "moves": [0, 0, 1, -1], "db": -21, "ways": [[[-2, "long", 0], [-3, "flat", 0.85], [-2, "flat", 1.12], [0, "long", 1.42], [-1, "down", 2.3]], [[-5, "long", 0], [-3, "long", 0.8], [-2, "long", 1.6], [-3, "down", 2.4]], [[0, "long", 0], [-1, "flat", 0.85], [-2, "flat", 1.12], [-3, "long", 1.4]], [[-2, "flat", 0], [0, "flat", 0.27], [-2, "flat", 0.54], [-3, "long", 0.84], [-5, "long", 1.7]]]},
+ "atlas says calls": {"waits": 1.5, "of": "atlas_voice", "rides": "atlas", "db": -12, "ways": [[[0, "up", 0], [3, "long", 0.26]], [[-2, "up", 0], [2, "long", 0.26]], [[0, "flat", 0], [0, "flat", 0.15], [3, "up", 0.3]]]},
+ "atlas says settles": {"of": "atlas_voice", "rides": "atlas", "db": -19, "ways": [[[-2, "down", 0], [-5, "long", 0.38]], [[0, "down", 0], [-2, "down", 0.36], [-5, "long", 0.74]]]},
+ "atlas says off": {"of": "atlas_voice", "rides": "atlas", "db": -17, "ways": [[[-5, "flat", 0], [-3, "flat", 0.12], [-2, "up", 0.24]], [[-3, "up", 0], [0, "hop", 0.26]]]},
  "wave over": {"again": 2.4, "layers": [
-  {"of": "surge", "bus": "sea", "db": [-8, ["lift", [[0.02, -8], [0.12, 0], [0.5, 6]]], ["deep", [[0, 0], [2, 0], [8, -8], [25, -24]]]], "loose": 1.5, "live": 0.05}]},
+  {"of": "surge", "bus": "sea", "db": [-18, ["lift", [[0.02, -6], [0.12, 0], [0.5, 2]]], ["deep", [[0, 0], [2, 0], [8, -8], [25, -24]]]], "loose": 1.5, "live": 0.05}]},
  "wave laps": {"again": 0.5, "layers": [
   {"of": "lap", "bus": "air", "db": [-11, ["deep", [[-3, -14], [-0.3, 0], [0.05, -6], [0.4, -30]]]], "loose": 2.5, "live": 0.05, "spread": 1.2}]},
  "fish passes": {"again": 0.12, "layers": [
-  {"of": "flick", "bus": "sea", "many": [1, 2.4], "after": [0.0, 0.14], "db": [-3, ["flick", [[0.3, -9], [1.5, -2], [4, 2]]]], "loose": 2.5, "spread": 0.1, "live": 0.05}]},
+  {"of": "flick", "bus": "sea", "many": [1, 2.4], "after": [0.0, 0.14], "db": [-9, ["flick", [[0.3, -9], [1.5, -2], [4, 2]]]], "loose": 2.5, "spread": 0.1, "live": 0.05}]},
  "school turns": {"again": 1.0, "layers": [
-  {"of": "stir", "bus": "sea", "many": [2, 4], "after": [0.0, 0.3], "db": [-4, ["many", [[4, -2], [40, 2]]]], "loose": 2.5, "spread": 0.5, "live": 0.05},
-  {"of": "flick", "bus": "sea", "many": ["many", [[4, 4], [40, 14]]], "after": [0.0, 0.45], "db": [-7, ["many", [[4, -2], [40, 2]]]], "loose": 4.0, "spread": 0.7, "live": 0.05},
-  {"of": "boom", "bus": "sea", "db": [-14, ["many", [[8, -10], [50, 0]]]]}]}
+  {"of": "stir", "bus": "sea", "many": [2, 4], "after": [0.0, 0.3], "db": [-14, ["many", [[4, -2], [40, 2]]]], "loose": 2.5, "spread": 0.5, "live": 0.05},
+  {"of": "flick", "bus": "sea", "many": ["many", [[4, 4], [40, 14]]], "after": [0.0, 0.45], "db": [-16, ["many", [[4, -2], [40, 2]]]], "loose": 4.0, "spread": 0.7, "live": 0.05},
+  {"of": "boom", "bus": "sea", "db": [-20, ["many", [[8, -10], [50, 0]]]]}]}
 },
 "starts": [
- {"cue": "atlas turns", "when": "atlas_turn", "over": 1.2, "slack": 0.5, "at": "at_top"},
+ {"cue": "atlas turns", "when": "atlas_turn", "over": 1.2, "slack": 0.5, "at": "at_atlas"},
  {"cue": "jets light", "when": "jet_want", "over": 0.15, "slack": 0.1, "at": "at_her", "with": {"jet_want": ["jet_want", [[0, 0], [1, 1]]]}},
  {"cue": "jets rest", "when": "jet_want", "under": 0.05, "slack": 0.1, "at": "at_her"},
  {"cue": "wave over", "when": "swell", "over": 0.035, "slack": 0.03, "at": "at_top", "with": {"lift": ["lift", [[0, 0], [1, 1]]]}},
  {"cue": "wave laps", "when": "swell", "over": 0.02, "slack": 0.02, "at": "at_top"}
 ],
 "buses": {
- "sea":    {"db": 0, "low_pass": ["deep", [[-0.6, 260], [-0.05, 420], [0.05, 1500], [0.6, 7500], [4, 7500], [15, 6000], [45, 3500]]], "room": ["deep", [[0, 0.0], [1, 0.05], [15, 0.09], [45, 0.16]]], "db_by": ["deep", [[-1.5, -30], [-0.15, -16], [0.05, -3], [0.4, 0]]]},
- "her":    {"db": 0, "low_pass": ["deep", [[-0.6, 420], [-0.05, 700], [0.05, 1800], [0.6, 6000], [40, 4200]]], "db_by": ["deep", [[-1.5, -22], [-0.15, -11], [0.05, -2], [0.4, 0]]]},
- "helmet": {"db": 0, "low_pass": 3200, "room": 0.06},
+ "sea":    {"db": 0, "low_pass": ["deep", [[-0.6, 260], [-0.05, 420], [0.05, 1500], [0.6, 7500], [4, 7500], [15, 6000], [45, 3500]]], "room": ["deep", [[0, 0.0], [1, 0.05], [15, 0.09], [45, 0.16]]], "db_by": [["deep", [[-1.5, -30], [-0.15, -16], [0.05, -3], [0.4, 0]]], ["music", [[0, 0], [1, -5]]], ["atlas_leads", [[0, 0], [1, -3]]]]},
+ "her":    {"db": 0, "low_pass": ["deep", [[-0.6, 420], [-0.05, 700], [0.05, 1800], [0.6, 6000], [40, 4200]]], "db_by": [["deep", [[-1.5, -22], [-0.15, -11], [0.05, -2], [0.4, 0]]], ["music", [[0, 0], [1, -3]]], ["atlas_leads", [[0, 0], [1, -3]]]]},
+ "atlas":  {"db": 0, "low_pass": ["deep", [[-0.6, 260], [-0.05, 420], [0.05, 1500], [0.6, 5200], [15, 4600], [45, 3000]]], "room": 0.14, "db_by": [["deep", [[-1.5, -26], [-0.15, -14], [0.05, -3], [0.4, 0]]], ["atlas_seen", [[0, -6], [0.4, -1], [0.7, 1], [1.2, 4]]]]},
+ "helmet": {"db": 0, "low_pass": 1700, "room": 0.1, "db_by": [["music", [[0, 0], [1, -4]]], ["atlas_leads", [[0, 0], [1, -3]]]]},
  "air":    {"db": 0, "low_pass": ["deep", [[-0.4, 16000], [-0.05, 9000], [0.04, 1300], [0.25, 520], [2, 330], [10, 220]]], "db_by": ["deep", [[-0.1, 0], [0.05, -4], [0.4, -9], [3, -16], [12, -30]]]}
 }
 }

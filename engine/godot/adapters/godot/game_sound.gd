@@ -1,16 +1,16 @@
-## The game's sound 1.0.0 (29 Dec 2026, sound thread). A GameRoot plug, in with AO_SOUND=1 (out until Gary has heard it). Three parts that know nothing of each other's trade:
+## The game's sound 1.1.0 (29 Dec 2026, sound thread). A GameRoot plug, in with AO_SOUND=1 (out until Gary has heard it). Three parts that know nothing of each other's trade:
 ##   SoundEar  (sound_ear.gd)                 the game as numbers and happenings
 ##   SoundMind (core/m41_sound/sound_mind.gd) which pieces of which recordings, when, how loud (recipes.json)
 ##   here                                     the voices and the mixing desk
-## The desk: "sea" (all that is heard through water), "her" (the water she moves), "helmet" (her breath, inside the glass), "air" (over the surface) run into "mix", where a slow
+## The desk: "sea" (all that is heard through water), "her" (the water she moves), "atlas" (his rotors and his voice, with a little room), "helmet" (her breath, inside the glass), "air" (over the surface) run into "mix", where a slow
 ## hand evens the loud and the soft and a limiter holds the peaks. AO_SOUND_LEVEL=phone: 6 dB up, for films heard on a telephone (-18 LUFS; the game itself -24).
 class_name GameSound
 extends Node
 
-const VOICES := 48; const DIR := "res://assets/sound/"; const RECIPES := "res://core/m41_sound/recipes.json"; const LEAN := 1.5; const HALF := 2.6      # m: the lens is so far behind her, that is where a sound has its own level. LEAN: left and right are taken from a place so far before the lens, nearer to her: from the lens itself all she does would come from the middle
+const VOICES := 48; const DIR := "res://assets/sound/"; const RECIPES := "res://core/m41_sound/recipes.json"; const LEAN := 1.5; const HALF := 2.6; const UNSEEN := 4.0; const PASSING := 42.0      # m: the lens is so far behind her, that is where a sound has its own level. LEAN: left and right are taken from a place so far before the lens, nearer to her: from the lens itself all she does would come from the middle. UNSEEN (dB): what happens out of the picture steps back by so much. PASSING (m/s): how strongly a motor's pitch bends as it flies by: a true sea (1500) would hardly let it be heard, this is told, not measured
 static var ON: bool = OS.get_environment("AO_SOUND") == "1"
 var mind: SoundMind; var ear := SoundEar.new(); var bank := {}; var ready_ := false; var us := 0.0
-var _packs := {}; var _cut := {}; var _files := {}; var _voices: Array = []; var _beds := {}; var _bus := {}; var _eye := Transform3D()
+var _packs := {}; var _cut := {}; var _files := {}; var _voices: Array = []; var _beds := {}; var _went := {}; var _bus := {}; var _eye := Transform3D()
 var track: Array = []; var tracking := OS.get_environment("AO_SOUND_TRACK")      # a file: keeps what the ear heard, for tools/sound/play_track.gd (then nothing is played: a film is drawn slower than it sounds)
 var stats := {"most": 0, "stolen": 0, "played": 0}
 
@@ -25,11 +25,11 @@ func _ready() -> void:
 	for i in VOICES: _voices.append({"p": _player("sea"), "till": -INF, "db": -99.0, "rides": "", "off": Vector3.ZERO})
 	for b: String in mind.beds:
 		var L := []; for l in mind.beds[b].lanes: L.append({"a": _player(book.beds[b].bus), "b": _player(book.beds[b].bus), "fade": 1.0, "len": 1.0})
-		_beds[b] = L
+		_beds[b] = L; _went[b] = [-1.0, 0.0]
 	ready_ = true
 func _exit_tree() -> void:
 	if tracking != "": var f := FileAccess.open(tracking, FileAccess.WRITE); f.store_var(track); f.close(); print("SOUND TRACK ", tracking, " ", track.size(), " ticks")
-	for id: String in ["ao air", "ao helmet", "ao her", "ao sea", "ao mix"]: var i := AudioServer.get_bus_index(id); if i > 0: AudioServer.remove_bus(i)
+	for id: String in ["ao air", "ao helmet", "ao atlas", "ao her", "ao sea", "ao mix"]: var i := AudioServer.get_bus_index(id); if i > 0: AudioServer.remove_bus(i)
 func _player(bus: String) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new(); p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED; p.attenuation_filter_cutoff_hz = 20500; p.attenuation_filter_db = 0.0; p.max_db = 6.0; p.area_mask = 0; p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED; p.panning_strength = 1.8
 	p.bus = "ao " + bus; p.top_level = true; add_child(p); return p
@@ -42,12 +42,12 @@ func _desk(B: Dictionary) -> void:
 	var top := AudioEffectHardLimiter.new(); top.ceiling_db = -2.0; top.pre_gain_db = 0.0; top.release = 0.15; AudioServer.add_bus_effect(m, top)
 	for id: String in B:
 		_new_bus("ao " + id, "ao mix"); var i := AudioServer.get_bus_index("ao " + id); var lp := AudioEffectLowPassFilter.new(); lp.resonance = 0.35; lp.db = AudioEffectFilter.FILTER_12DB; AudioServer.add_bus_effect(i, lp); var r := {"lp": lp, "rec": B[id], "hz": 20000.0, "db": 0.0}
-		if B[id].has("room"): var v := AudioEffectReverb.new(); v.dry = 1.0; v.wet = 0.0; v.damping = 0.75; v.spread = 1.0; v.room_size = 0.45 if id == "sea" else 0.08; v.predelay_msec = 38.0 if id == "sea" else 4.0; v.hipass = 0.12; AudioServer.add_bus_effect(i, v); r.room = v
+		if B[id].has("room"): var v := AudioEffectReverb.new(); v.dry = 1.0; v.wet = 0.0; v.damping = 0.75; v.spread = 1.0; v.room_size = 0.08 if id == "helmet" else 0.45; v.predelay_msec = 4.0 if id == "helmet" else 38.0; v.hipass = 0.12; AudioServer.add_bus_effect(i, v); r.room = v
 		_bus[id] = r
 func _new_bus(id: String, to: String) -> void: AudioServer.add_bus(); var i := AudioServer.bus_count - 1; AudioServer.set_bus_name(i, id); AudioServer.set_bus_send(i, to)
 func _turn_knobs(dt: float) -> void:
 	for id: String in _bus:
-		var b: Dictionary = _bus[id]; var r: Dictionary = b.rec; var k := 1.0 - exp(-dt / 0.045)      # (as fast as a head goes under)
+		var b: Dictionary = _bus[id]; var r: Dictionary = b.rec; var k := 1.0 - exp(-dt / 0.09)      # (as fast as a head goes under, not as a switch)
 		b.hz = exp(lerpf(log(b.hz), log(mind.value(r.low_pass)), k)); b.db = lerpf(b.db, float(r.db) + mind.value(r.get("db_by", 0.0)), k); (b.lp as AudioEffectLowPassFilter).cutoff_hz = b.hz
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index("ao " + id), b.db); if b.has("room"): (b.room as AudioEffectReverb).wet = mind.value(r.room)
 
@@ -64,7 +64,7 @@ func plug_ready(s) -> void:
 func _came(n: Node) -> void: if n is FishSchool: ear.schools.append(n)
 func plug_tick(dt: float, s) -> void:
 	if not ready_: return
-	var c := get_viewport().get_camera_3d(); if c != null: ear.eye = c.global_transform
+	var c := get_viewport().get_camera_3d(); if c != null: ear.eye = c.global_transform; ear.fov = c.fov
 	ear.tick(dt, s.clock.t, s)
 	if tracking == "": play(dt, s.clock.t, ear.numbers, ear.said, ear.eye, ear.her)
 	else: track.append([s.clock.t, ear.numbers.duplicate(), ear.said.duplicate(true), ear.eye, ear.her.duplicate()])
@@ -85,7 +85,7 @@ func play(dt: float, t: float, numbers: Dictionary, said: Array, eye: Transform3
 
 static func far(d: float) -> float: return clampf(-17.0 * log(maxf(d, 0.9) / HALF) / log(10.0), -60.0, 5.0)
 func _speak(g: Dictionary, t: float, her: Dictionary) -> void:
-	var at: Vector3 = her[g.rides] if g.rides != "" else g.at if g.at != Vector3.INF else _eye.origin; var db: float = g.db + (far(at.distance_to(_eye.origin)) if g.bus != "helmet" else 0.0); if db < -46.0: return
+	var at: Vector3 = her[g.rides] if g.rides != "" else g.at if g.at != Vector3.INF else _eye.origin; var db: float = g.db + (far(at.distance_to(_eye.origin)) - UNSEEN * (1.0 - SoundEar.inside(_eye, at, ear.fov)) if g.bus != "helmet" and (g.rides != "" or g.at != Vector3.INF) else 0.0); if db < -46.0: return
 	var v: Dictionary = {}; var least: Dictionary = _voices[0]
 	for q: Dictionary in _voices:
 		if q.till < t: v = q; break
@@ -99,15 +99,21 @@ func _piece(of: String, i: int, r: Dictionary) -> AudioStreamWAV:
 	var key := of + str(i); if _cut.has(key): return _cut[key]
 	var w := AudioStreamWAV.new(); w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = int(bank.rate); w.stereo = false; w.data = (_packs[of] as PackedByteArray).slice(int(r.at) * 2, (int(r.at) + int(r.n)) * 2); _cut[key] = w; return w
 
+## coming near it sounds higher, going away lower (a cut of the camera is no flight)
+func bend_(id: String, gap: float, dt: float, how: float) -> float:
+	var w: Array = _went[id]; var v: float = (gap - w[0]) / dt if w[0] >= 0.0 else 0.0; w[0] = gap; w[1] = lerpf(w[1], v if absf(v) < 14.0 else 0.0, 1.0 - exp(-dt / 0.07)); return 1.0 / (1.0 + w[1] / PASSING * how)
 ## a bed's lanes: one stretch fades out under the next, equal in power; the lanes stand left and right of the ear and never play the same place, so the sea is wide
 func _lay(b: String, dt: float, her: Dictionary) -> void:
 	var r: Dictionary = mind.book.beds[b]; var m: Dictionary = mind.beds[b]; var db: float = m.db; var home := _eye.origin; if r.has("at"): home = her[r.at]; db += far(home.distance_to(_eye.origin))
+	var bend := 1.0
+	if r.has("passes"): bend = bend_(b, home.distance_to(_eye.origin), dt, float(r.passes))
 	var ahead := (home - _eye.origin + _eye.basis.z * LEAN).normalized() if r.has("at") else -_eye.basis.z
 	for k in m.lanes.size():
 		var l: Dictionary = m.lanes[k]; var q: Dictionary = _beds[b][k]
 		if l.fresh:
-			var was = q.a; q.a = q.b; q.b = was; q.fade = 0.0; q.len = l.fade; q.a.stream = _files[l.file.file]; q.a.volume_db = -80.0; q.a.play(l.from)
+			var was = q.a; q.a = q.b; q.b = was; q.fade = 0.0; q.len = l.fade; q.a.stream = _files[l.file.file]; q.a.volume_db = -80.0; q.a.pitch_scale = 1.0; q.a.play(l.from)
 		q.fade = minf(q.fade + dt / q.len, 1.0); var side: float = (0.0 if m.lanes.size() == 1 else (k * 2.0 - 1.0) * 2.2 * float(r.wide)); var at: Vector3 = _eye.origin + ahead + _eye.basis.x * side
 		var own := db + float(l.get("sway", 0.0)); var on := db > -58.0; q.a.global_position = at; q.b.global_position = at
+		if r.has("pitch"): var turn := clampf(float(l.rate) * bend, 0.3, 2.4); q.a.pitch_scale = turn; q.b.pitch_scale = turn
 		q.a.volume_db = maxf(own + linear_to_db(maxf(sin(q.fade * PI * 0.5), 1e-4)), -80.0) if on else -80.0; q.b.volume_db = maxf(own + linear_to_db(maxf(cos(q.fade * PI * 0.5), 1e-4)), -80.0) if on else -80.0
 		if q.fade >= 1.0 and q.b.playing: q.b.stop()

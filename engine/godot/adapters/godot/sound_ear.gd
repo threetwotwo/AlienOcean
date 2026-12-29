@@ -1,4 +1,4 @@
-## What the sound hears of the game 1.0.0 (29 Dec 2026, sound thread): once a tick it turns the game into plain numbers and happenings for core/m41_sound/sound_mind.gd.
+## What the sound hears of the game 1.1.0 (29 Dec 2026, sound thread): once a tick it turns the game into plain numbers and happenings for core/m41_sound/sound_mind.gd.
 ## It only reads. Nothing here knows a decibel; how a thing sounds is in core/m41_sound/recipes.json.
 class_name SoundEar
 extends RefCounted
@@ -28,13 +28,31 @@ func tick(dt: float, t: float, s) -> void:
 	if _k % 6 == 1: _around(s, e); N.night = _night(hour_fn.call()); N.force = force_fn.call()
 	N.reef = _reef
 	if girl != null and not girl.pose.is_empty(): _her(dt, t, s)
-	_atlas(dt)
+	_atlas(dt, t)
+	look(dt)
 	_air(e)
 	if _k % 6 == 3: _life(e)
 	_goes_in(t)
 	# what goes on for long without a change is heard less and less: 0 fresh, 1 when nothing has happened for half a minute. A change of pace, a leap or a jet wakes the ear again
 	var stir := absf(float(N.get("speed", 0.0)) - _calm_v) > 0.8 or float(N.get("jet_want", 0.0)) > 0.0 or said.any(func(q): return q[0] in ["goes in", "comes out", "school turns"]); _calm_v = lerpf(_calm_v, float(N.get("speed", 0.0)), 1.0 - exp(-dt / 2.0))
 	N.used = maxf(float(N.get("used", 0.0)) - dt / 1.5, 0.0) if stir else minf(float(N.get("used", 0.0)) + dt / 30.0, 1.0)
+
+# ------------------------------------------------------------------ the picture leads (Gary, 29 Dec: "let the picture lead the sounds")
+##   numbers   her_big (her height as a share of the picture's), atlas_seen (0 out of the picture or a speck, 1 when he fills a third of it), sky (share of the picture over the horizon: the bright skin
+##             of the sea), atlas_leads (0 to 1: he is seen and moves, or shows her something: then the eye is on him and the rest steps back)
+var fov := 74.0; var _spot := Vector2.INF
+## 1 inside the picture, 0 out of it, with a soft edge
+static func inside(cam: Transform3D, p: Vector3, fov_: float) -> float:
+	var v := cam.affine_inverse() * p; if v.z > -0.05: return 0.0
+	var k := tan(deg_to_rad(fov_) * 0.5) * -v.z; return 1.0 - smoothstep(0.85, 1.4, maxf(absf(v.x) / (k * 1.78), absf(v.y) / k))
+func look(dt: float) -> void:
+	var N := numbers; var half := tan(deg_to_rad(fov) * 0.5); var h := eye.affine_inverse() * (her.her as Vector3); var c := 1.0 - exp(-dt / 0.25)
+	N.her_big = lerpf(float(N.get("her_big", 0.5)), clampf(1.1 / (2.0 * half * maxf(-h.z, 0.4)), 0.0, 1.5) if h.z < 0.0 else 0.2, c)
+	N.sky = clampf((asin(clampf(-eye.basis.z.y, -1.0, 1.0)) + deg_to_rad(fov) * 0.5) / deg_to_rad(fov), 0.0, 1.0)
+	var a := eye.affine_inverse() * (her.atlas as Vector3); var deep := maxf(-a.z, 0.3); var seen := inside(eye, her.atlas, fov) * clampf(0.95 / (2.0 * half * deep) / 0.33, 0.0, 1.3) if float(N.get("atlas", 0.0)) > 0.0 else 0.0
+	var spot := Vector2(a.x, a.y) / (half * deep); var sweep := (spot - _spot).length() / dt if _spot != Vector2.INF and dt > 0.0 else 0.0; _spot = spot
+	N.atlas_seen = lerpf(float(N.get("atlas_seen", 0.0)), seen, c); var shows := float(N.get("atlas_scan", -1.0)) >= 0.0 or float(N.get("atlas_cast", -1.0)) >= 0.0
+	N.atlas_leads = lerpf(float(N.get("atlas_leads", 0.0)), 1.0 if shows else clampf(seen, 0.0, 1.0) * clampf(minf(sweep, 4.0) * 0.8 + float(N.get("atlas_turn", 0.0)) * 0.12, 0.0, 1.0), c)
 
 # ------------------------------------------------------------------ the place
 static func _night(h: float) -> float: h = fposmod(h, 24.0); return 1.0 - smoothstep(4.8, 6.5, h) if h < 12.0 else smoothstep(17.5, 19.2, h)
@@ -89,16 +107,57 @@ func _push(id: String, p: Vector3, from: Vector3, dt: float, s, jet: float) -> v
 		elif jet < 0.4: say("kick", p, {"kick": lerpf(L.top, L.v, 0.35)})
 
 # ------------------------------------------------------------------ Atlas
-## his two fans, and the small motors that turn his eye and his ears: he is heard before he is seen
-var _eye_was := Vector2.ZERO; var _ears_was := Vector2.ZERO; var _whirr := 0.0
-func _atlas(dt: float) -> void:
-	var a = atlas_fn.call(); var N := numbers; N.atlas = 0.0
-	if a == null or not is_instance_valid(a) or not a.is_visible_in_tree(): return
-	var p: Dictionary = a.pose1; her.atlas = a.now_.origin; N.atlas = 1.0 if a.perch != "sits" else 0.0; N.atlas_go = clampf(absf(float(a.mind.spin)) / 40.0, 0.0, 1.0)
+## The small robot: two rotors, small motors that turn eye and ears, and a language (its words: recipes.json). It is heard before it is seen.
+##   numbers   atlas (1 = about), atlas_go (rotors, 0 to 1), atlas_push (0 to 1), atlas_v (m/s), atlas_near (m from the ear), atlas_turn (rad/s), atlas_scan and atlas_cast (0 to 1 while the light runs, else -1)
+##   happens   atlas passes (so that its loudest moment falls on the nearest one), atlas pushes, atlas says {word}, atlas reads and atlas draws (one note at a time while the light runs over an animal, or forms one)
+const PASS_AHEAD := 0.34       # s before the nearest point a pass begins to be heard
+const PASS_NEAR := 3.4         # m: farther off nothing whizzes
+const PASS_FAST := 0.5         # m/s past the ear, and fast enough to be seen crossing: PASS_TURN (a second, his way over his distance)
+const PASS_TURN := 0.45
+var _eye_was := Vector2.ZERO; var _ears_was := Vector2.ZERO; var _whirr := 0.0; var _at_was := Vector3.INF; var _ear_was := Vector3.INF; var _rel := Vector3.ZERO; var _passed := -9.0; var _shove := 0.0
+var _beat := -1; var _note := 0.0; var _gaze := "ahead"; var _state := 0; var _chat := 14.0; var _called := false; var _told := -9.0; var _formed := false; var _home := false; var _perch := "away"
+func _atlas(dt: float, t: float) -> void:
+	var a = atlas_fn.call(); var N := numbers; N.atlas = 0.0; N.atlas_scan = -1.0; N.atlas_cast = -1.0
+	if a == null or not is_instance_valid(a) or not a.is_visible_in_tree(): _at_was = Vector3.INF; return
+	var p: Dictionary = a.pose1; var at: Vector3 = a.now_.origin; her.atlas = at; N.atlas = 1.0 if a.perch != "sits" else 0.0; N.atlas_go = clampf((absf(float(a.mind.spin)) - 4.0) / 38.0, 0.0, 1.0)
+	var hard := clampf((a.flight.push as Vector3).length() / 7.0, 0.0, 1.0); N.atlas_push = hard; N.atlas_v = (a.flight.vel as Vector3).length(); var way := at - eye.origin; N.atlas_near = way.length(); N.at_atlas = at
+	N.still = minf(float(N.get("still", 0.0)) + dt / 9.0, 1.0) if N.atlas_v < 0.35 and hard < 0.3 else maxf(float(N.get("still", 0.0)) - dt / 0.8, 0.0)
+	if hard > 0.55 and _shove < 0.3 and N.atlas > 0.0: say("atlas pushes", at, {"hard": hard})
+	_shove = hard if hard > _shove else maxf(_shove - dt / 0.4, hard)
+	# past the ear: how it moves as the ear sees it
+	if _at_was != Vector3.INF and _at_was.distance_to(at) < 1.0:
+		_rel = _rel.lerp(((at - _at_was) - (eye.origin - _ear_was)) / dt, 1.0 - exp(-dt / 0.06)); var v := _rel.length(); var to := -way.dot(_rel) / maxf(v * v, 1e-4)
+		if v > PASS_FAST and v > PASS_TURN * (way + _rel * to).length() and to > 0.0 and to < PASS_AHEAD and (way + _rel * to).length() < PASS_NEAR and t - _passed > 0.8: _passed = t; say("atlas passes", at, {"fast": v, "gap": (way + _rel * to).length()})
+	_at_was = at; _ear_was = eye.origin
+	_atlas_says(a, dt, t, at)
 	if not p.has("eye") or not p.has("blade"): return
-	var eye_: Vector2 = p.eye; var ears := Vector2(p.blade[0].x, p.blade[1].x) * (PI / 180.0); var v := maxf(_eye_was.distance_to(eye_), _ears_was.distance_to(ears) * 0.7) / dt; _eye_was = eye_; _ears_was = ears
-	if v < 30.0: _whirr = lerpf(_whirr, v, 0.25)
+	var eye_: Vector2 = p.eye; var ears := Vector2(p.blade[0].x, p.blade[1].x) * (PI / 180.0); var u := maxf(_eye_was.distance_to(eye_), _ears_was.distance_to(ears) * 0.7) / dt; _eye_was = eye_; _ears_was = ears
+	if u < 30.0: _whirr = lerpf(_whirr, u, 0.25)
 	N.atlas_turn = _whirr
+func _atlas_says(a, dt: float, t: float, at: Vector3) -> void:
+	var F = a.meets.find; var m = a.mind; var N := numbers; var word := ""
+	if F != null:
+		if F.beat != _beat:
+			_beat = F.beat; _note = 0.0; word = {F.NOTICE: "found", F.TELL: "look", F.HOLD: "careful", F.JOY: "joy"}.get(F.beat, "")
+			if F.beat == F.NOTICE: _formed = false; _home = false
+		N.atlas_scan = clampf(F.scan, 0.0, 1.0) if F.beat == F.SCAN and F.scan >= 0.0 else -1.0; N.atlas_cast = F.cast if F.beat == F.SHOW and F.cast < 1.0 else -1.0; _note -= dt
+		if N.atlas_scan >= 0.0 and _note <= 0.0: _note = 0.36; say("atlas reads", at, {"part": N.atlas_scan})
+		elif N.atlas_cast >= 0.0 and _note <= 0.0: _note = 0.27; say("atlas draws", F.cast_at, {"part": N.atlas_cast})
+		if F.beat == F.SHOW and F.cast >= 1.0 and not _formed: _formed = true; word = "here"
+		if _formed and not _home and F.t > F.CAST_FROM + F.CAST_S + 5.2: _home = true; word = "mine"
+		_chat = 9.0
+	else:
+		_beat = -1
+		if m.pass_t < m.PASS_S and not _called: word = "calls"
+		elif a.perch != _perch and a.perch in ["sits", "up"]: word = "settles" if a.perch == "sits" else "off"
+		elif m.state != _state and m.state == m.SHOW: word = "look"
+		elif m.gaze != _gaze and m.gaze == "find": word = "hm" if m.big < 0.5 else "found"
+		elif m.gaze != _gaze and m.gaze == "her": word = "you"
+		_chat -= dt
+		if word == "" and _chat <= 0.0 and N.atlas > 0.0: word = "sings"
+	_called = m.pass_t < m.PASS_S; _perch = a.perch; _state = m.state; _gaze = m.gaze
+	if word == "" or (t - _told < 1.6 and F == null): return
+	_told = t; _chat = rng.randf_range(16.0, 34.0); say("atlas says", at, {"word": word})
 
 # ------------------------------------------------------------------ air and splash
 ## the bubbles that were born this tick (bubbles.gd tells): the first of a gulp speaks for all of it; of the rest one in some

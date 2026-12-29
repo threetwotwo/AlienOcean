@@ -1,6 +1,6 @@
-"""Grain cutter 1.0.0 (29 Dec 2026): cuts the game's sounds out of real recordings, small pieces of one kind to a pack.
+"""Grain cutter 1.1.0 (29 Dec 2026): cuts the game's sounds out of real recordings, small pieces of one kind to a pack.
    python3 -I tools/sound/grains.py RAW OUT      RAW: the recordings, OUT: assets/sound (packs and grains.json)
-What is cut from where is tools/sound/cuts.json. Nothing is made up and nothing is shifted in pitch: a piece is cut, cleaned of rumble and hiss, faded at its
+What is cut from where is tools/sound/cuts.json. Nothing is made up, and water, breath and animals are never shifted in pitch: a piece is cut, cleaned of rumble and hiss, faded at its
 ends and set to one loudness (REF, the loudest 100 ms), so a level in a recipe means the same for every piece. Real loudness lives in the recipes."""
 import sys, os, json, glob, subprocess, numpy as np
 from scipy import signal as S
@@ -77,7 +77,7 @@ def pack(fam, G):
     BANK['grains'][fam] = rows; print(f"{fam:10s} {len(rows):4d} pieces {at / SR:6.1f} s  {min(r['n'] for r in rows) / SR:.2f} to {max(r['n'] for r in rows) / SR:.2f} s, bright {min(r['bright'] for r in rows)} to {max(r['bright'] for r in rows)} Hz")
 for fam, c in CUT['grains'].items():
     G = []
-    for ref in c['from']:
+    for ref_k, ref in enumerate(c['from']):
         x = clean(hush(load(ref), c['hush']) if 'hush' in c else load(ref), c)
         if 'slice' in c: lo, hi = c['slice']; P = pieces(x, lo, hi, c.get('each', 60)); i, o = -0.12, -0.45      # (less than 0: a share of the piece's own length: water that is stirred comes and dies away, it does not switch on)
         elif 'snaps' in c:      # a shrimp's snap: a click far over the sea about it, with nothing near it
@@ -86,9 +86,10 @@ for fam, c in CUT['grains'].items():
         elif 'peaks' in c:
             e = env(x, 3); q = S.find_peaks(e, height=e.max() * 0.25, distance=int(c['peaks'] * SR))[0]; P = [x[max(0, k - int(0.012 * SR)):k + int(c['peaks'] * SR)] for k in q]; i, o = c['in'], c['out']
         else: P = [x]; i, o = c['in'], c['out']
+        if 'soft' in c: i = c['soft']      # (seconds to its full level: a click becomes a tap)
         if 'crop' in c: P = [y[max(0, int(env(y, 60)[:int(len(y) * c['crop'])].argmax()) - int(0.05 * SR)):] for y in P]      # it begins where it is at its strongest
         if 'dies' in c: P = [y * np.exp(-np.arange(len(y)) / SR / c['dies'] / max(1, len(y) / SR / 3)) for y in P]      # a blow and what is left of it: a wave that broke goes on, a plunge is over
-        G += [(fade(y, i, o), {'src': ref, 'raw': round(loud(y), 1)}) for y in P if len(y) > 0.03 * SR]
+        G += [(fade(y, i, o), {'src': ref, 'raw': round(loud(y), 1), **({'hz': c['hz'][ref_k]} if 'hz' in c else {})}) for y in P if len(y) > 0.03 * SR]
     m = c.get('most', 60)
     if len(G) > m: G = [G[k] for k in np.unique(np.linspace(0, len(G) - 1, m).astype(int))]
     pack(fam, G)
@@ -105,6 +106,28 @@ for bed, c in CUT['beds'].items():
         x = load(ref); x = clean(x, c); x = calm(x, c['calm']) if 'calm' in c else x; x = even(x, c['even']) if c['even'] else x
         x = fade(x, 0.05, 0.05); x *= 10 ** ((c['lufs'] - (-0.691 + 10 * np.log10((weigh(x) ** 2).mean()))) / 20); pk = abs(x).max(); x = np.clip(x, -0.97, 0.97) if pk > 0.97 else x
         f = f'{bed}_{k}.ogg'; p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '4', '-fflags', '+bitexact', '-map_metadata', '-1', f'{OUT}/{f}'], input=x.astype(np.float32).tobytes()); assert p.returncode == 0
-        rows.append({'file': f, 's': round(len(x) / SR, 2), 'src': ref, 'peak': round(float(20 * np.log10(pk)), 1)})
+        rows.append({'file': f, 's': round(len(x) / SR, 2), 'src': ref, **({'hz': c['hz']} if 'hz' in c else {}), 'peak': round(float(20 * np.log10(pk)), 1)})
     BANK['beds'][bed] = rows; print(f"{bed:14s} {len(rows)} stretches {sum(r['s'] for r in rows):6.1f} s, peaks {[r['peak'] for r in rows]}")
+def note(x, have, hz, shape, s, r, more):
+    """One syllable of Atlas: a held note of a real ocarina, played back along a line of pitch (that is what a voice is: a note that moves), with a singing glass an octave over it and a celesta's soft touch at its start."""
+    n = int(s * SR); u = np.arange(n) / n; ss = lambda a, b: np.clip((u - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((u - a) / (b - a), 0, 1)); t = np.arange(n) / SR
+    c = {'flat': -0.8 * (1 - ss(0, 0.22)) - 0.25 * ss(0.7, 1), 'up': -3.2 * (1 - ss(0.12, 0.62)) + 0.3 * ss(0.7, 1), 'down': 0.4 * (1 - ss(0, 0.2)) - 3.0 * ss(0.35, 0.95), 'hop': 3.6 * np.sin(np.pi * np.clip((u - 0.1) / 0.75, 0, 1)) ** 2 - 0.6 * (1 - ss(0, 0.15)),
+         'trill': 1.0 + 1.0 * np.tanh(2.2 * np.sin(2 * np.pi * (10.5 + r.uniform(-0.8, 0.8)) * t)) * ss(0.05, 0.25), 'long': -1.2 * (1 - ss(0, 0.16)) + 0.22 * np.sin(2 * np.pi * (5.1 + r.uniform(-0.3, 0.3)) * t) * ss(0.35, 0.8) - 0.3 * ss(0.85, 1)}[shape]
+    f = hz * 2 ** ((c + r.uniform(-0.06, 0.06)) / 12)
+    def play(z, z_hz, k, at): p = at * SR + np.concatenate([[0], np.cumsum(f * k / z_hz)[:-1]]); p = np.where(p > len(z) - 2, p % (len(z) - 2), p); i = p.astype(int); return z[i] + (z[i + 1] - z[i]) * (p - i)
+    rms = lambda z: np.sqrt((z ** 2).mean()) + 1e-9; y = play(x, have, 1.0, r.uniform(0, 1.5)); y = y / rms(y) + 0.55 * play(x, have, 2 ** (7 / 1200), r.uniform(1.5, 3)) / rms(y); y /= rms(y)      # (two of them a hair apart: warmth)
+    y = np.tanh(0.9 * y + 0.22) - np.tanh(0.22); y /= rms(y)      # an ocarina is almost bare of overtones: a little drive gives the vowel below something to open on
+    g, g_hz, k_hz, k = more['glass'], more['glass_hz'], more['touch_hz'], more['touch']; q = play(g, g_hz, 2.0, r.uniform(0, 1.0)); y += 0.15 * q / rms(q) * ss(0.1, 0.5)
+    lp = lambda z, hz_: S.sosfiltfilt(S.butter(1, hz_, fs=SR, output='sos'), z); m = {'flat': 0.45 + 0 * u, 'up': 0.15 + 0.75 * ss(0.15, 0.7), 'down': 0.7 - 0.6 * ss(0.3, 0.9), 'hop': 0.2 + 0.7 * np.sin(np.pi * u) ** 2, 'trill': 0.6 + 0 * u, 'long': 0.25 + 0.5 * ss(0.05, 0.4) - 0.35 * ss(0.6, 1)}[shape]
+    y = lp(y, 1.15 * hz) * (1 - m) + lp(y, 3000) * m      # "oo" to "ah"
+    q = play(k, k_hz, 1.0, 0.0); y += 0.5 * rms(y) * q / (abs(q[:3200]).max() + 1e-9) * np.exp(-t / 0.09)
+    a = np.sin(np.pi / 2 * np.clip(t / 0.028, 0, 1)) ** 2; b = np.clip((s - t) / min(0.16, s * 0.45), 0, 1); return y * a * b ** 1.6 * (0.8 + 0.2 * np.sin(np.pi * u))
+def words(fam, c):
+    r = np.random.default_rng(29); t = c['touch']; G = []; more = {'glass': load(c['glass']['of']), 'glass_hz': c['glass']['hz'], 'touch': load(t['of']), 'touch_hz': t['hz']}; src = [(load(q['of']), q['hz'], q) for q in c['from']]
+    for hz in c['notes']:
+        x, have, q = min(src, key=lambda q: abs(np.log(q[1] / hz)))
+        for shape, s in c['shapes'].items():
+            for k in range(c['takes']): G.append((note(x, have, hz, shape, s * r.uniform(0.9, 1.12), r, more), {'src': q['of'], 'hz': hz, 'shape': shape, 'raw': 0.0}))
+    pack(fam, G)
+for fam, c in CUT.get('voices', {}).items(): words(fam, c)
 json.dump(BANK, open(OUT + '/grains.json', 'w'), indent=0); print(round(sum(os.path.getsize(q) for q in glob.glob(OUT + '/*')) / 1e6, 1), 'MB')
