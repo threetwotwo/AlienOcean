@@ -31,7 +31,9 @@ var seg := PackedVector3Array()             # the way from one joint to the next
 var len_ := PackedFloat32Array()
 var stiff := PackedFloat32Array()
 var low := PackedFloat32Array()             # how deep inside the head's form a joint may lie (as it was made)
-var low_cup := PackedFloat32Array()         # 1 = this joint is made outside the ear cups and stays outside
+var low_cup := PackedFloat32Array()         # how near to its ear cup a joint may come (as it was made)
+var grip := PackedFloat32Array()            # how firmly the ear cup above it holds a joint (GRIP)
+var wide := PackedFloat32Array()
 var p := PackedVector3Array(); var v := PackedVector3Array()
 var phase := PackedFloat32Array()
 var head_rest := Transform3D()              # the head bone's rest frame in her skeleton
@@ -43,15 +45,42 @@ var usec := 0
 ## her head without hair, in the skeleton's rest space: middle and half sizes (a little inside the scalp)
 const HEAD_C := Vector3(0, 1.440, 0.0); const HEAD_R := Vector3(0.140, 0.165, 0.140)
 const ROUND := 0.25      # how fast an end caught behind an ear cup slides round it, a share of the way each tick
-const CUPS := [Vector3(0.182, 1.400, -0.008), Vector3(-0.182, 1.400, -0.008)]; const CUP_R := 0.046
+const CUP := Vector3(0.177, 1.400, -0.008); const CUP_R := 0.062; const CUP_H := 0.031      # an ear cup is a disc: its middle (hers on the left is the same, mirrored), how far to its rim, half as thick as it is
+const GRIP := 0.3      # what is made under an ear cup is held there by its pad, as hair is; the part of the lock above it gives a little: this share of the way back each tick. Until 29 Dec 2026 ends slid out from under the cups, forward over her cheek
+const WIDE := [0.30, 0.022]      # a broad lock keeps its middle line this much of its breadth from the rim, at most so far (m): what is left its own points feel (look/girl_hair.gdshader)
 
 static func available() -> bool: return ResourceLoader.exists(DIR + "girl_hair_0.res") and FileAccess.file_exists(DIR + "girl_hair.json")
 func load_from(rest_head: Transform3D) -> void:
-	setup(rest_head, JSON.parse_string(FileAccess.get_file_as_string(dir + "girl_hair.json"))); mat.shader = load("res://look/girl_hair.gdshader")
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "girl_hair.json")); setup(rest_head, j); _rooms(j); mat.shader = load("res://look/girl_hair.gdshader")
 	for i in 3: add_mesh(CornerOrder.mesh(load(dir + "girl_hair_%d.res" % i)), [0.0, 4.5, 11.0][i], [4.5, 11.0, 40.0][i])
 	var box := mi[0].mesh.get_aabb()      # one box for the three sizes, or none is drawn at some distance where they change (girl_model.gd _one_box)
 	for x in mi: box = box.merge(x.mesh.get_aabb())
 	for x in mi: x.custom_aabb = box
+
+## what a lock can touch, for the shader (look/girl_hair.gdshader touched): four small rooms of numbers from tools/girl_light/touch.py. Built once, however many girls there are
+static var _kept := {}
+func _rooms(j: Dictionary) -> void:
+	if not j.has("touch") or OS.get_environment("AO_HAIR_TOUCH") == "0": return
+	if not _kept.has(dir):
+		var b := FileAccess.get_file_as_bytes(dir + "girl_touch.bin"); var o := 0; var l := []
+		for q in j.touch:
+			var n := Vector3i(int(q.n[0]), int(q.n[1]), int(q.n[2])); var im: Array[Image] = []; var one := n.x * n.y * 4
+			for z in n.z: im.append(Image.create_from_data(n.x, n.y, false, Image.FORMAT_RGBA8, b.slice(o, o + one))); o += one
+			var t3 := ImageTexture3D.new(); t3.create(Image.FORMAT_RGBA8, n.x, n.y, n.z, false, im); l.append(t3)
+		_kept[dir] = l
+	for i in j.touch.size():
+		var q: Dictionary = j.touch[i]; var k: String = q.name; mat.set_shader_parameter("room_" + k, _kept[dir][i]); mat.set_shader_parameter(k + "_at", Vector3(q.at[0], q.at[1], q.at[2])); mat.set_shader_parameter(k + "_size", Vector3(q.size[0], q.size[1], q.size[2]))
+	feels = true
+var feels := false
+## where her chest, neck, shoulders and sleeves are now, seen from her head. chest, neck, arms: from how she was made to the world, two for each arm, the left first (girl_model.gd _shoulders); sleeves: [from, to, radius] in the world
+const MIRROR := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)), Vector3.ZERO)
+func touches(chest: Transform3D, neck: Transform3D, arms: Array, sleeves: Array) -> void:
+	if not feels: return
+	var x := skel.global_transform; var inv := x.affine_inverse(); var a := PackedVector4Array(); var b := PackedVector3Array()
+	for z in sleeves: var p0: Vector3 = inv * z[0]; a.append(Vector4(p0.x, p0.y, p0.z, z[2])); b.append(inv * z[1])
+	mat.set_shader_parameter("to_chest", chest.affine_inverse() * x); mat.set_shader_parameter("to_neck", neck.affine_inverse() * x); var to := []
+	for i in arms.size(): to.append(Projection((MIRROR if i > 1 else Transform3D.IDENTITY) * (arms[i] as Transform3D).affine_inverse() * x))
+	mat.set_shader_parameter("to_arm", to); mat.set_shader_parameter("sleeve_a", a); mat.set_shader_parameter("sleeve_b", b); mat.set_shader_parameter("touch_on", 1.0)
 
 func setup(rest_head: Transform3D, m: Dictionary) -> void:
 	head_rest = rest_head; add_child(skel)
@@ -59,13 +88,20 @@ func setup(rest_head: Transform3D, m: Dictionary) -> void:
 	for i in n:
 		var l: Dictionary = m.locks[i]
 		for j in NJ + 1: rest.append(Vector3(l.j[j][0], l.j[j][1], l.j[j][2]))
-		far.append(1 if float(l.j[NJ][1]) > 1.42 else 0); stiff.append(l.stiff); phase.append(fposmod(i * 2.399, TAU))
+		far.append(1 if float(l.j[NJ][1]) > 1.42 else 0); stiff.append(l.stiff); phase.append(fposmod(i * 2.399, TAU)); wide.append(minf(float(l.get("w", 0.05)) * WIDE[0], WIDE[1]))
 		for j in NJ:
 			var a := rest[i * (NJ + 1) + j]; var b := rest[i * (NJ + 1) + j + 1]; seg.append(b - a); len_.append((b - a).length())
 			skel.add_bone("h%d_%d" % [i, j]); skel.set_bone_rest(1 + i * NJ + j, Transform3D(Basis(), a)); skel.set_bone_pose_position(1 + i * NJ + j, a)
-	for q in rest: low.append(minf(1.0, _level(q))); low_cup.append(1.0 if q.distance_to(CUPS[0]) > CUP_R + SKIN and q.distance_to(CUPS[1]) > CUP_R + SKIN else 0.0)
+	for q in rest: low.append(minf(1.0, _level(q))); low_cup.append(minf(SKIN, _cup(q, 0.0)))
+	grip.resize(rest.size())
+	for i in n:
+		var on := false
+		for j in range(NJ, 0, -1):
+			var q := rest[i * (NJ + 1) + j]; var under := absf(q.x) < CUP.x and Vector2(q.y - CUP.y, q.z - CUP.z).length() < CUP_R - 0.006; on = on or under; grip[i * (NJ + 1) + j] = 1.0 if under else GRIP if on else 0.0
 	p = rest.duplicate(); v.resize(p.size())
 
+## how far a place is from the nearer ear cup, minus = in it
+static func _cup(q: Vector3, more: float) -> float: return maxf(absf(absf(q.x) - CUP.x) - CUP_H, Vector2(q.y - CUP.y, q.z - CUP.z).length() - CUP_R - more)
 static func _level(q: Vector3) -> float: return ((q - HEAD_C) / (HEAD_R + Vector3.ONE * SKIN)).length()
 
 func add_mesh(m: Mesh, near: float, far: float) -> void:
@@ -114,11 +150,15 @@ func _tick(x: Transform3D, solids: Array, h: float, flow: Vector3) -> void:
 			var way := d / L
 			for r2 in 2:
 				var hit := false; var l := inv * e
-				if low_cup[q] >= 1.0:
-					for cup in CUPS:
-						var u2: Vector3 = l - cup; var ul := u2.length()
-						if ul < CUP_R + SKIN and ul > 1e-4:      # out of the cup, and round it to the side it was made on: the shortest way out alone left an end caught between cup and head after a quick turn, folded like a hook
-							var own: Vector3 = (rest[q] - cup).normalized(); e = x * (cup + (u2 / ul + own * ROUND * smoothstep(0.8, 0.3, own.dot(u2 / ul))).normalized() * (CUP_R + SKIN)); hit = true
+				var ry := l.y - CUP.y; var rz := l.z - CUP.z; var far_ := CUP_R + wide[i] + SKIN
+				if absf(ry) < far_ and absf(rz) < far_:
+					var rad := sqrt(ry * ry + rz * rz); var ax := absf(l.x) - CUP.x; var dx := absf(ax) - CUP_H; var own := rest[q]; var oy := own.y - CUP.y; var oz := own.z - CUP.z; var ol := sqrt(oy * oy + oz * oz); var R := CUP_R + clampf(ol - CUP_R, 0.0, wide[i]); var lim: float = low_cup[q]
+					if ax < 0.0 and ol > CUP_R: dx = -1.0      # what was made beside the cup may not slip in between cup and head
+					if maxf(dx, rad - R) < lim:      # out of the cup: a lock that hangs beside it goes back over the rim and round it to the side it was made on (the shortest way out alone left an end caught between cup and head after a quick turn, folded like a hook), one that hangs under it or lies on it out by that side
+						if (ol > CUP_R and (rad - R > dx or ax < 0.0) or ax > 0.0 and (ol > CUP_R or absf(own.x) < CUP.x) and absf((inv * p[q - 1]).x) < CUP.x) and rad > 1e-4:      # and an end whose lock comes from her side of the cup never stands on its outside: it would run through it
+							var uy := ry / rad; var uz := rz / rad; var turn_ := ROUND * smoothstep(0.8, 0.3, (oy * uy + oz * uz) / ol); uy += oy / ol * turn_; uz += oz / ol * turn_; var ul := (R + lim) / maxf(sqrt(uy * uy + uz * uz), 1e-4); e = x * Vector3(l.x, CUP.y + uy * ul, CUP.z + uz * ul)
+						else: e = x * Vector3(signf(l.x) * (CUP.x + (CUP_H + lim) * (1.0 if ax > 0.0 else -1.0)), l.y, l.z)
+						hit = true
 				for z in solids:
 					var ab: Vector3 = z[1] - z[0]; var cc: Vector3 = z[0] + ab * clampf((e - z[0]).dot(ab) / maxf(ab.length_squared(), 1e-9), 0.0, 1.0); var g := e - cc; var gl := g.length(); var rr: float = z[2] + SKIN
 					if gl < rr and gl > 1e-5: e = cc + g * (rr / gl); hit = true
@@ -127,6 +167,7 @@ func _tick(x: Transform3D, solids: Array, h: float, flow: Vector3) -> void:
 				var w2 := e - p[q - 1]; var wl := w2.length(); if wl > 1e-6: way = w2 / wl
 				if r2 == 0 or not hit: e = p[q - 1] + way * L
 				if not hit: break
+			if grip[q] > 0.0: e = e.lerp(x * rest[q], grip[q]); way = (e - p[q - 1]).normalized()
 			v[q] = (e - o) / h; p[q] = e; turn = Quaternion(d / L, way) * turn
 var _hc := Vector3.INF
 var _ph := 0.0

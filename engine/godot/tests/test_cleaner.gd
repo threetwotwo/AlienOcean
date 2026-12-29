@@ -5,6 +5,8 @@ const Dwell := preload("res://blockout/blockout_dwell.gd"); const Clean := prelo
 class Someone:
 	extends RefCounted
 	var pos := Vector3(0, 1e4, 0); var vel := Vector3.ZERO
+	var pace: float:
+		get: return vel.length()
 class Actors:
 	extends RefCounted
 	var p = Someone.new()

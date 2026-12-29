@@ -73,7 +73,7 @@ func plug_tick(dt: float, services) -> void:
 	if awake and school != null and school.sim != null:      # it thinks at the beat of what draws it, no oftener (as blockout_hang.gd)
 		_held += dt; if _held < school._beat_s - 1e-4 and not school.sim.pos.is_empty(): return
 		dt = _held; _held = 0.0
-	if awake: lamps.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
+	if awake: lamps.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
 	if school != null and school.sim != null and awake: _tell(); school.advance(dt, false)
 	if school != null: school.visible = awake
 
