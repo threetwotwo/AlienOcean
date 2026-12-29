@@ -244,9 +244,9 @@ static func set_light(manifest: Dictionary, frame: Transform3D, by: Object) -> v
 	set_rooms(manifest.get("rooms", got.get("rooms", [])), frame)
 static func drop_level_water(by: Object) -> void:
 	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
-## A cave or a hall inside a level has its own light: "rooms": [{"what", "at": [x, y, metres above the sea's level (below: under 0)], "r": m, "edge": m, "water": {any of LEVEL_WATER but the sea and the depth}}].
+## A cave or a hall inside a level has its own light: "rooms": [{"what", "at": [x, y, metres above the sea's level (below: under 0)], "r": m, "edge": m, "water": {any of LEVEL_WATER but the sea and the depth}, "sun": {"waves", "wave_m", "haze"}: its own waves over it (SunMap.room)}].
 ## Whole within r of at, the level's own from r + edge outward; between them it changes with her as she swims, as an eye that grows used to the dark. The nearest room counts.
-static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}]
+static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}, its own sun]
 static var room_k := 0.0          # how far she is in one now, 0 to 1
 static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 	for q: Dictionary in rooms:
@@ -254,7 +254,7 @@ static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 		for k: String in q.water:
 			if not level_water.has(k) or LEVEL_SEA.has(k) or k == "depth": push_error("level room: %s must stand in the level's own water, and the sea is one for all" % k); continue
 			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]
-		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own])
+		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {})])
 ## True when the light has changed: apply() then takes it. In 32 steps, so that a swim through a door sets the light 32 times, not every frame.
 static func room_step(eye: Vector3) -> bool:
 	if _rooms.is_empty(): return false
@@ -266,6 +266,7 @@ static func room_step(eye: Vector3) -> bool:
 	if room != _room: for k: String in _rooms[_room][3]: level_water[k] = _rooms[_room][3][k][0]
 	room_k = best; _room = room
 	for k: String in _rooms[room][3]: level_water[k] = lerpf(_rooms[room][3][k][0], _rooms[room][3][k][1], best)
+	SunMap.room(best, _rooms[room][4])
 	level_water.id = hash([level_water.by, level_water.id, room, best]); return true
 static var _room := 0
 ## how far a room's own word on a setting counts where she is now: 0 outside, or in a room that says nothing about it
