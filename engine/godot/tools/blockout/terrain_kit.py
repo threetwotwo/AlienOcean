@@ -95,9 +95,13 @@ class Place:
         wide = edt(s.solid < 0) * C * 2; ok = True; out = {}
         for w in s.ways:
             T = s.path(w); W = s.world(T); d = mc(wide, s.ijk(W), order=1, mode="nearest"); roof = np.array([(mc(s.solid, s.ijk(np.c_[np.full(20, p[0]), np.full(20, p[1]), np.linspace(p[2] + 1, -.6, 20)]), order=1, mode="nearest") > 0).any() for p in W[::2]]); i = int(d.argmin()); good = d[i] >= DOOR; ok &= good
-            out[w] = dict(m=round(len(T) * .5), s=round(len(T) * .5 / 2.6), narrow=round(float(d[i]), 1), where=T[i].round(1).tolist(), rise=round(float(np.ptp(T[:, 2])), 1), roofed=round(float(roof.mean()), 2)); g = s.q.get("goal")
+            out[w] = dict(m=round(len(T) * .5), s=round(len(T) * .5 / 2.6), narrow=round(float(d[i]), 1), where=T[i].round(1).tolist(), rise=round(float(np.ptp(T[:, 2])), 1), roofed=round(float(roof.mean()), 2)); g = [q for q in s.q.get("goal", []) if mc(s.solid, s.ijk(s.world(np.array([[*q[:2], Z_(q[2])]], float))), order=1, mode="nearest")[0] < 0]; ok &= len(g) == len(s.q.get("goal", []))      # a goal inside the rock can never be seen
             if g: v = s.seen(W[::6], s.world(np.array([[*q[:2], Z_(q[2])] for q in g]))).any(1); out[w]["goal_seen"] = round(float(v.mean()), 2); out[w]["goal_lost_and_found"] = int((np.diff(v.astype(int)) == 1).sum())
             print("%s %-6s %3d m, about %2d s; heights %.1f m; under a roof %2.0f %%; narrowest %.1f m%s%s" % ("ok  " if good else "TIGHT", w, out[w]["m"], out[w]["s"], out[w]["rise"], 100 * out[w]["roofed"], d[i], "" if good else " at t %.0f n %.0f z %.0f" % tuple(T[i]), "; the goal in sight %.0f %% of the way, found again %d times" % (100 * out[w]["goal_seen"], out[w]["goal_lost_and_found"]) if g else ""))
+        X, Y = np.meshgrid(s.x, s.y, indexing="ij"); top = np.where((s.s > 0).any(2), s.z[s.s.shape[2] - 1 - (s.s > 0)[:, :, ::-1].argmax(2)], -99.0)
+        for nm, mx, my, r, high in s.q.get("free", []):      # spots other places need: [name, map x, map y, radius, how high above the sand rock may stand there]
+            near = np.hypot(X - (mx - s.mid[0]), Y - (my - s.mid[1])) < r; bad = near & (top > s.fl + high); good = not bad.any(); ok &= good; out.setdefault("free", {})[nm] = bool(good); print("%s free: %s%s" % ("ok  " if good else "TAKEN", nm, "" if good else ", rock stands on %.0f m2 of it, up to %.1f m high" % (bad.sum() * C * C, (top - s.fl)[bad].max())))
+        if len(g) < len(s.q.get("goal", [])): print("WRONG goal: %d of its points lie inside the rock" % (len(s.q["goal"]) - len(g)))
         A = [s.path(w) for w in s.ways]
         if len(A) > 1: print("     the ways part by up to %.0f m, in height by up to %.0f m, and end %.1f m from each other" % (max(np.linalg.norm(A[1][:, None, :2] - A[0][None, :, :2], axis=2).min(1)), max(p[2] - A[0][np.abs(A[0][:, 0] - p[0]).argmin(), 2] for p in A[1]), np.linalg.norm(A[0][-1] - A[1][-1])))
         return out, ok
