@@ -21,4 +21,33 @@ func _plan() -> Array:
 			return [_sw(3.5, -8.5, -7.5, 0.8, 0.9), ["mark", "in"], ["look", _p(13.5, -5, -7.4), 0.5], _sw(13.5, -2.0, -7.4, 2.0, 2.2), ["mark", "one"], _sw(12.5, -3.4, -7.4, 0.7, 0.8), ["look", _p(26, -6, -7.2), 1.0], _sw(26, -1.5, -7.4, 2.0, 2.4), ["mark", "two"], _sw(25, -0.6, -7.4, 0.7, 0.8), ["look", _p(41, -6, -7), 1.0], _lull(), ["mark", "goes"], _sw(41, -2, -7.4, 2.0, 2.8), ["mark", "three"], _sw(49, -1, -7.2, 1.0), _sw(56, 0, -7.4, 0.8), ["mark", "through"], ["end"]]
 		"puzzle_crossing impatient": # the same, but does not wait for the lull
 			return [_sw(3.5, -8.5, -7.5, 0.8, 0.9), ["mark", "in"], ["look", _p(13.5, -5, -7.4), 0.5], _sw(13.5, -2.0, -7.4, 2.0, 2.2), ["mark", "one"], _sw(12.5, -3.4, -7.4, 0.7, 0.8), ["look", _p(26, -6, -7.2), 1.0], _sw(26, -1.5, -7.4, 2.0, 2.4), ["mark", "two"], _sw(25, -0.6, -7.4, 0.7, 0.8), ["look", _p(41, -6, -7), 1.0], ["until", func() -> bool: return BlockoutPuzzle.breath(_puz().rivers[1], _puz().t) > 0.9 and fposmod(_puz().t, 9.0) > 4.0 and fposmod(_puz().t, 9.0) < 6.0, _p(41, -6, -7)], ["mark", "goes"], ["for", _p(49, -1, -7.2), 2.0, 12.0], ["end"]]
+		"puzzle_leap plain":         # swims up to the lip and leaps with her own kick
+			return [_sw(6, 1.4, -6.5, 0.8), ["mark", "in"], ["leap", _p(13.5, 1.4, 0.0), _p(27, 0, 1.0), 1.0, 7.0], ["for", _p(28, 0, -2.0), 1.0, 4.0], ["end"]]
+		"puzzle_leap jets":          # the same with her jets, from close under the surface
+			return [_sw(6, 1.4, -6.5, 0.8), ["mark", "in"], ["leap", _p(13.5, 1.4, 0.0), _p(27, 0, 1.0), 2.0, 7.0], ["for", _p(28, 0, -2.0), 1.0, 4.0], ["end"]]
+		"puzzle_leap deep":          # dives down first and comes up with her jets
+			return [_sw(8, -5, -13, 1.0), ["mark", "in"], ["leap", _p(13.8, -3.6, 0.0), _p(27, 0, 1.0), 2.0, 8.0], ["for", _p(28, 0, -2.0), 1.0, 4.0], ["end"]]
+		"puzzle_leap lazy":          # in the rising water, but without her jets
+			return [_sw(9, 1.4, -14, 1.0), _sw(12.6, 1.2, -14.5, 0.6, 0.8), ["look", _p(27, 0, -12), 0.8], ["mark", "in"], ["leap", _p(14.2, 1.2, 0.0), _p(27, 0, 1.0), 1.0, 8.0], ["for", _p(28, 0, -2.0), 1.0, 4.0], ["end"]]
+		"puzzle_leap rides":         # dives into the rising water and lets it add to her jets
+			return [_sw(9, 1.4, -14, 1.0), _sw(12.6, 1.2, -14.5, 0.6, 0.8), ["look", _p(27, 0, -12), 0.8], ["mark", "in"], ["leap", _p(14.2, 1.2, 0.0), _p(27, 0, 1.0), 2.0, 8.0], ["for", _p(28, 0, -2.0), 1.0, 4.0], ["end"]]
+		"puzzle_stone rushes":       # sees the light above and swims at it
+			return [_sw(12, 0, -12.2, 1.0), _sw(24, 1, -12.8, 0.8), ["mark", "in"], ["for", _p(38.5, -2, -6.5), 2.0, 12.0], ["end"]]
+		"puzzle_stone reads":        # into the calm side room, leans on the stone's far end, lets the water carry her
+			return [_sw(12, 0, -12.2, 1.0), _sw(24, 2, -12.6, 0.8), ["mark", "in"], _sw(30, 7, -12.6, 0.8), _sw(32, 16, -12.4, 0.8), ["mark", "side room"], _sw(31.8, 21.8, -12.4, 0.6, 0.9), ["press", _p(31.6, 30, -12.4), 9.0], ["mark", "turned"], ["look", _p(31, 4, -12.2), 3.0], _sw(30.5, 2, -12.2, 0.6, 2.4), _sw(35, -1, -9.5, 0.6, 2.2), _sw(39, -2, -5.5, 0.6, 2.0), _sw(44.5, -3, -1.0, 0.8, 1.4), ["mark", "up in the light"], ["look", _p(46, 4, 1.5), 2.0], ["end"]]
+		"puzzle_dark still":         # hangs still until her own light is gone, and follows the glow the current makes
+			return [_sw(14, 0, -12.6, 0.8), _sw(28, 0, -12.6, 0.8), ["mark", "in"], ["look", _p(44, 4, -9), 5.0], ["mark", "sees it"], _sw(36, 2, -10.4, 0.6), _sw(43, 5, -8.4, 0.6), ["look", _p(54, 8, -7), 2.0], _sw(52, 8, -7.4, 0.7), _sw(60, 3, -8.4, 0.7), _sw(70, 0, -8.8, 0.8), ["mark", "through"], ["end"]]
+		"puzzle_dark hurries":       # swims on into the biggest opening
+			return [_sw(14, 0, -12.6, 1.0), _sw(28, 0, -12.6, 1.0), ["mark", "in"], _sw(35, -7, -13.2, 1.0), _sw(41, -14, -12.6, 1.0), _sw(46, -13, -9.6, 1.0), _sw(42, -6, -7.8, 1.0), ["mark", "back in the hall"], ["end"]]
 	return super()
+
+var fine: Array = []                   # every step near the surface: [t, z, up, input]
+func _physics_process(dt: float) -> bool:
+	if g != null and g.ready_done and m.kit != null and "--fine" in OS.get_cmdline_user_args():
+		var sw = g.girl.body.motor.swimmer
+		if absf(sw.pos.y - Y0) < 3.0 and i > 2: fine.append("%.2f z%.2f up%.2f fwd%.2f %s" % [g.clock.t, sw.pos.y - Y0, sw.vel.y, Vector2(sw.vel.x, sw.vel.z).length(), g.girl.body.motor.mode_name()])
+	return super(dt)
+func _finish() -> void:
+	if not _over: print("PUZZLE ", _place(), " ", who, " ", _puz().events); for l in fine: print("  fine ", l)
+	super()
+func _turned() -> bool: return _puz().stones.any(func(q): return absf(q.x) >= 0.98)

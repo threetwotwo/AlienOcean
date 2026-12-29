@@ -1,12 +1,12 @@
-{"what": "PUZZLE the leap: a ring of rock that rises out of the water with a pool inside; one low lip; rising water below it gives her the speed to jump over", "map_middle": [240, -112], "from": [200, -58], "to": [165, -71], "sand": -13.0, "side": 30, "air": 5, "pieces": [
+{"what": "PUZZLE the leap: a ring of rock that rises out of the water with a pool inside; one low lip; rising water below it gives her the speed to jump over", "map_middle": [240, -112], "from": [200, -58], "to": [165, -71], "sand": -13.0, "side": 30, "air": 8, "pieces": [
   {"is": "pool", "at": [14, 4], "size": [8, 8], "floor": -19.0},
-  {"is": "tower", "name": "ring", "at": [27, 0], "r": 10.5, "top": 3.4, "waist": 0.12, "foot": 2.2, "tilt": 0.02},
-  {"is": "tunnel", "through": [[27.5, 0, 5.0, 7.0], [27.5, 0, -0.5, 6.4], [28, 0, -5.5, 4.8]], "rough": 0.8},
-  {"is": "tunnel", "through": [[26, 0.6, 3.1, 2.6], [12, 1.4, 2.9, 2.8]], "rough": 0.6},
+  {"is": "tower", "name": "ring", "at": [27, 0], "r": 10.5, "top": 6.6, "waist": 0.05, "foot": 2.2, "tilt": 0.02},
+  {"is": "tunnel", "through": [[27.5, 0, 8.0, 7.6], [27.5, 0, -0.5, 6.4], [28, 0, -5.5, 4.8]], "rough": 0.8},
+  {"is": "tunnel", "through": [[27, 0.6, 4.2, 2.7], [12, 1.4, 4.4, 3.1]], "rough": 0.6},
   {"is": "tunnel", "through": [[24, -3, -4.6, 0.9], [13, -5, -5.4, 1.0]], "rough": 0.3},
   {"is": "tower", "at": [6, -17], "r": 5.5, "top": -3.5, "lean": [0.5, 0.8]}, {"is": "tower", "at": [2, 16], "r": 6.0, "top": -5.5}, {"is": "tower", "at": [38, 21], "r": 6.5, "top": -4.2}, {"is": "tower", "at": [40, -20], "r": 6.0, "top": -6.0}],
  "ways": {"low": [[-8, 0, -7], [8, 2, -8], [13, 9, -9], [22, 15, -8]]},
  "goal": [[20, 0, -1]], "spawn": [-6, 0, -6.5],
- "puzzle": {"rivers": [{"id": "rise", "at": [[13.6, 1.2, -18], [13.6, 1.2, -0.6]], "half": 2.6, "soft": 1.0, "speed": 3.4}],
+ "puzzle": {"rivers": [{"id": "rise", "at": [[14.4, 1.2, -18], [14.4, 1.2, 0.0]], "half": 2.3, "soft": 1.0, "speed": 3.4}],
   "goal": {"at": [28, 0, -2.0], "r": 4.5}},
- "views": [[[-8, 0, -6.0], [22, 0, -3]], [[8, 2, -1.2], [24, 0, 2]], [[14, 3, -16], [16, 1, 0]], [[20, -12, -8], [24, -3, -5]]]}
+ "views": [[[-8, 0, -6.0], [22, 0, -3]], [[8, 2, -1.2], [24, 0, 2]], [[-1, -3, 1.5], [22, 0, 2]], [[20, -12, -8], [24, -3, -5]]]}

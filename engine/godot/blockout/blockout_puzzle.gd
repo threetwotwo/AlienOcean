@@ -3,7 +3,7 @@
 ##   rivers [{id, at: [[x, y, z], ...], half: m each side, speed, soft, top, bottom, pulse: [s, share at its weakest, share of the time it is weak], stone, when: 0|1}]
 ##          a wide body of water that moves as one from bed to surface; "pulse" = it breathes; "stone" + "when" = it runs only while that stone stands so
 ##   lees   [{at, r, long, top}]      calm water behind a rock, `long` m down the river. STAND-IN for flow round solids (LagoonCurrent.solid_distance, water thread): remove when that exists
-##   stones [{id, at (hinge), long, high, closed: [e, n], open: [e, n]}]      a slab that turns on a hinge when she swims against it; the water follows it over TURN s
+##   stones [{id, at (hinge), pivot: true = the hinge is in its middle, long, high, closed: [e, n], open: [e, n]}]      a slab that turns on a hinge when she swims against it; the water follows it over TURN s
 ##   sparks {hush: s}                  living lights: they flash where water is stirred. Her own light drowns the current's, so she must hang still to see the way
 ##   goal   {at, r}                    noted in `events` when she is there
 ## The water is seen by streaks that drift with it (none in calm water): no sign, no display.
@@ -81,25 +81,26 @@ static func shield(e: Dictionary, dir: Vector3, p: Vector3) -> float:
 ## ---- the stones ----
 func _stone(q: Dictionary) -> Dictionary:
 	var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 1; add_child(b); var long := float(q.long); var high := float(q.high)
-	var m := SphereMesh.new(); m.radius = 0.5; m.height = 1.0; var mi := MeshInstance3D.new(); mi.mesh = m; mi.scale = Vector3(1.1, high, long); mi.position = Vector3(0, 0, -long * 0.46); var mat := Kit.grey_material().duplicate(); mat.set_shader_parameter("base", Color(0.74, 0.60, 0.42)); mi.material_override = mat; b.add_child(mi)
+	var m := SphereMesh.new(); m.radius = 0.5; m.height = 1.0; var mi := MeshInstance3D.new(); mi.mesh = m; mi.scale = Vector3(1.1, high, long); mi.position = Vector3(0, 0, -long * 0.46) if not q.get("pivot", false) else Vector3.ZERO; var mat := Kit.grey_material().duplicate(); mat.set_shader_parameter("base", Color(0.74, 0.60, 0.42)); mi.material_override = mat; b.add_child(mi)
 	var sh := ConvexPolygonShape3D.new(); var pts := PackedVector3Array(); for v in m.get_faces(): pts.append(v * mi.scale + mi.position)
 	sh.points = pts; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs)
 	var a := atan2(-float(q.closed[0]), float(q.closed[1])); var c := a + wrapf(atan2(-float(q.open[0]), float(q.open[1])) - a, -PI, PI)
-	b.position = _w(q.at); b.rotation.y = a; return {"id": q.id, "b": b, "a": a, "c": c, "long": long, "high": high, "x": 0.0, "goal": 0, "k": 0.0}
+	b.position = _w(q.at); b.rotation.y = a; return {"id": q.id, "b": b, "a": a, "c": c, "long": long, "high": high, "mid": -long * 0.46 if not q.get("pivot", false) else 0.0, "x": 0.0, "goal": 0, "was": 0, "since": 9.0, "k": 0.0}
 
 func _push(s: Dictionary, dt: float, services) -> void:
 	var girl = services.actors.player(); var b: AnimatableBody3D = s.b; var tall: float = s.high; var far: float = s.long
-	var q: Vector3 = b.global_transform.affine_inverse() * (girl.pos as Vector3); var near: bool = absf(q.x) < 1.7 and q.z < 0.4 and q.z > -far - 0.6 and absf(q.y) < tall * 0.5 + 0.6
-	var ask := Vector3.ZERO; var inp = get_parent().get_parent().last_inp if get_parent().get_parent() is GameRoot else null
-	if inp != null: ask = Basis.from_euler(Vector3(inp.cam_pitch, inp.cam_yaw, 0)) * Vector3(inp.move.x, 0, -inp.move.y)
-	var on := 0.0
-	if near: on = (b.global_transform.basis.inverse() * ask).x * -signf(q.x) if signf(q.x) != 0.0 else 0.0
-	var way := signf(s.c - s.a); var arm := clampf(-q.z / far, 0.25, 1.0)
-	if on > 0.3: s.x = clampf(s.x + dt * 0.42 * arm * on * (1.0 if (signf(q.x) < 0.0) == (way < 0.0) else -1.0), 0.0, 1.0)      # slow and heavy; quicker far from the hinge
-	elif s.x > 0.0 and s.x < 1.0: s.x = move_toward(s.x, 1.0 if s.x > 0.5 else 0.0, dt * 0.35)      # past half way the water takes it, before that it falls back
-	var now := 1 if s.x > 0.5 else 0
+	var q: Vector3 = b.global_transform.affine_inverse() * (girl.pos as Vector3); var mid: float = s.mid; var near: bool = absf(q.x) < 1.7 and absf(q.z - mid) < far * 0.5 + 0.5 and absf(q.y) < tall * 0.5 + 0.6
+	var f := Vector3.ZERO; var gr = get_parent().get_parent()
+	if near and gr is GameRoot and gr.last_inp != null: f = b.global_transform.basis.inverse() * (Basis.from_euler(Vector3(gr.last_inp.cam_pitch, gr.last_inp.cam_yaw, 0)) * Vector3(gr.last_inp.move.x, 0, -gr.last_inp.move.y))
+	var turn := 0.0
+	if f.x * -signf(q.x) > 0.3: turn = clampf(q.cross(f).y / (far * 0.35), -1.0, 1.0)      # she leans on it: the further from its hinge, the easier; dead on the hinge nothing moves
+	if absf(turn) > 0.08: s.x = clampf(s.x + dt * 0.42 * turn * signf(s.c - s.a), -1.0 if mid == 0.0 else 0.0, 1.0)      # slow and heavy; a stone hinged in its middle turns either way
+	elif s.x != 0.0 and absf(s.x) < 1.0: s.x = move_toward(s.x, signf(s.x) if absf(s.x) > 0.5 else 0.0, dt * 0.35)      # past half way the water takes it, before that it falls back
+	var now := 1 if absf(s.x) > 0.5 else 0
 	if now != s.goal: s.goal = now; events.append([snappedf(t, 0.01), "stone %s %s" % [s.id, ["back", "turned"][now]]])
-	s.k = move_toward(s.k, float(now), dt / TURN); b.rotation.y = lerpf(s.a, s.c, smoothstep(0.0, 1.0, s.x))
+	s.since = 0.0 if now != s.was else s.since + dt; s.was = now
+	if s.since > 1.2: s.k = move_toward(s.k, float(now), dt / TURN)      # the water needs a moment to find its new way
+	b.rotation.y = s.a + (s.c - s.a) * signf(s.x) * smoothstep(0.0, 1.0, absf(s.x))
 
 ## ---- every tick ----
 func plug_ready(services) -> void: _flow = services.water.flow; _flow.more = water
@@ -110,10 +111,21 @@ func plug_tick(dt: float, services) -> void:
 	t += dt; var her: Vector3 = services.actors.player().pos; var gr = get_parent().get_parent()
 	if gr is GameRoot and not gr.girl.body.carry.is_valid(): gr.girl.body.carry = func(p: Vector3) -> Vector3: return water(p) * CARRY
 	for s in stones: _push(s, dt, services)
+	if gr is GameRoot: _leave(gr.girl)
 	for r in rivers: r.gain = _want(r)
 	if not goal.is_empty() and events.filter(func(e): return e[1] == "goal").is_empty() and her.distance_to(_w(goal.at)) < float(goal.r): events.append([snappedf(t, 0.01), "goal"])
 	if stir != null: _glow(dt, her, services.actors.player().vel)
 	else: _streaks(dt, her)
+
+## Rising water carries her on the outside of her own speed; when it ends at the surface that speed is still hers (she was moving that fast), so rising water makes a higher leap.
+var _lift := 0.0
+func _leave(girl) -> void:
+	var sw = girl.body.motor.swimmer; var up: float = water(sw.pos).y * CARRY
+	if sw.pos.y > y0 - 0.15 and sw.pos.y < y0 + 0.45 and sw.vel.y > 0.0: return      # her own last kick through the surface comes first (swimmer_locomotion, the breach)
+	if sw.pos.y > y0 - 0.15:
+		if _lift > 0.4 and sw.vel.y > 1.0: sw.vel.y += _lift; events.append([snappedf(t, 0.01), "leaps with %.1f m/s of the water's" % _lift])
+		_lift = 0.0
+	else: _lift = maxf(up, _lift - 0.15)
 
 func _streaks(dt: float, her: Vector3) -> void:
 	for i in STREAKS:
