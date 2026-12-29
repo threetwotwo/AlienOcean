@@ -150,13 +150,23 @@ func _gather() -> void:
 	for r: Node in _roots:
 		_jobs.append_array(r.find_children("*", "GeometryInstance3D", true, false))
 		for c: ReefCell in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; for i in c.draw_mm.size(): _jobs.append([c, i])
+		for f: CoralForest in r.find_children("*", "CoralForest", true, false): _forest(f)
 	_jobs.reverse()
+
+func _forest(f: CoralForest) -> void:
+	if _known.has(f.get_instance_id()): return
+	_known[f.get_instance_id()] = true
+	for b in f._beds:
+		for g: GeometryInstance3D in b.draw: _known[g.get_instance_id()] = true
+		if b.others != null: _known[b.others.get_instance_id()] = true
+		for i in b.draw.size(): _jobs.append([f, i, b])
 
 ## What throws a shadow and was never named to it (29 Dec 2026: the lagoon's grown reef stands beside the place, not in it, and lost its shadows; the open world's ground comes later still). While there is any, Godot's own map serves: nothing ever stands without shade.
 static var ASKS := true
 var strangers := {}      # who (path) -> itself (WeakRef)
 func _strange(n: Node3D) -> bool:
 	if not n.is_visible_in_tree() or _known.has(n.get_instance_id()): return false
+	if n is MeshInstance3D and n.mesh == null: return false      # (a node that only holds others: a great tree drawn in parts)
 	var g := n as GeometryInstance3D
 	return g == null or (g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and g.layers & (1 << (SeaFloorMap.MOVER_LAYER - 1)) == 0 and light.shadow_caster_mask & g.layers and not g.is_in_group(MoverShade.OWN_CAST))
 func _ask_strangers(of := []) -> void:
@@ -172,7 +182,9 @@ func _work() -> void:
 	while not _jobs.is_empty() and _mms.size() - n < SHARE and Time.get_ticks_usec() - t0 < SHARE_MS * 1000.0:
 		var j = _jobs.pop_back()
 		if j is Array:
-			if is_instance_valid(j[0]): _coral(j[0], j[1])
+			if not is_instance_valid(j[0]): continue
+			if j[0] is CoralForest: _bed_level(j[0], j[2], j[1])
+			else: _coral(j[0], j[1])
 		elif is_instance_valid(j): _node(j)
 	_spent += (Time.get_ticks_usec() - t0) / 1000.0
 	if _jobs.is_empty(): print("KEPT SHADE: %d throw their shade and stand still, %d sway; %d batches, %.0f ms" % [casters, sways, _mms.size(), _spent])
@@ -190,13 +202,19 @@ func _node(g: GeometryInstance3D) -> void:
 	elif g is MultiMeshInstance3D and g.multimesh != null and g.multimesh.mesh != null: base_ = g.multimesh.get_rid(); mesh = g.multimesh.mesh
 	else: return
 	var own := g.material_override if g.material_override != null else mesh.surface_get_material(0) if mesh.get_surface_count() > 0 else null; var moves := false
-	if own is ShaderMaterial and own.shader != null: moves = "TIME" in own.shader.code.get_slice("void fragment", 0).get_slice("void vertex", 1)
+	if own is ShaderMaterial and own.shader != null: moves = _moves(own.shader.code)
 	var plain := _plain(g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
 	var q := _put(base_, g.global_transform, own.get_rid() if moves else plain.get_rid(), 1 << (SWAY_BIT - 1) if moves else ALL)
 	if g is MeshInstance3D and g.skin == null and own != null and moves: for p in RenderingServer.instance_geometry_get_shader_parameter_list(g.get_instance()): RenderingServer.instance_geometry_set_shader_parameter(q, p.name, RenderingServer.instance_geometry_get_shader_parameter(g.get_instance(), p.name))
 	if moves: sways += int(g.visibility_range_begin <= 0.0); _span(q, mesh, g.global_position, g.visibility_range_begin, g.visibility_range_end if g.visibility_range_end > 0.0 else INF, g)
 	else: casters += 1
 	_known[g.get_instance_id()] = true; _things.append([g, q, g.global_transform, g.global_transform * g.get_aabb(), true, moves])
+
+## Its corners are worked out with the clock. What stands in "#ifdef SWAYS" runs only where WaterSway wrote that word in (until 29 Dec 2026 every small coral of the Canyons and the First Cave was taken for a swaying one)
+static func _moves(code: String) -> bool:
+	var v := code.get_slice("void fragment", 0).get_slice("void vertex", 1)
+	if not "#define SWAYS\n" in code: while "#ifdef SWAYS" in v: var a := v.find("#ifdef SWAYS"); var b := v.find("#endif", a); v = v.substr(0, a) + (v.substr(b) if b > 0 else "").trim_prefix("#endif")
+	return "TIME" in v
 
 ## What sways is drawn anew in every picture, so of each only the one shape is there that it throws today at its way off (29 Dec 2026: every anemone stood there twice, in both the shapes it changes between, and every fan as fine as from 2 m:
 ## 647,000 triangles a picture at the calm garden's pink ledge, 63,000 on its way in, and that ate what these shadows save on the Mac).
@@ -233,6 +251,13 @@ func _coat_of(c: ReefCell, i: int) -> ShaderMaterial:
 	for tau in ReefCell._bend: if from == c._cast_mat(ReefCell._bend[tau]) or from == c._cast_mat(ReefCell._bend[tau], true) or from == c._cast_mat(ReefCell._bend[tau], false, true): WaterSway.join(m, tau); m.set_meta("sways", true)
 	_coat[from] = m; return m
 
+## A bed of small corals (adapters/godot/coral_forest.gd): its batches are filled anew as she swims, but every coral is there from the start and stands still. Each ring gets the level a coral that far off wears, if that level throws at all
+var _bed_coat: ShaderMaterial = null
+func _bed_level(f: CoralForest, b: CoralForest.Bed, i: int) -> void:
+	var g := b.draw[i]; if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or b.at.is_empty(): return
+	if _bed_coat == null: _bed_coat = ShaderMaterial.new(); _bed_coat.shader = load("res://look/reef_cast.gdshader"); for q: Array in [["reef_tier", 0], ["reef_end_m", 1.0e6], ["morph_band", Vector2.ZERO], ["morph_eye", Vector3.ZERO]]: _bed_coat.set_shader_parameter(q[0], q[1])
+	_rings(b.rows, 16, b.at.size(), Vector3(b.from[i], b.to[i], 0.0), f.global_transform.basis.get_scale().x, g.multimesh.mesh, g.multimesh, f.global_transform, _bed_coat)
+
 func _coral(c: ReefCell, i: int) -> void:
 	var xf := c.global_transform * Transform3D(Basis.IDENTITY, c.centre); var big := c.global_transform.basis.get_scale().x
 	if i >= c.draw_mm.size() or c.draw_mm[i].mesh == null or not c._casts(i): return
@@ -246,6 +271,10 @@ func _coral(c: ReefCell, i: int) -> void:
 			var q := _put(mm.get_rid(), xf, mat.get_rid(), 1 << (SWAY_BIT - 1)); RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1.0e4, 0.0)); c._rise(q, i)
 			_span(q, mesh, c.global_transform * (Vector3(src[k * w + 3], src[k * w + 7], src[k * w + 11]) + c.centre), 0.0 if a < 2.0 else a, b); sways += int(a < 2.0)
 		return
+	_rings(src, w, n, win, big, mesh, c.draw_mm[i], xf, mat)
+
+## n still corals (w numbers each) whose level is worn from win.x to win.y m a metre of their size: into each ring those that wear it at that ring's distance, in squares
+func _rings(src: PackedFloat32Array, w: int, n: int, win: Vector3, big: float, mesh: Mesh, like: MultiMesh, xf: Transform3D, mat: ShaderMaterial) -> void:
 	for ring in SIZE.size():
 		var parts := {}
 		for k in n:
@@ -255,7 +284,7 @@ func _coral(c: ReefCell, i: int) -> void:
 			if not parts.has(key): parts[key] = PackedFloat32Array()
 			parts[key].append_array(src.slice(k * w, k * w + w))
 		for key in parts:
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = c.draw_mm[i].use_colors; mm.use_custom_data = c.draw_mm[i].use_custom_data; mm.mesh = mesh
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = like.use_colors; mm.use_custom_data = like.use_custom_data; mm.mesh = mesh
 			mm.instance_count = parts[key].size() / w; mm.buffer = parts[key]; _mms.append(mm)
 			var q := _put(mm.get_rid(), xf, mat.get_rid(), 1 << ring); RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1.0e4, 0.0))
 			casters += mm.instance_count
@@ -399,7 +428,8 @@ func _moved() -> void:
 		var g = w.get_ref(); if g == null or not g.is_inside_tree(): continue
 		if not _roots.any(func(r): return is_instance_valid(r) and r.is_ancestor_of(g)): beside.append(g); continue
 		if g is ReefCell: if not _known.has(g.get_instance_id()): _dirty = true
-		if g is ReefCell: continue
+		if g is ReefCell or _known.has(g.get_instance_id()): continue
+		if g.get_parent() is CoralForest and not _known.has(g.get_parent().get_instance_id()): _dirty = true; continue
 		var n := _things.size(); _node(g); if _things.size() > n and not _things[n][5]: _again(_things[n][3])
 	_new.clear(); if not beside.is_empty(): _ask_strangers(beside)
 

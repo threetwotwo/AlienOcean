@@ -20,7 +20,7 @@ func _process(_d: float) -> bool:
 	if n < 6 and name_ != "": return false
 	if n < 4: return false
 	if todo.is_empty(): quit(); return true
-	name_ = todo.pop_front(); n = 0; var mood := SkyMap.named(name_); var st := SkyClock.overcast(SkyClock.sky_state(24.0 * SkyClock.START_DAY + float(_env("HOUR", str(mood.hour)))), float(mood.get("cover", 0.0)))
+	name_ = todo.pop_front(); n = 0; var mood := SkyMap.named(name_); var st := SkyClock.overcast(SkyMap.state_of(mood, float(_env("HOUR", str(mood.hour)))), float(mood.get("cover", 0.0)))
 	mood["true_air"] = 1.0; m.light(st, mood); m.still = true; m.now(); mat.set_shader_parameter("turn", m._sun_turn() + deg_to_rad(float(_env("VIEW", str(mood.get("view", 60)))))); mat.set_shader_parameter("fov", float(_env("FOV", "100"))); mat.set_shader_parameter("up", deg_to_rad(float(_env("UP", "14"))))
 	mat.set_shader_parameter("asp", float(root.size.x) / root.size.y); mat.set_shader_parameter("expo", 0.55 * PI / (float(st.total) * .35 + float(st.skylux) * 1.2) * float(_env("EV", "1"))); mat.set_shader_parameter("sun", m._src[0][0])
 	return false
@@ -30,4 +30,4 @@ func _lux() -> void:      # the map's light on level ground beside the clock's: 
 	for y in SkyMap.AIR.y:
 		var t := float(y) / (SkyMap.AIR.y - 1); var e := t * t * PI / 2; var de := t * PI / (SkyMap.AIR.y - 1)
 		for x in range(0, SkyMap.AIR.x, 4): var c := im.get_pixel(x, y); sum += Vector3(c.r, c.g, c.b) * sin(e) * cos(e) * de * TAU / (SkyMap.AIR.x / 4)
-	sum *= m._unit; var st := SkyClock.sky_state(24.0 * SkyClock.START_DAY + float(_env("HOUR", str(m.mood.hour)))); print("  sun %.1f deg, air gives %s = %.5f lux, clock's clear sky %.5f lux, clouds %d" % [st.sun.elev, sum, sum.dot(Vector3(.2126, .7152, .0722)), st.skylux, m._clouds().size() / 8])
+	sum *= m._unit; var st := SkyMap.state_of(m.mood, float(_env("HOUR", str(m.mood.hour)))); print("  sun %.1f deg, air gives %s = %.5f lux, clock's clear sky %.5f lux, clouds %d" % [st.sun.elev, sum, sum.dot(Vector3(.2126, .7152, .0722)), st.skylux, m._clouds().size() / 8])
