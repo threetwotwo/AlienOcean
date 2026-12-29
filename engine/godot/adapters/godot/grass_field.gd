@@ -321,11 +321,11 @@ func _lay(mi: MeshInstance3D, leaves: Array, blades: Array, mat: Material, reach
 
 ## The other kinds of seagrass (29 Dec 2026, Gary: "let's do more grass types"), one system with the ribbons: each kind is another outline laid on the same curve (UV: across, height
 ## share; UV2.x: how wide there), its own greens, and a table of leaves like the meadow's (tools/lagoon_dress/grow_kinds.py). Water, touch, rock, shade and mirror are the ribbons' own.
-##   paddle  Halophila ovalis: small round leaves on stalks, in pairs, a low soft carpet      noodle  Syringodium isoetifolium: thin round strands, very close      fern  Halophila spinulosa: small upright fronds
+##   paddle  Halophila ovalis: small round leaves on stalks, in pairs, a low soft carpet      noodle  Syringodium isoetifolium: thin round strands, very close
+## (a third, fern  Halophila spinulosa, was shown rough and dropped by Gary, 29 Dec)
 const KINDS := {
-	"paddle": {"par": {"col_root": Color(0.20, 0.34, 0.19), "col_mid": Color(0.33, 0.50, 0.25), "col_tip": Color(0.44, 0.61, 0.31), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "canopy_k": 1.5, "body_mix": 0.35}},
+	"paddle": {"par": {"col_root": Color(0.20, 0.34, 0.19), "col_mid": Color(0.33, 0.50, 0.25), "col_tip": Color(0.44, 0.61, 0.31), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.30, "canopy_k": 1.5, "body_mix": 0.35}},
 	"noodle": {"par": {"col_root": Color(0.19, 0.34, 0.24), "col_mid": Color(0.29, 0.47, 0.27), "col_tip": Color(0.42, 0.61, 0.35), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
-	"fern": {"par": {"col_root": Color(0.17, 0.31, 0.21), "col_mid": Color(0.24, 0.43, 0.27), "col_tip": Color(0.36, 0.57, 0.33), "col_old": Color(0.42, 0.44, 0.25), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.5, "fold": 0.12, "canopy_k": 1.6, "body_mix": 0.3}},
 }
 var kind_mats := {}
 static func kind_meshes(kind: String) -> Array:
@@ -337,20 +337,8 @@ static func kind_meshes(kind: String) -> Array:
 				for i: int in range(n + 1): var t := float(i) / n; r.append([0.50 + 0.50 * t, maxf(sqrt(maxf(1.0 - pow(2.0 * pow(t, 0.92) - 1.0, 2.0), 0.0)), 0.10 if i == 0 else 0.04)])
 				o.append(ribbon_mesh(r))
 			return o
-		"noodle": return [ribbon_mesh([[0.0, 0.8], [0.12, 0.95], [0.24, 1.0], [0.36, 1.0], [0.48, 1.0], [0.60, 0.97], [0.72, 0.92], [0.84, 0.82], [0.93, 0.66], [1.0, 0.25]]), ribbon_mesh([[0.0, 0.8], [0.25, 1.0], [0.45, 1.0], [0.65, 0.95], [0.85, 0.8], [1.0, 0.25]]), ribbon_mesh([[0.0, 0.8], [0.45, 1.0], [0.75, 0.9], [1.0, 0.3]])]
-		"fern": return [_fern(13, 3), _fern(11, 2), _fern(7, 1)]
+		"noodle": return [ribbon_mesh([[0.0, 0.8], [0.12, 0.95], [0.24, 1.0], [0.36, 1.0], [0.48, 1.0], [0.60, 0.97], [0.72, 0.92], [0.84, 0.86], [0.95, 0.78], [1.0, 0.45]]), ribbon_mesh([[0.0, 0.8], [0.25, 1.0], [0.45, 1.0], [0.65, 0.95], [0.85, 0.8], [1.0, 0.25]]), ribbon_mesh([[0.0, 0.8], [0.45, 1.0], [0.75, 0.9], [1.0, 0.3]])]
 	return []
-static func _fern(pairs: int, cuts: int) -> ArrayMesh:      # a stem with small leaves in pairs, each a long oval that points up and out
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var v := func(h: float, u: float): st.set_normal(Vector3(0, 0, -1)); st.set_uv(Vector2(0.5 + 0.5 * signf(u), minf(h, 1.0))); st.set_uv2(Vector2(absf(u), 0.0)); st.add_vertex(Vector3(0.5 * u, h, 0.0))
-	for i in 4: for q in [[0, -1], [0, 1], [1, -1], [0, 1], [1, 1], [1, -1]]: v.call((i + q[0]) / 4.0 * 0.97, q[1] * 0.045)
-	for i in pairs:
-		var t := (i + 0.5) / pairs; var h := 0.16 + 0.80 * t; var w := pow(sin(PI * clampf(0.16 + 0.80 * t, 0.0, 1.0)), 0.6); var fat := 0.80 / pairs * 0.36
-		for s: float in [-1.0, 1.0]:
-			var lo := []; var hi := []
-			for j in cuts + 2: var a := float(j) / (cuts + 1); var b := fat * sin(PI * clampf(0.12 + 0.88 * a, 0.0, 1.0)); lo.append([h + 0.11 * w * a - b, s * maxf(w * a, 0.02)]); hi.append([h + 0.11 * w * a + b, s * maxf(w * a, 0.02)])
-			for j in cuts + 1: for q in [lo[j], hi[j], lo[j + 1], hi[j], hi[j + 1], lo[j + 1]]: v.call(q[0], q[1])
-	st.index(); return st.commit()
 func plant(kind: String, nm: String, rows: Array, place: Transform3D) -> void:      # rows: grow_kinds.py's leaves, in metres round `place`. After adopt()
 	if not kind_mats.has(kind):
 		var m: ShaderMaterial = material.duplicate(); kind_mats[kind] = m
