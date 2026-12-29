@@ -4,7 +4,7 @@ import os, kit, mission_kit as mk, chassis as ch, cabin as cb, gear, wheels as w
 _c=dict(mk.SRGB),dict(mk.KIND),dict(mk.ROUGH)
 import importlib.util as iu; _s=iu.spec_from_file_location('atlas_parts',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','atlas','parts.py')); ap=iu.module_from_spec(_s); _s.loader.exec_module(ap)      # Atlas's jet drives the ship too; his module sets his own colours, the ship keeps the kit's
 mk.SRGB.update({k:v for k,v in _c[0].items()}); mk.KIND.update(_c[1]); mk.ROUGH.update(_c[2])
-P0=dict(shell='#ebe8e0',low='#c7d1d9',slate='#455463',graph='#1c252e',ti='#8f9ea8',ochre='#eb9e2e',linen='#dfd2ba',wood='#a37d54',stat='#73f7e6',lampc='#fff5db',coat=os.environ.get('COAT','#f2bd1a'),head=os.environ.get('HEADC',os.environ.get('COAT','#f2bd1a')),rib=os.environ.get('RIBC',os.environ.get('COAT','#f2bd1a')),under=os.environ.get('LOWC','#e9e6de'),
+P0=dict(shell='#ebe8e0',low='#c7d1d9',slate='#455463',graph='#1c252e',ti='#8f9ea8',ochre='#eb9e2e',linen='#dfd2ba',wood='#a37d54',stat='#73f7e6',lampc='#fff5db',coat=os.environ.get('COAT','#ee9f12'),head=os.environ.get('HEADC',os.environ.get('COAT','#ee9f12')),rib=os.environ.get('RIBC',os.environ.get('COAT','#ee9f12')),under=os.environ.get('LOWC','#e9e6de'),
     # inside the ball, three things (Gary, 28 Dec 2026: "I prefer the black from the previous cockpit. Now it's too noisy with too many material"): soft black for all that is built (graph), pale cloth where a body rests (linen), the mission's yellow where a hand goes (ochre). bed: what lies behind a display
     bed='#070a0d',shellpink='#e9b7a4',shellpale='#f4e6d2',shellred='#dc9c84')
 def pal():

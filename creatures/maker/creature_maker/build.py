@@ -44,6 +44,7 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     T0 = time.time(); os.makedirs(out, exist_ok=True); now = made.note(record_path)
     LK = ao_style.profile(ao)           # AO_STYLE candidate coat (ao_style.py: env AO_STYLE or ao); None = today's build, unchanged
     rec = adapt(record_path, ao_style.record_style(LK, style, shape.of(record_path)) if LK else style)   # a style's form knobs (nemo: eye) ride record.stylize
+    if not rec['sized']: raise ValueError(f"{record_path} does not say how long its fish is: give record.size.SL_mm (standard length, mm; with _origin ESTIMATE if nobody measured it). The outline's own units are no millimetres, and the maps are sized by it")      # (a 3 cm boxfish and an 8 cm cowfish both stood in the files as 16 cm, 29 Dec 2026)
     if LK: ao_style.apply_record(rec, LK); rec['_look'] = LK
     form = Form(rec)
     chart = Chart(form)

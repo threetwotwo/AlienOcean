@@ -282,7 +282,7 @@ from creature_maker import pose as _pose, rig as _rigm
 _rec0 = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))
 _R0 = json.load(open(sys.argv[sys.argv.index('--record') + 1])); _R0 = _R0.get('record', _R0)
 _Vg = _pose.gape_pose(C, np.asarray(V, float), _rec0, _rec0.get('gape_deg', 30.0))     # jaw + throat bar
-_Vf = _rigm.stress_pose(C, _Vg, _rec0, 'flare', _pose.FLARE_REAL) if C['openings'].get('gill_rows') else None      # the covers lifted as a yawn lifts them
+_Vf = _rigm.stress_pose(C, _Vg, _rec0, 'flare', _pose.flare_of(_rec0)) if C['openings'].get('gill_rows') else None      # the covers lifted as a yawn lifts them
 INT_IDX, INT_STATS = interior.setup(body, body_m, C, OUT, INT_IDX, INT_SKIP, V=V, open_co=[tuple(B(v)) for v in _Vg], flare_co=None if _Vf is None else [tuple(B(v)) for v in _Vf])
 int_m = pbr('interior', image('interior_base', 'interior_base.png'), None, image('interior_orm', 'interior_orm.png', True), two_sided=False)
 body.data.materials[INT_IDX] = int_m
@@ -485,13 +485,13 @@ CHK = {}
 _cp = os.path.join(OUT, 'checks.json')
 if os.path.exists(_cp):
     _c = json.load(open(_cp)); CHK = dict(SR1_safe=_c.get('SR1_safe'))
-from creature_maker.pose import FLARE_REAL
-GAPE_REAL = float(REC.get('gape_deg', 30.0)); CHK['real_gape_deg'] = GAPE_REAL; CHK['real_flare_deg'] = FLARE_REAL
+from creature_maker.pose import flare_of
+FLARE_REAL = flare_of(REC); GAPE_REAL = float(REC.get('gape_deg', 30.0)); CHK['real_gape_deg'] = GAPE_REAL; CHK['real_flare_deg'] = FLARE_REAL
 SW = swim_clip.clips(C, V, RAW, BL, CHK)
 # the shipped clips open only as far as the stress test found clean (SR1_safe): a clip past it would ship a measured fold. The real
 # angle stays in pose_limits.real, and SR1 keeps failing upstream until the cage reaches it.
 _safe = CHK.get('SR1_safe') or {}
-GAPE_CLIP = min(GAPE_REAL, float(_safe.get('gape', GAPE_REAL))); FLARE_CLIP = min(FLARE_REAL, float(_safe.get('flare', FLARE_REAL)))
+GAPE_CLIP = min(GAPE_REAL, float(_safe.get('gape', GAPE_REAL))); FLARE_CLIP = min(FLARE_REAL, float(_safe.get('flare') or FLARE_REAL))
 FPS = 120; scn.render.fps = FPS; scn.render.fps_base = 1.0
 cmap = {j: b for b, j in swim_clip.bone_joints(NB).items()}; cmap.update({b['name']: b['name'] for b in BL if b.get('fin')})   # engine joint -> bone
 def timed(clip, fps):
@@ -646,7 +646,7 @@ from creature_maker.blender import far_lod as FL
 FAR = dict(cap_rgb=FL.atlas(OUT), levels={}, eye_patch=[*FL._uv_patch(FL.EYE_PATCH, 0, 0), *FL._uv_patch(FL.EYE_PATCH, 1, 1)])   # (u0, v0, u1, v1), v up
 if LK:   # H1: the far atlas at the style's density too (its body half holds the whole body atlas)
     _W0 = _PI.open(os.path.join(OUT, FL.FILES[0])).size[0]
-    _fw = ao_style.size_for(_W0, ao_style.body_px_per_m(OUT, S, RES) * (_W0 / 2) / RES, LK['px_per_m'], mult=32, lo=64)
+    _fw = ao_style.size_for(_W0, ao_style.body_px_per_m(OUT, S, RES) * (_W0 / 2) / RES, ao_style.drawn_px_per_m(LK['px_per_m'], S, ao_style.DRAWN_FAR), mult=32, lo=64); _fw = min(_fw, _W0)
     for _f in FL.FILES: ao_style.resample(os.path.join(OUT, _f), (_fw, _fw // 2))
     FAR['ao_style'] = dict(style=LK['name'], atlas=[_fw, _fw // 2])
 _fb, _fn, _fo = image('far_base', FL.FILES[0]), image('far_normal', FL.FILES[1], True), image('far_orm', FL.FILES[2], True)

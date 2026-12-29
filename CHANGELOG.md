@@ -4,6 +4,22 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A shell's own words in the fish maker: a belly with plates, a gill cover that hardly swings (29 Dec, boxfish thread)
+- What you will see: nothing yet. The yellow boxfish and the longhorn cowfish use them; both wait for Gary's yes to the film of them swimming.
+- WHY: the cowfish tips on its nose to feed and shows its belly for seconds, and that was one flat orange. Six real bellies: gold, amber down the middle, the same bony plates as the flank's with amber seams, fine pale warts.
+- New words in a fish's record, off unless said: `plates.zone.h` (plates between two heights, the flank's own run on), `jaw.linkage.cover` (how far the gill covers swing: 4 degrees on a shell, 23 as before on every other fish). `tools/fish_close.gd` has a view from below, `keel`.
+- EVERY SMALL FISH from its next pack on: its map for far away holds as many texels as it is drawn with. WHY: the map was sized by a number for big fish (512 texels a metre), so a 9 cm clownfish had 46 texels for up to 120 pixels, and a 3 cm boxfish would have had 18 (`ao_style.DRAWN_FAR`, tied to `school_node.gd lod_px`). A fish over 23 cm is as before.
+- A fish that does not say how long it is (`size.SL_mm`) is not built any more. Until now the maker quietly took the outline's own units for millimetres, and both of these stood in the files as 16 cm (`build.py`; asked for by the fish maker thread).
+- Tests: test_plates (belly), test_shell_reach, test_maker (the far map).
+
+## The ship wears the orange of her suit (29 Dec, ships thread; in the game on Gary's yes, 07:23 Bangkok)
+- What you will see: the small ship in the same orange as her suit instead of yellow, near and far. At blue hour it turns copper with a little pink.
+- More: `engine/godot/CHANGELOG.md`.
+
+## From 11 m on the ship is drawn in few pieces (29 Dec, ships thread; for the Mac, asked by the speed thread)
+- What you will see: nothing new. Farther than 11 m off the ship is 17 pieces to draw instead of 43, from 30 m 13 instead of 31, and as many fewer in its shadow. Not timed on the Mac yet.
+- More: `engine/godot/CHANGELOG.md`.
+
 ## The maker can draw a brow over an eye and a pupil that hangs lopsided (29 Dec, boxfish and fish maker threads; Gary: "the brows are a tiny bit more pronounced and cover the top of the eyes", "The iris can be even more lopsided")
 - What you will see: nothing yet. No fish in the game has these; each is shown to Gary first (the boxfish and the cowfish are the first two).
 - New words in a fish's record: `eye.brow {over, high, turn}`, a shelf of skin over the eye; eye outline `slant` and `sag`, a pupil's upper edge that rises toward the snout and hangs in at its middle; `plates.strung`, spots strung along a line.
