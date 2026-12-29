@@ -64,6 +64,10 @@ const float SF_LANES = 1.0;          // the wind lanes' share, 1 = the tank's (0
 const float SF_DETAIL = 1.0;         // the tank's small waves' squeeze on the foam (0.4.0: read at the footprint's mip, so no speckle)
 const float SF_AGED_B = 0.75;        // 0.3.0: old foam's opacity against a fresh whitecap's (Koepke 1984: about half; 0.55 greyed the storm, 0.75 kept)
 const float SF_STORM_SKY = 2.0;      // (sea_foam_top_nits; look/sea_spray takes the same)
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+// how much of the daylight is the sun's own: 1 in the open, 0 under a closed sky. (There old foam does not step back so far, and foam is white, not cream: grey on grey it was dust)
+float sf_clear() { float b_ = water_sun_lux * max(water_sun_air.y, 0.0); return smoothstep(0.08, 0.45, b_ / max(b_ + PI * water_sky_nits, 1e-3)); }
+#endif
 const float SF_AGE_TWICE = 1.0;      // the tank's v350 thinning of old foam (0.4.0 back to 1: at 0 the storm drew a sheet of white, the lace lost)
 
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
@@ -322,7 +326,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		if (max(m, cap) > 0.004) {
 			// 0.11.0 (29 Dec; Gary: "I would be happy if the look can match sea of thieves", "Soft cloudy wisps. Can you use cloud work?"): foam lies on the water as thin cloud lies in the sky, by the same laws (look/white_water ww_wisps). The map says which share of
 			// the water is under it; a wide read of the same tile gathers that share in some places and leaves others clear. A swimmer has it a yard from the eye: there small holes fray its thin rims
-			vec4 v = ww_folds(xw), g = max(cap, smoothstep(0.22, 0.55, sq)) > 0.004 ? vec4(0.5) : ww_folds(xw * 4.3 + 2.7); float wide_ = texture(ww_veil, xw.yx / 71.0 + 0.4).r, by_ = 1.0 - smoothstep(0.012, 0.050, fp), fr_ = 0.0, old_ = edge * smoothstep(0.5, 4.5, rl.b) * (1.0 - cap);      // (old_, 0.14.0: how long ago it broke here. A critic, unlabelled, beside Sea of Thieves: "one even cream white, no thickness, marbled paper")
+			vec4 v = ww_folds(xw), g = max(cap, smoothstep(0.22, 0.55, sq)) > 0.004 ? vec4(0.5) : ww_folds(xw * 4.3 + 2.7); float wide_ = texture(ww_veil, xw.yx / 71.0 + 0.4).r, by_ = 1.0 - smoothstep(0.012, 0.050, fp), fr_ = 0.0, old_ = edge * smoothstep(0.5, 4.5, rl.b) * (1.0 - cap) * mix(0.40, 1.0, sf_clear());      // (old_, 0.14.0: how long ago it broke here. A critic, unlabelled, beside Sea of Thieves: "one even cream white, no thickness, marbled paper")
 			if (by_ > 0.0) fr_ = by_ * (0.7 * texture(ww_age, vec2(xw.x * 0.94 - xw.y * 0.34, xw.x * 0.34 + xw.y * 0.94) * vec2(0.62, 0.80)).r + 0.3 * texture(ww_age, xw * 2.3 + 0.37).r - 0.5);
 			float m_ = clamp(m * (0.45 + 1.1 * wide_), 0.0, 1.0), full_ = v.x + 0.16 * (g.x - 0.5) * near_ + 0.10 * fr_, fold_ = smoothstep(1.0 - m_, 1.0 - 0.35 * m_, full_);
 			float top_ = 0.0, tx_ = 0.0, hd_ = v.w, b_ = by_, own_ = 1.0; vec2 ts = vec2(0.0), xf = xw, sl_ = vec2(0.0);
@@ -552,7 +556,7 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 #ifdef WHITE_VEIL
 	// foam is full of light: a low sun behind it comes through where it is thin, and its lit side goes softly over into its shade. (The sky of a gale is lifted only as far as it is a closed one: a low sun through a gap is bright enough by itself)
 	float nl = dot(N, Ls), sun_ = water_sun_lux * step(0.0, water_sun_air.y), own = clamp(sun_ * max(Ls.z, 0.0) / max(dot(sf_sky_lux(), vec3(0.33)), 1e-3), 0.0, 1.0);
-	return alb * vec3(0.86, 0.81, 0.69) * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max(nl, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + mix(sf_sky_lux(), vec3(dot(sf_sky_lux(), vec3(0.2126, 0.7152, 0.0722))), 0.55) * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
+	return alb * mix(vec3(0.84, 0.87, 0.88), vec3(0.86, 0.81, 0.69), sf_clear()) * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max(nl, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + mix(sf_sky_lux(), vec3(dot(sf_sky_lux(), vec3(0.2126, 0.7152, 0.0722))), 0.55) * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
 #endif
 	return alb * (sf_sun_lux() * max(dot(N, Ls), 0.0) + sf_sky_lux()) / PI * mix(1.0, SF_STORM_SKY, f.storm);
 }

@@ -4,14 +4,17 @@
 extends SceneTree
 const S := LagoonWaterField.SURFACE_Y
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
-var wr: WorldRoot; var cam: Camera3D; var fft: FftSea; var ww: WhiteWater; var wait := 26; var dir := _env("DIR", "/tmp/white"); var job := {}; var keep := 0; var names := []; var eye2 := Vector2.ZERO; var i := 0; var hold := 0; var top: ShaderMaterial; var base0: Shader; var t0 := 0.0
+class Own extends WorldRoot:      # its sea is the one that was asked for, whatever sky it stands under
+	var own := {}
+	func sea_params() -> Dictionary: return own
+var wr: Own; var cam: Camera3D; var fft: FftSea; var ww: WhiteWater; var wait := 26; var dir := _env("DIR", "/tmp/white"); var job := {}; var keep := 0; var names := []; var eye2 := Vector2.ZERO; var i := 0; var hold := 0; var top: ShaderMaterial; var base0: Shader; var t0 := 0.0
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(dir); root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
-	wr = WorldRoot.new(); wr.floor_y = S - 4000.0; root.add_child(wr); wr.lagoon_radius = 0.0; wr.water_type = 1.0; wr.hours = float(_env("HOURS", "14")); wr.tide_on = false
+	wr = Own.new(); wr.own = SeaSpectrum.tank_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); wr.floor_y = S - 4000.0; root.add_child(wr); wr.lagoon_radius = 0.0; wr.water_type = 1.0; wr.hours = float(_env("HOURS", "14")); wr.tide_on = false
 	cam = Camera3D.new(); cam.near = 0.1; cam.far = 4000.0; root.add_child(cam); wr.attach_camera(cam); WhiteWater.declare_globals(); root.add_child(wr.make_surface()); fft = wr._surface.fft; fft.readback_frames = 1
-	var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))) if int(_env("SEA", "11")) > 7 else SeaSpectrum.beaufort(int(_env("SEA", "11"))); fft.set_params(p); fft.time_s = 60.0
+	fft.time_s = 60.0
 	if _env("MOOD", "storm") != "none": wr.call("set_sky_mood", _env("MOOD", "storm"))
-	wr.storm_dim = float(_env("DIM", "2.5")); ww = WhiteWater.new(); ww.fft = fft; wr._surface.add_child(ww); parcels = SprayParcels.new(fft); wr._surface.add_child(parcels); top = wr._surface.top_mat; ww.like = top; _look([0, 8, 0], [40, 0, 0], 42.0)
+	wr.storm_dim = float(_env("DIM", "2.5")); ww = wr._surface.white; parcels = wr._surface.parcels; top = wr._surface.top_mat; base0 = SeaTouch._dry.get(top.shader, top.shader); _look([0, 8, 0], [40, 0, 0], 42.0)
 func _g(a: Array) -> Vector3: return Vector3(a[0], S + a[1], -a[2])
 func _look(e: Array, to: Array, fov: float) -> void: cam.look_at_from_position(_g(e), _g(to), Vector3.UP); wr.set_fov(fov); wr.apply(S + float(job.ride) if job.has("ride") else cam.global_position.y)      # (over the water where it is, not over the still sea: in a trough it was lit as if it had dived)
 var sky := _env("MOOD", "storm"); var parcels: SprayParcels; var hull: MeshInstance3D; var hull_e := {}
@@ -37,7 +40,7 @@ func _process(_d: float) -> bool:
 	if wait > 0:
 		wait -= 1; root.scaling_3d_scale = 0.15; wr.apply(cam.global_position.y)
 		if wait == 14: fft.set_process(false); fft.preroll(float(_env("PRE", "10")), 1.0 / 8.0); fft.step_now()
-		if wait == 0: base0 = ww.join(wr._surface); for q in wr._surface.get_children(): if q is SeaSpray: q.haze_amount = float(_env("HAZE", "1")); q.amount = 1.0; q.mesh_instance.material_override.set_shader_parameter("spray", Vector4.ZERO)
+		if wait == 0: for q in wr._surface.get_children(): if q is SeaSpray: q.haze_amount = float(_env("HAZE", "1")); q.amount = 1.0; q.mesh_instance.material_override.set_shader_parameter("spray", Vector4.ZERO)
 		if wait == 0: print("WHITE ready after ", Time.get_ticks_msec() / 1000, " s")
 		return false
 	if job.is_empty():
@@ -49,8 +52,8 @@ func _process(_d: float) -> bool:
 		if o.has("moodx"): wr.sky_mood = wr.sky_mood.duplicate(true); wr.sky_mood.merge(o.moodx, true); wr.sky_overcast = float(wr.sky_mood.get("cover", 0.0))
 		if o.has("hours"): wr.hours = float(o.hours)
 		if o.has("dim"): wr.storm_dim = float(o.dim)
-		if o.has("heap") or o.has("hs"): var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); p.heap = float(o.get("heap", p.heap)); p.swell_hs *= float(o.get("hs", 1.0)); fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)
-		if o.has("sp"): var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); p.merge(o.sp, true); fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)      # any of the sea's own numbers
+		if o.has("heap") or o.has("hs"): var p := wr.own.duplicate(); p.heap = float(o.get("heap", p.get("heap", 1.0))); p.swell_hs *= float(o.get("hs", 1.0)); fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)
+		if o.has("sp"): var p := SeaSpectrum.tank_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); p.merge(o.sp, true); wr.own = p; fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)      # any of the sea's own numbers
 		if o.has("parcels"): parcels.much = float(o.parcels); parcels.visible = parcels.much > 0.0
 		if o.has("tau"): fft.foam.tau = float(o.tau)
 		if o.has("jt"): fft.foam.jt2 += float(o.jt); fft.foam.jt += float(o.jt); RenderingServer.global_shader_parameter_set("sea_foam_k", Vector4(fft.foam.jt, fft.foam.soft, fft.foam.da, 1.0))

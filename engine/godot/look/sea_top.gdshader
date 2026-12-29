@@ -42,6 +42,7 @@ global uniform vec4 sea_god;            // god rays on, frame mod 8, frames aver
 #include "res://look/hot_probe.gdshaderinc"
 global uniform vec3 water_sun_air;
 global uniform float water_sun_lux;
+global uniform float water_sky_nits;   // the clear sky as a uniform dome, nits (sky lux / pi)
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
 #define SF_SKY_CORNERS      // (the everyday sea's compiler does this by itself; with the events' code beside it, it no longer did)
 #endif
@@ -49,7 +50,6 @@ global uniform float water_sun_lux;
 #ifdef SEA_TOUCH
 #include "res://look/sea_touch_white.gdshaderinc"
 #endif
-global uniform float water_sky_nits;   // the clear sky as a uniform dome, nits (sky lux / pi)
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 // The water's own colour, seen through the surface (28 Nov, Gary: "unify them, for seamless transitions"): the
 // shallow-water reflectance model (Maritorena et al. 1994, Lee et al. 1998): what comes up through the surface is the
@@ -289,7 +289,8 @@ void fragment() {
 	}
 	if (water_style > 0.5 && water_style < 1.5) under = mix(w_nemo(under, th), under, air);
 #ifdef WHITE_VEIL
-	under *= mix(vec3(1.0), vec3(0.40, 1.12, 0.36), clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (a rough sea is full of life stirred up, that takes the blue: Sea of Thieves' teal, not a pool's blue)
+	float clear_ = sf_clear();
+	under *= mix(vec3(1.0), mix(vec3(0.62, 0.90, 0.88), vec3(0.40, 1.12, 0.36), clear_), clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (a rough sea is full of life stirred up, that takes the blue: Sea of Thieves' teal, not a pool's blue. Under grey cloud it is steel, as in the storm Gary said yes to: that teal without its sun was black-green mud)
 #endif
 	under *= mix(vec3(1.0), sea_air_white, air);                                  // the water's light in the balance the diver sees it in (WorldRoot.AIR_WHITE)
 	// 0.4.0: light through the crests (tank v374 SEA_SHADE, Gary's "subsurface scattering to catch the light from the
@@ -450,7 +451,7 @@ void fragment() {
 	vec3 g_all = mix(mix(g_disc + g_pts, g_mean, sea_glint_soft), g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
 	// the night eye stands so wide open that every flake went far over the film's white and lost its colour: by night a flake nears GLINT_TOP and no more, its hue kept
 #ifdef WHITE_VEIL
-	g_all = 0.20 * vec3(1.0, 0.95, 0.86) * g_mean + 6.0 * g_mean * tw * gate_ * gate_ * sea_sparkle; refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
+	g_all = 0.20 * vec3(1.0, 0.95, 0.86) * g_mean + 6.0 * g_mean * tw * gate_ * gate_ * sea_sparkle; refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale * clear_);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
 #endif
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
 	}

@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, fog_disabled, shadows_disabled, blend_mix;
 #include "res://look/sky_dome.gdshaderinc"
 uniform sampler2D place : filter_nearest, repeat_disable; uniform sampler2D speed : filter_nearest, repeat_disable;
-global uniform float water_y; global uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform vec3 water_sun_in; global uniform float water_exposure;
+global uniform float water_y; global uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform float water_sky_nits; global uniform vec3 water_sun_in; global uniform float water_exposure;
 uniform float shutter = 0.012;      // s
 uniform float mist_s = 7.0;      // a puff is gone after so long (dry air on a fair day drinks it up; in a storm it only leaves by falling)
 varying flat vec4 p_;      // thickness, how long for its width, mist 0/1, how much of its drops one can tell apart (near the lens)
@@ -26,7 +26,8 @@ void vertex() {
 			thin_ = 1.8 * sz; { vec3 l_ = mat3(VIEW_MATRIX) * L_; to_sun_ = vec3(dot(l_.xy, d), dot(l_.xy, vec2(-d.y, d.x)), l_.z); } eye.xy += d * c.x * len + vec2(-d.y, d.x) * c.y * r; POSITION = PROJECTION_MATRIX * vec4(eye, 1.0); deep_ = dist;
 			vec3 L = normalize(water_sun_air), V = normalize(w - CAMERA_POSITION_WORLD); float cs = dot(V, L), hg = 0.36 / pow(1.64 - 1.6 * cs, 1.5);      // (g .8, over what an even one gives)
 			vec3 sky = PI * (0.4 * sky_dome_nits(vec3(0.0, 1.0, 0.0)) + 0.3 * sky_dome_nits(normalize(vec3(V.x, 0.6, V.z))) + 0.3 * sky_dome_nits(normalize(vec3(-V.x, 0.6, -V.z))));
-			light_ = (step(0.0, L.y) * water_sun_lux * mix(vec3(1.0, 0.95, 0.85), water_sun_in, 0.6) * (0.30 * min(hg, 6.0) + 0.42) + mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.9) * 1.05) * vec3(1.40, 1.36, 1.27) / PI;      // (every drop sends on all colours alike: under a blue sky mist is white with a cool shade, not blue)
+			float beam_ = water_sun_lux * max(L.y, 0.0), clear_ = smoothstep(0.08, 0.45, beam_ / max(beam_ + PI * water_sky_nits, 1e-3));      // (as sf_clear in look/sea_foam_shade: under a closed sky mist is white; with the sun's cream it was brown smoke along the hull)
+			light_ = (step(0.0, L.y) * water_sun_lux * mix(vec3(1.0, 0.95, 0.85), water_sun_in, 0.6) * (0.30 * min(hg, 6.0) + 0.42) + mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.9) * 1.05) * mix(vec3(1.56, 1.62, 1.65), vec3(1.40, 1.36, 1.27), clear_) / PI;      // (every drop sends on all colours alike: under a blue sky mist is white with a cool shade, not blue)
 		}
 	}
 }

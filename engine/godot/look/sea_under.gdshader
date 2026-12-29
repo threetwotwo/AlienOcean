@@ -36,6 +36,9 @@ global uniform float sea_crest_glow;
 #include "res://look/sea_bathy.gdshaderinc"
 global uniform vec3 water_sun_air;      // toward the key body in air (Godot y-up)
 global uniform float water_sun_lux;     // its beam, lux on a surface facing it
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+global uniform float water_sky_nits;   // (a storm's foam asks how closed the sky is)
+#endif
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
 #ifdef SEA_TOUCH
 #include "res://look/sea_touch_white.gdshaderinc"
