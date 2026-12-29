@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, calm garden + robots threads): Atlas scans a new species; his ears live
+- IN THE GAME on Gary's cards of 29 Dec, 07:51 Bangkok ("Yes, put it in", the scan as played) and 07:33 ("Yes, put it in", the bigger ear motion).
+- When and where: `core/m39_companion/atlas_meets.gd` (first calm film of a species, `field_kit.gd`); how he moves: `atlas_find.gd`, the way of the light over the animal: `atlas_scan_path.gd`; the light: `adapters/godot/atlas_light.gd` (lines on the animal's own mesh, 24,000 points of that mesh as the fish of light; no new model, no lamp with a picture); ears: `atlas_ears.gd`.
+- Her view: `camera_rig.gd` `lean_at` (INF = as before); any stick takes it back at once, and it stays off while her camera is raised. The snapper holds still side-on: `core/m35_lives/meeting.gd` `study`, `broadside`; fright still wins.
+- Tests: test_atlas_find, _meets, _light, _drawn, _alive. Not done: full sun, Mac cost, animals over 1.6 m (they keep the line of text), `known` is not saved between games.
+
 ## 0.6.0-dev (29 Dec 2026, ships thread): the ship wears the orange of her suit
 - Gary, 29 Dec: "How about painting the ship closer to the girl orange suit instead of yellow"; in the game on his card "Yes, her suit's orange". Hull, engines, lamps, tail and lid are #ee9f12, the dye of her suit, instead of #fbd020. Tried beside it: #e8850f, too deep.
 - Only the paint: `tools/small_sub/recoat.py` changes the colour that stands in the points of a built model, every form and every other colour stays byte for byte (assets/vessel r25; the skins stay r20). `sub_b.py` builds in the same colour from now on. Test: `test_sub_model.gd` SM17 (fault yellow).
