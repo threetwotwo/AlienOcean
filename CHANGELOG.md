@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The moss at the gate lies on its rock again (29 Dec, small sea life thread; waits for Gary's look)
+- What you will see: on the way to the Canyons the moss at the foot of the second big rock lies on the stone. Since that rock was worn down (PR 986) it hung off it like a curtain, up to half a metre away.
+- WHY: `tools/reef/kit/moss.py` grows moss on the rock's own drawn skin, so a new rock needs new moss. Measured: 62 % of the old moss was more than 6 cm off the stone, now none. The moss at the first big rock still fits and is unchanged.
+- Also: moss.py read the way's sand with two axes swapped, and always the old piece. It now reads whichever sand the scene lays there. moss_v285.tar supersedes the arch in moss_v284.tar.
+- Still rough: close up the rims of the patches are a little angular. Not timed on the Mac.
+
 ## Old, worn stone on her way out of the calm garden (29 Dec, rock thread; in the game on Gary's card, 12:01 Bangkok, "Yes, put it in")
 - What you will see: a new big cliff with deep ledges and a dark hollow under its brow, a new low rock, the two sides of the gate and the large blocks in the same layered stone, round boulders sunk in the sand, and broken stones worn round. The first tall rock stays as it was, in its own colour, as the landmark.
 - WHY it looked like melted clay: the layers were only painted on. They are cut into the shape now (`tools/rock_cast/bed_cut.py`), and the colour follows the form (`stone_skin.py`, key `form`).

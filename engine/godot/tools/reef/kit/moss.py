@@ -30,8 +30,10 @@ TONES = ("#2c331f", "#717c49", "#adb27a"); FOOT = "#625a3a"      # between the t
 TRIS = (26000, 9000, 3200, 1100, 360); START = [0, 4, 8, 14, 24]; FINE = .011; LOBE = .040; MAT = .009; ISLE = .025
 
 
-BANK = LinearNDInterpolator(*(lambda v: (np.c_[v[:, 0], -v[:, 2]], v[:, 1]))(np.array(read_glb(os.path.join(HERE, "../../../assets/world/calm_garden/way_out_sand.glb"))[0], float)), fill_value=-99.)      # the way's own sand lies over the garden's
-def floor(P): return np.maximum(sand(P), BANK(P[:, :2]))
+BANKS = []      # the way's own sand lies over the garden's: whichever pieces the scene lays there (its "ground")
+def lay_sand(scene):
+    for p in json.load(open(scene)).get("ground", []): v = np.array(read_glb(os.path.join(HERE, "../../..", p["file"].replace("res://", "") if isinstance(p, dict) else p.replace("res://", "")))[0], float); BANKS.append(LinearNDInterpolator(v[:, :2], v[:, 2], fill_value=-99.))      # (read_glb gives z up already)
+def floor(P): return np.maximum.reduce([sand(P)] + [b(P[:, :2]) for b in BANKS])
 
 
 def near_wall(o):      # the wall's own skin round the place, and the turf on it
@@ -102,7 +104,7 @@ def grow(name, stones):
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; opt = {k: a[a.index(k) + 1] for k in ("--row", "--wall") if k in a}; row = opt.get("--row"); WALL_DIR = opt.get("--wall"); a = a[:min([a.index(k) for k in opt] or [len(a)])]; scene, out, ver = a[:3]; os.makedirs(out, exist_ok=True); stones = json.load(open(scene))["stones"]; rows, seats = [], []
+    a = sys.argv[1:]; opt = {k: a[a.index(k) + 1] for k in ("--row", "--wall") if k in a}; row = opt.get("--row"); WALL_DIR = opt.get("--wall"); a = a[:min([a.index(k) for k in opt] or [len(a)])]; scene, out, ver = a[:3]; lay_sand(scene); os.makedirs(out, exist_ok=True); stones = json.load(open(scene))["stones"]; rows, seats = [], []
     for q in a[3:] or [k for k in PLACE if WALL_DIR or "wall" not in PLACE[k]]:
         V, F, N, C, new, mid, S, r = grow(q, stones); k = len(S); name = "kf_kit_creeper_moss_%s_%s" % (q, ver); print(q, "%.1f m2," % (normal(V, F)[1].sum() / 2), "%d tufts of %.0f to %.0f cm," % (k, 200 * r.min(), 200 * r.max()), len(F), "->", write(out, name, V, F, N, C, new, [min(t, int(len(F) * s)) for t, s in zip(PLACE[q].get("tris", TRIS), (.9, .4, .15, .05, .02))], .55, .40), "middle", mid.tolist(), flush=True)
         rows.append({"file": "assets/world/lagoon_keyframe/style_nemo/%s.glb" % name, "start": START, "solid": False, "to": 0, "at": [np.c_[np.eye(3), mid].ravel().tolist()], "light": [1.0]})
