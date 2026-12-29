@@ -5,7 +5,7 @@
 - 37 kinds of coral wear, from a few metres on, their own coarser shape (so the outline stays theirs) with a picture of the finest one on it: slope, paint, how open it lies. At the pink ledge a third fewer coral triangles in her view (1,617 to 1,094 thousand by `test_knob_maps.gd`). By run 12 (6 ms a million) that is 2 to 3 ms in Quality: an estimate, not timed on the Mac.
 - `ReefCell.knobs_of` finds `<coral>_knobs.res` + `.png` beside the coral; `AO_KNOBS=0` = as before. The pictures go packed to the card (`Kept.packed`, 25 MB instead of 100). A coral made anew keeps its triangles until its picture is baked: a minute each, `tools/coral_knobs/README.md`.
 - Not among them: the pink table corals (a picture leaves their spikes flat), the ringed star coral, and two teal finger corals not baked yet.
-- Test: `test_knob_maps.gd` (KN1 to KN3, fault: bodies moved aside).
+- Test: `test_knob_maps.gd` (KN1 to KN3, fault: bodies moved aside). `test_place_speed.gd` PS14 found the bodies' triangles jumbled by the unwrapping: `knob_map.gd` now lays them in the graphics chip's order, half the corner work.
 
 ## 0.6.0-dev (29 Dec 2026, ship's cabin and lamps thread): a clean cockpit and new lamps on the small ship
 - Gary: "Cockpit artifacts and stitching could use cleaning. Ship flashlight can use an upgrade . Now they are flat circles."
