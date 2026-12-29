@@ -2482,7 +2482,10 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	_elbow_side(skel)     # (r6 elbows) last of the arm's passes: the elbow on its anatomical side
 	if hands_work and people_swim and not thalassa_exact: _hands_work(skel, pose, s, get_floor, dt)     # (28 Dec) her hands work on the water: before the forearm's limit
 	_forearm_roll(skel, dt)     # (drawn checks D4) and the hand's roll about the forearm inside a person's range
-	if along.on: along.finish(skel)     # (28 Dec) ... and a hand that runs along something is laid on it on the forearm as it really is
+	if along.on:
+		along.finish(skel)     # (28 Dec) ... and a hand that runs along something is laid on it on the forearm as it really is
+		if reflex != null and _reflex_on():
+			for k: String in ["L", "R"]: if along.ws[k] > 0.0 and along.hand != k and not reflex.hands[k].by.is_empty(): skel["hand_" + k.to_lower()] = _tips_out(skel["hand_" + k.to_lower()], reflex.hands[k].by, -1.0 if k == "L" else 1.0, clampf((float(along._g[k]) - 0.7) / 0.3, 0.0, 1.0))      # (leaving it she knows only what it was like where her hand last lay: in a round cave the rock comes up under her fingers)
 	elif not along.drawn.is_empty(): along.drawn.clear()
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
 	if fingers_on and not thalassa_exact: fingers.step(self, skel, pose, dt, s, env)     # (fingers 0.1) on the final hands
@@ -2711,7 +2714,7 @@ func _reflex_step(pose: Dictionary, dt: float, s, env: Dictionary, act_live: boo
 	pose["sup_push"] = _sup_push(s)     # (r3 flow) published before the reflex reads the pose
 	if not _reflex_on(): return pose
 	if reflex == null: reflex = LimbReflex.new()
-	reflex.fault = reflex_fault; reflex.sweep = 1.0 if scull.on else 0.0; reflex.taken = along.ws
+	reflex.fault = reflex_fault; reflex.sweep = 1.0 if scull.on else 0.0; reflex.taken = along.ws; reflex.trails = along.rides
 	pose = reflex.step(self, pose, dt, s, env, act_live)
 	reflex_out = reflex.out
 	brain_out["reflex"] = reflex_out
@@ -2943,6 +2946,7 @@ func _fl_step(dt: float, s) -> void:
 			var ro: Dictionary = reflex_out.get("L" if sd < 0.0 else "R", {})
 			rw[sd] = clampf(float(ro.get("w", 0.0)), 0.0, 1.0)
 			if str(ro.get("phase", "idle")) != "idle": noticed = true
+	if people_swim and along.felt_sand: noticed = true      # (29 Dec 2026: the hand that trails over it feels it as well as one that is laid down)
 	# (T5) the sand is felt once a hand notices it in her trim, and forgotten as she leaves the trim
 	if _ft_arm < 0.02: _sand_felt = false
 	elif noticed: _sand_felt = true
@@ -3294,6 +3298,7 @@ func _moment(s, ctx: Dictionary, right: Vector3, ahead: Vector3, dt: float) -> v
 	if reflex != null and _reflex_on(): busy = maxf(float(reflex.hands.L.w), float(reflex.hands.R.w))
 	var rest := 1.0 if float(ctx.speed) < 0.35 and absf(float(ctx.yawRate)) < 0.35 and float(s.input_mag) < 0.05 and busy < 0.05 else 0.0
 	if water and not (foot_water.mix[3] > 0.6 or moments.kind != "" and foot_water.mix[3] > 0.2): rest = 0.0
+	if water and along.on: rest = 0.0      # (a hand that lies on something is not called off it for another small thing)
 	if not water and (bool(ctx.get("isAirborne", false)) or float(ctx.desSpeed) > 0.05 or float(ctx.get("crouchBlend", 0.0)) > 0.1 or float(ctx.get("jumpAnticip", 0.0)) > 0.02): rest = 0.0
 	if ctx.get("objectiveFocus") != null or bool(ctx.get("inCriticalTransition", false)) or not CharacterBrain.BEATS or not people_swim: rest = 0.0
 	moments.step(rest, water, brain.own_eyes(), water and is_finite(s.floor_seen) and s.pos.y - s.floor_seen < 1.15, bool(brain_out.get("inhaleStart", false)), dt); brain.own = {}
@@ -3360,6 +3365,19 @@ func _ways_room(s, get_floor, query, _dt: float) -> bool:
 func _aside(s) -> bool:
 	var go: Vector3 = Basis(Vector3.UP, s.att_yaw).inverse() * (s.wish as Vector3); return absf(go.x) > (0.62 if ways.w > 0.0 else 0.72)
 
+## (29 Dec 2026) ROOT of her fingers going 3 cm into a wall she hangs beside: her reflex holds the hand off it, but after that her wrist works on the water (hand_water.gd), and that knew the sand under her and no wall.
+## So the hand bends back at the wrist by the least that keeps its fingertips out. A hand that a touch holds is laid by that.
+const TIPS := [Vector3(0.060, 0.148, 0.0), Vector3(0.0, 0.176, 0.0), Vector3(-0.042, 0.167, 0.0)]      # m from her right wrist: her outstretched little, middle and index finger (the made hand's)
+const TIPS_OFF := 0.012
+func _tips_out(hx: Transform3D, by: Array, sg: float, held: float) -> Transform3D:
+	var n: Vector3 = by[1]; var up := (hx.origin - (by[0] as Vector3)).dot(n); var own := 1.0 - smoothstep(0.1, 0.6, held); if own <= 0.0 or up > 0.20: return hx
+	for i in 2:
+		var low: Vector3 = Vector3.ZERO; for q: Vector3 in TIPS: var w := hx.basis * Vector3(q.x * sg, q.y, q.z); low = w if low == Vector3.ZERO or w.dot(n) < low.dot(n) else low
+		var need := maxf(TIPS_OFF - up, -low.length() * 0.95) - low.dot(n); var ax := low.cross(n)
+		if need <= 0.0 or ax.length() < 0.02: break
+		hx.basis = Basis(ax.normalized(), minf(asin(clampf((low.dot(n) + need) / low.length(), -1.0, 1.0)) - asin(clampf(low.dot(n) / low.length(), -1.0, 1.0)), 1.0) * own) * hx.basis
+	return hx
+
 func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) -> void:
 	var gw := clampf(float(s.ground_walk_blend), 0.0, 1.0); var free := {}; var clear := {}; var swims := (1.0 if str(pose.get("mode", "")) == "swim" else 0.0) * (1.0 - smoothstep(0.0, 0.3, gw))
 	for k: String in ["L", "R"]: var rw: float = float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0; free[k] = swims * (1.0 - smoothstep(0.0, 0.4, rw)); clear[k] = swims * (1.0 - smoothstep(0.35, 1.0, rw))
@@ -3370,6 +3388,8 @@ func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) ->
 	_hw_chest = cb; _hw_turn = _hw_turn.lerp(turned.limit_length(6.0), 1.0 - exp(-dt / 0.08))
 	var fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN; _hw_deep = move_toward(_hw_deep, smoothstep(1.1, 1.8, s.pos.y - fy) if is_finite(fy) else 1.0, dt * 0.5 if _hw_seen else 1.0); _hw_seen = true
 	hand_water.step(skel, scull, ways, {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}, _hold, free, clear, get_floor, dt); pose["work"] = hand_water.fingers
+	if people_swim and reflex != null and _reflex_on() and swims > 0.0:
+		for k: String in ["L", "R"]: if not reflex.hands[k].by.is_empty() and along.ws[k] <= 0.0: skel["hand_" + k.to_lower()] = _tips_out(skel["hand_" + k.to_lower()], reflex.hands[k].by, -1.0 if k == "L" else 1.0, float(reflex.hands[k].w))
 	if feet_work:
 		var rests: float = maxf(float(reflex.hands.L.w), float(reflex.hands.R.w)) if reflex != null and _reflex_on() else 0.0
 		var sw := {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}
@@ -3447,6 +3467,7 @@ const HV_DROP := Vector2(0.75, 1.05)              # rad: that look's drop, kept 
 const HV_GLANCE := 0.80                          # (living hover) the head's share of the turn to a touch she glances at (the eyes go all the way, the brain's eye goal; the head most of it: an orienting turn, critique fault 7 asks 8 deg or more before the hand goes)
 const HV_LOOKS := 0.86                            # ... and of the turn to what she watches, hanging still
 const TL_YAW := 1.22                             # what she reaches for as she swims: rad her neck turns to it at most (a child's turns 80 deg), how much less it bends for it, s it takes
+const TL_FAR := 1.0                  # rad off her head's own line: no farther does her neck go to see what her hand is at, her eyes do the rest
 const TL_BEND := 0.80
 const TL_NECK := 0.15
 const HV_CHIN := -0.30                            # rad: ... her chin comes no nearer to her chest for it (the band of her headphones pressed 9 mm into her collar); her eyes and her chest do the rest
@@ -6444,7 +6465,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		sf_bend = _sf_bend.step(clampf(clampf(0.85 * g_side + g_bank, -0.62, 0.62) * sf_w * (1.0 - TL_BEND * tl_w) + SF_DRIFT_BEND.y * _sf_curve, -0.62, 0.62), 0.21, dt)
 		var sf_look := chest_fwd_swim * cos(sf_ext) + chest_axis_y * sin(sf_ext)
 		sa_gaze = sa_gaze.slerp(sf_look, sf_w) if sa_gaze.dot(sf_look) > -0.95 else sf_look
-		if tl_w > 0.0: var tl_d := ((along.look.pos as Vector3) - neck_pos).normalized(); sa_gaze = sa_gaze.slerp(tl_d, tl_w) if sa_gaze.dot(tl_d) > -0.95 else sa_gaze
+		if tl_w > 0.0: var tl_d := ((along.look.pos as Vector3) - neck_pos).normalized(); var tl_a := sf_look.angle_to(tl_d); tl_d = sf_look.slerp(tl_d, minf(1.0, TL_FAR / maxf(tl_a, 0.01))) if tl_a < 3.0 else sf_look; sa_gaze = sa_gaze.slerp(tl_d, tl_w) if sa_gaze.dot(tl_d) > -0.95 else sa_gaze
 		# (lever 5 round 2; critique_descent fault 1: "the head stays in line (+4-5 deg), so it does not lead") leaving the
 		# hover for a dive her head leads her turn: she looks down into the dive, her chin toward her chest, by the turn she
 		# has still to make (m02 dive_turn_left) up to SF_DIVE_HEAD, eased in as her push-off starts and out as she comes
@@ -6508,7 +6529,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		swim_pose = ways.pose(swim_pose, self, get_floor, dt)
 	if people_swim and touch_on:
 		var going: Vector3 = s.vel if s.get_speed() > 0.35 else BM.fwd(s.att_yaw, 0.0); var taken := {}
-		for k: String in ["L", "R"]: taken[k] = float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0
+		for k: String in ["L", "R"]: taken[k] = maxf(float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0, float((moments.arms.get(k, {}) as Dictionary).get("w", 0.0)))
 		for k: String in ["L", "R"]: along.carried[k] = hip_lead.carried.get(k.to_lower(), Vector3.ZERO)
 		along.soft_top = env.get("soft_top", Callable()); along.pressing = float(s.floor_press); along.feel(swim_pose, query, not scull.on and ways.w <= 0.05 and s.surface_tread_blend < 0.3 and bp <= 0.01 and not s.sprinting and not (s.jets and s.jet_lead) and absf(s.att_yaw_rate) < 1.4 and not _act_live(s), going.normalized(), s.get_speed(), upper_arm_len + forearm_len, taken, dt)
 		swim_pose = along.pose(swim_pose, self, get_floor, dt)

@@ -22,6 +22,8 @@ const LIFT := 0.075                    # m: ... and on it the same gestures lift
 const TURN := Vector2(-14.0, 38.0)     # deg a knuckle turns for it at most, back and toward the palm
 const LONG := 0.30                     # the finger stretches by so much of its bend
 const LONG_ALONG := 0.65               # ... and by so much on a hand that runs along something
+const STANDS := 0.038                  # m/rad: a finger on a hand that runs along something slants to it at least so much that its tip still comes down so fast as its knuckle bends (about 55 deg)
+const SLANTS := 900.0                  # deg per m/rad
 const COMB := Vector2(-0.07, 0.16)     # of its whole way: how far the leaves hold a finger back, and how much each one gives as leaf after leaf goes by
 const EARLY := -20.0                   # deg a knuckle is turned while the hand comes in
 const FIRST := [0.07, 0.10, 0.14, 0.19]      # s each finger takes to it, the index finger first
@@ -71,5 +73,7 @@ func bent(s: String, i: int, a: Vector3) -> Vector3:
 ## ... and one step on. h: its tip over the surface as it is bent now, lever: how fast the tip comes down as the knuckle bends (m/rad, + toward the palm)
 func reach(s: String, i: int, h: float, lever: float, dt: float) -> void:
 	var key := s + str(i); var w: float = want[s]; var had: float = turned.get(key, 0.0); var to := 0.0; var out: float = along.get(s, 0.0)
-	if w > 0.0 and is_finite(h): to = clampf(had + rad_to_deg((h - GAP - LIFT * absf(_play(s, i))) / maxf(lever, 0.02)), TURN.x * (1.0 + out), lerpf(EARLY, TURN.y, float(landed.get(s, 0.0))) if out > 0.0 else (TURN.y if lever > 0.006 else maxf(0.0, had))) * w      # (in it: always back out the way it came, never curled round under itself)
+	if w > 0.0 and is_finite(h): to = clampf(had + rad_to_deg((h - GAP - LIFT * absf(_play(s, i))) / maxf(lever, 0.02)), TURN.x * (1.0 + out), lerpf(EARLY, TURN.y, float(landed.get(s, 0.0))) if out > 0.0 else lerpf(maxf(0.0, had), TURN.y, smoothstep(0.003, 0.014, lever)))
+	if out > 0.0 and w > 0.0: to = maxf(minf(to, had + (lever - STANDS) * SLANTS), TURN.x * (1.0 + 2.5 * out))      # (a finger never stands on it: pushed from its tip it would have to fold over at once, back or under itself)
+	to *= w      # (in it: always back out the way it came, never curled round under itself)
 	had = lerpf(had, to, 1.0 - exp(-dt / float(FIRST[i]))); turned[key] = 0.0 if absf(had) < 0.02 and to == 0.0 else had

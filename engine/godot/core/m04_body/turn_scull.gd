@@ -124,6 +124,7 @@ func pose(own: Dictionary, rig, get_floor, dt: float) -> Dictionary:
 		var mine := ((arm.eff as Vector3) - sh); var now := Vector3(mine.dot(f.x), mine.dot(f.y), mine.dot(f.z)) / ln
 		var outer := sg == side; var p := _path(s, outer, up)
 		var k := _share(outer); p = p.limit_length(0.97)
+		if whole and k <= 0.0: _phi.erase(s); _was.erase(s); continue      # (an arm it has nothing to do with stays as it is)
 		# from her own arm to the scull and back round the shoulder, not through it
 		var a := now.length(); var b := p.length(); var d := now.normalized().slerp(p.normalized(), k) if now.normalized().dot(p.normalized()) > -0.98 else p.normalized()
 		var at := sh + f * (d * lerpf(a, b, k) * ln)
@@ -132,7 +133,7 @@ func pose(own: Dictionary, rig, get_floor, dt: float) -> Dictionary:
 			if is_finite(fy): var h := at.y - (fy + HAND_OVER); at.y += (0.5 * (h + sqrt(h * h + 0.0009)) - h) * smoothstep(0.0, 0.3, k)
 		at = _off(s, at, k)
 		# the elbow high: out and toward her back, leading
-		var pole := f * _pole(s, outer, up); var mid: Vector3 = (arm.mid as Vector3) - (sh + arm.eff) * 0.5; if mid.length() > 1e-3: pole = mid.normalized().slerp(pole.normalized(), k) if mid.normalized().dot(pole.normalized()) > -0.98 else pole
+		var pole := f * _pole(s, outer, up); var mid: Vector3 = (arm.mid as Vector3) - (sh + arm.eff) * 0.5; if mid.length() > 1e-3: pole = _elbow(s, sh, arm.eff, at, mid, pole, f.x, k)
 		var ik := BM.two_bone(sh, at, BM.anat_pole(sh, at, sh + pole, cb.x * sg, cb.y, -cb.z), rig.upper_arm_len, rig.forearm_len, 0.992, 0.01, 142.0); var na := arm.duplicate(); na.merge(ik, true); out["arm" + s] = na
 		# the palm square to its way as she feels it, against her own chest: the better the hand holds the water, the less it moves through it and the more she turns about it
 		var rel: Vector3 = cb.inverse() * ((ik.eff as Vector3) - (own.chestPos as Vector3)); var v: Vector3 = cb * (rel - (_was[s] as Vector3)) / maxf(dt, 1e-4) if _was.has(s) else Vector3.ZERO; _was[s] = rel
@@ -143,20 +144,24 @@ func pose(own: Dictionary, rig, get_floor, dt: float) -> Dictionary:
 		var hinge := _hinge(sh, ik, sg)
 		if hinge.length() > 0.5:
 			var bent := (hinge.cross(fd) * -sg).normalized(); if bent.dot(((ik.mid as Vector3) - sh).normalized()) > 0.0: bent = -bent
-			var r0: Vector3 = hb.x * -sg; var f0 := _roll(r0 - fd * r0.dot(fd), hinge, bent); var rest: Basis = _hand(f0, hinge, bent, fd, sg).inverse() * hb
+			var its := NAN; var r0: Vector3 = hb.x * -sg; var f0 := _roll(r0 - fd * r0.dot(fd), hinge, bent); var rest: Basis = _hand(f0, hinge, bent, fd, sg).inverse() * hb
 			var to := f0; var hard := _hard(press, k) * PALM * smoothstep(0.05, 0.40, c.length())
 			if hard > 1e-3: to = lerpf(to, _roll(fd.cross(c.normalized()) * sg, hinge, bent), 1.0 if whole else hard)
 			if whole:
 				var tw := Quaternion(rest.orthonormalized()); var turn := wrapf(2.0 * atan2(tw.y, tw.w), -PI, PI); rest = Basis(Vector3.UP, -turn) * rest; f0 += turn; if _phi.has(s): f0 = float(_phi[s]) + wrapf(f0 - float(_phi[s]), -PI, PI)
+				its = f0; if _phi.has(s): f0 = clampf(f0, minf(TURN.x, float(_phi[s])), maxf(TURN.y, float(_phi[s])))      # (29 Dec 2026: no farther than its stop. Followed past it the hand was brought back by the other end, body_rig.gd _forearm_roll, 40 deg in a step, and its fingers dipped 3 cm into the sand)
 				to = lerpf(f0, to, hard) if hard > 1e-3 else f0
 			if not _phi.has(s): _phi[s] = f0
 			_phi[s] = float(_phi[s]) + clampf((to - float(_phi[s])) * (1.0 - exp(-dt / 0.035)), -ROLL * dt, ROLL * dt)
 			var free := _free()
+			if whole: f0 = its; free = 1.0 - smoothstep(0.0, 0.35, k)
 			hb = _hand(lerpf(_phi[s], f0, free), hinge, bent, fd, sg) * Basis(Quaternion().slerp(rest.orthonormalized().get_rotation_quaternion(), 1.0 - 0.8 * _hard(press, k)) * Quaternion(Vector3.RIGHT, (0.0 if leads else LAG) * _flick() * press))
 		out["hand" + s + "Mat"] = Transform3D(hb, ik.eff)
 		fingers[s] = Vector2(press, _opens(s) * k)
 	return out
 
+## where the elbow stands on the way from her own arm to the scull (mid: her own arm's elbow, off the line from shoulder to wrist)
+func _elbow(_s: String, _sh: Vector3, _eff: Vector3, _at: Vector3, mid: Vector3, pole: Vector3, _out: Vector3, k: float) -> Vector3: return mid.normalized().slerp(pole.normalized(), k) if mid.normalized().dot(pole.normalized()) > -0.98 else pole
 ## the elbow's hinge, pointing out from her side; zero for a straight arm
 static func _hinge(sh: Vector3, ik: Dictionary, sg: float) -> Vector3:
 	var h := ((ik.mid as Vector3) - sh).normalized().cross(((ik.eff as Vector3) - (ik.mid as Vector3)).normalized()); return h.normalized() * sg if h.length() > 0.05 else Vector3.ZERO

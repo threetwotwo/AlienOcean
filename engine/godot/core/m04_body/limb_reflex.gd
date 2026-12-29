@@ -51,6 +51,7 @@ const FOOT_W_RATE := 12.0    # 1/s: foot reflexes are quicker
 const CONTACT_W := 0.985     # weight at which the palm is on the surface
 const NOTICE := 0.22         # s the eyes are on a surface before the hand goes (JS 0.30 at a glide; she is slower here)
 const COOLDOWN := 0.55       # s after a touch lets go before the same hand may touch again (JS 0.70)
+const TACT_TIPS := 1.05          # rad/s: a hand she sends out to feel tips its fingers toward the ground no faster than this (29 Dec 2026: 65 deg/s when both hands had to come from beside her, with the turn as a whole well inside HAND_TURN_MAX)
 const HAND_TURN_MAX := 12.0   # rad/s: and no faster than turns the hand this fast between the animation's frame and the reflex's (690 deg/s: a quick reach's forearm; the fingertips then pass at 2 m/s)
 const TGT_HL := 0.07         # s: target smoothing (re-aim, guard -> contact, balance -> catch)
 const SUB := 1.0 / 120.0
@@ -72,6 +73,7 @@ const BRUSH_HOVER := 0.07      # m: a seabed hand (the brush) first comes over i
 const BRUSH_CLEAR_MIN := 0.025  # m: a brushed hand lifts at least this far off the sand before it is handed back
 const BRUSH_VDOWN := 0.15      # m/s: ...then comes down onto it this fast (J57 0.30: it had swung down 0.9-2.4 m/s)
 const BRUSH_VUP := 0.40        # m/s: and letting go it lifts off the sand before the arm hands back
+const TRAILED_COOL := 0.4       # s: ... after a hand has trailed over it behind her: as she slows down she reaches ahead for it
 const BRUSH_COOL := 3.3        # s after a brush lets go before either hand brushes the sand again (J57 3.0)
 ## the tactile touch (rethink lever 2, Gary 11 Dec: contact is sensed, not scripted): slow and near the sand, with the
 ## stick let go, a hand comes down and rests lightly on it, ahead of her shoulder on a long soft arm, while her body keeps
@@ -118,6 +120,7 @@ const TOUCH_ONE := 0.50        # share of touches the second hand stays off (r2 
 const TOUCH_HOLD_GIVE := 0.21  # rad (12 deg): a resting arm this much steeper than it was put down lifts and steps ahead
 const TOUCH_STILL_V := 0.02    # m/s: slower than this no resting palm lifts (she is not going anywhere)
 const TOUCH_POSE_REACH := 0.97   # the pose's own arm reaches at most this share toward a resting palm (apply)
+const TOUCH_SETTLES := 0.016     # m: she still settles this far over the first hand she lays down, however slowly she hangs
 const TOUCH_COOL := 0.30       # s between a hand lifting and coming down again
 const TOUCH_VUP := 0.80        # m/s: a resting palm lifts this fast when she moves off (still planted as she swam off, the
                                # arm stood at 40 deg for the lift, J57)
@@ -126,8 +129,8 @@ const TOUCH_VUP := 0.80        # m/s: a resting palm lifts this fast when she mo
 ## now and then (the heel lifts a little, or the fingertips), and its heel unloads as her breath and sway lift her off it
 const TOUCH_TIP_ROLL := 0.20   # the second hand's roll at most, from TOUCH_TIP_TILT: it rests on its fingertips, tipped
 const TOUCH_TIP_TILT := 0.56   # up ~32 deg at rest (its wrist ~4 cm up: its arm 5 deg further off plumb than the palm's, r3 R3)
-const TOUCH_TURN_W := 0.90     # weight a tactile hand has turned to its own palm by (a reflex's 0.6)
-const TOUCH_TIP_GIVE := 0.08   # rad (4.6 deg): a fingertip hand's wrist yields this much as its fingertips take the load (J78 give 4)
+const TOUCH_TURN_W := 1.0      # weight a tactile hand has turned to its own palm by (a reflex's 0.6): the whole way (29 Dec 2026: by 0.90 it tipped fastest in the middle of the reach, 59 to 65 deg/s)
+const TOUCH_TIP_GIVE := 0.09   # rad (5.2 deg): a fingertip hand's wrist yields this much as its fingertips take the load (J78 give 4)
 const TOUCH_TIP_TURN := 0.45   # rad/s (26 deg/s): the most a fingertip hand's tilt turns in the air (J78 60 with the arm's)
 const TOUCH_TIP_TILT0 := 0.80  # and ~41 deg as its fingertips meet the sand (x0.9 by then): taking her weight it tips down
                                # to TOUCH_TIP_TILT over its roll, so its wrist gives ~10 deg too (J78 give: on TOUCH_TIP_ROLL's
@@ -225,6 +228,7 @@ class Hand:
 	var pole_nudge := Vector3.ZERO
 	var fend_p := Vector3.ZERO     # the fend's push on the pose's hand, and on the drawn one
 	var fend_s := Vector3.ZERO
+	var by := []                 # [a point of the ground or rock by this hand, its way out], or none (_fend)
 	var basis := Basis()     # the target hand frame (palm -z into the surface)
 	var tgt := Vector3.ZERO  # the hand origin aimed at this frame (world)
 	var contact := false
@@ -280,6 +284,7 @@ var stumble_t := 99.0
 var stumble_s := 0.0
 var out := {}
 var _prev_yaw := NAN
+var trails := 0.0          # 0..1: she cruises and her hands trail behind her (feel_along.gd back; 29 Dec 2026, Gary: "hand should only reach forward when stopping or almost stopping"): none is sent ahead onto the sand
 var _brush_cool := 0.0
 var _tactile := false
 var _tact_ep := 0            # tactile touches so far (each draws its own timing and places)
@@ -356,7 +361,7 @@ func _sense_swim(side: float, sh: Vector3, fr: Dictionary, env: Dictionary, L: f
 ## the seabed brush's point: ahead of her shoulder and a little out, where the arm meets the sand BRUSH_PLUMB off plumb
 ## (the sand checked there); none while the brush rests (BRUSH_COOL) or where the arm cannot reach it at that angle
 func _brush_point(side: float, sh: Vector3, hit: Dictionary, fr: Dictionary, ns, L: float, holding: bool) -> Dictionary:
-	if _brush_cool > 0.0 and not holding: return {}
+	if (_brush_cool > 0.0 or trails > 0.5) and not holding: return {}
 	return _seabed_point(side, sh, hit, fr, ns, L, holding, BRUSH_PLUMB, fr.travel)
 
 ## the tactile touch's palm (TOUCH_*): on the sand ahead of her shoulder and a little out (this touch's own angle out),
@@ -368,8 +373,11 @@ func _sense_tactile(side: float, sh: Vector3, fr: Dictionary, env: Dictionary, L
 	var hit: Dictionary = ns.call(sh + Vector3.DOWN * 0.25, 0.40, func(_q, nn): return nn.y > 0.7)
 	if hit.is_empty() or not hit.has("normal"): return {}
 	# (put for where her glide stops: her shoulder _lead on, or as far toward it as the arm reaches from here)
+	# (29 Dec 2026: and hanging all but still she settles forward over it as far as this. A hand laid down that late lay 1 to 2
+	# cm too near her: its elbow rested at 49 deg)
+	var on := _proj(fr.look, hit.normal); on = on.normalized() if on.length() > 1e-3 else Vector3.ZERO; var glides := _lead + on * (maxf(0.0, TOUCH_SETTLES - _lead.dot(on)) if not _follower(k) else 0.0)
 	for f in [1.0, 0.5, 0.0]:
-		var c := _touch_at(side, sh, sh + _lead * f, hit, fr, ns, L, holding, k)
+		var c := _touch_at(side, sh, sh + glides * f, hit, fr, ns, L, holding, k)
 		if not c.is_empty(): return c
 	return {}
 
@@ -634,7 +642,7 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 				var slow := _speed < (WALL_SPEED_OUT if holding else WALL_SPEED_IN) or (absf(_yaw_rate) > WALL_TURN and _speed < 1.0)
 				if slow: c = _sense_wall(side, sh, fr, env, L, holding)
 		cands[k] = c if float(taken.get(k, 0.0)) <= 0.0 else {}
-		if float(taken.get(k, 0.0)) > 0.3: _brush_cool = maxf(_brush_cool, BRUSH_COOL)      # (it has just felt the sand)
+		if float(taken.get(k, 0.0)) > 0.3: _brush_cool = maxf(_brush_cool, BRUSH_COOL if trails < 0.2 else TRAILED_COOL)      # (it has just felt the sand)
 	# ---- the push off (before the brain: while it holds her palms, the touch is still the brain's tactile one)
 	_push_off(s, swim, stick, spd, dt)
 	# ---- the brain: who may act
@@ -847,6 +855,9 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 				var q_rel: Quaternion = (h.turn_p as Quaternion) if h.turn_p != null else _turn_carried(Quaternion((pose["hand" + k + "Mat"] as Transform3D).basis.orthonormalized()), Quaternion(h.basis.orthonormalized()), 0.0, null)
 				var t_ang := 2.0 * atan2(Vector3(q_rel.x, q_rel.y, q_rel.z).length(), q_rel.w)
 				if t_ang > 1e-3: w_rate = minf(w_rate, HAND_TURN_MAX * t_span / (1.9 * t_ang))
+				if h.tact:
+					var tips: float = absf(asin(clampf(h.basis.orthonormalized().y.dot(h.n), -1.0, 1.0)) - asin(clampf((pose["hand" + k + "Mat"] as Transform3D).basis.orthonormalized().y.dot(h.n), -1.0, 1.0)))
+					if tips > 1e-3: w_rate = minf(w_rate, TACT_TIPS * t_span / (1.9 * tips))
 
 		var tgt_rel := h.kind in POSE or h.rel
 		if h.nudge_s == Vector3.INF: h.nudge_s = h.pole_nudge; h.nudge_v = Vector3.ZERO
@@ -1296,13 +1307,19 @@ var _env := {}
 var _dt := 0.0
 var _act := false
 var _swim := false
+## (29 Dec 2026) ROOT of both hands jumping 40 mm as she set off from the sand: it asked for the ground within 10 cm of her palm, but a made girl's fingertips are 10 cm from there, and a hand that hung down was still
+## held up by 34 mm when its palm rose out of that ring: the ground was gone from one tick to the next. The ring goes as far as her fingers do, and on to where the push has died away
+const FEND_AT := Vector3(0, 0.05, -0.004)
+static var FEND_R: float = FEND_PTS.map(func(q: Vector3) -> float: return q.distance_to(FEND_AT)).max() + FEND_SWIM_CLEAR + 5.0 * FEND_SOFT
 func _fend(xf: Transform3D, _off: Vector3, h: Hand = null) -> Vector3:
 	var ns = _env.get("nearest_surface")
+	if h != null: h.by = []
 	if ns == null or _act: return Vector3.ZERO
-	var hit: Dictionary = ns.call(xf * Vector3(0, 0.05, -0.004), 0.10, null)
+	var hit: Dictionary = ns.call(xf * FEND_AT, FEND_R, null)
 	if hit.is_empty() or not hit.has("normal"): return Vector3.ZERO
 	var n: Vector3 = hit.normal
 	var pt: Vector3 = hit.point
+	if h != null: h.by = [pt, n]
 	var c := INF
 	for q in FEND_PTS:
 		c = minf(c, (xf * q - pt).dot(n))

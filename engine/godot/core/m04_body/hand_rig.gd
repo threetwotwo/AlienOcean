@@ -169,7 +169,7 @@ var _own := {}
 
 ## what lies nearest to this palm, asked every other tick for each hand
 func _feel(k: String, hx: Transform3D, env: Dictionary) -> Dictionary:
-	var ask = env.get("nearest_surface"); var c: Vector3 = hx * Vector3(0, 0.07, 0)
+	var ask = env.get("nearest_surface"); var c: Vector3 = hx * Vector3(0, lerpf(0.07, 0.12, float(mind.along.get(k, 0.0))), 0)      # (a hand that runs along something asks under its fingers, not under its palm: over an edge the two are not the same, and they were drawn through it)
 	if ask == null: return {}
 	if (_asks % 2 == 0) == (k == "L") or not _felt.has(k): _felt[k] = ask.call(c, FingerMind.REACH.y + 0.02, null)
 	var hit: Dictionary = _felt[k]

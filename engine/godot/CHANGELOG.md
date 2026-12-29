@@ -7,8 +7,18 @@
 - The grass tells her how high it stands: `actor_rig.gd soft_top` (a question to `grass_top`; what has no height bends round her hand as before).
 - ROOT MENDED, for every look down she takes: the correction for a body that lies on its side (`g_bank` in body_rig.gd) divided by the sine of her neck's stretch, so near a level neck it changed sides and threw her head away from what she looked at. It now fades in with that stretch.
 - The player's picture: while she touches it tilts a little down to her hand (`camera_rig.gd touch_at`, 8 degrees at most, softly, and stays 2.6 s so it does not nod), never past the lower edge of her jacket. Where the lens stands, her way and the stick know nothing of it.
-- Tests: `test_girl_touch.gd` T1 to T9 (at 30, 60 and 120 steps a second; seen through the player's own camera), planted fault. `girl_clip_dump.gd COURSE=touch`: 1552 mm of cuts a pose with the touch, 1593 without.
-- Rough: a touch lasts about a second, for at her pace she is past it (low over open sand up to two); over sand her own body can still hide the hand from the player.
+- Gary, 29 Dec, on the first film: "hand should only reach forward when stopping or almost stopping. otherwise it looks more natural for the hand the be behind, trailing, feeling, as she cruises along a surface." and his card "More touching first".
+- So her hand TRAILS (`feel_along.gd` BEHIND, CRUISE, RIDES): faster than 0.45 m/s it lies behind her shoulder, her fingers led by her wrist, her elbow soft; slower than 0.20 m/s it comes round to the front. It stays 2 to 5 s (was about one), comes again after half a second to a second, and over ground it is the other hand's turn. The search for something to touch ahead (`limb_reflex.gd` brush) waits while she cruises.
+- Roots mended on the way, older than the touch or first seen with it:
+  - Setting off to one side she slid 24 to 46 cm: now she pushes off only as far as she already faces her way (`swimmer_locomotion.gd` `_comes_round`).
+  - Both hands jumped 40 mm as she left the sand: the ground was asked for in a ring smaller than her own fingers reach (`limb_reflex.gd` FEND_R).
+  - A finger stood upright on the surface and snapped back at 1800 deg/s: it slants now (`finger_mind.gd` STANDS), and bends back no farther than its joint goes.
+  - Her fingers were drawn through the edge of a cave's lip: the surface was looked for under her palm, not under her fingers (`hand_rig.gd _feel`).
+  - The elbow swings round the arm's own line (`turn_scull.gd _elbow`); a forearm is not followed past its stop; a hand held off a surface goes on outward instead of folding her elbow up (107 to 88 deg).
+  - A hand let go glides on (it stopped dead in one tick). The arm that does not touch is left alone.
+  - Coming to rest on the sand: a hand tips no faster than 60 deg/s (TACT_TIPS), and the first one is laid down where she will settle, 1 to 2 cm farther on (TOUCH_SETTLES).
+- Tests: `test_girl_touch.gd` T1 to T11 (T10, T11 = his words; `ONLY=`, `TICK=`), seen through the player's own camera, planted fault. 30 and 60 steps a second green, 120 all but one: at a wall she rested on, setting off, a finger catches on it for two steps (the game steps 60). `test_body_stress.gd`: a hand that trails on the sand counts as the touch it asks for (J54) and is not measured as an arm that has not felt it yet (J89, J91). `girl_clip_dump.gd COURSE=touch`: 1447 mm of cuts a pose with the touch, 1592 without.
+- Rough: over sand her own body can still hide the hand from the player.
 ## 0.6.0-dev (29 Dec 2026, speed thread): small fish throw a real shadow, everywhere
 - What you will see: a fish shorter than a hand that swims close to her has its own shadow on the sand (a clownfish 90 cm away had none, a cowfish a striped one). Everything else looks as before. Gary's card, 29 Dec: "Yes, give them shadows".
 - How: the sun's shadows that are drawn once and kept (`adapters/godot/kept_shade.gd` 0.2.0, PR 883, 947, 950) are now ON in every place, in place of Godot's own. `AO_KEPT_SHADE=0` = as before.
