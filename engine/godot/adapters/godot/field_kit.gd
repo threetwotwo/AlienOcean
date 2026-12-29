@@ -136,10 +136,12 @@ func act(id: String) -> void:
 			if n.sample_target().id == id:
 				var fresh: bool = log_.add_sample(n.species, n.label, n.what, game.clock.t)
 				_say("%s, %s" % [n.label, n.what], fresh); events.append([game.clock.t, "sample", "%s/%s" % [n.species, n.what]])
+				if n.has_method("take"): n.take(game.girl.eye_point()); continue      # a tool, not a thing that lies there
 				game.unregister_plug(n); n.queue_free()
 
 func _on_shed(at: Vector3, from) -> void:
-	var f = Flake.new(); f.species = from.species; f.label = from.label; f.position = at + Vector3(0, -0.25, 0)
+	var f = Flake.new(); f.species = from.species; f.label = from.label; if from.get("what") is String and from.what != "": f.what = from.what
+	f.position = at + Vector3(0, -0.25, 0)
 	from.get_parent().add_child(f); game.register_plug(f); events.append([game.clock.t, "shed", String(from.name)])
 
 func _say(text: String, fresh: bool) -> void:
