@@ -243,8 +243,9 @@ vec4 rain(vec3 d, Rain r) {      // a grey veil from a cloud's base down to the 
 	float y = d.y / max(length(d.xz), 1e-4) * along + along * along / 12.72e6; float h = y / r.at.w;
 	off += r.kind.y * (1.0 - h) * r.at.w;
 	float x = off / r.at.z; if (abs(x) > 1.6 || h > 1.12) return vec4(0, 0, 0, 1);
-	float st = 0.55 + 0.45 * n2(vec2(x * 9.0 + r.kind.z, h * 0.7)) + 0.3 * (n2(vec2(x * 26.0 + r.kind.z, h * 1.3)) - 0.5);
-	float k = r.kind.x * exp(-x * x * 2.2) * st * (1.0 - smoothstep(0.86, 1.12, h)) * mix(0.72, 1.0, smoothstep(0.0, 0.9, h));
+	// broad soft folds, denser and thinner by turns, and only a breath of single streaks: a curtain hangs from the whole foot and its rims fade out (29 Dec; before, even thin stripes stood side by side like a comb)
+	float fold = n2(vec2(x * 2.6 + r.kind.z, h * 0.35)), st = 0.35 + 0.85 * smoothstep(0.15, 0.80, fold) + 0.22 * (n2(vec2(x * 8.0 + 1.7 * h + r.kind.z, h * 0.6)) - 0.5) + 0.10 * (n2(vec2(x * 23.0 + 3.0 * h + r.kind.z, h * 1.1)) - 0.5);
+	float k = r.kind.x * exp(-x * x * 2.2) * max(st, 0.0) * (1.0 - smoothstep(0.80, 1.12, h)) * mix(0.80, 1.0, smoothstep(0.0, 0.9, h));
 	float T = exp(-k), hz = exp(-along / u.body.w); vec3 L = mix(Lbase, Ltop, 0.35) * 0.62 * u.light.y;
 	for (int n = 0; n < 3; n++) L += Lsun[n] / PI * 0.05 * (1.0 - u.tint.w) * (1.0 + hg(dot(d, u.src[n].xyz), 0.6) * 6.0);
 	return vec4(L * (1.0 - r.kind.w) * (1.0 - T) * hz, 1.0 - (1.0 - T) * hz);
