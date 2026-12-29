@@ -46,6 +46,10 @@ class Heads(unittest.TestCase):
                     self.assertLessEqual(front, LIPS_CROSS, f'{f} at {u}: lips and jaw'); self.assertLessEqual(n - front, max(rest, DEEP_CROSS), f'{f} at {u}: the throat')
                 r = m.row; q = wide[1.0][r]; self.assertLess(2 * np.abs(q[m.jr, 2]) / np.linalg.norm(q[m.n // 2, :2] - q[0, :2]), 3.4)      # a funnel, no letter box (a clownfish's is the widest)
                 self.assertGreater(np.abs(wide[1.6][:, 2] * m.ws).max(), np.abs(m.V[:, 2] * m.ws).max() * 1.02)      # the cheeks widen
+                e = m.rec['eye']; rr = e.get('r', .03); skin = np.unique([v for f_, t_ in zip(m.C['faces'], m.C['ftag']) if t_ in ('body', 'cap', 'mouth', 'eye') for v in f_])
+                a = skin[(np.linalg.norm(m.V[skin, :2] - [e['x'], e['y']], axis=1) < 2 * rr) & (np.abs(m.V[skin, 2]) > .01) & (m.V[skin, 1] < e['y'])]; ml = np.array(m.L['ML']); a = a[m.V[a, 1] - np.interp(m.V[a, 0], ml[:, 0], ml[:, 1]) > (M.BONE[0] + M.BONE[1]) * m.ml]      # (what lies nearer the jaw bone than that is its own skin and the strip that gives: the moon wrasse's small eye sits right over it)
+                self.assertGreater(len(a), 20)
+                self.assertLess((np.linalg.norm((wide[1.0] - m.V)[a, :2], axis=1) / m.head).max(), .008, f'{f}: the bone under the eye holds still')      # (snapper .022, trevally .036 before 29 Dec evening: the snapper's stripe grew twice as wide)
                 self.assertEqual(float(np.abs(M.terms(np.zeros(6)) @ s['table']).max()), 0.0)      # shut = as built
 
 
