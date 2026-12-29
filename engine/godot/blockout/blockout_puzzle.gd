@@ -148,7 +148,7 @@ func _streaks(dt: float, her: Vector3) -> void:
 			_p[i] = q; _v[i] = v; _age[i] = 0.0; _life[i] = _rng.randf_range(1.2, 2.4)
 		if (i + _next) % 6 == 0: _v[i] = _v[i].lerp(water(_p[i]), 0.6)
 		_p[i] += _v[i] * dt; var sp := _v[i].length()
-		if sp < 0.4: _life[i] = 0.0; _mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 1e-3), Vector3(0, -900, 0))); continue
+		if sp < 0.4 or _p[i].y > y0 - 0.25: _life[i] = 0.0; _mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 1e-3), Vector3(0, -900, 0))); continue
 		var wide := clampf(_p[i].distance_to(eye) * 0.0032, 0.006, 0.05) * smoothstep(1.5, 4.0, _p[i].distance_to(eye))      # about as thin near her as far off
 		var f := sin(PI * clampf(_age[i] / maxf(_life[i], 0.1), 0.0, 1.0)); var z := _v[i] / sp; var x := z.cross(Vector3.UP); x = x.normalized() if x.length() > 0.05 else Vector3.RIGHT
 		_mm.set_instance_transform(i, Transform3D(Basis(x * f * wide, x.cross(z) * f * wide, z * (0.12 + sp * 0.16) * f), _p[i]))
