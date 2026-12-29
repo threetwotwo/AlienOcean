@@ -6,6 +6,12 @@
 - `world_dress/dress_cell.gd` coats "shore" (warm pale stone, moss as its quiet kind) and "moss". `sandboxes/calm_garden/profile.json`: a place of sun on the red fans behind the opening.
 - `tools/rock_cast/sand_bank.py` 0.9.1: drifts that stay (`--keep`) keep the light of the open sand beside them. `tools/perf_runner/handover_count/run.sh`: `WAIT` for machines that have to swap.
 
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps thread): eyes that sit in the head
+- New bodies for `cleaner_shrimp`, `banded_shrimp`, `glass_shrimp` (store `shell/r9`; supersede r6, r7, r8): `creatures/shell/shrimp.py` `eyecup`, record word `eye.cup`: the stalk's shell runs on round the ball, higher over the top; its edge shades the ball. No new bones. Middle level: 8,772 / 7,220 / 8,458 triangles, as before; near level + 1,092 (within .9 m only).
+- `fish/shell.gdshader`: the light in every eye is a window with a soft edge, white in the core, blue at the hem. Where the picture's alpha is 0 on an eye's ball there is no eye but the cup's dull skin: from .9 m on the cup is only that picture. Bodies without a cup have alpha 1 there.
+- `tools/shell_shot.gd` LODM=.05: the level for far away, seen close. `tools/blockout/cleaner_shot.gd` draws small while it waits (undrawn frames piled up memory until it hung).
+- Maker, not in the game: the next bodies of the harlequin and the porcelain crab (`flap`: a tail folded under the body; `pick`: tiny last legs). `creatures/shell/README.md` 1.4, 1.5.
+
 ## 0.6.0-dev (29 Dec 2026, crabs and shrimps movement thread): the clear shrimp calls with its long arms
 - `fish/shell_ways.gd` `_do_sway`: `sway.arms` [out, up, back]: the long arms are raised in turn as the body rocks, a little behind it. A kind without it moves as before.
 - `fish/shell_ways.json` clear shrimp: arms held wider at rest (`arms`), raised in turn when it calls or dances (`sway.arms`), out of the way of the small hands while it picks (`pick.arms`). WHY: its new body holds the banded arms out in front, and there they hung still while the rest of it danced; from the front one was lost among the legs.

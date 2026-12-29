@@ -12,6 +12,11 @@ day the milestone was reached.
 - Checked: she swims through the opening slowly and in a rush without a bump; 2,212 corals, all on rock; a step of the garden takes 1.65 ms, 1.63 without the wave, side by side; its fullest picture takes 43.6 of a Mac's 64 KB (limit 48; the wave is .2 of it). Three blind judges prefer it to the garden before, 8.5 to 9 of 10 sure
 - Still open: its shaded side is flat and dark, and the line of its foot in the sand is clean. Not looked at or timed on the Mac.
 
+## New eyes for the crabs and shrimps (29 Dec, crabs and shrimps thread; in the game on Gary's card, 12:15 Bangkok, "Yes, put them in")
+- What you will see: on the banded, red cleaner and clear shrimp each eye sits in a rim of its own shell that reaches farther over the top and lays its shade on it. The banded shrimp's eyes are larger and golden, the red cleaner's and the clear shrimp's a clear amber. A pupil stands out in each, with a white light in it. On the boxer crab only the light in the eye is new.
+- WHY: three blind judges out of three called the eyes before "glued beads", and the light in them a flat blue disc.
+- The rim is the edge of the shell, not a lid: it never moves on the eye.
+
 ## The ship's lamps have a fat, stubby switch (29 Dec, ships thread; in the game on Gary's card, 12:08 Bangkok, "Yes, put it in"; Gary: "can make the level bigger/stumpier, cartoonish light switch")
 - A round club she throws up and down, three times as thick as the slim lever it replaces, with a small light in its end that shows by day and at night.
 - The distances between signs and controls stayed as they were.
