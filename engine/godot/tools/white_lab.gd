@@ -44,6 +44,7 @@ func _process(_d: float) -> bool:
 		var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir + "/go")); DirAccess.remove_absolute(dir + "/go"); if not o is Dictionary: print("WHITE cannot read that"); return false
 		if o.has("quit"): quit(); return true
 		if o.has("shaders"): _shaders()
+		if o.has("heap") or o.has("hs"): var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); p.heap = float(o.get("heap", p.heap)); p.swell_hs *= float(o.get("hs", 1.0)); fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)
 		if o.has("haze"): for q in wr._surface.get_children(): if q is SeaSpray: q.haze_amount = float(o.haze)
 		for e in ww.events: e.sheet.queue_free(); e.spray.queue_free()
 		if o.has("records"): WhiteWater._skin.clear(); WhiteWater._recs.clear(); ww._told.clear()

@@ -144,6 +144,8 @@ void fragment() {
 	N = sea_foam_bump(N, fo.foam, still);
 #ifdef WHITE_WATER
 	vec2 bs = ww_at.zw * fo.body.x + vec2(-ww_at.w, ww_at.z) * fo.body.y; vec3 Nf = normalize(rn - (0.75 * fo.body.w) * (bs.x * ta + bs.y * cross(rn, ta)));      // the puffs' own faces
+#elif defined(WHITE_HOLE)
+	vec3 Nf = normalize(N - vec3((0.75 * fo.body.w) * (sea_wind.xy * fo.body.x + vec2(-sea_wind.y, sea_wind.x) * fo.body.y), 0.0));
 #endif
 	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);      // (off_: a facet that turns its back to the eye. Open water v144 stood it up level, and in wind that made a dark spot in a bright ring; there it is
 	N = normalize(N + mix(vec3(0.0, 0.0, 2.0 * min(off_ / 0.05, 1.0)), off_ * V, windy));      // turned only until it is seen edge on, as its neighbours are)
@@ -279,6 +281,9 @@ void fragment() {
 	float gale = clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0);
 	if (gale > 0.0) {
 		float up_ = smoothstep(-0.35, 1.0, crest / (2.2 * max(sea_crest_sd, 0.005))), vh = max(length(V.xy), 1e-3), turned = clamp(0.35 + 2.2 * dot(N.xy, V.xy) / vh, 0.0, 1.0);
+#ifdef WHITE_WATER
+		up_ = max(up_, ww_w * smoothstep(0.4, 4.2, wh));      // a wave that is about to fall is thin at its top: that is where the light comes through
+#endif
 		glow += gale * sea_crest_glow * sf_daylight() * (0.030 + 0.22 * up_ * up_ * turned) / PI * exp(-water_a * mix(9.0, 2.5, up_)) * vec3(0.95, 1.05, 0.88) * (1.0 - R) * (1.0 - fo.foam);
 	}
 	// the foam lies opaque over the water (the mirror and the view through both give way to it); the bubble cloud
@@ -369,6 +374,8 @@ void fragment() {
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
 #ifdef WHITE_WATER
 		* mix(1.0, 0.30 + 0.70 * see, ww_w) + (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, (0.18 + 0.95 * mix(see, 1.0, 0.45 * fo.foam)) * (0.60 + 0.40 * max(Nf.z, -0.2)) * mix(1.0, 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w), ww_w) + sea_foam_plume_nits(fo, R) * (1.0 + 1.6 * fo.milk) + glow) * water_exposure;      // (see: how much of the sky this spot sees. White water is a body with light on it, dark under the lip; in its creases its own white walls light each other, a crease was a thin black line)
+#elif defined(WHITE_HOLE)
+		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * (1.0 + 1.6 * fo.milk) + glow) * water_exposure;
 #else
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + glow) * water_exposure;
 #endif

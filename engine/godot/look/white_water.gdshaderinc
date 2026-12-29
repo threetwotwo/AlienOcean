@@ -21,6 +21,13 @@ vec2 ww_dies(vec2 x, float c, float along) {
 	c = clamp(c, 0.0, 1.0); float t = 1.0 - 2.0 * c, over = r - 0.86 * t * (0.72 + 0.28 * t * t);      // (the share under which three such tiles laid together fall)
 	return vec2(mix(smoothstep(0.0, mix(0.55, 0.12, near_), over + 0.2 * (1.0 - near_)), c, far_) * smoothstep(0.0, 0.03, c), mix(clamp(0.10 + 0.75 * over + 0.50 * mid + 0.45 * few, 0.0, 1.0), 0.45, far_));      // (thick in the middle of its walls, thin at every edge)
 }
+// Foam's body (Gary, 29 Dec, film 3: "make the foam layer more foamy/add more thickness"): puffs grown on puffs (tools/white_water/foam_skin.py). r = height 0..1, g = how much sky it sees, ba = slope along x and y / 4 + .5
+uniform sampler2D ww_skin : filter_linear_mipmap_anisotropic, repeat_enable;
+const float WW_SKIN_M = 5.0;                // a tile of it, m
+vec4 ww_puffs(vec2 x) {      // the skin at x (in tiles): height 0..1, sky seen, slope
+	vec4 big = texture(ww_skin, x), few = texture(ww_skin, vec2(x.x * 0.8 - x.y * 0.6, x.x * 0.6 + x.y * 0.8) * 4.3 + 0.37); vec2 fs = (few.ba - 0.5) * 4.0;
+	return vec4(0.80 * big.r + 0.20 * few.r, big.g * mix(1.0, few.g, 0.6), (big.ba - 0.5) * 4.0 + 0.6 * vec2(fs.x * 0.8 + fs.y * 0.6, -fs.x * 0.6 + fs.y * 0.8));
+}
 float ww_window(vec2 uv, float there) {      // 1 where the event owns the water, 0 at its rim
 	vec2 e = min(uv, 1.0 - uv); return there * smoothstep(0.05, 0.23, e.x) * smoothstep(0.05, 0.30, e.y);
 }
@@ -40,9 +47,6 @@ uniform vec4 ww_dim;                        // the record's length and width m, 
 uniform vec4 ww_at;                         // island x, y of its middle, heading cos, sin
 uniform vec4 ww_run;                        // the picture now (with its fraction), how many times larger than life, how much it is there, texels across
 varying vec2 ww_p;
-// Foam's body (Gary, 29 Dec, film 3: "make the foam layer more foamy/add more thickness"): puffs grown on puffs (tools/white_water/foam_skin.py). r = height 0..1, g = how much sky it sees, ba = slope along x and y / 4 + .5
-uniform sampler2D ww_skin : filter_linear_mipmap_anisotropic, repeat_enable;
-const float WW_SKIN_M = 5.0;                // a tile of it, m
 const float WW_BODY_M = 0.42;               // how high the thickest foam stands over the water it lies on, m (x the event's size)
 varying vec2 ww_q;                          // how little each of the two patterns is drawn out here, 0..1
 float ww_heap(float air) { return smoothstep(0.10, 0.60, air); }      // how much of that height foam with so much air has
@@ -50,7 +54,7 @@ vec2 ww_wind(vec2 v, vec2 wd) { return vec2(dot(v, wd), dot(v, vec2(-wd.y, wd.x)
 float ww_open(vec2 uv) { float f = clamp(ww_run.x, 0.0, ww_dim.z - 1.001), a = floor(f); return mix(textureLod(ww_rec, vec3(uv, a), 0.0).w, textureLod(ww_rec, vec3(uv, a + 1.0), 0.0).w, f - a); }      // how much of the sky it sees
 vec3 ww_tap(vec2 uv) { float f = clamp(ww_run.x, 0.0, ww_dim.z - 1.001), a = floor(f); return mix(textureLod(ww_rec, vec3(uv, a), 0.0).xyz, textureLod(ww_rec, vec3(uv, a + 1.0), 0.0).xyz, f - a) * vec3(ww_run.yy, 1.0); }
 vec4 ww_shift(vec2 uv, out float first) {      // the two shifts here, life size, and how much of the first is shown. Each starts afresh while the other is seen
-	float f = clamp(ww_run.x, 0.0, ww_dim.z - 1.001), a = floor(f); first = smoothstep(0.22, 0.78, 1.0 - abs(2.0 * fract(f / ww_turns) - 1.0));
+	float f = clamp(ww_run.x, 0.0, ww_dim.z - 1.001), a = floor(f); first = smoothstep(0.12, 0.88, 1.0 - abs(2.0 * fract(f / ww_turns + 0.25 * sin(TAU * (uv.x + 0.3 * uv.y)) + 0.25 * sin(TAU * (0.7 * uv.y - 0.6 * uv.x) + 1.0)) - 1.0));      // (every place at its own moment: record.cpp own())
 	return mix(textureLod(ww_ride, vec3(uv, a), 0.0), textureLod(ww_ride, vec3(uv, a + 1.0), 0.0), f - a) * ww_run.y;
 }
 vec2 ww_turn(vec2 l) { return vec2(l.x * ww_at.z - l.y * ww_at.w, l.x * ww_at.w + l.y * ww_at.z); }

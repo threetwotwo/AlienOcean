@@ -50,7 +50,7 @@ static func coat(what: String, of: Shader = null) -> Shader:
 	var sh := Shader.new(); sh.code = (of if of != null else load("res://look/sea_top.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define " + what); return sh
 ## The sea of this surface makes room for events, and lays the storm's haze over itself (look/spray_haze_air).
 func join(sea: SeaSurface) -> Shader:
-	fft = sea.fft; like = sea.top_mat; var sh := coat("WHITE_HOLE"); like.shader = sh; like.set_shader_parameter("ww_age", skin("foam_age"))
+	fft = sea.fft; like = sea.top_mat; var sh := coat("WHITE_HOLE"); like.shader = sh; like.set_shader_parameter("ww_age", skin("foam_age")); like.set_shader_parameter("ww_skin", skin("foam_skin"))
 	for q in sea.get_children(): if q is SeaSpray: q.sea_hazes(like)
 	for m: ShaderMaterial in [sea.under_mat, sea.under_map_mat]: m.shader = coat("WHITE_HOLE", m.shader)
 	return sh
@@ -90,11 +90,12 @@ func play(name_: String, at: Vector2, head: float, k := 1.0, from := 0.0) -> Dic
 
 ## The storm breaks by itself: up to n waves at once round the eye (island xy), down the wind (heading, rad), each where the sea stands high just then. The same call at the same times gives the same storm.
 const FAR_M := 75.0
-const FADE_S := 1.6      # s in which a wave rises out of the sea it stands in, and sinks back
+const GROW_S := 5.0      # s in which a wave grows out of the crest it rides on before it breaks (Gary's bar, Sea of Thieves: no wave comes out of nothing. It rose in 1.6 s: a lone hump). It holds the record's first picture and runs with it
+const FADE_S := 2.4      # s in which it sinks back
 var _rng := RandomNumberGenerator.new(); var _wait := 0.0
 # would a wave born now at X ever run into e's? (Two sheets over each other cut each other off along a hard straight edge.) Both windows as turned rectangles, now, half way and at the end of the one that ends first
 static func _meet(e: Dictionary, X: Vector2, head: float, k: float, r: Rec) -> bool:
-	var life := minf((e.rec.n - e.f) / e.rec.fps * sqrt(e.k), r.n / r.fps * sqrt(k)); var a1 := Vector2.from_angle(e.head); var a2 := Vector2.from_angle(head); var h1 := Vector2(e.rec.len, e.rec.wide) * 0.5 * float(e.k); var h2 := Vector2(r.len, r.wide) * 0.5 * k
+	var life := minf((e.rec.n - e.f) / e.rec.fps * sqrt(e.k), (r.n / r.fps + GROW_S) * sqrt(k)); var a1 := Vector2.from_angle(e.head); var a2 := Vector2.from_angle(head); var h1 := Vector2(e.rec.len, e.rec.wide) * 0.5 * float(e.k); var h2 := Vector2(r.len, r.wide) * 0.5 * k
 	for q in 3:
 		var t := 0.5 * q * life; var d: Vector2 = X + a2 * r.c * sqrt(k) * t - e.at - a1 * float(e.get("v", e.rec.c)) * sqrt(e.k) * t; var apart := false
 		for ax in [a1, a1.orthogonal(), a2, a2.orthogonal()]:
@@ -111,7 +112,7 @@ func keep(n: int, eye: Vector2, wind: float, names: Array, dt: float, reach := 1
 		if not clear: continue
 		var h := (fft.height_at(X.x, -X.y) if fft != null and fft.has_height() else 0.0) - 0.004 * X.distance_to(eye); if h > top: top = h; best = X
 	if best == Vector2.INF: return
-	var e := play(nm, best, h_, k); if first and not e.is_empty(): e.f = _rng.randf() * 0.8 * r.n
+	var e := play(nm, best, h_, k); if not e.is_empty(): e.f = lerpf(-GROW_S * r.fps, 0.8 * r.n, _rng.randf()) if first else -GROW_S * r.fps
 func step(dt: float) -> void:
 	for e in events: e.f += dt * e.rec.fps / sqrt(e.k); e.at += Vector2(cos(e.head), sin(e.head)) * float(e.get("v", e.rec.c)) * sqrt(e.k) * dt
 	for e in events.filter(func(q): return q.f >= q.rec.n - 1.0): e.sheet.queue_free(); e.spray.queue_free(); events.erase(e)
@@ -120,14 +121,14 @@ func show_() -> void:
 	var a := []; var b := []; var lay := PackedFloat32Array()
 	for i in MAX:
 		if i >= events.size(): a.append(Vector4.ZERO); b.append(Vector4.ZERO); continue
-		var e: Dictionary = events[i]; var r: Rec = e.rec; var fd := FADE_S * r.fps; var there := smoothstep(0.0, 1.0, e.f / (fd if r.c > 0.0 else 0.07 * r.fps)) * smoothstep(0.0, 1.0, (r.n - 1 - e.f) / minf(fd, 0.3 * r.n))
-		a.append(Vector4(e.at.x, e.at.y, cos(e.head), sin(e.head))); b.append(Vector4(r.len * e.k, r.wide * e.k, there, 1.0)); lay.append_array([e.at.x, e.at.y, cos(e.head), sin(e.head), r.len * e.k, r.wide * e.k, there, r.no * 8 + roundi(7.0 * e.f / (r.n - 1.0))])
+		var e: Dictionary = events[i]; var r: Rec = e.rec; var fd := FADE_S * r.fps; var there := (smoothstep(-GROW_S * r.fps, 0.0, e.f) if r.c > 0.0 else smoothstep(0.0, 0.07 * r.fps, e.f)) * smoothstep(0.0, 1.0, (r.n - 1 - e.f) / minf(fd, 0.3 * r.n))
+		a.append(Vector4(e.at.x, e.at.y, cos(e.head), sin(e.head))); b.append(Vector4(r.len * e.k, r.wide * e.k, there, 1.0)); lay.append_array([e.at.x, e.at.y, cos(e.head), sin(e.head), r.len * e.k, r.wide * e.k, there, r.no * 8 + roundi(7.0 * maxf(e.f, 0.0) / (r.n - 1.0))])
 		if fft != null and r.no < FftSea.WHITE_RECS and not _told.has(r.no): _told[r.no] = true; fft.white_new[r.no] = r.left
 		for m in [e.sheet, e.spray]: m.material_override.set_shader_parameter("ww_at", a[i]); m.material_override.set_shader_parameter("ww_run", Vector4(e.f, e.k, there, r.r))
 		# far off a quarter of the parcels, each twice as large, and a quarter of the sheet say the same
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null; var far_: bool = cam != null and Vector2(cam.global_position.x, -cam.global_position.z).distance_to(e.at) > FAR_M * float(e.k); if far_ != e.get("far", false):
 			e.far = far_; e.sheet.mesh = sheet(128, 48) if far_ else sheet(256, 96); e.spray.mesh = quads(r.slots / 4 if far_ else r.slots); e.spray.material_override.set_shader_parameter("ww_grow", 1.7 if far_ else 1.0)
-		e.spray.visible = spray_on and r.fly != null
+		e.spray.visible = spray_on and r.fly != null and e.f >= 0.0
 		if like != null: _as_sea(e.sheet.material_override)
 	if fft != null: fft.white_now = lay
 	for q in 3: RenderingServer.global_shader_parameter_set(["ww_a", "ww_b", "ww_c"][q], Projection(a[q * 4], a[q * 4 + 1], a[q * 4 + 2], a[q * 4 + 3])); RenderingServer.global_shader_parameter_set(["ww_a2", "ww_b2", "ww_c2"][q], Projection(b[q * 4], b[q * 4 + 1], b[q * 4 + 2], b[q * 4 + 3]))

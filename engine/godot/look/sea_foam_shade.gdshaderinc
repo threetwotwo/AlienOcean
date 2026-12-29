@@ -79,7 +79,7 @@ struct SeaFoam {
 	float plume;    // the bubble cloud under it (Misc2.x)
 	float storm;    // Misc2.w
 	float thick;    // 0.5.0: how thick it lies here, 0-1 (a storm's foam has hills and thin places; .5 elsewhere)
-#ifdef WHITE_WATER
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
 	float milk;     // air in the water under and round it, 0..1
 	vec4 body;      // the puffs' skin here: slope along the event and across it, sky seen, how much body stands here (look/white_water)
 #endif
@@ -135,7 +135,7 @@ float sf_hole(vec2 p, float rlo, float rhi) {   // v6: distance to the nearest h
 // jc0, jc1, jl: cascades 0-1's squeeze sums from sea_slope_j where it read them at mip 0 (jl = 1), the same reads this
 // fold takes (sea speed thread, 28 Nov); jl = 0 reads them here
 SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1, vec2 jl) {
-#ifdef WHITE_WATER
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
 	SeaFoam o = SeaFoam(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0, vec4(0.0, 0.0, 1.0, 0.0), 0.0);
 #else
 	SeaFoam o = SeaFoam(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0);
@@ -292,14 +292,13 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 	float air_ = ww_tap(ww_p).z * ww_w; o.body = vec4(0.0, 0.0, 1.0, 0.0);
 	if (air_ > 0.01) {
 		// 0.8.0: the body (look/white_water ww_skin): two skins that ride on the water; where they hand over, the higher puff wins, so puffs rise and sink as white water boils, and no skin is ever half there
-		float first; vec4 go = ww_shift(ww_p, first); vec4 sk[2]; vec2 b_ = vec2(first, 1.0 - first) * (0.08 + ww_q); b_ /= max(b_.x + b_.y, 1e-4);
+		float first; vec4 go = ww_shift(ww_p, first); vec4 sk[2]; float b0 = clamp(first + 1.5 * (ww_q.x - ww_q.y) * first * (1.0 - first), 0.0, 1.0); vec2 b_ = vec2(b0, 1.0 - b0);
 		for (int k = 0; k < 2; k++) {
 			vec2 x = ww_wind(Xl + ww_turn(k == 0 ? go.xy : go.zw), ww_at.zw) / (ww_run.y * WW_SKIN_M); sk[k] = vec4(0.0);
 			if (b_[k] < 0.02) continue;
-			vec4 big = texture(ww_skin, x), few = texture(ww_skin, vec2(x.x * 0.8 - x.y * 0.6, x.x * 0.6 + x.y * 0.8) * 4.3 + 0.37); vec2 fs = (few.ba - 0.5) * 4.0;
-			sk[k] = vec4(0.80 * big.r + 0.20 * few.r, big.g * mix(1.0, few.g, 0.6), (big.ba - 0.5) * 4.0 + 0.6 * vec2(fs.x * 0.8 + fs.y * 0.6, -fs.x * 0.6 + fs.y * 0.8));
+			sk[k] = ww_puffs(x);
 		}
-		vec2 v_ = vec2(sk[0].x, sk[1].x) + 1.5 * b_; float m_ = max(v_.x, v_.y) - 0.16; vec2 w_ = max(v_ - m_, 0.0) * step(0.02, b_); w_ /= max(w_.x + w_.y, 1e-4); vec4 s_ = sk[0] * w_.x + sk[1] * w_.y;
+		vec2 v_ = vec2(sk[0].x, sk[1].x) + 1.35 * b_; float m_ = max(v_.x, v_.y) - 0.34; vec2 w_ = max(v_ - m_, 0.0) * step(0.02, b_); w_ /= max(w_.x + w_.y, 1e-4); vec4 s_ = sk[0] * w_.x + sk[1] * w_.y;
 		float h = 3.0 * air_ - 0.40 + 1.15 * (s_.x - 0.46), heap = smoothstep(0.0, 0.16, h);      // creases open first, puffs stay longest: so it dies as foam does
 		// its rim is round: it falls to the water over the last hand's width, and under it and round it the water is full of air (pale, green)
 		o.body = vec4(s_.zw, s_.y * mix(0.80, 1.0, smoothstep(0.0, 0.35, h)), heap); o.milk = smoothstep(-0.75, 0.05, h) * smoothstep(0.02, 0.12, air_);
@@ -314,6 +313,11 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		float cm = clamp(1.10 * pow(fcov, 1.15) * (1.0 - 0.30 * fcov) + mix(0.3, 0.5, blown) * fresh, 0.0, 1.2); cm *= mix(1.0, 0.50 + 0.85 * mix(sf_vn(xw / vec2(6.5, 1.3), 81u), sf_vn(xw / vec2(2.2, 0.5) + 4.0, 82u), 0.4), blown);      // (a gale combs it into streaks)
 		cm *= mix(1.0, smoothstep(0.12, 0.60, cm), clamp(2.5 * fr_cs, 0.0, 1.0));      // (what has just broken has a ragged edge, no net round it: a net takes time)
 		vec2 lc = ww_dies(xw, cm, SF_COMB); foam = lc.x; o.thick = lc.y;
+		if (fresh > 0.02) {      // and the sea's own small crests, as they fall, are heaps of the same puffs, half the size
+			vec4 s_ = ww_puffs(xw / (0.55 * WW_SKIN_M)); float h = 1.30 * fresh - 0.58 + 1.25 * (s_.x - 0.46), heap = smoothstep(0.0, 0.16, h);
+			o.body = vec4(s_.zw, s_.y * mix(0.80, 1.0, smoothstep(0.0, 0.35, h)), heap); o.milk = smoothstep(-0.6, 0.05, h) * smoothstep(0.05, 0.3, fresh);
+			o.thick = mix(o.thick, clamp(0.62 + 0.30 * smoothstep(0.0, 0.9, h), 0.0, 1.0), heap); foam = max(foam, heap); aged = min(aged, foam - min(foam, fresh));
+		}
 	}
 #else
 	// ragged edges and streaks along the wind
@@ -437,7 +441,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 	o.young = clamp(1.5 * fresh + 0.5 * (1.0 - clamp(3.0 * aged, 0.0, 1.0)), 0.0, 1.0);
 	// SEA_SHADE: the cloud thins with the old foam above it
 	o.plume = plume * sqrt(mix(0.35 + 0.65 * o.young, 0.7 + 0.3 * o.young, storm));
-#ifdef WHITE_WATER
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
 	o.plume = max(o.plume, o.milk);
 #endif
 	return o;
