@@ -84,10 +84,27 @@ def charts(V,F,part):
         for _ in range(20): to=to[to]
         c=np.unique(to[c],return_inverse=True)[1]
     return c,G,ar
+def doubled(uv,c,size):
+    """pairs of triangles of one chart that lie on each other: the sheet is drawn in both orders, where the two differ there are two"""
+    (A,p),(B,r)=(sk.raster(u,size) for u in (uv,uv[::-1])); B=np.where(B>=0,len(uv)-1-B,-1); k=(A!=B)&(A>=0)&(B>=0)&(np.minimum(p.min(2),r.min(2))>=0); q,h=np.unique(np.sort(np.stack([A[k],B[k]],1),1),axis=0,return_counts=True); q=q[h>=3]; return q[c[q[:,0]]==c[q[:,1]]]
+def apart(V,F,G,ar,c,q):
+    """what turns away from the skin round it (the wall of a slot, a plate's edge) and lies on it on the sheet becomes a chart of its own. WHY (29 Dec 2026): it was laid over the outside, and a piece of the dark inside stood beside each gill slot like a crack"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    m=len(F); n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); l=np.linalg.norm(n,axis=1)[:,None]; E=np.sort(np.vstack([G[:,[0,1]],G[:,[1,2]],G[:,[2,0]]]),1); t=np.tile(np.arange(m),3); o=np.lexsort((E[:,1],E[:,0])); E,t=E[o],t[o]; k=(E[1:]==E[:-1]).all(1); a,b=t[:-1][k],t[1:][k]; k=c[a]==c[b]; a,b=a[k],b[k]; g=n.copy()
+    for _ in range(10): h=g.copy(); np.add.at(h,a,g[b]); np.add.at(h,b,g[a]); g=h/np.maximum(np.bincount(np.r_[a,b],minlength=m)+1,1)[:,None]      # which way the skin looks here, on the whole
+    d=(n*g).sum(1)/np.maximum(l[:,0]*np.linalg.norm(g,axis=1),1e-15); out=np.zeros(m,bool); out[np.where(d[q[:,0]]<d[q[:,1]],q[:,0],q[:,1])]=True; wall=out|(d<.6)
+    w=connected_components(coo_matrix((np.ones((wall[a]==wall[b]).sum()),(a[wall[a]==wall[b]],b[wall[a]==wall[b]])),(m,m)),directed=False)[1]; go=wall&np.isin(w,np.unique(w[out])); return np.unique(np.c_[c,np.where(go,w+1,0)],axis=0,return_inverse=True)[1].reshape(-1)
 def unwrap(V,F,part,size,share):
-    """each chart laid flat (angle based), in true size times share[part], packed on one sheet"""
+    """each chart laid flat (angle based), in true size times share[part], packed on one sheet; nothing lies on anything else"""
+    c,G,ar=charts(V,F,part)
+    for turn in range(9):
+        uv=flat(V,F,part,size,share,c,G,ar); q=doubled(uv,c,size); print(f'sheet, round {turn}: {len(q)} pairs lie on each other')
+        if not len(q): break
+        c=apart(V,F,G,ar,c,q)
+    return uv
+def flat(V,F,part,size,share,c,G,ar):
     import bpy
-    c,G,ar=charts(V,F,part); key=np.unique(np.c_[c.repeat(3),G.ravel()],axis=0,return_index=True,return_inverse=True); X=V[F.ravel()[key[1]]]; T_=key[2].reshape(-1,3); me=bpy.data.meshes.new('sheet'); me.from_pydata(X.tolist(),[],T_.tolist()); o=bpy.data.objects.new('sheet',me); bpy.context.collection.objects.link(o); me.uv_layers.new()
+    key=np.unique(np.c_[c.repeat(3),G.ravel()],axis=0,return_index=True,return_inverse=True); X=V[F.ravel()[key[1]]]; T_=key[2].reshape(-1,3); me=bpy.data.meshes.new('sheet'); me.from_pydata(X.tolist(),[],T_.tolist()); o=bpy.data.objects.new('sheet',me); bpy.context.collection.objects.link(o); me.uv_layers.new()
     for q in bpy.context.selected_objects: q.select_set(False)
     bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED',fill_holes=True,margin=0.); bpy.ops.object.mode_set(mode='OBJECT')
     def get(): uv=np.empty(len(me.loops)*2); me.uv_layers.active.data.foreach_get('uv',uv); return uv.reshape(-1,3,2)

@@ -11,7 +11,8 @@
 ## SM16 the feelers it knows rock by tilt with the hull (fault upright: as until 29 Dec 2026; in a climb a foot was felt 25 cm beside where it is, and stood 16 cm deep in the fallen arch)
 ## SM17 near, middle and far model wear one coat, the builder's own (tools/small_sub/sub_b.py coat: the dye of her suit), and no other strong colour covers more of the hull (fault yellow: as until 29 Dec 2026)
 ## SM18 each sign lies clear of its control and nearer to it than to any other: at least 8 mm and 1.8 times as far (Gary, 29 Dec 2026: "Need better spacing"; fault crowd: one pair moved 14 mm towards the next)
-## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt|upright|yellow|brow|crowd]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
+## SM19 the hull's paint sheet lies nowhere on itself: until 29 Dec 2026 it did, and a piece of a gill slot's dark inside stood beside it like a crack (fault sheet: every hundredth triangle a little aside)
+## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt|upright|yellow|brow|crowd|sheet]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
 const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd"); const Aboard := preload("res://core/m09_vessel/aboard.gd"); const Cockpit_ := preload("res://adapters/godot/cockpit.gd")
 var fails := 0
@@ -178,4 +179,24 @@ func _initialize() -> void:
 		own_ = minf(own_, apart.call("on_" + w, "key_" + w))
 		for o: String in rec.controls: if o != w and rec.controls[o].hand == rec.controls[w].hand: next_ = minf(next_, apart.call("on_" + w, "key_" + o))
 	ok(own_ > 0.008 and next_ > 1.8 * own_, "SM18 a sign lies %.0f mm from its control, %.0f mm from the next one" % [own_ * 1000.0, next_ * 1000.0])
+	for lod in 2:
+		var w := _twice(lod, fault); ok(w.all > 50000 and w.twice < 0.0002 * w.all, "SM19 paint sheet %d: %d of %d dots lie under two triangles" % [lod, w.twice, w.all])
 	print("SUB MODEL ", fails, " failed"); quit(1 if fails > 0 else 0)
+
+## the right half's paint sheet (the left wears it mirrored), drawn with 512 dots a side: how many dots there are, how many lie well inside two triangles
+func _twice(lod: int, fault: String) -> Dictionary:
+	const S := 512; var seen := PackedByteArray(); seen.resize(S * S); var twice := 0; var all_ := 0; var root_: Node = (load("res://assets/vessel/small_sub_%d.glb" % lod) as PackedScene).instantiate()
+	for mi: MeshInstance3D in root_.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).contains("_l"): continue
+		for k in mi.mesh.get_surface_count():
+			if String(mi.mesh.surface_get_material(k).resource_name) != "hull": continue
+			var a := mi.mesh.surface_get_arrays(k); if a[Mesh.ARRAY_TEX_UV2] == null: continue
+			var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]; var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var f: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var side := mi.position.x
+			for i in range(0, f.size(), 3):
+				if u[f[i]].x < 0.0 or v[f[i]].x + v[f[i + 1]].x + v[f[i + 2]].x + 3.0 * side < 0.0: continue
+				var o := Vector2(3.0, 0.0) if fault == "sheet" and i % 300 == 0 else Vector2.ZERO; var p := u[f[i]] * S + o; var q := u[f[i + 1]] * S + o; var r := u[f[i + 2]] * S + o; var d := (q - p).cross(r - p); if absf(d) < 1e-6: continue
+				for y in range(maxi(0, ceili(minf(p.y, minf(q.y, r.y)) - 0.5)), mini(S - 1, floori(maxf(p.y, maxf(q.y, r.y)) - 0.5)) + 1):
+					for x in range(maxi(0, ceili(minf(p.x, minf(q.x, r.x)) - 0.5)), mini(S - 1, floori(maxf(p.x, maxf(q.x, r.x)) - 0.5)) + 1):
+						var c := Vector2(x + 0.5, y + 0.5) - p; var b1 := c.cross(r - p) / d; var b2 := (q - p).cross(c) / d; if b1 < 0.01 or b2 < 0.01 or b1 + b2 > 0.99: continue
+						all_ += 1; twice += int(seen[y * S + x] > 0); seen[y * S + x] = 1
+	root_.free(); return {"all": all_, "twice": twice}

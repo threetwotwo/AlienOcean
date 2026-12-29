@@ -49,7 +49,8 @@ static func half(u: float, h: float) -> float:
 	return run * bow * lerpf(bilge, 1.0, smoothstep(0.35, 0.6, h))
 static func sheer(u: float) -> float: return SIDE + 3.6 * pow(maxf(u - 0.45, 0.0) / 0.55, 2.0) + 0.6 * pow(maxf(0.35 - u, 0.0) / 0.35, 2.0)      # the deck rises to the bow
 
-func _build() -> void:
+## the grey ship as it is drawn (tools/sky_lab.gd shows it far off, for a sky's size)
+static func stand_in() -> Node3D:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var nu := 48; var nh := 14
 	var at_ := func(i: int, k: int, side: float) -> Vector3:
 		var u := float(i) / nu; var h := float(k) / nh; var y := lerpf(-DRAFT, sheer(u), h); var rake := 3.4 * maxf(h - 0.35, 0.0) * smoothstep(0.80, 1.0, u) - 2.6 * (1.0 - h) * smoothstep(0.86, 1.0, u)
@@ -63,12 +64,15 @@ func _build() -> void:
 	for k in nh:
 		var q := [at_.call(0, k, -1.0), at_.call(0, k, 1.0), at_.call(0, k + 1, 1.0), at_.call(0, k + 1, -1.0)]; for j in [0, 1, 2, 0, 2, 3]: st.add_vertex(q[j])
 	st.generate_normals(); var grey := ShaderMaterial.new(); grey.shader = load("res://look/body_surface.gdshader"); grey.set_shader_parameter("masks_in_color", false); grey.set_shader_parameter("tint", Vector3(0.62, 0.65, 0.68)); grey.set_shader_parameter("roughness_base", 0.45)
-	var both: ShaderMaterial = grey.duplicate(); both.set_shader_parameter("tint", Vector3(0.10, 0.115, 0.13)); ship = Node3D.new(); var hull := MeshInstance3D.new(); hull.mesh = st.commit(); hull.material_override = both; ship.add_child(hull)
+	var both: ShaderMaterial = grey.duplicate(); both.set_shader_parameter("tint", Vector3(0.10, 0.115, 0.13)); var ship := Node3D.new(); var hull := MeshInstance3D.new(); hull.mesh = st.commit(); hull.material_override = both; ship.add_child(hull)
 	for q in [[Vector3(9.6, 3.0, 17.0), Vector3(0, 6.2, 9.0)], [Vector3(8.6, 2.8, 12.5), Vector3(0, 9.1, 8.0)], [Vector3(11.0, 2.7, 7.0), Vector3(0, 11.85, 5.2)], [Vector3(2.6, 3.6, 3.2), Vector3(0, 12.2, 13.0)], [Vector3(0.5, 9.0, 0.5), Vector3(0, 17.0, 7.0)], [Vector3(4.4, 0.35, 0.35), Vector3(0, 18.6, 7.0)], [Vector3(0.7, 5.5, 0.7), Vector3(0, 7.4, 23.0)], [Vector3(0.6, 0.6, 10.0), Vector3(0, 9.8, 26.0)], [Vector3(1.6, 1.3, 2.4), Vector3(0, 7.3, -21.0)]]:
 		var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = q[0]; m.mesh = b; m.position = q[1]; m.material_override = grey; ship.add_child(m)      # house, bridge, funnel, mast, crane, winch
 	var lamp := StandardMaterial3D.new(); lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lamp.albedo_color = Color(1.0, 0.78, 0.46); lamp.disable_fog = true      # the bridge is manned: a row of lit windows and the light at the masthead give its size
 	for q in [[Vector3(9.6, 0.8, 0.12), Vector3(0, 12.2, 1.66)], [Vector3(0.12, 0.8, 5.2), Vector3(5.54, 12.2, 5.2)], [Vector3(0.12, 0.8, 5.2), Vector3(-5.54, 12.2, 5.2)], [Vector3(0.6, 0.6, 0.6), Vector3(0, 21.7, 7.0)]]:
 		var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = q[0]; m.mesh = b; m.position = q[1]; m.material_override = lamp; ship.add_child(m)
+	return ship
+func _build() -> void:
+	ship = stand_in()
 	root.add_child(ship); SeaFloorMap.mark_mover(ship); ship.visible = _env("NOSHIP", "") == ""
 	for i in 9: for j in 3: for k in 5:      # what floats it: its own shape in lumps, each with the volume it stands for
 		var u := (i + 0.5) / 9.0; var h := (k + 0.5) / 5.0; var hw := 0.5 * B * half(u, h); var dy := (sheer(u) + DRAFT) / 5.0; var v := 2.0 * hw / 3.0 * dy * L / 9.0; if v < 0.5: continue

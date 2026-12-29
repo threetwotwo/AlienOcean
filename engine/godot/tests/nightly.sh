@@ -53,6 +53,7 @@ suite() {   # suite NAME command...   (output to OUT/NAME.txt; records the time 
 }
 suite run_all env OUT="$OUT/run_all" bash -c 'mkdir -p "$OUT"; bash tests/run_all.sh 2 60'
 suite sky_map $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_map.gd
+suite star_field $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_star_field.gd
 suite sleep_fade $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_sleep_fade.gd
 suite sky_pass_0 env CASE=0 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
 suite sky_pass_1 env CASE=1 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd

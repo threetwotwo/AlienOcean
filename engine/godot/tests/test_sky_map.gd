@@ -1,6 +1,7 @@
 ## Sky map (adapters/godot/sky_map.gd, look/sky_map.glsl), without a world, seconds:
 ##  SK1 before any mood is asked for the shared numbers are off: every shader that shows the sky takes its old way
 ##  SK2 each mood's air gives level ground the clock's light (within 4 %), so the eye's exposure fits
+##  SK7 the night sky's own light in the map (Milky Way, glow) is what the world is told it gives, a third off at most in colour and within 8 % in strength
 ##  SK3 clouds stay in the back seat: a fair day covers 1.5 to 22 % of the sky, and no cloud of it is wider than 3 km
 ##  SK4 no broken number in any map, and none so bright that half floats run out
 ##  SK5 in play: the map drawn a piece a frame is the one drawn at once, and the picture shown never jumps between two frames, across the change from one map to the next too
@@ -14,8 +15,8 @@ func _initialize() -> void:
 	SkyMap.declare()
 	var w := WorldRoot.new(); _ok("SK1", w.sky_map == null and SkyMap.OFF_K.x == 0.0 and SkyMap.OFF_UNIT.y == 0.0, "no mood, no sky map")
 	SkyMap.DRAFTS = false; SkyMap.moods().blue_hour["draft"] = "for this check"; w.set_sky_mood("blue_hour"); SkyMap.moods().blue_hour.erase("draft"); _ok("SK6", w.sky_mood.is_empty() and w.sky_map == null, "a mood that is a draft stays out of the game"); w.free()
-	m = SkyMap.new(); m.setup(); todo = SkyMap.moods().keys()
-func _st(mood: Dictionary) -> Dictionary: return SkyClock.overcast(SkyClock.sky_state(24.0 * SkyClock.START_DAY + float(mood.hour)), float(mood.get("cover", 0.0)))
+	m = SkyMap.new(); m.setup(); todo = SkyMap.moods().keys() + ["night"]
+func _st(mood: Dictionary) -> Dictionary: return SkyMap.with_night(SkyClock.overcast(SkyMap.state_of(mood, float(mood.hour)), float(mood.get("cover", 0.0))), mood)
 func _map(layer: int) -> Image: return Image.create_from_data(SkyMap.SIZE.x, SkyMap.SIZE.y, false, Image.FORMAT_RGBAH, m.rd.texture_get_data(m._map, layer))
 func _process(_d: float) -> bool:
 	n += 1
@@ -24,13 +25,25 @@ func _process(_d: float) -> bool:
 	if play >= 0: return _play()
 	if name_ != "": _judge()
 	if todo.is_empty(): name_ = "trade_day"; var t := SkyMap.named(name_); m.still = false; m.light(_st(t), t); m.step(0.0); play = 0; return false
-	name_ = todo.pop_front(); n = 0; var mood := SkyMap.named(name_); m.still = true; m.light(_st(mood), mood); m.now(); return false
+	name_ = todo.pop_front(); n = 0; var mood := _plain(SkyMap.named(name_)); m.still = true; m.light(_st(mood), mood); m.now(); return false
+func _plain(mood: Dictionary) -> Dictionary:      # the air alone, without the night's own light; "night": that alone
+	if name_ == "night": mood = SkyMap.named("star_night"); return mood
+	mood["stars"] = {"milky": 0.0}; return mood
+func _night() -> void:
+	var air := Image.create_from_data(SkyMap.AIR.x, SkyMap.AIR.y, false, Image.FORMAT_RGBAH, m.rd.texture_get_data(m._air, 0)); var sum := Vector3.ZERO
+	for y in SkyMap.AIR.y:
+		var t := float(y) / (SkyMap.AIR.y - 1); var e := t * t * PI / 2
+		for x in range(0, SkyMap.AIR.x, 4): var c := air.get_pixel(x, y); sum += Vector3(c.r, c.g, c.b) * m._unit * sin(e) * cos(e) * t * PI / (SkyMap.AIR.y - 1) * TAU / (SkyMap.AIR.x / 4.0)
+	var lux := .2126 * sum.x + .7152 * sum.y + .0722 * sum.z; var h: Vector3 = sum / lux; var told: Vector3 = m._night[1]
+	_ok("SK7", absf(lux / float(m._night[0]) - 1.0) < .08 and (h / told - Vector3.ONE).abs().length() < .33, "the night's own light: %.5f lux in the map, %.5f told; colour %s, %s told" % [lux, m._night[0], h, told])
 func _judge() -> void:
+	if name_ == "night": _night(); return
 	var mood := SkyMap.named(name_); var k: float = m._gain; var lux := 0.0; var air := Image.create_from_data(SkyMap.AIR.x, SkyMap.AIR.y, false, Image.FORMAT_RGBAH, m.rd.texture_get_data(m._air, 0)); var ti: Array = mood.air.get("tint", [1, 1, 1]); var tl := float(mood.air.get("light", 1.0)); var broken := 0
 	for y in SkyMap.AIR.y:
 		var t := float(y) / (SkyMap.AIR.y - 1); var e := t * t * PI / 2
 		for x in range(0, SkyMap.AIR.x, 4): var c := air.get_pixel(x, y); lux += (.2126 * c.r / ti[0] + .7152 * c.g / ti[1] + .0722 * c.b / ti[2]) / tl * sin(e) * cos(e) * t * PI / (SkyMap.AIR.y - 1) * TAU / (SkyMap.AIR.x / 4.0)
-	lux *= m._unit; _ok("SK2", absf(lux / m._clear - 1.0) < .04 and k < 7.9 and k > .06, "%s: air gives %s lux, the clock says %s (mended x %.3f)" % [name_, String.num(lux, 5), String.num(m._clear, 5), k])
+	lux *= m._unit
+	if m._src[0][1] + m._src[1][1] + m._src[2][1] > 0.0: _ok("SK2", absf(lux / m._clear - 1.0) < .04 and k < 7.9 and k > .06, "%s: air gives %s lux, the clock says %s (mended x %.3f)" % [name_, String.num(lux, 5), String.num(m._clear, 5), k])
 	var im := _map(0); var cover := 0.0; var all := 0.0; var most := 0.0
 	for y in SkyMap.SIZE.y:
 		var t := (y + .5) / SkyMap.SIZE.y; var w := cos(t * t * PI / 2) * t

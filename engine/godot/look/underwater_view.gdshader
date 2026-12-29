@@ -71,7 +71,7 @@ void fragment() {
 	bool near_line = sea_on > 0.5 && abs(cam0.y - water_y) < 2.0 * sea_mom_r.w + 1.0;
 	bool under_px = near_line ? sea_lens_over(sea_isl(pn), water_y) < SEA_LENS_HAIR : v_eye.x > 0.5;      // (far from the surface: the eye's side)
 #endif
-	if (!under_px) { ALBEDO = scene; }
+	if (!under_px) { discard; }      // (29 Dec: it painted the picture as it was before anything see-through back over the sky, and with an eye within a metre or two of the sea every star was gone)
 	else {
 		float depth = texture(depth_tex, SCREEN_UV).r;
 		vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
