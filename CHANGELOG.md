@@ -4,6 +4,45 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The wear on the ship, Atlas and her pack in a quarter of the memory (30 Dec, speed thread)
+- What you will see: nothing. WHY: Gary asked why there is a 400 MB line: it is our own warning for large uncompressed pictures; they had grown to 430 MB, now 371 (test_place_speed PS7).
+- `Kept.shell` loads a painted shell's two pictures and packs its marks (paint rubbed through, silt, stains: .2 of 255 off in the mean; the ship drawn both ways .02 apart). Its relief stays whole (1.8 off, rough at seams), and so do the fish's colours. AO_PACK=0 = nothing packed.
+
+## Corals, rock and sand without Godot's own light by day (29 Dec, speed thread)
+- What you will see: nothing, and that is the point: the same picture for less work.
+- WHY: Godot's lit program asks for lamps, decals, probes and its own shadow maps at every pixel, before a line of ours. By day the garden has one sun, whose shade we keep ourselves, and one even light. So corals, rock and sand wear their own text "unshaded" and the sum of the light is made there (`look/own_light.gd`, `adapters/godot/own_light_place.gd`). By the M1 weights, steps a pixel: corals about 5,700 to 2,600, rock 8,200 to 4,200, near sand 15,700 to 10,900, far sand 10,000 to 6,000. Not timed on the Mac.
+- The moment a lamp that can be seen reaches them, or the kept shade stops, they wear Godot's program again; both are built while the place loads.
+- FOUND ON THE WAY: the ship's two cabin lamps were on by day with no light in them, and were asked at every pixel near them; now they are off.
+- Godot turns the normal to length one and lays the relief picture on only after fragment(); a program that sums its own light must do both itself first. What light() adds is in the picture's units already: the sun is brought into them before, never the sum after (the water's soft light in deep gaps went missing by it, and the test, at exposure 1, could not see it; it runs at .25 now). The sea's mirror and the floor map draw at exposure 1: our light asks which camera it is (`own_x`), or the corals' reflections go dark (OL3).
+- Off: AO_OWN_LIGHT=0. Tests: test_own_light.gd OL0 to OL3, test_place_speed.gd PS19. Pair of the whole garden: tools/coral_knobs/garden.gd --pair-light.
+
+## Sunlight back in the distance (29 Dec, coral trees thread)
+- What you will see: trees, rocks and sand more than about 30 m away get their sun again where they stood in full shade since this morning's new sun shadows. A small change: 1 to 2 % of the picture at the coral trees, all of it far off.
+- WHY: the shadow pictures made while a place loads were never drawn, but counted as ready. Now one counts only once it is drawn. Two smaller faults of the same system are mended with it. Details in engine/godot/CHANGELOG.md.
+
+## The five close fish: side fins that grow out of the body (29 Dec, close fish thread; in the game on Gary's card, 15:07 Bangkok, "All five")
+- What you will see: on the bluestripe snapper, bluefin trevally, sergeant major, moon wrasse and clownfish the flank's small scales run onto the side fin, its rays begin one by one, and the fin lays a soft shade on the body under it. Before, every root was one blurred patch with a pale torn rim. The clownfish's white band is solid over its back fin, and the dotted dark line under that fin is gone.
+- WHY it looked stuck on (every blind critic since 25 Dec): the foot wore one blurred colour; only the flank had the fold's shade, the foot beside it stayed lit; the light on the foot turned by its own height and not by the line where it leaves the skin; and nothing lay under the blade. All four are cured in the shared maker (`cage/near_fins.py`, `cage/fin_foot.py`), driven by the records: `paint.fins.pectoral.foot` {over, bands}, `root`, mark word `dense` (maker's README, "root of a side fin"). Other fish get it with their next pack.
+- Shader: each fish's own small shift of its marks dies away toward the back and belly line (`WHO_FREE`), or skin and fin do not meet there.
+- Packs: snapper r24, trevally r23, sergeant major r13, moon wrasse r12, clownfish r19 (all _dec29); with the linked mouths of PR 1006 on them; they take the place of r23_mouth, r22_mouth, r12_mouth, r11_mouth, r18_mouth.
+- The build stopped for a fish without a sliding upper jaw since the linked mouths went in (only the proof record has none): `mouth_system.fits` now says what the chain needs.
+- Still rough: a small torn grey patch at the lower front end of the snapper's gill cover when the mouth is wide open (also in the packs before these, since the linked mouths); the tip of the sergeant major's belly fin, the snapper's lower blue stripe at the widest gape and the hard pale edge inside its upper lip. Not checked: speed on the Mac (same points and maps as before, so no change is expected), and test_place_speed, which needs more memory than the cloud machine has.
+
+## One linked mouth: the five close fish bite and breathe with the whole head (29 Dec, eating thread; Gary's card 20:09 Bangkok "Yes, put them in")
+- Gary: "Have you checked how real fish mouth works/feeds? ... Needs a complete robust and coherent system connecting every relevant body part"; "So we need to give breath/life too?" "Do".
+- What you will see: snapper, bluefin trevally, sergeant major, moon wrasse and clownfish drop the jaw, push the lips out into a round opening, fill the throat, and let the water out at the gills last.
+- HOW: one command (the jaw); every other part follows the part that pulls it, with lags measured on a filmed red snapper (Case et al. 2008; cheeks and covers are estimates). creatures/maker mouth_system.py poses the head and bakes its whole range as eight shapes on the close level of each fish; fish/head_motion.gd runs the chain; creature_school.gdshader adds the shapes up. A pack without shapes moves as before. A full build writes them by itself (that call has not run in a full build yet).
+- ROOT CAUSES mended: the lips swelled through each other; a step to the side was not a share of the row's width; points of the finished file could go with the OTHER lip (slits, loose sheets, a boxy cheek): a point now goes with the skin it hangs on (_twins).
+- In a breath the parts come back as quickly as they went (LINK_BREATH), so each species keeps its pace and rest.
+- Tests: creatures/maker/tests/test_mouth_system.py (six fish), test_school S46 S54, test_eats B1. Blind judge on strips: new picked for 5 of 5 (two narrowly), 32 v 23.
+- Packs: lutjanus r23_mouth, caranx r22_mouth, abudefduf r12_mouth, thalassoma r11_mouth, amphiprion r18_mouth (_dec29). Same species records as before.
+- Still rough: the snapper's inner upper lip shows as a hard pale edge, its blue stripe stretches; the moon wrasse is only a little better; small folds deep in the gullet. Not timed on the Mac.
+## A clean cockpit and new lamps on the small ship (29 Dec, ship's cabin and lamps thread)
+- Gary: "Cockpit artifacts and stitching could use cleaning. Ship flashlight can use an upgrade . Now they are flat circles."
+- What you will see: the lamps are deep: behind a domed glass seven bright cups pressed in facets, each with its own small light at the bottom, held by a broad dark ring. The light they throw is the one Gary approved, unchanged. The yellow thread runs clean round both displays and along the base and ends where the hides are sewn together; no thread over the displays' backs, no dark creases there. No dotted dark line round the glass ball, no white flake on the roof.
+- CAUSES, each mended where it came from: the base's seam was a circle seen from above that climbed whatever looked up (now the builder writes into each point how far it is from the join, `cabin.py root_of`); the displays' seam lay over a round edge and followed a brow bent like an S (`HEM`, `browed`); long thin triangles in the padded hide (`thin.py even`); a leftover scrap of skin (`thin.py crumbs`); the dots were the dark arch, bent outward behind the glass and cut off at its very edge (`look/ship_lens.gdshaderinc`), and a ball of 84 flat sides (now a true ball, `look/ship_ball.gdshader`).
+- `look/ship_lamp.gdshader` follows each line of sight into the lamp; no triangles for it. Near model 106,655 triangles, before 107,673. Models: `assets/vessel/r35/`.
+
 ## The big cliff, grown as one rock and then broken (29 Dec, rock thread; Gary's card 15:38 Bangkok "Yes, put it in")
 - Gary, 28 Dec: "Can we make them at least 75 across the board. Any root fixes?"; "The terrain should be a character of is own. Take your breath away. Visual storytelling".
 - What you will see: on her way out of the calm garden the big cliff is one great leaning rock with layers running right through it, a cracked roof, a long back that lies in the sand and an opening she can look through. Fallen blocks lie at its side. The low rock in front of it is gone, so its outline stands free.
