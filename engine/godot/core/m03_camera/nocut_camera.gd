@@ -126,6 +126,16 @@ const PASSING := 0.20                # s a thing may stand between her and the l
 const BESIDE := 0.10                 # m the arm keeps free at her end: what she brushes past hides nothing (0.34 all along, a fan at her elbow cut the arm to a seventh)
 const HEAD_ROOM := 0.85              # m: shorter, her hair fills the picture; the lens then rises over her back and looks down along her
 const RISEN := 1.2                   # rad over level
+## ROOM (28 Dec 2026): in open water the lens stands farther back (profile open, open_up: m), so that her whole body is in the picture. It hung 0.9 m over her feet: knees and feet were
+## always under the lower edge, and nobody ever saw the kick that drives her. Wherever that long arm would touch something or the place is narrow, now or within ROOM_AT on her way, it is
+## drawn in, long before the lens comes close (TIGHT PLACES): there everything is as it was.
+const ROOM_AT := [0.0, 0.6, 1.2, 1.8, 2.4]      # s ahead
+const ROOM_IN_HL := 0.55
+const ROOM_OUT_HL := 1.1
+const ROOM_OVER := 0.76              # what is left of over_pack at the long arm (36 deg over the line of her body becomes 29): held to 36 it rode on every stroke, 14 m/s2
+var room := Spring1.new()            # 0 the short arm .. 1 the long one
+var _room_now := false
+var _snug := 0.0                     # 1: no room now or soon; remembered for LINGER
 var close_in := Spring1.new()        # 0 open water .. 1 a narrow place: the lens has come close
 var narrow := 0.0                    # what the lines feel, now and soon
 var _tight := 0.0                    # that, remembered for a while
@@ -165,6 +175,15 @@ static func _narrow_at(p: Vector3, right: Vector3, fwd: Vector3, ray: Callable) 
 		out = maxf(out, minf(l, r) * 1.4 + absf(l - r) * 0.25)
 	return clampf(maxf(out, near.call(Vector3.UP) * 1.3), 0.0, 1.0)
 
+func _look_for_room(pivot: Vector3, f: Dictionary, ray: Callable, long: Vector3) -> bool:
+	var last_p := pivot; var fl := Vector3(f.fwd.x, 0.0, f.fwd.z).normalized()
+	for i in ROOM_AT.size():
+		var s: float = ROOM_AT[i]; var p: Vector3 = pivot + f.vel * s
+		if i > 0 and not ray.call(last_p, p + f.vel * 0.12).is_empty(): return i > 1      # (a wall ahead: she turns or stops before it)
+		if _narrow_at(p, f.right, fl, ray) > 0.18 or _arm_free(p, long.rotated(Vector3.UP, clampf(_smooth_yaw_rate, -2.5, 2.5) * 0.45 * (1.0 - exp(-s / 0.45))), ray) < 0.97: return false
+		last_p = p
+	return true
+
 func _foresee(pivot: Vector3, raw: Vector3, f: Dictionary, ray: Callable) -> void:
 	_seen_n = (_seen_n + 1) % 3
 	if _seen_n != 0: return
@@ -194,7 +213,7 @@ static func soft_max_bound(val: float, max_val: float, knee: float = 0.16) -> fl
 const DEFAULT_PROFILE := {"dist": 1.38, "dist_speed_add": 0.24, "dist_boost_add": 0.14, "shoulder_x": 0.24,
 	"shoulder_y": 0.11, "look_ahead": 6.2, "ots_fov": 74.0, "ots_fov_speed_add": 3.5, "fp_fov_cap": 84.0,
 	"ots_roll_scale": 0.32, "ots_level_up": 0.85, "carve_lead_scale": 0.14, "head_hide_dist": 0.25,
-	"steep_shoulder": 0.42, "climb_follow": 0.94, "roof_duck": 0.0, "roof_near": 0.0, "over_pack": 0.0, "close": 1.0}     # close: what is left of the arm in a narrow place (TIGHT PLACES), 1 = no such zoom; of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer; climb_follow = how much of an upward look the lens goes down behind her for (a ship: half, or its seats hide her while it climbs)
+	"steep_shoulder": 0.42, "climb_follow": 0.94, "roof_duck": 0.0, "roof_near": 0.0, "over_pack": 0.0, "close": 1.0, "open": 0.0, "open_up": 0.0}     # close: what is left of the arm in a narrow place (TIGHT PLACES), 1 = no such zoom; of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer; climb_follow = how much of an upward look the lens goes down behind her for (a ship: half, or its seats hide her while it climbs)
 
 const DUCK_CLEAR := 0.20       # m a lens brought down under a roof keeps from it (0.34 elsewhere): room to stay over her pack where she herself just fits
 
@@ -436,8 +455,9 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 	var steep := clampf((absf(f.pitch) - 0.45) / 0.75, 0.0, 1.0)
 	var shoulder_y: float = prof.shoulder_y * lerpf(1.0, prof.steep_shoulder, steep)
 	var dist_mul: float = clampf(c.ots_dist_scale, 0.75, 1.45)
-	var dyn_dist: float = (prof.dist + spd_n * prof.dist_speed_add + (prof.dist_boost_add if f.is_boosting else 0.0)) * dist_mul - obs.stillness * 0.036
+	var dyn_dist: float = (prof.dist + prof.open * room.x + spd_n * prof.dist_speed_add + (prof.dist_boost_add if f.is_boosting else 0.0)) * dist_mul - obs.stillness * 0.036
 	var pivot: Vector3 = f.pos - Vector3(0, 0.02, 0)
+	shoulder_y += prof.open_up * room.x
 	var raw_ots: Vector3 = pivot - fwd_cam * dyn_dist + f.right * (prof.shoulder_x + strafe_shift + breath_x) + f.up * (shoulder_y + breath_y)
 	# ROOT (camera monkey seed 2001: diving steeply, her eye crossed 0.35 m under the surface with the lens 1.4 m above the
 	# ceiling): the ceiling came on in one tick, the arm retracted at wall speed and the lens fell 0.55 m a tick through
@@ -451,16 +471,21 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 	else:
 		_surf_ceil = INF
 	_face = maxf(0.0, _face - sdt / 0.4)
+	var over_pack: float = prof.over_pack * lerpf(1.0, ROOM_OVER, clampf(room.x, 0.0, 1.0))
 	var roof_near: float = prof.roof_near; var near_k := 1.0
 	var sees: bool = prof.close < 1.0 and env.has("ray") and not thalassa_exact
 	if sees:
 		_foresee(pivot, raw_ots, f, env.ray)
+		if prof.open > 0.0:
+			if _seen_n == 1: _room_now = _look_for_room(pivot, f, env.ray, raw_ots - pivot + (f.up * prof.open_up - fwd_cam * prof.open) * (1.0 - room.x))
+			_snug = maxf(0.0, _snug - sdt / LINGER) if _room_now else 1.0
+			room.step(1.0 if _snug <= 0.0 else 0.0, ROOM_OUT_HL if _snug <= 0.0 else ROOM_IN_HL, sdt)
 		_tight = maxf(narrow, _tight - sdt / LINGER)
-		var to := smoothstep(0.18, 0.72, _tight)
+		var to := smoothstep(0.18, 0.72, _tight) * (1.0 - clampf(room.x, 0.0, 1.0))      # (the long arm first, then closer: both at once came in at 3.5 m/s)
 		near_k = lerpf(1.0, prof.close, close_in.step(to, CLOSE_HL if to > close_in.x else OPEN_HL, sdt))
 		raw_ots = pivot + (raw_ots - pivot) * near_k; dyn_dist *= near_k; shoulder_y *= near_k; roof_near = maxf(0.0, 1.0 - (1.0 - roof_near) / near_k)      # (already near: a low roof brings it down, no nearer than it would from far)
-	else: close_in.reset(0.0); _rise.reset(0.0); narrow = 0.0; _tight = 0.0; _early = INF; _held = 0.0; _shut = false; _len = INF
-	raw_ots = _over_line(raw_ots, f, prof.over_pack)
+	else: room.reset(0.0); _snug = 0.0; close_in.reset(0.0); _rise.reset(0.0); narrow = 0.0; _tight = 0.0; _early = INF; _held = 0.0; _shut = false; _len = INF
+	raw_ots = _over_line(raw_ots, f, over_pack)
 	var beside := BESIDE if sees else -1.0
 	var pr := _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, 0.34, beside)
 	if prof.roof_duck > 0.0:
@@ -471,7 +496,7 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 		if pr.safe_t < 0.98 and (not sees or _shut or _held > PASSING):
 			var full := pivot.distance_to(raw_ots); var best: float = (pr.safe_t + 0.15) * full      # m from her: lower is also nearer, so the longest arm wins, not the freest
 			for k in ([0.7, 0.45, 0.22, 0.0] if prof.roof_near <= 0.0 else [0.8, 0.6, 0.4, 0.27, 0.15]):
-				var low := _over_line(raw_ots + (fwd_cam * dyn_dist * roof_near - f.up * shoulder_y) * (1.0 - k), f, prof.over_pack, true)
+				var low := _over_line(raw_ots + (fwd_cam * dyn_dist * roof_near - f.up * shoulder_y) * (1.0 - k), f, over_pack, true)
 				var q := _probe_arm(pivot, low, env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34, beside)
 				var l: float = q.safe_t * (pivot.distance_to(low) if sees else full)
 				if l > best: best = l; free = k
@@ -483,7 +508,7 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 		var duck: float = clampf(_duck.step((1.0 - free) * prof.roof_duck, 0.10 if 1.0 - free > _duck.x else 0.45, sdt), 0.0, 1.0)
 		if duck > 1e-3:
 			if duck > 0.5: _early = INF      # (what is foreseen was asked for the high lens)
-			raw_ots = _over_line(raw_ots + (fwd_cam * dyn_dist * roof_near - f.up * shoulder_y) * duck, f, prof.over_pack, true); pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34, beside)
+			raw_ots = _over_line(raw_ots + (fwd_cam * dyn_dist * roof_near - f.up * shoulder_y) * duck, f, over_pack, true); pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, DUCK_CLEAR if prof.over_pack > 0.0 else 0.34, beside)
 		rise = _rise.step(rise, 0.38 if rise > _rise.x else 0.45, sdt)
 		if rise > 0.5: _early = INF
 		if rise > 1e-3: raw_ots = pivot + _risen(raw_ots - pivot, f.up, rise); pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y, DUCK_CLEAR, beside)

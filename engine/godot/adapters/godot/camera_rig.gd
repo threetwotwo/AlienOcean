@@ -26,7 +26,10 @@ const LIE_HL := 0.48            # s: so that a turn of her body never swings the
 ## (27 Dec: 0.4 m higher and 0.26 m further back, counted on her own swim: before, her hands left the picture's lower edge in a fifth of all moments, so the stroke that drives her was
 ## not seen; roof_near: where a roof or a wall brings the lens down it also comes nearer; over_pack: the lens stays at least 36 deg over the line of her body, seen from her hips: in a
 ## steep climb her body follows the look late, and the lens sank to 16 deg, behind her boots)
-const OVER_BACK := {"dist": 1.60, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.14, "shoulder_y": 1.35, "look_ahead": 1.6, "steep_shoulder": 1.0, "roof_duck": 1.0, "roof_near": 0.55, "over_pack": 0.72, "close": 0.60}
+static var OVER_BACK := _ob({"dist": 1.60, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.14, "shoulder_y": 1.35, "look_ahead": 1.6, "steep_shoulder": 1.0, "roof_duck": 1.0, "roof_near": 0.55, "over_pack": 0.72, "close": 0.60, "open": 1.1, "open_up": 0.25})
+static func _ob(d: Dictionary) -> Dictionary:
+	for q in OS.get_environment("OB").split(",", false): d[q.split("=")[0]] = float(q.split("=")[1])
+	return d
 ## The girl on her feet (26 Dec): stand 0..1 raises the camera over her shoulder, so that the view goes over her pack to what lies ahead; the
 ## old height, her own eyes', stood close behind her hips and hid the place (actor_rig.gd stand_share, 0 for the grey swimmer).
 var stand := 0.0
