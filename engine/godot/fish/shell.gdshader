@@ -64,11 +64,11 @@ void fragment() {
 	vec3 g = normalize(NORMAL), t = textureGrad(normal_tex, UV, gx, gy).xyz * 2.0 - 1.0;
 	t.z = sqrt(max(1.0 - dot(t.xy, t.xy), 0.0));
 	vec3 n = normalize(TANGENT * t.x * normal_scale + BINORMAL * t.y * normal_scale + NORMAL * t.z);
-	float wet = kind.b, thin = lean.x + lean.y; n = normalize(mix(n, g, wet));
+	float glazed = textureGrad(albedo_tex, UV, gx, gy).a, wet = kind.b * smoothstep(0.3, 0.7, glazed), thin = lean.x + lean.y; n = normalize(mix(n, g, wet));      // (an eye's ball under its cup of shell has alpha 0: no eye there, the cup's own dull skin)
 	NORMAL = n;
 	cl_n = n;
 	METALLIC = 0.0;
-	float gloss = (1.0 - thin) * (1.0 - spot.w) * (1.0 - jelly) * (1.0 - wet); float rough = mix(mix(roughness, 0.10, max(jelly, thin)), eye_rough, wet); float glazed = textureGrad(albedo_tex, UV, gx, gy).a, pit = mix(1.0, smoothstep(0.02, 0.16, glazed), gloss); rough = mix(rough, mix(0.60, rough, glazed), gloss);      // (a dense piece keeps in its picture's alpha how glazed it is: pores, folds and worn places are dull; a deep pit, 0, mirrors nothing: its own walls stand before the light)
+	float gloss = (1.0 - thin) * (1.0 - spot.w) * (1.0 - jelly) * (1.0 - wet); float rough = mix(mix(roughness, 0.10, max(jelly, thin)), eye_rough, wet); glazed = mix(glazed, 0.5, kind.b * (1.0 - wet)); float pit = mix(1.0, smoothstep(0.02, 0.16, glazed), gloss); rough = mix(rough, mix(0.60, rough, glazed), gloss);      // (a dense piece keeps in its picture's alpha how glazed it is: pores, folds and worn places are dull; a deep pit, 0, mirrors nothing: its own walls stand before the light)
 	ROUGHNESS = rough;
 	SPECULAR = 0.0;
 	cl_mir = vec4(0.0); cl_spec_here = cl_spec_own * pit;

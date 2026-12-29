@@ -131,3 +131,11 @@ A fan's hairs end where they would cross what the eyes look at: a cone in front 
 - Its bones are flapa, flapb, .. as in a limb, never a1 and tail: by those names the game knows a shrimp and moves plates a crab does not have.
 - The tiny last legs are a limb like any other (`pick`, three pieces and `pincer`), folded over the hind rim of the shell. Laid along the last walking leg they are cut by it whenever that leg wipes.
 - Under the belly it stands .07 over the ground at rest; lower, and it dips in when the crab ducks.
+
+## Eyes that sit in a head (1.5, all of them)
+- `eye.cup` = [how high its edge hangs over the eye in degrees above level, its edge below, how thick, how far the brow leans outward]. The skin of the stalk runs on round the ball and reaches farther over the top. Three blind judges out of three called the bare ball "a glued bead"; the cup answers it with form, and its edge lays its own shade on the ball (`eyecup` in shrimp.py). The brow leans to the OUTER side: gentle. The other way it scowls.
+- It is the edge of a shell, not a lid: it never moves on the eye and never blinks (Gary, 28 Dec, on the fish: no eyelids).
+- From .9 m on there is no cup in the mesh: the ball wears it as a picture, and where the picture's alpha is 0 the shader makes no eye (fish/shell.gdshader `wet`). Look at that level close up with LODM=.05 in tools/shell_shot.gd, or the cup pops off and on as she swims by unseen by us.
+- The bright window in the eye is white in its core with a blue hem and a soft edge. A flat blue disc reads as a sticker.
+- The pupil needs a colour round it that is clearly lighter than it is: deep gold beside a red brow, not brown.
+- Two round marks side by side anywhere near the face (mouth plates, arm joints) are a second face. Take them off.

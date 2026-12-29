@@ -99,6 +99,7 @@ class Crab(Shrimp):
                 add('eye' + q, egg, 40, 40, (['eye' + q, 'eyeb' + q], [0., .16]), 'eye', eye=lambda u, v: ss(u, .34, .46), dens=2.2, least=(8, 8), ball=(e1, d, lambda p, M3=M3, eg=eg, c=e1: unit(((p - c) @ M3) / eg ** 2)[:, 2]), info=dict(sd=sd, c=e1, egg=eg, M=M3))
             stalk = lambda t, rr=rr, h=h: rr * lerp(*e['stalk'], ss(t, .2 * h, h + .1))
             if 'egg' not in e: add('eye' + q, tube([e0, lerp(e0, e1, .5) + [0, 0, .01], e1 + d * rr], lambda t, b=ball, k=stalk, h=h, rr=rr, full=full: np.where(t < h + .55 * rr / full, np.maximum(k(t), b(t)), b(t)), None, (0, 0, 1), 2., (.05, 1e-4)), 44, 28, (['eye' + q, 'eyeb' + q], [0., two * np.linalg.norm(e1 - e0) / full]), 'eye', eye=lambda u, v, h=h, rr=rr, full=full: ss(u, h + .50 * rr / full, h + .62 * rr / full), dens=2.6, least=(8, 7), ball=(e1, d), info=dict(sd=sd, c=e1, r=rr, ax=d, edge=h + .55 * rr / full))
+            if 'cup' in e: s.eyecup(q, sd, e, e1, d, 'eyeb' + q, dict(sd=sd, c=e1, r=rr, ax=d, edge=h + .55 * rr / full), sh('eyecup'))
             # small feelers: the inner pair folded and flicking, the outer a hair
             f = r['antennule']; rad = f['r']; nm = ['feeler', 'feelerb', 'feelerc']
             if f.get('whole'):      # one blade over its three joints
