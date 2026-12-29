@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The coral trees' roots and their rock, mended from the leaning trees' side (29 Dec, coral trees thread; in the game on Gary's card, 12:59 Bangkok, "Yes, put it in")
+- What you will see: the loose pale flakes on the wall under the two leaning trees are gone, and so is the pale ribbon along the big root in front. Everything else looks as before.
+- WHY: two faults in the blend of 29 Dec 03:40, seen only from that side. The crust judged by every small bump of the stone, and its coat of fine hairs turned white beside a steep root.
+- HOW: `tools/rock_cast/README.md` "What GROWS on a rock"; store coral_trees_crust_r2 supersedes coral_trees_crust_r1. Pictures: look/coral_trees_blend_dec28/ 6 and 7.
+- Still rough: at night the crust is a little greyer than its root. Not timed on the Mac.
+
 ## A stone wave leans over the calm garden: its landmark, with a way through (29 Dec, garden picture thread; in the game on Gary's card, 10:17 Bangkok, "Put the finished stone wave in the calm garden?": "Yes, all of it"; on the draft, 28 Dec: "Yes, finish it and show me"; Gary: "the whole terrain might be too flat with too much open sand. that's why framing is hard.", "The terrain should be a character of is own. Take your breath away. Visual storytelling")
 - What you will see: left of her way into the garden a rock of layered stone, 9 m high, rises out of the sand in one long slope and breaks forward like a wave. Under its lip an uneven opening leads through to a small group of red fans in the sun; she sees it on her way in. Its stone is bare, with a little moss low down; corals stand only low at its foot. Two blocks that fell off it lie half in the sand.
 - At her start one more fallen block and a dune beside the straight edge, and a branching coral where the ochre plate was. Two teal bushes that stood in the way of the opening are gone. 5 new stones, about 80 corals, no new kind of coral.

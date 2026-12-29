@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, coral trees thread): the crust of the coral trees, seen from the leaning trees' side
+- What you will see: no loose pale flakes on the wall under the right one of the two leaning trees, no pale ribbon along the big root in front of the left one; its warts and flowers show more. All else as before. In the game on Gary's card, 29 Dec 12:59 Bangkok, "Yes, put it in".
+- Root of the flakes: the shader asked each pixel how steep the stone is, so every bulge of a wall that leaned a little less got crust, and seen from above a wall is only a line. Now `tools/rock_cast/crust_map.py` 0.2.0 (`lies`) works out how the stone lies over a hand or two and leaves walls out of the picture.
+- Root of the ribbon: the coat of fine hairs whitens what one looks along, so the flat crust was white and the root's steep side beside it dark. It is worn off towards the line on both sides of it (`crust_worn` in `look/crust.gdshaderinc`), only where the root's side is steep (`flank`: the green channel of `_y.png`; one height is enough since walls are out). Worn off everywhere it drew a dark red band across the broad root ends.
+- Pictures made with crust_map.py 0.1.0 must be made anew. Store `coral_trees_crust_r2.tar` supersedes `coral_trees_crust_r1.tar`.
+- `tests/test_crust.gd` C4: no crust on a wall (0.8 %, limit 2; a picture with the walls left in has 6.8). Weight on an M1 Pro as before (stone with crust 13,652 instructions, 13,606 before; the wood the same).
+- Still rough: at night the crust is a little greyer than its root. Not timed on the Mac.
+
 ## 0.6.0-dev (29 Dec 2026, garden picture thread): the stone wave; only stones that touch are joined
 - `adapters/godot/scene_place.gd` `_meet()`: two stones are joined where their skins come within half a metre of each other (`MEET`, read from the other's block of distances), with the stone they touch most; before, all whose boxes met were joined with the biggest box. A joined stone needs a skin of its own (208 bytes of the 64 KB that a Mac takes in one picture): the wave's wide box joined 19 stones, and the calm garden's fullest picture took 49.6 KB. Its light copy for the maps wears the joined skin too, so the shared one is no longer handed over beside it. With the wave: 45.4 KB, without it 45.2.
 - A stone's row in `scene.json` may say `"paint": {...}`: numbers for this one stone's skin. `look/rock_surface.gdshader` `life_shade` (1 = as before): how much of its own shade is painted on it. Under a roof that she swims below, the water's own light and the painted shade counted twice, and the roof went black.
