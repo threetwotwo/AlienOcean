@@ -604,15 +604,17 @@ def eye_look_checks(M, uv, EY=None, edges=None):
     reach = lambda a0, a1: float(np.median(np.clip(r_in - sr[np.argmax(ring[:, a0:a1] >= 0.1, axis=0)], 0, None)) / rim) if (ring[:, a0:a1] >= 0.1).any() else 0.0
     R['EY5_limbus_reach'] = [round(reach(250, 291), 3), round(reach(70, 111), 3)]             # below, and at the top
     at = R['EY5_glow_at']; tx = 2.0 / (n * rim)                                               # one texel, in rim radii
+    # (an eye under a brow has the orbit's own skin over the shell's edge, and no shade painted on the shell: what of one shows before that skin is a line of specks on the cheek)
+    under = bool((EY or {}).get('brow')); shaded = float(ring[(sr >= 0.95 * rim)].max()) <= EY5_CLEAR_MAX if under else bool(
+        R['EY5_limbus_alpha'] >= EY5_LIMBUS_MIN and R['EY5_limbus_lum'] <= EY5_LIMBUS_LUM_MAX and R['EY5_limbus_width'] <= EY5_LIMBUS_WIDTH_MAX + 4 * tx
+        and R['EY5_limbus_reach'][0] <= EY5_LIMBUS_REACH[0] + 2 * tx and R['EY5_limbus_reach'][1] >= EY5_LIMBUS_REACH[1] * max(R['EY5_limbus_reach'][0], tx))
     R['EY5_pass'] = bool(EY5_WET_ROUGH[0] <= R['EY5_pupil_rough'] <= EY5_WET_ROUGH[1] and EY5_WET_ROUGH[0] <= R['EY5_iris_rough'] <= EY5_WET_ROUGH[1]
                          and abs(R['EY5_pupil_rough'] - R['EY5_iris_rough']) <= EY5_WET_SAME and R['EY5_pupil_metal'] <= EY5_PUPIL_METAL_MAX
                          and R['EY5_pupil_step'] <= EY5_PUPIL_STEP_MAX and R['EY5_lens_glow'] >= EY5_LENS_MIN and R['EY5_lens_step'] <= EY5_LENS_STEP_MAX
                          and R['EY5_window_alpha'] <= EY5_CLEAR_MAX and R['EY5_mirror'] <= EY5_MIRROR_MAX
                          and EY5_GLOW[0] <= R['EY5_glow'] <= EY5_GLOW[1] and R['EY5_glows'] == 1 and R['EY5_glow_edge'] <= EY5_GLOW_EDGE_MAX
                          and R['EY5_glow_area'] <= EY5_GLOW_AREA_MAX and at is not None and EY5_GLOW_AT[0] <= float(np.hypot(*at)) <= EY5_GLOW_AT[1] and at[1] > 0
-                         and R['EY5_edge_alpha'] <= EY5_EDGE_ALPHA_MAX and R['EY5_limbus_alpha'] >= EY5_LIMBUS_MIN and R['EY5_limbus_lum'] <= EY5_LIMBUS_LUM_MAX
-                         and R['EY5_limbus_width'] <= EY5_LIMBUS_WIDTH_MAX + 4 * tx
-                         and R['EY5_limbus_reach'][0] <= EY5_LIMBUS_REACH[0] + 2 * tx and R['EY5_limbus_reach'][1] >= EY5_LIMBUS_REACH[1] * max(R['EY5_limbus_reach'][0], tx))
+                         and R['EY5_edge_alpha'] <= EY5_EDGE_ALPHA_MAX and shaded)
     return R
 
 
@@ -2886,10 +2888,12 @@ def planted_eyes(C0, V0):
     if all('rim_in' in e['uv'] for e in C0['eyes']): uv.update(rim_in=min(e['uv']['rim_in'] for e in C0['eyes']), rim_out=max(e['uv']['rim_out'] for e in C0['eyes']))
     ball = EM._lin(EY.get('ball', [0.17, 0.16, 0.15])); lk0 = EY.get('look') or {}; round_pupil = lk0.get('shape', 'round') == 'round' and lk0.get('notch') is None and not lk0.get('oval')
     base, nrm, orm, info = EM.iris_maps(EY, uv, n); crgba, corm, _ = EM.cornea_maps(uv, n, ball)
+    BR, EY = dict(EY, brow=EY.get('brow') or {'over': 0.1}), {k: v for k, v in EY.items() if k != 'brow'}      # (the faults of an open eye's shade, whatever this one wears; one under a brow has none)
     M0 = dict(base=base, normal=nrm, orm=orm, cornea=crgba, cornea_orm=corm, info=info); look = lambda **kw: eye_look_checks({**M0, **kw}, uv, kw.pop('EY', EY), edges)
     if str(info['designer']).startswith('SKIPPED'):
         PL['EY4 (no iris designer: node missing, a plain disc)'] = not look()['EY4_pass']; return PL
-    PL['EY4 EY5 planted baseline passes'] = look()['EY4_pass'] and look()['EY5_pass']
+    PL['EY4 EY5 planted baseline passes'] = look()['EY4_pass'] and look()['EY5_pass'] and look(cornea=EM.cornea_maps(uv, n, ball, brow=BR['brow'])[0], EY=BR)['EY5_pass']
+    PL['EY5 (the shade painted on the shell under a brow: black specks before the skin at the front of the eye)'] = not look(EY=BR)['EY5_pass']
     x, y, s, a = EM.grid(n); iris = ((s > uv['pupil']) & (s < uv['iris_edge']))[..., None]; pup = s < uv['pupil']; rim = uv['rim']
     flat = np.where(iris, base[(s > uv['pupil']) & (s < uv['iris_edge'])].mean(0), base)
     PL['EY4 (iris one flat colour: a bezel ring)'] = not look(base=flat)['EY4_pass']

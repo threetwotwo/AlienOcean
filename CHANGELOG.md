@@ -5,10 +5,17 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Her brows follow her eyes, a beat behind (29 Dec, girl's look thread; Gary: "Brows: should slightly trail behind where the pupils are going?")
-- What you will see, close to her: she looks up and her brows rise 5 mm after her eyes, about a tenth of a second behind, and sink back by a third while she goes on looking up; down they give way a little; aside both lean that way. The brow on the side she looks to leads: it goes first and higher, most of all into a top corner (Gary: "the leading brow should be lifter slightly higher yea?").
+- What you will see, close to her: she looks up and her brows rise 5 mm after her eyes, about a tenth of a second behind, and sink back by a third while she goes on looking up; down they give way a little; aside both lean that way. The brow on the side she looks to leads: it goes first and higher, most of all into a top corner (Gary: "the leading brow should be lifter slightly higher yea?"; on the film: "Yes, but stronger").
 - WHY it was not there: her brows knew only her mood and her blinks, and her body had no shape for a brow that rides up as a whole: the two it had are for moods, and along one brow they move it by 2 to 7 mm. Three new shapes, made from her own skin so that it slides over the skull and the hairs go with it: `tools/girl_light/suit_fine/brows.py`, light_r22.tar.
 - Her ears stay as they are: the headphones cover them.
 - `core/m04_body/brow_trail.gd`, switch AO_BROWS=0, new `tests/test_brow_trail.gd`.
+
+## No black specks beside the eyes of the boxfish and the cowfish (29 Dec, boxfish thread)
+- What you will see: at an arm's length the front of their eyes is clean. Before, a broken black line stood on the cheek beside it.
+- WHY: the maker paints a dark shade on the clear shell over an eye, where the skin's edge lies under it. Under a brow the orbit's own skin lies over that edge, so the shade was out of sight but for a scrap at the front, and these eyes look 30 to 34 degrees forward: from the side the scrap slid onto the cheek. An eye under a brow has no such shade now (`eye_look/maps.cornea_maps`; check EY5 with a planted fault; test_eye_outline). Every other fish keeps its own.
+- Packs: assets/creatures/{ostracion_cubicus_nemo,lactoria_cornuta_nemo}/r2_dec29, in place of r1_dec29: the same bodies point for point.
+- Their two records lie in creatures/maker/records now, so anybody can make them again.
+
 
 ## A shell's own words in the fish maker: a belly with plates, a gill cover that hardly swings (29 Dec, boxfish thread)
 - What you will see: a thin pale line down the middle of both bellies is gone. The words are the yellow boxfish's and the longhorn cowfish's; they are in the game since #946 (Gary, 29 Dec, on the film: "Yes, both").
