@@ -166,6 +166,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		for (int q = 0; q < 4; q++) { vec3 m = textureLod(sea_foam, clamp(fw_u + lo * (float(q) - 1.5) * 0.25 + vec2(q == 0 || q == 3 ? e : -e, q < 2 ? e : -e), 0.0, 1.0), 0.0).rgb; fmr += 0.25 * m.r; flr += 0.25 * sf_flare(m.b); }
 	}
 #ifdef WHITE_WATER
+	float lies_ = fmr * (1.0 - 0.85 * ww_w);      // (the sea's own foam: it gives way)
 	{ float c = 1.0 - exp(-4.5 * ww_tap(ww_p).z); fmr = max(fmr * (1.0 - 0.85 * ww_w), c * ww_w); flr = max(flr * (1.0 - ww_w), ww_w * smoothstep(0.35, 0.9, c)); }      // a recorded event's own air (look/white_water): one foam, drawn by one hand
 #endif
 	// the fold of cascades 0-1 at full detail (v361 mp_a0: four taps along the view), wanted beyond the map, for the
@@ -265,6 +266,26 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		foam = max(foam, roll);
 	}
 	float raw = foam;      // what the map and the crests carry, before it is drawn
+#ifdef WHITE_WATER
+	// 0.7.0: what a recorded event has just beaten white is a heap, not lace: white from edge to edge, its rim torn by lumps a hand to a foot wide. (Gary found the foam of the first rough film the best: it was this.) Where it is white the record alone says; the pattern only tears its rim (it made whole patches come and go each time it took its turn: they flickered). The pattern lies on the water that
+	// carries it, not on the sheet: two of them take turns (ww_shift). The lace is the still sea's round it
+	float aged = clamp(foam - fresh, 0.0, 1.0); o.thick = 0.5; float sea_own = mix(nowf, lies_, edge), blown = clamp((U - 6.0) / 12.0, 0.0, 1.0); foam = 0.0;
+	if (sea_own > 0.001) {
+		float cm = clamp(1.10 * pow(sea_own, 1.15) * (1.0 - 0.30 * sea_own), 0.0, 1.2) * mix(1.0, 0.50 + 0.85 * mix(sf_vn(xw / vec2(6.5, 1.3), 81u), sf_vn(xw / vec2(2.2, 0.5) + 4.0, 82u), 0.4), blown);
+		vec2 lc = foam_lace(xw, cm, max(fp, 0.4 * fpa / mu), mix(0.6, 1.0, blown), mix(1.3, 2.6, blown), blown, vec2(1.0, 0.0)); foam = lc.x; o.thick = lc.y;
+	}
+	float air_ = ww_tap(ww_p).z * ww_w;
+	if (air_ > 0.01) {
+		float first, lump = 0.0, nn_ = 0.0; vec4 go = ww_shift(ww_p, first);
+		for (int k = 0; k < 2; k++) {
+			float w = k == 0 ? first : 1.0 - first; if (w <= 0.0) continue; nn_ += w * w;
+			vec2 g = ww_turn(k == 0 ? go.xy : go.zw), x = (xw + vec2(dot(g, wd), dot(g, wp))) / ww_run.y; float lx = length(dFdx(x)), ly = length(dFdy(x)), wide = 0.75 * sqrt(lx * ly) + 0.12 * max(lx, ly);
+			lump += w * (0.16 * (sf_vn(x / vec2(1.05, 0.80), 91u) - 0.5) + 0.42 * (sf_vn(x / 0.36 + 3.7, 92u) - 0.5) * (1.0 - smoothstep(0.12, 0.40, wide)) + 0.32 * (sf_vn(x / 0.13 + 8.1, 93u) - 0.5) * (1.0 - smoothstep(0.04, 0.14, wide)) + 0.18 * (sf_vn(x / 0.052 + 1.3, 94u) - 0.5) * (1.0 - smoothstep(0.017, 0.055, wide)));
+		}
+		lump /= sqrt(max(nn_, 0.25)); float h = 3.0 * air_ - 0.46 - 0.95 * lump, heap = smoothstep(0.0, 0.22, h);
+		o.thick = mix(o.thick, clamp(0.50 + 0.36 * smoothstep(0.0, 0.8, h) - 0.95 * lump, 0.0, 1.0), heap); foam = max(foam, heap); fresh = max(fresh, heap * smoothstep(0.15, 0.40, air_)); aged = min(aged, foam - min(foam, fresh));
+	}
+#else
 	// ragged edges and streaks along the wind
 	float rag = 0.5, streak = 0.5;
 	if (foam > 0.001) {
@@ -379,6 +400,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		cm *= mix(1.0, smoothstep(0.12, 0.60, cm), clamp(2.5 * fr_cs, 0.0, 1.0));      // (what has just broken has a ragged edge, no net round it: a net takes time)
 		vec2 lc = foam_lace(xw, cm, max(fp, 0.4 * fpa / mu), mix(0.6, 1.0, blown), mix(1.3, 2.6, blown), blown, vec2(1.0 - smoothstep(0.45, 0.95, lies) * smoothstep(0.66, 1.12, cm), clamp(2.0 * fr_cs, 0.0, 1.0))); foam = mix(foam, lc.x, laced); o.thick = mix(o.thick, lc.y, laced);
 	}
+#endif
 	o.foam = foam;
 	o.fresh = fresh;
 	o.aged = aged;

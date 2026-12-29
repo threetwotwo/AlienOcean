@@ -16,20 +16,24 @@ func _as_sea(mat: ShaderMaterial) -> void:
 		if not (u.name as String).begins_with("ww_"): var v: Variant = like.get_shader_parameter(u.name); if v != null: mat.set_shader_parameter(u.name, v)
 
 class Rec:
-	var tex: Texture2DArray; var fly: Texture2DArray; var n := 0; var s := 0; var r := 0; var fps := 20.0; var len := 40.0; var wide := 30.0; var c := 8.0; var slots := 0; var no := 0; var left := PackedFloat32Array()      # left: the foam it leaves, 8 times x 64 x 64, where the water lies
+	var tex: Texture2DArray; var ride: Texture2DArray; var turns := 14; var fly: Texture2DArray; var n := 0; var s := 0; var r := 0; var fps := 20.0; var len := 40.0; var wide := 30.0; var c := 8.0; var slots := 0; var no := 0; var left := PackedFloat32Array()      # left: the foam it leaves, 8 times x 64 x 64, where the water lies
 
 static func rec(name_: String) -> Rec:
 	if _recs.has(name_): return _recs[name_]
 	var o := Rec.new(); var b := FileAccess.get_file_as_bytes(DIR + name_ + ".rec"); o.n = b.decode_s32(0); o.s = b.decode_s32(4); o.r = b.decode_s32(8); o.fps = b.decode_float(16); o.len = b.decode_float(20); o.wide = b.decode_float(24); o.c = b.decode_float(28)
 	var im: Array[Image] = []; var px := o.s * o.r; o.no = _recs.size(); o.left.resize(8 * 4096)
 	for q in 8:
-		var at := 32 + roundi(q / 7.0 * (o.n - 1)) * px * 6
-		for i in px: var x := float(i % o.s) / (o.s - 1) + b.decode_s16(at + i * 6) * 0.001 / o.len; var g := q * 4096 + (i / o.s * 64 / o.r) * 64 + clampi(int(x * 64.0), 0, 63); o.left[g] = maxf(o.left[g], 1.0 - exp(-4.5 * b.decode_s16(at + i * 6 + 4) * 0.001))
+		var at := 32 + roundi(q / 7.0 * (o.n - 1)) * px * 8
+		for i in px: var x := float(i % o.s) / (o.s - 1) + b.decode_s16(at + i * 8) * 0.001 / o.len; var g := q * 4096 + (i / o.s * 64 / o.r) * 64 + clampi(int(x * 64.0), 0, 63); o.left[g] = maxf(o.left[g], 1.0 - exp(-4.5 * b.decode_s16(at + i * 8 + 4) * 0.001))
 	for f in o.n:
-		var h := PackedFloat32Array(); h.resize(px * 4); var at := 32 + f * px * 6
-		for i in px: h[i * 4] = b.decode_s16(at + i * 6) * 0.001; h[i * 4 + 1] = b.decode_s16(at + i * 6 + 2) * 0.001; h[i * 4 + 2] = b.decode_s16(at + i * 6 + 4) * 0.001
+		var h := PackedFloat32Array(); h.resize(px * 4); var at := 32 + f * px * 8
+		for i in px: h[i * 4] = b.decode_s16(at + i * 8) * 0.001; h[i * 4 + 1] = b.decode_s16(at + i * 8 + 2) * 0.001; h[i * 4 + 2] = b.decode_s16(at + i * 8 + 4) * 0.001; h[i * 4 + 3] = b.decode_s16(at + i * 8 + 6) * 0.001
 		var g := Image.create_from_data(o.s, o.r, false, Image.FORMAT_RGBAF, h.to_byte_array()); g.convert(Image.FORMAT_RGBAH); im.append(g)
-	o.tex = Texture2DArray.new(); o.tex.create_from_images(im)
+	o.tex = Texture2DArray.new(); o.tex.create_from_images(im); o.turns = b.decode_s32(12); var rd: Array[Image] = []; var qx := (o.s / 2) * (o.r / 2)
+	for f in o.n:
+		var h := PackedFloat32Array(); h.resize(qx * 4); var at := 32 + o.n * px * 8 + f * qx * 8; for i in qx * 4: h[i] = b.decode_s16(at + i * 2) * 0.001
+		var g := Image.create_from_data(o.s / 2, o.r / 2, false, Image.FORMAT_RGBAF, h.to_byte_array()); g.convert(Image.FORMAT_RGBAH); rd.append(g)
+	o.ride = Texture2DArray.new(); o.ride.create_from_images(rd)
 	var t := FileAccess.get_file_as_bytes(DIR + name_ + ".trk"); o.slots = t.size() / 8 / o.n; var fl: Array[Image] = []
 	for f in o.n:
 		var h := PackedFloat32Array(); h.resize(o.slots * 4); var at := f * o.slots * 8
@@ -68,7 +72,7 @@ func play(name_: String, at: Vector2, head: float, k := 1.0, from := 0.0) -> Dic
 	var r := rec(name_); var e := {"rec": r, "at": at, "head": head, "k": k, "f": from, "sheet": MeshInstance3D.new(), "spray": MeshInstance3D.new()}
 	for w in ["sheet", "spray"]:
 		var m: MeshInstance3D = e[w]; var mat := ShaderMaterial.new(); mat.shader = _top if w == "sheet" else _spr; mat.render_priority = 1 if w == "sheet" else 4; m.mesh = sheet(256, 96) if w == "sheet" else quads(r.slots)
-		mat.set_shader_parameter("ww_rec", r.tex); mat.set_shader_parameter("ww_fly", r.fly) ; mat.set_shader_parameter("ww_dim", Vector4(r.len, r.wide, r.n, r.s)); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		mat.set_shader_parameter("ww_rec", r.tex); mat.set_shader_parameter("ww_ride", r.ride); mat.set_shader_parameter("ww_turns", float(r.turns)); mat.set_shader_parameter("ww_fly", r.fly) ; mat.set_shader_parameter("ww_dim", Vector4(r.len, r.wide, r.n, r.s)); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if w == "sheet" and like != null: _as_sea(mat)
 		m.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5)); m.layers = 1 << (SeaFloorMap.SEA_LAYER - 1); add_child(m)
 	events.append(e); return e
@@ -77,16 +81,26 @@ func play(name_: String, at: Vector2, head: float, k := 1.0, from := 0.0) -> Dic
 const FAR_M := 75.0
 const FADE_S := 1.6      # s in which a wave rises out of the sea it stands in, and sinks back
 var _rng := RandomNumberGenerator.new(); var _wait := 0.0
+# would a wave born now at X ever run into e's? (Two sheets over each other cut each other off along a hard straight edge.) Both windows as turned rectangles, now, half way and at the end of the one that ends first
+static func _meet(e: Dictionary, X: Vector2, head: float, k: float, r: Rec) -> bool:
+	var life := minf((e.rec.n - e.f) / e.rec.fps * sqrt(e.k), r.n / r.fps * sqrt(k)); var a1 := Vector2.from_angle(e.head); var a2 := Vector2.from_angle(head); var h1 := Vector2(e.rec.len, e.rec.wide) * 0.5 * float(e.k); var h2 := Vector2(r.len, r.wide) * 0.5 * k
+	for q in 3:
+		var t := 0.5 * q * life; var d: Vector2 = X + a2 * r.c * sqrt(k) * t - e.at - a1 * float(e.get("v", e.rec.c)) * sqrt(e.k) * t; var apart := false
+		for ax in [a1, a1.orthogonal(), a2, a2.orthogonal()]:
+			if absf(d.dot(ax)) > h1.x * absf(a1.dot(ax)) + h1.y * absf(a1.orthogonal().dot(ax)) + h2.x * absf(a2.dot(ax)) + h2.y * absf(a2.orthogonal().dot(ax)): apart = true; break
+		if not apart: return true
+	return false
 func keep(n: int, eye: Vector2, wind: float, names: Array, dt: float, reach := 190.0, first := false) -> void:
 	_wait -= dt; if events.size() >= mini(n, MAX) or (_wait > 0.0 and not first): return
 	_wait = _rng.randf_range(0.15, 0.6); var best := Vector2.INF; var top := -INF; var k := lerpf(0.9, 1.9, pow(_rng.randf(), 1.6)); var nm: String = names[_rng.randi() % names.size()]; var r := rec(nm); var w := Vector2.from_angle(wind)
-	for q in 40:
+	var h_ := wind + _rng.randf_range(-0.42, 0.42)
+	for q in 60:
 		var X := eye + Vector2(sqrt(_rng.randf()) * reach, 0.0).rotated(_rng.randf() * TAU) - w * r.c * sqrt(k) * 2.5; var clear := true
-		for e in events: if e.at.distance_to(X) < 0.42 * (e.rec.len * e.k + r.len * k): clear = false; break
+		for e in events: if _meet(e, X, h_, k, r): clear = false; break
 		if not clear: continue
 		var h := (fft.height_at(X.x, -X.y) if fft != null and fft.has_height() else 0.0) - 0.004 * X.distance_to(eye); if h > top: top = h; best = X
 	if best == Vector2.INF: return
-	var e := play(nm, best, wind + _rng.randf_range(-0.42, 0.42), k); if first and not e.is_empty(): e.f = _rng.randf() * 0.8 * r.n
+	var e := play(nm, best, h_, k); if first and not e.is_empty(): e.f = _rng.randf() * 0.8 * r.n
 func step(dt: float) -> void:
 	for e in events: e.f += dt * e.rec.fps / sqrt(e.k); e.at += Vector2(cos(e.head), sin(e.head)) * float(e.get("v", e.rec.c)) * sqrt(e.k) * dt
 	for e in events.filter(func(q): return q.f >= q.rec.n - 1.0): e.sheet.queue_free(); e.spray.queue_free(); events.erase(e)

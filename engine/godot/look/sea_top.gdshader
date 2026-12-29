@@ -105,7 +105,7 @@ void fragment() {
 	if (ww_taken(still)) discard;      // a recorded event draws the sea here
 #endif
 #ifdef WHITE_WATER
-	if (ww_window(ww_p, ww_run.z) <= 0.008) discard;      // and here the sea itself does
+	if (ww_run.z <= 0.0 || min(ww_p.x, ww_p.y) < 0.006 || max(ww_p.x, ww_p.y) > 0.994) discard;      // and here the sea itself does
 #endif
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.004, 0.02, 0.05) * water_sky_nits * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
@@ -117,7 +117,11 @@ void fragment() {
 	vec3 V = normalize(cam - wi);                          // toward the eye (island)
 	vec3 N = normalize(vec3(-S.x, -S.y, 1.0));
 #ifdef WHITE_WATER
-	float wf, wh; vec3 rn = ww_normal(wf, wh); rn = normalize(mix(vec3(0.0, 0.0, 1.0), rn, ww_w)); N = normalize(rn + vec3(-S.xy, 0.0) * mix(1.0, 0.7, ww_w));
+	float wf, wh; vec3 rn = ww_normal(wf, wh); float see = ww_open(ww_p); rn = normalize(mix(vec3(0.0, 0.0, 1.0), rn, ww_w));
+	// the small waves ride on the event's own water, as the foam does, and lie on its skin whichever way that looks (they stayed with the still sea: a lip was as smooth as rubber)
+	float turn_; vec4 go_ = ww_shift(ww_p, turn_) * ww_w; vec2 rs = vec2(0.0);
+	for (int k = 0; k < 2; k++) for (int c = 2; c < 4; c++) { float L = sea_c_sel(sea_patch, c); vec2 u = (still + ww_turn(k == 0 ? go_.xy : go_.zw)) / L; rs += (k == 0 ? turn_ : 1.0 - turn_) * textureGrad(sea_deriv, vec3(u, float(c)), dFdx(u), dFdy(u)).xy; }
+	vec2 S_ = mix(S.xy, 1.5 * rs, ww_w) * (1.0 - 0.6 * smoothstep(0.1, 0.5, wf) * ww_w); vec3 ta = vec3(1.0, 0.0, 0.0) - rn * rn.x; ta = normalize(ta + vec3(1e-5, 0.0, 0.0)); N = normalize(rn - S_.x * ta - S_.y * cross(rn, ta));
 #endif
 	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
@@ -269,6 +273,11 @@ void fragment() {
 	vec3 Rd0 = reflect(-V, N);                            // the mirror ray of the drawn facet (the sun's glint)
 	vec3 Rd = normalize(Rd0 + vec3(0.0, 0.0, sea_horizon_lift * 1.414 * sv));   // the mean mirrored ray from higher sky (1.414: as before the per-axis sigma; art lever)
 	vec3 refl = (sea_prof & 256) == 0 ? sky_dome_nits(sea_gdt(Rd)) : vec3(water_sky_nits);   // profiling 256: no sky dome
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+	// 0.18.0 (29 Dec; Gary: "faint black thin hairlines"): the storm sky has dark bands of cloud, and each lay mirrored on the near water as a thin dark ring, clean as on a pond. A gale roughens every hand's width of the water: it mirrors no band, only
+	// how the sky brightens upward (the closed sky's own law, CIE). In the everyday sea's program this line is not
+	refl = mix(refl, sf_sky_lux() / PI * 0.43 * (1.0 + 2.0 * max(Rd.z, 0.0)), 0.85 * gale);
+#endif
 	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
 	// 0.15.0 (28 Dec; Gary: "the foam/crests seem to be wobbly/jiggly"): a steep back of a wave mirrors what lies below the horizon, and there is no sky there but the next wave: dark water with a little of the sky in it. It got the horizon's
 	// own light, the brightest there is, so every such face was a pale spot or a ring with a hard edge that swam about on the dark sea like a drop of quicksilver. How much of the mirror looks down: the facets' own spread (sv) round the ray
@@ -343,7 +352,11 @@ void fragment() {
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
 	}
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
+#ifdef WHITE_WATER
+		* mix(1.0, 0.30 + 0.70 * see, ww_w) + (sea_foam_top_nits(fo, N) * mix(1.0, (0.18 + 0.95 * mix(see, 1.0, 0.45 * fo.foam)) * (0.66 + 0.34 * max(rn.z, -0.2)), ww_w) + sea_foam_plume_nits(fo, R) + glow) * water_exposure;      // (see: how much of the sky this spot sees. White water is a body with light on it, dark under the lip; in its creases its own white walls light each other, a crease was a thin black line)
+#else
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + glow) * water_exposure;
+#endif
 	// 0.8.1: art direction: the last half degree of sea under the horizon melts into the sky's horizon (look/sky does the
 	// same past the far plane). Physically the far sea sits a little darker than the haze above it, and beyond the reef
 	// the deep's own blue made that a thin dark band a few pixels high, which read as a seam (Gary 28 Nov playtest)

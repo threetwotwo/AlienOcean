@@ -11,23 +11,30 @@ global uniform mat4 ww_a2;     // length m, width m, how much it is there (0..1)
 global uniform mat4 ww_b2;
 global uniform mat4 ww_c2;
 float ww_window(vec2 uv, float there) {      // 1 where the event owns the water, 0 at its rim
-	vec2 e = min(uv, 1.0 - uv); return there * smoothstep(0.0, 0.20, e.x) * smoothstep(0.0, 0.28, e.y);
+	vec2 e = min(uv, 1.0 - uv); return there * smoothstep(0.03, 0.22, e.x) * smoothstep(0.03, 0.30, e.y);
 }
 vec2 ww_uv(vec2 X, vec4 at, vec4 sz) { vec2 d = X - at.xy; return vec2(d.x * at.z + d.y * at.w, -d.x * at.w + d.y * at.z) / sz.xy + 0.5; }
 bool ww_taken(vec2 X) {      // does an event draw the sea here?
 	for (int i = 0; i < WW_MAX; i++) {
 		vec4 at = i < 4 ? ww_a[i] : (i < 8 ? ww_b[i - 4] : ww_c[i - 8]), sz = i < 4 ? ww_a2[i] : (i < 8 ? ww_b2[i - 4] : ww_c2[i - 8]); if (sz.w < 0.5) continue;
-		vec2 uv = ww_uv(X, at, sz); if (min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)) > 0.0 && ww_window(uv, sz.z) > 0.015) return true;
+		vec2 uv = ww_uv(X, at, sz); if (min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)) > 0.0 && sz.z > 0.0 && min(uv.x, uv.y) > 0.022 && max(uv.x, uv.y) < 0.978) return true;      // (the event's own sheet goes on under it for another .016 of its width, lying as the sea lies: so no gap can open between the two)
 	}
 	return false;
 }
 #ifdef WHITE_WATER
 uniform sampler2DArray ww_rec : filter_linear, repeat_disable;      // along, height (m), foam; a layer a picture
+uniform sampler2DArray ww_ride : filter_linear, repeat_disable;     // which water lies there: two shifts of the foam's pattern (m, along and across), that take turns (tools/white_water/record.cpp)
+uniform float ww_turns = 14.0;               // pictures one of them lasts
 uniform vec4 ww_dim;                        // the record's length and width m, how many pictures, texels along
 uniform vec4 ww_at;                         // island x, y of its middle, heading cos, sin
 uniform vec4 ww_run;                        // the picture now (with its fraction), how many times larger than life, how much it is there, texels across
 varying vec2 ww_p;
+float ww_open(vec2 uv) { float f = clamp(ww_run.x, 0.0, ww_dim.z - 1.001), a = floor(f); return mix(textureLod(ww_rec, vec3(uv, a), 0.0).w, textureLod(ww_rec, vec3(uv, a + 1.0), 0.0).w, f - a); }      // how much of the sky it sees
 vec3 ww_tap(vec2 uv) { float f = clamp(ww_run.x, 0.0, ww_dim.z - 1.001), a = floor(f); return mix(textureLod(ww_rec, vec3(uv, a), 0.0).xyz, textureLod(ww_rec, vec3(uv, a + 1.0), 0.0).xyz, f - a) * vec3(ww_run.yy, 1.0); }
+vec4 ww_shift(vec2 uv, out float first) {      // the two shifts here, life size, and how much of the first is shown. Each starts afresh while the other is seen
+	float f = clamp(ww_run.x, 0.0, ww_dim.z - 1.001), a = floor(f); first = smoothstep(0.22, 0.78, 1.0 - abs(2.0 * fract(f / ww_turns) - 1.0));
+	return mix(textureLod(ww_ride, vec3(uv, a), 0.0), textureLod(ww_ride, vec3(uv, a + 1.0), 0.0), f - a) * ww_run.y;
+}
 vec2 ww_turn(vec2 l) { return vec2(l.x * ww_at.z - l.y * ww_at.w, l.x * ww_at.w + l.y * ww_at.z); }
 vec3 ww_long(vec2 X) {      // the great waves alone (over some 50 m): what the event rides on
 	vec3 D = vec3(0.0); for (int k = 0; k < 4; k++) D += 0.25 * textureLod(sea_disp, vec3((X + (vec2(float(k & 1), float(k >> 1)) - 0.5) * 15.6) / sea_patch.x, 0.0), 4.0).xyz; return D;
