@@ -31,13 +31,13 @@ uniform float bulb_len = 0.15;
 uniform float ruffle = 0.017;         // m: how far the edges wave
 uniform float thin_from = 14.0; uniform float thin_to = 46.0; uniform float thin_min = 0.3;    // the share of leaves left far off, each wider
 uniform vec4 body_a[BODIES]; uniform vec4 body_b[BODIES]; uniform int bodies = 0; uniform vec4 body_bound = vec4(0.0, -1e6, 0.0, 0.0);
-uniform vec3 col_leaf : source_color = vec3(0.37, 0.355, 0.085);
-uniform vec3 col_young : source_color = vec3(0.52, 0.51, 0.14);
+uniform vec3 col_leaf : source_color = vec3(0.50, 0.47, 0.10);
+uniform vec3 col_young : source_color = vec3(0.66, 0.63, 0.15);
 uniform vec3 col_old : source_color = vec3(0.40, 0.28, 0.09);
 uniform vec3 col_stem : source_color = vec3(0.55, 0.47, 0.18);
 uniform vec3 col_through : source_color = vec3(0.92, 0.84, 0.13);
-uniform float through_k = 0.60;    // what a wet blade lets through, x its own colour: a fifth or so of the light
-uniform float shade_k = 1.2;          // the same for the light of the whole water: leaves in shade stay olive, not slate
+uniform float through_k = 0.85;    // what a wet blade lets through, x its own colour: a fifth or so of the light
+uniform float shade_k = 1.5;          // the same for the light of the whole water: leaves in shade stay olive, not slate
 uniform float far_shade = 0.5;        // what a plant's own leaves take of the sun, for one so far off that its shadow map is a blur or none
 uniform float roof_k = 0.15;           // ART: the canopy seen from below glows gold, as in every photo of one; the haze of our water would pale it
 uniform float low_min = 0.12;          // the share of leaves left where a stem has lost most
@@ -162,5 +162,5 @@ void light() { float sun_att = SUN_ATT(wpos);
 	float at_sun = pow(clamp(dot(-VIEW, LIGHT) * 0.5 + 0.5, 0.0, 1.0), 6.0);         // looked at against the sun a leaf burns
 	DIFFUSE_LIGHT += lit_ * fr * w * (1.0 - same) * BACKLIGHT * (1.0 + 1.6 * at_sun) * roof / max(ALBEDO, vec3(1e-3));
 	DIFFUSE_LIGHT += lit_ * fr * sheen * pow(1.0 - abs(nv), 3.0) / max(ALBEDO, vec3(0.05)) * 0.5;
-	vec3 H = normalize(VIEW + LIGHT); float nh = abs(dot(NORMAL, H)); SPECULAR_LIGHT += lit_ * fr * same * SPECULAR_AMOUNT * 0.5 * pow(nh, 24.0) * abs(nl);
+	vec3 H = normalize(VIEW + LIGHT); float nh = abs(dot(NORMAL, H)); SPECULAR_LIGHT += lit_ * fr * same * SPECULAR_AMOUNT * gloss * pow(nh, 12.0) * abs(nl);
 }
