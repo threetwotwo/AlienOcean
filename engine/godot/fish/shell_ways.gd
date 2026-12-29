@@ -213,6 +213,7 @@ func _bite(id_: String, j: int, dt: float, s_all: float, ahead: Vector3) -> Arra
 func _do_pick(q: float, _s: float, dt: float) -> void:
 	var g: Dictionary = body.get("pick", {}); var role := _hands_for(g.get("with", "hand")); _lend(role, q); tilt.x -= float(g.get("bow", 0.12)) * q; shift.y -= 0.05 * q; churn = maxf(churn, q)
 	for j in 2: var r := _bite("pick", j, dt, float(g.get("s", 0.8)), Vector3(float(g.get("wide", 0.22)), 0, float(g.get("ahead", 0.35)))); limb[role + ["_l", "_r"][j]].to(r[0], q, r[1])
+	if g.has("arms") and role != "arm": for j in 2: _arm(j, Vector3(-(1.0 - 2.0 * j) * float(g.arms[0]), float(g.arms[1]), float(g.arms[2])) * q)      # (great arms are held up and away while the small ones work under them)
 	# it kneels as far as its hands need it: a high shrimp on a round cheek goes lower than on flat sand
 	var over := 0.0; for j in 2: var p: Dictionary = _pick["pick%d" % j]; var L: ShellLimb = limb[role + ["_l", "_r"][j]]; if p.at != Vector3.INF: over = maxf(over, (to_body(p.at).distance_to(L.p[0]) - 0.90 * L.long) / u)
 	_kneel = lerpf(_kneel, clampf(_kneel + over if over > 0.0 else _kneel - 0.03, 0.0, 0.75 * room), 1.0 - exp(-dt * 14.0)); shift.y -= _kneel * q; tilt.x -= 0.10 * _kneel * q
@@ -245,7 +246,10 @@ func _do_swim(q: float, _s: float, _dt: float) -> void:
 	for j in 2: var m := 1.0 - 2.0 * j; for role in ["hand", "jaw"]: if limb.has(role + "_l") and limb[role + "_l"].leg == null: limb[role + ["_l", "_r"][j]].by(Vector3(m * 0.05, 0.12, 0.14) * u * q)
 	for j in 2: _arm(j, Vector3((1.0 - 2.0 * j) * 0.10, 0.05, 0.22) * q); feel_[j].x += 0.18 * q
 ## The dance of the clear shrimp in open water: side to side, nose held to its guest, all of it
-func _do_sway(q: float, _s: float, _dt: float) -> void: var g: Dictionary = body.get("sway", {}); var w := t * TAU * float(g.get("hz", 0.9)); tilt += Vector3(0.05 * sin(2.0 * w), 0.10 * cos(w), float(g.get("roll", 0.30)) * sin(w)) * q; curl += 0.12 * sin(w - 0.8) * q; for j in 2: feel_[j].y += 0.10 * sin(w - 0.7) * q
+func _do_sway(q: float, _s: float, _dt: float) -> void:
+	var g: Dictionary = body.get("sway", {}); var w := t * TAU * float(g.get("hz", 0.9)); tilt += Vector3(0.05 * sin(2.0 * w), 0.10 * cos(w), float(g.get("roll", 0.30)) * sin(w)) * q; curl += 0.12 * sin(w - 0.8) * q; for j in 2: feel_[j].y += 0.10 * sin(w - 0.7) * q
+	# (its long arms call with it: raised in turn, a little behind the body, the one on the side it leans to is up)
+	if g.has("arms"): var a: Array = g.arms; for j in 2: var m := 1.0 - 2.0 * j; var c := 0.5 + 0.5 * sin(w - 0.9) * m; _arm(j, Vector3(-m * float(a[0]), float(a[1]) * c, float(a[2]) * c) * minf(q * 1.6, 1.0))
 
 # ---------------------------------------------------------------- all of it onto the bones
 func _put(dt: float) -> void:

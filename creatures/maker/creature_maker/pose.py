@@ -595,7 +595,7 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
 #   bend, wave, arch   the muscle strain limit: the inside of a bend shortens by curvature x half-width (half-depth for
 #          the arch), and fish muscle shortens at most STRAIN; a C-bend of heading H over the body length Lb has curvature
 #          H / Lb, an S-wave of peak heading H has 2 pi H / Lb
-#   flare  FLARE_REAL (no record field yet)
+#   flare  record jaw.linkage.cover, unsaid FLARE_REAL (flare_of)
 #   combo  gape, flare and wave together at 1 / HEADROOM of their targets: the real fish feeding while it swims
 # A target under DROP is no test at all and is skipped. A step fails on a new crossing pair, a new fold, or a crush (a
 # skin triangle squeezed under CRUSH of its rest area: it pinches on screen). Ladders stop at twice the target.
@@ -620,13 +620,18 @@ def body_frame(C, rec):
 def targets(C, rec):
     """per pose: the stylized target, or None where the species could never make the pose (skipped)."""
     x0, xend, w, d, _ = body_frame(C, rec); Lb = xend - x0; deg = np.degrees
-    T = dict(gape=min(GAPE_MAX, HEADROOM * rec.get('gape_deg', 30.0)), flare=HEADROOM * FLARE_REAL,
+    T = dict(gape=min(GAPE_MAX, HEADROOM * rec.get('gape_deg', 30.0)), flare=HEADROOM * flare_of(rec),
              bend=HEADROOM * deg(STRAIN * Lb / w), wave=HEADROOM * deg(STRAIN * Lb / (2 * np.pi * w)),
              arch=HEADROOM * deg(STRAIN * Lb / d))
     T = {k: min(v, CAP.get(k, 1e9)) for k, v in T.items()}
     T = {k: (float(max(STEP[k], round(v / STEP[k]) * STEP[k])) if v >= DROP else None) for k, v in T.items()}   # on the ladder
     T['combo'] = 80.0                         # about 1 / HEADROOM: every pose at its real size, all at once
     return T
+
+
+def flare_of(rec):
+    """how far (deg) this species' gill covers swing out: a boxfish's lie under its shell, only the slit in it opens a crack"""
+    return float(rec.get('flare_deg', FLARE_REAL))
 
 
 def gape_target(rec): return min(GAPE_MAX, HEADROOM * rec.get('gape_deg', 30.0))

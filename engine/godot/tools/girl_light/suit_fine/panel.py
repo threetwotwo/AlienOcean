@@ -8,6 +8,7 @@ from scipy.sparse.linalg import splu
 from arm_bones import named, turned
 HALF, FAR = .16, 1.6      # its half breadth on the way from trunk (0) to sleeve (1), whose middle is the seam; and how far round the armhole it goes to each side of the lowest point, in radians
 EVEN, LONG = .009, .060      # m over which the way from trunk to sleeve is evened: across the ribs, and along them, so that a rib is one calm line
+CALM = .030      # m over which a sewn line that meets the panel is evened
 EDGE = 1.30      # the piece reaches so far past the panel's own edge: its furrow and stitches are on it too
 
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
@@ -36,7 +37,14 @@ def panels(M, I, joints, bones, arm, suit, file):      # arm: how much of each p
         for q in range(len(A)):
             E1, E2 = Q[q][T[:, 1]] - Q[q][T[:, 0]], Q[q][T[:, 2]] - Q[q][T[:, 0]]; nn = np.cross(E1, E2) * out_; g = ((w[T][:, 1] - w[T][:, 0])[:, None] * np.cross(E2, nn) + (w[T][:, 2] - w[T][:, 0])[:, None] * np.cross(nn, E1)) * out_; o = np.cross(unit(g), unit(nn)) * np.linalg.norm(nn, axis=1)[:, None]; on = np.sign(np.median(((d[:, 1:2] * np.cross(E2, nn) + d[:, 2:] * np.cross(nn, E1)) * out_ * o).sum(1))) if q == 0 else on; s = np.zeros((n, 3)); [np.add.at(s, T[:, k], o) for k in range(3)]
             run += np.einsum("ni,nij->nj", s, np.linalg.inv(X[q][:, :3]))
+        # which way is out of the cloth, for all the positions at once: the made pose's own normals point every way where the cloth lies crumpled there, and points moved along those stood up as spikes once an arm was raised
+        A2, b2 = np.zeros((n, 3, 3)), np.zeros((n, 3))
+        for q in range(len(A)):
+            nn = np.cross(Q[q][T[:, 1]] - Q[q][T[:, 0]], Q[q][T[:, 2]] - Q[q][T[:, 0]]) * out_; s = np.zeros((n, 3)); [np.add.at(s, T[:, k], nn) for k in range(3)]; R = X[q][:, :3].transpose(0, 2, 1); A2 += np.einsum("nji,njk->nik", R, R); b2 += np.einsum("nji,nj->ni", R, unit(s))
+        up = np.linalg.solve(A2 + 1e-6 * np.eye(3), b2[:, :, None])[:, :, 0]
         m = np.abs(w) < .5; tm = m[T].all(1); wide = np.average(1 / np.maximum(np.linalg.norm(gw[tm], axis=1), 1), weights=area[tm]); long_ = 2 * np.pi * np.average(1 / np.maximum(np.linalg.norm(gr[tm], axis=1), 1), weights=area[tm]); print("  ", round(long_ * 1000), "mm round, half breadth", round(wide * 1000), "mm")
-        back = at[key]; k = (back >= 0) & (np.abs(r[back]) < FAR * 1.3); data = np.zeros((len(V), 5)); data[k] = np.c_[w, r, fast, slow * on, np.ones(n)][back[k]]; way = np.zeros((len(V), 3)); way[k] = run[back[k]]; way = unit(way - N * (way * N).sum(1)[:, None])
-        out.append(dict(tri=tri[pick], round=r[T[pick]][:, :1] + d[pick], across=w[T[pick]], data=data, run=way, long=long_, wide=wide))
+        back = at[key]; k = (back >= 0) & (np.abs(r[back]) < FAR * 1.3); data = np.zeros((len(V), 5)); data[k] = np.c_[w, r, fast, slow * on, np.ones(n)][back[k]]; high = np.zeros((len(V), 3)); high[k] = up[back[k]]; way = np.zeros((len(V), 3)); way[k] = run[back[k]]; way = unit(way - N * (way * N).sum(1)[:, None])
+        def even(f, back=back, t0=arm[v, side].astype(float), smooth=splu((diags(mass) + CALM ** 2 * L).tocsc()), mass=mass, v=v):      # f: some measure of every point; how much its evened self differs from it, by which a line drawn along f runs calmly over cloth that lies crumpled in the made pose
+            d = (smooth.solve(mass * f[v]) - f[v]) * (lambda q: q * q * (3 - 2 * q))(np.clip((np.minimum(t0, 1 - t0) - .015) / .12, 0, 1)); return np.where(back >= 0, d[back], 0)
+        out.append(dict(even=even, tri=tri[pick], round=r[T[pick]][:, :1] + d[pick], across=w[T[pick]], data=data, run=way, up=high, long=long_, wide=wide))
     return out

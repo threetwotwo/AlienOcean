@@ -35,10 +35,10 @@ func _initialize() -> void:
 	wr = WorldRoot.new(); wr.floor_y = S - 4000.0; root.add_child(wr); wr.lagoon_radius = 0.0; wr.water_type = 1.0; wr.hours = float(_env("HOURS", "14")); wr.tide_on = false
 	cam = Camera3D.new(); cam.near = 0.1; cam.far = 4000.0; root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface()); fft = wr._surface.fft; sea.fft = fft; fft.readback_frames = 1
 	var w := float(_env("WIND", "40")); var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), w); if _env("YOUNG", "1") == "0": p = SeaSpectrum.beaufort(int(_env("SEA", "11"))); p.wind_deg = w; p.swell_deg = w
+	if _env("MOOD", "") != "" and wr.has_method("set_sky_mood"): wr.call("set_sky_mood", _env("MOOD", ""))
 	_swap()
 	fft.set_params(p); fft.time_s = 60.0 + float(_env("SHIFT", "0")); if _env("NOFOAM", "") != "": ShaderNumbers.put("sea_foam_on", 0.0)      # (to see the waves alone)
 	course = -Vector3(cos(deg_to_rad(w)), 0, -sin(deg_to_rad(w)))      # into the wind (island x, y = x, -z)
-	if _env("MOOD", "") != "" and wr.has_method("set_sky_mood"): wr.call("set_sky_mood", _env("MOOD", ""))
 	if _env("DIM", "") != "": wr.storm_dim = float(_env("DIM", "2.5"))
 	if _env("THING", "ship") == "buoy": _buoy()
 	else: _build()

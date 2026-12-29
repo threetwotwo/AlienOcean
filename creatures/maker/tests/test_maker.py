@@ -2236,8 +2236,10 @@ def test_the_plain_copy_holds_a_texel_for_every_pixel_it_is_drawn_with():
     import re
     from creature_maker import ao_style as A
     node = os.path.join(os.path.dirname(__file__), '../../../engine/godot/adapters/godot/school_node.gd'); assert float(re.search(r'var near_px := ([\d.]+)', open(node).read())[1]) == A.DRAWN_PX
+    assert abs(float(re.search(r'var lod_px := Vector2\(([\d.]+)', open(node).read())[1]) - A.DRAWN_FAR * A.DRAWN_PX) < 1e-6
     t = A.profile('nemo')['px_per_m']; assert t * 0.17 < 0.2 * A.DRAWN_PX                    # planted: the style's number alone
     for sl in (0.09, 0.17, 0.55): assert A.drawn_px_per_m(t, sl) * sl >= A.DRAWN_PX
+    for sl in (0.03, 0.09): assert abs(A.drawn_px_per_m(t, sl, A.DRAWN_FAR) * sl - 120) < 1e-6 and t * sl < 60      # (the far copies' map; planted: the style's number alone)
     assert A.drawn_px_per_m(t, 12.0) == t                                          # a whale keeps the style's
 
 def test_ct5_measures_each_mark_by_its_own_skin_area():

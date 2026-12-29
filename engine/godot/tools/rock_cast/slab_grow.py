@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""slab_grow.py 0.1.0 (rock cast, 28 Dec 2026): loose broken stone that still shows its layers.
+"""slab_grow.py 0.2.0 (rock cast, 28 Dec 2026): loose broken stone that still shows its layers.
 
 The loose stones so far were round lumps in the old coral skin; beside the layered rocks they read as "a few potato shapes" (two blind judges) and stood out in the cave. A stone that broke off a layered rock is a slab: flat top and bottom where it parted along its beds, steep sides where it parted along two sets of joints, one end stepped because every layer broke at its own length. Then the sea wore its edges round (Gary, 28 Dec 2026: "too sharp angular").
-usage: slab_grow.py <record.json> <out.npz> [--cell 0.02]      then stone_skin.py. Record: {"seed", "size": [long, wide, high] m, "skew" (degrees between the joints), "step" (m, how unevenly the layers end), "lost" (a corner's share of the length that is gone from the upper layers), "worn" m}
+usage: slab_grow.py <record.json> <out.npz> [--cell 0.02]      then stone_skin.py. Record: {"seed", "size": [long, wide, high] m, "skew" (degrees between the joints), "step" (m, how unevenly the layers end), "lost" (a corner's share of the length that is gone from the upper layers), "worn" m, "old" m: how round years on the sand have made it (.1), pitted on top}
 """
 import argparse, json, os, sys
 import numpy as np
@@ -23,8 +23,11 @@ def grow(r, h):
     c = rng.uniform(0.25, 0.4, 2); d = np.minimum(d, (L / 2 * (1 - c[0]) + W / 2 * (1 - c[1]) - (X * 0.8 - Y * 0.75)) * 0.75 + 0.05 * mid); d = np.minimum(d, (L / 2 * (1 - c[1]) + W / 2 * (1 - c[0]) + (X * 0.7 - Y * 0.85)) * 0.75 - 0.35 * Z + 0.05 * mid)      # two corners went long ago
     d = signed(d > 0, h); w = r.get('worn', 0.06); d = signed(d > w, h) + w; d = np.minimum(d, 0.6); seam = np.exp(-(np.minimum(rise, 1 - rise) * np.diff(e)[bed] / 0.018) ** 2) * 0.016 * np.clip(0.6 + 0.6 * mid, 0, 1); d = ND.gaussian_filter((d - seam - 0.012 * np.where(soft[bed], 1, 0) + 0.008 * mid).astype(np.float32), 0.02 / h)
     lab, c = ND.label(d > 0); u = np.bincount(lab.ravel()); u[0] = 0; d = np.where((lab > 0) & (lab != u.argmax()), -h, d); fresh = np.clip((X - L / 2 + lost[bed] + 0.25) / 0.2, 0, 1) * r.get('fresh', 0.5)
+    old = r.get('old', 0.0)      # m: lain there for years: every edge and corner round, as much stone as before
+    if old:
+        v0 = (d > 0).sum(); f = signed(d > 0, h); d0 = signed(f > 0.09, h) + 0.09; f = np.clip(d0, -0.35, 0.35); f = ND.gaussian_filter(f.astype(np.float32), old / h); f = f - np.quantile(f, 1 - v0 / f.size); lump = noise(shape, 0.2, h, rng); f = f + 0.012 * lump + 0.02 * mid; d = signed((f > 0) & (d0 > -0.05), h).astype(np.float32); d = ND.gaussian_filter(d, 0.015 / h)
     part = 2 / max(len(soft), 2)      # its colour and lines go by two broad layers: with lines in every thin one a stone was a stack of planks
-    return dict(d=np.clip(d, -0.3, 0.3).astype(np.float32), lo=lo, h=h, run=np.clip((bed + rise) * part, 0, 1.999).astype(np.float32), fresh=np.broadcast_to(fresh, shape).astype(np.float32), soft=np.zeros(2, bool), thick=np.full(2, H / 2), young=np.zeros(shape, np.uint8), owner=np.zeros(shape, np.int8))
+    return dict(d=np.clip(d, -0.3, 0.3).astype(np.float32), lo=lo, h=h, run=(np.full(shape, 0.5) if old else np.clip((bed + rise) * part, 0, 1.999)).astype(np.float32), fresh=np.broadcast_to(fresh, shape).astype(np.float32), soft=np.zeros(2, bool), thick=np.full(2, H / 2), young=np.zeros(shape, np.uint8), owner=np.zeros(shape, np.int8), **(dict(rough=np.full(shape, 0.75, np.float32) * np.clip(0.4 + 0.8 * up, 0, 1).astype(np.float32), cleft=np.zeros(shape, np.float32), grit=1.0, mottle=0.8, form=0.8) if old else {}))
 
 
 if __name__ == '__main__':

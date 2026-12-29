@@ -120,8 +120,8 @@ void fragment() {
 	float R = 0.35 * polyp_m, seen = 1.0 - smoothstep(0.30, 0.90, px / R); float round_ = 0.0; vec4 f = vec4(0.0); if (seen > 0.0 && many > 0.0) f = open_polyps(cm_p, cn, A, B, many, polyp_m, round_); float part = 0.26 * many;      // (a polyp fills some .3 of its place)
 	if (bodies_m > 0.0) f *= smoothstep(0.62 * bodies_m, bodies_m, d + 0.35);
 	alb *= 1.0 - 0.45 * round_ * seen * (1.0 - f.x); alb = mix(alb, pale, mix(part, f.x, seen)); alb = mix(alb, flesh * 0.45, f.y * seen * 0.85); n = normalize(n + (VIEW_MATRIX * vec4(cm_m * (A * f.z + B * f.w), 0.0)).xyz * 0.65 * seen);
-	float nv = clamp(dot(normalize(NORMAL), VIEW), 0.3, 1.0), fz = mix(1.0 - exp(-velvet_k / (nv * nv * nv)), min(2.0 * velvet_k, 0.5), smoothstep(0.4, 1.0, fwidth(nv))); fz = velvet_max * (1.0 - exp(-fz / velvet_max)); alb = mix(alb, mix(paint, pale, 0.45) * 1.05, fz * (1.0 - 0.7 * deep));
-	float by = crust_k > 0.0 ? crust_near(wpos) : 0.0;      // how near the line is where this wood runs out over its rock
+	vec2 by_ = crust_k > 0.0 ? crust_near(wpos) : vec2(0.0); float by = by_.x;      // how near the line is where this wood runs out over its rock
+	float nv = clamp(dot(normalize(NORMAL), VIEW), 0.3, 1.0), fz = mix(1.0 - exp(-velvet_k / (nv * nv * nv)), min(2.0 * velvet_k, 0.5), smoothstep(0.4, 1.0, fwidth(nv))); fz = velvet_max * (1.0 - exp(-fz / velvet_max)); alb = mix(alb, mix(paint, pale, 0.45) * 1.05, fz * (1.0 - 0.7 * deep) * (1.0 - by_.y));
 	if (by > 0.0) { alb = crust_tone(alb, CRUST_LINE * by * (0.7 + 0.6 * sw.x) * (1.0 - v_sand)); n = normalize(n + (VIEW_MATRIX * vec4(0.0, 0.9 * by * by * by * smoothstep(0.0, 0.5, wnorm.y), 0.0, 0.0)).xyz); }      // towards the stone it stands on it takes some of its tone, as the crust before it does (look/rock_surface.gdshader), and it flattens out into that crust: with its round lip in full light it lay on it as a second body
 #endif
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;

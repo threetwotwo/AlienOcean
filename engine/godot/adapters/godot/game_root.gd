@@ -61,6 +61,7 @@ const WaterOptics := preload("res://core/world/water_optics.gd")
 @export var use_camera := true
 @export var use_sea := true                    # the drawn FFT sea needs a RenderingDevice (off headless)
 @export var with_mannequin := true
+var sound: GameSound = null                    # what is heard (adapters/godot/game_sound.gd)
 @export var bubbles_on := true                 # air bubbles under water (adapters/godot/bubbles.gd, a plug: her exhales, kicks, plunges, creatures)
 @export var cells_dir := "res://assets/world/reef/cells"   # streamed cell files (reef life: tools/reef/build_cells.gd)
 @export var apply_every_hours := 1.0 / 120.0   # re-light when the clock moved this far (30 game seconds), or the eye crossed the surface
@@ -107,7 +108,7 @@ func _ready() -> void:
 	clock.hours_per_second = hours_per_second
 	# the world: light, sky, exposure, water (engine thread)
 	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0; world_root.sim_clock = clock
-	add_child(world_root)
+	add_child(world_root); world_root.lit_anew.connect(func() -> void: _applied_hours = -INF)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	FirstPicture.rest(get_tree()); _build_lagoon(); KeptShade.take.call_deferred(lagoon); FirstPicture.rest(get_tree())
 	if use_sea and RenderingServer.get_rendering_device() != null:
@@ -135,6 +136,7 @@ func _ready() -> void:
 	services.clock = clock; services.water = world_root.water; services.actors = actors; services.mounts = mounts
 	services.world_root = world_root; services.streamer = streamer
 	services.world = WorldQuery.new(get_world_3d(), 1)
+	if not schools.is_empty(): FirstPicture.rest(get_tree())      # the girl in one picture, the schools in the next: together two fish took the calm garden's fullest to 59 of 64 KB (tools/perf_runner/handover_count, 29 Dec)
 	for s in schools: add_school(s)
 	# her senses: registry actors, the schools, the authored place's landmarks, the camera (adapters/godot/brain_senses.gd)
 	var bs := ActorRig.BrainSenses.new()
@@ -147,6 +149,7 @@ func _ready() -> void:
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
 	if SandMarks.ON: var sand := SandPlug.new(); add_child(sand); register_plug(sand)      # sand that keeps marks (AO_SAND_MARKS=0: none)
 	for n in level.get("plugs", []): register_plug(n)
+	if GameSound.ON and GameSound.there(): sound = GameSound.new(); add_child(sound); register_plug(sound)      # the game's sound (AO_SOUND=0: none)
 	if kit_level.has("light_grid") and OS.get_environment("AO_PLACE_LIGHT") != "0": world_root.place_light = PlaceLight.from(kit_level.light_grid)      # a place with real rock: its light worked out once
 	if world_root.place_light != null: world_root.place_light.deep = float(kit_level.get("deep", 0.0))      # how far the eye opens in its shade (a roofed level: "cave": {"deep"})
 	if kit_level.get("roofed", false): sky_share = SkyShare.new(); sky_share.set_look(kit_level.get("cave", {})); add_child(sky_share); register_plug(sky_share)      # a level with a roof of rock

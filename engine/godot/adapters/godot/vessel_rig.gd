@@ -24,6 +24,7 @@ const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): w
 const LAMP_NEAR := 1.9; const LAMP_EASE := 0.6; const LAMP_LEAST := 0.5      # m over the ground (the lamps, they hang 0.85 m over the door) up to which they shine at full strength. Their lens lights the ground evenly from near to far, but the higher the ship the steeper the light falls on it: at 3.4 m over the garden's pale sand it burned to white (Gary, 28 Dec 2026: "How are the flashlight doing. Are they being useful"); so they ease with height, and are full again where no ground lies in their light
 var _high := 60.0
 static func ease_lamps(high: float) -> float: return lerpf(clampf(pow(LAMP_NEAR / maxf(high + 0.85, 0.1), LAMP_EASE), LAMP_LEAST, 1.0), 1.0, smoothstep(9.0, 18.0, high))
+static var LAMP_COUNTS := float(OS.get_environment("AO_LAMP_COUNTS")) if OS.get_environment("AO_LAMP_COUNTS") != "" else 0.5      # lm in exposed units: under this nobody sees what a lamp throws (by day), and it is off. Even dark it was asked at every pixel within its 20 m: 2 to 2.5 ms a picture on the Mac, from near and from far (29 Dec, 60 fps thread)
 const LAMP_DAY := 0.02       # so much of it is left to an eye used to the sun: a lamp is no brighter by day than by night, the sea is. (Until 28 Dec all of it: by day they burned the sand to white wherever the ship looked at her)
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
@@ -56,7 +57,7 @@ var _last := Vector3.ZERO
 var _x0 := Transform3D(); var _x1 := Transform3D()
 var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view has its own aim (yaw, pitch) while it is not free
 var _env := {}
-var _parts := {}; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0; var _cabin: OmniLight3D; var _dash: OmniLight3D; var _used := 0.0      # _parts: name of a part that moves -> it in each of the three weights
+var _parts := {}; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _lamps: Array[SpotLight3D] = []; var _cones: Array[MeshInstance3D] = []; var _lit := 0.0; var _cabin: OmniLight3D; var _dash: OmniLight3D; var _used := 0.0      # _parts: name of a part that moves -> it in each of the three weights
 var moves = Moves.new(); var _greeted := 0      # how lamps, engines and tail go (core/m09_vessel/ship_body.gd)
 var doors: Array = []         # the place's doors (place_door.gd): shut while she drives
 var cockpit: SubCockpit = null      # the driver's two screens and the sight on the glass
@@ -119,7 +120,7 @@ func _hold_level(dt: float) -> void:
 	_held_at = sub.pos; cradle.step(dt, frame().basis, sub.yaw, Basis(Vector3.UP, -sub.yaw) * (velocity - _gained)); _gained = velocity
 var _dock: Node3D = null; var _held_at := Vector3.INF; var _turns := {}      # the wheels that turn the ball: name -> the wheel in each of the three weights
 var _rooms: Array[Node3D] = []      # what is drawn of the ball and all that is in it, one for each weight of the model
-const ROOM := ["room", "plug", "flap", "charm", "keepsake", "line", "stick_l", "stick_r", "rest_l", "rest_r", "key_call", "key_lamps", "key_sonar", "key_watch", "on_call", "on_lamps", "on_beam", "on_sonar", "on_watch"]
+const ROOM := ["room", "plug", "flap", "charm", "keepsake", "line", "stick_l", "stick_r", "rest_l", "rest_r", "key_call", "key_lamps", "key_sonar", "key_watch", "on_call", "on_lamps", "on_end", "on_sonar", "on_watch", "on_slot"]
 func _level(part := 1.0) -> void:      # part: how far from the last tick but one to the last
 	var b := body.global_transform.basis.orthonormalized(); var f := _x0.interpolate_with(_x1, part).basis.inverse() * -b.z      # (as it waits the drawn hull sways and turns a little by itself, and the ball with it)
 	var to := b.inverse() * Basis(Vector3.UP, atan2(-f.x, -f.z)) * cradle.ball(part)
@@ -312,18 +313,21 @@ func _grip(want: bool, dt: float) -> void:
 		if not _part.has(c.node): continue
 		var way := Vector3(c.way[0], c.way[1], c.way[2]).normalized(); var level := way.cross(Vector3.UP).normalized(); var turn := 0.0      # out of the board; the line it turns round: + = its end goes up
 		if c.has("throw"): _thrown = move_toward(_thrown, 1.0 if lamps_on and not watching() else 0.0, dt / 0.09); turn = lerpf(-float(c.throw), float(c.throw), smoothstep(0.0, 1.0, _thrown))      # the lamps' lever: up = on
-		elif c.has("rock"): turn = float(c.rock) * _down[what]      # the quiet watch's bar: the sun on it goes under
 		var to := Transform3D(Basis(level, turn), (_part[c.node + "_at"] as Vector3) - way * float(c.travel) * _down[what])
-		for one: Node3D in [_part[c.node], _part.get("on_" + what)]: if one != null: one.transform = to
+		if c.has("slide"): _slid = move_toward(_slid, 1.0 if watching() else 0.0, dt / 0.13); to.origin -= level * float(c.slide) * smoothstep(0.0, 1.0, _slid)      # the quiet watch's slider: to her right = on, her finger goes with it
+		_part[c.node].transform = to
+		if c.has("throw") and _part.has("on_end"): _part.on_end.transform = to
 		if c.has("throw"):      # her finger holds the lever's end, which moves and does not turn, or her wrist would turn with it
 			if not _part.has(c.hold): var knob := Node3D.new(); _part[c.node].get_parent().add_child(knob); _part[c.hold] = knob
 			_part[c.hold].position = to * (way * float(c.reach))
 	if mats.has("line"):
-		var sat := _perch() == "sits"; var shows := cockpit.shine * lerpf(0.5, 1.0, cockpit.lit)      # the thread of light round a key: what it does goes on. Atlas's blinks while he is on his way and stays while he sits
-		for q in [["on_sonar", shows * 0.9 if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 if sat else shows * 0.9 * mind.ask], ["on_lamps", 1.5 * _switch], ["on_beam", 1.2 * _switch], ["on_watch", cockpit.glow * 0.5 * watch]]: (mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", q[1])
+		var sat := _perch() == "sits"; var shows := cockpit.shine * lerpf(0.5, 1.0, cockpit.lit)      # a control's sign, on the leather beside it, is lit while what it does goes on. Atlas's blinks while he is on his way and stays while he sits
+		for q in [["on_sonar", shows * 0.9 if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 if sat else shows * 0.9 * mind.ask], ["on_end", 1.5 * _switch], ["on_lamps", 1.2 * _switch], ["on_watch", cockpit.glow * 0.5 * watch], ["on_slot", cockpit.glow * 0.8 * watch]]:
+			(mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", q[1])
+			if q[0] in SIGNS: (mats[q[0]] as ShaderMaterial).set_shader_parameter("sign", lerpf(0.9, 0.2, watch))      # printed on the leather; in the quiet watch they go down with the rest
 		(mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(lerpf(0.55, 1.0, cockpit.lit), 0.8, watch), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring()); (mats.line as ShaderMaterial).set_shader_parameter("quiet", watch)
 		if mats.has("halo"): (mats.halo as ShaderMaterial).set_shader_parameter("glow", (mats.line as ShaderMaterial).get_shader_parameter("glow")); (mats.halo as ShaderMaterial).set_shader_parameter("near", (mats.line as ShaderMaterial).get_shader_parameter("near")); (mats.halo as ShaderMaterial).set_shader_parameter("quiet", watch)
-var _lever_0 := {}; var _thrown := 1.0      # where the lamps' lever stands: 0 down, 1 up
+var _lever_0 := {}; var _thrown := 1.0; var _slid := 0.0      # where the lamps' lever stands: 0 down, 1 up; the quiet watch's slider: 0 left, 1 right
 func _lever_y(s: Node3D) -> float: return _lever_0.get_or_add(s, s.position.y)
 
 ## she wants something done: "sonar", "lamps", "call" or "watch". False = that hand is busy, or the thing is not ready
@@ -449,7 +453,7 @@ func _shine() -> void:
 	var most: float = LAMP_SEEN * ease_lamps(_high) * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var core: Color = optics.core_colour(); var ways := []; var ats := []; var deg: float = optics.core_deg()
 	for i in _lamps.size():
 		var l := _lamps[i]; var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); var at := ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); var to := Vector3(moves.lamp, moves.pan + optics.toe * signf(ax.x), 0)
-		l.visible = _lit > 0.0; l.position = at; l.rotation = to; l.light_color = core; l.spot_angle = optics.all_deg(); l.light_intensity_lumens = most * CORE_K * optics.core_k(); l.spot_range = optics.reach()
+		l.visible = most * ex > LAMP_COUNTS; l.position = at; l.rotation = to; l.light_color = core; l.spot_angle = optics.all_deg(); l.light_intensity_lumens = most * CORE_K * optics.core_k(); l.spot_range = optics.reach(); _cones[i].visible = _lit > 0.0; _cones[i].transform = l.transform
 		var g := body.global_transform * Transform3D(Basis.from_euler(to), at); ats.append(g.origin); ways.append(-g.basis.z.normalized())
 	var shown := _lit * maxf(dark, 0.10) * lerpf(0.4, 1.0, optics.focus); var c := core.srgb_to_linear(); var t := tan(deg_to_rad(deg)); _specks.visible = shown > 0.02 and _cam_w > 0.0
 	for q in [["lit", shown], ["colour", Vector3(c.r, c.g, c.b)], ["core", t]]: _beam.set_shader_parameter(q[0], q[1]); (_specks.material_override as ShaderMaterial).set_shader_parameter(q[0], q[1])
@@ -657,7 +661,7 @@ func _draw_model() -> bool:
 	var film := func(edge: float, sky: float, power: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); m.set_shader_parameter("power", power); m.render_priority = 2; return m      # after the underwater view (0), which repaints the whole screen
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "bubble": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
 	var ha := ShaderMaterial.new(); ha.shader = load("res://look/sub_halo.gdshader"); ha.render_priority = 5; mats.halo = ha      # after the big dome, which paints over what light was drawn before it
-	for k in ["line", "on_call", "on_lamps", "on_beam", "on_sonar", "on_watch", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); lm.set_shader_parameter("quiet", 1.0 if k == "on_watch" else 0.0); lm.set_shader_parameter("sign", 1.0 if k in ["on_beam", "on_watch"] else 0.0); lm.set_shader_parameter("own", {"on_lamps": Color(1.0, 0.84, 0.56), "on_beam": Color(1.0, 0.76, 0.40), "on_watch": Color(1.0, 0.66, 0.20)}.get(k, Color.BLACK)); mats[k] = lm
+	for k in ["line", "on_call", "on_lamps", "on_end", "on_sonar", "on_watch", "on_slot", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); lm.set_shader_parameter("quiet", 1.0 if k in ["on_watch", "on_slot"] else 0.0); lm.set_shader_parameter("sign", 1.0 if k in SIGNS else 0.0); lm.set_shader_parameter("own", {"on_end": Color(1.0, 0.84, 0.56), "on_lamps": Color(1.0, 0.74, 0.30), "on_call": Color(1.0, 0.74, 0.30), "on_sonar": Color(1.0, 0.74, 0.30)}.get(k, Color.BLACK)); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
 	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
 	var within := ShaderMaterial.new(); within.shader = load("res://look/ship_ball_within.gdshader"); within.render_priority = 2; ball.next_pass = within
@@ -671,7 +675,7 @@ func _draw_model() -> bool:
 	var glow := func(at: Vector3, c: Color, far: float) -> OmniLight3D: var l := OmniLight3D.new(); l.position = at; l.light_color = c; l.omni_range = far; l.omni_attenuation = 1.2; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 40.0; l.distance_fade_length = 15.0; return l
 	_cabin = glow.call(Vector3(0, 0.93, 0.50), Color(1.0, 0.60, 0.20), 2.6); body.add_child(_cabin)
 	_beam.shader = load("res://look/ship_beam.gdshader"); _beam.render_priority = 3; var cone := _cone()
-	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; c.custom_aabb = AABB(Vector3(-11, -11, -13.5), Vector3(22, 22, 14)); l.add_child(c)
+	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; c.custom_aabb = AABB(Vector3(-11, -11, -13.5), Vector3(22, 22, 14)); body.add_child(c); _cones.append(c)      # (beside the lamp, not in it: it glows in the water by day too, when the lamp itself is off)
 	_make_specks()
 	var box := {}      # the three weights of a part share the near one's box: their turns go by the distance to its middle, and with boxes of their own there were distances where none was drawn
 	for lod in 3:
@@ -697,7 +701,7 @@ func _draw_model() -> bool:
 			if String(mi.name).begins_with("rest_"): _pads.append(mi); _pad[String(mi.name)] = [mi.position.y, 0.0, TIP_REST, mi.position.y]
 			if String(mi.name) in ["wheel_l", "wheel_r", "wheel_t"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
 			if lod == 0 and String(mi.name).begins_with("key_"): _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
-			if lod == 0 and String(mi.name) in ["on_lamps", "on_watch"]: _part[String(mi.name)] = mi      # their light rides on what moves
+			if lod == 0 and String(mi.name) == "on_end": _part.on_end = mi      # the light in the lever's end goes with it
 	for lod in [1, 2]: _join(lod)
 	if _lived.has(rec.id): scars.retold(_lived[rec.id])      # the same ship in the next place
 	if scars.changed: _show_scars()
@@ -706,7 +710,8 @@ func _draw_model() -> bool:
 ## From 11 m on nobody sees its small parts move (a ram, a stick, a wheel, the lid in the ball), yet each was a piece of its own to draw, and again for its shadow (To5G's Mac run, 28 Dec 2026). So in the two lighter weights they are one
 ## with what they sit on, at rest; engines, propellers, tail and, up to 30 m, the lamps still move. The pieces they came from stay as nodes, hidden: whoever turns them need not know. AO_SHIP_JOIN=0 = as before (tests/test_sub_model.gd SM17)
 const JOINED := {"body": ["lid", "boot", "ram_l", "ram_r", "rod_l", "rod_r", "wheel_l", "wheel_r", "wheel_t"], "room": ["plug", "flap", "line", "key_call", "key_lamps", "key_sonar", "key_watch", "rest_l", "rest_r", "stick_l", "stick_r"], "charge_l": ["charge_r"]}
-const TOO_SMALL := ["on_call", "on_lamps", "on_beam", "on_sonar", "on_watch"]      # signs of a finger's breadth: under a dot of the picture from 11 m on
+const SIGNS := ["on_call", "on_lamps", "on_sonar", "on_watch"]      # the picture beside each of her four controls (tools/small_sub/signs.py)
+const TOO_SMALL := ["on_call", "on_lamps", "on_end", "on_sonar", "on_watch", "on_slot"]      # signs of a finger's breadth: under a dot of the picture from 11 m on
 var _whole := []      # the joined pieces, for the test
 func _join(lod: int) -> void:
 	if OS.get_environment("AO_SHIP_JOIN") == "0": return

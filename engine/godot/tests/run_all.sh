@@ -376,8 +376,8 @@ echo "== The girl's hair in the water (stays behind on a turn, streams back, nev
 "$G" --headless --path . --script res://tests/test_girl_hair.gd 2>&1 | grep -E "FAIL|girl hair"; "$G" --headless --path . --script res://tests/test_girl_hair.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_girl_hair.gd -- --fault >/dev/null 2>&1 && { echo "GIRL HAIR PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl hair planted fault caught"
 echo "== The girl's face and sleeves close up (her blink, her lids and lashes, how far her eyes turn, her lips, her shoulders)"
-for t in test_blink test_girl_lids test_girl_mouth test_girl_arms; do AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || rc=1; grep -E "FAIL|PASS|SCRIPT ERROR" "$OUT/$t.txt"; done
-for f in "test_blink AO_BLINK=0" "test_girl_lids AO_GIRL_EYE_SIDE=0" "test_girl_lids FLAT=1" "test_girl_lids TORN=1" "test_girl_lids LOOSE=1" "test_girl_mouth STUCK=1" "test_girl_arms SHARE=0"; do t=${f% *}; v=${f#* }
+for t in test_blink test_eye_life test_brow_trail test_girl_lids test_girl_mouth test_girl_arms; do AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || rc=1; grep -E "FAIL|PASS|SCRIPT ERROR" "$OUT/$t.txt"; done
+for f in "test_blink AO_BLINK=0" "test_girl_lids NOHOP=1" "test_eye_life AO_EYE_LIFE=0" "test_brow_trail AO_BROWS=0" "test_girl_lids AO_GIRL_EYE_SIDE=0" "test_girl_lids FLAT=1" "test_girl_lids TORN=1" "test_girl_lids LOOSE=1" "test_girl_mouth STUCK=1" "test_girl_arms SHARE=0"; do t=${f% *}; v=${f#* }
   env "$v" AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/$t.gd >/dev/null 2>&1 && { echo "$t PLANTED FAULT $v NOT CAUGHT"; rc=1; } || echo "$t planted fault $v caught"; done
 echo "== The girl's hands on things (her fingers touch what she holds, the hand stays on it while it moves)"
 "$G" --headless --path . --script res://tests/test_girl_hands.gd > "$OUT/girl_hands.txt" 2>&1 || rc=1; grep -E "FAIL|girl hands" "$OUT/girl_hands.txt"
@@ -433,6 +433,7 @@ grep -E "^FAIL" "$OUT/surfacing.txt"; echo "surfacing: $(grep -cE "^PASS" "$OUT/
 # game root G10) report only unless AO_TIMING_GATE=1.
 if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
   echo "== M34 bubbles"; bash tests/run_bubbles.sh > "$OUT/bubbles.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/bubbles.txt"
+  echo "== M41 sound"; bash tests/run_sound.sh > "$OUT/sound.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|SOUND|CREDITS" "$OUT/sound.txt"
   echo "== M40 splash and wake"; bash tests/run_splash.sh > "$OUT/splash.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/splash.txt"
   echo "== M31 fish schools"; OUT="$OUT" bash tests/run_school.sh 2 40 > "$OUT/school.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/school.txt"
   echo "== M12 open world streaming"; OUT="$OUT" bash tests/run_streaming.sh > "$OUT/streaming.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/streaming.txt"

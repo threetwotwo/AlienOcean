@@ -200,7 +200,9 @@ def _gill_shut(V, VN, faces, tags, took=None):
             g = np.cross(e, n); go.append((v, X, n, g / (np.linalg.norm(g) + 1e-12), at, far))
         # which way is in under the cover: the rim is walked one way all along, so one answer holds for all of it, and the whole edge gives it. (Asked vertex by vertex, three of the moon wrasse's went
         # the other way where its cover's edge is hollow and the skin beside it leans across: a slot with straight corners, open with the cover shut, 26 Dec)
-        way = np.sign(sum(g @ within[at] / (np.linalg.norm(within[at]) + 1e-12) for _, _, _, g, at, _ in go))
+        # (both sides are asked, and a broad face counts for more than a narrow one: where the cover's edge is cut off square its own first faces are that cut, a hair wide and turned to and fro. They alone sent
+        # the triggerfish's body lip back, away from its cover, and the slit stood open with the bare lining in it, seen from straight aside in the garden, 29 Dec)
+        way = np.sign(sum(g @ (within[at] - within[v]) for v, _, _, g, at, _ in go))
         for v, X, n, g, at, far in go: D[v] = X - TUCK * n + min(UNDER_COVER, UNDER_END * far) * way * g - UNDER_DEEP * min(1.0, far / 0.013) * n - V[v]
         body += [v for v, *_ in go]; still += [v for v in loop if v not in {q[0] for q in go}]; edge += [(X, way * g) for _, X, _, g, _, _ in go]
     if body:
@@ -520,6 +522,19 @@ def build(C, V0, form, face):
 SHORE = 0.012          # NUM (x the fish's length): from the lips, the gill slit's edges and the eye's rim out to here a point goes only part of the way back to its paint: over the slit lies the map of the other shore
 
 STUCK = 1e-4          # NUM (x the fish's length): a point that ends farther than this from its place on the painted patches has lost its way
+
+
+FILM_TURN = 80.0      # (radians in a body length) = engine/godot/fish/creature_school.gdshader FILM_TURN: a form that turns tighter than this carries a clean wet line
+FILM_EVEN = 0.0015      # DEFAULT (SL): how evenly the turn is read: finer than a lip's edge, coarser than the small triangles round a nostril
+
+
+def film_tight(V, VN, faces, tags, per=1.0):
+    """how tightly the skin turns at each point, 0 = a flank .. 1 = an edge: where the wet film on it mirrors a clean line. The game read this off each triangle by itself, and round a nostril, where they are small and
+    uneven, one mirrored the lamp and the next did not: a torn white fringe (hawkfish and foxface from very near, 29 Dec). per: the fish's whole length (SL)"""
+    F = [f for f, t in zip(faces, tags) if t in SKIN_TAGS]; i, j = np.array([(f[a], f[a - 1]) for f in F for a in range(len(f))]).T; n = len(V); dp, dn = np.linalg.norm(V[i] - V[j], axis=1), np.linalg.norm(VN[i] - VN[j], axis=1)
+    way = np.bincount(np.r_[i, j], np.r_[dp, dp], n); k = np.nonzero(way > 0)[0]; turn = np.bincount(np.r_[i, j], np.r_[dn, dn], n)[k] / way[k]; big = (way[k] / np.bincount(np.r_[i, j], minlength=n)[k]) ** 2      # (each point counts by the skin it stands for)
+    d, q = cKDTree(V[k]).query(V[k], k=min(64, len(k)), distance_upper_bound=3 * FILM_EVEN); on = np.isfinite(d); q = np.where(on, q, 0); w = np.exp(-(np.where(on, d, 0) / FILM_EVEN) ** 2) * on * big[q] * ((VN[k][:, None] * VN[k][q]).sum(2) > 0)
+    out = np.zeros(n); out[k] = (w * turn[q]).sum(1) / np.maximum(w.sum(1), 1e-30) * per; return 1 - 1 / (1 + (out / FILM_TURN) ** 4)
 
 
 def paint_stays(C, V0, V, faces, uv, tags, up, free):
