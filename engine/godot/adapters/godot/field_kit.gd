@@ -85,7 +85,7 @@ func plug_tick(dt: float, services) -> void:
 		if not get_tree().get_nodes_in_group("companions").any(func(n): return n.met(f)): _say("%s, %s" % [f.name, f.doing], fresh)      # a species Atlas does not know: he scans it, that says it all
 		events.append([services.clock.t, "clip", "%s/%s" % [f.species, f.doing]])
 	# her hands: a sample being taken is seen through her own eyes, never a cut (DESIGN.md)
-	taking = ui != null and ui.picker.progress > 0.02 and String(ui.picker.current.get("id", "")).begins_with("sample:")
+	taking = ui != null and ui.picker.progress > 0.02 and String(ui.picker.current.get("id", "")).begins_with("sample:") or get_tree().get_nodes_in_group("hand_tools").any(func(n): return n.watch > 0.0)
 	if ui != null:
 		for n in get_tree().get_nodes_in_group("sample_items"): if n.has_method("held"): n.held(ui.picker.progress if String(ui.picker.current.get("id", "")) == String(n.sample_target().id) else 0.0)      # a tool that works for as long as she holds the button
 	if cam != null:

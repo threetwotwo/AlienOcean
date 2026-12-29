@@ -9,7 +9,7 @@ What would look fake first: 1 a crumb out of nowhere; 2 fish that forget at once
 | S1 gentle | from arriving at their rock: one finished clip within 60 s, no fright; the crumb falls at a crack where one has just picked, and she has it within 120 s |
 | S2 gentle | Atlas begins his scan after the clip and shows the fish of light |
 | S3 hasty | rushing at them: no clip, no crumb, both gone within 4 s; calm again, the same visit still gives clip and crumb ("eventually"), within 150 s |
-| S4 quick | the sample within 2 s of pressing; both hidden within 5 s; for the rest of the visit no clip, and neither within 2.3 m of her again |
+| S4 quick | the sample within 2 s of pressing, seen through her own eyes until they are gone (added after the first film: behind her head nothing of it could be seen); both hidden within 5 s; for the rest of the visit no clip, and neither within 2.3 m of her again |
 | S5 capture | the ball shuts within 0.6 s of pressing; the mate is within 0.9 m of the ball for half the time she holds, and beside it before she lets go; never through the ball (0.34 m or more); held 5 s it is hers (4.5 and "half the time it is shut" before the second run: the refusal had ended while the mate still shied back) |
 | S6 capture | taken along, the mate follows at most 5 m from the rock, then goes back and waits alone |
 | S7 refusing | letting go at half time frees it at once; both off together; in the same visit they let her film them again |

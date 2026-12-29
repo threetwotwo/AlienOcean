@@ -6,18 +6,19 @@
 extends Node3D
 
 const REACH := {"quick": 2.3, "capture": 2.4}
-const HOLD := {"quick": 0.35, "capture": 5.0}
+const HOLD := {"quick": 0.9, "capture": 5.0}
 const SHUTS := 0.09                    # share of the hold after which the ball is round it
 const BALL := preload("res://core/m35_lives/couple.gd").BALL
 var home = null; var mode := "quick"; var species := ""; var label := ""; var what := ""; var events: Array = []      # [what]
+var watch := 0.0      # s she still looks through her own eyes at what she did: with the view behind her head she would not see it
 var used := false; var kept := false; var who := -1
 var _line: MeshInstance3D; var _ball: MeshInstance3D; var _eye := Vector3.ZERO; var _shown := 0.0; var _open := 0.0; var _was := 0.0; var _look := Vector3.FORWARD
 
 func setup(dwell, mode_: String) -> void: home = dwell; mode = mode_; species = dwell.species; label = dwell.label; what = "sample, cut from it" if mode == "quick" else "the living animal"; name = "Sampler"
 func _ready() -> void:
-	add_to_group("sample_items"); top_level = true; SeaFloorMap.mark_mover(self)
+	add_to_group("sample_items"); add_to_group("hand_tools"); top_level = true; SeaFloorMap.mark_mover(self)
 	var c := CylinderMesh.new(); c.top_radius = 0.006; c.bottom_radius = 0.012; c.height = 1.0; c.radial_segments = 6; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.95, 0.96, 1.0); m.roughness = 0.4; _line = _mesh(c, m)
-	var s := SphereMesh.new(); s.radius = 1.0; s.height = 2.0; s.radial_segments = 32; s.rings = 16; var g := StandardMaterial3D.new(); g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; g.albedo_color = Color(0.85, 0.95, 1.0, 0.20); g.roughness = 0.05; g.rim_enabled = true; g.rim = 1.0; g.rim_tint = 0.0; g.render_priority = 3; _ball = _mesh(s, g)
+	var s := SphereMesh.new(); s.radius = 1.0; s.height = 2.0; s.radial_segments = 32; s.rings = 16; var g := ShaderMaterial.new(); g.shader = preload("res://blockout/blockout_ball.gdshader"); g.render_priority = 3; _ball = _mesh(s, g)
 func _mesh(me: Mesh, ma: Material) -> MeshInstance3D: var i := MeshInstance3D.new(); i.mesh = me; i.material_override = ma; i.visible = false; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(i); return i
 
 func nearest():
@@ -33,25 +34,25 @@ func held(k: float) -> void:
 	if mode != "capture" or kept: _was = k; return
 	if who < 0 and k > SHUTS and k > _was:
 		var f = nearest(); if f != null: who = f.i; home.mind.hold(who); events.append("shut")
-	elif who >= 0 and k < _was: home.mind.open(); _open = 0.5; who = -1; events.append("set free")
+	elif who >= 0 and k < _was: home.mind.open(); _open = 0.5; who = -1; watch = 3.2; events.append("set free")
 	_was = k
 
 ## field_kit takes what is in this group and lets it go: here the tool does its work instead
 func take(eye: Vector3) -> void:
 	used = true; remove_from_group("sample_items")
-	if mode == "capture": kept = true; events.append("kept"); return
-	var f = nearest(); var a := eye + Vector3.DOWN * 0.35; var d: Vector3 = f.pos - a; _line.visible = true; _shown = 0.22; events.append("cut")
+	if mode == "capture": kept = true; watch = 2.0; events.append("kept"); return
+	var f = nearest(); var a := eye + Vector3.DOWN * 0.35; var d: Vector3 = f.pos - a; _line.visible = true; _shown = 0.45; watch = 3.2; events.append("cut")
 	var y := d.normalized(); var x := y.cross(Vector3.UP).normalized(); _line.global_transform = Transform3D(Basis(x, y * d.length(), x.cross(y)), a + d * 0.5); home.mind.hurt(f.i)
 
 func plug_tick(dt: float, services) -> void:
 	var g = home._game; _eye = g.girl.eye_point() if g != null else services.actors.player().pos
 	if g != null and g.cam != null: _look = -g.cam.global_transform.basis.z
 	if _shown > 0.0: _shown -= dt; if _shown <= 0.0: _line.visible = false
-	_open = maxf(_open - dt, 0.0)
+	_open = maxf(_open - dt, 0.0); watch = maxf(watch - dt, 0.0)
 	if who >= 0:      # it is drawn slowly to her; once it is hers it rides at her side
 		var l := Vector3(_look.x, 0, _look.z).normalized(); var side := l.cross(Vector3.UP); home.mind.held_at = _eye + l * 1.15 + Vector3.DOWN * 0.05 if not kept else _eye + l * 0.75 + side * 0.62 + Vector3.DOWN * 0.22
 func _process(_d: float) -> void:
 	_ball.visible = who >= 0 or _open > 0.0
 	if not _ball.visible: return
 	if who >= 0: _ball.global_position = home.mind.fish[who].pos
-	_ball.scale = Vector3.ONE * BALL * (lerpf(1.0, 2.2, 1.0 - _open / 0.5) if who < 0 else 1.0); (_ball.material_override as StandardMaterial3D).albedo_color.a = 0.20 * (_open / 0.5 if who < 0 else 1.0)
+	_ball.scale = Vector3.ONE * BALL * (lerpf(1.0, 2.2, 1.0 - _open / 0.5) if who < 0 else 1.0); (_ball.material_override as ShaderMaterial).set_shader_parameter("k", _open / 0.5 if who < 0 else 1.0)

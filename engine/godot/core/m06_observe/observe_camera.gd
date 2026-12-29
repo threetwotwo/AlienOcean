@@ -101,7 +101,7 @@ func step(dt: float, want: bool, zoom_in: float, eye: Vector3, fwd: Vector3, sub
 			if not done:
 				film[key()] = float(film.get(key(), 0.0)) + now * dt
 				if film[key()] >= NEED: finished = {"id": best.id, "radius": best.radius, "species": best.species, "name": best.name, "doing": best.doing, "seconds": film[key()], "dist": best_p.dist}
-			_say("In the log" if done else ("Hiding: hang still" if best.calm < 0.5 else ("Closer" if best_p.fill < (FILL_MIN + FILL_OK) * 0.5 else ("Hold it in the middle" if best_p.off > 0.75 else ("Steady" if _turn > SHAKE * 0.7 else "Filming")))), dt)
+			_say("In the log" if done else ("Wary of you now" if best.get("wary", false) else "Hiding: hang still" if best.calm < 0.5 else ("Closer" if best_p.fill < (FILL_MIN + FILL_OK) * 0.5 else ("Hold it in the middle" if best_p.off > 0.75 else ("Steady" if _turn > SHAKE * 0.7 else "Filming")))), dt)
 	q = lerpf(q, now, 1.0 - exp(-10.0 * dt))
 
 ## The hint changes at most twice a second, so it can be read.
