@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, ecosystem thread): a pair of foxfaces for behind the stone wave (NOT in the game: no place casts them)
+- `core/m35_lives/shy_pair.gd` 0.1.0, a mind "shy" of `blockout/blockout_dwell.gd`, on `couple.gd`: two that never come to look at her. They hang before the open water, a sign through the arch; when she has come near, one stops, nose down, spines up, side to her, its mate a moment later; faster than .9 m/s they go behind the fans. `study(id)` holds one still, side to her, for Atlas's scan; `broadside(id)` says which way it turns. `spines(i)` raises the back fin.
+- `core/m35_lives/couple.gd`: a pair that turned with one fish at each end of a short row asked for a crack beyond the row.
+- `tools/blockout/couple_place.gd`: words `len`, `under`, `camera`, `hidden`; room for the mouth in the crack and .52 m round the hiding place (they overshoot by up to 2 cm, in flight by more).
+- `world_dress/calm_garden_foxfaces.json`, `sandboxes/grey_foxfaces/` (pass numbers `PASS.md`, the garden with them `garden_foxfaces.json`), `tests/test_shy_pair.gd`, `tests/test_foxfaces_garden.gd`.
+
 ## 0.6.0-dev (29 Dec 2026, garden picture thread): the stone wave; only stones that touch are joined
 - `adapters/godot/scene_place.gd` `_meet()`: two stones are joined where their skins come within half a metre of each other (`MEET`, read from the other's block of distances), with the stone they touch most; before, all whose boxes met were joined with the biggest box. A joined stone needs a skin of its own (208 bytes of the 64 KB that a Mac takes in one picture): the wave's wide box joined 19 stones, and the calm garden's fullest picture took 49.6 KB. Its light copy for the maps wears the joined skin too, so the shared one is no longer handed over beside it. With the wave: 45.4 KB, without it 45.2.
 - A stone's row in `scene.json` may say `"paint": {...}`: numbers for this one stone's skin. `look/rock_surface.gdshader` `life_shade` (1 = as before): how much of its own shade is painted on it. Under a roof that she swims below, the water's own light and the painted shade counted twice, and the roof went black.
