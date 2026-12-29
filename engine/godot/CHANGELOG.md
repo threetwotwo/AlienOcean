@@ -10,6 +10,16 @@
 - Tests: `test_grass_wake.gd` (fault dry), `test_grass_rocks.gd` (fault norock), both need the renderer (nightly). Cost: 11 % more at the corners of the leaves, nothing at the pixels; the sheet itself is not timed on the Mac.
 - `tools/lagoon_dress/meadow_film.gd`: the garden's meadow with the real girl alone on sand, for films in 3 GB instead of 13.
 
+## 0.6.0-dev (29 Dec 2026, sound thread): the game has its first sound
+- In on Gary's card of 29 Dec 05:53Z ("Yes, put it in"), as loud as the film he heard. `AO_SOUND=0`: silent; a run without a window is silent too unless `AO_SOUND=1`. Page with a sample of every sound: "Sound manifesto" (project files plans/sound/, data in SOUNDS.json).
+- How it works: `adapters/godot/sound_ear.gd` turns the game into numbers and happenings, `core/m41_sound/sound_mind.gd` (no engine in it) reads `recipes.json` and says which small pieces of real recordings are heard, when, how loud and where, `adapters/godot/game_sound.gd` holds 48 voices and the mixing desk.
+- Second version (his notes of 04:06Z to 04:40Z: softer crackle and breaths, stylised and calm, room for music, Atlas's language and rotors, "let the picture lead the sounds"): the ear measures the picture (how large she, Atlas and the nearest fish are in it, how much bright surface is seen) and the mix follows; Atlas has a motor, rotors, thrust, a pass with its rise and fall, and twelve words on the music's own scale; her camera is heard; number `music` makes the rest step back.
+- Heard: reef by day and night, waves overhead, breath, bubbles, arms and legs, water past her, jets, dive, leap, open air, fish and schools, Atlas, her camera. Not yet: what she touches, ship, caves, storm, animal voices, music.
+- 158 recordings under CC0, CC BY or US government (`core/m41_sound/CREDITS.md`), 26 MB, store `assets/sound/sound_r4.tar`.
+- Checks: `tests/run_sound.sh` (S1 to S12, seven planted faults, licences), `tools/sound/mix_check.py` (fourteen: loudness, peaks, jumps, sharpness, rests, walls, width, room for music, calm...), `tools/sound/heard_check.py` (is each thing plainly heard through the rest). In others' files: `bubbles.gd` says which bubbles were born (only when asked), `game_root.gd` has the plug.
+- Usual cost .5 ms a tick on the cloud, not timed on the Mac. Known: her breath is several people's and is lost under jets and while Atlas shows something (soft on purpose); the mix is darker than the first.
+- In the ship's cabin the sea stays outside (number `aboard`); the ship itself is still silent.
+
 ## 0.6.0-dev (29 Dec 2026, girl's look thread): rounder locks with soft points; her hair goes under the headphones
 - `tools/girl_light/locks.py`: the same 71 locks and the same big shape, built rounder: long thin tips that close softly, one smooth bend along three joints, strands that gather into one point, a baked soft shade where a lock lies on another. No lock ends in an ear cup or in the band any more (347 points did). WHY: two blind judges (28 Dec): hair beside cheek and ear flat and stiff, a boxy step at the headphone. Gary: the chunky locks stay.
 - `tools/girl_light/head_gear.py` (new): where headphones, band and strap begin and end, read from girl.glb, and the check that no lock runs into them.
