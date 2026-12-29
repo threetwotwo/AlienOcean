@@ -39,6 +39,7 @@ func _count(fine := true) -> int:      # fine: with those Godot builds behind th
 
 func _process(_d: float) -> bool:
 	n += 1; if n == 1: root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; root.size = Vector2i(320, 180)
+	FirstPicture.want = 1      # the game's own eye draws with motion (HP3); this window only at the end
 	if n == 1: for k in 14: FirstPicture.rest(self)      # as a place does while it loads: pictures nobody sees, drawn before the eye's own first one
 	if n < 12:
 		cam.position = Vector3(0, wr.water.level - 5.0, 0)

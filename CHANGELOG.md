@@ -4,6 +4,31 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ship wears the orange of her suit (29 Dec, ships thread; in the game on Gary's yes, 07:23 Bangkok)
+- What you will see: the small ship in the same orange as her suit instead of yellow, near and far. At blue hour it turns copper with a little pink.
+- More: `engine/godot/CHANGELOG.md`.
+
+## From 11 m on the ship is drawn in few pieces (29 Dec, ships thread; for the Mac, asked by the speed thread)
+- What you will see: nothing new. Farther than 11 m off the ship is 17 pieces to draw instead of 43, from 30 m 13 instead of 31, and as many fewer in its shadow. Not timed on the Mac yet.
+- More: `engine/godot/CHANGELOG.md`.
+
+## The maker can draw a brow over an eye and a pupil that hangs lopsided (29 Dec, boxfish and fish maker threads; Gary: "the brows are a tiny bit more pronounced and cover the top of the eyes", "The iris can be even more lopsided")
+- What you will see: nothing yet. No fish in the game has these; each is shown to Gary first (the boxfish and the cowfish are the first two).
+- New words in a fish's record: `eye.brow {over, high, turn}`, a shelf of skin over the eye; eye outline `slant` and `sag`, a pupil's upper edge that rises toward the snout and hangs in at its middle; `plates.strung`, spots strung along a line.
+- Every fish from its next pack on: a mark that runs over a crease keeps its edge (`cage/near.py paint_stays`: a point that lost its way on the map finds it again). A horn's broad foot is painted as finely as the skin beside it.
+
+## New foxface and squirrelfish, right from the front (29 Dec, fish maker thread; Gary's card "Put the new foxface and squirrelfish in the game?": "Yes, both")
+- What you will see: the squirrelfish has the two silver stripes over its forehead and its eyes as far apart as in life; the foxface has one thin white line with a yellow spot instead of a white field, and clearer side fins. The black line behind the squirrelfish's gill is gone.
+- EVERY fish of the close kind: no dark blot or dots on top of a thin snout. WHY: for its own shadow a fish is drawn 2 % slimmer, along the way each face looks, and a chin that looks down rose up through the snout. It goes down the light now (`creature_school.gdshader shade_in`, test S52).
+- Records, living readings (word `above`) and packs: siganus_vulpinus_nemo r2_dec29, sargocentron_spiniferum_nemo r4_dec29; they supersede r1_dec28 and r3_dec28.
+- A foxface's torn scrap on the cheek and grey sliver at the gill are gone, in the maker, for every fish. WHY: one face of the skin with two sides on the gill slit made the maker leave out the whole soft edge without a word (`cage/near_mouth.py fringe`; it parts such a face now, and `covers_flat` in the build's stats says how many slits went without, NL1 fails on it). A rolled edge stands nowhere out of the head.
+- Eyes are drawn as lopsided as they were measured from the next pack on (`eye_look/outline.py HAND` 1; Gary: "Yes other fish can get more lopsided eyes"). No fish in the game has them yet: he sees them first.
+- Test S49 no longer asks about skin nobody can see (under the gill cover, in the eye's socket); its limit is the same.
+- Not checked: both swimming in the garden.
+
+## No more white balls of light in the First Cave (29 Dec, film light thread; found by the ships thread)
+- Soft white balls stood in the First Cave for one picture at a time. Each was one pixel on a coral whose colour could not be worked out; the glare took it for the brightest light there is. Both are mended, so no other material can throw one either. Details: `engine/godot/CHANGELOG.md`.
+
 ## The small ship's cockpit: black leather, two displays, the quiet watch, lamps with a job (29 Dec, ships thread; in the game on Gary's yes, 03:19 Bangkok)
 - What you will see: sitting in the ship, one black leather dashboard sewn in yellow, with nothing in the middle. Left: what Atlas sees, in his own colours. Right: the sea floor round the ship as height lines, warm where rock is near. Lever, stick and four controls, each with its own form.
 - The quiet watch (X or its bar): lamps and displays out, a low orange glow, half speed, fish come closer.

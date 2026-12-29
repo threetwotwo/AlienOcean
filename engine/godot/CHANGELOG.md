@@ -4,6 +4,65 @@
 - When it calls, its white pair now does the calling: on this body the white limbs are the long mouth limbs, and they hung still while the orange arms rose. They are held out by turns, up past the eyes, and shake (`rock.jaws` 1.4 in `_do_rock`; `rock.arms` 1.0 to .3).
 - It stands a little lower and sways a little less (`stand`, `rock.side`), so its legs stay bent: nearly straight in 6.5 of 100, before 18.5.
 
+## 0.6.0-dev (29 Dec 2026, ships thread): the ship wears the orange of her suit
+- Gary, 29 Dec: "How about painting the ship closer to the girl orange suit instead of yellow"; in the game on his card "Yes, her suit's orange". Hull, engines, lamps, tail and lid are #ee9f12, the dye of her suit, instead of #fbd020. Tried beside it: #e8850f, too deep.
+- Only the paint: `tools/small_sub/recoat.py` changes the colour that stands in the points of a built model, every form and every other colour stays byte for byte (assets/vessel r25; the skins stay r20). `sub_b.py` builds in the same colour from now on. Test: `test_sub_model.gd` SM17 (fault yellow).
+- Known: at blue hour the hull turns copper with a little pink, where the yellow turned dull gold.
+
+## 0.6.0-dev (28 Dec 2026, girl's body thread): her breath, her senses, small life at rest
+- IN THE GAME 29 Dec 2026 on Gary's card, 07:28 Bangkok: "Yes, put it in".
+- What you will see: (`AO_GIRL_BREATH=0 AO_GIRL_MOMENTS=0 AO_GIRL_SINKS=0` = as before.) She breathes: jacket, belly, shoulders and pack rise and fall, once with every stroke in every direction, slow and shallow when she hangs still (12 a minute), quick and deep after a sprint (33 a minute, 1.8 times as deep), calm again some twelve seconds later. At rest she watches her hand in the water, stretches, looks behind her, at the light, at her shoes, lets a leg swing, sighs: one small thing every few seconds, never the same twice running, gone in half a second when the stick moves. Her head and eyes go to what lives round her.
+- You can SEE her breathe (Gary: "I am not seeing the torso/chest/belly/shoulder? Move with breath"): the breath sat in her jacket, not in her outline. `core/m04_body/breath_body.gd` 0.1.0 takes it through her whole trunk, one after another: hips, belly, ribs, shoulders (4 cm at rest, 8 mm before), elbows, head; her hands stay on the water and her elbows give. The jacket fills at her ribs, over the belt, and nowhere under it (Gary, on the second film: "Breath too big now", "also expanding at the wrong spot": the rows of `suit_cloth.gd` LUNG taken for her belly hang under the belt). Test L9.
+- Her HANDS scull at rest (Gary: "the hands must not remain at the same level always. Alternating between the side and slightly in front of her, a proper scully", "the fingers can be as lively as before"; the film before: "scully less, a bit calmer. also maybe lower the arms a bit"): each hand sweeps round its elbow between her side and a little before her, one out while the other is in, once with every breath, rising and dipping by 11 cm, half as often as in the game before and three times as wide to and fro (`body_rig.gd` `scull_at`, SCULL_*); her fingers play on the water one after the other (`hand_water.gd` PLAY). Near the sand the old float stays, ready to feel for it. `AO_GIRL_CALM=0` = before.
+- Root (a palm that turned up now and then): the side her elbow hangs to lay where the hand sweeps through, so the elbow swung round by 20 cm and the forearm could not turn far enough; now it hangs down beside her (SCULL_ELBOW). A whole minute: both palms never less than 0.67 down on the water.
+- Turning from rest at any moment of the sweep (`turn_scull.gd`): the hand takes its time to where it takes the water (REACH_V 2.4 to 1.1 m/s, it was thrown 42 mm in a tick from beside her) and its elbow stays below her shoulder (it flew up past her ear).
+- At a LIGHT STICK her arms swim too (Gary: "Why is the girl gliding"): under 0.35 of the stick she went on at up to 1.2 m/s with her arms laid back; now slow strokes from 0.12 on, up to 0.9 s longer (`body_rig.gd` AS_ASKS, AS_SLOW; m02 `asked` = the stick itself). `AO_GIRL_GENTLE=0` = before. Test: `tests/test_girl_gentle.gd`.
+- She SINKS (Gary: "When idling, the girl should slowly sink and then that's when the little kicks fire. Now the kicks have no job."): at rest she is half a percent heavier than the water (m02 `_rest_step`), sinks some 20 cm in four seconds, slower while her lungs are full; then a handful of small kicks (foot_water.gd) brings her up again. Their clock is gone. `AO_GIRL_SINKS=0` = before. Test L10.
+- Her BUBBLES are her breath's (Gary: "You should include bubble work to see the breath work"): as much air leaves by her ears as her chest gives back, four gulps at rest, twice the air after hard work in fewer, bigger gulps, a sigh begins with one great one (`adapters/godot/bubbles.gd` EXH_WORK, SIGH_AIR).
+- With it: her palms follow their way better as she turns from rest (57 degrees off it, 59 before), and her boots no longer knock by 4 mm as she sets off (body_rig.gd TIP_LETS).
+- Root (senses): in every place read from a record she saw NOTHING; `adapters/godot/brain_senses.gd` 0.2.0 asks two groups, `observe_subjects` (every animal) and `her_sights` (corals, great trees, Atlas); `her_ears` is what she hears. Brain (`core/m04_body/character_brain.gd`): what moves close by is noticed from the corner of the eye; a look that ends is over (`ended`: the best sight had been picked while she still looked at it, so she stared at one coral as long as the camera pointed that way); an animal keeps her look for 3.4 s before a still thing may take it.
+- Root (head): hanging still her head played a look-about of its own and only her eyes followed the brain; now `lookDir`, `lookW` lead it.
+- Root (breath): the clock was tied to an old arm clock nobody sees; now the strokes she is seen to swim lead it (`_beat_goal`, `body_rig.gd` `_breath_beat`), and effort sets pace and depth. The suit breathes with her (`suit_cloth.gd` LUNG, BELLY; `girl_model.gd` PACK_LUNG).
+- `core/m04_body/small_moments.gd` 0.1.0: the seven moments. `foot_water.gd`, `hip_lead.gd`: `more`, for what is laid on top.
+- Setting off from rest her hands stopped dead for two ticks (thrown back 11 mm in a tick) before the stroke: the pull began where the arm is and did not know how it moves. `body_rig.gd` PO_GOES (`AO_GIRL_TAKE=0` = before).
+- Test: `tests/test_girl_life.gd` L1 to L11.
+
+## 0.6.0-dev (29 Dec 2026, ships thread): from 11 m on the ship is drawn in few pieces
+- Nothing to see: the picture is the same (62 of 518,400 dots differ, by the seams). To5G's Mac run of 28 Dec: the view with the ship was the one that got slower, and what costs there is triangles and pieces.
+- Its small moving parts (rams, sticks, wheels, the lid in the ball, buttons) were a piece of their own each in every weight of the model, and once more for the shadow. In the two lighter weights they are one with what they sit on (`adapters/godot/vessel_rig.gd` _join): 17 pieces instead of 43 from 11 m, 13 instead of 31 from 30 m. Engines, propellers and tail still move there, the lamps up to 30 m.
+- The small sea on the right display builds its ground itself, and its triangles came in rows: now in the graphics chip's order (`CornerOrder.of`), as `test_place_speed.gd` PS14 asks of every mesh.
+- AO_SHIP_JOIN=0 = as before, for timing. Tests: `test_ship_thrift.gd` T5 (every part is where it was; fault apart), `test_place_speed.gd` PS15.
+
+## 0.6.0-dev (29 Dec 2026, speed thread): large corals close to her in their coarser shape
+- What you will see: close up, the largest corals are a little smoother; from where she swims the picture is the same (Gary: "Yes, use them"). The pink table corals keep their fine shape: their knobs are triangles alone, and Gary asked for a normal map there first.
+- `ReefCell.big_near` is .5 now (`BIG_NEAR`; AO_CORAL_BIG=1 = as before): a coral wider than 260 of 540 lines takes its next level at half the distance. Performance, whose corals all change sooner, has the same shapes at the same distance (`Graphics.canvas`). Pink ledge: corals within 15 m 3.87 to 2.84 million triangles, nearly 3 of 45 ms (estimate, not timed).
+- Test: tests/test_reef_big_near.gd BN1 to BN4 (no gap between two levels in 18,547 joints; planted fault caught), in the nightly run.
+
+## 0.6.0-dev (29 Dec 2026, boxfish and fish maker threads): a pupil's upper edge may rise toward the snout and hang in
+- `fish/creature_school.gdshader` `eye_flat` carries four numbers (was two), `creature_school_mesh.gd` reads them; packs with the older two look as before.
+
+## 0.6.0-dev (29 Dec 2026, speed thread): small fish close by throw a round shadow (in the kept sun shadows, which are still switched off)
+- What you will see: nothing yet. With `AO_KEPT_SHADE=1` a small fish near the eye throws a shadow with a smooth edge; before it had steps like a staircase, and in the game as it is today it is stripy or missing (found by the fish movement thread). Waits for Gary's yes.
+- `adapters/godot/kept_shade.gd` draws the picture of what moves close to the eye once more at a quarter of its width (3.5 m, 1.7 mm a texel), only while a fish is close; `look/kept_shade.gdshaderinc` reads the finer of the two, one look as before, and keeps every other look for what throws near. 8 MB. AO_KEPT_CLOSE=0 = without.
+- `adapters/godot/school_node.gd`: a fish under 30 cm goes into that picture as far off as thirty times its length (`KeptShade.holds`). Until now what was shorter than 160 pixels went into the soft picture of what moves, 3 cm a texel, where a clownfish is a texel or two: no shadow at .9 m. Only while the kept shadows serve.
+- Test: test_kept_shade.gd KS11 (balls of 8 and 3 cm, 12 cm over the sand): the edge .3 mm off the true ellipse (1.3 and 1.0 without), the size within a seventh; planted fault `coarse`. KS12: three clownfish are in it at .9 m and not at 3 m. `--small` runs both alone in a minute.
+
+## 0.6.0-dev (29 Dec 2026, fish maker thread): new foxface and squirrelfish; no dark blot on a thin snout
+- What you will see: both fish read as their kind from the front (Gary: "Yes, both"). Packs siganus_vulpinus_nemo r2_dec29, sargocentron_spiniferum_nemo r4_dec29.
+- Every fish: `fish/creature_school.gdshader` `shade_in` replaces `mouth_roof`. A face that looks away from the sun, drawn in along its normal for the shadow pass, rose toward the sun through the snout and shaded its top; it goes down the light now. Same cost. Test: test_school.gd S52 (124 faces would rise on the old way, 0 now).
+
+## 0.6.0-dev (29 Dec 2026, speed thread): the garden loads in half the time and half the memory where the picture has no motion (cloud)
+- Since 28 Dec evening the pictures drawn while a place loads (`FirstPicture.rest`) asked for every program's kind with motion too. The game needs them: it is drawn small and enlarged by FSR 2, and without them they were built in mid-swim. A plain picture (the cloud's test and film tools at full size) never does, and there each program takes about 40 MB. `FirstPicture.moves()` now asks how the eye will draw: on a fine screen, with AO_SCALE or with TAA on they are built as before, otherwise not.
+- Calm garden in the cloud, plain picture, up to the second picture: 803 to 635 programs, 406 to 230 seconds, 32 to 17.5 GB. On the Mac nothing changes (803 programs, FSR 2). Found by the ships thread.
+- A tool that turns TAA on only after loading sets `FirstPicture.want = 1` first (as `tests/test_haze_programs.gd` does), or AO_FIRST_MOTION=1.
+- Counted on the way: 85 shaders, 3 of them twice with the same text; 96 pairs of a program and a kind of corner data. The short programs for far corals and for the haze add 2 of the 580 there are when the place stands.
+
+## 0.6.0-dev (29 Dec 2026, film light thread): no white balls in the First Cave
+- What you will see: the soft white balls that stood in the First Cave for one picture at a time (blue hour, ships thread) are gone.
+- Root 1, the paint: a coral's vertex paint is nought in some channel at two points beside each other, and between them the card hands over a value a hair below nought. The living skin (`coral_life_paint`) takes a power of it: no number. `seabed_surface.gdshader` reads the paint from nought up now. No other material takes a power of its raw paint.
+- Root 2, the glare: `bloom.glsl` and `agx_post.glsl` did throw broken pixels away, but asked with isnan(), which a driver may answer with "never"; the clamp after it made the brightest light there is of the pixel. They read the number's bits now (also `sky_map.glsl`), and a broken pixel takes the colour round it. So no material can throw such a ball again.
+- Test: `test_look_film.gd` F7, one broken pixel moves nothing in the picture (35 of 255 with the old glare). No cost.
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): a way to draw the large corals near her coarser (off), and the haze test counts right again
 - `ReefCell.big_near` (AO_CORAL_BIG, 1 = off, as in the game today): a coral that stands wider than 260 of 540 lines in the picture takes its coarser shape at this share of its distance, one narrower than 150 keeps today's. Close by the levels go from 48,000 triangles straight to 12,000 or 4,000, two or three pixels a triangle. At .5 the pink ledge has 1.55 instead of 2.13 million coral triangles in the real drawing, the way in .585 instead of .60. Visible up close on the pink table coral, so it waits for Gary's look (plans/perf/coral_detail_dec29).
 - `tests/test_haze_programs.gd` HP4 failed since the light rays soften when seen end-on: it asked that the ship's ball changes 500 values by more than 8 of 255, and with less contrast only 288 did. The two programs draw the same picture as before. Time stands still in this test, so it counts from a change of 2 on now: 811 and 1,846 values with the ball, 0 without. `--fault ball` still fails.
@@ -100,6 +159,8 @@
 - Root (what a shader is told): her jacket's cloth and her eyes went by whole steps over a body drawn between steps, 3 to 6 mm. `view_smoother.gd` 0.2.0 asks every part with `keep_step()` and `draw_between(f)`.
 - Root (Atlas): only his place was drawn between steps; now ears, eye, lids and hands too (`atlas.gd`).
 - Tests: `tests/test_mac_frames.gd` U1 to U4 and `tests/test_atlas_drawn.gd` run in real time at uneven pictures of 16 to 38 ms (`tests/mac_frame_times.json`), a harder case than the Mac: its ride was timed at the wrong moment and showed more unevenness than the game has.
+
+
 
 ## 0.6.0-dev (28 Dec 2026, film light thread): the eye closes toward the sun under water
 - What you will see: when she turns to the sun in open water, the broken bright window lies in darker, deeper blue water and the sun's rays stand out as a fan. Over a reef or sand close by nothing changes, nor turned away from the sun, at night or above the water.
