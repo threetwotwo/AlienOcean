@@ -133,6 +133,9 @@ func lie_share() -> float:
 	var fwd := Vector3(-sin(s.yaw) * cos(s.pitch), sin(s.pitch), -cos(s.yaw) * cos(s.pitch))
 	return smoothstep(0.35, 0.85, line.dot(fwd)) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0))) * (1.0 - clampf(float(pose.get("holdW", 0.0)), 0.0, 1.0))      # (riding or seated the camera is the ride's)
 
+## What her hand touches or reaches for as she swims past it (feel_along.gd), or INF.
+func touching() -> Vector3: return brig.along.touching() if not pose.is_empty() else Vector3.INF
+
 ## Where her body lies as she swims: the hips and the line from them through her chest (empty for the grey swimmer).
 ## The camera stays over that line; the look alone does not say it, her body follows a turn of the look 20 deg behind.
 func lie_line() -> Array:

@@ -56,6 +56,23 @@ var _lean = Cam.Spring1.new()
 var _lean_p := Vector3.INF
 var _hands := 0.0
 var _lean_v := Vector2.ZERO
+## WHAT HER HAND TOUCHES (29 Dec): over her back the picture ends at her shoulders, and a hand that combs the grass or runs along a rock was at its lower edge or under it. While touch_at names the place her
+## hand is on (actor_rig.gd touching), the picture is drawn a little lower, just so far that the hand stands in it, and stays so for a while (in a meadow she touches again and again: it must not nod with each).
+## Only the picture: her way, the stick and where the lens stands know nothing of it. INF = nothing.
+var touch_at := Vector3.INF
+const TOUCH_LOW := 0.56         # of the way from the middle of the picture to its edge: there her hand may stand
+const TOUCH_TILT := 0.14        # rad at most
+const TOUCH_HL := 0.55          # s
+const TOUCH_STAYS := 2.6        # s
+var tilt = Cam.Spring1.new()
+var _tilt_to := 0.0; var _tilt_t := 0.0
+func _touch_tilt(dt: float, share: float) -> void:
+	if touch_at.is_finite() and share > 0.5:
+		var p := global_transform.affine_inverse() * touch_at; _tilt_t = TOUCH_STAYS
+		if p.z < -0.05: _tilt_to = clampf(atan2(-p.y, -p.z) - atan(tan(deg_to_rad(fov) * 0.5) * TOUCH_LOW), 0.0, TOUCH_TILT)
+	else: _tilt_t = maxf(0.0, _tilt_t - dt)
+	tilt.step(_tilt_to if _tilt_t > 0.0 and share > 0.5 else 0.0, TOUCH_HL, dt)
+	if absf(tilt.x) > 1e-5: rotate_object_local(Vector3.RIGHT, -tilt.x)
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
 var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts; "hers" in it: the share of the view that is still hers
@@ -188,6 +205,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	if lens.distance_to(last.look_target) > 0.01:
 		look_at(last.look_target, last.up)
 	fov = lerpf(last.fov, clampf(lens_fov, 22.0, 88.0), lens_blend) if lens_blend > 0.001 else last.fov
+	_touch_tilt(dt, over * last.third_person_blend * (1.0 - near))
 	var b: float = last.third_person_blend
 	var settled: bool = (b == 1.0) if tp else core._was_rigid_1p     # 1P is settled once the core locks rigid
 	var head_d: float = lens.distance_to(last_frame.head_pos)        # final lens (after the water-line push)

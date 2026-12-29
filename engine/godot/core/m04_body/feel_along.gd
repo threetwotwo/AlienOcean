@@ -18,13 +18,15 @@ const STRETCHED := 0.170                 # ... and straight
 const ASIDE := 0.38                      # rad a wrist turns to the side at most
 const TIP := 0.10                        # ... and a little nearer to it than that
 const LONG_ARM := 0.82                   # of her arm: her hand runs along it that far from her shoulder
+const WIDE := 0.16                        # m: what lies under her she looks for so much further out to the side
+const ASIDE_ARM := 0.62                  # ... and there her arm lies so much to the side (the rest of it ahead)
 const WRIST := Vector2(1.05, 0.9)        # rad it bends back and toward the palm at most
 const LANDS := 0.030                     # m a finger still bent from the stroke hangs under the hand's line as it comes in: so much flatter the hand lands
 const CURL := 0.055                      # m a softly bent finger reaches under her palm
 const IN := 0.46                         # s: out to it
 const OUT := 0.55                        # s: ... and back into the stroke
 const STAY := Vector2(1.1, 2.8)          # s along it
-const PAUSE := Vector2(0.9, 2.6)         # s till she wants to touch again
+const PAUSE := Vector2(0.6, 1.8)         # s till she wants to touch again
 const RESTED := 3.3                      # s: ... after a hand has lain on something or brushed the sand (limb_reflex.gd BRUSH_COOL)
 const FAST := Vector2(2.3, 2.7)          # m/s: slower than x she reaches for things, faster than y never
 const SLOW := Vector2(0.30, 0.75)         # m/s: slower than this beside a wall, over the sand, a hand does not run along it but is laid down (limb_reflex.gd)
@@ -76,6 +78,12 @@ func _seek(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 	var sg := -1.0 if s == "L" else 1.0; var sh: Vector3 = (own["shoulder" + s] as Vector3) + go * later; var cb := (own.chestMat as Transform3D).basis.orthonormalized(); var out := cb.x * sg
 	var from := sh + out * 0.14 + go * 0.16 - cb.z * 0.10; var it := _what(from, go, query)
 	if it.is_empty(): return []
+	# what lies under her she touches with her arm out to the side, as one trails a hand through tall grass: straight down her hand was hidden under her, from behind and above nobody saw it
+	var under_: float = smoothstep(0.55, 0.85, (it[1] as Vector3).dot(cb.z))
+	if under_ > 0.0:
+		var wide := from + out * (WIDE * under_); var it2 := _what(wide, go, query)
+		if not it2.is_empty() and (it2[1] as Vector3).dot(it[1]) > 0.7: it = it2; from = wide
+		else: under_ = 0.0
 	var n: Vector3 = it[1]; var gives: bool = it[2] > 0.0
 	if not gives and n.y > 0.7 and pressing > 0.3: return []      # (she wants down onto the sand: her hand goes to rest on it, limb_reflex.gd)
 	if not gives and spd < (SLOW.y if n.y > 0.7 else SLOW.x) * (1.0 if s != hand else 0.75): return []      # (there a hand comes to rest: limb_reflex.gd)
@@ -84,6 +92,8 @@ func _seek(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 	along = along.normalized(); var stray: float = lerpf(FEEL.x, FEEL.y, smoothstep(0.2, 1.2, spd)); var swing := sin(t * 1.9 + float(count)) * stray + sin(t * 0.83) * stray * 0.6
 	# a long arm, not one folded up beside her: as far ahead as leaves her elbow soft
 	var low: float = OVER_SOFT.x if gives else OVER.x; var p := from + out * 0.03; p -= n * (p - (it[0] as Vector3)).dot(n); p -= sh
+	var flat := (out - n * out.dot(n) - along * out.dot(along)).normalized(); var level := sqrt(maxf(0.0, pow(ln * LONG_ARM, 2.0) - pow(maxf(0.0, -p.dot(n) - low), 2.0)))      # (how far from under her shoulder her wrist gets)
+	p += flat * (maxf(p.dot(flat), level * ASIDE_ARM) - p.dot(flat)) * under_
 	p += along * (sqrt(maxf(0.0, pow(ln * LONG_ARM, 2.0) - (p + n * low - along * p.dot(along)).length_squared())) - p.dot(along) + swing)
 	var over: float = clampf((-p.dot(n)) - sqrt(maxf(0.0, pow(ln * REACH.x * 0.98, 2.0) - (p - n * p.dot(n)).length_squared())), low, OVER_SOFT.y if gives else OVER.y); p += n * over
 	var r := p.length() / ln
@@ -91,6 +101,9 @@ func _seek(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 
 ## where on it her fingertips come down: there she looks
 func _spot(own: Dictionary, s: String, f: Array) -> Vector3: return (own["shoulder" + s] as Vector3) + f[0] - (f[1] as Vector3) * float(f[3]) + (f[2] as Vector3) * LONG
+
+## the place her hand is on or on its way to (world), or INF
+func touching() -> Vector3: return _look_at if hand != "" else Vector3.INF
 
 ## own: her pose; ok: her arms may; travel: the way she goes (unit) or her heading
 func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: float, busy: Dictionary, dt: float) -> void:
