@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, boxfish thread): no pale stripe down the middle of a flat belly
+- What you will see: nothing yet; only a belly as flat as a boxfish's shows it, and the boxfish and the cowfish wait for Gary's yes. No other fish changes by more than the one row of faces along its middle.
+- WHY: the skin's mirror faces the fish's own side, and which side that is was read off the sign of the normal. On the midline that is zero, so the right half's midline had the left half's mirror and the row of faces beside it turned through every direction between. `fish/creature_school.gdshader` `own_side` reads it there from the way the half's own map turns.
+- `tools/fish_close.gd` has the view `keel`, from below.
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): large corals close to her in their coarser shape
 - What you will see: close up, the largest corals are a little smoother; from where she swims the picture is the same (Gary: "Yes, use them"). The pink table corals keep their fine shape: their knobs are triangles alone, and Gary asked for a normal map there first.
 - `ReefCell.big_near` is .5 now (`BIG_NEAR`; AO_CORAL_BIG=1 = as before): a coral wider than 260 of 540 lines takes its next level at half the distance. Performance, whose corals all change sooner, has the same shapes at the same distance (`Graphics.canvas`). Pink ledge: corals within 15 m 3.87 to 2.84 million triangles, nearly 3 of 45 ms (estimate, not timed).
