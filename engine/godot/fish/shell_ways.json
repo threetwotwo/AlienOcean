@@ -23,7 +23,7 @@
     "flee": {"w": 0, "s": [0.1, 0.1], "flip": [2, 3], "then": "low"},
     "low": {"w": 0, "s": [1.4, 2.2], "do": {"cower": 1.0}, "hold": 1, "only": 1, "then": "offer"}},
    "says": {"her": {"act": "greet", "faces": true, "near": 0.35, "sees": 1.6, "shy": 1.2, "rush": 1.6, "hides": 2.0}, "rival": {"act": "offer", "faces": true}, "food": {"act": "graze"}, "fright": {"act": "flee"}, "after": "offer"},
-   "body": {"step": {"step_s": 0.13, "lift": 0.2, "reach": 0.34}, "tread": 0.01, "brisk": {"arm": 20, "hand": 28, "jaw": 34}, "rock": {"hz": 0.62, "side": 0.46, "roll": 0.7, "arms": 1.0, "shake": 1.0, "shake_hz": 3.2}, "whips": {"amp": 0.085, "hz": 0.24, "wide": 0.1}, "pick": {"s": 0.62, "ahead": 0.34, "wide": 0.2, "bow": 0.12}, "eyes": 0.35, "low": 0.55, "swim": {"hz": 4.6}}},
+   "body": {"step": {"step_s": 0.13, "lift": 0.2, "reach": 0.34}, "tread": 0.01, "brisk": {"arm": 20, "hand": 28, "jaw": 34}, "stand": [-0.08, 0], "rock": {"hz": 0.62, "side": 0.40, "roll": 0.7, "arms": 0.3, "jaws": 1.4, "shake": 1.0, "shake_hz": 3.2}, "whips": {"amp": 0.085, "hz": 0.24, "wide": 0.1}, "pick": {"s": 0.62, "ahead": 0.34, "wide": 0.2, "bow": 0.12}, "eyes": 0.35, "low": 0.55, "swim": {"hz": 4.6}}},
   "glass_shrimp": {
    "is": "the dancer in open water: hardly ever on its feet, hangs over its place and rocks from side to side, touches down for a moment on tiptoe, feels with one long claw, and is up again",
    "acts": {

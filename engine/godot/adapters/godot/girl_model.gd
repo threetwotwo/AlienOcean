@@ -264,9 +264,12 @@ func _cloth(dt: float) -> void:
 	for b in cloth.used: m[cloth.used[b]] = _pose(b) * (rest[b] as Transform3D).affine_inverse()
 	for b in ["pelvis", "spine_02", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: at[b] = skel.get_bone_pose_position(idx[b])
 	cloth.step(m, skel.global_position, at, clampf(maxf(in_air, 0.0), 0.0, 1.0), dt); show_cloth()
+const PACK_RISE := 0.0025      # m ... and lifts it by its straps: this is how her breath is seen from the player's own place, behind her
+const PACK_LUNG := Vector2(0.0066, 0.0020)      # m a full breath at rest carries her pack out: her chest's, her belly's (suit_cloth.gd LUNG, behind)
 var _belt := []      # what the two loose belt ends lie on: [place in the made pose, joints, shares, the cloth's knots, shares], ten for each end, from the top down
 func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
 	var a := _pose("spine_01") * (rest["spine_01"] as Transform3D).affine_inverse(); var b := _pose("spine_02") * (rest["spine_02"] as Transform3D).affine_inverse(); var on := a.interpolate_with(b, Pack.ON["spine_02"])
+	if cloth != null and cloth.ok: on.origin += (on.basis * pack.home.basis.z).normalized() * cloth.lungs.dot(PACK_LUNG) + on.basis.y.normalized() * (cloth.lungs.x * PACK_RISE)      # her back swells under it
 	if cloth != null and cloth.ok and not _belt.is_empty():
 		# where her jacket is now, seen from the pack: ten places under each end (tools/girl_light/suit_fine/belt_ends.py), bent with her and swollen as the cloth is
 		var seen: Transform3D = (on.orthonormalized() * pack.home).affine_inverse(); var m := {}

@@ -300,6 +300,15 @@ static func _hull(f: PackedVector3Array) -> PackedVector3Array:
 	var seen := {}; for v in f: seen[Vector3i((v * 1e4).round())] = v
 	return PackedVector3Array(seen.values())
 
+## Its stones of one to six metres (adapters/godot/brain_senses.gd): a larger one is a wall, and what grows on it is looked at instead.
+func _enter_tree() -> void: add_to_group("her_sights")
+func sights() -> Array:
+	var out := []
+	for mi in get_children():
+		if not (mi is MeshInstance3D and mi.has_meta("rock")): continue
+		var b: AABB = mi.global_transform * (mi as MeshInstance3D).get_aabb(); var l := b.get_longest_axis_size()
+		if l > 1.0 and l < 6.0: out.append({"id": "stone_%s" % mi.name, "kind": "rock", "label": "a stone", "pos": b.get_center() + Vector3.UP * b.size.y * 0.2, "r": l * 0.4, "want": 0.45})
+	return out
 func plug_ready(services) -> void: game = services.get("game") if services is Dictionary else null
 func plug_tick(dt: float, _services) -> void:
 	if game == null:

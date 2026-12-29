@@ -133,6 +133,12 @@ var _reflex_glance_last = null
 var _reflex_first := ""          # (tactile) the hand felt first
 var _reflex_stroke_sup := false
 var _reflex_spin := 0.0
+const LOOKS_DOWN := 1.05          # rad under her look, swimming: still seen
+const STAYS_LIVE := 3.4            # s an animal keeps her look before a still thing in the middle of the picture may take it
+const DWELL_REEF := 4.4           # s she stays on a coral or a stone at most
+const LOOKS_AWAY := 3.0
+const LOOKS_AWAY_STILL := 9.0       # s, the same for what never moves: a coral seen is seen
+const CORNER := Vector3(3.0, 6.0, 1.40)      # m: nearer than x a moving thing is noticed z rad to the side, from y on only as far as any other
 const REFLEX_TIE := 0.01           # m: a near-tie between the hands goes to her lead hand (L), see the lead rule
 const REFLEX_LEAD_HYST := 0.05     # m: the other hand takes the lead only this much nearer (Thalassa's touch dominance)
 const REFLEX_STROKE := Vector2(0.28, 0.40)     # swim blend: suppressed from the upper value, allowed again under the lower
@@ -372,6 +378,8 @@ static func eval_asymmetric_breath(phase: float) -> float:
 	return 0.5 + 0.5 * cos(PI * pow(u, 0.88))
 
 func _max_dwell_for_kind(kind, familiarity := 0.0) -> float:
+	# FIX (28 Dec 2026): Thalassa's explorer stood on a deck and could look at one thing for 9 to 12 s. In a reef full of life, a child of nine goes on from a coral after some 4 s and stays with an animal
+	if not exact and (kind == "coral" or kind == "rock"): return lerpf(DWELL_REEF, DWELL_REEF * 0.56, _cl(familiarity, 0.0, 1.0))
 	var base: float = config.focusMaxDwellWonder if (kind == "kora" or kind == "fauna" or kind == "vessel") else config.focusMaxDwellScene
 	return lerpf(base, base * 0.56, _cl(familiarity, 0.0, 1.0))
 
@@ -410,11 +418,17 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		exertion += (eff - exertion) * BM.expk(1.0 / (2.5 if eff > exertion else 9.0), sdt)
 		goal_freq = maxf(goal_freq, 0.21 + 0.26 * exertion)
 		goal_amp = maxf(goal_amp, 1.0 + 0.45 * exertion)
-		goal_freq = _cadence_lock(goal_freq, 0.21 + 0.26 * eff, _f(ctx.get("cadenceHz")), _f(ctx.get("cadenceLock")), sdt, _f(ctx.get("cadenceAhead")) if mode != "swim" else 0.0)
+		if beats and mode != "swim" and ctx.get("beat") is Dictionary:      # on land her steps give the pace as before; the beat only says where in a breath a foot comes down
+			goal_freq = _cadence_lock(goal_freq, 0.21 + 0.26 * eff, _f(ctx.get("cadenceHz")), _f(ctx.get("cadenceLock")), sdt, _f(ctx.get("cadenceAhead"))); _beat_n = _lock_n; _beat_w = 0.5 * _lock_w
+		elif beats and ctx.get("beat") is Dictionary: goal_freq = _beat_goal(goal_freq, 0.21 + 0.26 * eff, ctx.beat, sdt)
+		else:
+			_beat_n = 0; _beat_w = move_toward(_beat_w, 0.0, sdt / BEAT_IN)
+			goal_freq = _cadence_lock(goal_freq, 0.21 + 0.26 * eff, _f(ctx.get("cadenceHz")), _f(ctx.get("cadenceLock")), sdt, _f(ctx.get("cadenceAhead")) if mode != "swim" else 0.0)
+		if beats: goal_amp = _own_breath(goal_amp, eff)
 	var prev_phase := breath_phase
 	var breath_freq: float = breath_freq_spring.step(goal_freq, 1.1, sdt)
 	var breath_amp: float = breath_amp_spring.step(goal_amp, 1.1, sdt)
-	breath_phase += breath_freq * sdt
+	breath_phase += breath_freq * sdt if exact or not beats else minf(breath_freq * _pace(ctx, breath_freq, sdt), BREATH_MOST) * sdt
 	if breath_phase >= 1.0:
 		breath_phase -= floorf(breath_phase)
 		breath_cycle_count += 1
@@ -564,13 +578,17 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			var r := dir.dot(vis_right)
 			var u := dir.dot(vis_up)
 			var is_current: bool = active_focus != null and not active_focus.isSound and active_focus.id == pid
-			if f < (0.44 if is_current else 0.52): continue
+			# (28 Dec 2026) what lives and is near is noticed from the corner of the eye: a fish 2.6 m off, 57 deg aside, was not there for her for seven seconds
+			var wide := max_yaw if exact or not _b(poi.get("moving")) else lerpf(CORNER.z, max_yaw, _ss(CORNER.x, CORNER.y, d)); var edge := cos(wide)
+			if f < (minf(0.44, edge) if is_current else minf(0.52, edge)): continue
 			if mode == "deck_walk" and dir.dot(body_fwd) < 0.18: continue
-			if not is_current and dir.dot(desired_look) < 0.48: continue
+			if not is_current and dir.dot(desired_look) < minf(0.48, edge): continue
 			var signed_yaw := atan2(r, f)
 			var rel_yaw := absf(signed_yaw)
 			var rel_pitch := absf(atan2(u, Vector2(f, r).length()))
-			var ellip_r := Vector2(rel_yaw / (max_yaw * 1.08 if is_current else max_yaw), rel_pitch / (max_pitch * 1.08 if is_current else max_pitch)).length()
+			# FIX (28 Dec 2026): a reef lies BELOW whoever swims over it, and she was blind to all that is more than 35 degrees under her look. People see farther down than up (some 70 degrees against 50)
+			var pitch_max := max_pitch if exact or mode != "swim" or u > 0.0 else LOOKS_DOWN
+			var ellip_r := Vector2(rel_yaw / (wide * 1.08 if is_current else wide), rel_pitch / (pitch_max * 1.08 if is_current else pitch_max)).length()
 			if ellip_r > 1.0: continue
 			if not _has_line_of_sight(head_pos, poi, mode, ctx):
 				if is_current:
@@ -605,6 +623,8 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 					mem.cooldown = minf(mem.cooldown, 1.6)
 					mem.last_dist = d
 			if mem.cooldown > 0.0 and not is_current and not strong_intent: continue
+			# FIX (28 Dec 2026): with the camera on one fish she stared at it for as long as it stayed there. After a full look (it leaves a long cooldown) her eyes go elsewhere for LOOKS_AWAY s, then come back
+			if not exact and not is_current and mem.cooldown > (10.5 - LOOKS_AWAY if is_living else 16.0 - LOOKS_AWAY_STILL): continue
 			var cand_side := _side_from_yaw(signed_yaw)
 			var opposite := last_gaze_side != 0 and cand_side != 0 and cand_side == -last_gaze_side
 			var near_ref := (9.0 if is_fauna else 4.0) if mode == "deck_walk" else 9.0
@@ -647,6 +667,12 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			else: intent_dwell[k] = nv
 	visible_poi_count = visible_count
 
+	# her own look: she lets go of the coral she has seen, and nothing calm draws her away before she is done
+	var own_w := _cl(_f(own.get("w")), 0.0, 1.0) if not exact else 0.0
+	var ended := ""       # the look that ends in this step
+	if own_w > 0.5:
+		if active_focus != null and own_eyes(): ended = str(active_focus.id); _record_focus_end(active_focus, true, head_pos); active_focus = null; focus_hold_timer = 0.0
+		if active_focus == null: head_turn_cooldown = maxf(head_turn_cooldown, 0.25)
 	# central attention arbitration
 	focus_hold_timer = maxf(0.0, focus_hold_timer - sdt)
 	scan_beat_timer = maxf(0.0, scan_beat_timer - sdt)
@@ -668,7 +694,7 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			var mem := _get_or_create_memory(active_focus.id)
 			mem.seen_sec += sdt
 			if (mem.seen_sec >= md and breath_inflection) or mem.seen_sec >= md + 3.0:
-				_record_focus_end(active_focus, true, head_pos)
+				ended = str(active_focus.id); _record_focus_end(active_focus, true, head_pos)
 				active_focus = null
 				focus_hold_timer = 0.0
 				scan_beat_timer = 1.05 + (breath_cycle_count % 3) * 0.22
@@ -677,6 +703,8 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		active_focus = null
 		scan_beat_timer = 0.85
 
+	# FIX (28 Dec 2026, beside the clownfish in the garden): the best sight of this step was picked while she still looked at it, so the look that had just ended was taken up again at once and she stared at one coral for as long as the camera pointed that way
+	if not exact and best_poi != null and str(best_poi.id) == ended: best_poi = null
 	# sound orienting reflex (not during objective focus or its settle)
 	var sound_accepted := false
 	if not objective_active and objective_post_cooldown <= 0.0 and best_sound != null and best_sound_score > 0.045 and sound_cooldown <= 0.0 and not active_turning:
@@ -703,19 +731,23 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 				last_gaze_side = snd_side
 				side_reversal_cooldown = maxf(side_reversal_cooldown, config.sideReversalCooldownSec)
 			sound_accepted = true
+			if urgent or best_sound.kind == "fright": catch_breath(0.9 if urgent else 0.6)
 
 	var glance_waited := _glance_wait     # (breath gate below; reset unless a look is still waiting this step)
 	_glance_wait = 0.0
 	if not objective_active and objective_post_cooldown <= 0.0 and not sound_accepted and not active_turning and not sustained_turning and best_poi != null and best_poi_score > 0.12 and (head_turn_cooldown <= 0.0 or best_poi_intent):
 		var bid: String = str(best_poi.id)
 		var no_focus_ready := active_focus == null and (scan_beat_timer <= 0.0 or best_poi_intent)
-		var cur_dwell_ok: bool = active_focus == null or active_focus.dwell >= 0.85 or _f(active_focus.dist) > best_poi_dist * 1.65
+		# FIX (28 Dec 2026, a shoal round her): of two fish at different depths the nearer took the look at once and gave it back the next tick, five looks in a second. A look lasts 0.85 s, whoever comes nearer
+		var cur_dwell_ok: bool = active_focus == null or active_focus.dwell >= 0.85 or (exact and _f(active_focus.dist) > best_poi_dist * 1.65)
 		var intent_switch: bool = best_poi_intent and cur_dwell_ok and active_focus != null and bid != active_focus.id and best_poi_score > current_score * 1.15
 		if not exact and intent_switch and active_focus.isSound and clock - active_focus.born < 0.85:
 			# FIX (stress J9 focus): a sound focus has no score and never gains dwell, so a camera-centred target took
 			# the head back the very next tick (a one-tick turn to the knock, kind cooldowns spent). The sound gets the
 			# same 0.85 s a look gets before an intent switch may take over.
 			intent_switch = false
+		# FIX (28 Dec 2026): the middle of the picture always lies on some coral, and that took her eyes off a clownfish an arm away after 0.85 s. A child stays with what lives
+		if not exact and intent_switch and active_focus.kind in ["fauna", "kora", "vessel"] and not (_b(best_poi.get("moving")) or best_poi.get("kind") in ["fauna", "kora", "vessel"]) and active_focus.dwell < STAYS_LIVE: intent_switch = false
 		var can_switch: bool = active_focus != null and not active_focus.isSound and focus_hold_timer <= 0.0 and bid != active_focus.id and best_poi_score > current_score * (1.0 + config.focusHysteresis) + 0.05
 		var start_kind := "intent" if (intent_switch or best_poi_intent) else "free"
 		if not exact and start_kind == "free" and (no_focus_ready or can_switch):
@@ -731,7 +763,7 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			if (can_switch or intent_switch) and active_focus != null:
 				_record_focus_end(active_focus, false, head_pos)
 			var max_dwell := _max_dwell_for_kind(best_poi.get("kind"), best_poi_fam)
-			var min_dwell := lerpf(config.focusMinDwell, 3.2, _cl(best_poi_fam, 0.0, 1.0))
+			var min_dwell := minf(lerpf(config.focusMinDwell, 3.2, _cl(best_poi_fam, 0.0, 1.0)), INF if exact else max_dwell * 0.6)
 			var bk = best_poi.get("kind")
 			active_focus = _make_focus(bid, bk if (bk != null and bk != "") else "poi", str(best_poi.get("label", bid)) if best_poi.get("label") else bid,
 				best_poi.pos, best_poi_dist, best_poi_score, false, max_dwell, best_poi_side, best_poi_fam, best_poi_angle)
@@ -787,6 +819,12 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 	elif mode == "deck_walk" and objective_post_cooldown <= 0.0 and (absf(idle_glance_yaw) > 0.003 or absf(idle_glance_pitch) > 0.003):
 		raw_gaze = BM.nrm(desired_look + (body_right * idle_glance_yaw + body_up * idle_glance_pitch))
 
+	var own_dir = null
+	if own_w > 0.002 and active_focus == null and not objective_active:
+		var want: Vector3 = BM.nrm((own.pos as Vector3) - head_pos) if own.get("pos") != null else own.dir
+		own_dir = _within_reach(want, vis_fwd, vis_right, vis_up, REACH_OWN, 0.30) if mode == "swim" else _within_reach(want, body_fwd, body_right, body_up, REACH_PITCH_LAND)
+		raw_gaze = BM.nrm(raw_gaze.slerp(own_dir, own_w) if raw_gaze.dot(own_dir) > -0.95 else own_dir)
+
 	# (reflex) eyes, then hand: a limb reflex going for a surface draws the look to it while nothing else holds it
 	var rg_dir = null
 	if not exact:
@@ -836,7 +874,20 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		elif rg_dir != null:
 			eye_goal = rg_dir     # (reflex) the eyes go to what the hand is reaching for, the head follows the gaze spring
 			if (rg_dir as Vector3).dot(BM.nrm((_reflex_glance_last as Vector3) - head_pos)) > 0.999: eye_goal_pos = _reflex_glance_last
+		elif own_dir != null and own_w > 0.3:
+			var want: Vector3 = BM.nrm((own.pos as Vector3) - head_pos) if own.get("pos") != null else own.dir
+			eye_goal = _within_reach(want, vis_fwd, vis_right, vis_up, REACH_OWN, EYE_REACH_EXTRA) if mode == "swim" else _within_reach(want, body_fwd, body_right, body_up, REACH_PITCH_LAND, EYE_REACH_EXTRA)
+			if own.get("pos") != null and eye_goal.dot(want) > 0.999: eye_goal_pos = own.pos
 	# ---- head upgrade END
+
+	# (28 Dec 2026) what her head shall turn to, and how much of it is meant: hanging still the head's own look-about (body_rig.gd _sa_look) had it all, and she watched a fish with her eyes alone
+	var look_to = own_dir; var look_on: float = own_w if own_dir != null else 0.0
+	if not exact and look_to == null and eff_focus_pos != null and active_focus != null and not objective_active and want_blend > 0.2:
+		look_to = _within_reach(BM.nrm(eff_focus_pos - head_pos), vis_fwd, vis_right, vis_up, REACH_PITCH_SWIM) if mode == "swim" else _within_reach(BM.nrm(eff_focus_pos - head_pos), body_fwd, body_right, body_up, REACH_PITCH_LAND); look_on = 1.0
+	var look_w: float = look_w_spring.step(look_on, 0.16 if look_on > look_w_spring.x else 0.34, sdt)
+	if look_to != null:
+		if look_w < 0.02 or look_dir_spring.x.dot(look_to) < -0.25: look_dir_spring.reset(look_to if look_w >= 0.02 else gaze_dir_world)
+		look_dir_spring.step(look_to, 0.15, sdt)
 
 	# curiosity head tilt and upper-chest orienting
 	var tilt_goal := 0.0
@@ -923,13 +974,15 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		"breathInflection": breath_inflection, "exertion": exertion,
 		# hooks (bubbles, sounds): exhaleStart / inhaleStart are true on the step the phase crosses; exhaleCount only grows
 		"exhaleStart": _exhale_start, "inhaleStart": _inhale_start, "exhaleCount": exhale_count,
+		"beatN": _beat_n, "beatErr": _beat_err, "beatW": _beat_w, "breathCatch": catch_t, "breathSigh": _deep_n == breath_cycle_count and _deep > 1.3,
 		"breathLockN": _lock_n, "breathLockW": _lock_w, "focusStartKind": focus_start_kind,
 		"gazeDirWorld": gaze_dir_world, "gazeBlend": gaze_blend,
 		"gazeGoalWorld": eye_goal, "gazeGoalPos": eye_goal_pos,     # (head upgrade) the eyes' goal
 		# (natural touch, J78 head) how far a limb reflex's glance holds the look now (0..1), and where: the swim head's own
 		# look-about at rest gives way to it, so the head turns to what a hand goes for before the hand goes
 		"reflexGlance": reflex_glance_spring.x if not exact else 0.0, "reflexGlancePos": _reflex_glance_last if not exact else null,
-		"headTiltRad": _cl(head_tilt, -0.055, 0.055), "torsoCuriosityYaw": _cl(torso_yaw, -0.24, 0.24),
+		"lookDir": BM.nrm(look_dir_spring.x), "lookW": look_w if beats and not exact else 0.0,
+		"headTiltRad": _cl(head_tilt, -0.055, 0.055) + _f(own.get("tilt")), "torsoCuriosityYaw": _cl(torso_yaw, -0.24, 0.24),
 		"idleHipShift": idle_hip_shift, "anticipationCrouch": 0.0, "anticipationLean": ready_lean,
 		"touchL": touch_out.L, "touchR": touch_out.R,
 		# FIX: the JS output had no objectiveFocusActive, so ik-rig.js read undefined and never used its fast transition
@@ -967,6 +1020,69 @@ func _cadence_lock(goal: float, goal_n: float, cad_hz: float, w_in: float, dt: f
 	var locked := _cl(cad_hz / float(_lock_n), goal * 0.85, maxf(goal, lerpf(goal, goal_n, ahead)) * 1.18)
 	return lerpf(goal, locked, _lock_w)
 
+# ---- her breath and her motions (28 Dec 2026, Gary: "Make sure breathing sync with every motion that she does. Her breath calms when she's idle. Heavier when doing more work.") BEGIN
+## ROOT: her breath was tied to a clock (body_rig arm_phase) that no longer moves her arms: since 25 Dec her strokes are a swimmer's, with a time of their own, and those back, to the side and round have theirs. So her chest rose
+## and fell beside them. Now whatever motion she makes tells her breath its beat (body_rig _breath_beat): {turns: beats so far, hz, at: where in a beat her muscles press, w}, and she breathes OUT as they press, in as her
+## limbs come back, as swimmers, rowers and runners do. The motion leads, for the water sets its pace; hanging still nothing presses, and her breath leads her hands and feet as before.
+static var BEATS := OS.get_environment("AO_GIRL_BREATH") != "0"      # 0 = before
+var beats := BEATS            # this one breathes so (body_rig.gd _beats: the girl's own body, not the stand-in the letting go is measured on)
+const BEAT_IN := 0.5               # s: a motion takes her breath over so softly
+const BEAT_CLOSE := 0.55           # s in which her breath makes up for what it is off the beat
+const PACE := Vector2(0.40, 2.10)  # she lingers at the end of a breath, or takes a quick one, at most so much
+const BREATH_MOST := 0.60          # breaths a second at most, 36 a minute: a child of nine at hard play
+var _beat_n := 0; var _beat_w := 0.0; var _beat_err := 0.0
+var _deep := 1.0; var _deep_n := -1; var _quick := 1.0
+var catch_t := -1.0                # s since something took her breath away; < 0: nothing did
+var catch_k := 0.0
+const CATCH := Vector3(0.45, 0.75, 1.6)     # s: a quick breath in until x, held until y, let go slowly until z
+
+## what her breath wants to be when a motion carries it: one breath to each beat, or to every second, third .. as her effort asks; her effort may pull it by a third either way, no more
+func _beat_goal(goal: float, goal_n: float, beat: Dictionary, dt: float) -> float:
+	var hz := _f(beat.get("hz")); _beat_w = move_toward(_beat_w, _cl(_f(beat.get("w")), 0.0, 1.0), dt / BEAT_IN)
+	if hz <= 0.05: return goal
+	var ratio := hz / maxf(lerpf(goal_n, goal, 0.5), 0.05); ratio = 1.0 if hz <= BREATH_MOST * (1.12 if _beat_n == 1 else 1.0) else 2.0 if hz <= 2.0 * BREATH_MOST else maxf(ratio, 3.0)      # a slow beat: a breath to every stroke, as swimmers do; to every second of a quicker one; steps she can't follow
+	if _beat_n <= 0 or absf(ratio - float(_beat_n)) > (0.80 if _beat_n < 4 else 1.6): _beat_n = clampi(roundi(ratio), 1, 12)
+	return lerpf(goal, _cl(hz / float(_beat_n), goal * 0.60, minf(maxf(goal, 0.38) * 1.6, BREATH_MOST)), _beat_w)
+
+## how much quicker or slower than its usual pace her breath runs in this moment, so that it turns when her motion does
+func _pace(ctx: Dictionary, freq: float, dt: float) -> float:
+	var k := 1.0; _beat_err = 0.0
+	if _beat_n > 0 and _beat_w > 0.0 and ctx.get("beat") is Dictionary:
+		var b: Dictionary = ctx.beat; _beat_err = wrapf(_f(b.get("turns")) - _f(b.get("at")) - float(_beat_n) * (breath_phase - BREATH_EXHALE_AT), -0.5, 0.5)
+		k = 1.0 + _beat_w * _cl(_beat_err / float(_beat_n) / (BEAT_CLOSE * maxf(freq, 0.1)), PACE.x - 1.0, PACE.y - 1.0)
+	else: k *= _quick
+	if catch_t >= 0.0:      # her breath catches: in, quickly, held for a moment, and let go
+		catch_t += dt; var c := catch_k * (1.0 if catch_t < CATCH.y else 1.0 - _ss(CATCH.y, CATCH.z, catch_t))
+		var want := (2.6 if breath_phase < 0.36 or breath_phase > 0.90 else 1.8 if breath_phase > 0.62 else 0.08) if catch_t < CATCH.y else 0.7
+		k = lerpf(k, want, c)
+		if catch_t > CATCH.z: catch_t = -1.0
+	return k
+
+## Something startles her, or her fingers meet something for the first time: her breath catches. how: 0..1
+func catch_breath(how := 1.0) -> void:
+	if catch_t >= 0.0 and catch_t < CATCH.y or exact or not beats: return
+	catch_t = 0.0; catch_k = _cl(how, 0.0, 1.0)
+
+## one deep breath and a long way out, beginning now (small_moments.gd)
+func sigh() -> void: _deep_n = breath_cycle_count; _deep = 1.40; _quick = 0.80
+
+## what she looks at of her own accord, with nothing there that asks for it (small_moments.gd): {"dir" (world), "pos" (or null), "w" 0..1, "tilt" (rad)}
+var own := {}
+var look_dir_spring = BM.CritSpring3D.new(Vector3(0, 0, -1)); var look_w_spring = BM.CritSpring1D.new(0.0)
+## her look is her own: nothing holds it but a coral or a stone she has seen enough of
+func own_eyes() -> bool:
+	if objective_focus != null or not sound_events.is_empty(): return false
+	return active_focus == null or not (active_focus.isSound or active_focus.kind == "fauna" or active_focus.kind == "kora") and float(active_focus.dwell) > 2.4
+
+## no two breaths are alike, and now and then, at rest, one is a sigh (people sigh about every five minutes; a child who has been swimming, more often)
+func _own_breath(amp: float, eff: float) -> float:
+	if breath_cycle_count != _deep_n:
+		_deep_n = breath_cycle_count; var a := fposmod(sin(float(_deep_n) * 12.9898) * 43758.5453, 1.0); var b := fposmod(sin(float(_deep_n) * 78.233 + 1.7) * 24634.6345, 1.0)
+		_deep = 0.94 + 0.14 * a; _quick = 0.92 + 0.16 * b
+		if idle_time > 40.0 and _deep_n % 9 == 7 and own.is_empty(): _deep = 1.35; _quick = 0.80
+	return amp * lerpf(_deep, 1.0, 0.6 * eff)
+# ---- END
+
 ## the breath is turning: near the top of the inhale or the start of the next (where breath_inflection fires)
 func _breath_turning() -> bool:
 	return (breath_phase > 0.33 and breath_phase < 0.47) or breath_phase > 0.94 or breath_phase < 0.05
@@ -975,6 +1091,7 @@ func _breath_turning() -> bool:
 ## spring and the lerp toward the look direction
 const REACH_YAW := 0.92
 const REACH_PITCH_SWIM := Vector2(-0.80, 0.80)     # from the look direction
+const REACH_OWN := Vector2(-0.80, 0.70)      # ... of her own accord, hanging upright: to her shoes, to the light
 const REACH_PITCH_LAND := Vector2(-0.48, 0.54)     # from the upright body (neck -0.54..0.60)
 const EYE_REACH_EXTRA := 0.55     # (head upgrade) rad the eyes add to the neck's reach
 static func _within_reach(d: Vector3, bf: Vector3, br: Vector3, bu: Vector3, pl: Vector2, extra := 0.0) -> Vector3:

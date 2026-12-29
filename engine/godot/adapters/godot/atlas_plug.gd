@@ -41,7 +41,7 @@ func _tick(dt: float, services) -> void:
 	var her := _her(dt); ticks += 1; var pad := _pad()
 	if ticks % LOOKS == 1: _look_round(her)
 	var p: Vector3 = atlas.flight.pos
-	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), Vector3.ZERO, finds, pad)
+	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), Vector3.ZERO, finds, pad); _calls()
 
 ## the lid he may come down on: of the ship she sits in, and of the one he is still on when she has left it
 func _pad() -> Dictionary:
@@ -50,6 +50,18 @@ func _pad() -> Dictionary:
 	if not is_instance_valid(atlas.ship): atlas.ship = null; return {}
 	if s != atlas.ship and atlas.perch == "away": return {}
 	var p: Dictionary = atlas.ship.pad().duplicate(); p.wants = p.get("wants", false) and s == atlas.ship and a.phase != "leave"; return p
+
+## He is worth a look of hers (adapters/godot/brain_senses.gd): more so when he holds something up for her; and when he does, or finds something, she hears him.
+func _enter_tree() -> void: add_to_group("her_sights")
+func sights_move() -> bool: return true
+func sights() -> Array:
+	if atlas == null or not atlas.visible: return []
+	return [{"id": "kora_01", "kind": "kora", "label": "Atlas", "pos": atlas.flight.pos, "r": 0.25, "near": 16.0, "moves": true, "want": 1.0 if atlas.mind.state == Atlas.Mind.SHOW else 0.6}]
+var _did := 0
+func _calls() -> void:
+	var s: int = atlas.mind.state; if s == _did: return
+	_did = s; if s == Atlas.Mind.SHOW: get_tree().call_group("her_ears", "hear", "kora_chirp", atlas.flight.pos, 0.85)
+	elif s == Atlas.Mind.WORK: get_tree().call_group("her_ears", "hear", "kora_chirp", atlas.flight.pos, 0.62)
 
 func _look_round(her: Dictionary) -> void:
 	finds = []; var eye: Vector3 = atlas.flight.pos; var f: Vector3 = her.vel.normalized() if her.vel.length() > 0.3 else her.look
