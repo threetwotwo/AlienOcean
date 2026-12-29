@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One linked mouth: the five close fish bite and breathe with the whole head (29 Dec, eating thread; Gary's card 20:09 Bangkok "Yes, put them in")
+- Gary: "Have you checked how real fish mouth works/feeds? ... Needs a complete robust and coherent system connecting every relevant body part"; "So we need to give breath/life too?" "Do".
+- What you will see: snapper, bluefin trevally, sergeant major, moon wrasse and clownfish drop the jaw, push the lips out into a round opening, fill the throat, and let the water out at the gills last.
+- HOW: one command (the jaw); every other part follows the part that pulls it, with lags measured on a filmed red snapper (Case et al. 2008; cheeks and covers are estimates). creatures/maker mouth_system.py poses the head and bakes its whole range as eight shapes on the close level of each fish; fish/head_motion.gd runs the chain; creature_school.gdshader adds the shapes up. A pack without shapes moves as before. A full build writes them by itself (that call has not run in a full build yet).
+- ROOT CAUSES mended: the lips swelled through each other; a step to the side was not a share of the row's width; points of the finished file could go with the OTHER lip (slits, loose sheets, a boxy cheek): a point now goes with the skin it hangs on (_twins).
+- In a breath the parts come back as quickly as they went (LINK_BREATH), so each species keeps its pace and rest.
+- Tests: creatures/maker/tests/test_mouth_system.py (six fish), test_school S46 S54, test_eats B1. Blind judge on strips: new picked for 5 of 5 (two narrowly), 32 v 23.
+- Packs: lutjanus r23_mouth, caranx r22_mouth, abudefduf r12_mouth, thalassoma r11_mouth, amphiprion r18_mouth (_dec29). Same species records as before.
+- Still rough: the snapper's inner upper lip shows as a hard pale edge, its blue stripe stretches; the moon wrasse is only a little better; small folds deep in the gullet. Not timed on the Mac.
 ## A clean cockpit and new lamps on the small ship (29 Dec, ship's cabin and lamps thread)
 - Gary: "Cockpit artifacts and stitching could use cleaning. Ship flashlight can use an upgrade . Now they are flat circles."
 - What you will see: the lamps are deep: behind a domed glass seven bright cups pressed in facets, each with its own small light at the bottom, held by a broad dark ring. The light they throw is the one Gary approved, unchanged. The yellow thread runs clean round both displays and along the base and ends where the hides are sewn together; no thread over the displays' backs, no dark creases there. No dotted dark line round the glass ball, no white flake on the roof.
