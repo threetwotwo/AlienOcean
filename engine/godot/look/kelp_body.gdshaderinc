@@ -41,8 +41,8 @@ uniform float face_k = 0.62;            // how much of the sun the skin itself s
 uniform vec3 drinks = vec3(0.26, 0.46, 5.0);      // what a millimetre or so of kelp takes out of the light that goes through it: blue at once, green slowly, red hardly. So a thin place glows yellow, a thick one amber, two leaves deep brown
 uniform float soft_skin = 0.6;          // how much of the skin's fine lean the light inside forgets: it has spread by the time it comes out
 uniform float leak = 0.09;            // what comes down through the leaves over a leaf: they are thin, their shade is gold, not dark
-uniform float wet = 0.5;             // the bright water overhead in its wet skin, on every ridge that looks up
-uniform float gloss = 0.20;          // the mirror in it: more, and every leaf seen flat wears the pale sky
+uniform float wet = 0.35;             // the bright water overhead in its wet skin, on every ridge that looks up
+uniform float gloss = 0.12;          // the mirror in it: more, and every leaf seen flat wears the pale sky
 uniform float calm = 0.75;            // ART: how far the sun is held level from the ground (calm_z) to the canopy. True light is four times stronger up there and the film turns gold to cream
 uniform float calm_z = 13.0;
 uniform float ridge = 1.35;           // how strongly the wrinkles turn the light
@@ -162,7 +162,7 @@ void fragment() {
 	// light inside: how long its way through is here (a ridge, a slanting look, a bulb's rim are longer), and what is left of it
 	vec3 look_ = normalize(wpos - CAMERA_POSITION_WORLD); float slant = 1.0 / (0.35 + 0.65 * abs(dot(look_, normalize(nrm)))), thick = (leaf ? mix(mix(0.50, 1.15, hill), 0.8, far_) * mix(1.5, 1.0, smoothstep(0.0, 0.35, along)) * mix(1.0, 0.75, rim) : part > 0.25 ? 0.5 : 1.5) * slant;
 	thick *= mix(0.70, 1.45, pigment) * mix(1.0, 0.35, lip) + 2.5 * crust; thick *= 0.65 + 0.9 * h11(own * 37.0 + 3.0) + 0.5 * old; v_pass = exp(-drinks * thick) * (0.9 + 0.35 * tone);      // young leaves are thin and glow gold, old ones thick and go olive brown
-	float above = mix(0.42, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * mix(1.0, fold, 0.5) * deep_ * mix(0.5, 1.0, open_);      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
+	float above = mix(0.55, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * mix(1.0, fold, 0.5) * (0.24 + 0.76 * deep_ * mix(0.5, 1.0, open_));      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
 	EMISSION += under_ * (c * shade_k * above * mix(vec3(1.0), v_pass, 0.5) + v_pass * mix(v_pass, vec3(1.0), 0.6) * glow_through * mix(0.35, 1.0, behind));      // it has come through leaves above already: coloured twice
 	{ vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), m = normalize(mix(n, normalize(nrm), 0.72)); m *= m.y < 0.0 ? -1.0 : 1.0; float up_ = 0.12 * smoothstep(0.0, 0.8, reflect(-V, m).y) + 2.4 * smoothstep(0.80, 0.98, reflect(-V, m).y), fres = (leaf ? 0.10 : 0.16) + 0.85 * pow(1.0 - abs(dot(V, m)), 4.0); EMISSION += back * mix(vec3(0.6), c / max(max(c.r, c.g), 1e-3), 0.55) * up_ * fres * wet * (1.0 - far_) * mix(0.5, 1.0, open_); }
 	BACKLIGHT = vec3(through_k);
