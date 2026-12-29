@@ -44,6 +44,8 @@ class Heads(unittest.TestCase):
                     z = [[X[p][int(u / .01)] for p in M.PARTS]]; P = m.V + np.tensordot((M.terms(z) @ s['table'])[0], s['D'], 1); wide[u] = P
                     n, pr = po.self_intersections(P, tri); front = sum(m.V[tri[a]].mean(0)[0] < .13 for a, b in pr)
                     self.assertLessEqual(front, LIPS_CROSS, f'{f} at {u}: lips and jaw'); self.assertLessEqual(n - front, max(rest, DEEP_CROSS), f'{f} at {u}: the throat')
+                K = np.array(sorted({tuple(sorted(p)) for f_, t_ in zip(m.C['faces'], m.C['ftag']) if t_ in ('body', 'cap', 'mouth') for p in zip(f_, (*f_[1:], f_[0])) if m.V[list(p), 0].mean() < m.J[0]})); long = lambda Q: np.linalg.norm(Q[K[:, 0]] - Q[K[:, 1]], axis=1); ok = long(m.V) > .0004
+                self.assertLess((long(wide[2.0])[ok] / long(m.V)[ok]).max(), 3.8, f'{f}: no strip of skin is drawn out while the mouth shuts')      # (snapper 7.9, trevally 5.8 before 30 Dec: a pale patch under the mouth's corner; now 3.2 and 2.8)
                 r = m.row; q = wide[1.0][r]; self.assertLess(2 * np.abs(q[m.jr, 2]) / np.linalg.norm(q[m.n // 2, :2] - q[0, :2]), 3.4)      # a funnel, no letter box (a clownfish's is the widest)
                 self.assertGreater(np.abs(wide[1.6][:, 2] * m.ws).max(), np.abs(m.V[:, 2] * m.ws).max() * 1.02)      # the cheeks widen
                 e = m.rec['eye']; rr = e.get('r', .03); skin = np.unique([v for f_, t_ in zip(m.C['faces'], m.C['ftag']) if t_ in ('body', 'cap', 'mouth', 'eye') for v in f_])

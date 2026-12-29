@@ -27,6 +27,7 @@ RING = .80         # ESTIMATE: how nearly the open lips stand in a slanted oval 
 BOW = 1.15         # ESTIMATE: from the side the ring's edge runs back to the corner nearly straight (1 = straight, 2 = a deep C)
 PUFF = .0        # ESTIMATE (heads): the lips' fold unrolls as they are pushed out: they stand fuller by this
 POCKET = .5       # DEFAULT: the pocket behind a gill cover goes with its rim, less and less the deeper it lies, and by this share with the throat round it
+BAG_EDGE = .35    # MEASURED on five fish (mouth lengths; .2 and .5 do the same): over this way from the lips the sinking floor comes in. It began in one step at the first row below them, and that row was drawn out ten times its length: a pale flat patch under the snapper's mouth corner while the mouth shut
 SPREAD = .018     # DEFAULT (body lengths): the sinking floor's edge is this soft, by place and not along the skin: what lies on each other at the shut gill sinks alike
 JOINED = .006     # DEFAULT (body lengths): points of one place that go this far apart are two points (the lips of a shut mouth), not one
 CLEAR = .0012     # DEFAULT (body lengths): two lips that come together while they are still pushed out rest on each other with this much between them (none when shut: the fish as built)
@@ -80,7 +81,9 @@ class Mouth:
         # the floor between chin and girdle is a bag: what the bar drops past the jaw it hangs from both ends of, nothing at the chin's tip, most in its middle
         if s.hy: wh,pv,k=s.hy; bl=pv[0]-tip; q=np.clip((x-tip)/bl,0,1); yl=np.interp(x,[tip,s.J[0],pv[0]],[L['seam'][0][1],s.J[1],pv[1]]); Bt=np.array(rec['outline']['bot']); room=np.maximum(yl-np.interp(x,Bt[:,0],Bt[:,1]),.004); s.bag=np.where(used,po.smooth((yl-y)/(.85*room))*po.smooth(q/.75)*(1-0*q),0); lips=set(v for rr in O['mouth_rows'][:4] for v in rr); s.bag[list(lips|s.eye)]=0; sk_=np.array(sorted({v for f,t in zip(C['faces'],C['ftag']) if t in ('body','cap','mouth') for v in f})); lf_=np.isin(sk_,list(lips|set(s.eye))); dn,jn=cKDTree(V[sk_]).query(V[sk_],k=48); wn=np.exp(-(dn/SPREAD)**2); b_=(s.bag[sk_][jn]*wn).sum(1)/wn.sum(1); s.bag[sk_]=np.where(lf_,0,b_); s.bag=np.where(x<pv[0],s.bag,0)
         s.arm=min(s.arm,CHEEK_MOST*float(np.interp(s.J[0],hw[:,0],hw[:,1]))/math.sin(math.radians(SIDE_DEG)))
-        lp=np.array(sorted(set(v for rr in O['mouth_rows'][:3] for v in rr))); ml=float(np.linalg.norm(L['seam'][-1]-L['seam'][0])); s.ml=ml; dd=cKDTree(V[lp]).query(V)[0]; s.lw=1-po.smooth(dd/(.55*ml)); s.lw[list(s.eye)]=0; s.lt=1-po.smooth(dd/(.40*ml))
+        lp=np.array(sorted(set(v for rr in O['mouth_rows'][:3] for v in rr))); ml=float(np.linalg.norm(L['seam'][-1]-L['seam'][0])); s.ml=ml; dd=cKDTree(V[lp]).query(V)[0]
+        if s.hy: s.bag=s.bag*po.smooth(cKDTree(V[np.array(sorted(lips))]).query(V)[0]/(BAG_EDGE*ml))
+        s.lw=1-po.smooth(dd/(.55*ml)); s.lw[list(s.eye)]=0; s.lt=1-po.smooth(dd/(.40*ml))
         # which column of the lips each point of skin follows (its nearest lip point's), and how far round the ring that column stands: 0 the tip, 1 the corner
         rows=O['mouth_rows'][:4]+O['cavity_rows'][:3]; cid=np.full(len(V),-1); 
         for rr in rows:
