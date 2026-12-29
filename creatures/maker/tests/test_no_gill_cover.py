@@ -39,4 +39,4 @@ def test_one_skin_and_no_dark_hole_are_still_asked(cages):
 def test_up_close_no_edge_is_rolled_where_there_is_no_cover(cages):
     """the close-up level turns a cover's edge into a soft lip that lies on the body (cage/near_mouth.py roll_covers); a slit's two shores are one flat skin. Planted: a cover a hair high keeps its rows."""
     from creature_maker.cage import near
-    grid = dict(covers=[[1, 2]], skin=[3]); assert near.with_covers(grid, cages['said'][2]) == dict(covers=[], skin=[3]) and near.with_covers(grid, cages['nearly'][2]) is grid and near.with_covers(None, cages['said'][2]) is None
+    grid = dict(covers=[[1, 2]], skin=[3], flat=1); assert near.with_covers(grid, cages['said'][2]) == dict(covers=[], skin=[3], flat=0) and near.with_covers(grid, cages['nearly'][2]) is grid and near.with_covers(None, cages['said'][2]) is None

@@ -265,7 +265,7 @@ func _ready() -> void:
 		if head.has_water(): suction = Suction.new(); add_child(suction)
 		var whos := PackedInt64Array(); for i in n: whos.append(CreatureMesh.Individual.of(seed_, i))
 		var who_tex := CreatureMesh.who_table(whos, by_hand, 1.0 if vary_look else 0.0)
-		for m in asset.meshes: for k in m.get_surface_count(): m.surface_get_material(k).set_shader_parameter("head_tex", head.tex); m.surface_get_material(k).set_shader_parameter("who_tex", who_tex)
+		for m in asset.meshes: for q in CreatureMesh.materials(m): q.set_shader_parameter("head_tex", head.tex); q.set_shader_parameter("who_tex", who_tex)
 		for lod in _mm.size(): _mm[lod].set_instance_shader_parameter("head_row", lod)
 		for k in 2:      # the simple fish keep their own build and tint (who_tex), in a second block of rows: its mouth and fins stay at rest
 			var fm: Mesh = _far[k].multimesh.mesh; _far[k].set_instance_shader_parameter("head_row", HeadMotion.FAR_ROW + k)
@@ -281,10 +281,11 @@ func _ready() -> void:
 	if gait != null and thinks == Sim and sim.go != null: _d_nose.resize(n); if sim.go.rolls_any: rolls.resize(n)
 	if _d_nose.size() == n and sim.go.sits_any: sits.resize(n); seat_up.resize(n); seat_up.fill(Vector3.UP); sim.go.sit_h = _belly()
 	if head != null: head.sits = sits
+	if asset.get("meshes", []).size() > 3: CreatureMesh.through_from(asset.meshes[3], near_px)
 	for c in get_children():      # their materials stand: each keeps only what it uses of the creature program (look/program_fit.gd)
 		if c is MultiMeshInstance3D:
 			ProgramFit.fit(c.material_override)
-			if c.material_override == null and c.multimesh.mesh: for k in c.multimesh.mesh.get_surface_count(): ProgramFit.fit(c.multimesh.mesh.surface_get_material(k) as ShaderMaterial)
+			if c.material_override == null and c.multimesh.mesh: for q in CreatureMesh.materials(c.multimesh.mesh): ProgramFit.fit(q)
 	_spawn_outside_rock()
 	_take_snapshot(); _take_snapshot()
 	_bank.resize(n)
@@ -632,7 +633,7 @@ func _draw(alpha: float) -> void:
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
 		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front, head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
-		if _apart and px <= MAPS_PX:
+		if _apart and px <= MAPS_PX and not KeptShade.holds(_size[i], pos.distance_squared_to(_at_eye)):
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
 		elif _apart or (px >= shadow_px and sm != null and pos.distance_squared_to(_at_eye) < lod_dist.y * lod_dist.y):
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
@@ -871,7 +872,7 @@ func wing(i: int) -> float: return gait.wings(i) if gait != null else 0.0
 
 ## The fins that beat as wings, the rays that carry a wave: said once to the surfaces that have them.
 func _set_waves() -> void:
-	for m in asset.meshes: for k in m.get_surface_count(): _wave_uniforms(m.surface_get_material(k))
+	for m in asset.meshes: for q in CreatureMesh.materials(m): _wave_uniforms(q)
 func _wave_uniforms(m: ShaderMaterial) -> void:
 	if m == null or m.get_shader_parameter("fold_on") == null and m.get_shader_parameter("fan_on") == null: return
 	m.set_shader_parameter("fan_wing", 1.0 if gait.wing else 0.0); m.set_shader_parameter("ray_waves", gait.waves)

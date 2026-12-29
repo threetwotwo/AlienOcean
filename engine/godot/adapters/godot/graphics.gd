@@ -50,6 +50,7 @@ static func apply(vp: Viewport, sun: DirectionalLight3D, preset: String) -> void
 ## The size of the finished picture: Performance 1080 lines in the window's shape, Quality 1440 on a finer screen. Comes before scale_of.
 static func canvas(win: Window, preset: String) -> void:
 	ReefCell.detail = CORAL_DETAIL if preset == "performance" and OS.get_environment("AO_CORAL_DETAIL") != "0" else 1.0
+	if OS.get_environment("AO_CORAL_BIG") == "": ReefCell.big_near = ReefCell.BIG_NEAR / ReefCell.detail
 	var lines := 1080 if preset == "performance" else quality_lines(win.size.y)
 	_window_lines = win.size.y if preset == "quality" and lines > 0 else 0
 	picture_lines(win, lines)

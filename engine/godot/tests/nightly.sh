@@ -85,6 +85,8 @@ suite water_light_table env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --r
 suite shader_numbers env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_shader_numbers.gd
 suite program_fit "$G" --headless --path . --script res://tests/test_program_fit.gd
 suite reef_fine_pick "$G" --headless --path . --script res://tests/test_reef_fine_pick.gd
+suite reef_big_near "$G" --headless --path . --script res://tests/test_reef_big_near.gd
+suite reef_big_near_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL BN2"' _ "$G" --headless --path . --script res://tests/test_reef_big_near.gd -- --fault
 suite place_door "$G" --headless --path . --script res://tests/test_place_door.gd
 suite calm_garden env GODOT="$G" OUT="${OUT:-/tmp}/calm_garden" tests/run_calm_garden.sh
 suite way_out python3 tests/test_way_out.py
@@ -120,6 +122,8 @@ suite coral_far $XVFB "$G" --path . --rendering-driver vulkan --script res://tes
 suite coral_far_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL CF1"' _ $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_coral_far.gd -- --fault
 # a close fish wears the maps made for it, not the school's under the same name (28 Dec: the inside of an open mouth came out black)
 suite near_maps "$G" --headless --path . --script res://tests/test_near_maps.gd
+# what lies behind a close fish's clear fin shows through it, near the surface and behind glass too
+suite fins_through $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fins_through.gd
 # the crust of a coral on a rock lies at the foot of the coral that stands there (28 Dec: whoever grows a tree anew makes the crust's picture anew)
 suite crust "$G" --headless --path . --script res://tests/test_crust.gd
 suite shader_slots $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_shader_slots.gd

@@ -4,6 +4,52 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The five close fish have mouths, teeth and see-through fins (29 Dec, close fish thread; in the game on Gary's card, 29 Dec 08:06 Bangkok, "All five"; Gary: "move on to the next big weakest thing: mouth /throat area", "Make sure mouth doesn’t regress. Teeth may need some more love.", "Fish fins. They should be somewhat see through yes, for some species")
+- What you will see (bluestripe snapper, bluefin trevally, sergeant major, moon wrasse, clownfish): lips that close softly on each other, with a pad and a crease at the corner; open, the lip's skin runs on inside and goes over into red gum, each fish's own teeth stand in the gum, there is a tongue, and behind it the throat falls dark. The gill cover ends in a soft edge. Where a living one's fins are clear, the reef shows through them.
+- TEETH, each fish its own, after fish guides and living photos (sources in each record, `teeth._origin_28dec`): snapper small uneven cones and a small pair of fangs above; trevally strong cones set apart; moon wrasse two stout front fangs in each jaw; sergeant major one closed row of flat teeth, about half of them notched; clownfish one row of small cones. All a little rounder and shorter than life, for a friendly face.
+- Each of the five wears its own iris, and its pupil and the opening round the eye are as lopsided as they were measured on living ones (Gary: "The iris can be even more lopsided. Disregard my note about keeping finding Nemo look", "Yes other fish can get more lopsided eyes"; `HAND` 1.0 in `eye_look/outline.py`).
+- IN THE GAME: `creature_school.gdshader` lights a mouth from its opening (MOUTH_FORM, MOUTH_WET), the inside of a lip goes over into the mouth's own colour (`lip_rose`, COLOR.r) and the shut lips' shade goes as they part (COLOR.g). A close fish's clear fins lie over the finished picture in two materials more (`fin_through`, `creature_school_mesh.through_material`), so what shows through is what is really behind, coloured by the fin's own pigment; whoever sets a value on a fish's materials asks `Mesher.materials(mesh)`. `sea_fresh` tells the water by its height, no longer by what lies in the picture's depth.
+- Checked: blind, the new mouth was picked in 20 of 20 pairs (54 against 32; Nestaeric's, our bar, 76). Still rough: the upper jaw's plate has no free rear end with a fold above it, the tongue has no clear tip, the trevally looks thin from straight ahead. Not timed on the Mac.
+- Tests: `tests/test_fins_through.gd` (new, nightly).
+- Packs: lutjanus_kasmira_nemo r23_dec29, caranx_melampygus_nemo r22_dec29, abudefduf_vaigiensis_nemo r12_dec29, thalassoma_lunare_nemo r11_dec29, amphiprion_ocellaris_nemo r18_dec29; they supersede r22, r21, r11, r10 and r17 of 28 Dec. Their records lie in `creatures/maker/records`.
+- EVERY fish with clear fins: the coat of the flank is no longer painted into the back, belly and tail fins from a few metres away; only a side fin has a flank behind it.
+
+## A banded coral shrimp lives at the leaning trees (29 Dec, crab and shrimp thread; Gary's card, 07:48 Bangkok: "Yes, at the two leaning trees")
+- What you will see: on the sunlit rock at the foot of the second leaning tree, 2 m from the harlequin pair, a new shrimp with its arms raised like a boxer's, dark red bands with rows of thorns, a milky body with a white saddle glowing inside, a white blaze between the eyes, blue under the belly, snow white feelers. About twice life size.
+- Hairs and feelers of every crab and shrimp are drawn a little firmer far off and no longer break into dots seen edge on.
+
+## Her pupils stay whole when she glances aside or down (29 Dec, girl's look thread; found by the check up close that the girl's body thread asked for)
+- What you will see: when she glances far to the side (over her shoulder, at her hand) both pupils stay whole and she looks curious; before, half a pupil went behind the corner of the eye by her nose, or under her lid as she looked down, and the look turned sly for up to a second.
+- WHY: the rig lets an eye turn 35 degrees, as a person's does, but her iris is drawn wide, and the corner of her eye stands at 31. It was rare until the new rest gave her eyes real things to look at. Now they follow exactly up to 6 degrees and near 13; her head goes the rest (`adapters/godot/girl_model.gd` EYE_SIDE, like EYE_UP_SHARE for looking up). Looking down, her lids follow half of the way (LID_DOWN; a person's 0.85 laid them over half the pupil). `AO_GIRL_EYE_SIDE=0` = before, both.
+- Test: `tests/test_girl_lids.gd` L4, L5. The nightly run now also has her blink, lids, lips and sleeves with their planted faults (`tests/run_all.sh`).
+
+## Atlas scans a new species (29 Dec, calm garden and robots threads; in the game on Gary's yes, 07:51 Bangkok; Atlas's ears on his yes, 07:33)
+- What you will see: the first time she films a new species well, Atlas darts over, scans it with amber light in three moves, rolls for joy, and the rays from his eye build a fish of light beside her head. Her view leans in by itself and lets go when you steer. The snapper turns its side and holds still for it. Everywhere else Atlas's ears and body move with the water, never quite still.
+- Not timed on the Mac yet. Animals over 1.6 m keep the line of text. More: `engine/godot/CHANGELOG.md`.
+
+## The ship wears the orange of her suit (29 Dec, ships thread; in the game on Gary's yes, 07:23 Bangkok)
+- What you will see: the small ship in the same orange as her suit instead of yellow, near and far. At blue hour it turns copper with a little pink.
+- More: `engine/godot/CHANGELOG.md`.
+
+
+## From 11 m on the ship is drawn in few pieces (29 Dec, ships thread; for the Mac, asked by the speed thread)
+- What you will see: nothing new. Farther than 11 m off the ship is 17 pieces to draw instead of 43, from 30 m 13 instead of 31, and as many fewer in its shadow. Not timed on the Mac yet.
+- More: `engine/godot/CHANGELOG.md`.
+
+## The maker can draw a brow over an eye and a pupil that hangs lopsided (29 Dec, boxfish and fish maker threads; Gary: "the brows are a tiny bit more pronounced and cover the top of the eyes", "The iris can be even more lopsided")
+- What you will see: nothing yet. No fish in the game has these; each is shown to Gary first (the boxfish and the cowfish are the first two).
+- New words in a fish's record: `eye.brow {over, high, turn}`, a shelf of skin over the eye; eye outline `slant` and `sag`, a pupil's upper edge that rises toward the snout and hangs in at its middle; `plates.strung`, spots strung along a line.
+- Every fish from its next pack on: a mark that runs over a crease keeps its edge (`cage/near.py paint_stays`: a point that lost its way on the map finds it again). A horn's broad foot is painted as finely as the skin beside it.
+
+## New foxface and squirrelfish, right from the front (29 Dec, fish maker thread; Gary's card "Put the new foxface and squirrelfish in the game?": "Yes, both")
+- What you will see: the squirrelfish has the two silver stripes over its forehead and its eyes as far apart as in life; the foxface has one thin white line with a yellow spot instead of a white field, and clearer side fins. The black line behind the squirrelfish's gill is gone.
+- EVERY fish of the close kind: no dark blot or dots on top of a thin snout. WHY: for its own shadow a fish is drawn 2 % slimmer, along the way each face looks, and a chin that looks down rose up through the snout. It goes down the light now (`creature_school.gdshader shade_in`, test S52).
+- Records, living readings (word `above`) and packs: siganus_vulpinus_nemo r2_dec29, sargocentron_spiniferum_nemo r4_dec29; they supersede r1_dec28 and r3_dec28.
+- A foxface's torn scrap on the cheek and grey sliver at the gill are gone, in the maker, for every fish. WHY: one face of the skin with two sides on the gill slit made the maker leave out the whole soft edge without a word (`cage/near_mouth.py fringe`; it parts such a face now, and `covers_flat` in the build's stats says how many slits went without, NL1 fails on it). A rolled edge stands nowhere out of the head.
+- Eyes are drawn as lopsided as they were measured from the next pack on (`eye_look/outline.py HAND` 1; Gary: "Yes other fish can get more lopsided eyes"). No fish in the game has them yet: he sees them first.
+- Test S49 no longer asks about skin nobody can see (under the gill cover, in the eye's socket); its limit is the same.
+- Not checked: both swimming in the garden.
+
 ## No more white balls of light in the First Cave (29 Dec, film light thread; found by the ships thread)
 - Soft white balls stood in the First Cave for one picture at a time. Each was one pixel on a coral whose colour could not be worked out; the glare took it for the brightest light there is. Both are mended, so no other material can throw one either. Details: `engine/godot/CHANGELOG.md`.
 

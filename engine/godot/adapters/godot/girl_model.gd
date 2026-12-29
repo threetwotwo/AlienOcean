@@ -10,6 +10,8 @@ const SMILE_REST := 1.35      # the sculpted face is still and reads stern from 
 const BROW_REST := -0.55      # ... with the inner ends of her brows a little up (26 Dec 2026: flat brows and 0.45 of the smile took her charm away; brow_raise lifts the outer ends and made her look cross)
 const STRAIN_SHARE := 0.35    # and a swim doesn't make her frown
 const EYE_UP_SHARE := 0.4     # of the rig's gaze upwards: her iris is wide (36 deg of the ball, a real one 29), at a real eye's 25 deg up it went under the lid and she looked bored
+const EYE_SIDE := Vector2(0.11, 0.235)      # rad: sideways her iris follows the rig's gaze as it is up to the first and nears the second, never past it: for the same wide iris the rig's 35 deg (a person's) put half her pupil behind the corner of the eye, a sly look (29 Dec 2026, seen when her eyes got real things to look at); her head goes the rest
+const LID_DOWN := 0.5         # of her eyes' way down her lids follow (a person's 0.85): over her wide iris they stood on half the pupil as she looked at her hand, a sly look again (29 Dec 2026)
 const LID_UP_UV := 0.22       # how far the upper lid's edge goes up with eye_up at full, in the eye's own measure (1 = 30 mm): the lid's shade on the eye goes with it
 const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 ## metres from which the next, lighter version is drawn
@@ -264,9 +266,12 @@ func _cloth(dt: float) -> void:
 	for b in cloth.used: m[cloth.used[b]] = _pose(b) * (rest[b] as Transform3D).affine_inverse()
 	for b in ["pelvis", "spine_02", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]: at[b] = skel.get_bone_pose_position(idx[b])
 	cloth.step(m, skel.global_position, at, clampf(maxf(in_air, 0.0), 0.0, 1.0), dt); show_cloth()
+const PACK_RISE := 0.0025      # m ... and lifts it by its straps: this is how her breath is seen from the player's own place, behind her
+const PACK_LUNG := Vector2(0.0066, 0.0020)      # m a full breath at rest carries her pack out: her chest's, her belly's (suit_cloth.gd LUNG, behind)
 var _belt := []      # what the two loose belt ends lie on: [place in the made pose, joints, shares, the cloth's knots, shares], ten for each end, from the top down
 func carry_pack(dt: float, kept := PackedFloat32Array()) -> void:
 	var a := _pose("spine_01") * (rest["spine_01"] as Transform3D).affine_inverse(); var b := _pose("spine_02") * (rest["spine_02"] as Transform3D).affine_inverse(); var on := a.interpolate_with(b, Pack.ON["spine_02"])
+	if cloth != null and cloth.ok: on.origin += (on.basis * pack.home.basis.z).normalized() * cloth.lungs.dot(PACK_LUNG) + on.basis.y.normalized() * (cloth.lungs.x * PACK_RISE)      # her back swells under it
 	if cloth != null and cloth.ok and not _belt.is_empty():
 		# where her jacket is now, seen from the pack: ten places under each end (tools/girl_light/suit_fine/belt_ends.py), bent with her and swollen as the cloth is
 		var seen: Transform3D = (on.orthonormalized() * pack.home).affine_inverse(); var m := {}
@@ -343,13 +348,16 @@ func _put(b: String, x: Transform3D) -> void:
 	skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
 func _pose(b: String) -> Transform3D: return Transform3D(Basis(skel.get_bone_pose_rotation(idx[b])), skel.get_bone_pose_position(idx[b]))
 
+static func eye_side(a: float) -> float:
+	var k := EYE_SIDE.x; var room := EYE_SIDE.y - k
+	return a if absf(a) <= k or OS.get_environment("AO_GIRL_EYE_SIDE") == "0" else signf(a) * (k + room * tanh((absf(a) - k) / room))
 var eye_told := {}      # what each eye's shader was told last
 func _apply_eyes(hd: Transform3D) -> void:
 	for sd in eye_mi:
 		(eye_mi[sd] as MeshInstance3D).transform = hd * (rest["head"] as Transform3D).affine_inverse()
 		var g := (hd.basis.inverse() * Basis(skel.get_bone_pose_rotation(idx["eye_" + sd]))).orthonormalized()
 		var e := g.get_euler()
-		if e.x > 0.0: g = Basis.from_euler(Vector3(e.x * EYE_UP_SHARE, e.y, e.z))
+		g = Basis.from_euler(Vector3(e.x * (EYE_UP_SHARE if e.x > 0.0 else 1.0), eye_side(e.y), e.z))
 		var dip: float = face_now.get("eye_close_" + sd, 0.0) if RIG.Blink.NEW else 0.0      # a real eye rolls two degrees down and towards the nose under a falling lid and comes back with it (28 Dec 2026)
 		if dip > 0.0: g = Basis.from_euler(Vector3(-0.040 * dip, (-0.020 if sd == "l" else 0.020) * dip, 0.0)) * g
 		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("eye_b", g * (eye_rest[sd][1] as Basis)); eye_told[sd] = g * (eye_rest[sd][1] as Basis)
