@@ -150,7 +150,8 @@ layout(set = 0, binding = 6, std430) buffer Sparks { uint made; uint p0; uint p1
 uvec3 pcg(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 u01(uvec3 v) { return vec3(v) * (1.0 / 4294967296.0); }
 void main() {
-	find_near(hd, 5.0 * hd);
+	find_near(hd, 9.0 * hd); const float SKIN = 0.8;      // brightest is the torn water behind a body, not its skin, and the parts that face forward stay dark: so dolphins shine at night (Rohr, Latz et al., J. Exp. Biol. 201, 1998: nothing on beak, forehead and fins' front edges; a parted flow far more than a smooth one)
+	
 	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); vec4 w0 = textureLod(water, x / L, 0.0);
 	if (near_n == 0u && dot(w0.xyz, w0.xyz) < 4e-4 && textureLod(map, x / L, 0.0).x <= 0.0) { imageStore(to, p, vec4(0.0)); return; }      // most of the box, most of the time: still, dark and nobody there
 	vec3 m = textureLod(water, (x - 0.5 * dt * w0.xyz) / L, 0.0).xyz;
@@ -162,18 +163,18 @@ void main() {
 	vec3 gx = (textureLod(water, (x + e.xyy) / L, 0.0).xyz - textureLod(water, (x - e.xyy) / L, 0.0).xyz) / hv, gy = (textureLod(water, (x + e.yxy) / L, 0.0).xyz - textureLod(water, (x - e.yxy) / L, 0.0).xyz) / hv,
 		gz = (textureLod(water, (x + e.yyx) / L, 0.0).xyz - textureLod(water, (x - e.yyx) / L, 0.0).xyz) / hv, k3 = vec3(gx.y + gy.x, gx.z + gz.x, gy.z + gz.y);
 	float S = sqrt(2.0 * (gx.x * gx.x + gy.y * gy.y + gz.z * gz.z) + dot(k3, k3)), fresh = 1.0 - clamp(w0.w, 0.0, 1.0);
-	float tg = smoothstep(0.0, 1.0, clamp((S - 0.5 * N.flash.z) / (N.flash.w + 0.5 * N.flash.z), 0.0, 1.0)) * fresh, up = clamp(dt / N.flash.x, 0.0, 1.0);
+	float tg = 2.0 * pow(clamp((S - N.flash.z) / (2.0 * N.flash.w), 0.0, 1.0), 1.2) * fresh, up = clamp(dt / N.flash.x, 0.0, 1.0);
 	// the cells are far thicker than the water a skin really drags, so the push before a swimmer would shine as a dome round its head: ahead of a body only its skin lights
 	float open_ = 1.0;
-	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { uint i = near_[k]; vec3 a = body[i].a.xyz, go = body[i].va.xyz; float v = length(go); if (v > 0.2) { vec3 q = x - mix(a, body[i].b.xyz, clamp(dot(x - a, body[i].b.xyz - a) / max(dot(body[i].b.xyz - a, body[i].b.xyz - a), 1e-6), 0.0, 1.0)); open_ = min(open_, 1.0 - 0.9 * smoothstep(-0.2, 0.5, dot(q, go) / (v * max(length(q), 1e-4)))); } }
+	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { uint i = near_[k]; vec3 a = body[i].a.xyz, go = body[i].va.xyz; float v = length(go); if (v > 0.2) { vec3 q = x - mix(a, body[i].b.xyz, clamp(dot(x - a, body[i].b.xyz - a) / max(dot(body[i].b.xyz - a, body[i].b.xyz - a), 1e-6), 0.0, 1.0)); float w = max(body[i].a.w, body[i].b.w), l = length(q); open_ = min(open_, 1.0 - 0.97 * smoothstep(-0.25, 0.35, dot(q, go) / (v * max(l, 1e-4))) * (1.0 - smoothstep(2.8 * w + hd, 5.0 * w + 2.0 * hd, l))); } }
 	tg *= open_;
 	s.g = tg > s.g ? mix(s.g, tg, up) : s.g * exp(-dt / N.flash.y);
-	s.b = max(s.b * exp(-dt / 1.4), tg); s.r = max(s.r, min(s.g, 1.0));
+	s.b = max(s.b * exp(-dt / 1.4), min(tg, 1.0)); s.r = max(s.r, 0.8 * min(s.g, 1.5));
 	float in_ = 0.0, rub = 0.0;
 	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) {
 		float r; vec3 bv; uint i = near_[k]; float d = skin_dist(i, x, r, bv), wgt = body[i].va.w; float skin = d > -0.5 * hd ? exp(-pow(d / (0.5 * hd + 0.25 * r), 2.0)) : 0.0;
 		// a small body tears the water at its skin more than a large one as fast (the layer it drags is thinner: shear goes with speed^1.5 / length^0.5)
-		float sp = length(bv - w0.xyz * 0.5) * clamp(pow(0.10 / r, 0.3333), 0.6, 1.8), sh = pow(clamp((sp - N.skin.x) / (N.skin.y - N.skin.x), 0.0, 1.0), 1.1) * fresh * skin * wgt * (0.3 + 0.7 * open_);      // half the drag: the water at the skin already goes along
+		float sp = length(bv - w0.xyz * 0.5) * clamp(pow(0.10 / r, 0.3333), 0.6, 1.8), sh = pow(clamp((sp - N.skin.x) / (N.skin.y - N.skin.x), 0.0, 1.0), 1.1) * fresh * skin * wgt * SKIN * smoothstep(0.1, 0.8, open_);      // half the drag: the water at the skin already goes along
 		s.r = min(s.r + N.skin.z * dt * sh, max(s.r, 1.5)); s.g = max(s.g, mix(s.g, sh, up)); s.b = max(s.b, sh); rub = max(rub, skin * wgt * fresh * smoothstep(N.skin.x, 1.0, sp));
 		if (d < -hd) in_ = 1.0;
 	}

@@ -23,6 +23,6 @@ void vertex() {
 }
 void fragment() {
 	vec2 p = (UV * 2.0 - 1.0) * v_px.w, a = abs(p); float r = length(p), k = VIEWPORT_SIZE.y / 1080.0, w = 0.2 * k * k;
-	float arm = max(exp(-a.y * a.y / w) * pow(clamp(1.0 - a.x / v_px.z, 0.0, 1.0), 1.5), exp(-a.x * a.x / w) * pow(clamp(1.0 - a.y / v_px.z, 0.0, 1.0), 1.5)), halo = exp(-2.0 * r * r / (v_px.x * v_px.x)), core = clamp((v_px.y - r) / 0.35, 0.0, 1.0);
+	float arm = max(exp(-a.y * a.y / w) * pow(clamp(1.0 - a.x / v_px.z, 0.0, 1.0), 1.5), exp(-a.x * a.x / w) * pow(clamp(1.0 - a.y / v_px.z, 0.0, 1.0), 1.5)), halo = exp(-2.0 * r * r / (v_px.x * v_px.x)), core = exp(-1.6 * r * r / max(v_px.y * v_px.y, 0.3));
 	ALBEDO = hue * level * v_light * max(core, max(arm * 0.7, halo * 0.45)); ALPHA = 1.0;
 }

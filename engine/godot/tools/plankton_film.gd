@@ -1,5 +1,6 @@
 ## Plankton film 0.1.0 (thread "Make creatures glow through the plankton", 29 Dec 2026): who swims in the glowing water of the moonless night, through the game's own input, light and eye, over open sand.
 ## SCENE=her | fish | atlas | ship   CAM=game (the player's own camera) or right/ahead/up/look-ahead/lens, metres from the one that is filmed, e.g. CAM=3/1/.4/0/50   OUT=dir W=960 HH=540 FROM=3 TO=9 (s) EVERY=2 (ticks a picture)
+## CAM=0:...,4:... cuts from one to the next at those seconds   UNDER_EV=-1 a darker or lighter sea, stops
 ## MOOD=star_night ("" = the plain day, HOUR=11)   PACE=.8 how hard she swims   FISH=snapper COUNT=24
 ## Run: AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --audio-driver Dummy --fixed-fps 60 -s res://tools/plankton_film.gd
 extends SceneTree
@@ -16,6 +17,7 @@ func _initialize() -> void:
 	root.add_child(g)
 func _pad(_t: float):
 	var i = Packet.new()
+	if scene == "ship" and t > 0.5: i.move = Vector2(0, 1); i.look = Vector2(0.35 * sin(t * 0.7), 0.0); return i
 	if t > 0.5: i.move = Vector2(0, float(_env("PACE", "0.8"))); i.look = Vector2(0.30 * sin(t * 0.8), 0.10 * sin(t * 0.6))
 	return i
 func _physics_process(dt: float) -> bool:
@@ -27,6 +29,8 @@ func _physics_process(dt: float) -> bool:
 			var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = 0; ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated")
 		if scene == "atlas" and g.get_tree().get_nodes_in_group("companions").is_empty(): var p = load("res://adapters/godot/atlas_plug.gd").new(); g.add_child(p); g.register_plug(p)
 		if _env("MOOD", "star_night") != "": g.world_root.set_sky_mood(_env("MOOD", "star_night")); g.clock.set_hours(g.world_root.hours)
+		if _env("UNDER_EV", "") != "": g.world_root.sky_mood = g.world_root.sky_mood.duplicate(true); g.world_root.sky_mood.under.ev = float(_env("UNDER_EV", ""))      # a trial: how bright the night is seen from below, stops
+
 		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current()
 		eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye); print("PF ready ", Time.get_ticks_msec() / 1000, " s")
 	t += dt; ticks += 1; if ticks % 30 == 0: print("PF tick ", ticks, " clock ", Time.get_ticks_msec() / 1000.0)
@@ -43,7 +47,10 @@ func _who() -> Vector3:
 func _see() -> void:
 	if cam == null: return
 	var c := _who(); var s: float = v.sub.yaw if v != null else g.girl.body.motor.swimmer.yaw; hd = s if at_ == Vector3.INF else lerp_angle(hd, s, 0.03); at_ = c if at_ == Vector3.INF or at_.distance_to(c) > 3.0 else at_.lerp(c, 0.15)
-	var q := view.split_floats("/"); var b := Basis(Vector3.UP, hd); cam.global_position = at_ + b * Vector3(q[0], q[2], -q[1]); cam.look_at(at_ + b * Vector3(0, 0, -q[3])); g.world_root.set_fov(q[4])
+	var now := view
+	if ":" in view: for w in view.split(","): if t >= float(w.get_slice(":", 0)): now = w.get_slice(":", 1)      # one after the other: CAM=0:3/1/.4/0/50,4:0/-3/.2/0/50
+	if now == "game": cam.global_transform = g.cam.global_transform; g.world_root.set_fov(g.cam.fov); return
+	var q := now.split_floats("/"); var b := Basis(Vector3.UP, hd); cam.global_position = at_ + b * Vector3(q[0], q[2], -q[1]); cam.look_at(at_ + b * Vector3(0, 0, -q[3])); g.world_root.set_fov(q[4])
 func _process(_d: float) -> bool:
 	if not set_: return false
 	RenderingServer.render_loop_enabled = t > from_ - 0.6; k += 1
