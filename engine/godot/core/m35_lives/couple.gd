@@ -99,6 +99,14 @@ func _place(f: One) -> Vector3:
 		o += (h * clampf(d - 1.6, 0.0, 1.8 if first else 0.8) + by * (1.3 if first else 0.65) + Vector3.UP * (0.3 if first else 0.15)) * far_
 	return blue_at + o + Vector3.UP * (0.05 if f.i == front else -0.06) + Vector3(sin(0.7 * t + f.ph), 0.7 * sin(0.9 * t + 2.0 * f.ph), cos(0.6 * t + f.ph)) * 0.03
 
+## One of them has been hurt by her: both bolt at once, stay away longer, and for the rest of her visit neither lets her near, slow or not (the puzzle thread's quick sampler, 29 Dec).
+func hurt(i: int) -> void:
+	trust = 0.0; p.trust_s = 1e9; p.fid_m = 5.5; p.calm_v = 0.12; p.still_k = 0.7; p.hide_s = 22.0; blue = false; call = false; visit = 0.0
+	for f in [fish[i], fish[1 - i]]:
+		if f.state == State.FLEE or f.state == State.HIDE: continue
+		var was: int = f.state; f.quiet = 0.0; feels.append([f.i, "fright", 1.0, _her]); _to(f, State.FLEE); f.path = _round(rounds.size() - 1 if was == State.OUT and not sky.is_empty() else f.spot)
+		if was != State.OUT: f.path.push_front(_before(f.spot, float(p.off) + 0.12))
+
 func _mind(f: One, _dt: float) -> bool:
 	var o: One = fish[1 - f.i]; var rush: bool = f.far < _reach * Nature.mine(trust, float(p.trust_k), f.bold, f.curious) and _her_v > float(p.calm_v)
 	if f.state != State.FLEE and f.state != State.HIDE and (rush or o.state == State.FLEE and o.t > f.react):      # what one has seen the other knows

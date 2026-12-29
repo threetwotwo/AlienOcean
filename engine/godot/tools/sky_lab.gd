@@ -46,8 +46,7 @@ var _now := "-"
 func _mood(m: String) -> void:
 	if m == _now: return
 	_now = m; var day := 24.0 * SkyClock.START_DAY; wr.hours = day
-	var n := m.trim_prefix("today:"); var mood := SkyMap.named(n); var sea := wr.sea_params()
+	var n := m.trim_prefix("today:"); var mood := SkyMap.named(n)
 	if m.begins_with("today:"): wr.set_sky_mood(""); wr.hours = day + (float(mood.hour) if not mood.is_empty() else float(n)); wr.sky_overcast = float(mood.get("cover", 0.0))
 	else: wr.set_sky_mood(m)
-	for k in mood.get("sea", {}): sea[k] = mood.sea[k]
-	wr._surface.fft.set_params(sea)
+	wr._surface.fft.set_params(wr.sea_params().merged(mood.get("sea", {}), true))      # (the plain dome is shown over the same sea)

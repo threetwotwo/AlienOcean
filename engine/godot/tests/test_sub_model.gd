@@ -7,10 +7,11 @@
 ## SM14 the ball's glass is drawn as thick as it is built (tools/small_sub/chassis.py R, THICK), on the ball the model has (fault bubble: half as thick)
 ## SM6 every seat fits from her (1.45 m) to a tall man (1.87 m): the cushion 340 to 420 mm over the floor, his head 40 mm or more from the glass.  SM7 each grip of the driver is 28 to 40 mm thick (its lean adds up to 10).
 ## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (lifted in his dock: his lens 318 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
-## SM15 nothing of the case stands before the left screen: it lies turned as its case was built (fault tilt: turned to a point 8 cm lower, as it was for half a day)
+## SM15 from her eye nothing stands before the two pictures: they lie turned as their case was built, and the brow over them hides nothing (fault tilt: turned to a point 8 cm lower, as it was for half a day; fault brow: an eye 20 cm higher, whose sight the brow would cut)
 ## SM16 the feelers it knows rock by tilt with the hull (fault upright: as until 29 Dec 2026; in a climb a foot was felt 25 cm beside where it is, and stood 16 cm deep in the fallen arch)
 ## SM17 near, middle and far model wear one coat, the builder's own (tools/small_sub/sub_b.py coat: the dye of her suit), and no other strong colour covers more of the hull (fault yellow: as until 29 Dec 2026)
-## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt|upright|yellow]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
+## SM18 each sign lies clear of its control and nearer to it than to any other: at least 8 mm and 1.8 times as far (Gary, 29 Dec 2026: "Need better spacing"; fault crowd: one pair moved 14 mm towards the next)
+## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt|upright|yellow|brow|crowd]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
 const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd"); const Aboard := preload("res://core/m09_vessel/aboard.gd"); const Cockpit_ := preload("res://adapters/godot/cockpit.gd")
 var fails := 0
@@ -128,7 +129,8 @@ func _initialize() -> void:
 		var q_ := Cockpit_.lies(sc_, i_); var hid := 0; var of_ := 0; var w_: float = sc_.size[0]; var h_: float = sc_.size[1]
 		for y in 7: for x in 9:
 			var e_ := Vector2((x - 4) / 8.0 * 0.92, (y - 3) / 6.0 * 0.92)
-			of_ += 1; var from_ := q_ * Vector3(e_.x * w_, e_.y * h_, 0.0); var to_e := from_ + q_.basis.z * 0.06; var hits := false
+			if Vector2(maxf(absf(e_.x) * w_ - w_ * 0.5 + 0.052, 0.0), maxf(absf(e_.y) * h_ - h_ * 0.5 + 0.052, 0.0)).length() > 0.046: continue      # its corners are round
+			of_ += 1; var from_ := q_ * Vector3(e_.x * w_, e_.y * h_, 0.0); var to_e := from_.lerp(Vector3(sc_.eye[0], float(sc_.eye[1]) + (0.20 if fault == "brow" else 0.0), sc_.eye[2]), 0.92); var hits := false
 			for k: String in pts:
 				if hits or not k.begins_with("room/") or k.ends_with("/glass"): continue
 				var v_: PackedVector3Array = pts[k]; var t_: PackedInt32Array = tri[k]; var o_: Vector3 = at[k]
@@ -161,4 +163,19 @@ func _initialize() -> void:
 		var most := ""; for k_: String in many: if most == "" or many[k_] > many[most]: most = k_
 		worn.append(most)
 	ok(coat != "" and worn.all(func(w: String) -> bool: return w != "" and absf(Color(w).r - Color(coat).r) + absf(Color(w).g - Color(coat).g) + absf(Color(w).b - Color(coat).b) < 0.02), "SM17 its coat is %s near, in the middle and far off: %s" % [coat, worn])
+	var lie := {}      # name -> its points, in the cabin
+	for w: String in rec.controls:
+		for k: String in ["key_" + w, "on_" + w]:
+			var all_ := PackedVector3Array()
+			for q: String in pts: if q.begins_with(k + "/"): for p: Vector3 in pts[q]: all_.append(p + at[q] + (Vector3(-0.0095, 0.0, 0.0102) if fault == "crowd" and w == "lamps" else Vector3.ZERO))
+			lie[k] = all_
+	var apart := func(p: String, q: String) -> float:
+		var d := INF
+		for u: Vector3 in lie[p]: for i in range(0, lie[q].size(), 3): d = minf(d, u.distance_squared_to(lie[q][i]))
+		return sqrt(d)
+	var own_ := INF; var next_ := INF
+	for w: String in rec.controls:
+		own_ = minf(own_, apart.call("on_" + w, "key_" + w))
+		for o: String in rec.controls: if o != w and rec.controls[o].hand == rec.controls[w].hand: next_ = minf(next_, apart.call("on_" + w, "key_" + o))
+	ok(own_ > 0.008 and next_ > 1.8 * own_, "SM18 a sign lies %.0f mm from its control, %.0f mm from the next one" % [own_ * 1000.0, next_ * 1000.0])
 	print("SUB MODEL ", fails, " failed"); quit(1 if fails > 0 else 0)

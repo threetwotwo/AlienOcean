@@ -4,6 +4,8 @@ extends SceneTree
 class Who:
 	var pos := Vector3(25, -10, 0)
 	var vel := Vector3.ZERO
+	var pace: float:
+		get: return vel.length()
 class Crew:
 	var who := Who.new()
 	func player(): return who

@@ -18,7 +18,15 @@ const JET_S := 0.25                     # s: how long a jet of water takes
 var cleaner = null; var mind = null; var _net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}
 var silt = null; var _fog: MultiMesh; var _y0 := 0.0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray := PhysicsRayQueryParameters3D.new(); var _mid := Vector3.ZERO; var _live := false
 
-func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = rec_.duplicate(true); _y0 = surface_y; _dir = dir; _ray.collision_mask = 1; name = "Dwell_" + String(rec.mind); mind = MINDS[rec.mind].new()
+## Record "leaves": what one drops while it feeds and she may take ("crumb of picked sponge"): only once she has been near for LEAVES_S and it has gone on eating all that time, one at a time, none after she took it. (The puzzle thread, 29 Dec; Gary: "need to get the right conditions in which the player will eventually get footage and dna sample".)
+signal shed(at: Vector3)
+const LEAVES_S := 12.0
+var species := ""; var label := ""; var what := ""; var _near_s := 0.0; var _left := false
+func _leave(at: Vector3) -> void:
+	if what == "" or _left or _near_s < LEAVES_S: return
+	_left = true; shed.emit(at)
+
+func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = rec_.duplicate(true); _y0 = surface_y; _dir = dir; _ray.collision_mask = 1; name = "Dwell_" + String(rec.mind); mind = MINDS[rec.mind].new(); species = String(rec.species); label = String(rec.get("label", species.capitalize())); what = String(rec.get("leaves", ""))
 
 func _ready() -> void:
 	add_to_group("observe_subjects"); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(rec.file) if String(rec.file).is_absolute_path() else _dir.path_join(rec.file))); var n := 1; var seed_ := int(rec.get("seed", 1)); var params: Dictionary = rec.get("params", {})
@@ -59,11 +67,13 @@ func plug_tick(dt: float, services) -> void:
 	if not _live:
 		_live = true; s.brain = mind
 		for i in mind.fish.size(): s.L[i] = mind.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (mind.fish[i].pos - s.origin) / s.bl
-	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = (a.vel as Vector3).length(); school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
+	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
+	if what != "": _near_s = _near_s + dt if _eye.distance_to(_mid) < 7.0 and not mind.fish.any(func(f): return f.state == mind.State.FLEE) else 0.0
 	if far(): return
 	school.advance(dt, false)
 	for q in s.felt:
 		var at: Vector3 = q[3]; took[q[1]] = took.get(q[1], 0) + 1
+		if q[1] == "pick": _leave(at)
 		if q[1] == "blow":                    # the jet throws the sand on ahead of its snout, never over the fish
 			var on: Vector3 = mind.fish[q[0]].dir; silt.current = on * 0.07 + Vector3.UP * 0.02; silt.leak(at + on * 0.22 + Vector3.UP * 0.05, JET_S, q[2])
 		if school.head == null: continue
