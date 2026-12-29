@@ -21,8 +21,10 @@ func _init() -> void:
 static func axes(north: Vector3, turn: float) -> Basis:
 	var n := north.normalized(); return Basis(WorldRoot.to_godot(Vector3.RIGHT.rotated(n, turn)), WorldRoot.to_godot(Vector3.UP.rotated(n, turn)), WorldRoot.to_godot(Vector3.BACK.rotated(n, turn)))
 
-func push(way_: Dictionary, sky: Basis, lift: float, a: Vector4, b: Vector4) -> void:
-	way = way_; mat.set_shader_parameter("turn", sky); mat.set_shader_parameter("lift", lift); mat.set_shader_parameter("moon_a", a); mat.set_shader_parameter("moon_b", b)
+func push(way_: Dictionary, sky: Basis, lift: float, a: Vector4, b: Vector4, lux := 0.0) -> void:
+	way = way_
+	mat.set_shader_parameter("drowned", 1.3 * maxf(lux - 0.2, 0.0))      # (a night with full moons has 0.19 lux; at dusk, 1 lux, only the brightest are out)
+	mat.set_shader_parameter("turn", sky); mat.set_shader_parameter("lift", lift); mat.set_shader_parameter("moon_a", a); mat.set_shader_parameter("moon_b", b)
 	for k in ["gain", "size", "colour", "twinkle", "faint"]: mat.set_shader_parameter(k, float(way[k]))
 
 ## the next falling star at a time the story (or a film) picks, and where it falls: a direction in the world, or nothing = anywhere

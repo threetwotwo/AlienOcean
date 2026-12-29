@@ -7,10 +7,11 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, 
 uniform mat3 turn;                  // the sky's own axes to the world's, now
 uniform float lift = 1.0;           // what the night's finish takes off the sky, given back
 uniform float gain = 1.0;
-uniform float size = 1.0;
+uniform float size = 1.0;            // of a star's point and arms
 uniform float colour = 1.0;
 uniform float twinkle = 1.0;
 uniform float faint = 1.0;          // share of the small stars: a moonlit sky drowns them
+uniform float drowned = 0.0;        // stars weaker than this are lost in the light of dusk
 uniform vec4 moon_a;                // direction, radius (rad)
 uniform vec4 moon_b;
 uniform vec4 fall;                  // the falling star: when it starts (s), three numbers of chance
@@ -18,10 +19,11 @@ global uniform float sky_time;
 uniform sampler2D list : filter_nearest, hint_default_black;      // tools/sky/grow_stars.py: direction (octahedral), light, colour
 varying vec3 light_;
 varying flat vec3 hue_;             // a star is white in its middle and shows its colour in the glow round it
-varying flat vec4 what;             // kind, core size in the quad, rays, turn
+varying flat vec4 what;             // kind, the core's width (px), the points' light, their length (px)
 varying vec2 at_;
 float wave(float t, float s) { return 0.5 * sin(t + s) + 0.3 * sin(t * 1.73 + s * 5.1) + 0.2 * sin(t * 2.91 + s * 9.7); }
 float past(vec3 d, vec4 m) { return smoothstep(m.w * 1.00, m.w * 1.12 + 0.002, acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0))); }
+float near(vec3 d, vec4 m) { if (m.w <= 0.0) return 0.0; float a = acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0)); return exp(-a / 0.16); }      // how much of a moon's glow lies here
 void vertex() {
 	int id = VERTEX_ID / 6, at = VERTEX_ID % 6, wide = textureSize(list, 0).x; bool falls = id >= wide * textureSize(list, 0).y;
 	vec2 corner = vec2(at == 1 || at == 2 || at == 4 ? 1.0 : -1.0, at == 2 || at == 4 || at == 5 ? 1.0 : -1.0);
@@ -39,13 +41,15 @@ void vertex() {
 		float low = smoothstep(1.2, 5.0, air), t = sky_time * mix(2.6 + 2.6 * luck, 5.0 + 4.0 * luck, low), s = luck * 91.7;
 		float deep = twinkle * mix(0.62, 1.25, low) * mix(0.35, 1.0, smoothstep(0.15, 0.9, y));      // (the air's lens flashes more than it fades: the logarithm swings evenly, as measured in real starlight)
 		vec3 tw = exp(deep * vec3(wave(t, s), wave(t - 0.55 * low, s), wave(t - 1.1 * low, s)) - 0.12 * deep * deep);
-		float breath = 0.5 + 0.5 * sin(sky_time * (0.35 + 0.4 * fract(luck * 7.3)) + luck * 40.0);
-		float big = smoothstep(0.9, 5.0, y);
-		y *= mix(faint, 1.0, smoothstep(0.25, 0.9, y));
-		float core = mix(0.66, 2.7, pow(clamp(y / 5.0, 0.0, 1.0), 0.55)) * k; core = max(core, 0.7);
-		float reach = core * mix(3.0, 11.0, smoothstep(0.3, 4.0, y)); px = reach;
-		hue_ = mix(vec3(1.0), own, colour * 1.5); light_ = vec3(1.0) * dim * tw * y * through * free * (1.0 + 0.35 * twinkle * big * (breath - 0.5));
-		what = vec4(0.0, core / reach, big * (0.35 + 0.65 * breath * breath), luck * 0.6 - 0.3);
+		// POINTED, as the Unreal night had it (sun_v184.py M_Stars, v27 to v87; Gary on it: "stars are back with glints! i want it this style, keep it", and on 29 Dec: "instead of a radial blur we used a pointed star"):
+		// a sharp point, and the brighter ones flash four short arms, each on its own time; no round glow. Near a moon they drown in its light (Gary, v42: "stars should be more dim closer to the moon")
+		y *= mix(faint, 1.0, smoothstep(0.25, 0.9, y)) * (drowned > 0.0 ? smoothstep(0.7 * drowned, 1.8 * drowned, y) : 1.0);
+		float veil = near(d, moon_a) + near(d, moon_b); y *= y / (y + 2.2 * veil + 1e-4);
+		float g = clamp(log2(max(y / 0.7, 1.0)) / 3.6, 0.0, 1.0), ph = fract(sky_time * mix(0.45, 0.8, luck) + luck * 13.7);
+		float flash = mix(1.0, 0.30 + 0.70 * smoothstep(0.0, 0.25, ph) * (1.0 - smoothstep(0.55, 0.95, ph)), twinkle);
+		float core = mix(0.62, 1.15, g) * k; core = max(core, 0.6); float arm = mix(2.5, 13.0, g * g) * k; px = max(4.0 * core, arm + 1.0);
+		hue_ = mix(vec3(1.0), own, colour); light_ = dim * tw * min(y, 1.2 + 0.35 * y) * through * free * mix(1.0, 0.55 + 0.45 * flash, step(0.01, g));
+		what = vec4(0.0, core, pow(g, 0.8) * flash, arm); at_ = corner * px;
 		p.xy += corner * px * 2.0 / VIEWPORT_SIZE * p.w;
 	} else {                       // the falling star: a thin bright streak, a second long
 		float t = (sky_time - fall.x) / 0.9; float az = fall.y * 6.2831853, h = mix(0.35, 0.75, fall.z); vec3 a = normalize(vec3(cos(az), h, sin(az)));
@@ -63,12 +67,11 @@ void vertex() {
 void fragment() {
 	vec2 q = at_; float r2 = dot(q, q), a = 0.0; vec3 tint = vec3(1.0);
 	if (what.x < 0.5) {
-		float c2 = what.y * what.y; float core = exp(-0.5 * r2 / (c2 * 0.36)), glow = 0.20 * exp(-sqrt(r2) / (what.y * 0.95)) + 0.010 * (1.0 - r2) * (1.0 - r2); a = core + glow; tint = max(mix(vec3(1.0), hue_, mix(1.25, 0.45, core * smoothstep(0.25, 0.4, what.y) + core * what.z)), 0.0);      // a small clear core in a soft glow
-		if (what.z > 0.0) {      // the few brightest have fine rays that come and go
-			float s = sin(what.w), k = cos(what.w); vec2 w = abs(vec2(k * q.x + s * q.y, k * q.y - s * q.x)); float th = what.y * 0.34, l = 0.30 + 0.45 * what.z;
-			a += what.z * 0.30 * (exp(-w.y * w.y / (th * th)) * pow(max(1.0 - w.x / l, 0.0), 3.0) + exp(-w.x * w.x / (th * th)) * pow(max(1.0 - w.y / l, 0.0), 3.0));
+		float core = exp(-0.5 * r2 / (what.y * what.y)); a = core; tint = mix(hue_, vec3(1.0), 0.6 * core);
+		if (what.z > 0.0) {
+			vec2 w = abs(q); float th = 0.42 * what.y * what.y; vec2 l = pow(max(1.0 - w / what.w, 0.0), vec2(2.0));
+			a += 0.85 * what.z * (1.0 - core) * max(exp(-w.y * w.y / th) * l.x, exp(-w.x * w.x / th) * l.y);
 		}
-		a *= smoothstep(1.0, 0.7, r2);
 	} else { float l = 0.5 + 0.5 * q.x; a = exp(-q.y * q.y / (0.09 * (0.25 + 0.75 * l))) * l * l * smoothstep(1.0, 0.96, l); }
 	ALBEDO = light_ * tint * a;
 }

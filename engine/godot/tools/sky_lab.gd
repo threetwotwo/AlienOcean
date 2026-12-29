@@ -43,7 +43,7 @@ func _process(_d: float) -> bool:
 	else: sun = WorldRoot.to_godot(wr.state.sun.dir)
 	var c: Array = CAMS[shots[at][0]].duplicate(); var turn: float = c[0] if c[0] != 0.0 else float(SkyMap.named(str(shots[at][1]).trim_prefix("today:")).get("view", 60.0)); var a := atan2(sun.z, sun.x) + deg_to_rad(turn); if shots[at][0] == "frame": c[2] = float(wr.sky_mood.get("look_up", c[2])); c[3] = float(wr.sky_mood.get("lens", c[3]))      # (a sky whose picture stands higher)
 	var e := deg_to_rad(c[2]); var from := Vector3(0, wr.water.level + c[1], 0)
-	stand.rotation.y = -a - PI / 2
+	stand.rotation.y = -a - PI / 2; stand.visible = c[1] < 0.0      # (from above, one of these stones was a dark patch in the moonlit sea)
 	cam.look_at_from_position(from, from + Vector3(cos(a) * cos(e), sin(e), sin(a) * cos(e)), Vector3.UP); wr.set_fov(c[3]); wr.apply(cam.global_position.y); var see := -cam.global_basis.z; wr.view_adapt(see.y, 9.0, wr.water.level - cam.global_position.y, -1.0, see); wait = 30      # (her eye as it is after a while of looking there)
 	return false
 var _now := "-"

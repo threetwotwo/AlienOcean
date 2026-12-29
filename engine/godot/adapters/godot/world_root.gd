@@ -1694,7 +1694,7 @@ func _push_stars(st: Dictionary) -> void:
 	var face := {"moon_cap": lerpf(old.moon_cap, float(m.cap) * up, dark), "moon_sat": lerpf(old.moon_sat, m.sat, dark), "moon_blue": lerpf(old.moon_blue, 1.0, dark), "moon_craters": lerpf(MOON_FACE, m.craters, dark), "maria": lerpf(old.maria, m.maria, dark), "moon_halo": lerpf(0.08 * MOON_FACE, m.halo, dark), "moon_halo_w": lerpf(1.6, m.wide, dark), "planetshine": lerpf(old.planetshine, m.shine, dark), "moon_a_night": Vector3(m.A[0], m.A[1], m.A[2]), "moon_b_night": Vector3(m.B[0], m.B[1], m.B[2])}
 	for k in face: sky_mat.set_shader_parameter(k, face[k])
 	var rim := func(n: String, i: int) -> Vector4: var d := to_godot(st[n].dir); return Vector4(d.x, d.y, d.z, deg_to_rad(SkyClock.MOONS[i].drawn_deg * MOON_DRAWN_K * 0.5))
-	star_field.push(way, st.sky, up * dark, rim.call("A", 0), rim.call("B", 1))
+	star_field.push(way, st.sky, up * dark, rim.call("A", 0), rim.call("B", 1), float(st.total))
 
 func _push_sky(st: Dictionary) -> void:
 	var mat := sky_mat; agx_fx.photo_sky = float(StarField.asked(sky_mood).photo) if not sky_mood.is_empty() else PHOTO_SKY
