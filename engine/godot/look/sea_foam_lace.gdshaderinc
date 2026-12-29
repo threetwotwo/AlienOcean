@@ -76,23 +76,24 @@ float st_n(vec2 x, float w, float l, uint who, vec2 px, out float seen) { seen =
 // threads side by side, one to a lane w wide: v = across / w, along = how far down it, in its own lengths. Each has its own place in its lane and its own thick and thin stretches, and ends in a point. Out: the share of this pixel it covers, for half a width of h (in lanes)
 // (first drawn as the lines where a noise passes zero: those close into loops, and looked at along the wind the loops were worms)
 float st_thread(float v, float along, float h, uint who) {
-	float f = max(fwidth(v), 1e-4), i = floor(v), d = v - i - (0.5 + 0.44 * (sf_vn(vec2(0.55 * along + 31.0 * fract(0.618 * i), i), who + 1u) - 0.5)); h *= clamp(2.6 * sf_vn(vec2(along + 17.0 * fract(0.381 * i), i), who) - 0.55, 0.0, 1.7);
+	float f = max(fwidth(v), 0.09), i = floor(v), d = v - i - (0.5 + 0.44 * (sf_vn(vec2(0.55 * along + 31.0 * fract(0.618 * i), i), who + 1u) - 0.5)); h *= clamp(2.6 * sf_vn(vec2(along + 17.0 * fract(0.381 * i), i), who) - 0.55, 0.0, 1.7);
 	return mix(clamp((min(h, d + 0.5 * f) - max(-h, d - 0.5 * f)) / f, 0.0, 1.0), clamp(1.7 * h, 0.0, 1.0), smoothstep(0.45, 1.1, f));
 }
 vec2 foam_streaks(vec2 x, float c, float new_, float blown) {
 	vec2 px = vec2(fwidth(x.x), fwidth(x.y));
-	float b0 = sf_vs(x / vec2(41.0, 12.0) + 3.1, 101u), b1 = sf_vs(x / vec2(13.0, 3.7) + 8.4, 102u), b2 = sf_vs(x / vec2(3.9, 1.1) + 1.7, 103u), b3 = sf_vs(x / vec2(0.90, 0.33) + 6.1, 113u) * (1.0 - smoothstep(0.1, 0.33, px.y)); x.y += 1.9 * b0 + 0.75 * b1 + 0.24 * b2 + 0.05 * b3;      // (they wander, as water does; never so far that one turns across the wind)
+	float b0 = sf_vs(x / vec2(41.0, 12.0) + 3.1, 101u), b1 = sf_vs(x / vec2(13.0, 3.7) + 8.4, 102u), b2 = sf_vs(x / vec2(3.9, 1.1) + 1.7, 103u), b3 = sf_vs(x / vec2(0.90, 0.33) + 6.1, 113u) * (1.0 - smoothstep(0.1, 0.33, px.y)); x.y += 1.9 * b0 + 0.95 * b1 + 0.33 * b2 + 0.06 * b3;      // (they wander, as water does; never so far that one turns across the wind)
 	float r = mix(0.6, 1.0, blown), k0, k1, k2, k3, k4;
 	// where it has gathered: lanes some metres apart and lanes within them, with gaps
-	float n0 = st_n(x, 3.3, 19.0 * r, 104u, px, k0), n1 = st_n(x, 1.25, 6.5 * r, 105u, px, k1), n2 = st_n(x, 0.50, 2.6 * r, 106u, px, k2), lane = 0.42 * n0 + 0.36 * n1 + 0.22 * n2, h = clamp(c * mix(0.05 + 1.75 * smoothstep(0.33, 0.74, lane), 1.10, 0.75 * new_), 0.0, 0.80 + 0.30 * new_);
+	float n0 = st_n(x, 3.3, 13.0 * r, 104u, px, k0), n1 = st_n(x, 1.25, 4.6 * r, 105u, px, k1), n2 = st_n(x, 0.50, 1.9 * r, 106u, px, k2), lane = 0.42 * n0 + 0.36 * n1 + 0.22 * n2, h = clamp(c * mix(0.05 + 1.75 * smoothstep(0.33, 0.74, lane), 1.10, 0.75 * new_), 0.0, 0.80 + 0.30 * new_);
 	// and what it is: threads, of four widths, each as wide as there is foam for; where there is much they close up to white, where there is little the finest are left, in dashes
 	float n3 = st_n(x, 0.30, 0.80, 109u, px, k3), n4 = st_n(x, 0.085, 0.24, 108u, px, k4), n5 = k4 > 0.0 ? mix(0.5, sf_vn(x / vec2(0.075, 0.036), 114u), k4) : 0.5, bead = 0.30 + 1.4 * (0.45 * n3 + 0.33 * n4 + 0.22 * n5), fray = 0.55 * (n4 - 0.5) + 0.35 * (n5 - 0.5);
-	float t1 = st_thread(x.y / 0.95 + 0.25 * fray, x.x / (5.2 * r), (0.95 * h * h + 0.03 * h) * bead, 110u), t2 = st_thread(x.y / 0.37 + 0.45 * fray + 0.37, x.x / (2.3 * r), (0.90 * h * h + 0.12 * h) * bead, 120u);
-	float t3 = st_thread(x.y / 0.15 + 0.7 * fray + 0.71, x.x / (1.05 * r), (0.80 * h * h + 0.24 * h) * bead, 130u), t4 = k4 > 0.0 ? mix(0.25 * h, st_thread(x.y / 0.058 + 0.9 * (n5 - 0.5), x.x / (0.46 * r), (0.65 * h * h + 0.26 * h) * bead, 140u), k4) : 0.25 * h;
+	float t1 = st_thread(x.y / 0.95 + 0.25 * fray, x.x / (3.4 * r), (0.95 * h * h + 0.03 * h) * bead, 110u), t2 = st_thread(x.y / 0.37 + 0.45 * fray + 0.37, x.x / (1.6 * r), (0.90 * h * h + 0.12 * h) * bead, 120u);
+	float t3 = st_thread(x.y / 0.15 + 0.7 * fray + 0.71, x.x / (0.80 * r), (0.80 * h * h + 0.24 * h) * bead, 130u), t4 = k4 > 0.0 ? mix(0.25 * h, st_thread(x.y / 0.058 + 0.9 * (n5 - 0.5), x.x / (0.36 * r), (0.65 * h * h + 0.26 * h) * bead, 140u), k4) : 0.25 * h;
 	// under and round them a skin of single bubbles, too thin to be white: no patch ends as if cut out with scissors
 	float skin = 0.34 * smoothstep(0.10, 0.75, h * (0.55 + 0.9 * bead * 0.5)) * (0.45 + 1.1 * n5) * mix(1.0, 0.25, smoothstep(0.02, 0.12, px.y));
-	float cover = (1.0 - (1.0 - t1) * (1.0 - 0.95 * t2) * (1.0 - 0.85 * t3) * (1.0 - 0.6 * t4) * (1.0 - skin)) * smoothstep(0.004, 0.05, h);
-	float lump = 0.5; if (new_ > 0.03) lump = 0.5 + 0.50 * (mix(0.5, sf_vn(x / vec2(1.5, 0.80), 116u), 1.0 - smoothstep(0.3, 0.8, px.y)) - 0.5) + 0.45 * (mix(0.5, sf_vn(x / vec2(0.52, 0.27), 117u), 1.0 - smoothstep(0.1, 0.27, px.y)) - 0.5) + 0.35 * (mix(0.5, sf_vn(x / vec2(0.17, 0.10), 118u), 1.0 - smoothstep(0.04, 0.10, px.y)) - 0.5);      // (what has just fallen over is a heap of froth, not paint)
-	return vec2(cover, clamp(1.3 * new_ * (lump - 0.5) + 0.24 + 0.55 * h + 0.55 * (n2 - 0.5) + 0.22 * (n4 - 0.5) + 0.25 * new_, 0.0, 1.0));
+	float froth = 0.94 * smoothstep(0.42, 0.78, h + 0.60 * (n3 - 0.5) + 0.60 * (n4 - 0.5) + 0.55 * (n5 - 0.5));      // (much foam is one mass with pits in it. Only broad threads side by side left it full of dark cracks, like a broken pane)
+	float cover = (1.0 - (1.0 - t1) * (1.0 - 0.95 * t2) * (1.0 - 0.85 * t3) * (1.0 - 0.6 * t4) * (1.0 - skin) * (1.0 - froth)) * smoothstep(0.004, 0.05, h);
+	float heap = max(new_, 0.7 * smoothstep(0.30, 0.75, h)), lump = 0.5; if (heap > 0.03) lump = 0.5 + 0.50 * (mix(0.5, sf_vn(x / vec2(1.5, 0.80), 116u), 1.0 - smoothstep(0.3, 0.8, px.y)) - 0.5) + 0.45 * (mix(0.5, sf_vn(x / vec2(0.52, 0.27), 117u), 1.0 - smoothstep(0.1, 0.27, px.y)) - 0.5) + 0.35 * (mix(0.5, sf_vn(x / vec2(0.17, 0.10), 118u), 1.0 - smoothstep(0.04, 0.10, px.y)) - 0.5);      // (what has just fallen over is a heap of froth, not paint)
+	return vec2(cover, clamp(1.3 * heap * (lump - 0.5) + 0.24 + 0.55 * h + 0.55 * (n2 - 0.5) + 0.40 * (n4 - 0.5) + 0.40 * (n5 - 0.5) + 0.25 * new_, 0.0, 1.0));
 }
 #endif

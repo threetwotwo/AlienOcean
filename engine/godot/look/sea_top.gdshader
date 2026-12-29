@@ -184,7 +184,7 @@ void fragment() {
 		under = textureLod(screen_tex, uvh, 0.0).rgb * own * exp(-c * Lp) * sea_true_down(hsc, air) + w_glow(sea_gdt(T), 0.0, Lp) * veil * sea_true_down(0.5 * hsc, air) * water_exposure;
 	}
 	// 0.13.0 (28 Dec, the storm): breaking seas beat air into their top metres, and a crest full of it is a wall, not a window: a hull behind one stood in it as in green glass
-	float beaten = th > 0.0 ? 1.0 - exp(-0.40 * clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0) * th) : 0.0; under *= 1.0 - beaten;
+	float beaten = th > 0.0 ? 1.0 - exp(-1.30 * clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0) * th) : 0.0; under *= 1.0 - beaten;
 	float H = mix(Hg, mix(hsc, max(hsc, Hg), beaten), wsc);      // (beaten white it is as deep as the open sea beside it, else the hull is a ghost in the crest)
 	// 0.11.0 lit faces (Gary's style pick 28 Nov 13:08Z, "Subtle": storm waves read as lit masses with a shaded side): the
 	// sun's beam enters the water through the drawn facet, not through a level sea. A facet turned to the sun takes more of
@@ -324,7 +324,7 @@ void fragment() {
 		a.y += 1.3 * sf_vs(a / vec2(31.0, 9.0), 121u); vec2 mp = (still - wd * 5.0 - sea_foam_org.xy) / sea_foam_org.z + 0.5; vec2 up_ = textureLod(sea_foam, mp, 1.0).rb; float inn = sea_foam_org.w * step(max(abs(mp.x - 0.5), abs(mp.y - 0.5)), 0.49);
 		float apx = max(fwidth(a.y), 0.12 * fwidth(a.x)), d1 = mix(0.5, sf_vn(a / vec2(26.0, 3.4), 122u), 1.0 - smoothstep(1.1, 3.4, apx)), d2 = mix(0.5, sf_vn(a / vec2(12.0, 1.15), 123u), 1.0 - smoothstep(0.38, 1.15, apx)), d3 = mix(0.5, sf_vn(a / vec2(5.0, 0.38), 124u), 1.0 - smoothstep(0.12, 0.4, apx)), d4 = mix(0.5, sf_vn(a / vec2(2.1, 0.13), 125u), 1.0 - smoothstep(0.05, 0.14, apx));
 		float comb = 0.36 * d1 + 0.30 * d2 + 0.21 * d3 + 0.13 * d4, src = mix(0.25, clamp(0.03 + 0.26 * up_.x + 1.1 * sf_flare(up_.y), 0.0, 1.0), inn);
-		float veil = 1.0 - exp(-gale * src * smoothstep(0.40, 0.80, comb) * 0.26 / max(abs(V.z), 0.16));
+		float veil = 1.0 - exp(-gale * src * smoothstep(0.40, 0.80, comb) * 0.20 / max(abs(V.z), 0.16));
 		ALBEDO = mix(ALBEDO, sf_daylight() * (0.80 / PI) * mix(1.0, SF_STORM_SKY, fo.storm) * water_exposure, veil * smoothstep(2.0, 9.0, length(cam - wi)));
 	}
 	// 0.8.1: art direction: the last half degree of sea under the horizon melts into the sky's horizon (look/sky does the

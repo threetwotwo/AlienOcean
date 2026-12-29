@@ -123,7 +123,7 @@ static func beaufort(force: int, base: Dictionary = OPEN_OCEAN) -> Dictionary:
 ## 2 to 60 m on its back stand 2.6 times as thick (their energy) as in the grown sea of this spectrum, as hard wind heaps them (saturation about .012, Romero & Melville 2010). deg: where wind and waves come from
 static func young_storm(force := 11, deg := 40.0) -> Dictionary:
 	var p := beaufort(force); var up := float(WMO_HS[force]) / 11.5
-	p.wind_deg = deg; p.swell_deg = deg; p.fetch_km = 0.515 * float(p.fetch_km); p.swell_hs = 7.4 * up; p.swell_tp = 10.8 * sqrt(up); p.swell_s = 14.0; p.heap = 2.6; return p
+	p.wind_deg = deg; p.swell_deg = deg; p.fetch_km = 0.515 * float(p.fetch_km); p.swell_hs = 7.4 * up; p.swell_tp = 10.8 * sqrt(up); p.swell_s = 14.0; p.heap = 4.4; return p
 
 static func _table(t: Array, U: float) -> float:
 	if U <= t[0][0]: return t[0][1]

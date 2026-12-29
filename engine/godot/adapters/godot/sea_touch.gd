@@ -128,7 +128,7 @@ func _settle(b: Dictionary, i: int) -> void: b.fed[i] = _load(b, i)
 ## So it stays near life: coming out, water leaves with a body and never faster than it (_comes_out); going in, the white goes about as high as the body fell. WILD is the one number of art, what is added to the speed of a hard entry.
 ## A ship's is larger: the air tears her sheets to spray, which these laws of a clean laboratory do not know
 const WILD := [0.10, 1.30]      # her and an animal; a ship
-static func wild(U: float, R := 0.0) -> float: return 1.0 + lerpf(WILD[0], WILD[1], smoothstep(0.6, 2.4, R)) * smoothstep(1.0, 4.0, U)
+static func wild(U: float, R := 0.0) -> float: return 1.0 + lerpf(WILD[0] * smoothstep(1.0, 4.0, U), WILD[1] * smoothstep(2.0, 6.5, U), smoothstep(0.6, 2.4, R))      # (a ship that only nods in a breeze pushes water aside, white and low: it takes a slam before the air tears it to spray)
 
 ## going in: the wetted edge runs out over the ball at dc/dt (Wagner: c = sqrt(3 R h)), so the first water is thin, fast and low, the last slow, thick and steep
 func _goes_in(b: Dictionary, i: int, was: Vector3, v: Vector3, U: float, s0: float, s1: float, wy: float, dt: float, t: float, flat: float) -> void:

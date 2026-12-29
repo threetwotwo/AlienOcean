@@ -49,6 +49,7 @@ global uniform vec3 water_sun_air;
 global uniform float water_sun_lux;
 global uniform float water_exposure;
 uniform sampler2D spume : filter_linear_mipmap, repeat_disable;   // T_OO_Spume: 4 x 4 puffs, R = density
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;      // (0.9.0: what stands in the way of the smoke, a ship's side)
 uniform vec4 kit = vec4(0.0, 0.016667, 0.0, 0.0);    // the tank's Kit: the sea's clock s, frame time s
 uniform vec4 sea_k = vec4(0.35, 1.8, 3.0, 8.0);      // the tank's SeaK: -, Hs m, breaking speed m/s, wind m/s
 uniform vec4 spray = vec4(1.0, 1.0, 1.0, 1.0);       // the tank's Spray: amount, -, sprite size, -
@@ -65,6 +66,7 @@ varying vec4 info;                // corner xy, cover (- for the puff pictures: 
 varying vec4 aux;                 // height over the water m, distance m, the drops' radius in corner units, age / life
 varying flat vec2 v_card;         // half its width m, how many times longer than wide
 varying vec3 v_air;                // where this corner is in the air that flies with the wind: m along it, across it, up (one field of streaks for all veils)
+varying flat float v_gone;         // how far the crest has let go of this veil, 0..1
 varying flat float seed;          // the tank's Info.w
 varying float hgt;                // this corner's height over the water under the sprite, m
 varying flat vec3 e_day;          // the foam's light: the beam on a level face plus the sky, lux
@@ -138,7 +140,7 @@ void vertex() {
 	info = vec4(corner, 0.0, 0.0);
 	aux = vec4(0.0);
 	seed = 0.0; v_card = vec2(1.0); v_air = vec3(0.0);
-	hgt = 0.0;
+	hgt = 0.0; v_gone = 0.0;
 	e_day = vec3(0.0);
 	uvec2 hc = uvec2(ivec2(cell) + 65536);
 	float U = sea_k.w;
@@ -289,7 +291,7 @@ across_ = smoothstep(0.30, 0.80, length(e1 - kw * dot(e1, kw)) / max(length(e1),
 				// the drops' own radius (1-3 mm) in the quad's corner units
 				aux = vec4(hz, dist, mix(0.002, 0.006, r3.w) / R, clamp(age / life, 0.0, 1.0));     // v10: .w its age / life
 				if (veil > 0.5) aux.z = length(smoke);
-				hgt = world.z - zs; v_air = vec3(dot(world.xy, wd) - 0.80 * U * kit.x, dot(world.xy, wn), world.z);
+				hgt = world.z - zs; v_gone = let_go; v_air = vec3(dot(world.xy, wd) - 0.80 * U * kit.x, dot(world.xy, wn), world.z);
 				// the foam's light (sea_foam_shade.gdshaderinc sf_daylight): the beam on a level face plus the sky's
 				// light on it, five looks at the dome, cosine weighted
 				vec3 e = 0.36 * sky_dome_nits(vec3(0.0, 1.0, 0.0));
@@ -304,6 +306,7 @@ across_ = smoothstep(0.30, 0.80, length(e1 - kw * dot(e1, kw)) / max(length(e1),
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }
 
+float metres_off(float d, vec4 m2, vec4 m3) { d = max(d, 1e-6); return -(m2.z * d + m3.z) / (m2.w * d + m3.w); }
 void fragment() {
 	vec2 uv = info.xy;
 	float a = abs(info.z);
@@ -319,7 +322,7 @@ void fragment() {
 	float cov = 0.0;
 	vec2 shreds = spray_shreds(uv, v_card.y, v_card.x, info.w > 1.5 ? lf : 0.15 + 0.85 * lf, 1.0, uint(seed * 4095.0)); float puff = shreds.x;
 	if (info.w > 3.5) {
-		shreds = spray_smoke(uv, aux.z, v_card.x, uint(seed * 4095.0), px * v_card.x, info.w - 4.0, v_air); cov = shreds.x; shreds.y = 1.2 * (shreds.y - 0.45);
+		shreds = spray_smoke(uv, aux.z, v_card.x, uint(seed * 4095.0), px * v_card.x, info.w - 4.0, v_air, v_gone); cov = shreds.x; shreds.y = 1.2 * (shreds.y - 0.45);
 	} else if (info.w > 2.5) {
 		shreds = spray_tails(uv, v_card.y, lf, uint(seed * 4095.0), px); cov = shreds.x; shreds.y = 1.2 * (shreds.y - 0.45);
 	} else if (info.z < 0.0) {
@@ -354,6 +357,9 @@ void fragment() {
 	// Unreal's Depth Fade (150 cm of scene depth behind the pixel), from the pixel's height over the water under its
 	// sprite along the view (see the header)
 	float fade = clamp(hgt / (max(abs(w.y), 0.05) * FADE_M), 0.0, 1.0);
+	// 0.9.0: a veil has a thickness. Where it runs into a ship's side only what hangs before that side is seen, more and more of it; drawn flat it ended there on a ruled line
+	// (and it is as long as a wave's side: the water under its middle says nothing of the water under its end. Measured from there it was cut off level, metres up in the air over the next trough. The sea itself hides what is under it)
+	if (info.w > 3.5) fade = smoothstep(0.0, 1.0, (metres_off(textureLod(depth_tex, SCREEN_UV, 0.0).r, INV_PROJECTION_MATRIX[2], INV_PROJECTION_MATRIX[3]) - metres_off(FRAGCOORD.z, INV_PROJECTION_MATRIX[2], INV_PROJECTION_MATRIX[3])) / 3.0);
 	ALBEDO = C * water_exposure;
 	ALPHA = a * clamp(cov, 0.0, 1.0) * fade;
 }

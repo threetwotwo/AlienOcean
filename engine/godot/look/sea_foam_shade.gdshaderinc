@@ -310,11 +310,11 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 	// fresh one's opacity (at force 4 old foam at full white read as flat chips pasted on the sea)
 	foam *= mix(1.0, mix(SF_AGED_OP, 1.0, op_y) * mix(0.35 + 0.65 * op_y, 0.7 + 0.3 * op_y, storm), SF_AGE_TWICE) * mix(SF_AGED_B, 1.0, op_y);
 	// the lace (v6): the holes between the bubbles near the eye, v334's wind streaks further out
-	float blown = clamp((U - 9.0) / 9.0, 0.0, 1.0);      // (0.9.0: the tank's own drawing up to a fresh breeze, as it was; the harder it blows the more of foam_streaks, below, and in a gale nothing else)
+	float blown = clamp((U - 9.0) / 9.0, 0.0, 1.0), lines = clamp((U - 4.0) / 3.0, 0.0, 1.0);      // (0.9.0: from a light breeze on foam is drawn as streaks, below, and blown says how far the wind has drawn them out; the tank's own drawing is left for less wind)
 	float fpl = max(fp, 0.7 * fpa / mu);      // (a slope seen along the water: there the pixel is long, and holes smaller than it drew rows of dots. Its long side counts)
 	float wl = 1.0 - smoothstep(0.04 * SF_S1, 0.2 * SF_S1, fpl);
 	float wl2 = 1.0 - smoothstep(0.16 * SF_S1, 0.8 * SF_S1, fpl);
-	if (foam > 0.001 && wl2 > 0.0 && blown < 1.0) {
+	if (foam > 0.001 && wl2 > 0.0 && lines < 1.0) {
 		vec2 q = vec2(xw.x / SF_ST, xw.y) / SF_S1;
 		float vn0 = sf_vs(q * 0.6 + 3.1, 0u);
 		float vn1 = sf_vs(q * 0.6 + 7.7, 0u);
@@ -359,8 +359,8 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		float lit = mix(far_c, smoothstep(t - lw_f, t + lw_f, lace), wl);
 		foam = mix(foam, lit, mix(max(wl, 0.85 * wl2), wl, SF_SOFT));
 	}
-	if (blown > 0.0 && raw > 0.001) {      // 0.9.0: streaks down the wind, as the tank had them, down to a thread's width (look/sea_foam_lace, foam_streaks). (0.6.0 to 0.8.0: a net of cells, which the waves squeezed and stretched like jelly)
-		vec2 st = foam_streaks(xw, clamp(0.74 * pow(fcov, 1.3) + 0.45 * fresh, 0.0, 1.0), fresh, blown); foam = mix(foam, st.x, blown); o.thick = mix(o.thick, st.y, blown);
+	if (lines > 0.0 && raw > 0.001) {      // 0.9.0: streaks down the wind, as the tank had them, down to a thread's width (look/sea_foam_lace, foam_streaks). (0.6.0 to 0.8.0: a net of cells, which the waves squeezed and stretched like jelly)
+		vec2 st = foam_streaks(xw, clamp(mix(1.05, 0.74, blown) * pow(fcov, mix(1.1, 1.3, blown)) + mix(0.35, 0.45, blown) * fresh, 0.0, 1.0), fresh, blown); foam = mix(foam, st.x, lines); o.thick = mix(o.thick, st.y, lines);
 	}
 	o.foam = foam;
 	o.fresh = fresh;
