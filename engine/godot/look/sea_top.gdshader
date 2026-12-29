@@ -321,7 +321,7 @@ void fragment() {
 	// light, not before them: the same sums, but none of their values is held through the march, which keeps the shader smaller)
 	vec3 Rd0 = reflect(-V, N);                            // the mirror ray of the drawn facet (the sun's glint)
 	vec3 Rd = normalize(Rd0 + vec3(0.0, 0.0, sea_horizon_lift * 1.414 * sv));   // the mean mirrored ray from higher sky (1.414: as before the per-axis sigma; art lever)
-	vec3 refl = (sea_prof & 256) == 0 ? sky_dome_nits(sea_gdt(Rd)) : vec3(water_sky_nits);   // profiling 256: no sky dome
+	vec3 refl = (sea_prof & 256) == 0 ? sky_dome_rough(sea_gdt(Rd), sea_gdt(Rd0), sea_horizon_lift * sv) : vec3(water_sky_nits);   // profiling 256: no sky dome
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
 	// 0.18.0 (29 Dec; Gary: "faint black thin hairlines"): the storm sky has dark bands of cloud, and each lay mirrored on the near water as a thin dark ring, clean as on a pond. A gale roughens every hand's width of the water: it mirrors no band, only
 	// how the sky brightens upward (the closed sky's own law, CIE). In the everyday sea's program this line is not
@@ -426,8 +426,10 @@ void fragment() {
 	// (29 Dec, seen from high up: the edge lies lower the higher the eye, with a wider rim of haze. An eye up to 2 m over the sea sees it as before)
 	float low = max(sqrt(2.0 * max(cam.z - water_y, 0.0) / SEA_CURVE_M) - 0.0045, 0.0);
 	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, max(V.z - low + max(stands, 0.0) / max(length(cam - wi), 1.0), 0.004 * sea_wind.z * sea_wind.z / max(length(cam - wi), 1.0))));      // (an eye in a trough is under the level: the waves round it are not far off for that. The last term: a third of the waves' height in this wind, .02 m on the lagoon, 3.7 in a storm)
+	// 0.18.0 (29 Dec; Gary: "atmosphere might be the missing piece/glue"): damp air lies on the sea and takes the light over the horizon; without it sea and sky were two cards with a knife's edge between
+	if (sky_mood_on > 0.0) melt = 1.0 - (1.0 - melt) * mix(1.0, exp(-length(cam - wi) * sky_mist), 0.9);
 	if (melt > 0.0) {
-		// by night the drawn sky is lifted and the finish takes the lift off again, off this strip too as far as it is sky (look/agx_post; 29 Dec: a guess at what the finish does stood here, and left a pale row)
+		// by night the drawn sky is lifted and the finish takes the lift off again, off this strip too as far as it is sky (look/agx_post, the same sums; 29 Dec: a guess at what the finish does stood here, and left a pale row)
 		vec3 hz = sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015))));
 		ALBEDO = mix(ALBEDO, hz * water_exposure, melt) * pow(sea_melt_lift.x, melt);
 	}

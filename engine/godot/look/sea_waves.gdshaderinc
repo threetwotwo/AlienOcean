@@ -77,7 +77,8 @@ vec3 sea_disp_at(vec2 X, float de) {
 			// A crest may come to a point, never through itself. The push sideways gathers the water at a crest; where several waves meet it gathered more than there was, the sheet crossed itself and stood open with its grey underside up. So
 			// there is only so much gathering to be had (1 = all the water; most = .72, nearer to 1 the crest was a crease as in cloth; less where the net is coarse), and the long waves take their share first, each band held back by what the longer
 			// ones left it. (All bands held back by one number was wrong: it changed from one ripple to the next, and tore at the metres the long waves push)
-			float sq = -0.5 * (pinch.x + pinch.y) + sqrt(0.25 * (pinch.x - pinch.y) * (pinch.x - pinch.y) + pinch.z * pinch.z), room = max(most - held, 0.04), f = sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0; held += max(sq, 0.0) * f; D += vec3(at_.xy * f, at_.z);
+			float sq = -0.5 * (pinch.x + pinch.y) + sqrt(0.25 * (pinch.x - pinch.y) * (pinch.x - pinch.y) + pinch.z * pinch.z), room = max(most - held, 0.04), f = sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0; held += max(sq, 0.0) * f;
+			if (c > 1) f = c == 2 ? 0.40 : 0.15;      // (the waves under 6 m push a fixed part of their way. Held back point by point they folded MORE, 1.05 % of the sea against .04 % so: the holding changes within the few centimetres they push. Counted on the sea's own maps, plans/whitewater/lab/fold.py) D += vec3(at_.xy * f, at_.z);
 #else
 			D += w * textureLod(sea_disp, vec3(X / L, float(c)), lod - mb).xyz;
 #endif

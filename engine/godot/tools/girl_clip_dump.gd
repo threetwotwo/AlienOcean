@@ -4,6 +4,7 @@
 ##   COURSE=swim  hang, swim, turn left, turn right, climb, dive, sprint, stop, hang (24 s)   |   land  stand, walk, turn left, turn right, stop, run, stop (14 s)
 ##   COURSE=ways  the stick to one side, to the other, back, forward to one side, stop, back to the other (14 s): she turns to where she goes
 ##   COURSE=jumps  sprint, two leaps, stop, two jumps from a stand, jog and leap (13 s)
+##   COURSE=touch  her hand runs along a wall on her left, then over a meadow under her, then along a wall on her right (24 s): her neck turns furthest there
 ##   COURSE=flail  no game behind it: she hangs upright and her arms go through all a pair of arms can do (28 Dec 2026, Gary: "Make her do some poses with arms flailing about , elbows bent to see what needs fixing"),
 ##         FLAIL below, a second in each, then both arms turn like a windmill (26 s). Her body's own rules for calm limbs and for room between arm and trunk work on it as in the game
 ##   OUT=file.bin  EVERY=4 (every n-th step of 1/60 s)
@@ -23,7 +24,11 @@ func _initialize() -> void:
 	if _env("COURSE", "") == "flail": to_ = float(_env("TO", "26"))
 	if land:
 		var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(80, 1, 80); cs.shape = bx; b.add_child(cs); b.position = Vector3(0, BASE - 0.5, 0); root.add_child(b)
-	rig = ActorRig.new(); root.add_child(rig); rig.spawn(Vector3(0, BASE + 0.05, 8) if land else Vector3(0, -6, 0), not land)
+	if _env("COURSE", "") == "touch":
+		for w: Array in [[-0.95, -5.5], [0.95, -21.5]]: var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(1, 6, 9); cs.shape = bx; b.add_child(cs); b.position = Vector3(w[0], -6, w[1]); root.add_child(b)
+	rig = ActorRig.new(); root.add_child(rig)
+	if _env("COURSE", "") == "touch": rig.soft_top = func(p: Vector3, _r: float) -> Dictionary: return {"y": -6.35, "share": 0.7} if p.z < -9.0 and p.z > -17.5 else {}
+	rig.spawn(Vector3(0, BASE + 0.05, 8) if land else Vector3(0, -6, 0), not land)
 	f = FileAccess.open(_env("OUT", "/tmp/girl_clip.bin"), FileAccess.WRITE)
 
 func _stick(s: float):
@@ -33,6 +38,8 @@ func _stick(s: float):
 		if s > 3.0 and s < 4.5: yaw += 1.4 * dt
 		if s > 5.0 and s < 6.5: yaw -= 1.4 * dt
 		if s > 7.0 and s < 9.0: k.thrust = 1.0
+	elif _env("COURSE", "") == "touch":
+		if s > 0.5: k.move = Vector2(0, 0.36)
 	elif _env("COURSE", "") == "ways":
 		if s > 0.5 and s < 8.6 or s > 9.4 and s < 12.0:
 			var a := deg_to_rad(-90.0 if s < 2.5 else 90.0 if s < 4.6 else 180.0 if s < 6.4 else 45.0 if s < 8.6 else -135.0); k.move = Vector2(-sin(a), cos(a))

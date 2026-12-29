@@ -102,6 +102,9 @@ void vertex() {
 	VERTEX = sea_gdt(wi);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+#ifdef WHITE_VEIL
+	if (CAMERA_POSITION_WORLD.y - sea_eye_wave - water_y > 0.5) POSITION = vec4(0.0, 0.0, -2.0, 1.0);      // (an eye over the water sees the sea's underside nowhere but in the last few folds of its sheet, as grey slits in the foam: there the sheet's next layer shows instead)
+#endif
 	vec3 eye = CAMERA_POSITION_WORLD - vec3(0.0, sea_eye_wave, 0.0); float bath = sea_bathy_depth(eye.xz);
 	v_eye = vec4(water_y - eye.y, 0.0, sea_bathy_ss(20.0, 120.0, bath), 0.0); v_eye.w = w_unified_w(v_eye.x);
 	WEye e = w_eye(v_eye.x, v_eye.z, sea_bathy_ss(20.0, 120.0, max(bath, v_eye.x)));
