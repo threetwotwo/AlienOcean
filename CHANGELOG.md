@@ -10,6 +10,12 @@ day the milestone was reached.
 - WHY it was not there: she had tiny jumps of a third of a degree, a tenth of a millimetre on her eye: true to life, but nobody can see them. Of the jumps people make in everyday life a third are under 2 degrees and most of the others under 15. Viewers call eyes that jump at random jittery and eyes that jump with a purpose friendly, so hers go by the spots of a thing, not by dice alone (sources in `core/m04_body/eye_life.gd`).
 - Switch: AO_EYE_LIFE=0. New `tests/test_eye_life.gd`; J40 in `tests/test_body_stress.gd` allows the reading. Film: `CAM=headeyes` in `tools/girl_film.gd`.
 
+## The yellow boxfish and the longhorn cowfish learn to swim (29 Dec, fish movement thread; Gary on the film: "Yes, both"; a place on the reef for each comes next)
+- What you will see: a little yellow box that whirrs, spins on the spot, pecks and backs out; a horned box that hangs over the sand, blows it away in puffs and rocks back with each, then kicks off three times and glides. Nothing of their shells ever bends. Their back and belly fins whirr twice as fast as in the film (Gary: "The dorsals might need to flap faster").
+- For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again; every bite of a quick eater lifts its puff of sand, small mouths too.
+- More: `engine/godot/CHANGELOG.md`, `engine/godot/fish/GAIT.md`.
+
+
 ## No white flash when the hour jumps (29 Dec, film light thread; found by the ships thread)
 - What you will see: when the story or her sleep moves the clock from day to dusk while she is under water, the picture goes straight to dusk. Before, five to seven pictures were plain white.
 - For everyone who draws pictures: a tool with a camera of its own had two layers of water in the picture, and the outdated one won now and then (the First Cave stood white at blue hour). A world has one layer now. A white cave in an older picture was this, not the game. Details: `engine/godot/CHANGELOG.md`.

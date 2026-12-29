@@ -193,6 +193,9 @@ func breathes(r: Dictionary) -> void:
 	if data.is_empty() or r.is_empty(): return
 	breath_hz = float(r.get("hz", breath_hz)); air = air.merged(r, true)
 
+## A fish in a hard shell (fish/gait.gd box): its skull is a part of the shell and does not lift.
+func shelled() -> void: _neck.clear()
+
 ## This species' own bite in place of the one all share (fish/eats.gd).
 func feeds(e) -> void:
 	if data.is_empty() or e == null: return
@@ -359,7 +362,7 @@ func unpaired_now(i: int, u: float, bend := 0.0) -> Color:
 	var w := FOLD_HANG.lerp(FOLD_CRUISE, smoothstep(OAR_U.x, OAR_U.y, u)); var turn := smoothstep(0.1, 0.6, absf(bend))      # (in a turn they stand up, a keel)
 	if gait != null and u > FOLD_AT.x: w = w.lerp(FOLD_SPRINT, smoothstep(FOLD_AT.x, FOLD_AT.y, u))
 	w.r += 0.3 * (0.5 - _bold[i]); w *= 1.0 - turn
-	if gait != null and (not gait.plain or i < sits.size() or gait.up[i] > 0.01): w = gait.carried(w, sits[i] if i < sits.size() else 0.0, gait.up[i])
+	if gait != null and (not gait.plain or i < sits.size() or gait.up[i] > 0.01): w = gait.carried(w, sits[i] if i < sits.size() else 0.0, gait.up[i], i)
 	_rest[i] = w; return _fold[i]
 
 func put_unpaired(row: int, k: int, c: Color) -> void: put(4 * ROWS + row, k, c)
