@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The curved horizon from high up (29 Dec, light thread)
+- Gary 02:55Z: "Does the horizon curve slightly like in unreal era. Test from high altitude too". It does, by the same planet (200 km); from the water the bend is under a pixel, from 30 m it begins to show, from 300 m it is plain.
+- What you will see: from a kilometre up no band any more where the drawn sea ended at 6 km, and a thin rim of haze along the curved edge. From the water all is as before.
+- Picture: plans/look/moon_path_dec29/horizon_curve_by_height.jpg.
+
 ## One path of moonlight on the sea, and no fine line at the horizon (29 Dec, light thread)
 - What you will see: on a moonlit night one path of light runs from under the moon to you. Before, the glints lay as a wide round patch. Gary's card 29 Dec 02:19Z: "Yes, put it in".
 - Gary 02:19Z: "There is a very fine hairline at the horizon do you see it". Gone at night, at dusk and at midday.

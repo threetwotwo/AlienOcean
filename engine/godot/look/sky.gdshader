@@ -277,8 +277,9 @@ void sky() {
 				far_c = sea_bathy_sand(H) * exp(-c * Lb) + w_glow(Tg, 0.0, Lb) + rrs * Ed / 0.98 * (vec3(1.0) - exp(-(water_kd + water_ku) * H));
 			}
 			COLOR = F * sky_overcast_air(dome(r, normalize(dome_sun)) * sky_norm, r) + (1.0 - F) * far_c;
+			float low = max(sqrt(2.0 * max(ch, 0.0) / 2.0e5) - 0.0045, 0.0);      // (look/sea_top: the edge as seen from high up)
 			vec3 hz = normalize(vec3(v.x, 0.0015, v.z));          // the sea's last half degree melts into the horizon (look/sea_top)
-			COLOR = mix(COLOR, sky_overcast_air(dome(hz, normalize(dome_sun)) * sky_norm, hz) * lift, sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012, -v.y)));
+			COLOR = mix(COLOR, sky_overcast_air(dome(hz, normalize(dome_sun)) * sky_norm, hz) * lift, sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, -v.y - low)));
 			// 29 Dec (Gary: "There is a very fine hairline at the horizon"): the drawn sea curves away (look/sea_waves SEA_CURVE_M), so its edge lies sqrt(2 h / R) under the level, two rows of a picture for an eye 2 m up.
 			// Down to that edge there is only sky; far sea was painted into the gap, a thin dark line
 			float bent = ch > 0.0 && !AT_CUBEMAP_PASS ? smoothstep(0.0, 1.0, ch) : 0.0;

@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, light thread): the horizon from high up
+- `world_root.gd`: over 80 m the camera's far plane goes out to the curved sea's edge (the ring mesh reaches 32 km); below, VIEW_FAR_M as before.
+- `look/sea_top`, `look/sky`, `look/agx_post`: the sea melts into the haze at its curved edge, `low` under the level, not at the level line. 0 for an eye up to 2 m.
+
 ## 0.6.0-dev (29 Dec 2026, light thread): the moon's path; a clean horizon
 - `look/sea_top.gdshader` 0.16.0: by night the mean glint comes from the slope half way between eye and moon and the share of facets that have it, with more steep ones than a bell curve. By day (sea_glint_soft 0) pixel for pixel as before.
 - `look/sky.gdshader`: down to the curved sea's edge, sqrt(2 h / R) under the level, there is sky; far sea was painted there.
