@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.9.0 (rock cast, 28 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.9.1 (rock cast, 28 Dec 2026): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -213,14 +213,19 @@ def rise(tops, sand, path, c=0.2, beside=None):
     R = R[::-1]; L = L[::-1]; open(path, 'wb').write(np.array([lo[0], -(lo[1] + (n[1] - 1) * c), c, n[0], n[1]], '<f4').tobytes() + np.stack([R, L], -1).astype('<f2').tobytes()); print('%s: %d x %d, up to %.2f m' % (path, n[0], n[1], R.max()))      # (rows run north to south, as the game's z does)
 
 
-def laid(old):
-    """The drifts that stay (--keep) as rise() wants them: with only the new ones in its file, every other rock of the place was told that no sand has drifted there, and no sand ran up over its foot (28 Dec)."""
+def laid(old, shells=()):
+    """The drifts that stay (--keep) as rise() wants them: with only the new ones in its file, every other rock of the place was told that no sand has drifted there, and no sand ran up over its foot (28 Dec).
+    shells: the stones that stand in them. A drift goes on under its rock, and there it is dark; what the rock's skin has to know is the shade of the open sand beside it, as bank() says it. Read straight from the file, a kept rock wore sand half as light as the sand at its foot (0.9.1)."""
     if not len(old['F']): return []      # (every drift is laid anew)
     V = old['POSITION'][:, [0, 2, 1]].astype(float) * [1, -1, 1]; F = old['F']; lab = connected_components(coo_matrix((np.ones(2 * len(F)), (F[:, [0, 1]].ravel(), F[:, [1, 2]].ravel())), (len(V),) * 2), False)[1]; out = []; C = 0.09
     for q in range(lab.max() + 1):
         k = lab == q
         if k.sum() < 60: continue      # (a crumb of a drift: its neighbour's edge)
         f = F[k[F[:, 0]]]; a = V[k, :2].min(0); n = np.ceil((V[k, :2].max(0) - a) / C).astype(int) + 1; h = np.full((n[1], n[0]), -99.0); lay_down(V, f, *a, C, np.full(h.shape, 99.0), h); light = np.full(h.shape, -99.0); lay_down(np.c_[V[:, :2], old['TEXCOORD_1'][:, 0]], f, *a, C, np.full(h.shape, 99.0), light); out.append((a, C, np.where(h < -90, np.nan, h), np.where(light < -90, 1.0, light)))
+        a, C, h, light = out[-1]; top = np.full(h.shape, -99.0)
+        for v, t in shells: lay_down(v, t[((v[t][:, :, :2].max(1) > a) & (v[t][:, :, :2].min(1) < a + C * n)).all(1)], *a, C, np.full(h.shape, 99.0), top)
+        shows = top > np.nan_to_num(h, nan=-99) + 0.05
+        if shows.any() and not shows.all(): out[-1] = (a, C, h, light[tuple(ND.distance_transform_edt(shows, return_indices=True)[1])])
     return out
 
 
@@ -261,7 +266,7 @@ def main():
     def lie(rows): return [(v @ A[:, :3].T + A[:, 3], f) for s in rows for A in [np.array(s['at'], float).reshape(3, 4)] for v, f in [cast.shell(s['piece'])]]
     shells = lie(S); old = None
     if a.keep:
-        again, gone = beside(shells, lie(mine(a.was)), S, mine(a.was), ground); S, shells = [S[i] for i in again], [shells[i] for i in again]; old = whole(a.keep); V = old['POSITION'] * [1, 1, -1]; lab = connected_components(coo_matrix((np.ones(2 * len(old['F'])), (old['F'][:, [0, 1]].ravel(), old['F'][:, [1, 2]].ravel())), (len(V),) * 2), False)[1]; V = V[:, [0, 2, 1]]
+        again, gone = beside(shells, lie(mine(a.was)), S, mine(a.was), ground); stay = [q for i, q in enumerate(shells) if i not in again]; S, shells = [S[i] for i in again], [shells[i] for i in again]; old = whole(a.keep); V = old['POSITION'] * [1, 1, -1]; lab = connected_components(coo_matrix((np.ones(2 * len(old['F'])), (old['F'][:, [0, 1]].ravel(), old['F'][:, [1, 2]].ravel())), (len(V),) * 2), False)[1]; V = V[:, [0, 2, 1]]
         out_ = np.bincount(lab, gone(V)) / np.bincount(lab) > .5; k = ~out_[lab]; f = old['F'][k[old['F'][:, 0]]]; u, q = np.unique(f, return_inverse=True); print('kept as they are: %d of %d corners; laid anew: %d stones' % (len(u), len(V), len(S))); old = {n: v[u] for n, v in old.items() if n != 'F'} | {'F': q.reshape(-1, 3)}
     out = []; tops = []; rng = np.random.default_rng(3); reef = []; roots = []; also = json.load(open(a.also or a.laid))
     if a.corals: from perch import points; R = json.load(open(a.laid))['reef']; reef = [points(f if os.path.exists(f) else e['file'].replace('res:/', res)) @ M[:, :3].T + M[:, 3] for e in R if '/kf_' in e['file'] for f in [os.path.join(res, e['file']).replace('.glb', '_l1.glb')] for M in np.array(e['at'], float).reshape(-1, 3, 4)]
@@ -274,7 +279,7 @@ def main():
     for q in groups([(v[:, :2].min(0), v[:, :2].max(0)) for v, _ in shells]):
         M = [np.array(S[i]['at'], float).reshape(3, 4) for i in q]; rng = np.random.default_rng(3) if also.get('over') else rng; b = bank([shells[i] for i in q], ground, tree, rng, reef, [(field[S[i]['piece']], m[:, :3], m[:, 3]) for i, m in zip(q, M)] if all(S[i]['piece'] in field for i in q) else (), *(also.get(w, []) for w in ('clear', 'dunes', 'over', 'lee')), roots=roots)
         if b is not None: out.append(b[0]); tops.append(b[1])
-    tops += laid(old) if old else []      # (--keep; --beside has a file of its own)
+    tops += laid(old, stay) if old else []      # (--keep; --beside has a file of its own)
     rise(tops, Sand(a.level), os.path.splitext(a.out)[0] + '.sand', beside=a.beside and os.path.splitext(a.beside)[0] + '.sand'); old = whole(a.beside) if a.beside else old; n = np.cumsum([0] + [len(b[0]) for b in out]); V, N, col, dark = (np.concatenate([b[k] for b in out]) for k in range(4)); F = np.concatenate([b[4] + o for b, o in zip(out, n)]); y = lambda P: np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
     new = {'POSITION': y(V), 'NORMAL': y(N), 'COLOR_0': col, 'TEXCOORD_0': V[:, :2], 'TEXCOORD_1': np.c_[dark, np.where(fine(V), 2.0, dark)], 'F': F}
     if old and not a.apart: new = {n: np.concatenate([old[n], v + (len(old['POSITION']) if n == 'F' else 0)]) for n, v in new.items()}

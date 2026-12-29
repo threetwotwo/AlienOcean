@@ -54,6 +54,7 @@ uniform vec3 dust_c : source_color = vec3(0.74, 0.79, 0.66);      // measured ag
 uniform float dust_slope = 1.0;    // the sun sees this ground's slopes so many times steeper (ground_surface.gdshader slope_k): the dust on a hillside must be lit as the sand beside it, or it stands there as a white rim
 uniform float dust_k = 0.92;       // how closed it is; thin where real sand has drifted against the rock (scene_place.gd): a closed coat on a rock's own steep foot is a pale skirt with a hard edge, whatever its colour (27 Dec)
 uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows (at .05 whole low slabs went pale, like a plaster cast: seen by the red fans, 27 Dec)
+uniform float life_shade : hint_range(0.0, 1.0) = 1.0;      // how much of its own shade is painted on it (what faces down or lies in a hollow: down to .4 of its colour, and always the quiet kind). Right for a stone she looks down on; under a roof that she swims below, where the water's own light is counted, it made the shade twice: black
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
@@ -162,10 +163,10 @@ float fresh(vec3 p) {      // 1 = rock that saw the water only lately: nothing h
 }
 
 vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py paint(), with the world's up in it
-	float sky = open * smoothstep(-0.75, 0.55, up); float quiet = clamp(rc.b + 0.85 * (1.0 - smoothstep(-0.30, 0.25, up)), 0.0, 1.0);
+	float sky = open * smoothstep(-0.75, 0.55, up); float quiet = clamp(rc.b + 0.85 * life_shade * (1.0 - smoothstep(-0.30, 0.25, up)), 0.0, 1.0);
 	vec3 crown = mix(life_crown, calm_crown, quiet), body = mix(life_body, calm_body, quiet), seam = mix(life_seam, calm_seam, quiet);
 	vec3 c = mix(mix(seam, body, smoothstep(-0.10, 0.40, rc.r)), crown, smoothstep(0.40, 1.0, rc.r) * (0.45 + 0.55 * smoothstep(0.25, 0.65, sky)));
-	return c * (1.0 + 0.30 * (2.0 * rc.g - 1.0)) * (0.40 + 0.60 * smoothstep(0.02, 0.45, sky));
+	return c * (1.0 + 0.30 * (2.0 * rc.g - 1.0)) * mix(1.0, 0.40 + 0.60 * smoothstep(0.02, 0.45, sky), life_shade);
 }
 vec3 sand_here(vec2 p) {      // the sand's height, and how it rises to x and to z
 	vec2 q = clamp((p - sand_at.xy) / sand_at.z, vec2(0.0), vec2(textureSize(sand_map, 0)) - 1.001); ivec2 i = ivec2(q); vec2 f = q - vec2(i);
