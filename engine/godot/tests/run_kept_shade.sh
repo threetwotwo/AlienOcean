@@ -1,10 +1,10 @@
 #!/bin/bash
-# The sun's shadow of what stands still, drawn once and kept (adapters/godot/kept_shade.gd): tests/test_kept_shade.gd on a real or software Vulkan, and its five planted faults, which must fail:
-# "still" (a moved stone is not noticed), "turn" (the sun's turn is not), "deep" (depths 30 cm off), "coarse" (close fish without their fine picture), "hidden" (tiles asked for while nothing is drawn).
+# The sun's shadow of what stands still, drawn once and kept (adapters/godot/kept_shade.gd): tests/test_kept_shade.gd on a real or software Vulkan, and its six planted faults, which must fail:
+# "still" (a moved stone is not noticed), "turn" (the sun's turn is not), "deep" (depths 30 cm off), "coarse" (close fish without their fine picture), "hidden" (tiles asked for while nothing is drawn), "stranger" (it does not ask for what was never named to it).
 #   GODOT=... [VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json] tests/run_kept_shade.sh
 set -u; cd "$(dirname "$0")/.."; G="${GODOT:?set GODOT to the Godot binary}"; bad=0
 X=(); command -v xvfb-run > /dev/null && [ -z "${DISPLAY:-}" ] && X=(xvfb-run -a)
-for f in "" still turn deep coarse hidden; do
+for f in "" still turn deep coarse hidden stranger; do
   out=$(${X[@]+"${X[@]}"} "$G" --path . --rendering-driver vulkan --script res://tests/test_kept_shade.gd -- ${f:+--fault $f} 2>&1); rc=$?
   echo "== ${f:-as it is}"; echo "$out" | grep "^PASS\|^FAIL\|^KEPT_SHADE\|switching to OpenGL" | cut -c1-240
   echo "$out" | grep -q "^KEPT_SHADE" || { echo "FAIL the test did not end"; bad=1; }

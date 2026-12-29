@@ -94,6 +94,7 @@ static func at_once(tree: SceneTree, eye: Camera3D) -> void:
 		k.light.shadow_enabled = false
 		for i in 200:
 			k._step(eye.global_position); while k.cams.size() < AT_ONCE: k.cams.append(k._camera(PX))
+			if not k.strangers.is_empty(): break
 			FirstPicture.rest(tree); if k.on and k._next().is_empty(): break
 		while k.cams.size() > WORKERS: k._part(k.cams.pop_back())
 		if not k.on: k.light.shadow_enabled = true
@@ -101,7 +102,7 @@ static func at_once(tree: SceneTree, eye: Camera3D) -> void:
 
 var _known := {}; var _new := []      # what is kept already (instance ids); what came into the tree since
 func _came(n: Node) -> void:
-	if ON and n is GeometryInstance3D: _new.append(weakref(n))
+	if ON and (n is GeometryInstance3D or n is ReefCell) and strangers.is_empty(): _new.append(weakref(n))
 
 func _enter_tree() -> void: rd = RenderingServer.get_rendering_device()
 func _exit_tree() -> void: _drop(); _off()
@@ -150,6 +151,21 @@ func _gather() -> void:
 		_jobs.append_array(r.find_children("*", "GeometryInstance3D", true, false))
 		for c: ReefCell in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; for i in c.draw_mm.size(): _jobs.append([c, i])
 	_jobs.reverse()
+
+## What throws a shadow and was never named to it (29 Dec 2026: the lagoon's grown reef stands beside the place, not in it, and lost its shadows; the open world's ground comes later still). While there is any, Godot's own map serves: nothing ever stands without shade.
+static var ASKS := true
+var strangers := {}      # who (path) -> itself (WeakRef)
+func _strange(n: Node3D) -> bool:
+	if not n.is_visible_in_tree() or _known.has(n.get_instance_id()): return false
+	var g := n as GeometryInstance3D
+	return g == null or (g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and g.layers & (1 << (SeaFloorMap.MOVER_LAYER - 1)) == 0 and light.shadow_caster_mask & g.layers and not g.is_in_group(MoverShade.OWN_CAST))
+func _ask_strangers(of := []) -> void:
+	strangers = {}; if not ASKS: return
+	var top := get_tree().root; if of.is_empty(): of = top.find_children("*", "GeometryInstance3D", true, false) + top.find_children("*", "ReefCell", true, false)
+	for n: Node3D in of: if _strange(n): strangers[String(top.get_path_to(n))] = weakref(n)
+	if not strangers.is_empty(): print("KEPT SHADE: stays off, %d throw a shadow and were not named to it: %s" % [strangers.size(), strangers.keys().slice(0, 4)])
+func _still_there() -> bool:
+	return strangers.values().any(func(w: WeakRef): var n = w.get_ref(); return n != null and n.is_inside_tree() and _strange(n))
 
 func _work() -> void:
 	var n := _mms.size(); var t0 := Time.get_ticks_usec()
@@ -257,11 +273,17 @@ func _process(_dt: float) -> void:
 func _step(eye: Vector3) -> void:
 	if not scenario.is_valid(): scenario = RenderingServer.scenario_create(); _make()
 	if _dirty: _gather()
+	elif not strangers.is_empty():
+		_n += 1; if _n % 30 != 0 or _still_there(): return
+		_gather()
 	if not _jobs.is_empty():
 		_work(); if on: _off()
 		if not _jobs.is_empty(): return
+		_ask_strangers(); if not strangers.is_empty(): _drop(); return
 		_begin(eye); _pick(eye, _spans.size())
-	_n += 1; if _n % 10 == 0: _moved()
+	_n += 1
+	if _n % 10 == 0:
+		_moved(); if not strangers.is_empty(): _drop(); _off(); return
 	var way := -light.global_transform.basis.z.normalized()
 	if way.angle_to(t) > TURN or absf(eye.dot(t) - base - 0.5 * DEEP) > 0.25 * DEEP: _begin(eye)
 	_eye = Vector2(eye.dot(u), eye.dot(v))
@@ -372,10 +394,14 @@ func _moved() -> void:
 			continue
 		RenderingServer.instance_set_visible(q[1], seen); _again(q[3])
 		if seen: var to := g.global_transform * g.get_aabb(); RenderingServer.instance_set_transform(q[1], g.global_transform); _again(to); q[2] = g.global_transform; q[3] = to
+	var beside := []
 	for w: WeakRef in _new:
-		var g = w.get_ref(); if g == null or not g.is_inside_tree() or not _roots.any(func(r): return is_instance_valid(r) and r.is_ancestor_of(g)): continue
+		var g = w.get_ref(); if g == null or not g.is_inside_tree(): continue
+		if not _roots.any(func(r): return is_instance_valid(r) and r.is_ancestor_of(g)): beside.append(g); continue
+		if g is ReefCell: if not _known.has(g.get_instance_id()): _dirty = true
+		if g is ReefCell: continue
 		var n := _things.size(); _node(g); if _things.size() > n and not _things[n][5]: _again(_things[n][3])
-	_new.clear()
+	_new.clear(); if not beside.is_empty(): _ask_strangers(beside)
 
 func _again(b: AABB) -> void:
 	var lo := Vector2(1e9, 1e9); var hi := -lo

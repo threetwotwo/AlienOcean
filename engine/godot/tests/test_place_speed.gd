@@ -105,9 +105,7 @@ func _run() -> void:
 	var ks: KeptShade = w.kept_shade; if not ks.scenario.is_valid(): ks.scenario = RenderingServer.scenario_create()
 	if ks._known.is_empty(): ks._gather()
 	while not ks._jobs.is_empty(): ks._work()
-	var unknown := {}; var mover := 1 << (SeaFloorMap.MOVER_LAYER - 1)
-	for q: GeometryInstance3D in all:
-		if q.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and q.is_visible_in_tree() and q.layers & mover == 0 and w.light.shadow_caster_mask & q.layers and not ks._known.has(q.get_instance_id()): var who := String(root.get_path_to(q)); unknown[who.left(90)] = q.layers
+	ks._ask_strangers(); var unknown := ks.strangers
 	_say("PS11", unknown.is_empty() and ks.casters > 1000, "%d kept, %d sway; throw but are not known: %d %s" % [ks.casters, ks.sways, unknown.size(), str(unknown).left(900)])
 	var most := 0; var twice := {}; var where := Vector3.ZERO      # from wherever something sways, a metre over it
 	for i in range(0, ks._spans.size(), 3):
