@@ -75,7 +75,8 @@ class Mouth:
         rows=O['mouth_rows'][:4]+O['cavity_rows'][:3]; cid=np.full(len(V),-1); 
         for rr in rows:
             for j,v in enumerate(rr): cid[v]=j
-        lv=np.where(cid>=0)[0]; nd,ni=cKDTree(V[lv]).query(V,k=6); s.nj=cid[lv[ni]]; w_=1/np.maximum(nd,1e-5)**2; s.njw=w_/w_.sum(1,keepdims=True); s.rw=1-po.smooth(np.where(cid>=0,0,nd[:,0])/(.75*ml)); s.rw[list(s.eye)]=0
+        lv=np.where(cid>=0)[0]; nd,ni=cKDTree(V[lv]).query(V,k=6); s.nj=cid[lv[ni]]; w_=1/np.maximum(nd,1e-5)**2; s.njw=w_/w_.sum(1,keepdims=True); rz=np.abs(V[s.row,2]); s.share=np.clip(np.abs(V[:,2])[:,None]/np.maximum(rz[s.nj],1e-6),0,1);      # a step to the side is a share of the width: a row narrower than the lip's edge steps less, and the middle not at all (else its points cross over)
+        s.rw=1-po.smooth(np.where(cid>=0,0,nd[:,0])/(.75*ml)); s.rw[list(s.eye)]=0
         a_=V[r]; seg=np.r_[0,np.cumsum(np.linalg.norm(np.diff(a_[:s.jr+1],axis=0),axis=1))]; lo_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(a_[s.jr:s.n//2+1],axis=0),axis=1))]; u=np.zeros(s.n)
         for j in range(s.n):
             q_=j if j<=s.n//2 else s.n-j; u[j]=seg[q_]/seg[-1] if q_<=s.jr else 1-lo_[q_-s.jr]/lo_[-1]
@@ -111,7 +112,7 @@ class Mouth:
         q=P[s.row]; th=s.u*np.pi/2; C0=q[s.jr]; Zc=.5*(abs(q[s.jr,2])+abs(q[s.n-s.jr,2])); T_=q.copy()
         for up in (True,False):
             m=s.isup==up; tip_=q[0] if up else q[s.n//2]; e=(C0-tip_)[:2]; H_=ax/max(np.sqrt(h2),1e-9); B_=np.array([-H_[1],H_[0]]); dh,db=e@H_,e@B_; c_=1-np.cos(th[m]); T_[m,:2]=tip_[:2]+np.outer(c_*dh,H_)+np.outer(np.power(c_,1/BOW)*db,B_); T_[m,2]=np.sign(V[s.row][m,2])*Zc*np.sin(th[m])
-        s.delta=(T_-q)*RING*op; P+=s.rw[:,None]*(s.delta[s.nj]*s.njw[:,:,None]).sum(1)
+        s.delta=(T_-q)*RING*op; go=s.delta[s.nj]*s.njw[:,:,None]; go[:,:,2]*=s.share; P+=s.rw[:,None]*go.sum(1)
         P+=s.nn*(s.nsg*s.puff*PUFF*s.head*np.clip(st['lips'],0,1))[:,None]
         # contact: the lower lip lies on the upper one wherever they meet, from the middle to the corner, on the lip's edge and just inside it
         q=P[s.row]; a_=q[s.jr,:2]-.5*(q[0,:2]+q[s.n//2,:2]); a_=a_/max(np.linalg.norm(a_),1e-9); U_=np.array([-a_[1],a_[0]]); U_=U_ if U_[1]>0 else -U_; push=np.zeros(s.n); need=CLEAR*min(1.,4*max(st['lips'],0))
