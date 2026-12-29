@@ -1,6 +1,6 @@
 ## Night look 0.1.0 (sky thread, 29 Dec 2026): the night sky alone, no sea and no ground, so a picture takes seconds instead of minutes: stars, figures, Milky Way, moons, clouds, through the game's own eye and film.
 ## MOODS=moon_night,"at:87.0"   a mood, or the plain sky at an hour of the clock (days of 24 h)     VIEWS="frame,moon,high,milky,back,az:elev:fov"   az = degrees from the brighter moon
-## OUT=dir  W=1600 HH=900   FILM=60 = so many pictures of the first view, 15 a second (twinkle)   STARS="milky=2" FILMSET="photo_sky=1" = the mood's stars and the night's film tried   PUSH="star_colour=0.8,milky_way=3" = numbers of the sky's program tried without touching it
+## EYE=-3 = from that many metres over (under) the water   OUT=dir  W=1600 HH=900   FILM=60 = so many pictures of the first view, 15 a second (twinkle)   STARS="milky=2" FILMSET="photo_sky=1" = the mood's stars and the night's film tried   PUSH="star_colour=0.8,milky_way=3" = numbers of the sky's program tried without touching it
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/sky/night_look.gd
 extends SceneTree
 const VIEWS := {"frame": [0.0, 12.0, 70.0], "moon": [0.01, 0.0, 14.0], "high": [40.0, 62.0, 85.0], "back": [180.0, 25.0, 75.0]}
@@ -36,7 +36,7 @@ func _process(_d: float) -> bool:
 		print("MILKY best ", best, " az ", rad_to_deg(az - atan2(moon.z, moon.x)), " elev ", el)
 	elif ":" in v: var q := v.split(":"); az += deg_to_rad(float(q[0])); el = float(q[1]); c = [0, 0, float(q[2])]
 	else: az += deg_to_rad(c[0])
-	el = deg_to_rad(el); var from := Vector3(0, w.water.level + 1.8, 0); var to := Vector3(cos(az) * cos(el), sin(el), sin(az) * cos(el))
+	el = deg_to_rad(el); var from := Vector3(0, w.water.level + float(_e("EYE", "1.8")), 0); var to := Vector3(cos(az) * cos(el), sin(el), sin(az) * cos(el))
 	cam.look_at_from_position(from, from + to, Vector3.UP); w.set_fov(c[2]); w.apply(from.y); w.view_adapt(to.y, 9.0, w.water.level - from.y, -1.0, to)
 	for kv in _e("PUSH", "").split(",", false): var q := kv.split("="); w.sky_mat.set_shader_parameter(q[0], float(q[1]))
 	for kv in _e("FILMSET", "").split(",", false): var q := kv.split("="); w.agx_fx.set(q[0], float(q[1]))
