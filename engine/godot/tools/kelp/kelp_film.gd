@@ -40,7 +40,7 @@ func _process(_d: float) -> bool:
 		eye.fov = float(o.get("fov", 60)); var z: Array = o.get("size", [960, 540]); root.size = Vector2i(z[0], z[1])
 		if o.has("mat"): for q in o.mat: var v = o.mat[q]; g.level.kelp.look(q, Vector3(v[0], v[1], v[2]) if v is Array else v)
 		if o.has("reload"): g.level.kelp.reload()
-		if o.has("water"): for q in o.water: WorldRoot.level_water[q] = float(o.water[q]); WorldRoot.level_water.id = hash(WorldRoot.level_water)      # (light and stone may be tuned while it runs)
+		if o.has("water"): for q in o.water: WorldRoot.level_water[q] = float(o.water[q]); WorldRoot.level_water.id = hash(WorldRoot.level_water); g.world_root.apply(eye.global_position.y)      # (light and stone may be tuned while it runs)
 		if o.has("stone"): for m in g.find_children("*", "GeometryInstance3D", true, false): if m.material_override is ShaderMaterial and m.material_override.get_shader_parameter("paint_k") != null: for q in o.stone: m.material_override.set_shader_parameter(q, Color(o.stone[q]) if o.stone[q] is String else o.stone[q])
 		if g.level.has("kelp"): g.level.kelp.visible = o.get("kelp", 1) > 0      # (0: what the place costs without it)
 		if g.level.has("kelp"): for c in g.level.kelp.get_children(): if c is MultiMeshInstance3D: c.layers = 0 if ("shade" if c.cast_shadow == 3 else "%d" % (c.multimesh.mesh.surface_get_array_index_len(0) / 3)) in o.get("hide", []) else 32      # (what each part of it costs)

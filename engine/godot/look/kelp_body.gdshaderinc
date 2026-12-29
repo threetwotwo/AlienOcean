@@ -32,7 +32,7 @@ uniform vec3 col_young : source_color = vec3(0.50, 0.50, 0.055);
 uniform vec3 col_old : source_color = vec3(0.26, 0.185, 0.030);
 uniform vec3 col_stem : source_color = vec3(0.40, 0.325, 0.050);
 uniform float through_k = 1.7;    // what a wet blade lets through, x its own colour: a fifth or so of the light
-uniform float shade_k = 0.85;          // the same for the light of the whole water: leaves in shade stay olive, not slate
+uniform float shade_k = 1.8;          // the same for the light of the whole water: leaves in shade stay olive, not slate
 uniform float far_shade = 0.65;        // what a plant's own leaves take of the sun, for one so far off that its shadow map is a blur or none
 uniform float roof_k = 0.15;           // ART: the canopy seen from below glows gold, as in every photo of one; the haze of our water would pale it
 uniform float sheen = 0.02;
@@ -138,7 +138,7 @@ void fragment() {
 	float tone = h11(own * 13.0) - 0.5, old = smoothstep(0.62, 1.0, h11(own * 23.0)) * (1.0 - young);
 	vec3 c = leaf ? mix(mix(col_leaf, col_old, 0.35 * old), col_young, max(max(0.7 * young, 0.55 * smoothstep(0.30, 0.0, along)), 0.20 * rim)) : col_stem; if (part > 0.25 && !leaf) c = mix(col_stem, col_young, 0.35) * 1.15;
 	c *= 1.0 + tone * vec3(0.34, -0.10, 0.10);      // from olive green to amber brown, leaf by leaf
-	 if (leaf) c *= mix(mix(0.90, 1.07, hill), 1.0, far_);
+	 if (leaf) c *= mix(mix(0.88, 1.12, hill), 1.0, far_);
 	float deep_ = leaf ? mix(0.20, 1.0, smoothstep(0.0, 0.7, along)) * (0.72 + 0.56 * h11(own * 5.3)) : (part > 0.25 ? 0.7 : 0.6); deep_ = mix(deep_, 1.0, young);      // a plant is dark inside, where its own leaves stand close, and bright at their ends
 	ALBEDO = c; ROUGHNESS = leaf ? 0.52 : 0.4; SPECULAR = gloss;
 	AO = own_shade(mix(0.55, 1.0, open_)) * deep_; AO_LIGHT_AFFECT = 0.0;
@@ -147,7 +147,7 @@ void fragment() {
 		ALBEDO *= v_fr; } else { EMISSION = ALBEDO * AO * w_fill_at(z, 0.8); AO = 0.0; }
 	vec3 back = w_fill_at(z, 0.5); float lv = level_(back, w_fill_at(calm_z, 0.5)); back *= lv; AO *= lv; if (water_fill_ao > 0.5) back *= v_fr / max(w_ratio_at(z, 0.8), vec3(1e-5));
 	// light inside: how long its way through is here (a ridge, a slanting look, a bulb's rim are longer), and what is left of it
-	vec3 look_ = normalize(wpos - CAMERA_POSITION_WORLD); float slant = 1.0 / (0.35 + 0.65 * abs(dot(look_, normalize(nrm)))), thick = (leaf ? mix(mix(0.45, 1.35, hill), 0.8, far_) * mix(1.5, 1.0, smoothstep(0.0, 0.35, along)) * mix(1.0, 0.75, rim) : part > 0.25 ? 0.75 : 1.5) * slant;
+	vec3 look_ = normalize(wpos - CAMERA_POSITION_WORLD); float slant = 1.0 / (0.35 + 0.65 * abs(dot(look_, normalize(nrm)))), thick = (leaf ? mix(mix(0.50, 1.15, hill), 0.8, far_) * mix(1.5, 1.0, smoothstep(0.0, 0.35, along)) * mix(1.0, 0.75, rim) : part > 0.25 ? 0.75 : 1.5) * slant;
 	v_pass = exp(-drinks * thick) * (0.9 + 0.35 * tone);
 	float above = mix(0.42, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * deep_ * mix(0.5, 1.0, open_);      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
 	EMISSION += under_ * (c * shade_k * above * mix(vec3(1.0), v_pass, 0.5) + v_pass * v_pass * glow_through * mix(0.35, 1.0, behind));      // it has come through leaves above already: coloured twice

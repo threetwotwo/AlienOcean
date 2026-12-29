@@ -2,7 +2,7 @@
 """Kelp leaves, grown (thread "Grow a forest of kelp", 29 Dec 2026; Gary 12:58Z: "It has to match quality of the best assets").
 Four leaves side by side in one picture, look/kelp_leaf.png (1024 x 1024; across a leaf 256, foot at row 0, tip at the last row).
  R, G  which way its skin leans (across, along; .5 = flat)
- B     how thick it is there: 1 on a ridge, 0 in a groove
+ B     how thick it is there: an even sheet with soft patches, a little thicker down its middle. NOT its ridges: a wrinkle is the sheet buckled, as thick as everywhere; drawn as a thick bar it lets less light through and the leaf looks like wood
  A     where there is leaf: its edge with the teeth (.5 = the edge)
 The ridges are not drawn. They fold as they do on the living leaf: a skin that grows faster than what holds it buckles at one width (Swift and Hohenberg's equation); the pull along the leaf is strong
 at its foot, so they start there as long folds, and lets go toward the middle, where they wander, fork and break up.
@@ -12,11 +12,11 @@ from scipy.ndimage import gaussian_filter, zoom
 from PIL import Image
 W, H, N = 256, 1024, 4                       # a leaf in the picture; stands for .24 x 1.25 m
 DX, DY = 240.0 / W, 1250.0 / H               # mm a texel
-FOLD = [12.5, 11.0, 14.0, 12.0]              # mm from ridge to ridge
+FOLD = [11.0, 9.5, 12.5, 10.5]              # mm from ridge to ridge
 def folds(seed, lam):
     r = np.random.default_rng(seed); w, h = W // 2 * 2, H // 2; dx, dy = 480.0 / w, DY * 2       # a sheet twice as wide as the leaf, so its edges know nothing of the sheet's
     kx = np.fft.fftfreq(w, dx) * lam; ky = np.fft.fftfreq(h, dy)[:, None] * lam; k2 = kx**2 + ky**2; L = -(1 - k2)**2; v = (np.arange(h) / h)[:, None]
-    hold = 0.10 + 1.1 * np.exp(-(v / 0.16)**2) + 0.35 * np.clip((v - .75) / .25, 0, 1); soft = gaussian_filter(r.standard_normal((h, w)), 22, mode="wrap"); hold = hold * (1 + 1.2 * soft / soft.std() * .5).clip(.15, 3)
+    hold = 0.015 + 0.9 * np.exp(-(v / 0.09)**2) + 0.10 * np.clip((v - .85) / .15, 0, 1); soft = gaussian_filter(r.standard_normal((h, w)), 22, mode="wrap"); hold = hold * (1 + 1.2 * soft / soft.std() * .5).clip(.15, 3)
     u = 0.2 * r.standard_normal((h, w)); dt = 0.35
     for i in range(260):
         f = np.fft.fft2(u); pull = -hold * np.real(np.fft.ifft2(np.minimum(ky**2, 1.2) * f)) * 1.1
@@ -25,7 +25,7 @@ def folds(seed, lam):
 def leaf(i):
     r = np.random.default_rng(90 + i); u = folds(7 + i, FOLD[i]); u /= np.percentile(abs(u), 90); x = (np.arange(W) + .5) / W * 2 - 1; y = (np.arange(H) + .5) * DY; v = y / 1250.0; X, V = np.meshgrid(x, v)
     ridge = 1 / (1 + np.exp(-2.6 * (u + 0.15)))                                    # broad round ridges, narrow grooves
-    calm = np.clip((1 - abs(X)) / .16, 0, 1) ** .7; calm *= 0.35 + 0.65 * np.clip(V / .05, 0, 1); beads = gaussian_filter(r.standard_normal((H, W)), (7.0, 4.0)); beads = np.clip(0.60 + 0.55 * beads / beads.std(), 0.05, 1.3) * np.clip(V / .22, 0, 1) + (1 - np.clip(V / .22, 0, 1))      # a ridge is not one height all along: it breaks into short hills
+    calm = np.clip((1 - abs(X)) / .16, 0, 1) ** .7; calm *= 0.35 + 0.65 * np.clip(V / .05, 0, 1); beads = gaussian_filter(r.standard_normal((H, W)), (5.0, 4.5)); beads = np.clip(0.60 + 0.55 * beads / beads.std(), 0.05, 1.3) * np.clip(V / .22, 0, 1) + (1 - np.clip(V / .22, 0, 1))      # a ridge is not one height all along: it breaks into short hills
     height = gaussian_filter(np.clip(0.42 + (ridge - 0.42) * calm * beads, 0, 1), 1.3)
     mm = 2.3 * height + 2.2 * gaussian_filter(u, 14) * calm                        # the ridges, and the slow swell under them
     gy, gx = np.gradient(mm, DY, DX)
@@ -36,7 +36,7 @@ def leaf(i):
         while at < 1215: size = r.uniform(.45, .7); d = y - at; long_ = 15.0 * size; edge = np.maximum(edge, .905 + .085 * size * np.clip(1 + d / long_, 0, 1) ** 1.8 * (d <= 0) + 0 * d); edge = np.maximum(edge, np.where(d > 0, .905 + .085 * size * np.clip(1 - d / 4.0, 0, 1), .905)); at += r.uniform(17, 26)
         side = X if s else -X; A = np.where(side > 0, (gaussian_filter(edge, .8)[:, None] - side) * W / 2, A)
     worn = gaussian_filter(r.standard_normal(W), 16, mode="nearest"); worn /= abs(worn).max(); tip = [2.0, 26.0, 8.0, 44.0][i]; A = np.minimum(A, (1250.0 - tip * (1 + worn)[None, :] - y[:, None]) / DY)
-    q = np.zeros((H, W, 4)); q[..., 0] = .5 + .5 * np.clip(-gx * .8, -1, 1); q[..., 1] = .5 + .5 * np.clip(-gy * .8, -1, 1); q[..., 2] = height; q[..., 3] = np.clip(.5 + A / 6.0, 0, 1)
+    q = np.zeros((H, W, 4)); q[..., 0] = .5 + .5 * np.clip(-gx * .8, -1, 1); q[..., 1] = .5 + .5 * np.clip(-gy * .8, -1, 1); patch = gaussian_filter(r.standard_normal((H, W)), (34, 20)); q[..., 2] = np.clip(.5 + .16 * patch / patch.std() + .16 * (1 - X**2) - .10, 0, 1); q[..., 3] = np.clip(.5 + A / 6.0, 0, 1)
     return q
 from concurrent.futures import ProcessPoolExecutor as Pool
 out = np.concatenate(list(Pool(N).map(leaf, range(N))), 1); im = (out * 255 + .5).astype(np.uint8); here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../look/kelp_leaf.png"); Image.fromarray(im, "RGBA").save(here); print("leaf picture", im.shape, os.path.getsize(here) // 1024, "KB")
