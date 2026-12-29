@@ -62,10 +62,13 @@ static func may(n: Node3D) -> bool:
 	if not told or not (KeptShade.live or any_shade): return false
 	if _tree != n.get_tree(): _watch(n.get_tree())
 	for l in _lamps:
-		if not is_instance_valid(l) or not (l as Light3D).is_visible_in_tree() or l.light_energy <= 0.0: continue
+		if not is_instance_valid(l) or not (l as Light3D).is_visible_in_tree() or not _seen(l): continue
 		var far: float = l.omni_range if l is OmniLight3D else l.spot_range; var b: AABB = n.reach_box()
 		if l.global_position.distance_to(l.global_position.clamp(b.position, b.end)) < far: return false
 	return true
+## (a lamp too weak to be seen against today's light does not count: the ship's cabin glow by day. Its light on a white wall .3 m away, in the picture's units)
+const WEAK := 0.002
+static func _seen(l: Light3D) -> bool: return l.light_energy * l.light_intensity_lumens * WorldRoot.live_exposure / (4.0 * PI * PI * 0.09) * (1.0 if l is OmniLight3D else 4.0) > WEAK
 static func _watch(t: SceneTree) -> void:
 	_tree = t; _lamps = t.root.find_children("*", "OmniLight3D", true, false) + t.root.find_children("*", "SpotLight3D", true, false)
 	t.node_added.connect(func(q: Node) -> void: if q is OmniLight3D or q is SpotLight3D: _lamps = _lamps.filter(func(l): return is_instance_valid(l) and l != q) + [q])

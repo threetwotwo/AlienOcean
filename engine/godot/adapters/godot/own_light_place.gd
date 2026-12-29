@@ -1,10 +1,10 @@
 ## Own light for a place's rock and sand 0.1.0 (speed thread, 29 Dec 2026): what look/own_light.gd does for the corals (ReefCell wears it there), for every material of its stones and its ground. While one sun with a kept shade is all that
 ## shines, each wears its own program without Godot's light; the moment a lamp reaches the place, or the kept shade stops, all of them wear the whole one again. The picture is the same (tests/test_own_light.gd OL2).
-## AO_OWN_LIGHT=1 = on.
+## AO_OWN_LIGHT=0 = off.
 extends Node3D
 const OwnLight := preload("res://look/own_light.gd")
 const SKINS := ["rock_surface.gdshader", "ground_surface.gdshader"]      # the programs it knows; everything else keeps Godot's light
-static var on := OS.get_environment("AO_OWN_LIGHT") == "1"
+static var on := OS.get_environment("AO_OWN_LIGHT") != "0"
 static var _own := {}      # a shader -> the one without Godot's light (null = it can't be made), one for all its materials
 var mats := {}             # material -> the whole shader it came with
 var ours := false

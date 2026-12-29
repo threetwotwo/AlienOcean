@@ -13,6 +13,7 @@
 ##   PS16 of what sways the kept sun shade draws each thing once, in the shape it has at its way off (29 Dec: 647,000 triangles a picture at the ledge, all of it twice or as fine as from 2 m)
 ##   PS17 no lamp of some reach is on that is too faint to be seen (29 Dec: the ship's two headlights by day)
 ##   PS11 the kept sun shade (KeptShade) knows everything that throws and stands still; PS12 whatever the sun lights asks it (SUN_ATT), or it would stand without shade while Godot's own map is off
+##   PS18 corals, rock and sand can leave Godot's own light out (look/own_light.gd): no lamp that is on by day holds them back
 ##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail; AO_CORNER_ORDER=0: PS14 must fail; AO_LAMP_COUNTS=0: PS17 must fail; AO_SHIP_JOIN=0: PS15 must fail
 extends SceneTree
 
@@ -123,6 +124,11 @@ func _run() -> void:
 		var far: float = q.spot_range if q is SpotLight3D else q.omni_range; if far < 4.0: continue
 		lamps += 1; if q.light_intensity_lumens * q.light_energy * WorldRoot.live_exposure < 0.5: faint.append("%s %.2f lm over %.0f m" % [q.get_path(), q.light_intensity_lumens * q.light_energy * WorldRoot.live_exposure, far])
 	_say("PS17", faint.is_empty(), "lamps that reach 4 m or farther: %d; too faint to be seen, and on all the same: %s" % [lamps, faint])
+	# nothing in the place holds our own light back by day (29 Dec: the ship's cabin lamps did, on with no light in them; every coral and stone kept Godot's program, and nobody saw it)
+	const OwnLight := preload("res://look/own_light.gd"); OwnLight.any_shade = true; var held := []
+	for q in root.find_children("*", "ReefCell", true, false) + root.find_children("OwnLight", "Node3D", true, false): if not OwnLight.may(q): held.append(q.get_path())
+	OwnLight.any_shade = false
+	_say("PS18", held.is_empty() and OwnLight.told and ReefCell.light_ours, "corals, rock and sand that cannot leave Godot's light out here: %s; one even light all round: %s" % [held, OwnLight.told])
 	var deaf := {}
 	for q: GeometryInstance3D in all:
 		if q.is_visible_in_tree(): for x in _mats(q): var why := _deaf(x); if why != "": deaf[why] = deaf.get(why, []) + [String(q.name)] if deaf.get(why, []).size() < 3 else deaf[why]
