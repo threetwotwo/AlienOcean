@@ -21,6 +21,6 @@ void fragment() {
 	col *= mix(1.0, 0.55, smoothstep(0.20, 0.90, r));      // the ship's own place is the bright one
 	if (sonar >= 0.0) { float s = length(d.xz) - sonar; col += vec3(0.55, 0.85, 1.0) * exp(-s * s / (range * range * 0.0009)) + vec3(0.03, 0.10, 0.20) * smoothstep(-0.30 * range, 0.0, s) * step(s, 0.0); }
 	here *= 1.0 - smoothstep(0.80, 1.0, r);
-	if (!FRONT_FACING) col *= 0.25;
+	if (!FRONT_FACING) col = vec3(0.010, 0.042, 0.080);      // the inside of a rock that the glass cuts through: dark water, not a brown hole
 	ALBEDO = own_colour(col) * 1.25 * here * glow; ALPHA = 0.9 * here * glow;      // unshaded = already in the camera's units
 }
