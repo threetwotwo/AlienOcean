@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, ships thread): from 11 m on the ship is drawn in few pieces
+- Nothing to see: the picture is the same (62 of 518,400 dots differ, by the seams). To5G's Mac run of 28 Dec: the view with the ship was the one that got slower, and what costs there is triangles and pieces.
+- Its small moving parts (rams, sticks, wheels, the lid in the ball, buttons) were a piece of their own each in every weight of the model, and once more for the shadow. In the two lighter weights they are one with what they sit on (`adapters/godot/vessel_rig.gd` _join): 17 pieces instead of 43 from 11 m, 13 instead of 31 from 30 m. Engines, propellers and tail still move there, the lamps up to 30 m.
+- The small sea on the right display builds its ground itself, and its triangles came in rows: now in the graphics chip's order (`CornerOrder.of`), as `test_place_speed.gd` PS14 asks of every mesh.
+- AO_SHIP_JOIN=0 = as before, for timing. Tests: `test_ship_thrift.gd` T5 (every part is where it was; fault apart), `test_place_speed.gd` PS15.
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): large corals close to her in their coarser shape
 - What you will see: close up, the largest corals are a little smoother; from where she swims the picture is the same (Gary: "Yes, use them"). The pink table corals keep their fine shape: their knobs are triangles alone, and Gary asked for a normal map there first.
 - `ReefCell.big_near` is .5 now (`BIG_NEAR`; AO_CORAL_BIG=1 = as before): a coral wider than 260 of 540 lines takes its next level at half the distance. Performance, whose corals all change sooner, has the same shapes at the same distance (`Graphics.canvas`). Pink ledge: corals within 15 m 3.87 to 2.84 million triangles, nearly 3 of 45 ms (estimate, not timed).
