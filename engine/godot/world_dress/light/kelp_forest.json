@@ -22,7 +22,7 @@
   "warmth": 1.25,
   "bounce": 0.7,
   "whole_sky": 1.0,
-  "fill": 0.7,
+  "fill": 1.0,
   "film": 1.0,
   "film_ev": 2.3,
   "film_strength": 0.85,
@@ -37,12 +37,14 @@
   "fetch": 30.0,
   "slick": 8.0,
   "ripple": 0.05,
-  "slope": 0.035,
+  "slope": 0.08,
   "deep": 0.33,
   "neutral": 20,
   "night_desat": 0.0,
   "night_glow": 80.0,
   "film_contrast": 1.5,
-  "own": 1.0
+  "own": 1.0,
+  "glow_beams": 5.0,
+  "shade_open": 0.2
  }
 }

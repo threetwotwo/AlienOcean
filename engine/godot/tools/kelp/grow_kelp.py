@@ -72,7 +72,7 @@ for i in range(a.plants):
     room = 1.5 + 1.9 * age; score *= 1 - np.exp(-((GX - px) ** 2 + (GY - py) ** 2) / (0.62 * room) ** 2); n = int(round(2 + 12 * age + rng.uniform(-1, 2))); st = []; depth = -pz
     for q in range(n):
         b = 2 * math.pi * (q + rng.uniform(-.3, .3)) / n; rr = hr * (0.35 + 0.6 * rng.random()); fresh = rng.random() < 0.16
-        L = depth * rng.uniform(0.3, 0.8) if (young or fresh) else depth * rng.uniform(1.05, 1.12) + rng.uniform(4.0, 13.0) * age
+        L = depth * rng.uniform(0.3, 0.8) if (young or fresh) else depth * rng.uniform(1.05, 1.12) + rng.uniform(6.0, 17.0) * age
         st.append([rr * math.cos(b), rr * math.sin(b), L, rng.uniform(0, 6.283), rng.uniform(1.0, 1.35) * (0.85 if young else 1.0), age, rng.uniform(0.26, 0.38), 0.0])
     plants.append({'at': [round(float(px), 3), round(float(py), 3), round(float(pz) - 0.05, 3)], 'r': round(hr, 3), 'stems': st})
 # what stands over whom: leaves at the surface, downstream of their feet, seen along the sun
@@ -82,6 +82,6 @@ for p in plants:
     for s in p['stems']: s[7] = round(cover, 3); s[:] = [round(float(v), 3) for v in s]
 raw = np.round(Z * 100).astype('<i2').tobytes(); open(os.path.join(a.out, 'ground.b64'), 'w').write(base64.b64encode(raw).decode())
 json.dump({'schema': 'scene-place/1', 'what': 'the ribs of rock the kelp holds on to: written by tools/kelp/grow_kelp.py', 'ground': [], 'pools': [], 'stones': stones, 'rubble': [], 'clear': [], 'dunes': []}, open(os.path.join(a.out, 'rocks.json'), 'w'), separators=(',', ':'))
-json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': 0.35, 'eddy': 0.1, 'depth': 17.6, 'plants': plants}, open(os.path.join(a.out, 'kelp.json'), 'w'), separators=(',', ':'))
+json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': 0.35, 'eddy': 0.15, 'depth': 17.6, 'plants': plants}, open(os.path.join(a.out, 'kelp.json'), 'w'), separators=(',', ':'))
 L = [s[2] for p in plants for s in p['stems']]; on = [min(np.min(np.abs(r.far(np.array([[p['at'][0], p['at'][1], p['at'][2]]]), M, at))) for r, M, at in rows) for p in plants]
 print('stones %d, rock %.0f m2 | plants %d, stems %d, %.1f km of stem, about %d leaves | K7 furthest foot from rock %.2f m | nearest plant to her way %.1f m' % (len(stones), rock.sum() * .16, len(plants), len(L), sum(L) / 1000, sum(L) * 4, max(on), min(off_way(p['at'][0], p['at'][1]) for p in plants)))

@@ -9,7 +9,7 @@ const LeafMovers := preload("res://adapters/godot/leaf_movers.gd")
 const WaterSheet := preload("res://adapters/godot/water_sheet.gd")
 const SEG := 3.0              # m of stem a piece
 const LEAVES := 12            # on a piece
-const ENDS := [2.6, 6.0, 13.0, 26.0, 0.0]     # m: where the finest piece ends, and each coarser one; the last goes on
+const ENDS := [4.2, 6.0, 13.0, 26.0, 0.0]     # m: where the finest piece ends, and each coarser one; the last goes on
 const BAND := 6.0             # m of height that is one drawn node
 static var on := OS.get_environment("AO_KELP") != "0"
 var rec := {}; var surf := 0.0; var game = null
@@ -72,7 +72,7 @@ func _holdfasts() -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.34, 0.20, 0.075)); m.set_shader_parameter("roughness_base", 0.75)
 	for v in 3:
 		var mine := range(v, (rec.plants as Array).size(), 3); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = holdfast(v + 5); mm.instance_count = mine.size()
-		for i in mine.size(): var p: Dictionary = rec.plants[mine[i]]; mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, mine[i] * 2.4).scaled(Vector3(1, 0.9, 1) * float(p.r) * 1.7), Vector3(p.at[0], p.at[2] + surf, -p.at[1])))
+		for i in mine.size(): var p: Dictionary = rec.plants[mine[i]]; mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, mine[i] * 2.4).scaled(Vector3(1, 0.9, 1) * float(p.r) * 2.5), Vector3(p.at[0], p.at[2] + surf, -p.at[1])))
 		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.visibility_range_end = 45.0; add_child(n)
 static func holdfast(seed_: int) -> ArrayMesh:
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var v := 0; var go := []

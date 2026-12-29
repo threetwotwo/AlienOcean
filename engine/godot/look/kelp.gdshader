@@ -23,16 +23,16 @@ uniform sampler2D pose_was : filter_nearest, repeat_disable;
 uniform sampler2D stems : filter_nearest, repeat_disable;       // a texel a stem: length, own phase, leaf size, age 0..1
 uniform float seg_m = 3.0;
 uniform float clock = 0.0;            // game time, wrapped (s)
-uniform float leaf_len = 1.15;        // m
-uniform float leaf_wide = 0.20;
+uniform float leaf_len = 1.40;        // m
+uniform float leaf_wide = 0.21;
 uniform float stem_r = 0.013;
 uniform float bulb_r = 0.034;
 uniform float bulb_len = 0.15;
-uniform float ruffle = 0.012;         // m: how far the edges wave
+uniform float ruffle = 0.017;         // m: how far the edges wave
 uniform float thin_from = 14.0; uniform float thin_to = 46.0; uniform float thin_min = 0.3;    // the share of leaves left far off, each wider
 uniform vec4 body_a[BODIES]; uniform vec4 body_b[BODIES]; uniform int bodies = 0; uniform vec4 body_bound = vec4(0.0, -1e6, 0.0, 0.0);
-uniform vec3 col_leaf : source_color = vec3(0.45, 0.43, 0.11);
-uniform vec3 col_young : source_color = vec3(0.62, 0.61, 0.18);
+uniform vec3 col_leaf : source_color = vec3(0.37, 0.355, 0.085);
+uniform vec3 col_young : source_color = vec3(0.52, 0.51, 0.14);
 uniform vec3 col_old : source_color = vec3(0.40, 0.28, 0.09);
 uniform vec3 col_stem : source_color = vec3(0.55, 0.47, 0.18);
 uniform vec3 col_through : source_color = vec3(0.92, 0.84, 0.13);
@@ -40,6 +40,7 @@ uniform float through_k = 0.60;    // what a wet blade lets through, x its own c
 uniform float shade_k = 1.2;          // the same for the light of the whole water: leaves in shade stay olive, not slate
 uniform float far_shade = 0.5;        // what a plant's own leaves take of the sun, for one so far off that its shadow map is a blur or none
 uniform float roof_k = 0.15;           // ART: the canopy seen from below glows gold, as in every photo of one; the haze of our water would pale it
+uniform float low_min = 0.12;          // the share of leaves left where a stem has lost most
 uniform float sheen = 0.02;
 uniform float gloss = 0.04;          // the mirror in it: more, and every leaf seen flat wears the pale sky
 uniform float calm = 0.95;            // ART: how far the sun is held level from the ground (calm_z) to the canopy. True light is four times stronger up there and the film turns gold to cream
@@ -81,7 +82,9 @@ void vertex() {
 	stem_at(id, s / L, was, p, T, lean, held);
 	float dist = ortho ? 0.0 : distance(p, CAMERA_POSITION_WORLD), px = dist * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	far_ = smoothstep(6.0, 22.0, dist);
-	float top_ = smoothstep(3.5, 1.0, water_y - p.y), keep = mix(1.0, thin_min, smoothstep(thin_from, thin_to, dist) * (1.0 - 0.75 * top_)), slim = clamp(6.0 - 5.0 * own / keep, 0.0, 1.0); if (!stalk) gone = gone || slim < 1e-3;
+	float top_ = smoothstep(3.5, 1.0, water_y - p.y), keep = mix(1.0, thin_min, smoothstep(thin_from, thin_to, dist) * (1.0 - 0.75 * top_)), slim = clamp(6.0 - 5.0 * own / keep, 0.0, 1.0); if (!stalk) {      // an old frond has lost leaves low down, some stretches more than others: stems show, and a plant is no bottle brush. The roof stays whole
+		float low = 1.0 - smoothstep(9.0, 3.0, water_y - p.y), patch_ = 0.5 + 0.5 * sin(s * (0.55 + 0.3 * fract(ph * 7.3)) + ph * 11.0), there = mix(1.0, mix(low_min, 1.0, patch_), low * st.w);
+		slim *= clamp((there - h11(own * 61.0)) * 6.0 + 0.5, 0.0, 1.0); gone = gone || slim < 1e-3; }
 	{ float w = smoothstep(0.3, 4.0, s) * (0.05 + 0.10 * fract(ph * 3.1)), k1 = 1.1 + 0.7 * fract(ph * 5.7); vec3 e = normalize(cross(T, vec3(0.3, 0.1, 1.0))), e2 = cross(T, e); p += w * (e * sin(s * k1 + ph * 3.0) + e2 * cos(s * k1 * 0.83 + ph * 5.0)); T = normalize(T + w * k1 * (e * cos(s * k1 + ph * 3.0) - e2 * 0.83 * sin(s * k1 * 0.83 + ph * 5.0))); }      // it never grew straight: the stems of a plant twine round each other
 	vec3 h = normalize(cross(T, normalize(vec3(cos(ph), 0.12, sin(ph))))), hb = cross(T, h);           // round the stem
 	float tip = clamp((L - s) / 2.0, 0.0, 1.0), size = mix(0.12, 1.0, tip * (2.0 - tip)) * mix(0.55, 1.0, smoothstep(0.5, 4.0, s)) * st.z * (0.8 + 0.4 * h11(own * 91.0)) * (1.0 + 0.45 * top_);      // (the ones that lie in the sun at the surface grow largest) young = 1.0 - tip;
@@ -92,13 +95,13 @@ void vertex() {
 		// leaves stand to both sides by turns, and the pair turns slowly round the stem; where the stem lies along the surface they hang to its sides and down
 		float k = floor(UV2.x * 64.0 + 0.5) + INSTANCE_CUSTOM.y * 21.0, a = mod(k, 2.0) * PI + s * 0.8 + (own - 0.5) * 1.6; vec3 out_ = h * cos(a) + hb * sin(a), side = cross(T, out_);
 		float len = leaf_len * size, bl = bulb_len * mix(0.5, 1.0, sqrt(size)); vec3 flow_ = clamp(lean, vec3(-1.2), vec3(1.2)); float run = length(flow_);
-		vec3 d0 = normalize(out_ * 0.85 + T * 0.75 + flow_ * 0.4), d1 = normalize(out_ * 0.6 + flow_ * 2.6 + vec3(0.0, -0.75 + 0.6 * h11(own * 17.0), 0.0) + T * 0.12 + side * (h11(own * 37.0) - 0.5) * 0.7);
+		vec3 d0 = normalize(out_ * 0.75 + T * 0.55 + flow_ * 0.9), d1 = normalize(out_ * 0.38 + flow_ * 4.2 + vec3(0.0, -0.85 + 0.6 * h11(own * 17.0), 0.0) + T * 0.12 + side * (h11(own * 37.0) - 0.5) * 0.7);
 		vec3 base = p + T * 0.0 + d0 * 0.0;
 		if (!leaf) {
 			float r = max(bulb_r * sqrt(size) * COLOR.g, (COLOR.g > 0.05 ? 0.35 : 0.0) * px); vec3 b1 = normalize(side - d0 * dot(side, d0) + T * 1e-3), b2 = cross(d0, b1); n = b1 * cos(COLOR.b * TAU) + b2 * sin(COLOR.b * TAU);
 			wp = base + d0 * (UV.y * bl) + n * r * slim; acr = n;
 		} else {
-			float amp = 0.30 + 0.35 * min(run, 1.0), v = UV.y; vec3 c = v * len * (0.173927 * (leaf_dir(v * 0.069432, d0, d1, side, t, own, amp) + leaf_dir(v * 0.930568, d0, d1, side, t, own, amp)) + 0.326073 * (leaf_dir(v * 0.330009, d0, d1, side, t, own, amp) + leaf_dir(v * 0.669991, d0, d1, side, t, own, amp)));
+			float amp = 0.38 + 0.40 * min(run, 1.0), v = UV.y; vec3 c = v * len * (0.173927 * (leaf_dir(v * 0.069432, d0, d1, side, t, own, amp) + leaf_dir(v * 0.930568, d0, d1, side, t, own, amp)) + 0.326073 * (leaf_dir(v * 0.330009, d0, d1, side, t, own, amp) + leaf_dir(v * 0.669991, d0, d1, side, t, own, amp)));
 			vec3 d = leaf_dir(v, d0, d1, side, t, own, amp), a0 = normalize(side - d * dot(side, d) + T * 1e-3), nn = cross(a0, d); float tw = (h11(own * 53.0) - 0.5) * 2.2 + (h11(own * 29.0) - 0.5) * 2.4 * v + 0.22 * sin(t * 0.8 + own * 50.0) * v;
 			vec3 ac = a0 * cos(tw) + nn * sin(tw); nn = cross(ac, d); float hw = 0.5 * leaf_wide * mix(0.6, 1.0, size) * leaf_shape(v) * inversesqrt(keep) * slim * (0.85 + 0.3 * h11(own * 7.7));
 			wp = base + d0 * bl * 0.96 + c + ac * UV.x * hw + nn * (0.22 * hw * (UV.x * UV.x - 0.5) + ruffle * size * abs(UV.x) * (1.0 - far_) * sin(v * 26.0 + UV.x * 1.3 + own * 60.0) * smoothstep(0.02, 0.2, v));
@@ -149,7 +152,8 @@ void fragment() {
 void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z); corr *= level_(corr, w_sun_at(calm_z));
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, z, water_sun_w, px, TIME, caustic_strength); if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
+	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, z, water_sun_w, px, TIME, caustic_strength); caus = min(caus, 1.25);      // (a leaf is a few pixels: the net's bright lines made single ones flash white)
+	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = vec3(1.0); if (water_fill_ao > 0.5) fr = v_fr;
 	float nl = dot(NORMAL, LIGHT), nv = dot(NORMAL, VIEW); vec3 lit_ = sun_att * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.35) * (1.0 - far_shade * far_ * (0.5 + 0.5 * own));
 	float same = smoothstep(-0.12, 0.12, nl * nv), w = clamp((abs(nl) + 0.3) / 1.3, 0.0, 1.0);
