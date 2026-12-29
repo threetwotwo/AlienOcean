@@ -274,7 +274,7 @@ func _physics_process(_delta: float) -> void:
 	var wy: float = services.water_y(girl.body.global_position.x, girl.body.global_position.z)
 	if cam != null and mounts.is_mounted("camera"):
 		cam.request(_shot_for(girl.mode_name()))
-		cam.lie = girl.lie_share(); cam.lie_line = girl.lie_line(); cam.stand = girl.stand_share()
+		cam.lie = girl.lie_share(); cam.lie_line = girl.lie_line(); cam.stand = girl.stand_share(); cam.touch_at = girl.touching(); cam.hem = girl.jacket_hem()
 		var f: Dictionary = cam.tick(dt, girl.eye_point(), inp.look, wy)
 		world_root.set_fov(cam.fov)                 # CameraAttributesPhysical owns the field of view
 		girl.head_visible = f.show_head or cam.shot == "observe"      # the lens decides: her head goes when it is about to pass through it, not when the change to her eyes begins (she was seen from behind without a head for a quarter of a second, 27 Dec 2026)
@@ -480,6 +480,7 @@ func adopt_grass() -> GrassField:
 	grass.girl_fn = func(): return girl.centre()
 	grass.girl_capsule_fn = func(): return [girl.capsule.centre, girl.capsule.axis, girl.capsule.half_len] if not girl.pose.is_empty() else [girl.centre(), Vector3.UP, 0.3]
 	grass.schools = school_nodes
+	girl.soft_top = grass.grass_top; if not girl.benv.is_empty(): girl.benv["soft_top"] = grass.grass_top
 	grass.flow_sway = flow_sway
 	if grass.style.has("meadow"):      # everything that swims or walks here, at its own size (leaf_movers.gd)
 		grass.movers = GrassField.LeafMovers.new(); grass.movers.actors = actors; grass.movers.schools = school_nodes; grass.movers.parts_fn["girl"] = girl.parts

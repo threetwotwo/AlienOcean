@@ -4,6 +4,53 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The big cliff, grown as one rock and then broken (29 Dec, rock thread; Gary's card 15:38 Bangkok "Yes, put it in")
+- Gary, 28 Dec: "Can we make them at least 75 across the board. Any root fixes?"; "The terrain should be a character of is own. Take your breath away. Visual storytelling".
+- What you will see: on her way out of the calm garden the big cliff is one great leaning rock with layers running right through it, a cracked roof, a long back that lies in the sand and an opening she can look through. Fallen blocks lie at its side. The low rock in front of it is gone, so its outline stands free.
+- HOW: tools/rock_cast/event_grow.py 0.2.0 grows and breaks it (record cuts/cliff_event.json). ROOT CAUSE found: its cracks were cut inside the stone and sealed under the skin, so big blocks looked like dough; now they open the surface. New record keys splits (deep tall cracks) and lobe.
+- Coat "bluff"; sand way_cliff/way_cliff_sand; store rocks_cliff_r1. Supersedes v8_head_isle_p8, v8_head_isle_r3 and way_worn_sand on this way (still in the store).
+- Marks on the asset list's scale (unlabelled, among unchanged assets): the version before this one 61 and 59, the old cliff 51 and 41. This one mends the three faults named there and has no marks yet. Not timed on the Mac.
+
+## The ship wakes up when she sits down (29 Dec, ships thread; in the game on Gary's card, 15:37 Bangkok, "Yes, put it in")
+- Gary: "Start up sounds. Engines. Displays. Start up animation for displays too."
+- What you will see: she sits down, a relay clicks, the left engine lifts and turns, then the right one; each display strikes a thin line of light that opens; the map spreads from the ship's arrow, the small ship on the right draws itself and the sea runs outward round it; the boost fills in three steps, the four signs beside the keys light one after the other. About 3 seconds. When she gets up the displays fall into a line and go dark, half a second later the engines sink.
+- She never waits for it: the lever works from the first moment and starts both engines at once. Back within 30 seconds everything is still warm: 1.2 seconds.
+- An empty ship's screws now stand still. When it comes to her by itself, both run.
+- HOW: one clock without any engine code, core/m09_vessel/ship_start.gd; engines, displays, signs and their sound all read it (wake_t, wake_all, wake_did on vessel_rig.gd). The line of light is look/display_glass.gdshaderinc tube_strike. The sound comes right after, with the sound thread's branch.
+- Tests: test_ship_start.gd SW1 to SW7 (faults order, deaf, long, hums, hard), test_sub_play.gd (she sits: it woke in order; fault asleep). Tool: ship_look.gd LEAVE, WARM, view dash.
+- Still rough: the band of light as a display opens is a bit pale and flat. Known, not mended: from outside, at a flat angle, the small ship of the right display shows beside its case. Not timed on the Mac, not seen in the coral garden, the 1.2 second version not looked at.
+
+## Stars seen from under water (29 Dec, sky thread; Gary's card 14:32 Bangkok "Yes, put them in")
+- Gary: "Can the stars /sky be seen from underwater looking up"; on the first version (white, pointed): "Are the stars too white/bright? Looks like they are underwater".
+- What you will see: on both nights, looking up from under water, the stars stand in the round window of sky, tremble with the waves, take the water's blue and go out where a wave turns dark. The deeper she is, the fewer and softer. By day nothing changes.
+- HOW: look/star_below.gdshader draws the 2,700 brightest stars where the moving waves bend their light, and MULTIPLIES the light of the waves' underside instead of adding its own: a star then has the water's colour and never floats in front (the first version added white light on top). Shared body: look/star_field.gdshaderinc.
+- PHOTOS (Gary: "Any photo references we could use"): no true photo of stars through moving water was found, those that look like it are joined from several. S. Miller's jellyfish under the sun shows what waves do to one bright point: they break it into a loose handful. So the 55 brightest stars get three shards each, which light up as a wave gathers their light.
+- A sky mood that names its cover now decides it: before, a rough sea closed the clouds over every mood (WorldRoot.effective_overcast). The grey storm names a full cover and stays as it was.
+- Tests: test_star_field.gd SF5 (each star of the whale where still water bends it, none white, none outside the window, none by day). Tools: sky_lab.gd CAMS=up,up_deep; night_look.gd EYE=-3.
+- Still rough: in the darkest part of the sky the small stars are very faint. Not timed on the Mac.
+
+## Two nights: one world of haze, stars that twinkle one by one, a Milky Way with one leading half (29 Dec, sky thread; Gary's card 13:53 Bangkok "Yes, put both in")
+- Gary: "Also night sky! Stars, constellations. Moons. Milky Way. Colors. Twinkles."; "no lines please. that looks so artificial."; round 2 "bit too bright", "instead of a radial blur we used a pointed star i believe", "the new milky way might be too noisy"; round 3 "looks better", and on the moonlit night "looks like a collage, instead of actual layers in the world", "atmosphere might be the missing piece/glue", stars: "can we add layers/complexity. colors. twinkle sequence. twinkle shapes", "check the cloud reflection on the water near the horizon. looks to perfect. like a mirror."
+- What you will see: a second night without moons (`star_night`): a soft Milky Way rises from the sea, its left half leads, dark lanes run through it, and it fades before the corner. Moonlit night (`moon_night`): haze stands between the banks of cloud, thin veils drift past the cool moon, the warm moon is half hidden behind a far bank, the far sea melts into mist.
+- Stars: one list of 60,000 (tools/sky/grow_stars.py 0.2.0, assets/sky/stars.bin.gz) in four layers by light, with groups and empty places and a few leaders. Pointed, the Unreal night's star (sun_v184.py M_Stars). Bright ones run a sequence: calm, quick flicker, a flash with points and split colours, calm; pockets of air that travel with the wind set it off, as in life. Three shapes of flash. Seven sea animals are told by their stars alone. A falling star about once a minute.
+- Milky Way: grown (tools/sky/grow_milky_way.py 0.4.0). A soft copy in the sky's own map, so sea, clouds and horizon read it.
+- CALM SEA, EVERY MOOD: ripples tilt the mirror, so a cloud on the water is drawn out into upright streaks (`sky_clouds_rough`, look/sky_map.gdshaderinc; read by sea_top.gdshader). Before, the far sea showed each cloud as sharp as a mirror. The storm keeps its own way. A mood may have mist over the sea ("air": "mist_m"), the same sum in sea_top.gdshader and in the finish (agx_post.glsl).
+- FAULT MENDED, EVERY PLACE: with the eye less than about two metres over the sea all stars were gone. The view under water (underwater_view.gdshader) painted the sky back over the picture where nothing was under water; it now leaves those pixels alone.
+- Glowing air: up to three layers a mood ("stars": "glow"). The night's own light is counted into the clock's (SkyMap.night_light), before this a night without moons left the sea black. A mood may stand on its own night and tilt the moons' ways ("day", "tilt").
+- Two more faults mended: while the sky passes over her, a night with layers of glowing air ran into a day without them with script errors (SkyPass.blend, test_sky_pass.gd SP4). And a mood's clouds drifted another way than its waves, by twice the wind's angle: both now count it from x toward -z (SkyMap._wind).
+- Weight on the M1 stand-in, the sea from above: without a mood 5,604 instructions as before; with one 7,409 (was 6,710), 49 texture reads (40), no spills. Not timed on the Mac.
+- Tests: test_star_field.gd (new), test_sky_map.gd SK7, test_horizon_row.gd HR4 (stars with the eye half a metre up). Tools: tools/sky/night_look.gd (a night in half a minute, no sea), sky_lab.gd FIGURE=her|ship, weigh.sh NUMBERS (weigh with a mood on).
+- Supersedes the stars drawn inside the sky's program wherever a mood is on; without a mood the sky is as before. The warm moon lays no path on the sea yet.
+
+## The moss on the way to the Canyons lies on its rock and runs out into it (29 Dec, small sea life thread; Gary, 14:18 Bangkok: "Better blending and then move on when stable")
+- What you will see: at both big rocks on the way the moss no longer ends in a cut edge. A thin film of it, painted in the stone itself, runs out from under the raised moss and thins out over a hand or two. At the second rock it also lies on the stone again: since that rock was worn down (PR 986) it hung off it by up to half a metre.
+- HOW, for every rock with raised moss: `tools/reef/kit/moss.py` 0.2.0 grows the moss and writes one small grey map a rock beside it; the stone's row names it ("film": map, paint, deep) and `look/rock_surface.gdshader` MOSS draws it, the program the cave's moss has. Run it again when a rock or its sand changes. AO_CAVE_MOSS=0 = without the film.
+- Also: moss.py read the way's sand with two axes swapped, and always the old piece. It now reads whichever sand the scene lays there. Store moss_v286.tar supersedes moss_v284.tar.
+- Still rough: the film is a little greyer than the moss. Not timed on the Mac.
+
+## The nightly runs the quit and coral-blink checks (29 Dec, tests thread)
+- tests/nightly.sh adds suites quit_clean (tests/run_quit_clean.sh: closes three times out of three, hangs with the cure off) and reef_blink (tests/test_reef_blink.gd), both from the speed thread's PR 994.
+
 ## Old, worn stone on her way out of the calm garden (29 Dec, rock thread; in the game on Gary's card, 12:01 Bangkok, "Yes, put it in")
 - What you will see: a new big cliff with deep ledges and a dark hollow under its brow, a new low rock, the two sides of the gate and the large blocks in the same layered stone, round boulders sunk in the sand, and broken stones worn round. The first tall rock stays as it was, in its own colour, as the landmark.
 - WHY it looked like melted clay: the layers were only painted on. They are cut into the shape now (`tools/rock_cast/bed_cut.py`), and the colour follows the form (`stone_skin.py`, key `form`).
