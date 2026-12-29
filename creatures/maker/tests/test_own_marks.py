@@ -47,6 +47,16 @@ def test_a_mark_grows_and_shrinks_with_its_outline():
     assert drawn(coat(8, 2), 8, 0.22, 3 * draw)[1] < 0.2 or drawn(coat(8, 2), 8, -0.30, 3 * draw)[1] < 0.2      # planted: drawn three times as far
 
 
+def test_a_mark_stands_still_where_a_back_fin_grows_out_of_it():
+    """the shift of a fish's own marks dies away toward the middle of its back: a back fin wears them as painted, and a clownfish's black edge was swept along the fin's low foot between the two (29 Dec)."""
+    text = open(SHADER).read(); free = [float(v) for v in re.search(r'const vec2 WHO_FREE = vec2\(([\d.]+), ([\d.]+)\)', text).groups()]; ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    shift, foot, line = 0.017, 0.018, 0.004      # body lengths: as far as a clownfish's band was seen to move; how far from the middle its back fin's foot reaches at the widest; how wide the band's black edge is
+    assert shift * ss(*free, foot) < 0.4 * line and shift * ss(*free, 0.06) > 0.9 * shift      # skin and fin agree where they meet, and on the flank each fish still has its own
+    z = np.linspace(0, 0.08, 400); assert np.abs(np.gradient(shift * ss(*free, z), z)).max() < 0.8      # ... and the edge bends there, it does not break
+    code = re.sub(r'//[^\n]*', '', text); assert len(re.findall(r'\bwho_free\b', code)) == 4, 'the shift along the body, the one on a fin and the width all die away'
+    assert shift * ss(-1.0, 0.0, foot) > 2 * line      # planted: free everywhere, as it was
+
+
 def _flank(n=360):
     x, y = np.meshgrid(np.linspace(0.3, 0.8, n), np.linspace(-0.15, 0.15, int(n * 0.6))); return np.c_[x.ravel(), y.ravel(), np.full(x.size, 0.05)], x.shape
 
