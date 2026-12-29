@@ -56,6 +56,6 @@ func _process(_d: float) -> bool:
 		return false
 	RenderingServer.render_loop_enabled = _in(s, float(o.get("early", 0.3))); if _in(s) and n % int(o.get("every", 1)) == 0: RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
 	var end := 0.0; for w: Array in o.take: end = maxf(end, w[1])
-	if n % 60 == 0: print("F %.0f s at %s, %.2f m/s" % [s, c0.snapped(Vector3.ONE * 0.1), g.girl.body.motor.swimmer.vel.length()])
+	if n % 30 == 0: print("F %.0f s at %s, %.2f m/s, engine %d MB, graphics %d MB" % [s, c0.snapped(Vector3.ONE * 0.1), g.girl.body.motor.swimmer.vel.length(), OS.get_static_memory_usage() / 1048576, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])
 	if s > end: print("F done ", o.out, " pictures ", saved, " at ", Time.get_ticks_msec() / 1000); n = -1
 	return false
