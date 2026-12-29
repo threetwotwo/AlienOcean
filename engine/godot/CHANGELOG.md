@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, boxfish and fish maker threads): a pupil's upper edge may rise toward the snout and hang in
+- `fish/creature_school.gdshader` `eye_flat` carries four numbers (was two), `creature_school_mesh.gd` reads them; packs with the older two look as before.
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): small fish close by throw a round shadow (in the kept sun shadows, which are still switched off)
 - What you will see: nothing yet. With `AO_KEPT_SHADE=1` a fish of 3 to 10 cm within 1.7 m of the eye throws a shadow with a smooth edge; before it had steps like a staircase, and in the game as it is today it is stripy or missing (found by the fish movement thread). Waits for Gary's yes.
 - `adapters/godot/kept_shade.gd` draws the picture of what moves close to the eye once more at a quarter of its width (3.5 m, 1.7 mm a texel), only while a fish is close; `look/kept_shade.gdshaderinc` reads the finer of the two, one look as before, and keeps every other look for what throws near. 8 MB. AO_KEPT_CLOSE=0 = without.
