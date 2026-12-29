@@ -13,6 +13,9 @@
 //   whitecap share is 0 at 2 m/s).
 // Frames: island (x east, y north, z up) = Godot (x, -z, y). Textures read uv = island xy / patch.
 #include "res://look/mip_bias.gdshaderinc"
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+#define SEA_SHORT_WAVES
+#endif
 global uniform sampler2DArray sea_disp : filter_linear_mipmap, repeat_enable;
 global uniform sampler2DArray sea_deriv : filter_linear_mipmap, repeat_enable;
 global uniform vec4 sea_patch;
@@ -57,8 +60,15 @@ vec3 sea_disp_at(vec2 X, float de) {
 		float L = sea_c_sel(sea_patch, c);
 		float lmin = L / sea_c_sel(sea_ring_hi, c);
 		float w = c == 0 ? 1.0 : clamp((lmin / de - 4.0) / 4.0, 0.0, 1.0);
+#ifdef SEA_SHORT_WAVES
+		// 29 Dec, the storm (Gary: "are the actual waves good enough"): each set of waves went out where the mesh could not carry its shortest one, so 60 m from the eye all waves of 5 to 47 m lay flat, painted and not raised. It goes out by its longest
+		// one now, and the map's coarser levels take the short ones away first
+		w = c == 0 ? 1.0 : clamp((sea_c_sel(sea_patch, c - 1) / sea_c_sel(sea_ring_hi, c - 1) / de - 4.0) / 4.0, 0.0, 1.0); float more = c == 0 ? 0.0 : clamp((8.0 - lmin / de) / 4.0, 0.0, 1.0);
+#else
+		const float more = 0.0;
+#endif
 		if (w > 0.0) {
-			float lod = max(log2(max(de, 1e-5) * 256.0 / L), 0.0);
+			float lod = max(log2(max(de, 1e-5) * 256.0 / L) + more, 0.0);
 			D += w * textureLod(sea_disp, vec3(X / L, float(c)), lod - mb).xyz;
 		}
 	}
@@ -168,6 +178,9 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 		float L = sea_c_sel(sea_patch, c);
 		float tx = L / sea_c_sel(sea_ring_hi, c) * 0.125 * SEA_SHARP;
 		float w = 1.0 - smoothstep(tx, 4.0 * tx, fp);
+#ifdef SEA_FINE_TOP
+		if (c == 3) w = 1.0 - smoothstep(0.5, 1.0, log2(fp / tx) / 4.6);      // (a storm seen from the air: waves of 4 to 67 cm. They all went out where the shortest did, 6 m from the eye, and the near sea was glass. The map's coarser levels take the short ones away first)
+#endif
 		if (c == 2) {
 			float J0m = j0xx * j0yy - j0xy * j0xy;
 			float v0 = SEA_CHOP * SEA_CHOP * (sea_mom_x.x + sea_mom_y.x + sea_mom_x.y + sea_mom_y.y);
@@ -219,6 +232,9 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 		sx += w * a.x; sy += w * a.y;
 		dxx += w * a.z; dyy += w * b.x; dxy += w * b.y;
 		float un = (1.0 - w * w) * gm * gm;
+#ifdef SEA_FINE_TOP
+		if (c == 3) un = max(un, clamp(log2(fp / tx) / 4.6, 0.0, 1.0) * gm * gm);      // (what the coarser levels took away is still there, as roughness)
+#endif
 		vxx += un * sea_c_sel(sea_mom_x, c);
 		vyy += un * sea_c_sel(sea_mom_y, c);
 		if (c < 2) {

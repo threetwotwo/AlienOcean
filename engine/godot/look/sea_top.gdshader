@@ -23,6 +23,9 @@ stencil_mode write, compare_always, 7;      // the sea lies here: the storm's ha
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sky_dome.gdshaderinc"
 #define SEA_READ 1.0
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+#define SEA_FINE_TOP
+#endif
 #include "res://look/sea_waves.gdshaderinc"
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
 #include "res://look/white_water.gdshaderinc"
@@ -122,7 +125,11 @@ void fragment() {
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.004, 0.02, 0.05) * water_sky_nits * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
+#ifdef SEA_FINE_TOP
+	vec3 S = sea_slope_j(wi.xy, still, wi, cam, clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0), 0.0, sj0, sj1, sjl);      // 0.19.0 (29 Dec; Gary: "are the actual waves good enough", "Sea of thieves"): in a gale every hand's width of the water is rough. Seen from the air the waves under 67 cm were left out, always, for the calm lagoon's sake
+#else
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, 0.0, 0.0, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
+#endif
 #ifdef SEA_TOUCH
 	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec2 tsl = touch_top(wi.xy, tfp).yz; S.xy += tsl;      // what breaks the surface leaves: dents, rings, wakes
 #endif

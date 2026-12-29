@@ -58,4 +58,4 @@ func _process(_d: float) -> bool:
 	root.get_texture().get_image().save_png("%s/%s_%04d.png" % [dir, job.name, i]); i += 1
 	if i >= int(job.get("n", 1)): print("WHITE done ", job.name, " ", Time.get_ticks_msec() / 1000); job = {}; return false
 	var dt := float(job.get("dt", 1.0 / 30.0)); fft.time_s += dt; fft.step_now(); if keep > 0: ww.keep(keep, eye2, deg_to_rad(float(_env("WIND", "40"))), names, dt, float(job.get("reach", 190)))
-	ww.step(dt); _hull_step(); _bob(); hold = 2; return false
+	ww.step(dt); _hull_step(); _bob(); hold = 2 if job.has("ride") else 1; return false

@@ -180,8 +180,8 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		for (int q = 0; q < 4; q++) { vec3 m = textureLod(sea_foam, clamp(fw_u + lo * (float(q) - 1.5) * 0.25 + vec2(q == 0 || q == 3 ? e : -e, q < 2 ? e : -e), 0.0, 1.0), 0.0).rgb; fmr += 0.25 * m.r; flr += 0.25 * sf_flare(m.b); }
 	}
 #ifdef WHITE_WATER
-	float lies_ = fmr * (1.0 - 0.85 * ww_w);      // (the sea's own foam: it gives way)
-	{ float c = 1.0 - exp(-4.5 * ww_tap(ww_p).z); fmr = max(fmr * (1.0 - 0.85 * ww_w), c * ww_w); flr = max(flr * (1.0 - ww_w), ww_w * smoothstep(0.35, 0.9, c)); }      // a recorded event's own air (look/white_water): one foam, drawn by one hand
+	float lies_ = fmr * (1.0 - 0.35 * ww_w);      // (the sea's own foam is drawn up the face with its water; it was nearly all taken away, and every breaker was a clean dark wall in a white sea)
+	{ float c = 1.0 - exp(-4.5 * ww_tap(ww_p).z); fmr = max(fmr * (1.0 - 0.35 * ww_w), c * ww_w); flr = max(flr * (1.0 - ww_w), ww_w * smoothstep(0.35, 0.9, c)); }      // a recorded event's own air (look/white_water): one foam, drawn by one hand
 #endif
 	// the fold of cascades 0-1 at full detail (v361 mp_a0: four taps along the view), wanted beyond the map, for the
 	// roller and for the small waves' modulation; and the squeeze of cascades 2-3 while the tank draws them

@@ -82,7 +82,7 @@ func play(name_: String, at: Vector2, head: float, k := 1.0, from := 0.0) -> Dic
 	if events.size() >= MAX: return {}
 	var r := rec(name_); var e := {"rec": r, "at": at, "head": head, "k": k, "f": from, "sheet": MeshInstance3D.new(), "spray": MeshInstance3D.new()}
 	for w in ["sheet", "spray"]:
-		var m: MeshInstance3D = e[w]; var mat := ShaderMaterial.new(); mat.shader = _top if w == "sheet" else _spr; mat.render_priority = 1 if w == "sheet" else 4; m.mesh = sheet(256, 96) if w == "sheet" else quads(r.slots)
+		var m: MeshInstance3D = e[w]; var mat := ShaderMaterial.new(); mat.shader = _top if w == "sheet" else _spr; mat.render_priority = 1 if w == "sheet" else 4; m.mesh = sheet(256, 160 if r.wide > 50.0 else 96) if w == "sheet" else quads(r.slots)
 		mat.set_shader_parameter("ww_rec", r.tex); mat.set_shader_parameter("ww_skin", skin("foam_skin")); mat.set_shader_parameter("ww_age", skin("foam_age")); mat.set_shader_parameter("ww_ride", r.ride); mat.set_shader_parameter("ww_turns", float(r.turns)); mat.set_shader_parameter("ww_fly", r.fly) ; mat.set_shader_parameter("ww_dim", Vector4(r.len, r.wide, r.n, r.s)); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if w == "sheet" and like != null: _as_sea(mat)
 		m.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5)); m.layers = 1 << (SeaFloorMap.SEA_LAYER - 1); add_child(m)
@@ -127,7 +127,7 @@ func show_() -> void:
 		for m in [e.sheet, e.spray]: m.material_override.set_shader_parameter("ww_at", a[i]); m.material_override.set_shader_parameter("ww_run", Vector4(e.f, e.k, there, r.r))
 		# far off a quarter of the parcels, each twice as large, and a quarter of the sheet say the same
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null; var far_: bool = cam != null and Vector2(cam.global_position.x, -cam.global_position.z).distance_to(e.at) > FAR_M * float(e.k); if far_ != e.get("far", false):
-			e.far = far_; e.sheet.mesh = sheet(128, 48) if far_ else sheet(256, 96); e.spray.mesh = quads(r.slots / 4 if far_ else r.slots); e.spray.material_override.set_shader_parameter("ww_grow", 1.7 if far_ else 1.0)
+			e.far = far_; e.sheet.mesh = sheet(128, 48) if far_ else sheet(256, 160 if r.wide > 50.0 else 96); e.spray.mesh = quads(r.slots / 4 if far_ else r.slots); e.spray.material_override.set_shader_parameter("ww_grow", 1.7 if far_ else 1.0)
 		e.spray.visible = spray_on and r.fly != null and e.f >= 0.0
 		if like != null: _as_sea(e.sheet.material_override)
 	if fft != null: fft.white_now = lay

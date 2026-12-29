@@ -126,13 +126,14 @@ void project(){
       if(a&&!b) po=pr[e]*(1-1/max(phi[e]/(phi[e]-phi[o]),.08f)); if(b&&!a) pe=pr[o]*(1-1/max(phi[o]/(phi[o]-phi[e]),.08f)); u[e]-=pe-po; w[e]=1; };
     gr(id(wx(i-1),j,k),U[0],W[0]); gr(id(i,wy(j-1),k),U[1],W[1]); if(k) gr(e-NX,U[2],W[2]); else {U[2][e]=0;W[2][e]=1;} }
 }
-int main(int n,char**v){ float BOWV=0,HEAVE=3,PER=5,FALLV=0,SLANT=0,RIP=1;
-  for(int i=1;i+1<n;i+=2){ string a=v[i]; float f=atof(v[i+1]); if(a=="nx")NX=f; if(a=="ny")NY=f; if(a=="nz")NZ=f; if(a=="L")L=f; if(a=="e0")EPS0=f; if(a=="e1")EPS1=f; if(a=="t")TEND=f; if(a=="fps")FPS=f; if(a=="depth")DEPTH=f; if(a=="seed")SEED=f; if(a=="out")OUT=v[i+1]; if(a=="fall"){bd.on=true;FALLV=f;} if(a=="bx")bd.r[0]=f; if(a=="by")bd.r[1]=f; if(a=="bz")bd.r[2]=f; if(a=="bow"){bd.on=HULL=true;BOWV=f;} if(a=="heave")HEAVE=f; if(a=="per")PER=f; if(a=="slant")SLANT=f; if(a=="rip")RIP=f; }
+int main(int n,char**v){ float BOWV=0,HEAVE=3,PER=5,FALLV=0,SLANT=0,RIP=1,LONG=0;
+  for(int i=1;i+1<n;i+=2){ string a=v[i]; float f=atof(v[i+1]); if(a=="nx")NX=f; if(a=="ny")NY=f; if(a=="nz")NZ=f; if(a=="L")L=f; if(a=="e0")EPS0=f; if(a=="e1")EPS1=f; if(a=="t")TEND=f; if(a=="fps")FPS=f; if(a=="depth")DEPTH=f; if(a=="seed")SEED=f; if(a=="out")OUT=v[i+1]; if(a=="fall"){bd.on=true;FALLV=f;} if(a=="bx")bd.r[0]=f; if(a=="by")bd.r[1]=f; if(a=="bz")bd.r[2]=f; if(a=="bow"){bd.on=HULL=true;BOWV=f;} if(a=="heave")HEAVE=f; if(a=="per")PER=f; if(a=="slant")SLANT=f; if(a=="rip")RIP=f; if(a=="lng")LONG=f; }
   N=(size_t)NX*NY*NZ; float h=L/NX,g=9.81/h,k=2*M_PI/NX,lev=DEPTH*NX; for(int c=0;c<3;c++){U[c].assign(N,0);W[c].assign(N,0);} phi.assign(N,2);pr=rhs=s_=As=r_=V(N,0);
   mt19937 R(SEED); uniform_real_distribution<float> ru(0,1); struct M{float kx,ky,ph,a;}; vector<M> md;
   for(int m=0;m<60;m++){ int a=(int)(ru(R)*17)-3,b=(int)(ru(R)*17)-8; float K=hypot(a,b*(float)NX/NY); float f1=ru(R),f2=ru(R); if(K<2.5) continue; md.push_back({(float)(2*M_PI*a/NX),(float)(2*M_PI*b/NY),(float)(6.283*f1),(float)(RIP*NX*.0032*(.5+f2)/pow(K,1.15))}); }      // the small seas that ride on it
-  auto E=[&](float y){ float s=2*M_PI*(y/NY-.5),b=.5+.5*cos(s); return EPS0+(EPS1-EPS0)*(b*b*(3-2*b)); };
-  auto Ph=[&](float y){ float s=2*M_PI*(y/NY-.5); return .30f*(1-cosf(s))+.10f*sinf(2*s+1); };
+  // lng 1: a long crest, in a box twice as wide as the wave is long: steep over two thirds of its length, not all of it at once, so it breaks here first and runs along from there (one narrow hump alone looks like a cone)
+  auto E=[&](float y){ float s=2*M_PI*(y/NY-.5),b=.5+.5*cos(s); if(LONG>0){ b=min(1.f,max(0.f,(cosf(s)+.72f)/1.15f)); b=b*b*(3-2*b); return EPS0+(EPS1-EPS0)*b*(1-.30f*LONG*(.5f+.5f*cosf(3*s+1.1f+SEED))-.10f*LONG*(.5f+.5f*cosf(7*s+2.f*SEED))); } return EPS0+(EPS1-EPS0)*(b*b*(3-2*b)); };
+  auto Ph=[&](float y){ float s=2*M_PI*(y/NY-.5); if(LONG>0) return .55f*(1-cosf(s))+.16f*sinf(2*s+SEED)+.07f*sinf(5*s+2*SEED); return .30f*(1-cosf(s))+.10f*sinf(2*s+1); };
   auto eta=[&](float x,float y){ float e=E(y),t=k*x-M_PI+Ph(y); float r=lev+e/k*(cos(t)+.5*e*cos(2*t)+.375*e*e*cos(3*t)); for(auto&m:md) r+=m.a*cos(m.kx*x+m.ky*y+m.ph); return r; };
   #pragma omp parallel
   { mt19937 r(SEED+77*omp_get_thread_num()+1); vector<P> l;

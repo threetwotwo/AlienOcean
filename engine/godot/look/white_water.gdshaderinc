@@ -58,15 +58,15 @@ vec4 ww_shift(vec2 uv, out float first) {      // the two shifts here, life size
 	return mix(textureLod(ww_ride, vec3(uv, a), 0.0), textureLod(ww_ride, vec3(uv, a + 1.0), 0.0), f - a) * ww_run.y;
 }
 vec2 ww_turn(vec2 l) { return vec2(l.x * ww_at.z - l.y * ww_at.w, l.x * ww_at.w + l.y * ww_at.z); }
-vec3 ww_long(vec2 X) {      // the great waves alone (over some 50 m): what the event rides on
-	vec3 D = vec3(0.0); for (int k = 0; k < 4; k++) D += 0.25 * textureLod(sea_disp, vec3((X + (vec2(float(k & 1), float(k >> 1)) - 0.5) * 15.6) / sea_patch.x, 0.0), 4.0).xyz; return D;
+vec3 ww_long(vec2 X) {      // the great waves alone (over some 60 m): what the event rides on. (Averaged over 94 m as it was, the 180 m wave itself lost a third of its height, and the event's foot met the sea at a bank 2 m high)
+	vec3 D = vec3(0.0); for (int k = 0; k < 4; k++) D += 0.25 * textureLod(sea_disp, vec3((X + (vec2(float(k & 1), float(k >> 1)) - 0.5) * 15.6) / sea_patch.x, 0.0), 3.0).xyz; return D;
 }
 vec3 ww_vertex(vec2 uv, vec3 cam, float surf, float w_, float nq_, out vec2 still, out vec2 calm) {
 	vec2 sz = ww_dim.xy * ww_run.y, l = (uv - 0.5) * sz; still = ww_at.xy + ww_turn(l);
 	// at its rim it reads the waves as coarsely as the sea's own mesh does there: read finer, the two stood up to 2 m apart and a black gap ran round the event
 	vec2 gi, odd; float dl, m; sea_grid(still - round(cam.xy / SEA_SNAP) * SEA_SNAP, nq_, gi, odd, dl, m); float de = mix(max(dl * (1.0 + m), SEA_D0), max(sz.x / 256.0, SEA_D0), smoothstep(0.03, 0.4, w_));
 	vec3 F = sea_disp_at(still, de), r = ww_tap(uv); vec3 all_ = textureLod(sea_disp, vec3(still / sea_patch.x, 0.0), 0.0).xyz;
-	vec3 D = mix(F, ww_long(still) + 0.55 * (F - all_) + vec3(ww_turn(vec2(r.x, 0.0)), r.y), w_);
+	vec3 lg = ww_long(still), D = lg + (1.0 - w_) * (all_ - lg) + mix(1.0, 0.55, w_ * w_) * (F - all_) + w_ * vec3(ww_turn(vec2(r.x, 0.0)), r.y);      // (the sea's shorter waves stay whole until the event itself is there: all of it gone over within a few metres drew the water at its foot out to four times its length, and the foam on it into a comb)
 	{      // the foam's own body lifts the sheet: puffs of half a metre and more; the smaller ones are drawn (sea_foam_shade)
 		vec2 e = vec2(1.0 / ww_dim.w, 1.0 / ww_run.w); vec3 a = ww_tap(uv + vec2(e.x, 0.0)), b = ww_tap(uv - vec2(e.x, 0.0)), g = ww_tap(uv + vec2(0.0, e.y)), h = ww_tap(uv - vec2(0.0, e.y));
 		vec3 pu = vec3(2.0 * e.x * sz.x + a.x - b.x, 0.0, a.y - b.y), pv = vec3(g.x - h.x, 2.0 * e.y * sz.y, g.y - h.y);

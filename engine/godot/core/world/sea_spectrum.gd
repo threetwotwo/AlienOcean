@@ -120,10 +120,10 @@ static func beaufort(force: int, base: Dictionary = OPEN_OCEAN) -> Dictionary:
 
 ## A storm that has just risen (28 Dec 2026, bubbles thread; Gary: "Almost maximum Beaufort"): as high as the table says (11.6 m at force 11) but shorter, some 180 m from crest to crest where the grown sea has 350: its fronts are
 ## walls, not hills, as steep as storms are measured (about 1 in 15). Half the height is a young sea of 10.8 s with the wind, the rest the wind's own over half the fetch. heap: the waves of
-## 2 to 60 m on its back stand 2.6 times as thick (their energy) as in the grown sea of this spectrum, as hard wind heaps them (saturation about .012, Romero & Melville 2010). deg: where wind and waves come from
+## 2 to 60 m on its back stand 4.4 times as thick (their energy) as in the grown sea of this spectrum, as hard wind heaps them (saturation about .012, Romero & Melville 2010; 2.6 until 29 Dec: too smooth between the breakers). deg: where wind and waves come from
 static func young_storm(force := 11, deg := 40.0) -> Dictionary:
 	var p := beaufort(force); var up := float(WMO_HS[force]) / 11.5
-	p.wind_deg = deg; p.swell_deg = deg; p.fetch_km = 0.515 * float(p.fetch_km); p.swell_hs = 7.4 * up; p.swell_tp = 10.8 * sqrt(up); p.swell_s = 14.0; p.heap = 2.6; return p
+	p.wind_deg = deg; p.swell_deg = deg; p.fetch_km = 0.515 * float(p.fetch_km); p.swell_hs = 7.4 * up; p.swell_tp = 10.8 * sqrt(up); p.swell_s = 14.0; p.heap = 4.4; return p
 
 static func _table(t: Array, U: float) -> float:
 	if U <= t[0][0]: return t[0][1]
