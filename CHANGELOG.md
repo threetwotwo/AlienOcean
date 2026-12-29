@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ship's cabin: controls one cannot mix up, a brow over each display, glass one believes (29 Dec, ships thread; in the game on Gary's card, 11:31 Bangkok, "Yes, put it in"; Gary: "The buttons can be of a different shape no need to be all round", "Need better spacing especially for the right button, or unify the crescent moon and fish into one symbol", "CRT: just some slight yet tasteful screen optics effect. To sell the illusion")
+- Four controls with four shapes and four motions: an ivory shield calls Atlas, a paddle throws the lamps on, a square plunger is the sonar, a slider starts the quiet watch.
+- Their signs lie beside them, evenly spaced on both sides. Moon and fish are one sign. Amber is on, pale is off.
+- A soft padded brow over each display keeps the light from above off the picture. It hides nothing of the picture from her seat.
+- The screens look like glass: fine lines up close, a soft sheen, light that runs out softly at the edge. Nothing moves.
+
 ## She sleeps and wakes under another sky; the storm has its sea (29 Dec, sky thread; Gary's cards: "Fade, then wake", then "Fade, sky for big moments")
 - What you will see: nothing yet by yourself, the story decides when she sleeps. Then the picture closes like eyes do, bright things last, and opens on the new hour. On a night the story makes special the sky passes over her instead: nine seconds of moon, stars, sunrise and clouds, and she wakes under the new sky.
 - ONE CALL for both: `SleepFade.begin(game, "trade_day", hour, big)` (adapters/godot/sleep_fade.gd; the sky's way: sky_pass.gd). The clock only goes forward. From or to a place's plain sky, or without `big`, it is the fade.

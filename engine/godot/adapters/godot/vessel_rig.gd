@@ -120,7 +120,7 @@ func _hold_level(dt: float) -> void:
 	_held_at = sub.pos; cradle.step(dt, frame().basis, sub.yaw, Basis(Vector3.UP, -sub.yaw) * (velocity - _gained)); _gained = velocity
 var _dock: Node3D = null; var _held_at := Vector3.INF; var _turns := {}      # the wheels that turn the ball: name -> the wheel in each of the three weights
 var _rooms: Array[Node3D] = []      # what is drawn of the ball and all that is in it, one for each weight of the model
-const ROOM := ["room", "plug", "flap", "charm", "keepsake", "line", "stick_l", "stick_r", "rest_l", "rest_r", "key_call", "key_lamps", "key_sonar", "key_watch", "on_call", "on_lamps", "on_beam", "on_sonar", "on_watch"]
+const ROOM := ["room", "plug", "flap", "charm", "keepsake", "line", "stick_l", "stick_r", "rest_l", "rest_r", "key_call", "key_lamps", "key_sonar", "key_watch", "on_call", "on_lamps", "on_end", "on_sonar", "on_watch", "on_slot"]
 func _level(part := 1.0) -> void:      # part: how far from the last tick but one to the last
 	var b := body.global_transform.basis.orthonormalized(); var f := _x0.interpolate_with(_x1, part).basis.inverse() * -b.z      # (as it waits the drawn hull sways and turns a little by itself, and the ball with it)
 	var to := b.inverse() * Basis(Vector3.UP, atan2(-f.x, -f.z)) * cradle.ball(part)
@@ -313,18 +313,21 @@ func _grip(want: bool, dt: float) -> void:
 		if not _part.has(c.node): continue
 		var way := Vector3(c.way[0], c.way[1], c.way[2]).normalized(); var level := way.cross(Vector3.UP).normalized(); var turn := 0.0      # out of the board; the line it turns round: + = its end goes up
 		if c.has("throw"): _thrown = move_toward(_thrown, 1.0 if lamps_on and not watching() else 0.0, dt / 0.09); turn = lerpf(-float(c.throw), float(c.throw), smoothstep(0.0, 1.0, _thrown))      # the lamps' lever: up = on
-		elif c.has("rock"): turn = float(c.rock) * _down[what]      # the quiet watch's bar: the sun on it goes under
 		var to := Transform3D(Basis(level, turn), (_part[c.node + "_at"] as Vector3) - way * float(c.travel) * _down[what])
-		for one: Node3D in [_part[c.node], _part.get("on_" + what)]: if one != null: one.transform = to
+		if c.has("slide"): _slid = move_toward(_slid, 1.0 if watching() else 0.0, dt / 0.13); to.origin -= level * float(c.slide) * smoothstep(0.0, 1.0, _slid)      # the quiet watch's slider: to her right = on, her finger goes with it
+		_part[c.node].transform = to
+		if c.has("throw") and _part.has("on_end"): _part.on_end.transform = to
 		if c.has("throw"):      # her finger holds the lever's end, which moves and does not turn, or her wrist would turn with it
 			if not _part.has(c.hold): var knob := Node3D.new(); _part[c.node].get_parent().add_child(knob); _part[c.hold] = knob
 			_part[c.hold].position = to * (way * float(c.reach))
 	if mats.has("line"):
-		var sat := _perch() == "sits"; var shows := cockpit.shine * lerpf(0.5, 1.0, cockpit.lit)      # the thread of light round a key: what it does goes on. Atlas's blinks while he is on his way and stays while he sits
-		for q in [["on_sonar", shows * 0.9 if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 if sat else shows * 0.9 * mind.ask], ["on_lamps", 1.5 * _switch], ["on_beam", 1.2 * _switch], ["on_watch", cockpit.glow * 0.5 * watch]]: (mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", q[1])
+		var sat := _perch() == "sits"; var shows := cockpit.shine * lerpf(0.5, 1.0, cockpit.lit)      # a control's sign, on the leather beside it, is lit while what it does goes on. Atlas's blinks while he is on his way and stays while he sits
+		for q in [["on_sonar", shows * 0.9 if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 if sat else shows * 0.9 * mind.ask], ["on_end", 1.5 * _switch], ["on_lamps", 1.2 * _switch], ["on_watch", cockpit.glow * 0.5 * watch], ["on_slot", cockpit.glow * 0.8 * watch]]:
+			(mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", q[1])
+			if q[0] in SIGNS: (mats[q[0]] as ShaderMaterial).set_shader_parameter("sign", lerpf(0.9, 0.2, watch))      # printed on the leather; in the quiet watch they go down with the rest
 		(mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(lerpf(0.55, 1.0, cockpit.lit), 0.8, watch), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring()); (mats.line as ShaderMaterial).set_shader_parameter("quiet", watch)
 		if mats.has("halo"): (mats.halo as ShaderMaterial).set_shader_parameter("glow", (mats.line as ShaderMaterial).get_shader_parameter("glow")); (mats.halo as ShaderMaterial).set_shader_parameter("near", (mats.line as ShaderMaterial).get_shader_parameter("near")); (mats.halo as ShaderMaterial).set_shader_parameter("quiet", watch)
-var _lever_0 := {}; var _thrown := 1.0      # where the lamps' lever stands: 0 down, 1 up
+var _lever_0 := {}; var _thrown := 1.0; var _slid := 0.0      # where the lamps' lever stands: 0 down, 1 up; the quiet watch's slider: 0 left, 1 right
 func _lever_y(s: Node3D) -> float: return _lever_0.get_or_add(s, s.position.y)
 
 ## she wants something done: "sonar", "lamps", "call" or "watch". False = that hand is busy, or the thing is not ready
@@ -658,7 +661,7 @@ func _draw_model() -> bool:
 	var film := func(edge: float, sky: float, power: float) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://look/girl_light_glass.gdshader"); m.set_shader_parameter("edge", edge); m.set_shader_parameter("sky_k", sky); m.set_shader_parameter("power", power); m.render_priority = 2; return m      # after the underwater view (0), which repaints the whole screen
 	mats = {"hull": shell.call(0.0), "shell": shell.call(0.0), "bubble": film.call(0.9, 0.5, 2.6), "pool": film.call(0.8, 0.3, 4.0)}
 	var ha := ShaderMaterial.new(); ha.shader = load("res://look/sub_halo.gdshader"); ha.render_priority = 5; mats.halo = ha      # after the big dome, which paints over what light was drawn before it
-	for k in ["line", "on_call", "on_lamps", "on_beam", "on_sonar", "on_watch", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); lm.set_shader_parameter("quiet", 1.0 if k == "on_watch" else 0.0); lm.set_shader_parameter("sign", 1.0 if k in ["on_beam", "on_watch"] else 0.0); lm.set_shader_parameter("own", {"on_lamps": Color(1.0, 0.84, 0.56), "on_beam": Color(1.0, 0.76, 0.40), "on_watch": Color(1.0, 0.66, 0.20)}.get(k, Color.BLACK)); mats[k] = lm
+	for k in ["line", "on_call", "on_lamps", "on_end", "on_sonar", "on_watch", "on_slot", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); lm.set_shader_parameter("quiet", 1.0 if k in ["on_watch", "on_slot"] else 0.0); lm.set_shader_parameter("sign", 1.0 if k in SIGNS else 0.0); lm.set_shader_parameter("own", {"on_end": Color(1.0, 0.84, 0.56), "on_lamps": Color(1.0, 0.74, 0.30), "on_call": Color(1.0, 0.74, 0.30), "on_sonar": Color(1.0, 0.74, 0.30)}.get(k, Color.BLACK)); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
 	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
 	var within := ShaderMaterial.new(); within.shader = load("res://look/ship_ball_within.gdshader"); within.render_priority = 2; ball.next_pass = within
@@ -698,7 +701,7 @@ func _draw_model() -> bool:
 			if String(mi.name).begins_with("rest_"): _pads.append(mi); _pad[String(mi.name)] = [mi.position.y, 0.0, TIP_REST, mi.position.y]
 			if String(mi.name) in ["wheel_l", "wheel_r", "wheel_t"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
 			if lod == 0 and String(mi.name).begins_with("key_"): _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
-			if lod == 0 and String(mi.name) in ["on_lamps", "on_watch"]: _part[String(mi.name)] = mi      # their light rides on what moves
+			if lod == 0 and String(mi.name) == "on_end": _part.on_end = mi      # the light in the lever's end goes with it
 	for lod in [1, 2]: _join(lod)
 	if _lived.has(rec.id): scars.retold(_lived[rec.id])      # the same ship in the next place
 	if scars.changed: _show_scars()
@@ -707,7 +710,8 @@ func _draw_model() -> bool:
 ## From 11 m on nobody sees its small parts move (a ram, a stick, a wheel, the lid in the ball), yet each was a piece of its own to draw, and again for its shadow (To5G's Mac run, 28 Dec 2026). So in the two lighter weights they are one
 ## with what they sit on, at rest; engines, propellers, tail and, up to 30 m, the lamps still move. The pieces they came from stay as nodes, hidden: whoever turns them need not know. AO_SHIP_JOIN=0 = as before (tests/test_sub_model.gd SM17)
 const JOINED := {"body": ["lid", "boot", "ram_l", "ram_r", "rod_l", "rod_r", "wheel_l", "wheel_r", "wheel_t"], "room": ["plug", "flap", "line", "key_call", "key_lamps", "key_sonar", "key_watch", "rest_l", "rest_r", "stick_l", "stick_r"], "charge_l": ["charge_r"]}
-const TOO_SMALL := ["on_call", "on_lamps", "on_beam", "on_sonar", "on_watch"]      # signs of a finger's breadth: under a dot of the picture from 11 m on
+const SIGNS := ["on_call", "on_lamps", "on_sonar", "on_watch"]      # the picture beside each of her four controls (tools/small_sub/signs.py)
+const TOO_SMALL := ["on_call", "on_lamps", "on_end", "on_sonar", "on_watch", "on_slot"]      # signs of a finger's breadth: under a dot of the picture from 11 m on
 var _whole := []      # the joined pieces, for the test
 func _join(lod: int) -> void:
 	if OS.get_environment("AO_SHIP_JOIN") == "0": return
