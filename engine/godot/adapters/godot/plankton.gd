@@ -10,7 +10,7 @@ extends Node3D
 
 const DARK := 60.0                                  # lux on the sea (as blockout/blockout_night.gd)
 const WATER := Vector3i(64, 32, 64)                 # cells of water, and twice as many each way of plankton
-const CELL := 0.15                                  # m
+static var CELL := 0.15                                  # m
 const SPARKS := 8192                                # 128 a row
 const BODIES := 96
 const ROUNDS := 14                                  # of the pressure (it starts from the last frame's)
@@ -26,6 +26,7 @@ var actors = null; var schools: Array = []; var parts_fn := {}; var lux := Calla
 var haze_gain := 0.030; var trail_gain := 0.0034; var spark_gain := 0.45      # cd/m2 (v47: haze 0.12 x 0.07, after-glow 0.12 x 0.02 x 0.25 x 2, sparks 0.8)
 var eye_most := 24.0                                # the eye's opening counts up to here (the tank's night eye was 11.6): in deeper dark the glow stays a glow
 var skin_v := Vector2(0.06, 1.0); var after_s := 2.6; var sparks_m3 := 1600.0; var flash_s := 0.6      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s)
+var skin_gain := 0.8; var see_ := 0.0; var water_tex := Texture3DRD.new()      # what PlanktonSkin asks for
 var awake := 0.0; var bodies := 0; var middle := Vector3.ZERO; var eye: Camera3D = null
 var fx: Haze; var _t := 0.0; var _frame := 0; var _last := {}; var _seen := {}; var _at := -1; var _quad: MeshInstance3D; var _pts: MultiMeshInstance3D; var _mq: ShaderMaterial; var _mp: ShaderMaterial; var _spark_tex := Texture2DRD.new()
 var rd: RenderingDevice; var _sh := {}; var _pipe := {}; var _tex := {}; var _all: Array[RID] = []; var _sets := {}; var _now: RID; var _buf: RID; var _spk: RID; var _lin: RID; var _side := 0; var bad := false
@@ -33,13 +34,15 @@ var rd: RenderingDevice; var _sh := {}; var _pipe := {}; var _tex := {}; var _al
 func _init() -> void: name = "Plankton"; top_level = true
 func _ready() -> void:
 	if not ON or RenderingServer.get_rendering_device() == null: set_process(false); return
-	RenderingServer.call_on_render_thread(func(): build(RenderingServer.get_rendering_device()); _spark_tex.set_deferred("texture_rd_rid", _tex.sparks) if not bad else null)
+	RenderingServer.call_on_render_thread(func(): build(RenderingServer.get_rendering_device()); _give.call_deferred())
 	fx = Haze.new(self)
 	_mq = ShaderMaterial.new(); _mq.shader = load("res://look/plankton_haze.gdshader"); _mq.render_priority = 2; _mq.set_shader_parameter("haze", fx.tex)
 	_quad = MeshInstance3D.new(); _quad.mesh = QuadMesh.new(); _quad.material_override = _mq; _quad.extra_cull_margin = 16384.0
 	_mp = ShaderMaterial.new(); _mp.shader = load("res://look/plankton_spark.gdshader"); _mp.render_priority = 3; _mp.set_shader_parameter("sparks", _spark_tex)
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = QuadMesh.new(); mm.instance_count = SPARKS; mm.custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4); _pts = MultiMeshInstance3D.new(); _pts.multimesh = mm; _pts.material_override = _mp
 	for g: GeometryInstance3D in [_quad, _pts]: g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; g.layers = LAYER; g.visible = false; add_child(g)
+
+func _give() -> void: if not bad: _spark_tex.texture_rd_rid = _tex.sparks; water_tex.texture_rd_rid = _tex.w2
 
 ## the game's own sea: its eye, its light, everyone in it
 func live_in(g: Node) -> void:
@@ -92,7 +95,7 @@ func _bind(s: String, from: Dictionary, to: String, with_bodies := false, with_s
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE or _all.is_empty(): return
-	_spark_tex.texture_rd_rid = RID(); var ids := _all; var d := rd; var go := func(): for r in ids: if r.is_valid(): d.free_rid(r)
+	_spark_tex.texture_rd_rid = RID(); water_tex.texture_rd_rid = RID(); var ids := _all; var d := rd; var go := func(): for r in ids: if r.is_valid(): d.free_rid(r)
 	if d == RenderingServer.get_rendering_device(): RenderingServer.call_on_render_thread(go)
 	else: go.call()
 
@@ -150,7 +153,7 @@ func _process(delta: float) -> void:
 	middle.y = minf(middle.y, water_y + 0.3 - 0.5 * WATER.y * CELL)      # from over the sea: the box stays in it
 	var rows := gather(middle)
 	if awake <= 0.0: _show(false); return
-	_show(true); step(rows, minf(delta, LONGEST)); var see := minf(float(live_eye.call()) if live_eye.is_valid() else 11.6, eye_most) * strength
+	_show(true); step(rows, minf(delta, LONGEST)); var see := minf(float(live_eye.call()) if live_eye.is_valid() else 11.6, eye_most) * strength; see_ = see
 	_mq.set_shader_parameter("level", see); _mq.set_shader_parameter("hue", HUE); _mq.set_shader_parameter("whole", haze_gain); _mp.set_shader_parameter("level", see * spark_gain); _mp.set_shader_parameter("hue", SPARK)
 var live_eye := Callable()      # Callable() -> the eye's opening now (WorldRoot.exposure)
 

@@ -1,11 +1,11 @@
 ## Plankton film 0.1.0 (thread "Make creatures glow through the plankton", 29 Dec 2026): who swims in the glowing water of the moonless night, through the game's own input, light and eye, over open sand.
-## SCENE=her | fish | atlas | ship   CAM=game (the player's own camera) or right/ahead/up/look-ahead/lens, metres from the one that is filmed, e.g. CAM=3/1/.4/0/50   OUT=dir W=960 HH=540 FROM=3 TO=9 (s) EVERY=2 (ticks a picture)
+## SCENE=her | fish | atlas | ship | dolphins | whale | rays (stand-ins that swim their own way, blockout/blockout_rider.gd)   CAM=game (the player's own camera) or right/ahead/up/look-ahead/lens, metres from the one that is filmed, e.g. CAM=3/1/.4/0/50   OUT=dir W=960 HH=540 FROM=3 TO=9 (s) EVERY=2 (ticks a picture)
 ## CAM=0:...,4:... cuts from one to the next at those seconds   UNDER_EV=-1 a darker or lighter sea, stops
 ## MOOD=star_night ("" = the plain day, HOUR=11)   PACE=.8 how hard she swims   FISH=snapper COUNT=24
 ## Run: AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --audio-driver Dummy --fixed-fps 60 -s res://tools/plankton_film.gd
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
-const AT := Vector3(110, -0.4, 110); const DEEP := 4.6
+const AT := Vector3(110, -0.4, 110); static var DEEP := float(_env("DEEP", "4.6"))
 var g: GameRoot; var v: VesselRig; var cam: Camera3D; var eye: Node; var t := 0.0; var n := 0; var k := 0; var at_ := Vector3.INF; var hd := 0.0; var set_ := false; var spent := 0
 static func _env(q: String, d: String) -> String: return OS.get_environment(q) if OS.has_environment(q) else d
 var scene := _env("SCENE", "her"); var out := _env("OUT", "/tmp/pf"); var from_ := float(_env("FROM", "3")); var to_ := float(_env("TO", "9")); var every := int(_env("EVERY", "2")); var view := _env("CAM", "3.0/0.8/0.5/0.0/50")
@@ -14,10 +14,21 @@ func _initialize() -> void:
 	if scene == "atlas": OS.set_environment("AO_ATLAS", "1")
 	g = GameRoot.new(); g.input_source = _pad; g.spawn_feet = AT; g.spawn_swim = true; g.start_hour = float(_env("HOUR", "11")); g.schools = []; g.tide_on = false
 	if scene == "fish" or _env("FISH", "") != "": g.schools = [{"species": _env("FISH", "snapper"), "home": AT + Vector3(0.5, 0.2, -7.0), "count": int(_env("COUNT", "24")), "seed": 3, "home_r": 3.0, "spawn_len": 3.0}]
+	if CAST.has(scene): Plankton.CELL = CAST[scene].cell
 	root.add_child(g)
+const CAST := {"dolphins": {"species": "dolphin", "cell": 0.15, "at": [[0, 0, 0], [1.5, -0.35, 1.7], [-1.6, 0.15, 2.6]]}, "whale": {"species": "humpback", "cell": 0.27, "at": [[0, -2.5, 0]]}, "rays": {"species": "manta", "cell": 0.2, "at": [[0, 0, 0], [5.0, -1.0, 4.0]], "scale": 0.7}}
+var herd: Array = []
+func _herd() -> void:
+	var c: Dictionary = CAST[scene]
+	for i in c.at.size():
+		var r = (GiantSwimmer if GiantSwimmer.available(c.species) else load("res://blockout/blockout_rider.gd")).new(); r.species = c.species; r.scale_k = float(c.get("scale", 1.0)); r.path_override = {"L": 300.0, "H": 0.6}
+		r.origin = AT + Vector3(-9, 0.4, 40) + Vector3(c.at[i][0], c.at[i][1], c.at[i][2]); r.t = 0.0; g.add_child(r); herd.append(r); g.plankton.parts_fn["herd%d" % i] = r.wet_parts
+		var law := {"mode": int(r.prof.mode == "flap"), "len_m": r.prof.length, "half_span": float(r.prof.get("span", 6.0)) * 0.5, "amp": r.prof.amp, "wave_k": r.prof.k, "env_u": Vector2(r.prof.env[0], r.prof.env[1])}
+		if _env("SKIN", "1") == "1": PlanktonSkin.put(r.get_node("skin0"), g.plankton, int(_env("POINTS", "30000")), law, func() -> float: return fposmod(r.omega * r.t, 2.0 * TAU))
 func _pad(_t: float):
 	var i = Packet.new()
 	if scene == "ship" and t > 0.5: i.move = Vector2(0, 1); i.look = Vector2(0.35 * sin(t * 0.7), 0.0); return i
+	if CAST.has(scene): return i
 	if t > 0.5: i.move = Vector2(0, float(_env("PACE", "0.8"))); i.look = Vector2(0.30 * sin(t * 0.8), 0.10 * sin(t * 0.6))
 	return i
 func _physics_process(dt: float) -> bool:
@@ -27,6 +38,7 @@ func _physics_process(dt: float) -> bool:
 		if scene == "ship":
 			v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), AT + Vector3(0, 0.2, 0)); g.add_child(v); g.register_plug(v)
 			var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = 0; ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated")
+		if CAST.has(scene): _herd()
 		if scene == "atlas" and g.get_tree().get_nodes_in_group("companions").is_empty(): var p = load("res://adapters/godot/atlas_plug.gd").new(); g.add_child(p); g.register_plug(p)
 		if _env("MOOD", "star_night") != "": g.world_root.set_sky_mood(_env("MOOD", "star_night")); g.clock.set_hours(g.world_root.hours)
 		if _env("UNDER_EV", "") != "": g.world_root.sky_mood = g.world_root.sky_mood.duplicate(true); g.world_root.sky_mood.under.ev = float(_env("UNDER_EV", ""))      # a trial: how bright the night is seen from below, stops
@@ -37,6 +49,7 @@ func _physics_process(dt: float) -> bool:
 	return false
 var ticks := 0
 func _who() -> Vector3:
+	if not herd.is_empty(): return herd[0].global_position
 	if v != null: return eye.sub(v).origin
 	if scene == "fish" and not g.school_nodes.is_empty():
 		var c := Vector3.ZERO; var q: PackedVector3Array = g.school_nodes[0]._cur
@@ -46,7 +59,7 @@ func _who() -> Vector3:
 	return eye.her()
 func _see() -> void:
 	if cam == null: return
-	var c := _who(); var s: float = v.sub.yaw if v != null else g.girl.body.motor.swimmer.yaw; hd = s if at_ == Vector3.INF else lerp_angle(hd, s, 0.03); at_ = c if at_ == Vector3.INF or at_.distance_to(c) > 3.0 else at_.lerp(c, 0.15)
+	var c := _who(); var s: float = v.sub.yaw if v != null else (herd[0].global_transform.basis.get_euler().y if not herd.is_empty() else g.girl.body.motor.swimmer.yaw); hd = s if at_ == Vector3.INF else lerp_angle(hd, s, 0.03); at_ = c if at_ == Vector3.INF or at_.distance_to(c) > 3.0 else at_.lerp(c, 0.15)
 	var now := view
 	if ":" in view: for w in view.split(","): if t >= float(w.get_slice(":", 0)): now = w.get_slice(":", 1)      # one after the other: CAM=0:3/1/.4/0/50,4:0/-3/.2/0/50
 	if now == "game": cam.global_transform = g.cam.global_transform; g.world_root.set_fov(g.cam.fov); return

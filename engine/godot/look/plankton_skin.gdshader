@@ -1,0 +1,40 @@
+// Plankton at the skin 1.0.0 (29 Dec 2026, thread "Make creatures glow through the plankton"; Gary: "Reuse the modifier that atlas uses for fish hologram ? Modify for shear points"): Atlas's hologram points
+// (adapters/godot/atlas_light.gd sample()), each lit by how hard the water shears at that very point of the skin. The water's cells are 15 cm wide and know nothing of a fin's edge: this does.
+//   how fast the skin goes there (it swims and bends) less how fast the water beside it goes = the slip; shear at a skin goes with slip^1.5
+//   dark where the skin faces forward (beak, forehead, front edges), brightest at edges and where the water leaves the body (Rohr, Latz et al., J. Exp. Biol. 201, 1998; adapters/godot/plankton_skin.gd gives each point its sharpness)
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://fish/giant_lift.gdshaderinc"
+uniform sampler3D water : filter_linear, repeat_enable;      // m/s, look/plankton_water.glsl
+uniform vec3 box_mid; uniform vec3 box = vec3(1.0);
+uniform mat4 was;              // where the body was a moment ago
+uniform float step_s = 0.0167;
+uniform float phase = 0.0; uniform float phase_was = 0.0; uniform bool bends = false;
+uniform vec3 hue = vec3(0.0, 0.70, 11.3); uniform vec3 hot = vec3(0.2, 2.8, 10.0);
+uniform float level = 1.0;
+uniform float full = 2.3;      // m/s of slip that lights all
+uniform float size_mm = 7.0;
+uniform float sea_y = 0.0;      // the still sea's height
+varying float v_k; varying float v_hot;
+void vertex() {
+	vec3 a = VERTEX + NORMAL * 0.004, b = a, n = NORMAL;
+	if (bends) {
+		float e = 0.004 * len_m, y = lift_at(VERTEX, COLOR, phase); a.y += y; b.y += lift_at(VERTEX, COLOR, phase_was);
+		n = normalize(n - vec3(mode == 1 ? (lift_at(VERTEX + vec3(e, 0.0, 0.0), COLOR, phase) - y) / e : 0.0, 0.0, (lift_at(VERTEX + vec3(0.0, 0.0, e), COLOR, phase) - y) / e) * n.y);
+	}
+	vec3 at = (MODEL_MATRIX * vec4(a, 1.0)).xyz, v = (at - (was * vec4(b, 1.0)).xyz) / max(step_s, 1e-3), wn = normalize(mat3(MODEL_MATRIX) * n);
+	vec3 o = abs(at - box_mid) / box; float in_box = 1.0 - smoothstep(0.42, 0.485, max(o.x, max(o.y, o.z)));
+	vec3 slip = v - 0.5 * textureLod(water, at / box, 0.0).xyz * in_box; float go = length(slip), ahead = dot(wn, slip) / max(go, 1e-3), edge = UV2.x;
+	float k = pow(clamp((go - 0.12) / full, 0.0, 1.5), 1.5) * (1.0 - smoothstep(-0.05, 0.6, ahead)) * mix(0.10, 2.6, edge) * (1.0 + 1.2 * smoothstep(0.05, 0.7, -ahead));
+	float beat = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(TIME * (5.0 + 8.0 * UV.y) + UV.x * 91.0), 3.0);      // each point is a few living things that flash and rest
+	vec3 e3 = (VIEW_MATRIX * vec4(at, 1.0)).xyz; float turned = 1.0 - abs(dot(normalize(e3), normalize(mat3(VIEW_MATRIX) * wn)));
+	v_hot = smoothstep(0.25, 1.2, k); v_k = k * beat * mix(0.12, 1.5, pow(turned, 3.0) * (1.0 - edge) + edge) * in_box * exp(-0.05 * length(e3));
+	float px = size_mm * 0.001 * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.5 / max(-e3.z, 0.05) * mix(0.6, 1.4, UV.y * UV.y), least = 1.6 * VIEWPORT_SIZE.y / 1080.0 + 0.6;
+	v_k *= min(1.0, px * px / (least * least)) * 0.7 + 0.3 * min(1.0, px / least); POINT_SIZE = clamp(px, least, 9.0);      // smaller than a pixel: fainter instead
+	POSITION = v_k < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : PROJECTION_MATRIX * vec4(e3, 1.0);
+	if (CAMERA_POSITION_WORLD.y > sea_y && at.y < sea_y) {      // from over the sea the surface hides what is under it: the point stands just over the waves on the way to the eye, and only the side turned to the eye shows
+		vec3 up = CAMERA_POSITION_WORLD - at; float to = clamp((sea_y + 0.6 - at.y) / max(up.y, 1e-3), 0.0, 0.95); vec4 c = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at + up * to, 1.0);
+		POSITION.z = c.z / c.w * POSITION.w; if (dot(wn, up) < 0.0 && edge < 0.3) POSITION = vec4(2.0, 2.0, 2.0, 1.0);
+	}
+}
+void fragment() { vec2 p = POINT_COORD * 2.0 - 1.0; ALBEDO = mix(hue, hot, v_hot) * level * v_k * exp(-2.5 * dot(p, p)); }
