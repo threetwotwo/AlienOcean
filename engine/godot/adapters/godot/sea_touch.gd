@@ -77,7 +77,8 @@ static func wear(wet: bool) -> void:
 		var m: ShaderMaterial = q.get_ref(); var sh: Shader = (_wet if wet else _dry).get(m.shader) if m != null else null
 		if sh != null: m.shader = sh      # (one that a check has given a program of its own keeps it)
 
-func _exit_tree() -> void: if now == self: now = null; wear(false)
+func _exit_tree() -> void:
+	if now == self: now = null; wear(false); _planes.clear(); _tell_plane()
 func _enter_tree() -> void: now = self
 
 static func sunk(x: float) -> float: return 0.0 if x <= -1.0 else 1.0 if x >= 1.0 else (2.0 + 3.0 * x - x * x * x) * 0.25      # share of a ball under water, its middle x radii down
@@ -104,9 +105,28 @@ func move(id: String, p: PackedVector3Array, r: PackedFloat32Array, vol: PackedF
 		if absf(s1) < rr * 0.9: _laps(b, i, p[i], s1, wy, Vector3(up, 0.35 * flat, 0.8 * sqrt(b.orb)).length(), dt, t)
 		_run_off(b, i, dt, t, s1)
 	if b.hole > 0.0 and t - b.hole_t > 0.05: _closes(b, t)
+	if far: _planes.erase(id)
+	else: _plane(id, p, r, water_y)
 	_us += Time.get_ticks_usec() - us
 
-func gone(id: String) -> void: _bodies.erase(id)
+func gone(id: String) -> void: _bodies.erase(id); _planes.erase(id)
+
+## how the sea stands round the body nearest the eye, for the light that bends there (look/port_view.gdshaderinc sea_level_at): its middle, its reach, the water's height and tilt. It comes in as the body nears the surface
+static var here := Vector4.ZERO; static var tilt := Vector4.ZERO
+const PLANE_R := Vector2(3.0, 6.0)      # m: a longer body lies over waves that bend within its own length, no plane tells those (a ship of 62 m lost its stern in the sea): for it the still level, as before
+var _planes := {}            # id -> [here, tilt, when]
+func _plane(id: String, p: PackedVector3Array, r: PackedFloat32Array, water_y: Callable) -> void:
+	var m := Vector3.ZERO; for q in p: m += q / p.size()
+	var R := 0.0; for i in p.size(): R = maxf(R, m.distance_to(p[i]) + r[i])
+	var y: float = water_y.call(m.x, m.z); var k := (1.0 - smoothstep(1.0, 2.0, absf(m.y - y) / R)) * (1.0 - smoothstep(PLANE_R.x, PLANE_R.y, R)); if k <= 0.0: _planes.erase(id); return
+	var e := 0.6 * R; var gx: float = (water_y.call(m.x + e, m.z) - water_y.call(m.x - e, m.z)) / (2.0 * e); var gz: float = (water_y.call(m.x, m.z + e) - water_y.call(m.x, m.z - e)) / (2.0 * e)
+	_planes[id] = [Vector4(m.x, m.z, R, y), Vector4(gx, gz, k, 0.0), t_]
+func _tell_plane() -> void:
+	var best := [Vector4.ZERO, Vector4.ZERO]; var near := INF; var eye := _eye()
+	for id in _planes.keys(): if t_ - _planes[id][2] > 0.25: _planes.erase(id)      # (no longer followed)
+	for q: Array in _planes.values(): var d := Vector2(q[0].x - eye.x, q[0].y - eye.z).length_squared(); if d < near: near = d; best = q
+	if best[0] == here and best[1] == tilt: return
+	here = best[0]; tilt = best[1]; RenderingServer.global_shader_parameter_set(&"sea_here", here); RenderingServer.global_shader_parameter_set(&"sea_here_tilt", tilt)
 ## where the water is hollow behind a body that went in just now, else p
 func hollow(id: String, p: Vector3) -> Vector3: var b: Dictionary = _bodies.get(id, {}); return b.last_at if not b.is_empty() and t_ - b.hole_t < 0.6 else p
 
@@ -326,7 +346,7 @@ func _follow() -> void:
 	RenderingServer.global_shader_parameter_set("sea_touch_at", Vector4(m[0].x, m[0].y, m[1].x, m[1].y)); RenderingServer.global_shader_parameter_set("sea_touch_at2", Vector4(m[2].x, m[2].y, pool.scale, 1.0))
 var _last := -INF
 
-func _process(_d: float) -> void: flush()
+func _process(_d: float) -> void: flush(); _tell_plane()
 
 # ------------------------------------------------------------------ in the game
 var services = null; var girl = null

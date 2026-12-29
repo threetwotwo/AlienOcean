@@ -1,5 +1,32 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, light thread): the bend at the water's own height round what floats
+- `look/port_view.gdshaderinc` 0.3.0: `sea_level_at(p)`, a tilted plane round the floating body nearest the eye (globals `sea_here`, `sea_here_tilt`); `sea_seen`, `sea_true`, `look/sea_top`'s look-up and `look/sun_screen.glsl` bend there. No body: water_y, all as before.
+- `sea_touch.gd _plane()`: from the body's parts and the waves; full up to 3 m radius, none from 6 m (PLANE_R). About 3 us a tick.
+- Known: `test_splash` SP10 (time a tick) is over its limit on a slow machine with or without this.
+
+## 0.6.0-dev (29 Dec 2026, caves thread): the First Cave, built anew from the game's reusable rocks
+- What you will see: a hall of layered rock with one torn opening, the sun's rays falling on a heap of fallen stone with red tufts, orange cup corals and olive moss, three sharks asleep round it, a cloud of silver fish under the roof, and a far opening that glows. Judged blind beside the old Blender picture by four judges: 7.1 against 6.7.
+- `sandboxes/canyons/cave_rocks.json` (71 rocks, 624 small stones, tufts) stands "beside" the level; its ground is `ground_cave.b64`. No shells, no patches: every rock is closed, and the light is the world's own sun of 14:36 through the opening. The old cave's walls (`cave*`) and its sheet of sand are no longer in the record; their files stay in the store.
+- `beam_edge` (a level's "water" or one of its rooms): how soft the rim of a ray is, x what the sun's disc makes. A rim never grows wider than the hole (`GOD_RIM_M`), or a pale copy of the hole stands beside each ray.
+- A room of a level may have its own waves over it ("rooms": "sun", `SunMap.room`): the cave needs strong ones for its uneven rays, the open canyon keeps its own calm ones and its light of before.
+- The walls at the cave's door wear the cave's close-up skin (`ledges.other`: "crust").
+- Animals (ecosystem thread): beds, noon walk and way home by night fit the new rock. `blockout_hang.gd` and `blockout_lamps.gd` think at the beat of the school that draws them; they ran twice as often as any picture showed.
+- Tests: the visitors of `test_canyons.gd` swim the new way; C7 counts the growth on the cave's own rocks; C9 and C10 of `test_chimney.gd` count rocks that stand beside a level; `test_place_sand.gd --canyons` looks at the cave's floor (there is no extra sheet any more).
+- Moss and mood (Gary: "Moss work?", "how can the scene and vibe be improved"): the lit rocks wear a closed olive turf with short tufts and moss hangs at the roof opening (`tools/reef/kit/cave_moss.py` 0.2.0, `cave_fringe.py`), corners are darker, the pool of sun is warmer, a small silver school stands in the light. Four blind judges, both orders: 7.8 against 7.3 before. Not timed on the Mac.
+- MENDED, `scene_place.gd`: the solid shapes of loose stones took their place back from the MultiMesh. A run without a screen does not keep those, so in tests they all stood in one point. With true places the sun never reached the old shark's face; the stones in the opening are fitted anew so it does.
+- How it was made: project files plans/open_world_map/audit_dec28/ (rock table, rubble, dripstones, tufts, skin, slim.py, pack.py).
+
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps thread): the clear shrimp's new body, glass that keeps its rim
+- `assets/creatures/glass_shrimp/`: new body, `shell/r8/glass_shrimp.tar`, built by `creatures/shell/shrimp.py urocaridella_antonbruunii` (README there, "Glass with a heart"). Same bones, the arms rest further forward.
+- `fish/shell_hair.gdshader`: a wall of clear glass no longer loses its rim where its picture is squeezed (at the outline it was a row of dots). `rim_pow`: how thin the rim is; `rim_light` (0 = as before): light that runs along inside the wall and leaves it at the outline. WHY: a rim that only mirrors the water beside it is not seen before that same water. `glass_shrimp.gd` sets both, and `marks` 1.0, `mirrors` 0.7.
+- `fish/harlequin_shrimp.gd`: moves outer mouth leaves with knees (`jawa..c`) where a body has them; today's body has none and moves as before.
+- `core/m35_lives/clean.gd` `longer`, `blockout/blockout_cleaner.gd _longer()`: the cleaner walks as fast round a brow as along a flank. WHY: the mind takes a fish for a tube; where the head bulges the same step was twice as long on the skin, and with this morning's squirrelfish pack it jerked (K3 2.13 mm a picture, limit 2; now 1.40).
+
+## 0.6.0-dev (29 Dec 2026, light thread): the horizon from high up
+- `world_root.gd`: over 80 m the camera's far plane goes out to the curved sea's edge (the ring mesh reaches 32 km); below, VIEW_FAR_M as before.
+- `look/sea_top`, `look/sky`, `look/agx_post`: the sea melts into the haze at its curved edge, `low` under the level, not at the level line. 0 for an eye up to 2 m.
+
 ## 0.6.0-dev (29 Dec 2026, girl's look thread): the panel under her arms is sewn into the jacket
 - `tools/girl_light/suit_fine/sunk.py` (new), `top.py` gusset(), seam(), lies(): the knitted panel lies 5 mm lower than the padding, which rolls down to its seam all round and puckers there; seven ribs with the collar's colour and small stitches. WHY: it was only drawn on the cloth, at one level with it, redder than collar and cuffs, and read as a sticker (two blind judges, 28 Dec).
 - `panel.py` CALM, `sheet.py` evened(): a sewn line that meets the panel follows evened cloth. WHY: drawn by height it ran in loops over the crumpled cloth and looked like loose thread.

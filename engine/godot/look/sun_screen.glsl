@@ -23,7 +23,7 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 	vec4 shade_o; vec4 shade_t; vec4 shade_a;
 	vec4 net;          // x = water_net_hue: how far red and blue part (1 = as water bends them)
 	vec4 misc;         // x = time, s (only the random turn of mover_shade's search goes by it: the net lies ready in its map), y = water_style, z = metres a pixel covers 1 m away, w = sea_view
-	vec4 kept_u; vec4 kept_v; vec4 kept_t; vec4 kept_a; vec4 kept_b; vec4 kept_c; vec4 kept_d; vec4 kept_s;      // look/kept_shade.gdshaderinc
+	vec4 kept_u; vec4 kept_v; vec4 kept_t; vec4 kept_a; vec4 kept_b; vec4 kept_c; vec4 kept_d; vec4 kept_s; vec4 here; vec4 tilt;      // look/kept_shade.gdshaderinc
 } P;
 #define PI 3.14159265
 #define water_y (P.water.x)
@@ -38,6 +38,8 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 #define water_shade_a (P.shade_a)
 #define water_style (P.misc.y)
 #define sea_view (P.misc.w)
+#define sea_here (P.here)
+#define sea_here_tilt (P.tilt)
 #define TIME (P.misc.x)
 #define kept_u (P.kept_u)
 #define kept_v (P.kept_v)
