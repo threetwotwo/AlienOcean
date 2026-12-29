@@ -116,6 +116,9 @@ varying vec3 cl_n;
 // In a place with its own light grid: the light from side n where this creature swims (the sand's from below is in it), and that over open water's at this depth, sand and all; 1 anywhere else
 vec3 creature_place(vec3 n) { return place_light_of(n, cl_pl0.xyz, cl_pl3.xyz, cl_pl1.xyz, cl_pl2.xyz, cl_pl4.xyz, vec3(cl_pl0.w, cl_pl1.w, cl_pl2.w)); }
 vec3 creature_share(vec3 n, float z) { return reef_light_k.w < 0.0 ? (reef_light_org.w > 0.5 ? creature_place(n) : vec3(1.0)) : creature_place(n) / creature_fill_open(z, 0.5 + 0.5 * n.y, 1.0); }
+// How much light a share really is, before the eye opened for the dark (look/place_glow place_lift: s to its own power 1 - deep). Whoever asks "is this open water?" must ask this one: with deep .64 a
+// hundredth of the open light is seen as a fifth, and white bellies in a dark cave took the help meant for open water and shone like lamps (28 Dec)
+float creature_unlifted(float seen) { return reef_light_k.w > 0.0 ? pow(clamp(seen, 0.0, 1.0), 1.0 / max(1.0 - reef_light_k.w, 0.1)) : seen; }
 // the water's light on a creature from the side up = 0.5 + 0.5 n.y; veil: how much of the open sand's light from below comes with it (never on top of a place's own grid: counted twice, a pale
 // belly over sunny sand burnt white, 24 Dec)
 vec3 creature_fill_veiled_by(float z, float up, float veil) {
