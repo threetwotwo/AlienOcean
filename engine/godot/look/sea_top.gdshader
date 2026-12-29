@@ -335,7 +335,12 @@ void fragment() {
 	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
 	// 0.15.0 (28 Dec; Gary: "the foam/crests seem to be wobbly/jiggly"): a steep back of a wave mirrors what lies below the horizon, and there is no sky there but the next wave: dark water with a little of the sky in it. It got the horizon's
 	// own light, the brightest there is, so every such face was a pale spot or a ring with a hard edge that swam about on the dark sea like a drop of quicksilver. How much of the mirror looks down: the facets' own spread (sv) round the ray
-	float all_ = sqrt(0.5 * (dot(sea_mom_x + sea_mom_y, vec4(1.0)) + sea_mom_r.x + sea_mom_r.y)), down = windy * (1.0 - smoothstep(-1.5 * sv, 1.5 * sv + 1.2 * max(all_ - sv, 0.0), Rd.z));      // (all_: how steep the whole sea is. A ray that leaves it flatter than that soon meets a crest)
+#ifdef WHITE_VEIL
+	float sd_ = max(sv, 0.20 * gale);      // (0.21.0: a gale covers every hand's width with ripples of its own, a fifth steep (Cox and Munk), smaller than our finest wave. Without them each short wave by the lens turned from sky to dark at one hard line: black scribbles)
+#else
+	float sd_ = sv;
+#endif
+	float all_ = sqrt(0.5 * (dot(sea_mom_x + sea_mom_y, vec4(1.0)) + sea_mom_r.x + sea_mom_r.y)), down = windy * (1.0 - smoothstep(-1.5 * sd_, 1.5 * sd_ + 1.2 * max(all_ - sd_, 0.0), Rd.z));      // (all_: how steep the whole sea is. A ray that leaves it flatter than that soon meets a crest)
 	if (down > 0.0) refl = mix(refl, under / max(water_exposure, 1e-6) + 0.20 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, 0.5)))), down);
 	// the sun's glint
 	float ang = sqrt(max(2.0 * (1.0 - dot(Rd0, Ls)), 0.0));

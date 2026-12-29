@@ -48,6 +48,10 @@ const float SEA_SHARP = 1.0;        // v96: the true value for 4 taps
 const float SEA_TAP1 = 0.5;         // 0.2.0: 1 tap under this many mip texels of stretch along the view (sea_taps)
 const float SEA_TAP2 = 2.0;         // 0.2.0: the v98 4-tap box from this many (2 taps slide into 4 over the half texel below)
 
+#ifdef SEA_SHORT_WAVES
+const float SEA_PUSH[4] = float[4](1.0, 1.0, 0.40, 0.15);      // a storm: which part of its way sideways each set of waves really goes (sea_disp_at says why). Whoever works out the drawn surface's slope or squeeze asks here too
+#endif
+
 vec3 sea_isl(vec3 g) { return vec3(g.x, -g.z, g.y); }
 vec3 sea_gdt(vec3 i) { return vec3(i.x, i.z, -i.y); }
 
@@ -78,7 +82,8 @@ vec3 sea_disp_at(vec2 X, float de) {
 			// there is only so much gathering to be had (1 = all the water; most = .72, nearer to 1 the crest was a crease as in cloth; less where the net is coarse), and the long waves take their share first, each band held back by what the longer
 			// ones left it. (All bands held back by one number was wrong: it changed from one ripple to the next, and tore at the metres the long waves push)
 			float sq = -0.5 * (pinch.x + pinch.y) + sqrt(0.25 * (pinch.x - pinch.y) * (pinch.x - pinch.y) + pinch.z * pinch.z), room = max(most - held, 0.04), f = sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0; held += max(sq, 0.0) * f;
-			if (c > 1) f = c == 2 ? 0.40 : 0.15;      // (the waves under 6 m push a fixed part of their way. Held back point by point they folded MORE, 1.05 % of the sea against .04 % so: the holding changes within the few centimetres they push. Counted on the sea's own maps, plans/whitewater/lab/fold.py) D += vec3(at_.xy * f, at_.z);
+			if (c > 1) f = SEA_PUSH[c];      // (the waves under 6 m push a fixed part of their way. Held back point by point they folded MORE, 1.05 % of the sea against .04 % so: the holding changes within the few centimetres they push. Counted on the sea's own maps, plans/whitewater/lab/fold.py)
+			D += vec3(at_.xy * f, at_.z);
 #else
 			D += w * textureLod(sea_disp, vec3(X / L, float(c)), lod - mb).xyz;
 #endif
@@ -195,6 +200,9 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 	float sx = 0.0, sy = 0.0, dxx = 0.0, dyy = 0.0, dxy = 0.0, vxx = 0.0, vyy = 0.0;
 	float j0xx = 1.0, j0yy = 1.0, j0xy = 0.0;
 	float md = 1.0, mb = mip_bias();
+#ifdef SEA_SHORT_WAVES
+	float held = 0.0;
+#endif
 	for (int c = 0; c < 4; c++) {
 		float L = sea_c_sel(sea_patch, c);
 		float tx = L / sea_c_sel(sea_ring_hi, c) * 0.125 * SEA_SHARP;
@@ -249,6 +257,11 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 		a *= gm; b *= gm;
 #ifdef WHITE_WATER
 		if (c == 0) { a *= 1.0 - ww_w; b *= 1.0 - ww_w; }
+#endif
+#ifdef SEA_SHORT_WAVES
+		{      // (the slope belongs to the sheet as it is drawn, held back like it. It was worked out from the whole push: where that folds, the slope ran off to a wall, and dark scribbles stood on smooth water)
+			float sq = -0.5 * (a.z + b.x) + sqrt(0.25 * (a.z - b.x) * (a.z - b.x) + b.y * b.y), room = max(0.72 - held, 0.04), f = c > 1 ? SEA_PUSH[c] : (sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0); held += max(sq, 0.0) * f; a.z *= f; b *= f;
+		}
 #endif
 		sx += w * a.x; sy += w * a.y;
 		dxx += w * a.z; dyy += w * b.x; dxy += w * b.y;
