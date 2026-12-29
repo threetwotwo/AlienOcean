@@ -57,6 +57,7 @@ func _process(_d: float) -> bool:
 			fft.preroll(6.0, 1.0 / 24.0); var f_ := fft.read_foam(); var a_ := 0.0; var b_ := 0.0; var c_ := 0.0; var n_ := 0; for q in range(0, f_.size(), 4 * 7): n_ += 1; a_ += f_[q]; b_ += float(f_[q + 1] > 0.3); c_ += f_[q + 3] if f_[q + 1] > 0.3 else 0.0
 			print(parcels.count())
 			print("COVER foam %.3f roller %.4f its speed %.1f m/s" % [a_ / n_, b_ / n_, c_ / maxf(b_, 1.0)])
+		if o.has("tile"): WhiteWater.draw_with(wr._surface, o.tile)
 		if o.has("glob"): for q: String in o.glob: RenderingServer.global_shader_parameter_set(q, o.glob[q])
 		if o.has("gusts"): for q in wr._surface.get_children(): if q is SeaSpray: q.mesh_instance.layers = 1 if float(o.gusts) > 0.0 else 0
 		if o.has("haze"): for q in wr._surface.get_children(): if q is SeaSpray: q.haze_amount = float(o.haze)
