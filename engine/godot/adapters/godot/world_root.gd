@@ -665,6 +665,11 @@ func set_ao(mode: String) -> void:
 	if screen: cortao_fx.algo = mode
 	RenderingServer.global_shader_parameter_set("cortao_on", 1.0 if screen else 0.0)
 
+var _film_share := 0.0
+func _film_now() -> void:
+	## While the water glows Godot's film runs in our own pass (the same picture): only there can the plankton keep its blue (look/agx_post living()).
+	## Every frame: the glow begins and ends between two looks at the sky's light, and until the next one the blue went pale
+	_look_film(maxf(_film_share, 1e-4) if tonemap == "godot" and Plankton.lit >= Engine.get_frames_drawn() - 3 else _film_share)
 func _look_film(share: float) -> void:
 	if share <= 0.0 and agx_fx.film <= 0.0: return
 	if share > 0.0:   # both films run in the effect, so the way between them has no step
@@ -899,6 +904,7 @@ func _process(_dt: float) -> void:
 	_sky_time = fmod(_sky_time + _dt, 3600.0)   # the stars' clock (look/sky.gdshader: the built-in time there would rebuild the cubemap every frame)
 	RenderingServer.global_shader_parameter_set(&"sky_time", _sky_time)
 	if sky_map: sky_map.step(_dt)
+	if (Plankton.lit >= Engine.get_frames_drawn() - 3) != (_film_share <= 0.0 and agx_fx.film > 0.0): _film_now()
 	var vc := get_viewport().get_camera_3d() if get_viewport() else null
 	if vc:
 		var e := vc.global_position
@@ -1180,7 +1186,7 @@ func apply(cam_y: float) -> Dictionary:
 	RenderingServer.global_shader_parameter_set("moon_rim", _under("rim", 0.0) * nw if under else 0.0)
 	agx_fx.rods = _under("rods", 0.0) * nw * (1.0 - 0.7 * lamp_eye); agx_fx.rods_half = _under("rods_half", AgxEffect.ROD_HALF); var rb: Array = sky_mood.get("under", {}).get("rods_blue", [AgxEffect.ROD_BLUE.x, AgxEffect.ROD_BLUE.y, AgxEffect.ROD_BLUE.z]); agx_fx.rods_blue = Vector3(rb[0], rb[1], rb[2])   # what the night eye makes of the look's film
 	var share := of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0
-	_look_film(maxf(share, 1e-4) if tonemap == "godot" and Plankton.lit >= Engine.get_frames_drawn() - 3 else share)      # while the water glows Godot's film runs in our own pass (the same picture): only there can the plankton keep its blue (look/agx_post living())
+	_film_share = share; _film_now()
 	if interior_lux > 0.0:
 		# indoors (a gallery, a room in Haven): the eye meters the room's own light, not the sky outside (sandbox thread,
 		# 11 Dec: the aquarium at night opened to the moonlit sky's EV and its 2,000 lux tank went white)

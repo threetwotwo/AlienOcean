@@ -144,7 +144,7 @@ vec3 living(vec3 shown, vec3 raw) {
 	float b = raw.b, k = (1.0 - smoothstep(0.28, 0.46, raw.g / max(b, 1e-6))) * (1.0 - smoothstep(0.08, 0.25, raw.r / max(b, 1e-6))) * smoothstep(0.35, 1.0, b); if (k <= 0.0) return shown;
 	float full = 1.0 - exp(-0.55 * b); vec3 blue = vec3(0.10 * (1.0 - exp(-b / 14.0)), 0.17 * full + 0.19 * (1.0 - exp(-b / 9.0)), full);
 	// one last layer (Gary, same day: "Maybe add accent of white hot where the activity is hottest"): only light far past the rim's own fullness turns white, by way of pale cyan
-	float hot = smoothstep(8.5, 21.0, b); return mix(shown, mix(blue, vec3(0.80 * hot, 0.93, 1.0), hot), k);
+	float hot = smoothstep(10.0, 24.0, b); return mix(shown, mix(blue, vec3(0.80 * hot, 0.93, 1.0), hot), k);
 }
 
 void main() {

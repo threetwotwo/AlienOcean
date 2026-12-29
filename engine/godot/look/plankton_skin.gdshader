@@ -39,7 +39,7 @@ void vertex() {
 	k *= 1.25 / (1.0 + 0.3 * k);      // the wildest flick stays a glow round the animal and does not paint it over
 	float over = smoothstep(0.0, 0.12, at.y - sea_y); k *= mix(1.0, 0.9 * exp(-max(at.y - sea_y, 0.0) / max(v.y, 1.5) / 0.30), over);      // in the air only what still runs off it shines: brightest where it has just left the water, out a moment later, so that there is no hard cut at the surface (Gary, 29 Dec 2026)
 	float u = bends ? clamp(VERTEX.z / len_m + 0.5, 0.0, 1.0) : 0.5, h = -log(1.0 - 0.95 * UV.x), thick = layer_m * (0.55 + 0.9 * u) * (0.8 + 0.9 * min(k, 1.6));
-	at += (wn * 0.8 * h + back * h * (0.5 + 1.3 * edge)) * thick; at.y -= over * h * thick * 1.5;
+	vec3 skin = at; at += (wn * 0.8 * h + back * h * (0.5 + 1.3 * edge)) * thick; at.y -= over * h * thick * 1.5;
 	float ball = max(thick * (0.55 + 0.45 * h), 3.2 * sqrt(share_m2 / (1.0 + more_at_edges * edge)));      // on a whale the points lie far apart: never smaller than what lets several lie over each other, else it is grains
 	if (CAMERA_POSITION_WORLD.y > sea_y) ball *= 1.8;      // seen from over the sea the waves scatter it: soft, no string of beads along an edge
 	float beat = 0.45 + 0.55 * (0.5 + 0.5 * sin(TIME * (5.0 + 8.0 * UV.y) + UV.x * 91.0));      // each point is a few living things that flash and rest
@@ -51,8 +51,8 @@ void vertex() {
 	float px = 2.0 * ball * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.5 / max(-e3.z, 0.05), least = 1.6 * VIEWPORT_SIZE.y / 1080.0 + 0.6;
 	v_k *= min(1.0, px * px / (least * least)); POINT_SIZE = clamp(px, least, 90.0);      // smaller than a pixel: fainter instead
 	POSITION = v_k < 0.0005 ? vec4(2.0, 2.0, 2.0, 1.0) : PROJECTION_MATRIX * vec4(e3, 1.0);
-	// the light stands behind the body, as deep as the body is thick: it shows round it and never on it, so even a small fish in its wildest turn stays a dark shape (Gary: "I want strong silhouettes", "Use it to enhance the style")
-	if (bends && v_k >= 0.0005) { vec4 c = PROJECTION_MATRIX * vec4(e3 * (1.0 + 0.09 * len_m / max(length(e3), 0.1)), 1.0); POSITION.z = c.z / c.w * POSITION.w; }
+	// the light stands behind the body, as deep as the body is thick: it shows round it and never on it (deeper by what it stands out toward the eye: a small fish head-on had a pale patch on its face), so even a small fish in its wildest turn stays a dark shape (Gary: "I want strong silhouettes", "Use it to enhance the style")
+	if (bends && v_k >= 0.0005) { vec4 c = PROJECTION_MATRIX * vec4(e3 * (1.0 + (0.09 * len_m + 1.5 * max(dot(at - skin, normalize(CAMERA_POSITION_WORLD - skin)), 0.0)) / max(length(e3), 0.1)), 1.0); POSITION.z = c.z / c.w * POSITION.w; }
 	if (CAMERA_POSITION_WORLD.y > sea_y && at.y < sea_y) {      // from over the sea the surface hides what is under it: the point stands just over the waves on the way to the eye, fainter (the waves scatter it), and only the side turned to the eye shows
 		v_k *= 0.6; vec3 up = CAMERA_POSITION_WORLD - at; float to = clamp((sea_y + 0.6 - at.y) / max(up.y, 1e-3), 0.0, 0.95); vec4 c = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at + up * to, 1.0);
 		POSITION.z = c.z / c.w * POSITION.w; if (dot(wn, up) < 0.0 && edge < 0.3) POSITION = vec4(2.0, 2.0, 2.0, 1.0);

@@ -21,7 +21,7 @@ const HUE := Vector3(0.0, 0.6976, 11.3244)          # the tank's plankton blue (
 const SPARK := Vector3(0.9, 4.4, 8.5)              # a spark's: a little nearer to the 482 nm of the real ones, so that it stays blue where it is bright
 const THICK := 0.30                                 # m: a thicker body than this takes less of its cells' water along
 const LAYER := 1 << 3                               # the eye's own layer, as the marine snow
-static var lit := -1      # the picture in which the water glows (look/agx_post living())
+static var lit := -99      # the picture in which the water glows (look/agx_post living())
 static var marked := -1      # the picture whose alpha tells what covers the sky (Haze, look/agx_post)
 static var ON := OS.get_environment("AO_PLANKTON") != "0"
 

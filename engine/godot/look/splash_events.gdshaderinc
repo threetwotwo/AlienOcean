@@ -42,10 +42,12 @@ global uniform vec3 plankton_glow;      // nits: at night torn water shines by i
 global uniform vec4 sea_wind; global uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform float water_sky_nits; global uniform float water_exposure;
 #include "res://look/sky_dome.gdshaderinc"
 // nits of white water seen along 'toward' (from the eye), its own soft side turned to n: the sun from its side and a little through it (more with the sun behind), the sky from above, the sea's blue from below (under a closed sky it is grey). The sun's colour is the foam's
+// where its light comes from: the sun; on a night of glowing plankton the sea under it, so its undersides are bright and its tops go dark
+vec3 sp_from() { return plankton_glow.b > 0.0 ? vec3(0.28, -0.95, 0.12) : normalize(water_sun_air); }
 vec3 sp_light(vec3 toward, vec3 n, vec3 sky) {
 	vec3 L = normalize(water_sun_air); float up = smoothstep(-0.02, 0.05, water_sun_air.y), c = dot(L, toward), g = 0.62, ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
 	vec3 sun = vec3(1.0, 0.97, 0.90) * water_sun_lux * up * (1.02 * clamp(0.26 + 0.74 * dot(n, L), 0.0, 1.0) + 0.05 * min(ph, 5.0));
-	return plankton_glow + 0.90 * (sun + PI * sky * mix(mix(vec3(0.74, 0.81, 0.84), vec3(0.42, 0.78, 0.92), smoothstep(4000.0, 30000.0, water_sun_lux * up)), vec3(1.0), 0.5 + 0.5 * n.y) * (0.75 + 0.25 * n.y)) / PI * mix(1.0, 1.8, clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0));      // (SF_STORM_SKY, look/sea_foam_shade: white water stands out against a storm sky)
+	return plankton_glow * mix(1.7, 0.12, clamp(0.5 + 0.5 * n.y, 0.0, 1.0)) + 0.90 * (sun + PI * sky * mix(mix(vec3(0.74, 0.81, 0.84), vec3(0.42, 0.78, 0.92), smoothstep(4000.0, 30000.0, water_sun_lux * up)), vec3(1.0), 0.5 + 0.5 * n.y) * (0.75 + 0.25 * n.y)) / PI * mix(1.0, 1.8, clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0));      // (SF_STORM_SKY, look/sea_foam_shade: white water stands out against a storm sky)
 }
 vec3 sp_sky() { return 0.45 * sky_dome_nits(vec3(0.0, 1.0, 0.0)) + 0.28 * (sky_dome_nits(vec3(0.7, 0.55, 0.45)) + sky_dome_nits(vec3(-0.7, 0.55, -0.45))); }
 #endif
