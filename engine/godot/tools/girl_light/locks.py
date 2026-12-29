@@ -211,8 +211,7 @@ def export(LK,g0,out):
             for k,x in zip('VNFCTUUBW',(v,nn,f+n,c,tg,u,u2,b,w)): pass
             own.append(np.full(len(v),i if outw is not None else -1)); A['V'].append(v);A['N'].append(nn);A['F'].append(f+n);A['C'].append(c);A['T'].append(tg);A['U'].append(u);A['U2'].append(u2);A['B'].append(b);A['W'].append(w); A['Y'].append(np.zeros(len(v)) if la is None else la); n+=len(v)
         for i,L in enumerate(LK):
-            v,f,t,x,y,tg,tn,ux,no,la=body(L,np.random.default_rng(100+i),most); tt=np.clip(t,0,1); k=tt[:,None]; c=along(L,k,root,mid,tip); c=c*(1+L.tone*(ss(.40,.85,tt) if L.kind==4 else 1.)+tn)[:,None]*(1-.08*np.abs(x)**2)[:,None]
-            # (the slim locks that cross the others are lighter only toward their ends: light all along, each stood out with a blunt top where it comes out from under a broad one)
+            v,f,t,x,y,tg,tn,ux,no,la=body(L,np.random.default_rng(100+i),most); tt=np.clip(t,0,1); k=tt[:,None]; c=along(L,k,root,mid,tip); c=c*(1+L.tone+tn)[:,None]*(1-.08*np.abs(x)**2)[:,None]
             # each point leans on three joints with a soft hand-over (a quadratic B-spline), so a lock bends as one curve. (Two joints in a straight hand-over bent it like a hinged stick: four elbows you could count.)
             u=np.clip((tt-FREE[L.kind])/(1-FREE[L.kind])*NJ,-1,NJ-1e-6); lo=np.floor(u); fr=u-lo; jb=lambda k:np.where(k<0,0,1+i*NJ+np.clip(k,0,NJ-1)); b3=np.c_[jb(lo-1),jb(lo),jb(lo+1)].astype(int); w3=np.c_[.5*(1-fr)**2,.75-(fr-.5)**2,.5*fr**2]
             cc=np.random.default_rng(300+i).uniform(0,1,2)
