@@ -443,6 +443,8 @@ def adapt(path, style=None):
         out['hyoid']['suction_deg'] = float(sd); P('hyoid suction turn', 'record.jaw.linkage.hyoid')
     sk = get(R, 'jaw.linkage.skull', None, need=False)
     if sk is not None: out['skull_deg'] = float(sk); P('head lift in a strike', 'record.jaw.linkage.skull')      # head_clip.reach
+    cv = get(R, 'jaw.linkage.cover', None, need=False)
+    if cv is not None: out['flare_deg'] = float(cv); P('gill cover swing', 'record.jaw.linkage.cover')      # pose.flare_of
     hg = get(G, 'opercle.hinge', None, need=False)
     if hg is not None: out['opercle_hinge'] = [hg[0] * f, hg[1] * f]; P('opercle hinge', 'record.skeleton.gills.opercle.hinge')
     else:

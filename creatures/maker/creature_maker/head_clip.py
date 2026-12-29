@@ -7,7 +7,7 @@ Drives (each 0 .. 1 of the species' own reach, `reach`)
   throat  the throat bar's own turn down on top of what the jaw gives it (its share of the jaw's turn): the bar hangs between the jaw's halves,
           so its front never drops more than THROAT_LOOSE below them. (Up to 22 Dec the drive went to the bar's whole suction turn whatever
           the jaw did: as the mouth shut, the throat hung under it like a pelican's pouch)
-  cover   the gill covers' swing outward (pose.FLARE_REAL)
+  cover   the gill covers' swing outward (record jaw.linkage.cover, unsaid pose.FLARE_REAL)
   skull   the head lifts on the neck (record jaw.linkage.skull)
 
 A fish feeds by a wave of opening that runs from front to back: jaw and skull first, the upper lip pushed out with them, the throat's
@@ -17,7 +17,7 @@ a surfperch's throat muscle peaks 15 ms after its gape, PMC7671119). All opened 
 A bluegill's strike is 30 ms, two frames on screen: TEMPO slows it to be read, and keeps its order.
 """
 import numpy as np
-from .pose import FLARE_REAL, HYOID_GIRDLE, hyoid_share
+from .pose import HYOID_GIRDLE, flare_of, hyoid_share
 from .rig import rot, gape_moves
 
 SKULL = 10.0         # DEFAULT (deg): head lift of a record without jaw.linkage.skull (angelfish 11.2: Konow & Bellwood 2005)
@@ -64,7 +64,7 @@ def reach(C, rec):
     g = float(rec.get('gape_deg', 30.0)); H = rec.get('hyoid')
     # the record's turn is about the bar's own rear joint; about the floor's (pose.hyoid_frame) it is what drops the bar's front as far
     turn = float(np.degrees(np.arcsin(np.sin(np.radians(float(H.get('suction_deg', THROAT)))) / (1 + HYOID_GIRDLE)))) if H else 0.0
-    return dict(jaw=g, throat=float(np.clip(turn - hyoid_share(C, rec) * g, *THROAT_LOOSE)) if H else 0.0, cover=FLARE_REAL, skull=float(rec.get('skull_deg', SKULL)))
+    return dict(jaw=g, throat=float(np.clip(turn - hyoid_share(C, rec) * g, *THROAT_LOOSE)) if H else 0.0, cover=flare_of(rec), skull=float(rec.get('skull_deg', SKULL)))
 
 
 def neck(rec, bl):
