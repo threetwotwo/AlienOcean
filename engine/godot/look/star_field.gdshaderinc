@@ -118,6 +118,6 @@ void fragment() {
 			float out_ = clamp(sqrt(r2) / max(what.w, 1.0), 0.0, 1.0); tint = mix(tint, clamp(vec3(1.5 - abs(out_ - 0.85) * 3.2, 1.35 - abs(out_ - 0.5) * 3.2, 1.5 - abs(out_ - 0.2) * 3.0), 0.25, 1.4), 0.55 * more.y * (1.0 - core));      // in the flash an arm runs from blue to red, as light parted by the air
 		}
 	} else { float l = 0.5 + 0.5 * q.x; a = exp(-q.y * q.y / (0.09 * (0.25 + 0.75 * l))) * l * l * smoothstep(1.0, 0.96, l); }
-	ALBEDO = light_ * tint * a;
+	ALBEDO = light_ * tint * a; ALPHA = 0.0;
 #endif
 }

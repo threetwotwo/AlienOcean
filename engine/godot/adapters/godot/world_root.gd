@@ -1179,7 +1179,8 @@ func apply(cam_y: float) -> Dictionary:
 	agx_fx.veil = of_level("veil", VEIL) * clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0) if under and interior_lux <= 0.0 else 0.0; agx_fx.far_soft = Vector2(deg_to_rad(of_level("far_soft", 0.0)), of_level("far_soft_from", 9.0))
 	RenderingServer.global_shader_parameter_set("moon_rim", _under("rim", 0.0) * nw if under else 0.0)
 	agx_fx.rods = _under("rods", 0.0) * nw * (1.0 - 0.7 * lamp_eye); agx_fx.rods_half = _under("rods_half", AgxEffect.ROD_HALF); var rb: Array = sky_mood.get("under", {}).get("rods_blue", [AgxEffect.ROD_BLUE.x, AgxEffect.ROD_BLUE.y, AgxEffect.ROD_BLUE.z]); agx_fx.rods_blue = Vector3(rb[0], rb[1], rb[2])   # what the night eye makes of the look's film
-	_look_film(of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0)
+	var share := of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0
+	_look_film(maxf(share, 1e-4) if tonemap == "godot" and Plankton.lit >= Engine.get_frames_drawn() - 3 else share)      # while the water glows Godot's film runs in our own pass (the same picture): only there can the plankton keep its blue (look/agx_post living())
 	if interior_lux > 0.0:
 		# indoors (a gallery, a room in Haven): the eye meters the room's own light, not the sky outside (sandbox thread,
 		# 11 Dec: the aquarium at night opened to the moonlit sky's EV and its 2,000 lux tank went white)

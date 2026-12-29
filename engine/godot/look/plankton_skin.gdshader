@@ -6,19 +6,18 @@
 // be to get same brightness", "a very hard thin white line. Make it softer"): the points no longer lie on the skin as a line. They fill the layer of water the skin drags along: dense at the skin, thinning outward, thicker
 // toward the tail and where it is torn, washed back with the flow, each a soft ball as wide as the layer. What a ball gives is shared out over what it covers, so the glow is the same however many points there are.
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, shadows_disabled, fog_disabled;
 #include "res://fish/giant_lift.gdshaderinc"
 uniform sampler3D water : filter_linear, repeat_enable;      // m/s, look/plankton_water.glsl
 uniform vec3 box_mid; uniform vec3 box = vec3(1.0);
 uniform mat4 was;              // where the body was a moment ago
 uniform float step_s = 0.0167;
 uniform float phase = 0.0; uniform float phase_was = 0.0; uniform bool bends = false;
-uniform vec3 hue = vec3(0.0, 0.70, 11.3); uniform vec3 hot = vec3(0.2, 2.8, 10.0);
+uniform vec3 neon = vec3(0.0, 0.8, 8.0); uniform vec3 neon_hot = vec3(0.0, 1.8, 12.0);      // the picture's own numbers: all the light the rim can have, and where it is torn the most
 uniform float level = 1.0;
 uniform float full = 2.3;      // m/s of slip that lights all
 uniform float layer_m = 0.07;   // how thick the layer is at the middle of the body
 uniform float share_m2 = 0.0007; uniform float more_at_edges = 5.0;      // m2 of skin a point stands for, and how much thicker they lie on an edge
-uniform float air_s = 0.0;      // how long it has been out of the water
 uniform float sea_y = 0.0;      // the still sea's height
 uniform int parts = 0; uniform vec4 part[96];      // a body on a skeleton: its parts, front end and radius, back end and radius, how fast each end goes
 varying float v_k; varying float v_hot;
@@ -38,7 +37,7 @@ void vertex() {
 	vec3 back = -slip / max(go, 1e-3); float wild = length(textureLod(water, (at + wn * 0.12) / box, 0.0).xyz - textureLod(water, (at + back * 0.2) / box, 0.0).xyz) * in_box;
 	k *= 0.7 + 1.6 * smoothstep(0.15, 1.6, wild);
 	k *= 1.25 / (1.0 + 0.3 * k);      // the wildest flick stays a glow round the animal and does not paint it over
-	float over = smoothstep(0.0, 0.12, at.y - sea_y); k *= mix(1.0, 0.5 * exp(-air_s / 0.45), over);      // in the air only what still runs off it shines, and not for long
+	float over = smoothstep(0.0, 0.12, at.y - sea_y); k *= mix(1.0, 0.9 * exp(-max(at.y - sea_y, 0.0) / max(v.y, 1.5) / 0.30), over);      // in the air only what still runs off it shines: brightest where it has just left the water, out a moment later, so that there is no hard cut at the surface (Gary, 29 Dec 2026)
 	float u = bends ? clamp(VERTEX.z / len_m + 0.5, 0.0, 1.0) : 0.5, h = -log(1.0 - 0.95 * UV.x), thick = layer_m * (0.55 + 0.9 * u) * (0.8 + 0.9 * min(k, 1.6));
 	at += (wn * 0.8 * h + back * h * (0.5 + 1.3 * edge)) * thick; at.y -= over * h * thick * 1.5;
 	float ball = max(thick * (0.55 + 0.45 * h), 3.2 * sqrt(share_m2 / (1.0 + more_at_edges * edge)));      // on a whale the points lie far apart: never smaller than what lets several lie over each other, else it is grains
@@ -56,6 +55,13 @@ void vertex() {
 	if (CAMERA_POSITION_WORLD.y > sea_y && at.y < sea_y) {      // from over the sea the surface hides what is under it: the point stands just over the waves on the way to the eye, fainter (the waves scatter it), and only the side turned to the eye shows
 		v_k *= 0.6; vec3 up = CAMERA_POSITION_WORLD - at; float to = clamp((sea_y + 0.6 - at.y) / max(up.y, 1e-3), 0.0, 0.95); vec4 c = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at + up * to, 1.0);
 		POSITION.z = c.z / c.w * POSITION.w; if (dot(wn, up) < 0.0 && edge < 0.3) POSITION = vec4(2.0, 2.0, 2.0, 1.0);
+		// a fin on the far side lies behind the trunk: its light does not come through the body (it was a bright spot on a diving dolphin's side)
+		if (bends && u < 0.75) { vec2 d = (inverse(MODEL_MATRIX) * vec4(up, 0.0)).xy; float t = -dot(VERTEX.xy, d) / max(dot(d, d), 1e-6); if (t > 0.0) v_k *= smoothstep(0.055, 0.1, length(VERTEX.xy + d * t) / len_m); }
 	}
 }
-void fragment() { vec2 p = POINT_COORD * 2.0 - 1.0; ALBEDO = mix(hue, hot, v_hot) * level * v_k * max(exp(-3.0 * dot(p, p)) - 0.05, 0.0); }
+// neon blue, never white (Gary, 29 Dec 2026: "the rim is burning hot white when it should be more very neon blue"): thousands of balls add up, and past the film's white every colour goes pale. So they do not add, they cover:
+// each brings the picture nearer to one full blue, and no number of them goes past it
+void fragment() {
+	vec2 p = POINT_COORD * 2.0 - 1.0; float e = 11.3 * level * v_k * max(exp(-3.0 * dot(p, p)) - 0.05, 0.0), a = 1.0 - exp(-e / neon.b);
+	ALBEDO = mix(neon, neon_hot, v_hot) * a; ALPHA = a;
+}

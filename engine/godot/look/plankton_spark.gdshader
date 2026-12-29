@@ -26,5 +26,5 @@ void fragment() {
 	vec2 p = (UV * 2.0 - 1.0) * v_px.w, a = abs(p); float r = length(p), k = VIEWPORT_SIZE.y / 1080.0, w = 0.2 * k * k;
 	float arm = max(exp(-a.y * a.y / w) * pow(clamp(1.0 - a.x / v_px.z, 0.0, 1.0), 1.5), exp(-a.x * a.x / w) * pow(clamp(1.0 - a.y / v_px.z, 0.0, 1.0), 1.5)), halo = exp(-2.0 * r * r / (v_px.x * v_px.x)), core = exp(-1.6 * r * r / max(v_px.y * v_px.y, 0.3));
 	float shine = max(core, max(arm * 0.7, halo * 0.45));
-	ALBEDO = hue * level * v_light * shine; ALPHA = 1.0;
+	ALBEDO = hue * level * v_light * shine; ALPHA = clamp(3.0 * ALBEDO.b, 1e-3, 1.0); ALBEDO /= ALPHA;      // (the same light; its alpha tells the finish how far it covers the sky)
 }

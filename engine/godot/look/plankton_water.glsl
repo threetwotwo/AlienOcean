@@ -20,6 +20,7 @@ layout(set = 0, binding = 0, std140) uniform Now {
 	vec4 skin;        // m/s: slower skin lights nothing, skin that lights all; after-glow a second at the skin; sparks a second in a cubic metre of full flash
 	vec4 more;        // the still sea's height, spark slots, x the sparks where a skin touched the water, how fast a body takes the water along (1/s)
 	vec4 was_mid;     // the box's middle a step ago
+	vec4 pool, pool2;      // the touched water on the sea (adapters/godot/touch_pool.gd): the middles of its 5 m and 20 m squares, of its 72 m one (island x, y); how many times larger they are, 0 = nobody touches the sea
 } N;
 #define dt N.mid_dt.w
 #define L N.size_t.xyz
@@ -148,14 +149,23 @@ layout(set = 0, binding = 4) uniform sampler3D dye;
 layout(set = 0, binding = 5) uniform sampler3D drifted;
 layout(set = 0, binding = 7) uniform sampler3D map;
 layout(set = 0, binding = 3, rgba16f) uniform writeonly image3D to;
+layout(set = 0, binding = 8) uniform sampler2DArray white;      // cover, 1 = fresh, how far it was carried
 layout(set = 0, binding = 6, std430) buffer Sparks { uint made; uint p0; uint p1; uint p2; Spark spark[]; };
+// what beats the sea white tears the water under it too: splashes, spray that falls back, a wake's boil (Gary, 29 Dec 2026: "wakes, sprays are supposed to light the bioplankton"). 0 .. 1, deepest where it is whitest
+float churn(vec3 x) {
+	float deep = N.more.x - x.y; if (N.pool2.w < 0.5 || deep > 2.4 * N.pool2.z + 2.0 * hd || deep < -hd) return 0.0;
+	vec2 q = vec2(x.x, -x.z); vec2 w = vec2(0.0); float left = 1.0; const float SQ[3] = float[](5.0, 20.0, 72.0); vec2 at_[3] = vec2[](N.pool.xy, N.pool.zw, N.pool2.xy);
+	for (int l = 0; l < 3; l++) { float side = SQ[l] * N.pool2.z; vec2 d = abs(q - at_[l]) / side; float k = left * (1.0 - smoothstep(0.40, 0.48, max(d.x, d.y))); if (k > 0.0) { w += k * textureLod(white, vec3(q / side, float(l)), 0.0).xy; left -= k; } }
+	return smoothstep(0.03, 0.55, w.x) * mix(0.25, 1.0, clamp(w.y, 0.0, 1.0)) * exp(-max(deep, 0.0) / ((0.18 + 0.75 * min(w.x, 1.0)) * N.pool2.z));
+}
 uvec3 pcg(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 u01(uvec3 v) { return vec3(v) * (1.0 / 4294967296.0); }
 void main() {
 	find_near(hd, 9.0 * hd); const float SKIN = 0.8;      // brightest is the torn water behind a body, not its skin, and the parts that face forward stay dark: so dolphins shine at night (Rohr, Latz et al., J. Exp. Biol. 201, 1998: nothing on beak, forehead and fins' front edges; a parted flow far more than a smooth one)
 	
 	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); vec4 w0 = textureLod(water, x / L, 0.0);
-	if (near_n == 0u && dot(w0.xyz, w0.xyz) < 4e-4 && textureLod(map, x / L, 0.0).x <= 0.0) { imageStore(to, p, vec4(0.0)); return; }      // most of the box, most of the time: still, dark and nobody there
+	float beaten = churn(x);
+	if (beaten < 0.004 && near_n == 0u && dot(w0.xyz, w0.xyz) < 4e-4 && textureLod(map, x / L, 0.0).x <= 0.0) { imageStore(to, p, vec4(0.0)); return; }      // most of the box, most of the time: still, dark and nobody there
 	vec3 m = textureLod(water, (x - 0.5 * dt * w0.xyz) / L, 0.0).xyz;
 	vec4 was = texelFetch(dye, p, 0), s = texelFetch(drifted, p, 0) + 0.5 * (was - textureLod(drifted, (x + dt * w0.xyz) / L, 0.0));
 	ivec3 b = ivec3(floor((x - dt * m) / hd - 0.5)), n = textureSize(dye, 0); vec4 lo = vec4(1e9), hi = vec4(-1e9);
@@ -171,7 +181,7 @@ void main() {
 	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { uint i = near_[k]; vec3 a = body[i].a.xyz, go = body[i].va.xyz; float v = length(go); if (v > 0.2) { vec3 q = x - mix(a, body[i].b.xyz, clamp(dot(x - a, body[i].b.xyz - a) / max(dot(body[i].b.xyz - a, body[i].b.xyz - a), 1e-6), 0.0, 1.0)); float w = max(body[i].a.w, body[i].b.w), l = length(q); open_ = min(open_, 1.0 - 0.97 * smoothstep(-0.25, 0.35, dot(q, go) / (v * max(l, 1e-4))) * (1.0 - smoothstep(2.8 * w + hd, 5.0 * w + 2.0 * hd, l))); } }
 	// strong silhouettes, no comets (Gary, 29 Dec 2026): the light stays at whoever tears the water, as deep as half its own thickness; what it leaves behind is a tail that falls off fast and stays under the light at its skin ("the comet tail was awe inspiring. Bring that back, but make falloff higher so the rim is heightened")
 	float at_it = 0.0; for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { float r; vec3 bv; float d = skin_dist(near_[k], x, r, bv); at_it = max(at_it, exp(-max(d, 0.0) / (0.05 + 0.32 * r))); }
-	tg *= open_ * mix(0.66, 1.0, at_it);
+	tg *= open_ * mix(0.66, 1.0, at_it); tg = max(tg, 0.85 * beaten * (0.35 + 0.65 * fresh));
 	s.g = tg > s.g ? mix(s.g, tg, up) : s.g * exp(-dt / N.flash.y);
 	s.b = max(s.b * exp(-dt / 1.4), min(tg, 1.0)); s.r = max(s.r, 0.8 * min(s.g, 1.5));
 	float in_ = 0.0, rub = 0.0;

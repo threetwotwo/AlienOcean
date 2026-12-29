@@ -18,18 +18,20 @@ const LONGEST := 1.0 / 30.0
 const AHEAD := 0.30                                 # of the box's width: its middle lies that far before the eye
 const REACH := 8.0                                  # s after the last stir it is dark again
 const HUE := Vector3(0.0, 0.6976, 11.3244)          # the tank's plankton blue (hue 233), luminance 1
-const SPARK := Vector3(0.25, 2.6, 9.0)              # a spark's: a little nearer to the 482 nm of the real ones, so that it stays blue where it is bright
+const SPARK := Vector3(0.9, 4.4, 8.5)              # a spark's: a little nearer to the 482 nm of the real ones, so that it stays blue where it is bright
 const THICK := 0.30                                 # m: a thicker body than this takes less of its cells' water along
 const LAYER := 1 << 3                               # the eye's own layer, as the marine snow
+static var lit := -1      # the picture in which the water glows (look/agx_post living())
+static var marked := -1      # the picture whose alpha tells what covers the sky (Haze, look/agx_post)
 static var ON := OS.get_environment("AO_PLANKTON") != "0"
 
 var actors = null; var schools: Array = []; var parts_fn := {}; var lux := Callable(); var strength := 1.0; var water_y := 1e4
-var haze_gain := 0.030; var trail_gain := 0.0034; var spark_gain := 0.45      # cd/m2 (v47: haze 0.12 x 0.07, after-glow 0.12 x 0.02 x 0.25 x 2, sparks 0.8)
+var haze_gain := 0.017; var trail_gain := 0.0034; var spark_gain := 0.45      # cd/m2 (v47: haze 0.12 x 0.07, after-glow 0.12 x 0.02 x 0.25 x 2, sparks 0.8)
 var eye_most := 24.0                                # the eye's opening counts up to here (the tank's night eye was 11.6): in deeper dark the glow stays a glow
 var skin_v := Vector2(0.06, 1.0); var after_s := 1.9; var sparks_m3 := 1600.0; var flash_s := 0.28; var tires_s := 0.35      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s, 0.5 s; short since 29 Dec, Gary: "the overall glow should hug them more tightly. Maybe shorten the half life?")
 var rows_of := {}      # id -> its parts as they go now, four rows each, for whoever has points on its skin (plankton_skin.gd put_boned)
-var skin_gain := 0.045; var see_ := 0.0; var water_tex := Texture3DRD.new()      # what PlanktonSkin asks for
-const SPLASH := Vector3(0.002, 0.04, 0.21) # nits
+var skin_gain := 0.045; var see_ := 0.0; var water_tex := Texture3DRD.new(); var map_tex := Texture3DRD.new()      # what PlanktonSkin asks for
+const SPLASH := Vector3(0.0005, 0.026, 0.19) # nits
 var _glows := false; var _was_mid := Vector3.ONE * 1e6; var awake := 0.0; var bodies := 0; var _ticks := 1; var middle := Vector3.ZERO; var eye: Camera3D = null
 var fx: Haze; var _t := 0.0; var _frame := 0; var _last := {}; var _seen := {}; var _at := -1; var _quad: MeshInstance3D; var _pts: MultiMeshInstance3D; var _mq: ShaderMaterial; var _mp: ShaderMaterial; var _spark_tex := Texture2DRD.new()
 var rd: RenderingDevice; var _sh := {}; var _pipe := {}; var _tex := {}; var _all: Array[RID] = []; var _sets := {}; var _now: RID; var _buf: RID; var _spk: RID; var _lin: RID; var _side := 0; var bad := false
@@ -53,8 +55,9 @@ func _dress() -> void:
 	if not _home.ready_done: return
 	var g := _home; _home = null
 	for mi in g.find_children("girl_hands_LOD0", "MeshInstance3D", true, false): PlanktonSkin.put_boned(mi, self, "girl", 3500)
+	for mi: MeshInstance3D in g.girl.find_children("girl_*", "MeshInstance3D", true, false): PlanktonSkin.light(mi, self)
 
-func _give() -> void: if not bad: _spark_tex.texture_rd_rid = _tex.sparks; water_tex.texture_rd_rid = _tex.w2
+func _give() -> void: if not bad: _spark_tex.texture_rd_rid = _tex.sparks; water_tex.texture_rd_rid = _tex.w2; map_tex.texture_rd_rid = _tex.map
 
 ## the game's own sea: its eye, its light, everyone in it
 func live_in(g: Node) -> void:
@@ -87,16 +90,28 @@ func build(device: RenderingDevice) -> void:
 	_tex.sparks = rd.texture_create(q, RDTextureView.new()); rd.texture_clear(_tex.sparks, Color(0, 0, 0, 0), 0, 1, 0, 1)
 	var ss := RDSamplerState.new(); ss.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; ss.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	ss.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; ss.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; ss.repeat_w = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; _lin = rd.sampler_create(ss)
-	_now = rd.uniform_buffer_create(128); _buf = rd.storage_buffer_create(BODIES * 64); var no := PackedByteArray(); no.resize(16 + SPARKS * 32); _spk = rd.storage_buffer_create(no.size(), no)
+	_now = rd.uniform_buffer_create(160); _buf = rd.storage_buffer_create(BODIES * 64); var no := PackedByteArray(); no.resize(16 + SPARKS * 32); _spk = rd.storage_buffer_create(no.size(), no)
 	_all.append_array([_lin, _now, _buf, _spk]); for k in _tex: _all.append(_tex[k])
 	for i in 2:      # which of the two holds the water / the glow of the last frame
 		var w := "w%d" % i; var w2 := "w%d" % (1 - i); var d := "d%d" % i; var d2 := "d%d" % (1 - i)
 		_sets["CARRY%d" % i] = _bind("CARRY", {2: w}, "w2"); _sets["BODIES%d" % i] = _bind("BODIES", {2: w, 4: "w2"}, w2, true); _sets["PILED%d" % i] = _bind("PILED", {2: w2}, "pile")
 		_sets["PRESS%d" % i] = _bind("PRESS", {2: "p%d" % i, 4: "pile"}, "p%d" % (1 - i))
 		_sets["TURN%d" % i] = _bind("TURN", {2: w2, 4: "p0"}, "w2")
-		_sets["DRIFT%d" % i] = _bind("DRIFT", {2: "w2", 4: d, 7: "map"}, "d2"); _sets["GLOW%d" % i] = _bind("GLOW", {2: "w2", 4: d, 5: "d2", 7: "map"}, d2, true, true)
+		_sets["DRIFT%d" % i] = _bind("DRIFT", {2: "w2", 4: d, 7: "map"}, "d2")
 		_sets["SPARKS%d" % i] = _bind("SPARKS", {2: "w2", 4: d2}, "sparks", false, true); _sets["MAP%d" % i] = _bind("MAP", {2: d2}, "map")
+	_touch(RID())
 	var l := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(l, _pipe.NOISE); rd.compute_list_bind_uniform_set(l, _bind("NOISE", {}, "noise"), 0); rd.compute_list_dispatch(l, 16, 16, 16); rd.compute_list_end()
+
+## the white of the touched sea, for what glows under splashes and wakes (SeaTouch's pool; an empty picture as long as there is none)
+var _white := RID(); var _blank := RID()
+func _touch(t: RID) -> void:
+	if not _blank.is_valid():
+		var q := RDTextureFormat.new(); q.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY; q.width = 4; q.height = 4; q.array_layers = 3; q.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT; q.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
+		_blank = rd.texture_create(q, RDTextureView.new()); rd.texture_clear(_blank, Color(0, 0, 0, 0), 0, 1, 0, 3); _all.append(_blank)
+	if not t.is_valid(): t = _blank
+	if t == _white: return
+	_white = t; _tex.white = t
+	for i in 2: var o: RID = _sets.get("GLOW%d" % i, RID()); (func(): if o.is_valid() and rd.uniform_set_is_valid(o): rd.free_rid(o)).call(); _sets["GLOW%d" % i] = _bind("GLOW", {2: "w2", 4: "d%d" % i, 5: "d2", 7: "map", 8: "white"}, "d%d" % (1 - i), true, true)
 
 func _bind(s: String, from: Dictionary, to: String, with_bodies := false, with_sparks := false) -> RID:
 	var us := []; var add := func(b: int, kind: int, ids: Array) -> void: var u := RDUniform.new(); u.binding = b; u.uniform_type = kind; (func(): for r in ids: u.add_id(r)).call(); us.append(u)
@@ -108,7 +123,7 @@ func _bind(s: String, from: Dictionary, to: String, with_bodies := false, with_s
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE or _all.is_empty(): return
-	_spark_tex.texture_rd_rid = RID(); water_tex.texture_rd_rid = RID(); var ids := _all; var d := rd; var go := func(): for r in ids: if r.is_valid(): d.free_rid(r)
+	_spark_tex.texture_rd_rid = RID(); water_tex.texture_rd_rid = RID(); map_tex.texture_rd_rid = RID(); var ids := _all; var d := rd; var go := func(): for r in ids: if r.is_valid(): d.free_rid(r)
 	if d == RenderingServer.get_rendering_device(): RenderingServer.call_on_render_thread(go)
 	else: go.call()
 
@@ -171,12 +186,23 @@ func _process(delta: float) -> void:
 	var fwd := -eye.global_basis.z; middle = eye.global_position + (Vector3(fwd.x, 0.0, fwd.z) * AHEAD * WATER.x + Vector3(0.0, fwd.y * 0.32 * WATER.y, 0.0)) * CELL
 	middle.y = minf(middle.y, water_y + 0.3 - 0.5 * WATER.y * CELL)      # from over the sea: the box stays in it
 	var rows := gather(middle)
+	var sea := SeaTouch.now; var beaten := sea != null and is_instance_valid(sea) and sea.awake and sea.pool.ready_ok
+	if beaten: awake = maxf(awake, 1.0)
 	if awake <= 0.0: _show(false); return
 	_show(true); step(rows, minf(delta, LONGEST)); var see := minf(float(live_eye.call()) if live_eye.is_valid() else 11.6, eye_most) * strength; see_ = see
 	_mq.set_shader_parameter("level", see); _mq.set_shader_parameter("hue", HUE); _mq.set_shader_parameter("whole", haze_gain); _mp.set_shader_parameter("level", see * spark_gain); _mp.set_shader_parameter("hue", SPARK)
 var live_eye := Callable()      # Callable() -> the eye's opening now (WorldRoot.exposure)
 
+var lights: Array = []      # [mesh, its overlay]: whoever is lit by the glow (PlanktonSkin.light)
+var lit_gain := 0.0035; var _lit_on := false
+func _light(on: bool) -> void:
+	if on != _lit_on:
+		lights = lights.filter(func(q): return is_instance_valid(q[0])); _lit_on = on
+		for q in lights: q[0].material_overlay = q[1] if on else null
+	if on: for q in lights: var l: ShaderMaterial = q[1]; l.set_shader_parameter("map", map_tex); l.set_shader_parameter("box_mid", middle); l.set_shader_parameter("box", Vector3(WATER) * CELL); l.set_shader_parameter("level", see_ * lit_gain * 11.3); l.set_shader_parameter("sea_y", water_y); if q[0].material_overlay == null: q[0].material_overlay = l
+
 func _show(on: bool) -> void:
+	_light(on)
 	if _quad.visible != on: _quad.visible = on; _pts.visible = on; fx.active = on
 
 func step(rows: PackedVector4Array, dt: float) -> void:
@@ -184,11 +210,16 @@ func step(rows: PackedVector4Array, dt: float) -> void:
 	_t += dt; _frame += 1; var L := Vector3(WATER) * CELL
 	var fine := pow(maxf(0.15 / CELL, 1.0), 1.4)      # finer cells (a film of small fish) hold steeper shear for the same swimming
 	var now := PackedFloat32Array([middle.x, middle.y, middle.z, dt, L.x, L.y, L.z, _t, CELL, CELL * 0.5, rows.size() / 4, _frame % 65536, 0.12, tires_s, 20.0, after_s, 0.06, flash_s, 0.8 * fine, 6.0 * fine, skin_v.x, skin_v.y, 7.0, sparks_m3, water_y, SPARKS, 4.0, 40.0, _was_mid.x, _was_mid.y, _was_mid.z, 0.0]); _was_mid = middle
+	var sea := SeaTouch.now; var white := RID()
+	if sea != null and is_instance_valid(sea) and sea.awake and sea.pool.ready_ok: var m: Array = sea.pool.middle; white = sea.pool._fa; now.append_array([m[0].x, m[0].y, m[1].x, m[1].y, m[2].x, m[2].y, sea.pool.scale, 1.0])
+	else: now.append_array([0, 0, 0, 0, 0, 0, 1, 0])
 	if rd != null and rd != RenderingServer.get_rendering_device(): run(now, rows)
-	else: RenderingServer.call_on_render_thread(run.bind(now, rows))
+	else: RenderingServer.call_on_render_thread(run.bind(now, rows, white))
 
-func run(now: PackedFloat32Array, rows: PackedVector4Array) -> void:
+func run(now: PackedFloat32Array, rows: PackedVector4Array, white := RID()) -> void:
 	if bad or rd == null: return
+	if now.size() < 40: now.resize(40)
+	if white.is_valid(): _touch(white)
 	var b := now.to_byte_array(); rd.buffer_update(_now, 0, b.size(), b)
 	if not rows.is_empty(): var d := rows.to_byte_array(); rd.buffer_update(_buf, 0, d.size(), d)
 	var i := _side; var l := rd.compute_list_begin(); var W := WATER / 4; var D := WATER / 2
@@ -202,15 +233,23 @@ func run(now: PackedFloat32Array, rows: PackedVector4Array) -> void:
 ## The look along the view rays: a compositor pass, because it has to know how far each ray goes
 class Haze extends CompositorEffect:
 	const SMALL := 3      # pixels of the picture to one here
+	const SKY_GLSL := """#version 450
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform sampler2D depth;
+layout(set = 0, binding = 1, rgba16f) uniform restrict image2D pic;
+void main() { ivec2 p = ivec2(gl_GlobalInvocationID.xy); if (any(greaterThanEqual(p, imageSize(pic)))) return; if (texelFetch(depth, p, 0).r <= 0.0) imageStore(pic, p, vec4(imageLoad(pic, p).rgb, 0.0)); }
+"""      # the sky's alpha to 0 before anything see-through is drawn over it (look/agx_post: glowing spray is no sky)
+	var _sky: RID; var _sky_pipe: RID
 	var own: WeakRef; var active := false; var tex := Texture2DRD.new(); var rd: RenderingDevice; var _sh: RID; var _pipe: RID; var _ubo: RID; var _near: RID; var out := RID(); var size := Vector2i.ZERO; var _old := RID()
 	func _init(o = null) -> void:
 		own = weakref(o); effect_callback_type = EFFECT_CALLBACK_TYPE_PRE_TRANSPARENT; RenderingServer.call_on_render_thread(_make)
 	func _notification(what: int) -> void:
-		if what == NOTIFICATION_PREDELETE and rd: for r in [_pipe, _sh, _ubo, _near, out, _old]: if r.is_valid(): rd.free_rid(r)
+		if what == NOTIFICATION_PREDELETE and rd: for r in [_sky_pipe, _sky, _pipe, _sh, _ubo, _near, out, _old]: if r.is_valid(): rd.free_rid(r)
 	func _make() -> void:
 		rd = RenderingServer.get_rendering_device(); var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = FileAccess.get_file_as_string("res://look/plankton_haze.glsl"); var sp := rd.shader_compile_spirv_from_source(src)
 		if sp.compile_error_compute != "": push_error("plankton_haze.glsl: " + sp.compile_error_compute); return
 		_sh = rd.shader_create_from_spirv(sp, "plankton haze"); _pipe = rd.compute_pipeline_create(_sh); _ubo = rd.uniform_buffer_create(208); _near = rd.sampler_create(RDSamplerState.new())
+		src.source_compute = SKY_GLSL; _sky = rd.shader_create_from_spirv(rd.shader_compile_spirv_from_source(src), "sky mark"); _sky_pipe = rd.compute_pipeline_create(_sky)
 	func _render_callback(_type: int, data: RenderData) -> void:
 		var o = own.get_ref()
 		if not active or not _pipe.is_valid() or o == null or o.bad or o.rd != rd: return
@@ -220,10 +259,15 @@ class Haze extends CompositorEffect:
 			var f := RDTextureFormat.new(); f.width = hs.x; f.height = hs.y; f.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT; f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
 			if _old.is_valid(): rd.free_rid(_old)
 			_old = out; out = rd.texture_create(f, RDTextureView.new()); size = hs; tex.set_deferred("texture_rd_rid", out)
+		Plankton.lit = Engine.get_frames_drawn()
 		var a := PackedFloat32Array(); for m: Projection in [rsd.get_view_projection(0).inverse(), Projection(rsd.get_cam_transform())]: for c in 4: a.append_array([m[c].x, m[c].y, m[c].z, m[c].w])
 		var L := Vector3(Plankton.WATER) * Plankton.CELL
 		a.append_array([o.middle.x, o.middle.y, o.middle.z, Plankton.CELL * 0.5, L.x, L.y, L.z, o._t, full.x, full.y, SMALL, o._frame % 8, o.water_y, 0.0, 0.0, 0.0, o.haze_gain, o.trail_gain, 0.75, 0.08]); var by := a.to_byte_array(); rd.buffer_update(_ubo, 0, by.size(), by)
 		var us := []; var k := 0
 		for t: RID in [rsb.get_depth_layer(0), o._tex["d%d" % o._side], o._tex.w2, o._tex.map, o._tex.noise]: var u := RDUniform.new(); u.binding = k; u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u.add_id(_near if k == 0 else o._lin); u.add_id(t); us.append(u); k += 1
 		var im := RDUniform.new(); im.binding = 5; im.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; im.add_id(out); us.append(im); var ub := RDUniform.new(); ub.binding = 6; ub.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; ub.add_id(_ubo); us.append(ub)
-		var l := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(l, _pipe); rd.compute_list_bind_uniform_set(l, UniformSetCacheRD.get_cache(_sh, 0, us), 0); rd.compute_list_dispatch(l, (hs.x + 7) / 8, (hs.y + 7) / 8, 1); rd.compute_list_end()
+		var l := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(l, _pipe); rd.compute_list_bind_uniform_set(l, UniformSetCacheRD.get_cache(_sh, 0, us), 0); rd.compute_list_dispatch(l, (hs.x + 7) / 8, (hs.y + 7) / 8, 1)
+		if rsd.get_cam_transform().origin.y > o.water_y - 0.5 and rsb.get_msaa_3d() == RenderingServer.VIEWPORT_MSAA_DISABLED:
+			var de := RDUniform.new(); de.binding = 0; de.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; de.add_id(_near); de.add_id(rsb.get_depth_layer(0)); var pic := RDUniform.new(); pic.binding = 1; pic.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; pic.add_id(rsb.get_color_layer(0))
+			rd.compute_list_bind_compute_pipeline(l, _sky_pipe); rd.compute_list_bind_uniform_set(l, UniformSetCacheRD.get_cache(_sky, 0, [de, pic]), 0); rd.compute_list_dispatch(l, (full.x + 7) / 8, (full.y + 7) / 8, 1); Plankton.marked = Engine.get_frames_drawn()
+		rd.compute_list_end()
