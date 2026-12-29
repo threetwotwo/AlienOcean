@@ -37,3 +37,9 @@ Gary 29 Dec 00:49Z: "Ok. Always use the big picture" (to: longer, higher dunes w
 On the map the bare sand is where her ways meet: she comes to it from the Leaning Stone (garden frame (-49, -55)), the garden lies ahead to her left, the river to the Chimney leaves through (8, -48). So the sand is no detour.
 Dunes 24 m from crest to crest, as long down as up (a tide runs both ways), about 2 to 3 m high along her way (4 m between the deepest and highest sand she swims over). Stream 1.2 m/s, 1.5 m over the sand, 7 m to its edge.
 With light strokes: 3.0 to 4.2 m/s, calm for 23 s, 40 to 60 % open water. Hands off (--drift): the water alone takes her on over the next dune, 25 m in 26 s, .65 m/s once her own speed is spent. Never stuck, camera never in the sand, 0 of 2,131 corals moved.
+
+## Lone rocks on the bare sand, 29 Dec 2026 08:50 Bangkok (gentle.json, grey_sand.tscn)
+Gary 01:16Z: "What makes a good sand dune/white space? Easy to get lost without reference points/guides. Use rock work?"
+Built: three bare, half buried rocks (`ROCKS`), about one per crest, the tallest (about 9 m) where the ways part; a hollow at each rock's front and a tail of sand in its lee along the stream; the outer dune raised so it turns her back.
+Pass number: from every spot on the sand, 1.8 m up, a lone rock or the reef in open sight within 28 m, from 95 % or more (tests/grey_garden_gentle_check.py). Got 100 % of 272 spots, two marks or more from 93 %; the reef alone 61 to 62 %. In the pictures the second rock still reads at about 40 m.
+Swum by script: start to end 77 s, never stuck, camera never in rock, 0 of 2,131 corals moved.

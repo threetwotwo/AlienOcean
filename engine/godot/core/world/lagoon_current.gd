@@ -234,14 +234,14 @@ func set_streams(list: Array, surface_y: float) -> void:
 	for q: Dictionary in list:
 		var l := PackedVector3Array(); for a: Array in q.at: l.append(Vector3(a[0], float(a[2]) + surface_y, -float(a[1])))
 		var box := AABB(l[0], Vector3.ZERO); for a in l: box = box.expand(a)
-		streams.append([l, float(q.r), float(q.speed), box.grow(float(q.r))])
+		streams.append([l, float(q.r), float(q.speed), box.grow(float(q.r)), float(q.get("draw", 0.0))])      # draw = 0..1: how hard rising water sucks in what is beside it, as a share of its speed
 func stream(p: Vector3) -> Vector3:
 	var v := Vector3.ZERO
 	for q: Array in streams:
 		if not (q[3] as AABB).has_point(p): continue
-		var l: PackedVector3Array = q[0]; var best := INF; var along := Vector3.ZERO
+		var l: PackedVector3Array = q[0]; var best := INF; var along := Vector3.ZERO; var mid := p
 		for i in l.size() - 1:
 			var c := Geometry3D.get_closest_point_to_segment(p, l[i], l[i + 1]); var d := p.distance_to(c)
-			if d < best: best = d; along = (l[i + 1] - l[i]).normalized()
-		var k := 1.0 - smoothstep(0.35, 1.0, best / float(q[1])); v += along * (float(q[2]) * k * way)
+			if d < best: best = d; along = (l[i + 1] - l[i]).normalized(); mid = c
+		var k := 1.0 - smoothstep(0.35, 1.0, best / float(q[1])); v += along * (float(q[2]) * k * way) + (mid - p).normalized() * (float(q[4]) * float(q[2]) * smoothstep(0.1, 0.5, best / float(q[1])) * (1.0 - smoothstep(0.8, 1.0, best / float(q[1]))))
 	return v

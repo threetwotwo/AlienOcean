@@ -24,6 +24,7 @@
     {"id": "grey_days", "slot": "S4", "scene": "res://sandboxes/grey_days/grey_days.tscn", "test": "tests/run_grey_days.sh", "run": "run_grey_days.command", "carries": ["0.12"], "files": ["tests/test_grey_comers.gd"]},
     {"id": "grey_dusk", "slot": "S4", "scene": "res://sandboxes/grey_dusk/grey_dusk.tscn", "test": "tests/run_grey_dusk.sh", "run": "run_grey_dusk.command", "carries": ["0.12"], "files": ["tests/test_nature.gd"]},
     {"id": "grey_garden_rooms", "slot": "S4", "scene": "res://sandboxes/grey_garden_rooms/grey_garden_rooms.tscn", "test": "tests/run_grey_garden_rooms.sh", "run": "run_grey_garden_rooms.command", "carries": ["0.12"], "files": ["tools/blockout/garden_rooms_level.py"]},
+    {"id": "grey_towers", "slot": "S4", "scene": "res://sandboxes/grey_towers/grey_towers.tscn", "test": "tests/run_grey_towers.sh", "run": "run_grey_towers.command", "carries": ["0.12"], "files": ["tools/blockout/towers_level.py"]},
     {"id": "grey_low_way", "slot": "S4", "scene": "res://sandboxes/grey_low_way/grey_low_way.tscn", "test": "tests/run_grey_low_way.sh", "run": "run_grey_low_way.command", "carries": ["0.12"]},
     {"id": "grey_home_caves", "slot": "S4", "scene": "res://sandboxes/grey_home_caves/grey_home_caves.tscn", "test": "tests/run_grey_home_caves.sh", "run": "run_grey_home_caves.command", "carries": ["0.12"]},
     {"id": "grey_edge", "slot": "S4", "scene": "res://sandboxes/grey_edge/grey_edge.tscn", "test": "tests/run_grey_edge.sh", "run": "run_grey_edge.command", "carries": ["0.12"]},
