@@ -22,6 +22,7 @@ ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('pieces'
 X0, Y0, NX, NY, CELL = -70.0, -70.0, 281, 281, 0.5
 WAY = np.array([[4, -46], [1, -32], [-4, -20], [-3, -8], [1, 3], [5, 14], [3, 26], [-4, 40]], float)      # her way: the groove
 GLADE = (1.0, 3.0, 7.5)                                                                                      # the clearing: x, y, radius
+SUN = (-0.136, 0.291, 0.947)
 CURRENT = (0.14, 0.06)                                                                                       # m/s at the surface: across the ribs, a little up the slope
 x = X0 + CELL * np.arange(NX); y = Y0 + CELL * np.arange(NY); X, Y = np.meshgrid(x, y)
 def noise(s, k): n = gaussian_filter(rng.standard_normal((NY, NX)), s / CELL, mode='wrap'); return n / n.std() * k
@@ -82,6 +83,9 @@ for i in range(a.plants):
 # the roof is not whole: where a boil in the current keeps the tops apart the sun falls through. A stem ends where it would grow into such an opening (Gary 29 Dec: "Why does lighting feels flat in the scene")
 def open_roof(plants):
     r = np.random.default_rng(61); c = np.array(CURRENT) / np.hypot(*CURRENT); side = np.array([-c[1], c[0]]); holes = [(x + r.uniform(-1.6, 1.6), y + r.uniform(-1.6, 1.6), r.uniform(1.5, 2.6)) for i, y in enumerate(np.arange(-42, 46, 6.4)) for x in np.arange(-36 + 3.6 * (i % 2), 38, 7.2)]
+    # and where the sun, at this place's hour (SUN: towards it, x y up), falls on her way at the depth she swims: she goes from shade into light and back
+    leg = np.r_[0, np.cumsum(np.hypot(*np.diff(WAY, axis=0).T))]; up = np.array(SUN[:2]) / SUN[2]
+    for q in np.arange(5.0, leg[-1], 8.0): at = np.array([np.interp(q, leg, WAY[:, 0]), np.interp(q, leg, WAY[:, 1])]) + up * 12.5; holes.append((at[0], at[1], 2.4))
     for p in plants:
         d = -p['at'][2]; foot = np.array(p['at'][:2])
         for s in p['stems']:

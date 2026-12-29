@@ -11,7 +11,7 @@ func _initialize() -> void:
 func _start(p: String) -> void:
 	g = Play.make_game(p); g.input_source = _pad; root.add_child(g); eye = Camera3D.new(); eye.near = 0.05; eye.far = 400.0; root.add_child(eye)
 	for i in 4: await physics_frame
-	g.adopt_grass(); eye.attributes = g.cam.attributes; eye.environment = g.cam.environment; eye.cull_mask = g.cam.cull_mask; print("F ready ", Time.get_ticks_msec() / 1000, " ", g.level.kelp.stats if g.level.has("kelp") else ""); wait = 20; up = true
+	g.adopt_grass(); eye.attributes = g.cam.attributes; eye.environment = g.cam.environment; eye.cull_mask = g.cam.cull_mask; print("F sun ", g.world_root.light.global_basis.z); print("F ready ", Time.get_ticks_msec() / 1000, " ", g.level.kelp.stats if g.level.has("kelp") else ""); wait = 20; up = true
 func w3(p: Array) -> Vector3: return Vector3(p[0], p[2] + LagoonWaterField.SURFACE_Y, -p[1])
 func _pad(_t: float):
 	var inp = Packet.new(); if n < 6 or k >= way.size(): return inp
