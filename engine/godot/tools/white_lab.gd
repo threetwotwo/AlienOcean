@@ -14,7 +14,7 @@ func _initialize() -> void:
 	wr.storm_dim = float(_env("DIM", "2.5")); ww = WhiteWater.new(); ww.fft = fft; wr._surface.add_child(ww); top = wr._surface.top_mat; ww.like = top; _look([0, 8, 0], [40, 0, 0], 42.0)
 func _g(a: Array) -> Vector3: return Vector3(a[0], S + a[1], -a[2])
 func _look(e: Array, to: Array, fov: float) -> void: cam.look_at_from_position(_g(e), _g(to), Vector3.UP); wr.set_fov(fov); wr.apply(S + float(job.ride) if job.has("ride") else cam.global_position.y)      # (over the water where it is, not over the still sea: in a trough it was lit as if it had dived)
-var hull: MeshInstance3D; var hull_e := {}
+var sky := _env("MOOD", "storm"); var hull: MeshInstance3D; var hull_e := {}
 func _hull(e: Dictionary) -> void:      # a grey stand-in with the lines of the fore body that tools/white_water/flip.cpp drove through the water (event bow)
 	hull_e = e; if hull: hull.visible = not e.is_empty()
 	if e.is_empty() or hull: return
@@ -44,6 +44,10 @@ func _process(_d: float) -> bool:
 		var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir + "/go")); DirAccess.remove_absolute(dir + "/go"); if not o is Dictionary: print("WHITE cannot read that"); return false
 		if o.has("quit"): quit(); return true
 		if o.has("shaders"): _shaders()
+		if o.has("mood") and o.mood != sky: sky = o.mood; wr.set_sky_mood(sky)      # another sky over the same sea; "moodx" = its own numbers changed, "hours", "dim" (how dark a storm makes it)
+		if o.has("moodx"): wr.sky_mood = wr.sky_mood.duplicate(true); wr.sky_mood.merge(o.moodx, true); wr.sky_overcast = float(wr.sky_mood.get("cover", 0.0))
+		if o.has("hours"): wr.hours = float(o.hours)
+		if o.has("dim"): wr.storm_dim = float(o.dim)
 		if o.has("heap") or o.has("hs"): var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); p.heap = float(o.get("heap", p.heap)); p.swell_hs *= float(o.get("hs", 1.0)); fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)
 		if o.has("sp"): var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); p.merge(o.sp, true); fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)      # any of the sea's own numbers
 		if o.has("tau"): fft.foam.tau = float(o.tau)

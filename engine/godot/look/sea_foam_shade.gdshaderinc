@@ -316,7 +316,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 	{
 		float m = clamp(0.34 * smoothstep(0.10, 0.55, cov) + 0.36 * smoothstep(0.5, 1.0, cov) + 0.50 * fr_cs, 0.0, 1.0);
 		if (m > 0.004) {
-			vec4 v = ww_folds(xw); foam = 0.90 * smoothstep(1.0 - 1.25 * m, 1.75 - 1.15 * m, v.x); o.thick = 0.30 + 0.62 * foam; o.milk = 0.75 * smoothstep(0.05, 0.9, m);
+			vec4 v = ww_folds(xw); foam = 0.90 * smoothstep(1.0 - 1.13 * m, 1.75 - 0.86 * m, v.x); o.thick = 0.30 + 0.62 * foam; o.milk = 0.75 * smoothstep(0.05, 0.9, m);
 			o.body = vec4(v.yz, 1.0, foam);
 		}
 		fresh = min(fresh, foam); aged = min(aged, foam - fresh);

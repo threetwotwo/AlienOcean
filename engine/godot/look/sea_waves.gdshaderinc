@@ -56,6 +56,9 @@ float sea_c_sel(vec4 v, int c) { return c == 0 ? v.x : (c == 1 ? v.y : (c == 2 ?
 // sideways push and height (island m) of the cascades a ring of spacing de can carry, at still-water point X
 vec3 sea_disp_at(vec2 X, float de) {
 	vec3 D = vec3(0.0); float mb = mip_bias();
+#ifdef SEA_SHORT_WAVES
+	vec3 pinch = vec3(0.0);
+#endif
 	for (int c = 0; c < 4; c++) {
 		float L = sea_c_sel(sea_patch, c);
 		float lmin = L / sea_c_sel(sea_ring_hi, c);
@@ -69,9 +72,18 @@ vec3 sea_disp_at(vec2 X, float de) {
 #endif
 		if (w > 0.0) {
 			float lod = max(log2(max(de, 1e-5) * 256.0 / L) + more, 0.0);
+#ifdef SEA_SHORT_WAVES
+			vec4 at_ = textureLod(sea_disp, vec3(X / L, float(c)), lod - mb); D += w * at_.xyz; pinch += w * vec3(textureLod(sea_deriv, vec3(X / L, float(c)), lod - mb).zw, at_.w);
+#else
 			D += w * textureLod(sea_disp, vec3(X / L, float(c)), lod - mb).xyz;
+#endif
 		}
 	}
+#ifdef SEA_SHORT_WAVES
+	// A crest may come to a point, never through itself. The push sideways gathers the water at a crest; where several waves meet it gathered more than there was, the sheet crossed itself and stood open with its grey underside up (29 Dec, in
+	// front of the lens). How much is gathered the narrow way (1 = all of it): past a third it is held back more and more, and never passes .72 (nearer to 1 the crest was a crease, as in cloth). At the crest itself the push is nought, so the crest stays where it is
+	{ float sq = -0.5 * (pinch.x + pinch.y) + sqrt(0.25 * (pinch.x - pinch.y) * (pinch.x - pinch.y) + pinch.z * pinch.z), over = max(sq - 0.35, 0.0); if (over > 0.0) D.xy *= (0.35 + 0.37 * (1.0 - exp(-over / 0.37))) / sq; }
+#endif
 	return D;
 }
 
