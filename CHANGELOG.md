@@ -4,9 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Sunlight back in the distance of every place (29 Dec, coral trees thread)
-- What you will see: far trees, rocks and sand get their sun again. Since this morning's new sun shadows everything beyond about 30 m, and round the middle of a level, stood in full shade.
-- WHY: the shadow pictures made while a place loads were never drawn, but counted as ready. Now one counts only once it is drawn. Details in engine/godot/CHANGELOG.md.
+## Sunlight back in the distance (29 Dec, coral trees thread)
+- What you will see: trees, rocks and sand more than about 30 m away get their sun again where they stood in full shade since this morning's new sun shadows. A small change: 1 to 2 % of the picture at the coral trees, all of it far off.
+- WHY: the shadow pictures made while a place loads were never drawn, but counted as ready. Now one counts only once it is drawn. Two smaller faults of the same system are mended with it. Details in engine/godot/CHANGELOG.md.
 
 ## The big cliff, grown as one rock and then broken (29 Dec, rock thread; Gary's card 15:38 Bangkok "Yes, put it in")
 - Gary, 28 Dec: "Can we make them at least 75 across the board. Any root fixes?"; "The terrain should be a character of is own. Take your breath away. Visual storytelling".

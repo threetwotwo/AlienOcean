@@ -1,7 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 ## 0.6.0-dev (29 Dec 2026, coral trees thread): the kept sun shade is really there when a place opens
-- What you will see: sunlight is back in the distance and round the middle of every place. Since the kept shade was switched on (29 Dec) those parts stood in full shade, ending in straight lines, with a fine hatching.
+- What you will see: things more than about 30 m away get their sun again. Since the kept shade was switched on (29 Dec) part of them stood in full shade. In play it is small, for most places begin far from their level's middle: at the coral trees .8 % of the first view and 1.5 % of the arrival view were darker by more than 12 of 255. A tool that jumps its camera about the middle of a level saw far more (18 %), with straight edges and a fine hatching.
 - Root: the 256 tiles that `KeptShade.at_once` asks for while a place loads were never drawn. Their cameras were children of the window's viewport, `FirstPicture.rest` switches that off, and Godot draws no child of a viewport that is off (`renderer_viewport.cpp`, `_sort_active_viewports`). They counted as ready when asked for, and 0 in the picture reads as "something stands right at the sun".
 - Now a tile counts once its camera has drawn it, so whatever keeps a camera from drawing can no longer turn into shade; the tiles' cameras have no parent. `at_once` gets her own eye: the tiles lay round 0, 0, 0 before.
 - A second one, found by KS14 on a slow machine: when something new was named while something was unknown, a gathering that took more than one picture never ended, and Godot's own dearer shadows served for good.
