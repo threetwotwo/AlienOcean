@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A clean cockpit and new lamps on the small ship (29 Dec, ship's cabin and lamps thread)
+- Gary: "Cockpit artifacts and stitching could use cleaning. Ship flashlight can use an upgrade . Now they are flat circles."
+- What you will see: the lamps are deep: behind a domed glass seven bright cups pressed in facets, each with its own small light at the bottom, held by a broad dark ring. The light they throw is the one Gary approved, unchanged. The yellow thread runs clean round both displays and along the base and ends where the hides are sewn together; no thread over the displays' backs, no dark creases there. No dotted dark line round the glass ball, no white flake on the roof.
+- CAUSES, each mended where it came from: the base's seam was a circle seen from above that climbed whatever looked up (now the builder writes into each point how far it is from the join, `cabin.py root_of`); the displays' seam lay over a round edge and followed a brow bent like an S (`HEM`, `browed`); long thin triangles in the padded hide (`thin.py even`); a leftover scrap of skin (`thin.py crumbs`); the dots were the dark arch, bent outward behind the glass and cut off at its very edge (`look/ship_lens.gdshaderinc`), and a ball of 84 flat sides (now a true ball, `look/ship_ball.gdshader`).
+- `look/ship_lamp.gdshader` follows each line of sight into the lamp; no triangles for it. Near model 106,655 triangles, before 107,673. Models: `assets/vessel/r35/`.
+
 ## The big cliff, grown as one rock and then broken (29 Dec, rock thread; Gary's card 15:38 Bangkok "Yes, put it in")
 - Gary, 28 Dec: "Can we make them at least 75 across the board. Any root fixes?"; "The terrain should be a character of is own. Take your breath away. Visual storytelling".
 - What you will see: on her way out of the calm garden the big cliff is one great leaning rock with layers running right through it, a cracked roof, a long back that lies in the sand and an opening she can look through. Fallen blocks lie at its side. The low rock in front of it is gone, so its outline stands free.
