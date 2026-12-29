@@ -8,6 +8,7 @@
 - A third: a coral cell or bed that was taken away left its shade behind for good (its corals are batches without a node, and nobody asked). KS8 and KS5 failed after KS16 because of it.
 - Tests: `test_kept_shade.gd` KS17 (fault "load"), KS18, KS14 gathers one thing a picture; `test_place_speed.gd` PS18 asks the place as the game loads it. `run_kept_shade.sh` runs each planted fault only as far as the test that has to see it.
 - `tools/blockout/giant_look.gd`: a try's `"kept": true/false` draws the same view with the kept or with Godot's own shadows, from one load.
+- Checked beside the game without it (the same views in the same order): Canyons' first view, canyon wall, First Cave: only what stands far off in the sun changes. `handover_count` on the calm garden: 43 of 64 KB in the fullest picture (47 before), as many pictures to load as before (on a busy machine a few more, and then HC4 looks at the wrong one).
 
 ## 0.6.0-dev (29 Dec 2026, grass thread): noodle and paddle grass round the lagoon's meadows
 - What you will see: the tall grass steps down through thin noodle grass to a low carpet of oval paddle leaves that runs out over the sand. In on Gary's card of 29 Dec 08:07Z ("Yes, put them in"). `AO_GRASS_KINDS=0`: the long grass alone.
