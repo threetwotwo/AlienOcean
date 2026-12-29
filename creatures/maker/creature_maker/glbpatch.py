@@ -77,6 +77,10 @@ class Points:
         q = np.frombuffer(bytes(s.b[o:o + step * (a['count'] - 1) + t.itemsize * w]), np.uint8); k = np.arange(a['count'])[:, None] * step + np.arange(t.itemsize * w)
         return np.frombuffer(q[k].tobytes(), t).reshape(a['count'], w).copy()
 
+    def bone(s, prim, name):
+        """how much of a primitive's points one bone carries"""
+        k = [s.js['nodes'][q].get('name') for q in s.js['skins'][0]['joints']]; w = s.get(prim['attributes']['WEIGHTS_0']).astype(float); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); j = s.get(prim['attributes']['JOINTS_0']); return (w * (j == k.index(name))).sum(1) if name in k else np.zeros(len(w))
+
     def _view(s, raw):
         s.b += b'\0' * (-len(s.b) % 4); s.js['bufferViews'].append(dict(buffer=0, byteOffset=len(s.b), byteLength=len(raw))); s.b += raw; s.js['buffers'][0]['byteLength'] = len(s.b); return len(s.js['bufferViews']) - 1
 

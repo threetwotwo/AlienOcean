@@ -531,10 +531,23 @@ float lip_turn(vec3 v, float jaw) {      // how much of the jaw's turn a point o
 	return mix(1.0, smoothstep(LIP_PART.x, LIP_PART.y, f) * mid, smoothstep(LIP_DEEP.x, LIP_DEEP.y, under) * smoothstep(-0.4, 0.0, f) * (1.0 - smoothstep(LIP_OPEN.x, LIP_OPEN.y, jaw)));
 }
 
+// The linked mouth (29 Dec 2026; maker mouth_system.py, fish/head_motion.gd): jaw, jaw bone, lips, throat, cheeks and gill covers as eight baked shapes; the bones above then rest, but for the neck's.
+uniform float mouth_on = 0.0;
+uniform sampler2D mouth_tex : filter_nearest, repeat_disable, hint_default_black;      // 64 points a row, 16 texels each: where each shape takes the point, then how it turns its normal
+void mouth_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 id, vec4 a, vec4 b) {
+	ivec3 q = ivec3(id.xyz * 255.0 + 0.5); int k = q.x + 256 * q.y + 65536 * q.z - 1; if (k < 0) return;
+	ivec2 at = ivec2((k & 63) * 16, k >> 6); vec3 v = vec3(0.0), n = vec3(0.0);
+	for (int i = 0; i < 4; i++) {
+		v += a[i] * texelFetch(mouth_tex, at + ivec2(i, 0), 0).xyz + b[i] * texelFetch(mouth_tex, at + ivec2(i + 4, 0), 0).xyz;
+		n += a[i] * texelFetch(mouth_tex, at + ivec2(i + 8, 0), 0).xyz + b[i] * texelFetch(mouth_tex, at + ivec2(i + 12, 0), 0).xyz;
+	}
+	V += v; n += N; N = dot(n, n) > 1e-8 ? normalize(n) : N; vec3 t = T - N * dot(N, T); T = dot(t, t) > 1e-8 ? normalize(t) : T;
+}
+
 void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 d) {
 	float g = d.x * head_far.x; float wt = w0.x + w0.y + w0.z + w0.w + w1.x + w1.y + w1.z;
 	float x0 = V.x;
-	if (wt > 0.002) {
+	if (wt > 0.002 && mouth_on < 0.5) {
 		// (what is left of the skin stays, less than nothing too: the weights are bytes, and a row of them can add up to 256. Held at 0 there, the whole place was drawn 1/255 too large,
 		// 0.002 of the length from its neighbours: a saw edge along every fish's chin, lips and gill cover seen close, 26 Dec)
 		float left_ = 1.0 - wt; vec3 v = V * left_, n = N * left_, t = T * left_; vec3 a, b, c;
@@ -705,6 +718,7 @@ void vertex() {
 		}
 		if (CUSTOM1.w * mouth_mood > 0.0) { float mc = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).y; mc = (mc - floor(mc + 0.5)) / 0.45; VERTEX.xy += CUSTOM1.w * mouth_mood * vec2(-0.3 * abs(mc), mc); }      // (up or down, and a little back)
 		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);
+		if (mouth_on > 0.5) { vec3 mv = VERTEX, mn = normalize(NORMAL), mt = TANGENT; mouth_pose(mv, mn, mt, CUSTOM0, texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 30), 0), texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 35), 0)); VERTEX = mv; NORMAL = mn; TANGENT = mt; }
 		if (hd.x + hd.y + hd.z + hd.w > 0.0) { vec3 hv = VERTEX, hn = NORMAL, ht = TANGENT; head_pose(hv, hn, ht, CUSTOM0, CUSTOM1, hd); VERTEX = hv; NORMAL = hn; TANGENT = ht; }
 		vec4 build = vec4(0.0);
 		if (who_on > 0.5) {

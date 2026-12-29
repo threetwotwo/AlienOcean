@@ -1,0 +1,49 @@
+"""One linked mouth (mouth_system.py): python -m unittest tests.test_mouth_system   (about a minute). The parts come one after another as measured, nothing passes through anything, a few shapes hold the whole range."""
+import glob, os, unittest
+
+import numpy as np
+
+from creature_maker import ao_style, mouth_system as M, pose as po, shape as SH
+from creature_maker.cage import build_cage, openings_of
+from creature_maker.chart import Chart
+from creature_maker.form import Form
+from creature_maker.record import adapt
+
+HERE = os.path.join(os.path.dirname(__file__), '..', 'records')
+FISH = ('lutjanus_kasmira', 'caranx_melampygus', 'abudefduf_vaigiensis', 'thalassoma_lunare', 'amphiprion_ocellaris', 'acanthurus_triostegus')
+
+
+def mouth(name):
+    p = os.path.join(HERE, name + '.json'); lk = ao_style.profile('nemo'); rec = adapt(p, ao_style.record_style(lk, None, SH.of(p))); ao_style.apply_record(rec, lk); form = Form(rec); B = build_cage(form, Chart(form), rec)
+    C = dict(faces=[list(map(int, f)) for f in B.mesh.faces], ftag=B.mesh.ftag, rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures, openings=openings_of(B, rec, form), plate_rows=B.plates.rows, bones=rec['bones'], xend=form.XEND)
+    return M.Mouth(C, np.array(B.V), rec)
+
+
+def bite(dt=.01, end=4.0, a=1.0):
+    t = np.arange(0, end, dt); g, _ = M.gains(); X = M.run(a * M.jaw_cmd(t), dt); return t, {k: np.clip(v * g[k], 0, 1.05) for k, v in X.items()}
+
+
+class Chain(unittest.TestCase):
+    def test_the_parts_come_as_filmed(self):
+        t, X = bite()
+        for k, want in M.PEAK.items(): self.assertAlmostEqual(t[X[k].argmax()], want, delta=.06, msg=k)
+        i = np.where((t > 1) & (X['jaw'] < .2))[0][0]; self.assertGreater(X['lips'][i], .7)      # (the lips are still out when the mouth is all but shut)
+
+
+class Heads(unittest.TestCase):
+    def test_every_fish(self):
+        for f in FISH:
+            with self.subTest(f):
+                m = mouth(f); s = M.shapes(m); tri = po.triangles(m.C['faces']); rest = po.self_intersections(m.V, tri)[0]; Z = M.takes(12, 77)
+                go = np.tensordot(M.terms(Z) @ s['table'], s['D'], 1); e = np.linalg.norm(go - np.array([m.pose(dict(zip(M.PARTS, z))) - m.V for z in Z]), axis=2) / m.head
+                self.assertLess(np.percentile(e, 99), .006); self.assertLess(e.max(), .02)      # shares of the head's length
+                t, X = bite(); wide = {}
+                for u in (.4, .7, 1.0, 1.3, 1.6, 2.0, 2.6):
+                    z = [[X[p][int(u / .01)] for p in M.PARTS]]; P = m.V + np.tensordot((M.terms(z) @ s['table'])[0], s['D'], 1); wide[u] = P
+                    self.assertLessEqual(po.self_intersections(P, tri)[0], rest, f'{f} at {u}')
+                r = m.row; q = wide[1.0][r]; self.assertLess(2 * np.abs(q[m.jr, 2]) / np.linalg.norm(q[m.n // 2, :2] - q[0, :2]), 3.4)      # a funnel, no letter box (a clownfish's is the widest)
+                self.assertGreater(np.abs(wide[1.6][:, 2] * m.ws).max(), np.abs(m.V[:, 2] * m.ws).max() * 1.02)      # the cheeks widen
+                self.assertEqual(float(np.abs(M.terms(np.zeros(6)) @ s['table']).max()), 0.0)      # shut = as built
+
+
+if __name__ == '__main__': unittest.main()
