@@ -50,6 +50,11 @@ void whiten(vec2 X, float much, float runs) {
 	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { ivec2 q = c + ivec2(i, j); float w = much * (i == 0 && j == 0 ? 1.0 : 0.7); vec4 f = imageLoad(foam, q); if (w > f.r || w > f.g) imageStore(foam, q, vec4(max(f.r, w), max(f.g, 0.75 * w), min(f.b, 0.3), max(f.a, runs))); }
 }
 
+void churn(vec2 X, float much) {      // foam alone, no roller: water beaten white under a stern. It lies there, opens and fades as any foam does
+	vec2 u = ((X - P.Map.xy) / P.Map.z + 0.5) * N; ivec2 c = ivec2(u); if (any(lessThan(c, ivec2(3))) || any(greaterThan(c, ivec2(N - 4.0)))) return;
+	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { ivec2 q = c + ivec2(i, j); float w = much * exp(-0.6 * dot(vec2(q) + 0.5 - u, vec2(q) + 0.5 - u)); vec4 f = imageLoad(foam, q); if (w > f.r) imageStore(foam, q, vec4(w, f.g, min(f.b, 0.6), f.a)); }
+}
+
 void roots(int x) {
 	float side = x < S ? -1.0 : 1.0, s = float(x % S) / float(S - 1), z = along(s), ds = abs(along(min(s + 0.5 / float(S - 1), 1.0)) - along(max(s - 0.5 / float(S - 1), 0.0)));
 	vec4 r0 = imageLoad(R, ivec2(x, 0)), r1 = imageLoad(R, ivec2(x, 1)), was = imageLoad(R, ivec2(x, 4)), wd = imageLoad(R, ivec2(x, 5)); bool first = P.Z.w > 0.5; float y = first ? -P.O.y : was.z;
@@ -66,6 +71,9 @@ void roots(int x) {
 	vec3 v = vw + 0.55 * push * out_ + 0.12 * slip + jet * (up + P.Jet.y * out_ * (1.0 + 0.6 * un));      // (seen from the shore: the water stays where the sea has it, is shouldered aside and shot up; the ship drives on past it)
 	float on = smoothstep(P.Jet.z, P.Jet.w, push * (1.0 + 0.55 * un)) * smoothstep(0.03, 0.90, hw) * smoothstep(P.Hull.w + 0.01, P.Hull.w - 0.6, y);      // (no hull, or all of it under water: nothing to throw)
 	if (!first && y < P.Hull.w - 0.05) whiten(X + 0.35 * out_.xy, 0.92 * smoothstep(0.35, 2.4, push * (1.0 + 0.4 * un)), 2.5 + 0.3 * length(rel));      // (churned white all along the line where hull and sea rub, from the stem back: with clean water at its foot the wall stood there like a thing set down)
+	if (!first && x % S < 3) {      // the WASH: across the stern, a little behind it, uneven as the eddies are that the hull and its screw leave
+		for (int k = 0; k < 4; k++) { float g_ = (float(k) + 0.5) / 4.0, zz = P.Hull.x - 0.4 - 0.7 * float(x % S); vec3 b_ = isl(M * vec3(side * g_ * max(half_(vec2(P.Hull.x + 2.0, y)), 1.0), y, zz) + P.O.xyz); float lv; vec2 Xb = rest(b_.xy, lv); if (b_.z < lv + 1.2) churn(Xb, clamp(length(P.V.xyz) / 6.0, 0.0, 1.0) * (0.72 + 0.30 * n2(vec2(side * g_ * 3.0 + 11.0, T * 1.6)))); }
+	}
 	float vol = on * P.More.x * ds * max(jet, 0.5) * P.X.w;
 	imageStore(R, ivec2(x, 2), first ? vec4(w, vol) : r0); imageStore(R, ivec2(x, 3), first ? vec4(v, push) : r1); imageStore(R, ivec2(x, 0), vec4(w + 0.02 * out_, vol)); imageStore(R, ivec2(x, 1), vec4(v, push));
 	imageStore(R, ivec2(x, 4), vec4(X, y, hw)); imageStore(R, ivec2(x, 5), vec4(shift(X), ds)); imageStore(R, ivec2(x, 6), vec4(n, jet));
