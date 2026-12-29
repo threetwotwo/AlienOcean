@@ -21,6 +21,11 @@ const SWAY_BIT := 5; const LAYERS := 6
 ## fish's was a smear of a few texels. A quarter, not less: both pictures step by the wide one's texel, so neither crawls. AO_KEPT_CLOSE=0 = without.
 const CLOSE := 4.0                                       # (look/kept_shade.gdshaderinc KEPT_CLOSE)
 static var CLOSE_ON := OS.get_environment("AO_KEPT_CLOSE") != "0"
+## Which swimmers of a school belong in it (asked by FishSchool for each fish): the soft picture of what moves (MoverShade) has 3 cm a texel, so a fish under 30 cm is a texel or two there and had no shade at all, however near. By its own
+## size and way off, not by its pixels: the same on every screen. Beyond thirty lengths its shade is a few pixels and nobody misses it.
+const SMALL_M := 0.3; const LENGTHS := 30.0
+static var live := false                                 # the kept pictures serve just now
+static func holds(long_m: float, d2: float) -> bool: return live and CLOSE_ON and long_m < SMALL_M and d2 < minf(LENGTHS * LENGTHS * long_m * long_m, pow(0.5 * SWAY_M - 1.0, 2.0))
 static var WORKERS := 3
 const TURN := 0.0005                                     # rad: the sun has moved
 
@@ -86,7 +91,7 @@ func _exit_tree() -> void: _drop(); _off()
 
 func _off() -> void:
 	if on and is_instance_valid(light): light.shadow_enabled = true
-	on = false; RenderingServer.global_shader_parameter_set("kept_v", Vector4.ZERO)
+	on = false; live = false; RenderingServer.global_shader_parameter_set("kept_v", Vector4.ZERO)
 
 func _make() -> void:
 	var f := RDTextureFormat.new(); f.width = N; f.height = N; f.array_layers = LAYERS; f.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY; f.format = RenderingDevice.DATA_FORMAT_R16_UNORM
@@ -300,6 +305,7 @@ var now := []      # what the pass gets (SunScreenEffect): u, v, t, the four box
 func _tell() -> void:
 	var good: bool = _box[SIZE.size() - 1].size.x >= TILES - 1 and _box[SIZE.size() - 1].size.y >= TILES - 1 and _box[2].size.x >= TILES - 3 and _box[2].size.y >= TILES - 3 and _box[1].has_area() and _box[0].has_area()
 	if good != on: on = good; light.shadow_enabled = not on
+	live = on
 	now = [Vector4(u.x, u.y, u.z, base), Vector4(v.x, v.y, v.z, (2.0 if _close else 1.0) if on else 0.0), Vector4(t.x, t.y, t.z, tan(deg_to_rad(maxf(WorldRoot.sun_width(light), 0.1)) * 0.5)), box(0), box(1), box(2), box(3), Vector4(_sway_at.x, _sway_at.y, _sway_at.z, light.shadow_opacity)]
 	for i in now.size(): RenderingServer.global_shader_parameter_set(["kept_u", "kept_v", "kept_t", "kept_a", "kept_b", "kept_c", "kept_d", "kept_s"][i], now[i])
 
