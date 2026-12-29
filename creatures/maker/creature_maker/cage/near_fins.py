@@ -163,7 +163,7 @@ RAYS_AT = 2, 7          # DEFAULT: they are read off the fin's map between so ma
 LOBE_AT = 6, 11         # DEFAULT: ... and past a side fin's foot so far out, with the fin's colour itself: up to there its map still wears the flank's colour that runs out on to it (maps.join_coat, SKIN_OUT_LOBE), a pale ring between
                         # a clownfish's orange foot and its orange fin
 LOBE_DULL = 0.8         # ESTIMATE: this much of the flank's mirror is left on it (0.4: a chalky disc on a silver flank)
-FOLD_SKIN = ((0.2, 0.007),)      # ESTIMATE (body lengths): ... and on the flank's side of it
+FOLD_SKIN = ((0.2, 0.007), (0.2, 0.02))      # ESTIMATE (body lengths): ... and on the flank's side of it: the fold itself, and the wide soft shade of a fin over its armpit (without it all five lay on the flank like stickers; both blind critics, 29 Dec)
 
 
 def _on_map(faces, uvs, V, val, n):
@@ -193,14 +193,25 @@ def _calm(sm, on, wide, less=4):
     return lambda r, c: np.stack([map_coordinates(m, [(r - mid) / less, (c - mid) / less], order=1, mode='nearest') for m in maps_], -1)
 
 
-def _unmarked(sm, calm, at, here, near):
-    """0 .. 1 at the texels `here`: how far the light and dark there is the scales' own. A place that lies PAIR_MARK off the calm coat round it belongs to a mark's edge, and so does what lies within `near` texels of it.
+def _unmarked(sm, calm, at, near):
+    """-> read(rows, columns), 0 .. 1: how far the light and dark there is the scales' own. A place that lies PAIR_MARK off the calm coat round it belongs to a mark's edge, and so does what lies within `near` texels of it.
     at: the skin's texels, rows and columns; calm: _calm's reader."""
     from scipy.ndimage import maximum_filter, uniform_filter
     from ..maps import lab_rows
-    r, c = np.array(here); lo, hi = np.maximum(np.r_[r.min(), c.min()] - int(3 * near), 0), np.r_[r.max(), c.max()] + int(3 * near) + 1; q = at[((at >= lo) & (at < hi)).all(1)]; lin = lambda a: _lin(np.clip(a, 0, 255))
-    D = np.zeros(hi - lo); D[tuple((q - lo).T)] = np.linalg.norm(lab_rows(lin(sm[q[:, 0], q[:, 1], :3])) - lab_rows(lin(calm(q[:, 0], q[:, 1]))), axis=1)
-    k = max(int(near), 1); D = uniform_filter(maximum_filter(D, 2 * k + 1), 2 * k + 1); return np.exp(-(D[r - lo[0], c - lo[1]] / PAIR_MARK) ** 2)
+    lo, hi = np.maximum(at.min(0) - int(3 * near), 0), at.max(0) + int(3 * near) + 1; lin = lambda a: _lin(np.clip(a, 0, 255)); D = np.zeros(hi - lo)
+    D[tuple((at - lo).T)] = np.linalg.norm(lab_rows(lin(sm[at[:, 0], at[:, 1], :3])) - lab_rows(lin(calm(at[:, 0], at[:, 1]))), axis=1); k = max(int(near), 1); D = uniform_filter(maximum_filter(D, 2 * k + 1), 2 * k + 1)
+    return lambda r, c: np.exp(-(D[r - lo[0], c - lo[1]] / PAIR_MARK) ** 2)
+
+
+def _calm_patch(Pw, tree, at, clean, reach):
+    """where a foot's scales are best read: Pw, or the same patch moved rearward, up or down along the flank to where no mark runs through it (a sergeant major's foot lies right behind its first bar: read beneath it, every
+    scale fell to the bar's border and the foot was flat blue). -> the move"""
+    P = Pw[::max(len(Pw) // 400, 1)]; best = None
+    for dx in (0.0, 0.7, 1.4, 2.1, 2.8):
+        for dy in (0.0, 0.5, -0.5, 1.0, -1.0):
+            d, i = tree.query(P + np.array([dx, dy, 0.0]) * reach); much = 1 - clean(*at[i].T).mean() + 0.06 * np.hypot(dx, dy) + 2.0 * float(np.percentile(d, 90)) / reach
+            if best is None or much < best[0] - 1e-9: best = much, np.array([dx, dy, 0.0]) * reach
+    return best[1]
 
 
 def _place_in(bands, P, S):
@@ -323,10 +334,10 @@ def _no_mark(r):
 
 
 PAIR_SCALES = 0.45, 0.85   # ESTIMATE from photos (sergeant major, trevally, snapper from close by): over this part of the way up a side fin's foot its small scales give way to the smooth skin over the rays' heads
-PAIR_OWN = 0.62, 0.98      # ESTIMATE from the same photos: ... and over this part the fin's own colour comes in, with its rays: they begin in an arc, close together
+PAIR_OWN = 0.6, 1.45       # ESTIMATE from the same photos: ... and over this part, past 1 on the rays, the fin's own colour comes in
 PAIR_ALIKE = 25.0          # DEFAULT (Lab): so far apart a fin's colour and the flank's are two, not one
 PAIR_MARK = 14.0      # DEFAULT (dE): a scale this far off the calm coat round it is no light or dark scale but a mark's edge: a sergeant major's foot reads its scales where its bar ends, and the bar's border stood on it as a dark scalloped patch
-PAIR_FINGER = 0.10         # ESTIMATE: ... on a ray this much sooner than between two
+PAIR_FINGER = 0.08, 0.28   # ESTIMATE: ... on a ray this much sooner than between two, and on some rays so much sooner or later than on others
 PAIR_FOLD = 0.45, 0.13     # ESTIMATE: how much less light comes out of the fold round it where the foot stands up steepest from the skin, and how far up the foot it reaches
 PAIR_NEAR, PAIR_STEP = 0.4, 30.0      # DEFAULT: the skin right beside its edge is that of so far round (x reach), and lends it at most so much (levels) more or less than the wide ground
 PAIR_SOLID = 0.45          # DEFAULT: it is solid this far up (fin_foot.FLESH), then the web's own thinness comes in
@@ -344,31 +355,35 @@ def pair_skin(fin, skin, fin_maps, skin_maps, reach=0.03, root=None, under=None)
     Pf, q = on(V); want = np.isfinite(q) & np.isfinite(Pf[..., 0])
     if not want.any(): return fin_maps, np.zeros((nf, nf))
     q = np.clip(q[want], 0, 1); Pw, Pd, Pa = (on(fin[k])[0][want] for k in ('worn', 'climb', 'N')); ease = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-    SV = np.asarray(skin['V'], float); Q = np.concatenate([Pf[want], Pw]); lo, hi = Q.min(0) - 2 * reach, Q.max(0) + 2 * reach; k = [i for i, f in enumerate(skin['faces']) if (SV[list(f)].max(0) >= lo).all() and (SV[list(f)].min(0) <= hi).all()]
+    SV = np.asarray(skin['V'], float); Q = np.concatenate([Pf[want], Pw]); lo, hi = Q.min(0) - 2 * reach, Q.max(0) + np.array([3.5, 2.0, 2.0]) * reach; k = [i for i, f in enumerate(skin['faces']) if (SV[list(f)].max(0) >= lo).all() and (SV[list(f)].min(0) <= hi).all()]
     Ps, _ = _on_map([skin['faces'][i] for i in k], [skin['uv'][i] for i in k], SV, np.zeros(len(SV)), ns); at = np.argwhere(np.isfinite(Ps[..., 0])); pts = Ps[tuple(at.T)]; tree = cKDTree(pts); sm = np.asarray(skin_maps[0], float)[::-1]
+    calm_ = _calm(sm, np.isfinite(Ps[..., 0]), TONE_BLUR * ns); clean = _unmarked(sm, calm_, at, 0.5 * TONE_BLUR * ns); Pw = Pw + _calm_patch(Pw, tree, at, clean, reach)
     d, i = tree.query(Pw, k=6); w = np.exp(-((d - d[:, :1]) / (0.7 * np.median(d[:, 3] - d[:, 0]) + 1e-12)) ** 2); w /= w.sum(1, keepdims=True); read = lambda A: (A[at[i][..., 0], at[i][..., 1]] * w[..., None]).sum(1); here = tuple(at[i[:, 0]].T)
     # the fin past the foot: its colour, and how much lighter or darker than the fin round it each of its rays is (a ray runs along a column of the map)
     rr, cc = np.nonzero(want); top = np.zeros(nf, int); np.maximum.at(top, cc, rr); cols = np.unique(cc); at_c = np.searchsorted(cols, cc); s_ = max(nf // 128, 2); ink = np.asarray((under or fin_maps)[0], float)[::-1]
     past = lambda a, b: np.stack([ink[np.minimum(top[cols] + (j + 1) * s_, nf - 1), cols, :3] for j in range(a, b)]).mean(0); even = lambda a: np.stack([gaussian_filter1d(a[:, j], nf / 100, mode='nearest') for j in range(3)], -1)
     ray = past(*LOBE_AT); own_u = even(ray); ray_u = np.clip((ray + 4) / (own_u + 4), 0.5, 1.6); own = own_u[at_c]; lum = lambda a: a @ np.array([0.2126, 0.7152, 0.0722]); high = lum(ray_u); high = np.clip((high - gaussian_filter1d(high, nf / 60)) / (high.std() + 1e-6), -1.5, 1.5)
-    r = ease(q + PAIR_FINGER * high[at_c] * np.clip(4 * q * (1 - q), 0, 1), *PAIR_OWN); own_ray = own * ray_u[at_c]
+    # each ray begins where it likes: a little sooner than the web beside it, some rays well before others (all on one line the fin was cut out and laid on; both blind critics, 29 Dec)
+    rng = np.random.default_rng(len(cols)); wild = lambda wide: (lambda v: np.clip(v / (np.abs(v).max() + 1e-9), -1, 1))(gaussian_filter1d(rng.standard_normal(len(cols)), max(wide * len(cols), 1.0), mode='nearest')); loose = wild(0.022); slow = wild(0.09); early = PAIR_FINGER[0] * high + PAIR_FINGER[1] * loose
+    lift = early[at_c] * ease(q, 0.15, 0.6); r = ease(q + lift, *PAIR_OWN); own_ray = own * ray_u[at_c]
     # the foot's own colour, and on it the light and dark of each scale
     tone = ground(pts, sm[tuple(at.T)][:, :3], Pf[want], LOBE_GROUND * reach)
     near = ground(pts, sm[tuple(at.T)][:, :3], Pf[want], PAIR_NEAR * reach); tone = np.clip(tone + np.clip(near - tone, -PAIR_STEP, PAIR_STEP) * (1 - ease(q, 0.1, 0.6))[:, None], 0, 255)      # (at its lower edge the tone of the skin right there, but no spot's)
     lin = lambda c: _lin(np.clip(c, 0, 255)); apart = np.linalg.norm(lab_rows(lin(own)) - lab_rows(lin(tone)), axis=1); tone = pigments(tone, own, (np.exp(-(apart / PAIR_ALIKE) ** 2) * ease(q, 0.1, PAIR_OWN[0]))[:, None])      # (a fin in nearly the flank's own colour lends it to its foot from low down: a clownfish's orange foot stood a yellow patch between two oranges)
-    if root is not None and root.get('rgb') is not None: tone = pigments(tone, np.tile(_srgb(np.asarray(root['rgb'], float)), (len(tone), 1)), ease(q, *root.get('over', PAIR_ROOT))[:, None])
-    scaly = 1 - ease(q, *PAIR_SCALES); calm_ = _calm(sm, np.isfinite(Ps[..., 0]), TONE_BLUR * ns); calm = calm_(*here); own_ = (read(sm)[:, :3] - calm).mean(1, keepdims=True) * _unmarked(sm, calm_, at, here, 0.5 * TONE_BLUR * ns)[:, None]; tint = np.clip(tone + np.clip(own_, -SCALE_TONE, SCALE_TONE) * np.clip(lum(tone) / np.maximum(lum(calm), 1), 0.6, 1.2)[:, None] * scaly[:, None], 0, 255)
-    bands = [(np.asarray(_srgb(np.asarray(b['rgb'], float))), b['at'], b['w']) for b in (root or {}).get('bands') or []]      # (lines across it, along the rays' heads and past them: a moon wrasse's magenta crescent, and the blue before its red blade. at, w: shares of the way up the foot, past 1 on the rays)
-    def lines(c, q, lit):
-        for rgb, m, w_ in bands: c = pigments(c, np.clip(rgb * lit, 0, 255), (1 - ease(np.abs(q - m), 0.6 * w_, 1.4 * w_))[:, None])
+    if root is not None and root.get('rgb') is not None: tone = pigments(tone, np.tile(_srgb(np.asarray(root['rgb'], float)), (len(tone), 1)), ease(q + 0.6 * lift, *root.get('over', PAIR_ROOT))[:, None])
+    scaly = 1 - ease(q, *PAIR_SCALES); own_ = (read(sm)[:, :3] - calm_(*here)).mean(1, keepdims=True) * clean(*here)[:, None]; calm = calm_(*here); tint = np.clip(tone + np.clip(own_, -SCALE_TONE, SCALE_TONE) * np.clip(lum(tone) / np.maximum(lum(calm), 1), 0.9, 1.2)[:, None] * scaly[:, None], 0, 255)
+    bands = [(np.asarray(_srgb(np.asarray(b['rgb'], float))), b['at'], b['w'], b.get('much', 1.0)) for b in (root or {}).get('bands') or []]      # (lines across it, along the rays' heads and past them: a moon wrasse's magenta crescent, and the blue before its red blade. at, w: shares of the way up the foot, past 1 on the rays; much: how strong. None runs ruled: it wanders, and thins and swells along its way)
+    def lines(c, q, lit, j):
+        for rgb, m, w_, much_ in bands: c = pigments(c, np.clip(rgb * lit, 0, 255), (much_ * (1 - ease(np.abs(q - m - 0.5 * w_ * slow[j]) / np.maximum(1 + 0.7 * loose[j], 0.3), 0.3 * w_, 1.4 * w_)))[:, None])
         return c
-    tint = lines(pigments(tint, own_ray, r[:, None]), q, np.clip(lum(tint) / np.maximum(lum(tone), 1), 0.7, 1.3)[:, None] * (1 - r[:, None]) + ray_u[at_c] * r[:, None]); tint = _srgb(_lin(tint) * (1 - PAIR_FOLD[0] * np.clip(on(np.repeat(np.asarray(fin['base'], float)[:, None], 3, 1))[0][want][:, 0], 0, 1) * np.exp(-(q / PAIR_FOLD[1]) ** 2))[:, None])
+    tint = lines(pigments(tint, own_ray, r[:, None]), q, np.clip(lum(tint) / np.maximum(lum(tone), 1), 0.7, 1.3)[:, None] * (1 - r[:, None]) + ray_u[at_c] * r[:, None], at_c); tint = _srgb(_lin(tint) * (1 - PAIR_FOLD[0] * np.clip(on(np.repeat(np.asarray(fin['base'], float)[:, None], 3, 1))[0][want][:, 0], 0, 1) * np.exp(-(q / PAIR_FOLD[1]) ** 2))[:, None])
     out = [np.array(m, float)[::-1].copy() for m in fin_maps]
     for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]
     out[0][want, :3] = tint
     # ... and past its upper edge the fin's map, where the flank's colour still runs out on it, comes into the same colour
-    low = np.full(nf, nf); np.minimum.at(low, cc, rr); tall = np.maximum(top[cols] - low[cols], 1); past_ = max([m + 1.4 * w_ - 1 for _, m, w_ in bands] + [0.0]); n_ = int(max(LOBE_AT[1] * s_, np.ceil(past_ * tall.max()))); step = np.arange(1, n_ + 1); r1 = top[cols][:, None] + step; c1 = np.repeat(cols[:, None], n_, 1); in_ = r1 < nf; k_ = np.clip(1 - step / (LOBE_AT[1] * s_), 0, 1)[None, :, None]; k_ = k_ * k_ * (3 - 2 * k_); was = ink[np.minimum(r1, nf - 1), c1, :3]; was = was * (1 - k_) + (own_u * ray_u)[:, None] * k_
-    past1 = 1 + step[None] / tall[:, None]; was = lines(was.reshape(-1, 3), past1.ravel(), np.repeat(ray_u[:, None], n_, 1).reshape(-1, 3)).reshape(was.shape)
+    low = np.full(nf, nf); np.minimum.at(low, cc, rr); tall = np.maximum(top[cols] - low[cols], 1); past_ = max([m + 3 * w_ - 1 for _, m, w_, _ in bands] + [PAIR_OWN[1] + np.abs(early).max() - 1]); n_ = int(max(LOBE_AT[1] * s_, np.ceil(past_ * tall.max()))); step = np.arange(1, n_ + 1); r1 = top[cols][:, None] + step; c1 = np.repeat(cols[:, None], n_, 1); in_ = r1 < nf; k_ = np.clip(1 - step / (LOBE_AT[1] * s_), 0, 1)[None, :, None]; k_ = k_ * k_ * (3 - 2 * k_); was = ink[np.minimum(r1, nf - 1), c1, :3]; was = was * (1 - k_) + (own_u * ray_u)[:, None] * k_
+    edge = np.zeros((nf, 3)); edge[cc[rr == top[cc]]] = tone[rr == top[cc]]; edge = even(edge[cols]); s1 = 1 + step[None] / tall[:, None]; lit1 = ray_u[:, None] ** np.clip((s1 - 1) / 0.3, 0, 1)[..., None]; was = pigments((edge[:, None] * lit1).reshape(-1, 3), was.reshape(-1, 3), ease(s1 + early[:, None], *PAIR_OWN).reshape(-1, 1)).reshape(was.shape)      # (what the foot has at its upper edge runs out along the rays)
+    past1 = 1 + step[None] / tall[:, None]; was = lines(was.reshape(-1, 3), past1.ravel(), np.repeat(ray_u[:, None], n_, 1).reshape(-1, 3), np.repeat(np.arange(len(cols)), n_)).reshape(was.shape)
     out[0][r1[in_], c1[in_], :3] = np.clip(was, 0, 255)[in_]
     solid = np.zeros((nf, nf)); solid[want] = 1 - ease(q, PAIR_SOLID, 1.0)
     if out[0].shape[-1] == 4: a = out[0][want][:, 3]; a = float(np.median(a[a > 64])) if (a > 64).any() else 255.0; out[0][..., 3] += (255 - out[0][..., 3]) * solid; out[0][want, 3] = np.maximum(out[0][want, 3], a)

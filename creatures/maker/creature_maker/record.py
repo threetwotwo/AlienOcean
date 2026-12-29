@@ -598,7 +598,7 @@ def adapt(path, style=None):
         if one('ray'): fins_ray[mk] = np.asarray(lab_to_lin(one('ray')), float).tolist()
         if one('root'): r_ = one('root'); fins_root[mk] = dict(rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), reach=float(r_['reach']), soft=float(r_.get('soft', 0.1)), rays=float(r_.get('rays', 1.0)))
         if one('foot'):      # (a side fin's fleshy foot, cage/near_fins.pair_skin: over: the part of the way up it over which the root's own colour comes in; bands: lines across it, along the rays' heads, at and w shares of the way up, past 1 on the rays)
-            r_ = one('foot'); fins_foot[mk] = dict({'over': [float(q) for q in r_['over']]} if r_.get('over') else {}, bands=[dict(rgb=np.asarray(lab_to_lin(b['lab']), float).tolist(), at=float(b['at']), w=float(b['w'])) for b in r_.get('bands') or []])
+            r_ = one('foot'); fins_foot[mk] = dict({'over': [float(q) for q in r_['over']]} if r_.get('over') else {}, bands=[dict(rgb=np.asarray(lab_to_lin(b['lab']), float).tolist(), at=float(b['at']), w=float(b['w']), much=float(b.get('much', 1.0))) for b in r_.get('bands') or []])
     # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
     # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
     # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the

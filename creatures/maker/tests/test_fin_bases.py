@@ -147,6 +147,10 @@ def test_a_side_fin_grows_out_of_a_muscle_closed_all_round():
         turned = fin_foot.root_facing(f, -f['root']); assert (turned * -f['root']).sum(1).min() > 0.999      # a sheet wound the other way keeps its own face all the way to the flesh
         area = lambda U: np.array([np.cross(np.r_[U[q[1]] - U[q[0]], 0], np.r_[U[q[2]] - U[q[0]], 0])[2] + np.cross(np.r_[U[q[2]] - U[q[0]], 0], np.r_[U[q[3]] - U[q[0]], 0])[2] for q in f['F1']])
         got = area(f['UV']); line = area(np.c_[np.repeat(f['UV'].reshape(-1, k, 2)[:, -1, 0], k), f['UV'][:, 1]]); assert (got * np.sign(np.median(got)) > 0).all() and (np.abs(line) < 1e-12).sum() > 50      # the ends have paint of their own; planted: every column straight down its ray's line
+        # what is painted along the rays (straight on the map) comes in to the foot's edge straight along them and runs no more than a little askew below it: a zigzag stood in a sergeant major's rays (29 Dec)
+        U = f['UV'].reshape(-1, k, 2)[own, :, 0]; bend = lambda A: np.abs(np.diff(A, axis=1)[:, -1]).max() / np.ptp(fin_foot.Q2[-2:]) * 0.1; wide_ = np.ptp(U[:, -1])
+        assert bend(U) < 0.006 * wide_ and np.abs(U[:, 0] - U[:, -1]).max() < 1.05 * fin_foot.TURN_MAP * wide_, (bend(U) / wide_, np.abs(U[:, 0] - U[:, -1]).max() / wide_)
+        q_ = fin_foot.Q2; far_ = U[:, :1] + 2 * (U[:, :1] - U[:, -1:]); assert bend(far_ * (1 - q_) + U[:, -1:] * q_) > 0.012 * wide_      # planted: as it was, spread by its length on the skin and evenly on the way
         w, t = np.asarray(fine['V']), np.asarray(fine['T']); body = w[(Trunk.sd_body(w) > 0.0005) & (t < 0.85 * (t - f['past']))]
         def bare(foot):      # how far the web and its rays stand out through the muscle
             from scipy.spatial import cKDTree
