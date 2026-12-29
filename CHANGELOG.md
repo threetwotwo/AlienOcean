@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Old, worn stone on her way out of the calm garden (29 Dec, rock thread; in the game on Gary's card, 12:01 Bangkok, "Yes, put it in")
+- What you will see: a new big cliff with deep ledges and a dark hollow under its brow, a new low rock, the two sides of the gate and the large blocks in the same layered stone, round boulders sunk in the sand, and broken stones worn round. The first tall rock stays as it was, in its own colour, as the landmark.
+- WHY it looked like melted clay: the layers were only painted on. They are cut into the shape now (`tools/rock_cast/bed_cut.py`), and the colour follows the form (`stone_skin.py`, key `form`).
+- Pale scraps at the feet of rocks: sand lying on stone took another place's colour. A part's file may name its own now (`stone_sand`, scene_place.gd).
+- One sand for the whole way: `way_worn_sand` takes the place of way_out_sand, way_rubble_sand and way_arch_sand there. `reseat.py` lays small stones onto new sand, `boulder_seat.py` sets big ones apart and a third to a half sunk.
+- Still rough: blind judges gave the round before this one 58 and 62 for the cliff and 65 for the gate (the old rocks had 39 to 49), so it is not at 75 yet. Speed on the Mac is not measured.
+
 ## The coral trees' roots and their rock, mended from the leaning trees' side (29 Dec, coral trees thread; in the game on Gary's card, 12:59 Bangkok, "Yes, put it in")
 - What you will see: the loose pale flakes on the wall under the two leaning trees are gone, and so is the pale ribbon along the big root in front. Everything else looks as before.
 - WHY: two faults in the blend of 29 Dec 03:40, seen only from that side. The crust judged by every small bump of the stone, and its coat of fine hairs turned white beside a steep root.
