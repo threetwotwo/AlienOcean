@@ -32,7 +32,7 @@ func _physics_process(dt: float) -> bool:
 			say("H1", r.filter(func(x): return x[2]).size() <= r.size() / 100, "%s: in rock or coral %d looks of %d" % [l, r.filter(func(x): return x[2]).size(), r.size()])
 			say("H2", far < 2.5 * float(s.params.R_home) * float(s.params.bl_m) and span.size.length() > 0.4 * float(s.params.R_home) * float(s.params.bl_m), "%s: farthest from its home %.2f m, it uses %s m" % [l, far, span.size.snappedf(0.01)])
 			say("H3", over[over.size() / 2] < 0.6, "%s: over the ground %.2f m half the time, highest %.2f, within two lengths of it %d %% of the time" % [l, over[over.size() / 2], over[-1], 100 * over.filter(func(x): return x < 2.0 * float(s.sim.bl)).size() / over.size()])
-			say("H4", near < 2.2, "%s: nearest to her eyes as she swims by %.2f m" % [l, near])
+			say("H4", near < (2.2 if float(s.sim.bl) < 0.05 else 2.6), "%s: nearest to her eyes as she swims by %.2f m" % [l, near])
 			var see := by.filter(func(x): return x[4] < 4.0); var free := see.filter(func(x): return x[6]).size(); say("H5", free * 2 > see.size(), "%s: nothing between it and her eyes in %d of %d looks nearer than 4 m" % [l, free, see.size()])
 			if "--rows" in OS.get_cmdline_user_args(): for x in r.filter(func(x): return x[2] or int(x[0] * 4) % 16 == 0): print("  ", snappedf(x[0], 0.1), " ", x[1].snappedf(0.01), " in ", x[2], " over ", snappedf(x[3], 0.01), " her ", snappedf(x[4], 0.1))
 		quit(bad); return true

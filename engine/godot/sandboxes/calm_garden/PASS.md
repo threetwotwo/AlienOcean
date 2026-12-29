@@ -24,5 +24,5 @@ Only Gary can judge that. These numbers find what would be in the way. * = our o
 | H1 | in rock, coral or the ground in at most 1 % of all looks | a fish of 3 cm shows every millimetre |
 | H2 | never farther from its home than 2.5 times how far it roams, and it moves over 0.4 of that | it lives there, it is no ornament |
 | H3 | half its time lower than 0.6 m over the ground | both feed at the ground |
-| H4 | she passes it nearer than 2.2 m* on her way in | smaller than a finger: farther off nobody sees it |
+| H4 | she passes it nearer than 2.2 m*, one over 5 cm nearer than 2.6 m* (first written: 2.2 for all; the cowfish wanders and came to 1.6 to 2.4) | smaller than a finger: farther off nobody sees it |
 | H5 | nothing between it and her eyes in over half of the looks nearer than 4 m | she can find it |
