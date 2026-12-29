@@ -237,6 +237,12 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the sway channel is read on the fins alone, and only from an export that says it carries it (far models before it
 			# left COLOR_0 at 0 on their eye discs and caps, which would read as a full share)
 			if key.begins_with("fins") and out.swim.get("rig", {}).get("median_sway") is Dictionary: arr2[Mesh.ARRAY_COLOR] = g.col
+			# how tightly the skin turns, read by the maker over the skin itself (cage/near.py film_tight): the wet film's clean line lies there
+			var tight: bool = key.begins_with("body") and _style_extras(g.src) != "" and g.src.get_meta("extras").alien_ocean.has("film_tight")
+			if tight:
+				var u2 := PackedVector2Array(); u2.resize(v2.size())
+				for k in u2.size(): u2[k].x = 1.0 - g.col[k].a
+				arr2[Mesh.ARRAY_TEX_UV2] = u2
 			if key == "eye": _dome_frame(g.src, v2, n2, t2); arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
 			var fmt := 0
 			if out.swim.has("head_motion"):
@@ -251,6 +257,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# ... and so does the inside of its mouth (maker interior.near_lining, 28 Dec): the same trap, a lining drawn all black with the plain mouth's map
 			var mk: String = key + "@near" if li == 3 and (key.begins_with("fins") or key == "interior") else key
 			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x)); mats[mk].set_shader_parameter("lip_wide", lip_wide); mats[mk].set_shader_parameter("lip_line", Vector4(corner.x, corner.y, lip_front.x, lip_front.y))
+			if tight: mats[mk].set_shader_parameter("film_tight", 1.0)
 			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key == "fins" and li == 3 and _style_extras(g.src) == "nemo" and g.src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"): mats[mk].set_shader_parameter("fin_clear", 1.0)
 			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
