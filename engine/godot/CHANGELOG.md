@@ -1,5 +1,18 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, crab and shrimp thread): a banded coral shrimp at the leaning trees
+- What you will see: a new animal on the rock at the foot of the second leaning tree (30.3, 5.6), 2 m from the harlequin pair: arms raised like a boxer's with a hard bend at elbow and wrist, bands from plum to orange, rows of thorns, a milky body with a white saddle inside it, a white blaze between the eyes, blue belly and leg roots, snow white feelers that fan away from the face.
+- Body: whole new, store `shell/r7/banded_shrimp.tar`, by `creatures/shell/shrimp.py stenopus_hispidus`. New in the maker: the word `arms` (arm, wrist, palm, two fingers in one skin with their joints; README "Arms that end in hands"), rows of thorns, fans of hairs that keep clear of what the eyes look at (`nets.sight`, `nets.swing`, for the porcelain crab). The one before was never in a place.
+- `blockout/blockout_shells.gd` knows `banded_shrimp`; `world_dress/coral_trees_shells.json` has its spot (tools/blockout/shells_place.gd). From 5 m off an animal there lives every other tick, each in its turn: three cost no more than two did (.28 to .36 ms a tick beside the first, limit .4).
+- `fish/shell_hair.gdshader`: a hair's ribbon turns to the eye (one seen edge on broke into dots) and is at least 1.6 dots wide, 1.1 before.
+- The maker's records of the harlequin shrimp and the porcelain crab already hold their next bodies. The game keeps today's until Gary has answered on them.
+
+## 0.6.0-dev (29 Dec 2026, calm garden + robots threads): Atlas scans a new species; his ears live
+- IN THE GAME on Gary's cards of 29 Dec, 07:51 Bangkok ("Yes, put it in", the scan as played) and 07:33 ("Yes, put it in", the bigger ear motion).
+- When and where: `core/m39_companion/atlas_meets.gd` (first calm film of a species, `field_kit.gd`); how he moves: `atlas_find.gd`, the way of the light over the animal: `atlas_scan_path.gd`; the light: `adapters/godot/atlas_light.gd` (lines on the animal's own mesh, 24,000 points of that mesh as the fish of light; no new model, no lamp with a picture); ears: `atlas_ears.gd`.
+- Her view: `camera_rig.gd` `lean_at` (INF = as before); any stick takes it back at once, and it stays off while her camera is raised. The snapper holds still side-on: `core/m35_lives/meeting.gd` `study`, `broadside`; fright still wins.
+- Tests: test_atlas_find, _meets, _light, _drawn, _alive. Not done: full sun, Mac cost, animals over 1.6 m (they keep the line of text), `known` is not saved between games.
+
 ## 0.6.0-dev (29 Dec 2026, crab and shrimp movement thread): the red cleaner shrimp's call fits its new body
 - When it calls, its white pair now does the calling: on this body the white limbs are the long mouth limbs, and they hung still while the orange arms rose. They are held out by turns, up past the eyes, and shake (`rock.jaws` 1.4 in `_do_rock`; `rock.arms` 1.0 to .3).
 - It stands a little lower and sways a little less (`stand`, `rock.side`), so its legs stay bent: nearly straight in 6.5 of 100, before 18.5.

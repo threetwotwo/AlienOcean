@@ -12,7 +12,7 @@ func her(t: float) -> Dictionary:
 	var v := 1.6 * smoothstep(0.0, 1.5, t) * (1.0 - smoothstep(11.0, 12.5, t)); var y := 0.9 * sin(t * 0.55); return {"v": Vector3(-sin(y), 0.12 * sin(t * 0.8), -cos(y)) * v, "y": y}
 
 func parts(k: Dictionary) -> Dictionary:      # as numbers, in cm and degrees
-	return {"body": k.at.origin * 100.0, "turn": k.at.basis.get_euler() * 57.3, "ears": Vector3(k.blade[0].x, k.blade[1].x, k.bend[0]), "eye": Vector3(k.eye.x, k.eye.y, 0) * 57.3 + Vector3(0, 0, k.lids.x), "hands": Vector3(k.arms, k.work, k.show_) * 60.0}
+	return {"body": k.at.origin * 100.0, "turn": k.at.basis.get_euler() * 57.3, "ears": Vector3(k.blade[0].x, k.blade[1].x, k.bend[0]) + k.live[0], "eye": Vector3(k.eye.x, k.eye.y, 0) * 57.3 + Vector3(0, 0, k.lids.x), "hands": Vector3(k.arms, k.work, k.show_) * 60.0}
 
 func go() -> void:
 	a = Atlas.new(); root.add_child(a); await process_frame; a.set_process(false); a.set_physics_process(false); a.smooth = fault != "steps"
