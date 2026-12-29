@@ -55,3 +55,9 @@ vec3 sky_dome_nits(vec3 v) {
 	vec3 w = normalize(vec3(v.x, max(v.y, 0.0), v.z));
 	return sky_overcast_air(sky_dome_shape(w, normalize(water_dome_sun)) * water_sky_norm, w);
 }
+// 0.3.0 (29 Dec): the same sky in a sea with ripples too small to draw: the air along the mean mirrored ray (it is smooth anyway), the clouds smeared up and down round the drawn wave's own ray (sky_clouds_rough). No mood: as before
+vec3 sky_dome_rough(vec3 mean_, vec3 ray, float s) {
+	if (sky_mood_on <= 0.0 || sky_map_k.x <= 0.0) return sky_dome_nits(mean_);
+	vec3 w = normalize(vec3(mean_.x, max(mean_.y, 0.0), mean_.z)); vec4 c = sky_clouds_rough(normalize(vec3(ray.x, max(ray.y, 0.0), ray.z)), s);
+	return sky_air_true(sky_dome_shape(w, normalize(water_dome_sun)) * water_sky_norm, w) * c.a + c.rgb;
+}

@@ -19,6 +19,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 
 #include "res://look/ribbon_leaf.gdshaderinc"
 
+uniform float rib = 0.0;             // above 0 (paddle grass): the vein along the middle is paler than the leaf, by this much
 uniform float fold = 0.30;            // the leaf is folded a little along its middle: how far each half is turned (rad)
 uniform vec3 col_root : source_color = vec3(0.21, 0.34, 0.24);     // deep in the bed: a deep, greyer green
 uniform vec3 col_mid : source_color = vec3(0.25, 0.39, 0.235);     // the leaf's own green, most of its length
@@ -71,7 +72,8 @@ void fragment() {
 	vec3 c = mix(col_root, mix(col_mid, col_old, 0.6 * smoothstep(0.6, 1.0, age)), smoothstep(0.2, 0.85, open_));
 	c = mix(c, mix(col_tip, col_old, 0.6 * smoothstep(0.6, 1.0, age)), 0.8 * crown * mix(smoothstep(0.4, 0.9, h01), 1.0, far_));
 	c *= 1.0 + tone * vec3(0.16, 0.11, 0.05);           // the lighter ones yellower, the deeper ones bluer
-	c *= 1.0 - 0.10 * fine * exp(-9.0 * u11 * u11);     // the thick middle, a soft midrib along the fold
+	c = mix(c, c * 1.5 + vec3(0.08, 0.09, 0.05), rib * fine * exp(-70.0 * u11 * u11));
+	c *= 1.0 - 0.10 * (1.0 - step(0.01, rib)) * fine * exp(-9.0 * u11 * u11);     // the thick middle, a soft midrib along the fold
 	ALBEDO = c;
 	ROUGHNESS = 0.95; SPECULAR = 0.04;
 	AO = own_shade(mix(0.66, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
