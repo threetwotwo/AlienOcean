@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps thread): the clear shrimp's new body, glass that keeps its rim
+- `assets/creatures/glass_shrimp/`: new body, `shell/r8/glass_shrimp.tar`, built by `creatures/shell/shrimp.py urocaridella_antonbruunii` (README there, "Glass with a heart"). Same bones, the arms rest further forward.
+- `fish/shell_hair.gdshader`: a wall of clear glass no longer loses its rim where its picture is squeezed (at the outline it was a row of dots). `rim_pow`: how thin the rim is; `rim_light` (0 = as before): light that runs along inside the wall and leaves it at the outline. WHY: a rim that only mirrors the water beside it is not seen before that same water. `glass_shrimp.gd` sets both, and `marks` 1.0, `mirrors` 0.7.
+- `fish/harlequin_shrimp.gd`: moves outer mouth leaves with knees (`jawa..c`) where a body has them; today's body has none and moves as before.
+- `core/m35_lives/clean.gd` `longer`, `blockout/blockout_cleaner.gd _longer()`: the cleaner walks as fast round a brow as along a flank. WHY: the mind takes a fish for a tube; where the head bulges the same step was twice as long on the skin, and with this morning's squirrelfish pack it jerked (K3 2.13 mm a picture, limit 2; now 1.40).
+
 ## 0.6.0-dev (29 Dec 2026, girl's look thread): the panel under her arms is sewn into the jacket
 - `tools/girl_light/suit_fine/sunk.py` (new), `top.py` gusset(), seam(), lies(): the knitted panel lies 5 mm lower than the padding, which rolls down to its seam all round and puckers there; seven ribs with the collar's colour and small stitches. WHY: it was only drawn on the cloth, at one level with it, redder than collar and cuffs, and read as a sticker (two blind judges, 28 Dec).
 - `panel.py` CALM, `sheet.py` evened(): a sewn line that meets the panel follows evened cloth. WHY: drawn by height it ran in loops over the crumpled cloth and looked like loose thread.
