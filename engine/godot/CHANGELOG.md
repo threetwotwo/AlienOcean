@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, caves thread): rooms of a level turn into each other
+- What you will see: swimming out of the First Cave, the light changes softly from the blue hall to the bright way out. Before, it jumped in one frame.
+- `world_root.gd` `room_step`: only the strongest of a level's "rooms" counted, each mixed with the open level alone, so where a hall gave way to its door one light replaced the other. Now overlapping rooms share her by how far she is in each. One room alone is as before. Test: `test_level_light` T26 (fails on the old code: a jump of 1.5; now .045).
+
 ## 0.6.0-dev (29 Dec 2026, light thread): the bend at the water's own height round what floats
 - `look/port_view.gdshaderinc` 0.3.0: `sea_level_at(p)`, a tilted plane round the floating body nearest the eye (globals `sea_here`, `sea_here_tilt`); `sea_seen`, `sea_true`, `look/sea_top`'s look-up and `look/sun_screen.glsl` bend there. No body: water_y, all as before.
 - `sea_touch.gd _plane()`: from the body's parts and the waves; full up to 3 m radius, none from 6 m (PLANE_R). About 3 us a tick.

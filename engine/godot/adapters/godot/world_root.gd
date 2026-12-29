@@ -224,7 +224,7 @@ static var level_water := {}
 var _lw := 0                # which level's water this world runs on now, 0 = its own
 var _lw_own := []           # ... and what it had before: [floor_y, cdom]
 static func set_level_water(w: Dictionary, by: Object) -> void:
-	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}; _rooms = []; room_k = 0.0; _room = 0
+	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}; _rooms = []; room_k = 0.0; _room_in = PackedFloat32Array(); _room_share = PackedFloat32Array()
 	for k in w:
 		if not LEVEL_WATER.has(k): push_error("level water: no such setting: %s" % k)
 		elif LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": level_water[k] = float(w[k])
@@ -245,7 +245,7 @@ static func set_light(manifest: Dictionary, frame: Transform3D, by: Object) -> v
 static func drop_level_water(by: Object) -> void:
 	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
 ## A cave or a hall inside a level has its own light: "rooms": [{"what", "at": [x, y, metres above the sea's level (below: under 0)], "r": m, "edge": m, "water": {any of LEVEL_WATER but the sea and the depth}, "sun": {"waves", "wave_m", "haze"}: its own waves over it (SunMap.room)}].
-## Whole within r of at, the level's own from r + edge outward; between them it changes with her as she swims, as an eye that grows used to the dark. The nearest room counts.
+## Whole within r of at, the level's own from r + edge outward; between them it changes with her as she swims, as an eye that grows used to the dark. Rooms that overlap turn into each other.
 static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}, its own sun]
 static var room_k := 0.0          # how far she is in one now, 0 to 1
 static func set_rooms(rooms: Array, frame: Transform3D) -> void:
@@ -255,22 +255,32 @@ static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 			if not level_water.has(k) or LEVEL_SEA.has(k) or k == "depth": push_error("level room: %s must stand in the level's own water, and the sea is one for all" % k); continue
 			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]
 		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {})])
-## True when the light has changed: apply() then takes it. In 32 steps, so that a swim through a door sets the light 32 times, not every frame.
+## True when the light has changed: apply() then takes it. In 32 steps a room, so that a swim through a door sets the light 32 times, not every frame.
+## Where rooms overlap they share her: each counts by how far she is in it, so one room's light turns into the next one's. (Until 29 Dec 2026 only the strongest counted: the light jumped in one frame where a hall gave way to its door.)
 static func room_step(eye: Vector3) -> bool:
-	if _rooms.is_empty(): return false
-	var best := 0.0; var room := 0
+	if _rooms.is_empty() or level_water.is_empty(): return false
+	var ks := PackedFloat32Array(); var most := 0.0; var sum := 0.0
+	for r: Array in _rooms:
+		var k := roundf((1.0 - smoothstep(0.0, 1.0, (eye.distance_to(r[0]) - r[1]) / r[2])) * 32.0) / 32.0; ks.append(k); most = maxf(most, k); sum += k
+	if ks == _room_in: return false
+	_room_in = ks; room_k = most; _room_share = PackedFloat32Array()
+	for k in ks: _room_share.append(k * most / sum if sum > 0.0 else 0.0)      # together as much as she is in the one she is deepest in
+	var now := {}; var suns := {}
 	for i in _rooms.size():
-		var k := 1.0 - smoothstep(0.0, 1.0, (eye.distance_to(_rooms[i][0]) - _rooms[i][1]) / _rooms[i][2]); if k > best: best = k; room = i
-	best = roundf(best * 32.0) / 32.0
-	if best == room_k and room == _room: return false
-	if room != _room: for k: String in _rooms[_room][3]: level_water[k] = _rooms[_room][3][k][0]
-	room_k = best; _room = room
-	for k: String in _rooms[room][3]: level_water[k] = lerpf(_rooms[room][3][k][0], _rooms[room][3][k][1], best)
-	SunMap.room(best, _rooms[room][4])
-	level_water.id = hash([level_water.by, level_water.id, room, best]); return true
-static var _room := 0
-## how far a room's own word on a setting counts where she is now: 0 outside, or in a room that says nothing about it
-static func room_says(k: String) -> float: return room_k if _room < _rooms.size() and (_rooms[_room][3] as Dictionary).has(k) else 0.0
+		for k: String in _rooms[i][3]: var w: Array = _rooms[i][3][k]; now[k] = now.get(k, w[0]) + (w[1] - w[0]) * _room_share[i]
+		suns[_rooms[i][4]] = suns.get(_rooms[i][4], 0.0) + _room_share[i]
+	level_water.merge(now, true)
+	var sun: Dictionary = _rooms[0][4]
+	for q: Dictionary in suns: if suns[q] > suns[sun]: sun = q
+	SunMap.room(maxf(2.0 * suns[sun] - most, 0.0), sun)      # waves of two lengths cannot be mixed: between two rooms with different ones they lie down to the level's
+	level_water.id = hash([level_water.by, level_water.id, ks]); return true
+static var _room_in := PackedFloat32Array()         # how far she is in each room, 0 to 1
+static var _room_share := PackedFloat32Array()      # and how much of the light each one says
+## how far the rooms' own word on a setting counts where she is now: 0 outside, or in rooms that say nothing about it
+static func room_says(k: String) -> float:
+	var s := 0.0
+	for i in _room_share.size(): if (_rooms[i][3] as Dictionary).has(k): s += _room_share[i]
+	return s
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
 ## How the sky mood of the hour is seen from below ("under" in world_dress/sky/moods.json), `own` where it says nothing
 func _under(k: String, own: float) -> float: return float(sky_mood.get("under", {}).get(k, own))
