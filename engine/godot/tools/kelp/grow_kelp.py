@@ -79,6 +79,18 @@ for i in range(a.plants):
         st.append([dx, dy, L, rng.uniform(0, 6.283), rng.uniform(1.0, 1.35) * (0.85 if young else 1.0), age, rng.uniform(0.26, 0.38), 0.0])
     jj, ii = j; w_ = np.array([[gz[min(max(jj + v, 0), gz.shape[0] - 1), min(max(ii + u, 0), gz.shape[1] - 1)] for u in (-1, 0, 1)] for v in (-1, 0, 1)]); tilt = [float(np.clip((w_[1, 2] - w_[1, 0]) / 0.8, -0.8, 0.8)), float(np.clip((w_[2, 1] - w_[0, 1]) / 0.8, -0.8, 0.8))]      # how the rock leans here: the holdfast lies on it
     plants.append({'at': [round(float(px), 3), round(float(py), 3), round(float(pz) - 0.05, 3)], 'r': round(hr, 3), 'tilt': [round(t, 3) for t in tilt], 'stems': st})
+# the roof is not whole: where a boil in the current keeps the tops apart the sun falls through. A stem ends where it would grow into such an opening (Gary 29 Dec: "Why does lighting feels flat in the scene")
+def open_roof(plants):
+    r = np.random.default_rng(61); c = np.array(CURRENT) / np.hypot(*CURRENT); side = np.array([-c[1], c[0]]); holes = [(x + r.uniform(-1.6, 1.6), y + r.uniform(-1.6, 1.6), r.uniform(1.5, 2.6)) for i, y in enumerate(np.arange(-42, 46, 6.4)) for x in np.arange(-36 + 3.6 * (i % 2), 38, 7.2)]
+    for p in plants:
+        d = -p['at'][2]; foot = np.array(p['at'][:2])
+        for s in p['stems']:
+            if s[2] <= d: continue
+            way = (s[3] / 6.283 - 0.5) * 0.5      # each lies a little to its own side
+            for q in np.arange(0.0, s[2] - d, 0.4):
+                at = foot + (c + side * way) * (3.0 + 0.65 * q)
+                if any((at[0] - h[0]) ** 2 + (at[1] - h[1]) ** 2 < h[2] ** 2 for h in holes): s[2] = d + max(q, 0.6); break
+open_roof(plants)
 # what stands over whom: leaves at the surface, downstream of their feet, seen along the sun
 c = np.array(CURRENT) / np.hypot(*CURRENT); top_at = np.array([[p['at'][0] + c[0] * 4.0, p['at'][1] + c[1] * 4.0, sum(s[2] for s in p['stems'] if s[2] > -p['at'][2])] for p in plants])
 for p in plants:

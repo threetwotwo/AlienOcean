@@ -12,6 +12,7 @@ var rd: RenderingDevice
 var n := 0
 var now := Texture2DRD.new(); var was := Texture2DRD.new()
 var sheet = null             # WaterSheet
+var leaves = null; var sight := PackedVector4Array(); var eye := Vector4(0, -1e6, 0, 5.0)      # kelp_leaf.gd: the leaves near her; what only they make way for; where they live
 var her_y := 0.0; var her_reach := 0.7
 var _bad := false; var _sh: RID; var _pipe: RID; var _stems: RID; var _state: RID; var _frame: RID; var _tex: Array[RID] = []; var _set: RID; var _none: RID; var _lin: RID
 
@@ -26,7 +27,12 @@ static func pack_waves(comps: Array, surf: float, depth: float, t: float, most :
 
 func start(stems: PackedFloat32Array) -> bool:
 	if RenderingServer.get_rendering_device() == null: return false
-	RenderingServer.call_on_render_thread(func(): build(RenderingServer.get_rendering_device(), stems); if not _bad: now.texture_rd_rid = _tex[0]; was.texture_rd_rid = _tex[1]); return true
+	RenderingServer.call_on_render_thread(_begin.bind(stems)); return true
+func _begin(stems: PackedFloat32Array) -> void:
+	build(RenderingServer.get_rendering_device(), stems)
+	if _bad: return
+	if leaves != null: leaves.build(self)
+	now.texture_rd_rid = _tex[0]; was.texture_rd_rid = _tex[1]
 
 func build(device: RenderingDevice, stems: PackedFloat32Array) -> void:
 	rd = device; n = stems.size() / 12; var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = FileAccess.get_file_as_string("res://look/kelp_rope.glsl")
@@ -64,10 +70,11 @@ func step(dt: float, t: float, water: Dictionary, rows := PackedVector4Array(), 
 
 func run(dt: float, t: float, w: Dictionary, rows: PackedVector4Array, bound: Vector4) -> void:
 	rd.texture_copy(_tex[0], _tex[1], Vector3.ZERO, Vector3.ZERO, Vector3(K, 2 * n, 1), 0, 0, 0, 0)
-	var f := pack_waves(w.waves, w.surf, w.depth, t); f.append(sheet.place() if sheet != null else Vector4.ZERO); f.append(Vector4(her_y, her_reach, 0, 0)); f.append_array(rows); var fb := f.to_byte_array(); rd.buffer_update(_frame, 0, fb.size(), fb)
+	var f := pack_waves(w.waves, w.surf, w.depth, t); f.append(sheet.place() if sheet != null else Vector4.ZERO); f.append(Vector4(her_y, her_reach, 0, 0)); f.append_array(rows); f.append_array(sight); var fb := f.to_byte_array(); rd.buffer_update(_frame, 0, fb.size(), fb)
 	var pc := PackedByteArray(); pc.resize(64); pc.encode_s32(0, n); pc.encode_s32(4, rows.size() / 4); pc.encode_s32(8, clampi(ceili(dt / 0.034), 1, 4)); pc.encode_float(12, dt); pc.encode_float(16, fposmod(t, 3600.0)); pc.encode_float(20, w.surf); pc.encode_float(24, w.depth); pc.encode_float(28, w.eddy)
 	pc.encode_float(32, w.current.x); pc.encode_float(36, w.current.y); pc.encode_float(40, w.bed); for i in 4: pc.encode_float(48 + 4 * i, bound[i])
 	var l := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(l, _pipe); rd.compute_list_bind_uniform_set(l, _set, 0); rd.compute_list_set_push_constant(l, pc, 64); rd.compute_list_dispatch(l, (n + 7) / 8, 1, 1); rd.compute_list_end()
+	if leaves != null: leaves.run(self, dt, t, w, rows.size() / 4, sight.size() / 4)
 	if rd != RenderingServer.get_rendering_device(): rd.submit(); rd.sync()
 
 ## the points as they stand (a check's own device): [stem][point] -> Vector3 in a row

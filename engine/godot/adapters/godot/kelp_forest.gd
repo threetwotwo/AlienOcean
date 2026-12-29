@@ -5,10 +5,11 @@ class_name KelpForest
 extends Node3D
 
 const Rope := preload("res://adapters/godot/kelp_rope.gd")
+const Leaf := preload("res://adapters/godot/kelp_leaf.gd")
 const LeafMovers := preload("res://adapters/godot/leaf_movers.gd")
 const WaterSheet := preload("res://adapters/godot/water_sheet.gd")
 const SEG := 3.0              # m of stem a piece
-const LEAVES := 12            # on a piece
+const LEAVES := 9            # on a piece
 const ENDS := [4.2, 7.0, 13.0, 26.0, 0.0]     # m: where the finest piece ends, and each coarser one; the last goes on
 const BAND := 6.0             # m of height that is one drawn node
 static var on := OS.get_environment("AO_KELP") != "0"
@@ -49,13 +50,13 @@ func setup(r: Dictionary, surface_y: float) -> void:
 func _ready() -> void:
 	if not on: return
 	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader"); near_mat = ShaderMaterial.new(); near_mat.shader = load("res://look/kelp_near.gdshader"); var skin: Image = (load("res://look/kelp_leaf.png") as Texture2D).get_image(); skin.generate_mipmaps(); look("leaf_skin", ImageTexture.create_from_image(skin))
-	var pieces := [leaf_piece(27, 7, 10, 10), leaf_piece(16, 5, 7, 6), leaf_piece(9, 3, 4, 4), leaf_piece(6, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 5)];      # (the last holds 5 leaves for 12, each wider: for whole blocks of forest far off, and their shade)
+	var pieces := [leaf_piece(27, 7, 10, 10), leaf_piece(16, 5, 7, 6), leaf_piece(9, 3, 4, 4), leaf_piece(6, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 4)];      # (the last holds 4 leaves for 9, each wider: for whole blocks of forest far off, and their shade)
 	var cells := {}; var bands := {}; var n := 0
 	for pi in (rec.plants as Array).size():
 		var p: Dictionary = rec.plants[pi]
 		for s: Array in p.stems:
 			var foot := Vector3(p.at[0] + s[0], p.at[2] + surf, -(p.at[1] + s[1])); var L: float = s[2]
-			stems.append_array([foot.x, foot.y, foot.z, L, s[6], s[3], 1.0, 0.03, s[0] * 0.5, -s[1] * 0.5, 0, 0]); tab.append_array([L, s[3], s[4], s[5]])
+			stems.append_array([foot.x, foot.y, foot.z, L, s[6], s[3], 1.0, 0.03, s[0] * 0.5, -s[1] * 0.5, s[4], s[5]]); tab.append_array([L, s[3], s[4], s[5]])
 			for k in ceili(L / SEG): var b := band_of(k * SEG, -p.at[2]); var q := [n, k * SEG, fposmod(s[3] * 3.7 + k * 0.37, 1.0), exp(-float(s[7]) * clampf(1.0 - k * SEG / maxf(-p.at[2], 1.0), 0.0, 1.0))]; (bands.get_or_add([pi, b], []) as Array).append(q); (cells.get_or_add(_cell(p), []) as Array).append(q)
 			n += 1
 	tab.resize(ceili(n / 1024.0) * 4096); for i in tab.size(): if tab[i] == null: tab[i] = 0.0
@@ -128,9 +129,9 @@ func join(g) -> void:
 	movers = LeafMovers.new(); movers.actors = g.actors; movers.schools = g.school_nodes; movers.parts_fn["girl"] = g.girl.parts; movers.parts_fn["lens"] = func(): return [] if g.cam == null else [[g.cam.global_position, g.cam.global_position, 0.22]]
 	sheet = WaterSheet.new(); sheet.spread = 0.3
 	if not sheet.open(128, 0.08): sheet = null
-	rope = Rope.new(); rope.sheet = sheet
+	rope = Rope.new(); rope.sheet = sheet; rope.leaves = Leaf.new(); rope.leaves.seg = SEG
 	if not rope.start(stems): rope = null; return
-	look("pose_now", rope.now); look("pose_was", rope.was); rope.step(0.1, time(), _water, PackedVector4Array(), Vector4(0, -1e6, 0, 0), 260); _ready_ = true
+	look("leaf_now", rope.leaves.now); look("leaf_was", rope.leaves.was); look("slots", rope.leaves.slots); look("pose_now", rope.now); look("pose_was", rope.was); rope.step(0.1, time(), _water, PackedVector4Array(), Vector4(0, -1e6, 0, 0), 260); _ready_ = true
 
 var _sun: DirectionalLight3D = null; var _run_up := 1.0
 func _exit_tree() -> void: if is_instance_valid(_sun): _sun.directional_shadow_pancake_size = _run_up
@@ -147,15 +148,14 @@ func _process(dt: float) -> void:
 	var eye := get_viewport().get_camera_3d(); var h: float = -rec.depth + surf
 	movers.frame(dt, Engine.get_physics_interpolation_fraction(), eye.global_position if eye != null else Vector3.ZERO, [_box()], _box()); var rows := movers.rows()
 	if sheet != null: _stir(dt, rows)
-	rope.step(dt, time(), _water, rows, movers.bound)
-	var a := PackedVector4Array(); var b := PackedVector4Array(); var nb := mini(rows.size() / 4, 24); for i in 24: a.append(rows[4 * i] if i < nb else Vector4.ZERO); b.append(rows[4 * i + 1] if i < nb else Vector4.ZERO)
-	var bound: Vector4 = movers.bound; if eye != null and nb < 24:      # leaves part before her: nothing hangs between the lens and her face. Only leaves know of it, no stem is pushed
-		var her: Vector3 = game.girl.centre(); var e := eye.global_position; var way := her - e; var far_ := way.length()
-		if far_ > 0.6 and far_ < 6.0:
-			var face: Vector3 = her + (game.girl.parts()[0][0] - her) * 0.7 if game.girl.parts().size() > 0 else her; var stop := e + (face - e) * (1.0 - 0.35 / far_); a[nb] = Vector4(e.x, e.y, e.z, 0.16); b[nb] = Vector4(stop.x, stop.y, stop.z, 0.24); nb += 1
-			var mid := (e + her) * 0.5; var old := Vector3(bound.x, bound.y, bound.z); bound = Vector4(mid.x, mid.y, mid.z, maxf(far_ * 0.5 + 0.4, old.distance_to(mid) + bound.w))
-	look("body_a", a); look("body_b", b); look("bodies", nb); look("body_bound", bound); look("clock", fposmod(time(), 3600.0))
+	rope.sight = PackedVector4Array(); if eye != null:      # leaves part before her: nothing hangs between the lens and her face. Only leaves know of it, no stem is pushed
+		var her: Vector3 = game.girl.centre(); var e := eye.global_position; var way := her - e; var far_ := way.length(); var mid := her if far_ > 8.0 else (e + her) * 0.5; rope.eye = Vector4(mid.x, mid.y, mid.z, LIVE)
+		if far_ > 0.6 and far_ < 6.0 and rows.size() / 4 < 39:
+			var face: Vector3 = her + (game.girl.parts()[0][0] - her) * 0.7 if game.girl.parts().size() > 0 else her; var stop := e + (face - e) * (1.0 - 0.3 / far_); var a := Vector4(e.x, e.y, e.z, 0.16); var b := Vector4(stop.x, stop.y, stop.z, 0.26); rope.sight = PackedVector4Array([a, b, _sight[0] if _sight.size() else a, _sight[1] if _sight.size() else b]); _sight = [a, b]
+	rope.step(dt, time(), _water, rows, movers.bound); look("clock", fposmod(time(), 3600.0))
 
+const LIVE := 5.0            # m round her and the lens: there each leaf has its own movement
+var _sight := []
 var _bx := AABB()
 func _box() -> AABB:
 	if _bx.size == Vector3.ZERO:

@@ -10,7 +10,7 @@
 layout(local_size_x = 8) in;
 #define K 40
 #define WAVES 16
-layout(set = 0, binding = 0, std430) readonly buffer Stems { vec4 stem[]; };      // three each: foot, length | rise (m/s), own phase, how freely it goes, thickness with its leaves (m) | out of the bundle x z, 0, 0
+layout(set = 0, binding = 0, std430) readonly buffer Stems { vec4 stem[]; };      // three each: foot, length | rise (m/s), own phase, how freely it goes, thickness with its leaves (m) | out of the bundle x z, leaf size, age
 layout(set = 0, binding = 1, std430) buffer State { vec4 st[]; };                 // 2 K each: points (w: 0), leans (w: how much a body holds it)
 layout(set = 0, binding = 2, std430) readonly buffer Frame { vec4 wave[WAVES]; vec4 wave2[WAVES]; vec4 sheet; vec4 her; vec4 body[]; };   // wave: direction x z, k, w | wave2: speed at the surface (a w), phase now, height a | her: the sheet's height, how far it is felt over and under, 0, 0
 layout(set = 0, binding = 3, rgba32f) uniform writeonly image2D pose;
@@ -24,6 +24,7 @@ const int ROUNDS = 3;
 
 vec3 P[K], Q[K]; vec3 L_[K];
 
+//>>WATER (look/kelp_leaf.glsl reads this part too)
 vec3 water(vec3 p, float ph) {
 	float z = p.y - surf, up = clamp(1.0 + z / depth, 0.0, 1.0);
 	vec3 u = vec3(current.x, 0.0, current.y) * mix(current.z, 1.0, up * up);
@@ -42,6 +43,7 @@ vec3 hers(vec3 p) {      // what she has set going
 	float side = sheet.z * sheet.w; vec2 o = abs(p.xz - sheet.xy); if (max(o.x, o.y) > 0.49 * side) return vec3(0.0);
 	float d = (p.y - her.x) / her.y; vec4 v = textureLod(flow, p.xz / side, 0.0); return vec3(v.x, 0.0, v.y) * exp(-d * d);
 }
+//<<WATER
 void lengths(float ds) {       // every stretch back to its length, all at once (Newton on the chain: Thomas)
 	vec3 n[K - 1]; float c[K - 1], d[K - 1];
 	for (int i = 0; i < K - 1; i++) {
