@@ -32,8 +32,8 @@ void vertex() {
 	if (parts > 0) { float least_d = 1e9; for (int i = 0; i < parts; i++) { vec3 p = part[i * 4].xyz, q = part[i * 4 + 1].xyz - p; float h = clamp(dot(at - p, q) / max(dot(q, q), 1e-6), 0.0, 1.0), d = length(at - p - q * h) - part[i * 4].w; if (d < least_d) { least_d = d; v = mix(part[i * 4 + 2].xyz, part[i * 4 + 3].xyz, h); } } }
 	vec3 o = abs(at - box_mid) / box; float in_box = 1.0 - smoothstep(0.42, 0.485, max(o.x, max(o.y, o.z)));
 	vec3 slip = v - 0.5 * textureLod(water, at / box, 0.0).xyz * in_box; float go = length(slip), ahead = dot(wn, slip) / max(go, 1e-3), edge = UV2.x;
-	float k = pow(clamp((go - 0.12) / full, 0.0, 1.5), 1.5) * (1.0 - smoothstep(-0.05, 0.6, ahead)) * mix(0.45, 3.4, edge) * (1.0 + 1.2 * smoothstep(0.05, 0.7, -ahead));
-	if (bends) k *= smoothstep(0.14, 0.62, VERTEX.z / len_m + 0.5);      // beak, lips and forehead part the water smoothly: dark, whichever way a lip's edge looks
+	float k = pow(clamp((go - 0.12) / full, 0.0, 1.5), 1.5) * mix(0.15, 1.0, 1.0 - smoothstep(-0.05, 0.6, ahead)) * mix(0.45, 3.4, edge) * (1.0 + 1.2 * smoothstep(0.05, 0.7, -ahead));
+	if (bends) k *= smoothstep(0.04, 0.45, VERTEX.z / len_m + 0.5);      // beak, lips and forehead part the water smoothly: dark, whichever way a lip's edge looks
 	// wildest: where the water beside the skin goes one way and the water behind it another
 	vec3 back = -slip / max(go, 1e-3); float wild = length(textureLod(water, (at + wn * 0.12) / box, 0.0).xyz - textureLod(water, (at + back * 0.2) / box, 0.0).xyz) * in_box;
 	k *= 0.7 + 1.6 * smoothstep(0.15, 1.6, wild);
@@ -44,7 +44,7 @@ void vertex() {
 	float ball = max(thick * (0.55 + 0.45 * h), 2.4 * sqrt(share_m2 / (1.0 + more_at_edges * edge)));      // on a whale the points lie far apart: never smaller than what lets several lie over each other, else it is grains
 	float beat = 0.45 + 0.55 * (0.5 + 0.5 * sin(TIME * (5.0 + 8.0 * UV.y) + UV.x * 91.0));      // each point is a few living things that flash and rest
 	vec3 e3 = (VIEW_MATRIX * vec4(at, 1.0)).xyz; float turned = 1.0 - abs(dot(normalize(e3), normalize(mat3(VIEW_MATRIX) * wn)));
-	v_hot = smoothstep(0.5, 2.2, k); v_k = k * beat * mix(0.03, 1.0, mix(turned * turned, 1.0, 0.35 * edge)) * in_box * exp(-0.05 * length(e3)) * min(share_m2 / (1.0 + more_at_edges * edge) / (1.2 * ball * ball), 0.5);
+	v_hot = smoothstep(0.5, 2.2, k); v_k = k * beat * mix(0.03, 1.0, mix(turned * turned * turned, 1.0, 0.4 * edge)) * in_box * exp(-0.05 * length(e3)) * min(share_m2 / (1.0 + more_at_edges * edge) / (1.2 * ball * ball), 0.5);
 	float px = 2.0 * ball * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.5 / max(-e3.z, 0.05), least = 1.6 * VIEWPORT_SIZE.y / 1080.0 + 0.6;
 	v_k *= min(1.0, px * px / (least * least)); POINT_SIZE = clamp(px, least, 90.0);      // smaller than a pixel: fainter instead
 	POSITION = v_k < 0.0005 ? vec4(2.0, 2.0, 2.0, 1.0) : PROJECTION_MATRIX * vec4(e3, 1.0);

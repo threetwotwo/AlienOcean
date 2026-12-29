@@ -37,7 +37,7 @@ void main() {
 				if (max(g.r, g.g) < 0.004) continue;
 				vec3 vel = textureLod(water, y / L, 0.0).xyz; float nz = 0.0;      // wisps that go with the water: two turns that take over from each other (the flow map way, v201)
 				for (int h = 0; h < 2; h++) { float f = fract(S.size.w / 1.2 + 0.5 * float(h)), cyc = floor(S.size.w / 1.2 + 0.5 * float(h)); nz += (1.0 - abs(2.0 * f - 1.0)) * wisp((y - vel * f * 1.2) * 7.0 + vec3(0.37, 0.71, 0.19) * mod(cyc, 64.0) + 7.3 * float(h)); }
-				float fil = mix(1.0, pow(clamp(1.9 * nz - 0.45, 0.0, 1.0), 1.6) * 2.4, 0.8), dl = w * exp(-S.gain.w * tt) * smoothstep(0.05, 1.2, tt);      // (a wild animal's whole wake goes white-blue without a lid on it, and the animal is lost in it: the light at its skin stays over the light of its wake)
+				float fil = mix(1.0, pow(clamp(1.9 * nz - 0.45, 0.0, 1.0), 1.6) * 2.4, 0.8), dl = w * exp(-S.gain.w * tt) * smoothstep(0.05, 1.2, tt) * mix(0.12, 1.0, smoothstep(0.1, 0.8, far - tt));      // (what lies right before a body does not veil it: it stays dark against the light behind it. A wild animal's whole wake goes white-blue without a lid on it, and the animal is lost in it: the light at its skin stays over the light of its wake)
 				frs += 0.25 * g.g * fil * dl * mix(S.gain.z, 1.0, clamp((g.b - 1.0) * 3.0, 0.0, 1.0)); trl += 0.18 * smoothstep(0.05, 0.8, g.r) * mix(1.0, fil, 0.6) * dl;
 			}
 		}
