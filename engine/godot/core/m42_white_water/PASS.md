@@ -28,7 +28,11 @@ On only for a sea with "breakers": true: SeaSurface.take(sea) puts the storm's p
 | the sheet folded over | under .1 % | .04 % (8 places) |
 | film, 168 pictures: biggest step between neighbours' change | under 2 | .66 |
 | calm sea's program | 5,604, unchanged | 5,604 |
-| storm sea's program from above / below | to be agreed with the speed thread | 7,756 / 12,185 (90:55 spills) |
+| storm sea's program from above / below (calm: 5,604 / 7,448) | to be agreed with the speed thread | 29 Dec, 22:45: 7,471 (no spills) / 8,603 (11:6 spills); the spray 418 |
+| the net in a storm | to be agreed | 665,000 corners (calm sea 50,000): the part to watch on the Mac |
+| white share by wind (Monahan 1980: 9, 27, 44 % at force 8, 10, 11) | within a half | force 10: 20 %, force 11: 36 % |
+| the dress goes on and off (tests/test_storm_dress.gd) | pass | pass: programs, net and spray as before a storm, a second storm builds nothing |
+| under a closed sky | water steel, foam and mist white (sf_clear) | seen beside today's storm, 22:45 |
 | tests: sea_programs, fft_sea, foam_life, shader_numbers, sea_cull, far_sea, horizon_row, mood_under | pass | pass |
 | storm waves: height within 20 % of the WMO table, no octave over .60 of it, long, middle and short waves all there (tests/test_storm_waves.gd) | pass | pass, 29 Dec 20:55: 5.6, 7.1, 9.0, 11.6 m at force 8 to 11 |
 | time on the Mac | to be agreed | NOT MEASURED |
