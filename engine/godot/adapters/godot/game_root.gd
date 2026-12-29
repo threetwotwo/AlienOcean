@@ -107,7 +107,7 @@ func _ready() -> void:
 	clock.hours_per_second = hours_per_second
 	# the world: light, sky, exposure, water (engine thread)
 	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0; world_root.sim_clock = clock
-	add_child(world_root)
+	add_child(world_root); world_root.lit_anew.connect(func() -> void: _applied_hours = -INF)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	FirstPicture.rest(get_tree()); _build_lagoon(); KeptShade.take.call_deferred(lagoon); FirstPicture.rest(get_tree())
 	if use_sea and RenderingServer.get_rendering_device() != null:
