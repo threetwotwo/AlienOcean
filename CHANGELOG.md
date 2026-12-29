@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A banded coral shrimp lives at the leaning trees (29 Dec, crab and shrimp thread; Gary's card, 07:48 Bangkok: "Yes, at the two leaning trees")
+- What you will see: on the sunlit rock at the foot of the second leaning tree, 2 m from the harlequin pair, a new shrimp with its arms raised like a boxer's, dark red bands with rows of thorns, a milky body with a white saddle glowing inside, a white blaze between the eyes, blue under the belly, snow white feelers. About twice life size.
+- Hairs and feelers of every crab and shrimp are drawn a little firmer far off and no longer break into dots seen edge on.
+- More: `engine/godot/CHANGELOG.md`.
+
 ## From 11 m on the ship is drawn in few pieces (29 Dec, ships thread; for the Mac, asked by the speed thread)
 - What you will see: nothing new. Farther than 11 m off the ship is 17 pieces to draw instead of 43, from 30 m 13 instead of 31, and as many fewer in its shadow. Not timed on the Mac yet.
 - More: `engine/godot/CHANGELOG.md`.

@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, crab and shrimp thread): a banded coral shrimp at the leaning trees
+- What you will see: a new animal on the rock at the foot of the second leaning tree (30.3, 5.6), 2 m from the harlequin pair: arms raised like a boxer's with a hard bend at elbow and wrist, bands from plum to orange, rows of thorns, a milky body with a white saddle inside it, a white blaze between the eyes, blue belly and leg roots, snow white feelers that fan away from the face.
+- Body: whole new, store `shell/r7/banded_shrimp.tar`, by `creatures/shell/shrimp.py stenopus_hispidus`. New in the maker: the word `arms` (arm, wrist, palm, two fingers in one skin with their joints; README "Arms that end in hands"), rows of thorns, fans of hairs that keep clear of what the eyes look at (`nets.sight`, `nets.swing`, for the porcelain crab). The one before was never in a place.
+- `blockout/blockout_shells.gd` knows `banded_shrimp`; `world_dress/coral_trees_shells.json` has its spot (tools/blockout/shells_place.gd). From 5 m off an animal there lives every other tick, each in its turn: three cost no more than two did (.28 to .36 ms a tick beside the first, limit .4).
+- `fish/shell_hair.gdshader`: a hair's ribbon turns to the eye (one seen edge on broke into dots) and is at least 1.6 dots wide, 1.1 before.
+- The maker's records of the harlequin shrimp and the porcelain crab already hold their next bodies. The game keeps today's until Gary has answered on them.
+
 ## 0.6.0-dev (28 Dec 2026, girl's body thread): her breath, her senses, small life at rest
 - IN THE GAME 29 Dec 2026 on Gary's card, 07:28 Bangkok: "Yes, put it in".
 - What you will see: (`AO_GIRL_BREATH=0 AO_GIRL_MOMENTS=0 AO_GIRL_SINKS=0` = as before.) She breathes: jacket, belly, shoulders and pack rise and fall, once with every stroke in every direction, slow and shallow when she hangs still (12 a minute), quick and deep after a sprint (33 a minute, 1.8 times as deep), calm again some twelve seconds later. At rest she watches her hand in the water, stretches, looks behind her, at the light, at her shoes, lets a leg swing, sighs: one small thing every few seconds, never the same twice running, gone in half a second when the stick moves. Her head and eyes go to what lives round her.
