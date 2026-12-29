@@ -30,6 +30,8 @@ const DOWN_V := 2.0        # DEFAULT, ESTIMATE (BL/s): ... and never faster than
 const GO_V := 1.3          # DEFAULT, ESTIMATE (BL/s): how fast it swims to food it has seen from further off
 const WALL_NOSE := -0.12   # DEFAULT (rad): how it holds itself before a rock face
 const DOWN_MOST := 6.0     # DEFAULT (s): after this long on its way down it gives up and does something else
+const BELLY := 0.4          # DEFAULT, ESTIMATE (BL): so high over the ground is the middle of a fish that neither eats nor sits
+const LOW := 0.28           # DEFAULT, ESTIMATE (BL): ... and of one that eats, whatever its mouth would like: its belly is not in the ground
 const CLEAR := 0.1         # DEFAULT, ESTIMATE (BL): so far off rock a swimming fish keeps its snout
 const SEES := 6.5          # DEFAULT, ESTIMATE (BL): so far down and so far ahead it sees ground worth going to
 const AT_FOOD := 0.1       # DEFAULT, ESTIMATE: how much its school, its home and the current's wander still steer a fish that goes to its food
@@ -139,7 +141,7 @@ func to_ground(i: int, gap: float) -> float:
 		var far := _told(i, before[i], deeper[i]); var go_ := clampf(far / DOWN_S, -0.8, GO_V); v[i] = go_ * cos(pitch[i]); tau[i] = 0.12; settled = 1.0; down_v[i] = absf(go_) if _on_way[i] >= 0.0 else 0.0
 		if absf(far) < 0.05: _on_way[i] = -1.0
 		var low := gap - (MOUTH * size[i] * sin(maxf(-pitch[i], 0.0)) + a.ground)
-		return maxf(go_ * sin(pitch[i]), clampf(-low / DOWN_S, 0.0, 0.8)) if far < 0.0 else go_ * sin(pitch[i])      # (too near and too low: it rises as well. Where the ground climbs behind it, backing off alone never got it clear: a small fish hung there for six seconds with its belly in the sand)
+		return maxf(go_ * sin(pitch[i]), clampf(-low / DOWN_S, 0.0, 0.8)) if far < 0.05 or low < -0.05 else go_ * sin(pitch[i])      # (too low, near or not: before ground that climbs its mouth was there and its belly in the sand: it rises as well. Where the ground climbs behind it, backing off alone never got it clear: a small fish hung there for six seconds with its belly in the sand)
 	var over := gap - (MOUTH * size[i] * sin(maxf(-pitch[i], 0.0)) + a.ground); over = _told(i, over, deeper[i] * sin(maxf(-pitch[i], 0.0))); var r := clampf(-over / DOWN_S, -DOWN_V, 0.8); down_v[i] = absf(r) if _on_way[i] >= 0.0 else 0.0
 	if _on_way[i] >= 0.0:
 		if over > 0.5: v[i] = maxf(v[i], minf(1.6 * (over - 0.5), GO_V)); tau[i] = up; r = maxf(r, -maxf(v[i], 0.4))

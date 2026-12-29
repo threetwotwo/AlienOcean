@@ -55,3 +55,14 @@ def test_the_jaw_bones_lie_about_the_species_own_mouth():
     R = rec(); R['jaw']['dentary'] = [[0.2, 3, 1], [13, 4, 5]]; Q = faces.write(R, F)      # (a draft whose lower jaw lay above the mouth line)
     s = np.array(Q['mouth']['seam']); at = lambda P: np.array([p[1] - np.interp(p[0], s[:, 0], s[:, 1]) for p in P if p[0] <= s[-1, 0]])
     assert (at(Q['jaw']['dentary']) < 0).all() and (at(Q['jaw']['premax']) > 0).all() and (at(Q['lips']['upEdge']) > 0).all()
+
+
+def test_a_small_steep_mouth_keeps_its_jaw_in_order():
+    """a triggerfish's mouth, 2 % long and falling at 45 degrees (29 Dec): bones laid square off it ran ahead of the snout and were set back to one u, and the maker's curve broke; the lower jaw stayed over the lips"""
+    import json, os
+    from species_tracer import faces
+    R = json.load(open(os.path.join(os.path.dirname(__file__), '..', '..', 'maker', 'records', 'rhinecanthus_aculeatus.json')))['record']
+    faces.write(R, dict(mouth=[[.5, -2.4], [1.0, -2.9], [1.6, -3.6], [2.3, -4.4]], lip_up=[1.7, 1.1], lip_lo=[1.2, .8]))
+    J = R['jaw']; low = lambda u: np.interp(u, *np.asarray(J['dentary'], float)[:, :2].T)
+    for n in ('premax', 'dentary'): assert all(b[0] > a[0] for a, b in zip(J[n], J[n][1:])), n
+    for n in ('innerTop', 'mandibleLow'): assert all(p[1] < low(p[0]) for p in J[n] if p[0] <= J['dentary'][-1][0]), n

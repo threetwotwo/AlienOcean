@@ -742,11 +742,12 @@ func step(env: Dictionary = {}) -> void:
 				elif go.wall[i] == 2:      # (it faces it: the rock pushes away only those who want nothing from it)
 					var to := Vector3(-face.x, 0.0, -face.z).normalized(); go.to_wall(i, far, ei.dot(to)); go.yaw[i] = 0.0; Si = to * (3.0 if ei.dot(to) < 0.97 else 1.0); dvv[i] = 0.0; rises[i] = 0.0
 				else:      # (its mouth goes there whatever height it likes to swim at, and near its food neither its fellows nor its home turn it from it)
-					rises[i] = go.to_ground(i, gap) - ei.y * v[i]; Si.y = 0.0; Si *= lerpf(1.0, Journey.AT_FOOD, go.settled); stays[i] = maxf(stays[i], go.settled)      # (one at its food stays over it: a current of 5 cm a second carried a boxfish of 3 cm off by two lengths a second, up the slope behind it, and it never got to bite)
+					rises[i] = (go.to_ground(i, gap) if gap > Journey.LOW else maxf(go.to_ground(i, gap), minf((Journey.LOW - gap) / Journey.DOWN_S, 0.8))) - ei.y * v[i]; Si.y = 0.0; Si *= lerpf(1.0, Journey.AT_FOOD, go.settled); stays[i] = maxf(stays[i], go.settled)      # (one at its food stays over it: a current of 5 cm a second carried a boxfish of 3 cm off by two lengths a second, up the slope behind it, and it never got to bite)
 			if go.sit[i] == 1:
 				var over: float = gap - go.sit_h if fy > -INF else 0.0; seat = over < 0.04
 				rises[i] = clampf(-over / dt, -go.sink, 0.5)
 				if seat and Vector2(home.x - xi.x, home.z - xi.z).length() < maxf(R_home, 0.5): Si = Vector3.ZERO      # (it sits and points where it points; too far from home it shifts round)
+			elif fy > -INF and not (go.eating(i) and go.wall[i] == 1): rises[i] = maxf(rises[i], clampf((Journey.BELLY - gap) / Journey.DOWN_S, 0.0, 0.8))      # (done with its food it swims off with its belly clear of the ground: a boxfish of 3 cm backed up a slope and hung in the sand to its middle for ten seconds)
 		if go != null: go.seated[i] = move_toward(go.seated[i], 1.0 if seat else 0.0, dt / 0.15)
 		# turn, rate limited
 		Si -= ei * Si.dot(ei)

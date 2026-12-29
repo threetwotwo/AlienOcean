@@ -81,11 +81,15 @@ def write(R, F):
             # a bone or lip edge of the jaw: h lip heights off the mouth line, up (side 1) or down (-1), at the shares of its length it had
             P = np.asarray(P, float); t = np.clip(np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))], 0, None); t = t / t[-1] * (0.98 if h < 1 else 1.0); Q = _along(run, t); d = np.gradient(_along(run, np.linspace(0, 1, 41)), axis=0)
             n = np.c_[-np.interp(t, np.linspace(0, 1, 41), d[:, 1]), np.interp(t, np.linspace(0, 1, 41), d[:, 0])]; n /= np.linalg.norm(n, axis=1, keepdims=True); Q = Q + side * h * np.interp(t, [0, 1], th['up' if side > 0 else 'lo'])[:, None] * n
-            Q[:, 0] = np.maximum(Q[:, 0], A[0]); return r2(np.c_[Q, tz(P, Q[:, 0])])       # never ahead of the snout; z = what it had at that u
+            Q[:, 0] = np.maximum(Q[:, 0], A[0] + 0.03 * g * np.arange(len(Q))); return r2(np.c_[Q, tz(P, Q[:, 0])])       # never ahead of the snout, and no two at one u (a steep small mouth laid two there: the maker's curve broke, triggerfish 29 Dec); z = what it had at that u
         # the bones follow from what the photo gives (mouth line, lip heights, plate). Carried over from the drafts they kept the snapper's arrangement on
         # every fish (probe RU3, one jaw on 24 of 38), and even there not about its own mouth: a parrotfish's lower jaw lay above its mouth line
         for D, n, side, h in ((J, 'premax', 1, 0.5), (J, 'dentary', -1, 1.0), (L, 'upEdge', 1, 1.0), (L, 'loEdge', -1, 1.0)):
             if D.get(n): D[n] = along(D[n], side, h)
+        if J.get('dentary'):      # the jaw bone's lower and inner lines lie under its outer one: a mouth read lower than the draft's left them over the lips
+            q = np.asarray(J['dentary'], float); low = lambda u: np.interp(u, q[:, 0], q[:, 1]); reach = q[-1, 0]
+            for n, d in (('innerTop', 0.1), ('mandibleLow', 0.5)):
+                if J.get(n): J[n] = [[p[0], round(float(min(p[1], low(p[0]) - d * th['lo'][0])), 3)] + list(p[2:]) if p[0] <= reach else p for p in J[n]]
         if J.get('maxilla'):
             m = np.asarray(J['maxilla'], float); o = np.asarray(F['maxilla'], float) * g if F.get('maxilla') else _along(run, [0.1, 1]); h = np.r_[0, np.cumsum(np.linalg.norm(np.diff(m[:, :2], axis=0), axis=1))]
             q = _along(o, h / h[-1]); J['maxilla'] = r2(np.c_[q, tz(m, q[:, 0])])
