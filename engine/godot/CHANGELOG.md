@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, girl's look thread): rounder locks with soft points; her hair goes under the headphones
+- `tools/girl_light/locks.py`: the same 71 locks and the same big shape, built rounder: long thin tips that close softly, one smooth bend along three joints, strands that gather into one point, a baked soft shade where a lock lies on another. No lock ends in an ear cup or in the band any more (347 points did). WHY: two blind judges (28 Dec): hair beside cheek and ear flat and stiff, a boxy step at the headphone. Gary: the chunky locks stay.
+- `tools/girl_light/head_gear.py` (new): where headphones, band and strap begin and end, read from girl.glb, and the check that no lock runs into them.
+- `look/girl_hair.gdshader`: `shut_k` (that shade), `loose` (the ends have a form of their own; the crown stays one calm round). `adapters/godot/girl_model.gd` FINISH: 0.9 and 0.4.
+- Her skin: no red glow at the temples between the locks (`skin_paint.py`, `skin_calm.py`: thin skin is ears, nose and fingers only).
+- Assets: `assets/girl/hair/` hair_r5.tar (57,000 triangles near, was 66,120), `girl_skin_coat.png` light_r24.tar. Tests: `test_girl_hair.gd` H9, H10 (new). Not checked: the garden's own light, the Mac.
+
 ## 0.6.0-dev (29 Dec 2026, girl's look thread): the panel under her arms is sewn into the jacket
 - `tools/girl_light/suit_fine/sunk.py` (new), `top.py` gusset(), seam(), lies(): the knitted panel lies 5 mm lower than the padding, which rolls down to its seam all round and puckers there; seven ribs with the collar's colour and small stitches. WHY: it was only drawn on the cloth, at one level with it, redder than collar and cuffs, and read as a sticker (two blind judges, 28 Dec).
 - `panel.py` CALM, `sheet.py` evened(): a sewn line that meets the panel follows evened cloth. WHY: drawn by height it ran in loops over the crumpled cloth and looked like loose thread.

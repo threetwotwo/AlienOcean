@@ -130,7 +130,8 @@ else:
     fe=coat.hand(pt,nt,tips,[k+0 for k in kn],pa); w_=np.exp(-((np.maximum(dk-.0125,0))/.005)**2)*(1-pa); fe=(fe[0]+.55*w_,fe[1],fe[2]*(1-w_),fe[3])
 od,mo=coat.layers(pt,nt,fe,K); od-=np.average(od,axis=0,weights=skin[live]); print('layers, spread',od.std(0).round(3))
 th=coat.thick(P,N,.05); thin=np.exp(-at(th[:,None])[:,0]/.009)
-if what=='skin': thin*=np.clip((np.abs(p[:,0])-.093)/.008,0,1)+.6*np.exp(-(np.linalg.norm(np.stack([np.abs(p[:,0]),p[:,1],p[:,2]],1)-[.018,1.380,-.180],axis=1)/.009)**2) 
+# her ears and the wings of her nose. (Her temples counted as thin too, because the socket of the eye is hollow behind them: until 29 Dec they glowed red between the locks.)
+if what=='skin': thin*=np.clip((np.abs(p[:,0])-.093)/.008,0,1)*np.clip((p[:,2]+.085)/.02,0,1)+.6*np.exp(-(np.linalg.norm(np.stack([np.abs(p[:,0]),p[:,1],p[:,2]],1)-[.018,1.380,-.180],axis=1)/.009)**2) 
 # the colour: light and dark, warm and cool from stroke to stroke; and a painter's zones: red where blood is near, a little green grey where it isn't
 c1=lin.copy(); sk=skin[live][:,None]; s0=shade(nt,pt)[:,None]; a=K['body']*s0+K['stroke']*K['paint']*(oc[:,:1]-K['body']*0)*(1-K['body'])+(1-K['stroke'])*(1-K['body'])*0; mu=np.average(a,axis=0,weights=skin[live]); a=np.clip(a-mu,-1,1); tn=np.clip(oc[:,1:2],-2,2)
 lin0=lin.copy(); lin[live]=lin[live]*np.exp(-od*sk*K['coat'])

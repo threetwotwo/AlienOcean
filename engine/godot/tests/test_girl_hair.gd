@@ -70,4 +70,15 @@ func _initialize() -> void:
 	ok("H7 in a cabin that drives at 5 m/s and turns, her hair hangs as at rest, under 1.5 cm off", off < 1.5, "%.2f cm" % off)
 	var hook := folded([func(t: float) -> Basis: return Basis(Vector3.RIGHT, -0.6 if t < 1.0 else 0.0), func(t: float) -> Basis: return Basis(Vector3.UP, sin(minf(t, 3.0) * 6.0) * 1.2 * smoothstep(3.0, 2.8, t))])
 	ok("H8 two seconds after a quick turn no end stays caught behind an ear cup, bent 30 degrees more than it was made", hook[0] < 30.0, "%.0f degrees, lock %d" % hook)
+	# the drawn locks, all three sizes: her headphones' cups are discs of 62 mm, 146 to 207 mm from her middle. A lock goes under one or lies over it; one that ran into it ended there like a sawn plank (until 29 Dec 2026)
+	var into := []; var one_joint := [];
+	for i in 3:
+		var ar: Array = (load(Hair.DIR + "girl_hair_%d.res" % i) as Mesh).surface_get_arrays(0); var V: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]; var W: PackedFloat32Array = ar[Mesh.ARRAY_WEIGHTS]; var B: PackedInt32Array = ar[Mesh.ARRAY_BONES]; var U: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]; var n := 0; var hard := 0; var free := 0
+		for k in V.size():
+			var q := V[k]; if fault: q.x *= 1.12
+			if absf(q.x) > 0.150 and absf(q.x) < 0.203 and Vector2(q.y - 1.400, q.z + 0.008).length() < 0.055: n += 1
+			if B[4 * k + 1] > 0 and U[k].y > 0.5: free += 1; hard += 1 if maxf(W[4 * k], maxf(W[4 * k + 1], W[4 * k + 2])) > 0.8 else 0
+		into.append(n); one_joint.append(snappedf(float(hard) / maxi(free, 1), 0.01))
+	ok("H9 no lock runs into an ear cup: points inside, near 0, middle 0, far (from 11 m) under 3", into[0] == 0 and into[1] == 0 and into[2] < 3, into)
+	ok("H10 a lock bends as one curve: no point hangs on one joint alone", one_joint == [0.0, 0.0, 0.0], one_joint)
 	print("girl hair: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
