@@ -264,7 +264,7 @@ void sky() {
 			// lagoon that goes on (no reef) a dark line sat between the drawn sea and the sky (Gary 28 Nov playtest "still a
 			// slight seaming happening in the horizon")
 			vec3 far_c = sea_deep_nits;
-			float ch = eye_p.y - water_y;
+			float ch = eye_p.y - water_y;      // how high the eye is over the level
 			if (ch > 0.0) {
 				vec2 xz = eye_p.xz + v.xz * (ch / max(-v.y, 1e-4));
 				float H = sea_bathy_depth(xz);
@@ -279,6 +279,10 @@ void sky() {
 			COLOR = F * sky_overcast_air(dome(r, normalize(dome_sun)) * sky_norm, r) + (1.0 - F) * far_c;
 			vec3 hz = normalize(vec3(v.x, 0.0015, v.z));          // the sea's last half degree melts into the horizon (look/sea_top)
 			COLOR = mix(COLOR, sky_overcast_air(dome(hz, normalize(dome_sun)) * sky_norm, hz) * lift, sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012, -v.y)));
+			// 29 Dec (Gary: "There is a very fine hairline at the horizon"): the drawn sea curves away (look/sea_waves SEA_CURVE_M), so its edge lies sqrt(2 h / R) under the level, two rows of a picture for an eye 2 m up.
+			// Down to that edge there is only sky; far sea was painted into the gap, a thin dark line
+			float bent = ch > 0.0 && !AT_CUBEMAP_PASS ? smoothstep(0.0, 1.0, ch) : 0.0;
+			if (v.y > -sqrt(2.0 * max(ch, 0.0) * bent / 2.0e5)) COLOR = sky_overcast_air(dome(hz, normalize(dome_sun)) * sky_norm, hz) * lift;
 		} else { COLOR = vec3(sea_nits); }
 	}
 	else COLOR = col;

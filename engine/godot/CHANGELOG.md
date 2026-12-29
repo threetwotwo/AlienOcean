@@ -8,6 +8,12 @@
 - Tests: `test_ship_map.gd` (new; faults north, clump, always), `test_sub_play.gd` "Atlas on the lid" (his picture for a species he does not know, the map else; fault known).
 - Not timed on the Mac.
 
+## 0.6.0-dev (29 Dec 2026, light thread): the moon's path; a clean horizon
+- `look/sea_top.gdshader` 0.16.0: by night the mean glint comes from the slope half way between eye and moon and the share of facets that have it, with more steep ones than a bell curve. By day (sea_glint_soft 0) pixel for pixel as before.
+- `look/sky.gdshader`: down to the curved sea's edge, sqrt(2 h / R) under the level, there is sky; far sea was painted there.
+- `look/agx_post.glsl`, `agx_effect.gd` (sea_y, sea_melt, sea_waves in the camera matrix' last column): the sea's last half degree is graded as sky as far as it melts into it. `sea_melt_lift.y` is not used any more.
+- `tests/test_horizon_row.gd` HR1 to HR3: no row gets brighter from the sky down over the edge. Old game: 17 (night), 38 (blue hour) of 255; now under 1.
+
 ## 0.6.0-dev (29 Dec 2026, boxfish thread): no pale stripe down the middle of a flat belly
 - What you will see: the yellow boxfish and the longhorn cowfish lose a thin pale line down the middle of the belly, seen from right below; only a belly as flat as theirs shows it. No other fish changes by more than the one row of faces along its middle.
 - WHY: the skin's mirror faces the fish's own side, and which side that is was read off the sign of the normal. On the midline that is zero, so the right half's midline had the left half's mirror and the row of faces beside it turned through every direction between. `fish/creature_school.gdshader` `own_side` reads it there from the way the half's own map turns.
