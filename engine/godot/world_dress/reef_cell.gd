@@ -602,6 +602,18 @@ static func _far_mat(of: ShaderMaterial) -> ShaderMaterial:
 		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
 	return _far[of]
 
+## Knobs as a picture (Gary, 29 Dec 2026: "Can't you use normals"): a coral whose small form was triangles alone has from its second level on a smooth body, and a picture of the fine shape's normals, paint and gaps on it.
+## knobs: the coral's file -> [the smooth body (CUSTOM0.xy = its place in the picture), the picture, from how many metres (at size 1) it is worn]. Its own program, so no other coral pays (#define CORAL_KNOBS, look/seabed_surface.gdshader).
+static var knobs := {}
+static var _knob_mats := {}
+static func _knob_mat(of: ShaderMaterial, map: Texture2D) -> ShaderMaterial:
+	if not _knob_mats.has(map):
+		var m: ShaderMaterial = _far_mat(of).duplicate(); var s := Shader.new(); s.code = m.shader.code.replace("#define CORAL_FAR\n", "#define CORAL_FAR\n#define CORAL_KNOBS\n"); s.set_meta("made_from", m.shader.get_meta("made_from", "")); m.shader = s
+		m.set_shader_parameter("knob_map", map); _knob_mats[map] = m; _mats.insert(1, m)
+	return _knob_mats[map]
+func _wear(i: int, of: ShaderMaterial, far: bool) -> ShaderMaterial:
+	return _knob_mat(of, knobs[_file(i)][1]) if draw_tier[i] == 1 and knobs.has(_file(i)) else _far[of] if far else of
+
 func _fine_of(mesh: Mesh) -> Vector2:      # look/coral_macro.gdshaderinc: UV = (cup width, its kind and relief), UV2.x = how near the skin is full
 	var out := Vector2(0.0, GRAIN_PX if WorldRoot.of_level("coral_grain", 0.0) > 0.0 else RELIEF_PX)
 	if mesh == null: return out
@@ -638,7 +650,7 @@ func _wear_far(anew := false) -> void:      # main thread
 	for i in _far_now.size():
 		var far := _far_now[i] if far_program else 0
 		if far == _far_worn[i] and not anew or not _rids[i].is_valid(): continue
-		_far_worn[i] = far; var m := mat_of(CoralSkin.of(_file(i)) if draw_mm[i].mesh != null else 0.0, _file(i)); RenderingServer.instance_geometry_set_material_override(_rids[i], (_far[m] if far == 1 else m).get_rid())
+		_far_worn[i] = far; var m := mat_of(CoralSkin.of(_file(i)) if draw_mm[i].mesh != null else 0.0, _file(i)); RenderingServer.instance_geometry_set_material_override(_rids[i], _wear(i, m, far == 1).get_rid())
 var _over := false      # a check's own materials are on (set_override)
 
 ## what an entry's light copies are drawn with
@@ -666,7 +678,7 @@ func make_draws(budget_ms: float) -> bool:
 		var rid := rs.instance_create2(mm.get_rid(), scen); _rids[_made] = rid
 		rs.instance_set_transform(rid, xf)
 		var skin := CoralSkin.of(_file(_made)) if mm.mesh != null else 0.0; var mat := mat_of(skin, _file(_made)); var bends := mat in _bend.values()
-		rs.instance_geometry_set_material_override(rid, mat.get_rid())
+		rs.instance_geometry_set_material_override(rid, _wear(_made, mat, false).get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
 		if skin > 0.0: rs.instance_geometry_set_shader_parameter(rid, "skin_kind", skin)
 		if bends: _rise(rid, _made)
@@ -685,7 +697,7 @@ func make_draws(budget_ms: float) -> bool:
 		if far != null:
 			far.instance_count = mm.instance_count; far.visible_instance_count = 0
 			var q := rs.instance_create2(far.get_rid(), scen)
-			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
+			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, _wear(_made, mat, false).get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF); rs.instance_set_visible(q, false)
 			if skin > 0.0: rs.instance_geometry_set_shader_parameter(q, "skin_kind", skin)
 			if bends: _rise(q, _made)

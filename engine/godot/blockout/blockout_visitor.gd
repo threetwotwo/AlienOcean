@@ -29,7 +29,7 @@ func plug_tick(dt: float, services) -> void:
 	t += dt
 	var a = services.actors.player()
 	brain.ridden = carrying
-	if a != null: brain.step(dt, a.pos, (a.vel as Vector3).length())
+	if a != null: brain.step(dt, a.pos, a.pace)
 	pose = lerpf(pose, 1.0 if second != "" and brain.trust > 0.6 and not brain.spooked and (rolls or brain.state == Visitor.STAY) else 0.0, 1.0 - exp(-0.8 * dt))
 	if brain.dropped and doing == "being cleaned": shed.emit(brain.pos)
 	_carry()

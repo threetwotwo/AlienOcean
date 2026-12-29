@@ -44,6 +44,7 @@ func _act(dt: float) -> void:
 		# the small ones pick
 		var pk := maxf(sin(t * TAU / 1.1 + ph * 1.4), 0.0) * food; var idle := sin(t * TAU / 3.4 + ph) * busy
 		turn("picka" + s, Vector3(0.10 * idle - 0.45 * pk - 0.15 * food, 0.06 * m * idle, 0)); turn("pickb" + s, Vector3(0.08 * idle - 0.35 * pk + 0.3 * fr, 0.10 * m * sin(t * 1.3 + ph), 0)); turn("pickc" + s, Vector3(-0.12 * idle - 0.40 * pk, 0.08 * m * idle, 0)); turn("pickd" + s, Vector3(0.22 * maxf(idle, 0.0) + 0.5 * pk, 0, 0))
-		for i in [1, 2]: turn("palp%d%s" % [i, s], Vector3(0.10 * sin(t * 3.1 + ph + i) * (0.3 + food), 0, 0.08 * m * sin(t * 2.3 + ph)))
+		if id.has("jawa" + s): turn("jawa" + s, Vector3(0.10 * sin(t * 3.1 + ph + 2.0) * (0.3 + food), 0, 0.08 * m * sin(t * 2.3 + ph))); turn("jawb" + s, Vector3(0.14 * sin(t * 3.1 + ph + 1.2) * (0.3 + food), 0, 0)); turn("jawc" + s, Vector3(0.18 * sin(t * 3.1 + ph + 0.4) * (0.3 + food), 0, 0))      # its outer mouth leaves, where they have knees
+		for i in [1, 2]: if id.has("palp%d%s" % [i, s]): turn("palp%d%s" % [i, s], Vector3(0.10 * sin(t * 3.1 + ph + i) * (0.3 + food), 0, 0.08 * m * sin(t * 2.3 + ph)))
 		for i in range(1, 5): turn("swim%d%s" % [i, s], Vector3(0.10 * sin(t * TAU / 1.6 - i * 0.8 + j * 0.3), 0, 0))
 		turn("faninner" + s, Vector3(0.05 * drift(ph + 15, 0.2), 0, m * (0.05 * drift(ph + 16, 0.12) + 0.12 * riv))); turn("fanouter" + s, Vector3(0.05 * drift(ph + 17, 0.2), 0, m * (0.07 * drift(ph + 18, 0.12) + 0.2 * riv)))
