@@ -252,9 +252,10 @@ func _reef(list: Array) -> void:
 			if got.drawn.is_empty(): break
 			levels.append(got.drawn[0]); if l == 0: blocks = got.blocks
 		if levels.is_empty(): continue
-		var knob: Array = ReefCell.knobs.get(file.get_file(), []); if not knob.is_empty(): levels = [levels[0], [knob[0], levels[0][1]]] + levels.slice(3)
 		var near := _read(file.trim_suffix(".glb") + NEAR) if FileAccess.file_exists(file.trim_suffix(".glb") + NEAR) else {}; var low := 0
 		var base: Mesh = levels[0][0]; if not near.is_empty(): levels.push_front(near.drawn[0]); low = -1
+		var tiers := range(low, low + levels.size()); var knob := ReefCell.knobs_of(file)      # (a coral with its knobs as a picture: its finest shape close by, then the body that wears the picture, as level 1, in place of all up to "to_level")
+		if not knob.is_empty(): var on: int = knob[3] + 1 - low; levels = [levels[0], [knob[0], levels[-low][1]]] + levels.slice(on); tiers = [low, mini(knob[3], 1)] + tiers.slice(on)
 		var box: AABB = levels[0][1] * base.get_aabb(); var r1 := 0.0      # its reach from the foot, at scale 1
 		for k in 8: r1 = maxf(r1, box.get_endpoint(k).length())
 		var wide_box := box.grow(box.get_longest_axis_size() * BENDS)
@@ -263,7 +264,7 @@ func _reef(list: Array) -> void:
 		var start := PackedFloat32Array([0.0]); var wide: float = maxf(base.get_aabb().get_longest_axis_size(), sqrt(ShadowCopy.skin(base) / SKIN)) * levels[0][1].basis.x.length()
 		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS * float(r.get("fine", 1.0)) / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0)) * (NEAR_FAR if l == 1 and low < 0 else 1.0)))
 		if not knob.is_empty(): start[1] = knob[2]
-		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l + low] = levels[l][0]
+		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[tiers[l]] = levels[l][0]
 		var tones: Array[Vector2] = []; var stand: Array[Transform3D] = []; var tint: Array[Color] = []
 		for k in ids: var t := _xf(r.at[k - first], lift); stand.append(t); tones.append(ReefCell.own_light(t.origin, float(r.light[k - first])) if r.has("light") else Vector2.ZERO); tint.append(ReefCell.tint_of(tones[-1]) if r.has("light") else Color.WHITE)
 		if PolypField.bears(file.get_file()): polyps.append([levels[0][0], levels[0][1], stand, tint])
@@ -275,7 +276,7 @@ func _reef(list: Array) -> void:
 				src.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, cell.radius[k], 0.0, own[0], own[1]])
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = levels[l][0]; var last := l == levels.size() - 1
 			var to: float = float(r.to) if float(r.to) > 0.0 else 1e4
-			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l + low); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
+			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(tiers[l]); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
 			cell.draw_win.append(Vector3(start[l] / r1, to / r1 if last else start[l + 1] / r1, 1.0 if last else 0.0))
 		stats.corals += ids.size(); stats.kinds += 1
 		if stats.kinds % 40 == 0: FirstPicture.rest(get_tree())
