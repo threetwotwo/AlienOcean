@@ -9,6 +9,10 @@ day the milestone was reached.
 - For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again; every bite of a quick eater lifts its puff of sand, small mouths too.
 - More: `engine/godot/CHANGELOG.md`, `engine/godot/fish/GAIT.md`.
 
+## Atlas scans a new species (29 Dec, calm garden and robots threads; in the game on Gary's yes, 07:51 Bangkok; Atlas's ears on his yes, 07:33)
+- What you will see: the first time she films a new species well, Atlas darts over, scans it with amber light in three moves, rolls for joy, and the rays from his eye build a fish of light beside her head. Her view leans in by itself and lets go when you steer. The snapper turns its side and holds still for it. Everywhere else Atlas's ears and body move with the water, never quite still.
+- Not timed on the Mac yet. Animals over 1.6 m keep the line of text. More: `engine/godot/CHANGELOG.md`.
+
 ## The ship wears the orange of her suit (29 Dec, ships thread; in the game on Gary's yes, 07:23 Bangkok)
 - What you will see: the small ship in the same orange as her suit instead of yellow, near and far. At blue hour it turns copper with a little pink.
 - More: `engine/godot/CHANGELOG.md`.
