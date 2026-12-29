@@ -13,6 +13,7 @@ Record: a grown layer of paint.marks with the word `plates`:
   much   how strong the layer is, one number or [[x, low, high], ...] along the body (a cowfish's plates show on its flank and hardly on its face)
   vary   how much one spot's size, or one plate's strength, strays from the next (share)          soft  an edge's width (SL)          eye  no spot nearer to the eye's middle than this (eye radii)
          (`eye` may be two numbers: how near, and how far out from the middle plane, SL, the skin beside an eye begins: seen from the side the forehead between two eyes lies near them too)
+  strung [[[x, y, z], ...], ...] with 'spot': no plates, but spots along lines laid on the skin (SL; a line off the middle plane has a twin on the other side), `gap` (SL) apart: the bow of blue spots between a cowfish's horns
   room   no spot nearer than this to skin that is not shell (plate widths; layers that must carry the same spots, a spot and its rim, need the same room)
 
 The shell ends where the skin is soft or open: at the lips, round the eye, at the side fins' feet, the gill slit and the nostrils (`hard`, from the maker) and at both ends of `zone` (the tail's stalk).
@@ -38,6 +39,20 @@ def _along(T, x, h=None):
     if np.isscalar(T): return np.full(np.shape(x), float(T))
     T = np.asarray(T, float); lo = np.interp(x, T[:, 0], T[:, 1])
     return lo if T.shape[1] < 3 or h is None else lo + (np.interp(x, T[:, 0], T[:, 2]) - lo) * (np.clip(h, -1, 1) + 1) / 2
+
+
+STRAY = 0.16         # DEFAULT: how far a strung spot strays from its place on the line (share of the gap): grown, not set with a ruler
+
+
+def strung(V, F, w):
+    """the middles of spots along the record's lines, on the skin V, F"""
+    rng = np.random.default_rng(int(w.get('seed', SEED))); gap = float(w['gap']); T = V[F]; mid = T.mean(1); out = []
+    lines = [np.array(l, float) * [1, 1, g] for l in w['strung'] for g in ((1, -1) if min(p[2] for p in l) >= 0 < max(p[2] for p in l) else (1,))]
+    for l in lines:
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(l, axis=0), axis=1))]; n = max(int(round(s[-1] / gap)), 1); q = np.linspace(0, s[-1], n + 1); q[1:-1] += rng.normal(size=n - 1).clip(-1.5, 1.5) * STRAY * gap
+        Q = np.stack([np.interp(q, s, l[:, k]) for k in range(3)], 1) + rng.normal(size=(n + 1, 3)).clip(-1.5, 1.5) * STRAY * gap / 2
+        k = np.unique(cKDTree(mid).query(Q, k=min(40, len(mid)))[1]); a, b = np.sqrt(rng.random((400, len(k), 1))), rng.random((400, len(k), 1)); S = (T[k, 0] * (1 - a) + T[k, 1] * a * (1 - b) + T[k, 2] * a * b).reshape(-1, 3); out.append(S[cKDTree(S).query(Q)[1]])
+    return np.concatenate(out)
 
 
 def height(form, P):
@@ -79,7 +94,7 @@ def roomy(P, Q, w, hard):
 def read(P, Q, w, form, eye=None, hard=None):
     """a layer at the points P: 0 where it is not, 1 where it is whole. hard: at each point, how much shell lies under it (1 all)"""
     n = len(Q); toss = np.random.default_rng(int(w.get('seed', SEED)) + 13).normal(size=n).clip(-2, 2); vary, soft, draw = float(w.get('vary', VARY)), float(w.get('soft', SOFT)), w.get('draw', 'seam'); out = np.zeros(len(P)); x0, x1 = (w.get('zone') or {}).get('x', (0.0, form.XEND))
-    near = np.nonzero((P[:, 0] > x0 - 0.03) & (P[:, 0] < x1 + 0.03) & (np.abs(height(form, P)) < OFF[1]))[0]
+    near = np.nonzero((P[:, 0] > x0 - 0.03) & (P[:, 0] < x1 + 0.03) & ((np.abs(height(form, P)) < OFF[1]) | bool(w.get('strung'))))[0]      # (a line laid on the skin may climb a horn's foot, off the case)
     if draw == 'spot':
         on = np.nonzero(spotted(Q, form, w, eye, None if hard is None else roomy(P, Q, w, hard)))[0]; r = _along(w['r'], Q[on, 0], height(form, Q[on])) * (1 + vary * toss[on]); T = P[near]; bend = 0.10 * np.c_[field(T, 71, 0.03), field(T, 72, 0.03), field(T, 73, 0.03)]      # (no spot is a circle: its outline is bent a tenth of its size)
         d, i = cKDTree(Q[on]).query(T, k=min(3, len(on))); d, i = d.reshape(len(T), -1), i.reshape(len(T), -1); v = np.zeros(len(T))
@@ -106,6 +121,7 @@ def strength(P, w, form): return _along(w.get('much', 1.0), P[:, 0], height(form
 
 def layer(P, w, V, F, form, eye=None, hard=None, made=None):
     """one layer of the record at the skin points P. made: the lattices grown so far on this skin, by their words (one lattice for all layers that name it alike)"""
-    k = repr((w['size'], w.get('zone'), w.get('seed', SEED))); made = {} if made is None else made
-    if k not in made: made[k] = lattice(V, F, form, w)
+    if w.get('strung'): w = dict(w, draw='spot', size=float(w['gap']))
+    k = repr((w['size'], w.get('zone'), w.get('seed', SEED), w.get('strung'))); made = {} if made is None else made
+    if k not in made: made[k] = strung(np.asarray(V, float), np.asarray(F, int), w) if w.get('strung') else lattice(V, F, form, w)
     return read(P, made[k], w, form, eye, hard) * strength(P, w, form)
