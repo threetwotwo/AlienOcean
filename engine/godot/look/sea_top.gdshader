@@ -33,6 +33,9 @@ global uniform vec4 sea_god;            // god rays on, frame mod 8, frames aver
 #include "res://look/hot_probe.gdshaderinc"
 global uniform vec3 water_sun_air;
 global uniform float water_sun_lux;
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+#define SF_SKY_CORNERS      // (the everyday sea's compiler does this by itself; with the events' code beside it, it no longer did)
+#endif
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
 #ifdef SEA_TOUCH
 #include "res://look/sea_touch_white.gdshaderinc"
@@ -88,6 +91,9 @@ void vertex() {
 	wi.z += heap;
 #endif
 	VERTEX = sea_gdt(wi);
+#ifdef SF_SKY_CORNERS
+	sf_sky_v = sf_sky_sum();
+#endif
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }

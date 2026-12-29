@@ -433,12 +433,23 @@ vec3 sea_foam_bump(vec3 N, float foam, vec2 Xl) {
 vec3 sf_sun_lux() {                      // the beam, lux on a surface facing it (0 with the sun down)
 	return vec3(1.0, 0.97, 0.9) * water_sun_lux * step(0.0, water_sun_air.y);
 }
+#ifdef SF_SKY_CORNERS
+varying flat vec3 sf_sky_v;      // the same for the whole sea: worked out at the corners, not five times over in every pixel
+vec3 sf_sky_sum() {                      // the sky's light on a level surface: five looks at the dome, cosine weighted
+	vec3 e = 0.36 * sky_dome_nits(vec3(0.0, 1.0, 0.0));
+	e += 0.16 * (sky_dome_nits(vec3(0.5793, 0.5736, 0.5793)) + sky_dome_nits(vec3(-0.5793, 0.5736, 0.5793))
+		+ sky_dome_nits(vec3(0.5793, 0.5736, -0.5793)) + sky_dome_nits(vec3(-0.5793, 0.5736, -0.5793)));
+	return PI * e;
+}
+vec3 sf_sky_lux() { return sf_sky_v; }
+#else
 vec3 sf_sky_lux() {                      // the sky's light on a level surface: five looks at the dome, cosine weighted
 	vec3 e = 0.36 * sky_dome_nits(vec3(0.0, 1.0, 0.0));
 	e += 0.16 * (sky_dome_nits(vec3(0.5793, 0.5736, 0.5793)) + sky_dome_nits(vec3(-0.5793, 0.5736, 0.5793))
 		+ sky_dome_nits(vec3(0.5793, 0.5736, -0.5793)) + sky_dome_nits(vec3(-0.5793, 0.5736, -0.5793)));
 	return PI * e;
 }
+#endif
 vec3 sf_daylight() {                     // SEA_SHADE's Ed: sun and sky on the level sea
 	return sf_sun_lux() * max(normalize(water_sun_air).y, 0.0) + sf_sky_lux();
 }
