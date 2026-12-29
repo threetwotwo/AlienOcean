@@ -650,7 +650,7 @@ func set_enabled(on: bool) -> void:
 ## false = the meadow as until 29 Dec 2026 (it answers a touch only, comes back sooner, no waves of its own): for a film of both
 var stir_on := true
 func set_stir(on: bool) -> void:
-	stir_on = on; _push("nap", 0.7 if on else 0.0)
+	stir_on = on; _push("nap", 0.7 if on else 0.0); _push("hollow", 0.5 if on else 0.0)
 	if chain != null: chain.rest = LeafChain.REST if on else 0.9; chain.lay_down()
 	if sheet != null: sheet.settle()
 
@@ -660,7 +660,9 @@ func _push(what: String, v: Variant) -> void:
 ## What swims by moves the water at the height of the leaves' tops: along with itself, and down under it (water is pressed away below a body that glides close over a bed). The nearer to the
 ## tops, the more; half a metre over them it is still felt.
 const OVER := 0.45                  # m
-const WASH := 0.45                  # how much of its speed goes down
+const LEAD := 0.45                  # s: the water ahead of her head already makes way for where she will be this much later (a body pushes a wave before it)
+const LEAD_M := 0.8
+const WASH := 0.6                   # how much of its speed goes down
 func _stir(delta: float, rows: PackedVector4Array) -> void: stir(sheet, movers.ids, rows, delta, func(p): return grass_top(p, 0.4), girl_fn.call() if girl_fn != null else Vector3.ZERO)
 static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta: float, top_at: Callable, else_at: Vector3) -> void:
 	var tops := {}; var mid := Vector3.INF
@@ -673,6 +675,7 @@ static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta:
 		if not tops.has(key): var g: Dictionary = top_at.call(0.5 * (A + B)); tops[key] = [float(g.y), float(g.share)] if not g.is_empty() else []
 		if (tops[key] as Array).is_empty(): continue
 		var gap := maxf(minf(A.y, B.y) - r - float(tops[key][0]), 0.0) / OVER; var v := (0.5 * (A + B) - 0.5 * Vector3(p0.x + q0.x, p0.y + q0.y, p0.z + q0.z)) / maxf(delta, 1e-4)
+		if ids[i][1] is int and ids[i][1] == 0 and id is String: A += (v * LEAD).limit_length(LEAD_M)
 		sheet.push(A, B, r, clampf(r * 4.0, 0.12, 0.70), Vector3(v.x, WASH * Vector2(v.x, v.z).length() - 0.8 * v.y, v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
 	if mid == Vector3.INF: mid = else_at
 	sheet.step(delta, Vector2(mid.x, mid.z))

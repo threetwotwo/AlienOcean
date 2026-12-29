@@ -71,7 +71,7 @@ vec3 curve(float h, Pose q, vec3 c, bool was) {   // the sum of its directions f
 
 uniform float mirror_far = 1.0;        // the water's mirror (adapters/godot/sea_mirror.gd) thins the bed as if it lay this many times as far off: its picture is a quarter of the screen each way (GrassField.set_mirror)
 
-struct Leaf { vec3 p; vec3 up; vec3 across; float y; float far; vec2 turned; };   // place, upper face, across it, height over its foot (m), 0 near .. 1 far, how far waves and what swims by have turned it over from how it lies (rad)
+struct Leaf { vec3 p; vec3 up; vec3 across; float y; float far; vec2 turned; float laid; };   // place, upper face, across it, height over its foot (m), 0 near .. 1 far, how far waves and what swims by have turned it over from how it lies (rad)
 
 Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile, vec3 eye, mat4 proj, float vh, float time, bool in_mirror) {
 	Leaf o;
@@ -83,13 +83,13 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	float k = thin_pow > 0.0 && !ortho ? clamp(pow(thin_start * max(0.7 * abs(proj[1][1]), 1.0) / max(seen, 0.01), thin_pow), thin_min, 1.0) : mix(1.0, thin_min, o.far);
 	float rank = rank_of(ph), slim = thin_pow > 0.0 ? clamp(6.0 - 5.0 * rank / k, 0.0, 1.0) : 1.0;      // the next ones to go grow narrow first (over the last fifth), so none blinks out
 	float keep = thin_pow > 0.0 ? step(1e-3, slim) : step(rank, k);
-	o.across = vec3(1.0, 0.0, 0.0); o.up = vec3(0.0, 1.0, 0.0); o.y = 0.0; o.p = root; o.turned = vec2(0.0);
+	o.across = vec3(1.0, 0.0, 0.0); o.up = vec3(0.0, 1.0, 0.0); o.y = 0.0; o.p = root; o.turned = vec2(0.0); o.laid = 0.0;
 	if (keep < 0.5) return o;                                      // left out at this distance: all its corners in one point, and nothing more worked out for them
 	float ago = sway_ago(time); bool was = ago < -1e-6;           // the look back (sway_ago says why)
 	Pose q = pose_of(root.xz, leans, ph, mm[1].xz, L, ago);
 	vec3 at = vec3(0.0); int id = chain_at + int(mm[2].y + 0.5);
 	if (chain_at >= 0) { at = vec3(float(id % CHAIN_ROW), (float(id / CHAIN_ROW) + 0.5) / float(textureSize(chain_now, 0).y), 1.0); if (bent(1.0, at, was) == vec2(0.0)) at.z = 0.0; }
-	o.turned = (q.d1 - sway_mean * sway_tau) * give(L) + bent(0.7, at, was);
+	o.turned = (q.d1 - sway_mean * sway_tau) * give(L) + bent(0.7, at, was); o.laid = smoothstep(0.1, 1.1, length(bent(0.7, at, was)));      // laid: what swims by has it down, and its neighbours with it
 	vec3 c = curve(h, q, at, was);
 	vec3 t = way(h, q, at, was);
 	float rest = 0.02 * smoothstep(0.0, 0.2, h) + dot(rise, c.xz), dy = c.y - rest;           // a leaf that hangs that low lies on the sand, uphill as well
