@@ -288,7 +288,7 @@ def stenopus_hispidus(part, P, u, v, o):
     """a milky, half clear body with a plum mask, a white saddle, deep red bands that burn orange where they end, blue hips, snow white feelers. Read off photographs 731248601, 255848236, 564694488, 465270925.
     How much of a clear piece one sees is written as seen(0..1): the picture keeps it on the colours' curve"""
     n = noise(P * 3.2, 81); m = noise(P * 9, 82); f = noise(P * 34, 83); b = across(v); q = np.abs(b); inner = v > .5; seed = o['seed']; g = o.get('glass'); top = np.cos((v - .25) * 2 * np.pi); x, z = P[..., 0], P[..., 2]
-    SNOW, ICE, FOG, INDIGO, PLUMRED, BLOODRED, FLAME, TAWNY, ULTRA, DUSK = (lin(h) for h in ('#cac8d4', '#a3abd0', '#b3a2c8', '#3c3694', '#2a0414', '#780914', '#c8481a', '#c0702a', '#1e2ea6', '#6a4a78'))
+    SNOW, ICE, FOG, INDIGO, PLUMRED, BLOODRED, FLAME, TAWNY, ULTRA, DUSK = (lin(h) for h in ('#cac8d4', '#a3abd0', '#b3a2c8', '#463c74', '#2a0414', '#780914', '#c8481a', '#c0702a', '#3b3d7c', '#6a4a78'))
     seen = lambda k: np.where(k < .04, k / 12.92, ((np.clip(k, .04, 1) + .055) / 1.055) ** 2.4)
     def clear(k, c=FOG): return mix(np.full(P.shape, float(g)) if g is not None else np.broadcast_to(c, P.shape), c, np.clip(seen(np.asarray(k) * (1 + .25 * n + .12 * m)), 0, 1))
     def snow(shade=0.):      # white laid on in small mirrors: warm where it is thick, blue in its shade
@@ -335,7 +335,7 @@ def stenopus_hispidus(part, P, u, v, o):
     if part == 'limb':      # clear tubes, amber near the body, white as milk glass from the knee down
         j = o['j']; jo = (np.exp(-((1 - u) / .040) ** 2) + np.exp(-(u / .030) ** 2) * (j > 0)) * (j >= 0)
         if j == -1: return mix(clear(.92, mix(ULTRA, INDIGO, .4)), clear(.92, lin('#16207a')), ss(top + .3 * n, .4, -.6)), .0006 * f
-        C = clear(.40, mix(TAWNY, lin('#ead0b4'), ss(u, .1, .8))) if j == 0 and o['key'] != 'jaw' else clear(.50 if j else .46, mix(SNOW, ICE, ss(top, .2, -.7))); C = mix(C, SNOW, .24 * np.exp(-((np.abs(np.cos(v * 2 * np.pi)) - .10) / .16) ** 2)); C = mix(C, FLAME, .55 * np.clip(jo, 0, 1)); C = mix(C, mix(ULTRA, INDIGO, ss(u, .05, .3)), .96 * (j == 0) * (o['key'] != 'jaw') * ss(u + .02 * n, .34, .10)); return C, .0006 * f
+        C = clear(.40, mix(TAWNY, lin('#ead0b4'), ss(u, .1, .8))) if j == 0 and o['key'] != 'jaw' else clear(.90 if j > 0 else .46, mix(SNOW, lin('#b9a9b4'), ss(top, .3, -.8))); C = mix(C, SNOW, .24 * np.exp(-((np.abs(np.cos(v * 2 * np.pi)) - .10) / .16) ** 2)); C = mix(C, FLAME, .55 * np.clip(jo, 0, 1)); C = mix(C, mix(ULTRA, INDIGO, ss(u, .05, .3)), .96 * (j == 0) * (o['key'] != 'jaw') * ss(u + .02 * n, .34, .10)); return C, .0006 * f
     if part == 'feeler': C = clear(.60, mix(lin('#e6dcd6'), lin('#b08c6a'), ss(np.abs(top), .5, .1))); C = mix(C, snow(), .90 * ss(u + .03 * n, .34, .16)); C = mix(C, lin('#8a4a24'), np.clip(sum(.55 * np.exp(-((u - x_) / .010) ** 2) for x_ in o.get('joints', [])), 0, 1)); return C, .0006 * f
     if part == 'horn': C, h = band(mix(clear(.8, SNOW), snow(), .5), .0006 * f, .5 * (.56 - u), .9, .04, .5); C = C * (1 - .35 * sum(np.exp(-((u - x_) / .012) ** 2) for x_ in o.get('joints', [])))[..., None]; return C, h
     if part == 'scale': e = np.abs(q - .90); C = clear(.34, lin('#e6d6d0')); C = mix(C, TAWNY, .85 * ss(e, .11, .03)); C = mix(C, SNOW, .6 * ss(np.abs(b), .10, .03)); return C, .002 * np.sin(b * 16)

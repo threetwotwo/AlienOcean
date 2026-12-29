@@ -107,5 +107,12 @@ Word `arms` in a shrimp's record: `line` = hip, elbow, wrist, hinge, tip, where 
 - The long feelers leave the head forward and up. One that first goes down reads as a hose.
 - How much of a clear piece one sees is written as seen(0..1) in its coat: the picture keeps alpha on the colours' curve.
 
+What the judges' notes taught on the last pass:
+- Elbow and wrist bend hard. One even curve from hip to hand reads as a striped stocking.
+- Nothing dark under a pale brow: it reads as an open mouth. A white blaze from the brow down makes the face.
+- The long feelers point mostly forward in the record; the movement turns them outward by itself.
+- White that glows inside a clear shell, soft at its edge, is alive; the same white on the shell is plastic.
+- The second leg's knee stands behind the arm's root and a little lower than it, or the arm cuts it in the snatch.
+
 ## Eyes stay free (crab.py, words `sight` and `swing` of the nets)
 A fan's hairs end where they would cross what the eyes look at: a cone in front of each eye, tried at rest and with the arm swung down and folded in, as it is while the crab feeds. In the lagoon hairs had lain across one eye, which no picture at rest shows.
