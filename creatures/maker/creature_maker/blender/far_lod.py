@@ -99,7 +99,7 @@ def _cap(bm, faces, uvl):
 def closed_body(body, int_idx, sockets=()):
     """A copy of the skin with the lining cut off and its openings capped (no new vertices: the caps' corners are rim vertices, so
     they keep the rim's skin weights and follow the gape). sockets = [(centre, axis, radius, vertex ids)]: each eye patch's vertices
-    deeper than SOCKET_FLOOR under its rim plane are lifted to that depth, since a far fish has no eyeball to fill the socket and its
+    deeper than SOCKET_FLOOR under its rim plane are lifted to that depth, and its open edge is laid at it, since a far fish has no eyeball to fill the socket and its
     flat disc lies on the plane (EXP-LOD-1 r2: a simplified socket wall showed past the disc at LOD2). Returns (object, cap face count, open edges left, {old vertex: new vertex})."""
     me = body.data.copy(); me.name = body.name + '_closed'
     ob = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(ob)
@@ -116,7 +116,10 @@ def closed_body(body, int_idx, sockets=()):
         c, n = np.asarray(c, float), np.asarray(n, float) / np.linalg.norm(n)
         for i in ids:
             co = np.array(bm.verts[i].co); h = float((co - c) @ n)
-            if h < -SOCKET_FLOOR * r and np.linalg.norm(co - c - h * n) <= 1.1 * r: bm.verts[i].co = co - (h + SOCKET_FLOOR * r) * n
+            # (the socket's own edge, which the cap is hung on, goes to that depth from above too: under a brow it stands proud of the rim plane, and the dark cap lay
+            # over half of the flat eye: a red pupil on every boxfish under 120 pixels, 29 Dec)
+            edge = any(sum(f.material_index != int_idx for f in e.link_faces) == 1 for e in bm.verts[i].link_edges)
+            if (h < -SOCKET_FLOOR * r or edge) and np.linalg.norm(co - c - h * n) <= 1.1 * r: bm.verts[i].co = co - (h + SOCKET_FLOOR * r) * n
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == int_idx], context='FACES')
     for f in bm.faces:                         # the skin's own UVs -> the atlas' left half
         for l in f.loops: l[uvl].uv = _uv_body(*l[uvl].uv)
@@ -161,6 +164,27 @@ def close_holes(ob):
             _cap(bm, [f for f in bm.faces if f not in before], uvl)
         bm.to_mesh(me); me.update()
     bm.free(); return n
+
+
+def socket_lid(ob, sockets):
+    """how far the caps of the eye sockets stand out over their rim planes, where the flat eyes lie (x eye radius; under 0 = behind them)."""
+    me = ob.data; uv = me.uv_layers['UV0'].data; u0 = _uv_patch(CAP_PATCH, 0, 0)[0]; W = np.array([v.co[:] for v in me.vertices]); top = -np.inf
+    lids = [list(p.vertices) for p in me.polygons if all(uv[li].uv[0] >= u0 - 1e-6 and uv[li].uv[1] < STRIP / (FAR_TEX / 2) for li in p.loop_indices)]
+    for c, n, r, _ in sockets:
+        n = np.asarray(n, float) / np.linalg.norm(n)
+        for f in lids:
+            q = W[f] - np.asarray(c, float); h = q @ n
+            if np.linalg.norm(q.mean(0) - h.mean() * n) <= r and abs(h.mean()) < 0.5 * r: top = max(top, float(h.max()) / r)
+    return round(top, 3) if np.isfinite(top) else None
+
+
+def eye_upright(discs):
+    """how well the flat eyes' map stands: v with the height, u with the way to the snout (-x here), the worse of the two over both eyes (1 = upright, -1 = on its head)."""
+    out = []
+    for d in discs:
+        uv = np.array([l.uv[:] for l in d.data.uv_layers['UV0'].data]); q = np.array([d.data.vertices[l.vertex_index].co[:] for l in d.data.loops])
+        out += [np.corrcoef(uv[:, 1], q[:, 2])[0, 1], np.corrcoef(uv[:, 0], -q[:, 0])[0, 1]]
+    return round(float(min(out)), 3) if out else None
 
 
 def eye_discs(discs, lod):

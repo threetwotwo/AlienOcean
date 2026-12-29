@@ -14,7 +14,7 @@ render_mode cull_disabled, depth_draw_opaque;
 //! fit: silver fin_flesh fin_see fin_through px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
 //! fit: tone_spread fin_flank fin_over mirror_neutral scale_mirror mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome eye_foil organ_glow
 //! fit: seat_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus pigment_full skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen pale_fill
-//! fit: fan_wing ray_waves fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
+//! fit: fan_wing ray_waves box_at fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
 // (never repeated: a fin's foot lies at the lower edge of its map, and seen at a slant its pixels took in the map's other edge, the coloured tips of other fins: two blue slivers along the
 // foot of a moon wrasse's green back fin, 24 Dec)
@@ -343,6 +343,12 @@ uniform vec2 flesh_at = vec2(0.3, 0.44);      // the stations over which the sti
 uniform float nape_swell = 0.09;        // DEFAULT, ESTIMATE: how much thicker the muscle over the spine is with the skull lifted all the way (it shortens by about a tenth and keeps its volume)
 uniform vec4 nape_at = vec4(0.24, 0.34, 0.42, 0.68);      // the stations where it begins, is full, is still full, and has run out
 
+// A fish in a hard box (28 Dec, the boxfish and the cowfish: their plates are grown into one shell from the lips to the tail's stalk). Nothing of the shell bends, whatever wave or turn the fish
+// is given: only the stalk that comes out of its rear and the tail on it swing, as on a hinge, and the fins stand on the shell. The horns of a cowfish reach back past the stalk, so it is not the
+// station alone that says what is shell: it is what lies further off the stalk's own line than the stalk is thick.
+uniform vec3 box_at = vec3(0.0);      // the station where the shell ends, how high the stalk's line lies, how far off it the stalk reaches (body lengths; school_node.gd _box_uniforms); 0 = a fish that bends
+float boxed(float s, vec3 at, float drive) { return mix(s, min(s, box_at.x), drive > 0.02 ? 1.0 - step(2.5, drive) : smoothstep(box_at.z, 1.35 * box_at.z, length(at.yz - vec2(box_at.y, 0.0)))); }
+
 // the back and belly fins' soft rays lean on top of the body wave: a share (COLOR.g = 1 - share, the maker's rig.median_sway) of the
 // sway their own root (COLOR.b = 1 - how far ahead it is, body lengths) had this many beats ago (extras swim.rig.median_sway); an export without the channel draws 1 = none
 uniform float fin_sway_delay = 0.125;
@@ -602,9 +608,11 @@ uniform float fold_on = 0.0;
 
 // A triggerfish swims with the soft rays of its back fin and of the fin under its belly (28 Dec, Gary: "each should carry its own motion fingerprint"; Korsmeyer 2002: both at one rate, the tail only
 // helps in a hurry): each ray leans to one side and the other about its own hinge, a little after the ray ahead of it, so a wave runs back along the fin and drives the fish on. d.z = how far a
-// ray leans, d.w = where the wave stands (rad; head_motion.gd put_spine). A squirrelfish that hangs still shivers with the same rays.
+// ray leans, d.w = where the wave stands (rad; head_motion.gd put_spine). A squirrelfish that hangs still shivers with the same rays. Where the two fins do not lean alike (a boxfish hovers on its
+// belly fin alone, its back fin joins as it goes faster: Hove 2001), d.w also carries the belly fin's own lean, in thousandths of a rad, over the turns of the wave.
 uniform float ray_waves = 0.0;           // waves in a body length of fin; 0 = none
 void ray_wave(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d) {
+	float own = floor(d.w / 8.0); d.w -= 8.0 * own; if (own > 0.0 && w.w > 1.5) d.z = 0.001 * own;
 	vec2 r = V.xy - w.xy; float len = length(r), k = 6.2831853 * ray_waves, g = smoothstep(0.25, 0.7, w.w) * (0.55 + 0.45 * smoothstep(0.0, 0.12, len));
 	float at = d.w - k * (0.5 - w.x) - 5.0 * len, th = d.z * g * sin(at), c = cos(th), s = sin(th), slope = len * d.z * g * cos(at) * k, up = r.y < 0.0 ? -1.0 : 1.0;      // (a soft ray's tip comes after its root)
 	V = vec3(w.xy + r * c, V.z * c + len * s); N = normalize(vec3(N.x - N.z * slope, N.y * c - up * s * N.z, N.z * c)); T = normalize(T + vec3(0.0, 0.0, T.x * slope));
@@ -712,7 +720,7 @@ void vertex() {
 			if (tail_flex.w > 0.0 && CUSTOM3.w > 2.5) { float a = lateral(0.97, INSTANCE_CUSTOM.r, INSTANCE_CUSTOM.g).x, b = lateral(0.97, INSTANCE_CUSTOM.r + 1.5707963, INSTANCE_CUSTOM.g).x; fd.w += TAIL_BREATH * min(INSTANCE_CUSTOM.a * swim_on, 1.0) * (a * a / max(a * a + b * b, 1e-9) - 0.5); float bow = mix(TAIL_BOW.x, TAIL_BOW.y, clamp(length(fv.xy - CUSTOM3.xy) / tail_flex.x, 0.0, 1.0));
 				own.z = bow * (CUSTOM3.z * fd.w + (head_on > 0.5 ? tail_flex.w * texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0).y : 0.0)); fd.w = 1.0; }      // (.. and the whole fan leans a little, each fish its own way: head_motion.gd fan_lean)
 			fold_pose(fv, fn, ft, own, fd);
-			if (ray_waves > 0.0 && CUSTOM3.w > 0.25 && CUSTOM3.w < 2.5) { vec4 rd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0); if (rd.z > 0.002) ray_wave(fv, fn, ft, CUSTOM3, rd); }
+			if (ray_waves > 0.0 && CUSTOM3.w > 0.25 && CUSTOM3.w < 2.5) { vec4 rd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0); if (rd.z > 0.002 || rd.w > 8.0) ray_wave(fv, fn, ft, CUSTOM3, rd); }
 			VERTEX = fv; NORMAL = fn; TANGENT = ft;
 		}
 		if (who_on > 0.5) { vec3 wv = VERTEX; who_build(wv, rest, build, smoothstep(0.9, 1.0, COLOR.b)); VERTEX = wv; }
@@ -743,7 +751,7 @@ void vertex() {
 	float amp = INSTANCE_CUSTOM.a * swim_on;
 	// a side fin or a belly fin stands on the slice it grows from and is carried by it whole: led by the slices behind it, it would bend along a flank it does not touch
 	float on_fin = clamp(CUSTOM2.r + CUSTOM2.g + CUSTOM2.b + CUSTOM2.a, 0.0, 1.0); int of_fin = CUSTOM2.r + CUSTOM2.g > CUSTOM2.b + CUSTOM2.a ? 0 : 2; vec3 foot = 0.5 * (fan_pv[of_fin] + fan_pv[of_fin + 1]);
-	float sl = fan_on > 0.5 ? mix(s, 0.5 - foot.x, on_fin) : s; vec3 wave = amp * lateral(sl, ph, U);
+	float sl = fan_on > 0.5 ? mix(s, 0.5 - foot.x, on_fin) : s; if (box_at.x > 0.0) sl = boxed(sl, rest, fold_on > 0.5 ? CUSTOM3.w : 0.0); vec3 wave = amp * lateral(sl, ph, U);
 	float back_of = (1.0 - COLOR.b) * fin_back_reach, thr = smoothstep(THREAD.x, THREAD.y, back_of);
 	if (thr > 0.0) wave = mix(wave, amp * vec3(thread_sway(s - back_of, back_of, ph, U), (thread_sway(s - back_of, back_of + 0.02, ph, U) - thread_sway(s - back_of, back_of - 0.02, ph, U)) / 0.04, 0.0), thr);
 	float rise = 0.0, run = 0.0; vec4 ray = vec4(0.0);      // how steeply the fan leans aside from its lower edge to its upper one; how far along its ray a point of the tail stands; that ray's root: how far aside, its direction, and the ray's own way from there to this point and at it (rad)
@@ -757,6 +765,7 @@ void vertex() {
 	}
 	float w = wave.x, dw = clamp(wave.y, -0.9, 0.9), lean = asin(dw);
 	vec2 turn = vec2(bend); if (head_on > 0.5) turn.y += texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0).x;
+	if (box_at.x > 0.0) turn = vec2(0.0, turn.y);
 	vec3 line = spine_line(sl, turn);
 	float curve = wave.z + (sl < spine_at.z ? turn.x : turn.y);      // how sharply it bends here (1 / body length), plus = the +z side is the inner one
 	float inner = curve * flesh * smoothstep(flesh_at.x, flesh_at.y, sl) * (1.0 - smoothstep(0.9, 1.0, sl)) * (fan_on > 0.5 ? mix(VERTEX.z, sign(VERTEX.z) * abs(foot.z), on_fin) : VERTEX.z);
@@ -765,7 +774,7 @@ void vertex() {
 	// the slice, square to the line: x back along it, z across it
 	if (run > 0.0) lean = ray.y + ray.w;
 	float ang = line.z + lean; float c = cos(ang), sn = sin(ang); vec2 ahead = vec2(c, -sn), aside = vec2(sn, c);
-	float fsw = 1.0 - COLOR.g; if (fsw > 0.003) w += fsw * amp * lateral(s - back_of, ph - 6.2831853 * fin_sway_delay, U).x;
+	float fsw = 1.0 - COLOR.g; if (fsw > 0.003 && box_at.x == 0.0) w += fsw * amp * lateral(s - back_of, ph - 6.2831853 * fin_sway_delay, U).x;
 	float back = line.x - dw * dw * max(sl - 0.5, 0.0) / 6.0;      // (the wave takes its length out of the body too)
 	// a ray of the tail keeps its length however it bends: it goes on from the stalk's end in the stalk's direction and turns away from it by the angle of its give. Laid out like the body, by how far
 	// aside each point goes and by its last slope, a broad tail's edge was drawn in past the middle of its own rays in a hard start, and the fan folded over
@@ -779,7 +788,10 @@ void vertex() {
 	cl_small = px_small * (1.0 - smoothstep(px_small_len.y, px_small_len.x, fish_px));
 	// the platelets' mirror normal: the vertical part laid flat by `platelet`; on the belly's keel and the back's ridge (no side
 	// left in the normal) the mirror faces the fish's own side (object z), as the platelets there do
-	vec3 pn_o = vec3(NORMAL.x, NORMAL.y * (1.0 - platelet), NORMAL.z + (NORMAL.z >= 0.0 ? 0.08 : -0.08));
+	// (on the midline itself the normal has no side either: each half of the skin is a map of its own there, and the way that map turns tells which. Read off the normal alone, the right half's
+	// midline had the left half's mirror, and a belly as flat as a boxfish's wore a pale stripe one row of faces wide down its middle, 29 Dec)
+	float own_side = abs(NORMAL.z) > 0.01 ? sign(NORMAL.z) : dot(cross(NORMAL, TANGENT), BINORMAL) > 0.0 ? -1.0 : 1.0;
+	vec3 pn_o = vec3(NORMAL.x, NORMAL.y * (1.0 - platelet), NORMAL.z + 0.08 * own_side);
 	cl_pn = vec4((MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz, rest.x);
 	cl_wn = vec4((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz, rest.y);   // the swum normal before any normal map (belly_lift's smooth facing)
 	cl_side = vec4((MODEL_MATRIX * vec4(aside.x, 0.0, aside.y, 0.0)).xyz, rest.z);   // round A5: the fish's own side (object z turned by the midline slope)
@@ -804,6 +816,7 @@ void vertex() {
 uniform float relief_fill = 0.0;
 const float GLEAM_LEAST = 0.006;      // a wet gleam on bare skin is never narrower than this (body lengths): on the crest of a brow the lamp's picture shrank to a hair, a pale line ruled from the nape to the nostrils (sergeant major met head on, 27 Dec); spread wider it is fainter by as much
 const float FILM_TURN = 80.0;      // how tightly a form turns (radians in a body length) for the film on it to mirror a clean line: a flank turns 3 to 8, a forehead 15 to 40 (ESTIMATE), a lip or a gill cover's edge 50 and more (20 until 26 Dec: every rounded forehead was drawn with a lip's bright line; and by its 4th power, not its square: a tenth of a lip's line was left on a forehead, one hard bright line down the middle of every fish that swam straight at you, 26 Dec evening)
+uniform float film_tight = 0.0;        // 1 = UV2.x says how tightly the form turns there (0 a flank .. 1 an edge; maker cage/near.py film_tight), read evenly over the skin; 0 = an export that does not say: read off each triangle, which tears where they are small
 const float FILM_LEAN = 0.22;      // how far the scales lean apart, radians
 uniform float mucus = 0.0;
 // (24 Dec) what a wet skin mirrors edge on takes the skin's own hue, by this share: a tenth of the pale sand's light laid over a clownfish's orange turned its cheeks and lips grey seen from the front,
@@ -1263,7 +1276,8 @@ void fragment() {
 		// (the film lies over scales that each lean a little their own way: where the form itself hardly turns, on the flank and the nape, that spreads the lamp's picture wide and faint, through the coat;
 		// on a lip, a lid or the gill cover's edge it stays a fine bright line. Without it a moon wrasse's long flat side mirrored one hard white bar: plastic, 24 Dec. A fin's foot, cl_sheen 0, goes with the flank;
 		// bare: the head's skin has few scales or none and lies smooth, so it keeps a soft wet gleam)
-		float turn = length(fwidth(skin_n)) / max(length(fwidth(rest)), 1e-6), level = cl_sheen <= 0.0 ? 1.0 : 1.0 / (1.0 + pow(turn / FILM_TURN, 4.0)), bare = level * bare_head, cw = sqrt(0.055 * 0.055 + FILM_LEAN * FILM_LEAN * (level - 0.85 * bare) + bare * GLEAM_LEAST * GLEAM_LEAST * turn * turn), core = exp(-pow(a / cw, 2.0)) * 0.055 / cw;
+		float level = 1.0 - UV2.x, turn = FILM_TURN * pow(1.0 / max(level, 1e-3) - 1.0, 0.25); if (film_tight == 0.0) { turn = length(fwidth(skin_n)) / max(length(fwidth(rest)), 1e-6); level = 1.0 / (1.0 + pow(turn / FILM_TURN, 4.0)); } if (cl_sheen <= 0.0) level = 1.0;
+		float bare = level * bare_head, cw = sqrt(0.055 * 0.055 + FILM_LEAN * FILM_LEAN * (level - 0.85 * bare) + bare * GLEAM_LEAST * GLEAM_LEAST * turn * turn), core = exp(-pow(a / cw, 2.0)) * 0.055 / cw;
 		vec3 own_hue_ = cl_dalb / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-3), edge_ = mix(vec3(1.0), own_hue_, EDGE_OWN); vec3 through = (1.0 - level + HEAD_GLEAM * bare) * mix(vec3(1.0), own_hue_, GLEAM_OWN * bare) * (1.0 - 0.3 * (level - bare));
 		vec3 tint = mix(vec3(1.0), 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + 16.0 * a), 0.25 * (1.0 - core));
 		EMISSION += mu * AO * lit * (FILM_WIDE * wide * tint + 1.1 * core * through);
