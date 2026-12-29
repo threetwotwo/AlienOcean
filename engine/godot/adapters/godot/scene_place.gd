@@ -50,6 +50,7 @@ static func _xf(m: Array, up: float) -> Transform3D:
 func setup(path: String, ground: Array, surface_y: float) -> void:
 	name = "ScenePlace"; lift = surface_y; var t0 := Time.get_ticks_msec()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var own_sand: Dictionary = d.get("stone_sand", {}); stone_sand = String(own_sand.get("sand", stone_sand)); stone_sand_shade = float(own_sand.get("sand_shade", stone_sand_shade))      # a part's own "stone_sand" {"sand", "sand_shade"}: the garden's cream lay round the feet along the way out like scraps of paper (29 Dec 2026)
 	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); _cheap_sand(); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
 	if part and d.has("reef") and OS.get_environment("AO_BESIDE_REEF") != "0": var own_ := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own_      # what grows on this part's own rocks (kit/moss.py); AO_BESIDE_REEF=0 leaves it out, to time it
 	if CaveTufts.ON:
