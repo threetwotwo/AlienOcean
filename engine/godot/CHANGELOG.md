@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, ships thread): scars that look like damage
+- Catalogue: "Damage looks like flat grey stickers." `look/ship_scars.gdshaderinc`: a hard blow dents the metal (a smooth hollow with a raised rim, `ship_scars.gd` dents(), the worst six: it turns the hull's direction, not its outline); the torn edge of the paint is a lip 3 to 4 mm wide that catches the light up close; what lies bare is bright brushed aluminium that mirrors the water.
+- `ship_scars.gd` sides, `vessel_rig.gd` skin_side: a scar knows which way the hull looks where it was knocked. WHY: scratches were laid on from the hull's three axes and bent in a sharp V where two of them met; now the rock's teeth cut planes that hold the way it went and the way it pressed, straight over every bulge, and a side that the rock never saw keeps its paint. One reading of the grain for a scratch instead of two.
+- The painted 03 stayed whole over bare metal: it was as rough as rubber, and the scars tell stuffs by that. `tools/small_sub/recoat.py number` (built models), `build.py` (a new hull).
+- `_grain()`: straight cracks between flakes in the lacquer, and beside how fast the paint holds, which way it holds faster.
+- `test_ship_scars.gd` 19: S11 dents by the blow (fault soft_metal), S12 the number is paint (fault rubber). `tools/ship_look.gd` SCARS uses the skin's direction.
+- Not timed on the Mac. A hull that was never knocked costs nothing more.
+
 ## 0.6.0-dev (29 Dec 2026, ships thread): the lamps' switch, fat and stubby
 - Gary: "can make the level bigger/stumpier, cartoonish light switch." `tools/small_sub/sub_b.py` key, collar GATE: a round club on a ball, 38 mm wide and 30 mm thick (26 and 10 before), 39 mm long, thrown 26 degrees up and down; a small light in its end (`on_end`; `look/sub_line.gdshader`: by day it outshines the sunlit paint round it). `cabin.py` KEYS, SIGNS: the left group moved so that every distance stayed (12 mm from sign to control, 32 mm to the next pair). `small_sub.json` controls.lamps, `reach.py`: her fingertip meets its end.
 - `build.py`: the painted 03 gets the coat's own roughness when the hull is built anew, so that it can chip with the coat (the scars tell stuffs by how rough they are).
