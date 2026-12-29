@@ -23,7 +23,7 @@ FREE={1:.24,2:.30,3:.38,4:.24,5:.75,6:.42,7:.10,8:.97}; NJ=4      # from where a
 CURLS=[(0,.0085,.034,1.0),(2.1,.0095,.031,.93),(4.2,.0085,.030,.87),(1.2,.0115,.017,.74),(3.4,.0115,.015,.97),(5.2,.011,.014,.80)]      # the curl's strands: where round its middle, how far out, how broad, how much of its length
 STIFF={1:1.9,2:1.35,3:.95,4:.75,5:6.,6:3.2,7:2.0,8:9.}      # the fringe lies in the still air of her helmet, the curl holds its shape; the two rows underneath give less than those over them, or their ends came through as she set off
 class Lock:
-    def __init__(s,**k): s.__dict__.update(dict(w=.034,th=.42,d=.0,flick=0.,wave=.0,sweep=0.,root=.55,tip=1.0,tw=0.,kind=0,free=.4,tone=0.,lay=0.,rise=0.),**k)
+    def __init__(s,**k): s.__dict__.update(dict(w=.034,th=.42,d=.0,flick=0.,wave=.0,sweep=0.,root=.55,tip=1.0,tw=0.,kind=0,free=.4,tone=0.,lay=0.,rise=0.,full=0.),**k)
 CROWN=[.30,.55,.85,1.05,1.0]      # how thick a hank is on its way from the whorl
 SMOOTH=.60; SHUT=.22      # and how dark the deepest place between two locks gets
 WS=.004                             # how deep it lies in the crown there
@@ -43,7 +43,7 @@ def off_face(P,h,B=None,w=0.,lay=0.):
     if B is not None:      # its edges too: beside the eye the lock's inner edge took in the end of her lashes
         for k in (-.42,.42): Q=P+B*(w*k)[:,None]; y=np.minimum(y,FACE(Q[:,[2,0]])-h*.30-.001-lay-(Q[:,1]-P[:,1]))
     P[:,1]=np.minimum(P[:,1],y); P[1:-1,1]=np.minimum(P[1:-1,1],.5*P[1:-1,1]+.25*(P[:-2,1]+P[2:,1])); return P
-FULLER={2:.12,3:.22,4:.14}      # at FULL = 1: how much broader the locks at the back and beside her ears are
+FULLER={2:.14,3:.30,4:.16}      # at FULL = 1: how much broader the locks at the back and beside her ears are
 RISE={1:.20,2:.28,4:.34}      # over which share of its length
 GEAR=None; EASE=.030; OVER=.012      # m: an end that is this near the outside of a cup goes over it
 def reach(P): under(P[:2],.01,.01); q=P[:,:2]-a([0,Y0]); return GEAR[0](np.c_[P[:,2],np.arctan2(q[:,0],q[:,1])])
@@ -71,6 +71,7 @@ def lies(X,lay,t):
     P=g3(X); q=P.copy(); k=ss(.06,.26,t)[...,None]; lay=(PRESS*lay).ravel(); s_=q.shape; q=q.reshape(-1,3); q=arms(rooms()[3],rooms()[2].off(rooms()[1].off(q,LIEB+lay),LIEB+lay),LIEB+lay); q=rooms()[0].off(q,LIE+lay,12)
     return X+k*(h3(q.reshape(s_))-X)
 def slim(L,t): return .10+.90*ss(0,L.rise,t) if L.rise>0 else 1.      # a lock that comes out from between others starts as a point and swells: with a full round root it looked like a finger when a swim blew the locks above it back
+def fuller(L,t): return 1+L.full*ss(.22,.55,t)      # only from her ears down: broader on the crown too, the locks cut each other there in ragged edges
 def frame(L,n):
     """middle line of a hank with its way, outside and side"""
     P=cr(L.P,n); T=nm(np.gradient(P,axis=0)); O=P-a([0,Y0,0]); O[:,2]=(P[:,2]-1.45)*.8*ss(1.40,1.56,P[:,2]); t=np.linspace(0,1,n)
@@ -86,7 +87,7 @@ def strands(L,g,most=9):
         return out
     wf=w*(FINE if L.kind==6 else 1.); m=min(most,5 if wf>.100 else 4 if wf>.070 else 3 if wf>.044 else 2 if wf>.028 else 1)
     if m==1: return [(P,N,w,1.,0.,0.)]
-    x=np.linspace(-1,1,m)+g.normal(0,.10,m); pr=np.interp(t,GATHER[0],[L.root]+GATHER[1][1:])*slim(L,t); own=g.integers(m); out=[]; long_=g.permutation(m); sh=g.uniform(.50,.66,m)*(2.6/(m+.6)); f=(g.normal(0,.0020,m)+x*.0010); f[own]+=np.sign(x[own]+.01)*min(.010,.13*w); ph=g.uniform(0,6,m)
+    x=np.linspace(-1,1,m)+g.normal(0,.10,m); pr=np.interp(t,GATHER[0],[L.root]+GATHER[1][1:])*slim(L,t)*fuller(L,t); own=g.integers(m); out=[]; long_=g.permutation(m); sh=g.uniform(.50,.66,m)*(2.6/(m+.6)); f=(g.normal(0,.0020,m)+x*.0010); f[own]+=np.sign(x[own]+.01)*min(.010,.13*w); ph=g.uniform(0,6,m)
     for k in range(m):
         e=1-.045*long_[k]-.02*g.random()-(.09 if k==own and m>1 else 0); lat=x[k]*w*.33*pr+f[k]*ss(.55,1,t)+.0022*np.sin(t*5.5+ph[k])*ss(.3,.8,t); dep=(.0030*((k%2)-.5)+g.normal(0,.0008))*ss(.1,.5,t)-(.03+.14*ss(.30,.70,t))*w*x[k]**2*pr*L.th*2
         out.append((P+B*lat[:,None]+N*dep[:,None],nm(N+B*(x[k]*.45)),w*sh[k]*1.12,e,g.normal(0,.045),x[k]*w*330.))
@@ -99,7 +100,7 @@ def body(L,g,most=9):
     Rn,Sn=rings(L); V=[];F=[];tt=[];xx=[];yy=[];TT=[];to=[];ux=[];NN=[];LA=[]; n=0
     for (P,N,w0,e,tone,ox) in strands(L,g,most):
         q=soft(np.linspace(0,1,Rn))*e; s0=np.linspace(0,1,len(P)); P=np.stack([np.interp(q,s0,P[:,k]) for k in range(3)],1); N=np.stack([np.interp(q,s0,N[:,k]) for k in range(3)],1); T=nm(np.gradient(P,axis=0)); N=nm(N-(N*T).sum(1)[:,None]*T); B=np.cross(T,N); t=soft(np.linspace(0,1,Rn))
-        w=w0*np.interp(t,PROF[0],[L.root]+PROF[1][1:])*slim(L,t); th=max(L.th,.44); h=w*th*(np.interp(t,[0,.22,.45,.72,1],CROWN) if L.kind in (3,5) else np.interp(t,[0,.25,.7,1],[.55,1,1.05,1.0])); f=np.linspace(0,2*np.pi,Sn,endpoint=False); x=np.cos(f); y=np.sin(f); y=np.where(y>0,np.abs(y)**.85,-.55*np.abs(y))
+        w=w0*np.interp(t,PROF[0],[L.root]+PROF[1][1:])*slim(L,t)*fuller(L,t); th=max(L.th,.44); h=w*th*(np.interp(t,[0,.22,.45,.72,1],CROWN) if L.kind in (3,5) else np.interp(t,[0,.25,.7,1],[.55,1,1.05,1.0])); f=np.linspace(0,2*np.pi,Sn,endpoint=False); x=np.cos(f); y=np.sin(f); y=np.where(y>0,np.abs(y)**.85,-.55*np.abs(y))
         if L.kind==6: P=off_face(under(P,h,w,B),h,B,w,L.lay)
         if L.kind in (1,2,3,4): P=under(P,h,w,B)
         if L.kind==7: k=1-RUN*ss(.52,1.,t); w=w*k; h=h*k      # the curl runs out in one clean point
@@ -147,7 +148,7 @@ def fringe(x0,z0,x1,z1,d=.004,bow=.0,n=8):
 CURL=a([[-.006,.058,1.600],[-.016,.053,1.632],[-.023,.049,1.660],[-.022,.046,1.688],[-.012,.046,1.716],[.006,.049,1.741],[.030,.053,1.757],[.056,.057,1.754],[.074,.061,1.734],[.078,.064,1.708],[.066,.066,1.690]])
 def grow(seed=7,**K):
     g=np.random.default_rng(seed); LK=[]; D=np.pi/180
-    def one(az,zr,ze,d,w,whorl=False,kind=2,sweep=0.,flick=0.,wave=0.,tone=0.,tw=0.,th=.40,**k): P=path(az*D,zr,ze,d,g,whorl,sweep=sweep,flick=flick,wave=wave,sink=0. if whorl else .026 if kind==4 else .024 if kind==2 else 0.,back=kind in (1,2,3,4)); LK.append(Lock(P=under(cr(P,25),.012,w) if kind in (1,2,3,4) else P,rise=0. if whorl or kind not in RISE else RISE[kind],w=w*(BIG*(1+FULL*FULLER.get(kind,0.)) if kind!=6 else 1.08),th=th,kind=kind,tone=tone,tw=tw,az=az*D,**k))
+    def one(az,zr,ze,d,w,whorl=False,kind=2,sweep=0.,flick=0.,wave=0.,tone=0.,tw=0.,th=.40,**k): P=path(az*D,zr,ze,d,g,whorl,sweep=sweep,flick=flick,wave=wave,sink=0. if whorl else .026 if kind==4 else .024 if kind==2 else 0.,back=kind in (1,2,3,4)); LK.append(Lock(P=under(cr(P,25),.012,w) if kind in (1,2,3,4) else P,rise=0. if whorl or kind not in RISE else RISE[kind],full=FULL*FULLER.get(kind,0.),w=w*(BIG if kind!=6 else 1.08),th=th,kind=kind,tone=tone,tw=tw,az=az*D,**k))
     def row(az0,az1,n,zr,ze,d,w,whorl=False,kind=0,fl=(-.006,.016),tone=0.,wv=.008,sw=.16,lean=0.,zv=.014,vee=0.):
         br=np.tile([1.32,.72,1.1,.62,1.22,.85],3)[:n]; br=br[g.permutation(n)] if n>6 else br; br=br/br.sum()*(az1-az0); c=az0+np.cumsum(br)-br/2      # broad and narrow in turn
         for i in range(n):
@@ -156,7 +157,7 @@ def grow(seed=7,**K):
     row(-106,106,9,1.505,1.262,.026,.074,kind=2,fl=(-.006,.024),tone=-.10,lean=.14,wv=.014,sw=.24,zv=.020)
     # the outer hanks, set one by one (slim ones lie on broad ones, so where two cross one is wholly on top): angle, how low, width, sweep round, turned out at the end, S
     for az,ze,w,sw,fl,wv,tn in ((-112,1.342,.050,.10,.020,.006,.02),(-92,1.300,.084,.22,.010,-.012,.06),(-60,1.326,.060,.30,.026,.010,-.04),(-38,1.284,.092,.10,.002,.014,.05),(-12,1.318,.064,-.26,.020,-.012,.10),(8,1.276,.088,.18,.000,.016,-.02),(36,1.308,.070,.28,.024,-.010,.06),(56,1.288,.082,-.12,.006,.012,.0),(82,1.330,.058,-.24,.016,-.008,.09),(100,1.302,.076,-.14,.010,.010,-.03),(116,1.350,.046,-.06,.022,.0,.04)):
-        one(az,1.556+g.uniform(-.01,.01),ze,g.uniform(-.001,.001)-(0. if w>.07 else .004+(.0035*FULL if abs(az)<105 else 0)),w,True,3,sweep=sw,flick=fl,wave=wv,tone=tn,tw=g.normal(0,.5),th=.36 if w>.07 else .46)
+        one(az,1.556+g.uniform(-.01,.01),ze,g.uniform(-.001,.001)-(0. if w>.07 else .004),w,True,3,sweep=sw,flick=fl,wave=wv,tone=tn,tw=g.normal(0,.5),th=.36 if w>.07 else .46)
     for az,zr,ze,sw,fl,w,wv in ((-76,1.556,1.306,.42,.030,.030,.012),(-24,1.556,1.290,-.40,.016,.028,-.014),(22,1.556,1.300,.46,.030,.026,.014),(68,1.556,1.296,-.36,.026,.030,-.012)): one(az,zr,ze,-.003,w,True,4,sweep=sw,flick=fl,wave=wv,tone=.12,th=.50,root=.22)      # slim ones that cross the others; they too come from the whorl (they began halfway down, and their root stood out like a leaf)
     # three that break the outline: they lift off the round of her head and turn out
     for az,zr,ze,sw,fl,w,wv in ((-54,1.560,1.352,-.22,.040,.042,.010),(40,1.555,1.330,.26,.042,.046,-.010),(8,1.560,1.372,-.30,.030,.036,.012)): one(az,zr,ze,-.007,w,True,4,sweep=sw,flick=fl,wave=wv,tone=.06,th=.50,tw=.3)
