@@ -16,7 +16,7 @@ FOLD = [11.0, 9.5, 12.5, 10.5]              # mm from ridge to ridge
 def folds(seed, lam):
     r = np.random.default_rng(seed); w, h = W // 2 * 2, H // 2; dx, dy = 480.0 / w, DY * 2       # a sheet twice as wide as the leaf, so its edges know nothing of the sheet's
     kx = np.fft.fftfreq(w, dx) * lam; ky = np.fft.fftfreq(h, dy)[:, None] * lam; k2 = kx**2 + ky**2; L = -(1 - k2)**2; v = (np.arange(h) / h)[:, None]
-    hold = 0.015 + 0.9 * np.exp(-(v / 0.09)**2) + 0.10 * np.clip((v - .85) / .15, 0, 1); soft = gaussian_filter(r.standard_normal((h, w)), 22, mode="wrap"); hold = hold * (1 + 1.2 * soft / soft.std() * .5).clip(.15, 3)
+    hold = 0.07 + 0.9 * np.exp(-(v / 0.09)**2) + 0.10 * np.clip((v - .85) / .15, 0, 1); soft = gaussian_filter(r.standard_normal((h, w)), 22, mode="wrap"); hold = hold * (1 + 1.2 * soft / soft.std() * .5).clip(.15, 3)
     u = 0.2 * r.standard_normal((h, w)); dt = 0.35
     for i in range(260):
         f = np.fft.fft2(u); pull = -hold * np.real(np.fft.ifft2(np.minimum(ky**2, 1.2) * f)) * 1.1
@@ -36,9 +36,15 @@ def leaf(i):
         while at < 1215: size = r.uniform(.45, .7); d = y - at; long_ = 15.0 * size; edge = np.maximum(edge, .905 + .085 * size * np.clip(1 + d / long_, 0, 1) ** 1.8 * (d <= 0) + 0 * d); edge = np.maximum(edge, np.where(d > 0, .905 + .085 * size * np.clip(1 - d / 4.0, 0, 1), .905)); at += r.uniform(17, 26)
         side = X if s else -X; A = np.where(side > 0, (gaussian_filter(edge, .8)[:, None] - side) * W / 2, A)
     worn = gaussian_filter(r.standard_normal(W), 16, mode="nearest"); worn /= abs(worn).max(); tip = [2.0, 26.0, 8.0, 44.0][i]; A = np.minimum(A, (1250.0 - tip * (1 + worn)[None, :] - y[:, None]) / DY)
-    q = np.zeros((H, W, 4)); q[..., 0] = .5 + .5 * np.clip(-gx * .8, -1, 1); q[..., 1] = .5 + .5 * np.clip(-gy * .8, -1, 1); patch = gaussian_filter(r.standard_normal((H, W)), (34, 20)); q[..., 2] = np.clip(.5 + .16 * patch / patch.std() + .16 * (1 - X**2) - .10, 0, 1); q[..., 3] = np.clip(.5 + A / 6.0, 0, 1)
-    return q
+    q = np.zeros((H, W, 4)); q[..., 0] = .5 + .5 * np.clip(-gx * .8, -1, 1); q[..., 1] = .5 + .5 * np.clip(-gy * .8, -1, 1); patch = gaussian_filter(r.standard_normal((H, W)), (34, 20)); q[..., 2] = np.clip(.5 + .16 * patch / patch.std() + .16 * (1 - X**2) - .10, 0, 1); q[..., 3] = np.clip(.5 + A / 12.0, 0, 1)
+    # what lies in it, look/kelp_leaf_in.png: R how high the skin stands (its folds are shaded, from the other side the hills are the folds), G pigment: cells and fibres that drink light, drawn out along the leaf,
+    # B crust: colonies of moss animals that settle and spread outward until they meet, a lace of small cells; most on the older half
+    fib = gaussian_filter(r.standard_normal((H, W)), (2.5, 1.6)); dots = gaussian_filter(r.standard_normal((H, W)), (1.5, 1.2)); w_ = np.zeros((H, W, 4)); w_[..., 0] = height; w_[..., 1] = np.clip(.5 + .08 * fib / fib.std() + .20 * np.clip(dots / dots.std() - .6, 0, 2), 0, 1)
+    age = np.full((H, W), 9.0); yy, xx = np.mgrid[0:H, 0:W]; wob = gaussian_filter(r.standard_normal((H, W)), 7); wob /= wob.std()
+    for c_ in range(11): cy, cx, size = r.uniform(.25, .97) * H, r.uniform(.05, .95) * W, r.uniform(5, 15); age = np.minimum(age, np.hypot((yy - cy) * DY, (xx - cx) * DX) / size + .16 * wob)
+    cells = np.cos(xx * DX * 2.4 + (yy % 2)) * np.cos(yy * DY * 1.9); w_[..., 2] = np.clip((1 - age) * 6, 0, 1) * np.clip(.72 + .28 * cells + .2 * np.clip(age, 0, 1), 0, 1); w_[..., 3] = 1
+    return np.concatenate([q, w_], 2)
 from concurrent.futures import ProcessPoolExecutor as Pool
-out = np.concatenate(list(Pool(N).map(leaf, range(N))), 1); im = (out * 255 + .5).astype(np.uint8); here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../look/kelp_leaf.png"); Image.fromarray(im, "RGBA").save(here); print("leaf picture", im.shape, os.path.getsize(here) // 1024, "KB")
+out = np.concatenate(list(Pool(N).map(leaf, range(N))), 1); inside = (out[..., 4:] * 255 + .5).astype(np.uint8); out = out[..., :4]; im = (out * 255 + .5).astype(np.uint8); here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../look/kelp_leaf.png"); Image.fromarray(im, "RGBA").save(here); Image.fromarray(inside[..., :3], "RGB").save(here.replace("kelp_leaf", "kelp_leaf_in")); print("leaf picture", im.shape, os.path.getsize(here) // 1024, "KB")
 if len(sys.argv) > 1:
     nx, ny = (out[..., 0] - .5) * 2.5, (out[..., 1] - .5) * 2.5; l = np.clip((nx * -.5 + ny * -.4 + .75) / np.sqrt(1 + nx**2 + ny**2), 0, 1); c = (np.array([.55, .42, .08]) * (.35 + .8 * l * (0.6 + .5 * out[..., 2]))[..., None]) ; a = (out[..., 3] > .5)[..., None]; Image.fromarray((np.clip(np.where(a, c, .85), 0, 1) ** .6 * 255).astype(np.uint8)).save(sys.argv[1])

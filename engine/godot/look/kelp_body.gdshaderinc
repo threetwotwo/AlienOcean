@@ -32,11 +32,11 @@ uniform vec3 col_young : source_color = vec3(0.50, 0.50, 0.055);
 uniform vec3 col_old : source_color = vec3(0.26, 0.185, 0.030);
 uniform vec3 col_stem : source_color = vec3(0.40, 0.325, 0.050);
 uniform float through_k = 1.7;    // what a wet blade lets through, x its own colour: a fifth or so of the light
-uniform float shade_k = 1.8;          // the same for the light of the whole water: leaves in shade stay olive, not slate
+uniform float shade_k = 2.2;          // the same for the light of the whole water: leaves in shade stay olive, not slate
 uniform float far_shade = 0.65;        // what a plant's own leaves take of the sun, for one so far off that its shadow map is a blur or none
 uniform float roof_k = 0.15;           // ART: the canopy seen from below glows gold, as in every photo of one; the haze of our water would pale it
 uniform float sheen = 0.02;
-uniform float glow_through = 0.26;
+uniform float glow_through = 1.0;
 uniform float face_k = 0.62;            // how much of the sun the skin itself sends back: kelp is a dark thing, what is bright in it is light that has come through
 uniform vec3 drinks = vec3(0.12, 0.40, 3.0);      // what a millimetre or so of kelp takes out of the light that goes through it: blue at once, green slowly, red hardly. So a thin place glows yellow, a thick one amber, two leaves deep brown
 uniform float soft_skin = 0.6;          // how much of the skin's fine lean the light inside forgets: it has spread by the time it comes out
@@ -45,7 +45,7 @@ uniform float wet = 0.5;             // the bright water overhead in its wet ski
 uniform float gloss = 0.20;          // the mirror in it: more, and every leaf seen flat wears the pale sky
 uniform float calm = 0.75;            // ART: how far the sun is held level from the ground (calm_z) to the canopy. True light is four times stronger up there and the film turns gold to cream
 uniform float calm_z = 13.0;
-uniform float ridge = 1.0;           // how strongly the wrinkles turn the light
+uniform float ridge = 1.35;           // how strongly the wrinkles turn the light
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 varying vec3 wpos; varying vec3 nrm; varying vec3 acr; varying vec3 lng;
@@ -123,12 +123,18 @@ void vertex() {
 
 float level_(vec3 now, vec3 low) { const vec3 W = vec3(0.2126, 0.7152, 0.0722); return pow(max(dot(now, W) / max(dot(low, W), 1e-9), 1.0), -calm); }
 
+#ifdef NEAR
+uniform sampler2D leaf_in : filter_linear_mipmap_anisotropic, repeat_disable;      // what lies in a near leaf: how high its skin stands, its pigment, the crust on it
+uniform vec3 col_crust : source_color = vec3(0.50, 0.55, 0.42);
+#endif
 void fragment() {
+	float high = 0.5, pigment = 0.5, crust = 0.0, lip = 0.0;
 	vec3 n = normalize(nrm); bool leaf = part > 0.75; float hill = 0.5, rim = 0.0;
 	if (leaf) {      // its skin: ridges, grooves, the toothed edge
 		float kind = floor(own * 3.999), turn = fract(own * 9.7) > 0.5 ? 1.0 : -1.0; vec4 k = texture(leaf_skin, vec2((kind + 0.5 + 0.496 * edge * turn * EDGE) * 0.25, along));
 #ifdef NEAR
 		if (k.a < 0.5) discard;
+		vec3 in_ = texture(leaf_in, vec2((kind + 0.5 + 0.496 * edge * turn * EDGE) * 0.25, along)).rgb; high = dot(normalize(nrm), CAMERA_POSITION_WORLD - wpos) < 0.0 ? 1.0 - in_.r : in_.r; pigment = in_.g; crust = 0.75 * in_.b * smoothstep(0.50, 0.85, h11(own * 23.0)) * (1.0 - young); lip = 1.0 - smoothstep(0.56, 0.90, k.a);
 #endif
 		vec2 g = (k.rg - 0.5) * 2.5 * ridge; n = normalize(n + normalize(acr) * g.x * turn + normalize(lng) * g.y); hill = k.b; rim = smoothstep(0.62, 0.95, abs(edge));
 	} else { float s = sin(luv.x * TAU * 5.0 + along * 9.0 + sin(along * 31.0) * 0.8) * (1.0 - smoothstep(0.004, 0.02, length(fwidth(wpos)))); n = normalize(n + cross(n, normalize(lng)) * s * 0.08); hill = 0.5 + 0.2 * s; }
@@ -137,21 +143,28 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float tone = h11(own * 13.0) - 0.5, old = smoothstep(0.62, 1.0, h11(own * 23.0)) * (1.0 - young);
 	vec3 c = leaf ? mix(mix(col_leaf, col_old, 0.35 * old), col_young, max(max(0.7 * young, 0.55 * smoothstep(0.30, 0.0, along)), 0.20 * rim)) : col_stem; if (part > 0.25 && !leaf) c = mix(col_stem, col_young, 0.65) * 1.35;      // a bulb is full of gas: thin-walled and pale, the brightest thing on the plant
-	c *= 1.0 + tone * vec3(0.34, -0.10, 0.10);      // from olive green to amber brown, leaf by leaf
+	{ float hue_ = h11(own * 37.0); c = mix(c, c * vec3(0.62, 0.92, 0.75), smoothstep(0.55, 0.0, hue_) * 0.8); c = mix(c, c * vec3(1.02, 0.62, 0.45), smoothstep(0.72, 1.0, hue_) * 0.7); } c *= 1.0 + tone * vec3(0.34, -0.10, 0.10);      // from olive green to amber brown, leaf by leaf
 	 if (leaf) c *= mix(mix(0.88, 1.12, hill), 1.0, far_);
-	float deep_ = leaf ? mix(0.20, 1.0, smoothstep(0.0, 0.7, along)) * (0.72 + 0.56 * h11(own * 5.3)) : (part > 0.25 ? 0.7 : 0.6); deep_ = mix(deep_, 1.0, young);      // a plant is dark inside, where its own leaves stand close, and bright at their ends
+	float fold = mix(0.52, 1.18, smoothstep(0.15, 0.75, high));      // light finds its way into a fold less than onto a hill
+#ifdef NEAR
+	if (leaf) { c *= mix(1.25, 0.72, pigment) * fold; c = mix(c, col_young * 1.2, 0.7 * lip); c = mix(c, col_crust * mix(0.8, 1.0, high), crust); } else fold = 1.0;
+#else
+	fold = 1.0;
+#endif
+	float deep_ = leaf ? mix(0.42, 1.0, smoothstep(0.0, 0.7, along)) * (0.72 + 0.56 * h11(own * 5.3)) : (part > 0.25 ? 0.7 : 0.6); deep_ = mix(deep_, 1.0, young);      // a plant is dark inside, where its own leaves stand close, and bright at their ends
 	ALBEDO = c; ROUGHNESS = leaf ? 0.52 : 0.4; SPECULAR = gloss;
 	AO = own_shade(mix(0.55, 1.0, open_)) * deep_; AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
-	if (water_fill_ao > 0.5) { { const vec3 Y = vec3(0.2126, 0.7152, 0.0722); vec3 all_ = max(w_ratio_at(z, 0.8), vec3(1e-5)); v_fr = all_ * clamp(dot(w_fill_here(wpos, vec3(0.447, 0.775, 0.447), z, 0.8), Y) / dot(all_, Y), 0.02, 1.5); }      // (how dark a rock makes it here, not its hue: right under the surface the grid's points hold almost only red, and leaves there turned red)
+	if (water_fill_ao > 0.5) { { const vec3 Y = vec3(0.2126, 0.7152, 0.0722); vec3 all_ = max(w_ratio_at(z, 0.8), vec3(1e-5)); v_fr = all_ * clamp(dot(w_fill_here(wpos, vec3(0.447, 0.775, 0.447), z, 0.8), Y) / dot(all_, Y), 0.30, 1.5); }      // (never under .3: the grid of light is 1 m and coarser, a point of it inside the rock made leaves beside the rock black)
+		{ }      // (how dark a rock makes it here, not its hue: right under the surface the grid's points hold almost only red, and leaves there turned red)
 		ALBEDO *= v_fr; } else { EMISSION = ALBEDO * AO * w_fill_at(z, 0.8); AO = 0.0; }
 	vec3 back = w_fill_at(z, 0.5); float lv = level_(back, w_fill_at(calm_z, 0.5)); back *= lv; AO *= lv; if (water_fill_ao > 0.5) back *= v_fr / max(w_ratio_at(z, 0.8), vec3(1e-5));
 	// light inside: how long its way through is here (a ridge, a slanting look, a bulb's rim are longer), and what is left of it
 	vec3 look_ = normalize(wpos - CAMERA_POSITION_WORLD); float slant = 1.0 / (0.35 + 0.65 * abs(dot(look_, normalize(nrm)))), thick = (leaf ? mix(mix(0.50, 1.15, hill), 0.8, far_) * mix(1.5, 1.0, smoothstep(0.0, 0.35, along)) * mix(1.0, 0.75, rim) : part > 0.25 ? 0.5 : 1.5) * slant;
-	v_pass = exp(-drinks * thick) * (0.9 + 0.35 * tone);
-	float above = mix(0.42, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * deep_ * mix(0.5, 1.0, open_);      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
-	EMISSION += under_ * (c * shade_k * above * mix(vec3(1.0), v_pass, 0.5) + v_pass * v_pass * glow_through * mix(0.35, 1.0, behind));      // it has come through leaves above already: coloured twice
-	{ vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), m = faced_ * n.y < 0.0 ? -n : n; float up_ = 0.35 * smoothstep(0.0, 0.8, reflect(-V, m).y) + 1.3 * smoothstep(0.62, 0.97, reflect(-V, m).y), fres = (leaf ? 0.10 : 0.16) + 0.85 * pow(1.0 - abs(dot(V, m)), 4.0); EMISSION += back * mix(vec3(0.6), c / max(max(c.r, c.g), 1e-3), 0.55) * up_ * fres * wet * (1.0 - far_) * mix(0.5, 1.0, open_); }
+	thick *= mix(0.70, 1.45, pigment) * mix(1.0, 0.35, lip) + 2.5 * crust; thick *= 0.65 + 0.9 * h11(own * 37.0 + 3.0) + 0.5 * old; v_pass = exp(-drinks * thick) * (0.9 + 0.35 * tone);      // young leaves are thin and glow gold, old ones thick and go olive brown
+	float above = mix(0.42, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * mix(1.0, fold, 0.5) * deep_ * mix(0.5, 1.0, open_);      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
+	EMISSION += under_ * (c * shade_k * above * mix(vec3(1.0), v_pass, 0.5) + v_pass * mix(v_pass, vec3(1.0), 0.6) * glow_through * mix(0.35, 1.0, behind));      // it has come through leaves above already: coloured twice
+	{ vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), m = normalize(mix(n, normalize(nrm), 0.55)); m *= m.y < 0.0 ? -1.0 : 1.0; float up_ = 0.12 * smoothstep(0.0, 0.8, reflect(-V, m).y) + 2.4 * smoothstep(0.80, 0.98, reflect(-V, m).y), fres = (leaf ? 0.10 : 0.16) + 0.85 * pow(1.0 - abs(dot(V, m)), 4.0); EMISSION += back * mix(vec3(0.6), c / max(max(c.r, c.g), 1e-3), 0.55) * up_ * fres * wet * (1.0 - far_) * mix(0.5, 1.0, open_); }
 	BACKLIGHT = vec3(through_k);
 }
 

@@ -11,8 +11,8 @@
  "water": {
   "cdom": 0.14,
   "tint_from": 17,
-  "silt": 1.8,
-  "clear": 10,
+  "silt": 3.0,
+  "clear": 7,
   "eye": 0.0,
   "glow": 5.5,
   "red": 0.9,
