@@ -28,6 +28,7 @@ BOW = 1.15         # ESTIMATE: from the side the ring's edge runs back to the co
 PUFF = .0        # ESTIMATE (heads): the lips' fold unrolls as they are pushed out: they stand fuller by this
 POCKET = .5       # DEFAULT: the pocket behind a gill cover goes with its rim, less and less the deeper it lies, and by this share with the throat round it
 SPREAD = .018     # DEFAULT (body lengths): the sinking floor's edge is this soft, by place and not along the skin: what lies on each other at the shut gill sinks alike
+JOINED = .006     # DEFAULT (body lengths): points of one place that go this far apart are two points (the lips of a shut mouth), not one
 CLEAR = .0012     # DEFAULT (body lengths): two lips that come together while they are still pushed out rest on each other with this much between them (none when shut: the fish as built)
 DOOR = .016        # ESTIMATE (heads): how far the door stands out of the cheek while it is swung out
 
@@ -188,7 +189,9 @@ def normal_shapes(P0, D, tri, c, weld=None):
 # ---------------------------------------------------------------- onto a finished fish (fish_near.glb): morph targets, SHAPES of them for where a point goes, SHAPES more for how its normal turns
 STILL = 2e-4          # DEFAULT: a point that no shape moves this far (shares of the head's length) is left out of the file
 NEAR_ENOUGH = 1e-2    # DEFAULT: built a second time the near level's points can lie this far along the skin from the file's (shares of the body's length) ...
-LAYER = (.004, .01)   # DEFAULT: ... so a point's twin is the nearest one that also faces its way and hangs on the same bones: two layers lie on each other at a shut gill and shut lips (29 Dec: scraps of lining outside the cover)
+TWIN = 2e-5           # DEFAULT (body lengths): a point this near to one of the maker's IS that point
+SAME_WAY = .25        # DEFAULT: ... and one that is not: the nearest that also goes the way its own skin goes there (this much of the way it goes counts like distance). Two lips and two sheets of a shut gill lie
+                      # on each other, so neither nearness nor facing tells whose a point is (29 Dec: scraps of lining outside the cover, slits beside the mouth); the skin it hangs on does
 GUM = 24              # DEFAULT: a tooth rides stiffly on at least this many points of its gum
 
 
@@ -219,6 +222,22 @@ def _teeth(V, N, tri, jaw, NR, gum_jaw, D, c):
     return fit(go), fit(turn)
 
 
+def _twins(v, f, jaw, P0, probe):
+    """for each point v of a piece of the file (triangles f): the maker's points it stands for and their shares. A point that lies on one is that one; the others learn from the skin they hang on which way they go."""
+    from scipy.sparse import coo_matrix, diags
+    from scipy.sparse.linalg import cg
+    _, a, w = np.unique(np.c_[np.round(v, 6), np.round(jaw, 1)], axis=0, return_index=True, return_inverse=True); w = w.ravel(); x = v[a]; n = len(x)
+    T = cKDTree(P0); e, k = T.query(x, k=6); go = probe[k]; on = e < TWIN; same = np.where(on[:, :, None], np.abs(go - go[:, :1]), 0).max((1, 2)) < JOINED / 3; sure = on[:, 0] & same
+    t = w[f]; g = np.r_[t[:, :2], t[:, 1:], t[:, [0, 2]]]; g = g[g[:, 0] != g[:, 1]]; q = 1 / np.maximum(np.linalg.norm(x[g[:, 0]] - x[g[:, 1]], axis=1), 1e-5)
+    A = coo_matrix((np.r_[q, q], (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 0]])), shape=(n, n)).tocsr(); free = np.where(~sure)[0]; way = go[:, 0].copy()
+    if len(free) and sure.any():
+        L = diags(np.asarray(A.sum(1)).ravel() + 1e-6) - A; Lf = L[free]; rhs = -Lf[:, np.where(sure)[0]] @ way[sure] + 1e-6 * way[free]; Q = Lf[:, free]; pre = diags(1 / Q.diagonal())
+        way[free] = np.stack([cg(Q, rhs[:, i], x0=way[free][:, i], M=pre, rtol=1e-5, maxiter=2000)[0] for i in range(rhs.shape[1])], -1)
+    K = cKDTree(np.c_[P0, SAME_WAY * probe]); e2, k2 = K.query(np.c_[x, SAME_WAY * way], k=3); s = 1 / np.maximum(e2, 1e-7) ** 2; s /= s.sum(1, keepdims=True)
+    k2[sure] = k[sure][:, :1]; s[sure] = [1, 0, 0]
+    return k2[w], s[w]
+
+
 def write(path, C, V, rec, NR):
     """the shapes onto the near level NR (cage/near.py build) of the finished file `path` -> what an engine needs beside them (swim extras `mouth_shapes`)."""
     from . import glbpatch
@@ -227,6 +246,7 @@ def write(path, C, V, rec, NR):
     # (a face normal of the maker's points inward or outward as the cage winds; the file's own normals say which)
     js, rest = glbpatch.read(path); mm = C['SL_mm'] / 1000.0; far = STILL * M.head; at = lambda p: np.asarray(p, float) / mm * [1, 1, -1]      # glTF metres (x, y up, z right) -> record units
     B = glbpatch.Points(js, rest); T = cKDTree(P0); done = {}
+    probe = np.concatenate(list(np.tensordot((terms([(1, 1, .8, 1, .72, 0), (.4, .9, 1, 1, 1, 1)]) @ np.array(s['table'])), D, 1)), 1)      # (where every point goes in a wide open mouth and as it closes with the covers out)
     held = []
     def one(v, ds):      # (points of one place are one point of the fish, on whichever map or material: they go together)
         _, w = np.unique(np.round(v, 6), axis=0, return_inverse=True); w = w.ravel(); c = np.bincount(w); return [np.stack([np.bincount(w, x[..., i], len(c)) / c for i in range(3)], -1)[w] for x in ds]
@@ -236,10 +256,9 @@ def write(path, C, V, rec, NR):
             p.pop('targets', None); v = at(B.get(p['attributes']['POSITION'])); nn = B.get(p['attributes']['NORMAL']) * [1, 1, -1]; f = B.get(p['indices']).reshape(-1, 3).astype(int)
             if m['name'] == 'teeth_near': d, n = _teeth(v, nn, f, B.bone(p, 'jaw'), NR, S @ M.wj, D, s['c']); off = 0.0
             else:
-                cov = sum(B.bone(p, q) for q in ('opercleL', 'opercleR', 'opercleL_fan', 'opercleR_fan')); key = lambda x, n_, a_, b_: np.c_[x, LAYER[0] * n_, LAYER[1] * a_, LAYER[1] * b_]
-                own = _normals(P0, tri); face = np.sign((own[T.query(v)[1]] * nn).sum()) or 1.0; own = own * face; K = cKDTree(key(P0, own, S @ np.clip(M.wc, 0, 1), S @ np.clip(M.wj, 0, 1)))
-                e, k = K.query(key(v, nn, cov, B.bone(p, 'jaw')), k=3); w = 1 / np.maximum(e, 1e-7) ** 2; w /= w.sum(1, keepdims=True); off = float(np.linalg.norm(P0[k[:, 0]] - v, axis=1).max())
-                d = np.einsum('kvji,vj->kvi', D[:, k], w); n = np.einsum('kvji,vj->kvi', N[:, k], w) * face      # (an exact twin has all the say)
+                k, w = _twins(v, f, B.bone(p, 'jaw'), P0, probe); off = float(np.linalg.norm(P0[k[:, 0]] - v, axis=1).max())
+                own = _normals(P0, tri); face = np.sign((own[T.query(v)[1]] * nn).sum()) or 1.0
+                d = np.einsum('kvji,vj->kvi', D[:, k], w); n = np.einsum('kvji,vj->kvi', N[:, k], w) * face
                 if off > NEAR_ENOUGH: raise SystemExit(f'mouth shapes: {path}: a point of the file lies {off:.5f} of the length from the near level it should be')
             held.append((m['name'], p, v, d, n, off))
         m['weights'] = [0.0] * (2 * len(D))

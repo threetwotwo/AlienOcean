@@ -49,4 +49,15 @@ class Heads(unittest.TestCase):
                 self.assertEqual(float(np.abs(M.terms(np.zeros(6)) @ s['table']).max()), 0.0)      # shut = as built
 
 
+class Twins(unittest.TestCase):
+    """two lips that lie on each other: every point of the file goes with its own (29 Dec: some went with the other lip, slits and loose sheets beside a biting mouth)"""
+    def test_a_point_goes_with_the_skin_it_hangs_on(self):
+        g = np.stack(np.meshgrid(np.linspace(0, .08, 33), np.linspace(0, .04, 17), indexing='ij'), -1).reshape(-1, 2); f = np.array([(a, a + 1, a + 17) for a in range(32 * 17) if a % 17 < 16] + [(a + 1, a + 18, a + 17) for a in range(32 * 17) if a % 17 < 16])
+        up, lo = np.c_[g, np.full(len(g), .0003)], np.c_[g, np.zeros(len(g))]; P0 = np.r_[up, lo]; probe = np.r_[np.tile([0, .01, 0], (len(g), 1)), np.tile([0, -.05, 0], (len(g), 1))]; rng = np.random.default_rng(3)
+        v = np.r_[up, lo] + np.where(rng.random((len(P0), 1)) < .41, rng.normal(0, .0006, P0.shape), 0); F = np.r_[f, f + len(g)]      # (as in a finished snapper: 41 % of the points lie a little beside the maker's)
+        k, w = M._twins(v, F, np.zeros(len(v)), P0, probe); self.assertLess(np.abs((probe[k] * w[:, :, None]).sum(1) - probe).max(), .002)
+        from scipy.spatial import cKDTree
+        self.assertGreater((np.abs(probe[cKDTree(P0).query(v)[1]] - probe).max(1) > .02).sum(), 30, 'planted: by nearness alone many go with the wrong lip')
+
+
 if __name__ == '__main__': unittest.main()
