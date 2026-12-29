@@ -602,7 +602,7 @@ func _scar(dt: float, felt := true) -> void:
 	var t: Dictionary = sub.touch if felt else {}; scars.step(dt); _drawn += dt
 	if t.has("point") and scars.feels(t.impact, (t.vel as Vector3).length()):
 		var f := frame().affine_inverse(); var n: Vector3 = f.basis * (t.normal as Vector3); var at := on_skin(f * (t.point as Vector3), n)
-		if at != Vector3.INF and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3), skin_side): _lived[rec.id] = scars.told()
+		if at != Vector3.INF and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3), skin_side, room_at(at, skin_side)): _lived[rec.id] = scars.told()
 	if scars.changed and _drawn > 0.15 or scars.fresh.size() + _limed > 0 and _drawn > 0.4: _show_scars()
 
 ## the place on the drawn skin a rock touches: the balls it is felt with are rounder than the hull. INF = only glass there, and that stays clear: she must see. An engine is felt as it stands and marked as it would hang at rest.
@@ -620,11 +620,21 @@ func on_skin(p: Vector3, n: Vector3) -> Vector3:
 			if d < best: best = d; at = q[0]; skin_side = q[1]
 	return at
 
+## how far behind the skin the next wall lies (at most 0.1 m), and how far off the next ring of rubber stands (a lamp's, a wheel's: stiff, and it stays round): a dent goes through neither
+func room_at(at: Vector3, side: Vector3) -> Vector2:
+	var room := Vector2(0.1, 1.0); var c := Vector3i((at / 0.25).floor()); if side == Vector3.ZERO: return room
+	for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2):
+		for q: Array in _skin_at.get(c + Vector3i(x, y, z), []):
+			var r := at - (q[0] as Vector3); var deep := r.dot(side)
+			if q[2]: room.y = minf(room.y, r.length())
+			elif deep > 0.004 and deep < room.x and (q[1] as Vector3).dot(side) < -0.2 and (r - side * deep).length() < 0.10: room.x = deep
+	return room
+
 func _touchable(mi: MeshInstance3D) -> void:
 	for k in mi.mesh.get_surface_count():
 		if String(mi.mesh.surface_get_material(k).resource_name) != "hull" or String(mi.name).begins_with("wheel"): continue
-		var a := mi.mesh.surface_get_arrays(k); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-		for i in p.size(): var q := p[i] + mi.position; var c := Vector3i((q / 0.25).floor()); var here: Array = _skin_at.get_or_add(c, []); here.append([q, n[i]])
+		var a := mi.mesh.surface_get_arrays(k); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		for i in p.size(): var q := p[i] + mi.position; var c := Vector3i((q / 0.25).floor()); var here: Array = _skin_at.get_or_add(c, []); here.append([q, n[i], u[i].x > 0.6 and u[i].y > -0.5])
 
 func _show_scars() -> void:
 	_drawn = 0.0; var hulls := [mats.get("hull"), mats.get("hull1"), mats.get("hull2")]
@@ -635,7 +645,7 @@ func _show_scars() -> void:
 			_box = ImageTexture3D.new(); _box.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sheets); _sides = ImageTexture3D.new(); _sides.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sides)
 			for m: ShaderMaterial in hulls: m.set_shader_parameter("scar_box", _box); m.set_shader_parameter("scar_side", _sides); m.set_shader_parameter("scar_grain", _grain()); m.set_shader_parameter("scar_k", 1.0)
 		else: _box.update(scars.sheets); _sides.update(scars.sides)
-		var dents := scars.dents(); for m: ShaderMaterial in hulls: m.set_shader_parameter("dent_at", dents[0]); m.set_shader_parameter("dent_way", dents[1])
+		var dents := scars.dents(); for m: ShaderMaterial in hulls: m.set_shader_parameter("dent_at", dents[0]); m.set_shader_parameter("dent_way", dents[1]); m.set_shader_parameter("dent_out", dents[2]); m.set_shader_parameter("dents_n", dents[0].size())
 	var at := []; var way := []; _limed = scars.fresh.size()
 	for i in 4: var f = scars.fresh[i] if i < _limed else null; at.append(Vector4(f.at.x, f.at.y, f.at.z, f.r) if f != null else Vector4()); way.append(Vector4(f.along.x, f.along.y, f.along.z, f.k) if f != null else Vector4())
 	for m: ShaderMaterial in hulls: m.set_shader_parameter("lime_at", at); m.set_shader_parameter("lime_way", way)

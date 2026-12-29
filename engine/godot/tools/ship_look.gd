@@ -76,9 +76,9 @@ func _physics_process(dt: float) -> bool:
 		v.scars.clean()
 		if sets[i].begins_with("@"): v.scars.retold(str_to_var(FileAccess.get_file_as_string(sets[i].substr(1))))
 		else: for q in sets[i].split(";"):
-			var k := q.split_floats(","); var at: Vector3 = v.on_skin(Vector3(k[0], k[1], k[2]), Vector3.ZERO); print("SCAR at ", at)
+			var k := q.split_floats(","); var at: Vector3 = v.on_skin(Vector3(k[0], k[1], k[2]), Vector3.ZERO); print("SCAR at ", at, " room %s" % v.room_at(at, v.skin_side))
 			if at == Vector3.INF: continue      # only glass there
-			for o in int(k[7]) if k.size() > 7 else 1: v.scars._wait = 0.0; v.scars._calm = 0.0; v.scars.touch(at, k[3], Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO, v.skin_side)
+			for o in int(k[7]) if k.size() > 7 else 1: v.scars._wait = 0.0; v.scars._calm = 0.0; v.scars.touch(at, k[3], Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO, v.skin_side, v.room_at(at, v.skin_side))
 		if _env("WASHED", "") != "": v.scars.fresh.clear()
 		v._show_scars()
 	for ask in _env("CALL", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("CALL at %.2f s: %s" % [t, v.reach("call")])

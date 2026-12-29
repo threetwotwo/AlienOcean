@@ -25,16 +25,16 @@ func step(dt: float) -> void:
 ## is a touch like that worth looking where it was? (finding the place on the skin costs more than all the rest)
 func feels(into: float, along: float) -> bool: return into > SOFT and _calm <= 0.0 or along > DRAG and _wait <= 0.0
 ## what the hull touches in this tick: where on its skin, how fast straight in, how fast along (all in the hull's own axes)
-func touch(at: Vector3, into: float, along: Vector3, side := Vector3.ZERO) -> bool:      # side: which way the hull looks there, zero = not known
+func touch(at: Vector3, into: float, along: Vector3, side := Vector3.ZERO, room := Vector2(0.1, 1.0)) -> bool:      # side: which way the hull looks there, zero = not known; room: m behind the skin until the next wall, and beside it until the next stiff ring
 	var s := along.length()
 	if into > SOFT and _calm <= 0.0:
 		var a := lerpf(LIGHT, CRASH, clampf((into - SOFT) / (HARD - SOFT), 0.0, 1.0)); _wait = 0.2; _calm = 0.3
-		_add(at, along / s if s > into * 0.7 and s > DRAG else Vector3.ZERO, 0.10 + 0.17 * a, a, 1.0, side); _lime(at, along / maxf(s, 1e-3) * clampf(s / 2.0, 0.0, 1.0), 0.14 + 0.18 * a, 0.3 + 0.7 * a); return true
+		_add(at, along / s if s > into * 0.7 and s > DRAG else Vector3.ZERO, 0.10 + 0.17 * a, a, 1.0, side, room); _lime(at, along / maxf(s, 1e-3) * clampf(s / 2.0, 0.0, 1.0), 0.14 + 0.18 * a, 0.3 + 0.7 * a); return true
 	if s > DRAG and _wait <= 0.0:
-		_wait = 0.2; var most := clampf(0.22 + 0.10 * s, 0.30, 0.72); _add(at, along / s, 0.10 + 0.10 * most, 0.22 * most, most, side); _lime(at, along / s, 0.12 + 0.12 * most, 0.3 + 0.6 * most); return true
+		_wait = 0.2; var most := clampf(0.22 + 0.10 * s, 0.30, 0.72); _add(at, along / s, 0.10 + 0.10 * most, 0.22 * most, most, side, room); _lime(at, along / s, 0.12 + 0.12 * most, 0.3 + 0.6 * most); return true
 	return false
 
-func _add(at: Vector3, along: Vector3, r: float, a: float, most: float, side := Vector3.ZERO) -> void:
+func _add(at: Vector3, along: Vector3, r: float, a: float, most: float, side := Vector3.ZERO, room := Vector2(0.1, 1.0)) -> void:
 	var m := {}; var best := INF; var worn := 0.0
 	for q in marks:
 		worn += float(q.a) * float(q.r) * float(q.r) * (3.0 if q.along != Vector3.ZERO else 1.0)
@@ -45,7 +45,7 @@ func _add(at: Vector3, along: Vector3, r: float, a: float, most: float, side := 
 		var was: float = m.a; m.a = maxf(m.a, minf(1.0 - (1.0 - float(m.a)) * (1.0 - a), most)); if m.a - was < 0.004 and m.r >= r: return
 		m.r = maxf(m.r, r)
 	else:
-		m = {"at": at, "along": along, "r": r, "a": minf(a, most), "side": side}
+		m = {"at": at, "along": along, "r": r, "a": minf(a, most), "side": side, "room": room}
 		if marks.size() >= MOST:
 			var w: Dictionary = marks[0]
 			for q in marks: if float(q.a) * float(q.r) < float(w.a) * float(w.r): w = q
@@ -83,14 +83,14 @@ func _stamp(m: Dictionary, from := Vector3i.ZERO, to := N) -> void:
 				c.a = a; sheets[z].set_pixel(x, y, c); sides[z].set_pixel(x, y, e)
 	changed = true
 
-## Where the metal gave way (29 Dec 2026): under the hardest blows, and as a shallow furrow under the hardest scrapes. The worst six; each a little smaller than its torn paint, so its raised rim still lies in it. [places + reach, way + how steep]
-const DENTS := 6; const GIVES := 0.42; const STEEP := 0.95      # how much paint must be gone before the metal gives way; how steep a dent of the worst blow is
+## Where the metal gave way (29 Dec 2026): under the hardest blows, and as a shallow furrow under the hardest scrapes. The worst eight, as real hollows (look/ship_scars.gdshaderinc moves the skin itself): the harder the blow the wider and deeper, but never deeper than the room behind the skin allows, and it ends before the next stiff ring. [places + reach, way + depth (m), which way the hull looks + how the folds lie]
+const DENTS := 8; const GIVES := 0.34; const STEEP := 0.30; const ROOM := 0.6      # how much paint must be gone before the metal gives way; depth of the worst dent in parts of its reach; how much of the room behind it may take
 func dents() -> Array:
-	var worst := marks.filter(func(m) -> bool: return float(m.a) > GIVES); worst.sort_custom(func(p, q) -> bool: return float(p.a) * float(p.r) > float(q.a) * float(q.r)); var at := PackedVector4Array(); var way := PackedVector4Array(); at.resize(DENTS); way.resize(DENTS)
+	var worst := marks.filter(func(m) -> bool: return float(m.a) > GIVES and m.side != Vector3.ZERO); worst.sort_custom(func(p, q) -> bool: return float(p.a) * float(p.r) > float(q.a) * float(q.r)); var at := PackedVector4Array(); var way := PackedVector4Array(); var out := PackedVector4Array()
 	for i in mini(DENTS, worst.size()):
-		var m: Dictionary = worst[i]; var w: Vector3 = m.along; var p: Vector3 = m.at; var dragged := w != Vector3.ZERO
-		at[i] = Vector4(p.x, p.y, p.z, float(m.r) * (0.42 if dragged else 0.70)); way[i] = Vector4(w.x, w.y, w.z, STEEP * clampf((float(m.a) - GIVES) / (CRASH - GIVES), 0.15, 1.0) * (0.45 if dragged else 1.0))
-	return [at, way]
+		var m: Dictionary = worst[i]; var w: Vector3 = m.along; var p: Vector3 = m.at; var dragged := w != Vector3.ZERO; var r := minf(float(m.r) * (0.45 if dragged else 0.72), maxf((m.room as Vector2).y * (0.5 if dragged else 0.85), 0.05)); var n: Vector3 = m.side
+		at.append(Vector4(p.x, p.y, p.z, r)); way.append(Vector4(w.x, w.y, w.z, minf(STEEP * r * clampf((float(m.a) - GIVES) / (CRASH - GIVES), 0.12, 1.0) * (0.6 if dragged else 1.0), ROOM * (m.room as Vector2).x))); out.append(Vector4(n.x, n.y, n.z, fposmod(p.x * 37.0 + p.y * 53.0 + p.z * 71.0, TAU) * (0.0 if dragged else 1.0)))
+	return [at, way, out]
 
 ## a new coat of paint
 func clean() -> void:
@@ -98,5 +98,5 @@ func clean() -> void:
 	for im in sheets: im.fill(Color(0.5, 0.5, 0.5, 0.0))
 
 ## for the next place, and for a saved game: only the places, the box is drawn again from them
-func told() -> Array: return marks.map(func(m) -> Array: return [m.at, m.along, m.r, m.a, m.side])
-func retold(a: Array) -> void: marks.clear(); sheets.clear(); sides.clear(); for q in a: var m := {"at": q[0], "along": q[1], "r": q[2], "a": q[3], "side": q[4] if q.size() > 4 else Vector3.ZERO}; marks.append(m); _stamp(m)
+func told() -> Array: return marks.map(func(m) -> Array: return [m.at, m.along, m.r, m.a, m.side, m.room])
+func retold(a: Array) -> void: marks.clear(); sheets.clear(); sides.clear(); for q in a: var m := {"at": q[0], "along": q[1], "r": q[2], "a": q[3], "side": q[4] if q.size() > 4 else Vector3.ZERO, "room": q[5] if q.size() > 5 else Vector2(0.1, 1.0)}; marks.append(m); _stamp(m)
