@@ -37,12 +37,13 @@ LINING_OWN = 0.65      # DEFAULT: the lining inside the lower lip draws together
 UJ_SOFTEN = 12         # DEFAULT: neighbour-averaging passes over the snout skin's shares (pose.SOFTEN_IT)
 UJ_REAR = 0.1          # DEFAULT: behind the mouth's corner the band fades within this share of the mouth's length
 MX_MOST = 40.0         # DEFAULT, ESTIMATE (deg): the maxilla never turns further; what the corner still needs is its glide (records: a swing of 25 to 30, trevally 25 to 40; at 65 a sergeant major's snout tipped over with it)
-SLIDE_MOST = 0.68      # DEFAULT: the corner slides forward over no more than this share of the lower lip (_lower_run keeps the lip in order up to here)
+SLIDE_MOST = 0.6       # DEFAULT: the corner slides forward over no more than this share of the lower lip (a long mouth further and its cheek is drawn out half again as long; _lower_run keeps the lip in order well past it)
 OPEN_DEPTH = 0.58      # at the record's gape the corner lies this many heights of the opening behind the line from lip to lip. MEASURED on an open-mouthed Lutjanus analis (record mouth.open:
                        # len 0.42 of front 0.72). Flat as a cut pipe draws hardest: a corner half a height back costs a third of the pull (Skorczewski et al. 2012)
 OPEN_REAR = 0.36       # ... and its rear edge stands this high there, in heights of the opening. ESTIMATE between 0.42 (MEASURED on the same photo, rear 0.30 of front 0.72) and what the moon wrasse's cheek allows (at 0.42 it rides up, GP2)
 UP_EVEN = 0.7          # DEFAULT: the upper lip goes over from the premaxilla to the maxilla as evenly as a lower lip that slides this share of itself (_lower_run)
 FOLD_LOW = 0.15        # DEFAULT: beside the corner the lower lip eases into that edge over this share of the mouth's length
+PREMAX_TURN = 0.4      # DEFAULT, ESTIMATE: the premaxilla tips by this share of the maxilla's turn
 SLIDE_EASE = 0.8       # DEFAULT, ESTIMATE: the corner slides a little slower at first than at last (1 = evenly, above 1 quicker at first: at 2 the lips crossed)
 TURN_TABLE = 90        # deg of gape tabled
 RUN = 0.93             # DEFAULT: the lower lip in front of this share of its length, from the corner, is wholly the jaw's (_lower_run)
@@ -174,7 +175,7 @@ def premax_slide(L, deg):
     """the premaxilla's move (x, y; SL) at a gape of deg, on top of its turn with the maxilla: its slide, and what keeps its front end
     where it is while it turns (it swings down from the snout's tip, not round the maxilla's knob: that tipped the lip's front up)."""
     d = L['prot'] * min(L['over'], deg / L['stroke']); a = math.radians(LINK_PROT_DIR); t = L['PL'][0] if L['PL'] is not None else L['K']
-    return np.array([-d * math.cos(a), -d * math.sin(a)]) + t - _rot2(t, L['K'], -math.radians(maxilla_turn(L, deg)))
+    return np.array([-d * math.cos(a), -d * math.sin(a)]) + t - _rot2(t, L['K'], -math.radians(premax_turn(L, deg)))
 
 
 def _pm_reach(L, x):
@@ -233,9 +234,9 @@ def uj_move(L, name, deg):
 
 
 def premax_turn(L, deg):
-    """the premaxilla bone's turn (degrees, about the maxilla's axis through K) at a gape of deg, before its slide: the maxilla's own. The
-    arm of the premaxilla that carries the upper lip swings down with the maxilla behind it (open mouths, see corner_slide)."""
-    return maxilla_turn(L, deg)
+    """the premaxilla bone's turn (degrees, about the maxilla's axis through K) at a gape of deg, before its slide: a share of the maxilla's (PREMAX_TURN). In life it slides down the snout on its
+    rising arm and tips but little, while the maxilla behind it swings. Turned as far as the maxilla (to 29 Dec; harmless while that turned 21 degrees) it tipped the snout's skin over with it: a dent in the forehead."""
+    return PREMAX_TURN * maxilla_turn(L, deg)
 
 
 def _lower_run(u, d):
@@ -340,8 +341,8 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
 
 def apply(V, uj, deg):
     """the upper jaw's move at a gape of deg (linear blend skinning of its bones, as the export rig does it): displacement."""
-    wm, wp, L = uj; ph = -math.radians(maxilla_turn(L, deg)); Q = V.copy(); Q[:, :2] = _rot2(V[:, :2], L['K'], ph); R = V.copy(); R[:, :2] = _rot2(V[:, :2], L['K'], math.radians(deg))
-    return (wm + wp)[:, None] * (Q - V) + wm[:, None] * np.r_[maxilla_slide(L, deg), 0.0] + wp[:, None] * np.r_[premax_slide(L, deg), 0.0] + L['corner'][:, None] * (R + np.r_[corner_move(L, deg), 0.0] - V)
+    wm, wp, L = uj; Q, U = V.copy(), V.copy(); Q[:, :2] = _rot2(V[:, :2], L['K'], -math.radians(maxilla_turn(L, deg))); U[:, :2] = _rot2(V[:, :2], L['K'], -math.radians(premax_turn(L, deg))); R = V.copy(); R[:, :2] = _rot2(V[:, :2], L['K'], math.radians(deg))
+    return wm[:, None] * (Q - V) + wp[:, None] * (U - V) + wm[:, None] * np.r_[maxilla_slide(L, deg), 0.0] + wp[:, None] * np.r_[premax_slide(L, deg), 0.0] + L['corner'][:, None] * (R + np.r_[corner_move(L, deg), 0.0] - V)
 
 
 def protrusion_check(C, V, rec, deg=None):
