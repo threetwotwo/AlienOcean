@@ -49527,6 +49527,13 @@
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r4_dec29.tar)"
   },
   {
+   "path": "engine/godot/assets/sea/white/foam_cloud.png",
+   "md5": "2270732918516f7053a898083a48c363",
+   "bytes": 2253752,
+   "store": "project files assets/sea/white/",
+   "built_by": "tools/white_water/foam_cloud.py"
+  },
+  {
    "path": "engine/godot/assets/sea/white/foam_veil.png",
    "md5": "ea2aa6334ee5d640f0f5f6deb992de9e",
    "bytes": 606008,
