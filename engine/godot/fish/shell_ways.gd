@@ -122,8 +122,9 @@ func _arm(j: int, d: Vector3) -> void: var L = limb.get("arm" + ["_l", "_r"][j])
 func _do_rock(q: float, _s: float, _dt: float) -> void:
 	var g: Dictionary = body.get("rock", {}); var hz: float = g.get("hz", 0.5); var w := t * TAU * hz; var a: float = g.get("side", 0.13); shift += Vector3(a * sin(w), -0.12 * a * (1.0 - cos(2.0 * w)), 0) * q; tilt += Vector3(0, 0.25 * a * sin(w - 0.6), float(g.get("roll", 0.5)) * a * sin(w)) * q; lash = maxf(lash, 0.35 * q)
 	var up: float = g.get("arms", 0.0) * q; for j in 2: var m := 1.0 - 2.0 * j; var b_ := 0.5 + 0.5 * sin(2.0 * w + PI * j); _arm(j, Vector3(-m * 0.30, 0.45 + 0.75 * b_, -0.10 - 0.25 * b_) * up); if has("hand"): limb["hand" + ["_l", "_r"][j]].by(Vector3(-m * 0.20, 0.30 + 0.50 * (1.0 - b_), -0.15) * u * up)      # (the white forelegs held out to you, one up, one down)
+	var white: float = g.get("jaws", 0.0) * q; if white > 0.0 and has("jaw"): for j in 2: var b_ := 0.5 + 0.5 * sin(2.0 * w + PI * j); limb["jaw" + ["_l", "_r"][j]].by(Vector3(-(1.0 - 2.0 * j) * (0.25 + 0.20 * b_), 0.25 + 0.95 * b_, -0.10 * b_) * u * white)      # (where the long mouth limbs are the white ones, they are the sign one sees from afar: held out by turns)
 	var burst := smoothstep(0.05, 0.35, drift(33, 0.21)) * q * float(g.get("shake", 0.0)); if burst <= 0.0: return
-	for j in 2: for role in ["hand", "arm"]: if has(role): limb[role + ["_l", "_r"][j]].by(Vector3(0.05, 0.05, -0.16) * u * burst * sin(t * TAU * float(g.get("shake_hz", 3.2)) + PI * j + 0.6 * role.length()))
+	for j in 2: for role in (["jaw", "hand", "arm"] if white > 0.0 else ["hand", "arm"]): if has(role): limb[role + ["_l", "_r"][j]].by(Vector3(0.05, 0.05, -0.16) * u * burst * sin(t * TAU * float(g.get("shake_hz", 3.2)) + PI * j + 0.6 * role.length()))
 func _do_lash(q: float, _s: float, _dt: float) -> void: lash = maxf(lash, q)
 ## Great arms or claws lifted by turns, held a moment at the top, let down: two shields on parade
 func _do_paddle(q: float, _s: float, _dt: float) -> void:
