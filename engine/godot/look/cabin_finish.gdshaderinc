@@ -46,8 +46,8 @@ void cabin_finish(vec3 p, vec3 n, float open, inout vec3 base, inout vec2 sur, i
 		base *= mix(1.0, 0.80, use * (0.6 + 0.4 * grain)); sur.x = mix(sur.x, 0.70, use);
 	} else {
 		vec3 m = vec3(p.x > 0.0 ? -1.0 : 1.0, 1.0, 1.0), k = (face_of * vec4(p * m, 1.0)).xyz, kn = mat3(face_of) * (n * m); mat3 back = transpose(mat3(face_of)); float hide = 1.0; vec3 sewn = vec3(0.0);
-		// round the display and its keys: one face, let into the padding
-		vec2 e = k.xy - vec2(0.0, face_seam.z), q = abs(e) - face_seam.xy + face_seam.w; float d = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - face_seam.w; vec2 g = q.x > 0.0 && q.y > 0.0 ? normalize(q) : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+		// round the display and its keys: one face, let into the padding; over the display it lies on the brow, a finger behind its edge (tools/small_sub/cabin.py browed)
+		vec2 e = k.xy - vec2(0.0, face_seam.z), q = abs(e) - face_seam.xy + face_seam.w; float d = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - face_seam.w + 0.011 * pow(smoothstep(-0.085, 0.104, k.y), 1.5); vec2 g = q.x > 0.0 && q.y > 0.0 ? normalize(q) : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
 		float along = q.x <= 0.0 ? abs(e.x) : face_seam.x - face_seam.w + (q.y > 0.0 ? atan(q.x, q.y) * face_seam.w : 1.5708 * face_seam.w - q.y); g *= vec2(e.x < 0.0 ? -1.0 : 1.0, e.y < 0.0 ? -1.0 : 1.0);
 		if (kn.z > 0.15 && k.z > -0.09 && abs(d) < 0.030) cf_sewn(d / sqrt(max(1.0 - pow(dot(kn.xy, g), 2.0), 0.12)), along, back * vec3(g, 0.0) * m, back * vec3(-g.y, g.x, 0.0) * m, 1.0, base, sewn, hide);
 		// along the base, a hand behind its inner edge, from one armrest to the other

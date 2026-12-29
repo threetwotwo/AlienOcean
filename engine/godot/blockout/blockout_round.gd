@@ -62,11 +62,11 @@ func plug_tick(dt: float, services) -> void:
 	var u := Time.get_ticks_usec(); var a = services.actors.player(); if a != null: _eye = a.pos
 	if school != null and school.sim != null and round_.mid().distance_to(_eye) < FAR + 2.0:
 		if not _fed: _feed()
-		school.sim.her = _eye; school.sim.her_v = (a.vel as Vector3).length() if a != null else 0.0
+		school.sim.her = _eye; school.sim.her_v = a.pace if a != null else 0.0
 		if a != null: school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 		school.advance(dt, false); school.sim.felt.clear()
 		tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1; return
-	round_.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0); _t += dt
+	round_.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0); _t += dt
 func _process(d: float) -> void:
 	if not _set: return
 	var far: bool = round_.mid().distance_to(_eye) > FAR

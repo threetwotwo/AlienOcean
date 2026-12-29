@@ -35,7 +35,7 @@ func plug_tick(dt: float, services) -> void:
 	if not _live: duo.ground = _wood; duo.setup(rec._place, int(rec.get("seed", 1)), rec.get("params", {})); _live = true
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos
 	visible = _eye.distance_to(_mid) < FAR; if not visible: return
-	duo.step(dt, _eye if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
+	duo.step(dt, _eye if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
 	for q in duo.feels:
 		bodies[q[0]].feel(q[1], q[2], q[3])
 		if bodies[q[0]].ways != null: bodies[q[0]].ways.look_at = q[3] if q[1] != "calm" and q[3] != Vector3.ZERO else Vector3.INF
