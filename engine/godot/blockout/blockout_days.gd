@@ -1,6 +1,6 @@
 ## Blockout days 0.2.0 (blockout kit, ecosystem thread, 23 Dec 2026): ties the four lives of core/m37_days to a grey level. The hour of the world runs their
 ## days; the ones that are at home in this level swim here with their near brains (core/m35_lives), which are told what the day is for (day.gd) and tell back what
-## came of it: a catch, a no, her help, a fright. The others go on living elsewhere. A visit starts where the last one stopped, a day later (keep).
+## came of it: a catch, a no, her help, a fright. The others go on living elsewhere. A visit starts where the last one stopped, a day later (keep), if keeping is switched on at all (keeps.gd).
 ## Record (a level's "days"): {seed, day: how many days they have lived when she first comes, keep: file name in user:// or "", holes: [[x, y, up, face_deg, safe], ...] the first is the
 ## grouper's, the second the moray's, food: [[x, y]], shade: [[x, y, up, face_deg]] beside a big table coral, door: [x, y, up, face_deg] where she comes in, her, house: for tests, edges: [[x, y, up]] where the big ones come in and go out, big: {turtle: {..}, shark: {..}} (comer.gd params, who, label), feed: [[x, y]] sponges here, far: {trees, bed, heap, far, air: [x, y, z]}}
 extends Node3D
@@ -53,7 +53,7 @@ func setup(rec: Dictionary, level: Dictionary, lives_node, surface_y: float, hei
 	for q in rec.get("edges", []): edges.append(on.call(q, float(q[2])))
 	var place := {"places": P, "who": [{"id": "grouper", "sp": "grouper", "home": "hole_1"}, {"id": "moray", "sp": "moray", "home": "hole_2"}, {"id": "turtle", "sp": "turtle", "home": "bed"}, {"id": "shark", "sp": "shark", "home": "heap"}]}
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/m37_days/days.json"))
-	_clock0 = fposmod(float(level.get("hour", 8.0)), 24.0); keep = "user://" + String(rec.keep) if String(rec.get("keep", "")) != "" else ""
+	_clock0 = fposmod(float(level.get("hour", 8.0)), 24.0); keep = preload("res://blockout/keeps.gd").path(String(rec.get("keep", "")))
 	var then := float(rec.get("day", 0)) * 24.0
 	if keep != "" and FileAccess.file_exists(keep):      # she was here before: they have lived on, to the next morning
 		days.load_from(JSON.parse_string(FileAccess.get_file_as_string(keep)), data, place); then = days.t

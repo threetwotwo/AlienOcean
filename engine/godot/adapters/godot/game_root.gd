@@ -135,6 +135,7 @@ func _ready() -> void:
 	services.clock = clock; services.water = world_root.water; services.actors = actors; services.mounts = mounts
 	services.world_root = world_root; services.streamer = streamer
 	services.world = WorldQuery.new(get_world_3d(), 1)
+	if not schools.is_empty(): FirstPicture.rest(get_tree())      # the girl in one picture, the schools in the next: together two fish took the calm garden's fullest to 59 of 64 KB (tools/perf_runner/handover_count, 29 Dec)
 	for s in schools: add_school(s)
 	# her senses: registry actors, the schools, the authored place's landmarks, the camera (adapters/godot/brain_senses.gd)
 	var bs := ActorRig.BrainSenses.new()

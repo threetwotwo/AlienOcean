@@ -89,7 +89,7 @@ func plug_tick(dt: float, services) -> void:
 	lives.jolted = false
 	var cam: Camera3D = eye_of if eye_of != null else get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam != null: lives.stage.eye = cam.global_position; lives.stage.look = -cam.global_basis.z
-	lives.step(dt, g.pos if g != null else Vector3(0, 1e6, 0), (g.vel as Vector3).length() if g != null else 0.0)
+	lives.step(dt, g.pos if g != null else Vector3(0, 1e6, 0), g.pace if g != null else 0.0)
 	var th: Array = lives.threats()
 	if lives.night == null:                  # by night they are deep in their corals and fear nothing
 		for h in lives.heads: h.colony.threats = th.filter(func(q): return h.colony.middle.distance_to(q.pos) < float(q.reach) * 1.3 + h.colony.spread + 1.0)

@@ -14,7 +14,7 @@ func _initialize() -> void:
 	var rec := Level.load_record("res://sandboxes/grey_days/profile.json"); rec.days.seed = int(o.from); rec.lives.seed = int(o.from); rec.days.day = int(o.day); rec.hour = o.hour; rec.days.keep = "test_grey_days_%d.json" % OS.get_process_id() if o.keep > 0.0 else ""; rec.visitors = []; rec.schools = []
 	if o.her >= 0.0: rec.days.her = o.her
 	if o.unsafe > 0.0: rec.days.house = 0.15
-	if o.keep > 0.0: DirAccess.remove_absolute("user://" + rec.days.keep)
+	if o.keep > 0.0: OS.set_environment("AO_KEEP", "1"); DirAccess.remove_absolute("user://" + rec.days.keep)
 	var r = _run(rec)
 	if o.keep > 0.0: r = [r, _run(rec)]; DirAccess.remove_absolute("user://" + rec.days.keep)
 	print("RES ", JSON.stringify(r)); quit()
