@@ -1630,6 +1630,12 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 	var raw_floor_y := _floor_y(env, pos.x, pos.z)
 	var has_floor := is_finite(raw_floor_y)
 	var raw_floor_n: Vector3 = env.terrain_normal.call(pos.x, pos.z) if (has_floor and env.has("terrain_normal")) else Vector3.UP
+	# ROOT (29 Dec 2026, platforming thread: pressed by a current against an overhanging rock at the waterline she stood 9.6 m higher from one step to the next, over the wall). In the air her height is
+	# counted from the ground under her. That is re-based below when she moves on over other ground, but the rock pushes her aside after that: the next step found a ledge where the last had counted from
+	# the sea floor 12.7 m under it, and added those to the ledge. Whatever ground this step finds, her height stays; where it is higher than her feet she stands up onto it, as out of a swim
+	if shore_grounded and shore_is_airborne and has_floor and is_finite(shore_floor_y) and not c.thalassa_exact:
+		shore_jump_offset += shore_floor_y - raw_floor_y
+		if shore_jump_offset < 0.0: shore_rise_lag = maxf(shore_rise_lag, -shore_jump_offset); shore_air_lag = maxf(shore_air_lag, -shore_jump_offset); shore_jump_offset = 0.0
 	shore_floor_y = raw_floor_y
 	shore_floor_normal = raw_floor_n
 	var water_depth: float = (surf_y - raw_floor_y) if (c.has_surface and has_floor) else INF
