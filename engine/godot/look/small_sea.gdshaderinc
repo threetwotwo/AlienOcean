@@ -15,7 +15,7 @@ uniform float sonar = -1.0;      // m its ring has gone
 uniform float glow = 0.0; uniform float open = 1.0;
 varying vec3 small_; varying vec3 up_; varying vec3 w_; varying vec3 tone;
 // how much of the light stands here: all of it behind the glass, nothing toward its frame
-float on_stage(vec3 w, vec3 eye) { return smoothstep(-0.002, -0.034, pane_edge(on_pane(w, eye), 0.052)) * smoothstep(-0.001, -0.010, (pane * vec4(w, 1.0)).z); }
+float on_stage(vec3 w, vec3 eye) { return smoothstep(-0.004, -0.013, pane_edge(on_pane(w, eye), 0.052)) * smoothstep(-0.008, -0.016, (pane * vec4(w, 1.0)).z); }
 float felt(vec2 p) {      // the highest of the four cells round p: only where all of them lie low is there room under a roof
 	vec2 u = p / span * 64.0 - 0.5; ivec2 i = ivec2(floor(u)); float h = -1000.0;
 	for (int k = 0; k < 4; k++) h = max(h, texelFetch(heights, ivec2(mod(vec2(i + ivec2(k & 1, k >> 1)), 64.0)), 0).r); return h;

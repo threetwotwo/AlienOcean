@@ -2065,6 +2065,7 @@ const VERGE_HL := 0.10
 const FAR_DIOPTRE := 0.05         # 20 m
 const Blink := preload("res://core/m04_body/blink.gd")
 const EyeLife := preload("res://core/m04_body/eye_life.gd")
+const BrowTrail := preload("res://core/m04_body/brow_trail.gd")
 const BLINK_REFRACT := 0.6        # s from one blink's start to the next
 const BLINK_SHIFT := 0.30         # rad: a gaze shift this big may bring a blink
 const BLINK_SHIFT_P := 0.70
@@ -2147,7 +2148,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 			"sacc": false, "s_t": 0.0, "s_dur": 0.0, "s_from": Vector3.ZERO, "since_sacc": 1.0, "sacc_n": 0, "sacc_amp": 0.0,
 			"m": Vector2.ZERO, "m_from": Vector2.ZERO, "m_to": Vector2.ZERO, "m_t": 1.0, "m_next": 1.0, "micro_n": 0,
 			"blink_t": -1.0, "blink_due": 2.5, "blink_scale": 1.0, "since_blink": 9.0, "blink_n": 0, "blink_kind": "", "blink": null,
-			"lid": [LID_OPEN, LID_OPEN], "lid_v": [0.0, 0.0], "jaw": 0.0, "jaw_v": 0.0, "life": EyeLife.new()}
+			"lid": [LID_OPEN, LID_OPEN], "lid_v": [0.0, 0.0], "jaw": 0.0, "jaw_v": 0.0, "life": EyeLife.new(), "brows": BrowTrail.new()}
 	var H: Dictionary = _hd
 	var rng: RandomNumberGenerator = H.rng
 	H.clock += dt
@@ -2304,6 +2305,8 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 		H.face[k] = clampf(rf.x, 0.0, 1.0); H.face_v[k] = rf.y
 	skel["face"] = (H.face as Dictionary).duplicate()
 	skel["face"]["brow_raise"] -= Blink.BROW * (H.blink_drag as Vector2).x; skel["face"]["blink"] = closure; skel["face"]["pupil"] = life.pupil; skel["face"]["life"] = life.at      # her brows sink a little after the lid and come up after it
+	var brows: BrowTrail = H.brows; brows.step(dt, _eye_angles(hb, fix), float((H.face as Dictionary).get("brow_raise", 0.0)))      # (29 Dec 2026) and they follow her gaze, a beat behind it
+	skel["face"]["brow_l"] = brows.l; skel["face"]["brow_r"] = brows.r; skel["face"]["brow_aside"] = brows.aside
 	head_dbg = {"eye_l": ang[0], "eye_r": ang[1], "lid_l": lids[0], "lid_r": lids[1], "closure": closure, "shut": shut, "jaw": H.jaw,
 		"under": under, "sacc_n": H.sacc_n, "sacc_amp": H.sacc_amp, "sacc": H.sacc, "micro_n": H.micro_n, "life": life.at, "hops": life.hops, "pupil": life.pupil,
 		"blink_n": H.blink_n, "blink_kind": H.blink_kind, "blink_scale": H.blink_scale, "goal": goal, "fix": fix, "dist": dist,

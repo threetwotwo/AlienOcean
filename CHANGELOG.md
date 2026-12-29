@@ -4,11 +4,58 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Small things float in the waves without a blue gap (29 Dec, light thread; found by the bubbles thread)
+- What you will see: a buoy in a trough sits in the water. Before, a blue gap stood under its dry side and a red ring below that. The same for her at the surface.
+- WHY: the light was bent at the still level everywhere, also for what stood dry in a trough. Now what floats tells how high and how tilted the water stands round it.
+- Not for long ships (over about 6 m in radius): waves bend within their length. They look as before.
+
+## A new body for the clear shrimp that cleans the squirrelfish (29 Dec, crabs and shrimps thread; in the game on Gary's card, 10:14 Bangkok, "Yes, put it in")
+- What you will see, calm garden, at the cleaning place: the same clear little shrimp, but it can be read at a step's distance. A fine bright line of light runs round its glass body. Inside glow an orange liver and golden eggs under the belly. Its eyes stand out on stalks, green gold with a dark pupil; its white arms are held out in front, ready to pick; its tail is peaked, with red and white dots; the roots of its long white feelers are banded red. About twice life size.
+- It does what it did: waits, dances, climbs over the fish and picks. All cleaning tests pass with it.
+- Supersedes the clear shrimp of 28 Dec (`shell/r3`). As heavy as that one (8,458 triangles against 8,348).
+- Still rough: from the front one arm gets lost among the legs. Not timed on the Mac, not looked at by night.
+
+## The curved horizon from high up (29 Dec, light thread)
+- Gary 02:55Z: "Does the horizon curve slightly like in unreal era. Test from high altitude too". It does, by the same planet (200 km); from the water the bend is under a pixel, from 30 m it begins to show, from 300 m it is plain.
+- What you will see: from a kilometre up no band any more where the drawn sea ended at 6 km, and a thin rim of haze along the curved edge. From the water all is as before.
+- Picture: plans/look/moon_path_dec29/horizon_curve_by_height.jpg.
+
+## The small ship's displays read at a glance; the left one is a map (29 Dec, ships thread; in the game on Gary's card, 09:59 Bangkok, "Yes, put it in"; Gary: "Hologram / displays : how to improve readability", "Good to have the older world map / minimap too in the left display, as the primary feed. / Switch to atlas feed only when something important catches her eye.", "Minimap tracks positions of other ships and companion.")
+- LEFT: a map of the sea round the ship. Ahead is up, the ship stands low in it. Blue = she goes over it, amber = it stands as high as the ship, dark = nobody has been there yet; it fills in as she travels. Atlas has the same sign as on his key, other ships are small ships turned the way they look, the way out is an arch that waits at the edge with its distance. No route line, no words, no fish.
+- Atlas's camera takes the map's place only when it matters: a species he does not know, something that happens now, what lies behind while the ship backs up. It opens from the place where he is on the map and goes back there. Its water is deep blue instead of black, the animal he looks at glows with a ring round it, and he looks closer: a small fish at 6 m fills a fifth of the picture.
+- RIGHT: the ship among the rocks, a third larger and more than twice as bright; the ground is a full blue ground, no longer thin lines. Warm means one thing there: too near. A shield of light stands between ship and rock, closer, taller and redder the nearer it is. The depth is written large under a drawn wave.
+- Supersedes the left display that was dark until Atlas looked at something, and the flat warning line of 28 Dec.
+
+## Ten fish with eyes as lopsided as in life (29 Dec, fish maker thread; in the game on Gary's card, 09:22 Bangkok, "Yes, all ten"; Gary: "Yes other fish can get more lopsided eyes")
+- What you will see (Moorish idol, surgeonfish, triggerfish, hawkfish, batfish, butterflyfish, silver sweeper, flashlight fish, foxface, squirrelfish): pupils and eye openings have the full outline measured on living fish. Clearest on the triggerfish, whose pupil is an egg with its point to the snout; gentle on hawkfish, batfish and butterflyfish. Their nostrils are clean round holes.
+- From far away their eyes stand the right way up, and the small ones carry a sharper map.
+- The Moorish idol's white lines over its eyes are redrawn as on fish seen head-on; the silver sweeper's mouth is cleaner from the front.
+- Packs: idol r3, surgeonfish r4, triggerfish r4, hawkfish r3, batfish r2, butterflyfish r2, sweeper r3, flashlight fish r3, foxface r3, squirrelfish r5, all `_dec29`. Their records are in `creatures/maker/records`.
+- Still rough: the tip of the idol's brow spike is angular; small spiny front fins are ragged close up.
+
+## No torn white fringe round a fish's nostrils (29 Dec, fish maker thread)
+- What you will see, from a hand's width away: a nostril is a round hole with a soft wet rim. Before, a ragged white star lay round it on every close fish. It comes with each fish's next pack; fish in the game look as before until then.
+- WHY: the wet film draws a clean bright line where the skin turns tightly, and the game judged that triangle by triangle. Round a nostril the triangles are small and uneven, so one mirrored the light and the next did not. The maker reads it over the skin itself now (`cage/near.py film_tight`, near level COLOR_0 alpha; shader `film_tight`). Test: `tests/test_film_tight.py`.
+- `tools/fish_close.gd` has a view `nose`.
+
+## One path of moonlight on the sea, and no fine line at the horizon (29 Dec, light thread)
+- What you will see: on a moonlit night one path of light runs from under the moon to you. Before, the glints lay as a wide round patch. Gary's card 29 Dec 02:19Z: "Yes, put it in".
+- Gary 02:19Z: "There is a very fine hairline at the horizon do you see it". Gone at night, at dusk and at midday.
+- WHY: the light lay round the mirrored ray, not on the slopes that really show the moon. The line: the sea curves away, and dark far water was painted into the gap under the true level; under it a pale row, which the finish took for sea and the sea took for sky.
+- Pictures: plans/look/moon_path_dec29/.
+
+## Her brows follow her eyes, a beat behind (29 Dec, girl's look thread; Gary: "Brows: should slightly trail behind where the pupils are going?")
+- What you will see, close to her: she looks up and her brows rise 5 mm after her eyes, about a tenth of a second behind, and sink back by a third while she goes on looking up; down they give way a little; aside both lean that way. The brow on the side she looks to leads: it goes first and higher, most of all into a top corner (Gary: "the leading brow should be lifter slightly higher yea?"; on the film: "Yes, but stronger").
+- WHY it was not there: her brows knew only her mood and her blinks, and her body had no shape for a brow that rides up as a whole: the two it had are for moods, and along one brow they move it by 2 to 7 mm. Three new shapes, made from her own skin so that it slides over the skull and the hairs go with it: `tools/girl_light/suit_fine/brows.py`, light_r22.tar.
+- Her ears stay as they are: the headphones cover them.
+- `core/m04_body/brow_trail.gd`, switch AO_BROWS=0, new `tests/test_brow_trail.gd`.
+
 ## No black specks beside the eyes of the boxfish and the cowfish (29 Dec, boxfish thread)
 - What you will see: at an arm's length the front of their eyes is clean. Before, a broken black line stood on the cheek beside it.
 - WHY: the maker paints a dark shade on the clear shell over an eye, where the skin's edge lies under it. Under a brow the orbit's own skin lies over that edge, so the shade was out of sight but for a scrap at the front, and these eyes look 30 to 34 degrees forward: from the side the scrap slid onto the cheek. An eye under a brow has no such shade now (`eye_look/maps.cornea_maps`; check EY5 with a planted fault; test_eye_outline). Every other fish keeps its own.
 - Packs: assets/creatures/{ostracion_cubicus_nemo,lactoria_cornuta_nemo}/r2_dec29, in place of r1_dec29: the same bodies point for point.
 - Their two records lie in creatures/maker/records now, so anybody can make them again.
+
 
 ## A shell's own words in the fish maker: a belly with plates, a gill cover that hardly swings (29 Dec, boxfish thread)
 - What you will see: a thin pale line down the middle of both bellies is gone. The words are the yellow boxfish's and the longhorn cowfish's; they are in the game since #946 (Gary, 29 Dec, on the film: "Yes, both").
@@ -19,6 +66,9 @@ day the milestone was reached.
 - EVERY FISH from its next pack on: its eye stands the right way up from far away (`export_glb.lathe`). Until now the flat eye of the far copies stood on its head, and on one side back to front; on round eyes nobody saw it, with the lopsided pupils the highlight lay at the bottom.
 - A fish that does not say how long it is (`size.SL_mm`) is not built any more. Until now the maker quietly took the outline's own units for millimetres, and both of these stood in the files as 16 cm (`build.py`; asked for by the fish maker thread).
 - Tests: test_plates (belly), test_shell_reach, test_maker (the far map).
+
+
+
 
 ## Her eyes read what they look at, and her pupils breathe (29 Dec, girl's look thread; Gary: "Add micro movements to eyeballs like real ones do")
 - What you will see, close to her: her eyes no longer stand on one spot. They hop between a few spots of what she looks at, two to four quick hops and then a longer look, often back to the middle, about 95 a minute. A long glance lands a touch short and puts itself right. Her pupils breathe a little and open when something new catches her. Hard at work she looks where she goes.
