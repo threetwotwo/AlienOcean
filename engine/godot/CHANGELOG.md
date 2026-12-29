@@ -1,9 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (29 Dec 2026, robots thread): Atlas remembers the species he has scanned
-- `adapters/godot/atlas_memory.gd`: user://atlas_knows.json, read when his body is made, written when a visit is over (`atlas_plug.gd _remember`), first beside the old file, then in its place. Only for who plays: headless runs, scripts and runs with arguments have none. AO_ATLAS_FRESH=1: knows nothing, keeps nothing (`run_calm_garden_first_visit.command`). AO_ATLAS_KEEP=<file>: that file, for tests.
-- `atlas_meets.gd _end`: broken off before the fish of light stands = not known, it waits for her again (until now it counted from the end of the scan).
-- Test: test_atlas_memory AM1 to AM9, faults forgets, early, touches; test_atlas_meets M12 now asks both.
+## 0.6.0-dev (29 Dec 2026, robots thread): a scan cut short comes again; Atlas's memory between games built, switched OFF
+- `atlas_meets.gd _end`: broken off before the fish of light stands = not known, it waits for her again. test_atlas_meets M12.
+- `adapters/godot/atlas_memory.gd` can keep the scanned species in user://atlas_knows.json. KEEPS = false: Gary 29 Dec "Not yet". Test: test_atlas_memory AM1 to AM9.
 
 ## 0.6.0-dev (29 Dec 2026, crab and shrimp thread): a banded coral shrimp at the leaning trees
 - What you will see: a new animal on the rock at the foot of the second leaning tree (30.3, 5.6), 2 m from the harlequin pair: arms raised like a boxer's with a hard bend at elbow and wrist, bands from plum to orange, rows of thorns, a milky body with a white saddle inside it, a white blaze between the eyes, blue belly and leg roots, snow white feelers that fan away from the face.

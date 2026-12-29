@@ -1,6 +1,6 @@
 # The calm garden (sandbox `calm_garden`)
 Gary's approved picture (garden_big_shapes.jpg, 23 Dec 2026) as the first place to really play: swim in over bare sand, meet the snapper, watch the clownfish family, leave by the
-way out for the Canyons. Pass numbers and results: PASS.md. Play: `run_calm_garden.command`; as on a first visit, with every scan of Atlas again: `run_calm_garden_first_visit.command`. Test: `tests/run_calm_garden.sh`.
+way out for the Canyons. Pass numbers and results: PASS.md. Play: `run_calm_garden.command`. Test: `tests/run_calm_garden.sh`.
 
 | What | Where | Whose |
 |---|---|---|
