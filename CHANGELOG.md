@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Small things float in the waves without a blue gap (29 Dec, light thread; found by the bubbles thread)
+- What you will see: a buoy in a trough sits in the water. Before, a blue gap stood under its dry side and a red ring below that. The same for her at the surface.
+- WHY: the light was bent at the still level everywhere, also for what stood dry in a trough. Now what floats tells how high and how tilted the water stands round it.
+- Not for long ships (over about 6 m in radius): waves bend within their length. They look as before.
+
 ## A new body for the clear shrimp that cleans the squirrelfish (29 Dec, crabs and shrimps thread; in the game on Gary's card, 10:14 Bangkok, "Yes, put it in")
 - What you will see, calm garden, at the cleaning place: the same clear little shrimp, but it can be read at a step's distance. A fine bright line of light runs round its glass body. Inside glow an orange liver and golden eggs under the belly. Its eyes stand out on stalks, green gold with a dark pupil; its white arms are held out in front, ready to pick; its tail is peaked, with red and white dots; the roots of its long white feelers are banded red. About twice life size.
 - It does what it did: waits, dances, climbs over the fish and picks. All cleaning tests pass with it.

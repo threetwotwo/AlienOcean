@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, light thread): the bend at the water's own height round what floats
+- `look/port_view.gdshaderinc` 0.3.0: `sea_level_at(p)`, a tilted plane round the floating body nearest the eye (globals `sea_here`, `sea_here_tilt`); `sea_seen`, `sea_true`, `look/sea_top`'s look-up and `look/sun_screen.glsl` bend there. No body: water_y, all as before.
+- `sea_touch.gd _plane()`: from the body's parts and the waves; full up to 3 m radius, none from 6 m (PLANE_R). About 3 us a tick.
+- Known: `test_splash` SP10 (time a tick) is over its limit on a slow machine with or without this.
+
 ## 0.6.0-dev (29 Dec 2026, caves thread): the First Cave, built anew from the game's reusable rocks
 - What you will see: a hall of layered rock with one torn opening, the sun's rays falling on a heap of fallen stone with red tufts, orange cup corals and olive moss, three sharks asleep round it, a cloud of silver fish under the roof, and a far opening that glows. Judged blind beside the old Blender picture by four judges: 7.1 against 6.7.
 - `sandboxes/canyons/cave_rocks.json` (71 rocks, 624 small stones, tufts) stands "beside" the level; its ground is `ground_cave.b64`. No shells, no patches: every rock is closed, and the light is the world's own sun of 14:36 through the opening. The old cave's walls (`cave*`) and its sheet of sand are no longer in the record; their files stay in the store.
