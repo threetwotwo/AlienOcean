@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps movement thread): the clear shrimp calls with its long arms
+- `fish/shell_ways.gd` `_do_sway`: `sway.arms` [out, up, back]: the long arms are raised in turn as the body rocks, a little behind it. A kind without it moves as before.
+- `fish/shell_ways.json` clear shrimp: arms held wider at rest (`arms`), raised in turn when it calls or dances (`sway.arms`), out of the way of the small hands while it picks (`pick.arms`). WHY: its new body holds the banded arms out in front, and there they hung still while the rest of it danced; from the front one was lost among the legs.
+
 ## 0.6.0-dev (29 Dec 2026, crabs and shrimps thread): the clear shrimp's new body, glass that keeps its rim
 - `assets/creatures/glass_shrimp/`: new body, `shell/r8/glass_shrimp.tar`, built by `creatures/shell/shrimp.py urocaridella_antonbruunii` (README there, "Glass with a heart"). Same bones, the arms rest further forward.
 - `fish/shell_hair.gdshader`: a wall of clear glass no longer loses its rim where its picture is squeezed (at the outline it was a row of dots). `rim_pow`: how thin the rim is; `rim_light` (0 = as before): light that runs along inside the wall and leaves it at the outline. WHY: a rim that only mirrors the water beside it is not seen before that same water. `glass_shrimp.gd` sets both, and `marks` 1.0, `mirrors` 0.7.
