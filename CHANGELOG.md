@@ -4,6 +4,22 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The big cliff, grown as one rock and then broken (29 Dec, rock thread; Gary's card 15:38 Bangkok "Yes, put it in")
+- Gary, 28 Dec: "Can we make them at least 75 across the board. Any root fixes?"; "The terrain should be a character of is own. Take your breath away. Visual storytelling".
+- What you will see: on her way out of the calm garden the big cliff is one great leaning rock with layers running right through it, a cracked roof, a long back that lies in the sand and an opening she can look through. Fallen blocks lie at its side. The low rock in front of it is gone, so its outline stands free.
+- HOW: tools/rock_cast/event_grow.py 0.2.0 grows and breaks it (record cuts/cliff_event.json). ROOT CAUSE found: its cracks were cut inside the stone and sealed under the skin, so big blocks looked like dough; now they open the surface. New record keys splits (deep tall cracks) and lobe.
+- Coat "bluff"; sand way_cliff/way_cliff_sand; store rocks_cliff_r1. Supersedes v8_head_isle_p8, v8_head_isle_r3 and way_worn_sand on this way (still in the store).
+- Marks on the asset list's scale (unlabelled, among unchanged assets): the version before this one 61 and 59, the old cliff 51 and 41. This one mends the three faults named there and has no marks yet. Not timed on the Mac.
+
+## The ship wakes up when she sits down (29 Dec, ships thread; in the game on Gary's card, 15:37 Bangkok, "Yes, put it in")
+- Gary: "Start up sounds. Engines. Displays. Start up animation for displays too."
+- What you will see: she sits down, a relay clicks, the left engine lifts and turns, then the right one; each display strikes a thin line of light that opens; the map spreads from the ship's arrow, the small ship on the right draws itself and the sea runs outward round it; the boost fills in three steps, the four signs beside the keys light one after the other. About 3 seconds. When she gets up the displays fall into a line and go dark, half a second later the engines sink.
+- She never waits for it: the lever works from the first moment and starts both engines at once. Back within 30 seconds everything is still warm: 1.2 seconds.
+- An empty ship's screws now stand still. When it comes to her by itself, both run.
+- HOW: one clock without any engine code, core/m09_vessel/ship_start.gd; engines, displays, signs and their sound all read it (wake_t, wake_all, wake_did on vessel_rig.gd). The line of light is look/display_glass.gdshaderinc tube_strike. The sound comes right after, with the sound thread's branch.
+- Tests: test_ship_start.gd SW1 to SW7 (faults order, deaf, long, hums, hard), test_sub_play.gd (she sits: it woke in order; fault asleep). Tool: ship_look.gd LEAVE, WARM, view dash.
+- Still rough: the band of light as a display opens is a bit pale and flat. Known, not mended: from outside, at a flat angle, the small ship of the right display shows beside its case. Not timed on the Mac, not seen in the coral garden, the 1.2 second version not looked at.
+
 ## Stars seen from under water (29 Dec, sky thread; Gary's card 14:32 Bangkok "Yes, put them in")
 - Gary: "Can the stars /sky be seen from underwater looking up"; on the first version (white, pointed): "Are the stars too white/bright? Looks like they are underwater".
 - What you will see: on both nights, looking up from under water, the stars stand in the round window of sky, tremble with the waves, take the water's blue and go out where a wave turns dark. The deeper she is, the fewer and softer. By day nothing changes.

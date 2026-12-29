@@ -56,7 +56,7 @@ func _sign(kind: int, p: Vector3, turned: float, at: Vector2, yaw: float) -> voi
 	signs.append({"kind": kind, "at": HERE + o * k, "out": out, "far": far, "turned": turned if not out or kind == SHIP else 0.0})
 
 func draw() -> void:
-	if not _on or c.shine <= 0.0:
+	if c.shine <= 0.0 or c.tube.x <= 0.0:
 		for l in _words: l.visible = false
 		return
 	var v = c.v; var f: Transform3D = v.body.global_transform; var at := Vector2(f.origin.x, f.origin.z); var yaw: float = v.sub.yaw; signs.clear(); var k := scale_()
@@ -79,12 +79,12 @@ func draw() -> void:
 		var p := at; var way := Vector2(v.sub.vel.x, v.sub.vel.z)
 		for i in WAY - BACK: p += way * 0.5; way = way.rotated(-v.sub.yaw_rate * 0.5); var g := on_glass(p, at, yaw); _way[BACK + i] = Vector3(g.x, g.y, -(1.0 - 0.13 * i)) if g.distance_to(HERE) > 0.019 else Vector3.ZERO
 	var env = v.game.world_root.env if v.game.world_root != null else null; mat.set_shader_parameter("map_rich", clampf(1.30 / maxf(env.adjustment_saturation, 0.5), 1.0, 1.6) if env != null else 1.0)
-	for q in [["map_at", f.origin], ["map_yaw", yaw], ["map_scale", k], ["map_keel", f.origin.y - 1.45], ["map_ping", c.sonar], ["map_open", smoothstep(0.0, 1.0, c.open)], ["map_marks", _marks], ["map_way", _way]]: mat.set_shader_parameter(q[0], q[1])
+	for q in [["map_at", f.origin], ["map_yaw", yaw], ["map_scale", k], ["map_keel", f.origin.y - 1.45], ["map_ping", c.sonar], ["map_open", c.open.x], ["map_marks", _marks], ["map_way", _way]]: mat.set_shader_parameter(q[0], q[1])
 	var n := 0; var up: float = 1.0 - (c.lens.k if c.lens != null else 0.0)
 	for q in signs:
 		if not q.out or q.kind == LIFE or n >= WORDS: continue
 		var l := _words[n]; n += 1; var t := "%d m" % roundi(q.far); if l.text != t: l.text = t
-		var left: bool = q.at.x > 0.0; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if left else HORIZONTAL_ALIGNMENT_LEFT; l.position = Vector3(q.at.x + (-0.020 if left else 0.020), q.at.y, 0.001); l.visible = up > 0.5; var g: float = c.shine; l.modulate = Color(INK.r * g, INK.g * g, INK.b * g, up)
+		var left: bool = q.at.x > 0.0; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if left else HORIZONTAL_ALIGNMENT_LEFT; l.position = Vector3(q.at.x + (-0.020 if left else 0.020), q.at.y, 0.001); l.visible = up > 0.5 and c.open.x > 0.8 and c.tube.x >= 1.0; var g: float = c.shine; l.modulate = Color(INK.r * g, INK.g * g, INK.b * g, up)
 	for i in range(n, WORDS): _words[i].visible = false
 
 ## two signs never cover each other at the rim, nor their distances: the later one goes to the nearest free place beside, up or down first
