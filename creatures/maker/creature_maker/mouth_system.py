@@ -31,6 +31,8 @@ SPREAD = .018     # DEFAULT (body lengths): the sinking floor's edge is this sof
 JOINED = .006     # DEFAULT (body lengths): points of one place that go this far apart are two points (the lips of a shut mouth), not one
 CLEAR = .0012     # DEFAULT (body lengths): two lips that come together while they are still pushed out rest on each other with this much between them (none when shut: the fish as built)
 DOOR = .016        # ESTIMATE (heads): how far the door stands out of the cheek while it is swung out
+BONE = (.06, .30, .05)  # ESTIMATE (mouth lengths): the bone under the eye ends this far above the jaw bone's line, in front and (added) at its rear end; it holds still and the jaw slides out from below it: all the skin's give lies in the strip from there to the third below the line
+BONE_FRONT = (.20, .50)  # ESTIMATE (mouth lengths behind the snout's tip): in front of this the snout's soft skin goes with the lip; behind it the bone holds
 
 PEAK = dict(maxilla=1.10, throat=1.30, lips=1.35, skull=1.40, sides=1.50, cover=1.80)
 def ease(t): t = np.clip(t, 0, 1); return t ** 3 * (10 - 15 * t + 6 * t * t)
@@ -93,7 +95,12 @@ class Mouth:
         for f in C['faces']: c_=np.cross(V[f[1]]-V[f[0]],V[f[2]]-V[f[0]]); nn[list(f)]+=c_
         s.nn=nn/np.maximum(np.linalg.norm(nn,axis=1),1e-12)[:,None]; mv_=[v for v in rows[2]]; s.nsg=np.sign((s.nn[mv_]*np.c_[np.zeros(len(mv_)),np.zeros(len(mv_)),V[mv_,2]]).sum()) or 1.; s.puff=(1-po.smooth(dd/(.16*ml)))
         # the door: a ridge along the jaw bone's own line, broad at its lower end
-        M_=L['ML']; q=np.linspace(0,1,40); Lx=np.interp(q*np.r_[0,np.cumsum(np.linalg.norm(np.diff(M_,axis=0),axis=1))][-1],np.r_[0,np.cumsum(np.linalg.norm(np.diff(M_,axis=0),axis=1))],M_[:,0]); Ly=np.interp(Lx,M_[:,0],M_[:,1]); d_,i_=cKDTree(np.c_[Lx,Ly]).query(V[:,:2]); wd=ml*(.06+.10*i_/39); s.door=np.exp(-(d_/wd)**2*1.2)*po.smooth(i_/10)*(1-po.smooth(1-dd/(.12*ml)))*(np.abs(z)>.3*hwx)*(~np.isin(np.arange(len(V)),list(set(v for rr in O['cavity_rows'] for v in rr))))
+        M_=L['ML']; q=np.linspace(0,1,40); Lx=np.interp(q*np.r_[0,np.cumsum(np.linalg.norm(np.diff(M_,axis=0),axis=1))][-1],np.r_[0,np.cumsum(np.linalg.norm(np.diff(M_,axis=0),axis=1))],M_[:,0]); Ly=np.interp(Lx,M_[:,0],M_[:,1]); d_,i_=cKDTree(np.c_[Lx,Ly]).query(V[:,:2]); wd=ml*(.06+.10*i_/39); s.bone=s._bone(M_,ml,hwx); s.door=np.exp(-(d_/wd)**2*1.2)*po.smooth(i_/10)*(1-po.smooth(1-dd/(.12*ml)))*(np.abs(z)>.3*hwx)*(~np.isin(np.arange(len(V)),list(set(v for rr in O['cavity_rows'] for v in rr))))
+    def _bone(s,ML,ml,hwx):
+        """how firmly each point of skin sits on the bone under the eye (1 = does not go with the jaw at all). 29 Dec: the skin gave way all the way up to the eye, and the snapper's blue stripe there grew twice as wide in a bite."""
+        V=s.V; x,y,z=V.T; q=np.clip((x-ML[0,0])/max(ML[-1,0]-ML[0,0],1e-6),0,1); low=np.interp(x,ML[:,0],ML[:,1])-BONE[2]*ml; h=np.clip((y-low)/(ml*(BONE[2]+BONE[0]+BONE[1]*q**3)),0,1)*po.smooth(((x-s.tip)/ml-BONE_FRONT[0])/(BONE_FRONT[1]-BONE_FRONT[0]))
+        skin=np.zeros(len(V),bool); skin[[v for f,t in zip(s.C['faces'],s.C['ftag']) if t in ('body','cap','mouth','eye') for v in f]]=True; skin[[v for rr in s.C['openings']['mouth_rows'][:3] for v in rr]]=False
+        return np.where(skin,h,0.)
     def contact(s,p):
         """least jaw turn that clears a lip that is out by share p"""
         L=s.L; d=L['prot']*p; yy=L['seam'][0][1]-d*math.sin(math.radians(ph.LINK_PROT_DIR)); lo,hi=0.,s.g
@@ -129,6 +136,7 @@ class Mouth:
                 up,lo=half; uu,ul=s.u[up],s.u[lo]; gap=np.interp(ul,uu,hq[up])-hq[lo]; rest_=np.interp(ul,uu,R_[up,1])-R_[lo,1]; push[lo]=np.maximum(push[lo],np.minimum(rest_,0)*0+np.maximum(0,np.minimum(rest_,.002)+need*(1-ul**4)-gap))
         push=np.maximum(push,.5*(np.roll(push,1)+np.roll(push,-1))*(~s.isup)); D_=np.c_[-U_[0]*push,-U_[1]*push,0*push]; P+=s.rw[:,None]*(D_[s.nj]*s.njw[:,:,None]).sum(1)
         P[:,2]+=np.sign(V[:,2])*s.door*DOOR*s.head*po.smooth(st['maxilla']/.6)
+        P=V+(1-s.bone)[:,None]*(P-V)      # the bone under the eye holds still
         # the sides swing out about their hinge (small angle: out, and up a little)
         b=math.radians(SIDE_DEG*st['sides']); sg=np.sign(V[:,2]); P[:,2]+=sg*s.ws*s.arm*math.sin(b); P[:,1]+=s.ws*s.arm*(1-math.cos(b))*.5
         if s.fan: P=P+(ph.flare_fan(V,s.fan,COVER_DEG*st['cover'])-V)
