@@ -11,6 +11,7 @@ const BROW_REST := -0.55      # ... with the inner ends of her brows a little up
 const STRAIN_SHARE := 0.35    # and a swim doesn't make her frown
 const EYE_UP_SHARE := 0.4     # of the rig's gaze upwards: her iris is wide (36 deg of the ball, a real one 29), at a real eye's 25 deg up it went under the lid and she looked bored
 const EYE_SIDE := Vector2(0.11, 0.235)      # rad: sideways her iris follows the rig's gaze as it is up to the first and nears the second, never past it: for the same wide iris the rig's 35 deg (a person's) put half her pupil behind the corner of the eye, a sly look (29 Dec 2026, seen when her eyes got real things to look at); her head goes the rest
+const LID_DOWN := 0.5         # of her eyes' way down her lids follow (a person's 0.85): over her wide iris they stood on half the pupil as she looked at her hand, a sly look again (29 Dec 2026)
 const LID_UP_UV := 0.22       # how far the upper lid's edge goes up with eye_up at full, in the eye's own measure (1 = 30 mm): the lid's shade on the eye goes with it
 const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 ## metres from which the next, lighter version is drawn

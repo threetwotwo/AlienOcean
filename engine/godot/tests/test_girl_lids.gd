@@ -3,7 +3,8 @@
 ##   L2 the lashes stay in one piece while they roll with the lid (blink, half way, squint): no edge between two of their points grows or shrinks by more than 7 mm (torn into shards: 21.7 mm, 286 edges over 7; now 5.6 at the inner corner, where the lid turns less)
 ##   L3 the blue tape between jacket and knitted band is no looser than the band it is sewn to (at 2.5 times that the padding rolled over it)
 ##   L4 as far sideways as the rig lets her look her pupil stays clear of the corner of her eye, and both eyes look the same way (29 Dec 2026: half of it was gone behind the corner by her nose, a sly look)
-## Run: AO_GIRL_BODY=girl godot --headless --path . -s res://tests/test_girl_lids.gd      planted faults: AO_GIRL_EYE_SIDE=0 L4, FLAT=1 (no light of their own) L1, TORN=1 (one lash point left behind) L2, LOOSE=1 L3 must fail
+##   L5 her lids leave her pupil free as she looks down at her hand (25 deg): the lash row over the middle of the eye stands above its rim
+## Run: AO_GIRL_BODY=girl godot --headless --path . -s res://tests/test_girl_lids.gd      planted faults: AO_GIRL_EYE_SIDE=0 L4 and L5, FLAT=1 (no light of their own) L1, TORN=1 (one lash point left behind) L2, LOOSE=1 L3 must fail
 extends SceneTree
 const Flail := preload("res://tools/girl_clip_dump.gd"); const Rig := preload("res://core/m04_body/body_rig.gd")
 var bad := 0; var g
@@ -49,4 +50,12 @@ func _process(_d: float) -> bool:
 			var pupil := asin(0.5617 * 0.5); var free: float = corner - (-yaws[-1] * s_x + pupil); told += " %s %.0f: %.0f of %.0f" % [sd, rad_to_deg(way), rad_to_deg(-yaws[-1] * s_x + pupil), rad_to_deg(corner)]; room = minf(room, free)
 		apart = maxf(apart, absf(yaws[0] - yaws[1]))
 	_say(room > 0.0 and apart < 0.09, "L4 her pupil's rim stays %.0f deg clear of the corner of her eye (rim, corner:%s), her eyes %.1f deg apart at most" % [rad_to_deg(room), told, rad_to_deg(apart)])
+	var down := -deg_to_rad(25.0); var follow: float = g.LID_DOWN if OS.get_environment("AO_GIRL_EYE_SIDE") != "0" else Rig.LID_TRACK; var shut := (-follow * down) / (Rig.LID_OPEN - Rig.LID_CLOSED); var half := 4.0 * shut * (1.0 - shut); var least := INF
+	for sd: String in ["l", "r"]:
+		var o: Vector3 = g.eye_rest[sd][0]; var c: PackedVector3Array = at["eye_close_" + sd]; var h: PackedVector3Array = at["eye_half_" + sd]; var edge := INF
+		for i in P.size():
+			if not (C[i].b > 0.9 and C[i].g < 0.1 and absf(P[i].x - o.x) < 0.004 and P[i].y > o.y and P[i].y < o.y + 0.02 and P[i].z < -0.10): continue
+			var q := P[i] + (c[i] - P[i] * (1.0 - rel)) * shut + (h[i] - P[i] * (1.0 - rel)) * half - o; edge = minf(edge, atan2(q.y, -q.z))
+		least = minf(least, edge - (down + asin(0.5617 * 0.5)))
+	_say(is_finite(least) and least > 0.0, "L5 looking 25 deg down her lashes stand %.0f deg over the rim of her pupil" % rad_to_deg(least))
 	quit(1 if bad else 0); return true
