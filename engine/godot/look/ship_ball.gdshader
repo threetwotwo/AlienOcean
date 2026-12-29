@@ -14,6 +14,8 @@ render_mode blend_premul_alpha, unshaded, depth_draw_never, cull_back, shadows_d
 #include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/ship_cast.gdshaderinc"
+#include "res://look/ship_pane.gdshaderinc"
+uniform float worn_k = 1.0;      // how plainly one sees scratches (look/ship_pane.gdshaderinc)
 uniform float inner = 0.96;      // where the ring begins, of the ball's radius (vessel_rig.gd WINDOW, WALL, SHOWN)
 uniform float from = 0.74; uniform float full = 0.95; uniform float ring_k = 0.92; uniform float ship_k = 0.50; uniform float soft_r = 0.035; uniform vec3 stain = vec3(0.55, 0.12, 0.10);
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap; uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
@@ -60,5 +62,6 @@ void fragment() {
 	float l = (exp(-pow((s - inner) / max(0.006, px), 2.0)) * 0.8 + smoothstep(0.985 - px, 0.995, s)) * line * (0.35 + 0.65 * smoothstep(-0.6, 0.8, N.y));
 	vec3 up = reflect(V, N); col += soft * (l + sky_k * smoothstep(0.82, 0.97, up.y) * smoothstep(1.0, 0.7, c) * (1.0 - under));
 	col += cast_light(soft) * made * cast_joint(normalize(on_ball), px_n) * smoothstep(1.0, 0.93, s) * under;
+	if (pane_n > 0) { vec2 h = pane_lines(on_ball, length(fwidth(on_ball)) * 0.7, normalize(normalize(water_sun_w - V) * mat3(MODEL_MATRIX))) * smoothstep(1.0, 0.90, s) * worn_k; col += soft * (0.50 * h.x + 1.6 * h.y) * under; }
 	ALBEDO = col * water_exposure; ALPHA = clamp(k + l * 0.4, 0.0, 1.0);
 }

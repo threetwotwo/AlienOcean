@@ -47,7 +47,7 @@ varying float v_shine;      // 0 on what is as black as velvet (roughness 1 in t
 varying vec3 wpos;
 varying vec3 v_at;
 void vertex() {
-	v_at = VERTEX; if (scar_k > 0.5 && dents_n > 0 && UV.x < 0.61) { float bend, low; vec3 push, slope; scar_dent(VERTEX + part_at, NORMAL, 0.25, push, slope, bend, low); VERTEX += push + NORMAL * 0.004 * smoothstep(0.0, 0.01, length(push)) * step(abs(UV.x - 0.42), 0.004); }      // a dent is a real hollow, in its shadow too; the painted 03, a skin of its own (roughness 0.42), is lifted a little there, or the hull comes through it
+	v_at = VERTEX; if (scar_k > 0.5 && dents_n > 0) { float bend, low; vec3 push, slope; scar_dent(VERTEX + part_at, NORMAL, step(0.61, UV.x) * step(-0.5, UV.y), 0.25, push, slope, bend, low); VERTEX += push + NORMAL * 0.004 * smoothstep(0.0, 0.01, length(push)) * step(abs(UV.x - 0.42), 0.004); }      // a dent is a real hollow, in its shadow too; the painted 03, a skin of its own (roughness 0.42), is lifted a little there, or the hull comes through it
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; PORT_VIEW(wpos);
 }
 float past(float v) { return clamp(v / max(fwidth(v), 1e-5) + 0.5, 0.0, 1.0); }

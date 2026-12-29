@@ -76,9 +76,9 @@ func _physics_process(dt: float) -> bool:
 		v.scars.clean()
 		if sets[i].begins_with("@"): v.scars.retold(str_to_var(FileAccess.get_file_as_string(sets[i].substr(1))))
 		else: for q in sets[i].split(";"):
-			var k := q.split_floats(","); var at: Vector3 = v.on_skin(Vector3(k[0], k[1], k[2]), Vector3.ZERO); print("SCAR at ", at, " room %s" % v.room_at(at, v.skin_side))
-			if at == Vector3.INF: continue      # only glass there
-			for o in int(k[7]) if k.size() > 7 else 1: v.scars._wait = 0.0; v.scars._calm = 0.0; v.scars.touch(at, k[3], Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO, v.skin_side, v.room_at(at, v.skin_side))
+			var k := q.split_floats(","); var at: Vector3 = v.on_skin(Vector3(k[0], k[1], k[2]), Vector3.ZERO); print("SCAR at ", at, " glass ", v.on_glass(Vector3(k[0], k[1], k[2])))
+			var gl: Vector3 = v.on_glass(Vector3(k[0], k[1], k[2])); if at == Vector3.INF and gl == Vector3.INF: continue
+			for o in int(k[7]) if k.size() > 7 else 1: v.scars._wait = 0.0; v.scars._calm = 0.0; v.scars.touch(at, k[3], Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO, v.skin_side, v.room_at(at, v.skin_side) if at != Vector3.INF else Vector3(0.1, 1.0, 0.0), gl, Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO)
 		if _env("WASHED", "") != "": v.scars.fresh.clear()
 		v._show_scars()
 	for ask in _env("CALL", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("CALL at %.2f s: %s" % [t, v.reach("call")])
@@ -137,6 +137,7 @@ func _aim(now: String) -> void:
 		"pod": cam.look_at_from_position(f * Vector3(4.0, 0.4, 2.9), f * Vector3(1.85, -0.3, 0.75)); fov = 30.0      # close: the engine from behind
 		"fin": cam.look_at_from_position(f * Vector3(2.4, 0.5, 4.2), f * Vector3(0, -0.45, 2.3)); fov = 36.0      # close: the tail
 		"near": cam.look_at_from_position(f * Vector3(3.3, 0.0, -1.9), f * Vector3(1.80, -0.38, -0.15)); fov = 30.0      # very close: the lamp
+		"pane": cam.look_at_from_position(f * Vector3(-1.55, 0.85, -3.0), f * Vector3(-0.35, 0.05, -1.0)); fov = 38.0      # close: the glass at the nose
 		"arch": cam.look_at_from_position(f * Vector3(2.3, 1.55, 2.1), f * Vector3(0.35, 0.95, 0.6)); fov = 46.0      # close: handholds, a wheel, Atlas's dock
 		"under": cam.look_at_from_position(f * Vector3(3.1, -1.35, 3.3), f * Vector3(0.0, -0.75, 0.35)); fov = 58.0      # how she climbs in: the lid, the way, her seat
 		"belly": cam.look_at_from_position(f * Vector3(1.5, -1.9, 3.2), f * Vector3(0.1, -0.95, 0.7)); fov = 56.0      # close, from below: tanks and the way in

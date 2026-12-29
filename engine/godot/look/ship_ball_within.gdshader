@@ -7,6 +7,8 @@ render_mode blend_add, unshaded, depth_draw_never, cull_front, shadows_disabled;
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/ship_cast.gdshaderinc"
+#include "res://look/ship_pane.gdshaderinc"
+uniform float worn_k = 0.35; uniform vec3 ahead = vec3(0.0, 0.16, -0.99);      // from her seat scratches are fainter still, and none lies in the middle of her view
 uniform float made = 0.55;
 uniform float light_k = 0.10; uniform float seat_k = 0.05; uniform float seat_y = -0.42;
 varying vec3 at; varying vec3 wpos;
@@ -16,5 +18,6 @@ void fragment() {
 	float net = caustic_net(wpos * 1.6, 1.6, water_sun_w, 0.02, TIME); float high = smoothstep(0.35, 0.95, up.y);
 	vec3 c = soft * (light_k * high * max(net - 0.7, 0.0) + seat_k * exp(-max(at.y - seat_y, 0.0) * 22.0));
 	c += cast_light(soft) * made * 0.7 * cast_joint(-n, length(fwidth(n)) * 0.7);
+	if (pane_n > 0) { vec3 V = normalize(wpos - INV_VIEW_MATRIX[3].xyz); vec2 h = pane_lines(at, length(fwidth(at)) * 0.7, normalize((water_sun_w - V) * mat3(MODEL_MATRIX))) * worn_k * smoothstep(0.94, 0.78, dot(-n, ahead)); c += soft * (0.40 * h.x + 1.2 * h.y); }
 	ALBEDO = water_exposure * c;
 }

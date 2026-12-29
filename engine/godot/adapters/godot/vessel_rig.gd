@@ -601,28 +601,43 @@ var scars = Scars.new(); var _box: ImageTexture3D = null; var _sides: ImageTextu
 func _scar(dt: float, felt := true) -> void:
 	var t: Dictionary = sub.touch if felt else {}; scars.step(dt); _drawn += dt
 	if t.has("point") and scars.feels(t.impact, (t.vel as Vector3).length()):
-		var f := frame().affine_inverse(); var n: Vector3 = f.basis * (t.normal as Vector3); var at := on_skin(f * (t.point as Vector3), n)
-		if at != Vector3.INF and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3), skin_side, room_at(at, skin_side)): _lived[rec.id] = scars.told()
+		var f := frame().affine_inverse(); var n: Vector3 = f.basis * (t.normal as Vector3); var p := f * (t.point as Vector3); var glass := on_glass(p); var at := on_skin(p, n)
+		var ball := cabin().basis.inverse(); if glass != Vector3.INF: glass = (ball * frame().basis * glass).normalized() * WINDOW
+		if (at != Vector3.INF or glass != Vector3.INF) and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3), skin_side, room_at(at, skin_side) if at != Vector3.INF else Vector3(0.1, 1.0, 0.0), glass, ball * (t.vel as Vector3)): _lived[rec.id] = scars.told()
 	if scars.changed and _drawn > 0.15 or scars.fresh.size() + _limed > 0 and _drawn > 0.4: _show_scars()
 
-## the place on the drawn skin a rock touches: the balls it is felt with are rounder than the hull. INF = only glass there, and that stays clear: she must see. An engine is felt as it stands and marked as it would hang at rest.
+## the place on the drawn skin a rock touches: the balls it is felt with are rounder than the hull. INF = only glass there (on_glass). An engine is felt as it stands and marked as it would hang at rest.
 var skin_side := Vector3.ZERO      # which way the skin looks at the place on_skin found last
 func on_skin(p: Vector3, n: Vector3) -> Vector3:
 	skin_side = Vector3.ZERO
 	if _skin_at.is_empty(): return p
 	for i in 2:
 		var hub := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0)
-		if absf(p.x - hub.x) < 0.42 and (p - hub).length() < 1.2: p = hub + Basis(Vector3.RIGHT, -moves.engine[i]) * (p - hub); n = Basis(Vector3.RIGHT, -moves.engine[i]) * n
+		if absf(p.x - hub.x) < 0.42 and (p - hub).length() < 1.5: p = hub + Basis(Vector3.RIGHT, -moves.engine[i]) * (p - hub); n = Basis(Vector3.RIGHT, -moves.engine[i]) * n
 	var best := 0.32; var at := Vector3.INF; var c := Vector3i((p / 0.25).floor())
 	for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2):
 		for q: Array in _skin_at.get(c + Vector3i(x, y, z), []):
 			var r := (q[0] as Vector3) - p; var gap := r.dot(n); var d := absf(gap) + 0.4 * (r - n * gap).length() + 0.12 * maxf(0.0, 0.3 + n.dot(q[1]))      # what stands out farthest towards the rock is what it touches
 			if d < best: best = d; at = q[0]; skin_side = q[1]
+	if at != Vector3.INF and on_lip(at): skin_side = (skin_side + 0.8 * Vector3(at.x - signf(at.x) * Scars.AXLE.x, at.y - Scars.AXLE.y, 0.0).normalized()).normalized()      # a lip is bent in and scraped over its edge: along its end and its outside alike
 	return at
 
-## how far behind the skin the next wall lies (at most 0.1 m), and how far off the next ring of rubber stands (a lamp's, a wheel's: stiff, and it stays round): a dent goes through neither
-func room_at(at: Vector3, side: Vector3) -> Vector2:
-	var room := Vector2(0.1, 1.0); var c := Vector3i((at / 0.25).floor()); if side == Vector3.ZERO: return room
+## where a touch met the clear ball, if it lies free there; near the arch that holds it the arch, which stands proud of it, takes the blow
+func on_glass(p: Vector3) -> Vector3:
+	if p.length() > WINDOW + 0.10: return Vector3.INF
+	var q := p.normalized() * WINDOW; var c := Vector3i((q / 0.25).floor())
+	for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2): for s: Array in _skin_at.get(c + Vector3i(x, y, z), []): if (s[0] as Vector3).distance_to(q) < 0.09: return Vector3.INF
+	return q
+
+## the front or the back of an engine
+func on_lip(at: Vector3) -> bool: const A := Scars.AXLE; return Vector2(absf(at.x) - A.x, at.y - A.y).length() < 0.42 and (absf(at.z - A.z) < Scars.LIP or absf(at.z - A.w) < Scars.LIP)
+
+## how far behind the skin the next wall lies (at most 0.1 m), and how far off the next ring of rubber stands (a lamp's, a wheel's: stiff, and it stays round): a dent goes through neither. Third: 1 = the lip at an engine's front or back, which gives as a whole, rubber and all
+func room_at(at: Vector3, side: Vector3) -> Vector3:
+	var room := Vector3(0.1, 1.0, 0.0)
+	if on_lip(at): room.z = 1.0; return room
+	if Vector2(absf(at.x) - Scars.AXLE.x, at.y - Scars.AXLE.y).length() < 0.42: room.y = minf(at.z - Scars.AXLE.z, Scars.AXLE.w - at.z)      # and one between them ends before the lips
+	var c := Vector3i((at / 0.25).floor()); if side == Vector3.ZERO: return room
 	for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2):
 		for q: Array in _skin_at.get(c + Vector3i(x, y, z), []):
 			var r := at - (q[0] as Vector3); var deep := r.dot(side)
@@ -632,7 +647,7 @@ func room_at(at: Vector3, side: Vector3) -> Vector2:
 
 func _touchable(mi: MeshInstance3D) -> void:
 	for k in mi.mesh.get_surface_count():
-		if String(mi.mesh.surface_get_material(k).resource_name) != "hull" or String(mi.name).begins_with("wheel"): continue
+		if String(mi.mesh.surface_get_material(k).resource_name) != "hull" or String(mi.name).begins_with("wheel") or String(mi.name).begins_with("prop"): continue      # (a screw turns behind its guard: what comes there meets the guard)
 		var a := mi.mesh.surface_get_arrays(k); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 		for i in p.size(): var q := p[i] + mi.position; var c := Vector3i((q / 0.25).floor()); var here: Array = _skin_at.get_or_add(c, []); here.append([q, n[i], u[i].x > 0.6 and u[i].y > -0.5])
 
@@ -641,11 +656,15 @@ func _show_scars() -> void:
 	if hulls[0] == null: return
 	if scars.changed:
 		scars.changed = false
-		if _box == null:
+		if scars.sheets.is_empty(): pass      # only the glass was touched so far
+		elif _box == null:
 			_box = ImageTexture3D.new(); _box.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sheets); _sides = ImageTexture3D.new(); _sides.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sides)
 			for m: ShaderMaterial in hulls: m.set_shader_parameter("scar_box", _box); m.set_shader_parameter("scar_side", _sides); m.set_shader_parameter("scar_grain", _grain()); m.set_shader_parameter("scar_k", 1.0)
 		else: _box.update(scars.sheets); _sides.update(scars.sides)
 		var dents := scars.dents(); for m: ShaderMaterial in hulls: m.set_shader_parameter("dent_at", dents[0]); m.set_shader_parameter("dent_way", dents[1]); m.set_shader_parameter("dent_out", dents[2]); m.set_shader_parameter("dents_n", dents[0].size())
+		var pane := scars.pane(); for m: ShaderMaterial in [mats.glass, mats.glass.next_pass]:
+			if pane[0].size() > 0: m.set_shader_parameter("pane_grain", _grain()); m.set_shader_parameter("pane_at", pane[0]); m.set_shader_parameter("pane_way", pane[1])
+			m.set_shader_parameter("pane_n", pane[0].size())
 	var at := []; var way := []; _limed = scars.fresh.size()
 	for i in 4: var f = scars.fresh[i] if i < _limed else null; at.append(Vector4(f.at.x, f.at.y, f.at.z, f.r) if f != null else Vector4()); way.append(Vector4(f.along.x, f.along.y, f.along.z, f.k) if f != null else Vector4())
 	for m: ShaderMaterial in hulls: m.set_shader_parameter("lime_at", at); m.set_shader_parameter("lime_way", way)
@@ -710,7 +729,7 @@ func _draw_model() -> bool:
 			if lod == 0: box[String(mi.name)] = mi.mesh.get_aabb()
 			if lod == 2: _touchable(mi)
 			if lod == 2 and not String(mi.name) in ROOM and not String(mi.name).begins_with("charge"): _small.append(mi)
-			mi.custom_aabb = box[String(mi.name)]; mi.set_instance_shader_parameter("part_at", mi.position)
+			mi.custom_aabb = box[String(mi.name)]; mi.set_instance_shader_parameter("part_at", mi.position + (Vector3(0, 100, 0) if String(mi.name).begins_with("prop") else Vector3.ZERO))      # (a screw turns through the places of the marks and wears none)
 			if String(mi.name) in ROOM: mi.reparent(room, false)
 			mi.visibility_range_begin = 0.0 if lod == 0 else FAR[lod - 1]; mi.visibility_range_end = FAR[lod] if lod < 2 else 0.0
 			if String(mi.name) in ["pod_l", "pod_r", "prop_l", "prop_r", "lamp_l", "lamp_r", "tail", "boot", "ram_l", "ram_r", "rod_l", "rod_r", "plug"]: _parts[String(mi.name)] = _parts.get(String(mi.name), []) + [mi]
