@@ -175,8 +175,8 @@ void main() {
 	float in_ = 0.0, rub = 0.0;
 	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) {
 		float r; vec3 bv; uint i = near_[k]; float d = skin_dist(i, x, r, bv), wgt = body[i].va.w; float skin = d > -0.5 * hd ? exp(-pow(d / (0.5 * hd + 0.25 * min(r, 0.3)), 2.0)) : 0.0;
-		// a small body tears the water at its skin more than a large one as fast (the layer it drags is thinner: shear goes with speed^1.5 / length^0.5)
-		float sp = length(bv - w0.xyz * 0.5) * clamp(pow(0.10 / r, 0.3333), 0.6, 1.8), sh = pow(clamp((sp - N.skin.x) / (N.skin.y - N.skin.x), 0.0, 1.0), 1.1) * fresh * skin * wgt * SKIN * smoothstep(0.1, 0.8, open_);      // half the drag: the water at the skin already goes along
+		// the smaller the animal, the faster and wilder it must go for the same light (Gary, 29 Dec 2026): a cruising school is dim, one that darts lights up
+		float sp = length(bv - w0.xyz * 0.5) * clamp(pow(r / 0.10, 0.35), 0.55, 1.25), sh = pow(clamp((sp - N.skin.x) / (N.skin.y - N.skin.x), 0.0, 1.0), 1.1) * fresh * skin * wgt * SKIN * smoothstep(0.1, 0.8, open_);      // half the drag: the water at the skin already goes along
 		s.r = min(s.r + N.skin.z * dt * sh, max(s.r, 1.5)); s.g = max(s.g, mix(s.g, sh, up)); s.b = max(s.b, sh); rub = max(rub, (0.1 + 0.9 * smoothstep(0.1, 0.8, open_)) * skin * wgt * fresh * smoothstep(N.skin.x, 1.0, sp));
 		if (d < -hd) in_ = 1.0;
 	}

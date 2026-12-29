@@ -28,8 +28,9 @@ var haze_gain := 0.030; var trail_gain := 0.0034; var spark_gain := 0.45      # 
 var eye_most := 24.0                                # the eye's opening counts up to here (the tank's night eye was 11.6): in deeper dark the glow stays a glow
 var skin_v := Vector2(0.06, 1.0); var after_s := 2.6; var sparks_m3 := 1600.0; var flash_s := 0.6      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s)
 var rows_of := {}      # id -> its parts as they go now, four rows each, for whoever has points on its skin (plankton_skin.gd put_boned)
-var skin_gain := 0.8; var see_ := 0.0; var water_tex := Texture3DRD.new()      # what PlanktonSkin asks for
-var _was_mid := Vector3.ONE * 1e6; var awake := 0.0; var bodies := 0; var _ticks := 1; var middle := Vector3.ZERO; var eye: Camera3D = null
+var skin_gain := 0.045; var see_ := 0.0; var water_tex := Texture3DRD.new()      # what PlanktonSkin asks for
+const SPLASH := Vector3(0.003, 0.042, 0.17)      # nits
+var _glows := false; var _was_mid := Vector3.ONE * 1e6; var awake := 0.0; var bodies := 0; var _ticks := 1; var middle := Vector3.ZERO; var eye: Camera3D = null
 var fx: Haze; var _t := 0.0; var _frame := 0; var _last := {}; var _seen := {}; var _at := -1; var _quad: MeshInstance3D; var _pts: MultiMeshInstance3D; var _mq: ShaderMaterial; var _mp: ShaderMaterial; var _spark_tex := Texture2DRD.new()
 var rd: RenderingDevice; var _sh := {}; var _pipe := {}; var _tex := {}; var _all: Array[RID] = []; var _sets := {}; var _now: RID; var _buf: RID; var _spk: RID; var _lin: RID; var _side := 0; var bad := false
 
@@ -164,6 +165,7 @@ func _process(delta: float) -> void:
 	if _home != null: _dress()
 	if bad: return
 	eye = get_viewport().get_camera_3d(); var dark := (not lux.is_valid() or float(lux.call()) < DARK) and strength > 0.0; awake -= delta
+	if dark != _glows and Engine.has_meta("touch_globals"): _glows = dark; RenderingServer.global_shader_parameter_set("plankton_glow", SPLASH if dark else Vector3.ZERO)      # what is thrown up is torn water too (look/splash_events.gdshaderinc)
 	if eye == null or not dark: awake = 0.0; _show(false); return
 	var fwd := -eye.global_basis.z; middle = eye.global_position + (Vector3(fwd.x, 0.0, fwd.z) * AHEAD * WATER.x + Vector3(0.0, fwd.y * 0.32 * WATER.y, 0.0)) * CELL
 	middle.y = minf(middle.y, water_y + 0.3 - 0.5 * WATER.y * CELL)      # from over the sea: the box stays in it
@@ -179,7 +181,8 @@ func _show(on: bool) -> void:
 func step(rows: PackedVector4Array, dt: float) -> void:
 	if dt <= 0.0: return
 	_t += dt; _frame += 1; var L := Vector3(WATER) * CELL
-	var now := PackedFloat32Array([middle.x, middle.y, middle.z, dt, L.x, L.y, L.z, _t, CELL, CELL * 0.5, rows.size() / 4, _frame % 65536, 0.12, 0.5, 20.0, after_s, 0.06, flash_s, 0.8, 6.0, skin_v.x, skin_v.y, 7.0, sparks_m3, water_y, SPARKS, 4.0, 40.0, _was_mid.x, _was_mid.y, _was_mid.z, 0.0]); _was_mid = middle
+	var fine := pow(maxf(0.15 / CELL, 1.0), 1.4)      # finer cells (a film of small fish) hold steeper shear for the same swimming
+	var now := PackedFloat32Array([middle.x, middle.y, middle.z, dt, L.x, L.y, L.z, _t, CELL, CELL * 0.5, rows.size() / 4, _frame % 65536, 0.12, 0.5, 20.0, after_s, 0.06, flash_s, 0.8 * fine, 6.0 * fine, skin_v.x, skin_v.y, 7.0, sparks_m3, water_y, SPARKS, 4.0, 40.0, _was_mid.x, _was_mid.y, _was_mid.z, 0.0]); _was_mid = middle
 	if rd != null and rd != RenderingServer.get_rendering_device(): run(now, rows)
 	else: RenderingServer.call_on_render_thread(run.bind(now, rows))
 

@@ -2,6 +2,9 @@
 // (adapters/godot/atlas_light.gd sample()), each lit by how hard the water shears at that very point of the skin. The water's cells are 15 cm wide and know nothing of a fin's edge: this does.
 //   how fast the skin goes there (it swims and bends) less how fast the water beside it goes = the slip; shear at a skin goes with slip^1.5
 //   dark where the skin faces forward (beak, forehead, front edges), brightest at edges and where the water leaves the body (Rohr, Latz et al., J. Exp. Biol. 201, 1998; adapters/godot/plankton_skin.gd gives each point its sharpness)
+// 2.0.0 (29 Dec 2026, Gary: "Silhouettes could be thicker with falloff, hugging the model, while being brighter at points where water and shearing are wildest", "the smaller the animal, the faster and wilder it should
+// be to get same brightness", "a very hard thin white line. Make it softer"): the points no longer lie on the skin as a line. They fill the layer of water the skin drags along: dense at the skin, thinning outward, thicker
+// toward the tail and where it is torn, washed back with the flow, each a soft ball as wide as the layer. What a ball gives is shared out over what it covers, so the glow is the same however many points there are.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
 #include "res://fish/giant_lift.gdshaderinc"
@@ -13,7 +16,9 @@ uniform float phase = 0.0; uniform float phase_was = 0.0; uniform bool bends = f
 uniform vec3 hue = vec3(0.0, 0.70, 11.3); uniform vec3 hot = vec3(0.2, 2.8, 10.0);
 uniform float level = 1.0;
 uniform float full = 2.3;      // m/s of slip that lights all
-uniform float size_mm = 7.0;
+uniform float layer_m = 0.07;   // how thick the layer is at the middle of the body
+uniform float share_m2 = 0.0007; uniform float more_at_edges = 5.0;      // m2 of skin a point stands for, and how much thicker they lie on an edge
+uniform float air_s = 0.0;      // how long it has been out of the water
 uniform float sea_y = 0.0;      // the still sea's height
 uniform int parts = 0; uniform vec4 part[96];      // a body on a skeleton: its parts, front end and radius, back end and radius, how fast each end goes
 varying float v_k; varying float v_hot;
@@ -27,17 +32,24 @@ void vertex() {
 	if (parts > 0) { float least_d = 1e9; for (int i = 0; i < parts; i++) { vec3 p = part[i * 4].xyz, q = part[i * 4 + 1].xyz - p; float h = clamp(dot(at - p, q) / max(dot(q, q), 1e-6), 0.0, 1.0), d = length(at - p - q * h) - part[i * 4].w; if (d < least_d) { least_d = d; v = mix(part[i * 4 + 2].xyz, part[i * 4 + 3].xyz, h); } } }
 	vec3 o = abs(at - box_mid) / box; float in_box = 1.0 - smoothstep(0.42, 0.485, max(o.x, max(o.y, o.z)));
 	vec3 slip = v - 0.5 * textureLod(water, at / box, 0.0).xyz * in_box; float go = length(slip), ahead = dot(wn, slip) / max(go, 1e-3), edge = UV2.x;
-	float k = pow(clamp((go - 0.12) / full, 0.0, 1.5), 1.5) * (1.0 - smoothstep(-0.05, 0.6, ahead)) * mix(0.10, 2.1, edge) * (1.0 + 1.2 * smoothstep(0.05, 0.7, -ahead));
-	if (bends) k *= smoothstep(0.18, 0.30, VERTEX.z / len_m + 0.5);      // beak, lips and forehead part the water smoothly: dark, whichever way a lip's edge looks
-	float beat = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(TIME * (5.0 + 8.0 * UV.y) + UV.x * 91.0), 3.0);      // each point is a few living things that flash and rest
+	float k = pow(clamp((go - 0.12) / full, 0.0, 1.5), 1.5) * (1.0 - smoothstep(-0.05, 0.6, ahead)) * mix(0.45, 3.4, edge) * (1.0 + 1.2 * smoothstep(0.05, 0.7, -ahead));
+	if (bends) k *= smoothstep(0.14, 0.62, VERTEX.z / len_m + 0.5);      // beak, lips and forehead part the water smoothly: dark, whichever way a lip's edge looks
+	// wildest: where the water beside the skin goes one way and the water behind it another
+	vec3 back = -slip / max(go, 1e-3); float wild = length(textureLod(water, (at + wn * 0.12) / box, 0.0).xyz - textureLod(water, (at + back * 0.2) / box, 0.0).xyz) * in_box;
+	k *= 0.7 + 1.6 * smoothstep(0.15, 1.6, wild);
+	float over = smoothstep(0.0, 0.12, at.y - sea_y); k *= mix(1.0, 0.5 * exp(-air_s / 0.45), over);      // in the air only what still runs off it shines, and not for long
+	float u = bends ? clamp(VERTEX.z / len_m + 0.5, 0.0, 1.0) : 0.5, h = -log(1.0 - 0.95 * UV.x), thick = layer_m * (0.55 + 0.9 * u) * (0.8 + 0.9 * min(k, 1.6));
+	at += (wn * 0.8 * h + back * h * (0.5 + 1.3 * edge)) * thick; at.y -= over * h * thick * 1.5;
+	float ball = thick * (0.45 + 0.4 * h);
+	float beat = 0.45 + 0.55 * (0.5 + 0.5 * sin(TIME * (5.0 + 8.0 * UV.y) + UV.x * 91.0));      // each point is a few living things that flash and rest
 	vec3 e3 = (VIEW_MATRIX * vec4(at, 1.0)).xyz; float turned = 1.0 - abs(dot(normalize(e3), normalize(mat3(VIEW_MATRIX) * wn)));
-	v_hot = smoothstep(0.25, 1.2, k); v_k = k * beat * mix(0.12, 1.5, pow(turned, 3.0) * (1.0 - edge) + edge) * in_box * exp(-0.05 * length(e3));
-	float px = size_mm * 0.001 * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.5 / max(-e3.z, 0.05) * mix(0.6, 1.4, UV.y * UV.y), least = 1.6 * VIEWPORT_SIZE.y / 1080.0 + 0.6;
-	v_k *= min(1.0, px * px / (least * least)) * 0.85 + 0.15 * min(1.0, px / least); POINT_SIZE = clamp(px, least, 9.0);      // smaller than a pixel: fainter instead
-	POSITION = v_k < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : PROJECTION_MATRIX * vec4(e3, 1.0);
+	v_hot = smoothstep(0.5, 2.2, k); v_k = k * beat * mix(0.03, 1.0, mix(turned * turned, 1.0, 0.6 * edge)) * in_box * exp(-0.05 * length(e3)) * min(share_m2 / (1.0 + more_at_edges * edge) / (1.2 * ball * ball), 0.5);
+	float px = 2.0 * ball * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * 0.5 / max(-e3.z, 0.05), least = 1.6 * VIEWPORT_SIZE.y / 1080.0 + 0.6;
+	v_k *= min(1.0, px * px / (least * least)); POINT_SIZE = clamp(px, least, 90.0);      // smaller than a pixel: fainter instead
+	POSITION = v_k < 0.0005 ? vec4(2.0, 2.0, 2.0, 1.0) : PROJECTION_MATRIX * vec4(e3, 1.0);
 	if (CAMERA_POSITION_WORLD.y > sea_y && at.y < sea_y) {      // from over the sea the surface hides what is under it: the point stands just over the waves on the way to the eye, fainter (the waves scatter it), and only the side turned to the eye shows
-		v_k *= 0.18; vec3 up = CAMERA_POSITION_WORLD - at; float to = clamp((sea_y + 0.6 - at.y) / max(up.y, 1e-3), 0.0, 0.95); vec4 c = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at + up * to, 1.0);
+		v_k *= 0.6; vec3 up = CAMERA_POSITION_WORLD - at; float to = clamp((sea_y + 0.6 - at.y) / max(up.y, 1e-3), 0.0, 0.95); vec4 c = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at + up * to, 1.0);
 		POSITION.z = c.z / c.w * POSITION.w; if (dot(wn, up) < 0.0 && edge < 0.3) POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 	}
 }
-void fragment() { vec2 p = POINT_COORD * 2.0 - 1.0; ALBEDO = mix(hue, hot, v_hot) * level * v_k * exp(-2.5 * dot(p, p)); }
+void fragment() { vec2 p = POINT_COORD * 2.0 - 1.0; ALBEDO = mix(hue, hot, v_hot) * level * v_k * max(exp(-3.0 * dot(p, p)) - 0.05, 0.0); }

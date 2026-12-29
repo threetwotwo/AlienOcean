@@ -6,21 +6,26 @@ class_name PlanktonSkin
 extends MeshInstance3D
 const AtlasLight := preload("res://adapters/godot/atlas_light.gd")
 var sea: Plankton; var m := ShaderMaterial.new(); var mo := ShaderMaterial.new(); var over: MeshInstance3D      # over: the body as a dark shape in the glow, for an eye over the sea (look/plankton_over.gdshader)
-var bend := Callable(); var _was := Transform3D(); var _ph := 0.0; var _new := true; var who := ""; var share := 1.0
-const SHARE := 7.3e-4      # m2 of skin a point stands for (edges counted EDGES-fold) at which it gives its plain light
-const EDGES := 14.0      # how much thicker the points lie on an edge
+var bend := Callable(); var _was := Transform3D(); var _ph := 0.0; var _new := true; var who := ""; var _air := 0.0
+const LAYER_M := 0.046       # m of water that a body of 2.6 m drags along; it grows with the root of the length
+const FULL := 2.3           # m/s of slip that lights all, on a body of 2.6 m
+const SMALL := 0.35         # the smaller the animal, the faster it must go for the same light (Gary, 29 Dec 2026)
+const EDGES := 5.0      # how much thicker the points lie on an edge
 static var _kept := {}      # mesh -> its points: a school shares them
 
-static func put(on: MeshInstance3D, plankton: Plankton, points: int, law := {}, phase := Callable()) -> PlanktonSkin:
+static func put(on: MeshInstance3D, plankton: Plankton, points: int, law := {}, phase := Callable(), size := 0.0) -> PlanktonSkin:
 	var s := PlanktonSkin.new(); s.sea = plankton; s.bend = phase; s.mesh = points_of(on.mesh, points); s.m.set_shader_parameter("bends", phase.is_valid())
 	s.over = MeshInstance3D.new(); s.over.mesh = on.mesh; s.over.material_override = s.mo; s.over.cast_shadow = SHADOW_CASTING_SETTING_OFF; s.over.gi_mode = GI_MODE_DISABLED; s.over.layers = Plankton.LAYER; s.over.extra_cull_margin = 3.0; s.over.visible = false
 	s.mo.set_shader_parameter("bends", phase.is_valid())
 	for k in law: s.m.set_shader_parameter(k, law[k]); s.mo.set_shader_parameter(k, law[k])
-	on.add_child(s); on.add_child(s.over); var k3 := on.scale.x; s.share = clampf(float(s.mesh.get_meta("share")) * k3 * k3 / SHARE, 0.2, 2.5); return s      # a small body's points lie close together: each gives less, or its fins are sticks of light
+	on.add_child(s); on.add_child(s.over); var k3 := on.scale.x; var long := on.mesh.get_aabb().get_longest_axis_size() * k3
+	if size > 0.0: long = size
+	s.m.set_shader_parameter("share_m2", float(s.mesh.get_meta("share")) * (1.0 + EDGES * 0.1) * k3 * k3 * 0.5); s.m.set_shader_parameter("more_at_edges", EDGES); s.m.set_shader_parameter("layer_m", LAYER_M * sqrt(long / 2.6))
+	s.m.set_shader_parameter("full", FULL * pow(2.6 / long, SMALL)); return s
 
 ## the same on a body moved by a skeleton: how fast its skin goes is asked of the parts it swims with (Plankton.parts_fn[id]: arms, legs, trunk), each point of the one it lies on
 static func put_boned(on: MeshInstance3D, plankton: Plankton, id: String, points: int) -> PlanktonSkin:
-	var s := put(on, plankton, points); s.who = id; s.skin = on.skin; s.skeleton = s.get_path_to(on.get_node(on.skeleton)); s.over.skin = on.skin; s.over.skeleton = s.skeleton; plankton.rows_of[id] = PackedVector4Array(); return s
+	var s := put(on, plankton, points, {}, Callable(), 1.6); s.who = id; s.skin = on.skin; s.skeleton = s.get_path_to(on.get_node(on.skeleton)); s.over.skin = on.skin; s.over.skeleton = s.skeleton; plankton.rows_of[id] = PackedVector4Array(); return s
 
 func _init() -> void:
 	name = "PlanktonSkin"; m.shader = load("res://look/plankton_skin.gdshader"); m.render_priority = 4; mo.shader = load("res://look/plankton_over.gdshader"); mo.render_priority = 3; material_override = m; cast_shadow = SHADOW_CASTING_SETTING_OFF; gi_mode = GI_MODE_DISABLED; layers = Plankton.LAYER; extra_cull_margin = 3.0; visible = false; process_priority = 60
@@ -48,7 +53,8 @@ func _process(dt: float) -> void:
 	if _new: _was = x; _ph = ph; _new = false
 	if over.visible: mo.set_shader_parameter("phase", ph); mo.set_shader_parameter("sea_y", sea.water_y)
 	if visible and dt > 0.0:
+		_air = _air + dt if x.origin.y > sea.water_y else 0.0; m.set_shader_parameter("air_s", _air)
 		m.set_shader_parameter("was", Projection(_was)); m.set_shader_parameter("phase", ph); m.set_shader_parameter("phase_was", ph + wrapf(_ph - ph, -TAU, TAU)); m.set_shader_parameter("step_s", dt)
-		m.set_shader_parameter("water", sea.water_tex); m.set_shader_parameter("sea_y", sea.water_y); m.set_shader_parameter("box_mid", sea.middle); m.set_shader_parameter("box", Vector3(Plankton.WATER) * Plankton.CELL); m.set_shader_parameter("level", sea.see_ * sea.skin_gain * share)
+		m.set_shader_parameter("water", sea.water_tex); m.set_shader_parameter("sea_y", sea.water_y); m.set_shader_parameter("box_mid", sea.middle); m.set_shader_parameter("box", Vector3(Plankton.WATER) * Plankton.CELL); m.set_shader_parameter("level", sea.see_ * sea.skin_gain)
 		if who != "": var q: PackedVector4Array = sea.rows_of[who]; visible = not q.is_empty(); m.set_shader_parameter("parts", mini(q.size() / 4, 24)); q.resize(96); m.set_shader_parameter("part", q)
 	_was = x; _ph = ph

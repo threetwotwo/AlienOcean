@@ -14,17 +14,21 @@ func _initialize() -> void:
 	if scene == "atlas": OS.set_environment("AO_ATLAS", "1")
 	g = GameRoot.new(); g.input_source = _pad; g.spawn_feet = AT; g.spawn_swim = true; g.start_hour = float(_env("HOUR", "11")); g.schools = []; g.tide_on = false
 	if scene == "fish" or _env("FISH", "") != "": g.schools = [{"species": _env("FISH", "snapper"), "home": AT + Vector3(0.5, 0.2, -7.0), "count": int(_env("COUNT", "24")), "seed": 3, "home_r": 3.0, "spawn_len": 3.0}]
-	if CAST.has(scene): Plankton.CELL = CAST[scene].cell
+	if CAST.has(scene): Plankton.CELL = float(_env("CELL", str(CAST[scene].cell)))
 	root.add_child(g)
-const CAST := {"dolphins": {"species": "dolphin", "cell": 0.15, "at": [[0, 0, 0], [1.5, -0.35, 1.7], [-1.6, 0.15, 2.6]]}, "whale": {"species": "humpback", "cell": 0.27, "at": [[0, -2.5, 0]]}, "rays": {"species": "manta", "cell": 0.2, "at": [[0, 0, 0], [5.0, -1.0, 4.0]], "scale": 0.7}}
+const CAST := {"dolphins": {"species": "dolphin", "cell": 0.15, "at": [[0, 0, 0], [1.5, -0.35, 1.7], [-1.6, 0.15, 2.6]]}, "whale": {"species": "humpback", "cell": 0.27, "at": [[0, -2.5, 0]]}, "rays": {"species": "manta", "cell": 0.2, "at": [[0, 0, 0], [5.0, -1.0, 4.0]], "scale": 0.7}, "jacks": {"species": "dolphin", "cell": 0.06, "at": [[0, 0, 0], [0.5, -0.12, 0.35], [-0.45, 0.1, 0.5], [0.15, 0.25, 0.9]], "scale": 0.19, "jack": true}}
 var herd: Array = []
+var still := false      # the camera keeps its side of the world while they turn
 func _herd() -> void:
 	var c: Dictionary = CAST[scene]
 	for i in c.at.size():
-		var r = (GiantSwimmer if GiantSwimmer.available(c.species) else load("res://blockout/blockout_rider.gd")).new(); r.species = c.species; r.scale_k = float(c.get("scale", 1.0)); r.path_override = {"L": 300.0, "H": 0.6}
+		var move := _env("MOVE", "")      # wild | breach (tools/plankton_wild.gd), else its calm loop
+		var r = load("res://tools/plankton_wild.gd").new() if move != "" else (GiantSwimmer if GiantSwimmer.available(c.species) else load("res://blockout/blockout_rider.gd")).new()
+		r.species = c.species; r.scale_k = float(c.get("scale", 1.0)); r.path_override = {"L": 300.0, "H": 0.6}
+		if move != "": r.how = move; r.jack = c.get("jack", false); r.late = 0.23 * i; hd = 0.0; still = true
 		r.origin = AT + Vector3(-9, 0.4, 40) + Vector3(c.at[i][0], c.at[i][1], c.at[i][2]); r.t = 0.0; g.add_child(r); herd.append(r); g.plankton.parts_fn["herd%d" % i] = r.wet_parts
 		var law := {"mode": int(r.prof.mode == "flap"), "len_m": r.prof.length, "half_span": float(r.prof.get("span", 6.0)) * 0.5, "amp": r.prof.amp, "wave_k": r.prof.k, "env_u": Vector2(r.prof.env[0], r.prof.env[1])}
-		if _env("SKIN", "1") == "1": PlanktonSkin.put(r.get_node("skin0"), g.plankton, int(_env("POINTS", "30000")), law, func() -> float: return fposmod(r.omega * r.t, 2.0 * TAU))
+		if _env("SKIN", "1") == "1": PlanktonSkin.put(r.get_node("skin0"), g.plankton, int(_env("POINTS", "30000")), law, func() -> float: return fposmod(r.swum if move != "" else r.omega * r.t, 2.0 * TAU))
 func _pad(_t: float):
 	var i = Packet.new()
 	if scene == "ship" and t > 0.5: i.move = Vector2(0, 1); i.look = Vector2(0.35 * sin(t * 0.7), 0.0); return i
@@ -44,11 +48,11 @@ func _physics_process(dt: float) -> bool:
 		if _env("UNDER_EV", "") != "": g.world_root.sky_mood = g.world_root.sky_mood.duplicate(true); g.world_root.sky_mood.under.ev = float(_env("UNDER_EV", ""))      # a trial: how bright the night is seen from below, stops
 
 		if view != "game": cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current()
-		eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye); for q in root.find_children("*", "PlanktonSkin", true, false): print("PF skin on ", q.get_parent().name, ", ", q.who, ", share ", snappedf(q.share, 0.01), ", points ", q.mesh.surface_get_array_len(0))
+		eye = preload("res://tools/film_eye.gd").new(g, _see); root.add_child(eye); for q in root.find_children("*", "PlanktonSkin", true, false): print("PF skin on ", q.get_parent().name, ", ", q.who, ", points ", q.mesh.surface_get_array_len(0))
 		print("PF ready ", Time.get_ticks_msec() / 1000, " s")
 	t += dt; ticks += 1; if ticks % 30 == 0: print("PF tick ", ticks, " clock ", Time.get_ticks_msec() / 1000.0)
 	return false
-var ticks := 0
+var ticks := 0; var sky_ := false
 func _who() -> Vector3:
 	if not herd.is_empty(): return herd[0].global_position
 	if v != null: return eye.sub(v).origin
@@ -60,13 +64,15 @@ func _who() -> Vector3:
 	return eye.her()
 func _see() -> void:
 	if cam == null: return
-	var c := _who(); var s: float = v.sub.yaw if v != null else (herd[0].global_transform.basis.get_euler().y if not herd.is_empty() else g.girl.body.motor.swimmer.yaw); hd = s if at_ == Vector3.INF else lerp_angle(hd, s, 0.03); at_ = c if at_ == Vector3.INF or at_.distance_to(c) > 3.0 else at_.lerp(c, 0.15)
+	var c := _who(); var s: float = v.sub.yaw if v != null else (herd[0].global_transform.basis.get_euler().y if not herd.is_empty() else g.girl.body.motor.swimmer.yaw); if still: s = 0.0
+	hd = s if at_ == Vector3.INF else lerp_angle(hd, s, 0.03); at_ = c if at_ == Vector3.INF or at_.distance_to(c) > 3.0 else at_.lerp(c, float(_env("FOLLOW", "0.15")))
 	var now := view
 	if ":" in view: for w in view.split(","): if t >= float(w.get_slice(":", 0)): now = w.get_slice(":", 1)      # one after the other: CAM=0:3/1/.4/0/50,4:0/-3/.2/0/50
 	if now == "game": cam.global_transform = g.cam.global_transform; g.world_root.set_fov(g.cam.fov); return
 	var q := now.split_floats("/"); var b := Basis(Vector3.UP, hd); cam.global_position = at_ + b * Vector3(q[0], q[2], -q[1]); cam.look_at(at_ + b * Vector3(0, 0, -q[3])); g.world_root.set_fov(q[4])
 func _process(_d: float) -> bool:
 	if not set_: return false
+	if t > from_ - 0.6 and not sky_ and g.world_root.sky_map != null: sky_ = true; g.world_root.sky_map.now()      # the night's sky, whole at once
 	RenderingServer.render_loop_enabled = t > from_ - 0.6; k += 1
 	if t > from_ and k % every == 0 and RenderingServer.render_loop_enabled:
 		root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, n], 0.94); n += 1
