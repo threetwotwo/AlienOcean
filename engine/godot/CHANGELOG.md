@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, grass thread): noodle and paddle grass round the lagoon's meadows
+- What you will see: the tall grass steps down through thin noodle grass to a low carpet of oval paddle leaves that runs out over the sand. In on Gary's card of 29 Dec 08:07Z ("Yes, put them in"). `AO_GRASS_KINDS=0`: the long grass alone.
+- One system: `GrassField.KINDS`, `plant()`: another outline on the ribbons' own curve, so water, touch, rock, shade and mirror are shared. Paddle = Halophila ovalis, noodle = Syringodium isoetifolium, shapes by photographs. `tools/lagoon_dress/grow_kinds.py --edge` grows them round every meadow of the layout -> `world_dress/seagrass_kinds.json`.
+- They are in the memory of bent leaves only while something is in them (`_touch_kinds`), as that holds 32,768 at once.
+- `look/leaf_chain.glsl` BY_ROCK_L: a leaf under 60 cm beside rock gets less of the water's push, by its length: the same push turns a short leaf further, and paddle leaves went 4 cm into a wall.
+- Tests: `test_grass_rocks.gd -- low` (0 of 104 into rock); all the grass tests hold with them. Not timed on the Mac: 32,000 more leaves near the meadows.
 ## 0.6.0-dev (29 Dec 2026, girl's body thread): she touches what she swims past
 - Gary, 28 Dec: "Fingers. Maybe add more bones/motion. Feeling of graceful fingers, tactile. She wants to touch. The water. The grass. The surfaces." and "Yes almost as of they have a mind of their own".
 - What you will see: swimming slowly beside a rock, over a meadow or low over sand she looks at a spot ahead of her first, her head turns to it, and then her near hand leaves the stroke, comes over the surface fingertips first, runs along it and goes back to swimming; her chest leans with it. The fingers feel each for itself. Out in the grass the arm goes to the side and ahead, not straight down under her.
