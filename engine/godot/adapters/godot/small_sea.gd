@@ -38,7 +38,7 @@ func setup(cockpit: SubCockpit, rec: Dictionary) -> void:
 	var top := half.y - 0.024      # one glance: warm bands say where rock is near; the only number is how deep she is, under a drawn wave (no word: 1 cm of letters could not be read)
 	_wave = put.call(_waves(0.050, 0.0032), _toy, self); _wave.position = Vector3(-half.x + 0.028, top - 0.0060, TEXT_Z); _deep = word.call(Vector2(-half.x + 0.028, top - 0.0470), 0.0290, HORIZONTAL_ALIGNMENT_LEFT, PALE)
 	_boost_is = word.call(Vector2(BOOST_X, top - 0.0135), 0.0135, HORIZONTAL_ALIGNMENT_LEFT, INK, "BOOST"); var bar := BoxMesh.new(); bar.size = Vector3(1, 1, 0.0004); _all = put.call(_tinted(bar, Color(INK, 1.0)), _toy, self); _left = put.call(_all.mesh, _toy, self)
-	var pane := QuadMesh.new(); pane.size = Vector2(half.x, half.y) * 2.0; var pm := mat.call("res://look/display_pane.gdshader") as ShaderMaterial; pm.set_shader_parameter("size", pane.size); pm.render_priority = 10; var glass := put.call(pane, pm, self) as MeshInstance3D; glass.position.z = PANE_Z; _pane = pm
+	var pane := QuadMesh.new(); pane.size = Vector2(half.x, half.y) * 2.0; var pm := mat.call("res://look/display_pane.gdshader") as ShaderMaterial; pm.set_shader_parameter("size", pane.size); pm.render_priority = 10; var glass := put.call(pane, pm, c) as MeshInstance3D; glass.transform = transform.translated_local(Vector3(0, 0, PANE_Z)); _pane = pm      # it stays when the display is dark
 	_in.visible = false
 
 const BOOST_X := 0.090
@@ -115,11 +115,12 @@ var _turn := Basis.IDENTITY      # the world seen in the display's axes
 ## once a picture: everything where the ship is drawn, not where the tick left it
 func draw() -> void:
 	var g := c.shine * lerpf(DIM, 1.0, c.lit); visible = g > 0.0; _in.visible = visible
+	_pane.set_shader_parameter("glow", g)
 	if not visible: return
 	var v = c.v; var f: Transform3D = v.body.global_transform; var k := R / range_; var x := global_transform.orthonormalized(); _in.global_transform = Transform3D(Basis.IDENTITY, x * LOW); _turn = x.basis.inverse()
 	var rich := clampf(1.30 / maxf(v.game.world_root.env.adjustment_saturation, 0.5), 1.0, 1.6) if v.game != null and v.game.world_root != null and v.game.world_root.env != null else 1.0
 	for m: ShaderMaterial in [_sea, _toy, _round, _roof]: m.set_shader_parameter("glow", g); m.set_shader_parameter("rich", rich)
-	_pane.set_shader_parameter("glow", g); var pane := Projection(x.affine_inverse())
+	var pane := Projection(x.affine_inverse())
 	for m: ShaderMaterial in [_front, _sea, _toy, _round, _roof]: m.set_shader_parameter("pane", pane)
 	for m: ShaderMaterial in [_front, _sea]: m.set_shader_parameter("at", f.origin); m.set_shader_parameter("range", range_); m.set_shader_parameter("open", smoothstep(0.0, 1.0, c.open))
 	_round.set_shader_parameter("gap", _arc); var up_ := PackedFloat32Array(); up_.resize(c.DIRS); up_.fill(roof); _roof.set_shader_parameter("gap", up_)
