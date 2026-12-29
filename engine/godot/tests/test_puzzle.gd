@@ -38,7 +38,7 @@ func _plan() -> Array:
 		"puzzle_dark still":         # hangs still until her own light is gone, and follows the glow the current makes
 			return [_sw(14, 0, -12.6, 0.8), _sw(28, 0, -12.6, 0.8), ["mark", "in"], ["look", _p(44, 4, -9), 5.0], ["mark", "sees it"], _sw(36, 2, -10.4, 0.6), _sw(43, 5, -8.4, 0.6), ["look", _p(54, 8, -7), 2.0], _sw(52, 8, -7.4, 0.7), _sw(60, 3, -8.4, 0.7), _sw(70, 0, -8.8, 0.8), ["mark", "through"], ["end"]]
 		"puzzle_dark hurries":       # swims on into the biggest opening
-			return [_sw(14, 0, -12.6, 1.0), _sw(28, 0, -12.6, 1.0), ["mark", "in"], _sw(35, -7, -13.2, 1.0), _sw(41, -14, -12.6, 1.0), _sw(46, -13, -9.6, 1.0), _sw(42, -6, -7.8, 1.0), ["mark", "back in the hall"], ["end"]]
+			return [_sw(14, 0, -12.6, 1.0), _sw(28, 0, -12.6, 1.0), ["mark", "in"], _sw(35, -7, -13.2, 1.0), _sw(41.5, -14, -11.4, 1.0), _sw(46, -13, -9.6, 1.0), _sw(42, -6, -7.8, 1.0), ["mark", "back in the hall"], ["end"]]
 	return super()
 
 var fine: Array = []                   # every step near the surface: [t, z, up, input]
