@@ -6,7 +6,7 @@
 ##   shapes   [[kind, {params}, [x, y, z or null = on the ground], yaw degrees], ...]     kinds: blockout_kit.gd
 ##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish), flow_deg, params, seed}]
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params, sleeps: {seed, lit_by: species of the glow colonies that show it}}]   (sleeps: it lies asleep at the station, blockout_sleeper.gd)
-##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
+##   schools  [{species, at: [x, y, z], count, seed, way: [[x, y, z], ...] = the round it swims, a closed line}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
 ##   days     whole days for the animals of `lives`, that go on while she is away (blockout_days.gd, core/m37_days)
 ##   bodies   {species: file}: the real body the colonies of that species wear here (1 unit long, nose to -Z; without the file the plain shape)
@@ -208,7 +208,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var fl: Array = JSON.parse_string(FileAccess.get_file_as_string(rec.far_life)).far_life if rec.far_life is String else rec.far_life
 		var n := FarLifeS.new(); n.setup(fl, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
-		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
+		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); if q.has("way"): c.erase("way"); c.path = q.way.map(func(e): return world(e, surface_y))
+		out.schools.append(c)
 	var start: Dictionary = PlaceDoorS.start_of(rec.spawn)      # the start, or where the door she came through lets her out
 	out.spawn = world(start.at, surface_y); out.yaw = yaw_of(float(start.yaw))
 	return out
