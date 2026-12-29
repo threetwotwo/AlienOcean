@@ -1,5 +1,6 @@
 ## The corals without Godot's own light 0.1.0 (speed thread, 29 Dec 2026): look/own_light.gd wears the same text "unshaded" and makes Godot's sum itself. Nobody may see it.
 ##   OL0 the picture is lit as in the game and not burnt out
+##   OL2 the same for its stones and its sand (adapters/godot/own_light_place.gd), each in its own program without Godot's light
 ##   OL1 the calm garden's corals from its views, with Godot's light and with ours: the same picture
 ## Needs a renderer (lavapipe will do), about two minutes. xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_own_light.gd [-- --out <folder>]
 extends SceneTree
@@ -51,4 +52,19 @@ func _run() -> void:
 		if out != "": x.save_png(out.path_join(v[0] + "_own.png")); y.save_png(out.path_join(v[0] + "_godot.png"))
 	_ok("OL0", light > 40.0 and burnt < 0.05, "mean light of the corals %.1f of 255, %.1f %% of their values burnt out" % [light, 100.0 * burnt])
 	_ok("OL1", over.is_empty() and worst[1] < SHIFT and worst[2] < FAR_OFF, "mean difference at most %.3f of 255, too much at %s; the whole lighter or darker by %.3f, %.3f %% more than 30 apart" % [worst[0], over, worst[1], 100.0 * worst[2]])
+	var own: Node3D = load("res://adapters/godot/own_light_place.gd").follow(place); own.set_process(false); cell.visible = false; for q in cell._rids: if q.is_valid(): RenderingServer.instance_set_visible(q, false)
+	for q in place.get_children(): if q is Node3D and q != cell: q.visible = true
+	if place.soft: place.soft.visible = false
+	if place.bodies: place.bodies.visible = false
+	var most := 0.0; var shift := 0.0; var wide := 0.0; var none: int = own.mats.values().filter(func(s): return own.own_of(s) == null).size(); var shine := 0.0
+	for v in JSON.parse_string(FileAccess.get_file_as_string("res://tools/perf_runner/views_calm_garden.json")):
+		if not v[0] in ["arrival", "ledge", "way_in"]: continue
+		cam.look_at_from_position(_p(v[1]), _p(v[2])); var two := []
+		for want in [true, false]:
+			own.wear(want); for k in 3: await process_frame
+			await RenderingServer.frame_post_draw; var im := vp.get_texture().get_image(); im.convert(Image.FORMAT_RGB8); two.append(im); if out != "": im.save_png(out.path_join("%s_stones_%s.png" % [v[0], "own" if want else "godot"]))
+		var p: PackedByteArray = two[0].get_data(); var q: PackedByteArray = two[1].get_data(); var sum := 0; var all := 0; var off := 0; var lit := 0; var n := 1
+		for i in p.size(): if maxi(p[i], q[i]) > 2: n += 1; sum += absi(p[i] - q[i]); all += p[i] - q[i]; off += int(absi(p[i] - q[i]) > 30); lit += q[i]
+		most = maxf(most, float(sum) / n); shift = maxf(shift, absf(float(all) / n)); wide = maxf(wide, float(off) / n); shine = maxf(shine, float(lit) / n); print("  %s, stones and sand: mean difference %.3f, the whole %+.3f, %.3f %% more than 30 apart, mean light %.1f" % [v[0], float(sum) / n, float(all) / n, 100.0 * off / n, float(lit) / n])
+	_ok("OL2", own.mats.size() > 3 and none == 0 and shine > 40.0 and most < MEAN and shift < SHIFT and wide < FAR_OFF, "%d materials of rock and sand, %d without a program of their own; mean difference at most %.3f of 255, the whole %.3f, %.3f %% more than 30 apart" % [own.mats.size(), none, most, shift, 100.0 * wide])
 	print("OWN_LIGHT %s" % ("ok" if bad == 0 else "%d FAILED" % bad)); quit(mini(bad, 1))

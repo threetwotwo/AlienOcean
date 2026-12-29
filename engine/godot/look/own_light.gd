@@ -14,10 +14,14 @@ static func _of(code: String) -> String:
 	var f := _body(code, "void fragment()"); var l := _body(code, "void light()")
 	if f.is_empty() or l.is_empty() or "return" in _bare(code.substr(l[1], l[2] - l[1])): return ""
 	var frag := code.substr(f[1], f[2] - f[1]); var light := code.substr(l[1], l[2] - l[1])
+	var map := ["", ""]      # the relief picture: Godot lays it on after fragment(), so here it is laid on before our light
+	if "NORMAL_MAP" in _bare(frag):
+		frag = RegEx.create_from_string("\\bNORMAL_MAP_DEPTH\\b").sub(frag, "own_deep", true); frag = RegEx.create_from_string("\\bNORMAL_MAP\\b").sub(frag, "own_map", true)
+		map = ["\n	vec3 own_map = vec3(0.5, 0.5, 1.0); float own_deep = 1.0;", "\n	{ vec2 q = own_map.xy * 2.0 - 1.0; NORMAL = normalize(mix(NORMAL, TANGENT * q.x + BINORMAL * q.y + NORMAL * sqrt(max(1.0 - dot(q, q), 0.0)), own_deep)); }"]
 	var out := code.substr(0, f[0]) + code.substr(f[2] + 1, l[0] - f[2] - 1) + code.substr(l[2] + 1)
-	out += "\nglobal uniform vec3 own_sun;\nglobal uniform vec3 own_even;\nglobal uniform vec3 own_way;\n#define LIGHT_IS_DIRECTIONAL true\n#define ATTENUATION 1.0\n#define LIGHT own_l\n#define LIGHT_COLOR own_sun\n#define DIFFUSE_LIGHT own_d\n#define SPECULAR_LIGHT own_s\nvoid fragment() {" + frag + """
+	out += "\nglobal uniform vec3 own_sun;\nglobal uniform vec3 own_even;\nglobal uniform vec3 own_way;\n#define LIGHT_IS_DIRECTIONAL true\n#define ATTENUATION 1.0\n#define LIGHT own_l\n#define LIGHT_COLOR own_sun\n#define DIFFUSE_LIGHT own_d\n#define SPECULAR_LIGHT own_s\nvoid fragment() {" + map[0] + frag + """
 	vec3 own_d = vec3(0.0), own_s = vec3(0.0);
-	NORMAL = normalize(NORMAL);      // (Godot does it after fragment(); a twig's normal, mixed from corners that look far apart, is a fifth too short)
+	NORMAL = normalize(NORMAL);      // (Godot does it after fragment(); a twig's normal, mixed from corners that look far apart, is a fifth too short)""" + map[1] + """
 	vec3 own_l = normalize(mat3(VIEW_MATRIX) * own_way);
 	{""" + light + """}
 	own_d *= water_exposure; own_s *= water_exposure;

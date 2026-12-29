@@ -19,4 +19,4 @@ func _run() -> void:
 		for c: ReefCell in root.find_children("*", "ReefCell", true, false): c._last_eye = Vector3(1e9, 0, 0)
 		for i in 12: _aim(); await process_frame
 		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(a["--out"].path_join(q.replace(",", "_").replace(":", "_").replace("@", "_at_") + ".png")); print("GARDEN ", q, " %d s" % (Time.get_ticks_msec() / 1000))
-	print("GARDEN done"); OS.kill(OS.get_process_id())
+	print("GARDEN own light: corals %s, rock and sand %s; lamps %s" % [root.find_children("*", "ReefCell", true, false).map(func(c): return c._ours_now), root.find_children("OwnLight", "Node3D", true, false).map(func(o): return [o.ours, o.mats.size()]), root.find_children("*", "Light3D", true, false).filter(func(l): return l.is_visible_in_tree() and l.light_energy > 0.0).map(func(l): return [l.name, l.get("omni_range"), l.get("spot_range"), l.light_energy])]); print("GARDEN done"); OS.kill(OS.get_process_id())

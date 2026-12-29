@@ -9,6 +9,7 @@ const BodyLen := preload("res://core/m04_body/body_lengths.gd")
 const Viewfinder := preload("res://adapters/godot/ui/viewfinder.gd")
 
 @export_file("*.json") var profile := ""
+const OwnLightPlace := preload("res://adapters/godot/own_light_place.gd")
 var g: GameRoot
 var ui: PlayerUI
 var kit: FieldKit
@@ -38,4 +39,8 @@ func _ready() -> void:
 	kit = FieldKit.new(); kit.name = "FieldKit"; add_child(kit); kit.setup(g, ui)
 	view = Viewfinder.new(); view.name = "Viewfinder"; view.kit = kit; add_child(view)
 	KeptShade.at_once(get_tree(), g.cam)
+	if OwnLightPlace.on:      # rock and sand without Godot's light while the one sun is all that shines; both kinds of program are built while the place loads
+		for p in get_tree().root.find_children("*", "ScenePlace", true, false): 
+			var o := OwnLightPlace.follow(p); var draw := FirstPicture.rest.bind(get_tree(), g.cam)
+			for want in [true, false]: o.wear(want); (p.sand_split.all_kinds(draw) if p.sand_split != null else draw.call())
 	if g.kit_level.has("place"): FirstPicture.rest(get_tree(), g.cam)
