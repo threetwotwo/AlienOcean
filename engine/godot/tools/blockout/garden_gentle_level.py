@@ -4,7 +4,7 @@ Gary, 29 Dec 2026 Bangkok: "Need stretches of bare sand/terrain too. That's the 
 The ground is one height for every spot and never steeper than STEEP allows it to leave a coral's foot, so every coral stays where it stands."""
 import base64, json, os
 import numpy as np
-from scipy.ndimage import gaussian_filter as gf, map_coordinates as mc
+from scipy.ndimage import gaussian_filter as gf, maximum_filter, map_coordinates as mc
 import garden_rooms_level as L
 from grey_rock import noise
 STEEP, FOOT = .30, 1.5                            # m down for each metre away from a reef; m of level ground round its foot
@@ -54,7 +54,8 @@ def main():
             u, v = (i + x0 - L.X[0]) / L.C, (j + y0 - Ys[0]) / L.C
             if 0 <= u <= len(L.X) - 1 and 0 <= v <= len(Ys) - 1: low[j, i] = mc(Zn, [[u], [v]], order=1)[0]
     f = d["foot"]; f = f[(f[:, 0] > -54) & (f[:, 0] < 73) & (f[:, 1] > -66) & (f[:, 1] < 51)]; at = lambda Z: mc(Z, [(f[:, 0] - L.X[0]) / L.C, (f[:, 1] - Ys[0]) / L.C], order=1); print("corals whose ground moved over .3 m:", (np.abs(at(Zn) - at(Z0)) > .3).sum(), "of", len(f))
-    o = json.load(open(os.path.join(L.OUT, "today.json"))); n = json.load(open(os.path.join(L.OUT, "profile.json"))); o.update(id="grey_garden_gentle", note="The calm garden as open, gentle sand, in plain grey. Built by tools/blockout/garden_gentle_level.py; edit that, not this."); P = L.line([(*q, 0) for q in WAY])[::6, :2]; z = gf(mc(Zn, [(P[:, 0] - L.X[0]) / L.C, (P[:, 1] - Ys[0]) / L.C], order=1), 1.0) + OVER; o["water"] = {**o["water"], "streams": [{"at": np.c_[P, z].round(2).tolist(), "r": WIDE, "speed": SPEED}]}; print("the way over the sand:", np.c_[P, z - OVER].round(1)[::2].tolist())
+    o = json.load(open(os.path.join(L.OUT, "today.json"))); n = json.load(open(os.path.join(L.OUT, "profile.json"))); o.update(id="grey_garden_gentle", note="The calm garden as open, gentle sand, in plain grey. Built by tools/blockout/garden_gentle_level.py; edit that, not this."); P = L.line([(*q, 0) for q in WAY])[::6, :2]; z = mc(Zn, [(P[:, 0] - L.X[0]) / L.C, (P[:, 1] - Ys[0]) / L.C], order=1); z = np.maximum(gf(maximum_filter(z, 7), 2.0), z) + OVER      # from crest to crest, not down into every hollow: so she looks ahead, not at the sand
+    o["water"] = {**o["water"], "streams": [{"at": np.c_[P, z].round(2).tolist(), "r": WIDE, "speed": SPEED}]}; print("the way over the sand:", np.c_[P, z - OVER].round(1)[::2].tolist())
     lone = []; stones = rocks(lambda x, y: float(mc(Zn, [[(x - L.X[0]) / L.C], [(y - Ys[0]) / L.C]], order=1)[0])); L.files(stones, "lone", L.WAVE_TONE, lone); o["shapes"] += lone; print("rocks:", [(q[3], stones[i][0].max(0).round(1).tolist()) for i, q in enumerate(ROCKS)])
     o["ground"]["file"] = "ground_gentle.b64"; o["shapes"] += [q for q in n["shapes"] if str(q[1].get("file", "")).startswith("wave")]
     open(os.path.join(L.OUT, "ground_gentle.b64"), "w").write(base64.b64encode(np.round(low * 100).astype("<i2").tobytes()).decode()); json.dump(o, open(os.path.join(L.OUT, "gentle.json"), "w"), separators=(",", ":"))
