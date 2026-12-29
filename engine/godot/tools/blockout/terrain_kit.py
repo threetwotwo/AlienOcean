@@ -22,7 +22,11 @@ class Place:
         s.name = name; s.q = q = json.load(open(os.path.join(PLACES, name + ".json"))); s.mid = np.array(q["map_middle"], float); a, b = (np.array(q[k], float) - s.mid for k in ("from", "to")); s.a = a; s.len = float(np.hypot(*(b - a))); s.u = (b - a) / s.len; s.r = np.array([s.u[1], -s.u[0]]); s.own = (s.a, s.u, s.r)
         s.parts = [(s.own, s.len, q)] if q.get("pieces") else []; s.took = {}      # "join": other places built in here as they are, each along its own line
         for k in q.get("join", []):
-            o = json.load(open(os.path.join(PLACES, k + ".json"))); oa, ob = (np.array(o[e], float) - s.mid for e in ("from", "to")); ol = float(np.hypot(*(ob - oa))); ou = (ob - oa) / ol; s.took[k] = o; s.parts.append(((oa, ou, np.array([ou[1], -ou[0]])), ol, o)); q["free"] = q.get("free", []) + o.get("free", [])
+            j = k if isinstance(k, dict) else {"place": k}; k = j["place"]      # {"place": k, "along": [t, n], "rivers": {id: {key: value}}}: the same place, but set on this place's own line, some of its waters changed
+            o = json.load(open(os.path.join(PLACES, k + ".json"))); oa, ob = (np.array(o[e], float) - s.mid for e in ("from", "to"))
+            if "along" in j: t0, n0 = j["along"]; oa, ob = (s.a + s.u * (t0 + x) + s.r * n0 for x in (0, float(np.hypot(*(ob - oa)))))
+            for r in o.get("puzzle", {}).get("rivers", []): r.update(j.get("rivers", {}).get(r["id"], {}))
+            ol = float(np.hypot(*(ob - oa))); ou = (ob - oa) / ol; s.took[k] = o; s.parts.append(((oa, ou, np.array([ou[1], -ou[0]])), ol, o)); q["free"] = q.get("free", []) + o.get("free", [])
             for e in ("streams", "dark"): q[e] = q.get(e, []) + [dict(w, at=[s.mine(k, x) for x in w["at"]] if isinstance(w["at"][0], list) else s.mine(k, w["at"])) for w in o.get(e, []) if w.get("name") not in q.get("without", {}).get(k, [])]
         side = q.get("side", 30); c = np.array([a + s.u * t + s.r * n for t in (-30, s.len + 22) for n in (-side, side)]); lo, hi = np.floor(c.min(0)), np.ceil(c.max(0)); s.x, s.y, s.z = np.arange(lo[0], hi[0], C), np.arange(lo[1], hi[1], C), np.arange(-26, max([q.get("air", 0)] + [o.get("air", 0) for o in s.took.values()]) + .51, C)      # "air": m of rock over the water (a rim she leaps)
         X, Y = np.meshgrid(s.x, s.y, indexing="ij"); s.P, s.N = s.tn(X, Y); s.gx, s.gy = np.arange(lo[0] - 24, hi[0] + 25), np.arange(lo[1] - 24, hi[1] + 25)

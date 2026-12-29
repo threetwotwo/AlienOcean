@@ -53,13 +53,13 @@ func _want(r: Dictionary) -> float:
 ## how strong a breathing river runs at `at` s: full, then a lull, eased over 0.8 s
 static func breath(r: Dictionary, at: float) -> float:
 	if r.pulse.is_empty(): return 1.0
-	var T := float(r.pulse[0]); var weak := T * float(r.pulse[2]); var x := fposmod(at, T)
+	var T := float(r.pulse[0]); var weak := T * float(r.pulse[2]); var x := fposmod(at + (float(r.pulse[3]) if r.pulse.size() > 3 else 0.0), T)      # a fourth number: seconds ahead of the others
 	return lerpf(1.0, float(r.pulse[1]), smoothstep(0.0, 0.8, x) * (1.0 - smoothstep(weak - 0.8, weak, x)))
 
 func water(p: Vector3) -> Vector3:
 	var v := Vector3.ZERO
 	for r: Dictionary in rivers:
-		if r.gain < 0.01 or not (r.box as AABB).has_point(p): continue
+		if absf(r.gain) < 0.01 or not (r.box as AABB).has_point(p): continue
 		var l: PackedVector3Array = r.l; var best := INF; var dir := Vector3.ZERO; var tall := absf(l[-1].y - l[0].y) > 2.0      # a river that climbs is a pipe; a level one reaches from its bed to the surface
 		for i in l.size() - 1:
 			var a := l[i]; var b := l[i + 1]; var q := p

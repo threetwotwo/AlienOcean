@@ -1,0 +1,11 @@
+{"what": "PUZZLE the course: an easy river to learn on; the crossing; the hill where she turns the water and it carries her up; and at the end a river and a rising water that share one breath: while the river runs the water lifts, while it rests she can cross", "map_middle": [104, -96], "from": [205, -58], "to": [4.2, -134.8], "side": 44, "air": 8, "sand": -12.6, 
+ "join": [{"place": "puzzle_crossing", "along": [38, 0]}, {"place": "puzzle_stone", "along": [101, 0]}, {"place": "puzzle_leap", "along": [178, 0], "rivers": {"rise": {"pulse": [9.0, -0.4, 0.5]}}}], "pieces": [
+  {"is": "tower", "name": "first rock", "at": [14, -5], "r": 3.6, "top": -3.0, "lean": [0.3, 0.4], "lee": 13}, 
+  {"is": "tower", "at": [2, -20], "r": 5.5, "top": -4.0, "lean": [0.4, 0.6]}, 
+  {"is": "tower", "at": [8, 20], "r": 5.0, "top": -6.0, "lean": [0, -0.6]}, 
+  {"is": "tunnel", "through": [[145, -3, -1.8, 2.8], [151, -2.6, -2.0, 2.6], [160, -2, -2.4, 3.2]], "rough": 0.4}, 
+  {"is": "tower", "name": "last rock", "at": [168.5, -6], "r": 3.4, "top": -3.0, "lean": [0.3, 0.3], "lee": 12}, 
+  {"is": "tower", "at": [168, -30], "r": 6.0, "top": -4.5, "lean": [0, 0.7]}], 
+ "ways": {"low": [[-8, 0, -7], [14, 1.5, -7.4], [28, -4, -7.5], "puzzle_crossing:low:1", [101, 0, -9.0], [113, 0, -12.2], [125, 0, -12.6]], "high": [[135, -1, -10.5], [139.5, -2, -6.5], [143, -2.4, -4.2], [146, -3, -2.2], [158, -2, -2.6], [170, 0, -6], [184, 3, -9]]}, "goal": [[151, -2.6, -2.0]], "spawn": [-6, -1, -6.6], 
+ "puzzle": {"rivers": [{"id": "first", "at": [[14, -36, -7], [14, 22, -7]], "half": 7.0, "soft": 2.0, "speed": 3.6}, {"id": "last", "at": [[173, -40, -7], [173, 24, -7]], "half": 9.5, "soft": 2.0, "speed": 7.0, "pulse": [9.0, 0.22, 0.5]}], "goal": {"at": [206, 0, -2.0], "r": 4.5}}, 
+ "views": [[[-9, 0, -6.6], [16, -3, -7]], [[96, 0, -7.4], [125, 0, -9]], [[148, -3, -1.6], [205, 0, 0]], [[172, 0, -6], [192, 1, -6]]]}
