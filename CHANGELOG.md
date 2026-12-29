@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## She sleeps and wakes under another sky; the storm has its sea (29 Dec, sky thread; Gary's cards: "Fade, then wake", then "Fade, sky for big moments")
+- What you will see: nothing yet by yourself, the story decides when she sleeps. Then the picture closes like eyes do, bright things last, and opens on the new hour. On a night the story makes special the sky passes over her instead: nine seconds of moon, stars, sunrise and clouds, and she wakes under the new sky.
+- ONE CALL for both: `SleepFade.begin(game, "trade_day", hour, big)` (adapters/godot/sleep_fade.gd; the sky's way: sky_pass.gd). The clock only goes forward. From or to a place's plain sky, or without `big`, it is the fade.
+- The light of a night and a day in nine seconds went in leaps of two to three stops; how far the eye is held back at each height of the sun is a measured table (`SkyPass.LOW`).
+- FOR EVERY HOUR THAT CHANGES: the sand and reef mirrored in the sea's underside are drawn anew only every sixth picture; in between the old light stood under the new eye and flickered. They are carried to the light of now, as the mean of the floor already was (`water_floor_now`, `water_floor_soft_now`).
+- A mood brings its own sea into the game; over water deeper than 60 m the storm brings the young storm sea of Beaufort 11 (`open_sea` in moods.json). A mood stands on the first game day's moons, whatever day the clock counts.
+- Tests: test_sleep_fade, test_sky_pass (three cases). Film tool: tools/sky/sleep_film.gd. Not timed on the Mac: while the sky passes, the whole sky is drawn in every picture.
+
 ## Her brows follow her eyes, a beat behind (29 Dec, girl's look thread; Gary: "Brows: should slightly trail behind where the pupils are going?")
 - What you will see, close to her: she looks up and her brows rise 5 mm after her eyes, about a tenth of a second behind, and sink back by a third while she goes on looking up; down they give way a little; aside both lean that way. The brow on the side she looks to leads: it goes first and higher, most of all into a top corner (Gary: "the leading brow should be lifter slightly higher yea?"; on the film: "Yes, but stronger").
 - WHY it was not there: her brows knew only her mood and her blinks, and her body had no shape for a brow that rides up as a whole: the two it had are for moods, and along one brow they move it by 2 to 7 mm. Three new shapes, made from her own skin so that it slides over the skull and the hairs go with it: `tools/girl_light/suit_fine/brows.py`, light_r22.tar.
