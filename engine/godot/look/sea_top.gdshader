@@ -258,7 +258,10 @@ void fragment() {
 		under = textureLod(screen_tex, uvh, 0.0).rgb * own * exp(-c * Lp) * sea_true_down(hsc, air) + w_glow(sea_gdt(T), 0.0, Lp) * veil * sea_true_down(0.5 * hsc, air) * water_exposure;
 	}
 	// 0.13.0 (28 Dec, the storm): breaking seas beat air into their top metres, and a crest full of it is a wall, not a window: a hull behind one stood in it as in green glass
-	float beaten = th > 0.0 ? 1.0 - exp(-0.40 * clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0) * th) : 0.0; under *= 1.0 - beaten;
+	float beaten = th > 0.0 ? 1.0 - exp(-1.0 * clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0) * th) : 0.0; under *= 1.0 - beaten;
+#ifdef WHITE_VEIL
+	if (beaten > 0.0) { float Lo = min(min(Hg, 60.0) / cz, 400.0); under += beaten * w_glow(sea_gdt(T), 0.0, Lo) * mix(w_silt_glow(Lo), vec3(1.0), air) * sea_true_down(0.5 * Hg, air) * water_exposure; }      // (and what is seen there in the hull's place is the same water as beside it. Left out, the hull was a dark wedge in the sea, down to the picture's edge)
+#endif
 	float H = mix(Hg, mix(hsc, max(hsc, Hg), beaten), wsc);      // (beaten white it is as deep as the open sea beside it, else the hull is a ghost in the crest)
 	// 0.11.0 lit faces (Gary's style pick 28 Nov 13:08Z, "Subtle": storm waves read as lit masses with a shaded side): the
 	// sun's beam enters the water through the drawn facet, not through a level sea. A facet turned to the sun takes more of
