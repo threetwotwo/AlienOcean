@@ -38,3 +38,11 @@ def test_what_is_seated_by_hand_and_a_seam_keep_their_places():
 def test_near_a_slit_a_point_goes_only_part_of_the_way():      # (over a gill slit lies the map of the other shore: a triggerfish's slit took its paint from there and had a ragged edge, 28 Dec 2026)
     C, V0, V, F, U, up = close_up(); tags = ['body'] * len(F); whole, _ = near.paint_stays(C, V0, V, F, U, tags, up, np.ones(len(V))); half, said = near.paint_stays(C, V0, V, F, U, tags, up, np.full(len(V), 0.5))
     a, b, c = (np.array(q, float) for q in (U, half, whole)); assert np.allclose(b, (a + c) / 2) and np.abs(c - a).max() > 0.01 and said['short'] == said['of']
+
+
+def test_a_point_on_a_crease_finds_its_way_over_it(monkeypatch):      # (at the root of a boxfish's tail the skin turns sharply; three points of a row stood still there while the rest went, and a round blue spot had teeth, 28 Dec 2026)
+    def off(slide):
+        C, V0, V, F, U, up = close_up(); fold = V0[3, 0]; rise = lambda x: 0.7 * np.abs(x - fold); V0[:, 2] = rise(V0[:, 0]); V[np.abs(V[:, 0] - fold) < 0.02, 0] += slide; V[:, 2] = rise(V[:, 0])
+        uv, _ = near.paint_stays(C, V0, V, F, U, ['body'] * len(F), up, np.ones(len(V))); return max(np.linalg.norm(painted_at(C, V0, np.array(u, float)) - V[f][:, :2], axis=1).max() for f, u in zip(F, uv))
+    slides = (-0.006, -0.003, 0.003, 0.006); assert max(map(off, slides)) < 4e-4
+    monkeypatch.setattr(near, 'STUCK', np.inf); assert max(map(off, slides)) > 0.002      # as it was

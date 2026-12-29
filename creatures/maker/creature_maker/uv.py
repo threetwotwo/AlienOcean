@@ -53,7 +53,8 @@ def unwrap(B):
         u0 = 0.70 if side > 0 else 0.85
         return np.array([[u0 + 0.12 * k / (len(SLITS[0]['rows']) - 1), 0.04 + 0.88 * a / (1 + 1.0 / km[0][2])] for (k, _, _), a in zip(km, aa)])
     face_uv = [inner_uv(f, tg) if tg in INNER_TAGS else None for f, tg in zip(faces, ftag)]
-    side_ = np.array([(1 if V[f, 2].mean() >= 0 else -1) if t in SKIN_TAGS and t != 'horn' else 0 for f, t in zip(faces, ftag)])
+    slope = horn.slopes(B)      # (a horn's broad foot is body: only its shaft gets a strip)
+    side_ = np.array([(1 if V[f, 2].mean() >= 0 else -1) if t in SKIN_TAGS and (t != 'horn' or k in slope) else 0 for k, (f, t) in enumerate(zip(faces, ftag))])
     # the flattening sees each gill slit welded shut, flap edge on lip edge: the cover flap lies 0.25 % SL over the body
     # lip by design (gill.py), and flattened as built it would lie over the lip's own texels
     weld, shut = slits_shut(V, SLITS)
@@ -62,8 +63,9 @@ def unwrap(B):
         fi = np.where(side_ == sg)[0]; ids = sorted(set(weld.get(v, v) for k in fi for v in faces[k]))
         loc = {v: i for i, v in enumerate(ids)}; loc.update({a: loc[b] for a, b in weld.items() if b in loc})
         P, polys = shut[ids], [[loc[v] for v in faces[k]] for k in fi]
-        for h in getattr(B, 'horns', []):       # where a horn stands the flattening sees the skin closed (a fan over its foot): round an open hole the skin folds
-            if h['laid'] and h['foot'][0] in loc and all(v in loc for v in h['foot']): o = [loc[v] for v in h['foot']]; polys += [[o[j - 1], o[j], len(P)] for j in range(len(o))]; P = np.vstack([P, P[o].mean(0)])
+        for h in getattr(B, 'horns', []):       # where a horn stands the flattening sees the skin closed (a fan over the end of its foot's slope): round an open hole the skin folds
+            top = horn.shaft(h)[0] if h['laid'] else []
+            if top and all(v in loc for v in top): o = [loc[v] for v in top]; polys += [[o[j - 1], o[j], len(P)] for j in range(len(o))]; P = np.vstack([P, P[o].mean(0)])
         halves[sg] = (fi, loc, P, polys)
     US, relax = flatten({sg: (h[2], h[3]) for sg, h in halves.items()}, rest=lambda P: density_rest(P, B))
     flat = {sg: (h[0], h[1], US[sg]) for sg, h in halves.items()}
