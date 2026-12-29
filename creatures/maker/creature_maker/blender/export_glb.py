@@ -807,9 +807,9 @@ if LK:
     _bv = _BVH.FromPolygons([tuple(map(float, v_)) for v_ in NR['V']], [tuple(NR['faces'][k_]) for k_ in _out]); _hit = lambda o_, d_: np.array([_bv.ray_cast(tuple(p_), tuple(q_))[0] is not None for p_, q_ in zip(o_, d_)])
     _fm[2] = NEARF.shade_map(C['fins'], _fm[2], _hit, feet=_FEET)
     for _g, _m in zip(_fg, _fm): _I.fromarray(np.clip(_m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, _g))
-    _e = [np.asarray(_FEET[k_]['V'], float).reshape(-1, len(FOOTF.Q2), 3)[:, 0] for k_ in ('pectoral_L', 'pectoral_R') if k_ in _FEET]
-    if _e:      # (and round the side fins' feet the flank has their fold)
-        _I.fromarray(np.clip(NEARF.folds(_sk, _rd(NEAR_FILES[0]), _e) + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, NEAR_FILES[0])); bpy.data.images['near_base'].reload()
+    _e = [FOOTF.comes_out(_FEET[k_]) for k_ in ('pectoral_L', 'pectoral_R') if k_ in _FEET]
+    if _e:      # (and round the side fins' feet the flank has their fold, and under them their soft shade)
+        _I.fromarray(np.clip(NEARF.folds(dict(_sk, N=NR['VN']), _rd(NEAR_FILES[0]), _e, blades=[NEARF._grid(C['fins'][k_])[0] for k_ in ('pectoral_L', 'pectoral_R') if k_ in _FEET]) + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, NEAR_FILES[0])); bpy.data.images['near_base'].reload()
     for _f, _g in zip(FIN_FILES, _fg):
         _im = image(_g[:-4], _g, _g != 'fin_near_base.png')
         for _nd in fin_m.node_tree.nodes:

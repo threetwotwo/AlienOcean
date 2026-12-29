@@ -251,17 +251,41 @@ _lin = lambda q: np.where(q <= 10.3, q / 255 / 12.92, ((np.maximum(q, 0) / 255 +
 _srgb = lambda q: np.where(q <= 0.0031308, 12.92 * q, 1.055 * np.maximum(q, 1e-9) ** (1 / 2.4) - 0.055) * 255
 
 
-def folds(skin, skin_map, edges, scale=1.0):
-    """the skin's colour map (the picture's own rows) with the fold drawn in it round the foot of each side fin. edges: each foot's lower edge (points along it, closed); scale: the mesh's body length."""
+def fold_dark(d, scale=1.0):
+    """how much light is left this far from the line where a side fin's foot leaves the skin: the same on the skin and on the foot, or the lit foot lay in its own dark ring like a sticker
+    with a pale rim (trevally, moon wrasse; both blind critics, 29 Dec)."""
+    q = np.ones(len(d))
+    for much, wide in FOLD_SKIN: q *= 1 - much * np.exp(-(np.minimum(d, 1e3) / (wide * scale)) ** 2)
+    return q
+
+
+def blade_shade(P, N, blade):
+    """how much of the water's light a side fin keeps from the flank under it (0 .. 1) as it stands at rest. P, N: points of the skin; blade: the fin's card as rows x columns of points."""
+    i = np.arange(SHADE_DIRS) + 0.5; y = 1 - 2 * i / SHADE_DIRS; a = i * np.pi * (1 + 5 ** 0.5); D = np.stack([np.sqrt(1 - y * y) * np.cos(a), y, np.sqrt(1 - y * y) * np.sin(a)], -1); W = np.clip(N @ D.T, 0, 1) * (SKY[0] + SKY[1] * np.clip(y, 0, 1))
+    a, b, c, d = (blade[s, t].reshape(-1, 3) for s, t in ((np.s_[:-1], np.s_[:-1]), (np.s_[:-1], np.s_[1:]), (np.s_[1:], np.s_[1:]), (np.s_[1:], np.s_[:-1]))); A = np.r_[a, a]; e1, e2 = np.r_[b, c] - A, np.r_[c, d] - A; cut = np.zeros((len(P), len(D)), bool)
+    for k, d in enumerate(D):      # (Moeller and Trumbore 1997)
+        on = np.flatnonzero(W[:, k] > 0); h = np.cross(d, e2); det = (e1 * h).sum(1); det = np.where(np.abs(det) < 1e-15, 1e-15, det); s = P[on][:, None] - A; u = (s * h).sum(-1) / det; q = np.cross(s, e1); v = (q @ d) / det; t = (q * e2).sum(-1) / det; cut[on, k] = ((u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-5)).any(1)
+    return (W * cut).sum(1) / np.maximum(W.sum(1), 1e-9)
+
+
+def folds(skin, skin_map, edges, scale=1.0, blades=()):
+    """the skin's colour map (the picture's own rows) with the fold drawn in it round the foot of each side fin, and the soft shade the fin throws on the flank below it. edges: each foot's lower
+    edge (points along it, closed); blades: each fin's card (rows, columns, 3) with the skin's normals in skin['N']; scale: the mesh's body length."""
     n = len(skin_map); SV = np.asarray(skin['V'], float); far = 3 * FOLD_SKIN[-1][1] * scale; E = []
     for e in edges: e = np.asarray(e, float); u = np.linspace(0, 1, 6, endpoint=False)[:, None, None]; E.append((e[None, :-1] * (1 - u) + e[None, 1:] * u).reshape(-1, 3))
     E = np.concatenate(E); lo, hi = E.min(0) - far, E.max(0) + far; k = [i for i, q in enumerate(skin['faces']) if (SV[list(q)].max(0) >= lo).all() and (SV[list(q)].min(0) <= hi).all()]
     P, _ = _on_map([skin['faces'][i] for i in k], [skin['uv'][i] for i in k], SV, np.zeros(len(SV)), n); at = np.isfinite(P[..., 0]); d = cKDTree(E).query(P[at], distance_upper_bound=far)[0]; out = np.array(skin_map, float)[::-1].copy()
-    q = np.ones(len(d))
-    for much, wide in FOLD_SKIN: q *= 1 - much * np.exp(-(np.minimum(d, 1e3) / (wide * scale)) ** 2)
-    out[at] = np.concatenate([_srgb(_lin(out[at][:, :3]) * q[:, None]), out[at][:, 3:]], 1); return out[::-1]
+    q = fold_dark(d, scale)
+    out[at] = np.concatenate([_srgb(_lin(out[at][:, :3]) * q[:, None]), out[at][:, 3:]], 1)
+    for b in blades:
+        b = np.asarray(b, float); lo, hi = b.reshape(-1, 3).min(0) - BLADE_REACH * scale, b.reshape(-1, 3).max(0) + BLADE_REACH * scale; k = [i for i, q in enumerate(skin['faces']) if (SV[list(q)].max(0) >= lo).all() and (SV[list(q)].min(0) <= hi).all()]
+        v = np.unique(np.concatenate([list(skin['faces'][i]) for i in k])); val = np.zeros(len(SV)); val[v] = blade_shade(SV[v], np.asarray(skin['N'], float)[v], b)
+        _, g = _on_map([skin['faces'][i] for i in k], [skin['uv'][i] for i in k], SV, val, n); on = np.isfinite(g) & (g > 0); out[on, :3] = _srgb(_lin(out[on, :3]) * (1 - BLADE_SHADE * g[on])[:, None])
+    return out[::-1]
 
 
+BLADE_SHADE = 0.45      # ESTIMATE: this much of the light a side fin at rest keeps from the flank is missing there: a fin lets light through and is seldom at rest (none at all: the fin lay on the flank like a cut-out; both blind critics, 29 Dec)
+BLADE_REACH = 0.05      # DEFAULT (body lengths): so far round the fin its shade is looked for
 SKY = 0.3, 0.7      # DEFAULT, ESTIMATE from the game's own water a few metres down over sand: what comes from below and level, and how much more from straight above
 SUNK = 0.33         # DEFAULT: a point with less of the whole round open to it than this lies in the flesh (one lying on it has half)
 SHADE_DIRS = 96     # DEFAULT: directions asked round each point
@@ -337,7 +361,9 @@ PAIR_SCALES = 0.45, 0.85   # ESTIMATE from photos (sergeant major, trevally, sna
 PAIR_OWN = 0.6, 1.45       # ESTIMATE from the same photos: ... and over this part, past 1 on the rays, the fin's own colour comes in
 PAIR_ALIKE = 25.0          # DEFAULT (Lab): so far apart a fin's colour and the flank's are two, not one
 PAIR_MARK = 14.0      # DEFAULT (dE): a scale this far off the calm coat round it is no light or dark scale but a mark's edge: a sergeant major's foot reads its scales where its bar ends, and the bar's border stood on it as a dark scalloped patch
-PAIR_FINGER = 0.08, 0.28   # ESTIMATE: ... on a ray this much sooner than between two, and on some rays so much sooner or later than on others
+PAIR_FINGER = 0.08, 0.20, 0.16   # ESTIMATE: ... on a ray this much sooner than between two, on some rays so much sooner or later than on others, and each strand of a ray so much for itself (0.28 on whole rays alone stood in five big saw teeth on a moon wrasse: both blind critics, 29 Dec)
+PAIR_LEFT = 0.3, 1.0       # DEFAULT: over this part of the way up the fold's shade is left behind (or the foot ends in a line on its fin)
+PAIR_SEAM = 0.05, 0.3      # DEFAULT: over this part of the way up, where it leaves the skin without a step, it goes from the very colour of the skin under it into its own
 PAIR_FOLD = 0.45, 0.13     # ESTIMATE: how much less light comes out of the fold round it where the foot stands up steepest from the skin, and how far up the foot it reaches
 PAIR_NEAR, PAIR_STEP = 0.4, 30.0      # DEFAULT: the skin right beside its edge is that of so far round (x reach), and lends it at most so much (levels) more or less than the wide ground
 PAIR_SOLID = 0.45          # DEFAULT: it is solid this far up (fin_foot.FLESH), then the web's own thinness comes in
@@ -364,7 +390,7 @@ def pair_skin(fin, skin, fin_maps, skin_maps, reach=0.03, root=None, under=None)
     past = lambda a, b: np.stack([ink[np.minimum(top[cols] + (j + 1) * s_, nf - 1), cols, :3] for j in range(a, b)]).mean(0); even = lambda a: np.stack([gaussian_filter1d(a[:, j], nf / 100, mode='nearest') for j in range(3)], -1)
     ray = past(*LOBE_AT); own_u = even(ray); ray_u = np.clip((ray + 4) / (own_u + 4), 0.5, 1.6); own = own_u[at_c]; lum = lambda a: a @ np.array([0.2126, 0.7152, 0.0722]); high = lum(ray_u); high = np.clip((high - gaussian_filter1d(high, nf / 60)) / (high.std() + 1e-6), -1.5, 1.5)
     # each ray begins where it likes: a little sooner than the web beside it, some rays well before others (all on one line the fin was cut out and laid on; both blind critics, 29 Dec)
-    rng = np.random.default_rng(len(cols)); wild = lambda wide: (lambda v: np.clip(v / (np.abs(v).max() + 1e-9), -1, 1))(gaussian_filter1d(rng.standard_normal(len(cols)), max(wide * len(cols), 1.0), mode='nearest')); loose = wild(0.022); slow = wild(0.09); early = PAIR_FINGER[0] * high + PAIR_FINGER[1] * loose
+    rng = np.random.default_rng(len(cols)); wild = lambda wide: (lambda v: np.clip(v / (np.abs(v).max() + 1e-9), -1, 1))(gaussian_filter1d(rng.standard_normal(len(cols)), max(wide * len(cols), 1.0), mode='nearest')); loose = wild(0.022); slow = wild(0.09); early = PAIR_FINGER[0] * high + PAIR_FINGER[1] * loose + PAIR_FINGER[2] * wild(0.005)
     lift = early[at_c] * ease(q, 0.15, 0.6); r = ease(q + lift, *PAIR_OWN); own_ray = own * ray_u[at_c]
     # the foot's own colour, and on it the light and dark of each scale
     tone = ground(pts, sm[tuple(at.T)][:, :3], Pf[want], LOBE_GROUND * reach)
@@ -376,7 +402,9 @@ def pair_skin(fin, skin, fin_maps, skin_maps, reach=0.03, root=None, under=None)
     def lines(c, q, lit, j):
         for rgb, m, w_, much_ in bands: c = pigments(c, np.clip(rgb * lit, 0, 255), (much_ * (1 - ease(np.abs(q - m - 0.5 * w_ * slow[j]) / np.maximum(1 + 0.7 * loose[j], 0.3), 0.3 * w_, 1.4 * w_)))[:, None])
         return c
-    tint = lines(pigments(tint, own_ray, r[:, None]), q, np.clip(lum(tint) / np.maximum(lum(tone), 1), 0.7, 1.3)[:, None] * (1 - r[:, None]) + ray_u[at_c] * r[:, None], at_c); tint = _srgb(_lin(tint) * (1 - PAIR_FOLD[0] * np.clip(on(np.repeat(np.asarray(fin['base'], float)[:, None], 3, 1))[0][want][:, 0], 0, 1) * np.exp(-(q / PAIR_FOLD[1]) ** 2))[:, None])
+    tint = lines(pigments(tint, own_ray, r[:, None]), q, np.clip(lum(tint) / np.maximum(lum(tone), 1), 0.7, 1.3)[:, None] * (1 - r[:, None]) + ray_u[at_c] * r[:, None], at_c); steep = np.clip(on(np.repeat(np.asarray(fin['base'], float)[:, None], 3, 1))[0][want][:, 0], 0, 1); real = np.asarray(fin['real'], float); from_ = cKDTree(real[np.asarray(fin.get('seen', fin['rise']), float)[:len(real)] <= 0]).query(on(real)[0][want])[0]
+    k_ = (1 - ease(q, *PAIR_SEAM)) * np.clip(1 - 2 * steep, 0, 1); d_, i_ = tree.query(Pf[want], k=4); w_ = 1 / (d_ + 1e-6); w_ /= w_.sum(1, keepdims=True); skin_ = (sm[at[i_][..., 0], at[i_][..., 1], :3] * w_[..., None]).sum(1); tint = tint * (1 - k_[:, None]) + skin_ * k_[:, None]
+    tint = _srgb(_lin(tint) * np.minimum(fold_dark(from_) ** (1 - ease(q, *PAIR_LEFT)), 1 - PAIR_FOLD[0] * steep * np.exp(-(q / PAIR_FOLD[1]) ** 2))[:, None])
     out = [np.array(m, float)[::-1].copy() for m in fin_maps]
     for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]
     out[0][want, :3] = tint
@@ -388,8 +416,8 @@ def pair_skin(fin, skin, fin_maps, skin_maps, reach=0.03, root=None, under=None)
     solid = np.zeros((nf, nf)); solid[want] = 1 - ease(q, PAIR_SOLID, 1.0)
     if out[0].shape[-1] == 4: a = out[0][want][:, 3]; a = float(np.median(a[a > 64])) if (a > 64).any() else 255.0; out[0][..., 3] += (255 - out[0][..., 3]) * solid; out[0][want, 3] = np.maximum(out[0][want, 3], a)
     # what shines: the flank's skin, less of its mirror, and none where the fin's or a root's own colour lies
-    S = [np.asarray(m, float)[::-1] for m in skin_maps]; shine = read(S[2])[:, :out[2].shape[-1]]; much = np.repeat((1 - r)[:, None], shine.shape[1], 1)
-    if shine.shape[1] > 2: shine[:, 2] *= LOBE_DULL * (1 - (ease(q, *root.get('over', PAIR_ROOT)) if (root or {}).get('rgb') is not None else 0.0))
+    S = [np.asarray(m, float)[::-1] for m in skin_maps]; shine = read(S[2])[:, :out[2].shape[-1]]; much = np.repeat((1 - np.maximum(r, ease(q, PAIR_OWN[0], 1.0)))[:, None], shine.shape[1], 1)      # (gone at its upper edge, for past it the fin has its own: the step stood as a faint line round the foot)
+    if shine.shape[1] > 2: shine[:, 2] *= (1 - (1 - LOBE_DULL) * ease(q, *PAIR_SEAM)) * (1 - (ease(q, *root.get('over', PAIR_ROOT)) if (root or {}).get('rgb') is not None else 0.0))
     out[2][want] = out[2][want] * (1 - much) + shine * much
     # the scales' relief, turned from the flank's two ways into the foot's own, and the rays' heads that come up through the skin
     (sx, sy), (fx, fy) = _frame(Ps, here), _frame(on(fin['real'])[0], np.nonzero(want)); m = read(S[1])[:, :3] / 127.5 - 1; g = m[:, :1] * sx + m[:, 1:2] * sy; side = np.cross(Pa, Pd); side *= np.sign((side @ fin['wide_']) + 1e-12)[:, None]

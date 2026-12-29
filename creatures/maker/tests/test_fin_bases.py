@@ -268,6 +268,16 @@ def test_the_skin_climbs_the_rays_in_streaks_and_the_pigment_comes_down_between(
     finally: maps.SKIN_CLIMB = was
 
 
+def test_a_side_fins_foot_is_lit_as_the_skin_where_it_comes_out_of_it_however_high_up_that_is():
+    """29 Dec: at its two ends a side fin's foot comes out of the drawn skin only half way up. Counted from its own start it had turned to the sky by then: a crest of bright crumbs at the top of the root
+    (sergeant major, snapper, moon wrasse). A flat flank, a foot that runs under it as far as half way and rises out of it from there, facing up from the first."""
+    x, y = np.meshgrid(np.linspace(-0.1, 0.1, 21), np.linspace(-0.1, 0.1, 21)); V = np.c_[x.ravel(), y.ravel(), 0 * x.ravel()]; F = [[21 * a + b, 21 * a + b + 1, 21 * a + b + 22, 21 * a + b + 21] for a in range(20) for b in range(20)]; k = len(fin_foot.Q2); r = np.tile(fin_foot.Q2, 40); a = np.repeat(np.linspace(0, 2 * np.pi, 40), k)
+    way = 0.05 - 0.03 * r; P = np.c_[way * np.cos(a), way * np.sin(a), 0.02 * (r - 0.5)]; up = np.tile([0.0, 0.9, 0.436], (len(P), 1)); sd = lambda P: np.asarray(P, float)[..., 2]
+    f = fin_foot.tuck(dict(V=P.copy(), N=up.copy(), rise=r.copy()), (V, F), sd, k); last = (f['seen'].reshape(-1, k) <= 0).sum(1) - 1; line = fin_foot.comes_out(f); turned = lambda f: np.degrees(np.arccos(np.clip(f['N'].reshape(-1, k, 3)[np.arange(40), last, 2], -1, 1)))
+    assert (last > 2).all() and turned(f).max() < 8 and (np.linalg.norm(line[:, :2], axis=1) < 0.045).all() and np.abs(line[:, 2]).max() < 0.002, (last, turned(f).max())      # (and the line it comes out on lies nearly half way up, on the skin)
+    assert turned(fin_foot.tuck(dict(V=P.copy(), N=up.copy(), rise=r.copy()), (V, F), sd)).min() > 50      # planted: counted from its own start
+
+
 def test_a_low_foot_stands_up_out_of_the_ridge_in_the_light_too():
     """a low back fin's foot is hardly higher than the band in which a foot keeps the skin's own shading, and all of it was lit as the ridge of the back, flat to the sky: a pale thread along the back (26 Dec)."""
     b = Body(); C = dict(dorsal2=card(0.6, 0.85, 11, 0, 0.03, b)); fines = {'dorsal2': NF.refine(C['dorsal2'], 'dorsal2', form=b)}; k = len(fin_foot.Q)

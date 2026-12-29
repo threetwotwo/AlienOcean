@@ -125,6 +125,14 @@ def seat(skin, P, n, reach=0.004):
     return t
 
 
+def _even_light(P, N, wide=0.0045):
+    """normals evened over so much of the fish (body lengths): the rim of a side fin's foot turns to the sky within a hair, and that hair shone as a white scratch at the top of its root (trevally,
+    sergeant major, moon wrasse, 29 Dec). Only points that face much the same way count."""
+    from scipy.spatial import cKDTree
+    q = cKDTree(P).query_pairs(2 * wide, output_type='ndarray'); i, j = np.r_[q[:, 0], q[:, 1], np.arange(len(P))], np.r_[q[:, 1], q[:, 0], np.arange(len(P))]; w = np.exp(-(np.linalg.norm(P[i] - P[j], axis=1) / wide) ** 2) * np.maximum((N[i] * N[j]).sum(1) + 0.2, 0)
+    out = np.zeros_like(N); np.add.at(out, i, N[j] * w[:, None]); return unit(out)
+
+
 def tuck(foot, skin, sd, columns=0):
     """a foot lies over the drawn skin or under it, never in it. Its lower part runs out along the flank a hair above it, and the flank is drawn in straight pieces: over a quarter of every foot the
     two sheets lay in one another and showed in patches, a crumpled light bit at the front of the trevally's side fin and a hairline under the back fins (24 Dec). What stands less than TUCK
@@ -137,7 +145,8 @@ def tuck(foot, skin, sd, columns=0):
         X = (h / LIFT > TUCK[0]).reshape(-1, columns); first = np.where(X[:, ::-1].all(1), 0, columns - np.argmin(X[:, ::-1], 1)).astype(float); first[X[:, -1] == 0] = columns - 1
         m = len(first) - 1; line = gaussian_filter1d(maximum_filter1d(np.minimum(first[:m], columns - 3), 7, mode='wrap'), 4.0, mode='wrap')[np.r_[:m, 0]]; x = ease((np.arange(columns)[None] - line[:, None] + 0.5) / 1.0).ravel(); h = np.where(x > 0, np.maximum(h, 3 * LIFT * x), h)
         q_ = up.reshape(-1, columns); q0 = np.array([np.interp(l_, np.arange(columns), r_) for l_, r_ in zip(line, q_)])[:, None]; foot['seen'] = np.clip((q_ - q0) / np.maximum(1 - q0, 1e-6), 0, 1).ravel()      # (how far up each point is of what stands out of the skin: near_fins.pair_skin paints by it)
-    foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - was))[:, None]; w = ((d != 0) * (1 - ease(np.maximum((h / LIFT - TUCK[0]) / TUCK_LIT, up / TUCK_LIT_UP))))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it)
+    if columns: foot['N'] = _even_light(V, foot['N'])
+    foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - was))[:, None]; w = ((d != 0) * (1 - ease(np.maximum((h / LIFT - TUCK[0]) / TUCK_LIT, foot.get('seen', up) / TUCK_LIT_UP))))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it. Counted from where a side fin's foot comes out: at its two ends that is half way up, and there it had turned to the sky already, a crest of bright crumbs at the top of three of five, 29 Dec)
 
 
 def sheathe(fines):
@@ -237,6 +246,11 @@ def build_pairs(cards, fines, form, skin=None):
 RAY_SHOWS = 0.3             # DEFAULT: over this share of its length past the flesh a side fin's ray comes up out of it: at the flesh's edge the fin is one smooth sheet
 
 
+def comes_out(foot):
+    """the line, column by column, along which a side fin's foot comes out of the drawn skin (tuck: seen)."""
+    V = np.asarray(foot['V'], float).reshape(-1, len(Q2), 3); s = np.asarray(foot.get('seen', foot['rise']), float)[:V.shape[0] * len(Q2)].reshape(-1, len(Q2)); return V[np.arange(len(V)), np.maximum((s <= 0).sum(1) - 1, 0)]
+
+
 def flesh(foot):
     """what a foot says of its thickness in the export (COLOR_0 R): 1 = as thick as the body, 0.9 and under = rays and web. The engine lights the first as skin and the second as a thin sheet
     (creature_school.gdshader fin_flesh). At its upper edge it is as thick as the web it ends on (WEB_LESS of the way out along a ray): the tail's ends far out, and was a tone darker there in a line."""
@@ -271,7 +285,7 @@ def root_facing(foot, sheet):
 def facing(foot, sheet):
     """a foot's normals: a side fin's and the tail's take the fin's own (sheet: the fine fin's) over their upper half, so the light runs from the flank onto the rays without a step."""
     if 'top' not in foot: return foot['N']
-    b = ease((np.resize(foot['rise'], len(foot['V'])) - 0.5) / 0.5)[:, None]; n = np.asarray(sheet, float)[foot['top']]; n = n * np.where((n * foot['N']).sum(1, keepdims=True) < 0, -1, 1); return unit(foot['N'] * (1 - b) + n * b)
+    b = ease((np.resize(foot.get('seen', foot['rise']), len(foot['V'])) - 0.5) / 0.5)[:, None]; n = np.asarray(sheet, float)[foot['top']]; n = n * np.where((n * foot['N']).sum(1, keepdims=True) < 0, -1, 1); return unit(foot['N'] * (1 - b) + n * b)
 
 
 def _pair(name, card, fine, form, skin=None):
