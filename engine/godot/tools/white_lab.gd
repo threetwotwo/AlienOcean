@@ -65,7 +65,7 @@ func _process(_d: float) -> bool:
 		hull_e = {}; if hull: hull.visible = false
 		ww.events.clear(); keep = int(o.get("keep", 0)); ww._rng.seed = int(o.get("seed", 5)); ww.spray_on = float(o.get("spray", 1)) > 0.0
 		for q in o.get("play", []): var e := ww.play(q[0], Vector2(q[1], q[2]), deg_to_rad(q[3]), q[4]); e.f = float(q[5]) * e.rec.fps / sqrt(e.k); e.v = float(q[6]) if q.size() > 6 else e.rec.c; e.at += Vector2(cos(e.head), sin(e.head)) * e.v * sqrt(e.k) * float(q[5]); _hull(e if q[0] == "bow" else {})
-		fft.time_s = 70.0 + float(o.get("sea", 0.0)); fft.preroll(float(o.get("pre", 0.0)), 1.0 / 8.0); fft.step_now(); 
+		fft.time_s = 70.0 + float(o.get("sea", 0.0)); fft.preroll(float(o.get("pre", 0.0)), 1.0 / 8.0); fft.preroll(4.0, 1.0 / 24.0); fft.step_now(); 
 		var ey := Vector2(o.eye[0], o.eye[2]); names = o.get("recs", ["a", "b"]); eye2 = ey; for q in keep: ww.keep(keep, ey, deg_to_rad(float(_env("WIND", "40"))), names, 0.0, float(o.get("reach", 190)), true)
 		_hull_step(); ww.show_(); job = o; i = 0; hold = 7 if o.has("ride") else 3; _look(o.eye, o.to, o.get("fov", 42.0)); _bob(); root.scaling_3d_scale = 1.0; RenderingServer.render_loop_enabled = true; return false
 	hold -= 1; if hold > 0: _bob(); return false

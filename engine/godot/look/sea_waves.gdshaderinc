@@ -66,7 +66,7 @@ vec3 sea_disp_at(vec2 X, float de) {
 #ifdef SEA_SHORT_WAVES
 		// 29 Dec, the storm (Gary: "are the actual waves good enough"): each set of waves went out where the mesh could not carry its shortest one, so 60 m from the eye all waves of 5 to 47 m lay flat, painted and not raised. It goes out by its longest
 		// one now, and the map's coarser levels take the short ones away first
-		w = c == 0 ? 1.0 : clamp((sea_c_sel(sea_patch, c - 1) / sea_c_sel(sea_ring_hi, c - 1) / de - 4.0) / 4.0, 0.0, 1.0); float more = c == 0 ? 0.0 : clamp((8.0 - lmin / de) / 4.0, 0.0, 1.0);
+		w = c == 0 ? 1.0 : clamp((sea_c_sel(sea_patch, c - 1) / sea_c_sel(sea_ring_hi, c - 1) / de - 4.0) / 4.0, 0.0, 1.0); float more = c == 0 ? 0.0 : 1.9 * clamp((8.0 - lmin / de) / 4.0, 0.0, 1.0);      // (1.9: a wave wants eight squares of the mesh; on four its crest was a row of teeth, seen in motion)
 #else
 		const float more = 0.0;
 #endif
