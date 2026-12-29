@@ -5,7 +5,7 @@ import json,os,re,sys
 import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); import cabin as cb
 RECORD=os.path.join(HERE,'../../core/m09_vessel/small_sub.json')
-FACE=dict(call=.0046,sonar=.0217,watch=.0122,lamps=.0043)      # m: how far its face stands over the board (his: the middle of the hollow); the lever: over the place it is held at (record: reach)
+FACE=dict(call=.0046,sonar=.0217,watch=.0122,lamps=.0054)      # m: how far its face stands over the board (his: the middle of the hollow); the lever: over the place it is held at (record: reach)
 TRAVEL=dict(call=.0045,sonar=.0110,watch=0.,lamps=0.)
 ASIDE=dict(watch=-.0155)      # the slider stands at the dark end of its slot while it is off (sub_b.py SLIDE): so far to her right of the middle
 FINGER=.0066; ROLL=20.; SHOULDER=(.133,.067,-.234)      # what of her fingertip lies before the place it aims at; degrees toward the thumb's side; hers as she sits

@@ -87,6 +87,7 @@ class Crab(Shrimp):
             g = np.random.default_rng(s.seed + i); U, V_ = np.meshgrid(np.linspace(.01, .99, 141), np.linspace(0, 1, 241), indexing='ij'); P, N = outward(H, U, V_); N = N * (-1 if (N * (P - P.mean((0, 1)))).sum() < 0 else 1)
             for sd in (1, -1):
                 at = A([x, y * sd]) + wide * np.clip(g.normal(size=(n, 2)), -1.6, 1.6); D = np.linalg.norm(P[None, ..., :2] - at[:, None, None], axis=-1) + 9. * (N[None, ..., 2] < (.45 if fine else .15)) + .5 * np.maximum(P[..., 2].max() - .05 - P[..., 2], 0)[None]; k = D.reshape(n, -1).argmin(1); s.hairs('tuft%d%d' % (i, sd), 'thorax', P.reshape(-1, 3)[k] - .004 * N.reshape(-1, 3)[k], N.reshape(-1, 3)[k] * (.3 if fine else 1.) + ([.02, .14 * sd, .95] if fine else [.25, .1 * sd, .9]), long, (.12, .10 * sd, 0), .16, *(fine or [.0034]))
+        if 'flap' in r: s.flap(r['flap'])
         for sd, q in ((1, '_l'), (-1, '_r')):
             sh = (lambda n: None) if sd > 0 else (lambda n: n + '_l')
             e = r['eye']; e0, e1 = side(e['root'], sd), side(e['at'], sd); rr = e['r']; d = unit(side(e['way'], sd)) if 'way' in e else unit(e1 - e0); bone('eye' + q, 'thorax', e0); two = e.get('joint', .45); bone('eyeb' + q, 'eye' + q, lerp(e0, e1, two)); full = np.linalg.norm(e1 - e0) + rr; h = 1 - 2 * rr / full
@@ -98,6 +99,7 @@ class Crab(Shrimp):
                 add('eye' + q, egg, 40, 40, (['eye' + q, 'eyeb' + q], [0., .16]), 'eye', eye=lambda u, v: ss(u, .34, .46), dens=2.2, least=(8, 8), ball=(e1, d, lambda p, M3=M3, eg=eg, c=e1: unit(((p - c) @ M3) / eg ** 2)[:, 2]), info=dict(sd=sd, c=e1, egg=eg, M=M3))
             stalk = lambda t, rr=rr, h=h: rr * lerp(*e['stalk'], ss(t, .2 * h, h + .1))
             if 'egg' not in e: add('eye' + q, tube([e0, lerp(e0, e1, .5) + [0, 0, .01], e1 + d * rr], lambda t, b=ball, k=stalk, h=h, rr=rr, full=full: np.where(t < h + .55 * rr / full, np.maximum(k(t), b(t)), b(t)), None, (0, 0, 1), 2., (.05, 1e-4)), 44, 28, (['eye' + q, 'eyeb' + q], [0., two * np.linalg.norm(e1 - e0) / full]), 'eye', eye=lambda u, v, h=h, rr=rr, full=full: ss(u, h + .50 * rr / full, h + .62 * rr / full), dens=2.6, least=(8, 7), ball=(e1, d), info=dict(sd=sd, c=e1, r=rr, ax=d, edge=h + .55 * rr / full))
+            if 'cup' in e: s.eyecup(q, sd, e, e1, d, 'eyeb' + q, dict(sd=sd, c=e1, r=rr, ax=d, edge=h + .55 * rr / full), sh('eyecup'))
             # small feelers: the inner pair folded and flicking, the outer a hair
             f = r['antennule']; rad = f['r']; nm = ['feeler', 'feelerb', 'feelerc']
             if f.get('whole'):      # one blade over its three joints
@@ -128,6 +130,18 @@ class Crab(Shrimp):
             if 'polyp' in r: s.polyp(r['polyp'], sd, q, sh)
         return s
     def parting(s, l, d, sd): return unit(np.cross(d, side(l['grip'], sd))) * sd if 'grip' in l else unit(np.cross(d, [0, 1., 0]))      # which way a pincer's moving finger opens
+    def flap(s, w):
+        """the tail a crab carries folded under itself: line = from behind the shell, down and forward under the breast; wide, thick along it; joints = where on it each of its bones begins (flapa, flapb, .. as in a limb; not a1 and tail, by which the game knows a shrimp); rings = how many plates; cup = how much its sides bend in;
+        fan = [[line, half widths], ..]: the blades at its end, the first the middle one, the others once a side. Unfolded and clapped shut it is how such a crab swims backward"""
+        c = curve([A(p, float) for p in w['line']]); at = w.get('joints', [0., .28, .52, .78]); nm = ['flap' + 'abcd'[i] for i in range(len(at))]; n = w.get('rings', 6)
+        for i, (k, t) in enumerate(zip(nm, at)): s.bone(k, 'thorax' if i == 0 else nm[i - 1], c(A(t, float)))
+        seam = lambda u: np.exp(-((((u * n) % 1.) - .5) / .09) ** 2) * (u > .5 / n) * (u < 1 - .3 / n)
+        t0 = tube(c, w['thick'], w['wide'], (0, 1, 0), w.get('square', 2.8), (.10, .16), shape=lambda u, a: 1 - (.16 - .04 * np.abs(np.sin(a))) * seam(u)); cup = _fn(w.get('cup', 0.))
+        def f(u, v):      # its sides bend in round the body (cup: how far), so that nobody looks in between them
+            P = t0(u, v); d = c.d(u); o = np.stack([d[..., 2], 0 * u, -d[..., 0]], -1) / (np.hypot(d[..., 0], d[..., 2])[..., None] + 1e-9); return P - o * (cup(u) * P[..., 1] ** 2)[..., None]
+        s.add('flap', f, 40, 30, (nm, list(at)), 'flap', thin=.25, dens=.9, least=(8, 8), info=dict(rings=n))
+        for i, (line, r) in enumerate(w.get('fan', [])):
+            for sd, q in ((1, '_l'), (-1, '_r')) if i else ((1, ''),): m = 'flapfan%d' % i; s.add(m + q, tube([side(p, sd) for p in line], w.get('blade', .012), r, (0, 1, 0), 2., (.12, .22)), 10, 12, nm[-1], 'flap', share=None if sd > 0 else m + '_l', thin=.6, dens=.8, least=(4, 5), info=dict(rings=0))
     def shield(s, n, own, sd, sh, a, b, d, w, info, finger):
         """one piece of a limb that is a broad plate: hi, lo = how far it reaches out from its line, away from the body and toward it; thick; face = the way its upper side looks; notch = [from, to, depth], where the finger lies in the lower edge"""
         nrm = unit(side(w['face'], sd)); nrm = unit(nrm - d * (nrm @ d)); out = np.cross(nrm, d) * sd; L = np.linalg.norm(b - a); hi, lo, th, bend = _fn(w['hi']), _fn(w['lo']), _fn(w['thick']), w.get('bow', .0); ax = curve([a - d * w.get('tuck', .05), lerp(a, b, .5) + out * bend * L + nrm * w.get('arch', .02) * L, b])

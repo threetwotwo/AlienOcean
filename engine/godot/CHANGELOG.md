@@ -1,5 +1,60 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, coral trees thread): the crust of the coral trees, seen from the leaning trees' side
+- What you will see: no loose pale flakes on the wall under the right one of the two leaning trees, no pale ribbon along the big root in front of the left one; its warts and flowers show more. All else as before. In the game on Gary's card, 29 Dec 12:59 Bangkok, "Yes, put it in".
+- Root of the flakes: the shader asked each pixel how steep the stone is, so every bulge of a wall that leaned a little less got crust, and seen from above a wall is only a line. Now `tools/rock_cast/crust_map.py` 0.2.0 (`lies`) works out how the stone lies over a hand or two and leaves walls out of the picture.
+- Root of the ribbon: the coat of fine hairs whitens what one looks along, so the flat crust was white and the root's steep side beside it dark. It is worn off towards the line on both sides of it (`crust_worn` in `look/crust.gdshaderinc`), only where the root's side is steep (`flank`: the green channel of `_y.png`; one height is enough since walls are out). Worn off everywhere it drew a dark red band across the broad root ends.
+- Pictures made with crust_map.py 0.1.0 must be made anew. Store `coral_trees_crust_r2.tar` supersedes `coral_trees_crust_r1.tar`.
+- `tests/test_crust.gd` C4: no crust on a wall (0.8 %, limit 2; a picture with the walls left in has 6.8). Weight on an M1 Pro as before (stone with crust 13,652 instructions, 13,606 before; the wood the same).
+- Still rough: at night the crust is a little greyer than its root. Not timed on the Mac.
+
+## 0.6.0-dev (29 Dec 2026, face paint thread): her skin is painted by what blood and sun do
+- `tools/girl_light/skin_touch.py` (new, called by `skin_paint.py`), `suit_fine/shut_in.py` (new, once on girl.glb): the blue of COLOR_0 on her brows is 0.3 now, not 1; what looks for her brows by it takes everything over 0.2 (`tests/test_brow_trail.gd`).
+- `adapters/godot/girl_model.gd` FINISH: `turn_k` .35 (skin), .4 (hands). Assets: light_r25.
+
+## 0.6.0-dev (29 Dec 2026, garden picture thread): the stone wave; only stones that touch are joined
+- `adapters/godot/scene_place.gd` `_meet()`: two stones are joined where their skins come within half a metre of each other (`MEET`, read from the other's block of distances), with the stone they touch most; before, all whose boxes met were joined with the biggest box. A joined stone needs a skin of its own (208 bytes of the 64 KB that a Mac takes in one picture): the wave's wide box joined 19 stones, and the calm garden's fullest picture took 49.6 KB. Its light copy for the maps wears the joined skin too, so the shared one is no longer handed over beside it. With the wave: 45.4 KB, without it 45.2.
+- A stone's row in `scene.json` may say `"paint": {...}`: numbers for this one stone's skin. `look/rock_surface.gdshader` `life_shade` (1 = as before): how much of its own shade is painted on it. Under a roof that she swims below, the water's own light and the painted shade counted twice, and the roof went black.
+- `world_dress/dress_cell.gd` coats "shore" (warm pale stone, moss as its quiet kind) and "moss". `sandboxes/calm_garden/profile.json`: a place of sun on the red fans behind the opening.
+- `tools/rock_cast/sand_bank.py` 0.9.1: drifts that stay (`--keep`) keep the light of the open sand beside them. `tools/perf_runner/handover_count/run.sh`: `WAIT` for machines that have to swap.
+
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps thread): eyes that sit in the head
+- New bodies for `cleaner_shrimp`, `banded_shrimp`, `glass_shrimp` (store `shell/r9`; supersede r6, r7, r8): `creatures/shell/shrimp.py` `eyecup`, record word `eye.cup`: the stalk's shell runs on round the ball, higher over the top; its edge shades the ball. No new bones. Middle level: 8,772 / 7,220 / 8,458 triangles, as before; near level + 1,092 (within .9 m only).
+- `fish/shell.gdshader`: the light in every eye is a window with a soft edge, white in the core, blue at the hem. Where the picture's alpha is 0 on an eye's ball there is no eye but the cup's dull skin: from .9 m on the cup is only that picture. Bodies without a cup have alpha 1 there.
+- `tools/shell_shot.gd` LODM=.05: the level for far away, seen close. `tools/blockout/cleaner_shot.gd` draws small while it waits (undrawn frames piled up memory until it hung).
+- Maker, not in the game: the next bodies of the harlequin and the porcelain crab (`flap`: a tail folded under the body; `pick`: tiny last legs). `creatures/shell/README.md` 1.4, 1.5.
+
+## 0.6.0-dev (29 Dec 2026, crabs and shrimps movement thread): the clear shrimp calls with its long arms
+- `fish/shell_ways.gd` `_do_sway`: `sway.arms` [out, up, back]: the long arms are raised in turn as the body rocks, a little behind it. A kind without it moves as before.
+- `fish/shell_ways.json` clear shrimp: arms held wider at rest (`arms`), raised in turn when it calls or dances (`sway.arms`), out of the way of the small hands while it picks (`pick.arms`). WHY: its new body holds the banded arms out in front, and there they hung still while the rest of it danced; from the front one was lost among the legs.
+
+## 0.6.0-dev (29 Dec 2026, ships thread): the lamps' switch, fat and stubby
+- Gary: "can make the level bigger/stumpier, cartoonish light switch." `tools/small_sub/sub_b.py` key, collar GATE: a round club on a ball, 38 mm wide and 30 mm thick (26 and 10 before), 39 mm long, thrown 26 degrees up and down; a small light in its end (`on_end`; `look/sub_line.gdshader`: by day it outshines the sunlit paint round it). `cabin.py` KEYS, SIGNS: the left group moved so that every distance stayed (12 mm from sign to control, 32 mm to the next pair). `small_sub.json` controls.lamps, `reach.py`: her fingertip meets its end.
+- `build.py`: the painted 03 gets the coat's own roughness when the hull is built anew, so that it can chip with the coat (the scars tell stuffs by how rough they are).
+- Near model 107,700 triangles (limit 108,000). `test_sub_model.gd` 30, `test_sub_play.gd` hands 17, called 22, quiet watch 12.
+
+## 0.6.0-dev (29 Dec 2026, ecosystem thread): homes for the yellow boxfish and the longhorn cowfish; a small fish keeps its belly out of the sand
+- Two homes in the calm garden (Gary 29 Dec, on their film: "Yes, put them in"): the young boxfish among the rubble before the pale lilac coral [0.72, -4.6, -8.95], roaming 0.3 m, the half-grown cowfish on the sand beside the pink coral [-1.6, -2.0, -8.95], roaming 0.8 m (`sandboxes/calm_garden/profile.json` "schools", seeds 8 and 6). Found by measure: every spot along her way where the sand is flat, shelter stands near and she sees it from 1 to 2.5 m.
+- With them the garden's fullest picture took 59 of the 64 KB the Mac's hand-over buffer holds (limit 48; 47.5 without them): the girl and all schools came in one picture. `GameRoot` now draws one between them: 43 KB (tools/perf_runner/handover_count).
+- Mended for every fish: one that was done with its food swam off no higher than it had fed, and where the ground climbs its belly hung in the sand for up to ten seconds (a boxfish of 3 cm: 50 looks of 540; now none in two of three runs, and 36 of 540 beside one piece of rubble in the third). `journey.gd` BELLY = how high a fish swims that neither eats nor sits, LOW = and one that eats.
+- `tests/test_calm_homes.gd` H1 to H4: out of rock and coral, near its home and moving, near the ground, near her as she swims by. `tools/homes_live.gd`: "alone 0" and "beside" = a camera that swims beside a lone fish.
+
+## 0.6.0-dev (29 Dec 2026, ecosystem thread): animals mind how she comes, not each stroke; every play starts fresh
+- What you will see: swim gently and the snapper that comes to look at her does come; it no longer flees at every stroke. A dash frightens as before, at once.
+- Root: every mind was given her speed at that instant. Since she swims in strokes, a gentle 1.15 m/s peaks at 1.6, over the 1.5 at which a snapper starts: four flights in 40 s, at her face after 65 s (`run_grey_meeting.sh` M9, limit 50; now 44 s). `core/m32_game/actor_registry.gd` now keeps each actor's `pace` (the mean over about a stroke, or at once what no stroke at that mean would reach) and every plug in `blockout/` passes that on. The water she stirs still follows her true speed. Test: `test_pace.gd` P1 to P4.
+- Nothing is remembered from one play to the next while the game is tested (Gary, 29 Dec: "Game still at its testing phase. No persistence"): `blockout/keeps.gd` is the one switch for the clownfish family, the grey days and the young coral tree; `AO_KEEP=1` brings the saving back. Test: `test_keeps.gd` K1, K2.
+## The triggerfish has its own mouth (29 Dec, fish maker thread; in the game on Gary's card, 11:09 Bangkok, "Yes, put it in")
+- What you will see: its mouth is small and low on the snout, under a tall round upper lip, with ochre lips, as read off living fish. Before, the mouth was borrowed: too high, brown, and hardly a mouth from the front. The blue band over its snout has no crack any more.
+- Its gill slit is a fine dark line in front of the side fin. Before, it stood open, with hard flat blue pieces inside, seen from straight aside.
+- WHY: the maker lays the lower lip of a gill slit in under the cover, and asked the cover's first faces which way that is. This cover's edge is cut off square: those faces are a hair wide and turned to and fro, and sent the lip the other way. Both sides of the slit are asked now (`cage/near.py _gill_shut`, `tests/test_gill_shut.py`). Of the 17 fish in the game only this one had the fault.
+- The face reader (`species_tracer/faces.py`) takes a mouth this small and steep.
+- Pack: triggerfish r5 `_dec29`. Its record is in `creatures/maker/records`.
+- Still rough: the folds over the lips look a little stepped from a hand's width away. The edge of its cheek plate can't be seen on a living fish, so none is drawn.
+
+## 0.6.0-dev (29 Dec 2026, caves thread): rooms of a level turn into each other
+- What you will see: swimming out of the First Cave, the light changes softly from the blue hall to the bright way out. Before, it jumped in one frame.
+- `world_root.gd` `room_step`: only the strongest of a level's "rooms" counted, each mixed with the open level alone, so where a hall gave way to its door one light replaced the other. Now overlapping rooms share her by how far she is in each. One room alone is as before. Test: `test_level_light` T26 (fails on the old code: a jump of 1.5; now .045).
+- `core/m35_lives/hang.gd`: a hanging cloud thinks in .145 ms a step where it took .237 (420 fish): settings are read once a tick, not once a fish. They swim as before (6,000 steps beside the old code: .007 mm apart). The First Cave had sat on C8's limit.
 ## 0.6.0-dev (29 Dec 2026, ships thread): four controls with four shapes, a brow over each display, and glass one believes
 - Gary: "The buttons can be of a different shape no need to be all round", "Maybe the sign can be separated", "unify the crescent moon and fish into one symbol", "Need better spacing"; on the brow: "Is it a good fit here"; "CRT: just some slight yet tasteful screen optics effect. To sell the illusion".
 - `tools/small_sub/sub_b.py` key, collar, sign; `signs.py`; `cabin.py` KEYS, SIGNS: Atlas = an ivory shield, pressed; lamps = a paddle thrown up and down; sonar = a square plunger with a rib; the quiet watch = a slider whose slot fills with warm light (`small_sub.json` controls.watch.slide, was rock). Each sign lies on the leather to the left of its control, 12 mm from it, 32 mm from one pair to the next, on both sides alike. `look/sub_line.gdshader`: a sign is print that daylight lights, with a little light of its own at dusk, and lit while what it says is on: one rule for all four, amber = on, pale = off (`on_call`, `on_lamps`, `on_sonar`, `on_watch`; the rings round the keys and `on_beam` are gone; new `on_end`, `on_slot`).
