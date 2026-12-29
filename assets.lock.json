@@ -45572,17 +45572,17 @@
    "built_by": "engine/godot/tools/reef/kit/wall_moss.py"
   },
   {
-   "path": "engine/godot/assets/world/coral_trees_crust_r1/coral_c.png",
-   "md5": "b9b17c629f7f5aa560fd712dbf89eafe",
-   "bytes": 818229,
-   "store": "project files assets/world/coral_trees_crust_r1.tar",
+   "path": "engine/godot/assets/world/coral_trees_crust_r2/coral_c.png",
+   "md5": "a73f3d230642432040d5c55cabf9ae02",
+   "bytes": 813229,
+   "store": "project files assets/world/coral_trees_crust_r2.tar",
    "built_by": "engine/godot/tools/rock_cast/crust_map.py"
   },
   {
-   "path": "engine/godot/assets/world/coral_trees_crust_r1/coral_y.png",
-   "md5": "e532d8ed1f8cc490a8e68b2d549faa28",
-   "bytes": 610795,
-   "store": "project files assets/world/coral_trees_crust_r1.tar",
+   "path": "engine/godot/assets/world/coral_trees_crust_r2/coral_y.png",
+   "md5": "4dc372d191806c1ecaa75bb4429600c1",
+   "bytes": 722405,
+   "store": "project files assets/world/coral_trees_crust_r2.tar",
    "built_by": "engine/godot/tools/rock_cast/crust_map.py"
   },
   {

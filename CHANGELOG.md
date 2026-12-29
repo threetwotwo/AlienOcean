@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The coral trees' roots and their rock, mended from the leaning trees' side (29 Dec, coral trees thread; in the game on Gary's card, 12:59 Bangkok, "Yes, put it in")
+- What you will see: the loose pale flakes on the wall under the two leaning trees are gone, and so is the pale ribbon along the big root in front. Everything else looks as before.
+- WHY: two faults in the blend of 29 Dec 03:40, seen only from that side. The crust judged by every small bump of the stone, and its coat of fine hairs turned white beside a steep root.
+- HOW: `tools/rock_cast/README.md` "What GROWS on a rock"; store coral_trees_crust_r2 supersedes coral_trees_crust_r1. Pictures: look/coral_trees_blend_dec28/ 6 and 7.
+- Still rough: at night the crust is a little greyer than its root. Not timed on the Mac.
+
 ## Her face and hands get living skin (29 Dec, face paint thread; in the game on Gary's card, 12:54 Bangkok, "Yes, put it in")
 - What you will see: rosy cheeks, lips coloured out to their corners, brown brows instead of black ones, round freckles, no white wax streak on her nose, soft pink over her knuckles. Her shape is untouched.
 - WHY SHE LOOKED LIKE WAX: forehead, cheeks and chin were nearly one colour; her lip paint was a third narrower than her sculpted lips, so her mouth ended in two dark slits; the artist's freckles were smeared sideways and the same left and right; her brows were drawn black because the mesh called them "shut in".
