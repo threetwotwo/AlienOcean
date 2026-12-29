@@ -8,7 +8,8 @@
 - `tools/fish_goes.gd`: one fish filmed in the game's own light at its real size, a camera swimming beside it.
 - Mended too: a fish that eats off rock stirred up dark bits of turf when it pecked at plain sand (`fish/eats.gd sandy()` asks what the ground it hit is made of).
 - Tests: `test_gaits.gd` names 169 of 170 clips of 17 species on one grey body; two blind judges each named 8 of 8 of the species that move most alike.
-- Not in the lock yet: their bodies come with Gary's yes to the film.
+- Gary, 29 Dec, on the film: "Yes, both", and "The dorsals might need to flap faster": their back and belly fins beat twice as fast now, and the back fin keeps half its swing when the fish hangs still.
+- In the lock: ostracion_cubicus_nemo and lactoria_cornuta_nemo, r1_dec29 (boxfish_p16, cowfish_p21 of the boxfish thread).
 
 ## 0.6.0-dev (29 Dec 2026, ships thread): the ship wears the orange of her suit
 - Gary, 29 Dec: "How about painting the ship closer to the girl orange suit instead of yellow"; in the game on his card "Yes, her suit's orange". Hull, engines, lamps, tail and lid are #ee9f12, the dye of her suit, instead of #fbd020. Tried beside it: #e8850f, too deep.

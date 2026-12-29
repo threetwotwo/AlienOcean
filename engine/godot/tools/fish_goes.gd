@@ -28,8 +28,8 @@ func _go(k: int, q: PackedStringArray) -> void:
 	var dir := _env("FRAMES").path_join("%d_%s" % [k, s.species_id]); DirAccess.make_dir_recursive_absolute(dir)
 	var off := Vector3(0, 0.26, 1).normalized() * far; if _env("FROM") != "": var a := _env("FROM").split_floats(","); off = Vector3(sin(deg_to_rad(a[0])) * cos(deg_to_rad(a[1])), sin(deg_to_rad(a[1])), cos(deg_to_rad(a[0])) * cos(deg_to_rad(a[1]))) * far
 	var see := func(aim: Vector3) -> void: cam.look_at_from_position(aim + off, aim, Vector3.UP); wr.cam_attr.frustum_near = cam.near; wr.set_fov(fov); wr.apply(cam.global_position.y)
-	see.call(s.home); for f in int(2.0 * fps): s.advance(dt); see.call(s._xf[0].origin)
-	var aim: Vector3 = s._xf[0].origin; var last := aim; var pan := Vector3.ZERO; RenderingServer.render_loop_enabled = true
+	see.call(s.home); for f in int(2.0 * fps): s.advance(dt); see.call(s._cur[0])      # (where it is, not where it was last drawn: that one stood lengths away, and the camera set off after it)
+	var aim: Vector3 = s._prev[0].lerp(s._cur[0], s._at_alpha); var last := aim; var pan := Vector3.ZERO; RenderingServer.render_loop_enabled = true
 	for f in range(-12, int(float(q[1]) * fps)):
 		s.advance(dt); var p: Vector3 = s._prev[0].lerp(s._cur[0], s._at_alpha)
 		off = _beside(off, s._xf[0].basis.x, dt)
