@@ -53,6 +53,12 @@ def gains(dt=.01):
     t = np.arange(0, 6, dt); S = run(jaw_cmd(t), dt); return {k: 1 / v.max() for k, v in S.items()}, {k: t[v.argmax()] for k, v in S.items()}
 
 
+def fits(C, V, rec):
+    """can this fish wear the linked mouth? It needs a mouth of its own, a gill cover and an upper jaw that slides (a maxilla in the record: pose_head.link_of);
+    without one of them the pack carries no shapes and moves as before."""
+    return bool(C['openings'].get('mouth_rows')) and bool(rec.get('cover')) and ph.link_of(C, rec, V) is not None
+
+
 class Mouth:
     def __init__(s,C,V,rec):
         V=np.asarray(V,float); s.C,s.V,s.rec=C,V,rec; s.g=float(rec['gape_deg']); s.wj=po.jaw_weights(C,V,rec); s.hy=po.hyoid_rig(C,V,rec,s.wj); s.uj=ph.upper_jaw_rig(C,V,rec,s.wj); s.wc=po.cover_weights(C,V,rec); s.fan=ph.cover_fan(C,V,rec,s.wc); s.L=s.uj[2]
