@@ -16,7 +16,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'rock_cast'), os.path.join(HERE, '..', 'reef_rock')]
 from isle_build import Rock
-ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('pieces'); ap.add_argument('--seed', type=int, default=4); ap.add_argument('--plants', type=int, default=110); a = ap.parse_args(); rng = np.random.default_rng(a.seed)
+ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('pieces'); ap.add_argument('--seed', type=int, default=4); ap.add_argument('--plants', type=int, default=170); a = ap.parse_args(); rng = np.random.default_rng(a.seed)
 
 X0, Y0, NX, NY, CELL = -70.0, -70.0, 281, 281, 0.5
 WAY = np.array([[4, -46], [1, -32], [-4, -20], [-3, -8], [1, 3], [5, 14], [3, 26], [-4, 40]], float)      # her way: the groove
@@ -36,19 +36,20 @@ def sand(px, py): i = (np.asarray(px) - X0) / CELL; j = (np.asarray(py) - Y0) / 
 def Rx(t): c, s = math.cos(t), math.sin(t); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
 def Rz(t): c, s = math.cos(t), math.sin(t); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
 # the pieces and how they lie are the rock thread's word (29 Dec 2026): worn round stones, never one alone, turned about the vertical only, leaning 10 degrees at most, sunk by 40 to 50 % of their height
-RIBS = ['v8_head_stone_a', 'v8_head_stone_c', 'v8_head_stone_d']; SIDE = ['v8_head_boulder_a', 'v8_head_boulder_b']; have = {k: Rock(os.path.join(a.pieces, k + '.sdf')) for k in RIBS + SIDE}; stones = []; rows = []
-def lay(k, x, y, long_, turn, role, free=2.6, sink=(0.40, 0.50)):      # one stone, its middle at x, y, so long; not laid when it would stand in her way or in the clearing
-    r = have[k]; b = r.body; e = np.ptp(b[:, :2], axis=0); M = Rz(turn - (0 if e[1] >= e[0] else math.pi / 2)) @ Rx(math.radians(rng.uniform(-8, 8))) * (long_ / e.max()); w = b @ M.T; h = np.ptp(w[:, 2])
-    at = np.array([x - (w[:, 0].min() + w[:, 0].max()) / 2, y - (w[:, 1].min() + w[:, 1].max()) / 2, float(sand(x, y)) + h * (1 - rng.uniform(*sink)) - w[:, 2].max()]); w = w + at; up = w[:, 2] > sand(w[:, 0], w[:, 1])
+# the big ones are its ribs, made for this forest and for their real size: scale .85 to 1.15, sand .3 to 1 m under their origin (0 of the piece), their tops level enough for many plants
+BIG = ['v8_head_rib_a', 'v8_head_rib_b', 'v8_head_rib_c']; RIBS = ['v8_head_stone_a', 'v8_head_stone_c', 'v8_head_stone_d']; SIDE = ['v8_head_boulder_a', 'v8_head_boulder_b']; have = {k: Rock(os.path.join(a.pieces, k + '.sdf')) for k in BIG + RIBS + SIDE}; stones = []; rows = []
+def lay(k, x, y, long_, turn, role, free=2.2, sink=(0.40, 0.50)):      # one stone, its middle at x, y, so long; not laid when it would stand in her way or in the clearing
+    r = have[k]; b = r.body; e = np.ptp(b[:, :2], axis=0); M = Rz(turn - (0 if e[1] >= e[0] else math.pi / 2)) @ Rx(math.radians(rng.uniform(-8, 8))) * (long_ if k in BIG else long_ / e.max()); w = b @ M.T; h = np.ptp(w[:, 2])
+    at = np.array([x - (w[:, 0].min() + w[:, 0].max()) / 2, y - (w[:, 1].min() + w[:, 1].max()) / 2, float(sand(x, y)) + (rng.uniform(*sink) if k in BIG else h * (1 - rng.uniform(*sink)) - w[:, 2].max())]); w = w + at; up = w[:, 2] > sand(w[:, 0], w[:, 1])
     if not up.any() or off_way(w[up, 0], w[up, 1]).min() < free: return False
-    stones.append({'piece': k, 'at': np.c_[M, at].round(5).ravel().tolist(), 'coat': 'earth', 'role': role}); rows.append((r, M, at)); return True
+    stones.append({'piece': k, 'at': np.c_[M, at].round(5).ravel().tolist(), 'coat': 'bluff', 'role': role}); rows.append((r, M, at)); return True
 for off in (-25, -17, -9.5, 8.5, 16, 24.5):
     for s in np.arange(-38, 42, 8.5):
         yy = s + rng.uniform(-2, 2); xx = np.interp(yy, WAY[:, 1], WAY[:, 0]) + off + rng.uniform(-1.2, 1.2)
-        if rng.random() < 0.18 or math.hypot(xx - GLADE[0], yy - GLADE[1]) < GLADE[2] + 1.5: continue
-        turn = math.radians(rng.normal(-6, 12)); big = rng.uniform(6.0, 8.0) * (1.0 if abs(off) < 20 else 1.15); order = rng.permutation(RIBS); role = 'a rib of the reef the kelp holds on to'
+        if rng.random() < 0.10 or math.hypot(xx - GLADE[0], yy - GLADE[1]) < GLADE[2] + 1.5: continue
+        turn = math.radians(rng.normal(-6, 12)); big = rng.uniform(7.0, 9.0); order = rng.permutation(RIBS); first = BIG[len(stones) % 3]; near = abs(off) < 12; role = 'a rib of the reef the kelp holds on to'
         for q in range(8):
-            if lay(order[0], xx + np.sign(off) * 0.4 * q, yy, big, turn, role): xx += np.sign(off) * 0.4 * q; break
+            if lay(first, xx + np.sign(off) * 0.4 * q, yy, rng.uniform(0.85, 1.15), turn + rng.choice([0, math.pi]), role, sink=(0.3, 0.5) if near else (0.3, 1.0)): xx += np.sign(off) * 0.4 * q; break
         else: continue
         for side, k in ((1, order[1]), (-1, order[2])):
             d = side * big * rng.uniform(0.42, 0.55); lay(k, xx - math.sin(turn) * d + rng.normal(0, 0.7), yy + math.cos(turn) * d, big * rng.uniform(0.5, 0.78), turn + rng.normal(0, 0.35), role)
@@ -63,13 +64,13 @@ for r, M, at in rows:
     zs = np.arange(0.0, 4.0, 0.1); P = np.stack([np.repeat(GX[m][:, None], len(zs), 1), np.repeat(GY[m][:, None], len(zs), 1), S0[m][:, None] + zs[None]], -1); ins = r.far(P.reshape(-1, 3), M, at).reshape(P.shape[:2]) < 0; h = np.where(ins, zs[None], -1).max(1); top[m] = np.maximum(top[m], np.where(h > 0.12, S0[m] + h, -99))
 rock = top > -90; gz = np.where(rock, top, S0); sx = np.hypot(*np.gradient(gz, 0.4))
 # plants settle: the best place first, each keeps others off, the older the wider
-score = np.where(rock & (sx < 1.1), 1.0, 0.0) * (0.6 + 0.4 * rng.random(GX.shape)) * np.clip((off_way(GX, GY) - 2.4) / 1.5, 0, 1) * np.clip((np.hypot(GX - GLADE[0], GY - GLADE[1]) - GLADE[2]) / 1.5, 0, 1); edge = np.clip((34 - np.abs(GX)) / 8, 0.15, 1) * np.clip((42 - np.abs(GY)) / 6, 0.15, 1); score *= edge
+score = np.where(rock & (sx < 1.1), 1.0, 0.0) * (0.6 + 0.4 * rng.random(GX.shape)) * np.clip((off_way(GX, GY) - 1.8) / 1.2, 0, 1) * np.clip((np.hypot(GX - GLADE[0], GY - GLADE[1]) - GLADE[2]) / 1.5, 0, 1); edge = np.clip((34 - np.abs(GX)) / 8, 0.15, 1) * np.clip((42 - np.abs(GY)) / 6, 0.15, 1); score *= edge
 plants = []; base_n = 0
 for i in range(a.plants):
     j = np.unravel_index(np.argmax(score * (0.75 + 0.25 * rng.random(score.shape))), score.shape)
     if score[j] < 0.05: break
     px, py, pz = GX[j], GY[j], top[j]; g = math.hypot(px - GLADE[0], py - GLADE[1]) - GLADE[2]; young = (g < 3.5 and rng.random() < 0.55) or rng.random() < 0.10; age = rng.uniform(0.15, 0.4) if young else rng.uniform(0.55, 1.0); hr = 0.14 + 0.34 * age
-    room = 1.5 + 1.9 * age; score *= 1 - np.exp(-((GX - px) ** 2 + (GY - py) ** 2) / (0.62 * room) ** 2); n = int(round(2 + 12 * age + rng.uniform(-1, 2))); st = []; depth = -pz
+    room = 1.15 + 1.5 * age; score *= 1 - np.exp(-((GX - px) ** 2 + (GY - py) ** 2) / (0.62 * room) ** 2); n = int(round(2 + 12 * age + rng.uniform(-1, 2))); st = []; depth = -pz
     for q in range(n):
         b = 2 * math.pi * (q + rng.uniform(-.3, .3)) / n; rr = hr * (0.05 + 0.27 * rng.random())      # (all rise from the crown of the holdfast)
         dx, dy = rr * math.cos(b), rr * math.sin(b); fresh = rng.random() < 0.16

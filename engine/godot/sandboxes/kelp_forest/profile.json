@@ -20,9 +20,9 @@
   "rocks.json"
  ],
  "stones": {
-  "sand": "8a7f68",
-  "paint": 0.6,
-  "floor": 0.17,
+  "sand": "4f4a3c",
+  "paint": 0.26,
+  "floor": 0.08,
   "pits": 0.15,
   "shade": 0.55,
   "deep": 1.25

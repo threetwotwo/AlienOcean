@@ -40,6 +40,8 @@ func _process(_d: float) -> bool:
 		eye.fov = float(o.get("fov", 60)); var z: Array = o.get("size", [960, 540]); root.size = Vector2i(z[0], z[1])
 		if o.has("mat"): for q in o.mat: var v = o.mat[q]; g.level.kelp.mat.set_shader_parameter(q, Vector3(v[0], v[1], v[2]) if v is Array else v)
 		if o.has("reload"): var sh := Shader.new(); sh.code = FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://look/kelp.gdshader")); g.level.kelp.mat.shader = sh
+		if o.has("water"): for q in o.water: WorldRoot.level_water[q] = float(o.water[q]); WorldRoot.level_water.id = hash(WorldRoot.level_water)      # (light and stone may be tuned while it runs)
+		if o.has("stone"): for m in g.find_children("*", "GeometryInstance3D", true, false): if m.material_override is ShaderMaterial and m.material_override.get_shader_parameter("paint_k") != null: for q in o.stone: m.material_override.set_shader_parameter(q, Color(o.stone[q]) if o.stone[q] is String else o.stone[q])
 		if g.level.has("kelp"): g.level.kelp.visible = o.get("kelp", 1) > 0      # (0: what the place costs without it)
 		if not way.is_empty():
 			var b = g.girl.body; var to := (way[1] if way.size() > 1 else way[0] + Vector3(0, 0, -1)) - way[0]; b.global_position = way[0]; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false; b.motor.swimmer.yaw = atan2(-to.x, -to.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.core = g.cam.core.get_script().new(); g.cam.yaw = b.motor.swimmer.yaw; g.cam.pitch = 0.0

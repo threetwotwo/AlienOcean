@@ -70,23 +70,27 @@ func _ready() -> void:
 ## A holdfast: fingers that leave the foot of the stems, fork, creep out and down over the rock and end in it. Three shapes, turned.
 func _holdfasts() -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.17, 0.105, 0.04)); m.set_shader_parameter("roughness_base", 0.75)
-	for v in 3:
-		var mine := range(v, (rec.plants as Array).size(), 3); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = holdfast(v + 5); mm.instance_count = mine.size()
+	for lod in 2: for v in 3:
+		var mine := range(v, (rec.plants as Array).size(), 3); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = holdfast(v + 5) if lod == 0 else holdfast(v + 5, 22, 3, 5); mm.instance_count = mine.size()
 		for i in mine.size(): var p: Dictionary = rec.plants[mine[i]]; mm.set_instance_transform(i, Transform3D(_lie(p.get("tilt", [0.0, 0.0])) * Basis(Vector3.UP, mine[i] * 2.4).scaled(Vector3(1, 0.9, 1) * float(p.r) * 2.5), Vector3(p.at[0], p.at[2] + surf, -p.at[1])))
-		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.visibility_range_end = 45.0; add_child(n)
+		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.visibility_range_begin = 9.0 * lod; n.visibility_range_end = 45.0 if lod == 1 else 9.0; add_child(n)
 ## how the rock leans under a plant (rise to the east, rise to the north)
 static func _lie(t: Array) -> Basis: var up := Vector3(-t[0], 1.0, t[1]).normalized(); return Basis(Quaternion(Vector3.UP, up))
-static func holdfast(seed_: int) -> ArrayMesh:
-	var r := RandomNumberGenerator.new(); r.seed = seed_; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var v := 0; var go := []
-	for i in 16: var a := TAU * i * 0.618; go.append([Vector3(cos(a), 0, sin(a)) * 0.13 * sqrt(i / 16.0 + 0.1) + Vector3.UP * (0.62 - 0.45 * i / 16.0), Vector3(cos(a + r.randf_range(-.4, .4)), r.randf_range(0.0, 0.7), sin(a + r.randf_range(-.4, .4))).normalized(), 0.085, 0])
-	while not go.is_empty():
-		var q: Array = go.pop_back(); var p: Vector3 = q[0]; var d: Vector3 = q[1]; var w: float = q[2]; var len := 7 if q[3] == 0 else 5; var turn := r.randf_range(-0.25, 0.25)
-		for j in len:
-			var t := float(j) / (len - 1); var s := (d.cross(Vector3.UP) + Vector3(1e-3, 0, 0)).normalized(); var u := s.cross(d)
-			for k in 5: var c := TAU * k / 4.0; var o := s * cos(c) + u * sin(c); st.set_normal(o); st.set_color(Color.WHITE); st.set_uv(Vector2(k / 4.0, t)); st.add_vertex(p + o * w * (1.0 - 0.45 * t))
-			if j > 0: for k in 4: for e in [0, 1, 5, 5, 1, 6]: st.add_index(v - 5 + k + e)
-			v += 5; p += d * 0.14; d = (d + Vector3(-d.z * turn, -0.34 if p.y > 0.05 else 0.12, d.x * turn) + Vector3(r.randf_range(-.12, .12), r.randf_range(-.08, .08), r.randf_range(-.12, .12))).normalized(); p.y = maxf(p.y, -0.10)
-		if q[3] < 1: for sgn in [-1, 1]: go.append([p - d * 0.02, (d.rotated(Vector3.UP, sgn * r.randf_range(0.35, 0.7)) + Vector3.DOWN * 0.15).normalized(), w * 0.62, q[3] + 1])
+static func holdfast(seed_: int, n := 64, sides := 5, rows := 8) -> ArrayMesh:
+	## a mound of many thin fingers: each leaves the crown, runs down over the ones that were there before it, wanders, forks and ends in the rock. Later ones lie outside and reach further
+	var r := RandomNumberGenerator.new(); r.seed = seed_; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var v := 0; var thick := 0.036 * sqrt(64.0 / n)
+	for i in n:
+		var age := (i + 0.5) / n; var a := i * 2.399963 + r.randf_range(-.3, .3); var top := lerpf(0.30, 0.62, age); var reach := lerpf(0.22, 0.62, sqrt(age)) * r.randf_range(0.8, 1.2); var bend := r.randf_range(-.9, .9); var wob := r.randf_range(0, 6.28)
+		for fork in 2:
+			var ps := PackedVector3Array(); var from := 0.0 if fork == 0 else 0.5
+			for j in rows:
+				var t := lerpf(from, 1.0, float(j) / (rows - 1)); var aa := a + bend * t * t + 0.10 * sin(t * 9.0 + wob) + (0.0 if fork == 0 else (t - 0.5) * (1.3 if i % 2 == 0 else -1.3)); var rr := 0.07 + (reach - 0.07) * pow(t, 0.8)
+				ps.append(Vector3(cos(aa) * rr, top * (1.0 - pow(t, 1.7)) - 0.07 * t + 0.02 * sin(t * 13.0 + wob * 2.0), sin(aa) * rr))
+			for j in rows:
+				var t := lerpf(from, 1.0, float(j) / (rows - 1)); var d := (ps[mini(j + 1, rows - 1)] - ps[maxi(j - 1, 0)]).normalized(); var s := (d.cross(Vector3.UP) + Vector3(1e-3, 0, 0)).normalized(); var u := s.cross(d); var tone := lerpf(0.45, 1.0, t) * r.randf_range(0.9, 1.0)
+				for k in sides + 1: var c := TAU * k / sides; var o := s * cos(c) + u * sin(c); st.set_normal(o); st.set_color(Color(tone, tone, tone)); st.set_uv(Vector2(float(k) / sides, t)); st.add_vertex(ps[j] + o * thick * (1.0 - 0.5 * t))
+				if j > 0: for k in sides: for e in [0, 1, sides + 1, sides + 1, 1, sides + 2]: st.add_index(v - sides - 1 + k + e)
+				v += sides + 1
 	return st.commit()
 
 func join(g) -> void:
