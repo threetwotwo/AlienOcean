@@ -96,7 +96,7 @@ class Place:
         s.ground(); rock = np.full(s.P.shape + (len(s.z),), -9.0, "f4"); cut = rock.copy()
         for i, p in ((i, p) for f, _, q0 in s.parts for i, p in enumerate(q0["pieces"]) if s.turn(f, q0)):
             if p["is"] in ("pool", "dune"): continue
-            I, r, c = getattr(s, p["is"])(p, i)
+            I, r, c = getattr(s, p["is"])(p, p.get("seed", i))      # "seed" = its outline; without one, its number in the list
             if r is not None: rock[I] = np.maximum(rock[I], r)
             if c is not None: cut[I] = np.maximum(cut[I], c)
         s.a, s.u, s.r = s.own; X, Y = np.meshgrid(s.x, s.y, indexing="ij"); s.P, s.N = s.tn(X, Y); s.fl = s.hs(X, Y); S = s.law(rock, s.z[None, None]); s.s = gf(np.minimum(S, -cut + .12 * s.n2), .55).astype("f4"); s.cut = cut; s.solid = np.maximum(s.s, s.fl[..., None] - s.z[None, None]); return s
