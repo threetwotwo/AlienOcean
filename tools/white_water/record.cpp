@@ -8,13 +8,13 @@
 #include <algorithm>
 #include <omp.h>
 using namespace std; typedef vector<float> V;
-int main(int n,char**v){ int NX=128,NY=96,NZ=48,F0=0,F1=99,S=256,R=96,blur=2; float L=40,FPS=20,lev=.22; string in,out;
-  for(int i=1;i+1<n;i+=2){string a=v[i];float f=atof(v[i+1]);if(a=="nx")NX=f;if(a=="ny")NY=f;if(a=="nz")NZ=f;if(a=="f0")F0=f;if(a=="f1")F1=f;if(a=="S")S=f;if(a=="R")R=f;if(a=="L")L=f;if(a=="fps")FPS=f;if(a=="lev")lev=f;if(a=="blur")blur=f;if(a=="in")in=v[i+1];if(a=="out")out=v[i+1];}
+int main(int n,char**v){ int NX=128,NY=96,NZ=48,F0=0,F1=99,S=256,R=96,blur=2; float L=40,FPS=20,lev=.22; string in,out; float STILL=0;
+  for(int i=1;i+1<n;i+=2){string a=v[i];float f=atof(v[i+1]);if(a=="nx")NX=f;if(a=="ny")NY=f;if(a=="nz")NZ=f;if(a=="f0")F0=f;if(a=="f1")F1=f;if(a=="S")S=f;if(a=="R")R=f;if(a=="L")L=f;if(a=="fps")FPS=f;if(a=="lev")lev=f;if(a=="blur")blur=f;if(a=="still")STILL=f;if(a=="in")in=v[i+1];if(a=="out")out=v[i+1];}
   float H=L/NX; size_t N=(size_t)NX*NY*NZ; vector<unsigned char> ph(N),ar(N); V g(N),a(N),t(N); int nf=F1-F0+1; vector<V> hh(nf,V(NX*NY)); vector<vector<short>> O(nf);
   auto rd=[&](int f){ char nm[300]; snprintf(nm,300,"%s/f%04d.bin",in.c_str(),f); FILE*fp=fopen(nm,"rb"); if(!fp)return false; bool ok=fread(ph.data(),1,N,fp)+fread(ar.data(),1,N,fp)==2*N; fclose(fp); return ok; };
   // how fast the crest runs: the first wave of its length, picture by picture
   vector<double> pos; double last=0; for(int f=F0;f<=F1;f++){ if(!rd(f)){nf=f-F0;break;} double c=0,s=0; for(int i=0;i<NX;i++){double q=0;for(int j=0;j<NY;j++)for(int k=0;k<NZ;k++)q+=ph[((size_t)j*NZ+k)*NX+i]<126; q/=NY; c+=q*cos(2*M_PI*(i+.5)/NX);s+=q*sin(2*M_PI*(i+.5)/NX);} double p=atan2(s,c)/(2*M_PI)*L; while(p<last-L/2)p+=L; last=p; pos.push_back(p); }
-  double sx=0,sy=0,sxx=0,sxy=0; for(int i=0;i<nf;i++){sx+=i;sy+=pos[i];sxx+=i*(double)i;sxy+=i*pos[i];} double c=(nf*sxy-sx*sy)/(nf*sxx-sx*sx),x0=(sy-c*sx)/nf; fprintf(stderr,"%d pictures, crest runs %.2f m/s, starts at %.1f m\n",nf,c*FPS,x0);
+  double sx=0,sy=0,sxx=0,sxy=0; for(int i=0;i<nf;i++){sx+=i;sy+=pos[i];sxx+=i*(double)i;sxy+=i*pos[i];} double c=(nf*sxy-sx*sy)/(nf*sxx-sx*sx),x0=(sy-c*sx)/nf; if(STILL>0){c=0;x0=L/2;} fprintf(stderr,"%d pictures, crest runs %.2f m/s, starts at %.1f m\n",nf,c*FPS,x0);
   long lost=0; float zmin=1e9,zmax=-1e9;
   for(int f=0;f<nf;f++){ rd(F0+f); for(size_t i=0;i<N;i++){g[i]=ph[i]/63.f-2;a[i]=ar[i]/255.f;} V raw=g; auto bl=[&](V&q,int it){for(int r=0;r<it;r++)for(int ax=0;ax<3;ax++){
       #pragma omp parallel for

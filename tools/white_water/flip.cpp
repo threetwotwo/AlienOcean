@@ -110,6 +110,10 @@ void solve(){
     for(size_t i=0;i<N;i++) s_[i]=l.x[i]+be*s_[i]; }
 }
 float dt;
+// A body in the water (event "fall": it drops in; BODY half axes m, along x, y, z). It is water that moves as one: its cells take part in the pressure, its speed is given back to it, so it shoves aside just what it holds
+struct Body{bool on=false; float r[3]={.6f,.32f,.32f},c[3]={0,0,0},v[3]={0,0,0};} bd;
+inline float bdist(float x,float y,float z,float*n=0){ float d[3]={x-bd.c[0],y-bd.c[1],z-bd.c[2]},q=0; for(int i=0;i<3;i++)q+=d[i]*d[i]/(bd.r[i]*bd.r[i]); q=sqrtf(max(q,1e-6f)); if(n){float l=0;for(int i=0;i<3;i++){n[i]=d[i]/(bd.r[i]*bd.r[i]);l+=n[i]*n[i];}l=sqrtf(max(l,1e-9f));for(int i=0;i<3;i++)n[i]/=l;} return (q-1)*min(bd.r[0],min(bd.r[1],bd.r[2])); }
+void hold(){ if(!bd.on)return; int lo[3],hi[3]; for(int i=0;i<3;i++){lo[i]=max(1,(int)(bd.c[i]-bd.r[i])-1);hi[i]=min((i==0?NX:i==1?NY:NZ)-2,(int)(bd.c[i]+bd.r[i])+2);} for(int j=lo[1];j<=hi[1];j++)for(int k=lo[2];k<=hi[2];k++)for(int i=lo[0];i<=hi[0];i++){ size_t e=id(i,j,k); for(int c=0;c<3;c++) if(bdist(i+off[c][0],j+off[c][1],k+off[c][2])<0){U[c][e]=bd.v[c];W[c][e]=1;} if(bdist(i+.5f,j+.5f,k+.5f)<0) phi[e]=-.98f; } }
 void project(){
   build(); fill(rhs.begin(),rhs.end(),0.f); Lv&g=mg[0];
   each(g,[&](size_t e,size_t a,size_t b,size_t c,size_t d,size_t f,size_t h,int k,int){ rhs[e]=-(U[0][b]-U[0][e]+U[1][d]-U[1][e]+(k<NZ-1?U[2][h]:0)-(k?U[2][e]:0)); if(phi[e]<=-.99f) rhs[e]+=min(.4f,max(-.2f,(cnt[e]-8)*.012f))/max(dt,.01f)*.12f; });
@@ -120,11 +124,11 @@ void project(){
       if(a&&!b) po=pr[e]*(1-1/max(phi[e]/(phi[e]-phi[o]),.08f)); if(b&&!a) pe=pr[o]*(1-1/max(phi[o]/(phi[o]-phi[e]),.08f)); u[e]-=pe-po; w[e]=1; };
     gr(id(wx(i-1),j,k),U[0],W[0]); gr(id(i,wy(j-1),k),U[1],W[1]); if(k) gr(e-NX,U[2],W[2]); else {U[2][e]=0;W[2][e]=1;} }
 }
-int main(int n,char**v){
-  for(int i=1;i+1<n;i+=2){ string a=v[i]; float f=atof(v[i+1]); if(a=="nx")NX=f; if(a=="ny")NY=f; if(a=="nz")NZ=f; if(a=="L")L=f; if(a=="e0")EPS0=f; if(a=="e1")EPS1=f; if(a=="t")TEND=f; if(a=="fps")FPS=f; if(a=="depth")DEPTH=f; if(a=="seed")SEED=f; if(a=="out")OUT=v[i+1]; }
+int main(int n,char**v){ float FALLV=0,SLANT=0,RIP=1;
+  for(int i=1;i+1<n;i+=2){ string a=v[i]; float f=atof(v[i+1]); if(a=="nx")NX=f; if(a=="ny")NY=f; if(a=="nz")NZ=f; if(a=="L")L=f; if(a=="e0")EPS0=f; if(a=="e1")EPS1=f; if(a=="t")TEND=f; if(a=="fps")FPS=f; if(a=="depth")DEPTH=f; if(a=="seed")SEED=f; if(a=="out")OUT=v[i+1]; if(a=="fall"){bd.on=true;FALLV=f;} if(a=="bx")bd.r[0]=f; if(a=="by")bd.r[1]=f; if(a=="bz")bd.r[2]=f; if(a=="slant")SLANT=f; if(a=="rip")RIP=f; }
   N=(size_t)NX*NY*NZ; float h=L/NX,g=9.81/h,k=2*M_PI/NX,lev=DEPTH*NX; for(int c=0;c<3;c++){U[c].assign(N,0);W[c].assign(N,0);} phi.assign(N,2);pr=rhs=s_=As=r_=V(N,0);
   mt19937 R(SEED); uniform_real_distribution<float> ru(0,1); struct M{float kx,ky,ph,a;}; vector<M> md;
-  for(int m=0;m<60;m++){ int a=(int)(ru(R)*17)-3,b=(int)(ru(R)*17)-8; float K=hypot(a,b*(float)NX/NY); float f1=ru(R),f2=ru(R); if(K<2.5) continue; md.push_back({(float)(2*M_PI*a/NX),(float)(2*M_PI*b/NY),(float)(6.283*f1),(float)(NX*.0032*(.5+f2)/pow(K,1.15))}); }      // the small seas that ride on it
+  for(int m=0;m<60;m++){ int a=(int)(ru(R)*17)-3,b=(int)(ru(R)*17)-8; float K=hypot(a,b*(float)NX/NY); float f1=ru(R),f2=ru(R); if(K<2.5) continue; md.push_back({(float)(2*M_PI*a/NX),(float)(2*M_PI*b/NY),(float)(6.283*f1),(float)(RIP*NX*.0032*(.5+f2)/pow(K,1.15))}); }      // the small seas that ride on it
   auto E=[&](float y){ float s=2*M_PI*(y/NY-.5),b=.5+.5*cos(s); return EPS0+(EPS1-EPS0)*(b*b*(3-2*b)); };
   auto Ph=[&](float y){ float s=2*M_PI*(y/NY-.5); return .30f*(1-cosf(s))+.10f*sinf(2*s+1); };
   auto eta=[&](float x,float y){ float e=E(y),t=k*x-M_PI+Ph(y); float r=lev+e/k*(cos(t)+.5*e*cos(2*t)+.375*e*e*cos(3*t)); for(auto&m:md) r+=m.a*cos(m.kx*x+m.ky*y+m.ph); return r; };
@@ -139,17 +143,19 @@ int main(int n,char**v){
     #pragma omp critical
     p.insert(p.end(),l.begin(),l.end()); }
   fprintf(stderr,"%zu parcels, cell %.3f m, period %.2f s, height %.1f m\n",p.size(),h,2*M_PI/sqrt(g*k),2*EPS1/k*h);
+  if(bd.on){ for(int i=0;i<3;i++)bd.r[i]/=h; bd.c[0]=NX*.5f-SLANT*.2f/h;bd.c[1]=NY*.5f;bd.c[2]=lev+bd.r[2]+2+FALLV*.1f/h; bd.v[2]=-FALLV/h; bd.v[0]=SLANT/h; }
   float t=0,tl=sqrtf(40/L); int fr=0,st=0; double w0=omp_get_wtime(); dt=.01;
   while(t<TEND){
     sortp(); float mx=1;
     #pragma omp parallel for reduction(max:mx)
     for(size_t i=0;i<p.size();i++) mx=max(mx,max(fabsf(p[i].u),max(fabsf(p[i].v),fabsf(p[i].w))));
     dt=min(.05f/tl,2.5f/mx); bool save=false; float due=fr/FPS; if(t+dt>=due-1e-5f){dt=max(due-t,1e-4f);save=true;}
-    p2g(); levelset(); for(int c=0;c<3;c++) O[c]=U[c];
+    if(bd.on){ float wet=min(1.f,max(0.f,(lev-(bd.c[2]-bd.r[2]))/(2*bd.r[2]))),sp=sqrtf(bd.v[0]*bd.v[0]+bd.v[2]*bd.v[2]),dr=wet*.55f*sp/(2.67f*bd.r[2]); bd.v[2]-=g*dt*(1-wet*.98f); for(int i=0;i<3;i++){bd.v[i]/=1+dr*dt;bd.c[i]+=dt*bd.v[i];} bd.c[2]=max(bd.c[2],bd.r[2]+2); }
+    p2g(); levelset(); V phiS=phi; for(int c=0;c<3;c++) O[c]=U[c];
     { V keep[3]={W[0],W[1],W[2]}; extrap(); for(int c=0;c<3;c++){O[c]=U[c];} for(int c=0;c<3;c++)W[c]=keep[c]; }
     for(size_t i=0;i<N;i++) U[2][i]-=g*dt;
     for(int j=0;j<NY;j++)for(int i=0;i<NX;i++) U[2][id(i,j,0)]=0;
-    project(); extrap(); const Lv&G=mg[0];
+    for(int q=0;q<(bd.on?3:1);q++){ hold(); project(); } hold(); extrap(); phi=phiS;
     #pragma omp parallel for schedule(static)
     for(size_t i=0;i<p.size();i++){ P&s=p[i]; size_t e=cellOf(s); float nn[3],o[3]; for(int c=0;c<3;c++){nn[c]=vel(c,U[c],s.x,s.y,s.z);o[c]=vel(c,O[c],s.x,s.y,s.z);}
       int ci=min(NX-1,(int)s.x),cj=min(NY-1,(int)s.y),ck=min(NZ-2,(int)s.z),nb=0; for(int d=-1;d<=1;d++)for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++) if(ck+d>=0) nb+=cnt[id(wx(ci+a),wy(cj+b),ck+d)]; bool lone=nb<24;      // a drop on its own flies free
@@ -157,6 +163,7 @@ int main(int n,char**v){
       if(lone){ s.w-=g*dt; s.a=min(1.f,s.a+2*dt*tl); } else { s.u=nn[0]+FL*(s.u-o[0]);s.v=nn[1]+FL*(s.v-o[1]);s.w=nn[2]+FL*(s.w-o[2]); if(d>-1.3f) s.a=min(1.f,s.a+max(0.f,rel-1.f)*1.6f*dt*tl); }      // water that falls into water takes air with it
       float ux=nn[0],uy=nn[1],uz=nn[2];
       if(!lone){ float a=s.x+.5f*dt*ux,b=s.y+.5f*dt*uy,c=min(max(s.z+.5f*dt*uz,.01f),NZ-.02f); a-=NX*floorf(a/NX);b-=NY*floorf(b/NY); ux=vel(0,U[0],a,b,c);uy=vel(1,U[1],a,b,c);uz=vel(2,U[2],a,b,c); } else {ux=s.u;uy=s.v;uz=s.w;}
+      if(bd.on){ float nn_[3],D=bdist(s.x,s.y,s.z,nn_); if(D<0){ D=max(D,-1.5f); s.x-=nn_[0]*D;s.y-=nn_[1]*D;s.z-=nn_[2]*D; float vn=(s.u-bd.v[0])*nn_[0]+(s.v-bd.v[1])*nn_[1]+(s.w-bd.v[2])*nn_[2]; if(vn<0){s.u-=vn*nn_[0];s.v-=vn*nn_[1];s.w-=vn*nn_[2];} ux=s.u;uy=s.v;uz=s.w; } }
       s.x+=dt*ux;s.y+=dt*uy;s.z+=dt*uz; s.x-=NX*floorf(s.x/NX);s.y-=NY*floorf(s.y/NY); if(s.x>=NX)s.x=0; if(s.y>=NY)s.y=0; if(s.z<.01f){s.z=.01f;if(s.w<0)s.w=0;} if(s.z>NZ-1.02f){s.z=NZ-1.02f;if(s.w>0)s.w=0;} }
     t+=dt; st++;
     if(save){ V a(N,0),c(N,0); for(auto&s:p){size_t e=cellOf(s);a[e]+=s.a;c[e]+=1;} char nm[300]; snprintf(nm,300,"%s/f%04d.bin",OUT.c_str(),fr); FILE*f=fopen(nm,"wb"); B o(N*2);
