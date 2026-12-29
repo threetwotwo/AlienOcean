@@ -806,6 +806,9 @@ func glow_on() -> bool:
 func attach_camera(cam: Camera3D) -> void:
 	## physical exposure on the camera, plus the water between the eye and every pixel (look/underwater_view)
 	cam.attributes = cam_attr; SeaFloorMap.hide_from(cam)
+	# One water for one world: a second camera (a tool's own, beside the game's) takes the layer over. With a layer each, both covered the whole picture and the last one drawn won, by a
+	# hair's breadth of the camera's place; the first was kept up to date by nobody, so the First Cave stood in open water's light now and then (29 Dec 2026)
+	if is_instance_valid(under_quad): under_quad.reparent(cam, false); return
 	var q := MeshInstance3D.new(); q.name = "UnderwaterView"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
 	var qmat := ShaderMaterial.new(); qmat.shader = load("res://look/underwater_view.gdshader"); q.material_override = qmat
