@@ -4,9 +4,10 @@
 - `fish/creature_school.gdshader` `eye_flat` carries four numbers (was two), `creature_school_mesh.gd` reads them; packs with the older two look as before.
 
 ## 0.6.0-dev (29 Dec 2026, speed thread): small fish close by throw a round shadow (in the kept sun shadows, which are still switched off)
-- What you will see: nothing yet. With `AO_KEPT_SHADE=1` a fish of 3 to 10 cm within 1.7 m of the eye throws a shadow with a smooth edge; before it had steps like a staircase, and in the game as it is today it is stripy or missing (found by the fish movement thread). Waits for Gary's yes.
+- What you will see: nothing yet. With `AO_KEPT_SHADE=1` a small fish near the eye throws a shadow with a smooth edge; before it had steps like a staircase, and in the game as it is today it is stripy or missing (found by the fish movement thread). Waits for Gary's yes.
 - `adapters/godot/kept_shade.gd` draws the picture of what moves close to the eye once more at a quarter of its width (3.5 m, 1.7 mm a texel), only while a fish is close; `look/kept_shade.gdshaderinc` reads the finer of the two, one look as before, and keeps every other look for what throws near. 8 MB. AO_KEPT_CLOSE=0 = without.
-- Test: test_kept_shade.gd KS11 (balls of 8 and 3 cm, 12 cm over the sand): the edge .3 mm off the true ellipse (1.3 and 1.0 without), the size within a seventh; planted fault `coarse`. `--small` runs it alone in half a minute.
+- `adapters/godot/school_node.gd`: a fish under 30 cm goes into that picture as far off as thirty times its length (`KeptShade.holds`). Until now what was shorter than 160 pixels went into the soft picture of what moves, 3 cm a texel, where a clownfish is a texel or two: no shadow at .9 m. Only while the kept shadows serve.
+- Test: test_kept_shade.gd KS11 (balls of 8 and 3 cm, 12 cm over the sand): the edge .3 mm off the true ellipse (1.3 and 1.0 without), the size within a seventh; planted fault `coarse`. KS12: three clownfish are in it at .9 m and not at 3 m. `--small` runs both alone in a minute.
 
 ## 0.6.0-dev (29 Dec 2026, fish maker thread): new foxface and squirrelfish; no dark blot on a thin snout
 - What you will see: both fish read as their kind from the front (Gary: "Yes, both"). Packs siganus_vulpinus_nemo r2_dec29, sargocentron_spiniferum_nemo r4_dec29.
