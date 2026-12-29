@@ -1,0 +1,56 @@
+## Glowing plankton (thread "Make creatures glow through the plankton", 29 Dec 2026; Gary: "Creatures moving through water would shine and leave light trails"). A body the size of a
+## fish swims through the box of water at SPEED, stops, and the water is read back.
+##  P1 whoever stands still lights nothing   P2 whoever swims shines, and behind it lies a trail   P3 the trail outlives the flash and is gone in the end   P4 no dome of light before it
+##  P5 the water never runs faster than what stirs it, and calms down   P6 sparks are born where it swam, few at a time, and go out   P7 by day nothing is worked out or drawn, at night it is
+## Planted fault "-- numb" (bodies do not touch the water) must fail P2.
+## Needs the renderer (compute): xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_plankton.gd [-- numb]
+extends SceneTree
+const SPEED := 1.5; const R := 0.10
+var ok := true; var numb := false; var p: Plankton; var rd: RenderingDevice
+func _say(good: bool, n: String, what: String) -> void: ok = ok and good; print("PASS " if good else "FAIL ", n, " ", what)
+func _initialize() -> void: _run.call_deferred()
+func _swim(x: float, v: float, dt := 1.0 / 60.0) -> void:
+	var w := 0.0 if numb else 1.0; p.step(PackedVector4Array([Vector4(x, 0, 0, R), Vector4(x - 0.3, 0, 0, R * 0.7), Vector4(v, 0, 0, w), Vector4(v, 0, 0, 0)]), dt); rd.submit(); rd.sync()
+func _read(k: String) -> PackedByteArray: return rd.texture_get_data(p._tex[k], 0)
+func _glow(at: Vector3) -> Vector2:      # the brightest after-glow and flash within a hand's breadth
+	var n := Plankton.WATER * 2; var h := Plankton.CELL * 0.5; var b := _read("d%d" % p._side); var o := Vector2.ZERO; var c := Vector3i((at / h).floor())
+	for k in range(-1, 2): for j in range(-1, 2): for i in range(-1, 2):
+		var q := Vector3i(posmod(c.x + i, n.x), posmod(c.y + j, n.y), posmod(c.z + k, n.z)); var a := (q.x + n.x * (q.y + n.y * q.z)) * 8; o = Vector2(maxf(o.x, b.decode_half(a)), maxf(o.y, b.decode_half(a + 2)))
+	return o
+func _fastest() -> float:
+	var b := _read("w%d" % p._side); var m := 0.0
+	for i in range(0, b.size(), 8): m = maxf(m, Vector3(b.decode_half(i), b.decode_half(i + 2), b.decode_half(i + 4)).length_squared())
+	return sqrt(m)
+func _sparks() -> Array:
+	var f := _read("sparks").to_float32_array(); var o := []
+	for i in Plankton.SPARKS: var a := (i / 128 * 2 * 128 + i % 128) * 4; if f[a + 3] > 0.003: o.append(Vector3(f[a], f[a + 1], f[a + 2]))
+	return o
+func _run() -> void:
+	numb = "numb" in OS.get_cmdline_user_args(); rd = RenderingServer.create_local_rendering_device()
+	if rd == null: print("FAIL P1 no renderer"); quit(1); return
+	p = Plankton.new(); p.build(rd); var x := -2.0
+	for i in 30: _swim(x, 0.0)
+	var g := _glow(Vector3(x, R + 0.05, 0)); _say(maxf(g.x, g.y) < 0.02 and _sparks().is_empty(), "P1", "standing still: %.3f" % maxf(g.x, g.y))
+	var top := 0.0
+	for i in 150: x += SPEED / 60.0; _swim(x, SPEED); if i % 50 == 49: top = maxf(top, _fastest())
+	var side := R + 0.04; var by := _glow(Vector3(x - 0.15, side, 0)); var back := _glow(Vector3(x - 1.5, 0, 0)); var far := _glow(Vector3(x - 0.3 - SPEED * 1.6, 0, 0)); var ahead := _glow(Vector3(x + R + 0.30, 0, 0))
+	_say(by.y > 0.25 and back.x > 0.25, "P2", "at its skin %.2f, 1.5 m behind it %.2f" % [by.y, back.x])
+	var bright := _sparks(); var close := bright.filter(func(q): return Vector2(q.y, q.z).length() < 0.7 and q.x < x + 0.4 and q.x > -2.6).size()
+	for i in 40: _swim(x, 0.0)
+	var after := _glow(Vector3(x - 1.0, 0, 0)); var mid := _fastest()
+	for i in 350: _swim(x, 0.0, 1.0 / 30.0)
+	var end := _glow(Vector3(x - 1.0, 0, 0)); var late := _fastest()
+	_say(after.x > 0.15 and maxf(end.x, end.y) < 0.03, "P3", "1.0 m behind: %.2f two thirds of a second after it stopped, %.3f after twelve" % [after.x, maxf(end.x, end.y)])
+	_say(maxf(ahead.x, ahead.y) < 0.12 * maxf(by.y, 0.01) + 0.02, "P4", "0.3 m before its nose: %.3f" % maxf(ahead.x, ahead.y))
+	_say(top < 1.35 * SPEED and mid < top + 0.01 and late < 0.25 * SPEED, "P5", "fastest water %.2f m/s, then %.2f, then %.2f" % [top, mid, late])
+	_say(bright.size() > 20 and bright.size() < 2500 and close == bright.size() and _sparks().is_empty(), "P6", "%d sparks, %d of them on its way, %d in the end" % [bright.size(), close, _sparks().size()])
+	p.free(); rd.free(); rd = null
+	# in a picture of its own: day and night
+	var q := Plankton.new(); var lux := [1.0e4]; q.lux = func(): return lux[0]
+	q.parts_fn["one"] = func(): var u: float = Engine.get_physics_frames() / 60.0; return [[Vector3(u, 0, -3), Vector3(u - 0.3, 0, -3), R]]
+	root.add_child(q); var cam := Camera3D.new(); root.add_child(cam); cam.make_current()
+	for i in 6: await physics_frame; await process_frame
+	var day: bool = q._quad.visible or q._frame > 0; lux[0] = 0.007
+	for i in 6: await physics_frame; await process_frame
+	_say(not day and q._quad.visible and q._frame > 0, "P7", "by day drawn: %s; at night drawn: %s" % [day, q._quad.visible]); q.queue_free(); cam.queue_free(); await process_frame
+	print("ALL PASS" if ok else "SOME FAILED"); quit(0 if ok else 1)

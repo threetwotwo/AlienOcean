@@ -12,7 +12,7 @@ func _initialize() -> void:
 	SkyMap.DRAFTS = true; Engine.physics_ticks_per_second = 60; root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = true; DirAccess.make_dir_recursive_absolute(out)
 	if scene == "atlas": OS.set_environment("AO_ATLAS", "1")
 	g = GameRoot.new(); g.input_source = _pad; g.spawn_feet = AT; g.spawn_swim = true; g.start_hour = float(_env("HOUR", "11")); g.schools = []; g.tide_on = false
-	if scene == "fish": g.schools = [{"species": _env("FISH", "snapper"), "home": AT + Vector3(0.5, 0.2, -7.0), "count": int(_env("COUNT", "24")), "seed": 3, "home_r": 3.0, "spawn_len": 3.0}]
+	if scene == "fish" or _env("FISH", "") != "": g.schools = [{"species": _env("FISH", "snapper"), "home": AT + Vector3(0.5, 0.2, -7.0), "count": int(_env("COUNT", "24")), "seed": 3, "home_r": 3.0, "spawn_len": 3.0}]
 	root.add_child(g)
 func _pad(_t: float):
 	var i = Packet.new()

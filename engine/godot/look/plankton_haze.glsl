@@ -41,5 +41,5 @@ void main() {
 		}
 		t = max(t1, t + 1e-3);
 	}
-	imageStore(to, q, vec4(S.gain.x * (1.0 - exp(-frs / 0.25)) + S.gain.y * (1.0 - exp(-trl / 0.25)), far, 0.0, 0.0));
+	imageStore(to, q, vec4(S.gain.x * (1.0 - exp(-frs / 0.13)) + S.gain.y * (1.0 - exp(-trl / 0.13)), far, 0.0, 0.0));
 }

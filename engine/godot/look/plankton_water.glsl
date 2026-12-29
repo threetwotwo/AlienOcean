@@ -128,9 +128,11 @@ void main() {
 #ifdef STEP_DRIFT      // the water carries the glow, one plain step
 layout(set = 0, binding = 2) uniform sampler3D water;
 layout(set = 0, binding = 4) uniform sampler3D dye;
+layout(set = 0, binding = 7) uniform sampler3D map;
 layout(set = 0, binding = 3, rgba16f) uniform writeonly image3D to;
 void main() {
-	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim), v = textureLod(water, x / L, 0.0).xyz; v = textureLod(water, (x - 0.5 * dt * v) / L, 0.0).xyz;
+	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); if (textureLod(map, x / L, 0.0).x <= 0.0) { imageStore(to, p, vec4(0.0)); return; }      // dark here and all round
+	vec3 v = textureLod(water, x / L, 0.0).xyz; v = textureLod(water, (x - 0.5 * dt * v) / L, 0.0).xyz;
 	imageStore(to, p, textureLod(dye, (x - dt * v) / L, 0.0));
 }
 #endif
@@ -142,13 +144,16 @@ struct Spark { vec4 at; vec4 is; };      // place, when it was born (s) | how lo
 layout(set = 0, binding = 2) uniform sampler3D water;
 layout(set = 0, binding = 4) uniform sampler3D dye;
 layout(set = 0, binding = 5) uniform sampler3D drifted;
+layout(set = 0, binding = 7) uniform sampler3D map;
 layout(set = 0, binding = 3, rgba16f) uniform writeonly image3D to;
 layout(set = 0, binding = 6, std430) buffer Sparks { uint made; uint p0; uint p1; uint p2; Spark spark[]; };
 uvec3 pcg(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 u01(uvec3 v) { return vec3(v) * (1.0 / 4294967296.0); }
 void main() {
 	find_near(hd, 5.0 * hd);
-	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); vec4 w0 = textureLod(water, x / L, 0.0); vec3 m = textureLod(water, (x - 0.5 * dt * w0.xyz) / L, 0.0).xyz;
+	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); vec4 w0 = textureLod(water, x / L, 0.0);
+	if (near_n == 0u && dot(w0.xyz, w0.xyz) < 4e-4 && textureLod(map, x / L, 0.0).x <= 0.0) { imageStore(to, p, vec4(0.0)); return; }      // most of the box, most of the time: still, dark and nobody there
+	vec3 m = textureLod(water, (x - 0.5 * dt * w0.xyz) / L, 0.0).xyz;
 	vec4 was = texelFetch(dye, p, 0), s = texelFetch(drifted, p, 0) + 0.5 * (was - textureLod(drifted, (x + dt * w0.xyz) / L, 0.0));
 	ivec3 b = ivec3(floor((x - dt * m) / hd - 0.5)), n = textureSize(dye, 0); vec4 lo = vec4(1e9), hi = vec4(-1e9);
 	for (int i = 0; i < 8; i++) { vec4 q = texelFetch(dye, ((b + ivec3(i & 1, (i >> 1) & 1, i >> 2)) % n + n) % n, 0); lo = min(lo, q); hi = max(hi, q); }
@@ -168,7 +173,7 @@ void main() {
 	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) {
 		float r; vec3 bv; uint i = near_[k]; float d = skin_dist(i, x, r, bv), wgt = body[i].va.w; float skin = d > -0.5 * hd ? exp(-pow(d / (0.5 * hd + 0.25 * r), 2.0)) : 0.0;
 		// a small body tears the water at its skin more than a large one as fast (the layer it drags is thinner: shear goes with speed^1.5 / length^0.5)
-		float sp = length(bv - w0.xyz * 0.5) * clamp(pow(0.10 / r, 0.3333), 0.6, 1.8), sh = pow(clamp((sp - N.skin.x) / (N.skin.y - N.skin.x), 0.0, 1.0), 1.5) * fresh * skin * wgt;      // half the drag: the water at the skin already goes along
+		float sp = length(bv - w0.xyz * 0.5) * clamp(pow(0.10 / r, 0.3333), 0.6, 1.8), sh = pow(clamp((sp - N.skin.x) / (N.skin.y - N.skin.x), 0.0, 1.0), 1.1) * fresh * skin * wgt * (0.3 + 0.7 * open_);      // half the drag: the water at the skin already goes along
 		s.r = min(s.r + N.skin.z * dt * sh, max(s.r, 1.5)); s.g = max(s.g, mix(s.g, sh, up)); s.b = max(s.b, sh); rub = max(rub, skin * wgt * fresh * smoothstep(N.skin.x, 1.0, sp));
 		if (d < -hd) in_ = 1.0;
 	}
@@ -209,7 +214,7 @@ layout(set = 0, binding = 2) uniform sampler3D dye;
 layout(set = 0, binding = 3, r32f) uniform writeonly image3D to;
 void main() {
 	ivec3 p = ivec3(gl_GlobalInvocationID); float m = 0.0;
-	for (int k = 0; k < 4; k++) for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { vec2 s = texelFetch(dye, p * 4 + ivec3(i, j, k), 0).rg; m = max(m, max(s.r, s.g)); }
+	for (int k = 0; k < 4; k++) for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { vec3 s = texelFetch(dye, p * 4 + ivec3(i, j, k), 0).rgb; m = max(m, max(s.r, max(s.g, s.b > 0.05 ? 0.0035 : 0.0))); }      // (under 0.004 the look passes it by)
 	imageStore(to, p, vec4(m));
 }
 #endif

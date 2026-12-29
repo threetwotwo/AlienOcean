@@ -23,7 +23,7 @@ const LAYER := 1 << 3                               # the eye's own layer, as th
 static var ON := OS.get_environment("AO_PLANKTON") != "0"
 
 var actors = null; var schools: Array = []; var parts_fn := {}; var lux := Callable(); var strength := 1.0; var water_y := 1e4
-var haze_gain := 0.055; var trail_gain := 0.0075; var spark_gain := 0.45      # cd/m2 (v47: haze 0.12 x 0.07, after-glow 0.12 x 0.02 x 0.25 x 2, sparks 0.8)
+var haze_gain := 0.026; var trail_gain := 0.0045; var spark_gain := 0.45      # cd/m2 (v47: haze 0.12 x 0.07, after-glow 0.12 x 0.02 x 0.25 x 2, sparks 0.8)
 var eye_most := 24.0                                # the eye's opening counts up to here (the tank's night eye was 11.6): in deeper dark the glow stays a glow
 var skin_v := Vector2(0.06, 1.0); var after_s := 3.4; var sparks_m3 := 1600.0; var flash_s := 0.6      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s)
 var awake := 0.0; var bodies := 0; var middle := Vector3.ZERO; var eye: Camera3D = null
@@ -77,7 +77,7 @@ func build(device: RenderingDevice) -> void:
 		_sets["CARRY%d" % i] = _bind("CARRY", {2: w}, "w2"); _sets["BODIES%d" % i] = _bind("BODIES", {2: w, 4: "w2"}, w2, true); _sets["PILED%d" % i] = _bind("PILED", {2: w2}, "pile")
 		_sets["PRESS%d" % i] = _bind("PRESS", {2: "p%d" % i, 4: "pile"}, "p%d" % (1 - i))
 		_sets["TURN%d" % i] = _bind("TURN", {2: w2, 4: "p0"}, "w2")
-		_sets["DRIFT%d" % i] = _bind("DRIFT", {2: "w2", 4: d}, "d2"); _sets["GLOW%d" % i] = _bind("GLOW", {2: "w2", 4: d, 5: "d2"}, d2, true, true)
+		_sets["DRIFT%d" % i] = _bind("DRIFT", {2: "w2", 4: d, 7: "map"}, "d2"); _sets["GLOW%d" % i] = _bind("GLOW", {2: "w2", 4: d, 5: "d2", 7: "map"}, d2, true, true)
 		_sets["SPARKS%d" % i] = _bind("SPARKS", {2: "w2", 4: d2}, "sparks", false, true); _sets["MAP%d" % i] = _bind("MAP", {2: d2}, "map")
 	var l := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(l, _pipe.NOISE); rd.compute_list_bind_uniform_set(l, _bind("NOISE", {}, "noise"), 0); rd.compute_list_dispatch(l, 16, 16, 16); rd.compute_list_end()
 
@@ -152,7 +152,7 @@ func _show(on: bool) -> void:
 func step(rows: PackedVector4Array, dt: float) -> void:
 	if dt <= 0.0: return
 	_t += dt; _frame += 1; var L := Vector3(WATER) * CELL
-	var now := PackedFloat32Array([middle.x, middle.y, middle.z, dt, L.x, L.y, L.z, _t, CELL, CELL * 0.5, rows.size() / 4, _frame % 65536, 0.12, 0.5, 20.0, after_s, 0.06, flash_s, 0.8, 6.0, skin_v.x, skin_v.y, 3.0, sparks_m3, water_y, SPARKS, 4.0, 40.0])
+	var now := PackedFloat32Array([middle.x, middle.y, middle.z, dt, L.x, L.y, L.z, _t, CELL, CELL * 0.5, rows.size() / 4, _frame % 65536, 0.12, 0.5, 20.0, after_s, 0.06, flash_s, 0.8, 6.0, skin_v.x, skin_v.y, 7.0, sparks_m3, water_y, SPARKS, 4.0, 40.0])
 	if rd != null and rd != RenderingServer.get_rendering_device(): run(now, rows)
 	else: RenderingServer.call_on_render_thread(run.bind(now, rows))
 
