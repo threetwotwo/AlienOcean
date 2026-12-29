@@ -15,7 +15,9 @@ WAY = [(-32, -52), (-22, -57), (-10, -60.5), (4, -60.5), (13, -57), (15.5, -48.5
 OVER, WIDE, SPEED = 1.5, 7.0, 1.2                 # m over the sand, m to its edge, m/s
 
 # three lone rocks she can steer by, each with its own outline (Gary 29 Dec 2026: "Easy to get lost without reference points/guides. Use rock work?"): where, metres high, metres of its foot, name
-ROCKS = [((-12, -67.5), 5.2, 3.4, "split"), ((5.5, -52.5), 4.4, 2.6, "table"), ((25, -61), 9.0, 4.6, "tooth")]
+import broken_gate as GATE
+ROCKS = [(GATE.A, 9.0, 4.6, "tall leg"), (GATE.B, 7.0, 3.2, "low leg"), (GATE.FALL["at"], 6.0, 2.8, "fallen top")]      # one arch, broken (Gary 29 Dec 2026: "can they be stronger. In framing and story"): see broken_gate.py
+DRAG = dict(deep=.75, wide=2.3)                   # m: the track in the sand from under the gate to where its top came to rest
 
 def flow(x, y):                                   # which way the water runs there: along the nearest piece of WAY
     P = L.line([(*q, 0) for q in WAY])[:, :2]; i = int(np.clip(np.argmin(np.hypot(P[:, 0] - x, P[:, 1] - y)), 2, len(P) - 3)); v = P[i + 2] - P[i - 2]; return v / np.hypot(*v)
@@ -25,21 +27,14 @@ def scour(X, Y):                                  # what a current does round a 
     for (x, y), h, r, _ in ROCKS:
         d = flow(x, y); a, b = (X - x) * d[0] + (Y - y) * d[1], -(X - x) * d[1] + (Y - y) * d[0]; q = np.hypot(a, b) / r; o -= .22 * r * np.exp(-((q - 1.15) / .45) ** 2) * np.clip(.65 - .6 * a / (r * np.maximum(q, .1)), 0, 1)
         l = 4.5 * r + 4; k = np.clip(a / l, 0, 1); o += .46 * r * np.clip(a / r, 0, 1) * (1 - k) ** 1.2 * np.exp(-(b / (r * (.62 - .34 * k))) ** 2)
-    return o
+    a, b = (np.array(GATE.A) + GATE.B) / 2 + [2, 0], np.array(GATE.FALL["at"]) - [2.5, 0]; v = b - a; l = np.hypot(*v); k = ((X - a[0]) * v[0] + (Y - a[1]) * v[1]) / l; e = (-(X - a[0]) * v[1] + (Y - a[1]) * v[0]) / l + .8 * np.sin(k / 4.2); m = np.clip(k / 4, 0, 1) * np.clip((l - k) / 2 + .6, 0, 1); q = np.abs(e) / DRAG["wide"]
+    return o + DRAG["deep"] * m * (.55 * np.exp(-((q - 1.25) / .38) ** 2) - np.exp(-q ** 2 * 1.6))
 
-def rocks(sand):                                  # -> [(points, triangles)], half buried, layered, worn round, no two alike
+def rocks(sand):                                  # -> [(points, triangles)]
     from skimage.measure import marching_cubes
-    out = []
-    for i, ((x, y), h, r, kind) in enumerate(ROCKS):
-        c = .35; z0 = sand(x, y); ax = np.arange(-r * 2.4, r * 2.4, c); az = np.arange(-2.4, h + 2, c); A, B, H = np.meshgrid(ax, ax, az, indexing="ij"); n1, n2 = noise(A.shape, 11, 31 + i), noise(A.shape, 5, 41 + i); d = flow(x, y); a, b = A * d[0] + B * d[1], -A * d[1] + B * d[0]; g = H + .30 * a + .7 * n1; bed = (.13 + .10 * n2) * np.sin(2 * np.pi * (g / 2.3 + .35 * np.sin(g * 1.1 + i)))      # beds of uneven thickness, tilted, some run out
-        box = lambda u, v, w, p=3.2: 1 - (np.abs(u) ** p + np.abs(v) ** p + np.abs(w) ** p) ** (1 / p)
-        if kind == "split":                       # one stone that broke in two: the smaller half has leaned away
-            q = np.maximum(2.0 * box((a + 1.3 - .22 * H) / (2.9 - .24 * H), (b + .12 * H) / (2.9 - .16 * H), (H - 1.2) / (h - 1.2), 2.6), 1.6 * box((a - 2.55 - .50 * H) / 1.5, (b - .7) / 2.1, (H - .2) / (h * .55 - .2), 2.8))
-        elif kind == "table":                     # worn thin at its foot, wide on top, tilted
-            t = np.clip(H / h, 0, 1); q = np.minimum(1.9 + .7 * (1 - t) ** 2 + 1.5 * np.clip((t - .42) / .3, 0, 1) ** 1.3 - np.hypot((a + 1.5 * np.clip((t - .4) / .5, 0, 1)) * np.where(a > 0, 1.12, .95), (b - .3 * t) * 1.2), h - .30 * a + .12 * b - .5 - H)
-        else:                                     # the tallest: a tooth that leans with the water, steep on one side, stepped on the other
-            t = np.clip(H / h, 0, 1.05); q = np.minimum(1 - np.sqrt(((a - 4.4 * t ** 1.6) / (3.9 - 2.7 * t + .5 * np.floor(4 * (1 - t)) / 4)) ** 2 + ((b + .8 * t) / (2.9 - 1.75 * t)) ** 2), 9) * (2.6 - t); q = np.minimum(q, h - H + .55 * a - 2.4)
-        s = q + bed * 1.0 + n1 * .28 + n2 * .10; s[[0, -1]] = s[:, [0, -1]] = -1; s[:, :, 0] = -1; v, t, _, _ = marching_cubes(gf(s, .8), 0.0, spacing=(c,) * 3); v = v + [ax[0] + x, ax[0] + y, az[0] + z0 - .5]; k = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); out.append((v, t if (k * (v[t].mean(1) - v.mean(0))).sum() > 0 else t[:, ::-1]))
+    x, y, z, F = GATE.field(sand); out = []
+    for f in F:
+        f[[0, -1]] = f[:, [0, -1]] = -1; f[:, :, 0] = -1; v, t, _, _ = marching_cubes(f, 0.0, spacing=(GATE.C,) * 3); v = v + [x[0], y[0], z[0]]; k = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); out.append((v, t if (v[t[:, 0]] * k).sum() > 0 else t[:, ::-1]))
     return out
 
 def pad(d, K):                                    # -> x, y, today's ground and the metres to the reefs, down to y -94
