@@ -28,7 +28,7 @@ func _hull_step() -> void:
 	var e := hull_e; var t: float = e.f / e.rec.fps; var d := Vector2(cos(e.head), sin(e.head)); var X: Vector2 = e.at - d * 3.84 * e.k; var y := 0.0; for q in 5: y += 0.2 * fft.height_at(e.at.x + d.x * (q - 2) * 8.0 * e.k, -(e.at.y + d.y * (q - 2) * 8.0 * e.k))
 	hull.transform = Transform3D(Basis(Vector3.UP, e.head).scaled(Vector3.ONE * e.k), Vector3(X.x, S + y + (1.0 + 3.0 * cos(TAU * t / 5.0)) * e.k, -X.y))
 func _bob() -> void:      # "ride": the eye floats that high over the sea where it is, as a swimmer's does
-	if job.has("ride"): var e: Array = job.eye; var h := fft.height_at(e[0], -e[2]); wr.set_eye_wave(h); _look([e[0], h + float(job.ride), e[2]], [job.to[0], job.to[1] + 0.5 * h, job.to[2]], job.get("fov", 42.0))
+	if job.has("ride"): var e: Array = job.eye; var h := fft.height_at(e[0], -e[2]); wr.set_eye_wave(h); var up := h * float(job.get("calm", 1.0)); _look([e[0], up + float(job.ride), e[2]], [job.to[0], job.to[1] + 0.5 * up, job.to[2]], job.get("fov", 42.0))      # ("calm": what part of the wave the eye goes along with: a deck, not a cork)
 func _shaders() -> void:
 	for f in ["sea_waves.gdshaderinc", "white_water.gdshaderinc", "sea_foam_shade.gdshaderinc", "spray_haze_air.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_top.gdshader", "white_spray.gdshader", "spray_parcels.gdshader"]: load("res://look/" + f).code = FileAccess.get_file_as_string("res://look/" + f)
 	ww._top.code = WhiteWater.coat("WHITE_WATER").code; base0.code = WhiteWater.coat("WHITE_HOLE").code

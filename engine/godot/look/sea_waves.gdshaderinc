@@ -49,8 +49,9 @@ const float SEA_TAP1 = 0.5;         // 0.2.0: 1 tap under this many mip texels o
 const float SEA_TAP2 = 2.0;         // 0.2.0: the v98 4-tap box from this many (2 taps slide into 4 over the half texel below)
 
 #ifdef SEA_SHORT_WAVES
+const float SEA_GATHER = 0.80;      // how far a storm's crest may gather its water (1 = to a knife's edge; .72 until 29 Dec, 17:55 Bangkok)
 const float SEA_PUSH[4] = float[4](1.0, 1.0, 0.40, 0.15);      // a storm: which part of its way sideways each set of waves really goes (sea_disp_at says why). Whoever works out the drawn surface's slope or squeeze asks here too
-const float SEA_RIPPLE[4] = float[4](1.0, 1.0, 0.95, 0.50);      // how steep each band is drawn from above: ripples of a hand's width at their full steepness were crumpled foil by the eye; what is left out is in the mirror's roughness (look/sea_top, sv)
+const float SEA_RIPPLE[4] = float[4](1.0, 1.0, 0.68, 0.32);      // how steep each band is drawn from above: ripples of a hand's width at their full steepness were crumpled foil by the eye; what is left out is in the mirror's roughness (look/sea_top, sv)
 #endif
 
 vec3 sea_isl(vec3 g) { return vec3(g.x, -g.z, g.y); }
@@ -62,7 +63,7 @@ float sea_c_sel(vec4 v, int c) { return c == 0 ? v.x : (c == 1 ? v.y : (c == 2 ?
 vec3 sea_disp_at(vec2 X, float de) {
 	vec3 D = vec3(0.0); float mb = mip_bias();
 #ifdef SEA_SHORT_WAVES
-	float held = 0.0, most = mix(0.72, 0.50, smoothstep(0.25, 1.5, de));
+	float held = 0.0, most = mix(SEA_GATHER, 0.50, smoothstep(0.25, 1.5, de));
 #endif
 	for (int c = 0; c < 4; c++) {
 		float L = sea_c_sel(sea_patch, c);
@@ -80,7 +81,7 @@ vec3 sea_disp_at(vec2 X, float de) {
 #ifdef SEA_SHORT_WAVES
 			vec4 at_ = w * textureLod(sea_disp, vec3(X / L, float(c)), lod - mb); vec3 pinch = vec3(w * textureLod(sea_deriv, vec3(X / L, float(c)), lod - mb).zw, at_.w);
 			// A crest may come to a point, never through itself. The push sideways gathers the water at a crest; where several waves meet it gathered more than there was, the sheet crossed itself and stood open with its grey underside up. So
-			// there is only so much gathering to be had (1 = all the water; most = .72, nearer to 1 the crest was a crease as in cloth; less where the net is coarse), and the long waves take their share first, each band held back by what the longer
+			// there is only so much gathering to be had (1 = all the water; most = SEA_GATHER, nearer to 1 the crest was a crease as in cloth; less where the net is coarse), and the long waves take their share first, each band held back by what the longer
 			// ones left it. (All bands held back by one number was wrong: it changed from one ripple to the next, and tore at the metres the long waves push)
 			float sq = -0.5 * (pinch.x + pinch.y) + sqrt(0.25 * (pinch.x - pinch.y) * (pinch.x - pinch.y) + pinch.z * pinch.z), room = max(most - held, 0.04), f = sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0; held += max(sq, 0.0) * f;
 			if (c > 1) f = SEA_PUSH[c];      // (the waves under 6 m push a fixed part of their way. Held back point by point they folded MORE, 1.05 % of the sea against .04 % so: the holding changes within the few centimetres they push. Counted on the sea's own maps, plans/whitewater/lab/fold.py)
@@ -208,6 +209,9 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 #ifdef SEA_SHORT_WAVES
 	float held = 0.0;
 #endif
+#ifdef SEA_FINE_TOP
+	vec2 ripple = vec2(0.0);
+#endif
 	for (int c = 0; c < 4; c++) {
 		float L = sea_c_sel(sea_patch, c);
 		float tx = L / sea_c_sel(sea_ring_hi, c) * 0.125 * SEA_SHARP;
@@ -268,11 +272,12 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 #endif
 #ifdef SEA_SHORT_WAVES
 		{      // (the slope belongs to the sheet as it is drawn, held back like it. It was worked out from the whole push: where that folds, the slope ran off to a wall, and dark scribbles stood on smooth water)
-			float sq = -0.5 * (a.z + b.x) + sqrt(0.25 * (a.z - b.x) * (a.z - b.x) + b.y * b.y), room = max(0.72 - held, 0.04), f = c > 1 ? SEA_PUSH[c] : (sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0); held += max(sq, 0.0) * f; a.z *= f; b *= f;
+			float sq = -0.5 * (a.z + b.x) + sqrt(0.25 * (a.z - b.x) * (a.z - b.x) + b.y * b.y), room = max(SEA_GATHER - held, 0.04), f = c > 1 ? SEA_PUSH[c] : (sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0); held += max(sq, 0.0) * f; a.z *= f; b *= f;
 		}
 #endif
 #ifdef SEA_FINE_TOP
 		a.xy *= SEA_RIPPLE[c];
+		if (c > 1) { ripple += w * a.xy; a = vec3(0.0); b = vec3(0.0); }      // (kept apart from the great waves' squeeze: the slope is divided by it, and at a crest that gathers its water five times over every ripple stood five times as steep. The sunny side of a near wave looked like rock)
 #endif
 		sx += w * a.x; sy += w * a.y;
 		dxx += w * a.z; dyy += w * b.x; dxy += w * b.y;
@@ -292,6 +297,9 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 	vec3 nn = vec3(dxy * sy - sx * (1.0 + dyy), sx * dxy - (1.0 + dxx) * sy, (1.0 + dxx) * (1.0 + dyy) - dxy * dxy);
 	nn.z = max(nn.z, 0.05 * length(nn.xy) + 1e-4);
 	vec2 g = -nn.xy / nn.z;            // the slope of the surface as drawn (the crests' squeeze in it)
+#ifdef SEA_FINE_TOP
+	g += ripple;
+#endif
 	return vec3(g, vxx + vyy);
 }
 vec3 sea_slope(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3) {
