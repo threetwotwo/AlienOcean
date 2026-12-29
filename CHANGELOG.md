@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## New eyes for the crabs and shrimps (29 Dec, crabs and shrimps thread; in the game on Gary's card, 12:15 Bangkok, "Yes, put them in")
+- What you will see: on the banded, red cleaner and clear shrimp each eye sits in a rim of its own shell that reaches farther over the top and lays its shade on it. The banded shrimp's eyes are larger and golden, the red cleaner's and the clear shrimp's a clear amber. A pupil stands out in each, with a white light in it. On the boxer crab only the light in the eye is new.
+- WHY: three blind judges out of three called the eyes before "glued beads", and the light in them a flat blue disc.
+- The rim is the edge of the shell, not a lid: it never moves on the eye.
+
 ## The ship's lamps have a fat, stubby switch (29 Dec, ships thread; in the game on Gary's card, 12:08 Bangkok, "Yes, put it in"; Gary: "can make the level bigger/stumpier, cartoonish light switch")
 - A round club she throws up and down, three times as thick as the slim lever it replaces, with a small light in its end that shows by day and at night.
 - The distances between signs and controls stayed as they were.
