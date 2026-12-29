@@ -38,6 +38,7 @@ uniform float far_shade = 0.65;        // what a plant's own leaves take of the 
 uniform float roof_k = 0.15;           // ART: the canopy seen from below glows gold, as in every photo of one; the haze of our water would pale it
 uniform float low_min = 0.12;          // the share of leaves left where a stem has lost most
 uniform float sheen = 0.02;
+uniform float leak = 0.22;            // what comes down through the leaves over a leaf: they are thin, their shade is gold, not dark
 uniform float wet = 0.55;             // the bright water overhead in its wet skin, on every ridge that looks up
 uniform float gloss = 0.10;          // the mirror in it: more, and every leaf seen flat wears the pale sky
 uniform float calm = 0.75;            // ART: how far the sun is held level from the ground (calm_z) to the canopy. True light is four times stronger up there and the film turns gold to cream
@@ -156,7 +157,7 @@ void fragment() {
 	float tone = h11(own * 13.0) - 0.5, old = smoothstep(0.62, 1.0, h11(own * 23.0)) * (1.0 - young);
 	vec3 c = leaf ? mix(mix(col_leaf, col_old, 0.7 * old), col_young, max(max(0.7 * young, 0.55 * smoothstep(0.30, 0.0, along)), 0.20 * rim)) : col_stem; if (part > 0.25 && !leaf) c = mix(col_stem, col_young, 0.75) * 1.25;
 	c *= 1.0 + tone * vec3(0.34, -0.10, 0.10);      // from olive green to amber brown, leaf by leaf
-	 if (leaf) c *= mix(0.52, 1.36, hill);
+	 if (leaf) c *= mix(0.60, 1.28, hill);
 	ALBEDO = c; ROUGHNESS = leaf ? 0.52 : 0.4; SPECULAR = gloss;
 	AO = own_shade(mix(0.55, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
@@ -169,7 +170,7 @@ void fragment() {
 	BACKLIGHT = col_through * mix(vec3(1.0), c / max(max(c.r, c.g), 1e-3), 0.5) * through_k * thin * 0.5;
 }
 
-void light() { float sun_att = SUN_ATT(wpos);
+void light() { float sun_att = SUN_ATT(wpos); if (LIGHT_IS_DIRECTIONAL) sun_att = mix(leak, 1.0, sun_att);
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z); corr *= level_(corr, w_sun_at(calm_z));
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, z, water_sun_w, px, TIME, caustic_strength); caus = min(caus, 1.25);      // (a leaf is a few pixels: the net's bright lines made single ones flash white)

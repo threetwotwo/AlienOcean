@@ -12,7 +12,7 @@ from scipy.ndimage import gaussian_filter, zoom
 from PIL import Image
 W, H, N = 256, 1024, 4                       # a leaf in the picture; stands for .24 x 1.25 m
 DX, DY = 240.0 / W, 1250.0 / H               # mm a texel
-FOLD = [17.0, 15.0, 19.0, 16.0]              # mm from ridge to ridge
+FOLD = [20.0, 17.0, 23.0, 19.0]              # mm from ridge to ridge
 def folds(seed, lam):
     r = np.random.default_rng(seed); w, h = W // 2 * 2, H // 2; dx, dy = 480.0 / w, DY * 2       # a sheet twice as wide as the leaf, so its edges know nothing of the sheet's
     kx = np.fft.fftfreq(w, dx) * lam; ky = np.fft.fftfreq(h, dy)[:, None] * lam; k2 = kx**2 + ky**2; L = -(1 - k2)**2; v = (np.arange(h) / h)[:, None]
