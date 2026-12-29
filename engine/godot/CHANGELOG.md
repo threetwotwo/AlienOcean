@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, fish maker thread): ten fish repacked with the full living eye outline
+- `assets/creatures/`: idol, surgeonfish, triggerfish, hawkfish, batfish, butterflyfish, silver sweeper, flashlight fish, foxface, squirrelfish, all new packs `_dec29` (root CHANGELOG.md). They are the first to carry `film_tight`.
+
 ## 0.6.0-dev (29 Dec 2026, fish maker thread): the wet film's clean line is read off the maker's own channel
 - `fish/creature_school.gdshader`: with `film_tight` 1 the turn of the skin comes from UV2.x (`creature_school_mesh.gd` fills it from COLOR_0 alpha of a near level that says so); older packs keep the reading by triangle. One derivative less per pixel for new packs.
 

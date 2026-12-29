@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Ten fish with eyes as lopsided as in life (29 Dec, fish maker thread; in the game on Gary's card, 09:22 Bangkok, "Yes, all ten"; Gary: "Yes other fish can get more lopsided eyes")
+- What you will see (Moorish idol, surgeonfish, triggerfish, hawkfish, batfish, butterflyfish, silver sweeper, flashlight fish, foxface, squirrelfish): pupils and eye openings have the full outline measured on living fish. Clearest on the triggerfish, whose pupil is an egg with its point to the snout; gentle on hawkfish, batfish and butterflyfish. Their nostrils are clean round holes.
+- From far away their eyes stand the right way up, and the small ones carry a sharper map.
+- The Moorish idol's white lines over its eyes are redrawn as on fish seen head-on; the silver sweeper's mouth is cleaner from the front.
+- Packs: idol r3, surgeonfish r4, triggerfish r4, hawkfish r3, batfish r2, butterflyfish r2, sweeper r3, flashlight fish r3, foxface r3, squirrelfish r5, all `_dec29`. Their records are in `creatures/maker/records`.
+- Still rough: the tip of the idol's brow spike is angular; small spiny front fins are ragged close up.
+
 ## No torn white fringe round a fish's nostrils (29 Dec, fish maker thread)
 - What you will see, from a hand's width away: a nostril is a round hole with a soft wet rim. Before, a ragged white star lay round it on every close fish. It comes with each fish's next pack; fish in the game look as before until then.
 - WHY: the wet film draws a clean bright line where the skin turns tightly, and the game judged that triangle by triangle. Round a nostril the triangles are small and uneven, so one mirrored the light and the next did not. The maker reads it over the skin itself now (`cage/near.py film_tight`, near level COLOR_0 alpha; shader `film_tight`). Test: `tests/test_film_tight.py`.
