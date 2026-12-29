@@ -21,7 +21,7 @@ int main(int n,char**v){ int NX=128,NY=96,NZ=48,F0=0,F1=99,S=256,R=96,blur=2; fl
   struct T_{float x,z,f,o=1;}; const int M=2*S; const float SC=L/40; vector<T_> line((size_t)R*M),at((size_t)R*S),was; long torn=0; long lost=0; float zmin=1e9,zmax=-1e9;
   // THE WATER'S OWN SKIN. The sheet's points keep their place beside the crest while the water runs through them: a pattern pinned to them rushed through the white water at the crest's speed (9 m/s) where the water in truth travels WITH the crest,
   // and the foam flickered. So every spot learns which water lies on it: it is followed back one picture along the water's own speed. q: how far the pattern has to be shifted there. After T pictures a pattern is drawn out of shape and starts
-  // afresh, unseen, while a second one, half a period later, is shown (two patterns that take turns). How white the water is goes with it too: it whitens in a tenth of a second and wears off in one
+  // afresh, unseen, while a second one, half a period later, is shown (two patterns that take turns). How white the water is goes with it too: it whitens in a tenth of a second and wears off in two or three
   struct Q_{float x[2],y[2];}; vector<Q_> q((size_t)R*S),q0; V fo((size_t)R*S,0),fo0; double st_n=0,st_b=0,far_n=0; V flick;
   auto ride=[&](int f){ const float dt=1/FPS,DS=L/(S-1),DY=NY*H/R,cf=c; q0=q;fo0=fo; int n2=NX/2,m2=NY/2,k2=NZ/2; double xc=x0+c*f;
     auto sp=[&](int c_,float X,float Y,float Z){ X=(X-1)*.5f;Y=(Y-1)*.5f;Z=min(k2-1.001f,max(0.f,(Z-1)*.5f)); int i=(int)floorf(X),j=(int)floorf(Y),k=(int)Z; float a_=X-i,b_=Y-j,g_=Z-k; i=((i%n2)+n2)%n2;j=((j%m2)+m2)%m2; int i1=(i+1)%n2,j1=(j+1)%m2,k1=min(k+1,k2-1); auto A=[&](int p,int o,int l){return vel[c_][((size_t)o*k2+l)*n2+p];};
@@ -35,7 +35,7 @@ int main(int n,char**v){ int NX=128,NY=96,NZ=48,F0=0,F1=99,S=256,R=96,blur=2; fl
         if(f){ float tx=m.x-ux*dt,tz=m.z-uz*dt,ry=r-uy*dt/DY; int r0=(int)floorf(ry); float v_=ry-r0; r0=((r0%R)+R)%R; int r1=(r0+1)%R; const T_*A=&was[r0*S],*B=&was[r1*S]; float ds=min(20.f,max(-20.f,-ux*dt/DS)),best=1e9,sb=s; int K=18;
           for(int e=max(0,(int)(s+min(0.f,ds)*1.5f)-K/2);e<min(S-1,(int)(s+max(0.f,ds)*1.5f)+K/2);e++){ float x1=A[e].x*(1-v_)+B[e].x*v_,z1=A[e].z*(1-v_)+B[e].z*v_,x2=A[e+1].x*(1-v_)+B[e+1].x*v_-x1,z2=A[e+1].z*(1-v_)+B[e+1].z*v_-z1,l=x2*x2+z2*z2,p=l>1e-9f?min(1.f,max(0.f,((tx-x1)*x2+(tz-z1)*z2)/l)):0; float dx=x1+p*x2-tx,dz=z1+p*z2-tz,d=dx*dx+dz*dz+.0004f*SC*SC*(e+p-s-ds)*(e+p-s-ds); if(d<best){best=d;sb=e+p;} }
           int e=min(S-2,(int)sb); float p=sb-e; auto L4=[&](auto g){return (g(r0*S+e)*(1-p)+g(r0*S+e+1)*p)*(1-v_)+(g(r1*S+e)*(1-p)+g(r1*S+e+1)*p)*v_;}; for(int k=0;k<2;k++){ o.x[k]=L4([&](int i){return q0[i].x[k];})+(sb-s)*DS-cf; o.y[k]=L4([&](int i){return q0[i].y[k];})-uy*dt; }
-          float w_=L4([&](int i){return fo0[i];}); far_n+=best>.09f*SC*SC; float tl=sqrtf(SC); a_=w_+(a_-w_)*(1-expf(-dt/((a_>w_?.07f:1.1f)*tl))); }
+          float w_=L4([&](int i){return fo0[i];}); far_n+=best>.09f*SC*SC; float tl=sqrtf(SC); a_=w_+(a_-w_)*(1-expf(-dt/((a_>w_?.07f:2.4f)*tl))); }
         for(int k=0;k<2;k++) if(!f||(f+k*T/2)%T==0){o.x[k]=fr_[s];o.y[k]=0;}
         fo[r*S+s]=a_; } }
     for(int it=0;it<2;it++){ vector<Q_> o=q;      // (a tear in the pattern is drawn as a smear: it closes)

@@ -1,5 +1,5 @@
 ## White lab 0.1.0 (29 Dec 2026): recorded white water (adapters/godot/white_water.gd) on the game's own storm sea, held open and asked for pictures. It loads once (2 to 4 minutes on the cloud's processor), then a picture is seconds.
-##   DIR=folder: a line of JSON in folder/go is one order: {"name": "a", "play": [["a", x, y, heading deg, scale, seconds in]], "eye": [x, up, y], "to": [x, up, y], "fov": 40, "from": 0, "n": 1, "dt": 0.0333, "spray": 1, "shaders": 1}
+##   DIR=folder: a line of JSON in folder/go is one order: {"name": "a", "play": [["a", x, y, heading deg, scale, seconds in]], "eye": [x, up, y], "to": [x, up, y], "fov": 40, "from": 0, "n": 1, "dt": 0.0333, "spray": 1, "shaders": 1, "ride": 1.2}
 ##   (island metres: x, y north). Its pictures: folder/a_0000.png on. {"quit": 1} ends it. SEA=11 WIND=40 HOURS=14 MOOD=storm DIM=2.5 W=960 HH=540
 extends SceneTree
 const S := LagoonWaterField.SURFACE_Y
@@ -13,7 +13,7 @@ func _initialize() -> void:
 	if _env("MOOD", "storm") != "none": wr.call("set_sky_mood", _env("MOOD", "storm"))
 	wr.storm_dim = float(_env("DIM", "2.5")); ww = WhiteWater.new(); ww.fft = fft; wr._surface.add_child(ww); top = wr._surface.top_mat; ww.like = top; _look([0, 8, 0], [40, 0, 0], 42.0)
 func _g(a: Array) -> Vector3: return Vector3(a[0], S + a[1], -a[2])
-func _look(e: Array, to: Array, fov: float) -> void: cam.look_at_from_position(_g(e), _g(to), Vector3.UP); wr.set_fov(fov); wr.apply(cam.global_position.y)
+func _look(e: Array, to: Array, fov: float) -> void: cam.look_at_from_position(_g(e), _g(to), Vector3.UP); wr.set_fov(fov); wr.apply(S + float(job.ride) if job.has("ride") else cam.global_position.y)      # (over the water where it is, not over the still sea: in a trough it was lit as if it had dived)
 var hull: MeshInstance3D; var hull_e := {}
 func _hull(e: Dictionary) -> void:      # a grey stand-in with the lines of the fore body that tools/white_water/flip.cpp drove through the water (event bow)
 	hull_e = e; if hull: hull.visible = not e.is_empty()
@@ -27,14 +27,16 @@ func _hull_step() -> void:
 	if hull_e.is_empty(): return
 	var e := hull_e; var t: float = e.f / e.rec.fps; var d := Vector2(cos(e.head), sin(e.head)); var X: Vector2 = e.at - d * 3.84 * e.k; var y := 0.0; for q in 5: y += 0.2 * fft.height_at(e.at.x + d.x * (q - 2) * 8.0 * e.k, -(e.at.y + d.y * (q - 2) * 8.0 * e.k))
 	hull.transform = Transform3D(Basis(Vector3.UP, e.head).scaled(Vector3.ONE * e.k), Vector3(X.x, S + y + (1.0 + 3.0 * cos(TAU * t / 5.0)) * e.k, -X.y))
+func _bob() -> void:      # "ride": the eye floats that high over the sea where it is, as a swimmer's does
+	if job.has("ride"): var e: Array = job.eye; var h := fft.height_at(e[0], -e[2]); wr.set_eye_wave(h); _look([e[0], h + float(job.ride), e[2]], [job.to[0], job.to[1] + 0.5 * h, job.to[2]], job.get("fov", 42.0))
 func _shaders() -> void:
-	for f in ["sea_waves.gdshaderinc", "white_water.gdshaderinc", "sea_foam_shade.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_top.gdshader", "white_spray.gdshader"]: load("res://look/" + f).code = FileAccess.get_file_as_string("res://look/" + f)
+	for f in ["sea_waves.gdshaderinc", "white_water.gdshaderinc", "sea_foam_shade.gdshaderinc", "spray_haze_air.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_top.gdshader", "white_spray.gdshader"]: load("res://look/" + f).code = FileAccess.get_file_as_string("res://look/" + f)
 	ww._top.code = WhiteWater.coat("WHITE_WATER").code; base0.code = WhiteWater.coat("WHITE_HOLE").code
 func _process(_d: float) -> bool:
 	if wait > 0:
 		wait -= 1; root.scaling_3d_scale = 0.15; wr.apply(cam.global_position.y)
 		if wait == 14: fft.set_process(false); fft.preroll(float(_env("PRE", "10")), 1.0 / 8.0); fft.step_now()
-		if wait == 0: base0 = WhiteWater.coat("WHITE_HOLE"); wr._surface.top_mat.shader = base0; for q in wr._surface.get_children(): if q is SeaSpray: q.haze_amount = float(_env("HAZE", "1")); q.amount = 1.0; q.mesh_instance.material_override.set_shader_parameter("spray", Vector4.ZERO)
+		if wait == 0: base0 = ww.join(wr._surface); for q in wr._surface.get_children(): if q is SeaSpray: q.haze_amount = float(_env("HAZE", "1")); q.amount = 1.0; q.mesh_instance.material_override.set_shader_parameter("spray", Vector4.ZERO)
 		if wait == 0: print("WHITE ready after ", Time.get_ticks_msec() / 1000, " s")
 		return false
 	if job.is_empty():
@@ -42,16 +44,17 @@ func _process(_d: float) -> bool:
 		var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir + "/go")); DirAccess.remove_absolute(dir + "/go"); if not o is Dictionary: print("WHITE cannot read that"); return false
 		if o.has("quit"): quit(); return true
 		if o.has("shaders"): _shaders()
+		if o.has("haze"): for q in wr._surface.get_children(): if q is SeaSpray: q.haze_amount = float(o.haze)
 		for e in ww.events: e.sheet.queue_free(); e.spray.queue_free()
-		if o.has("records"): WhiteWater._recs.clear(); ww._told.clear()
+		if o.has("records"): WhiteWater._skin.clear(); WhiteWater._recs.clear(); ww._told.clear()
 		hull_e = {}; if hull: hull.visible = false
 		ww.events.clear(); keep = int(o.get("keep", 0)); ww._rng.seed = int(o.get("seed", 5)); ww.spray_on = float(o.get("spray", 1)) > 0.0
 		for q in o.get("play", []): var e := ww.play(q[0], Vector2(q[1], q[2]), deg_to_rad(q[3]), q[4]); e.f = float(q[5]) * e.rec.fps / sqrt(e.k); e.v = float(q[6]) if q.size() > 6 else e.rec.c; e.at += Vector2(cos(e.head), sin(e.head)) * e.v * sqrt(e.k) * float(q[5]); _hull(e if q[0] == "bow" else {})
 		fft.time_s = 70.0 + float(o.get("sea", 0.0)); fft.preroll(float(o.get("pre", 0.0)), 1.0 / 8.0); fft.step_now(); 
 		var ey := Vector2(o.eye[0], o.eye[2]); names = o.get("recs", ["a", "b"]); eye2 = ey; for q in keep: ww.keep(keep, ey, deg_to_rad(float(_env("WIND", "40"))), names, 0.0, float(o.get("reach", 190)), true)
-		_hull_step(); ww.show_(); job = o; i = 0; hold = 3; _look(o.eye, o.to, o.get("fov", 42.0)); root.scaling_3d_scale = 1.0; RenderingServer.render_loop_enabled = true; return false
-	hold -= 1; if hold > 0: return false
+		_hull_step(); ww.show_(); job = o; i = 0; hold = 7 if o.has("ride") else 3; _look(o.eye, o.to, o.get("fov", 42.0)); _bob(); root.scaling_3d_scale = 1.0; RenderingServer.render_loop_enabled = true; return false
+	hold -= 1; if hold > 0: _bob(); return false
 	root.get_texture().get_image().save_png("%s/%s_%04d.png" % [dir, job.name, i]); i += 1
 	if i >= int(job.get("n", 1)): print("WHITE done ", job.name, " ", Time.get_ticks_msec() / 1000); job = {}; return false
 	var dt := float(job.get("dt", 1.0 / 30.0)); fft.time_s += dt; fft.step_now(); if keep > 0: ww.keep(keep, eye2, deg_to_rad(float(_env("WIND", "40"))), names, dt, float(job.get("reach", 190)))
-	ww.step(dt); _hull_step(); hold = 2; return false
+	ww.step(dt); _hull_step(); _bob(); hold = 2; return false

@@ -46,8 +46,19 @@ static func rec(name_: String) -> Rec:
 static func declare_globals() -> void:
 	if Engine.has_meta("white_globals"): return
 	Engine.set_meta("white_globals", true); for q in ["ww_a", "ww_b", "ww_c", "ww_a2", "ww_b2", "ww_c2"]: RenderingServer.global_shader_parameter_add(q, RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO))
-static func coat(what: String) -> Shader:
-	var sh := Shader.new(); sh.code = (load("res://look/sea_top.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define " + what); return sh
+static func coat(what: String, of: Shader = null) -> Shader:
+	var sh := Shader.new(); sh.code = (of if of != null else load("res://look/sea_top.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define " + what); return sh
+## The sea of this surface makes room for events, and lays the storm's haze over itself (look/spray_haze_air).
+func join(sea: SeaSurface) -> Shader:
+	fft = sea.fft; like = sea.top_mat; var sh := coat("WHITE_HOLE"); like.shader = sh; like.set_shader_parameter("ww_age", skin("foam_age"))
+	for q in sea.get_children(): if q is SeaSpray: q.sea_hazes(like)
+	for m: ShaderMaterial in [sea.under_mat, sea.under_map_mat]: m.shader = coat("WHITE_HOLE", m.shader)
+	return sh
+
+static var _skin := {}
+static func skin(which: String) -> ImageTexture:      # tools/white_water/foam_skin.py, foam_age.py
+	if not _skin.has(which): var im := Image.new(); im.load_png_from_buffer(FileAccess.get_file_as_bytes(DIR + which + ".png")); im.generate_mipmaps(); _skin[which] = ImageTexture.create_from_image(im)
+	return _skin[which]
 
 static var _sheets := {}; static var _quads := {}
 static func sheet(nu: int, nv: int) -> ArrayMesh:
@@ -72,7 +83,7 @@ func play(name_: String, at: Vector2, head: float, k := 1.0, from := 0.0) -> Dic
 	var r := rec(name_); var e := {"rec": r, "at": at, "head": head, "k": k, "f": from, "sheet": MeshInstance3D.new(), "spray": MeshInstance3D.new()}
 	for w in ["sheet", "spray"]:
 		var m: MeshInstance3D = e[w]; var mat := ShaderMaterial.new(); mat.shader = _top if w == "sheet" else _spr; mat.render_priority = 1 if w == "sheet" else 4; m.mesh = sheet(256, 96) if w == "sheet" else quads(r.slots)
-		mat.set_shader_parameter("ww_rec", r.tex); mat.set_shader_parameter("ww_ride", r.ride); mat.set_shader_parameter("ww_turns", float(r.turns)); mat.set_shader_parameter("ww_fly", r.fly) ; mat.set_shader_parameter("ww_dim", Vector4(r.len, r.wide, r.n, r.s)); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		mat.set_shader_parameter("ww_rec", r.tex); mat.set_shader_parameter("ww_skin", skin("foam_skin")); mat.set_shader_parameter("ww_age", skin("foam_age")); mat.set_shader_parameter("ww_ride", r.ride); mat.set_shader_parameter("ww_turns", float(r.turns)); mat.set_shader_parameter("ww_fly", r.fly) ; mat.set_shader_parameter("ww_dim", Vector4(r.len, r.wide, r.n, r.s)); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		if w == "sheet" and like != null: _as_sea(mat)
 		m.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5)); m.layers = 1 << (SeaFloorMap.SEA_LAYER - 1); add_child(m)
 	events.append(e); return e

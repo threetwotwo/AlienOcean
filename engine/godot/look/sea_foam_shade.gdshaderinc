@@ -66,6 +66,12 @@ const float SF_AGED_B = 0.75;        // 0.3.0: old foam's opacity against a fres
 const float SF_STORM_SKY = 2.0;      // (sea_foam_top_nits; look/sea_spray takes the same)
 const float SF_AGE_TWICE = 1.0;      // the tank's v350 thinning of old foam (0.4.0 back to 1: at 0 the storm drew a sheet of white, the lace lost)
 
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+const float SF_OLD = 0.56;      // old foam's white: foam that dies loses its cover, not its colour
+const float SF_COMB = 2.0;      // how much longer its holes are down the wind than across
+#else
+const float SF_OLD = 0.36;
+#endif
 struct SeaFoam {
 	float foam;     // the drawn cover 0-1 (Misc.y)
 	float fresh;    // the breaking crest (Misc.z)
@@ -73,6 +79,10 @@ struct SeaFoam {
 	float plume;    // the bubble cloud under it (Misc2.x)
 	float storm;    // Misc2.w
 	float thick;    // 0.5.0: how thick it lies here, 0-1 (a storm's foam has hills and thin places; .5 elsewhere)
+#ifdef WHITE_WATER
+	float milk;     // air in the water under and round it, 0..1
+	vec4 body;      // the puffs' skin here: slope along the event and across it, sky seen, how much body stands here (look/white_water)
+#endif
 	float young;    // SEA_SHADE's young = saturate(1.5 fresh + 0.5 (1 - saturate(3 aged)))
 };
 
@@ -125,7 +135,11 @@ float sf_hole(vec2 p, float rlo, float rhi) {   // v6: distance to the nearest h
 // jc0, jc1, jl: cascades 0-1's squeeze sums from sea_slope_j where it read them at mip 0 (jl = 1), the same reads this
 // fold takes (sea speed thread, 28 Nov); jl = 0 reads them here
 SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1, vec2 jl) {
+#ifdef WHITE_WATER
+	SeaFoam o = SeaFoam(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0, vec4(0.0, 0.0, 1.0, 0.0), 0.0);
+#else
 	SeaFoam o = SeaFoam(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0);
+#endif
 	// the pixel's footprint on the sea (m), as sea_slope() and the tank take it
 	vec3 vr = P - cam;
 	float vl = max(length(vr), 1e-3);
@@ -273,18 +287,33 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 	if (max(sea_own, fresh * (1.0 - ww_w)) > 0.001) {
 		float fr_ = fresh * (1.0 - ww_w), cm = clamp(1.10 * pow(sea_own, 1.15) * (1.0 - 0.30 * sea_own) + mix(0.3, 0.5, blown) * fr_, 0.0, 1.2) * mix(1.0, 0.50 + 0.85 * mix(sf_vn(xw / vec2(6.5, 1.3), 81u), sf_vn(xw / vec2(2.2, 0.5) + 4.0, 82u), 0.4), blown);
 		cm *= mix(1.0, smoothstep(0.12, 0.60, cm), clamp(2.5 * fr_cs * (1.0 - ww_w), 0.0, 1.0));      // (word for word as the sea does below: at the rim the two have to be one)
-		vec2 lc = foam_lace(xw, cm, max(fp, 0.4 * fpa / mu), mix(0.6, 1.0, blown), mix(1.3, 2.6, blown), blown, vec2(1.0 - smoothstep(0.45, 0.95, lies) * smoothstep(0.66, 1.12, cm), clamp(2.0 * fr_cs * (1.0 - ww_w), 0.0, 1.0))); foam = lc.x; o.thick = lc.y;
+		vec2 lc = ww_dies(xw, cm, SF_COMB); foam = lc.x; o.thick = lc.y;
 	}
-	float air_ = ww_tap(ww_p).z * ww_w;
+	float air_ = ww_tap(ww_p).z * ww_w; o.body = vec4(0.0, 0.0, 1.0, 0.0);
 	if (air_ > 0.01) {
-		float first, lump = 0.0, nn_ = 0.0; vec4 go = ww_shift(ww_p, first);
+		// 0.8.0: the body (look/white_water ww_skin): two skins that ride on the water; where they hand over, the higher puff wins, so puffs rise and sink as white water boils, and no skin is ever half there
+		float first; vec4 go = ww_shift(ww_p, first); vec4 sk[2]; vec2 b_ = vec2(first, 1.0 - first) * (0.08 + ww_q); b_ /= max(b_.x + b_.y, 1e-4);
 		for (int k = 0; k < 2; k++) {
-			float w = k == 0 ? first : 1.0 - first; if (w <= 0.0) continue; nn_ += w * w;
-			vec2 g = ww_turn(k == 0 ? go.xy : go.zw), x = (xw + vec2(dot(g, wd), dot(g, wp))) / ww_run.y; float lx = length(dFdx(x)), ly = length(dFdy(x)), wide = 0.75 * sqrt(lx * ly) + 0.12 * max(lx, ly);
-			lump += w * (0.16 * (sf_vn(x / vec2(1.05, 0.80), 91u) - 0.5) + 0.42 * (sf_vn(x / 0.36 + 3.7, 92u) - 0.5) * (1.0 - smoothstep(0.12, 0.40, wide)) + 0.32 * (sf_vn(x / 0.13 + 8.1, 93u) - 0.5) * (1.0 - smoothstep(0.04, 0.14, wide)) + 0.18 * (sf_vn(x / 0.052 + 1.3, 94u) - 0.5) * (1.0 - smoothstep(0.017, 0.055, wide)));
+			vec2 x = ww_wind(Xl + ww_turn(k == 0 ? go.xy : go.zw), ww_at.zw) / (ww_run.y * WW_SKIN_M); sk[k] = vec4(0.0);
+			if (b_[k] < 0.02) continue;
+			vec4 big = texture(ww_skin, x), few = texture(ww_skin, vec2(x.x * 0.8 - x.y * 0.6, x.x * 0.6 + x.y * 0.8) * 4.3 + 0.37); vec2 fs = (few.ba - 0.5) * 4.0;
+			sk[k] = vec4(0.80 * big.r + 0.20 * few.r, big.g * mix(1.0, few.g, 0.6), (big.ba - 0.5) * 4.0 + 0.6 * vec2(fs.x * 0.8 + fs.y * 0.6, -fs.x * 0.6 + fs.y * 0.8));
 		}
-		lump /= sqrt(max(nn_, 0.25)); float h = 3.0 * air_ - 0.46 - 0.95 * lump, heap = smoothstep(0.0, 0.22, h);
-		o.thick = mix(o.thick, clamp(0.50 + 0.36 * smoothstep(0.0, 0.8, h) - 0.95 * lump, 0.0, 1.0), heap); foam = max(foam, heap); fresh = max(fresh, heap * smoothstep(0.15, 0.40, air_)); aged = min(aged, foam - min(foam, fresh));
+		vec2 v_ = vec2(sk[0].x, sk[1].x) + 1.5 * b_; float m_ = max(v_.x, v_.y) - 0.16; vec2 w_ = max(v_ - m_, 0.0) * step(0.02, b_); w_ /= max(w_.x + w_.y, 1e-4); vec4 s_ = sk[0] * w_.x + sk[1] * w_.y;
+		float h = 3.0 * air_ - 0.40 + 1.15 * (s_.x - 0.46), heap = smoothstep(0.0, 0.16, h);      // creases open first, puffs stay longest: so it dies as foam does
+		// its rim is round: it falls to the water over the last hand's width, and under it and round it the water is full of air (pale, green)
+		o.body = vec4(s_.zw, s_.y * mix(0.80, 1.0, smoothstep(0.0, 0.35, h)), heap); o.milk = smoothstep(-0.75, 0.05, h) * smoothstep(0.02, 0.12, air_);
+		// what is left of it once the heap has sunk: the lace, on the same water
+		vec2 xk = ww_wind(Xl + ww_turn(w_.x > w_.y ? go.xy : go.zw), wd), ld = ww_dies(xk, 0.92 * (1.0 - exp(-4.5 * air_)), SF_COMB); o.thick = mix(o.thick, ld.y, step(foam, ld.x)); foam = max(foam, ld.x);
+		o.thick = mix(o.thick, clamp(0.62 + 0.30 * smoothstep(0.0, 0.9, h), 0.0, 1.0), heap); foam = max(foam, heap); fresh = max(fresh, heap * smoothstep(0.15, 0.40, air_)); aged = min(aged, foam - min(foam, fresh));
+	}
+#elif defined(WHITE_HOLE)
+	// 0.8.0: a storm's old foam dies hole by hole (look/white_water ww_dies): the chips, sheets and nets below are the everyday sea's
+	float aged = clamp(foam - fresh, 0.0, 1.0), blown = clamp((U - 6.0) / 12.0, 0.0, 1.0); o.thick = 0.5; foam = 0.0;
+	if (raw > 0.001) {
+		float cm = clamp(1.10 * pow(fcov, 1.15) * (1.0 - 0.30 * fcov) + mix(0.3, 0.5, blown) * fresh, 0.0, 1.2); cm *= mix(1.0, 0.50 + 0.85 * mix(sf_vn(xw / vec2(6.5, 1.3), 81u), sf_vn(xw / vec2(2.2, 0.5) + 4.0, 82u), 0.4), blown);      // (a gale combs it into streaks)
+		cm *= mix(1.0, smoothstep(0.12, 0.60, cm), clamp(2.5 * fr_cs, 0.0, 1.0));      // (what has just broken has a ragged edge, no net round it: a net takes time)
+		vec2 lc = ww_dies(xw, cm, SF_COMB); foam = lc.x; o.thick = lc.y;
 	}
 #else
 	// ragged edges and streaks along the wind
@@ -408,6 +437,9 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 	o.young = clamp(1.5 * fresh + 0.5 * (1.0 - clamp(3.0 * aged, 0.0, 1.0)), 0.0, 1.0);
 	// SEA_SHADE: the cloud thins with the old foam above it
 	o.plume = plume * sqrt(mix(0.35 + 0.65 * o.young, 0.7 + 0.3 * o.young, storm));
+#ifdef WHITE_WATER
+	o.plume = max(o.plume, o.milk);
+#endif
 	return o;
 }
 
@@ -459,7 +491,7 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 	if (f.foam <= 0.0) return vec3(0.0);
 	vec3 wc = water_b / max(water_a + water_b, vec3(1e-6));
 	// 0.5.0 (28 Dec 2026, the storm: flat grey patches of one tone). Old foam is thin and lets the dark water through, what has just broken is thick and white, and both lie in hills: so the crests lead and the rest steps back
-	vec3 alb = vec3(f.foam * mix(mix(0.55, 0.36, f.storm), mix(0.92, 1.0, f.storm), f.young) * mix(clamp((sea_wind.z - 4.0) / 3.0, 0.0, 1.0) > 0.0 ? mix(0.72, 1.16, f.thick) : 1.0, mix(mix(0.50, 0.30, f.young), 1.24, f.thick), f.storm));
+	vec3 alb = vec3(f.foam * mix(mix(0.55, SF_OLD, f.storm), mix(0.92, 1.0, f.storm), f.young) * mix(clamp((sea_wind.z - 4.0) / 3.0, 0.0, 1.0) > 0.0 ? mix(0.72, 1.16, f.thick) : 1.0, mix(mix(0.50, 0.30, f.young), 1.24, f.thick), f.storm));
 	alb *= mix(vec3(1.0), wc / max(max(wc.r, wc.g), max(wc.b, 1e-6)), 0.2 * (1.0 - f.young));   // v21
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	// 0.5.0: under a real closed sky most light comes from straight overhead, three times what the horizon sends (CIE overcast), so white water stands out against the sky behind it. The storm sky is painted dark overhead

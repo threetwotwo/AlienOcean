@@ -26,6 +26,9 @@ render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_dis
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sky_dome.gdshaderinc"
 #include "res://look/sea_waves.gdshaderinc"
+#ifdef WHITE_HOLE
+#include "res://look/white_water.gdshaderinc"
+#endif
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
 global uniform vec3 water_sun_air;      // toward the key body in air (Godot y-up)
@@ -112,6 +115,9 @@ vec3 w_window_top(vec3 c, float over) {      // light seen through the surface, 
 float glint_near(vec2 p, vec4 g) { return g.z > 0.0 ? 1.0 - smoothstep(0.4, 1.0, length(p - g.xy) / g.z) : 0.0; }
 
 void fragment() {
+#ifdef WHITE_HOLE
+	if (CAMERA_POSITION_WORLD.y - sea_eye_wave > water_y && ww_taken(still)) discard;      // seen from the air, a recorded event stands here (through the hole one looked at this side from behind: a black slit). TODO: the event seen from below
+#endif
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	// 0.4.0: the eye's own water path to here (underwater_view's ray-on-geometry branch, which this pixel draws over)
 	// (24 Dec: worked out first, while the pixel holds nothing else: what is left of the surface's light at the eye, way_t, and what the water adds, way_l)

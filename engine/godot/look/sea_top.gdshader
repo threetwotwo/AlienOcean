@@ -16,6 +16,9 @@
 // Values in nits x exposure; the screen already holds exposed values.
 shader_type spatial;
 render_mode unshaded, cull_back, world_vertex_coords, fog_disabled, shadows_disabled, depth_draw_always;
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+stencil_mode write, compare_always, 7;      // the sea lies here: the storm's haze quad leaves it alone (look/spray_haze_air)
+#endif
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sky_dome.gdshaderinc"
@@ -23,6 +26,9 @@ render_mode unshaded, cull_back, world_vertex_coords, fog_disabled, shadows_disa
 #include "res://look/sea_waves.gdshaderinc"
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
 #include "res://look/white_water.gdshaderinc"
+#include "res://look/spray_haze_air.gdshaderinc"
+uniform vec4 spray_haze = vec4(0.0, 6.0, 8.0, 30.0);      // SeaSpray's, as look/sea_spray_haze has it; and the sea's clock
+uniform float spray_clock = 0.0;
 #endif
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
@@ -80,7 +86,7 @@ varying vec3 wi;
 void vertex() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 #ifdef WHITE_WATER
-	ww_p = UV; ww_w = ww_window(UV, ww_run.z); vec2 st; wi = ww_vertex(UV, cam, water_y, ww_w, nq, st); still = st;
+	ww_p = UV; ww_w = ww_window(UV, ww_run.z); vec2 st, wq; wi = ww_vertex(UV, cam, water_y, ww_w, nq, st, wq); ww_q = wq; still = st;
 #else
 	vec2 lp = vec2(VERTEX.x, -VERTEX.z);
 	vec2 st;
@@ -136,6 +142,9 @@ void fragment() {
 	touch_foam(fo, wi.xy, tfp);
 #endif
 	N = sea_foam_bump(N, fo.foam, still);
+#ifdef WHITE_WATER
+	vec2 bs = ww_at.zw * fo.body.x + vec2(-ww_at.w, ww_at.z) * fo.body.y; vec3 Nf = normalize(rn - (0.75 * fo.body.w) * (bs.x * ta + bs.y * cross(rn, ta)));      // the puffs' own faces
+#endif
 	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);      // (off_: a facet that turns its back to the eye. Open water v144 stood it up level, and in wind that made a dark spot in a bright ring; there it is
 	N = normalize(N + mix(vec3(0.0, 0.0, 2.0 * min(off_ / 0.05, 1.0)), off_ * V, windy));      // turned only until it is seen edge on, as its neighbours are)
 	float ci = clamp(dot(N, V), 1e-3, 1.0);
@@ -359,7 +368,7 @@ void fragment() {
 	}
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
 #ifdef WHITE_WATER
-		* mix(1.0, 0.30 + 0.70 * see, ww_w) + (sea_foam_top_nits(fo, N) * mix(1.0, (0.18 + 0.95 * mix(see, 1.0, 0.45 * fo.foam)) * (0.66 + 0.34 * max(rn.z, -0.2)), ww_w) + sea_foam_plume_nits(fo, R) + glow) * water_exposure;      // (see: how much of the sky this spot sees. White water is a body with light on it, dark under the lip; in its creases its own white walls light each other, a crease was a thin black line)
+		* mix(1.0, 0.30 + 0.70 * see, ww_w) + (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, (0.18 + 0.95 * mix(see, 1.0, 0.45 * fo.foam)) * (0.60 + 0.40 * max(Nf.z, -0.2)) * mix(1.0, 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w), ww_w) + sea_foam_plume_nits(fo, R) * (1.0 + 1.6 * fo.milk) + glow) * water_exposure;      // (see: how much of the sky this spot sees. White water is a body with light on it, dark under the lip; in its creases its own white walls light each other, a crease was a thin black line)
 #else
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + glow) * water_exposure;
 #endif
@@ -376,6 +385,9 @@ void fragment() {
 		vec3 hz = sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015))));
 		ALBEDO = mix(ALBEDO, hz * water_exposure, melt) * pow(sea_melt_lift.x, melt);
 	}
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+	if (spray_haze.x > 0.0) ALBEDO = mix(ALBEDO, spray_haze_nits(sf_daylight(), sf_sun_lux(), -dot(V, Ls), 0.25) * water_exposure, spray_haze_share(spray_haze, spray_clock, max(cam.z - water_y, 0.0), -V, length(cam - wi), wi.xy, sea_wind.xy, true));
+#endif
 	ALBEDO = hot_probe_paint(ALBEDO, vec3(0.0, 1.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	}   // profiling: flat
 }
