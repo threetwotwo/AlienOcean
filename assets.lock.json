@@ -44663,23 +44663,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body.glb",
-   "md5": "19021659d42982e01e478d69db2f0a79",
-   "bytes": 9892668,
-   "store": "project files assets/creatures/shell/r6/cleaner_shrimp.tar",
+   "md5": "1635ac3598f4e6a37488d6a35a3ae656",
+   "bytes": 9678116,
+   "store": "project files assets/creatures/shell/r9/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD1.glb",
-   "md5": "e7e565f9ef3a88a1d3054cdf68094dfd",
+   "md5": "eb71e529f1b2069bdf7acfc8c3e0ecb5",
    "bytes": 607800,
-   "store": "project files assets/creatures/shell/r6/cleaner_shrimp.tar",
+   "store": "project files assets/creatures/shell/r9/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
    "path": "engine/godot/assets/creatures/cleaner_shrimp/body_LOD2.glb",
-   "md5": "df93621f0f59b6d37edbf0c3c298eead",
+   "md5": "e548b3200bf8fb0984b657e5f373743c",
    "bytes": 324136,
-   "store": "project files assets/creatures/shell/r6/cleaner_shrimp.tar",
+   "store": "project files assets/creatures/shell/r9/cleaner_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
@@ -44726,23 +44726,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/banded_shrimp/body.glb",
-   "md5": "1dbadc9da3f0cfe4dfc704b768588909",
-   "bytes": 12041740,
-   "store": "project files assets/creatures/shell/r7/banded_shrimp.tar",
+   "md5": "599f54bb334196e109248681d76011d0",
+   "bytes": 11647336,
+   "store": "project files assets/creatures/shell/r9/banded_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
   },
   {
    "path": "engine/godot/assets/creatures/banded_shrimp/body_LOD1.glb",
-   "md5": "b5cf57e21105e46775527e2d0c1f3279",
+   "md5": "1b1bbcad2362e860f0f47cdcf12bd39d",
    "bytes": 516284,
-   "store": "project files assets/creatures/shell/r7/banded_shrimp.tar",
+   "store": "project files assets/creatures/shell/r9/banded_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
   },
   {
    "path": "engine/godot/assets/creatures/banded_shrimp/body_LOD2.glb",
-   "md5": "0022f22bc25ef077e435c4ff4c62782c",
+   "md5": "7fa2e269bc457f5551e9771ccf6872f4",
    "bytes": 315924,
-   "store": "project files assets/creatures/shell/r7/banded_shrimp.tar",
+   "store": "project files assets/creatures/shell/r9/banded_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
   },
   {
@@ -44768,23 +44768,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/glass_shrimp/body.glb",
-   "md5": "4b94adc24b351f6556098ac4dea14708",
-   "bytes": 7898660,
-   "store": "project files assets/creatures/shell/r8/glass_shrimp.tar",
+   "md5": "cf23b2787824aa4b4f8eb23cdf5bb4ec",
+   "bytes": 8018556,
+   "store": "project files assets/creatures/shell/r9/glass_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
   },
   {
    "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD1.glb",
-   "md5": "744db8f2197f856b8ed26575a40937d0",
-   "bytes": 605244,
-   "store": "project files assets/creatures/shell/r8/glass_shrimp.tar",
+   "md5": "9d6108ed39e3926df5d0134a3ef2e5e7",
+   "bytes": 605256,
+   "store": "project files assets/creatures/shell/r9/glass_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
   },
   {
    "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD2.glb",
-   "md5": "6bc2cc5a08f773a1bd26b92ab30eca50",
-   "bytes": 340068,
-   "store": "project files assets/creatures/shell/r8/glass_shrimp.tar",
+   "md5": "d4a92b7b41bbdc53a07a4c5ea7860612",
+   "bytes": 340080,
+   "store": "project files assets/creatures/shell/r9/glass_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
   },
   {
