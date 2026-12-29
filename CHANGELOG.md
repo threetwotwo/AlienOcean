@@ -9,7 +9,7 @@ day the milestone was reached.
 - What you will see (sandboxes/kelp_forest, run_kelp_forest.command): 170 plants up to the surface on ribs of rock, a roof of gold leaves with sunbeams through it, a dark floor, a sand way between. Leaves trail with the current, close round her when she swims through.
 - HOW: tools/kelp/grow_kelp.py grows it (rock, room, light and age decide). Each stem is a rope of 40 points worked out on the graphics chip (look/kelp_rope.glsl); stem, air bulbs and leaves are 3 m pieces laid along it by look/kelp.gdshader, five kinds by distance (kelp_forest.gd). Test: tests/run_kelp_forest.sh.
 - Touches shared code in two places: kept_shade.gd (group TALL: a place with tall swaying plants keeps Godot's own shadow map) and blockout_level.gd (key "kelp").
-- Rock v8_head_rib_a/b/c and the sand against it by the rock thread; store kelp_forest_r1. Not timed on the Mac; 5 to 6.5 million triangles in view, too many for the game as it is.
+- Rock v8_head_rib_a/b/c and the sand against it by the rock thread; store kelp_forest_r1. Not timed on the Mac. Triangles drawn a picture, all passes, averaged: 5.4 million, of which the kelp 2.0 (0.7 its shade) and rock, sand and the rest 3.4; 1,400 draws.
 
 ## The big cliff, grown as one rock and then broken (29 Dec, rock thread; Gary's card 15:38 Bangkok "Yes, put it in")
 - Gary, 28 Dec: "Can we make them at least 75 across the board. Any root fixes?"; "The terrain should be a character of is own. Take your breath away. Visual storytelling".

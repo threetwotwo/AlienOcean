@@ -17,16 +17,16 @@ var rope: Rope; var movers: LeafMovers = null; var sheet: WaterSheet = null
 var mat: ShaderMaterial; var stats := {}; var _water := {}; var _frac := Callable(); var _ready_ := false
 var stems: PackedFloat32Array
 
-static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, kite := false) -> ArrayMesh:
+static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, kite := false, leaves := LEAVES) -> ArrayMesh:
 	## a stretch of stem with its leaves, laid out by numbers (the shader puts it in place)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var v := 0
-	var put := func(u: Vector2, w: Vector2, c: Color): st.set_uv(u); st.set_uv2(w); st.set_color(c); st.set_normal(Vector3.UP); st.add_vertex(Vector3(u.x, u.y, w.x))
+	var put := func(u: Vector2, w: Vector2, c: Color): st.set_uv(u); st.set_uv2(w); c.a = float(leaves) / LEAVES; st.set_color(c); st.set_normal(Vector3.UP); st.add_vertex(Vector3(u.x, u.y, w.x))
 	var quads := func(first: int, a: int, b: int): for j in a - 1: for i in b - 1: for q in [0, b, 1, 1, b, b + 1]: st.add_index(first + j * b + i + q)
 	var sr := 12 if rows > 9 else 6 if rows > 5 else (3 if bulb_rows > 1 else 2)
 	for j in sr: for i in sides + 1: put.call(Vector2(0, float(j) / (sr - 1)), Vector2.ZERO, Color(0, 0, float(i) / sides))
 	quads.call(v, sr, sides + 1); v += sr * (sides + 1)
-	for k in LEAVES:
-		var at := Vector2((k + 0.5) / LEAVES, fposmod(k * 0.618034 + 0.11, 1.0))
+	for k in leaves:
+		var at := Vector2((k + 0.5) / leaves, fposmod(k * 0.618034 + 0.11, 1.0))
 		if bulb_rows > 1:
 			var prof := [[0.0, 0.2], [0.2, 0.26], [0.38, 0.52], [0.54, 0.86], [0.7, 1.0], [0.85, 0.82], [1.0, 0.3]] if bulb_rows > 4 else [[0.0, 0.22], [0.36, 0.45], [0.68, 1.0], [1.0, 0.25]] if bulb_rows > 3 else [[0.0, 0.25], [0.62, 1.0], [1.0, 0.25]]
 			for q in prof: for i in sides + 1: put.call(Vector2(0, q[0]), at, Color(0.5, q[1], float(i) / sides))
@@ -43,29 +43,40 @@ func setup(r: Dictionary, surface_y: float) -> void:
 func _ready() -> void:
 	if not on: return
 	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader")
-	var pieces := [leaf_piece(16, 5, 8, 7), leaf_piece(8, 3, 5, 4), leaf_piece(5, 3, 3, 3), leaf_piece(4, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true)]; var bands := {}; var n := 0
+	var pieces := [leaf_piece(16, 5, 8, 7), leaf_piece(8, 3, 5, 4), leaf_piece(5, 3, 3, 3), leaf_piece(4, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 5)];      # (the last holds 5 leaves for 12, each wider: for whole blocks of forest far off, and their shade)
+	var cells := {}; var bands := {}; var n := 0
 	for pi in (rec.plants as Array).size():
 		var p: Dictionary = rec.plants[pi]
 		for s: Array in p.stems:
 			var foot := Vector3(p.at[0] + s[0], p.at[2] + surf, -(p.at[1] + s[1])); var L: float = s[2]
 			stems.append_array([foot.x, foot.y, foot.z, L, s[6], s[3], 1.0, 0.03, s[0] * 0.5, -s[1] * 0.5, 0, 0]); tab.append_array([L, s[3], s[4], s[5]])
-			for k in ceili(L / SEG): var b := int(minf(k * SEG, -p.at[2] - 0.5) / BAND); (bands.get_or_add([pi, b], []) as Array).append([n, k * SEG, fposmod(s[3] * 3.7 + k * 0.37, 1.0), exp(-float(s[7]) * clampf(1.0 - k * SEG / maxf(-p.at[2], 1.0), 0.0, 1.0))])
+			for k in ceili(L / SEG): var b := int(minf(k * SEG, -p.at[2] - 0.5) / BAND); var q := [n, k * SEG, fposmod(s[3] * 3.7 + k * 0.37, 1.0), exp(-float(s[7]) * clampf(1.0 - k * SEG / maxf(-p.at[2], 1.0), 0.0, 1.0))]; (bands.get_or_add([pi, b], []) as Array).append(q); (cells.get_or_add(_cell(p), []) as Array).append(q)
 			n += 1
 	tab.resize(ceili(n / 1024.0) * 4096); for i in tab.size(): if tab[i] == null: tab[i] = 0.0
 	mat.set_shader_parameter("stems", ImageTexture.create_from_image(Image.create_from_data(1024, tab.size() / 4096, false, Image.FORMAT_RGBAF, PackedFloat32Array(tab).to_byte_array()))); mat.set_shader_parameter("seg_m", SEG)
 	var c: Array = rec.current; _water = {"waves": [], "surf": surf, "depth": float(rec.depth), "current": Vector2(c[0], -c[1]), "bed": float(rec.get("bed", 0.35)), "eddy": float(rec.get("eddy", 0.05))}
 	var cur: Vector2 = _water.current
+	var far := {}
+	for c2: Vector2i in cells:      # a block of forest far off is one thing to draw; its plants are drawn one by one only while it is not (visibility_parent)
+		var box := AABB(); for p in rec.plants: if _cell(p) == c2: var q := AABB(Vector3(p.at[0], p.at[2] + surf, -p.at[1]), Vector3.ONE * 0.01); q = q.expand(Vector3(p.at[0], surf, -p.at[1])); box = q if box.size == Vector3.ZERO else box.merge(q)
+		var mid := box.get_center(); var e := box.size * 0.5 + Vector3(7.5, 1.0, 7.5); far[c2] = [_put(pieces[6], cells[c2], mid, e, FAR, 0.0, false), _put(pieces[6], cells[c2], mid, e, SHADE_FAR, 70.0, true)]
 	for key: Array in bands:
 		var p: Dictionary = rec.plants[key[0]]; var list: Array = bands[key]; var y0: float = p.at[2] + surf + key[1] * BAND; var up: float = (y0 + BAND * 0.5 - surf - p.at[2]) / maxf(-p.at[2], 1.0)
-		var over: Vector2 = (cur.normalized() * (1.0 + 3.5 * up)); var mid := Vector3(p.at[0] + over.x, y0 + BAND * 0.5, -p.at[1] + over.y)
+		var over: Vector2 = (cur.normalized() * (1.0 + 3.5 * up)); var mid := Vector3(p.at[0] + over.x, y0 + BAND * 0.5, -p.at[1] + over.y); var e := Vector3(4.5 + 3.0 * up, 4.0, 4.5 + 3.0 * up); var f: Array = far[_cell(p)]
 		for l in 6:      # the sixth throws the shade of all: a shadow needs no bulbs
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = pieces[l]; mm.instance_count = list.size()
-			for i in list.size(): mm.set_instance_transform(i, Transform3D(Basis(), Vector3.ZERO)); var q: Array = list[i]; mm.set_instance_custom_data(i, Color(q[0], q[1], q[2], q[3]))
-			var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.material_override = mat; m.position = mid; var e := Vector3(4.5 + 3.0 * up, 4.0, 4.5 + 3.0 * up); m.custom_aabb = AABB(-e, e * 2.0); add_child(m)
-			m.visibility_range_begin = ENDS[l - 1] if l in [1, 2, 3, 4] else 0.0; m.visibility_range_end = ENDS[l] if l < 5 else 70.0; m.layers = 1 << (SeaFloorMap.PLANT_LAYER - 1); m.cast_shadow = 3 if l == 5 else 0; if l == 5: m.add_to_group(KeptShade.TALL)
+			var m := _put(pieces[l], list, mid, e, ENDS[l - 1] if l in [1, 2, 3, 4] else 0.0, ENDS[l] if l < 5 else 0.0, l == 5); var up_: Node = f[1 if l == 5 else 0]; m.visibility_parent = m.get_path_to(up_)
 	_holdfasts()
-	stats = {"plants": rec.plants.size(), "stems": n, "metres": tab.reduce(func(a, b): return a + b, 0.0), "nodes": bands.size() * 6, "piece_tris": pieces.map(func(q): return q.surface_get_array_index_len(0) / 3)}
+	stats = {"plants": rec.plants.size(), "stems": n, "metres": tab.reduce(func(a, b): return a + b, 0.0), "nodes": bands.size() * 6 + cells.size() * 2, "piece_tris": pieces.map(func(q): return q.surface_get_array_index_len(0) / 3)}
 	process_priority = 5
+
+const CELL := 12.0; const FAR := 42.0; const SHADE_FAR := 26.0
+func _cell(p: Dictionary) -> Vector2i: return Vector2i(floori(p.at[0] / CELL), floori(p.at[1] / CELL))
+func _put(mesh: Mesh, list: Array, mid: Vector3, e: Vector3, from: float, to: float, shade: bool) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = list.size()
+	for i in list.size(): mm.set_instance_transform(i, Transform3D(Basis(), Vector3.ZERO)); var q: Array = list[i]; mm.set_instance_custom_data(i, Color(q[0], q[1], q[2], q[3]))
+	var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.material_override = mat; m.position = mid; m.custom_aabb = AABB(-e, e * 2.0); add_child(m)
+	m.visibility_range_begin = from; m.visibility_range_end = to; m.layers = 1 << (SeaFloorMap.PLANT_LAYER - 1); m.cast_shadow = 3 if shade else 0; if shade: m.add_to_group(KeptShade.TALL)
+	return m
 
 ## A holdfast: fingers that leave the foot of the stems, fork, creep out and down over the rock and end in it. Three shapes, turned.
 func _holdfasts() -> void:

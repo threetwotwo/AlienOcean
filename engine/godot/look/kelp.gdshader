@@ -83,7 +83,7 @@ void vertex() {
 	stem_at(id, s / L, was, p, T, lean, held);
 	float dist = ortho ? 0.0 : distance(p, CAMERA_POSITION_WORLD), px = dist * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	far_ = smoothstep(6.0, 22.0, dist);
-	float top_ = smoothstep(3.5, 1.0, water_y - p.y), keep = mix(1.0, thin_min, smoothstep(thin_from, thin_to, dist) * (1.0 - 0.75 * top_)), slim = clamp(6.0 - 5.0 * own / keep, 0.0, 1.0); if (!stalk) {      // an old frond has lost leaves low down, some stretches more than others: stems show, and a plant is no bottle brush. The roof stays whole
+	float top_ = smoothstep(3.5, 1.0, water_y - p.y), keep = mix(1.0, thin_min, smoothstep(thin_from, thin_to, dist) * (1.0 - 0.75 * top_)), has = COLOR.a, slim = clamp(6.0 - 5.0 * own * has / min(keep, has), 0.0, 1.0); keep = min(keep, has); if (!stalk) {      // an old frond has lost leaves low down, some stretches more than others: stems show, and a plant is no bottle brush. The roof stays whole
 		float low = 1.0 - smoothstep(9.0, 3.0, water_y - p.y), patch_ = 0.5 + 0.5 * sin(s * (0.55 + 0.3 * fract(ph * 7.3)) + ph * 11.0), there = mix(1.0, mix(low_min, 1.0, patch_), low * st.w);
 		slim *= clamp((there - h11(own * 61.0)) * 6.0 + 0.5, 0.0, 1.0); gone = gone || slim < 1e-3; }
 	{ float w = smoothstep(0.3, 4.0, s) * (0.05 + 0.10 * fract(ph * 3.1)), k1 = 1.1 + 0.7 * fract(ph * 5.7); vec3 e = normalize(cross(T, vec3(0.3, 0.1, 1.0))), e2 = cross(T, e); p += w * (e * sin(s * k1 + ph * 3.0) + e2 * cos(s * k1 * 0.83 + ph * 5.0)); T = normalize(T + w * k1 * (e * cos(s * k1 + ph * 3.0) - e2 * 0.83 * sin(s * k1 * 0.83 + ph * 5.0))); }      // it never grew straight: the stems of a plant twine round each other
@@ -91,7 +91,7 @@ void vertex() {
 	float tip = clamp((L - s) / 2.0, 0.0, 1.0), size = mix(0.12, 1.0, tip * (2.0 - tip)) * mix(0.55, 1.0, smoothstep(0.5, 4.0, s)) * st.z * (0.8 + 0.4 * h11(own * 91.0)) * (1.0 + 0.45 * top_);      // (the ones that lie in the sun at the surface grow largest) young = 1.0 - tip;
 	vec3 wp = p, n = h; acr = hb; lng = T; luv = vec2(0.0);
 	if (stalk) {
-		float r = max(stem_r * mix(1.25, 0.45, s / L), 0.55 * px); n = h * cos(COLOR.b * TAU) + hb * sin(COLOR.b * TAU); wp = p + n * r; acr = n;
+		float r = max(stem_r * mix(1.25, 0.45, s / L) * mix(0.25, 1.0, smoothstep(0.0, 0.5, L - s)), 0.55 * px); n = h * cos(COLOR.b * TAU) + hb * sin(COLOR.b * TAU); wp = p + n * r; acr = n;
 	} else if (!gone) {
 		// leaves stand to both sides by turns, and the pair turns slowly round the stem; where the stem lies along the surface they hang to its sides and down
 		float k = floor(UV2.x * 64.0 + 0.5) + INSTANCE_CUSTOM.y * 21.0, a = mod(k, 2.0) * PI + s * 0.8 + (own - 0.5) * 1.6; vec3 out_ = h * cos(a) + hb * sin(a), side = cross(T, out_);
@@ -133,7 +133,7 @@ float folds(vec2 m, float q) { return sin(m.x * 165.0 + 1.6 * sin(m.y * 21.0 + q
 float level_(vec3 now, vec3 low) { const vec3 W = vec3(0.2126, 0.7152, 0.0722); return pow(max(dot(now, W) / max(dot(low, W), 1e-9), 1.0), -calm); }
 
 void fragment() {
-	vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), n = normalize(nrm); bool leaf = part > 0.75; float fine = leaf ? 1.0 - smoothstep(0.0012, 0.004, length(fwidth(luv))) : 0.0, rid = 0.0, fold = 0.0, mid_ = leaf ? 1.0 - smoothstep(0.005, 0.018, length(fwidth(luv))) : 0.0;
+	vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), n = normalize(nrm); bool leaf = part > 0.75; float fine = leaf ? 1.0 - smoothstep(0.0008, 0.0026, length(fwidth(luv))) : 0.0, rid = 0.0, fold = 0.0, mid_ = leaf ? 1.0 - smoothstep(0.005, 0.018, length(fwidth(luv))) : 0.0;
 	if (mid_ > 0.01) { float e = 0.003; fold = folds(luv, own); vec2 g = vec2(folds(luv + vec2(e, 0.0), own), folds(luv + vec2(0.0, e), own)) - fold; n = normalize(n - (normalize(acr) * g.x + normalize(lng) * g.y) * 0.5 * mid_); fold *= mid_; }
 	if (leaf && fine > 0.01) { float e = 0.0012; rid = wrinkle(luv, own); float dx = wrinkle(luv + vec2(e, 0.0), own) - rid; n = normalize(n - normalize(acr) * dx * ridge * fine * (1.0 - 0.6 * abs(edge))); }
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz) * (leaf ? (FRONT_FACING ? 1.0 : 1.0) : 1.0);
