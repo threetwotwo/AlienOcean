@@ -319,6 +319,7 @@ void fragment() {
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + glow) * water_exposure;
 	// 0.17.0 (29 Dec; Gary, of the storm: "Can the horizontal sprays be better", "struggled with sprays"). In NOAA's photograph of a gale most of the spray is no plume. It is a thin sheet that hugs the water, white in long soft lines, thickest in the lee of what has just
 	// broken, and it runs over the waves much faster than anything the waves themselves carry: that is what one takes the wind from. Half a metre thick, so it needs no cards: it is laid over the water here, on the drawn wave, thicker where one looks along it
+#ifdef SEA_AIR
 	if (gale > 0.0) {
 		vec2 wd = normalize(sea_wind.xy + vec2(1e-6, 0.0)), a = vec2(dot(wi.xy, wd) - 20.0 * dot(sea_foam_run, wd), dot(wi.xy, vec2(-wd.y, wd.x)));      // (the foam goes at .03 of the wind, the spray at .6: one clock)
 		a.y += 1.3 * sf_vs(a / vec2(31.0, 9.0), 121u); vec2 mp = (still - wd * 5.0 - sea_foam_org.xy) / sea_foam_org.z + 0.5; vec2 up_ = textureLod(sea_foam, mp, 1.0).rb; float inn = sea_foam_org.w * step(max(abs(mp.x - 0.5), abs(mp.y - 0.5)), 0.49);
@@ -327,6 +328,7 @@ void fragment() {
 		float veil = 1.0 - exp(-gale * src * smoothstep(0.40, 0.80, comb) * 0.20 / max(abs(V.z), 0.16));
 		ALBEDO = mix(ALBEDO, sf_daylight() * (0.80 / PI) * mix(1.0, SF_STORM_SKY, fo.storm) * water_exposure, veil * smoothstep(2.0, 9.0, length(cam - wi)));
 	}
+#endif
 	// 0.8.1: art direction: the last half degree of sea under the horizon melts into the sky's horizon (look/sky does the
 	// same past the far plane). Physically the far sea sits a little darker than the haze above it, and beyond the reef
 	// the deep's own blue made that a thin dark band a few pixels high, which read as a seam (Gary 28 Nov playtest)

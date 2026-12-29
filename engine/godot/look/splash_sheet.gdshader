@@ -1,4 +1,4 @@
-// The thrown sheet 0.1.0 (bubble and splash thread, 28 Dec 2026): the thin skin of water that stands up round what goes in. One instance joins a row to the one before it of the same part (look/splash_events), all round the ring: every
+// The thrown sheet 0.1.1 (0.1.1, 29 Dec: a ship's is torn to spray at once and not drawn as a sheet from a ship's distance; bubble and splash thread, 28 Dec 2026): the thin skin of water that stands up round what goes in. One instance joins a row to the one before it of the same part (look/splash_events), all round the ring: every
 // spot of it flies on its own arc, so it opens, leans and falls by itself. It is clear where it is young and whole; it thins as it is drawn out, opens in holes from the rim down, and what is left are ropes and drops.
 shader_type spatial;
 render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, fog_disabled, shadows_disabled, blend_mix;

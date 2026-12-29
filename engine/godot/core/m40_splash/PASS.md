@@ -66,6 +66,11 @@ From the photographs (plans/bubbles_dec27/storm/REAL_STORM.md; Gary, 28 Dec 2026
 - ST16 the smoke of a crest has its root on the water while the crest breaks, never in the air; no outline, no round head; it lies lower than it is long.
 - ST17 the white behind a ship begins at her stern, has light and dark in it, and lets pale green through; between it and the outer lanes is clear dark water.
 - ST18 the garden pays for none of it: seen from below, and from above over the lagoon, the sea's programs are as short as before (tools/m1_weight: 6,834 and 5,436 instructions, 12,566 from below with something in the water; tests/test_sea_programs SP6).
+Round of 29 Dec, morning (Gary: "Not yet, keep going", "Unreal era foam did not have wobble", "The foam work we are pretty good, but struggled with sprays"):
+- ST19 where it blows, foam is streaks down the wind, at least five times as long as wide, side by side; no net of cells and no closed loops: the waves squeeze the water along the wind twice as much as across it, and only a streak looks the same squeezed.
+- ST20 spray is one sheet: no card shows an outline, a lump of its own, a round head or a ruled edge, not over a trough and not at a ship's side (pictures `low`, `side`, `trough` of tools/storm_lab.gd, zoomed three times).
+- ST21 what a hull throws stands on the water, overlaps along her side, and never hangs higher than the speed it left with can carry it (v2 / 2 g, and what the wind lifts); in a fresh breeze at 7 m/s her side stays dry but for the foam at its foot.
+- ST22 the two outer lanes of a wake run on without a gap from a ship's length behind her bow to the edge of the pool.
 What Gary would notice first here: spray that hangs like cotton or stands in balls; foam in flat patches of one grey, with cut edges; foam that has nothing to do with where a wave broke; a ship that slides instead of riding; a bow that goes through
 a wave and throws nothing; spray that flies against the wind; everything one grey, so that ship, sea and sky run together; waves that all look alike; drops as large as footballs beside the hull.
 

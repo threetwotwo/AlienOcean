@@ -1,4 +1,4 @@
-// Fine spray 0.6.0 (0.6.0, 29 Dec: a ship's is one smooth wall, then one sheet with the wind: spray_burst) (bubble and splash thread, 28 Dec 2026): what a hard blow tears so fine that no drop of it can be told apart: a white breath that leaves with the drops, stops in the air at once and goes with the wind.
+// Fine spray 0.6.0 (0.6.0, 29 Dec: a ship's is one smooth wall, then one sheet with the wind: spray_burst; what her parts throw overlaps along her side, and none hangs higher than its speed carries it) (bubble and splash thread, 28 Dec 2026): what a hard blow tears so fine that no drop of it can be told apart: a white breath that leaves with the drops, stops in the air at once and goes with the wind.
 // It gives a splash its body and a storm its white flags off the bow. A few puffs a row (look/splash_events), each only as strong as the blow: under 2 m/s there is none.
 // 0.4.0: it has a thickness. Every puff is a flat picture; where it crossed a ship's side it ended on a straight line. Now only the part of it that hangs before the wall is seen (the pictures of the depth are the ones the sea reads already).
 // Never a ball of cotton: every puff is shreds drawn out along its way, and it goes by wearing thin, not by fading.
@@ -26,7 +26,7 @@ void vertex() {
 		vec3 d = sp_dir(a), v = q.v * 0.4 + sp * (cos(q.rise) * d + vec3(0.0, sin(q.rise), 0.0));
 		float k = mix(5.0, 1.5, wide_); vec3 air = wind * 0.75 + vec3(0.0, 9.81 / k - 1.3, 0.0);      // (so fine that it falls slowly, and off a small body it stops in the air at once: flung far it was a ball of cotton in the sky)
 		vec3 p = sp_fly(q.at + d * q.r * 0.9, v, k, t, air), w = sp_speed(v, k, t, air); float level = q.at.y + touch_top(vec2(p.x, -p.z), 0.05).x;
-		float R = 0.30 * q.r + 0.03 + (0.045 * q.u) * mix(0.6, 1.3, h4) * (1.0 - exp(-1.1 * t)); float R0 = 0.30 * q.r + 0.03, thin = mix(1.0, pow(R0 / R, 1.6), wide_); R *= mix(1.0, 2.0, wide_ * hard); float side = mix(1.0, max(root ? 1.9 * q.r / R : 1.35, 1.0), wide_); thin *= mix(1.0, 1.0 / sqrt(side), 0.6);      // (her side is a row of places that strike the water one beside the other, some five metres apart: what each throws is as wide as that and more, or they stood along her like a row of bushes)      // (what a ship's bow throws up is a wall of white, metres across. It holds the same water however wide it grows, so it thins as it spreads)
+		float R = 0.30 * q.r + 0.03 + (0.045 * q.u) * mix(0.6, 1.3, h4) * (1.0 - exp(-1.1 * t)); float R0 = 0.30 * q.r + 0.03, thin = mix(1.0, pow(R0 / R, 1.6), wide_); R *= mix(1.0, 2.0, wide_ * hard); float side = mix(1.0, max(root ? 2.6 * q.r / R : 1.6, 1.0), wide_); thin *= mix(1.0, 1.0 / sqrt(side), 0.6);      // (her side is a row of places that strike the water one beside the other, some five metres apart: what each throws is as wide as that and more, or they stood along her like a row of bushes)      // (what a ship's bow throws up is a wall of white, metres across. It holds the same water however wide it grows, so it thins as it spreads)
 		if (CAMERA_POSITION_WORLD.y > level) {
 			vec3 vp = (VIEW_MATRIX * vec4(p, 1.0)).xyz, vv = (VIEW_MATRIX * vec4(w, 0.0)).xyz; float z = -vp.z; if (z > 0.1) {
 				float l = length(vv.xy), out_ = 1.0 + min(mix(0.10, 0.07, wide_) * l, mix(1.6, mix(0.15, 1.3, smoothstep(0.15, 0.9, t / T)), wide_)); vec2 up = l > 0.05 ? vv.xy / l : vec2(0.0, 1.0), sd = vec2(up.y, -up.x), c = VERTEX.xy * 2.0; vec2 o = sd * c.x * R * side + up * c.y * R * out_; vp.xy += o; out_ /= side; R *= side;
@@ -50,7 +50,7 @@ void fragment() {
 		vec2 y = spray_burst(c.yx, v_c.w, v_c.z, uint(v_b.w) & 4095u, max(length(dFdx(c)), length(dFdy(c))) * v_q.w, v_air);
 		g = vec2(1.0 - exp(-3.2 * v_a.a * y.x), 2.0 * (y.y - 0.55));
 	} else g = spray_shreds(c.yx, v_c.w, v_q.w, v_c.z, v_a.a, uint(v_b.w));
-	float a = before * g.x * (v_b.w > 4095.5 ? smoothstep(-0.9, 0.1, v_q.z / v_q.w) : smoothstep(-0.02, 0.10 + 0.35 * v_q.w, v_q.z)) * smoothstep(v_top, 0.3 * v_top, v_q.z); if (a < 0.004) discard;
+	float a = before * g.x * (v_b.w > 4095.5 ? smoothstep(-0.9, 0.1, v_q.z / v_q.w) : smoothstep(-0.02, 0.10 + 0.35 * v_q.w, v_q.z)) * (v_b.w > 4095.5 ? spray_top(v_air.x + 0.80 * length(wind.xz) * now + 0.8 * v_air.y, v_q.z, v_top, now) : 1.0); if (a < 0.004) discard;
 	float own = v_b.w > 4095.5 ? mix(0.54, 1.14, clamp(0.5 + 0.45 * g.y, 0.0, 1.0)) : 1.0;      // (under a closed sky there is no sunny side: a lump's own underside is what gives it shape)
 	ALBEDO = (v_a.rgb + v_b.rgb * clamp(0.5 + 0.55 * dot(c, v_c.xy) + g.y, 0.0, 1.0)) * own; ALPHA = a;
 }

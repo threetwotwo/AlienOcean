@@ -1,4 +1,4 @@
-// Sea foam look 0.9.0 (0.9.0, 29 Dec: streaks down the wind again, as in the Unreal tank; 0.8.0, 29 Dec: a wake's own air and crumbs; 0.7.0, 28 Dec: far foam read along the whole pixel, and all of it carried on one clock, sea_foam_run; 0.6.0, 28 Dec 2026: a storm's foam is lace in chains, look/sea_foam_lace; 0.4.0: the tank's fine lace and streaks back, the small waves' squeeze read at the pixel's mip; 0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
+// Sea foam look 0.9.0 (0.9.0, 29 Dec: streaks down the wind again, as in the Unreal tank, in the open sea's program alone; 0.8.0, 29 Dec: a wake's own air and crumbs; 0.7.0, 28 Dec: far foam read along the whole pixel, and all of it carried on one clock, sea_foam_run; 0.6.0, 28 Dec 2026: a storm's foam is lace in chains, look/sea_foam_lace; 0.4.0: the tank's fine lace and streaks back, the small waves' squeeze read at the pixel's mip; 0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
 // Unreal open-water tank (openocean_tank v374, the assembled SEA_N_HLSL foam path and SEA_SHADE_HLSL's foam terms).
 // The foam MAP is adapters/godot/fft_sea.gd's (look/sea_foam.glsl, the tank's FOAM_HLSL); this file only draws it.
 //
@@ -310,7 +310,11 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 	// fresh one's opacity (at force 4 old foam at full white read as flat chips pasted on the sea)
 	foam *= mix(1.0, mix(SF_AGED_OP, 1.0, op_y) * mix(0.35 + 0.65 * op_y, 0.7 + 0.3 * op_y, storm), SF_AGE_TWICE) * mix(SF_AGED_B, 1.0, op_y);
 	// the lace (v6): the holes between the bubbles near the eye, v334's wind streaks further out
+#ifdef SEA_AIR      // (the open sea's program, SeaSurface.top_program: over the lagoon and the garden it never blows so hard)
 	float blown = clamp((U - 9.0) / 9.0, 0.0, 1.0), lines = clamp((U - 4.0) / 3.0, 0.0, 1.0);      // (0.9.0: from a light breeze on foam is drawn as streaks, below, and blown says how far the wind has drawn them out; the tank's own drawing is left for less wind)
+#else
+	const float lines = 0.0;
+#endif
 	float fpl = max(fp, 0.7 * fpa / mu);      // (a slope seen along the water: there the pixel is long, and holes smaller than it drew rows of dots. Its long side counts)
 	float wl = 1.0 - smoothstep(0.04 * SF_S1, 0.2 * SF_S1, fpl);
 	float wl2 = 1.0 - smoothstep(0.16 * SF_S1, 0.8 * SF_S1, fpl);
@@ -359,9 +363,11 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		float lit = mix(far_c, smoothstep(t - lw_f, t + lw_f, lace), wl);
 		foam = mix(foam, lit, mix(max(wl, 0.85 * wl2), wl, SF_SOFT));
 	}
+#ifdef SEA_AIR
 	if (lines > 0.0 && raw > 0.001) {      // 0.9.0: streaks down the wind, as the tank had them, down to a thread's width (look/sea_foam_lace, foam_streaks). (0.6.0 to 0.8.0: a net of cells, which the waves squeezed and stretched like jelly)
 		vec2 st = foam_streaks(xw, clamp(mix(1.05, 0.74, blown) * pow(fcov, mix(1.1, 1.3, blown)) + mix(0.35, 0.45, blown) * fresh, 0.0, 1.0), fresh, blown); foam = mix(foam, st.x, lines); o.thick = mix(o.thick, st.y, lines);
 	}
+#endif
 	o.foam = foam;
 	o.fresh = fresh;
 	o.aged = aged;

@@ -1,4 +1,4 @@
-// Sea spray 0.8.0 (29 Dec 2026, Gary: "more natural looking": the smoke of a breaking crest stands on the lip, wherever that runs, for as long as it breaks, and then flies off as one low bank, look/spray_shreds spray_smoke; 0.7.0, 28 Dec 2026: a flight once begun is flown to its end: spray is thrown from places that ride with the foam, one flight a slot; 0.6.0, 28 Dec 2026: in a gale the crests smoke: veils from the falling lip, level over the trough; 0.5.0, 28 Dec 2026: in a gale a torn crest is a flag, thick at the crest and thin downwind; 0.4.0, 28 Dec 2026, bubble and splash thread: its puffs are shreds and grains (look/spray_shreds), no longer sixteen painted ones; 0.3.0: crest bursts, slots 12-13) (water surface thread, 28 Nov 2026): the open sea's wind spray, made to show and to read as its
+// Sea spray 0.9.0 (29 Dec 2026, Gary: "struggled with sprays": the smoke is one sheet for all cards, read from the air it flies in; it has a thickness before a ship's side, is not cut off level over the next trough, and trails off once its crest lets go; 0.8.0, 29 Dec, Gary: "more natural looking": the smoke of a breaking crest stands on the lip, wherever that runs, for as long as it breaks, and then flies off as one low bank, look/spray_shreds spray_smoke; 0.7.0, 28 Dec 2026: a flight once begun is flown to its end: spray is thrown from places that ride with the foam, one flight a slot; 0.6.0, 28 Dec 2026: in a gale the crests smoke: veils from the falling lip, level over the trough; 0.5.0, 28 Dec 2026: in a gale a torn crest is a flag, thick at the crest and thin downwind; 0.4.0, 28 Dec 2026, bubble and splash thread: its puffs are shreds and grains (look/spray_shreds), no longer sixteen painted ones; 0.3.0: crest bursts, slots 12-13) (water surface thread, 28 Nov 2026): the open sea's wind spray, made to show and to read as its
 // Beaufort force. 0.1.0 was a faithful port of the open-water tank's last wind spray (the sprite kit's M_OO_Spray,
 // openocean_tank_v374.py: KIT_CELL + SPRAY_VS_BODY lines 9127-9230, SPRAY_PS_BODY_TEX lines 11153-11302, v39's spray
 // lit as v10/v34), and it could not be seen: held shots with it on and off differed by 0 pixels at forces 6, 9 and
@@ -238,7 +238,7 @@ void vertex() {
 					: mist > 0.5 ? mix(0.25, 0.7, sqrt(age / life)) * mix(0.7, 1.3, r3.y) : mix(0.15, 0.45, r3.y)) * spray.z;
 				float a = burst > 0.5 ? mix(0.70, 0.62, gale) * clamp(age / 0.12, 0.0, 1.0) * clamp((life - age) / (0.6 * life), 0.0, 1.0) : (plume > 0.5 ? mix(0.4, 0.55, sf) : mist > 0.5 ? mix(0.2, 0.4, sf) : 0.9)
 					* clamp(age / (plume > 0.5 ? 0.25 : 0.08), 0.0, 1.0) * clamp((life - age) / ((plume > 0.5 ? 0.5 : 0.35) * life), 0.0, 1.0);
-				if (veil > 0.5) a = gust * sunk * smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.0, 0.75, let_go));
+				if (veil > 0.5) a = gust * sunk * smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.0, 0.55, let_go));
 				// v9: drops fade as they sink over their own size
 				a *= burst > 0.5 || veil > 0.5 ? 1.0 : mist > 0.5 ? clamp(hz / 0.3, 0.0, 1.0) : clamp(hz / max(R, 0.03), 0.0, 1.0);
 				a *= 1.0 - smoothstep(0.7, 0.95, length(c3.xy - cam.xy) / (32.0 * KC));
@@ -260,7 +260,7 @@ void vertex() {
 				if (veil > 0.5) {
 					// a veil is a flat cloud: long down the wind, as wide as the piece of lip it came off, low. Its card is that cloud's outline as the eye has it. (A card laid along the wind alone stood up like the beam of a searchlight
 					// wherever one looked down the wind: foreshortened, the little it rises was most of what was left of its length)
-					vec3 e1 = 0.5 * smoke / R, e2 = vec3(wn * 1.5, 0.0), e3 = vec3(0.0, 0.0, 0.62), Y = normalize(vec3(0.0, 0.0, 1.0) - kw * kw.z), X = cross(Y, kw);
+					vec3 e1 = 0.5 * smoke / R, e2 = vec3(wn * 2.2, 0.0), e3 = vec3(0.0, 0.0, 0.62), Y = normalize(vec3(0.0, 0.0, 1.0) - kw * kw.z), X = cross(Y, kw);
 					vec3 u1 = vec3(dot(e1, X), dot(e2, X), dot(e3, X)), u2 = vec3(dot(e1, Y), dot(e2, Y), dot(e3, Y)); float m11 = dot(u1, u1), m12 = dot(u1, u2), m22 = dot(u2, u2), mid = 0.5 * (m11 + m22), off = sqrt(0.25 * (m11 - m22) * (m11 - m22) + m12 * m12), an = 0.5 * atan(2.0 * m12, m11 - m22);
 					rx = cos(an) * X + sin(an) * Y; ry = cos(an) * Y - sin(an) * X; if (dot(rx, e1) < 0.0) rx = -rx; if (ry.z < 0.0) ry = -ry; sx = R * sqrt(mid + off); flat_ = sqrt(max(mid - off, 0.05));
 across_ = smoothstep(0.30, 0.80, length(e1 - kw * dot(e1, kw)) / max(length(e1), 1e-3)); a *= mix(0.55, 1.0, across_);

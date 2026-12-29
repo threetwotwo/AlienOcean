@@ -22,7 +22,7 @@ void touch_foam(inout SeaFoam f, vec2 x, float fp) {
 #ifndef SEA_FROM
 	float big = smoothstep(1.5, 3.0, sz); vec2 lc = vec2(0.0), wd = normalize(sea_wind.xy + vec2(1e-6, 0.0)); if (big < 1.0) lc = foam_lace(p, c, fp, size, 1.25, gather, vec2(0.0));
 	if (big > 0.0) lc = mix(lc, foam_streaks(vec2(2.4 * dot(p, wd), dot(p, vec2(-wd.y, wd.x))), clamp(1.15 * c, 0.0, 1.0), clamp(w.y, 0.0, 1.0), 0.15), big);      // (what is left of a ship's wake lies as the open sea's foam does, in streaks, look/sea_foam_lace)
-	float beaten = big * smoothstep(0.16, 0.50, w.x) * clamp(0.35 + 1.3 * w.y + 0.65 * smoothstep(0.35, 0.80, w.x), 0.0, 1.0); if (beaten > 0.0) lc = mix(lc, wake_crumbs(p / size, c, fp / size), beaten);
+	float beaten = big * smoothstep(0.05, 0.28, w.x) * clamp(0.60 + 1.3 * w.y + 0.65 * smoothstep(0.35, 0.80, w.x), 0.0, 1.0); if (beaten > 0.0) lc = mix(lc, wake_crumbs(p / size, c, fp / size), beaten);
 #else
 	const float beaten = 0.0; vec2 lc = foam_lace(p, c, fp, size, 1.25, gather, vec2(0.0));
 #endif
