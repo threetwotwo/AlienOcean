@@ -113,6 +113,14 @@ func _exit_tree() -> void:
 var org := Vector4.ZERO      # centre x, z, size m, base; w 0 = off
 var haze := 0.0              # god_haze now
 
+## A room of the level with waves of its own (world_root.gd set_rooms "sun"), k = how far she is in it. A pattern cannot change its length without racing over the sand, so the level's
+## waves lie down in the first half of the door and the room's rise in the second.
+static func room(k: float, sun: Dictionary) -> void:
+	if level.is_empty(): return
+	if not level.has("own"): level.own = [level.waves, level.wave_m, level.haze]
+	var o: Array = level.own; var w := float(sun.get("waves", o[0])); var inside := k >= 0.5 and not sun.is_empty()
+	level.waves = o[0] if sun.is_empty() else w * (2.0 * k - 1.0) if inside else o[0] * (1.0 - 2.0 * k)
+	level.wave_m = float(sun.get("wave_m", o[1])) if inside else o[1]; level.haze = lerpf(o[2], float(sun.get("haze", HAZE_OF_WAVES * w)), k) if not sun.is_empty() else o[2]
 ## where the light that falls on p came through the surface (as look/caustics.gdshaderinc)
 static func entry(p: Vector3, water_y: float, sun_w: Vector3) -> Vector2:
 	return Vector2(p.x, p.z) + Vector2(sun_w.x, sun_w.z) * (maxf(water_y - p.y, 0.0) / maxf(sun_w.y, 0.2))

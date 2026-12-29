@@ -17,13 +17,15 @@
   "glow_beams": 2,
   "red": 0.85,
   "ev": -0.5,
-  "ev_top": -1.2, "ev_sand": 18,
+  "ev_top": -1.2,
+  "ev_sand": 18,
   "warmth": 1.2,
   "bounce": 0.7,
   "whole_sky": 1.0,
   "fill": 1.4,
   "film": 1.0,
-  "film_ev": 2.3, "film_top": 5, 
+  "film_ev": 2.3,
+  "film_top": 5,
   "film_strength": 1.0,
   "film_contrast": 1.6,
   "film_blue": 1.0,
@@ -43,30 +45,118 @@
   "shade_white": 0.1,
   "own": 1.0,
   "shade_lift": 0.75,
-  "slope": 0.03, "deep": 0.3, "beam": 1.0
+  "slope": 0.03,
+  "deep": 0.3,
+  "beam": 1.0,
+  "beam_edge": 1.0
  },
  "rooms": [
   {
-   "what": "the First Cave: the eye opens in the dark, more silt hangs in the still water so the sun's beams stand in it",
+   "what": "the new First Cave",
    "at": [
-    18,
-    -19,
-    -15
+    20.5,
+    -21,
+    -13
    ],
-   "r": 14.5,
-   "scatter": 7, "edge": 6,
+   "r": 15.5,
+   "scatter": 7,
+   "edge": 5,
    "water": {
-    "ev": 0.74, "red": 0.93,
-    "silt": 1.15, "clear": 6.2,
-    "glow_beams": 15,
-    "warmth": 0.12,
+    "ev": 0.9,
+    "red": 0.72,
+    "silt": 1.8,
+    "clear": 3.8,
+    "glow_beams": 30,
+    "warmth": 0.4,
     "bounce": 1.6,
     "film_contrast": 1.6,
     "film_top": 0.5,
     "sand": 0.5,
-    "glow": 5.5,
+    "glow": 7,
     "fill": 6,
-    "slope": 0.09, "deep": 0.46, "neutral": 19.5, "beam": 0.55, "own": 0.8, "film_strength": 0.93, "cdom": 0.045
+    "slope": 0.12,
+    "deep": 0.52,
+    "neutral": 19.5,
+    "beam": 0.9,
+    "own": 0.8,
+    "film_strength": 0.93,
+    "cdom": 0.045,
+    "beam_edge": 3,
+    "net": 0.3
+   },
+   "sun": {
+    "waves": 0.6,
+    "wave_m": 1.2
+   }
+  },
+  {
+   "what": "the passage from the Canyons: between day and dark",
+   "at": [
+    41.5,
+    -23.6,
+    -15.2
+   ],
+   "r": 5.5,
+   "edge": 5,
+   "water": {
+    "ev": 0.4,
+    "red": 0.82,
+    "silt": 1.0,
+    "clear": 7,
+    "glow_beams": 15,
+    "warmth": 0.4,
+    "bounce": 1.6,
+    "film_contrast": 1.6,
+    "film_top": 0.5,
+    "sand": 0.5,
+    "glow": 5,
+    "fill": 6,
+    "slope": 0.07,
+    "deep": 0.56,
+    "neutral": 19.5,
+    "beam": 0.55,
+    "own": 0.8,
+    "film_strength": 0.93,
+    "cdom": 0.045
+   },
+   "sun": {
+    "waves": 0.6,
+    "wave_m": 1.2
+   }
+  },
+  {
+   "what": "the way out: between dark and day",
+   "at": [
+    1.5,
+    -17.4,
+    -15.8
+   ],
+   "r": 4.5,
+   "edge": 5.5,
+   "water": {
+    "ev": 0.4,
+    "red": 0.82,
+    "silt": 1.0,
+    "clear": 7,
+    "glow_beams": 15,
+    "warmth": 0.4,
+    "bounce": 1.6,
+    "film_contrast": 1.6,
+    "film_top": 0.5,
+    "sand": 0.5,
+    "glow": 5,
+    "fill": 6,
+    "slope": 0.07,
+    "deep": 0.56,
+    "neutral": 19.5,
+    "beam": 0.55,
+    "own": 0.8,
+    "film_strength": 0.93,
+    "cdom": 0.045
+   },
+   "sun": {
+    "waves": 0.6,
+    "wave_m": 1.2
    }
   }
  ]

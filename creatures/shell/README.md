@@ -116,3 +116,12 @@ What the judges' notes taught on the last pass:
 
 ## Eyes stay free (crab.py, words `sight` and `swing` of the nets)
 A fan's hairs end where they would cross what the eyes look at: a cone in front of each eye, tried at rest and with the arm swung down and folded in, as it is while the crab feeds. In the lagoon hairs had lain across one eye, which no picture at rest shows.
+
+## Glass with a heart (1.3, the clear shrimp)
+- The first try copied the colour of one photo (green jelly). It sank into green coral and no longer read as this shrimp: judged worse than the old one. Red and white marks on clear glass are its sign; keep what is good in the old body.
+- "Milky plastic film" was the paint, not the light: `glass(k)` and organs are kept on the colours' curve, so .13 stands there as .4. A tint of the head and the muscle of the tail at .15 made a wall of milk. Now .01 and .05.
+- What lies inside must be dense and darker than one wants it: light and the clear walls before it make honey into cream. An orange liver and golden eggs under the belly (organ `eggs`: beads, each with its own bright point) are what one sees from a step away.
+- A rim that only mirrors the water beside it is not seen before that same water. `rim_light` and `rim_pow` in fish/shell_hair.gdshader give clear glass a bright unbroken outline (0 and 3.2 leave the others as they were).
+- Limb word `gape` [half way, at the tip]: how far the second finger of a small pincer stands off. Open tongs read as hands, closed ones as a felt pen.
+- The two long arms held out in front at the height of the chest made it another animal at a glance; hung down they were three more legs.
+- Walking legs carry few, uneven bands with clear stretches between; the arms keep all of theirs. Every limb banded alike is a tangle. Leg roots stand apart along the chest, or all legs come out of one knot.
