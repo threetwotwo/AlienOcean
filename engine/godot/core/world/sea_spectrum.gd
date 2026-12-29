@@ -125,6 +125,11 @@ static func young_storm(force := 11, deg := 40.0) -> Dictionary:
 	var p := beaufort(force); var up := float(WMO_HS[force]) / 11.5
 	p.wind_deg = deg; p.swell_deg = deg; p.fetch_km = 0.515 * float(p.fetch_km); p.swell_hs = 7.4 * up; p.swell_tp = 10.8 * sqrt(up); p.swell_s = 14.0; p.heap = 4.4; return p
 
+## A storm whose waves break by rule (29 Dec 2026, white water thread; Gary: "Focus on the physics / math first", "Looking better so far"): force 10 to 11 over 60 km, short and steep, 6.5 m high, some 56 m from crest to crest. Steeper on average than a
+## real sea, on purpose: so near the eye there is always a crest about to fall. breakers: the sea wears WhiteWater's storm programs; break: at which gathering of the water a crest breaks and how it goes on (look/sea_white.glsl). Sources: plans/whitewater/NOTES.md
+static func breaking_storm(deg := 40.0) -> Dictionary:
+	var p := young_storm(11, deg); p.merge({"swell_hs": 6.5, "swell_tp": 6.0, "swell_s": 5.0, "heap": 2.6, "U10": 26.0, "fetch_km": 60.0, "chop": 1.25, "breakers": true, "break": [0.5, 0.34, 0.5, 5.0]}, true); return p
+
 static func _table(t: Array, U: float) -> float:
 	if U <= t[0][0]: return t[0][1]
 	if U >= t[-1][0]: return t[-1][1]
