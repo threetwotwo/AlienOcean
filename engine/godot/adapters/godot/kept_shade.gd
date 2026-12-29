@@ -144,7 +144,7 @@ func _notification(what: int) -> void:
 
 # ---- what throws
 
-const SHARE := 800; const SHARE_MS := 4.0      # what is gathered in one picture: new batches (more would overrun the Mac's hand-over buffer, adapters/godot/first_picture.gd: all at once took 130 of 64 KB, 28 Dec), and time
+const SHARE := 800; static var SHARE_MS := 4.0      # what is gathered in one picture: new batches (more would overrun the Mac's hand-over buffer, adapters/godot/first_picture.gd: all at once took 130 of 64 KB, 28 Dec), and time
 var _jobs := []; var _spent := 0.0
 func _gather() -> void:
 	_drop(); _dirty = false; _new.clear(); _jobs.clear(); _spent = 0.0
@@ -304,7 +304,7 @@ func _process(_dt: float) -> void:
 func _step(eye: Vector3) -> void:
 	if not scenario.is_valid(): scenario = RenderingServer.scenario_create(); _make()
 	if _dirty: _gather()
-	elif not strangers.is_empty():
+	elif not strangers.is_empty() and _jobs.is_empty():      # (while things are being gathered the old answer about strangers does not count: until 29 Dec 2026 a gathering of more than one picture was never finished, and the kept shade stayed off for good)
 		_n += 1; if _n % 30 != 0 or _still_there(): return
 		_gather()
 	if not _jobs.is_empty():
