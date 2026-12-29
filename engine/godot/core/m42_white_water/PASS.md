@@ -13,6 +13,7 @@ Sources and numbers: project files plans/whitewater/NOTES.md, first chapter.
 | breaking | on the foam map, once a picture: where the squeeze of the water passes its bar a roller is born, runs with the crest, leaves foam that fades with 4.2 s | look/sea_white.glsl |
 | foam | the map says how much, a tile says where. Since 29 Dec 17:30 Bangkok the tile is cloud (Gary: "Soft cloudy wisps. Can you use cloud work?"): the sky's own cloud laws baked flat; it gathers where the water draws together, on every sharp ridge, and is cream in the sun | look/foam_cloud, look/sea_foam_shade (WHITE_VEIL), tools/white_water/foam_cloud.py; AO_FOAM_TILE=foam_mix or foam_paint (the older ones), AO_FOAM_VEIL=0 |
 | spray | 65,536 parcels of mist, drops and lumps, thrown where the roller runs and by whatever breaks the surface (SeaTouch's rows; three kinds: a ship's, an animal's, a swimmer's), carried by the wind's own profile, torn by the air, dying at the water or after mist_s | look/spray_parcels.*, adapters/godot/spray_parcels.gd |
+| a hull | what a ship shoves aside leaves it as ONE joined sheet along its waterline (Gary, 29 Dec 16:54Z: "the sprays especially the ones in direct contact is still rough. Like ai coded. More natural. Use real life or film refs?"; photographs: plans/whitewater/refs/real_ships). Its form is read off any mesh; how hard it pushes into the water there and then says how high it goes; the sheet tears to strings, drops and mist, whitens the sea where it falls; water that stood over the deck pours off again | adapters/godot/hull_wave.gd, look/hull_wave.glsl, look/hull_wave.gdshader, tests/test_hull_wave.gd |
 | the sun on it | a soft shine on the wave, small sparks on its ripples | look/sea_top (WHITE_VEIL) |
 | the seas before it | breaking_storm and fair_gale put 60 to 64 % of their height into one octave of lengths and nothing over 100 m: folds in a cloth, not a sea (tests/test_storm_waves.gd measures it). Kept for comparison in tools/storm_lab.gd, worn by no place | core/world/sea_spectrum.gd |
 
@@ -35,11 +36,13 @@ On only for a sea with "breakers": true: SeaSurface.take(sea) puts the storm's p
 | under a closed sky | water steel, foam and mist white (sf_clear) | seen beside today's storm, 22:45 |
 | tests: sea_programs, fft_sea, foam_life, shader_numbers, sea_cull, far_sea, horizon_row, mood_under | pass | pass |
 | storm waves: height within 20 % of the WMO table, no octave over .60 of it, long, middle and short waves all there (tests/test_storm_waves.gd) | pass | pass, 29 Dec 20:55: 5.6, 7.1, 9.0, 11.6 m at force 8 to 11 |
+| a hull (tests/test_hull_wave.gd): lying still it throws nothing; let down at 4 and 8 m/s the water goes higher each time; neighbours in the sheet under 1 m apart (the middle one); under 2 % of it inside the hull | pass | 30 Dec, 01:48: 0.00 m3; 4.6 and 10.3 m; .86 m; .04 % |
+| a hull's program on the Mac's compiler | to be agreed | 787 a pixel (up to five skins deep), 667 a corner, 147,000 corners, only while a ship is there |
 | time on the Mac | to be agreed | NOT MEASURED |
 
 ## What Gary would notice first
 A carpet of white with hard rims; foam that slides or flickers; grey slits; black specks; spray as cotton balls or rows of dots; all patches of one size; a crest that is a line of teeth. Each was seen, and has its cause written at its place in the code.
 
 ## Open
-A ship's wake and bow spray are made this way already. The girl's, the animals' and Atlas's splashes can be (AO_SPLASH_CLOUD=1), but stay as approved (PR 893) until Gary has seen both side by side.
+A ship's bow wave is made this way (HullWave, so far on the grey test ship only: the game has no ship at the surface yet); its stern wash is not. The girl's, the animals' and Atlas's splashes can be (AO_SPLASH_CLOUD=1), but stay as approved (PR 893) until Gary has seen both side by side.
 The calm sea's mirror has the same slip that made the storm's black specks: straight down it ends in nought instead of 2 % (look/sea_top, the line of R). To be mended with a before and after.
