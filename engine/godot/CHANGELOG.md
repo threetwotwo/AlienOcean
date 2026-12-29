@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, damage thread): the ship takes damage from every side
+- Gary: "Combine the best parts of previous version", "The engines need to be able to be dented/ damaged. The front and back", "Glass dome can be scratched. Also its frame".
+- One mix (`look/ship_scars.gdshaderinc`): the hollow, the layers and the shaded edge of the second pass; the calm bare patch and the broad brushed scrapes of the first. A blow bares ONE patch, where the hollow is deepest. The haze from 4 m is gone: the far mean by amount is replaced by soft edges as wide as a dot of the screen.
+- Lips: within 20 cm of an engine's front or back (`ship_scars.gd` AXLE, LIP) both walls, the rubber and the guard go in together (dent_out.w 10 and more), 42 mm at most. WHY the ring round the duct goes in less (20 mm): the duct's wall is one straight piece past the screw, which has 19 mm of room. The ring that holds the lamp's lens stays. A lip is marked over its edge and its outside alike. Screws wear no marks.
+- Glass: `ship_scars.gd` _scratch(), pane() in the same list of marks, kept in the ball's own axes, as the ball turns in the hull; at most eight, none pushes a mark off the hull. `look/ship_pane.gdshaderinc`: hair lines that light up when the sun stands across them. From her seat fainter, none in the middle of her view.
+- An engine is turned back to rest for touches up to 1.5 m behind its axle (1.2 before: a hit from behind was kept in the wrong place).
+- `test_ship_scars.gd` S4 rewritten (faint lines on the glass, no torn paint), S14 lips (fault deep_lip), S15 glass (fault glass_greedy). For the M1: hull pixel program see the pull request (10,267 before), ball 4,721, ball from inside 1,270. Not timed on the Mac. `tools/ship_look.gd` view pane.
+
 ## 0.6.0-dev (29 Dec 2026, ships thread): scars in layers, dents that go in, a hull painted anew
 - Gary: "Check values. Add more layers. If not they would still look like stickers. Can de dent system be improved too". WHY it looked stuck on: in grey, bare metal and orange paint were equally light; only the hue told them apart, and every hole had the same outline all round.
 - `look/ship_scars.gdshaderinc`: each layer has its own lightness (matt scuffed paint, paint worn thin, pale primer, dark undercoat, metal with gouges), each shows by a grain of its own; a hole's upper edge throws a shadow, its lower edge is lit; a scrape leaves fine lines in the paint.

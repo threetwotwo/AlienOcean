@@ -62,6 +62,6 @@ void fragment() {
 	float l = (exp(-pow((s - inner) / max(0.006, px), 2.0)) * 0.8 + smoothstep(0.985 - px, 0.995, s)) * line * (0.35 + 0.65 * smoothstep(-0.6, 0.8, N.y));
 	vec3 up = reflect(V, N); col += soft * (l + sky_k * smoothstep(0.82, 0.97, up.y) * smoothstep(1.0, 0.7, c) * (1.0 - under));
 	col += cast_light(soft) * made * cast_joint(normalize(on_ball), px_n) * smoothstep(1.0, 0.93, s) * under;
-	if (pane_n > 0) { vec2 h = pane_lines(on_ball, length(fwidth(on_ball)) * 0.7, normalize(normalize(water_sun_w - V) * mat3(MODEL_MATRIX))) * smoothstep(1.0, 0.90, s) * worn_k; col += soft * (0.50 * h.x + 1.6 * h.y) * under; }
+	if (pane_n > 0) { vec2 h = pane_lines(on_ball, length(fwidth(on_ball)) * 0.7, normalize(normalize(water_sun_w - V) * mat3(MODEL_MATRIX))) * smoothstep(1.0, 0.90, s) * worn_k; col += soft * (0.30 * h.x + 0.9 * h.y) * under; }
 	ALBEDO = col * water_exposure; ALPHA = clamp(k + l * 0.4, 0.0, 1.0);
 }
