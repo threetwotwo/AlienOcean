@@ -9,7 +9,8 @@
 ## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (lifted in his dock: his lens 318 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
 ## SM15 nothing of the case stands before the left screen: it lies turned as its case was built (fault tilt: turned to a point 8 cm lower, as it was for half a day)
 ## SM16 the feelers it knows rock by tilt with the hull (fault upright: as until 29 Dec 2026; in a climb a foot was felt 25 cm beside where it is, and stood 16 cm deep in the fallen arch)
-## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt|upright]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
+## SM17 near, middle and far model wear one coat, the builder's own (tools/small_sub/sub_b.py coat: the dye of her suit), and no other strong colour covers more of the hull (fault yellow: as until 29 Dec 2026)
+## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt|upright|yellow]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
 const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd"); const Aboard := preload("res://core/m09_vessel/aboard.gd"); const Cockpit_ := preload("res://adapters/godot/cockpit.gd")
 var fails := 0
@@ -35,12 +36,13 @@ func cushion_top(v: PackedVector3Array, t: PackedInt32Array, s: Dictionary) -> f
 func _initialize() -> void:
 	var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VesselRig_.RECORD)); var a := OS.get_cmdline_user_args(); var fault := a[a.find("--fault") + 1] if a.has("--fault") else ""
 	if not FileAccess.file_exists(VesselRig_.DIR % 0): print("SKIP the sub's model is not here (assets.lock.json, assets/vessel)"); quit(0); return
-	var tris := []; var pts := {}; var at := {}; var tri := {}
+	var hull_paint := [PackedColorArray(), PackedColorArray(), PackedColorArray()]; var tris := []; var pts := {}; var at := {}; var tri := {}
 	for lod in 3:
 		var d := GLTFDocument.new(); var st := GLTFState.new(); ok(d.append_from_file(VesselRig_.DIR % lod, st) == OK, "model %d opens" % lod); var n: Node = d.generate_scene(st); var k := 0
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			for i in mi.mesh.get_surface_count():
 				var arr: Array = mi.mesh.surface_get_arrays(i); k += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+				if String(mi.name) == "body" and arr[Mesh.ARRAY_COLOR] != null: hull_paint[lod].append_array(arr[Mesh.ARRAY_COLOR])
 				if lod == 0: tri[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_INDEX]
 				if lod == 0: at[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = mi.position
 				if lod == 0: pts[String(mi.name) + "/" + String(mi.mesh.surface_get_material(i).resource_name)] = arr[Mesh.ARRAY_VERTEX]
@@ -149,4 +151,14 @@ func _initialize() -> void:
 	sub_._collide(1.0 / 60.0, -sub_.frame().basis.z, {"resolve_collisions": func(p: Vector3, v: Vector3, _r: float) -> Dictionary: asked.append(p); return {"pos": p, "vel": v, "impact": 0.0, "contact": false, "slide_speed": 0.0, "material": "rock"}})
 	for i in rec.drive.probes.size(): var p: Array = rec.drive.probes[i]; off = maxf(off, asked[i + 1].distance_to(hull_ * Vector3(p[3], p[1], -float(p[0]))))
 	ok(asked.size() == rec.drive.probes.size() + 1 and off < 0.001, "SM16 climbing and leaning, its %d feelers stand where the hull stands (%.0f mm off)" % [rec.drive.probes.size(), off * 1000.0])
+	# the coat: for each weight the strong colour most of the hull's points wear
+	var said := RegEx.create_from_string("coat=os.environ.get\\('COAT','(#[0-9a-f]{6})'").search(FileAccess.get_file_as_string("res://tools/small_sub/sub_b.py")); var coat := said.get_string(1) if said != null else ""; var worn := []
+	if fault == "yellow": coat = "#fbd020"
+	for lod in 3:
+		var many := {}
+		for c: Color in hull_paint[lod]:
+			var see := Color(c.r * c.r, c.g * c.g, c.b * c.b).linear_to_srgb(); if see.s > 0.7 and see.v > 0.6: var k_ := "#" + see.to_html(false); many[k_] = many.get(k_, 0) + 1
+		var most := ""; for k_: String in many: if most == "" or many[k_] > many[most]: most = k_
+		worn.append(most)
+	ok(coat != "" and worn.all(func(w: String) -> bool: return w != "" and absf(Color(w).r - Color(coat).r) + absf(Color(w).g - Color(coat).g) + absf(Color(w).b - Color(coat).b) < 0.02), "SM17 its coat is %s near, in the middle and far off: %s" % [coat, worn])
 	print("SUB MODEL ", fails, " failed"); quit(1 if fails > 0 else 0)

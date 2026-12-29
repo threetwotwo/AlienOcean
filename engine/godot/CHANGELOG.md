@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, ships thread): the ship wears the orange of her suit
+- Gary, 29 Dec: "How about painting the ship closer to the girl orange suit instead of yellow"; in the game on his card "Yes, her suit's orange". Hull, engines, lamps, tail and lid are #ee9f12, the dye of her suit, instead of #fbd020. Tried beside it: #e8850f, too deep.
+- Only the paint: `tools/small_sub/recoat.py` changes the colour that stands in the points of a built model, every form and every other colour stays byte for byte (assets/vessel r25; the skins stay r20). `sub_b.py` builds in the same colour from now on. Test: `test_sub_model.gd` SM17 (fault yellow).
+- Known: at blue hour the hull turns copper with a little pink, where the yellow turned dull gold.
+
 ## 0.6.0-dev (29 Dec 2026, ships thread): from 11 m on the ship is drawn in few pieces
 - Nothing to see: the picture is the same (62 of 518,400 dots differ, by the seams). To5G's Mac run of 28 Dec: the view with the ship was the one that got slower, and what costs there is triangles and pieces.
 - Its small moving parts (rams, sticks, wheels, the lid in the ball, buttons) were a piece of their own each in every weight of the model, and once more for the shadow. In the two lighter weights they are one with what they sit on (`adapters/godot/vessel_rig.gd` _join): 17 pieces instead of 43 from 11 m, 13 instead of 31 from 30 m. Engines, propellers and tail still move there, the lamps up to 30 m.
