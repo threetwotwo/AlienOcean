@@ -82,7 +82,8 @@ func plug_tick(dt: float, services) -> void:
 		var f: Dictionary = cam_core.finished
 		var depth: float = services.water_y(eye.x, eye.z) - eye.y
 		var fresh: bool = log_.add_clip(f.species, f.name, f.doing, f.seconds, f.dist, depth, services.clock.t)
-		_say("%s, %s" % [f.name, f.doing], fresh); events.append([services.clock.t, "clip", "%s/%s" % [f.species, f.doing]])
+		if not get_tree().get_nodes_in_group("companions").any(func(n): return n.met(f)): _say("%s, %s" % [f.name, f.doing], fresh)      # a species Atlas does not know: he scans it, that says it all
+		events.append([services.clock.t, "clip", "%s/%s" % [f.species, f.doing]])
 	# her hands: a sample being taken is seen through her own eyes, never a cut (DESIGN.md)
 	taking = ui != null and ui.picker.progress > 0.02 and String(ui.picker.current.get("id", "")).begins_with("sample:")
 	if cam != null:

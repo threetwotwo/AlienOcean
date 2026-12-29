@@ -10,7 +10,7 @@ const LONG := 0.52      # m: half a scratch
 ## DEGREES OF DAMAGE (Gary, 28 Dec: "Use them together for varying degrees of damage"): how much paint is gone says how it looks, from scuffed lacquer (0.2) over a few fine lines (0.4) to torn paint and bare metal (0.7 and more). A blow counts by its speed, a scrape by its speed too, and what comes again to the same place adds up.
 const LIGHT := 0.22; const CRASH := 0.95      # paint gone after one blow just felt, and after one at HARD
 const MOST := 48      # places; when all are taken a worse one takes the place of the faintest: the crash you remember stays, the scuff you never saw goes
-const WORN := 2.40      # m2 of coat, about: the nearer it comes to that, the less a new knock takes. An hour of careless driving must still leave a yellow ship
+const WORN := 2.40      # m2 of coat, about: the nearer it comes to that, the less a new knock takes. An hour of careless driving must still leave a painted ship
 const WASH := 70.0; const FRESH := 4      # s in which the sea takes the lime down to a third; how many places can carry it at once
 var marks: Array[Dictionary] = []      # at, along (unit; the way it was dragged, zero = a straight blow), r (m), a (0..1, how much paint is gone)
 var fresh: Array[Dictionary] = []      # at, along, r, k (0..1)

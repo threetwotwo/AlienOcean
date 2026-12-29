@@ -73,6 +73,7 @@ func draw(alpha := 1.0) -> void:
 	if mq.skin_body != null and "rides" in mq.skin_body:      # in a vessel's cabin there is air, and it goes along with her
 		var ab = body.motor.act.aboard if body.motor.act.kind == "aboard" else null; var dry: float = ab.vessel.air_at((pose.headMat as Transform3D).origin) if ab != null and ab.vessel != null and ab.vessel.has_method("air_at") else 0.0
 		mq.skin_body.rides = ab.vessel.room() if dry > 0.0 else null; mq.skin_body.in_air = maxf(mq.skin_body.in_air, dry)
+	if mq.skin_body != null and "LID_DOWN" in mq.skin_body: brig.lid_down = mq.skin_body.LID_DOWN if OS.get_environment("AO_GIRL_EYE_SIDE") != "0" else brig.LID_TRACK      # (girl_model.gd) her lids as she looks down
 	if mq.skin_body != null and "cloth" in mq.skin_body and mq.skin_body.cloth != null: mq.skin_body.cloth.lungs = brig.lungs      # her chest and belly swell under her jacket
 	if mq.skin_body != null and "pack" in mq.skin_body and mq.skin_body.pack != null:      # her backpack breathes with her and pushes while she swims (girl_pack.gd)
 		var pk = mq.skin_body.pack; pk.breath = clampf(float(brig.brain_out.get("breathSignal", 0.4)), 0.0, 1.0)

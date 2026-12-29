@@ -8,6 +8,7 @@ const LIFE := 3.2         # DEFAULT (s): until one is too thin to see
 const SPREAD := 0.8      # DEFAULT, ESTIMATE: how fast one widens, in gapes squared a second
 const DRAG := 3.2         # DEFAULT (1/s): how soon it has lost the push it left with
 const SINK := 0.25        # DEFAULT (gapes/s)
+const SOFT := 0.012       # DEFAULT (m), for mouths this wide and wider
 const SHADER := preload("res://blockout/blockout_silt.gdshader")
 
 var puffs: Array = []     # {p, v, r (m), g (gape, m), s (0..1), age, h (its own number)}
@@ -16,11 +17,14 @@ var _rng := RandomNumberGenerator.new()
 func _init() -> void:
 	_rng.seed = 977; var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 12; ball.rings = 6
 	multimesh = MultiMesh.new(); multimesh.transform_format = MultiMesh.TRANSFORM_3D; multimesh.use_custom_data = true; multimesh.mesh = ball; multimesh.instance_count = MOST; multimesh.visible_instance_count = 0
-	var m := ShaderMaterial.new(); m.shader = SHADER; m.render_priority = 2; m.set_shader_parameter("full", 0.85); m.set_shader_parameter("soft", 0.012); m.set_shader_parameter("fine", 4.6); m.set_shader_parameter("lit", Vector2(0.62, 1.12)); m.set_shader_parameter("near_by", Vector2(0.03, 0.15)); material_override = m
+	var m := ShaderMaterial.new(); m.shader = SHADER; m.render_priority = 2; m.set_shader_parameter("full", 0.85); m.set_shader_parameter("soft", SOFT); m.set_shader_parameter("fine", 4.6); m.set_shader_parameter("lit", Vector2(0.62, 1.12)); m.set_shader_parameter("near_by", Vector2(0.03, 0.15)); material_override = m
 	top_level = true; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; gi_mode = GeometryInstance3D.GI_MODE_DISABLED; visible = false; layers = SeaFloorMap.EYE_ONLY
 
 ## 1 = the sand of the place, 0 = the turf and chalk a bite scrapes off a rock.
 func of(sand: float) -> void: material_override.set_shader_parameter("grain", Vector3(0.72, 0.74, 0.5).lerp(Vector3.ONE, sand))
+
+## How soon a ball fades out before what lies in it, and how near the eye it may hang, for a mouth this wide: both were lengths of a snapper's puff, and a small fish's was thinner than the first and never seen.
+func _small(gape: float) -> void: material_override.set_shader_parameter("soft", minf(SOFT, gape)); material_override.set_shader_parameter("near_by", Vector2(0.03, 0.15) * minf(gape / SOFT, 1.0))
 
 func puff(at: Vector3, v: Vector3, gape: float, wide: float, strength: float) -> void:
 	if puffs.size() >= MOST: puffs.pop_front()
@@ -28,6 +32,7 @@ func puff(at: Vector3, v: Vector3, gape: float, wide: float, strength: float) ->
 
 ## The mouth comes down at `at` on ground that faces n: dust goes out from under it on all sides.
 func strike(at: Vector3, n: Vector3, gape: float, much := 1.0) -> void:
+	_small(gape)
 	var u := n.cross(Vector3(0.31, 0.2, 0.93)).normalized(); var w := n.cross(u); var a := _rng.randf() * TAU
 	for k in int(24 * much): a += TAU / 24.0 * 5.0 + _rng.randf_range(-0.25, 0.25); var out := u * cos(a) + w * sin(a); puff(at + (out * 0.8 + n * 0.2) * gape, (out * _rng.randf_range(1.5, 7.0) + n * _rng.randf_range(0.8, 4.0)) * gape, gape, _rng.randf_range(0.28, 0.65), _rng.randf_range(0.5, 1.0) * minf(1.5 * much, 1.0))
 

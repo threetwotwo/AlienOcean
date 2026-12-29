@@ -375,6 +375,10 @@ for f in rest inside; do "$G" --headless --path . --script res://tests/test_soft
 echo "== The girl's hair in the water (stays behind on a turn, streams back, never through her)"
 "$G" --headless --path . --script res://tests/test_girl_hair.gd 2>&1 | grep -E "FAIL|girl hair"; "$G" --headless --path . --script res://tests/test_girl_hair.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_girl_hair.gd -- --fault >/dev/null 2>&1 && { echo "GIRL HAIR PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl hair planted fault caught"
+echo "== The girl's face and sleeves close up (her blink, her lids and lashes, how far her eyes turn, her lips, her shoulders)"
+for t in test_blink test_eye_life test_girl_lids test_girl_mouth test_girl_arms; do AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || rc=1; grep -E "FAIL|PASS|SCRIPT ERROR" "$OUT/$t.txt"; done
+for f in "test_blink AO_BLINK=0" "test_girl_lids NOHOP=1" "test_eye_life AO_EYE_LIFE=0" "test_girl_lids AO_GIRL_EYE_SIDE=0" "test_girl_lids FLAT=1" "test_girl_lids TORN=1" "test_girl_lids LOOSE=1" "test_girl_mouth STUCK=1" "test_girl_arms SHARE=0"; do t=${f% *}; v=${f#* }
+  env "$v" AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/$t.gd >/dev/null 2>&1 && { echo "$t PLANTED FAULT $v NOT CAUGHT"; rc=1; } || echo "$t planted fault $v caught"; done
 echo "== The girl's hands on things (her fingers touch what she holds, the hand stays on it while it moves)"
 "$G" --headless --path . --script res://tests/test_girl_hands.gd > "$OUT/girl_hands.txt" 2>&1 || rc=1; grep -E "FAIL|girl hands" "$OUT/girl_hands.txt"
 for f in open late level stiff hollow; do "$G" --headless --path . --script res://tests/test_girl_hands.gd -- --fault=$f >/dev/null 2>&1 && { echo "GIRL HANDS PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Girl hands planted fault $f caught"; done
