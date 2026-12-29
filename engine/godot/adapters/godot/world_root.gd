@@ -1078,9 +1078,9 @@ func make_surface(_size_m := 160.0) -> Node3D:
 	return s
 
 ## The cloud cover drawn: sky_overcast, or the storm's if the drawn sea is rougher (SeaSpectrum.storm_overcast, Gary 28 Nov:
-## storms bring overcast from force 7, full by force 10).
+## storms bring overcast from force 7, full by force 10). A mood that says how closed its sky is ("cover") knows it better: its low sun may break through over any sea (29 Dec).
 func effective_overcast() -> float:
-	var oc := sky_overcast
+	var oc := sky_overcast; if sky_mood.has("cover"): return oc
 	if is_instance_valid(_surface) and _surface.visible and _surface.fft:
 		oc = maxf(oc, SeaSpectrum.storm_overcast(float(_surface.fft.params.get("U10", 0.0))))
 	return oc
@@ -1692,23 +1692,23 @@ static func ground_lux_of_dome(s: Vector3) -> float:
 	return tot
 
 ## The stars, the Milky Way and the moons' faces of a mood (adapters/godot/star_field.gd). With no mood asked for the sky's program draws the old ones.
-var star_field: StarField
+var star_field: StarField; var stars_below: StarField      # (seen through the waves from under water)
 const PHOTO_SKY := 0.5      # (agx_effect.gd)
 static func sky_turn(days: float) -> float: return -deg_to_rad(fmod(rad_to_deg(TAU * (days - 0.5)), 360.0))
 func _push_stars(st: Dictionary) -> void:
 	var on := not sky_mood.is_empty(); sky_mat.set_shader_parameter("stars_apart", 1.0 if on else 0.0)
 	if not on:
-		if star_field: star_field.queue_free(); star_field = null
+		if star_field: star_field.queue_free(); star_field = null; stars_below.queue_free(); stars_below = null
 		return
-	if star_field == null: star_field = StarField.new(); add_child(star_field); sky_mat.set_shader_parameter("milky_map", StarField.milky_texture())
-	var way := StarField.asked(sky_mood); star_field.visible = not _under0 and float(st.total) < 50.0; sky_mat.set_shader_parameter("milky_k", float(way.milky) * (1.0 - float(st.overcast)))
+	if star_field == null: star_field = StarField.new(); add_child(star_field); stars_below = StarField.new(true); add_child(stars_below); sky_mat.set_shader_parameter("milky_map", StarField.milky_texture())
+	var way := StarField.asked(sky_mood); star_field.visible = not _under0 and float(st.total) < 50.0; stars_below.visible = _under0 and float(st.total) < 50.0; sky_mat.set_shader_parameter("milky_k", float(way.milky) * (1.0 - float(st.overcast)))
 	var wn := clampf((1.477 - log(maxf(0.18 / maxf(exposure, 1e-12), 1e-9)) / log(10.0)) / 3.0, 0.0, 1.0) if night_graded() else 0.0; var up := pow(2.0, agx_fx.night_sky * wn); var dark := smoothstep(50.0, 2.0, float(st.total))
 	# the moons: bright as pearls with a calm face, each in its own colour (Gary, 29 Dec: "Moons."), lifted for what the night's finish takes
 	var m := StarField.FACE.merged(sky_mood.get("moons", {}), true); var old := SkyClock.MOON_LOOK
 	var face := {"moon_cap": lerpf(old.moon_cap, float(m.cap) * up, dark), "moon_sat": lerpf(old.moon_sat, m.sat, dark), "moon_blue": lerpf(old.moon_blue, 1.0, dark), "moon_craters": lerpf(MOON_FACE, m.craters, dark), "maria": lerpf(old.maria, m.maria, dark), "moon_halo": lerpf(0.08 * MOON_FACE, m.halo, dark), "moon_halo_w": lerpf(1.6, m.wide, dark), "planetshine": lerpf(old.planetshine, m.shine, dark), "moon_a_night": Vector3(m.A[0], m.A[1], m.A[2]), "moon_b_night": Vector3(m.B[0], m.B[1], m.B[2])}
 	for k in face: sky_mat.set_shader_parameter(k, face[k])
 	var rim := func(n: String, i: int) -> Vector4: var d := to_godot(st[n].dir); return Vector4(d.x, d.y, d.z, deg_to_rad(SkyClock.MOONS[i].drawn_deg * MOON_DRAWN_K * 0.5))
-	star_field.push(way, st.sky, up * dark, rim.call("A", 0), rim.call("B", 1), float(st.total))
+	for f: StarField in [star_field, stars_below]: f.push(way, st.sky, up * dark, rim.call("A", 0), rim.call("B", 1), float(st.total))
 
 func _push_sky(st: Dictionary) -> void:
 	var mat := sky_mat; agx_fx.photo_sky = float(StarField.asked(sky_mood).photo) if not sky_mood.is_empty() else PHOTO_SKY

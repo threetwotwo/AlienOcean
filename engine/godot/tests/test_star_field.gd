@@ -3,6 +3,7 @@
 ##  SF2 the figures' stars stand in the picture where figures.json puts them (seen under the moonless night)
 ##  SF3 the bright stars flash once in a while, one by one and never all together, while the sky as a whole keeps its light
 ##  SF4 no stars by day, none under the water, none with no mood asked for (the old ones are drawn then)
+##  SF5 from under water (look/star_below.gdshader) the same stars stand where still water bends their light: all inside the round window, none outside it; none by day
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_star_field.gd
 extends SceneTree
 var w: WorldRoot; var cam := Camera3D.new(); var n := 0; var bad := 0; var pics := []; var at := []
@@ -35,9 +36,27 @@ func _process(_d: float) -> bool:
 	if n >= 30 and n < 190 and n % 2 == 0: var im := root.get_texture().get_image(); im.convert(Image.FORMAT_RGBF); pics.append(im)
 	if n == 190: _judge(); _look("trade_day", w.water.level + 1.8)
 	if n == 194: _ok("SF4", not w.star_field.visible, "by day no stars are drawn"); _look("star_night", w.water.level - 3.0)
-	if n == 198: _ok("SF4", not w.star_field.visible, "under the water no stars are drawn"); w.set_sky_mood(""); w.apply(w.water.level + 1.8)
-	if n == 202: _ok("SF4", not is_instance_valid(w.star_field) and float(w.sky_mat.get_shader_parameter("stars_apart")) == 0.0, "no mood: the old stars"); print("star field: ", bad, " failed"); quit(1 if bad else 0); return true
+	if n == 198: _ok("SF4", not w.star_field.visible, "under the water the stars of the air are not drawn"); _from_below(); return false
+	if n == 206: _judge_below(); _look("trade_day", w.water.level - 3.0)
+	if n == 210: _ok("SF5", not w.stars_below.visible, "none by day"); w.set_sky_mood(""); w.apply(w.water.level + 1.8)
+	if n == 214: _ok("SF4", not is_instance_valid(w.star_field) and float(w.sky_mat.get_shader_parameter("stars_apart")) == 0.0, "no mood: the old stars"); print("star field: ", bad, " failed"); quit(1 if bad else 0); return true
 	return false
+func _from_below() -> void:
+	var y := w.water.level - 3.0; w.set_sky_mood("star_night"); cam.look_at_from_position(Vector3(0, y, 0), Vector3(0, y + 1, 0), Vector3.BACK); w.set_fov(110.0); w.apply(y); at = []
+	var f: Dictionary = StarField.figures().whale; var fr := StarField.frame_of(f)
+	for s in f.stars: var d := (w.state.sky as Basis) * StarField.star_of(f, fr, s); var u := Vector3(d.x, 0, d.z) / 1.333; u.y = sqrt(1.0 - u.length_squared()); at.append(cam.unproject_position(cam.global_position + u * 2.0))
+func _judge_below() -> void:
+	var im := root.get_texture().get_image(); im.convert(Image.FORMAT_RGBF); var seen := 0; var out := 0; var white := 0
+	for p: Vector2 in at:
+		var best := 0.0; var ring := 0.0; var c := Color.BLACK
+		for y in range(-5, 6): for x in range(-5, 6): var q := (Vector2i(p) + Vector2i(x, y)).clamp(Vector2i.ZERO, Vector2i(959, 539)); var l := _lum(im.get_pixelv(q)); ring += l / 121.0; if maxi(absi(x), absi(y)) <= 3 and l > best: best = l; c = im.get_pixelv(q)
+		if best > ring + 0.01: seen += 1
+		if c.r > 0.85 * c.b: white += 1
+	var rim := 270.0 / tan(deg_to_rad(55.0)) * tan(asin(1.0 / 1.333))
+	for y in range(1, 539): for x in range(1, 959):
+		if Vector2(x - 480, y - 270).length() > rim + 6.0 and _lum(im.get_pixel(x, y)) > _lum(im.get_pixel(x - 1, y)) + 0.05: out += 1
+	if OS.get_environment("SHOW") != "": im.convert(Image.FORMAT_RGB8); im.save_png(OS.get_environment("SHOW"))
+	_ok("SF5", w.stars_below.visible and seen >= at.size() - 2 and out == 0 and white == 0, "from three metres down %d of the whale's %d stars stand where still water bends them, %d of them white (they take the blue of the water), %d points outside the window" % [seen, at.size(), white, out])
 static func _lum(c: Color) -> float: return .2126 * c.r + .7152 * c.g + .0722 * c.b
 func _judge() -> void:
 	var seen := 0; var im: Image = pics[0]; var off := 0.0
