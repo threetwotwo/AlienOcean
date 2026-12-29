@@ -5,6 +5,7 @@
 ## LANE="34.5,38,-5.5;40.5,40.2,-3.6" in a real place: instead of DRIVE she drives from place to place (x right, y away, z over the sea)
 ## REACH=sonar:1.0 (or lamps, call) = at that second her hand goes there and stays on it, to look at (views eyes, console); sonar:1.0:pass = there and back, as in play; several with ; between them
 ## NEAR=3,-1,5 she starts there: right, up, behind the ship (m)
+## WARM=2 = so many seconds before a shot everything is drawn already (the map of what lies under the sea fills only while pictures are drawn)
 ## LEAVE=20 = she climbs out at that second
 ## BOARD=10 = outside, she climbs in at that second (WAY brings her there first), and drives by DRIVE as soon as she sits
 ## SCARS="x,y,z,into,ax,ay,az,times;..." = at these places of the hull it was knocked: m/s into it, m/s along it, how often (the rest may be left out); WASHED=1 the reef's lime is off again; SCARS=@file = what var_to_str(v.scars.told()) wrote; several sets with | between them = one for each picture of AT
@@ -174,7 +175,7 @@ func _process(_d: float) -> bool:
 	for q in at_: near = near or (q > t - 0.06 and q < t + (0.35 if n > 0 else 0.75))
 	for q in cuts:
 		if t >= q[1] + 0.05 and t < q[2]: now = q[0]      # (the picture read here was drawn a frame ago: the first of a shot is still the one before)
-		near = near or (t > q[1] - 0.5 and t < q[2])
+		near = near or (t > q[1] - float(_env("WARM", "0.5")) and t < q[2])
 	RenderingServer.render_loop_enabled = near; if seated != null: seated.visible = t > float(_env("ATLAS_FROM", "0"))
 	if not at_.is_empty():
 		for q in at_: if t >= q - 0.001 and t < q + 0.099: root.get_texture().get_image().save_jpg("%s/%05.1f.jpg" % [out, q], 0.93); n += 1; print("%.1f s: state %d, looks at %s, nods %d, she is %.1f m away, turn %.2f, attends %s" % [t, v.mind.state, v.mind.what, v.mind.nods, g.girl.body.motor.swimmer.pos.distance_to(v.sub.pos), v.mind.turn, v.mind.heed]); _his(q)
