@@ -10,6 +10,7 @@ const SMILE_REST := 1.35      # the sculpted face is still and reads stern from 
 const BROW_REST := -0.55      # ... with the inner ends of her brows a little up (26 Dec 2026: flat brows and 0.45 of the smile took her charm away; brow_raise lifts the outer ends and made her look cross)
 const STRAIN_SHARE := 0.35    # and a swim doesn't make her frown
 const EYE_UP_SHARE := 0.4     # of the rig's gaze upwards: her iris is wide (36 deg of the ball, a real one 29), at a real eye's 25 deg up it went under the lid and she looked bored
+const EYE_SIDE := Vector2(0.11, 0.235)      # rad: sideways her iris follows the rig's gaze as it is up to the first and nears the second, never past it: for the same wide iris the rig's 35 deg (a person's) put half her pupil behind the corner of the eye, a sly look (29 Dec 2026, seen when her eyes got real things to look at); her head goes the rest
 const LID_UP_UV := 0.22       # how far the upper lid's edge goes up with eye_up at full, in the eye's own measure (1 = 30 mm): the lid's shade on the eye goes with it
 const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 ## metres from which the next, lighter version is drawn
@@ -346,13 +347,16 @@ func _put(b: String, x: Transform3D) -> void:
 	skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
 func _pose(b: String) -> Transform3D: return Transform3D(Basis(skel.get_bone_pose_rotation(idx[b])), skel.get_bone_pose_position(idx[b]))
 
+static func eye_side(a: float) -> float:
+	var k := EYE_SIDE.x; var room := EYE_SIDE.y - k
+	return a if absf(a) <= k or OS.get_environment("AO_GIRL_EYE_SIDE") == "0" else signf(a) * (k + room * tanh((absf(a) - k) / room))
 var eye_told := {}      # what each eye's shader was told last
 func _apply_eyes(hd: Transform3D) -> void:
 	for sd in eye_mi:
 		(eye_mi[sd] as MeshInstance3D).transform = hd * (rest["head"] as Transform3D).affine_inverse()
 		var g := (hd.basis.inverse() * Basis(skel.get_bone_pose_rotation(idx["eye_" + sd]))).orthonormalized()
 		var e := g.get_euler()
-		if e.x > 0.0: g = Basis.from_euler(Vector3(e.x * EYE_UP_SHARE, e.y, e.z))
+		g = Basis.from_euler(Vector3(e.x * (EYE_UP_SHARE if e.x > 0.0 else 1.0), eye_side(e.y), e.z))
 		var dip: float = face_now.get("eye_close_" + sd, 0.0) if RIG.Blink.NEW else 0.0      # a real eye rolls two degrees down and towards the nose under a falling lid and comes back with it (28 Dec 2026)
 		if dip > 0.0: g = Basis.from_euler(Vector3(-0.040 * dip, (-0.020 if sd == "l" else 0.020) * dip, 0.0)) * g
 		(mats["eye_" + sd] as ShaderMaterial).set_shader_parameter("eye_b", g * (eye_rest[sd][1] as Basis)); eye_told[sd] = g * (eye_rest[sd][1] as Basis)

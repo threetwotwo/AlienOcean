@@ -2,8 +2,10 @@
 ##   L1 every shape of her face brings its own light: where skin moves the way it faces moves too (without it a closed lid was lit as if it stood open: a ridge across it)
 ##   L2 the lashes stay in one piece while they roll with the lid (blink, half way, squint): no edge between two of their points grows or shrinks by more than 7 mm (torn into shards: 21.7 mm, 286 edges over 7; now 5.6 at the inner corner, where the lid turns less)
 ##   L3 the blue tape between jacket and knitted band is no looser than the band it is sewn to (at 2.5 times that the padding rolled over it)
-## Run: AO_GIRL_BODY=girl godot --headless --path . -s res://tests/test_girl_lids.gd      planted faults: FLAT=1 (no light of their own) L1, TORN=1 (one lash point left behind) L2, LOOSE=1 L3 must fail
+##   L4 as far sideways as the rig lets her look her pupil stays clear of the corner of her eye, and both eyes look the same way (29 Dec 2026: half of it was gone behind the corner by her nose, a sly look)
+## Run: AO_GIRL_BODY=girl godot --headless --path . -s res://tests/test_girl_lids.gd      planted faults: AO_GIRL_EYE_SIDE=0 L4, FLAT=1 (no light of their own) L1, TORN=1 (one lash point left behind) L2, LOOSE=1 L3 must fail
 extends SceneTree
+const Flail := preload("res://tools/girl_clip_dump.gd"); const Rig := preload("res://core/m04_body/body_rig.gd")
 var bad := 0; var g
 func _say(ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", what); bad += 0 if ok else 1
 func _env(k: String) -> bool: return OS.get_environment(k) == "1"
@@ -35,4 +37,16 @@ func _process(_d: float) -> bool:
 		if p.y < 0.70: band = maxf(band, l)
 		else: tape = maxf(tape, l * (2.5 if _env("LOOSE") else 1.0)); n += 1
 	_say(n > 60 and band > 0.1 and tape < band + 0.03, "L3 the seam under her jacket: loose by %.2f, the band there %.2f (%d points)" % [tape, band, n])
+	var room := INF; var apart := 0.0; var told := ""
+	for way: float in [-Rig.EYE_YAW_MAX, 0.0, Rig.EYE_YAW_MAX]:
+		var b: Dictionary = Flail._flail(g, 0.5); var hd: Transform3D = b["head"]; var yaws := []
+		for sd: String in ["l", "r"]: b["eye_" + sd] = Transform3D(hd.basis * Basis(Vector3.UP, way), (b["eye_" + sd] as Transform3D).origin)
+		g.apply(b)
+		for sd: String in ["l", "r"]:
+			var o: Vector3 = g.eye_rest[sd][0]; var s_x := signf(o.x); var f: Vector3 = (g.eye_told[sd] as Basis) * Vector3(0, -1, 0); var corner := 0.0; yaws.append(atan2(f.x, -f.z))
+			for i in P.size():      # the corner by her nose: the lash point furthest that way, seen from the middle of the eye
+				if C[i].b > 0.9 and C[i].g < 0.1 and signf(P[i].x) == s_x and absf(P[i].y - o.y) < 0.02 and P[i].z < -0.10: corner = maxf(corner, atan2(-(P[i].x - o.x) * s_x, -(P[i].z - o.z)))
+			var pupil := asin(0.5617 * 0.5); var free: float = corner - (-yaws[-1] * s_x + pupil); told += " %s %.0f: %.0f of %.0f" % [sd, rad_to_deg(way), rad_to_deg(-yaws[-1] * s_x + pupil), rad_to_deg(corner)]; room = minf(room, free)
+		apart = maxf(apart, absf(yaws[0] - yaws[1]))
+	_say(room > 0.0 and apart < 0.09, "L4 her pupil's rim stays %.0f deg clear of the corner of her eye (rim, corner:%s), her eyes %.1f deg apart at most" % [rad_to_deg(room), told, rad_to_deg(apart)])
 	quit(1 if bad else 0); return true
