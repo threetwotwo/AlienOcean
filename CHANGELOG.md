@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No torn white fringe round a fish's nostrils (29 Dec, fish maker thread)
+- What you will see, from a hand's width away: a nostril is a round hole with a soft wet rim. Before, a ragged white star lay round it on every close fish. It comes with each fish's next pack; fish in the game look as before until then.
+- WHY: the wet film draws a clean bright line where the skin turns tightly, and the game judged that triangle by triangle. Round a nostril the triangles are small and uneven, so one mirrored the light and the next did not. The maker reads it over the skin itself now (`cage/near.py film_tight`, near level COLOR_0 alpha; shader `film_tight`). Test: `tests/test_film_tight.py`.
+- `tools/fish_close.gd` has a view `nose`.
+
 ## A shell's own words in the fish maker: a belly with plates, a gill cover that hardly swings (29 Dec, boxfish thread)
 - What you will see: nothing yet. The yellow boxfish and the longhorn cowfish use them; both wait for Gary's yes to the film of them swimming.
 - WHY: the cowfish tips on its nose to feed and shows its belly for seconds, and that was one flat orange. Six real bellies: gold, amber down the middle, the same bony plates as the flank's with amber seams, fine pale warts.

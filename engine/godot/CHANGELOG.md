@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, fish maker thread): the wet film's clean line is read off the maker's own channel
+- `fish/creature_school.gdshader`: with `film_tight` 1 the turn of the skin comes from UV2.x (`creature_school_mesh.gd` fills it from COLOR_0 alpha of a near level that says so); older packs keep the reading by triangle. One derivative less per pixel for new packs.
+
 ## 0.6.0-dev (29 Dec 2026, boxfish thread): no pale stripe down the middle of a flat belly
 - What you will see: nothing yet; only a belly as flat as a boxfish's shows it, and the boxfish and the cowfish wait for Gary's yes. No other fish changes by more than the one row of faces along its middle.
 - WHY: the skin's mirror faces the fish's own side, and which side that is was read off the sign of the normal. On the midline that is zero, so the right half's midline had the left half's mirror and the row of faces beside it turned through every direction between. `fish/creature_school.gdshader` `own_side` reads it there from the way the half's own map turns.
