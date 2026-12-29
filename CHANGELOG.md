@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Stars seen from under water (29 Dec, sky thread; Gary's card 14:32 Bangkok "Yes, put them in")
+- Gary: "Can the stars /sky be seen from underwater looking up"; on the first version (white, pointed): "Are the stars too white/bright? Looks like they are underwater".
+- What you will see: on both nights, looking up from under water, the stars stand in the round window of sky, tremble with the waves, take the water's blue and go out where a wave turns dark. The deeper she is, the fewer and softer. By day nothing changes.
+- HOW: look/star_below.gdshader draws the 2,700 brightest stars where the moving waves bend their light, and MULTIPLIES the light of the waves' underside instead of adding its own: a star then has the water's colour and never floats in front (the first version added white light on top). Shared body: look/star_field.gdshaderinc.
+- PHOTOS (Gary: "Any photo references we could use"): no true photo of stars through moving water was found, those that look like it are joined from several. S. Miller's jellyfish under the sun shows what waves do to one bright point: they break it into a loose handful. So the 55 brightest stars get three shards each, which light up as a wave gathers their light.
+- A sky mood that names its cover now decides it: before, a rough sea closed the clouds over every mood (WorldRoot.effective_overcast). The grey storm names a full cover and stays as it was.
+- Tests: test_star_field.gd SF5 (each star of the whale where still water bends it, none white, none outside the window, none by day). Tools: sky_lab.gd CAMS=up,up_deep; night_look.gd EYE=-3.
+- Still rough: in the darkest part of the sky the small stars are very faint. Not timed on the Mac.
+
 ## Two nights: one world of haze, stars that twinkle one by one, a Milky Way with one leading half (29 Dec, sky thread; Gary's card 13:53 Bangkok "Yes, put both in")
 - Gary: "Also night sky! Stars, constellations. Moons. Milky Way. Colors. Twinkles."; "no lines please. that looks so artificial."; round 2 "bit too bright", "instead of a radial blur we used a pointed star i believe", "the new milky way might be too noisy"; round 3 "looks better", and on the moonlit night "looks like a collage, instead of actual layers in the world", "atmosphere might be the missing piece/glue", stars: "can we add layers/complexity. colors. twinkle sequence. twinkle shapes", "check the cloud reflection on the water near the horizon. looks to perfect. like a mirror."
 - What you will see: a second night without moons (`star_night`): a soft Milky Way rises from the sea, its left half leads, dark lanes run through it, and it fades before the corner. Moonlit night (`moon_night`): haze stands between the banks of cloud, thin veils drift past the cool moon, the warm moon is half hidden behind a far bank, the far sea melts into mist.
