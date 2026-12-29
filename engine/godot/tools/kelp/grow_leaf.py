@@ -12,11 +12,11 @@ from scipy.ndimage import gaussian_filter, zoom
 from PIL import Image
 W, H, N = 256, 1024, 4                       # a leaf in the picture; stands for .24 x 1.25 m
 DX, DY = 240.0 / W, 1250.0 / H               # mm a texel
-FOLD = [20.0, 17.0, 23.0, 19.0]              # mm from ridge to ridge
+FOLD = [21.0, 18.0, 24.0, 20.0]              # mm from ridge to ridge
 def folds(seed, lam):
     r = np.random.default_rng(seed); w, h = W // 2 * 2, H // 2; dx, dy = 480.0 / w, DY * 2       # a sheet twice as wide as the leaf, so its edges know nothing of the sheet's
     kx = np.fft.fftfreq(w, dx) * lam; ky = np.fft.fftfreq(h, dy)[:, None] * lam; k2 = kx**2 + ky**2; L = -(1 - k2)**2; v = (np.arange(h) / h)[:, None]
-    hold = 0.15 + 1.1 * np.exp(-(v / 0.16)**2) + 0.35 * np.clip((v - .75) / .25, 0, 1); soft = gaussian_filter(r.standard_normal((h, w)), 22, mode="wrap"); hold = hold * (1 + 1.2 * soft / soft.std() * .5).clip(.15, 3)
+    hold = 0.06 + 1.1 * np.exp(-(v / 0.16)**2) + 0.35 * np.clip((v - .75) / .25, 0, 1); soft = gaussian_filter(r.standard_normal((h, w)), 22, mode="wrap"); hold = hold * (1 + 1.2 * soft / soft.std() * .5).clip(.15, 3)
     u = 0.2 * r.standard_normal((h, w)); dt = 0.35
     for i in range(260):
         f = np.fft.fft2(u); pull = -hold * np.real(np.fft.ifft2(np.minimum(ky**2, 1.2) * f)) * 1.1
@@ -25,14 +25,15 @@ def folds(seed, lam):
 def leaf(i):
     r = np.random.default_rng(90 + i); u = folds(7 + i, FOLD[i]); u /= np.percentile(abs(u), 90); x = (np.arange(W) + .5) / W * 2 - 1; y = (np.arange(H) + .5) * DY; v = y / 1250.0; X, V = np.meshgrid(x, v)
     ridge = 1 / (1 + np.exp(-2.6 * (u + 0.15)))                                    # broad round ridges, narrow grooves
-    calm = np.clip((1 - abs(X)) / .16, 0, 1) ** .7; calm *= 0.35 + 0.65 * np.clip(V / .05, 0, 1); height = gaussian_filter(0.5 + (ridge - 0.5) * calm, 1.1)
+    calm = np.clip((1 - abs(X)) / .16, 0, 1) ** .7; calm *= 0.35 + 0.65 * np.clip(V / .05, 0, 1); beads = gaussian_filter(r.standard_normal((H, W)), 6.5); beads = np.clip(0.62 + 0.42 * beads / beads.std(), 0.12, 1.25) * np.clip(V / .22, 0, 1) + (1 - np.clip(V / .22, 0, 1))      # a ridge is not one height all along: it breaks into short hills
+    height = gaussian_filter(np.clip(0.42 + (ridge - 0.42) * calm * beads, 0, 1), 1.3)
     mm = 3.4 * height + 2.2 * gaussian_filter(u, 14) * calm                        # the ridges, and the slow swell under them
     gy, gx = np.gradient(mm, DY, DX)
     # the edge: teeth that lean toward the tip, each where the last one left room; the tip worn by the water
     A = np.zeros((H, W))
     for s in (0, 1):
         edge = np.full(H, 0.905); at = 60.0
-        while at < 1215: size = r.uniform(.6, 1.0); d = y - at; long_ = 15.0 * size; edge = np.maximum(edge, .905 + .085 * size * np.clip(1 + d / long_, 0, 1) ** 1.8 * (d <= 0) + 0 * d); edge = np.maximum(edge, np.where(d > 0, .905 + .085 * size * np.clip(1 - d / 4.0, 0, 1), .905)); at += r.uniform(24, 44)
+        while at < 1215: size = r.uniform(.45, .7); d = y - at; long_ = 15.0 * size; edge = np.maximum(edge, .905 + .085 * size * np.clip(1 + d / long_, 0, 1) ** 1.8 * (d <= 0) + 0 * d); edge = np.maximum(edge, np.where(d > 0, .905 + .085 * size * np.clip(1 - d / 4.0, 0, 1), .905)); at += r.uniform(17, 26)
         side = X if s else -X; A = np.where(side > 0, (gaussian_filter(edge, .8)[:, None] - side) * W / 2, A)
     worn = gaussian_filter(r.standard_normal(W), 16, mode="nearest"); worn /= abs(worn).max(); tip = [2.0, 26.0, 8.0, 44.0][i]; A = np.minimum(A, (1250.0 - tip * (1 + worn)[None, :] - y[:, None]) / DY)
     q = np.zeros((H, W, 4)); q[..., 0] = .5 + .5 * np.clip(-gx * .8, -1, 1); q[..., 1] = .5 + .5 * np.clip(-gy * .8, -1, 1); q[..., 2] = height; q[..., 3] = np.clip(.5 + A / 6.0, 0, 1)

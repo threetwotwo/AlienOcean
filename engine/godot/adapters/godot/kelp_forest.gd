@@ -149,7 +149,12 @@ func _process(dt: float) -> void:
 	if sheet != null: _stir(dt, rows)
 	rope.step(dt, time(), _water, rows, movers.bound)
 	var a := PackedVector4Array(); var b := PackedVector4Array(); var nb := mini(rows.size() / 4, 24); for i in 24: a.append(rows[4 * i] if i < nb else Vector4.ZERO); b.append(rows[4 * i + 1] if i < nb else Vector4.ZERO)
-	look("body_a", a); look("body_b", b); look("bodies", nb); look("body_bound", movers.bound); look("clock", fposmod(time(), 3600.0))
+	var bound: Vector4 = movers.bound; if eye != null and nb < 24:      # leaves part before her: nothing hangs between the lens and her face. Only leaves know of it, no stem is pushed
+		var her: Vector3 = game.girl.centre(); var e := eye.global_position; var way := her - e; var far_ := way.length()
+		if far_ > 0.6 and far_ < 6.0:
+			var face: Vector3 = her + (game.girl.parts()[0][0] - her) * 0.7 if game.girl.parts().size() > 0 else her; var stop := e + (face - e) * (1.0 - 0.35 / far_); a[nb] = Vector4(e.x, e.y, e.z, 0.16); b[nb] = Vector4(stop.x, stop.y, stop.z, 0.24); nb += 1
+			var mid := (e + her) * 0.5; var old := Vector3(bound.x, bound.y, bound.z); bound = Vector4(mid.x, mid.y, mid.z, maxf(far_ * 0.5 + 0.4, old.distance_to(mid) + bound.w))
+	look("body_a", a); look("body_b", b); look("bodies", nb); look("body_bound", bound); look("clock", fposmod(time(), 3600.0))
 
 var _bx := AABB()
 func _box() -> AABB:
