@@ -9,7 +9,7 @@ day the milestone was reached.
 - At her start one more fallen block and a dune beside the straight edge, and a branching coral where the ochre plate was. Two teal bushes that stood in the way of the opening are gone. 5 new stones, about 80 corals, no new kind of coral.
 - WHY: the garden was mounds among mounds, all of one height. What makes a landmark is a gesture seen from afar as a flat dark outline, with its foot free.
 - HOW: `tools/rock_cast/README.md` "The stone wave"; pieces `v8_head_stone_wave`, `v8_head_wave_piece`, store `rocks_wave_r1` (with the garden's sand laid anew round them). `engine/godot/CHANGELOG.md`: only stones that touch get a skin of their own.
-- Checked: she swims through the opening slowly and in a rush without a bump; 2,212 corals, all on rock; a step of the garden takes 1.65 ms, 1.63 without the wave, side by side; its fullest picture takes 47.7 of a Mac's 64 KB (limit 48; the wave is .2 of it). Three blind judges prefer it to the garden before, 8.5 to 9 of 10 sure
+- Checked: she swims through the opening slowly and in a rush without a bump; 2,212 corals, all on rock; a step of the garden takes 1.65 ms, 1.63 without the wave, side by side; its fullest picture takes 43.6 of a Mac's 64 KB (limit 48; the wave is .2 of it). Three blind judges prefer it to the garden before, 8.5 to 9 of 10 sure
 - Still open: its shaded side is flat and dark, and the line of its foot in the sand is clean. Not looked at or timed on the Mac.
 
 ## The triggerfish has its own mouth (29 Dec, fish maker thread; in the game on Gary's card, 11:09 Bangkok, "Yes, put it in")
