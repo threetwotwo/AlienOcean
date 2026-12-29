@@ -31,3 +31,9 @@ Not reached: the stone wave cannot be seen from the sand (about 45 m, lost in th
 ## Gentle garden, 29 Dec 2026 04:05 Bangkok (gentle.json, tools/blockout/garden_gentle_level.py; swum with --who gentle)
 Gary 28 Dec 20:41Z: "Calm coral garden also should be that. Not on cliffs". Our reading: no towers, pool, cave or shaft in the calm garden; corals on low mounds in rolling bare sand. The rooms above stay here only as a study.
 Corals whose ground moved over .3 m: 0 of 2,131. Open sand: middle steepness 14 degrees (today 11), a tenth of it over 27 (today 31), steepest 47 (today 42, at the far sides, off her way: to be softened). Calm from 14 to 45 s, coral-free for 16 s of it with 40 to 56 % open water; calm share of the visit 47 % (today 25). Never stuck, camera never in the ground.
+
+## The glide, 29 Dec 2026 08:20 Bangkok (gentle.json, second round)
+Gary 29 Dec 00:49Z: "Ok. Always use the big picture" (to: longer, higher dunes with a soft current, then the towers and the Chimney).
+On the map the bare sand is where her ways meet: she comes to it from the Leaning Stone (garden frame (-49, -55)), the garden lies ahead to her left, the river to the Chimney leaves through (8, -48). So the sand is no detour.
+Dunes 24 m from crest to crest, as long down as up (a tide runs both ways), about 2 to 3 m high along her way (4 m between the deepest and highest sand she swims over). Stream 1.2 m/s, 1.5 m over the sand, 7 m to its edge.
+With light strokes: 3.0 to 4.2 m/s, calm for 23 s, 40 to 60 % open water. Hands off (--drift): the water alone takes her on over the next dune, 25 m in 26 s, .65 m/s once her own speed is spent. Never stuck, camera never in the sand, 0 of 2,131 corals moved.
