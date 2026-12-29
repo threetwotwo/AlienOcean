@@ -29,7 +29,7 @@ var eye_most := 24.0                                # the eye's opening counts u
 var skin_v := Vector2(0.06, 1.0); var after_s := 2.6; var sparks_m3 := 1600.0; var flash_s := 0.45      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s)
 var rows_of := {}      # id -> its parts as they go now, four rows each, for whoever has points on its skin (plankton_skin.gd put_boned)
 var skin_gain := 0.045; var see_ := 0.0; var water_tex := Texture3DRD.new()      # what PlanktonSkin asks for
-const SPLASH := Vector3(0.003, 0.042, 0.17)      # nits
+const SPLASH := Vector3(0.002, 0.04, 0.21) # nits
 var _glows := false; var _was_mid := Vector3.ONE * 1e6; var awake := 0.0; var bodies := 0; var _ticks := 1; var middle := Vector3.ZERO; var eye: Camera3D = null
 var fx: Haze; var _t := 0.0; var _frame := 0; var _last := {}; var _seen := {}; var _at := -1; var _quad: MeshInstance3D; var _pts: MultiMeshInstance3D; var _mq: ShaderMaterial; var _mp: ShaderMaterial; var _spark_tex := Texture2DRD.new()
 var rd: RenderingDevice; var _sh := {}; var _pipe := {}; var _tex := {}; var _all: Array[RID] = []; var _sets := {}; var _now: RID; var _buf: RID; var _spk: RID; var _lin: RID; var _side := 0; var bad := false

@@ -41,7 +41,7 @@ void vertex() {
 	float over = smoothstep(0.0, 0.12, at.y - sea_y); k *= mix(1.0, 0.5 * exp(-air_s / 0.45), over);      // in the air only what still runs off it shines, and not for long
 	float u = bends ? clamp(VERTEX.z / len_m + 0.5, 0.0, 1.0) : 0.5, h = -log(1.0 - 0.95 * UV.x), thick = layer_m * (0.55 + 0.9 * u) * (0.8 + 0.9 * min(k, 1.6));
 	at += (wn * 0.8 * h + back * h * (0.5 + 1.3 * edge)) * thick; at.y -= over * h * thick * 1.5;
-	float ball = thick * (0.55 + 0.45 * h);
+	float ball = max(thick * (0.55 + 0.45 * h), 2.4 * sqrt(share_m2 / (1.0 + more_at_edges * edge)));      // on a whale the points lie far apart: never smaller than what lets several lie over each other, else it is grains
 	float beat = 0.45 + 0.55 * (0.5 + 0.5 * sin(TIME * (5.0 + 8.0 * UV.y) + UV.x * 91.0));      // each point is a few living things that flash and rest
 	vec3 e3 = (VIEW_MATRIX * vec4(at, 1.0)).xyz; float turned = 1.0 - abs(dot(normalize(e3), normalize(mat3(VIEW_MATRIX) * wn)));
 	v_hot = smoothstep(0.5, 2.2, k); v_k = k * beat * mix(0.03, 1.0, mix(turned * turned, 1.0, 0.35 * edge)) * in_box * exp(-0.05 * length(e3)) * min(share_m2 / (1.0 + more_at_edges * edge) / (1.2 * ball * ball), 0.5);

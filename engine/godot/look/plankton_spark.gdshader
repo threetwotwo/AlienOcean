@@ -17,6 +17,7 @@ void vertex() {
 			float k = VIEWPORT_SIZE.y / 1080.0, small = b.x < 0.65 ? 0.62 : 1.0, near = clamp(r / k, 0.35, 1.0), big = small * (1.0 + b.y * b.y) * k, s = r / k;      // as on a picture 1080 pixels high
 			v_px = vec4(clamp(min(1.8, 0.8 * near + 0.35 * s), 0.5, 7.0), min(max(0.6 + 0.4 * near, 0.5 * s), 7.0), clamp((1.5 + 2.0 * b.x * b.x * b.x) * near * near + 0.3 * s, 0.001, 7.0), 0.0) * big;
 			v_px.w = max(max(2.0 * v_px.x, v_px.y + 1.0), v_px.z) + 1.0; v_light = a.w * exp(-0.08 * d) * smoothstep(0.08, 0.35, d) * (small < 1.0 ? 0.5 : 1.0);
+			v_light *= mix(0.06, 1.0, smoothstep(0.1, 1.2, s));      // far off a spark is much smaller than the dot that draws it: thousands of them along a whale looked like grains of rice
 			vec4 c = PROJECTION_MATRIX * vec4(e, 1.0); c.xy += VERTEX.xy * 2.0 * v_px.w * 2.0 / VIEWPORT_SIZE * c.w; POSITION = c;
 		}
 	}
