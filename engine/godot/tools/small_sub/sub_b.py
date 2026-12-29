@@ -121,7 +121,7 @@ def key(p,k):
         for y in (-.0052,0,.0052): r_=lambda u: corners(.0012,.0088,.0011,u,n=5); rise('key_pale',M@T(0,y,0),[(r_(u),x) for u,x in ((.0004,.0108),(0,.0118),(-.0006,.0122))],p['under'],True)      # pale, or at dusk it is black on black
         return
     ball('key_ball',.0144,p['graph'],M@T(-.0042,0,0),n=30)      # the toggle: a ball in its gate, and a fat round club on it, thicker than her thumb
-    loft('key_arm',[(.0048,0,0,.0114,.0102,.0102,2.1),(.0114,0,0,.0120,.0106,.0106,2.2),(.0180,0,0,.0150,.0125,.0125,2.3),(.0246,0,0,.0180,.0145,.0145,2.5),(.0300,0,0,.0188,.0151,.0151,2.6),(.0341,0,0,.0175,.0138,.0138,2.6),(.0364,0,0,.0141,.0107,.0107,2.6),(.0374,0,0,.0090,.0059,.0059,2.5)],p['ochre'],M=M,n=44,k=40)
+    near(.00013)(loft)('key_arm',[(.0048,0,0,.0114,.0102,.0102,2.1),(.0114,0,0,.0120,.0106,.0106,2.2),(.0180,0,0,.0150,.0125,.0125,2.3),(.0246,0,0,.0180,.0145,.0145,2.5),(.0300,0,0,.0188,.0151,.0151,2.6),(.0341,0,0,.0175,.0138,.0138,2.6),(.0364,0,0,.0141,.0107,.0107,2.6),(.0374,0,0,.0090,.0059,.0059,2.5)],p['ochre'],M=M,n=44,k=40)
 @near(.00030)
 def key_seat(p,k):      # what stays: its collar and its sign, which is lit while it is on
     collar(p,k); M=KEY[k]; at=skin(k,cb.SIGNS); node('on_'+k,lambda: [sign('on_'+k,k,P,at,p['stat']) for P,c in SIGN[k] if c=='lit']); [sign('key_well',k,P,lambda y,z: at(y,z)+.0004,p['bed']) for P,c in SIGN[k] if c=='hole']

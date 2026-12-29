@@ -1,9 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 ## 0.6.0-dev (29 Dec 2026, ships thread): the lamps' switch, fat and stubby
-- Gary: "can make the level bigger/stumpier, cartoonish light switch." `tools/small_sub/sub_b.py` key, collar GATE: a round club on a ball, 38 mm wide and 30 mm thick (26 and 10 before), 39 mm long, thrown 26 degrees up and down; a small light in its end (`on_end`). `cabin.py` KEYS, SIGNS: the left group moved so that every distance stayed (12 mm from sign to control, 32 mm to the next pair). `small_sub.json` controls.lamps, `reach.py`: her fingertip meets its end.
+- Gary: "can make the level bigger/stumpier, cartoonish light switch." `tools/small_sub/sub_b.py` key, collar GATE: a round club on a ball, 38 mm wide and 30 mm thick (26 and 10 before), 39 mm long, thrown 26 degrees up and down; a small light in its end (`on_end`; `look/sub_line.gdshader`: by day it outshines the sunlit paint round it). `cabin.py` KEYS, SIGNS: the left group moved so that every distance stayed (12 mm from sign to control, 32 mm to the next pair). `small_sub.json` controls.lamps, `reach.py`: her fingertip meets its end.
 - `build.py`: the painted 03 has the coat's own roughness, so that it can chip with the coat (the scars tell stuffs by how rough they are).
-- Near model 107,100 triangles (limit 108,000). `test_sub_model.gd` 30, `test_sub_play.gd` hands 17, called 22, quiet watch 12.
+- Near model 107,700 triangles (limit 108,000). `test_sub_model.gd` 30, `test_sub_play.gd` hands 17, called 22, quiet watch 12.
 
 ## 0.6.0-dev (29 Dec 2026, ships thread): four controls with four shapes, a brow over each display, and glass one believes
 - Gary: "The buttons can be of a different shape no need to be all round", "Maybe the sign can be separated", "unify the crescent moon and fish into one symbol", "Need better spacing"; on the brow: "Is it a good fit here"; "CRT: just some slight yet tasteful screen optics effect. To sell the illusion".
