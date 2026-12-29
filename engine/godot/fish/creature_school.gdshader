@@ -359,7 +359,7 @@ uniform vec3 eye_window = vec3(0.45, 0.70, 0.24);      // DEFAULT, ESTIMATE from
 uniform vec4 eye_foil = vec4(0.0);
 uniform float eye_foil_in = 0.6;        // where the sheet begins: the pupil's edge (share of the iris)
 uniform vec4 eye_hole = vec4(1.0, 0.0, 0.0, 2.0);      // the pupil's own outline: how much longer than tall, how its long way rises toward the snout (radians), how much narrower its front end is, and 2 = an oval, higher = a bar with blunt ends; maker eye_look/outline.py. 1, 0, 0, 2 = a circle
-uniform vec2 eye_flat = vec2(0.0, 1.0);        // a straight upper edge on that outline (a boxfish's, a cowfish's: the iris hangs into the pupil from above): 1 / the height of its line, and what brings the area back; 0, 1 = none
+uniform vec4 eye_flat = vec4(0.0, 1.0, 0.0, 0.0);      // an upper edge of its own on that outline (a boxfish's, a cowfish's: the iris hangs into the pupil from above): 1 / its height over the middle, what brings the area back, how it rises toward the snout, how it hangs in at its middle; 0, 1, 0, 0 = none
 uniform float eye_lip = 0.0;            // where clear skin runs over the eye's edge it shows as a soft pale line, strongest behind and above (record paint.eye.look.lip; Gary's moray close-ups, 28 Dec)
 uniform vec2 eye_point = vec2(0.0);     // the pupil's small point toward the snout: how much further out it lies there (share), where (radians over the snout); maker eye_look/maps.py pointed
 const float FOIL_CUP = 0.42;            // DEFAULT: how far the sheet leans toward the pupil at the iris's edge (slope): the light overhead is met under the pupil, as on the photos
@@ -437,7 +437,7 @@ float eye_cap(float e, float rise) { float h = max(rise, 1e-3), rs = (1.0 + h * 
 float eye_edge(float a) {
 	float k = sqrt(eye_hole.x), c = cos(a - eye_hole.y) / k, q = sin(a - eye_hole.y) * k, b = pow(pow(abs(c), eye_hole.w) + pow(abs(q), eye_hole.w), 2.0 / eye_hole.w), m = eye_hole.z * c * q * q, r = inversesqrt(b);
 	for (int i = 0; i < 2; i++) r -= (b * r * r + m * r * r * r - 1.0) / (2.0 * b * r + 3.0 * m * r * r);
-	if (eye_flat.x > 0.0) { float u = max(sin(a - eye_hole.y), 0.0) * eye_flat.x; u *= u; r *= r; r = eye_flat.y * inversesqrt(sqrt(1.0 / (r * r) + u * u)); }      // (the fourth power = the maker's CORNER)
+	if (eye_flat.x > 0.0) { float h = max(sin(a - eye_hole.y) - eye_flat.z * cos(a - eye_hole.y), 0.0), u = eye_flat.x * h * (1.0 + eye_flat.w * h * h * h); u *= u; r *= r; r = eye_flat.y * inversesqrt(sqrt(1.0 / (r * r) + u * u)); }      // (the fourth power = the maker's CORNER)
 	return r;
 }
 float eye_edge_far() { return eye_flat.y * sqrt(max(eye_hole.x, 1.0 / eye_hole.x)); }
@@ -646,13 +646,9 @@ void who_build(inout vec3 v, vec3 rest, vec4 b, float tail_own) {      // (tail_
 // away. From inside, only what truly stands between the skin and the sun shades it; where the body turns from the sun its own roundness darkens it (test S52).
 const float SHADE_IN = 0.02;
 const float FIN_DOWN = 0.15;      // (a fin that the sun runs along: this far down the light, about the length of a belly fin)
-// The mouth's roof faces down into the mouth, so drawn in along its normal it rose instead, 2 % of the length, up through the snout: its light copy laid a lattice of dots over a trevally's nose, and
-// everything in front of that stood in the shade of the fish's own palate (26 Dec, the grey brown snouts of all the close fish). It stays where it is.
-float mouth_roof(vec3 v, vec3 n) {
-	if (lip_line.z == 0.0 || v.x < lip_line.x - 0.02) return 0.0;
-	float seam = mix(lip_line.y, lip_line.w, clamp((v.x - lip_line.x) / (lip_line.z - lip_line.x), 0.0, 1.0));
-	return smoothstep(0.1, -0.2, n.y) * smoothstep(-0.006, 0.0, v.y - seam);
-}
+// Only ever away from the sun or across it, never toward it: a face that looks away from the sun, drawn in along its normal, rises toward the sun instead, 2 % of the length, and where the fish is thinner than
+// that it comes out on top. The mouth's roof laid a lattice of dots over a trevally's nose (26 Dec), a squirrelfish's chin a dark blot above its upper lip (28 Dec): so such a face goes as far down the light instead (only left where it was, it still blotted what lies within a dot of the sun's map over it).
+vec3 shade_in(vec3 n, vec3 to_sun) { return (n - 2.0 * to_sun * min(dot(n, to_sun), 0.0)) * SHADE_IN; }
 
 void vertex() {
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
@@ -764,7 +760,7 @@ void vertex() {
 	// leaves its shadow on everything beyond where it was)
 	if (IN_SHADOW_PASS) {
 		vec3 in_n = normalize(NORMAL), to_sun = normalize(INV_VIEW_MATRIX[2].xyz * mat3(MODEL_MATRIX)); float face_on = dot(in_n, to_sun);
-		VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN * (1.0 - mouth_roof(rest, in_n));
+		VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : shade_in(in_n, to_sun);
 	}
 	PORT_VIEW_THIN(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }

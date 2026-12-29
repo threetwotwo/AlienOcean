@@ -120,27 +120,34 @@ def rows(faces, uv, tags, nv):
         gone.update(k for r in K for k in r); return grid
 
     def fringe(L):
-        """the skin's first faces along the closed line L in COVER_ROWS rows. Where more than one face stands on a point of the line (a slit's turn) the wedge between takes the same rows, so nothing is torn."""
+        """the skin's first faces along the closed line L in COVER_ROWS rows. Where more than one face stands on a point of the line (a slit's turn) the wedge between takes the same rows, so nothing is torn.
+        A face that lies in a corner of the line, two of its sides on it, is parted in two from that corner on, so each side has a face and the corner its own way out. (It ended the whole edge without a word: a foxface's gill
+        had no rolled edge at all, and the grey lining lay open along it, 29 Dec.)"""
         nonlocal n
         at, near = {}, {}
         for k, f in enumerate(faces):
             if tags[k] in SKIN_TAGS and k not in gone:
                 for a, b in zip(f, f[1:] + f[:1]): at.setdefault((a, b) if a < b else (b, a), []).append(k)
-        ways, cells = [], []
-        for a, b in zip(L, L[1:] + L[:1]):
-            k = at.get((a, b) if a < b else (b, a), [])
-            if len(k) != 1 or len(faces[k[0]]) != 4: return None
-            f = faces[k[0]]; i = f.index(a); fwd = f[(i + 1) % 4] == b; c, d = (f[i - 1], f[(i + 2) % 4]) if fwd else (f[(i + 1) % 4], f[(i + 2) % 4]); cells.append((k[0], a, b, c, d, fwd)); ways += [(a, c), (b, d)]
-        if len({q[0] for q in cells}) != len(cells) or {v for _, v in ways} & set(L): return None
+        ways, cells = [], []; of = [at.get((a, b) if a < b else (b, a), []) for a, b in zip(L, L[1:] + L[:1])]
+        if any(len(k) != 1 or len(faces[k[0]]) != 4 for k in of): return None
+        of = [k[0] for k in of]; own = [(faces[k], np.asarray(uv[k], float)) for k in of]; half = {}
+        for j in range(len(L)):
+            if of[j] == of[j - 1]:      # (the line's corner L[j]: b, and m half way from it across the face)
+                k = of[j]; f = faces[k]; u = np.asarray(uv[k], float); i = f.index(L[j]); a, b, c, d = (f[(i + q) % 4] for q in (-1, 0, 1, 2)); ua, ub, uc, ud = (u[(i + q) % 4] for q in (-1, 0, 1, 2))
+                row.extend((n, n)); col.extend((b, d)); val.extend((0.5, 0.5)); m, um = n, 0.5 * (ub + ud); half[m] = d; n += 1; parts = ([a, b, m, d], np.array([ua, ub, um, ud])), ([b, c, d, m], np.array([ub, uc, ud, um]))
+                own[j - 1], own[j] = parts if a == L[j - 1] else parts[::-1]
+        for k, (f, u), a, b in zip(of, own, L, L[1:] + L[:1]):
+            i = f.index(a); fwd = f[(i + 1) % 4] == b; c, d = (f[i - 1], f[(i + 2) % 4]) if fwd else (f[(i + 1) % 4], f[(i + 2) % 4]); cells.append((k, f, u, a, b, c, d, fwd)); ways += [(a, c), (b, d)]
+        if {v for _, v in ways} & set(L): return None
         ways = list(dict.fromkeys(ways)); pts = {}
         for a, c in ways:
             ids = []
-            for i in range(1, COVER_ROWS): row.extend((n, n)); col.extend((a, c)); val.extend((1 - i / COVER_ROWS, i / COVER_ROWS)); ids.append(n); n += 1
+            for i in range(1, COVER_ROWS): t = i / COVER_ROWS * (0.5 if c in half else 1.0); row.extend((n, n)); col.extend((a, half.get(c, c))); val.extend((1 - t, t)); ids.append(n); n += 1
             pts[a, c] = [a] + ids + [c]
         lerp = lambda a, b: [a + (b - a) * i / COVER_ROWS for i in range(COVER_ROWS + 1)]
         def put(k, f, w): F2.append(f); U2.append(np.array(w)); T2.append(tags[k]); up.append(k)
-        for k, a, b, c, d, fwd in cells:
-            f = faces[k]; u = np.asarray(uv[k], float); A, B = pts[a, c], pts[b, d]; ua, ub = lerp(u[f.index(a)], u[f.index(c)]), lerp(u[f.index(b)], u[f.index(d)])
+        for k, f, u, a, b, c, d, fwd in cells:
+            A, B = pts[a, c], pts[b, d]; ua, ub = lerp(u[f.index(a)], u[f.index(c)]), lerp(u[f.index(b)], u[f.index(d)])
             for r in range(COVER_ROWS):
                 q, w = [A[r], B[r], B[r + 1], A[r + 1]], [ua[r], ub[r], ub[r + 1], ua[r + 1]]; put(k, q if fwd else q[::-1], w if fwd else w[::-1])
             gone.add(k)
@@ -165,7 +172,7 @@ def rows(faces, uv, tags, nv):
     keep = [k for k in range(len(faces)) if k not in gone]; F = [faces[k] for k in keep] + F2
     # the points of the old rings that no face stands on any more go too (left in, 1,300 of them hung loose inside the head and the check read a skin half a percent off its form, 28 Dec)
     on = np.zeros(n, bool); on[:nv] = True; on[[v for k in gone for v in faces[k]]] = False; on[[v for f in F for v in f]] = True; to = np.cumsum(on) - 1; num = lambda G: to[np.asarray(G)]
-    return csr_matrix((val, (row, col)), shape=(n, nv))[np.where(on)[0]], [[int(to[v]) for v in f] for f in F], [uv[k] for k in keep] + U2, [tags[k] for k in keep] + T2, np.array(keep + up), dict(skin=num(turn), inside=num(grid), covers=[num(g) for g in covers])
+    return csr_matrix((val, (row, col)), shape=(n, nv))[np.where(on)[0]], [[int(to[v]) for v in f] for f in F], [uv[k] for k in keep] + U2, [tags[k] for k in keep] + T2, np.array(keep + up), dict(skin=num(turn), inside=num(grid), covers=[num(g) for g in covers], flat=len(slits) - len(covers))
 
 
 def frame(face, P):
