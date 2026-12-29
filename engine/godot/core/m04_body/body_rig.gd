@@ -2064,12 +2064,15 @@ const MICRO_DUR := 0.022
 const VERGE_HL := 0.10
 const FAR_DIOPTRE := 0.05         # 20 m
 const Blink := preload("res://core/m04_body/blink.gd")
+const EyeLife := preload("res://core/m04_body/eye_life.gd")
+const BrowTrail := preload("res://core/m04_body/brow_trail.gd")
 const BLINK_REFRACT := 0.6        # s from one blink's start to the next
 const BLINK_SHIFT := 0.30         # rad: a gaze shift this big may bring a blink
 const BLINK_SHIFT_P := 0.70
 const BLINK_BREATH_WIN := 0.9     # s: a blink this close to due waits for nothing and goes on the exhale's start
 const LID_OPEN := 0.32            # rad: the upper lid's edge above the eye's centre line, looking straight ahead
 const LID_TRACK := 0.85           # share of the eye's pitch the lid follows
+var lid_down := LID_TRACK         # ... downwards; a body whose iris is drawn wide asks for less (girl_model.gd LID_DOWN, told by actor_rig.gd)
 const LID_CLOSED := -0.52         # the edge where it meets the lower lid
 const LID_UP_MAX := 0.80
 const LID_HL := 0.022
@@ -2145,7 +2148,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 			"sacc": false, "s_t": 0.0, "s_dur": 0.0, "s_from": Vector3.ZERO, "since_sacc": 1.0, "sacc_n": 0, "sacc_amp": 0.0,
 			"m": Vector2.ZERO, "m_from": Vector2.ZERO, "m_to": Vector2.ZERO, "m_t": 1.0, "m_next": 1.0, "micro_n": 0,
 			"blink_t": -1.0, "blink_due": 2.5, "blink_scale": 1.0, "since_blink": 9.0, "blink_n": 0, "blink_kind": "", "blink": null,
-			"lid": [LID_OPEN, LID_OPEN], "lid_v": [0.0, 0.0], "jaw": 0.0, "jaw_v": 0.0}
+			"lid": [LID_OPEN, LID_OPEN], "lid_v": [0.0, 0.0], "jaw": 0.0, "jaw_v": 0.0, "life": EyeLife.new(), "brows": BrowTrail.new()}
 	var H: Dictionary = _hd
 	var rng: RandomNumberGenerator = H.rng
 	H.clock += dt
@@ -2196,6 +2199,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 		if head_fault == "eyelag": H.s_dur = 0.40     # planted (J41): slow eyes that arrive after the head
 		H.sacc_n += 1; H.sacc_amp = err
 		H.m_from = H.m; H.m_to = Vector2.ZERO; H.m_t = 0.0      # the micro offset goes with it
+		(H.life as EyeLife).jumps(_eye_angles(hb, fix), _eye_angles(hb, goal), H.s_dur)
 		if err > BLINK_SHIFT and rng.randf() < BLINK_SHIFT_P: blink_now = "shift"
 	if H.sacc:
 		H.s_t += dt
@@ -2228,7 +2232,9 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 		H.m_from = H.m; H.m_to = (H.m as Vector2) + dir * amp; H.m_t = 0.0; H.micro_n += 1
 		if (H.m_to as Vector2).length() > MICRO_AMP.y: H.m_to = (H.m_to as Vector2).normalized() * MICRO_AMP.y
 		H.m_next = H.clock + rng.randf_range(MICRO_EVERY.x, MICRO_EVERY.y)
-	var mo: Vector2 = H.m
+	var life: EyeLife = H.life      # (29 Dec 2026) her eyes read what she looks at, spot by spot; her pupils breathe
+	life.step(dt, o.get("focusId"), 1.0 / H.inv_d if o.get("gazeGoalPos") is Vector3 else 0.0, float(o.get("exertion", 0.0)), 1.0 if String(o.get("mood", "")) == "alert" else 0.0, H.sacc)
+	var mo: Vector2 = H.m + life.at
 	var eye_dir := (Basis(hb.y.normalized(), -mo.x) * (Basis(hb.x.normalized(), mo.y) * fix)).normalized()
 	var dist := 1.0 / maxf(FAR_DIOPTRE, H.inv_d)
 	var p_fix := cyc + eye_dir * dist
@@ -2258,7 +2264,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	var lids := []
 	for side in [0, 1]:
 		var a: Vector2 = ang[side]
-		var want := clampf(LID_OPEN + LID_TRACK * a.y, LID_CLOSED + 0.12, LID_UP_MAX)
+		var want := clampf(LID_OPEN + (LID_TRACK if a.y > 0.0 else lid_down) * a.y, LID_CLOSED + 0.12, LID_UP_MAX)
 		var rl := BM.crit(H.lid[side], H.lid_v[side], want, 0.0, LID_HL, dt)
 		H.lid[side] = rl.x; H.lid_v[side] = rl.y
 		var la := lerpf(clampf(rl.x, LID_CLOSED, LID_UP_MAX), LID_CLOSED, shut[side])
@@ -2298,9 +2304,11 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 		var rf := BM.crit(x0, H.face_v.get(k, 0.0), fgoal[k], 0.0, FACE_ON_HL if fgoal[k] > x0 else FACE_OFF_HL, dt)
 		H.face[k] = clampf(rf.x, 0.0, 1.0); H.face_v[k] = rf.y
 	skel["face"] = (H.face as Dictionary).duplicate()
-	skel["face"]["brow_raise"] -= Blink.BROW * (H.blink_drag as Vector2).x; skel["face"]["blink"] = closure      # her brows sink a little after the lid and come up after it
+	skel["face"]["brow_raise"] -= Blink.BROW * (H.blink_drag as Vector2).x; skel["face"]["blink"] = closure; skel["face"]["pupil"] = life.pupil; skel["face"]["life"] = life.at      # her brows sink a little after the lid and come up after it
+	var brows: BrowTrail = H.brows; brows.step(dt, _eye_angles(hb, fix), float((H.face as Dictionary).get("brow_raise", 0.0)))      # (29 Dec 2026) and they follow her gaze, a beat behind it
+	skel["face"]["brow_l"] = brows.l; skel["face"]["brow_r"] = brows.r; skel["face"]["brow_aside"] = brows.aside
 	head_dbg = {"eye_l": ang[0], "eye_r": ang[1], "lid_l": lids[0], "lid_r": lids[1], "closure": closure, "shut": shut, "jaw": H.jaw,
-		"under": under, "sacc_n": H.sacc_n, "sacc_amp": H.sacc_amp, "sacc": H.sacc, "micro_n": H.micro_n,
+		"under": under, "sacc_n": H.sacc_n, "sacc_amp": H.sacc_amp, "sacc": H.sacc, "micro_n": H.micro_n, "life": life.at, "hops": life.hops, "pupil": life.pupil,
 		"blink_n": H.blink_n, "blink_kind": H.blink_kind, "blink_scale": H.blink_scale, "goal": goal, "fix": fix, "dist": dist,
 		"face": skel["face"]}
 ## (Route A lever 3a) the face's goals by the brain's mood: brow raise, brow knit, smile, squint (0..1 of each shape)

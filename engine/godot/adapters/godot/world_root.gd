@@ -808,6 +808,9 @@ func glow_on() -> bool:
 func attach_camera(cam: Camera3D) -> void:
 	## physical exposure on the camera, plus the water between the eye and every pixel (look/underwater_view)
 	cam.attributes = cam_attr; SeaFloorMap.hide_from(cam)
+	# One water for one world: a second camera (a tool's own, beside the game's) takes the layer over. With a layer each, both covered the whole picture and the last one drawn won, by a
+	# hair's breadth of the camera's place; the first was kept up to date by nobody, so the First Cave stood in open water's light now and then (29 Dec 2026)
+	if is_instance_valid(under_quad): under_quad.reparent(cam, false); return
 	var q := MeshInstance3D.new(); q.name = "UnderwaterView"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
 	var qmat := ShaderMaterial.new(); qmat.shader = load("res://look/underwater_view.gdshader"); q.material_override = qmat
@@ -1188,6 +1191,7 @@ func apply(cam_y: float) -> Dictionary:
 		agx_fx.exposure = exposure; agx_fx.buf_scale = exposure   # Godot's buffer arrives already exposed (measured 27 Nov)
 		agx_fx.white_now = SkyClock.white_now(st)
 		agx_fx.sun_dir = to_godot(st.sun.dir); agx_fx.under = under
+		var open_sea := is_instance_valid(_surface) and _surface.fft != null; agx_fx.sea_y = water.level; agx_fx.sea_melt = FftSea.MELT if open_sea else 0.0; agx_fx.sea_waves = 0.004 * pow(float(_surface.fft.foam.U), 2.0) if open_sea else 0.0
 		agx_fx.moon_a = _moon_view(st.A.dir, SkyClock.MOONS[0].drawn_deg * MOON_DRAWN_K)
 		agx_fx.moon_b = _moon_view(st.B.dir, SkyClock.MOONS[1].drawn_deg * MOON_DRAWN_K)
 		var kw := clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0)
@@ -1714,5 +1718,5 @@ func _push_sky(st: Dictionary) -> void:
 	# the stars are aimed through AgX's night darkening (NightSky, NightDeep); without that AgX they keep their own light
 	mat.set_shader_parameter("night_sky", agx_fx.night_sky if night_graded() else 0.0)
 	var wn := clampf((1.477 - log(maxf(0.18 / maxf(exposure, 1e-12), 1e-9)) / log(10.0)) / 3.0, 0.0, 1.0) if night_graded() and not sky_mood.is_empty() else 0.0      # (agx_post's own night, by the eye's opening)
-	RenderingServer.global_shader_parameter_set("sea_melt_lift", Vector2(pow(2.0, agx_fx.night_sky * wn), wn * (1.0 - agx_fx.photo_sky)))      # (its grey of 0.45 and the night look before it, measured together on the drawn sky)
+	RenderingServer.global_shader_parameter_set("sea_melt_lift", Vector2(pow(2.0, agx_fx.night_sky * wn), 0.0))
 	mat.set_shader_parameter("deep_comp", agx_fx.night_deep if night_graded() else 0.0)

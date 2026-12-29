@@ -531,7 +531,7 @@ func _run() -> void:
 	if _want("S46"):
 		var M46 := preload("res://fish/creature_school_mesh.gd"); var ok46 := true; var seen46 := {}; var pair46 := []
 		var from_body := ["cl_veil_bounce", "cs_back_dark", "far_only", "cl_env_tir", "cl_spec_own"]
-		var apart := ["roughness", "cl_spec_rough_min", "specular_amt", "membrane", "backlight_rgb", "cl_backlight", "alpha_mode", "alpha_cut", "tex_bias", "mark_bias", "px_small_bias", "px_small_see", "belly_fin", "who_uv", "who_laid", "flesh_body", "flesh_spec", "scale_mirror"]      # (both roughnesses end at FLESH_ROUGH on a foot; scale_mirror: a foot's few scales lean in its relief but not in its mirror, 26 Dec: with it the fins' program weighs 12,016 of the 12,000 there are)
+		var apart := ["roughness", "cl_spec_rough_min", "specular_amt", "membrane", "backlight_rgb", "cl_backlight", "alpha_mode", "alpha_cut", "tex_bias", "mark_bias", "px_small_bias", "px_small_see", "belly_fin", "who_uv", "who_laid", "flesh_body", "flesh_spec", "scale_mirror", "lip_rose", "film_tight"]      # (film_tight says where the body's turn is read from, its own channel; a foot reads the same turn off its triangles; lip_rose is the skin inside a lip, which no fin has; both roughnesses end at FLESH_ROUGH on a foot; scale_mirror: a foot's few scales lean in its relief but not in its mirror, 26 Dec: with it the fins' program weighs 12,016 of the 12,000 there are)
 		var unset := {}; var rx := RegEx.create_from_string("(?m)^uniform (?:float|int|vec\\d) (\\w+)[^=;\\n]*= ([^;]+);")      # (read from the source: headless Godot keeps no defaults)
 		for path in ["res://fish/creature_school.gdshader", "res://look/creature_light.gdshaderinc"]:
 			for r in rx.search_all(FileAccess.get_file_as_string(path)): unset[r.get_string(1)] = str_to_var(r.get_string(2).replace("vec", "Vector"))
@@ -623,7 +623,7 @@ func _run() -> void:
 			for k in ms[3].get_surface_count():
 				var m: ShaderMaterial = ms[3].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
 				var im: Image = m.get_shader_parameter("albedo_tex").get_image(); if im.is_compressed(): im.decompress()
-				var al := []; for y in range(0, im.get_height(), 4): for x in range(0, im.get_width(), 4): var a := im.get_pixel(x, y).a; if a > 0.5: al.append(a)
+				var al := []; for y in range(0, im.get_height(), 4): for x in range(0, im.get_width(), 4): var a := im.get_pixel(x, y).a; if a > 0.1: al.append(a)      # (clear skin too, since fins are as clear as in life; 0 = no fin there)
 				al.sort(); var solid: float = al[int(0.95 * al.size())]; var thin: float = al[int(0.2 * al.size())]
 				ok45 = ok45 and fair45.call(m, solid, thin); seen45[sp] = [snappedf(solid, 0.01), snappedf(thin, 0.01), m.get_shader_parameter("fin_solid")]
 		var card45 := ShaderMaterial.new(); card45.shader = M45.SHADER; for k in {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}: card45.set_shader_parameter(k, {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}[k])
@@ -935,6 +935,26 @@ func _run() -> void:
 					if go57 * (1.0 - smoothstep(side57.x, side57.y, absf(p57.z) / w57)) > 0.5: with57 = maxf(with57, absf(p57.z) / w57)
 			got57[id] = "%.2f (without %.2f)" % [with57, bare57]; ok57 = ok57 and w57 > 0.01 and with57 > 0.1 and with57 < 0.55 and bare57 > 0.6
 		_add("S57", "a breath opens a mouth in its middle half, however broad and flat the snout; without the rule all four open nearly from side to side", ok57, got57)
+	# S58 (28 Dec, Gary: "Fish fins. They should be somewhat see through yes, for some species"): a close fish's fins are laid over the finished picture, water and all, in two passes, so what stands behind
+	# them shows. Those materials must know all the first one knows (how the fish swims, its own coat, when the near level comes on), or a fin leaves its fish. Planted: a value set surface by surface.
+	if _want("S58"):
+		var got58 := {}; var ok58 := true; var Mesh58 = load("res://fish/creature_school_mesh.gd")
+		var apart58 := func(m: Mesh) -> Array:
+			var bad := []; var n := 0
+			for k in m.get_surface_count():
+				var one := m.surface_get_material(k) as ShaderMaterial; if one == null or one.get_shader_parameter("fin_through") != 1.0: continue
+				var dim := one.next_pass as ShaderMaterial; var lit := (dim.next_pass if dim else null) as ShaderMaterial; n += 1
+				if lit == null or dim.render_priority < 1 or lit.render_priority <= dim.render_priority or not dim.shader.code.contains("#define FIN_DIM") or not dim.shader.code.contains("blend_mul") or not lit.shader.code.contains("#define FIN_THROUGH") or lit.shader.code.contains("#define FIN_DIM") or not lit.shader.code.contains("blend_premul_alpha"): bad.append("no passes"); continue
+				for two: ShaderMaterial in [dim, lit]: for u in one.shader.get_shader_uniform_list(): if not one.get_shader_parameter(u.name) == two.get_shader_parameter(u.name): bad.append(u.name)
+			return bad if n > 0 else ["no clear fins"]
+		for id in ["caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "sargocentron_spiniferum_nemo"]:
+			var node58 = load("res://adapters/godot/school_node.gd").new(); node58.set("asset", Mesh58.load_species(id)); node58.near_px = 123.0; root.add_child(node58)
+			var near58: Mesh = node58.asset.meshes[3]; var off58: Array = apart58.call(near58); var far58 := 0; var from58 := 0.0
+			for q in Mesh58.materials(near58): if q.get_shader_parameter("fin_through") == 1.0: from58 = q.get_shader_parameter("fin_through_px")
+			for lod in 3: for q in Mesh58.materials(node58.asset.meshes[lod]): far58 += int(q.next_pass != null)
+			for k in near58.get_surface_count(): near58.surface_get_material(k).set_shader_parameter("tail_flex", Vector4(7, 7, 7, 7))
+			var plant58: Array = apart58.call(near58); got58[id] = "apart %s, from %d px, planted %s" % [off58, from58, plant58]; ok58 = ok58 and off58.is_empty() and from58 == 123.0 and far58 == 0 and plant58.has("tail_flex"); node58.queue_free()
+		_add("S58", "a close fish's fins have two passes over the finished picture that know all the first material knows; the school's plain levels have none", ok58, got58)
 	# S52 (25 Dec, two blind judges: "a straight shadow line as if dipped", "dark blocks on the brow"): a school's shadow comes from the light copy (meshes[2]), whose flat faces stand out of the drawn skin
 	# here and there and shaded it. The shader throws the shadow from SHADE_IN inside the skin (creature_school.gdshader): then hardly a face of the copy stands out of the near skin.
 	if _want("S52"):
