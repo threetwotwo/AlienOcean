@@ -1,4 +1,4 @@
-## Sleep fade 0.1.0 (sky thread, 28 Dec 2026): she falls asleep under one sky and wakes under another. Gary's card, 28 Dec: "Fade, then wake".
+## Sleep fade 0.2.0 (sky thread, 28 Dec 2026): she falls asleep under one sky and wakes under another. Gary's card, 28 Dec: "Fade, then wake".
 ## The picture goes down the way light goes, bright things last; in the full dark the hour, the sky, the sea and the light change at once; the eyes open only when the new picture stands.
 ## WHEN she sleeps, and to which mood, the game decides (gameplay thread); how it looks is decided here:
 ##   var s := SleepFade.begin(game, "moon_night")      # a name of world_dress/sky/moods.json, "" = the place's own plain sky; hour = another hour than the mood's own
@@ -20,11 +20,13 @@ var state := CLOSING; var k := 0.0      # k: 0 the picture, 1 the dark
 var _t := 0.0; var _n := 0; var _quick := 0; var _usual := 0.0; var _last := 0; var _since := 0
 var _veil := ColorRect.new(); var _mat := ShaderMaterial.new()
 
-static func begin(g: Object, mood_name: String, at_hour := -1.0) -> SleepFade:
-	var tree := (g.world_root as Node).get_tree()
-	for s in tree.get_nodes_in_group(&"sleep_fade"): return s
+## big = a night the story makes special: the sky passes over her instead (adapters/godot/sky_pass.gd; .woke, but no .dark). It runs from one mood to another; from or to the plain sky it is the fade after all.
+static func begin(g: Object, mood_name: String, at_hour := -1.0, big := false) -> Node:
+	var w: WorldRoot = g.world_root
+	for s in w.get_tree().get_nodes_in_group(&"sleep_fade"): return s
 	if mood_name != "" and SkyMap.named(mood_name).is_empty(): push_error("no sky mood " + mood_name); return null
-	var f := SleepFade.new(); f.game = g; f.mood = mood_name; f.hour = at_hour; (g.world_root as Node).get_parent().add_child(f); return f
+	if big and mood_name != "" and not w.sky_mood.is_empty(): return SkyPass.begin(g, mood_name)
+	var f := SleepFade.new(); f.game = g; f.mood = mood_name; f.hour = at_hour; w.get_parent().add_child(f); return f
 
 func _init() -> void:
 	name = "SleepFade"; layer = 60; add_to_group(&"sleep_fade")

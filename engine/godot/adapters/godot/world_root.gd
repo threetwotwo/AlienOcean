@@ -490,6 +490,7 @@ signal lit_anew
 ## The hour the sky is drawn at. A mood is one composition, sun and moons where they were set: it stands on the first game day's sky, whatever day the clock counts.
 var run_day := NAN      # the sky's own clock while the hours run by (adapters/godot/sky_pass.gd)
 func sky_hours() -> float: return run_day if not is_nan(run_day) else hours if sky_mood.is_empty() else 24.0 * SkyClock.START_DAY + fposmod(hours, 24.0)
+var held_ev := 0.0      # stops the eye is held back, or helped, while they do: the light of a night and a day in nine seconds goes in leaps, an eye does not
 ## The sky's mood by name (world_dress/sky/moods.json), "" = none. It brings its sea and cloud cover, and its hour unless told not to.
 func set_sky_mood(n: String, its_hour := true) -> void:
 	_wear_mood(n, its_hour); _take_sea()
@@ -1170,6 +1171,7 @@ func apply(cam_y: float) -> Dictionary:
 	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (of_level("ev_dim", 0.0) * _under("dim", 1.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
+	bias += held_ev
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
 	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)
 	exposure = _exp0 * pow(2.0, _adapt)  # buffer units per nit (Godot's normalisation)
