@@ -1,0 +1,131 @@
+## What the sound hears of the game 1.0.0 (29 Dec 2026, sound thread): once a tick it turns the game into plain numbers and happenings for core/m41_sound/sound_mind.gd.
+## It only reads. Nothing here knows a decibel; how a thing sounds is in core/m41_sound/recipes.json.
+class_name SoundEar
+extends RefCounted
+
+const NEAR_FISH := 4.0        # m: fish nearer than this are felt
+const PULL := 0.85            # m/s a hand goes past her body when a stroke begins to be heard
+const KICK := 0.75
+var numbers := {}
+var said: Array = []           # what happened this tick: [cue, where, its numbers]
+var eye := Transform3D()       # where the ears are: the lens
+var her := {"head": Vector3.ZERO, "her": Vector3.ZERO, "hand": Vector3.ZERO}
+var girl = null; var bubbles = null; var schools: Array = []
+var hour_fn := func() -> float: return 12.0
+var force_fn := func() -> float: return 2.0
+var wave_fn := func(_x: float, _z: float) -> float: return 0.0      # m: the drawn wave over (or under) the still sea there
+var rng := RandomNumberGenerator.new()
+var _k := 0; var _phase := -1.0; var _limb := {}; var _was_yaw := 0.0; var _entry := {}; var _over := false; var _have := false; var _top := []; var _reef := 0.6; var _rays := PackedFloat32Array([1, 1, 1, 1, 1])
+var _fish := {}; var _heads := {}; var _calm_v := 0.0; var _nth := 0; var _up_v := 0.0; var _head_y := 0.0
+
+func _init() -> void: rng.seed = 7
+func say(cue: String, at := Vector3.INF, with := {}) -> void: said.append([cue, at, with])
+
+func tick(dt: float, t: float, s) -> void:
+	said = []; _k += 1; var e := eye.origin; var wy: float = s.water_y(e.x, e.z) + wave_fn.call(e.x, e.z); var N := numbers
+	N.deep = clampf(wy - e.y, -20.0, 400.0); N.at_top = Vector3(e.x, wy, e.z); _swell(wy, t)
+	if _k % 6 == 1: _around(s, e); N.night = _night(hour_fn.call()); N.force = force_fn.call()
+	N.reef = _reef
+	if girl != null and not girl.pose.is_empty(): _her(dt, t, s)
+	_air(e)
+	if _k % 6 == 3: _life(e)
+	_goes_in(t)
+	# what goes on for long without a change is heard less and less: 0 fresh, 1 when nothing has happened for half a minute. A change of pace, a leap or a jet wakes the ear again
+	var stir := absf(float(N.get("speed", 0.0)) - _calm_v) > 0.8 or float(N.get("jet_want", 0.0)) > 0.0 or said.any(func(q): return q[0] in ["goes in", "comes out", "school turns"]); _calm_v = lerpf(_calm_v, float(N.get("speed", 0.0)), 1.0 - exp(-dt / 2.0))
+	N.used = maxf(float(N.get("used", 0.0)) - dt / 1.5, 0.0) if stir else minf(float(N.get("used", 0.0)) + dt / 30.0, 1.0)
+
+# ------------------------------------------------------------------ the place
+static func _night(h: float) -> float: h = fposmod(h, 24.0); return 1.0 - smoothstep(4.8, 6.5, h) if h < 12.0 else smoothstep(17.5, 19.2, h)
+## the sea over the ear lifts and falls: its speed, taken over a quarter of a second (its height comes once a picture, not once a tick)
+func _swell(wy: float, t: float) -> void:
+	_top.append(Vector2(t, wy))
+	while _top.size() > 2 and t - _top[0].x > 0.27: _top.pop_front()
+	var v: float = (wy - _top[0].y) / maxf(t - _top[0].x, 0.02) if _top.size() > 3 and is_finite(wy) and is_finite(_top[0].y) else 0.0
+	numbers.swell = clampf(v, -3.0, 3.0); numbers.lift = maxf(absf(v), float(numbers.get("lift", 0.0)) * 0.995)
+## how close rock, coral and ground are about the ear: five short looks, one at a time
+func _around(s, e: Vector3) -> void:
+	if s.get("world") == null: return
+	var i := (_k / 6) % 5; var to: Vector3 = [Vector3.DOWN, eye.basis.x, -eye.basis.x, -eye.basis.z, eye.basis.z][i] * 10.0; to.y = minf(to.y, -1.5)
+	var h: Dictionary = s.world.ray(e, e + to); _rays[i] = e.distance_to(h.position) / 10.0 if not h.is_empty() else 1.0
+	var a := Array(_rays); a.sort(); var near: float = 1.0 - (a[0] * 0.5 + a[1] * 0.3 + a[2] * 0.2); _reef += (near - _reef) * 0.12
+
+# ------------------------------------------------------------------ her
+func _her(dt: float, _t: float, s) -> void:
+	var o: Dictionary = girl.pose; var sw = girl.body.motor.swimmer; var v: Vector3 = sw.vel; var head: Vector3 = o.headMat.origin; var mid: Vector3 = o.pelvisMat.origin if o.has("pelvisMat") else head
+	var bo: Dictionary = girl.brig.brain_out; var N := numbers; her.head = head; her.her = mid; N.at_her = mid
+	var wy: float = s.water_y(head.x, head.z); N.her_deep = clampf(wy - head.y, -20.0, 400.0); var c := 1.0 - exp(-dt / 0.12)
+	N.speed = lerpf(float(N.get("speed", 0.0)), v.length(), c); N.jet = float(sw.jet_n) if sw.jets else 0.0; N.jet_want = float(sw.jet_want) if sw.jets else 0.0
+	var yaw := atan2(-v.x, -v.z); N.turn = lerpf(float(N.get("turn", 0.0)), absf(angle_difference(_was_yaw, yaw)) / dt if v.length() > 0.5 else 0.0, c * 0.4); _was_yaw = yaw
+	# breath: in as its round begins, out from two fifths of it on
+	var ph := float(bo.get("breathPhase", 0.0)); var long := TAU / maxf(float(bo.get("breathRate", 1.4)), 0.2); N.work = float(bo.get("exertion", 0.0)); var with := {"amp": float(bo.get("breathAmp", 1.0)), "work": N.work}
+	if _phase >= 0.0:
+		if ph < _phase - 0.4: with["long"] = long * 0.4; say("breath in", head, with)
+		elif ph >= 0.4 and _phase < 0.4: _nth = 0; with["long"] = long * 0.55; say("breath out", head, with)
+	_phase = ph
+	# arms and legs: each sounds as it starts to push the water, as loud as its last push was strong
+	if o.has("armL") and o.has("legL"):
+		var chest: Vector3 = o.chestMat.origin if o.has("chestMat") else mid
+		for k in 4: _push(["armL", "armR", "legL", "legR"][k], o.armL.eff if k == 0 else o.armR.eff if k == 1 else o.legL.ik.eff if k == 2 else o.legR.ik.eff, chest if k < 2 else mid, dt, s, float(N.jet))
+	if sw.sprint_burst_cd > _burst + 0.01 and not sw.jets: say("burst away", mid)
+	_burst = sw.sprint_burst_cd
+	# out of the water
+	_up_v = lerpf(_up_v, (head.y - _head_y) / dt if _have else 0.0, 0.3); _head_y = head.y
+	var over: bool = N.her_deep < -0.05 if not _over else N.her_deep < 0.03
+	if _have and over and not _over and _up_v > 0.35: say("comes out", Vector3(head.x, wy, head.z), {"size": clampf((_up_v - 0.2) / 4.5, 0.05, 1.0)})
+	_over = over; _have = true
+var _burst := 0.0
+func _push(id: String, p: Vector3, from: Vector3, dt: float, s, jet: float) -> void:
+	var L: Dictionary = _limb.get_or_add(id, {"p": p - from, "v": 0.0, "top": 1.0, "on": false}); var rel := p - from; var v := ((rel - (L.p as Vector3)) / dt).length(); L.p = rel
+	if v > 12.0: return      # she was set down elsewhere
+	L.v = lerpf(L.v, v, 0.35); var arm := id.begins_with("arm"); var mark := PULL if arm else KICK
+	if L.on:
+		L.peak = maxf(L.peak, L.v)
+		if L.v < mark * 0.6: L.on = false; L.top = lerpf(L.top, L.peak, 0.6)
+	elif L.v > mark:
+		L.on = true; L.peak = L.v; if p.y > s.water_y(p.x, p.z) - 0.05: return
+		if arm: her.hand = p; say("stroke", p, {"pull": lerpf(L.top, L.v, 0.35)})
+		elif jet < 0.4: say("kick", p, {"kick": lerpf(L.top, L.v, 0.35)})
+
+# ------------------------------------------------------------------ air and splash
+## the bubbles that were born this tick (bubbles.gd tells): the first of a gulp speaks for all of it; of the rest one in some
+var _room := 0.0
+func _air(e: Vector3) -> void:
+	_room = minf(_room + 0.4, 6.0)      # (24 single bubbles a second at most: more is a hiss, not bubbles)
+	if bubbles == null: return
+	for b: Array in bubbles.heard:
+		var p: Vector3 = b[0]; var mm: float = b[1]; var from: String = b[2]
+		if p.distance_squared_to(e) > (25.0 if from == "opens" else 144.0): continue
+		if from == "opens": say("plip", p, {"mm": mm})
+		elif from in ["exhale", "tank"] and mm > 7.0: say("gulp", p, {"mm": mm, "nth": float(_nth)}); _nth += 1
+		elif from in ["exhale", "opened", "plunge", "surfacing"]: continue      # (told by the gulp, the splash)
+		elif _room >= 1.0 and rng.randf() < clampf(mm / 9.0, 0.08, 0.9) * (0.35 if from == "sprint_trail" else 1.0): _room -= 1.0; say("bubble", p, {"mm": mm})
+	bubbles.heard.clear()
+## a body breaks the surface part by part: the first part begins the sound, all that comes in the next tenth of a second makes it as big as it is
+func went_in(id: String, at: Vector3, v: Vector3, r: float, share: float) -> void:
+	var q: Dictionary = _entry.get_or_add(id, {"at": at, "e": 0.0, "u": 0.0, "since": 0, "done": false}); q.e += 0.5 * v.length_squared() * r * r * share; q.u = maxf(q.u, v.length()); q.quiet = 0
+	if not q.done: q.at = at
+func _goes_in(_t: float) -> void:
+	for id: String in _entry.keys():
+		var q: Dictionary = _entry[id]; q.since += 1; q.quiet = int(q.get("quiet", 0)) + 1
+		if q.since >= 3 and not q.done: q.done = true; say("goes in", q.at, {"size": clampf(pow(q.u / 6.0, 1.3) * (1.0 if id == "girl" else 1.25), 0.03, 1.0), "u": q.u})
+		if q.quiet > 40: _entry.erase(id)
+
+# ------------------------------------------------------------------ life
+## the fish near the ear: how many, how fast, and the ones that dart or turn
+func _life(e: Vector3) -> void:
+	var near := 0.0; var rush := 0.0
+	for s in schools:
+		if not is_instance_valid(s) or s.sim == null or s._cur.size() < 1: continue
+		var P: PackedVector3Array = s._cur; var Q: PackedVector3Array = s._prev; var id: int = s.get_instance_id(); var dt := maxf(float(s.sim.dt), 1e-3); var sum := Vector3.ZERO; var mid := Vector3.ZERO; var many := 0; var told := 0
+		if Q.size() != P.size() or P[0].distance_squared_to(e) > 3600.0: continue
+		for i in P.size():
+			var d := P[i].distance_to(e); if d > 7.0: continue
+			var v := (P[i] - Q[i]) / dt; sum += v; mid += P[i]; many += 1
+			if d > NEAR_FISH: continue
+			var w := 1.0 - d / NEAR_FISH; near += w; rush += w * v.length(); var key := id * 4096 + i; var was: float = _fish.get(key, v.length()); var u := v.length(); _fish[key] = u
+			if told < 3 and ((u - was) > 0.35 or rng.randf() < 0.02 * u * w): told += 1; say("fish passes", P[i], {"flick": u + 2.0 * maxf(u - was, 0.0)})
+		if many >= 5:
+			var way := sum / many; var last: Vector3 = _heads.get(id, way); _heads[id] = way
+			if way.length() > 0.15 and last.length() > 0.15 and way.angle_to(last) > 0.16: say("school turns", mid / many, {"many": float(many)})
+	if _fish.size() > 4000: _fish.clear()
+	numbers.fish = near; numbers.rush = rush / maxf(near, 1.0)

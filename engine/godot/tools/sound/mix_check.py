@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""mix_check.py 0.1.0 (sound thread, 29 Dec 2026): is a mix calm on the ears? Measures a film or a recording of the game and says pass or fail.
+
+Gary, 29 Dec: "10/10 sound mixing with checks that maintain atmosphere without ear fatigue/ big jumps in decibel".
+
+  python3 -I tools/sound/mix_check.py FILE [--target phone|home] [--quiet-ok] [--json OUT]
+
+MX1 loudness      whole piece within 2 LU of the target: home -24, phone -18 LUFS (Sony's figures as given by Audiokinetic; phone is the handheld one)
+MX2 true peak     never over -1 dBTP (the same source)
+MX3 big jumps     the loudness of 0.4 s never rises more than 12 LU over the calm just before it (middle of the 3 s before), a hard splash included       (our number)
+MX4 loud share    no more than a tenth of the time is over 8 LU louder than the whole piece                                                          (our number)
+MX5 sharp band    2 to 5 kHz, where the ear is most sensitive, stays 6 dB or more under the rest of the sound, in any 3 s that can be heard            (our number)
+MX6 hiss          what is over 8 kHz stays 12 dB or more under the rest, over the whole piece                                                          (our number)
+MX7 atmosphere    it never drops dead: no more than 0.6 s in a row lies over 30 LU under the piece (a silence on purpose: --quiet-ok)                  (our number)
+MX8 range         loudness range between 4 and 15 LU: under 4 is a wall (tiring), over 15 is lost on a phone (IESD: 10 to 15 on handhelds, 20 the most at home)
+MX9 same again    no half second comes back as an exact copy within 60 s (the "copy paste" ear catch)                                                  (our number)
+"Our number" = chosen by us, to be set right by Gary's ear. Loudness after ITU-R BS.1770 (K weighting, gates of -70 and -10). Exit 0 = all pass.
+"""
+import argparse, json, subprocess, sys
+import numpy as np
+from scipy.signal import lfilter, resample_poly, butter, sosfilt
+
+SR = 48000
+
+
+def load(path):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vn", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+
+
+def k_weight(x):      # BS.1770's two filters at 48 kHz
+    y = lfilter([1.53512485958697, -2.69169618940638, 1.19839281085285], [1.0, -1.69065929318241, 0.73248077421585], x, axis=0)
+    return lfilter([1.0, -2.0, 1.0], [1.0, -1.99004745483398, 0.99007225036621], y, axis=0)
+
+
+def blocks(k, win, hop):
+    p = np.concatenate([[0.0], np.cumsum((k ** 2).sum(1))]); n = int(win * SR); h = int(hop * SR)
+    i = np.arange(0, max(len(k) - n, 0) + 1, h)
+    return i / SR, -0.691 + 10 * np.log10((p[np.minimum(i + n, len(k))] - p[i]) / n + 1e-12)
+
+
+def gated(l, rel):
+    a = l[l > -70.0]
+    if len(a) == 0: return -70.0, a
+    lin = 10 ** (a / 10); g = a[a > 10 * np.log10(lin.mean()) + rel]
+    return 10 * np.log10((10 ** (g / 10)).mean()), g
+
+
+def measure(x):
+    k = k_weight(x); tm, mom = blocks(k, 0.4, 0.05); _, m100 = blocks(k, 0.4, 0.1); _, sho = blocks(k, 3.0, 0.1)
+    whole, _ = gated(m100, -10.0); _, g = gated(sho, -20.0)
+    lra = float(np.percentile(g, 95) - np.percentile(g, 10)) if len(g) > 1 else 0.0
+    peak = 20 * np.log10(max(np.abs(resample_poly(x[:, c], 4, 1)).max() for c in (0, 1)) + 1e-12)
+    # jumps: against the calm of the 3 s before, which ends as this 0.4 s begins; what cannot be heard anyway counts as 30 LU under the piece
+    m = np.maximum(mom, whole - 30.0); jump, at = 0.0, 0.0
+    for i in range(20, len(m)):
+        d = m[i] - np.median(m[max(0, i - 60):i - 7])
+        if d > jump: jump, at = float(d), float(tm[i])
+    loud = float((mom > whole + 8.0).mean())
+    mono = x.mean(1)
+
+    def band(lo, hi):
+        s = butter(4, [lo, hi], "band", fs=SR, output="sos") if hi else butter(4, lo, "high", fs=SR, output="sos")
+        return sosfilt(s, mono) ** 2
+    e = mono ** 2; sharp = band(2000, 5000); air = band(8000, None)
+    n = 3 * SR; worst, where = -99.0, 0.0
+    for i in range(0, max(len(e) - n, 0) + 1, SR // 2):
+        a, b = e[i:i + n].mean(), sharp[i:i + n].mean()
+        j = min(int(i / SR / 0.1), len(sho) - 1)
+        if sho[j] < whole - 20.0: continue
+        r = 10 * np.log10(b / max(a - b, 1e-14) + 1e-12)
+        if r > worst: worst, where = float(r), i / SR
+    hiss = 10 * np.log10(air.mean() / max(e.mean() - air.mean(), 1e-14) + 1e-12)
+    dead = best = 0
+    for v in mom < whole - 30.0:
+        dead = dead + 1 if v else 0; best = max(best, dead)
+    return {"seconds": len(x) / SR, "loudness_lufs": whole, "true_peak_dbtp": float(peak), "jump_lu": jump, "jump_at_s": at, "loud_share": loud, "sharp_db": worst, "sharp_at_s": where,
+            "hiss_db": float(hiss), "dead_s": best * 0.05 + (0.35 if best else 0.0), "range_lu": lra, "copies": copies(mono)}
+
+
+def copies(mono):
+    """half seconds that come back sample for sample (at any gain) within a minute: their outline at 6 kHz is matched"""
+    y = resample_poly(mono, 1, 8); r = SR // 8; n = r // 2; found = 0
+    if len(y) < 3 * n: return 0
+    p = np.concatenate([[0.0], np.cumsum(y ** 2)]); floor = 1e-4 * (y ** 2).mean() * n
+    for i in range(0, len(y) - 2 * n, n):
+        a = y[i:i + n]; ea = (a ** 2).sum()
+        if ea < floor: continue
+        b = y[i + n:min(len(y), i + 60 * r)]
+        if len(b) < n: break
+        size = 1 << int(np.ceil(np.log2(len(b) + n)))
+        c = np.fft.irfft(np.fft.rfft(b, size) * np.conj(np.fft.rfft(a, size)), size)[:len(b) - n + 1]
+        eb = p[i + n + n:i + n + n + len(c)] - p[i + n:i + n + len(c)]
+        if np.abs(c / np.sqrt(ea * np.maximum(eb, floor))).max() > 0.97: found += 1
+    return found
+
+
+def judge(m, target, quiet_ok):
+    goal = {"home": -24.0, "phone": -18.0}[target]
+    rows = [("MX1", "loudness", "%.1f LUFS (goal %.0f)" % (m["loudness_lufs"], goal), abs(m["loudness_lufs"] - goal) <= 2.0),
+            ("MX2", "true peak", "%.1f dBTP (-1 the most)" % m["true_peak_dbtp"], m["true_peak_dbtp"] <= -1.0),
+            ("MX3", "biggest jump", "%.1f LU at %.1f s (12 the most)" % (m["jump_lu"], m["jump_at_s"]), m["jump_lu"] <= 12.0),
+            ("MX4", "loud share", "%.0f %% (10 the most)" % (100 * m["loud_share"]), m["loud_share"] <= 0.10),
+            ("MX5", "sharp band", "%.1f dB at %.1f s (-6 the most)" % (m["sharp_db"], m["sharp_at_s"]), m["sharp_db"] <= -6.0),
+            ("MX6", "hiss", "%.1f dB (-12 the most)" % m["hiss_db"], m["hiss_db"] <= -12.0),
+            ("MX7", "dead air", "%.1f s (0.6 the most)" % m["dead_s"], quiet_ok or m["dead_s"] <= 0.6),
+            ("MX8", "range", "%.1f LU (4 to 15)" % m["range_lu"], 4.0 <= m["range_lu"] <= 15.0),
+            ("MX9", "copies", "%d (none)" % m["copies"], m["copies"] == 0)]
+    return rows
+
+
+if __name__ == "__main__":
+    a = argparse.ArgumentParser(); a.add_argument("file", nargs="+"); a.add_argument("--target", default="phone", choices=["phone", "home"])
+    a.add_argument("--quiet-ok", action="store_true"); a.add_argument("--json"); o = a.parse_args(); bad = 0; out = {}
+    for f in o.file:
+        m = measure(load(f)); rows = judge(m, o.target, o.quiet_ok); out[f] = m; print("MIX", f, "%.1f s" % m["seconds"])
+        for r in rows: print("  %s %-4s %-13s %s" % (r[0], "ok" if r[3] else "FAIL", r[1], r[2])); bad += not r[3]
+    if o.json: json.dump(out, open(o.json, "w"), indent=1)
+    sys.exit(1 if bad else 0)
