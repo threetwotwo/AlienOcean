@@ -49,9 +49,9 @@ void fragment() {
 		float groove = seen * (1.0 - smoothstep(0.0, 0.09, 0.5 - abs(off))) * 0.35;
 		vec3 world = normalize(out_ * m); float free = smoothstep(0.35, -0.55, m.z);      // metal that looks deeper into the cup sees metal
 		vec3 cup = sea(world, z, 0.30) * vec3(0.60, 0.63, 0.64) * mix(0.22, 1.0, free) * mix(1.0, 0.42, deep) * (1.0 - groove);
-		cup += (vec3(0.80, 0.62, 0.20) * soft * 0.35 + warm * glow * 5.0) * hot + warm * glow * (0.55 * haze + 0.16 + 0.35 * deep) * (1.0 - groove);
+		cup += (vec3(0.80, 0.62, 0.20) * soft * 0.35 + warm * glow * 5.0) * hot + warm * glow * (0.60 * haze + 0.07 + 0.20 * deep) * (1.0 - groove);
 		// the light itself, a small clear dome at the bottom
-		vec3 e = vec3(q, 0.0) - bulb; float b = dot(e, d), dis = b * b - dot(e, e) + BULB * BULB; float miss_b = sqrt(max(dot(e, e) - b * b, 0.0)); float on_ = smoothstep(px, -px, miss_b - BULB);
+		vec3 e = vec3(q, 0.0) - bulb; float b = dot(e, d), dis = b * b - dot(e, e) + BULB * BULB; float miss_b = sqrt(max(dot(e, e) - b * b, 0.0)); float on_ = smoothstep(px, -px, miss_b - max(BULB, 0.9 * px));      // from afar never less than a dot or two: the points of light are what tells a lamp from a pale disc
 		vec3 bn = normalize(e + d * (-b - sqrt(max(dis, 0.0))) + vec3(0.0, 0.0, -1e-4)); vec3 die = soft * vec3(0.95, 0.72, 0.20) * (0.35 + 0.65 * clamp(-dot(bn, d), 0.0, 1.0)) + sea(normalize(out_ * reflect(d, bn)), z, 0.12) * 0.10;
 		cup = mix(cup, die + mix(vec3(1.0, 0.34, 0.05), vec3(1.0, 0.74, 0.44), smoothstep(0.35, 1.0, heat)) * 8.0 * glow, on_);
 		col = mix(col, cup, smoothstep(px, -px, c - CUP));

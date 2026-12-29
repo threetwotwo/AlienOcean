@@ -81,13 +81,14 @@ def flank(X,y,Z):      # a display's outer side runs down into the base like the
 def bed(b,c): return rr(np.abs(b)-SCR[0]-.006,np.abs(c)-SCR[1]-.006,.058)      # the opening in the padding; the frame that sits in it (sub_b.py bezel) closes it down to what her eye sees
 def lid(c): return .012+.038*np.clip((c+SCR[1]+.020)/(2*SCR[1]+.040),0,1)      # how far the case comes out toward her at height c: a true plane, so that a straight frame lies on it
 BROW=.052; LIP=.0068      # how far the brow reaches toward her over the case, half as thick
-def browed(c): return smooth(-.085,.104,c)**1.5      # how much of it there is at height c (look/cabin_finish.gdshaderinc sews its seam by the same line)
+def browed(c):      # how much of it there is at height c: it comes out toward her at one even slope, so its two sides and the seam on them are straight lines from wherever one looks (29 Dec 2026: with a soft swing in and out of it they were bent like an S)
+    t=np.clip((c+.135)/.239,0,1); return t*t/(t+.15)*1.15
 def brow(X,Y,Z):
     """a low padded brow over each display (Gary, 29 Dec 2026: "Similar displays have a raised brow. What is the use of that. Is it a good fit here"): her roof is clear glass, so the surface's light falls on the screens all day; at dusk it keeps their glow off the glass ahead.
     It is drawn along her own lines of sight: from her eye it lies on the frame's upper edge, hides nothing of the picture and stands no higher than the case behind it. It is deepest in the middle and runs out down both sides"""
     a,b,c=_ax(X,np.abs(Y),Z,SCREEN); W,H=SCR; f=browed(c); u=rr(np.abs(b)-W,np.abs(c)-H,.052); out=-a-lid(c); ext=BROW*f*(1-.12*np.clip(b/W,-1.2,1.2)**2)
     t=np.clip(out/BROW,0,1.2); w=smooth(.0,.10,H-c); mid=.0222-.0050*w-.0065*(1-f)-.0060*smooth(-.03,-.13,out)-.0250*((1-w)*f*t**1.6+w*t**1.1)      # the middle of its thickness: it swells out of the case's top, passes over the frame, and bends down along her line of sight
-    return smax(smax(np.abs(u-mid)-LIP,out-ext+.016*(1-f),.011),-out-.13,.02)+.020*(1-f)**2
+    return smax(smax(np.abs(u-mid)-LIP,out-ext+.006*(1-f),.011),-out-.13,.02)+.004*(1-f)**2
 def side(X,Y,Z,wing=True):      # what carries a display: it swells out of the base like a shoulder, no neck, no edge; under the display a padded roll, where a hand may rest and where the keys lie
     y=np.abs(Y); a,b,c=_ax(X,y,Z,SCREEN); W,H=SCR; b0=b; b=np.where(b<0,np.minimum(b+HEM,0.),b); q=rr(np.abs(b)-W-.024,np.abs(c)-H-.024,.075); t=np.clip(-q/.085,0,1)
     back=a-.052-.165*np.sqrt(np.maximum(1-(1-t)**2,0)); s=smax(smax(q,back,.045),-a-lid(c),.018)      # its lid keeps the surface's light off the face

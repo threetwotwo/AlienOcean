@@ -44,7 +44,7 @@ def front(m,s):
     e_=kit.ERR; kit.ERR=.0012 if e_<.005 else e_      # what the player sees from near is round
     spun('nose_rim',[(-.020,.2090),(-.004,.2125),(.010,.2120),(.020,.2070),(.0245,.1990),(.0240,.1900),(.0190,.1820),(.0110,.1765),(.0030,.1745)],m['graph'],J,n=72,err=.0005)
     spun('nose_ring',[(.0010,.1765),(.0085,.1755),(.0110,.1725),(.0095,.1690),(.0040,.1670),(-.0040,.1665)],m['ti'],J,n=72,err=.0004)
-    g=np.linspace(0,1,9); spun('nose_lamp',[(-.004+.020*(1-v*v),max(.1672*v,.001)) for v in g[::-1]],m['lamp'],J,n=48,err=.0004)
+    g=np.linspace(0,1,9); spun('nose_lamp',[(-.004+.020*(1-v*v),max(.1672*v,.00001)) for v in g[::-1]],m['lamp'],J,n=48,err=.0004)
     kit.ERR=e_
 def engine(m,s,parts,ap):
     """a jet in a cowl: water comes in round the lamp, five broad blades, four fins straighten it"""
