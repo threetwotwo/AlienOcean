@@ -284,28 +284,24 @@ static func room_says(k: String) -> float:
 	for i in _room_share.size(): if (_rooms[i][3] as Dictionary).has(k): s += _room_share[i]
 	return s
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
-## HER EYE TAKES TIME (29 Dec 2026, Gary's "sure" to a cave that stays darker than the sea outside, with a way out that glares and then settles): a room's "ev" is where her eye ends up, not where it is at once.
-## From the bright into the dark it opens slowly, so the hall is dark at first and then shows itself; from the dark into the bright it closes faster, so the way out glares and soon settles.
-## Only between a level's rooms; the two ends are the level's own stops and the room's, so it never goes past either. ROOM_EYE: seconds to do 63 % of the way toward the bright (0 = at once, as before), ROOM_DARK x as long toward the dark
-static var ROOM_EYE := float(OS.get_environment("AO_ROOM_EYE")) if OS.get_environment("AO_ROOM_EYE") != "" else 0.0
-const ROOM_DARK := 1.5            # (3, as real eyes do, left the First Cave near black while she crossed it: 44 % of the picture; 29 Dec)
+## HER EYE TAKES TIME (29 Dec 2026, Gary's card "The way out only"): a room's "ev" is where her eye ends up, not where it is at once. From the dark into the bright it needs a moment to close, so the way out of a cave glares and then settles.
+## Into the dark it opens at once, by place, as before: slower (ROOM_DARK 3 x as long, as real eyes, or 1.5 x) left the First Cave too dark while she crossed it; four blind judges and Gary kept the old way in.
+## Only between a level's rooms, never past the level's own stops or the room's. ROOM_EYE: seconds to do 63 % of the way toward the bright (0 = at once, as before), ROOM_DARK x as long toward the dark (0 = at once)
+static var ROOM_EYE := float(OS.get_environment("AO_ROOM_EYE")) if OS.get_environment("AO_ROOM_EYE") != "" else 2.0
+static var ROOM_DARK := float(OS.get_environment("AO_ROOM_DARK")) if OS.get_environment("AO_ROOM_DARK") != "" else 0.0
 const ROOM_LEAP := 4.0            # m in one step: no swimmer does that
 static var _eye_ev := NAN         # the stops her eye is at now; NAN = settled
 static var _eye_at := Vector3.ZERO
-static func room_lag(dt: float) -> float:      # stops her eye still is from where the room wants it: below 0 = not yet open
+static func room_lag(dt: float) -> float:      # stops her eye still is from where the room wants it: above 0 = still too open
 	if ROOM_EYE <= 0.0 or _rooms.is_empty() or not level_water.has("ev"): _eye_ev = NAN; return 0.0
-	var to: float = level_water.ev
-	if is_nan(_eye_ev): _eye_ev = to
-	_eye_ev += (to - _eye_ev) * (1.0 - exp(-dt / (ROOM_EYE * (ROOM_DARK if to > _eye_ev else 1.0))))
+	var to: float = level_water.ev; var pace := ROOM_EYE * (ROOM_DARK if to > _eye_ev else 1.0)
+	_eye_ev = to if is_nan(_eye_ev) or pace <= 0.0 else _eye_ev + (to - _eye_ev) * (1.0 - exp(-dt / pace))
 	return _eye_ev - to
-## and it dazzles: an eye open for the dark lets the bright way out spill over all it sees, a soft glow round the light that fades as the eye closes outside. ROOM_DAZZLE = the share of every point's light that spreads so
-## with the eye as open as the level's darkest room makes it (on top of the level's "veil"); less by as much as it has closed. Nothing where the eye takes no time (ROOM_EYE 0)
-static var ROOM_DAZZLE := float(OS.get_environment("AO_ROOM_DAZZLE")) if OS.get_environment("AO_ROOM_DAZZLE") != "" else 0.15      # (.3: her suit glowed in the dark and she went pale outside)
-static func room_dazzle() -> float:
-	if is_nan(_eye_ev): return 0.0
-	var own := 0.0; var most := 0.0
-	for r: Array in _rooms: if (r[3] as Dictionary).has("ev"): own = r[3].ev[0]; most = maxf(most, r[3].ev[1] - own)
-	return ROOM_DAZZLE * clampf((_eye_ev - own) / most, 0.0, 1.0) if most > 0.0 else 0.0
+## and it dazzles: while it is still too open, the bright way out spills over all she sees, a soft glow that fades as the eye closes. ROOM_DAZZLE = the share of every point's light that spreads so (on top of the level's "veil"),
+## whole from DAZZLE_AT stops too open on. A brighter picture alone only looked paler, not glaring
+static var ROOM_DAZZLE := float(OS.get_environment("AO_ROOM_DAZZLE")) if OS.get_environment("AO_ROOM_DAZZLE") != "" else 0.15      # (.3: she went pale)
+const DAZZLE_AT := 0.4
+static func room_dazzle() -> float: return ROOM_DAZZLE * clampf((_eye_ev - float(level_water.get("ev", 0.0))) / DAZZLE_AT, 0.0, 1.0) if not is_nan(_eye_ev) else 0.0
 ## How the sky mood of the hour is seen from below ("under" in world_dress/sky/moods.json), `own` where it says nothing
 func _under(k: String, own: float) -> float: return float(sky_mood.get("under", {}).get(k, own))
 func _set_motes() -> void:   # the level's own motes: the near ones' light, and the second, far layer (adapters/godot/snow_far.gd)

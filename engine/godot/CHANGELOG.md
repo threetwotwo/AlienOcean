@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, light thread): the way out of a cave glares, then settles
+- In on Gary's card of 29 Dec 07:16Z ("The way out only"). What you will see: swimming out of the First Cave the light outside spills over all she sees and is too bright for a moment; in about four seconds her eye has closed. The way in is as before.
+- `WorldRoot.room_lag`: a room's "ev" is where her eye ends up; from the dark into the bright it needs `ROOM_EYE` 2 s for 63 % of the way. `room_dazzle`: while it is still too open, .15 of every point's light spreads softly (the veil of `look/agx_post.glsl`). Every level with "rooms" has it. `AO_ROOM_EYE=0`: as before.
+- Tried, not taken: a slower eye into the dark too (`AO_ROOM_DARK`): the cave stood too dark while she crossed it.
+- `tools/rock_cast/way_film.gd --path`: films a way of your own. Films for people: 24 real pictures a second; ffmpeg's minterpolate tears arms and near rock.
+- Tests: `test_level_light.gd` T27, T28. Not timed on the Mac: the veil's pass runs for those few seconds only.
+
 ## 0.6.0-dev (29 Dec 2026, grass thread): the long grass goes with the water she moves
 - What you will see: wherever she swims low over a meadow the grass parts, lies down and closes slowly behind her, in every direction, also the way the tips point; and with nobody near, slow waves run over the bed and no two blades stir alike. Gary, 29 Dec: "need a bigger force, capsule so the impact of the girl is more prominent", "if they are too stationary like they are now, they read as plastic".
 - Root: a leaf answered only what touched it, and she swims with her body a hand or two over the tips. The water between was not there. Now it is: `adapters/godot/water_sheet.gd` + `look/water_sheet.glsl`, a flat square of 10 m of moving water that follows her (128 x 128, the method of the fog video Gary shared, after Stam 1999), pushed by every limb, fish and actor (`GrassField.stir`).

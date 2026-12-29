@@ -24,8 +24,8 @@
 ##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
-##   T28 while it is open for the dark, bright light spills over what she sees (ROOM_DAZZLE), and no longer once it has closed
-##   T27 her eye takes time between a level's rooms (WorldRoot.ROOM_EYE): slow into the dark, faster into the light, never past either's own stops, settled where she is put
+##   T28 while it is still too open, bright light spills over what she sees (ROOM_DAZZLE), and no longer once it has closed
+##   T27 her eye takes time between a level's rooms (WorldRoot.ROOM_EYE): at once into the dark, slowly into the light, never past either's own stops, settled where she is put
 ##   T26 where two rooms of a level meet, one light turns into the other (29 Dec: only the nearest counted, and the light jumped in one frame at the First Cave's way out)
 extends SceneTree
 
@@ -147,9 +147,9 @@ func _bounce(level: Node) -> void:
 	for i in 134: WorldRoot.room_step(hall + Vector3(0.15 * i, 0, 0)); WorldRoot.room_lag(1.0 / 60.0)
 	glow.append(WorldRoot.room_dazzle()); for i in 1200: WorldRoot.room_lag(1.0 / 60.0)
 	glow.append(WorldRoot.room_dazzle()); WorldRoot.ROOM_EYE = 0.0; WorldRoot.room_lag(0.1); glow.append(WorldRoot.room_dazzle()); WorldRoot.ROOM_EYE = kept; var full := WorldRoot.ROOM_DAZZLE
-	_say("T28 the light dazzles an eye open for the dark: outside, in the hall, just out of it, a while later, switch off: %s" % [glow.map(func(q: float) -> float: return snappedf(q, 0.001))], glow[0] < 0.001 and is_equal_approx(glow[1], full) and glow[2] > 0.3 * full and glow[2] < full and glow[3] < 0.001 and glow[4] == 0.0)
-	_say("T27 her eye takes time: into the hall it is up to %.2f stops short, on the way out up to %.2f too open, settled after %s s; at once with the switch off %s; past neither end (%.3f); put there at once it is settled (%.2f)" % [into[0][0], into[0][1], into[0][2], into[1], over, leap],
-		into[0][0] < -0.7 and into[0][1] > 0.5 and into[0][2][0] > into[0][2][1] and into[0][2][1] < 14.0 and into[1][0] == 0.0 and into[1][1] == 0.0 and over < 0.001 and leap == 0.0)
+	_say("T28 the light dazzles an eye still too open: outside, in the hall, just out of it, a while later, switch off: %s" % [glow.map(func(q: float) -> float: return snappedf(q, 0.001))], glow[0] < 0.001 and glow[1] < 0.001 and glow[2] > 0.3 * full and glow[2] <= full and glow[3] < 0.001 and glow[4] == 0.0)
+	_say("T27 her eye takes time: into the hall at once (%.2f stops short), on the way out up to %.2f too open, settled after %s s; at once with the switch off %s; past neither end (%.3f); put there at once it is settled (%.2f)" % [into[0][0], into[0][1], into[0][2], into[1], over, leap],
+		into[0][0] == 0.0 and into[0][1] > 0.5 and into[0][2][1] > into[0][2][0] and into[0][2][1] < 14.0 and into[1][0] == 0.0 and into[1][1] == 0.0 and over < 0.001 and leap == 0.0)
 	WorldRoot.drop_level_water(level); wr.apply(-1.0)
 	var without := []; var n := 0
 	for f in DirAccess.get_files_at("res://look"):
