@@ -143,7 +143,8 @@ void fragment() {
 	vec2 uvh = SCREEN_UV;
 	float th = 0.0;                                         // m along the bent ray to what it meets, 0 = nothing drawn there
 	float cz = max(-T.z, 0.05);
-	float wet = water_y + 0.03 + 2.0 * sea_crest_sd;        // under water: below the level sea and its waves
+	float lv = sea_level_at(sea_gdt(wi));                   // the water's height round what floats here, else the still level (look/port_view 0.3.0)
+	float wet = lv + 0.03 + 2.0 * sea_crest_sd * (sea_here.z > 0.0 ? smoothstep(1.0, 2.0, length(wi.xy - vec2(sea_here.x, -sea_here.y)) / sea_here.z) : 1.0);        // under water: below the level sea and its waves
 	for (int k = 0; k < 3; k++) {
 		vec2 uv = SCREEN_UV;
 		if (k > 0) {
@@ -164,9 +165,9 @@ void fragment() {
 		// (Left out until 28 Dec: the climbed part then showed the empty sea, a flat blue band across the hull.)
 		if (k == 0 && cam.z + ps.z > wet) { th = length(ps + cam - wi); uvh = uv; break; }
 		if (cam.z + ps.z > wet || down < 1e-4) break;       // her head, a rock over the water in front of that spot: the last one stays
-		float way = max(D - (cam.z - water_y) / down, 0.0); // through the water
+		float way = max(D - (cam.z - lv) / down, 0.0); // through the water
 		float dz = way * sqrt(1.0 - (1.0 - down * down) / (nw * nw));   // how deep it lies
-		th = max(wi.z - water_y + dz, 0.0) / cz; uvh = uv;
+		th = max(wi.z - lv + dz, 0.0) / cz; uvh = uv;
 	}
 	float hsc = th * cz;                                    // the depth of what the ray meets
 	vec3 ph = wi + T * th;
@@ -329,7 +330,9 @@ void fragment() {
 	// the deep's own blue made that a thin dark band a few pixels high, which read as a seam (Gary 28 Nov playtest)
 	// 0.14.0: "far" is told by the level sea there, not by this wave: a crest that stands up against the sky is near, and it was painted over with the sky (a ship behind it hung in the air). On a level sea the same as before
 	vec2 hv = wi.xy - cam.xy; float stands = wi.z - water_y + dot(hv, hv) / (2.0 * SEA_CURVE_M) * sea_bends(cam.z - water_y);
-	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012, max(V.z + max(stands, 0.0) / max(length(cam - wi), 1.0), 0.004 * sea_wind.z * sea_wind.z / max(length(cam - wi), 1.0))));      // (an eye in a trough is under the level: the waves round it are not far off for that. The last term: a third of the waves' height in this wind, .02 m on the lagoon, 3.7 in a storm)
+	// (29 Dec, seen from high up: the edge lies lower the higher the eye, with a wider rim of haze. An eye up to 2 m over the sea sees it as before)
+	float low = max(sqrt(2.0 * max(cam.z - water_y, 0.0) / SEA_CURVE_M) - 0.0045, 0.0);
+	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, max(V.z - low + max(stands, 0.0) / max(length(cam - wi), 1.0), 0.004 * sea_wind.z * sea_wind.z / max(length(cam - wi), 1.0))));      // (an eye in a trough is under the level: the waves round it are not far off for that. The last term: a third of the waves' height in this wind, .02 m on the lagoon, 3.7 in a storm)
 	if (melt > 0.0) {
 		// by night the drawn sky is lifted and the finish takes the lift off again, off this strip too as far as it is sky (look/agx_post; 29 Dec: a guess at what the finish does stood here, and left a pale row)
 		vec3 hz = sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015))));

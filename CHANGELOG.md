@@ -4,6 +4,30 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## She sleeps and wakes under another sky; the storm has its sea (29 Dec, sky thread; Gary's cards: "Fade, then wake", then "Fade, sky for big moments")
+- What you will see: nothing yet by yourself, the story decides when she sleeps. Then the picture closes like eyes do, bright things last, and opens on the new hour. On a night the story makes special the sky passes over her instead: nine seconds of moon, stars, sunrise and clouds, and she wakes under the new sky.
+- ONE CALL for both: `SleepFade.begin(game, "trade_day", hour, big)` (adapters/godot/sleep_fade.gd; the sky's way: sky_pass.gd). The clock only goes forward. From or to a place's plain sky, or without `big`, it is the fade.
+- The light of a night and a day in nine seconds went in leaps of two to three stops; how far the eye is held back at each height of the sun is a measured table (`SkyPass.LOW`).
+- FOR EVERY HOUR THAT CHANGES: the sand and reef mirrored in the sea's underside are drawn anew only every sixth picture; in between the old light stood under the new eye and flickered. They are carried to the light of now, as the mean of the floor already was (`water_floor_now`, `water_floor_soft_now`).
+- A mood brings its own sea into the game; over water deeper than 60 m the storm brings the young storm sea of Beaufort 11 (`open_sea` in moods.json). A mood stands on the first game day's moons, whatever day the clock counts.
+- Tests: test_sleep_fade, test_sky_pass (three cases). Film tool: tools/sky/sleep_film.gd. Not timed on the Mac: while the sky passes, the whole sky is drawn in every picture.
+
+## Small things float in the waves without a blue gap (29 Dec, light thread; found by the bubbles thread)
+- What you will see: a buoy in a trough sits in the water. Before, a blue gap stood under its dry side and a red ring below that. The same for her at the surface.
+- WHY: the light was bent at the still level everywhere, also for what stood dry in a trough. Now what floats tells how high and how tilted the water stands round it.
+- Not for long ships (over about 6 m in radius): waves bend within their length. They look as before.
+
+## A new body for the clear shrimp that cleans the squirrelfish (29 Dec, crabs and shrimps thread; in the game on Gary's card, 10:14 Bangkok, "Yes, put it in")
+- What you will see, calm garden, at the cleaning place: the same clear little shrimp, but it can be read at a step's distance. A fine bright line of light runs round its glass body. Inside glow an orange liver and golden eggs under the belly. Its eyes stand out on stalks, green gold with a dark pupil; its white arms are held out in front, ready to pick; its tail is peaked, with red and white dots; the roots of its long white feelers are banded red. About twice life size.
+- It does what it did: waits, dances, climbs over the fish and picks. All cleaning tests pass with it.
+- Supersedes the clear shrimp of 28 Dec (`shell/r3`). As heavy as that one (8,458 triangles against 8,348).
+- Still rough: from the front one arm gets lost among the legs. Not timed on the Mac, not looked at by night.
+
+## The curved horizon from high up (29 Dec, light thread)
+- Gary 02:55Z: "Does the horizon curve slightly like in unreal era. Test from high altitude too". It does, by the same planet (200 km); from the water the bend is under a pixel, from 30 m it begins to show, from 300 m it is plain.
+- What you will see: from a kilometre up no band any more where the drawn sea ended at 6 km, and a thin rim of haze along the curved edge. From the water all is as before.
+- Picture: plans/look/moon_path_dec29/horizon_curve_by_height.jpg.
+
 ## The small ship's displays read at a glance; the left one is a map (29 Dec, ships thread; in the game on Gary's card, 09:59 Bangkok, "Yes, put it in"; Gary: "Hologram / displays : how to improve readability", "Good to have the older world map / minimap too in the left display, as the primary feed. / Switch to atlas feed only when something important catches her eye.", "Minimap tracks positions of other ships and companion.")
 - LEFT: a map of the sea round the ship. Ahead is up, the ship stands low in it. Blue = she goes over it, amber = it stands as high as the ship, dark = nobody has been there yet; it fills in as she travels. Atlas has the same sign as on his key, other ships are small ships turned the way they look, the way out is an arch that waits at the edge with its distance. No route line, no words, no fish.
 - Atlas's camera takes the map's place only when it matters: a species he does not know, something that happens now, what lies behind while the ship backs up. It opens from the place where he is on the map and goes back there. Its water is deep blue instead of black, the animal he looks at glows with a ring round it, and he looks closer: a small fish at 6 m fills a fifth of the picture.

@@ -26,6 +26,11 @@ func _ground(p: Vector3, _up: Vector3) -> Vector3:
 func _spot(i: int, q: Vector2, head: float) -> Dictionary:
 	var o := skin.on(i, q, 0.035); return {"p": held * (o.p as Vector3), "n": (held.basis * (o.n as Vector3)).normalized(), "dir": (held.basis * ((o.x as Vector3) * cos(head) + (o.a as Vector3) * sin(head))).normalized()}
 
+## How much longer its next step is on the skin than on the tube the mind takes the fish for (radius .085 of its length): round a brow it is twice as long.
+func _longer(i: int, q: Vector2, to: Vector2) -> float:
+	var tube := Vector2(1.0, 0.085); var far := ((to - q) * tube).length(); if far < 1e-4: return 1.0
+	var d := (to - q) * minf(0.012 / far, 1.0); return clampf((skin.point(i, q + d) - skin.point(i, q)).length() / (d * tube).length(), 1.0, 3.0)
+
 func tick(dt: float) -> void:
 	if body.skel == null or skin == null: return
 	var t0 := Time.get_ticks_usec(); body.visible = not off and eye.distance_to(ledge) < (LET if body.visible else NEAR)
@@ -49,7 +54,7 @@ func tick(dt: float) -> void:
 			var ahead: Vector3 = to.p - _from.p; dir = (_from.dir as Vector3).lerp(ahead.normalized(), smoothstep(0.0, 0.25, h)).lerp(to.dir, smoothstep(0.55, 1.0, h)); if s == S.LET_GO: dir = _from.dir.lerp(to.dir, h); why = "fright"      # (a frightened shrimp shoots off backwards)
 			body.afloat = (h > 0.06 or s != S.HOP) and h < 0.94
 		S.WALK, S.PICK:
-			var o := _spot(g, mind.q, mind.head); pos = o.p; n = o.n; dir = o.dir; body.afloat = false; why = "food" if s == S.PICK else "calm"; at = pos + dir * 0.03
+			var o := _spot(g, mind.q, mind.head); pos = o.p; n = o.n; dir = o.dir; body.afloat = false; mind.longer = _longer(g, mind.q, mind.goal) if s == S.WALK else 1.0; why = "food" if s == S.PICK else "calm"; at = pos + dir * 0.03
 		_:
 			host = -1; pos = ledge; n = up; dir = face; body.afloat = false
 			if s == S.HIDE: why = "fright"; at = eye; k = 0.7

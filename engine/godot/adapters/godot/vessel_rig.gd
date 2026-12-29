@@ -24,6 +24,7 @@ const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): w
 const LAMP_NEAR := 1.9; const LAMP_EASE := 0.6; const LAMP_LEAST := 0.5      # m over the ground (the lamps, they hang 0.85 m over the door) up to which they shine at full strength. Their lens lights the ground evenly from near to far, but the higher the ship the steeper the light falls on it: at 3.4 m over the garden's pale sand it burned to white (Gary, 28 Dec 2026: "How are the flashlight doing. Are they being useful"); so they ease with height, and are full again where no ground lies in their light
 var _high := 60.0
 static func ease_lamps(high: float) -> float: return lerpf(clampf(pow(LAMP_NEAR / maxf(high + 0.85, 0.1), LAMP_EASE), LAMP_LEAST, 1.0), 1.0, smoothstep(9.0, 18.0, high))
+static var LAMP_COUNTS := float(OS.get_environment("AO_LAMP_COUNTS")) if OS.get_environment("AO_LAMP_COUNTS") != "" else 0.5      # lm in exposed units: under this nobody sees what a lamp throws (by day), and it is off. Even dark it was asked at every pixel within its 20 m: 2 to 2.5 ms a picture on the Mac, from near and from far (29 Dec, 60 fps thread)
 const LAMP_DAY := 0.02       # so much of it is left to an eye used to the sun: a lamp is no brighter by day than by night, the sea is. (Until 28 Dec all of it: by day they burned the sand to white wherever the ship looked at her)
 const SWING := 1.5            # rad/s: how fast the view comes round behind the sub while she boards
 const DOOR_ROOM := 10.0        # m it keeps from a door to the next place: she gets out and swims through
@@ -56,7 +57,7 @@ var _last := Vector3.ZERO
 var _x0 := Transform3D(); var _x1 := Transform3D()
 var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view has its own aim (yaw, pitch) while it is not free
 var _env := {}
-var _parts := {}; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _lamps: Array[SpotLight3D] = []; var _lit := 0.0; var _cabin: OmniLight3D; var _dash: OmniLight3D; var _used := 0.0      # _parts: name of a part that moves -> it in each of the three weights
+var _parts := {}; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _lamps: Array[SpotLight3D] = []; var _cones: Array[MeshInstance3D] = []; var _lit := 0.0; var _cabin: OmniLight3D; var _dash: OmniLight3D; var _used := 0.0      # _parts: name of a part that moves -> it in each of the three weights
 var moves = Moves.new(); var _greeted := 0      # how lamps, engines and tail go (core/m09_vessel/ship_body.gd)
 var doors: Array = []         # the place's doors (place_door.gd): shut while she drives
 var cockpit: SubCockpit = null      # the driver's two screens and the sight on the glass
@@ -452,7 +453,7 @@ func _shine() -> void:
 	var most: float = LAMP_SEEN * ease_lamps(_high) * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var core: Color = optics.core_colour(); var ways := []; var ats := []; var deg: float = optics.core_deg()
 	for i in _lamps.size():
 		var l := _lamps[i]; var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); var at := ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); var to := Vector3(moves.lamp, moves.pan + optics.toe * signf(ax.x), 0)
-		l.visible = _lit > 0.0; l.position = at; l.rotation = to; l.light_color = core; l.spot_angle = optics.all_deg(); l.light_intensity_lumens = most * CORE_K * optics.core_k(); l.spot_range = optics.reach()
+		l.visible = most * ex > LAMP_COUNTS; l.position = at; l.rotation = to; l.light_color = core; l.spot_angle = optics.all_deg(); l.light_intensity_lumens = most * CORE_K * optics.core_k(); l.spot_range = optics.reach(); _cones[i].visible = _lit > 0.0; _cones[i].transform = l.transform
 		var g := body.global_transform * Transform3D(Basis.from_euler(to), at); ats.append(g.origin); ways.append(-g.basis.z.normalized())
 	var shown := _lit * maxf(dark, 0.10) * lerpf(0.4, 1.0, optics.focus); var c := core.srgb_to_linear(); var t := tan(deg_to_rad(deg)); _specks.visible = shown > 0.02 and _cam_w > 0.0
 	for q in [["lit", shown], ["colour", Vector3(c.r, c.g, c.b)], ["core", t]]: _beam.set_shader_parameter(q[0], q[1]); (_specks.material_override as ShaderMaterial).set_shader_parameter(q[0], q[1])
@@ -674,7 +675,7 @@ func _draw_model() -> bool:
 	var glow := func(at: Vector3, c: Color, far: float) -> OmniLight3D: var l := OmniLight3D.new(); l.position = at; l.light_color = c; l.omni_range = far; l.omni_attenuation = 1.2; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 40.0; l.distance_fade_length = 15.0; return l
 	_cabin = glow.call(Vector3(0, 0.93, 0.50), Color(1.0, 0.60, 0.20), 2.6); body.add_child(_cabin)
 	_beam.shader = load("res://look/ship_beam.gdshader"); _beam.render_priority = 3; var cone := _cone()
-	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; c.custom_aabb = AABB(Vector3(-11, -11, -13.5), Vector3(22, 22, 14)); l.add_child(c)
+	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; c.custom_aabb = AABB(Vector3(-11, -11, -13.5), Vector3(22, 22, 14)); body.add_child(c); _cones.append(c)      # (beside the lamp, not in it: it glows in the water by day too, when the lamp itself is off)
 	_make_specks()
 	var box := {}      # the three weights of a part share the near one's box: their turns go by the distance to its middle, and with boxes of their own there were distances where none was drawn
 	for lod in 3:

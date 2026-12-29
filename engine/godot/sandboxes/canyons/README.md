@@ -2,6 +2,7 @@
 From the canyon's floor along layered walls, through the gate and the crack into the First Cave, over the sunny hollow and up the Chimney: the grey low way (`sandboxes/grey_low_way`) with real
 rock, sand, light and corals. Aim: the locked giant ray picture (plans/look/dream_dec22/keyframes/giant_ray.jpg in the project files).
 
+- The First Cave (29 Dec 2026) is a room of its own, laid from the reusable rocks of `tools/rock_cast`: `cave_rocks.json` on `ground_cave.b64`, light grid `assets/world/canyons/light_cave.res`. What is said below of the cave's walls, sheet of sand and corals is the old one.
 - Rock: `tools/blockout/ledge_rock.py` lays beds of stone over any wall whose distance field is known: worn round, broken along joints, some pushed out as ledges, some worn back. The canyon's
   walls stand where the open world map has them; the cave, gate, narrows, dark door and Chimney are the grey level's own rooms in the same beds (a room only gets wider, a thin roof keeps its heart).
 - The picture's own pieces (24 Dec, Gary: "putting assets from blender frames", "best of both worlds"): from x 106 to 187 stand the five walls of the giant ray picture, grown again from the same

@@ -43,10 +43,13 @@ tri_piece = _piece()
 FIT = 3640 / 4096      # the old pieces move a little closer together, so that the sheet has a free edge for the strips of the knitted panels; body.py does the same to the bodies that use it
 M["TEXCOORD_0"] = (M["TEXCOORD_0"].astype(float) * FIT).astype(np.float32); _f, _b = _raster(M["TEXCOORD_0"].astype(float), I, S); ok = _f >= 0
 PANEL = []      # the knitted panels (panel.py): each a piece of cloth with a strip of its own on the sheet
+EVEN = []      # for both sides: how far a line along some measure of the body has to move to run calmly near the panel (panel.py)
+def evened(k, f): return at(EVEN[k](f)[M["FIRST"][:, 0]][:, None].astype(float))[:, 0].astype(float)      # f: that measure at every point of her body as it came
 def _strips(fine=2600 * S / 4096, pad=10, cell=8):      # the old place keeps its paint too: the lighter bodies go on using it
     global I, tri_piece, _f, _b, ok
     bones = json.load(open(GIRL + "girl_bind.json"))["bones"]; arm = np.stack([share(M, ARM, s) for s in ("_l", "_r")], 1); full = binary_dilation(ok, iterations=pad)[:S // cell * cell, :S // cell * cell].reshape(S // cell, cell, S // cell, cell).any((1, 3)); piece0 = tri_piece; found = panel.panels(M, I, JOINTS, bones, arm, piece0 == 0, HERE + "/shoulder_poses.npz")
-    for k, q in enumerate(found): M["KNIT%d" % k] = q["data"]; M["RUN%d" % k] = q["run"]
+    EVEN[:] = [q["even"] for q in found]; M["FIRST"] = np.arange(len(M["POSITION"]))[:, None]      # which point of her body each was at first
+    for k, q in enumerate(found): M["KNIT%d" % k] = q["data"]; M["RUN%d" % k] = q["run"]; M["UP%d" % k] = q["up"]
     P, uv = M["POSITION"].astype(float), M["TEXCOORD_0"].astype(float); a, b, c = (I[:, k] for k in range(3)); den = (uv[b] - uv[a])[:, 0] * (uv[c] - uv[a])[:, 1] - (uv[c] - uv[a])[:, 0] * (uv[b] - uv[a])[:, 1]; dv = ((P[c] - P[a]) * (uv[b] - uv[a])[:, :1] - (P[b] - P[a]) * (uv[c] - uv[a])[:, :1]) / np.where(np.abs(den) < 1e-9, np.inf, den)[:, None]; way = np.sign(np.median((dv * np.cross(M["NORMAL"][a].astype(float), M["TANGENT"][a, :3].astype(float))).sum(1) * M["TANGENT"][a, 3]))      # which way down the sheet is, against n x t
     for k, q in enumerate(found):      # w rises down the strip, and the way out of the cloth x the way a rib runs is up w: so it is seen from outside, not mirrored
         px, py = q["long"] * fine / (2 * np.pi), q["wide"] * fine; T = I[q["tri"]]; turn = np.sign(np.median((q["round"][:, 1] - q["round"][:, 0]) * (q["across"][:, 2] - q["across"][:, 0]) - (q["round"][:, 2] - q["round"][:, 0]) * (q["across"][:, 1] - q["across"][:, 0]))); old = np.sign(np.median((np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]) * M["NORMAL"][T[:, 0]].astype(float)).sum(1)))
@@ -61,7 +64,7 @@ def _strips(fine=2600 * S / 4096, pad=10, cell=8):      # the old place keeps it
             full[:] = keep_
         assert len(put) == cuts, "no room on the sheet for the panel"
         off = np.array(put)[part_]; new = np.stack([x + off[:, :1], y + off[:, 1:]], 2) + .5; c, i, inv = np.unique(np.c_[T.ravel(), np.repeat(part_, 3), new.reshape(-1, 2).round(1)], axis=0, return_index=True, return_inverse=True); v = T.ravel()[i]; base = len(M["POSITION"])
-        PANEL.append(dict(tri=q["tri"], v=v, new=inv.ravel().reshape(-1, 3), TEXCOORD_0=(new.reshape(-1, 2)[i] / S).astype(np.float32), TANGENT=np.c_[q["run"][v] * way, np.ones(len(v))].astype(np.float32))); print("   strip in", cuts, "lengths,", round(np.ptp(x)), "x", round(np.ptp(y)), "texels")
+        PANEL.append(dict(size=(q["wide"] * 1000, q["long"] * 1000 / (2 * np.pi) * panel.FAR), tri=q["tri"], v=v, new=inv.ravel().reshape(-1, 3), TEXCOORD_0=(new.reshape(-1, 2)[i] / S).astype(np.float32), TANGENT=np.c_[q["run"][v] * way, np.ones(len(v))].astype(np.float32))); print("   strip in", cuts, "lengths,", round(np.ptp(x)), "x", round(np.ptp(y)), "texels")
         for a_ in list(M):
             if a_ != "idx": M[a_] = np.concatenate([M[a_], PANEL[-1][a_] if a_ in PANEL[-1] else M[a_][v]])
         I = np.concatenate([I, base + PANEL[-1]["new"]]); tri_piece = np.r_[tri_piece, piece0[q["tri"]]]

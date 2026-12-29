@@ -11,7 +11,10 @@
 ##   KS12 the school hands its small fish to that picture as far off as they matter (thirty lengths), whatever the screen's size (29 Dec: clownfish at .9 m had none)
 ##   KS5 the sun turns: until the new shade is ready Godot's own serves, afterwards the kept one again, and it is the new one
 ##   KS6 the switch: off = Godot's shadow map, and what the materials are told is "nothing kept"
-## --fault still: moved stones are not noticed (KS4 must fail); --fault turn: the sun's turn is not noticed (KS5 must fail); --fault deep: depths off by 30 cm (KS1 must fail); --fault coarse: without the fine picture for close fish (KS11 must fail)
+##   KS13 the game goes on while nothing is drawn (its window behind another one) and she swims on: no tile is taken for ready that was never drawn
+##   KS14 what throws and was never named to it (29 Dec: the lagoon's reef) keeps Godot's map serving; once named, its shade is kept too
+##   KS15 when it is gone again, the kept shade serves again
+## --fault still: moved stones are not noticed (KS4 must fail); --fault turn: the sun's turn is not noticed (KS5 must fail); --fault deep: depths off by 30 cm (KS1 must fail); --fault coarse: without the fine picture for close fish (KS11 must fail); --fault hidden: tiles are asked for while nothing is drawn (KS13 must fail); --fault stranger: it does not ask for them (KS14 must fail)
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_kept_shade.gd [-- --fault still] [--out <folder>]
 extends SceneTree
 var wr: WorldRoot; var cam: Camera3D; var ks: KeptShade; var bad := 0; var fault := ""; var out := ""; var y := 0.0
@@ -115,6 +118,19 @@ func _go() -> void:
 	# KS7
 	KeptShade.ON = true; await _frames(2); await _ready_now(); stone.free(); _stone(Vector3(1.2, 0.8, 0.6), Vector3(-1.6, y + 0.7, -2.6), place, mat); await _frames(40); now = await _shot("ks7_kept"); await _godot(); was = await _shot("ks7_godot"); dif = _apart(was, now)
 	_ok("KS7", dif.x < 2.0 and dif.y < 1.5, "one stone gone, one come: mean %.2f, %.2f %% over 40" % [dif.x, dif.y])
+	# KS13
+	KeptShade.ON = true; cam.look_at_from_position(eyes[0][0] + Vector3(60, 0, 0), eyes[0][1] + Vector3(60, 0, 0)); await _frames(2); await _ready_now(); await RenderingServer.frame_post_draw; RenderingServer.render_loop_enabled = false; await process_frame
+	cam.look_at_from_position(eyes[0][0], eyes[0][1]); d0 = ks.drawn
+	for i in 60: await process_frame; if fault == "hidden": ks._step(cam.global_position)
+	tiles = ks.drawn - d0; RenderingServer.render_loop_enabled = true; await _frames(2); await _ready_now(); now = await _shot("ks13_kept"); await _godot(); was = await _shot("ks13_godot"); dif = _apart(was, now)
+	_ok("KS13", dif.x < 2.0 and dif.y < 1.5, "60 m on while nothing was drawn: %d tiles asked for in the meantime, mean %.2f, %.2f %% over 40" % [tiles, dif.x, dif.y])
+	# KS14
+	KeptShade.ON = true; var beside := Node3D.new(); root.add_child(beside); _stone(Vector3(0.9, 1.4, 0.9), Vector3(0.6, y + 0.7, -2.4), beside, mat); KeptShade.ASKS = fault != "stranger"
+	await _frames(30); var off := not ks.on and wr.light.shadow_enabled and ks.strangers.size() == 1; now = await _shot("ks14_stranger"); await _godot(); was = await _shot("ks14_godot"); dif = _apart(was, now)
+	KeptShade.ASKS = true; KeptShade.take(beside); KeptShade.ON = true; await _frames(2); await _ready_now(); now = await _shot("ks14_kept"); var named := _apart(was, now)
+	_ok("KS14", off and dif.x < 2.0 and dif.y < 1.5 and ks.on and named.x < 2.0 and named.y < 1.5, "a stone beside the place that nobody named: Godot's map serves %s, mean %.2f, %.2f %% over 40; once named, kept %s, mean %.2f, %.2f %%" % [off, dif.x, dif.y, ks.on, named.x, named.y]); beside.free(); await _frames(20)
+	KeptShade.ON = true; var pass_by := Node3D.new(); root.add_child(pass_by); _stone(Vector3.ONE, Vector3(0.6, y + 0.7, -2.4), pass_by, mat); await _frames(20); var out_ := not ks.on; pass_by.free(); await _frames(40); await _ready_now(); _ok("KS15", out_ and ks.on, "it comes and goes: Godot's map while it is there %s, then the kept one again %s" % [out_, ks.on])
+	if "--short" in a: print("KEPT_SHADE ", "ok" if bad == 0 else "FAILED"); quit(bad); return      # (KS1 to KS4, KS7, KS9, KS13 to KS15)
 	# KS8
 	var fish := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var ball := SphereMesh.new(); ball.radius = 0.2; ball.height = 0.4; mm.mesh = ball; mm.instance_count = 2; fish.multimesh = mm; fish.material_override = mat
 	for i in 2: mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0.4 * i, y + 0.5, -1.6)))

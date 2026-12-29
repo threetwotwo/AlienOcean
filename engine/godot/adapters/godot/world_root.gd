@@ -180,6 +180,7 @@ const AGX_CON := 1.25
 ## soft the edge of each window of sky in it is (0 = true, 1 = as at sunset), "under_reef" how strongly it mirrors the reef (1 = true)
 ## "night_desat" the share of colour the eye loses in the full dark (0.5 = half; a place that glows by night keeps more)
 ## "glow_beams" the share of that light the sun's beams take, on the scale of "glow" (left out = none of it: beams of water's true strength; more is an art gain; more than "glow" = silty water, whose beam sends out more than the water round it)
+## "beam_edge" x how wide the rim of a rock's shade spreads in the beams (1 = the sea's own waves and one scattering; silty water scatters the light many times on its way down: 2 to 4). The air of the place only, the ground keeps its own rim
 ## "floor_sun" the share of the floor round a thing that lies in the sun and sends its light back up (1 = all of it, bare sand to the horizon; a place with reefs and gaps of sun has far less, and its shade is lit from above again)
 ## "fill_form" how far the water's soft light comes from the sun's side rather than from straight up (0 = straight up, .8 = nearly along the sun's own way): the far side of a thing turns to shade
 ## "shade_water" how much of the water's own blue-green light a cast shadow still gets however closed in it is (0 = none on top: the deepest hollows go black; look/reef_light.gdshaderinc)
@@ -191,7 +192,7 @@ const AGX_CON := 1.25
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "shade_deep": "AO_SHADE_DEEP", "motes_n": "", "motes_mm": "", "under_hue": "", "under_pale": "", "under_foam": "", "under_soft": "", "under_crisp": "", "under_band": "", "under_patch": "", "under_inside": "", "under_top": "", "under_long": "", "under_edge": "", "under_reef": "", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_top": "", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "ev_sand": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "net_soft": "", "net_long": "", "net_knots": "", "net_dark": "", "net_hue": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_seam": "", "gap_dark": "", "sand_deep_shade": "", "sand_deep": "", "sand_deep_pale": "", "sand_deep_red": "", "sand_deep_m": "", "sand_red": "", "sand_far": "", "tint_from": "", "edges": "", "red_to": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
-	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "sun_ripple": "AO_SUN_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "ev_dim": "", "lee": "", "stream": "", "stream_from": ""}
+	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "sun_ripple": "AO_SUN_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "beam_edge": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "ev_dim": "", "lee": "", "stream": "", "stream_from": ""}
 ## "stream" a steady current past this place, m/s, and "stream_from" where it comes from, degrees from north towards east (0 = from the north): the drifting specks show it (Motes.stream). What it does to her
 ## and to the fish is not in it: they still feel the lagoon's own water alone
 ## "beam" the share of the sun that still comes as one straight beam (1 = all of it, clear water). Still, silty water scatters much of it on the way down: that part is the glow and the soft light round the beam
@@ -243,9 +244,9 @@ static func set_light(manifest: Dictionary, frame: Transform3D, by: Object) -> v
 	set_rooms(manifest.get("rooms", got.get("rooms", [])), frame)
 static func drop_level_water(by: Object) -> void:
 	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
-## A cave or a hall inside a level has its own light: "rooms": [{"what", "at": [x, y, metres above the sea's level (below: under 0)], "r": m, "edge": m, "water": {any of LEVEL_WATER but the sea and the depth}}].
+## A cave or a hall inside a level has its own light: "rooms": [{"what", "at": [x, y, metres above the sea's level (below: under 0)], "r": m, "edge": m, "water": {any of LEVEL_WATER but the sea and the depth}, "sun": {"waves", "wave_m", "haze"}: its own waves over it (SunMap.room)}].
 ## Whole within r of at, the level's own from r + edge outward; between them it changes with her as she swims, as an eye that grows used to the dark. The nearest room counts.
-static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}]
+static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}, its own sun]
 static var room_k := 0.0          # how far she is in one now, 0 to 1
 static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 	for q: Dictionary in rooms:
@@ -253,7 +254,7 @@ static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 		for k: String in q.water:
 			if not level_water.has(k) or LEVEL_SEA.has(k) or k == "depth": push_error("level room: %s must stand in the level's own water, and the sea is one for all" % k); continue
 			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]
-		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own])
+		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {})])
 ## True when the light has changed: apply() then takes it. In 32 steps, so that a swim through a door sets the light 32 times, not every frame.
 static func room_step(eye: Vector3) -> bool:
 	if _rooms.is_empty(): return false
@@ -265,6 +266,7 @@ static func room_step(eye: Vector3) -> bool:
 	if room != _room: for k: String in _rooms[_room][3]: level_water[k] = _rooms[_room][3][k][0]
 	room_k = best; _room = room
 	for k: String in _rooms[room][3]: level_water[k] = lerpf(_rooms[room][3][k][0], _rooms[room][3][k][1], best)
+	SunMap.room(best, _rooms[room][4])
 	level_water.id = hash([level_water.by, level_water.id, room, best]); return true
 static var _room := 0
 ## how far a room's own word on a setting counts where she is now: 0 outside, or in a room that says nothing about it
@@ -290,13 +292,7 @@ func _take_level_water() -> void:
 	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2]); sky_fill_k = of_level("fill", _lw_own[3])
 	if caustics: caustics._push()
 	_set_motes()
-	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
-	var bed: float = floor_y if level_water.has("depth") else 0.0; var deeper := bed != water.bed_y; water.bed_y = bed; water.flow.lee = of_level("lee", 1.0)
-	if sea.hash() != _lw_sea or deeper:      # the water moves as deep as the place is: the lagoon's 2.4 m under a garden 9 m down made a surge of 1 m/s at its bed, and carried her off (24 Dec 2026)
-		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
-	if sea.hash() != _lw_sea:
-		_lw_sea = sea.hash()
-		if is_instance_valid(_surface): _surface.fft.set_params(sea)
+	_take_sea()
 	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) >= 0.0; ShaderNumbers.put("water_ripple", of_level("ripple", RIPPLE))
 	for k: String in ["sand", "sand_slope"]:
 		ShaderNumbers.put({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
@@ -463,10 +459,23 @@ var swell_hs := float(OS.get_environment("AO_SWELL_HS")) if OS.get_environment("
 		swell_hs = v
 		water.flow.configure(sea_params())
 		if is_instance_valid(_surface): _surface.fft.set_params(sea_params())
+## The drawn sea and the water that carries her, from the level's and the mood's settings; nothing is built when they stand as they stood
+func _take_sea() -> void:
+	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
+	var bed: float = floor_y if level_water.has("depth") else 0.0; var deeper := bed != water.bed_y; water.bed_y = bed; water.flow.lee = of_level("lee", 1.0)
+	if sea.hash() != _lw_sea or deeper:      # the water moves as deep as the place is: the lagoon's 2.4 m under a garden 9 m down made a surge of 1 m/s at its bed, and carried her off (24 Dec 2026)
+		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
+	if sea.hash() != _lw_sea:
+		_lw_sea = sea.hash()
+		if is_instance_valid(_surface): _surface.fft.set_params(sea)
 func sea_params() -> Dictionary:
 	var p := SeaSpectrum.LAGOON.duplicate(); p.swell_hs = swell_hs
 	for k in LEVEL_SEA: if level_water.has(k): p[LEVEL_SEA[k]] = float(level_water[k])
-	return p
+	# a mood brings its own sea: the calm before rain, a storm's. "open_sea": [force, degrees] = the full storm (SeaSpectrum.young_storm), over deep water alone: waves of 11 m can't stand over a reef 9 m down
+	var open: Array = sky_mood.get("open_sea", [])
+	if not open.is_empty() and water.level - floor_y > OPEN_M: return SeaSpectrum.young_storm(int(open[0]), float(open[1]))
+	return p.merged(sky_mood.get("sea", {}), true)
+const OPEN_M := 60.0      # m of water: from here the storm's own sea is worn
 var streamer = null                   # M12 open-world streamer, later
 var state := {}
 var exposure := 1.0
@@ -478,8 +487,16 @@ var cam_attr: CameraAttributesPhysical
 var sky_mat: ShaderMaterial
 var sky_map: SkyMap              # the sky's clouds and true air (adapters/godot/sky_map.gd); null = no mood asked for: the plain dome, as before
 var sky_mood := {}
-## The sky's mood by name (world_dress/sky/moods.json), "" = none. It brings its hour and cloud cover unless told not to.
+## The light has jumped (she slept): whoever keeps a light of its own looks again. GameRoot lights the world anew at its next tick.
+signal lit_anew
+## The hour the sky is drawn at. A mood is one composition, sun and moons where they were set: it stands on the first game day's sky, whatever day the clock counts.
+var run_day := NAN      # the sky's own clock while the hours run by (adapters/godot/sky_pass.gd)
+func sky_hours() -> float: return run_day if not is_nan(run_day) else hours if sky_mood.is_empty() else 24.0 * SkyClock.START_DAY + fposmod(hours, 24.0)
+var held_ev := 0.0      # stops the eye is held back, or helped, while they do: the light of a night and a day in nine seconds goes in leaps, an eye does not
+## The sky's mood by name (world_dress/sky/moods.json), "" = none. It brings its sea and cloud cover, and its hour unless told not to.
 func set_sky_mood(n: String, its_hour := true) -> void:
+	_wear_mood(n, its_hour); _take_sea()
+func _wear_mood(n: String, its_hour: bool) -> void:
 	if n == "":
 		if sky_map: sky_map.off(); sky_map.free_rd_later(); sky_map = null; sky_overcast = 0.0
 		sky_mood = {}; return
@@ -893,6 +910,9 @@ func _process(_dt: float) -> void:
 		if c:
 			var cy := c.global_position.y
 			under_quad.visible = not (cy - water.level >= 2.0 * WaterlineEffect.hs + 1.05 and cy - _eye_wave >= water.level + 0.05)
+			# from high up she sees farther than VIEW_FAR_M: out to the curved sea's edge (look/sea_waves SEA_CURVE_M), which the drawn sea reaches (32 km)
+			var see := maxf(VIEW_FAR_M, 1.05 * sqrt(4.0e5 * maxf(cy - water.level, 0.0))) if is_instance_valid(_surface) and cy > water.level + 80.0 else VIEW_FAR_M
+			if c.far >= VIEW_FAR_M and absf(c.far - see) > 0.02 * see: c.far = see
 			# from the air, things under the sea are drawn where its bent light shows them (look/port_view.gdshaderinc sea_seen)
 			_sea_bent = cy > water.level and is_instance_valid(_surface) and SEA_VIEW > 0.0
 			RenderingServer.global_shader_parameter_set("sea_view", 1.0 if _sea_bent else 0.0)
@@ -971,7 +991,7 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	var silt := WaterOptics.silt(scat_k) * lagoon_share(water.level)
 	var kd: float = (_art_k((op.a + op.bb) / _sun_w.y) as Vector3).lerp((op.a + op.bb) / _sun_w.y, smoothstep(light_neutral_z, 2.0 * light_neutral_z, water.level - eye.y)).y
 	g.loss = Vector4(op.a.y + op.b.y * de, kd, 1.0 / maxf(clear if clear > 0.0 else SILT_M, 0.01), clampf(1.0 if clear > 0.0 else silt / maxf(op.b.y, 1e-6), 0.0, 1.0) if clear > 0.0 or SILT_M > 0.0 else 0.0)
-	g.soft = Vector4(_shade_soft(fft), op.b.y * 0.81, tan(deg_to_rad(MoverShade.LOBE_DEG) * 0.5), minf(of_level("glow_beams", 1e9) / maxf(of_level("glow", SUNNY_GLOW), 1e-3), 12.0) if level_water.has("glow_beams") else 1.0 / maxf(of_level("glow", SUNNY_GLOW), 1.0)); rs.global_shader_parameter_set(&"god_soft", g.soft)      # 0.81: water_physics DE_F
+	var edge := of_level("beam_edge", 1.0); g.soft = Vector4(_shade_soft(fft) * edge, op.b.y * 0.81, tan(deg_to_rad(MoverShade.LOBE_DEG) * 0.5) * edge, minf(of_level("glow_beams", 1e9) / maxf(of_level("glow", SUNNY_GLOW), 1e-3), 12.0) if level_water.has("glow_beams") else 1.0 / maxf(of_level("glow", SUNNY_GLOW), 1.0)); rs.global_shader_parameter_set(&"god_soft", g.soft)      # 0.81: water_physics DE_F
 	g.spread = 2.0 * 0.33 * sun_ripple(); rs.global_shader_parameter_set(&"god_spread", g.spread)      # (0.33: how far a slope turns the ray in the water; both ways)
 	rs.global_shader_parameter_set(&"god_beam_org", g.org); rs.global_shader_parameter_set(&"god_beam_k", g.k); rs.global_shader_parameter_set(&"god_loss", g.loss)
 
@@ -1076,7 +1096,7 @@ func apply(cam_y: float) -> Dictionary:
 	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.refresh()   # its radiance was lit by the old light
 	if tide_on: water.set_clock(hours)   # the sea level follows the two moons (core/world/tide.gd)
 	var water_y := water.level
-	var st := SkyClock.overcast(SkyClock.sky_state(hours, float(SunMap.level.get("turn", noon_yaw))), effective_overcast())
+	var st := SkyClock.overcast(SkyClock.sky_state(sky_hours(), float(SunMap.level.get("turn", noon_yaw))), effective_overcast())
 	state = st
 	key = SkyClock.pick_key(st, key)
 	var body: Dictionary = st[key]
@@ -1159,6 +1179,7 @@ func apply(cam_y: float) -> Dictionary:
 	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (of_level("ev_dim", 0.0) * _under("dim", 1.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
+	bias += held_ev
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
 	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)
 	exposure = _exp0 * pow(2.0, _adapt)  # buffer units per nit (Godot's normalisation)
@@ -1450,7 +1471,7 @@ static func declare_globals() -> void:
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
 		"moon_rim": [F, 0.0],      # look/girl_light, girl_hair
-		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sea_view": [F, 0.0], "sea_air_true": [F, 0.0], "sea_air_white": [V, Vector3.ONE], "sky_blue": [F, 1.0], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
+		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sea_view": [F, 0.0], "sea_here": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_here_tilt": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_air_true": [F, 0.0], "sea_air_white": [V, Vector3.ONE], "sky_blue": [F, 1.0], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
 		"reef_light_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()], "reef_light_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_rim": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_lay": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 1, 1)], "reef_light_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 1, 1, -1)], "place_glow_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()],   # adapters/godot/reef_light.gd
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],
