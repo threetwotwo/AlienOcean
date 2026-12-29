@@ -50,7 +50,7 @@ var _fo_room := 1.0
 var lean_at := Vector3.INF
 const LEAN := {"dist": 1.12, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 1.02, "shoulder_y": 0.50, "ots_fov": 35.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
 ## A QUIET PLACE (29 Dec, Gary: "rest areas where one could just watch the ocean/fish"): the same moment at rest: the lens stays wide and a little off her shoulder, so she sits at the side of the picture and the sea has the middle.
-const QUIET := {"dist": 2.30, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 1.25, "shoulder_y": 0.75, "ots_fov": 60.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
+const QUIET := {"dist": 1.90, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 1.15, "shoulder_y": 0.60, "ots_fov": 62.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
 var lean_as: Dictionary = LEAN      # which of the two
 const LEAN_HL := 0.70           # s
 const HANDS_OFF := 1.6          # s without the stick before the look turns by itself again
