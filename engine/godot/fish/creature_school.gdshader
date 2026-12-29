@@ -1214,7 +1214,7 @@ void fragment() {
 		if (enclosed > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) fl = mix(fl, 0.5 * (fl + creature_fill_veiled(z, 0.5 - 0.5 * wn.y) * cl_amb), enclosed);
 		if (under_shade > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) {
 			vec3 level = normalize(vec3(-water_sun_w.z, 0.0, water_sun_w.x) + vec3(1e-3, 0.0, 0.0)), sea = wl_glow(level, wl_v(z)) / max(water_exposure, 1e-12) * creature_share(vec3(0.7, 0.0, 0.7), z);      // across the sun: one colour for the whole underside
-			float in_open = smoothstep(IN_OPEN.x, IN_OPEN.y, dot(creature_share(vec3(0.0, 1.0, 0.0), z) + creature_share(level, z), vec3(0.1063, 0.3576, 0.0361)));
+			float in_open = smoothstep(IN_OPEN.x, IN_OPEN.y, creature_unlifted(dot(creature_share(vec3(0.0, 1.0, 0.0), z) + creature_share(level, z), vec3(0.1063, 0.3576, 0.0361))));
 			float top = max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(top, 1e-4), under = smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y);
 			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * under);
 			fl = mix(fl, dot(fl, vec3(0.2126, 0.7152, 0.0722)) * mix(PALE_LIFT.x, PALE_LIFT.y, under) * PALE_HUE, in_open * pale_fill * mix(PALE_PIGMENT * under, max(PALE_GREY * under, clamp((top - PALE_WHITE.x) * PALE_WHITE.y, 0.0, 1.0)), clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small));
@@ -1253,7 +1253,7 @@ void fragment() {
 			vec3 fnw = normalize((INV_VIEW_MATRIX * vec4(foil_n.x * et + foil_n.y * eb + foil_n.z * en, 0.0)).xyz), fr = reflect(-vw, fnw), seen = mix(creature_water_env(cl_wpos, normalize(fr * vec3(1.0, 0.25, 1.0))), 1.15 * lit, smoothstep(-0.05, 0.95, fr.y) * smoothstep(-0.1, 0.95, fr.y));      // (a rough sheet: the surface's light comes in over a wide lean, without the window's edge)
 			EMISSION += mix(seen, vec3(dot(seen, vec3(0.2126, 0.7152, 0.0722))), 0.85) * foil_c * foil; }
 		float d = eye_window_at(ep, eye_at, cl_wpos.x + 1.7 * cl_wpos.z) / (2.2 * eye_catch.x * eye_small);
-		float above = smoothstep(IN_OPEN.x, IN_OPEN.y, dot(creature_share(vec3(0.0, 1.0, 0.0), z), vec3(0.2126, 0.7152, 0.0722)) * water_roof);      // how much of the open surface stands over it
+		float above = smoothstep(IN_OPEN.x, IN_OPEN.y, creature_unlifted(dot(creature_share(vec3(0.0, 1.0, 0.0), z), vec3(0.2126, 0.7152, 0.0722))) * water_roof);      // how much of the open surface stands over it
 		EMISSION += lit * eye_catch_light * mix(EYE_ROOFED, 1.0, above) * (eye_mirror + 0.04 * exp(-d * d));                // the light, and its bloom in the wet film
 		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * (1.0 - 0.7 * eye_past * eye_ring_on) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
 		if (eye_socket.a < 1.0) {

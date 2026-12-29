@@ -46,6 +46,7 @@ if python3 tests/look_check.py flash "$OUT/wl" --fault > /dev/null; then echo "L
 render_school shown; render_school hidden SCHOOL_HIDE_FISH=1; render_school mask SCHOOL_MASK_FISH=1
 cp "$OUT/sc_shown/f_0060.png" "$OUT/new/school_above_f0060.png" 2>/dev/null
 render_key
+if grep -a "KEPT SHADE: stays off" "$OUT/key.log"; then echo "FAIL the kept sun shade is not used in the lagoon: name what stands beside the place with KeptShade.take(root)"; rc=1; fi      # (29 Dec: its reef was not named and lost its shadows)
 cp "$OUT/key/key.png" "$OUT/new/lagoon_key.png" 2>/dev/null
 if [ "${LOOK_REFS_UPDATE:-0}" = 1 ]; then python3 tests/look_check.py ref "$OUT/new" "$REFS" --update; fi
 python3 tests/look_check.py ref "$OUT/new" "$REFS" --save-map "$OUT" | grep -E "^(PASS|FAIL)"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1

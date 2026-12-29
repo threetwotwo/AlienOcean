@@ -60,16 +60,26 @@ def bezel(p,s):
     def ring(u,h): return [M@Vector((.0075,y,z)) if h is None else M@(Vector((-float(cb.lid(z)),y,z))+n_*h) for y,z in corners(W,H,.052,u)]
     for q in (((-.0010,None),(0,-.0036)),((0,-.0036),(.0016,-.0004),(.0044,.0018)),((.0044,.0018),(.0080,.0021),(.0116,.0018)),((.0116,.0018),(.0140,.0004),(.0152,-.0024)),((.0152,-.0024),(.0154,-.0090))):      # each face on its own: true edges between them
         R=[ring(*a) for a in q]; n=len(R[0]); mesh('bezel',[v for r in R for v in r],[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(R)-1) for j in range(n)],p['satin'])
-# HER FOUR CONTROLS (Gary, 28 Dec 2026: "Buttons are way too similar. Need better design. In real life one would keep pressing the wrong one"). They were four equal yellow buttons with a small sign each. Now a hand knows each by its form before the eye reads it, as an aircraft's
-# wheel lever ends in a wheel and its flap lever in a flap (US rule 14 CFR 25.781), and no two of them move the same way:
-#   lamps  a lever that is thrown up and down, a small lamp at its end: up and lit = the lamps are on        call   the largest, pale as Atlas, dished: pressed, stays in while he is called
-#   sonar  a yellow dome that stands out of the board, a deep push, comes up slowly      watch  a flat black bar: it rocks, stays down, and its sign glows
-# and each wears a sign of what it does (signs.py; Gary, the same day: "make them more descriptive visually for the function")
-CALL_R=.0238; SONAR_R=.0225; BAR=(.0390,.0170); THROW=(.0400,.42)      # radius; radius; half as long, half as high; how far out the lever's lamp stands, how far it goes up and down (rad)
-def collar(p,k,w,h,rim=.0072,deep=.0060,off=0.):
-    """what a control sits in: a rim of satin black let into the leather, bent as the padded roll it lies on, and a black well inside it. w, h: half the opening; off: its middle lies so far beside the control"""
-    b0,s=cb.KEYS[k]; b0+=off; r=min(w,h)-.0002; ring=lambda u,q: [Vector(P)+Vector(N)*q for P,N in (cb.face(b0+y,s,cb.ROW+z) for y,z in corners(w,h,r,u,n=13))]
-    for n_,L,m in (('plate',((rim+.0014,-.0034),(rim-.0010,.0026)),'satin'),('plate',((rim-.0010,.0026),(rim-.0024,.0032),(.0012,.0032)),'satin'),('plate',((.0012,.0032),(0,.0020)),'satin'),('key_well',((0,.0020),(0,-deep)),'bed')):
+# HER FOUR CONTROLS (Gary, 28 Dec 2026: "Buttons are way too similar. Need better design. In real life one would keep pressing the wrong one"; 29 Dec: "The buttons can be of a different shape no need to be all round", "Maybe the sign can be separated").
+# A hand knows each by its form before the eye reads it, as an aircraft's wheel lever ends in a wheel and its flap lever in a flap (US rule 14 CFR 25.781), and each has a motion of its own:
+#   call   a soft shield, pale as Atlas, hollow for a fingertip: pressed      lamps  a fat stubby toggle, as on a light switch in a cartoon (Gary, 29 Dec: "bigger/stumpier, cartoonish light switch"), thrown up and down, a small light in its end
+#   sonar  a square plunger that stands out of the board, a rib across it: a deep push      watch  a black slider with three ridges in a long slot: where it stands is what it does, and the slot behind it fills with warm light
+# What each does stands beside it on the leather (signs.py), where no finger covers it: pale while it is off, lit while it is on.
+SHIELD=.0245; PUSH=(.0205,.0065); SLOT=(.0280,.0060); SLIDE=.0310; GATE=(.0150,.0188)      # m: half as wide; half a side, its round corner; half the slider's slot, how far it goes; half the toggle's oval gate (how far it goes, and where its end stands: small_sub.json controls.lamps)
+def _shield():
+    P=[(0,-56),(34,-56),(62,-44),(62,-20),(62,14),(30,54),(0,58),(-30,54),(-62,14),(-62,-20),(-62,-44),(-34,-56),(0,-56)]; t=np.linspace(0,1,13,endpoint=False)[:,None]; P=A(P); Q=np.concatenate([(1-t)**3*P[i]+3*t*(1-t)**2*P[i+1]+3*t*t*(1-t)*P[i+2]+t**3*P[i+3] for i in (0,3,6,9)])*[1,-1]*SHIELD/62.
+    d=np.roll(Q,-1,0)-np.roll(Q,1,0); n=np.stack([d[:,1],-d[:,0]],1); n/=np.linalg.norm(n,axis=1,keepdims=True); n*=np.sign((n*Q).sum(1).mean()); return Q,n
+def outline(k,u=0.):      # the opening a control sits in, u further out: its points (sideways, up)
+    if k=='call': Q,n=_shield(); return Q+n*u
+    w,h,r={'sonar':(PUSH[0],PUSH[0],PUSH[1]),'watch':(*SLOT,SLOT[1]-.0002),'lamps':(*GATE,GATE[0]-.0002)}[k]; return corners(w,h,r,u,n=8)
+def skin(k,at=None):      # the leather round a control, in its own axes: how high it lies y sideways and z up
+    b0,s=(at or cb.KEYS)[k]; M=key_at(b0,s); back=M.inverted()
+    def h(y,z): P,N=cb.face(b0-y*s,s,cb.ROW+z); return (back@Vector(P)).x
+    return h
+def collar(p,k,gap=.0014,rim=.0066,deep=.0060):
+    """what a control sits in: a rim of satin black let into the leather, bent as the padded roll it lies on, and a black well inside it"""
+    b0,s=cb.KEYS[k]; ring=lambda u,q: [Vector(P)+Vector(N)*q for P,N in (cb.face(b0-y*s,s,cb.ROW+z) for y,z in outline(k,u+gap))]
+    for n_,L,m in (('plate',((rim+.0020,-.0034),(rim+.0010,.0004),(rim-.0010,.0024)),'graph'),('plate',((rim-.0010,.0024),(rim-.0024,.0031),(.0014,.0031)),'satin'),('plate',((.0014,.0031),(0,.0018)),'satin'),('key_well',((0,.0018),(0,-deep)),'bed')):
         R=[ring(*q) for q in L]; n=len(R[0]); F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(R)-1) for j in range(n)]; mesh(n_,[v for r_ in R for v in r_],F+([tuple((len(R)-1)*n+j for j in range(n))] if m=='bed' else []),p[m])
 @near(.0004)
 def rail(p):
@@ -78,48 +88,53 @@ def rail(p):
     for n,q,m in (('rail',((-.0085,-.0030),(-.0058,.0040),(-.0040,.0026),(.0040,.0026),(.0058,.0040),(.0085,-.0030)),'satin'),('lightline',((-.0041,.0027),(-.0020,.0036),(0,.0039),(.0020,.0036),(.0041,.0027)),'stat')): V,F=grid(strip(q),False); mesh(n,V,F,p[m])
     if kit.ERR<.03: V,F=grid(A([a+b*.0045 for a,b in (cb.thread(46,over=h) for h in (-.052,-.034,-.020,-.008,.004,.016,.030))]),False); mesh('halo',V,F,p['stat'])      # the light it throws on the padding (look/sub_halo.gdshader)
 UP=Rt('Y',-90)      # a turned part stands upright
-def key_at(k):      # where a key lies in the roll: x out of it, z up the slope
-    P,N=cb.face(*cb.KEYS[k]); x=Vector(N).normalized(); z=(Vector((0,0,1))-x*x.z).normalized(); M=Matrix((x,z.cross(x),z)).transposed().to_4x4(); M.translation=Vector(P); return M
-KEY={k:key_at(k) for k in cb.KEYS}
-import signs as sg; SIGN=sg.signs(); LAMP_SIGN=-.0190      # m the headlamp's sign lies beside the lever, in the same black well
-def sign(name,k,part,at,m,dy=0.,piece=.0055):
-    """one form of a sign laid on a control; at(y,z) = how high the ground lies there. Cut into pieces, so that it follows a dish or a dome"""
-    import bmesh; b=bmesh.new(); P=part; vs=[b.verts.new((y+dy,z,0)) for y,z in P]; f=b.faces.new(vs); f.normal_update(); bmesh.ops.triangulate(b,faces=[f],ngon_method='EAR_CLIP')      # (without its normal a hollow form is filled)
+def key_at(b,s):      # a place in the roll: x out of it, y to her right, z up the slope
+    P,N=cb.face(b,s); x=Vector(N).normalized(); z=(Vector((0,0,1))-x*x.z).normalized(); M=Matrix((x,z.cross(x),z)).transposed().to_4x4(); M.translation=Vector(P); return M
+KEY={k:key_at(*q) for k,q in cb.KEYS.items()}; BESIDE={k:key_at(*q) for k,q in cb.SIGNS.items()}
+import signs as sg; SIGN=sg.signs()
+def sign(name,k,part,at,m,piece=.0085):
+    """one form of a sign on the leather beside its control; at(y,z) = how high the ground lies there. Cut into pieces, so that it follows the roll"""
+    import bmesh; b=bmesh.new(); vs=[b.verts.new((y,z,0)) for y,z in part]; f=b.faces.new(vs); f.normal_update(); bmesh.ops.triangulate(b,faces=[f],ngon_method='EAR_CLIP')      # (without its normal a hollow form is filled)
     for _ in range(3):
         long=[e for e in b.edges if e.calc_length()>piece]
         if not long: break
         bmesh.ops.subdivide_edges(b,edges=long,cuts=1); b.normal_update(); bmesh.ops.triangulate(b,faces=b.faces[:],ngon_method='EAR_CLIP')
-    b.verts.index_update(); V=[KEY[k]@Vector((at(v.co.x,v.co.y),v.co.x,v.co.y)) for v in b.verts]; n=KEY[k].to_3x3()@Vector((1,0,0)); F=[]
+    M=BESIDE[k]; b.verts.index_update(); V=[M@Vector((at(v.co.x,v.co.y)+.0007,v.co.x,v.co.y)) for v in b.verts]; n=M.to_3x3()@Vector((1,0,0)); F=[]
     for q in b.faces: i=[v.index for v in q.verts]; F.append(i if (V[i[1]]-V[i[0]]).cross(V[i[2]]-V[i[0]]).dot(n)>0 else i[::-1])
     b.free(); mesh(name,V,F,m)
+def rise(name,M,L,m,top=False):
+    if kit.ERR>.005: L=[(Q[::4],x) for Q,x in (L[0],L[-1])]      # from a few metres off
+    # rings (outline points, x out of the board): each group on its own, so that there are true edges between them
+    R=[[M@Vector((x,y,z)) for y,z in Q] if not hasattr(x,'__len__') else [M@Vector((a,y,z)) for a,(y,z) in zip(x,Q)] for Q,x in L]; n=len(R[0]); mesh(name,[v for r in R for v in r],[(a*n+b,a*n+(b+1)%n,(a+1)*n+(b+1)%n,(a+1)*n+b) for a in range(len(R)-1) for b in range(n)]+([tuple((len(R)-1)*n+b for b in range(n))] if top else []),m)
 @near(.00020)
 def key(p,k):
-    """the part of a control that moves, drawn as it stands at rest (the lever: in the middle of its way)"""
+    """the part of a control that moves, drawn as it stands at rest (the lever: in the middle of its way; the slider: at the dark end)"""
     M=KEY[k]
-    if k=='lamps': tube('key_arm',[M@Vector((x,0,0)) for x in (-.0050,.008,.020,.0325)],[.0062,.0056,.0050,.0062],p['ochre'],n=28,k=24); lathe('key_cup',[(.0280,.0040),(.0285,.0078),(.0310,.0098),(.0350,.0104),(.0358,.0098),(.0358,.0080)],p['ochre'],M,n=44,k=30); return
-    if k=='watch':
-        w,h=BAR; ring=lambda u,x: [M@Vector((x,y,z)) for y,z in corners(w,h,h-.0002,u,n=15)]
-        for L in (((0,-.0060),(0,.0064)),((0,.0064),(-.0007,.0076),(-.0020,.0082)),((-.0020,.0082),(-.0070,.0080),(-.0125,.0079))):
-            R=[ring(*q) for q in L]; n=len(R[0]); mesh('key_bar',[v for r in R for v in r],[(a*n+b,a*n+(b+1)%n,(a+1)*n+(b+1)%n,(a+1)*n+b) for a in range(len(R)-1) for b in range(n)]+([tuple((len(R)-1)*n+b for b in range(n))] if L[-1][0]<-.012 else []),p['satin'])
+    if k=='call':      # a pillow with a hollow in it: her fingertip finds its middle by itself
+        Q,n=_shield(); rise('key_pale',M,[(Q+n*u,x) for u,x in ((-.0002,-.0080),(-.0002,.0036),(-.0006,.0054),(-.0016,.0068),(-.0032,.0077),(-.0050,.0079))],p['under']); C=Q-n*.0050; c0=A([0,.0012])
+        rise('key_pale',M,[(c0+(C-c0)*q,x) for q,x in ((1,.0079),(.90,.0076),(.76,.0067),(.58,.0056),(.38,.0048),(.18,.0044),(.02,.0043))],p['under'],True); return
+    if k=='sonar':      # a block that stands out, softened at every edge, a rib across the middle of it
+        w,r=PUSH; o=lambda u: corners(w,w,r,u,n=7); rise('key',M,[(o(u),x) for u,x in ((-.0002,-.0140),(-.0004,.0150),(-.0010,.0172),(-.0024,.0186),(-.0044,.0191),(-.0063,.0192))],p['ochre'],True)
+        rib=lambda u: corners(.0122,.0030,.0028,u,n=9); rise('key',M,[(rib(u),x) for u,x in ((.0016,.0189),(.0002,.0196),(-.0006,.0208),(-.0016,.0215),(-.0027,.0217))],p['ochre'],True); return
+    if k=='watch':      # rides in its slot, three ridges for the finger
+        M=M@T(0,-SLIDE/2,0); o=lambda u: corners(.0112,.0132,.0036,u,n=9); rise('key_bar',M,[(o(u),x) for u,x in ((-.0004,.0034),(0,.0042),(0,.0092),(-.0007,.0104),(-.0020,.0110),(-.0035,.0111))],p['satin'],True)
+        for y in (-.0052,0,.0052): r_=lambda u: corners(.0012,.0088,.0011,u,n=5); rise('key_pale',M@T(0,y,0),[(r_(u),x) for u,x in ((.0004,.0108),(0,.0118),(-.0006,.0122))],p['under'],True)      # pale, or at dusk it is black on black
         return
-    r,dish=(CALL_R,[(.0056,0),(.0058,.0040),(.0066,.0100),(.0080,.0160),(.0090,.0200),(.0092,.0216),(.0088,.0227),(.0076,.0236),(.0056,CALL_R)]) if k=='call' else (SONAR_R,[(.0196,0),(.0193,.0035),(.0183,.0075),(.0165,.0115),(.0137,.0155),(.0098,.0190),(.0052,.0214),(.0010,SONAR_R)])      # his: a dish a fingertip lies in; the sonar's: a dome
-    top=lambda q: float(np.interp(q,[a[1] for a in dish],[a[0] for a in dish])); lathe('key',[(-.012,r)]+[(x,max(q,.0005)) for x,q in dish[::-1]],p['under' if k=='call' else 'ochre'],M,n=72,k=70)
-    for a,(P,c) in enumerate(SIGN[k]): sign('key_sign',k,P,lambda y,z,a=a: top(math.hypot(y,z))+.0005+.0003*max(0,a-1)*(k=='call'),p['graph'] if c=='ink' else p['under'])      # (Atlas's eye lies on him, its pupil on that)
+    ball('key_ball',.0144,p['graph'],M@T(-.0042,0,0),n=30)      # the toggle: a ball in its gate, and a fat round club on it, thicker than her thumb
+    near(.00013)(loft)('key_arm',[(.0048,0,0,.0114,.0102,.0102,2.1),(.0114,0,0,.0120,.0106,.0106,2.2),(.0180,0,0,.0150,.0125,.0125,2.3),(.0246,0,0,.0180,.0145,.0145,2.5),(.0300,0,0,.0188,.0151,.0151,2.6),(.0341,0,0,.0175,.0138,.0138,2.6),(.0364,0,0,.0141,.0107,.0107,2.6),(.0374,0,0,.0090,.0059,.0059,2.5)],p['ochre'],M=M,n=44,k=40)
 @near(.00030)
-def key_seat(p,k):      # what stays: its collar, and what shines when it is on
-    w,h={'call':(CALL_R+.0050,)*2,'sonar':(SONAR_R+.0050,)*2,'watch':(BAR[0]+.0014,BAR[1]+.0014),'lamps':(.0208,.0250)}[k]; collar(p,k,w,h,off=.0120 if k=='lamps' else 0.); M=KEY[k]; back=M.inverted(); b0,s_=cb.KEYS[k]
-    def well(y,z): P,N=cb.face(b0-y,s_,cb.ROW+z); return (back@(Vector(P)+Vector(N)*.0007)).x      # how high the leather lies there
-    if k in ('call','sonar'): node('on_'+k,lambda: torus('on_'+k,(CALL_R if k=='call' else SONAR_R)+.0026,.0017,p['stat'],M@T(.0006,0,0),k=8,n=72))
-    if k=='lamps': node('on_'+k,lambda: ball('on_'+k,(.0088,.0088,.0088),p['stat'],M@T(THROW[0]-.0035,0,0),n=30))      # goes with the lever (vessel_rig.gd)
-    if k=='lamps': node('on_beam',lambda: [sign('on_beam',k,P,well,p['stat'],LAMP_SIGN,piece=.004) for P,c in SIGN[k]])      # beside the lever, on the leather inside its rim: it lights up with the lamps
-    if k=='watch': node('on_'+k,lambda: [sign('on_'+k,k,P,lambda y,z: .0088,p['stat'],piece=1) for P,c in SIGN[k] if c=='lit'])      # goes with the bar
-_h=cb.face(-cb.SCR[0]-.012,1,cb.SCR[1]-.020)[0]; HOOK=tuple(_h+np.array([-.035,-.070,.030]))      # where the keepsake hangs: before the upper inner corner of the left display, as it always did; nothing in reach of its swing
+def key_seat(p,k):      # what stays: its collar and its sign, which is lit while it is on
+    collar(p,k); M=KEY[k]; at=skin(k,cb.SIGNS); node('on_'+k,lambda: [sign('on_'+k,k,P,at,p['stat']) for P,c in SIGN[k] if c=='lit']); [sign('key_well',k,P,lambda y,z: at(y,z)+.0004,p['bed']) for P,c in SIGN[k] if c=='hole']
+    if k=='lamps': node('on_end',lambda: rise('on_end',M,[(corners(.0090,.0036,.0035,u,n=9),x) for u,x in ((.0004,.0358),(0,.0379),(-.0011,.0388))],p['stat'],True))      # the small light in the toggle's end goes with the lever (vessel_rig.gd)
+    if k=='watch':      # the slot behind the slider, warm while the watch is on
+        h=skin(k); L=np.linspace(-SLOT[0]+.0015,SLOT[0]-.0015,9); w=.0030; V=[M@Vector((h(y,z)+.0011,y,z)) for y in L for z in (-w,w)]; node('on_slot',lambda: mesh('on_slot',V,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(8)],p['stat']))
+_b,cb.BROW=cb.BROW,0; _h=cb.face(-cb.SCR[0]-.012,1,cb.SCR[1]-.020)[0]; cb.BROW=_b; HOOK=tuple(_h+np.array([-.020,-.095,.030]))      # where the keepsake hangs: before the upper inner corner of the left display, as it always did; nothing in reach of its swing
 def charm(p):
     """the thread and its bead, on a thin arm that grows out of the display's case: what she finds hangs here. The shell is a part of its own, so that another can take its place (Gary, 28 Dec 2026: "can be replaced with newer shells she picks up along the way")"""
     h=Vector(HOOK); near(.0002)(tube)('thread',[h,h-Vector((0,0,.046))],.0009,p['linen'],n=5,k=3); near(.0002)(ball)('bead',(.0065,.0065,.0060),p['ochre'],T(h.x,h.y,h.z-.048),n=14)
 @near(.0003)
 def crook(p):
-    P,N=[Vector(q) for q in cb.face(-cb.SCR[0]-.012,1,cb.SCR[1]-.020)]; h=Vector(HOOK); tube('crook',[P-N*.012,P+Vector((-.009,-.018,.022)),h+Vector((.009,.018,.007)),h+Vector((0,.001,0))],[.0042,.0034,.0023,.0016],p['graph'],n=14,k=40)
+    P,N=Vector(_h),Vector(cb.face(-cb.SCR[0]-.012,1,cb.SCR[1]-.020)[1]); h=Vector(HOOK); tube('crook',[P-N*.012,P+Vector((-.009,-.018,.022)),h+Vector((.009,.018,.007)),h+Vector((0,.001,0))],[.0042,.0034,.0023,.0016],p['graph'],n=14,k=40)
 def keepsake(p):
     """the first one: a scallop as it grows (Gary, 28 Dec 2026: "just needs refinement"): nineteen round ribs that run from the hinge and widen to a softly waved rim, a few growth bands from pale to coral, a full belly toward her, two ears of unlike size"""
     import kit; e_=kit.ERR; h=Vector(HOOK); top=h.z-.0545; W=1.03; D_=.0535; many=e_<.005; f=np.linspace(-1,1,19*(6 if many else 2)+1 if e_<.03 else 11); rib=np.abs(np.cos(f*9.5*math.pi))**.8 if e_<.03 else 0*f; a=f*W

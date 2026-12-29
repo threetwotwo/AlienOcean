@@ -21,10 +21,12 @@ func _go() -> void:
 	for i in 3: await process_frame
 	wr.apply(1.0); root.use_debanding = false
 	var lift := LagoonWaterField.SURFACE_Y; var p: Node3D; var sands := []; var views := VIEWS.duplicate(); var canyons := "--canyons" in OS.get_cmdline_user_args()
+	var sheets := 0
 	if canyons:      # its ground and its fine sheet, as the level lays them (blockout_level.gd), without walls and corals
 		rec = JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/canyons/profile.json")); p = Node3D.new(); root.add_child(p)
 		BlockoutLevel.build(p, {"id": "canyons", "_dir": "res://sandboxes/canyons", "ground": rec.ground, "skins": rec.skins, "spawn": {"at": [0, 0, 0], "yaw": 0}}, lift); sands = p.find_children("*", "MeshInstance3D", true, false)
-		var fine: Array = sands.filter(func(q): return q.name.begins_with("Sand_")); var ab: AABB = fine[0].global_transform * fine[0].get_aabb(); var c := ab.get_center(); views = {}; var hit := p.get_world_3d().direct_space_state; await physics_frame
+		var fine: Array = sands.filter(func(q): return q.name.begins_with("Sand_")); sheets = fine.size(); var w0: Array = rec.ways.cave[4] if fine.is_empty() else [0, 0, 0]; var ab: AABB = fine[0].global_transform * fine[0].get_aabb() if not fine.is_empty() else AABB(Vector3(w0[0], w0[2] + lift, -w0[1]) - Vector3(8, 1, 8), Vector3(16, 2, 16)); var c := ab.get_center();      # (no sheet since the new First Cave: its floor is the level's own ground, looked at where her way goes)
+		views = {}; var hit := p.get_world_3d().direct_space_state; await physics_frame
 		for w in [["mid", c, 1.2], ["rim", Vector3(ab.position.x + 3.0, c.y, c.z), 1.8], ["ground", Vector3(ab.end.x + 12.0, c.y, c.z), 2.5]]:
 			var r := hit.intersect_ray(PhysicsRayQueryParameters3D.create(w[1] + Vector3.UP * 60.0, w[1] + Vector3.DOWN * 60.0)); if r.is_empty(): continue
 			var f: Vector3 = r.position; views[w[0]] = [[f.x, -f.z, f.y - lift + w[2]], [f.x + 4.0, -f.z, f.y - lift - 0.4]]
@@ -33,7 +35,7 @@ func _go() -> void:
 	var gs: GroundSplit = p.get_node("SandSplit"); gs.process_mode = Node.PROCESS_MODE_DISABLED; var st := gs.stats(); var had := {}
 	for q in gs.pieces: had[q[3]] = 1
 	var hidden := 0; for mi in sands: hidden += int(mi.material_override != null)
-	_ok("PG1", hidden == 0 and gs.pieces.size() > (1 if canyons else 60) and st.whole == 0, "%d pieces: %s, %d meshes left whole" % [gs.pieces.size(), st, hidden])
+	_ok("PG1", hidden == 0 and gs.pieces.size() >= (sheets + 1 if canyons else 61) and st.whole == 0, "%d pieces: %s, %d meshes left whole" % [gs.pieces.size(), st, hidden])
 	if "--fault" in OS.get_cmdline_user_args(): for m in had: var b: Vector4 = m.get_shader_parameter("sand_box"); m.set_shader_parameter("sand_box", b + Vector4(0.5, 0.0, 0.0, 0.0))
 	for i in 10: await process_frame
 	Engine.time_scale = 0.0; wr.cortao_fx.enabled = false; wr.caustics.frozen_time = 5.0      # the water's light stands still, so two pictures can be laid on each other
