@@ -1,6 +1,7 @@
 ## The corals without Godot's own light 0.1.0 (speed thread, 29 Dec 2026): look/own_light.gd wears the same text "unshaded" and makes Godot's sum itself. Nobody may see it.
 ##   OL0 the picture is lit as in the game and not burnt out
 ##   OL2 the same for its stones and its sand (adapters/godot/own_light_place.gd), each in its own program without Godot's light
+##   OL3 the same for a camera at exposure 1, as the sea's mirror (29 Dec: the corals' reflections went dark)
 ##   OL1 the calm garden's corals from its views, with Godot's light and with ours: the same picture
 ## Needs a renderer (lavapipe will do), about two minutes. xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_own_light.gd [-- --out <folder>]
 extends SceneTree
@@ -52,6 +53,13 @@ func _run() -> void:
 		var n := float(maxi(some, 1)); worst = [maxf(worst[0], sum / n), maxf(worst[1], absf(lit - lit_q) / n), maxf(worst[2], off / n)]; light = maxf(light, lit_q / n); if sum / n > MEAN: over.append(v[0]); burnt = maxf(burnt, white / n)
 		print("  %s: %d of %d batches far, mean difference %.3f, the whole %+.3f, %.3f %% more than 30 apart; mean light %.1f, %.1f %% burnt out, corals on %.0f %% of the picture" % [v[0], on, all, sum / n, (lit - lit_q) / n, 100.0 * off / n, lit_q / n, 100.0 * white / n, 100.0 * n / p.size()])
 		if out != "": x.save_png(out.path_join(v[0] + "_own.png")); y.save_png(out.path_join(v[0] + "_godot.png"))
+	# the sea's mirror and the floor map draw at exposure 1, with an even light of their own (SeaFloorMap.set_ambient): once more as such a camera sees it
+	var his := env.environment.duplicate(); his.ambient_light_energy /= EXPOSED; his.tonemap_exposure = EXPOSED; var plain := CameraAttributesPhysical.new(); plain.exposure_aperture = 22.0; plain.exposure_shutter_speed = 1.0 / (1.2 * 22.0 * 22.0)
+	var had := [cam.cull_mask, cam.environment, env.camera_attributes]; cam.cull_mask = 1 << (SeaMirror.MIRROR_LAYER - 1); sun.layers |= cam.cull_mask; cam.environment = his; env.camera_attributes = plain
+	await _shot(false); var i1 := await _shot(true); var i2 := await _shot(false); var m1 := i1.get_data(); var m2 := i2.get_data(); if out != "": i1.save_png(out.path_join("mirror_own.png")); i2.save_png(out.path_join("mirror_godot.png"))
+	cam.cull_mask = had[0]; cam.environment = had[1]; env.camera_attributes = had[2]
+	var gap := 0; var bright := 0; var there := 1; for i in m1.size(): if m2[i] > 2: gap += absi(m1[i] - m2[i]); bright += m2[i]; there += 1
+	_ok("OL3", float(gap) / there < MEAN and bright / there > 40, "as the sea's mirror sees them: mean difference %.3f of 255, mean light %.1f" % [float(gap) / there, float(bright) / there])
 	_ok("OL0", light > 40.0 and burnt < 0.05, "mean light of the corals %.1f of 255, %.1f %% of their values burnt out" % [light, 100.0 * burnt])
 	_ok("OL1", over.is_empty() and worst[1] < SHIFT and worst[2] < FAR_OFF, "mean difference at most %.3f of 255, too much at %s; the whole lighter or darker by %.3f, %.3f %% more than 30 apart" % [worst[0], over, worst[1], 100.0 * worst[2]])
 	var own: Node3D = load("res://adapters/godot/own_light_place.gd").follow(place); own.set_process(false); cell.visible = false; for q in cell._rids: if q.is_valid(): RenderingServer.instance_set_visible(q, false)
