@@ -493,6 +493,8 @@ static var live_glow := 1.0       # the last water_glow_k set: how many times it
 static var live_exposure := 1.0   # the last exposure applied (buffer units per nit), for nodes that set Godot light in nits (WaterVolume ambient)
 var light: DirectionalLight3D
 var env: Environment
+var _comp: Compositor
+func compositor() -> Compositor: return _comp      # the player's eye's own list of passes
 var cam_attr: CameraAttributesPhysical
 var sky_mat: ShaderMaterial
 var sky_map: SkyMap              # the sky's clouds and true air (adapters/godot/sky_map.gd); null = no mood asked for: the plain dome, as before
@@ -626,7 +628,7 @@ func _init() -> void:
 	RenderingServer.global_shader_parameter_set("god_tex", god_fx.tex); RenderingServer.global_shader_parameter_set("god_beam_tex", god_fx.beam_tex)
 	rock_shade = RockShade.new(); add_child(rock_shade); _name_rock()      # (now, not with the first picture: that one is the fullest as it is, tools/perf_runner/handover_count)
 	sun_fx = SunScreenEffect.new(); RenderingServer.global_shader_parameter_set("sun_screen_tex", sun_fx.tex)
-	comp.compositor_effects = [cortao_fx, sun_fx, god_fx, waterline_fx, lens_fx, agx_fx, LightFreshEffect.new(sun_fx), SeaFreshEffect.new()]; we.compositor = comp
+	comp.compositor_effects = [cortao_fx, sun_fx, god_fx, waterline_fx, lens_fx, agx_fx, LightFreshEffect.new(sun_fx), SeaFreshEffect.new()]; we.compositor = comp; _comp = comp
 	set_ao(ao_mode)
 	set_agx(tonemap == "unreal")
 	# bloom / vignette levers for benches and shots (any runner): AO_BLOOM (1 key frame, 0 off), AO_BLOOM_THR, AO_VIG

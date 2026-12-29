@@ -93,6 +93,7 @@ var last_inp = null
 var ready_done := false
 var _applied_hours := -INF
 var _applied_under := false
+var plankton: Plankton = null
 var _plugs: Array = []                         # [[node, mount]] in registration order
 var stats := {"tick_ms": 0.0, "max_tick_ms": 0.0, "phase_ms": {}}
 
@@ -150,6 +151,7 @@ func _ready() -> void:
 	if SandMarks.ON: var sand := SandPlug.new(); add_child(sand); register_plug(sand)      # sand that keeps marks (AO_SAND_MARKS=0: none)
 	for n in level.get("plugs", []): register_plug(n)
 	if GameSound.ON and GameSound.there(): sound = GameSound.new(); add_child(sound); register_plug(sound)      # the game's sound (AO_SOUND=0: none)
+	if Plankton.ON: plankton = Plankton.new(); add_child(plankton); plankton.live_in(self)      # plankton that glows where something swims, in the dark (AO_PLANKTON=0: none)
 	if kit_level.has("light_grid") and OS.get_environment("AO_PLACE_LIGHT") != "0": world_root.place_light = PlaceLight.from(kit_level.light_grid)      # a place with real rock: its light worked out once
 	if world_root.place_light != null: world_root.place_light.deep = float(kit_level.get("deep", 0.0))      # how far the eye opens in its shade (a roofed level: "cave": {"deep"})
 	if kit_level.get("roofed", false): sky_share = SkyShare.new(); sky_share.set_look(kit_level.get("cave", {})); add_child(sky_share); register_plug(sky_share)      # a level with a roof of rock
