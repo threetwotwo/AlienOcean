@@ -37,6 +37,7 @@ func _process(_d: float) -> bool:
 			var js = JSON.parse_string(t); if js == null: return false
 			seen = t; orders = js; if orders.is_empty(): return false
 		o = orders.pop_front(); RenderingServer.render_loop_enabled = o.has("still"); n = 0; k = 1; saved = 0; turn_ = Vector2.ZERO; DirAccess.make_dir_recursive_absolute(o.out); way = PackedVector3Array(); for w: Array in o.get("way", []): way.append(w3(w))
+		print("F water neutral ", WorldRoot.light_neutral_z, " asked ", WorldRoot.level_water.get("neutral"), " cdom ", g.world_root.cdom, " floor ", g.world_root.floor_y, " rooms ", WorldRoot._rooms.size())      # (what the water really is, not only what the file asks for)
 		eye.fov = float(o.get("fov", 60)); var z: Array = o.get("size", [960, 540]); root.size = Vector2i(z[0], z[1])
 		if o.has("mat"): for q in o.mat: var v = o.mat[q]; g.level.kelp.look(q, Vector3(v[0], v[1], v[2]) if v is Array else v)
 		if o.has("reload"): g.level.kelp.reload()

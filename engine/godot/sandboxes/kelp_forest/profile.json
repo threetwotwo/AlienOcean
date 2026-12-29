@@ -31,8 +31,7 @@
  "kelp": "kelp.json",
  "water": {
   "depth": 17.6,
-  "stream": 0.1,
-  "neutral": 20
+  "stream": 0.1
  },
  "swimmer": "girl",
  "spawn": {
