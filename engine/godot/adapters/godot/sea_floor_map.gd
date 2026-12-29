@@ -54,7 +54,7 @@ var _vp_u: SubViewport
 var _vp_s: SubViewport         # the same reef in big soft shapes (look/sea_floor_soft.gdshader), for its image in the surface
 var version := 0               # + 1 when a capture is ready (reef light draws again from it)
 var light_now := Vector3.ZERO
-var _light_drawn := Vector3.ZERO; var _drawn_at := -1      # and the frame it was asked for in: the picture is drawn with whatever light stands at that frame's end
+var _light_drawn := Vector3.ZERO; var _drawn_in := -1      # and the frame it was asked for in: the picture is drawn with whatever light stands at that frame's end
 var light_of := Vector3.ZERO   # the light the ready capture was drawn in
 var org_now := Vector2.ZERO    # the centre of the capture that is ready (centre runs ahead while one is drawn)
 var mean_nits := Vector3.ZERO  # the floor's mean radiance (water_floor_mean), 0 until the first read back
@@ -165,16 +165,21 @@ func set_ambient(nits: Vector3, light := Vector3.ZERO) -> void:
 	_env.ambient_light_color = col.linear_to_srgb() if UNDER_ON else col   # Godot takes a display colour and converts it (as WorldRoot._amb_col)
 	_env.ambient_light_energy = mx
 	light_now = light      # open sand's light (nits) at this moment: a capture is known by the light it was drawn in (reef_light.gd)
-	if _drawn_at == Engine.get_process_frames(): _light_drawn = light_now
-	_carry()
+	if _drawn_in == Engine.get_process_frames(): _light_drawn = light_now
+	_tell_mean(); _carry()
 
 ## how much light stands now for each part of l; 1 while one of them is not known
 func _since(l: Vector3) -> Vector3: return light_now / l if minf(minf(l.x, l.y), l.z) > 0.0 and light_now != Vector3.ZERO else Vector3.ONE
-
+## The same for the two maps the surface's underside mirrors (sky thread, 29 Dec 2026)
 func _carry() -> void:
-	var rs := RenderingServer; var m := mean_nits * _since(mean_light)
-	rs.global_shader_parameter_set("water_floor_now", _since(_light_drawn)); rs.global_shader_parameter_set("water_floor_soft_now", _since(light_of))
-	rs.global_shader_parameter_set("water_floor_mean", Vector4(m.x, m.y, m.z, 1.0 if _mean_there else 0.0))
+	RenderingServer.global_shader_parameter_set("water_floor_now", _since(_light_drawn)); RenderingServer.global_shader_parameter_set("water_floor_soft_now", _since(light_of))
+
+## The floor's mean light as the shaders read it: as measured, times what the light has become since that capture. A new one is ready only some pictures later; until then the water, whose haze is
+## lit from below by this number, kept noon's sand under an eye open for the dusk: five to seven white pictures after every jump of the hour (28 Dec 2026)
+func _tell_mean() -> void:
+	if not _mean_ok: RenderingServer.global_shader_parameter_set("water_floor_mean", Vector4.ZERO); return
+	var m := mean_nits; if mean_light != Vector3.ZERO and light_now != Vector3.ZERO: m *= light_now / mean_light.max(Vector3.ONE * 1e-9)
+	RenderingServer.global_shader_parameter_set("water_floor_mean", Vector4(m.x, m.y, m.z, 1.0))
 
 func refresh() -> void:
 	## the light changed (the hour, the eye going under or out): the radiance captured under the old light is stale,
@@ -200,7 +205,9 @@ func follow(eye: Vector3) -> void:
 			for k in shape.looks(): looks.append(k)
 			looks.append("took"); _shaped = centre
 		_hurry = jump; _todo = maps + looks + ["ready"] if jump else looks + maps + ["ready"]
+	if Engine.get_frames_drawn() == _drawn_at: return      # (a tool that draws only the pictures it saves: steps taken in between asked for maps that nobody drew, and the map then counted as new)
 	if not _hurry and SeaMirror.due() and (_todo[0] is int or _todo[0] in ["draw", "tops"]): return      # a picture of the reef from above beside the mirror's in one frame was the slowest frame of a swim (26 Dec 2026)
+	_drawn_at = Engine.get_frames_drawn()
 	while true:   # (what needs no frame of its own runs with the step before it)
 		_step(_todo.pop_front())
 		if _todo.is_empty() or not (_todo[0] is String and _todo[0] in ["show", "ready"]): return
@@ -215,7 +222,7 @@ func _step(st) -> void:
 	elif st == "draw":
 		for cam in _cams.slice(0, 2):
 			cam.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), Vector3(centre.x, ALTITUDE, centre.y))
-		_vp_alb.render_target_update_mode = SubViewport.UPDATE_ONCE; _light_drawn = light_now; _drawn_at = Engine.get_process_frames(); _carry()
+		_vp_alb.render_target_update_mode = SubViewport.UPDATE_ONCE; _light_drawn = light_now; _drawn_in = Engine.get_process_frames(); _carry()
 	elif st == "tops": _vp_h.render_target_update_mode = SubViewport.UPDATE_ONCE      # a frame later: both at once were more triangles than the whole view (24 Dec 2026)
 	elif st == "show": RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
 	elif st == "ready":
@@ -243,7 +250,8 @@ func rd_maps() -> Array:
 		o.append(r)
 	return o + [shape.solid]
 
-var _mean_pending := false; var _mean_there := false
+var _drawn_at := -1
+var _mean_pending := false; var _mean_ok := false
 var _mean_of := Vector3.ZERO
 
 func _floor_mean() -> void:
@@ -289,8 +297,9 @@ func _got_mean(data: PackedByteArray, w: int, h: int, f: int) -> void:
 			elif bpp == 16: c = Color(data.decode_float(i), data.decode_float(i + 4), data.decode_float(i + 8), data.decode_float(i + 12))
 			else: c = Color(data[i] / 255.0, data[i + 1] / 255.0, data[i + 2] / 255.0, data[i + 3] / 255.0)
 			if c.a > 0.5: sum += Vector3(c.r, c.g, c.b); n += 1
-	var m := sum / maxf(float(n), 1.0); if n > 64: mean_nits = m; mean_light = _mean_of
-	_mean_there = n > 64; _carry()
+	_mean_ok = n > 64 and _mean_of != Vector3.ZERO      # (no: hardly any ground in the map, or it was drawn before the world had its light)
+	if _mean_ok: mean_nits = sum / float(n); mean_light = _mean_of
+	_tell_mean()
 
 # HOW OPEN THE WATER IS (24 Dec, water and light thread). The water's light knows one floor, the level's. Where a reef's ground falls away (the calm garden:
 # 9 m on the reef, 21 m past it) the rays that met no drawn ground still ended on sand assumed at 9 m, and the ones beside them on the true ground: a

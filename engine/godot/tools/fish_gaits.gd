@@ -34,10 +34,19 @@ func _tank() -> void:
 	for c in school.get_children():
 		if c is MultiMeshInstance3D and c.multimesh.mesh != null: for k in c.multimesh.mesh.get_surface_count():
 			var q := c.multimesh.mesh.surface_get_material(k) as ShaderMaterial
-			if q != null: q.shader = plain; q.set_shader_parameter("who_on", 0.0)
+			if q != null: q.shader = plain; q.next_pass = null; q.set_shader_parameter("who_on", 0.0)
 	tank.set_meta("from", Engine.get_physics_frames()); school.set_meta("sand", sand); if school.head != null: school.head.hold_acts()
 	DirAccess.make_dir_recursive_absolute(out.path_join(name_)); f = -48; aim = Vector3.ZERO      # (two seconds to settle)
 	var wide := float(o.get("wide", "4.6")) * bl; var far := 0.5 * wide / (tan(deg_to_rad(cam.fov * 0.5)) * 16.0 / 9.0); cam.position = Vector3(0, 0.40 * far, 0.92 * far); cam.set_meta("off", cam.position); cam.look_at(Vector3(0, -0.1 * bl, 0))
+
+## What a bite or a jet stirs up is lit by the game's sea, which is not here: the dust is painted plainly, the single grains are left out.
+func _dust() -> void:
+	if school.suction == null: return
+	for b in school.suction._pool: b.node.layers = 0
+	var c = school.suction.cloud
+	if c == null or c.has_meta("plain"): return
+	c.set_meta("plain", 1); var m := ShaderMaterial.new(); m.shader = Shader.new(); c.material_override = m
+	m.shader.code = "shader_type spatial; render_mode unshaded, depth_draw_never; varying float a; void vertex() { a = INSTANCE_CUSTOM.x; } void fragment() { ALBEDO = vec3(0.86, 0.80, 0.66); ALPHA = 0.55 * a * pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.5); }"
 
 func _process(_d: float) -> bool:
 	if cam == null or not cam.is_inside_tree(): return false
@@ -49,7 +58,7 @@ func _process(_d: float) -> bool:
 		return false
 	if Engine.get_physics_frames() < 2 + int(tank.get_meta("from", 0)): return false      # (the floor can be felt from the next physics step on)
 	while f < 0: school.advance(DT); f += 1
-	school.advance(DT); f += 1
+	school.advance(DT); f += 1; _dust()
 	var p: Vector3 = school._prev[0].lerp(school._cur[0], school._at_alpha); school.get_meta("sand").set_shader_parameter("fish", p)
 	if o.has("follow"):      # (a camera swimmer: it follows where the fish is and how fast it goes, both eased, so that a steady swimmer stays in the middle and a dart still leaves it behind for a moment)
 		if f <= 1: aim = p; pan = Vector3.ZERO; last = p

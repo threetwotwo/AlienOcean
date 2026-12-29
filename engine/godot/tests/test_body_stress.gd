@@ -4708,7 +4708,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 		var g = rig.brain_out.get("gazeGoalPos")
 		if g is Vector3:
 			var cyc: Vector3 = hd * ((rig.eye_l + rig.eye_r) * 0.5)
-			h.stare_dev = maxf(h.stare_dev, ew.angle_to(((g as Vector3) - cyc).normalized()))
+			h.stare_dev = maxf(h.stare_dev, ew.angle_to(((g as Vector3) - cyc).normalized()) - (rig.head_dbg.get("life", Vector2.ZERO) as Vector2).length())      # apart from the reading of it, spot by spot (core/m04_body/eye_life.gd, tests/test_eye_life.gd)
 		if h.micro0 < 0: h.micro0 = rig.head_dbg.get("micro_n", 0); h.sacc0 = sn
 		h.micro1 = rig.head_dbg.get("micro_n", 0); h.stare_sacc = sn - int(h.get("sacc0", sn))
 

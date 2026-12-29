@@ -314,11 +314,13 @@ def limbus(s, a, uv, n):
     return LIMBUS_COVER * np.clip((s - (r_in - near)) / near, 0, 1) ** 2 * (1 - np.clip((s - r_out) / far, 0, 1)) ** 2
 
 
-def cornea_maps(uv, n, ball=None, ST=None):
+def cornea_maps(uv, n, ball=None, ST=None, brow=None):
     """(rgba, orm, normal): clear over the window but for the soft fallback glow; the limbus's shade over the skin's edge. ball = the
-    eyeball's colour (linear rgb): the shade is its hue, nearly black."""
+    eyeball's colour (linear rgb): the shade is its hue, nearly black. An eye under a brow has no such shade: there the export lays the
+    skin of the orbit over the shell's edge (export_glb.py, near.orbit_skin) and that skin has its own; painted on the shell as well, a
+    scrap of it stood out before the skin at the front of the eye, a line of black specks on the cheek (boxfish, cowfish, 29 Dec 2026)."""
     x, y, s, a = grid(n); rim = uv['rim']; dark = shade_colour(ball)
-    hi = np.zeros_like(s) if ST else glow(x / rim, y / rim); sh = limbus(s, a, uv, n)
+    hi = np.zeros_like(s) if ST else glow(x / rim, y / rim); sh = np.zeros_like(s) if brow else limbus(s, a, uv, n)
     al = hi + sh - hi * sh; m = np.where(al > 1e-6, hi * (1 - sh) / np.maximum(al, 1e-6), 0.0)     # the glow lies under the shade (it never reaches the rim)
     rgb = m[..., None] + dark[None, None] * (1 - m[..., None])
     return np.dstack([rgb, al]), np.dstack([np.ones_like(s), np.ones_like(s), np.zeros_like(s)]), np.dstack([np.zeros_like(s), np.zeros_like(s), np.ones_like(s)]) * 0.5 + 0.5
@@ -331,7 +333,7 @@ def bake(out, res, C=None, log=None):
     if all('rim_in' in e['uv'] for e in C['eyes']): uv.update(rim_in=min(e['uv']['rim_in'] for e in C['eyes']), rim_out=max(e['uv']['rim_out'] for e in C['eyes']))     # and both skin edges
     ST = (ao_style.from_cage(C) or {}).get('eye')      # the style's own values for the eye, None = the record's
     base, nrm, orm, info = iris_maps(dict(C['eye'], species=C.get('species')), uv, n, ST)
-    crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])), ST)
+    crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])), ST, C['eye'].get('brow'))
     u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(_srgb8(base)).save(os.path.join(out, 'eye_base.png'))
     fp, far = os.path.join(out, 'eye_far.png'), info.pop('far', None)
@@ -343,7 +345,7 @@ def bake(out, res, C=None, log=None):
     Image.fromarray(u8(corm)).save(os.path.join(out, 'cornea_orm.png'))
     Image.fromarray(u8(cnrm)).save(os.path.join(out, 'cornea_normal.png'))
     info.update(tex=n, style_eye=ST, cornea_tex=nc, style=EYE_STYLE, wet=dict(rough=WET_ROUGH), glow=dict(at=GLOW_AT, cover=GLOW[0], radius=GLOW[1]),
-                limbus=dict(inside=LIMBUS_IN, outside=LIMBUS_OUT, cover=LIMBUS_COVER, lum=LIMBUS_LUM), lens=dict(glow=LENS_GLOW, tint=LENS_TINT, pupil_paint=PUPIL_PAINT), uv=uv,
+                limbus=dict(inside=LIMBUS_IN, outside=LIMBUS_OUT, cover=0.0 if C['eye'].get('brow') else LIMBUS_COVER, lum=LIMBUS_LUM), lens=dict(glow=LENS_GLOW, tint=LENS_TINT, pupil_paint=PUPIL_PAINT), uv=uv,
                 paint=C['eye'].get('paint_source'))
     json.dump(info, open(os.path.join(out, 'eye_look.json'), 'w'), indent=1)
     if log is not None and info['designer'].startswith('SKIPPED'): log.append(dict(input='paint.eye.look (iris designer)', source='SKIPPED', value='node not found: plain iris disc'))

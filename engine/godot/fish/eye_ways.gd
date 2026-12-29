@@ -10,6 +10,8 @@ const FREER := 0.6      # DEFAULT, ESTIMATE: a turret carries its skin along by 
 const WAYS := {
 	"rhinecanthus": {"apart": 1.0, "far": 1.25, "often": 1.3},      # triggerfishes turn each eye by itself (Animal Diversity Web on this species, after Hoover 1993; Encyclopedia.com, Tetraodontiformes)
 	"paracirrhites": {"apart": 1.0, "far": 1.25, "often": 1.6},     # hawkfishes too, perched and looking about: keepers' reports only (topshelfaquatics.com), no study found
+	"ostracion": {"apart": 1.0, "far": 1.25, "often": 1.6},         # ESTIMATE: triggerfish kin, each eye by itself; it cannot bend to look, so its eyes do
+	"lactoria": {"apart": 1.0, "far": 1.25, "often": 1.3},          # ESTIMATE: the same
 	"thalassoma": {"often": 1.5},                                  # ESTIMATE: a wrasse picks at small things all day
 	"amphiprion": {"often": 1.3},                                  # ESTIMATE: a clownfish guards its anemone all round
 	"abudefduf": {"often": 1.2},                                   # ESTIMATE
