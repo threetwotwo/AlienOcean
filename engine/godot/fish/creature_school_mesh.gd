@@ -543,7 +543,7 @@ static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> vo
 	var sg := signf((ax.call(hb.jaw.axis_gltf) as Vector3).z); var gape: float = float(hm.reach_deg.jaw)
 	sm.set_shader_parameter("head_far", Vector4(far.x * sg, far.y * sg, far.z, far.w * -sg)); sm.set_shader_parameter("jaw_pv", xy.call(hb.jaw.pivot_m))
 	if hb.has("hyoid"): sm.set_shader_parameter("hy_pv", xy.call(hb.hyoid.pivot_m)); sm.set_shader_parameter("hy_share", float(hb.hyoid.share))
-	var tab := PackedVector4Array(); tab.resize(17); var rc := PackedVector2Array(); rc.resize(17)
+	var tab := PackedVector4Array(); tab.resize(17); var rc := PackedVector4Array(); rc.resize(17)
 	for nm in ["maxilla", "premax", "rictus"]:
 		if not hb.has(nm): continue
 		var b: Dictionary = hb[nm]; sm.set_shader_parameter("mx_pv", xy.call(b.pivot_m)); var s1 := signf((ax.call(b.axis_gltf) as Vector3).z)
@@ -552,9 +552,9 @@ static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> vo
 			var t := deg_to_rad(lerpf(b.turn_deg[i], b.turn_deg[i + 1], f)) * s1
 			var mv := Vector2()
 			if b.has("slide_m"): mv = Vector2(-lerpf(b.slide_m[i][0], b.slide_m[i + 1][0], f), lerpf(b.slide_m[i][1], b.slide_m[i + 1][1], f)) / bl
-			if nm == "maxilla": tab[k].x = t
+			if nm == "maxilla": tab[k].x = t; rc[k].z = mv.x; rc[k].w = mv.y      # (its head glides as well as turns; none in a pack of before 29 Dec)
 			elif nm == "premax": tab[k].y = t; tab[k].z = mv.x; tab[k].w = mv.y
-			else: rc[k] = mv      # (its turn is the jaw's)
+			else: rc[k].x = mv.x; rc[k].y = mv.y      # (its turn is the jaw's)
 	sm.set_shader_parameter("uj_table", tab); sm.set_shader_parameter("rc_table", rc)
 	if hb.has("opercleL"):
 		sm.set_shader_parameter("cov_pv", at.call(hb.opercleL.pivot_m)); sm.set_shader_parameter("cov_ax", ax.call(hb.opercleL.axis_gltf))
