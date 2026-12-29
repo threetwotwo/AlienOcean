@@ -86,6 +86,8 @@ func plug_tick(dt: float, services) -> void:
 		events.append([services.clock.t, "clip", "%s/%s" % [f.species, f.doing]])
 	# her hands: a sample being taken is seen through her own eyes, never a cut (DESIGN.md)
 	taking = ui != null and ui.picker.progress > 0.02 and String(ui.picker.current.get("id", "")).begins_with("sample:")
+	if ui != null:
+		for n in get_tree().get_nodes_in_group("sample_items"): if n.has_method("held"): n.held(ui.picker.progress if String(ui.picker.current.get("id", "")) == String(n.sample_target().id) else 0.0)      # a tool that works for as long as she holds the button
 	if cam != null:
 		cam.lens_fov = cam_core.fov(); cam.lens_blend = cam_core.blend; cam.carried_by = holding.half_size() if holding != null else 0.0
 		if cam_core.blend != _faded and game.bubbles != null and game.bubbles.material_override != null:      # her own breath rises past the lens: it fades sooner while she films

@@ -194,7 +194,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var n = load("res://blockout/blockout_shells.gd").new(); n.setup(String(rec.shells)); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("dwell", []):               # a few fish that keep to one place all day (blockout_dwell.gd)
 		var n = load("res://blockout/blockout_dwell.gd").new(); n.setup(q, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
-		if q.get("quick", false) or (OS.get_environment("AO_QUICK") == "1" and q.mind == "couple"): var k = load("res://blockout/blockout_quick.gd").new(); k.setup(n); parent.add_child(k); out.plugs.append(k)      # the company's tool, on trial
+		var tool := OS.get_environment("AO_SAMPLE") if q.mind == "couple" and OS.has_environment("AO_SAMPLE") else String(q.get("tool", ""))
+		if tool in ["quick", "capture"]: var k = load("res://blockout/blockout_sampler.gd").new(); k.setup(n, tool); parent.add_child(k); out.plugs.append(k)      # what the company asks for, on trial
 	for q in rec.get("duo", []):                 # two small walkers that share a hollow (blockout_duo.gd)
 		var n = load("res://blockout/blockout_duo.gd").new(); n.setup(q, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
 	if AtlasPlugS.wanted(rec): var n := AtlasPlugS.new(); parent.add_child(n); out.plugs.append(n)      # Atlas keeps her company here

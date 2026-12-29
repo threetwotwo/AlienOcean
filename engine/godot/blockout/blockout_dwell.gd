@@ -54,6 +54,8 @@ func _make_silt() -> void:                    # a jet of water lifts a handful o
 	_fog = MultiMesh.new(); _fog.transform_format = MultiMesh.TRANSFORM_3D; _fog.use_custom_data = true; _fog.mesh = ball; _fog.instance_count = Silt.MOST; _fog.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _fog; mi.material_override = sm; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
+func study(id: String) -> void: if id != "" and mind.has_method("study"): mind.study()
+
 func far() -> bool: return _eye.distance_to(_mid) > FAR_LEN * float(mind.p.len)
 
 func plug_tick(dt: float, services) -> void:
@@ -100,4 +102,4 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized())
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "%s_%d" % [rec.mind, best.i], "species": String(rec.species), "name": rec.get("label", String(rec.species).capitalize()), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == mind.State.FLEE else 1.0, "doing": mind.DOING[best.state]}
+	return {"id": "%s_%d" % [rec.mind, best.i], "species": String(rec.species), "name": rec.get("label", String(rec.species).capitalize()), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == mind.State.FLEE or rec.mind == "couple" and best.state == mind.State.HIDE or mind.get("wary") == true or best.state == mind.State.get("HELD", -1) else 1.0, "doing": mind.DOING[best.state]}
