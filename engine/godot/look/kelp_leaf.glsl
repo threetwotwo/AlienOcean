@@ -38,6 +38,7 @@ void meet(vec3 p, vec3 p1, vec3 a, vec3 b, out float s, out float k) {
 	s = den > 1e-9 * A * E + 1e-12 ? clamp((B * F - C * E) / den, 0.0, 1.0) : 0.5; k = clamp((B * s + F) / E, 0.0, 1.0); s = clamp((B * k - C) / A, 0.0, 1.0);
 }
 
+const float BEND = 0.90;      // a blade is thick and wet: it goes round a bend, it does not fold like paper. Points two apart keep this share of the way between them (cosine of half the sharpest turn)
 void main() {
 	int me = int(gl_GlobalInvocationID.x);
 	if (mode < 2) {
@@ -68,6 +69,7 @@ void main() {
 				V[i] += h * (spring * (want - X[i]) + vec3(0.0, i == 0 ? 0.5 : -0.12, 0.0));
 				vec3 rel = W[i] - V[i], al = along * dot(rel, along); V[i] += al * (1.0 - exp(-h * 1.2)) + (rel - al) * (1.0 - exp(-h * ((i == 0 ? 3.0 : 4.2) + 9.0 * length(rel - al)))); float sp = length(V[i]); if (sp > 4.0) V[i] *= 4.0 / sp; X[i] += h * V[i];
 			}
+			for (int i = 2; i < N; i++) { vec3 w = X[i] - X[i - 2]; float len = length(w), low = min(BEND * (l[i - 1] + l[i]), 0.97 * length(e[i - 1] * l[i - 1] + e[i] * l[i])); if (len < low) { vec3 c = w * (0.5 * (low - len) / max(len, 1e-3)) * (1.0 - exp(-h * 14.0)); X[i] += c; was_[i] += c; X[i - 2] -= c; was_[i - 2] -= c; } }      // (never straighter than it grew; it opens slowly and gains no speed from it: wet leaf in water has no snap)
 			for (int r = 0; r < 4; r++) {
 				prev = p; for (int i = 0; i < N; i++) { vec3 w = X[i] - prev; float len = length(w); vec3 c = w * (1.0 - l[i] / max(len, 1e-5)); if (i == 0) X[0] -= c; else { X[i] -= 0.6 * c; X[i - 1] += 0.4 * c; } prev = X[i]; }
 				for (int b = 0; b < n; b++) {
@@ -82,7 +84,10 @@ void main() {
 				}
 			}
 			for (int i = 0; i < N; i++) { vec3 go = X[i] - was_[i]; float most = (3.0 + push) * h, len = length(go); if (len > most) X[i] = was_[i] + go * (most / len); }      // a leaf she turns over goes round her in a few pictures, not in one
-			prev = p; for (int i = 0; i < N; i++) { vec3 w = X[i] - prev; X[i] = prev + w * (l[i] / max(length(w), 1e-5)); X[i].y = min(X[i].y, surf - 0.12); V[i] = (X[i] - was_[i]) / h; prev = X[i]; }
+			prev = p; for (int i = 0; i < N; i++) {
+				vec3 w = normalize(X[i] - prev + vec3(0.0, 1e-6, 0.0));
+				vec3 y = prev + w * l[i], put_ = y - X[i]; X[i] = vec3(y.x, min(y.y, surf - 0.12), y.z); V[i] = (X[i] - was_[i]) / h; if (i > 0) V[i - 1] -= 0.9 * put_ / h; prev = X[i];      // (what this step moves a point, it takes back from the one before: else a leaf drives itself. Mueller, Kim, Chentanez 2012)
+			}
 		}
 	}
 	for (int i = 0; i < N; i++) { lf[o + i] = vec4(X[i], q.slim); lf[o + N + i] = vec4(V[i], 0.0); lf[o + 2 * N + i] = vec4(F[i], 0.0); imageStore(pose, ivec2(i, me), vec4(X[i] - p, 0.0)); imageStore(pose, ivec2(N + i, me), vec4(F[i], 0.0)); }

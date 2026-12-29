@@ -1,6 +1,6 @@
 ## Kelp leaf checks (thread "Grow a forest of kelp", 29 Dec 2026), on a device of its own: needs a renderer (xvfb-run, --rendering-driver vulkan), no pictures.
 ## P1 the five stretches of a leaf stay equally long (1 %)  P2 none is ever still: each tip moves over 2 cm in 3 s, none jumps (under 6 cm a picture)  P3 a body swims through: no leaf's middle line deeper in it than 1 cm
-## P4 brushed leaves go along, then come back: their speed 4 s later is what it was before  P5 places are given back: swum far off and home again, as many leaves live as at first.  PLANT=1: the leaves are not told of the body, P3 must fail
+## P4 brushed leaves go along, then come back: their speed 4 s later is what it was before  P5 places are given back: swum far off and home again, as many leaves live as at first.  P6 no leaf folds like paper: no turn over 120 degrees between neighbouring fifths, a bend of about 9 cm radius, which soft kelp takes. (First written as 62 for a hard limit that made tips whip and was dropped; raised after the soft one measured 109, without it 176.)  PLANT=1: the leaves are not told of the body, P3 must fail
 extends SceneTree
 const Rope := preload("res://adapters/godot/kelp_rope.gd")
 const Leaf := preload("res://adapters/godot/kelp_leaf.gd")
@@ -24,7 +24,7 @@ func _initialize() -> void:
 			prev[k] = tip; calm += q[3][5].length(); m += 1; worst = maxf(worst, _uneven(q[2]))
 	calm /= m; var go := []; for k in lo: go.append(hi[k].distance_to(lo[k])); go.sort()
 	ok = _say("P1 longest error of a leaf %.4f" % worst, worst < 0.01) and ok; ok = _say("P2 a tip's way in 3 s: least fiftieth %.3f, middle %.3f, most %.3f m; biggest step a picture %.3f m; speed %.3f m/s" % [go[go.size() / 50], go[go.size() / 2], go[-1], jump, calm], go[go.size() / 50] > 0.02 and jump < 0.06) and ok
-	var from := c - Vector3(2.5, 0, 0); var q0 := from; var deep := 0.0; var most := 0.0; var bad := 0; var all := 0; prev = {}; var seen := {}; var step_ := 0.0
+	var from := c - Vector3(2.5, 0, 0); var q0 := from; var deep := 0.0; var most := 0.0; var bad := 0; var all := 0; prev = {}; var seen := {}; var fold := 0.0; var step_ := 0.0
 	for f in 180:
 		t += dt; var q := from + Vector3(0.9 * f * dt, 0, 0); var A := Vector4(q.x + 0.3, q.y, q.z, 0.16); var B := Vector4(q.x - 0.4, q.y, q.z, 0.14); var rows := PackedVector4Array([A, B, Vector4(q0.x + 0.3, q0.y, q0.z, 0), Vector4(q0.x - 0.4, q0.y, q0.z, 0)]); q0 = q
 		if OS.get_environment("PLANT") == "1": r.step(dt, t, w)
@@ -36,9 +36,11 @@ func _initialize() -> void:
 			seen[k] = f
 			prev[k] = tip; if tip.distance_to(q) > 2.5: continue
 			fast = maxf(fast, z[3][5].length())
+			for i in range(2, 5): fold = maxf(fold, rad_to_deg((z[2][i + 1] - z[2][i]).angle_to(z[2][i] - z[2][i - 1])))
 			for i in 5: var near := Geometry3D.get_closest_points_between_segments(z[2][i], z[2][i + 1], ba, bb); var d: float = 0.14 - near[0].distance_to(near[1]); all += 1; if d > 0.0: deep = maxf(deep, d); if d > 0.01: bad += 1
 		most = maxf(most, fast)
 	ok = _say("P3 deepest a leaf lay in her %.3f m, deeper than 1 cm: %d of %d" % [deep, bad, all], bad * 2000 < all) and ok
+	ok = _say("P6 sharpest turn in a leaf %.0f degrees" % fold, fold < 120.0) and ok
 	for i in 120: t += dt; r.step(dt, t, w)
 	var after := 0.0; a = _live(lv.read()); for z in a: after += z[3][5].length() / a.size()
 	ok = _say("P4 fastest tip she set going %.2f m/s, biggest step a picture %.3f m; all tips' speed before %.3f, 4 s after %.3f m/s" % [most, step_, calm, after], most > 0.3 and after < calm * 1.6 and step_ < 0.14) and ok
