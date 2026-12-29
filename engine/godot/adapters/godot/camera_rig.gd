@@ -58,20 +58,27 @@ var _hands := 0.0
 var _lean_v := Vector2.ZERO
 ## WHAT HER HAND TOUCHES (29 Dec): over her back the picture ends at her shoulders, and a hand that combs the grass or runs along a rock was at its lower edge or under it. While touch_at names the place her
 ## hand is on (actor_rig.gd touching), the picture is drawn a little lower, just so far that the hand stands in it, and stays so for a while (in a meadow she touches again and again: it must not nod with each).
+## Never lower than the lower edge of her jacket at the picture's lower edge (lie_line): over her back the picture is her head, her pack and her hands.
 ## Only the picture: her way, the stick and where the lens stands know nothing of it. INF = nothing.
 var touch_at := Vector3.INF
 const TOUCH_LOW := 0.56         # of the way from the middle of the picture to its edge: there her hand may stand
 const TOUCH_TILT := 0.14        # rad at most
 const TOUCH_HL := 0.55          # s
 const TOUCH_STAYS := 2.6        # s
+const TOUCH_BELT := 1.0         # of the way from the middle of the picture to its edge: no higher than there the lower edge of her jacket
+const BELT := Vector2(-0.13, 0.06)     # m from her hips to the lower edge of her jacket: along her line, and out toward the lens
 var tilt = Cam.Spring1.new()
 var _tilt_to := 0.0; var _tilt_t := 0.0
 func _touch_tilt(dt: float, share: float) -> void:
+	var half := tan(deg_to_rad(fov) * 0.5); var most := 0.0
+	if lie_line.size() == 2:
+		var hips: Vector3 = lie_line[0]; var along: Vector3 = lie_line[1]; var out := (global_position - hips).slide(along).normalized(); var b := global_transform.affine_inverse() * (hips + along * BELT.x + out * BELT.y)
+		if b.z < -0.05: most = clampf(atan2(-b.y, -b.z) - atan(half * TOUCH_BELT), 0.0, TOUCH_TILT)
 	if touch_at.is_finite() and share > 0.5:
 		var p := global_transform.affine_inverse() * touch_at; _tilt_t = TOUCH_STAYS
-		if p.z < -0.05: _tilt_to = clampf(atan2(-p.y, -p.z) - atan(tan(deg_to_rad(fov) * 0.5) * TOUCH_LOW), 0.0, TOUCH_TILT)
+		if p.z < -0.05: _tilt_to = clampf(atan2(-p.y, -p.z) - atan(half * TOUCH_LOW), 0.0, TOUCH_TILT)
 	else: _tilt_t = maxf(0.0, _tilt_t - dt)
-	tilt.step(_tilt_to if _tilt_t > 0.0 and share > 0.5 else 0.0, TOUCH_HL, dt)
+	tilt.step(minf(_tilt_to, most) if _tilt_t > 0.0 and share > 0.5 else 0.0, TOUCH_HL, dt)
 	if absf(tilt.x) > 1e-5: rotate_object_local(Vector3.RIGHT, -tilt.x)
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"

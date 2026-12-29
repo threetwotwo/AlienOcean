@@ -8,10 +8,13 @@
 ##   T7 she looks where she reaches: her head turns to the spot (within 25 degrees) at two of three touches she looks at, and is under way to it (5 degrees) before her hand leaves the stroke; a fish she watches she goes on watching
 ##      (held down to the sand it is the other hand that comes, the one that rests there: limb_reflex.gd has its own look, tests/test_body_stress.gd)
 ##   T8 her fingertips lie quietly: on something hard no more than 4 mm nearer or further on average while her palm lies on it, though her hips roll and her ribs breathe
+##   T9 the player sees it: through the game's own camera over her back her palm stands inside the picture (no lower than 0.92 of its height, not hidden behind her head or trunk) for four fifths of the time it
+##      lies on something, the picture tilts to it no faster than 14 degrees a second, and never so far that more of her than her jacket stands in it (its lower edge no higher than 0.96)
 ##   T6 at jet speed she touches nothing
 ## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_touch.gd      planted fault: AO_GIRL_TOUCH=0 (her hands know only the stroke, main of 28 Dec): T1 must fail
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
+const Cam := preload("res://adapters/godot/camera_rig.gd")
 class Water:
 	var level := 0.0
 	func water_y(_x: float, _z: float, _t: float) -> float: return 0.0
@@ -31,16 +34,25 @@ func _initialize() -> void:
 	for i in WAYS.size():
 		var g := ActorRig.new(); root.add_child(g)
 		if WAYS[i][4][0] == "grass": g.soft_top = func(_p: Vector3, _r: float) -> Dictionary: return {"y": FLOOR + GRASS, "share": 0.7}
-		g.spawn(WAYS[i][1], true); girls.append({"rig": g, "way": WAYS[i], "L": _hand(), "R": _hand(), "both": 0.0, "v": 0.0, "n": 0, "looks": [], "had": "", "l": {}, "tips": []})
+		g.spawn(WAYS[i][1], true); var c := Cam.new(); c.body = g.body; root.add_child(c); girls.append({"cam": c, "seen": 0, "lay": 0, "tilts": 0.0, "edge": 9.0, "rig": g, "way": WAYS[i], "L": _hand(), "R": _hand(), "both": 0.0, "v": 0.0, "n": 0, "looks": [], "had": "", "l": {}, "tips": []})
 func _hand() -> Dictionary: return {"at": [], "on": 0.0, "run": 0.0, "longest": 0.0, "three": 0.0, "palm": 0.0, "in": 0.0, "jerk": 0.0, "snap": 0.0, "mcp": []}
 ## m from p out to what she passes (below 0: in it), and its way out
 func _off(p: Vector3, what: Array) -> float: return minf(p.y - FLOOR, (what[1] - p.x) * -what[2] if what[0] == "wall" else INF)
+
+## nothing of her own between the lens and p: her head (a ball), her trunk and hips (a capsule)
+func _clear(from: Vector3, p: Vector3, skel: Dictionary) -> bool:
+	var hd: Vector3 = (skel.head as Transform3D) * Vector3(0, 0.10, 0); var a: Vector3 = (skel.spine_03 as Transform3D).origin; var b: Vector3 = (skel.pelvis as Transform3D).origin
+	var to := Geometry3D.get_closest_points_between_segments(from, p, a, b); return hd.distance_to(Geometry3D.get_closest_point_to_segment(hd, from, p)) > 0.13 and to[0].distance_to(to[1]) > 0.11
 
 func _physics_process(dt: float) -> bool:
 	for q in girls:
 		var g: ActorRig = q.rig; var w: Array = q.way; var k = Packet.new(); var what: Array = w[4]
 		if t > 1.0: k.move = Vector2(0, w[2]); k.descend_amount = w[3]; k.thrust = 1.0 if w[5] else 0.0
 		g.tick(dt, k, water, t); g.draw(1.0)
+		var c: Cam = q.cam; var tl: float = c.tilt.x; c.lie = g.lie_share(); c.lie_line = g.lie_line(); c.stand = g.stand_share(); c.touch_at = g.touching(); c.yaw = k.cam_yaw; c.pitch = k.cam_pitch; c.tick(dt, g.eye_point(), Vector2.ZERO, 0.0); q.tilts = maxf(q.tilts, absf(c.tilt.x - tl) / dt)
+		if c.tilt.x > 0.01 and c.lie_line.size() == 2:
+			var hp: Vector3 = c.lie_line[0]; var al: Vector3 = c.lie_line[1]; var je := hp + al * Cam.BELT.x + (c.global_position - hp).slide(al).normalized() * Cam.BELT.y
+			if not c.is_position_behind(je): q.edge = minf(q.edge, c.unproject_position(je).y / root.size.y)
 		if t < FROM: continue
 		var skel: Dictionary = g.pose.skel; var n := Vector3(what[2], 0, 0) if what[0] == "wall" else Vector3.UP; q.v += (g.body.motor.swimmer.vel as Vector3).length(); q.n += 1; var on := {}
 		for sd: String in ["L", "R"]:
@@ -64,6 +76,8 @@ func _physics_process(dt: float) -> bool:
 		elif not (q.l as Dictionary).is_empty():
 			if q.l.before >= 0.0 or q.l.before < -1.0: q.looks.append(q.l)
 			q.l = {}
+		if a.hand != "" and a.palm[a.hand] > 0.6:
+			var pm: Vector3 = (skel["hand_" + a.hand.to_lower()] as Transform3D) * Vector3(0, 0.07, 0); var uv: Vector2 = c.unproject_position(pm) / Vector2(root.size); q.lay += 1; q.seen += 1 if uv.y < 0.92 and uv.x > 0.0 and uv.x < 1.0 and not c.is_position_behind(pm) and _clear(c.global_position, pm, skel) else 0
 		if a.hand != "" and a.palm[a.hand] > 0.6 and what[0] != "grass": q.tips.append((g.brig.fingers.dbg[a.hand].pts.slice(0, 4) as Array).map(func(f): return _off(f[3], what)))
 	t += dt
 	if t < TO: return false
@@ -79,6 +93,7 @@ func _physics_process(dt: float) -> bool:
 				var m := 0.0; var wob := 0.0; for f: Array in q.tips: for x: float in f: m += x / (4.0 * q.tips.size())
 				for f: Array in q.tips: for x: float in f: wob += absf(x - m) / (4.0 * q.tips.size())
 				_say(q.tips.size() > 0 and wob <= 0.004, "T8 %s: fingertips %.0f mm off it, %.1f mm more or less (4)" % [n, m * 1000.0, wob * 1000.0])
+			if q.way[4][0] != "sand": _say(q.lay > 0 and q.seen >= 0.8 * q.lay and q.tilts <= deg_to_rad(14.0) and q.edge >= 0.96, "T9 %s: her palm stands in the player's picture %d %% of the time it lies there (80), the picture tilts at most %.0f deg/s (14), her jacket's lower edge at %.2f of its height (0.96)" % [n, roundi(100.0 * q.seen / maxf(q.lay, 1)), rad_to_deg(q.tilts), q.edge])
 			_say(q.both <= 0.25, "T5 %s: both hands at once for %.2f s (0.25)" % [n, q.both])
 		if hard: _say(minf(L["in"], R["in"]) >= -0.005, "T2 %s: a hand at most %.1f mm in it (5)" % [n, maxf(0.0, -minf(L["in"], R["in"]) * 1000.0)])
 		_say(maxf(L.jerk, R.jerk) <= 30.0 and maxf(L.snap, R.snap) <= 900.0, "T4 %s: hands at most %d mm out of line in a tick (30), a finger turns at most %d deg/s (900)" % [n, roundi(maxf(L.jerk, R.jerk)), roundi(maxf(L.snap, R.snap))])
