@@ -188,6 +188,7 @@ func apply(bones: Dictionary) -> void:
 	var shut := maxf(float(w.get("eye_close_l", 0.0)), float(w.get("eye_close_r", 0.0)))
 	for k in ["brow_raise", "brow_knit", "smile", "squint"]:
 		w[k] = float(fc.get(k, 0.0)) * ((1.0 - shut) if k == "squint" else 1.0) * (strain_share if k in ["brow_knit", "squint"] else 1.0)
+	for k in ["brow_l", "brow_r", "brow_aside"]: w[k] = float(fc.get(k, 0.0))      # her brows follow her eyes (core/m04_body/brow_trail.gd); a body without these shapes keeps still
 	w["smile"] = lerpf(smile_rest * (1.0 - clampf(float(w["brow_knit"]) * 3.0, 0.0, 1.0)), maxf(1.0, smile_rest), float(w["smile"]))      # her mouth at rest; strain and worry take it away
 	w["brow_knit"] = lerpf(brow_rest, 1.0, float(w["brow_knit"]))
 	face_now = w
