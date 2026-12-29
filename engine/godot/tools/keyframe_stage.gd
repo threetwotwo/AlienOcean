@@ -118,6 +118,11 @@ func _coat(group: String, piece: String) -> Material:
 	for k in COAT_OF: if piece.begins_with(k): for n in COAT_OF[k]: if coats[file].has(n): return coats[file][n]
 	push_error("STAGE: no coat for %s in %s (%s)" % [piece, file, coats[file].keys()]); return null
 
+## A near fish's clear fins lie over the finished picture, as in a school. A posed fish has no other level to go over into, so they are clear at any size.
+func _clear_fins(group: String, long: float) -> void:
+	var fins: ShaderMaterial = coats[COATS[group]].get("fins"); if fins == null or fins.next_pass != null or fins.get_shader_parameter("fin_see") == null or float(fins.get_shader_parameter("fin_see")) <= 0.0: return
+	fins.set_shader_parameter("fin_through_px", 1.0); load("res://fish/creature_school_mesh.gd").through_material(fins, long)
+
 func _parts(file: String, tangents := false) -> Array:
 	## [mesh, its place in the file] for everything drawn in a file
 	var out := []; var sc := GlbLoader.load_scene(file, tangents)
@@ -208,7 +213,10 @@ func _fish_look() -> void:
 	for line in FileAccess.get_file_as_string(_env("FISH_LOOK")).split("\n", false):
 		var w := line.split(" ", false)
 		if w.size() < 4 or not coats.has(COATS.get(w[0], "")): continue
-		for n in coats[COATS[w[0]]]: if n == w[1] or (w[1] == "all" and (String(n).begins_with("body") or String(n).begins_with("fins"))): ProgramFit.set_value(coats[COATS[w[0]]][n], w[2], float(w[3])); print("STAGE fish ", n, " ", w[2], " ", w[3])
+		for n in coats[COATS[w[0]]]:
+			if n != w[1] and not (w[1] == "all" and (String(n).begins_with("body") or String(n).begins_with("fins"))): continue
+			for q in load("res://fish/creature_school_mesh.gd").materials_of(coats[COATS[w[0]]][n]): ProgramFit.set_value(q, w[2], float(w[3]))
+			print("STAGE fish ", n, " ", w[2], " ", w[3])
 
 func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	if FileAccess.file_exists(file.get_base_dir().path_join("girl_eye.gdshader")): _girl_by_hook(h, file, at); return
@@ -392,6 +400,7 @@ func _build(h: Node3D) -> void:
 			if FLESHED.has(p.group) and String(p.piece).begins_with("body"): (coat as ShaderMaterial).set_shader_parameter("cl_sheen_end", forms[0][0][0].get_aabb().position.x)      # the wet shine runs out before the tail fin's foot, as in a school
 			if fit != 1.0: t.basis = t.basis.scaled_local(Vector3.ONE * fit)
 			var tall := whole * t.basis.x.length()
+			if FLESHED.has(p.group) and String(p.piece).begins_with("body"): _clear_fins(p.group, tall)
 			var l := _stand(func() -> int: return _start(starts, t.origin.distance_to(seen_from) / t.basis.x.length()) if not starts.is_empty() else _level(steps, tall, t.origin.distance_to(seen_from)),
 				_put.bind(h, what, t))
 			if FLESHED.has(p.group): _flank(String(p.piece), t, standing.back()[3])

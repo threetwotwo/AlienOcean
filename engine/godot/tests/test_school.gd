@@ -531,7 +531,7 @@ func _run() -> void:
 	if _want("S46"):
 		var M46 := preload("res://fish/creature_school_mesh.gd"); var ok46 := true; var seen46 := {}; var pair46 := []
 		var from_body := ["cl_veil_bounce", "cs_back_dark", "far_only", "cl_env_tir", "cl_spec_own"]
-		var apart := ["roughness", "cl_spec_rough_min", "specular_amt", "membrane", "backlight_rgb", "cl_backlight", "alpha_mode", "alpha_cut", "tex_bias", "mark_bias", "px_small_bias", "px_small_see", "belly_fin", "who_uv", "who_laid", "flesh_body", "flesh_spec", "scale_mirror", "lip_rose"]      # (lip_rose is the skin inside a lip, which no fin has; both roughnesses end at FLESH_ROUGH on a foot; scale_mirror: a foot's few scales lean in its relief but not in its mirror, 26 Dec: with it the fins' program weighs 12,016 of the 12,000 there are)
+		var apart := ["roughness", "cl_spec_rough_min", "specular_amt", "membrane", "backlight_rgb", "cl_backlight", "alpha_mode", "alpha_cut", "tex_bias", "mark_bias", "px_small_bias", "px_small_see", "belly_fin", "who_uv", "who_laid", "flesh_body", "flesh_spec", "scale_mirror", "lip_rose", "film_tight"]      # (film_tight says where the body's turn is read from, its own channel; a foot reads the same turn off its triangles; lip_rose is the skin inside a lip, which no fin has; both roughnesses end at FLESH_ROUGH on a foot; scale_mirror: a foot's few scales lean in its relief but not in its mirror, 26 Dec: with it the fins' program weighs 12,016 of the 12,000 there are)
 		var unset := {}; var rx := RegEx.create_from_string("(?m)^uniform (?:float|int|vec\\d) (\\w+)[^=;\\n]*= ([^;]+);")      # (read from the source: headless Godot keeps no defaults)
 		for path in ["res://fish/creature_school.gdshader", "res://look/creature_light.gdshaderinc"]:
 			for r in rx.search_all(FileAccess.get_file_as_string(path)): unset[r.get_string(1)] = str_to_var(r.get_string(2).replace("vec", "Vector"))
@@ -623,7 +623,7 @@ func _run() -> void:
 			for k in ms[3].get_surface_count():
 				var m: ShaderMaterial = ms[3].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
 				var im: Image = m.get_shader_parameter("albedo_tex").get_image(); if im.is_compressed(): im.decompress()
-				var al := []; for y in range(0, im.get_height(), 4): for x in range(0, im.get_width(), 4): var a := im.get_pixel(x, y).a; if a > 0.5: al.append(a)
+				var al := []; for y in range(0, im.get_height(), 4): for x in range(0, im.get_width(), 4): var a := im.get_pixel(x, y).a; if a > 0.1: al.append(a)      # (clear skin too, since fins are as clear as in life; 0 = no fin there)
 				al.sort(); var solid: float = al[int(0.95 * al.size())]; var thin: float = al[int(0.2 * al.size())]
 				ok45 = ok45 and fair45.call(m, solid, thin); seen45[sp] = [snappedf(solid, 0.01), snappedf(thin, 0.01), m.get_shader_parameter("fin_solid")]
 		var card45 := ShaderMaterial.new(); card45.shader = M45.SHADER; for k in {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}: card45.set_shader_parameter(k, {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}[k])
