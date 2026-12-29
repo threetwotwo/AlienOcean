@@ -8,9 +8,19 @@ var mi: MeshInstance3D; var lid := 0.0; var yawn := 0.0; var _br := 0.0; var _ra
 func bone_count() -> int: return BONES
 func mid(u: float) -> float: var k := u * (MID.size() - 1); var i := mini(int(k), MID.size() - 2); return lerpf(MID[i], MID[i + 1], k - i)
 func _dress(look: Dictionary) -> void:
-	mi = MeshInstance3D.new(); mi.mesh = load(owner_.body); bones.scale = Vector3.ONE * a.length; bones.add_child(mi); mi.skin = bones.create_skin_from_rest_transforms(); mi.skeleton = NodePath("..")
-	var mat := ShaderMaterial.new(); mat.shader = preload("res://look/seabed_surface.gdshader"); mat.set_shader_parameter("roughness_base", 0.7); mat.set_shader_parameter("hide_k", 1.0); mat.set_shader_parameter("tier_tint", Vector3(look.get("tint", [1, 1, 1])[0], look.get("tint", [1, 1, 1])[1], look.get("tint", [1, 1, 1])[2]) * float(look.get("shade", 1.0))); ProgramFit.fit(mat); mi.material_override = mat; mi.custom_aabb = AABB(Vector3(-1.3, -1.3, -1.3), Vector3(2.6, 2.6, 2.6))
+	mi = MeshInstance3D.new(); mi.mesh = _painted(load(owner_.body), look) if look.has("belly") else load(owner_.body); bones.scale = Vector3.ONE * a.length; bones.add_child(mi); mi.skin = bones.create_skin_from_rest_transforms(); mi.skeleton = NodePath("..")
+	var mat := ShaderMaterial.new(); mat.shader = preload("res://look/seabed_surface.gdshader"); mat.set_shader_parameter("roughness_base", 0.7); mat.set_shader_parameter("hide_k", 1.0); mat.set_shader_parameter("tier_tint", Vector3.ONE if look.has("belly") else _tint(look) * float(look.get("shade", 1.0))); ProgramFit.fit(mat); mi.material_override = mat; mi.custom_aabb = AABB(Vector3(-1.3, -1.3, -1.3), Vector3(2.6, 2.6, 2.6))
 	_br = randf() * TAU; lid = 0.0 if owner_.heap.in_bed(a) else 1.0
+
+func _tint(look: Dictionary) -> Vector3: var q: Array = look.get("tint", [1, 1, 1]); return Vector3(q[0], q[1], q[2])
+## "shade" lights up a shark whole: at 1.3 to 1.5 a dark back reads in a cave, and the pale belly comes out as white as paper (.84) and shines there like a lamp (28 Dec). With "belly" the back alone takes it, and
+## the belly is the paint's own times this (a tawny shark's is cream tan, about .35).
+func _painted(from: ArrayMesh, look: Dictionary) -> ArrayMesh:
+	var arr := from.surface_get_arrays(0); var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]; var tint := _tint(look); var back := float(look.get("shade", 1.0)); var low := float(look.belly)
+	for i in c.size(): var k := lerpf(back, low, smoothstep(0.15, 0.45, c[i].g)); c[i] = Color(c[i].r * tint.x * k, c[i].g * tint.y * k, c[i].b * tint.z * k, c[i].a)
+	arr[Mesh.ARRAY_COLOR] = c; var m := ArrayMesh.new(); m.blend_shape_mode = from.blend_shape_mode
+	for k in from.get_blend_shape_count(): m.add_blend_shape(from.get_blend_shape_name(k))
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, from.surface_get_blend_shape_arrays(0), {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return m
 
 func draw(dt: float, eye: Vector3) -> void:
 	super.draw(dt, eye)
