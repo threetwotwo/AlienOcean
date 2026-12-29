@@ -5,7 +5,7 @@ runs from the seams inward until a whole plate is brown, and a spot sits in the 
 could lie on the flat roof or under the belly; these are read in space.
 
 Record: a grown layer of paint.marks with the word `plates`:
-  size   [[x, SL], ...]  how wide a plate is along the body          zone  {x: [from, to]}, where the case begins and ends          seed  one seed and one size = one lattice, shared by every layer that names it
+  size   [[x, SL], ...]  how wide a plate is along the body          zone  {x: [from, to]}, where the case begins and ends, and h: [[x, low, high], ...]: only the skin between these two heights (a belly's plates have a colour of their own, and are the flank's own plates run on)          seed  one seed and one size = one lattice, shared by every layer that names it
   draw   'seam': the lines between plates, `wide` (SL), and `more` [[x, h, reach along, reach in height, how much], ...]: where the dark runs on from the seams into the plates (1 = to their middle), its edge as soft as `melt` (plate widths)
          'spot': a spot in the middle of plates, `r` [[x, low, high], ...] its radius (SL) at the lower and at the upper edge of the body; `apart` the same way: how far apart plates with a spot lie (unset: every plate)
          'middle': each plate from its seam (0) to its middle (1)
@@ -27,6 +27,7 @@ GRAINS = 60          # NUM: points of skin a plate is settled on
 STREW = 0.77         # NUM: strewn this close (plate widths) they are as many as plates of that width fill the skin
 SPARE = 0.866        # a six sided plate's area over its width squared
 SEED, VARY, SOFT, EYE = 1, 0.12, 0.002, 1.35      # DEFAULTS: of the words above
+BAND = 0.03          # NUM: half the width of a band's edge (section heights)
 ROOM, MELT = 0.5, 0.12      # DEFAULTS: of the words `room` and `melt`
 EYE_BARE = 1.12, 1.4  # ESTIMATE from the same photos: from the ring of soft skin round the eye (eye radii) to where the seams are whole
 
@@ -57,6 +58,11 @@ def strung(V, F, w):
 
 def height(form, P):
     c, a = form.sec(np.clip(P[:, 0], 0, form.XEND))[:2]; return (P[:, 1] - c) / np.maximum(a, 1e-6)
+
+
+def within(w, x, h):
+    """1 where the layer's band of heights lies (record zone.h), 0 off it, BAND wide at its edges"""
+    H = (w.get('zone') or {}).get('h'); return 1.0 if H is None else smooth(-BAND, BAND, h - _along([q[:2] for q in H], x)) * (1 - smooth(-BAND, BAND, h - _along([[q[0], q[2]] for q in H], x)))
 
 
 def lattice(V, F, form, w):
@@ -101,12 +107,13 @@ def read(P, Q, w, form, eye=None, hard=None):
         for j in range(d.shape[1]):
             R = np.maximum(r[i[:, j]], 1e-6); e = np.linalg.norm(T - Q[on][i[:, j]] + bend * R[:, None], axis=1); u = 1 - smooth(R - soft / 2, R + soft / 2, e)
             v = np.maximum(v, u)
-        out[near] = v; return out
+        out[near] = v * within(w, T[:, 0], height(form, T)); return out
     T = P[near]; d, i = cKDTree(Q).query(T, k=min(4, n)); size = _along(w['size'], T[:, 0]); e = np.full(len(T), np.inf)
     for j in range(1, d.shape[1]): gap = np.linalg.norm(Q[i[:, j]] - Q[i[:, 0]], axis=1); e = np.minimum(e, (d[:, j] ** 2 - d[:, 0] ** 2) / np.maximum(2 * gap, 1e-9))      # how far the seam is
     ends = smooth(x0 - 0.02, x0 + 0.03, T[:, 0]) * (1 - smooth(x1 - 0.03, x1 + 0.02, T[:, 0]))      # the case runs out under the skin
     ends = ends * (1 - smooth(*OFF, np.abs(height(form, T))))      # (... and out at a horn's foot, which climbs away from the case)
     if hard is not None: ends = ends * hard[near]
+    ends = ends * within(w, T[:, 0], height(form, T))
     if eye is not None: ends = ends * smooth(*EYE_BARE, np.hypot(T[:, 0] - eye['x'], T[:, 1] - eye['y']) / (eye['d'] / 2))
     if draw == 'middle': out[near] = smooth(0, 1, 2 * e / size) * np.clip(1 + vary * toss[i[:, 0]], 0, 1) * ends; return out
     h = height(form, T); more = np.zeros(len(T))
@@ -122,6 +129,6 @@ def strength(P, w, form): return _along(w.get('much', 1.0), P[:, 0], height(form
 def layer(P, w, V, F, form, eye=None, hard=None, made=None):
     """one layer of the record at the skin points P. made: the lattices grown so far on this skin, by their words (one lattice for all layers that name it alike)"""
     if w.get('strung'): w = dict(w, draw='spot', size=float(w['gap']))
-    k = repr((w['size'], w.get('zone'), w.get('seed', SEED), w.get('strung'))); made = {} if made is None else made
+    k = repr((w['size'], (w.get('zone') or {}).get('x'), w.get('seed', SEED), w.get('strung'))); made = {} if made is None else made
     if k not in made: made[k] = strung(np.asarray(V, float), np.asarray(F, int), w) if w.get('strung') else lattice(V, F, form, w)
     return read(P, made[k], w, form, eye, hard) * strength(P, w, form)
