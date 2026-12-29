@@ -1326,6 +1326,7 @@ func apply(cam_y: float) -> Dictionary:
 		# not the air's full beam (Godot's indirect energy is one scalar: the luminance of that loss)
 		var lum_att := att.r * 0.2126 + att.g * 0.7152 + att.b * 0.0722
 		light.light_indirect_energy = WaterOptics.FRESNEL_SUN * maxf(up_air.y, 0.02) / tr.y * lum_att
+	OwnLight.tell(light, env)
 	# the sea floor map's capture has no sky and no GI, so its floor lost the water's fill (sky through the surface + sand
 	# bounce) and the mirror under the surface read navy (Gary's T1 shot, 28 Nov): give its capture the same ambient
 	_floor_amb = floor_amb
@@ -1342,6 +1343,7 @@ func apply(cam_y: float) -> Dictionary:
 		"ev100": ev, "bias": bias, "under": under, "night_w": nw, "overcast": st.overcast, "beam_k": st.oc_beam_k, "oc_zenith": oc_zenith}
 	return last
 
+const OwnLight := preload("res://look/own_light.gd")      # corals lit by our own lines instead of Godot's lamp program (AO_OWN_LIGHT)
 ## Light shafts: ROCK_SHADE = rock and what moves cut them (adapters/godot/rock_shade.gd, mover_shade.gd); 0 = the waves alone (checks)
 static var ROCK_SHADE := _pick("AO_ROCK_SHADE", 1.0, 0.0)
 ## Reef light (22 Dec, look/reef_light.gdshaderinc): the water's own bounced light from a grid round the eye, in place of SDFGI (which is off with
@@ -1462,7 +1464,7 @@ static func declare_globals() -> void:
 	SeaSurface.globals()            # sea_god: the frame count the averaged noises step with (look/seabed_surface: the sea fans' skin)
 	FftSea.declare_globals()        # sea_open_gain / sea_open_teal (the abyss, water_physics w_deep)
 	SeaFloorMap.declare_globals()   # the underwater view reads the floor map (is there a floor under this ray: lagoon or abyss)
-	KeptShade.declare_globals()
+	KeptShade.declare_globals(); OwnLight.declare_globals()
 	MoverShade.declare_globals()    # sun_under reads the movers' shade map (AO_MOVER_SHADE)
 	SeaMirror.declare_globals()     # the underside reads the planar mirror (AO_MIRROR_PLANAR); the world shaders' clip reads water_mirror_on
 	if Engine.has_meta("water_globals"): return

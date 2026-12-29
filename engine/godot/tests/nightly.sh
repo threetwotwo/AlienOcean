@@ -123,6 +123,8 @@ suite place_speed_fault bash -c "! AO_FINE_SCREEN=1 AO_PLACE_SAND=0 $XVFB $G --p
 # what stands still is not drawn as moving (28 Dec: every coral was, for a sea fan's swaying that was switched off), and the check sees it when it is
 suite still_programs "$G" --headless --path . --script res://tests/test_still_programs.gd
 suite still_programs_fault bash -c "! $G --headless --path . --script res://tests/test_still_programs.gd -- --fault"
+suite quit_clean env GODOT="$G" bash tests/run_quit_clean.sh      # 29 Dec: Godot 4.7 hang at quit while background shader work waits (QuitClean, PR 994)
+suite reef_blink "$G" --headless --path . --script res://tests/test_reef_blink.gd      # 29 Dec: no coral blinks when the lens or eye changes
 suite corner_order "$G" --headless --path . --script res://tests/test_corner_order.gd
 suite corner_order_fault bash -c "! $G --headless --path . --script res://tests/test_corner_order.gd -- --fault"
 suite shell_start env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_shell_start.gd
