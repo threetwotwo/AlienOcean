@@ -255,6 +255,7 @@ func _throw(b: Dictionary, i: int, at: Vector3, t: float, v: Vector3, r: float, 
 	b.nth[i] += 1; var e := _put(q, y); if kind != 2: b.row[i] = e; b.row_t[i] = t
 
 func _put(q: Dictionary, y := INF) -> int:
+	if SprayParcels.now and q.r > 1.0 and q.kind != 2: SprayParcels.now.throw_(q, LagoonWaterField.SURFACE_Y)      # (a ship's: flown one by one with the storm's own spray)
 	touched(q.t); var e := _slot; _slot = (_slot + 1) % ROWS; thrown += 1; _new = true; _when[e] = q.t + SplashFlight.life(q.u); _fly = mini(_fly + 1, ROWS); _flying = maxf(_flying, q.t + SplashFlight.life(q.u)); var at: Vector3 = q.at
 	q.clock = q.t - zero; _img.set_pixel(0, e, Color(at.x, at.y, at.z, q.t - zero)); _img.set_pixel(1, e, Color(q.v.x, q.v.y, q.v.z, q.r)); _img.set_pixel(2, e, Color(q.u, q.rise, q.drop, q.kind)); _img.set_pixel(3, e, Color(q.before, q.who, q.lean, q.bias))
 	if log_on: q.slot = e; log.append(q)
@@ -301,7 +302,8 @@ func flush() -> void:
 	for q in _dimples: pool.dimple(q[0], q[1], q[2])
 	_dimples.clear(); _whites.clear(); _hollows.clear(); if _dt > 0.0: pool.step(minf(_dt, 0.05)); _dt = 0.0
 	if _new: _tex.update(_img); _new = false
-	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; _mist.visible = flying; if not flying: _fly = 0; return
+	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; _mist.visible = flying; if flying: _mats[2].set_shader_parameter("flown", 1.0 if SprayParcels.now else 0.0)
+	if not flying: _fly = 0; return
 	while _fly > 0 and _when[posmod(_slot - _fly, ROWS)] < t_: _fly -= 1
 	_drops.multimesh.visible_instance_count = _fly * EACH; _sheet.multimesh.visible_instance_count = _fly; _mist.multimesh.visible_instance_count = _fly * MIST
 	for m: ShaderMaterial in _mats: m.set_shader_parameter("now", t_ - zero); m.set_shader_parameter("newest", posmod(_slot - 1, ROWS)); m.set_shader_parameter("wind", SplashFlight.wind)

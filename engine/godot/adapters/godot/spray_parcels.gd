@@ -3,13 +3,15 @@
 class_name SprayParcels extends MeshInstance3D
 const SIDE := 256
 static var _mesh: ArrayMesh
+static var now: SprayParcels = null      # the one in the picture: SeaTouch gives it what a ship throws up
+const ROWS := 24
 var fft: FftSea; var much := 3.0; var reach := 190.0; var mat := ShaderMaterial.new(); var eye := Vector2.ZERO
 var _a: RID; var _b: RID; var _sh: RID; var _pipe: RID; var _ubo: RID; var _set: RID; var _own: Array[RID] = []; var _t := -1.0; var _ta := Texture2DRD.new(); var _tb := Texture2DRD.new()
 
 func _init(of: FftSea) -> void:
 	name = "SprayParcels"; fft = of; mesh = quads(); cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 200, 800)); layers = 1 << (SeaFloorMap.HERS_LAYER - 1)
 	mat.shader = load("res://look/spray_parcels.gdshader"); mat.render_priority = 4; mat.set_shader_parameter("place", _ta); mat.set_shader_parameter("speed", _tb); mat.set_shader_parameter("grain", WhiteWater.skin("foam_cloud")); material_override = mat
-	fft.riders.append(_step)
+	fft.riders.append(_step); now = self
 
 static func quads() -> ArrayMesh:
 	if _mesh: return _mesh
@@ -27,7 +29,7 @@ func _make(rd: RenderingDevice) -> bool:      # (render thread)
 	var sp := rd.shader_compile_spirv_from_source(src); if sp.compile_error_compute != "": push_error("spray_parcels: " + sp.compile_error_compute); return false
 	_sh = rd.shader_create_from_spirv(sp); _pipe = rd.compute_pipeline_create(_sh)
 	var f := RDTextureFormat.new(); f.format = RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT; f.width = SIDE; f.height = SIDE; f.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
-	_a = rd.texture_create(f, RDTextureView.new()); _b = rd.texture_create(f, RDTextureView.new()); rd.texture_clear(_a, Color(0, 0, 0, -1), 0, 1, 0, 1); _ubo = rd.uniform_buffer_create(64)
+	_a = rd.texture_create(f, RDTextureView.new()); _b = rd.texture_create(f, RDTextureView.new()); rd.texture_clear(_a, Color(0, 0, 0, -1), 0, 1, 0, 1); _ubo = rd.uniform_buffer_create(80 + ROWS * 48)
 	var im := func(n: int, t: Array) -> RDUniform: var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u.binding = n; u = _ids(u, t); return u
 	var d := []; for l in 4: d.append(rd.texture_create_shared_from_slice(RDTextureView.new(), fft.disp_tex.texture_rd_rid, l, 0, 1, RenderingDevice.TEXTURE_SLICE_2D)); _own.append(d[-1])
 	var ub := RDUniform.new(); ub.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; ub.binding = 4; ub.add_id(_ubo)
@@ -39,10 +41,16 @@ func _step(rd: RenderingDevice, t: float) -> void:      # (render thread, after 
 	if not _pipe.is_valid() and not _make(rd): return
 	var dt := clampf(t - _t, 0.0, 0.1) if _t >= 0.0 else 0.0; _t = t; if dt <= 0.0: return
 	var m: Vector2 = fft._foam_c; var w: Vector2 = fft.foam.wind
-	var v := PackedFloat32Array([m.x, m.y, FftSea.FOAM_SIZE, dt, w.x, w.y, fft.foam.U, fmod(t, 4096.0), eye.x, eye.y, reach, much, fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w]); rd.buffer_update(_ubo, 0, 64, v.to_byte_array())
+	var v := PackedFloat32Array([m.x, m.y, FftSea.FOAM_SIZE, dt, w.x, w.y, fft.foam.U, fmod(t, 4096.0), eye.x, eye.y, reach, much, fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w]); _lock.lock(); var q := _thrown; _thrown = PackedFloat32Array(); var ask := _asked; _asked = 0.0; _lock.unlock(); v.append_array([q.size() / 12, ask, maxf(3.0 * ask, 0.55 * SIDE * SIDE), 0.0]); v.append_array(q); rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
 	var cl := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(cl, _pipe); rd.compute_list_bind_uniform_set(cl, _set, 0); rd.compute_list_dispatch(cl, SIDE / 8, SIDE / 8, 1); rd.compute_list_end()
 
+## a row of SeaTouch's (a body broke the surface: where, how wide a ring, how fast, how steep): the wider and the harder, the more parcels
+var _thrown := PackedFloat32Array(); var _asked := 0.0; var _lock := Mutex.new()
+func throw_(q: Dictionary, level: float) -> void:
+	var n := minf(500.0 * pow(q.u / 19.0, 2.0) * pow(q.r / 3.5, 2.0), 600.0); if n < 1.0 or _thrown.size() >= ROWS * 12: return
+	_lock.lock(); _thrown.append_array([q.at.x, -q.at.z, q.at.y - level, q.r, q.v.x, -q.v.z, q.v.y, q.u, q.rise, -q.lean, q.bias, n]); _asked += n; _lock.unlock()
 func _exit_tree() -> void:
+	if now == self: now = null
 	fft.riders.erase(_step); _ta.texture_rd_rid = RID(); _tb.texture_rd_rid = RID(); var all_ := _own + [_a, _b, _ubo, _pipe, _sh]; RenderingServer.call_on_render_thread(func() -> void: var rd := RenderingServer.get_rendering_device(); for r in all_: if r.is_valid(): rd.free_rid(r))
 static func _ids(u: RDUniform, t: Array) -> RDUniform:
 	for q in t: u.add_id(q)

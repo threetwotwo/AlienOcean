@@ -77,6 +77,10 @@ static func stand_in() -> Node3D:
 func _build() -> void:
 	ship = stand_in()
 	root.add_child(ship); SeaFloorMap.mark_mover(ship); ship.visible = _env("NOSHIP", "") == ""
+	if white:      # in a sunny gale its shaded side came out bright blue (body_surface belongs under water): plain paint in sun and sky
+		var sh := Shader.new(); sh.code = "shader_type spatial;\nrender_mode unshaded, fog_disabled;\n#include \"res://look/sky_dome.gdshaderinc\"\nglobal uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform float water_exposure;\nuniform vec3 tint = vec3(0.6); varying vec3 n_;\nvoid vertex() { n_ = mat3(MODEL_MATRIX) * NORMAL; }\nvoid fragment() { vec3 n = normalize(n_), L = normalize(water_sun_air), sky = sky_dome_nits(normalize(n + vec3(0.0, 0.8, 0.0))); sky = mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.5);\n	ALBEDO = tint * (vec3(1.0, 0.96, 0.88) * water_sun_lux * max(dot(n, L), 0.0) / PI + sky * (0.55 + 0.45 * n.y)) * water_exposure; }"
+		for m: MeshInstance3D in ship.get_children():
+			if m.material_override is ShaderMaterial: var pm := ShaderMaterial.new(); pm.shader = sh; pm.set_shader_parameter("tint", Vector3(0.055, 0.050, 0.046) if m == ship.get_child(0) else Vector3(0.42, 0.33, 0.22)); m.material_override = pm
 	for i in 9: for j in 3: for k in 5:      # what floats it: its own shape in lumps, each with the volume it stands for
 		var u := (i + 0.5) / 9.0; var h := (k + 0.5) / 5.0; var hw := 0.5 * B * half(u, h); var dy := (sheer(u) + DRAFT) / 5.0; var v := 2.0 * hw / 3.0 * dy * L / 9.0; if v < 0.5: continue
 		buoy.points.append({"p": Vector3((j - 1) * hw * 0.66, lerpf(-DRAFT, sheer(u), h), -(u - 0.5) * L), "v": v, "r": pow(v * 0.2387, 1.0 / 3.0), "a": pow(v, 2.0 / 3.0) * 0.35}); buoy.total_volume += v
@@ -142,7 +146,7 @@ func _aim() -> void:
 
 ## LIVE=folder: one sea held still and looked at again and again while its shaders are being written (seconds instead of a minute each time). Put a line of JSON in folder/go: {"name": "a", "cams": ["bridge", "swell"],
 ## "sea": {changes to the sea's record}, "at": seconds of sea before it is held, "foam": 0|1, "spray": 0..1}; its pictures are folder/a_bridge.png. {"quit": 1} ends it
-const LIVE_FILES := ["sea_waves.gdshaderinc", "shader_numbers_sea.gdshaderinc", "sea_foam_shade.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_spray.gdshader", "sea_spray_haze.gdshader", "splash_mist.gdshader", "splash_drops.gdshader", "splash_sheet.gdshader"]
+const LIVE_FILES := ["sea_waves.gdshaderinc", "shader_numbers_sea.gdshaderinc", "sea_foam_shade.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_spray.gdshader", "sea_spray_haze.gdshader", "splash_mist.gdshader", "splash_drops.gdshader", "splash_sheet.gdshader", "white_water.gdshaderinc", "spray_parcels.gdshader"]
 var hold := float(_env("HOLD", "0"))      # with a ship: it sails until then and is held with its water in the air. {"run": 1.5} lets it go on so long
 var seen_ := {}; var job := {}; var jobs: Array = []; var idle := 0
 func _live() -> bool:
@@ -158,6 +162,8 @@ func _live() -> bool:
 			if seen_.has(path) or bool(o.get("all", false)): load(path).code = c
 			if (seen_.has(path) or bool(o.get("all", false))) and SeaTouch._wet.has(load(path)): SeaTouch._wet[load(path)].code = c.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_TOUCH")      # (its second program too, the one worn while a body breaks the surface)
 			seen_[path] = c
+		if white: white.like.shader = SeaTouch.coat(WhiteWater.coat("WHITE_HOLE"))      # (what the fair gale wears is made out of the file)
+		if o.has("hide"): for k in 3: (touch.get_child(k) as Node3D).layers = 0 if (o.hide as String).contains("dsm"[k]) else 1 << 3      # hide: "d" drops, "s" sheet, "m" mist of what a body throws
 		var sp: Node = wr._surface.get("spray") if "spray" in wr._surface else null; if sp == null: for q in wr._surface.get_children(): if q is SeaSpray: sp = q
 		if sp: sp.amount = float(o.get("spray", 1.0)); sp.haze_amount = float(o.get("haze", o.get("spray", 1.0)))
 		if o.has("sea") or o.has("at"): var p := fft.params.duplicate(); p.merge(o.get("sea", {}), true); fft.set_params(p); fft.foam.jt2 = 1.0 - (1.0 - fft.foam.jt2) * float(o.get("bar", 1.0)); fft.foam.jt = 1.0 - (1.0 - fft.foam.jt) * float(o.get("bar", 1.0)); fft.time_s = 60.0 + float(o.get("shift", 0.0)); fft.preroll(float(o.get("at", 16.0)), 1.0 / 8.0); fft.step_now(); _cover()
