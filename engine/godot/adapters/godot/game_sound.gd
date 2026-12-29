@@ -38,7 +38,7 @@ func _player(bus: String) -> AudioStreamPlayer3D:
 func _desk(B: Dictionary) -> void:
 	_new_bus("ao mix", "Master"); var m := AudioServer.get_bus_index("ao mix")
 	var hold := AudioEffectCompressor.new(); hold.threshold = -12.0; hold.ratio = 2.0; hold.attack_us = 15000.0; hold.release_ms = 320.0; hold.gain = 0.0; AudioServer.add_bus_effect(m, hold)
-	var up := AudioEffectAmplify.new(); up.volume_db = 3.8 + float(OS.get_environment("AO_SOUND_GAIN")) + (6.0 if OS.get_environment("AO_SOUND_LEVEL") == "phone" else 0.0); AudioServer.add_bus_effect(m, up)
+	var up := AudioEffectAmplify.new(); up.volume_db = 4.8 + float(OS.get_environment("AO_SOUND_GAIN")) + (6.0 if OS.get_environment("AO_SOUND_LEVEL") == "phone" else 0.0); AudioServer.add_bus_effect(m, up)
 	var top := AudioEffectHardLimiter.new(); top.ceiling_db = -2.0; top.pre_gain_db = 0.0; top.release = 0.15; AudioServer.add_bus_effect(m, top)
 	for id: String in B:
 		_new_bus("ao " + id, "ao mix"); var i := AudioServer.get_bus_index("ao " + id); var lp := AudioEffectLowPassFilter.new(); lp.resonance = 0.35; lp.db = AudioEffectFilter.FILTER_12DB; AudioServer.add_bus_effect(i, lp); var r := {"lp": lp, "rec": B[id], "hz": 20000.0, "db": 0.0}
@@ -61,7 +61,9 @@ func plug_ready(s) -> void:
 	ear.atlas_fn = func(): var c := get_tree().get_first_node_in_group("companions"); return c.get("atlas") if c != null else null
 	if ear.bubbles != null: ear.bubbles.listen = true
 	if SeaTouch.now != null: SeaTouch.now.went_in.connect(ear.went_in)
-func _came(n: Node) -> void: if n is FishSchool: ear.schools.append(n)
+func _came(n: Node) -> void:
+	if n is FishSchool: ear.schools.append(n)
+	elif n is FieldKit: ear.kit = n
 func plug_tick(dt: float, s) -> void:
 	if not ready_: return
 	var c := get_viewport().get_camera_3d(); if c != null: ear.eye = c.global_transform; ear.fov = c.fov

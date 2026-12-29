@@ -23,7 +23,7 @@ def heard(alone, rest, when, reach=0.9):
 if __name__ == '__main__':
     E = json.load(open(sys.argv[1])); bad = 0
     for q in sys.argv[2:]:
-        name, _, f = q.partition('='); a, r = f.split(','); name, _, slow = name.partition('<'); name, _, near = name.partition('~'); cues = name.split('+'); when = [t for t, c, v in E if c in cues and v < float(slow or 99)]; near = float(near or 0)
+        name, _, f = q.partition('='); a, r = f.split(','); name, _, slow = name.partition('<'); name, _, near = name.partition('~'); cues = name.split('+'); when = [t for t, c, v, *_ in E if c in cues and v < float(slow or 99)]; near = float(near or 0)
         if not when: print(f'  HC -- {name}: never said'); continue
         h = heard(a, r, when); one = np.cumsum([1] + [int(b - a > near or near == 0) for a, b in zip(when, when[1:])]); hit = np.array([b >= 1 for b, _ in h]); share = np.mean([hit[one == k].any() for k in set(one)]); ok = share >= 0.8; bad += not ok
         print(f"  HC {'ok  ' if ok else 'FAIL'} {name:22s} {len(set(one)):4d} times, plainly heard {100 * share:3.0f} % (80 the least), over the rest by {np.median([d for _, d in h]):.0f} dB at best")

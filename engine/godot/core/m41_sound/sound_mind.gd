@@ -7,6 +7,8 @@
 ##   rain     small things that go on for ever, each on its own and somewhere else about the ear (the reef's shrimps): so many a second, as its curves say
 ##   start    what sets a cue off when a number passes a mark
 ##   word     a cue with "ways": Atlas says something, in notes of the scale the music is written in, each time another way
+##   again    [15, 32]: seconds until it may come again, another number each time
+##   flutter  [dB, Hz]: a bed that beats like blades going by
 ##   pitch    a bed that is a machine turns faster and higher with its curve (Hz); water, breath and animals never change theirs
 ##   clock    [number, mark]: a new number, the seconds since that one went over the mark (0 while it is under): what goes on can settle
 ## Same numbers, same seed: the same sound, whatever the picture rate.
@@ -23,7 +25,7 @@ var hush := 0.0                # dB the beds are held down by just now (0 or les
 var played := {}               # cue -> how often (checks)
 var logs := false; var log: Array = []      # checks: [when, cue, her speed] of all that was said
 var _hush_to := 0.0; var _hush_till := -1.0; var _hush_back := 1.0
-var _way := {}; var _talks := -1.0      # the way a word was said last; until when Atlas is speaking
+var _way := {}; var _gap := {}; var _talks := -1.0      # the way a word was said last; until when Atlas is speaking
 var _said := {}                # family -> the pieces heard last
 var _since := {}; var _armed := {}; var _last := {}; var _next := {}; var _dice := RandomNumberGenerator.new()
 
@@ -77,9 +79,9 @@ func choose(fam: String, by := "", want := 0.0, tune := 0.0) -> int:
 func cue(what: String, at := Vector3.INF, with := {}) -> void:
 	if with.has("word"): what += " " + String(with.word)
 	var c: Dictionary = book.cues.get(what, {}); if c.is_empty(): return
-	if t - float(_last.get(what, -INF)) < float(c.get("again", 0.0)): return
+	if t - float(_last.get(what, -INF)) < float(_gap.get(what, 0.0)): return
 	if c.has("ways") and not _free(c): return
-	_last[what] = t; played[what] = int(played.get(what, 0)) + 1; if logs: log.append([snappedf(t, 0.001), what, snappedf(float(n.get("speed", 0.0)), 0.01), at])
+	_gap[what] = _between(c.get("again", 0.0)); _last[what] = t; played[what] = int(played.get(what, 0)) + 1; if logs: log.append([snappedf(t, 0.001), what, snappedf(float(n.get("speed", 0.0)), 0.01), at])
 	if c.has("ways"): _sing(what, c, at, with)
 	for l: Dictionary in c.get("layers", []):
 		if l.has("only") and value(l.only, with) <= 0.0: continue
@@ -91,7 +93,7 @@ func cue(what: String, at := Vector3.INF, with := {}) -> void:
 			if l.has("sides") and at != Vector3.INF: off += (at - (n.get("at_ear", at + Vector3.BACK) as Vector3)).cross(Vector3.UP).normalized() * value(l.sides, with) * (float(k % 2) * 2.0 - 1.0)      # one left, one right
 			var late := maxf(_between(l.get("after", 0.0), with), 0.0)      # sinks: dB a second, what comes later is softer
 			_wait({"t": t + late, "of": l.of, "i": i, "db": db - late * float(l.get("sinks", 0.0)), "at": at + off if at != Vector3.INF else Vector3.INF, "bus": l.get("bus", "sea"), "rate": _rate(l, i, with), "cue": what, "rides": l.get("rides", "")})
-	for q: String in c.get("instead", {}): _last[q] = t + float(c.instead[q])      # (it stands in for these: a gasp in the air is the next breath)
+	for q: String in c.get("instead", {}): _last[q] = t + float(c.instead[q]); _gap[q] = _between(book.cues[q].get("again", 0.0))      # (it stands in for these: a gasp in the air is the next breath)
 	if c.has("hush"):
 		var h: Array = c.hush; var deep := value(h[0], with)
 		if deep < _hush_to or t > _hush_till: _hush_to = deep; _hush_till = t + value(h[1], with); _hush_back = float(h[2])
@@ -173,10 +175,12 @@ func _bed(_id: String, r: Dictionary, b: Dictionary, dt: float) -> void:
 	var to := clampf(value(r.db) + hush * float(r.get("hush", 1.0)), SILENT, 12.0); var slow := float(r.get("rise", 0.4) if to > b.db else r.get("fall", 0.6))
 	b.db += (to - b.db) * (1.0 - exp(-dt / maxf(slow, 1e-3))); var turns := 1.0
 	if r.has("pitch"): var hz := value(r.pitch); b.hz = hz if b.hz <= 0.0 else b.hz * exp(log(hz / b.hz) * (1.0 - exp(-dt / float(r.get("glide", 0.25)))))
+	if r.has("flutter"): b.beat = fposmod(float(b.get("beat", 0.0)) + dt * value(r.flutter[1]), 1.0)      # the blades go by: a soft beat, faster with the rotors
 	for l: Dictionary in b.lanes:
 		if r.has("pitch"): turns = b.hz / float(l.file.get("hz", b.hz))
 		l.rate = turns; l.left -= dt * turns; l.fresh = false
 		if r.has("sways"): var h := float(l.side) * 2.6 + float(_id.hash() % 97); var u := t * float(r.get("pace", 1.0)); l.sway = float(r.sways) * (0.6 * sin(u * 0.83 + h) * sin(u * 0.21 + h * 1.7) + 0.4 * sin(u * 0.47 + h * 2.3))      # each side swells and sinks by itself: the sea is never one steady noise
+		if r.has("flutter"): l.sway = float(l.get("sway", 0.0)) * float(r.has("sways")) + value(r.flutter[0]) * sin((float(b.beat) + float(l.side) * 0.3) * TAU)
 		if l.left <= 0.0:      # on to another stretch, laid over the end of this one
 			var F: Array = bank.beds[r.of]; var fade := float(r.get("fade", 3.0)); var run := fade * (2.0 if r.has("pitch") else 1.0); var s := rng.randf_range(r.stretch[0], r.stretch[1]); var f: Dictionary = F[rng.randi() % F.size()]
 			for tries in 6:

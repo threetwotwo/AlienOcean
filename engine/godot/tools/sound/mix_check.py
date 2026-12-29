@@ -99,10 +99,10 @@ def usual(mono):      # what each band holds at least seven tenths of the time, 
     return [float(10 * np.log10(np.percentile(P[:, (f >= a) & (f < b)].sum(1), 30) + 1e-14)) for a, b in zip(BAND, BAND[1:])]
 
 
-def ticks(mono, whole):      # short rises (5 ms) of 9 dB and more over the 0.15 s about them, that can be heard (their peak no more than 30 dB under the piece)
+def ticks(mono, whole):      # short rises (5 ms) of 9 dB and more over the 0.15 s about them, that stick out (their peak, in that band alone, no more than 18 dB under the whole piece)
     e = sosfilt(butter(4, [1500, 9000], "band", fs=SR, output="sos"), mono) ** 2; h = SR // 1000; e = e[:len(e) // h * h].reshape(-1, h).mean(1); s = np.convolve(e, np.ones(5) / 5, "same")
     from scipy.ndimage import median_filter
-    d = 10 * np.log10((s + 1e-13) / (median_filter(s, 151) + 1e-13)); hot = (d > 9.0) & (10 * np.log10(s + 1e-13) > whole - 30.0); t = np.flatnonzero(np.diff(hot.astype(int)) == 1) / 1000
+    d = 10 * np.log10((s + 1e-13) / (median_filter(s, 151) + 1e-13)); hot = (d > 9.0) & (10 * np.log10(s + 1e-13) > whole - 18.0); t = np.flatnonzero(np.diff(hot.astype(int)) == 1) / 1000
     return float(np.median([((t >= a) & (t < a + 5)).sum() / 5 for a in np.arange(0, max(len(mono) / SR - 5, 0) + 0.01, 1.0)]))
 
 

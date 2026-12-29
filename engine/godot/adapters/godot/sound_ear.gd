@@ -11,7 +11,7 @@ var said: Array = []           # what happened this tick: [cue, where, its numbe
 var eye := Transform3D()       # where the ears are: the lens
 var her := {"head": Vector3.ZERO, "her": Vector3.ZERO, "hand": Vector3.ZERO, "atlas": Vector3.ZERO}
 var atlas_fn := func(): return null      # who the small robot is (Atlas), null = not here
-var girl = null; var bubbles = null; var schools: Array = []
+var girl = null; var bubbles = null; var schools: Array = []; var kit = null      # kit: her hand camera (field_kit.gd)
 var hour_fn := func() -> float: return 12.0
 var force_fn := func() -> float: return 2.0
 var wave_fn := func(_x: float, _z: float) -> float: return 0.0      # m: the drawn wave over (or under) the still sea there
@@ -29,7 +29,7 @@ func tick(dt: float, t: float, s) -> void:
 	N.reef = _reef
 	if girl != null and not girl.pose.is_empty(): _her(dt, t, s)
 	_atlas(dt, t)
-	look(dt)
+	look(dt); _camera(); _animal(e)
 	_air(e)
 	if _k % 6 == 3: _life(e)
 	_goes_in(t)
@@ -47,12 +47,37 @@ static func inside(cam: Transform3D, p: Vector3, fov_: float) -> float:
 	var k := tan(deg_to_rad(fov_) * 0.5) * -v.z; return 1.0 - smoothstep(0.85, 1.4, maxf(absf(v.x) / (k * 1.78), absf(v.y) / k))
 func look(dt: float) -> void:
 	var N := numbers; var half := tan(deg_to_rad(fov) * 0.5); var h := eye.affine_inverse() * (her.her as Vector3); var c := 1.0 - exp(-dt / 0.25)
-	N.her_big = lerpf(float(N.get("her_big", 0.5)), clampf(1.1 / (2.0 * half * maxf(-h.z, 0.4)), 0.0, 1.5) if h.z < 0.0 else 0.2, c)
+	N.her_big = lerpf(float(N.get("her_big", 0.5)), 0.46 if eye.origin.distance_to(her.head) < 0.7 else clampf(1.1 / (2.0 * half * maxf(-h.z, 0.4)), 0.0, 1.5) if h.z < 0.0 else 0.2, c)      # (through her own eyes she is as near as can be)
 	N.sky = clampf((asin(clampf(-eye.basis.z.y, -1.0, 1.0)) + deg_to_rad(fov) * 0.5) / deg_to_rad(fov), 0.0, 1.0)
 	var a := eye.affine_inverse() * (her.atlas as Vector3); var deep := maxf(-a.z, 0.3); var seen := inside(eye, her.atlas, fov) * clampf(0.95 / (2.0 * half * deep) / 0.33, 0.0, 1.3) if float(N.get("atlas", 0.0)) > 0.0 else 0.0
 	var spot := Vector2(a.x, a.y) / (half * deep); var sweep := (spot - _spot).length() / dt if _spot != Vector2.INF and dt > 0.0 else 0.0; _spot = spot
 	N.atlas_seen = lerpf(float(N.get("atlas_seen", 0.0)), seen, c); var shows := float(N.get("atlas_scan", -1.0)) >= 0.0 or float(N.get("atlas_cast", -1.0)) >= 0.0
 	N.atlas_leads = lerpf(float(N.get("atlas_leads", 0.0)), 1.0 if shows else clampf(seen, 0.0, 1.0) * clampf(minf(sweep, 4.0) * 0.8 + float(N.get("atlas_turn", 0.0)) * 0.12, 0.0, 1.0), c)
+
+## her hand camera comes up to her eye, goes down again, and has what it wanted: filming (0 to 1)
+var _filming := false
+func _camera() -> void:
+	if kit == null or not is_instance_valid(kit): return
+	var c = kit.cam_core; numbers.filming = float(c.blend)
+	if bool(c.up) != _filming: _filming = c.up; say("camera up" if _filming else "camera down", her.head)
+	if not c.finished.is_empty(): say("clip done", her.head)
+## The animal that fills most of the picture is heard to swim: each beat of its tail as it is drawn, as loud as it is large there. fish_big: its length as a share of the picture's height
+var _star = null; var _star_i := -1; var _star_half := -1
+func _animal(e: Vector3) -> void:
+	var half := tan(deg_to_rad(fov) * 0.5)
+	if _k % 6 == 5:
+		var best := 0.1; _star = null
+		for s in schools:
+			if not is_instance_valid(s) or not s.is_visible_in_tree(): continue
+			var X: Array = s._xf; var long := float(s.params.get("bl_m", 0.0))
+			for i in mini(X.size(), 400):
+				var p: Vector3 = X[i].origin; var d := p.distance_to(e); if d > 9.0 or long / (2.0 * half * d) < best: continue
+				var big := inside(eye, p, fov) * long / (2.0 * half * maxf(d, 0.3)); if big > best: best = big; _star = s; _star_i = i
+		numbers.fish_big = best if _star != null else 0.0
+	if _star == null or not is_instance_valid(_star) or _star_i >= _star._swim_ph.size(): _star_half = -1; return
+	var now := int(float(_star._swim_ph[_star_i]) / PI) + 2 * _star_i
+	if _star_half >= 0 and now != _star_half: say("fish beats", _star._xf[_star_i].origin, {"big": float(numbers.fish_big), "hard": float(_star.look_amp[_star_i]) if _star_i < _star.look_amp.size() else 1.0})
+	_star_half = now
 
 # ------------------------------------------------------------------ the place
 static func _night(h: float) -> float: h = fposmod(h, 24.0); return 1.0 - smoothstep(4.8, 6.5, h) if h < 12.0 else smoothstep(17.5, 19.2, h)

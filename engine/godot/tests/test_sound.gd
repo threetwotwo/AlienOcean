@@ -10,6 +10,7 @@
 ##   S9  Atlas speaks: every note lands on the music's scale (within 12 cents), no word comes twice running the same way, two words never lie over each other
 ##   S10 his motor climbs with his rotors, sounds higher coming near and lower going away, and a cut of the camera does not make it howl
 ##   S11 room for music: with music every sound that goes on all the time steps back by 3 dB or more, and none of Atlas's words does
+##   S12 the picture leads: what is large and in the middle of it counts, what is behind the lens does not; the rest steps back while the eye is on Atlas; her breath sinks as she grows small in it
 ## Planted faults (-- --fault NAME, must FAIL): flat (Atlas a third of a tone off), echo (one way for each word), deaf (nothing steps back for music), repeat (no memory of what was heard), slack (a mark that starts again at every tremble), curve (a curve out of order), rush (every cue twelve times)
 ## Run: godot --headless --path . --script res://tests/test_sound.gd
 extends SceneTree
@@ -40,7 +41,7 @@ func _initialize() -> void:
 	if not GameSound.there(): print("FAIL S0  assets/sound is not there: run tools/fetch_assets.py"); quit(1); return
 	bank = JSON.parse_string(FileAccess.get_file_as_string(GameSound.DIR + "grains.json"))
 	if fault == "curve": book.beds["reef body"].db = [-10, ["deep", [[3, 0], [1, -4]]]]
-	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); print("SOUND ", "ok" if bad == 0 else "%d wrong" % bad); quit(1 if bad > 0 else 0)
+	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); _picture(); print("SOUND ", "ok" if bad == 0 else "%d wrong" % bad); quit(1 if bad > 0 else 0)
 
 func _curves(v, at: String, wrong: Array) -> void:
 	if v is Dictionary: for k in v: _curves(v[k], at + " " + str(k), wrong)
@@ -160,3 +161,14 @@ func _music() -> void:
 	var least := INF; var which := ""
 	for b: String in L[0]: if L[0][b] > -50.0 and L[0][b] - L[1][b] < least: least = L[0][b] - L[1][b]; which = b
 	say("S11", least >= 3.0 - 1e-3 and is_equal_approx(words[0], words[1]), "with music every bed steps back by %.1f dB or more (least: %s), Atlas's words stay" % [least, which])
+func _picture() -> void:
+	var e := SoundEar.new(); e.eye = Transform3D.IDENTITY; var R := []
+	for q: Array in [[Vector3(0.3, 0, -1.4), Vector3(0, -0.5, -1.6)], [Vector3(0.3, 0, -7.0), Vector3(0, -0.5, -3.0)], [Vector3(0.3, 0, 1.4), Vector3(0, -0.5, -1.6)]]:      # beside the lens, far off, behind it
+		e.numbers = {"atlas": 1.0, "atlas_scan": -1.0, "atlas_cast": -1.0}; e.her.atlas = q[0]; e.her.her = q[1]; e.her.head = q[1]
+		for k in 120: e.look(1.0 / 60.0)
+		R.append(e.numbers.duplicate())
+	e.numbers.atlas_scan = 0.5; for k in 120: e.look(1.0 / 60.0)
+	var m := mind(); var A := story(0.0); var B := story(0.0); A.atlas_leads = 0.0; B.atlas_leads = float(e.numbers.atlas_leads); A.her_big = R[0].her_big; B.her_big = R[1].her_big
+	m.n = B; var sea_b := m.value(book.buses.sea.db_by); var breath_b := m.value(book.cues["breath in"].layers[0].db); m.n = A; var sea_a := m.value(book.buses.sea.db_by); var breath_a := m.value(book.cues["breath in"].layers[0].db)
+	say("S12", R[0].atlas_seen > 0.8 and R[1].atlas_seen < 0.35 and R[2].atlas_seen < 0.01 and sea_a - sea_b > 2.5 and breath_a - breath_b > 3.0 and SoundEar.inside(Transform3D.IDENTITY, Vector3(9, 0, -2), 74.0) == 0.0,
+		"Atlas near %.2f, far %.2f, behind %.2f; the sea steps back %.1f dB while he shows her something; her breath %.1f dB when she is half as large" % [R[0].atlas_seen, R[1].atlas_seen, R[2].atlas_seen, sea_a - sea_b, breath_a - breath_b])

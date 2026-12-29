@@ -79,7 +79,7 @@ for fam, c in CUT['grains'].items():
     G = []
     for ref_k, ref in enumerate(c['from']):
         x = clean(hush(load(ref), c['hush']) if 'hush' in c else load(ref), c)
-        if 'slice' in c: lo, hi = c['slice']; P = pieces(x, lo, hi, c.get('each', 60)); i, o = -0.12, -0.45      # (less than 0: a share of the piece's own length: water that is stirred comes and dies away, it does not switch on)
+        if 'slice' in c: lo, hi = c['slice']; P = pieces(x, lo, hi, c.get('each', 60)); i, o = c.get('edge', (-0.12, -0.45))      # (less than 0: a share of the piece's own length: water that is stirred comes and dies away, it does not switch on)
         elif 'snaps' in c:      # a shrimp's snap: a click far over the sea about it, with nothing near it
             e = np.sqrt(S.sosfiltfilt(S.butter(1, 400, fs=SR, output='sos'), x ** 2).clip(0) + 1e-16); q, h = S.find_peaks(e, height=10 ** (c['snaps'] / 20) * np.median(e), distance=int(0.045 * SR)); w = h['peak_heights']
             P = [x[k - int(0.002 * SR):k + int(0.034 * SR)] for k in sorted(q[np.argsort(-w)[:c['each']]]) if 100 < k < len(x) - 0.05 * SR]; i, o = 0.0008, -0.85
@@ -109,21 +109,23 @@ for bed, c in CUT['beds'].items():
         rows.append({'file': f, 's': round(len(x) / SR, 2), 'src': ref, **({'hz': c['hz']} if 'hz' in c else {}), 'peak': round(float(20 * np.log10(pk)), 1)})
     BANK['beds'][bed] = rows; print(f"{bed:14s} {len(rows)} stretches {sum(r['s'] for r in rows):6.1f} s, peaks {[r['peak'] for r in rows]}")
 def note(x, have, hz, shape, s, r, more):
-    """One syllable of Atlas: a held note of a real ocarina, played back along a line of pitch (that is what a voice is: a note that moves), with a singing glass an octave over it and a celesta's soft touch at its start."""
+    """One syllable of Atlas: a held note of a real ocarina, played back along a line of pitch (that is what a voice is: a note that moves), with a breath before it, a mouth that opens, a singing glass an octave over it and a celesta's soft touch at its start."""
     n = int(s * SR); u = np.arange(n) / n; ss = lambda a, b: np.clip((u - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((u - a) / (b - a), 0, 1)); t = np.arange(n) / SR
     c = {'flat': -0.8 * (1 - ss(0, 0.22)) - 0.25 * ss(0.7, 1), 'up': -3.2 * (1 - ss(0.12, 0.62)) + 0.3 * ss(0.7, 1), 'down': 0.4 * (1 - ss(0, 0.2)) - 3.0 * ss(0.35, 0.95), 'hop': 3.6 * np.sin(np.pi * np.clip((u - 0.1) / 0.75, 0, 1)) ** 2 - 0.6 * (1 - ss(0, 0.15)),
          'trill': 1.0 + 1.0 * np.tanh(2.2 * np.sin(2 * np.pi * (10.5 + r.uniform(-0.8, 0.8)) * t)) * ss(0.05, 0.25), 'long': -1.2 * (1 - ss(0, 0.16)) + 0.22 * np.sin(2 * np.pi * (5.1 + r.uniform(-0.3, 0.3)) * t) * ss(0.35, 0.8) - 0.3 * ss(0.85, 1)}[shape]
     f = hz * 2 ** ((c + r.uniform(-0.06, 0.06)) / 12)
     def play(z, z_hz, k, at): p = at * SR + np.concatenate([[0], np.cumsum(f * k / z_hz)[:-1]]); p = np.where(p > len(z) - 2, p % (len(z) - 2), p); i = p.astype(int); return z[i] + (z[i + 1] - z[i]) * (p - i)
-    rms = lambda z: np.sqrt((z ** 2).mean()) + 1e-9; y = play(x, have, 1.0, r.uniform(0, 1.5)); y = y / rms(y) + 0.55 * play(x, have, 2 ** (7 / 1200), r.uniform(1.5, 3)) / rms(y); y /= rms(y)      # (two of them a hair apart: warmth)
-    y = np.tanh(0.9 * y + 0.22) - np.tanh(0.22); y /= rms(y)      # an ocarina is almost bare of overtones: a little drive gives the vowel below something to open on
-    g, g_hz, k_hz, k = more['glass'], more['glass_hz'], more['touch_hz'], more['touch']; q = play(g, g_hz, 2.0, r.uniform(0, 1.0)); y += 0.15 * q / rms(q) * ss(0.1, 0.5)
-    lp = lambda z, hz_: S.sosfiltfilt(S.butter(1, hz_, fs=SR, output='sos'), z); m = {'flat': 0.45 + 0 * u, 'up': 0.15 + 0.75 * ss(0.15, 0.7), 'down': 0.7 - 0.6 * ss(0.3, 0.9), 'hop': 0.2 + 0.7 * np.sin(np.pi * u) ** 2, 'trill': 0.6 + 0 * u, 'long': 0.25 + 0.5 * ss(0.05, 0.4) - 0.35 * ss(0.6, 1)}[shape]
-    y = lp(y, 1.15 * hz) * (1 - m) + lp(y, 3000) * m      # "oo" to "ah"
-    q = play(k, k_hz, 1.0, 0.0); y += 0.5 * rms(y) * q / (abs(q[:3200]).max() + 1e-9) * np.exp(-t / 0.09)
-    a = np.sin(np.pi / 2 * np.clip(t / 0.028, 0, 1)) ** 2; b = np.clip((s - t) / min(0.16, s * 0.45), 0, 1); return y * a * b ** 1.6 * (0.8 + 0.2 * np.sin(np.pi * u))
+    f = f * 2 ** (np.interp(t, np.arange(0, s + 0.3, 0.17), r.normal(0, 9, len(np.arange(0, s + 0.3, 0.17)))) / 1200)      # (it wavers a hair, as breath does)
+    rms = lambda z: np.sqrt((z ** 2).mean()) + 1e-9; y = play(x, have, 1.0, r.uniform(0, 1.5)); y = y / rms(y) + 0.4 * play(x, have, 2 ** (7 / 1200), r.uniform(1.5, 3)) / rms(y); y /= rms(y)      # (two of them a hair apart: warmth)
+    w = (y / (np.sqrt(2) * env(y, 6))).clip(-1.05, 1.05); y = w + 0.30 * (2 * w ** 2 - 1) + 0.17 * (4 * w ** 3 - 3 * w) + 0.05 * (8 * w ** 4 - 8 * w ** 2 + 1); y = S.sosfiltfilt(S.butter(1, 120, 'high', fs=SR, output='sos'), y)      # an ocarina is almost bare of overtones: here they are added, second, third and fourth, for the vowel below to open on
+    m = {'flat': 0.45 + 0 * u, 'up': 0.1 + 0.8 * ss(0.15, 0.7), 'down': 0.75 - 0.65 * ss(0.3, 0.9), 'hop': 0.15 + 0.75 * np.sin(np.pi * u) ** 2, 'trill': 0.6 + 0 * u, 'long': 0.2 + 0.55 * ss(0.05, 0.4) - 0.4 * ss(0.55, 1)}[shape] + r.uniform(-0.08, 0.08)
+    lp = lambda z, hz_: S.sosfiltfilt(S.butter(1, hz_, fs=SR, output='sos'), z); C = np.array([700.0, 1120.0, 1750.0]) * (hz / 440) ** 0.4; at_ = C[0] * (1800 / 700) ** m.clip(0, 1); W = [np.exp(-(np.log(at_ / q) / 0.42) ** 2) for q in C]      # the mouth: "oo" (700 Hz) to "ah" (1800 Hz)
+    y = 0.8 * lp(y, 1.25 * hz) + sum(1.0 * k_ * S.sosfiltfilt(S.butter(1, [q / 1.25, q * 1.25], 'band', fs=SR, output='sos'), y) for q, k_ in zip(C, W))
+    g, g_hz, k_hz, k, o = more['glass'], more['glass_hz'], more['touch_hz'], more['touch'], more['air']; q = play(g, g_hz, 2.0, r.uniform(0, 1.0)); y += 0.10 * rms(y) * q / rms(q) * ss(0.1, 0.5)
+    q = play(k, k_hz, 1.0, 0.0); y += 0.4 * rms(y) * q / (abs(q[:3200]).max() + 1e-9) * np.exp(-t / 0.09); c0 = int(r.uniform(0, len(o) - n - 1)); q = o[c0:c0 + n]; y += rms(y) * q / rms(q) * (0.34 * np.exp(-t / 0.05) + 0.05)      # breath before the tone
+    a = np.sin(np.pi / 2 * np.clip(t / 0.036, 0, 1)) ** 2; b = np.clip((s - t) / min(0.18, s * 0.5), 0, 1); return lp(y, 3600) * a * b ** 1.6 * (0.8 + 0.2 * np.sin(np.pi * u))
 def words(fam, c):
-    r = np.random.default_rng(29); t = c['touch']; G = []; more = {'glass': load(c['glass']['of']), 'glass_hz': c['glass']['hz'], 'touch': load(t['of']), 'touch_hz': t['hz']}; src = [(load(q['of']), q['hz'], q) for q in c['from']]
+    r = np.random.default_rng(29); t = c['touch']; G = []; more = {'glass': load(c['glass']['of']), 'glass_hz': c['glass']['hz'], 'touch': load(t['of']), 'touch_hz': t['hz'], 'air': S.sosfiltfilt(S.butter(1, [700, 3200], 'band', fs=SR, output='sos'), load(c['air']))}; src = [(load(q['of']), q['hz'], q) for q in c['from']]
     for hz in c['notes']:
         x, have, q = min(src, key=lambda q: abs(np.log(q[1] / hz)))
         for shape, s in c['shapes'].items():
