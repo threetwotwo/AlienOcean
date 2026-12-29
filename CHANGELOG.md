@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A new body for the clear shrimp that cleans the squirrelfish (29 Dec, crabs and shrimps thread; in the game on Gary's card, 10:14 Bangkok, "Yes, put it in")
+- What you will see, calm garden, at the cleaning place: the same clear little shrimp, but it can be read at a step's distance. A fine bright line of light runs round its glass body. Inside glow an orange liver and golden eggs under the belly. Its eyes stand out on stalks, green gold with a dark pupil; its white arms are held out in front, ready to pick; its tail is peaked, with red and white dots; the roots of its long white feelers are banded red. About twice life size.
+- It does what it did: waits, dances, climbs over the fish and picks. All cleaning tests pass with it.
+- Supersedes the clear shrimp of 28 Dec (`shell/r3`). As heavy as that one (8,458 triangles against 8,348).
+- Still rough: from the front one arm gets lost among the legs. Not timed on the Mac, not looked at by night.
+
 ## The curved horizon from high up (29 Dec, light thread)
 - Gary 02:55Z: "Does the horizon curve slightly like in unreal era. Test from high altitude too". It does, by the same planet (200 km); from the water the bend is under a pixel, from 30 m it begins to show, from 300 m it is plain.
 - What you will see: from a kilometre up no band any more where the drawn sea ended at 6 km, and a thin rim of haze along the curved edge. From the water all is as before.
