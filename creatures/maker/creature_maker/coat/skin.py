@@ -611,6 +611,9 @@ def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=No
     # what lies under the skin mottles a coat, it does not dye it: on a coat with little pigment of its own the reds taken together stay near the species' own tone
     # (a bluefin trevally's brassy green back and head went to rust in the game's light, 23 Dec). A warm, saturated coat keeps its blush
     add[:, 1] -= UNDYED * (1 - smooth(18, 48, C)) * np.maximum(lowpass(P, add[:, 1], DYE_SL), 0)
+    # ... and green swallows red: flesh or a plum cell under a green pigment shows as a darker green. Added up as Lab numbers the two gave brown (a moon wrasse's clean green flank had a brown
+    # smear round each side fin's root, where the skin is drawn thin, 29 Dec)
+    dark = SWALLOW[0] * smooth(*SWALLOW[1:3], -L[:, 1]) * np.maximum(add[:, 1], 0); add[:, 1] -= dark; add[:, 0] -= SWALLOW[3] * dark
     # ... and a dense pigment keeps its hue: blood shines through it as a deeper or duller tone of its own, not as another colour (a clownfish's orange nose and back went
     # to crimson and it melted into the red fan behind it; the snapper's gold read as 'heavily orange': garden judges, 23 Dec)
     M = L + add; h0, h1 = np.arctan2(L[:, 2], L[:, 1]), np.arctan2(M[:, 2], M[:, 1]); d = np.angle(np.exp(1j * (h1 - h0))); r = np.radians(HUE_HOLD); w_ = smooth(30, 50, C)
@@ -643,6 +646,7 @@ def fin_tone(own, after):
 
 HUE_WIDE, HUE_DRIFT = 0.05, 2.0      # DEFAULT (body lengths, deg): how wide a patch is broad; how far such a patch may lean from its pigment's own hue (smaller blotches, scales and vessels play on)
 HUE_HOLD = 4.0       # DEFAULT (deg): the most what lies under the skin turns the hue of a dense pigment (chroma past 30 to 50)
+SWALLOW = 0.9, 4.0, 14.0, 0.3      # DEFAULT: how much of a red under a green pigment is swallowed, from how green on (Lab a, below nought) and where wholly, and how much darker it gets for it
 UNDYED, DYE_SL = 0.75, 0.05      # DEFAULT: how much of the reds' own mean is taken back there, the mean read over this many body lengths
 OWN_HALF_MAX = 0.02      # DEFAULT (body lengths)
 OWN_HALF_MIN = 0.007     # ... a triggerfish's bars (0.005) were chewed at their thin ends even when bent by 0.003 (26 Dec)

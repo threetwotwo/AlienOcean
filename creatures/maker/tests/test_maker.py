@@ -1089,14 +1089,32 @@ def test_upper_jaw_protrudes_with_the_gape(tmp_path):
 def test_the_corner_slides_along_the_lower_jaw(tmp_path):
     """no duck's bill (Gary 22 Dec): as the mouth opens its corner stays on the lower lip and slides forward along it, so the upper jaw
     swings toward upright. Measured on a jaw with its joint well behind the mouth (this record's moved 5 % SL back): the maxilla turns at least a third of the
-    jaw's angle, never back, slowly at first; the corner lies on the lip as the jaw carries it, in the linkage and in the posed skin."""
+    jaw's angle, never back, slowly at first; the rear edge's foot lies on the lip as the jaw carries it, in the linkage and in the posed skin."""
     from creature_maker import pose, pose_head as H, rig
     raw = json.load(open(TREV)); R_ = raw.get('record', raw); R_['skeleton']['jawJoint'][0] += 0.05 * R_['outline']['end']
     C, V, rec, form, B = _cage(raw, tmp_path, 'trev_mx'); C = dict(C, bones=rec['bones'], head_end=rig.head_end(rec)); L = H.link_of(C, rec, V); g = rec['gape_deg']
     t = np.array([H.maxilla_turn(L, d) for d in np.linspace(0, g, 13)]); assert (np.diff(t) >= 0).all() and t[-1] > g / 3 and t[4] < t[-1] / 3, t
     O = C['openings']; jr = O['jr']; c0 = V[O['mouth_rows'][0][jr]]; P = pose.gape_pose(C, V, rec, g); c = P[O['mouth_rows'][0][jr]]
-    low = H._rot2(L['seam'], L['joint'], np.radians(g)); o = np.argsort(low[:, 0]); assert abs(c[1] - np.interp(c[0], low[o, 0], low[o, 1])) < 0.012 and c[0] < c0[0] - 0.005, (c0, c)
+    foot, head = H.corner_at(L, g), H.bone_end_at(L, g); low = H._rot2(L['seam'], L['joint'], np.radians(g)); o = np.argsort(low[:, 0])      # (since 29 Dec the open mouth's rear edge stands: its foot on the lower lip, its head at the maxilla's end, the corner its middle)
+    assert abs(foot[1] - np.interp(foot[0], low[o, 0], low[o, 1])) < 1e-6 and head[1] > foot[1]; assert np.abs(c[:2] - (foot + head) / 2).max() < 0.004 and c[0] < c0[0] - 0.005, (c0, c, foot, head)
     u = np.linspace(0, 1, 200); w = H._lower_run(u, H.SLIDE_MOST); assert w[0] == 1 and w[-1] == 0 and (np.diff(u + H.SLIDE_MOST * w) > 0).all()      # the lip never passes itself
+
+
+def test_the_open_mouth_is_round_not_a_wedge(tmp_path, monkeypatch):
+    """29 Dec 2026: at the record's gape the corner lies no further behind the line from lip to lip than a living snapper's (OPEN_DEPTH; the old rule left a trevally's 1.4 openings back), the
+    opening stands well open three quarters of the way in (a V: a quarter), the skin never crosses itself on the way, and the lips' own rows run on: no row of the upper lip passes the next.
+    The rig's maxilla carries its glide. Planted: a corner that stays far back, and the upper lip handed over by an eased step."""
+    from creature_maker import pose, pose_head as H, rig
+    C, V, rec, form, B = _cage(json.load(open(TREV)), tmp_path, 'trev_round'); C = dict(C, bones=rec['bones'], head_end=rig.head_end(rec)); g = rec['gape_deg']; O = C['openings']; jr = O['jr']
+
+    def look():
+        q = pose.gape_pose(C, V, rec, g)[O['mouth_rows'][0]][:, :2]; n = len(q) // 2; up, lo = q[0], q[n]; h = np.linalg.norm(lo - up); u = (lo - up) / h; b = np.array([-u[1], u[0]]); b = b if b[0] > 0 else -b
+        d = (q[jr] - up) @ b; at = lambda r, s: np.interp(s * d, np.maximum.accumulate((r - up) @ b), (r - up) @ u)
+        return d / h, float(at(q[jr:n + 1][::-1], .75) - at(q[:jr + 1], .75)) / h
+    depth, rear = look(); assert depth < H.OPEN_DEPTH + .1 and rear > .4, (depth, rear)
+    S = pose.stress(C, V, rec, gape_steps=[g * k for k in (.35, .65, 1)], flare_steps=()); assert all(x['new_crossings'] == 0 for x in S['gape'].values()), S['gape']
+    b = next(b for b in rig.bones(C, V, rec) if b['name'] == 'maxilla'); assert 'slide_SL' in b['curve'] and abs(np.asarray(b['curve']['slide_SL'][int(g)])[:2] - H.maxilla_slide(H.link_of(C, rec, V), int(g))).max() < 1e-5
+    monkeypatch.setattr(H, 'OPEN_DEPTH', 1.4); assert look()[0] > 1.0
 
 
 def test_cover_fan_is_the_stress_flare(tmp_path):

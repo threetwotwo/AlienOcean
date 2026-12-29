@@ -515,7 +515,7 @@ def _hinge_m(name, deg):
     b = bspec[name]; pv = B(b['pivot']); ax = B(b['axis']) / S
     return Matrix.Translation(pv) @ Matrix.Rotation(math.radians(deg), 4, ax) @ Matrix.Translation(-pv)
 def _uj_move(name, deg):
-    t, s_ = pose_head.uj_move(_UJL, name, deg); return (t, None) if name == 'maxilla' else (t, B(s_))
+    t, s_ = pose_head.uj_move(_UJL, name, deg); return t, B(s_)
 def hinge(name):
     b = bspec[name]; ax = B(b['axis']) / S                                 # B scales by S: axis back to unit length
     return (name, B(b['pivot']), ax, (lambda d, n=name: _uj_move(n, d)) if name in UJ else float(b.get('share', 1.0)))
@@ -799,15 +799,17 @@ if LK:
         if k in _NF and not (k in ('caudal', 'pectoral_L') and k in _FEET):      # (a tail and a side fin have a foot, and it alone wears the skin: under it the fin's own root wore it too, a second ring of scales past the first)
             _fm, _ = NEARF.root_skin(dict(_NF[k], pad=float(k.split('_')[0] in (REC['paint'].get('fins_root') or {}))), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
     for k, _ft in ((k_, f_) for k_, f_ in _FEET.items() if k_[-2:] != '_R'):
-        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** FOOTF.SKIN_UP, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, steep='free' in _ft, lobe=k.startswith('pectoral'), rooted=k.split('_')[0] in (REC['paint'].get('fins_root') or {}), rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone'), again=_ft.get('again'), sheet=_NF[k] if C['fins'][k].get('median') else None), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
+        if k.startswith('pectoral'):
+            _root = {**((REC['paint'].get('fins_root') or {}).get('pectoral') or {}), **((REC['paint'].get('fins_foot') or {}).get('pectoral') or {})}; _fm, _ = NEARF.pair_skin(dict(_ft, V=_ft['look'], real=_ft['V']), _sk, _fm, _sm, root=_root, under=_bare); continue
+        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** FOOTF.SKIN_UP, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, steep='free' in _ft, rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone'), again=_ft.get('again'), sheet=_NF[k] if C['fins'][k].get('median') else None), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
     # ... and the fish stands in the light of its own fins (a belly fin hangs under the belly, a side fin before the flank)
     from mathutils.bvhtree import BVHTree as _BVH
     _bv = _BVH.FromPolygons([tuple(map(float, v_)) for v_ in NR['V']], [tuple(NR['faces'][k_]) for k_ in _out]); _hit = lambda o_, d_: np.array([_bv.ray_cast(tuple(p_), tuple(q_))[0] is not None for p_, q_ in zip(o_, d_)])
     _fm[2] = NEARF.shade_map(C['fins'], _fm[2], _hit, feet=_FEET)
     for _g, _m in zip(_fg, _fm): _I.fromarray(np.clip(_m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, _g))
-    _e = [np.asarray(_FEET[k_]['V'], float).reshape(-1, len(FOOTF.Q2), 3)[:, 0] for k_ in ('pectoral_L', 'pectoral_R') if k_ in _FEET]
-    if _e:      # (and round the side fins' feet the flank has their fold)
-        _I.fromarray(np.clip(NEARF.folds(_sk, _rd(NEAR_FILES[0]), _e) + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, NEAR_FILES[0])); bpy.data.images['near_base'].reload()
+    _e = [FOOTF.comes_out(_FEET[k_]) for k_ in ('pectoral_L', 'pectoral_R') if k_ in _FEET]
+    if _e:      # (and round the side fins' feet the flank has their fold, and under them their soft shade)
+        _I.fromarray(np.clip(NEARF.folds(dict(_sk, N=NR['VN']), _rd(NEAR_FILES[0]), _e, blades=[NEARF._grid(C['fins'][k_])[0] for k_ in ('pectoral_L', 'pectoral_R') if k_ in _FEET]) + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, NEAR_FILES[0])); bpy.data.images['near_base'].reload()
     for _f, _g in zip(FIN_FILES, _fg):
         _im = image(_g[:-4], _g, _g != 'fin_near_base.png')
         for _nd in fin_m.node_tree.nodes:
@@ -817,7 +819,11 @@ if LK:
 for _f, _g in zip(_li, _ln):
     for _nd in int_m.node_tree.nodes:
         if _nd.type == 'TEX_IMAGE' and _nd.image and os.path.basename(_nd.image.filepath) == _f: _swap.append((_nd, _nd.image)); _nd.image = image(_g[:-4], _g, _g == _ln[1])
-_exp(_np, NEAR_OBS); finish(_np, -1)
+_exp(_np, NEAR_OBS)
+# the mouth, throat, cheeks and gill covers as one linked system: its whole range as a few shapes on this level (mouth_system.py; the engine adds them up)
+from creature_maker import mouth_system as MSYS
+if MSYS.fits(C, V, REC): SW['extras']['mouth_shapes'], _ms = MSYS.write(_np, C, V, REC, NR); print('MOUTH', _ms, SW['extras']['mouth_shapes']['off_pct_head'])
+finish(_np, -1)
 for _nd, _im in _swap: _nd.image = _im
 NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, fin_px=_fn if LK else 0, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
 for _o in _nfo: _o.hide_render = True
