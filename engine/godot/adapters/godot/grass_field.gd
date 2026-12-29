@@ -327,8 +327,8 @@ func _lay(mi: MeshInstance3D, leaves: Array, blades: Array, mat: Material, reach
 ##   paddle  Halophila ovalis: small round leaves on stalks, in pairs, a low soft carpet      noodle  Syringodium isoetifolium: thin round strands, very close
 ## (a third, fern  Halophila spinulosa, was shown rough and dropped by Gary, 29 Dec)
 const KINDS := {
-	"paddle": {"par": {"col_root": Color(0.20, 0.34, 0.19), "col_mid": Color(0.33, 0.50, 0.25), "col_tip": Color(0.44, 0.61, 0.31), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.30, "canopy_k": 1.5, "body_mix": 0.35}},
-	"noodle": {"par": {"col_root": Color(0.19, 0.34, 0.24), "col_mid": Color(0.29, 0.47, 0.27), "col_tip": Color(0.42, 0.61, 0.35), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
+	"paddle": {"par": {"col_root": Color(0.16, 0.30, 0.18), "col_mid": Color(0.22, 0.41, 0.22), "col_tip": Color(0.30, 0.51, 0.26), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.55, "canopy_k": 1.5, "body_mix": 0.35}},
+	"noodle": {"par": {"col_root": Color(0.17, 0.32, 0.25), "col_mid": Color(0.27, 0.46, 0.30), "col_tip": Color(0.41, 0.62, 0.40), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
 }
 const KINDS_FILE := "res://world_dress/seagrass_kinds.json"      # grow_kinds.py --edge
 static var kinds_on := OS.get_environment("AO_GRASS_KINDS") == "1"      # until Gary has said yes: noodle and paddle grass round the meadows
@@ -338,8 +338,8 @@ static func kind_meshes(kind: String) -> Array:
 		"paddle":
 			var o := []
 			for n: int in [9, 6, 3]:
-				var r: Array = [[0.0, 0.10], [0.30, 0.07], [0.46, 0.09]]
-				for i: int in range(n + 1): var t := float(i) / n; r.append([0.50 + 0.50 * t, maxf(sqrt(maxf(1.0 - pow(2.0 * pow(t, 0.92) - 1.0, 2.0), 0.0)), 0.10 if i == 0 else 0.04)])
+				var r: Array = [[0.0, 0.15], [0.28, 0.12], [0.44, 0.13]]
+				for i: int in range(n + 1): var t := float(i) / n; r.append([0.47 + 0.53 * t, maxf(sqrt(maxf(1.0 - pow(2.0 * pow(t, 0.92) - 1.0, 2.0), 0.0)), 0.13 if i == 0 else 0.04)])
 				o.append(ribbon_mesh(r))
 			return o
 		"noodle": return [ribbon_mesh([[0.0, 0.8], [0.12, 0.95], [0.24, 1.0], [0.36, 1.0], [0.48, 1.0], [0.60, 0.97], [0.72, 0.92], [0.84, 0.86], [0.95, 0.78], [1.0, 0.45]]), ribbon_mesh([[0.0, 0.8], [0.25, 1.0], [0.45, 1.0], [0.65, 0.95], [0.85, 0.8], [1.0, 0.25]]), ribbon_mesh([[0.0, 0.8], [0.45, 1.0], [0.75, 0.9], [1.0, 0.3]])]

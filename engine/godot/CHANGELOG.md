@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, grass thread): her push a third as wide; noodle and paddle grass
+- What you will see: she lies in a groove of her own and the grass beside her stays up (Gary: "Maybe the force field is too big"). Root of the width: what she presses down ran out sideways, so at speed the bed lay flat 2.5 m to each side. `GrassField.WIDE` .30 (was .70), `LEAD_M` .4 (.8), `WASH` .35 (.6), `WaterSheet.spread` .3 (1). As strong under her. `test_grass_wake.gd` W3 now also holds the upper limit.
+- Two more kinds of sea grass on the ribbons' own system (`GrassField.KINDS`, `plant()`): another outline on the same curve, so water, touch, rock, shade and mirror are shared. Paddle (Halophila ovalis) and noodle (Syringodium isoetifolium), shapes by photographs. `tools/lagoon_dress/grow_kinds.py --edge` grows them round every meadow of the layout -> `world_dress/seagrass_kinds.json`. Switch `AO_GRASS_KINDS`.
+- They are in the memory of bent leaves only while something is in them (`_touch_kinds`), as that holds 32,768 at once.
+- Tests: `test_grass_rocks.gd -- low`; `test_grass_in_level.gd` with the kinds: 0 of 47,443 through anything solid. Not timed on the Mac: 26,000 more leaves near the garden's meadows.
+
 ## 0.6.0-dev (29 Dec 2026, grass thread): the long grass goes with the water she moves
 - What you will see: wherever she swims low over a meadow the grass parts, lies down and closes slowly behind her, in every direction, also the way the tips point; and with nobody near, slow waves run over the bed and no two blades stir alike. Gary, 29 Dec: "need a bigger force, capsule so the impact of the girl is more prominent", "if they are too stationary like they are now, they read as plastic".
 - Root: a leaf answered only what touched it, and she swims with her body a hand or two over the tips. The water between was not there. Now it is: `adapters/godot/water_sheet.gd` + `look/water_sheet.glsl`, a flat square of 10 m of moving water that follows her (128 x 128, the method of the fog video Gary shared, after Stam 1999), pushed by every limb, fish and actor (`GrassField.stir`).

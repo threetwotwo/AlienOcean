@@ -1,8 +1,8 @@
-"""grow_kinds.py 0.2.0 (thread "Make the grass react to her", 29 Dec 2026): grows small beds of the other kinds of seagrass, as the table of leaves GrassField.plant() reads (the columns of
+"""grow_kinds.py 0.3.0 (thread "Make the grass react to her", 29 Dec 2026): grows small beds of the other kinds of seagrass, as the table of leaves GrassField.plant() reads (the columns of
 grow_meadow.py: x y z, foot lean, own side, along, cross, droop, length, width, age, canopy, tone, phase, slope of the bed's top).
-  paddle  Halophila ovalis: a thin runner puts up one pair of small round leaves on stalks every few centimetres; a low carpet that thins out over the sand
-  noodle  Syringodium isoetifolium: 2 or 3 thin round strands a shoot, shoots a few centimetres apart; close and soft, all going over with the water
-Sizes stand a little over life so they read from where she swims (paddle x 2, noodle x 1.4).
+  paddle  Halophila ovalis: a thin runner puts up a small rosette of oval leaves on stalks every few centimetres; a low carpet that thins out over the sand
+  noodle  Syringodium isoetifolium: tufts of 3 to 6 thin round strands that cross; close and soft, going over with the water
+Sizes stand a little over life so they read from where she swims (paddle x 3, noodle x 1.4).
 Usage: python tools/lagoon_dress/grow_kinds.py out.json kind:x:z:radius[:seed] ...
        python tools/lagoon_dress/grow_kinds.py --edge world_dress/seagrass_meadow.json world_dress/lagoon_v8.json world_dress/seagrass_kinds.json"""
 import json, sys
@@ -10,7 +10,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 from grow_meadow import LANES
-KIND = {"paddle": dict(gap=0.045, L=(0.10, 0.18), slim=0.28, top=0.13), "noodle": dict(gap=0.041, L=(0.24, 0.56), slim=0.0, top=0.30)}
+KIND = {"paddle": dict(gap=0.070, L=(0.13, 0.23), slim=0.29, top=0.13), "noodle": dict(gap=0.062, L=(0.24, 0.58), slim=0.0, top=0.30)}
 
 STRETCH = np.array([1.15, 0.87])
 
@@ -32,7 +32,7 @@ def round_bed(kind, R, seed):
 def edge(kind, F, d, lane, seed):
     """Round a meadow of long grass, as sea grasses follow one another out over the sand: noodle in places along its front, paddle beyond, running out. d = how far out of the meadow (m)."""
     rng = np.random.default_rng(seed); G = Slow(F.lo + 0.6, F.lo + F.n * 0.05 - 0.6, rng); big, front = G.field(0.8), G.field(0.3)
-    if kind == "noodle": return bed(kind, G, lambda p: np.minimum(0.10 + 0.42 * np.clip(big(p), -1.5, 1.2) + 0.06 * front(p) - np.abs(d(p) - 0.30), lane(p) - 0.15), rng)
+    if kind == "noodle": return bed(kind, G, lambda p: np.minimum(0.02 + 0.50 * np.clip(big(p), -1.5, 1.2) + 0.06 * front(p) - np.abs(d(p) - 0.30), lane(p) - 0.15), rng)
     return bed(kind, G, lambda p: np.minimum(np.minimum(0.50 + 0.62 * np.clip(big(p), -1.2, 1.6) + 0.12 * front(p) - d(p), 3.0 * (d(p) + 0.12)), lane(p)), rng)
 
 
@@ -40,7 +40,7 @@ def bed(kind, F, inside, rng):
     """inside(p) = how far inside the bed p lies (m), below 0 outside"""
     k = KIND[kind]; mound, hue, turn = F.field(0.40), F.field(0.6), F.field(0.7); lo, hi = F.lo + 0.1, F.lo + F.n * 0.05 - 0.1
     m = int(9 * np.prod(hi - lo) / k["gap"] ** 2); p = rng.uniform(lo, hi, (m, 2)); rim = inside(p); ok = rim > -0.05; p, rim = p[ok], rim[ok]; m = len(p)
-    keep = rng.random(m) < smooth(rim / (0.55 if kind == "paddle" else 0.25)) * 0.999 + (rim > 0) * 0.05; p, rim = p[keep], rim[keep]
+    keep = rng.random(m) < smooth(rim / (0.55 if kind == "paddle" else 0.25)) * 0.999 ; p, rim = p[keep], rim[keep]
     near = k["gap"] * (1 + (0.9 if kind == "paddle" else 0.5) * (1 - smooth(rim / 0.6))); tree = cKDTree(p); gone = np.zeros(len(p), bool); mine = []
     for i in range(len(p)):      # no two shoots nearer than the kind's own gap
         if gone[i]: continue
@@ -48,12 +48,13 @@ def bed(kind, F, inside, rng):
     p, rim = p[mine], rim[mine]; M, H, T = np.clip(mound(p), -1.6, 1.6), hue(p), turn(p); full = 0.55 + 0.45 * smooth(rim / 0.5); e = 0.05; ux, uz = np.array([e, 0]), np.array([0, e])
     amp = k["top"] * 0.16; gx, gz = amp * (mound(p + ux) - mound(p - ux)) / (2 * e), amp * (mound(p + uz) - mound(p - uz)) / (2 * e); out = []
     for i, (x, z) in enumerate(p):
-        s = full[i] * (1 + 0.16 * M[i]); th = rng.random() * 2 * np.pi; fan = np.array([np.cos(th), np.sin(th)]); tone = float(np.clip(0.4 * M[i] + 0.6 * H[i] + rng.normal(0, 0.25), -2, 2)); canopy = k["top"] * s * 1.1
-        for q in range({"paddle": 2, "noodle": int(rng.integers(2, 4))}[kind]):
-            L = (k["L"][0] + (k["L"][1] - k["L"][0]) * rng.beta(2.2, 1.6)) * s; f = fan * (1 if q % 2 else -1); old = float(rng.random() ** 2)
-            if kind == "paddle": foot, side, along, over, W = f * 0.30 + rng.normal(0, 0.08, 2), f * 0.9 + rng.normal(0, 0.2, 2), 0.55, rng.uniform(0.75, 1.25), L * k["slim"] * rng.uniform(0.9, 1.1)
-            else: foot, side, along, over, W = f * 0.12 + rng.normal(0, 0.12, 2), f * 0.2 + rng.normal(0, 0.24, 2), 1.0, rng.uniform(0.6, 1.4) + 0.12 * M[i], 0.0055 * rng.uniform(0.85, 1.15)
-            o = np.array([x, z]) + f * 0.004 + rng.normal(0, 0.004, 2)
+        s = full[i] * (1 + (0.12 if kind == "paddle" else 0.26) * M[i]); th = rng.random() * 2 * np.pi; fan = np.array([np.cos(th), np.sin(th)]); tone = float(np.clip(0.4 * M[i] + 0.6 * H[i] + rng.normal(0, 0.25), -2, 2)); canopy = k["top"] * s * 1.1
+        n = int(rng.integers(2, 5)) if kind == "paddle" else int(rng.integers(3, 7))      # a small rosette; a tuft
+        for q in range(n):
+            L = (k["L"][0] + (k["L"][1] - k["L"][0]) * rng.beta(2.2, 1.6)) * s; a = th + 2 * np.pi * q / n + rng.normal(0, 0.35); f = np.array([np.cos(a), np.sin(a)]); old = float(rng.random() ** 2)
+            if kind == "paddle": foot, side, along, over, W = f * 0.30 + rng.normal(0, 0.06, 2), f * 1.0 + rng.normal(0, 0.15, 2), 0.5, rng.uniform(0.95, 1.35), L * k["slim"] * rng.uniform(0.9, 1.1)
+            else: foot, side, along, over, W = f * 0.20 + rng.normal(0, 0.10, 2), f * 0.55 + rng.normal(0, 0.25, 2), 0.9, rng.uniform(0.55, 1.4) + 0.12 * M[i], 0.0078 * rng.uniform(0.85, 1.15)
+            o = np.array([x, z]) + f * (0.006 if kind == "paddle" else 0.012) + rng.normal(0, 0.004, 2)
             out.append([o[0], 0.0, o[1], *foot, *side, along, 0.3 * T[i] + rng.normal(0, 0.12), over, L, W, old, canopy, tone, rng.random() * 2 * np.pi, gx[i], gz[i]])
     return [[round(float(v), 4) for v in r] for r in out]
 
