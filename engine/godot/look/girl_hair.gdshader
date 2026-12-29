@@ -64,8 +64,46 @@ varying vec3 v_col;
 varying vec3 v_tw;
 float h1(float x) { return fract(sin(x * 91.17) * 4375.85); }
 float strand(float x) { float f = fract(x); return mix(h1(floor(x)), h1(floor(x) + 1.0), smoothstep(0.2, 0.8, f)) - 0.5; }
+// SHE CAN BE FELT (29 Dec 2026, Gary: "ensure hair doesnt clip anywhere first before merging"). A lock is as broad as a hand and hangs on a thin line of joints; the line kept clear of her, its edges went through ear cups,
+// neck, collar and shoulders by up to 3 cm in a swim. Now every point of it feels her: four small rooms hold how far each place is from her surface (.a) and which way is out (.rgb) (tools/girl_light/touch.py): her head with all
+// that is fixed to it, her jacket with collar, straps and pack, her neck, her shoulders. A point may lie as deep as it was made (CUSTOM0, its root grows out of her head), no deeper; pressed on, a lock keeps some of its thickness.
+uniform float touch_on = 0.0;
+uniform sampler3D room_head : filter_linear, repeat_disable; uniform vec3 head_at; uniform vec3 head_size;
+uniform sampler3D room_chest : filter_linear, repeat_disable; uniform vec3 chest_at; uniform vec3 chest_size;
+uniform sampler3D room_neck : filter_linear, repeat_disable; uniform vec3 neck_at; uniform vec3 neck_size;
+uniform sampler3D room_arm : filter_linear, repeat_disable; uniform vec3 arm_at; uniform vec3 arm_size;      // her left shoulder; the right one is its mirror picture
+uniform mat4 to_chest; uniform mat4 to_neck; uniform mat4 to_arm[4];      // from the hair's own space (her head as she was made) to that of her chest, neck and shoulders as they were made (a shoulder twice: with the arm, and halfway between arm and chest, where the cloth is carried by both); girl_model.gd, every tick
+uniform vec4 sleeve_a[4]; uniform vec3 sleeve_b[4];      // her sleeves: from, to, how thick (.w), in the hair's space
+const float LIE = 0.003; const float LIE_CLOTH = 0.010; const float PRESS = 0.6;      // m over her skin and over cloth, which gives a little; how much of its thickness a lock keeps where it is pressed on (locks.py lies() makes them so)
+vec3 off_room(sampler3D room, vec3 p, vec3 at, vec3 size, float lim, int times) {
+	for (int i = 0; i < times; i++) {
+		vec3 u = (p - at) / size; if (any(lessThan(u, vec3(0.0))) || any(greaterThan(u, vec3(1.0)))) return p;
+		vec3 n = vec3(textureSize(room, 0)); vec4 q = textureLod(room, (u * (n - 1.0) + 0.5) / n, 0.0); float d = (q.a - 0.5) * 0.064;
+		if (d >= lim) return p;
+		vec3 g = q.rgb * 2.0 - 1.0; p += g * ((lim - d) / max(length(g), 0.05));
+	}
+	return p;
+}
+vec3 touched(vec3 p, vec4 made) {
+	float lay = PRESS * made.b * 0.032; float own = min((made.g - 0.502) * 0.064, LIE_CLOTH + lay);
+	vec3 q = (to_chest * vec4(p, 1.0)).xyz; vec3 o = off_room(room_chest, q, chest_at, chest_size, own, 4); p += (o - q) * mat3(to_chest);
+	q = (to_neck * vec4(p, 1.0)).xyz; o = off_room(room_neck, q, neck_at, neck_size, own, 3); p += (o - q) * mat3(to_neck);
+	vec3 was = p; for (int i = 0; i < 4; i++) { q = (to_arm[i] * vec4(p, 1.0)).xyz; o = off_room(room_arm, q, arm_at, arm_size, own, 3); p += (o - q) * mat3(to_arm[i]); }
+	for (int i = 0; i < 4; i++) { vec3 ab = sleeve_b[i] - sleeve_a[i].xyz; vec3 g = p - sleeve_a[i].xyz - ab * clamp(dot(p - sleeve_a[i].xyz, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); float l = length(g); float r = sleeve_a[i].w + LIE_CLOTH + lay; if (l < r && l > 1e-4) p += g * (r / l - 1.0); }
+	if (distance(was, p) > 0.001) {      // her arm may not push it into her chest
+		q = (to_chest * vec4(p, 1.0)).xyz; o = off_room(room_chest, q, chest_at, chest_size, own, 4); p += (o - q) * mat3(to_chest);
+		q = (to_neck * vec4(p, 1.0)).xyz; o = off_room(room_neck, q, neck_at, neck_size, own, 2); p += (o - q) * mat3(to_neck);
+	}
+	was = p; p = off_room(room_head, p, head_at, head_size, min((made.r - 0.502) * 0.064, LIE + lay), 4);      // her head last: what her shoulder pushes away must not end in her ear
+	if (distance(was, p) > 0.002) {      // caught between her head and her collar: it lies as thin as it must
+		q = (to_chest * vec4(p, 1.0)).xyz; o = off_room(room_chest, q, chest_at, chest_size, min(own, 0.002), 3); p += (o - q) * mat3(to_chest);
+		q = (to_neck * vec4(p, 1.0)).xyz; o = off_room(room_neck, q, neck_at, neck_size, min(own, 0.002), 3); p += (o - q) * mat3(to_neck);
+		p = off_room(room_head, p, head_at, head_size, min((made.r - 0.502) * 0.064, 0.001), 3);
+	}
+	return p;
+}
 void vertex() {
-	v_form = form_from();
+	v_form = form_from(); if (touch_on > 0.5) VERTEX = touched(VERTEX, CUSTOM0);
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_tw = normalize(mat3(MODEL_MATRIX) * TANGENT);
 	v_col = COLOR.rgb * COLOR.rgb * hair_tone * (1.0 + (vary + vary_more * soft_k) * (2.0 * UV2.x - 1.0));
 	v_vol = MODELVIEW_NORMAL_MATRIX * normalize((VERTEX - vec3(0.0, 1.440, 0.0)) / vec3(0.0196, 0.0272, 0.0196)); v_geo = MODELVIEW_NORMAL_MATRIX * NORMAL;

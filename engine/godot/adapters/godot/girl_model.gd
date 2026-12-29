@@ -205,7 +205,7 @@ func apply(bones: Dictionary) -> void:
 	if finished: _light_side()
 	if cloth != null and cloth.ok: cloth.ride(rides); _cloth(own)
 	if pack != null: pack.air = in_air; pack.ride(rides); carry_pack(own)
-	if hair != null: hair.air = in_air; hair.ride(rides); hair.step(skel.global_transform * hd, _solids(), own)
+	if hair != null: hair.air = in_air; hair.ride(rides); var z := _solids(); hair.step(skel.global_transform * hd, z, own); touch_hair(z)
 
 ## the front of her jacket's hem is an elastic band: a thigh that rises pushes it up, a thigh that swings back lets go of it. Two joints of its own (tools/girl_light/rig.py HIPF) go with the thighs but keep only
 ## HEM_BACK of their way backwards; on the thigh itself the hem was pulled down like a tongue in every long stride (27 Dec 2026)
@@ -345,6 +345,15 @@ func _solids() -> Array:
 		out.append([a.lerp(e, 0.15), e, 0.066]); out.append([e, e.lerp(h, 0.9), 0.052])
 	return out
 
+## from how a joint was made to where it is now, in the world
+func _from_rest(b: String) -> Transform3D: return skel.global_transform * _pose(b) * (rest[b] as Transform3D).affine_inverse()
+func touch_hair(z: Array) -> void: hair.touches(_from_rest("spine_03"), _from_rest("neck_lower"), _shoulders(), z.slice(-4))
+## her shoulders for her hair: each as its arm carries it, and halfway between arm and chest, where the cloth hangs on both
+func _shoulders() -> Array:
+	var c := _from_rest("spine_03"); var out := []
+	for s in ["_l", "_r"]:
+		var a := _from_rest("upperarm_round" + s); var o: Vector3 = (rest["upperarm_round" + s] as Transform3D).origin; var b := Basis(c.basis.get_rotation_quaternion().slerp(a.basis.get_rotation_quaternion(), 0.5)); out.append(a); out.append(Transform3D(b, (a * o + c * o) * 0.5 - b * o))
+	return out
 func _put(b: String, x: Transform3D) -> void:
 	skel.set_bone_pose_position(idx[b], x.origin); skel.set_bone_pose_rotation(idx[b], x.basis.get_rotation_quaternion())
 func _pose(b: String) -> Transform3D: return Transform3D(Basis(skel.get_bone_pose_rotation(idx[b])), skel.get_bone_pose_position(idx[b]))
