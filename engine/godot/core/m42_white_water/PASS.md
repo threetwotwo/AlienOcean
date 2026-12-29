@@ -11,8 +11,10 @@ Sources and numbers: project files plans/whitewater/NOTES.md, first chapter.
 |---|---|---|
 | waves | the sea's own sum, short and steep; SeaSpectrum.breaking_storm. A net four times as fine (WhiteWater.finer, AO_STORM_NET=1 = as before). The push sideways of the long waves is held under a limit, that of the short ones is a fixed part (SEA_PUSH) | core/world/sea_spectrum.gd, look/sea_waves (SEA_SHORT_WAVES) |
 | breaking | on the foam map, once a picture: where the squeeze of the water passes its bar a roller is born, runs with the crest, leaves foam that fades with 4.2 s | look/sea_white.glsl |
-| foam | the map says how much, a tile says where: it is cut where just that share lies higher, and is whiter the higher it lies above the cut. The tile: folds grown by stirring, traced with a brush | look/sea_foam_shade (WHITE_VEIL), tools/white_water/foam_mix.py; AO_FOAM_TILE, AO_FOAM_VEIL=0 |
-| spray | 65,536 parcels of mist and drops, thrown where the roller runs, carried by the wind's own profile, dying at the water | look/spray_parcels.*, adapters/godot/spray_parcels.gd |
+| foam | the map says how much, a tile says where. Since 29 Dec 17:30 Bangkok the tile is cloud (Gary: "Soft cloudy wisps. Can you use cloud work?"): the sky's own cloud laws baked flat; it gathers where the water draws together, on every sharp ridge, and is cream in the sun | look/foam_cloud, look/sea_foam_shade (WHITE_VEIL), tools/white_water/foam_cloud.py; AO_FOAM_TILE=foam_mix or foam_paint (the older ones), AO_FOAM_VEIL=0 |
+| spray | 65,536 parcels of mist, drops and lumps, thrown where the roller runs and by whatever breaks the surface (SeaTouch's rows; three kinds: a ship's, an animal's, a swimmer's), carried by the wind's own profile, torn by the air, dying at the water or after mist_s | look/spray_parcels.*, adapters/godot/spray_parcels.gd |
+| the sun on it | a soft shine on the wave, small sparks on its ripples | look/sea_top (WHITE_VEIL) |
+| two seas | SeaSpectrum.breaking_storm (grey, 26 m/s) and SeaSpectrum.fair_gale (sunny, 3 m waves, after Sea of Thieves; Gary 29 Dec: "I would be happy if the look can match sea of thieves. It's more fitting") | core/world/sea_spectrum.gd |
 
 On only for a sea with "breakers": true. No place turns it on yet.
 
@@ -34,5 +36,5 @@ On only for a sea with "breakers": true. No place turns it on yet.
 A carpet of white with hard rims; foam that slides or flickers; grey slits; black specks; spray as cotton balls or rows of dots; all patches of one size; a crest that is a line of teeth. Each was seen, and has its cause written at its place in the code.
 
 ## Open
-Steeper than a real sea on average, on purpose. Colour, light and mood come next. Splashes, wakes, ships' bows and foam round floating things still go their old way (core/m40_splash).
+Steeper than a real sea on average, on purpose. A ship's wake and bow spray are made this way already. The girl's, the animals' and Atlas's splashes can be (AO_SPLASH_CLOUD=1), but stay as approved (PR 893) until Gary has seen both side by side.
 The calm sea's mirror has the same slip that made the storm's black specks: straight down it ends in nought instead of 2 % (look/sea_top, the line of R). To be mended with a before and after.

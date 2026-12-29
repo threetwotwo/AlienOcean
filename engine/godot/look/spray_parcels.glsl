@@ -9,6 +9,7 @@
 //  DIES where it meets the water
 // 0.2.0 (29 Dec; Gary: "one unified splash/wake/foam system"): what a ship's bow throws up is the same water in the same air. A row of adapters/godot/sea_touch.gd (where, how wide, how fast, how steep) gives parcels too. They leave as LUMPS of water, heavy, on
 //  their own way (vt over 10); within half a second the air has torn each to drops or to mist, and from there on it is spray like any other
+// 0.3.0 (29 Dec): bodies of every size. A parcel off a ship or a wave is of the first kind, off an animal of the second, off a swimmer of the third: 50 or 100 are added to its number (away from 0). Small water is torn sooner, into finer stuff, and is gone sooner
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(rgba32f, set = 0, binding = 0) uniform restrict image2D A;      // place (island m, z over the still level), age s (< 0: not there)
 layout(rgba32f, set = 0, binding = 1) uniform restrict image2D B;      // speed m/s; how fast it falls in still air m/s: under 0 it is mist, over 10 a lump
@@ -39,13 +40,15 @@ float noise(vec3 p) {
 }
 vec3 gust(vec3 p) { return vec3(noise(p), noise(p + vec3(31.7, 5.1, 9.3)), noise(p + vec3(7.9, 57.3, 21.1))); }
 
+const float KIND[3] = float[](1.0, 0.42, 0.20);      // how large its parcels are beside a ship's (look/spray_parcels.gdshader has the same)
 float ring(float a, float n, uint who) { float x = fract(a / 6.2831853) * n, i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f); uint q = who * 977u, k = uint(i), l = uint(mod(i + 1.0, n)); return mix(float(pcg(q + k) & 0xFFFFu), float(pcg(q + l) & 0xFFFFu), f) / 65535.0; }      // a smooth uneven line round a ring
 
 void main() {
 	ivec2 at = ivec2(gl_GlobalInvocationID.xy); vec4 a = imageLoad(A, at), b = imageLoad(B, at); float dt = P.Map.w; vec2 wd = P.Wind.xy; if (dt <= 0.0) return;
 	uint s = pcg(pcg(uint(at.x) + uint(at.y) * 4096u) ^ pcg(floatBitsToUint(P.Wind.w) * 2654435761u));      // (index and time each stirred first: added raw, one parcel drew the next one's spots a step later, and spray stood in rows of dots)
 	if (a.w >= 0.0) {
-		uint own = pcg(uint(at.x) * 7919u + uint(at.y) * 104729u + 17u), who = own; bool lump = b.w > 10.0; if (lump && a.w > 0.12 + 0.5 * rnd(who)) { lump = false; b.w = rnd(who) < 0.72 ? -2.4 : 1.0 + 6.0 * rnd(who) * rnd(who); }      // (torn)
+		int kd = clamp(int(abs(b.w) / 50.0), 0, 2); float far50 = 50.0 * float(kd), sz = KIND[kd]; b.w -= sign(b.w) * far50;
+		uint own = pcg(uint(at.x) * 7919u + uint(at.y) * 104729u + 17u), who = own; bool lump = b.w > 10.0; if (lump && a.w > (0.12 + 0.5 * rnd(who)) * sqrt(sz)) { lump = false; b.w = rnd(who) < 0.72 ? -2.4 : 1.0 + 6.0 * rnd(who) * rnd(who); }      // (torn)
 		vec3 p = a.xyz, v = b.xyz; float vt = abs(b.w); if (b.w < 0.0) { vt = max(vt * exp(-dt / 0.35), min(vt, 0.18 + 0.37 * float(own & 255u) / 255.0)); b.w = -vt; } float here = level(p.xy), lee = here;
 		for (int k = 1; k < 4; k++) { float up = k == 1 ? 4.0 : (k == 2 ? 10.0 : 20.0); lee = max(lee, level(p.xy - wd * up) - up / 6.0); }      // the line that sinks from the crest upwind
 		float z = p.z - lee, U = P.Wind.z * (z > 0.0 ? 0.10 + 0.90 * clamp(log(max(z, 0.004) / 0.003) / 8.11, 0.0, 1.2) : 0.10);
@@ -53,8 +56,8 @@ void main() {
 		w += (vec3(rnd(own), rnd(own), rnd(own)) + vec3(rnd(own), rnd(own), rnd(own)) - 1.0) * vec3(1.0, 1.0, 0.6) * 0.13 * (0.3 * P.Wind.z + 0.7 * U);      // (the eddies smaller than a puff pull its drops apart, some twentieth of the wind each its own way: without them one gust's spray stayed together as a ball)
 		float r = G / vt * max(1.0, vt > 1.0 ? length(w - v) / vt : 1.0);
 		v = (v + (w * r - vec3(0.0, 0.0, G)) * dt) / (1.0 + r * dt); p += v * dt; a.w += dt;
-		if (p.z < level(p.xy) - 0.10 && !(lump && v.z > 0.0) || a.w > 7.0 || length(p.xy - P.Eye.xy) > P.Eye.z * 1.4) a.w = -1.0;
-		imageStore(A, at, vec4(p, a.w)); imageStore(B, at, vec4(v, b.w)); return;
+		if (p.z < level(p.xy) - 0.10 * sz && !(lump && v.z > 0.0) || a.w > 7.0 || length(p.xy - P.Eye.xy) > P.Eye.z * 1.4) a.w = -1.0;
+		imageStore(A, at, vec4(p, a.w)); imageStore(B, at, vec4(v, b.w + (b.w < 0.0 ? -far50 : far50))); return;
 	}
 	// not in the air. Has a body thrown water up since the last step? Then some go up there
 	if (P.Thrown.x > 0.0 && rnd(s) * P.Thrown.z < P.Thrown.y) {
@@ -62,7 +65,7 @@ void main() {
 		vec4 A0 = P.Row[i * 3], B0 = P.Row[i * 3 + 1], C0 = P.Row[i * 3 + 2]; uint w_ = floatBitsToUint(A0.x + A0.y) >> 8u; float a_ = 6.2831853 * rnd(s), f = 0.0;
 		for (int k = 0; k < 3; k++) { float big = ring(a_, 5.0, w_), few = ring(a_ + 0.7, 13.0, w_ + 77u); f = (0.30 + 0.95 * big * big * big + 0.45 * few * few) * (1.0 + C0.z * cos(a_ - C0.y)); if (rnd(s) * 1.6 < f) break; a_ = 6.2831853 * rnd(s); }      // (a few strong tongues lead, and most of it goes there)
 		float el = C0.x + (rnd(s) - 0.5) * 0.55, sp = B0.w * min(f, 1.5) * mix(0.30, 1.0, rnd(s)), late = rnd(s) * dt; vec3 d_ = vec3(cos(a_), sin(a_), 0.0), v_ = 0.4 * B0.xyz + sp * vec3(cos(el) * d_.xy, sin(el)), p_ = A0.xyz + d_ * A0.w * mix(0.75, 1.05, rnd(s)) + v_ * late;
-		imageStore(A, at, vec4(p_, 0.0)); imageStore(B, at, vec4(v_, 12.0)); return;
+		imageStore(A, at, vec4(p_, 0.0)); imageStore(B, at, vec4(v_, 12.0 + (A0.w > 1.0 ? 0.0 : A0.w > 0.17 ? 50.0 : 100.0))); return;
 	}
 	// else look at one spot of the sea; is it breaking there, this one may go up
 	vec2 X; vec4 f = vec4(0.0);      // (three looks: only one spot in twenty-five is breaking)

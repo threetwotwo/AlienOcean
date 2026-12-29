@@ -29,13 +29,7 @@ vec4 ww_puffs(vec2 x) {      // the skin at x (in tiles): height 0..1, sky seen,
 	return vec4(0.80 * big.r + 0.20 * few.r, big.g * mix(1.0, few.g, 0.6), (big.ba - 0.5) * 4.0 + 0.6 * vec2(fs.x * 0.8 + fs.y * 0.6, -fs.x * 0.6 + fs.y * 0.8));
 }
 #ifdef WHITE_VEIL
-uniform sampler2D ww_veil : filter_linear_mipmap_anisotropic, repeat_enable;      // tools/white_water/foam_cloud.py: the sky's own clouds, laid on the water. r = how full (every value as often), g = the round heads on the full parts, ba = slope / 2 + .5
-vec4 ww_folds(vec2 x) {      // x: m along the wind and along the crests. How full it is here 0..1, slope both ways, heads. (29 Dec: "Soft cloudy wisps. Can you use cloud work?")
-	vec4 b = texture(ww_veil, x / 16.0); return vec4(b.r, (b.ba - 0.5) * 2.0, b.g);
-}
-float ww_wisps(float full, float heads, float m) {      // the share m of the water is under it: a thin skin that lets the water through, a full heart (as look/sky_map dens)
-	float x = clamp((full - 1.0 + m) / (0.30 + 0.45 * m), 0.0, 1.0); return 1.0 - exp(-1.7 * pow(x, 1.25) * (0.20 + 1.5 * heads));
-}
+#include "res://look/foam_cloud.gdshaderinc"
 global uniform float sea_clock;         // the waves' own clock, s
 global uniform float sea_top_sd;        // how high the crests of the whole sea stand: their spread, m (FftSea)
 // the light inside a crest, nits, seen along the look d (from the eye on, island frame): sun (lux, toward Ls) and sky (lux) come in at the wave's back and top, cross the water in between and leave toward the eye. One law for both sides of the surface

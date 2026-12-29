@@ -5,7 +5,7 @@ const SIDE := 256
 static var _mesh: ArrayMesh
 static var now: SprayParcels = null      # the one in the picture: SeaTouch gives it what a ship throws up
 const ROWS := 24
-var fft: FftSea; var much := 3.0; var reach := 190.0; var mat := ShaderMaterial.new(); var eye := Vector2.ZERO; var _life := 0.0
+var fft: FftSea; var much := 3.0; var reach := 190.0; var mat := ShaderMaterial.new(); var eye := Vector2.ZERO; var _life := 0.0; var _until := -INF
 var _a: RID; var _b: RID; var _sh: RID; var _pipe: RID; var _ubo: RID; var _set: RID; var _own: Array[RID] = []; var _t := -1.0; var _ta := Texture2DRD.new(); var _tb := Texture2DRD.new()
 
 func _init(of: FftSea) -> void:
@@ -38,17 +38,18 @@ func _make(rd: RenderingDevice) -> bool:      # (render thread)
 	_ta.texture_rd_rid = _a; _tb.texture_rd_rid = _b; return true
 
 func _step(rd: RenderingDevice, t: float) -> void:      # (render thread, after the sea's own step)
-	var on: bool = fft.params.get("breakers", false) and much > 0.0; if not on: return
+	var storm: bool = fft.params.get("breakers", false) and much > 0.0; if not storm and t > _until: return      # (a sea that does not break: awake only while a body's water is in the air)
 	if not _pipe.is_valid() and not _make(rd): return
 	var dt := clampf(t - _t, 0.0, 0.1) if _t >= 0.0 else 0.0; _t = t; if dt <= 0.0: return
 	var m: Vector2 = fft._foam_c; var w: Vector2 = fft.foam.wind
-	var v := PackedFloat32Array([m.x, m.y, FftSea.FOAM_SIZE, dt, w.x, w.y, fft.foam.U, fmod(t, 4096.0), eye.x, eye.y, reach, much * float(fft.params.get("spray_much", 1.0)), fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w]); _lock.lock(); var q := _thrown; _thrown = PackedFloat32Array(); var ask := _asked; _asked = 0.0; _lock.unlock(); v.append_array([q.size() / 12, ask, maxf(3.0 * ask, 0.55 * SIDE * SIDE), 0.0]); v.append_array(q); rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
+	var v := PackedFloat32Array([m.x, m.y, FftSea.FOAM_SIZE, dt, w.x, w.y, fft.foam.U, fmod(t, 4096.0), eye.x, eye.y, reach, much * float(fft.params.get("spray_much", 1.0)) if storm else 0.0, fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w]); _lock.lock(); var q := _thrown; _thrown = PackedFloat32Array(); var ask := _asked; _asked = 0.0; _lock.unlock(); v.append_array([q.size() / 12, ask, maxf(3.0 * ask, 0.55 * SIDE * SIDE), 0.0]); v.append_array(q); rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
 	var cl := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(cl, _pipe); rd.compute_list_bind_uniform_set(cl, _set, 0); rd.compute_list_dispatch(cl, SIDE / 8, SIDE / 8, 1); rd.compute_list_end()
 
 ## a row of SeaTouch's (a body broke the surface: where, how wide a ring, how fast, how steep): the wider and the harder, the more parcels
 var _thrown := PackedFloat32Array(); var _asked := 0.0; var _lock := Mutex.new()
 func throw_(q: Dictionary, level: float) -> void:
-	var n := minf(500.0 * pow(q.u / 19.0, 2.0) * pow(q.r / 3.5, 2.0), 600.0); if n < 1.0 or _thrown.size() >= ROWS * 12: return
+	var n := minf(500.0 * pow(q.u / 19.0, 2.0) * pow(q.r / 3.5, 2.0), 600.0) if q.r > 1.0 else minf(16.0 * pow(maxf(q.u - 0.8, 0.0) / 3.0, 1.6) * sqrt(q.r / 0.15), 90.0); if n < 1.0 or _thrown.size() >= ROWS * 12: return      # (a small body: most of its water stays whole, a glassy sheet and drops, look/splash_*. This is the breath of fine spray in it)
+	_until = maxf(_until, fft.time_s + 8.0)
 	_lock.lock(); _thrown.append_array([q.at.x, -q.at.z, q.at.y - level, q.r, q.v.x, -q.v.z, q.v.y, q.u, q.rise, -q.lean, q.bias, n]); _asked += n; _lock.unlock()
 func _exit_tree() -> void:
 	if now == self: now = null
