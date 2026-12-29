@@ -9,6 +9,18 @@
 - Tests: the visitors of `test_canyons.gd` swim the new way; C7 counts the growth on the cave's own rocks; C9 and C10 of `test_chimney.gd` count rocks that stand beside a level; `test_place_sand.gd --canyons` looks at the cave's floor (there is no extra sheet any more).
 - How it was made: project files plans/open_world_map/audit_dec28/ (rock table, rubble, dripstones, tufts, skin, slim.py, pack.py).
 
+## 0.6.0-dev (29 Dec 2026, boxfish and fish maker threads): a pupil's upper edge may rise toward the snout and hang in
+- `fish/creature_school.gdshader` `eye_flat` carries four numbers (was two), `creature_school_mesh.gd` reads them; packs with the older two look as before.
+
+## 0.6.0-dev (29 Dec 2026, speed thread): small fish close by throw a round shadow (in the kept sun shadows, which are still switched off)
+- What you will see: nothing yet. With `AO_KEPT_SHADE=1` a fish of 3 to 10 cm within 1.7 m of the eye throws a shadow with a smooth edge; before it had steps like a staircase, and in the game as it is today it is stripy or missing (found by the fish movement thread). Waits for Gary's yes.
+- `adapters/godot/kept_shade.gd` draws the picture of what moves close to the eye once more at a quarter of its width (3.5 m, 1.7 mm a texel), only while a fish is close; `look/kept_shade.gdshaderinc` reads the finer of the two, one look as before, and keeps every other look for what throws near. 8 MB. AO_KEPT_CLOSE=0 = without.
+- Test: test_kept_shade.gd KS11 (balls of 8 and 3 cm, 12 cm over the sand): the edge .3 mm off the true ellipse (1.3 and 1.0 without), the size within a seventh; planted fault `coarse`. `--small` runs it alone in half a minute.
+
+## 0.6.0-dev (29 Dec 2026, fish maker thread): new foxface and squirrelfish; no dark blot on a thin snout
+- What you will see: both fish read as their kind from the front (Gary: "Yes, both"). Packs siganus_vulpinus_nemo r2_dec29, sargocentron_spiniferum_nemo r4_dec29.
+- Every fish: `fish/creature_school.gdshader` `shade_in` replaces `mouth_roof`. A face that looks away from the sun, drawn in along its normal for the shadow pass, rose toward the sun through the snout and shaded its top; it goes down the light now. Same cost. Test: test_school.gd S52 (124 faces would rise on the old way, 0 now).
+
 ## 0.6.0-dev (29 Dec 2026, speed thread): the garden loads in half the time and half the memory where the picture has no motion (cloud)
 - Since 28 Dec evening the pictures drawn while a place loads (`FirstPicture.rest`) asked for every program's kind with motion too. The game needs them: it is drawn small and enlarged by FSR 2, and without them they were built in mid-swim. A plain picture (the cloud's test and film tools at full size) never does, and there each program takes about 40 MB. `FirstPicture.moves()` now asks how the eye will draw: on a fine screen, with AO_SCALE or with TAA on they are built as before, otherwise not.
 - Calm garden in the cloud, plain picture, up to the second picture: 803 to 635 programs, 406 to 230 seconds, 32 to 17.5 GB. On the Mac nothing changes (803 programs, FSR 2). Found by the ships thread.
