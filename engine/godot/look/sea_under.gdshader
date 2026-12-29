@@ -124,7 +124,7 @@ vec3 w_window_top(vec3 c, float over) {      // light seen through the surface, 
 float glint_near(vec2 p, vec4 g) { return g.z > 0.0 ? 1.0 - smoothstep(0.4, 1.0, length(p - g.xy) / g.z) : 0.0; }
 
 void fragment() {
-#ifdef WHITE_HOLE
+#if defined(WHITE_HOLE) && (!defined(WHITE_VEIL) || defined(WHITE_EVENTS))      // (a storm holds no recorded events; asked for all twelve at every pixel, for nothing)
 	if (CAMERA_POSITION_WORLD.y - sea_eye_wave > water_y && ww_taken(still)) discard;      // seen from the air, a recorded event stands here (through the hole one looked at this side from behind: a black slit). TODO: the event seen from below
 #endif
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)

@@ -29,10 +29,12 @@ vec4 ww_puffs(vec2 x) {      // the skin at x (in tiles): height 0..1, sky seen,
 	return vec4(0.80 * big.r + 0.20 * few.r, big.g * mix(1.0, few.g, 0.6), (big.ba - 0.5) * 4.0 + 0.6 * vec2(fs.x * 0.8 + fs.y * 0.6, -fs.x * 0.6 + fs.y * 0.8));
 }
 #ifdef WHITE_VEIL
-uniform sampler2D ww_veil : filter_linear_mipmap_anisotropic, repeat_enable;      // tools/white_water/foam_veil.py: foam that eddies have drawn into folds. r = the great folds, g = finer ones, ba = slope of r / 2 + .5
-vec4 ww_folds(vec2 x) {      // x: m along the wind and across it. How thick (0..1, every value as often), slope along and across. (29 Dec: great folds of 24 m lead, the finer ones only fray them; at half and half every patch was the size of its neighbour)
-	vec2 p = x / vec2(24.0, 12.0); vec4 b = texture(ww_veil, p), f = texture(ww_veil, vec2(p.x * 0.92 - p.y * 0.39, p.x * 0.39 + p.y * 0.92) * 2.3 + 0.31);
-	return vec4(0.64 * b.r + 0.36 * f.g, (b.ba - 0.5) * 1.4, 0.0);
+uniform sampler2D ww_veil : filter_linear_mipmap_anisotropic, repeat_enable;      // tools/white_water/foam_cloud.py: the sky's own clouds, laid on the water. r = how full (every value as often), g = the round heads on the full parts, ba = slope / 2 + .5
+vec4 ww_folds(vec2 x) {      // x: m along the wind and along the crests. How full it is here 0..1, slope both ways, heads. (29 Dec: "Soft cloudy wisps. Can you use cloud work?")
+	vec4 b = texture(ww_veil, x / 16.0); return vec4(b.r, (b.ba - 0.5) * 2.0, b.g);
+}
+float ww_wisps(float full, float heads, float m) {      // the share m of the water is under it: a thin skin that lets the water through, a full heart (as look/sky_map dens)
+	float x = clamp((full - 1.0 + m) / (0.30 + 0.45 * m), 0.0, 1.0); return 1.0 - exp(-2.8 * pow(x, 1.35) * (0.25 + 1.5 * heads));
 }
 global uniform float sea_clock;         // the waves' own clock, s
 global uniform float sea_top_sd;        // how high the crests of the whole sea stand: their spread, m (FftSea)
@@ -43,7 +45,7 @@ vec3 ww_through(vec2 X, vec3 d, vec3 Ls, float sun, vec3 sky) {
 	float face_ = smoothstep(-0.10, 0.45, dot(big, d.xy) / dh), behind = clamp(0.5 + 0.5 * dot(Ls.xy, d.xy) / (dh * lh), 0.0, 1.0);      // (the wave's face, not each ripple's: a ripple that looked away was a dark blot)
 	float cw = cos(acos(clamp(dot(Ls, d), -1.0, 1.0)) / 1.333), fwd = 0.51 / (12.566 * pow(1.49 - 1.4 * cw, 1.5));      // (water sends most of the light on, forward: g .7)
 	vec3 through = exp(-(water_a + vec3(0.02, 0.0, 0.055)) * lens_);
-	return (sun * mix(vec3(1.0), water_sun_in, 0.5) * (0.035 + fwd * behind) * (1.0 - 0.5 * clamp(Ls.z, 0.0, 1.0)) + 0.30 * sky / PI * vec3(0.75, 1.0, 0.95)) * through * (1.0 - exp(-0.8 * lens_)) * up_ * up_ * mix(0.25, 1.0, face_);
+	return vec3(0.42, 1.0, 0.98) * (sun * mix(vec3(1.0), water_sun_in, 0.5) * (0.055 + fwd * behind) * (1.0 - 0.5 * clamp(Ls.z, 0.0, 1.0)) + 0.30 * sky / PI * vec3(0.75, 1.0, 0.95)) * through * (1.0 - exp(-0.8 * lens_)) * up_ * up_ * mix(0.25, 1.0, face_);
 }
 #endif
 float ww_window(vec2 uv, float there) {      // 1 where the event owns the water, 0 at its rim

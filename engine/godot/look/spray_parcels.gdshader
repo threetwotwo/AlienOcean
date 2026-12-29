@@ -16,7 +16,8 @@ void vertex() {
 		if (dist > 0.4) {
 			float mist = b.w < 0.7 ? 1.0 : 0.0, px = 2.0 * dist / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y), far_ = pow(max(dist / 30.0, 1.0), 0.32), real = mist > 0.5 ? far_ * (0.15 + 0.36 * pow(a.w, 0.8)) : 0.006 + 0.004 * b.w, r = max(real, 0.75 * abs(px));
 			float much = mist > 0.5 ? 0.034 * far_ * far_ / (real * real + 0.045) : 0.9; much *= (real * real) / (r * r); much *= smoothstep(0.0, 0.06, a.w) * smoothstep(0.4, mist > 0.5 ? 7.0 : 1.5, dist);      // (never thinner than a pixel: what is smaller is drawn that much fainter)
-			vec2 way = ev.xy - eye.xy / eye.z * ev.z; float run = length(way) * shutter * (mist > 0.5 ? 2.0 : 1.0); vec2 d = run > 1e-4 ? normalize(way) : vec2(1.0, 0.0); float len = r + run;
+			vec2 way = ev.xy - eye.xy / eye.z * ev.z; float run = length(way) * shutter * (mist > 0.5 ? 2.0 : 0.4);      // (a drop's streak is short and runs out at both ends: long ones with blunt ends were scratches on the sky)
+			 vec2 d = run > 1e-4 ? normalize(way) : vec2(1.0, 0.0); float len = r + run;
 			p_ = vec4(much * mix(1.0, r / len, 0.7), len / r, mist, mist * smoothstep(3.0, 14.0, r / abs(px))); seed_ = vec2(at) * 0.618;
 			eye.xy += d * c.x * len + vec2(-d.y, d.x) * c.y * r; POSITION = PROJECTION_MATRIX * vec4(eye, 1.0);
 			vec3 L = normalize(water_sun_air), V = normalize(w - CAMERA_POSITION_WORLD); float cs = dot(V, L), hg = 0.36 / pow(1.64 - 1.6 * cs, 1.5);      // (g .8, over what an even one gives)
@@ -28,5 +29,6 @@ void vertex() {
 void fragment() {
 	vec2 c = UV; float l = p_.y, x = max(abs(c.x) * l - (l - 1.0), 0.0), r2 = x * x + c.y * c.y; if (r2 > 1.0) discard;
 	float s = 1.0 - r2, g = 1.0; if (p_.w > 0.0) { float n = texture(grain, seed_ + vec2(c.x * l, c.y) * 0.16).r; g = mix(1.0, smoothstep(0.35, 0.95, n) * 2.2, p_.w * 0.8); }
+	if (p_.z < 0.5) g *= 1.0 - c.x * c.x;
 	ALPHA = clamp(p_.x * s * s * g, 0.0, 0.95); ALBEDO = light_ * water_exposure;
 }

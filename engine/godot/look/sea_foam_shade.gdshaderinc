@@ -320,20 +320,19 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		vec4 rl = textureLod(sea_foam, clamp(fw_u, 0.0, 1.0), 0.0); vec3 jj = jc0 + jc1; float sq = -0.5 * (jj.x + jj.y) + sqrt(0.25 * (jj.x - jj.y) * (jj.x - jj.y) + jj.z * jj.z), near_ = 1.0 - smoothstep(0.02, 0.12, fp);
 		float cap = mix(smoothstep(0.45, 0.75, sq), smoothstep(0.10, 0.80, rl.g), edge), m = clamp(cov, 0.0, 1.0);
 		if (max(m, cap) > 0.004) {
-			vec4 v = ww_folds(xw), g = ww_folds(xw * 5.3 + 2.7);
-			float by_ = 1.0 - smoothstep(0.003, 0.009, fp); if (by_ > 0.0) g = mix(g, 0.5 * g + 0.5 * ww_folds(xw * 21.0 + 7.3) , by_);      // (a swimmer has it a yard from the eye: strings of bubbles a finger wide, else it was out of focus)
-		 
-			// (0.10.0: the map says which share of the water is under foam, so the tile is cut where just that share of it lies higher (its values are spread like a bell, .5 and .185 wide): .2 of the map is .2 of the picture, it was .01. And foam is a sheer film
-			// that gathers in folds: how white a spot is, is how far it lies above the cut. Old foam, little above it, stays a film; it was one white carpet)
-			float u_ = 1.0 - 2.0 * m, cut_ = 0.5 + 0.5 * u_ * (0.455 + 0.26 * u_ * u_) - 0.20 * smoothstep(0.85, 1.0, m), vx = v.x + 0.22 * (g.x - 0.5) * near_, fold_ = smoothstep(cut_ + 0.02, cut_ + 0.55, vx);
-			float veil = smoothstep(cut_ - 0.07 - 0.10 * (1.0 - m), cut_ + 0.05 + 0.10 * (1.0 - m), vx) * mix(0.30, 0.95, fold_) * smoothstep(0.0, 0.05, m), top_ = 0.0, tx_ = 0.0; vec2 ts = vec2(0.0);
+			// 0.11.0 (29 Dec; Gary: "I would be happy if the look can match sea of thieves", "Soft cloudy wisps. Can you use cloud work?"): foam lies on the water as thin cloud lies in the sky, by the same laws (look/white_water ww_wisps). The map says which share of
+			// the water is under it; a wide read of the same tile gathers that share in some places and leaves others clear. A swimmer has it a yard from the eye: there small holes fray its thin rims
+			vec4 v = ww_folds(xw), g = ww_folds(xw * 4.3 + 2.7); float wide_ = texture(ww_veil, xw.yx / 71.0 + 0.4).r, by_ = 1.0 - smoothstep(0.004, 0.016, fp), fr_ = 0.0;
+			if (by_ > 0.0) fr_ = by_ * (0.7 * texture(ww_age, vec2(xw.x * 0.94 - xw.y * 0.34, xw.x * 0.34 + xw.y * 0.94) * vec2(0.62, 0.80)).r + 0.3 * texture(ww_age, xw * 2.3 + 0.37).r - 0.5);
+			float m_ = clamp(m * (0.45 + 1.1 * wide_), 0.0, 1.0), full_ = v.x + 0.16 * (g.x - 0.5) * near_ + 0.10 * fr_, fold_ = smoothstep(1.0 - m_, 1.0 - 0.35 * m_, full_);
+			float veil = 0.92 * ww_wisps(full_, mix(v.w, g.w, 0.35 * near_), m_) * smoothstep(0.0, 0.05, m), top_ = 0.0, tx_ = 0.0; vec2 ts = vec2(0.0);
 			if (cap > 0.004) {
 				float own = 0.5 + 0.5 * sf_vs(Xr / 7.0, 91u);
 				for (int k = 0; k < 2; k++) {
 					float ph = sea_clock / 1.2 + 0.5 * float(k) + own, n_ = floor(ph); ph -= n_; vec2 at_ = 1.7 * (xw - vec2(rl.a * 1.2 * (ph - 0.5), 0.0)) + vec2(5.31, 3.17) * mod(n_, 32.0) + 8.0 * float(k); vec4 q = ww_folds(at_); float w = 1.0 - abs(2.0 * ph - 1.0);
 					tx_ += w * (q.x - 0.5); ts += w * q.yz;
 				}
-				tx_ = 0.5 + tx_ * 1.35 + 0.30 * (g.x - 0.5) * near_; top_ = 0.97 * smoothstep(0.94 - 1.14 * cap, 1.36 - 1.10 * cap, tx_);
+				tx_ = 0.5 + tx_ * 0.90 + 0.20 * (g.x - 0.5) * near_ + 0.10 * fr_; top_ = 0.97 * smoothstep(0.94 - 1.14 * cap, 1.36 - 1.10 * cap, tx_);
 			}
 			float deep_ = mix(fold_, smoothstep(0.10, 0.85, tx_), top_); foam = max(veil, top_); o.thick = foam * mix(0.35, 1.0, deep_) * (0.75 + 0.25 * top_); o.milk = 0.75 * smoothstep(0.05, 0.9, max(m, cap));
 			o.body = vec4(mix(v.yz, 1.6 * ts, top_) + 0.8 * g.yz * near_, mix(0.45, 1.0, deep_), foam); fresh = max(fresh, top_);
@@ -543,7 +542,7 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 #ifdef WHITE_VEIL
 	// foam is full of light: a low sun behind it comes through where it is thin, and its lit side goes softly over into its shade. (The sky of a gale is lifted only as far as it is a closed one: a low sun through a gap is bright enough by itself)
 	float nl = dot(N, Ls), sun_ = water_sun_lux * step(0.0, water_sun_air.y), own = clamp(sun_ * max(Ls.z, 0.0) / max(dot(sf_sky_lux(), vec3(0.33)), 1e-3), 0.0, 1.0);
-	return alb * (sun_ * mix(vec3(1.0, 0.97, 0.9), water_sun_in, 0.6) * (0.75 * max(nl, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + sf_sky_lux() * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
+	return alb * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max(nl, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + sf_sky_lux() * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
 #endif
 	return alb * (sf_sun_lux() * max(dot(N, Ls), 0.0) + sf_sky_lux()) / PI * mix(1.0, SF_STORM_SKY, f.storm);
 }
