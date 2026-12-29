@@ -140,9 +140,10 @@ func _stones(list: Array, rubble: Array) -> void:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; mi.material_override = _skin_of(rocks, s.piece, s.get("coat", ""), mi.mesh.get_aabb().size.length() * mi.transform.basis.x.length(), sand, bank)
 			if s.has("map") and mi.material_override is ShaderMaterial: var own_map := rocks._bake_dir(s.piece).path_join("T_%s_RC5_%s.png" % [s.piece, s.map]); if ResourceLoader.exists(own_map): mi.material_override = mi.material_override.duplicate(); mi.material_override.set_shader_parameter("bake_rc", rocks._image_tex(own_map))      # (this very place's bands, level with its neighbours': tools/rock_cast/world_bands.py)
 			if s.has("veil") and mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).get_shader_parameter("blend_h") != null: mi.material_override.set_shader_parameter("blend_h", float(s.veil))      # (m: rock that stands only a hand's length out of the sand would vanish under the veil of a high one)
+			if s.has("paint") and mi.material_override is ShaderMaterial: for k in s.paint: mi.material_override.set_shader_parameter(k, s.paint[k])      # (a stone that is a place of its own is painted by itself: {"paint_k": 1.0, "paint_deep": 1.0, "life_shade": 0.2}, look/rock_surface.gdshader)
 			if s.get("scars", []).size() > 0 and mi.material_override is ShaderMaterial: var cut := PackedVector4Array(); for c in s.scars.slice(0, 6): cut.append(Vector4(c[0], c[2] + lift, -c[1], c[3])); mi.material_override.set_shader_parameter("scar_n", cut.size()); cut.resize(6); mi.material_override.set_shader_parameter("scar", cut)      # (what broke off lies below: "rubble")
 			if s.has("moss") and s.has("map") and CAVE_MOSS and mi.material_override is ShaderMaterial: _mossy(mi.material_override, float(s.moss))      # what grows on this very stone lies in its map's fourth channel (tools/reef/kit/cave_moss.py)
-			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); mi.set_meta("from", [rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), seen[s.piece].drawn.find(q)]); add_child(mi, true)
+			mi.name = String(s.piece); mi.set_meta("rock", rocks._bake_dir(s.piece).path_join(s.piece + ".sdf")); mi.set_meta("form", seen[s.piece].shape); mi.set_meta("from", [rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), seen[s.piece].drawn.find(q)]); add_child(mi, true)
 			ShadowCopy.give(mi, _of_stone(mi, "shadow %s" % ShadowCopy.shape_only, ShadowCopy.make.bind(mi.mesh, mi.transform.basis.x.length()))); _solid(mi, seen[s.piece].shape); _map_copy(mi); if seen[s.piece].shape is ConcavePolygonShape3D and not field.is_empty(): SunMap.stand(mi.transform * (seen[s.piece].shape as ConcavePolygonShape3D).get_faces(), _sand_at)
 			stats.stones += 1; if ReefCell.behind and not part: _to_screen(mi)
 			if stats.stones % 10 == 0: FirstPicture.rest(get_tree())
@@ -210,25 +211,43 @@ static func _light_form(mesh: Mesh, err: float) -> ArrayMesh:
 		pack[Mesh.ARRAY_INDEX] = back; out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, pack)
 	return out
 
-## Stones that are pushed into each other become one rock: each learns from the other's block of distances (tools/rock_cast/rock_field.py) where its skin runs. The one it shares most room with counts.
+## Stones that are pushed into each other become one rock: each learns from the other's block of distances (tools/rock_cast/rock_field.py) where its skin runs. The one that most of its own skin comes close to counts. Only stones that touch:
+## each such stone needs a skin of its own (208 bytes of the 64 KB a Mac takes in one picture), and a big arch's room held 19 stones of which 9 touched it (29 Dec: 49.6 KB, our limit is 48).
+const MEET := 0.5      # m: how close the skins come at their closest, or no line shows between them (mate_h of look/rock_surface.gdshader is where the blend begins, faint)
 func _meet() -> void:
 	var on: Array[MeshInstance3D] = []; for c in get_children(): if c is MeshInstance3D and (c as MeshInstance3D).has_meta("rock"): on.append(c)
-	var blocks := {}
+	var blocks := {}; var forms := {}
 	for a in on:
-		var best := 0.0; var b: MeshInstance3D = null; var box := a.transform * a.mesh.get_aabb()
+		var most := 0; var b: MeshInstance3D = null; var box := a.transform * a.mesh.get_aabb()
 		for q in on:
-			if q == a or not FileAccess.file_exists(String(q.get_meta("rock"))): continue
-			var v := box.intersection(q.transform * q.mesh.get_aabb()).get_volume(); if v > best: best = v; b = q
+			var f := String(q.get_meta("rock")); if q == a or not box.intersects(q.transform * q.mesh.get_aabb()) or not FileAccess.file_exists(f): continue
+			if not blocks.has(f): blocks[f] = _block(f)
+			var n := _touching(_points(a.get_meta("form"), forms), q.transform.affine_inverse() * a.transform, blocks[f], q.transform.basis.x.length()); if n > most: most = n; b = q
 		if b == null: continue
-		var f := String(b.get_meta("rock")); if not blocks.has(f): blocks[f] = _block(f)
-		var m := a.material_override.duplicate() as ShaderMaterial; var k: Array = blocks[f]; a.material_override = m
+		var m := a.material_override.duplicate() as ShaderMaterial; var k: Array = blocks[String(b.get_meta("rock"))]; a.material_override = m
+		for c in a.get_children(): if c is MeshInstance3D and c.name == "Copy_map": c.material_override = m      # (else the skin they shared is handed over as well, for the maps alone)
 		m.set_shader_parameter("mate_map", k[0]); m.set_shader_parameter("mate_reach", k[2] * b.transform.basis.x.length()); m.set_shader_parameter("mate_xf", Projection(Transform3D(Basis.from_scale(Vector3.ONE / k[1].size), -k[1].position / k[1].size) * (global_transform * b.transform).affine_inverse())); stats["meet"] = int(stats.get("meet", 0)) + 1
 
-## [texture, its room in the piece's own metres, reach]
+## Points spread over a stone's skin, at most some thousands: one corner of each triangle a visitor can touch.
+static func _points(shape: Shape3D, forms: Dictionary) -> PackedVector3Array:
+	if forms.has(shape): return forms[shape]
+	var all := (shape as ConcavePolygonShape3D).get_faces() if shape is ConcavePolygonShape3D else PackedVector3Array(); var out := PackedVector3Array(); var step := 3 * maxi(1, all.size() / 3 / 8000)
+	for i in range(0, all.size(), step): out.append(all[i])
+	forms[shape] = out; return out
+
+## How many of them lie within MEET of the other stone's skin, or in it. to: from their stone into the other's own metres; grown: how large that one stands here.
+static func _touching(points: PackedVector3Array, to: Transform3D, k: Array, grown: float) -> int:
+	var n := 0; var g: Vector3i = k[4]; var cell: Vector3 = (k[1] as AABB).size / Vector3(g); var most := 127.5 + 127.5 * MEET / (float(k[2]) * grown); var d: PackedByteArray = k[3]
+	for p in to * points:
+		var c := Vector3i(((p - (k[1] as AABB).position) / cell).floor())
+		if c.x >= 0 and c.y >= 0 and c.z >= 0 and c.x < g.x and c.y < g.y and c.z < g.z and d[c.x + g.x * (c.y + g.y * c.z)] <= most: n += 1
+	return n
+
+## [texture, its room in the piece's own metres, reach, the distances, how many each way]
 static func _block(f: String) -> Array:
 	var b := FileAccess.get_file_as_bytes(f); var h := b.slice(0, 32).to_float32_array(); var nx := int(h[4]); var ny := int(h[5]); var nz := int(h[6]); var im: Array[Image] = []
 	for z in nz: im.append(Image.create_from_data(nx, ny, false, Image.FORMAT_R8, b.slice(32 + z * nx * ny, 32 + (z + 1) * nx * ny)))
-	var t := ImageTexture3D.new(); t.create(Image.FORMAT_R8, nx, ny, nz, false, im); return [t, AABB(Vector3(h[0], h[1], h[2]) - Vector3.ONE * 0.5 * h[3], Vector3(nx, ny, nz) * h[3]), h[7]]
+	var t := ImageTexture3D.new(); t.create(Image.FORMAT_R8, nx, ny, nz, false, im); return [t, AABB(Vector3(h[0], h[1], h[2]) - Vector3.ONE * 0.5 * h[3], Vector3(nx, ny, nz) * h[3]), h[7], b.slice(32), Vector3i(nx, ny, nz)]
 
 ## The maps from above draw a light copy of the stone, everyone else the stone (layers as the reef's: ReefCell._layers)
 func _map_copy(mi: MeshInstance3D) -> void:
