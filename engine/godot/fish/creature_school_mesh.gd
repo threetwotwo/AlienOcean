@@ -376,7 +376,7 @@ static func mouth_front(gs: Array, bl: float, corner: Vector2) -> Vector2:
 		if g.c0.size() < 4 * g.v.size(): continue
 		for k in g.v.size():
 			var q := Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl)
-			if g.c0[4 * k] > 128 and q.x > 0.5 - 0.1 * l and q.y > best.y: best = q
+			if (g.jaw[k] if g.has("jaw") else g.c0[4 * k]) > 128 and q.x > 0.5 - 0.1 * l and q.y > best.y: best = q
 	return best if best.y > -INF else Vector2.ZERO
 
 ## The eye seen from the side: its middle (x, y, the school's frame) and its radius.
@@ -398,6 +398,7 @@ const MOUTH_SHAPES := 8
 const MOUTH_WIDE := 1024      # texels a row: 64 points
 static func _mouth_shapes(m: Mesh, si: int, vs: PackedVector3Array, xf: Transform3D, g: Dictionary) -> void:
 	var bs := m.surface_get_blend_shape_arrays(si); var n := vs.size(); var a: int = g.c0.size() - 4 * n; var moves := PackedInt32Array(); var on := PackedByteArray(); on.resize(n)
+	var jw: PackedByteArray = g.get("jaw", PackedByteArray()); jw.resize(a / 4 + n)      # (the lips are found by what hangs on the lower jaw, and that place is about to hold the points' numbers)
 	var rel: bool = m is ArrayMesh and (m as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE; var far: PackedVector3Array = PackedVector3Array(); far.resize(n)
 	if not rel: far = vs
 	for s in MOUTH_SHAPES:
@@ -408,12 +409,13 @@ static func _mouth_shapes(m: Mesh, si: int, vs: PackedVector3Array, xf: Transfor
 	for k in n:
 		var id := 0
 		if on[k] == 1: moves.append(k); id = first + moves.size()
+		jw[a / 4 + k] = g.c0[a + 4 * k]
 		g.c0[a + 4 * k] = id & 255; g.c0[a + 4 * k + 1] = (id >> 8) & 255; g.c0[a + 4 * k + 2] = id >> 16; g.c0[a + 4 * k + 3] = 0
 	var o: PackedFloat32Array = g.mouth; o.resize(o.size() + moves.size() * 8 * MOUTH_SHAPES); var b := xf.basis
 	for s in 2 * MOUTH_SHAPES:
 		var q: PackedVector3Array = bs[s][Mesh.ARRAY_VERTEX]
 		for j in moves.size(): var d: Vector3 = b * (q[moves[j]] - far[moves[j]]); var at := 4 * (2 * MOUTH_SHAPES * (first + j) + s); o[at] = d.x; o[at + 1] = d.y; o[at + 2] = d.z
-	g.mouth = o; g.mouths = first + moves.size()
+	g.jaw = jw; g.mouth = o; g.mouths = first + moves.size()
 
 ## ... as a picture the shader reads, in the school's frame.
 static func mouth_picture(g: Dictionary, bl: float) -> ImageTexture:

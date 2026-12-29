@@ -92,6 +92,7 @@ const LINK_OF := [0, 0, 1, 2, 4]      # what draws maxilla, throat, lips, sides,
 const PARTS := ["jaw", "maxilla", "throat", "lips", "sides", "cover"]
 const LINK_OWN := 0.5                 # DEFAULT, ESTIMATE: but in a bite, whose own record says it, the jaw draws the throat with it by this share
 const LINK_CALM := Vector2(0.5, 0.7)      # DEFAULT, ESTIMATE: what a breath or a mood asks of throat and covers by itself, in shares of these wider reaches (their own tracks were set for 7 degrees of throat, now 21)
+const LINK_BREATH := 0.25             # DEFAULT, ESTIMATE: in a calm breath the parts follow within this share of its working time, and come back as quickly as they went: each species keeps its own pace and its rest
 const LINK_STEP := 1.0 / 120.0        # s
 
 # Each: spiny back fin, soft back fin, belly fin, tail; 0 = as the maker built it (spread), 1 = folded flat, RAISED = as far up as its muscles take it
@@ -470,7 +471,7 @@ func share(i: int, q: int) -> float: return clampf(wish(i).r, 0.0, 1.0) if q == 
 
 func _link(i: int, dt: float) -> void:
 	var c := wish(i); var o := _own; var b := 10 * i; var bite := _clip[i] == "feed"; var hold := 1.0; var gt := LINK_OWN; var gc := 0.0
-	var T: float = float(data.clips[_clip[i]].tempo) if _clip[i] != "" else 0.5 * air.work / maxf(breath_hz * _rate[i], 0.2)
+	var T: float = float(data.clips[_clip[i]].tempo) if _clip[i] != "" else LINK_BREATH * air.work / maxf(breath_hz * _rate[i], 0.2)
 	if bite: var f: Dictionary = data.clips.feed; var jp := _top(f, "jaw"); hold = maxf(jp * _far[i], 0.05); gt = _top(f, "throat") / jp; gc = _top(f, "cover") / jp
 	var steps := ceili(dt / LINK_STEP); var h := dt / maxi(steps, 1)
 	for s in steps:
@@ -478,7 +479,7 @@ func _link(i: int, dt: float) -> void:
 			var u: float = c.r if LINK_OF[q] == 0 else _kin[b + 2 * LINK_OF[q] - 1]; var g := _lag[3 * q + 2]
 			if q == 1: u = maxf(u * gt * g, o.g * LINK_CALM.x); g = 1.0
 			elif q == 4: var w := hold * maxf(gt, 0.05); u = maxf(maxf(u / w - float(linked.valve), 0.0) / (1.0 - float(linked.valve)) * hold * gc * g, o.b * LINK_CALM.y); g = 1.0
-			var up := _lag[3 * q] * T; var down := _lag[3 * q + 1] * T; if g != 1.0: u *= g
+			var up := _lag[3 * q] * T; var down := _lag[3 * q + 1] * T if _clip[i] != "" else up; if g != 1.0: u *= g
 			var k := b + 2 * q; _kin[k] += (u - _kin[k]) * (1.0 - exp(-h / (up if u > _kin[k] else down))); _kin[k + 1] += (_kin[k] - _kin[k + 1]) * (1.0 - exp(-h / (up if _kin[k] > _kin[k + 1] else down)))
 
 static func _top(clip: Dictionary, drive: String) -> float:
