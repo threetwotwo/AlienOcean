@@ -143,6 +143,12 @@ func lie_line() -> Array:
 	var hips: Vector3 = (pose.pelvisMat as Transform3D).origin
 	return [hips, ((pose.chestMat as Transform3D).origin - hips).normalized()]
 
+## The lower edge of her jacket at her back, left, middle and right of it (the made girl's; her pelvis carries it): no lower the player's picture goes when it tilts to her hands.
+const HEM := [Vector3(-0.11, -0.078, 0.085), Vector3(0, -0.078, 0.103), Vector3(0.11, -0.078, 0.085)]
+func jacket_hem() -> Array:
+	if pose.is_empty() or BodyLen.girl_bind().is_empty(): return []
+	var P: Transform3D = pose.skel["pelvis"]; return HEM.map(func(q: Vector3) -> Vector3: return P * q)
+
 ## How far she is on her feet, 0..1 (the camera looks over her pack then); 0 for the grey swimmer.
 func stand_share() -> float:
 	if pose.is_empty() or BodyLen.girl_bind().is_empty(): return 0.0

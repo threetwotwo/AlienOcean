@@ -18,6 +18,7 @@ const STRETCHED := 0.170                 # ... and straight
 const ASIDE := 0.38                      # rad a wrist turns to the side at most
 const TIP := 0.10                        # ... and a little nearer to it than that
 const LONG_ARM := 0.82                   # of her arm: her hand runs along it that far from her shoulder
+const AMONG := 0.10                      # m: the tips stand so much over her shoulder and her hand still goes over them, as one walks through tall wheat (higher, she is in the meadow)
 const WIDE := 0.16                        # m: what lies under her she looks for so much further out to the side
 const ASIDE_ARM := 0.62                  # ... and there her arm lies so much to the side (the rest of it ahead)
 const WRIST := Vector2(1.05, 0.9)        # rad it bends back and toward the palm at most
@@ -70,7 +71,7 @@ func _what(from: Vector3, go: Vector3, query: Callable) -> Array:
 	var hit: Dictionary = query.call(from, LOOK, null); var hard := [] if hit.is_empty() or not hit.has("normal") else [hit.point, (hit.normal as Vector3).normalized(), 0.0]
 	if not soft_top.is_valid(): return hard
 	var at := from + Vector3(go.x, 0.0, go.z) * 0.12; var top: Dictionary = soft_top.call(at, 0.3); if top.is_empty() or float(top.share) < THIN: return hard
-	var under := from.y - float(top.y); if under < 0.05 or under > LOOK or (not hard.is_empty() and from.distance_to(hard[0]) < under): return hard
+	var under := from.y - float(top.y); if under < -AMONG or under > LOOK or (not hard.is_empty() and from.distance_to(hard[0]) < under): return hard
 	return [Vector3(at.x, float(top.y) - DEEP, at.z), Vector3.UP, 1.0]
 
 ## where this hand would run along it: [the wrist against her shoulder, the way out of the surface, where its fingers lead, the wrist over it, a point of it, soft], or []

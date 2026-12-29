@@ -49,10 +49,9 @@ func _physics_process(dt: float) -> bool:
 		var g: ActorRig = q.rig; var w: Array = q.way; var k = Packet.new(); var what: Array = w[4]
 		if t > 1.0: k.move = Vector2(0, w[2]); k.descend_amount = w[3]; k.thrust = 1.0 if w[5] else 0.0
 		g.tick(dt, k, water, t); g.draw(1.0)
-		var c: Cam = q.cam; var tl: float = c.tilt.x; c.lie = g.lie_share(); c.lie_line = g.lie_line(); c.stand = g.stand_share(); c.touch_at = g.touching(); c.yaw = k.cam_yaw; c.pitch = k.cam_pitch; c.tick(dt, g.eye_point(), Vector2.ZERO, 0.0); q.tilts = maxf(q.tilts, absf(c.tilt.x - tl) / dt)
-		if c.tilt.x > 0.01 and c.lie_line.size() == 2:
-			var hp: Vector3 = c.lie_line[0]; var al: Vector3 = c.lie_line[1]; var je := hp + al * Cam.BELT.x + (c.global_position - hp).slide(al).normalized() * Cam.BELT.y
-			if not c.is_position_behind(je): q.edge = minf(q.edge, c.unproject_position(je).y / root.size.y)
+		var c: Cam = q.cam; var tl: float = c.tilt.x; c.lie = g.lie_share(); c.lie_line = g.lie_line(); c.stand = g.stand_share(); c.touch_at = g.touching(); c.hem = g.jacket_hem(); c.yaw = k.cam_yaw; c.pitch = k.cam_pitch; c.tick(dt, g.eye_point(), Vector2.ZERO, 0.0); q.tilts = maxf(q.tilts, absf(c.tilt.x - tl) / dt)
+		if c.tilt.x > 0.01:
+			for je: Vector3 in c.hem: if not c.is_position_behind(je): q.edge = minf(q.edge, c.unproject_position(je).y / root.size.y)
 		if t < FROM: continue
 		var skel: Dictionary = g.pose.skel; var n := Vector3(what[2], 0, 0) if what[0] == "wall" else Vector3.UP; q.v += (g.body.motor.swimmer.vel as Vector3).length(); q.n += 1; var on := {}
 		for sd: String in ["L", "R"]:
