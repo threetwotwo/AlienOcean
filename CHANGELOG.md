@@ -4,6 +4,17 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A shell's own words in the fish maker: a belly with plates, a gill cover that hardly swings (29 Dec, boxfish thread)
+- What you will see: nothing yet. The yellow boxfish and the longhorn cowfish use them; both wait for Gary's yes to the film of them swimming.
+- WHY: the cowfish tips on its nose to feed and shows its belly for seconds, and that was one flat orange. Six real bellies: gold, amber down the middle, the same bony plates as the flank's with amber seams, fine pale warts.
+- New words in a fish's record, off unless said: `plates.zone.h` (plates between two heights, the flank's own run on), `jaw.linkage.cover` (how far the gill covers swing: 4 degrees on a shell, 23 as before on every other fish). `tools/fish_close.gd` has a view from below, `keel`.
+- Tests: test_plates (belly), test_shell_reach.
+
+## The maker can draw a brow over an eye and a pupil that hangs lopsided (29 Dec, boxfish and fish maker threads; Gary: "the brows are a tiny bit more pronounced and cover the top of the eyes", "The iris can be even more lopsided")
+- What you will see: nothing yet. No fish in the game has these; each is shown to Gary first (the boxfish and the cowfish are the first two).
+- New words in a fish's record: `eye.brow {over, high, turn}`, a shelf of skin over the eye; eye outline `slant` and `sag`, a pupil's upper edge that rises toward the snout and hangs in at its middle; `plates.strung`, spots strung along a line.
+- Every fish from its next pack on: a mark that runs over a crease keeps its edge (`cage/near.py paint_stays`: a point that lost its way on the map finds it again). A horn's broad foot is painted as finely as the skin beside it.
+
 ## New foxface and squirrelfish, right from the front (29 Dec, fish maker thread; Gary's card "Put the new foxface and squirrelfish in the game?": "Yes, both")
 - What you will see: the squirrelfish has the two silver stripes over its forehead and its eyes as far apart as in life; the foxface has one thin white line with a yellow spot instead of a white field, and clearer side fins. The black line behind the squirrelfish's gill is gone.
 - EVERY fish of the close kind: no dark blot or dots on top of a thin snout. WHY: for its own shadow a fish is drawn 2 % slimmer, along the way each face looks, and a chin that looks down rose up through the snout. It goes down the light now (`creature_school.gdshader shade_in`, test S52).
