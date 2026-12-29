@@ -43,17 +43,18 @@ class Surface:
         n = max(int(round(s.n / k)), s.least[0]); u = np.linspace(0, 1, n + 1); return lerp(u, .5 - .5 * np.cos(np.pi * u), .8)      # rows gather at both ends, where an outline turns fastest: evenly spaced, every tip was a cut corner
 
 ROD, PLATE = .06, .085
+def thinning(K): return np.interp(np.linspace(0, 1, K), [0, 1 / 3, 2 / 3, 1], [1., .8, .5, .12])      # how a hair of K points narrows to its tip
 class Hairs(Surface):
-    """bristles: roots, bends and tips (n x 4 x 3), how thick each is at its root; one bone, or one a hair. Each is a ribbon of two faces that narrows to nothing, rolled its own way, so that a fringe never vanishes as a whole"""
+    """bristles: roots, bends and tips (n x 4 x 3, or more points for a long hair that curls), how thick each is at its root; one bone, or one a hair. Each is a ribbon of two faces that narrows to nothing, rolled its own way, so that a fringe never vanishes as a whole"""
     def __init__(s, name, pts, r, bone, paint, thin=.9, share=None, dens=.5, finest=1.6, seed=0):
         s.pts = A(pts, float); s.r = np.broadcast_to(np.asarray(r, float), (len(s.pts),)); long = np.median(np.linalg.norm(np.diff(s.pts, axis=1), axis=-1).sum(1)); w = float(np.median(s.r)); s.long, s.finest, s.seed = long, finest, seed
         s.soft = False; s.name, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.far, s.inner, s.clear, s.ball, s.flip = name, bone, paint, thin, None, share, dens, False, .5, 'plate', None, False; s.high, s.wide = long, max(4 * w, .02)
         c = curve(s.pts[0]); up = unit(np.cross(c.d(.5), [.3, .5, .8])); s.f = lambda u, v: c(u) + up * ((v - .5) * s.wide)[..., None]
     def mesh(s):
-        n = len(s.pts); d = unit(np.gradient(s.pts, axis=1)); g = np.random.default_rng(s.seed); a = g.uniform(0, np.pi, n)[:, None, None]; e = unit(np.cross(d, unit(g.normal(size=(1, 1, 3))))); e = e * np.cos(a) + np.cross(d, e) * np.sin(a); t = np.linspace(0, 1, 4); half = s.r[:, None] * A([1., .8, .5, .12]); P = np.stack([s.pts - e * half[..., None], s.pts + e * half[..., None]], 2).reshape(n, 8, 3); N = np.repeat(np.cross(d, e), 2, axis=1)
-        q = A([[0, 1, 2], [2, 1, 3], [2, 3, 4], [4, 3, 5], [4, 5, 6], [6, 5, 7]]); F = (q[None] + 16 * np.arange(n)[:, None, None]); F = np.concatenate([F, F[..., ::-1] + 8], 1).reshape(-1, 3); P = np.concatenate([P, P], 1); N = np.concatenate([N, -N], 1); a, b, c = P.reshape(-1, 3)[F[0]]
+        n = len(s.pts); d = unit(np.gradient(s.pts, axis=1)); g = np.random.default_rng(s.seed); a = g.uniform(0, np.pi, n)[:, None, None]; e = unit(np.cross(d, unit(g.normal(size=(1, 1, 3))))); e = e * np.cos(a) + np.cross(d, e) * np.sin(a); K = s.pts.shape[1]; t = np.linspace(0, 1, K); half = s.r[:, None] * thinning(K); P = np.stack([s.pts - e * half[..., None], s.pts + e * half[..., None]], 2).reshape(n, 2 * K, 3); N = np.repeat(np.cross(d, e), 2, axis=1)
+        q = A([[2 * i + x for x in w] for i in range(K - 1) for w in ((0, 1, 2), (2, 1, 3))]); F = (q[None] + 4 * K * np.arange(n)[:, None, None]); F = np.concatenate([F, F[..., ::-1] + 2 * K], 1).reshape(-1, 3); P = np.concatenate([P, P], 1); N = np.concatenate([N, -N], 1); a, b, c = P.reshape(-1, 3)[F[0]]
         if np.cross(b - a, c - a) @ N.reshape(-1, 3)[F[0, 0]] < 0: F = F[:, ::-1]
-        U = np.tile(np.repeat(t, 2), 2); V = np.tile([0., 1.], 8); return P.reshape(-1, 3), F, np.tile(U, n), np.tile(V, n), N.reshape(-1, 3)
+        U = np.tile(np.repeat(t, 2), 2); V = np.tile([0., 1.], 2 * K); return P.reshape(-1, 3), F, np.tile(U, n), np.tile(V, n), N.reshape(-1, 3)
 class Thorns(Hairs):
     """stiff spines of a shell: round cones with a bent back, each wearing the very skin it stands on. on = (the piece they stand on, u, v of each root)"""
     def __init__(s, name, pts, r, on, seed=0, finest=3.):
@@ -222,7 +223,7 @@ def build(surfs, bones, R, W, H, k, far=False):
         if isinstance(s, Hairs):
             if k > s.finest: continue
             p, f, hu, hv, no = s.mesh(); x, y, tw, th = R[s.share or s.name]; c = np.zeros((len(p), 4)); c[:, 0], c[:, 1], c[:, 3] = s.thin, 1, PLATE; J = np.zeros((len(p), 4), 'u2'); J[:, 0] = names[s.bone] if isinstance(s.bone, str) else np.repeat([names[b] for b in s.bone], len(p) // len(s.pts)); hv = s.on[0].across(hv) if isinstance(s, Thorns) else hv; Wt = np.zeros((len(p), 4)); Wt[:, 0] = 1
-            own = type(s) is Hairs; half = np.repeat(s.r, 16) * np.tile(np.repeat([1., .8, .5, .12], 2), 2 * len(s.pts)) * np.tile([-1., 1.], 8 * len(s.pts)) if own else 0 * p[:, 0]      # (a hair knows its own half width: the shader keeps it from falling between two pixels)
+            own = type(s) is Hairs; half = np.repeat(s.r, 4 * s.pts.shape[1]) * np.tile(np.repeat(thinning(s.pts.shape[1]), 2), 2 * len(s.pts)) * np.tile([-1., 1.], 2 * s.pts.shape[1] * len(s.pts)) if own else 0 * p[:, 0]      # (a hair knows its own half width: the shader keeps it from falling between two pixels)
             for o, a in zip(out, (p, np.stack([(x + hv * tw) / W, (y + hu * th) / H], -1), c, no, J, Wt, np.stack([half, 0 * half], -1) if own else p[:, [0, 2]], np.full(len(p), own))): o.append(a)
             F.append(f + at); at += len(p); tris[s.name] = len(f); continue
         u = s.rows(k); v = s.round_(k); m = len(v) - 1; U_, V_ = np.meshgrid(u, v, indexing='ij'); P = s.f(U_, V_); P[:, -1] = P[:, 0]; f = cut(s, u, v, P); f = f[:, ::-1] if s.flip else f

@@ -4,7 +4,7 @@
 ## Before 28 Dec the shade's net was made at the first step near her: 1.5 to 2.9 s of standing picture on the Mac, at 61 m of the garden's way in.
 ## Run: godot --path . --rendering-driver vulkan --script res://tests/test_shell_start.gd      (-- --fault: the net is thrown away again after the making, must FAIL)
 extends SceneTree
-const WHO := ["cleaner_shrimp", "boxer_crab"]
+const WHO := ["cleaner_shrimp", "boxer_crab", "banded_shrimp"]
 const KINDS := [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW]
 func _built() -> Array: return KINDS.map(func(k): return RenderingServer.get_rendering_info(k))
 func _initialize() -> void: _run.call_deferred()
