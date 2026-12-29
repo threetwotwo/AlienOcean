@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, light thread): the horizon from high up
+- `world_root.gd`: over 80 m the camera's far plane goes out to the curved sea's edge (the ring mesh reaches 32 km); below, VIEW_FAR_M as before.
+- `look/sea_top`, `look/sky`, `look/agx_post`: the sea melts into the haze at its curved edge, `low` under the level, not at the level line. 0 for an eye up to 2 m.
+
 ## 0.6.0-dev (29 Dec 2026, girl's look thread): the panel under her arms is sewn into the jacket
 - `tools/girl_light/suit_fine/sunk.py` (new), `top.py` gusset(), seam(), lies(): the knitted panel lies 5 mm lower than the padding, which rolls down to its seam all round and puckers there; seven ribs with the collar's colour and small stitches. WHY: it was only drawn on the cloth, at one level with it, redder than collar and cuffs, and read as a sticker (two blind judges, 28 Dec).
 - `panel.py` CALM, `sheet.py` evened(): a sewn line that meets the panel follows evened cloth. WHY: drawn by height it ran in loops over the crumpled cloth and looked like loose thread.

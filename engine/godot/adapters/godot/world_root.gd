@@ -893,6 +893,9 @@ func _process(_dt: float) -> void:
 		if c:
 			var cy := c.global_position.y
 			under_quad.visible = not (cy - water.level >= 2.0 * WaterlineEffect.hs + 1.05 and cy - _eye_wave >= water.level + 0.05)
+			# from high up she sees farther than VIEW_FAR_M: out to the curved sea's edge (look/sea_waves SEA_CURVE_M), which the drawn sea reaches (32 km)
+			var see := maxf(VIEW_FAR_M, 1.05 * sqrt(4.0e5 * maxf(cy - water.level, 0.0))) if is_instance_valid(_surface) and cy > water.level + 80.0 else VIEW_FAR_M
+			if c.far >= VIEW_FAR_M and absf(c.far - see) > 0.02 * see: c.far = see
 			# from the air, things under the sea are drawn where its bent light shows them (look/port_view.gdshaderinc sea_seen)
 			_sea_bent = cy > water.level and is_instance_valid(_surface) and SEA_VIEW > 0.0
 			RenderingServer.global_shader_parameter_set("sea_view", 1.0 if _sea_bent else 0.0)
