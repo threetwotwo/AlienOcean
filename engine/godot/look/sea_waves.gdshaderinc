@@ -50,6 +50,7 @@ const float SEA_TAP2 = 2.0;         // 0.2.0: the v98 4-tap box from this many (
 
 #ifdef SEA_SHORT_WAVES
 const float SEA_PUSH[4] = float[4](1.0, 1.0, 0.40, 0.15);      // a storm: which part of its way sideways each set of waves really goes (sea_disp_at says why). Whoever works out the drawn surface's slope or squeeze asks here too
+const float SEA_RIPPLE[4] = float[4](1.0, 1.0, 0.95, 0.50);      // how steep each band is drawn from above: ripples of a hand's width at their full steepness were crumpled foil by the eye; what is left out is in the mirror's roughness (look/sea_top, sv)
 #endif
 
 vec3 sea_isl(vec3 g) { return vec3(g.x, -g.z, g.y); }
@@ -269,6 +270,9 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 		{      // (the slope belongs to the sheet as it is drawn, held back like it. It was worked out from the whole push: where that folds, the slope ran off to a wall, and dark scribbles stood on smooth water)
 			float sq = -0.5 * (a.z + b.x) + sqrt(0.25 * (a.z - b.x) * (a.z - b.x) + b.y * b.y), room = max(0.72 - held, 0.04), f = c > 1 ? SEA_PUSH[c] : (sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0); held += max(sq, 0.0) * f; a.z *= f; b *= f;
 		}
+#endif
+#ifdef SEA_FINE_TOP
+		a.xy *= SEA_RIPPLE[c];
 #endif
 		sx += w * a.x; sy += w * a.y;
 		dxx += w * a.z; dyy += w * b.x; dxy += w * b.y;

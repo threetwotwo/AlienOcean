@@ -286,7 +286,7 @@ void fragment() {
 	}
 	if (water_style > 0.5 && water_style < 1.5) under = mix(w_nemo(under, th), under, air);
 #ifdef WHITE_VEIL
-	under *= mix(vec3(1.0), vec3(0.40, 1.12, 0.52), clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (a rough sea is full of life stirred up, that takes the blue: Sea of Thieves' teal, not a pool's blue)
+	under *= mix(vec3(1.0), vec3(0.40, 1.12, 0.36), clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (a rough sea is full of life stirred up, that takes the blue: Sea of Thieves' teal, not a pool's blue)
 #endif
 	under *= mix(vec3(1.0), sea_air_white, air);                                  // the water's light in the balance the diver sees it in (WorldRoot.AIR_WHITE)
 	// 0.4.0: light through the crests (tank v374 SEA_SHADE, Gary's "subsurface scattering to catch the light from the
@@ -431,7 +431,7 @@ void fragment() {
 	vec3 g_all = mix(mix(g_disc + g_pts, g_mean, sea_glint_soft), g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
 	// the night eye stands so wide open that every flake went far over the film's white and lost its colour: by night a flake nears GLINT_TOP and no more, its hue kept
 #ifdef WHITE_VEIL
-	g_all = mix(g_mean, g_all, 0.25);      // (few sparks on a soft shine: every ripple was a white flake with a hard edge)
+	g_all = 0.85 * g_mean + min(0.30 * g_pts * sea_sparkle, 9.0 * g_mean) * (1.0 - ms_far); refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
 #endif
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
 	}

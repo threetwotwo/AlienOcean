@@ -542,7 +542,7 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 #ifdef WHITE_VEIL
 	// foam is full of light: a low sun behind it comes through where it is thin, and its lit side goes softly over into its shade. (The sky of a gale is lifted only as far as it is a closed one: a low sun through a gap is bright enough by itself)
 	float nl = dot(N, Ls), sun_ = water_sun_lux * step(0.0, water_sun_air.y), own = clamp(sun_ * max(Ls.z, 0.0) / max(dot(sf_sky_lux(), vec3(0.33)), 1e-3), 0.0, 1.0);
-	return alb * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max(nl, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + sf_sky_lux() * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
+	return alb * vec3(0.80, 0.78, 0.70) * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max(nl, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + sf_sky_lux() * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
 #endif
 	return alb * (sf_sun_lux() * max(dot(N, Ls), 0.0) + sf_sky_lux()) / PI * mix(1.0, SF_STORM_SKY, f.storm);
 }

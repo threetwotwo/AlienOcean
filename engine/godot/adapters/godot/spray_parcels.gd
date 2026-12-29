@@ -8,7 +8,7 @@ var _a: RID; var _b: RID; var _sh: RID; var _pipe: RID; var _ubo: RID; var _set:
 
 func _init(of: FftSea) -> void:
 	name = "SprayParcels"; fft = of; mesh = quads(); cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 200, 800)); layers = 1 << (SeaFloorMap.HERS_LAYER - 1)
-	mat.shader = load("res://look/spray_parcels.gdshader"); mat.render_priority = 4; mat.set_shader_parameter("place", _ta); mat.set_shader_parameter("speed", _tb); mat.set_shader_parameter("grain", WhiteWater.skin("foam_veil")); material_override = mat
+	mat.shader = load("res://look/spray_parcels.gdshader"); mat.render_priority = 4; mat.set_shader_parameter("place", _ta); mat.set_shader_parameter("speed", _tb); mat.set_shader_parameter("grain", WhiteWater.skin("foam_cloud")); material_override = mat
 	fft.riders.append(_step)
 
 static func quads() -> ArrayMesh:

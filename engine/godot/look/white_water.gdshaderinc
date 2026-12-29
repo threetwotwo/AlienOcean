@@ -34,7 +34,7 @@ vec4 ww_folds(vec2 x) {      // x: m along the wind and along the crests. How fu
 	vec4 b = texture(ww_veil, x / 16.0); return vec4(b.r, (b.ba - 0.5) * 2.0, b.g);
 }
 float ww_wisps(float full, float heads, float m) {      // the share m of the water is under it: a thin skin that lets the water through, a full heart (as look/sky_map dens)
-	float x = clamp((full - 1.0 + m) / (0.30 + 0.45 * m), 0.0, 1.0); return 1.0 - exp(-2.8 * pow(x, 1.35) * (0.25 + 1.5 * heads));
+	float x = clamp((full - 1.0 + m) / (0.30 + 0.45 * m), 0.0, 1.0); return 1.0 - exp(-1.7 * pow(x, 1.25) * (0.20 + 1.5 * heads));
 }
 global uniform float sea_clock;         // the waves' own clock, s
 global uniform float sea_top_sd;        // how high the crests of the whole sea stand: their spread, m (FftSea)

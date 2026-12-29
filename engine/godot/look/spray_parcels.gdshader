@@ -22,7 +22,7 @@ void vertex() {
 			eye.xy += d * c.x * len + vec2(-d.y, d.x) * c.y * r; POSITION = PROJECTION_MATRIX * vec4(eye, 1.0);
 			vec3 L = normalize(water_sun_air), V = normalize(w - CAMERA_POSITION_WORLD); float cs = dot(V, L), hg = 0.36 / pow(1.64 - 1.6 * cs, 1.5);      // (g .8, over what an even one gives)
 			vec3 sky = PI * (0.4 * sky_dome_nits(vec3(0.0, 1.0, 0.0)) + 0.3 * sky_dome_nits(normalize(vec3(V.x, 0.6, V.z))) + 0.3 * sky_dome_nits(normalize(vec3(-V.x, 0.6, -V.z))));
-			light_ = (step(0.0, L.y) * water_sun_lux * mix(vec3(1.0, 0.97, 0.9), water_sun_in, 0.6) * (0.25 * min(hg, 6.0) + 0.10) + sky * 0.95) / PI;
+			light_ = (step(0.0, L.y) * water_sun_lux * mix(vec3(1.0, 0.97, 0.9), water_sun_in, 0.6) * (0.28 * min(hg, 6.0) + 0.20) + mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.7) * 1.05) / PI;      // (every drop sends on all colours alike: under a blue sky mist is white with a cool shade, not blue)
 		}
 	}
 }
