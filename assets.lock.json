@@ -46846,55 +46846,6 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_near.glb",
-   "md5": "df13e7919fd9f3522f03c8be5f830967",
-   "bytes": 10629260,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r4_dec29/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish.glb",
-   "md5": "ce87fba75132d3d53c814d463fa2f84d",
-   "bytes": 2636232,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r4_dec29/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD1.glb",
-   "md5": "1fce08c55e9b604453c34b5fcda722a8",
-   "bytes": 371456,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r4_dec29/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD2.glb",
-   "md5": "7800cb4841b12a10bd4cb7497dfb4533",
-   "bytes": 295804,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r4_dec29/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_base.png",
-   "md5": "8d99b93efbe580b17c82cca2f6398e8f",
-   "bytes": 106565,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r4_dec29/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_normal.png",
-   "md5": "de6377a7a06b0eef950a2460784f3bd7",
-   "bytes": 37044,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r4_dec29/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_orm.png",
-   "md5": "f8c6fc40f080d82201dedbd590171fb8",
-   "bytes": 17998,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r4_dec29/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/creatures/zanclus_cornutus_nemo/fish_near.glb",
    "md5": "3c92f4effdc581c9ec7f7b841d12ea83",
    "bytes": 13020376,
@@ -48447,6 +48398,55 @@
    "bytes": 3734128,
    "store": "project files assets/world/new_first_cave_r2/new_first_cave_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/cave_cups.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_near.glb",
+   "md5": "4b9fa919230e7406afa7cf1f88d8ab24",
+   "bytes": 10889080,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r5_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish.glb",
+   "md5": "bbac5083c14355d4cba163c0dcbd9232",
+   "bytes": 2647012,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r5_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD1.glb",
+   "md5": "b4e1f5d0db1988a31d761ea2c2a4e46b",
+   "bytes": 379956,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r5_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD2.glb",
+   "md5": "94af6b5eaee7c3790b18554c143e4d80",
+   "bytes": 300584,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r5_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_base.png",
+   "md5": "e6453bc61e47b21179aa916632963a0c",
+   "bytes": 107354,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r5_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_normal.png",
+   "md5": "fad3154616be1fd1325dfb69b45e53a7",
+   "bytes": 38026,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r5_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_orm.png",
+   "md5": "5d26ae348a992ffbbb5206e00fec18fa",
+   "bytes": 17622,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r5_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
 }
