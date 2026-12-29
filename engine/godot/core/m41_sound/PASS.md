@@ -1,0 +1,65 @@
+# The game's sound: what it must pass (sound thread, 29 Dec 2026)
+
+Gary, 29 Dec: "10/10 sound design. A human should be able to feel and understand what's on the screen just by sound", "Mood", "Immersive", "Layered", "Dynamic. Avoid copy paste", "10/10 sound mixing with checks that maintain atmosphere without ear fatigue/ big jumps in decibel".
+
+After the first version (29 Dec, 04:06Z to 04:40Z): "reduce /soften the crackling sound", "the breaths too", "the game is a stylized one. make sure the ambient sounds reflect a calm, inviting atmosphere. make room for music", "check thalassa for atlas/language/beeps. and then layer some more sounds for rotors/ engine/ thrusts. should be able to hear atlas whirring/whizzing by", "we aRe not going for hyperrealism", "let the picture lead the sounds".
+
+What that means here:
+- The picture leads. The ear measures the picture each tick (sound_ear.gd, look): how large she is in it, how large Atlas is and whether he moves, how much of the bright surface is seen, which animal fills it. Breath, Atlas, waves and that animal follow those numbers; what happens outside the picture is 4 dB softer; while the eye is on Atlas the rest steps back 3 dB. Whatever is seen to move and is silent is a fault; so is a sound with nothing to see.
+- Calm before real. The reef's crackle is a far shimmer, no snap is near, the landing is soft, nothing sharp sticks out.
+- Room for music. The number "music" (0 to 1) takes 3 to 5 dB off everything that goes on; Atlas's words stay. They are in the music's own notes (recipes.json, "scale"); "key" moves them along when the music changes key.
+- Atlas is a machine and a friend: rotors, a motor that climbs when he flies and falls away behind him, a beat of blades, and a language: twelve words, each said in several ways, made from a real ocarina, a breath, a singing glass and a celesta. Thalassa's small robot spoke in the same kind of pairs of notes.
+
+What Gary would notice first if it were fake:
+1. The same splash, breath or bubble twice. No recording comes back before seven tenths of its kind have passed.
+2. A bubble loop, "someone blowing small bubbles": bubbles are born only where the game's bubbles are born, big ones low, small ones high.
+3. Made-up sound: "very bad, sharp, noisy and artificial". Every sound is a piece of a real recording.
+4. A recording of water, breath or an animal played faster or slower ("off"): at most 5 % either way; big and small are different recordings. Motors turn faster and slower as motors do.
+5. One sample for a dive. It has a slap on the surface, a burst of spray and a drop curtain over it; a blow, a cloud of air and single gulps under it; each as large as her fall was fast.
+6. Going under that sounds like a filter switched on. The air's sound and the water's are two worlds that change places as the ear goes through the surface.
+7. A breath that ticks like a clock: it follows the breath that is drawn, deeper after hard work.
+8. The sea stops when nothing happens, or it is a wall of noise. There is always the reef's low body and a far shimmer, both slowly rising and falling; waves breathe slowly overhead.
+9. A tiring noise: what goes on without change sinks back by 4 dB within half a minute, and comes back when something happens.
+10. A robot toy: Atlas purrs softly beside you and nearly falls silent when he hangs still; he is heard when he does something. The same word the same way twice running, or a word every few seconds, makes a toy of him.
+
+| Check | Number | Where |
+|---|---|---|
+| Pieces, curves and buses of every recipe are there | all | S1 tests/test_sound.gd |
+| Same story, same seed: the same sound | piece by piece | S2 |
+| No copy in five minutes | none too soon | S3 |
+| 30, 60, 120 ticks a second: the same happenings, beds as loud | within 1.5 dB | S4 |
+| A bed never runs over its end nor falls back to where it was | 0, under 2 % | S5 |
+| The ear: gulps in order, one dive is one dive, a trembling mark starts a sound once | yes | S6 |
+| Voices | at most 40 of 48, none stolen | S7 |
+| In the game; silent with AO_SOUND=0 and in a run without a window (unless AO_SOUND=1) | yes | S8 |
+| Atlas's words: on the music's scale, never the same way twice running, never over each other | within 12 cents, 0, 0 | S9 |
+| His motor climbs with his rotors; higher coming, lower going; a cut of the camera is no flight | yes | S10 |
+| With music everything that goes on steps back; Atlas's words stay | 3 dB or more | S11 |
+| What is large in the picture is heard in front, what is behind the lens is not; her breath sinks as she grows small in it; the rest steps back while Atlas shows something | yes, 3 dB | S12 |
+| Loudness, whole, without music | -22 LUFS as he approved it (with music -18), 2 over, 4 under; AO_SOUND_LEVEL=home, for a television: 6 softer | MX1 tools/sound/mix_check.py |
+| True peak | -1 dBTP at most | MX2 |
+| Biggest jump (.4 s against the calm just before it) | 12 LU at most | MX3 |
+| Time spent loud | 10 % at most | MX4 |
+| Sharp band 2 to 5 kHz; hiss over 8 kHz | under -6 and -12 dB of the whole | MX5, MX6 |
+| Dead air | .6 s at most, unless it is meant | MX7 |
+| Range between soft and loud | 4 to 15 LU | MX8 |
+| Copies in the finished mix | none | MX9 |
+| Left and right against the middle | 3 to 11 dB under it | MX10 |
+| Rests: 6 LU or more under the whole | 8 % of the time at least | MX11 |
+| A loud sound that stands still | 3 s at most | MX12 |
+| Room for our music (measured from Wonder, Curiosity, Home): what goes on lies under it, band by band | 5 dB from 250 Hz to 4 kHz, before the 3 to 5 dB that music takes off | MX13 |
+| Small sharp ticks that stick out | 1 a second at most (the first version: 3) | MX14 |
+| Each thing is plainly heard through all the rest | 80 % of the times it happens | HC tools/sound/heard_check.py |
+| Every recording has its maker and a licence we may use | all | tools/sound/credits.py --check |
+| Time in the game's step | .5 ms usual | play_track.gd prints it |
+
+A blind critic (29 Dec) got the sound without the picture: it knew the sea, the diver, the leap and the dive; not the jets ("a five-second roar"), the fish, or Atlas ("a calling animal"). Its notes became MX10 to MX12, more recordings for breaths, gulps and stirred water, and jets with a start, a pull and an end. Second version, another critic: it followed the swim, the leap and the dive, and heard Atlas say hello, puzzle, find and succeed ("pitch gestures feel like language"); 64 for understanding. Its notes became the resting motor, the voice's breath and vowels, the softer landing and flicks. Do this again after every big change: a fresh critic, one file, no names.
+
+How to work on it
+- A minute, no picture: `tools/sound/garden_story.gd` (headless, keeps what the ear heard: AO_SOUND_TRACK), then `tools/sound/heard.sh TRACK OUT home "breath gulp limbs jets splash life waves atlas words"` as often as you like after changing recipes.json: the mix, every kind alone and without it, both checks.
+- The page for Gary: `tools/sound/samples.gd` (a sample for each sound), `tools/sound/score.sh TRACK OUT phone` (each layer alone, its loudness ten times a second), then plans/sound/manifesto_build.py in the project files; its SOUNDS.json holds each sound's state and Gary's words.
+- Ordinary sand, no garden: `tools/sound/track_girl.gd`.
+- New recordings: maker and licence into `tools/sound/sources.json`, what to cut into `cuts.json`, then `grains.py RAW OUT` and `credits.py`. Raw ones: project files assets_src/sound/raw_r4_dec29.tar.
+- Claude measures; it cannot hear. Gary's ears are the judge.
+
+Not there yet: the ship, caves (their echo), storms, music itself, voices of the fish.

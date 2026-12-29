@@ -60,6 +60,10 @@ suite sky_pass_2 env CASE=2 $XVFB "$G" --path . --rendering-driver vulkan --fixe
 suite fft_sea $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fft_sea.gd
 suite leaf_chain $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd
 suite leaf_chain_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd -- late
+suite grass_wake $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_wake.gd
+suite grass_wake_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_wake.gd -- dry
+suite grass_rocks $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd
+suite grass_rocks_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd -- norock
 suite bloom env OUT="$OUT" bash tests/run_bloom.sh
 suite reef_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_light.gd
 suite reef_light_moving env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_light_moving.gd

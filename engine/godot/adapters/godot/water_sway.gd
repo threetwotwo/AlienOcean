@@ -11,6 +11,7 @@ extends Node
 
 static var sum := false             # true = every corner of a plant adds the waves up itself (a shader with "#define SWAY_SUM" at its head needs them), as until 24 Dec 2026
 static var now := []                # PlantSway.uniforms in the drawn frame
+static var at_t := 0.0             # game time in the drawn frame
 static var _mats := {}              # ShaderMaterial -> tau (s: how slowly that plant comes back to rest)
 var flow: LagoonCurrent
 var time_fn := Callable()           # Callable() -> float: game time at this drawn frame
@@ -83,7 +84,7 @@ func _process(dt: float) -> void:
 	if flow == null or not time_fn.is_valid() or _mats.is_empty(): return
 	if _sway == null: _sway = PlantSway.new(flow)
 	var t: float = time_fn.call(); var u := _sway.uniforms(t); var c := _clock(t); var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	now = u; WaterSwayTable.write(u, -_step * float(c[1]), cam.global_position if cam != null else Vector3.ZERO)
+	now = u; at_t = t; WaterSwayTable.write(u, -_step * float(c[1]), cam.global_position if cam != null else Vector3.ZERO)
 	for m: ShaderMaterial in _mats:
 		m.set_shader_parameter("sway_tau", _mats[m]); m.set_shader_parameter("sway_mean", u[2])
 		if sum: m.set_shader_parameter("sway_k", u[0]); m.set_shader_parameter("sway_u", u[1])

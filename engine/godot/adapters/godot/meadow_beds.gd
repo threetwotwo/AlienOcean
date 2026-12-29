@@ -27,7 +27,7 @@ const PATCH_M := SHADE_M          # m: from here on a patch is drawn as one (so 
 var tick_us := 1500              # what planting may take of a tick (a check may give it more)
 const FIRST_US := 5000            # while the beds first stand up
 const SKY := 6.0
-const STAY := 6.0                 # s after the last touch: by then every leaf is back
+const STAY := 9.0                 # s after the last touch: by then every leaf is back
 var field: GrassField             # whose meshes, current and movers these are
 var xf := Transform3D.IDENTITY    # the layout's place in the world
 var material: ShaderMaterial
@@ -90,7 +90,7 @@ static func _pack(o: PackedFloat32Array) -> PackedByteArray: return o.to_byte_ar
 func touch(mv: GrassField.LeafMovers, t: float) -> void:
 	for i in mv.count:
 		if not mv.is_body(i) or mv.a[i].y > reach.end.y: continue
-		var q := _in * Vector3(0.5 * (mv.a[i].x + mv.b[i].x), 0.0, 0.5 * (mv.a[i].z + mv.b[i].z)); var r: float = mv.c[i].w + 1.2
+		var q := _in * Vector3(0.5 * (mv.a[i].x + mv.b[i].x), 0.0, 0.5 * (mv.a[i].z + mv.b[i].z)); var r: float = mv.c[i].w + (1.8 if field.sheet != null else 1.2)
 		for d in [Vector2.ZERO, Vector2(r, r), Vector2(-r, r), Vector2(r, -r), Vector2(-r, -r)]:
 			var s = _over.get(Vector2i(floori((q.x + d.x) / float(head.square)), floori((q.z + d.y) / float(head.square))))
 			if s == null or not s.has("mmi"): continue

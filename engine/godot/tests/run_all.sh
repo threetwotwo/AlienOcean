@@ -392,6 +392,7 @@ AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/t
 AO_GIRL_GENTLE=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_gentle.gd >/dev/null 2>&1 && { echo "GIRL GENTLE STROKES PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL GENTLE STROKES planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_touch.gd > "$OUT/girl_touch.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_touch.txt"
 AO_GIRL_TOUCH=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_touch.gd >/dev/null 2>&1 && { echo "GIRL TOUCH PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL TOUCH planted fault caught"
+"$G" --headless --path . --script res://tests/test_girl_ledge.gd > "$OUT/girl_ledge.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_ledge.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_ways.gd > "$OUT/girl_ways.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_ways.txt"
 AO_GIRL_WAYS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_ways.gd >/dev/null 2>&1 && { echo "GIRL WAYS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL WAYS planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_feet.gd > "$OUT/girl_feet.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_feet.txt"
@@ -435,6 +436,7 @@ grep -E "^FAIL" "$OUT/surfacing.txt"; echo "surfacing: $(grep -cE "^PASS" "$OUT/
 # game root G10) report only unless AO_TIMING_GATE=1.
 if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
   echo "== M34 bubbles"; bash tests/run_bubbles.sh > "$OUT/bubbles.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/bubbles.txt"
+  echo "== M41 sound"; bash tests/run_sound.sh > "$OUT/sound.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|SOUND|CREDITS" "$OUT/sound.txt"
   echo "== M40 splash and wake"; bash tests/run_splash.sh > "$OUT/splash.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/splash.txt"
   echo "== M31 fish schools"; OUT="$OUT" bash tests/run_school.sh 2 40 > "$OUT/school.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/school.txt"
   echo "== M12 open world streaming"; OUT="$OUT" bash tests/run_streaming.sh > "$OUT/streaming.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/streaming.txt"
