@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A banded coral shrimp lives at the leaning trees (29 Dec, crab and shrimp thread; Gary's card, 07:48 Bangkok: "Yes, at the two leaning trees")
+- What you will see: on the sunlit rock at the foot of the second leaning tree, 2 m from the harlequin pair, a new shrimp with its arms raised like a boxer's, dark red bands with rows of thorns, a milky body with a white saddle glowing inside, a white blaze between the eyes, blue under the belly, snow white feelers. About twice life size.
+- Hairs and feelers of every crab and shrimp are drawn a little firmer far off and no longer break into dots seen edge on.
+
 ## Her pupils stay whole when she glances aside or down (29 Dec, girl's look thread; found by the check up close that the girl's body thread asked for)
 - What you will see: when she glances far to the side (over her shoulder, at her hand) both pupils stay whole and she looks curious; before, half a pupil went behind the corner of the eye by her nose, or under her lid as she looked down, and the look turned sly for up to a second.
 - WHY: the rig lets an eye turn 35 degrees, as a person's does, but her iris is drawn wide, and the corner of her eye stands at 31. It was rare until the new rest gave her eyes real things to look at. Now they follow exactly up to 6 degrees and near 13; her head goes the rest (`adapters/godot/girl_model.gd` EYE_SIDE, like EYE_UP_SHARE for looking up). Looking down, her lids follow half of the way (LID_DOWN; a person's 0.85 laid them over half the pupil). `AO_GIRL_EYE_SIDE=0` = before, both.
