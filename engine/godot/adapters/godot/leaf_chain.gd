@@ -1,4 +1,4 @@
-## Leaf chain 0.1.0 (thread "Rebuild the seagrass", 22 Dec 2026; Gary: "Make sure the grass never clips and reacts to things swimming/moving through
+## Leaf chain 0.2.0 (thread "Rebuild the seagrass", 22 Dec 2026; Gary: "Make sure the grass never clips and reacts to things swimming/moving through
 ## it"): the memory of leaves that something touches. Each is a bending blade of N stretches, held at its foot; what touches it turns the whole length below the
 ## touch a little (look/leaf_chain.glsl says how and why), and let go it comes back slowly. One compute pass a frame on the renderer's own device; the
 ## leaves' shader reads how far each is turned from a small picture. Without a renderer (headless) nothing bends.
@@ -8,14 +8,16 @@ extends RefCounted
 const N := 10              # stretches a leaf
 const ROW := 128           # leaves a row of the picture
 const CAP := 32768         # leaves that can be kept at once: the garden's bed for good, the outer beds' squares while something is in them
-const REST := 0.9          # s: how slowly a leaf comes back (after 2.7 s a twentieth is left)
+const REST := 1.2          # s: how slowly a leaf comes back (after 3.6 s a twentieth is left; 0.9 until 29 Dec 2026)
+const HEAD := 68           # rows of the frame's numbers before the bodies
 const SOFT_M := 0.10       # m: how far ahead of a body the water it moves already bends a leaf
 const SOFT_S := 0.12       # s: how quickly
 const ELL := 0.25
 const FOOT := 1.0
 const MOST := 2.2
 const TURN := 0.35
-const ROUNDS := 5
+const EVEN_S := 0.1
+const ROUNDS := 8
 const STEP := 1.0 / 45.0   # s: a longer frame is taken in two or more
 
 var rd: RenderingDevice = null
@@ -24,6 +26,9 @@ var used := 0              # leaves up to the last block in use
 var _pipe: RID; var _shader: RID; var _leaves: RID; var _kept: RID; var _frame: RID; var _tex: Array[RID] = []; var _set: RID      # _tex: now, a frame ago
 var _blocks := []          # [[first, count, free], ...] in order
 var _bad := false
+var rest := REST
+var sheet = null           # WaterSheet: the water that what swims by moves (opened before start()); null = only a touch bends a leaf
+var _none: RID; var _lin: RID
 
 static func source() -> String:
 	var g := FileAccess.get_file_as_string("res://look/leaf_chain.glsl"); var c := FileAccess.get_file_as_string("res://look/ribbon_leaf.gdshaderinc")
@@ -43,13 +48,15 @@ func build(device: RenderingDevice, cap := CAP) -> void:
 	var sp := rd.shader_compile_spirv_from_source(src)
 	if sp.compile_error_compute != "": push_error("leaf_chain.glsl: " + sp.compile_error_compute); _bad = true; return
 	_shader = rd.shader_create_from_spirv(sp, "leaf_chain"); _pipe = rd.compute_pipeline_create(_shader)
-	_leaves = rd.storage_buffer_create(cap * 80); _kept = rd.storage_buffer_create(cap * (N + 1) * 8); _frame = rd.storage_buffer_create((57 + 4 * 40) * 16)
+	_leaves = rd.storage_buffer_create(cap * 80); _kept = rd.storage_buffer_create(cap * (N + 1) * 8); _frame = rd.storage_buffer_create((HEAD + 4 * 40) * 16)
 	rd.buffer_clear(_leaves, 0, cap * 80); rd.buffer_clear(_kept, 0, cap * (N + 1) * 8)
 	for i in 2:
 		var f := RDTextureFormat.new(); f.width = N * ROW; f.height = cap / ROW; f.format = RenderingDevice.DATA_FORMAT_R16G16_SFLOAT
 		f.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
 		var t := rd.texture_create(f, RDTextureView.new()); rd.texture_clear(t, Color(0, 0, 0, 0), 0, 1, 0, 1); _tex.append(t)
-	var us := []
+	if sheet == null or sheet._t.is_empty(): var f := RDTextureFormat.new(); f.width = 4; f.height = 4; f.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT; f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT; _none = rd.texture_create(f, RDTextureView.new()); rd.texture_clear(_none, Color(0, 0, 0, 0), 0, 1, 0, 1)
+	var ss := RDSamplerState.new(); ss.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; ss.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; ss.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; ss.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; _lin = rd.sampler_create(ss)
+	var us := []; var fl := RDUniform.new(); fl.binding = 4; fl.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; fl.add_id(_lin); fl.add_id(_none if _none.is_valid() else sheet._t[0]); us.append(fl)
 	for b in [[0, _leaves], [1, _kept], [2, _frame], [3, _tex[0]]]:
 		var u := RDUniform.new(); u.binding = b[0]; u.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE if b[0] == 3 else RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER; u.add_id(b[1]); us.append(u)
 	_set = rd.uniform_set_create(us, _shader, 0)
@@ -57,7 +64,7 @@ func build(device: RenderingDevice, cap := CAP) -> void:
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE or _tex.is_empty(): return
 	now.texture_rd_rid = RID(); was.texture_rd_rid = RID()      # a material may outlive its grass (WaterSway keeps them): it must not ask for pictures that are gone
-	if rd == RenderingServer.get_rendering_device(): RenderingServer.call_on_render_thread(free_all.bind(rd, [_pipe, _shader, _leaves, _kept, _frame] + _tex))
+	if rd == RenderingServer.get_rendering_device(): RenderingServer.call_on_render_thread(free_all.bind(rd, [_pipe, _shader, _leaves, _kept, _frame, _lin, _none] + _tex))
 static func free_all(device: RenderingDevice, ids: Array) -> void:
 	for r: RID in ids: if r.is_valid(): device.free_rid(r)
 
@@ -87,20 +94,27 @@ func _put(at: int, rows: PackedByteArray) -> void:
 	if _bad or rd == null or rows.is_empty(): return
 	var n := rows.size() / 80; rd.buffer_update(_leaves, at * 80, rows.size(), rows); rd.buffer_clear(_kept, at * (N + 1) * 8, n * (N + 1) * 8)
 
-## Once a drawn frame. sway: PlantSway.uniforms + [tau]; bodies: LeafMovers.
-func frame(dt: float, sway: Array, mv) -> void:
-	if used == 0: return
-	var rows: PackedVector4Array = mv.rows(); RenderingServer.call_on_render_thread(_run.bind(used, dt, pack(sway, rows), rows.size() / 4, mv.bound))
+## every leaf at rest at once (after a cut)
+func lay_down() -> void:
+	RenderingServer.call_on_render_thread(func(): if rd != null and not _bad: rd.buffer_clear(_kept, 0, CAP * (N + 1) * 8); for t in _tex: rd.texture_clear(t, Color(0, 0, 0, 0), 0, 1, 0, 1))
 
-static func pack(sway: Array, rows: PackedVector4Array) -> PackedByteArray:
-	var f := PackedVector4Array(); f.append_array(sway[0]); f.append_array(sway[1]); f.append(Vector4(sway[2].x, sway[2].y, sway[3], 0.0)); f.append_array(rows); return f.to_byte_array()
+## Once a drawn frame. sway: PlantSway.uniforms + [tau], and PlantSway.life; bodies: LeafMovers.
+func frame(dt: float, sway: Array, mv, rows: PackedVector4Array) -> void:
+	if used == 0: return
+	RenderingServer.call_on_render_thread(_run.bind(used, dt, pack(sway, rows, sheet.place() if sheet != null else Vector4.ZERO), rows.size() / 4, mv.bound))
+
+static func pack(sway: Array, rows: PackedVector4Array, sheet_at := Vector4.ZERO) -> PackedByteArray:
+	var li: Array = sway[4] if sway.size() > 4 else [_still(), _still()]
+	var f := PackedVector4Array(); f.append_array(sway[0]); f.append_array(sway[1]); f.append(Vector4(sway[2].x, sway[2].y, sway[3], 0.0)); f.append_array(li[0]); f.append_array(li[1]); f.append(sheet_at); f.append_array(rows); return f.to_byte_array()
+
+static func _still() -> PackedVector4Array: var o := PackedVector4Array(); o.resize(5); return o
 
 func _run(n: int, dt: float, data: PackedByteArray, bodies: int, bound: Vector4) -> void:
 	if _bad or rd == null: return
 	rd.texture_copy(_tex[0], _tex[1], Vector3.ZERO, Vector3.ZERO, Vector3(N * ROW, ceili(float(n) / ROW), 1), 0, 0, 0, 0)
 	rd.buffer_update(_frame, 0, data.size(), data); var pc := PackedByteArray(); pc.resize(48)
 	pc.encode_s32(0, n); pc.encode_s32(4, bodies); pc.encode_s32(8, clampi(ceili(dt / STEP), 1, 6)); pc.encode_s32(12, ROW)
-	pc.encode_float(16, dt); pc.encode_float(20, REST); pc.encode_float(24, SOFT_M); pc.encode_float(28, SOFT_S); for i in 4: pc.encode_float(32 + 4 * i, bound[i])
+	pc.encode_float(16, dt); pc.encode_float(20, rest); pc.encode_float(24, SOFT_M); pc.encode_float(28, SOFT_S); for i in 4: pc.encode_float(32 + 4 * i, bound[i])
 	var l := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(l, _pipe); rd.compute_list_bind_uniform_set(l, _set, 0); rd.compute_list_set_push_constant(l, pc, pc.size())
 	rd.compute_list_dispatch(l, (n + 63) / 64, 1, 1); rd.compute_list_end()
 
@@ -113,10 +127,11 @@ static func step(be: PackedVector2Array, root: Vector3, q: Array, W: float, rise
 	for i in bodies:
 		var A := rows[4 * i]; var B := rows[4 * i + 1]
 		if nb.size() < 12 and (root + Vector3(0, 0.4 * L, 0)).distance_to(0.5 * (_v(A) + _v(B))) < 0.5 * _v(A).distance_to(_v(B)) + maxf(A.w, B.w) + SOFT_M + 0.8 * L: nb.append(4 * i)
-	var subs := clampi(ceili(dt / STEP), 1, 6); var h := dt / subs; var back := exp(-h / REST); var ease := 1.0 - exp(-h / SOFT_S)
+	var subs := clampi(ceili(dt / STEP), 1, 6); var h := dt / subs; var back := exp(-h / REST); var ease := 1.0 - exp(-h / SOFT_S); var even := 0.25 * (1.0 - exp(-h / EVEN_S))
 	for u in subs:
 		var f := float(u + 1) / subs
-		for j in N: be[j] = _hold(be[j] * back, b0[j], j, q)
+		var pre := be[0]
+		for j in N: var e := be[j]; be[j] = _hold((e + even * (pre + (be[j + 1] if j < N - 1 else e) - 2.0 * e)) * back, b0[j], j, q); pre = e
 		if nb.is_empty(): continue
 		var P := places(be, b0, root, L, rise)
 		for r in maxi(rounds, 1):
@@ -141,7 +156,7 @@ static func places(be: PackedVector2Array, b0: PackedVector2Array, root: Vector3
 	return P
 static func _hold(e: Vector2, b0: Vector2, j: int, q: Array) -> Vector2:
 	var b := (b0 + e).limit_length(MOST); var w: float = (q[4] as Vector2).length()
-	if w > 0.0: var n: Vector2 = q[4] / w; b -= n * maxf(b.dot(n) - (w - 1.0) * GrassField.leaf_rise((j + 0.5) / N), 0.0)
+	if w > 0.0 and w < 3.5: var n: Vector2 = q[4] / w; b -= n * maxf(b.dot(n) - (w - 1.0) * GrassField.leaf_rise((j + 0.5) / N), 0.0)
 	return b - b0
 static func meet(p: Vector3, p1: Vector3, a: Vector3, b: Vector3) -> Vector2:
 	var u := p1 - p; var v := b - a; var r := p - a; var A := u.dot(u) + 1e-9; var E := v.dot(v) + 1e-9; var F := v.dot(r); var C := u.dot(r); var B := u.dot(v); var den := A * E - B * B

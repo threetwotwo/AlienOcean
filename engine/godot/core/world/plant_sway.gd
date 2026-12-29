@@ -47,6 +47,23 @@ func tip(at: Vector2, t: float, tau: float) -> Vector2:
 		d += Vector2(c[4], c[5]) * ((cos(th) / tau - c[2] * sin(th)) / (1.0 / (tau * tau) + c[2] * c[2]))
 	return d
 
+## The meadow's own life (thread "Make the grass react to her", 29 Dec 2026; Gary: "if they are too stationary like they are now, they read as plastic"): where water runs over a soft bed,
+## its top rolls in long slow waves that travel with the current (monami, "Ackerman and Okubo 1993"), and no two leaves stir alike. Metres at the tip.
+## [length of the wave m (0 = every leaf by itself), its speed m/s or, by itself, its period s, how far m, turned from the current rad, how much of a leaf's own phase]
+const LIFE := [[3.4, 0.42, 0.105, 0.0, 0.10], [2.1, 0.47, 0.06, 0.45, 0.14], [1.25, 0.40, 0.035, -0.6, 0.2], [0.0, 4.3, 0.030, 1.35, 1.0], [0.0, 6.1, 0.030, 0.2, 3.0]]
+static func life(t: float, comb: Vector2, k := 1.0) -> Array:
+	## [life_k, life_u] of look/ribbon_leaf.gdshaderinc; the phases are wrapped here, in doubles
+	var a := PackedVector4Array(); var b := PackedVector4Array(); var c := comb.normalized()
+	for w: Array in LIFE:
+		var d := c.rotated(float(w[3])); var q: Vector2 = d * (TAU / float(w[0])) if w[0] > 0.0 else Vector2.ZERO; var om: float = q.length() * float(w[1]) if w[0] > 0.0 else TAU / float(w[1]); var s: Vector2 = d * float(w[2]) * k
+		a.append(Vector4(q.x, q.y, om, fposmod(-om * t, TAU))); b.append(Vector4(s.x, s.y, w[4], 0.0))
+	return [a, b]
+static func alive(at: Vector2, ph: float, l: Array) -> Array:
+	## [what it adds to the foot's, to the tip's], as pose_of() does
+	var d0 := Vector2.ZERO; var d1 := Vector2.ZERO
+	for i in l[0].size(): var k: Vector4 = l[0][i]; var u: Vector4 = l[1][i]; var th := k.x * at.x + k.y * at.y + k.w + ph * u.z; d1 += Vector2(u.x, u.y) * sin(th); d0 += Vector2(u.x, u.y) * (0.45 * cos(th))
+	return [d0, d1]
+
 func uniforms(t: float) -> Array:
 	## [sway_k: (kx, kz, w, phase now), sway_u: (ux, uz, 0, 0), the mean flow]; the phase is wrapped here, in doubles, so a long
 	## session keeps its precision on the GPU
