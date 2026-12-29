@@ -9,11 +9,11 @@
 extends RefCounted
 static var ON := OS.get_environment("AO_EYE_LIFE") != "0"
 const D := PI / 180.0
-const QUICK := Vector2(0.22, 0.55)      # s between two hops of one reading ...
-const HOLD := Vector2(0.9, 2.8)         # ... and the long look after it
-const HOPS := Vector2i(1, 3)
+const QUICK := Vector2(0.20, 0.45)      # s between two hops of one reading ...
+const HOLD := Vector2(0.6, 1.7)         # ... and the long look after it (up to 2.8 s in the first film: half of the time nobody saw her eyes move; people make two or three jumps a second)
+const HOPS := Vector2i(2, 4)
 const SPOTS := 4                        # of one thing, the first is its middle
-const HOME := 0.42                      # share of the hops that go to the middle
+const HOME := 0.38                      # share of the hops that go to the middle
 const LEAST := 0.9 * D                  # a hop shorter than this is not worth it
 const NEAR := 0.35 * D
 const STEP := 0.3                       # share of the hops that are only a small step beside where she looks (0.6 to 1.9 degrees)

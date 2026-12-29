@@ -1,5 +1,5 @@
 ## The small life of her eyes (core/m04_body/eye_life.gd; 29 Dec 2026, Gary: "Add micro movements to eyeballs like real ones do"), two minutes of each at 60 pictures a second.
-##   E1 watching a thing an arm's length and a half away: 40 to 100 hops a minute, none under half a degree, none over 9; small ones and large ones (a sixth under 2 degrees, half over 1.5: enough to see up close)
+##   E1 watching a thing an arm's length and a half away: 70 to 130 hops a minute (people make two or three a second, most of them too small to see), none under half a degree, none over 9; small ones and large ones (a sixth under 2 degrees, half over 1.5: enough to see up close)
 ##   E2 it reads, it does not shake: quick hops and long looks (the longest at least 5 times the shortest), back in the middle for a third of the time or more, never off the thing (5 degrees)
 ##   E3 a hop takes 20 to 45 ms: two or three pictures, as real eyes'
 ##   E4 a long jump of her gaze lands short by 3 to 10 of 100 (now and then over) and is put right within a quarter of a second
@@ -22,7 +22,7 @@ func _run(e, secs: float, what: Variant, dist: float, effort: float) -> Dictiona
 	ways.sort(); looks.sort(); return {"ways": ways, "looks": looks, "home": float(home) / n, "far": far, "wide": wide, "leap": leap, "most": most, "a_minute": ways.size() * 60.0 / secs}
 func _initialize() -> void:
 	var e = EyeLife.new(); _run(e, 8.0, "coral", 1.5, 0.0); var a := _run(e, 120.0, "coral", 1.5, 0.0); var w: Array = a.ways if not a.ways.is_empty() else [0.0]; var l: Array = a.looks if not a.looks.is_empty() else [1.0]
-	_say(a.a_minute > 40.0 and a.a_minute < 100.0 and w[0] > 0.5 and w[-1] < 9.0 and w[w.size() / 2] > 1.5 and w[w.size() / 6] < 2.0, "E1 %.0f hops a minute, %.1f to %.1f degrees, a sixth under %.1f, half over %.1f" % [a.a_minute, w[0], w[-1], w[w.size() / 6], w[w.size() / 2]])
+	_say(a.a_minute > 70.0 and a.a_minute < 130.0 and w[0] > 0.5 and w[-1] < 9.0 and w[w.size() / 2] > 1.5 and w[w.size() / 6] < 2.0, "E1 %.0f hops a minute, %.1f to %.1f degrees, a sixth under %.1f, half over %.1f" % [a.a_minute, w[0], w[-1], w[w.size() / 6], w[w.size() / 2]])
 	_say(l[-1] > 5.0 * l[0] and a.home > 0.33 and a.home < 0.8 and a.far < 5.0, "E2 looks of %.2f to %.2f s, in the middle for %.0f of 100, at most %.1f degrees off it" % [l[0], l[-1], a.home * 100.0, a.far])
 	_say(EyeLife.dur(deg_to_rad(0.9)) > 0.020 and EyeLife.dur(deg_to_rad(9.0)) < 0.045 and a.most < 0.045, "E3 the longest hop takes %.0f ms" % (a.most * 1000.0))
 	var least := INF; var worst := 0.0; var right := 0.0; var over := 0
