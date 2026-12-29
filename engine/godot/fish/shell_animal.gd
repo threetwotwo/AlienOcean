@@ -23,7 +23,7 @@ var skin: ShaderMaterial
 var unit := 0.028                     # m: one unit of the maker's
 var size := 1.0
 var ground := Callable()
-var shade_on := Callable()              # where the soft shade under it lies, when that is not where its feet stand (an anemone's skin between the arms)
+var on_soft := false                   # it sits among the arms of a soft animal, whose own skin draws the shade under it (look/soft_life.gdshader)
 var eye_at := func() -> Vector3: return get_viewport().get_camera_3d().global_position if is_inside_tree() and get_viewport().get_camera_3d() else Vector3(0, 1e6, 0)
 var t := 0.0
 var id := {}                          # bone name -> number
@@ -188,7 +188,7 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 		if l.get("soft", 0.0) > 0.0 and l.has("was"):      # (a leg that has just become a hand, or a foot again, does not jump into its new bend)
 			l.soft -= dt; for i in 4: skel.set_bone_pose_rotation(id[l.bones[i]], (l.was[i] as Quaternion).slerp(skel.get_bone_pose_rotation(id[l.bones[i]]), 1.0 - exp(-dt * 13.0) if l.soft > 0.0 else 1.0))
 	_beat += 1
-	if _beat % (2 if far < 1.2 else 4) == 1 and far < STILL_M: _contact(up)      # every other tick, or every fourth from farther off: a soft shade
+	if _beat % (2 if far < 1.2 else 4) == 1 and far < STILL_M and not on_soft: _contact(up)      # every other tick, or every fourth from farther off: a soft shade
 	if _beat % 4 == 0 or far < 1.2: for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
 
 ## Is it anywhere near what the camera shows? Wide: 70 degrees off its middle, the corner of the widest picture lies 55 off. No camera (a test, a tool) = yes
@@ -223,7 +223,7 @@ func _contact(up: Vector3) -> void:
 	far = far * size * 1.6; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
 	if global_position.distance_to(_net_at) > (0.01 if seen_from < 1.8 else 0.025) or fw.dot(_net_way) < (0.985 if seen_from < 1.8 else 0.94):
 		_net_at = global_position; _net_way = fw; _net_p.clear()
-		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append((shade_on.call(g, up) if shade_on.is_valid() else _floor(g, up)) + up * 0.0002)      # (the shader keeps it before the ground; higher up, a toe stood through its own shade)
+		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0002)      # (the shader keeps it before the ground; higher up, a toe stood through its own shade)
 	_net_marks()
 	if _net_at.distance_to(_net_drawn) < 1e-4 and fw.dot(_net_seen) > 0.99995: return
 	_net_drawn = _net_at; _net_seen = fw; _net.global_transform = Transform3D.IDENTITY

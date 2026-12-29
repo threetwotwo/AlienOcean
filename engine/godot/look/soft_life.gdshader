@@ -33,12 +33,14 @@ uniform vec4 mover_b[MOVERS];         // back end, radius
 uniform vec4 mover_c[MOVERS];         // x, y: how long ago it was there (0 now .. 1 at rest again); z: how much it counts; w: half its length
 uniform vec4 mover_bound = vec4(0.0, -1e6, 0.0, 0.0);
 uniform int movers = 0;
-#define RESTS 12
+#ifdef SITS                            // only the one animal somebody sits in wears this program, and only while he is there (SoftLife.sit)
+#define RESTS 14
 uniform vec4 rest_a[RESTS];           // who sits among its arms (adapters/godot/soft_perch.gd), as round capsules: one end, radius
 uniform vec4 rest_b[RESTS];           // the other end; w: 1 = the arms lie against it, 0 = it only shades them (a foot), 2 = they only keep out of it (before his face)
 uniform vec4 rest_bound = vec4(0.0, -1e6, 0.0, 0.0);
 uniform float rest_tube = 0.008;      // m: half as thick as an arm is
 uniform int rests = 0;
+#endif
 uniform float rooted = 0.0;           // 1 = the arms grow out of the flesh with a wide soft foot, dark between them; 0 = as they were made
 
 instance uniform float cast_k = 0.0;
@@ -66,7 +68,9 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 varying vec3 wpos;
 varying float open_;
-varying float rest_dim;            // what someone sitting there leaves of the light (fragment() to light())
+#ifdef SITS
+varying float rest_dim;               // what someone sitting there leaves of the light (fragment() to light())
+#endif
 varying float along;                  // 0 at an arm's foot .. 1 at its end; the body -1
 varying vec4 fur;                     // the body: the colour of its polyps' heads (sRGB), how furred it is
 varying vec3 at_rest;                 // where on the body this is, before it folds
@@ -102,6 +106,7 @@ vec3 curve(vec2 a, vec2 b, float L, float h) {   // the sum of its directions fr
 	return h * L * (0.173927 * (dir_of(mix(a, b, h * 0.069432)) + dir_of(mix(a, b, h * 0.930568))) + 0.326073 * (dir_of(mix(a, b, h * 0.330009)) + dir_of(mix(a, b, h * 0.669991))));
 }
 
+#ifdef SITS
 // how much farther an arm must lean so that it lies against who sits there and not in it: asked at three places along it, twice
 // (mostly away from his middle, each arm by where it grows: pushed only off the nearest part of him, arms crossed before his face)
 vec2 make_room(vec3 off, vec3 root, vec2 foot, vec2 tip, vec2 bend, float L, float s, float tube, mat4 M, mat3 B) {
@@ -118,6 +123,7 @@ vec2 make_room(vec3 off, vec3 root, vec2 foot, vec2 tip, vec2 bend, float L, flo
 	}
 	return bend;
 }
+#endif
 
 void vertex() {
 	float L = CUSTOM2.x, h = CUSTOM0.w; along = L > 0.0 ? h : -1.0; open_ = COLOR.a;
@@ -148,7 +154,9 @@ void vertex() {
 			}
 			bend += soft_cap((sum * B).xz * 1.6, 1.3);
 		}
-		if (rests > 0 && length(wr - rest_bound.xyz) < rest_bound.w + L * s) bend = make_room(wr - rest_bound.xyz, root, foot, tip, bend, L, s, rest_tube * s * size, MODEL_MATRIX, B);
+#ifdef SITS
+		if (length(wr - rest_bound.xyz) < rest_bound.w + L * s) bend = make_room(wr - rest_bound.xyz, root, foot, tip, bend, L, s, rest_tube * s * size, MODEL_MATRIX, B);
+#endif
 		foot = (foot + 0.3 * bend) * (1.0 - 0.75 * fold); tip = (tip + bend) * (1.0 - 1.15 * fold);      // folding in: the arms draw short and lie over the middle
 		L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold;
 		vec3 t = dir_of(mix(foot, tip, h));
@@ -171,6 +179,7 @@ void vertex() {
 
 vec3 dyed(vec3 c) { return min(dye.rgb * pow(dot(c, vec3(1.0 / 3.0)) / dye.a, 0.8), vec3(1.0)); }
 
+#ifdef SITS
 // the soft shade where someone sits on it: near his shell and under each foot
 float rest_shade(vec3 w) {
 	float o = 0.0;
@@ -181,13 +190,18 @@ float rest_shade(vec3 w) {
 	}
 	return 1.0 - 0.8 * o;
 }
+#endif
 
 void fragment() {
 #ifdef PLUME
 	if (!in_plume(plume, along, plume_m, max(length(fwidth(vec2(plume.x * plume_m.y, along * plume_m.x))), 1e-5))) discard;
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);      // (both faces of a plume look the way its bush does)
 #endif
-	rest_dim = rests > 0 && distance(wpos, rest_bound.xyz) < rest_bound.w ? rest_shade(wpos) : 1.0; float op = open_ * rest_dim;
+#ifdef SITS
+	rest_dim = distance(wpos, rest_bound.xyz) < rest_bound.w ? rest_shade(wpos) : 1.0; float op = open_ * rest_dim;
+#else
+	float op = open_;
+#endif
 	vec3 c = lin(COLOR.rgb);
 	vec3 heads = lin(fur.rgb), between = vec3(0.60, 0.52, 0.38);
 	if (dye.a > 0.0) { c = dyed(c); heads = dyed(heads); between = vec3(0.50); }      // its polyps take the new colour too: they cover almost all of a cap
@@ -231,7 +245,10 @@ void light() { float sun_att = SUN_ATT(wpos);
 	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	float nl = dot(NORMAL, LIGHT);
-	vec3 lit_ = sun_att * LIGHT_COLOR / PI * corr * caus * mix(open_, 1.0, along < 0.0 ? 0.7 * wall_min : 0.25) * mix(1.0, rest_dim, 0.8);
+	vec3 lit_ = sun_att * LIGHT_COLOR / PI * corr * caus * mix(open_, 1.0, along < 0.0 ? 0.7 * wall_min : 0.25);
+#ifdef SITS
+	lit_ *= mix(1.0, rest_dim, 0.8);
+#endif
 	DIFFUSE_LIGHT += lit_ / v_fr * clamp((nl + 0.35) / 1.35, 0.0, 1.0);                                        // soft flesh: the light creeps round
 	DIFFUSE_LIGHT += lit_ * clamp((0.35 - nl) / 1.35, 0.0, 1.0) * BACKLIGHT / max(ALBEDO, vec3(1e-6)) * 0.75;      // ALBEDO carries the fill as well, so no v_fr here
 	vec3 H = normalize(LIGHT + VIEW); float a = 0.16, d = max(dot(NORMAL, H), 0.0), q = d * d * (a * a - 1.0) + 1.0;

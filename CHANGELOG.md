@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A porcelain crab lives on the clownfish family's anemone in the calm garden (29 Dec, crustacean thread; in the game on Gary's card, 15:17 Bangkok, "Yes, put it in"; before: "Wait for an anemone home")
+- What you will see: on the great anemone of the clownfish family sits a white crab with red spots, about twice life size, fans of hair at its arms. The anemone's arms lie against it like a nest, its feet hold on to them, it rocks with them in the current, shows its claws when a fish comes near and ducks down when she comes in fast.
+- Every anemone of this kind: its arms grow out of the flesh with a wide soft foot and dark between them, no longer sawn off.
+- HOW: record "perch" in the garden's profile.json, `blockout/blockout_perch.gd`, `adapters/godot/soft_perch.gd` (the seat), `SoftLife.sit()` (only that one anemone wears the program in which arms make room). Body store shell/r10, supersedes shell/r2/porcelain_crab.tar.
+- Still rough: from a metre off it is a small thing to discover. Not timed on the Mac, not looked at by night. The pictures were judged once, before the nest was made.
+
 ## Old, worn stone on her way out of the calm garden (29 Dec, rock thread; in the game on Gary's card, 12:01 Bangkok, "Yes, put it in")
 - What you will see: a new big cliff with deep ledges and a dark hollow under its brow, a new low rock, the two sides of the gate and the large blocks in the same layered stone, round boulders sunk in the sand, and broken stones worn round. The first tall rock stays as it was, in its own colour, as the landmark.
 - WHY it looked like melted clay: the layers were only painted on. They are cut into the shape now (`tools/rock_cast/bed_cut.py`), and the colour follows the form (`stone_skin.py`, key `form`).

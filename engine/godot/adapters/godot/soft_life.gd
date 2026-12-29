@@ -32,7 +32,7 @@ const ROOM := 1.0            # m round the bodies for which the list of who stan
 
 var movers = null            # LeafMovers (adapters/godot/leaf_movers.gd): what swims by; ticked and framed by whoever owns it
 var touch_fn := Callable()   # -> Array of [a: Vector3, b: Vector3, radius]: the bodies whose touch it feels (the girl's limbs). Fish are not felt: they live here
-var sits := {}                # kind -> Callable, {a, b: PackedVector4Array, bound: Vector4, tube: float}: who sits among the arms of one of that kind (adapters/godot/soft_perch.gd); they lie against him and he shades them
+var sitters: Array = []        # {i: which animal, mats: its own skins, on, said: not yet told to the skins} (sit)
 var time_fn := Callable()    # -> game time at the drawn frame (s), as WaterSway's
 var animals: Array = []      # {kind, at, k, parts, shut, was, vel, wait}
 var _by := PackedInt32Array(); var _room := AABB(); var _listed := -1      # who stands by the bodies, the room that list was made for, and how many animals there were then
@@ -40,6 +40,7 @@ var _folded := PackedInt32Array()      # who has not come to rest yet
 static var _mats := {}       # kind -> [ShaderMaterial per level]
 static var _meshes := {}
 static var _pulsing: Shader
+static var _sat := {}
 static var _foot: SphereMesh      # throws the shade under a fine crown (KINDS foot_shade)
 
 static func available(kind: String) -> bool:
@@ -47,8 +48,11 @@ static func available(kind: String) -> bool:
 
 ## The skin's program. Only a kind that pulses gets the one with the pulse in it: that line names TIME, and Godot draws whatever does so in its vertex() twice in every picture, now and a picture ago.
 ## Until 28 Dec 2026 every anemone and feather star was drawn twice for it (58 animals in the calm garden), and not one of those pulses.
-static func program(pulses: bool) -> Shader:
+static func program(pulses: bool, sat_in := false) -> Shader:
 	var plain: Shader = preload("res://look/soft_life.gdshader")
+	if sat_in:      # who sits there is asked for at every corner and every point: only the one animal somebody sits in pays for it. Kept, so that it is built while the place loads
+		if not _sat.has(pulses): var p := Shader.new(); p.code = plain.code.replace("shader_type spatial;", "shader_type spatial;\n#define SITS" + ("\n#define PULSES" if pulses else "")); p.set_meta("made_from", plain.resource_path); _sat[pulses] = p
+		return _sat[pulses]
 	if not pulses: return plain
 	if _pulsing == null: _pulsing = Shader.new(); _pulsing.code = plain.code.replace("shader_type spatial;", "shader_type spatial;\n#define PULSES"); _pulsing.set_meta("made_from", plain.resource_path)
 	return _pulsing
@@ -144,13 +148,31 @@ func frame(frac := 1.0) -> void:
 		for p in o.parts: p.set_instance_shader_parameter("shut", s)
 	var t: float = time_fn.call() if time_fn.is_valid() else Time.get_ticks_msec() * 0.001
 	for kind in _mats:
-		var rests: Dictionary = {} if sits.is_empty() or not sits.has(kind) else (sits[kind] as Callable).call()
 		for m: ShaderMaterial in _mats[kind]:
-			m.set_shader_parameter("clock", fposmod(t, 3600.0))
-			if movers != null:
-				m.set_shader_parameter("mover_a", movers.a); m.set_shader_parameter("mover_b", movers.b); m.set_shader_parameter("mover_c", movers.c)
-				m.set_shader_parameter("mover_bound", movers.bound); m.set_shader_parameter("movers", movers.count)
-			if not sits.is_empty(): m.set_shader_parameter("rests", 0 if rests.is_empty() else rests.a.size())
-			if not sits.is_empty() and not rests.is_empty(): m.set_shader_parameter("rest_a", rests.a); m.set_shader_parameter("rest_b", rests.b); m.set_shader_parameter("rest_bound", rests.bound); m.set_shader_parameter("rest_tube", rests.tube)
+			_send(m, t)
+	for q in sitters:
+		if not q.on: continue
+		for m: ShaderMaterial in q.mats:
+			_send(m, t)
+			if not q.said.is_empty(): m.set_shader_parameter("rest_a", q.said.a); m.set_shader_parameter("rest_b", q.said.b); m.set_shader_parameter("rest_bound", q.said.bound); m.set_shader_parameter("rest_tube", q.said.tube); m.set_shader_parameter("rests", q.said.a.size())
+		q.said = {}
+
+func _send(m: ShaderMaterial, t: float) -> void:
+	m.set_shader_parameter("clock", fposmod(t, 3600.0))
+	if movers != null:
+		m.set_shader_parameter("mover_a", movers.a); m.set_shader_parameter("mover_b", movers.b); m.set_shader_parameter("mover_c", movers.c)
+		m.set_shader_parameter("mover_bound", movers.bound); m.set_shader_parameter("movers", movers.count)
+
+## Someone sits among the arms of animal i (adapters/godot/soft_perch.gd): it gets a skin of its own whose arms lie against him and which he shades. -> tell(rests), to be called when he has moved: {a, b: PackedVector4Array, bound: Vector4, tube: float}
+func sit(i: int) -> Dictionary:
+	var o: Dictionary = animals[i]; var K: Dictionary = KINDS[o.kind]; var q := {"i": i, "mats": [], "plain": [], "on": false, "said": {}}
+	for j in _mats[o.kind].size():
+		var m: ShaderMaterial = _mats[o.kind][j].duplicate(); m.shader = program(K.has("pulse"), true); WaterSway.join(m, K.tau); q.mats.append(m)
+	sitters.append(q); sit_on(q, true); return q
+## ... and only while he is near enough to be seen
+func sit_on(q: Dictionary, yes: bool) -> void:
+	if q.on == yes: return
+	q.on = yes; var o: Dictionary = animals[q.i]; var ms: Array = q.mats if yes else _mats[o.kind]; for j in ms.size(): o.parts[j].material_override = ms[j]
+	o.parts[-1].material_override = ms[1]      # (its shadow)
 
 func _process(_dt: float) -> void: frame(Engine.get_physics_interpolation_fraction())

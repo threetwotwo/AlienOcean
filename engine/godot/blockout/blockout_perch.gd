@@ -6,9 +6,10 @@ extends Node3D
 const ANIMALS := {"porcelain_crab": "res://fish/porcelain_crab.gd"}
 const FAR := 9.0           # m from her eye: under ten pixels there: not drawn, and it waits (as blockout_shells.gd)
 const HALF := 5.0
+const OFTEN := 0.030; const SELDOM := 0.060      # s from one step of it to the next, nearer and farther than HALF
 const ROAM := 0.010        # m it shuffles on its seat: its feet keep to the arms they have pressed down
 const DUCK := 0.28         # units it lets itself down when frightened, its feet still on the arms
-var rec: Array = []; var host: Node = null; var ones: Array = []; var tick_ms := 0.0; var ticks := 0; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var who := ""
+var rec: Array = []; var host: Node = null; var ones: Array = []; var tick_ms := 0.0; var ticks := 0; var _any := true; var _idle := 0.0; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var who := ""
 
 func setup(rec_: Array, host_: Node, who_ := "") -> void: rec = rec_; host = host_; who = who_; name = "Perch"
 func _ready() -> void:
@@ -26,25 +27,29 @@ func _ready() -> void:
 			m.start(p.at, p.look); o.mind = m
 
 func plug_tick(dt: float, services) -> void:
-	var t0 := Time.get_ticks_usec(); var a = services.actors.player()
-	if _game == null:
-		var n := get_parent()
-		while n != null and n.get("girl") == null: n = n.get_parent()
-		_game = n
-	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos
-	for i in ones.size():
-		var o: Dictionary = ones[i]; var b: ShellAnimal = o.body; var off := _eye.distance_to(o.seat.at); b.visible = off < FAR
-		if b.visible: live(o, dt, a.pace if a != null else 0.0, off > HALF and (ticks + i) % 2 == 1)
-	tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; ticks += 1
+	var t0 := Time.get_ticks_usec(); ticks += 1; _idle += dt
+	if _any or _idle > 0.25:      # (nobody near enough to see one: a look four times a second, nothing else)
+		_idle = 0.0; _any = false; var a = services.actors.player()
+		if _game == null:
+			var n := get_parent()
+			while n != null and n.get("girl") == null: n = n.get_parent()
+			_game = n
+		if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos
+		for o in ones:
+			var off := _eye.distance_to(o.seat.at); var on: bool = off < (FAR + 0.3 if o.body.visible else FAR)
+			if on != o.body.visible: o.body.visible = on; o.seat.seen(on); o.owed = 0.0
+			if on: _any = true; live(o, dt, a.pace if a != null else 0.0, SELDOM if off > HALF else OFTEN)
+	tick_ms += (Time.get_ticks_usec() - t0) / 1000.0
 
-func live(o: Dictionary, dt: float, speed: float, skip := false) -> void:
-	var by: Vector3 = o.seat.ride(); o.owed += dt
-	if o.mind == null: o.seat.pose(dt); return
+## every tick; it does its work every `every` seconds (between two times it holds still: the water moves it less than a quarter of a millimetre)
+func live(o: Dictionary, dt: float, speed: float, every := OFTEN) -> void:
+	o.owed += dt; if o.owed < every: return
+	var by: Vector3 = o.seat.ride(); var past: float = o.owed; o.owed = 0.0
+	if o.mind == null: o.seat.pose(past); o.seat.tell(); return
 	var m: ShellMind = o.mind; m.pos += by; m.home += by
-	if skip: return
 	m.her = _eye; m.her_v = speed; if o.seat.folding(): m.her = o.seat.at + (_eye - o.seat.at).limit_length(1.0); m.her_v = 9.0      # (the anemone draws in under it: that frightens it as much as a rush, wherever she is)
-	var down: bool = m._why == "fright"; o.seat.duck = lerpf(o.seat.duck, DUCK * o.body.unit * o.body.size if down else 0.0, 1.0 - exp(-o.owed * (14.0 if down else 1.6)))      # it lets itself down between the arms, and they close in round it
-	m.step(o.owed); m.pose(o.owed); o.owed = 0.0; o.body.feel("fright" if m._why == "fright" else "her" if m._why == "her" else "calm", 1.0, _eye)
+	var down: bool = m._why == "fright"; o.seat.duck = lerpf(o.seat.duck, DUCK * o.body.unit * o.body.size if down else 0.0, 1.0 - exp(-past * (14.0 if down else 1.6)))      # it lets itself down between the arms, and they close in round it
+	m.step(past); m.pose(past); o.body.feel("fright" if m._why == "fright" else "her" if m._why == "her" else "calm", 1.0, _eye); o.seat.tell()
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	var best = null; var k := -1.0

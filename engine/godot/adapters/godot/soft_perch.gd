@@ -1,4 +1,4 @@
-## Soft perch 0.3.0: the seat of a small animal on a soft one (adapters/godot/soft_life.gd): a crab on its anemone. The arms lie against it (SoftLife.sits), its feet hold on to the arms they have pressed down, and it rocks with them in the current.
+## Soft perch 0.3.0: the seat of a small animal on a soft one (adapters/godot/soft_life.gd): a crab on its anemone. The arms lie against it (SoftLife.sit), its feet hold on to the arms they have pressed down, and it rocks with them in the current.
 ##   var p := SoftPerch.new(); p.seat(life, number, crab, round, rise, turned)      `round`, `rise`: degrees round (0 = +z) and up from level, as seen from the soft animal's middle; `turned`: how far it looks away from straight out
 ##   every tick: var by := p.ride()      (it has carried the animal along already; who keeps its place by himself, as ShellMind does, adds `by`)
 ## Small steps on its seat: floor_at(p) for the body, ground(p) for each foot. When the soft animal folds in it sinks with the arms.
@@ -22,7 +22,10 @@ var _arms: Array = []                 # {root (m, world), foot, tip, len, r, ph}
 var _tube := 0.008                    # m half as thick as its arms are
 var _tops := PackedVector4Array()     # places on the pressed arms' upper side: x, z along the seat, y up, which arm + how far along
 var _sight: Array = []
+var _told := Vector3.INF
+var _sat := {}                        # its place in SoftLife.sitters
 var _solid: Array = []                # [a, b, r] in the seat's frame, feet at y = 0
+var _asked: Array = []                # the last places asked for, and what was found
 var _rode: Array = []                 # the arms its feet stand on
 static var _skins := {}; static var _all := {}
 
@@ -76,9 +79,9 @@ func seat(life: SoftLife, which: int, who_: Node3D, round_: float, rise: float, 
 		var q := _to * Vector3((i - (N - 1) * 0.5) * _step, 0, (j - (N - 1) * 0.5) * _step); var h := tm.intersect_segment(back * (q + up * unit * 2.0), back * (q - up * unit * 2.5)); _h[j * N + i] = (_X * (h.position as Vector3) - q).dot(up) if not h.is_empty() else -unit * 0.8
 	_arms.clear(); for q in _all[_o.kind]: if (_X * (q.root as Vector3)).distance_to(at) < 3.4 * unit + float(q.len) * _k: _arms.append(q); _tube = float(q.r) * _k
 	# its own solids, as it stands at rest: the shell, and each big claw
-	high = 0.0; _tops.clear(); _solid = [[Vector3(-0.2 * unit, 0.45 * unit, -0.30 * unit), Vector3(-0.2 * unit, 0.50 * unit, 0.25 * unit), SHELL * unit], [Vector3(0.2 * unit, 0.45 * unit, -0.30 * unit), Vector3(0.2 * unit, 0.50 * unit, 0.25 * unit), SHELL * unit]]; who.ground = ground; who.shade_on = skin; who.pose(at, look, up, 0.0); var home := _to.affine_inverse()
+	high = 0.0; _tops.clear(); _solid = [[Vector3(-0.2 * unit, 0.45 * unit, -0.30 * unit), Vector3(-0.2 * unit, 0.50 * unit, 0.25 * unit), SHELL * unit], [Vector3(0.2 * unit, 0.45 * unit, -0.30 * unit), Vector3(0.2 * unit, 0.50 * unit, 0.25 * unit), SHELL * unit]]; who.ground = ground; who.on_soft = true; who.pose(at, look, up, 0.0); var home := _to.affine_inverse()
 	for c in who.claws(): var e: Vector3 = home * (c as Vector3); _solid.append([Vector3(e.x * 1.40, maxf(e.y, 0.25 * unit), e.z * 0.60), Vector3(e.x * 0.75, maxf(e.y, 0.2 * unit), e.z + 0.65 * unit), CLAW * unit])      # (from its elbow to the claw's point)
-	_sight = [Vector3(0, 0.55 * unit, 0.60 * unit), Vector3(0, 0.50 * unit, 2.10 * unit), 0.55 * unit]      # ... and nothing stands before its face
+	_sight = [[Vector3(0, 0.55 * unit, 0.60 * unit), Vector3(0, 0.50 * unit, 2.10 * unit), 0.55 * unit]]; for q in _solid.slice(2): _sight.append([(q[0] as Vector3) + Vector3(0, 0.35 * unit, 0), (q[1] as Vector3) + Vector3(0, 0.35 * unit, 0.15 * unit), 0.32 * unit])      # ... and nothing stands before its face
 	# it sinks in until most of its feet find an arm to stand on
 	var best := -1e9; var took := 0.0; var feet: Array = who.legs.map(func(l): return Vector3(l.home.x, 0, -l.home.z) * who.size)
 	for s in 8:
@@ -87,12 +90,13 @@ func seat(life: SoftLife, which: int, who_: Node3D, round_: float, rise: float, 
 		var mark := on * 1.0 - gap / unit * 1.2 + minf(clear / unit, 0.0) * 6.0 + PROUD * high / unit
 		if OS.get_environment("PERCH_LOG") != "": print("high %.1f mm: %d feet hold, mean gap %.1f mm, clear %.1f mm, mark %.2f" % [high * 1000.0, on, gap / feet.size() * 1000.0, clear * 1000.0, mark])
 		if mark > best: best = mark; took = high
-	life.sits[_o.kind] = rests; high = took; _press(); at += up * high; held = 0; _rode.clear()
+	high = took; _press(); at += up * high; held = 0; _rode.clear()
 	for f in feet: var h := _hold(Vector3(-f.x, high, f.z)); if h[0] >= 0: held += 1; var arm: Dictionary = _arms[h[0]]; var bend := _given(arm, Vector2.ZERO, _bodies()); _rode.append([arm, h[2], bend, _on(arm, bend, h[2])])
-	who.again(); who.pose(at, look, up, 0.0); return true
+	who.again(); who.pose(at, look, up, 0.0); _sat = life.sit(which); tell(); return true
 
 ## the arms as they lie under it at this height, and what comes too near
 func _press() -> void:
+	_asked.clear()
 	var b := _bodies(); var u: float = who.unit * who.size; _tops.clear(); clear = 1.0
 	for i in _arms.size():
 		var q: Dictionary = _arms[i]; var bend := _given(q, Vector2.ZERO, b)
@@ -110,18 +114,24 @@ func _height(x: float, z: float) -> float:
 ## what ShellAnimal.ground asks: where a foot comes down
 func ground(p: Vector3, _up: Vector3) -> Vector3:
 	var q := _to.affine_inverse() * (p - moved); if _tops.is_empty(): return _to * Vector3(q.x, _height(q.x, q.z) + high, q.z) + moved
-	return _to * (_hold(q)[1] as Vector3) + moved
+	for c in _asked: if q.distance_squared_to(c[0]) < 1e-6: return _to * (c[1] as Vector3) + moved      # (a standing foot asks the same thing every time)
+	var r: Vector3 = _hold(q)[1]; _asked.push_front([q, r]); if _asked.size() > 12: _asked.pop_back()
+	return _to * r + moved
 
 ## What the arms give way to: its shell and its claws (LeafMovers.parts_fn)
 func parts() -> Array: var o := up * (high - duck) + moved; return _solid.map(func(s): return [_to * (s[0] as Vector3) + o, _to * (s[1] as Vector3) + o, s[2]])
 
-func _bodies() -> Array: var o := up * (high - duck) + moved; return parts() + [[_to * (_sight[0] as Vector3) + o, _to * (_sight[1] as Vector3) + o, _sight[2], true]]
-## What the soft animal's skin is told (SoftLife.sits): who the arms lie against, and what shades them, its feet too
+func _bodies() -> Array: var o := up * (high - duck) + moved; return parts() + _sight.map(func(s): return [_to * (s[0] as Vector3) + o, _to * (s[1] as Vector3) + o, s[2], true])
+## It has moved: the arms are told where it is now. seen(false): nobody is near enough to see it, so they stand as if it were not there
+func tell() -> void:
+	var a := at + moved - up * duck; if a.distance_squared_to(_told) > 1e-10: _told = a; _sat.said = rests()
+func seen(yes: bool) -> void: _told = Vector3.INF; _life.sit_on(_sat, yes)
+## What the soft animal's skin is told (SoftLife.sit): who the arms lie against, and what shades them, its feet too
 func rests() -> Dictionary:
 	var a := PackedVector4Array(); var b := PackedVector4Array(); var m := _to.origin + moved; var far := 0.0      # (its middle on the skin: the arms lean away from there)
 	for q in parts(): var u: Vector3 = q[0]; var v: Vector3 = q[1]; a.append(Vector4(u.x, u.y, u.z, q[2])); b.append(Vector4(v.x, v.y, v.z, 1.0)); far = maxf(far, maxf(u.distance_to(m), v.distance_to(m)) + float(q[2]))
-	var l: Array = _bodies()[-1]; a.append(Vector4(l[0].x, l[0].y, l[0].z, l[2])); b.append(Vector4(l[1].x, l[1].y, l[1].z, 2.0))
-	for f: Vector3 in who.feet(): if a.size() < 12: a.append(Vector4(f.x, f.y, f.z, 0.002)); b.append(Vector4(f.x, f.y, f.z, 0.0)); far = maxf(far, f.distance_to(m))
+	for l in _bodies().slice(_solid.size()): a.append(Vector4(l[0].x, l[0].y, l[0].z, l[2])); b.append(Vector4(l[1].x, l[1].y, l[1].z, 2.0))
+	for f: Vector3 in who.feet(): if a.size() < 14: a.append(Vector4(f.x, f.y, f.z, 0.002)); b.append(Vector4(f.x, f.y, f.z, 0.0)); far = maxf(far, f.distance_to(m))
 	return {"a": a, "b": b, "bound": Vector4(m.x, m.y, m.z, far + 0.03), "tube": _tube / _k}
 
 ## The arms under its feet have moved, with the water or because the soft animal folds in: it goes along. Returns how far since the last time
@@ -131,8 +141,6 @@ func ride() -> Vector3:
 	var by := sum / _rode.size() - moved; moved += by; who.carry(Transform3D(Basis.IDENTITY, by)); return by
 ## for a body that shuffles about on its seat
 func floor_at(p: Vector3) -> Vector3: var q := _to.affine_inverse() * (p - moved); return _to * Vector3(q.x, high - duck, q.z) + moved
-## The seat's bare skin, for the soft shade under it (ShellAnimal.shade_on): the arms are too fine and too steep for it
-func skin(p: Vector3, _up: Vector3) -> Vector3: var q := _to.affine_inverse() * (p - moved); return _to * Vector3(q.x, _height(q.x, q.z), q.z) + moved
 ## does the soft animal draw in just now
 func folding() -> bool: return float(_o.shut) > 0.25
 func pose(dt: float) -> void: who.pose(at + moved, look, up, dt)
