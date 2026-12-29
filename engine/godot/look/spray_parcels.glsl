@@ -6,6 +6,7 @@
 //  SIZE: half are mist (some .1 mm: it falls at .2 to .5 m/s and goes where the air goes), half drops of .3 to 3 mm (they fall at 1 to 8 m/s and keep their own way). vt: how fast it falls in still air
 //  AIR: the wind over the sea grows with the logarithm of the height (z0 = 3 mm), and behind a steep crest it leaves the water: in the lee, under a line that sinks from the crest by one in six, there is hardly any. So spray goes out level from the lip and then drops
 //    into the trough. Drag: small drops linear, large ones with the square of the speed. Gusts: eddies of 3 to 12 m that go with the wind and braid the sheet
+//  Over 8.05 it is a CLOT: water a hand wide that still hangs together. Those are what one sees fly off a bow against a dark hull; single drops are finer than the eye
 //  DIES where it meets the water
 // 0.2.0 (29 Dec; Gary: "one unified splash/wake/foam system"): what a ship's bow throws up is the same water in the same air. A row of adapters/godot/sea_touch.gd (where, how wide, how fast, how steep) gives parcels too. They leave as LUMPS of water, heavy, on
 //  their own way (vt over 10); within half a second the air has torn each to drops or to mist, and from there on it is spray like any other
@@ -51,7 +52,7 @@ void main() {
 	uint s = pcg(pcg(uint(at.x) + uint(at.y) * 4096u) ^ pcg(floatBitsToUint(P.Wind.w) * 2654435761u));      // (index and time each stirred first: added raw, one parcel drew the next one's spots a step later, and spray stood in rows of dots)
 	if (a.w >= 0.0) {
 		int kd = clamp(int(abs(b.w) / 50.0), 0, 2); float far50 = 50.0 * float(kd), sz = KIND[kd]; b.w -= sign(b.w) * far50;
-		uint own = pcg(uint(at.x) * 7919u + uint(at.y) * 104729u + 17u), who = own; bool lump = b.w > 10.0; if (lump && a.w > (0.12 + 0.5 * rnd(who)) * sqrt(sz)) { lump = false; b.w = rnd(who) < 0.72 ? -2.4 : 1.0 + 6.0 * rnd(who) * rnd(who); }      // (torn)
+		uint own = pcg(uint(at.x) * 7919u + uint(at.y) * 104729u + 17u), who = own; bool lump = b.w > 10.0; if (lump && a.w > (0.12 + 0.5 * rnd(who)) * sqrt(sz)) { lump = false; b.w = rnd(who) < 0.62 ? -2.4 : (rnd(who) < 0.5 ? 8.1 + 1.85 * rnd(who) * rnd(who) : 1.0 + 6.0 * rnd(who) * rnd(who)); }      // (torn)
 		vec3 p = a.xyz, v = b.xyz; float vt = abs(b.w); if (b.w < 0.0) { vt = max(vt * exp(-dt / 0.35), min(vt, 0.18 + 0.37 * float(own & 255u) / 255.0)); b.w = -vt; } float here = level(p.xy), lee = here;
 		for (int k = 1; k < 4; k++) { float up = k == 1 ? 4.0 : (k == 2 ? 10.0 : 20.0); lee = max(lee, level(p.xy - wd * up) - up / 6.0); }      // the line that sinks from the crest upwind
 		float z = p.z - lee, U = P.Wind.z * (z > 0.0 ? 0.10 + 0.90 * clamp(log(max(z, 0.004) / 0.003) / 8.11, 0.0, 1.2) : 0.10);
@@ -77,10 +78,10 @@ void main() {
 		float round_ = min(min(imageLoad(sheet_at, ivec2(max(q.x - 3, sd * 96), q.y)).w, imageLoad(sheet_at, ivec2(min(q.x + 3, sd * 96 + 95), q.y)).w), min(imageLoad(sheet_at, ivec2(q.x, (q.y + 92) % 96)).w, cu.w));
 		float much = smoothstep(1e-4, q.x < 192 ? 0.006 : 0.002, c.w), rim = 1.0 - smoothstep(0.0, 0.7, round_ / max(c.w, 1e-6)); bool fell = v.w < 0.0;
 		if (v.w < -0.12 || rnd(s) > much * (fell ? 0.8 : 0.015 + 0.42 * smoothstep(0.35, 1.3, v.w) + 0.8 * rim + 0.30 * smoothstep(0.15, 0.4, v.w) * (1.0 - smoothstep(0.5, 3.0, abs(v.z))))) return;
-		vec3 e = vec3(rnd(s), rnd(s), rnd(s)) + vec3(rnd(s), rnd(s), rnd(s)) - 1.0, w = v.xyz * mix(1.0, mix(0.96, 1.10, rnd(s)), rim) + e * (0.8 + 0.09 * length(v.xyz)), at_ = c.xyz + (rnd(s) - 0.5) * (rnd(s) < 0.5 ? cr.xyz - cl.xyz : cu.xyz - c.xyz) + e * (0.12 + 0.35 * max(v.w, 0.0)); bool mist_ = rnd(s) < (fell ? 0.45 : 0.62);
-		if (!fell && rnd(s) < 0.38 + 0.15 * rim) { imageStore(A, at, vec4(at_, 0.0)); imageStore(B, at, vec4(w, 12.0)); return; }      // (strings and drops still close together: torn in half a second, look above)
+		vec3 e = vec3(rnd(s), rnd(s), rnd(s)) + vec3(rnd(s), rnd(s), rnd(s)) - 1.0, w = v.xyz * mix(1.0, mix(0.96, 1.10, rnd(s)), rim) + e * (0.8 + 0.09 * length(v.xyz)), at_ = c.xyz + (rnd(s) - 0.5) * (rnd(s) < 0.5 ? cr.xyz - cl.xyz : cu.xyz - c.xyz) + e * (0.12 + 0.35 * max(v.w, 0.0)); bool mist_ = rnd(s) < (q.x >= 192 ? 0.12 : fell ? 0.40 : 0.50);      // (what pours off a deck hardly makes mist)
+		if (!fell && q.x < 192 && rnd(s) < 0.38 + 0.15 * rim) { imageStore(A, at, vec4(at_, 0.0)); imageStore(B, at, vec4(w, 12.0)); return; }      // (strings and drops still close together: torn in half a second, look above)
 		if (fell) { float h = rnd(s); w = vec3(1.2 * v.xy, 1.0 + 5.0 * h * h) + e * vec3(2.2, 2.2, 0.8); at_.z += 0.1; }
-		imageStore(A, at, vec4(at_, mist_ ? 0.30 * rnd(s) : 0.0)); imageStore(B, at, vec4(w, mist_ ? -mix(1.0, 3.0, rnd(s)) : 1.0 + 6.0 * pow(rnd(s), 2.0))); return;
+		imageStore(A, at, vec4(at_, mist_ ? 0.30 * rnd(s) : 0.0)); imageStore(B, at, vec4(w, mist_ ? -mix(1.0, 3.0, rnd(s)) : (rnd(s) < 0.6 ? 8.1 + 1.85 * pow(rnd(s), 2.0) : 1.0 + 6.0 * pow(rnd(s), 2.0)))); return;
 	}
 	// else look at one spot of the sea; is it breaking there, this one may go up
 	vec2 X; vec4 f = vec4(0.0);      // (three looks: only one spot in twenty-five is breaking)

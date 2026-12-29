@@ -21,8 +21,11 @@ static func quads() -> ArrayMesh:
 		for k in [0, 1, 2, 0, 2, 3]: ix.append(4 * i + k)
 	var m := []; m.resize(Mesh.ARRAY_MAX); m[Mesh.ARRAY_VERTEX] = v; m[Mesh.ARRAY_TEX_UV] = uv; m[Mesh.ARRAY_INDEX] = ix; _mesh = ArrayMesh.new(); _mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m); return _mesh
 
-func _process(_d: float) -> void:
+var _was := Vector3.INF      # where the eye was a picture ago
+func _process(d_: float) -> void:
 	var c := get_viewport().get_camera_3d(); if c: eye = Vector2(c.global_position.x, -c.global_position.z); global_position = c.global_position
+	if c and d_ > 0.0:      # (a drop's streak lies along the way the EYE sees it go: beside a ship under way, with the camera going along, streaks of the drops' own speed lay level while the drops fell)
+		var v_ := (c.global_position - _was) / d_; mat.set_shader_parameter("eye_v", v_ if _was != Vector3.INF and v_.length() < 60.0 else Vector3.ZERO); _was = c.global_position
 	var life := float(fft.params.get("mist_s", 7.0 if fft.params.get("breakers", false) else 2.0)); if life != _life: _life = life; mat.set_shader_parameter("mist_s", life)
 
 func _make(rd: RenderingDevice) -> bool:      # (render thread)

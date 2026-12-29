@@ -45,6 +45,11 @@ float half_(vec2 q) {      // q: along, height (the ship's own m)
 }
 float along(float s) { return mix(P.Hull.y, P.Hull.x, pow(1.0 - s, 1.5)); }      // stations stand closer toward the bow
 
+void whiten(vec2 X, float much, float runs) {
+	ivec2 c = ivec2(((X - P.Map.xy) / P.Map.z + 0.5) * N); if (any(lessThan(c, ivec2(3))) || any(greaterThan(c, ivec2(N - 4.0)))) return;
+	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { ivec2 q = c + ivec2(i, j); float w = much * (i == 0 && j == 0 ? 1.0 : 0.7); vec4 f = imageLoad(foam, q); if (w > f.r || w > f.g) imageStore(foam, q, vec4(max(f.r, w), max(f.g, 0.75 * w), min(f.b, 0.3), max(f.a, runs))); }
+}
+
 void roots(int x) {
 	float side = x < S ? -1.0 : 1.0, s = float(x % S) / float(S - 1), z = along(s), ds = abs(along(min(s + 0.5 / float(S - 1), 1.0)) - along(max(s - 0.5 / float(S - 1), 0.0)));
 	vec4 r0 = imageLoad(R, ivec2(x, 0)), r1 = imageLoad(R, ivec2(x, 1)), was = imageLoad(R, ivec2(x, 4)), wd = imageLoad(R, ivec2(x, 5)); bool first = P.Z.w > 0.5; float y = first ? -P.O.y : was.z;
@@ -59,7 +64,8 @@ void roots(int x) {
 	float jet = mix(0.30, 1.0, smoothstep(0.0, 2.4, hw)) * min(P.Jet.x * max(push, 0.0) * sqrt(max(push, 0.0) / 5.0), min(1.9 * length(rel), 18.0)) * (1.0 + P.More.y * un);      // (harder than in step: a graze only wets the plate, a slam throws a wall. A flat flare sends its jet off at 2 to 3 times the speed it struck with)
 	vec3 up = normalize(normalize(vec3(0.0, 0.0, 1.0) - n.z * n) + vec3(0.0, 0.0, 0.8)), out_ = normalize(vec3(n.xy, 0.0) + 1e-5), slip = rel - push * n; slip.z = 0.0;
 	vec3 v = vw + 0.55 * push * out_ + 0.12 * slip + jet * (up + P.Jet.y * out_ * (1.0 + 0.6 * un));      // (seen from the shore: the water stays where the sea has it, is shouldered aside and shot up; the ship drives on past it)
-	float on = smoothstep(P.Jet.z, P.Jet.w, push) * smoothstep(0.03, 0.90, hw) * smoothstep(P.Hull.w + 0.01, P.Hull.w - 0.6, y);      // (no hull, or all of it under water: nothing to throw)
+	float on = smoothstep(P.Jet.z, P.Jet.w, push * (1.0 + 0.55 * un)) * smoothstep(0.03, 0.90, hw) * smoothstep(P.Hull.w + 0.01, P.Hull.w - 0.6, y);      // (no hull, or all of it under water: nothing to throw)
+	if (!first && y < P.Hull.w - 0.05) whiten(X + 0.35 * out_.xy, 0.92 * smoothstep(0.35, 2.4, push * (1.0 + 0.4 * un)), 2.5 + 0.3 * length(rel));      // (churned white all along the line where hull and sea rub, from the stem back: with clean water at its foot the wall stood there like a thing set down)
 	float vol = on * P.More.x * ds * max(jet, 0.5) * P.X.w;
 	imageStore(R, ivec2(x, 2), first ? vec4(w, vol) : r0); imageStore(R, ivec2(x, 3), first ? vec4(v, push) : r1); imageStore(R, ivec2(x, 0), vec4(w + 0.02 * out_, vol)); imageStore(R, ivec2(x, 1), vec4(v, push));
 	imageStore(R, ivec2(x, 4), vec4(X, y, hw)); imageStore(R, ivec2(x, 5), vec4(shift(X), ds)); imageStore(R, ivec2(x, 6), vec4(n, jet));
@@ -70,16 +76,13 @@ void rails(int x) {
 	vec4 r0 = imageLoad(R, ivec2(x, 0)), r1 = imageLoad(R, ivec2(x, 1)), was = imageLoad(R, ivec2(x, 4)); mat3 M = mat3(P.X.xyz, P.Y.xyz, P.Z.xyz);
 	ivec2 n = imageSize(H); float yd = imageLoad(H, ivec2(clamp((z - P.Hull.x) / (P.Hull.y - P.Hull.x), 0.0, 1.0) * float(n.x - 1) + 0.5, 0)).y, hw = half_(vec2(z, yd - 0.1)); vec3 l = vec3(side * hw, yd, z), w = isl(M * l + P.O.xyz), o = normalize(isl(M * vec3(side, 0.0, 0.0))); float lev; rest(w.xy, lev);
 	float over = lev - w.z, D = first ? 0.0 : was.w, heel = clamp(1.0 - 3.0 * o.z, 0.2, 2.0);      // (the side that hangs lower sheds more)
-	D = max(D, clamp(over, 0.0, 1.0)); float T = P.Y.w, fall_ = 0.5 + 0.5 * n2(vec2(z / 0.95 + side * 9.0, T / 4.0)), few = smoothstep(0.50 - 0.45 * D, 0.80 - 0.30 * D, 0.8 * fall_ + 0.2 * (0.5 + 0.5 * n2(vec2(z / 0.35, T / 2.0)))), sp = (0.5 + 1.8 * sqrt(D)) * heel, q = 0.45 * D * sp * few;
+	{ vec4 b0 = imageLoad(R, ivec2(i, 0)); float jet_ = imageLoad(R, ivec2(i, 6)).w; if (!first && b0.w > 0.0) D = max(D, 0.45 * smoothstep(0.0, 3.0, b0.z + 0.5 * jet_ * jet_ / G - w.z)); }      // (what the hull throws higher than its rail comes down on the deck, too)
+	D = max(D, clamp(over, 0.0, 1.0)); float T = P.Y.w, fall_ = 0.5 + 0.5 * n2(vec2(z / 2.4 + side * 9.0, T / 4.0)), few = smoothstep(0.32 - 0.30 * D, 0.95 - 0.30 * D, 0.7 * fall_ + 0.3 * (0.5 + 0.5 * n2(vec2(z / 0.7, T / 1.2)))), sp = (0.5 + 1.8 * sqrt(D)) * heel, q = 0.45 * D * sp * few;
 	if (over < 0.0) D *= exp(-dt * (0.12 + 0.24 * few) * heel);
 	vec3 v = isl(P.V.xyz + cross(P.W.xyz, M * l)) + o * sp; float vol = over < 0.0 && D > 0.02 ? q * ds * P.X.w * smoothstep(0.02, 0.10, D) * smoothstep(0.1, 0.5, hw) : 0.0;
 	imageStore(R, ivec2(x, 2), first ? vec4(w, vol) : r0); imageStore(R, ivec2(x, 3), first ? vec4(v, 0.0) : r1); imageStore(R, ivec2(x, 0), vec4(w + 0.05 * o, vol)); imageStore(R, ivec2(x, 1), vec4(v, 0.0)); imageStore(R, ivec2(x, 4), vec4(0.0, 0.0, yd, D)); imageStore(R, ivec2(x, 6), vec4(o, sp));
 }
 
-void whiten(vec2 X, float much, float runs) {
-	ivec2 c = ivec2(((X - P.Map.xy) / P.Map.z + 0.5) * N); if (any(lessThan(c, ivec2(3))) || any(greaterThan(c, ivec2(N - 4.0)))) return;
-	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { ivec2 q = c + ivec2(i, j); float w = much * (i == 0 && j == 0 ? 1.0 : 0.7); vec4 f = imageLoad(foam, q); if (w > f.r || w > f.g) imageStore(foam, q, vec4(max(f.r, w), max(f.g, 0.75 * w), min(f.b, 0.3), max(f.a, runs))); }
-}
 
 void main() {
 	ivec2 at = ivec2(gl_GlobalInvocationID.xy); if (at.x >= 2 * HALF) return;
