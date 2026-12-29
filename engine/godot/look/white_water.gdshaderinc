@@ -28,6 +28,13 @@ vec4 ww_puffs(vec2 x) {      // the skin at x (in tiles): height 0..1, sky seen,
 	vec4 big = texture(ww_skin, x), few = texture(ww_skin, vec2(x.x * 0.8 - x.y * 0.6, x.x * 0.6 + x.y * 0.8) * 4.3 + 0.37); vec2 fs = (few.ba - 0.5) * 4.0;
 	return vec4(0.80 * big.r + 0.20 * few.r, big.g * mix(1.0, few.g, 0.6), (big.ba - 0.5) * 4.0 + 0.6 * vec2(fs.x * 0.8 + fs.y * 0.6, -fs.x * 0.6 + fs.y * 0.8));
 }
+#ifdef WHITE_VEIL
+uniform sampler2D ww_veil : filter_linear_mipmap_anisotropic, repeat_enable;      // tools/white_water/foam_veil.py: foam that eddies have drawn into folds. r = the great folds, g = finer ones, ba = slope of r / 2 + .5
+vec4 ww_folds(vec2 x) {      // x: m along the wind and across it. How thick (0..1, every value as often), slope along and across
+	vec2 p = x / vec2(17.0, 9.0); vec4 b = texture(ww_veil, p), f = texture(ww_veil, vec2(p.x * 0.92 - p.y * 0.39, p.x * 0.39 + p.y * 0.92) * 1.9 + 0.31);
+	return vec4(0.52 * b.r + 0.48 * f.g, (b.ba - 0.5) * 1.4, 0.0);
+}
+#endif
 float ww_window(vec2 uv, float there) {      // 1 where the event owns the water, 0 at its rim
 	vec2 e = min(uv, 1.0 - uv); return there * smoothstep(0.05, 0.23, e.x) * smoothstep(0.05, 0.30, e.y);
 }

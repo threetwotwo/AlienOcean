@@ -46,11 +46,12 @@ static func rec(name_: String) -> Rec:
 static func declare_globals() -> void:
 	if Engine.has_meta("white_globals"): return
 	Engine.set_meta("white_globals", true); for q in ["ww_a", "ww_b", "ww_c", "ww_a2", "ww_b2", "ww_c2"]: RenderingServer.global_shader_parameter_add(q, RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO))
+static var veil := OS.get_environment("AO_FOAM_VEIL") != "0"      # soft foam on the crests alone, as Sea of Thieves has it (29 Dec); 0 = the lace of film 4
 static func coat(what: String, of: Shader = null) -> Shader:
-	var sh := Shader.new(); sh.code = (of if of != null else load("res://look/sea_top.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define " + what); return sh
+	var sh := Shader.new(); sh.code = (of if of != null else load("res://look/sea_top.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define " + what + ("\n#define WHITE_VEIL" if veil and what == "WHITE_HOLE" else "")); return sh
 ## The sea of this surface makes room for events, and lays the storm's haze over itself (look/spray_haze_air).
 func join(sea: SeaSurface) -> Shader:
-	fft = sea.fft; like = sea.top_mat; var sh := coat("WHITE_HOLE"); like.shader = sh; like.set_shader_parameter("ww_age", skin("foam_age")); like.set_shader_parameter("ww_skin", skin("foam_skin"))
+	fft = sea.fft; like = sea.top_mat; var sh := coat("WHITE_HOLE"); like.shader = sh; like.set_shader_parameter("ww_age", skin("foam_age")); like.set_shader_parameter("ww_skin", skin("foam_skin")); like.set_shader_parameter("ww_veil", skin("foam_veil"))
 	for q in sea.get_children(): if q is SeaSpray: q.sea_hazes(like)
 	for m: ShaderMaterial in [sea.under_mat, sea.under_map_mat]: m.shader = coat("WHITE_HOLE", m.shader)
 	return sh

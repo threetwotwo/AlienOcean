@@ -156,7 +156,11 @@ void fragment() {
 #endif
 	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);      // (off_: a facet that turns its back to the eye. Open water v144 stood it up level, and in wind that made a dark spot in a bright ring; there it is
 	N = normalize(N + mix(vec3(0.0, 0.0, 2.0 * min(off_ / 0.05, 1.0)), off_ * V, windy));      // turned only until it is seen edge on, as its neighbours are)
+#ifdef WHITE_VEIL
+	float ci = dot(N, V); ci = clamp(0.5 * (ci + 0.14 + sqrt((ci - 0.14) * (ci - 0.14) + 0.012)), 0.0, 1.0);      // (a facet that turns its back to the eye was a full mirror with a hard edge: dark blots in the light of the crests. A rough sea has no such facet, only a mean of many)
+#else
 	float ci = clamp(dot(N, V), 1e-3, 1.0);
+#endif
 	// 0.3.0: the waves too small to draw still tilt the mirror (S.z, their slope variance, grows with distance): averaged
 	// over them the Fresnel never reaches 1 at the horizon and the mean reflected ray comes from higher, bluer sky
 	// (Bruneton, Neyret & Holzschuch 2010, meanFresnel; as a ratio to the smooth case so the near sea is unchanged)
@@ -288,6 +292,9 @@ void fragment() {
 	float gale = clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0);
 	if (gale > 0.0) {
 		float up_ = smoothstep(-0.35, 1.0, crest / (2.2 * max(sea_crest_sd, 0.005))), vh = max(length(V.xy), 1e-3), turned = clamp(0.35 + 2.2 * dot(N.xy, V.xy) / vh, 0.0, 1.0);
+#ifdef WHITE_VEIL
+		vec2 big = texture(sea_deriv, vec3(still / sea_patch.x, 0.0)).xy + texture(sea_deriv, vec3(still / sea_patch.y, 1.0)).xy; turned = smoothstep(-0.30, 0.40, -dot(big, V.xy) / vh) * (0.85 + 0.15 * turned);      // (whether the WAVE's face looks at the eye, not each ripple on it: every ripple that looked away was a dark blot with a hard edge)
+#endif
 #ifdef WHITE_WATER
 		up_ = max(up_, ww_w * smoothstep(0.4, 4.2, wh));      // a wave that is about to fall is thin at its top: that is where the light comes through
 #endif

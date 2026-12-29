@@ -347,7 +347,7 @@ func _run(t: float) -> void:
 		rd.compute_list_add_barrier(cl)
 	rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_assemble)
 	rd.compute_list_bind_uniform_set(cl, _set_asm, 0)
-	var ac := PackedFloat32Array([SeaSpectrum.CHOP, 0, 0, 0]).to_byte_array()
+	var ac := PackedFloat32Array([float(params.get("chop", SeaSpectrum.CHOP)), 0, 0, 0]).to_byte_array()
 	rd.compute_list_set_push_constant(cl, ac, ac.size())
 	rd.compute_list_dispatch(cl, g, g, LAYERS)
 	for m in range(1, MIPS):

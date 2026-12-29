@@ -261,6 +261,9 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		}
 	}
 #endif
+#ifdef WHITE_VEIL
+	float cov = plume;
+#endif
 	lies = max(plume, fr_cs);
 	plume = clamp(mix(max(1.5 * now, 0.6 * nowf), max(plume, 0.6 * fmr), edge) * SF_AMOUNT, 0.0, 1.0);
 	// v325-v331: bright and opaque only while the crest breaks
@@ -305,6 +308,18 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		// what is left of it once the heap has sunk: the lace, on the same water
 		vec2 xk = ww_wind(Xl + ww_turn(w_.x > w_.y ? go.xy : go.zw), wd), ld = ww_dies(xk, 0.92 * (1.0 - exp(-4.5 * air_)), SF_COMB); o.thick = mix(o.thick, ld.y, step(foam, ld.x)); foam = max(foam, ld.x);
 		o.thick = mix(o.thick, clamp(0.62 + 0.30 * smoothstep(0.0, 0.9, h), 0.0, 1.0), heap); foam = max(foam, heap); fresh = max(fresh, heap * smoothstep(0.15, 0.40, air_)); aged = min(aged, foam - min(foam, fresh));
+	}
+#elif defined(WHITE_VEIL)
+	// 0.9.0 (29 Dec; Gary on film 4: "Still not right still riddled with bugs. Maybe just look at sea of thieves for a fresh perspective."): foam as that game has it (Ang 2018, and its trailers picture by picture): a soft, see-through veil that hangs over the
+	// crests, thick in its folds, thin between, green water shining through; no holes, no hard edge, none on the rest of the sea. How much: the map's foam over some 2 m, so it has no grain of its own, and only its young half. Its folds: look/white_water ww_folds
+	float aged = clamp(foam - fresh, 0.0, 1.0); o.thick = 0.5; foam = 0.0;
+	{
+		float m = clamp(0.34 * smoothstep(0.10, 0.55, cov) + 0.36 * smoothstep(0.5, 1.0, cov) + 0.50 * fr_cs, 0.0, 1.0);
+		if (m > 0.004) {
+			vec4 v = ww_folds(xw); foam = 0.90 * smoothstep(1.0 - 1.25 * m, 1.75 - 1.15 * m, v.x); o.thick = 0.30 + 0.62 * foam; o.milk = 0.75 * smoothstep(0.05, 0.9, m);
+			o.body = vec4(v.yz, 1.0, foam);
+		}
+		fresh = min(fresh, foam); aged = min(aged, foam - fresh);
 	}
 #elif defined(WHITE_HOLE)
 	// 0.8.0: a storm's old foam dies hole by hole (look/white_water ww_dies): the chips, sheets and nets below are the everyday sea's

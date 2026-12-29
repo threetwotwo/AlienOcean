@@ -96,7 +96,7 @@ static func foam_consts(d: Dictionary) -> Dictionary:
 	var U: float = d.U
 	var on := breaking_share(U, TAU / float(d.wp)) > 0.0
 	var a: float = d.wind
-	var h1 := _steeper(d, 2); var h2 := _steeper(d, 3)
+	var ch := float(d.get("chop", CHOP)) / CHOP; var h1 := _steeper(d, 2) * ch; var h2 := _steeper(d, 3) * ch      # (chop: a sea pushed more sideways at its crests than the sums say: pointed ones)
 	return {"jt": foam_jt(U, h1) if on else -10.0, "jt2": foam_jt(U, h2, true) if on else -10.0,
 		"da": foam_delta_a(U, h1), "da2": foam_delta_a(U, h2, true), "soft": FOAM_SOFT, "tau": foam_life(U),
 		"cbreak": clampf(0.45 * float(d.cp), 2.0, 10.0), "drift": Vector2(cos(a), sin(a)) * 0.03 * U,
@@ -160,7 +160,7 @@ static func derive(p: Dictionary) -> Dictionary:
 	var d := {"U": U, "Omega": om, "kp": kp, "cp": cp, "alpha_p": alpha_p, "gamma": gamma, "sigma": sigma,
 		"ustar": ustar, "alpha_m": alpha_m, "wp": wp, "wind": deg_to_rad(float(p.get("wind_deg", 0.0))),
 		"calm_k": _calm_k(float(p.get("calm_k", 0.0))), "depth": float(p.get("depth", 100.0)),
-		"cascades": p.get("cascades", CASCADES), "ring_hi": p.get("ring_hi", RING_HI), "heap": float(p.get("heap", 1.0))}
+		"cascades": p.get("cascades", CASCADES), "ring_hi": p.get("ring_hi", RING_HI), "heap": float(p.get("heap", 1.0)), "chop": float(p.get("chop", CHOP))}
 	var hs := maxf(float(p.get("swell_hs", 0.0)), 0.0)
 	var ws := TAU / maxf(float(p.get("swell_tp", 12.0)), 2.0)
 	d.swell_w = ws; d.swell_gamma = 7.0

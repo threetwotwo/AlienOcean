@@ -45,6 +45,11 @@ func _process(_d: float) -> bool:
 		if o.has("quit"): quit(); return true
 		if o.has("shaders"): _shaders()
 		if o.has("heap") or o.has("hs"): var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); p.heap = float(o.get("heap", p.heap)); p.swell_hs *= float(o.get("hs", 1.0)); fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)
+		if o.has("sp"): var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); p.merge(o.sp, true); fft.set_params(p); fft.preroll(10.0, 1.0 / 8.0)      # any of the sea's own numbers
+		if o.has("tau"): fft.foam.tau = float(o.tau)
+		if o.has("jt"): fft.foam.jt2 += float(o.jt); fft.foam.jt += float(o.jt); RenderingServer.global_shader_parameter_set("sea_foam_k", Vector4(fft.foam.jt, fft.foam.soft, fft.foam.da, 1.0))
+		if o.has("glob"): for q: String in o.glob: RenderingServer.global_shader_parameter_set(q, o.glob[q])
+		if o.has("gusts"): for q in wr._surface.get_children(): if q is SeaSpray: q.mesh_instance.layers = 1 if float(o.gusts) > 0.0 else 0
 		if o.has("haze"): for q in wr._surface.get_children(): if q is SeaSpray: q.haze_amount = float(o.haze)
 		for e in ww.events: e.sheet.queue_free(); e.spray.queue_free()
 		if o.has("records"): WhiteWater._skin.clear(); WhiteWater._recs.clear(); ww._told.clear()
