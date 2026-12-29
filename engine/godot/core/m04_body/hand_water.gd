@@ -53,6 +53,9 @@ const GRACE := [-0.05, 0.03, 0.04, -0.08, 0.06]      # curl, index .. little fin
 const FOLLOW := 0.42                   # curl per rad: how far a finger stays behind the wrist's turn,
 const AFTER := 0.050                   # s: and how much later each one comes than the one before
 const FEEL := 0.045                    # curl: at ease they are never still, each on its own slow wave, one after the other
+const PLAY := Vector2(0.095, 0.055)    # curl: ... and holding herself in place they play on the water, a slower and a quicker ripple through the row (29 Dec 2026, Gary: "The fingers can be as lively as before": her hands now
+const PLAY_W := Vector2(2.7, 4.4)      # rad/s: turn over half as often, and with that alone her fingers moved half as much)
+const PLAY_FAN := 0.16                 # ... and open and close a little with it
 const LINGER := 1.7                    # x: how much longer the row takes to open and to let go than fingers that press
 
 var fingers := {}                      # "L", "R" -> [how much of the hand is at work, curl, spread, cup (deg at the knuckles), camber (deg, + the little finger's side lower), each finger's own curl beside it [index .. little, thumb], how slowly they follow one another (x)]
@@ -94,7 +97,7 @@ func step(skel: Dictionary, scull, ways, swim: Dictionary, hold: Dictionary, fre
 		var h := clampf(_spring(s + "h", ask, TAKE.x if ask > had else TAKE.y, dt), 0.0, 1.0) * float(clear.get(s, 1.0)) * (1.0 - busy); _calm[s] = 0.0 if h < 0.02 else minf(1.0, float(_calm.get(s, 0.0)) + dt / COME * smoothstep(0.3, 0.9, h)); way = _spring(s + "way", way * float(_calm[s]), ROUND, dt); tilt[s] = way
 		var fin := smoothstep(FIN_V.x, FIN_V.y, float(swim.get("v", 0.0))) * f * (1.0 - busy) * (1.0 - h); fin = clampf(_spring(s + "f", fin, 0.12, dt), 0.0, 1.0)
 		var fy: float = get_floor.call(hx.origin.x, hx.origin.z) if get_floor != null else NAN; var low := smoothstep(NEAR.x, NEAR.y, hx.origin.y - fy) if is_finite(fy) else 1.0
-		var over := 1.0 - minf(1.0, way * way * 1.4)
+		var over := 1.0 - minf(1.0, way * way * 1.4); var lively := 0.0
 		var back := 0.0; var side := 0.0; var want := [0.0, 0.0, 0.0, 0.0]; var all := 0.0; press[s] = 0.0
 		if h > 1e-3:
 			# holding herself in place: the palm down on the water, tilted to its way, the hand level
@@ -103,11 +106,12 @@ func step(skel: Dictionary, scull, ways, swim: Dictionary, hold: Dictionary, fre
 				var z0 := hb.z - fd * hb.z.dot(fd); var d := z0.normalized().signed_angle_to(z.normalized(), fd); d *= h * lerpf(0.3, 1.0, low) * (1.0 - smoothstep(FAR.x, FAR.y, absf(d))) * smoothstep(0.2, 0.6, z.length()); hb = Basis(fd, d) * hb
 			back = h * (clampf(-asin(clampf(fd.y, -1.0, 1.0)) * LEVEL, -DOWN, BACK) + SET - SCOOP * over) * lerpf(0.2, 1.0, low); side = h * SIDE * way * low
 			for j in 3: want[j] += h * lerpf(HOLD[j], OVER[j], over)
+			want[1] += h * low * PLAY_FAN * (1.0 - over) * sin(_t * 2.1 + (0.0 if s == "L" else 1.9)); lively = h * low
 			want[3] += -h * CAMBER * way * (1.0 if way > 0.0 else 0.4)     # (her fingers lie a little more bent toward the little one anyway)
 			all += h
 		if t > 1e-3:
 			var q := at(TURN, scull.u); if q[0] < 0.0 and sg != scull.side: q[0] *= lerpf(INNER, 1.0, smoothstep(0.55, 0.70, scull.u))
-			var p: float = (scull.fingers.get(s, Vector2.ZERO) as Vector2).x; back += t * (q[0] * (1.0 - 0.5 * p if q[0] > 0.0 else 1.0) + _firm(_square(hb, fd, cb * go, p)) * 0.6); press[s] = p * f; all += t
+			var p: float = (scull.fingers.get(s, Vector2.ZERO) as Vector2).x; back += t * (q[0] * (1.0 - 0.5 * p if q[0] > 0.0 else 1.0) + _firm(_square(hb, fd, cb * go, p)) * 1.25); press[s] = p * f; all += t
 			for j in 3: want[j] += t * q[j + 2]
 		if y > 1e-3:
 			var q := at(WAY, ways.moment(s), true); var p: float = (ways.fingers.get(s, Vector2.ZERO) as Vector2).x; press[s] = maxf(press[s], p)
@@ -136,7 +140,8 @@ func step(skel: Dictionary, scull, ways, swim: Dictionary, hold: Dictionary, fre
 		var each := []; var lag := back; var ease: float = 1.0 - clampf(press[s], 0.0, 1.0)
 		for i in 5:
 			var key := "%s%d" % [s, i]; lag = lerpf(float(_late.get(key, lag)), lag, 1.0 - exp(-dt / AFTER)); _late[key] = lag
-			each.append(GRACE[i] * ease + clampf((back - lag) * FOLLOW, -0.16, 0.30) + FEEL * ease * sin(_t * 1.9 - 0.75 * i + (0.0 if s == "L" else 2.1)) * (0.7 + 0.3 * sin(_t * 0.53 + i)))
+			each.append(GRACE[i] * ease + clampf((back - lag) * FOLLOW, -0.16, 0.30) + FEEL * ease * sin(_t * 1.9 - 0.75 * i + (0.0 if s == "L" else 2.1)) * (0.7 + 0.3 * sin(_t * 0.53 + i))
+				+ lively * ease * (PLAY.x * sin(_t * PLAY_W.x - 0.85 * i + (0.0 if s == "L" else 1.3)) * (0.75 + 0.25 * sin(_t * 0.37 + i)) + PLAY.y * sin(_t * PLAY_W.y - 1.1 * i + (0.6 if s == "L" else 2.7)) * (0.6 + 0.4 * sin(_t * 0.61 - 0.7 * i))))
 		if all > 0.01: fingers[s] = [clampf(all, 0.0, 1.0)] + want + [each, lerpf(1.0, LINGER, ease)]
 
 ## a hand the water bends back behind its wrist is the limp hand: none of that while she turns
