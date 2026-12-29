@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Sunlight back in the distance (29 Dec, coral trees thread)
+- What you will see: trees, rocks and sand more than about 30 m away get their sun again where they stood in full shade since this morning's new sun shadows. A small change: 1 to 2 % of the picture at the coral trees, all of it far off.
+- WHY: the shadow pictures made while a place loads were never drawn, but counted as ready. Now one counts only once it is drawn. Two smaller faults of the same system are mended with it. Details in engine/godot/CHANGELOG.md.
+
 ## The five close fish: side fins that grow out of the body (29 Dec, close fish thread; in the game on Gary's card, 15:07 Bangkok, "All five")
 - What you will see: on the bluestripe snapper, bluefin trevally, sergeant major, moon wrasse and clownfish the flank's small scales run onto the side fin, its rays begin one by one, and the fin lays a soft shade on the body under it. Before, every root was one blurred patch with a pale torn rim. The clownfish's white band is solid over its back fin, and the dotted dark line under that fin is gone.
 - WHY it looked stuck on (every blind critic since 25 Dec): the foot wore one blurred colour; only the flank had the fold's shade, the foot beside it stayed lit; the light on the foot turned by its own height and not by the line where it leaves the skin; and nothing lay under the blade. All four are cured in the shared maker (`cage/near_fins.py`, `cage/fin_foot.py`), driven by the records: `paint.fins.pectoral.foot` {over, bands}, `root`, mark word `dense` (maker's README, "root of a side fin"). Other fish get it with their next pack.
