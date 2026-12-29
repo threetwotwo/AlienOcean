@@ -1,14 +1,16 @@
-"""grow_kinds.py 0.1.0 (thread "Make the grass react to her", 29 Dec 2026): grows small beds of the other kinds of seagrass, as the table of leaves GrassField.plant() reads (the columns of
+"""grow_kinds.py 0.2.0 (thread "Make the grass react to her", 29 Dec 2026): grows small beds of the other kinds of seagrass, as the table of leaves GrassField.plant() reads (the columns of
 grow_meadow.py: x y z, foot lean, own side, along, cross, droop, length, width, age, canopy, tone, phase, slope of the bed's top).
   paddle  Halophila ovalis: a thin runner puts up one pair of small round leaves on stalks every few centimetres; a low carpet that thins out over the sand
   noodle  Syringodium isoetifolium: 2 or 3 thin round strands a shoot, shoots a few centimetres apart; close and soft, all going over with the water
 Sizes stand a little over life so they read from where she swims (paddle x 2, noodle x 1.4).
-Usage: python tools/lagoon_dress/grow_kinds.py out.json kind:x:z:radius[:seed] ..."""
+Usage: python tools/lagoon_dress/grow_kinds.py out.json kind:x:z:radius[:seed] ...
+       python tools/lagoon_dress/grow_kinds.py --edge world_dress/seagrass_meadow.json world_dress/lagoon_v8.json world_dress/seagrass_kinds.json"""
 import json, sys
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
-KIND = {"paddle": dict(gap=0.040, L=(0.10, 0.18), slim=0.28, top=0.13), "noodle": dict(gap=0.036, L=(0.24, 0.56), slim=0.0, top=0.30)}
+from grow_meadow import LANES
+KIND = {"paddle": dict(gap=0.045, L=(0.10, 0.18), slim=0.28, top=0.13), "noodle": dict(gap=0.041, L=(0.24, 0.56), slim=0.0, top=0.30)}
 
 STRETCH = np.array([1.15, 0.87])
 
@@ -16,11 +18,28 @@ STRETCH = np.array([1.15, 0.87])
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 
 
-def bed(kind, R, seed):
-    k = KIND[kind]; rng = np.random.default_rng(seed); n = int((2 * R + 1.2) / 0.05); lo = -0.5 * n * 0.05
-    def slow(s): f = gaussian_filter(rng.standard_normal((n, n)), s / 0.05); f /= f.std(); return lambda p: map_coordinates(f, ((p - lo) / 0.05 - 0.5).T, order=1, mode='nearest')
-    big = slow(0.9); mound, front, hue, turn = slow(0.40), slow(0.35), slow(0.6), slow(0.7)
-    m = int(9 * (2 * R + 1) ** 2 / k["gap"] ** 2); p = rng.uniform(-R - 0.5, R + 0.5, (m, 2)); rim = R * (0.92 + 0.30 * np.clip(big(p), -1.3, 1.3) + 0.10 * front(p)) - np.hypot(*(p * STRETCH).T)      # how far inside the bed's wandering edge
+class Slow:      # slow fields over a piece of ground, each from its own noise
+    def __init__(s, lo, hi, rng): s.lo = np.asarray(lo, float) - 0.6; s.n = np.ceil((np.asarray(hi) + 0.6 - s.lo) / 0.05).astype(int); s.rng = rng
+    def read(s, f): return lambda p: map_coordinates(f, ((p - s.lo) / 0.05 - 0.5).T, order=1, mode='nearest')
+    def field(s, m): f = gaussian_filter(s.rng.standard_normal(s.n), m / 0.05); return s.read(f / f.std())
+
+
+def round_bed(kind, R, seed):
+    rng = np.random.default_rng(seed); F = Slow((-R - 0.5,) * 2, (R + 0.5,) * 2, rng); big, front = F.field(0.9), F.field(0.35)
+    return bed(kind, F, lambda p: R * (0.92 + 0.30 * np.clip(big(p), -1.3, 1.3) + 0.10 * front(p)) - np.hypot(*(p * STRETCH).T), rng)
+
+
+def edge(kind, F, d, lane, seed):
+    """Round a meadow of long grass, as sea grasses follow one another out over the sand: noodle in places along its front, paddle beyond, running out. d = how far out of the meadow (m)."""
+    rng = np.random.default_rng(seed); G = Slow(F.lo + 0.6, F.lo + F.n * 0.05 - 0.6, rng); big, front = G.field(0.8), G.field(0.3)
+    if kind == "noodle": return bed(kind, G, lambda p: np.minimum(0.10 + 0.42 * np.clip(big(p), -1.5, 1.2) + 0.06 * front(p) - np.abs(d(p) - 0.30), lane(p) - 0.15), rng)
+    return bed(kind, G, lambda p: np.minimum(np.minimum(0.50 + 0.62 * np.clip(big(p), -1.2, 1.6) + 0.12 * front(p) - d(p), 3.0 * (d(p) + 0.12)), lane(p)), rng)
+
+
+def bed(kind, F, inside, rng):
+    """inside(p) = how far inside the bed p lies (m), below 0 outside"""
+    k = KIND[kind]; mound, hue, turn = F.field(0.40), F.field(0.6), F.field(0.7); lo, hi = F.lo + 0.1, F.lo + F.n * 0.05 - 0.1
+    m = int(9 * np.prod(hi - lo) / k["gap"] ** 2); p = rng.uniform(lo, hi, (m, 2)); rim = inside(p); ok = rim > -0.05; p, rim = p[ok], rim[ok]; m = len(p)
     keep = rng.random(m) < smooth(rim / (0.55 if kind == "paddle" else 0.25)) * 0.999 + (rim > 0) * 0.05; p, rim = p[keep], rim[keep]
     near = k["gap"] * (1 + (0.9 if kind == "paddle" else 0.5) * (1 - smooth(rim / 0.6))); tree = cKDTree(p); gone = np.zeros(len(p), bool); mine = []
     for i in range(len(p)):      # no two shoots nearer than the kind's own gap
@@ -39,8 +58,33 @@ def bed(kind, R, seed):
     return [[round(float(v), 4) for v in r] for r in out]
 
 
+def meadows(table, layout, out, seed=29):      # both kinds round every meadow of the table, tile by tile in the tile's own frame: {"kinds": {kind: {tile: leaves}}}
+    src = {n: np.array(v) for n, v in json.load(open(table))["tiles"].items() if len(v)}; A = {"paddle": {}, "noodle": {}}
+    lay = {i["p"]: (np.array([i["at"][0], -i["at"][1]]), float(i.get("rot", 0.0))) for i in json.load(open(layout))["items"] if i["p"] in src}
+    turned = lambda v, a: np.stack([v[..., 0] * np.cos(a) + v[..., 1] * np.sin(a), -v[..., 0] * np.sin(a) + v[..., 1] * np.cos(a)], -1)      # as Basis(UP, a)
+    for bed_, names in {"layout": [n for n in src if n in lay], "old": [n for n in src if n not in lay and n.startswith("LG_seagrass_m2")]}.items():
+        if not names: continue
+        at = [lay.get(n, (np.zeros(2), 0.0)) for n in names]; W = [turned(src[n][:, [0, 2]], a) + o for n, (o, a) in zip(names, at)]; P = np.concatenate(W); own = np.repeat(np.arange(len(W)), [len(w) for w in W]); near = cKDTree(P)
+        F = Slow(P.min(0) - 2.2, P.max(0) + 2.2, np.random.default_rng(seed)); h = np.zeros(F.n); ij = ((P - F.lo) / 0.05).astype(int); np.add.at(h, (ij[:, 0], ij[:, 1]), 1.0)
+        foot = gaussian_filter(h, 0.12 / 0.05) / 0.05 ** 2 > 45.0; d = gaussian_filter((distance_transform_edt(~foot) - distance_transform_edt(foot)) * 0.05, 1.5); lane = np.full(F.n, 9.0)
+        q = np.stack(np.meshgrid(*[np.arange(k) for k in F.n], indexing='ij'), -1) * 0.05 + F.lo + 0.025
+        for *way, width in (LANES if bed_ == "layout" else []):
+            for a, b in zip(way, way[1:]):
+                a, b = np.array([a[0], -a[1]]), np.array([b[0], -b[1]]); t = np.clip(((q - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); lane = np.minimum(lane, np.hypot(*np.moveaxis(q - a - t[..., None] * (b - a), -1, 0)) - 0.5 * width)
+        for kn, kind in enumerate(A):
+            L = np.array(edge(kind, F, F.read(d), F.read(lane), seed + 7 * kn)); of = own[near.query(L[:, [0, 2]])[1]]; print(bed_, kind, len(L), 'leaves')
+            for i, n in enumerate(names):
+                M = L[of == i].copy(); o, a = at[i]
+                if not len(M): continue
+                M[:, 1] = np.median(src[n][:, 1]); M[:, [0, 2]] -= o
+                for c in ([0, 2], [3, 4], [5, 6], [16, 17]): M[:, c] = turned(M[:, c], -a)
+                A[kind][n] = [[round(float(v), {11: 4, 15: 5}.get(c, 3)) for c, v in enumerate(r)] for r in M]
+    json.dump({"version": "0.2.0", "seed": seed, "kinds": A}, open(out, 'w'), separators=(',', ':'))
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == '--edge': meadows(*sys.argv[2:5]); sys.exit()
     P = []
     for i, a in enumerate(sys.argv[2:]):
-        a = a.split(':'); L = bed(a[0], float(a[3]), int(a[4]) if len(a) > 4 else 7 + i); P.append({"kind": a[0], "name": "%s_%d" % (a[0], i), "at": [float(a[1]), float(a[2])], "leaves": L}); print(a[0], len(L), 'leaves')
+        a = a.split(':'); L = round_bed(a[0], float(a[3]), int(a[4]) if len(a) > 4 else 7 + i); P.append({"kind": a[0], "name": "%s_%d" % (a[0], i), "at": [float(a[1]), float(a[2])], "leaves": L}); print(a[0], len(L), 'leaves')
     json.dump({"version": "0.1.0", "patches": P}, open(sys.argv[1], 'w'), separators=(',', ':'))

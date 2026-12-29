@@ -64,6 +64,7 @@ suite grass_wake $XVFB "$G" --path . --rendering-driver vulkan --script res://te
 suite grass_wake_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_wake.gd -- dry
 suite grass_rocks $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd
 suite grass_rocks_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd -- norock
+suite grass_rocks_low $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd -- low
 suite bloom env OUT="$OUT" bash tests/run_bloom.sh
 suite reef_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_light.gd
 suite reef_light_moving env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_light_moving.gd

@@ -273,6 +273,9 @@ func adopt(root: Node) -> void:
 				var tc: Color = r[2]
 				leaves.append([Transform3D(b.scaled(Vector3(1.0, L, 1.0)), p + b.x * side * gap), tc, Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), clampf(hue + _rng.randf_range(-0.05, 0.05), 0.0, 1.0), L)])
 		_lay(mi, leaves, [blade, blade_mid, blade_far], material, 0.5 if own.is_empty() and not ribbon else 1.4, ribbon, segs)
+	if ribbon and kinds_on:      # what grows round this meadow
+		var by: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KINDS_FILE)).kinds
+		for t in tiles.duplicate(): for kind: String in by: if by[kind].has(String(t.src.name)): plant(kind, "%s_%s" % [t.src.name, kind], by[kind][String(t.src.name)], t.src.global_transform)
 	set_mirror(SeaMirror.LIGHT)
 	stats.build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	stats["seated"] = 0; stats["seat_moved_cm"] = 0.0; stats["seat_miss"] = 0
@@ -327,6 +330,8 @@ const KINDS := {
 	"paddle": {"par": {"col_root": Color(0.20, 0.34, 0.19), "col_mid": Color(0.33, 0.50, 0.25), "col_tip": Color(0.44, 0.61, 0.31), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.30, "canopy_k": 1.5, "body_mix": 0.35}},
 	"noodle": {"par": {"col_root": Color(0.19, 0.34, 0.24), "col_mid": Color(0.29, 0.47, 0.27), "col_tip": Color(0.42, 0.61, 0.35), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
 }
+const KINDS_FILE := "res://world_dress/seagrass_kinds.json"      # grow_kinds.py --edge
+static var kinds_on := OS.get_environment("AO_GRASS_KINDS") == "1"      # until Gary has said yes: noodle and paddle grass round the meadows
 var kind_mats := {}
 static func kind_meshes(kind: String) -> Array:
 	match kind:
@@ -347,6 +352,22 @@ func plant(kind: String, nm: String, rows: Array, place: Transform3D) -> void:  
 		m.set_meta("meshes", kind_meshes(kind))
 	var src := MeshInstance3D.new(); src.name = nm; src.transform = place; add_child(src); _blade_table[nm] = rows
 	_lay(src, _meadow_leaves(src), kind_mats[kind].get_meta("meshes"), kind_mats[kind], 0.7, true, 8)
+	tiles[-1].lazy = true
+## The other kinds are many leaves, more than the memory of the bent ones holds at once (LeafChain.CAP): like the outer beds' squares, a patch has a place in it only while something is in it and a while after
+func _touch_kinds() -> void:
+	for t in tiles:
+		if not t.get("lazy", false) or not t.seated: continue
+		var b: AABB = t.aabb; var here := false
+		for i in movers.count:
+			if not movers.is_body(i): continue
+			var c: Vector4 = 0.5 * (movers.a[i] + movers.b[i]); var m := Vector3(c.x, c.y, c.z); var r: float = movers.c[i].w + 1.8
+			if m.y < b.end.y + r and m.x > b.position.x - r and m.x < b.end.x + r and m.z > b.position.z - r and m.z < b.end.z + r: here = true; break
+		if here: t.touched = _t
+		if here and t.get("at", -1) < 0: _give_place(t, chain.take(t.sets[0].mmi.multimesh.buffer))
+		elif t.get("at", -1) >= 0 and _t - float(t.touched) > MeadowBeds.STAY: chain.give_back(t.at); _give_place(t, -1)
+func _give_place(t: Dictionary, at: int) -> void:
+	t.at = at
+	for m in t.sets.map(func(x): return x.mmi) + t.twins + ([t.shade] if t.get("shade") != null else []): m.set_instance_shader_parameter("chain_at", at)
 
 func _mmi(nm: String, leaves: Array, idx: PackedInt32Array, blade: Mesh, mat: Material, box: AABB) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
@@ -522,8 +543,8 @@ func _rebuild(t: Dictionary) -> void:
 		st.idx = _tier_idx(leaves, shares[ti])
 		_fill(st.mmi.multimesh, leaves, st.idx, chain != null)
 	if chain != null:
-		if t.has("at"): chain.give_back(t.at)
-		t.at = chain.take(t.sets[0].mmi.multimesh.buffer); for m in t.sets.map(func(x): return x.mmi) + t.twins + ([t.shade] if t.get("shade") != null else []): m.set_instance_shader_parameter("chain_at", t.at)
+		if t.get("at", -1) >= 0: chain.give_back(t.at)
+		t.at = -1 if t.get("lazy", false) else chain.take(t.sets[0].mmi.multimesh.buffer); for m in t.sets.map(func(x): return x.mmi) + t.twins + ([t.shade] if t.get("shade") != null else []): m.set_instance_shader_parameter("chain_at", t.at)
 	if t.get("shade") != null: _fill(t.shade.multimesh, leaves, _tier_idx(leaves, float(style.shade_share)), chain != null)
 
 static func _tier_idx(leaves: Array, share: float) -> PackedInt32Array:
@@ -728,6 +749,7 @@ func _process(delta: float) -> void:
 			var rows := movers.rows()
 			if sheet != null and stir_on: _stir(delta, rows)
 			if beds != null: beds.touch(movers, _t)
+			if not kind_mats.is_empty(): _touch_kinds()
 			chain.frame(delta, sway, movers, rows)
 		if probe: _measure_jitter([], delta, movers.rows())
 		stats["process_ms"] = snappedf(lerpf(float(stats.get("process_ms", 0.0)), (Time.get_ticks_usec() - tp) / 1000.0, 0.1), 0.001)
