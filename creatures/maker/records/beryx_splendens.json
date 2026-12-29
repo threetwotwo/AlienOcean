@@ -10,6 +10,10 @@
   }
  },
  "record": {
+  "size": {
+   "SL_mm": 300.0,
+   "_origin": "the outline was drawn in millimetres (SL 300)"
+  },
   "name": "Splendid alfonsino (Beryx splendens), adult",
   "SL": 300.0,
   "origin": {

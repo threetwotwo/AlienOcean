@@ -34401,9 +34401,9 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "675ebebc24fa556cacb917ca2f6882eb",
-   "bytes": 15429340,
-   "store": "project files assets/girl/light_r21.tar",
+   "md5": "b29f38d502e8ef2a3e024238e74f8547",
+   "bytes": 16758968,
+   "store": "project files assets/girl/light_r22.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py (README.md)"
   },
   {
@@ -40400,247 +40400,247 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
-   "md5": "78415ba3bab12a69efda305a1b3e18a7",
-   "bytes": 19359900,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r21_dec28/",
+   "md5": "203471512906cd134ef51cf04ea73523",
+   "bytes": 19235624,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "dc39fb3bee8d08a2187502dc5f2821b9",
-   "bytes": 2531784,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r21_dec28/",
+   "md5": "45dc72faddb4597462294d8ec2210546",
+   "bytes": 2523852,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "3478b1f3af0be6b8274f808ff0a915df",
-   "bytes": 498432,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r21_dec28/",
+   "md5": "c1cb5297cb53f5072242b9886e221f2a",
+   "bytes": 500776,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "19cea082703d51f11f806e9d5c21ad93",
-   "bytes": 391508,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r21_dec28/",
+   "md5": "990a34c3abe2e85ea3da3d48c6d87066",
+   "bytes": 392316,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "93b0c8ae83a788d711cb4d1976338aa4",
-   "bytes": 265360,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r21_dec28/",
+   "md5": "3f70c2252455afc3e627257dc0fd07e9",
+   "bytes": 268381,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
-   "md5": "05a7f90b96122c9b6b62275024bfc46a",
-   "bytes": 102307,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r21_dec28/",
+   "md5": "6ee2ed221c62ed10f86bd56f9fcea2e6",
+   "bytes": 106246,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "d42ec0f7378a3dd923893deea45d7b42",
-   "bytes": 50298,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r21_dec28/",
+   "md5": "fda74126694988a1e8cd558afe8c9c70",
+   "bytes": 49850,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r22_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_near.glb",
-   "md5": "7430051b88ab6f5fc3a34c2c76ec67f9",
-   "bytes": 11738560,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r17_dec28/",
+   "md5": "c91c5085055288cb58a201eda94c41e3",
+   "bytes": 11616220,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish.glb",
-   "md5": "3e2924c883cee6320935fc14b3d62511",
-   "bytes": 2563304,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r17_dec28/",
+   "md5": "efc1a1ff89a759d2aa7bbd14f3d59547",
+   "bytes": 2590024,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD1.glb",
-   "md5": "095c99e77fdcb720635b2eff7ca1c930",
-   "bytes": 482040,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r17_dec28/",
+   "md5": "255a76e06984826414c895e5ae04aad9",
+   "bytes": 482180,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD2.glb",
-   "md5": "c71a7f91c2f8328d7a07073c56f9805a",
-   "bytes": 378520,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r17_dec28/",
+   "md5": "8aef79053e8bf7c33b480275a726f577",
+   "bytes": 377764,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_base.png",
-   "md5": "95f7ede475f346868864e45e53841e71",
-   "bytes": 10822,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r17_dec28/",
+   "md5": "8a780d188727607f9b4fbba04ab1e935",
+   "bytes": 10795,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_normal.png",
-   "md5": "fe8e4bbd8de3469c59356cf5b5e8de6b",
-   "bytes": 3441,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r17_dec28/",
+   "md5": "a90a328a08147041bb1de8fb920c9313",
+   "bytes": 3444,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_orm.png",
-   "md5": "be3647e6cbb10cdcedf5d9a43953a65d",
-   "bytes": 2037,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r17_dec28/",
+   "md5": "72390de3dd49888a2074105977001cb4",
+   "bytes": 2106,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r18_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_near.glb",
-   "md5": "d268fb01fdd6bb6535752d698b9308aa",
-   "bytes": 11446492,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r10_dec28/",
+   "md5": "23f0905741921a463b9f6b8f177ad6d3",
+   "bytes": 11455452,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish.glb",
-   "md5": "a03ef6204acca5d5ec34146046478653",
-   "bytes": 2663624,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r10_dec28/",
+   "md5": "ae82e8fa714e6a100ed242ff947b34cf",
+   "bytes": 2626696,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD1.glb",
-   "md5": "3889251ab9955831e47d7dc348c8ee66",
-   "bytes": 475096,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r10_dec28/",
+   "md5": "61497d7f88b45aa18914556c96cc0413",
+   "bytes": 473780,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD2.glb",
-   "md5": "09f3b8e063325d7069f3658f7b628061",
-   "bytes": 378180,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r10_dec28/",
+   "md5": "6e8133678aedddf87e5e36f7b218a1a5",
+   "bytes": 376168,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_base.png",
-   "md5": "8c4b3ba438d2dbd33d3c5e98d18362ab",
-   "bytes": 25048,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r10_dec28/",
+   "md5": "8fafdb77928c36c062629d04b474a0de",
+   "bytes": 24994,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_normal.png",
-   "md5": "cf1c746976332c75438a7d867384fa3a",
-   "bytes": 7452,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r10_dec28/",
+   "md5": "ea0b0c6c137b81f5348104a113bebde0",
+   "bytes": 7454,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_orm.png",
-   "md5": "74c7275dc286a6632d749e490267ddf0",
-   "bytes": 8105,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r10_dec28/",
+   "md5": "e7a932c47f6cdfa58849359d6da6f248",
+   "bytes": 7963,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r11_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
-   "md5": "af2282f1851de183f4d14e89fcf3e3a8",
-   "bytes": 13650928,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r22_dec28/",
+   "md5": "10bb2367324819c92f89251b1dd3bf42",
+   "bytes": 13903920,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
-   "md5": "de7a08e19126b146e5e59533a98ad5e4",
-   "bytes": 2613472,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r22_dec28/",
+   "md5": "701348783000a50477d8fb0995d44e8a",
+   "bytes": 2806644,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
-   "md5": "4a1063850565d844658703eb71cdea03",
-   "bytes": 486648,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r22_dec28/",
+   "md5": "e10a7b5f659ce3403a42315c08dfb344",
+   "bytes": 485572,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
-   "md5": "e23ea4448e7904469643b6ed32eea3ec",
-   "bytes": 381016,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r22_dec28/",
+   "md5": "6a85f9f52be9360b11da47186efa9ec5",
+   "bytes": 382756,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
-   "md5": "0533d510d6dec655309afe5a094db5e2",
-   "bytes": 52171,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r22_dec28/",
+   "md5": "d07d9360bd570bf39bf9752ec7d5e6bb",
+   "bytes": 52354,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
-   "md5": "531c03d61528a66e93ab216f4674fde1",
-   "bytes": 21399,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r22_dec28/",
+   "md5": "a3c2b703745a9323c05e1c8b75a4a7d7",
+   "bytes": 22032,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
-   "md5": "38210d2ff5fe1b436932ec209c9f1cf8",
-   "bytes": 17593,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r22_dec28/",
+   "md5": "e9d5878c000e3e126e3f8c3713070b6f",
+   "bytes": 17549,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r23_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_near.glb",
-   "md5": "125d7a2c70b19a95277abf5fa8c044a1",
-   "bytes": 11921272,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r11_dec28/",
+   "md5": "fc26346256f6c920e006850e9799bc14",
+   "bytes": 12269932,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish.glb",
-   "md5": "f79667ac5634f308d291b33822596d27",
-   "bytes": 2949172,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r11_dec28/",
+   "md5": "e8f2146e6d845ebadb5616c5056890a1",
+   "bytes": 3127088,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD1.glb",
-   "md5": "bad446edfc33c0d7a8b7460784ac43b9",
-   "bytes": 422928,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r11_dec28/",
+   "md5": "6b5bf392120eaa58d8b80a36b53613ab",
+   "bytes": 428544,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD2.glb",
-   "md5": "dc2ffef7dc9d50ea74ed579ca65039c3",
-   "bytes": 328332,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r11_dec28/",
+   "md5": "bc27bf48b4b6d80dd61f8b6e1797b89c",
+   "bytes": 329656,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_base.png",
-   "md5": "2e4ce030d826019224dcd44f9b6fecfe",
-   "bytes": 24763,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r11_dec28/",
+   "md5": "cc19e2f84ba5ce466b7c659687240aef",
+   "bytes": 25218,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_normal.png",
-   "md5": "b1bd4c1c372c14071c21eb9574e5f1ab",
-   "bytes": 9096,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r11_dec28/",
+   "md5": "c7fa51af09a92869214c9462e466028b",
+   "bytes": 9373,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_orm.png",
-   "md5": "28dc167889616bd47eb6a9148949b701",
-   "bytes": 10776,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r11_dec28/",
+   "md5": "0480b3c1b26d903262af1ff78b785b53",
+   "bytes": 10881,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r12_dec29.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -44824,23 +44824,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/banded_shrimp/body.glb",
-   "md5": "1e0eb1d002fa7a837074a9602ecaf0bf",
-   "bytes": 11636812,
-   "store": "project files assets/creatures/shell/r2/banded_shrimp.tar",
+   "md5": "1dbadc9da3f0cfe4dfc704b768588909",
+   "bytes": 12041740,
+   "store": "project files assets/creatures/shell/r7/banded_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
   },
   {
    "path": "engine/godot/assets/creatures/banded_shrimp/body_LOD1.glb",
-   "md5": "5aa8542419ae2010c537906b74d5d52b",
-   "bytes": 554812,
-   "store": "project files assets/creatures/shell/r2/banded_shrimp.tar",
+   "md5": "b5cf57e21105e46775527e2d0c1f3279",
+   "bytes": 516284,
+   "store": "project files assets/creatures/shell/r7/banded_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
   },
   {
    "path": "engine/godot/assets/creatures/banded_shrimp/body_LOD2.glb",
-   "md5": "06fc578830aaf2bb49d6b3639b1d1bd2",
-   "bytes": 300940,
-   "store": "project files assets/creatures/shell/r2/banded_shrimp.tar",
+   "md5": "0022f22bc25ef077e435c4ff4c62782c",
+   "bytes": 315924,
+   "store": "project files assets/creatures/shell/r7/banded_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
   },
   {
@@ -47088,6 +47088,104 @@
    "md5": "43fe7a5335fc48fd3afa68dc54fb30cb",
    "bytes": 6182,
    "store": "project files assets/creatures/siganus_vulpinus_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/ostracion_cubicus_nemo/fish_near.glb",
+   "md5": "a23df13dbe3b8fade1e71827009d45ac",
+   "bytes": 9727088,
+   "store": "project files assets/creatures/ostracion_cubicus_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/ostracion_cubicus_nemo/fish.glb",
+   "md5": "c654a3c72f09bdbd4f3f7fbfc250cd3c",
+   "bytes": 3059536,
+   "store": "project files assets/creatures/ostracion_cubicus_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/ostracion_cubicus_nemo/fish_LOD1.glb",
+   "md5": "1a2db818e516f458292e8bf3bd06b7f8",
+   "bytes": 259256,
+   "store": "project files assets/creatures/ostracion_cubicus_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/ostracion_cubicus_nemo/fish_LOD2.glb",
+   "md5": "a103a8fc31f424876fed4eb59878364a",
+   "bytes": 183292,
+   "store": "project files assets/creatures/ostracion_cubicus_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/ostracion_cubicus_nemo/fish_far_base.png",
+   "md5": "1a4d56f0b7c13a4024bc2c7715d6d558",
+   "bytes": 199676,
+   "store": "project files assets/creatures/ostracion_cubicus_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/ostracion_cubicus_nemo/fish_far_normal.png",
+   "md5": "e7d21dc450d421564d14566d9070b52c",
+   "bytes": 92731,
+   "store": "project files assets/creatures/ostracion_cubicus_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/ostracion_cubicus_nemo/fish_far_orm.png",
+   "md5": "cce1dd7ca9b63f4fe8245ccba9a13061",
+   "bytes": 40825,
+   "store": "project files assets/creatures/ostracion_cubicus_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_near.glb",
+   "md5": "e13e66722927c8ec23377767cfca9c4d",
+   "bytes": 10770224,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish.glb",
+   "md5": "7437c26c860fe36c0436f08574a76ef2",
+   "bytes": 3244036,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_LOD1.glb",
+   "md5": "9b356f1caf8e035261387cbb6d209e7c",
+   "bytes": 282820,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_LOD2.glb",
+   "md5": "d7e3d2bb31fb7b54bef7eb1094c772e6",
+   "bytes": 190116,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_far_base.png",
+   "md5": "9b0497bb07155d2cb7b7bcf4713439f2",
+   "bytes": 190621,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_far_normal.png",
+   "md5": "1a8d34801c040b14669132c2b8bae40c",
+   "bytes": 88246,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_far_orm.png",
+   "md5": "70d3af6fba0a802ee951acb5fe783055",
+   "bytes": 44402,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
