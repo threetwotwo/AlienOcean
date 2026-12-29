@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, speed thread): large corals close to her in their coarser shape
+- What you will see: close up, the largest corals are a little smoother; from where she swims the picture is the same (Gary: "Yes, use them"). The pink table corals keep their fine shape: their knobs are triangles alone, and Gary asked for a normal map there first.
+- `ReefCell.big_near` is .5 now (`BIG_NEAR`; AO_CORAL_BIG=1 = as before): a coral wider than 260 of 540 lines takes its next level at half the distance. Performance, whose corals all change sooner, has the same shapes at the same distance (`Graphics.canvas`). Pink ledge: corals within 15 m 3.87 to 2.84 million triangles, nearly 3 of 45 ms (estimate, not timed).
+- Test: tests/test_reef_big_near.gd BN1 to BN4 (no gap between two levels in 18,547 joints; planted fault caught), in the nightly run.
+
 ## 0.6.0-dev (29 Dec 2026, boxfish and fish maker threads): a pupil's upper edge may rise toward the snout and hang in
 - `fish/creature_school.gdshader` `eye_flat` carries four numbers (was two), `creature_school_mesh.gd` reads them; packs with the older two look as before.
 
