@@ -6,6 +6,7 @@
 // (wall x, length, wall z), basis z = (slope of the bed's top x, which leaf of its set it is, z). COLOR = the lean of its foot (xy) and of its tip (zw), a turn from
 // upright in radians toward world x and z; INSTANCE_CUSTOM = phase, age 0..1, canopy height (m), tone.
 // The wall (adapters/godot/leaf_room.gd): the way to the rock or coral beside the leaf, its length = 1 + the furthest the tip may lean that way (rad).
+// From 3.5 on it is no wall: only the word that something solid stands within the leaf's reach (LeafRoom.FREE).
 // Mesh: UV = across, height share; UV2 = width share, how far short of the end in leaf widths (the rows that round the tip, so a short
 // leaf and a long one end in the same half circle).
 uniform sampler2D chain_now : filter_linear, repeat_disable;     // how far what swims by has bent each leaf: N stretches of it side by side, CHAIN_ROW leaves a row (adapters/godot/leaf_chain.gd)
@@ -52,7 +53,7 @@ vec2 lean(float h, Pose q) {   // the turn from upright at height share h, as a 
 	float s = rise_of(h);
 	vec2 b = soft_cap(mix(q.foot, q.tip, s) + (q.d0 * (1.0 - h) + q.d1 * h) * (h * give(q.L)), 1.45, 1.9);
 	float w = length(q.wall);
-	if (w > 0.0) { vec2 n = q.wall / w; float over = dot(b, n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004)); }   // it lies against the rock, never in it
+	if (w > 0.0 && w < 3.5) { vec2 n = q.wall / w; float over = dot(b, n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004)); }   // it lies against the rock, never in it
 	return b;
 }
 // </the leaf's own curve>
@@ -70,7 +71,7 @@ vec3 curve(float h, Pose q, vec3 c, bool was) {   // the sum of its directions f
 
 uniform float mirror_far = 1.0;        // the water's mirror (adapters/godot/sea_mirror.gd) thins the bed as if it lay this many times as far off: its picture is a quarter of the screen each way (GrassField.set_mirror)
 
-struct Leaf { vec3 p; vec3 up; vec3 across; float y; float far; };   // place, upper face, across it, height over its foot (m), 0 near .. 1 far
+struct Leaf { vec3 p; vec3 up; vec3 across; float y; float far; vec2 turned; };   // place, upper face, across it, height over its foot (m), 0 near .. 1 far, how far waves and what swims by have turned it over from how it lies (rad)
 
 Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile, vec3 eye, mat4 proj, float vh, float time, bool in_mirror) {
 	Leaf o;
@@ -82,12 +83,13 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	float k = thin_pow > 0.0 && !ortho ? clamp(pow(thin_start * max(0.7 * abs(proj[1][1]), 1.0) / max(seen, 0.01), thin_pow), thin_min, 1.0) : mix(1.0, thin_min, o.far);
 	float rank = rank_of(ph), slim = thin_pow > 0.0 ? clamp(6.0 - 5.0 * rank / k, 0.0, 1.0) : 1.0;      // the next ones to go grow narrow first (over the last fifth), so none blinks out
 	float keep = thin_pow > 0.0 ? step(1e-3, slim) : step(rank, k);
-	o.across = vec3(1.0, 0.0, 0.0); o.up = vec3(0.0, 1.0, 0.0); o.y = 0.0; o.p = root;
+	o.across = vec3(1.0, 0.0, 0.0); o.up = vec3(0.0, 1.0, 0.0); o.y = 0.0; o.p = root; o.turned = vec2(0.0);
 	if (keep < 0.5) return o;                                      // left out at this distance: all its corners in one point, and nothing more worked out for them
 	float ago = sway_ago(time); bool was = ago < -1e-6;           // the look back (sway_ago says why)
 	Pose q = pose_of(root.xz, leans, ph, mm[1].xz, L, ago);
 	vec3 at = vec3(0.0); int id = chain_at + int(mm[2].y + 0.5);
 	if (chain_at >= 0) { at = vec3(float(id % CHAIN_ROW), (float(id / CHAIN_ROW) + 0.5) / float(textureSize(chain_now, 0).y), 1.0); if (bent(1.0, at, was) == vec2(0.0)) at.z = 0.0; }
+	o.turned = (q.d1 - sway_mean * sway_tau) * give(L) + bent(0.7, at, was);
 	vec3 c = curve(h, q, at, was);
 	vec3 t = way(h, q, at, was);
 	float rest = 0.02 * smoothstep(0.0, 0.2, h) + dot(rise, c.xz), dy = c.y - rest;           // a leaf that hangs that low lies on the sand, uphill as well

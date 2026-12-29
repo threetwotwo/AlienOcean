@@ -530,7 +530,7 @@ static func leaf_rise(h: float) -> float: return lerpf(RIBBON_FOOT, 1.0, h * h *
 static func leaf_lean(h: float, q: Array) -> Vector2:
 	var s := leaf_rise(h); var b := _cap((q[0] as Vector2).lerp(q[1], s) + ((q[2] as Vector2) * (1.0 - h) + (q[3] as Vector2) * h) * (h * leaf_give(q[5])), 1.45, 1.9)
 	var w: float = (q[4] as Vector2).length()
-	if w > 0.0: var n: Vector2 = q[4] / w; var over := b.dot(n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004))
+	if w > 0.0 and w < 3.5: var n: Vector2 = q[4] / w; var over := b.dot(n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004))
 	return b
 static func leaf_dir(b: Vector2) -> Vector3:
 	var m := b.length(); return Vector3(b.x * sin(m) / m, cos(m), b.y * sin(m) / m) if m > 1e-5 else Vector3.UP
@@ -647,6 +647,13 @@ func set_enabled(on: bool) -> void:
 	if on: set_tiers(tiers_on)
 	set_mirror(in_mirror)
 
+## false = the meadow as until 29 Dec 2026 (it answers a touch only, comes back sooner, no waves of its own): for a film of both
+var stir_on := true
+func set_stir(on: bool) -> void:
+	stir_on = on; _push("nap", 0.45 if on else 0.0)
+	if chain != null: chain.rest = LeafChain.REST if on else 0.9; chain.lay_down()
+	if sheet != null: sheet.settle()
+
 func _push(what: String, v: Variant) -> void:
 	for m: ShaderMaterial in [material, shade_mat] + ([beds.material, beds.shade_mat] if beds != null else []): if m != null: m.set_shader_parameter(what, v)
 
@@ -680,9 +687,9 @@ func _process(delta: float) -> void:
 		if beds != null and eye != null: beds.frame(eye.global_position, maxf(0.7 / tan(deg_to_rad(eye.fov) * 0.5), 1.0))
 		if chain != null:
 			var sway := WaterSway.now + [material.get_shader_parameter("sway_tau")] if flow_sway and not WaterSway.now.is_empty() else _still_water()
-			if stirs and flow_sway and not WaterSway.now.is_empty(): sway.append(PlantSway.life(WaterSway.at_t, comb)); _push("life_k", sway[4][0]); _push("life_u", sway[4][1])
+			if stirs and flow_sway and not WaterSway.now.is_empty(): sway.append(PlantSway.life(WaterSway.at_t, comb, 1.0 if stir_on else 0.0)); _push("life_k", sway[4][0]); _push("life_u", sway[4][1])
 			var rows := movers.rows()
-			if sheet != null: _stir(delta, rows)
+			if sheet != null and stir_on: _stir(delta, rows)
 			if beds != null: beds.touch(movers, _t)
 			chain.frame(delta, sway, movers, rows)
 		if probe: _measure_jitter([], delta, movers.rows())

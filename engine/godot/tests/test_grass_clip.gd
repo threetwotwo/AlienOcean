@@ -84,7 +84,7 @@ func _run() -> void:
 			var o: Vector3 = leaves[li][0].origin
 			if absf(o.z - (-0.35 + 0.15 * (o.x + 3.4))) < 0.9 and o.x < 1.7 and leaves[li][0].basis.y.y > 0.45: near.append(li)      # past there the bank rises to it
 		near = near.slice(0, 260)
-		var steps := int((6.8 / 0.8 + 6.0) * 30.0); if who == "hover": v = Vector3(0.8, 0, 0.12)
+		var steps := int((6.8 / 0.8 + 7.5) * 30.0); if who == "hover": v = Vector3(0.8, 0, 0.12)
 		for f in steps:
 			T += 1.0 / 30.0
 			if who == "hover" and f > 130: v = v * 0.9

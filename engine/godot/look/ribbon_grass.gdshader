@@ -28,6 +28,7 @@ uniform vec3 col_through : source_color = vec3(0.40, 0.60, 0.33);   // light tha
 uniform float through_k = 1.0;
 uniform float canopy_k = 2.2;         // how fast light is lost going down into the meadow: leaf area over a point at the sand, x 0.7 because green leaves pass on half the green light they catch
 uniform float sheen = 0.09;           // velvet: pale at grazing angles
+uniform float nap = 0.45;             // how much of a leaf's own turn the bed's top goes along with
 uniform float body_mix = 0.45;        // the bed is lit as one body: how far a leaf's light normal is bent toward the slope of the bed's own top, near; 0.88 from 11 m on, where a leaf is a few pixels
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
@@ -51,7 +52,8 @@ void vertex() {
 	float up = f.y / max(INSTANCE_CUSTOM.z, 0.1);
 	open_ = exp(-canopy_k * (1.0 - 0.35 * far_) * max(1.0 - up, 0.0));     // a far leaf stands for eight, of which the eye meets the sunlit ones first
 	crown = smoothstep(mix(0.75, 0.6, far_), 1.05, up);
-	top_n = normalize(vec3(-MODEL_MATRIX[2].x, 1.0, -MODEL_MATRIX[2].z));
+	vec2 roll = f.turned * (nap / (1.0 + length(f.turned)));
+	top_n = normalize(vec3(-MODEL_MATRIX[2].x + roll.x, 1.0, -MODEL_MATRIX[2].z + roll.y));      // the way the nap of velvet lies: where the bed is laid over, by a wave or by her, its top takes the light another way
 	wpos = f.p; nrm = f.up; acr = f.across;
 	VERTEX = wpos; NORMAL = nrm;
 	PORT_VIEW(wpos);

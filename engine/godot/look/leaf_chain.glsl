@@ -39,7 +39,8 @@ const float ELL = 0.25;       // m: how far along a leaf a push is felt before i
 const float FOOT = 1.0;       // how stiffly it stands in the sand, against one stretch of itself
 const float MOST = 2.2;       // rad from upright: further over no leaf is laid
 const float CAP = 0.35;       // rad a stretch may turn in one round of the solver
-const int ROUNDS = 5;
+const float EVEN_S = 0.1;     // s
+const int ROUNDS = 8;
 const float TAKE = 0.6;       // how much of the way the water goes a leaf goes with it, among its neighbours
 const float SHELTER = 0.35;   // the water deep in the bed, against that over its top
 const float BY_ROCK = 0.4;    // a leaf with a rock or a coral within reach is given this much of it: the water goes round there
@@ -50,7 +51,7 @@ vec3 grounded(float h, vec3 c) { float r = 0.02 * smoothstep(0.0, 0.2, h) + dot(
 void place() { vec3 c = vec3(0.0); P[0] = root; for (int j = 0; j < N; j++) { c += seg * dir_of(b0[j] + be[j]); P[j + 1] = root + grounded(float(j + 1) / float(N), c); } }
 void hold(int j) {            // never further over than MOST, never into the rock beside it
 	vec2 b = b0[j] + be[j]; float m = length(b); if (m > MOST) b *= MOST / m;
-	float w = length(q.wall); if (w > 0.0) { vec2 n = q.wall / w; float h = (float(j) + 0.5) / float(N); b -= n * max(dot(b, n) - (w - 1.0) * rise_of(h), 0.0); }
+	float w = length(q.wall); if (w > 0.0 && w < 3.5) { vec2 n = q.wall / w; float h = (float(j) + 0.5) / float(N); b -= n * max(dot(b, n) - (w - 1.0) * rise_of(h), 0.0); }
 	be[j] = b - b0[j];
 }
 // the closest places of the leaf's stretch p..p1 and the body's axis a..b
@@ -114,7 +115,8 @@ void main() {
 	float share = length(q.wall) > 0.0 ? BY_ROCK : 1.0;
 	if (was > 0.0 || n > 0 || wet) for (int u = 0; u < subs; u++) {
 		float back = exp(-h / rest_s), f = float(u + 1) / float(subs), ease = 1.0 - exp(-h / soft_s);
-		for (int j = 0; j < N; j++) { be[j] *= back; hold(j); }
+		vec2 pre = be[0]; float even = 0.25 * (1.0 - exp(-h / EVEN_S));      // a sharp bend goes out of a blade long before the blade is back: its own stiffness evens it out
+		for (int j = 0; j < N; j++) { vec2 e = be[j]; be[j] = (e + even * (pre + (j < N - 1 ? be[j + 1] : e) - 2.0 * e)) * back; pre = e; hold(j); }
 		if (n == 0 && !wet) continue;
 		place(); if (wet) { go_along(top, h * share); if (n > 0) place(); }
 		for (int r = 0; r < ROUNDS; r++) {

@@ -61,6 +61,10 @@ func push(a: Vector3, b: Vector3, r: float, reach: float, v: Vector3, weight := 
 ## where it lies, for whoever reads it: middle x z, one cell (m), cells a side (0 = it is calm, nothing to read)
 func place() -> Vector4: return Vector4(middle.x, middle.y, cell, float(n) if awake > 0.0 and not _bad else 0.0)
 
+## all still at once (after a cut)
+func settle() -> void:
+	awake = 0.0; RenderingServer.call_on_render_thread(func(): for t in _t: rd.texture_clear(t, Color(0, 0, 0, 0), 0, 1, 0, 1))
+
 func step(dt: float, mid: Vector2) -> void:
 	middle = mid; awake -= dt
 	if awake > 0.0 and dt > 0.0:

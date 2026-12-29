@@ -1,6 +1,7 @@
 ## The water a swimmer moves, felt by the grass (thread "Make the grass react to her", 29 Dec 2026; Gary: "they arent reacting/moving as well as they should,
 ## especially when swimming directly in the direction of where the tip is pointing. need a bigger force, capsule so the impact of the girl is more prominent.").
 ## A bed of the lagoon's own leaf sizes, all bowed one way; a child swims over it, her middle SKIM over the tops, with the tips, against them and across.
+## (With the tips a leaf has less way to go than against them, where it is laid right over: so ALIKE is not 1.)
 ##  W1 leaves within a hand's reach of her way (0.3 m) give way by PART m or more, the middle one of them   W2 the way with the tips is no weaker than ALIKE of the strongest
 ##  W3 it is felt SIDE m to each side   W4 they come back slowly (half way after BACK s) and wholly   W5 nothing jerks: no tip turns its speed by more than JERK in a 60th of a second
 ##  W6 nobody near: the leaves are never still (the tips' own path, m/s, and how far they swing, m)
@@ -12,7 +13,7 @@ const LeafChain := preload("res://adapters/godot/leaf_chain.gd")
 const LeafMovers := preload("res://adapters/godot/leaf_movers.gd")
 const WaterSheet := preload("res://adapters/godot/water_sheet.gd")
 const SKIM := 0.42
-const PART := 0.15; const ALIKE := 0.65; const SIDE := 0.8; const BACK := [0.9, 3.0]; const JERK := 6.0     # mm
+const PART := 0.35; const ALIKE := 0.55; const SIDE := 0.8; const BACK := [0.9, 3.0]; const JERK := 6.0     # mm
 const PATH := 0.035; const SWING := 0.12
 var ok := true; var dry := false
 func _say(good: bool, n: String, what: String) -> void: ok = ok and good; print("PASS " if good else "FAIL ", n, " ", what)

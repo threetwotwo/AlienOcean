@@ -8,7 +8,7 @@ extends RefCounted
 const N := 10              # stretches a leaf
 const ROW := 128           # leaves a row of the picture
 const CAP := 32768         # leaves that can be kept at once: the garden's bed for good, the outer beds' squares while something is in them
-const REST := 1.5          # s: how slowly a leaf comes back (after 4.5 s a twentieth is left; 0.9 until 29 Dec 2026)
+const REST := 1.2          # s: how slowly a leaf comes back (after 3.6 s a twentieth is left; 0.9 until 29 Dec 2026)
 const HEAD := 68           # rows of the frame's numbers before the bodies
 const SOFT_M := 0.10       # m: how far ahead of a body the water it moves already bends a leaf
 const SOFT_S := 0.12       # s: how quickly
@@ -16,7 +16,8 @@ const ELL := 0.25
 const FOOT := 1.0
 const MOST := 2.2
 const TURN := 0.35
-const ROUNDS := 5
+const EVEN_S := 0.1
+const ROUNDS := 8
 const STEP := 1.0 / 45.0   # s: a longer frame is taken in two or more
 
 var rd: RenderingDevice = null
@@ -25,6 +26,7 @@ var used := 0              # leaves up to the last block in use
 var _pipe: RID; var _shader: RID; var _leaves: RID; var _kept: RID; var _frame: RID; var _tex: Array[RID] = []; var _set: RID      # _tex: now, a frame ago
 var _blocks := []          # [[first, count, free], ...] in order
 var _bad := false
+var rest := REST
 var sheet = null           # WaterSheet: the water that what swims by moves (opened before start()); null = only a touch bends a leaf
 var _none: RID; var _lin: RID
 
@@ -92,6 +94,10 @@ func _put(at: int, rows: PackedByteArray) -> void:
 	if _bad or rd == null or rows.is_empty(): return
 	var n := rows.size() / 80; rd.buffer_update(_leaves, at * 80, rows.size(), rows); rd.buffer_clear(_kept, at * (N + 1) * 8, n * (N + 1) * 8)
 
+## every leaf at rest at once (after a cut)
+func lay_down() -> void:
+	RenderingServer.call_on_render_thread(func(): if rd != null and not _bad: rd.buffer_clear(_kept, 0, CAP * (N + 1) * 8); for t in _tex: rd.texture_clear(t, Color(0, 0, 0, 0), 0, 1, 0, 1))
+
 ## Once a drawn frame. sway: PlantSway.uniforms + [tau], and PlantSway.life; bodies: LeafMovers.
 func frame(dt: float, sway: Array, mv, rows: PackedVector4Array) -> void:
 	if used == 0: return
@@ -108,7 +114,7 @@ func _run(n: int, dt: float, data: PackedByteArray, bodies: int, bound: Vector4)
 	rd.texture_copy(_tex[0], _tex[1], Vector3.ZERO, Vector3.ZERO, Vector3(N * ROW, ceili(float(n) / ROW), 1), 0, 0, 0, 0)
 	rd.buffer_update(_frame, 0, data.size(), data); var pc := PackedByteArray(); pc.resize(48)
 	pc.encode_s32(0, n); pc.encode_s32(4, bodies); pc.encode_s32(8, clampi(ceili(dt / STEP), 1, 6)); pc.encode_s32(12, ROW)
-	pc.encode_float(16, dt); pc.encode_float(20, REST); pc.encode_float(24, SOFT_M); pc.encode_float(28, SOFT_S); for i in 4: pc.encode_float(32 + 4 * i, bound[i])
+	pc.encode_float(16, dt); pc.encode_float(20, rest); pc.encode_float(24, SOFT_M); pc.encode_float(28, SOFT_S); for i in 4: pc.encode_float(32 + 4 * i, bound[i])
 	var l := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(l, _pipe); rd.compute_list_bind_uniform_set(l, _set, 0); rd.compute_list_set_push_constant(l, pc, pc.size())
 	rd.compute_list_dispatch(l, (n + 63) / 64, 1, 1); rd.compute_list_end()
 
@@ -121,10 +127,11 @@ static func step(be: PackedVector2Array, root: Vector3, q: Array, W: float, rise
 	for i in bodies:
 		var A := rows[4 * i]; var B := rows[4 * i + 1]
 		if nb.size() < 12 and (root + Vector3(0, 0.4 * L, 0)).distance_to(0.5 * (_v(A) + _v(B))) < 0.5 * _v(A).distance_to(_v(B)) + maxf(A.w, B.w) + SOFT_M + 0.8 * L: nb.append(4 * i)
-	var subs := clampi(ceili(dt / STEP), 1, 6); var h := dt / subs; var back := exp(-h / REST); var ease := 1.0 - exp(-h / SOFT_S)
+	var subs := clampi(ceili(dt / STEP), 1, 6); var h := dt / subs; var back := exp(-h / REST); var ease := 1.0 - exp(-h / SOFT_S); var even := 0.25 * (1.0 - exp(-h / EVEN_S))
 	for u in subs:
 		var f := float(u + 1) / subs
-		for j in N: be[j] = _hold(be[j] * back, b0[j], j, q)
+		var pre := be[0]
+		for j in N: var e := be[j]; be[j] = _hold((e + even * (pre + (be[j + 1] if j < N - 1 else e) - 2.0 * e)) * back, b0[j], j, q); pre = e
 		if nb.is_empty(): continue
 		var P := places(be, b0, root, L, rise)
 		for r in maxi(rounds, 1):
@@ -149,7 +156,7 @@ static func places(be: PackedVector2Array, b0: PackedVector2Array, root: Vector3
 	return P
 static func _hold(e: Vector2, b0: Vector2, j: int, q: Array) -> Vector2:
 	var b := (b0 + e).limit_length(MOST); var w: float = (q[4] as Vector2).length()
-	if w > 0.0: var n: Vector2 = q[4] / w; b -= n * maxf(b.dot(n) - (w - 1.0) * GrassField.leaf_rise((j + 0.5) / N), 0.0)
+	if w > 0.0 and w < 3.5: var n: Vector2 = q[4] / w; b -= n * maxf(b.dot(n) - (w - 1.0) * GrassField.leaf_rise((j + 0.5) / N), 0.0)
 	return b - b0
 static func meet(p: Vector3, p1: Vector3, a: Vector3, b: Vector3) -> Vector2:
 	var u := p1 - p; var v := b - a; var r := p - a; var A := u.dot(u) + 1e-9; var E := v.dot(v) + 1e-9; var F := v.dot(r); var C := u.dot(r); var B := u.dot(v); var den := A * E - B * B
