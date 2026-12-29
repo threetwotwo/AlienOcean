@@ -39,7 +39,7 @@ vec3 ww_through(vec2 X, vec3 d, vec3 Ls, float sun, vec3 sky) {
 	float face_ = smoothstep(-0.10, 0.45, dot(big, d.xy) / dh), behind = clamp(0.5 + 0.5 * dot(Ls.xy, d.xy) / (dh * lh), 0.0, 1.0);      // (the wave's face, not each ripple's: a ripple that looked away was a dark blot)
 	float cw = cos(acos(clamp(dot(Ls, d), -1.0, 1.0)) / 1.333), fwd = 0.51 / (12.566 * pow(1.49 - 1.4 * cw, 1.5));      // (water sends most of the light on, forward: g .7)
 	vec3 through = exp(-(water_a + vec3(0.02, 0.0, 0.055)) * lens_);
-	return vec3(0.42, 1.0, 0.98) * (sun * mix(vec3(1.0), water_sun_in, 0.5) * (0.055 + fwd * behind) * (1.0 - 0.5 * clamp(Ls.z, 0.0, 1.0)) + 0.30 * sky / PI * vec3(0.75, 1.0, 0.95)) * through * (1.0 - exp(-0.8 * lens_)) * up_ * up_ * mix(0.25, 1.0, face_);
+	return vec3(0.42, 1.0, 0.98) * (sun * mix(vec3(1.0), water_sun_in, 0.9) * (0.055 + fwd * behind) * (1.0 - 0.5 * clamp(Ls.z, 0.0, 1.0)) + 0.30 * sky / PI * vec3(0.75, 1.0, 0.95)) * through * (1.0 - exp(-0.8 * lens_)) * up_ * up_ * mix(0.25, 1.0, face_);
 }
 #endif
 float ww_window(vec2 uv, float there) {      // 1 where the event owns the water, 0 at its rim
