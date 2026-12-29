@@ -232,6 +232,7 @@ func apply(pose: Dictionary, show_head := true) -> void:
 	if skinned:
 		if skin_body == null:
 			skin_body = GirlModel.new() if BodyChoice.body_name() == "girl" and GirlModel.girl_available() else BodyModel.new() if BodyChoice.body_name() == "mpfb" and BodyModel.available() else BodySkin.new()
+			if BodyChoice.body_name() == "girl" and not skin_body is GirlModel: push_warning("The finished girl's files are missing, so the old body is drawn. Run: python3 tools/fetch_assets.py --only engine/godot/assets/girl/ and then --import")
 			add_child(skin_body)
 			water_mat_done = false     # (the skin's mesh takes the water material too)
 		skin_body.visible = true
