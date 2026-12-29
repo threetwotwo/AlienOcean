@@ -1,6 +1,6 @@
 ## The two foxfaces behind the stone wave as she finds them (sandboxes/grey_foxfaces/PASS.md X7, X8): godot --headless --fixed-fps 10 --path . --script res://tests/test_foxfaces_garden.gd -- --who slow|rushed [--seed 2] --out x.json
 extends "res://tests/test_dwell_garden.gd"
-func _record() -> String: return _arg("--record", "res://sandboxes/grey_foxfaces/garden_foxfaces.json")
+func _record() -> String: return _arg("--record", "res://sandboxes/calm_garden/profile.json")
 var sign_s := 0.0; var run_s := 0.0; var most_s := 0.0; var in_at := -1.0; var both_s := 0.0; var plain_at := -1.0; var film_s := 0.0; var braced := false; var lt := -1.0
 func _initialize() -> void:
 	super._initialize(); var fast: bool = _arg("--who", "slow") == "rushed"; for q in rec.dwell: if q.mind == "shy": q.seed = int(_arg("--seed", str(q.seed)))

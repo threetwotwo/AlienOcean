@@ -2,7 +2,7 @@
 ## Run as atlas_meets_film.gd, with --script res://tools/foxface_film.gd. Without --film and headless: only the SEEN and BEAT lines.
 extends "res://tools/atlas_meets_film.gd"
 const Dwell := preload("res://blockout/blockout_dwell.gd")
-func _record() -> String: return _arg("--record", "res://sandboxes/grey_foxfaces/garden_foxfaces.json")
+func _record() -> String: return _arg("--record", "res://sandboxes/calm_garden/profile.json")
 func _calm() -> Array:
 	return [["mark", "start"], ["go", w(-7.5, -9.2, -7.9), 0.4, 0.8], ["go", w(-11.0, -6.2, -7.9), 0.3, 0.8], ["go", w(-12.6, -4.9, -7.9), 0.28, 0.8], ["mark", "arch"], ["go", w(-14.6, -2.6, -7.9), 0.28, 0.9], ["go", w(-15.6, -1.0, -8.0), 0.22, 0.45], ["mark", "there"], ["film", "foxface", 30.0, 1], ["stay", _shown, 26.0], ["mark", "end"], ["end"]]
 var shy_ = null

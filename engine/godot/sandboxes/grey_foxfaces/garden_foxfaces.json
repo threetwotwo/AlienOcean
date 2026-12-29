@@ -1,3 +1,0 @@
-{"_about": "The calm garden with the two foxfaces behind the stone wave: tried here first, in the garden itself only once Gary has said yes. tests/test_foxfaces_garden.gd uses it.",
-"base": "res://sandboxes/calm_garden/profile.json",
-"more": {"dwell": [{"mind": "shy", "species": "foxface", "label": "Foxface", "count": 2, "seed": 1, "file": "res://world_dress/calm_garden_foxfaces.json"}]}}
