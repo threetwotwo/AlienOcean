@@ -24,7 +24,7 @@ KelpLeaf kelp_leaf(vec3 T, vec3 lean, float s, vec4 st, float at, float mine, fl
 	// an old frond has lost leaves low down, some stretches more than others: stems show, and a plant is no bottle brush. The roof stays whole
 	float low = 1.0 - smoothstep(9.0, 3.0, under), patch_ = 0.5 + 0.5 * sin(s * (0.55 + 0.3 * fract(ph * 7.3)) + ph * 11.0), there = mix(mix(0.62, 1.0, max(patch_, q.top)), mix(KELP_LOW, 0.62, patch_ * patch_), low * st.w);
 	q.slim = slim * clamp((there - h11(mine * 61.0)) * 6.0 + 0.5, 0.0, 1.0); if (s > L - 0.02 || s < 0.8 + 0.5 * mine) q.slim = 0.0;
-	float tip = 1.0 - kelp_young(s, L); q.size = mix(0.12, 1.0, tip * (2.0 - tip)) * mix(0.55, 1.0, smoothstep(0.5, 4.0, s)) * st.z * (0.8 + 0.4 * h11(mine * 91.0)) * (1.0 + 0.45 * q.top);      // (the ones that lie in the sun at the surface grow largest)
+	float tip = 1.0 - kelp_young(s, L); q.size = mix(0.28, 1.0, tip * (2.0 - tip)) * mix(0.55, 1.0, smoothstep(0.5, 4.0, s)) * st.z * (0.8 + 0.4 * h11(mine * 91.0)) * (1.0 + 0.45 * q.top);      // (the ones that lie in the sun at the surface grow largest)
 	// leaves stand to both sides by turns, and the pair turns slowly round the stem; where the stem lies along the surface they hang to its sides and down
 	vec3 h = normalize(cross(T, normalize(vec3(cos(ph), 0.12, sin(ph))))), hb = cross(T, h); float k = floor(at * 64.0 + 0.5) + begin * 21.0, a = mod(k, 2.0) * 3.14159265 + s * 0.8 + (mine - 0.5) * 1.6; vec3 out_ = h * cos(a) + hb * sin(a); q.side = cross(T, out_);
 	q.len = KELP_LEAF * q.size * mix(0.35, 1.0, q.slim) * (0.8 + 0.4 * h11(mine * 43.0)); q.bl = KELP_BULB * mix(0.5, 1.0, sqrt(q.size)); vec3 flow_ = clamp(lean, vec3(-1.2), vec3(1.2)); q.run = length(flow_); q.amp = 0.22 + 0.34 * min(q.run, 1.0);
