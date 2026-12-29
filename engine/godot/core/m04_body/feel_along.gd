@@ -56,6 +56,24 @@ const LONELY := 5.0                       # s: a touch that comes sooner after t
 const LEANS := Vector3(2.0, 7.0, 5.0)     # deg her ribs go along with the hand that reaches: to the front, that shoulder ahead, that shoulder down to it
 const FEEL := Vector2(0.075, 0.030)      # m her hand strays to and fro along it, hanging still .. swimming
 
+## (29 Dec 2026, Gary: "Now wall surfaces and cave openings ceilings") Two things she never touched. A ROOF: it lies behind her back, where no arm goes. Cave divers and people who swim under ice turn one shoulder up to it: her
+## whole body rolls, her arm goes up from that shoulder, and her fingers trail over the rock. AN EDGE (the mouth of a cave, a stone beside her way): it was past her before her hand had set out, for she only saw what lay beside
+## her already. She sees it come now; her hand is out beside her as it arrives, lies on it while she goes by, and slips off behind her.
+const OVERHEAD := Vector2(0.34, 0.42)    # m over the line of her shoulders, and a ball so wide round there: that far she looks for a roof
+const ROLLS := Vector2(0.20, 0.90)       # rad she turns that shoulder up to it, least and most
+const OPENS := 0.42                      # rad an arm goes behind the plane of her shoulders; the rest of the way up is her roll
+const ROOF_TO := Vector2(1.15, 1.95)     # rad from straight ahead her arm points along the roof: near a stop .. cruising
+const UPHELD := 0.90                     # of her arm: how long it is there
+const ROLL_HL := 0.16                    # s half-life: so softly she turns
+const SEES := 1.30                       # s ahead she sees an edge come
+const ABREAST := 0.04                    # m before her shoulder her hand meets it
+const SETS_OUT := 0.72                   # s before that it leaves the stroke
+const SLIPS := 0.10                      # s: past its end her hand is let go
+const SOON := 0.8                        # s: a pause so nearly over does not keep her from an edge
+var rolled := 0.0                        # rad her body is rolled now (body_rig.gd body_roll: + her right side down)
+var rolls := 0.0; var rolls_v := 0.0; var rolls_a := 0.0      # ... what this asks of it, how fast, and how that changes
+var kind := {"L": "side", "R": "side"}   # per hand what it is on: "side" (beside or under her), "roof", "edge"
+var _edge_at := Vector3.INF; var _turn := 0; var _far := {}; var _roll_to := 0.0
 var back := 0.0                          # 0: her hand reaches ahead .. 1: it trails behind her
 var means := 0.0                         # 0..1: how far the stick is pushed: one who sets off does not reach ahead
 var rides := 0.0                         # 0: pressing down onto the sand she is about to stop, a hand goes ahead to rest on it (limb_reflex.gd) .. 1: she swims on over it
@@ -124,6 +142,49 @@ func _seek(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 	if back > 0.5 and under_ > 0.5 and (p - n * p.dot(n)).length() < BACK_ROOM * (1.0 if s == hand else 1.35): return []      # (risen so far that her arm hangs straight down on it there is nothing left to trail: her fingers swung round to the front)
 	return [p, n, along, over, it[0], it[2]] if r < most and r > NEAREST and p.dot(out) > -0.06 * ln else []
 
+## a roof: [.. as _seek, how far she rolls to it]. x: so far before her shoulder her hand lies (an edge), or NAN
+func _roof(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, most: float, later := 0.0, x := NAN) -> Array:
+	var sg := -1.0 if s == "L" else 1.0; var cb := (own.chestMat as Transform3D).basis.orthonormalized(); var b0 := cb.z.rotated(cb.y, -rolled); var out := cb.x.rotated(cb.y, -rolled) * sg
+	var sh: Vector3 = (own["shoulder" + s] as Vector3) + go * later; var mid: Vector3 = ((own.shoulderL as Vector3) + (own.shoulderR as Vector3)) * 0.5 + go * later; var wide := (own.shoulderL as Vector3).distance_to(own.shoulderR) * 0.5
+	var hit: Dictionary = query.call(mid + b0 * OVERHEAD.x + out * 0.12 + go * (0.0 if is_nan(x) else x), OVERHEAD.y, null); if hit.is_empty() or not hit.has("normal"): return []
+	var n: Vector3 = (hit.normal as Vector3).normalized(); if not is_nan(x): n = n - go * n.dot(go); if n.length() < 0.35: return []
+	n = n.normalized(); if n.dot(b0) > -0.6: return []
+	var up := ((hit.point as Vector3) - mid).dot(-n); var roll := 0.4; var v := 0.0
+	for i in 3: v = up - wide * sin(roll) - OVER.y; roll = clampf(asin(clampf(v / (ln * UPHELD), 0.0, 1.0)) - OPENS, ROLLS.x, ROLLS.y)
+	if v > ln * most or v < 0.05: return []
+	var h := ((hit.point as Vector3) - sh).dot(-n); var over := clampf(h - ln * REACH.x * 0.98, OVER.x, OVER.y); v = minf(h - over, ln * REACH.y)
+	out = (out - n * out.dot(n)).normalized(); var along := (go - n * go.dot(n)).normalized(); var th := lerpf(ROOF_TO.x, ROOF_TO.y, back); var to := along * cos(th) + out * sin(th); var d := sqrt(maxf(0.01, pow(ln * UPHELD, 2.0) - v * v))
+	return [to * d - n * v, n, to.slerp(-along, 0.5 * back) if back > 0.0 else to, over, hit.point, 0.0, -roll * sg]
+
+## an edge beside her way, as it will lie when she is `later` m further on: her hand x m before her shoulder on the side of it that looks at her
+func _edge(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, most: float, x: float, later: float) -> Array:
+	var sg := -1.0 if s == "L" else 1.0; var cb := (own.chestMat as Transform3D).basis.orthonormalized(); var out := cb.x * sg; var sh: Vector3 = (own["shoulder" + s] as Vector3) + go * later
+	var hit: Dictionary = query.call(sh + out * 0.14 + go * x - cb.z * 0.04, LOOK, null); if hit.is_empty() or not hit.has("normal"): return []
+	var n: Vector3 = hit.normal; n -= go * n.dot(go); if n.length() < 0.35: return []      # (a wall across her way is no edge to pass)
+	n = n.normalized(); if n.dot(out) > -0.45 or n.y > 0.7: return []
+	var h := ((hit.point as Vector3) - sh).dot(-n); var over := clampf(h - ln * REACH.x * 0.98, OVER.x, OVER.y); var p := -n * (h - over) + go * x; var front := -cb.z; front = (front - n * front.dot(n) - go * front.dot(go)).normalized()
+	p += front * minf(0.12, sqrt(maxf(0.0, pow(ln * LONG_ARM, 2.0) - p.length_squared()))); var r := p.length() / ln
+	return [p, n, (-go * 0.85 + front * 0.5).normalized(), over, hit.point, 0.0] if r < most and r > NEAREST else []
+
+## what this hand is on, asked anew
+func _again(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, most: float, spd: float) -> Array:
+	if kind[s] == "roof": return _roof(s, own, query, go, ln, most)
+	if kind[s] == "edge": var to := _to_edge(s, own, go); return _edge(s, own, query, go, ln, most, maxf(ABREAST + minf(to, 0.0), -SEEN), maxf(to, 0.0))
+	return _seek(s, own, query, go, ln, most, _tt, spd)
+## m till her hand meets the edge
+func _to_edge(s: String, own: Dictionary, go: Vector3) -> float: return (_edge_at - (own["shoulder" + s] as Vector3)).dot(go) - ABREAST
+## what lies over her, and what comes: one question a step, by turns, and none of them where something lies beside her already
+func _afar(own: Dictionary, query: Callable, go: Vector3, ln: float, spd: float, busy: Dictionary, found: Dictionary) -> void:
+	_turn = (_turn + 1) % 4; var s: String = ["L", "R"][_turn % 2]; var k: String = "roof" if _turn < 2 else "edge"
+	if _aim != "" and kind[_aim] != "side":
+		found[_aim] = _again(_aim, own, query, go, ln, REACH.x, spd); if not (found[_aim] as Array).is_empty() and kind[_aim] == "edge" and _to_edge(_aim, own, go) > 0.0: _edge_at = found[_aim][4] + go * ABREAST
+		return
+	if float(busy.get(s, 0.0)) >= 0.05 or not (found.get(s, []) as Array).is_empty() or (k == "edge" and spd < SLOW.y) or (k == "roof" and left < 0.0): return
+	var f := _roof(s, own, query, go, ln, REACH.x) if k == "roof" else _edge(s, own, query, go, ln, REACH.x, ABREAST, spd * SEES)
+	if f.is_empty(): return
+	if k == "edge": _edge_at = f[4]; if _to_edge(s, own, go) < spd * SETS_OUT * 0.8: return      # (too late: it is past her before her hand is there)
+	kind[s] = k; found[s] = f
+
 ## where on it her fingertips come down: there she looks
 func _spot(own: Dictionary, s: String, f: Array) -> Vector3: return (own["shoulder" + s] as Vector3) + f[0] - (f[1] as Vector3) * float(f[3]) + (f[2] as Vector3) * LONG
 
@@ -144,16 +205,19 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 	rides = lerpf(rides, smoothstep(RIDES.x, RIDES.y, spd), 1.0 - exp(-dt / TURNS))
 	if query != null and ok:
 		if hand != "":
-			found[hand] = _seek(hand, own, query, travel, ln, REACH.y, _tt, spd)
+			found[hand] = _again(hand, own, query, travel, ln, REACH.y, spd)
 			if not (found[hand] as Array).is_empty(): _gap = 0.0; _kept = {"f": found[hand], "sh": own["shoulder" + hand]}
-			elif _gap < GAP and not _kept.is_empty() and spd > SLOW.y: _gap += dt; var f: Array = (_kept.f as Array).duplicate(); f[4] = (f[4] as Vector3) + (own["shoulder" + hand] as Vector3) - (_kept.sh as Vector3); found[hand] = f
+			elif _gap < (SLIPS if kind[hand] == "edge" else GAP) and not _kept.is_empty() and spd > SLOW.y: _gap += dt; var f: Array = (_kept.f as Array).duplicate(); f[4] = (f[4] as Vector3) + (own["shoulder" + hand] as Vector3) - (_kept.sh as Vector3); found[hand] = f
 		elif spd < FAST.x and left <= 0.0:
 			for s: String in ["L", "R"]:
-				if float(busy.get(s, 0.0)) < 0.05: found[s] = _seek(s, own, query, travel, ln, REACH.x, _tt, spd)
+				if float(busy.get(s, 0.0)) < 0.05 and _aim == "" or kind[s] == "side": found[s] = _seek(s, own, query, travel, ln, REACH.x, _tt, spd)
+				if _aim != s and not (found.get(s, []) as Array).is_empty(): kind[s] = "side"
+			if left > -SOON: _afar(own, query, travel, ln, spd, busy, found)
 	if maxf(float(busy.get("L", 0.0)), float(busy.get("R", 0.0))) > 0.05: left = minf(left, -RESTED)
 	if hand == "":
-		left = minf(0.0, left + dt)
-		if left >= 0.0:
+		left = minf(0.0, left + dt); var comes: bool = _aim != "" and kind[_aim] == "edge"
+		for s: String in found: if kind[s] == "edge" and not (found[s] as Array).is_empty(): comes = true
+		if left >= 0.0 or comes:
 			var best := ""
 			for s in found: if not (found[s] as Array).is_empty() and (best == "" or (found[s][0] as Vector3).length() + (OTHER if s == _had else 0.0) < (found[best][0] as Vector3).length() + (OTHER if best == _had else 0.0)): best = s
 			if _aim != "" and (_aim == best or not (found.get(_aim, []) as Array).is_empty()): best = _aim      # (what she has set her eyes on)
@@ -161,7 +225,8 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 			_lost = _lost + dt if best == "" and _aim != "" else 0.0      # (out of reach for a moment, she keeps her eyes there; she looked away and back again within a third of a second)
 			if best != _aim and (best != "" or _lost > LOOKS_ON): _aim = best; _aim_t = 0.0; _looks = best != "" and (_alone > LONELY or count % 2 == 0)
 			if best != "": _aim_t += dt; _look_at = _comes(_spot(own, best, found[best]), travel, spd, NOTICE - _aim_t + IN)
-			if best != "" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks):
+			if best != "" and kind[best] == "edge" and _to_edge(best, own, travel) > spd * SETS_OUT: best = ""      # (not yet: her eyes are on it)
+			if best != "" and kind[best] == "side" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks):
 				if _seek(best, own, query, travel, ln, REACH.y, _tt, spd, minf(spd, FAST.x) * GOES_ON).is_empty(): left = -0.35; _aim = ""; best = ""      # (it ends just there: a hand sent out and called back at once is a twitch)
 			if best != "" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks): hand = best; _had = best; _aim = ""; count += 1; left = lerpf(STAY.x, STAY.y, _row(count, 0.7548777)); goal.erase(best); _on_t = 0.0; _gap = 0.0; _kept = {}
 		else: _aim = ""
