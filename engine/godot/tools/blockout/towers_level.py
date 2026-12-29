@@ -37,7 +37,7 @@ def field(X, Y, Zs, floor):                       # solid > 0
 def main():
     os.makedirs(OUT, exist_ok=True); w = np.load(WORLD); G = w["Z"].astype(float); gx, gy = np.arange(-160, 21), np.arange(-50, 101); GX, GY = np.meshgrid(gx, gy, indexing="ij"); H = mc(gf(G, 2.0), [GY + MID[1] + 460, GX + MID[0] + 640], order=1)
     P, N = (GX - S[0]) * U[0] + (GY - S[1]) * U[1], (GX - S[0]) * W[0] + (GY - S[1]) * W[1]; n = noise(H.shape, 13, 9)
-    near = np.clip(1.6 - np.hypot(np.maximum(np.abs(P - 48) - 40, 0) / 14, np.maximum(np.abs(N) - 18, 0) / 12), 0, 1); base = -12.8 + 1.3 * np.sin(P / 7.5) * np.clip(1 - P / 16, 0, 1) - .035 * np.clip(P, 0, 60) + .4 * n      # the sand's last dunes run in between the first two towers
+    near = np.clip(1.6 - np.hypot(np.maximum(np.abs(P - 34) - 58, 0) / 14, np.maximum(np.abs(N) - 18, 0) / 12), 0, 1); base = -12.8 + 1.3 * np.sin(P / 7.5) * np.clip(1 - P / 16, 0, 1) - .035 * np.clip(P, 0, 60) + .4 * n      # the sand's last dunes run in between the first two towers
     H = H * (1 - near) + base * near
     for t, m, a, b, z in POOLS: e = np.hypot((P - t) / a, (N - m) / b) + .10 * n; q = np.clip((1.3 - e) / .75, 0, 1); H = np.minimum(H, H * (1 - q) + (z + .25 * n) * q)
     q = np.clip((8 - np.hypot(P - END + 7, N)) / 4, 0, 1); H = H * (1 - q) + -17.0 * q      # the Chimney's door
