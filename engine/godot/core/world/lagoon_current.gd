@@ -47,6 +47,7 @@ var lee := 1.0                     # share of the water's motion that reaches a 
 var eddy_k := 1.0                  # art lever on layer 6 (1 = Kolmogorov)
 var streams: Array = []            # a level's own streams, [line, radius, speed, box] (set_streams)
 var way := 1.0                     # which way they run and how hard: the tide's turn, -1 to 1
+var more := Callable()             # (p: Vector3) -> Vector3: water a level's own puzzle moves (blockout/blockout_puzzle.gd: rivers with calm behind their rocks, streams a stone turns), added to its streams
 var solid_distance: Callable       # optional (p: Vector3) -> m to the nearest solid (not used yet)
 var comps: Array = []              # [dir_x, dir_z, k, w, a, phase]
 var stokes_surface := Vector3.ZERO
@@ -225,7 +226,7 @@ func eddies(p: Vector3, z_below: float, t: float, h := -1.0) -> Vector3:
 func velocity(p: Vector3, z_below: float, t: float, h := -1.0) -> Vector3:
 	## the whole water velocity (Godot axes) at p, z_below m under the still surface, game time t s
 	var v := (mean(z_below, h) + orbit(p, z_below, t, h) + eddies(p, z_below, t, h)) * lee
-	return v if streams.is_empty() else v + stream(p)
+	return v if streams.is_empty() and not more.is_valid() else v + stream(p)
 
 ## A level's own streams ("water": {"streams": [{at: [[x, y, z], ...], r: m, speed: m/s}]}, record frame): water that a gap or a shaft draws through.
 ## Full speed on its line, none at r; `way` (-1..1) turns them all, as a tide does (0 = slack).
@@ -236,7 +237,7 @@ func set_streams(list: Array, surface_y: float) -> void:
 		var box := AABB(l[0], Vector3.ZERO); for a in l: box = box.expand(a)
 		streams.append([l, float(q.r), float(q.speed), box.grow(float(q.r)), float(q.get("draw", 0.0))])      # draw = 0..1: how hard rising water sucks in what is beside it, as a share of its speed
 func stream(p: Vector3) -> Vector3:
-	var v := Vector3.ZERO
+	var v: Vector3 = more.call(p) if more.is_valid() else Vector3.ZERO
 	for q: Array in streams:
 		if not (q[3] as AABB).has_point(p): continue
 		var l: PackedVector3Array = q[0]; var best := INF; var along := Vector3.ZERO; var mid := p

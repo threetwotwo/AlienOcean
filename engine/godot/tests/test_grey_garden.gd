@@ -145,6 +145,12 @@ func _pad(t: float):
 			if her.distance_to(s[1]) < float(s[3]) or step_t > 30.0:
 				if step_t > 30.0: marks.append([snappedf(t, 0.01), "late to %d %s" % [i, s[1]]])
 				_next()
+		"until":                                        # hang still until it is so
+			if s.size() > 2: _aim(inp, s[2])
+			if s[1].call() or step_t > 30.0: _next()
+		"for":                                          # swim at one point for so long, there or not
+			var ef := _aim(inp, s[1]); inp.move = Vector2(0, minf(float(s[2]), 1.0) * (1.0 if ef < 0.6 else 0.25)); inp.thrust = 1.0 if float(s[2]) > 1.5 else 0.0
+			if step_t > float(s[3]) or her.distance_to(s[1]) < 1.5: _next()
 		"wait":
 			_aim(inp, s[3].call(), 0.6)
 			if s[1].call() or step_t > float(s[2]): _next()
