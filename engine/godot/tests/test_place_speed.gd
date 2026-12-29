@@ -14,6 +14,7 @@
 ##   PS17 no lamp of some reach is on that is too faint to be seen (29 Dec: the ship's two headlights by day)
 ##   PS11 the kept sun shade (KeptShade) knows everything that throws and stands still; PS12 whatever the sun lights asks it (SUN_ATT), or it would stand without shade while Godot's own map is off
 ##   PS18 the kept sun shade that is drawn while the place loads is really there, and lies round her start (until 29 Dec 2026 its tiles were counted and never drawn: full shade; and they lay round 0, 0, 0)
+##   PS19 corals, rock and sand can leave Godot's own light out (look/own_light.gd): no lamp that is on by day holds them back
 ##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail; AO_CORNER_ORDER=0: PS14 must fail; AO_LAMP_COUNTS=0: PS17 must fail; AO_SHIP_JOIN=0: PS15 must fail
 extends SceneTree
 
@@ -97,12 +98,12 @@ func _run() -> void:
 			var t = x.get_shader_parameter(p.name)
 			if not t is Texture2D or seen.has(t.get_rid()): continue
 			seen[t.get_rid()] = 1; var f: int = RenderingServer.texture_get_format(t.get_rid()); var size: float = t.get_width() * t.get_height() * _bits(f) / 8.0 * 1.33 / 1048576.0; mb += size
-			var fish: bool = p.name == "knob_map" and Kept.PACK == "" or "creature_school" in x.shader.resource_path + String(x.shader.get_meta("made_from", "")) and p.name in CARD and Kept.PACK == ""      # (packed in the game, never in a test: Kept.packed)
+			var fish: bool = p.name in ["knob_map", "tex_mark"] and Kept.PACK == "" or "creature_school" in x.shader.resource_path + String(x.shader.get_meta("made_from", "")) and p.name in CARD and Kept.PACK == ""      # (packed in the game, never in a test: Kept.packed)
 			if fish: later += size; continue
 			if f < Image.FORMAT_DXT1 and maxi(t.get_width(), t.get_height()) >= 1024 and not p.name in PLAIN: var who := "%s %s" % [(x.shader.resource_path + String(x.shader.get_meta("made_from", ""))).get_file(), p.name]; loose[who] = loose.get(who, 0.0) + size
 	var sum := 0.0
 	for k in loose: sum += loose[k]; loose[k] = roundi(loose[k])
-	_say("PS7", sum <= LOOSE_MB, "%d pictures, %.0f MB (the fish's and the corals' bumps, %.0f MB, are packed on a real card); %.0f MB of them unpacked: %s" % [seen.size(), mb, later, sum, str(loose).left(900)])
+	_say("PS7", sum <= LOOSE_MB, "%d pictures, %.0f MB (the fish's and the corals' bumps, the ship's wear, %.0f MB, are packed on a real card); %.0f MB of them unpacked: %s" % [seen.size(), mb, later, sum, str(loose).left(900)])
 	var still := {}; const Still := preload("res://tests/test_still_programs.gd")
 	for x: ShaderMaterial in used.keys() + ReefCell._mats:
 		var n := (x.shader.resource_path + String(x.shader.get_meta("made_from", ""))).get_file().get_basename()
@@ -133,6 +134,11 @@ func _run() -> void:
 		var far: float = q.spot_range if q is SpotLight3D else q.omni_range; if far < 4.0: continue
 		lamps += 1; if q.light_intensity_lumens * q.light_energy * WorldRoot.live_exposure < 0.5: faint.append("%s %.2f lm over %.0f m" % [q.get_path(), q.light_intensity_lumens * q.light_energy * WorldRoot.live_exposure, far])
 	_say("PS17", faint.is_empty(), "lamps that reach 4 m or farther: %d; too faint to be seen, and on all the same: %s" % [lamps, faint])
+	# nothing in the place holds our own light back by day (29 Dec: the ship's cabin lamps did, on with no light in them; every coral and stone kept Godot's program, and nobody saw it)
+	const OwnLight := preload("res://look/own_light.gd"); OwnLight.any_shade = true; var held := []
+	for q in root.find_children("*", "ReefCell", true, false) + root.find_children("OwnLight", "Node3D", true, false): if not OwnLight.may(q): held.append(q.get_path())
+	OwnLight.any_shade = false
+	_say("PS19", held.is_empty() and OwnLight.told and ReefCell.light_ours, "corals, rock and sand that cannot leave Godot's light out here: %s; one even light all round: %s" % [held, OwnLight.told])
 	var deaf := {}
 	for q: GeometryInstance3D in all:
 		if q.is_visible_in_tree(): for x in _mats(q): var why := _deaf(x); if why != "": deaf[why] = deaf.get(why, []) + [String(q.name)] if deaf.get(why, []).size() < 3 else deaf[why]

@@ -4,6 +4,18 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The wear on the ship, Atlas and her pack in a quarter of the memory (30 Dec, speed thread)
+- What you will see: nothing. WHY: Gary asked why there is a 400 MB line: it is our own warning for large uncompressed pictures; they had grown to 430 MB, now 371 (test_place_speed PS7).
+- `Kept.shell` loads a painted shell's two pictures and packs its marks (paint rubbed through, silt, stains: .2 of 255 off in the mean; the ship drawn both ways .02 apart). Its relief stays whole (1.8 off, rough at seams), and so do the fish's colours. AO_PACK=0 = nothing packed.
+
+## Corals, rock and sand without Godot's own light by day (29 Dec, speed thread)
+- What you will see: nothing, and that is the point: the same picture for less work.
+- WHY: Godot's lit program asks for lamps, decals, probes and its own shadow maps at every pixel, before a line of ours. By day the garden has one sun, whose shade we keep ourselves, and one even light. So corals, rock and sand wear their own text "unshaded" and the sum of the light is made there (`look/own_light.gd`, `adapters/godot/own_light_place.gd`). By the M1 weights, steps a pixel: corals about 5,700 to 2,600, rock 8,200 to 4,200, near sand 15,700 to 10,900, far sand 10,000 to 6,000. Not timed on the Mac.
+- The moment a lamp that can be seen reaches them, or the kept shade stops, they wear Godot's program again; both are built while the place loads.
+- FOUND ON THE WAY: the ship's two cabin lamps were on by day with no light in them, and were asked at every pixel near them; now they are off.
+- Godot turns the normal to length one and lays the relief picture on only after fragment(); a program that sums its own light must do both itself first. What light() adds is in the picture's units already: the sun is brought into them before, never the sum after (the water's soft light in deep gaps went missing by it, and the test, at exposure 1, could not see it; it runs at .25 now). The sea's mirror and the floor map draw at exposure 1: our light asks which camera it is (`own_x`), or the corals' reflections go dark (OL3).
+- Off: AO_OWN_LIGHT=0. Tests: test_own_light.gd OL0 to OL3, test_place_speed.gd PS19. Pair of the whole garden: tools/coral_knobs/garden.gd --pair-light.
+
 ## Sunlight back in the distance (29 Dec, coral trees thread)
 - What you will see: trees, rocks and sand more than about 30 m away get their sun again where they stood in full shade since this morning's new sun shadows. A small change: 1 to 2 % of the picture at the coral trees, all of it far off.
 - WHY: the shadow pictures made while a place loads were never drawn, but counted as ready. Now one counts only once it is drawn. Two smaller faults of the same system are mended with it. Details in engine/godot/CHANGELOG.md.
