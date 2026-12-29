@@ -87,7 +87,7 @@ func _process(_dt: float) -> void:
 	if _motes == null and v.game != null and v.game.world_root != null: _motes = v.game.world_root.get_node_or_null("Motes")
 	if _motes != null: var at: Vector3 = v.body.global_position; (_motes.material_override as ShaderMaterial).set_shader_parameter("dry", Vector4(at.x, at.y, at.z, DRY))      # the sea's drifting specks stay outside her cabin
 
-const HOLDS := 4.0      # s his picture stays at least
+const HOLDS := 1.5      # s his picture stays when what mattered is over: he looks at it for 5 s and more himself (atlas_mind.gd HOLDS_BIG), and the way ahead through his eye tells her less than the map
 var _big := 0.0      # s it still stays: the map makes room only for what is worth it (Gary, 29 Dec 2026: "Switch to atlas feed only when something important catches her eye"); he says what that is (atlas_feed.gd "big")
 func stays(dt: float, big: bool) -> float: return HOLDS if big else maxf(_big - dt, 0.0)
 

@@ -35,5 +35,5 @@ func _initialize() -> void:
 	for i in 600: c._big = c.stays(1.0 / 60.0, true if fault == "always" else c.feed.big > 0.5); if c._big > 0.0: on += 1
 	ok(on == 0, "M4 ten seconds of small looks: the map stays (%d steps of his picture)" % on); on = 0
 	for i in 600: c._big = c.stays(1.0 / 60.0, i < 6); if c._big > 0.0: on += 1
-	ok(on / 60.0 > 3.9 and on / 60.0 < 4.3, "M4 one important look of a tenth of a second: his picture for %.1f s, then the map again" % (on / 60.0))
+	ok(on / 60.0 > SubCockpit.HOLDS - 0.1 and on / 60.0 < SubCockpit.HOLDS + 0.3, "M4 one important look of a tenth of a second: his picture for %.1f s, then the map again" % (on / 60.0))
 	m.free(); c.free(); print("SHIP MAP: %d fail" % fails); quit(fails)
