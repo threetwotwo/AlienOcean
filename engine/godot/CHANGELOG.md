@@ -2,7 +2,7 @@
 
 ## 0.6.0-dev (29 Dec 2026, ships thread): the lamps' switch, fat and stubby
 - Gary: "can make the level bigger/stumpier, cartoonish light switch." `tools/small_sub/sub_b.py` key, collar GATE: a round club on a ball, 38 mm wide and 30 mm thick (26 and 10 before), 39 mm long, thrown 26 degrees up and down; a small light in its end (`on_end`; `look/sub_line.gdshader`: by day it outshines the sunlit paint round it). `cabin.py` KEYS, SIGNS: the left group moved so that every distance stayed (12 mm from sign to control, 32 mm to the next pair). `small_sub.json` controls.lamps, `reach.py`: her fingertip meets its end.
-- `build.py`: the painted 03 has the coat's own roughness, so that it can chip with the coat (the scars tell stuffs by how rough they are).
+- `build.py`: the painted 03 gets the coat's own roughness when the hull is built anew, so that it can chip with the coat (the scars tell stuffs by how rough they are).
 - Near model 107,700 triangles (limit 108,000). `test_sub_model.gd` 30, `test_sub_play.gd` hands 17, called 22, quiet watch 12.
 
 ## 0.6.0-dev (29 Dec 2026, ecosystem thread): homes for the yellow boxfish and the longhorn cowfish; a small fish keeps its belly out of the sand
