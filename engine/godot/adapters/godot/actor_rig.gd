@@ -80,7 +80,8 @@ func draw(alpha := 1.0) -> void:
 		var sw = body.motor.swimmer; var swims := clampf((sw.vel.length() - 0.6) / 4.2, 0.0, 1.0)
 		if sw.jets: pk.jet = maxf(sw.jet_n, 0.0); swims = maxf(0.25 * swims, sw.jet_want)      # they push her (m02 jets): its petals open for what she asks, its fan turns as fast as it pushes; swimming by herself it only breathes a little harder
 		pk.push = swims * (1.0 - mq.skin_body.on_land) * (1.0 - mq.skin_body.in_air) if body.motor.act.kind != "aboard" else 0.0
-	mq.apply(pose, head_visible)
+	# Not drawn at all (the lens passes through her head, or is her eye) she is posed on all the same: left out, she came back with the missed steps taken for one, and her hair flew apart (tests/test_head_pass.gd, 29 Dec 2026)
+	mq.apply(pose, head_visible or (alpha <= 0.01 and not mq.own_eyes))
 
 ## (suit_room.gd) the ground or rock her arms may not give way into: what a hand's reflex reaches for or rests on, else the floor under it, if it is near
 const HAND_NEAR := 0.60      # m
