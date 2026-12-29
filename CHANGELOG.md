@@ -4,6 +4,35 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Old, worn stone on her way out of the calm garden (29 Dec, rock thread; in the game on Gary's card, 12:01 Bangkok, "Yes, put it in")
+- What you will see: a new big cliff with deep ledges and a dark hollow under its brow, a new low rock, the two sides of the gate and the large blocks in the same layered stone, round boulders sunk in the sand, and broken stones worn round. The first tall rock stays as it was, in its own colour, as the landmark.
+- WHY it looked like melted clay: the layers were only painted on. They are cut into the shape now (`tools/rock_cast/bed_cut.py`), and the colour follows the form (`stone_skin.py`, key `form`).
+- Pale scraps at the feet of rocks: sand lying on stone took another place's colour. A part's file may name its own now (`stone_sand`, scene_place.gd).
+- One sand for the whole way: `way_worn_sand` takes the place of way_out_sand, way_rubble_sand and way_arch_sand there. `reseat.py` lays small stones onto new sand, `boulder_seat.py` sets big ones apart and a third to a half sunk.
+- Still rough: blind judges gave the round before this one 58 and 62 for the cliff and 65 for the gate (the old rocks had 39 to 49), so it is not at 75 yet. Speed on the Mac is not measured.
+
+## The coral trees' roots and their rock, mended from the leaning trees' side (29 Dec, coral trees thread; in the game on Gary's card, 12:59 Bangkok, "Yes, put it in")
+- What you will see: the loose pale flakes on the wall under the two leaning trees are gone, and so is the pale ribbon along the big root in front. Everything else looks as before.
+- WHY: two faults in the blend of 29 Dec 03:40, seen only from that side. The crust judged by every small bump of the stone, and its coat of fine hairs turned white beside a steep root.
+- HOW: `tools/rock_cast/README.md` "What GROWS on a rock"; store coral_trees_crust_r2 supersedes coral_trees_crust_r1. Pictures: look/coral_trees_blend_dec28/ 6 and 7.
+- Still rough: at night the crust is a little greyer than its root. Not timed on the Mac.
+
+## Her face and hands get living skin (29 Dec, face paint thread; in the game on Gary's card, 12:54 Bangkok, "Yes, put it in")
+- What you will see: rosy cheeks, lips coloured out to their corners, brown brows instead of black ones, round freckles, no white wax streak on her nose, soft pink over her knuckles. Her shape is untouched.
+- WHY SHE LOOKED LIKE WAX: forehead, cheeks and chin were nearly one colour; her lip paint was a third narrower than her sculpted lips, so her mouth ended in two dark slits; the artist's freckles were smeared sideways and the same left and right; her brows were drawn black because the mesh called them "shut in".
+- HOW: `tools/girl_light/skin_touch.py` lays blood and sun on her before the coat, `suit_fine/shut_in.py` sets her brows and the rim of her lower lip right in girl.glb (README "Her finish"). girl_model.gd: light turns rosier into shade (`turn_k` .35 skin, .4 hands). Store light_r25.
+- Two judges who did not know which was new, before the last corrections, today to new: face 59 to 67, hands 62 to 67, from two metres 64 to 70.
+- Supersedes the skin and hand coat sheets of light_r14, r15, r19 and girl.glb of light_r23. AO_GIRL_FINISH=0 = without her finish, as before.
+- Still rough: very close her brows look like one solid piece. Not looked at in the calm garden itself or on the Mac.
+
+## A stone wave leans over the calm garden: its landmark, with a way through (29 Dec, garden picture thread; in the game on Gary's card, 10:17 Bangkok, "Put the finished stone wave in the calm garden?": "Yes, all of it"; on the draft, 28 Dec: "Yes, finish it and show me"; Gary: "the whole terrain might be too flat with too much open sand. that's why framing is hard.", "The terrain should be a character of is own. Take your breath away. Visual storytelling")
+- What you will see: left of her way into the garden a rock of layered stone, 9 m high, rises out of the sand in one long slope and breaks forward like a wave. Under its lip an uneven opening leads through to a small group of red fans in the sun; she sees it on her way in. Its stone is bare, with a little moss low down; corals stand only low at its foot. Two blocks that fell off it lie half in the sand.
+- At her start one more fallen block and a dune beside the straight edge, and a branching coral where the ochre plate was. Two teal bushes that stood in the way of the opening are gone. 5 new stones, about 80 corals, no new kind of coral.
+- WHY: the garden was mounds among mounds, all of one height. What makes a landmark is a gesture seen from afar as a flat dark outline, with its foot free.
+- HOW: `tools/rock_cast/README.md` "The stone wave"; pieces `v8_head_stone_wave`, `v8_head_wave_piece`, store `rocks_wave_r1` (with the garden's sand laid anew round them). `engine/godot/CHANGELOG.md`: only stones that touch get a skin of their own.
+- Checked: she swims through the opening slowly and in a rush without a bump; 2,212 corals, all on rock; a step of the garden takes 1.65 ms, 1.63 without the wave, side by side; its fullest picture takes 43.6 of a Mac's 64 KB (limit 48; the wave is .2 of it). Three blind judges prefer it to the garden before, 8.5 to 9 of 10 sure
+- Still open: its shaded side is flat and dark, and the line of its foot in the sand is clean. Not looked at or timed on the Mac.
+
 ## New eyes for the crabs and shrimps (29 Dec, crabs and shrimps thread; in the game on Gary's card, 12:15 Bangkok, "Yes, put them in")
 - What you will see: on the banded, red cleaner and clear shrimp each eye sits in a rim of its own shell that reaches farther over the top and lays its shade on it. The banded shrimp's eyes are larger and golden, the red cleaner's and the clear shrimp's a clear amber. A pupil stands out in each, with a white light in it. On the boxer crab only the light in the eye is new.
 - WHY: three blind judges out of three called the eyes before "glued beads", and the light in them a flat blue disc.
