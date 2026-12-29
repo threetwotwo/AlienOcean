@@ -11,5 +11,6 @@ void fragment() {
 	float w = way < 0.0 ? way + 24.0 : way; int a = int(floor(w)) % 24; float n = whole > 0.0 ? 0.0 : mix(near[a], near[(a + 1) % 24], fract(w));
 	vec3 calm = mix(max(own.r, own.g) > 0.0 ? own : vec3(0.18, 0.62, 0.58), vec3(1.0, 0.24, 0.012), quiet), off = mix(vec3(0.004, 0.012, 0.012), own * 0.16, step(0.001, own.r));
 	if (sign > 0.0) off = vec3(0.42, 0.40, 0.35) * (sign + 1.5 * w_fill_at(max(deep_, 0.0), 0.75) * water_exposure) * (1.0 - smoothstep(0.0, 0.3, glow));      // what is on is amber, what is off is pale: one rule for all four
-	ALBEDO = (mix(calm, vec3(1.0, 0.36, 0.03), smoothstep(0.0, 0.55, n)) * (1.0 + 1.6 * n)) * ((sign > 0.0 ? 0.0 : 0.06) + (sign > 0.0 ? smoothstep(0.0, 0.3, glow) * 0.7 : 0.0) + glow * mix(1.0, 1.5, quiet)) + off;      // unshaded = already in the camera's units
+	float sun = sign > 0.0 || own.r == 0.0 ? 1.0 : 1.0 + 2.0 * w_fill_at(max(deep_, 0.0), 0.75).g * water_exposure;      // the little lamp in the switch's end must outshine the sunlit paint round it
+	ALBEDO = sun * (mix(calm, vec3(1.0, 0.36, 0.03), smoothstep(0.0, 0.55, n)) * (1.0 + 1.6 * n)) * ((sign > 0.0 ? 0.0 : 0.06) + (sign > 0.0 ? smoothstep(0.0, 0.3, glow) * 0.7 : 0.0) + glow * mix(1.0, 1.5, quiet)) + off;      // unshaded = already in the camera's units
 }
