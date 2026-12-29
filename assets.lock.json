@@ -34632,23 +34632,23 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "c2051e50f743b329749ef0308f231254",
-   "bytes": 4104880,
-   "store": "project files assets/vessel/r28/",
+   "md5": "acd8383721a469b8a7359d1eaf16b411",
+   "bytes": 4143860,
+   "store": "project files assets/vessel/r30/",
    "built_by": "engine/godot/tools/small_sub/build.py (BALL: the hull of r25 kept)"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "cb8550e4c9048fb8de89854c98788fba",
-   "bytes": 1567516,
-   "store": "project files assets/vessel/r28/",
+   "md5": "b60cdcfd388104a1bc7399a79bad98e0",
+   "bytes": 1568060,
+   "store": "project files assets/vessel/r30/",
    "built_by": "engine/godot/tools/small_sub/build.py (BALL: the hull of r25 kept)"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
    "md5": "9545a59eb662a655bf4a2039c7b45121",
    "bytes": 542780,
-   "store": "project files assets/vessel/r28/",
+   "store": "project files assets/vessel/r30/",
    "built_by": "engine/godot/tools/small_sub/build.py (BALL: the hull of r25 kept)"
   },
   {

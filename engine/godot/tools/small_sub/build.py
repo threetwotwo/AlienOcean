@@ -43,6 +43,7 @@ def collect(ratio):
         if n in sub.ch.FORMS: node=FORM_NODE.get(n,'body'); two=node in ('pod','lamp'); node,other=(node+'_l',node+'_r') if two else (node,node)
         if s=='shell' and node in OUTSIDE: s='hull'; e=-1. if m.name in ('m_ti','titanium') else e      # what is bolted on outside wears the same paint, bare metal is bare metal
         E_=(np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1))); PARTS[n]=PARTS.get(n,0)+len(F)*(2 if n in sub.ch.FORMS else 1)
+        if n=='nr': E_[1][:,0]=.42      # the number is paint like the coat under it: it chips with it (look/ship_scars.gdshaderinc tells stuffs by how rough they are)
         if n in ('dash','crook','bezel','plate','key_bar','rail','key_well','stick_head','grip_cap','drum_cap','stick_ring','thumb_ring'): E_[0][:,:3]*=.42**.5      # it lies open to the sky under the glass: as dark as the cockpit Gary knew ("I prefer the black from the previous cockpit")
         if n in ('key','key_arm'): E_[0][:,:3]*=.66**.5      # the sun falls right on them
         if n=='key_pale': E_[0][:,:3]=np.sqrt([.46,.43,.36])      # ivory: in the hull's own white it shone like a lamp by day
