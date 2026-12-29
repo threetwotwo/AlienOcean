@@ -871,16 +871,16 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_coat.png",
-   "md5": "5b4b9872a7d69a5d5f0dded0d6970dcd",
-   "bytes": 277870,
-   "store": "project files assets/girl/light_r19.tar",
+   "md5": "6534bd2db017101227525cbe4374e5b3",
+   "bytes": 294014,
+   "store": "project files assets/girl/light_r25.tar",
    "built_by": "engine/godot/tools/girl_light/skin_calm.py (README.md \"Her finish\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_coat_color.png",
-   "md5": "4322fcd4b4c5e6ac655bedddb36e1fe5",
-   "bytes": 360057,
-   "store": "project files assets/girl/light_r19.tar",
+   "md5": "9812d015b60b2102be7152b5bd1a11bd",
+   "bytes": 399511,
+   "store": "project files assets/girl/light_r25.tar",
    "built_by": "engine/godot/tools/girl_light/skin_paint.py (README.md \"Her finish\")"
   },
   {
@@ -892,16 +892,16 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_coat.png",
-   "md5": "dace1954238b25e496385e1a0c0349a0",
-   "bytes": 932275,
-   "store": "project files assets/girl/light_r24.tar",
+   "md5": "1cb43dce177bcff18703fb9c8f42fdf0",
+   "bytes": 935562,
+   "store": "project files assets/girl/light_r25.tar",
    "built_by": "engine/godot/tools/girl_light/skin_calm.py (README.md \"Her finish\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_coat_color.png",
-   "md5": "65bd3911ce3e229b44dbd8e21b458a74",
-   "bytes": 1786569,
-   "store": "project files assets/girl/light_r15.tar",
+   "md5": "39d289605cde480d30b794a66775b510",
+   "bytes": 1472433,
+   "store": "project files assets/girl/light_r25.tar",
    "built_by": "engine/godot/tools/girl_light/skin_paint.py (README.md \"Her finish\")"
   },
   {
@@ -34401,10 +34401,10 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "082cd0a29314ef72a728d35a2b44c7cf",
+   "md5": "80431f7952fb1b76868f8bb961e9e97c",
    "bytes": 16982216,
-   "store": "project files assets/girl/light_r23.tar",
-   "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py (README.md)"
+   "store": "project files assets/girl/light_r25.tar",
+   "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py, last suit_fine/shut_in.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
