@@ -16,6 +16,7 @@
 ##   KS15 when it is gone again, the kept shade serves again
 ##   KS16 a bed of small corals (CoralForest: its node stands far from its corals, and its program has a swaying part it does not use) throws as Godot's map has it, and counts as standing still
 ##   KS17 what is drawn while a place loads (KeptShade.at_once) is there: every tile that counts as ready was written, round the point she will look from. (Until 29 Dec 2026 none was: 0 in the picture = something stands right at the sun = full shade)
+##   KS18 a bed of small corals that is taken away takes its shade with it (29 Dec 2026: it stayed, and KS8 and KS5 failed after it)
 ## --fault load: the tiles of at_once are asked for and never drawn, as until 29 Dec 2026 (KS17 must fail); --fault bed: the bed is not known for one, its batches are asked as any node (KS16 must fail); --fault still: moved stones are not noticed (KS4 must fail); --fault turn: the sun's turn is not noticed (KS5 must fail); --fault deep: depths off by 30 cm (KS1 must fail); --fault coarse: without the fine picture for close fish (KS11 must fail); --fault hidden: tiles are asked for while nothing is drawn (KS13 must fail); --fault stranger: it does not ask for them (KS14 must fail)
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_kept_shade.gd [-- --fault still] [--out <folder>]
 extends SceneTree
@@ -151,6 +152,7 @@ func _go() -> void:
 	bd.material_override = bmat; bd.set_instance_shader_parameter("reef_win", Vector3(0.0, 1.0e4, 1.0)); forest.add_child(bd); bed.draw.append(bd); bed.fill(cam.global_position + Vector3(40, 0, 0)); if fault != "bed": forest._beds.append(bed)
 	var bare := await _shot(); place.add_child(forest); await _frames(30); await _ready_now(); var sway := ks.sways; var kept_b := await _shot("bed_kept"); await _godot(); var godot_b := await _shot("bed_godot"); KeptShade.ON = true; await _frames(4); await _ready_now()
 	dif = _apart(kept_b, godot_b); var it := _apart(bare, godot_b); _ok("KS16", dif.x < 1.0 and dif.y < 0.5 and sway == 0 and it.y > 1.0, "a bed of small corals: mean %.2f, %.2f %% over 40 (itself and its shade: %.2f %%), %d taken for swaying" % [dif.x, dif.y, it.y, sway]); forest.free(); await _frames(20); await _ready_now()
+	now = await _shot("ks18_kept"); dif = _apart(bare, now); _ok("KS18", dif.x < 2.0 and dif.y < 1.5, "the bed is taken away and its shade with it: mean %.2f, %.2f %% over 40 beside the picture before it came" % [dif.x, dif.y])
 	if "--short" in a: print("KEPT_SHADE ", "ok" if bad == 0 else "FAILED"); quit(bad); return      # (KS1 to KS4, KS7, KS9, KS13 to KS15)
 	# KS8
 	var fish := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var ball := SphereMesh.new(); ball.radius = 0.2; ball.height = 0.4; mm.mesh = ball; mm.instance_count = 2; fish.multimesh = mm; fish.material_override = mat

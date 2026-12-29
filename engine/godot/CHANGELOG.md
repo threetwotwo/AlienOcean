@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, coral trees thread): the kept sun shade is really there when a place opens
+- What you will see: sunlight is back in the distance and round the middle of every place. Since the kept shade was switched on (29 Dec) those parts stood in full shade, ending in straight lines, with a fine hatching.
+- Root: the 256 tiles that `KeptShade.at_once` asks for while a place loads were never drawn. Their cameras were children of the window's viewport, `FirstPicture.rest` switches that off, and Godot draws no child of a viewport that is off (`renderer_viewport.cpp`, `_sort_active_viewports`). They counted as ready when asked for, and 0 in the picture reads as "something stands right at the sun".
+- Now a tile counts once its camera has drawn it, so whatever keeps a camera from drawing can no longer turn into shade; the tiles' cameras have no parent. `at_once` gets her own eye: the tiles lay round 0, 0, 0 before.
+- A second one, found by KS14 on a slow machine: when something new was named while something was unknown, a gathering that took more than one picture never ended, and Godot's own dearer shadows served for good.
+- A third: a coral cell or bed that was taken away left its shade behind for good (its corals are batches without a node, and nobody asked). KS8 and KS5 failed after KS16 because of it.
+- Tests: `test_kept_shade.gd` KS17 (fault "load"), KS18, KS14 gathers one thing a picture; `test_place_speed.gd` PS18 asks the place as the game loads it. `run_kept_shade.sh` runs each planted fault only as far as the test that has to see it.
+- `tools/blockout/giant_look.gd`: a try's `"kept": true/false` draws the same view with the kept or with Godot's own shadows, from one load.
+
 ## 0.6.0-dev (29 Dec 2026, grass thread): noodle and paddle grass round the lagoon's meadows
 - What you will see: the tall grass steps down through thin noodle grass to a low carpet of oval paddle leaves that runs out over the sand. In on Gary's card of 29 Dec 08:07Z ("Yes, put them in"). `AO_GRASS_KINDS=0`: the long grass alone.
 - One system: `GrassField.KINDS`, `plant()`: another outline on the ribbons' own curve, so water, touch, rock, shade and mirror are shared. Paddle = Halophila ovalis, noodle = Syringodium isoetifolium, shapes by photographs. `tools/lagoon_dress/grow_kinds.py --edge` grows them round every meadow of the layout -> `world_dress/seagrass_kinds.json`.

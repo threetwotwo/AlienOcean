@@ -5,7 +5,8 @@
 set -u; cd "$(dirname "$0")/.."; G="${GODOT:?set GODOT to the Godot binary}"; bad=0
 X=(); command -v xvfb-run > /dev/null && [ -z "${DISPLAY:-}" ] && X=(xvfb-run -a)
 for f in "" still turn deep coarse hidden stranger bed load; do
-  out=$(${X[@]+"${X[@]}"} "$G" --path . --rendering-driver vulkan --script res://tests/test_kept_shade.gd -- ${f:+--fault $f} $([ "$f" = load ] && echo --load) 2>&1); rc=$?
+  case "$f" in load) far=--load;; coarse) far=--small;; still|deep|hidden|stranger|bed) far=--short;; *) far=;; esac      # (a planted fault: only as far as the test that has to see it)
+  out=$(${X[@]+"${X[@]}"} "$G" --path . --rendering-driver vulkan --script res://tests/test_kept_shade.gd -- ${f:+--fault $f} $far 2>&1); rc=$?
   echo "== ${f:-as it is}"; echo "$out" | grep "^PASS\|^FAIL\|^KEPT_SHADE\|switching to OpenGL" | cut -c1-240
   echo "$out" | grep -q "^KEPT_SHADE" || { echo "FAIL the test did not end"; bad=1; }
   if [ -z "$f" ]; then [ $rc = 0 ] || bad=1; elif [ $rc = 0 ]; then echo "FAIL the planted fault $f was not seen"; bad=1; fi

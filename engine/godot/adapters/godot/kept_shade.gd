@@ -146,18 +146,19 @@ func _notification(what: int) -> void:
 
 const SHARE := 800; static var SHARE_MS := 4.0      # what is gathered in one picture: new batches (more would overrun the Mac's hand-over buffer, adapters/godot/first_picture.gd: all at once took 130 of 64 KB, 28 Dec), and time
 var _jobs := []; var _spent := 0.0
+var _homes: Array[WeakRef] = []      # the coral cells and beds that are kept: their corals are batches without a node, so it is asked of them whether they are still there (until 29 Dec 2026 the shade of a bed that was taken away stayed for good)
 func _gather() -> void:
-	_drop(); _dirty = false; _new.clear(); _jobs.clear(); _spent = 0.0
+	_drop(); _dirty = false; _new.clear(); _jobs.clear(); _homes.clear(); _spent = 0.0
 	for r in _roots.duplicate(): if not is_instance_valid(r): _roots.erase(r)
 	for r: Node in _roots:
 		_jobs.append_array(r.find_children("*", "GeometryInstance3D", true, false))
-		for c: ReefCell in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; for i in c.draw_mm.size(): _jobs.append([c, i])
+		for c: ReefCell in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; _homes.append(weakref(c)); for i in c.draw_mm.size(): _jobs.append([c, i])
 		for f: CoralForest in r.find_children("*", "CoralForest", true, false): _forest(f)
 	_jobs.reverse()
 
 func _forest(f: CoralForest) -> void:
 	if _known.has(f.get_instance_id()): return
-	_known[f.get_instance_id()] = true
+	_known[f.get_instance_id()] = true; _homes.append(weakref(f))
 	for b in f._beds:
 		for g: GeometryInstance3D in b.draw: _known[g.get_instance_id()] = true
 		if b.others != null: _known[b.others.get_instance_id()] = true
@@ -303,7 +304,8 @@ func _process(_dt: float) -> void:
 
 func _step(eye: Vector3) -> void:
 	if not scenario.is_valid(): scenario = RenderingServer.scenario_create(); _make()
-	if _dirty: _gather()
+	if _dirty:
+		_gather(); if _jobs.is_empty(): _begin(eye)      # (nothing is left that throws)
 	elif not strangers.is_empty() and _jobs.is_empty():      # (while things are being gathered the old answer about strangers does not count: until 29 Dec 2026 a gathering of more than one picture was never finished, and the kept shade stayed off for good)
 		_n += 1; if _n % 30 != 0 or _still_there(): return
 		_gather()
@@ -427,6 +429,7 @@ func _tell() -> void:
 
 ## A stone that was moved, shown, hidden or taken away, and one that came: its tiles, where it was and where it is, are drawn again
 func _moved() -> void:
+	for w in _homes: var h = w.get_ref(); if h == null or not h.is_inside_tree(): _dirty = true; return
 	for i in range(_things.size() - 1, -1, -1):
 		var q: Array = _things[i]
 		if not is_instance_valid(q[0]): _again(q[3]); _spans = _spans.filter(func(s): return s[0] != q[1]); shown = _spans.filter(func(s): return s[4]).size(); RenderingServer.free_rid(q[1]); _rids.erase(q[1]); _things.remove_at(i); continue
