@@ -431,7 +431,7 @@ void fragment() {
 	vec3 g_all = mix(mix(g_disc + g_pts, g_mean, sea_glint_soft), g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
 	// the night eye stands so wide open that every flake went far over the film's white and lost its colour: by night a flake nears GLINT_TOP and no more, its hue kept
 #ifdef WHITE_VEIL
-	g_all = 0.85 * g_mean + min(0.30 * g_pts * sea_sparkle, 9.0 * g_mean) * smoothstep(0.05, 0.25, ms_fr) * (1.0 - ms_far); refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
+	g_all = 0.48 * vec3(1.0, 0.95, 0.86) * g_mean + min(0.30 * g_pts * sea_sparkle, 9.0 * g_mean) * smoothstep(0.05, 0.25, ms_fr) * (1.0 - ms_far); refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
 #endif
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
 	}

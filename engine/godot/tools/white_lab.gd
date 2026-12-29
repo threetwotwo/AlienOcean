@@ -27,8 +27,9 @@ func _hull_step() -> void:
 	if hull_e.is_empty(): return
 	var e := hull_e; var t: float = e.f / e.rec.fps; var d := Vector2(cos(e.head), sin(e.head)); var X: Vector2 = e.at - d * 3.84 * e.k; var y := 0.0; for q in 5: y += 0.2 * fft.height_at(e.at.x + d.x * (q - 2) * 8.0 * e.k, -(e.at.y + d.y * (q - 2) * 8.0 * e.k))
 	hull.transform = Transform3D(Basis(Vector3.UP, e.head).scaled(Vector3.ONE * e.k), Vector3(X.x, S + y + (1.0 + 3.0 * cos(TAU * t / 5.0)) * e.k, -X.y))
-func _bob() -> void:      # "ride": the eye floats that high over the sea where it is, as a swimmer's does
-	if job.has("ride"): var e: Array = job.eye; var h := fft.height_at(e[0], -e[2]); wr.set_eye_wave(h); var up := h * float(job.get("calm", 1.0)); _look([e[0], up + float(job.ride), e[2]], [job.to[0], job.to[1] + 0.5 * up, job.to[2]], job.get("fov", 42.0))      # ("calm": what part of the wave the eye goes along with: a deck, not a cork)
+var up_ := NAN      # (a steep front goes by in a sixth of a second: an eye that followed at once was thrown up by it. A deck takes most of a second)
+func _bob(dt := 0.0) -> void:      # "ride": the eye floats that high over the sea where it is, as a swimmer's does
+	if job.has("ride"): var e: Array = job.eye; var h := fft.height_at(e[0], -e[2]); up_ = h if is_nan(up_) else lerpf(up_, h, 1.0 - exp(-dt / 0.7)) if job.has("calm") else h; wr.set_eye_wave(h); var up := up_ * float(job.get("calm", 1.0)); _look([e[0], up + float(job.ride), e[2]], [job.to[0], job.to[1] + 0.5 * up, job.to[2]], job.get("fov", 42.0))      # ("calm": what part of the wave the eye goes along with: a deck, not a cork)
 func _shaders() -> void:
 	for f in ["sea_waves.gdshaderinc", "white_water.gdshaderinc", "sea_foam_shade.gdshaderinc", "spray_haze_air.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_top.gdshader", "white_spray.gdshader", "spray_parcels.gdshader"]: load("res://look/" + f).code = FileAccess.get_file_as_string("res://look/" + f)
 	ww._top.code = WhiteWater.coat("WHITE_WATER").code; base0.code = WhiteWater.coat("WHITE_HOLE").code
@@ -68,9 +69,9 @@ func _process(_d: float) -> bool:
 		for q in o.get("play", []): var e := ww.play(q[0], Vector2(q[1], q[2]), deg_to_rad(q[3]), q[4]); e.f = float(q[5]) * e.rec.fps / sqrt(e.k); e.v = float(q[6]) if q.size() > 6 else e.rec.c; e.at += Vector2(cos(e.head), sin(e.head)) * e.v * sqrt(e.k) * float(q[5]); _hull(e if q[0] == "bow" else {})
 		fft.time_s = 70.0 + float(o.get("sea", 0.0)); fft.preroll(float(o.get("pre", 0.0)), 1.0 / 8.0); fft.preroll(4.0, 1.0 / 24.0); fft.step_now(); 
 		var ey := Vector2(o.eye[0], o.eye[2]); names = o.get("recs", ["a", "b"]); eye2 = ey; for q in keep: ww.keep(keep, ey, deg_to_rad(float(_env("WIND", "40"))), names, 0.0, float(o.get("reach", 190)), true)
-		_hull_step(); ww.show_(); job = o; i = 0; hold = 7 if o.has("ride") else 3; _look(o.eye, o.to, o.get("fov", 42.0)); _bob(); root.scaling_3d_scale = 1.0; RenderingServer.render_loop_enabled = true; return false
+		_hull_step(); ww.show_(); job = o; i = 0; up_ = NAN; hold = 7 if o.has("ride") else 3; _look(o.eye, o.to, o.get("fov", 42.0)); _bob(); root.scaling_3d_scale = 1.0; RenderingServer.render_loop_enabled = true; return false
 	hold -= 1; if hold > 0: _bob(); return false
 	root.get_texture().get_image().save_png("%s/%s_%04d.png" % [dir, job.name, i]); i += 1
 	if i >= int(job.get("n", 1)): print("WHITE done ", job.name, " ", Time.get_ticks_msec() / 1000); job = {}; return false
 	var dt := float(job.get("dt", 1.0 / 30.0)); fft.time_s += dt; fft.step_now(); if keep > 0: ww.keep(keep, eye2, deg_to_rad(float(_env("WIND", "40"))), names, dt, float(job.get("reach", 190)))
-	ww.step(dt); _hull_step(); _bob(); hold = 2 if job.has("ride") else 1; return false
+	ww.step(dt); _hull_step(); _bob(dt); hold = 2 if job.has("ride") else 1; return false
