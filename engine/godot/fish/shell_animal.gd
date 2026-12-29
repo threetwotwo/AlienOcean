@@ -23,6 +23,7 @@ var skin: ShaderMaterial
 var unit := 0.028                     # m: one unit of the maker's
 var size := 1.0
 var ground := Callable()
+var shade_on := Callable()              # where the soft shade under it lies, when that is not where its feet stand (an anemone's skin between the arms)
 var eye_at := func() -> Vector3: return get_viewport().get_camera_3d().global_position if is_inside_tree() and get_viewport().get_camera_3d() else Vector3(0, 1e6, 0)
 var t := 0.0
 var id := {}                          # bone name -> number
@@ -139,6 +140,9 @@ func feet() -> PackedVector3Array: return PackedVector3Array(legs.map(func(l): r
 func claws() -> PackedVector3Array: return PackedVector3Array()
 func feel(why: String, k := 1.0, at := Vector3.ZERO) -> void: reason = why if mood.has(why) else "calm"; strength = clampf(k, 0.0, 1.0); toward = at
 
+## At its next pose all feet stand where they then belong, without a step: it has been put somewhere
+func again() -> void: _set = false
+
 func _floor(p: Vector3, up: Vector3) -> Vector3:
 	if ground.is_valid(): return ground.call(p, up)
 	if not is_inside_tree(): return p
@@ -219,7 +223,7 @@ func _contact(up: Vector3) -> void:
 	far = far * size * 1.6; var fw := -global_basis.z.normalized(); var sd := global_basis.x.normalized(); var step := far * 2.0 / (NET - 1)
 	if global_position.distance_to(_net_at) > (0.01 if seen_from < 1.8 else 0.025) or fw.dot(_net_way) < (0.985 if seen_from < 1.8 else 0.94):
 		_net_at = global_position; _net_way = fw; _net_p.clear()
-		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append(_floor(g, up) + up * 0.0002)      # (the shader keeps it before the ground; higher up, a toe stood through its own shade)
+		for y in NET: for x in NET: var g: Vector3 = global_position + sd * (x * step - far) + fw * (y * step - far); _net_p.append((shade_on.call(g, up) if shade_on.is_valid() else _floor(g, up)) + up * 0.0002)      # (the shader keeps it before the ground; higher up, a toe stood through its own shade)
 	_net_marks()
 	if _net_at.distance_to(_net_drawn) < 1e-4 and fw.dot(_net_seen) > 0.99995: return
 	_net_drawn = _net_at; _net_seen = fw; _net.global_transform = Transform3D.IDENTITY

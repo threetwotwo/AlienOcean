@@ -12,7 +12,7 @@ const CLOSE := "soft_close.glb"      # the same arms, rounder, for an eye that c
 ## close: metres within which the rounder arms are drawn (at size 1); lod: metres at which a finer level has become the next one (at size 1); share: the arms the next level has (soft_life.py lod rows); size: how much thicker they are there;
 ## tau: s, how slowly its arms come back; reach: how near (m) a touch counts; core: the firm part as a capsule [radius, height] (m); wall: the light left on its body where the mesh says none comes (0.35 = not worked out); wet: the sheen of its skin (leather coral: nearly none)
 const KINDS := {
-	"anemone_magnifica": {"close": 2.2, "lod": [3.2, 9.0], "share": [0.42, 0.13], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0, "wall": 0.12},
+	"anemone_magnifica": {"close": 2.2, "lod": [3.2, 9.0], "share": [0.42, 0.13], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0, "wall": 0.12, "rooted": 1.0},
 	"anemone_long": {"close": 1.0, "lod": [3.0, 8.0], "share": [0.35, 0.22], "size": [1.34, 1.22], "tau": 0.9, "reach": 0.22, "core": [0.10, 0.21], "far": 45.0, "wall": 0.12},
 	"leather_toadstool": {"paint": 0.492, "lod": [3.6, 8.0], "share": [0.185, 0.0], "size": [1.81, 1.0], "wet": 0.03, "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
@@ -32,6 +32,7 @@ const ROOM := 1.0            # m round the bodies for which the list of who stan
 
 var movers = null            # LeafMovers (adapters/godot/leaf_movers.gd): what swims by; ticked and framed by whoever owns it
 var touch_fn := Callable()   # -> Array of [a: Vector3, b: Vector3, radius]: the bodies whose touch it feels (the girl's limbs). Fish are not felt: they live here
+var sits := {}                # kind -> Callable, {a, b: PackedVector4Array, bound: Vector4, tube: float}: who sits among the arms of one of that kind (adapters/godot/soft_perch.gd); they lie against him and he shades them
 var time_fn := Callable()    # -> game time at the drawn frame (s), as WaterSway's
 var animals: Array = []      # {kind, at, k, parts, shut, was, vel, wait}
 var _by := PackedInt32Array(); var _room := AABB(); var _listed := -1      # who stands by the bodies, the room that list was made for, and how many animals there were then
@@ -67,7 +68,7 @@ static func _load(kind: String) -> void:
 			m.set_shader_parameter("lod_a", K.lod[j] * 0.6); m.set_shader_parameter("lod_b", K.lod[j] * 0.97)
 			m.set_shader_parameter("lod_share", K.share[j]); m.set_shader_parameter("lod_size", K.size[j])
 		if K.has("shade"): m.set_shader_parameter("shade_k", K.shade)
-		m.set_shader_parameter("shade_far", float(K.get("shade_far", 0.0))); m.set_shader_parameter("pulse_s", float(K.get("pulse", 0.0))); m.set_shader_parameter("wall_min", float(K.get("wall", 0.35))); m.set_shader_parameter("wet", float(K.get("wet", 0.35)))
+		m.set_shader_parameter("shade_far", float(K.get("shade_far", 0.0))); m.set_shader_parameter("pulse_s", float(K.get("pulse", 0.0))); m.set_shader_parameter("wall_min", float(K.get("wall", 0.35))); m.set_shader_parameter("wet", float(K.get("wet", 0.35))); m.set_shader_parameter("rooted", float(K.get("rooted", 0.0)))
 		WaterSway.join(m, K.tau); ms.append(m)
 	_mats[kind] = ms; _meshes[kind] = gs
 
@@ -143,10 +144,13 @@ func frame(frac := 1.0) -> void:
 		for p in o.parts: p.set_instance_shader_parameter("shut", s)
 	var t: float = time_fn.call() if time_fn.is_valid() else Time.get_ticks_msec() * 0.001
 	for kind in _mats:
+		var rests: Dictionary = {} if sits.is_empty() or not sits.has(kind) else (sits[kind] as Callable).call()
 		for m: ShaderMaterial in _mats[kind]:
 			m.set_shader_parameter("clock", fposmod(t, 3600.0))
 			if movers != null:
 				m.set_shader_parameter("mover_a", movers.a); m.set_shader_parameter("mover_b", movers.b); m.set_shader_parameter("mover_c", movers.c)
 				m.set_shader_parameter("mover_bound", movers.bound); m.set_shader_parameter("movers", movers.count)
+			if not sits.is_empty(): m.set_shader_parameter("rests", 0 if rests.is_empty() else rests.a.size())
+			if not sits.is_empty() and not rests.is_empty(): m.set_shader_parameter("rest_a", rests.a); m.set_shader_parameter("rest_b", rests.b); m.set_shader_parameter("rest_bound", rests.bound); m.set_shader_parameter("rest_tube", rests.tube)
 
 func _process(_dt: float) -> void: frame(Engine.get_physics_interpolation_fraction())
