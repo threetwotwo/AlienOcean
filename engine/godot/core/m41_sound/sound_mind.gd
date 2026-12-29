@@ -4,7 +4,9 @@
 ##   curve    ["speed", [[0, -60], [1, -12]]]: a number turned into decibels (or Hz, or a count), straight between the points
 ##   bed      a layer that never stops: it wanders through long recordings, never the same stretch twice running; its level follows its curves
 ##   cue      a thing that happens: a handful of pieces laid over one another, each picked by what fits, none that was heard a moment ago
+##   rain     small things that go on for ever, each on its own and somewhere else about the ear (the reef's shrimps): so many a second, as its curves say
 ##   start    what sets a cue off when a number passes a mark
+##   clock    [number, mark]: a new number, the seconds since that one went over the mark (0 while it is under): what goes on can settle
 ## Same numbers, same seed: the same sound, whatever the picture rate.
 class_name SoundMind
 extends RefCounted
@@ -15,15 +17,15 @@ var n := {}                    # the numbers as they are now
 var t := 0.0
 var beds := {}                 # name -> {"db", "lanes": [{"file", "from", "s", "left", "side"}]}
 var due: Array = []            # pieces that wait for their moment, the next one last
-var hush := 0.0                # dB the beds are held down by just now (0 or less)
+var hush := 0.0                # dB the beds are held down by just now (0 or less); a layer of a cue may ask for its share too
 var played := {}               # cue -> how often (checks)
 var logs := false; var log: Array = []      # checks: [when, cue, her speed] of all that was said
 var _hush_to := 0.0; var _hush_till := -1.0; var _hush_back := 1.0
 var _said := {}                # family -> the pieces heard last
-var _armed := {}; var _last := {}
+var _since := {}; var _armed := {}; var _last := {}; var _next := {}; var _dice := RandomNumberGenerator.new()
 
 func _init(recipes: Dictionary, grains: Dictionary, seed_ := 29) -> void:
-	book = recipes; bank = grains; rng.seed = seed_
+	book = recipes; bank = grains; rng.seed = seed_; _dice.seed = seed_ + 1000
 	for b: String in book.beds: beds[b] = {"db": SILENT, "lanes": range(int(book.beds[b].get("lanes", 2))).map(func(k): return {"left": -1.0, "file": {}, "from": 0.0, "side": k})}
 
 # ------------------------------------------------------------------ reading a recipe
@@ -46,7 +48,7 @@ func _between(v, with := {}) -> float:      # [lo, hi]: anywhere between; else a
 # ------------------------------------------------------------------ choosing
 ## a piece of this family that fits: by = what of it is asked for ("hz", "len", "bright", "raw"), want = how much. Not one of those heard last
 func choose(fam: String, by := "", want := 0.0) -> int:
-	var G: Array = bank.grains[fam]; var said: Array = _said.get_or_add(fam, []); var keep := mini(int(G.size() * 0.6), 24); var best := -1; var top := -INF
+	var G: Array = bank.grains[fam]; var said: Array = _said.get_or_add(fam, []); var keep := mini(int(G.size() * 0.75), 70); var best := -1; var top := -INF
 	for i in G.size():
 		if i in said: continue
 		var fit := rng.randf()
@@ -66,10 +68,13 @@ func cue(what: String, at := Vector3.INF, with := {}) -> void:
 		if l.has("only") and value(l.only, with) <= 0.0: continue
 		var many := _between(l.get("many", 1), with); var count := int(many) + (1 if rng.randf() < many - floorf(many) else 0)
 		for k in count:
-			var db := value(l.get("db", 0.0), with) + rng.randf_range(-1.0, 1.0) * float(l.get("loose", 1.5)); if db < -52.0: continue
-			var i := choose(l.of, l.get("by", ""), value(l.get("want", 0.0), with)); if i < 0: continue
+			var db := value(l.get("db", 0.0), with) + rng.randf_range(-1.0, 1.0) * float(l.get("loose", 1.5)) + hush * float(l.get("hush", 0.0)); if db < -52.0: continue
+			var i := choose(l.of, l.get("by", ""), value(l.get("want", 0.0), with) * exp(clampf(rng.randfn(), -1.8, 1.8) * float(l.get("vary", 0.0)))); if i < 0: continue
 			var off := Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * float(l.get("spread", 0.0))
-			_wait({"t": t + maxf(_between(l.get("after", 0.0), with), 0.0), "of": l.of, "i": i, "db": db, "at": at + off if at != Vector3.INF else Vector3.INF, "bus": l.get("bus", "sea"), "rate": 1.0 + rng.randf_range(-1.0, 1.0) * float(l.get("live", 0.03)), "cue": what, "rides": l.get("rides", "")})
+			if l.has("sides") and at != Vector3.INF: off += (at - (n.get("at_ear", at + Vector3.BACK) as Vector3)).cross(Vector3.UP).normalized() * value(l.sides, with) * (float(k % 2) * 2.0 - 1.0)      # one left, one right
+			var late := maxf(_between(l.get("after", 0.0), with), 0.0)      # sinks: dB a second, what comes later is softer
+			_wait({"t": t + late, "of": l.of, "i": i, "db": db - late * float(l.get("sinks", 0.0)), "at": at + off if at != Vector3.INF else Vector3.INF, "bus": l.get("bus", "sea"), "rate": 1.0 + rng.randf_range(-1.0, 1.0) * float(l.get("live", 0.03)), "cue": what, "rides": l.get("rides", "")})
+	for q: String in c.get("instead", {}): _last[q] = t + float(c.instead[q])      # (it stands in for these: a gasp in the air is the next breath)
 	if c.has("hush"):
 		var h: Array = c.hush; var deep := value(h[0], with)
 		if deep < _hush_to or t > _hush_till: _hush_to = deep; _hush_till = t + value(h[1], with); _hush_back = float(h[2])
@@ -86,7 +91,12 @@ func take() -> Array:
 
 func tick(dt: float, numbers: Dictionary, now: float) -> void:
 	n = numbers; t = now
+	for k: String in book.get("clocks", {}):
+		var c: Array = book.clocks[k]; if float(n.get(c[0], 0.0)) <= float(c[1]): _since.erase(k)
+		elif not _since.has(k): _since[k] = t
+		n[k] = t - float(_since.get(k, t))
 	for s: Dictionary in book.get("starts", []): _start(s)
+	for r: String in book.get("rains", {}): _rain(r, book.rains[r])
 	if t > _hush_till: _hush_to = 0.0
 	hush += (_hush_to - hush) * (1.0 - exp(-dt / (0.05 if _hush_to < hush else _hush_back * 0.45)))
 	for b: String in beds: _bed(b, book.beds[b], beds[b], dt)
@@ -99,11 +109,27 @@ func _start(s: Dictionary) -> void:
 		_armed[id] = false; var with := {}; for k: String in s.get("with", {}): with[k] = value(s.with[k])
 		cue(s.cue, n.get(s.get("at", ""), Vector3.INF), with)
 	elif not past and absf(x - mark) > slack: _armed[id] = true
+## (its own dice: how often it falls never changes what else is chosen)
+func _rain(id: String, r: Dictionary) -> void:
+	var rate := value(r.rate)
+	if rate <= 0.0: _next.erase(id); return
+	if not _next.has(id): _next[id] = t - log(maxf(_dice.randf(), 1e-4)) / rate
+	for k in 8:
+		if _next[id] > t: return
+		var i := _pick(r.of); var a := _dice.randf() * TAU; var up := _dice.randf_range(r.up[0], r.up[1]); var d := lerpf(r.far[0], r.far[1], sqrt(_dice.randf())); var way := Vector3(cos(a), up, sin(a)).normalized() * d
+		var db := value(r.db) + minf(_dice.randfn() * float(r.loose), float(r.get("top", INF))); _next[id] -= log(maxf(_dice.randf(), 1e-4)) / rate
+		if db > -52.0: _wait({"t": t, "of": r.of, "i": i, "db": db, "at": n.get("at_ear", Vector3.ZERO) + way, "bus": r.bus, "rate": 1.0 + _dice.randf_range(-1.0, 1.0) * float(r.live), "cue": id, "rides": ""})
+func _pick(fam: String) -> int:
+	var many: int = bank.grains[fam].size(); var said: Array = _said.get_or_add(fam, []); var i := _dice.randi() % many
+	while i in said: i = (i + 1) % many
+	said.append(i); if said.size() > int(many * 0.6): said.pop_front()
+	return i
 func _bed(_id: String, r: Dictionary, b: Dictionary, dt: float) -> void:
 	var to := clampf(value(r.db) + hush * float(r.get("hush", 1.0)), SILENT, 12.0); var slow := float(r.get("rise", 0.4) if to > b.db else r.get("fall", 0.6))
 	b.db += (to - b.db) * (1.0 - exp(-dt / maxf(slow, 1e-3)))
 	for l: Dictionary in b.lanes:
 		l.left -= dt; l.fresh = false
+		if r.has("sways"): var h := float(l.side) * 2.6 + float(_id.hash() % 97); var u := t * float(r.get("pace", 1.0)); l.sway = float(r.sways) * (0.6 * sin(u * 0.83 + h) * sin(u * 0.21 + h * 1.7) + 0.4 * sin(u * 0.47 + h * 2.3))      # each side swells and sinks by itself: the sea is never one steady noise
 		if l.left <= 0.0:      # on to another stretch, laid over the end of this one
 			var F: Array = bank.beds[r.of]; var fade := float(r.get("fade", 3.0)); var s := rng.randf_range(r.stretch[0], r.stretch[1]); var f: Dictionary = F[rng.randi() % F.size()]
 			for tries in 6:

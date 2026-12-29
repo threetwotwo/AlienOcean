@@ -9,11 +9,12 @@ import mix_check as M
 SR = M.SR; rng = np.random.default_rng(3); T = 24
 
 
-def low(n, hz): return sosfilt(butter(2, hz, "low", fs=SR, output="sos"), rng.standard_normal((n, 2)), axis=0)
+def low(n, hz):      # (two thirds the same left and right)
+    a = rng.standard_normal((n, 3)); return sosfilt(butter(2, hz, "low", fs=SR, output="sos"), np.stack([a[:, 0] + 0.45 * a[:, 1], a[:, 0] + 0.45 * a[:, 2]], 1), axis=0)
 
 
 def calm():      # a soft sea that breathes, nothing twice
-    n = T * SR; t = np.arange(n) / SR; x = low(n, 500) * (10 ** ((-3 + 5 * np.sin(2 * np.pi * t / 11)) / 20))[:, None]
+    n = T * SR; t = np.arange(n) / SR; x = low(n, 500) * (10 ** ((-3 + 5 * np.sin(2 * np.pi * t / 7)) / 20))[:, None]
     return x * 10 ** ((-18 - M.measure(x)["loudness_lufs"]) / 20)
 
 
@@ -37,6 +38,8 @@ x = base.copy(); x[5000] = 1.4; check("a peak over the top", fails(x), {"MX2"})
 x = base + sosfilt(butter(4, [2500, 4500], "band", fs=SR, output="sos"), rng.standard_normal(base.shape), axis=0) * 0.25; check("a sharp band", fails(x), {"MX5"})
 x = base + sosfilt(butter(4, 9000, "high", fs=SR, output="sos"), rng.standard_normal(base.shape), axis=0) * 0.1; check("hiss", fails(x), {"MX6"})
 x = base.copy(); x[10 * SR:12 * SR] = 0; check("dead air", fails(x), {"MX7"}); check("a silence on purpose", fails(x, True) & {"MX7"}, set())
-n = T * SR; x = low(n, 500); x *= 10 ** ((-18 - M.measure(x)["loudness_lufs"]) / 20); check("a flat wall of sound", fails(x), {"MX8"})
+n = T * SR; x = low(n, 500); x *= 10 ** ((-18 - M.measure(x)["loudness_lufs"]) / 20); check("a flat wall of sound", fails(x), {"MX8", "MX11"})
 x = base.copy(); x[15 * SR:17 * SR] = base[4 * SR:6 * SR] * 0.8; check("the same thing twice", fails(x), {"MX9"})
+x = np.repeat(base.mean(1, keepdims=True), 2, 1); check("one speaker's worth", fails(x), {"MX10"})
+x = base.copy(); q = low(6 * SR, 500); x[9 * SR:15 * SR] = q * (np.sqrt((base ** 2).mean() / (q ** 2).mean()) * 1.6); check("six seconds that stand still", fails(x), {"MX12"})
 sys.exit(1 if any(bad) else 0)

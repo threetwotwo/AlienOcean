@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, sound thread): the game's first sound, switched off until Gary has heard it
+- Out unless `AO_SOUND=1`; without it nothing is loaded and nothing changes. Page with a sample of every sound: "Sound manifesto" (project files plans/sound/, data in SOUNDS.json).
+- How it works: `adapters/godot/sound_ear.gd` turns the game into numbers and happenings, `core/m41_sound/sound_mind.gd` (no engine in it) reads `recipes.json` and says which small pieces of real recordings are heard, when, how loud and where, `adapters/godot/game_sound.gd` holds 48 voices and the mixing desk (water, her, breath, air). No file is ever played as "the splash": a dive is seven kinds of piece, as many and as loud as her fall was fast.
+- Heard now: reef by day and night, breath, bubbles, arms and legs, water past her, jets, dive, leap, open air, waves overhead, fish and schools, Atlas. Not yet: ship, caves, storm, touch, voices, music.
+- 129 recordings under CC0, CC BY or US government (`core/m41_sound/CREDITS.md`), 25 MB, store `assets/sound/sound_r3.tar`.
+- Checks: `tests/run_sound.sh` (S1 to S8, four planted faults, licences), `tools/sound/mix_check.py` (twelve: loudness, peaks, jumps, sharpness, rests, walls, width...), `tools/sound/heard_check.py` (is each thing plainly heard through the rest). In others' files: `bubbles.gd` says which bubbles were born (`listen`, `heard`), `game_root.gd` has the plug.
+- Usual cost .4 ms a tick on the cloud, not timed on the Mac. Known: waves overhead are mostly hidden under a few metres; her breath is several people's; the ship is silent.
+
 ## 0.6.0-dev (29 Dec 2026, crab and shrimp movement thread): the banded shrimp's arms keep the bend of its new body
 - Its moves were made for the old low arms and lifted the new, raised ones a second time: they stood at .98 of their full length in every act. Now calm = folded (.81), threat = opened a third wider (.95) (`arms`, `defy`, `paddle` in `shell_ways.json`).
 - `_do_pick`: `pick.arms` holds great arms up and away while the small hands pick under them; the arm no longer brushes the second leg (W7: 2 of 367 looks, before 6).

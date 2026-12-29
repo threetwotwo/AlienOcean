@@ -12,6 +12,7 @@ func _physics_process(_d: float) -> bool:
 		var only := Array(OS.get_environment("ONLY").split(",", false)); var no := Array(OS.get_environment("WITHOUT").split(",", false)); var B: Dictionary = snd.mind.book
 		if not only.is_empty() or not no.is_empty():
 			for b: String in B.beds: if (not only.is_empty() and not b in only) or b in no: B.beds[b].db = -90
+			for r: String in B.rains.keys(): if (not only.is_empty() and not r in only) or r in no: B.rains.erase(r)
 			for q: String in B.cues.keys(): if (not only.is_empty() and not q in only) or q in no: B.cues.erase(q)
 	if i < -180: return false
 	if i < 0: snd.play(1.0 / 60.0, T[0][0] + i / 60.0, T[0][1], [], T[0][3], T[0][4]); return false      # three seconds of the place first, to be cut off: the beds are up when the story begins

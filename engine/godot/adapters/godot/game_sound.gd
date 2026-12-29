@@ -7,7 +7,7 @@
 class_name GameSound
 extends Node
 
-const VOICES := 48; const DIR := "res://assets/sound/"; const RECIPES := "res://core/m41_sound/recipes.json"; const HALF := 2.6      # m: the lens is so far behind her, that is where a sound has its own level
+const VOICES := 48; const DIR := "res://assets/sound/"; const RECIPES := "res://core/m41_sound/recipes.json"; const LEAN := 1.5; const HALF := 2.6      # m: the lens is so far behind her, that is where a sound has its own level. LEAN: left and right are taken from a place so far before the lens, nearer to her: from the lens itself all she does would come from the middle
 static var ON: bool = OS.get_environment("AO_SOUND") == "1"
 var mind: SoundMind; var ear := SoundEar.new(); var bank := {}; var ready_ := false; var us := 0.0
 var _packs := {}; var _cut := {}; var _files := {}; var _voices: Array = []; var _beds := {}; var _bus := {}; var _eye := Transform3D()
@@ -31,14 +31,14 @@ func _exit_tree() -> void:
 	if tracking != "": var f := FileAccess.open(tracking, FileAccess.WRITE); f.store_var(track); f.close(); print("SOUND TRACK ", tracking, " ", track.size(), " ticks")
 	for id: String in ["ao air", "ao helmet", "ao her", "ao sea", "ao mix"]: var i := AudioServer.get_bus_index(id); if i > 0: AudioServer.remove_bus(i)
 func _player(bus: String) -> AudioStreamPlayer3D:
-	var p := AudioStreamPlayer3D.new(); p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED; p.attenuation_filter_cutoff_hz = 20500; p.attenuation_filter_db = 0.0; p.max_db = 6.0; p.area_mask = 0; p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED; p.panning_strength = 1.1
+	var p := AudioStreamPlayer3D.new(); p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED; p.attenuation_filter_cutoff_hz = 20500; p.attenuation_filter_db = 0.0; p.max_db = 6.0; p.area_mask = 0; p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED; p.panning_strength = 1.8
 	p.bus = "ao " + bus; p.top_level = true; add_child(p); return p
 
 # ------------------------------------------------------------------ the desk
 func _desk(B: Dictionary) -> void:
 	_new_bus("ao mix", "Master"); var m := AudioServer.get_bus_index("ao mix")
-	var hold := AudioEffectCompressor.new(); hold.threshold = -14.0; hold.ratio = 2.0; hold.attack_us = 15000.0; hold.release_ms = 320.0; hold.gain = 0.0; AudioServer.add_bus_effect(m, hold)
-	var up := AudioEffectAmplify.new(); up.volume_db = float(OS.get_environment("AO_SOUND_GAIN")) + (6.0 if OS.get_environment("AO_SOUND_LEVEL") == "phone" else 0.0); AudioServer.add_bus_effect(m, up)
+	var hold := AudioEffectCompressor.new(); hold.threshold = -12.0; hold.ratio = 2.0; hold.attack_us = 15000.0; hold.release_ms = 320.0; hold.gain = 0.0; AudioServer.add_bus_effect(m, hold)
+	var up := AudioEffectAmplify.new(); up.volume_db = 3.8 + float(OS.get_environment("AO_SOUND_GAIN")) + (6.0 if OS.get_environment("AO_SOUND_LEVEL") == "phone" else 0.0); AudioServer.add_bus_effect(m, up)
 	var top := AudioEffectHardLimiter.new(); top.ceiling_db = -2.0; top.pre_gain_db = 0.0; top.release = 0.15; AudioServer.add_bus_effect(m, top)
 	for id: String in B:
 		_new_bus("ao " + id, "ao mix"); var i := AudioServer.get_bus_index("ao " + id); var lp := AudioEffectLowPassFilter.new(); lp.resonance = 0.35; lp.db = AudioEffectFilter.FILTER_12DB; AudioServer.add_bus_effect(i, lp); var r := {"lp": lp, "rec": B[id], "hz": 20000.0, "db": 0.0}
@@ -58,6 +58,7 @@ func plug_ready(s) -> void:
 	var sea = gr.get("sea"); if sea is SeaSurface: ear.wave_fn = func(x: float, z: float) -> float: return sea.fft.height_at(x, z) if sea.visible else 0.0
 	for n in get_tree().root.find_children("*", "Node3D", true, false): _came(n)
 	get_tree().node_added.connect(_came)      # (the fish of a place bring their own schools)
+	ear.atlas_fn = func(): var c := get_tree().get_first_node_in_group("companions"); return c.get("atlas") if c != null else null
 	if ear.bubbles != null: ear.bubbles.listen = true
 	if SeaTouch.now != null: SeaTouch.now.went_in.connect(ear.went_in)
 func _came(n: Node) -> void: if n is FishSchool: ear.schools.append(n)
@@ -77,7 +78,7 @@ func play(dt: float, t: float, numbers: Dictionary, said: Array, eye: Transform3
 	var busy := 0
 	for v: Dictionary in _voices:
 		if v.till < t: continue
-		busy += 1; if v.rides != "": v.p.global_position = (her[v.rides] as Vector3) + v.off
+		busy += 1; if v.rides != "": v.p.global_position = (her[v.rides] as Vector3) + v.off + _eye.basis.z * LEAN
 	stats.most = maxi(stats.most, busy)
 	for b: String in _beds: _lay(b, dt, her)
 	us = Time.get_ticks_usec() - t0
@@ -93,7 +94,7 @@ func _speak(g: Dictionary, t: float, her: Dictionary) -> void:
 		if least.db > db: return
 		v = least; stats.stolen += 1
 	var row: Dictionary = bank.grains[g.of][g.i]; v.till = t + float(row.n) / bank.rate / g.rate + 0.03; v.db = db; v.rides = g.rides; v.off = (g.at - at) if g.rides != "" and g.at != Vector3.INF and g.at.distance_squared_to(at) < 1.0 else Vector3.ZERO
-	var p: AudioStreamPlayer3D = v.p; p.stream = _piece(g.of, g.i, row); p.bus = "ao " + String(g.bus); p.pitch_scale = g.rate; p.volume_db = db + float(row.get("short", 0.0)) * 0.0; p.global_position = at + v.off; p.play(); stats.played += 1
+	var p: AudioStreamPlayer3D = v.p; p.stream = _piece(g.of, g.i, row); p.bus = "ao " + String(g.bus); p.pitch_scale = g.rate; p.volume_db = db; p.global_position = at + v.off + _eye.basis.z * LEAN; p.play(); stats.played += 1
 func _piece(of: String, i: int, r: Dictionary) -> AudioStreamWAV:
 	var key := of + str(i); if _cut.has(key): return _cut[key]
 	var w := AudioStreamWAV.new(); w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = int(bank.rate); w.stereo = false; w.data = (_packs[of] as PackedByteArray).slice(int(r.at) * 2, (int(r.at) + int(r.n)) * 2); _cut[key] = w; return w
@@ -101,12 +102,12 @@ func _piece(of: String, i: int, r: Dictionary) -> AudioStreamWAV:
 ## a bed's lanes: one stretch fades out under the next, equal in power; the lanes stand left and right of the ear and never play the same place, so the sea is wide
 func _lay(b: String, dt: float, her: Dictionary) -> void:
 	var r: Dictionary = mind.book.beds[b]; var m: Dictionary = mind.beds[b]; var db: float = m.db; var home := _eye.origin; if r.has("at"): home = her[r.at]; db += far(home.distance_to(_eye.origin))
-	var ahead := home - _eye.origin; if not r.has("at"): ahead = -_eye.basis.z
+	var ahead := (home - _eye.origin + _eye.basis.z * LEAN).normalized() if r.has("at") else -_eye.basis.z
 	for k in m.lanes.size():
 		var l: Dictionary = m.lanes[k]; var q: Dictionary = _beds[b][k]
 		if l.fresh:
 			var was = q.a; q.a = q.b; q.b = was; q.fade = 0.0; q.len = l.fade; q.a.stream = _files[l.file.file]; q.a.volume_db = -80.0; q.a.play(l.from)
 		q.fade = minf(q.fade + dt / q.len, 1.0); var side: float = (0.0 if m.lanes.size() == 1 else (k * 2.0 - 1.0) * 2.2 * float(r.wide)); var at: Vector3 = _eye.origin + ahead + _eye.basis.x * side
-		var on := db > -58.0; q.a.global_position = at; q.b.global_position = at
-		q.a.volume_db = maxf(db + linear_to_db(maxf(sin(q.fade * PI * 0.5), 1e-4)), -80.0) if on else -80.0; q.b.volume_db = maxf(db + linear_to_db(maxf(cos(q.fade * PI * 0.5), 1e-4)), -80.0) if on else -80.0
+		var own := db + float(l.get("sway", 0.0)); var on := db > -58.0; q.a.global_position = at; q.b.global_position = at
+		q.a.volume_db = maxf(own + linear_to_db(maxf(sin(q.fade * PI * 0.5), 1e-4)), -80.0) if on else -80.0; q.b.volume_db = maxf(own + linear_to_db(maxf(cos(q.fade * PI * 0.5), 1e-4)), -80.0) if on else -80.0
 		if q.fade >= 1.0 and q.b.playing: q.b.stop()

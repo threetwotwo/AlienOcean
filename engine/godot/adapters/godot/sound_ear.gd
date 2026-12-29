@@ -9,7 +9,8 @@ const KICK := 0.75
 var numbers := {}
 var said: Array = []           # what happened this tick: [cue, where, its numbers]
 var eye := Transform3D()       # where the ears are: the lens
-var her := {"head": Vector3.ZERO, "her": Vector3.ZERO, "hand": Vector3.ZERO}
+var her := {"head": Vector3.ZERO, "her": Vector3.ZERO, "hand": Vector3.ZERO, "atlas": Vector3.ZERO}
+var atlas_fn := func(): return null      # who the small robot is (Atlas), null = not here
 var girl = null; var bubbles = null; var schools: Array = []
 var hour_fn := func() -> float: return 12.0
 var force_fn := func() -> float: return 2.0
@@ -23,10 +24,11 @@ func say(cue: String, at := Vector3.INF, with := {}) -> void: said.append([cue, 
 
 func tick(dt: float, t: float, s) -> void:
 	said = []; _k += 1; var e := eye.origin; var wy: float = s.water_y(e.x, e.z) + wave_fn.call(e.x, e.z); var N := numbers
-	N.deep = clampf(wy - e.y, -20.0, 400.0); N.at_top = Vector3(e.x, wy, e.z); _swell(wy, t)
+	N.deep = clampf(wy - e.y, -20.0, 400.0); N.at_top = Vector3(e.x, wy, e.z); N.at_ear = e; _swell(wy, t)
 	if _k % 6 == 1: _around(s, e); N.night = _night(hour_fn.call()); N.force = force_fn.call()
 	N.reef = _reef
 	if girl != null and not girl.pose.is_empty(): _her(dt, t, s)
+	_atlas(dt)
 	_air(e)
 	if _k % 6 == 3: _life(e)
 	_goes_in(t)
@@ -85,6 +87,18 @@ func _push(id: String, p: Vector3, from: Vector3, dt: float, s, jet: float) -> v
 		L.on = true; L.peak = L.v; if p.y > s.water_y(p.x, p.z) - 0.05: return
 		if arm: her.hand = p; say("stroke", p, {"pull": lerpf(L.top, L.v, 0.35)})
 		elif jet < 0.4: say("kick", p, {"kick": lerpf(L.top, L.v, 0.35)})
+
+# ------------------------------------------------------------------ Atlas
+## his two fans, and the small motors that turn his eye and his ears: he is heard before he is seen
+var _eye_was := Vector2.ZERO; var _ears_was := Vector2.ZERO; var _whirr := 0.0
+func _atlas(dt: float) -> void:
+	var a = atlas_fn.call(); var N := numbers; N.atlas = 0.0
+	if a == null or not is_instance_valid(a) or not a.is_visible_in_tree(): return
+	var p: Dictionary = a.pose1; her.atlas = a.now_.origin; N.atlas = 1.0 if a.perch != "sits" else 0.0; N.atlas_go = clampf(absf(float(a.mind.spin)) / 40.0, 0.0, 1.0)
+	if not p.has("eye") or not p.has("blade"): return
+	var eye_: Vector2 = p.eye; var ears := Vector2(p.blade[0].x, p.blade[1].x) * (PI / 180.0); var v := maxf(_eye_was.distance_to(eye_), _ears_was.distance_to(ears) * 0.7) / dt; _eye_was = eye_; _ears_was = ears
+	if v < 30.0: _whirr = lerpf(_whirr, v, 0.25)
+	N.atlas_turn = _whirr
 
 # ------------------------------------------------------------------ air and splash
 ## the bubbles that were born this tick (bubbles.gd tells): the first of a gulp speaks for all of it; of the rest one in some

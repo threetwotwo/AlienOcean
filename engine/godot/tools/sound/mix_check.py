@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mix_check.py 0.1.0 (sound thread, 29 Dec 2026): is a mix calm on the ears? Measures a film or a recording of the game and says pass or fail.
+"""mix_check.py 0.2.0 (sound thread, 29 Dec 2026): is a mix calm on the ears? Measures a film or a recording of the game and says pass or fail.
 
 Gary, 29 Dec: "10/10 sound mixing with checks that maintain atmosphere without ear fatigue/ big jumps in decibel".
 
@@ -14,6 +14,10 @@ MX6 hiss          what is over 8 kHz stays 12 dB or more under the rest, over th
 MX7 atmosphere    it never drops dead: no more than 0.6 s in a row lies over 30 LU under the piece (a silence on purpose: --quiet-ok)                  (our number)
 MX8 range         loudness range between 4 and 15 LU: under 4 is a wall (tiring), over 15 is lost on a phone (IESD: 10 to 15 on handhelds, 20 the most at home)
 MX9 same again    no half second comes back as an exact copy within 60 s (the "copy paste" ear catch)                                                  (our number)
+MX10 width       what differs left and right lies 3 to 11 dB under what is the same: under that a flat picture, over it a phone's one speaker loses it      (our number)
+MX11 rest         at least a twelfth of the time lies 6 LU or more under the whole: the ear gets its rests                                               (our number)
+MX12 wall         nothing loud (1 LU over the whole) stands still, inside 5 LU, for more than 3 s: it tires and hides everything                              (our number)
+(MX10 to MX12 after a blind critic's notes, 29 Dec: a nearly mono picture, no silence, five seconds of jets as one wall.)
 "Our number" = chosen by us, to be set right by Gary's ear. Loudness after ITU-R BS.1770 (K weighting, gates of -70 and -10). Exit 0 = all pass.
 """
 import argparse, json, subprocess, sys
@@ -71,11 +75,21 @@ def measure(x):
         r = 10 * np.log10(b / max(a - b, 1e-14) + 1e-12)
         if r > worst: worst, where = float(r), i / SR
     hiss = 10 * np.log10(air.mean() / max(e.mean() - air.mean(), 1e-14) + 1e-12)
+    side = low_cut((x[:, 0] - x[:, 1]) / 2); mid = low_cut(mono); width = float(10 * np.log10((side ** 2).mean() / max((mid ** 2).mean(), 1e-14) + 1e-9))
+    rest = float((mom < whole - 6.0).mean()); wall = 0.0
+    i = 0
+    for j in range(len(mom)):      # the longest stretch that is loud and stays inside 5 LU
+        if mom[j] < whole + 1.0: i = j + 1; continue
+        while mom[i:j + 1].max() - mom[i:j + 1].min() > 5.0: i += 1
+        wall = max(wall, (j - i) * 0.05 + 0.4)
     dead = best = 0
     for v in mom < whole - 30.0:
         dead = dead + 1 if v else 0; best = max(best, dead)
     return {"seconds": len(x) / SR, "loudness_lufs": whole, "true_peak_dbtp": float(peak), "jump_lu": jump, "jump_at_s": at, "loud_share": loud, "sharp_db": worst, "sharp_at_s": where,
-            "hiss_db": float(hiss), "dead_s": best * 0.05 + (0.35 if best else 0.0), "range_lu": lra, "copies": copies(mono)}
+            "hiss_db": float(hiss), "dead_s": best * 0.05 + (0.35 if best else 0.0), "range_lu": lra, "width_db": width, "rest_share": rest, "wall_s": wall, "copies": copies(mono)}
+
+
+def low_cut(x): return sosfilt(butter(2, 120, "high", fs=SR, output="sos"), x)      # (what is very low has no side)
 
 
 def copies(mono):
@@ -105,7 +119,10 @@ def judge(m, target, quiet_ok):
             ("MX6", "hiss", "%.1f dB (-12 the most)" % m["hiss_db"], m["hiss_db"] <= -12.0),
             ("MX7", "dead air", "%.1f s (0.6 the most)" % m["dead_s"], quiet_ok or m["dead_s"] <= 0.6),
             ("MX8", "range", "%.1f LU (4 to 15)" % m["range_lu"], 4.0 <= m["range_lu"] <= 15.0),
-            ("MX9", "copies", "%d (none)" % m["copies"], m["copies"] == 0)]
+            ("MX9", "copies", "%d (none)" % m["copies"], m["copies"] == 0),
+            ("MX10", "width", "%.1f dB (-11 to -3)" % m["width_db"], -11.0 <= m["width_db"] <= -3.0),
+            ("MX11", "rest", "%.0f %% of the time (8 at least)" % (100 * m["rest_share"]), m["rest_share"] >= 0.08),
+            ("MX12", "wall", "%.1f s (3 the most)" % m["wall_s"], m["wall_s"] <= 3.0)]
     return rows
 
 
@@ -114,6 +131,6 @@ if __name__ == "__main__":
     a.add_argument("--quiet-ok", action="store_true"); a.add_argument("--json"); o = a.parse_args(); bad = 0; out = {}
     for f in o.file:
         m = measure(load(f)); rows = judge(m, o.target, o.quiet_ok); out[f] = m; print("MIX", f, "%.1f s" % m["seconds"])
-        for r in rows: print("  %s %-4s %-13s %s" % (r[0], "ok" if r[3] else "FAIL", r[1], r[2])); bad += not r[3]
+        for r in rows: print("  %-4s %-4s %-13s %s" % (r[0], "ok" if r[3] else "FAIL", r[1], r[2])); bad += not r[3]
     if o.json: json.dump(out, open(o.json, "w"), indent=1)
     sys.exit(1 if bad else 0)

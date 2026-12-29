@@ -28,7 +28,7 @@ def loud(x, win=0.1):      # the loudest window; a shorter piece counts as if it
     p = np.concatenate([[0], np.cumsum(weigh(np.pad(x, (0, int(0.05 * SR)))) ** 2)]); n = int(win * SR)
     return -0.691 + 10 * np.log10(((p[n:] - p[:-n]).max() if len(p) > n else p[-1]) / n + 1e-12)
 def fade(x, i, o):
-    n = len(x); a = min(int(i * SR), n // 2); b = min(int(o * SR), n - a); y = x.copy()
+    n = len(x); a = min(int(i * SR), n // 2) if i >= 0 else int(-i * n); b = min(int(o * SR), n - a) if o >= 0 else int(-o * n); y = x.copy()
     if a > 0: y[:a] *= np.sin(np.linspace(0, np.pi / 2, a)) ** 2
     if b > 0: y[-b:] *= np.cos(np.linspace(0, np.pi / 2, b)) ** 2
     return y
@@ -79,7 +79,10 @@ for fam, c in CUT['grains'].items():
     G = []
     for ref in c['from']:
         x = clean(hush(load(ref), c['hush']) if 'hush' in c else load(ref), c)
-        if 'slice' in c: lo, hi = c['slice']; P = pieces(x, lo, hi, 60); i, o = min(0.03, lo * 0.15), min(0.2, lo * 0.35)
+        if 'slice' in c: lo, hi = c['slice']; P = pieces(x, lo, hi, c.get('each', 60)); i, o = -0.12, -0.45      # (less than 0: a share of the piece's own length: water that is stirred comes and dies away, it does not switch on)
+        elif 'snaps' in c:      # a shrimp's snap: a click far over the sea about it, with nothing near it
+            e = np.sqrt(S.sosfiltfilt(S.butter(1, 400, fs=SR, output='sos'), x ** 2).clip(0) + 1e-16); q, h = S.find_peaks(e, height=10 ** (c['snaps'] / 20) * np.median(e), distance=int(0.045 * SR)); w = h['peak_heights']
+            P = [x[k - int(0.002 * SR):k + int(0.034 * SR)] for k in sorted(q[np.argsort(-w)[:c['each']]]) if 100 < k < len(x) - 0.05 * SR]; i, o = 0.0008, -0.85
         elif 'peaks' in c:
             e = env(x, 3); q = S.find_peaks(e, height=e.max() * 0.25, distance=int(c['peaks'] * SR))[0]; P = [x[max(0, k - int(0.012 * SR)):k + int(c['peaks'] * SR)] for k in q]; i, o = c['in'], c['out']
         else: P = [x]; i, o = c['in'], c['out']
@@ -91,7 +94,7 @@ for fam, c in CUT['grains'].items():
     pack(fam, G)
 c = CUT['bubbles']; B = []
 for ref in c['from']:
-    for hz, tone, over, y in rings(clean(load(ref), c)): y = S.sosfiltfilt(S.butter(1, [0.6 * hz, min(3.5 * hz, 12000)], 'band', fs=SR, output='sos'), np.pad(y, 64))[64:-64]; B.append((fade(y, 0.004, 0.012), {'src': ref, 'hz': round(hz), 'tone': round(tone, 2), 'raw': round(over, 1)}))
+    for hz, tone, over, y in rings(clean(load(ref), c)): y = S.sosfiltfilt(S.butter(1, [0.6 * hz, min(3.5 * hz, 12000)], 'band', fs=SR, output='sos'), np.pad(y, 64))[64:-64]; B.append((fade(y, 0.004, -0.4), {'src': ref, 'hz': round(hz), 'tone': round(tone, 2), 'raw': round(over, 1)}))
 B.sort(key=lambda q: q[1]['hz']); keep = []
 for lo, hi in zip(np.geomspace(180, 3200, 16)[:-1], np.geomspace(180, 3200, 16)[1:]):      # (as even over the sizes as the recordings give)
     q = sorted([b for b in B if lo <= b[1]['hz'] < hi], key=lambda b: -b[1]['raw'] * b[1]['tone']); keep += q[:c['most'] // 15]
