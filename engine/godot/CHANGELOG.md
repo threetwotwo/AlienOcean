@@ -8,6 +8,14 @@
 - Tests: `test_ship_map.gd` (new; faults north, clump, always), `test_sub_play.gd` "Atlas on the lid" (his picture for a species he does not know, the map else; fault known).
 - Not timed on the Mac.
 
+## 0.6.0-dev (29 Dec 2026, fish maker thread): ten fish repacked with the full living eye outline
+- `assets/creatures/`: idol, surgeonfish, triggerfish, hawkfish, batfish, butterflyfish, silver sweeper, flashlight fish, foxface, squirrelfish, all new packs `_dec29` (root CHANGELOG.md). They are the first to carry `film_tight`.
+- `fish/creature_school_mesh.gd corner_held`: the mouth's corner is found on a short stiff mouth too. WHY: it asked for skin held nine tenths by the corner's bone; the triggerfish has 0.89 at most, so its mood no longer reached its mouth (S48).
+- `tests/test_school.gd`: S45 counts clear fin skin too (it left out everything clearer than half, and called a fish with clearer side fins denser); S46 knows `film_tight`.
+
+## 0.6.0-dev (29 Dec 2026, fish maker thread): the wet film's clean line is read off the maker's own channel
+- `fish/creature_school.gdshader`: with `film_tight` 1 the turn of the skin comes from UV2.x (`creature_school_mesh.gd` fills it from COLOR_0 alpha of a near level that says so); older packs keep the reading by triangle. One derivative less per pixel for new packs.
+
 ## 0.6.0-dev (29 Dec 2026, light thread): the moon's path; a clean horizon
 - `look/sea_top.gdshader` 0.16.0: by night the mean glint comes from the slope half way between eye and moon and the share of facets that have it, with more steep ones than a bell curve. By day (sea_glint_soft 0) pixel for pixel as before.
 - `look/sky.gdshader`: down to the curved sea's edge, sqrt(2 h / R) under the level, there is sky; far sea was painted there.
@@ -18,6 +26,8 @@
 - What you will see: the yellow boxfish and the longhorn cowfish lose a thin pale line down the middle of the belly, seen from right below; only a belly as flat as theirs shows it. No other fish changes by more than the one row of faces along its middle.
 - WHY: the skin's mirror faces the fish's own side, and which side that is was read off the sign of the normal. On the midline that is zero, so the right half's midline had the left half's mirror and the row of faces beside it turned through every direction between. `fish/creature_school.gdshader` `own_side` reads it there from the way the half's own map turns.
 - `tools/fish_close.gd` has the view `keel`, from below.
+
+
 
 ## 0.6.0-dev (29 Dec 2026, fish movement thread): the yellow boxfish and the longhorn cowfish swim their own way; a body that is a hard box
 - What you will see, once they are placed (nobody is yet): the boxfish whirrs along on its small fins, spins on the spot with its shut tail as a rudder, pecks in quick taps and backs out; the cowfish hangs over the sand, trims with its tail, tips on to its nose and blows the sand away with jets that rock it back, now and then three kicks of its tail and a long glide.
