@@ -214,6 +214,9 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 			float J0m = j0xx * j0yy - j0xy * j0xy;
 			float v0 = SEA_CHOP * SEA_CHOP * (sea_mom_x.x + sea_mom_y.x + sea_mom_x.y + sea_mom_y.y);
 			md = clamp(1.0 + SEA_MOD * (1.0 - J0m), 0.3, 2.5) * inversesqrt(1.0 + SEA_MOD * SEA_MOD * v0);
+#ifdef SEA_SHORT_WAVES
+			md = min(md, 1.25);      // (a storm's crests gather the water so hard that every ripple there stood twice as steep as it was: most of them turned their backs, flat dark flecks. A crest makes its ripples a quarter steeper, then they break)
+#endif
 		}
 		float gm = c >= 2 ? md * (c == 3 ? clamp(fine3, 0.0, 1.0) : 1.0) : 1.0;
 		float lod = max(log2(max(max(fpa, lp), 1e-5) * 256.0 / L), 0.0);

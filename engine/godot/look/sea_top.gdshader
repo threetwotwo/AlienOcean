@@ -160,7 +160,11 @@ void fragment() {
 #elif defined(WHITE_HOLE)
 	vec3 Nf = normalize(N - vec3((0.75 * fo.body.w) * (sea_wind.xy * fo.body.x + vec2(-sea_wind.y, sea_wind.x) * fo.body.y), 0.0));
 #endif
-	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);      // (off_: a facet that turns its back to the eye. Open water v144 stood it up level, and in wind that made a dark spot in a bright ring; there it is
+	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);
+#ifdef WHITE_VEIL
+	off_ = 0.05 - dot(N, V); off_ = 0.5 * (off_ + sqrt(off_ * off_ + 0.02));      // (in a storm every third short wave turns away: they came to rest at one same angle, flat flecks with a hard edge. Now they come to it softly)
+#endif
+	// (off_: a facet that turns its back to the eye. Open water v144 stood it up level, and in wind that made a dark spot in a bright ring; there it is
 	N = normalize(N + mix(vec3(0.0, 0.0, 2.0 * min(off_ / 0.05, 1.0)), off_ * V, windy));      // turned only until it is seen edge on, as its neighbours are)
 #ifdef WHITE_VEIL
 	float ci = dot(N, V); ci = clamp(0.5 * (ci + 0.14 + sqrt((ci - 0.14) * (ci - 0.14) + 0.012)), 0.0, 1.0);      // (a facet that turns its back to the eye was a full mirror with a hard edge: dark blots in the light of the crests. A rough sea has no such facet, only a mean of many)
@@ -173,7 +177,14 @@ void fragment() {
 	// 0.8.0: Bruneton's sigma is the slope spread along the view (one axis); S.z sums both axes, so half of it (the sea is
 	// near isotropic). Was the sum: the horizon's mirror ran ~0.4 where it should be ~0.55 (waterline thread, 28 Nov)
 	float sv = sqrt(0.5 * max(S.z, 0.0));
+#ifdef WHITE_VEIL
+	sv = max(sv, 0.20 * clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (0.21.0: a gale covers every hand's width with ripples of its own, a fifth steep (Cox and Munk 1954), smaller than our finest wave. Without them each short wave by the lens turned from sky to dark at one hard line: black scribbles)
+#endif
+#ifdef WHITE_VEIL
+	float R = fresnel_air(ci) * pow(max(1.0 - ci, 1e-3), 5.0 * exp(-2.69 * sv) - 5.0) / (1.0 + 22.7 * pow(sv, 1.5));      // (0.21.0: the same law. As written below it ends in nought over a millionth where a facet looks straight at the eye: no mirror at all there, black flecks with a hard edge)
+#else
 	float R = fresnel_air(ci) * (pow(1.0 - ci, 5.0 * exp(-2.69 * sv)) / (1.0 + 22.7 * pow(sv, 1.5))) / max(pow(1.0 - ci, 5.0), 1e-6);
+#endif
 	R = min(R, fresnel_air(ci));
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	// through the surface: the true bend
@@ -335,12 +346,7 @@ void fragment() {
 	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
 	// 0.15.0 (28 Dec; Gary: "the foam/crests seem to be wobbly/jiggly"): a steep back of a wave mirrors what lies below the horizon, and there is no sky there but the next wave: dark water with a little of the sky in it. It got the horizon's
 	// own light, the brightest there is, so every such face was a pale spot or a ring with a hard edge that swam about on the dark sea like a drop of quicksilver. How much of the mirror looks down: the facets' own spread (sv) round the ray
-#ifdef WHITE_VEIL
-	float sd_ = max(sv, 0.20 * gale);      // (0.21.0: a gale covers every hand's width with ripples of its own, a fifth steep (Cox and Munk), smaller than our finest wave. Without them each short wave by the lens turned from sky to dark at one hard line: black scribbles)
-#else
-	float sd_ = sv;
-#endif
-	float all_ = sqrt(0.5 * (dot(sea_mom_x + sea_mom_y, vec4(1.0)) + sea_mom_r.x + sea_mom_r.y)), down = windy * (1.0 - smoothstep(-1.5 * sd_, 1.5 * sd_ + 1.2 * max(all_ - sd_, 0.0), Rd.z));      // (all_: how steep the whole sea is. A ray that leaves it flatter than that soon meets a crest)
+	float all_ = sqrt(0.5 * (dot(sea_mom_x + sea_mom_y, vec4(1.0)) + sea_mom_r.x + sea_mom_r.y)), down = windy * (1.0 - smoothstep(-1.5 * sv, 1.5 * sv + 1.2 * max(all_ - sv, 0.0), Rd.z));      // (all_: how steep the whole sea is. A ray that leaves it flatter than that soon meets a crest)
 	if (down > 0.0) refl = mix(refl, under / max(water_exposure, 1e-6) + 0.20 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, 0.5)))), down);
 	// the sun's glint
 	float ang = sqrt(max(2.0 * (1.0 - dot(Rd0, Ls)), 0.0));

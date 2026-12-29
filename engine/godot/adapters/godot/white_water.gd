@@ -56,7 +56,7 @@ static func finer(sea: SeaSurface) -> void:
 	sea.mesh_instance.mesh = SeaSurface.ring_mesh(n, SeaSurface.LEVELS - int(log(net) / log(2.0)), SeaSurface.D0)
 	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("nq", float(n))
 ## Which hand draws the foam: "foam_veil" (grown: folds the water stirs) or "foam_paint" (laid with a brush, as Sea of Thieves does it). Where foam lies and how it moves is the same with both
-static var tile := OS.get_environment("AO_FOAM_TILE") if OS.has_environment("AO_FOAM_TILE") else "foam_veil"
+static var tile := OS.get_environment("AO_FOAM_TILE") if OS.has_environment("AO_FOAM_TILE") else "foam_mix"
 static func draw_with(sea: SeaSurface, which: String) -> void:
 	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("ww_veil", skin(which))
 ## The sea of this surface makes room for events, and lays the storm's haze over itself (look/spray_haze_air).

@@ -49534,6 +49534,13 @@
    "built_by": "tools/white_water/foam_veil.py"
   },
   {
+   "path": "engine/godot/assets/sea/white/foam_mix.png",
+   "md5": "30485aac47bb341ee99f59362c592090",
+   "bytes": 2137425,
+   "store": "project files assets/sea/white/",
+   "built_by": "tools/white_water/foam_mix.py"
+  },
+  {
    "path": "engine/godot/assets/sea/white/foam_paint.png",
    "md5": "30a9a3f439322dd4efa06395cd4c15de",
    "bytes": 2275496,
