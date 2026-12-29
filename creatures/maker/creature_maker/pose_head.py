@@ -31,13 +31,13 @@ CORNER_HOLD = 0.9      # DEFAULT: the premaxilla lets go of the lip over this sh
                        # seam's end; it needs at least 0.2, the tracer trevally's bone ends 0.37 before the corner). At 0.35 the sweetlips' upper lip slid
                        # forward whole just in front of the corner, over a lower lip that draws together slowly: 86 crossing pairs, at 0.6 none (23 Dec);
                        # 0.9 since the slide is as long as measured (mouth.open.protrude)
-LINING_OWN = 0.6       # DEFAULT: the lining inside the lower lip draws together by this share of its own place along the mouth at its inmost row (to 28 Dec wholly; a Moorish idol's then came out through the lip in front of it), by the lip's column in
+LINING_OWN = 0.65      # DEFAULT: the lining inside the lower lip draws together by this share of its own place along the mouth at its inmost row (to 28 Dec wholly; a Moorish idol's then came out through the lip in front of it), by the lip's column in
                        # front of it at the margin. It lies further back than its lip, so by the lip's share alone its columns overtook each other as
                        # the mouth opened (grouper at 40 deg: 44 crossing pairs, 58 faces turned over; by its own place 0 and 14)
 UJ_SOFTEN = 12         # DEFAULT: neighbour-averaging passes over the snout skin's shares (pose.SOFTEN_IT)
 UJ_REAR = 0.1          # DEFAULT: behind the mouth's corner the band fades within this share of the mouth's length
 MX_MOST = 40.0         # DEFAULT, ESTIMATE (deg): the maxilla never turns further; what the corner still needs is its glide (records: a swing of 25 to 30, trevally 25 to 40; at 65 a sergeant major's snout tipped over with it)
-SLIDE_MOST = 0.74      # DEFAULT: the corner slides forward over no more than this share of the lower lip (_lower_run keeps the lip in order up to here)
+SLIDE_MOST = 0.68      # DEFAULT: the corner slides forward over no more than this share of the lower lip (_lower_run keeps the lip in order up to here)
 OPEN_DEPTH = 0.58      # at the record's gape the corner lies this many heights of the opening behind the line from lip to lip. MEASURED on an open-mouthed Lutjanus analis (record mouth.open:
                        # len 0.42 of front 0.72). Flat as a cut pipe draws hardest: a corner half a height back costs a third of the pull (Skorczewski et al. 2012)
 OPEN_REAR = 0.36       # ... and its rear edge stands this high there, in heights of the opening. ESTIMATE between 0.42 (MEASURED on the same photo, rear 0.30 of front 0.72) and what the moon wrasse's cheek allows (at 0.42 it rides up, GP2)
@@ -119,15 +119,21 @@ def mouth_depth(L, s, deg):
     ax = lo - up; H = float(np.linalg.norm(ax)); b = np.array([-ax[1], ax[0]]) / max(H, 1e-12); b = b if b[0] > 0 else -b; return float((_lip_at(L, s, deg) - up) @ b) / max(H, 1e-12)
 
 
+def _rear(L, deg):
+    """the rear edge of the open mouth at a gape of deg, from its foot on the lower lip to its head at the maxilla's end (x, y; OPEN_REAR)."""
+    q = min(max(deg / L['stroke'], 0.0), 1.0); a = math.radians(LINK_PROT_DIR); pr = L['prot'] * min(L['over'], deg / L['stroke'])
+    return OPEN_REAR * q * (L['seam'][0] - pr * np.array([math.cos(a), math.sin(a)]) - _lip_at(L, 1.0, deg))
+
+
 def corner_slide(L, deg):
     """how far along the lower lip (share of it) the mouth's corner has slid at a gape of deg. The lip's skin draws it forward, and the jaw bone follows: at the record's gape it stands
     where the open mouth is as deep as a living one (OPEN_DEPTH), a little slower at first.
     To 28 Dec 2026 the bone led: the corner could lie only where the circle the bone's end goes round its knob meets the lip, and where that circle leaves the lip at once (trevally: a
     turn of 6 degrees at the full gape) or runs too flat (sergeant major) the open mouth was a wedge, cut back to the cheek."""
     if 's_open' not in L:
-        lo, hi = 0.0, SLIDE_MOST
-        if mouth_depth(L, hi, L['stroke']) < OPEN_DEPTH:
-            for _ in range(40): m = 0.5 * (lo + hi); lo, hi = (m, hi) if mouth_depth(L, m, L['stroke']) > OPEN_DEPTH else (lo, m)
+        lo, hi = 0.0, SLIDE_MOST; ok = lambda m: mouth_depth(L, m, L['stroke']) > OPEN_DEPTH and _lip_at(L, m, L['stroke'])[1] + 0.5 * _rear(L, L['stroke'])[1] <= L['seam'][-1, 1]      # (nor does an opening mouth lift its corner: a surgeonfish's lips point down, its lower lip still climbs forward at the full gape, and its chin was drawn up with the corner)
+        if not ok(hi):
+            for _ in range(40): m = 0.5 * (lo + hi); lo, hi = (m, hi) if ok(m) else (lo, m)
         L['s_open'] = hi
     return L['s_open'] * (1 - (1 - min(max(deg / L['stroke'], 0.0), 1.0)) ** SLIDE_EASE)
 
@@ -138,8 +144,7 @@ def corner_at(L, deg): return _lip_at(L, corner_slide(L, deg), deg)
 def bone_end_at(L, deg):
     """where the maxilla carries its side of the mouth's corner: over the point of the lower lip that carries the other (corner_at), as high as the rear edge of the open mouth stands. Between the two
     the lip's skin hangs upright, and the corner is its middle: seen from the side the opening is a D. Both on one point of the lip made it a V."""
-    q = min(max(deg / L['stroke'], 0.0), 1.0); a = math.radians(LINK_PROT_DIR); pr = L['prot'] * min(L['over'], deg / L['stroke']); up = L['seam'][0] - pr * np.array([math.cos(a), math.sin(a)])
-    return corner_at(L, deg) + OPEN_REAR * q * (up - _lip_at(L, 1.0, deg))
+    return corner_at(L, deg) + _rear(L, deg)
 
 
 def maxilla_turn(L, deg):
