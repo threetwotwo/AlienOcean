@@ -24,6 +24,7 @@
 ##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
+##   T26 where two rooms of a level meet, one light turns into the other (29 Dec: only the nearest counted, and the light jumped in one frame at the First Cave's way out)
 extends SceneTree
 
 var bad := 0
@@ -116,6 +117,16 @@ func _bounce(level: Node) -> void:
 	_say("T9 a room's own light: far out, in the door, inside, out again %s; one swim in sets it %d times" % [evs, steps], evs == [-0.6, 0.2, 1.0, -0.6] and steps <= 32 and is_equal_approx(WorldRoot.of_level("silt", 9.0), 3.0))
 	var says := [WorldRoot.room_says("silt"), WorldRoot.room_says("glow")]; WorldRoot.room_step(mid + Vector3(30, 0, 0)); says.append(WorldRoot.room_says("silt"))
 	_say("T10 a cave's own haze counts inside it, one it does not name does not, nor outside: %s" % [says], says == [1.0, 0.0, 0.0])
+	var two := [{"what": "a hall", "at": [0, 0, -5], "r": 15, "edge": 5, "water": {"ev": 0.9, "silt": 3.0}, "sun": {"waves": 0.6, "wave_m": 1.2}}, {"what": "its door", "at": [19, 0, -5], "r": 5, "edge": 5, "water": {"ev": 0.4, "silt": 1.5}, "sun": {"waves": 0.6, "wave_m": 1.2}}]
+	WorldRoot.set_light({"sun": {"waves": 0.1, "wave_m": 3.5}, "water": {"ev": -0.6, "silt": 1.0}, "rooms": two}, Transform3D.IDENTITY, level)
+	var was := []; var jump := 0.0; var dim := 9.0; var whole := []
+	for i in 1200:
+		var x := 0.03 * i; WorldRoot.room_step(Vector3(x, LagoonWaterField.SURFACE_Y - 5.0, 0)); var is_ := [WorldRoot.of_level("ev", 9.0), WorldRoot.of_level("silt", 9.0), SunMap.level.waves]
+		if not was.is_empty(): for q in 3: jump = maxf(jump, absf(is_[q] - was[q]))
+		if x < 22.0: dim = minf(dim, is_[0])
+		if i in [0, 700, 1199]: whole.append(snappedf(is_[0], 0.01))
+		was = is_
+	_say("T26 out of a hall through its door: the light turns from one to the other, 3 cm of the way change it by at most %.3f; on the way it never falls under the darker of the two (%.2f); hall, door, open water %s" % [jump, dim, whole], jump <= 0.2 and dim >= 0.399 and whole == [0.9, 0.4, -0.6])
 	WorldRoot.drop_level_water(level); wr.apply(-1.0)
 	var without := []; var n := 0
 	for f in DirAccess.get_files_at("res://look"):

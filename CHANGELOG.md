@@ -12,6 +12,14 @@ day the milestone was reached.
 - Checked: she swims through the opening slowly and in a rush without a bump; 2,212 corals, all on rock; a step of the garden takes 1.65 ms, 1.63 without the wave, side by side; its fullest picture takes 47.7 of a Mac's 64 KB (limit 48; the wave is .2 of it). Three blind judges prefer it to the garden before, 8.5 to 9 of 10 sure
 - Still open: its shaded side is flat and dark, and the line of its foot in the sand is clean. Not looked at or timed on the Mac.
 
+## The triggerfish has its own mouth (29 Dec, fish maker thread; in the game on Gary's card, 11:09 Bangkok, "Yes, put it in")
+- What you will see: its mouth is small and low on the snout, under a tall round upper lip, with ochre lips, as read off living fish. Before, the mouth was borrowed: too high, brown, and hardly a mouth from the front. The blue band over its snout has no crack any more.
+- Its gill slit is a fine dark line in front of the side fin. Before, it stood open, with hard flat blue pieces inside, seen from straight aside.
+- WHY: the maker lays the lower lip of a gill slit in under the cover, and asked the cover's first faces which way that is. This cover's edge is cut off square: those faces are a hair wide and turned to and fro, and sent the lip the other way. Both sides of the slit are asked now (`cage/near.py _gill_shut`, `tests/test_gill_shut.py`). Of the 17 fish in the game only this one had the fault.
+- The face reader (`species_tracer/faces.py`) takes a mouth this small and steep.
+- Pack: triggerfish r5 `_dec29`. Its record is in `creatures/maker/records`.
+- Still rough: the folds over the lips look a little stepped from a hand's width away. The edge of its cheek plate can't be seen on a living fish, so none is drawn.
+
 ## The ship's cabin: controls one cannot mix up, a brow over each display, glass one believes (29 Dec, ships thread; in the game on Gary's card, 11:31 Bangkok, "Yes, put it in"; Gary: "The buttons can be of a different shape no need to be all round", "Need better spacing especially for the right button, or unify the crescent moon and fish into one symbol", "CRT: just some slight yet tasteful screen optics effect. To sell the illusion")
 - Four controls with four shapes and four motions: an ivory shield calls Atlas, a paddle throws the lamps on, a square plunger is the sonar, a slider starts the quiet watch.
 - Their signs lie beside them, evenly spaced on both sides. Moon and fish are one sign. Amber is on, pale is off.
