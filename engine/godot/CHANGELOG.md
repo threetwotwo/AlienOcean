@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, ecosystem thread): animals mind how she comes, not each stroke; every play starts fresh
+- What you will see: swim gently and the snapper that comes to look at her does come; it no longer flees at every stroke. A dash frightens as before, at once.
+- Root: every mind was given her speed at that instant. Since she swims in strokes, a gentle 1.15 m/s peaks at 1.6, over the 1.5 at which a snapper starts: four flights in 40 s, at her face after 65 s (`run_grey_meeting.sh` M9, limit 50; now 44 s). `core/m32_game/actor_registry.gd` now keeps each actor's `pace` (the mean over about a stroke, or at once what no stroke at that mean would reach) and every plug in `blockout/` passes that on. The water she stirs still follows her true speed. Test: `test_pace.gd` P1 to P4.
+- Nothing is remembered from one play to the next while the game is tested (Gary, 29 Dec: "Game still at its testing phase. No persistence"): `blockout/keeps.gd` is the one switch for the clownfish family, the grey days and the young coral tree; `AO_KEEP=1` brings the saving back. Test: `test_keeps.gd` K1, K2.
+
 ## 0.6.0-dev (29 Dec 2026, ships thread): the ship wears the orange of her suit
 - Gary, 29 Dec: "How about painting the ship closer to the girl orange suit instead of yellow"; in the game on his card "Yes, her suit's orange". Hull, engines, lamps, tail and lid are #ee9f12, the dye of her suit, instead of #fbd020. Tried beside it: #e8850f, too deep.
 - Only the paint: `tools/small_sub/recoat.py` changes the colour that stands in the points of a built model, every form and every other colour stays byte for byte (assets/vessel r25; the skins stay r20). `sub_b.py` builds in the same colour from now on. Test: `test_sub_model.gd` SM17 (fault yellow).

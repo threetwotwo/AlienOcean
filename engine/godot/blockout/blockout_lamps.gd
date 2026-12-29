@@ -68,7 +68,7 @@ func _many(mesh: Mesh, mat: Material, count: int, custom: bool) -> MultiMesh:
 
 func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player(); awake = a == null or a.pos.distance_to(_mid) < _wide + FAR
-	if awake: lamps.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
+	if awake: lamps.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
 	if school != null and school.sim != null and awake: _tell(); school.advance(dt, false)
 	if school != null: school.visible = awake
 

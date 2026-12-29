@@ -43,7 +43,7 @@ func plug_tick(dt: float, services) -> void:
 		while n != null and n.get("girl") == null: n = n.get_parent()
 		_game = n
 	if a != null:
-		_eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = (a.vel as Vector3).length(); school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
+		_eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 		if _game != null: var m = _game.girl.body.motor.swimmer; meeting.look = m.forward(m.att_yaw, 0.0)      # where her body is turned, not where the camera looks
 	if not _set: _set = true; _settle()
 	_from_y = meeting.fish[meeting.who].pos.y; school.advance(dt, false)

@@ -72,8 +72,8 @@ func plug_tick(dt: float, services) -> void:
 	for o: One in ones:
 		o.body.visible = _eye.distance_to(o.home) < FAR
 		if not o.body.visible or o.body.skel == null: continue
-		if o.mind != null: o.live(dt, _eye, (a.vel as Vector3).length() if a != null else 0.0); continue
-		o.think(dt, _eye, (a.vel as Vector3).length() if a != null else 0.0); o.body.pose(o.pos, o.way(o.face), o.relief.at(o.pos, 0.02).n.slerp(o.up, 0.5), dt)
+		if o.mind != null: o.live(dt, _eye, a.pace if a != null else 0.0); continue
+		o.think(dt, _eye, a.pace if a != null else 0.0); o.body.pose(o.pos, o.way(o.face), o.relief.at(o.pos, 0.02).n.slerp(o.up, 0.5), dt)
 	tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; ticks += 1
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
