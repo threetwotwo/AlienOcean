@@ -24,4 +24,5 @@ for w in sys.argv[2:]:
         rock = min([q[15 if q[4] == "SEEK" else 16] for q in shut]); ck("S5b", (sum(a < .9 for a, _, _ in o) >= .5 * len(o) if w == "keeps" else o[-1][0] < .9) and min(a for a, _, _ in o[2:]) >= .34, f"mate near the ball {sum(a < .9 for a, _, _ in o)} of {len(o)}, {[a for a, _, _ in o]}"); ck("S8", rock >= .05, f"mate's middle to rock at least {rock}")
         if w == "keeps": ck("S6", bool(took) and R[-1][4 if R[-1][5] == "HELD" else 5] == "SEEK" and max(R[-1][2], R[-1][3]) > 3, f"at the end {R[-1][:6]}")
         else: ck("S7", "set free" in r["tool"] and not took and bool([c for c in clips if c > M.get("lets go", 1e9)]), f"clips {clips}, marks {M}")
+    if w == "loops": ck("S9", bool(clips) and bool(took) and M.get("next place", 1e9) < 170, f"clip {clips}, taken {took}, marks {M}")
 print("ALL PASS" if not bad else f"{bad} FAILED"); sys.exit(bad > 0)

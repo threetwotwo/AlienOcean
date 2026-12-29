@@ -16,3 +16,4 @@ What would look fake first: 1 a crumb out of nowhere; 2 fish that forget at once
 | S8 all | no script error; the fish never in rock while circling (0.05 m or more) |
 
 Ours, not real or measured: every time, distance and the ball. Stand-ins: the crumb's shape, the line, the ball. Nothing is kept between plays.
+- S9 (29 Dec, after the crossing grew stronger): the whole loop in one swim from the start (visitor "loops"): across the rivers, footage finished, crumb taken, over the leap, within 170 s.
