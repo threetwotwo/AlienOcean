@@ -28,6 +28,7 @@
   "film_strength": 0.85,
   "film_blue": 1.0,
   "sand": 0.28,
+  "sand_red": 0.9,
   "sand_slope": 1.0,
   "net": 0.09,
   "net_to": 24.0,
