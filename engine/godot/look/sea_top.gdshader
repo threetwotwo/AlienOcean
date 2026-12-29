@@ -154,7 +154,9 @@ void fragment() {
 #ifdef SEA_TOUCH
 	touch_foam(fo, wi.xy, tfp);
 #endif
+#ifndef WHITE_VEIL
 	N = sea_foam_bump(N, fo.foam, still);
+#endif      // (a storm's foam brings its own slope, fo.body. This one is taken from one block of four pixels to the next: on a steep wave seen along itself every rim of foam was a row of teeth)
 #ifdef WHITE_WATER
 	vec2 bs = ww_at.zw * fo.body.x + vec2(-ww_at.w, ww_at.z) * fo.body.y; vec3 Nf = normalize(rn - (0.75 * fo.body.w) * (bs.x * ta + bs.y * cross(rn, ta)));      // the puffs' own faces
 #elif defined(WHITE_HOLE)
