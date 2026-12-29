@@ -1,0 +1,241 @@
+"""One mouth, all its parts (29 Dec 2026; Gary: "a complete robust and coherent system connecting every relevant body part").
+One command in: how far the jaw is told to open. Every other part follows the part that pulls it, as bones and skin do in a living fish:
+
+  jaw -> maxilla (the door beside the mouth) -> lips (premaxilla: out last, still out while the jaw shuts)
+  jaw -> throat bar -> sides (the cheeks, pushed apart by the bar) -> gill covers (a valve);   effort -> skull (engine: the neck's joints)
+
+A bite, a breath and a mood are the same chain, driven hard, gently or long. MEASURED, red snapper (Case, Westneat, Marshall 2008, J Exp Biol 211:3826), in shares
+of the time the jaw takes to open: jaw 1, maxilla 1.10, throat 1.30, lips 1.35, skull 1.40. Bass (Sanford and Wainwright 2002; robot J Exp Biol 219:2048): cheeks last,
+after the throat; covers after them (their numbers here: ESTIMATE).
+  Mouth(C, V, rec).pose(shares) = the cage posed; shapes(M) = that whole range as SHAPES displacements a point and the table that says how strongly each is on
+(within half a percent of the head's length), so an engine adds six vectors and knows nothing of bones; near_shapes / write carry them onto a finished mesh as morph targets."""
+import math
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+from . import pose as po, pose_head as ph
+
+SIDE_DEG = 12.0    # ESTIMATE: how far each cheek swings out about its hinge under the skull
+OVER_THROAT = 21.0 # ESTIMATE: the bar's own turn past the jaw's
+COVER_DEG = 16.0    # ESTIMATE: the cover's own swing on top of the cheek that carries it
+LIP_TIP = 1.25      # ... while the lip on it swings down all the way: from the side its edge runs straight from the snout to the lower jaw, like a plank
+PM_TIP = .35         # the lip's bone tips with the door, and only as far as the jaw is open now: shut under it, it lies level, slid forward and down
+CHEEK_MOST = .24  # ESTIMATE: ... but never further than this share of the head's half width there (thin deep heads: surgeonfish, triggerfish feed with small stiff mouths)
+PURSE = (.14,.0)  # ESTIMATE: the two doors' lower ends draw together as they swing forward: the mouth narrows by the first, and at its top and bottom by the second more (a round funnel, not a box)
+RING = .80         # ESTIMATE: how nearly the open lips stand in a slanted oval ring (drawn by the ring muscle and the skin round the mouth); the rest is where the bones alone would leave them
+BOW = 1.15         # ESTIMATE: from the side the ring's edge runs back to the corner nearly straight (1 = straight, 2 = a deep C)
+PUFF = .016        # ESTIMATE (heads): the lips' fold unrolls as they are pushed out: they stand fuller by this
+DOOR = .016        # ESTIMATE (heads): how far the door stands out of the cheek while it is swung out
+
+PEAK = dict(maxilla=1.10, throat=1.30, lips=1.35, skull=1.40, sides=1.50, cover=1.80)
+def ease(t): t = np.clip(t, 0, 1); return t ** 3 * (10 - 15 * t + 6 * t * t)
+def jaw_cmd(t, hold=.08, shut=1.15): return np.where(t < 1, ease(t), np.where(t < 1 + hold, 1.0, 1 - ease((t - 1 - hold) / shut)))
+def follow(u, dt, up, down):
+    """a part drawn by u through soft tissue: it comes after it, quicker while it is pulled than while it is let go (two steps in a row: no jump in speed)."""
+    a = b = 0.0; out = []
+    for v in u:
+        k = up if v > a else down; a += (v - a) * (1 - np.exp(-dt / k)); k = up if a > b else down; b += (a - b) * (1 - np.exp(-dt / k)); out.append(b)
+    return np.array(out)
+FALL = 2.4       # ESTIMATE: a part let go falls back this many times slower than it was drawn (snapper: throat and lips come back after the mouth is shut)
+LAGS = {n: (p, a, FALL * a) for n, p, a in (('maxilla', 'jaw', 0.02), ('throat', 'jaw', 0.1), ('lips', 'maxilla', 0.095), ('skull', 'jaw', 0.145), ('sides', 'throat', 0.08), ('cover', 'sides', 0.11))}
+SHUT = .30        # ESTIMATE: the gill cover is a valve: the pull of the opening mouth holds it shut until the cheeks are this far out (it starts to open just before the mouth is widest, Lauder 1980)
+def valve(u): return np.clip((np.asarray(u, float) - SHUT) / (1 - SHUT), 0, None)
+def run(cmd, dt, lags=LAGS):
+    S = dict(jaw=np.asarray(cmd, float))
+    for n in ('maxilla', 'throat', 'lips', 'skull', 'sides', 'cover'): p, a, b = lags[n]; S[n] = follow(valve(S[p]) if n == 'cover' else S[p], dt, a, b)
+    return S
+def gains(dt=.01):
+    t = np.arange(0, 6, dt); S = run(jaw_cmd(t), dt); return {k: 1 / v.max() for k, v in S.items()}, {k: t[v.argmax()] for k, v in S.items()}
+
+
+class Mouth:
+    def __init__(s,C,V,rec):
+        V=np.asarray(V,float); s.C,s.V,s.rec=C,V,rec; s.g=float(rec['gape_deg']); s.wj=po.jaw_weights(C,V,rec); s.hy=po.hyoid_rig(C,V,rec,s.wj); s.uj=ph.upper_jaw_rig(C,V,rec,s.wj); s.wc=po.cover_weights(C,V,rec); s.fan=ph.cover_fan(C,V,rec,s.wc); s.L=s.uj[2]
+        s.J=np.array(C['openings']['jaw_joint'],float); O=C['openings']; r=np.array(O['mouth_rows'][0]); s.row=r; s.n=len(r); s.jr=O['jr']; L=s.L
+        # the arch of the lips from above: half width over x
+        a=V[r[:s.jr+1]]; o=np.argsort(a[:,0]); s.arch=lambda x:np.interp(x,a[o,0],np.abs(a[o,2]))
+        # the sides: hinge under the skull, whole from the jaw joint down, nothing at the chin's tip and at the midline
+        rec_e=rec['eye']; hx,hy=O['opercle_hinge']; x,y,z=V.T; s.hx=hx; ye=rec_e['y']-.2*rec_e.get('r',.03); yh=np.interp(x,[rec_e['x'],hx],[ye,hy]); s.arm=float(np.interp(s.J[0],[rec_e['x'],hx],[ye,hy])-s.J[1])
+        hw=np.array(rec['outline']['hw'],float); hwx=np.interp(x,hw[:,0],hw[:,1]); f=np.clip(np.abs(z)/np.maximum(hwx,1e-4),0,1); f=np.where(f<.8,f,np.minimum(f,1.0))
+        rear=max(p[0] for p in rec['cover']['rear']); s.rear=rear; tip=V[r[0],0]; s.tip=tip; s.head=rear-tip
+        s.arm0=s.arm; down=np.clip((yh-y)/s.arm0,0,1.1); fore=np.clip((x-tip)/(s.J[0]-tip),0,1); aft=1-po.smooth((x-hx)/(1.0*(rear-hx)))
+        w=down*np.where(x<s.J[0],fore,1.0)*np.sqrt(f)*np.where(x>hx,aft,1.0)
+        body=np.where(x>hx,aft,1.0); cov=np.clip(s.wc,0,1); w=np.where(cov>.02,np.maximum(w,cov*down*np.sqrt(f)),w)
+        s.eye=po.eye_held(C); gl_=set(v for r_ in O.get('gill_rows',[]) for v in r_[-1])-set(v for q in O['gill_flaps'] for v in q); hold=set(s.eye)|gl_; w[list(hold)]=0; s.ws=po.soften(C,w,hold,it=8,tags=('body','cap','mouth','eye'))
+        s.cw=np.clip(s.L['corner']+s.uj[0],0,1); used=np.zeros(len(V),bool); used[[v for F in C['faces'] for v in F]]=True; s.used=used
+        # the floor between chin and girdle is a bag: what the bar drops past the jaw it hangs from both ends of, nothing at the chin's tip, most in its middle
+        if s.hy: wh,pv,k=s.hy; bl=pv[0]-tip; q=np.clip((x-tip)/bl,0,1); yl=np.interp(x,[tip,s.J[0],pv[0]],[L['seam'][0][1],s.J[1],pv[1]]); Bt=np.array(rec['outline']['bot']); room=np.maximum(yl-np.interp(x,Bt[:,0],Bt[:,1]),.004); s.bag=np.where(used,po.smooth((yl-y)/(.85*room))*po.smooth(q/.75)*(1-0*q),0); lips=set(v for rr in O['mouth_rows'][:4] for v in rr); s.bag[list(lips|s.eye)]=0; s.bag=np.minimum(po.soften(C,s.bag,s.eye,it=6,tags=('body','cap','mouth')),1-np.clip(s.wc,0,1)); s.bag=np.where(x<pv[0],s.bag,0)
+        s.arm=min(s.arm,CHEEK_MOST*float(np.interp(s.J[0],hw[:,0],hw[:,1]))/math.sin(math.radians(SIDE_DEG)))
+        lp=np.array(sorted(set(v for rr in O['mouth_rows'][:3] for v in rr))); ml=float(np.linalg.norm(L['seam'][-1]-L['seam'][0])); s.ml=ml; dd=cKDTree(V[lp]).query(V)[0]; s.lw=1-po.smooth(dd/(.55*ml)); s.lw[list(s.eye)]=0; s.lt=1-po.smooth(dd/(.40*ml))
+        # which column of the lips each point of skin follows (its nearest lip point's), and how far round the ring that column stands: 0 the tip, 1 the corner
+        rows=O['mouth_rows'][:4]+O['cavity_rows'][:3]; cid=np.full(len(V),-1); 
+        for rr in rows:
+            for j,v in enumerate(rr): cid[v]=j
+        lv=np.where(cid>=0)[0]; nd,ni=cKDTree(V[lv]).query(V,k=6); s.nj=cid[lv[ni]]; w_=1/np.maximum(nd,1e-5)**2; s.njw=w_/w_.sum(1,keepdims=True); s.rw=1-po.smooth(np.where(cid>=0,0,nd[:,0])/(.75*ml)); s.rw[list(s.eye)]=0
+        a_=V[r]; seg=np.r_[0,np.cumsum(np.linalg.norm(np.diff(a_[:s.jr+1],axis=0),axis=1))]; lo_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(a_[s.jr:s.n//2+1],axis=0),axis=1))]; u=np.zeros(s.n)
+        for j in range(s.n):
+            q_=j if j<=s.n//2 else s.n-j; u[j]=seg[q_]/seg[-1] if q_<=s.jr else 1-lo_[q_-s.jr]/lo_[-1]
+        s.u=u; s.isup=np.array([(j if j<=s.n//2 else s.n-j)<=s.jr for j in range(s.n)])
+        nn=np.zeros_like(V); 
+        for f in C['faces']: c_=np.cross(V[f[1]]-V[f[0]],V[f[2]]-V[f[0]]); nn[list(f)]+=c_
+        s.nn=nn/np.maximum(np.linalg.norm(nn,axis=1),1e-12)[:,None]; mv_=[v for v in rows[2]]; s.nsg=np.sign((s.nn[mv_]*np.c_[np.zeros(len(mv_)),np.zeros(len(mv_)),V[mv_,2]]).sum()) or 1.; s.puff=(1-po.smooth(dd/(.16*ml)))
+        # the door: a ridge along the jaw bone's own line, broad at its lower end
+        M_=L['ML']; q=np.linspace(0,1,40); Lx=np.interp(q*np.r_[0,np.cumsum(np.linalg.norm(np.diff(M_,axis=0),axis=1))][-1],np.r_[0,np.cumsum(np.linalg.norm(np.diff(M_,axis=0),axis=1))],M_[:,0]); Ly=np.interp(Lx,M_[:,0],M_[:,1]); d_,i_=cKDTree(np.c_[Lx,Ly]).query(V[:,:2]); wd=ml*(.06+.10*i_/39); s.door=np.exp(-(d_/wd)**2*1.2)*po.smooth(i_/10)*(1-po.smooth(1-dd/(.12*ml)))*(np.abs(z)>.3*hwx)*(~np.isin(np.arange(len(V)),list(set(v for rr in O['cavity_rows'] for v in rr))))
+    def contact(s,p):
+        """least jaw turn that clears a lip that is out by share p"""
+        L=s.L; d=L['prot']*p; yy=L['seam'][0][1]-d*math.sin(math.radians(ph.LINK_PROT_DIR)); lo,hi=0.,s.g
+        for _ in range(30):
+            m=.5*(lo+hi); lo,hi=(m,hi) if ph._lip_at(L,1.0,m)[1]>yy else (lo,m)
+        return hi
+    def pose(s,st):
+        """st: shares 0..1 of jaw maxilla throat lips sides cover -> the cage's points"""
+        V,L,g0=s.V,s.L,s.g; wm,wp,_=s.uj; wr=L['corner']; keep=L['keep']; em=st['maxilla']*g0; ep=st['lips']*g0
+        g=max(st['jaw']*g0,s.contact(st['lips'])*min(1,st['lips']*50)); s.now=g
+        P=V+(s.wj*keep)[:,None]*(po._turn(V,s.J,g)-V)
+        if s.hy: wh,pv,k=s.hy; tied=k*g; own=st['throat']*(k*g0+OVER_THROAT)-tied; P=P+(wh*keep)[:,None]*(po._turn(V,pv,tied)-V)+s.bag[:,None]*(po._turn(V,pv,own)-V)
+        # the upper jaw: the corner lies on the lower lip where the jaw has it NOW, as far along as the door has swung
+        tm=ph.maxilla_turn(L,em); ss=ph.corner_slide(L,em); c=ph._lip_at(L,ss,g); q=min(em/L['stroke'],1); a=math.radians(ph.LINK_PROT_DIR); pr=L['prot']*min(L['over'],ep/L['stroke']); u=np.array([math.cos(a),math.sin(a)])
+        end=c+ph.OPEN_REAR*q*(L['seam'][0]-pr*u-ph._lip_at(L,1.0,g)); K=L['K']; e0=L['seam'][-1]
+        mg=end-ph._rot2(e0,K,-math.radians(tm)); tA=ph.maxilla_turn(L,min(em,ep,1.15*g)); tp=PM_TIP*tA; tl=LIP_TIP*tA; t0=L['PL'][0] if L['PL'] is not None else K; pg=-pr*u+t0-ph._rot2(t0,K,-math.radians(tp)); rg=c-ph._rot2(e0,K,math.radians(g))
+        def mv(w,ang,m): R=V.copy(); R[:,:2]=ph._rot2(V[:,:2],K,math.radians(ang)); return w[:,None]*(R+np.r_[m,0.]-V)
+        P=P+mv(wm,-tm,mg)+mv(wp*(1-s.lt),-tp,pg)+mv(wp*s.lt,-tl,-pr*u+t0-ph._rot2(t0,K,-math.radians(tl)))+mv(wr,g,rg)
+        # the corner follows the arch of the jaw: nearer the front it is narrower
+        x0=e0[0]; sl=ss*abs(x0-L['seam'][0][0]); nar=s.arch(x0)-s.arch(x0-sl); hz=max(s.arch(x0),1e-5); P[:,2]-=V[:,2]/hz*nar*np.clip(s.cw,0,1)*np.where(np.abs(V[:,2])>0,1,0)*(np.abs(V[:,2])<1.6*hz)
+        up_,lo_=P[s.row[0],:2],P[s.row[s.n//2],:2]; ax=lo_-up_; h2=ax@ax; vv=np.clip(2*((P[:,:2]-up_)@ax)/max(h2,1e-9)-1,-1.2,1.2) if h2>1e-9 else 0*V[:,0]; op=st['maxilla']*po.smooth(g/(.6*g0)); P[:,2]*=1-s.lw*op*(PURSE[0]+PURSE[1]*vv*vv)
+        # the ring: every column of the lips goes to its place on a slanted oval, seen from the front round, seen from the side nearly straight
+        q=P[s.row]; th=s.u*np.pi/2; C0=q[s.jr]; Zc=.5*(abs(q[s.jr,2])+abs(q[s.n-s.jr,2])); T_=q.copy()
+        for up in (True,False):
+            m=s.isup==up; tip_=q[0] if up else q[s.n//2]; e=(C0-tip_)[:2]; H_=ax/max(np.sqrt(h2),1e-9); B_=np.array([-H_[1],H_[0]]); dh,db=e@H_,e@B_; c_=1-np.cos(th[m]); T_[m,:2]=tip_[:2]+np.outer(c_*dh,H_)+np.outer(np.power(c_,1/BOW)*db,B_); T_[m,2]=np.sign(V[s.row][m,2])*Zc*np.sin(th[m])
+        s.delta=(T_-q)*RING*op; P+=s.rw[:,None]*(s.delta[s.nj]*s.njw[:,:,None]).sum(1)
+        P+=s.nn*(s.nsg*s.puff*PUFF*s.head*np.clip(st['lips'],0,1))[:,None]
+        P[:,2]+=np.sign(V[:,2])*s.door*DOOR*s.head*po.smooth(st['maxilla']/.6)
+        # the sides swing out about their hinge (small angle: out, and up a little)
+        b=math.radians(SIDE_DEG*st['sides']); sg=np.sign(V[:,2]); P[:,2]+=sg*s.ws*s.arm*math.sin(b); P[:,1]+=s.ws*s.arm*(1-math.cos(b))*.5
+        if s.fan: P=P+(ph.flare_fan(V,s.fan,COVER_DEG*st['cover'])-V)
+        elif st['cover']>0: O=s.C['openings']; P=P+(po.flare(V,s.wc,O['opercle_hinge'],COVER_DEG*st['cover'],ph._hinge_z(s.C,V),po.flare_apex(s.C))-V)
+        return P
+
+
+# ---------------------------------------------------------------- the whole range of the mouth as a few shapes
+PARTS = ('jaw', 'maxilla', 'throat', 'lips', 'sides', 'cover')      # the six shares a pose takes (the skull lifts by the neck's own joints)
+SHAPES = 8            # MEASURED on eleven species: tests/test_mouth_system.py (six leave a gill cover flared on a shut mouth up to 7 % of a head off)
+LIPS_FIRST = 2.0      # DEFAULT: the lips count this much more than the cheek in the fit
+MOODS = 4             # DEFAULT: how often each of the moods' own moves counts
+TAKES = (60, 7)       # moves drawn at random for the fit, and moments of each
+
+
+def terms(Z):
+    """the table's columns: each share, then each pair's product. Shut = all 0 = the fish as built, exactly."""
+    Z = np.atleast_2d(Z); n = Z.shape[1]
+    return np.stack([Z[:, i] for i in range(n)] + [Z[:, i] * Z[:, j] for i in range(n) for j in range(i, n)], 1)
+
+
+def takes(n=TAKES[0], seed=2):
+    """moments of bites, breaths and held moods through the chain, each with its own speed and depth"""
+    r = np.random.default_rng(seed); out = []; dt = 1 / 60; g, _ = gains()
+    for q in range(n):
+        T = .12 * 10 ** r.uniform(0, 1.2); t = np.arange(0, 5 * T, T / 60); u = r.uniform(.15, 1) * jaw_cmd(t / T, hold=r.choice([.08, 1.5])); X = dict(jaw=u); kp = r.uniform(.5, 1.6)
+        for p in PARTS[1:]:
+            of, a, b = LAGS[p]; own = r.uniform(0, .4) * np.sin(np.pi * np.clip(t / T / 2, 0, 1)) ** 2 if p in ('throat', 'cover') else 0
+            X[p] = np.clip(follow((valve(X[of]) if p == 'cover' else X[of]) + own, dt, a * kp, b * kp) * g[p], 0, 1.05)
+        out += [[float(X[p][i]) for p in PARTS] for i in r.integers(0, len(t), TAKES[1])]
+    # ... and what a mood does alone: covers flared or a throat puffed on a shut mouth
+    for p in ('throat', 'cover', 'sides'):
+        for a in (.35, .7, 1.0): out += MOODS * [[a if q == p else 0. for q in PARTS]]
+    return np.array(out)
+
+
+def shapes(M, k=SHAPES, X=None):
+    """-> dict(D k x points x 3, table terms x k, states, coefficients, off (99th, worst: shares of the head's length))"""
+    X = takes() if X is None else X; P = np.array([M.pose(dict(zip(PARTS, x))) - M.V for x in X]); Y = P.reshape(len(P), -1)
+    w = np.repeat(1 + LIPS_FIRST * M.lw, 3)      # (where two lips meet, a small error is a gap)
+    U, s, W = np.linalg.svd(Y * w, full_matrices=False); D = W[:k]; T = terms(X); tab = np.linalg.lstsq(T, (Y * w) @ D.T, rcond=None)[0]
+    m = np.abs(T @ tab).max(0); D = D * m[:, None]; tab = tab / m      # (each shape's strength stays within -1 .. 1)
+    D = np.linalg.lstsq(T @ tab, Y, rcond=None)[0]                     # (the shapes once more, for the strengths the table really gives)
+    e = np.linalg.norm((T @ tab @ D - Y).reshape(P.shape), axis=2) / M.head
+    return dict(D=D.reshape(k, -1, 3), table=tab, X=X, c=T @ tab, off=(float(np.percentile(e, 99)), float(e.max())))
+
+
+def _normals(P, tri):
+    n = np.zeros_like(P); f = np.cross(P[tri[:, 1]] - P[tri[:, 0]], P[tri[:, 2]] - P[tri[:, 0]])
+    for i in range(3): np.add.at(n, tri[:, i], f)
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+def normal_shapes(P0, D, tri, c, weld=None):
+    """how each shape turns the skin: the posed mesh's own normals over many poses, laid on the same strengths. `weld`: the points of one place share a normal (a mesh cut along its map's seams)."""
+    q = tri if weld is None else weld[tri]; N0 = _normals(P0, q); pick = c[np.linspace(0, len(c) - 1, min(len(c), 90)).astype(int)]
+    if weld is None: R = np.array([_normals(P0 + np.tensordot(a, D, 1), q) - N0 for a in pick])
+    else: R = np.array([(_normals(P0 + np.tensordot(a, D, 1), q) - N0)[weld] for a in pick])
+    return np.linalg.lstsq(pick, R.reshape(len(pick), -1), rcond=None)[0].reshape(len(D), -1, 3)
+
+
+# ---------------------------------------------------------------- onto a finished fish (fish_near.glb): morph targets, SHAPES of them for where a point goes, SHAPES more for how its normal turns
+STILL = 2e-4          # DEFAULT: a point that no shape moves this far (shares of the head's length) is left out of the file
+NEAR_ENOUGH = 6e-3    # DEFAULT: the export opens the eyes a last time after the near level is made: so far (of the body's length) a point of the file may lie from the near level's own
+GUM = 24              # DEFAULT: a tooth rides stiffly on this many points of its gum
+
+
+def _teeth(V, tri, on, P0, D, c):
+    """each tooth a stiff thing on the gum its root stands in -> (where its points go, how they turn) for each shape. V its points, on = the gum's (P0 x 3, moved by D)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _, w = np.unique(np.round(V, 7), axis=0, return_inverse=True); w = w.ravel(); n = w.max() + 1; e = w[tri]; e = np.r_[e[:, :2], e[:, 1:]]
+    _, of = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), False); of = of[w]; T = cKDTree(P0[on]); pick = c[np.linspace(0, len(c) - 1, 60).astype(int)]
+    N0 = _normals(V, w[tri])[w]; go = np.zeros((len(pick),) + V.shape); turn = np.zeros_like(go)
+    for t in range(of.max() + 1):
+        i = np.where(of == t)[0]; d, _ = T.query(V[i]); root = V[i[np.argsort(d)[:max(3, len(i) // 5)]]].mean(0); g = on[T.query(root, k=GUM)[1]]; a = P0[g]; a0 = a.mean(0)
+        for q, k in enumerate(pick):
+            b = a + np.tensordot(k, D[:, g], 1); b0 = b.mean(0); u, _, vt = np.linalg.svd((a - a0).T @ (b - b0)); s = np.diag([1, 1, np.sign(np.linalg.det(vt.T @ u.T))]); R = vt.T @ s @ u.T
+            go[q, i] = (V[i] - a0) @ R.T + b0 - V[i]; turn[q, i] = N0[i] @ R.T - N0[i]
+    fit = lambda Y: np.linalg.lstsq(pick, Y.reshape(len(pick), -1), rcond=None)[0].reshape(len(D), -1, 3)
+    return fit(go), fit(turn)
+
+
+def write(path, C, V, rec, NR):
+    """the shapes onto the near level NR (cage/near.py build) of the finished file `path` -> what an engine needs beside them (swim extras `mouth_shapes`)."""
+    from . import glbpatch
+    M = Mouth(C, V, rec); s = shapes(M); S = NR['S']; D = np.stack([S @ d for d in s['D']]); P0 = np.asarray(NR['V'], float)
+    tri = np.array([(f[0], f[i], f[i + 1]) for f in NR['faces'] for i in range(1, len(f) - 1)]); N = normal_shapes(P0, D, tri, s['c'])
+    # (a face normal of the maker's points inward or outward as the cage winds; the file's own normals say which)
+    js, rest = glbpatch.read(path); mm = C['SL_mm'] / 1000.0; far = STILL * M.head; at = lambda p: np.asarray(p, float) / mm * [1, 1, -1]      # glTF metres (x, y up, z right) -> record units
+    B = glbpatch.Points(js, rest); T = cKDTree(P0); gum = np.array(sorted({v for f, t in zip(NR['faces'], NR['tags']) if t == 'cavity' for v in f})); done = {}
+    for m in js['meshes']:
+        if m['name'] not in ('body_near', 'teeth_near'): continue
+        for p in m['primitives']:
+            p.pop('targets', None); v = at(B.get(p['attributes']['POSITION'])); nn = B.get(p['attributes']['NORMAL']) * [1, 1, -1]; f = B.get(p['indices']).reshape(-1, 3).astype(int)
+            if m['name'] == 'teeth_near': d, n = _teeth(v, f, gum, P0, D, s['c']); off = 0.0
+            else:
+                d_, k = T.query(v); off = float(d_.max()); own = _normals(P0, tri)[k]; sg = np.sign((own * nn).sum(1)); sg[sg == 0] = 1; d, n = D[:, k], N[:, k] * sg[None, :, None]
+                if off > NEAR_ENOUGH: raise SystemExit(f'mouth shapes: {path}: a point of the file lies {off:.5f} of the length from the near level it should be')
+            go = np.where(np.linalg.norm(d, axis=2).max(0) > far)[0]; done[m['name'] + ' ' + str(p.get('material'))] = (len(v), len(go), round(off, 7))
+            if m['name'] == 'teeth_near' and np.sign((_normals(v, f) * nn).sum()) < 0: n = -n
+            p['targets'] = [dict(POSITION=B.add(len(v), go, (d[i][go] * mm * [1, 1, -1]))) for i in range(len(D))] + [dict(POSITION=B.add(len(v), go, n[i][go] * [1, 1, -1])) for i in range(len(D))]
+        m['weights'] = [0.0] * (2 * len(D))
+    glbpatch.write(path, js, B.bytes())
+    return dict(shapes=len(D), parts=list(PARTS), table=[[round(float(q), 5) for q in r] for r in s['table']], lags={p: [q[0], q[1], q[2]] for p, q in LAGS.items()}, gains={p: round(float(q), 4) for p, q in gains()[0].items()}, valve=SHUT,
+        off_pct_head=[round(100 * q, 3) for q in s['off']], rule='share of each part (parts) -> its table: each share, then each pair s_i s_j (i <= j); terms x table = how strongly each shape is on; morph targets 0 .. shapes-1 move a point, the next as many its normal (as positions)'), done
+
+
+def near_of(out, rec_path):
+    """a finished build's near level once more, from its own folder (the maker's numbers are the same each time)."""
+    import json, os
+    from .cage import near as NEARL, sculpt as SCULPT
+    from .face import Face
+    from .form import Form
+    from .record import adapt
+    C = json.load(open(os.path.join(out, 'cage.json'))); V = np.load(os.path.join(out, 'cage.npz'))['V']; rec = adapt(rec_path, C.get('style')); F = Form(rec)
+    NR = NEARL.build(C, V, F, Face(F)); NR['V'] = SCULPT.press(NR['V'], C.get('sculpt'), sorted({v for f, t in zip(NR['faces'], NR['tags']) if t not in NEARL.INNER_TAGS for v in f})); return C, V, rec, NR
+
+
+if __name__ == '__main__':      # python -m creature_maker.mouth_system BUILD_FOLDER RECORD.json: the shapes onto a fish that is built already
+    import json, os, sys
+    C, V, rec, NR = near_of(sys.argv[1], sys.argv[2]); x, done = write(os.path.join(sys.argv[1], 'fish_near.glb'), C, V, rec, NR); print(done, x['off_pct_head'])
+    from . import glbpatch
+    p = os.path.join(sys.argv[1], 'swim.json'); w = json.load(open(p)); w['mouth_shapes'] = x; json.dump(w, open(p, 'w'), indent=1)
+    for n in ('fish_near.glb', 'fish.glb', 'fish_LOD1.glb', 'fish_LOD2.glb'):
+        q = os.path.join(sys.argv[1], n); js, rest = glbpatch.read(q)
+        for nd in js['nodes']:
+            if nd.get('name') == 'rig' and 'swim' in nd.get('extras', {}).get('alien_ocean', {}): nd['extras']['alien_ocean']['swim']['mouth_shapes'] = x
+        glbpatch.write(q, js, rest)

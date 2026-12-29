@@ -2,6 +2,8 @@
 nested data (the swim settings). Rewrites the JSON chunk, keeps the binary chunk byte for byte."""
 import json, struct
 
+import numpy as np
+
 
 def read(path):
     b = open(path, 'rb').read(); assert b[:4] == b'glTF'
@@ -61,3 +63,26 @@ def externalize(path, uris):
         sp = a.get('sparse')
         if sp: fix(sp)
     write(path, js, struct.pack('<I', len(out)) + b'BIN\0' + bytes(out)); return moved
+
+
+class Points:
+    """a GLB's own numbers, read and added to: get(accessor) -> array; add(n, idx, xyz) -> a new VEC3 accessor of n points, 0 but at idx (sparse); bytes() -> the binary chunk."""
+    KIND = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; WIDE = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
+
+    def __init__(s, js, rest):
+        n, kind = struct.unpack('<I4s', rest[:8]); assert kind == b'BIN\0'; s.js, s.b = js, bytearray(rest[8:8 + n])
+
+    def get(s, i):
+        a = s.js['accessors'][i]; v = s.js['bufferViews'][a['bufferView']]; t = np.dtype(s.KIND[a['componentType']]); w = s.WIDE[a['type']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); step = v.get('byteStride', t.itemsize * w)
+        q = np.frombuffer(bytes(s.b[o:o + step * (a['count'] - 1) + t.itemsize * w]), np.uint8); k = np.arange(a['count'])[:, None] * step + np.arange(t.itemsize * w)
+        return np.frombuffer(q[k].tobytes(), t).reshape(a['count'], w).copy()
+
+    def _view(s, raw):
+        s.b += b'\0' * (-len(s.b) % 4); s.js['bufferViews'].append(dict(buffer=0, byteOffset=len(s.b), byteLength=len(raw))); s.b += raw; s.js['buffers'][0]['byteLength'] = len(s.b); return len(s.js['bufferViews']) - 1
+
+    def add(s, n, idx, xyz):
+        x = np.asarray(xyz, np.float32); lo, hi = (np.minimum(x.min(0), 0), np.maximum(x.max(0), 0)) if len(x) else (np.zeros(3), np.zeros(3)); a = dict(componentType=5126, count=int(n), type='VEC3', min=[float(q) for q in lo], max=[float(q) for q in hi])
+        if len(x): a['sparse'] = dict(count=len(x), indices=dict(bufferView=s._view(np.asarray(idx, np.uint32).tobytes()), componentType=5125), values=dict(bufferView=s._view(x.tobytes())))
+        s.js['accessors'].append(a); return len(s.js['accessors']) - 1
+
+    def bytes(s): s.b += b'\0' * (-len(s.b) % 4); s.js['buffers'][0]['byteLength'] = len(s.b); return struct.pack('<I4s', len(s.b), b'BIN\0') + bytes(s.b)

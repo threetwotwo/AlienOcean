@@ -40,7 +40,7 @@ MX_MOST = 40.0         # DEFAULT, ESTIMATE (deg): the maxilla never turns furthe
 SLIDE_MOST = 0.6       # DEFAULT: the corner slides forward over no more than this share of the lower lip (a long mouth further and its cheek is drawn out half again as long; _lower_run keeps the lip in order well past it)
 OPEN_DEPTH = 0.58      # at the record's gape the corner lies this many heights of the opening behind the line from lip to lip. MEASURED on an open-mouthed Lutjanus analis (record mouth.open:
                        # len 0.42 of front 0.72). Flat as a cut pipe draws hardest: a corner half a height back costs a third of the pull (Skorczewski et al. 2012)
-OPEN_REAR = 0.3        # ... and its rear edge stands this high there, in heights of the opening. DEFAULT, by eye beside living mouths. MEASURED on the same photo 0.42 (rear 0.30 of front 0.72)
+OPEN_REAR = 0.55       # ... and its rear edge stands this high there, in heights of the opening. DEFAULT, by eye beside living mouths. MEASURED on the same photo 0.42 (rear 0.30 of front 0.72)
 UP_EVEN = 0.7          # DEFAULT: the upper lip goes over from the premaxilla to the maxilla as evenly as a lower lip that slides this share of itself (_lower_run)
 FOLD_LOW = 0.8         # DEFAULT: beside the corner the lower lip rises into that edge over this share of the mouth's length (at 0.15 it turned up within one row of points: a square cut, and a flat lip where a clownfish's is a bowl)
 ROUND = 1.0            # DEFAULT: how much of that rise follows a circle (_round_end)
