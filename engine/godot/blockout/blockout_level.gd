@@ -102,6 +102,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 	if g.has("trail"): fp.trail = g.trail.map(func(q): return [q[0], -q[1], q[2]])
 	var skins: Dictionary = rec.get("skins", {})
 	if skins.has("ground"): fp.skin = skins.ground
+	fp.shade = g.get("shade", true)      # "ground": {"shade": false}: this floor throws no shadow of its own
 	if not g.has("drawn"): Kit.build(parent, "heightfield", fp)      # "drawn": meshes that are this ground, drawn and solid by the place
 	var height := func(x: float, z: float) -> float: return Kit.field_height(fp, x, z)
 	for s in rec.get("shapes", []):

@@ -14,7 +14,8 @@
   "ny": 281,
   "x0": -70,
   "y0": -70,
-  "cell": 0.5
+  "cell": 0.5,
+  "shade": false
  },
  "beside": [
   "rocks.json"

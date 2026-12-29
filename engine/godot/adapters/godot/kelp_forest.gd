@@ -50,7 +50,7 @@ func _ready() -> void:
 		for s: Array in p.stems:
 			var foot := Vector3(p.at[0] + s[0], p.at[2] + surf, -(p.at[1] + s[1])); var L: float = s[2]
 			stems.append_array([foot.x, foot.y, foot.z, L, s[6], s[3], 1.0, 0.03, s[0] * 0.5, -s[1] * 0.5, 0, 0]); tab.append_array([L, s[3], s[4], s[5]])
-			for k in ceili(L / SEG): var b := int(minf(k * SEG, -p.at[2] - 0.5) / BAND); var q := [n, k * SEG, fposmod(s[3] * 3.7 + k * 0.37, 1.0), exp(-float(s[7]) * clampf(1.0 - k * SEG / maxf(-p.at[2], 1.0), 0.0, 1.0))]; (bands.get_or_add([pi, b], []) as Array).append(q); (cells.get_or_add(_cell(p), []) as Array).append(q)
+			for k in ceili(L / SEG): var b := band_of(k * SEG, -p.at[2]); var q := [n, k * SEG, fposmod(s[3] * 3.7 + k * 0.37, 1.0), exp(-float(s[7]) * clampf(1.0 - k * SEG / maxf(-p.at[2], 1.0), 0.0, 1.0))]; (bands.get_or_add([pi, b], []) as Array).append(q); (cells.get_or_add(_cell(p), []) as Array).append(q)
 			n += 1
 	tab.resize(ceili(n / 1024.0) * 4096); for i in tab.size(): if tab[i] == null: tab[i] = 0.0
 	mat.set_shader_parameter("stems", ImageTexture.create_from_image(Image.create_from_data(1024, tab.size() / 4096, false, Image.FORMAT_RGBAF, PackedFloat32Array(tab).to_byte_array()))); mat.set_shader_parameter("seg_m", SEG)
@@ -58,23 +58,32 @@ func _ready() -> void:
 	var cur: Vector2 = _water.current
 	var far := {}
 	for c2: Vector2i in cells:      # a block of forest far off is one thing to draw; its plants are drawn one by one only while it is not (visibility_parent)
-		var box := AABB(); for p in rec.plants: if _cell(p) == c2: var q := AABB(Vector3(p.at[0], p.at[2] + surf, -p.at[1]), Vector3.ONE * 0.01); q = q.expand(Vector3(p.at[0], surf, -p.at[1])); box = q if box.size == Vector3.ZERO else box.merge(q)
-		var mid := box.get_center(); var e := box.size * 0.5 + Vector3(7.5, 1.0, 7.5); far[c2] = [_put(pieces[6], cells[c2], mid, e, FAR, 0.0, false), _put(pieces[6], cells[c2], mid, e, SHADE_FAR, 70.0, true)]
+		var box := AABB(); for p in rec.plants: if _cell(p) == c2: for b in [0, 1, 2, LYING]: var q := box_of(p, b, cur.normalized(), surf); box = q if box.size == Vector3.ZERO else box.merge(q)
+		far[c2] = [_put(pieces[6], cells[c2], box, FAR, 0.0, false), _put(pieces[6], cells[c2], box, SHADE_FAR, 70.0, true)]
 	for key: Array in bands:
-		var p: Dictionary = rec.plants[key[0]]; var list: Array = bands[key]; var y0: float = p.at[2] + surf + key[1] * BAND; var up: float = (y0 + BAND * 0.5 - surf - p.at[2]) / maxf(-p.at[2], 1.0)
-		var over: Vector2 = (cur.normalized() * (1.0 + 3.5 * up)); var mid := Vector3(p.at[0] + over.x, y0 + BAND * 0.5, -p.at[1] + over.y); var e := Vector3(4.5 + 3.0 * up, 4.0, 4.5 + 3.0 * up); var f: Array = far[_cell(p)]
+		var p: Dictionary = rec.plants[key[0]]; var list: Array = bands[key]; var box := box_of(p, key[1], cur.normalized(), surf); var f: Array = far[_cell(p)]
 		for l in 6:      # the sixth throws the shade of all: a shadow needs no bulbs
-			var m := _put(pieces[l], list, mid, e, ENDS[l - 1] if l in [1, 2, 3, 4] else 0.0, ENDS[l] if l < 5 else 0.0, l == 5); var up_: Node = f[1 if l == 5 else 0]; m.visibility_parent = m.get_path_to(up_)
+			var m := _put(pieces[l], list, box, ENDS[l - 1] if l in [1, 2, 3, 4] else 0.0, ENDS[l] if l < 5 else 0.0, l == 5); var up_: Node = f[1 if l == 5 else 0]; m.visibility_parent = m.get_path_to(up_)
 	_holdfasts()
 	stats = {"plants": rec.plants.size(), "stems": n, "metres": tab.reduce(func(a, b): return a + b, 0.0), "nodes": bands.size() * 6 + cells.size() * 2, "piece_tris": pieces.map(func(q): return q.surface_get_array_index_len(0) / 3)}
 	process_priority = 5
 
 const CELL := 12.0; const FAR := 42.0; const SHADE_FAR := 26.0
+## The water a stretch of a plant can be in: what lies along the surface wanders 17 m down the current and 12 m to its sides (measured, tests/test_kelp_rope.gd K8). A box too small and the
+## graphics chip leaves it out where it still shows or shades: whole tops may go missing at the picture's edge.
+const LYING := 9
+static func band_of(s: float, depth: float) -> int: return int(s / BAND) if s < depth - 0.5 else LYING
+static func box_of(p: Dictionary, band: int, dir: Vector2, surf_: float) -> AABB:
+	var foot := Vector3(p.at[0], p.at[2] + surf_, -p.at[1]); var d: float = -p.at[2]; var along := Vector3(dir.x, 0, dir.y); var side := Vector3(-dir.y, 0, dir.x); var lo := 0.0; var hi := 0.0; var wide := 0.0; var y0 := 0.0; var y1 := d
+	if band == LYING: var out := 0.0; for s: Array in p.stems: out = maxf(out, s[2] - d); lo = -5.0 if out > 3.0 else 0.0; hi = 8.8 + 0.65 * out; wide = 4.8 + 0.6 * out; y0 = d - 2.0
+	else: var s1 := (band + 1) * BAND + SEG; hi = 0.4 * s1; wide = 0.2 * s1; y0 = band * BAND - 2.0; y1 = minf(s1, d)
+	var b := AABB(foot + along * lo + Vector3.UP * y0, Vector3.ZERO); for q in [along * lo - side * wide, along * lo + side * wide, along * hi - side * wide, along * hi + side * wide]: b = b.expand(foot + q + Vector3.UP * y0).expand(foot + q + Vector3.UP * y1)
+	return b.grow(2.4)      # (a leaf's length)
 func _cell(p: Dictionary) -> Vector2i: return Vector2i(floori(p.at[0] / CELL), floori(p.at[1] / CELL))
-func _put(mesh: Mesh, list: Array, mid: Vector3, e: Vector3, from: float, to: float, shade: bool) -> MultiMeshInstance3D:
+func _put(mesh: Mesh, list: Array, box: AABB, from: float, to: float, shade: bool) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = list.size()
 	for i in list.size(): mm.set_instance_transform(i, Transform3D(Basis(), Vector3.ZERO)); var q: Array = list[i]; mm.set_instance_custom_data(i, Color(q[0], q[1], q[2], q[3]))
-	var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.material_override = mat; m.position = mid; m.custom_aabb = AABB(-e, e * 2.0); add_child(m)
+	var m := MultiMeshInstance3D.new(); m.multimesh = mm; m.material_override = mat; m.position = box.get_center(); m.custom_aabb = AABB(-box.size * 0.5, box.size); add_child(m)
 	m.visibility_range_begin = from; m.visibility_range_end = to; m.layers = 1 << (SeaFloorMap.PLANT_LAYER - 1); m.cast_shadow = 3 if shade else 0; if shade: m.add_to_group(KeptShade.TALL)
 	return m
 
@@ -107,6 +116,8 @@ static func holdfast(seed_: int, n := 64, sides := 5, rows := 8) -> ArrayMesh:
 func join(g) -> void:
 	## GameRoot's: the waves, the clock, who swims here
 	game = g; _water.waves = g.world_root.water.flow.comps; WaterSway.join(mat, 1.0)
+	# the sun's shadow camera backs off as far as the roof stands over her, as under a cave's roof (sky_share.gd). At the open reef's 1 m the near map lost most of the roof's shade: a hard line on the sand that swam along with her (29 Dec)
+	_sun = g.world_root.light; _run_up = _sun.directional_shadow_pancake_size; _sun.directional_shadow_pancake_size = float(rec.depth) + 5.0
 	movers = LeafMovers.new(); movers.actors = g.actors; movers.schools = g.school_nodes; movers.parts_fn["girl"] = g.girl.parts; movers.parts_fn["lens"] = func(): return [] if g.cam == null else [[g.cam.global_position, g.cam.global_position, 0.22]]
 	sheet = WaterSheet.new(); sheet.spread = 0.3
 	if not sheet.open(128, 0.08): sheet = null
@@ -114,6 +125,8 @@ func join(g) -> void:
 	if not rope.start(stems): rope = null; return
 	mat.set_shader_parameter("pose_now", rope.now); mat.set_shader_parameter("pose_was", rope.was); rope.step(0.1, time(), _water, PackedVector4Array(), Vector4(0, -1e6, 0, 0), 260); _ready_ = true
 
+var _sun: DirectionalLight3D = null; var _run_up := 1.0
+func _exit_tree() -> void: if is_instance_valid(_sun): _sun.directional_shadow_pancake_size = _run_up
 func time() -> float: return game.clock.t - (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
 func _physics_process(_d: float) -> void: if movers != null: movers.tick()
 
