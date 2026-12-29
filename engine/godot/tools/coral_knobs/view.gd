@@ -10,7 +10,7 @@ func _run() -> void:
 	var a := OS.get_cmdline_user_args(); root.size = Vector2i(640, 560); var KM = load("res://tools/coral_knobs/knob_map.gd")
 	var env := WorldEnvironment.new(); env.environment = Environment.new(); env.environment.background_mode = Environment.BG_COLOR; env.environment.background_color = Color(.02, .1, .14); env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.environment.ambient_light_color = Color(.5, .65, .8); env.environment.ambient_light_energy = .5; root.add_child(env)
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-55, 35, 0); sun.light_energy = 1.0; sun.light_intensity_lux = 3.2; env.environment.background_intensity = 1.0; sun.shadow_enabled = true; root.add_child(sun)
-	var cam := Camera3D.new(); cam.fov = 40; root.add_child(cam); var d := float(a[2]); cam.look_at_from_position(Vector3(0, 1.0 + d * .28, d), Vector3(0, 1.0, 0)); cam.make_current()
+	var cam := Camera3D.new(); cam.fov = float(OS.get_environment("FOV")) if OS.get_environment("FOV") != "" else 40.0; root.add_child(cam); var d := float(a[2]); var mid := float(OS.get_environment("MID")) if OS.get_environment("MID") != "" else 1.0; cam.look_at_from_position(Vector3(0, mid + d * .45, d), Vector3(0, mid, 0)); cam.make_current()
 	var fine: Mesh = KM.body(a[0]); var i := 0; var rows := [[fine, null]]
 	for b in a.slice(3): var m: Mesh = load(b + ".res"); var im := Image.load_from_file(b + ".png"); im.generate_mipmaps(); rows.append([m, ImageTexture.create_from_image(im)])
 	var shown := []

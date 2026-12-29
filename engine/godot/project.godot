@@ -3,6 +3,11 @@ config_version=5
 config/name="Alien Ocean"
 config/version="0.6.0-dev"
 run/main_scene="res://scenes/test_level.tscn"
+
+[autoload]
+
+QuitClean="*res://adapters/godot/quit_clean.gd"
+
 [debug]
 
 settings/profiler/max_timestamp_query_elements=1024
