@@ -122,6 +122,7 @@ func _hit(root: Vector3, foot: Vector2, tip: Vector2, wall: Vector2, up: Vector2
 		if not r.is_empty() and not Substrate.is_soft(r.collider, r.position): return r
 	return {"normal": Vector3.ZERO} if _touches(p[SEGS], TIP) else {}      # the end swings furthest and between the ways tried here: it keeps a little off a coral's branches
 
+const FREE := 3.6      # the length of a wall no leaf ever leans as far as: it stands clear, but something solid is within its reach (look/leaf_chain.glsl gives it less of the water's push)
 func fit(root: Vector3, foot: Vector2, tip: Vector2, L: float, drift: Vector2) -> Array:
 	## [wall, rise, length]; length 0 = no room here. drift: how far the mean flow turns the tip (rad)
 	var up := rise(root, tip, L); var wall := Vector2.ZERO
@@ -133,7 +134,7 @@ func fit(root: Vector3, foot: Vector2, tip: Vector2, L: float, drift: Vector2) -
 		for w in all:
 			var h := _hit(root, foot, w, wall, up, L)
 			if not h.is_empty(): first = h; by = w; break
-		if first.is_empty(): return [wall, up, L]
+		if first.is_empty(): return [wall if wall != Vector2.ZERO else tip.normalized() * FREE, up, L]
 		if wall != Vector2.ZERO:                     # one wall was not enough: a leaf with things on two sides, or under a brow. It grows shorter
 			L *= 0.78
 			if L < MIN_L: return [Vector2.ZERO, up, 0.0]

@@ -29,7 +29,7 @@ func _look() -> void:
 	var at: Vector3 = d.cleaner.pos if n % shots.size() == 0 and _env("AIM", "") != "guest" else d.mind.hold; var v: Vector3 = shots[n % shots.size()]; cam.look_at_from_position(at + v, at, Vector3.UP); wr.set_fov(float(_env("FOV", "36"))); wr.apply(cam.global_position.y)
 func _process(_d: float) -> bool:
 	if d == null or shots.is_empty(): return false
-	var S: int = int(_env("STATE", "4")); var there: bool = on > 0.0 or d.mind.s == S; var due := int(60.0 * float(_env("EVERY", "0.5"))); RenderingServer.render_loop_enabled = there and wait >= due - 7
+	var S: int = int(_env("STATE", "4")); var there: bool = on > 0.0 or d.mind.s == S; var due := int(60.0 * float(_env("EVERY", "0.5"))); var big: bool = there and wait >= due - 9; root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))) if big else Vector2i(96, 60)      # (small while it waits; not undrawn: what the fish hand over would pile up, 5 GB and minutes)
 	for i in (1 if there else 40):
 		t += 1 / 60.0; d.plug_tick(1 / 60.0, sv); d._process(1 / 60.0); if d.mind.s == S: break
 	if there: on += 1 / 60.0; wait += 1

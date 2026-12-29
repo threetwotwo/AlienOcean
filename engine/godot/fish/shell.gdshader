@@ -64,11 +64,11 @@ void fragment() {
 	vec3 g = normalize(NORMAL), t = textureGrad(normal_tex, UV, gx, gy).xyz * 2.0 - 1.0;
 	t.z = sqrt(max(1.0 - dot(t.xy, t.xy), 0.0));
 	vec3 n = normalize(TANGENT * t.x * normal_scale + BINORMAL * t.y * normal_scale + NORMAL * t.z);
-	float wet = kind.b, thin = lean.x + lean.y; n = normalize(mix(n, g, wet));
+	float glazed = textureGrad(albedo_tex, UV, gx, gy).a, wet = kind.b * smoothstep(0.3, 0.7, glazed), thin = lean.x + lean.y; n = normalize(mix(n, g, wet));      // (an eye's ball under its cup of shell has alpha 0: no eye there, the cup's own dull skin)
 	NORMAL = n;
 	cl_n = n;
 	METALLIC = 0.0;
-	float gloss = (1.0 - thin) * (1.0 - spot.w) * (1.0 - jelly) * (1.0 - wet); float rough = mix(mix(roughness, 0.10, max(jelly, thin)), eye_rough, wet); float glazed = textureGrad(albedo_tex, UV, gx, gy).a, pit = mix(1.0, smoothstep(0.02, 0.16, glazed), gloss); rough = mix(rough, mix(0.60, rough, glazed), gloss);      // (a dense piece keeps in its picture's alpha how glazed it is: pores, folds and worn places are dull; a deep pit, 0, mirrors nothing: its own walls stand before the light)
+	float gloss = (1.0 - thin) * (1.0 - spot.w) * (1.0 - jelly) * (1.0 - wet); float rough = mix(mix(roughness, 0.10, max(jelly, thin)), eye_rough, wet); glazed = mix(glazed, 0.5, kind.b * (1.0 - wet)); float pit = mix(1.0, smoothstep(0.02, 0.16, glazed), gloss); rough = mix(rough, mix(0.60, rough, glazed), gloss);      // (a dense piece keeps in its picture's alpha how glazed it is: pores, folds and worn places are dull; a deep pit, 0, mirrors nothing: its own walls stand before the light)
 	ROUGHNESS = rough;
 	SPECULAR = 0.0;
 	cl_mir = vec4(0.0); cl_spec_here = cl_spec_own * pit;
@@ -133,7 +133,8 @@ void fragment() {
 	vec3 mirrored = mix(creature_water_env(cl_wpos, back), fl, 0.85 * (1.0 - wet) * smoothstep(0.55, 0.95, edge));      // a shell is no clean mirror: looked at along its skin it throws back light from a wide fan, and half of that is the ground it stands on, not open water
 	if (wet > 0.01) {      // the bright window every wet eye carries, up and to one side of where one looks into it, and a faint one low on the other
 		vec3 sd = normalize(cross(vec3(0.0, 1.0, 0.0), vw) + vec3(1e-4)), h1 = normalize(mix(vw, normalize((INV_VIEW_MATRIX * vec4(look, 0.0)).xyz + 0.2 * vw), glint_on) + glint_up * (0.42 * vec3(0.0, 1.0, 0.0) + 0.24 * sd)), h2 = normalize(vw - 0.62 * vec3(0.0, 1.0, 0.0) - 0.30 * sd);
-		lit += wet * (smoothstep(glint, glint + 0.375 * (1.0 - glint), dot(wn, h1)) * 1.5 * creature_water_env(cl_wpos, vec3(0.0, 1.0, 0.0)) + smoothstep(0.93, 0.99, dot(wn, h2)) * 0.10 * fl);
+		float in_ = smoothstep(glint - 0.12 * (1.0 - glint), 1.0, dot(wn, h1)); vec3 sky = creature_water_env(cl_wpos, vec3(0.0, 1.0, 0.0));      // (the round of the bright surface: blue toward its hem, white where the sun stands in it; one even blue all over is a sticker)
+		lit += wet * (smoothstep(0.0, 0.30, in_) * mix(sky * 1.15, vec3(max(sky.b, max(sky.r, sky.g))) * vec3(1.0, 0.99, 0.94) * 2.6, smoothstep(0.12, 0.75, in_)) + smoothstep(0.93, 0.99, dot(wn, h2)) * 0.10 * fl);
 	}
 	EMISSION = (lit + f * mirrored) * ao;
 }
