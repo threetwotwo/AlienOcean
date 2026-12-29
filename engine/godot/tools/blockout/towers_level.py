@@ -13,8 +13,8 @@ C = .5; MID = np.array([240., -112.]); WORLD = sys.argv[1] if len(sys.argv) > 1 
 S, CHIM = np.array([200., -58.]) - MID, np.array([117., -90.]) - MID; U = (CHIM - S) / np.hypot(*(CHIM - S)); W = np.array([U[1], -U[0]]); W = -W if U[0] * W[1] - U[1] * W[0] > 0 else W      # W = her right hand
 END = float((CHIM - S) @ U); at = lambda t, n: S + U * t + W * n
 # t, n, radius at the crown, crown's depth, how far it leans (m over its height, along t and n)
-TOWERS = [(15, -10.5, 6.2, -5.2, .5, .8), (17, 8.6, 5.0, -7.4, 0, -.9), (37, -1.2, 4.0, -4.2, -.8, .6), (31, -17, 7.6, -4.6, 0, .5), (32, 18, 6.8, -6.4, .6, -.6), (47, -14.5, 5.8, -7.2, -.5, 1.2), (49, 13, 6.4, -5.0, 0, -1.4),
-          (63, -15, 7.2, -4.8, .4, 1.0), (66, 12.5, 6.2, -7.0, -.6, -.8), (69, -5.5, 4.4, -9.0, .3, .3), (4, -21, 6.5, -6.5, 0, 0), (8, 21, 7.0, -5.8, 0, 0), (82, -21, 7.5, -5.5, 0, .4), (80, 20, 7.0, -6.0, 0, -.5)]
+TOWERS = [(15, -10.8, 5.6, -1.5, .9, 1.5), (17, 8.6, 5.0, -6.6, 0, -.9), (37, -1.2, 4.0, -4.2, -.8, .6), (31, -17, 7.6, -4.6, 0, .5), (32, 18, 6.2, -2.0, 1.0, -1.2), (47, -14.5, 5.6, -8.0, -.5, 1.2), (49, 13, 6.4, -5.0, 0, -1.4),
+          (63, -15, 6.4, -2.2, 1.0, 1.6), (66, 12.5, 6.2, -7.0, -.6, -.8), (69, -5.5, 4.4, -9.0, .3, .3), (4, -21, 6.5, -6.5, 0, 0), (8, 21, 7.0, -5.8, 0, 0), (82, -21, 7.5, -5.5, 0, .4), (80, 20, 7.0, -6.0, 0, -.5)]
 POOLS = [(29, 1, 12.5, 13, -20.6), (56, 0, 13.5, 13, -22.4), (77, 1, 8, 7, -18.6)]      # t, n, half lengths, floor
 ARCH = dict(a=(37, -1.2), b=(49, 13), z=-9.2, thick=1.7, wide=2.2)      # two towers that grew together: under it or over it
 SHAFT = dict(top=(-1.9, .3, -2.6), foot=(3.4, -.6, -16.6), r=2.35)      # from the Chimney's middle (along t reversed: + = toward her): it leans as the afternoon sun falls
@@ -31,6 +31,8 @@ def field(X, Y, Zs, floor):                       # solid > 0
     # the Chimney: a leaning pillar, wide at its foot, its crown broken on her side; the shaft inside leans down toward her
     cx, cy = CHIM; a, b = -((X - cx) * U[0] + (Y - cy) * U[1])[..., None], ((X - cx) * W[0] + (Y - cy) * W[1])[..., None]; h = np.clip((-3.0 - Z) / 13, 0, 1.4); th = np.arctan2(b, a - 1.8 * h); body = np.minimum((6.2 + 3.0 * h ** 1.2) * (1 + .09 * np.sin(2 * th + 1) + .06 * np.sin(3 * th)) + .45 * np.sin(Z * 2.2) - np.hypot(a - 1.8 * h, b), -2.8 - .16 * a - .5 * np.cos(th * 2) - Z)
     p0, p1 = np.array(SHAFT["top"]), np.array(SHAFT["foot"]); f = np.clip((p0[2] - Z) / (p0[2] - p1[2]), -.15, 1.0); shaft = np.minimum(SHAFT["r"] + .35 * np.sin(Z * .8) + .7 * np.clip(f * 2 - 1.2, 0, 1) - np.hypot(a - p0[0] - (p1[0] - p0[0]) * f, (b - p0[1] - (p1[1] - p0[1]) * f) * (1 + .18 * np.sin(Z * .5))), Z - p1[2])
+    ts = np.arctan2(b - p0[1] - (p1[1] - p0[1]) * f, a - p0[0] - (p1[0] - p0[0]) * f); lip = np.clip(1.15 - 2.2 * f, 0, 1); gap = lambda m, w: np.exp(-(np.angle(np.exp(1j * (ts - m))) / w) ** 2)      # its mouth is broken: one deep notch, one shallow bite, a tongue of rock left standing
+    shaft = np.minimum(shaft + lip * (2.6 * gap(.7, .30) + 1.0 * gap(2.6, .55) - .55 * gap(-1.7, .35)), Z - p1[2])
     door = np.minimum(np.minimum(2.5 + .10 * (Z - p1[2]) - np.abs(b - p1[1] + .22 * (Z - p1[2]) - .5), p1[2] + 4.7 + .5 * np.sin(a) + .35 * b - Z), np.minimum(a - 2.0, np.minimum(14 - a, Z - p1[2])))
     s = np.maximum(s, np.minimum(body + n1 * .3, 9)); return np.minimum(s + n1 * .45 + n2 * .18, -np.maximum(shaft, door) + n2 * .15), np.maximum(shaft, door)
 
