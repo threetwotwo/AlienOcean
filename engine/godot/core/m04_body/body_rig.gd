@@ -3290,8 +3290,10 @@ func _moment(s, ctx: Dictionary, right: Vector3, ahead: Vector3, dt: float) -> v
 	if ctx.get("objectiveFocus") != null or bool(ctx.get("inCriticalTransition", false)) or not CharacterBrain.BEATS or not people_swim: rest = 0.0
 	moments.step(rest, water, brain.own_eyes(), water and is_finite(s.floor_seen) and s.pos.y - s.floor_seen < 1.15, bool(brain_out.get("inhaleStart", false)), dt); brain.own = {}
 	if moments.sighs: brain.sigh()
-	hip_lead.more_hips = moments.hips; hip_lead.more_chest = moments.chest; foot_water.more = moments.legs
-	if moments.look.is_empty(): return
+	hip_lead.more_hips = moments.hips; hip_lead.more_chest = moments.chest + (along.chest if water else Vector3.ZERO); foot_water.more = moments.legs
+	if moments.look.is_empty():
+		if water and not along.look.is_empty(): brain.own = {"w": along.look.w, "tilt": 0.0, "pos": along.look.pos, "dir": ahead}      # her eyes go to what her hand reaches for
+		return
 	var lk: Dictionary = moments.look; brain.own = {"w": lk.get("w", 0.0), "tilt": lk.get("tilt", 0.0), "pos": null, "dir": ahead}
 	if lk.has("hand") and _moment_hand.has(lk.hand): brain.own.pos = _moment_hand[lk.hand]
 	elif lk.has("yaw"): var y: float = lk.yaw; var p: float = lk.pitch; brain.own.dir = ((ahead * cos(y) + right * sin(y)) * cos(p) + Vector3.UP * sin(p)).normalized()
@@ -6492,6 +6494,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	if people_swim and touch_on:
 		var going: Vector3 = s.vel if s.get_speed() > 0.35 else BM.fwd(s.att_yaw, 0.0); var taken := {}
 		for k: String in ["L", "R"]: taken[k] = float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0
+		for k: String in ["L", "R"]: along.carried[k] = hip_lead.carried.get(k.to_lower(), Vector3.ZERO)
 		along.soft_top = env.get("soft_top", Callable()); along.pressing = float(s.floor_press); along.feel(swim_pose, query, not scull.on and ways.w <= 0.05 and s.surface_tread_blend < 0.3 and bp <= 0.01 and not s.sprinting and not (s.jets and s.jet_lead) and absf(s.att_yaw_rate) < 1.4 and not _act_live(s), going.normalized(), s.get_speed(), upper_arm_len + forearm_len, taken, dt)
 		swim_pose = along.pose(swim_pose, self, get_floor, dt)
 		if fingers.mind != null:

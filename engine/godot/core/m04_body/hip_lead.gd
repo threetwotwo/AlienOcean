@@ -50,6 +50,7 @@ var chest := Vector3.ZERO    # ... her chest
 var legs := Vector3.ZERO     # ... her legs, about their hips
 var _s := {}                 # springs: [where, how fast]
 var more_hips := Vector3.ZERO; var more_chest := Vector3.ZERO      # rad, small_moments.gd's: same axes
+var carried := {}            # m each arm was carried along by it: ["l"], ["r"]
 var lean := Vector3.ZERO     # ... her whole body, about her middle
 var _t := 0.0
 var _usual := 0.0
@@ -68,6 +69,7 @@ static func _turned(b: Basis, r: Vector3) -> Basis:      # about her own axes; r
 ## skel: her finished body; mix: [ahead, back, aside, hanging still, turning from rest] shares (foot_water.gd); half: her stroke, counted in halves of a round trip from side to side; small: 0..1 how much of the small kicks; f: 0..1 how far her trunk and legs are free
 func step(skel: Dictionary, mix: Array, half: float, small: float, f: float, dt: float) -> void:
 	_t += dt; _on = move_toward(_on, 1.0 if f > 0.001 else 0.0, dt / (START if f > 0.001 else dt)); f *= _on * _on * (3.0 - 2.0 * _on)
+	carried = {}
 	if f <= 0.0: hips = Vector3.ZERO; chest = Vector3.ZERO; legs = Vector3.ZERO; lean = Vector3.ZERO; _s.clear(); return
 	var P: Transform3D = skel["pelvis"]; var C: Transform3D = skel["spine_03"]; var pb := P.basis.orthonormalized(); var cb := C.basis.orthonormalized(); var c: float = mix[0]; var h: float = mix[3]
 	# ---- what her legs and arms ask of the joints they hang from
@@ -106,7 +108,7 @@ func _lay(skel: Dictionary, pb: Basis, cb: Basis, f: float, h: float) -> void:
 	var at := {"spine_02": was.spine_02}; at["spine_03"] = was.spine_02 + r2 * (was.spine_03 - was.spine_02); at["spine_01"] = was.spine_02 + r1 * (was.spine_01 - was.spine_02); at["pelvis"] = at.spine_01 + rp * (was.pelvis - was.spine_01)
 	# (her middle keeps its place: half her weight hangs above, half below)
 	var home: Vector3 = -0.5 * ((at.spine_03 - was.spine_03) + (at.pelvis - was.pelvis)); var turn := {"pelvis": rp, "spine_01": r1, "spine_02": r2, "spine_03": rc}; var go := {}
-	for s: String in ["l", "r"]: var th: Vector3 = (skel["thigh_" + s] as Transform3D).origin; var o: Vector3 = th - was.pelvis; var w := o.length(); o = o.lerp(pb.x * (w if s == "r" else -w), f).normalized() * w; go["leg_" + s] = at.pelvis + rp * o - th; var ua: Vector3 = (skel["upperarm_" + s] as Transform3D).origin; go["arm_" + s] = at.spine_03 + rc * (ua - was.spine_03) - ua
+	for s: String in ["l", "r"]: var th: Vector3 = (skel["thigh_" + s] as Transform3D).origin; var o: Vector3 = th - was.pelvis; var w := o.length(); o = o.lerp(pb.x * (w if s == "r" else -w), f).normalized() * w; go["leg_" + s] = at.pelvis + rp * o - th; var ua: Vector3 = (skel["upperarm_" + s] as Transform3D).origin; go["arm_" + s] = at.spine_03 + rc * (ua - was.spine_03) - ua; carried[s] = go["arm_" + s] + home
 	# (her neck shares what is left for her head)
 	var from: Vector3 = was.spine_03; var to: Vector3 = at.spine_03; var with := rc
 	for i in 3:
