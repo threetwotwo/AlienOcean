@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, light thread): the bend at the water's own height round what floats
+- `look/port_view.gdshaderinc` 0.3.0: `sea_level_at(p)`, a tilted plane round the floating body nearest the eye (globals `sea_here`, `sea_here_tilt`); `sea_seen`, `sea_true`, `look/sea_top`'s look-up and `look/sun_screen.glsl` bend there. No body: water_y, all as before.
+- `sea_touch.gd _plane()`: from the body's parts and the waves; full up to 3 m radius, none from 6 m (PLANE_R). About 3 us a tick.
+- Known: `test_splash` SP10 (time a tick) is over its limit on a slow machine with or without this.
+
 ## 0.6.0-dev (29 Dec 2026, light thread): the horizon from high up
 - `world_root.gd`: over 80 m the camera's far plane goes out to the curved sea's edge (the ring mesh reaches 32 km); below, VIEW_FAR_M as before.
 - `look/sea_top`, `look/sky`, `look/agx_post`: the sea melts into the haze at its curved edge, `low` under the level, not at the level line. 0 for an eye up to 2 m.
