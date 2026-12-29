@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, speed thread): domes, plates and thick branches wear a picture of their bumps
+- What you will see: the same garden. In on Gary's card of 29 Dec 07:29Z ("Yes, use them"), after his "For the coarse pink coral. Can't you use normals".
+- 37 kinds of coral wear, from a few metres on, their own coarser shape (so the outline stays theirs) with a picture of the finest one on it: slope, paint, how open it lies. At the pink ledge a third fewer coral triangles in her view (1,617 to 1,094 thousand by `test_knob_maps.gd`). By run 12 (6 ms a million) that is 2 to 3 ms in Quality: an estimate, not timed on the Mac.
+- `ReefCell.knobs_of` finds `<coral>_knobs.res` + `.png` beside the coral; `AO_KNOBS=0` = as before. The pictures go packed to the card (`Kept.packed`, 25 MB instead of 100). A coral made anew keeps its triangles until its picture is baked: a minute each, `tools/coral_knobs/README.md`.
+- Not among them: the pink table corals (a picture leaves their spikes flat), the ringed star coral, and two teal finger corals not baked yet.
+- Test: `test_knob_maps.gd` (KN1 to KN3, fault: bodies moved aside). `test_place_speed.gd` PS14 found the bodies' triangles jumbled by the unwrapping: `knob_map.gd` now lays them in the graphics chip's order, half the corner work.
+
 ## 0.6.0-dev (29 Dec 2026, ship's cabin and lamps thread): a clean cockpit and new lamps on the small ship
 - Gary: "Cockpit artifacts and stitching could use cleaning. Ship flashlight can use an upgrade . Now they are flat circles."
 - What you will see: the lamps are deep: behind a domed glass seven bright cups pressed in facets, each with its own small light at the bottom, held by a broad dark ring. The light they throw is the one Gary approved, unchanged. The yellow thread runs clean round both displays and along the base and ends where the hides are sewn together; no thread over the displays' backs, no dark creases there. No dotted dark line round the glass ball, no white flake on the roof.
