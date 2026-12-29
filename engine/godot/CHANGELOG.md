@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, ecosystem thread): homes for the yellow boxfish and the longhorn cowfish; a small fish keeps its belly out of the sand
+- Two homes in the calm garden, tried in a test copy and NOT IN THE GAME before Gary has seen them: the young boxfish at the foot of the pale lilac coral [0.8, -4.95, -8.96], the half-grown cowfish on the open sand across her way from it [-0.9, -4.2, -8.95]. Found by measure: every spot along her way where the sand is flat, shelter stands near and she sees it from 1 to 2.5 m.
+- Mended for every fish: one that was done with its food swam off no higher than it had fed, and where the ground climbs its belly hung in the sand for up to ten seconds (a boxfish of 3 cm: 50 looks of 540; now none in two of three runs, and 36 of 540 beside one piece of rubble in the third). `journey.gd` BELLY = how high a fish swims that neither eats nor sits, LOW = and one that eats.
+- `tests/test_calm_homes.gd` H1 to H4: out of rock and coral, near its home and moving, near the ground, near her as she swims by. `tools/homes_live.gd`: "alone 0" and "beside" = a camera that swims beside a lone fish.
+
 ## 0.6.0-dev (29 Dec 2026, ecosystem thread): animals mind how she comes, not each stroke; every play starts fresh
 - What you will see: swim gently and the snapper that comes to look at her does come; it no longer flees at every stroke. A dash frightens as before, at once.
 - Root: every mind was given her speed at that instant. Since she swims in strokes, a gentle 1.15 m/s peaks at 1.6, over the 1.5 at which a snapper starts: four flights in 40 s, at her face after 65 s (`run_grey_meeting.sh` M9, limit 50; now 44 s). `core/m32_game/actor_registry.gd` now keeps each actor's `pace` (the mean over about a stroke, or at once what no stroke at that mean would reach) and every plug in `blockout/` passes that on. The water she stirs still follows her true speed. Test: `test_pace.gd` P1 to P4.
