@@ -47,6 +47,8 @@ const FOAM_SIZE := 400.0
 var foam_on := true
 var foam_tex: Texture2DRD
 var foam := {}                   # SeaSpectrum.foam_consts() of the current params
+const WHITE_RECS := 8              # recorded events (white_water.gd) that can lay their foam into the map
+var _white_buf: RID; var white_now := PackedFloat32Array(); var white_new := {}; var _white_on := false      # its events this step; a record's foam, by its number, still to be handed over
 var foam_eye := Vector2.ZERO     # island xy of the eye (set each frame from the camera)
 var _fa: RID; var _fb: RID; var _foam_ubo: RID; var _set_foam: RID
 var _foam_c := Vector2(INF, INF); var _foam_acc := Vector2.ZERO; var _foam_run := Vector2.ZERO      # how far the wind has carried the foam, m: all that is drawn on it rides with it (look/sea_foam_shade), on this one clock
@@ -191,7 +193,8 @@ func _init_rd() -> void:
 	rd.texture_clear(_fa, Color(0, 0, 6.0, 1.0), 0, 1, 0, 1)   # no foam; the break clock quiet (BRK_CAP)
 	_foam_ubo = rd.uniform_buffer_create(80); _rids.append(_foam_ubo)
 	var fu := RDUniform.new(); fu.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; fu.binding = 4; fu.add_id(_foam_ubo)
-	_set_foam = rd.uniform_set_create([_uimg(0, d0), _uimg(1, g0), _uimg(2, _fa), _uimg(3, _fb), fu], _shaders.sea_foam, 0)
+	_white_buf = rd.storage_buffer_create(16 + 384 + WHITE_RECS * 8 * 4096 * 4); _rids.append(_white_buf); var wu := RDUniform.new(); wu.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER; wu.binding = 5; wu.add_id(_white_buf); rd.buffer_clear(_white_buf, 0, 16)
+	_set_foam = rd.uniform_set_create([_uimg(0, d0), _uimg(1, g0), _uimg(2, _fa), _uimg(3, _fb), fu, wu], _shaders.sea_foam, 0)
 	foam_tex.texture_rd_rid = _fa
 	disp_tex.texture_rd_rid = _disp
 	deriv_tex.texture_rd_rid = _deriv
@@ -254,6 +257,8 @@ func _foam_prep(t: float) -> void:
 		foam.get("da2", 0.0), foam.get("cbreak", 2.0), foam.get("storm", 0.0), foam.get("rows", 0.0),
 		patch.x, patch.y, patch.z, patch.w])
 	rd.buffer_update(_foam_ubo, 0, v.size() * 4, v.to_byte_array())
+	for k in white_new: var im: PackedFloat32Array = white_new[k]; rd.buffer_update(_white_buf, 400 + int(k) * 8 * 4096 * 4, im.size() * 4, im.to_byte_array())
+	white_new = {}; var ev := white_now; if not ev.is_empty() or _white_on: _white_on = not ev.is_empty(); var h := PackedFloat32Array([ev.size() / 8, 0, 0, 0]); h.append_array(ev); rd.buffer_update(_white_buf, 0, h.size() * 4, h.to_byte_array())
 	RenderingServer.global_shader_parameter_set.call_deferred("sea_foam_org", Vector4(c.x, c.y, FOAM_SIZE, 1.0))
 	RenderingServer.global_shader_parameter_set.call_deferred("sea_foam_run", _foam_run)
 

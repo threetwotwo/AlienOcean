@@ -9,8 +9,8 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(dir); root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 	wr = WorldRoot.new(); wr.floor_y = S - 4000.0; root.add_child(wr); wr.lagoon_radius = 0.0; wr.water_type = 1.0; wr.hours = float(_env("HOURS", "14")); wr.tide_on = false
 	cam = Camera3D.new(); cam.near = 0.1; cam.far = 4000.0; root.add_child(cam); wr.attach_camera(cam); WhiteWater.declare_globals(); root.add_child(wr.make_surface()); fft = wr._surface.fft; fft.readback_frames = 1
-	var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))); fft.set_params(p); fft.time_s = 60.0
-	if _env("MOOD", "storm") != "": wr.call("set_sky_mood", _env("MOOD", "storm"))
+	var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), float(_env("WIND", "40"))) if int(_env("SEA", "11")) > 7 else SeaSpectrum.beaufort(int(_env("SEA", "11"))); fft.set_params(p); fft.time_s = 60.0
+	if _env("MOOD", "storm") != "none": wr.call("set_sky_mood", _env("MOOD", "storm"))
 	wr.storm_dim = float(_env("DIM", "2.5")); ww = WhiteWater.new(); ww.fft = fft; wr._surface.add_child(ww); top = wr._surface.top_mat; ww.like = top; _look([0, 8, 0], [40, 0, 0], 42.0)
 func _g(a: Array) -> Vector3: return Vector3(a[0], S + a[1], -a[2])
 func _look(e: Array, to: Array, fov: float) -> void: cam.look_at_from_position(_g(e), _g(to), Vector3.UP); wr.set_fov(fov); wr.apply(cam.global_position.y)
@@ -30,7 +30,7 @@ func _process(_d: float) -> bool:
 		if o.has("quit"): quit(); return true
 		if o.has("shaders"): _shaders()
 		for e in ww.events: e.sheet.queue_free(); e.spray.queue_free()
-		if o.has("records"): WhiteWater._recs.clear()
+		if o.has("records"): WhiteWater._recs.clear(); ww._told.clear()
 		ww.events.clear(); keep = int(o.get("keep", 0)); ww._rng.seed = int(o.get("seed", 5)); ww.spray_on = float(o.get("spray", 1)) > 0.0
 		for q in o.get("play", []): var e := ww.play(q[0], Vector2(q[1], q[2]), deg_to_rad(q[3]), q[4]); e.f = float(q[5]) * e.rec.fps / sqrt(e.k); e.at += Vector2(cos(e.head), sin(e.head)) * e.rec.c * sqrt(e.k) * float(q[5])
 		fft.time_s = 70.0 + float(o.get("sea", 0.0)); fft.preroll(float(o.get("pre", 0.0)), 1.0 / 8.0); fft.step_now(); 
