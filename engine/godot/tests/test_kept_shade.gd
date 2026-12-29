@@ -15,7 +15,8 @@
 ##   KS14 what throws and was never named to it (29 Dec: the lagoon's reef) keeps Godot's map serving; once named, its shade is kept too
 ##   KS15 when it is gone again, the kept shade serves again
 ##   KS16 a bed of small corals (CoralForest: its node stands far from its corals, and its program has a swaying part it does not use) throws as Godot's map has it, and counts as standing still
-## --fault bed: the bed is not known for one, its batches are asked as any node (KS16 must fail); --fault still: moved stones are not noticed (KS4 must fail); --fault turn: the sun's turn is not noticed (KS5 must fail); --fault deep: depths off by 30 cm (KS1 must fail); --fault coarse: without the fine picture for close fish (KS11 must fail); --fault hidden: tiles are asked for while nothing is drawn (KS13 must fail); --fault stranger: it does not ask for them (KS14 must fail)
+##   KS17 what is drawn while a place loads (KeptShade.at_once) is there: every tile that counts as ready was written, round the point she will look from. (Until 29 Dec 2026 none was: 0 in the picture = something stands right at the sun = full shade)
+## --fault load: the tiles of at_once are asked for and never drawn, as until 29 Dec 2026 (KS17 must fail); --fault bed: the bed is not known for one, its batches are asked as any node (KS16 must fail); --fault still: moved stones are not noticed (KS4 must fail); --fault turn: the sun's turn is not noticed (KS5 must fail); --fault deep: depths off by 30 cm (KS1 must fail); --fault coarse: without the fine picture for close fish (KS11 must fail); --fault hidden: tiles are asked for while nothing is drawn (KS13 must fail); --fault stranger: it does not ask for them (KS14 must fail)
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_kept_shade.gd [-- --fault still] [--out <folder>]
 extends SceneTree
 var wr: WorldRoot; var cam: Camera3D; var ks: KeptShade; var bad := 0; var fault := ""; var out := ""; var y := 0.0
@@ -94,6 +95,16 @@ func _go() -> void:
 	_stone(Vector3(5, 0.3, 1.0), Vector3(1.0, y + 2.6, -5.5), place, mat); var stone := _stone(Vector3(0.8, 1.6, 0.8), Vector3(-1.0, y + 0.8, -3.4), place, mat)
 	KeptShade.take(place); wr.apply(y + 1.5)
 	if "--small" in a: await _small(place, mat); print("KEPT_SHADE ", "ok" if bad == 0 else "FAILED"); quit(bad); return      # (KS11 and KS12 alone, a minute)
+	# KS17 (first: here nothing has been drawn yet)
+	if fault == "load":      # as it was: its cameras are children of the window's picture, which is switched off while a place loads, and a tile is ready when asked for
+		KeptShade.PROOF = false; ks.scenario = RenderingServer.scenario_create(); ks._make(); while ks.cams.size() < KeptShade.AT_ONCE: ks.cams.append(ks._camera(KeptShade.PX))
+		for c in ks.cams: RenderingServer.viewport_set_parent_viewport(c[0], root.get_viewport_rid())
+	KeptShade.ON = true; var start := Vector3(60, y + 1.6, 0.5); KeptShade.at_once(self, start); var empty := 0; var asked := 0; var round_her := ks.on
+	for r in ks._have.size():
+		var pic := ks.rd.texture_get_data(ks.tex, r); round_her = round_her and ks._have[r].size() == KeptShade.TILES * KeptShade.TILES and Rect2(Vector2(ks._at[r]), Vector2.ONE * KeptShade.TILES).has_point(Vector2(start.dot(ks.u), start.dot(ks.v)) / (KeptShade.SIZE[r] / KeptShade.TILES))
+		for i in range(0, pic.size() / 2, 61): asked += 1; empty += int(pic.decode_u16(2 * i) == 0)
+	_ok("KS17", round_her and asked > 0 and empty == 0, "drawn while loading: %d tiles, round her %s, %.1f %% of them never written" % [ks.drawn, round_her, 100.0 * empty / maxi(asked, 1)]); KeptShade.ON = false; await _frames(2)
+	if "--load" in a: print("KEPT_SHADE ", "ok" if bad == 0 else "FAILED"); quit(bad); return      # (KS17 alone, half a minute)
 	# KS1, KS2
 	var speck := 0.0
 	var eyes := [[Vector3(0, y + 1.6, 0.5), Vector3(0, y + 0.3, -4)], [Vector3(5.5, y + 3.0, -1.0), Vector3(-1, y, -5)]]; var worst := Vector2.ZERO
@@ -122,6 +133,7 @@ func _go() -> void:
 	# KS13
 	KeptShade.ON = true; cam.look_at_from_position(eyes[0][0] + Vector3(60, 0, 0), eyes[0][1] + Vector3(60, 0, 0)); await _frames(2); await _ready_now(); await RenderingServer.frame_post_draw; RenderingServer.render_loop_enabled = false; await process_frame
 	cam.look_at_from_position(eyes[0][0], eyes[0][1]); d0 = ks.drawn
+	KeptShade.PROOF = fault != "hidden"
 	for i in 60: await process_frame; if fault == "hidden": ks._step(cam.global_position)
 	tiles = ks.drawn - d0; RenderingServer.render_loop_enabled = true; await _frames(2); await _ready_now(); now = await _shot("ks13_kept"); await _godot(); was = await _shot("ks13_godot"); dif = _apart(was, now)
 	_ok("KS13", dif.x < 2.0 and dif.y < 1.5, "60 m on while nothing was drawn: %d tiles asked for in the meantime, mean %.2f, %.2f %% over 40" % [tiles, dif.x, dif.y])
