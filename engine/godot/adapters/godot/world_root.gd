@@ -292,13 +292,7 @@ func _take_level_water() -> void:
 	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2]); sky_fill_k = of_level("fill", _lw_own[3])
 	if caustics: caustics._push()
 	_set_motes()
-	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
-	var bed: float = floor_y if level_water.has("depth") else 0.0; var deeper := bed != water.bed_y; water.bed_y = bed; water.flow.lee = of_level("lee", 1.0)
-	if sea.hash() != _lw_sea or deeper:      # the water moves as deep as the place is: the lagoon's 2.4 m under a garden 9 m down made a surge of 1 m/s at its bed, and carried her off (24 Dec 2026)
-		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
-	if sea.hash() != _lw_sea:
-		_lw_sea = sea.hash()
-		if is_instance_valid(_surface): _surface.fft.set_params(sea)
+	_take_sea()
 	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) >= 0.0; ShaderNumbers.put("water_ripple", of_level("ripple", RIPPLE))
 	for k: String in ["sand", "sand_slope"]:
 		ShaderNumbers.put({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
@@ -465,10 +459,23 @@ var swell_hs := float(OS.get_environment("AO_SWELL_HS")) if OS.get_environment("
 		swell_hs = v
 		water.flow.configure(sea_params())
 		if is_instance_valid(_surface): _surface.fft.set_params(sea_params())
+## The drawn sea and the water that carries her, from the level's and the mood's settings; nothing is built when they stand as they stood
+func _take_sea() -> void:
+	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
+	var bed: float = floor_y if level_water.has("depth") else 0.0; var deeper := bed != water.bed_y; water.bed_y = bed; water.flow.lee = of_level("lee", 1.0)
+	if sea.hash() != _lw_sea or deeper:      # the water moves as deep as the place is: the lagoon's 2.4 m under a garden 9 m down made a surge of 1 m/s at its bed, and carried her off (24 Dec 2026)
+		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
+	if sea.hash() != _lw_sea:
+		_lw_sea = sea.hash()
+		if is_instance_valid(_surface): _surface.fft.set_params(sea)
 func sea_params() -> Dictionary:
 	var p := SeaSpectrum.LAGOON.duplicate(); p.swell_hs = swell_hs
 	for k in LEVEL_SEA: if level_water.has(k): p[LEVEL_SEA[k]] = float(level_water[k])
-	return p
+	# a mood brings its own sea: the calm before rain, a storm's. "open_sea": [force, degrees] = the full storm (SeaSpectrum.young_storm), over deep water alone: waves of 11 m can't stand over a reef 9 m down
+	var open: Array = sky_mood.get("open_sea", [])
+	if not open.is_empty() and water.level - floor_y > OPEN_M: return SeaSpectrum.young_storm(int(open[0]), float(open[1]))
+	return p.merged(sky_mood.get("sea", {}), true)
+const OPEN_M := 60.0      # m of water: from here the storm's own sea is worn
 var streamer = null                   # M12 open-world streamer, later
 var state := {}
 var exposure := 1.0
@@ -480,8 +487,16 @@ var cam_attr: CameraAttributesPhysical
 var sky_mat: ShaderMaterial
 var sky_map: SkyMap              # the sky's clouds and true air (adapters/godot/sky_map.gd); null = no mood asked for: the plain dome, as before
 var sky_mood := {}
-## The sky's mood by name (world_dress/sky/moods.json), "" = none. It brings its hour and cloud cover unless told not to.
+## The light has jumped (she slept): whoever keeps a light of its own looks again. GameRoot lights the world anew at its next tick.
+signal lit_anew
+## The hour the sky is drawn at. A mood is one composition, sun and moons where they were set: it stands on the first game day's sky, whatever day the clock counts.
+var run_day := NAN      # the sky's own clock while the hours run by (adapters/godot/sky_pass.gd)
+func sky_hours() -> float: return run_day if not is_nan(run_day) else hours if sky_mood.is_empty() else 24.0 * SkyClock.START_DAY + fposmod(hours, 24.0)
+var held_ev := 0.0      # stops the eye is held back, or helped, while they do: the light of a night and a day in nine seconds goes in leaps, an eye does not
+## The sky's mood by name (world_dress/sky/moods.json), "" = none. It brings its sea and cloud cover, and its hour unless told not to.
 func set_sky_mood(n: String, its_hour := true) -> void:
+	_wear_mood(n, its_hour); _take_sea()
+func _wear_mood(n: String, its_hour: bool) -> void:
 	if n == "":
 		if sky_map: sky_map.off(); sky_map.free_rd_later(); sky_map = null; sky_overcast = 0.0
 		sky_mood = {}; return
@@ -1081,7 +1096,7 @@ func apply(cam_y: float) -> Dictionary:
 	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.refresh()   # its radiance was lit by the old light
 	if tide_on: water.set_clock(hours)   # the sea level follows the two moons (core/world/tide.gd)
 	var water_y := water.level
-	var st := SkyClock.overcast(SkyClock.sky_state(hours, float(SunMap.level.get("turn", noon_yaw))), effective_overcast())
+	var st := SkyClock.overcast(SkyClock.sky_state(sky_hours(), float(SunMap.level.get("turn", noon_yaw))), effective_overcast())
 	state = st
 	key = SkyClock.pick_key(st, key)
 	var body: Dictionary = st[key]
@@ -1164,6 +1179,7 @@ func apply(cam_y: float) -> Dictionary:
 	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (of_level("ev_dim", 0.0) * _under("dim", 1.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
+	bias += held_ev
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
 	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)
 	exposure = _exp0 * pow(2.0, _adapt)  # buffer units per nit (Godot's normalisation)

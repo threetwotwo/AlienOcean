@@ -4,6 +4,20 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ship's cabin: controls one cannot mix up, a brow over each display, glass one believes (29 Dec, ships thread; in the game on Gary's card, 11:31 Bangkok, "Yes, put it in"; Gary: "The buttons can be of a different shape no need to be all round", "Need better spacing especially for the right button, or unify the crescent moon and fish into one symbol", "CRT: just some slight yet tasteful screen optics effect. To sell the illusion")
+- Four controls with four shapes and four motions: an ivory shield calls Atlas, a paddle throws the lamps on, a square plunger is the sonar, a slider starts the quiet watch.
+- Their signs lie beside them, evenly spaced on both sides. Moon and fish are one sign. Amber is on, pale is off.
+- A soft padded brow over each display keeps the light from above off the picture. It hides nothing of the picture from her seat.
+- The screens look like glass: fine lines up close, a soft sheen, light that runs out softly at the edge. Nothing moves.
+
+## She sleeps and wakes under another sky; the storm has its sea (29 Dec, sky thread; Gary's cards: "Fade, then wake", then "Fade, sky for big moments")
+- What you will see: nothing yet by yourself, the story decides when she sleeps. Then the picture closes like eyes do, bright things last, and opens on the new hour. On a night the story makes special the sky passes over her instead: nine seconds of moon, stars, sunrise and clouds, and she wakes under the new sky.
+- ONE CALL for both: `SleepFade.begin(game, "trade_day", hour, big)` (adapters/godot/sleep_fade.gd; the sky's way: sky_pass.gd). The clock only goes forward. From or to a place's plain sky, or without `big`, it is the fade.
+- The light of a night and a day in nine seconds went in leaps of two to three stops; how far the eye is held back at each height of the sun is a measured table (`SkyPass.LOW`).
+- FOR EVERY HOUR THAT CHANGES: the sand and reef mirrored in the sea's underside are drawn anew only every sixth picture; in between the old light stood under the new eye and flickered. They are carried to the light of now, as the mean of the floor already was (`water_floor_now`, `water_floor_soft_now`).
+- A mood brings its own sea into the game; over water deeper than 60 m the storm brings the young storm sea of Beaufort 11 (`open_sea` in moods.json). A mood stands on the first game day's moons, whatever day the clock counts.
+- Tests: test_sleep_fade, test_sky_pass (three cases). Film tool: tools/sky/sleep_film.gd. Not timed on the Mac: while the sky passes, the whole sky is drawn in every picture.
+
 ## Small things float in the waves without a blue gap (29 Dec, light thread; found by the bubbles thread)
 - What you will see: a buoy in a trough sits in the water. Before, a blue gap stood under its dry side and a red ring below that. The same for her at the surface.
 - WHY: the light was bent at the still level everywhere, also for what stood dry in a trough. Now what floats tells how high and how tilted the water stands round it.
