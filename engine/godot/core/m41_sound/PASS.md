@@ -25,6 +25,14 @@ What Gary would notice first if it were fake:
 12. A suit that rustles all the time, like a raincoat. Cloth is heard when an arm or a leg really folds, the bag when it really swings; both lie under the swim stroke, and sink back when they go on.
 13. A dry sound under water: crisp leaves, a zip, a slap on bare skin. Everything she touches is dulled and soft, as heard through water and her helmet.
 14. A rustle that goes on when she stops among the leaves. It follows how fast she goes through them, and is still when she is.
+15. A ship that glides in silence, or roars like a car, or drones on one note. Two broad soft screws, each with its own low tone (a fifth apart, in the music's key), whose five blades can be counted as they pick up speed; a wash behind it when it is asked for thrust; at rest almost nothing.
+16. The same ship inside and out. From her seat the sea is far and dull, the engines are a hum in the hull, and there is the cabin: a breath of air, water lapping under the seat, the leather, the lever's notches. The microphone goes where the picture's eye is.
+17. Climbing in that is a cut. Water runs off her, the lid closes with a soft seal, it drips for a while, she sits down.
+18. Switches that all click alike, or beep. Every one is another thing in the hand (a rocker, a plunger, a slider, a push button); no beeps for parking, no alarms.
+19. A start-up like a computer from a film. One relay, two engines one after the other, two displays that open with one soft note each, three steps, a chord as the signs light: one clock with the picture (core/m09_vessel/ship_start.gd), quiet again by three seconds. Leaving is the same thing downhill.
+20. A sonar that pings like a submarine film. A low struck note on the music's scale, and what it meets answers higher when near.
+21. Atlas floats like a balloon. Ears that trim with a soft flap, a lens that turns when he looks closely, a push of water when he hurries, and three different touches as he docks: rail, arms, pin.
+22. Hundreds of single bubbles behind a machine: that is a hiss. Its trail is one cloud, told by the wash; a few speak.
 
 | Check | Number | Where |
 |---|---|---|
@@ -41,6 +49,9 @@ What Gary would notice first if it were fake:
 | With music everything that goes on steps back; Atlas's words stay | 3 dB or more | S11 |
 | What is large in the picture is heard in front, what is behind the lens is not; her breath sinks as she grows small in it; the rest steps back while Atlas shows something | yes, 3 dB | S12 |
 | What she touches: a landing once, not at rest nor trembling; as long as it slides; a steep face is rock; into the leaves; nothing when she hangs free | yes | S13 |
+| The ship: its start-up name by name, once each, in the clock's order; one click a notch, silent at rest; 7.2 blades a second at full; nothing while it hovers unmanned | yes | S14 |
+| The start-up: every step within .1 s of what is seen; the chord at the end the loudest, no more than 12 dB over the cabin at rest | yes | start-up film, tools/sound/ship_story.gd |
+| Engines from her seat: over the cabin's own air while it drives, under her breath at rest | yes | each alone |
 | Heard through all the rest: hands in the leaves, on sand, on rock | 80 % of the times | HC |
 | Suit and bag (worn, small, often under a stroke or among leaves) | four times in ten in the garden swim, and soft: the middle one no more than 3 dB over the middle one of her breaths, 4 dB under her strokes | HC, each alone |
 | Leaves against the sea, 300 to 800 Hz | 3 dB or more under it: a rustle, no wall | alone and without, tools/sound/heard.sh |
@@ -66,8 +77,10 @@ A blind critic (29 Dec) got the sound without the picture: it knew the sea, the 
 How to work on it
 - A minute, no picture: `tools/sound/garden_story.gd` (headless, keeps what the ear heard: AO_SOUND_TRACK), then `tools/sound/heard.sh TRACK OUT home "breath gulp limbs jets splash life waves atlas words"` as often as you like after changing recipes.json: the mix, every kind alone and without it, both checks.
 - The page for Gary: `tools/sound/samples.gd` (a sample for each sound), `tools/sound/score.sh TRACK OUT phone` (each layer alone, its loudness ten times a second), then plans/sound/manifesto_build.py in the project files; its SOUNDS.json holds each sound's state and Gary's words.
+- The ship, 47 s with everything on it (climb in, start-up, drive, boost, dive, sonar, lamps, Atlas docks, the quiet watch, astern, climb out): `tools/sound/ship_story.gd` (headless, about 90 s).
+- One kind of sound cut anew: `ONLY=relay,notch python3 -I tools/sound/grains.py RAW OUT` (a second).
 - Ordinary sand, no garden: `tools/sound/track_girl.gd`.
 - New recordings: maker and licence into `tools/sound/sources.json`, what to cut into `cuts.json`, then `grains.py RAW OUT` and `credits.py`. Raw ones: project files assets_src/sound/raw_r4_dec29.tar.
 - Claude measures; it cannot hear. Gary's ears are the judge.
 
-Not there yet: the ship, caves (their echo), storms, music itself, voices of the fish.
+Not there yet: caves (their echo), storms, music itself, voices of the fish.

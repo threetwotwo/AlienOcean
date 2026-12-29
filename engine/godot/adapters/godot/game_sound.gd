@@ -109,8 +109,10 @@ func _piece(of: String, i: int, r: Dictionary) -> AudioStreamWAV:
 func bend_(id: String, gap: float, dt: float, how: float) -> float:
 	var w: Array = _went[id]; var v: float = (gap - w[0]) / dt if w[0] >= 0.0 else 0.0; w[0] = gap; w[1] = lerpf(w[1], v if absf(v) < 14.0 else 0.0, 1.0 - exp(-dt / 0.07)); return 1.0 / (1.0 + w[1] / PASSING * how)
 ## a bed's lanes: one stretch fades out under the next, equal in power; the lanes stand left and right of the ear and never play the same place, so the sea is wide
+var _owed := {}
 func _lay(b: String, dt: float, her: Dictionary) -> void:
-	var r: Dictionary = mind.book.beds[b]; var m: Dictionary = mind.beds[b]; var db: float = m.db; var home := _eye.origin; if r.has("at"): home = her.get(r.at, home); db += far(home.distance_to(_eye.origin))
+	var m: Dictionary = mind.beds[b]; _owed[b] = float(_owed.get(b, 0.0)) + dt; if not m.now: return
+	dt = _owed[b]; _owed[b] = 0.0; var r: Dictionary = mind.book.beds[b]; var db: float = m.db; var home := _eye.origin; if r.has("at"): home = her.get(r.at, home); db += far(home.distance_to(_eye.origin))
 	var bend := 1.0
 	if r.has("passes"): bend = bend_(b, home.distance_to(_eye.origin), dt, float(r.passes))
 	var ahead := (home - _eye.origin + _eye.basis.z * LEAN).normalized() if r.has("at") else -_eye.basis.z
@@ -118,6 +120,7 @@ func _lay(b: String, dt: float, her: Dictionary) -> void:
 		var l: Dictionary = m.lanes[k]; var q: Dictionary = _beds[b][k]
 		if l.fresh:
 			var was = q.a; q.a = q.b; q.b = was; q.fade = 0.0; q.len = l.fade; q.a.stop(); q.a.stream = _files[l.file.file]; q.a.volume_db = -80.0; q.a.pitch_scale = 1.0; q.from = l.from; q.run = l.left
+		if db <= -58.0 and not l.fresh and not q.a.playing and not q.b.playing: q.fade = minf(q.fade + dt / q.len, 1.0); continue
 		q.fade = minf(q.fade + dt / q.len, 1.0); var side: float = (0.0 if m.lanes.size() == 1 else (k * 2.0 - 1.0) * 2.2 * float(r.wide)); var at: Vector3 = _eye.origin + ahead + _eye.basis.x * side
 		var own := db + float(l.get("sway", 0.0)); var on := db > -58.0; if on and not q.a.playing and q.a.stream != null: q.a.play(minf(float(q.from) + maxf(float(q.run) - float(l.left), 0.0), float(l.file.s) - 0.1))      # what nobody hears is not played
 		if not on and q.a.playing: q.a.stop(); q.b.stop()

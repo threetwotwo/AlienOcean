@@ -16,9 +16,9 @@
 ## Planted faults (-- --fault NAME, must FAIL): flat (Atlas a third of a tone off), echo (one way for each word), deaf (nothing steps back for music), repeat (no memory of what was heard), slack (a mark that starts again at every tremble), curve (a curve out of order), rush (every cue twelve times)
 ## Run: godot --headless --path . --script res://tests/test_sound.gd
 extends SceneTree
-var bad := 0; var fault := ""; var book: Dictionary; var bank: Dictionary
+var bad := 0; var told := 0; var fault := ""; var book: Dictionary; var bank: Dictionary
 func say(id: String, ok: bool, what: String) -> void:
-	print("%s %s  %s" % ["PASS" if ok else "FAIL", id, what]); if not ok: bad += 1
+	print("%s %s  %s" % ["PASS" if ok else "FAIL", id, what]); told += 1; if not ok: bad += 1
 func mind(seed_ := 29) -> SoundMind: return SoundMind.new(book.duplicate(true), bank, seed_)
 ## a made story: numbers and happenings of a second, by the clock only
 func story(t: float) -> Dictionary:
@@ -43,7 +43,7 @@ func _initialize() -> void:
 	if not GameSound.there(): print("FAIL S0  assets/sound is not there: run tools/fetch_assets.py"); quit(1); return
 	bank = JSON.parse_string(FileAccess.get_file_as_string(GameSound.DIR + "grains.json"))
 	if fault == "curve": book.beds["reef body"].db = [-10, ["deep", [[3, 0], [1, -4]]]]
-	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); _picture(); _touches(); await process_frame; _ship(); print("SOUND ", "ok" if bad == 0 else "%d wrong" % bad); quit(1 if bad > 0 else 0)
+	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); _picture(); _touches(); await process_frame; _ship(); bad += absi(14 - told); print("SOUND ", "ok" if bad == 0 else "%d wrong, %d of 14 told" % [bad, told]); quit(1 if bad > 0 else 0)      # (a check that broke off says nothing: that is a fault too)
 
 func _curves(v, at: String, wrong: Array) -> void:
 	if v is Dictionary: for k in v: _curves(v[k], at + " " + str(k), wrong)
@@ -101,7 +101,7 @@ func _beds() -> void:
 		m.tick(0.1, story(k * 0.1), k * 0.1)
 		for b: String in m.beds: for i in m.beds[b].lanes.size():
 			var l: Dictionary = m.beds[b].lanes[i]
-			if not l.fresh: continue
+			if not l.fresh or not m.beds[b].now: continue      # (now: worked out in this tick)
 			n += 1; var id := b + str(i)
 			if l.from + l.left + l.fade * (2.0 if book.beds[b].has("pitch") else 1.0) > float(l.file.s) + 0.01 or l.from < 0.0: over += 1
 			if was.has(id) and was[id][0] == l.file.file and absf(was[id][1] - l.from) < 0.2: back += 1

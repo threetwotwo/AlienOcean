@@ -25,14 +25,14 @@ func tick(dt: float, t: float, ear) -> void:
 		N.wet = maxf(float(N.get("wet", 0.0)) - dt / 16.0, 0.0); _of = null; return
 	if v != _of: _of = v; _w = {}
 	var f: Transform3D = v.frame(); var j: Dictionary = v.jets_now(); var H: Dictionary = ear.her; var s = v.sub; var m = v.moves; var c := 1.0 - exp(-dt / 0.08); var a = v.act(); var seated: bool = v.girl_aboard()
-	H.ship = f.origin; H.ship_l = j.jets[0][0] if not j.is_empty() else f * Vector3(-1.2, 0, 1); H.ship_r = j.jets[1][0] if not j.is_empty() else f * Vector3(1.2, 0, 1); H.board = f.origin + v.cabin().basis * Vector3(0, -0.15, -0.72); H.ring = v.cabin() * Vector3(0, -0.9, 0.2)
+	H.ship = f.origin; H.ship_l = _apart(f, j.jets[0][0] if not j.is_empty() else f * Vector3(-1.2, 0, 1)); H.ship_r = _apart(f, j.jets[1][0] if not j.is_empty() else f * Vector3(1.2, 0, 1)); H.board = f.origin + v.cabin().basis * Vector3(0, -0.15, -0.72); H.ring = v.cabin() * Vector3(0, -0.9, 0.2)
 	N.ship = 1.0; N.ship_near = near; N.at_ship = f.origin; N.ship_l = absf(m.spin[0]); N.ship_r = absf(m.spin[1]); N.ship_go = maxf(N.ship_l, N.ship_r); N.ship_beat = N.ship_go * TURNS * BLADES / TAU
 	N.ship_push = lerpf(float(N.get("ship_push", 0.0)), (s.throttle as Vector3).length(), c); N.ship_boost = lerpf(float(N.get("ship_boost", 0.0)), 1.0 if s.is_boosting else 0.0, 1.0 - exp(-dt / 0.25)); N.ship_v = v.velocity.length(); N.watch = v.watch
 	var tips := absf(m.engine[0] - float(_was("el", m.engine[0]))) + absf(m.engine[1] - float(_was("er", m.engine[1]))) + 0.7 * absf(m.tail - float(_was("tail", m.tail))); var ball: float = absf(v.cradle.dive.mv) + absf(v.cradle.lean.mv)
 	N.ship_servo = lerpf(float(N.get("ship_servo", 0.0)), minf(maxf(tips * 0.5 / maxf(dt, 1e-4), ball), 4.0), c)
 	var half := tan(deg_to_rad(ear.fov) * 0.5); N.ship_seen = lerpf(float(N.get("ship_seen", 0.0)), 1.0 if near < 1.3 else ear.inside(ear.eye, f.origin, ear.fov) * clampf(2.6 / (2.0 * half * near), 0.0, 1.0), 1.0 - exp(-dt / 0.25))
 	var on = v.get("wake_t"); N.power = move_toward(float(N.get("power", 0.0)), 1.0 if (seated and a.phase == "seated" if on == null else float(on) >= 0.0) else 0.0, dt / 1.2)
-	N.inside = move_toward(float(N.get("inside", 0.0)), 1.0 if near < v.WINDOW else 0.0, dt / 0.25)
+	N.inside = move_toward(float(N.get("inside", 0.0)), 1.0 if near < v.WINDOW else 0.0, dt / 0.09)
 
 	# the start-up, by the ship's own clock
 	var whole: float = 1.0 if v.get("wake_all") == null else float(v.get("wake_all"))
@@ -88,6 +88,8 @@ func tick(dt: float, t: float, ear) -> void:
 		for q: String in d.knocks: if t - float(_w.get("k" + q, -9.0)) > 0.12: _w["k" + q] = t; ear.say("dock " + q, H.atlas)
 		if _turned("clear", d.clear) and d.clear: ear.say("dock lets go", H.atlas)
 
+## the two engines are heard twice as far apart as they are, so that an ear can tell them from each other
+static func _apart(f: Transform3D, p: Vector3) -> Vector3: return p + f.basis.x * f.basis.x.dot(p - f.origin)
 ## the names of what has just happened in the start-up
 func _woke(v) -> Array: var w = v.get("wake_did"); return w if w != null else []
 func _was(k: String, now): var w = _w.get(k, now); _w[k] = now; return w
