@@ -9,12 +9,12 @@ const LeafMovers := preload("res://adapters/godot/leaf_movers.gd")
 const WaterSheet := preload("res://adapters/godot/water_sheet.gd")
 const SEG := 3.0              # m of stem a piece
 const LEAVES := 12            # on a piece
-const ENDS := [4.2, 6.0, 13.0, 26.0, 0.0]     # m: where the finest piece ends, and each coarser one; the last goes on
+const ENDS := [4.2, 7.0, 13.0, 26.0, 0.0]     # m: where the finest piece ends, and each coarser one; the last goes on
 const BAND := 6.0             # m of height that is one drawn node
 static var on := OS.get_environment("AO_KELP") != "0"
 var rec := {}; var surf := 0.0; var game = null
 var rope: Rope; var movers: LeafMovers = null; var sheet: WaterSheet = null
-var mat: ShaderMaterial; var stats := {}; var _water := {}; var _frac := Callable(); var _ready_ := false
+var mat: ShaderMaterial; var near_mat: ShaderMaterial; var stats := {}; var _water := {}; var _frac := Callable(); var _ready_ := false
 var stems: PackedFloat32Array
 
 static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, kite := false, leaves := LEAVES) -> ArrayMesh:
@@ -28,8 +28,8 @@ static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, kite :=
 	for k in leaves:
 		var at := Vector2((k + 0.5) / leaves, fposmod(k * 0.618034 + 0.11, 1.0))
 		if bulb_rows > 1:
-			var prof := [[0.0, 0.2], [0.2, 0.26], [0.38, 0.52], [0.54, 0.86], [0.7, 1.0], [0.85, 0.82], [1.0, 0.3]] if bulb_rows > 4 else [[0.0, 0.22], [0.36, 0.45], [0.68, 1.0], [1.0, 0.25]] if bulb_rows > 3 else [[0.0, 0.25], [0.62, 1.0], [1.0, 0.25]]
-			for q in prof: for i in sides + 1: put.call(Vector2(0, q[0]), at, Color(0.5, q[1], float(i) / sides))
+			var prof := [0.0, 0.1, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.94, 1.02] if bulb_rows > 4 else [0.0, 0.3, 0.5, 0.68, 0.86, 1.0] if bulb_rows > 3 else [0.0, 0.4, 0.68, 1.0]
+			for q in prof: for i in sides + 1: put.call(Vector2(0, q), at, Color(0.5, 1.0, float(i) / sides))
 			quads.call(v, prof.size(), sides + 1); v += prof.size() * (sides + 1)
 		for j in rows: for i in cols: var h := float(j) / (rows - 1); put.call(Vector2(2.0 * i / (cols - 1) - 1.0, pow(h, 1.1)), at, Color(1, 0, 0))
 		if kite: for q in [0, 2, 3, 3, 2, 4]: st.add_index(v + q)      # a leaf far off or in a shadow: its two ends are points
@@ -37,13 +37,19 @@ static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, kite :=
 		v += rows * cols
 	return st.commit()
 
+## one value of how kelp looks, for what is near and what is far
+func look(what: String, v: Variant) -> void: for q in [mat, near_mat]: q.set_shader_parameter(what, v)
+## both programs again from their files, for a tool that is tuning them
+func reload() -> void:
+	for q in [[mat, "kelp"], [near_mat, "kelp_near"]]: var sh := Shader.new(); sh.code = FileAccess.get_file_as_string("res://look/%s.gdshader" % q[1]).replace("#include \"res://look/kelp_body.gdshaderinc\"", FileAccess.get_file_as_string("res://look/kelp_body.gdshaderinc")); q[0].shader = sh
+
 func setup(r: Dictionary, surface_y: float) -> void:
 	rec = r; surf = surface_y; name = "Kelp"
 
 func _ready() -> void:
 	if not on: return
-	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader")
-	var pieces := [leaf_piece(16, 5, 8, 7), leaf_piece(8, 3, 5, 4), leaf_piece(5, 3, 3, 3), leaf_piece(4, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 5)];      # (the last holds 5 leaves for 12, each wider: for whole blocks of forest far off, and their shade)
+	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader"); near_mat = ShaderMaterial.new(); near_mat.shader = load("res://look/kelp_near.gdshader"); look("leaf_skin", load("res://look/kelp_leaf.png"))
+	var pieces := [leaf_piece(27, 7, 10, 10), leaf_piece(16, 5, 7, 6), leaf_piece(9, 3, 4, 4), leaf_piece(6, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 5)];      # (the last holds 5 leaves for 12, each wider: for whole blocks of forest far off, and their shade)
 	var cells := {}; var bands := {}; var n := 0
 	for pi in (rec.plants as Array).size():
 		var p: Dictionary = rec.plants[pi]
@@ -53,7 +59,7 @@ func _ready() -> void:
 			for k in ceili(L / SEG): var b := band_of(k * SEG, -p.at[2]); var q := [n, k * SEG, fposmod(s[3] * 3.7 + k * 0.37, 1.0), exp(-float(s[7]) * clampf(1.0 - k * SEG / maxf(-p.at[2], 1.0), 0.0, 1.0))]; (bands.get_or_add([pi, b], []) as Array).append(q); (cells.get_or_add(_cell(p), []) as Array).append(q)
 			n += 1
 	tab.resize(ceili(n / 1024.0) * 4096); for i in tab.size(): if tab[i] == null: tab[i] = 0.0
-	mat.set_shader_parameter("stems", ImageTexture.create_from_image(Image.create_from_data(1024, tab.size() / 4096, false, Image.FORMAT_RGBAF, PackedFloat32Array(tab).to_byte_array()))); mat.set_shader_parameter("seg_m", SEG)
+	look("stems", ImageTexture.create_from_image(Image.create_from_data(1024, tab.size() / 4096, false, Image.FORMAT_RGBAF, PackedFloat32Array(tab).to_byte_array()))); look("seg_m", SEG)
 	var c: Array = rec.current; _water = {"waves": [], "surf": surf, "depth": float(rec.depth), "current": Vector2(c[0], -c[1]), "bed": float(rec.get("bed", 0.35)), "eddy": float(rec.get("eddy", 0.05))}
 	var cur: Vector2 = _water.current
 	var far := {}
@@ -63,7 +69,8 @@ func _ready() -> void:
 	for key: Array in bands:
 		var p: Dictionary = rec.plants[key[0]]; var list: Array = bands[key]; var box := box_of(p, key[1], cur.normalized(), surf); var f: Array = far[_cell(p)]
 		for l in 6:      # the sixth throws the shade of all: a shadow needs no bulbs
-			var m := _put(pieces[l], list, box, ENDS[l - 1] if l in [1, 2, 3, 4] else 0.0, ENDS[l] if l < 5 else 0.0, l == 5); var up_: Node = f[1 if l == 5 else 0]; m.visibility_parent = m.get_path_to(up_)
+			var m := _put(pieces[l], list, box, ENDS[l - 1] if l in [1, 2, 3, 4] else 0.0, ENDS[l] if l < 5 else 0.0, l == 5); if l == 0: m.material_override = near_mat
+			var up_: Node = f[1 if l == 5 else 0]; m.visibility_parent = m.get_path_to(up_)
 	_holdfasts()
 	stats = {"plants": rec.plants.size(), "stems": n, "metres": tab.reduce(func(a, b): return a + b, 0.0), "nodes": bands.size() * 6 + cells.size() * 2, "piece_tris": pieces.map(func(q): return q.surface_get_array_index_len(0) / 3)}
 	process_priority = 5
@@ -115,7 +122,7 @@ static func holdfast(seed_: int, n := 64, sides := 5, rows := 8) -> ArrayMesh:
 
 func join(g) -> void:
 	## GameRoot's: the waves, the clock, who swims here
-	game = g; _water.waves = g.world_root.water.flow.comps; WaterSway.join(mat, 1.0)
+	game = g; _water.waves = g.world_root.water.flow.comps; for q in [mat, near_mat]: WaterSway.join(q, 1.0)
 	# the sun's shadow camera backs off as far as the roof stands over her, as under a cave's roof (sky_share.gd). At the open reef's 1 m the near map lost most of the roof's shade: a hard line on the sand that swam along with her (29 Dec)
 	_sun = g.world_root.light; _run_up = _sun.directional_shadow_pancake_size; _sun.directional_shadow_pancake_size = float(rec.depth) + 5.0
 	movers = LeafMovers.new(); movers.actors = g.actors; movers.schools = g.school_nodes; movers.parts_fn["girl"] = g.girl.parts; movers.parts_fn["lens"] = func(): return [] if g.cam == null else [[g.cam.global_position, g.cam.global_position, 0.22]]
@@ -123,7 +130,7 @@ func join(g) -> void:
 	if not sheet.open(128, 0.08): sheet = null
 	rope = Rope.new(); rope.sheet = sheet
 	if not rope.start(stems): rope = null; return
-	mat.set_shader_parameter("pose_now", rope.now); mat.set_shader_parameter("pose_was", rope.was); rope.step(0.1, time(), _water, PackedVector4Array(), Vector4(0, -1e6, 0, 0), 260); _ready_ = true
+	look("pose_now", rope.now); look("pose_was", rope.was); rope.step(0.1, time(), _water, PackedVector4Array(), Vector4(0, -1e6, 0, 0), 260); _ready_ = true
 
 var _sun: DirectionalLight3D = null; var _run_up := 1.0
 func _exit_tree() -> void: if is_instance_valid(_sun): _sun.directional_shadow_pancake_size = _run_up
@@ -142,7 +149,7 @@ func _process(dt: float) -> void:
 	if sheet != null: _stir(dt, rows)
 	rope.step(dt, time(), _water, rows, movers.bound)
 	var a := PackedVector4Array(); var b := PackedVector4Array(); var nb := mini(rows.size() / 4, 24); for i in 24: a.append(rows[4 * i] if i < nb else Vector4.ZERO); b.append(rows[4 * i + 1] if i < nb else Vector4.ZERO)
-	mat.set_shader_parameter("body_a", a); mat.set_shader_parameter("body_b", b); mat.set_shader_parameter("bodies", nb); mat.set_shader_parameter("body_bound", movers.bound); mat.set_shader_parameter("clock", fposmod(time(), 3600.0))
+	look("body_a", a); look("body_b", b); look("bodies", nb); look("body_bound", movers.bound); look("clock", fposmod(time(), 3600.0))
 
 var _bx := AABB()
 func _box() -> AABB:

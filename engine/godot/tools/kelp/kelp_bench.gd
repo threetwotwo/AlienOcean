@@ -22,7 +22,7 @@ func _initialize() -> void:
 	var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); var m := ShaderMaterial.new(); m.shader = load("res://look/seabed_surface.gdshader"); m.set_shader_parameter("sand_lock", 1.0)
 	var s := MeshInstance3D.new(); s.mesh = pl; s.material_override = m; s.position.y = LagoonWaterField.SURFACE_Y - 17.6; root.add_child(s)
 	var ws := WaterSway.new(); ws.flow = wr.water.flow; ws.flow.depth = 17.6; ws.time_fn = func(): return g.clock.t; root.add_child(ws)
-	kf = load("res://adapters/godot/kelp_forest.gd").new(); kf.setup(JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/kelp_forest/kelp.json")), LagoonWaterField.SURFACE_Y); root.add_child(kf); print("F ready ", Time.get_ticks_msec() / 1000, " ", kf.stats)
+	kf = load("res://adapters/godot/kelp_forest.gd").new(); kf.setup(JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("KELP") if OS.get_environment("KELP") != "" else "res://sandboxes/kelp_forest/kelp.json")), LagoonWaterField.SURFACE_Y); root.add_child(kf); print("F ready ", Time.get_ticks_msec() / 1000, " ", kf.stats)
 func _save() -> void: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [o.out, saved], 0.93); saved += 1
 func _process(dt: float) -> bool:
 	g.clock.t += dt
@@ -39,8 +39,8 @@ func _process(dt: float) -> bool:
 			seen = t; orders = js; if orders.is_empty(): return false
 		RenderingServer.render_loop_enabled = true; o = orders.pop_front(); n = 0; saved = 0; DirAccess.make_dir_recursive_absolute(o.out)
 		var z: Array = o.get("size", [960, 540]); root.size = Vector2i(z[0], z[1])
-		if o.has("reload"): var sh := Shader.new(); sh.code = FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://look/kelp.gdshader")); kf.mat.shader = sh
-		for q in o.get("mat", {}): var v = o.mat[q]; kf.mat.set_shader_parameter(q, Vector3(v[0], v[1], v[2]) if v is Array else v)
+		if o.has("reload"): kf.reload()
+		for q in o.get("mat", {}): var v = o.mat[q]; kf.look(q, Vector3(v[0], v[1], v[2]) if v is Array else v)
 		cam.look_at_from_position(w3(o.at), w3(o.to), Vector3.UP); wr.set_fov(float(o.get("fov", 60)))
 		if o.has("hour"): wr.hours = 24.0 * SkyClock.START_DAY + float(o.hour)
 	wr.apply(cam.global_position.y); var fw := -cam.global_transform.basis.z; wr.view_adapt(fw.y, 1.0 if n < 6 else dt, wr.water.level - cam.global_position.y, 17.6, fw); n += 1; var warm := int(o.get("warm", 10)); var s := maxf(n - warm, 0) / 30.0
