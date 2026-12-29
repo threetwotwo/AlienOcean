@@ -5,6 +5,7 @@
 ##   her.hull = m, when she sits in a ship: then `her` is the ship (pos its middle, hull the ball round it) and he flies ahead of it, in her sight; her.others = [{pos, vel, r}]: ships that wait near, he goes round them
 ##   env = WorldQuery (nearest_surface, floor_height, ray) or null; water_top = height of the surface there; now = the current's velocity
 extends RefCounted
+const Ears := preload("res://core/m39_companion/atlas_ears.gd")
 
 const RADIUS := 0.36          # the ball it keeps free of rock (m): the Lop with his blades hanging is 0.76 wide
 const SIDE := 1.0; const UP := 0.55; const AHEAD := 1.1            # his place before her shoulder (m), all of him in the player's picture: lower and further back he hung half out of it
@@ -75,6 +76,7 @@ const ASK := 0.1; const SIDES := [1.0, -1.0, 0.0]      # s between two looks for
 var rock_at := {}; var ask_t := 0.0; var ask_i := 0
 var errand_vel := Vector3.ZERO; var lands := false      # the errand moves with a ship; it is that ship's lid (atlas_perch.gd): over it the ship's ball no longer keeps him off
 const OVER_LID := 0.94      # he is over the lid within 20 degrees of straight up
+var lift := 0.0; var tip := 0.0      # what his ears do to him as they stroke (atlas_ears.gd): m up, rad of lean
 var ship_yaw := NAN      # which way the ship faced a tick ago
 func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vector3.ZERO) -> void:
 	bob += dt
@@ -84,7 +86,7 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 		if c < least - 0.001: least = c; best = s
 	swap_t = swap_t + dt if least + 0.35 < here else 0.0
 	if swap_t > (SWAP_AFTER if here < 0.8 else 0.10) - 1e-6: side = best; swap_t = 0.0
-	var goal: Vector3 = (seat(her, side) if errand == null else errand) + Vector3(0, 0.035 * sin(bob * 1.15), 0)
+	var goal: Vector3 = (seat(her, side) if errand == null else errand) + Vector3(0.018 * Ears.wander(bob * 0.71, 21.0), 0.042 * Ears.wander(bob * 0.95, 22.0) + lift, 0.018 * Ears.wander(bob * 0.63, 23.0))      # (never twice the same: a plain wave was seen as a machine's)
 	# going to the other side it passes before her, never through her or the picture
 	var rel: Vector3 = pos - her.pos; var to: Vector3 = goal - her.pos
 	if errand == null and side != 0.0 and Vector2(rel.x, rel.z).dot(Vector2(to.x, to.z)) < 0.0 and rel.length() < 2.2 and not her.get("busy", false) and not her.has("hull"):
@@ -135,8 +137,8 @@ func face(dt: float, her: Dictionary, hv: Vector3, level := 0.0) -> void:
 		yaw_to += clampf(wrapf(atan2(-l.x, -l.z) - yaw_to, -PI, PI), -TURN_MAX * dt, TURN_MAX * dt)      # a big turn is taken calmly
 		var ty := yaw + wrapf(yaw_to - yaw, -PI, PI); var s := _spring(yaw, yaw_v, ty, TURN_HALF, dt); yaw = wrapf(s[0], -PI, PI); yaw_v = s[1]
 	var fwd := Vector3(-sin(yaw), 0, -cos(yaw)); var right := Vector3(-fwd.z, 0, fwd.x)
-	var s2 := _spring(pitch, pitch_v, clampf(asin(clampf(l.normalized().y, -0.82, 0.82)) - push.dot(fwd) * 0.022, -0.62, 0.52) * (1.0 - level), LEAN_HALF, dt); pitch = s2[0]; pitch_v = s2[1]
-	var s3 := _spring(roll, roll_v, clampf(yaw_v * 0.22 - push.dot(right) * 0.028, -0.34, 0.34) * (1.0 - level), LEAN_HALF, dt); roll = s3[0]; roll_v = s3[1]
+	var s2 := _spring(pitch, pitch_v, clampf(asin(clampf(l.normalized().y, -0.82, 0.82)) - push.dot(fwd) * 0.022 + 0.020 * Ears.wander(bob * 1.05, 24.0), -0.62, 0.52) * (1.0 - level), LEAN_HALF, dt); pitch = s2[0]; pitch_v = s2[1]
+	var s3 := _spring(roll, roll_v, clampf(yaw_v * 0.22 - push.dot(right) * 0.028 + 0.032 * Ears.wander(bob * 0.85, 25.0) + tip, -0.34, 0.34) * (1.0 - level), LEAN_HALF, dt); roll = s3[0]; roll_v = s3[1]
 
 ## The speed he asks for never closes on her faster than he can still give way: when she turns into him he slides out with her, before they meet.
 func _clear_of_her(want: Vector3, her: Dictionary, ago: float) -> Vector3:

@@ -54,10 +54,11 @@ func tick(dt: float, inp, water, t: float) -> void:
 	s.config.surface_y = water.water_y(p.x, p.z, t) if water.level > -999.0 else -1000.0
 	if wq == null:
 		wq = WorldQuery.new(get_world_3d(), 1); wq.exclude.append(body.get_rid()); benv = wq.as_env()
-	if senses != null and senses.wq == null: senses.wq = wq
+	if senses != null and senses.wq == null: senses.wq = wq; senses.hears = hear; add_to_group("her_ears")      # (her_ears: whatever makes a sound calls hear on this group)
+	if senses != null: var seen_ = brig.brain_out.get("focusId"); senses.watched = "" if seen_ == null else String(seen_)
 	wq.top = s.pos.y + 0.05      # floor rays start at the eye (from higher up a cave roof reads as floor)
 	brig.update_timers(dt)
-	_limbs_at = -1; pose = brig.update_swim(dt, s, null, t, benv, senses.sense(s.pos) if senses != null else null)
+	_limbs_at = -1; pose = brig.update_swim(dt, s, null, t, benv, senses.sense(s.pos, brig.brain_out.get("gazeDirWorld", Vector3.ZERO)) if senses != null else null)
 	_capsule_from_pose()
 
 ## Draw the pose (after the camera decided whether the head shows). alpha: the camera's body_alpha.
@@ -71,6 +72,8 @@ func draw(alpha := 1.0) -> void:
 	if mq.skin_body != null and "rides" in mq.skin_body:      # in a vessel's cabin there is air, and it goes along with her
 		var ab = body.motor.act.aboard if body.motor.act.kind == "aboard" else null; var dry: float = ab.vessel.air_at((pose.headMat as Transform3D).origin) if ab != null and ab.vessel != null and ab.vessel.has_method("air_at") else 0.0
 		mq.skin_body.rides = ab.vessel.room() if dry > 0.0 else null; mq.skin_body.in_air = maxf(mq.skin_body.in_air, dry)
+	if mq.skin_body != null and "LID_DOWN" in mq.skin_body: brig.lid_down = mq.skin_body.LID_DOWN if OS.get_environment("AO_GIRL_EYE_SIDE") != "0" else brig.LID_TRACK      # (girl_model.gd) her lids as she looks down
+	if mq.skin_body != null and "cloth" in mq.skin_body and mq.skin_body.cloth != null: mq.skin_body.cloth.lungs = brig.lungs      # her chest and belly swell under her jacket
 	if mq.skin_body != null and "pack" in mq.skin_body and mq.skin_body.pack != null:      # her backpack breathes with her and pushes while she swims (girl_pack.gd)
 		var pk = mq.skin_body.pack; pk.breath = clampf(float(brig.brain_out.get("breathSignal", 0.4)), 0.0, 1.0)
 		var sw = body.motor.swimmer; var swims := clampf((sw.vel.length() - 0.6) / 4.2, 0.0, 1.0)

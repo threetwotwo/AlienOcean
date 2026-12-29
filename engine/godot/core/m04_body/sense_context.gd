@@ -11,6 +11,8 @@
 ##              (0.87, maxRange 20, as Thalassa's closest fish).
 ##   landmarks  static reef pieces (rock heads, the arch, coral heads) in place of Thalassa's archList / caveNodes /
 ##              thermalVents.
+##   lives      (0.3.0) the animals of a place read from a record, one POI each, and Atlas ('kora')
+##   still      (0.3.0) its corals and trees, already thinned and near her
 ## Left out (we have none): the ship interior POIs, Nautilus / Pelagos vessels, the hull fields, KORA's locked target.
 ## Budget (the brain runs in the player phase of every game tick): at most MAX_POIS, nearest first; line of sight is one
 ## ray per POI, cached LOS_REFRESH ticks and at most LOS_RAYS new rays per tick; a POI not yet tested counts as hidden.
@@ -27,6 +29,9 @@ const KIND_MAP := {"companion": "kora", "fish": "fauna", "predator": "fauna", "f
 
 var world = null                # WorldQuery: ray(from, to) -> {position, normal} or {} (null = everything visible)
 var landmarks: Array = []       # POI records, static
+var lives: Array = []           # POI records of what lives here (positions fresh each tick)
+var still: Array = []           # POI records of what stands here
+const MAX_STILL := 6            # so many still things at most among the MAX_POIS: a coral at every hand's breadth would push out the fish
 var registry = null             # ActorRegistry
 var self_id := ""
 var _actors: Array = []         # the nearest actors at the last scan (registry Actor objects)
@@ -69,6 +74,14 @@ func build(head: Vector3, camera_fwd, schools: Array) -> Dictionary:
 	for lm in landmarks:
 		if (lm.pos as Vector3).distance_to(head) <= minf(VISION_RANGE, float(lm.get("maxRange", VISION_RANGE))):
 			pois.append(lm)
+	for q in lives: if (q.pos as Vector3).distance_to(head) <= float(q.maxRange): pois.append(q)
+	if not still.is_empty():
+		var near := []; var f: Vector3 = camera_fwd if camera_fwd != null else Vector3.ZERO
+		for q in still:      # those before her: behind her she sees none
+			var v: Vector3 = q.pos - head; var l := v.length()
+			if l <= float(q.maxRange) and (f == Vector3.ZERO or v.dot(f) > 0.52 * l): near.append([(l - 2.0 * float(q.selfRadius)) * (2.0 - v.dot(f) / l), q])
+		near.sort_custom(func(a, b): return a[0] < b[0])
+		for q in near.slice(0, MAX_STILL): pois.append(q[1])
 	if pois.size() > MAX_POIS:
 		# the 16 nearest of some 300 things: the far ones go first, by the 16th distance, so only a handful is put in order (24 Dec 2026: all of them were)
 		var far := PackedFloat64Array(); far.resize(pois.size())

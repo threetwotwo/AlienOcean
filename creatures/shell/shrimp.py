@@ -67,7 +67,7 @@ class Shrimp:
         d = s.r['tail']; g = d['rings'][i]; k = np.arange(len(d['top'])); T, B, W = CubicSpline(k, s.at(d['top'])), CubicSpline(k, s.at(d['hem'])), PchipInterpolator(k, d['w']); C = lambda x: lerp(T(x), B(x), .50); s.tT, s.tB, s.tC, s.tW = T, B, C, W; a, e = g['at']
         def mid(u, b):
             q = np.clip((np.abs(b) - .55) / .45, 0, 1); m = (a + e) / 2; x = np.clip(m + (lerp(a, e, u) - m) * (1 + g['fan'] * q ** 1.5) + g.get('back', 0) * q ** 2, -.4, 6.35); lobe = 1 - .66 * (1 - np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** np.where(u > .5, g.get('corner', 2.6), 2.6), 0, 1))) * q ** 1.6 + g.get('point', 0.) * ss(u, .45, .97) * q ** 2 if i < 5 else 1.      # the flap ends in a round, of some with a drawn-out hind corner
-            return s.egg(x, T(x), C(x), B(x), W(x), b, g['round'], g['grow'] * (1 + (.055 if i else -.02) * (u - .45)) * (1 - .22 * ss(u, .72, 1.) ** 2 * (i == 5) - .045 * ss(u, .84, 1.) * (i == 0)), g['drop'] * lobe)
+            return s.egg(x, T(x), C(x), B(x), W(x), b, g['round'], g['grow'] * (1 + (g.get('step', .055) if i else -.02) * (u - .45)) * (1 - .22 * ss(u, .72, 1.) ** 2 * (i == 5) - .045 * ss(u, .84, 1.) * (i == 0)), g['drop'] * lobe)
         return mid
 
     def mass(s, w):
@@ -168,6 +168,7 @@ class Shrimp:
                 w = r['pads']; a, b = side(w['root'], sd), side(w['elbow'], sd); bone('picka' + q, 'thorax', a); add('picka' + q, tube([a, lerp(a, b, .5) + [0, 0, .03], b], w['arm']), 10, 10, 'picka' + q, 'pad', thin=.2, share=sh('picka'), dens=.6, info=dict(j=0))
                 for j, p in enumerate(w['list']): n = 'pick' + 'bcd'[j]; as_ = A(w.get('askew', [0, 0, 0]), float) * (j / 2 if sd < 0 else 0); bone(n + q, 'pick' + 'abc'[j] + q, side(p['line'][0], sd) + as_); add(n + q, cushion([side(x, sd) + as_ for x in p['line']], (p['lo'], p['hi']), p['dome'], side(p['up'], sd), side(p['out'], sd), p.get('hollow', .35), wave=p.get('wave', 0.), seed=s.seed + j), 30, 40, n + q, 'pad', thin=.3, share=sh(n), dens=1., info=dict(j=j + 1))
             if 'great' in r: s.great(r['great'], sd, q, sh)
+            if 'arms' in r: s.arm(r['arms'], sd, q, sh)
             # limbs: walking pairs carry their names for the gait; pincers get a second finger
             for key, l in r['limbs'].items():
                 nm = [key + x for x in 'abcd'[:len(l['r'])]]; pts = [A(p, float) for p in l['line']]
@@ -187,16 +188,40 @@ class Shrimp:
             for i, L_ in enumerate(r['swim']['long']):
                 b0, c0 = s.tB(i + .55), s.tC(i + .55); p0 = side([lerp(c0[0], b0[0], r['swim'].get('at', .62)), float(s.tW(i + .55)) * .52, lerp(c0[1], b0[1], r['swim'].get('at', .62))], sd); ln = r['swim'].get('lean', [-.62, -.60]); d = unit(A([ln[0], .02 * sd, ln[1]])); n = 'swim%d' % (i + 1); bone(n + q, 'a%d' % (i + 1), p0); w = r['swim']['w']; bl = leaf([p0, p0 + d * L_ * .5 + [.02, 0, 0], p0 + d * L_], (.25, .85 * sd, -.4), [w * .5, w, w * .9, .01], [w * .5, w, w * .9, .01], camber=.012 * sd); s.fringe('hair' + n + q, n + q, bl, *rim(int(34 * hairy), .30), r['swim'].get('hair', .055), lean=d) if r['swim'].get('hair', .055) else None; add(n + q, sheet(bl, .008, 8, 6), 12, 8, n + q, 'swim', thin=.6, share=sh(n), dens=.6, clear='plate', soft=gl)
         return s
+    def comb(s, name, rows, step, way, us=(.06, .95), r=.16):
+        """rows of hooked thorns that run along a piece like the teeth of a saw: rows = [(v, how long at its root end, at its far end)], step = from thorn to thorn, way = where they all point. The same row on every arm, and no two thorns of one height"""
+        q = next(q for q in s.S if q.name == name); g = np.random.default_rng(s.seed + len(s.S)); m = max(int(q.high * (us[1] - us[0]) / step), 2); U, V, L = [], [], []
+        for i, (v, a, b) in enumerate(rows): u = lerp(us[0], us[1], (np.arange(m) + .5 * (i % 2) + .25 + g.normal(0, .06, m)) / m); U.append(u); V.append(np.full(m, v) + g.normal(0, .006, m)); L.append(lerp(a, b, u) * np.exp(g.normal(0, .13, m)))
+        u, v, L = np.clip(np.concatenate(U), 0, 1), np.mod(np.concatenate(V), .9999), np.concatenate(L); P, N = outward(q.f, u, v); N = N * (-1 if q.flip else 1); w = unit(A(way, float)); s.S.append(Thorns('thorn' + name, bristle(P - N * L[:, None] * .12, N + w * .35, L, w * .42, .05, s.seed + len(s.S)), L * r, (q, u, v), seed=len(s.S)))
+    def arm(s, g, sd, q, sh):
+        """great arms that end in a hand: a slim root, an upper arm that swells toward the elbow, a wrist like a cup, a flat palm, and two long fingers that cross at their hooked tips. line = hip, elbow, wrist, hinge, tip, where they stand in the world"""
+        p = [A(x, float) for x in g['line']]; p = p[:1] + [lean(x, s.r['lean'], True) for x in p[1:]] if 'lean' in s.r else p; p = [side(x, sd) for x in p]; nm = ['claw' + x + q for x in 'abcde']; L = [np.linalg.norm(y - x) for x, y in zip(p, p[1:])]; D = [unit(y - x) for x, y in zip(p, p[1:])]; wide = side(g['open'], sd); info = lambda j: dict(key='claw', j=j, long=L[min(j, 3)], sd=sd)
+        for j in range(4): s.bone(nm[j], 'thorax' if j == 0 else nm[j - 1], p[j])
+        w = unit(wide - D[2] * (wide @ D[2])); n = np.cross(D[2], w); bow = unit(np.cross(D[0], np.cross(D[0], [0, 0, 1.]))) * -L[0] * g.get('bow', .05)
+        s.add(nm[0], tube([p[0] - D[0] * .03, lerp(p[0], p[1], .5) + bow, p[1] + D[0] * .035], _fn(g['upper']), lambda t: _fn(g['upper'])(t) * 1.08, (0, 0, 1), 2.3, (.03, .10)), 28, 20, nm[0], 'arm', share=sh('clawa'), thin=.3, dens=1.2, clear='rod', soft='stem', info=info(0))
+        s.add(nm[1], tube([p[1] - D[1] * .05, lerp(p[1], p[2], .5) + unit(p[1] - (p[0] + p[2]) / 2) * L[1] * .06, p[2] + D[1] * .03], _fn(g['wrist']), lambda t: _fn(g['wrist'])(t) * 1.05, (0, 0, 1), 2.3, (.12, .12)), 18, 20, nm[1], 'arm', share=sh('clawb'), thin=.2, dens=1.2, info=info(1))
+        r0 = float(_fn(g['upper'])(0.)); up_ = s.r.get('hipup', .10); inn = side([g['line'][0][0] - .015, .10, g['line'][0][2] + up_], sd); s.add('clawhip' + q, tube([inn, lerp(inn, p[0], .62) - [0, 0, .35 * up_], p[0] + D[0] * r0 * .9], [r0 * x for x in (1.9, 1.75, 1.2)], ends=(.1, .10), shape=lambda u, a: 1 - .16 * np.exp(-((u - .60) / .05) ** 2)), 12, 16, 'thorax', 'arm', share=sh('clawhip'), thin=.25, dens=.8, info=info(-1))
+        palm = tube([p[2] - D[2] * .045, lerp(p[2], p[3], .5) - n * 0, p[3] + D[2] * .05], lambda t: _fn(g['palm'])(t) * g.get('flat', .72), _fn(g['palm']), w, 2.5, (.10, .16)); s.add(nm[2], palm, 26, 26, nm[2], 'arm', share=sh('clawc'), thin=.2, dens=1.3, info=info(2))
+        h, off = g['fingers'], g['gap']; a = p[3]; ln = L[3]; d = D[3]; w2 = unit(w - d * (w @ d))
+        for k, (name, par, sg) in enumerate(((nm[3], None, -1), (nm[4], nm[2], 1))):
+            if par: s.bone(name, par, a + w2 * off[0] * sg)
+            c = [a - d * .07 + w2 * off[0] * sg * .9, a + d * ln * .30 + w2 * off[1] * sg, a + d * ln * .72 + w2 * off[2] * sg, a + d * ln * (1.0 + .02 * sg) + w2 * off[3] * sg]; s.add(name, tube(c, lambda t: _fn(h)(t) * .80, _fn(h), w2, 2.2, (.08, .02)), 22, 14, name, 'arm', share=sh('claw' + 'de'[k]), thin=.55, dens=1.2, info=info(3 + k))
+        for j, key in enumerate(('upper', 'wrist', 'palm')):
+            rows = g['thorns'].get(key)
+            if rows: s.comb(nm[j], [(x if sd > 0 else (.5 - x) % 1, a_, b_) for x, a_, b_ in rows], g.get('step', .07), D[j], g['thorns'].get(key + '_at', (.06, .93)))
+        if g.get('hair'):      # long clear bristles between the thorns
+            r_ = np.random.default_rng(s.seed + 77)
+            for j in (1, 2): m = int(g['hair'][0] * L[j] / L[2]); u, v = r_.uniform(.05, .97, m), r_.random(m); k_ = next(x for x in s.S if x.name == nm[j]); P, N = outward(k_.f, u, v); N = N * (-1 if k_.flip else 1); s.hairs('hair' + nm[j], nm[j], P, N + D[j] * .5, g['hair'][1], D[j] * .25, .2)
     def great(s, g, sd, q, sh):
         """claws that are shields: arm, wrist, then a plate as large as the back shell: its outline and its fields of colour are read off a living one that shows it broadside (t = 0 wrist .. 1 tip along its middle line, h = how far above or below that line, units).
         Every field swells a little out of the plate, the wrist end is ruffled and thorned, the far rim finely scalloped; a small finger lies along the lower edge"""
         a, b = (side(p, sd) for p in g['arm']); m, w0 = (side(p, sd) for p in g['wrist']); w1 = side(g['tip'], sd); s.bone('clawa' + q, 'thorax', a); s.bone('clawb' + q, 'clawa' + q, b); s.bone('clawc' + q, 'clawb' + q, w0); L = np.linalg.norm(w1 - w0)
-        s.add('clawa' + q, tube([a, lerp(a, b, .55) + [-.03, 0, .02], b], g['arm_r']), 10, 12, 'clawa' + q, 'limb', share=sh('clawa'), dens=.7, info=dict(key='great', j=0, span=(0., .5)))
+        s.add('clawa' + q, tube([a, lerp(a, b, .55) + [-.03, 0, .02], b], g['arm_r']), 10, 12, 'clawa' + q, 'limb', share=sh('clawa'), dens=.7, info=dict(key='great', j=0, span=(0., .46)))
         d = unit(w1 - w0); nrm = unit(side(g['face'], sd)); nrm = unit(nrm - d * (nrm @ d)); hi_dir = np.cross(nrm, d) * sd; hi_dir = hi_dir if hi_dir[2] > 0 else -hi_dir; hi, lo = _fn(g['hi']), _fn(g['lo'])
-        s.add('clawb' + q, cushion([b - side([0, .02, 0], sd), m, w0 + d * .10], ([.075, .12, .13, .09], [.075, .12, .13, .09]), .085, (0, 0, 1), nrm, .9), 12, 16, 'clawb' + q, 'pad', thin=.2, share=sh('clawb'), dens=.7, info=dict(j=0))
-        fields = marks([[(x * L, y) for x, y in p] for p in g['fields']], (-.3, -1., L + .3, 1.2)); r_ = np.random.default_rng(s.seed + (5 if sd > 0 else 9)); off = r_.normal(0, .012, 2); grow = r_.normal(0, .004)
+        s.add('clawb' + q, tube([b - side([0, .04, 0], sd), m, w0 + d * .10], [.078, .095, .110, .100, .070], [.080, .115, .135, .120, .080], (0, 0, 1), 2.2, (.22, .25)), 14, 16, 'clawb' + q, 'limb', thin=.2, share=sh('clawb'), dens=.7, info=dict(key='great', j=1, span=(.16, .62)))
+        fields = marks([[(x * L, y) for x, y in p] for p in g['fields']], (-.3, -1., L + .3, 1.2), soft=g.get('soft', .022)); r_ = np.random.default_rng(s.seed + (5 if sd > 0 else 9)); off = r_.normal(0, .012, 2); grow = r_.normal(0, .004) + g.get('grow', 0.)
         def deep(P):      # how deep inside a field of colour: the lines wander, on either side in their own way
-            wv = np.stack([noise(P * 2.6, s.seed + 31 + sd), noise(P * 2.6, s.seed + 41 + sd)], -1) * .045; x, y = (P - w0) @ d, (P - w0) @ hi_dir; return fields(x + off[0] + wv[..., 0], y + off[1] + wv[..., 1]) + grow
+            wv = np.stack([noise(P * 2.6, s.seed + 31 + sd), noise(P * 2.6, s.seed + 41 + sd)], -1) * g.get('wander', .045); x, y = (P - w0) @ d, (P - w0) @ hi_dir; return fields(x + off[0] + wv[..., 0], y + off[1] + wv[..., 1]) + grow
         run = lambda u: u + .05 * np.sin(2 * np.pi * u) * -1      # rows gather at the wrist and at the tip
         def flat(u, b, out=True):
             t = run(u); H, B = hi(t), -lo(t); k = np.sqrt(np.clip(1 - np.abs(2 * t - 1) ** 26, 0, 1)); y = lerp(B, H, (b + 1) / 2) * k
@@ -206,9 +231,9 @@ class Shrimp:
             P, t, y = flat(u, b); f = deep(P); puff = ss(f, -.035, .13); e = np.abs(b); fr = ss(t, .24, .03)
             o = g.get('bulge', .085) * (1 - b ** 2) * np.sin(np.pi * np.clip(t, .02, .98) ** .8) + g.get('puff', .045) * puff * (1 - e ** 8) + .055 * np.exp(-((t - .175) / .075) ** 2 - ((y - .28) / .12) ** 2) + g.get('ruffle', .05) * fr * np.sin(y * 21 + 2. * np.sin(t * 40)) * (.35 + .65 * e) + .016 * np.sin(t * 9 + 1.) * e ** 5 * ss(t, .1, .3) + .05 * np.sin(np.pi * t)
             return P + nrm * o[..., None]
-        info = dict(d=d, hi=hi_dir, sd=sd, deep=deep, at=lambda P: ((P - w0) @ d / L, (P - w0) @ hi_dir), hem=(lo, hi)); s.add('clawc' + q, sheet(palm, lambda u, b: .040 * (1 - .55 * b ** 2) * (1 - .3 * u), 24, 7, face=nrm), 120, 40, 'clawc' + q, 'shield', thin=lambda u, v, P: .12 + .5 * ss(np.abs(np.where(v > .5, 3 - 4 * v, 4 * v - 1)), .55, 1.), dens=1.2, least=(13, 10), inner=.4, info=info)
+        info = dict(d=d, hi=hi_dir, sd=sd, deep=deep, at=lambda P: ((P - w0) @ d / L, (P - w0) @ hi_dir), hem=(lo, hi)); s.add('clawc' + q, sheet(palm, lambda u, b, k_=g.get('thick', .040): k_ * (1 - .42 * b ** 2 + .22 * np.exp(-((np.abs(b) - .93) / .05) ** 2)) * (1 - .25 * u), 24, 7, face=nrm), 120, 40, 'clawc' + q, 'shield', thin=lambda u, v, P: ss(u, .10, .30) * (.12 + .5 * ss(np.abs(np.where(v > .5, 3 - 4 * v, 4 * v - 1)), .55, 1.)) * (1 - .9 * ss(u, .56, .62) * (np.where(v > .5, 3 - 4 * v, 4 * v - 1) < -.6)), dens=1.2, least=(13, 10), inner=.4, info=info)      # (no light through the edge that lies over the finger)
         fg = g['finger']; pt = lambda t, h, o: w0 + d * t * L + hi_dir * h + nrm * o; h0 = pt(*fg['line'][0], .03); s.bone('clawd' + q, 'clawc' + q, h0); fi = curve([pt(*x, o) for x, o in zip(fg['line'], fg['off'])])
-        s.add('clawd' + q, sheet(leaf(fi, hi_dir, fg['lo'], fg['hi']), lambda u, b: .034 * (1 - .6 * b ** 2) * (1 - .4 * u), 8, 8, face=nrm), 22, 14, 'clawd' + q, 'shield', thin=.35, share=sh('clawd'), info=dict(info, finger=True))
+        s.add('clawd' + q, sheet(leaf(fi, hi_dir, fg['lo'], fg['hi']), lambda u, b, k_=g.get('thick', .040): k_ * (1 - .42 * b ** 2) * (1 - .30 * u), 8, 8, face=nrm), 22, 14, 'clawd' + q, 'shield', thin=.35, share=sh('clawd'), info=dict(info, finger=True))
     BOX = (-1.75, .70, 1.20, 2.05)      # x0, z0, x1, z1 of the picture of the inside
     def inside(s, W=640, H=320):
         """what lies in the clear body, seen from the side: upper half the organs' colour, lower half how far the skin (r) and the organs (g) reach to either side of the middle"""

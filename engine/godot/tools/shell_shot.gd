@@ -34,7 +34,7 @@ func _process(_d: float) -> bool:
 		OS.delay_msec(100); for l in FileAccess.get_file_as_string(f).split("\n", false): var kv := l.split("=", true, 1); OS.set_environment(kv[0], kv[1])
 		DirAccess.remove_absolute(f)
 		if _env("QUIT", "") == "1": quit(); return true
-		var of := "res://assets/creatures/%s/" % (_env("WHO", "") if _env("WHO", "") != "" else _env("KIND", "harlequin_shrimp"))
+		var of := "res://assets/creatures/%s/%s" % [_env("KIND", "harlequin_shrimp"), _env("WHO", "")]
 		for p in ["res://fish/shell.gdshader", "res://fish/shell_hair.gdshader", of + "body.glb", of + "body_LOD1.glb", of + "body_LOD2.glb"]: ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_REPLACE_DEEP)
 		cams = _env("CAMS", "side").split(","); frames = int(_env("FRAMES", "0")); ci = -1; n = 0; wait = 3; idle = false; _cast()
 	for i in a.size(): if _env("MOOD", "calm") != "calm": a[i].feel(_env("MOOD", "calm"), 1.0, cam.global_position)
