@@ -10,7 +10,7 @@ const LeafMovers := preload("res://adapters/godot/leaf_movers.gd")
 const WaterSheet := preload("res://adapters/godot/water_sheet.gd")
 const SEG := 3.0              # m of stem a piece
 const LEAVES := 9            # on a piece
-const ENDS := [4.2, 7.0, 13.0, 26.0, 0.0]     # m: where the finest piece ends, and each coarser one; the last goes on
+const ENDS := [4.2, 7.0, 12.0, 19.0, 0.0]     # m: where the finest piece ends, and each coarser one; the last goes on
 const BAND := 6.0             # m of height that is one drawn node
 static var on := OS.get_environment("AO_KELP") != "0"
 var rec := {}; var surf := 0.0; var game = null
@@ -53,7 +53,7 @@ func setup(r: Dictionary, surface_y: float) -> void:
 func _ready() -> void:
 	if not on: return
 	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader"); near_mat = ShaderMaterial.new(); near_mat.shader = load("res://look/kelp_near.gdshader"); var skin: Image = (load("res://look/kelp_leaf.png") as Texture2D).get_image(); skin.generate_mipmaps(); look("leaf_skin", ImageTexture.create_from_image(skin)); var inner: Image = (load("res://look/kelp_leaf_in.png") as Texture2D).get_image(); inner.generate_mipmaps(); near_mat.set_shader_parameter("leaf_in", ImageTexture.create_from_image(inner))
-	var pieces := [leaf_piece(27, 7, 10, 10), leaf_piece(16, 5, 7, 6), leaf_piece(9, 3, 4, 4), leaf_piece(6, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 4)];      # (the last holds 4 leaves for 9, each wider: for whole blocks of forest far off, and their shade)
+	var pieces := [leaf_piece(27, 7, 10, 10), leaf_piece(16, 5, 7, 6), leaf_piece(9, 3, 4, 3), leaf_piece(6, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 4)];      # (the last holds 4 leaves for 9, each wider: for whole blocks of forest far off, and their shade)
 	var cells := {}; var bands := {}; var n := 0
 	var big := leaf_of(rec); look("leaf_wide", big.y)
 	for pi in (rec.plants as Array).size():

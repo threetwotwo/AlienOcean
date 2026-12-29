@@ -1,7 +1,7 @@
 ## Kelp bench 0.1.0 (thread "Grow a forest of kelp", 29 Dec 2026): kelp in the game's own water and light over plain sand, no rocks, no girl (a body of her size swims instead). Loads in a minute, so form,
 ## colour and movement are judged here before the whole place. For her and the rocks: tools/kelp/kelp_film.gd.
 ## xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/kelp/kelp_bench.gd -- orders.json      WATCH=file: more orders when these are done ("quit" ends)
-## orders: [{"out": folder, "at": [x, y, z], "to": [x, y, z] (record coordinates), "fov": 60, "frames": how many are saved, "warm": 10, "every": 1, "body": [[x, y, z], [x, y, z], m/s], "reload": 1, "mat": {uniform: value}, "hour": 13.5}]
+## orders: [{"out": folder, "at": [x, y, z], "to": [x, y, z] (record coordinates), "fov": 60, "frames": how many are saved, "warm": 10, "every": 1, "body": [[x, y, z], [x, y, z], m/s], "reload": 1, "mat": {uniform: value}, "hour": 13.5, "board": [x, y, z, wide, high]}]
 extends SceneTree
 class Body: 
 	var p := Vector3(0, -99, 0); var d := Vector3(0, 0, -1)
@@ -42,6 +42,7 @@ func _process(dt: float) -> bool:
 		if o.has("reload"): kf.reload()
 		for q in o.get("mat", {}): var v = o.mat[q]; kf.look(q, Vector3(v[0], v[1], v[2]) if v is Array else v)
 		cam.look_at_from_position(w3(o.at), w3(o.to), Vector3.UP); wr.set_fov(float(o.get("fov", 60)))
+		if o.has("board"): var bo := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(o.board[3], o.board[4]); bo.mesh = qm; var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bm.albedo_color = Color(1, 0, 1); bm.disable_fog = true; bo.material_override = bm; bo.position = w3(o.board); root.add_child(bo)      # (a pink board behind a row of kelp: what is seen of it is what a maze wall lets through)
 		if o.has("hour"): wr.hours = 24.0 * SkyClock.START_DAY + float(o.hour)
 	wr.apply(cam.global_position.y); var fw := -cam.global_transform.basis.z; wr.view_adapt(fw.y, 1.0 if n < 6 else dt, wr.water.level - cam.global_position.y, 17.6, fw); n += 1; var warm := int(o.get("warm", 10)); var s := maxf(n - warm, 0) / 30.0
 	if o.has("body"): var a := w3(o.body[0]); var b := w3(o.body[1]); g.girl.d = (b - a).normalized(); g.girl.p = a + g.girl.d * minf(float(o.body[2]) * s, a.distance_to(b))
