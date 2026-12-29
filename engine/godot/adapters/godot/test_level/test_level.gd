@@ -204,6 +204,7 @@ func _add_reef_cells(dir: String, lib: String) -> void:
 		if not f.ends_with(".scn"): continue
 		var c := (load(dir.path_join(f)) as PackedScene).instantiate() as ReefCell
 		c.name = "Reef_" + f.get_basename(); root.add_child(c); reef_cells.append(c)
+	KeptShade.take(root)      # (they stand beside the place, not in it)
 	print("REEF CELLS %d from %s" % [reef_cells.size(), dir])
 
 func _asset_dir(p: String) -> String:

@@ -35,6 +35,10 @@ uniform float use_bake_bc = 0.0;
 // place's (three shades of the ruling kind, three of its quiet kin) and the light follows the world's up, so what grows is always on top, whichever side that is
 uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float use_rc = 0.0;
+#ifdef MOSS      // what grows on a rock in a dim place (tools/reef/kit/cave_moss.py): a program of its own (scene_place.gd _mossy), so no other rock carries it. The fourth channel of the rock's own map: .5 = bare, above it turf, below it crust, the farther the thicker. Small stones lie any side up: moss_up is that value for whatever faces up
+uniform float moss_k = 1.0; uniform float moss_up = 0.0; uniform float moss_high = 0.04; const float MOSS_NEAR = 9.0, MOSS_MOST = 0.9;
+const vec3 MOSS_TURF = vec3(0.112, 0.104, 0.045), MOSS_TURF_DEEP = vec3(0.040, 0.040, 0.019), MOSS_CRUST = vec3(0.130, 0.069, 0.069), MOSS_CRUST_DEEP = vec3(0.060, 0.025, 0.027);
+#endif
 uniform sampler2D sand_map : filter_nearest, repeat_disable;      // the level's ground itself, its height at every place of its grid (scene_place.gd). Fitted to each stone by a slope and a curve, as it was first, it missed by up to 24 cm under a bed 9 m long, and the bed stood on a grey plinth
 uniform vec4 sand_at = vec4(0.0);  // its corner x and z, the grid's width, 1 where it is known
 uniform sampler2D bank_map : filter_linear, repeat_disable;       // how much higher the drawn sand lies than that grid: its ripples, and what has drifted against the rocks (tools/rock_cast/sand_bank.py .sand)
@@ -50,6 +54,7 @@ uniform vec3 dust_c : source_color = vec3(0.74, 0.79, 0.66);      // measured ag
 uniform float dust_slope = 1.0;    // the sun sees this ground's slopes so many times steeper (ground_surface.gdshader slope_k): the dust on a hillside must be lit as the sand beside it, or it stands there as a white rim
 uniform float dust_k = 0.92;       // how closed it is; thin where real sand has drifted against the rock (scene_place.gd): a closed coat on a rock's own steep foot is a pale skirt with a hard edge, whatever its colour (27 Dec)
 uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows (at .05 whole low slabs went pale, like a plaster cast: seen by the red fans, 27 Dec)
+uniform float life_shade : hint_range(0.0, 1.0) = 1.0;      // how much of its own shade is painted on it (what faces down or lies in a hollow: down to .4 of its colour, and always the quiet kind). Right for a stone she looks down on; under a roof that she swims below, where the water's own light is counted, it made the shade twice: black
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
@@ -158,10 +163,10 @@ float fresh(vec3 p) {      // 1 = rock that saw the water only lately: nothing h
 }
 
 vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py paint(), with the world's up in it
-	float sky = open * smoothstep(-0.75, 0.55, up); float quiet = clamp(rc.b + 0.85 * (1.0 - smoothstep(-0.30, 0.25, up)), 0.0, 1.0);
+	float sky = open * smoothstep(-0.75, 0.55, up); float quiet = clamp(rc.b + 0.85 * life_shade * (1.0 - smoothstep(-0.30, 0.25, up)), 0.0, 1.0);
 	vec3 crown = mix(life_crown, calm_crown, quiet), body = mix(life_body, calm_body, quiet), seam = mix(life_seam, calm_seam, quiet);
 	vec3 c = mix(mix(seam, body, smoothstep(-0.10, 0.40, rc.r)), crown, smoothstep(0.40, 1.0, rc.r) * (0.45 + 0.55 * smoothstep(0.25, 0.65, sky)));
-	return c * (1.0 + 0.30 * (2.0 * rc.g - 1.0)) * (0.40 + 0.60 * smoothstep(0.02, 0.45, sky));
+	return c * (1.0 + 0.30 * (2.0 * rc.g - 1.0)) * mix(1.0, 0.40 + 0.60 * smoothstep(0.02, 0.45, sky), life_shade);
 }
 vec3 sand_here(vec2 p) {      // the sand's height, and how it rises to x and to z
 	vec2 q = clamp((p - sand_at.xy) / sand_at.z, vec2(0.0), vec2(textureSize(sand_map, 0)) - 1.001); ivec2 i = ivec2(q); vec2 f = q - vec2(i);
@@ -185,7 +190,7 @@ vec3 sand_up(vec2 g) {      // the way the sand faces at a stone's foot, as the 
 }
 
 void fragment() {
-	vec4 other = mate(wpos); vec3 rc0 = texture(bake_rc, UV).rgb; float open0 = texture(bake_orm, UV).b, up0 = wnorm.y;
+	vec4 other = mate(wpos); vec4 rc_own = texture(bake_rc, UV); vec3 rc0 = rc_own.rgb; float open0 = texture(bake_orm, UV).b, up0 = wnorm.y;
 	if (other.w > 0.0) {      // the colour both wear at the line comes from the place, not from either rock's map
 		float a = skirt_field(wpos.xz * 1.9 + wpos.yy * 1.3), b = skirt_field(wpos.zx * 4.7 - wpos.yy * 3.1); rc0 = mix(rc0, vec3(0.15 + 0.35 * a + 0.25 * b, 0.35 + 0.3 * b, rc0.b), 1.8 * other.w); open0 = mix(open0, 0.45, 1.8 * other.w); vec3 m = normalize(mix(wnorm, other.xyz, other.w)); up0 = m.y; NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(other.xyz, 0.0)).xyz, other.w));
 	}
@@ -200,6 +205,9 @@ void fragment() {
 	float px_m = max(length(opx), length(opy));
 	float tile_px = min(tile_a, top_mix > 0.5 ? tile_b : tile_a) / max(px_m, 1e-6);
 	nk *= smoothstep(grain_px.x, grain_px.y, tile_px);
+#ifdef MOSS
+	float tile_h = 0.5;      // the tile's own height here: what grows takes its fine grain from it
+#endif
 	if (nk > 0.002) {
 		vec3 n = normalize(onorm);
 		vec3 la = box_read(det_a_bc, det_a_orm, opos, n, tile_a, opx, opy);
@@ -211,6 +219,9 @@ void fragment() {
 		alb *= 1.0 + (ratio - 1.0) * nk;
 		// near bump from the tiles' height (surface gradient, Mikkelsen 2020): kf_family _finish bump_near
 		float h = (mix(lb.z, la.z, topm) - 0.5) * nk * bump_m * bump_k;
+#ifdef MOSS
+		tile_h = mix(0.5, mix(lb.z, la.z, topm), min(nk, 1.0));
+#endif
 		vec3 r1 = cross(dpy, NORMAL), r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
 		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
@@ -244,6 +255,18 @@ void fragment() {
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
 	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
+#ifdef MOSS
+	{
+		float ma = moss_up > 0.0 ? mix(0.5, moss_up, smoothstep(0.05, 0.65, up0) * smoothstep(0.26, 0.62, 0.55 * skirt_field(wpos.xz * 1.7 + wpos.yy) + 0.20 * skirt_field(wpos.xz * 7.0 + wpos.yy * 5.0) + 0.25 * rc0.g)) : rc_own.a;
+		float thick = abs(2.0 * ma - 1.0), turf = step(0.5, ma), near = turf * smoothstep(MOSS_NEAR, 0.5 * MOSS_NEAR, d);
+		// close by it stands up from the stone: soft cushions, fine tufts on them, and a rounded edge. Nothing of it is reckoned farther off
+		float tuft = 0.5; if (near > 0.0 && thick > 0.02) { vec2 q = wpos.xz * 11.0 + wpos.yy * vec2(7.0, -5.0); tuft = 0.5 + 0.35 * (skirt_field(q) - 0.5) + 0.45 * (skirt_field(q.yx * 3.7 + 2.1 * skirt_field(q * 1.9)) - 0.5) + 0.35 * (skirt_field(q * 9.3 + 3.0 * skirt_field(q.yx * 5.1)) - 0.5) + 1.6 * (tile_h - 0.5); }
+		float has = smoothstep(0.04, 0.75, thick + 0.5 * near * (tuft - 0.5) * smoothstep(0.02, 0.2, thick)), tone = clamp(0.5 + 1.6 * (rc0.g - 0.5) + 0.5 * (rc0.r - 0.4) + (1.7 - 0.8 * near) * (thick - 0.76) + 0.9 * near * (tuft - 0.5), 0.0, 1.0);
+		if (near > 0.0) { float h = moss_high * near * smoothstep(0.0, 0.6, has) * (0.5 + 0.5 * thick + 0.8 * (tuft - 0.5)); vec3 r1 = cross(dpy, NORMAL), r2 = cross(NORMAL, dpx); float det = dot(dpx, r1); NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }
+		alb *= 1.0 - 0.22 * near * smoothstep(0.0, 0.30, thick) * (1.0 - has);      // the stone right beside it lies in its shade
+		alb = mix(alb, mix(mix(MOSS_CRUST_DEEP, MOSS_CRUST, tone), mix(MOSS_TURF_DEEP, MOSS_TURF, tone), turf) * mix(0.55, 1.0, ao_c), moss_k * MOSS_MOST * has);
+	}
+#endif
 #ifdef CRUST
 	float grown = 0.0;
 	if (crust_k > 0.0) {      // what grows on this rock runs out over it (look/crust.gdshaderinc), in the paint, the warts and the light of look/giant_coral.gdshaderinc
