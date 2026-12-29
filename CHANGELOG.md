@@ -6,6 +6,7 @@ day the milestone was reached.
 
 ## The way out of a cave glares, then settles (29 Dec, light thread; in the game on Gary's card, 14:16 Bangkok, "The way out only")
 - What you will see: coming out of the First Cave the light is too bright for a moment and glows over the rocks, then her eyes settle. Swimming in is as before.
+- Mended with it: a dark flash half way through the cave's doors, in and out. It was there before the glare.
 - Still rough: the sand outside is pale and flat, which hides some of the settling. Speed on the Mac is not measured.
 
 ## Old, worn stone on her way out of the calm garden (29 Dec, rock thread; in the game on Gary's card, 12:01 Bangkok, "Yes, put it in")

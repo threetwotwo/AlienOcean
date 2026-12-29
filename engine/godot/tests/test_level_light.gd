@@ -24,6 +24,7 @@
 ##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
+##   T29 the sun's strength holds all the way through a room's door, also where its waves lie flat (29 Dec: a dark flash half way)
 ##   T28 while it is still too open, bright light spills over what she sees (ROOM_DAZZLE), and no longer once it has closed
 ##   T27 her eye takes time between a level's rooms (WorldRoot.ROOM_EYE): at once into the dark, slowly into the light, never past either's own stops, settled where she is put
 ##   T26 where two rooms of a level meet, one light turns into the other (29 Dec: only the nearest counted, and the light jumped in one frame at the First Cave's way out)
@@ -129,6 +130,13 @@ func _bounce(level: Node) -> void:
 		if i in [0, 700, 1199]: whole.append(snappedf(is_[0], 0.01))
 		was = is_
 	_say("T26 out of a hall through its door: the light turns from one to the other, 3 cm of the way change it by at most %.3f; on the way it never falls under the darker of the two (%.2f); hall, door, open water %s" % [jump, dim, whole], jump <= 0.2 and dim >= 0.399 and whole == [0.9, 0.4, -0.6])
+	# T29: the sun itself holds all the way through a door, also where the waves lie flat, half way (29 Dec 2026: there it fell from 7.5 to 1, a dark flash); and in a level that names no waves of its own
+	var suns_ := []
+	for own_: Dictionary in [{"base": 7.5, "waves": 0.1, "wave_m": 3.5}, {"base": 7.5}]:
+		WorldRoot.set_light({"sun": own_, "water": {"ev": -0.6, "silt": 1.0}, "rooms": [two[0]]}, Transform3D.IDENTITY, level); var lo_ := 99.0; var hi_ := 0.0; var flat := 9.0
+		for i in 1200: WorldRoot.room_step(Vector3(0.03 * i, LagoonWaterField.SURFACE_Y - 5.0, 0)); lo_ = minf(lo_, SunMap.base()); hi_ = maxf(hi_, SunMap.base()); flat = minf(flat, SunMap.level.waves)
+		suns_.append([lo_, hi_, flat])
+	_say("T29 a swim through a door never loses the sun, though its waves lie flat half way: least, most, lowest waves %s" % [suns_], suns_ == [[7.5, 7.5, 0.0], [7.5, 7.5, 0.0]])
 	# T27: a swim at 3 m a second from the open into the hall and back, her eye on its own pace; then a leap, then the switch off
 	var kept := WorldRoot.ROOM_EYE; var into := []; var hall := Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0); var over := 0.0
 	for pace: float in [2.5, 0.0]:

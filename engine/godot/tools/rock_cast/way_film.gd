@@ -1,11 +1,11 @@
 extends SceneTree
 ## Way film 0.1.0 (rock cast, 27 Dec 2026): she swims a level's way from end to end through the game's own input, seen through the game's own camera. Shows what leads her: a still cannot.
 ## Run: GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 24 (12: half the pictures, half the time) --script res://tools/rock_cast/way_film.gd -- --record sandboxes/calm_garden/profile.json --way out --out DIR [--size W H] [--hide "v8_head_cast*,v8_head_ledge*"] [--from m] [--secs s]
-## Writes DIR/f_0000.jpg and so on, from her first stroke to the last point of the way. --path "[[x,y,z],...]" swims a way of your own in place of the level's. --hide leaves nodes out by name, for the picture before.
+## Writes DIR/f_0000.jpg and so on, from her first stroke to the last point of the way. --path "[[x,y,z],...]" swims a way of your own in place of the level's. --skip N does not draw the first N pictures (to look at one moment). --hide leaves nodes out by name, for the picture before.
 const KitPlay := preload("res://adapters/godot/kit_play.gd")
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Y0 := LagoonWaterField.SURFACE_Y
-var a := {"--record": "", "--way": "out", "--out": "/tmp/way", "--hide": "", "--from": "0", "--secs": "60", "--path": ""}
+var a := {"--record": "", "--way": "out", "--out": "/tmp/way", "--hide": "", "--from": "0", "--secs": "60", "--path": "", "--skip": "0"}
 var size_ := Vector2i(960, 540); var m: Node; var g: Node; var way := PackedVector3Array(); var long := PackedFloat32Array([0.0]); var turn_ := Vector2.ZERO; var n := 0; var saved := 0; var her := 0.0
 const SETTLE := 30      # frames before the first picture: the light builds up
 
@@ -40,9 +40,11 @@ func _process(d: float) -> bool:
 		b.motor.swimmer.yaw = atan2(-to.x, -to.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.core = g.cam.core.get_script().new(); g.cam.yaw = b.motor.swimmer.yaw; g.cam.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 		for k: String in String(a["--hide"]).split(",", false): for q: Node in root.find_children(k, "", true, false): if q.get("visible") == true: q.visible = false
 	n += 1
-	if n >= SETTLE: RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
+	var draw := n < SETTLE or n - SETTLE >= int(a["--skip"]); RenderingServer.render_loop_enabled = draw
+	if n >= SETTLE and not draw: saved += 1
+	elif n >= SETTLE: RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
 	return n > SETTLE and (g.girl.centre().distance_to(way[-1]) < 3.0 or saved * d > float(a["--secs"]))
 
 func _save() -> void:
 	root.get_texture().get_image().save_jpg("%s/f_%04d.jpg" % [a["--out"], saved], 0.92); 
-	print("EYE %d x %.1f room %.2f her %.2f all %.2f" % [saved, g.cam.global_position.x, WorldRoot.of_level("ev", 0.0), WorldRoot.of_level("ev", 0.0) + g.world_root._lag, g.world_root._bias0 + g.world_root._adapt]); saved += 1
+	print("EYE %d x %.1f room %.2f her %.2f all %.2f veil %.3f film %.2f roof %.3f under %s exp %.6f ev100 %.3f" % [saved, g.cam.global_position.x, WorldRoot.of_level("ev", 0.0), WorldRoot.of_level("ev", 0.0) + g.world_root._lag, g.world_root._bias0 + g.world_root._adapt, g.world_root.agx_fx.veil, g.world_root.agx_fx.film, g.world_root.roof_light, g.world_root._under0, g.world_root.exposure, g.world_root.cam_attr.exposure_multiplier]); saved += 1

@@ -251,6 +251,7 @@ static var room_k := 0.0          # how far she is in one now, 0 to 1
 static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 	for q: Dictionary in rooms:
 		var own := {}
+		if float(q.get("sun", {}).get("waves", 0.0)) > 0.0 and not SunMap.level.is_empty(): SunMap.level.on = true      # one sun for the level and its rooms
 		for k: String in q.water:
 			if not level_water.has(k) or LEVEL_SEA.has(k) or k == "depth": push_error("level room: %s must stand in the level's own water, and the sea is one for all" % k); continue
 			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]

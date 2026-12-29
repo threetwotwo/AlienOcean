@@ -5,7 +5,8 @@
 - `WorldRoot.room_lag`: a room's "ev" is where her eye ends up; from the dark into the bright it needs `ROOM_EYE` 2 s for 63 % of the way. `room_dazzle`: while it is still too open, .15 of every point's light spreads softly (the veil of `look/agx_post.glsl`). Every level with "rooms" has it. `AO_ROOM_EYE=0`: as before.
 - Tried, not taken: a slower eye into the dark too (`AO_ROOM_DARK`): the cave stood too dark while she crossed it.
 - `tools/rock_cast/way_film.gd --path`: films a way of your own. Films for people: 24 real pictures a second; ffmpeg's minterpolate tears arms and near rock.
-- Tests: `test_level_light.gd` T27, T28. Not timed on the Mac: the veil's pass runs for those few seconds only.
+- Mended with it: a dark flash half way through the First Cave's doors, in and out (dark for good if she stopped right there). The level's waves lie flat in the middle of a door, where they turn into the cave's, and `SunMap._any` read flat waves as "no sun map here", so the sun fell from `base` 7.5 to 1 for that step. Now it is asked of the level ("on"). Found by listing what changed from one picture to the next.
+- Tests: `test_level_light.gd` T27, T28, T29. Not timed on the Mac: the veil's pass runs for those few seconds only.
 
 ## 0.6.0-dev (29 Dec 2026, grass thread): the long grass goes with the water she moves
 - What you will see: wherever she swims low over a meadow the grass parts, lies down and closes slowly behind her, in every direction, also the way the tips point; and with nobody near, slow waves run over the bed and no two blades stir alike. Gary, 29 Dec: "need a bigger force, capsule so the impact of the girl is more prominent", "if they are too stationary like they are now, they read as plastic".
