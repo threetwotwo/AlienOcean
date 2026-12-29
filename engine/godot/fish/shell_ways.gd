@@ -213,6 +213,7 @@ func _bite(id_: String, j: int, dt: float, s_all: float, ahead: Vector3) -> Arra
 func _do_pick(q: float, _s: float, dt: float) -> void:
 	var g: Dictionary = body.get("pick", {}); var role := _hands_for(g.get("with", "hand")); _lend(role, q); tilt.x -= float(g.get("bow", 0.12)) * q; shift.y -= 0.05 * q; churn = maxf(churn, q)
 	for j in 2: var r := _bite("pick", j, dt, float(g.get("s", 0.8)), Vector3(float(g.get("wide", 0.22)), 0, float(g.get("ahead", 0.35)))); limb[role + ["_l", "_r"][j]].to(r[0], q, r[1])
+	if g.has("arms") and role != "arm": for j in 2: _arm(j, Vector3(-(1.0 - 2.0 * j) * float(g.arms[0]), float(g.arms[1]), float(g.arms[2])) * q)      # (great arms are held up and away while the small ones work under them)
 	# it kneels as far as its hands need it: a high shrimp on a round cheek goes lower than on flat sand
 	var over := 0.0; for j in 2: var p: Dictionary = _pick["pick%d" % j]; var L: ShellLimb = limb[role + ["_l", "_r"][j]]; if p.at != Vector3.INF: over = maxf(over, (to_body(p.at).distance_to(L.p[0]) - 0.90 * L.long) / u)
 	_kneel = lerpf(_kneel, clampf(_kneel + over if over > 0.0 else _kneel - 0.03, 0.0, 0.75 * room), 1.0 - exp(-dt * 14.0)); shift.y -= _kneel * q; tilt.x -= 0.10 * _kneel * q

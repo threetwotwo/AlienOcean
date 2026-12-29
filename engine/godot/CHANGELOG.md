@@ -1,5 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (29 Dec 2026, film light thread): no white flash when the hour jumps; one layer of water for one world
+- Root 1, the flash: the water is lit from below by the sea floor's mean light (`water_floor_mean`), measured in the floor map and read back some pictures later. After a jump of the hour the water kept noon's sand under an eye open for the dusk. `SeaFloorMap._tell_mean` now hands it over times what the light has become since it was measured.
+- Root 2, the floor map takes its next step only when a picture was really drawn: tools that draw only what they save had steps counted for maps nobody drew.
+- Root 3, picture tools: `WorldRoot.attach_camera` gave each camera its own full-screen water. A tool's camera beside the game's made two; the last one drawn won, by a hair's breadth of the camera's place, and the first was kept up to date by nobody (in the First Cave: open water's light, all white). The layer moves to the camera attached last. The game attaches one, so a player never saw this.
+- Test: `test_hour_jump.gd` HJ1, HJ2 (mean light after the jump within .12 of the settled one; `-- --fault` holds noon's number: 1.0 against .33, both fail), HJ3 (one layer after a second camera). No cost.
+
+## 0.6.0-dev (29 Dec 2026, crab and shrimp movement thread): the banded shrimp's arms keep the bend of its new body
+- Its moves were made for the old low arms and lifted the new, raised ones a second time: they stood at .98 of their full length in every act. Now calm = folded (.81), threat = opened a third wider (.95) (`arms`, `defy`, `paddle` in `shell_ways.json`).
+- `_do_pick`: `pick.arms` holds great arms up and away while the small hands pick under them; the arm no longer brushes the second leg (W7: 2 of 367 looks, before 6).
+
 ## 0.6.0-dev (29 Dec 2026, crab and shrimp thread): a banded coral shrimp at the leaning trees
 - What you will see: a new animal on the rock at the foot of the second leaning tree (30.3, 5.6), 2 m from the harlequin pair: arms raised like a boxer's with a hard bend at elbow and wrist, bands from plum to orange, rows of thorns, a milky body with a white saddle inside it, a white blaze between the eyes, blue belly and leg roots, snow white feelers that fan away from the face.
 - Body: whole new, store `shell/r7/banded_shrimp.tar`, by `creatures/shell/shrimp.py stenopus_hispidus`. New in the maker: the word `arms` (arm, wrist, palm, two fingers in one skin with their joints; README "Arms that end in hands"), rows of thorns, fans of hairs that keep clear of what the eyes look at (`nets.sight`, `nets.swing`, for the porcelain crab). The one before was never in a place.
