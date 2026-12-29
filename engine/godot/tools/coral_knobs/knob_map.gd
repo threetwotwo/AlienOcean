@@ -34,7 +34,7 @@ func _run() -> void:
 	for r: Array in rows: for q in r: im.set_pixel(q[0], q[1], q[2]); n += 1
 	im = _grow(im, 3); im.save_png(a[2] + ".png")
 	# the coarse shape with its place in the picture
-	var D := []; D.resize(Mesh.ARRAY_MAX); D[Mesh.ARRAY_VERTEX] = cv; D[Mesh.ARRAY_NORMAL] = cn; D[Mesh.ARRAY_COLOR] = cc; D[Mesh.ARRAY_INDEX] = ci
+	var D := []; D.resize(Mesh.ARRAY_MAX); D[Mesh.ARRAY_VERTEX] = cv; D[Mesh.ARRAY_NORMAL] = cn; D[Mesh.ARRAY_COLOR] = cc; D[Mesh.ARRAY_INDEX] = CornerOrder.of(ci, cv)      # (the unwrapping leaves the triangles jumbled: nearly twice the corners to work out, test_place_speed PS14)
 	for k in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
 		if C[k] == null: continue
 		var src: PackedVector2Array = C[k]; var to := PackedVector2Array(); to.resize(uv.size()); for i in uv.size(): to[i] = src[int(from[i].x)]

@@ -1,6 +1,6 @@
 ## Corals that wear a picture of their bumps (ReefCell.knobs, tools/coral_knobs, 29 Dec 2026; Gary: "Can't you use normals", "Yes, use them"). Headless, half a minute:
 ##   KN1 every body lies beside its picture and says from where on it is worn and up to which level; its place in the picture stays inside it; the picture's sides divide by four (else it can't be packed for the card)
-##   KN2 a body has fewer triangles than the finest level it stands in for, and stands where the coral stands (its box within 6 % of the coral's size)
+##   KN2 a body has fewer triangles than the finest level it stands in for, and stands where the coral stands (its box within 6 % of the coral's size); its triangles lie in the graphics chip's order
 ##   KN3 the calm garden wears them: at least a sixth fewer coral triangles at the pink ledge than without
 ##   godot --headless --path . --script res://tests/test_knob_maps.gd [-- --fault]      --fault: the bodies are moved half a size aside: KN2 must fail
 extends SceneTree
@@ -35,8 +35,8 @@ func _run() -> void:
 		var from := LIB + name + ("_fine.glb" if FileAccess.file_exists(LIB + name + "_fine.glb") else ".glb"); var fine := _mesh_of(from); var box := b.get_aabb(); var is_ := fine.get_aabb()
 		if fault: box.position.x += is_.size.x * 0.5
 		var far := maxf((box.position - is_.position).length(), (box.end - is_.end).length()) / is_.size.length()
-		if far > 0.06 or b.surface_get_array_index_len(0) >= fine.surface_get_array_index_len(0): off.append("%s %.2f" % [name, far])
-	_say("KN1", odd.is_empty() and n > 0, "%d corals wear a picture; not in order: %s" % [n, odd]); _say("KN2", off.is_empty(), "not where the coral stands, or no lighter: %s" % str(off))
+		if far > 0.06 or b.surface_get_array_index_len(0) >= fine.surface_get_array_index_len(0) or CornerOrder.runs(A[Mesh.ARRAY_INDEX], A[Mesh.ARRAY_VERTEX].size()) > 1.2: off.append("%s %.2f" % [name, far])
+	_say("KN1", odd.is_empty() and n > 0, "%d corals wear a picture; not in order: %s" % [n, odd]); _say("KN2", off.is_empty(), "not where the coral stands, no lighter, or its triangles jumbled: %s" % str(off))
 	if FileAccess.file_exists("res://assets/world/calm_garden/ground_near.glb"):
 		var without := _ledge(false); var with := _ledge(true); _say("KN3", with < without * 5 / 6, "pink ledge, coral triangles in view: %d thousand, without %d" % [with / 1000, without / 1000])
 	print("KNOB MAPS ", "GREEN" if bad == 0 else "RED"); quit(mini(bad, 1))
