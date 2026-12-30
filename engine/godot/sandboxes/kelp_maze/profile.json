@@ -22,8 +22,8 @@
  ],
  "stones": {
   "sand": "4f4a3c",
-  "paint": 0.55,
-  "floor": 0.14,
+  "paint": 0.8,
+  "floor": 0.2,
   "pits": 0.15,
   "shade": 0.3,
   "deep": 1.25
