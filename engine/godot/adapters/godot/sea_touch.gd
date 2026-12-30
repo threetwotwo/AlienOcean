@@ -39,7 +39,7 @@ static func declare_globals() -> void:
 	if Engine.has_meta("touch_globals"): return
 	Engine.set_meta("touch_globals", true); var rs := RenderingServer
 	rs.global_shader_parameter_add("sea_touch_top", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null); rs.global_shader_parameter_add("sea_touch_white", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null)
-	rs.global_shader_parameter_add("sea_touch_at", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); rs.global_shader_parameter_add("sea_touch_at2", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	rs.global_shader_parameter_add("plankton_glow", rs.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO); rs.global_shader_parameter_add("sea_touch_at", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); rs.global_shader_parameter_add("sea_touch_at2", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 
 func _init() -> void:
 	name = "SeaTouch"; rng.seed = 0x5ea; _when.resize(ROWS); declare_globals(); pool = TouchPool.new(); _tex = ImageTexture.create_from_image(_img)

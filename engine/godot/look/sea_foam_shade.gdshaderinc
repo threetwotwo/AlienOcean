@@ -519,6 +519,12 @@ vec3 sea_foam_bump(vec3 N, float foam, vec2 Xl) {
 	return normalize(N - vec3(pg, 0.0) * N.z);
 }
 
+#ifdef SEA_TOUCH
+global uniform vec3 plankton_glow;      // nits: at night torn water shines by itself (adapters/godot/plankton.gd). Gary, 29 Dec 2026: "wakes, sprays are supposed to light the bioplankton"
+vec3 sf_alive(SeaFoam f) { return plankton_glow * (f.foam * mix(0.15, 0.7, f.young) + 0.08 * f.plume * (1.0 - f.foam)); }
+#else
+vec3 sf_alive(SeaFoam f) { return vec3(0.0); }
+#endif
 vec3 sf_sun_lux() {                      // the beam, lux on a surface facing it (0 with the sun down)
 	return vec3(1.0, 0.97, 0.9) * water_sun_lux * step(0.0, water_sun_air.y);
 }
@@ -577,8 +583,8 @@ vec3 sea_foam_under_window(SeaFoam f, vec3 Lin) {
 }
 // seen from below: Ls = the whole surface (window + mirror, nits); the bubble cloud is a bright haze in front of it
 vec3 sea_foam_under_haze(SeaFoam f, vec3 Ls) {
-	if (f.plume <= 0.0) return Ls;
-	return Ls * (1.0 - 0.6 * f.plume) + sf_daylight() * w_Td(0.5) * 0.11 * f.plume;
+	if (f.plume <= 0.0) return Ls + sf_alive(f);
+	return Ls * (1.0 - 0.6 * f.plume) + sf_daylight() * w_Td(0.5) * 0.11 * f.plume + sf_alive(f);
 }
 SeaFoam sea_foam_read(vec2 Xl, vec3 P, vec3 cam, float nq) {
 	return sea_foam_read_j(Xl, P, cam, nq, vec3(0.0), vec3(0.0), vec2(0.0));
