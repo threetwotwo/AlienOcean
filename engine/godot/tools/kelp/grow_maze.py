@@ -9,7 +9,7 @@ import argparse, base64, json, math, os
 import numpy as np
 from scipy.ndimage import gaussian_filter
 ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--seed', type=int, default=7); a = ap.parse_args(); rng = np.random.default_rng(a.seed)
-CELL, DEPTH = 5.4, 17.6
+CELL, DEPTH = 7.0, 17.6
 RIGHT = [(0, -2), (0, -1), (-1, -1), (-1, 0), (0, 0), (0, 1), (1, 1), (1, 2)]      # south to north; the last opens into the free water
 WRONG = [[(0, -1), (1, -1), (2, -1)], [(0, 1), (-1, 1), (-1, 2)]]
 OPEN = [((0, -2), (0, -3)), ((1, 2), (1, 3))]                                       # its two mouths
@@ -44,12 +44,12 @@ for m, t in walls.values():
             else: plant(p[0], p[1], 0.12, 5, lambda d: rng.uniform(2.2, 5.0), 0.9)
 walls_n = len(plants)
 for x, y in rng.uniform(-36, 36, (900, 2)):      # the forest it stands in
-    if len(plants) >= walls_n + 70: break
+    if len(plants) >= walls_n + 60: break
     if min(max(abs(x - c[0] * CELL), abs(y - c[1] * CELL)) for c in cells) < CELL / 2 + 2.2 or abs(x) < 4 and y < -10 or abs(x - CELL) < 4 and y > 10 or any(math.hypot(x - p['at'][0], y - p['at'][1]) < 2.6 for p in plants[walls_n:]): continue
     plant(x, y, rng.uniform(.5, 1.0), int(rng.integers(8, 14)), lambda d: d * rng.uniform(1.03, 1.1) + rng.uniform(4, 13))
 # light on the right way: no stem lies where the sun has to come through (as in grow_kelp.py)
 way = np.array(RIGHT, float) * CELL; leg = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]; up = np.array(SUN[:2]) / SUN[2]; c = np.array(CURRENT) / np.hypot(*CURRENT); side = np.array([-c[1], c[0]])
-holes = [np.array([np.interp(q, leg, way[:, 0]), np.interp(q, leg, way[:, 1])]) + up * 13.0 for q in np.arange(0, leg[-1] + .1, CELL)]
+holes = [np.array([np.interp(q, leg, way[:, 0]), np.interp(q, leg, way[:, 1])]) + up * 13.0 for q in np.arange(0, leg[-1] + .1, 5.4)]
 for p in plants:
     d = -p['at'][2]; foot = np.array(p['at'][:2])
     for s in p['stems']:
@@ -65,5 +65,5 @@ w = lambda n: open(os.path.join(a.out, n), 'w')
 w('ground.b64').write(base64.b64encode(np.round(Z * 100).astype('<i2').tobytes()).decode())
 json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': .35, 'eddy': .15, 'depth': DEPTH, 'leaf': .76, 'leaf_wide': .31, 'plants': plants}, w('kelp.json'), separators=(',', ':'))
 json.dump({'schema': 'sandbox-profile/1', 'level': 'kit-level/1', 'id': 'kelp_maze', 'note': 'A first short stretch of the kelp maze (Gary, 29 Dec 2026: "Underwater corn field maze"). A test place. Written by tools/kelp/grow_maze.py.', 'hour': 13.5, 'light': 'kelp_forest', 'skins': {'ground': 'sand'},
-  'ground': {'file': 'ground.b64', 'nx': NX, 'ny': NY, 'x0': X0, 'y0': Y0, 'cell': G, 'shade': False}, 'kelp': 'kelp.json', 'water': {'depth': DEPTH, 'stream': .1}, 'swimmer': 'girl', 'spawn': {'at': [0, -18, -14.5], 'yaw': 0}, 'way': [[round(float(x), 2), round(float(y), 2), -14.2] for x, y in way]}, w('profile.json'), indent=1)
+  'ground': {'file': 'ground.b64', 'nx': NX, 'ny': NY, 'x0': X0, 'y0': Y0, 'cell': G, 'shade': False}, 'kelp': 'kelp.json', 'water': {'depth': DEPTH, 'stream': .1}, 'swimmer': 'girl', 'spawn': {'at': [0, -21, -14.5], 'yaw': 0}, 'way': [[round(float(x), 2), round(float(y), 2), -14.2] for x, y in way]}, w('profile.json'), indent=1)
 print('walls', len(walls), 'plants', len(plants), 'of them in walls', walls_n, 'stems', sum(len(p['stems']) for p in plants), 'pieces', sum(math.ceil(s[2] / 3) for p in plants for s in p['stems']))
