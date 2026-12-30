@@ -486,7 +486,8 @@ def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH, bare=False)
 
 def own_share(w, two_toned=None):
     """how far a scale takes its one paint (own_paint, w): not where the body's scales are of two tones by their record (pale_edge, two_toned: how much of the skin is scaled there): each has its paint already, red in its
-    pocket and pale at its edge, and one colour picked off either made some scales all red and some all pale, a blotched coat (squirrelfish, 26 Dec)."""
+    pocket and pale at its edge, and one colour picked off either made some scales all red and some all pale, a blotched coat (squirrelfish, 26 Dec). two_toned counts WHOLE scales (whole_scales): with the soft share of the scaled skin the first two rows behind the head
+    were half of one paint, and stood behind a snapper's gill as loose flat orange chips (blind judge, 30 Dec)."""
     return w if two_toned is None else w * (1 - np.clip(two_toned, 0, 1))
 
 
