@@ -4,6 +4,7 @@
 ##  SF3 the bright stars flash once in a while, one by one and never all together, while the sky as a whole keeps its light
 ##  SF4 no stars by day, none under the water, none with no mood asked for (the old ones are drawn then)
 ##  SF5 from under water (look/star_below.gdshader) the same stars stand where still water bends their light: all inside the round window, none outside it; none by day
+##  SF6 a moon of a mood sits in the air: no step at its edge, its rim darker than its middle, its own light round it; by day and with no mood it is drawn as before
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_star_field.gd
 extends SceneTree
 var w: WorldRoot; var cam := Camera3D.new(); var n := 0; var bad := 0; var pics := []; var at := []
@@ -35,12 +36,31 @@ func _process(_d: float) -> bool:
 	if n == 3: _look("star_night", w.water.level + 1.8)
 	if n >= 30 and n < 190 and n % 2 == 0: var im := root.get_texture().get_image(); im.convert(Image.FORMAT_RGBF); pics.append(im)
 	if n == 190: _judge(); _look("trade_day", w.water.level + 1.8)
-	if n == 194: _ok("SF4", not w.star_field.visible, "by day no stars are drawn"); _look("star_night", w.water.level - 3.0)
+	if n == 194: _ok("SF4", not w.star_field.visible, "by day no stars are drawn"); _ok("SF6", float(w.sky_mat.get_shader_parameter("moon_in_air")) == 0.0, "by day the moons as before"); _look("star_night", w.water.level - 3.0)
 	if n == 198: _ok("SF4", not w.star_field.visible, "under the water the stars of the air are not drawn"); _from_below(); return false
 	if n == 206: _judge_below(); _look("trade_day", w.water.level - 3.0)
 	if n == 210: _ok("SF5", not w.stars_below.visible, "none by day"); w.set_sky_mood(""); w.apply(w.water.level + 1.8)
-	if n == 214: _ok("SF4", not is_instance_valid(w.star_field) and float(w.sky_mat.get_shader_parameter("stars_apart")) == 0.0, "no mood: the old stars"); print("star field: ", bad, " failed"); quit(1 if bad else 0); return true
+	if n == 214: _ok("SF4", not is_instance_valid(w.star_field) and float(w.sky_mat.get_shader_parameter("stars_apart")) == 0.0, "no mood: the old stars"); _ok("SF6", float(w.sky_mat.get_shader_parameter("moon_in_air")) == 0.0, "no mood: the moons as before"); _moon("B")
+	if n == 220: _judge_moon("the cool moon"); _moon("A")
+	if n == 226: _judge_moon("the warm moon"); print("star field: ", bad, " failed"); quit(1 if bad else 0); return true
 	return false
+func _moon(which: String) -> void:
+	var y := w.water.level + 1.8; w.set_sky_mood("moon_night"); w.apply(y); var to := WorldRoot.to_godot(w.state[which].dir)
+	cam.look_at_from_position(Vector3(0, y, 0), Vector3(0, y, 0) + to, Vector3.UP); w.set_fov(20.0); w.apply(y)
+func _judge_moon(who: String) -> void:      # upward from its middle: the clouds of the horizon hide the lower half of the warm one
+	var im := root.get_texture().get_image(); im.convert(Image.FORMAT_RGBF); var r := 270.0 / tan(deg_to_rad(10.0)) * tan(deg_to_rad(SkyClock.MOONS[1 if who == "the cool moon" else 0].drawn_deg * WorldRoot.MOON_DRAWN_K * 0.5)); var line := []
+	for y in range(270, 2, -1):
+		var s := 0.0
+		for x in range(-7, 8): s += _lum(im.get_pixel(480 + x, y)) / 15.0
+		line.append(s)
+	var at_ := func(k: float) -> float:
+		var s := 0.0
+		for i in range(-3, 4): s += line[clampi(int(k * r) + i, 0, line.size() - 1)] / 7.0
+		return s
+	var step_ := 0.0; for i in range(int(0.7 * r), int(1.3 * r)): step_ = maxf(step_, line[i] - line[i + 1])
+	var full: float = line.slice(0, int(0.5 * r)).max() - at_.call(3.0); print("  ", who, ": middle %.2f, near its rim %.2f, close outside %.2f, three radii out %.2f, largest step %.3f, radius %.0f px" % [at_.call(0.25), at_.call(0.88), at_.call(1.12), at_.call(3.0), step_, r])
+	if OS.get_environment("SHOW") != "": im.convert(Image.FORMAT_RGB8); im.save_png(OS.get_environment("SHOW") + who.right(4) + who.substr(4, 4) + ".png")
+	_ok("SF6", float(w.sky_mat.get_shader_parameter("moon_in_air")) > 0.9 and step_ < 0.2 * full and at_.call(1.12) > at_.call(3.0) + 0.12 * full, "%s melts into the air: largest step at its edge %.0f %% of its light, close round it %.0f %%" % [who, 100.0 * step_ / full, 100.0 * (at_.call(1.12) - at_.call(3.0)) / full])
 func _from_below() -> void:
 	var y := w.water.level - 3.0; w.set_sky_mood("star_night"); cam.look_at_from_position(Vector3(0, y, 0), Vector3(0, y + 1, 0), Vector3.BACK); w.set_fov(110.0); w.apply(y); at = []
 	var f: Dictionary = StarField.figures().whale; var fr := StarField.frame_of(f)

@@ -21,7 +21,7 @@ varying vec2 at_;
 float wave(float t, float s) { return 0.5 * sin(t + s) + 0.3 * sin(t * 1.73 + s * 5.1) + 0.2 * sin(t * 2.91 + s * 9.7); }
 float bit(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float puff(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bit(i), bit(i + vec2(1.0, 0.0)), f.x), mix(bit(i + vec2(0.0, 1.0)), bit(i + 1.0), f.x), f.y); }      // pockets of air
-float past(vec3 d, vec4 m) { return smoothstep(m.w * 1.00, m.w * 1.12 + 0.002, acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0))); }
+float past(vec3 d, vec4 m) { return smoothstep(m.w * 1.05, m.w * 2.1 + 0.002, acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0))); }
 float near(vec3 d, vec4 m) { if (m.w <= 0.0) return 0.0; float a = acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0)); return exp(-a / 0.16); }      // how much of a moon's glow lies here
 #ifdef STARS_BELOW
 global uniform sampler2DArray sea_disp : filter_linear_mipmap, repeat_enable;

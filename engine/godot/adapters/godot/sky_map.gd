@@ -242,7 +242,10 @@ func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	for n in 3:
 		var q: Color = _src[n][2]
 		if n > 0: var k: String = ["", "A", "B"][n]; q = (moon_hue(mood, k) * own if mode == 2 else q) if mm.has(k) else Color(q.r * mo[0] / ml, q.g * mo[1] / ml, q.b * mo[2] / ml)
-		f.append_array([q.r, q.g, q.b, lit.get("glow", 1.0)])
+		var glow: float = lit.get("glow", 1.0) if n == 0 else float(mm.get("in_air", .1)) if mm.has(["", "A", "B"][n]) else 0.0      # "in_air": how brightly the air round such a moon glows in its colour, beside the air's own "light"
+		if n > 0 and glow > 0.0 and _weighing:      # (the mood's own colour and strength are off while the air is weighed, and such a moon's glow never had them: it goes on the scales as so much more)
+			var own_t: Array = a.get("tint", [1, 1, 1]); q = Color(q.r / own_t[0], q.g / own_t[1], q.b / own_t[2]); glow /= float(a.get("light", 1.0))
+		f.append_array([q.r, q.g, q.b, glow])
 	f.append_array([a.get("haze", 1.0), 1.0 / _unit, a.get("ozone", 1.0), a.get("vivid", 1.0)])
 	f.append_array([lit.get("sunny", 1.0), lit.get("shade", 1.0), lit.get("rim", 1.0), lit.get("shade_colour", 1.0)])
 	f.append_array([c.get("soft", .02), c.get("wisps", .05), c.get("thick", 1.0), 1000.0 * float(a.get("sight_km", 30.0))])

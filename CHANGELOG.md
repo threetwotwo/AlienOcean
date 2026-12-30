@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Moonlit night: both moons sit in the sky, and their two lights melt together (30 Dec, sky thread; Gary, 30 Dec 09:28 to 09:33 Bangkok)
+- Gary: "Should the warm moon glow affect more things around it?"; "Both moons look pasted on"; "Should we blend the two lighting from warm and cold moon so it's coherent and they don't fight".
+- What you will see: each moon is rounder, its edge soft, and it lights the air close round it; a thin veil before it lights up. The warm moon also lights the clouds over it, the edges of the bank before it and the haze under it. Away from it its light turns rose, then violet, before it meets the blue; on the sea its path has a rose skirt that lies over the cool path's side. Stars close to a moon drown in its light.
+- ROOT CAUSES: (1) a moon was one even brightness up to a one-pixel edge, and the light round it began at a tenth of that: air and eye know no such step (`look/sky.gdshader`, moon_in_air; a mood's "moons": "melt"). (2) The night's blue tint lay over the warm moon's glow as well, so the air round it stayed cold: its glow is now added after the tint ("in_air"), close to it only. (3) Gold laid thinly over blue is grey: melt() in `look/sky_map.glsl` turns a moon's own light to rose and violet as it thins out.
+- The night has as much light as before: the glow is weighed in with the rest (`SkyMap._pack`; test SK2). New check SF6 (`tests/test_star_field.gd`): no step at either moon's edge, its own light round it, by day and with no mood as before.
+- Still rough: the warm moon's face is a little paler than it was. Not checked: speed on the Mac.
+
 ## Bluestripe snapper with softer blue lines, sergeant major with softer bars (30 Dec, close fish thread; Gary's card, 30 Dec 09:15 Bangkok, "Both")
 - Catalogue judge, 29 Dec: "The blue lines are hard and even, and the belly lines are smeared"; "The dark bars have jagged edges, as if stamped on".
 - What you will see: each of the snapper's four blue lines has a breadth of its own, the lower two the broadest, and is made of real scales with a thin dark border instead of a drawn outline; its belly is a calm silver. The sergeant major's dark bars run out over one scale of a tone in between.

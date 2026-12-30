@@ -6,7 +6,7 @@ extends MeshInstance3D
 const FIGURES := "res://world_dress/sky/figures.json"
 const WAYS := {"gain": 3.0, "size": 1.0, "colour": 1.0, "twinkle": 1.0, "faint": 0.8, "falling": 60.0,      # falling = s between two falling stars, about; 0 = none
 	"milky": 0.02, "low": [0.0, 0.0, 0.0], "high": [0.0, 0.0, 0.0], "glow": [], "photo": 0.5}      # nits: the Milky Way, the night's own glow over the sea and overhead (they light the sea: SkyMap.night_light); glow = layers of glowing air, up to three, each [r, g, b, height, wide, toward (degrees from the key light), how much to that side, waves]; photo = how much of its colour the night's sky keeps in the finish
-const FACE := {"cap": 1.0, "sat": 1.0, "craters": 0.45, "maria": 0.32, "halo": 0.10, "wide": 1.6, "shine": 0.4, "A": [1.26, 1.07, 0.42], "B": [0.78, 0.98, 1.30]}      # the moons of a mood ("moons")
+const FACE := {"cap": 1.0, "sat": 1.0, "craters": 0.45, "maria": 0.32, "halo": 0.10, "wide": 1.6, "shine": 0.4, "melt": 1.0, "A": [1.26, 1.07, 0.42], "B": [0.78, 0.98, 1.30]}      # the moons of a mood ("moons"); melt = how much they sit in the air (look/sky.gdshader, moon_in_air)
 static func asked(m: Dictionary) -> Dictionary: return WAYS.merged(m.get("stars", {}), true) if not m.is_empty() else WAYS.merged({"milky": 0.0}, true)
 const POLE := Vector3(0.46, -0.30, 0.83); const CORE := Vector3(1.0, 0.4, 0.0)      # the band's pole and its heart, in the sky's own axes (as look/sky_stars.gdshaderinc)
 static var _mesh: ArrayMesh; static var _mesh_low: ArrayMesh
