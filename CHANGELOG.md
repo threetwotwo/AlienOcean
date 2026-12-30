@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Bluestripe snapper with softer blue lines, sergeant major with softer bars (30 Dec, close fish thread; Gary's card, 30 Dec 09:15 Bangkok, "Both")
+- Catalogue judge, 29 Dec: "The blue lines are hard and even, and the belly lines are smeared"; "The dark bars have jagged edges, as if stamped on".
+- What you will see: each of the snapper's four blue lines has a breadth of its own, the lower two the broadest, and is made of real scales with a thin dark border instead of a drawn outline; its belly is a calm silver. The sergeant major's dark bars run out over one scale of a tone in between.
+- ROOT CAUSES: the maker drew a line as a band of one breadth with an unbroken border laid over the scales. Now a line is laid scale by scale (`coat/stack.py`, record word `stack`, breadths `lines_w` measured on living fish), the belly's fine lines are its rows of scales (`rows`), and a scale across a bar's side may take a tone in between (`melt`). Words in the maker's README; any fish's record can use them.
+- FISH MAKER: the first two rows of scales behind the head no longer take a paint of their own beside a two-toned flank (`own_share` counts whole scales): the loose flat orange chips behind the snapper's gill. The packs of today still have them; the next snapper will not.
+- Still rough: those chips; the snapper's lowest line looks a little green in the light off the sand (its paint is blue).
+- Not checked: speed on the Mac (as many points and materials as before); test_place_speed (17 GB). `test_school` S32 (spray_parcels, mended in PR 1014) and M2 (lagoon_baitfish) fail in main as well.
+- Supersedes packs snapper r25 and sergeant major r14 (_gills_dec30).
+
 ## Plankton swirls 2.0, neon specks, and the school fish fit the Mac again (30 Dec, plankton thread; Gary's card, 30 Dec 08:34 Bangkok, "Yes, put them in")
 - Gary: "Refine the swirls. They are stuttering and I think they become somewhat angular"; "For the trailing specks, check the color".
 - What you will see: each kick or tail beat leaves a round curl with fine wisps that flow; the specks are the glow's own neon blue, white hot only in the brightest hearts.
