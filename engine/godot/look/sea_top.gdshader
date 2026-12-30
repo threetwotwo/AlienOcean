@@ -16,11 +16,23 @@
 // Values in nits x exposure; the screen already holds exposed values.
 shader_type spatial;
 render_mode unshaded, cull_back, world_vertex_coords, fog_disabled, shadows_disabled, depth_draw_always;
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+stencil_mode write, compare_always, 7;      // the sea lies here: the storm's haze quad leaves it alone (look/spray_haze_air)
+#endif
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sky_dome.gdshaderinc"
 #define SEA_READ 1.0
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+#define SEA_FINE_TOP
+#endif
 #include "res://look/sea_waves.gdshaderinc"
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+#include "res://look/white_water.gdshaderinc"
+#include "res://look/spray_haze_air.gdshaderinc"
+uniform vec4 spray_haze = vec4(0.0, 6.0, 8.0, 30.0);      // SeaSpray's, as look/sea_spray_haze has it; and the sea's clock
+uniform float spray_clock = 0.0;
+#endif
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
 #include "res://look/sea_floor_map.gdshaderinc"
@@ -30,11 +42,14 @@ global uniform vec4 sea_god;            // god rays on, frame mod 8, frames aver
 #include "res://look/hot_probe.gdshaderinc"
 global uniform vec3 water_sun_air;
 global uniform float water_sun_lux;
+global uniform float water_sky_nits;   // the clear sky as a uniform dome, nits (sky lux / pi)
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+#define SF_SKY_CORNERS      // (the everyday sea's compiler does this by itself; with the events' code beside it, it no longer did)
+#endif
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
 #ifdef SEA_TOUCH
 #include "res://look/sea_touch_white.gdshaderinc"
 #endif
-global uniform float water_sky_nits;   // the clear sky as a uniform dome, nits (sky lux / pi)
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 // The water's own colour, seen through the surface (28 Nov, Gary: "unify them, for seamless transitions"): the
 // shallow-water reflectance model (Maritorena et al. 1994, Lee et al. 1998): what comes up through the surface is the
@@ -59,6 +74,9 @@ global uniform vec3 sea_air_white;
 global uniform float sea_air_true;     // 1 = seen from the air, the light that reached a thing lost its colours on the way down as the water takes them (WorldRoot.AIR_TRUE); 0 = the diver's neutral light
 // The eye gets used to the air as it rises: at the water it still sees as the diver (one lens, one white: the sand jumped from cream to turquoise across the water's
 // edge on the lens), half a metre up it sees the water's own colour whole
+#ifdef WHITE_VEIL
+global uniform float sea_eye_wave;      // the wave over the still level at the eye, m (WorldRoot.set_eye_wave)
+#endif
 const float SEA_AIR_USED = 0.5;
 vec3 sea_true_down(float z, float air) {   // z m deep, air as below. Below the neutral depth the light has its true colour already (w_Td)
 	return exp(-sea_air_true * air * (water_kd_true - water_kd) * clamp(z, 0.0, water_neutral_z));
@@ -73,14 +91,27 @@ varying vec3 wi;
 
 void vertex() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
+#ifdef WHITE_WATER
+	ww_p = UV; ww_w = ww_window(UV, ww_run.z); vec2 st, wq; wi = ww_vertex(UV, cam, water_y, ww_w, nq, st, wq); ww_q = wq; still = st;
+#else
 	vec2 lp = vec2(VERTEX.x, -VERTEX.z);
 	vec2 st;
+#ifdef WHITE_VEIL
+	vec3 lie; if (sea_unseen(lp, cam, water_y, nq, VIEW_MATRIX, PROJECTION_MATRIX, lie)) { wi = lie; still = lie.xy; } else {
+#endif
 	wi = sea_vertex_world(lp, cam, water_y, nq, st);
 	still = st;
 	vec2 gi, odd; float dl, m; sea_grid(lp, nq, gi, odd, dl, m); float heap = sea_foam_heap(st, length(st - cam.xy), dl * (1.0 + m));      // (it goes over from ring to ring as the waves do)
 	if (m > 0.0 && odd.x + odd.y > 0.5) { float hc = 0.0; for (int k = 0; k < 4; k++) { vec2 q = st + (vec2(float(k & 1), float(k >> 1)) * 2.0 - 1.0) * odd * dl; hc += 0.25 * sea_foam_heap(q, length(q - cam.xy), dl * (1.0 + m)); } heap = mix(heap, hc, m); }
 	wi.z += heap;
+#ifdef WHITE_VEIL
+	}
+#endif
+#endif
 	VERTEX = sea_gdt(wi);
+#ifdef SF_SKY_CORNERS
+	sf_sky_v = sf_sky_sum();
+#endif
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
@@ -93,38 +124,74 @@ float fresnel_air(float ci) {          // unpolarised, air -> water, n 1.333
 	return 0.5 * (rs * rs + rp * rp);
 }
 
-// the share of a moon's light that the sea sends to the eye along its path (0.16.0, below), for the drawn slope N and s2 = how far the undrawn ripples spread round it
-float moon_path(vec3 V, vec3 N, vec3 L, float s2, float sv) {
-	vec3 hv = normalize(V + L); vec2 dz = hv.xy / max(hv.z, 0.05) - N.xy / max(N.z, 0.05);
-	return pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(V.z, 0.0), 0.5 * sv + 0.02) * pow(max(hv.z, 0.2), 4.0));
-}
+// the share of a low light that the sea sends to the eye along its path (0.16.0, below): dz = the slope it takes less the drawn one, s2 = how far the undrawn ripples spread round it, hz = the facet's own height, vz the eye's
+float path_law(vec2 dz, float s2, float hz, float vz, float sv) { return pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(vz, 0.0), 0.5 * sv + 0.02) * pow(max(hz, 0.2), 4.0)); }
 void fragment() {
+#if defined(WHITE_HOLE) && (!defined(WHITE_VEIL) || defined(WHITE_EVENTS))      // (a storm holds no recorded events; asked for all twelve at every pixel, for nothing)
+	if (ww_taken(still)) discard;      // a recorded event draws the sea here
+#endif
+#ifdef WHITE_WATER
+	if (ww_run.z <= 0.0 || min(ww_p.x, ww_p.y) < 0.006 || max(ww_p.x, ww_p.y) > 0.994) discard;      // and here the sea itself does
+#endif
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.004, 0.02, 0.05) * water_sky_nits * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
+#ifdef SEA_FINE_TOP
+	vec3 S = sea_slope_j(wi.xy, still, wi, cam, clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0), 0.0, sj0, sj1, sjl);      // 0.19.0 (29 Dec; Gary: "are the actual waves good enough", "Sea of thieves"): in a gale every hand's width of the water is rough. Seen from the air the waves under 67 cm were left out, always, for the calm lagoon's sake
+#else
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, 0.0, 0.0, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
+#endif
 #ifdef SEA_TOUCH
 	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec2 tsl = touch_top(wi.xy, tfp).yz; S.xy += tsl;      // what breaks the surface leaves: dents, rings, wakes
 #endif
 	vec3 V = normalize(cam - wi);                          // toward the eye (island)
 	vec3 N = normalize(vec3(-S.x, -S.y, 1.0));
+#ifdef WHITE_WATER
+	float wf, wh; vec3 rn = ww_normal(wf, wh); float see = ww_open(ww_p); rn = normalize(mix(vec3(0.0, 0.0, 1.0), rn, ww_w));
+	// the small waves ride on the event's own water, as the foam does, and lie on its skin whichever way that looks (they stayed with the still sea: a lip was as smooth as rubber)
+	float turn_; vec4 go_ = ww_shift(ww_p, turn_) * ww_w; vec2 rs = vec2(0.0);
+	for (int k = 0; k < 2; k++) for (int c = 2; c < 4; c++) { float L = sea_c_sel(sea_patch, c); vec2 u = (still + ww_turn(k == 0 ? go_.xy : go_.zw)) / L; rs += (k == 0 ? turn_ : 1.0 - turn_) * textureGrad(sea_deriv, vec3(u, float(c)), dFdx(u), dFdy(u)).xy; }
+	vec2 S_ = mix(S.xy, 1.5 * rs, ww_w) * (1.0 - 0.6 * smoothstep(0.1, 0.5, wf) * ww_w); vec3 ta = vec3(1.0, 0.0, 0.0) - rn * rn.x; ta = normalize(ta + vec3(1e-5, 0.0, 0.0)); N = normalize(rn - S_.x * ta - S_.y * cross(rn, ta));
+#endif
 	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #ifdef SEA_TOUCH
 	touch_foam(fo, wi.xy, tfp);
 #endif
+#ifndef WHITE_VEIL
 	N = sea_foam_bump(N, fo.foam, still);
-	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);      // (off_: a facet that turns its back to the eye. Open water v144 stood it up level, and in wind that made a dark spot in a bright ring; there it is
+#endif      // (a storm's foam brings its own slope, fo.body. This one is taken from one block of four pixels to the next: on a steep wave seen along itself every rim of foam was a row of teeth)
+#ifdef WHITE_WATER
+	vec2 bs = ww_at.zw * fo.body.x + vec2(-ww_at.w, ww_at.z) * fo.body.y; vec3 Nf = normalize(rn - (0.75 * fo.body.w) * (bs.x * ta + bs.y * cross(rn, ta)));      // the puffs' own faces
+#elif defined(WHITE_HOLE)
+	vec3 Nf = normalize(N - vec3((0.75 * fo.body.w) * (sea_wind.xy * fo.body.x + vec2(-sea_wind.y, sea_wind.x) * fo.body.y), 0.0));
+#endif
+	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);
+#ifdef WHITE_VEIL
+	off_ = 0.05 - dot(N, V); off_ = 0.5 * (off_ + sqrt(off_ * off_ + 0.02));      // (in a storm every third short wave turns away: they came to rest at one same angle, flat flecks with a hard edge. Now they come to it softly)
+#endif
+	// (off_: a facet that turns its back to the eye. Open water v144 stood it up level, and in wind that made a dark spot in a bright ring; there it is
 	N = normalize(N + mix(vec3(0.0, 0.0, 2.0 * min(off_ / 0.05, 1.0)), off_ * V, windy));      // turned only until it is seen edge on, as its neighbours are)
+#ifdef WHITE_VEIL
+	float ci = dot(N, V); ci = clamp(0.5 * (ci + 0.14 + sqrt((ci - 0.14) * (ci - 0.14) + 0.012)), 0.0, 1.0);      // (a facet that turns its back to the eye was a full mirror with a hard edge: dark blots in the light of the crests. A rough sea has no such facet, only a mean of many)
+#else
 	float ci = clamp(dot(N, V), 1e-3, 1.0);
+#endif
 	// 0.3.0: the waves too small to draw still tilt the mirror (S.z, their slope variance, grows with distance): averaged
 	// over them the Fresnel never reaches 1 at the horizon and the mean reflected ray comes from higher, bluer sky
 	// (Bruneton, Neyret & Holzschuch 2010, meanFresnel; as a ratio to the smooth case so the near sea is unchanged)
 	// 0.8.0: Bruneton's sigma is the slope spread along the view (one axis); S.z sums both axes, so half of it (the sea is
 	// near isotropic). Was the sum: the horizon's mirror ran ~0.4 where it should be ~0.55 (waterline thread, 28 Nov)
 	float sv = sqrt(0.5 * max(S.z, 0.0));
+#ifdef WHITE_VEIL
+	sv = max(sv, 0.12 * clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (0.21.0: a gale covers every hand's width with ripples of its own, a fifth steep (Cox and Munk 1954), smaller than our finest wave. Without them each short wave by the lens turned from sky to dark at one hard line: black scribbles)
+#endif
+#ifdef WHITE_VEIL
+	float R = fresnel_air(ci) * pow(max(1.0 - ci, 1e-3), 5.0 * exp(-2.69 * sv) - 5.0) / (1.0 + 22.7 * pow(sv, 1.5));      // (0.21.0: the same law. As written below it ends in nought over a millionth where a facet looks straight at the eye: no mirror at all there, black flecks with a hard edge)
+#else
 	float R = fresnel_air(ci) * (pow(1.0 - ci, 5.0 * exp(-2.69 * sv)) / (1.0 + 22.7 * pow(sv, 1.5))) / max(pow(1.0 - ci, 5.0), 1e-6);
+#endif
 	R = min(R, fresnel_air(ci));
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	// through the surface: the true bend
@@ -132,6 +199,9 @@ void fragment() {
 	// by sea_refract_k of the drawn ripples' tilt (1 = the true bend). At the lagoon's 2.5 m/s the true bend breaks a
 	// trevally into fragments; the waves, glints, caustics and the reflection keep the full slope
 	float eye_over = cam.z - water_y;
+#ifdef WHITE_VEIL
+	eye_over -= sea_eye_wave;      // (0.21.0: over the water where the eye is. In the trough of a storm's wave an eye is metres under the still level and high in the air all the same: the sea turned grey there and blue again on the next crest)
+#endif
 	float nw = sea_view > 0.5 ? sea_n(eye_over) : 1.333;     // as look/port_view bends the things under it (less with the lens at the water)
 	vec3 Nb = mix(vec3(0.0, 0.0, 1.0), N, sea_refract_k);
 #ifdef SEA_TOUCH
@@ -190,7 +260,10 @@ void fragment() {
 		under = textureLod(screen_tex, uvh, 0.0).rgb * own * exp(-c * Lp) * sea_true_down(hsc, air) + w_glow(sea_gdt(T), 0.0, Lp) * veil * sea_true_down(0.5 * hsc, air) * water_exposure;
 	}
 	// 0.13.0 (28 Dec, the storm): breaking seas beat air into their top metres, and a crest full of it is a wall, not a window: a hull behind one stood in it as in green glass
-	float beaten = th > 0.0 ? 1.0 - exp(-0.40 * clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0) * th) : 0.0; under *= 1.0 - beaten;
+	float beaten = th > 0.0 ? 1.0 - exp(-1.0 * clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0) * th) : 0.0; under *= 1.0 - beaten;
+#ifdef WHITE_VEIL
+	if (beaten > 0.0) { float Lo = min(min(Hg, 60.0) / cz, 400.0); under += beaten * w_glow(sea_gdt(T), 0.0, Lo) * mix(w_silt_glow(Lo), vec3(1.0), air) * sea_true_down(0.5 * Hg, air) * water_exposure; }      // (and what is seen there in the hull's place is the same water as beside it. Left out, the hull was a dark wedge in the sea, down to the picture's edge)
+#endif
 	float H = mix(Hg, mix(hsc, max(hsc, Hg), beaten), wsc);      // (beaten white it is as deep as the open sea beside it, else the hull is a ghost in the crest)
 	// 0.11.0 lit faces (Gary's style pick 28 Nov 13:08Z, "Subtle": storm waves read as lit masses with a shaded side): the
 	// sun's beam enters the water through the drawn facet, not through a level sea. A facet turned to the sun takes more of
@@ -210,9 +283,17 @@ void fragment() {
 	// the drop-off the deep's royal blue takes over as the floor falls away: the deep read near-black navy from the air)
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), sea_bathy_ss(20.0, 120.0, H));
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
+#ifdef WHITE_VEIL
+	// (0.20.0; Gary: "Color") air beaten into the top metres makes a gale's water milky: it sends back five times the light of a calm deep sea, and by then it is blue-green
+	rrs = mix(rrs, rrs0.z * vec3(0.05, 0.66, 0.80) * 0.95, clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));
+#endif
 	under += air * rrs * Ed / 0.98 * (vec3(1.0) - exp(-(water_kd + water_ku) * H)) * water_exposure;
 	}
 	if (water_style > 0.5 && water_style < 1.5) under = mix(w_nemo(under, th), under, air);
+#ifdef WHITE_VEIL
+	float clear_ = sf_clear();
+	under *= mix(vec3(1.0), mix(vec3(0.62, 0.90, 0.88), vec3(0.40, 1.12, 0.36), clear_), clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (a rough sea is full of life stirred up, that takes the blue: Sea of Thieves' teal, not a pool's blue. Under grey cloud it is steel, as in the storm Gary said yes to: that teal without its sun was black-green mud)
+#endif
 	under *= mix(vec3(1.0), sea_air_white, air);                                  // the water's light in the balance the diver sees it in (WorldRoot.AIR_WHITE)
 	// 0.4.0: light through the crests (tank v374 SEA_SHADE, Gary's "subsurface scattering to catch the light from the
 	// other side"): the sun shines into the back of a wave and comes out through its thin top toward you. hn: height
@@ -222,6 +303,9 @@ void fragment() {
 	// is also seen straight through the top (a soft lobe round the sun: the crest is a rough lens).
 	float crest = 0.0;
 	for (int k = 1; k <= 2; k++) crest += texture(sea_disp, vec3(still / sea_c_sel(sea_patch, k), float(k))).z;
+#ifdef WHITE_WATER
+	crest = mix(crest, 2.6 * max(sea_crest_sd, 0.005) * clamp(wh / (0.095 * ww_dim.x), -0.5, 1.0), ww_w);
+#endif
 	float hn = clamp(crest / (2.0 * max(sea_crest_sd, 0.005)), 0.0, 1.0);
 	vec3 glow = vec3(0.0);
 	if (hn > 0.0 && water_sun_air.y > 0.0 && (sea_prof & 512) == 0) {   // profiling 512: no crest glow
@@ -246,8 +330,20 @@ void fragment() {
 	float gale = clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0);
 	if (gale > 0.0) {
 		float up_ = smoothstep(-0.35, 1.0, crest / (2.2 * max(sea_crest_sd, 0.005))), vh = max(length(V.xy), 1e-3), turned = clamp(0.35 + 2.2 * dot(N.xy, V.xy) / vh, 0.0, 1.0);
+#ifdef WHITE_VEIL
+		vec2 big = texture(sea_deriv, vec3(still / sea_patch.x, 0.0)).xy + texture(sea_deriv, vec3(still / sea_patch.y, 1.0)).xy; turned = smoothstep(-0.30, 0.40, -dot(big, V.xy) / vh) * (0.85 + 0.15 * turned);      // (whether the WAVE's face looks at the eye, not each ripple on it: every ripple that looked away was a dark blot with a hard edge)
+#endif
+#ifdef WHITE_WATER
+		up_ = max(up_, ww_w * smoothstep(0.4, 4.2, wh));      // a wave that is about to fall is thin at its top: that is where the light comes through
+#endif
 		glow += gale * sea_crest_glow * sf_daylight() * (0.030 + 0.22 * up_ * up_ * turned) / PI * exp(-water_a * mix(9.0, 2.5, up_)) * vec3(0.95, 1.05, 0.88) * (1.0 - R) * (1.0 - fo.foam);
 	}
+#ifdef WHITE_VEIL
+	// 0.20.0 (29 Dec; Gary: "Add layers. Color.", "Underwater crest glow", "Surpass sea of thieves"): the light inside a crest, as one thing in place of the two above. A wave is a lens of water that thins toward its top: sun and sky come in at its back and
+	// leave at its face, and what is left of them is what the water in between lets through: at two metres green, at seven deep blue, below nothing (look/white_water ww_through: the sea seen from below asks the same)
+	glow = 1.15 * sea_crest_glow * ww_through(still, -V, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - R) * (1.0 - fo.foam);
+	if (gale > 0.0) { vec2 rip = texture(sea_deriv, vec3(still / sea_patch.x, 0.0)).xy + texture(sea_deriv, vec3(still / sea_patch.y, 1.0)).xy + N.xy / max(N.z, 0.2); glow *= clamp(1.0 + 2.2 * dot(rip, Ls.xy) / max(length(Ls.xy), 1e-3), 0.45, 1.9); }      // (0.22.0: it leaves through a rippled face, and each ripple turns it: without them lit water was a flat teal)
+#endif
 	// the foam lies opaque over the water (the mirror and the view through both give way to it); the bubble cloud
 	// under and behind a whitecap adds its turquoise to the water
 	// the mirror and the sun's glint (sea speed thread, 6 Dec: worked out here, after the march, the floor and the water's own
@@ -255,6 +351,16 @@ void fragment() {
 	vec3 Rd0 = reflect(-V, N);                            // the mirror ray of the drawn facet (the sun's glint)
 	vec3 Rd = normalize(Rd0 + vec3(0.0, 0.0, sea_horizon_lift * 1.414 * sv));   // the mean mirrored ray from higher sky (1.414: as before the per-axis sigma; art lever)
 	vec3 refl = (sea_prof & 256) == 0 ? sky_dome_rough(sea_gdt(Rd), sea_gdt(Rd0), sea_horizon_lift * sv) : vec3(water_sky_nits);   // profiling 256: no sky dome
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+	// 0.18.0 (29 Dec; Gary: "faint black thin hairlines"): the storm sky has dark bands of cloud, and each lay mirrored on the near water as a thin dark ring, clean as on a pond. A gale roughens every hand's width of the water: it mirrors no band, only
+	// how the sky brightens upward (the closed sky's own law, CIE). In the everyday sea's program this line is not
+#ifdef WHITE_VEIL
+	// (0.20.0: that gave every sky the same grey mirror. A rough patch gathers the sky from a tall strip over its mirrored ray: thin bands are gone in it, the warm side under a low sun and the dark deck overhead stay)
+	refl = mix(refl, 0.40 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.05)))) + 0.35 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.20)))) + 0.25 * sky_dome_nits(sea_gdt(normalize(vec3(Rd.xy, max(Rd.z, 0.0) + 0.50)))), 0.6 * gale);
+#else
+	refl = mix(refl, sf_sky_lux() / PI * 0.43 * (1.0 + 2.0 * max(Rd.z, 0.0)), 0.85 * gale);
+#endif
+#endif
 	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
 	// 0.15.0 (28 Dec; Gary: "the foam/crests seem to be wobbly/jiggly"): a steep back of a wave mirrors what lies below the horizon, and there is no sky there but the next wave: dark water with a little of the sky in it. It got the horizon's
 	// own light, the brightest there is, so every such face was a pale spot or a ring with a hard edge that swam about on the dark sea like a drop of quicksilver. How much of the mirror looks down: the facets' own spread (sv) round the ray
@@ -274,10 +380,24 @@ void fragment() {
 	vec3 g_mean = sun_c / (6.2831853 * sig2) * exp(-0.5 * ang * ang / sig2);   // the glitter's average over the facets
 	// 0.16.0 (29 Dec): the moon's path. A round lobe about the mirrored ray lies on the sea as a round blob; seen flat, a facet tilted sideways hardly turns its ray, so the real thing is one tall narrow column under the moon. Its brightness
 	// from the slope a facet needs to show the moon (half way between eye and moon) and the share of facets that have it (Cox and Munk; with more steep ones than a bell curve has, as on the real sea, so the path thins out into stray sparks and does not stop at an edge). By night only: the picked day keeps its sparkle
-	float s2p = 0.0;
-	if (sea_glint_soft > 0.0) {
-		vec2 nw = fwidth(N.xy); s2p = 0.5 * max(S.z, 1e-5) + sigs * 0.25 + 0.5 * dot(nw, nw) + 1.6e-3;
-		g_mean = mix(g_mean, sun_c * moon_path(V, N, Ls, s2p, sv), smoothstep(0.0, 0.3, sea_glint_soft));
+#ifdef WHITE_VEIL
+	float gate_ = 0.0; const float path_ = 1.0;      // (0.20.0: a low sun over a rough sea lays the same path, broad and torn, from the horizon to the eye)
+#else
+	const float path_ = 0.0;
+#endif
+	float s2p = 1.6e-3;
+	if (max(sea_glint_soft, path_) > 0.0) {
+		vec3 hv = normalize(V + Ls); vec2 dz = hv.xy / max(hv.z, 0.05) - N.xy / max(N.z, 0.05); vec2 nw = fwidth(N.xy);
+#ifdef WHITE_VEIL
+		gate_ = exp(-0.5 * dot(dz, dz) / 0.028); vec2 calm_ = mix(N.xy / max(N.z, 0.05), -(texture(sea_deriv, vec3(still / sea_patch.x, 0.0)).xy + texture(sea_deriv, vec3(still / sea_patch.y, 1.0)).xy), 0.0); dz = hv.xy / max(hv.z, 0.05) - calm_; nw *= 0.25;      // (0.22.0; the sun lies on the WAVE as a soft shine; what its ripples do with it are the sparks below. Each ripple with a shine of its own was crumpled foil)
+#endif
+#ifdef WHITE_VEIL
+		float s2 = 0.5 * max(S.z, 1e-5) + 0.5 * dot(nw, nw) + 0.0035;
+#else
+		float s2 = 0.5 * max(S.z, 1e-5) + sigs * 0.25 + 0.5 * dot(nw, nw) + 1.6e-3;
+#endif
+		g_mean = mix(g_mean, sun_c * path_law(dz, s2, hv.z, V.z, sv), max(smoothstep(0.0, 0.3, sea_glint_soft), path_));
+		s2p = s2;
 	}
 	// 0.5.0: the glitter sparkles (the tank v98/v129/v157/v166 moon sparkle, run for the sun by day; there Unreal's own
 	// per-pixel glint sparkled): near, the facets too small to draw that tilt just right flash the sun back as sharp
@@ -299,7 +419,11 @@ void fragment() {
 	float sig2s = max(max(sigs, pow(1.5 * rw, 2.0)), 0.0036 * sea_glint_soft * sea_glint_soft);
 	vec3 g_disc = sun_c / (6.2831853 * sig2s) * exp(-0.5 * ang * ang / sig2s);   // the drawn facets' own sharp sun
 	vec2 tw_jx = dFdx(ms_p), tw_jy = dFdy(ms_p);
+#ifdef WHITE_VEIL
+	vec2 tw_l2 = log2(max(max(abs(tw_jx), abs(tw_jy)) * 7.0, vec2(0.02)));      // (sparks as small near the eye as far off: a pixel or two, some seven apart at the least)
+#else
 	vec2 tw_l2 = log2(max(max(abs(tw_jx), abs(tw_jy)) * 3.0, vec2(1.0)));
+#endif
 	float tw_l = max(tw_l2.x, tw_l2.y);
 	float tw_f = tw_l - floor(tw_l);
 	float tw = 0.0;
@@ -321,23 +445,38 @@ void fragment() {
 		vec2 tw_px = vec2(tw_ay.y * tw_d.x - tw_ay.x * tw_d.y, tw_ax.x * tw_d.y - tw_ax.y * tw_d.x) / tw_dt;
 		float tw_dot = clamp(1.0 - length(tw_px), 0.0, 1.0);
 		float tw_nm = min(1.0 / max(1.047 * abs(tw_dt), 1e-6), 12.0);
+#ifdef WHITE_VEIL
+		tw += (tq == 0 ? 1.0 - tw_f : tw_f) * step(tw_h1, 0.30) * tw_pu * smoothstep(0.0, 0.7, clamp(1.0 - (0.60 + 0.5 * tw_h2) * length(tw_px), 0.0, 1.0));
+#else
 		tw += (tq == 0 ? 1.0 - tw_f : tw_f) * step(tw_h1 * 2.0, 1.0) * tw_pu * tw_dot * tw_nm / (0.5 * 0.3);
+#endif
 	}
 	float tw_m = mix(1.0, tw, 0.6);
 	vec3 g_all = mix(mix(g_disc + g_pts, g_mean, sea_glint_soft), g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
 	// the night eye stands so wide open that every flake went far over the film's white and lost its colour: by night a flake nears GLINT_TOP and no more, its hue kept
+#ifdef WHITE_VEIL
+	g_all = 0.20 * vec3(1.0, 0.95, 0.86) * g_mean + 6.0 * g_mean * tw * gate_ * gate_ * sea_sparkle; refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale * clear_);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
+#endif
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
+#ifndef WHITE_VEIL      // (a storm's sky is closed: no moon)
 	// the other moon's own path, in the colour of its face (Gary, 30 Dec: "You mentioned the warm moon needs its own light too"). A bank of cloud before it takes its share: how much of the disc is free, at three heights
 	if (sky_mood_on > 0.0 && sky_moon2.w > 0.0) {
 		// puffs of wind roughen the water in patches some ten metres long: the path swells and thins as it crosses them. Without them its far end stood there like a beam
 		vec2 pw = still + TIME * vec2(0.5, 0.35); float puff = sin(pw.x * 0.41 + 1.7 * sin(pw.y * 0.23)) * sin(pw.y * 0.67 + 1.3 * sin(pw.x * 0.19)) + 0.5 * sin(pw.x * 1.13 + 1.1 * sin(pw.y * 0.71)) * sin(pw.y * 1.57);
-		vec3 d2 = sky_moon2.xyz; float s22 = max(s2p, 1.6e-3) * exp2(1.3 * puff * (1.0 - smoothstep(8.0, 40.0, ms_fr)));
-		vec3 g2 = sky_moon2_c * sky_moon2.w * moon_path(V, N, sea_isl(d2), s22, sv) * mix(1.0, tw_m, ms_far) * (sky_clouds(d2 + vec3(0.0, 0.028, 0.0)).a + sky_clouds(d2).a + sky_clouds(d2 - vec3(0.0, 0.028, 0.0)).a) / 3.0;
+		vec3 d2 = sky_moon2.xyz, h2 = normalize(V + sea_isl(d2)); float s22 = s2p * exp2(1.3 * puff * (1.0 - smoothstep(8.0, 40.0, ms_fr)));
+		vec3 g2 = sky_moon2_c * sky_moon2.w * path_law(h2.xy / max(h2.z, 0.05) - N.xy / max(N.z, 0.05), s22, h2.z, V.z, sv) * mix(1.0, tw_m, ms_far) * (sky_clouds(d2 + vec3(0.0, 0.028, 0.0)).a + sky_clouds(d2).a + sky_clouds(d2 - vec3(0.0, 0.028, 0.0)).a) / 3.0;
 		refl += g2 / (1.0 + dot(g2, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / (2.2 * GLINT_TOP));      // (more than the cool path may shine: dim, the night eye turns gold into grey)
 	}
+#endif
 	}
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
+#ifdef WHITE_WATER
+		* mix(1.0, 0.30 + 0.70 * see, ww_w) + (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, (0.18 + 0.95 * mix(see, 1.0, 0.45 * fo.foam)) * (0.60 + 0.40 * max(Nf.z, -0.2)) * mix(1.0, 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w), ww_w) + sea_foam_plume_nits(fo, R) * (1.0 + 1.6 * fo.milk) + sf_alive(fo) + glow) * water_exposure;      // (see: how much of the sky this spot sees. White water is a body with light on it, dark under the lip; in its creases its own white walls light each other, a crease was a thin black line)
+#elif defined(WHITE_HOLE)
+		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * 0.7 + sf_alive(fo) + glow) * water_exposure;
+#else
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + sf_alive(fo) + glow) * water_exposure;
+#endif
 	// 0.8.1: art direction: the last half degree of sea under the horizon melts into the sky's horizon (look/sky does the
 	// same past the far plane). Physically the far sea sits a little darker than the haze above it, and beyond the reef
 	// the deep's own blue made that a thin dark band a few pixels high, which read as a seam (Gary 28 Nov playtest)
@@ -347,12 +486,20 @@ void fragment() {
 	float low = max(sqrt(2.0 * max(cam.z - water_y, 0.0) / SEA_CURVE_M) - 0.0045, 0.0);
 	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, max(V.z - low + max(stands, 0.0) / max(length(cam - wi), 1.0), 0.004 * sea_wind.z * sea_wind.z / max(length(cam - wi), 1.0))));      // (an eye in a trough is under the level: the waves round it are not far off for that. The last term: a third of the waves' height in this wind, .02 m on the lagoon, 3.7 in a storm)
 	// 0.18.0 (29 Dec; Gary: "atmosphere might be the missing piece/glue"): damp air lies on the sea and takes the light over the horizon; without it sea and sky were two cards with a knife's edge between
-	if (sky_mood_on > 0.0) melt = 1.0 - (1.0 - melt) * mix(1.0, exp(-length(cam - wi) * sky_mist), 0.9);
+#ifdef WHITE_VEIL
+	float salt_ = sky_mist + gale / 4000.0;      // (a gale fills the air over the sea with salt: the far waves go over into the light)
+#else
+	float salt_ = sky_mist;
+#endif
+	if (sky_mood_on > 0.0) melt = 1.0 - (1.0 - melt) * mix(1.0, exp(-length(cam - wi) * salt_), 0.9);
 	if (melt > 0.0) {
 		// by night the drawn sky is lifted and the finish takes the lift off again, off this strip too as far as it is sky (look/agx_post, the same sums; 29 Dec: a guess at what the finish does stood here, and left a pale row)
 		vec3 hz = sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015))));
 		ALBEDO = mix(ALBEDO, hz * water_exposure, melt) * pow(sea_melt_lift.x, melt);
 	}
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+	if (spray_haze.x > 0.0) ALBEDO = mix(ALBEDO, spray_haze_open(spray_haze_nits(sf_daylight(), sf_sun_lux(), -dot(V, Ls), 0.25), sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.012)))), sf_daylight(), sf_sun_lux(), Ls.z) * water_exposure, spray_haze_share(spray_haze, spray_clock, max(cam.z - water_y, 0.0), -V, length(cam - wi), wi.xy, sea_wind.xy, true));
+#endif
 	ALBEDO = hot_probe_paint(ALBEDO, vec3(0.0, 1.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	}   // profiling: flat
 }

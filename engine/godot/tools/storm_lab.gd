@@ -17,7 +17,7 @@ class Sea:      # the water the ship floats on: the waves that are drawn
 
 var wr: WorldRoot; var cam: Camera3D; var ship: Node3D; var sea := Sea.new(); var buoy := Buoy.new(); var fft: FftSea
 var t := 0.0; var wait := 30; var n := 0; var at: Array = []; var every := 0; var from_ := 0.0; var to_ := 0.0; var shown := false; var tick := 0; var step := 4; var course := Vector3.FORWARD; var speed := 5.0
-var touch: SeaTouch; var beads: Array = []; var vel := Vector3.ZERO; var spin := Vector3.ZERO; var mass := 0.0; var inert := Vector3.ONE
+var white: WhiteWater; var hullw: HullWave; var touch: SeaTouch; var beads: Array = []; var vel := Vector3.ZERO; var spin := Vector3.ZERO; var mass := 0.0; var inert := Vector3.ONE; var com := Vector3(0, 0.6, 0)
 ## SWAP=file.json: [["sea_foam_shade.gdshaderinc", "old text", "new text"], ..]: the same sea with a line of its shaders other than it is, to find what a fault comes from
 func _swap() -> void:
 	if tries > 1: RenderingServer.global_shader_parameter_add("sea_try", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
@@ -34,10 +34,12 @@ func _initialize() -> void:
 	every = int(_env("EVERY", "0")) if at.is_empty() else 0; from_ = float(_env("FROM", "0")); to_ = float(_env("TO", "8")); speed = float(_env("SPEED", "5")); step = int(_env("STEP", "4")); DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/storm"))
 	wr = WorldRoot.new(); wr.floor_y = S - 4000.0; root.add_child(wr); wr.lagoon_radius = 0.0; wr.water_type = 1.0; wr.hours = float(_env("HOURS", "14")); wr.tide_on = false
 	cam = Camera3D.new(); cam.near = 0.1; cam.far = 4000.0; root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface()); fft = wr._surface.fft; sea.fft = fft; fft.readback_frames = 1
-	var w := float(_env("WIND", "40")); var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), w); if _env("YOUNG", "1") == "0": p = SeaSpectrum.beaufort(int(_env("SEA", "11"))); p.wind_deg = w; p.swell_deg = w
+	var w := float(_env("WIND", "40")); var p := SeaSpectrum.young_storm(int(_env("SEA", "11")), w); if _env("YOUNG", "1") == "0": p = SeaSpectrum.tank_storm(int(_env("SEA", "10")), w); p.breakers = false      # (the Unreal tank's storm in the everyday sea's own dress)
 	if _env("MOOD", "") != "" and wr.has_method("set_sky_mood"): wr.call("set_sky_mood", _env("MOOD", ""))
 	_swap()
-	fft.set_params(p); fft.time_s = 60.0 + float(_env("SHIFT", "0")); if _env("NOFOAM", "") != "": ShaderNumbers.put("sea_foam_on", 0.0)      # (to see the waves alone)
+	if _env("WHITE", "") != "":      # WHITE=fair (or 1, the grey storm): the sea that breaks by itself, cloud foam and flown spray (adapters/godot/white_water.gd, spray_parcels.gd). SP={..}: its own numbers.
+		p = SeaSpectrum.fair_gale(w) if _env("WHITE", "") == "fair" else (SeaSpectrum.tank_storm(int(_env("SEA", "10")), w) if _env("WHITE", "") == "tank" else SeaSpectrum.breaking_storm(w)); if _env("SP", "") != "": p.merge(JSON.parse_string(_env("SP", "{}")), true)
+	wr._surface.take(p); white = wr._surface.white; fft.time_s = 60.0 + float(_env("SHIFT", "0")); if _env("NOFOAM", "") != "": ShaderNumbers.put("sea_foam_on", 0.0)      # (to see the waves alone)
 	course = -Vector3(cos(deg_to_rad(w)), 0, -sin(deg_to_rad(w)))      # into the wind (island x, y = x, -z)
 	if _env("DIM", "") != "": wr.storm_dim = float(_env("DIM", "2.5"))
 	if _env("THING", "ship") == "buoy": _buoy()
@@ -57,7 +59,7 @@ static func stand_in() -> Node3D:
 		return Vector3(side * 0.5 * B * half(u, h), y, -((u - 0.5) * L + rake))
 	for side: float in [-1.0, 1.0]:
 		for i in nu: for k in nh:
-			var q := [at_.call(i, k, side), at_.call(i + 1, k, side), at_.call(i + 1, k + 1, side), at_.call(i, k + 1, side)]; if side < 0.0: q.reverse()
+			var q := [at_.call(i, k, side), at_.call(i + 1, k, side), at_.call(i + 1, k + 1, side), at_.call(i, k + 1, side)]; if side > 0.0: q.reverse()      # (30 Dec: it was inside out: one looked through the near wall at the far one, and a thing on deck stood before the hull)
 			for j in [0, 1, 2, 0, 2, 3]: st.add_vertex(q[j])
 	for i in nu:      # deck, and the square stern
 		var q := [at_.call(i, nh, -1.0), at_.call(i, nh, 1.0), at_.call(i + 1, nh, 1.0), at_.call(i + 1, nh, -1.0)]; for j in [0, 2, 1, 0, 3, 2]: st.add_vertex(q[j])
@@ -65,7 +67,7 @@ static func stand_in() -> Node3D:
 		var q := [at_.call(0, k, -1.0), at_.call(0, k, 1.0), at_.call(0, k + 1, 1.0), at_.call(0, k + 1, -1.0)]; for j in [0, 1, 2, 0, 2, 3]: st.add_vertex(q[j])
 	st.generate_normals(); var grey := ShaderMaterial.new(); grey.shader = load("res://look/body_surface.gdshader"); grey.set_shader_parameter("masks_in_color", false); grey.set_shader_parameter("tint", Vector3(0.62, 0.65, 0.68)); grey.set_shader_parameter("roughness_base", 0.45)
 	var both: ShaderMaterial = grey.duplicate(); both.set_shader_parameter("tint", Vector3(0.10, 0.115, 0.13)); var ship := Node3D.new(); var hull := MeshInstance3D.new(); hull.mesh = st.commit(); hull.material_override = both; ship.add_child(hull)
-	for q in [[Vector3(9.6, 3.0, 17.0), Vector3(0, 6.2, 9.0)], [Vector3(8.6, 2.8, 12.5), Vector3(0, 9.1, 8.0)], [Vector3(11.0, 2.7, 7.0), Vector3(0, 11.85, 5.2)], [Vector3(2.6, 3.6, 3.2), Vector3(0, 12.2, 13.0)], [Vector3(0.5, 9.0, 0.5), Vector3(0, 17.0, 7.0)], [Vector3(4.4, 0.35, 0.35), Vector3(0, 18.6, 7.0)], [Vector3(0.7, 5.5, 0.7), Vector3(0, 7.4, 23.0)], [Vector3(0.6, 0.6, 10.0), Vector3(0, 9.8, 26.0)], [Vector3(1.6, 1.3, 2.4), Vector3(0, 7.3, -21.0)]]:
+	for q in [[Vector3(9.6, 3.0, 17.0), Vector3(0, 6.2, 9.0)], [Vector3(8.6, 2.8, 12.5), Vector3(0, 9.1, 8.0)], [Vector3(11.0, 2.7, 7.0), Vector3(0, 11.85, 5.2)], [Vector3(2.6, 3.6, 3.2), Vector3(0, 12.2, 13.0)], [Vector3(0.5, 9.0, 0.5), Vector3(0, 17.0, 7.0)], [Vector3(4.4, 0.35, 0.35), Vector3(0, 18.6, 7.0)], [Vector3(0.7, 5.5, 0.7), Vector3(0, 7.4, 23.0)], [Vector3(0.6, 0.6, 10.0), Vector3(0, 9.8, 26.0)], [Vector3(1.6, 1.3, 2.4), Vector3(0, 7.5, -21.0)]]:
 		var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = q[0]; m.mesh = b; m.position = q[1]; m.material_override = grey; ship.add_child(m)      # house, bridge, funnel, mast, crane, winch
 	var lamp := StandardMaterial3D.new(); lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lamp.albedo_color = Color(1.0, 0.78, 0.46); lamp.disable_fog = true      # the bridge is manned: a row of lit windows and the light at the masthead give its size
 	for q in [[Vector3(9.6, 0.8, 0.12), Vector3(0, 12.2, 1.66)], [Vector3(0.12, 0.8, 5.2), Vector3(5.54, 12.2, 5.2)], [Vector3(0.12, 0.8, 5.2), Vector3(-5.54, 12.2, 5.2)], [Vector3(0.6, 0.6, 0.6), Vector3(0, 21.7, 7.0)]]:
@@ -74,6 +76,10 @@ static func stand_in() -> Node3D:
 func _build() -> void:
 	ship = stand_in()
 	root.add_child(ship); SeaFloorMap.mark_mover(ship); ship.visible = _env("NOSHIP", "") == ""
+	if white:      # in a sunny gale its shaded side came out bright blue (body_surface belongs under water): plain paint in sun and sky
+		var sh := Shader.new(); sh.code = "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_disabled;\n#include \"res://look/sky_dome.gdshaderinc\"\nglobal uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform float water_exposure;\nuniform vec3 tint = vec3(0.6); varying vec3 n_;\nvoid vertex() { n_ = mat3(MODEL_MATRIX) * NORMAL; }\nvoid fragment() { vec3 n = normalize(n_) * (FRONT_FACING ? 1.0 : -1.0), L = normalize(water_sun_air), sky = sky_dome_nits(normalize(n + vec3(0.0, 0.8, 0.0))); sky = mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.5);\n	ALBEDO = tint * (vec3(1.0, 0.96, 0.88) * water_sun_lux * max(dot(n, L), 0.0) / PI + sky * (0.55 + 0.45 * n.y) + dot(sky, vec3(0.3333)) * vec3(0.10, 0.22, 0.26) * (0.5 - 0.5 * n.y)) * water_exposure; }"
+		for m: MeshInstance3D in ship.get_children():
+			if m.material_override is ShaderMaterial: var pm := ShaderMaterial.new(); pm.shader = sh; pm.set_shader_parameter("tint", Vector3(0.150, 0.145, 0.140) if m == ship.get_child(0) else Vector3(0.42, 0.33, 0.22)); m.material_override = pm
 	for i in 9: for j in 3: for k in 5:      # what floats it: its own shape in lumps, each with the volume it stands for
 		var u := (i + 0.5) / 9.0; var h := (k + 0.5) / 5.0; var hw := 0.5 * B * half(u, h); var dy := (sheer(u) + DRAFT) / 5.0; var v := 2.0 * hw / 3.0 * dy * L / 9.0; if v < 0.5: continue
 		buoy.points.append({"p": Vector3((j - 1) * hw * 0.66, lerpf(-DRAFT, sheer(u), h), -(u - 0.5) * L), "v": v, "r": pow(v * 0.2387, 1.0 / 3.0), "a": pow(v, 2.0 / 3.0) * 0.35}); buoy.total_volume += v
@@ -84,7 +90,10 @@ func _build() -> void:
 	for i in 7: for sd: float in [-1.0, 1.0]:      # and along the rail of the fore deck: a crest that comes over it wets them, and it pours off again
 		var u := 0.62 + 0.055 * i; beads.append([Vector3(sd * maxf(0.5 * B * half(u, 1.0) - 0.5, 0.0), sheer(u) - 0.3, -((u - 0.5) * L + 2.6 * smoothstep(0.8, 1.0, u))), 1.15])
 	if _env("TOUCH", "1") != "0": touch = SeaTouch.new(); root.add_child(touch); touch.log_on = true; touch.pool.depth = 200.0
+	if white and _env("HULL", "1") != "0": hullw = HullWave.new(fft, HullWave.table((ship.get_child(0) as MeshInstance3D).mesh)); root.add_child(hullw)      # the water its hull throws, one joined sheet
 	buoy.heave_damp = 500.0; var still := buoy.forces(Basis.IDENTITY, Vector3(0, S, 0), Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ZERO, Still.new(), 0.0); mass = still.submerged * buoy.rho
+	var sw := 0.0; var sz := 0.0; for q in buoy.points: var in_ := float(q.v) * clampf((float(q.r) - float(q.p.y)) / (2.0 * float(q.r)), 0.0, 1.0); sw += in_; sz += in_ * float(q.p.z)
+	com = Vector3(0, 0.6, sz / sw + 0.6); print("STORM its weight lies %.1f m behind the middle" % com.z)      # (30 Dec: over the middle of the water it displaces, and a little aft: with its weight amidships it hung 5 degrees by the bow, and its fore deck was under water all the time: no bow wave can be seen on that)
 	inert = Vector3(pow(0.25 * L, 2.0), pow(0.26 * L, 2.0), pow(0.36 * B, 2.0)) * mass * 1.35      # (with the water that turns along with it)
 	var dir := Basis.looking_at(course, Vector3.UP); ship.global_transform = Transform3D(dir, Vector3(0, S, 0)); vel = course * speed; print("STORM ship %.0f t, sea %s" % [mass / 1000.0, SeaSpectrum.BEAUFORT[int(_env("SEA", "11"))]])
 ## THING=buoy: a mooring buoy of 2.6 m instead of the ship. It lies still and the sea goes by: what foam does round a thing that floats
@@ -102,7 +111,7 @@ class Still:
 	func current(_p: Vector3, _t: float) -> Vector3: return Vector3.ZERO
 
 func _sail(dt: float) -> void:      # it floats as it likes; the helm holds course and speed
-	var b := ship.global_basis; var com := Vector3(0, 0.6, 0); var f := buoy.forces(b, ship.global_position, com, vel, spin, sea, t); var acc: Vector3 = f.force / (mass * 1.15) + Vector3(0, -9.81 / 1.15, 0)
+	var b := ship.global_basis; var f := buoy.forces(b, ship.global_position, com, vel, spin, sea, t); var acc: Vector3 = f.force / (mass * 1.15) + Vector3(0, -9.81 / 1.15, 0)
 	var along := vel.dot(course); acc -= course * acc.dot(course) * 0.75; acc += course * (speed - along) * 0.35; var over := course.cross(Vector3.UP); acc -= over * (acc.dot(over) * 0.8 + vel.dot(over) * 0.4); vel += acc * dt
 	var tq: Vector3 = b.inverse() * (f.torque as Vector3); var turn := (tq / inert) - (b.inverse() * spin) * Vector3(0.35, 1.2, 0.30); var nose := -b.z; var off := nose.cross(course).y; turn.y += off * 0.6; spin += b * turn * dt
 	var ang := spin.length(); if ang > 1e-5: b = Basis(spin / ang, ang * dt) * b
@@ -139,7 +148,7 @@ func _aim() -> void:
 
 ## LIVE=folder: one sea held still and looked at again and again while its shaders are being written (seconds instead of a minute each time). Put a line of JSON in folder/go: {"name": "a", "cams": ["bridge", "swell"],
 ## "sea": {changes to the sea's record}, "at": seconds of sea before it is held, "foam": 0|1, "spray": 0..1}; its pictures are folder/a_bridge.png. {"quit": 1} ends it
-const LIVE_FILES := ["sea_waves.gdshaderinc", "shader_numbers_sea.gdshaderinc", "sea_foam_shade.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_spray.gdshader", "sea_spray_haze.gdshader", "splash_mist.gdshader", "splash_drops.gdshader", "splash_sheet.gdshader"]
+const LIVE_FILES := ["sea_waves.gdshaderinc", "shader_numbers_sea.gdshaderinc", "sea_foam_shade.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_spray.gdshader", "sea_spray_haze.gdshader", "splash_mist.gdshader", "splash_drops.gdshader", "splash_sheet.gdshader", "white_water.gdshaderinc", "spray_parcels.gdshader", "spray_haze_air.gdshaderinc", "hull_wave.gdshader"]
 var hold := float(_env("HOLD", "0"))      # with a ship: it sails until then and is held with its water in the air. {"run": 1.5} lets it go on so long
 var seen_ := {}; var job := {}; var jobs: Array = []; var idle := 0
 func _live() -> bool:
@@ -148,6 +157,10 @@ func _live() -> bool:
 		RenderingServer.render_loop_enabled = false; OS.delay_msec(300); if not FileAccess.file_exists(go): return false
 		var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(go)); DirAccess.remove_absolute(go); if not o is Dictionary: print("LIVE cannot read that"); return false
 		if o.has("quit"): quit(); return true
+		if hullw and o.has("jet"): var j_: Array = o.jet; hullw.jet = Vector4(j_[0], j_[1], j_[2], j_[3])      # the hull's sheet: its numbers, and "remake" reads its program anew
+		if hullw and o.has("more"): var m_: Array = o.more; hullw.more = Vector4(m_[0], m_[1], m_[2], m_[3])
+		if hullw and o.has("dump"): hullw.dump(o.dump)
+		if hullw and o.has("remake"): hullw._pipe = RID(); hullw.on = true; hullw._first = true
 		if o.has("run"): hold = t + float(o.run); print("LIVE saved nothing: runs to %.1f" % hold); return false
 		for f: String in LIVE_FILES:
 			var path := "res://look/" + f; if not FileAccess.file_exists(path): continue
@@ -155,6 +168,8 @@ func _live() -> bool:
 			if seen_.has(path) or bool(o.get("all", false)): load(path).code = c
 			if (seen_.has(path) or bool(o.get("all", false))) and SeaTouch._wet.has(load(path)): SeaTouch._wet[load(path)].code = c.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_TOUCH")      # (its second program too, the one worn while a body breaks the surface)
 			seen_[path] = c
+		if white: white.like.shader = SeaTouch.coat(WhiteWater.coat("WHITE_HOLE"))      # (what the fair gale wears is made out of the file)
+		if o.has("hide"): for k in 3: (touch.get_child(k) as Node3D).layers = 0 if (o.hide as String).contains("dsm"[k]) else 1 << 3      # hide: "d" drops, "s" sheet, "m" mist of what a body throws
 		var sp: Node = wr._surface.get("spray") if "spray" in wr._surface else null; if sp == null: for q in wr._surface.get_children(): if q is SeaSpray: sp = q
 		if sp: sp.amount = float(o.get("spray", 1.0)); sp.haze_amount = float(o.get("haze", o.get("spray", 1.0)))
 		if o.has("sea") or o.has("at"): var p := fft.params.duplicate(); p.merge(o.get("sea", {}), true); fft.set_params(p); fft.foam.jt2 = 1.0 - (1.0 - fft.foam.jt2) * float(o.get("bar", 1.0)); fft.foam.jt = 1.0 - (1.0 - fft.foam.jt) * float(o.get("bar", 1.0)); fft.time_s = 60.0 + float(o.get("shift", 0.0)); fft.preroll(float(o.get("at", 16.0)), 1.0 / 8.0); fft.step_now(); _cover()
@@ -182,14 +197,16 @@ func _process(_d: float) -> bool:
 		if try_ == 0 and n == 0: for k in tries: DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/storm") + str(k))
 		root.get_texture().get_image().save_png("%s%d/s%04d.png" % [_env("OUT", "/tmp/storm"), try_, n]); try_ = (try_ + 1) % tries; RenderingServer.global_shader_parameter_set("sea_try", float(try_)); if try_ > 0: return false
 	if shown:
-		root.get_texture().get_image().save_png("%s/s%04d.png" % [_env("OUT", "/tmp/storm"), n]); n += 1; shown = false; print("rows %d fly %d " % [touch.thrown, touch._fly] if touch else "", "STORM t %.2f after %d s, ship %s nose %.1f deg over %.1f deg" % [t, Time.get_ticks_msec() / 1000, ship.global_position.snappedf(0.1), rad_to_deg(asin(-ship.global_basis.z.y)), rad_to_deg(asin(ship.global_basis.x.y))]); if every == 0: at.pop_front()
+		root.get_texture().get_image().save_png("%s/s%04d.png" % [_env("OUT", "/tmp/storm"), n]); n += 1; shown = false; print(hullw.told() if hullw else "", " rows %d fly %d " % [touch.thrown, touch._fly] if touch else "", "STORM t %.2f after %d s, ship %s nose %.1f deg over %.1f deg" % [t, Time.get_ticks_msec() / 1000, ship.global_position.snappedf(0.1), rad_to_deg(asin(-ship.global_basis.z.y)), rad_to_deg(asin(ship.global_basis.x.y))]); if every == 0: at.pop_front()
 		if (every == 0 and at.is_empty()) or (every > 0 and t > to_): _told(); quit(); return true
 	var due: float = at[0] if every == 0 else from_ + n * every / 60.0; var soon := due - t < 2.5 / 60.0; var draw := soon or (tick + 1) % step < 2; RenderingServer.render_loop_enabled = draw; root.scaling_3d_scale = 1.0 if soon else 0.2      # (the height the ship floats on comes back only with a drawn picture: with none drawn before FROM it rode a sea that stood still, 4 m too high and heeled over by 17 degrees. Those before are small)
+	if hullw and tick % 30 == 0: print("t %.1f nose %.1f " % [t, rad_to_deg(asin(-ship.global_basis.z.y))], hullw.told())
 	tick += 1; fft.time_s = fmod(fft.time_s + 1.0 / 60.0, SeaSpectrum.T_REPEAT); fft.foam_eye = Vector2(cam.global_position.x, -cam.global_position.z)
 	if tick % step == 0 or due - t < 1.5 / 60.0: fft.step_now(); RenderingServer.force_sync()      # (the sea is worked out on the CPU here, most of a second a step: every STEP ticks, and for each picture saved)
 	if _env("THING", "ship") == "buoy": _bob(1.0 / 60.0)
 	else: _sail(1.0 / 60.0)
 	t += 1.0 / 60.0
+	if hullw: hullw.move(ship.global_transform, vel, spin)
 	if touch:
 		var p := PackedVector3Array(); var r := PackedFloat32Array(); var v := PackedFloat32Array(); for q in beads: p.append(ship.global_transform * (q[0] as Vector3)); r.append(q[1]); v.append(4.18879 * pow(q[1], 3.0) * 0.30)
 		touch.move("ship", p, r, v, 1.0 / 60.0, t, sea.water_y); touch.tick(1.0 / 60.0, t)

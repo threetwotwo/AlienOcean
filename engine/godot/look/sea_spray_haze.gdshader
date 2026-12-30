@@ -17,7 +17,11 @@
 // Frames: island (x east, y north, z up) = Godot (x, -z, y). Values in nits x exposure.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_disabled, shadows_disabled, blend_mix;
+#ifdef SEA_HAZES_ITSELF      // (white water is on: the sea has laid its own, look/spray_haze_air)
+stencil_mode read, compare_not_equal, 7;
+#endif
 #include "res://look/sky_dome.gdshaderinc"
+#include "res://look/spray_haze_air.gdshaderinc"
 global uniform sampler2DArray sea_disp : filter_linear_mipmap, repeat_enable;
 global uniform vec4 sea_patch;
 global uniform vec4 sea_wind;
@@ -55,21 +59,6 @@ float sea_near(vec2 x, float s) {      // the big waves' height there, m (the si
 	for (int c = 0; c < 2; c++) { float L = c == 0 ? sea_patch.x : sea_patch.y; h += textureLod(sea_disp, vec3(x / L, float(c)), max(log2(0.12 * s * 256.0 / L), 0.0)).z; }
 	return h;
 }
-float hash2(vec2 p) {
-	uvec2 q = uvec2(ivec2(floor(p)) + 32768);
-	uint h = (q.x * 1597334677u) ^ (q.y * 3812015801u);
-	h = h * 747796405u + 2891336453u;
-	h ^= h >> 16u;
-	h *= 2246822519u;
-	h ^= h >> 13u;
-	return float(h & 0xFFFFu) / 65535.0;
-}
-float vnoise(vec2 p) {
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash2(p), hash2(p + vec2(1.0, 0.0)), f.x), mix(hash2(p + vec2(0.0, 1.0)), hash2(p + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 void vertex() {
 	vec3 camg = CAMERA_POSITION_WORLD;
 	vec3 cam = vec3(camg.x, -camg.z, camg.y - water_y);
@@ -91,9 +80,9 @@ void fragment() {
 	vec3 dg = normalize((INV_VIEW_MATRIX * vec4(vp.xyz, 0.0)).xyz);
 	vec3 d = vec3(dg.x, -dg.z, dg.y);                       // island
 	float z0 = max(eye_z, 0.0);
-	float H = max(haze.y, 0.5);
 	float L = min(length(vp.xyz), REACH_M);
 	float hit = 0.0;
+#ifndef SEA_HAZES_ITSELF
 	// where the ray meets the sea: its waves, not its still level (28 Dec 2026). A crest that stands over the eye was taken for sky, 6 km of spray in front of it: a flat grey wall, and a ship behind it hung in the air. (eye_z, not z0: in a trough the eye is under the level sea)
 	float s1 = 8.0, h1 = eye_z + d.z * 8.0 - sea_near(CAMERA_POSITION_WORLD.xz * vec2(1.0, -1.0) + d.xy * 8.0, 8.0);
 	if (d.z < 0.12) for (int i = 0; i < 20; i++) {
@@ -102,22 +91,10 @@ void fragment() {
 		s1 = s2; h1 = h2;
 	}
 	if (hit < 0.5 && d.z < -1e-4 && z0 / -d.z < L) { L = max(z0 / -d.z, s1); hit = 1.0; }
-	// the spray along the ray: sigma exp(-(z0 + d.z s) / H) summed over s = 0..L
-	float k = d.z * L / H;
-	float f = abs(k) < 1e-3 ? 1.0 - 0.5 * k : (1.0 - exp(-k)) / k;
-	float tau = haze.x * exp(-z0 / H) * L * f;
-	// streaks of thicker spray along the wind, riding it, where the view meets the sea near the eye
-	if (hit > 0.5 && L < 400.0) {
-		vec2 x = CAMERA_POSITION_WORLD.xz * vec2(1.0, -1.0) + d.xy * L;
-		vec2 wd = sea_wind.xy;
-		vec2 q = vec2(dot(x, wd) - 0.6 * haze.w * clock, dot(x, vec2(-wd.y, wd.x)));
-		float n = 0.65 * vnoise(q / vec2(90.0, 11.0)) + 0.35 * vnoise(q / vec2(37.0, 4.3) + 17.0);
-		tau *= mix(1.0, 0.45 + 1.1 * n, 1.0 - smoothstep(150.0, 400.0, L));
-	}
+#endif
+	float lost = spray_haze_share(haze, clock, z0, d, L, CAMERA_POSITION_WORLD.xz * vec2(1.0, -1.0) + d.xy * L, sea_wind.xy, hit > 0.5);
 	vec3 Ld = normalize(water_sun_air);
-	vec3 Es = vec3(1.0, 0.97, 0.9) * water_sun_lux * step(0.0, water_sun_air.y) * glow_share;
-	float cs = dot(Ld, dg);
-	float ph = (1.0 - 0.36) / (12.566 * pow(max(1.36 - 1.2 * cs, 1e-4), 1.5));
-	ALBEDO = (e_day * (0.8 * 0.3183) + Es * min(ph, 1.0) * 0.6) * water_exposure;
-	ALPHA = 1.0 - exp(-tau);
+	vec3 Es = vec3(1.0, 0.97, 0.9) * water_sun_lux * step(0.0, water_sun_air.y);
+	ALBEDO = spray_haze_open(spray_haze_nits(e_day, Es, dot(Ld, dg), glow_share), sky_dome_nits(normalize(vec3(dg.x, 0.012, dg.z))), e_day, Es, Ld.y) * water_exposure;
+	ALPHA = lost;
 }
