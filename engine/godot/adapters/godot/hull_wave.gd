@@ -4,6 +4,8 @@ class_name HullWave extends MeshInstance3D
 const S := 96; const AGES := 96; const TAU_S := 1.0 / 30.0; const SHELLS := 5; const W := 4 * S      # columns: two sides' bow wave, two rails
 static var _net: ArrayMesh
 static var now: HullWave = null
+static var WAKE := OS.get_environment("AO_WAKE") != "0"
+var wake: WakeWater = null      # the water she leaves behind her
 var fft: FftSea; var hull := {}; var mat := ShaderMaterial.new(); var level := LagoonWaterField.SURFACE_Y
 var jet := Vector4(2.3, 0.27, 1.2, 4.2); var more := Vector4(0.22, 0.34, 0, 0); var on := true
 var _x := Transform3D.IDENTITY; var _v := Vector3.ZERO; var _w := Vector3.ZERO; var _lock := Mutex.new(); var _clock := 0.0; var _t := -1.0; var _first := true; var k := 0
@@ -12,6 +14,7 @@ var ta: RID; var tb: RID; var _r: RID; var _h: RID; var _ubo: RID; var _sh: RID;
 func _init(of: FftSea, table_: Dictionary) -> void:
 	name = "HullWave"; fft = of; hull = table_; mesh = net(); cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3(-1e4, -1e3, -1e4), Vector3(2e4, 2e3, 2e4)); layers = 1 << (SeaFloorMap.HERS_LAYER - 1)
 	mat.shader = load("res://look/hull_wave.gdshader"); mat.render_priority = 3; mat.set_shader_parameter("place", _pa); mat.set_shader_parameter("speed", _pb); mat.set_shader_parameter("roots", _pr); mat.set_shader_parameter("grain", WhiteWater.skin("foam_cloud")); material_override = mat
+	if WAKE: wake = WakeWater.new(self)
 	fft.riders.push_front(_step); now = self      # (before the parcels: they are taken off this step's sheet)
 
 ## the hull's half width at every height and place along it, read off its mesh: {"img": Image, "z": Vector2(stern, bow), "y": Vector2(low, high)}
@@ -56,23 +59,26 @@ func _make(rd: RenderingDevice) -> bool:
 		var q := RDUniform.new(); q.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; q.binding = n; return SprayParcels._ids(q, t)
 	var d := []; for l in 4: d.append(rd.texture_create_shared_from_slice(RDTextureView.new(), fft.disp_tex.texture_rd_rid, l, 0, 1, RenderingDevice.TEXTURE_SLICE_2D)); _own.append(d[-1])
 	var ub := RDUniform.new(); ub.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; ub.binding = 6; ub.add_id(_ubo)
-	_set = rd.uniform_set_create([u.call(0, [ta]), u.call(1, [tb]), u.call(2, [_r]), u.call(3, [_h]), u.call(4, d), u.call(5, [fft.foam_tex.texture_rd_rid]), ub], _sh, 0); _pa.texture_rd_rid = ta; _pb.texture_rd_rid = tb; _pr.texture_rd_rid = _r; return true
+	if wake: wake.make(rd, _h, d); if not wake.on: wake = null
+	var spare: RID = wake.add if wake else RID(); if not spare.is_valid(): var f := RDTextureFormat.new(); f.format = RenderingDevice.DATA_FORMAT_R32_UINT; f.width = 8; f.height = 8; f.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT; spare = rd.texture_create(f, RDTextureView.new()); _own.append(spare)
+	_set = rd.uniform_set_create([u.call(7, [spare]), u.call(0, [ta]), u.call(1, [tb]), u.call(2, [_r]), u.call(3, [_h]), u.call(4, d), u.call(5, [fft.foam_tex.texture_rd_rid]), ub], _sh, 0); _pa.texture_rd_rid = ta; _pb.texture_rd_rid = tb; _pr.texture_rd_rid = _r; return true
 
 func _step(rd: RenderingDevice, t: float) -> void:
 	if not on or not _pipe.is_valid() and not _make(rd): return
 	var dt := t - _t if _t >= 0.0 else 0.0; _t = t; if dt <= 0.0 or dt > 0.5: _first = true; dt = 1.0 / 60.0
 	_lock.lock(); var x := _x; var v := _v; var w := _w; _lock.unlock(); if x == Transform3D.IDENTITY: return
 	var k0 := floori(_clock / TAU_S); _clock += dt; k = floori(_clock / TAU_S); var wd: Vector2 = fft.foam.wind; var m: Vector2 = fft._foam_c; var b := x.basis
-	var p := PackedFloat32Array([k % AGES, _clock / TAU_S - k, dt, k - k0, b.x.x, b.x.y, b.x.z, TAU_S, b.y.x, b.y.y, b.y.z, fmod(_clock, 4096.0), b.z.x, b.z.y, b.z.z, 1.0 if _first else 0.0, x.origin.x, x.origin.y - level, x.origin.z, 0, v.x, v.y, v.z, 0, w.x, w.y, w.z, 0, wd.x, wd.y, fft.foam.U, 0, m.x, m.y, FftSea.FOAM_SIZE, 0,
-		fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w, hull.z.x, hull.z.y, hull.y.x, hull.y.y, jet.x, jet.y, jet.z, jet.w, more.x, more.y, more.z, more.w]); _first = false; rd.buffer_update(_ubo, 0, p.size() * 4, p.to_byte_array())
+	var p := PackedFloat32Array([k % AGES, _clock / TAU_S - k, dt, k - k0, b.x.x, b.x.y, b.x.z, TAU_S, b.y.x, b.y.y, b.y.z, fmod(_clock, 4096.0), b.z.x, b.z.y, b.z.z, 1.0 if _first else 0.0, x.origin.x, x.origin.y - level, x.origin.z, 0, v.x, v.y, v.z, 0, w.x, w.y, w.z, 0, wd.x, wd.y, fft.foam.U, wake.size if wake and wake.c.x != INF else 0.0, m.x, m.y, FftSea.FOAM_SIZE, 0,
+		fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w, hull.z.x, hull.z.y, hull.y.x, hull.y.y, jet.x, jet.y, jet.z, jet.w, more.x, more.y, wake.c.x if wake and wake.c.x != INF else 0.0, wake.c.y if wake and wake.c.x != INF else 0.0]); _first = false; rd.buffer_update(_ubo, 0, p.size() * 4, p.to_byte_array())
 	var cl := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(cl, _pipe); rd.compute_list_bind_uniform_set(cl, _set, 0)
 	for s in 2: rd.compute_list_set_push_constant(cl, PackedInt32Array([s, 0, 0, 0]).to_byte_array(), 16); rd.compute_list_dispatch(cl, W / 8, 1 if s == 0 else AGES, 1); rd.compute_list_add_barrier(cl)
-	rd.compute_list_end(); mat.set_shader_parameter.call_deferred("row", Vector4(k % AGES, _clock / TAU_S - k, k % 3840, TAU_S))
+	rd.compute_list_end(); if wake: wake.step(rd, x, v, dt)
+	mat.set_shader_parameter.call_deferred("row", Vector4(k % AGES, _clock / TAU_S - k, k % 3840, TAU_S))
 
 func _exit_tree() -> void:
 	if now == self: now = null
 	fft.riders.erase(_step); for q in [_pa, _pb, _pr]: q.texture_rd_rid = RID()
-	var all_ := _own + [ta, tb, _r, _h, _ubo, _pipe, _sh]; RenderingServer.call_on_render_thread(func() -> void: var rd := RenderingServer.get_rendering_device(); for r in all_: if r.is_valid(): rd.free_rid(r))
+	var w_: Array[RID] = wake.gone() if wake else ([] as Array[RID]); var all_ := w_ + _own + [ta, tb, _r, _h, _ubo, _pipe, _sh]; RenderingServer.call_on_render_thread(func() -> void: var rd := RenderingServer.get_rendering_device(); for r in all_: if r.is_valid(): rd.free_rid(r))
 func dump(path: String) -> void:      # (for a look from outside: the sheet's places, speeds, roots, raw)
 	var rd := RenderingServer.get_rendering_device(); for q in [["a", ta], ["b", tb], ["r", _r]]: FileAccess.open(path + "_" + q[0] + ".bin", FileAccess.WRITE).store_buffer(rd.texture_get_data(q[1], 0))
 	print("LIVE dump row %d + %.2f of %s" % [k % AGES, _clock / TAU_S - k, _x])

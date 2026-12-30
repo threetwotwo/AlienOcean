@@ -20,6 +20,17 @@ vec3 touch_top(vec2 x, float fp) {
 float touch_lift(vec2 x, vec3 cam, float de) {      // for the mesh; at the lens itself the sea keeps its own height, the one the waterline on the lens is drawn by (look/waterline_post.glsl)
 	return touch_top(x, de).x * smoothstep(0.35, 1.1, length(x - cam.xy));
 }
+// a ship's wake (adapters/godot/wake_water.gd): foam, air under the water, how hard it boils, how fresh; and how far the boil lifts the water, how it runs
+global uniform sampler2D wake_top : filter_linear_mipmap, repeat_disable;
+global uniform sampler2D wake_form : filter_linear, repeat_disable;
+global uniform vec4 wake_at;             // the middle, island x, y, its size m, 1 = there is one
+vec2 wake_uv(vec2 still_) { return (still_ - wake_at.xy) / wake_at.z + 0.5; }
+float wake_in(vec2 still_) { vec2 d = abs(still_ - wake_at.xy) / max(wake_at.z, 1.0); return wake_at.w < 0.5 ? 0.0 : 1.0 - smoothstep(0.42, 0.495, max(d.x, d.y)); }
+float wake_lift(vec2 still_, float de) { float w = wake_in(still_) * (1.0 - smoothstep(1.0, 3.5, de * 254.0 / max(wake_at.z, 1.0))); return w > 0.0 ? w * textureLod(wake_form, wake_uv(still_), 0.0).r : 0.0; }
+vec2 wake_slope(vec2 still_, float fp) {
+	float w = wake_in(still_); if (w <= 0.0) return vec2(0.0); float e = max(wake_at.z / 512.0, fp);
+	return w * vec2(textureLod(wake_form, wake_uv(still_ + vec2(e, 0.0)), 0.0).r - textureLod(wake_form, wake_uv(still_ - vec2(e, 0.0)), 0.0).r, textureLod(wake_form, wake_uv(still_ + vec2(0.0, e)), 0.0).r - textureLod(wake_form, wake_uv(still_ - vec2(0.0, e)), 0.0).r) / (2.0 * e);
+}
 vec4 touch_white(vec2 x) {
 	vec4 o = vec4(0.0); if (sea_touch_at2.w < 0.5) return o; float left = 1.0;
 	for (int l = 0; l < 3; l++) { float w = touch_in(x, l) * left; if (w > 0.0) { o += w * textureLod(sea_touch_white, vec3(x / touch_l(l), float(l)), 0.0); left -= w; } }

@@ -90,7 +90,7 @@ func _build() -> void:
 	for i in 7: for sd: float in [-1.0, 1.0]:      # and along the rail of the fore deck: a crest that comes over it wets them, and it pours off again
 		var u := 0.62 + 0.055 * i; beads.append([Vector3(sd * maxf(0.5 * B * half(u, 1.0) - 0.5, 0.0), sheer(u) - 0.3, -((u - 0.5) * L + 2.6 * smoothstep(0.8, 1.0, u))), 1.15])
 	if _env("TOUCH", "1") != "0": touch = SeaTouch.new(); root.add_child(touch); touch.log_on = true; touch.pool.depth = 200.0
-	if white and _env("HULL", "1") != "0": hullw = HullWave.new(fft, HullWave.table((ship.get_child(0) as MeshInstance3D).mesh)); root.add_child(hullw)      # the water its hull throws, one joined sheet
+	if white and _env("HULL", "1") != "0": hullw = HullWave.new(fft, HullWave.table((ship.get_child(0) as MeshInstance3D).mesh)); root.add_child(hullw); if hullw.wake: hullw.wake.past = float(_env("PAST", "26"))      # the water its hull throws, one joined sheet
 	buoy.heave_damp = 500.0; var still := buoy.forces(Basis.IDENTITY, Vector3(0, S, 0), Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ZERO, Still.new(), 0.0); mass = still.submerged * buoy.rho
 	var sw := 0.0; var sz := 0.0; for q in buoy.points: var in_ := float(q.v) * clampf((float(q.r) - float(q.p.y)) / (2.0 * float(q.r)), 0.0, 1.0); sw += in_; sz += in_ * float(q.p.z)
 	com = Vector3(0, 0.6, sz / sw + 0.6); print("STORM its weight lies %.1f m behind the middle" % com.z)      # (30 Dec: over the middle of the water it displaces, and a little aft: with its weight amidships it hung 5 degrees by the bow, and its fore deck was under water all the time: no bow wave can be seen on that)
@@ -139,7 +139,7 @@ func _aim() -> void:
 		return
 	var c := ship.global_position; var side := course.cross(Vector3.UP); var y := maxf(sea.water_y(c.x, c.z), S - 3.0)
 	var o: Array = {"bow": [course * 58.0 + side * 34.0, 13.0, course * 6.0, 3.0, 42.0], "side": [side * 74.0 + course * 8.0, 12.0, course * 6.0, 3.0, 48.0], "high": [side * 70.0 - course * 50.0, 48.0, course * 8.0, 0.0, 48.0], "low": [side * 40.0 + course * 34.0, 5.0, course * 10.0, 5.0, 60.0],
-		"deck": [-course * 2.0 + side * 2.4, 14.2, course * 40.0, 4.0, 62.0], "far": [side * 210.0 + course * 60.0, 22.0, Vector3.ZERO, 6.0, 40.0], "tele": [side * 150.0 + course * 120.0, 5.0, course * 4.0, 5.0, 19.0], "long": [side * 270.0 + course * 150.0, 3.0, course * 6.0, 6.0, 12.5], "near": [side * 6.4 + course * 3.0, 3.0, Vector3.ZERO, 0.35, 46.0], "wake": [-course * 78.0 + side * 16.0, 26.0, -course * 6.0, 0.0, 46.0], "bridge": [side * 60.0 + course * 60.0, 11.0, -course * 30.0 - side * 30.0, 0.0, 36.0], "swell": [side * 95.0 + course * 150.0, 5.0, course * 8.0, 7.0, 26.0], "trough": [side * 78.0 + course * 104.0, 3.2, course * 8.0, 7.0, 36.0], "trough2": [side * 95.0 + course * 150.0, 2.6, course * 8.0, 8.0, 28.0]}[view]
+		"deck": [-course * 2.0 + side * 2.4, 14.2, course * 40.0, 4.0, 62.0], "far": [side * 210.0 + course * 60.0, 22.0, Vector3.ZERO, 6.0, 40.0], "tele": [side * 150.0 + course * 120.0, 5.0, course * 4.0, 5.0, 19.0], "long": [side * 270.0 + course * 150.0, 3.0, course * 6.0, 6.0, 12.5], "near": [side * 6.4 + course * 3.0, 3.0, Vector3.ZERO, 0.35, 46.0], "wake": [-course * 78.0 + side * 16.0, 26.0, -course * 6.0, 0.0, 46.0], "trail": [-course * 165.0 + side * 52.0, 58.0, -course * 52.0, 0.0, 44.0], "bridge": [side * 60.0 + course * 60.0, 11.0, -course * 30.0 - side * 30.0, 0.0, 36.0], "swell": [side * 95.0 + course * 150.0, 5.0, course * 8.0, 7.0, 26.0], "trough": [side * 78.0 + course * 104.0, 3.2, course * 8.0, 7.0, 36.0], "trough2": [side * 95.0 + course * 150.0, 2.6, course * 8.0, 8.0, 28.0]}[view]
 	var from: Vector3; var to: Vector3
 	if view == "deck": from = ship.global_transform * Vector3(2.4, 14.4, 1.0); to = ship.global_transform * Vector3(0, 5.0, -60.0)
 	else: from = Vector3(c.x, S, c.z) + o[0] + Vector3(0, o[1], 0); from.y = maxf(from.y, sea.water_y(from.x, from.z) + 0.35 * o[1]) if not view in ["long", "swell", "trough", "trough2"] else maxf((0.90 if view.begins_with("trough") else 0.55) * (sea.water_y(from.x, from.z) - S) + S + o[1], sea.water_y(from.x, from.z) + 0.6 * o[1]); to = Vector3(c.x, S, c.z) + o[2] + Vector3(0, o[3], 0)
@@ -148,7 +148,7 @@ func _aim() -> void:
 
 ## LIVE=folder: one sea held still and looked at again and again while its shaders are being written (seconds instead of a minute each time). Put a line of JSON in folder/go: {"name": "a", "cams": ["bridge", "swell"],
 ## "sea": {changes to the sea's record}, "at": seconds of sea before it is held, "foam": 0|1, "spray": 0..1}; its pictures are folder/a_bridge.png. {"quit": 1} ends it
-const LIVE_FILES := ["sea_waves.gdshaderinc", "shader_numbers_sea.gdshaderinc", "sea_foam_shade.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_spray.gdshader", "sea_spray_haze.gdshader", "splash_mist.gdshader", "splash_drops.gdshader", "splash_sheet.gdshader", "white_water.gdshaderinc", "spray_parcels.gdshader", "spray_haze_air.gdshaderinc", "hull_wave.gdshader"]
+const LIVE_FILES := ["sea_waves.gdshaderinc", "shader_numbers_sea.gdshaderinc", "sea_foam_shade.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_spray.gdshader", "sea_spray_haze.gdshader", "splash_mist.gdshader", "splash_drops.gdshader", "splash_sheet.gdshader", "white_water.gdshaderinc", "spray_parcels.gdshader", "spray_haze_air.gdshaderinc", "hull_wave.gdshader", "sea_touch.gdshaderinc", "wake_water.gdshaderinc", "foam_cloud.gdshaderinc"]
 var hold := float(_env("HOLD", "0"))      # with a ship: it sails until then and is held with its water in the air. {"run": 1.5} lets it go on so long
 var seen_ := {}; var job := {}; var jobs: Array = []; var idle := 0
 func _live() -> bool:
@@ -159,6 +159,7 @@ func _live() -> bool:
 		if o.has("quit"): quit(); return true
 		if hullw and o.has("jet"): var j_: Array = o.jet; hullw.jet = Vector4(j_[0], j_[1], j_[2], j_[3])      # the hull's sheet: its numbers, and "remake" reads its program anew
 		if hullw and o.has("more"): var m_: Array = o.more; hullw.more = Vector4(m_[0], m_[1], m_[2], m_[3])
+		if hullw and hullw.wake and o.has("law"): var w_: Array = o.law; hullw.wake.law = Vector4(w_[0], w_[1], w_[2], w_[3]); hullw.wake.law2 = Vector4(w_[4], w_[5], w_[6], 0.0)      # the wake's: goes for what is sailed from here on
 		if hullw and o.has("dump"): hullw.dump(o.dump)
 		if hullw and o.has("remake"): hullw._pipe = RID(); hullw.on = true; hullw._first = true
 		if o.has("run"): hold = t + float(o.run); print("LIVE saved nothing: runs to %.1f" % hold); return false
@@ -189,7 +190,8 @@ func _process(_d: float) -> bool:
 		if t >= hold: return _live()
 		if at.is_empty(): at.append(1e9)
 	if wait > 0:
-		wait -= 1; if wait == 10: var sun: Vector3 = wr.agx_fx.sun_dir; var look := -cam.global_basis.z; print("STORM looks at %.0f deg, the sun is at %.0f" % [rad_to_deg(atan2(look.z, look.x)), rad_to_deg(atan2(sun.z, sun.x))])
+		wait -= 1; root.scaling_3d_scale = 1.0 if wait < 2 else 0.2      # (thirty pictures nobody sees: small ones, a minute and more each start)
+		if wait == 10: var sun: Vector3 = wr.agx_fx.sun_dir; var look := -cam.global_basis.z; print("STORM looks at %.0f deg, the sun is at %.0f" % [rad_to_deg(atan2(look.z, look.x)), rad_to_deg(atan2(sun.z, sun.x))])
 		root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); if wait == 20: fft.set_process(false); fft.preroll(float(_env("PRE", "14")), 1.0 / 8.0); fft.step_now()
 		if wait == 20 and _env("SPRAY", "") != "": for q in wr._surface.get_children(): if q is SeaSpray: q.amount = float(_env("SPRAY", "1")); q.haze_amount = q.amount
 		_aim(); return false

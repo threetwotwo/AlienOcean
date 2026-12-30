@@ -36,6 +36,7 @@ var rng := RandomNumberGenerator.new()
 signal went_in(id: String, at: Vector3, v: Vector3, r: float, share: float)      # a part broke the surface there: Bubbles drags air down with it
 
 static func declare_globals() -> void:
+	WakeWater.declare_globals()
 	if Engine.has_meta("touch_globals"): return
 	Engine.set_meta("touch_globals", true); var rs := RenderingServer
 	rs.global_shader_parameter_add("sea_touch_top", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null); rs.global_shader_parameter_add("sea_touch_white", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null)
@@ -70,7 +71,7 @@ static func coat(sh: Shader) -> Shader:
 		var w := Shader.new(); w.code = sh.code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_TOUCH" + ("\n#define SEA_TOUCH_CLOUD" if CLOUD else "")); w.set_meta("made_from", sh.get_meta("made_from", sh.resource_path)); _wet[sh] = w; _dry[w] = sh
 	return _wet[sh] if worn else sh
 static func join(m: ShaderMaterial) -> void:
-	_coats = _coats.filter(func(q): return q.get_ref() != null); _coats.append(weakref(m)); m.shader = coat(m.shader); if CLOUD: m.set_shader_parameter("ww_veil", WhiteWater.skin("foam_cloud"))
+	_coats = _coats.filter(func(q): return q.get_ref() != null); _coats.append(weakref(m)); m.shader = coat(m.shader); m.set_shader_parameter("ww_veil", WhiteWater.skin("foam_cloud"))
 static func wear(wet: bool) -> void:
 	if wet == worn or not ON: return
 	worn = wet
@@ -86,7 +87,7 @@ static func sunk(x: float) -> float: return 0.0 if x <= -1.0 else 1.0 if x >= 1.
 
 ## one body, one tick
 func move(id: String, p: PackedVector3Array, r: PackedFloat32Array, vol: PackedFloat32Array, dt: float, t: float, water_y: Callable) -> void:
-	var us := Time.get_ticks_usec(); t_ = t; var n := p.size(); var b: Dictionary = _bodies.get(id, {})
+	var us := Time.get_ticks_usec(); t_ = t; var n := p.size(); var b: Dictionary = _bodies.get(id, {}); var w0 := _whites.size()
 	if b.is_empty() or b.p.size() != n: b = _new_body(p, r, vol, water_y); b.id = id; _bodies[id] = b; return
 	var was: PackedVector3Array = b.p; b.p = p.duplicate(); b.r = r; b.vol = vol; b.n += 1; if dt <= 0.0: return
 	var jumped := p[0].distance_to(was[0]) > 25.0 * dt + 0.5; var reach: float = REACH * (4.0 if b.size > 2.5 else 1.0) * _lens(); var far := _eye().distance_squared_to(p[0]) > reach * reach
@@ -106,6 +107,7 @@ func move(id: String, p: PackedVector3Array, r: PackedFloat32Array, vol: PackedF
 		if absf(s1) < rr * 0.9: _laps(b, i, p[i], s1, wy, Vector3(up, 0.35 * flat, 0.8 * sqrt(b.orb)).length(), dt, t)
 		_run_off(b, i, dt, t, s1)
 	if b.hole > 0.0 and t - b.hole_t > 0.05: _closes(b, t)
+	if WakeWater.now and b.size > 2.5: _whites.resize(w0)      # (a ship whose wake is water of its own, look/wake_water.glsl: no spots of foam beside it)
 	if far: _planes.erase(id)
 	else: _plane(id, p, r, water_y)
 	_us += Time.get_ticks_usec() - us

@@ -49,6 +49,7 @@ global uniform float water_sky_nits;   // the clear sky as a uniform dome, nits 
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
 #ifdef SEA_TOUCH
 #include "res://look/sea_touch_white.gdshaderinc"
+#include "res://look/wake_water.gdshaderinc"
 #endif
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 // The water's own colour, seen through the surface (28 Nov, Gary: "unify them, for seamless transitions"): the
@@ -140,7 +141,7 @@ void fragment() {
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, 0.0, 0.0, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 #endif
 #ifdef SEA_TOUCH
-	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec2 tsl = touch_top(wi.xy, tfp).yz; S.xy += tsl;      // what breaks the surface leaves: dents, rings, wakes
+	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec2 tsl = touch_top(wi.xy, tfp).yz + wake_slope(still, tfp); S.xy += tsl;      // what breaks the surface leaves: dents, rings, wakes
 #endif
 	vec3 V = normalize(cam - wi);                          // toward the eye (island)
 	vec3 N = normalize(vec3(-S.x, -S.y, 1.0));
@@ -155,7 +156,7 @@ void fragment() {
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #ifdef SEA_TOUCH
-	touch_foam(fo, wi.xy, tfp);
+	touch_foam(fo, wi.xy, tfp); wake_foam(fo, still, tfp, 2.2);
 #endif
 #ifndef WHITE_VEIL
 	N = sea_foam_bump(N, fo.foam, still);

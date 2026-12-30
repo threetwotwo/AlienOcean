@@ -326,7 +326,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 		if (max(m, cap) > 0.004) {
 			// 0.11.0 (29 Dec; Gary: "I would be happy if the look can match sea of thieves", "Soft cloudy wisps. Can you use cloud work?"): foam lies on the water as thin cloud lies in the sky, by the same laws (look/white_water ww_wisps). The map says which share of
 			// the water is under it; a wide read of the same tile gathers that share in some places and leaves others clear. A swimmer has it a yard from the eye: there small holes fray its thin rims
-			vec4 v = ww_folds(xw), g = max(cap, smoothstep(0.22, 0.55, sq)) > 0.004 ? vec4(0.5) : ww_folds(xw * 4.3 + 2.7); float wide_ = texture(ww_veil, xw.yx / 71.0 + 0.4).r, by_ = 1.0 - smoothstep(0.012, 0.050, fp), fr_ = 0.0, old_ = edge * smoothstep(0.5, 4.5, rl.b) * (1.0 - cap) * mix(0.40, 1.0, sf_clear());      // (old_, 0.14.0: how long ago it broke here. A critic, unlabelled, beside Sea of Thieves: "one even cream white, no thickness, marbled paper")
+			vec4 v = ww_folds(xw), g = max(cap, smoothstep(0.22, 0.55, sq)) > 0.004 ? vec4(0.5) : ww_folds(xw * 4.3 + 2.7); float wide_ = clamp(0.5 + 1.5 * (textureLod(ww_veil, xw.yx / 71.0 + 0.4, max(textureQueryLod(ww_veil, xw.yx / 71.0).y, 4.5)).r - 0.5), 0.0, 1.0), by_ = 1.0 - smoothstep(0.012, 0.050, fp), fr_ = 0.0, old_ = edge * smoothstep(0.5, 4.5, rl.b) * (1.0 - cap) * mix(0.40, 1.0, sf_clear());      // (old_, 0.14.0: how long ago it broke here. A critic, unlabelled, beside Sea of Thieves: "one even cream white, no thickness, marbled paper")
 			if (by_ > 0.0) fr_ = by_ * (0.7 * texture(ww_age, vec2(xw.x * 0.94 - xw.y * 0.34, xw.x * 0.34 + xw.y * 0.94) * vec2(0.62, 0.80)).r + 0.3 * texture(ww_age, xw * 2.3 + 0.37).r - 0.5);
 			float m_ = clamp(m * (0.45 + 1.1 * wide_), 0.0, 1.0), full_ = v.x + 0.16 * (g.x - 0.5) * near_ + 0.10 * fr_, fold_ = smoothstep(1.0 - m_, 1.0 - 0.35 * m_, full_);
 			float top_ = 0.0, tx_ = 0.0, hd_ = v.w, b_ = by_, own_ = 1.0; vec2 ts = vec2(0.0), xf = xw, sl_ = vec2(0.0);
@@ -334,21 +334,27 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, vec3 jc0, vec3 jc1,
 			// world, not on the water, and run along with the crest
 			float comb_ = smoothstep(0.22, 0.55, sq);
 			if (max(cap, comb_) > 0.004) {
-				float own = 0.5 + 0.5 * sf_vs(Xr / 7.0, 91u), run_ = max(rl.a, 5.0); vec2 pw = vec2(dot(P.xy, wd), dot(P.xy, wp));
-				vec2 fine_ = xw * 4.3 + 2.7; float sure_ = 1.0 - comb_;
-				for (int k = 0; k < 2; k++) {
-					float ph = sea_clock / 1.2 + 0.5 * float(k) + own, n_ = floor(ph); ph -= n_; vec2 at_ = 1.7 * (pw - vec2(run_ * 1.2 * (ph - 0.5), 0.0)) + vec2(5.31, 3.17) * mod(n_, 32.0) + 8.0 * float(k); vec4 q = ww_folds(at_); float w = 1.0 - abs(2.0 * ph - 1.0);
-					tx_ += w * (q.x - 0.5); ts += w * q.yz; hd_ = mix(hd_, q.w, comb_ * w); if (comb_ > 0.5 && w >= 0.5) { fine_ = 2.5 * at_; xf = at_ / 1.7; sure_ = 2.0 * w - 1.0; }
+				// 0.15.0 (30 Dec; Gary, on the crest behind the ship: "this part looks ai coded and unnatural"): it lay there in rings, like marbled paper. Every spot had its own moment AND was carried along by it, so of two spots a metre apart one was carried metres
+				// farther: the pattern was sheared until it folded over itself. Now it is carried in patches, each stiff as a board, that melt into one another: a patch has its own moment and its own piece of the tile, and all of them run at the one speed of a gale's breakers (read off the map spot by spot it was another a metre on, and the rings came back)
+				vec2 pw = vec2(dot(P.xy, wd), dot(P.xy, wp)), fine_ = xw * 4.3 + 2.7, lq = pw / 6.5; float sure_ = 1.0 - comb_; lq += (lq.x + lq.y) * 0.36602540; vec2 l0 = floor(lq), lf = lq - l0, l1 = lf.x > lf.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+				vec2 gx_ = 1.7 / 16.0 * dFdx(pw), gy_ = 1.7 / 16.0 * dFdy(pw);      // (one patch ends where the next begins: how fine to read the tile is the same for both, or a dotted line runs between them)
+				float run_ = clamp(0.27 * U, 5.0, 9.0), ws = 0.0, w2 = 1e-5, best = 0.0, hs = 0.0; vec3 share = lf.x > lf.y ? vec3(1.0 - lf.x, lf.x - lf.y, lf.y) : vec3(1.0 - lf.y, lf.y - lf.x, lf.x);
+				for (int k = 0; k < 3; k++) {
+					vec2 id = l0 + (k == 0 ? vec2(0.0) : k == 1 ? l1 : vec2(1.0)); vec3 h_ = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9)))) * 43758.5453);
+					float ph = sea_clock / 1.2 + h_.x, n_ = floor(ph); ph -= n_;
+					vec2 at_ = 1.7 * (pw - vec2(run_ * 1.2 * (ph - 0.5), 0.0)) + 16.0 * h_.yz + vec2(5.31, 3.17) * mod(n_, 32.0); vec4 q = textureGrad(ww_veil, at_ / 16.0, gx_, gy_); q = vec4(q.r, (q.ba - 0.5) * 2.0, q.g); float w = share[k] * share[k] * (1.0 - abs(2.0 * ph - 1.0)) + 1e-4;
+					tx_ += w * (q.x - 0.5); ts += w * q.yz; hs += w * q.w; ws += w; w2 += w * w; if (w > best) { best = w; if (comb_ > 0.5) { fine_ = 2.5 * at_; xf = at_ / 1.7; } }
 				}
+				tx_ *= 0.76 / sqrt(w2); ts *= 0.86 / sqrt(w2); hd_ = mix(hd_, hs / ws, comb_); if (comb_ > 0.5) sure_ = clamp(2.0 * best / ws - 1.0, 0.0, 1.0);
 				sure_ *= abs(2.0 * comb_ - 1.0); g = mix(vec4(0.5, 0.0, 0.0, 0.5), ww_folds(fine_), sure_); b_ *= sure_;      // 0.13.0: the finest grain too (it lay in ribs like a shell's across each breaking crest), hidden at the moment it goes over from one sheet to the other
 				full_ = mix(full_, 0.5 + 1.15 * tx_ + 0.10 * fr_ * (1.0 - comb_), comb_); fold_ = smoothstep(1.0 - m_, 1.0 - 0.35 * m_, full_);
-				tx_ = 0.5 + tx_ * 0.90 + 0.20 * (g.x - 0.5) * near_ + 0.10 * fr_ * (1.0 - comb_); top_ = 0.97 * smoothstep(0.94 - 1.14 * cap, 1.36 - 1.10 * cap, tx_);
+				tx_ = 0.47 + tx_ * 0.90 + 0.55 * (g.x - 0.5) * (1.0 - smoothstep(0.05, 0.20, fp)) + 0.10 * fr_ * (1.0 - comb_); top_ = 0.97 * smoothstep(0.94 - 1.14 * cap, 1.36 - 1.10 * cap, tx_);
 			}
 			if (b_ > 0.0) {      // 0.13.0: a yard from the eye foam is bubbles on bubbles: small heaps of them, dark creases in between, thin places full of small holes. (The cloud tile has nothing finer than a hand: foam was a blurred white sheet there)
 				vec4 s_ = ww_puffs(xf / 1.3); float d_ = s_.x - 0.46; full_ += b_ * (mix(0.20, 0.30, old_) * d_ + mix(0.22, 0.60, old_) * fr_ / by_); tx_ += b_ * 0.12 * d_; own_ = mix(1.0, 0.28 + 0.72 * s_.y, b_); sl_ = 0.95 * b_ * s_.zw;
 			}
 			float veil = mix(0.95, 0.58, old_) * ww_wisps(full_, mix(hd_, g.w, 0.35 * near_ * (1.0 - comb_)), m_) * smoothstep(0.0, 0.05, m);
-			float deep_ = own_ * mix(1.0, 0.45, old_) * mix(fold_, smoothstep(0.10, 0.85, tx_), top_); foam = max(veil, top_); o.thick = foam * mix(0.18, 1.0, deep_) * (0.75 + 0.25 * top_); o.milk = 0.75 * smoothstep(0.05, 0.9, max(m, cap));
+			float deep_ = own_ * mix(1.0, 0.45, old_) * mix(fold_, smoothstep(0.10, 0.95, tx_), top_); foam = max(veil, top_); o.thick = foam * mix(0.18, 1.0, deep_) * (0.75 + 0.25 * top_); o.milk = 0.75 * smoothstep(0.05, 0.9, max(m, cap));
 			o.body = vec4(mix(v.yz, 1.6 * ts, max(top_, comb_)) + 0.8 * g.yz * near_ * (1.0 - 0.7 * comb_) + sl_, mix(0.34, 1.0, deep_), foam); fresh = max(fresh, top_);
 		}
 		fresh = min(fresh, foam); aged = min(aged, foam - fresh);
