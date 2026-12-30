@@ -464,7 +464,7 @@ void fragment() {
 		// puffs of wind roughen the water in patches some ten metres long: the path swells and thins as it crosses them. Without them its far end stood there like a beam
 		vec2 pw = still + TIME * vec2(0.5, 0.35); float puff = sin(pw.x * 0.41 + 1.7 * sin(pw.y * 0.23)) * sin(pw.y * 0.67 + 1.3 * sin(pw.x * 0.19)) + 0.5 * sin(pw.x * 1.13 + 1.1 * sin(pw.y * 0.71)) * sin(pw.y * 1.57);
 		vec3 d2 = sky_moon2.xyz, h2 = normalize(V + sea_isl(d2)); float s22 = s2p * exp2(1.3 * puff * (1.0 - smoothstep(8.0, 40.0, ms_fr)));
-		vec3 g2 = sky_moon2_c * sky_moon2.w * path_law(h2.xy / max(h2.z, 0.05) - N.xy / max(N.z, 0.05), s22, h2.z, V.z, sv) * mix(1.0, tw_m, ms_far) * (sky_clouds(d2 + vec3(0.0, 0.028, 0.0)).a + sky_clouds(d2).a + sky_clouds(d2 - vec3(0.0, 0.028, 0.0)).a) / 3.0;
+		vec3 g2 = sky_moon2_c * sky_moon2.w * path_law(h2.xy / max(h2.z, 0.05) - N.xy / max(N.z, 0.05), s22, h2.z, V.z, sv) * mix(1.0, tw_m, ms_far) * (sky_clouds(d2 + vec3(0.0, 0.028, 0.0)).a + sky_clouds(d2).a + sky_clouds(d2 - vec3(0.0, 0.028, 0.0)).a) / 3.0 * mix(0.3, 1.0, smoothstep(0.003, 0.055, V.z));      // (last: it rises out of the damp air, no blunt end on the horizon)
 		refl += g2 / (1.0 + dot(g2, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / (2.2 * GLINT_TOP));      // (more than the cool path may shine: dim, the night eye turns gold into grey)
 	}
 #endif
