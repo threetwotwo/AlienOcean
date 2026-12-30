@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Plankton swirls 2.0, neon specks, and the school fish fit the Mac again (30 Dec, plankton thread; Gary's card, 30 Dec 08:34 Bangkok, "Yes, put them in")
+- Gary: "Refine the swirls. They are stuttering and I think they become somewhat angular"; "For the trailing specks, check the color".
+- What you will see: each kick or tail beat leaves a round curl with fine wisps that flow; the specks are the glow's own neon blue, white hot only in the brightest hearts.
+- ROOT CAUSES: a pattern turned by a formula had corners, and wisps swapped on one shared beat stuttered; now the water itself carries them (`look/plankton_water.glsl` STEP_FLOW). The specks held some green and red and the film bleached them.
+- FISH: since the plankton (PR 1005) `creature_school.gdshader` handed over 32 values, one more than an Apple chip takes; how much glow a fish wakes now rides in COLOR.a.
+- Not checked: cost on the Mac (the haze is drawn at half size instead of a third), the fish repair on a real Mac.
+
 ## The five close fish: red gills behind the gill cover, a bright mouth, whole gill covers (30 Dec, close fish thread with the eating thread; Gary's card, 30 Dec 06:42 Bangkok, "Yes, all five")
 - Gary: "Do we need gills or something cheap that looks like gills"; "Mouth cavity needs some love".
 - What you will see: when the bluestripe snapper, bluefin trevally, sergeant major, moon wrasse or clownfish lifts its gill cover, red gills lie behind it one under another, and the cover's inside is pale in the fish's own tint. In a bite no black gap opens behind the cover and no grey patch tears in it. The snapper's open mouth is warm red instead of dark brown with a grey plate in it, and its blue stripe keeps its width; no pale patch flashes under its mouth corner when the mouth shuts. The sergeant major's back fin and tail are slate grey with a thin blue hem, as in life; the moon wrasse's back fin has no see-through slits.
