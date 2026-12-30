@@ -19,7 +19,7 @@
   "ev": -1.6,
   "ev_top": -6.0,
   "ev_sand": 18,
-  "warmth": 1.25,
+  "warmth": 2.0,
   "bounce": 0.4,
   "whole_sky": 1.0,
   "fill": 0.45,
@@ -28,7 +28,7 @@
   "film_strength": 0.85,
   "film_blue": 1.0,
   "sand": 0.28,
-  "sand_red": 0.9,
+  "sand_red": 2.6,
   "sand_slope": 1.0,
   "net": 0.09,
   "net_to": 24.0,
@@ -45,9 +45,9 @@
   "neutral": 10.5,
   "night_desat": 0.0,
   "night_glow": 80.0,
-  "film_contrast": 1.5,
+  "film_contrast": 1.65,
   "own": 1.0,
-  "glow_beams": 3.8,
+  "glow_beams": 7.5,
   "shade_open": 0.2
  }
 }

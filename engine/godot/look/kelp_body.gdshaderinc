@@ -31,10 +31,10 @@ uniform vec3 col_leaf : source_color = vec3(0.200, 0.205, 0.026);
 uniform vec3 col_young : source_color = vec3(0.50, 0.50, 0.055);
 uniform vec3 col_old : source_color = vec3(0.26, 0.185, 0.030);
 uniform vec3 col_stem : source_color = vec3(0.36, 0.34, 0.050);
-uniform float through_k = 1.35;    // what a wet blade lets through, x its own colour: a fifth or so of the light
+uniform float through_k = 2.4;    // what a wet blade lets through, x its own colour: a fifth or so of the light
 uniform float shade_k = 2.2;          // the same for the light of the whole water: leaves in shade stay olive, not slate
 uniform float far_shade = 0.65;        // what a plant's own leaves take of the sun, for one so far off that its shadow map is a blur or none
-uniform float roof_k = 0.15;           // ART: the canopy seen from below glows gold, as in every photo of one; the haze of our water would pale it
+uniform float roof_k = 1.6;            // ART: the canopy seen from below glows gold, as in every photo of one; the haze of our water would pale it
 uniform float sheen = 0.02;
 uniform float glow_through = 1.0;
 uniform float face_k = 0.62;            // how much of the sun the skin itself sends back: kelp is a dark thing, what is bright in it is light that has come through
@@ -43,9 +43,9 @@ uniform float soft_skin = 0.6;          // how much of the skin's fine lean the 
 uniform float leak = 0.09;            // what comes down through the leaves over a leaf: they are thin, their shade is gold, not dark
 uniform float wet = 0.35;             // the bright water overhead in its wet skin, on every ridge that looks up
 uniform float gloss = 0.12;          // the mirror in it: more, and every leaf seen flat wears the pale sky
-uniform float calm = 0.75;            // ART: how far the sun is held level from the ground (calm_z) to the canopy. True light is four times stronger up there and the film turns gold to cream
+uniform float calm = 0.40;            // ART: how far the sun is held level from the ground (calm_z) to the canopy. True light is four times stronger up there and the film turns gold to cream
 uniform float calm_z = 13.0;
-uniform float keep_gold = 0.65;       // ART: the share of the water's colour the eye takes back out of the light on kelp. True light deep in green water makes gold leaves lettuce green; every photo of kelp keeps them amber
+uniform float keep_gold = 0.85;       // ART: the share of the water's colour the eye takes back out of the light on kelp. True light deep in green water makes gold leaves lettuce green; every photo of kelp keeps them amber
 uniform float ridge = 1.35;           // how strongly the wrinkles turn the light
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
@@ -176,7 +176,7 @@ void light() { float sun_att = SUN_ATT(wpos), through_att = sun_att; if (LIGHT_I
 	vec3 here = clamp((vec3(mix(wl, nl * side_, 0.7), mix(wl, nl * side_, 0.85), nl * side_) + wrap_) / (1.0 + wrap_), 0.0, 1.0); here *= here;
 	float through_ = smoothstep(0.35, -0.75, wl) * 0.75 + 0.25 * abs(wl) * step(wl, 0.0);
 	DIFFUSE_LIGHT += lit_ * here * face_k;
-	float roof = 1.0 + roof_k * smoothstep(5.0, 0.5, z), to_sun = clamp(dot(-VIEW, LIGHT), -1.0, 1.0), ahead = 0.55 / pow(1.36 - 1.2 * to_sun, 1.5) + 0.75;         // looked at against the sun a leaf burns: most light goes on the way it came
+	vec3 roof = 1.0 + roof_k * smoothstep(7.0, 1.0, z) * vec3(1.35, 0.90, 0.15); float  to_sun = clamp(dot(-VIEW, LIGHT), -1.0, 1.0), ahead = 0.55 / pow(1.36 - 1.2 * to_sun, 1.5) + 0.75;         // looked at against the sun a leaf burns: most light goes on the way it came
 	DIFFUSE_LIGHT += lit_ * (through_att / max(sun_att, 1e-3)) * fr * through_ * v_pass * mix(v_pass, vec3(1.0), sun_att) * BACKLIGHT * min(ahead, 3.0) * roof / max(ALBEDO, vec3(1e-3));
 	DIFFUSE_LIGHT += lit_ * fr * sheen * pow(1.0 - abs(nv), 3.0) / max(ALBEDO, vec3(0.05)) * 0.5;
 	vec3 H = normalize(VIEW + LIGHT); float nh = abs(dot(NORMAL, H)), same = smoothstep(-0.12, 0.12, nl * nv); SPECULAR_LIGHT += lit_ * fr * same * SPECULAR_AMOUNT * gloss * (pow(nh, 14.0) + 5.0 * pow(nh, 90.0) * (1.0 - far_)) * abs(nl);

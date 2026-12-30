@@ -10,7 +10,7 @@ const LeafMovers := preload("res://adapters/godot/leaf_movers.gd")
 const WaterSheet := preload("res://adapters/godot/water_sheet.gd")
 const SEG := 3.0              # m of stem a piece
 const LEAVES := 9            # on a piece
-const ENDS := [4.2, 7.0, 12.0, 19.0, 0.0]     # m: where the finest piece ends, and each coarser one; the last goes on
+const ENDS := [3.6, 6.0, 9.5, 16.0, 0.0]     # m: where the finest piece ends, and each coarser one; the last goes on
 const BAND := 6.0             # m of height that is one drawn node
 static var on := OS.get_environment("AO_KELP") != "0"
 var rec := {}; var surf := 0.0; var game = null
@@ -53,7 +53,7 @@ func setup(r: Dictionary, surface_y: float) -> void:
 func _ready() -> void:
 	if not on: return
 	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader"); near_mat = ShaderMaterial.new(); near_mat.shader = load("res://look/kelp_near.gdshader"); var skin: Image = (load("res://look/kelp_leaf.png") as Texture2D).get_image(); skin.generate_mipmaps(); look("leaf_skin", ImageTexture.create_from_image(skin)); var inner: Image = (load("res://look/kelp_leaf_in.png") as Texture2D).get_image(); inner.generate_mipmaps(); look("leaf_in", ImageTexture.create_from_image(inner))
-	var pieces := [leaf_piece(27, 7, 10, 10), leaf_piece(16, 5, 7, 6), leaf_piece(9, 3, 4, 3), leaf_piece(6, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 4)];      # (the last holds 4 leaves for 9, each wider: for whole blocks of forest far off, and their shade)
+	var pieces := [leaf_piece(19, 5, 7, 6), leaf_piece(11, 3, 5, 4), leaf_piece(7, 3, 3, 3), leaf_piece(6, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 4)];      # (the last holds 4 leaves for 9, each wider: for whole blocks of forest far off, and their shade)
 	var cells := {}; var bands := {}; var n := 0
 	var big := leaf_of(rec); look("leaf_wide", big.y)
 	for pi in (rec.plants as Array).size():
@@ -102,10 +102,16 @@ func _put(mesh: Mesh, list: Array, box: AABB, from: float, to: float, shade: boo
 ## A holdfast: fingers that leave the foot of the stems, fork, creep out and down over the rock and end in it. Three shapes, turned.
 func _holdfasts() -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.10, 0.066, 0.028)); m.set_shader_parameter("roughness_base", 0.75)
-	for lod in 2: for v in 3:
-		var mine := range(v, (rec.plants as Array).size(), 3); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = holdfast(v + 5) if lod == 0 else holdfast(v + 5, 22, 3, 5); mm.instance_count = mine.size()
-		for i in mine.size(): var p: Dictionary = rec.plants[mine[i]]; mm.set_instance_transform(i, Transform3D(_lie(p.get("tilt", [0.0, 0.0])) * Basis(Vector3.UP, mine[i] * 2.4).scaled(Vector3(1, 0.9, 1) * float(p.r) * 2.5), Vector3(p.at[0], p.at[2] + surf, -p.at[1])))
-		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.visibility_range_begin = 9.0 * lod; n.visibility_range_end = 45.0 if lod == 1 else 9.0; add_child(n)
+	# in blocks of HOLD_CELL m, each with its own distance: one list for the whole forest counted as near as soon as she was in its middle, and every root of it was drawn at its finest (12 of a maze's 20 million triangles)
+	var blocks := {}; for i in (rec.plants as Array).size(): var p: Dictionary = rec.plants[i]; (blocks.get_or_add(Vector3i(floori(p.at[0] / HOLD_CELL), floori(p.at[1] / HOLD_CELL), i % 3), []) as Array).append(i)
+	var forms := []; for v in 3: forms.append([holdfast(v + 5), holdfast(v + 5, 22, 3, 5), holdfast(v + 5, 12, 3, 3)])
+	for b: Vector3i in blocks:
+		var mine: Array = blocks[b]; var mid := Vector3.ZERO; for i: int in mine: var at: Array = rec.plants[i].at; mid += Vector3(at[0], at[2] + surf, -at[1]) / mine.size()
+		for q in [[0, 0.0, 6.0, 0], [1, 6.0, 16.0, 0], [2, 16.0, 45.0, 0], [2, 0.0, 16.0, 3]]:      # (the last only throws the shade)
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = forms[b.z][q[0]]; mm.instance_count = mine.size()
+			for i in mine.size(): var p: Dictionary = rec.plants[mine[i]]; mm.set_instance_transform(i, Transform3D(_lie(p.get("tilt", [0.0, 0.0])) * Basis(Vector3.UP, mine[i] * 2.4).scaled(Vector3(1, 0.9, 1) * float(p.r) * 2.5), Vector3(p.at[0], p.at[2] + surf, -p.at[1]) - mid))
+			var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = m; n.position = mid; n.visibility_range_begin = q[1]; n.visibility_range_end = q[2]; n.cast_shadow = q[3]; add_child(n)
+const HOLD_CELL := 4.0
 ## how the rock leans under a plant (rise to the east, rise to the north)
 static func _lie(t: Array) -> Basis: var up := Vector3(-t[0], 1.0, t[1]).normalized(); return Basis(Quaternion(Vector3.UP, up))
 static func holdfast(seed_: int, n := 64, sides := 5, rows := 8) -> ArrayMesh:
