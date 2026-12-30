@@ -246,7 +246,7 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> Array[Sh
 	var mat := Kit._skin("rock"); var c := DressCell.new(); var stone := String(q.get("stone", q.dir)); mat.set_shader_parameter("wide_c", c._image_tex(stone.path_join("stone_c.png"))); mat.set_shader_parameter("wide_n", c._image_tex(stone.path_join("stone_n.png"), true))      # "stone": the folder of another place whose stone it shares
 	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); mat.set_shader_parameter("hue_k", float(q.get("hue", 1.0)))
 	if q.has("crust"):      # (before the copies for "other" are made; a program of its own, so no other rock carries it)
-		var sh := Shader.new(); sh.code = mat.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CRUST"); sh.set_meta("made_from", mat.shader.resource_path); mat.shader = sh; _crust(mat, q.crust)
+		mat.shader = ProgramOf.text(mat.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CRUST"), mat.shader); _crust(mat, q.crust)
 	var other := []      # "other": [{"begins": "cave", "stone": "pores", "tile": 3.0, "hue": 1.0}]: parts whose names begin so wear another tile of the same folder (<stone>_c.png, <stone>_n.png), on their sides and tops
 	for o: Dictionary in q.get("other", []):
 		var m: ShaderMaterial = mat.duplicate(); var own := c._image_tex(stone.path_join(o.stone + "_c.png")); m.set_shader_parameter("wide_c", own); m.set_shader_parameter("wide_top", own); m.set_shader_parameter("wide_top_own", 1.0); m.set_shader_parameter("wide_n", c._image_tex(stone.path_join(o.stone + "_n.png"), true))
@@ -254,7 +254,7 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> Array[Sh
 		m.set_shader_parameter("paint_floor", float(o.get("floor", 0.0)))      # "floor": as in "stones": in the shade it is never painted darker
 		if o.has("one"): m.set_shader_parameter("wide_one", float(o.one))
 		if o.has("holes"):      # "holes": metres its pits go down; a program of its own, so no other rock carries it
-			var sh := Shader.new(); sh.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define WIDE_HOLES"); m.shader = sh; m.set_shader_parameter("wide_holes", float(o.holes))
+			m.shader = ProgramOf.text(m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define WIDE_HOLES"), m.shader); m.set_shader_parameter("wide_holes", float(o.holes))
 		if o.has("top_soft"): m.set_shader_parameter("wide_top_soft", float(o.top_soft))
 		other.append([String(o.begins), m])
 	c.free()
