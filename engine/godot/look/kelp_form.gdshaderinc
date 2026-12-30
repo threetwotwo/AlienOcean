@@ -1,6 +1,6 @@
 // Where a kelp leaf grows and how it would hang if nothing touched it. Read by two programs, so the leaf that is moved (look/kelp_leaf.glsl) is the leaf that is drawn (look/kelp_body.gdshaderinc).
 #define KELP_LEAF 1.55
-#define KELP_BULB 0.25
+#define KELP_BULB 0.18
 #define KELP_LOW 0.12
 struct KelpLeaf { vec3 side; vec3 d0; vec3 d1; float len; float bl; float size; float slim; float run; float amp; float top; };
 float h11(float n) { return fract(sin(n * 12.9898 + 0.7) * 437.585); }

@@ -104,7 +104,7 @@ void vertex() {
 				// the flat of the leaf, carried from its foot round every bend: taken anew from one fixed side it flipped where the leaf turned that way, a hard fold like card
 				vec3 a0 = normalize(side - d0 * dot(side, d0) + T * 1e-3); a0 = normalize(a0 - (d0 + d) * dot(a0, d) / max(1.0 + dot(d0, d), 0.08)); a0 = normalize(a0 - d * dot(a0, d)); vec3 nn = cross(a0, d); float tw = (h11(own * 53.0) - 0.5) * 1.3 + (h11(own * 29.0) - 0.5) * 1.6 * v + 0.22 * sin(t * 0.8 + own * 50.0) * v;
 				vec3 ac = a0 * cos(tw) + nn * sin(tw); float fl = length(flat_); if (fl > 1e-3) { vec3 g = flat_ / fl; ac = normalize(ac - g * dot(ac, g) * min(fl, 0.95)); ac = normalize(ac - d * dot(ac, d)); } nn = cross(ac, d);
-				float hw = 0.5 * leaf_wide * mix(0.6, 1.0, size) * leaf_shape(v) * inversesqrt(keep) * slim * (0.85 + 0.3 * h11(own * 7.7)) * (0.75 + 0.55 * h11(own * 3.3));
+				float hw = 0.5 * leaf_wide * mix(0.6, 1.0, size) * leaf_shape(v) * inversesqrt(keep) * slim * (0.85 + 0.3 * h11(own * 7.7)) * (0.55 + 0.80 * h11(own * 3.3));
 				if (!ortho) hw *= mix(0.12, 1.0, smoothstep(0.3, 0.75, distance(p + d0 * bl + c, CAMERA_POSITION_WORLD)));      // a leaf right before the lens would be a wall: it goes thin there
 				// its own form: a shallow trough, and edges that grew longer than its middle and so wave, each to its own beat
 				float u = UV.x, cup = (0.10 + 0.45 * h11(own * 77.0)) * (h11(own * 19.0) > 0.3 ? 1.0 : -1.0) * hw, kw = (u < 0.0 ? 23.0 : 27.0) * (0.8 + 0.45 * h11(own * 31.0 + sign(u))), ph_ = own * 60.0 + (u < 0.0 ? 2.1 : 0.0) + 3.0 * sin(v * 5.0 + own * 20.0) - t * 0.5, env = ruffle * min(size, 1.3) * smoothstep(0.04, 0.3, v) * smoothstep(1.02, 0.75, v) * (0.6 + 0.8 * h11(own * 67.0)) * (1.0 - 0.7 * far_) * slim, u2 = u * u;
@@ -129,7 +129,7 @@ uniform sampler2D leaf_in : filter_linear_mipmap_anisotropic, repeat_disable;   
 uniform vec3 col_crust : source_color = vec3(0.50, 0.55, 0.42);
 void fragment() {
 #ifdef NEAR
-	{ float to_lens = length(VERTEX); if (to_lens < 0.40 && fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588238 * floor(mod(TIME * 60.0, 8.0)), vec2(0.06711056, 0.00583715)))) > smoothstep(0.18, 0.40, to_lens)) discard; }      // what all but touches the lens thins away: a leaf there is a flat yellow slab over half the picture
+	{ float to_lens = length(VERTEX); if (to_lens < 0.24 && fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588238 * floor(mod(TIME * 60.0, 8.0)), vec2(0.06711056, 0.00583715)))) > smoothstep(0.10, 0.24, to_lens)) discard; }      // what all but touches the lens thins away: a leaf there is a flat yellow slab over half the picture
 #endif
 	float high = 0.5, pigment = 0.5, crust = 0.0, lip = 0.0;
 	vec3 n = normalize(nrm); bool leaf = part > 0.75; float hill = 0.5, rim = 0.0;
@@ -145,7 +145,7 @@ void fragment() {
 	v_soft = normalize((VIEW_MATRIX * vec4(normalize(mix(n, normalize(nrm), soft_skin)), 0.0)).xyz);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float tone = h11(own * 13.0) - 0.5, old = smoothstep(0.62, 1.0, h11(own * 23.0)) * (1.0 - young);
-	vec3 c = leaf ? mix(mix(col_leaf, col_old, 0.35 * old), col_young, max(max(0.7 * young, 0.55 * smoothstep(0.30, 0.0, along)), 0.20 * rim)) : col_stem; if (part > 0.25 && !leaf) c = mix(col_stem, col_young, 0.65) * 1.35;      // a bulb is full of gas: thin-walled and pale, the brightest thing on the plant
+	vec3 c = leaf ? mix(mix(col_leaf, col_old, 0.35 * old), col_young, max(max(0.7 * young, 0.55 * smoothstep(0.30, 0.0, along)), 0.20 * rim)) : col_stem; if (part > 0.25 && !leaf) c = mix(col_stem, col_young, 0.42) * 1.15;      // a bulb is full of gas: thin-walled and pale, the brightest thing on the plant
 	{ float hue_ = h11(own * 37.0); c = mix(c, c * vec3(0.62, 0.92, 0.75), smoothstep(0.55, 0.0, hue_) * 0.8); c = mix(c, c * vec3(0.98, 0.74, 0.55), smoothstep(0.72, 1.0, hue_) * 0.6); } c *= (1.0 + tone * vec3(0.46, -0.08, 0.10)) * (0.78 + 0.5 * h11(own * 71.0));      // from olive green to amber brown, leaf by leaf
 	 if (leaf) c *= mix(mix(0.88, 1.12, hill), 1.0, far_);
 	float fold = mix(0.68, 1.12, smoothstep(0.15, 0.75, high));      // light finds its way into a fold less than onto a hill

@@ -158,8 +158,10 @@ func _physics_process(d: float) -> void:
 		var at: Vector3 = her.centre(); sw.vel = KelpWall.hold(at, sw.vel, rec.walls, _wall, d); if _wall != KelpWall.SQUEEZE: return
 		_in = lerpf(_in, KelpWall.within(at, rec.walls), 1.0 - exp(-2.5 * d)); game.world_root.murk = 0.3 * _in      # (eased, and slower to leave her than she is to leave it)
 		if g_cam == null and game.cam != null: g_cam = game.cam
-		if g_cam != null: g_cam.yaw = wrapf(g_cam.yaw + KelpWall.turn(at) * _in * d, -PI, PI); g_cam.close = _in
-var _in := 0.0; var g_cam = null
+		if g_cam != null:
+			g_cam.yaw = wrapf(g_cam.yaw + KelpWall.turn(at) * _in * d, -PI, PI)
+			var back := at + Vector3(sin(g_cam.yaw), 0, cos(g_cam.yaw)) * 1.5; _lens_in = lerpf(_lens_in, maxf(KelpWall.within(at, rec.walls), KelpWall.within(back, rec.walls)), 1.0 - exp(-2.5 * d)); g_cam.close = _lens_in      # (the lens stays at her head until the place it would fall back to is clear of leaves too)
+var _in := 0.0; var _lens_in := 0.0; var g_cam = null
 
 const LEAD := 0.45
 func _process(dt: float) -> void:

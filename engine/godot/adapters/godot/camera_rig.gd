@@ -87,6 +87,8 @@ var shot := "explore"
 var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts; "hers" in it: the share of the view that is still hers
 var yaw := 0.0
 var pitch := -0.14
+const HOVER := Vector2(0.44, 0.24)      # m behind her head, m over it: past HEAD_FAR, so she is always drawn
+var _over_head := Vector3.ZERO
 var close := 0.0                # 0..1: how near the lens keeps to her where the way is thick with leaves
 var pitch_limit := 1.42         # Thalassa swimmer pitchLimit
 var probe_enabled := true       # tests switch it off to prove the checks catch a camera inside walls
@@ -160,8 +162,6 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	if _carried > 0.02:
 		var cp: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); cp.merge(last_frame.get("camera_profile", {}), true)
 		cp.dist = float(cp.dist) + 1.1 * _carried; cp.shoulder_y = float(cp.shoulder_y) + 0.35 * _carried; last_frame["camera_profile"] = cp
-	if close > 0.01:      # among leaves the lens keeps near her (kelp_wall.gd)
-		var lp: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); lp.merge(last_frame.get("camera_profile", {}), true); lp.dist = lerpf(float(lp.dist), minf(float(lp.dist), 1.05), close); last_frame["camera_profile"] = lp
 	var over: float = clampf(_lie.step(lie, LIE_HL, dt), 0.0, 1.0)
 	var up: float = clampf(_stand.step(stand, LIE_HL, dt), 0.0, 1.0 - over)
 	# where the lens stands over HER belongs to her alone: while the view is lent to a sub (frame "hers" < 1) it fades out, or the lens
@@ -188,6 +188,11 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	last = core.update_for_actor(dt, last_frame, {"third_person": tp,
 		"landing_impact": body.motor.swimmer.shore_landing_impact, "braking_impulse": body.motor.swimmer.shore_braking_impulse}, env)
 	var lens: Vector3 = last.pos
+	# among leaves the lens hangs just over the back of her head (Gary, 30 Dec: "way closer like just hovering above the back of the head"). It follows her middle, plus where her head is from it, eased: a stroke does not shake it
+	var mid: Vector3 = last_frame.pos; var to_head: Vector3 = last_frame.head_pos - mid; _over_head = to_head if close < 0.01 else _over_head.lerp(to_head, 1.0 - exp(-4.0 * dt))
+	if close > 0.01 and tp:
+		var k := smoothstep(0.0, 1.0, close); var ahead := Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)); var over_it := mid + _over_head - ahead * HOVER.x + Vector3.UP * HOVER.y
+		lens = lens.lerp(over_it, k); last.pos = lens; last.look_target = (last.look_target as Vector3).lerp(mid + _over_head + ahead * 3.0 + Vector3.UP * 0.1, k)
 	# Water line (kept from M03 0.1.0, not in Thalassa): a lens within water_gap of the surface shows a half-above,
 	# half-below frame. Thalassa keeps the lens under the surface only once the swimmer is 0.35 m down; at the surface
 	# and in the shallows nothing stops it, so the lens is lifted or dropped off the line toward the eye's side.
