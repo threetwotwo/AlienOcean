@@ -50407,6 +50407,48 @@
    "bytes": 489206,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/coral_knobs_dec29.tar",
    "built_by": "engine/godot/tools/coral_knobs/knob_map.gd"
+  },
+  {
+   "path": "engine/godot/assets/sea/white/foam_cloud.png",
+   "md5": "2270732918516f7053a898083a48c363",
+   "bytes": 2253752,
+   "store": "project files assets/sea/white/",
+   "built_by": "tools/white_water/foam_cloud.py"
+  },
+  {
+   "path": "engine/godot/assets/sea/white/foam_veil.png",
+   "md5": "ea2aa6334ee5d640f0f5f6deb992de9e",
+   "bytes": 606008,
+   "store": "project files assets/sea/white/",
+   "built_by": "tools/white_water/foam_veil.py"
+  },
+  {
+   "path": "engine/godot/assets/sea/white/foam_mix.png",
+   "md5": "30485aac47bb341ee99f59362c592090",
+   "bytes": 2137425,
+   "store": "project files assets/sea/white/",
+   "built_by": "tools/white_water/foam_mix.py"
+  },
+  {
+   "path": "engine/godot/assets/sea/white/foam_paint.png",
+   "md5": "30a9a3f439322dd4efa06395cd4c15de",
+   "bytes": 2275496,
+   "store": "project files assets/sea/white/",
+   "built_by": "tools/white_water/foam_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/sea/white/foam_skin.png",
+   "md5": "d25e7f5f4aa3a988be3820e1fa39e06c",
+   "bytes": 627696,
+   "store": "project files assets/sea/white/",
+   "built_by": "tools/white_water/foam_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/sea/white/foam_age.png",
+   "md5": "05815cae1da78d443af2762fb0d22fbb",
+   "bytes": 156015,
+   "store": "project files assets/sea/white/",
+   "built_by": "tools/white_water/foam_age.py"
   }
  ]
 }
