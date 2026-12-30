@@ -187,6 +187,7 @@ func _cover() -> void:      # how much of the sea is white, how much breaks now 
 
 func _process(_d: float) -> bool:
 	if _env("LIVE", "") != "" and wait <= 0:
+		if tick % 10 == 0 and FileAccess.file_exists(_env("LIVE", "") + "/now"): DirAccess.remove_absolute(_env("LIVE", "") + "/now"); hold = t; print("LIVE held at %.1f" % t)      # (an empty file folder/now holds her where she is, before HOLD)
 		if t >= hold: return _live()
 		if at.is_empty(): at.append(1e9)
 	if wait > 0:

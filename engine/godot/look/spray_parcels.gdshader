@@ -4,10 +4,11 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, fog_disabled, shadows_disabled, blend_mix;
 #include "res://look/sky_dome.gdshaderinc"
 uniform sampler2D place : filter_nearest, repeat_disable; uniform sampler2D speed : filter_nearest, repeat_disable;
-global uniform float water_y; global uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform float water_sky_nits; global uniform vec3 water_sun_in; global uniform float water_exposure;
+global uniform float water_y; global uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform float water_sky_nits; global uniform vec3 water_sun_in; global uniform float water_exposure; global uniform vec4 sea_wind; global uniform float sea_clock;
 uniform vec3 eye_v = vec3(0.0);      // how fast the camera goes m/s
 uniform float shutter = 0.012;      // s
 uniform float mist_s = 7.0;      // a puff is gone after so long (dry air on a fair day drinks it up; in a storm it only leaves by falling)
+varying vec2 air_; varying flat float torn_;      // where in the wind this dot is (m, going with it), how far the wind has torn the mist here
 varying flat vec4 p_;      // thickness, how long for its width, mist 0/1, how much of its grain one sees (near the lens; less as it is blown out: many old puffs over a dark hull were a marbled cloth)
 varying flat vec3 light_; varying flat vec2 seed_;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest; varying float deep_; varying flat float thin_; varying flat vec3 to_sun_;      // toward the sun, in the puff's own frame      // m before the lens
@@ -24,7 +25,8 @@ void vertex() {
 			vec3 L_ = normalize(water_sun_air); vec2 way = ev.xy - eye.xy / eye.z * ev.z; float run = lump > 0.5 ? min(length(way) * 0.07, 1.3) * sz : length(way) * shutter * (mist > 0.5 ? 2.0 : b.w > 8.05 ? 0.7 + 0.9 * fract(float(at.x) * 0.377 + float(at.y) * 0.618) : 0.22) + mist * 0.55 * r;      // (a drop's streak is short and runs out at both ends: long ones with blunt ends were scratches on the sky)
 			 vec2 d = run > 1e-4 ? normalize(way) : vec2(1.0, 0.0); float len = r + run;
 			p_ = vec4(much * mix(1.0, r / len, 0.7), len / r, mist + lump, mist * smoothstep(1.2, 6.0, r / abs(px)) * mix(1.0, 0.4, smoothstep(0.5, 2.5, a.w))); seed_ = vec2(at) * 0.618;
-			thin_ = 1.8 * sz; { vec3 l_ = mat3(VIEW_MATRIX) * L_; to_sun_ = vec3(dot(l_.xy, d), dot(l_.xy, vec2(-d.y, d.x)), l_.z); } eye.xy += d * c.x * len + vec2(-d.y, d.x) * c.y * r; POSITION = PROJECTION_MATRIX * vec4(eye, 1.0); deep_ = dist;
+			thin_ = 1.8 * sz; { vec3 l_ = mat3(VIEW_MATRIX) * L_; to_sun_ = vec3(dot(l_.xy, d), dot(l_.xy, vec2(-d.y, d.x)), l_.z); } eye.xy += d * c.x * len + vec2(-d.y, d.x) * c.y * r; POSITION = PROJECTION_MATRIX * vec4(eye, 1.0); deep_ = dist; torn_ = lump > 0.5 || mist < 0.5 || kd > 0 ? 0.0 : smoothstep(0.15, 1.4, a.w) * smoothstep(4.0, 14.0, sea_wind.z);
+			{ vec3 at_ = (INV_VIEW_MATRIX * vec4(eye, 1.0)).xyz; vec2 wd = normalize(sea_wind.xy + vec2(1e-6, 0.0)); air_ = vec2(dot(vec2(at_.x, -at_.z), wd) - 0.75 * sea_wind.z * sea_clock, at_.y - water_y + 0.6 * dot(vec2(at_.x, -at_.z), vec2(-wd.y, wd.x))); }
 			vec3 L = normalize(water_sun_air), V = normalize(w - CAMERA_POSITION_WORLD); float cs = dot(V, L), hg = 0.36 / pow(1.64 - 1.6 * cs, 1.5);      // (g .8, over what an even one gives)
 			vec3 sky = PI * (0.4 * sky_dome_nits(vec3(0.0, 1.0, 0.0)) + 0.3 * sky_dome_nits(normalize(vec3(V.x, 0.6, V.z))) + 0.3 * sky_dome_nits(normalize(vec3(-V.x, 0.6, -V.z))));
 			float beam_ = water_sun_lux * max(L.y, 0.0), clear_ = smoothstep(0.08, 0.45, beam_ / max(beam_ + PI * water_sky_nits, 1e-3));      // (as sf_clear in look/sea_foam_shade: under a closed sky mist is white; with the sun's cream it was brown smoke along the hull)
@@ -37,6 +39,9 @@ void fragment() {
 	vec2 c = UV; float l = p_.y, x = max(abs(c.x) * l - (l - 1.0), 0.0), r2 = x * x + c.y * c.y; if (r2 > 1.0) discard;
 	float s = 1.0 - r2, g = 1.0; if (p_.w > 0.0) { float n = 0.65 * texture(grain, seed_ + vec2(c.x * l, c.y) * 0.13, 1.6).r + 0.35 * texture(grain, seed_.yx + vec2(c.y, c.x * l) * 0.34, 1.0).r; n = smoothstep(0.2, 0.8, n); s = mix(s, max(1.0 - r2 * (1.0 + 4.6 * (1.0 - n)), 0.0), 0.6 * p_.w); g = mix(1.0, 0.7 + 1.1 * n, 0.6 * p_.w); }      // (the tile's coarse levels alone: mist has no edges. Drawn sharp, a puff by the eye was a slice of agate with rings in it. Its rim wears away first)
 	if (p_.z < 0.5) g *= 1.0 - c.x * c.x;
+	if (torn_ > 0.0) {      // 30 Dec: a gust tears a cloud of drops into threads and rags, and every puff that floats in it is thick or thin TOGETHER with its neighbours. With a grain of its own each, hundreds over one another came out even: a ball of smoke stood beside the ship
+		float n = 0.55 * texture(grain, air_ / vec2(19.0, 13.0) + 0.03 * seed_.x, 1.0).r + 0.45 * texture(grain, air_ / vec2(6.1, 4.7) + 0.37, 1.0).r; g *= mix(1.0, 1.7 * smoothstep(0.42, 0.64, n), torn_);
+	}
 	if (p_.z > 1.5) {      // (a lump of thrown water: strings and drops close together, soft where they are too fine to see, thick in front, thinning out behind. As one white body each was a piece of popcorn)
 		vec2 q = vec2(c.x * l * 0.45, c.y); float y = c.y / (0.30 + 0.70 * smoothstep(-1.0, 0.6, c.x)), in_ = max(1.0 - y * y, 0.0) * smoothstep(-1.0, 0.5, c.x) * smoothstep(1.0, 0.3, c.x);
 		float n = 0.5 * texture(grain, seed_ + q * 0.11, 1.0).r + 0.5 * texture(grain, seed_.yx + q.yx * 0.33, 0.5).r; s = sqrt(in_ * smoothstep(0.30, 0.75, n + 0.35 * in_ - 0.1) + 1e-6);

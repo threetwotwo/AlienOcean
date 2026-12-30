@@ -156,7 +156,7 @@ void fragment() {
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #ifdef SEA_TOUCH
-	touch_foam(fo, wi.xy, tfp); wake_foam(fo, still, tfp, 2.2);
+	touch_foam(fo, wi.xy, tfp); wake_foam(fo, still, tfp, 5.5);
 #endif
 #ifndef WHITE_VEIL
 	N = sea_foam_bump(N, fo.foam, still);
