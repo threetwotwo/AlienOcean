@@ -9,7 +9,7 @@ day the milestone was reached.
 - What you will see: on the moonlit night the low warm moon lays its own peach path on the sea beside the cool moon's silver one, as wide as the moon itself (Gary on the first, thin one, 08:31: "Should the patch be that thin"). It swells and thins where puffs of wind roughen the water, and gets weaker where clouds stand before the moon. The edges of the clouds before it are warm.
 - ROOT CAUSES: (1) only the brighter moon ever sent light to the sea (`look/sea_top.gdshader`): the other now has a path too (`sky_moon2`, `SkyMap.second_moon`). (2) every moon's light was blue (`SkyClock.MOON_TINTS`), also that of a moon painted warm: it lit its clouds blue. A moon with a colour of its own in a mood ("moons": {"A": [r, g, b]}) now gives light of that colour (`SkyMap.moon_hue`).
 - In `moods.json`, "moons": "path" = how strong the second path is, or its colour; "on_clouds" = how much of its light the clouds take. Without a mood, by day, or with that moon down nothing changes, nor in any other sky.
-- Weight of the sea's program on the stand-in for the Mac's chip (not timed on the Mac): no mood 5,602 instructions against 5,604, with a mood 7,834 against 7,674 (2 % more)
+- Weight of the sea's program on the stand-in for the Mac's chip (not timed on the Mac): no mood 5,602 instructions against 5,604, with a mood 7,864 against 7,674 (2.5 % more)
 - Check: SK8 in tests/test_sky_map.gd.
 
 ## Plankton swirls 2.0, neon specks, and the school fish fit the Mac again (30 Dec, plankton thread; Gary's card, 30 Dec 08:34 Bangkok, "Yes, put them in")
