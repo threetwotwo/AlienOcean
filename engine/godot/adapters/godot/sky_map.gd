@@ -53,6 +53,7 @@ static func declare() -> void:
 	rs.global_shader_parameter_add("sky_map_k", rs.GLOBAL_VAR_TYPE_VEC4, OFF_K)
 	rs.global_shader_parameter_add("sky_map_drift", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sky_map_unit", rs.GLOBAL_VAR_TYPE_VEC4, OFF_UNIT)
+	rs.global_shader_parameter_add("sky_moon2", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); rs.global_shader_parameter_add("sky_moon2_c", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ONE)      # the second moon's own light on the sea (look/sea_top)
 	rs.global_shader_parameter_add("sky_mist", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)      # the damp air lying on the sea ("mist_m", how far one sees through it): the far sea melts into the light over the horizon
 
 const NUMBER := "res://look/sky_mood_number.gdshaderinc"
@@ -146,15 +147,31 @@ func _cloud(p: Vector2, base: float, wide: float, kind: String, rng: RandomNumbe
 func _wind() -> Vector2:
 	var w: Dictionary = mood.get("wind", {}); return Vector2.from_angle(-deg_to_rad(float(w.get("toward", 40.0)))) * float(w.get("m_s", 6.0))      # counted as the sea counts its waves, from x toward -z: clouds and waves of one mood go one way (29 Dec: they parted by twice the angle)
 
+## The colour of a moon's light, luminance 1. Moonlight is cool and blue (SkyClock.MOON_TINTS), but a moon that a mood paints warm ("moons": {"A": [r, g, b]}) also gives warm light: until 30 Dec it hung golden in the sky and lit its clouds blue
+static func moon_hue(m: Dictionary, k: String) -> Color:
+	var q: Array = m.get("moons", {}).get(k, []); var c: Color = SkyClock.MOON_TINTS[k] if q.is_empty() else Color(q[0], q[1], q[2])
+	return c / (.2126 * c.r + .7152 * c.g + .0722 * c.b)
+## The other moon beside the one that is the key light: its own path on the sea. "moons": {"path": .4} = how much of its light the path shows, {"path": [r, g, b]} = in this colour (the night eye and the film take warmth out of it, so it is given fuller than the face)
+static func second_moon(st: Dictionary, m: Dictionary) -> Array:      # [where it stands and its light, lux; its colour; half its drawn width, radians]
+	var k := "A" if float(st.A.horiz) < float(st.B.horiz) else "B"; var b: Dictionary = st[k]; var lux := 0.0
+	if float(b.elev) > 0.0 and float(st.sun.elev) < -4.0: lux = SkyClock.beam_lux(b.elev) * float(b.toa) / SkyClock.STAR.toa_lux / maxf(sin(deg_to_rad(b.elev)), .02) * float(st.get("oc_beam_k", 1.0))
+	var d := WorldRoot.to_godot(b.dir).normalized(); var c := moon_hue(m, k); var path = m.get("moons", {}).get("path", 1.0)
+	if path is Array: c = Color(path[0], path[1], path[2])
+	else: lux *= float(path)
+	if lux < .005: lux = 0.0      # nobody would see it beside the bright moon's (the blue hour): the sea is spared the work
+	return [Vector4(d.x, d.y, d.z, lux), Vector3(c.r, c.g, c.b), deg_to_rad(float(SkyClock.MOONS[0 if k == "A" else 1].drawn_deg) * WorldRoot.MOON_DRAWN_K * .5)]
+
 ## The light of this moment (SkyClock's state): the maps are drawn anew only where it has changed
 func light(st: Dictionary, m: Dictionary) -> void:
 	if m != mood: wear(m)
+	var two := second_moon(st, m); RenderingServer.global_shader_parameter_set("sky_moon2", two[0]); RenderingServer.global_shader_parameter_set("sky_moon2_c", Vector4(two[1].x, two[1].y, two[1].z, two[2]))
 	var src := []; _clear = maxf(float(SkyClock.sky_state(24.0 * float(st.days), 0.0, 24.0, SkyClock.MONTHS, {}, orbits_of(m)).skylux) - SkyClock.NIGHT_SKY_LUX, 1e-4)
 	for k in ["sun", "A", "B"]:
 		var b: Dictionary = st[k]; var up: Vector3 = WorldRoot.to_godot(b.dir)
 		var on: bool = float(b.elev) > (-14.0 if k == "sun" else -4.0) and float(b.toa) > 0.0
 		var col := Color.WHITE
-		if k != "sun": col = SkyClock.MOON_TINTS[k]; col = col / (.2126 * col.r + .7152 * col.g + .0722 * col.b)
+		if k != "sun": col = moon_hue(m, k)
+		if m.get("moons", {}).has(k): var air := WorldRoot.air_tint(float(b.elev)); col = Color(col.r / air.r, col.g / air.g, col.b / air.b); col = col / (.2126 * col.r + .7152 * col.g + .0722 * col.b)      # (the painted colour is the one seen from the sea; over the air the light still has the blue that the long way takes out)
 		if k != "sun" and float(st.sun.elev) > -4.0: on = false      # by day the moons give nothing
 		src.append([up, float(b.toa) if on else 0.0, col])
 	var unit := pow(10.0, roundf(log(maxf(float(st.skylux), .003) / PI) / log(10.0)))
@@ -191,7 +208,7 @@ func _push() -> void:
 	rs.global_shader_parameter_set("sky_map_drift", Vector4(a.x, a.y, b.x, b.y)); rs.global_shader_parameter_set("sky_map_unit", Vector4(_unit, float(mood.get("true_air", 1.0)), AIR.y, SIZE.y))
 	rs.global_shader_parameter_set("sky_mist", mist(mood))
 static func mist(m: Dictionary) -> float: var far := float(m.get("air", {}).get("mist_m", 0.0)); return 1.0 / far if far > 0.0 else 0.0
-func off() -> void: RenderingServer.global_shader_parameter_set("sky_mist", 0.0); ShaderNumbers.put("sky_mood_on", 0.0); RenderingServer.global_shader_parameter_set("sky_map_k", OFF_K); RenderingServer.global_shader_parameter_set("sky_map_unit", OFF_UNIT)
+func off() -> void: RenderingServer.global_shader_parameter_set("sky_moon2", Vector4.ZERO); RenderingServer.global_shader_parameter_set("sky_mist", 0.0); ShaderNumbers.put("sky_mood_on", 0.0); RenderingServer.global_shader_parameter_set("sky_map_k", OFF_K); RenderingServer.global_shader_parameter_set("sky_map_unit", OFF_UNIT)
 
 ## While the hours run by (adapters/godot/sky_pass.gd): the clouds stay where they were composed instead of swinging round with the sun, and thin away or gather (share 1 = as composed)
 var hold_turn := NAN; var share := 1.0
@@ -220,8 +237,12 @@ func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	var c: Dictionary = mood.get("clouds", {}); var a: Dictionary = mood.get("air", {}); var lit: Dictionary = c.get("light", {}); var ci: Dictionary = c.get("cirrus", {}); var al: Dictionary = c.get("alto", {}); var d: Dictionary = c.get("deck", {})
 	var i := PackedInt32Array([0, 0, size.x, size.y, mode, _clouds().size() / 8, _rains().size() / 8, 0]); var w := _wind(); var f := PackedFloat32Array()
 	for s in _src: f.append_array([s[0].x, s[0].y, s[0].z, s[1]])
-	var mo: Array = lit.get("moon", [1, 1, 1]) if mode == 2 else [1, 1, 1]; var ml: float = .2126 * mo[0] + .7152 * mo[1] + .0722 * mo[2]      # "moon": the moons' light on the clouds alone, its colour (as bright as before): the long way through the air leaves it grey
-	for n in 3: var q: Color = _src[n][2]; f.append_array([q.r, q.g, q.b, lit.get("glow", 1.0)] if n == 0 else [q.r * mo[0] / ml, q.g * mo[1] / ml, q.b * mo[2] / ml, lit.get("glow", 1.0)])
+	var mo: Array = lit.get("moon", [1, 1, 1]) if mode == 2 else [1, 1, 1]; var ml: float = .2126 * mo[0] + .7152 * mo[1] + .0722 * mo[2]      # "moon": the moons' light on the clouds alone, its colour (as bright as before): the long way through the air leaves it grey. Not for a moon with a colour of its own (moon_hue)
+	var mm: Dictionary = mood.get("moons", {}); var own: float = mm.get("on_clouds", 1.0) if mode == 2 else 1.0      # "on_clouds": how much more of its light a moon with a colour of its own gives the clouds. They hang low, in the same light as the eye: they get the colour its face shows
+	for n in 3:
+		var q: Color = _src[n][2]
+		if n > 0: var k: String = ["", "A", "B"][n]; q = (moon_hue(mood, k) * own if mode == 2 else q) if mm.has(k) else Color(q.r * mo[0] / ml, q.g * mo[1] / ml, q.b * mo[2] / ml)
+		f.append_array([q.r, q.g, q.b, lit.get("glow", 1.0)])
 	f.append_array([a.get("haze", 1.0), 1.0 / _unit, a.get("ozone", 1.0), a.get("vivid", 1.0)])
 	f.append_array([lit.get("sunny", 1.0), lit.get("shade", 1.0), lit.get("rim", 1.0), lit.get("shade_colour", 1.0)])
 	f.append_array([c.get("soft", .02), c.get("wisps", .05), c.get("thick", 1.0), 1000.0 * float(a.get("sight_km", 30.0))])

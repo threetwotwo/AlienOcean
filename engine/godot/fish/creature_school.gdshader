@@ -301,7 +301,7 @@ uniform float fin_through_px = 450.0;
 uniform float fin_through_bl = 0.2;      // the species' length (m)
 global uniform float sea_eye_wave;
 global uniform float water_alive;      // glowing plankton: how bright the eye sees the light a swimmer wakes round itself (adapters/godot/plankton.gd; 0 = none, by day)
-varying flat float cl_wakes;      // (how much of it this fish wakes: with its speed)
+#define cl_wakes COLOR.a      // (how much of it this fish wakes: with its speed. In the free fourth of the mesh's colour, whose slot is Godot's own: a varying more did not fit the Mac, tests/test_shader_slots.gd)
 global uniform vec4 ship_lens;      // the ship's glass ball: its middle, its radius (look/ship_lens.gdshaderinc)
 // In two passes: the first takes from the picture what the web keeps back, colour by colour (FIN_DIM, blend_mul), so a yellow fin lets yellow through; the second adds the fin's own light. The first writes
 // depth, so where a pair of fins overlaps only the nearer one's light is added
