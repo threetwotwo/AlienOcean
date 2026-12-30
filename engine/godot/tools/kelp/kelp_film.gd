@@ -16,7 +16,7 @@ var FPS := float(OS.get_environment("AO_FILM_FPS")) if OS.get_environment("AO_FI
 func _ease(k: float) -> float: return 1.0 - pow(1.0 - k, 30.0 / FPS)
 func w3(p: Array) -> Vector3: return Vector3(p[0], p[2] + LagoonWaterField.SURFACE_Y, -p[1])
 func _pad(_t: float):
-	var inp = Packet.new(); if n < 6 or k >= way.size(): return inp
+	var inp = Packet.new(); if n < 6 or k >= way.size() or n / FPS > float(o.get("lets_go", 1e9)): return inp
 	var c: Vector3 = g.girl.centre()
 	while k < way.size() - 1 and c.distance_to(way[k]) < 1.2: k += 1
 	var d := (way[k] - c).limit_length(3.0); if k == way.size() - 1 and d.length() < 0.8: return inp
