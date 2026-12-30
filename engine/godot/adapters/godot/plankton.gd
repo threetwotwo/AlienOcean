@@ -18,7 +18,7 @@ const LONGEST := 1.0 / 30.0
 const AHEAD := 0.30                                 # of the box's width: its middle lies that far before the eye
 const REACH := 8.0                                  # s after the last stir it is dark again
 const HUE := Vector3(0.0, 0.6976, 11.3244)          # the tank's plankton blue (hue 233), luminance 1
-const SPARK := Vector3(0.9, 4.4, 8.5)              # a spark's: a little nearer to the 482 nm of the real ones, so that it stays blue where it is bright
+const SPARK := Vector3(0.0, 0.70, 11.3)              # a spark's: the glow's own blue; white hot only in the heart of the brightest (look/agx_post living()). It had more green and some red in it, was no longer taken for living light and went pale and icy (Gary, 30 Dec 2026: "should they be neon blue/white hot too")
 const THICK := 0.30                                 # m: a thicker body than this takes less of its cells' water along
 const LAYER := 1 << 3                               # the eye's own layer, as the marine snow
 static var lit := -99      # the picture in which the water glows (look/agx_post living())
@@ -26,7 +26,7 @@ static var marked := -1      # the picture whose alpha tells what covers the sky
 static var ON := OS.get_environment("AO_PLANKTON") != "0"
 
 var actors = null; var schools: Array = []; var parts_fn := {}; var lux := Callable(); var strength := 1.0; var water_y := 1e4
-var haze_gain := 0.017; var trail_gain := 0.0034; var spark_gain := 0.45      # cd/m2 (v47: haze 0.12 x 0.07, after-glow 0.12 x 0.02 x 0.25 x 2, sparks 0.8)
+var haze_gain := 0.017; var trail_gain := 0.0034; var spark_gain := 0.6      # cd/m2 (v47: haze 0.12 x 0.07, after-glow 0.12 x 0.02 x 0.25 x 2, sparks 0.8; sparks up from 0.45 on 30 Dec, a pure blue looks darker)
 var eye_most := 24.0                                # the eye's opening counts up to here (the tank's night eye was 11.6): in deeper dark the glow stays a glow
 var skin_v := Vector2(0.06, 1.0); var after_s := 1.9; var sparks_m3 := 1600.0; var flash_s := 0.28; var tires_s := 0.35      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s, 0.5 s; short since 29 Dec, Gary: "the overall glow should hug them more tightly. Maybe shorten the half life?")
 var rows_of := {}      # id -> its parts as they go now, four rows each, for whoever has points on its skin (plankton_skin.gd put_boned)
