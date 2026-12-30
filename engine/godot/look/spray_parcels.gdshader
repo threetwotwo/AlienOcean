@@ -31,8 +31,8 @@ void vertex() {
 			vec3 sky = PI * (0.4 * sky_dome_nits(vec3(0.0, 1.0, 0.0)) + 0.3 * sky_dome_nits(normalize(vec3(V.x, 0.6, V.z))) + 0.3 * sky_dome_nits(normalize(vec3(-V.x, 0.6, -V.z))));
 			float beam_ = water_sun_lux * max(L.y, 0.0), clear_ = smoothstep(0.08, 0.45, beam_ / max(beam_ + PI * water_sky_nits, 1e-3));      // (as sf_clear in look/sea_foam_shade: under a closed sky mist is white; with the sun's cream it was brown smoke along the hull)
 			if (mist > 0.5 && lump < 0.5 && b.w > -0.6) p_.x *= 1.75 * exp(-1.0 * a.w);      // (white and thick where it leaves the lip, thinner with every metre: its bigger drops fall out. Kept whole it hung behind each crest like cotton wool)
-			if (mist > 0.5 && lump < 0.5) p_.x *= mix(1.0, (b.w > -0.6 ? 0.7 : 0.8) * exp(-0.55 * a.w), clear_);      // (in sun and dry air a cloud of drops is gone in some seconds. Kept as long as in a storm it stood behind the ship like a ball of cotton)
-			light_ = (step(0.0, L.y) * water_sun_lux * mix(vec3(1.0, 0.95, 0.85), water_sun_in, 0.6) * (0.30 * min(hg, 6.0) + 0.42) + mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.9) * 1.05) * mix(vec3(1.90, 2.06, 2.19), vec3(1.40, 1.36, 1.27), clear_) / PI;      // (every drop sends on all colours alike: under a blue sky mist is white with a cool shade, not blue)
+			if (mist > 0.5 && lump < 0.5) p_.x *= mix(1.0, (b.w > -0.6 ? 0.45 : 0.8) * exp(-0.55 * a.w), clear_);      // (in sun and dry air a cloud of drops is gone in some seconds. Kept as long as in a storm it stood behind the ship like a ball of cotton)
+			light_ = (step(0.0, L.y) * water_sun_lux * mix(vec3(1.0, 0.95, 0.85), water_sun_in, 0.6) * (0.30 * min(hg, 6.0) + 0.42) + mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.9) * 1.05) * mix(vec3(1.90, 2.06, 2.19), mist > 0.5 && lump < 0.5 && b.w > -0.6 ? vec3(1.20, 1.40, 1.50) : vec3(1.40, 1.36, 1.27), clear_) / PI;      // (every drop sends on all colours alike: under a blue sky mist is white with a cool shade, not blue. The thin breath off the crests cooler: as cream it was a brown smudge on the blue water)
 		}
 	}
 }

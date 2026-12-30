@@ -39,8 +39,7 @@ func make(rd: RenderingDevice, half_: RID, d: Array) -> void:
 func step(rd: RenderingDevice, x: Transform3D, v: Vector3, dt: float) -> void:
 	if not on or not _pipe.is_valid(): return
 	if _first and past > 0.0:      # she was under way before: the wake of a straight course on a flat sea
-		var us := Time.get_ticks_msec(); var n := int(past * 10.0); for i in n: var s := (n - i) / 10.0; _one(rd, Transform3D(Basis(x.basis.y.cross(x.basis.z).normalized(), Vector3.UP, x.basis.z.normalized()).orthonormalized(), Vector3(x.origin.x, hull.level, x.origin.z) - Vector3(v.x, 0, v.z) * s), v, 0.1, true)
-		print("WAKE a past of %.0f s in %d ms" % [past, Time.get_ticks_msec() - us])
+		var n := int(past * 10.0); for i in n: var s := (n - i) / 10.0; _one(rd, Transform3D(Basis(x.basis.y.cross(x.basis.z).normalized(), Vector3.UP, x.basis.z.normalized()).orthonormalized(), Vector3(x.origin.x, hull.level, x.origin.z) - Vector3(v.x, 0, v.z) * s), v, 0.1, true)
 	_acc += dt; if _acc < TAU_S - 1e-4: return
 	_one(rd, x, v, minf(_acc, 0.1), false); _acc = 0.0; top.texture_rd_rid = _a[_k]; RenderingServer.global_shader_parameter_set.call_deferred("wake_at", Vector4(c.x, c.y, size, 1.0))
 
