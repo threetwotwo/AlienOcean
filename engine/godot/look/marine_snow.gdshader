@@ -68,7 +68,7 @@ void fragment() {
 			if (tc0 > tcell) break;
 			vec4 h4 = hash44(cell.xyzx);
 			if (h4.w < occL) {
-				Mote m = mote_at(cell, h4, occL, smax, t);
+				Mote m = mote_at(cell, h4, occL, smax, t, MOTE_LARGE);
 				vec4 h2 = m.h2; vec3 sp = m.sp; float s = m.s, typ = m.typ, ext = m.ext, life = m.life;
 				vec3 rel = sp - o;
 				float tq = dot(rel, dir);

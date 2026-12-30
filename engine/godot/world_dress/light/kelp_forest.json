@@ -34,7 +34,7 @@
   "net_to": 24.0,
   "motes_far": 1.6,
   "motes": 3.0,
-  "motes_n": 90,
+  "motes_n": 90, "motes_near": 0.7,
   "veil": 0.0,
   "wind": 6.0,
   "fetch": 30.0,

@@ -101,7 +101,7 @@ func _put(mesh: Mesh, list: Array, box: AABB, from: float, to: float, shade: boo
 
 ## A holdfast: fingers that leave the foot of the stems, fork, creep out and down over the rock and end in it. Three shapes, turned.
 func _holdfasts() -> void:
-	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.10, 0.066, 0.028)); m.set_shader_parameter("roughness_base", 0.75)
+	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.30, 0.20, 0.085)); m.set_shader_parameter("roughness_base", 0.75)
 	# in blocks of HOLD_CELL m, each with its own distance: one list for the whole forest counted as near as soon as she was in its middle, and every root of it was drawn at its finest (12 of a maze's 20 million triangles)
 	var blocks := {}; for i in (rec.plants as Array).size(): var p: Dictionary = rec.plants[i]; (blocks.get_or_add(Vector3i(floori(p.at[0] / HOLD_CELL), floori(p.at[1] / HOLD_CELL), i % 3), []) as Array).append(i)
 	var forms := []; for v in 3: forms.append([holdfast(v + 5), holdfast(v + 5, 22, 3, 5), holdfast(v + 5, 12, 3, 3)])
@@ -144,14 +144,22 @@ func join(g) -> void:
 	look("leaf_now", rope.leaves.now); look("leaf_was", rope.leaves.was); look("slots", rope.leaves.slots); look("pose_now", rope.now); look("pose_was", rope.was); rope.step(0.1, time(), _water, PackedVector4Array(), Vector4(0, -1e6, 0, 0), 260); _ready_ = true
 
 var _sun: DirectionalLight3D = null; var _run_up := 1.0
-func _exit_tree() -> void: if is_instance_valid(_sun): _sun.directional_shadow_pancake_size = _run_up
+func _exit_tree() -> void:
+	if is_instance_valid(_sun): _sun.directional_shadow_pancake_size = _run_up
+	if _in > 0.0 and game != null: game.world_root.murk = 0.0; if g_cam != null: g_cam.close = 0.0
 func time() -> float: return game.clock.t - (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
 var _wall := -1
 func _physics_process(d: float) -> void:
 	if movers != null: movers.tick()
 	if game == null or not rec.has("walls"): return
 	if _wall < 0: _wall = KelpWall.mode_of(rec)
-	var her = game.girl; if her.body != null and her.body.motor.swimmer != null: var sw = her.body.motor.swimmer; sw.vel = KelpWall.hold(her.centre(), sw.vel, rec.walls, _wall, d)
+	var her = game.girl; if her.body != null and her.body.motor.swimmer != null:
+		var sw = her.body.motor.swimmer
+		var at: Vector3 = her.centre(); sw.vel = KelpWall.hold(at, sw.vel, rec.walls, _wall, d); if _wall != KelpWall.SQUEEZE: return
+		_in = lerpf(_in, KelpWall.within(at, rec.walls), 1.0 - exp(-2.5 * d)); game.world_root.murk = 0.3 * _in      # (eased, and slower to leave her than she is to leave it)
+		if g_cam == null and game.cam != null: g_cam = game.cam
+		if g_cam != null: g_cam.yaw = wrapf(g_cam.yaw + KelpWall.turn(at) * _in * d, -PI, PI); g_cam.close = _in
+var _in := 0.0; var g_cam = null
 
 const LEAD := 0.45
 func _process(dt: float) -> void:

@@ -54,7 +54,7 @@ func _init(dens := 20.0) -> void:
 static var QUADS := OS.get_environment("AO_MOTES_QUADS") != "0"
 const REACH := 2.5                        # m, the shader's reach_m
 const CELL := 0.25                        # m, MOTE_C
-const HAND_ON := ["density", "size_mm", "focus_m", "snow_k", "fwd_g", "drift", "reach_m", "dry"]
+const HAND_ON := ["density", "size_mm", "focus_m", "snow_k", "fwd_g", "drift", "reach_m", "dry", "near_m"]
 var _quads: MultiMeshInstance3D = null
 
 static func quad_cells() -> PackedVector3Array:   # every cell within reach, as steps from the eye's own cell

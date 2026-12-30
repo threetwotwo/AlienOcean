@@ -87,6 +87,7 @@ var shot := "explore"
 var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts; "hers" in it: the share of the view that is still hers
 var yaw := 0.0
 var pitch := -0.14
+var close := 0.0                # 0..1: how near the lens keeps to her where the way is thick with leaves
 var pitch_limit := 1.42         # Thalassa swimmer pitchLimit
 var probe_enabled := true       # tests switch it off to prove the checks catch a camera inside walls
 var last := {}
@@ -159,6 +160,8 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	if _carried > 0.02:
 		var cp: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); cp.merge(last_frame.get("camera_profile", {}), true)
 		cp.dist = float(cp.dist) + 1.1 * _carried; cp.shoulder_y = float(cp.shoulder_y) + 0.35 * _carried; last_frame["camera_profile"] = cp
+	if close > 0.01:      # among leaves the lens keeps near her (kelp_wall.gd)
+		var lp: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); lp.merge(last_frame.get("camera_profile", {}), true); lp.dist = lerpf(float(lp.dist), minf(float(lp.dist), 1.05), close); last_frame["camera_profile"] = lp
 	var over: float = clampf(_lie.step(lie, LIE_HL, dt), 0.0, 1.0)
 	var up: float = clampf(_stand.step(stand, LIE_HL, dt), 0.0, 1.0 - over)
 	# where the lens stands over HER belongs to her alone: while the view is lent to a sub (frame "hers" < 1) it fades out, or the lens

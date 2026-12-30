@@ -128,6 +128,9 @@ float level_(vec3 now, vec3 low) { const vec3 W = vec3(0.2126, 0.7152, 0.0722); 
 uniform sampler2D leaf_in : filter_linear_mipmap_anisotropic, repeat_disable;      // what lies in a near leaf: how high its skin stands, its pigment, the crust on it
 uniform vec3 col_crust : source_color = vec3(0.50, 0.55, 0.42);
 void fragment() {
+#ifdef NEAR
+	{ float to_lens = length(VERTEX); if (to_lens < 0.40 && fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588238 * floor(mod(TIME * 60.0, 8.0)), vec2(0.06711056, 0.00583715)))) > smoothstep(0.18, 0.40, to_lens)) discard; }      // what all but touches the lens thins away: a leaf there is a flat yellow slab over half the picture
+#endif
 	float high = 0.5, pigment = 0.5, crust = 0.0, lip = 0.0;
 	vec3 n = normalize(nrm); bool leaf = part > 0.75; float hill = 0.5, rim = 0.0;
 	if (leaf) {      // its skin: ridges, grooves, the toothed edge
