@@ -32,7 +32,9 @@ func _process(_d: float) -> bool:
 		var worst := 0; for f in m: worst += 0 if is_finite(f) else 1
 		print("behind the stern: ", q)
 		_ok("WW1", q[0][1] > 0.80, "just behind her %.0f %% of the water is white" % (100.0 * q[0][1]))
-		_ok("WW2", q[1][0] > q[0][0] and q[3][0] > 1.15 * q[0][0] and q[3][0] < 6.0 * Lab.B, "it widens: %.0f, %.0f, %.0f, %.0f m at 3, 40, 90, 140 m" % [q[0][0], q[1][0], q[2][0], q[3][0]])
+		# (a frigate's trail from above, plans/whitewater/refs/real_ships/20: 1.65 times her width right behind her, 2 to 2.1 times one to two lengths back)
+		var wd := []; for e in q: wd.append(e[0] / Lab.B)
+		_ok("WW2", wd[0] > 1.3 and wd[0] < 2.1 and wd[1] > 1.1 * wd[0] and wd[1] < 2.6 and wd[2] > 1.05 * wd[0] and wd[3] > wd[0], "it widens: %.1f, %.1f, %.1f, %.1f times her width at 3, 40, 90, 140 m" % wd)
 		_ok("WW3", q[3][1] < 0.55 * q[0][1] and q[3][1] < q[1][1], "and opens: %.0f, %.0f, %.0f, %.0f %% white" % [100.0 * q[0][1], 100.0 * q[1][1], 100.0 * q[2][1], 100.0 * q[3][1]])
 		_ok("WW4", q[2][2] > 0.15 and q[2][3] > 0.8, "a net, not a haze: at 90 m %.0f %% of it is clear holes, its whitest threads are %.2f" % [100.0 * q[2][2], q[2][3]])
 		_ok("WW5", worst == 0, "no broken numbers"); stage = 1; v = 0.0; _ship(35.0); return false

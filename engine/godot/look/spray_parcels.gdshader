@@ -40,7 +40,7 @@ void fragment() {
 	float s = 1.0 - r2, g = 1.0; if (p_.w > 0.0) { float n = 0.65 * texture(grain, seed_ + vec2(c.x * l, c.y) * 0.13, 1.6).r + 0.35 * texture(grain, seed_.yx + vec2(c.y, c.x * l) * 0.34, 1.0).r; n = smoothstep(0.2, 0.8, n); s = mix(s, max(1.0 - r2 * (1.0 + 4.6 * (1.0 - n)), 0.0), 0.6 * p_.w); g = mix(1.0, 0.7 + 1.1 * n, 0.6 * p_.w); }      // (the tile's coarse levels alone: mist has no edges. Drawn sharp, a puff by the eye was a slice of agate with rings in it. Its rim wears away first)
 	if (p_.z < 0.5) g *= 1.0 - c.x * c.x;
 	if (torn_ > 0.0) {      // 30 Dec: a gust tears a cloud of drops into threads and rags, and every puff that floats in it is thick or thin TOGETHER with its neighbours. With a grain of its own each, hundreds over one another came out even: a ball of smoke stood beside the ship
-		float n = 0.55 * texture(grain, air_ / vec2(19.0, 13.0) + 0.03 * seed_.x, 1.0).r + 0.45 * texture(grain, air_ / vec2(6.1, 4.7) + 0.37, 1.0).r; g *= mix(1.0, 1.7 * smoothstep(0.42, 0.64, n), torn_);
+		float n = 0.60 * texture(grain, air_ / vec2(64.0, 46.0), 1.0).r + 0.40 * texture(grain, air_ / vec2(26.0, 19.0) + 0.37, 1.0).r; g *= mix(1.0, 1.45 * smoothstep(0.36, 0.66, n), 0.85 * torn_);
 	}
 	if (p_.z > 1.5) {      // (a lump of thrown water: strings and drops close together, soft where they are too fine to see, thick in front, thinning out behind. As one white body each was a piece of popcorn)
 		vec2 q = vec2(c.x * l * 0.45, c.y); float y = c.y / (0.30 + 0.70 * smoothstep(-1.0, 0.6, c.x)), in_ = max(1.0 - y * y, 0.0) * smoothstep(-1.0, 0.5, c.x) * smoothstep(1.0, 0.3, c.x);

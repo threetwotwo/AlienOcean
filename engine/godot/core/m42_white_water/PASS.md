@@ -38,6 +38,8 @@ On only for a sea with "breakers": true: SeaSurface.take(sea) puts the storm's p
 | storm waves: height within 20 % of the WMO table, no octave over .60 of it, long, middle and short waves all there (tests/test_storm_waves.gd) | pass | pass, 29 Dec 20:55: 5.6, 7.1, 9.0, 11.6 m at force 8 to 11 |
 | a hull (tests/test_hull_wave.gd): lying still it throws nothing; let down at 4 and 8 m/s the water goes higher each time; neighbours in the sheet under 1 m apart (the middle one); under 2 % of it inside the hull | pass | 30 Dec, 03:52: pass (01:48: 0.00 m3; 4.6 and 10.3 m; .86 m; .04 %) |
 | a hull's program on the Mac's compiler | to be agreed | 869 a pixel (up to five skins deep), 793 a corner, 147,000 corners, only while a ship is there |
+| a ship's wake (tests/test_wake_water.gd): white from side to side behind her; as wide as a frigate's in a photograph from above (1.65 times her width right behind her, 2 to 2.1 one to two lengths back: plans/whitewater/refs/real_ships/20); then it opens to a net with clear holes; lying still she leaves nothing; gone with her | pass | 30 Dec, 08:16: pass (86, 77, 47, 12 % white and 1.7, 2.0, 1.9, 2.0 times her width at 3, 40, 90, 140 m) |
+| the storm sea's program from above while a ship is there | to be agreed | 8,848 (without a ship 7,471 as before; the calm sea 5,604 as before: the wake is only in the storm's program) |
 | time on the Mac | to be agreed | NOT MEASURED |
 
 ## What Gary would notice first
