@@ -53,7 +53,7 @@ static func declare() -> void:
 	rs.global_shader_parameter_add("sky_map_k", rs.GLOBAL_VAR_TYPE_VEC4, OFF_K)
 	rs.global_shader_parameter_add("sky_map_drift", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sky_map_unit", rs.GLOBAL_VAR_TYPE_VEC4, OFF_UNIT)
-	rs.global_shader_parameter_add("sky_moon2", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); rs.global_shader_parameter_add("sky_moon2_c", rs.GLOBAL_VAR_TYPE_VEC3, Vector3.ONE)      # the second moon's own light on the sea (look/sea_top)
+	rs.global_shader_parameter_add("sky_moon2", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); rs.global_shader_parameter_add("sky_moon2_c", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ONE)      # the second moon's own light on the sea (look/sea_top)
 	rs.global_shader_parameter_add("sky_mist", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)      # the damp air lying on the sea ("mist_m", how far one sees through it): the far sea melts into the light over the horizon
 
 const NUMBER := "res://look/sky_mood_number.gdshaderinc"
@@ -152,19 +152,19 @@ static func moon_hue(m: Dictionary, k: String) -> Color:
 	var q: Array = m.get("moons", {}).get(k, []); var c: Color = SkyClock.MOON_TINTS[k] if q.is_empty() else Color(q[0], q[1], q[2])
 	return c / (.2126 * c.r + .7152 * c.g + .0722 * c.b)
 ## The other moon beside the one that is the key light: its own path on the sea. "moons": {"path": .4} = how much of its light the path shows, {"path": [r, g, b]} = in this colour (the night eye and the film take warmth out of it, so it is given fuller than the face)
-static func second_moon(st: Dictionary, m: Dictionary) -> Array:      # [where it stands and its light, lux; its colour]
+static func second_moon(st: Dictionary, m: Dictionary) -> Array:      # [where it stands and its light, lux; its colour; half its drawn width, radians]
 	var k := "A" if float(st.A.horiz) < float(st.B.horiz) else "B"; var b: Dictionary = st[k]; var lux := 0.0
 	if float(b.elev) > 0.0 and float(st.sun.elev) < -4.0: lux = SkyClock.beam_lux(b.elev) * float(b.toa) / SkyClock.STAR.toa_lux / maxf(sin(deg_to_rad(b.elev)), .02) * float(st.get("oc_beam_k", 1.0))
 	var d := WorldRoot.to_godot(b.dir).normalized(); var c := moon_hue(m, k); var path = m.get("moons", {}).get("path", 1.0)
 	if path is Array: c = Color(path[0], path[1], path[2])
 	else: lux *= float(path)
 	if lux < .005: lux = 0.0      # nobody would see it beside the bright moon's (the blue hour): the sea is spared the work
-	return [Vector4(d.x, d.y, d.z, lux), Vector3(c.r, c.g, c.b)]
+	return [Vector4(d.x, d.y, d.z, lux), Vector3(c.r, c.g, c.b), deg_to_rad(float(SkyClock.MOONS[0 if k == "A" else 1].drawn_deg) * WorldRoot.MOON_DRAWN_K * .5)]
 
 ## The light of this moment (SkyClock's state): the maps are drawn anew only where it has changed
 func light(st: Dictionary, m: Dictionary) -> void:
 	if m != mood: wear(m)
-	var two := second_moon(st, m); RenderingServer.global_shader_parameter_set("sky_moon2", two[0]); RenderingServer.global_shader_parameter_set("sky_moon2_c", two[1])
+	var two := second_moon(st, m); RenderingServer.global_shader_parameter_set("sky_moon2", two[0]); RenderingServer.global_shader_parameter_set("sky_moon2_c", Vector4(two[1].x, two[1].y, two[1].z, two[2]))
 	var src := []; _clear = maxf(float(SkyClock.sky_state(24.0 * float(st.days), 0.0, 24.0, SkyClock.MONTHS, {}, orbits_of(m)).skylux) - SkyClock.NIGHT_SKY_LUX, 1e-4)
 	for k in ["sun", "A", "B"]:
 		var b: Dictionary = st[k]; var up: Vector3 = WorldRoot.to_godot(b.dir)
