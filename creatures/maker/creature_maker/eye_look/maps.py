@@ -161,9 +161,10 @@ def iris_maps(EY, uv, n, ST=None):
     info['hole'] = outline.engine(own)
     if ST: info['foil'] = foil(EY, ST); info['point'] = look.get('point'); info['catch'] = look.get('catch')      # (the light's radius and softness, eye radii: one glint on every species read as one recipe, blind judge 25 Dec)
     if ST: col = styled_iris(col, EY, uv, x, y, s, ST, form_, outline.across(np.arctan2(y, x), own)); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
-    col = iris_marks.grown(col, float(uv['pupil']), own, look.get('marks'), str(EY.get('species') or '')); info['lip'] = float(look.get('lip') or 0.0)
+    col = iris_marks.grown(col, float(uv['pupil']), own, look.get('marks'), str(EY.get('species') or '')); info['lip'] = float(look.get('lip') or 0.0); info['lip_to'] = look.get('lip_to')
     tint = LENS_TINT * hole / max(float(hole.max()), 1e-6) + (1 - LENS_TINT)
     dark = (0.6 if ST else 1.0) * PUPIL_PAINT * hole[None, None] + tint[None, None] * lens_glow(x, y, uv.get('lens_r', uv['pupil']))[..., None]
+    if look.get('shine_back'): dark = dark + shine_back(look['shine_back'], x, y, s / np.maximum(uv['pupil'] * form_, 1e-6))
     pig = col @ np.array([0.2126, 0.7152, 0.0722])                            # the iris's own pigment, before pupil and eyeball are laid in
     col = col * (1 - pupil[..., None]) + dark * pupil[..., None]              # the pupil: the record's colour, and the lens's glow in it
     out = _sst(BALL_BLEND[0], BALL_BLEND[1], d)                               # past the iris's edge: the eyeball
@@ -288,6 +289,19 @@ def lens_glow(x, y, rl):
     gathers the light on its far side; it thins to nothing at the ball's edge (no disc), and there is none on the light's side."""
     th = np.radians(GLOW_AT[1]); xl, yl = x / rl, y / rl
     return LENS_GLOW * np.clip(1 - xl * xl - yl * yl, 0, 1) * _sst(LENS_SIDE[0], LENS_SIDE[1], -(xl * np.cos(th) + yl * np.sin(th)))
+
+
+SHINE = dict(much=1.0, wide=0.62, low=0.25)      # DEFAULT: x its colour at the middle; at which share of the way to the pupil's edge it is down to 1/e; how far under the middle it lies (a share of the pupil)
+def shine_back(said, x, y, q):
+    """what shines back out of the depth of a pupil (record paint.eye.look.shine_back {rgb, much, wide, low}): the mirror behind a fish's retina, seen in a cowfish's or a boxfish's pupil as deep blue or
+    green that is brightest in the middle, broken into a fine cloud, and gone before the edge (12 of 20 living longhorn cowfish close up, iNaturalist, 30 Dec 2026). One flat blue read as a painted
+    button. x, y the disc, q the way from the pupil's middle (0) to its edge (1) -> linear rgb to add."""
+    from scipy.ndimage import gaussian_filter
+    bad = {k for k in said if not k.startswith('_')} - {'rgb', *SHINE}
+    if bad or 'rgb' not in said: raise ValueError(f'paint.eye.look.shine_back: rgb and {sorted(SHINE)}, not {sorted(said)}')
+    k = {**SHINE, **said}; n = x.shape[0]; rng = np.random.default_rng(11); f = lambda w: (lambda a: a / a.std())(gaussian_filter(rng.standard_normal(x.shape), w * n / 2)); cloud = np.clip(1 + 0.30 * f(0.014) + 0.30 * f(0.05), 0.2, 1.9)
+    r2 = np.square(q) + k['low'] ** 2 + 2 * q * k['low'] * y / np.maximum(np.hypot(x, y), 1e-6)      # (from a point `low` under the middle)
+    return _lin(hex_rgb(k['rgb']))[None, None] * (k['much'] * cloud * np.exp(-r2 / k['wide'] ** 2) * (1 - _sst(0.72, 1.0, q)))[..., None]
 
 
 def glow(x, y, ST=None):

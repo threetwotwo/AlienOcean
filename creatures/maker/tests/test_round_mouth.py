@@ -1,0 +1,44 @@
+"""A small mouth at the end of a tube opens as a round hole (mouth_system.Round; record jaw.linkage.round): a longhorn cowfish's, 30 Dec 2026."""
+import json, os
+import numpy as np
+import pytest
+from creature_maker import mouth_system as M, pose as po
+from creature_maker.record import adapt
+from test_maker import _cage
+
+REC = os.path.join(os.path.dirname(__file__), '..', 'records', 'lactoria_cornuta.json')
+
+
+@pytest.fixture(scope='module')
+def fish(tmp_path_factory):
+    D = json.load(open(REC)); D['record']['jaw']['linkage'].update(gape=28, round=dict(narrow=.42, lift=.35)); C, V, rec, F, _ = _cage(D, tmp_path_factory.mktemp('round'), 'cow'); return C, np.asarray(V, float), rec
+
+
+def hole(P, m): q = P[m.row]; return np.ptp(q[:, 2]) / np.linalg.norm(q[m.n // 2, :2] - q[0, :2])      # how wide over how high
+
+
+def test_it_opens_round_and_the_jaw_alone_would_leave_a_box(fish):
+    C, V, rec = fish; assert M.fits(C, V, rec); m = M.of(C, V, rec); assert isinstance(m, M.Round); at = lambda j: m.pose({p: j if p in ('jaw', 'lips') else 0. for p in M.PARTS})
+    assert np.abs(at(0.) - V).max() == 0 and hole(at(1.), m) < 1.3 and hole(at(.5), m) < 2.6
+    flat = V + m.wj[:, None] * (po._turn(V, m.J, .5 * m.g) - V); assert hole(flat, m) > 1.4 * hole(at(.5), m)      # planted: no ring muscle
+    q = at(1.)[m.row]; w = np.abs(q[:, 2]) / np.abs(q[:, 2]).max(); mid = .5 * (q[0, 1] + q[m.n // 2, 1]); h = np.abs(q[:, 1] - mid) / np.abs(q[:, 1] - mid).max(); r = np.hypot(w, h); assert r.min() > .9 and r.max() < 1.1      # an oval, no corners
+
+
+def test_the_lips_never_pass_each_other_and_the_shell_stays(fish):
+    C, V, rec = fish; m = M.of(C, V, rec); up, lo = [np.nonzero(k)[0] for k in (m.isup, ~m.isup)]; tri = po.triangles(C['faces']); rest = po.self_intersections(V, tri)[0]
+    for z in M.takes(20, 5):
+        P = m.pose(dict(zip(M.PARTS, z))); q = P[m.row]; o = np.argsort(m.u[up]); gap = np.interp(m.u[lo], m.u[up][o], q[up, 1][o]) - q[lo, 1]; assert gap.min() > -.0012, z
+    P = m.pose(dict(jaw=1., maxilla=1., throat=0., lips=1., sides=1., cover=0.)); eye = list(po.eye_held(C)); high = V[:, 1] > np.array(V[m.row[0]])[1] + 3 * m.half
+    assert np.abs(P[eye] - V[eye]).max() == 0 and np.abs(P[high] - V[high]).max() < 1e-9 and po.self_intersections(P, tri)[0] <= rest + 6
+
+
+def test_eight_shapes_hold_all_of_it(fish):
+    C, V, rec = fish; s = M.shapes(M.of(C, V, rec)); assert s['off'][0] < .003 and s['off'][1] < .01 and float(np.abs(M.terms(np.zeros(6)) @ s['table']).max()) == 0
+
+
+def test_a_record_says_both_numbers_or_none(tmp_path):
+    D = json.load(open(REC)); at = tmp_path / 'r.json'
+    for bad in (dict(narrow=.4), dict(narrow=.4, lift=.3, wide=1), dict(narrow=.9, lift=.3)):
+        D['record']['jaw']['linkage']['round'] = bad; at.write_text(json.dumps(D))
+        with pytest.raises(ValueError): adapt(str(at))
+    D['record']['jaw']['linkage'].pop('round'); at.write_text(json.dumps(D)); assert 'round' not in adapt(str(at))['mouth']

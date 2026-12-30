@@ -59,8 +59,11 @@ def gains(dt=.01):
 
 def fits(C, V, rec):
     """can this fish wear the linked mouth? It needs a mouth of its own, a gill cover and an upper jaw that slides (a maxilla in the record: pose_head.link_of);
-    without one of them the pack carries no shapes and moves as before."""
-    return bool(C['openings'].get('mouth_rows')) and bool(rec.get('cover')) and ph.link_of(C, rec, V) is not None
+    without one of them the pack carries no shapes and moves as before. Or its record says that it opens round (jaw.linkage.round)."""
+    return bool(C['openings'].get('mouth_rows')) and bool(rec.get('cover')) and (bool(rec['mouth'].get('round')) or ph.link_of(C, rec, V) is not None)
+
+
+def of(C, V, rec): return (Round if rec['mouth'].get('round') else Mouth)(C, V, rec)
 
 
 class Mouth:
@@ -148,6 +151,38 @@ class Mouth:
         elif st['cover']>0: O=s.C['openings']; P=P+(po.flare(V,s.wc,O['opercle_hinge'],COVER_DEG*st['cover'],ph._hinge_z(s.C,V),po.flare_apex(s.C))-V)
         for R in s.C['openings'].get('gill_rows',[]):      # the pocket behind each cover hangs on its rim, and the deeper it lies the more it goes with the throat round it (else it came out through the cover)
             for k,row in enumerate(R[1:],1): h=k/(len(R)-1); P[row]=V[row]+(1-h)*(P[R[0]]-V[R[0]])+POCKET*h*(P[row]-V[row])
+        return P
+
+
+ROUND_FIELD = .85     # DEFAULT (half widths of the mouth): so far off the lips the skin still goes with the ring, less and less
+ROUND_THROAT = 2.0    # an engine asks half of a throat's whole way in a calm breath (head_motion.gd LINK_CALM, set for heads whose bar turns 21 degrees); a shell's soft floor keeps the way it had (head_clip.reach)
+ROUND_COVER = 1.0     # the record's own small swing of the gill slit's skin (jaw.linkage.cover), whole
+
+
+class Round(Mouth):
+    """a small mouth at the end of a tube, in a head that is one hard shell (boxfish, cowfish; 30 Dec 2026): nothing slides, no cheek swings. The lower jaw drops, and the ring muscle draws the lips together into
+    a round hole: narrower than the shut mouth, its upper lip lifted (living longhorn cowfish head-on, iNaturalist 71774986, 767886585, 252367396: every one holds it open so). Turned by the jaw alone, a wide flat slit
+    became a box with corners. lips = how far the ring has closed; jaw, throat, cover as everywhere; maxilla and sides move nothing."""
+    def __init__(s, C, V, rec):
+        V = np.asarray(V, float); s.C, s.V, s.rec = C, V, rec; O = C['openings']; s.g = float(rec['gape_deg']); s.wj = po.jaw_weights(C, V, rec); s.hy = po.hyoid_rig(C, V, rec, s.wj); s.wc = po.cover_weights(C, V, rec); s.fan = None
+        s.J = np.array(O['jaw_joint'], float); r = np.array(O['mouth_rows'][0]); s.row, s.n, s.jr = r, len(r), O['jr']; s.tip = V[r[0], 0]; s.rear = max(p[0] for p in rec['cover']['rear']); s.head = s.rear - s.tip; s.half = float(np.abs(V[r, 2]).max()); far = ROUND_FIELD * s.half
+        rows = O['mouth_rows'][:4] + O['cavity_rows'][:3]; cid = np.full(len(V), -1)
+        for rr in rows:
+            for j, v in enumerate(rr): cid[v] = j
+        lv = np.where(cid >= 0)[0]; nd, ni = cKDTree(V[lv]).query(V, k=6); s.nj = cid[lv[ni]]; w = 1 / np.maximum(nd, 1e-5) ** 2; s.njw = w / w.sum(1, keepdims=True); rz = np.abs(V[r, 2]); s.share = np.clip(np.abs(V[:, 2])[:, None] / np.maximum(rz[s.nj], 1e-6), 0, 1)
+        held = list(po.eye_held(C)); s.rw = 1 - po.smooth(np.where(cid >= 0, 0, nd[:, 0]) / far); s.rw[held] = 0; s.lw = s.rw.copy()
+        side = lambda j: j if j <= s.n // 2 else s.n - j; seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(V[r[:s.jr + 1]], axis=0), axis=1))]; low = np.r_[0, np.cumsum(np.linalg.norm(np.diff(V[r[s.jr:s.n // 2 + 1]], axis=0), axis=1))]
+        s.isup = np.array([side(j) <= s.jr for j in range(s.n)]); s.u = np.array([seg[side(j)] / seg[-1] if side(j) <= s.jr else 1 - low[side(j) - s.jr] / low[-1] for j in range(s.n)]); s.ask = rec['mouth']['round']; s.zh = ph._hinge_z(C, V)
+        from .head_clip import reach; s.deep = ROUND_THROAT * reach(C, rec)['throat']
+
+    def pose(s, st):
+        V = s.V; g = st['jaw'] * s.g; P = V + s.wj[:, None] * (po._turn(V, s.J, g) - V)
+        if s.hy: wh, pv, k = s.hy; P = P + wh[:, None] * (po._turn(V, pv, k * g + st['throat'] * s.deep) - V)
+        q = P[s.row]; up, lo = q[0].copy(), q[s.n // 2].copy(); up[2] = lo[2] = 0; up[:2] += s.ask['lift'] * (up - lo)[:2]; on = np.clip(st['lips'], 0, 1); on = on * (2 - on); th = s.u * np.pi / 2
+        corner = np.r_[.5 * (q[s.jr] + q[s.n - s.jr])[0], .5 * (up + lo)[1]]; T = q.copy()
+        for m, mid in ((s.isup, up), (~s.isup, lo)): T[m, :2] = mid[:2] + np.outer(1 - np.cos(th[m]), corner - mid[:2])
+        T[:, 2] = np.sign(V[s.row, 2]) * s.half * (1 - s.ask['narrow']) * np.sin(th); go = (on * (T - q))[s.nj] * s.njw[:, :, None]; go[:, :, 2] *= s.share; P = P + s.rw[:, None] * go.sum(1); s.now = g; s.held = P - V
+        if st['cover'] > 0: P = P + po.flare(V, s.wc, s.C['openings']['opercle_hinge'], ROUND_COVER * po.flare_of(s.rec) * st['cover'], s.zh, po.flare_apex(s.C)) - V
         return P
 
 
@@ -322,7 +357,7 @@ def under(M, NR):
 def write(path, C, V, rec, NR):
     """the shapes onto the near level NR (cage/near.py build) of the finished file `path` -> what an engine needs beside them (swim extras `mouth_shapes`)."""
     from . import glbpatch
-    M = Mouth(C, V, rec); s = shapes(M); S = NR['S']; P0 = np.asarray(NR['V'], float); D = under(M, NR)(*(np.stack([S @ d for d in q]) for q in (s['D'], s['held'])))
+    M = of(C, V, rec); s = shapes(M); S = NR['S']; P0 = np.asarray(NR['V'], float); D = under(M, NR)(*(np.stack([S @ d for d in q]) for q in (s['D'], s['held'])))
     tri = np.array([(f[0], f[i], f[i + 1]) for f in NR['faces'] for i in range(1, len(f) - 1)]); N = normal_shapes(P0, D, tri, s['c'])
     # (a face normal of the maker's points inward or outward as the cage winds; the file's own normals say which)
     js, rest = glbpatch.read(path); mm = C['SL_mm'] / 1000.0; far = STILL * M.head; at = lambda p: np.asarray(p, float) / mm * [1, 1, -1]      # glTF metres (x, y up, z right) -> record units
