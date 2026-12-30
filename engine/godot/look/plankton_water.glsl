@@ -21,6 +21,7 @@ layout(set = 0, binding = 0, std140) uniform Now {
 	vec4 more;        // the still sea's height, spark slots, x the sparks where a skin touched the water, how fast a body takes the water along (1/s)
 	vec4 was_mid;     // the box's middle a step ago
 	vec4 pool, pool2;      // the touched water on the sea (adapters/godot/touch_pool.gd): the middles of its 5 m and 20 m squares, of its 72 m one (island x, y); how many times larger they are, 0 = nobody touches the sea
+	vec4 whirl[32];           // turning water, two each: middle, radius | the axis it turns about, how fast it goes at its core's rim (m/s); radius 0 = none
 } N;
 #define dt N.mid_dt.w
 #define L N.size_t.xyz
@@ -31,6 +32,18 @@ vec3 place(ivec3 p, float h, out float rim) {      // the middle of a cell in th
 	vec3 x = (vec3(p) + 0.5) * h, o = x - N.mid_dt.xyz; o -= L * floor(o / L + 0.5); vec3 a = abs(o) / L; rim = max(a.x, max(a.y, a.z)); return N.mid_dt.xyz + o;
 }
 bool new_here(vec3 x) { vec3 o = abs(x - N.was_mid.xyz) / L; return max(o.x, max(o.y, o.z)) > 0.5; }      // the box was not over this place a step ago (the eye jumped): what the cell holds is another place's
+// SWIRLS 2.0.0 (30 Dec 2026, Gary on turned patterns: "stuttering ... somewhat angular at some point. Need better fluid sim? And perhaps finer wisps?"). Curls finer than these cells die in them, so every beat of a tail puts a turning
+// current into the water (adapters/godot/plankton.gd _shed): fast at its core, slower outward, as a real one, so what drifts there is wound up by the water itself, smoothly, whatever turns beside it
+vec3 whirls(vec3 x, out float how) {
+	vec3 v = vec3(0.0); how = 0.0;
+	for (int i = 0; i < 16; i++) {
+		vec4 a = N.whirl[i * 2], b = N.whirl[i * 2 + 1]; if (a.w <= 0.0) break; vec3 r = x - a.xyz; if (dot(r, r) > 6.3 * a.w * a.w) continue;
+		float h = dot(r, b.xyz) / a.w; vec3 f = r - b.xyz * h * a.w; float p2 = dot(f, f) / (a.w * a.w), core = p2 / 0.16;      // the core: 0.4 of the radius
+		float go = 1.4 * b.w * (core < 1e-3 ? 1.26 : (1.0 - exp(-1.26 * core)) / core) / (0.4 * a.w) * exp(-0.9 * h * h) * smoothstep(6.0, 1.5, p2 + h * h);
+		v += cross(b.xyz, f) * go; how += go * exp(-1.2 * p2);
+	}
+	return v;
+}
 float still(float rim) { return 1.0 - smoothstep(0.42, 0.485, rim); }      // nothing where the box comes round
 
 #if defined(STEP_BODIES) || defined(STEP_GLOW)
@@ -135,8 +148,23 @@ layout(set = 0, binding = 7) uniform sampler3D map;
 layout(set = 0, binding = 3, rgba16f) uniform writeonly image3D to;
 void main() {
 	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); if (new_here(x) || textureLod(map, x / L, 0.0).x <= 0.0) { imageStore(to, p, vec4(0.0)); return; }      // dark here and all round
-	vec3 v = textureLod(water, x / L, 0.0).xyz; v = textureLod(water, (x - 0.5 * dt * v) / L, 0.0).xyz;
+	float how; vec3 v = textureLod(water, x / L, 0.0).xyz + whirls(x, how), y = x - 0.5 * dt * v; v = textureLod(water, y / L, 0.0).xyz + whirls(y, how);
 	imageStore(to, p, textureLod(dye, (x - dt * v) / L, 0.0));
+}
+#endif
+
+#ifdef STEP_FLOW      // where the water that is here now came from (xyz, m) and how much it was wound (w): carried along, so a pattern read there is drawn out and rolled up as the water is, much finer than the cells. It starts afresh where all is dark, unseen
+layout(set = 0, binding = 2) uniform sampler3D water;
+layout(set = 0, binding = 4) uniform sampler3D flow;
+layout(set = 0, binding = 5) uniform sampler3D dye;
+layout(set = 0, binding = 7) uniform sampler3D map;
+layout(set = 0, binding = 3, rgba16f) uniform writeonly image3D to;
+void main() {
+	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); if (new_here(x) || textureLod(map, x / L, 0.0).x <= 0.0) { imageStore(to, p, vec4(0.0)); return; }
+	float how; vec3 v = textureLod(water, x / L, 0.0).xyz + whirls(x, how), y = x - 0.5 * dt * v; v = textureLod(water, y / L, 0.0).xyz + whirls(y, how);
+	vec4 f = textureLod(flow, (x - dt * v) / L, 0.0); vec4 g = textureLod(dye, x / L, 0.0); float lit = smoothstep(0.0, 0.03, max(g.r, g.g));
+	f.xyz += dt * v; f.w = min(f.w + dt * how * 0.25, 1.0) * exp(-dt / 2.5); f *= mix(exp(-dt / 0.15), 1.0, lit);
+	imageStore(to, p, f);
 }
 #endif
 
@@ -163,11 +191,11 @@ vec3 u01(uvec3 v) { return vec3(v) * (1.0 / 4294967296.0); }
 void main() {
 	find_near(hd, 9.0 * hd); const float SKIN = 0.8;      // brightest is the torn water behind a body, not its skin, and the parts that face forward stay dark: so dolphins shine at night (Rohr, Latz et al., J. Exp. Biol. 201, 1998: nothing on beak, forehead and fins' front edges; a parted flow far more than a smooth one)
 	
-	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); vec4 w0 = textureLod(water, x / L, 0.0);
+	ivec3 p = ivec3(gl_GlobalInvocationID); float rim; vec3 x = place(p, hd, rim); vec4 w0 = textureLod(water, x / L, 0.0); float how; vec3 wv = w0.xyz + whirls(x, how);
 	float beaten = churn(x);
 	if (beaten < 0.004 && near_n == 0u && dot(w0.xyz, w0.xyz) < 4e-4 && textureLod(map, x / L, 0.0).x <= 0.0) { imageStore(to, p, vec4(0.0)); return; }      // most of the box, most of the time: still, dark and nobody there
-	vec3 m = textureLod(water, (x - 0.5 * dt * w0.xyz) / L, 0.0).xyz;
-	vec4 was = texelFetch(dye, p, 0), s = texelFetch(drifted, p, 0) + 0.5 * (was - textureLod(drifted, (x + dt * w0.xyz) / L, 0.0));
+	vec3 y_ = x - 0.5 * dt * wv; float h_; vec3 m = textureLod(water, y_ / L, 0.0).xyz + whirls(y_, h_);
+	vec4 was = texelFetch(dye, p, 0), s = texelFetch(drifted, p, 0) + 0.5 * (was - textureLod(drifted, (x + dt * wv) / L, 0.0));
 	ivec3 b = ivec3(floor((x - dt * m) / hd - 0.5)), n = textureSize(dye, 0); vec4 lo = vec4(1e9), hi = vec4(-1e9);
 	for (int i = 0; i < 8; i++) { vec4 q = texelFetch(dye, ((b + ivec3(i & 1, (i >> 1) & 1, i >> 2)) % n + n) % n, 0); lo = min(lo, q); hi = max(hi, q); }
 	s = new_here(x) ? vec4(0.0) : clamp(s, lo, hi); s.r *= exp(-dt / N.rest.w);
