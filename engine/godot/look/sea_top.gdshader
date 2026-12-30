@@ -124,6 +124,8 @@ float fresnel_air(float ci) {          // unpolarised, air -> water, n 1.333
 	return 0.5 * (rs * rs + rp * rp);
 }
 
+// the share of a low light that the sea sends to the eye along its path (0.16.0, below): dz = the slope it takes less the drawn one, s2 = how far the undrawn ripples spread round it, hz = the facet's own height, vz the eye's
+float path_law(vec2 dz, float s2, float hz, float vz, float sv) { return pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(vz, 0.0), 0.5 * sv + 0.02) * pow(max(hz, 0.2), 4.0)); }
 void fragment() {
 #if defined(WHITE_HOLE) && (!defined(WHITE_VEIL) || defined(WHITE_EVENTS))      // (a storm holds no recorded events; asked for all twelve at every pixel, for nothing)
 	if (ww_taken(still)) discard;      // a recorded event draws the sea here
@@ -383,6 +385,7 @@ void fragment() {
 #else
 	const float path_ = 0.0;
 #endif
+	float s2p = 1.6e-3;
 	if (max(sea_glint_soft, path_) > 0.0) {
 		vec3 hv = normalize(V + Ls); vec2 dz = hv.xy / max(hv.z, 0.05) - N.xy / max(N.z, 0.05); vec2 nw = fwidth(N.xy);
 #ifdef WHITE_VEIL
@@ -393,7 +396,8 @@ void fragment() {
 #else
 		float s2 = 0.5 * max(S.z, 1e-5) + sigs * 0.25 + 0.5 * dot(nw, nw) + 1.6e-3;
 #endif
-		g_mean = mix(g_mean, sun_c * pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(V.z, 0.0), 0.5 * sv + 0.02) * pow(max(hv.z, 0.2), 4.0)), max(smoothstep(0.0, 0.3, sea_glint_soft), path_));
+		g_mean = mix(g_mean, sun_c * path_law(dz, s2, hv.z, V.z, sv), max(smoothstep(0.0, 0.3, sea_glint_soft), path_));
+		s2p = s2;
 	}
 	// 0.5.0: the glitter sparkles (the tank v98/v129/v157/v166 moon sparkle, run for the sun by day; there Unreal's own
 	// per-pixel glint sparkled): near, the facets too small to draw that tilt just right flash the sun back as sharp
@@ -454,6 +458,19 @@ void fragment() {
 	g_all = 0.20 * vec3(1.0, 0.95, 0.86) * g_mean + 6.0 * g_mean * tw * gate_ * gate_ * sea_sparkle; refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale * clear_);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
 #endif
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
+#ifndef WHITE_VEIL      // (a storm's sky is closed: no moon)
+	// the other moon's own path, in the colour of its face (Gary, 30 Dec: "You mentioned the warm moon needs its own light too"). A bank of cloud before it takes its share: how much of the disc is free, at three heights
+	if (sky_mood_on > 0.0 && sky_moon2.w > 0.0) {
+		// puffs of wind roughen the water in patches some ten metres long: the path swells and thins as it crosses them. Without them its far end stood there like a beam
+		vec2 pw = still + TIME * vec2(0.5, 0.35); float puff = sin(pw.x * 0.41 + 1.7 * sin(pw.y * 0.23)) * sin(pw.y * 0.67 + 1.3 * sin(pw.x * 0.19)) + 0.5 * sin(pw.x * 1.13 + 1.1 * sin(pw.y * 0.71)) * sin(pw.y * 1.57);
+		// a moon is no point (Gary, 30 Dec: "Should the patch be that thin"): water mirrors it as wide as it stands in the sky, and the ripples fray that further. Each spot takes the part of the disc that its facet looks at, sideways;
+		// a round disc has most of its light in the middle and none at its sides (aside: 0 in the middle, 1 at its edge)
+		vec3 d2 = sky_moon2.xyz, l2 = sea_isl(d2); vec2 side = normalize(vec2(-l2.y, l2.x)); puff *= 1.0 - smoothstep(3.0, 16.0, ms_fr); float off = dot(side, Rd0.xy) / max(length(Rd0.xy), 1e-3) + 0.3 * sky_moon2_c.w * puff, aside = off / (1.15 * sky_moon2_c.w); l2.xy += side * clamp(off, -sky_moon2_c.w, sky_moon2_c.w);
+		vec3 h2 = normalize(V + l2); float s22 = s2p * exp2(0.7 * puff);
+		vec3 g2 = sky_moon2_c.rgb * sky_moon2.w * path_law(h2.xy / max(h2.z, 0.05) - N.xy / max(N.z, 0.05), s22, h2.z, V.z, sv) * mix(1.0, tw_m, ms_far) * (sky_clouds(d2 + vec3(0.0, 0.028, 0.0)).a + sky_clouds(d2).a + sky_clouds(d2 - vec3(0.0, 0.028, 0.0)).a) / 3.0 * mix(0.15, 1.0, smoothstep(0.0, 0.075, V.z));      // (last: it rises out of the damp air, no blunt end on the horizon)
+		refl += mix(0.03, 1.0, pow(max(1.0 - aside * aside, 0.0), 1.3)) * g2 / (1.0 + dot(g2, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / (2.2 * GLINT_TOP));      // (more than the cool path may shine: dim, the night eye turns gold into grey)
+	}
+#endif
 	}
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
 #ifdef WHITE_WATER
