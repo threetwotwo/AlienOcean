@@ -465,10 +465,10 @@ void fragment() {
 		vec2 pw = still + TIME * vec2(0.5, 0.35); float puff = sin(pw.x * 0.41 + 1.7 * sin(pw.y * 0.23)) * sin(pw.y * 0.67 + 1.3 * sin(pw.x * 0.19)) + 0.5 * sin(pw.x * 1.13 + 1.1 * sin(pw.y * 0.71)) * sin(pw.y * 1.57);
 		// a moon is no point (Gary, 30 Dec: "Should the patch be that thin"): water mirrors it as wide as it stands in the sky, and the ripples fray that further. Each spot takes the part of the disc that its facet looks at, sideways;
 		// a round disc has most of its light in the middle and none at its sides (aside: 0 in the middle, 1 at its edge)
-		vec3 d2 = sky_moon2.xyz, l2 = sea_isl(d2); vec2 side = normalize(vec2(-l2.y, l2.x)); puff *= 1.0 - smoothstep(8.0, 40.0, ms_fr); float off = dot(side, Rd0.xy) / max(length(Rd0.xy), 1e-3) + 0.32 * sky_moon2_c.w * puff, aside = off / (1.25 * sky_moon2_c.w); l2.xy += side * clamp(off, -0.6 * sky_moon2_c.w, 0.6 * sky_moon2_c.w);
-		vec3 h2 = normalize(V + l2); float s22 = s2p * exp2(1.3 * puff);
-		vec3 g2 = sky_moon2_c.rgb * sky_moon2.w * mix(0.2, 1.0, max(1.0 - aside * aside, 0.0)) * path_law(h2.xy / max(h2.z, 0.05) - N.xy / max(N.z, 0.05), s22, h2.z, V.z, sv) * mix(1.0, tw_m, ms_far) * (sky_clouds(d2 + vec3(0.0, 0.028, 0.0)).a + sky_clouds(d2).a + sky_clouds(d2 - vec3(0.0, 0.028, 0.0)).a) / 3.0 * mix(0.15, 1.0, smoothstep(0.0, 0.075, V.z));      // (last: it rises out of the damp air, no blunt end on the horizon)
-		refl += g2 / (1.0 + dot(g2, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / (2.2 * GLINT_TOP));      // (more than the cool path may shine: dim, the night eye turns gold into grey)
+		vec3 d2 = sky_moon2.xyz, l2 = sea_isl(d2); vec2 side = normalize(vec2(-l2.y, l2.x)); puff *= 1.0 - smoothstep(3.0, 16.0, ms_fr); float off = dot(side, Rd0.xy) / max(length(Rd0.xy), 1e-3) + 0.3 * sky_moon2_c.w * puff, aside = off / (1.15 * sky_moon2_c.w); l2.xy += side * clamp(off, -sky_moon2_c.w, sky_moon2_c.w);
+		vec3 h2 = normalize(V + l2); float s22 = s2p * exp2(0.7 * puff);
+		vec3 g2 = sky_moon2_c.rgb * sky_moon2.w * path_law(h2.xy / max(h2.z, 0.05) - N.xy / max(N.z, 0.05), s22, h2.z, V.z, sv) * mix(1.0, tw_m, ms_far) * (sky_clouds(d2 + vec3(0.0, 0.028, 0.0)).a + sky_clouds(d2).a + sky_clouds(d2 - vec3(0.0, 0.028, 0.0)).a) / 3.0 * mix(0.15, 1.0, smoothstep(0.0, 0.075, V.z));      // (last: it rises out of the damp air, no blunt end on the horizon)
+		refl += mix(0.03, 1.0, pow(max(1.0 - aside * aside, 0.0), 1.3)) * g2 / (1.0 + dot(g2, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / (2.2 * GLINT_TOP));      // (more than the cool path may shine: dim, the night eye turns gold into grey)
 	}
 #endif
 	}
