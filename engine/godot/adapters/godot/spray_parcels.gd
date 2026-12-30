@@ -49,7 +49,10 @@ func _step(rd: RenderingDevice, t: float) -> void:      # (render thread, after 
 	if of != _of or not rd.uniform_set_is_valid(_set): _of = of; _set = _sets.call(of, hull.tb if hull else RID())
 	var dt := clampf(t - _t, 0.0, 0.1) if _t >= 0.0 else 0.0; _t = t; if dt <= 0.0: return
 	var m: Vector2 = fft._foam_c; var w: Vector2 = fft.foam.wind
-	var v := PackedFloat32Array([m.x, m.y, FftSea.FOAM_SIZE, dt, w.x, w.y, fft.foam.U, fmod(t, 4096.0), eye.x, eye.y, reach, much * float(fft.params.get("spray_much", 1.0)) if storm else 0.0, fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w]); _lock.lock(); var q := _thrown; _thrown = PackedFloat32Array(); var ask := _asked; _asked = 0.0; _lock.unlock(); v.append_array([q.size() / 12, ask, maxf(3.0 * ask, 0.55 * SIDE * SIDE), 0.0, float(hull.k % HullWave.AGES) if hull else 0.0, 0.0, FRAYS * dt if hull else 0.0, HullWave.TAU_S]); v.append_array(q); rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
+	var v := PackedFloat32Array([m.x, m.y, FftSea.FOAM_SIZE, dt, w.x, w.y, fft.foam.U, fmod(t, 4096.0), eye.x, eye.y, reach, much * float(fft.params.get("spray_much", 1.0)) if storm else 0.0, fft.patch.x, fft.patch.y, fft.patch.z, fft.patch.w]); _lock.lock(); var q := _thrown; _thrown = PackedFloat32Array(); var ask := _asked; _asked = 0.0; _lock.unlock(); 
+	# how many of those at rest look at the ship's sheet, how many at the sea. (30 Dec: with a long step all of them went to the ship, and beside her no crest smoked any more: how much spray there was hung on the pictures a second)
+	var pool := maxf(3.0 * ask, 0.55 * SIDE * SIDE); var want := FRAYS * dt / pool if hull else 0.0; var share := minf(want, 0.5)
+	v.append_array([q.size() / 12, ask, pool, want / maxf(share, 1e-6) if hull else 1.0, float(hull.k % HullWave.AGES) if hull else 0.0, (1.0 - FRAYS / 60.0 / pool) / (1.0 - share) if hull else 1.0, share * pool, HullWave.TAU_S]); v.append_array(q); rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
 	var cl := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(cl, _pipe); rd.compute_list_bind_uniform_set(cl, _set, 0); rd.compute_list_dispatch(cl, SIDE / 8, SIDE / 8, 1); rd.compute_list_end()
 
 ## a row of SeaTouch's (a body broke the surface: where, how wide a ring, how fast, how steep): the wider and the harder, the more parcels

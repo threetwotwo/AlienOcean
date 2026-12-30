@@ -77,7 +77,7 @@ void main() {
 		int sd = q.x / 96, l = max(q.x - 1, sd * 96), r = min(q.x + 1, sd * 96 + 95), u = (q.y + 95) % 96; vec4 cl = imageLoad(sheet_at, ivec2(l, q.y)), cr = imageLoad(sheet_at, ivec2(r, q.y)), cu = imageLoad(sheet_at, ivec2(q.x, u)); if (distance(cu.xyz, c.xyz) > 3.0) cu = c;
 		float round_ = min(min(imageLoad(sheet_at, ivec2(max(q.x - 3, sd * 96), q.y)).w, imageLoad(sheet_at, ivec2(min(q.x + 3, sd * 96 + 95), q.y)).w), min(imageLoad(sheet_at, ivec2(q.x, (q.y + 92) % 96)).w, cu.w));
 		float much = smoothstep(1e-4, q.x < 192 ? 0.006 : 0.002, c.w), rim = 1.0 - smoothstep(0.0, 0.7, round_ / max(c.w, 1e-6)); bool fell = v.w < 0.0;
-		if (v.w < -0.12 || rnd(s) > much * (fell ? 0.8 : 0.015 + 0.42 * smoothstep(0.35, 1.3, v.w) + 0.8 * rim + 0.30 * smoothstep(0.15, 0.4, v.w) * (1.0 - smoothstep(0.5, 3.0, abs(v.z))))) return;
+		if (v.w < -0.12 || rnd(s) > P.Thrown.w * much * (fell ? 0.8 : 0.015 + 0.42 * smoothstep(0.35, 1.3, v.w) + 0.8 * rim + 0.30 * smoothstep(0.15, 0.4, v.w) * (1.0 - smoothstep(0.5, 3.0, abs(v.z))))) return;
 		vec3 e = vec3(rnd(s), rnd(s), rnd(s)) + vec3(rnd(s), rnd(s), rnd(s)) - 1.0, w = v.xyz * mix(1.0, mix(0.96, 1.10, rnd(s)), rim) + e * (0.8 + 0.09 * length(v.xyz)), at_ = c.xyz + (rnd(s) - 0.5) * (rnd(s) < 0.5 ? cr.xyz - cl.xyz : cu.xyz - c.xyz) + e * (0.12 + 0.35 * max(v.w, 0.0)); bool mist_ = rnd(s) < (q.x >= 192 ? 0.0 : fell ? 0.40 : 0.50);      // (what pours off a deck hardly makes mist)
 		if (!fell && q.x < 192 && rnd(s) < 0.38 + 0.15 * rim) { imageStore(A, at, vec4(at_, 0.0)); imageStore(B, at, vec4(w, 12.0)); return; }      // (strings and drops still close together: torn in half a second, look above)
 		if (fell) { float h = rnd(s); w = vec3(1.2 * v.xy, 1.0 + 5.0 * h * h) + e * vec3(2.2, 2.2, 0.8); at_.z += 0.1; }
@@ -88,7 +88,7 @@ void main() {
 	for (int k = 0; k < 3 && f.g < 0.15; k++) { float far_ = P.Eye.z * pow(rnd(s), 0.72), th = 6.2831853 * rnd(s); X = P.Eye.xy + far_ * vec2(cos(th), sin(th)); vec2 uv = (X - P.Map.xy) / P.Map.z + 0.5; if (all(greaterThan(uv, vec2(0.01))) && all(lessThan(uv, vec2(0.99)))) f = imageLoad(foam, ivec2(uv * N)); }
 	if (f.g < 0.15) return;
 	vec3 d = push(X), e = push(X + wd * 0.8); float falls = clamp((d.z - e.z) / 0.8, 0.0, 1.0), c = f.a / 0.8, blow = clamp((P.Wind.z - 12.0) / 14.0, 0.0, 1.4);      // (falls: how steep the water goes down from here. Most is torn off the lip, where it is still level)
-	if (rnd(s) > P.Eye.w * dt * 60.0 * f.g * f.g * mix(1.0, 0.22, smoothstep(0.05, 0.4, falls)) * blow * blow * clamp(c / 9.0, 0.1, 1.3)) return;
+	if (rnd(s) > P.Sheet.y * P.Eye.w * dt * 60.0 * f.g * f.g * mix(1.0, 0.22, smoothstep(0.05, 0.4, falls)) * blow * blow * clamp(c / 9.0, 0.1, 1.3)) return;
 	float mist = rnd(s) < 0.75 ? 1.0 : 0.0, q = rnd(s), up = rnd(s);
 	imageStore(A, at, vec4(X + d.xy + wd * dt * c * rnd(s), d.z + 0.05 + 0.25 * rnd(s), 0.0));
 	imageStore(B, at, vec4(wd * c * mix(0.85, 1.15, rnd(s)) + vec2(-wd.y, wd.x) * (rnd(s) - 0.5) * 0.25 * c, c * (0.03 + 0.42 * up * up * up) , mist > 0.5 ? -mix(0.18, 0.55, q) : exp(mix(0.0, 2.08, q * q))));
