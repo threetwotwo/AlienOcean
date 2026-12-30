@@ -58,6 +58,8 @@ garden_level() {      # card: on Vulkan, what each drawing pass takes on the car
     case $p in quality) q=(--ride 1.5);; performance) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; card) e+=(AO_GPU_MARKS=1); f=(--rendering-driver vulkan --gpu-profile);; plain) e+=(AO_CORAL_LIFE=0);; grey) e+=(AO_GIRL_BODY=grey);;
       now) q=(--questions none --ride 1.5);; fast) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5);; parts) q=();; programs) q=(--questions programs --only ${PROGRAM_VIEWS:-arrival,ledge,way_in} --ride 1.5);; next) q=(--questions none --ride 1.5);; next_plain) q=(--questions none --only arrival,ledge --water gap_dark=0,sand_seam=0);;
       today) q=(--questions today --only start,arrival,ledge,way_in --ride 1.5);; now29) q=(--questions now29 --only start,arrival,ledge,way_in,ship_near,ship_far,seated,scan --ride 1.5);;
+      now30) q=(--questions now30 --only start,arrival,ledge,way_in,ship_near,seated,scan --ride 1.5 --night 1);; fast30) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --ride 1.5 --night 1);;
+      was30) q=(--questions none --only start,arrival,ledge,way_in,ship_near --ride 1.5); e+=(AO_OWN_LIGHT=0 AO_KNOBS=0 AO_LAMP_COUNTS=0 AO_REEF_JUMPS=0);;
       was29) q=(--questions none --only start,arrival,ledge,way_in --ride 1.5); e+=(AO_CORAL_BIG=1 AO_KEPT_SHADE=0 AO_CORNER_ORDER=0 AO_STILL_ROWS=0 AO_HAZE_PROGRAMS=0 AO_REEF_FAR_PROGRAM=0 AO_VIEW_SMOOTH=0);; shade) e+=(AO_KEPT_SHADE=1); q=(--questions none --only arrival,ledge,way_in --ride 1.5);;
       net) q=(--questions none --only arrival,ledge --water net_long=0,net_soft=1,net_knots=0,net_dark=1,net_hue=0);; sway) e+=(AO_REEF_SWAY=1);; bare) q=(--questions none --ride 1.5); e+=(AO_SUIT_CLOTH=0 AO_GIRL_PACK=0 AO_FISH_SHADE=0);;
       old) q=(--questions none --ride 1.5); e+=(AO_REEF_BEHIND=0 AO_ROCK_SHADOW_SHAPE=0 AO_MAP_COPIES=0 AO_REEF_EYE_TIGHT=0 AO_REEF_GLASS_TIGHT=0 AO_SAND_TILES=0 AO_QUALITY_LINES=0);; esac
@@ -72,6 +74,14 @@ garden_old() { GARDEN_RUNS=old garden_level; }
 garden_programs() { GARDEN_RUNS=programs PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_level; }      # the corals' and the sand's own programs, piece by piece
 garden_today() { GARDEN_RUNS=today PLACE_TIMEOUT=${PLACE_TIMEOUT:-1200} garden_level; }      # the short session of 28 Dec: what the big parts cost and what each cut of the day brings
 garden_now29() { GARDEN_RUNS=now29 PLACE_TIMEOUT=${PLACE_TIMEOUT:-2400} garden_level; }      # the run of 29 Dec: how fast it is, what each cut of the day before brings, the ship near and far and from its seat
+garden_now30() { GARDEN_RUNS=now30 PLACE_TIMEOUT=${PLACE_TIMEOUT:-2400} garden_level; }      # the run of 30 Dec: how fast it is since the corals, rock and sand carry their own light, what each part costs, the ship, Atlas's scan, and the glowing night at the end
+garden_fast30() { GARDEN_RUNS=fast30 garden_level; }      # the same in Performance, the night too
+garden_was30() { GARDEN_RUNS=was30 garden_level; }      # the same garden with the cuts since the run of 29 Dec off, in one
+storm30() {      # the storm over deep water beside the calm sea there, from above and from below, in both settings (tools/perf_runner/storm_time.gd)
+  local p ok=0; for p in quality performance; do mkdir -p "$D/$p"
+    AO_LAST="PLACE done" AO_TIMEOUT=${PLACE_TIMEOUT:-600} ao_godot_open "$D/$p/godot.log" AO_UNCAPPED=1 AO_PRESET=$p -- --path "$P" $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/storm_time.gd -- --out "$D/$p" --secs $([ "$W" = 1 ] && echo 0.2 || echo 4) $([ "$W" = 1 ] && echo --windowed)
+    grep "^PLACE" "$D/$p/godot.log"; grep -q "^PLACE done" "$D/$p/godot.log" || ok=1; done; return $ok
+}
 garden_was29() { GARDEN_RUNS=was29 garden_level; }      # the same garden with those cuts off, in one
 garden_shade() { GARDEN_RUNS=shade garden_level; }      # the same garden with the sun's shadows drawn once and kept (AO_KEPT_SHADE=1): its time and its pictures beside garden_today's
 garden_net() { GARDEN_RUNS=net garden_level; }
