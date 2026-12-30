@@ -12,6 +12,8 @@ func _start(p: String) -> void:
 	g = Play.make_game(p); g.input_source = _pad; root.add_child(g); eye = Camera3D.new(); eye.near = 0.05; eye.far = 400.0; root.add_child(eye)
 	for i in 4: await physics_frame
 	g.adopt_grass(); eye.attributes = g.cam.attributes; eye.environment = g.cam.environment; eye.cull_mask = g.cam.cull_mask; print("F sun ", g.world_root.light.global_basis.z); print("F ready ", Time.get_ticks_msec() / 1000, " ", g.level.kelp.stats if g.level.has("kelp") else ""); wait = 20; up = true
+var FPS := float(OS.get_environment("AO_FILM_FPS")) if OS.get_environment("AO_FILM_FPS") != "" else 30.0      # must be what --fixed-fps says; 15 = half the drawing for a film of 15 pictures a second
+func _ease(k: float) -> float: return 1.0 - pow(1.0 - k, 30.0 / FPS)
 func w3(p: Array) -> Vector3: return Vector3(p[0], p[2] + LagoonWaterField.SURFACE_Y, -p[1])
 func _pad(_t: float):
 	var inp = Packet.new(); if n < 6 or k >= way.size(): return inp
@@ -19,7 +21,7 @@ func _pad(_t: float):
 	while k < way.size() - 1 and c.distance_to(way[k]) < 1.2: k += 1
 	var d := (way[k] - c).limit_length(3.0); if k == way.size() - 1 and d.length() < 0.8: return inp
 	var e := Vector2(wrapf(atan2(-d.x, -d.z) - g.cam.yaw, -PI, PI), atan2(d.y, Vector2(d.x, d.z).length()) - g.cam.pitch)
-	turn_ = turn_.lerp((e * 2.0).limit_length(1.2), 0.08); inp.look = turn_ * Vector2(-1, 1); inp.move = Vector2(0, float(o.get("pace", 0.5))); return inp
+	turn_ = turn_.lerp((e * 2.0).limit_length(1.2), _ease(0.08)); inp.look = turn_ * Vector2(-1, 1); inp.move = Vector2(0, float(o.get("pace", 0.5))); return inp
 func _save() -> void: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [o.out, saved], 0.93); saved += 1
 func _in(s: float, early := 0.0) -> bool:
 	for w: Array in o.get("take", []): if s >= w[0] - early and s < w[1]: return true
@@ -47,7 +49,7 @@ func _process(_d: float) -> bool:
 		if g.level.has("kelp"): for c in g.level.kelp.get_children(): if c is MultiMeshInstance3D: c.layers = 0 if ("shade" if c.cast_shadow == 3 else "%d" % (c.multimesh.mesh.surface_get_array_index_len(0) / 3)) in o.get("hide", []) else 32      # (what each part of it costs)
 		if not way.is_empty():
 			var b = g.girl.body; var to := (way[1] if way.size() > 1 else way[0] + Vector3(0, 0, -1)) - way[0]; b.global_position = way[0]; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false; b.motor.swimmer.yaw = atan2(-to.x, -to.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.core = g.cam.core.get_script().new(); g.cam.yaw = b.motor.swimmer.yaw; g.cam.pitch = 0.0
-	n += 1; var s := n / float(Engine.get_frames_per_second() if false else 30.0); var c0: Vector3 = g.girl.centre(); var y0: float = g.girl.body.motor.swimmer.yaw; at_ = c0 if n < 3 else at_.lerp(c0, 0.12); hd = y0 if n < 3 else lerp_angle(hd, y0, 0.03); var fw := Vector3(-sin(hd), 0, -cos(hd)); var rt := Vector3(cos(hd), 0, -sin(hd)); var v: Variant = o.get("eye", "hers"); var mid := c0 * 0.6 + at_ * 0.4
+	n += 1; var s := n / FPS; var c0: Vector3 = g.girl.centre(); var y0: float = g.girl.body.motor.swimmer.yaw; at_ = c0 if n < 3 else at_.lerp(c0, _ease(0.12)); hd = y0 if n < 3 else lerp_angle(hd, y0, _ease(0.03)); var fw := Vector3(-sin(hd), 0, -cos(hd)); var rt := Vector3(cos(hd), 0, -sin(hd)); var v: Variant = o.get("eye", "hers"); var mid := c0 * 0.6 + at_ * 0.4
 	if v is Array: eye.global_position = mid + rt * v[0] + fw * v[1] + Vector3.UP * v[2]; eye.look_at(mid + fw * 0.25 + Vector3.UP * v[3]); eye.current = true
 	elif v is Dictionary: eye.global_position = w3(v.at); eye.look_at(w3(v.to)); eye.current = true
 	else: g.cam.current = true

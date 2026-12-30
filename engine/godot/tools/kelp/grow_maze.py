@@ -41,7 +41,7 @@ for m, t in walls.values():
             if any(r == abs(row) and (p[0] - x) ** 2 + (p[1] - y) ** 2 < .8 ** 2 for x, y, r in seen): continue      # (where walls meet, no plant twice)
             seen.append((p[0], p[1], abs(row)))
             if row: plant(p[0], p[1], rng.uniform(.6, .95), int(rng.integers(7, 11)), lambda d: d * rng.uniform(.35, .8) if rng.random() < .15 else d * rng.uniform(1.03, 1.1) + rng.uniform(3.0, 11.0))
-            else: plant(p[0], p[1], 0.12, 5, lambda d: rng.uniform(2.2, 5.0), 0.9)
+            else: plant(p[0], p[1], 0.12, 8, lambda d: rng.uniform(1.4, 4.2), 1.0)
 walls_n = len(plants)
 for x, y in rng.uniform(-36, 36, (900, 2)):      # the forest it stands in
     if len(plants) >= walls_n + 60: break
@@ -63,7 +63,7 @@ for p in plants:
     p['at'] = [round(float(v), 3) for v in p['at']]; p['r'] = round(p['r'], 3)
 w = lambda n: open(os.path.join(a.out, n), 'w')
 w('ground.b64').write(base64.b64encode(np.round(Z * 100).astype('<i2').tobytes()).decode())
-json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': .35, 'eddy': .15, 'depth': DEPTH, 'leaf': .76, 'leaf_wide': .31, 'plants': plants}, w('kelp.json'), separators=(',', ':'))
+json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': .35, 'eddy': .15, 'depth': DEPTH, 'leaf': .76, 'leaf_wide': .31, 'wall': 'give', 'walls': [[round(float(v), 2) for v in (*m, *t, CELL / 2)] for m, t in walls.values()], 'plants': plants}, w('kelp.json'), separators=(',', ':'))
 json.dump({'schema': 'sandbox-profile/1', 'level': 'kit-level/1', 'id': 'kelp_maze', 'note': 'A first short stretch of the kelp maze (Gary, 29 Dec 2026: "Underwater corn field maze"). A test place. Written by tools/kelp/grow_maze.py.', 'hour': 13.5, 'light': 'kelp_forest', 'skins': {'ground': 'sand'},
   'ground': {'file': 'ground.b64', 'nx': NX, 'ny': NY, 'x0': X0, 'y0': Y0, 'cell': G, 'shade': False}, 'kelp': 'kelp.json', 'water': {'depth': DEPTH, 'stream': .1}, 'swimmer': 'girl', 'spawn': {'at': [0, -21, -14.5], 'yaw': 0}, 'way': [[round(float(x), 2), round(float(y), 2), -14.2] for x, y in way]}, w('profile.json'), indent=1)
 print('walls', len(walls), 'plants', len(plants), 'of them in walls', walls_n, 'stems', sum(len(p['stems']) for p in plants), 'pieces', sum(math.ceil(s[2] / 3) for p in plants for s in p['stems']))

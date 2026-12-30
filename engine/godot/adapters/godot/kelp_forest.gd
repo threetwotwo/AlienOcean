@@ -146,7 +146,12 @@ func join(g) -> void:
 var _sun: DirectionalLight3D = null; var _run_up := 1.0
 func _exit_tree() -> void: if is_instance_valid(_sun): _sun.directional_shadow_pancake_size = _run_up
 func time() -> float: return game.clock.t - (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
-func _physics_process(_d: float) -> void: if movers != null: movers.tick()
+var _wall := -1
+func _physics_process(d: float) -> void:
+	if movers != null: movers.tick()
+	if game == null or not rec.has("walls"): return
+	if _wall < 0: _wall = KelpWall.mode_of(rec)
+	var her = game.girl; if her.body != null and her.body.motor.swimmer != null: var sw = her.body.motor.swimmer; sw.vel = KelpWall.hold(her.centre(), sw.vel, rec.walls, _wall, d)
 
 const LEAD := 0.45
 func _process(dt: float) -> void:
