@@ -4,7 +4,7 @@
 ##  SF3 the bright stars flash once in a while, one by one and never all together, while the sky as a whole keeps its light
 ##  SF4 no stars by day, none under the water, none with no mood asked for (the old ones are drawn then)
 ##  SF5 from under water (look/star_below.gdshader) the same stars stand where still water bends their light: all inside the round window, none outside it; none by day
-##  SF6 a moon of a mood sits in the air: no step at its edge, its rim darker than its middle, its own light round it; by day and with no mood it is drawn as before
+##  SF6 a moon of a mood sits in the air: no step at its edge, its rim darker than its middle, its own light round it; by day, with no mood and in every mood that does not ask for it ("melt") it is drawn as before
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_star_field.gd
 extends SceneTree
 var w: WorldRoot; var cam := Camera3D.new(); var n := 0; var bad := 0; var pics := []; var at := []
@@ -23,6 +23,7 @@ func _initialize() -> void:
 	for k in ks:
 		var fr := StarField.frame_of(F[k])
 		for s in F[k].stars: for q in ["A", "B"]: near = minf(near, rad_to_deg(((st.sky as Basis) * StarField.star_of(F[k], fr, s)).angle_to(WorldRoot.to_godot(st[q].dir))))
+	var melts := SkyMap.moods().keys().filter(func(k: String) -> bool: return float(StarField.FACE.merged(SkyMap.moods()[k].get("moons", {}), true).melt) > 0.0); _ok("SF6", melts == ["moon_night"], "moods whose moons sit in the air: %s" % [melts])
 	_ok("SF1", near > 2.5, "no figure's star nearer to a moon than %.1f degrees" % near)
 func _look(mood: String, y: float) -> void:
 	w.set_sky_mood(mood); w.apply(y); var st := w.state; var to := Vector3(0.3, 0.6, 0.7).normalized()
