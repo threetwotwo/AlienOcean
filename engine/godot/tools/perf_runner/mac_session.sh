@@ -75,7 +75,7 @@ garden_programs() { GARDEN_RUNS=programs PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} ga
 garden_today() { GARDEN_RUNS=today PLACE_TIMEOUT=${PLACE_TIMEOUT:-1200} garden_level; }      # the short session of 28 Dec: what the big parts cost and what each cut of the day brings
 garden_now29() { GARDEN_RUNS=now29 PLACE_TIMEOUT=${PLACE_TIMEOUT:-2400} garden_level; }      # the run of 29 Dec: how fast it is, what each cut of the day before brings, the ship near and far and from its seat
 garden_now30() { GARDEN_RUNS=now30 PLACE_TIMEOUT=${PLACE_TIMEOUT:-2400} garden_level; }      # the run of 30 Dec: how fast it is since the corals, rock and sand carry their own light, what each part costs, the ship, Atlas's scan, and the glowing night at the end
-garden_fast30() { GARDEN_RUNS=fast30 garden_level; }      # the same in Performance, the night too
+garden_fast30() { GARDEN_RUNS=fast30 PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_level; }      # the same in Performance, the night too
 garden_was30() { GARDEN_RUNS=was30 garden_level; }      # the same garden with the cuts since the run of 29 Dec off, in one
 storm30() {      # the storm over deep water beside the calm sea there, from above and from below, in both settings (tools/perf_runner/storm_time.gd)
   local p ok=0; for p in quality performance; do mkdir -p "$D/$p"

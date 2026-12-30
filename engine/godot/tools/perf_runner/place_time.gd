@@ -206,16 +206,19 @@ func _own_light(on: bool) -> void: ReefCell.light_ours = on; OwnPlace.on = on
 func _night(secs: float, speed: float) -> void:
 	var pl = g.get("plankton"); if pl == null: print("PLACE night: no plankton here"); return
 	var view: Array = JSON.parse_string(FileAccess.get_file_as_string(a["--views"])).filter(func(v): return v[0] == "arrival")[0]; at_ = _v(view[1]); to_ = _v(view[2]); stand_ = at_; hold = true; g.cam.shot = "explore"; g.clock.paused = false
-	g.clock.hours = 24.0 * floorf(g.clock.hours / 24.0) + float(SkyMap.named("star_night").hour); g.world_root.set_sky_mood("star_night", false); g._applied_hours = -99.0
+	g.world_root.set_sky_mood("star_night"); g.clock.set_hours(g.world_root.hours); g.world_root.lit_anew.emit()      # (as sleep_fade.gd does it: a clock whose hours are set by hand goes back to the day)
 	print("PLACE at night, %d s" % [Time.get_ticks_msec() / 1000]); await _wait(12.0 if secs >= 1.0 else 1.0, 20); await _built()
 	var dark: Callable = pl.lux; var got := {}
+	if dark.call() > pl.DARK: print("PLACE night: it is not dark (%.0f lux), so nothing is timed" % dark.call()); return
 	for how: String in ["with", "without", "with again"]:
 		pl.lux = dark if how != "without" else func() -> float: return 1e6
-		await _wait(3.0 if secs >= 1.0 else 0.1, 4); await _built(); got[how] = await _clock(secs); await _shot("night_%s.jpg" % how.replace(" ", "_"))
+		await _wait(4.0 if secs >= 1.0 else 0.1, 4); got[how] = await _clock(secs); await _shot("night_%s.jpg" % how.replace(" ", "_"))
 	rows.append({"view": "night", "with": got["with"], "without": got["without"], "again": got["with again"], "awake": pl.awake, "lux": dark.call()}); _save()
 	print("PLACE night    hanging still: with the glow %.1f and %.1f ms, without %.1f (light on the sea %.4f lux, water stirred %.1f)" % [got["with"].mean_ms, got["with again"].mean_ms, got["without"].mean_ms, dark.call(), pl.awake])
 	if speed <= 0.0: return
-	for on: bool in [true, false]: pl.lux = dark if on else func() -> float: return 1e6; print("PLACE night    she swims, %s the glow:" % ["with" if on else "without"]); await _ride(speed)
+	for on: bool in [true, false]:
+		pl.lux = dark if on else func() -> float: return 1e6
+		print("PLACE night    she swims, %s the glow:" % ["with" if on else "without"]); await _ride(speed)
 	pl.lux = dark
 
 ## To where the grazing school is now, 3 m from its middle on a side with open water between
