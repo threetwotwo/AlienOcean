@@ -32,11 +32,11 @@ uniform vec3 col_young : source_color = vec3(0.50, 0.50, 0.055);
 uniform vec3 col_old : source_color = vec3(0.26, 0.185, 0.030);
 uniform vec3 col_stem : source_color = vec3(0.36, 0.34, 0.050);
 uniform float through_k = 3.6;    // what a wet blade lets through, x its own colour: a fifth or so of the light
-uniform float shade_k = 2.2;          // the same for the light of the whole water: leaves in shade stay olive, not slate
+uniform float shade_k = 3.0;          // the same for the light of the whole water: leaves in shade stay olive, not slate
 uniform float far_shade = 0.65;        // what a plant's own leaves take of the sun, for one so far off that its shadow map is a blur or none
 uniform float roof_k = 1.6;            // ART: the canopy seen from below glows gold, as in every photo of one; the haze of our water would pale it
 uniform float sheen = 0.02;
-uniform float glow_through = 1.0;
+uniform float glow_through = 1.6;
 uniform float face_k = 0.62;            // how much of the sun the skin itself sends back: kelp is a dark thing, what is bright in it is light that has come through
 uniform vec3 drinks = vec3(0.26, 0.46, 5.0);      // what a millimetre or so of kelp takes out of the light that goes through it: blue at once, green slowly, red hardly. So a thin place glows yellow, a thick one amber, two leaves deep brown
 uniform float soft_skin = 0.6;          // how much of the skin's fine lean the light inside forgets: it has spread by the time it comes out
@@ -104,7 +104,7 @@ void vertex() {
 				// the flat of the leaf, carried from its foot round every bend: taken anew from one fixed side it flipped where the leaf turned that way, a hard fold like card
 				vec3 a0 = normalize(side - d0 * dot(side, d0) + T * 1e-3); a0 = normalize(a0 - (d0 + d) * dot(a0, d) / max(1.0 + dot(d0, d), 0.08)); a0 = normalize(a0 - d * dot(a0, d)); vec3 nn = cross(a0, d); float tw = (h11(own * 53.0) - 0.5) * 1.3 + (h11(own * 29.0) - 0.5) * 1.6 * v + 0.22 * sin(t * 0.8 + own * 50.0) * v;
 				vec3 ac = a0 * cos(tw) + nn * sin(tw); float fl = length(flat_); if (fl > 1e-3) { vec3 g = flat_ / fl; ac = normalize(ac - g * dot(ac, g) * min(fl, 0.95)); ac = normalize(ac - d * dot(ac, d)); } nn = cross(ac, d);
-				float hw = 0.5 * leaf_wide * mix(0.6, 1.0, size) * leaf_shape(v) * inversesqrt(keep) * slim * (0.85 + 0.3 * h11(own * 7.7)) * (0.55 + 0.80 * h11(own * 3.3));
+				float hw = 0.5 * leaf_wide * mix(0.6, 1.0, size) * leaf_shape(v) * inversesqrt(keep) * slim * (0.85 + 0.3 * h11(own * 7.7)) * (0.55 + 0.80 * h11(own * 3.3)) * (1.12 - 0.34 * h11(own * 43.0));
 				if (!ortho) hw *= mix(0.12, 1.0, smoothstep(0.3, 0.75, distance(p + d0 * bl + c, CAMERA_POSITION_WORLD)));      // a leaf right before the lens would be a wall: it goes thin there
 				// its own form: a shallow trough, and edges that grew longer than its middle and so wave, each to its own beat
 				float u = UV.x, cup = (0.10 + 0.45 * h11(own * 77.0)) * (h11(own * 19.0) > 0.3 ? 1.0 : -1.0) * hw, kw = (u < 0.0 ? 23.0 : 27.0) * (0.8 + 0.45 * h11(own * 31.0 + sign(u))), ph_ = own * 60.0 + (u < 0.0 ? 2.1 : 0.0) + 3.0 * sin(v * 5.0 + own * 20.0) - t * 0.5, env = ruffle * min(size, 1.3) * smoothstep(0.04, 0.3, v) * smoothstep(1.02, 0.75, v) * (0.6 + 0.8 * h11(own * 67.0)) * (1.0 - 0.7 * far_) * slim, u2 = u * u;
