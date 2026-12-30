@@ -58,16 +58,19 @@ def plant(x, y, age, stems, long_, leaf=1.0):
     for q in range(stems):
         b = 2 * math.pi * (q + rng.uniform(-.3, .3)) / stems; rr = hr * (.05 + .27 * rng.random()); st.append([rr * math.cos(b), rr * math.sin(b), long_(-z), rng.uniform(0, 6.283), rng.uniform(1.0, 1.35) * leaf, age, rng.uniform(.26, .38), 0.0])
     g = [(foot(x + .25 * i, y + .25 * j)[0]) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))]; plants.append({'at': [x, y, z - .05], 'r': hr, 'tilt': [min(max((g[0] - g[1]) / .5, -.5), .5), min(max((g[2] - g[3]) / .5, -.5), .5)], 'stems': st})
-seen = []; short = []
+seen = []; short = []; inner = []
 for m, t in walls.values():
     side = np.array([-t[1], t[0]])
-    for row in (-1, 0, 1):
-        for s in np.arange(-CELL / 2 + (0.62 if row == 1 else 0), CELL / 2 + .01, 1.25 if row else 0.95):
-            p = m + t * s + side * row * 0.5 + rng.uniform(-.12, .12, 2)
-            if any(r == abs(row) and (p[0] - x) ** 2 + (p[1] - y) ** 2 < .8 ** 2 for x, y, r in seen): continue      # (where walls meet, no plant twice)
-            seen.append((p[0], p[1], abs(row)))
-            if row: plant(p[0], p[1], rng.uniform(.6, .95), int(rng.integers(7, 11)), lambda d: d * rng.uniform(.35, .8) if rng.random() < .15 else d * rng.uniform(1.03, 1.1) + rng.uniform(3.0, 11.0))
-            else: plant(p[0], p[1], 0.3, 11, lambda d: rng.uniform(1.4, 4.2) if rng.random() < .6 else rng.uniform(5.0, 13.0), 1.0)      # (four in ten are half grown: from two metres away water showed between the two rows)
+    # a wall is plants, not a hedge: old ones with thick bundles of stems step forward by turns, two metres and more apart, no two alike; between and behind them half-grown and young ones close the wall, in the shade (critic, 30 Dec)
+    q = -CELL / 2 + rng.uniform(0, .5); face = rng.choice([-1, 1])
+    while q < CELL / 2 + .2:
+        p = m + t * q + side * face * rng.uniform(.35, .85); q += rng.uniform(.75, 1.45); face = -face if rng.random() < .8 else face
+        if any(k_ and (p[0] - x) ** 2 + (p[1] - y) ** 2 < 1.0 for x, y, k_ in seen): continue      # (where walls meet, no plant twice)
+        seen.append((p[0], p[1], 1)); old = rng.random(); plant(p[0], p[1], .55 + .45 * old, int(8 + 9 * old + rng.integers(0, 3)), lambda d: d * rng.uniform(.35, .8) if rng.random() < .15 else d * rng.uniform(1.03, 1.1) + rng.uniform(3.0, 11.0))
+    for q in np.arange(-CELL / 2, CELL / 2 + .01, .85):
+        p = m + t * q + rng.uniform(-.14, .14, 2)
+        if any(not k_ and (p[0] - x) ** 2 + (p[1] - y) ** 2 < .7 ** 2 for x, y, k_ in seen): continue
+        seen.append((p[0], p[1], 0)); inner.append(len(plants)); plant(p[0], p[1], .3, 12, lambda d: rng.uniform(1.4, 4.2) if rng.random() < .5 else rng.uniform(5.0, 14.0), .95)
 # the sign: where a wall stands between two parts of the right way, going through it is the short cut. There something has grazed: a few plants of the wall are bitten down to stumps, 1.3 m from its middle. Nobody
 # who comes for the first time sees more than a gap low in the leaves; who has been through knows it (Gary, 30 Dec: "a short cut for people who have done the maze many times")
 for i, c in enumerate(RIGHT):
@@ -94,8 +97,9 @@ for p in plants:
             at = foot + (c + side * (s[3] / 6.283 - .5) * .5) * (3.0 + .65 * q)
             if any(np.hypot(*(at - h)) < 2.5 for h in holes): s[2] = d + max(q, .4); break
 top = np.array([[p['at'][0] + c[0] * 4, p['at'][1] + c[1] * 4, sum(s[2] for s in p['stems'] if s[2] > -p['at'][2])] for p in plants])
-for p in plants:
-    d2 = (top[:, 0] - p['at'][0]) ** 2 + (top[:, 1] - p['at'][1]) ** 2; cover = min(float((top[:, 2] * np.exp(-d2 / 3.6 ** 2)).sum() / 330.0), 1.6)
+inner = set(inner)
+for k, p in enumerate(plants):
+    d2 = (top[:, 0] - p['at'][0]) ** 2 + (top[:, 1] - p['at'][1]) ** 2; cover = (1.5 if k in inner else 1.0) * min(float((top[:, 2] * np.exp(-d2 / 3.6 ** 2)).sum() / 330.0), 1.6)
     for s in p['stems']: s[7] = cover; s[:] = [round(float(v), 3) for v in s]
     p['at'] = [round(float(v), 3) for v in p['at']]; p['r'] = round(p['r'], 3); p['tilt'] = [round(float(v), 3) for v in p['tilt']]
 w = lambda n: open(os.path.join(a.out, n), 'w')
