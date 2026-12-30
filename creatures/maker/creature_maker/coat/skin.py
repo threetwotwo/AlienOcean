@@ -57,7 +57,7 @@ def scale_mean(v, SID):
 RING_REACH = 0.8      # DEFAULT: the blur a soft ring is read from, as a share of the line's width: at the line's outer edge a tenth of it is left
 
 
-def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0, step=0.0, SIDS=()):
+def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0, step=0.0, SIDS=(), melt=0.0):
     """a mark laid into the scales. Colour cells lie densest along a scale's edges and thinnest in its middle, so where a mark ends it ends scale by scale: the middles go bare
     first, the net of the edges last (a sergeant major's yellow runs out down its flank as a net round white middles and its black bars have a saw's edge; close photo iNaturalist
     120274840, Don Loarie, CC BY). Until 25 Dec a mark was one flat fill with a border cut round the scales: paper. mid: how near each point lies to its scale's middle (maps.scale_lattice),
@@ -65,13 +65,15 @@ def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0, step=0.0
     so it stays one line of one breadth, or with `soft` (record ring_soft, 0 .. 1) a shade that is dense at the mark and thins out away from it, as melanophores do round a snapper's blue; fade: the mark runs out over many scales
     (record fade_SL): the net shows all the way, and on naked skin it simply thins out (up to 25 Dec it was cut there as on a scale: a snapper's rose snout ended like a mask); step (record `step`, 0 .. 1),
     SIDS (which scale each point lies on, one or more reads of it): how far a scale takes the mark whole or not at all, so its side runs along the outlines of scales, tooth by tooth, as the bars of a living
-    sergeant major do (traced from a photo, the teeth of that fish's scales lay between the scales of ours, and the bars looked like melting wax: blind judge, 26 Dec). -> (core, ring)"""
+    sergeant major do (traced from a photo, the teeth of that fish's scales lay between the scales of ours, and the bars looked like melting wax: blind judge, 26 Dec);
+    melt (record `melt`, 0 .. 1, with step): a scale that lies across the mark's side takes as much of it as covers it, a tone in between, so the side runs out over a scale or two. Without it such a scale was
+    all black or all white, and a sergeant major's bars had a cut edge, "stamped on" (blind judge, 29 Dec). -> (core, ring)"""
     from .grown import lowpass
     c = np.clip(core, 0, 1); u = c if ring is None else np.maximum(c, np.clip(ring, 0, 1)); on = u > 0.5
     if on.sum() < 50 or (~on).sum() < 50: return core, ring
     s = min(LACE_IN * size, LACE_HALF * half_width(P, on)); own = np.mean([scale_mean(mid, S_) for S_ in SIDS], axis=0) if step and fade else mid      # (fade with step: scales are taken whole there too, each at a strength of its own, so the colour ends in single scales scattered over the border: a sergeant major's lemon; without it the last ones were rings round white holes, lace: blind judge, 26 Dec)
     t = 0.5 + (K['lace'][1] if fade else K['lace'][0] * (1 - step)) * w * ((1 - step) * (mid - own) + own - MID_MEAN if step and fade else mid - MID_MEAN)
-    k = 0.25 if fade else float(np.clip(0.4 / s * LACE_EDGE * size, 0.08, 0.5)); scaled = np.clip(2 * w, 0, 1)
+    k = 0.25 if fade else float(np.clip(0.4 / s * LACE_EDGE * size, 0.08, 0.5)); scaled = np.clip(2 * w, 0, 1); k = k + (1 - k) * melt
     t = np.clip(t, k / 2, 1 - k / 2)          # (no pigment where there is no mark, and none missing where it is whole: with uneven scales the edge of a few read as pigment at 0, stray dark rings all over a pale flank, squirrelfish 25 Dec)
     edge = lambda v: smooth(t - k / 2, t + k / 2, v)
     if step and not fade: plain = edge; edge = lambda v: np.mean([plain(v + step * scaled * (scale_mean(v, S_) - v)) for S_ in SIDS], axis=0)
@@ -484,7 +486,8 @@ def own_paint(col, P, ids, size, seed=0, hard=None, reach=OWN_REACH, bare=False)
 
 def own_share(w, two_toned=None):
     """how far a scale takes its one paint (own_paint, w): not where the body's scales are of two tones by their record (pale_edge, two_toned: how much of the skin is scaled there): each has its paint already, red in its
-    pocket and pale at its edge, and one colour picked off either made some scales all red and some all pale, a blotched coat (squirrelfish, 26 Dec)."""
+    pocket and pale at its edge, and one colour picked off either made some scales all red and some all pale, a blotched coat (squirrelfish, 26 Dec). two_toned counts WHOLE scales (whole_scales): with the soft share of the scaled skin the first two rows behind the head
+    were half of one paint, and stood behind a snapper's gill as loose flat orange chips (blind judge, 30 Dec)."""
     return w if two_toned is None else w * (1 - np.clip(two_toned, 0, 1))
 
 

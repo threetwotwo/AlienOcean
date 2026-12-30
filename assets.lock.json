@@ -40505,100 +40505,100 @@
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
-   "md5": "e074182d9fdf47a0c753c4751028ed00",
-   "bytes": 23195312,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r25_gills_dec30.tar",
+   "md5": "5d0650576bcae3deb019acf7f275b6cc",
+   "bytes": 23017900,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r26_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
-   "md5": "ac34ec9acf347ff13566ea3230a14a0e",
-   "bytes": 2824472,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r25_gills_dec30.tar",
+   "md5": "7ff885b8bd4eaba5169a6130ca53fde8",
+   "bytes": 2795820,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r26_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
-   "md5": "58681b907f804600fdf5a8f21b109c6e",
+   "md5": "ce84f4d268626a4958939db620882cc7",
    "bytes": 503452,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r25_gills_dec30.tar",
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r26_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
-   "md5": "ee5854ad05d07bacb419cfa1cc5d015a",
+   "md5": "6844ce7852a69bf04b18431c67874dbc",
    "bytes": 400636,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r25_gills_dec30.tar",
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r26_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
-   "md5": "347dc92bc9beabf403c36f64adefc021",
-   "bytes": 77881,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r25_gills_dec30.tar",
+   "md5": "c97728aa31823fd2785bf60593440e62",
+   "bytes": 77163,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r26_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
    "md5": "9cf784f15f07f842118854f3af75ddef",
    "bytes": 32460,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r25_gills_dec30.tar",
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r26_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
-   "md5": "95a854a278d2651f5ba2e47b44f4f5eb",
-   "bytes": 25570,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r25_gills_dec30.tar",
+   "md5": "424da7574d20fad1ea299fc5715e712c",
+   "bytes": 22843,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r26_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_near.glb",
-   "md5": "421395b30f51d6b9df992f743189c45c",
-   "bytes": 19406900,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r14_gills_dec30.tar",
+   "md5": "8c52c37cd957a4dbdaeab97531f34d74",
+   "bytes": 19530788,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish.glb",
-   "md5": "600866bc3a7becb7a3a5699ad0aa0a54",
-   "bytes": 3144532,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r14_gills_dec30.tar",
+   "md5": "5002b495e1a2976b3afd51b503edf267",
+   "bytes": 3157300,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD1.glb",
-   "md5": "848310e7069906ff0e7857329c78c07e",
-   "bytes": 445800,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r14_gills_dec30.tar",
+   "md5": "20a1221ad165a1db8013ac5aae1bbc39",
+   "bytes": 445804,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD2.glb",
-   "md5": "d09e8dd89144d4826908c363f016ac12",
-   "bytes": 346912,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r14_gills_dec30.tar",
+   "md5": "f0a13ab8337643cba7a238b1ed466064",
+   "bytes": 346916,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_base.png",
-   "md5": "5598f5940a23386d047cec1cbfc33b1b",
-   "bytes": 117319,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r14_gills_dec30.tar",
+   "md5": "fc558df54e72ae74741e5d6ac628a5e7",
+   "bytes": 118856,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_normal.png",
    "md5": "b77c22740ae3b5aab38fce3262e4dcd2",
    "bytes": 43554,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r14_gills_dec30.tar",
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_orm.png",
-   "md5": "bfa779a9942a30ef2a506126a6953ff3",
-   "bytes": 48306,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r14_gills_dec30.tar",
+   "md5": "f0869c8732a7da2c6c400c0af98f79a0",
+   "bytes": 48407,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
