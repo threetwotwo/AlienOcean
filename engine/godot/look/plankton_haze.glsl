@@ -25,10 +25,13 @@ vec4 from(vec3 y) {
 	vec4 s = vec4(0.0); for (int k = 0; k < 8; k++) { bvec3 c = bvec3((k & 1) != 0, (k & 2) != 0, (k & 4) != 0); vec3 w = mix(g0, g1, c); s += w.x * w.y * w.z * textureLod(flow, mix(a, b, c), 0.0); }
 	return s;
 }
-float soft(vec3 q) { vec3 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return textureLod(noise, (i + f + 0.5) / 64.0, 0.0).x; }
+float one(vec3 q) { vec3 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return textureLod(noise, (i + f + 0.5) / 64.0, 0.0).x; }
+// two of them, the second turned out of the first one's rows: alone its folds ran along the rows, and faint wisps looked like square scribbles
+const mat3 TURN = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.00, 0.48, 0.64, 0.60);
+float soft(vec3 q) { return clamp(0.5 + 0.78 * (one(q) + one(TURN * q * 1.13 + vec3(3.1, 7.7, 1.9)) - 1.0), 0.0, 1.0); }
 // wisps: soft folds in three sizes, the finer the fainter; what the picture cannot hold any more goes over into its mean
 float wisps(vec3 q, float px) {
-	float a = 1.0 - abs(2.0 * soft(q) - 1.0), b = 1.0 - abs(2.0 * soft(q * 2.17 + vec3(5.2, 1.3, 2.9)) - 1.0), c = 1.0 - abs(2.0 * soft(q * 4.9 + vec3(1.7, 9.2, 4.1)) - 1.0);
+	float a = 1.0 - abs(2.0 * soft(q) - 1.0), b = 1.0 - abs(2.0 * soft(q.yzx * 2.17 + vec3(5.2, 1.3, 2.9)) - 1.0), c = 1.0 - abs(2.0 * soft(q.zxy * 4.9 + vec3(1.7, 9.2, 4.1)) - 1.0);
 	a = mix(a, 0.6, smoothstep(0.4, 0.9, px)); b = mix(b, 0.6, smoothstep(0.35, 0.8, px * 2.17)); c = mix(c, 0.6, smoothstep(0.35, 0.8, px * 4.9)); return 0.48 * a * a + 0.32 * b * b + 0.20 * c * c;
 }
 void main() {
