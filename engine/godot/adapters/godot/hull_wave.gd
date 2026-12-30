@@ -44,6 +44,7 @@ static func net() -> ArrayMesh:      # both sides, all rows, a few skins one ove
 		for j in AGES - 1: for i in S - 1: var q := o + j * S + i; for e in [q, q + 1, q + S + 1, q, q + S + 1, q + S]: ix.append(e)
 	var m := []; m.resize(Mesh.ARRAY_MAX); m[Mesh.ARRAY_VERTEX] = v; m[Mesh.ARRAY_TEX_UV] = uv; m[Mesh.ARRAY_INDEX] = ix; _net = ArrayMesh.new(); _net.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m); return _net
 
+func _process(_d: float) -> void: var c := get_viewport().get_camera_3d(); visible = c == null or SprayParcels.dry(c, fft)      # (from below one sees its white and its air, not what flies over the sea)
 func move(x: Transform3D, v: Vector3, w: Vector3) -> void: _lock.lock(); _x = x; _v = v; _w = w; _lock.unlock()
 
 func _make(rd: RenderingDevice) -> bool:

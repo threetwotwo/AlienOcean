@@ -21,7 +21,7 @@ layout(set = 0, binding = 6, std140) uniform Wake {
 	vec4 Patch;
 	vec4 Hull;      // the table's ends: along (stern, bow), height (low, high)
 	vec4 Law;       // how wide the hull is m, how hard it boils (x the speed), foam's life s, the air's life s
-	vec4 Law2;      // how far it runs outward, how much of the running turns instead of parting, how high the domes stand, -
+	vec4 Law2;      // how far it runs outward, how much of the running turns instead of parting, how high the domes stand, foam a second from the bubbles below
 } P;
 layout(push_constant, std430) uniform Push { int stage; int a; int b; int c; } Q;
 const float G = 9.81;
@@ -78,12 +78,13 @@ void carrying(ivec2 at) {
 	vec4 a = vec4(0.0);
 	if (P.Clock.z < 0.5) {
 		vec2 p0 = p + go; vec4 r = run_at(p0); r = run_at(p0 - 0.5 * r.gb * dt / px); a = old(p0 - (r.gb + P.Prev.zw) * dt / px);
-		a.r *= exp(-r.a * dt * smoothstep(1.45, 1.0, a.r + step(0.0, r.a)));      // (what floats is pushed together where the water sinks, and drawn thin where it wells up. A bed of foam gives way only so far)
-		{ float k = clamp(0.10 * r_k(a.b) * dt / px, 0.0, 0.12); ivec2 q = ivec2(floor(p0 - (r.gb + P.Prev.zw) * dt / px)); a.rg = mix(a.rg, 0.25 * (at_(q + ivec2(1, 0)).rg + at_(q - ivec2(1, 0)).rg + at_(q + ivec2(0, 1)).rg + at_(q - ivec2(0, 1)).rg), k * vec2(1.0, 6.0)); }      // (eddies smaller than a texel: they rub a thread wide again as fast as the big ones draw it thin)
+		a.r *= exp(-r.a * dt * smoothstep(1.45, 1.0, a.r + step(0.0, r.a)) * (r.a > 0.0 ? 1.0 : smoothstep(0.35, 0.95, a.g)));      // (what floats is pushed together where the water sinks, and drawn thin where it wells up. A bed of foam gives way only so far)
+		{ float k = clamp(0.10 * r_k(a.b) * dt / px, 0.0, 0.12); ivec2 q = ivec2(floor(p0 - (r.gb + P.Prev.zw) * dt / px)); a.rg = mix(a.rg, 0.25 * (at_(q + ivec2(1, 0)).rg + at_(q - ivec2(1, 0)).rg + at_(q + ivec2(0, 1)).rg + at_(q - ivec2(0, 1)).rg), k * vec2(1.0 + 5.0 * (1.0 - smoothstep(0.4, 0.95, a.g)), 6.0)); }      // (eddies smaller than a texel: they rub a thread wide again as fast as the big ones draw it thin)
 		a.b /= 1.0 + dt * a.b / (0.55 * P.Law.x);      // the boiling eats itself: as 1 / t
-		a.r *= exp(-dt / P.Law.z) ; a.r = max(a.r - 0.004 * dt, 0.0); a.g *= exp(-dt / P.Law.w); a.a *= exp(-dt / 3.0);
+		a.r *= exp(-dt / P.Law.z) ; a.r = max(a.r - 0.004 * dt, 0.0) + P.Law2.w * a.g * dt; a.g *= exp(-dt / P.Law.w); a.a *= exp(-dt / 3.0);
 	}
 	ivec2 was = at + ivec2(round(go)); uint add = all(greaterThanEqual(was, ivec2(0))) && all(lessThan(was, imageSize(A))) ? imageLoad(Add, was).x : 0u; if (add > 0u) { float w = min(float(add) / 1000.0, 1.0); a.r = max(a.r, w); a.g = max(a.g, 0.55 * w); a.b = max(a.b, 0.9 * w); a.a = max(a.a, w); imageStore(Add, was, uvec4(0u)); }
+	// (Law2.w: the bubbles below go on rising for minutes and feed the foam: a frigate's trail still has white threads two lengths behind her. With foam from the hull alone it was either white all along or bare after one length)
 	// the hull: only where it is, and a little round it
 	vec2 mid = vec2(P.O.x, -P.O.z), far = abs(X - mid); float len = P.Hull.x - P.Hull.y;
 	if (max(far.x, far.y) < 0.62 * len + 12.0) {
@@ -92,8 +93,8 @@ void carrying(ivec2 at) {
 		if (on > 0.0 && l.z > P.Hull.y && hw > 0.05) {
 			float n = lump(vec3(l.xz / (0.16 * P.Law.x), P.Clock.x * 1.7)).x, n2 = lump(vec3(l.xz / (0.07 * P.Law.x) + 9.0, P.Clock.x * 3.1)).x, b = P.Law.y * v;
 			// under the stern, from side to side; and along the sides a belt that grows from the stem back
-			float under = smoothstep(0.80, 0.93, aft) * smoothstep(-0.06, 0.10, wide / P.Law.x + 0.10 * n), belt = smoothstep(0.075 * aft + 0.02, 0.0, -wide / P.Law.x + 0.05 * n) * step(-0.5, wide) * smoothstep(0.02, 0.30, aft);
-			float w = clamp(max(under, 0.62 * belt), 0.0, 1.0) * smoothstep(0.8, 3.5, v); a.b = max(a.b, b * w * (0.85 + 0.5 * n)); a.g = max(a.g, clamp(w * 1.05, 0.0, 1.0)); a.r = max(a.r, clamp(w * (0.95 + 0.9 * n + 0.5 * n2), 0.0, 1.15)); a.a = max(a.a, w);
+			float under = smoothstep(0.80, 0.93, aft) * smoothstep(-0.06, 0.10, wide / P.Law.x + 0.10 * n), belt = smoothstep(0.075 * aft + 0.02 + 0.20 * smoothstep(0.90, 1.0, aft), 0.0, -wide / P.Law.x + 0.05 * n) * step(-0.5, wide) * smoothstep(0.02, 0.30, aft);
+			float w = clamp(max(under, 0.62 * belt), 0.0, 1.0) * smoothstep(0.8, 3.5, v); a.b = max(a.b, b * w * (0.85 + 0.5 * n)); a.g = max(a.g, clamp(w * 1.05, 0.0, 1.0)); a.r = max(a.r, clamp(w * (mix(0.95, 1.25, under) + 0.9 * n * mix(1.0, 0.5, under) + 0.5 * n2), 0.0, 1.35)); a.a = max(a.a, w);
 		}
 	}
 	imageStore(Out, at, a);

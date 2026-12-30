@@ -159,7 +159,7 @@ func _live() -> bool:
 		if o.has("quit"): quit(); return true
 		if hullw and o.has("jet"): var j_: Array = o.jet; hullw.jet = Vector4(j_[0], j_[1], j_[2], j_[3])      # the hull's sheet: its numbers, and "remake" reads its program anew
 		if hullw and o.has("more"): var m_: Array = o.more; hullw.more = Vector4(m_[0], m_[1], m_[2], m_[3])
-		if hullw and hullw.wake and o.has("law"): var w_: Array = o.law; hullw.wake.law = Vector4(w_[0], w_[1], w_[2], w_[3]); hullw.wake.law2 = Vector4(w_[4], w_[5], w_[6], 0.0)      # the wake's: goes for what is sailed from here on
+		if hullw and hullw.wake and o.has("law"): var w_: Array = o.law; hullw.wake.law = Vector4(w_[0], w_[1], w_[2], w_[3]); hullw.wake.law2 = Vector4(w_[4], w_[5], w_[6], w_[7])      # the wake's: goes for what is sailed from here on
 		if hullw and o.has("dump"): hullw.dump(o.dump)
 		if hullw and o.has("remake"): hullw._pipe = RID(); hullw.on = true; hullw._first = true
 		if o.has("run"): hold = t + float(o.run); print("LIVE saved nothing: runs to %.1f" % hold); return false

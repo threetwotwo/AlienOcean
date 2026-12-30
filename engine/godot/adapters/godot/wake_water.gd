@@ -5,7 +5,7 @@ class_name WakeWater extends RefCounted
 const N := 1024; const SPAN := 4.1; const TAU_S := 1.0 / 30.0; const LEVELS := 5
 static var now: WakeWater = null
 var hull: HullWave; var size := 200.0; var c := Vector2(INF, INF)      # its middle, island m: always whole texels from the origin
-var law := Vector4(13.0, 0.32, 7.5, 40.0); var law2 := Vector4(0.10, 0.42, 2.0, 0.0); var past := 0.0      # past: seconds she has been under way before she is first seen, made up at the first step
+var law := Vector4(13.0, 0.32, 5.0, 40.0); var law2 := Vector4(0.10, 0.42, 2.0, 0.09); var past := 0.0      # past: seconds she has been under way before she is first seen, made up at the first step
 var add: RID; var form := Texture2DRD.new(); var top := Texture2DRD.new()
 var _a: Array[RID] = []; var _b: RID; var _ubo: RID; var _sh: RID; var _pipe: RID; var _sets: Array[RID] = []; var _own: Array[RID] = []; var _mips: Array = [[], []]; var _k := 0; var _acc := 0.0; var _t := 0.0; var _first := true; var on := true
 

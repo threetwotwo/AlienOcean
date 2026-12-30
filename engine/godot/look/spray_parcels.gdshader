@@ -30,6 +30,7 @@ void vertex() {
 			vec3 L = normalize(water_sun_air), V = normalize(w - CAMERA_POSITION_WORLD); float cs = dot(V, L), hg = 0.36 / pow(1.64 - 1.6 * cs, 1.5);      // (g .8, over what an even one gives)
 			vec3 sky = PI * (0.4 * sky_dome_nits(vec3(0.0, 1.0, 0.0)) + 0.3 * sky_dome_nits(normalize(vec3(V.x, 0.6, V.z))) + 0.3 * sky_dome_nits(normalize(vec3(-V.x, 0.6, -V.z))));
 			float beam_ = water_sun_lux * max(L.y, 0.0), clear_ = smoothstep(0.08, 0.45, beam_ / max(beam_ + PI * water_sky_nits, 1e-3));      // (as sf_clear in look/sea_foam_shade: under a closed sky mist is white; with the sun's cream it was brown smoke along the hull)
+			if (mist > 0.5 && lump < 0.5 && b.w > -0.6) p_.x *= 1.75 * exp(-1.0 * a.w);      // (white and thick where it leaves the lip, thinner with every metre: its bigger drops fall out. Kept whole it hung behind each crest like cotton wool)
 			if (mist > 0.5 && lump < 0.5) p_.x *= mix(1.0, (b.w > -0.6 ? 0.7 : 0.8) * exp(-0.55 * a.w), clear_);      // (in sun and dry air a cloud of drops is gone in some seconds. Kept as long as in a storm it stood behind the ship like a ball of cotton)
 			light_ = (step(0.0, L.y) * water_sun_lux * mix(vec3(1.0, 0.95, 0.85), water_sun_in, 0.6) * (0.30 * min(hg, 6.0) + 0.42) + mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.9) * 1.05) * mix(vec3(1.90, 2.06, 2.19), vec3(1.40, 1.36, 1.27), clear_) / PI;      // (every drop sends on all colours alike: under a blue sky mist is white with a cool shade, not blue)
 		}
@@ -40,7 +41,7 @@ void fragment() {
 	float s = 1.0 - r2, g = 1.0; if (p_.w > 0.0) { float n = 0.65 * texture(grain, seed_ + vec2(c.x * l, c.y) * 0.13, 1.6).r + 0.35 * texture(grain, seed_.yx + vec2(c.y, c.x * l) * 0.34, 1.0).r; n = smoothstep(0.2, 0.8, n); s = mix(s, max(1.0 - r2 * (1.0 + 4.6 * (1.0 - n)), 0.0), 0.6 * p_.w); g = mix(1.0, 0.7 + 1.1 * n, 0.6 * p_.w); }      // (the tile's coarse levels alone: mist has no edges. Drawn sharp, a puff by the eye was a slice of agate with rings in it. Its rim wears away first)
 	if (p_.z < 0.5) g *= 1.0 - c.x * c.x;
 	if (torn_ > 0.0) {      // 30 Dec: a gust tears a cloud of drops into threads and rags, and every puff that floats in it is thick or thin TOGETHER with its neighbours. With a grain of its own each, hundreds over one another came out even: a ball of smoke stood beside the ship
-		float n = 0.60 * texture(grain, air_ / vec2(64.0, 46.0), 1.0).r + 0.40 * texture(grain, air_ / vec2(26.0, 19.0) + 0.37, 1.0).r; g *= mix(1.0, 1.45 * smoothstep(0.36, 0.66, n), 0.85 * torn_);
+		float n = 0.60 * texture(grain, air_ / vec2(96.0, 34.0), 1.0).r + 0.40 * texture(grain, air_ / vec2(38.0, 13.0) + 0.37, 1.0).r; g *= mix(1.0, 1.45 * smoothstep(0.36, 0.66, n), 0.85 * torn_);
 	}
 	if (p_.z > 1.5) {      // (a lump of thrown water: strings and drops close together, soft where they are too fine to see, thick in front, thinning out behind. As one white body each was a piece of popcorn)
 		vec2 q = vec2(c.x * l * 0.45, c.y); float y = c.y / (0.30 + 0.70 * smoothstep(-1.0, 0.6, c.x)), in_ = max(1.0 - y * y, 0.0) * smoothstep(-1.0, 0.5, c.x) * smoothstep(1.0, 0.3, c.x);
