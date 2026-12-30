@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The warm moon has its own light (30 Dec, sky thread; not in the game before Gary's yes)
+- Gary, 30 Dec 07:27 Bangkok: "You mentioned the warm moon needs its own light too".
+- What you will see: on the moonlit night the low warm moon lays its own thin peach path on the sea beside the cool moon's silver one. It swells and thins where puffs of wind roughen the water, and gets weaker where clouds stand before the moon. The edges of the clouds before it are warm.
+- ROOT CAUSES: (1) only the brighter moon ever sent light to the sea (`look/sea_top.gdshader`): the other now has a path too (`sky_moon2`, `SkyMap.second_moon`). (2) every moon's light was blue (`SkyClock.MOON_TINTS`), also that of a moon painted warm: it lit its clouds blue. A moon with a colour of its own in a mood ("moons": {"A": [r, g, b]}) now gives light of that colour (`SkyMap.moon_hue`).
+- In `moods.json`, "moons": "path" = how strong the second path is, or its colour; "on_clouds" = how much of its light the clouds take. Without a mood, by day, or with that moon down nothing changes, nor in any other sky.
+- Weight of the sea's program on the stand-in for the Mac's chip (not timed on the Mac): no mood 5,602 instructions against 5,604, with a mood 7,828 against 7,674 (2 % more)
+- Check: SK8 in tests/test_sky_map.gd.
+
 ## The five close fish: red gills behind the gill cover, a bright mouth, whole gill covers (30 Dec, close fish thread with the eating thread; Gary's card, 30 Dec 06:42 Bangkok, "Yes, all five")
 - Gary: "Do we need gills or something cheap that looks like gills"; "Mouth cavity needs some love".
 - What you will see: when the bluestripe snapper, bluefin trevally, sergeant major, moon wrasse or clownfish lifts its gill cover, red gills lie behind it one under another, and the cover's inside is pale in the fish's own tint. In a bite no black gap opens behind the cover and no grey patch tears in it. The snapper's open mouth is warm red instead of dark brown with a grey plate in it, and its blue stripe keeps its width; no pale patch flashes under its mouth corner when the mouth shuts. The sergeant major's back fin and tail are slate grey with a thin blue hem, as in life; the moon wrasse's back fin has no see-through slits.

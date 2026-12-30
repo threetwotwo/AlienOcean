@@ -93,6 +93,11 @@ float fresnel_air(float ci) {          // unpolarised, air -> water, n 1.333
 	return 0.5 * (rs * rs + rp * rp);
 }
 
+// the share of a moon's light that the sea sends to the eye along its path (0.16.0, below), for the drawn slope N and s2 = how far the undrawn ripples spread round it
+float moon_path(vec3 V, vec3 N, vec3 L, float s2, float sv) {
+	vec3 hv = normalize(V + L); vec2 dz = hv.xy / max(hv.z, 0.05) - N.xy / max(N.z, 0.05);
+	return pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(V.z, 0.0), 0.5 * sv + 0.02) * pow(max(hv.z, 0.2), 4.0));
+}
 void fragment() {
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.004, 0.02, 0.05) * water_sky_nits * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
@@ -269,10 +274,10 @@ void fragment() {
 	vec3 g_mean = sun_c / (6.2831853 * sig2) * exp(-0.5 * ang * ang / sig2);   // the glitter's average over the facets
 	// 0.16.0 (29 Dec): the moon's path. A round lobe about the mirrored ray lies on the sea as a round blob; seen flat, a facet tilted sideways hardly turns its ray, so the real thing is one tall narrow column under the moon. Its brightness
 	// from the slope a facet needs to show the moon (half way between eye and moon) and the share of facets that have it (Cox and Munk; with more steep ones than a bell curve has, as on the real sea, so the path thins out into stray sparks and does not stop at an edge). By night only: the picked day keeps its sparkle
+	float s2p = 0.0;
 	if (sea_glint_soft > 0.0) {
-		vec3 hv = normalize(V + Ls); vec2 dz = hv.xy / max(hv.z, 0.05) - N.xy / max(N.z, 0.05); vec2 nw = fwidth(N.xy);
-		float s2 = 0.5 * max(S.z, 1e-5) + sigs * 0.25 + 0.5 * dot(nw, nw) + 1.6e-3;
-		g_mean = mix(g_mean, sun_c * pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(V.z, 0.0), 0.5 * sv + 0.02) * pow(max(hv.z, 0.2), 4.0)), smoothstep(0.0, 0.3, sea_glint_soft));
+		vec2 nw = fwidth(N.xy); s2p = 0.5 * max(S.z, 1e-5) + sigs * 0.25 + 0.5 * dot(nw, nw) + 1.6e-3;
+		g_mean = mix(g_mean, sun_c * moon_path(V, N, Ls, s2p, sv), smoothstep(0.0, 0.3, sea_glint_soft));
 	}
 	// 0.5.0: the glitter sparkles (the tank v98/v129/v157/v166 moon sparkle, run for the sun by day; there Unreal's own
 	// per-pixel glint sparkled): near, the facets too small to draw that tilt just right flash the sun back as sharp
@@ -322,6 +327,14 @@ void fragment() {
 	vec3 g_all = mix(mix(g_disc + g_pts, g_mean, sea_glint_soft), g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
 	// the night eye stands so wide open that every flake went far over the film's white and lost its colour: by night a flake nears GLINT_TOP and no more, its hue kept
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
+	// the other moon's own path, in the colour of its face (Gary, 30 Dec: "You mentioned the warm moon needs its own light too"). A bank of cloud before it takes its share: how much of the disc is free, at three heights
+	if (sky_mood_on > 0.0 && sky_moon2.w > 0.0) {
+		// puffs of wind roughen the water in patches some ten metres long: the path swells and thins as it crosses them. Without them its far end stood there like a beam
+		vec2 pw = still + TIME * vec2(0.5, 0.35); float puff = sin(pw.x * 0.41 + 1.7 * sin(pw.y * 0.23)) * sin(pw.y * 0.67 + 1.3 * sin(pw.x * 0.19)) + 0.5 * sin(pw.x * 1.13 + 1.1 * sin(pw.y * 0.71)) * sin(pw.y * 1.57);
+		vec3 d2 = sky_moon2.xyz; float s22 = max(s2p, 1.6e-3) * exp2(1.3 * puff * (1.0 - smoothstep(8.0, 40.0, ms_fr)));
+		vec3 g2 = sky_moon2_c * sky_moon2.w * moon_path(V, N, sea_isl(d2), s22, sv) * mix(1.0, tw_m, ms_far) * (sky_clouds(d2 + vec3(0.0, 0.028, 0.0)).a + sky_clouds(d2).a + sky_clouds(d2 - vec3(0.0, 0.028, 0.0)).a) / 3.0;
+		refl += g2 / (1.0 + dot(g2, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / (2.2 * GLINT_TOP));      // (more than the cool path may shine: dim, the night eye turns gold into grey)
+	}
 	}
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + sf_alive(fo) + glow) * water_exposure;
