@@ -47,12 +47,12 @@ static func declare_globals() -> void:
 	if Engine.has_meta("white_globals"): return
 	Engine.set_meta("white_globals", true); for q in ["ww_a", "ww_b", "ww_c", "ww_a2", "ww_b2", "ww_c2"]: RenderingServer.global_shader_parameter_add(q, RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection(Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO))
 static var veil := OS.get_environment("AO_FOAM_VEIL") != "0"      # soft foam on the crests alone, as Sea of Thieves has it (29 Dec); 0 = the lace of film 4
+var water: SeaWater      # what the breakers leave behind (adapters/godot/sea_water.gd)
 static var _made := {}      # (each program is built once: a second storm comes at once)
 static func coat(what: String, of: Shader = null) -> Shader:
-	var from := (of if of != null else load("res://look/sea_top.gdshader") as Shader).code; var key := [what, veil, from.hash()]
-	if not _made.has(key): var sh := Shader.new(); sh.code = from.replace("shader_type spatial;", "shader_type spatial;\n#define " + what + ("\n#define WHITE_VEIL" if veil and what == "WHITE_HOLE" else "")); _made[key] = sh
+	SeaWater.declare_globals(); var from := (of if of != null else load("res://look/sea_top.gdshader") as Shader).code; var key := [what, veil, SeaWater.on, from.hash()]
+	if not _made.has(key): var sh := Shader.new(); sh.code = from.replace("shader_type spatial;", "shader_type spatial;\n#define " + what + (("\n#define WHITE_VEIL" + ("\n#define SEA_BOIL" if SeaWater.on else "")) if veil and what == "WHITE_HOLE" else "")); _made[key] = sh
 	return _made[key]
-	var sh := Shader.new(); sh.code = (of if of != null else load("res://look/sea_top.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define " + what + ("\n#define WHITE_VEIL" if veil and what == "WHITE_HOLE" else "")); return sh
 ## A storm's waves are steep and short: 40 m from the eye the calm sea's net has squares of 2 m, and their crests were rows of teeth. This one is NET times as fine
 static var net := int(OS.get_environment("AO_STORM_NET")) if OS.has_environment("AO_STORM_NET") else 4
 static func finer(sea: SeaSurface) -> void:
@@ -65,14 +65,18 @@ static func draw_with(sea: SeaSurface, which: String) -> void:
 	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("ww_veil", skin(which)); m.set_shader_parameter("ww_age", skin("foam_age"))
 ## The sea of this surface makes room for events, and lays the storm's haze over itself (look/spray_haze_air).
 func join(sea: SeaSurface) -> Shader:
-	fft = sea.fft; like = sea.top_mat; var sh := coat("WHITE_HOLE"); like.shader = SeaTouch.coat(sh);      # (and once more with the touched water in it, for as long as something breaks the surface: without that a ship left no wake in a storm)
+	fft = sea.fft; like = sea.top_mat; if SeaWater.on: water = SeaWater.new(fft)
+	var sh := coat("WHITE_HOLE"); like.shader = SeaTouch.coat(sh);      # (and once more with the touched water in it, for as long as something breaks the surface: without that a ship left no wake in a storm)
 	like.set_shader_parameter("ww_skin", skin("foam_skin")); finer(sea)
 	for q in sea.get_children(): if q is SeaSpray: q.sea_hazes(like)
 	for m: ShaderMaterial in [sea.under_mat, sea.under_map_mat]: m.shader = SeaTouch.coat(coat("WHITE_HOLE", SeaTouch._dry.get(m.shader, m.shader)))
 	draw_with(sea, tile); _wind_sprites(sea, false)
 	return sh
+func _exit_tree() -> void:
+	if water: water.leave(); water = null
 ## and back to the everyday sea: its programs, its net, its wind spray
 func leave(sea: SeaSurface) -> void:
+	if water: water.leave(); water = null
 	sea.top_mat.shader = SeaTouch.coat(load("res://look/sea_top.gdshader")); sea.under_mat.shader = SeaTouch.coat(SeaSurface.under_program(1, sea._open)); sea.under_map_mat.shader = SeaTouch.coat(SeaSurface.under_program(2, sea._open))
 	sea.mesh_instance.mesh = SeaSurface.ring_mesh(SeaSurface.NQ, SeaSurface.LEVELS, SeaSurface.D0)
 	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("nq", float(SeaSurface.NQ))

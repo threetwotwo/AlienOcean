@@ -6,16 +6,23 @@
 //  A: r = foam (1 = covered; more where it is pushed together), g = air under the water 0..1, b = how hard it boils, m/s, a = how fresh, 1 .. 0
 //  B: r = how far the boil lifts the water, m, gb = how the surface runs, m/s, a = how fast it runs apart, 1/s        (half as fine: nothing in it is shorter than a yard)
 // STAGE 0 the running (B) out of the boiling (A). STAGE 1 the carrying: A of a step ago, read where the water came from; what the hull adds; what dies
+// OPEN_SEA (30 Dec 2026; Gary: "Want to fix the others open sea foams? Coherence"; adapters/godot/sea_water.gd): the same water behind the gale's own breakers. Not a hull but the roller of look/sea_white.glsl beats it white: the map is that one's, 1024 x 1024 over
+// 400 m round the eye. A holds the roller itself in its fourth number. And the gale has rolls of its own in the water, long ones side by side down the wind (Langmuir 1938; they run together at about a hundredth of the wind's speed): what floats is gathered between
+// them in long threads. A ship's wake is too young for that, a storm's old foam is nothing else.
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(rgba16f, set = 0, binding = 0) uniform image2D A;
 layout(rgba16f, set = 0, binding = 1) uniform image2D B;
 layout(rgba16f, set = 0, binding = 2) uniform image2D Out;
+#ifdef OPEN_SEA
+layout(rgba16f, set = 0, binding = 3) uniform readonly image2D White;      // foam, the roller, seconds since it broke here, how fast the breaker runs m/s (look/sea_white.glsl): the same texels as A
+#else
 layout(rgba32f, set = 0, binding = 3) uniform readonly image2D H;      // the hull's half width at (along, height)
 layout(rgba16f, set = 0, binding = 4) uniform restrict readonly image2D disp[4];
 layout(r32ui, set = 0, binding = 5) uniform uimage2D Add;       // what fell on the water since the last step (look/hull_wave.glsl), 1000 = covered
+#endif
 layout(set = 0, binding = 6, std140) uniform Wake {
 	vec4 Clock;     // time s, dt s, 1 on the first step, 1 = a flat sea
-	vec4 X; vec4 Y; vec4 Z; vec4 O; vec4 V;      // the ship's frame (Godot's axes; O.y over the still level) and speed
+	vec4 X; vec4 Y; vec4 Z; vec4 O; vec4 V;      // the ship's frame (Godot's axes; O.y over the still level) and speed. OPEN_SEA: O.xy how far the wind has carried the water m, V.xy the wind's way, V.z its speed m/s, V.w how hard the rolls run (x the wind's speed)
 	vec4 Map;       // middle x, y (island m), size m, N
 	vec4 Prev;      // the middle a step ago, the wind's drift m/s
 	vec4 Patch;
@@ -25,16 +32,32 @@ layout(set = 0, binding = 6, std140) uniform Wake {
 } P;
 layout(push_constant, std430) uniform Push { int stage; int a; int b; int c; } Q;
 const float G = 9.81;
+#ifdef OPEN_SEA
+const int HB = 1, DOMES = 3;      // (its texels are 40 cm: B as fine as A, and no dome smaller than four of them, or they weave a pattern of their own)
+#else
+const int HB = 2, DOMES = 4;
+#endif
 
 uvec3 pcg3(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 g3(ivec3 i) { return vec3(pcg3(uvec3(i + 32768)) & 0xFFFFu) / 32767.5 - 1.0; }
-vec3 lump(vec3 p) {      // smooth noise and its slope along x and y: value, d/dx, d/dy
+vec3 lump(vec3 q) {      // smooth noise and its slope along x and y: value, d/dx, d/dy. (0.2.0: its lattice stands on its corner, so no layer of it lies in the water's plane: laid flat it drew the open sea's foam in squares, like woven cloth)
+#ifdef OPEN_SEA
+	const float A = -0.2113249, B = 0.5773503; float d_ = (q.x + q.y) * A + q.z * B; vec3 p = vec3(q.x + d_, q.y + d_, q.z * B - (q.x + q.y) * B);
+#else
+	vec3 p = q;      // (a wake's, as Gary saw it on 30 Dec; it can go the same way once the open sea's foam is done)
+#endif
 	ivec3 i = ivec3(floor(p)); vec3 f = p - vec3(i), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0), du = 30.0 * f * f * (f * (f - 2.0) + 1.0); vec3 g[8]; float v[8];
 	for (int k = 0; k < 8; k++) { ivec3 o = ivec3(k & 1, (k >> 1) & 1, k >> 2); g[k] = g3(i + o); v[k] = dot(g[k], f - vec3(o)); }
-	vec4 lo = vec4(v[0], v[1], v[2], v[3]), hi = vec4(v[4], v[5], v[6], v[7]), m = mix(lo, hi, u.z); vec2 a = mix(m.xz, m.yw, u.x);
-	vec2 s0 = mix(mix(g[0].xy, g[1].xy, u.x), mix(g[2].xy, g[3].xy, u.x), u.y), s1 = mix(mix(g[4].xy, g[5].xy, u.x), mix(g[6].xy, g[7].xy, u.x), u.y);
-	return vec3(mix(a.x, a.y, u.y), mix(s0, s1, u.z) + vec2(du.x * mix(m.y - m.x, m.w - m.z, u.y), du.y * (a.y - a.x)));
+	vec4 lo = vec4(v[0], v[1], v[2], v[3]), hi = vec4(v[4], v[5], v[6], v[7]), m = mix(lo, hi, u.z), z = hi - lo; vec2 a = mix(m.xz, m.yw, u.x), b = mix(z.xz, z.yw, u.x);
+	vec3 s0 = mix(mix(g[0], g[1], u.x), mix(g[2], g[3], u.x), u.y), s1 = mix(mix(g[4], g[5], u.x), mix(g[6], g[7], u.x), u.y);
+	vec3 s = mix(s0, s1, u.z) + du * vec3(mix(m.y - m.x, m.w - m.z, u.y), a.y - a.x, mix(b.x, b.y, u.y));
+#ifdef OPEN_SEA
+	float all_ = (s.x + s.y) * A - s.z * B; return vec3(mix(a.x, a.y, u.y), s.x + all_, s.y + all_);
+#else
+	return vec3(mix(a.x, a.y, u.y), s.xy);
+#endif
 }
+#ifndef OPEN_SEA
 vec3 tap(int c, vec2 X) {
 	vec2 u = fract(X / P.Patch[c]) * 256.0 - 0.5; ivec2 i = ivec2(floor(u)); vec2 f = u - vec2(i); ivec2 a = (i + 256) & 255, b = (i + 257) & 255;
 	return mix(mix(imageLoad(disp[c], a).xyz, imageLoad(disp[c], ivec2(b.x, a.y)).xyz, f.x), mix(imageLoad(disp[c], ivec2(a.x, b.y)).xyz, imageLoad(disp[c], b).xyz, f.x), f.y);
@@ -44,6 +67,7 @@ float half_(vec2 q) {
 	ivec2 n = imageSize(H); vec2 u = clamp((q - P.Hull.xz) / (P.Hull.yw - P.Hull.xz), 0.0, 1.0) * vec2(n - 1); ivec2 i = min(ivec2(u), n - 2); vec2 f = u - vec2(i);
 	return mix(mix(imageLoad(H, i).x, imageLoad(H, i + ivec2(1, 0)).x, f.x), mix(imageLoad(H, i + ivec2(0, 1)).x, imageLoad(H, i + ivec2(1, 1)).x, f.x), f.y);
 }
+#endif
 vec4 at_(ivec2 q) { return any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, imageSize(A))) ? vec4(0.0) : imageLoad(A, q); }
 vec4 old(vec2 p) {      // the last map between its texels, sharp (Catmull and Rom's curve, never past its four neighbours: read plainly it greys to a smear in ten seconds)
 	p -= 0.5; ivec2 i = ivec2(floor(p)); vec2 f = p - vec2(i); vec4 a = at_(i), b = at_(i + ivec2(1, 0)), c = at_(i + ivec2(0, 1)), d = at_(i + ivec2(1, 1)); if (max(max(a.r + a.g + a.b, b.r + b.g + b.b), max(c.r + c.g + c.b, d.r + d.g + d.b)) < 1e-4) return vec4(0.0);
@@ -54,22 +78,36 @@ vec4 old(vec2 p) {      // the last map between its texels, sharp (Catmull and R
 }
 
 void running(ivec2 at) {
-	ivec2 q = at * 2; float px = P.Map.z / P.Map.w; vec2 X = P.Map.xy + ((vec2(q) + 1.0) / P.Map.w - 0.5) * P.Map.z;
+	ivec2 q = at * HB; float px = P.Map.z / P.Map.w; vec2 X = P.Map.xy + ((vec2(q) + 0.5 * float(HB)) / P.Map.w - 0.5) * P.Map.z;
 	float t0 = 0.25 * (at_(q).b + at_(q + ivec2(1, 0)).b + at_(q + ivec2(0, 1)).b + at_(q + ivec2(1, 1)).b); int e = 4;
-	vec2 dT = vec2(at_(q + ivec2(e, 0)).b - at_(q - ivec2(e, 0)).b, at_(q + ivec2(0, e)).b - at_(q - ivec2(0, e)).b) / (2.0 * float(e) * px); if (t0 + length(dT) < 1e-3) { imageStore(B, at, vec4(0.0)); return; }
+	vec2 dT = vec2(at_(q + ivec2(e, 0)).b - at_(q - ivec2(e, 0)).b, at_(q + ivec2(0, e)).b - at_(q - ivec2(0, e)).b) / (2.0 * float(e) * px); 
+#ifdef OPEN_SEA
+	float a0 = max(at_(q).g, at_(q).r); X -= P.O.xy;      // (what is stirred goes along with the water)
+	if (t0 + length(dT) < 1e-3 && a0 < 0.02) { imageStore(B, at, vec4(0.0)); return; }
+#else
+	if (t0 + length(dT) < 1e-3) { imageStore(B, at, vec4(0.0)); return; }
+#endif
 	// domes of four sizes; each lives as long as its water takes to turn over once. (Its pace is the same everywhere: were it to hang on how hard it boils here, the domes would shear)
 	float L = P.Law.x, h = 0.0; vec2 u = vec2(0.0); const float SZ[4] = float[](1.25, 0.55, 0.24, 0.11), WT[4] = float[](0.60, 0.72, 0.58, 0.36);
-	for (int k = 0; k < 4; k++) {
+	for (int k = 0; k < DOMES; k++) {
 		float l = L * SZ[k], w = WT[k], tl = 1.4 * l; vec3 n = lump(vec3(X / l + float(k) * 17.3, P.Clock.x / tl)), r = lump(vec3(X / l + float(k) * 9.1 + 40.0, P.Clock.x / tl + 5.0));
+#ifdef OPEN_SEA
+		n.yz *= 1.25 * n.x / sqrt(n.x * n.x + 0.006);      // (what floats runs to the lines where one dome meets the next, not to single spots: a net, not flecks)
+#endif
 		u += 1.05 * w * (-n.yz * (1.0 - P.Law2.y) + vec2(r.z, -r.y) * P.Law2.y); h += w * n.x * (k == 0 ? 0.6 : 1.0);
 	}
 	u = u * t0 - P.Law2.x * L * dT;
+#ifdef OPEN_SEA
+	vec2 w_ = P.V.xy, c_ = vec2(-w_.y, w_.x);
+	vec3 m_ = lump(vec3(X / 19.0, P.Clock.x / 30.0 + 7.0)); vec2 Y = X + vec2(5.0, 9.0) * m_.x + 4.0 * m_.yz;      // (they meander: laid straight they were ruled lines)
+	for (int k = 0; k < 2; k++) { float l = k == 0 ? 6.5 : 2.4; vec3 n = lump(vec3(dot(Y, w_) / (3.5 * l) + float(k) * 31.7, dot(Y, c_) / l, P.Clock.x / (k == 0 ? 16.0 : 7.0))); n.z *= 1.25 * n.x / sqrt(n.x * n.x + 0.004); u -= c_ * n.z * P.V.w * P.V.z * (k == 0 ? 1.0 : 0.7) * smoothstep(0.02, 0.2, a0); }
+#endif
 	imageStore(B, at, vec4(P.Law2.z * t0 * t0 / (2.0 * G) * h * 3.0, u, 0.0));
 }
 
 vec4 run_at(vec2 p) {      // B between its texels, and how fast the water runs apart there
-	p = p * 0.5 - 0.5; ivec2 i = ivec2(floor(p)), m = imageSize(B) - 1; vec2 f = p - vec2(i); vec4 a = imageLoad(B, clamp(i, ivec2(0), m)), b = imageLoad(B, clamp(i + ivec2(1, 0), ivec2(0), m)), c = imageLoad(B, clamp(i + ivec2(0, 1), ivec2(0), m)), d = imageLoad(B, clamp(i + ivec2(1, 1), ivec2(0), m));
-	vec4 r = mix(mix(a, b, f.x), mix(c, d, f.x), f.y); float s = 2.0 * P.Map.z / P.Map.w; r.a = (mix(b.g - a.g, d.g - c.g, f.y) + mix(c.b - a.b, d.b - b.b, f.x)) / s; return r;
+	p = p / float(HB) - 0.5; ivec2 i = ivec2(floor(p)), m = imageSize(B) - 1; vec2 f = p - vec2(i); vec4 a = imageLoad(B, clamp(i, ivec2(0), m)), b = imageLoad(B, clamp(i + ivec2(1, 0), ivec2(0), m)), c = imageLoad(B, clamp(i + ivec2(0, 1), ivec2(0), m)), d = imageLoad(B, clamp(i + ivec2(1, 1), ivec2(0), m));
+	vec4 r = mix(mix(a, b, f.x), mix(c, d, f.x), f.y); float s = float(HB) * P.Map.z / P.Map.w; r.a = (mix(b.g - a.g, d.g - c.g, f.y) + mix(c.b - a.b, d.b - b.b, f.x)) / s; return r;
 }
 
 float r_k(float boil) { return 0.25 + boil; }
@@ -83,6 +121,14 @@ void carrying(ivec2 at) {
 		a.b /= 1.0 + dt * a.b / (0.55 * P.Law.x);      // the boiling eats itself: as 1 / t
 		a.r *= exp(-dt / P.Law.z) ; a.r = max(a.r - 0.004 * dt, 0.0) + P.Law2.w * a.g * dt; a.g *= exp(-dt / P.Law.w); a.a *= exp(-dt / 3.0);
 	}
+#ifdef OPEN_SEA
+	vec4 br = imageLoad(White, at); float on_ = smoothstep(0.12, 0.65, br.g); a.a = br.g;      // the roller: it beats the water white as it goes over it, and the faster it runs the deeper the air is driven and the harder the water boils
+	if (on_ > 0.0) {
+		vec2 Y = X - P.O.xy; float n = lump(vec3(Y / 2.6, P.Clock.x * 1.3)).x, n2 = lump(vec3(Y / 1.1 + 9.0, P.Clock.x * 2.3)).x, hard = clamp((br.a - 2.0) / 7.0, 0.12, 1.1);
+		a.r = max(a.r, on_ * clamp(1.02 + 0.8 * n + 0.45 * n2, 0.0, 1.35)); a.g = max(a.g, on_ * clamp(hard * (0.9 + 0.5 * n), 0.0, 1.0)); a.b = max(a.b, on_ * P.Law.y * br.a * (0.85 + 0.5 * n));
+	}
+	imageStore(Out, at, a); return;
+#else
 	ivec2 was = at + ivec2(round(go)); uint add = all(greaterThanEqual(was, ivec2(0))) && all(lessThan(was, imageSize(A))) ? imageLoad(Add, was).x : 0u; if (add > 0u) { float w = min(float(add) / 1000.0, 1.0); a.r = max(a.r, w); a.g = max(a.g, 0.55 * w); a.b = max(a.b, 0.9 * w); a.a = max(a.a, w); imageStore(Add, was, uvec4(0u)); }
 	// (Law2.w: the bubbles below go on rising for minutes and feed the foam: a frigate's trail still has white threads two lengths behind her. With foam from the hull alone it was either white all along or bare after one length)
 	// the hull: only where it is, and a little round it
@@ -98,6 +144,7 @@ void carrying(ivec2 at) {
 		}
 	}
 	imageStore(Out, at, a);
+#endif
 }
 
 void main() {

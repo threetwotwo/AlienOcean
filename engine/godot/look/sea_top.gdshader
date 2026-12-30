@@ -51,8 +51,10 @@ global uniform float water_sky_nits;   // the clear sky as a uniform dome, nits 
 #include "res://look/sea_touch_white.gdshaderinc"
 #if defined(WHITE_WATER) || defined(WHITE_HOLE) || defined(SEA_WAKE)      // a ship's wake: on the storm sea; the calm sea's program gets it with SEA_WAKE, once a ship sails there (without it a girl who comes up pays nothing for it)
 #define WAKE_HERE
-#include "res://look/wake_water.gdshaderinc"
 #endif
+#endif
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+#include "res://look/boil_foam.gdshaderinc"
 #endif
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 // The water's own colour, seen through the surface (28 Nov, Gary: "unify them, for seamless transitions"): the
@@ -163,13 +165,19 @@ void fragment() {
 #endif
 	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+	vec4 far_ = vec4(0.0);
+#endif
+#ifdef SEA_BOIL
+	SeaFoam fo = sea_boil_read(still, wi, cam, sj0, sj1, sjl, far_);
+#else
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
+#endif
 #ifdef SEA_TOUCH
 	touch_foam(fo, wi.xy, tfp);
-#ifdef WAKE_HERE
-	wake_foam(fo, still, tfp, 5.5);
 #endif
-
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+	boil_foam(fo, still, length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)), 5.5, far_);
 #endif
 #ifndef WHITE_VEIL
 	N = sea_foam_bump(N, fo.foam, still);

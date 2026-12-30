@@ -44,8 +44,10 @@ global uniform float water_sky_nits;   // (a storm's foam asks how closed the sk
 #include "res://look/sea_touch_white.gdshaderinc"
 #if defined(WHITE_WATER) || defined(WHITE_HOLE) || defined(SEA_WAKE)
 #define WAKE_HERE
-#include "res://look/wake_water.gdshaderinc"
 #endif
+#endif
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+#include "res://look/boil_foam.gdshaderinc"
 #endif
 #include "res://look/sea_march.gdshaderinc"
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
@@ -275,14 +277,20 @@ void fragment() {
 			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER) * s2_o / s2_i;
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+	vec4 far_ = vec4(0.0);
+#endif
+#ifdef SEA_BOIL
+	SeaFoam fo = sea_boil_read(still, wi, cam, sj0, sj1, sjl, far_);
+#else
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
+#endif
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+	boil_foam(fo, still, length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)), 0.9, far_);
+#endif
 	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
 #ifdef SEA_TOUCH
-	touch_foam(fo, wi.xy, tfp);
-#ifdef WAKE_HERE
-	wake_foam(fo, still, tfp, 0.9);
-#endif
-      // (a body's own splash: there wherever it is)
+	touch_foam(fo, wi.xy, tfp);      // (a body's own splash: there wherever it is)
 #endif
 	acc = sea_foam_under_window(fo, acc);
 	// the mirror (v67 UnderPhys): the water's glow along the reflected ray + the floor where it lands. v73 (S-B): where the

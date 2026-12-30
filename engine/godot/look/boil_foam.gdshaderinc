@@ -1,0 +1,88 @@
+// White water that boils, drawn (30 Dec 2026): what a ship leaves behind her (adapters/godot/wake_water.gd) and what a gale's own breakers leave (adapters/godot/sea_water.gd). One law made both maps (look/wake_water.glsl), one hand draws them: where they meet they are one foam.
+// Gary: "The wake trails need upgrades"; "Want to fix the others open sea foams? Coherence". The net, the holes, the threads are in the maps, where moving water made them; here only what is finer than their texels is added: torn edges, small holes, heads, from the
+// cloud tile all white water wears. Include after sea_foam_shade. still = where the water rests, island m; fp = m a pixel covers.
+#include "res://look/foam_cloud.gdshaderinc"
+#ifdef SEA_BOIL
+global uniform sampler2D sea_water : filter_linear_mipmap, repeat_disable;      // foam, air under it, how hard it boils m/s, the roller of a breaking crest
+global uniform vec4 sea_water_at;                                              // the middle, island x, y, its size m, 1 = there is one
+#endif
+// what the maps hold round this spot, m wide: foam, air, how fresh, 0. far = what is known beyond the sea's map
+vec4 boil_at(vec2 q, float m, vec4 far) {
+	vec4 o = vec4(0.0);
+#ifdef SEA_BOIL
+	vec2 u = (q - sea_water_at.xy) / sea_water_at.z + 0.5; vec4 s = textureLod(sea_water, u, log2(max(m * 1024.0 / sea_water_at.z, 1.0))); s.r *= 1.0 - 0.6 * smoothstep(0.1, 0.8, s.a);      // (the roller itself is drawn by sea_boil_read, with its own heads and creases)
+
+	o = mix(far, vec4(s.rg, smoothstep(0.25, 1.3, s.b), 0.0), sea_water_at.w * clamp(10.0 * min(min(u.x, u.y), min(1.0 - u.x, 1.0 - u.y)), 0.0, 1.0));
+#endif
+#ifdef WAKE_HERE
+	float in_ = wake_in(q); if (in_ > 0.0) { vec4 w = textureLod(wake_top, wake_uv(q), log2(max(m * 1024.0 / wake_at.z, 1.0))) * in_; o = max(o, vec4(w.rga, 0.0)); }
+#endif
+	return o;
+}
+#ifdef WAKE_HERE
+float boil_dome(vec2 q) { return wake_in(q) * textureLod(wake_form, wake_uv(q), 0.0).r; }
+#else
+float boil_dome(vec2 q) { return 0.0; }
+#endif
+void boil_foam(inout SeaFoam f, vec2 still_, float fp, float air_, vec4 far) {      // air_: how bright the water full of air is seen from this side
+#ifdef SEA_BOIL
+	float s_ = 0.66, fine = max(fp, 0.2);
+#else
+	if (wake_in(still_) <= 0.0) return; float s_ = wake_at.z / 254.0, fine = max(fp, wake_at.z / 1024.0);
+#endif
+	vec4 t0 = boil_at(still_, 2.0 * fine, far); if (t0.r + t0.g < 0.004) return;
+	vec2 on_ = still_ - sea_foam_run; float n1 = 1.0 - smoothstep(0.10, 0.60, fp / s_), n2 = 1.0 - smoothstep(0.02, 0.14, fp / s_); vec4 d1 = n1 > 0.0 ? ww_folds(on_ / (0.42 * s_)) : vec4(0.5, 0.0, 0.0, 0.5), d2 = n2 > 0.0 ? ww_folds(on_.yx / (0.105 * s_) + 3.1) : vec4(0.5, 0.0, 0.0, 0.5);
+	vec2 q = still_ + s_ * (0.22 * n1 * d1.yz + 0.05 * n2 * d2.zy); vec4 w = boil_at(q, fine, far);      // (bent a hand's width by the finer grain: no thread runs as smooth as a drawn line)
+	float e = 1.5 * fine; vec2 g = vec2(boil_at(q + vec2(e, 0.0), fine, far).r - boil_at(q - vec2(e, 0.0), fine, far).r, boil_at(q + vec2(0.0, e), fine, far).r - boil_at(q - vec2(0.0, e), fine, far).r) / (2.0 * e);
+	// how high it lies against what is round it (some 2 m): foam pushed together and the tops of the domes stand up and take the light, the creases between them lie in their own shade
+	float up_ = 1.0 * (w.r - boil_at(q, 8.0 * fine, far).r) + 0.9 * boil_dome(q) / s_ + 0.34 * (d1.w - 0.5) * n1 + 0.16 * (d2.w - 0.5) * n2, rise = smoothstep(-0.45, 0.55, up_);
+	// its border: the sea round it breaks and pulls at it, so it frays in strips and bays some metres long. By the map alone it ended like the hem of a cloth
+	vec4 d0 = ww_folds((on_ + 1.4 * s_ * d1.yz * n1) / (2.3 * s_) + 5.7); float hem_ = 1.0 - smoothstep(0.30, 0.95, boil_at(q, 16.0 * fine, far).r);
+	float some_ = smoothstep(0.04, 0.42, w.r), full = w.r + 0.95 * hem_ * (d0.x - 0.62) + some_ * (0.62 * (d1.x - 0.5) * n1 + 0.34 * (d2.x - 0.5) * n2) + 0.12 * up_ + 0.30 * w.b * w.r, thin = smoothstep(0.26, 0.92, full), heart = clamp(smoothstep(0.55, 1.20, full) * mix(0.25, 1.0, rise) + 0.45 * w.b * smoothstep(0.5, 1.1, w.r), 0.0, 1.0), foam = thin * mix(0.60, 0.97, smoothstep(0.55, 1.1, full)) * smoothstep(0.02, 0.12, w.r), own = foam / max(max(foam, f.foam), 1e-4);
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+	vec2 wd = sea_wind.xy, wp = vec2(-wd.y, wd.x), sl = -clamp(0.16 * s_ * g, vec2(-0.7), vec2(0.7)) - 0.45 * (d1.yz * n1 + 0.6 * d2.zy * n2) * mix(0.5, 1.0, heart);
+	if (foam >= f.foam) f.body = vec4(dot(-sl, wd), dot(-sl, wp), mix(0.36, 1.0, rise), foam);
+	f.milk = max(f.milk, 0.9 * w.g);
+#endif
+	f.thick = mix(f.thick, foam * mix(0.30, 1.0, heart), own); f.young = mix(f.young, clamp(w.b + 0.3 * heart, 0.0, 1.0), own); f.foam = max(f.foam, foam); 
+	// the water full of air: from above the longest lived and widest part of a wake (a frigate's, plans/whitewater/refs/real_ships/20: pale green lumps like cloud, a third as bright as foam, dark green between, white only as thin threads where it sinks). It lies just under
+	// the surface, so its light has a short way to go
+	float lump_ = clamp(0.62 + 0.9 * boil_dome(q) / s_ + 0.9 * (d0.x - 0.5) + 0.45 * (d1.x - 0.5) * n1 + 0.25 * (d1.w - 0.5) * n1, 0.12, 1.35);
+	f.plume = max(f.plume, air_ * smoothstep(0.0, 0.8, w.g) * lump_); f.young = max(f.young, 0.42 * smoothstep(0.0, 0.5, w.g) * (1.0 - foam));
+}
+
+#ifdef SEA_BOIL
+// The storm sea's own foam (in the place of sea_foam_shade's sea_foam_read_j). Two bodies: the roller, white water that tumbles down the front of a breaking crest and runs with it; and what it leaves behind, boiling water that carries its foam: boil_foam. far_: what is known
+// of the sea beyond the map's 200 m: how much the waves draw it together there.
+SeaFoam sea_boil_read(vec2 Xl, vec3 P, vec3 cam, vec3 jc0, vec3 jc1, vec2 jl, out vec4 far_) {
+	SeaFoam o = SeaFoam(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0, vec4(0.0, 0.0, 1.0, 0.0), 0.0); far_ = vec4(0.0); if (sea_foam_on < 0.5 || sea_on < 0.5 || sea_foam_k.x < -5.0 || (sea_prof & 16) != 0) return o;
+	vec3 vr = P - cam; float vl = max(length(vr), 1e-3); vec3 vu = vr / vl; float mu = max(abs(vu.z), 0.02), fpa = vl * max(max(length(dFdx(vu)), length(dFdy(vu))) * SEA_READ, 1e-7), fp = max(max(fpa, 0.25 * fpa / mu), 1e-5), U = sea_wind.z; vec2 along = vu.xy * (fpa / mu);
+	vec2 wd = normalize(sea_wind.xy + vec2(1e-6, 0.0)), wp = vec2(-wd.y, wd.x), u = (Xl - sea_water_at.xy) / sea_water_at.z + 0.5; o.storm = clamp((U - 15.5) / 10.9, 0.0, 1.0); float edge = sea_water_at.w * clamp(10.0 * min(min(u.x, u.y), min(1.0 - u.x, 1.0 - u.y)), 0.0, 1.0);
+	float cap = textureLod(sea_water, u, log2(max(fp * 1024.0 / sea_water_at.z, 1.0))).a; cap = edge * smoothstep(0.10, 0.80, cap);
+	if (edge < 1.0) {      // beyond the map the squeeze of the two longest sets of waves says where it breaks and how much is white (fitted to the map in the Unreal tank)
+		vec3 j = vec3(0.0);
+		for (int c = 0; c < 2; c++) {
+			if ((c == 0 ? jl.x : jl.y) > 0.5) { j += c == 0 ? jc0 : jc1; continue; }
+			float L = c == 0 ? sea_patch.x : sea_patch.y, tr = sea_tap_r(length(along), 0.0, L); int nk = sea_taps(tr); float fk = 1.0 / float(nk);
+			for (int k = 0; k < 4; k++) { if (k >= nk) break; vec3 uk = vec3((Xl + along * sea_tap_off(k, nk, tr)) / L, float(c)); vec4 g = textureLod(sea_deriv, uk, 0.0); j += fk * vec3(g.z, g.w, textureLod(sea_disp, uk, 0.0).w); }
+		}
+		float J0 = (1.0 + j.x) * (1.0 + j.y) - j.z * j.z, dj = min(0.06 + 0.004 * max(U - 6.0, 0.0), 0.2), white_ = clamp(2.5 * clamp((sea_foam_k.x + dj - J0) / (sea_foam_k.y + dj), 0.0, 1.0), 0.0, 1.0);
+		far_ = vec4(white_ * 0.95, white_ * 0.8, 0.4 * white_, 0.0); cap = max(cap, (1.0 - edge) * clamp((sea_foam_k.x - 1.7 * sea_foam_k.z - J0) / sea_foam_k.y, 0.0, 1.0));
+	}
+	if (cap > 0.004) {
+		// the roller (sea_foam_shade 0.15.0, Gary: "Better"): stiff patches of the tile that melt into one another, each with its own moment, all running at the one speed of a gale's breakers. Laid out in the world, not on the water: a crest squeezes what is drawn on the water like a comb
+		vec2 pw = vec2(dot(P.xy, wd), dot(P.xy, wp)), lq = pw / 6.5; lq += (lq.x + lq.y) * 0.36602540; vec2 l0 = floor(lq), lf = lq - l0, l1 = lf.x > lf.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0), gx_ = 1.7 / 16.0 * dFdx(pw), gy_ = 1.7 / 16.0 * dFdy(pw), ts = vec2(0.0), fine_ = pw, xf = pw;
+		float run_ = clamp(0.27 * U, 5.0, 9.0), ws = 0.0, w2 = 1e-5, best = 0.0, hs = 0.0, tx_ = 0.0, near_ = 1.0 - smoothstep(0.02, 0.12, fp), by_ = 1.0 - smoothstep(0.012, 0.050, fp), own_ = 1.0; vec3 share = lf.x > lf.y ? vec3(1.0 - lf.x, lf.x - lf.y, lf.y) : vec3(1.0 - lf.y, lf.y - lf.x, lf.x);
+		for (int k = 0; k < 3; k++) {
+			vec2 id = l0 + (k == 0 ? vec2(0.0) : k == 1 ? l1 : vec2(1.0)); vec3 h_ = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9)))) * 43758.5453);
+			float ph = sea_clock / 1.2 + h_.x, n_ = floor(ph); ph -= n_; vec2 at_ = 1.7 * (pw - vec2(run_ * 1.2 * (ph - 0.5), 0.0)) + 16.0 * h_.yz + vec2(5.31, 3.17) * mod(n_, 32.0); vec4 q = textureGrad(ww_veil, at_ / 16.0, gx_, gy_); q = vec4(q.r, (q.ba - 0.5) * 2.0, q.g);
+			float w = share[k] * share[k] * (1.0 - abs(2.0 * ph - 1.0)) + 1e-4; tx_ += w * (q.x - 0.5); ts += w * q.yz; hs += w * q.w; ws += w; w2 += w * w; if (w > best) { best = w; fine_ = 2.5 * at_; xf = at_ / 1.7; }
+		}
+		tx_ *= 0.76 / sqrt(w2); ts *= 0.86 / sqrt(w2); float sure_ = clamp(2.0 * best / ws - 1.0, 0.0, 1.0); vec4 g = mix(vec4(0.5, 0.0, 0.0, 0.5), ww_folds(fine_), sure_); vec2 sl_ = vec2(0.0);
+		tx_ = 0.47 + tx_ * 0.90 + 0.55 * (g.x - 0.5) * (1.0 - smoothstep(0.05, 0.20, fp)); by_ *= sure_; if (by_ > 0.0) { vec4 s_ = ww_puffs(xf / 1.3); tx_ += by_ * 0.12 * (s_.x - 0.46); own_ = mix(1.0, 0.28 + 0.72 * s_.y, by_); sl_ = 0.95 * by_ * s_.zw; }
+		float top_ = 0.97 * smoothstep(0.94 - 1.14 * cap, 1.36 - 1.10 * cap, tx_), deep_ = own_ * mix(smoothstep(0.10, 0.95, tx_), 1.0, top_);
+		o.foam = top_; o.fresh = top_; o.young = clamp(1.5 * top_ + 0.5, 0.0, 1.0); o.thick = top_ * mix(0.18, 1.0, deep_) * (0.75 + 0.25 * top_); o.milk = 0.75 * smoothstep(0.05, 0.9, cap); o.body = vec4(1.6 * ts + 0.24 * g.yz * near_ + sl_, mix(0.34, 1.0, deep_), top_);
+	}
+	o.plume = o.milk; return o;
+}
+#endif

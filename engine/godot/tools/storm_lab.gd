@@ -148,7 +148,7 @@ func _aim() -> void:
 
 ## LIVE=folder: one sea held still and looked at again and again while its shaders are being written (seconds instead of a minute each time). Put a line of JSON in folder/go: {"name": "a", "cams": ["bridge", "swell"],
 ## "sea": {changes to the sea's record}, "at": seconds of sea before it is held, "foam": 0|1, "spray": 0..1}; its pictures are folder/a_bridge.png. {"quit": 1} ends it
-const LIVE_FILES := ["sea_waves.gdshaderinc", "shader_numbers_sea.gdshaderinc", "sea_foam_shade.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_spray.gdshader", "sea_spray_haze.gdshader", "splash_mist.gdshader", "splash_drops.gdshader", "splash_sheet.gdshader", "white_water.gdshaderinc", "spray_parcels.gdshader", "spray_haze_air.gdshaderinc", "hull_wave.gdshader", "sea_touch.gdshaderinc", "wake_water.gdshaderinc", "foam_cloud.gdshaderinc"]
+const LIVE_FILES := ["sea_waves.gdshaderinc", "shader_numbers_sea.gdshaderinc", "sea_foam_shade.gdshaderinc", "sea_foam_lace.gdshaderinc", "spray_shreds.gdshaderinc", "sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_spray.gdshader", "sea_spray_haze.gdshader", "splash_mist.gdshader", "splash_drops.gdshader", "splash_sheet.gdshader", "white_water.gdshaderinc", "spray_parcels.gdshader", "spray_haze_air.gdshaderinc", "hull_wave.gdshader", "sea_touch.gdshaderinc", "boil_foam.gdshaderinc", "foam_cloud.gdshaderinc"]
 var hold := float(_env("HOLD", "0"))      # with a ship: it sails until then and is held with its water in the air. {"run": 1.5} lets it go on so long
 var seen_ := {}; var job := {}; var jobs: Array = []; var idle := 0
 func _live() -> bool:
@@ -160,6 +160,8 @@ func _live() -> bool:
 		if hullw and o.has("jet"): var j_: Array = o.jet; hullw.jet = Vector4(j_[0], j_[1], j_[2], j_[3])      # the hull's sheet: its numbers, and "remake" reads its program anew
 		if hullw and o.has("more"): var m_: Array = o.more; hullw.more = Vector4(m_[0], m_[1], m_[2], m_[3])
 		if hullw and hullw.wake and o.has("law"): var w_: Array = o.law; hullw.wake.law = Vector4(w_[0], w_[1], w_[2], w_[3]); hullw.wake.law2 = Vector4(w_[4], w_[5], w_[6], w_[7])      # the wake's: goes for what is sailed from here on
+		if SeaWater.now and o.has("sealaw"): var w_: Array = o.sealaw; var s_ := SeaWater.now; s_.law = Vector4(w_[0], w_[1], w_[2], w_[3]); s_.law2 = Vector4(w_[4], w_[5], w_[6], w_[7]); s_.rolls = w_[8]      # the open sea's water, the same way; "again" reads its program anew
+		if SeaWater.now and o.has("again"): SeaWater.now.again()
 		if hullw and o.has("dump"): hullw.dump(o.dump)
 		if hullw and o.has("remake"): hullw._pipe = RID(); hullw.on = true; hullw._first = true
 		if o.has("run"): hold = t + float(o.run); print("LIVE saved nothing: runs to %.1f" % hold); return false
