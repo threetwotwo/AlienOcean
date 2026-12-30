@@ -51,6 +51,7 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 varying vec3 wpos; varying vec3 nrm; varying vec3 acr; varying vec3 lng;
 varying vec2 luv;       // on the leaf, metres: across, along
+varying float near_;    // a bulb's own way to the lens: it thins away whole, else it stands there cut open
 varying float part;     // 0 stem, .5 bulb, 1 leaf
 varying float edge;     // -1..1 across
 varying float along;    // 0..1
@@ -71,8 +72,9 @@ vec3 leaf_at(int row, int i, bool was) { ivec2 q = ivec2(i, row); return was ? t
 // half a leaf's width, of its widest: opens out of its bulb, widest a third of the way out, then runs to a point
 float leaf_shape(float v) { float a = clamp(v / 0.34, 0.0, 1.0); a = a * (2.0 - a); return mix(0.17, 1.0, a * a * (1.6 - 0.6 * a)) * pow(max(1.0 - pow(max(v - 0.10, 0.0) / 0.9, mix(2.2, 5.0, h11(own * 83.0))), 0.0), 0.8); }      // (some end in a long point, most are straps whose tip the water has worn blunt)
 // a bulb, of its widest: a stalk that swells to a pear and draws in again where the leaf begins
-float bulb_shape(float y) { float x = clamp((y - 0.14) / 0.90, 0.0, 1.0); return mix(0.22, 0.44, x) + 0.66 * pow(max(sin(PI * pow(x, 1.3)), 0.0), 1.25) + 0.22 * smoothstep(0.10, 0.0, y); }
+float bulb_shape(float y) { float x = clamp((y - 0.14) / 0.90, 0.0, 1.0); return (mix(0.22, 0.44, x) + 0.66 * pow(max(sin(PI * pow(x, 1.3)), 0.0), 1.25) + 0.10 * smoothstep(0.16, 0.06, y)) * sqrt(clamp(y / 0.07, 0.0, 1.0)) * sqrt(max(1.0 - pow(clamp((y - 0.80) / 0.22, 0.0, 1.0), 2.0), 0.0)); }      // (closed at both ends, its foot inside the stem it grows out of: close by one looked into an open tube)
 void vertex() {
+	near_ = 1.0;
 	int id = int(INSTANCE_CUSTOM.x + 0.5); vec4 st = texelFetch(stems, ivec2(id % 1024, id / 1024), 0); float L = st.x, ph = st.y;
 	bool ortho = PROJECTION_MATRIX[3][3] > 0.5; float ago = sway_ago(TIME); bool was = ago < -1e-6; float t = clock + ago;
 	float s = INSTANCE_CUSTOM.y + UV2.x * seg_m; own = kelp_own(UV2.y, ph, floor(INSTANCE_CUSTOM.y / seg_m + 0.5)); part = COLOR.r; edge = UV.x; along = UV.y; open_ = INSTANCE_CUSTOM.w;
@@ -91,7 +93,7 @@ void vertex() {
 			vec2 sl_ = texelFetch(slots, ivec2(int(INSTANCE_CUSTOM.y / seg_m + 0.5), id), 0).rg; moved = sl_.y; row = int(sl_.x + 0.5) * LEAVES + int(UV2.x * float(LEAVES)); vec3 foot = d0 * bl; if (moved > 0.0) foot = mix(foot, leaf_at(row, 0, was), moved); d0 = normalize(foot + vec3(0.0, 1e-6, 0.0)); bl = length(foot);
 			if (!leaf) {
 				float y = UV.y, r = max(bulb_r * sqrt(size) * bulb_shape(y), 0.35 * px) * (COLOR.g > 0.0 ? 1.0 : 0.0), slope = (bulb_shape(y + 0.03) - bulb_shape(y - 0.03)) / 0.06 * bulb_r * sqrt(size) / bl; vec3 b1 = normalize(side - d0 * dot(side, d0) + T * 1e-3), b2 = cross(d0, b1); vec3 rd = b1 * cos(COLOR.b * TAU) + b2 * sin(COLOR.b * TAU);
-				n = normalize(rd - d0 * slope); wp = p + d0 * (y * bl) + rd * r * smoothstep(0.0, 0.4, slim); acr = rd; lng = d0; luv = vec2(COLOR.b, y);
+				n = normalize(rd - d0 * slope); wp = p + d0 * (y * bl) + rd * r * smoothstep(0.0, 0.4, slim); acr = rd; lng = d0; luv = vec2(COLOR.b, y); near_ = distance(p + d0 * (0.6 * bl), CAMERA_POSITION_WORLD) - 0.10;
 			} else {
 				float v = UV.y; vec3 c = vec3(0.0), d = vec3(0.0), flat_ = vec3(0.0);
 				if (moved < 1.0) { vec3 e0 = q.d0;
@@ -129,7 +131,7 @@ uniform sampler2D leaf_in : filter_linear_mipmap_anisotropic, repeat_disable;   
 uniform vec3 col_crust : source_color = vec3(0.50, 0.55, 0.42);
 void fragment() {
 #ifdef NEAR
-	{ float to_lens = length(VERTEX); if (to_lens < 0.24 && fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588238 * floor(mod(TIME * 60.0, 8.0)), vec2(0.06711056, 0.00583715)))) > smoothstep(0.10, 0.24, to_lens)) discard; }      // what all but touches the lens thins away: a leaf there is a flat yellow slab over half the picture
+	{ float to_lens = part > 0.25 && part < 0.75 ? near_ : length(VERTEX); if (to_lens < 0.24 && fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588238 * floor(mod(TIME * 60.0, 8.0)), vec2(0.06711056, 0.00583715)))) > smoothstep(0.10, 0.24, to_lens)) discard; }      // what all but touches the lens thins away: a leaf there is a flat yellow slab over half the picture
 #endif
 	float high = 0.5, pigment = 0.5, crust = 0.0, lip = 0.0;
 	vec3 n = normalize(nrm); bool leaf = part > 0.75; float hill = 0.5, rim = 0.0;

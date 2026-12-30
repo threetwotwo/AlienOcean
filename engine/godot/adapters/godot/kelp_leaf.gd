@@ -6,7 +6,7 @@ var rd: RenderingDevice; var _ids: Array[RID] = []; var _pipe: RID; var _set: RI
 
 static func source() -> String:
 	var rope := FileAccess.get_file_as_string("res://look/kelp_rope.glsl"); var a := rope.find("//>>WATER"); var w := rope.substr(a, rope.find("//<<WATER") - a)
-	return FileAccess.get_file_as_string("res://look/kelp_leaf.glsl").replace("//FORM", FileAccess.get_file_as_string("res://look/kelp_form.gdshaderinc")).replace("//WATER", w)
+	return FileAccess.get_file_as_string("res://look/kelp_leaf.glsl").replace("//FORM", FileAccess.get_file_as_string("res://look/kelp_form.gdshaderinc")).replace("//WATER", w).replace("#define TOUCH 5", "#define TOUCH " + (OS.get_environment("AO_KELP_TOUCH") if OS.get_environment("AO_KELP_TOUCH") != "" else "5"))
 
 func build(rope) -> void:
 	rd = rope.rd; n = rope.n; var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = source(); var sp := rd.shader_compile_spirv_from_source(src)

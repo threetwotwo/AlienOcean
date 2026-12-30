@@ -9,6 +9,7 @@ layout(local_size_x = 8) in;
 #define WAVES 16
 #define N 6
 #define LEAVES 9
+#define TOUCH 5           // so many stems of its own plant a leaf can lie against (0: it cuts through them)
 #define ROWS 16            // stretches a stem can have
 layout(set = 0, binding = 0, std430) readonly buffer Stems { vec4 stem[]; };
 layout(set = 0, binding = 1, std430) readonly buffer State { vec4 st[]; };
@@ -38,6 +39,7 @@ void meet(vec3 p, vec3 p1, vec3 a, vec3 b, out float s, out float k) {
 	s = den > 1e-9 * A * E + 1e-12 ? clamp((B * F - C * E) / den, 0.0, 1.0) : 0.5; k = clamp((B * s + F) / E, 0.0, 1.0); s = clamp((B * k - C) / A, 0.0, 1.0);
 }
 
+const float STEM_ROOM = 0.045;      // m from a stem's middle to a blade's: half the stem, the wrinkles of the blade
 const float BEND = 0.90;      // a blade is thick and wet: it goes round a bend, it does not fold like paper. Points two apart keep this share of the way between them (cosine of half the sharpest turn)
 void main() {
 	int me = int(gl_GlobalInvocationID.x);
@@ -61,17 +63,31 @@ void main() {
 		float room = 0.02 + 0.03 * min(q.size, 1.3); int nb[12], n = 0; vec3 mid = X[2]; float far = q.len + q.bl + 0.3;
 		for (int b = 0; b < bodies && n < 12; b++) { vec3 m = 0.5 * (body[4 * b].xyz + body[4 * b + 1].xyz); if (distance(m, mid) < far + 0.5 * distance(body[4 * b].xyz, body[4 * b + 1].xyz) + body[4 * b].w) nb[n++] = b; }
 		for (int i = 0; i < N; i++) { W[i] = water(X[i], s1.y) + hers(X[i]) * 1.3; F[i] *= exp(-dt / 0.35); }
+		// the stems of its plant stand next to each other in the table: the nearest few that this leaf can reach, each as the straight piece beside it
+		vec3 sa[TOUCH + 1], sb[TOUCH + 1]; float sd[TOUCH + 1]; int ns = 0; vec2 foot = s0.xz - s2.xy * 2.0;      // (a stem is rooted off its plant's middle by twice what the table says)
+		for (int c = max(id - 20, 0); c < min(id + 21, stems) && TOUCH > 0; c++) {
+			if (c == id) continue; vec4 c0 = stem[3 * c], c1 = stem[3 * c + 1]; if (distance(c0.xz - stem[3 * c + 2].xy * 2.0, foot) > 0.01) continue;
+			float h0 = max(a - 0.5, 0.0), h1 = a + 0.6; if (h1 > c0.w) h1 = c0.w; if (h1 - h0 < 0.05) continue;
+			vec3 pa, pb, ta, tb, un; stem_at(c, h0 / c0.w, pa, ta, un); kelp_twine(h0, c1.y, pa, ta); stem_at(c, h1 / c0.w, pb, tb, un); kelp_twine(h1, c1.y, pb, tb);
+			float g, m; meet(p, X[N - 1], pa, pb, g, m); float d = distance(mix(p, X[N - 1], g), mix(pa, pb, m)); if (d > 0.5 * q.len) continue;
+			int k_ = min(ns, TOUCH - 1); if (ns >= TOUCH && d >= sd[k_]) continue; while (k_ > 0 && sd[k_ - 1] > d) { sa[k_] = sa[k_ - 1]; sb[k_] = sb[k_ - 1]; sd[k_] = sd[k_ - 1]; k_--; } sa[k_] = pa; sb[k_] = pb; sd[k_] = d; ns = min(ns + 1, TOUCH);
+		}
 		float push = 0.0; for (int b = 0; b < n; b++) { int z = 4 * nb[b]; push = max(push, max(distance(body[z].xyz, body[z + 2].xyz), distance(body[z + 1].xyz, body[z + 3].xyz)) / dt); }
 		int subs = clamp(int(ceil(dt / 0.0085)), 1, 4); float h = dt / float(subs); vec3 was_[N];
 		for (int u = 0; u < subs; u++) {
 			vec3 prev = p; for (int i = 0; i < N; i++) {
 				float x = float(i) / float(N - 1), spring = i == 0 ? 90.0 : mix(34.0, 5.0, sqrt(x)); vec3 want = prev + e[i] * l[i], along = normalize(X[i] - prev + vec3(0.0, 1e-6, 0.0)); prev = X[i]; was_[i] = X[i];
 				V[i] += h * (spring * (want - X[i]) + vec3(0.0, i == 0 ? 0.5 : -0.12, 0.0));
-				vec3 rel = W[i] - V[i], al = along * dot(rel, along); V[i] += al * (1.0 - exp(-h * 1.2)) + (rel - al) * (1.0 - exp(-h * ((i == 0 ? 3.0 : 4.2) + 9.0 * length(rel - al)))); float sp = length(V[i]); if (sp > 4.0) V[i] *= 4.0 / sp; X[i] += h * V[i];
+				vec3 rel = W[i] - V[i], al = along * dot(rel, along); V[i] += al * (1.0 - exp(-h * 1.2)) + (rel - al) * (1.0 - exp(-h * ((i == 0 ? 3.0 : 4.2) + 12.0 * length(rel - al)))); float sp = length(V[i]); if (sp > 4.0) V[i] *= 4.0 / sp; X[i] += h * V[i];
 			}
 			for (int i = 2; i < N; i++) { vec3 w = X[i] - X[i - 2]; float len = length(w), low = min(BEND * (l[i - 1] + l[i]), 0.97 * length(e[i - 1] * l[i - 1] + e[i] * l[i])); if (len < low) { vec3 c = w * (0.5 * (low - len) / max(len, 1e-3)) * (1.0 - exp(-h * 14.0)); X[i] += c; was_[i] += c; X[i - 2] -= c; was_[i - 2] -= c; } }      // (never straighter than it grew; it opens slowly and gains no speed from it: wet leaf in water has no snap)
 			for (int r = 0; r < 4; r++) {
 				prev = p; for (int i = 0; i < N; i++) { vec3 w = X[i] - prev; float len = length(w); vec3 c = w * (1.0 - l[i] / max(len, 1e-5)); if (i == 0) X[0] -= c; else { X[i] -= 0.6 * c; X[i - 1] += 0.4 * c; } prev = X[i]; }
+				for (int b = 0; b < ns; b++) for (int i = 1; i < N; i++) {      // a stem is a thin firm thing: the blade comes to lie flat against it
+					float g, m; meet(X[i - 1], X[i], sa[b], sb[b], g, m); vec3 v = mix(X[i - 1], X[i], g) - mix(sa[b], sb[b], m); float d = length(v), deep = STEM_ROOM - d; vec3 nn = v / max(d, 1e-4);
+					if (deep > -0.04 && r == 0) { float cl = clamp(1.0 + deep / 0.04, 0.0, 1.0) * min(h * 10.0, 1.0); F[i] = mix(F[i], nn, cl); F[i - 1] = mix(F[i - 1], nn, cl); }
+					if (deep <= 0.0) continue; float w1 = g, w0 = i == 1 ? 0.3 * (1.0 - g) : 1.0 - g; vec3 go = nn * min(deep, 0.004) * 0.6 / max(w0 * w0 + w1 * w1, 0.25); X[i] += go * w1; X[i - 1] += go * w0; was_[i] += go * w1 * 0.85; was_[i - 1] += go * w0 * 0.85;      // (gently, and hardly any speed from it: what grew into a stem slides off in some pictures, it is not thrown)
+				}
 				for (int b = 0; b < n; b++) {
 					int z = 4 * nb[b]; float f = float(u + 1) / float(subs), f0 = float(u) / float(subs); vec3 A = mix(body[z + 2].xyz, body[z].xyz, f), B = mix(body[z + 3].xyz, body[z + 1].xyz, f), A0 = mix(body[z + 2].xyz, body[z].xyz, f0), B0 = mix(body[z + 3].xyz, body[z + 1].xyz, f0);
 					for (int i = 0; i < N; i++) {
