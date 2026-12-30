@@ -9,6 +9,7 @@ render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, fo
 #include "res://look/spray_shreds.gdshaderinc"
 const int EACH = 8;                  // SeaTouch.MIST
 uniform float much = 1.0;
+uniform float flown = 0.0;           // 1 = a ship's spray flies as parcels (look/spray_parcels): none of it here; 2 = everybody's
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 varying flat vec4 v_a;               // its light on the shaded side, how thick
 varying flat vec4 v_b;               // what its sunny side gains; its number
@@ -18,7 +19,7 @@ void vertex() {
 	int e = INSTANCE_ID / EACH, j = INSTANCE_ID - e * EACH; e = row_no(e); Row q = row_of(e); float t = now - q.t0; POSITION = vec4(2.0, 2.0, 2.0, 1.0); v_a = vec4(0.0); v_b = vec4(0.0); v_c = vec4(0.0); v_q = vec4(0.0);
 	float wide_ = smoothstep(0.3, 2.0, q.r), hard = mix(smoothstep(3.0, 14.0, q.u), smoothstep(1.5, 9.0, q.u), wide_); bool off = q.kind > 1.5 && q.kind < 2.5; uint s = uint(q.who * 16.0 + 0.5) * 131u, u = uint(j) + 640u; float h1 = sp_rnd(s, u), h2 = sp_rnd(s, u + 8u), h3 = sp_rnd(s, u + 16u), h4 = sp_rnd(s, u + 24u);
 	float T = min((0.18 + 0.05 * q.u + 0.5 * q.r) * mix(0.55, 1.0, h3), mix(0.65, 4.5, wide_)) * mix(1.0, mix(0.22, 1.0, h3 * h3 * h3), wide_);      // (a small body's spray is gone within a second: only a ship throws enough of it to hang and drift; most of that too is down again within a second, a few shreds fly on)
-	if (j > 4 && wide_ < 0.5) t = -1.0;      // (three more for a ship)
+	if (j > 4 && wide_ < 0.5 || wide_ > 0.5 && flown > 0.5 || flown > 1.5) t = -1.0;      // (three more for a ship)
 	if (t > 0.02 && t < T && hard > 0.0 && !off) {
 		float a = sp_gather(6.2831853 * (float(j) + h1) / float(EACH), q, 0.6), f = sp_finger(a, q), sp = q.u * f * mix(0.45, 0.95, h2); bool root = wide_ > 0.5 && j < 3; if (root) sp *= 0.38;      // (three of a ship's stay low and dense: the white wall stands in the water, it does not hang over it)
 		vec3 d = sp_dir(a), v = q.v * 0.4 + sp * (cos(q.rise) * d + vec3(0.0, sin(q.rise), 0.0));
