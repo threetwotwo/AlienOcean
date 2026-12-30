@@ -4,7 +4,7 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The warm moon has its own light (30 Dec, sky thread; not in the game before Gary's yes)
+## The warm moon has its own light (30 Dec, sky thread; Gary's card, 30 Dec 09:16 Bangkok, "Yes, put it in")
 - Gary, 30 Dec 07:27 Bangkok: "You mentioned the warm moon needs its own light too".
 - What you will see: on the moonlit night the low warm moon lays its own peach path on the sea beside the cool moon's silver one, as wide as the moon itself (Gary on the first, thin one, 08:31: "Should the patch be that thin"). It swells and thins where puffs of wind roughen the water, and gets weaker where clouds stand before the moon. The edges of the clouds before it are warm.
 - ROOT CAUSES: (1) only the brighter moon ever sent light to the sea (`look/sea_top.gdshader`): the other now has a path too (`sky_moon2`, `SkyMap.second_moon`). (2) every moon's light was blue (`SkyClock.MOON_TINTS`), also that of a moon painted warm: it lit its clouds blue. A moon with a colour of its own in a mood ("moons": {"A": [r, g, b]}) now gives light of that colour (`SkyMap.moon_hue`).
