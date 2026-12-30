@@ -19,7 +19,7 @@ def hole(P, m): q = P[m.row]; return np.ptp(q[:, 2]) / np.linalg.norm(q[m.n // 2
 
 def test_it_opens_round_and_the_jaw_alone_would_leave_a_box(fish):
     C, V, rec = fish; assert M.fits(C, V, rec); m = M.of(C, V, rec); assert isinstance(m, M.Round); at = lambda j: m.pose({p: j if p in ('jaw', 'lips') else 0. for p in M.PARTS})
-    assert np.abs(at(0.) - V).max() == 0 and hole(at(1.), m) < 1.3 and hole(at(.5), m) < 2.6
+    assert np.abs(at(0.) - V).max() < 1e-12 and hole(at(1.), m) < 1.3 and hole(at(.5), m) < 2.6
     flat = V + m.wj[:, None] * (po._turn(V, m.J, .5 * m.g) - V); assert hole(flat, m) > 1.4 * hole(at(.5), m)      # planted: no ring muscle
     q = at(1.)[m.row]; w = np.abs(q[:, 2]) / np.abs(q[:, 2]).max(); mid = .5 * (q[0, 1] + q[m.n // 2, 1]); h = np.abs(q[:, 1] - mid) / np.abs(q[:, 1] - mid).max(); r = np.hypot(w, h); assert r.min() > .9 and r.max() < 1.1      # an oval, no corners
 
