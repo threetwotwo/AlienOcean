@@ -6,11 +6,18 @@ day the milestone was reached.
 
 ## The warm moon has its own light (30 Dec, sky thread; not in the game before Gary's yes)
 - Gary, 30 Dec 07:27 Bangkok: "You mentioned the warm moon needs its own light too".
-- What you will see: on the moonlit night the low warm moon lays its own thin peach path on the sea beside the cool moon's silver one. It swells and thins where puffs of wind roughen the water, and gets weaker where clouds stand before the moon. The edges of the clouds before it are warm.
+- What you will see: on the moonlit night the low warm moon lays its own peach path on the sea beside the cool moon's silver one, as wide as the moon itself (Gary on the first, thin one, 08:31: "Should the patch be that thin"). It swells and thins where puffs of wind roughen the water, and gets weaker where clouds stand before the moon. The edges of the clouds before it are warm.
 - ROOT CAUSES: (1) only the brighter moon ever sent light to the sea (`look/sea_top.gdshader`): the other now has a path too (`sky_moon2`, `SkyMap.second_moon`). (2) every moon's light was blue (`SkyClock.MOON_TINTS`), also that of a moon painted warm: it lit its clouds blue. A moon with a colour of its own in a mood ("moons": {"A": [r, g, b]}) now gives light of that colour (`SkyMap.moon_hue`).
 - In `moods.json`, "moons": "path" = how strong the second path is, or its colour; "on_clouds" = how much of its light the clouds take. Without a mood, by day, or with that moon down nothing changes, nor in any other sky.
 - Weight of the sea's program on the stand-in for the Mac's chip (not timed on the Mac): no mood 5,602 instructions against 5,604, with a mood 7,834 against 7,674 (2 % more)
 - Check: SK8 in tests/test_sky_map.gd.
+
+## Plankton swirls 2.0, neon specks, and the school fish fit the Mac again (30 Dec, plankton thread; Gary's card, 30 Dec 08:34 Bangkok, "Yes, put them in")
+- Gary: "Refine the swirls. They are stuttering and I think they become somewhat angular"; "For the trailing specks, check the color".
+- What you will see: each kick or tail beat leaves a round curl with fine wisps that flow; the specks are the glow's own neon blue, white hot only in the brightest hearts.
+- ROOT CAUSES: a pattern turned by a formula had corners, and wisps swapped on one shared beat stuttered; now the water itself carries them (`look/plankton_water.glsl` STEP_FLOW). The specks held some green and red and the film bleached them.
+- FISH: since the plankton (PR 1005) `creature_school.gdshader` handed over 32 values, one more than an Apple chip takes; how much glow a fish wakes now rides in COLOR.a.
+- Not checked: cost on the Mac (the haze is drawn at half size instead of a third), the fish repair on a real Mac.
 
 ## The five close fish: red gills behind the gill cover, a bright mouth, whole gill covers (30 Dec, close fish thread with the eating thread; Gary's card, 30 Dec 06:42 Bangkok, "Yes, all five")
 - Gary: "Do we need gills or something cheap that looks like gills"; "Mouth cavity needs some love".
