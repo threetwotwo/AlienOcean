@@ -468,7 +468,7 @@ void fragment() {
 		vec3 d2 = sky_moon2.xyz, l2 = sea_isl(d2); vec2 side = normalize(vec2(-l2.y, l2.x)); puff *= 1.0 - smoothstep(3.0, 16.0, ms_fr); float off = dot(side, Rd0.xy) / max(length(Rd0.xy), 1e-3) + 0.3 * sky_moon2_c.w * puff, aside = off / (1.15 * sky_moon2_c.w); l2.xy += side * clamp(off, -sky_moon2_c.w, sky_moon2_c.w);
 		vec3 h2 = normalize(V + l2); float s22 = s2p * exp2(0.7 * puff);
 		vec3 g2 = sky_moon2_c.rgb * sky_moon2.w * path_law(h2.xy / max(h2.z, 0.05) - N.xy / max(N.z, 0.05), s22, h2.z, V.z, sv) * mix(1.0, tw_m, ms_far) * (sky_clouds(d2 + vec3(0.0, 0.028, 0.0)).a + sky_clouds(d2).a + sky_clouds(d2 - vec3(0.0, 0.028, 0.0)).a) / 3.0 * mix(0.15, 1.0, smoothstep(0.0, 0.075, V.z));      // (last: it rises out of the damp air, no blunt end on the horizon)
-		refl += mix(0.03, 1.0, pow(max(1.0 - aside * aside, 0.0), 1.3)) * g2 / (1.0 + dot(g2, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / (2.2 * GLINT_TOP));      // (more than the cool path may shine: dim, the night eye turns gold into grey)
+		refl += (mix(0.03, 1.0, pow(max(1.0 - aside * aside, 0.0), 1.3)) + vec3(0.86, 0.50, 2.6) * 0.34 * exp(-0.30 * aside * aside)) * g2 / (1.0 + dot(g2, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / (2.2 * GLINT_TOP));      // (more than the cool path may shine: dim, the night eye turns gold into grey; its skirt is rose and violet and lies over the cool path's side, so the two melt into each other: look/sky_map.glsl, melt())
 	}
 #endif
 	}
