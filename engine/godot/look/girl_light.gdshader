@@ -70,7 +70,7 @@ varying vec4 v_coat;       // moist, thin skin, brush stroke, how much of the pl
 varying float v_nv;
 varying float v_open;                                  // 1 = open skin, 0 = deep in a fold: light that creeps round or comes through ends there too, or lips, lids and hairline glow orange
 vec3 skin_white(vec3 l, vec3 to) { return mix(l, dot(l, vec3(0.2126, 0.7152, 0.0722)) * to, skin_hue * skin_v * step(0.001, skin_soft)); }
-varying vec3 v_fr; varying float v_sea; varying float v_round;      // how open the sea lies round her (w_sea_round)
+varying vec3 v_fr; varying float v_sea;      // how open the sea lies round her (w_sea_round)
 varying vec3 wpos;
 varying vec3 v_kind;
 uniform vec2 shut = vec2(0.0);                         // her hands: how far the left and the right palm's lines are pulled flat while she holds something; COLOR.a = where, above 0.5 on the left hand, below it on the right (27 Dec 2026)
@@ -111,13 +111,12 @@ void cloth(inout vec3 p, inout vec3 n, vec2 at, float loose, out vec2 pleat, out
 		if (q > 0.0) p += pl.xyz * sg * q * k.x * smoothstep(0.020, 0.055, abs(t));
 	}
 }
-uniform float round_k = 1.0;      // 1: a side that turns from the sun keeps its share only where the sun comes past the rocks (look/kept_shade.gdshaderinc sun_round); 0 = before 2 Jan 2027
 void vertex() {
 	v_form = form_from();
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_kind = COLOR.rgb; if (skin_v > 0.5 && far < 0.5) { v_kind.g *= 1.0 - parted; v_kind.b = max(v_kind.b, v_kind.g); } v_flat = max(COLOR.a * 2.0 - 1.0, 0.0) * shut.x + max(1.0 - COLOR.a * 2.0, 0.0) * shut.y; v_pleat = vec2(0.0); v_down = vec3(0.0, -1.0, 0.0);
 	if (cloth_on > 0.5 && far < 0.5 && COLOR.a > 0.004) { cloth(VERTEX, NORMAL, UV2, COLOR.a, v_pleat, v_down); wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 	v_n = (MODELVIEW_NORMAL_MATRIX * NORMAL); v_down = MODELVIEW_NORMAL_MATRIX * v_down;
-	v_round = sun_round(wpos); PORT_VIEW(wpos);
+	PORT_VIEW(wpos);
 }
 void fragment() {
 	vec3 base; vec3 kind = v_kind;
@@ -137,9 +136,9 @@ void fragment() {
 	float sa = mix(screen_ao(SCREEN_UV), 1.0, max(fold_soft, 0.35 * skin_v * step(0.001, skin_soft))); sa *= 1.0 - 0.9 * kind.b * skin_v;      // skin that lies against skin (tools/girl_light/suit_fine/folds.py): no edge light, no wet shine between her lips
 	vec3 rim = water_rim_k * pow(1.0 - v_nv, 3.0) * (1.0 - 0.7 * skin_v) * (1.0 - kind.b) * w_fill_at(z, 1.0);
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0) * bounce_k;
-	v_sea = mix(1.0, v_round, round_k); vec3 here = vec3(1.0);      // what this spot has of the open water's light: for her edge and her wet film
+	v_sea = 1.0; vec3 here = vec3(1.0);      // what this spot has of the open water's light: for her edge and her wet film
 	if (water_fill_ao > 0.5) {
-		vec3 fr = w_fill_here(wpos, nw, z, up); here = w_sheen_here(fr, z, up); v_sea = w_sea_round(here) * mix(1.0, v_round, round_k); rim *= here; fr = skin_white(fr, skin_fill) * form_at(nb, v_coat.ba, base);
+		vec3 fr = w_fill_here(wpos, nw, z, up); here = w_sheen_here(fr, z, up); v_sea = w_sea_round(here); rim *= here; fr = skin_white(fr, skin_fill) * form_at(nb, v_coat.ba, base);
 		AO = ao_reef(min(AO, sa), fr, z, up); v_open = smoothstep(0.35, 0.90, min(AO, sa));
 		vec3 own = ao_own(AO, base, 1.0); own = mix(own, max(own.r, max(own.g, own.b)) * mix(vec3(1.0, 0.86, 0.78), vec3(1.0), clamp(AO, 0.0, 1.0)), skin_v * step(0.001, skin_soft)); fr *= own; v_fr = fr; ALBEDO = base * fr; EMISSION = rim;      // the garden lets folds sink into the paint's own deep colour: right for a coral, but on her lids and beside her locks it was a red patch, like make-up
 	} else { EMISSION = base * skin_white(w_fill_at(z, up), skin_fill) * form_at(nb, v_coat.ba, base) + rim; AO = 0.0; v_open = smoothstep(0.35, 0.90, sa); }
