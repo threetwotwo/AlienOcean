@@ -14,10 +14,11 @@ const float RUN = 0.22;      // m/s, how fast a sheet of water a few tenths of a
 void main() {
 	ivec3 i = ivec3(gl_GlobalInvocationID), n = imageSize(now); if (any(greaterThanEqual(i, n))) return;
 	vec4 s = texelFetch(skin, i, 0); if (s.a < 0.5) { imageStore(now, i, vec4(0.0)); return; }
-	vec3 nn = s.rgb * 2.0 - 1.0; float nl = length(nn); nn = nl > 0.05 ? nn / nl : vec3(0.0); vec4 w = k.start > 0.5 ? vec4(0.0, 0.0, 9.0, 1.0) : imageLoad(was, i);
+	vec3 nn = s.rgb * 2.0 - 1.0; float nl = length(nn); nn = nl > 0.05 ? nn / nl : vec3(0.0); vec4 w = k.start > 1.5 ? vec4(1.0, 1.2, 0.0, 1.0) : k.start > 0.5 ? vec4(0.0, 0.0, 9.0, 1.0) : imageLoad(was, i);
 	float face = max(-dot(nn, k.rain.xyz), 0.0), open_ = 1.0; vec3 p = vec3(i) + 0.5 + nn * 1.2;
-	if (face > 0.0 && k.rain.w > 0.0) for (int j = 1; j < 40; j++) { ivec3 q = ivec3(floor(p - k.rain.xyz * float(j))); if (any(lessThan(q, ivec3(0))) || any(greaterThanEqual(q, n))) break; if (texelFetch(skin, q, 0).a > 0.5 && dot(vec3(q) - vec3(i), nn) > 1.1) { open_ = 0.06; break; } }
-	float in_ = k.rain.w * (0.06 + face * open_), under = dot(k.level.xyz, vec3(i) + 0.5) < k.level.w ? 1.0 : 0.0;
+	if (face > 0.0 && k.rain.w > 0.0) for (int j = 1; j < 40; j++) { ivec3 q = ivec3(floor(p - k.rain.xyz * float(j))); if (any(lessThan(q, ivec3(0))) || any(greaterThanEqual(q, n))) break; if (texelFetch(skin, q, 0).a > 0.5 && dot(vec3(q) - vec3(i), nn) > 1.1) { open_ = 0.03; break; } }
+	float in_ = k.rain.w * (0.015 + face * open_), under = dot(k.level.xyz, vec3(i) + 0.5) < k.level.w ? 1.0 : 0.0;
+	// (start: 1 = it was dry, 2 = it has just come up, wet all over)
 	// what runs in from above: along the skin, from where the water here would have come
 	vec3 way = k.down.xyz - nn * dot(k.down.xyz, nn); float steep = length(way); float come = 0.0, all = 0.0;
 	for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) {

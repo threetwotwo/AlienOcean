@@ -14,11 +14,11 @@ void vertex() {
 	vec3 cam = CAMERA_POSITION_WORLD, p = (h + vec3(0.0, g.y, 0.0)) * B + v * rain_k.y; p = cam + mod(p - cam + 0.5 * B, B) - 0.5 * B;
 	vec3 e = (VIEW_MATRIX * vec4(p, 1.0)).xyz; float z = -e.z, edge = 1.0 - smoothstep(0.38 * B, 0.5 * B, length(p - cam)); if (z > 0.25 && p.y > water_y - 9.0 && edge > 0.0 && rain_roof(p) > 0.5 && g.z < 0.15 + 0.85 * rain_k.x) {
 		float much = (0.35 + 0.9 * h.y) * rain_sheets(p.xz - rain_k.zw * (p.y - water_y)), px = 2.0 * z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), blur = max(0.8 / z - 0.5, 0.0) * 0.0035, real = mm * 0.0005 * (box == 0 ? 1.0 : box == 1 ? 1.25 : 2.0), wide = max(real + blur, 0.62 * px);
-		vec3 run = mat3(VIEW_MATRIX) * (v - eye_v); vec2 way = run.xy - e.xy / e.z * run.z; float len = length(way) * shutter * (box == 2 ? 2.2 : box == 1 ? 1.3 : 1.0) * 0.5; vec2 d = way / max(length(way), 1e-4);
+		vec3 run = mat3(VIEW_MATRIX) * (v - eye_v); vec2 way = run.xy - e.xy / e.z * run.z; float len = length(way) * shutter * (box == 2 ? 1.9 : box == 1 ? 1.25 : 1.0) * 0.5; vec2 d = way / max(length(way), 1e-4);
 		e.xy += d * c.y * (len + wide) + vec2(-d.y, d.x) * c.x * wide; POSITION = PROJECTION_MATRIX * vec4(e, 1.0);
 		vec3 V = normalize(p - cam), L = normalize(water_sun_air); vec3 up = sky_dome_nits(normalize(vec3(V.x * 0.5, 1.0, V.z * 0.5))), on = sky_dome_nits(normalize(vec3(V.x, 0.45, V.z)));
 		float cs = dot(V, L); col_ = (up * 0.45 + on * 0.50) * mix(0.85, 1.35, g.y) + step(0.0, L.y) * water_sun_lux * vec3(1.0, 0.95, 0.86) * (0.012 + 0.5 * pow(max(cs, 0.0), 24.0)) * 0.3;
-		k_ = vec3(clamp(strong * much * edge * smoothstep(0.25, 0.7, z) * (real / wide) * (box == 0 ? 0.62 : box == 1 ? 0.80 : 1.60), 0.0, 0.9), (len + wide) / wide, smoothstep(0.0, 0.004, blur));
+		k_ = vec3(clamp(strong * much * edge * smoothstep(0.45, 1.5, z) * mix(1.0, 0.3, smoothstep(2.0, 6.0, wide / px)) * (real / wide) * (box == 0 ? 0.62 : box == 1 ? 0.75 : 2.20), 0.0, 0.9), (len + wide) / wide, smoothstep(0.0, 0.004, blur));
 	}
 }
 void fragment() {

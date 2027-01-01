@@ -30,7 +30,7 @@ func _ready() -> void:
 		var n: Node3D = (load(FILES % i) as PackedScene).instantiate(); add_child(n); n.visible = i == 0
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.material_override = m
 		lods.append([n, Rig.new(n)])
-	WetBody.of(lods[0][0], wet_, 0.025, lods[2][0].find_children("*", "MeshInstance3D", true, false)).drops(220, 14)      # rain and sea water on him over the sea
+	WetBody.of(lods[0][0], wet_, 0.025, lods[2][0].find_children("*", "MeshInstance3D", true, false)).drops(50, 10)      # rain and sea water on him over the sea
 	if ResourceLoader.exists(LUGS):      # the sockets in his flanks that the dock's arms take him by (tools/atlas_dock)
 		lugs = (load(LUGS) as PackedScene).instantiate(); add_child(lugs); var m := paint(LUGS)
 		for mi: MeshInstance3D in lugs.find_children("*", "MeshInstance3D", true, false): mi.material_override = m

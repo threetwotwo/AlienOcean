@@ -81,6 +81,7 @@ global uniform float water_mirror_k;    // the contrast of the reef's image in t
 float mirror_way(float q) { return -8.0 * log(max((q - 0.1) / 0.9, 1e-3)); }   // m of water, from the picture's code (look/sea_mirror_post.glsl)
 vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }
 #include "res://look/hot_probe.gdshaderinc"
+#include "res://look/rain_sea.gdshaderinc"
 varying vec2 still;
 varying vec3 wi;                        // island world point
 // what hangs on the eye alone, not worked out in each pixel (as look/underwater_view; the split: look/water_physics WEye)
@@ -190,6 +191,7 @@ void fragment() {
 #ifdef SEA_TOUCH
 	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); S.xy += touch_top(wi.xy, tfp).yz;      // what breaks the surface leaves: dents, rings, wakes
 #endif
+	if (rain_k.x > 0.0) { vec3 rn_ = rain_rings(still, length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))); S.xy += rn_.xy * rain_roof(vec3(wi.x, water_y, -wi.y)); S.z += rn_.z; }      // rain seen from below: the same rings (look/rain_sea.gdshaderinc)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam) * 1.4 / max(wi.z - cam.z, 1.4)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));

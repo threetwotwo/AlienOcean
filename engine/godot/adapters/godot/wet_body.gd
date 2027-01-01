@@ -8,7 +8,7 @@ const DRIES := 1.0 / 75.0                     # of a film a second in still air
 const DEFINE := "#define WET"
 static var ON := OS.get_environment("AO_WET") != "0"
 var root: Node3D; var mats: Array = []; var cell := 0.1; var org := Vector3.ZERO; var n := Vector3i.ONE; var level := 0.0; var wind := 4.0; var live := false      # live: it wears its wet programs
-var _skin: ImageTexture3D; var _out := Texture3DRD.new(); var _due := 0.0; var _wet_until := -1.0; var _t := 0.0; var _start := true; var _dry := {}; var _rd := {}; var skin_points := PackedVector3Array(); var skin_ways := PackedVector3Array()
+var _skin: ImageTexture3D; var _out := Texture3DRD.new(); var _due := 0.0; var _wet_until := -1.0; var _t := 0.0; var _start := true; var _soaked := false; var _dry := {}; var _rd := {}; var skin_points := PackedVector3Array(); var skin_ways := PackedVector3Array()
 static var _coats := {}; static var all: Array[WetBody] = []
 var _from := []; var _reach := 0.0; var _mid := Vector3.ZERO; var _drops := Vector2i.ZERO; var wet := Vector2.ZERO      # what it is shaped from, when the sea first lets it go; wet: held, running, of a soft thing
 var _hit := PackedByteArray(); var hits: MeshInstance3D = null; var _awash := -1e9      # what leaps off it and drips from it (look/wet_hits.gdshader); when the sea last reached it
@@ -99,6 +99,7 @@ func tick(dt: float, water_y: Callable, see: bool) -> void:
 	var p := root.global_position + _mid; var y: float = water_y.call(p.x, p.z); var half := _reach if _reach > 0.0 else 3.5 if not _from.is_empty() else Vector3(n).length() * cell * 0.5; var rain := Rain.now.hard() if Rain.now else 0.0
 	if p.y - half < y: _awash = _t if p.y + half * 0.3 < y or _awash < -1e8 and p.y < y else _awash
 	if rain > 0.0 or p.y - half < y: _wet_until = _t + 150.0
+	if p.y + half * 0.5 < y: _soaked = true      # all of it is under: nothing is worked out down there, it comes up wet all over
 	var want := see and p.y + half > y; if want != live:
 		if want and not _from.is_empty(): _shape(); if _drops != Vector2i.ZERO: _make_drops(_drops.x, _drops.y)
 		_wear(want)
@@ -111,7 +112,7 @@ func tick(dt: float, water_y: Callable, see: bool) -> void:
 	_due += dt; if _due < 1.0 / TICKS: return
 	var b := root.global_basis.orthonormalized().inverse(); var d := b * Vector3.DOWN; var f := Vector3(Rain.now.lean.x, -1.0, Rain.now.lean.y).normalized() if Rain.now else Vector3.DOWN; f = b * f; var e := 0.5; var sl := Vector3(float(water_y.call(p.x - e, p.z)) - float(water_y.call(p.x + e, p.z)), 2.0 * e, float(water_y.call(p.x, p.z - e)) - float(water_y.call(p.x, p.z + e))).normalized()
 	var lv := b * sl; var at := lv.dot(b * (Vector3(p.x, y, p.z) - p) - org) / cell; var dry := DRIES * (1.0 + 0.12 * wind) * (0.0 if rain > 0.05 else 1.0)
-	RenderingServer.call_on_render_thread(_step.bind(PackedFloat32Array([d.x, d.y, d.z, 0.0, f.x, f.y, f.z, rain * WETS, lv.x, lv.y, lv.z, at, minf(_due, 0.2), dry, cell, 1.0 if _start else 0.0]))); _due = 0.0; _start = false
+	RenderingServer.call_on_render_thread(_step.bind(PackedFloat32Array([d.x, d.y, d.z, 0.0, f.x, f.y, f.z, rain * WETS, lv.x, lv.y, lv.z, at, minf(_due, 0.2), dry, cell, 2.0 if _soaked else 1.0 if _start else 0.0]))); _due = 0.0; _start = false; _soaked = false
 func _wear(yes: bool) -> void:
 	live = yes
 	for m: ShaderMaterial in mats:

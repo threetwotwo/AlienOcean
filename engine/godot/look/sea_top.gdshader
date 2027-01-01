@@ -154,7 +154,7 @@ void fragment() {
 	for (int k = 0; k < 2; k++) for (int c = 2; c < 4; c++) { float L = sea_c_sel(sea_patch, c); vec2 u = (still + ww_turn(k == 0 ? go_.xy : go_.zw)) / L; rs += (k == 0 ? turn_ : 1.0 - turn_) * textureGrad(sea_deriv, vec3(u, float(c)), dFdx(u), dFdy(u)).xy; }
 	vec2 S_ = mix(S.xy, 1.5 * rs, ww_w) * (1.0 - 0.6 * smoothstep(0.1, 0.5, wf) * ww_w); vec3 ta = vec3(1.0, 0.0, 0.0) - rn * rn.x; ta = normalize(ta + vec3(1e-5, 0.0, 0.0)); N = normalize(rn - S_.x * ta - S_.y * cross(rn, ta));
 #endif
-	vec3 rn_ = rain_rings(still, length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))); rn_ *= rain_roof(vec3(wi.x, water_y, -wi.y)); S.z += rn_.z;      // rain: each drop's ring (look/rain_sea.gdshaderinc)
+	vec3 rn_ = rain_rings(still, length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))); rn_.xy *= rain_roof(vec3(wi.x, water_y, -wi.y)); S.z += rn_.z;      // rain: each drop's ring (look/rain_sea.gdshaderinc)
 	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
