@@ -112,7 +112,7 @@ func build(k: String, kind: String) -> Dictionary:
 		a["full"] = a.indices
 		a["bytes"] = TerrainMesherScript.index_bytes(a.full, _stride(a.n))
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
-	_mut.lock(); stats.built += 1; stats.build_ms += ms; stats.max_build_ms = maxf(stats.max_build_ms, ms); _mut.unlock()
+	_mut.lock(); stats.built = int(stats.built) + 1; stats.build_ms = float(stats.build_ms) + ms; stats.max_build_ms = maxf(stats.max_build_ms, ms); _mut.unlock()
 	return a
 
 ## Main thread: the drawn LIVE cell (mesh + collider) or FAR node (mesh, holes registered) from finished arrays.

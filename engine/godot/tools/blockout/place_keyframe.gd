@@ -52,13 +52,13 @@ func _coral(t: Dictionary) -> void:
 			for mi in b.draw:
 				var who: Array = mi.get_meta("who", _was.get(mi.multimesh.mesh, [])); mi.set_meta("who", who)
 				if not who.is_empty(): mi.multimesh.mesh = kit[who[0]].mesh[who[1]]
-	if t.has("stone"):      # "stone": {"begins": "cave", "tile": path before _c.png, any value of look/rock_surface.gdshader}: another skin on the walls whose names begin so
+	if t.has("stone"):      # "stone": {"begins": "cave", "tile": path before _c.png, any value of look/rock_surface.gdshader}: another skin on the walls whose names begin so ("named": "v8_head_*" = the reusable rocks)
 		var c := DressCell.new()
-		for w in root.find_children("Rock_%s*" % t.stone.begins, "MeshInstance3D", true, false):
-			var q: ShaderMaterial = w.material_override
+		for w in root.find_children(t.stone.named if t.stone.has("named") else "Rock_%s*" % t.stone.begins, "MeshInstance3D", true, false):
+			var q := w.material_override as ShaderMaterial; if q == null: continue
 			for k in t.stone:
 				if k == "tile": q.set_shader_parameter("wide_c", _tex(c, t.stone.tile + "_c.png", false)); q.set_shader_parameter("wide_top", _tex(c, t.stone.tile + "_c.png", false)); q.set_shader_parameter("wide_n", _tex(c, t.stone.tile + "_n.png", true))
-				elif k != "begins": q.set_shader_parameter(k, t.stone[k])
+				elif not k in ["begins", "named"]: q.set_shader_parameter(k, t.stone[k])
 		c.free()
 var _texs := {}
 var _was := {}

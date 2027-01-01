@@ -82,7 +82,7 @@ vec3 coral_life_paint(vec3 own, float light, vec4 lv, vec3 lw) {      // (the tw
 	vec3 deep = c * sqrt(c / top) * 0.41; deep = mix(deep, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(0.42, 0.22, 0.52), 0.12 + 0.55 * warm);
 	c = mix(c, mix(min(deep, c), deep, life_form.x), lw.z);      // (one surface never gains in any channel: in blue water the plum's blue made a table's dark underside pale)
 	c *= k; c *= min(1.0, 0.64 / max(max(c.r, max(c.g, c.b)), 1e-3));      // (whole, not channel by channel: a cream or lilac cut only in its brightest channel went to chalk in the sun)
-	return c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(life_rich * clamp(1.0 - k, 0.0, 0.6)));
+	return c * pow(max(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(1e-4)), vec3(life_rich * clamp(1.0 - k, 0.0, 0.6)));
 }
 
 // the sun that comes through the thin growing edge from behind, in the paint's own deep colour (skin_through is the same law for flesh and fans). A tip lies in its own shadow there, so the shadow map may take only part of it: THIN_LIT is what stays
