@@ -13,7 +13,7 @@ const PASS_S := 9.0          # s
 const LOW := [[-15.0, 0.0, 0.0], [-13.0, -0.26, 0.55], [-11.0, -1.19, 0.53], [-9.5, -2.3, -0.17], [-8.0, -2.54, -1.01], [-6.8, -2.18, -1.01], [-5.6, -1.14, -0.12], [-4.6, 0.02, 0.81], [-3.7, 0.64, 1.41], [-2.9, 0.67, 1.25], [-2.1, 0.66, 0.98], [-1.3, 0.55, 0.62], [-0.6, 0.33, 0.25], [0.1, -0.82, -1.0], [0.8, -1.27, -1.17], [1.5, -1.37, -1.16], [2.2, -1.15, -1.12], [3.0, -0.77, -1.02], [4.4, -0.48, -0.99], [6.0, -0.17, -0.84], [8.0, 0.06, -0.6], [10.0, 0.14, -0.47], [13.0, 0.16, -0.26], [17.0, 0.07, -0.12], [21.0, 0.0, 0.0]]
 const WIND := 260.0          # how many times as fast as in play the clouds go by at the fastest
 const OWN := {"cover": 0.0, "ev": 0.0, "sun_in_air": 0.0, "dull": 1.0, "true_air": 1.0, "rainbow": 0.0, "under": {"ev": 0.0, "dim": 1.0, "dull": 1.0, "glow": 1.0, "sun": 1.0, "top": 0.0, "sky": [1.0, 1.0, 1.0], "side": [0.0, 0.0, 0.0], "rods": 0.0, "rim": 0.0},
-	"motes": {"n": 1.0, "k": 1.0, "mm": 1.0, "far": 1.0, "churn": 1.0, "sink": 1.0, "glint": 1.0, "tint": [1.0, 1.0, 1.0]},
+	"haze": WorldRoot.HAZE_OWN, "motes": {"n": 1.0, "k": 1.0, "mm": 1.0, "far": 1.0, "churn": 1.0, "sink": 1.0, "glint": 1.0, "tint": [1.0, 1.0, 1.0]},
 	"stars": StarField.WAYS, "moons": StarField.FACE,
 	"air": {"haze": 1.0, "ozone": 1.0, "vivid": 1.0, "sight_km": 30.0, "no_green": 0.6, "light": 1.0, "tint": [1.0, 1.0, 1.0]}}      # what a mood that does not name them means
 var game: Object; var a := {}; var b := {}; var h0 := 0.0; var h1 := 0.0; var p := 0.0; var w := 0.0; var t := 0.0; var late := false
@@ -94,6 +94,6 @@ func _process(dt: float) -> void:
 	k.time_s = k.time_s + fast * dt if not late else -WIND * (1.0 - p) * (1.0 - p) * PASS_S * 0.5      # (the new clouds arrive where they were composed)
 	var m := _mixed() if t < PASS_S else b
 	if t < PASS_S: m["tilt"] = (a if h < _change else b).get("tilt", {})
-	r.held_ev = _hold(e) if t < PASS_S and e0 * e1 < 0.0 else 0.0; r.sky_mood = m; r._set_motes(); k.mood = m; k._stale = true; r.sky_overcast = float(m.get("cover", 0.0)); r._take_sea()
+	r.held_ev = _hold(e) if t < PASS_S and e0 * e1 < 0.0 else 0.0; r.sky_mood = m; r._set_motes(); r._set_haze(); k.mood = m; k._stale = true; r.sky_overcast = float(m.get("cover", 0.0)); r._take_sea()
 	r.run_day = (h + (_first if h < _change else _day)) if t < PASS_S else NAN; game.clock.set_hours(h if t < PASS_S else h1); r.hours = game.clock.hours; r.lit_anew.emit()
 	if t >= PASS_S: k.share = 1.0; k.veil = 1.0; k.hold_turn = NAN; k.time_s = 0.0; woke.emit(); remove_from_group(&"sleep_fade"); queue_free()

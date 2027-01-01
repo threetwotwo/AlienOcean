@@ -319,15 +319,27 @@ func _set_motes() -> void:
 	var part := of_level("motes_far", 1.0) * float(w.get("far", 1.0)) * n / 20.0
 	if part > 0.0 and far == null: far = SnowFar.new(); far.motes = near; add_child(far)
 	if far: far.visible = part > 0.0; var f := far.material_override as ShaderMaterial; f.set_shader_parameter("share", part); f.set_shader_parameter("snow_k", k); f.set_shader_parameter("size_k", mm)
+## How far one sees in the water: the place says how clear it is, the mood of the sky what the weather and the light make of that ("haze" in moods.json; a mood that says nothing leaves the place as it is).
+## silt: x the fine stuff that whitens the distance, clear: x the metres in front of her eye before it comes in, cdom: + yellow substance (greener, darker; what a storm washes off the land), glow: x how brightly the haze shines (thick haze under a bright sky dims itself: most of the light is spent before it reaches her)
+const HAZE_OWN := {"silt": 1.0, "clear": 1.0, "cdom": 0.0, "glow": 1.0}
+func of_water(k: String, own: float) -> float:
+	var v := of_level(k, own); var h := lerpf(float(sky_mood.get("haze", {}).get(k, HAZE_OWN[k])), HAZE_OWN[k], room_says(k))      # (a cave whose own water the place describes keeps it: the weather stays outside)
+	return v + h if k == "cdom" else v * h
+func _set_haze() -> void:
+	if _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
+	var c := of_water("cdom", _lw_own[1]); var s := of_water("silt", _lw_own[2]) * silt_left
+	if c == cdom and s == scat_k: return
+	cdom = c; scat_k = s
+	if caustics: caustics._push()
 var _net_hue := 0.0      # "net_hue" as the materials have it: the screen pass packs it only while they unpack it
 var silt_left := 1.0      # the share of the silt that hangs under the roof over her (SkyShare). Every step of a room took the whole silt back for a picture or more: the water in a cave's door went pale and dark again (1 Jan 2027)
 func _take_level_water() -> void:
 	if _lw == level_water.get("id", 0): return
-	if _lw == 0 or _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
+	if (_lw == 0 and not sky_mood.has("haze")) or _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
 	_lw = level_water.get("id", 0)
 	floor_y = LagoonWaterField.SURFACE_Y - level_water.depth if level_water.has("depth") else _lw_own[0]
 	light_neutral_z = of_level("neutral", light_neutral_z)      # (floor_y has just put its own back)
-	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2]) * silt_left; sky_fill_k = of_level("fill", _lw_own[3])
+	_set_haze(); sky_fill_k = of_level("fill", _lw_own[3])
 	if caustics: caustics._push()
 	_set_motes()
 	_take_sea()
@@ -539,11 +551,11 @@ func set_sky_mood(n: String, its_hour := true) -> void:
 func _wear_mood(n: String, its_hour: bool) -> void:
 	if n == "":
 		if sky_map: sky_map.off(); sky_map.free_rd_later(); sky_map = null; sky_overcast = 0.0
-		sky_mood = {}; _set_motes(); return
+		sky_mood = {}; _set_motes(); _set_haze(); return
 	var mood := SkyMap.named(n); if mood.has("draft") and not SkyMap.DRAFTS: push_error("sky mood %s is a draft: %s" % [n, mood.draft]); return
 	sky_mood = mood
 	if sky_mood.is_empty(): push_error("no sky mood " + n); return
-	_set_motes()
+	_set_motes(); _set_haze()
 	if sky_map == null: sky_map = SkyMap.new(); sky_map.setup()
 	sky_overcast = float(sky_mood.get("cover", 0.0))
 	if its_hour: hours = 24.0 * floorf(hours / 24.0) + float(sky_mood.hour)
@@ -1075,7 +1087,7 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	g.org = Vector4(roundf(at.x / tx) * tx, roundf(at.y / tx) * tx, wide, 1.0 / s_far if s_far > 1e-4 else 1.0)
 	var high := maxf(float(get_viewport().get_visible_rect().size.y) * get_viewport().scaling_3d_scale, 1.0)
 	g.k = Vector4(bend, tx, clampf(roof_light, 0.0, 1.0), 4.0 * tan(deg_to_rad(vc.fov) * 0.5) / high)      # (a texel of the half size picture)
-	var op := _water_optics(); var de := (1.0 - 0.81) if GLOW_DE else 1.0; var clear := of_level("clear", CLEAR_M)
+	var op := _water_optics(); var de := (1.0 - 0.81) if GLOW_DE else 1.0; var clear := of_water("clear", CLEAR_M)
 	var silt := WaterOptics.silt(scat_k) * lagoon_share(water.level)
 	var kd: float = (_art_k((op.a + op.bb) / _sun_w.y) as Vector3).lerp((op.a + op.bb) / _sun_w.y, smoothstep(light_neutral_z, 2.0 * light_neutral_z, water.level - eye.y)).y
 	g.loss = Vector4(op.a.y + op.b.y * de, kd, 1.0 / maxf(clear if clear > 0.0 else SILT_M, 0.01), clampf(1.0 if clear > 0.0 else silt / maxf(op.b.y, 1e-6), 0.0, 1.0) if clear > 0.0 or SILT_M > 0.0 else 0.0)
@@ -1629,7 +1641,7 @@ func _level_numbers() -> void:
 	ShaderNumbers.put("water_ocean_depth", ocean_depth)
 	ShaderNumbers.put("water_fill_ao", 1.0 if fill_occluded else 0.0)
 	ShaderNumbers.put("water_zref", z_ref)
-	ShaderNumbers.put("water_clear", 1.0 if of_level("clear", CLEAR_M) > 0.0 else 0.0)
+	ShaderNumbers.put("water_clear", 1.0 if of_water("clear", CLEAR_M) > 0.0 else 0.0)
 	ShaderNumbers.settle()
 
 ## A level's settings before its things are built and handed to the graphics card: a place draws while it loads (FirstPicture), and what was drawn with the lagoon's numbers was
@@ -1656,7 +1668,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	for u: String in UNDER: ShaderNumbers.put(u, lerpf(UNDER[u][1], of_level({"water_under_hue": "under_hue", "water_under_edge": "under_edge", "water_mirror_k": "under_reef"}.get(u, ""), UNDER[u][0]), _sunny))
 	rs.global_shader_parameter_set("water_far_paint", lerpf(1.0, FAR_PAINT, lagoon_share(water_y)))
 	rs.global_shader_parameter_set("water_b", b); _water_b = b
-	var clear := of_level("clear", CLEAR_M)
+	var clear := of_water("clear", CLEAR_M)
 	rs.global_shader_parameter_set("water_silt", Vector2(WaterOptics.silt(scat_k) * lagoon_share(water_y), clear if clear > 0.0 else SILT_M))
 	rs.global_shader_parameter_set("water_kd", _art_k((a + bbv) / tr.y))
 	rs.global_shader_parameter_set("water_ku", _art_k((a + bbv) / 0.75))
@@ -1671,7 +1683,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_exposure", exposure)
 	live_exposure = exposure
 	rs.global_shader_parameter_set("sea_glint_soft", MOON_GLINT * (1.0 - _day_eye))
-	live_glow = glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny) * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye) * _under("glow", 1.0)
+	live_glow = glow_k * lerpf(1.0, of_water("glow", SUNNY_GLOW), _sunny) * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye) * _under("glow", 1.0)
 	rs.global_shader_parameter_set("water_glow_k", live_glow)
 	_sea_top = beam_h_lux * WaterOptics.FRESNEL_SUN + maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k * roof_light; _sea_kd = _art_k((a + bbv) / tr.y).dot(Vector3(0.2126, 0.7152, 0.0722))
 	rs.global_shader_parameter_set("water_far_sand", WorldTextures.wet_albedo(FAR_SAND, WorldTextures.wet_k))   # the far stand-in floor is wet too (look/wet_ground.gdshaderinc)

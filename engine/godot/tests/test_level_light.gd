@@ -143,6 +143,14 @@ func _bounce(level: Node) -> void:
 	WorldRoot.set_light({"water": {"ev": -0.6, "silt": 1.0}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}, Transform3D.IDENTITY, level); wr.silt_left = 0.3; var silts := [9.0, 0.0]
 	for i in 400: if WorldRoot.room_step(Vector3(0.05 * i, LagoonWaterField.SURFACE_Y - 5.0, 0)): wr._take_level_water(); silts = [minf(silts[0], wr.scat_k), maxf(silts[1], wr.scat_k)]
 	wr.silt_left = 1.0; _say("T30 a room's steps leave the water under a roof as clear as it was: silt least, most %s" % [silts], is_equal_approx(silts[0], 0.3) and is_equal_approx(silts[1], 0.3))
+	# T32: the weather's own haze ("haze" in moods.json) over the place's: worn twice it counts once, a cave with water of its own keeps it, and with the mood it goes
+	var was_mood := wr.sky_mood; var haze := []; var sea_ := {"water": {"silt": 1.2, "clear": 6.0, "cdom": 0.02}, "rooms": [{"what": "a cave", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"silt": 1.8, "clear": 3.0, "cdom": 0.04}}]}
+	var see := func() -> void: wr._take_level_water(); wr._set_haze(); haze.append([snappedf(wr.scat_k, 0.001), snappedf(wr.of_water("clear", 1.0), 0.001), snappedf(wr.cdom, 0.001)])
+	WorldRoot.set_light(sea_, Transform3D.IDENTITY, level); WorldRoot.room_step(Vector3(40, LagoonWaterField.SURFACE_Y - 5.0, 0)); wr.sky_mood = {}; see.call()
+	wr.sky_mood = {"haze": {"silt": 5.0, "clear": 0.5, "cdom": 0.05}}; see.call(); see.call()
+	WorldRoot.room_step(Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0)); see.call()
+	WorldRoot.room_step(Vector3(40, LagoonWaterField.SURFACE_Y - 5.0, 0)); wr.sky_mood = {}; see.call(); wr.sky_mood = was_mood; wr._set_haze()
+	_say("T32 the weather's haze: none, worn, worn again, in a cave of its own, gone: %s" % [haze], haze == [[1.2, 6.0, 0.02], [6.0, 3.0, 0.07], [6.0, 3.0, 0.07], [1.8, 3.0, 0.04], [1.2, 6.0, 0.02]])
 	# T31: how far the meter may open
 	WorldRoot.set_light({"water": {"ev": -0.6}}, Transform3D.IDENTITY, level); WorldRoot.room_step(Vector3.ZERO); var opens := []; var day := wr._day_eye
 	for q: Array in [[1.0, 5.0, 1.0], [0.1, 5.0, 1.0], [0.1, 5.0, 0.0], [0.1, 60.0, 1.0]]: wr.sky_seen = q[0]; wr._day_eye = q[2]; opens.append(snappedf(wr.meter_opens(q[1], 0.0), 0.01))
