@@ -848,8 +848,9 @@ func step(env: Dictionary = {}) -> void:
 ## (look_R >= env_period x burst_v x dt, checked in setup), so only those are swept. Main thread only (physics).
 func guard(seg: Callable) -> void:
 	hits = 0
+	var unseen: bool = steps < p.env_period      # not every fish has looked round once: "no rock near" is only where it starts from (29 Dec 2026: a baitfish set down half a millimetre before a rock swam into it in its third step and stayed there)
 	for i in N:
-		if _wall_pt[i].x == INF and _swept[i] == 0 and x_prev[i].distance_to(x[i]) < p.look_R - p.env_period * p.burst_v * dt: continue
+		if not unseen and _wall_pt[i].x == INF and _swept[i] == 0 and x_prev[i].distance_to(x[i]) < p.look_R - p.env_period * p.burst_v * dt: continue
 		var a := origin + x_prev[i] * bl
 		var h: Dictionary = seg.call(a, origin + x[i] * bl)
 		if h.is_empty(): continue

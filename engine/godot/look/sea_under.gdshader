@@ -23,6 +23,7 @@ shader_type spatial;
 // one program for each (SeaSurface.under_program): what is never needed together is not carried together, and the one that swims along is a quarter lighter
 render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_disabled, depth_draw_always;
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/shader_numbers_under.gdshaderinc"   // its own settings, which change with the hour and the mood
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sky_dome.gdshaderinc"
 #include "res://look/sea_waves.gdshaderinc"
