@@ -49,6 +49,8 @@ var _fo_room := 1.0
 ## comes to her shoulder and narrows, and the look turns gently to it. It only offers: the player's stick takes the look back at once (HANDS_OFF s), her raised camera is never touched. INF = no such moment.
 var lean_at := Vector3.INF
 const LEAN := {"dist": 1.12, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 1.02, "shoulder_y": 0.50, "ots_fov": 35.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
+const LEAN_NEAR := 2.4          # m: what is worth seeing farther from the lens than this is drawn nearer by a longer lens, so it stays as large (29 Dec: a fish 4 m off was half as large as the snapper)
+const LEAN_LONG := 0.55         # the longest lens: so much of the usual width
 const LEAN_HL := 0.70           # s
 const HANDS_OFF := 1.6          # s without the stick before the look turns by itself again
 const LEAN_TURN := 0.60         # rad/s at most
@@ -174,6 +176,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	if near > 1e-3:
 		var np: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); np.merge(last_frame.get("camera_profile", {}), true)
 		for k in LEAN: np[k] = lerpf(float(np[k]), float(LEAN[k]), near)
+		if not last.is_empty() and _lean_p.is_finite(): np.ots_fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(float(np.ots_fov)) / 2.0) * lerpf(1.0, clampf(LEAN_NEAR / maxf(last.pos.distance_to(_lean_p), 0.1), LEAN_LONG, 1.0), near)))
 		np.look_ahead = lerpf(float(np.look_ahead), clampf(_lean_p.distance_to(last_frame.pos), 0.9, 6.0), near); last_frame["camera_profile"] = np
 	else: _lean_p = Vector3.INF
 	if over > 1e-3 and lie_line.size() == 2: last_frame["line_at"] = lie_line[0]; last_frame["line_dir"] = lie_line[1]
