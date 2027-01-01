@@ -50,10 +50,10 @@ func _mesh() -> void:
 		var V: PackedVector3Array = S[at["brow_" + sd]][Mesh.ARRAY_VERTEX]; var shut: PackedVector3Array = S[at["eye_close_" + sd]][Mesh.ARRAY_VERTEX]; var side := -1.0 if sd == "l" else 1.0; var least := INF; var great := 0.0; var gap := 0.0; var lid := 0.0; var n := 0; var skin := []
 		for i in P.size():
 			var d := V[i] - P[i] * (1.0 - rel)
-			if C[i].b < 0.9 and d.length() > 1e-4: skin.append(i)
+			if C[i].b < 0.2 and d.length() > 1e-4: skin.append(i)
 			if C[i].b > 0.9 and C[i].g < 0.1 and P[i].y < 1.459 and P[i].x * side > 0.0: lid = maxf(lid, d.length())      # her lashes
 		for i in P.size():
-			if not (C[i].b > 0.9 and C[i].g < 0.1 and P[i].y > 1.462 and P[i].x * side > 0.0): continue
+			if not (C[i].b > 0.2 and C[i].g < 0.1 and P[i].y > 1.462 and P[i].x * side > 0.0): continue      # her brows: 0.3 since shut_in.py, the skin round them 0
 			n += 1; var d := V[i] - P[i] * (1.0 - rel); least = minf(least, d.length()); great = maxf(great, d.length())
 			if n % 9 != 0: continue
 			var near := INF; var j := -1

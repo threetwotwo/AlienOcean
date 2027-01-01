@@ -20,6 +20,7 @@ void fragment() {
 	// (the ground wore the same bands as the water round the ship for an hour: too many stripes. Now one arc speaks for each side, look/small_sea_near.gdshader, and the ground only glows where it is close)
 	col *= mix(1.0, 0.55, smoothstep(0.20, 0.90, r));      // the ship's own place is the bright one
 	if (sonar >= 0.0) { float s = length(d.xz) - sonar; col += vec3(0.55, 0.85, 1.0) * exp(-s * s / (range * range * 0.0009)) + vec3(0.03, 0.10, 0.20) * smoothstep(-0.30 * range, 0.0, s) * step(s, 0.0); }
+	if (open < 1.0) { float s = r - open * 1.25; col += vec3(0.50, 0.82, 1.0) * (exp(-s * s / 0.0006) * 1.1 + 0.22 * exp(s / 0.10) * step(s, 0.0)) * smoothstep(0.0, 0.10, open) * (1.0 - smoothstep(0.75, 1.0, open)); }      // as the ship wakes it runs outward behind one bright line
 	here *= 1.0 - smoothstep(0.80, 1.0, r);
 	if (!FRONT_FACING) col = vec3(0.010, 0.042, 0.080);      // the inside of a rock that the glass cuts through: dark water, not a brown hole
 	ALBEDO = own_colour(col) * 1.25 * here * glow; ALPHA = 0.9 * here * glow;      // unshaded = already in the camera's units

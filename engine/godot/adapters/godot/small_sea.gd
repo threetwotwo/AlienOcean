@@ -16,22 +16,22 @@ const PANE_Z := -0.0045; const TEXT_Z := -0.0062      # where the glass lies, an
 const INK := Color(0.78, 0.93, 0.90); const LIFE := Color(0.62, 1.0, 0.66); const OCHRE := Color(1.0, 0.66, 0.20); const PALE := Color(0.94, 0.97, 0.94)
 
 var c: SubCockpit; var half := Vector3(0.2, 0.11, 0.12); var range_ := WIDE; var near := {"m": INF, "at": Vector3.ZERO}      # the nearest thing: m from the hull, where (world)
-var _front: ShaderMaterial; var _sea: ShaderMaterial; var _toy: ShaderMaterial; var _dots: ShaderMaterial; var _in: Node3D; var _ship: MeshInstance3D; var _many: MultiMesh; var _round: ShaderMaterial; var _roof: ShaderMaterial; var _bands: Array[MeshInstance3D] = []; var gap := PackedFloat32Array(); var _arc := PackedFloat32Array(); var roof := 9.0; var _deep: Label3D; var _wave: MeshInstance3D; var _pane: ShaderMaterial; var _boost_is: Label3D; var _left: MeshInstance3D; var _all: MeshInstance3D; var _full := BOOST_S; 
+var _front: ShaderMaterial; var _sea: ShaderMaterial; var _toy: ShaderMaterial; var _hull: ShaderMaterial; var _dots: ShaderMaterial; var _in: Node3D; var _ship: MeshInstance3D; var _many: MultiMesh; var _round: ShaderMaterial; var _roof: ShaderMaterial; var _bands: Array[MeshInstance3D] = []; var gap := PackedFloat32Array(); var _arc := PackedFloat32Array(); var roof := 9.0; var _deep: Label3D; var _wave: MeshInstance3D; var _pane: ShaderMaterial; var _boost_is: Label3D; var _left: MeshInstance3D; var _all: MeshInstance3D; var _full := BOOST_S; 
 
 func setup(cockpit: SubCockpit, rec: Dictionary) -> void:
 	c = cockpit; name = "SmallSea"; transform = SubCockpit.lies(rec, 1); half = Vector3(float(rec.size[0]) * 0.5, float(rec.size[1]) * 0.5, rec.deep); _in = Node3D.new(); _in.top_level = true; add_child(_in)
 	var mat := func(path: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load(path); return m
 	var put := func(mesh: Mesh, m: Material, to: Node3D) -> MeshInstance3D: var i := MeshInstance3D.new(); i.mesh = mesh; i.material_override = m; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.visibility_range_end = SubCockpit.NEAR; to.add_child(i); return i
-	_sea = mat.call("res://look/small_sea.gdshader"); _toy = mat.call("res://look/small_sea_toy.gdshader"); _dots = _toy
+	_sea = mat.call("res://look/small_sea.gdshader"); _toy = mat.call("res://look/small_sea_toy.gdshader"); _hull = mat.call("res://look/small_sea_toy.gdshader"); _dots = _toy
 	_front = mat.call("res://look/small_sea_front.gdshader"); _front.render_priority = 5; _sea.render_priority = 6      # all of it after the big dome (2) and the lamps' cones (3), whose middles lie nearer to her eye than this display
 	for m: ShaderMaterial in [_front, _sea]: m.set_shader_parameter("wide", R); m.set_shader_parameter("stage", Vector2(half.x, half.y)); m.set_shader_parameter("cells", float(CELLS)); m.set_shader_parameter("heights", c._tex); m.set_shader_parameter("span", c.SPAN)
 	_front.next_pass = _sea; var g := put.call(_grid(), _front, _in) as MeshInstance3D; g.custom_aabb = AABB(Vector3.ONE * -R, Vector3.ONE * 2.0 * R)
-	_ship = put.call(null, _toy, _in)
+	_ship = put.call(null, _hull, _in)
 	var s := SphereMesh.new(); s.radius = 1.0; s.height = 2.0; s.radial_segments = 10; s.rings = 5; _many = MultiMesh.new(); _many.transform_format = MultiMesh.TRANSFORM_3D; _many.use_colors = true; _many.mesh = s; _many.instance_count = MARKS; _many.visible_instance_count = 0
 	var mm := MultiMeshInstance3D.new(); mm.multimesh = _many; mm.material_override = _dots; mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mm.custom_aabb = g.custom_aabb; _in.add_child(mm)
 	_round = mat.call("res://look/small_sea_near.gdshader"); _roof = mat.call("res://look/small_sea_near.gdshader"); _roof.set_shader_parameter("roof", 1.0); gap.resize(c.DIRS); gap.fill(c.ROOM); _arc = gap.duplicate()
 	for m: ShaderMaterial in [_round, _roof]: m.render_priority = 7; m.set_shader_parameter("wide", R); m.set_shader_parameter("stage", Vector2(half.x, half.y)); var b := put.call(_belt(), m, _in) as MeshInstance3D; b.custom_aabb = g.custom_aabb; _bands.append(b)
-	_toy.set_shader_parameter("stage", Vector2(half.x, half.y))
+	for m: ShaderMaterial in [_toy, _hull]: m.set_shader_parameter("stage", Vector2(half.x, half.y))
 	var word := func(at: Vector2, high: float, side: int, col: Color, t := "") -> Label3D:      # at: the foot of its letters; high: m of a capital letter
 		var l := Label3D.new(); var size := 96; var px := high / (size * CAP); l.font = c._font; l.font_size = size; l.pixel_size = px; l.outline_size = 20; l.outline_modulate = Color(0.0, 0.015, 0.030, 0.8); l.outline_render_priority = 8; l.shaded = false; l.horizontal_alignment = side as HorizontalAlignment; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; l.modulate = col; l.render_priority = 9; l.visibility_range_end = SubCockpit.NEAR; l.text = t
 		l.position = Vector3(at.x, at.y - c._font.get_descent(size) * px, TEXT_Z); add_child(l); return l
@@ -98,11 +98,11 @@ func _least_gap() -> float:
 	return m
 
 func step(dt: float) -> void:
-	_full = 0.0 if c.v.sub.boost < 99.5 else _full + dt; _nearest(); var side := minf(c._least(), c.over); var close := minf(side, c.under * 1.5 + 0.3); var want := lerpf(TIGHT, WIDE, smoothstep(1.4, c.ROOM - 0.2, close)); range_ = want if _in.visible == false else range_ + (want - range_) * (1.0 - exp(-dt / EASE))      # as she looks at it first it is already set to what is round her
+	_full = 0.0 if c.v.sub.boost < 99.5 or c.waking.bars < 3 else _full + dt; _nearest(); var side := minf(c._least(), c.over); var close := minf(side, c.under * 1.5 + 0.3); var want := lerpf(TIGHT, WIDE, smoothstep(1.4, c.ROOM - 0.2, close)); range_ = want if _in.visible == false else range_ + (want - range_) * (1.0 - exp(-dt / EASE))      # as she looks at it first it is already set to what is round her
 	for i in c.DIRS: gap[i] += (c.ring[i] - gap[i]) * (1.0 - exp(-12.0 * dt))      # each way is felt ten times a second: the bands glide between
 	for i in c.DIRS: _arc[i] = minf(gap[i], minf(gap[(i + 1) % c.DIRS], gap[(i + c.DIRS - 1) % c.DIRS]) + 0.15)      # drawn a little wider than the rock: whole arcs, not crumbs
 	roof += (c.over - roof) * (1.0 - exp(-12.0 * dt))
-	var deep := "%d m" % roundi(c.depth); if deep != _deep.text: _deep.text = deep
+	var deep := "%d m" % roundi(c.depth * c.waking.counts()); if deep != _deep.text: _deep.text = deep
 
 func _dot(i: int, at: Vector3, size: float, col: Color, shine := 0.9) -> int:      # at: from the ship, in the ball's own metres
 	if i >= MARKS: return i
@@ -114,20 +114,21 @@ var _turn := Basis.IDENTITY      # the world seen in the display's axes
 
 ## once a picture: everything where the ship is drawn, not where the tick left it
 func draw() -> void:
-	var g := c.shine * lerpf(DIM, 1.0, c.lit); visible = g > 0.0; _in.visible = visible
-	_pane.set_shader_parameter("glow", g)
+	var g := c.shine * c.night * lerpf(DIM, 1.0, c.lit); visible = g > 0.0 and c.tube.y > 0.0; _in.visible = visible
+	_pane.set_shader_parameter("glow", g); _pane.set_shader_parameter("tube", c.tube.y)
 	if not visible: return
+	g *= smoothstep(0.55, 0.95, c.tube.y); var opened := smoothstep(0.0, 0.5, c.open.y)      # as the ship wakes: the glass first, then the small ship, then the sea round it (core/m09_vessel/ship_start.gd)
 	var v = c.v; var f: Transform3D = v.body.global_transform; var k := R / range_; var x := global_transform.orthonormalized(); _in.global_transform = Transform3D(Basis.IDENTITY, x * LOW); _turn = x.basis.inverse()
 	var rich := clampf(1.30 / maxf(v.game.world_root.env.adjustment_saturation, 0.5), 1.0, 1.6) if v.game != null and v.game.world_root != null and v.game.world_root.env != null else 1.0
-	for m: ShaderMaterial in [_sea, _toy, _round, _roof]: m.set_shader_parameter("glow", g); m.set_shader_parameter("rich", rich)
+	for m: ShaderMaterial in [_sea, _toy, _hull, _round, _roof]: m.set_shader_parameter("glow", g * (opened if m in [_toy, _round, _roof] else 1.0)); m.set_shader_parameter("rich", rich)
 	var pane := Projection(x.affine_inverse())
-	for m: ShaderMaterial in [_front, _sea, _toy, _round, _roof]: m.set_shader_parameter("pane", pane)
-	for m: ShaderMaterial in [_front, _sea]: m.set_shader_parameter("at", f.origin); m.set_shader_parameter("range", range_); m.set_shader_parameter("open", smoothstep(0.0, 1.0, c.open))
+	for m: ShaderMaterial in [_front, _sea, _toy, _hull, _round, _roof]: m.set_shader_parameter("pane", pane)
+	for m: ShaderMaterial in [_front, _sea]: m.set_shader_parameter("at", f.origin); m.set_shader_parameter("range", range_); m.set_shader_parameter("open", c.open.y * (2.0 - c.open.y))
 	_round.set_shader_parameter("gap", _arc); var up_ := PackedFloat32Array(); up_.resize(c.DIRS); up_.fill(roof); _roof.set_shader_parameter("gap", up_)
 	for m: ShaderMaterial in [_round, _roof]: m.set_shader_parameter("turned", v.sub.yaw); m.set_shader_parameter("range", range_)
 	_bands[0].visible = _least_gap() < BELT; _bands[1].visible = roof < BELT
 	_sea.set_shader_parameter("turned", v.sub.yaw); _sea.set_shader_parameter("sonar", c.sonar)
-	_ship.transform = Transform3D(f.basis.scaled(Vector3.ONE * k), Vector3.ZERO); var n := 0; var w := 0.0016
+	_ship.transform = Transform3D(f.basis.scaled(Vector3.ONE * k), Vector3.ZERO); _ship.visible = c.waking.drawn > 0.0; _hull.set_shader_parameter("cut", lerpf(-1.5, 1.9, c.waking.drawn) * k if c.waking.drawn < 1.0 else 9.0); var n := 0; var w := 0.0016
 	# only where it is going, the next 3 s at this turn; what lies behind her is over
 	var p := Vector3.ZERO; var yaw: float = v.sub.yaw; var sp: float = v.sub.vel.length(); var up: float = v.sub.vel.y
 	if sp > 0.5:
@@ -142,6 +143,6 @@ func draw() -> void:
 		if _on(d): n = _dot(n, d, clampf(q.r * k, w * 1.4, w * 5.0) * (1.0 + 0.12 * sin(q.age * 5.0)), LIFE * al)
 	# (Atlas and other ships are not here: a white dot said nothing. The map on the left has them, each with its own sign: ship_map.gd)
 	_many.visible_instance_count = n
-	_deep.modulate = Color(PALE.r * g, PALE.g * g, PALE.b * g, 0.92)
-	var full := clampf(v.sub.boost / 100.0, 0.0, 1.0); var seen := 1.0 - smoothstep(BOOST_S - 0.5, BOOST_S, _full); _boost_is.visible = seen > 0.0; _all.visible = _boost_is.visible; _left.visible = _all.visible      # what is left of the boost: only while some of it is gone
+	_deep.modulate = Color(PALE.r * g, PALE.g * g, PALE.b * g, 0.92 * opened); _deep.outline_modulate.a = 0.8 * opened; _boost_is.outline_modulate.a = 0.8 * opened
+	var full: float = clampf(v.sub.boost / 100.0, 0.0, 1.0) * c.waking.filled; var seen := (1.0 - smoothstep(BOOST_S - 0.5, BOOST_S, _full)) * opened; _boost_is.visible = seen > 0.0; _all.visible = _boost_is.visible; _left.visible = _all.visible      # what is left of the boost: only while some of it is gone
 	if seen > 0.0: _boost_is.modulate = Color(INK.r * g, INK.g * g, INK.b * g, 0.80 * seen); var from := Vector3(BOOST_X + 0.0005, half.y - 0.0610, TEXT_Z); _all.transform = Transform3D(Basis.from_scale(Vector3(0.080, 0.0012, 1.0)), from + Vector3(0.040, 0, 0)); _left.transform = Transform3D(Basis.from_scale(Vector3(maxf(0.080 * full, 1e-4), 0.0075, 1.0)), from + Vector3(0.040 * full, 0.0038, 0.0004))

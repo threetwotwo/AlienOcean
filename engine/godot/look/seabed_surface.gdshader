@@ -78,6 +78,9 @@ varying vec3 v_skin;      // three in one, fragment() to light(): how much a wet
 #include "res://look/coral_tones.gdshaderinc"
 uniform float velvet_k = 0.0;      // 1 = this place's corals wear a soft rim of light (look/coral_skin.gdshaderinc velvet_rim)
 varying vec3 skin_f;     // the paint of its fuzz
+// No paint is ever without a colour altogether (1 Jan 2027). coral_life_paint takes its paint to a power that is nought in full light, and nought to the power nought is no number on the Mac's chip (its quick pow goes by the logarithm); a coral painted at its corners spreads one such corner over whole triangles:
+// a mint plate with 74 corners of no red at all burned white in the night garden (Gary, 30 Dec: "the burning patches within coral"; black chips by day). In the cloud it is one, so no picture from there showed it
+const float PAINT_LEAST = 1e-4;
 #ifndef CORAL_FAR
 varying flat vec2 v_tone;     // a grown kit coral: (10 + its tone, how light)
 #else
@@ -95,6 +98,34 @@ varying vec3 far_w;       // how its living ends glow, what the grid has darkene
 #include "res://look/coral_near.gdshaderinc"   // hero corals: the polyps' tubes rise out of the arm as the eye comes near
 #ifdef CORAL_KNOBS
 uniform sampler2D knob_map : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec2 knob_uv2 = vec2(1.5, 0.0);      // what the file's UV2 says (how near its cups show: one number a file, ReefCell._knob_mat), for UV2 itself carries the place in the picture
+#define FILE_UV2 knob_uv2
+// The fine shape's normal in the smooth body's own frame (T along the picture's u, B = N x T); returned: its paint against the body's, how open it lies against the body
+vec2 knob_at(vec2 at, vec3 v, inout vec3 nrm) {
+	vec4 k = texture(knob_map, at); vec2 t1 = dFdx(at), t2 = dFdy(at); vec3 T = (dFdx(v) * t2.y - dFdy(v) * t1.y) * sign(t1.x * t2.y - t2.x * t1.y); T = normalize(T - nrm * dot(nrm, T)); vec2 q = k.rg * 2.0 - 1.0;
+	nrm = normalize(T * q.x + cross(nrm, T) * q.y + nrm * sqrt(max(1.0 - dot(q, q), 0.02))); return vec2(k.b * 2.0, max(k.a - 0.1, 0.0) / 0.9);      // (never less than closed: light below nought came of it)
+}
+#elif defined(CORAL_MARCH)
+// Real knobs without their triangles (29 Dec 2026, Gary: "How does crimson desert do its surfaces": parallax with silhouettes). A thin shell round the coral (3,000 triangles) is only where the search begins: each pixel follows its line of sight through
+// a small volume that says how far the fine shape is (its alpha, +-4 cells) and its paint (its colours), to the skin itself; where there is none the pixel is left out, so gaps and outlines are the real ones. Costs per pixel, in the depth pass too.
+uniform sampler3D march_vol : filter_linear, repeat_disable;
+uniform vec3 march_lo; uniform vec3 march_size; uniform float march_h = 0.008;
+#define FILE_UV2 vec2(1.5, 0.0)
+float march_sd(vec3 p) { return (textureLod(march_vol, (p - march_lo) / march_size, 0.0).a * 2.0 - 1.0) * 4.0 * march_h; }
+// o = the shell's point in the file's own space, v = in the eye's. How the one turns into the other is read from the triangle itself (a batch's own place is not known here). Returned: how far on along the line of sight (eye's metres), below 0 = nothing there
+float march_to(vec3 o, vec3 v, inout vec3 nrm, inout vec3 paint) {
+	vec3 o1 = dFdx(o), o2 = dFdy(o), v1 = dFdx(v), v2 = dFdy(v), on = cross(o1, o2), vn = cross(v1, v2); float s = sqrt(length(vn) / max(length(on), 1e-14)); on = normalize(on); vn = normalize(vn);      // s = eye's metres a metre of the file
+	vec3 d = normalize(v), g1 = cross(v2, vn), g2 = cross(vn, v1); float k = dot(v1, g1); vec3 od = normalize(o1 * dot(d, g1) / k + o2 * dot(d, g2) / k + on * dot(d, vn) / s);
+	float t = 0.0; bool hit = false;
+	for (int i = 0; i < 36; i++) { float q = march_sd(o + od * t); if (q < 0.0008) { hit = true; break; } t += max(q * 0.95, 0.001); vec3 a = (o + od * t - march_lo) / march_size; if (t > 0.6 || any(lessThan(a, vec3(0.0))) || any(greaterThan(a, vec3(1.0)))) break; }
+	if (!hit) return -1.0;
+	vec3 p = o + od * t; vec2 e = vec2(march_h * 0.6, 0.0); vec3 g = vec3(march_sd(p + e.xyy) - march_sd(p - e.xyy), march_sd(p + e.yxy) - march_sd(p - e.yxy), march_sd(p + e.yyx) - march_sd(p - e.yyx));
+	vec3 h1 = cross(o2, on), h2 = cross(on, o1); float j = dot(o1, h1); nrm = normalize(normalize(v1 * dot(g, h1) / j + v2 * dot(g, h2) / j + vn * dot(g, on) * s) + 0.9 * nrm);      // (half the shell's own: the coral's file has its spikes' normals leaning to the plate they stand on, and with the true ones every spike stood there black on its far side)
+	
+	paint = textureLod(march_vol, (p - march_lo) / march_size, 0.0).rgb; return t * s;
+}
+#else
+#define FILE_UV2 UV2
 #endif
 void vertex() {
 #ifdef CORAL_FAR
@@ -142,13 +173,16 @@ void vertex() {
 #endif
 #ifdef CORAL_FAR
 	if (!IN_SHADOW_PASS) {
-		vec3 own_p = COLOR.rgb; if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(max(own_p, vec3(0.0)), vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
+		vec3 own_p = max(COLOR.rgb, vec3(PAINT_LEAST)); if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(own_p, vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
 		bool lf_o = v_tone.x > 9.5 && v_tone.x < 10.5; vec3 c = lf_o ? own_p : coral_tone(own_p, COLOR.a, v_tone.x, v_tone.y) * tier_tint; c = coral_life_paint(c, lf_o ? v_tone.y : 1.0, life_v, life_w);
 		float tip = coral_life_tip(COLOR.rgb); c = mix(c, coral_life_rich() * min(1.15 * max(c.r, max(c.g, c.b)), 0.64), 0.65 * tip); c *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 		float z = max(water_y - wpos.y, 0.0), up = w_up(wnorm), eye_m = distance(wpos, CAMERA_POSITION_WORLD);
 		far_c = skin_paint(c); skin_f = coral_fuzz_paint(far_c); far_u = coral_skin_under(far_c, eye_m); far_fill = w_fill_here(wpos, wnorm, z, up); far_side = w_fill_at(z, 0.5); far_up = w_fill_at(z, skin_is(3.0) ? max(up, 1.0 - up) : up);
 		far_w = vec3(tip * life_glow * 0.40 * dot(w_fill_at(z, 0.8), vec3(0.333)), ao_reef_part(far_fill, z, up), clamp(0.25 + 0.17 * eye_m, 0.45, 1.0));
 	}
+#endif
+#ifdef CORAL_MARCH
+	UV2 = CUSTOM0.xy; UV = vec2(0.0, CUSTOM0.z);      // the shell's own point, unbent
 #endif
 #ifdef CORAL_KNOBS
 	UV2 = CUSTOM0.xy;      // (in place of UV2: a Mac has no slot to spare; this program reads nothing else there)
@@ -164,11 +198,17 @@ void fragment() {
 		float cov = mix(sheet_cov, sheet_cov_far, smoothstep(sheet_far_m.x, sheet_far_m.y, length(wpos - CAMERA_POSITION_WORLD)));
 		if (ign >= cov) discard;
 	}
+#ifdef CORAL_MARCH
+	vec3 march_c = vec3(1.0); float march_t = march_to(vec3(UV2, UV.y), VERTEX, NORMAL, march_c); if (march_t < 0.0) discard;
+	{ vec4 c_ = PROJECTION_MATRIX * vec4(VERTEX + normalize(VERTEX) * march_t, 1.0); DEPTH = c_.z / c_.w; }
+#endif
 #ifdef CORAL_FAR
 	vec3 knob_c = vec3(1.0); float knob_open = 1.0;
-#ifdef CORAL_KNOBS      // the fine shape's normal in the smooth body's own frame (T along the picture's u, B = N x T), its paint against the body's, how open it lies between its knobs
-	{ vec4 k = texture(knob_map, UV2); vec2 t1 = dFdx(UV2), t2 = dFdy(UV2); vec3 T = (dFdx(VERTEX) * t2.y - dFdy(VERTEX) * t1.y) * sign(t1.x * t2.y - t2.x * t1.y); T = normalize(T - NORMAL * dot(NORMAL, T)); vec2 q = k.rg * 2.0 - 1.0;
-	NORMAL = normalize(T * q.x + cross(NORMAL, T) * q.y + NORMAL * sqrt(max(1.0 - dot(q, q), 0.02))); knob_c = vec3(k.b * 2.0); knob_open = (k.a - 0.1) / 0.9; }
+#ifdef CORAL_MARCH
+	knob_c = march_c / max(COLOR.rgb, vec3(0.02));
+#endif
+#ifdef CORAL_KNOBS
+	vec2 knob = knob_at(UV2, VERTEX, NORMAL); knob_c = vec3(knob.x); knob_open = knob.y;
 #endif
 	float s_ao = screen_ao(SCREEN_UV) * knob_open, nv = dot(NORMAL, VIEW); vec3 skin_c = far_c * knob_c; vec2 rim = skin_rim(nv); ALBEDO = skin_c * rim.y;
 	bool fuzz = life_fuzz > 0.0 && !skin_is(3.0) && UV.x > -0.5; v_skin = vec3(0.0, 0.0, 1.0); float tip = far_w.x;
@@ -185,8 +225,15 @@ void fragment() {
 	v_skin.x = skin_turn(NORMAL); rim.x += skin_window(NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, v_skin.x);
 	if (rim.x > 0.0) EMISSION += rim.x * mix(skin_c, vec3(1.0), 0.5) * far_side * s_ao;
 #else
-	vec3 own_p = max(COLOR.rgb, vec3(0.0));      // (28 Dec: between two points whose paint is nought in a channel it can come out a hair below it, and a power of that is no number: one pixel, for one picture, and the glare round it made a white ball of it)
-	if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(max(own_p, vec3(0.0)), vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
+#ifdef CORAL_KNOBS
+	vec2 knob = knob_at(UV2, VERTEX, NORMAL);
+#elif defined(CORAL_MARCH)
+	const vec2 knob = vec2(1.0);
+#else
+	const vec2 knob = vec2(1.0);
+#endif
+	vec3 own_p = max(COLOR.rgb, vec3(PAINT_LEAST));      // (28 Dec: between two points whose paint is nought in a channel it can come out a hair below it, and a power of that is no number: one pixel, for one picture, and the glare round it made a white ball of it)
+	if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(own_p, vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
 	ALBEDO = coral_tone(own_p, COLOR.a, v_tone.x, v_tone.y) * tier_tint;
 	if (life_k > 0.0) { bool lf_o = v_tone.x > 9.5 && v_tone.x < 10.5; ALBEDO = coral_life_paint(lf_o ? own_p : ALBEDO, lf_o ? v_tone.y : 1.0, life_v, life_w);
 		v_tip = coral_life_tip(COLOR.rgb); vec3 lf_g = coral_life_rich(); ALBEDO = mix(ALBEDO, lf_g * min(1.15 * max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 0.64), 0.65 * v_tip); }
@@ -196,13 +243,13 @@ void fragment() {
 		ALBEDO = wet_albedo(ALBEDO, sand_lock * water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // the far sand tiers are wet under water too (look/wet_ground.gdshaderinc), so the near floor fades into the same sand
 	}
 	if (hide_k > 0.0) { vec3 hd_c = ALBEDO, hd_n = NORMAL; hide_skin(cm_p, cm_n.x, VERTEX, 0.5 * length(fwidth(cm_p)), hd_c, hd_n); ALBEDO = hd_c; NORMAL = hd_n; }
-	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
+	ALBEDO *= mix(1.0, clamp(FILE_UV2.x, 0.0, 1.0), contact_k) * knob.x;
 	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
-	float cm_j = length(fwidth(UV2)); vec3 lobe_0 = NORMAL, own_0 = ALBEDO;
+	float cm_j = length(fwidth(FILE_UV2)); vec3 lobe_0 = NORMAL, own_0 = ALBEDO;
 	bool ringed = UV.x > 0.0 && coral_macro_k > 0.0 && UV.y > 2.5 && UV.y < 4.5;      // a lumpy dome wears its cups as rings; the fine grain stays off it (Gary, 27 Dec, on a smooth one beside it: "Ringed coral was better")
 	if (UV.x > 0.0 && coral_macro_k > 0.0) {
 		vec3 cm_nrm = NORMAL, cm_alb = ALBEDO; float cm_d = length(wpos - CAMERA_POSITION_WORLD);
-		coral_macro(UV, UV2, cm_j, cm_d, 2.0 * cm_d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), VIEW_MATRIX, cm_nrm, cm_alb);
+		coral_macro(UV, FILE_UV2, cm_j, cm_d, 2.0 * cm_d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), VIEW_MATRIX, cm_nrm, cm_alb);
 		NORMAL = cm_nrm; ALBEDO = cm_alb;
 	}
 	bool cups = UV.y > 6.5 && UV.x > 0.0; vec3 lobe_n = cups ? lobe_0 : NORMAL; float nub = cups ? clamp(1.9 * dot(ALBEDO, vec3(0.333)) / max(dot(own_0, vec3(0.333)), 1e-3) - 0.7, 0.1, 1.3) : 1.0;      // (a star coral's cups wear no pale outline each: that made cells of them; it stands on the rims, not in the dishes)
@@ -210,7 +257,7 @@ void fragment() {
 		vec3 lf_n = NORMAL, lf_a = ALBEDO; float lf_px = 2.0 * length(wpos - CAMERA_POSITION_WORLD) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); if (reef_coral_grain > 0.0 && !ringed) nub = coral_life_grain(lf_px, mat3(VIEW_MATRIX) * cm_m, mat3(VIEW_MATRIX) * water_sun_w, lf_n, lf_a); else coral_life_relief(lf_px, mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a);
 		NORMAL = lf_n; ALBEDO = lf_a; if (reef_coral_grain <= 0.0 || ringed) lobe_n = lf_n;
 	}
-	float s_ao = screen_ao(SCREEN_UV); v_skin.z = 1.0;
+	float s_ao = screen_ao(SCREEN_UV) * knob.y; v_skin.z = 1.0;
 	ALBEDO = skin_paint(ALBEDO); vec3 skin_c = ALBEDO; vec2 rim = skin_rim(dot(NORMAL, VIEW)); ALBEDO *= rim.y;
 	skin_f = coral_fuzz_paint(skin_c); bool fuzz = life_k > 0.0 && life_fuzz > 0.0 && !skin_is(3.0) && UV.x > -0.5; v_skin.y = 0.0;      // UV.x -1 = bare stone grown into a coral's or a shell's file (tools/reef/kit/giant_clam.py): no living coat on it
 	if (fuzz) { float eye_m = length(wpos - CAMERA_POSITION_WORLD); v_skin.y = coral_fuzz(dot(lobe_n, VIEW), eye_m, nub) * clamp(0.25 + 0.17 * eye_m, 0.45, 1.0); v_tip *= s_ao * s_ao; ALBEDO = coral_skin_under(ALBEDO, eye_m) * (1.0 - v_skin.y) * mix(0.55, 1.0, s_ao); }

@@ -1,10 +1,27 @@
 // The white the touched water carries, drawn (look/sea_touch.gdshaderinc). Include after sea_foam_shade: it uses its noise and hands it its own foam.
 // 0.2.0 (28 Dec 2026). Gary: "10/10 sea foam too. For wakes or floating things". Behind a real ferry the water is white from edge to edge where the screws have been, then it opens: holes that grow and run together, pale green
 // where air still hangs under them, threads at last (plans/bubbles_dec27/storm/REAL_STORM.md RS8). The same lace as the open sea's (look/sea_foam_lace), in the body's own size: a swimmer's cells are a hand wide, a ship's a metre
+// 0.4.0: SEA_TOUCH_CLOUD (adapters/godot/sea_touch.gd CLOUD): the everyday sea too draws what a body leaves as cloud foam
+#ifdef SEA_TOUCH_CLOUD
+#include "res://look/foam_cloud.gdshaderinc"
+#endif
 void touch_foam(inout SeaFoam f, vec2 x, float fp) {
 	vec4 w = touch_white(x); if (w.x < 0.004) return;
 	vec2 p = x - 0.4 * w.zw; float sz = max(sea_touch_at2.z, 1.0), size = 0.115 * pow(sz, 1.6);      // (the pattern rides with the water that carries it)
 	float c = clamp(w.x * (0.80 + 0.45 * (sf_vn(p / (0.42 * sz), 3u) - 0.5) * (1.0 - smoothstep(0.4, 1.6, fp / (0.42 * sz)))), 0.0, 1.2); c *= mix(1.0, smoothstep(0.10, 0.60, c), clamp(1.6 * w.y, 0.0, 1.0)); float gather = 0.75 * smoothstep(0.7, 0.15, w.x);      // thick here, thin there; the older the more it has drawn together. (New foam has a ragged edge and no net round it: a net takes time)
+#if defined(WHITE_VEIL) || defined(SEA_TOUCH_CLOUD)
+	// 0.3.0 (29 Dec; Gary: "one unified splash/wake/foam system", "Soft cloudy wisps. Can you use cloud work?"): on a sea that wears the cloud foam a wake wears it too: the same tile, the same law, in the body's own size (a swimmer's wisps a hand or two wide, a ship's some metres)
+	{
+		float k_ = 0.7 / size, near_ = 1.0 - smoothstep(0.02, 0.12, fp * k_); vec4 v = ww_folds(p * k_), g = ww_folds(p * k_ * 4.3 + 2.7); float full_ = v.x + 0.16 * (g.x - 0.5) * near_, m_ = clamp(c, 0.0, 1.0);
+		float wisp_ = 0.95 * ww_wisps(full_, mix(v.w, g.w, 0.35 * near_), m_) * smoothstep(0.004, 0.05, w.x), young_ = clamp(w.y * 0.6 + 0.5 * smoothstep(0.5, 1.1, c), 0.0, 1.0), deep_ = smoothstep(1.0 - m_, 1.0 - 0.35 * m_, full_), own_ = wisp_ / max(max(wisp_, f.foam), 1e-4);
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+		if (wisp_ >= f.foam) f.body = vec4(v.yz + 0.8 * g.yz * near_, mix(0.45, 1.0, deep_), wisp_);
+		f.milk = max(f.milk, 0.75 * smoothstep(0.05, 0.9, w.x));
+#endif
+		f.thick = mix(f.thick, wisp_ * mix(0.35, 1.0, deep_), own_); f.young = mix(f.young, young_, own_); f.foam = max(f.foam, wisp_);
+		f.plume = max(f.plume, 0.90 * smoothstep(0.03, mix(0.85, 0.60, smoothstep(1.5, 3.5, sz)), w.x * (0.55 + 0.9 * v.x))); return;
+	}
+#endif
 	vec2 lc = foam_lace(p, c, fp, size, 1.25, gather, vec2(0.0));
 	float cover = clamp(lc.x * smoothstep(0.004, 0.05, w.x), 0.0, 1.0), young = clamp(w.y * 0.6 + 0.5 * smoothstep(0.5, 1.1, c), 0.0, 1.0), near1 = 1.0 - smoothstep(0.0012, 0.0040, fp / sqrt(sz));
 	if (near1 > 0.0) { float b = sf_hole((p + 0.004 * vec2(sf_vs(p / 0.012, 11u), sf_vs(p / 0.012 + 9.0, 11u))) / 0.0085, 0.45, 0.95); cover *= mix(1.0, mix(0.45, 1.0, smoothstep(0.62 - 0.75 * c, 1.0 - 0.55 * c, b)), near1); }      // from close by its single bubbles, a centimetre and less: else it is flat paint

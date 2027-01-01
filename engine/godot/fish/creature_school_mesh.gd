@@ -192,6 +192,7 @@ static func _gather(sc: Node, swim: Dictionary) -> Dictionary:
 					g.t.append_array(PackedFloat32Array([ts[4 * k], ts[4 * k + 1], ts[4 * k + 2], ts[4 * k + 3]]))
 				else:
 					g.t.append_array(PackedFloat32Array([1, 0, 0, 1]))
+			if m.get_blend_shape_count() >= 2 * MOUTH_SHAPES: _mouth_shapes(m, si, vs, xf, g)
 			var ids = arr[Mesh.ARRAY_INDEX]
 			if ids == null:
 				for k in vs.size(): g.idx.append(base + k)
@@ -260,6 +261,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			var mk: String = key + "@near" if li == 3 and (key.begins_with("fins") or key == "interior") else key
 			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x)); mats[mk].set_shader_parameter("lip_wide", lip_wide); mats[mk].set_shader_parameter("lip_line", Vector4(corner.x, corner.y, lip_front.x, lip_front.y))
 			if tight: mats[mk].set_shader_parameter("film_tight", 1.0)
+			if g.has("mouth"): mats[mk].set_shader_parameter("mouth_tex", mouth_picture(g, bl)); mats[mk].set_shader_parameter("mouth_on", 1.0)
 			if lip_in is Array: mats[mk].set_shader_parameter("lip_rose", Vector4(lip_in[0], lip_in[1], lip_in[2], 1.0))
 			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key == "fins" and li == 3 and _style_extras(g.src) == "nemo" and g.src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"): mats[mk].set_shader_parameter("fin_clear", 1.0)
@@ -319,6 +321,7 @@ static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
 	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
 	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in)); sm.set_shader_parameter("eye_lip", float(dm.get("lip", 0.0) if dm.get("lip") != null else 0.0)); var pt = dm.get("point"); if pt != null: sm.set_shader_parameter("eye_point", Vector2(pt[0], deg_to_rad(pt[1])))
 	var ho = dm.get("hole"); if ho != null: sm.set_shader_parameter("eye_hole", Vector4(ho[0], deg_to_rad(ho[1]), ho[2], ho[3])); sm.set_shader_parameter("eye_flat", Vector4(ho[4], ho[5], ho[6] if ho.size() > 7 else 0.0, ho[7] if ho.size() > 7 else 0.0) if ho.size() > 5 else Vector4(0, 1, 0, 0))      # (packed since 28 Dec)
+	if dm.get("lip_to") != null: sm.set_shader_parameter("eye_lip_to", Vector2.from_angle(deg_to_rad(float(dm.lip_to))))      # (packed since 30 Dec)
 	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
 	if dm.has("socket_ring"): var ring := PackedVector3Array(); for c in dm.socket_ring: ring.append(Vector3(c[0], c[1], c[2])); sm.set_shader_parameter("eye_ring", ring); sm.set_shader_parameter("eye_ring_on", 1.0)      # (packed since 27 Dec)
 
@@ -374,7 +377,7 @@ static func mouth_front(gs: Array, bl: float, corner: Vector2) -> Vector2:
 		if g.c0.size() < 4 * g.v.size(): continue
 		for k in g.v.size():
 			var q := Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl)
-			if g.c0[4 * k] > 128 and q.x > 0.5 - 0.1 * l and q.y > best.y: best = q
+			if (g.jaw[k] if g.has("jaw") else g.c0[4 * k]) > 128 and q.x > 0.5 - 0.1 * l and q.y > best.y: best = q
 	return best if best.y > -INF else Vector2.ZERO
 
 ## The eye seen from the side: its middle (x, y, the school's frame) and its radius.
@@ -389,6 +392,37 @@ static func mouth_weights(v: PackedVector3Array, c1: PackedByteArray, at: Vector
 		var u := (0.5 - v[k].x) / l; var h := minf(absf(v[k].y - at.y) / (MOUTH_BESIDE * l), 1.0); var w := clampf(u, 0.0, 1.0); w = w * w if u < 1.0 else 1.0 - smoothstep(1.0, 1.0 + MOUTH_BEHIND, u)
 		if eye.z > 0.0: w *= smoothstep(EYE_KEEPS.x, EYE_KEEPS.y, Vector2(v[k].x - eye.x, v[k].y - eye.y).length() / eye.z)
 		c1[4 * k + 3] = roundi(255.0 * w * (1.0 - h * h) * (1.0 - h * h))
+
+## The linked mouth's shapes (maker mouth_system.py: morph targets 0 .. 7 move a point, 8 .. 15 its normal), for the points that move: 16 texels each, and in CUSTOM0 (whose bones these points no longer need)
+## the number of a point's own sixteen, from 1; 0 = it keeps still.
+const MOUTH_SHAPES := 8
+const MOUTH_WIDE := 1024      # texels a row: 64 points
+static func _mouth_shapes(m: Mesh, si: int, vs: PackedVector3Array, xf: Transform3D, g: Dictionary) -> void:
+	var bs := m.surface_get_blend_shape_arrays(si); var n := vs.size(); var a: int = g.c0.size() - 4 * n; var moves := PackedInt32Array(); var on := PackedByteArray(); on.resize(n)
+	var jw: PackedByteArray = g.get("jaw", PackedByteArray()); jw.resize(a / 4 + n)      # (the lips are found by what hangs on the lower jaw, and that place is about to hold the points' numbers)
+	var rel: bool = m is ArrayMesh and (m as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE; var far: PackedVector3Array = PackedVector3Array(); far.resize(n)
+	if not rel: far = vs
+	for s in MOUTH_SHAPES:
+		var q: PackedVector3Array = bs[s][Mesh.ARRAY_VERTEX]
+		for k in n: if on[k] == 0 and (q[k] - far[k]).length_squared() > 1e-14: on[k] = 1
+	if not g.has("mouth"): g.mouth = PackedFloat32Array(); g.mouths = 0
+	var first: int = g.mouths
+	for k in n:
+		var id := 0
+		if on[k] == 1: moves.append(k); id = first + moves.size()
+		jw[a / 4 + k] = g.c0[a + 4 * k]
+		g.c0[a + 4 * k] = id & 255; g.c0[a + 4 * k + 1] = (id >> 8) & 255; g.c0[a + 4 * k + 2] = id >> 16; g.c0[a + 4 * k + 3] = 0
+	var o: PackedFloat32Array = g.mouth; o.resize(o.size() + moves.size() * 8 * MOUTH_SHAPES); var b := xf.basis
+	for s in 2 * MOUTH_SHAPES:
+		var q: PackedVector3Array = bs[s][Mesh.ARRAY_VERTEX]
+		for j in moves.size(): var d: Vector3 = b * (q[moves[j]] - far[moves[j]]); var at := 4 * (2 * MOUTH_SHAPES * (first + j) + s); o[at] = d.x; o[at + 1] = d.y; o[at + 2] = d.z
+	g.jaw = jw; g.mouth = o; g.mouths = first + moves.size()
+
+## ... as a picture the shader reads, in the school's frame.
+static func mouth_picture(g: Dictionary, bl: float) -> ImageTexture:
+	var o: PackedFloat32Array = g.mouth.duplicate(); var n := o.size() / 4
+	for t in n: var f := 1.0 / bl if t % 16 < MOUTH_SHAPES else 1.0; o[4 * t] *= -f; o[4 * t + 1] *= f; o[4 * t + 2] *= -f
+	var h := ceili(float(n) / MOUTH_WIDE); o.resize(4 * MOUTH_WIDE * h); var im := Image.create_from_data(MOUTH_WIDE, h, false, Image.FORMAT_RGBAF, o.to_byte_array()); im.convert(Image.FORMAT_RGBAH); return ImageTexture.create_from_image(im)
 
 ## The head's bones on the vertices (fish/head_motion.gd): the skin's weights on jaw, throat bar, maxilla, premaxilla | lip membrane, gill cover,
 ## its lower fan, a byte each.
@@ -558,7 +592,7 @@ static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> vo
 	var sg := signf((ax.call(hb.jaw.axis_gltf) as Vector3).z); var gape: float = float(hm.reach_deg.jaw)
 	sm.set_shader_parameter("head_far", Vector4(far.x * sg, far.y * sg, far.z, far.w * -sg)); sm.set_shader_parameter("jaw_pv", xy.call(hb.jaw.pivot_m))
 	if hb.has("hyoid"): sm.set_shader_parameter("hy_pv", xy.call(hb.hyoid.pivot_m)); sm.set_shader_parameter("hy_share", float(hb.hyoid.share))
-	var tab := PackedVector4Array(); tab.resize(17); var rc := PackedVector2Array(); rc.resize(17)
+	var tab := PackedVector4Array(); tab.resize(17); var rc := PackedVector4Array(); rc.resize(17)
 	for nm in ["maxilla", "premax", "rictus"]:
 		if not hb.has(nm): continue
 		var b: Dictionary = hb[nm]; sm.set_shader_parameter("mx_pv", xy.call(b.pivot_m)); var s1 := signf((ax.call(b.axis_gltf) as Vector3).z)
@@ -567,9 +601,9 @@ static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> vo
 			var t := deg_to_rad(lerpf(b.turn_deg[i], b.turn_deg[i + 1], f)) * s1
 			var mv := Vector2()
 			if b.has("slide_m"): mv = Vector2(-lerpf(b.slide_m[i][0], b.slide_m[i + 1][0], f), lerpf(b.slide_m[i][1], b.slide_m[i + 1][1], f)) / bl
-			if nm == "maxilla": tab[k].x = t
+			if nm == "maxilla": tab[k].x = t; rc[k].z = mv.x; rc[k].w = mv.y      # (its head glides as well as turns; none in a pack of before 29 Dec)
 			elif nm == "premax": tab[k].y = t; tab[k].z = mv.x; tab[k].w = mv.y
-			else: rc[k] = mv      # (its turn is the jaw's)
+			else: rc[k].x = mv.x; rc[k].y = mv.y      # (its turn is the jaw's)
 	sm.set_shader_parameter("uj_table", tab); sm.set_shader_parameter("rc_table", rc)
 	if hb.has("opercleL"):
 		sm.set_shader_parameter("cov_pv", at.call(hb.opercleL.pivot_m)); sm.set_shader_parameter("cov_ax", ax.call(hb.opercleL.axis_gltf))
@@ -812,7 +846,7 @@ static func wave_points(rows: Array, lam := 1.0) -> PackedVector2Array:
 
 ## Swim playback from the extras. Speeds in BL/s.
 static func has_speed_envelopes(swim: Dictionary) -> bool:
-	return swim.get("wave", {}).get("envelopes_by_speed", []).size() > 0
+	return (swim.get("wave", {}).get("envelopes_by_speed", []) as Array).size() > 0
 
 ## Below this speed the maker's engine swims burst-and-coast phrases, not a steady wave (steady.U_min_BLps); 0 = none.
 static func u_min(swim: Dictionary) -> float:

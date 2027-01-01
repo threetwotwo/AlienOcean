@@ -35,7 +35,7 @@ func _ready() -> void:
 	if _body != "": school = Told.school(_body, lamps.n, 1, _mid); add_child(school); _glow()
 	else: _plain()
 	for i in POOLS:
-		var l := OmniLight3D.new(); l.light_color = Color(0.35, 0.85, 1.0); l.omni_range = 5.0; l.light_specular = 0.2; l.light_intensity_lumens = 0.0; l.shadow_enabled = false; l.top_level = true; if school != null: l.light_cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))      # it falls on rock and on her; the fish itself stays a dark shape behind its light
+		var l := RoundLamp.new(); l.light_color = Color(0.35, 0.85, 1.0); l.omni_range = 5.0; l.light_specular = 0.2; l.light_intensity_lumens = 0.0; l.top_level = true; if school != null: l.light_cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))      # it falls on rock and on her; the fish itself stays a dark shape behind its light
 		add_child(l); _pool.append(l); _heart.append(lamps.pos[i * lamps.n / POOLS]); _full.append(0.0)
 	_draw_all(1.0)
 
@@ -73,7 +73,7 @@ func plug_tick(dt: float, services) -> void:
 	if awake and school != null and school.sim != null:      # it thinks at the beat of what draws it, no oftener (as blockout_hang.gd)
 		_held += dt; if _held < school._beat_s - 1e-4 and not school.sim.pos.is_empty(): return
 		dt = _held; _held = 0.0
-	if awake: lamps.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
+	if awake: lamps.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
 	if school != null and school.sim != null and awake: _tell(); school.advance(dt, false)
 	if school != null: school.visible = awake
 

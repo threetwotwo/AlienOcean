@@ -62,10 +62,10 @@ def bezel(p,s):
         R=[ring(*a) for a in q]; n=len(R[0]); mesh('bezel',[v for r in R for v in r],[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(R)-1) for j in range(n)],p['satin'])
 # HER FOUR CONTROLS (Gary, 28 Dec 2026: "Buttons are way too similar. Need better design. In real life one would keep pressing the wrong one"; 29 Dec: "The buttons can be of a different shape no need to be all round", "Maybe the sign can be separated").
 # A hand knows each by its form before the eye reads it, as an aircraft's wheel lever ends in a wheel and its flap lever in a flap (US rule 14 CFR 25.781), and each has a motion of its own:
-#   call   a soft shield, pale as Atlas, hollow for a fingertip: pressed      lamps  a yellow paddle that is thrown up and down, a slim light in its end
+#   call   a soft shield, pale as Atlas, hollow for a fingertip: pressed      lamps  a fat stubby toggle, as on a light switch in a cartoon (Gary, 29 Dec: "bigger/stumpier, cartoonish light switch"), thrown up and down, a small light in its end
 #   sonar  a square plunger that stands out of the board, a rib across it: a deep push      watch  a black slider with three ridges in a long slot: where it stands is what it does, and the slot behind it fills with warm light
 # What each does stands beside it on the leather (signs.py), where no finger covers it: pale while it is off, lit while it is on.
-SHIELD=.0245; PUSH=(.0205,.0065); SLOT=(.0280,.0060); SLIDE=.0310; GATE=(.0060,.0150); THROW=(.0400,.42)      # m: half as wide; half a side, its round corner; half the slider's slot, how far it goes; half the lever's slot; how far out the lever's end stands, how far it goes up and down (rad)
+SHIELD=.0245; PUSH=(.0205,.0065); SLOT=(.0280,.0060); SLIDE=.0310; GATE=(.0150,.0188)      # m: half as wide; half a side, its round corner; half the slider's slot, how far it goes; half the toggle's oval gate (how far it goes, and where its end stands: small_sub.json controls.lamps)
 def _shield():
     P=[(0,-56),(34,-56),(62,-44),(62,-20),(62,14),(30,54),(0,58),(-30,54),(-62,14),(-62,-20),(-62,-44),(-34,-56),(0,-56)]; t=np.linspace(0,1,13,endpoint=False)[:,None]; P=A(P); Q=np.concatenate([(1-t)**3*P[i]+3*t*(1-t)**2*P[i+1]+3*t*t*(1-t)*P[i+2]+t**3*P[i+3] for i in (0,3,6,9)])*[1,-1]*SHIELD/62.
     d=np.roll(Q,-1,0)-np.roll(Q,1,0); n=np.stack([d[:,1],-d[:,0]],1); n/=np.linalg.norm(n,axis=1,keepdims=True); n*=np.sign((n*Q).sum(1).mean()); return Q,n
@@ -120,12 +120,12 @@ def key(p,k):
         M=M@T(0,-SLIDE/2,0); o=lambda u: corners(.0112,.0132,.0036,u,n=9); rise('key_bar',M,[(o(u),x) for u,x in ((-.0004,.0034),(0,.0042),(0,.0092),(-.0007,.0104),(-.0020,.0110),(-.0035,.0111))],p['satin'],True)
         for y in (-.0052,0,.0052): r_=lambda u: corners(.0012,.0088,.0011,u,n=5); rise('key_pale',M@T(0,y,0),[(r_(u),x) for u,x in ((.0004,.0108),(0,.0118),(-.0006,.0122))],p['under'],True)      # pale, or at dusk it is black on black
         return
-    ball('key_ball',.0076,p['graph'],M@T(-.0022,0,0),n=30)      # the lever: a ball in its gate, an arm, a paddle as wide as her fingertip
-    loft('key_arm',[(.0030,0,0,.0040,.0036,.0036,2.2),(.0120,0,0,.0042,.0034,.0034,2.3),(.0190,0,0,.0056,.0036,.0036,2.5),(.0250,0,0,.0100,.0042,.0042,3.0),(.0300,0,0,.0122,.0048,.0048,3.4),(.0360,0,0,.0128,.0052,.0052,3.6),(.0385,0,0,.0125,.0050,.0050,3.6),(.0398,0,0,.0116,.0042,.0042,3.4)],p['ochre'],M=M,n=44,k=40)
+    ball('key_ball',.0144,p['graph'],M@T(-.0042,0,0),n=30)      # the toggle: a ball in its gate, and a fat round club on it, thicker than her thumb
+    near(.00013)(loft)('key_arm',[(.0048,0,0,.0114,.0102,.0102,2.1),(.0114,0,0,.0120,.0106,.0106,2.2),(.0180,0,0,.0150,.0125,.0125,2.3),(.0246,0,0,.0180,.0145,.0145,2.5),(.0300,0,0,.0188,.0151,.0151,2.6),(.0341,0,0,.0175,.0138,.0138,2.6),(.0364,0,0,.0141,.0107,.0107,2.6),(.0374,0,0,.0090,.0059,.0059,2.5)],p['ochre'],M=M,n=44,k=40)
 @near(.00030)
 def key_seat(p,k):      # what stays: its collar and its sign, which is lit while it is on
     collar(p,k); M=KEY[k]; at=skin(k,cb.SIGNS); node('on_'+k,lambda: [sign('on_'+k,k,P,at,p['stat']) for P,c in SIGN[k] if c=='lit']); [sign('key_well',k,P,lambda y,z: at(y,z)+.0004,p['bed']) for P,c in SIGN[k] if c=='hole']
-    if k=='lamps': node('on_end',lambda: rise('on_end',M,[(corners(.0092,.0019,.0017,u,n=7),x) for u,x in ((.0004,.0392),(0,.0404),(-.0008,.0408))],p['stat'],True))      # the slim light in the paddle's end goes with the lever (vessel_rig.gd)
+    if k=='lamps': node('on_end',lambda: rise('on_end',M,[(corners(.0090,.0036,.0035,u,n=9),x) for u,x in ((.0004,.0358),(0,.0379),(-.0011,.0388))],p['stat'],True))      # the small light in the toggle's end goes with the lever (vessel_rig.gd)
     if k=='watch':      # the slot behind the slider, warm while the watch is on
         h=skin(k); L=np.linspace(-SLOT[0]+.0015,SLOT[0]-.0015,9); w=.0030; V=[M@Vector((h(y,z)+.0011,y,z)) for y in L for z in (-w,w)]; node('on_slot',lambda: mesh('on_slot',V,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(8)],p['stat']))
 _b,cb.BROW=cb.BROW,0; _h=cb.face(-cb.SCR[0]-.012,1,cb.SCR[1]-.020)[0]; cb.BROW=_b; HOOK=tuple(_h+np.array([-.020,-.095,.030]))      # where the keepsake hangs: before the upper inner corner of the left display, as it always did; nothing in reach of its swing
@@ -196,7 +196,7 @@ def build(only=''):
     ring=lambda: torus('door',ch.PORT_R+.026,.0135,p['ochre'],J@T(math.sqrt((ch.R-.008)**2-(ch.PORT_R+.026)**2),0,0),n=72,k=10); node('room',ring)      # it glows when she may come in
     node('room',lambda: bar([HINGE+Vector((0,-.125,0)),HINGE+Vector((0,.125,0))],.0085,p['slate'],n=5,k=10))
     room(k_); cabin(p)
-    if only=='ball': return      # build.py BALL=...: the hull stays the one that is there
+    if only=='ball': [node('lamp_'+n,lambda: gear.front(p,s)) for n,s in (('l',1),('r',-1))]; return      # build.py BALL=...: the hull stays the one that is there
     def plug():
         q=np.linspace(.146,r-.012,7); spun('plug',[(ch.R-.072,.001),(ch.R-.072,.126),(ch.R-.064,.134),(s_(.140)-.006,.137)]+[(s_(v)+.002,v) for v in q]+[(s_(r-.012)-.055,r-.014),(s_(r-.012)-.070,r-.03),(ch.R-.118,.185),(ch.R-.128,.165),(ch.R-.128,.001)],p['under'],J,n=56,smooth=False); torus('plug_seal',r-.012,.010,p['ochre'],J@T(s_(r-.012)-.022,0,0),k=8,n=56)
         for k in range(8): a_=math.radians(45*k+22.5); gear.bolt(c*(s_(r-.06)-.007)+(J.to_3x3()@Vector((0,math.cos(a_),math.sin(a_))))*(r-.06),c,p['ti'],.011)

@@ -12,7 +12,7 @@ layout(set = 0, binding = 1) uniform sampler2D color_src;
 layout(set = 0, binding = 2) uniform sampler2D depth_tex;
 layout(set = 0, binding = 3, std140) uniform Params {
 	mat4 inv_proj;
-	mat4 cam_basis;  // its last column, no part of the turn: how high the eye is over the sea (m), how far the sea's last strip melts into the sky (0 = no sea), the waves' share of that (m)
+	mat4 cam_basis;  // its first column's last number: 1 = the alpha tells what covers the sky; its second's: 1 = the water glows; its last column, no part of the turn: how high the eye is over the sea (m), how far the sea's last strip melts into the sky (0 = no sea), the waves' share of that (m), 1 / how far one sees through the damp air on the sea (m)
 	vec4 MA;          // moon A: direction (world, y-up), angular radius (rad); w 0 = none
 	vec4 MB;
 	vec4 DG;          // depth gain rgb (under-water white point), w: teal trim (mode 3)
@@ -137,6 +137,16 @@ vec3 night_eye(vec3 x) {
 	return mix(x, v * P.r1.rgb, P.r0.w * P.r1.w / (l + P.r1.w));
 }
 
+// LIVING LIGHT (29 Dec 2026, Gary: "the rim is burning hot white when it should be more very neon blue"). Both films send every strong light to white, a pure blue one through pale lavender: right for the sun, wrong for
+// plankton, whose light is one narrow blue band however much of it there is. While the water glows, light that is nearly all blue keeps its blue and only grows fuller; stars, moons and lamps are not blue enough to be meant.
+vec3 living(vec3 shown, vec3 raw) {
+	if (P.cam_basis[1].w < 0.5 || (P.p4.w > 2.5 && P.f0.x <= 0.0)) return shown;      // (without a film here another one follows: too early)
+	float b = raw.b, k = (1.0 - smoothstep(0.28, 0.46, raw.g / max(b, 1e-6))) * (1.0 - smoothstep(0.08, 0.25, raw.r / max(b, 1e-6))) * smoothstep(0.35, 1.0, b); if (k <= 0.0) return shown;
+	float full = 1.0 - exp(-0.55 * b); vec3 blue = vec3(0.10 * (1.0 - exp(-b / 14.0)), 0.17 * full + 0.19 * (1.0 - exp(-b / 9.0)), full);
+	// one last layer (Gary, same day: "Maybe add accent of white hot where the activity is hottest"): only light far past the rim's own fullness turns white, by way of pale cyan
+	float hot = smoothstep(10.0, 24.0, b); return mix(shown, mix(blue, vec3(0.80 * hot, 0.93, 1.0), hot), k);
+}
+
 void main() {
 	ivec2 sz = ivec2(P.p5.xy);
 	ivec2 px = ivec2(gl_GlobalInvocationID.xy);
@@ -162,6 +172,9 @@ void main() {
 	// Unreal: saturate(Depth / SkyDepth - 1). Godot's water surface is transparent and writes no depth, so under water
 	// nothing counts as sky (the sky is seen only through the surface shader's Snell's window there).
 	float skym = (depth <= 0.0 && P.SunT.w < 0.5) ? 1.0 : 0.0;
+	// glowing spray in front of the night sky is no sky (29 Dec 2026, Gary: "Hard cut"): the night's last step darkens the sky alone, and a splash that rose over the horizon was cut off there in a straight line.
+	// Nothing see-through writes a depth, so what is drawn over the sky leaves its cover in the picture's alpha (adapters/godot/plankton.gd Haze sets it to 0 there first; only on a night with glowing water)
+	if (P.cam_basis[0].w > 0.5) skym *= 1.0 - clamp(texelFetch(color_src, px, 0).a, 0.0, 1.0);
 	vec4 vp = P.inv_proj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
 	vec3 vd = normalize(mat3(P.cam_basis) * (vp.xyz / vp.w)); // view direction, world (Unreal -normalize(CamV))
 
@@ -171,7 +184,8 @@ void main() {
 	if (depth > 0.0 && sea.y > 0.0 && sea.x > 0.0 && P.SunT.w < 0.5) {
 		vec4 q = P.inv_proj * vec4(uv * 2.0 - 1.0, depth, 1.0); vec3 at = mat3(P.cam_basis) * (q.xyz / q.w); float far = length(at);
 		float stands = sea.x + at.y + dot(at.xz, at.xz) / 4.0e5 * smoothstep(0.0, 1.0, sea.x);
-		if (abs(stands) < 0.3 + sea.z + 2.0e-9 * far * far) { float low = max(sqrt(2.0 * sea.x / 2.0e5) - 0.0045, 0.0); skym = sea.y * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, max(-at.y / far - low + max(stands, 0.0) / max(far, 1.0), sea.z / max(far, 1.0)))); }
+		if (abs(stands) < 0.3 + sea.z + 2.0e-9 * far * far) { float low = max(sqrt(2.0 * sea.x / 2.0e5) - 0.0045, 0.0); skym = sea.y * (1.0 - smoothstep(0.0, 0.012 + 0.15 * low, max(-at.y / far - low + max(stands, 0.0) / max(far, 1.0), sea.z / max(far, 1.0)))); skym = 1.0 - (1.0 - skym) * mix(1.0, exp(-far * sea.w), 0.9); }
+		if (P.cam_basis[0].w > 0.5 && skym > 0.0) for (int k = 1; k < 16; k++) { ivec2 q2 = px - ivec2(0, k); if (q2.y < 0) break; if (texelFetch(depth_tex, q2, 0).r <= 0.0) { skym *= 1.0 - clamp(texelFetch(color_src, q2, 0).a, 0.0, 1.0); break; } }      // (the sea's own strip has no mark: what covers the sky right over it covers it too)
 	}
 
 	// the picture in scene units (nits): Godot's buffer is already multiplied by its exposure normalisation
@@ -341,7 +355,7 @@ void main() {
 		g *= vig;
 		if (P.r0.w > 0.0) g = night_eye(g);
 		if (P.f0.x > 0.0) g = mix(godot_film(g), look_film(g), P.f0.x);
-		imageStore(color_out, px, vec4(g, P.h1.z)); return;
+		imageStore(color_out, px, vec4(living(g, buf), P.h1.z)); return;
 	}
 
 	// AgX: inset, log2 encoding over StopsBelow..StopsAbove around middle grey, sigmoid
@@ -371,5 +385,5 @@ void main() {
 	                 -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
 	                 -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
 	c = pow(max(c * OUTSET, vec3(0.0)), vec3(2.2));      // display-linear; Godot encodes to sRGB
-	imageStore(color_out, px, vec4(clamp(c, 0.0, 1.0), P.h1.z));
+	imageStore(color_out, px, vec4(living(clamp(c, 0.0, 1.0), buf), P.h1.z));
 }

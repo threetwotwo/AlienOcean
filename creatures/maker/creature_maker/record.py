@@ -285,6 +285,10 @@ def adapt(path, style=None):
         bad = set(k_ for k_ in PO['brow'] if not k_.startswith('_')) - {'over', 'high', 'turn'}
         if bad: raise ValueError(f'record.eye.brow: unknown words {sorted(bad)}, known are over, high, turn')
         out['eye']['brow'] = {k_: float(v_) for k_, v_ in PO['brow'].items() if not k_.startswith('_')}; P('the brow over the eye', 'record.eye.brow')
+    # the clear ball over the eye (cage/eye.py dome_mesh): record.eye.dome = how far it stands over the rim (eye radii); not given: the style's (ao_style eye.dome). A cowfish's stands out like a drop of glass
+    if get(PO, 'dome', None, need=False) is not None:
+        if not 0.15 <= float(PO['dome']) <= 0.9: raise ValueError(f"record.eye.dome {PO['dome']}: a clear ball stands .15 to .9 eye radii over its rim")
+        out['eye']['dome'] = float(PO['dome']); P('the clear ball over the eye', 'record.eye.dome')
     # the soft ring of skin on the orbit's margin (form.orbit_roll): record.skeleton.eye.rim = how high it stands (x eye radius), rim_low = the share of that under the eye
     for k_ in ('rim', 'rim_low'):
         if get(E, k_, None, need=False) is not None: out['eye'][k_] = float(E[k_]); P('ring of skin round the eye', 'record.skeleton.eye.rim, rim_low')
@@ -462,6 +466,12 @@ def adapt(path, style=None):
     if gp is not None: out['gape_deg'] = float(gp); P('real gape (deg)', 'record.jaw.linkage.gape')
     else:
         out['gape_deg'] = 30.0; DEFAULTS.append(dict(input='jaw.linkage.gape', source='DEFAULT', value=30))
+    # a small mouth at the end of a tube whose upper jaw does not slide (boxfish, cowfish) opens as a round hole (mouth_system.Round): narrow = how much narrower the open mouth is than the shut one, lift = how far
+    # the upper lip goes up, as a share of the opening, roll = how deep the edge of the open lips rolls in, as a share of half the mouth's width
+    rd = {k: float(v) for k, v in (get(R, 'jaw.linkage.round', None, need=False) or {}).items() if not k.startswith('_')}
+    if rd:
+        if set(rd) - {'roll'} != {'narrow', 'lift'} or not (0 <= rd['narrow'] <= .7 and 0 <= rd['lift'] <= 1 and 0 <= rd.get('roll', 0) <= 1): raise ValueError(f'jaw.linkage.round says narrow (0 .. .7), lift (0 .. 1) and, if its lips roll in, roll (0 .. 1), not {rd}')
+        out['mouth']['round'] = rd; P('a mouth that opens round', 'record.jaw.linkage.round')
     M = R['skeleton']['median']; fins = {}
     # a traced fin carries its free edge (ray tips, first ray to last, record units): the card's rays end on it, so the
     # fin's side silhouette is the photo's, not one guessed from heights and a lean (SIL1, Gary 27 Nov)
@@ -537,6 +547,10 @@ def adapt(path, style=None):
     kind = lambda v: 0.0 if str(v).lower().startswith('naked') else 0.5 if 'upper' in str(v).lower() else 1.0
     if get(S, 'net', None, need=False) is not None: out['scales']['net'] = float(S['net'])          # (how plainly the pigment draws them; unset: as plainly as they stand up)
     if get(S, 'grain', None, need=False) is not None: out['scales']['grain'] = float(S['grain'])          # (a fish without scales: how long the scale would be whose fine grain its skin has, maps.scale_step)
+    # raised grains all over a skin without scales (a cowfish's; record scales.granules): size (SL, one grain to the next), high (x a scale's height), pale (how much more light their tops give back)
+    gr_ = {k: float(v) for k, v in (get(S, 'granules', None, need=False) or {}).items() if not k.startswith('_')}; bad = set(gr_) - {'size', 'high', 'pale'}
+    if bad or (gr_ and 'size' not in gr_): raise ValueError(f'scales.granules says size, high and pale, not {sorted(bad) or "no size"}')
+    if gr_: out['scales']['granules'] = gr_
     if get(S, 'nape', None, need=False) is not None: out['scales']['nape'] = float(S['nape'])          # (maps.scaled_from)
     out['scales']['head'] = {k: kind(get(S, 'grow.regions.' + k, 'scaled', need=False)) for k in ('cheek', 'opercle', 'nape')}
     # ... and how those scales are laid (record scales.head: show, front, size, rim; maps.py): what the record leaves out the maker decides
@@ -564,7 +578,7 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_split = {}; fins_fringe = {}; fins_worn = {}; fins_hem = {}; fins_ray = {}; fins_root = {}; fins_own_hue = []; fins_wedge = {}
+    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_split = {}; fins_fringe = {}; fins_worn = {}; fins_hem = {}; fins_ray = {}; fins_root = {}; fins_foot = {}; fins_own_hue = []; fins_wedge = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
@@ -600,6 +614,8 @@ def adapt(path, style=None):
         if one('split') is not None: fins_split[mk] = float(one('split'))      # (0 few broad rays .. 1 many fine strands: fins.tail_lines)
         if one('ray'): fins_ray[mk] = np.asarray(lab_to_lin(one('ray')), float).tolist()
         if one('root'): r_ = one('root'); fins_root[mk] = dict(rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), reach=float(r_['reach']), soft=float(r_.get('soft', 0.1)), rays=float(r_.get('rays', 1.0)))
+        if one('foot'):      # (a side fin's fleshy foot, cage/near_fins.pair_skin: over: the part of the way up it over which the root's own colour comes in; bands: lines across it, along the rays' heads, at and w shares of the way up, past 1 on the rays)
+            r_ = one('foot'); fins_foot[mk] = dict({'over': [float(q) for q in r_['over']]} if r_.get('over') else {}, bands=[dict(rgb=np.asarray(lab_to_lin(b['lab']), float).tolist(), at=float(b['at']), w=float(b['w']), much=float(b.get('much', 1.0))) for b in r_.get('bands') or []])
     # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
     # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
     # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
@@ -625,7 +641,7 @@ def adapt(path, style=None):
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_film=fins_film, fins_ray_film=fins_ray_film, fins_split=fins_split, fins_fringe=fins_fringe, fins_worn=fins_worn, fins_hem=fins_hem, fins_ray=fins_ray, fins_root=fins_root, fins_tip=fins_tip, fins_own_hue=fins_own_hue, metal=metal, rough=0.32, silvery=silvery,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_film=fins_film, fins_ray_film=fins_ray_film, fins_split=fins_split, fins_fringe=fins_fringe, fins_worn=fins_worn, fins_hem=fins_hem, fins_ray=fins_ray, fins_root=fins_root, fins_foot=fins_foot, fins_tip=fins_tip, fins_own_hue=fins_own_hue, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), mirror=float(np.clip(G0.get('mirror', 1.0), 0, 1)), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))

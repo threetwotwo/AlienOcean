@@ -300,9 +300,9 @@ def fair(x, y, tol, length, hold=()):
     return np.clip(r.x, y - t, y + t)
 
 
-def pch_fair(tab, tol, length):
-    """pch through the faired knots (ends held: where the table closes it stays closed)."""
-    a = np.array(tab, float); return pch(np.c_[a[:, 0], fair(a[:, 0], a[:, 1], tol, length, hold=(0, -1))])
+def pch_fair(tab, tol, length, keep=None):
+    """pch through the faired knots (ends held: where the table closes it stays closed; keep: knots that stay too)."""
+    a = np.array(tab, float); k = [0, -1] + ([] if keep is None else np.where(keep)[0].tolist()); return pch(np.c_[a[:, 0], fair(a[:, 0], a[:, 1], tol, length, hold=k)])
 
 
 def cap_smooth(r, c, k):
@@ -432,7 +432,11 @@ class Form:
             k = np.r_[True, X1[1:] > np.maximum.accumulate(X1)[:-1] + 1e-7]; g = PchipInterpolator(X1[k], Y1[k]); self.FRONT_FAIRED = max(self.FRONT_FAIRED, float(np.abs(g(X[2:-2]) - Y[2:-2])[X[2:-2] > 0.004].max())); e = FRONT_FAIR[1]
             return lambda x: np.where(np.asarray(x, float) < e, g(np.clip(x, 0, e)), own(x))
         self._TOP0, self._BOT0 = _front(self._TOP0), _front(self._BOT0)
-        _hw0 = np.array(O['hw'], float); _hw = pch_fair(O['hw'], HW_FAIR_TOL, HW_FAIR_LEN)
+        _hw0 = np.array(O['hw'], float)
+        # a run of sections is one body, each laid as its share of the width there: that width is theirs, no trace to be evened. Faired, every section slid by another bit, and round the foot of
+        # a cowfish's tube of a mouth, where the width goes from .05 to .10 in .02, a sharp crest stood up that tore in the near body (1 Jan 2027)
+        _run = np.sort([q['x'] for q in O.get('sections') or [dict(x=np.inf)]]); _gap = np.r_[np.inf, np.diff(_run), np.inf]; _run = _run[np.maximum(_gap[:-1], _gap[1:]) <= SECT_RUN]
+        _hw = pch_fair(O['hw'], HW_FAIR_TOL, HW_FAIR_LEN, np.abs(_hw0[:, :1] - _run[None]).min(1) < SECT_RUN / 2 if len(_run) else None)
         self.HW_FAIRED = float(np.max(np.abs(_hw(_hw0[:, 0]) - _hw0[:, 1])))       # how far the fairing moved a knot (SL)
         # structure rule: the snout is round seen from above where it is blunt seen from the side. A side outline that starts
         # with height at x = 0 (a blunt snout: the tracer's first column) over a top view that starts at zero width and

@@ -1,7 +1,7 @@
 ## Blockout family 0.2.0 (blockout kit, ecosystem thread, 24 Dec 2026): core/m35_lives/family.gd with the game's own clownfish (FishSchool: r7 bodies, faces and fins of fish/acting.gd) in the game's own anemone (SoftLife). The first story whose
 ## animals are not stand-ins. A GameRoot plug, and a thing she can film.
-## Record "family": {at: [x, y] the anemone's stone, stone: m from the ground to its top (or z: the top over the sea's level, where the stone is not part of the ground), eggs_out, eggs_down: m from the anemone's middle out and down to the eggs (.36, .20), eggs_up: how far their stone faces up (.55 a steep side, 2.5 nearly flat), eggs_deg: compass side of the eggs, flow_deg: where the water comes from, seed, size: the anemone's, eggs_days: how old the eggs are (they hatch on the eighth night; under 0 = none), params,
-## heir: "sees" = that she saw their eggs hatch is kept in user://clown_family.json; "lives" = each visit finds them some days after the mother is gone (core/m37_days/heir.gd). Tests and films keep nothing; --gone <days> sets the day.}
+## Record "family": {at: [x, y] the anemone's stone, stone: m from the ground to its top (or z: the top over the sea's level, where the stone is not part of the ground), crown_up: m from the stone up to the middle of the crown the fish live round (.17 the old body, .29 the tall one of 1 Jan 2027), eggs_out, eggs_down: m from the anemone's middle out and down to the eggs (.36, .20), eggs_up: how far their stone faces up (.55 a steep side, 2.5 nearly flat), eggs_deg: compass side of the eggs, flow_deg: where the water comes from, seed, size: the anemone's, eggs_days: how old the eggs are (they hatch on the eighth night; under 0 = none), params,
+## heir: "sees" = that she saw their eggs hatch is kept in user://clown_family.json, if keeping is switched on (keeps.gd); "lives" = each visit finds them some days after the mother is gone (core/m37_days/heir.gd). Tests and films keep nothing; --gone <days> sets the day.}
 extends Node3D
 
 const Family := preload("res://core/m35_lives/family.gd")
@@ -22,13 +22,13 @@ var _at := Vector3.ZERO; var _k := 1.1; var _game: Node = null; var _eye := Vect
 
 func setup(rec_: Dictionary, surface_y: float, height: Callable) -> void:
 	rec = rec_.duplicate(true); _top = surface_y; _heir(); family.age = float(rec.get("eggs_days", 3.0)); _k = float(rec.get("size", 1.1)); _at = Vector3(float(rec.at[0]), 0, -float(rec.at[1])); _at.y = _top + float(rec.z) if rec.has("z") else float(height.call(_at.x, _at.z)) + float(rec.stone); var a := deg_to_rad(float(rec.get("eggs_deg", 90.0))); var w := deg_to_rad(float(rec.get("flow_deg", 90.0)))
-	var mid := _at + Vector3.UP * 0.17 * _k; family.setup(mid, 0.27 * _k, _at + Vector3(sin(a), 0, -cos(a)) * float(rec.get("eggs_out", 0.36)) - Vector3.UP * float(rec.get("eggs_down", 0.20)), -Vector3(sin(w), 0, -cos(w)), int(rec.get("seed", 1)), rec.get("params", {})); _box = AABB(mid - Vector3.ONE * 1.2, Vector3.ONE * 2.4)
+	var mid := _at + Vector3.UP * float(rec.get("crown_up", 0.17)) * _k; family.setup(mid, 0.27 * _k, _at + Vector3(sin(a), 0, -cos(a)) * float(rec.get("eggs_out", 0.36)) - Vector3.UP * float(rec.get("eggs_down", 0.20)), -Vector3(sin(w), 0, -cos(w)), int(rec.get("seed", 1)), rec.get("params", {})); _box = AABB(mid - Vector3.ONE * 1.2, Vector3.ONE * 2.4)
 
 ## What she has seen of them, and so how long the mother has been gone today.
 func _heir() -> void:
 	var how := String(rec.get("heir", "")); var a := OS.get_cmdline_user_args()
 	if how == "": return
-	heir = Heir.new(); keep = "user://clown_family.json"
+	heir = Heir.new(); keep = preload("res://blockout/keeps.gd").path("clown_family.json")
 	if DisplayServer.get_name() == "headless" or not a.is_empty(): keep = ""
 	if keep != "" and FileAccess.file_exists(keep):
 		var j := JSON.new()
@@ -62,7 +62,7 @@ func _limbs() -> Array: return _game.girl.parts() if _game != null and _game.gir
 func plug_tick(dt: float, services) -> void:
 	var u := Time.get_ticks_usec(); var a = services.actors.player(); var s = school.sim
 	if _game == null: _find()
-	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = (a.vel as Vector3).length(); school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
+	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 	if ticks % 15 == 0: family.night = smoothstep(3.2, -0.3, log(maxf(float(services.world_root.state.get("total", 1e4)), 1e-3)) / log(10.0))      # from the sky's light: 0 while the sun is up, 1 when it is dark
 	school.advance(dt, false); clutch.tick(dt, family.let_go, _eye)
 	if heir != null:
@@ -79,7 +79,7 @@ func _stir(dt: float, lux: float, a) -> void:
 	for f in family.fish:                   # its tail stirs more than its way through the water, most when it fans the eggs
 		var beat: bool = f.state == Family.State.FAN and (f.again if f.i == 1 else fmod(family.t + 2.0, Family.BEAT_S)) < 2.6
 		stir.stir(f.pos - f.face * f.len * 0.45, f.vel * 1.5 - f.face * (0.75 if beat else 0.0), f.len * 0.2, dt)
-	if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
+	if a != null: stir.stir_her(a.pos, a.vel, dt)
 func _show(q: Array) -> void:
 	var i: int = q[0]
 	if school.head == null: return

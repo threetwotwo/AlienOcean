@@ -46,6 +46,7 @@ func _shoot(s: String) -> void:
 	var hs: Skeleton3D = her.hair.skel; var at := 1 + 12 * names.size(); var J: int = her.hair.NJ; hs.global_transform = sk.global_transform * _m(r, at); var back := _m(r, at).affine_inverse()
 	for j in her.hair.n:
 		for k in J: hs.set_bone_global_pose(1 + j * J + k, back * _m(r, at + 12 * (1 + j * J + k)) * Transform3D(Basis(), her.hair.rest[j * (J + 1) + k]))
+	her.touch_hair(her._solids())
 	if her.cloth != null and n_cloth == 0: her._cloth(0.0)      # poses without a past: the cloth at rest, but folds and legs press flat
 	for f in [["smile", her.smile_rest], ["brow_knit", her.brow_rest]]:      # her face at rest, as in the game
 		if her.shape.has(f[0]): (her.lods[0] as MeshInstance3D).set_blend_shape_value(her.shape[f[0]], f[1])

@@ -28,3 +28,14 @@ def test_no_station_jumps_from_the_next():
     B = box(); S, above = B.cut(100.0); assert above[0][0] == 0 and above[-1][0] == 1 and all(a[0] < b[0] for a, b in zip(above, above[1:])) and all(abs(q['w'][0][1]) + abs(q['w'][-1][1]) == 0 and .9 < max(p[1] for p in q['w']) <= 1 for q in S)
     y = np.linspace(-.02, .02, 5); f = lambda B: np.array([B.field(x, y) for x in np.arange(.05, .95, .004)]); jump = lambda q: np.abs(np.diff(q, axis=0)).max(); assert jump(f(B)) < .02
     C = box(); C.rx, C.ry = C.rx * .05, C.ry * .05; C.ds = C.ds / .05; assert jump(f(C)) > 2 * jump(f(B))
+
+
+def test_the_widths_from_above_are_given_as_closely_as_they_turn():
+    """a section is laid as its share of the width at its place, so the line between two given widths must run where the sections' own do. Beside the tube of a mouth, whose face is four times as wide .02 on, it
+    did not: each section slid by another bit, a sharp crest stood up round the tube's foot (cowfish, 1 Jan 2027). Planted: the even steps alone are off by seven times as much."""
+    from species_tracer.box import ROOM, WIDTH_OFF
+    B = box(); B.pout = lambda x, q, h: .04 * np.sqrt(1 - q ** 2) * (1 - float(step(.10, .13, x))); S, above = B.cut(1.0, stations=((.010, .2, .001), (.2, .985, .01))); a = np.array(above)
+    X = np.array([q['u'] for q in S]); q = np.cos(np.linspace(np.pi, 0, 241))
+    w = np.array([B.field(x, .5 * (B.yB(x) + B.yT(x)) + .5 * (B.yT(x) - B.yB(x)) * q) for x in X]); own = ((w ** 4 + (ROOM * np.sqrt(1 - q ** 2) * w.max(1, keepdims=True)) ** 4) ** .25).max(1); on = (X > .0101) & (X < .96); off = lambda a: np.abs(np.interp(X, a[:, 0], a[:, 1]) - own)[on].max()
+    k = np.unique(np.round(np.r_[np.arange(.010, .10, .008), np.arange(.10, .34, .015), np.arange(.34, .70, .05), np.arange(.70, .97, .0125)], 4)); plain = np.c_[k, np.interp(k, X, own)]; print(off(a), off(plain))
+    assert off(a) < 1.5 * WIDTH_OFF and off(plain) > 5 * WIDTH_OFF

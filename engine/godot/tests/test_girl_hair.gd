@@ -39,6 +39,46 @@ func folded(ways: Array) -> Array:
 				if d > worst: worst = d; who = i
 		h.queue_free()
 	return [worst, who]
+## she swims at 1.2 m/s, her head tipped and turned a little: how much an end's step changes from tick to tick, on the whole, for the bundle that trembles most (mm)
+func trembles() -> Array:
+	var worst := 0.0; var who := -1
+	for c in [[20.0, 0.0], [50.0, 0.0], [50.0, 25.0], [50.0, -25.0], [75.0, 15.0], [75.0, -15.0]]:
+		var h := make(); var sum := PackedFloat32Array(); sum.resize(h.n); var was := PackedVector3Array(); var step_ := PackedVector3Array()
+		for k in 240:
+			var x := Transform3D(Basis(Vector3.UP, deg_to_rad(c[1])) * Basis(Vector3.RIGHT, deg_to_rad(-c[0])), Vector3(0, -6, -1.2 * k / 60.0)); h.step(x, [], 1.0 / 60.0); var inv := (x * Transform3D(Basis(), Vector3(0, -1.31, 0))).affine_inverse(); var e := PackedVector3Array(); var s := PackedVector3Array()
+			for i in h.n: e.append(inv * h.p[i * 5 + 4] * 1000.0)
+			if k > 0: for i in h.n: s.append(e[i] - was[i])
+			if k > 120: for i in h.n: sum[i] += (s[i] - step_[i]).length() / 119.0
+			was = e; step_ = s
+		for i in h.n: if sum[i] > worst: worst = sum[i]; who = i
+		h.queue_free()
+	return [worst, who]
+func feels_her() -> void:
+	# every drawn point feels her (look/girl_hair.gdshader touched), and may lie as deep as it was made: so none may be made in her. The rooms it feels her by must be there and know in from out
+	var deep := []; var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Hair.DIR + "girl_hair.json"))
+	for i in 3:
+		var ar: Array = (load(Hair.DIR + "girl_hair_%d.res" % i) as Mesh).surface_get_arrays(0); var Q: PackedByteArray = ar[Mesh.ARRAY_CUSTOM0]; var U: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]; var B: PackedInt32Array = ar[Mesh.ARRAY_BONES]; var n := 0
+		for k in U.size():
+			if U[k].y > 0.35 and maxi(B[4 * k], B[4 * k + 1]) > 0 and mini(Q[4 * k], Q[4 * k + 1]) < (124 if not fault else 140): n += 1      # 128 = on her skin or cloth, 4 = 1 mm
+		deep.append(n)
+	ok("H11 no lock is made in her head, headphones, collar or jacket: points deeper than 1 mm", deep == [0, 0, 0], deep)
+	var data := FileAccess.get_file_as_bytes(Hair.DIR + "girl_touch.bin"); var o := 0; var knows := []
+	for r in J.touch:
+		var nn := Vector3i(int(r.n[0]), int(r.n[1]), int(r.n[2])); var read := func(q: Vector3) -> float:
+			var c := Vector3i(((q - Vector3(r.at[0], r.at[1], r.at[2])) / Vector3(r.size[0], r.size[1], r.size[2]) * Vector3(nn)).floor()).clamp(Vector3i.ZERO, nn - Vector3i.ONE); return (data[o + 4 * (c.x + nn.x * (c.y + nn.y * c.z)) + 3] - 128) / 4.0
+		var at: Array = {"head": [Vector3(0, 1.44, 0), Vector3(0.177, 1.40, -0.008), Vector3(0.0, 1.30, 0.16)], "chest": [Vector3(0, 1.10, 0.02), Vector3(0, 1.10, 0.02), Vector3(0.15, 1.27, 0.0)], "neck": [Vector3(0, 1.26, 0.0), Vector3(0, 1.26, 0.0), Vector3(0.11, 1.30, 0.0)], "arm": [Vector3(-0.14, 1.12, -0.01), Vector3(-0.17, 1.10, -0.01), Vector3(-0.18, 1.24, 0.08)]}[r.name]
+		knows.append(read.call(at[0]) < -4.0 and read.call(at[1]) < -4.0 and read.call(at[2]) > 4.0); o += nn.x * nn.y * nn.z * 4
+		if not knows[-1]: print("   ", r.name, " ", at.map(read))
+	ok("H12 what the locks feel her by knows in from out: head, chest, neck, shoulder", knows == [true, true, true, true] and o == data.size(), knows)
+	# she brakes from 2 m/s: what an ear cup covers stays under it (until 29 Dec 2026 two ends slid out, forward over her cheek)
+	var h := make(); var way := 0.0; var most := 0.0; var under := []
+	for q in h.rest.size(): if q % 5 > 0 and absf(h.rest[q].x) < 0.177 and Vector2(h.rest[q].y - 1.400, h.rest[q].z + 0.008).length() < 0.055: under.append(q)
+	for k in 240:
+		way += (2.0 if k < 120 else maxf(0.0, 2.0 - (k - 120) * 0.1)) / 60.0; var x := Transform3D(Basis(), Vector3(0, -6, -way)); h.step(x, [], 1.0 / 60.0); var inv := (x * Transform3D(Basis(), Vector3(0, -1.31, 0))).affine_inverse()
+		if fault: h.grip.fill(0.0)
+		for q in under: most = maxf(most, (inv * h.p[q] - h.rest[q]).length() * 1000.0)
+	h.queue_free(); ok("H13 as she brakes hard, what lies under an ear cup stays there, under 5 mm", under.size() > 8 and most < 5.0, "%.1f mm, %d joints" % [most, under.size()])
+	var tr := trembles(); ok("H14 in a swim no bundle trembles: its end changes its step by less than 1.5 mm a tick (until 2 Jan 2027 7.3)", tr[0] < 1.5, "%.2f mm, lock %d" % tr)
 func _initialize() -> void:
 	fault = OS.get_cmdline_user_args().has("--fault")
 	if not FileAccess.file_exists(Hair.DIR + "girl_hair.json"): print("FAIL no girl_hair.json"); quit(1); return
@@ -70,4 +110,16 @@ func _initialize() -> void:
 	ok("H7 in a cabin that drives at 5 m/s and turns, her hair hangs as at rest, under 1.5 cm off", off < 1.5, "%.2f cm" % off)
 	var hook := folded([func(t: float) -> Basis: return Basis(Vector3.RIGHT, -0.6 if t < 1.0 else 0.0), func(t: float) -> Basis: return Basis(Vector3.UP, sin(minf(t, 3.0) * 6.0) * 1.2 * smoothstep(3.0, 2.8, t))])
 	ok("H8 two seconds after a quick turn no end stays caught behind an ear cup, bent 30 degrees more than it was made", hook[0] < 30.0, "%.0f degrees, lock %d" % hook)
+	# the drawn locks, all three sizes: her headphones' cups are discs of 62 mm, 146 to 207 mm from her middle. A lock goes under one or lies over it; one that ran into it ended there like a sawn plank (until 29 Dec 2026)
+	var into := []; var one_joint := [];
+	for i in 3:
+		var ar: Array = (load(Hair.DIR + "girl_hair_%d.res" % i) as Mesh).surface_get_arrays(0); var V: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]; var W: PackedFloat32Array = ar[Mesh.ARRAY_WEIGHTS]; var B: PackedInt32Array = ar[Mesh.ARRAY_BONES]; var U: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]; var n := 0; var hard := 0; var free := 0
+		for k in V.size():
+			var q := V[k]; if fault: q.x *= 1.12
+			if absf(q.x) > 0.150 and absf(q.x) < 0.203 and Vector2(q.y - 1.400, q.z + 0.008).length() < 0.055: n += 1
+			if B[4 * k + 1] > 0 and U[k].y > 0.5: free += 1; hard += 1 if maxf(W[4 * k], maxf(W[4 * k + 1], W[4 * k + 2])) > 0.8 else 0
+		into.append(n); one_joint.append(snappedf(float(hard) / maxi(free, 1), 0.01))
+	ok("H9 no lock runs into an ear cup: points inside, near 0, middle 0, far (from 11 m) under 3", into[0] == 0 and into[1] == 0 and into[2] < 3, into)
+	ok("H10 a lock bends as one curve: no point hangs on one joint alone", one_joint == [0.0, 0.0, 0.0], one_joint)
+	feels_her()
 	print("girl hair: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
