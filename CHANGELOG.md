@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Sand close to her has form: ripples after photos of real ones (2 Jan 2027, sand thread; on Gary's card of 01:22 Bangkok, "Yes, the calmer one"; AO_SAND_CLOSE=0 = off)
+- What you will see: within 5 m about half the sand has ripples a hand apart with thin sharp crests and wide round hollows, here and there faint rungs across the hollows; the other half stays smooth. Further off it is as calm as before
+- ROOT CAUSE of the flat look: between the grain (17 mm) and the built ripples (16 cm and up) the sand had no form. Now one grown tile for every place's sand (`tools/floor/sand_close.py`, `look/sand_close.gdshaderinc`), shaped after photos of shallow Bahamas sand (project files plans/sand/close_jan1/PHOTOS.md)
+- Her marks (sand_marks): a touch wipes the ripples out. Two old faults mended: the sand round a mark was pale (its piece of ground lacked the floor's own slope gain), and dark red nicks lay along its edge (it stood 2 mm proud of the floor, which the contact shade saw)
+- Not timed on the Mac.
 ## The calm garden: a real low rock under her start, and the stone wave in broken stone (2 Jan 2027, garden picture thread; on Gary's card "Put the new start rock and the new stone wave in the game?": "Yes, both")
 - What you will see: at her start the corals stand on a low layered rock that lies in the sand, at different heights, where thin flat slabs lay. The stone wave is broken stone instead of smooth dough, its opening has two large broken faces instead of a rounded edge with something like a face in it, and its shaded side is lighter.
 - Sand lies higher against both rocks. Single flat scraps of stone that came through the sand there are covered.
@@ -41,6 +46,7 @@ day the milestone was reached.
 - CAVES, root: her pale edge, the shine on her hair, the wet film on her skin, her visor, and the sky mirrored in Atlas and her pack took the open water's light without asking the place's light grid, and their shaded sides always kept a fixed share of the sun. Both go by the spot now: `w_sheen_here` and `w_sea_round` in `look/reef_light.gdshaderinc`, used by `girl_light`, `girl_hair`, `girl_light_glass`, `painted_shell`. In open water both are 1.
 - MOONLIT NIGHT: a pale edge half as strong was tried and not taken (Gary's card, 1 Jan: "Only the cave mend"); moon_night "rim" stays 8.
 - Test: `tests/test_sheen_under_roof.gd` (nightly). Supersedes: nothing.
+
 ## Her hair: every bundle swings on its own, and the base of her neck is covered (2 Jan 2027, girl model thread)
 - Gary, 1 Jan: "I think my no clipping rule might be ruining the direction. In motion there be one looks very bad, all the hair is stuck together and moving as one. No more hair stand bundle physics"; 29 Dec: "At the base of the neck add more locks to cover the sparse area a bit more". Card, 2 Jan 00:44 Bangkok: "Yes, put it in".
 - What you will see: the same hair as before when she hangs still. In a swim each bundle sets off and comes to rest in its own time and its soft end curls and trails. At the base of her neck eight soft pointed locks more.
