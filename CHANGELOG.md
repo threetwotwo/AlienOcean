@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The rock arch on her way out is firm broken rock (2 Jan 2027, rock thread; in the game on Gary's card, 05:36 Bangkok, "Yes, put it in")
+
+- Same place, same shape (v8_head_arch_d for v8_head_isle_s2_w1, calm garden only): broken blocks in place of horns and soft knobs. Its moss was grown again; a low dune covers its flat foot, and 88 stones stand on the new sand. The sand elsewhere is unchanged.
+- Tools: sand_near.py (new sand only round one changed rock); bed_cut.py no longer shows the stairs of its own grid on flat faces.
+- Store: assets/world/rocks_arch_r2. No longer used by the garden: way_wall_sand, film_1_v286, kf_kit_creeper_moss_arch_v286.
+
 ## The calm garden: a real low rock under her start, and the stone wave in broken stone (2 Jan 2027, garden picture thread; on Gary's card "Put the new start rock and the new stone wave in the game?": "Yes, both")
 - What you will see: at her start the corals stand on a low layered rock that lies in the sand, at different heights, where thin flat slabs lay. The stone wave is broken stone instead of smooth dough, its opening has two large broken faces instead of a rounded edge with something like a face in it, and its shaded side is lighter.
 - Sand lies higher against both rocks. Single flat scraps of stone that came through the sand there are covered.
