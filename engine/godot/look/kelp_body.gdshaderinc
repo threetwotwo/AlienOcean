@@ -21,7 +21,7 @@ uniform sampler2D slots : filter_nearest, repeat_disable;       // a texel a str
 uniform sampler2D stems : filter_nearest, repeat_disable;       // a texel a stem: length, own phase, leaf size, age 0..1
 uniform float seg_m = 3.0;
 uniform float clock = 0.0;            // game time, wrapped (s)
-uniform float leaf_wide = 0.28;
+uniform float leaf_wide = 0.235;
 uniform float stem_r = 0.009;
 uniform float bulb_r = 0.046;
 uniform sampler2D leaf_skin : filter_linear_mipmap_anisotropic, repeat_disable;      // four grown leaves (tools/kelp/grow_leaf.py): lean, thickness, edge
@@ -30,13 +30,14 @@ uniform float thin_from = 14.0; uniform float thin_to = 46.0; uniform float thin
 uniform vec3 col_leaf : source_color = vec3(0.200, 0.205, 0.026);
 uniform vec3 col_young : source_color = vec3(0.50, 0.50, 0.055);
 uniform vec3 col_old : source_color = vec3(0.26, 0.185, 0.030);
-uniform vec3 col_stem : source_color = vec3(0.36, 0.34, 0.050);
-uniform float through_k = 3.6;    // what a wet blade lets through, x its own colour: a fifth or so of the light
-uniform float shade_k = 3.0;          // the same for the light of the whole water: leaves in shade stay olive, not slate
+uniform vec3 col_stem : source_color = vec3(0.18, 0.13, 0.030);
+uniform float through_k = 5.2;    // what a wet blade lets through, x its own colour: a fifth or so of the light
+uniform float inside_k = 1.0;         // how dark a plant is inside, where its leaves begin (0..1)
+uniform float shade_k = 2.3;          // the same for the light of the whole water: leaves in shade stay olive, not slate
 uniform float far_shade = 0.65;        // what a plant's own leaves take of the sun, for one so far off that its shadow map is a blur or none
 uniform float roof_k = 1.6;            // ART: the canopy seen from below glows gold, as in every photo of one; the haze of our water would pale it
 uniform float sheen = 0.02;
-uniform float glow_through = 1.6;
+uniform float glow_through = 1.3;
 uniform float face_k = 0.62;            // how much of the sun the skin itself sends back: kelp is a dark thing, what is bright in it is light that has come through
 uniform vec3 drinks = vec3(0.26, 0.46, 5.0);      // what a millimetre or so of kelp takes out of the light that goes through it: blue at once, green slowly, red hardly. So a thin place glows yellow, a thick one amber, two leaves deep brown
 uniform float soft_skin = 0.6;          // how much of the skin's fine lean the light inside forgets: it has spread by the time it comes out
@@ -152,7 +153,7 @@ void fragment() {
 	 if (leaf) c *= mix(mix(0.88, 1.12, hill), 1.0, far_);
 	float fold = mix(0.68, 1.12, smoothstep(0.15, 0.75, high));      // light finds its way into a fold less than onto a hill
 	if (leaf) { c *= mix(1.25, 0.72, pigment) * fold; c = mix(c, col_young * 1.2, 0.7 * lip); c = mix(c, col_crust * mix(0.8, 1.0, high), crust); } else fold = 1.0;
-	float deep_ = leaf ? mix(0.42, 1.0, smoothstep(0.0, 0.7, along)) * (0.72 + 0.56 * h11(own * 5.3)) : (part > 0.25 ? 0.7 : 0.6); deep_ = mix(deep_, 1.0, young);      // a plant is dark inside, where its own leaves stand close, and bright at their ends
+	float deep_ = leaf ? mix(mix(0.42, 0.10, inside_k), 1.0, smoothstep(0.0, mix(0.7, 0.95, inside_k), along)) * (0.72 + 0.56 * h11(own * 5.3)) : (part > 0.25 ? 0.7 : 0.6 - 0.35 * inside_k); deep_ = mix(deep_, 1.0, young);      // a plant is dark inside, where its own leaves stand close, and bright at their ends
 	ALBEDO = c; ROUGHNESS = leaf ? 0.52 : 0.4; SPECULAR = gloss;
 	AO = own_shade(mix(0.55, 1.0, open_)) * deep_; AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
