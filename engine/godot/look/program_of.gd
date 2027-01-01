@@ -2,7 +2,7 @@
 ## variant of every Shader object it is given, also of ten with the same text, and on the Mac that is most of what a first start waits for. The corals' knob pictures made one for each picture (29 Dec), and the light of our own
 ## doubled that (30 Dec): 45 programs, 90 with our light, where a handful of texts was meant.
 ##   ProgramOf.text(code, from)     the Shader with this text; from = the shader it was made from (its name goes along: "made_from")
-## A Shader from here is shared: never write its code, ask for another text instead. Test: tests/test_one_program.gd
+## A Shader from here is shared: never write its code, ask for another text instead. Test: tests/test_place_speed.gd PS20
 class_name ProgramOf
 extends RefCounted
 
