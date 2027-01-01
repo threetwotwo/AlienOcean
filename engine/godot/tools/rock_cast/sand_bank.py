@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.9.1 (rock cast, 28 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.9.2 (rock cast, 1 Jan 2027): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -191,6 +191,10 @@ def bank(shells, ground, tree, rng, reef=(), blocks=(), clear=(), dunes=(), over
     stay = np.ones(shape)
     for x, y, r, *out in clear: open_ = np.clip((np.hypot(a[0] + np.arange(n[0]) * C - x, (a[1] + np.arange(n[1]) * C - y)[:, None]) - r) / (out[0] if out else 1.4), 0, 1); open_ = open_ * open_ * (3 - 2 * open_); h = h * open_; over_low = over_low * open_; stay = stay * open_      # a place that must stay as it is (a root's foot, a den): the drift thins out over 1.4 m before it (over .8 m its edge stood steeper than sand can)
     h = np.maximum(h * h / (h + TOE), over_low)
+    if C < 0.1:      # a low bit of rock that comes through alone, by less than a hand, looks like a flat scrap of paint on the sand: it goes under, whole (1 Jan, two judges)
+        through = foot & (hi > h - 0.02); lab, cnt = ND.label(through, np.ones((3, 3))); scrap = np.zeros(shape, bool)
+        if cnt: scrap = ((np.bincount(lab.ravel(), minlength=cnt + 1) * C * C < 0.15) & (np.r_[9.0, ND.maximum(hi - h, lab, np.arange(1, cnt + 1))] < 0.08))[lab] & through
+        if scrap.any(): h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where(scrap, hi + 0.06, 0), 9), 1.5) * near_free)
     shows = foot & ~flat & (hi > h + 0.05); dark = 1 - np.clip((0.8 * W - d) / (0.4 * W), 0, 1) * (SKY * hidden(np.where(shows, hi, -9.0) + G, G + h, C) + (lee[5] if len(lee) > 5 else LINE) * (crevice(shows, hi - h, C) if lee else 1) * (np.exp(-ND.distance_transform_edt(~shows) * C / 0.12) if shows.any() else 0))
     over = ND.gaussian_filter(((lo > roof) & (hi > -90) & (lo < 0.9)).astype(float), 1.5); dark = np.minimum(dark, 1 - 0.45 * over); dark[shows] = np.minimum(dark[shows], 0.62)
     lies = ((h > 0.001) | foot | ((dark < 0.99) & (stay > 0.5))) & (ND.distance_transform_edt(foot) * C < (99 if C < 0.1 else 8 * C)); off = ND.distance_transform_cdt(~lies, 'chessboard'); live = (off <= 2) & ~bare; down = 0.025 * off; rim = np.clip((ND.distance_transform_edt(lies) - 1) / 4, 0, 1); rim = rim * rim * (3 - 2 * rim); dark = 1 - (1 - dark) * rim      # it thins out until it lies along the ground, then runs two cells on, under the drawn sand: cut off where it was still 2 cm thick, its edge stood out as a stair of cells, a jagged line on the sand. (Under a boulder it goes right through: left open there, a hollow of the ledge at her start showed the bare ground through the drift. Under an island 1.6 m are enough)

@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode blend_add, unshaded, depth_draw_never, cull_back, shadows_disabled;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/water_fill_read.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 uniform float edge = 0.55; uniform float power = 5.0; uniform float sky_k = 0.10; uniform float only_under = 0.0; uniform float wrap_k = 0.0; uniform float caustic_strength = 1.0;
 // THE SHIP'S CLEAR BALL: where the two rubber wheels run they have polished a dull band into it, longest the way it dives (27 Dec 2026). tracks 0: none.
@@ -18,6 +19,7 @@ void vertex() { opos = VERTEX; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; PO
 void fragment() {
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0); vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float under = mix(1.0, smoothstep(0.0, 0.03, water_y - wpos.y), only_under);
-	ALBEDO = under * water_exposure * w_fill_at(max(water_y - wpos.y, 0.0), 1.0) * (      // in the camera's units, like the underwater view itself
+	float z = max(water_y - wpos.y, 0.0), ru = 0.5 + 0.5 * r.y; vec3 here = w_sheen_here(w_fill_here(wpos, r, z, ru), z, ru);      // what shines in it comes from where it looks: in a cave there is little
+	ALBEDO = under * water_exposure * w_fill_at(z, 1.0) * here * (      // in the camera's units, like the underwater view itself
 		edge * pow(1.0 - nv, power) + sky_k * smoothstep(0.82, 0.97, r.y) * smoothstep(1.0, 0.7, nv) + (tracks > 0.0 ? tracks * worn_way(opos) : 0.0));
 }
