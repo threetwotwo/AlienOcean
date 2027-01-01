@@ -172,7 +172,7 @@ func _girl(dt: float) -> void:
 
 func _close(q: Array) -> void:
 	if rig != null:
-		var g := gcam.global_transform; var over := sea.water_y(g.origin.x, g.origin.z) + 0.45; if g.origin.y < over: g.origin.y = over; g = g.looking_at(rig.eye_point() + Vector3(0, 0.1, 0), Vector3.UP)
+		var g := gcam.global_transform; var over := sea.water_y(g.origin.x, g.origin.z) + 0.45; var low_ := smoothstep(0.35, 0.0, g.origin.y - over); g.origin.y = maxf(g.origin.y, over); g = g.interpolate_with(g.looking_at(rig.eye_point() + Vector3(0, 0.1, 0), Vector3.UP), low_)
 		cam.global_transform = g; wr.set_fov(gcam.fov); return
 	_find(q)
 	var p: Vector3 = spot[[q[0], q[1]]][0]; if _env("CLOSE", "") != "": p.y = sea.water_y(p.x, p.z)

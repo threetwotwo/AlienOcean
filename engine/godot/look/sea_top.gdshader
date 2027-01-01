@@ -381,6 +381,9 @@ void fragment() {
 	refl = mix(refl, sf_sky_lux() / PI * 0.43 * (1.0 + 2.0 * max(Rd.z, 0.0)), 0.85 * gale);
 #endif
 #endif
+#ifdef WHITE_VEIL
+	refl *= mix(vec3(1.0), vec3(0.90, 1.03, 0.84), sf_clear());      // (2 Jan; Gary: "color. Sea of thieves."): from a swimmer's height the sea is mostly mirror, and a blue sky in it made the whole sea a pool. Theirs stays teal down there (sRGB of half its sea 72 115 121, ours 71 133 159)
+#endif
 	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
 	// 0.15.0 (28 Dec; Gary: "the foam/crests seem to be wobbly/jiggly"): a steep back of a wave mirrors what lies below the horizon, and there is no sky there but the next wave: dark water with a little of the sky in it. It got the horizon's
 	// own light, the brightest there is, so every such face was a pale spot or a ring with a hard edge that swam about on the dark sea like a drop of quicksilver. How much of the mirror looks down: the facets' own spread (sv) round the ray

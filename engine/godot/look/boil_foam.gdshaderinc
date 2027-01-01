@@ -38,7 +38,7 @@ vec4 foam_lace(vec2 x, float m, float fp) {
 	float k = smoothstep(-w, w, a.r - 1.0 + ma * (1.0 + 2.0 * w) - w) * smoothstep(-0.6 * w - 0.03, 0.6 * w + 0.03, b.r - 1.0 + mb * (1.06 + 1.2 * w) - 0.03 - 0.6 * w);
 	float h = 0.58 * a.g + 0.42 * b.g + 0.22 * eye_ * (c.g - 0.5); k *= mix(0.66, 1.0, smoothstep(0.15, 0.50, h));      // (a thin skin of bubbles lets the water through)
 	// (and white water just beaten stands in heaps with creases between them, highest where the great bubbles come up and the windows will open: there the same form upside down. With the hollows of old foam it was spotted with dirt)
-	float up = smoothstep(0.70, 0.97, m); float heap = 1.05 - (0.25 * a.g + 0.75 * b.g); return vec4(k, mix(h, 0.30 + 0.70 * heap, up), (1.0 - 2.0 * up) * (2.0 * (a.ba - 0.5) + mix(2.0, 3.4, up) * (b.ab - 0.5)) + 1.5 * eye_ * (c.ab - 0.5));
+	float up = smoothstep(0.70, 0.97, m); float heap = 1.05 - (0.42 * a.g + 0.30 * b.g) - 0.30 * eye_ * (c.g - 0.3); return vec4(k, mix(h, 0.30 + 0.70 * heap, up), (1.0 - 2.0 * up) * (mix(2.0, 2.4, up) * (a.ba - 0.5) + mix(2.0, 1.1, up) * (b.ab - 0.5)) + 1.8 * eye_ * (c.ab - 0.5));
 }
 #endif
 void boil_foam(inout SeaFoam f, vec2 still_, float fp, float air_, vec4 far) {

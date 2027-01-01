@@ -568,7 +568,7 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 #ifdef WHITE_VEIL
 	// foam is full of light: a low sun behind it comes through where it is thin, and its lit side goes softly over into its shade. (The sky of a gale is lifted only as far as it is a closed one: a low sun through a gap is bright enough by itself)
 	float nl = dot(N, Ls), sun_ = water_sun_lux * step(0.0, water_sun_air.y), own = clamp(sun_ * max(Ls.z, 0.0) / max(dot(sf_sky_lux(), vec3(0.33)), 1e-3), 0.0, 1.0);
-	return alb * mix(vec3(0.84, 0.87, 0.88), vec3(0.86, 0.81, 0.69), sf_clear()) * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max(nl, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + mix(sf_sky_lux(), vec3(dot(sf_sky_lux(), vec3(0.2126, 0.7152, 0.0722))), 0.55) * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
+	return alb * mix(vec3(0.84, 0.87, 0.88), vec3(0.86, 0.81, 0.69), sf_clear()) * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max((nl + 0.3) / 1.3, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + mix(sf_sky_lux(), vec3(dot(sf_sky_lux(), vec3(0.2126, 0.7152, 0.0722))), 0.55) * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own))) / PI;
 #endif
 	return alb * (sf_sun_lux() * max(dot(N, Ls), 0.0) + sf_sky_lux()) / PI * mix(1.0, SF_STORM_SKY, f.storm);
 }
@@ -577,6 +577,9 @@ vec3 sea_foam_plume_nits(SeaFoam f, float F) {
 	float pl = f.plume * (1.0 - f.foam);
 	if (pl <= 0.001) return vec3(0.0);
 	vec3 tp = exp(-water_a * mix(6.0, 1.5, f.young));
+#ifdef WHITE_VEIL
+	tp *= mix(vec3(1.0), vec3(0.72, 1.16, 0.90), sf_clear());      // (2 Jan; Gary: "color. Sea of thieves."): in the sun water full of air is turquoise, not a pool's blue
+#endif
 	return sf_daylight() * (0.08 / 1.777) * mix(0.5, 1.0, f.young) * pl * tp * (1.0 - F);
 }
 // seen from below: Lin = the light through the window (nits); foam lets daylight through in its place
