@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Two foxfaces behind the stone wave (1 Jan 2027, calm garden and animals' stories threads; Gary's card 29 Dec, 15:38 Bangkok: "Yes, put them in")
+- What you will see: swim slowly through the opening in the stone wave and two shy yellow foxfaces live at the red fan behind it, nowhere else in the garden. Come fast and they hide behind the fan, then come back.
+- Atlas comes after 5 seconds of good film of a new animal, whatever it does meanwhile (before: up to 17 seconds). While Atlas scans, your view zooms in on an animal that is far away.
+- Not timed on the Mac yet. More: `engine/godot/CHANGELOG.md`.
+
 ## Coming rain: a tall sunlit cloud and a curtain of rain (1 Jan 2027, sky thread)
 - Gary, card 1 Jan 2027 21:26 Bangkok: "Yes, put it in"; 21:26: "Check reflection near horizon. And underwater shots" (both checked, the reflection mended).
 - What you will see: in the sky "rain coming" a tall white cloud stands on a dark slate foot, slanted rain falls from it with light beside it, and the sky on the left stays open. Before, a flat torn cloud with jagged edges lay over the right half and the rain hardly showed.
