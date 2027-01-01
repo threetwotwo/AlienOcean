@@ -1,5 +1,5 @@
 // HER HAIR, real locks (25 Dec 2026, adapters/godot/girl_hair.gd). Every lock is a closed body; what makes it hair is the light on its strands: UV.x counts them (millimetres across the lock at its
-// broadest, so they run together towards the point), UV.y = root to tip, TANGENT = the way the hair lies, UV2.x = chance per lock, COLOR = the root of its colour. Light law as look/girl_light.gdshader.
+// broadest, so they run together towards the point), UV.y = root to tip, TANGENT = the way the hair lies, UV2.x = chance per lock, UV2.y = how far it lies over the others, COLOR = the root of its colour. Light law as look/girl_light.gdshader.
 shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/water_physics.gdshaderinc"
@@ -64,6 +64,7 @@ uniform vec3 tip_tone = vec3(1.14, 1.09, 1.03);      // tips have seen more sun
 varying vec3 v_vol; varying vec3 v_geo;
 varying vec3 v_fr; varying float v_sea;
 varying vec3 wpos;
+varying float v_up;      // how far it is drawn towards the eye, m (lift_k)
 varying vec3 v_col;
 varying vec3 v_tw;
 float h1(float x) { return fract(sin(x * 91.17) * 4375.85); }
@@ -71,6 +72,10 @@ float strand(float x) { float f = fract(x); return mix(h1(floor(x)), h1(floor(x)
 // SHE CAN BE FELT (29 Dec 2026, Gary: "ensure hair doesnt clip anywhere first before merging"). A lock is as broad as a hand and hangs on a thin line of joints; the line kept clear of her, its edges went through ear cups,
 // neck, collar and shoulders by up to 3 cm in a swim. Now every point of it feels her: four small rooms hold how far each place is from her surface (.a) and which way is out (.rgb) (tools/girl_light/touch.py): her head with all
 // that is fixed to it, her jacket with collar, straps and pack, her neck, her shoulders. A point may lie as deep as it was made (CUSTOM0, its root grows out of her head), no deeper; pressed on, a lock keeps some of its thickness.
+// WHERE TWO BUNDLES CROSS one lies on top (2 Jan 2027, Gary: "Clean up the hair"). They may overlap, but two round bodies that cut each other flat leave a torn line. UV2.y says how far a bundle is drawn towards the eye (m,
+// tools/girl_light/locks.py over()): its depth alone, neither its place nor its light.
+// Under the headphones it is less than nothing, or hair would show through the band. 0 = without
+uniform float lift_k = 1.0;
 uniform float touch_on = 0.0;
 uniform sampler3D room_head : filter_linear, repeat_disable; uniform vec3 head_at; uniform vec3 head_size;
 uniform sampler3D room_chest : filter_linear, repeat_disable; uniform vec3 chest_at; uniform vec3 chest_size;
@@ -112,7 +117,8 @@ void vertex() {
 	v_col = COLOR.rgb * COLOR.rgb * hair_tone * (1.0 + (vary + vary_more * soft_k) * (2.0 * UV2.x - 1.0));
 	v_vol = MODELVIEW_NORMAL_MATRIX * normalize((VERTEX - vec3(0.0, 1.440, 0.0)) / vec3(0.0196, 0.0272, 0.0196)); v_geo = MODELVIEW_NORMAL_MATRIX * NORMAL;
 	v_shut = COLOR.a; v_id = UV2.x; v_in = length((VERTEX - vec3(0.0, 1.440, 0.0)) / vec3(0.140, 0.165, 0.140));
-	PORT_VIEW(wpos);
+	PORT_VIEW(wpos); v_up = 0.0;
+	if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5) { v_up = lift_k * UV2.y; float d = POSITION.w; if (d > 0.1) POSITION.z = (PROJECTION_MATRIX[3][2] / (d - v_up) - PROJECTION_MATRIX[2][2]) * d; }
 }
 void fragment() {
 	// three sizes of strand: hanks of 7 mm, bundles of 2 mm, single hairs of 0.6 mm; each fades out when it gets finer than the picture can show
@@ -141,10 +147,10 @@ void fragment() {
 	if (soft_k > 0.0) { float ch = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))) + own_shine * (UV2.x - 0.5); EMISSION += soft_k * sheen * pow(max(1.0 - ch * ch, 0.0), sheen_e) * smoothstep(-0.2, 0.8, nw.y) * base * mix(vec3(1.0), honey, 0.45) * w_fill_at(z, 1.0) * here * (0.3 + 0.7 * sa); }
 	if (edge_k > 0.0) EMISSION += edge_k * (1.0 + moon_rim) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 4.0, vec3(1.0), 0.25) * w_fill_at(z, 1.0) * here;
 }
-void light() { float sun_att = SUN_ATT(wpos);
+void light() { vec3 seen = wpos + normalize(INV_VIEW_MATRIX[3].xyz - wpos) * v_up; float sun_att = SUN_ATT(seen);      // where the picture's depth has it: the sun's pass knows a point by its distance (asked at wpos its answer came and went in rings)
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z);
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float caus = mix(1.0, caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength), 0.5);
+	float caus = mix(1.0, caustic_sun_seen(SUN_SCREEN(seen), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength), 0.5);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0); float nl = dot(NORMAL, LIGHT); float at = sun_att;
 	if (LIGHT_IS_DIRECTIONAL) { corr *= water_lit_tint; at = mix(shade_floor, 1.0, mix(sun_att, 0.30, 0.85 * (1.0 - smoothstep(0.10, 0.65, nl)))); at = mix(sun_att, at, v_sea); }      // hair is no wall: its shadows stay brown, and a lock that turns away is not darkened twice

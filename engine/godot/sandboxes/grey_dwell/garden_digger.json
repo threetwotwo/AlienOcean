@@ -1,3 +1,0 @@
-{"_about": "The calm garden with the digging triggerfish at the pillar corals: tried here first, in the garden itself once its picture is right. tests/test_dwell_garden.gd uses it.",
-"base": "res://sandboxes/calm_garden/profile.json",
-"more": {"dwell": [{"mind": "digger", "grain": [0.88, 1.06, 1.04], "species": "triggerfish", "label": "Picasso triggerfish", "seed": 3, "file": "res://world_dress/calm_garden_digger.json"}]}}
