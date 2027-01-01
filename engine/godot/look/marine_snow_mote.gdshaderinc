@@ -1,4 +1,4 @@
-// The motes of the marine snow, one at a time (split out of look/marine_snow.gdshader 23 Dec 2026, 60 fps thread; not one number changed): where the
+// The motes of the marine snow, one at a time (split out of the old per-pixel walk 23 Dec 2026, 60 fps thread; not one number changed): where the
 // mote of a cell is now and what it is, and how much of the light toward the eye it holds along one ray.
 // Drawn by look/marine_snow_quads.gdshader, one small quad a mote (the walk along every pixel's ray, its second drawer, was taken out 2 Jan 2027).
 vec4 hash44(vec4 p) {               // Hoskins, as Unreal's

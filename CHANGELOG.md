@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The motes, lit by the real light of every mood (2 Jan 2027, motes thread; waits for Gary's card)
+- What you will see: the small specks that drift in the water can be seen again, and each mood has its own. Gold dust in the low sun's beams, silver under the moon, next to none under the stars (that night belongs to the glowing plankton), thick and torn along in the storms, sinking after them. Passing them quickly draws them out into short lines.
+- WHY THEY WERE GONE: a speck was painted with the water's own colour, was smaller than a pixel, and the far layer was off in most places. No mood had numbers of its own.
+- HOW: `look/mote_light.gdshaderinc` gives a speck the sun, moon and sky light that reaches its spot, through the same waves, beams and haze as all else; both layers (near 2.5 m, and 12,000 dots to 6 m) read it. What drifts = the place (`world_dress/light/*.json` "water": `motes`, `motes_n`, `motes_mm`, `motes_far`, `motes_near`) times the mood (`world_dress/sky/moods.json` "motes": n, k, mm, far, churn, sink, glint, tint).
+- Tool: `tools/motes_lab.gd`, motes in any mood in seconds. Test: `tests/test_marine_snow.gd` MS7 to MS10.
+- Gone: `look/marine_snow.gdshader` (the old walk along every pixel's ray; nothing used it).
+- Weighed for the M1: near speck 1,640 instructions a pixel (was 1,620), far dot 320 (was 1,160). Not checked: speed on the Mac.
+
 ## The grey storm's clouds have depth too (2 Jan 2027, sky thread; PR 1037, on Gary's card of 00:18 Bangkok, "Yes, use it")
 - What you will see: the grey storm's sky is as closed and as grey as before, and its clouds are bodies that hang down and cover one another, where one blurred sheet hung.
 - HOW: the ceiling of the storm with low sun (below, `look/sky_map.glsl` deep()) for mood `storm`: only its numbers in `world_dress/sky/moods.json` change ("hang_m" 420, "torn", "skin_m", rain curtains nearer and denser).
