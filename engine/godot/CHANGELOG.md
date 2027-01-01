@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, grass thread): a paddle carpet behind the garden's stone wave (OFF until Gary's yes)
+- `world_dress/garden_seagrass.json`: 3,319 small leaves in the sand pocket behind the wave, 0.50 m from the nearest rock (longest leaf 0.27 m); the patch at the way out is unchanged.
+- `tools/lagoon_dress/patch_ground.gd` measures what lies under a patch; `grow_kinds.py` 0.5.0 `--patch` keeps off rock and corals by it, and grows paddle alone with noodle radius 0.
+
 ## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden has a real low rock under her start, and the stone wave is broken stone (on Gary's card "Put the new start rock and the new stone wave in the game?": "Yes, both")
 - What you will see: at her start the corals stand on a low layered rock that lies in the sand, at different heights, where thin flat slabs lay. The stone wave is broken stone instead of smooth dough, its opening has two large broken faces instead of a rounded edge with something like a face in it, and its shaded side is lighter.
 - Sand lies higher against both rocks. Single flat scraps of stone that came through the sand there are covered.
