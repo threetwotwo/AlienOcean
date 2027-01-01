@@ -21,5 +21,5 @@ Ours, not real or measured: every time, distance and the ball. Stand-ins: the cr
 ## 2 January 2027: room for the fish in the picture
 - S10 Atlas while she films: half a second after her camera comes up he is out of the picture and never again before the fish; in the scan he is at least .55 m beside the line from her lens to it. (adapters/godot/atlas_plug.gd: behind her = behind where she LOOKS, not where she moves; companion_flight.gd: out on the side he is on; atlas_meets.gd: his way and his place keep clear of her line while she films.)
 - The idol he scans hangs still, side-on to her (couple.gd study(i), broadside(i)); what it was doing waits.
-- The crumb is warm and dust sinks after it (blockout_flake.gd, STAND-IN). When her camera is down and she hangs still the view leans to it (camera_rig.gd lean_next, field_kit.gd _small_moment; the stick takes it back).
-- After a capture, once she is out of the mate's reach and hangs still, the view turns to it for 7 s (blockout_sampler.gd see_at).
+- The crumb is warm and dust sinks after it, at .065 m/s so that it hangs before her (blockout_flake.gd, STAND-IN). When her camera is down and she hangs still the view leans to it (camera_rig.gd lean_next, field_kit.gd _small_moment; the stick takes it back).
+- After a capture, once she is out of the mate's reach and hangs still, the view turns to it for 7 s, only when it stands in her view already (blockout_sampler.gd see_at). Where the mate cannot follow it hangs 12 s in the open water and looks after them (couple.gd LOOKS_AFTER)..

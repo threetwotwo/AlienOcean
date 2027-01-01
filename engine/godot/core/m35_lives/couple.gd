@@ -143,10 +143,14 @@ func _captive(f: One, dt: float) -> void:
 	var was := f.pos; f.pos = f.pos.lerp(held_at, 1.0 - exp(-2.2 * dt)); f.vel = (f.pos - was) / dt; var to: Vector3 = fish[1 - f.i].pos - f.pos; to.y = 0.0
 	to = to.normalized().rotated(Vector3.UP, 0.7 * sin(1.9 * t)) if to.length() > 0.05 else f.face; f.face = f.face.slerp(to, 1.0 - exp(-3.0 * dt)).normalized() if f.face.dot(to) > -0.98 else f.face.rotated(Vector3.UP, 2.0 * dt)
 	f.body.place(f.pos, f.face); f.glide.place(f.pos, f.face); f.last = t
-## Where the one left behind goes: round the ball while it can follow, then the place where it lost its mate, and at last its crack, looking out.
+const LOOKS_AFTER := 12.0      # s
+var _end_at := Vector3.ZERO
+## Where the one left behind goes: round the ball while it can follow; where it can't go on it hangs in the open water and looks after them; then the place where it lost its mate, and at last its crack, looking out.
 func _search(f: One, dt: float) -> Array:
 	var n: Vector3 = spots[f.spot].n; n.y = 0.0; n = n.normalized(); var on := held_at.distance_to(_lost_at) < LEASH; _long = 0.0 if on else _long + dt; var c := held_at if on else _lost_at + n * 0.4
-	if _long > 14.0: return [_before(f.spot, float(p.off) + 0.10), 0.25, n]
+	if on: _end_at = f.pos
+	elif _long < LOOKS_AFTER: return [_end_at + Vector3(0.10 * sin(0.9 * f.t), 0.07 * sin(1.3 * f.t), 0.10 * cos(0.7 * f.t)), 0.3, held_at - f.pos]
+	if _long > 14.0 + LOOKS_AFTER: return [_before(f.spot, float(p.off) + 0.10), 0.25, n]
 	var r := lerpf(1.0, 0.58, smoothstep(0.4, 1.5, f.t)) if on else 0.6; var a := f.t * (1.5 if on else 0.8) + f.ph; var o := Vector3(cos(a), 0.25 * sin(1.7 * a), sin(a)) * r; o -= n * minf(o.dot(n) + 0.15, 0.0)
 	var from_her := c + o - _her; if from_her.length() < 0.6: o += from_her.normalized() * (0.6 - from_her.length())
 	return [c + o, 1.0 if on else 0.4, c - f.pos]

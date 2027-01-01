@@ -130,7 +130,7 @@ var _fell: Node3D = null; var _fell_s := 0.0
 func _small_moment(dt: float) -> Vector3:
 	if want_up or taking or game.girl.velocity().length() > 0.6: return Vector3.INF
 	if is_instance_valid(_fell) and _fell.is_inside_tree() and _fell_s > 0.0: _fell_s -= dt; return _fell.global_position
-	for n in get_tree().get_nodes_in_group("sees"): var p: Vector3 = n.see_at(); if p.is_finite(): return p
+	for n in get_tree().get_nodes_in_group("sees"): var p: Vector3 = n.see_at(); if p.is_finite(): return p      # (it names only what stands in her view already: a swing right round with a long lens is a wall rushing by)
 	return Vector3.INF
 
 func _ride_t() -> float: return game.clock.t - _held_at

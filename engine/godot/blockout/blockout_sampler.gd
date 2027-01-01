@@ -48,7 +48,8 @@ func take(eye: Vector3) -> void:
 var _alone := 7.0      # s of it
 func see_at() -> Vector3:
 	if not kept or _alone <= 0.0 or not home.mind.left(): return Vector3.INF
-	_alone -= 1.0 / 60.0; return home.mind.fish[1 - who].pos
+	var p: Vector3 = home.mind.fish[1 - who].pos; if _look.dot((p - _eye).normalized()) < 0.64: return Vector3.INF
+	_alone -= 1.0 / 60.0; return p
 func plug_tick(dt: float, services) -> void:
 	var g = home._game; _eye = g.girl.eye_point() if g != null else services.actors.player().pos
 	if g != null and g.cam != null: _look = -g.cam.global_transform.basis.z

@@ -19,17 +19,17 @@ func _steps(k: String) -> Array:
 	if not k.begins_with("loop_one"): return super(k)      # the crossing's own steps
 	var come := [["look", _rock(), 1.0], ["nearer", 2.3, 14.0]]
 	match who:
-		"patient": return come + [["mark", "beside them"], ["shoot", 1, 45.0], ["mark", "filmed"], ["until", func() -> bool: return not g.get_tree().get_nodes_in_group("sample_items").is_empty(), _rock()], ["still", 3.0], ["creep", 25.0], ["mark", "has the crumb"], ["look", _rock(), 15.0], ["end"]]
+		"patient": return come + [["mark", "beside them"], ["shoot", 1, 45.0], ["mark", "filmed"], ["until", func() -> bool: return not g.get_tree().get_nodes_in_group("sample_items").is_empty(), _rock()], ["shown", 20.0], ["still", 3.0], ["creep", 25.0], ["mark", "has the crumb"], ["look", _rock(), 3.0], ["end"]]
 		"loops":                  # the whole loop once, the footage finished: the crossing, the idols, then the leap she saw from there (test_puzzle.gd "loop_one loops" hangs too far off to film them)
 			return _crossing() + [["mark", "new place"], ["go", _p(56.0, 8.0, -7.6), 0.5, 1.0], ["look", _rock(), 1.5], ["nearer", 2.3, 14.0], ["mark", "beside them"], ["shoot", 1, 45.0], ["mark", "filmed"], ["until", func() -> bool: return not g.get_tree().get_nodes_in_group("sample_items").is_empty(), _rock()], ["creep", 25.0], ["mark", "has the crumb"],
 				["look", _p(92, 0, -5), 2.5], ["mark", "sees the next place"], _sw(66, 2, -11, 0.9), _sw(75, 1.2, -14, 1.0), _sw(78.6, 1.0, -14.5, 0.6, 0.8), ["look", _p(93, 0, -12), 0.8], ["leap", _p(80.2, 1.0, 0.0), _p(93, 0, 1.0), 2.0, 8.0], ["for", _p(94, 0, -2.0), 1.0, 4.0], ["mark", "next place"], ["end"]]
 		"hasty": return [["look", _rock(), 1.0], ["dash", 1.2, 4.0], ["mark", "they are gone"], ["shoot", 1, 6.0], ["back", 6.0], ["look", _rock(), 24.0], ["nearer", 2.3, 14.0], ["mark", "beside them"], ["shoot", 1, 45.0], ["mark", "filmed"], ["until", func() -> bool: return not g.get_tree().get_nodes_in_group("sample_items").is_empty(), _rock()], ["creep", 25.0], ["mark", "has the crumb"], ["end"]]
 		"cuts": return come + [["nearer", 1.9, 10.0], ["mark", "beside them"], ["press_on", 9.0], ["mark", "has the sample"], ["look", _rock(), 4.0], ["back", 5.0], ["look", _rock(), 26.0], ["mark", "tries again"], ["nearer", 2.3, 12.0], ["shoot", 1, 20.0], ["mark", "gives up"], ["end"]]
-		"keeps": return come + [["nearer", 1.9, 10.0], ["mark", "beside them"], ["press_on", 9.0], ["mark", "it is hers"], ["look", _rock(), 3.0], ["go", _p(57.5, 6, -7.4), 0.4, 1.0], ["still", 12.0], ["mark", "one is left"], ["end"]]
+		"keeps": return come + [["nearer", 1.9, 10.0], ["mark", "beside them"], ["press_on", 9.0], ["mark", "it is hers"], ["look", _rock(), 3.0], ["go", _p(57.5, 6, -7.4), 0.4, 1.0], ["turn", 6.0], ["still", 9.0], ["mark", "one is left"], ["end"]]
 		"frees": return come + [["nearer", 1.9, 10.0], ["mark", "beside them"], ["press_on", 3.3], ["mark", "lets go"], ["look", _rock(), 3.0], ["back", 5.0], ["look", _rock(), 26.0], ["mark", "tries again"], ["nearer", 2.3, 14.0], ["shoot", 1, 45.0], ["mark", "filmed"], ["end"]]
 	return super(k)
 func _pad(t: float):
-	if m.kit == null or not g.ready_done or done or i >= plan.size() or not plan[i][0] in ["nearer", "shoot", "press_on", "back", "dash", "watch", "still"]: return super(t)
+	if m.kit == null or not g.ready_done or done or i >= plan.size() or not plan[i][0] in ["nearer", "shoot", "press_on", "back", "dash", "watch", "still", "shown", "turn"]: return super(t)
 	var inp = Packet.new(); var dt := 1.0 / 60.0; step_t += dt; var s: Array = plan[i]; var f = _close(); var far: float = g.girl.eye_point().distance_to(f.pos)
 	match s[0]:
 		"nearer":                                       # to s[1] m of the nearest, as slowly as they like it, then still
@@ -37,7 +37,10 @@ func _pad(t: float):
 			if step_t > float(s[2]) or far < float(s[1]) + 0.15 and step_t > 1.0: _next()
 		"dash": _aim(inp, f.pos); inp.move = Vector2(0, 1.0); inp.thrust = 1.0; if far < float(s[1]) or step_t > float(s[2]) or _mind().fish.all(_mind().away): _next()
 		"back": _aim(inp, _rock(), 0.6); inp.move = Vector2(0, -0.35); if step_t > float(s[1]): _next()
+		"turn":                                           # she looks round at the one left behind
+			var q = _mind().fish.filter(func(o): return o.state != _mind().State.HELD)[0]; _aim(inp, q.pos, 0.5); if step_t > float(s[1]) or step_t > 1.0 and (-g.cam.global_basis.z).dot((q.pos - g.cam.global_position).normalized()) > 0.96: _next()
 		"still": if step_t > float(s[1]): _next()      # hands off: what the view does by itself is seen
+		"shown": if step_t > float(s[1]) or _atlas() == null or _atlas().atlas.meets.events.any(func(e): return e[0] == "shown"): _next()      # hands off while Atlas shows her what he found
 		"watch": _aim(inp, _mind().fish.filter(func(q): return q.state != _mind().State.HELD)[0].pos, 0.4); if step_t > float(s[1]): _next()
 		"press_on":                                     # holds the button on it for s[1] s, or until it is done
 			_aim(inp, f.pos, 0.8); inp.move = Vector2(0, clampf((far - 1.7) * 0.35, 0.0, 0.25)); _button("interact", step_t > 0.3)

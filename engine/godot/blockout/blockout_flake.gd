@@ -37,7 +37,7 @@ func plug_tick(dt: float, services) -> void:
 	if left <= 0.001:
 		if _dust != null: _dust.emitting = false
 		return
-	_v = move_toward(_v, 0.22, dt * 0.2)
+	_v = move_toward(_v, 0.22 if _dust == null else 0.065, dt * 0.2)      # (sponge hardly weighs anything in water: it hangs before her long enough to be taken, 2 Jan)
 	var k := clampf(left / 0.4, 0.0, 1.0)
 	global_position = Vector3(_from.x + 0.22 * sin(_t * 1.7) * minf(_t, 1.0) * k + global_position.x * 0.0, maxf(rest_y, global_position.y - _v * dt), _from.z + 0.10 * sin(_t * 1.1) * k)
 	rotation = Vector3(0.6 * sin(_t * 1.7 + 1.2) * k, _t * 0.4 * k, 0.35 * sin(_t * 1.3) * k)
