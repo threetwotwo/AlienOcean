@@ -21,3 +21,8 @@ def test_a_flank_has_none_and_an_edge_is_whole():
 def test_uneven_triangles_do_not_tear_it():
     V, N, F = tube(1 / (2 * FILM_TURN), n=32, m=80, even=False); t = film_tight(V, N, F, [TAG] * len(F)); inner = (V[:, 0] > 0.004) & (V[:, 0] < 0.046)
     step = max(abs(t[f[a]] - t[f[a - 1]]) for f in F for a in range(4) if inner[list(f)].all()); assert step < 0.35, step
+
+
+def test_a_nostril_wears_no_white_crumb():
+    V, N, F = tube(1 / (6 * FILM_TURN)); r = 0.002; t, q = (film_tight(V, N, F, [TAG] * len(F), pits=p) for p in ((), [dict(side=1, x=0.02, y=0.0, r=r)])); d = np.hypot(V[:, 0] - 0.02, V[:, 1]); own = V[:, 2] > 0
+    assert q[own & (d < 2 * r)].max() < 0.2 < 0.8 < t[own & (d < 2 * r)].min() and np.allclose(q[~own | (d > 3 * r)], t[~own | (d > 3 * r)])      # quiet round the nostril, as it was everywhere else
