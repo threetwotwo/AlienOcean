@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, ecosystem thread): the triggerfish comes to look at her (NOT in the game: no place casts it)
+- `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
+- `blockout/blockout_dwell.gd`: each jet digs a dish with a rim into the game's own sand (`adapters/godot/sand_marks.gd` `blow`); the cloud is thicker, with a body; while it digs, `observe_subject()` says `calls`.
+- `world_dress/calm_garden_digger.json` baked again. `tests/test_dwell_garden.gd --stop digger --who slow|rushed`: D11.
+
 ## 0.6.0-dev (1 Jan 2027, calm garden thread): the foxfaces are cast in the garden; the scan finds them
 - IN THE GAME on Gary's card of 29 Dec, 15:38 Bangkok: "Yes, put them in". Their minds and place: the ecosystem thread's entry of 29 Dec below.
 - `field_kit.gd` + `observe_camera.gd` `seconds_of`: Atlas is told of a species after NEED seconds of good film of it in all; a clip in the log is still of one doing. WHY: an animal that changed what it did twice made her film 17 s.

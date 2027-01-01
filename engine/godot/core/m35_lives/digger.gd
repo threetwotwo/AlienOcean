@@ -130,7 +130,7 @@ func _long_dig(f: One) -> void:
 	var best := -1; var least := INF; var o := _her_dir.normalized() if _her_dir.length() > 0.3 else _flat(_mid - _her); var x := _own_side(o)
 	for k in spots.size():
 		var q: Vector3 = spots[k].p; var to := q - _her; to.y = 0.0; var side := to.dot(x); var c := 0.6 * f.pos.distance_to(q) + 1.5 * q.distance_to(hole.p) + 2.0 * maxf(1.2 - side, 0.0)
-		if _close: c = 3.0 * _flat_d(q, _before_her() + (_before_her() - _her) * 0.5)      # right beside her, where she looks
+		if _close: c = 3.0 * _flat_d(q, _her + (_before_her() - _her) * 2.2)      # two metres before her, where she looks: down there on a slant, not straight down at her feet
 		if c < least and clear.call(q + Vector3.UP * 0.25, _her) and way.call(f.pos, q + Vector3.UP * float(p.over)): least = c; best = k
 	_show = float(p.show_s) if best >= 0 else 1.0
 	if best < 0: return
@@ -157,7 +157,7 @@ func _swim(f: One, dt: float, until: float) -> void:
 	var h := Vector3(-sin(f.body.yaw), 0, -cos(f.body.yaw)); var tip := float(p.tip); f.body.gap = 0.16
 	match f.state:
 		State.ROAM:
-			var o := q - f.pos; o.y = 0.0; goal = f.pos + o.limit_length(1.2); goal.y = lerpf(float(floor_y.call(goal.x, goal.z)) + float(p.over), f.pos.y, 0.5) + 0.05 * sin(0.9 * t + f.ph); v *= 1.0 + 0.25 * sin(0.6 * t + f.ph)
+			var o := q - f.pos; o.y = 0.0; goal = f.pos + o.limit_length(1.2); goal.y = lerpf(float(floor_y.call(goal.x, goal.z)) + float(p.over), f.pos.y, 0.15 if _long else 0.5) + 0.05 * sin(0.9 * t + f.ph); v *= 1.0 + 0.25 * sin(0.6 * t + f.ph)
 			if _long: v *= 1.6
 			var near := f.pos - _her; near.y = 0.0; if f.sees and near.length() < 1.0 and f.pos.y > _her.y - 0.8: goal += _flat(near) * (1.0 - near.length()) * 1.5      # past her, never into her
 			if o.length() < 0.6: v = float(p.work_v) * 1.4
@@ -174,7 +174,7 @@ func _swim(f: One, dt: float, until: float) -> void:
 				if need > 0.0 and _flat_d(_round_c, _mid) < float(p.give_m): var m := minf(need, minf(_her_v, 1.0) * dt * 1.1); _round_c += _flat(off) * m; v += 0.8 * m / dt
 		State.BLOW, State.PICK:                    # on its head, the snout over the place
 			var up := (0.10 if f.state == State.BLOW else 0.015) + 0.02 * sin(TAU * f.beat) * float(f.state == State.BLOW)
-			nose = tip; goal = q + Vector3.UP * up - (h * cos(tip) + Vector3.UP * sin(tip)) * MOUTH * f.len; face = f.dir; v = float(p.work_v); fl = _none; f.body.gap = 0.0
+			nose = tip; goal = q + Vector3.UP * up - (h * cos(tip) + Vector3.UP * sin(tip)) * MOUTH * f.len; face = f.dir; v = clampf(f.pos.distance_to(goal) * 1.5, 0.11, 0.5); fl = _none; f.body.gap = 0.0      # briskly down to it; once there it turns its side to her (over .12 m/s it looks where it swims: at a steady .18 it sank for three seconds with its belly to her, 1 Jan)
 		State.PEER:                                # it leans over: this eye, that eye
 			goal = q + Vector3.UP * 0.16 - f.dir * 0.05; face = f.dir.rotated(Vector3.UP, 0.9 if f.t < 0.85 else -0.9); nose = -0.35; v = float(p.work_v); fl = _none; f.body.gap = 0.0
 		State.LOOK:                                # slowly up to her; there it hangs with its side to her and turns round for the other eye

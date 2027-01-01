@@ -40,11 +40,13 @@ func _ready() -> void:
 	view = Viewfinder.new(); view.name = "Viewfinder"; view.kit = kit; add_child(view)
 	KeptShade.at_once(get_tree(), g.girl.eye_point())
 	# corals, rock and sand without Godot's light while the one sun is all that shines; both kinds of program are built while the place loads (a lamp may come on)
+	var wait := get_tree().root.find_children("Dwell_*", "Node3D", true, false); for n: Node3D in wait: n.visible = false      # the corals in one picture, the animals that live among them in the next: together 49.6 of 64 KB (1 Jan 2027, tools/perf_runner/handover_count)
 	if ReefCell.light_ours:
 		for own in [false, true]:
 			ReefCell.light_ours = own
 			for c: ReefCell in get_tree().root.find_children("*", "ReefCell", true, false): c.settle(); c._wear_far(true)
 			FirstPicture.rest(get_tree(), g.cam)
+	for n: Node3D in wait: n.visible = true
 	if OwnLightPlace.on:
 		for p in get_tree().root.find_children("*", "ScenePlace", true, false):
 			var o := OwnLightPlace.follow(p); var draw := FirstPicture.rest.bind(get_tree(), g.cam)
