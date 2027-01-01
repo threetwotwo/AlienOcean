@@ -18,7 +18,7 @@ const DIR := "res://assets/vessel/small_sub_%d.glb"      # built by tools/small_
 const FAR := [11.0, 30.0]      # m: where the second and the third, lighter model take over
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const CABIN_SEEN := 420.0      # lm, the same way: one warm lamp under the arch, dim enough to look out past it: by night she and her sofa are seen from behind
-const DASH_SEEN := 34.0        # lm: what the line of light and the screens throw on her face and hands
+const DASH_SEEN := 90.0        # lm: what the line of light and the screens throw on her face and hands
 const EMBER := Color(1.0, 0.56, 0.0); const EMBER_SEEN := 15.0; const EMBER_BACK := 4.0; const DARK_S := 5.0; const DASH_AT := Vector3(0, -0.06, -0.70); const EMBER_AT := Vector3(0, -0.19, -0.74)      # the quiet watch: one low warm lamp under the dashboard's lip: it falls on the faces of the cases, on her hands and lap from below, and never into her eyes. As an eye does that sits in the dark with only such a light, hers opens by so many stops in so many seconds: the longer she watches, the more she sees out there; a breath of it from the arch, so that from behind she is seen too
 const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): what the lamps throw to an eye that is used to the dark
 const LAMP_NEAR := 1.9; const LAMP_EASE := 0.6; const LAMP_LEAST := 0.5      # m over the ground (the lamps, they hang 0.85 m over the door) up to which they shine at full strength. Their lens lights the ground evenly from near to far, but the higher the ship the steeper the light falls on it: at 3.4 m over the garden's pale sand it burned to white (Gary, 28 Dec 2026: "How are the flashlight doing. Are they being useful"); so they ease with height, and are full again where no ground lies in their light
@@ -157,8 +157,8 @@ func drive(dt: float, input: Dictionary) -> void:
 	var w = game.services.water; sub.config.surface_y = w.water_y(sub.pos.x, sub.pos.z, game.clock.t) if w != null and w.level > -999.0 else 1e6
 	if input.is_empty() and comes.on() and _wakes <= 0.0: input = comes.step(dt, _way_world())
 	if input.is_empty():
-		var need: float = float(rec.door_room) + 0.1 - room_below()
-		input = {"up": clampf(need * 1.5, -0.0, 0.6), "pitch_delta": clampf(-sub.aim_pitch, -0.8 * dt, 0.8 * dt), "yaw_delta": mind.turn * dt if act().kind != "aboard" else 0.0}
+		var need: float = float(rec.door_room) + 0.1 - room_below(); var rise: float = sub.config.surface_y - sub.config.surface_draft - sub.pos.y      # under the water's top it cannot rise: in 5 m of water its engines pushed on against that for ever, with nobody in it
+		input = {"up": clampf(minf(need, rise) * 1.5, 0.0, 0.6), "pitch_delta": clampf(-sub.aim_pitch, -0.8 * dt, 0.8 * dt), "yaw_delta": mind.turn * dt if act().kind != "aboard" else 0.0}
 	sub.pos += drift * dt
 	var free := thrift and _roomy(); sub.update(dt, input, {} if free else _env)      # with no rock in reach there is nothing to push it out of
 	if free: _last = sub.pos
@@ -691,7 +691,7 @@ static func _grain() -> ImageTexture:      # the lacquer's own grain, without a 
 	return _grained
 
 ## her coat: lacquer that mirrors the sky's round window, and on the two nearer weights the skin painted from the exact forms (tools/small_sub/paint.py)
-const SHINE := {"window_k": 1.0, "sun_k": 4.0, "turn_k": 1.0}
+const SHINE := {"window_k": 1.0, "sun_k": 4.0, "turn_k": 1.0, "lac_k": 1.6}
 static func _skin(m: ShaderMaterial, lod: int) -> void:
 	for k: String in SHINE: m.set_shader_parameter(k, SHINE[k])
 	var p := (DIR % lod).get_basename()
