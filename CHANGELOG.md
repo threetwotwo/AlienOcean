@@ -10,7 +10,8 @@ day the milestone was reached.
 - ALSO SEEN: out of the water ship, Atlas and girl are lit by the sky. They were lit by the water's light up there, which made the ship brown.
 - HOW: `adapters/godot/rain.gd` (the rain round the eye; a mood's "rain" in mm an hour, `world_dress/sky/moods.json`), `adapters/godot/wet_body.gd` + `look/wet_body.glsl` (the water on a thing's skin, worked out in a small box of cells that goes with it) + `look/wet.gdshaderinc` (how it looks). One system for everything above the sea. Under water each thing wears its old program, so it costs nothing there.
 - Check: `tests/test_rain_wet.gd` (RW1 to RW6). Workbench: `tools/rain_lab.gd`. AO_WET=0 = without the wetness.
-- Weight on the M1: the sea from above 5,628 to 5,958 instructions, from below 9,791 to 10,059, the wet hull 17,138 to 21,878 (only over the water). Not timed on the Mac.
+- Weight on the M1: the sea from above 5,628 to 5,958 instructions, from below 9,791 to 10,068, the wet hull 17,898 to 22,977 (only over the water). Not timed on the Mac.
+
 ## Her eye adjusts to the dark and back, by what she sees (1 Jan 2027, light thread; Gary's pick, 18:29Z)
 - What you will see: swimming into the First Cave it is dim at first, then opens up to the brightness you know in about three seconds. Coming out, the day is a little too bright for a moment, then settles. Open water, the sun, the night and the deep blue stay as they were.
 - Not checked: the full Canyons with corals in one film (this machine is too small), speed on the Mac.
