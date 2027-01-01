@@ -21,6 +21,9 @@ varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/sun_under.gdshaderinc"
 #include "res://look/sand_jewels.gdshaderinc"
 #include "res://look/wet_ground.gdshaderinc"
+#ifndef WS_FAR
+#include "res://look/sand_close.gdshaderinc"
+#endif
 #ifdef SAND_MARKS
 #include "res://look/sand_marks.gdshaderinc"      // touched sand (adapters/godot/sand_marks.gd); in no other program
 #endif
@@ -175,6 +178,17 @@ void fragment() {
 	G.cSand = cSand; G.cSandD = cSandD; G.cRock = cRock; G.cCrev = cCrev; G.cTurf = cTurf; G.cCrust = cCrust;
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
+#ifndef WS_FAR
+	vec2 sc_x = dFdx(P.xy), sc_y = dFdy(P.xy);
+	if (sand_close > 0.0 && !far_look && N.z > 0.7) {      // form between the grain and the built ripples (look/sand_close.gdshaderinc), on loose sand alone
+		vec4 sc = sand_close_at(P.xy, sc_x, sc_y, l); float sc_k = smoothstep(0.7, 0.9, N.z) * smoothstep(0.55, 0.9, G.share) * (1.0 - G.rub) * (1.0 - mfade);
+#ifdef SAND_MARKS
+		sc_k *= 1.0 - sm_turned;      // (sand that has been touched has lost it)
+#endif
+		vec3 sc_n = vec3(-sc.xy * sc_k, 0.0), sc_c = mix(1.0, sc.z, sc_k) * mix(vec3(1.0), vec3(0.97, 0.90, 0.80), sc.w * sc_k * sand_close_form.z * 4.0);
+		S.n = normalize(S.n + sc_n); S.alb *= sc_c; Wg.rfN = normalize(Wg.rfN + sc_n); Wg.rfAlb *= sc_c;
+	}
+#endif
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
 	vec3 lag_c = COLOR.rgb; float lag_a = COLOR.a, lag_s = 1.0;
 	if (lag_vertex > 0.5 && lag_grain_m > 0.0) {   // near: whole pieces, as many as the share says; once a pixel is wider than a piece: the same share as a wash
