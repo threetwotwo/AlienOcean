@@ -155,7 +155,7 @@ func _stones(list: Array, rubble: Array) -> void:
 		var got := _read(rocks._bake_dir(r.piece).path_join(r.piece + ".glb"), true); var skin := _skin_of(rocks, r.piece, r.get("coat", ""), 1.0, sand, bank)
 		if skin != null and not got.drawn.is_empty(): skin.set_shader_parameter("dust_dark", -1.0 if not bank.is_empty() and bank[2] else 1.0); skin.set_shader_parameter("blend_own", (got.drawn[0][0] as Mesh).get_aabb().get_longest_axis_size()); skin.set_shader_parameter("fresh_k", float(r.get("fresh", 0.0)))
 		if skin != null and r.has("moss") and CAVE_MOSS: skin = skin.duplicate(); _mossy(skin, 1.0); skin.set_shader_parameter("moss_up", float(r.moss))      # small stones lie any side up: it grows on what faces up
-		_fallen(r, got, skin)
+		_fallen(r, got, skin, rocks._bake_dir(r.piece).path_join(r.piece + ".glb"))
 	rocks.free()
 
 ## A rock's baked skin for this place: its coat, how the level paints stone, and where the drawn sand lies against it.
@@ -179,7 +179,7 @@ func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: 
 ## The rubble of a place (tools/rock_cast/rock_fall.py "rubble": {piece, coat, at: [3 x 4, ...]}): one draw a piece, a size and a square of RUBBLE_SQUARE. Stones over KNEE carry the piece's own levels and are solid;
 ## smaller ones are drawn from one light form, true to RUBBLE_ERR in the world, and only near by.
 const KNEE := 0.4; const RUBBLE_SQUARE := 16.0; const RUBBLE_ERR := 0.006; const RUBBLE_FAR := 38.0      # m
-func _fallen(r: Dictionary, got: Dictionary, skin: ShaderMaterial) -> void:
+func _fallen(r: Dictionary, got: Dictionary, skin: ShaderMaterial, file: String) -> void:
 	if got.drawn.is_empty(): return
 	var mesh: Mesh = got.drawn[0][0]; var own: Transform3D = got.drawn[0][1]; var wide := mesh.get_aabb().get_longest_axis_size(); var light: Mesh = null; var hull := PackedVector3Array(); var groups := {}
 	for m in r.at:
@@ -194,7 +194,7 @@ func _fallen(r: Dictionary, got: Dictionary, skin: ShaderMaterial) -> void:
 		for k in groups[key].size(): var t: Transform3D = groups[key][k]; t.origin -= mid; mm.set_instance_transform(k, t)
 		if key.z == 0: mi.visibility_range_end = RUBBLE_FAR; mi.visibility_range_end_margin = 4.0; mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF; continue
 		var b := StaticBody3D.new(); b.name = "Rubble_solid"; b.collision_layer = 1; b.set_meta("substrate", "soft"); mi.add_child(b)
-		if hull.is_empty(): hull = (mesh.create_convex_shape(true, true) as ConvexPolygonShape3D).points
+		if hull.is_empty(): hull = Kept.small("hull %s %s" % [file, GlbLoader.lods], [file] + BY, func() -> PackedVector3Array: return (mesh.create_convex_shape(true, true) as ConvexPolygonShape3D).points)      # (a tenth of a second each: 40 of them were the longest single wait of the garden's start, 30 Dec)
 		for k in groups[key].size(): var c := ConvexPolygonShape3D.new(); c.points = Transform3D(groups[key][k].basis, groups[key][k].origin - mid) * hull; var cs := CollisionShape3D.new(); cs.shape = c; b.add_child(cs); stats.solids += 1
 
 ## The same form with fewer triangles and only the corners it still uses.
@@ -271,12 +271,13 @@ func _reef(list: Array) -> void:
 	for r: Dictionary in list:
 		var levels := []; var file := "res://" + String(r.file); var blocks := []
 		for l in (r.start as Array).size():
-			var got := _read(file if l == 0 else file.trim_suffix(".glb") + "_l%d.glb" % l)
+			var own_file := file if l == 0 else file.trim_suffix(".glb") + "_l%d.glb" % l; var got := _read(own_file)
 			if got.drawn.is_empty(): break
+			got.drawn[0][0].set_meta("from_file", own_file)      # (what is worked out from it is kept by this name: ReefCell.kept_of)
 			levels.append(got.drawn[0]); if l == 0: blocks = got.blocks
 		if levels.is_empty(): continue
 		var near := _read(file.trim_suffix(".glb") + NEAR) if FileAccess.file_exists(file.trim_suffix(".glb") + NEAR) else {}; var low := 0
-		var base: Mesh = levels[0][0]; if not near.is_empty(): levels.push_front(near.drawn[0]); low = -1
+		var base: Mesh = levels[0][0]; if not near.is_empty(): levels.push_front(near.drawn[0]); near.drawn[0][0].set_meta("from_file", file.trim_suffix(".glb") + NEAR); low = -1
 		var tiers := range(low, low + levels.size()); var knob := ReefCell.knobs_of(file)      # (a coral with its knobs as a picture: its finest shape close by, then the body that wears the picture, as level 1, in place of all up to "to_level")
 		if not knob.is_empty(): var on: int = knob[3] + 1 - low; levels = [levels[0], [knob[0], levels[-low][1]]] + levels.slice(on); tiers = [low, mini(knob[3], 1)] + tiers.slice(on)
 		var box: AABB = levels[0][1] * base.get_aabb(); var r1 := 0.0      # its reach from the foot, at scale 1
@@ -284,8 +285,8 @@ func _reef(list: Array) -> void:
 		var wide_box := box.grow(box.get_longest_axis_size() * BENDS)
 		var first := no; var ids := PackedInt32Array()
 		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1; for e in 8: cell.corners.append(t * wide_box.get_endpoint(e) if r.solid else Vector3.ZERO)
-		var start := PackedFloat32Array([0.0]); var wide: float = maxf(base.get_aabb().get_longest_axis_size(), sqrt(ShadowCopy.skin(base) / SKIN)) * levels[0][1].basis.x.length()
-		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS * float(r.get("fine", 1.0)) / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0)) * (NEAR_FAR if l == 1 and low < 0 else 1.0)))
+		var start := PackedFloat32Array([0.0]); var wide: float = maxf(base.get_aabb().get_longest_axis_size(), sqrt(float(ReefCell.kept_of(base, "skin", ShadowCopy.skin.bind(base))) / SKIN)) * levels[0][1].basis.x.length()
+		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS * float(r.get("fine", 1.0)) / (FINE * sqrt(_corners(levels[l][0]) / 3.0)) * (NEAR_FAR if l == 1 and low < 0 else 1.0)))
 		if not knob.is_empty(): start[1] = knob[2]
 		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[tiers[l]] = levels[l][0]
 		var tones: Array[Vector2] = []; var stand: Array[Transform3D] = []; var tint: Array[Color] = []
@@ -320,6 +321,11 @@ func _reef(list: Array) -> void:
 	if polyps.is_empty() or ReefCell.life == "": return
 	bodies = PolypField.new(cell._mats[-1]); add_child(bodies)
 	for q in polyps: bodies.sow(q[0], q[1], q[2], q[3])
+
+## How many corners its triangles have, all surfaces: as many as get_faces() would list
+static func _corners(m: ArrayMesh) -> int:
+	var n := 0; for s in m.get_surface_count(): n += m.surface_get_array_index_len(s) if m.surface_get_format(s) & Mesh.ARRAY_FORMAT_INDEX else m.surface_get_array_len(s)
+	return n
 
 ## The corners of a block's hull, each once.
 static func _hull(f: PackedVector3Array) -> PackedVector3Array:

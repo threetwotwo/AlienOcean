@@ -42,6 +42,7 @@ const float CAP = 0.35;       // rad a stretch may turn in one round of the solv
 const float EVEN_S = 0.1;     // s
 const int ROUNDS = 8;
 const float TAKE = 0.6;       // how much of the way the water goes a leaf goes with it, among its neighbours
+const float WEAK = 0.8;      // m/s: water drags at a blade by its speed squared: slower than this it hardly moves one, faster it takes it along
 const float SHELTER = 0.35;   // the water deep in the bed, against that over its top
 const float BY_ROCK = 0.4;    // a leaf with a rock or a coral within reach is given this much of it: the water goes round there
 const float BY_ROCK_L = 0.6;  // m: and a shorter one less, by its length: the same way of the water turns it further (paddle grass, 15 cm, went 4 cm into a wall)
@@ -77,7 +78,7 @@ void push(int k, float s, vec3 n, float d) {      // move the place s of stretch
 
 vec3 water(vec3 p, float top) {      // the moved water at a place of the leaf (m/s)
 	vec2 o = abs(p.xz - sheet.xy); float side = sheet.z * sheet.w; if (max(o.x, o.y) > 0.49 * side) return vec3(0.0);
-	vec4 v = textureLod(flow, p.xz / side, 0.0); return vec3(v.x, -v.z, v.y) * mix(SHELTER, 1.0, smoothstep(0.1, 0.9, (p.y - root.y) / max(top, 0.1)));
+	vec4 v = textureLod(flow, p.xz / side, 0.0); float sp = length(v.xyz); return vec3(v.x, -v.z, v.y) * (sp * (1.0 + WEAK) / (sp + WEAK)) * mix(SHELTER, 1.0, smoothstep(0.1, 0.9, (p.y - root.y) / max(top, 0.1)));
 }
 void go_along(float top, float h) {       // a push along the whole leaf at once: the same rod, the sum of what lies beyond each stretch
 	vec3 f[N], sum = vec3(0.0); vec2 g[N], x[N]; float power = 0.0;

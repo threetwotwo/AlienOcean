@@ -16,7 +16,10 @@ func _start() -> void:
 		var m := MeshInstance3D.new(); m.name = nm; var b := BoxMesh.new(); b.size = Vector3.ONE * 0.01; m.mesh = b; g.lagoon.add_child(m)
 	eye = Camera3D.new(); eye.near = 0.05; eye.far = 400.0; root.add_child(eye)
 	for i in 4: await physics_frame
-	g.adopt_grass(); _kinds(); eye.attributes = g.cam.attributes; eye.environment = g.cam.environment; eye.cull_mask = g.cam.cull_mask; print("F ready ", Time.get_ticks_msec() / 1000, " comb ", g.grass.comb, " ", g.grass.stats); wait = 20
+	g.adopt_grass(); _kinds(); _far(); eye.attributes = g.cam.attributes; eye.environment = g.cam.environment; eye.cull_mask = g.cam.cull_mask; print("F ready ", Time.get_ticks_msec() / 1000, " comb ", g.grass.comb, " ", g.grass.stats); wait = 20
+func _far() -> void:      # AO_FILM_BEDS = a file of grow_meadow.py --ground: the thickest of the outer meadows (39, 1) laid at (0, -12)
+	var p := OS.get_environment("AO_FILM_BEDS")
+	if p != "": OS.set_environment("AO_MEADOW_BEDS", "1"); print("F beds ", g.grass.open_beds(Transform3D(Basis(), Vector3(-39, 0, -13)), "", p))
 func _kinds() -> void:      # AO_FILM_KINDS = a file of grow_kinds.py: patches of the other kinds of grass beside the meadow
 	var f := OS.get_environment("AO_FILM_KINDS"); if f == "": return
 	for p: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(f)).patches: g.grass.plant(p.kind, p.name, p.leaves, Transform3D(Basis(), Vector3(p.at[0], 0.0, p.at[1])))
@@ -39,7 +42,8 @@ func _process(_d: float) -> bool:
 	if g == null or g.grass == null: return false
 	if n < 0:
 		if orders.is_empty(): print("F all done ", Time.get_ticks_msec() / 1000); return true
-		o = orders.pop_front(); n = 0; k = 1; saved = 0; hgt = 0.0; turn_ = Vector2.ZERO; DirAccess.make_dir_recursive_absolute(o.out); g.grass.set_stir(float(o.get("stir", 1)) > 0.0); if o.has("push"): var u: Array = o.push; GrassField.WIDE = u[0]; GrassField.LEAD_M = u[1]; GrassField.WASH = u[2]; g.grass.sheet.spread = u[3]
+		o = orders.pop_front(); n = 0; k = 1; saved = 0; hgt = 0.0; turn_ = Vector2.ZERO; DirAccess.make_dir_recursive_absolute(o.out); g.grass.set_stir(float(o.get("stir", 1)) > 0.0); for pk: String in o.get("par", {}): var pv = o.par[pk]; g.grass.material.set_shader_parameter(pk, Color(pv[0], pv[1], pv[2]) if pv is Array else pv)
+		if o.has("push"): var u: Array = o.push; GrassField.WIDE = u[0]; GrassField.LEAD_M = u[1]; GrassField.WASH = u[2]; g.grass.sheet.spread = u[3]
 		var c := g.grass.comb.normalized()
 		if o.has("along"): var d := c if o.along == "with" else -c if o.along == "against" else Vector2(-c.y, c.x); o.way = [[MID.x - d.x * float(o.get("run", 5.5)), MID.y - d.y * float(o.get("run", 5.5))], [MID.x + d.x * 6.0, MID.y + d.y * 6.0]]
 		way = PackedVector2Array(); for w: Array in o.way: way.append(Vector2(w[0], w[1]))

@@ -22,7 +22,7 @@ var daylight := 1.0
 var lit := 1.0
 var count := 0
 var skin: ShaderMaterial
-var _lamps: Array = []               # [OmniLight3D, lumens when full]
+var _lamps: Array = []               # [the lamp, lumens when full]
 var _waiting := 0.0
 var _exposed := 0.0
 static var _meshes := {}
@@ -57,8 +57,9 @@ func add(at: Transform3D, shape := -1) -> void:
 		var sh := ConvexPolygonShape3D.new(); sh.points = pts; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs)
 
 ## The lamp for all sponges added since the last call: at their middle, reaching `reach` metres.
-func grove(middle: Vector3, reach := 3.5, shadows := false) -> OmniLight3D:
-	var o := OmniLight3D.new(); o.position = middle; o.light_color = LAMP; o.omni_range = reach; o.omni_attenuation = 1.6; o.shadow_enabled = shadows; o.light_specular = 0.2; o.light_size = 0.12
+func grove(middle: Vector3, reach := 3.5, shadows := false) -> Node3D:
+	var o: Node3D = OmniLight3D.new() if shadows else RoundLamp.new(); o.position = middle; o.light_color = LAMP; o.omni_range = reach; o.omni_attenuation = 1.6; if shadows: o.shadow_enabled = true
+	o.light_specular = 0.2; o.light_size = 0.12
 	_lamps.append([o, LUMENS * _waiting]); _waiting = 0.0; add_child(o); _shine(); return o
 
 func tick(dt: float) -> void:
