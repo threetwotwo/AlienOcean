@@ -289,7 +289,7 @@ def warts(P, size, seed):
 
 
 TIPS = 0.08           # NUM: the share of light the grains' tops hold on average: taken off again, so grains leave the coat as light as it was
-GRANULES_OFF_LIPS = 0.8, 1.6      # ESTIMATE, same photos: from the lips to where the grains are whole (half widths of the mouth): lips are smooth, and so are horns
+GRANULES_OFF_LIPS = 1.1, 2.2      # ESTIMATE, same photos: from the lips to where the grains are whole (half widths of the mouth): lips are smooth, and so are horns
 
 
 def granules(P, size):

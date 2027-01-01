@@ -826,7 +826,8 @@ for _f, _g in zip(_li, _ln):
 _exp(_np, NEAR_OBS)
 # the mouth, throat, cheeks and gill covers as one linked system: its whole range as a few shapes on this level (mouth_system.py; the engine adds them up)
 from creature_maker import mouth_system as MSYS
-if MSYS.fits(C, V, REC): SW['extras']['mouth_shapes'], _ms = MSYS.write(_np, C, V, REC, NR); print('MOUTH', _ms, SW['extras']['mouth_shapes']['off_pct_head'])
+# (_exp laid the eyes' own opening into the file, so the level it is held against has it too: up to .009 of a cowfish's length round its eye)
+if MSYS.fits(C, V, REC): SW['extras']['mouth_shapes'], _ms = MSYS.write(_np, C, V, REC, dict(NR, V=EYE_FORM.opened(NR['V'], C['eyes'], OPENING))); print('MOUTH', _ms, SW['extras']['mouth_shapes']['off_pct_head'])
 finish(_np, -1)
 for _nd, _im in _swap: _nd.image = _im
 NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, fin_px=_fn if LK else 0, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
