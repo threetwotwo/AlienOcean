@@ -423,10 +423,12 @@ var _hulls := {}
 func _vessel(v: Node3D, dt: float, t: float) -> void:
 	var id := "ship %d" % v.get_instance_id(); var x: Transform3D = v.frame() if v.has_method("frame") else v.global_transform; var deep := level_at(x.origin.x, x.origin.z) - x.origin.y
 	if deep > 6.0 or deep < -12.0 or _eye().distance_squared_to(x.origin) > 6400.0: gone(id); return
-	if not _hulls.has(id): _hulls[id] = parts_of(v.rec.hull_balls) if v.get("rec") is Dictionary and v.rec.has("hull_balls") else []
-	var h: Array = _hulls[id]; if h.is_empty(): return
-	var p := PackedVector3Array(); for q: Vector3 in h[0]: p.append(x * q)
-	move(id, p, h[1], h[2], dt, t, level_at)
+	if v.get("rec") is Dictionary and v.rec.has("hull_balls"): hull(id, x, v.rec.hull_balls, dt, t, level_at)
+## the same for a hull without the game round it (a workbench, a wreck, a buoy): where it lies now, and the balls [x, y, z, radius] it is made of in its own frame. Call it every step; they are gathered once
+func hull(id: String, x: Transform3D, balls: Array, dt: float, t: float, water_y: Callable) -> void:
+	if not _hulls.has(id): _hulls[id] = parts_of(balls)
+	var h: Array = _hulls[id]; var p := PackedVector3Array(); for q: Vector3 in h[0]: p.append(x * q)
+	move(id, p, h[1], h[2], dt, t, water_y)
 ## many small balls [x, y, z, radius] as a few: the largest stands as it is, the rest by the yard and a half they lie in. Out: places, radii, volumes m3
 static func parts_of(balls: Array) -> Array:
 	var big: Array = balls[0]; for b: Array in balls: if b[3] > big[3]: big = b

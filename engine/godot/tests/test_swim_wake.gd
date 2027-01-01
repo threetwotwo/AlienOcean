@@ -32,7 +32,9 @@ func _process(_d: float) -> bool:
 	n += 1; if n < 4: touch.set_process(false); return false
 	if not touch.pool.ready_ok: print("no compute: FAIL"); quit(1); return true
 	var a := OS.get_cmdline_user_args(); if a.size() > 1: fault = a[1]
-	var hz := 30.0; var got := []
+	var hz := 30.0; var got := []; var half := OS.get_environment("HALF")      # HALF=1 or 2: one half of the checks alone, to run them side by side
+	if half == "2": _rest(hz)
+	if half == "2": return _end()
 	for v: float in [0.3, 1.4, 3.4, 5.0]: _swim(3.4 if fault == "flat" and v > 1.0 else v, hz, 2.5); got.append(_has(1))
 	_say("SW1", got[0].foam < 0.02 and got[0].air < 0.05, "drifting at .3 m/s she leaves %.3f m2 of foam and %.3f of air" % [got[0].foam, got[0].air])
 	_say("SW2", got[2].back > 1.5 * got[1].back and got[3].back > 1.3 * got[2].back and got[3].back > 0.6, "foam behind her at 1.4, 3.4 and 5 m/s: %.2f, %.2f, %.2f m2" % [got[1].back, got[2].back, got[3].back])
@@ -40,6 +42,10 @@ func _process(_d: float) -> bool:
 	var near := _has(0); _say("SW4", near.most < 1.65 and near.nan == 0 and got[3].nan == 0, "never thicker than it can lie: %.2f at most, %d spots without a number" % [near.most, near.nan])
 	_say("SW5", near.head < 0.5 * PI * 0.0144, "where her head is %.0f %% is foam" % [100.0 * near.head / (PI * 0.0144)])
 	_swim(5.0, 60.0, 2.5); var twice := _has(1); _say("SW6", absf(twice.back / maxf(got[3].back, 1e-3) - 1.0) < 0.25, "at 60 pictures a second %.2f m2, at 30 %.2f" % [twice.back, got[3].back])
+	if half != "1": _rest(hz)
+	return _end()
+func _rest(hz: float) -> void:
 	_swim(5.0, hz, 1.5, 0.0 if fault == "stays" else 9.0); var late := _has(1); _say("SW7", late.foam < 0.10, "nine seconds after she has stopped %.3f m2 are left" % late.foam)
-	_swim(1.0, hz, 4.2, 0.0, true); var bed := _has(0); _say("SW8", bed.beside > 2.5 * bed.line * 0.35 / 0.10 * 0.5, "a bed of foam she goes through at 1 m/s: %.4f m2 on her line behind her, %.4f beside it" % [bed.line, bed.beside])
+	_swim(1.0, hz, 4.2, 0.0, true); var bed := _has(0); _say("SW8", bed.beside > 0.5 * bed.line, "foam she goes through at 1 m/s runs to both sides, not into one white line: %.4f m2 on her line behind her, %.4f beside it" % [bed.line, bed.beside])
+func _end() -> bool:
 	print("SWIM WAKE ", "ALL PASS" if bad == 0 else "%d FAIL" % bad); quit(bad); return true

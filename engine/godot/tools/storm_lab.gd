@@ -155,7 +155,7 @@ func _find(q: Array) -> void:
 		var was := view; view = "trail"; _aim(); view = was; var sz := Vector2(root.size); var o := cam.project_ray_origin(Vector2(q[0], q[1]) * sz); var d := cam.project_ray_normal(Vector2(q[0], q[1]) * sz); var r := 5.0
 		while r < 900.0 and (o + d * r).y > sea.water_y((o + d * r).x, (o + d * r).z): r += 0.25
 		spot[[q[0], q[1]]] = [o + d * r, Vector3(-d.x, 0, -d.z).normalized()]
-## GIRL=1 (with CLOSE, CAM=close0): she swims there, over the sea's own hills, seen by the game's camera behind her. Her way: the first close spot's degrees. AO_GIRL_BODY=girl
+## GIRL=1 (GIRL=over: from above and behind her; JETS=1 her jets) (with CLOSE, CAM=close0): she swims there, over the sea's own hills, seen by the game's camera behind her. Her way: the first close spot's degrees. AO_GIRL_BODY=girl
 class GirlSea:
 	var level := LagoonWaterField.SURFACE_Y; var of: Object
 	func water_y(x: float, z: float, _t := 0.0) -> float: return of.water_y(x, z)
@@ -170,13 +170,15 @@ func _girl(dt: float) -> void:
 		_find(q); var p: Vector3 = spot[[q[0], q[1]]][0]; var b: Vector3 = (spot[[q[0], q[1]]][1] as Vector3).rotated(Vector3.UP, deg_to_rad(q[4])); gsea.of = sea; gyaw = atan2(b.x, b.z)
 		p += b * float(q[2]); rig = ActorRig.new(); root.add_child(rig); rig.spawn(Vector3(p.x, sea.water_y(p.x, p.z) - 1.3, p.z), true); gcam = load("res://adapters/godot/camera_rig.gd").new(); gcam.probe_enabled = false; gcam.body = rig.body; gcam.current = false; root.add_child(gcam); cam.current = true
 	gsea.carry(rig.body.global_position); if rig.body.started: rig.body.motor.swimmer.pos += gsea.v * dt; rig.body.global_position += gsea.v * dt      # (her own swimming goes on in water that moves. The motor's current is a gentle push, and too weak for this)
-	var k = load("res://core/m01_input/input_packet.gd").new(); k.cam_yaw = gyaw; k.cam_pitch = -0.10; k.move = Vector2(0, float(_env("STICK", "0.6"))); rig.tick(dt, k, gsea, t)
+	var k = load("res://core/m01_input/input_packet.gd").new(); k.cam_yaw = gyaw; k.cam_pitch = -0.10; k.move = Vector2(0, float(_env("STICK", "0.6"))); k.thrust = float(_env("JETS", "0")); rig.tick(dt, k, gsea, t)
 	if t < float(_env("FROM", "0")) - 0.25: var s_ = rig.body.motor.swimmer; var up := sea.water_y(s_.pos.x, s_.pos.z) + 0.10 - float(s_.pos.y); s_.pos.y += up; rig.body.global_position.y += up; s_.vel.y = 0.0      # (the sea's height is known only once a picture is drawn: until shortly before the film she is set on it, then she is left to herself)
 	gcam.lie = rig.lie_share(); gcam.lie_line = rig.lie_line(); gcam.stand = rig.stand_share(); gcam.yaw = gyaw; gcam.pitch = -0.10; gcam.tick(dt, rig.eye_point(), Vector2.ZERO, sea.water_y(gcam.global_position.x, gcam.global_position.z)); rig.draw(1.0)      # (the water where the lens is: told the still level, it was pushed aside each time it passed that height in the air)
 	if touch and not rig.pose.is_empty(): touch.her(rig.pose, dt, t, sea.water_y)      # (as the game does: rings and foam round her, and the light bends at the water she lies in. Untold, it bent metres lower and her pack was seen twice)
 	if tick % 20 == 0: var e := rig.eye_point(); var hd: Vector3 = (rig.pose.headMat as Transform3D).origin; var g := gcam.global_position; print("GIRL t %.2f eye %s, %.2f over the water, her drawn head %.2f, her feet %.2f; the eye behind her %.2f m off, %.2f over the water there, pitch %.0f, step %s" % [t, e.snappedf(0.01), e.y - sea.water_y(e.x, e.z), hd.y - sea.water_y(hd.x, hd.z), rig.capsule.centre.y - rig.capsule.half_len - sea.water_y(hd.x, hd.z), Vector2(g.x - e.x, g.z - e.z).length(), g.y - sea.water_y(g.x, g.z), rad_to_deg(cam.global_rotation.x), fft.time_s])
 
 func _close(q: Array) -> void:
+	if rig != null and _env("GIRL", "") == "over":      # from above and behind her: the trail she leaves
+		var e := rig.eye_point(); var f_ := -Vector3(sin(gyaw), 0, cos(gyaw)); var c_ := e - f_ * 6.5 + f_.cross(Vector3.UP) * 2.2 + Vector3(0, 4.6, 0); c_.y = maxf(c_.y, sea.water_y(c_.x, c_.z) + 2.2); cam.look_at_from_position(c_, e - f_ * 1.5, Vector3.UP); wr.set_fov(55.0); return
 	if rig != null:
 		var g := gcam.global_transform; var over := sea.water_y(g.origin.x, g.origin.z) + 0.45; var low_ := smoothstep(0.35, 0.0, g.origin.y - over); g.origin.y = maxf(g.origin.y, over); g = g.interpolate_with(g.looking_at(rig.eye_point() + Vector3(0, 0.1, 0), Vector3.UP), low_)
 		cam.global_transform = g; wr.set_fov(gcam.fov); return

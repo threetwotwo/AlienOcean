@@ -581,6 +581,7 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 #ifdef WHITE_VEIL
 	return
 #else
+	alb *= mix(vec3(1.0), vec3(0.42, 0.92, 1.08), f.body.w > 0.0 ? 1.0 - smoothstep(0.15, 0.75, f.foam) : 0.0);      // (a film one bubble thick is lit from the water under it as much as from above: with the sun's warm white alone it lay on the blue as a pink rim)
 	vec3 o_ =
 #endif
 	alb * mix(vec3(0.73, 0.76, 0.77), vec3(0.79, 0.76, FOAM_BLUE), sf_clear()) * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max((nl + 0.3) / 1.3, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + mix(sf_sky_lux(), vec3(dot(sf_sky_lux(), vec3(0.2126, 0.7152, 0.0722))), 0.55) * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own)) * side_) / PI;

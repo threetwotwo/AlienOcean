@@ -14,7 +14,9 @@ void touch_foam(inout SeaFoam f, vec2 x, float fp, float air_) {      // air_: h
 #ifdef SEA_WAKES
 	{
 		float sz_ = max(sea_touch_at2.z, 1.0), k_ = 2.3 / sz_, m_ = smoothstep(0.05, 1.15, w.x); vec2 hem_; vec4 l_ = foam_lace(x * k_, m_, fp * k_, hem_);
-		float far_ = smoothstep(0.02, 0.08, fp / sz_), foam_ = mix(0.97 * l_.x, m_ * mix(0.7, 0.95, m_), far_) * smoothstep(0.02, 0.10, w.x), own_ = foam_ / max(max(foam_, f.foam), 1e-4), rise_ = clamp(0.02 + 1.2 * l_.y, 0.03, 1.0);
+		float far_ = smoothstep(0.02, 0.08, fp / sz_), foam_ = mix(0.97 * l_.x, m_ * mix(0.7, 0.95, m_), far_) * smoothstep(0.02, 0.10, w.x); 
+		foam_ = max(foam_, (1.0 - far_) * 0.46 * smoothstep(0.04, 0.60, w.x) * hem_.x * hem_.x * (0.55 + 0.9 * l_.y)); f.plume = max(f.plume, 0.95 * smoothstep(0.02, 0.60, air_) * mix(mix(0.50, 1.15, hem_.x * hem_.x), 0.8, far_));      // (round every patch a thin film of single bubbles, and most air under it there: cut straight from white to blue it was torn paper)
+		float own_ = foam_ / max(max(foam_, f.foam), 1e-4), rise_ = clamp(0.02 + 1.2 * l_.y, 0.03, 1.0);
 		if (foam_ >= f.foam) { vec2 wd = sea_wind.xy, sl = 1.3 * l_.zw * (1.0 - far_); f.body = vec4(dot(sl, wd), dot(sl, vec2(-wd.y, wd.x)), mix(foam_crease(rise_), 1.0, far_), foam_); }
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
 		f.milk = max(f.milk, 0.8 * smoothstep(0.02, 0.85, air_));

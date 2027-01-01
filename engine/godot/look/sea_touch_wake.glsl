@@ -63,11 +63,11 @@ void domes(ivec3 id) {
 }
 
 // how the water goes round what goes through it: ahead it is pushed on and outward, beside it runs back (the flow round a round thing). Inside: along with it
-vec2 round_(vec2 x, float dt, out float in_) {
-	vec2 u = vec2(0.0), in_v = vec2(0.0); in_ = 0.0;
+vec2 round_(vec2 x, float dt, out float own) {      // own: 1 well inside a body, 0 at its rim
+	vec2 u = vec2(0.0), in_v = vec2(0.0); float in_ = 0.0; own = 0.0;
 	for (int i = 0; i < int(w.x); i++) {
 		vec4 s = stir[i * 2], q = stir[i * 2 + 1]; vec2 v = (s.zw - s.xy) / max(dt, 1e-3), r = x - s.zw; float R = q.x, r2 = dot(r, r), c = q.y * smoothstep(1.35, 0.8, sqrt(r2) / R);
-		if (r2 > 36.0 * R * R) continue; if (c > in_) { in_ = c; in_v = v * q.y; }
+		if (r2 > 36.0 * R * R) continue; own = max(own, q.y * smoothstep(1.0, 0.45, sqrt(r2) / R)); if (c > in_) { in_ = c; in_v = v * q.y; }
 		vec2 n = r / sqrt(max(r2, 1e-8)); u += q.y * R * R / max(r2, R * R) * (2.0 * dot(v, n) * n - v);
 	}
 	return mix(u, in_v, in_);
@@ -76,7 +76,7 @@ vec2 round_(vec2 x, float dt, out float in_) {
 void carrying(ivec3 id) {
 	int l = id.z; ivec2 p = id.xy; float L = at[l].z, dt = at[l].w, dx = L / float(N), W = w.y; vec2 off, x = place(p, l, off);
 	float rim = max(abs(off.x), abs(off.y)) / L; vec2 before = abs(x - was_at[l].xy) / L; float keep = exp(-dt * 9.0 * smoothstep(0.38, 0.49, rim)) * (max(before.x, before.y) > 0.492 ? 0.0 : 1.0) * (1.0 - k.w);
-	vec2 u = vec2(flow(p + ivec2(1, 0), l) - flow(p - ivec2(1, 0), l), flow(p + ivec2(0, 1), l) - flow(p - ivec2(0, 1), l)) / (2.0 * dx); u *= min(1.0, 3.0 / max(length(u), 1e-3)); float in_; u += round_(x, dt, in_);
+	vec2 u = vec2(flow(p + ivec2(1, 0), l) - flow(p - ivec2(1, 0), l), flow(p + ivec2(0, 1), l) - flow(p - ivec2(0, 1), l)) / (2.0 * dx); u *= min(1.0, 3.0 / max(length(u), 1e-3)); float own; u += round_(x, dt, own);
 	vec2 q = vec2(p) + 0.5, half_ = q - 0.5 * dt / dx * (u + imageLoad(dome, id).yz + texelFetch(a_was, id, 0).xy), go = u + dome_at(half_, l).yz + textureLod(a_was, vec3(half_ / float(N), float(l)), 0.0).xy; float sp = length(go); go *= min(1.0, 7.0 / max(sp, 1e-3)); vec2 from = q - go * dt / dx;
 	vec4 o = old(from, l) * vec4(keep, keep, 1.0, 1.0), a = textureLod(a_was, vec3(from / float(N), float(l)), 0.0) * keep;
 	float apart = (dome_at(from + vec2(1.0, 0.0), l).y - dome_at(from - vec2(1.0, 0.0), l).y + dome_at(from + vec2(0.0, 1.0), l).z - dome_at(from - vec2(0.0, 1.0), l).z) / (2.0 * dx);
@@ -89,12 +89,13 @@ void carrying(ivec3 id) {
 	// what the bodies stir, all along their way since the last picture
 	float n1 = 9.0, n2 = 0.0;
 	for (int i = 0; i < int(w.x); i++) {
-		vec4 s = stir[i * 2], e = stir[i * 2 + 1]; vec2 v = s.zw - s.xy, r = x - s.xy; float d = length(r - v * clamp(dot(r, v) / max(dot(v, v), 1e-8), 0.0, 1.0)), R = max(1.5 * e.x + 0.10 * W, 1.3 * dx); if (d > 1.6 * R) continue;
+		vec4 s = stir[i * 2], e = stir[i * 2 + 1]; vec2 v = s.zw - s.xy, r = x - s.xy; vec2 o_ = r - v * clamp(dot(r, v) / max(dot(v, v), 1e-8), 0.0, 1.0); float d = length(o_), R = max(1.5 * e.x + 0.10 * W, 1.3 * dx); if (d > 1.6 * R) continue;
 		if (n1 > 8.0) { n1 = lump(vec3(x / (0.30 * W), w.z * 2.1)).x; n2 = lump(vec3(x / (0.12 * W) + 9.0, w.z * 3.4)).x; }
-		float c = smoothstep(1.15, 0.65, d / R + 0.55 * n1 + 0.25 * n2) * e.y; a.xy = mix(a.xy, 0.12 * v / max(dt, 1e-3), 0.5 * c); a.z = max(a.z, e.z * c * (0.85 + 0.5 * n1));
+		float c = smoothstep(1.15, 0.65, d / R + 0.55 * n1 + 0.25 * n2) * e.y; a.xy = mix(a.xy, (0.12 * v + 0.20 * length(v) * o_ / R) / max(dt, 1e-3), 0.5 * c);      // (along with the body, and out to both sides: the hole it leaves is filled from below. Without that all foam ran together into one white line behind a slow swimmer)
+		 a.z = max(a.z, e.z * c * (0.85 + 0.5 * n1));
 		float f = c * e.w; a.w = max(a.w, min(1.05 * f, 1.0)); o.x = max(o.x, clamp(f * (1.0 + 0.9 * n1 + 0.5 * n2), 0.0, 1.3)); o.y = max(o.y, f);
 	}
-	o.x *= 1.0 - 0.9 * smoothstep(0.35, 0.9, in_);      // (where the body itself goes through the top no foam lies: it lay on her back and hid her)
+	o.x *= exp(-14.0 * dt * own);      // (where the body itself goes through the top no foam lies: it lay on her back and hid her)
 	o.zw = (o.zw + go * dt) * exp(-dt / 9.0) * (keep > 0.0 ? 1.0 : 0.0);      // (how far this water was carried: what is drawn on it rides along. Everywhere, not only under foam: the open sea's own foam parts round her too)
 	imageStore(foam_now, id, o); imageStore(a_now, id, a);
 }

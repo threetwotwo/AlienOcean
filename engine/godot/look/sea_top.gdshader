@@ -262,11 +262,12 @@ void fragment() {
 		float D = length(ps); float down = -ps.z / D;
 		// a wave has climbed up a hull, her chest: what stands over the level sea is drawn straight, and the straight way from the wave to it is all water.
 		// (Left out until 28 Dec: the climbed part then showed the empty sea, a flat blue band across the hull.)
-		if (k == 0 && cam.z + ps.z > wet) { th = length(ps + cam - wi); uvh = uv; break; }
+		if (k == 0 && cam.z + ps.z > wet) { th = max(length(ps + cam - wi), 1e-3); uvh = uv; break;      // (never quite 0: that says nothing is drawn there, and along every water line ran a hair of empty blue sea)
+		 }
 		if (cam.z + ps.z > wet || down < 1e-4) break;       // her head, a rock over the water in front of that spot: the last one stays
 		float way = max(D - (cam.z - lv) / down, 0.0); // through the water
 		float dz = way * sqrt(1.0 - (1.0 - down * down) / (nw * nw));   // how deep it lies
-		th = max(wi.z - lv + dz, 0.0) / cz; uvh = uv;
+		th = max((wi.z - lv + dz) / cz, 1e-3); uvh = uv;
 	}
 	float hsc = th * cz;                                    // the depth of what the ray meets
 	vec3 ph = wi + T * th;
@@ -318,7 +319,7 @@ void fragment() {
 	float clear_ = sf_clear();
 	under *= mix(vec3(1.0), mix(vec3(0.62, 0.90, 0.88), vec3(0.43, 1.03, 0.50), clear_), clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (a rough sea is full of life stirred up, that takes the blue: Sea of Thieves' teal, not a pool's blue. Under grey cloud it is steel, as in the storm Gary said yes to: that teal without its sun was black-green mud)
 #endif
-	under *= mix(vec3(1.0), sea_air_white, air);                                  // the water's light in the balance the diver sees it in (WorldRoot.AIR_WHITE)
+	under *= mix(vec3(1.0), sea_air_white, air * (1.0 - wsc * exp(-th * th)));      // (2 Jan 2027: what lies right under the line is still seen in the white of the air: with the whole step at once a rock turned pink at the water line)                                  // the water's light in the balance the diver sees it in (WorldRoot.AIR_WHITE)
 	// 0.4.0: light through the crests (tank v374 SEA_SHADE, Gary's "subsurface scattering to catch the light from the
 	// other side"): the sun shines into the back of a wave and comes out through its thin top toward you. hn: height
 	// on the wind waves (cascades 1-2; 0 in the troughs, 1 on the highest crests); th: the light's path through the
@@ -505,7 +506,7 @@ void fragment() {
 #elif defined(WHITE_HOLE)
 		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * 0.7 + sf_alive(fo) + glow) * water_exposure;
 #elif defined(SEA_WAKES)
-		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * 1.8 + sf_alive(fo) + glow) * water_exposure;
+		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * 2.6 + sf_alive(fo) + glow) * water_exposure;
 #else
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + sf_alive(fo) + glow) * water_exposure;
 #endif
