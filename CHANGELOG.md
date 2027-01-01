@@ -9,7 +9,46 @@ day the milestone was reached.
 - BURNING PATCHES, root: one mint plate coral on the teal mound has 74 corners painted with no red at all. The corals raise their paint to a power, which is nought where the paint is in full light, and nought to the power nought is no number on a chip that goes by the logarithm, as the Mac's quick way does (in the cloud it is one, so no picture from there showed it; worked out from the source, not yet seen on the Mac). A coral some metres off is painted at its corners, so one broken corner broke whole triangles: a black chip by day, and burning white, with a red glow round it, once the Mac had enlarged the night. Drawn in the cloud the way the Mac works it out, the same coral breaks at the same spot in the same shape. Now no paint is ever wholly without a colour (`look/seabed_surface.gdshader` PAINT_LEAST), and the stones' powers are guarded too. New check `tests/test_no_nought_power.gd`.
 - WHITE BALLS, two roots: (1) the plankton's sparks grew and shone without end close to the lens (`look/plankton_spark.gdshader`); (2) the stand-in light balls from before the plankton still lit round her near the clownfish (`blockout/blockout_stir.gd`): where the plankton lives it takes the stir itself now (`Plankton.tell`).
 - WHITE FILM, root: two lights that belong to a moon or a bright sky shone on the night that has neither: the pale edge on her, and the bright window of sky mirrored in Atlas and her pack (`look/painted_shell.gdshader`, sky_mirror). Both are numbers of the night now (`moods.json`, star_night "rim", "mirror"). The moonlit night keeps them.
-- TRAILS: a slim swimmer drags less water along and lights it closer to the skin (`Plankton.SLIM`: her and Atlas; fish as before; `AO_SLIM=0` = as on 30 Dec). Check P9 in `tests/test_plankton.gd`.
+- TRAILS: a slim swimmer drags less water along and lights it closer to the skin (`Plankton.SLIM`: her .85 and Atlas .9, fish as before; `AO_SLIM=0` = as on 30 Dec). Check P9 in `tests/test_plankton.gd`.
+## A porcelain crab lives on the clownfish family's anemone in the calm garden (built 29 Dec, in the game 1 Jan, crustacean thread; on Gary's card of 29 Dec 15:17 Bangkok, "Yes, put it in"; before: "Wait for an anemone home")
+- What you will see: on the great anemone of the clownfish family sits a white crab with red spots, about twice life size, fans of hair at its arms. The anemone's arms lie against it like a nest, its feet hold on to them, it rocks with them in the current, shows its claws when a fish comes near and ducks down when she comes in fast. When the anemone shuts, it is startled once, then stands up and looks out over the shut arms.
+- Every anemone of this kind: its arms grow out of the flesh with a wide soft foot and dark between them, no longer sawn off. Shut, the arms curl in like fingers; before, they were short pegs with ragged feet.
+- HOW: record "perch" in the garden's profile.json, `blockout/blockout_perch.gd`, `adapters/godot/soft_perch.gd` (the seat), `SoftLife.sit()` (only that one anemone wears the program in which arms make room). Body store shell/r10, supersedes shell/r2/porcelain_crab.tar.
+- Still rough: from a metre off it is a small thing to discover. Not timed on the Mac, not looked at by night. The pictures were judged once, before the nest was made.
+
+## Fins without steps along their edge before the water's surface (1 Jan 2027, close fish thread)
+- What you will see: the back fin and tail of every close fish end in a clean line before the bright water overhead. Until now that line stood in little steps, while the fish's body beside it was smooth.
+- ROOT CAUSE: the water keeps its newest frame (`look/sea_fresh.glsl`), and water was told by "something see-through wrote depth here". A close fish's clear fins do that too, so the water's pixel right beside a fin counted as open water and was left out of the smoothing over time. Now every pixel round it must lie as high as the waves do; and a wave is 1.5 Hs + 5 cm from the still level (`SeaFreshEffect.WAVE_HS`, `WAVE_PAD`), not the 2 Hs + 1 m the surface keeps the eye clear of: in a lagoon that took every fin in the upper metre for water.
+- New check F5 (`tests/test_water_fresh.gd`): a clear blade's edge before the water runs through a pixel in .58 of its columns (.17 before). F1 to F4, the clear fins (`test_fins_through`) as before.
+- Not checked: on the Mac, where FSR 2 does the smoothing (the same rule feeds it).
+
+## Two foxfaces behind the stone wave (1 Jan 2027, calm garden and animals' stories threads; Gary's card 29 Dec, 15:38 Bangkok: "Yes, put them in")
+- What you will see: swim slowly through the opening in the stone wave and two shy yellow foxfaces live at the red fan behind it, nowhere else in the garden. Come fast and they hide behind the fan, then come back.
+- Atlas comes after 5 seconds of good film of a new animal, whatever it does meanwhile (before: up to 17 seconds). While Atlas scans, your view zooms in on an animal that is far away.
+- Not timed on the Mac yet. More: `engine/godot/CHANGELOG.md`.
+
+## Coming rain: a tall sunlit cloud and a curtain of rain (1 Jan 2027, sky thread)
+- Gary, card 1 Jan 2027 21:26 Bangkok: "Yes, put it in"; 21:26: "Check reflection near horizon. And underwater shots" (both checked, the reflection mended).
+- What you will see: in the sky "rain coming" a tall white cloud stands on a dark slate foot, slanted rain falls from it with light beside it, and the sky on the left stays open. Before, a flat torn cloud with jagged edges lay over the right half and the rain hardly showed.
+- The far sea goes over softly into the sky there, and on every calm sea a cloud's upright edge is mirrored soft, no longer as if cut with a knife.
+- The storm and after the storm share the same rain: same skies, softer rain (even thin stripes stood side by side like a comb).
+- `world_dress/sky/moods.json` rain_coming: the deck is gone, five standing clouds grow toward the right, two curtains 8 km away hang from higher than the clouds' own foot, so no strip of blue shows between cloud and rain. Damp air on the sea ("mist_m" 220): the last strip of sea mirrored the cloud's dark foot and stood as a violet line under the rain (7 steps of 255 darker than the sea next to it, now none).
+- `look/sky_map.glsl` rain(): broad soft folds, the top lost in the cloud, slate blue instead of brown smoke.
+- `look/sky_map.gdshaderinc` sky_clouds_rough: the ripples turn the mirrored ray to the side too, not only up and down.
+- Still rough: a small stray puff left of the rain. Not checked: speed on the Mac.
+
+## No dark flash in a cave's door, no strip of sand under the horizon (1 Jan 2027, light thread)
+- What you will see: swimming through the First Cave's doors the light no longer drops for a moment, in or out. Low over the garden's sand, no hard band stands under the horizon where the ground falls away (at the big cliff's gap, and toward the Canyons).
+- Her adjusting eye is built but off: Gary compares "way out only" with "both ways" first.
+- Not checked: the full garden (this machine is too small), speed on the Mac.
+
+## Blue hour: the moon is a slim crescent beside the set sun (1 Jan 2027, sky thread)
+- Gary, card 1 Jan 2027 21:27 Bangkok: "Yes, put it in".
+- What you will see: the blue hour's moon is a thin golden crescent with a soft glow on its lit side; its dark side is hardly more than the sky it hangs in. Before, it was a flat beige coin. The picture looks up 3 degrees more, so the moon has room.
+- ROOT CAUSE: this moon stands 47 degrees from the sun, so a sixth of it is lit, but its dark side was drawn with 40 % of the lit side's light (the planetshine that carries the faces of the moonlit night). Now each mood says how much ("shine": .014 here).
+- `look/sky.gdshader`: a moon that sits in the air ("melt") is shaded as a ball only when it is full; a crescent lies on the rim and keeps its light and most of its edge (moon_full), and its glow comes from its lit side. The moonlit night's two moons are as before (test SF6, the same numbers).
+- Test SF6 also measures the crescent: lit edge .94, dark side .50, the sky round it .47.
+- Not checked: speed on the Mac.
 
 ## Moonlit night: both moons sit in the sky, and their two lights melt together (30 Dec, sky thread; Gary's card, 30 Dec 09:58 Bangkok, "Yes, put it in")
 - Gary: "Should the warm moon glow affect more things around it?"; "Both moons look pasted on"; "Should we blend the two lighting from warm and cold moon so it's coherent and they don't fight".

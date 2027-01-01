@@ -712,12 +712,12 @@ func _push(what: String, v: Variant) -> void:
 	for m: ShaderMaterial in [material, shade_mat] + kind_mats.values() + ([beds.material, beds.shade_mat] if beds != null else []): if m != null: m.set_shader_parameter(what, v)
 
 ## What swims by moves the water at the height of the leaves' tops: along with itself, and down under it (water is pressed away below a body that glides close over a bed). The nearer to the
-## tops, the more; half a metre over them it is still felt. A push a third as wide (WIDE .30, LEAD_M .4, WASH .35, WaterSheet.spread .3) is built and waits for Gary (29 Dec, "Maybe the force field is too big").
+## tops, the more; half a metre over them it is still felt. 29 Dec (Gary: "Maybe the force field is too big", then "Smaller still"): as strong under her, but little wider than herself (WIDE .70, LEAD_M .8, WASH .6, spread 1, WEAK 0 before; leaf_chain.glsl WEAK is what lets the grass beside her stand).
 const OVER := 0.45                  # m
 static var LEAD := 0.45                  # s: the water ahead of her head already makes way for where she will be this much later (a body pushes a wave before it)
-static var LEAD_M := 0.8
-static var WIDE := 0.70              # m: the water she moves reaches this far beyond her body at most
-static var WASH := 0.6                  # how much of its speed goes down
+static var LEAD_M := 0.25
+static var WIDE := 0.14              # m: the water she moves reaches this far beyond her body at most
+static var WASH := 0.4                  # how much of its speed goes down
 func _stir(delta: float, rows: PackedVector4Array) -> void: stir(sheet, movers.ids, rows, delta, func(p): return grass_top(p, 0.4), girl_fn.call() if girl_fn != null else Vector3.ZERO)
 static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta: float, top_at: Callable, else_at: Vector3) -> void:
 	var tops := {}; var mid := Vector3.INF
@@ -731,7 +731,7 @@ static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta:
 		if (tops[key] as Array).is_empty(): continue
 		var gap := maxf(minf(A.y, B.y) - r - float(tops[key][0]), 0.0) / OVER; var v := (0.5 * (A + B) - 0.5 * Vector3(p0.x + q0.x, p0.y + q0.y, p0.z + q0.z)) / maxf(delta, 1e-4)
 		if ids[i][1] is int and ids[i][1] == 0 and id is String: A += (v * LEAD).limit_length(LEAD_M)
-		sheet.push(A, B, r, clampf(r * WIDE / 0.175, 0.12, WIDE), Vector3(v.x, WASH * Vector2(v.x, v.z).length() - 0.8 * v.y, v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
+		sheet.push(A, B, r, clampf(r * WIDE / 0.175, 0.10, maxf(WIDE, 0.10)), Vector3(v.x, WASH * Vector2(v.x, v.z).length() - 0.8 * v.y, v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
 	if mid == Vector3.INF: mid = else_at
 	sheet.step(delta, Vector2(mid.x, mid.z))
 

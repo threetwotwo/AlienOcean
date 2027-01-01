@@ -8,6 +8,9 @@ static var FSR2_SHARE := float(OS.get_environment("AO_SEA_FRESH_SHARE")) if OS.g
 ## How much of a drawn pixel one read of the waves covers (look/sea_waves.gdshaderinc sea_px); finer waves are averaged in the shader, not broken into dashes. Drawn at 0.42 of 2704 x 1696 and
 ## enlarged (24 Dec): 0.42 = hard little steps, 0.7 = busy thin lines, 1.5 = the broad calm ripples of the picture Gary picked, clean and without TAA's smear; 2.2 loses the far ones. AO_SEA_PX = another
 static var FINEST := float(OS.get_environment("AO_SEA_PX")) if OS.get_environment("AO_SEA_PX") != "" else 1.5
+## how far over and under the still level a wave still is a wave (x Hs, and m): a crest hardly ever passes 1.1 Hs. (It was the 2 Hs + 1 m the surface keeps the eye clear of: in a lagoon every clear fin
+## in the upper metre was taken for water, and its edge stood in steps, 1 Jan)
+const WAVE_HS := 1.5; const WAVE_PAD := 0.05
 ## Only with the eye under water: from the air the surface keeps the smoothing it was approved with (the lagoon's two waterline views, tests/run_look_check.sh)
 static var under := false
 static var _said := Vector2(-1.0, -1.0)
@@ -67,6 +70,6 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	rd.compute_list_bind_compute_pipeline(cl, pipeline)
 	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(shader, 0, us), 0)
 	var rsd := render_data.get_render_scene_data(); var b := (rsd.get_view_projection(0) * Projection(rsd.get_cam_transform().affine_inverse())).inverse()
-	rd.compute_list_set_push_constant(cl, PackedFloat32Array([sz.x, sz.y, 2.0 if fsr2 else 1.0, FSR2_SHARE, b.x.y, b.y.y, b.z.y, b.w.y, b.x.w, b.y.w, b.z.w, b.w.w, SeaSurface.level if is_finite(SeaSurface.level) else 0.0, SeaSurface.SIDE_HS * WaterlineEffect.hs + SeaSurface.SIDE_PAD if is_finite(SeaSurface.level) else 1e9, 0.0, 0.0]).to_byte_array(), 64)
+	rd.compute_list_set_push_constant(cl, PackedFloat32Array([sz.x, sz.y, 2.0 if fsr2 else 1.0, FSR2_SHARE, b.x.y, b.y.y, b.z.y, b.w.y, b.x.w, b.y.w, b.z.w, b.w.w, SeaSurface.level if is_finite(SeaSurface.level) else 0.0, WAVE_HS * WaterlineEffect.hs + WAVE_PAD if is_finite(SeaSurface.level) else 1e9, 0.0, 0.0]).to_byte_array(), 64)
 	rd.compute_list_dispatch(cl, (sz.x + 7) / 8, (sz.y + 7) / 8, 1)
 	rd.compute_list_end()

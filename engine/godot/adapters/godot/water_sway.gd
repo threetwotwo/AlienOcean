@@ -38,7 +38,7 @@ static func _give(m: ShaderMaterial) -> void:
 
 static func _with(sh: Shader) -> Shader:
 	if "#define SWAYS\n" in sh.code: return sh
-	if not _moving.has(sh): var s := Shader.new(); s.code = sh.code.replace("shader_type spatial;\n", "shader_type spatial;\n#define SWAYS\n"); s.set_meta("made_from", sh.get_meta("made_from", sh.resource_path)); _moving[sh] = s
+	if not _moving.has(sh): _moving[sh] = ProgramOf.text(sh.code.replace("shader_type spatial;\n", "shader_type spatial;\n#define SWAYS\n"), sh)
 	return _moving[sh]
 
 ## The renderer's TIME is not readable from a script, only its steps are (each drawn frame adds that frame's delta). So it is read once, off

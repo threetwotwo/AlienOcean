@@ -1,5 +1,6 @@
 ## Shader numbers 1.0.0 (24 Dec 2026, 60 fps thread): in the game the settings of the look that stand still are written into the programs as numbers before these are built, so that what a
-## setting switches off is not in them (which settings, and why: look/shader_numbers.gdshaderinc; look/shader_numbers_sea.gdshaderinc for the sea's surface alone).
+## setting switches off is not in them (which settings, and why: look/shader_numbers.gdshaderinc; look/shader_numbers_sea.gdshaderinc for the sea's surface alone,
+## look/shader_numbers_under.gdshaderinc for its underside: these change with the hour, so nightfall builds that one anew and not every program under water).
 ##   start  WorldRoot.declare_globals, FftSea.declare_globals: the values the game starts with
 ##   put    wherever a level sets one: the uniform, and the number. Another level's numbers build the programs that read that file anew, while it loads
 ##   settle WorldRoot, when a level's settings are in: writes them at once, before the level's things ask for programs. Else a change is written at the end of its frame
@@ -10,6 +11,7 @@ class_name ShaderNumbers
 extends RefCounted
 
 const FILE := "res://look/shader_numbers.gdshaderinc"
+const UNDER := "res://look/shader_numbers_under.gdshaderinc"
 static var ON := OS.get_environment("AO_SHADER_NUMBERS") == "1" or (OS.get_environment("AO_SHADER_NUMBERS") != "0" and not _tool())
 static var builds := {}      # file -> how often its programs were given other numbers
 static var _file := {}       # file -> the include itself: let go of, it would be read from the disk again, without its numbers
