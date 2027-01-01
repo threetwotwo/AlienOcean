@@ -40358,51 +40358,51 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
-   "md5": "31aeb62224f914b12ab95ecdfbc804c1",
-   "bytes": 28649672,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r24_gills_dec30.tar",
+   "md5": "0abfbe8f7afbf8db4beca2b284e878a5",
+   "bytes": 28294624,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "3b49e329174b871f8d2c086a87fd06e5",
-   "bytes": 2541580,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r24_gills_dec30.tar",
+   "md5": "00a195fcf9d790f3e3deccd6d1dcef64",
+   "bytes": 2499096,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "aae4001d04b6911c38c0bcd885d5aebb",
-   "bytes": 518464,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r24_gills_dec30.tar",
+   "md5": "f049676f24bcffc61082a1c83bdc7c0f",
+   "bytes": 518472,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "21116e1e7f773709575849911c2eb3db",
-   "bytes": 410000,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r24_gills_dec30.tar",
+   "md5": "157401debf07f9a2e2808cc36d0bef1e",
+   "bytes": 410012,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "e7886f0fb7f3d4e958a8952df5fd5cc5",
-   "bytes": 268382,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r24_gills_dec30.tar",
+   "md5": "4918298281fef90f514484af90fdbcfe",
+   "bytes": 250148,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
    "md5": "6ee2ed221c62ed10f86bd56f9fcea2e6",
    "bytes": 106246,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r24_gills_dec30.tar",
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "fda74126694988a1e8cd558afe8c9c70",
-   "bytes": 49850,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r24_gills_dec30.tar",
+   "md5": "6250dfc46e68d697a192857336099d3b",
+   "bytes": 43004,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -40456,51 +40456,51 @@
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_near.glb",
-   "md5": "dcd20df453926a4dec398ba61ce31f8c",
-   "bytes": 19525376,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r13_gills_dec30.tar",
+   "md5": "c33d40c9a524b1137bac24442a5dcaf4",
+   "bytes": 19535388,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish.glb",
-   "md5": "1dab63dc122cbb07faa2a21b1c3a4059",
-   "bytes": 2619928,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r13_gills_dec30.tar",
+   "md5": "9db81ba27d8f1ce08e8d9c30ac00445a",
+   "bytes": 2608468,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD1.glb",
-   "md5": "de5a89addfa0bb81f00aa870aff18c8c",
-   "bytes": 490360,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r13_gills_dec30.tar",
+   "md5": "ecd4c6c9b41a77153e912236883eeac4",
+   "bytes": 491404,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD2.glb",
-   "md5": "16838bafb32bb7fac500fbd81a09b910",
-   "bytes": 392668,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r13_gills_dec30.tar",
+   "md5": "f825dfbcca065569267ba909eefe0741",
+   "bytes": 391580,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_base.png",
-   "md5": "191dcbadfe8260f710b9c7cc621fa768",
-   "bytes": 69353,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r13_gills_dec30.tar",
+   "md5": "bd6b394323c3e26ed0e0fc26dfa19a1b",
+   "bytes": 67722,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_normal.png",
-   "md5": "af8afeccdd6507ffaebddf5e525e6167",
-   "bytes": 20463,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r13_gills_dec30.tar",
+   "md5": "403155aa639f1989b434791a5ed7d3eb",
+   "bytes": 20755,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_orm.png",
-   "md5": "5e658131f6be1fa03c8bdac762aa7a1b",
-   "bytes": 21687,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r13_gills_dec30.tar",
+   "md5": "a1c555560c5bb7c26d3223b9ce1351da",
+   "bytes": 21004,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -44754,23 +44754,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/porcelain_crab/body.glb",
-   "md5": "0f2e523f626aadcb656edfe0dc0002fe",
-   "bytes": 8629648,
-   "store": "project files assets/creatures/shell/r2/porcelain_crab.tar",
+   "md5": "21622cf5c36ea10491c537e0484374aa",
+   "bytes": 10211028,
+   "store": "project files assets/creatures/shell/r10/porcelain_crab.tar",
    "built_by": "creatures/shell/crab.py neopetrolisthes_maculatus"
   },
   {
    "path": "engine/godot/assets/creatures/porcelain_crab/body_LOD1.glb",
-   "md5": "84428902f4fcddfcf390fa47b45fc239",
-   "bytes": 571032,
-   "store": "project files assets/creatures/shell/r2/porcelain_crab.tar",
+   "md5": "9f4f05f5ed0039f56ed0e1e0bacd0b3d",
+   "bytes": 590800,
+   "store": "project files assets/creatures/shell/r10/porcelain_crab.tar",
    "built_by": "creatures/shell/crab.py neopetrolisthes_maculatus"
   },
   {
    "path": "engine/godot/assets/creatures/porcelain_crab/body_LOD2.glb",
-   "md5": "2726da0161ddce7ad3333c385be29590",
-   "bytes": 250340,
-   "store": "project files assets/creatures/shell/r2/porcelain_crab.tar",
+   "md5": "ea6eca343608b58da7a9d33982d86219",
+   "bytes": 310912,
+   "store": "project files assets/creatures/shell/r10/porcelain_crab.tar",
    "built_by": "creatures/shell/crab.py neopetrolisthes_maculatus"
   },
   {

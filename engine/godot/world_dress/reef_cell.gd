@@ -265,7 +265,7 @@ func _ready() -> void:
 	_set_fpx(v0)
 	if not _far.is_empty():
 		_far_now.resize(draw_mm.size()); _far_now.fill(0); _far_worn = _far_now.duplicate(); _fine_m.resize(draw_mm.size()); _look_far()
-		for i in draw_mm.size(): _fine_m[i] = _fine_of(draw_mm[i].mesh)
+		for i in draw_mm.size(): _fine_m[i] = kept_of(draw_mm[i].mesh, "fine %s" % (WorldRoot.of_level("coral_grain", 0.0) > 0.0), _fine_of.bind(draw_mm[i].mesh))
 	_look_parts.resize(LOOK_PARTS); _look_us.resize(LOOK_PARTS); _alone.resize(draw_mm.size() if screen != null and behind else 0)
 	for i in _alone.size(): _alone[i] = 1 if draw_mm[i].mesh != null and (_light_copy(i) != null or not _casts(i)) else 0
 	_last_eye = _eye(); _fine_eye = _last_eye; _seen_eye = _last_eye; _last_fwd = v0[2] if v0.size() >= 5 else Vector3.ZERO
@@ -607,7 +607,7 @@ var _fine_m := PackedVector2Array()      # per entry: how near its cups show (m;
 var _far_now := PackedByteArray(); var _far_worn := PackedByteArray()      # per entry: 1 = far off. The worker's answer, and what is worn
 static func _far_mat(of: ShaderMaterial) -> ShaderMaterial:
 	if not _far.has(of):
-		var m: ShaderMaterial = of.duplicate(); var s := Shader.new(); s.code = of.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n#define CORAL_FAR\n"); s.set_meta("made_from", of.shader.get_meta("made_from", of.shader.resource_path)); m.shader = s
+		var m: ShaderMaterial = of.duplicate(); m.shader = ProgramOf.text(of.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n#define CORAL_FAR\n"), of.shader)
 		_far[of] = m; _mats.insert(1, m)
 		for tau in _bend: if _bend[tau] == of: WaterSway.join(m, tau)
 	return _far[of]
@@ -625,7 +625,7 @@ static func knobs_of(path: String) -> Array:
 		if FileAccess.file_exists(at + ".sdf") and OS.get_environment("AO_MARCH") == "1": knobs[file] = _march_of(at + ".sdf", file)
 		elif FileAccess.file_exists(at + ".res") and FileAccess.file_exists(at + ".png"):
 			var b: ArrayMesh = load(at + ".res").duplicate(); var im := Image.load_from_file(ProjectSettings.globalize_path(at + ".png")); im.generate_mipmaps()
-			b.resource_path = ""; b.resource_name = file      # (a mesh with a path of its own is taken for another coral: _file)
+			b.resource_path = ""; b.set_meta("from_file", at + ".res"); b.resource_name = file      # (a mesh with a path of its own is taken for another coral: _file)
 			knobs[file] = [b, Kept.packed(ImageTexture.create_from_image(im), at + ".png"), b.get_meta("from_m", 6.0), b.get_meta("to_level", 2)]
 	return knobs[file]
 ## Its knobs searched for in a volume (look/seabed_surface.gdshader CORAL_MARCH): the file holds the volume and the shell
@@ -638,8 +638,8 @@ static var _knob_mats := {}
 static func _knob_mat(of: ShaderMaterial, knob: Array, far: bool) -> ShaderMaterial:
 	var key := [of, knob[1], far]
 	if not _knob_mats.has(key):
-		var m: ShaderMaterial = (_far_mat(of) if far else of).duplicate(); var s := Shader.new(); s.code = m.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n#define CORAL_KNOBS\n"); s.set_meta("made_from", m.shader.get_meta("made_from", m.shader.resource_path)); m.shader = s
-		if knob.size() > 4: m.shader.code = m.shader.code.replace("#define CORAL_KNOBS\n", "#define CORAL_MARCH\n"); for k: String in knob[4]: m.set_shader_parameter(k, knob[4][k])
+		var m: ShaderMaterial = (_far_mat(of) if far else of).duplicate(); m.shader = ProgramOf.text(m.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n#define %s\n" % ("CORAL_MARCH" if knob.size() > 4 else "CORAL_KNOBS")), m.shader)
+		if knob.size() > 4: for k: String in knob[4]: m.set_shader_parameter(k, knob[4][k])
 		else: m.set_shader_parameter("knob_map", knob[1])
 		_knob_mats[key] = m; _mats.insert(1, m)
 		var uv2 = (knob[0] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]; m.set_shader_parameter("knob_uv2", uv2[0] if uv2 != null and uv2.size() > 0 else Vector2.ZERO)
@@ -661,11 +661,15 @@ static var _own := {}      # a material -> the one without Godot's light
 static func _own_mat(of: ShaderMaterial) -> ShaderMaterial:
 	if not _own.has(of):
 		var code := OwnLight.of(of.shader.code); var m: ShaderMaterial = of
-		if code != "": m = of.duplicate(); var s := Shader.new(); s.code = code; s.set_meta("made_from", of.shader.get_meta("made_from", of.shader.resource_path)); m.shader = s; _mats.insert(1, m)
+		if code != "": m = of.duplicate(); m.shader = ProgramOf.text(code, of.shader); _mats.insert(1, m)
 		_own[of] = m
 		for tau in _bend: if _bend[tau] == of or _far.get(_bend[tau]) == of: WaterSway.join(m, tau)
 	return _own[of]
 
+## Numbers worked out from a coral's mesh, kept on disk (Kept.small) where the mesh says which file it came from; else worked out each time
+const KEPT_BY := ["res://world_dress/reef_cell.gd", "res://world_dress/shadow_copy.gd", "res://adapters/godot/scene_place.gd", "res://adapters/godot/glb_loader.gd", "res://adapters/godot/corner_order.gd"]
+static func kept_of(mesh: Mesh, what: String, make: Callable) -> Variant:
+	return make.call() if mesh == null or not mesh.has_meta("from_file") else Kept.small("%s %s %s" % [what, mesh.get_meta("from_file"), GlbLoader.lods], [mesh.get_meta("from_file")] + KEPT_BY, make)
 func _fine_of(mesh: Mesh) -> Vector2:      # look/coral_macro.gdshaderinc: UV = (cup width, its kind and relief), UV2.x = how near the skin is full
 	var out := Vector2(0.0, GRAIN_PX if WorldRoot.of_level("coral_grain", 0.0) > 0.0 else RELIEF_PX)
 	if mesh == null: return out
@@ -865,7 +869,8 @@ func _map_mesh(i: int) -> Mesh:
 	var m := draw_mm[i].mesh; var b := draw_src[i]; var n := draw_mm[i].instance_count; if n == 0 or not ScenePlace.MAP_COPIES: return m
 	var w := b.size() / n; var big := 0.0
 	for k in n: big = maxf(big, Vector3(b[k * w], b[k * w + 4], b[k * w + 8]).length())
-	var light := ShadowCopy.for_maps(m, maxf(big, 0.01), ShadowCopy.CORAL_ERR); return light if light != null else m
+	var make := func() -> Array: return [ShadowCopy.for_maps(m, maxf(big, 0.01), ShadowCopy.CORAL_ERR)]      # (in a list: null is an answer too)
+	var light: Mesh = (make.call() if not m.has_meta("from_file") else Kept.thing("coral for maps %s %s %.5f %s" % [m.get_meta("from_file"), GlbLoader.lods, big, CornerOrder.on], [m.get_meta("from_file")] + KEPT_BY, make))[0]; return light if light != null else m
 func _map_draw(i: int, scen: RID, xf: Transform3D, mat: Material) -> void:
 	var rs := RenderingServer; var own: MultiMesh = draw_mm[i]; var mm := _as(own, _map_mesh(i)); mm.instance_count = own.instance_count; rs.multimesh_set_buffer(mm.get_rid(), draw_src[i])
 	var q := rs.instance_create2(mm.get_rid(), scen); rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid())

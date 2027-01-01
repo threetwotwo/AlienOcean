@@ -448,6 +448,8 @@ if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
 fi
 echo "== Crab and shrimps: their steps, and those that live in a level (half a minute)"
 OUT="$OUT" bash tests/run_shells.sh || rc=1
+echo "== The porcelain crab on its anemone in the calm garden: its seat, a calm and a rushing visitor (eight minutes)"
+OUT="$OUT/perch" bash tests/run_perch.sh || rc=1
 echo "== The harlequin pair under the leaning trees: its day, a calm and a rushing visitor (a minute)"
 bash tests/run_tree_shrimps.sh > "$OUT/tree_shrimps.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/tree_shrimps.txt"
 echo "== The Moorish idol pair in the calm garden: its day, a calm and a rushing visitor (two minutes)"
