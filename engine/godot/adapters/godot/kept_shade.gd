@@ -198,7 +198,10 @@ func _put(base_: RID, xf: Transform3D, mat: RID, bits: int) -> RID:
 	_rids.append(q); return q
 
 const ALL := 15
+## What sways and is taller than that small picture is wide (giant kelp, 17 m; 29 Dec 2026): its shade fell out of it a second after the start. Until the rings can hold a slow sway, a place with such things keeps Godot's map
+const TALL := &"tall_sway"
 func _node(g: GeometryInstance3D) -> void:
+	if g.is_in_group(TALL): return      # (stays a stranger: Godot's own map serves this place)
 	if _known.has(g.get_instance_id()) or g.is_in_group(MoverShade.OWN_CAST) or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not g.is_visible_in_tree() or g.layers & ((1 << (SeaFloorMap.MOVER_LAYER - 1)) | (1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))) == (1 << (SeaFloorMap.MOVER_LAYER - 1)): return
 	var base_ := RID(); var mesh: Mesh = null
 	if g is MeshInstance3D and g.mesh != null: base_ = g.mesh.get_rid(); mesh = g.mesh

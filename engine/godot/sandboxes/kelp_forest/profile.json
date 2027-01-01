@@ -1,0 +1,45 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "kelp_forest",
+ "note": "A forest of giant kelp on ribs of rock, 15 to 19 m deep, with a clearing (Gary, 29 Dec 2026: 'And kelp. That's a big one.'). A test place: where it stands in the game is his choice. Written by tools/kelp/grow_kelp.py (ground, rocks, kelp).",
+ "hour": 13.5,
+ "light": "kelp_forest",
+ "skins": {
+  "ground": "sand"
+ },
+ "ground": {
+  "file": "ground.b64",
+  "nx": 281,
+  "ny": 281,
+  "x0": -70,
+  "y0": -70,
+  "cell": 0.5,
+  "shade": false
+ },
+ "beside": [
+  "rocks.json"
+ ],
+ "stones": {
+  "sand": "4f4a3c",
+  "paint": 0.26,
+  "floor": 0.08,
+  "pits": 0.15,
+  "shade": 0.55,
+  "deep": 1.25
+ },
+ "kelp": "kelp.json",
+ "water": {
+  "depth": 17.6,
+  "stream": 0.1
+ },
+ "swimmer": "girl",
+ "spawn": {
+  "at": [
+   4,
+   -46,
+   -15.5
+  ],
+  "yaw": -10
+ }
+}

@@ -420,7 +420,7 @@ static func _heightfield(world: Node3D, p: Dictionary) -> void:
 	if p.get("skin", "") == "sand": mat = _skin("sand"); arr[Mesh.ARRAY_COLOR] = null
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sb := StaticBody3D.new(); sb.name = "Ground"; sb.collision_layer = 1
-	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat; sb.add_child(mi)
+	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat; sb.add_child(mi); if not p.get("shade", true): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # (a flat floor shades nothing: without it a sixth fewer triangles, kelp forest)
 	# Godot's height map shape is centred on its body with 1 m cells: scaled to the cell, moved to the grid's middle
 	var hm := HeightMapShape3D.new(); hm.map_width = nx; hm.map_depth = nz; hm.map_data = h if c == 1.0 else _scaled(h, 1.0 / c)
 	var cs := CollisionShape3D.new(); cs.shape = hm; cs.scale = Vector3.ONE * c

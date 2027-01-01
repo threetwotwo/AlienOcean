@@ -50449,6 +50449,181 @@
    "bytes": 156015,
    "store": "project files assets/sea/white/",
    "built_by": "tools/white_water/foam_age.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_rib_a.glb",
+   "md5": "13130902c0f142da9cb0c7b464682afa",
+   "bytes": 1234568,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_rib_a.sdf",
+   "md5": "c0621506dbc5ee5422ced522d83acee8",
+   "bytes": 53582,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_rib_a.glb",
+   "md5": "13130902c0f142da9cb0c7b464682afa",
+   "bytes": 1234568,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_rib_a.sdf",
+   "md5": "c0621506dbc5ee5422ced522d83acee8",
+   "bytes": 53582,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_rib_a_N5.png",
+   "md5": "ad003a1fa4972e16549a878da238b790",
+   "bytes": 5318107,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_rib_a_ORM5.png",
+   "md5": "ca2b4c92172e73f7f1cc2d476d558b6c",
+   "bytes": 1772386,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_rib_a_RC5.png",
+   "md5": "16e944dca0f2641bcf1d4fbfc8850959",
+   "bytes": 3249204,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_rib_b.glb",
+   "md5": "46a615b72851616c58bf1d3bd5cbef5e",
+   "bytes": 1079148,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_rib_b.sdf",
+   "md5": "ba28d4a9dfe9794618bcc20b24737c3a",
+   "bytes": 57072,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_rib_b.glb",
+   "md5": "46a615b72851616c58bf1d3bd5cbef5e",
+   "bytes": 1079148,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_rib_b.sdf",
+   "md5": "ba28d4a9dfe9794618bcc20b24737c3a",
+   "bytes": 57072,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_rib_b_N5.png",
+   "md5": "d3edd8c7942b026e4417ce10964b9236",
+   "bytes": 5152319,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_rib_b_ORM5.png",
+   "md5": "a30a1b44d55e1e99de1076263ce95e7d",
+   "bytes": 1478024,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_rib_b_RC5.png",
+   "md5": "97e6a8a97cabda9886d245ca1aa55664",
+   "bytes": 2905348,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_rib_c.glb",
+   "md5": "110b83802880751bbb32a3ac57f3d400",
+   "bytes": 1159108,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_rib_c.sdf",
+   "md5": "7b701662121436fb939e0117f982d503",
+   "bytes": 58352,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_rib_c.glb",
+   "md5": "110b83802880751bbb32a3ac57f3d400",
+   "bytes": 1159108,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_rib_c.sdf",
+   "md5": "7b701662121436fb939e0117f982d503",
+   "bytes": 58352,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_rib_c_N5.png",
+   "md5": "78e6ac9d4fdc3748349aa87d4a818508",
+   "bytes": 5669519,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_rib_c_ORM5.png",
+   "md5": "bd25edc146341d11d1cef8f87e04c97e",
+   "bytes": 1762022,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_rib_c_RC5.png",
+   "md5": "b99409a54e4cbed725ddef09c10cafc1",
+   "bytes": 3479271,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/kelp_forest/kelp_sand.glb",
+   "md5": "740d385e8bbbcca732608266cac9bcfe",
+   "bytes": 8235892,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/kelp_forest/kelp_sand.glb.import",
+   "md5": "0be19ed5f6f851096c62285aef168559",
+   "bytes": 1166,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/kelp_forest/kelp_sand.sand",
+   "md5": "6ca7751eb458162bb7575dc22682b5fc",
+   "bytes": 764084,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/kelp_forest/new_beside_today_grey.jpg.import",
+   "md5": "9b4e2a0fbe3bd28e5e9c7c51c24716d6",
+   "bytes": 992,
+   "store": "project files assets/world/kelp_forest_r1/kelp_forest_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
   }
  ]
 }

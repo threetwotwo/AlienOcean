@@ -8,6 +8,7 @@ vec4 hash44(vec4 p) {               // Hoskins, as Unreal's
 }
 vec3 rotv(vec3 v, vec3 ax, float c, float s) { return v * c + cross(ax, v) * s + ax * dot(ax, v) * (1.0 - c); }
 const float MOTE_C = 0.25;         // m: one cell, at most one mote in it
+const float MOTE_LARGE = 0.035;   // of 20 to a cubic metre
 struct Mote { vec4 h4; vec4 h2; vec3 sp; float s; float typ; float ext; float life; };   // its hashes; where it is (the water's frame), its lobe's size, its kind, how far it reaches, 0..1 as it leaves and enters its cell
 // drifts: thicker in some patches than others, slowly changing. pm: 1 m along the ray
 float mote_share(vec3 pm, float occ, float t) {
@@ -15,12 +16,12 @@ float mote_share(vec3 pm, float occ, float t) {
 		+ 0.6 * sin(dot(pm, vec3(1.9, 0.8, -1.1)) + 0.13 * t);
 	return occ * clamp(0.25 + 0.42 * (pn + 1.9), 0.15, 1.75);
 }
-Mote mote_at(vec3 cell, vec4 h4, float occL, float smax, float t) {
+Mote mote_at(vec3 cell, vec4 h4, float occL, float smax, float t, float large) {      // large: which share of them are clumps
 	const float C = MOTE_C;
 	vec4 h2 = hash44(cell.xyzx + 71.37);
 	float u = min(h4.w / occL, 0.999);
 	float smin = 0.00015;
-	float big = step(h2.x, 0.035);
+	float big = step(h2.x, large);
 	float s = 0.5 * smin / sqrt(1.0 - u * (1.0 - (smin / smax) * (smin / smax)));
 	s = mix(s, 0.0018 + 0.0045 * h2.y * h2.y, big);
 	float pick = h2.z;
