@@ -38,7 +38,17 @@ def test_eight_shapes_hold_all_of_it(fish):
 
 def test_a_record_says_both_numbers_or_none(tmp_path):
     D = json.load(open(REC)); at = tmp_path / 'r.json'
-    for bad in (dict(narrow=.4), dict(narrow=.4, lift=.3, wide=1), dict(narrow=.9, lift=.3)):
+    for bad in (dict(narrow=.4), dict(narrow=.4, lift=.3, wide=1), dict(narrow=.9, lift=.3), dict(narrow=.4, lift=.3, roll=2)):
         D['record']['jaw']['linkage']['round'] = bad; at.write_text(json.dumps(D))
         with pytest.raises(ValueError): adapt(str(at))
     D['record']['jaw']['linkage'].pop('round'); at.write_text(json.dumps(D)); assert 'round' not in adapt(str(at))['mouth']
+
+
+def test_soft_lips_roll_in_round_the_hole(fish):
+    """living ones carry a soft ring of lip whose inner side turns in to a hollow (iNaturalist 71774986, 767886585); without it the hole had a punched edge. Shut, the mouth is as built."""
+    C, V, rec = fish; flat = M.of(C, V, rec); soft = M.of(C, V, dict(rec, mouth=dict(rec['mouth'], round=dict(rec['mouth']['round'], roll=.7)))); st = {p: 1. if p in ('jaw', 'lips') else 0. for p in M.PARTS}; O = C['openings']['mouth_rows']
+    assert np.abs(soft.pose(dict.fromkeys(M.PARTS, 0.)) - V).max() < 1e-12
+    P, Q = flat.pose(st), soft.pose(st); deep = (Q - P)[:, 0]; edge, crest, foot = (deep[np.array(O[k])] for k in (0, 1, 4)); assert np.all(edge > .6 * .7 * soft.half) and np.all(crest < .7 * edge) and np.all(foot < .2 * soft.half) and np.abs((Q - P)[:, 1:]).max() < 1e-9
+    tri = po.triangles(C['faces']); rest = po.self_intersections(V, tri)[0]
+    for j in (.3, .6, 1.): assert po.self_intersections(soft.pose({p: j if p in ('jaw', 'lips') else 0. for p in M.PARTS}), tri)[0] <= rest, j
+    s = M.shapes(soft); assert s['off'][0] < .003 and s['off'][1] < .01

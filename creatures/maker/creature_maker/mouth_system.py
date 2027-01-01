@@ -158,6 +158,7 @@ class Mouth:
 ROUND_FIELD = .85     # DEFAULT (half widths of the mouth): so far off the lips the skin still goes with the ring, less and less
 ROUND_THROAT = 2.0    # an engine asks half of a throat's whole way in a calm breath (head_motion.gd LINK_CALM, set for heads whose bar turns 21 degrees); a shell's soft floor keeps the way it had (head_clip.reach)
 NOTCH = .06           # DEFAULT: over this share of the mouth's round the lip is evened in width
+ROLL_OVER = .8        # DEFAULT: a lip that rolls in does so over this share of half the mouth's width, from the edge out
 ROUND_COVER = 1.0     # the record's own small swing of the gill slit's skin (jaw.linkage.cover), whole
 
 
@@ -178,6 +179,8 @@ class Round(Mouth):
         o = V[np.array(O['mouth_rows'][2])] - V[r] if len(O['mouth_rows'][2]) == s.n else V[np.array(O['mouth_rows'][1])] - V[r]; s.out = np.arctan2(np.abs(V[r, 2] + o[:, 2]) - np.abs(V[r, 2]), o[:, 1])      # (which way each column's lip stands off the mouth's edge, seen from the front: 0 up, a quarter turn to the side, half down)
         # (at the corners of the shut mouth the lip's first row lies close to the edge: round the open hole that is a notch, so there the lip is let out to its neighbours' width)
         e = np.abs(V[np.array(O['mouth_rows'][1])]) - np.abs(V[r]); s.len = np.maximum(np.hypot(V[np.array(O['mouth_rows'][1]), 1] - V[r, 1], e[:, 2]), 1e-6); s.out_by = np.maximum(gaussian_filter1d(s.len, NOTCH * s.n, mode='wrap') - s.len, 0)
+        # soft lips roll in: the edge lies at the bottom of a shallow funnel, its crest halfway out on the lip, and the lining goes back with the edge (record round.roll, a share of half the mouth's width; unsaid: a flat edge)
+        s.inner = np.zeros(len(V), bool); s.inner[[v for f, t in zip(C['faces'], C['ftag']) if t == 'cavity' for v in f]] = True; s.roll = s.ask.get('roll', 0.) * s.half
         s.zh = ph._hinge_z(C, V)
         from .head_clip import reach; s.deep = ROUND_THROAT * reach(C, rec)['throat']
 
@@ -195,6 +198,7 @@ class Round(Mouth):
         o = np.c_[V[:, 0] - of(E[:, 0]), V[:, 1] - of(E[:, 1]), np.abs(V[:, 2]) - aside(np.abs(E[:, 2]))]; J = np.r_[s.J[:2], 0.]; o = o + w * (po._turn(J + o, s.J, g) - J - o)
         d = np.hypot(o[:, 1], o[:, 2]); o[:, 1:] *= (1 + of(s.out_by) * np.minimum(d / of(s.len), 1) / np.maximum(d, 1e-9))[:, None]
         L = np.c_[of(T[:, 0]) + o[:, 0], of(T[:, 1]) + o[:, 1] * np.cos(a) - o[:, 2] * np.sin(a), np.sign(V[:, 2]) * (aside(wide * np.sin(th)) + o[:, 1] * np.sin(a) + o[:, 2] * np.cos(a))] + hy
+        if s.roll: L[:, 0] += s.roll * np.where(s.inner, 1, np.maximum(1 - np.hypot(o[:, 1], o[:, 2]) / (ROLL_OVER * s.half), 0) ** 2)
         P = P + (on * s.rw)[:, None] * (L - P); s.now = g; s.held = P - V
         if st['cover'] > 0: P = P + po.flare(V, s.wc, s.C['openings']['opercle_hinge'], ROUND_COVER * po.flare_of(s.rec) * st['cover'], s.zh, po.flare_apex(s.C)) - V
         return P
