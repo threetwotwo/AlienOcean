@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The new sand at the First Cave's way out runs out under the ground (2 Jan 2027, caves thread)
+- After the bend its edge stood 10 to 30 cm in the air, cut like saw teeth (in the game since 2 Jan 01:00 Bangkok, PR 1021). Root: it lies on a slightly raised copy of the ground and ended there. `sand_waves.py` 0.2.0 lets it dive under the drawn ground where it ends, and stops when an edge hangs.
+
 ## The loading check counts the game's own hand-overs only (2 Jan 2027, speed thread)
 - `tools/perf_runner/handover_count` said 71 KB (limit 64) for a very first start (grass thread). False alarm: Godot presses pictures small on a graphics device of its own, with a buffer of its own, and the check had added both up. Now each device is counted by itself. A cold start passes: 45.5 KB at most, none past the end on either device.
 - Next Mac run: `garden_sand31`, the sand's close ripples on and off (PR 1048), view `sand_close`.
