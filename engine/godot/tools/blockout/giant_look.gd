@@ -1,16 +1,20 @@
 ## The giant corals' workbench (27 Dec 2026): tools/blockout/place_keyframe.gd, kept open. The forest takes 8 minutes to load on a cloud machine, a new skin or a regrown giant only a few seconds: say them in a try (--live).
 ## a try's "giant": {"who": name, "shader": true = read look/giant_coral.gdshader again, "parts": folder/name of newly baked blocks (coral_trees_bake.gd), "set": {value of the skin: number or [r, g, b]}, "life": a level's record: its small corals instead}
-## a try's "rocks": {value of the big rocks' skin (look/rock_surface.gdshader): number, or "rrggbb"}
+## a try's "rocks": {value of the big rocks' skin (look/rock_surface.gdshader): number, or "rrggbb"; "crust": the line of tools/rock_cast/crust_map.py; "shader": true = read it again}
 ## a try's "path": {"keys": [[second, at, look, wide], ...], "fps": 30}: a swim instead of a picture, every step saved as <out>/<name>/0000.jpg; the sea runs on. A soft curve goes through the keys.
 ## a try's "follow": {"way": [[second, [x, y, z]], ...], "behind": seconds, "wide", "fps"}: the player's own girl swims along the way and the camera swims it after her (saved as a "path" is)
 ## a try's "swim": {"way": [[x, y, z], ...], "cams": [{"from": metres along the way, then "behind", "over", "side" (m: after her, above, to her right) or "eye": [x, y, z] (it stands and turns with her), "ahead": m, "lift": it looks so many m above her, "wide"}, ...], "every", "push": 0 to 1}: she swims it herself, with her own
 ##                strokes, steered as a player steers her; saved as a "path" is
 ## a try's "her": {"at": [x, y, z], "face": [x, y, z], "speed": m/s}: the player's own girl stands (or swims on) there, for the size of things. She stays until a try says "her": null
+## a try's "kept": false = Godot's own sun shadows, true = the kept ones (adapters/godot/kept_shade.gd), and the picture waits until all of them are drawn: both from one load, all else alike
 extends "res://tools/blockout/place_keyframe.gd"
 
 var _t := 0.0
 var _her = null
 var _film := -1
+var _held := 0
+
+func _initialize() -> void: KeptShade.WORKERS = 12; super()      # (pictures stand still here: all tiles soon, not three a frame)
 
 func _process(dt: float) -> bool:
 	if g != null and g.ready_done and m.kit != null and shot < tries.size():
@@ -28,6 +32,10 @@ func _process(dt: float) -> bool:
 			if _film >= 0:
 				if _film / float(t.path.get("fps", 30)) < last: n = warm - 3      # (held back until the swim is over)
 				else: RenderingServer.frame_post_draw.disconnect(_frame); n = maxi(n, warm - 1); _film = 1 << 20
+		if t.has("kept"):
+			var ks: KeptShade = g.world_root.kept_shade; KeptShade.ON = t.kept; var full: bool = not t.kept or (ks.on and ks._next().is_empty())
+			if n == warm - 4 and not full and _held < 300: n -= 1; _held += 1
+			elif n == warm - 4: print("KEPT SHADE of ", t.name, ": ", "on" if ks.on else "off", ", all drawn: ", full, ", held ", _held, ", unknown ", ks.strangers.keys()); _held = 0
 	var over: bool = super._process(dt)
 	if n > 0 and shot < tries.size() and tries[shot].has("swim"): g.girl.visible = true
 	elif _her != null and n > 0: _t += dt; _stand_her(_her)
@@ -95,7 +103,13 @@ func _stand_her(q: Dictionary) -> void:
 
 func _coral(t: Dictionary) -> void:
 	super(t)
-	if t.has("rocks"): _stone(g, t.rocks, {})
+	if t.has("rocks"):
+		if t.rocks.get("shader", false):      # "rocks": {"shader": true}: read look/rock_surface.gdshader and the crust on it again
+			for f in ["coral_tree_noise", "crust", "giant_coral"]: load("res://look/%s.gdshaderinc" % f).code = FileAccess.get_file_as_string("res://look/%s.gdshaderinc" % f)
+			t.rocks.erase("shader"); _again(g, {})
+			if g.level.get("forest") != null: var gs: Shader = g.level.forest._giant().shader; gs.code = FileAccess.get_file_as_string(gs.resource_path)
+		if t.rocks.has("crust") and g.level.get("forest") != null: load("res://blockout/blockout_level.gd")._crust(g.level.forest._giant(), t.rocks.crust)
+		_stone(g, t.rocks, {})
 	var q: Dictionary = t.get("giant", {}); var fs: CoralForest = g.level.get("forest")
 	if q.is_empty() or fs == null: return
 	var mat := fs._giant(); var tree: MeshInstance3D = fs.named[q.get("who", "grandmother")]
@@ -113,9 +127,17 @@ func _coral(t: Dictionary) -> void:
 		for b in fs._beds: for mi in b.draw: mi.queue_free()
 		fs._beds.clear(); fs._bed = 0; var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(q.life)).forest; fs._plant(rec.life, String(rec.dir).path_join("life.res"), LagoonWaterField.SURFACE_Y, float(rec.get("skin", 0.0)))
 
+func _again(at: Node, done: Dictionary) -> void:      # the stones that carry a crust read their shader's text again
+	if at is MeshInstance3D and at.material_override is ShaderMaterial and "#define CRUST" in at.material_override.shader.code and not done.has(at.material_override.shader):
+		done[at.material_override.shader] = true; at.material_override.shader.code = FileAccess.get_file_as_string("res://look/rock_surface.gdshader").replace("shader_type spatial;", "shader_type spatial;\n#define CRUST")
+	for c in at.get_children(): _again(c, done)
+
 func _stone(at: Node, set: Dictionary, done: Dictionary) -> void:
 	if at is MeshInstance3D and at.mesh != null:
 		for m in [at.material_override] + range(at.mesh.get_surface_count()).map(func(i: int): return at.get_active_material(i)):
-			if m is ShaderMaterial and not done.has(m) and m.shader.resource_path.ends_with("rock_surface.gdshader") and float(m.get_shader_parameter("wide_k") if m.get_shader_parameter("wide_k") != null else 0.0) > 0.5:
-				done[m] = true; for k: String in set: m.set_shader_parameter(k, Color(set[k]) if set[k] is String else set[k])
+			if m is ShaderMaterial and not done.has(m) and (m.shader.resource_path.ends_with("rock_surface.gdshader") or "#define CRUST" in m.shader.code) and float(m.get_shader_parameter("wide_k") if m.get_shader_parameter("wide_k") != null else 0.0) > 0.5:
+				done[m] = true
+				for k: String in set:
+					if k == "crust": load("res://blockout/blockout_level.gd")._crust(m, set[k])
+					else: m.set_shader_parameter(k, Color(set[k]) if set[k] is String else set[k])
 	for c in at.get_children(): _stone(c, set, done)

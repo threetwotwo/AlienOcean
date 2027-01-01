@@ -1,7 +1,8 @@
 ## The parked ship works out only what someone could see (thread "Design and build the ships", 27 Dec 2026; the calm garden's time check: it took as long as Atlas while she just swam past). She swims by it twice on the same way, once with
 ## everything worked out every tick (AO_SHIP_THRIFT=0) and once as in the game, and both must look the same.
 ## T1 it wakes, bows, turns to her and says goodbye at the same moments   T2 it is drawn the same: heading, nose, height, lamps, tail   T3 the hull she can bump into is where it is drawn   T4 it takes less than a quarter of the time while she is far, half while she is near
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_ship_thrift.gd [-- --fault deaf]      deaf: it never gets its turn to listen; must fail
+## T5 from 11 m on it is drawn in few pieces, and every small part is still where it was (vessel_rig.gd _join; fault apart: a part joined 5 cm beside its place)
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_ship_thrift.gd [-- --fault deaf|apart]      deaf: it never gets its turn to listen; must fail
 extends SceneTree
 const LATE := 13      # ticks
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -23,6 +24,11 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); if a.has("--fault"): fault = a[a.find("--fault") + 1]
 	_next()
 
+## in real time the two swims get different steps, and T2 then fails though nothing is wrong (2 Jan 2027, seen twice): say so at once
+func _process(dt: float) -> bool:
+	if absf(dt - 1.0 / 60.0) < 1e-5: return false
+	print("FAIL run it with --fixed-fps 60 (this step took %.4f s)" % dt); quit(2); return true
+
 func _next() -> void:
 	if g != null: g.queue_free(); g = null
 	if runs.size() == 2: _judge(); return
@@ -33,7 +39,26 @@ func _next() -> void:
 	_rock(Vector3(0, -11.75, 0), Vector3(400, 2, 400))      # the ground 2.75 m under its middle, as in the garden
 	v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), Vector3(0, -8, 0)); v.thrift = runs.size() == 2; g.add_child(v); g.register_plug(v); clock = Clock.new(); clock.v = v
 	for pm in g._plugs: if pm[0] == v: pm[0] = clock
+	if runs.size() == 1: _pieces()
 	_carry(); g.ticked.connect(_after)
+
+func _pieces() -> void:
+	for lod in [1, 2]:
+		var drawn := 0; var was := 0; var lost := 0; var seen := 0; var there := {}; var hidden := []
+		for m: MeshInstance3D in v.body.find_children("*", "MeshInstance3D", true, false):
+			if absf(m.visibility_range_begin - VesselRig.FAR[lod - 1]) > 0.01 or m.mesh == null: continue
+			var n := m.mesh.get_surface_count(); if m.visible: drawn += n
+			if m in v._whole:
+				for k in n: for p: Vector3 in m.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]: there[Vector3i((v.body.global_transform.affine_inverse() * m.global_transform * p * 250.0).round())] = true
+			else: was += n
+			if m.has_meta("joined"): hidden.append(m)
+		for m: MeshInstance3D in hidden:
+			var ps: PackedVector3Array = m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for i in range(0, ps.size(), maxi(ps.size() / 40, 1)):
+				var at: Vector3 = (v.body.global_transform.affine_inverse() * m.global_transform * ps[i] + Vector3.UP * (0.05 if fault == "apart" else 0.0)) * 250.0; var hit := false; seen += 1
+				for x in [-1, 0, 1]: for y in [-1, 0, 1]: for z in [-1, 0, 1]: hit = hit or there.has(Vector3i(at.round()) + Vector3i(x, y, z))
+				lost += int(not hit)
+		ok(drawn <= [20, 16][lod - 1] and lost * 50 < seen and seen > 300, "T5 from %.0f m on it is drawn in %d pieces, not in %d, and %d of %d points of its small parts are where they were" % [VesselRig.FAR[lod - 1], drawn, was, seen - lost, seen])
 
 func _carry() -> void:
 	var i := 0; while i < WAY.size() - 2 and t > WAY[i + 1][0]: i += 1

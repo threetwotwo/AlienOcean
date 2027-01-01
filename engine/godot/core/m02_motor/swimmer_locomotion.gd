@@ -115,6 +115,7 @@ var dive_momentum := 0.0
 var slipstream_timer := 0.0
 var glide_ratio := 0.0
 var input_mag := 0.0
+var asked := 0.0            # 0..1: how far the stick is held in this step, up and down not counted (input_mag: how far she has taken it all up)
 var turn_rate_smooth := 0.0
 var surface_tread_blend := 0.0
 var fall_v := 0.0            # (motion10 r2) m/s, summed and never reset: the speed her weight alone has given her, falling out of the water (all of her takes it alike: the body feels none of it, body_rig's felt acceleration)
@@ -367,6 +368,8 @@ var turn_by_hand := 0.0    # 0..1: it is her hands that turn her (body_rig.gd sc
 var turn_push := 0.0       # 0..1: their push now
 const TURN_HANDS := 1.12   # how hard a scull at its strongest sets her turning, of HEFT_TURN.x
 const TURN_LEGS := 0.12    # of that: what her legs and trunk do alone
+var _comes_round := 0.0    # ... and a little after: till she lies in her way
+const ROUND_FADES := 0.8   # s
 func feel_turn(by_hand: float, push: float) -> void: turn_by_hand = by_hand; turn_push = push
 var heft := false          # a body with weight (body_rig.gd); false leaves every line as it was
 
@@ -383,6 +386,25 @@ var way_w := 0.0
 var way_push := 1.0
 const WAY_SWELL := 0.17    # of her speed: what the hands' press gives and their coming back costs, before her body's mass smooths it
 func feel_way(w: float, push: float) -> void: way_w = 0.0 if config.thalassa_exact else clampf(w, 0.0, 1.0); way_push = push
+
+## (28 Dec 2026, Gary: "When idling, the girl should slowly sink and then that's when the little kicks fire. Now the kicks have no job.")
+## ROOT: at rest nothing pulled her down, so nothing had to hold her up: her small kicks went off by a clock, over a body that hung there as if nailed to the water. Now she is a little heavier than
+## the water she takes the place of: she sinks, slower while her lungs are full, faster once she has breathed out, and her feet kick her up again to where she wants to be (body_rig.gd foot_water:
+## it sees how far she is under it, rest_sag, and its kicks push here as hard as they are drawn).
+const REST_WEIGHT := 0.050   # m/s2: what the water does not carry of her: 0.5 % of her weight, 180 g (the water at her hands and suit, drift_still, lets her sink at some 6 cm a second with it)
+const REST_BREATH := 0.045   # m/s2 per unit of breath (centred): a calm deep breath, a quarter of a litre each way
+const REST_KICK := 0.34      # m/s2 while her small kicks are at their fullest, on average
+const REST_TAKES := 0.6      # s: her weight comes so softly as she comes to rest, and goes so when she sets off
+var rest_kicks := false      # a body whose feet hold her up (body_rig.gd); false leaves every line as it was
+var rest_w := 0.0            # 0..1 how much she hangs in open water with nothing to do
+var rest_push := 0.0         # her small kicks' push now (mean 1 at their fullest)
+var rest_sag := 0.0          # m she is under the depth she wants to keep
+var _rest_g := 0.0
+func feel_rest(w: float, push: float) -> void: rest_w = 0.0 if config.thalassa_exact else clampf(w, 0.0, 1.0); rest_push = push
+func _rest_step(h: float, still: bool) -> void:
+	_rest_g = move_toward(_rest_g, rest_w * (1.0 - clampf(floor_trim, 0.0, 1.0)) if still and rest_kicks else 0.0, h / REST_TAKES)
+	vel.y += _rest_g * (REST_BREATH * feel_breath - REST_WEIGHT + REST_KICK * rest_push) * h
+	rest_sag = 0.0 if _rest_g <= 0.0 else clampf(rest_sag - vel.y * _rest_g * h, -0.6, 0.6)      # (what she has sunk, not where her eye is: as she comes upright her head rises by half a metre)
 
 static func _bell(x: float) -> float: return 30.0 * x * x * (1.0 - x) * (1.0 - x) if x > 0.0 and x < 1.0 else 0.0
 
@@ -1608,6 +1630,12 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 	var raw_floor_y := _floor_y(env, pos.x, pos.z)
 	var has_floor := is_finite(raw_floor_y)
 	var raw_floor_n: Vector3 = env.terrain_normal.call(pos.x, pos.z) if (has_floor and env.has("terrain_normal")) else Vector3.UP
+	# ROOT (29 Dec 2026, platforming thread: pressed by a current against an overhanging rock at the waterline she stood 9.6 m higher from one step to the next, over the wall). In the air her height is
+	# counted from the ground under her. That is re-based below when she moves on over other ground, but the rock pushes her aside after that: the next step found a ledge where the last had counted from
+	# the sea floor 12.7 m under it, and added those to the ledge. Whatever ground this step finds, her height stays; where it is higher than her feet she stands up onto it, as out of a swim
+	if shore_grounded and shore_is_airborne and has_floor and is_finite(shore_floor_y) and not c.thalassa_exact:
+		shore_jump_offset += shore_floor_y - raw_floor_y
+		if shore_jump_offset < 0.0: shore_rise_lag = maxf(shore_rise_lag, -shore_jump_offset); shore_air_lag = maxf(shore_air_lag, -shore_jump_offset); shore_jump_offset = 0.0
 	shore_floor_y = raw_floor_y
 	shore_floor_normal = raw_floor_n
 	var water_depth: float = (surf_y - raw_floor_y) if (c.has_surface and has_floor) else INF
@@ -1698,7 +1726,7 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 	var m := Vector2(fwd_h.x * in_fwd + right_h.x * in_right, fwd_h.z * in_fwd + right_h.z * in_right)
 	var ml := m.length()
 	if ml > 1e-4: m /= ml
-	input_mag = lerpf(input_mag, 1.0 if ml > 0.05 else 0.0, exp_k(6.0, sdt))
+	asked = 1.0 if ml > 0.05 else 0.0; input_mag = lerpf(input_mag, asked, exp_k(6.0, sdt))
 	var want_crouch := not shore_is_airborne and in_up < -0.5 and water_depth <= 0.68
 	shore_crouch_blend = lerpf(shore_crouch_blend, 1.0 if want_crouch else 0.0, exp_k(10.5, sdt))
 	if shore_crouch_blend < 0.004: shore_crouch_blend = 0.0
@@ -1911,7 +1939,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 		floor_h = INF; _floor_zone = 0.0; floor_press = 0.0; _floor_rate = 0.0
 	var al := a.length()
 	var has_input := al > 0.05
-	input_mag = lerpf(input_mag, clampf(al, 0.0, 1.0) if has_input else 0.0, exp_k(5.5, sdt))
+	asked = minf(Vector2(in_fwd, in_right).length(), 1.0); input_mag = lerpf(input_mag, clampf(al, 0.0, 1.0) if has_input else 0.0, exp_k(5.5, sdt))
 	if not c.thalassa_exact:
 		# (living hover) leaving resting palms, the fingertips' push comes first: her stroke and kick wait for it (the
 		# reflex lifts the palms on the stick, input_mag above, as they push)
@@ -2121,6 +2149,8 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 							_phrase_off = kick_ph - KICK_PHRASE * 0.85
 					var servo := 1.0
 					var along: float = att_along(dir) if not c.thalassa_exact else 1.0     # (attitude) her legs push along her body
+					_comes_round = maxf(turn_by_hand, _comes_round * exp(-h / ROUND_FADES)) if _comes_round > 0.01 or turn_by_hand > 0.0 else 0.0
+					if _comes_round > 0.0: along *= lerpf(1.0, pow(clampf(Vector3(-sin(att_yaw), 0.0, -cos(att_yaw)).dot(Vector3(dir.x, 0.0, dir.z).normalized()) if Vector2(dir.x, dir.z).length() > 0.2 else 1.0, 0.0, 1.0), 3.0), _comes_round)     # (29 Dec 2026) ... and it is her body's heading too: while her hands still bring her round, what she pushes off with does not carry her where she does not lie yet (120 deg aside, just as her palms left the sand, she was off at 1.5 m/s before she had come halfway round, and her hips swung 41 cm out)
 					# (swim r9) ROOT of a push-off whose own pushes hardly moved her (and by the tick rate): her travel across the
 					# line was taken AFTER the push-off's pushes were added along it, so each tick's push went into the cross
 					# term too, negated, and the steering below took all but exp_k(rate, sdt) of it back out (8 % at 60 Hz,
@@ -2142,7 +2172,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 						elif launch_t > LAUNCH_SWEEP_AT: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * along * h
 						if launch_t < LAUNCH_STROKE.x:     # (swim r9) her arms' stroke's push (its couple turns her: the attitude)
 							var gu := launch_t / LAUNCH_STROKE.x
-							if not _launch_palms: v_par += (DIVE_STROKE if _dive_po else LAUNCH_STROKE.z) * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_STROKE.x * h     # (lever 5 r2: a dive's, a full pull; push lift: not off her palms, which peel one by one: their stroke's push came on at its peak as the second let go, 4 m/s2, J78 peel 0.55 m/s)
+							if not _launch_palms: v_par += (DIVE_STROKE if _dive_po else LAUNCH_STROKE.z) * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_STROKE.x * h * lerpf(1.0, along, _comes_round)     # (lever 5 r2: a dive's, a full pull; push lift: not off her palms, which peel one by one: their stroke's push came on at its peak as the second let go, 4 m/s2, J78 peel 0.55 m/s)
 						servo = smoothstep01(0.5, 1.0, lu) if not _launch_palms else 0.0     # (r4 launch: off her palms her legs start her, no catch-up through the sweep)
 						if lu >= 1.0:
 							if _launch_palms: _palm_after = 0.0
@@ -2297,6 +2327,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				if floor_trim > 0.0 and not has_input and not _push_free:     # (push lift: pushing off her palms her hands press the sand, they do not scull; the rest plane does not hold her down on them)
 					var vg := (_floor_rate - fh_now / FLOOR_T) * (1.0 if fh_now < 0.0 else floor_press)
 					vel.y += (vg - vel.y) * exp_k(FLOOR_HOLD_K * floor_trim, h)
+			if rest_kicks: _rest_step(h, underwater and not has_input and not treading)
 			if not c.thalassa_exact and underwater and not has_input and not treading: _hover_step(h, clampf(floor_trim, 0.0, 1.0))     # (living hover)
 			if not c.thalassa_exact and _push_t >= 0.0:
 				# (living hover) the fingertips' push: her shoulders lifted, her nose up SUP_PUSH.y on a minimum-jerk curve,

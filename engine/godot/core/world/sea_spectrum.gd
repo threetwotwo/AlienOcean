@@ -78,6 +78,15 @@ static func foam_life(U: float) -> float:
 static func foam_delta_a(U: float, chop := CHOP, cascades_02 := false) -> float:
 	return _table(FOAM_JTA2_D if cascades_02 else FOAM_JTA_D, U) * maxf(chop, 0.05)
 
+## The bars under which the sea breaks (FOAM_JT) were fitted on the grown sea of each wind. A steeper one (a "heap", a young storm) folds deeper everywhere, and with those bars it broke twice as often as was ever measured and lay
+## white over four fifths of its face (28 Dec 2026). How much breaks is what was measured, so its bars go down as its slopes spread: this is how much wider they are over the first n cascades than the grown sea's
+static func _steeper(d: Dictionary, n: int) -> float:
+	if float(d.get("heap", 1.0)) == 1.0: return CHOP
+	var U: float = d.U; var f := 11; for k: int in BEAUFORT: if absf(float(BEAUFORT[k][0]) - U) < absf(float(BEAUFORT[f][0]) - U): f = k
+	var g := beaufort(f); g.U10 = U; var gd := derive(g); var b := bands(d.cascades, d.ring_hi); var v := 0.0; var w := 0.0
+	for i in n: var x := band_moments(d, b[i].x, b[i].y); var y := band_moments(gd, b[i].x, b[i].y); v += x.y + x.z; w += y.y + y.z
+	return CHOP * sqrt(v / maxf(w, 1e-9))
+
 const FOAM_ROW_A := 0.012   # v336 FFLOW_ROW_A: the windrows' speed, m/s per m/s of wind, from 6 m/s (full at 12)
 
 static func foam_consts(d: Dictionary) -> Dictionary:
@@ -87,8 +96,9 @@ static func foam_consts(d: Dictionary) -> Dictionary:
 	var U: float = d.U
 	var on := breaking_share(U, TAU / float(d.wp)) > 0.0
 	var a: float = d.wind
-	return {"jt": foam_jt(U) if on else -10.0, "jt2": foam_jt(U, CHOP, true) if on else -10.0,
-		"da": foam_delta_a(U), "da2": foam_delta_a(U, CHOP, true), "soft": FOAM_SOFT, "tau": foam_life(U),
+	var ch := float(d.get("chop", CHOP)) / CHOP; var h1 := _steeper(d, 2) * ch; var h2 := _steeper(d, 3) * ch      # (chop: a sea pushed more sideways at its crests than the sums say: pointed ones)
+	return {"jt": foam_jt(U, h1) if on else -10.0, "jt2": foam_jt(U, h2, true) if on else -10.0,
+		"da": foam_delta_a(U, h1), "da2": foam_delta_a(U, h2, true), "soft": FOAM_SOFT, "tau": float(d.get("foam_s", foam_life(U))),
 		"cbreak": clampf(0.45 * float(d.cp), 2.0, 10.0), "drift": Vector2(cos(a), sin(a)) * 0.03 * U,
 		"wind": Vector2(cos(a), sin(a)), "U": U, "storm": clampf((U - 20.0) / 10.0, 0.0, 1.0), "on": on,
 		"rows": FOAM_ROW_A * U * clampf((U - 6.0) / 6.0, 0.0, 1.0)}
@@ -107,6 +117,33 @@ static func beaufort(force: int, base: Dictionary = OPEN_OCEAN) -> Dictionary:
 	var p := base.duplicate()
 	p.U10 = b[0]; p.fetch_km = b[1]
 	return p
+
+## A storm that has just risen (28 Dec 2026, bubbles thread; Gary: "Almost maximum Beaufort"): as high as the table says (11.6 m at force 11) but shorter, some 180 m from crest to crest where the grown sea has 350: its fronts are
+## walls, not hills, as steep as storms are measured (about 1 in 15). Half the height is a young sea of 10.8 s with the wind, the rest the wind's own over half the fetch. heap: the waves of
+## 2 to 60 m on its back stand 4.4 times as thick (their energy) as in the grown sea of this spectrum, as hard wind heaps them (saturation about .012, Romero & Melville 2010; 2.6 until 29 Dec: too smooth between the breakers). deg: where wind and waves come from
+static func young_storm(force := 11, deg := 40.0) -> Dictionary:
+	var p := beaufort(force); var up := float(WMO_HS[force]) / 11.5
+	p.wind_deg = deg; p.swell_deg = deg; p.fetch_km = 0.515 * float(p.fetch_km); p.swell_hs = 7.4 * up; p.swell_tp = 10.8 * sqrt(up); p.swell_s = 14.0; p.heap = 4.4; return p
+
+## A storm whose waves break by rule (29 Dec 2026, white water thread; Gary: "Focus on the physics / math first", "Looking better so far"): force 10 to 11 over 60 km, short and steep, 6.5 m high, some 56 m from crest to crest. Steeper on average than a
+## real sea, on purpose: so near the eye there is always a crest about to fall. breakers: the sea wears WhiteWater's storm programs; break: at which gathering of the water a crest breaks and how it goes on (look/sea_white.glsl). Sources: plans/whitewater/NOTES.md
+static func breaking_storm(deg := 40.0) -> Dictionary:
+	var p := young_storm(11, deg); p.merge({"swell_hs": 6.5, "swell_tp": 6.0, "swell_s": 5.0, "heap": 2.6, "U10": 26.0, "fetch_km": 60.0, "chop": 1.25, "breakers": true, "break": [0.5, 0.34, 0.5, 5.0]}, true); return p
+
+## The Unreal tank's own storm (29 Dec 2026; Gary on the ship's film: "Does not look like water. I preferred unreal era storm water. At least its shape. FFT waves."): the whole grown sea of the wind, every length from 400 m down to a hand in its measured share, over
+## a low old swell from the side (openocean_tank v374: its Sea knob at a Beaufort force, Swell 1 m 12 s from 40 degrees off), its crests drawn a third sharper as v33 did (chop 1.35 from force 10 on). The two storms above were a few steep waves of one length instead: that read
+## as folded cloth. deg: where the wind comes from
+const MARKS := [[15.5, 0.275], [18.9, 0.265], [26.4, 0.235], [30.5, 0.205]]      # at which gathering of the water a crest breaks, by the wind (m/s): so that as much of the sea is white as measured at sea (Monahan 1980)
+static func tank_storm(force := 10, deg := 40.0) -> Dictionary:
+	var p := beaufort(force); p.wind_deg = deg; p.swell_deg = deg + 40.0; var up := clampf((float(p.U10) - 15.5) / 10.9, 0.0, 1.0)
+	# from force 10 to 11 the sea turns white (WMO: "completely covered with long white patches of foam lying along the direction of the wind", "the edges of the wave crests are blown into froth"): crests break sooner, foam lies longer, the air is full of spray
+	var w := clampf((float(p.U10) - 26.4) / 4.1, 0.0, 1.0)
+	p.merge({"chop": 1.0 + 0.35 * up, "breakers": true, "break": [_table(MARKS, p.U10), 0.6 * _table(MARKS, p.U10), 0.5, 5.0], "foam_s": 5.0 + 4.0 * w, "spray_haze": 0.3 + 0.7 * w, "spray_much": 0.13 + 0.17 * w, "mist_s": 3.2}, true); return p
+
+## The same in a fair sky, after Sea of Thieves (29 Dec 2026; Gary: "I would be happy if the look can match sea of thieves. It's more fitting"): waves of 3 m, 29 m from crest to crest, long ridges that gather to a point, small steep waves between them, foam near its
+## crest and not in sheets (foam_s: it lives 5 s), and little of a storm's haze (spray_haze: a share). Measured on that game's stills: plans/whitewater/NOTES.md
+static func fair_gale(deg := 40.0) -> Dictionary:
+	var p := breaking_storm(deg); p.merge({"swell_hs": 3.0, "swell_tp": 4.3, "swell_s": 9.0, "heap": 2.4, "fetch_km": 12.0, "chop": 2.0, "break": [0.46, 0.32, 0.5, 5.0], "foam_s": 5.0, "spray_haze": 0.3, "spray_much": 0.13, "mist_s": 3.2}, true); return p
 
 static func _table(t: Array, U: float) -> float:
 	if U <= t[0][0]: return t[0][1]
@@ -143,7 +180,8 @@ static func derive(p: Dictionary) -> Dictionary:
 	var d := {"U": U, "Omega": om, "kp": kp, "cp": cp, "alpha_p": alpha_p, "gamma": gamma, "sigma": sigma,
 		"ustar": ustar, "alpha_m": alpha_m, "wp": wp, "wind": deg_to_rad(float(p.get("wind_deg", 0.0))),
 		"calm_k": _calm_k(float(p.get("calm_k", 0.0))), "depth": float(p.get("depth", 100.0)),
-		"cascades": p.get("cascades", CASCADES), "ring_hi": p.get("ring_hi", RING_HI)}
+		"cascades": p.get("cascades", CASCADES), "ring_hi": p.get("ring_hi", RING_HI), "heap": float(p.get("heap", 1.0)), "chop": float(p.get("chop", CHOP))}
+	if p.has("foam_s"): d.foam_s = float(p.foam_s)
 	var hs := maxf(float(p.get("swell_hs", 0.0)), 0.0)
 	var ws := TAU / maxf(float(p.get("swell_tp", 12.0)), 2.0)
 	d.swell_w = ws; d.swell_gamma = 7.0
@@ -185,6 +223,8 @@ static func spectrum(kx: float, ky: float, d: Dictionary) -> float:
 	var fm: float = lpm * jp * exp(-0.25 * pow(k / KM - 1.0, 2))
 	var bh: float = 0.5 * d.alpha_m * (CM / c) * fm
 	var s := (bl + bh) / pow(k, 3)
+	var heap: float = d.get("heap", 1.0)
+	if heap != 1.0: s *= 1.0 + (heap - 1.0) * smoothstep(2.0, 5.0, k / d.kp) * (1.0 - smoothstep(3.0, 12.0, k))
 	var w := sqrt(G * k * (1.0 + pow(k / KM, 2)))
 	var r := maxf(w / d.wp, 0.56)
 	var beta: float

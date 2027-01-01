@@ -6,7 +6,7 @@ import sys, os, struct, time, json
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cords
-from grow import sand_at
+from grow import sand_at, rock_at, over
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix, diags
 from scipy.sparse.csgraph import connected_components
@@ -41,6 +41,10 @@ def thin(V, F, N, n, normal=.35, extra=None, extra_w=.25, lock=None, err=1.):   
     import ctypes as ct; from meshoptimizer._loader import lib; f = lib.meshopt_simplifyWithAttributes; f.restype = ct.c_size_t; z, p = ct.c_size_t, ct.c_void_p; f.argtypes = [p, p, z, p, z, z, p, z, p, z, p, z, ct.c_float, ct.c_uint, p]
     V, I = np.ascontiguousarray(V, "f4"), np.ascontiguousarray(F, "u4").ravel(); A = np.ascontiguousarray(N if extra is None else np.c_[N, extra], "f4"); W = np.r_[np.full(3, normal), np.full(A.shape[1] - 3, extra_w)].astype("f4"); out = np.zeros_like(I); e = np.zeros(1, "f4"); L = None if lock is None else np.ascontiguousarray(lock, "u1")
     k = f(out.ctypes.data, I.ctypes.data, len(I), V.ctypes.data, len(V), 12, A.ctypes.data, 4 * A.shape[1], W.ctypes.data, A.shape[1], None if L is None else L.ctypes.data, int(n) * 3, err, 0, e.ctypes.data); return out[:k].reshape(-1, 3).astype("i8"), float(e[0]) * np.ptp(V, 0).max()
+def meets(z, V, F):      # 1 on the points round the line where the skin goes under the stone or the sand: thinned like the rest, that line became straight cuts and teeth a hand long, which the eye finds before anything else down there
+    m = np.zeros(len(V), "u1"); low = np.flatnonzero(V[:, 1] < 1.6); q = over(V[low], tuple(z["stand"])) if "stand" in z else None
+    if q is None: return m
+    d = np.full(len(V), 9.); d[low] = q[0]; t = d[F]; m[F[(t.min(1) < 0) & (t.max(1) > 0)]] = 1; return m
 def hollow(V, N, F, rays=40, far=2.5, seed=1):      # how much of the open water a point does not see within `far` m: 0 open .. 1 buried
     from embreex import rtcore_scene; from embreex.mesh_construction import TriangleMesh
     s = rtcore_scene.EmbreeScene(); TriangleMesh(s, V.astype("f4")[F]); g = np.random.default_rng(seed); out = np.zeros(len(V), "f4"); o = (V + N * .012).astype("f4")
@@ -90,20 +94,25 @@ def paint(z, V, N, F, W, on, P=PAINT, seed=3):
     for _ in range(5): room = .4 * room + .6 * (A @ room)
     q = step(.25, .75, calm(V, 2.2, 9))[:, None]; C = C * (1 - .92 * room[:, None]) + (srgb(P['heart'][0]) * (1 - q) + srgb(P['heart'][1]) * q) * ((1 + .22 * back) * (1 - .30 * ao) * (.85 - .40 * step(3., 5.5, y)) * room)[:, None]      # where her heart rotted out a young pale skin has grown over the wound, lilac to periwinkle, one calm tone (peach looked like skin, sea green beside it like smeared paint): dark outside, light within; and the shade in there is the water's alone, not painted in twice
     if 'stand' in z:      # and where a root goes under, the sand lies on it: grains in its folds and on its back, thinner the higher (with a clean edge it lay on the sand like something put down)
-        g_ = sand_at(tuple(z['stand']))(V[:, 0], V[:, 2]); up = y - g_; dust = step(.19, .07, up + .22 * (calm(V, .55, 21) - .5) + .20 * (calm(V, .13, 22) - .5) - .05 * N[:, 1]) * np.clip(.20 + .90 * N[:, 1] - .3 * back, 0, 1) * np.isin(tag, (0, 3, 4)) * (1 - room); C = C * (1 - .85 * dust[:, None]) + srgb(P.get('sand', '#c6c08a')) * .85 * dust[:, None]; bare = 1 - dust
-    else: bare = 1.
+        g_ = sand_at(tuple(z['stand']))(V[:, 0], V[:, 2]); up = y - g_; bed = rock_at(tuple(z['stand'])); stone = 0. if bed is None else bed(V[:, 0], V[:, 2])[1]      # (on her rock no sand lies on her)
+        dust = step(.19, .07, up + .22 * (calm(V, .55, 21) - .5) + .20 * (calm(V, .13, 22) - .5) - .05 * N[:, 1]) * np.clip(.20 + .90 * N[:, 1] - .3 * back, 0, 1) * np.isin(tag, (0, 3, 4)) * (1 - room) * (1 - stone) * (.5 if bed is not None else 1); C = C * (1 - .85 * dust[:, None]) + srgb(P.get('sand', '#c6c08a')) * .85 * dust[:, None]; bare = 1 - dust; rim = stone * np.isin(tag, (0, 3, 4)) * step(.085, .015, up + .05 * (calm(V, .16, 23) - .5)) * step(.0, .5, N[:, 1] + .6) if bed is not None else 0 * y      # where her skin creeps out over the stone it is young: a paler thin edge, thick with polyps
+        C = C * (1 - .42 * rim[:, None]) + (.45 * srgb(P["tip"]) + .55 * np.clip(C * 2.1, 0, 1)) * .42 * rim[:, None]
+    else: bare, rim = 1., 0 * y
     for _ in range(4): climb = .4 * climb + .6 * (A @ climb)
     cover = np.clip(.34 + .40 * back + .22 * N[:, 1] + .55 * np.exp(-d / .5) - 1.1 * np.clip(ao - .25, 0, 1), 0, 1); crowd = .62 * calm(V, .75, 5) + .38 * calm(V, .30, 6); cover = np.clip(1.25 * cover, 0, 1) * step(.47, .59, crowd + .16 * (cover - .4))      # crowds with bare wood between them: the same ones are drawn on the skin and stand on it as bodies
     cover = np.maximum(cover, .85 * step(.35, .8, new) * np.clip(1.2 - 2 * ao, 0, 1))      # and all over the living heads
     cover = np.maximum(cover, climb * np.clip(.55 + .35 * back, 0, .9) * np.clip(1.3 - 2 * ao, 0, 1) * step(.36, .5, crowd))      # and along the backs of the climbers
     cover = np.maximum(cover, .9 * step(.5, .9, room) * step(.44, .56, crowd))      # in her room they open too: there they are the light
+    cover = np.maximum(cover, .8 * rim * step(.35, .55, crowd))
     for _ in range(2): cover = A @ (cover * bare)
     return np.clip(C, 0, 1), np.maximum(new, .5 * climb), np.maximum(ao, .8 * room), cover      # (her whole room counts as deep: there the shader lets the polyps be the light)
 def polyps(z, V, F, N, C, cover, seed=4, each=.0011):
     """where the open polyps stand: crowds where `cover` is high, none in the hollows, never closer than they are wide. -> place, way out, size (m), paint, turn of its own"""
     from numba import njit
     g = np.random.default_rng(seed); T = V[F]; ar = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2; k = g.choice(len(F), int(ar.sum() / each), p=ar / ar.sum()); w = np.sqrt(g.random(len(k))); u = g.random(len(k)); b = np.c_[1 - w, w * (1 - u), w * u]; at = lambda Q: (Q[F[k]] * b[..., None]).sum(1); P = at(V); c = (cover[F[k]] * b).sum(1)
-    keep = g.random(len(k)) < c * np.where(P[:, 1] > 9, .12, 1.); P, k, b, c = P[keep], k[keep], b[keep], c[keep]; R = .0055 + .0205 * g.random(len(P)) ** 1.6 * np.clip(1.5 * c - .15, .1, 1.1) ** 1.3; pairs = cKDTree(P).query_pairs(.044, output_type="ndarray"); d = np.linalg.norm(P[pairs[:, 0]] - P[pairs[:, 1]], axis=1); pairs = pairs[d < .86 * (R[pairs[:, 0]] + R[pairs[:, 1]])]
+    keep = g.random(len(k)) < c * np.where(P[:, 1] > 9, .12, 1.); P, k, b, c = P[keep], k[keep], b[keep], c[keep]; low = np.flatnonzero(P[:, 1] < 1.6); q = over(P[low], tuple(z["stand"])) if "stand" in z else None
+    if q is not None: keep = np.ones(len(P), bool); keep[low] = q[0] > .004; P, k, b, c = P[keep], k[keep], b[keep], c[keep]      # (none on skin that lies under the stone: they stood out through the bare rock)
+    R = .0055 + .0205 * g.random(len(P)) ** 1.6 * np.clip(1.5 * c - .15, .1, 1.1) ** 1.3; pairs = cKDTree(P).query_pairs(.044, output_type="ndarray"); d = np.linalg.norm(P[pairs[:, 0]] - P[pairs[:, 1]], axis=1); pairs = pairs[d < .86 * (R[pairs[:, 0]] + R[pairs[:, 1]])]
     @njit
     def drop(n, E):
         gone = np.zeros(n, np.bool_)
@@ -112,10 +121,14 @@ def polyps(z, V, F, N, C, cover, seed=4, each=.0011):
         return gone
     s = ~drop(len(P), pairs[np.lexsort((pairs[:, 1], pairs[:, 0]))]); P, k, b, R = P[s], k[s], b[s], R[s]; n = at(N); n /= np.linalg.norm(n, axis=1)[:, None]; in_, out = hollow_of(z, P); inside = (in_ > .3) & (P[:, 1] < (z['room'][-1, 0] - 1. if 'room' in z else 0.)) & ((n[:, [0, 2]] * out).sum(1) < 0); return P, n, R, at(C), g.random(len(P)) * .99 + inside      # (its whole part: 1 in the dark of her room)
 def raw(f, V, N, C, a, F, uv=None, own=None): open(f, "wb").write(struct.pack("<ii", len(V), F.size) + V.astype("<f4").tobytes() + N.astype("<f4").tobytes() + np.c_[np.sqrt(np.clip(C, 0, 1)), a].astype("<f4").tobytes() + F.astype("<i4")[:, ::-1].tobytes() + (b"" if uv is None else uv.astype("<f4").tobytes()) + (b"" if own is None else own.astype("<f4").tobytes()))
-
+def lighter(z, V, F, N, W, near, say=print):
+    """the full skin with about `near` triangles, nearly half of them where she swims, below 4.6 m; where it meets the ground it keeps its line. -> points, triangles, ways out, strands, what is young"""
+    mid = V[F].mean(1); near_ = mid[:, 1] < 4.6; edge = np.zeros(len(V), "u1"); q = np.zeros(len(V), "u1"); np.bitwise_or.at(q, F.ravel(), np.repeat(np.where(near_, 1, 2), 3).astype("u1")); edge[q == 3] = 1; on = edge_of(z, F, W); low = F[near_]; foot = 0 * edge
+    if "stand" in z and rock_at(tuple(z["stand"])) is not None: low = thin(V, low, N, 1000, normal=.02, lock=edge, err=.004 / np.ptp(V, 0).max())[0]; foot = meets(z, V, low); say("where she meets the ground", int(foot.sum()), "points kept")      # (first everything as light as 4 mm allow, then the line stays as it is)
+    parts = [thin(V, f_, N, near * k, extra=on[:, None], extra_w=1.0, lock=edge | foot) for f_, k in ((low, .44), (F[~near_], .56))]; f1 = closed(np.vstack([p[0] for p in parts])); V1, F1, N1, W1, on1 = tight(V, f1, N, W, on); say("near", len(V1), len(F1), "off by", *["%.3f" % p[1] for p in parts], "m, low and high"); return V1, F1, N1, W1, on1
 if __name__ == "__main__":
     f, out = sys.argv[1:3]; near = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 900000; os.makedirs(out, exist_ok=True); name = os.path.basename(f)[:-4]; t0 = time.time(); z = dict(np.load(f)); say = lambda *a: print(round(time.time() - t0, 1), *a, flush=True)
-    V, F, N, W, S = z["V"], z["F"], z["N"], z["W"], z["S"]; F = whole(V, F); V, F, N, W, S = tight(V, F, N, W, S); N = normals(V, F); say("skin", len(V), len(F)); mid = V[F].mean(1); near_ = mid[:, 1] < 4.6; edge = np.zeros(len(V), "u1"); q = np.zeros(len(V), "u1"); np.bitwise_or.at(q, F.ravel(), np.repeat(np.where(near_, 1, 2), 3).astype("u1")); edge[q == 3] = 1; on = edge_of(z, F, W); parts = [thin(V, F[m], N, near * k, extra=on[:, None], extra_w=1.0, lock=edge) for m, k in ((near_, .44), (~near_, .56))]; f1 = closed(np.vstack([p[0] for p in parts])); V1, F1, N1, W1, on1 = tight(V, f1, N, W, on); say("near", len(V1), len(F1), "off by", *["%.3f" % p[1] for p in parts], "m, low and high")      # nearly half of the triangles where she swims, below 4.6 m
+    V, F, N, W, S = z["V"], z["F"], z["N"], z["W"], z["S"]; F = whole(V, F); V, F, N, W, S = tight(V, F, N, W, S); N = normals(V, F); say("skin", len(V), len(F)); V1, F1, N1, W1, on1 = lighter(z, V, F, N, W, near, say)
     C, new, ao, cover = paint(z, V1, N1, F1, W1, on1, KIN[name][0] if name in KIN else PAINT)
     if name in KIN: A = links(F1, len(V1)); A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)).astype("f4") @ A; q = (z["who_of"][W1] == 1).astype("f8"); [q := .4 * q + .6 * (A @ q) for _ in range(4)]; C = C * (1 - q[:, None]) + paint(z, V1, N1, F1, W1, on1, KIN[name][1])[0] * q[:, None]
     say("paint", C.mean(0).round(3), "hollow", ao.mean().round(3))

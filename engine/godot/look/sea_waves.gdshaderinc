@@ -13,6 +13,9 @@
 //   whitecap share is 0 at 2 m/s).
 // Frames: island (x east, y north, z up) = Godot (x, -z, y). Textures read uv = island xy / patch.
 #include "res://look/mip_bias.gdshaderinc"
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+#define SEA_SHORT_WAVES
+#endif
 global uniform sampler2DArray sea_disp : filter_linear_mipmap, repeat_enable;
 global uniform sampler2DArray sea_deriv : filter_linear_mipmap, repeat_enable;
 global uniform vec4 sea_patch;
@@ -45,6 +48,12 @@ const float SEA_SHARP = 1.0;        // v96: the true value for 4 taps
 const float SEA_TAP1 = 0.5;         // 0.2.0: 1 tap under this many mip texels of stretch along the view (sea_taps)
 const float SEA_TAP2 = 2.0;         // 0.2.0: the v98 4-tap box from this many (2 taps slide into 4 over the half texel below)
 
+#ifdef SEA_SHORT_WAVES
+const float SEA_GATHER = 0.80;      // how far a storm's crest may gather its water (1 = to a knife's edge; .72 until 29 Dec, 17:55 Bangkok)
+const float SEA_PUSH[4] = float[4](1.0, 1.0, 0.40, 0.15);      // a storm: which part of its way sideways each set of waves really goes (sea_disp_at says why). Whoever works out the drawn surface's slope or squeeze asks here too
+const float SEA_RIPPLE[4] = float[4](1.0, 1.0, 0.85, 0.42);      // how steep each band is drawn from above: ripples of a hand's width at their full steepness were crumpled foil by the eye; what is left out is in the mirror's roughness (look/sea_top, sv)
+#endif
+
 vec3 sea_isl(vec3 g) { return vec3(g.x, -g.z, g.y); }
 vec3 sea_gdt(vec3 i) { return vec3(i.x, i.z, -i.y); }
 
@@ -53,13 +62,33 @@ float sea_c_sel(vec4 v, int c) { return c == 0 ? v.x : (c == 1 ? v.y : (c == 2 ?
 // sideways push and height (island m) of the cascades a ring of spacing de can carry, at still-water point X
 vec3 sea_disp_at(vec2 X, float de) {
 	vec3 D = vec3(0.0); float mb = mip_bias();
+#ifdef SEA_SHORT_WAVES
+	float held = 0.0, most = mix(SEA_GATHER, 0.50, smoothstep(0.25, 1.5, de));
+#endif
 	for (int c = 0; c < 4; c++) {
 		float L = sea_c_sel(sea_patch, c);
 		float lmin = L / sea_c_sel(sea_ring_hi, c);
 		float w = c == 0 ? 1.0 : clamp((lmin / de - 4.0) / 4.0, 0.0, 1.0);
+#ifdef SEA_SHORT_WAVES
+		// 29 Dec, the storm (Gary: "are the actual waves good enough"): each set of waves went out where the mesh could not carry its shortest one, so 60 m from the eye all waves of 5 to 47 m lay flat, painted and not raised. It goes out by its longest
+		// one now, and the map's coarser levels take the short ones away first
+		w = c == 0 ? 1.0 : clamp((sea_c_sel(sea_patch, c - 1) / sea_c_sel(sea_ring_hi, c - 1) / de - 4.0) / 4.0, 0.0, 1.0); float more = c == 0 ? 0.0 : 1.9 * clamp((8.0 - lmin / de) / 4.0, 0.0, 1.0);      // (1.9: a wave wants eight squares of the mesh; on four its crest was a row of teeth, seen in motion)
+#else
+		const float more = 0.0;
+#endif
 		if (w > 0.0) {
-			float lod = max(log2(max(de, 1e-5) * 256.0 / L), 0.0);
+			float lod = max(log2(max(de, 1e-5) * 256.0 / L) + more, 0.0);
+#ifdef SEA_SHORT_WAVES
+			vec4 at_ = w * textureLod(sea_disp, vec3(X / L, float(c)), lod - mb); vec3 pinch = vec3(w * textureLod(sea_deriv, vec3(X / L, float(c)), lod - mb).zw, at_.w);
+			// A crest may come to a point, never through itself. The push sideways gathers the water at a crest; where several waves meet it gathered more than there was, the sheet crossed itself and stood open with its grey underside up. So
+			// there is only so much gathering to be had (1 = all the water; most = SEA_GATHER, nearer to 1 the crest was a crease as in cloth; less where the net is coarse), and the long waves take their share first, each band held back by what the longer
+			// ones left it. (All bands held back by one number was wrong: it changed from one ripple to the next, and tore at the metres the long waves push)
+			float sq = -0.5 * (pinch.x + pinch.y) + sqrt(0.25 * (pinch.x - pinch.y) * (pinch.x - pinch.y) + pinch.z * pinch.z), room = max(most - held, 0.04), f = sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0; held += max(sq, 0.0) * f;
+			if (c > 1) f = SEA_PUSH[c];      // (the waves under 6 m push a fixed part of their way. Held back point by point they folded MORE, 1.05 % of the sea against .04 % so: the holding changes within the few centimetres they push. Counted on the sea's own maps, plans/whitewater/lab/fold.py)
+			D += vec3(at_.xy * f, at_.z);
+#else
 			D += w * textureLod(sea_disp, vec3(X / L, float(c)), lod - mb).xyz;
+#endif
 		}
 	}
 	return D;
@@ -81,14 +110,28 @@ float sea_bends(float over) { return smoothstep(0.0, 1.0, over); }   // how much
 #endif
 // the sea mesh vertex: lp = the mesh vertex (island xy, rings centred at 0), cam = island camera, surf = still level.
 // Returns the world point (island) and writes the still-water point.
-vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
+// the grid's own place of a vertex: how wide its ring's squares are (dl), how far it has gone over to the next ring's (m), and whether that ring has it at all (odd). Whatever is laid on the waves' height must go over the same way, or the rings
+// gape where they meet: a black blade through the picture
+void sea_grid(vec2 lp, float nq, out vec2 idx, out vec2 odd, out float dl, out float m) {
 	float W0 = SEA_D0 * nq;
 	float cheb = max(abs(lp.x), abs(lp.y));
 	float l = max(0.0, ceil(log2(max(cheb, 1e-3) / W0) - 1e-3));
-	float dl = SEA_D0 * exp2(l);
-	float m = clamp((cheb / (W0 * exp2(l)) - 0.70) / 0.25, 0.0, 1.0);
-	vec2 idx = round(lp / dl);
-	vec2 odd = idx - 2.0 * floor(idx * 0.5);
+	dl = SEA_D0 * exp2(l);
+	m = clamp((cheb / (W0 * exp2(l)) - 0.70) / 0.25, 0.0, 1.0);
+	idx = round(lp / dl);
+	odd = idx - 2.0 * floor(idx * 0.5);
+}
+#ifdef SEA_SHORT_WAVES
+// 0.1.0 (29 Dec): is this corner of the net well out of the picture? Then no wave is asked for it: a storm's net has 16 times as many corners as the calm one, and two thirds of them stand behind the eye or beside the picture. Well out: by more than
+// the highest wave and two squares of the net, so no triangle with a corner in the picture ever loses its shape. flat_ = where it stands without waves
+bool sea_unseen(vec2 lp, vec3 cam, float surf, float nq, mat4 view, mat4 proj, out vec3 flat_) {
+	vec2 idx, odd; float dl, m; sea_grid(lp, nq, idx, odd, dl, m); vec2 X = round(cam.xy / SEA_SNAP) * SEA_SNAP + idx * dl, off = X - cam.xy; float sink = dot(off, off) / (2.0 * SEA_CURVE_M);
+	flat_ = vec3(X, surf - sink * sea_bends(cam.z - surf)); vec3 e = (view * vec4(flat_.x, flat_.z, -flat_.y, 1.0)).xyz; float room = 14.0 + 4.0 * dl; vec2 k = vec2(abs(proj[0][0]), abs(proj[1][1]));
+	return e.z > room || any(greaterThan((abs(e.xy) * k + e.z) / sqrt(k * k + 1.0), vec2(room)));
+}
+#endif
+vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
+	vec2 idx, odd; float dl, m; sea_grid(lp, nq, idx, odd, dl, m);
 	vec2 C = round(cam.xy / SEA_SNAP) * SEA_SNAP;
 	vec2 X = C + idx * dl;
 	float de = dl * (1.0 + m);
@@ -140,6 +183,9 @@ float sea_tap_off(int k, int n, float r) {          // tap k's place along the s
 // lp (22 Dec, water and light thread): the shortest reach of water read, m: waves under ~2 lp are averaged out (0 = the pixel's own footprint).
 // The surface from below reads its mirror through this, so the ceiling keeps the waves' larger shapes while the net on the sand, which the
 // short waves draw, stays crisp
+#ifdef WHITE_WATER
+varying float ww_w;      // how far a recorded event (look/white_water) owns this spot: the 250 m tile's slope gives way to its own
+#endif
 vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out vec3 jc0, out vec3 jc1, out vec2 jl) {
 	jc0 = vec3(0.0); jc1 = vec3(0.0); jl = vec2(0.0);
 	if (sea_on < 0.5 || (sea_prof & 4) != 0) return vec3(0.0, 0.0, 0.0047);
@@ -151,19 +197,35 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 	float fpa = vl * pa;                                  // m across the view
 	vec2 alongv = vu.xy * (fpa / mu);
 	float alongl = length(alongv);
+#ifdef SEA_SHORT_WAVES
+	// (how much water a pixel holds was told as if the sea lay level. A storm's steep back, seen nearly along itself, holds ten times that: its ripples fell between the pixels and stood there as a weave of dots, picture by picture another one. Now it is told by the sheet itself)
+	vec2 px_ = dFdx(Xl) * SEA_READ, py_ = dFdy(Xl) * SEA_READ; float lx_ = length(px_), ly_ = length(py_), ar_ = abs(px_.x * py_.y - px_.y * py_.x); alongv = lx_ > ly_ ? px_ : py_; alongl = max(max(lx_, ly_), 1e-6); fpa = max(max(ar_ / alongl, 0.25 * alongl), fpa); mu = 1.0;
+#endif
 	float fp = max(max(fpa, 0.25 * fpa / mu), max(lp, 1e-5));
 	vec3 tbw = caus_tb_weights(x);
 	float sx = 0.0, sy = 0.0, dxx = 0.0, dyy = 0.0, dxy = 0.0, vxx = 0.0, vyy = 0.0;
 	float j0xx = 1.0, j0yy = 1.0, j0xy = 0.0;
 	float md = 1.0, mb = mip_bias();
+#ifdef SEA_SHORT_WAVES
+	float held = 0.0;
+#endif
+#ifdef SEA_FINE_TOP
+	vec2 ripple = vec2(0.0);
+#endif
 	for (int c = 0; c < 4; c++) {
 		float L = sea_c_sel(sea_patch, c);
 		float tx = L / sea_c_sel(sea_ring_hi, c) * 0.125 * SEA_SHARP;
 		float w = 1.0 - smoothstep(tx, 4.0 * tx, fp);
+#ifdef SEA_FINE_TOP
+		if (c == 3) w = 1.0 - smoothstep(0.5, 1.0, log2(fp / tx) / 4.6);      // (a storm seen from the air: waves of 4 to 67 cm. They all went out where the shortest did, 6 m from the eye, and the near sea was glass. The map's coarser levels take the short ones away first)
+#endif
 		if (c == 2) {
 			float J0m = j0xx * j0yy - j0xy * j0xy;
 			float v0 = SEA_CHOP * SEA_CHOP * (sea_mom_x.x + sea_mom_y.x + sea_mom_x.y + sea_mom_y.y);
 			md = clamp(1.0 + SEA_MOD * (1.0 - J0m), 0.3, 2.5) * inversesqrt(1.0 + SEA_MOD * SEA_MOD * v0);
+#ifdef SEA_SHORT_WAVES
+			md = clamp(md, 0.70, 1.10);      // (every part of the sea has its ripples: nearly none in the hollows and all of them on the crests stood there as furry patches on glass. Before, 1.25 at most: a storm's crests gather the water so hard that every ripple there stood twice as steep as it was: most of them turned their backs, flat dark flecks. A crest makes its ripples a quarter steeper, then they break)
+#endif
 		}
 		float gm = c >= 2 ? md * (c == 3 ? clamp(fine3, 0.0, 1.0) : 1.0) : 1.0;
 		float lod = max(log2(max(max(fpa, lp), 1e-5) * 256.0 / L), 0.0);
@@ -205,9 +267,24 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 			}
 		}
 		a *= gm; b *= gm;
+#ifdef WHITE_WATER
+		if (c == 0) { a *= 1.0 - ww_w; b *= 1.0 - ww_w; }
+#endif
+#ifdef SEA_SHORT_WAVES
+		{      // (the slope belongs to the sheet as it is drawn, held back like it. It was worked out from the whole push: where that folds, the slope ran off to a wall, and dark scribbles stood on smooth water)
+			float sq = -0.5 * (a.z + b.x) + sqrt(0.25 * (a.z - b.x) * (a.z - b.x) + b.y * b.y), room = max(SEA_GATHER - held, 0.04), f = c > 1 ? SEA_PUSH[c] : (sq > 1e-3 ? room * (1.0 - exp(-sq / room)) / sq : 1.0); held += max(sq, 0.0) * f; a.z *= f; b *= f;
+		}
+#endif
+#ifdef SEA_FINE_TOP
+		a.xy *= SEA_RIPPLE[c];
+		if (c > 1) { ripple += w * a.xy; a = vec3(0.0); b = vec3(0.0); }      // (kept apart from the great waves' squeeze: the slope is divided by it, and at a crest that gathers its water five times over every ripple stood five times as steep. The sunny side of a near wave looked like rock)
+#endif
 		sx += w * a.x; sy += w * a.y;
 		dxx += w * a.z; dyy += w * b.x; dxy += w * b.y;
 		float un = (1.0 - w * w) * gm * gm;
+#ifdef SEA_FINE_TOP
+		if (c == 3) un = max(un, clamp(log2(fp / tx) / 4.6, 0.0, 1.0) * gm * gm);      // (what the coarser levels took away is still there, as roughness)
+#endif
 		vxx += un * sea_c_sel(sea_mom_x, c);
 		vyy += un * sea_c_sel(sea_mom_y, c);
 		if (c < 2) {
@@ -220,6 +297,9 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 	vec3 nn = vec3(dxy * sy - sx * (1.0 + dyy), sx * dxy - (1.0 + dxx) * sy, (1.0 + dxx) * (1.0 + dyy) - dxy * dxy);
 	nn.z = max(nn.z, 0.05 * length(nn.xy) + 1e-4);
 	vec2 g = -nn.xy / nn.z;            // the slope of the surface as drawn (the crests' squeeze in it)
+#ifdef SEA_FINE_TOP
+	g += ripple;
+#endif
 	return vec3(g, vxx + vyy);
 }
 vec3 sea_slope(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3) {

@@ -15,11 +15,13 @@ static var kept := 0; static var made := 0
 
 static func file_of(name: String) -> String: return DIR.path_join(name.md5_text())
 
+static var _age := {}
 static func stamp_of(files: Array) -> String:
 	var s := "%d %s" % [MAKE, Engine.get_version_info().hash]
 	if not OS.has_feature("editor"): files = files + [OS.get_executable_path(), OS.get_executable_path().get_basename() + ".pck"]      # (a finished game packs its files: a new build is a new answer)
 	for p: String in files:
-		var f := FileAccess.open(p, FileAccess.READ); s += "|%s %d %d" % [p.get_file(), FileAccess.get_modified_time(p) if f != null else 0, f.get_length() if f != null else -1]
+		if not _age.has(p) or not p.ends_with(".gd"): var f := FileAccess.open(p, FileAccess.READ); _age[p] = "|%s %d %d" % [p.get_file(), FileAccess.get_modified_time(p) if f != null else 0, f.get_length() if f != null else -1]
+		s += _age[p]      # (a script is asked about once: it does not change while the game runs, and every answer names five of them)
 	return s
 
 ## A picture with its smaller copies (mips), packed (pack; normal = two channels, for a surface's slopes, their smaller copies brought back to length one: unit). null = there is no such picture
@@ -41,8 +43,8 @@ static func _picture(at: String, stamp: String, mips: bool) -> Image:
 	kept += 1; return Image.create_from_data(w, h, mips, form, b)
 
 static func _keep(at: String, stamp: String, img: Image) -> void:
-	DirAccess.make_dir_recursive_absolute(DIR); var side := at + ".%d" % OS.get_process_id(); var o := FileAccess.open(side, FileAccess.WRITE); if o == null: return
-	var d := img.get_data(); o.store_pascal_string(stamp); o.store_32(img.get_width()); o.store_32(img.get_height()); o.store_32(img.get_format()); o.store_64(d.size()); o.store_buffer(d); var ok := o.get_error() == OK; o.close()
+	DirAccess.make_dir_recursive_absolute(DIR); var side := at + ".%d" % OS.get_process_id(); var o := FileAccess.open(side, FileAccess.WRITE); if not is_instance_valid(o): return
+	var d := img.get_data(); o.store_pascal_string(stamp); o.store_32(img.get_width()); o.store_32(img.get_height()); o.store_32(img.get_format()); o.store_64(d.size()); o.store_buffer(d); var bad: int = o.get_error(); var ok := bad == 0; o.close()
 	_move(side, at, ok)
 
 ## A picture Godot has read already, in a quarter of the memory (BC7; relief and gloss come out within .3 of 255 in the mean, sharp colour edges worse: leave those as they are). Packing takes seconds, so nobody waits for it: until it is done the picture stays as it is,
@@ -65,8 +67,13 @@ static func packed(t: Texture2D, path: String) -> Texture2D:
 		return t
 	packs += 1; var out := ImageTexture.create_from_image(had); out.resource_name = path; return out
 
+## A painted shell's picture (look/painted_shell.gdshader: the ship, Atlas, her pack), with the smaller copies the import does not make. Its marks (tex_mark: paint rubbed through, silt, stains) are packed, .2 of 255 off in the mean;
+## its relief (tex_skin) is not, it comes out 1.8 off and rough at every seam
+static func shell(path: String, marks: bool) -> Texture2D:
+	var im: Image = (load(path) as Texture2D).get_image(); im.generate_mipmaps(); var t := ImageTexture.create_from_image(im); return packed(t, path) if marks else t
+
 static func _pack(at: String, stamp: String, img: Image) -> void:
-	var c: Image = img.duplicate(); if c.compress(Image.COMPRESS_BPTC) == OK and c.is_compressed(): _keep(at, stamp, c)
+	var c: Image = img.duplicate(); var bad: int = c.compress(Image.COMPRESS_BPTC); if bad == 0 and c.is_compressed(): _keep(at, stamp, c)
 
 ## (on the main thread, at the end of a frame: the first one once the place stands. One worker, one picture at a time; a game that is closed leaves the rest for the next time)
 static func _next() -> void:
@@ -75,10 +82,21 @@ static func _next() -> void:
 		WorkerThreadPool.wait_for_task_completion(_busy); _busy = -1
 	if _todo.is_empty(): return
 	var q: Array = _todo.pop_front()
-	_busy = WorkerThreadPool.add_task(func() -> void: _pack(q[0], q[1], q[2]); _again.call_deferred(), false, "pack a picture")
+	_busy = WorkerThreadPool.add_task(_work.bind(q), false, "pack a picture")
+static func _work(q: Array) -> void:
+	_pack(q[0], q[1], q[2])
+	if not _shut: _again.call_deferred()
 
 static func _again() -> void:      # (the task that called this is about to end)
+	if _shut or _busy < 0: return
 	WorkerThreadPool.wait_for_task_completion(_busy); _busy = -1; _next()
+
+## The game closes (quit_clean.gd): the picture in hand is finished, a second or so, the others wait for the next start. And the work is a function with a name: as a lambda it was freed with its script while it still ran, and
+## the engine aborted, each time a game was closed in the minutes after its very first start (found 2 Jan 2027; tests/test_kept_quit.gd)
+static var _shut := false
+static func stop() -> void:
+	_shut = true; _todo.clear()
+	if _busy >= 0: WorkerThreadPool.wait_for_task_completion(_busy); _busy = -1
 
 ## what: its name, with every number that make() goes by. files: what it is made from, the scripts that make it among them
 static func thing(what: String, files: Array, make: Callable) -> Variant:
@@ -89,6 +107,24 @@ static func thing(what: String, files: Array, make: Callable) -> Variant:
 		if r != null and r.get_meta("stamp", "") == stamp: kept += 1; return _nameless(r.get_meta("it"))
 	var it: Variant = make.call(); made += 1; var box := Resource.new(); box.set_meta("stamp", stamp); box.set_meta("it", it)
 	DirAccess.make_dir_recursive_absolute(DIR); var side := at.get_basename() + ".%d.res" % OS.get_process_id(); _move(side, at, ResourceSaver.save(box, side, ResourceSaver.FLAG_COMPRESS) == OK); return it
+
+## An answer of a few numbers (a coral's area, the corners of a hull): all of them in one table, read once at the start and written once, at the end of a frame that made some. thing() has a file for each, and opening 1,500 of them
+## costs more than such an answer is worth. what, files, make: as in thing(). No meshes, no pictures: anything var_to_bytes can hold
+const TABLE := DIR + "/small.bin"
+static var _small := {}; static var _read := false; static var _new := false
+static func small(what: String, files: Array, make: Callable) -> Variant:
+	if not on: return make.call()
+	if not _read:
+		_read = true; var f := FileAccess.open(TABLE, FileAccess.READ) if FileAccess.file_exists(TABLE) else null
+		if f != null: var had = bytes_to_var(f.get_buffer(f.get_length())); if had is Dictionary: _small = had      # (half a file, or none: all is made anew)
+	var stamp := stamp_of(files); var q = _small.get(what)
+	if q is Array and q.size() == 2 and q[0] == stamp: kept += 1; return q[1]
+	var it: Variant = make.call(); made += 1; _small[what] = [stamp, it]
+	if not _new: _new = true; _store.call_deferred()
+	return it
+static func _store() -> void:
+	_new = false; DirAccess.make_dir_recursive_absolute(DIR); var side := TABLE + ".%d" % OS.get_process_id(); var o := FileAccess.open(side, FileAccess.WRITE); if o == null: return
+	o.store_buffer(var_to_bytes(_small)); var ok := o.get_error() == OK; o.close(); _move(side, TABLE, ok)
 
 ## What is read out of a kept file has that file for its path ("user://kept/ab12.res::ArrayMesh_x"), a made one has none; and the reef knows a coral's skin, shade and sway by its mesh's path, or by its name
 ## where it has no path (ReefCell._file). So from the second start on every coral was of no kind: sea fans dull, no slime on the soft ones (27 Dec). The path goes, the name stays.
@@ -101,4 +137,5 @@ static func _nameless(v: Variant) -> Variant:
 	return v
 
 static func _move(side: String, at: String, ok: bool) -> void:
-	if not ok or DirAccess.rename_absolute(side, at) != OK: DirAccess.remove_absolute(side)
+	if ok: var bad: int = DirAccess.rename_absolute(side, at); ok = bad == 0
+	if not ok: DirAccess.remove_absolute(side)

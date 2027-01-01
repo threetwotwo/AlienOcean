@@ -306,6 +306,7 @@ def eyeball_checks(C):
 LOD0_TRIS = 14000           # DEFAULT: P1, the whole fish at LOD0 (body, eyes, fin cards and ray tubes); the build fits the rays inside it.
                             # 10,000 left the trevally real rays on its dorsals and anal only; Gary raised it to 14,000 (card 5 Dec) so every fin keeps its tubes
 EYE_TRIS_MAX = 72           # DEFAULT: all eye parts of ONE eye at LOD0 (iris with pupil and lens dome + cornea = 2 x rim vertices + 32, rim <= cage.eye.RING_MAX).
+                            # An eye with a clear ball (a style's eye.dome) has that ball alone, cage.eye.plain_dome: 72 too
                             # "Use eye work from earlier, but make it more lightweight" (Gary, 4 Dec): the old eye was 37,440 an eye
                             # (viewer pin eyes_v10_snapper), the maker's first port 126
 EYE_LOD1_TRIS_MAX = 16      # DEFAULT: an eye from LOD1 on: the far LODs' one flat disc (blender/far_lod.py, EXP-LOD-1), not the shells
@@ -540,7 +541,7 @@ def eye_look_checks(M, uv, EY=None, edges=None):
     EY = the cage's eye block (the record's iris colour and look); edges = the cornea shells' edge rings on the cornea map
     ([(k, 2) uv], from the cage), where the map is read for EY5_edge_alpha (without them: the circle the edges leave inside)."""
     if M is None: return dict(EY4_pass=False, EY5_pass=False, EY4_note='no eye maps in the build folder')
-    hole = (M.get('info') or {}).get('hole')
+    hole = (M.get('info') or {}).get('drawn') or (M.get('info') or {}).get('hole')      # (`hole` is the engine's form of it: a flat upper edge is other numbers there, and no boxfish or cowfish could be checked)
     if hole and tuple(hole[:1]) + tuple(hole[2:]) != (1.0, 0.0, 2.0):      # a pupil that is no circle (eye_look/outline.py) is measured along its own outline: the maps drawn back to a round one
         from .eye_look import outline; back = lambda im: outline.redraw(np.asarray(im, float), uv['pupil'], ((M['info'].get('look') or {}).get('point')), hole, undo=True); M = dict(M, **{k: back(M[k]) for k in ('base', 'orm', 'normal') if k in M})
     R = {}; lum = M['base'] @ np.array([0.2126, 0.7152, 0.0722]); pu, ed = uv['pupil'], uv['iris_edge']; w = ed - pu
@@ -604,15 +605,17 @@ def eye_look_checks(M, uv, EY=None, edges=None):
     reach = lambda a0, a1: float(np.median(np.clip(r_in - sr[np.argmax(ring[:, a0:a1] >= 0.1, axis=0)], 0, None)) / rim) if (ring[:, a0:a1] >= 0.1).any() else 0.0
     R['EY5_limbus_reach'] = [round(reach(250, 291), 3), round(reach(70, 111), 3)]             # below, and at the top
     at = R['EY5_glow_at']; tx = 2.0 / (n * rim)                                               # one texel, in rim radii
+    # (an eye under a brow has the orbit's own skin over the shell's edge, and no shade painted on the shell: what of one shows before that skin is a line of specks on the cheek)
+    under = bool((EY or {}).get('brow')); shaded = float(ring[(sr >= 0.95 * rim)].max()) <= EY5_CLEAR_MAX if under else bool(
+        R['EY5_limbus_alpha'] >= EY5_LIMBUS_MIN and R['EY5_limbus_lum'] <= EY5_LIMBUS_LUM_MAX and R['EY5_limbus_width'] <= EY5_LIMBUS_WIDTH_MAX + 4 * tx
+        and R['EY5_limbus_reach'][0] <= EY5_LIMBUS_REACH[0] + 2 * tx and R['EY5_limbus_reach'][1] >= EY5_LIMBUS_REACH[1] * max(R['EY5_limbus_reach'][0], tx))
     R['EY5_pass'] = bool(EY5_WET_ROUGH[0] <= R['EY5_pupil_rough'] <= EY5_WET_ROUGH[1] and EY5_WET_ROUGH[0] <= R['EY5_iris_rough'] <= EY5_WET_ROUGH[1]
                          and abs(R['EY5_pupil_rough'] - R['EY5_iris_rough']) <= EY5_WET_SAME and R['EY5_pupil_metal'] <= EY5_PUPIL_METAL_MAX
                          and R['EY5_pupil_step'] <= EY5_PUPIL_STEP_MAX and R['EY5_lens_glow'] >= EY5_LENS_MIN and R['EY5_lens_step'] <= EY5_LENS_STEP_MAX
                          and R['EY5_window_alpha'] <= EY5_CLEAR_MAX and R['EY5_mirror'] <= EY5_MIRROR_MAX
                          and EY5_GLOW[0] <= R['EY5_glow'] <= EY5_GLOW[1] and R['EY5_glows'] == 1 and R['EY5_glow_edge'] <= EY5_GLOW_EDGE_MAX
                          and R['EY5_glow_area'] <= EY5_GLOW_AREA_MAX and at is not None and EY5_GLOW_AT[0] <= float(np.hypot(*at)) <= EY5_GLOW_AT[1] and at[1] > 0
-                         and R['EY5_edge_alpha'] <= EY5_EDGE_ALPHA_MAX and R['EY5_limbus_alpha'] >= EY5_LIMBUS_MIN and R['EY5_limbus_lum'] <= EY5_LIMBUS_LUM_MAX
-                         and R['EY5_limbus_width'] <= EY5_LIMBUS_WIDTH_MAX + 4 * tx
-                         and R['EY5_limbus_reach'][0] <= EY5_LIMBUS_REACH[0] + 2 * tx and R['EY5_limbus_reach'][1] >= EY5_LIMBUS_REACH[1] * max(R['EY5_limbus_reach'][0], tx))
+                         and R['EY5_edge_alpha'] <= EY5_EDGE_ALPHA_MAX and shaded)
     return R
 
 
@@ -820,6 +823,16 @@ MO2_TOL = 0.001         # DEFAULT (SL): a loop round the mouth may lie this far 
 TL1_MAX = 0.003         # DEFAULT (SL): half-width of the body's last ring: 1.5 x the least a section can have (form.HW_MIN)
 
 
+NO_COVER = 'no gill cover on this fish (skeleton.gills.step 0): its edge is not read'
+
+
+def no_cover(form):
+    """A record that says skeleton.gills.step 0, exactly, has a gill opening with no cover standing over it: a slit in a box of bone.
+    What the checks ask of a cover's free edge (PL1, PL3, GJ1's round, GC2) is then not applicable; one skin, no slivers, no crossing
+    and no dark hole (GJ1, GC1, GC3) still are."""
+    return any(p['name'] == 'gill cover' and p['step'] == 0 for p in getattr(form, 'PLATES', []))
+
+
 def plate_rows_check(C, V, form):
     """PL1: bone plates are geometry in one skin. Every plate row the cage lays (C['plate_rows']) reads as a step: its bevel row
     stands on the plate's step over the margin (over an opening, over the bare body under the free edge's fold), at no more than
@@ -834,8 +847,9 @@ def plate_rows_check(C, V, form):
     bad = []; share = []; edge = []; stepw = []
     bevel_of = {p['name']: float(p['bevel']) for p in getattr(form, 'PLATES', [])}
     along = lambda a, m: (lambda d, n: np.linalg.norm(d - (d * n).sum(1, keepdims=True) * n, axis=1))(V[a] - V[m], grad(form.sd_body, V[m]))
+    bare = no_cover(form)
     for p in rows:
-        if not p.get('bevel'): continue
+        if not p.get('bevel') or bare and p['name'] == 'gill cover': continue
         b, m = np.array(p['bevel'][1:-1], int), np.array(p['margin'][1:-1], int); e = lambda v: form.sd_body(V[v])      # the cage's own heights over the bare body
         whole = len(p['bevel']) == len(p['margin'])
         if whole:
@@ -857,7 +871,7 @@ def plate_rows_check(C, V, form):
     have = Counter(p['name'] for p in rows)
     if C.get('junctions') and 'gill cover' in names and have['gill cover'] < 2: bad.append('gill cover: no rows on its free margin')
     return dict(PL1_pass=not bad, PL1_rows=sorted(have), PL1_faults=bad, PL1_bevel_share_min=round(min(share), 2) if share else None,
-                PL1_edge_w_max_pctSL=round(max(edge) * 100, 3) if edge else None, PL1_step_w_max_bevels=round(max(stepw), 2) if stepw else None)
+                PL1_edge_w_max_pctSL=round(max(edge) * 100, 3) if edge else None, PL1_step_w_max_bevels=round(max(stepw), 2) if stepw else None, **(dict(PL1_note=NO_COVER) if bare else {}))
 
 
 PL3_TOP = 0.6           # DEFAULT: over an opening (the gill cover's slit) the plate stands to its own edge: the crest row of the round over the edge
@@ -881,6 +895,7 @@ def open_margin_check(C, V, form):
     the bevel row's height over the bare body where that is less); and the body's lip under it lies PL3_OPEN_MIN to PL3_OPEN_MAX behind the round's rearmost point along
     the skin, on PL3_ROW_MIN of the row's middle pairs. (At the outline's height the cover sloped down to the flap and the slit was
     closed under it: "bony plates read as creases and slabs in grey", ceiling round 4; 0.5 % SL behind a knife edge it was a black slot.)"""
+    if no_cover(form): return dict(PL3_pass=True, PL3_rows=0, PL3_note=NO_COVER)
     rows = [p for p in C.get('plate_rows') or [] if p.get('open')]; bad = []; top = []; gap = []
     for p in rows:
         b, m, l = (np.array(p[k][1:-1] if k != 'lip' else p.get('lip') or [], int) for k in ('bevel', 'margin', 'lip'))
@@ -1130,9 +1145,9 @@ def head_join_check(C, V, form, rec):
     def fn(k):
         f = F[k]; P = V[f]; n = np.cross(P[2] - P[0], P[-1] - P[1]) if len(f) == 4 else np.cross(P[1] - P[0], P[2] - P[0]); return n / (np.linalg.norm(n) + 1e-18)
     ang = lambda a, b: math.degrees(math.acos(float(np.clip(a @ b, -1, 1))))
-    turns, totals, thick, bad = [], [], [], []
+    turns, totals, thick, bad = [], [], [], []; bare = no_cover(form)
     for p in C.get('plate_rows') or []:
-        if not p.get('open'): continue
+        if not p.get('open') or bare: continue
         b, m, cr = p['bevel'], p['margin'], p.get('crest')
         if not cr or len(cr) != len(m): bad.append(f"{p['name']} {p['side']:+d}: no crest row: the edge is a corner"); continue
         if any(frozenset((x, y)) in sharp for r_ in (b, cr, m) for x, y in zip(r_[:-1], r_[1:])): bad.append(f"{p['name']} {p['side']:+d}: the round is shaded sharp")
@@ -1151,6 +1166,7 @@ def head_join_check(C, V, form, rec):
         if max(turns) > GJ1_TURN_MAX: bad.append(f"the skin turns {max(turns):.0f} deg at one row of the edge: a corner")
         if np.median(totals) < GJ1_TURN_MIN: bad.append(f"the skin turns {np.median(totals):.0f} deg over the edge: no rear face, a blade")
         if np.median(thick) < GJ1_THICK_MIN: bad.append(f"the edge is {np.median(thick) * 100:.2f} % SL thick: a shell")
+    elif bare: R['GJ1_note'] = NO_COVER
     elif C.get('junctions'): bad.append('no gill cover edge rows to read')
     # one skin: no crossing, no open edge in the cover's band
     x0 = rear - 0.08; band = [f for f, t in zip(F, T) if t in ('body', 'gill', 'cap') and x0 < V[f, 0].mean() < rear + GJ1_REACH]
@@ -1252,9 +1268,9 @@ def gill_skin_check(C, V, form, rec, pix=GC3_PIX):
     R.update(GC1_sharp_edges=len(sharp), GC1_sunk=len(sunk), GC1_flat_walls=len(walls), GC1_preop_dihedral_max_deg=round(dmax, 1))
     R['GC1_pass'] = not sharp and not sunk and not walls and dmax <= GC1_DIHEDRAL_MAX
     # GC2: the free edge
-    te, tb, bad = [], [], []
+    te, tb, bad = [], [], []; bare = no_cover(form)
     for p in rows:
-        if not p.get('open'): continue
+        if not p.get('open') or bare: continue
         cr = p.get('crest') or p['margin']; b = p['bevel']
         if len(cr) != len(p['margin']) or len(b) != len(cr): bad.append(f"{p['name']} {p['side']:+d}: no fold rows"); continue
         k_ = slice(PL1_EDGE_END, len(cr) - PL1_EDGE_END) if len(cr) > 2 * PL1_EDGE_END + 1 else slice(1, len(cr) - 1)
@@ -1263,7 +1279,8 @@ def gill_skin_check(C, V, form, rec, pix=GC3_PIX):
         te.append(float(np.median(ec))); tb.append(float(np.median(eb)))
         if not GC2_EDGE[0] <= te[-1] <= GC2_EDGE[1]: bad.append(f"{p['name']} {p['side']:+d}: the free edge is {te[-1] * 100:.2f} % SL thick")
         if tb[-1] < GC2_TAPER * te[-1]: bad.append(f"{p['name']} {p['side']:+d}: the cover does not thin to its edge (bone {tb[-1] * 100:.2f} % SL)")
-    if C.get('junctions') and not te: bad.append('no gill cover edge to read')
+    if bare: R['GC2_note'] = NO_COVER
+    elif C.get('junctions') and not te: bad.append('no gill cover edge to read')
     R.update(GC2_edge_pctSL=[round(t * 100, 3) for t in te], GC2_bone_pctSL=[round(t * 100, 3) for t in tb], GC2_faults=bad, GC2_pass=not bad)
     # GC3: the opening seen from the side, below, behind
     tris, dark = [], []
@@ -1724,8 +1741,8 @@ def teeth_check(C, V, form, rec):
     from . import ao_style as AO
     D = rec.get('dentition') or {}; T = C.get('teeth') or {}; ST = ((AO.from_cage(C) or {}).get('teeth')) or {}
     if D.get('teeth') and ST: D = dict(D, teeth=AO.style_teeth(D['teeth'], ST))      # (a style's teeth are counted as the style draws them)
-    ed = T.get('edge') or (None, None); S = [q for up, e in zip((True, False), ed) for q in TE.slots(D, up, e)] if D.get('teeth') else []
-    seen = sum(q[2] * D.get('f', 1.0) >= TE.SEEN for q in S); want = 2 * (seen if seen >= TH1_SEEN_MIN * len(S) else len(S))      # (a row's last teeth, too small to be drawn, are the map's: teeth.SEEN)
+    ed = T.get('edge') or (None, None); S = [q for up, e in zip((True, False), ed) for sg in (1, -1) for q in TE.slots(D, up, e, sg)] if D.get('teeth') else []
+    seen = sum(q[2] * D.get('f', 1.0) >= TE.SEEN for q in S); want = (seen if seen >= TH1_SEEN_MIN * len(S) else len(S))      # (a row's last teeth, too small to be drawn, are the map's: teeth.SEEN)
     got = len(T.get('root', []))
     if not want: return dict(TH1_record=0, TH1_built=got, TH1_pass=got == 0)
     if not got: return dict(TH1_record=want, TH1_built=0, TH1_pass=False)
@@ -1806,6 +1823,7 @@ FN_OUTER_MIN = 0.25     # DEFAULT: the tail's two outer rays are at least this s
                         # 0.6-0.8, drawn to a point 0.3). With every ray ended somewhere on the outline, lobe edges included, the outer
                         # rays had no length (0.00-0.12 on the 27 traced tails): the rays ran into the lobes' leading edges, cells
                         # folded behind them and the lobe tips were cut off (export r7, trevally)
+PF_ROOT_SHARE = 0.8     # DEFAULT: ... which is this share of the largest rest angle (fins.PAIR_REST_OUT 25); asked of a fin the record holds open too
 PF_LAST_MIN = 0.1       # DEFAULT: where a paired fin's rear edge stands on its root line, its last ray is at least this share of its
                         # longest (it had no length: every ray ended on the rear edge, down to the root, and fanned out of the corner)
 PF_STAND_TOL = 1.15     # DEFAULT: a paired fin's tip may stand off its root line's plane by fins.PAIR_STAND and this much over
@@ -1873,7 +1891,7 @@ def paired_fin_checks(sheets, form):
         if side_ray(O, B[0] - B[-1]) > 0 and np.linalg.norm(O[0] - B[-1]) < EDGE_FAIR_TOL: last.append(float(Lc[-1] / (Lc.max() + 1e-15)))
         # PF6: how far the sheet stands off the plane of its root line; a blade that lies against the body was pushed out by it
         clear = float(form.sd_body(V[blade_pts(dist, f)]).min()) if blade_pts(dist, f).any() else 1.0
-        stand.append((float((sg * Q[..., 2]).max()), clear))
+        if not f.get('open'): stand.append((float((sg * Q[..., 2]).max()), clear))      # (a fin the record holds open stands off as far as its angle takes it: PB2)
         # PF7: a fin hung under the belly (its root line on the midline side of PAIR_GAP x 2) has turned out at its root: the
         # cells of its base lie near the blade's plane (PF_HANG_MAX of the out angle), no curtain hanging straight down first
         if np.abs(V[0, :, 2]).max() < 2.5 * PAIR_GAP and blade.any():
@@ -1881,7 +1899,7 @@ def paired_fin_checks(sheets, form):
             if base_c.any(): hang.append((float(np.degrees(np.arccos(np.clip(n[base_c] @ mb, -1, 1))).max()), PF_HANG_MAX * float(f['out'])))
         # PF8: a fin on the flank (root line off the midline) lies along the skin under it: no blade point further off it than
         # PAIR_HUG (off the side outline, the skin is the outline's edge)
-        if np.abs(V[0, :, 2]).max() >= 2.5 * PAIR_GAP and blade_pts(dist, f).any():
+        if np.abs(V[0, :, 2]).max() >= 2.5 * PAIR_GAP and blade_pts(dist, f).any() and not f.get('open'):
             # off the skin: the gap in z (off the side outline, to the outline's edge), or the body's own distance where that is less
             # (critic loop round 2: near the belly line, where the flank turns under, the z gap reads a fin draped along the skin as
             # standing off it; a flat blade standing off a narrowing flank is far off by both)
@@ -1904,10 +1922,11 @@ def paired_fin_checks(sheets, form):
     R['PF3_turned_area_share'] = round(turned, 4); R['PF3_blade_bend_deg'] = round(max(flat), 1); R['PF3_blade_crease_deg'] = round(max(crease), 1)
     # a fin at rest (record fins.<name>.rest: the pectoral) is read for creases, any other for its bend off its mean plane (a cup)
     R['PF3_pass'] = turned <= PF_TURNED_MAX and max(c_ if f_.get('rest') else b_ for c_, b_, (_, f_) in zip(crease, flat, sheets.values())) <= PF_FLAT_MAX
-    R['PF4_root_to_skin_deg'] = round(max(root), 1) if root else None; R['PF4_pass'] = not root or max(root) <= PF_ROOT_MAX
+    held = max([float(f_.get('open') or 0.0) for _, f_ in sheets.values()])      # (a fin the record holds open has turned further over the same base: the same share of its angle, PF_ROOT_SHARE)
+    R['PF4_root_to_skin_deg'] = round(max(root), 1) if root else None; R['PF4_pass'] = not root or max(root) <= max(PF_ROOT_MAX, PF_ROOT_SHARE * held)
     R['PF5_last_ray_share'] = round(min(last), 3) if last else None; R['PF5_pass'] = not last or min(last) >= PF_LAST_MIN
     over = [s_ for s_, cl in stand if s_ > PF_STAND_TOL * PAIR_STAND and cl > 3 * PAIR_CLEAR]
-    R['PF6_tip_stand_pctSL'] = round(max(s_ for s_, _ in stand) * 100, 2); R['PF6_pass'] = not over
+    R['PF6_tip_stand_pctSL'] = round(max(s_ for s_, _ in stand) * 100, 2) if stand else None; R['PF6_pass'] = not over
     R['PF7_under_root_bend_deg'] = round(max(h_ for h_, _ in hang), 1) if hang else None; R['PF7_pass'] = all(h_ <= m_ for h_, m_ in hang)
     R['PF8_flank_stand_pctSL'] = round(max(hug) * 100, 2) if hug else None; R['PF8_pass'] = not hug or max(hug) <= PF_HUG_TOL * PAIR_HUG
     return R
@@ -1925,6 +1944,7 @@ PB_TIP = (0.02, 0.06)     # DEFAULT (SL): ... and its tip (the point farthest fr
                           # tips lifted 2-6 % SL, not lying on the flank as a sticker)
 PB_TALL = 0.6             # DEFAULT: in the side view a pectoral is no taller than this share of the body's depth at its root (critique r1 5.1:
                           # the snapper's stood as tall as the body, its specimen's erect fan)
+PB_OPEN_TOL = 8.0         # DEFAULT (deg): a fin the record holds open (skeleton.pectoral.open) stands off the fish's side plane by that angle, this much more or less, over the outer half of its blade
 PB_GAP = 0.003            # DEFAULT (SL): over its fleshy base the fin lies within this of the skin (no daylight between root and body)
 PB_LOBE_MIN = 0.5         # DEFAULT: the fleshy base is the body's own: the form stands at least this share of its lobe's step (form.LOBE) off the bare
                           # body somewhere along the root line (a lobe on the fin sheet was refused by PF4, 4 Dec: it goes in the form)
@@ -2013,6 +2033,8 @@ def pectoral_pose_checks(C, V, form, rec, fins=None):
     plane and the bare body's tangent plane under them);
     PB3 its tip (the point farthest from the root line's middle) stands PB_TIP off the skin (to its nearest point, form.foot);
     PB4 in the side view it is no taller than PB_TALL x the body's depth at its root;
+    (a fin the record holds open, skeleton.pectoral.open, is spread and stands off: PB1, PB3 and PB4, which ask a folded one, are left out, and PB2 reads its blade's angle
+    off the fish's side plane against the record's, PB_OPEN_TOL)
     PB5 fleshy base: every root row point is under the skin (form with its plates), the base band lies within PB_GAP of the
     skin, and the form carries a lobe under the fin's base (at least PB_LOBE_MIN x its step off the bare body there)."""
     from .fins import PAIR_BASE
@@ -2048,6 +2070,12 @@ def pectoral_pose_checks(C, V, form, rec, fins=None):
     R['PB4_height_over_depth'] = round(max(tall), 3); R['PB4_pass'] = max(tall) <= PB_TALL
     R['PB5_root_under_skin_max_pctSL'] = round(max(under) * 100, 3); R['PB5_base_gap_pctSL'] = round(max(gap) * 100, 3) if gap else None
     R['PB5_lobe_pctSL'] = round(min(lobe) * 100, 3)
+    if f.get('open'):
+        for k_ in ('PB1', 'PB3', 'PB4'): R.pop(k_ + '_pass')
+        off = []
+        for k in keys:
+            G = pectoral_grid(fins[k]); h = len(G) // 2; n = np.cross(G[h + 1:, 1:] - G[h:-1, :-1], G[h + 1:, :-1] - G[h:-1, 1:]).sum((0, 1)); off.append(float(np.degrees(np.arccos(abs(n[2]) / np.linalg.norm(n)))))
+        R['PB2_open_deg'] = [round(v, 1) for v in off]; R['PB2_pass'] = max(abs(v - f['open']) for v in off) <= PB_OPEN_TOL
     st = (getattr(form, 'LOBE', None) or {}).get('step', 0.0); R['PB5_lobe_step_pctSL'] = round(st * 100, 3)
     R['PB5_pass'] = max(under) < 0 and (not gap or max(gap) <= PB_GAP) and st > 0 and min(lobe) >= PB_LOBE_MIN * st
     return R
@@ -2605,9 +2633,9 @@ def far_checks(out, st):
     R = {}; lods = st.get('lods') or {}; far = st.get('far') or {}
     R['FL1_levels'] = {k: (v.get('meshes'), v.get('surfaces')) for k, v in lods.items()}
     R['FL1_pass'] = bool(lods) and all(v.get('meshes') == 1 and 1 <= (v.get('surfaces') or 0) <= 2 for v in lods.values())
-    R['FL2_levels'] = {k: dict(interior_tris=v.get('interior_tris'), open_edges=v.get('open_edges'), socket_depth=v.get('socket_depth')) for k, v in lods.items()}
+    R['FL2_levels'] = {k: dict(interior_tris=v.get('interior_tris'), open_edges=v.get('open_edges'), socket_depth=v.get('socket_depth'), socket_lid=v.get('socket_lid'), eye_upright=v.get('eye_upright')) for k, v in lods.items()}
     R['FL2_pass'] = bool(lods) and all(v.get('interior_tris') == 0 and v.get('open_edges') == 0 and v.get('socket_depth') is not None
-                                       and v['socket_depth'] <= FL_SOCKET_MAX for v in lods.values())
+                                       and v['socket_depth'] <= FL_SOCKET_MAX and (v.get('socket_lid') is None or v['socket_lid'] < 0.0) and (v.get('eye_upright') is None or v['eye_upright'] > 0.7) for v in lods.values())      # (the lid behind the flat eye, the eye the right way up; packs from before 29 Dec do not say)
     shared = {}
     for k in lods:
         gp = os.path.join(out, f'fish_{k}.glb')
@@ -2639,7 +2667,7 @@ NL_TRIS = (3.0, 7.0)     # DEFAULT: its triangles, x the plain level's: enough t
 def near_checks(st):
     """NL1 (export stage): the near level (cage/near.py) from what it measured on itself (near.audit)."""
     n = st.get('near') or {}; k = (n.get('tris_all') or 0) / max(st.get('tris_total') or 1, 1); R = {'NL1_near': dict(n, x_plain=round(k, 2))}
-    R['NL1_pass'] = bool(n) and n['off_p95_pctSL'] <= NL_OFF_MAX and not n.get('off_points') and n['turned_share'] <= NL_TURNED_MAX and n['torn_edges'] == 0 and n['lips_apart_pctSL'] <= NL_LIPS_MAX and not n.get('teeth_out') and NL_TRIS[0] <= k <= NL_TRIS[1]
+    R['NL1_pass'] = bool(n) and n['off_p95_pctSL'] <= NL_OFF_MAX and not n.get('off_points') and n['turned_share'] <= NL_TURNED_MAX and n['torn_edges'] == 0 and not n.get('covers_flat') and n['lips_apart_pctSL'] <= NL_LIPS_MAX and not n.get('teeth_out') and NL_TRIS[0] <= k <= NL_TRIS[1]
     return R
 
 
@@ -2668,7 +2696,7 @@ def ex_checks(out, st):
         sw = next((n['extras']['alien_ocean']['swim'] for n in js.get('nodes', []) if n.get('name') == 'rig' and 'alien_ocean' in n.get('extras', {})), None)
         fx = next((m.get('extras', {}).get('alien_ocean', {}).get('backlight') for m in js.get('materials', []) if m.get('name') == 'fins'), None)
         lx = next((m.get('extras', {}).get('alien_ocean', {}).get('lighting') for m in js.get('materials', []) if m.get('name') == 'interior'), None)
-        em = {m['name']: dict(extensions=sorted(m.get('extensions', {})), alphaMode=m.get('alphaMode', 'OPAQUE'), extras=bool(m.get('extras', {}).get('alien_ocean', {}).get('eye')))
+        em = {m['name']: dict(extensions=sorted(m.get('extensions', {})), alphaMode=m.get('alphaMode', 'OPAQUE'), extras=bool(m.get('extras', {}).get('alien_ocean', {}).get('eye')), **({'ball': True} if (m.get('extras', {}).get('alien_ocean', {}).get('eye') or {}).get('dome') else {}))
               for m in js.get('materials', []) if m.get('name') in ('eye', 'cornea', 'eye_lens')}
     else:
         sw = st.get('swim_extras'); fx = st.get('fin_backlight'); lx = st.get('lining_lighting'); em = st.get('eye_materials')
@@ -2679,8 +2707,8 @@ def ex_checks(out, st):
     R['EX8_pass'] = bool(pe is not None and p1 is not None and shr is not None and 0 < pe <= EYE_TRIS_MAX and 0 < p1 <= EYE_LOD1_TRIS_MAX and shr <= EYE_SHARE_MAX)
     # EX15 the eye's materials: core glTF only, the cornea blended, the shine set and the film's numbers in the extras
     R['EX15_eye_materials'] = em
-    R['EX15_pass'] = bool(em) and {'eye', 'cornea'} <= set(em) and all(not v.get('extensions') and v.get('extras') for v in em.values()) \
-        and em['cornea'].get('alphaMode') == 'BLEND' and em['eye'].get('alphaMode', 'OPAQUE') == 'OPAQUE'
+    R['EX15_pass'] = bool(em) and ({'eye'} if em.get('eye', {}).get('ball') else {'eye', 'cornea'}) <= set(em) and all(not v.get('extensions') and v.get('extras') for v in em.values()) \
+        and em.get('cornea', dict(alphaMode='BLEND')).get('alphaMode') == 'BLEND' and em['eye'].get('alphaMode', 'OPAQUE') == 'OPAQUE'      # (an eye drawn as a clear ball has no second shell over it)
     need = ('wave', 'beat_law', 'clips')
     R['EX6_pass'] = bool(sw) and all(k in sw for k in need) and bool(sw['wave'].get('amplitude_envelope_BL')) and bool(sw['wave'].get('lam_BL')) \
         and len(sw['wave'].get('envelopes_by_speed') or []) >= 2 and all(len(r) == 3 for r in sw['wave']['amplitude_envelope_BL'])
@@ -2734,7 +2762,7 @@ def planted_fins(C0, form, rec):
         PL['PF1 (one fin moved 1 % SL across the midline)'] = not paired_fin_checks({**sh, n0: (v1, f0)}, form)['PF1_pass']
         base_ = paired_fin_checks(sh, form)
         if base_['PF5_last_ray_share'] is not None: PL['PF5 (no last ray: every ray ended on the rear edge down to the root)'] = not paired_fin_checks(fault('nolast'), form)['PF5_pass']
-        if max(f['out'] for _, f in sh.values()) >= 20 and base_['PF6_tip_stand_pctSL'] < 100 * PF_STAND_TOL * PAIR_STAND:
+        if max(f['out'] for _, f in sh.values()) >= 20 and base_['PF6_tip_stand_pctSL'] is not None and base_['PF6_tip_stand_pctSL'] < 100 * PF_STAND_TOL * PAIR_STAND:
             wing = paired_fin_checks(fault('wing'), form)
             if wing['PF6_tip_stand_pctSL'] > 100 * PF_STAND_TOL * PAIR_STAND: PL['PF6 (the record out angle on a long fin: the tip stands far off the body, a needle from below)'] = not wing['PF6_pass']
         if base_.get('PF8_flank_stand_pctSL') is not None and base_['PF8_pass']:
@@ -2762,10 +2790,11 @@ def planted_pectoral(C0, V0, form, rec):
         return out
     run = lambda fins, form_=form: pectoral_pose_checks(C0, V0, form_, rec, fins={**C0['fins'], **fins})
     PL['PB planted baseline passes'] = all(v for k, v in run({}).items() if k.endswith('_pass'))
-    w = run(built('wing')); PL['PB1 (the record out angle as a flat blade: the pectorals stand out as ears)'] = not w['PB1_pass']
-    PL['PB3 (the same: the tip far off the skin)'] = not w['PB3_pass']
+    if not f.get('open'):
+        w = run(built('wing')); PL['PB1 (the record out angle as a flat blade: the pectorals stand out as ears)'] = not w['PB1_pass']
+        PL['PB3 (the same: the tip far off the skin)'] = not w['PB3_pass']
     PL['PB2 (round 1 rule: the fin laid flat on the flank, a sticker)'] = not run(built('sticker'))['PB2_pass']
-    if f.get('edge_open') and np.ptp(np.asarray(f['edge_open'], float)[:, 1]) > np.ptp(np.asarray(f['edge'], float)[:, 1]) * 1.05:
+    if not f.get('open') and f.get('edge_open') and np.ptp(np.asarray(f['edge_open'], float)[:, 1]) > np.ptp(np.asarray(f['edge'], float)[:, 1]) * 1.05:
         PL['PB4 (the specimen\'s erect fan kept at rest: as tall as the body)'] = not run(built('erect'))['PB4_pass']
     r2 = _c.deepcopy(rec); r2['fins']['fault'] = 'nolobe'
     from .form import Form
@@ -2860,10 +2889,12 @@ def planted_eyes(C0, V0):
     if all('rim_in' in e['uv'] for e in C0['eyes']): uv.update(rim_in=min(e['uv']['rim_in'] for e in C0['eyes']), rim_out=max(e['uv']['rim_out'] for e in C0['eyes']))
     ball = EM._lin(EY.get('ball', [0.17, 0.16, 0.15])); lk0 = EY.get('look') or {}; round_pupil = lk0.get('shape', 'round') == 'round' and lk0.get('notch') is None and not lk0.get('oval')
     base, nrm, orm, info = EM.iris_maps(EY, uv, n); crgba, corm, _ = EM.cornea_maps(uv, n, ball)
+    BR, EY = dict(EY, brow=EY.get('brow') or {'over': 0.1}), {k: v for k, v in EY.items() if k != 'brow'}      # (the faults of an open eye's shade, whatever this one wears; one under a brow has none)
     M0 = dict(base=base, normal=nrm, orm=orm, cornea=crgba, cornea_orm=corm, info=info); look = lambda **kw: eye_look_checks({**M0, **kw}, uv, kw.pop('EY', EY), edges)
     if str(info['designer']).startswith('SKIPPED'):
         PL['EY4 (no iris designer: node missing, a plain disc)'] = not look()['EY4_pass']; return PL
-    PL['EY4 EY5 planted baseline passes'] = look()['EY4_pass'] and look()['EY5_pass']
+    PL['EY4 EY5 planted baseline passes'] = look()['EY4_pass'] and look()['EY5_pass'] and look(cornea=EM.cornea_maps(uv, n, ball, brow=BR['brow'])[0], EY=BR)['EY5_pass']
+    PL['EY5 (the shade painted on the shell under a brow: black specks before the skin at the front of the eye)'] = not look(EY=BR)['EY5_pass']
     x, y, s, a = EM.grid(n); iris = ((s > uv['pupil']) & (s < uv['iris_edge']))[..., None]; pup = s < uv['pupil']; rim = uv['rim']
     flat = np.where(iris, base[(s > uv['pupil']) & (s < uv['iris_edge'])].mean(0), base)
     PL['EY4 (iris one flat colour: a bezel ring)'] = not look(base=flat)['EY4_pass']
@@ -3348,6 +3379,8 @@ def planted(C0, V0, VN0, form, rec):
     PL['FL2 (a far LOD keeping the mouth lining)'] = not ex(lods=_lv(interior_tris=120))['FL2_pass']
     PL['FL2 (an opening left uncapped: the head see-through at the gape)'] = not ex(lods=_lv(open_edges=13))['FL2_pass']
     PL['FL2 (the eye socket left deep under the flat disc: a dark wall beside it)'] = not ex(lods=_lv(socket_depth=0.57))['FL2_pass']
+    PL['FL2 (the flat eye on its head)'] = not ex(lods=_lv(eye_upright=-1.0))['FL2_pass']
+    PL['FL2 (the lid of the eye socket in front of the flat eye: a brow over it)'] = not ex(lods=_lv(socket_lid=0.082))['FL2_pass']
     PL['FL3 (each far GLB embedding its own maps)'] = not ex(far=dict(good['far'], shared=dict(LOD1=['<embedded>'], LOD2=list(FL_FILES))))['FL3_pass']
     PL['FL4 (caps the lit lining colour: brown planes in an open mouth)'] = not ex(far=dict(good['far'], cap_rgb=[84.1, 65.5, 63.8]))['FL4_pass']
     PL['FL5 planted baseline passes'], PL['FL5 (an atlas with black past the skin and beside the eye patch)'] = [

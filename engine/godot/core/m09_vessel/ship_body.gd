@@ -4,11 +4,11 @@
 ##   Lamps and engines sit on one axle across the ship at her lap, each with its own drive. An engine tips up and down as far as TIP; the push of the two sides differs in a turn, and on the spot one of them runs backwards.
 ##   The tail is a soft fan on a hinge between two rams: it lies into a turn like a rudder, and it is never quite still, as a fish's is not. It wags when the ship greets her.
 ## step(dt, w): w = {throttle: Vector3 (x right, y up, z ahead, -1..1), yaw_rate, gap: Vector2 (how far the aim lies from the nose: yaw, pitch), pitch, pitch_rate, look: Vector2 (where the lamps should point, from the nose), ears: Vector2 (what its mood
-## adds to the engines, left and right), awake: 0..1, wag: true in the tick it greets}
+## adds to the engines, left and right), idle: Vector2 (how fast each screw turns with nothing asked of it: ship_start.gd), awake: 0..1, wag: true in the tick it greets}
 extends RefCounted
 const TIP := 1.75      # rad an engine tips up or down at most: a little over straight up
 const TIPS := 3.0; const EASE := 7.0      # rad/s at most; how quickly it closes in
-const LAMP_REST := -0.10; const LAMP_UP := 0.70; const LAMP_DOWN := -1.30; const PAN := 0.62      # rad: a little down at rest, so that the light lies on the ground ahead
+const LAMP_REST := -0.03; const LAMP_UP := 0.70; const LAMP_DOWN := -1.30; const PAN := 0.62      # rad: a little down at rest, so that the light lies on the ground ahead
 const LAY := 0.55; const TAIL_MOST := 0.62      # s: rad of tail for each rad/s of turn; rad: then the rams are at their end
 const STIFF := 70.0; const DAMP := 11.0      # the soft joint
 var lamp := LAMP_REST; var pan := 0.0      # rad: up +, left +
@@ -20,7 +20,7 @@ func step(dt: float, w: Dictionary) -> void:
 	if dt > 0.05:      # its soft joints would swing up in longer steps
 		var n := ceili(dt / 0.05); for i in n: step(dt / n, w if i == 0 else w.merged({"wag": false}, true))
 		return
-	var t: Vector3 = w.throttle; var gap: Vector2 = w.gap; var ears: Vector2 = w.ears; var look: Vector2 = w.look; var k := 1.0 - exp(-14.0 * dt)
+	var t: Vector3 = w.throttle; var gap: Vector2 = w.gap; var ears: Vector2 = w.ears; var look: Vector2 = w.look; var idle: Vector2 = w.get("idle", Vector2.ZERO); var k := 1.0 - exp(-14.0 * dt)
 	if fault == "late lamps": k = 1.0 - exp(-1.2 * dt)
 	lamp += (clampf(look.y + LAMP_REST, LAMP_DOWN, LAMP_UP) - lamp) * k; pan += (clampf(look.x, -PAN, PAN) - pan) * k
 	# the push she asks for, in the hull's own directions: she goes up in the world, however the nose stands
@@ -32,7 +32,7 @@ func step(dt: float, w: Dictionary) -> void:
 		goal = clampf(goal * smoothstep(0.03, 0.18, much) + float(w.pitch_rate) * 0.5 * (1.0 - absf(p.y)) + ears[i] * (1.0 - smoothstep(0.1, 0.4, much)), -TIP, TIP)
 		if fault == "stiff engines": goal = clampf(goal, -0.42, 0.42)
 		engine[i] += clampf((goal - engine[i]) * (1.0 - exp(-EASE * dt)), -TIPS * dt, TIPS * dt)
-		spin[i] += ((-much if back else much) + 0.05 * float(w.awake) - spin[i]) * (1.0 - exp(-3.0 * dt))
+		spin[i] += ((-much if back else much) + idle[i] * (1.0 - much) - spin[i]) * (1.0 - exp(-3.0 * dt))
 	# the tail: a rudder, a push to the side, and a slow wave that grows as the ship goes
 	if w.get("wag", false): _wag = 1.0
 	_wag = maxf(0.0, _wag - dt / 1.6); _wave = wrapf(_wave + dt * TAU * (0.28 + 0.5 * clampf(absf(t.z), 0.0, 1.0) + 1.5 * _wag), -PI, PI)

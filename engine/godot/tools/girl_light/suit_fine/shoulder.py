@@ -51,19 +51,34 @@ def mend(P, I, K, W, loose, names, pose, bones):
         new[F] = splu(N.tocsc()).solve(r).reshape(-1, 3); low[F] *= ramp(.006, .05, d[F]); own[F] = np.maximum(own[F], 1 - ramp(.75, 1., d[F] / wide[F]))
         print("shoulder", side, len(F), "points, moved", np.round(np.percentile(np.linalg.norm(new[F] - V[F], axis=1) * 1000, [50, 90, 100]), 1), "mm")
     return new[key], D[key], low[key], own[key]
+def parted(b):      # the near body's points, its triangles and which piece each is of (pieces.png), and a cloud of points all over some of them
+    from PIL import Image
+    Z = np.asarray(Image.open(HERE + "/pieces.png")).astype(int); grid = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)]) / 6.; pr = b.prim("girl_suit_LOD0"); P, I = b.get(pr, "POSITION").astype(float), b.tris(pr); c = np.clip((b.get(pr, "TEXCOORD_0")[I].mean(1) * len(Z)).astype(int), 0, len(Z) - 1)
+    return P, I, Z[c[:, 1], c[:, 0]], lambda T: np.einsum("gk,tki->tgi", grid, P[T]).reshape(-1, 3)
+
+def moved(b, was, new):      # the same places in all three bodies
+    tree = cKDTree(was)
+    for lod in range(3): pr = b.prim("girl_suit_LOD%d" % lod); V = b.get(pr, "POSITION"); d, i = tree.query(V); k = d < 1e-5; V[k] = new[i[k]]; b.put(pr, "POSITION", V)
+
+def sits(b, reach=.055, into=.004, give=.014, far=.075):
+    """The collar floated up to four centimetres over her back: from behind one looked under it, into the dark. Its lower edge comes down a little (give) and the cloth rises to it for the rest, in one slope from her back to her neck; the straps lie on that slope. (The collar alone, drawn down all the way, hung over her back like a tongue.)"""
+    P, I, q, dense = parted(b); C = P[np.unique(I[q == 9])]; mid = (C.min(0) + C.max(0)) / 2; S = dense(I[q == 0]); S = S[(S[:, 1] > 1.10) & (S[:, 1] < 1.26)]; turn = lambda x: np.arctan2(x[:, 0] - mid[0], x[:, 2] - mid[2]); wide = lambda x: np.hypot(x[:, 0] - mid[0], x[:, 2] - mid[2])
+    out = wide(C) > .070; low = np.percentile(C[out][:, 1], 3); rim = np.median(wide(C[out & (C[:, 1] < low + .003)])); S = S[np.abs(wide(S) - rim) < .004]; way = np.arange(72) * np.pi / 36; near = np.abs((turn(S)[:, None] - way + np.pi) % (2 * np.pi) - np.pi) < .07
+    top = np.array([S[k, 1].max() if k.any() else np.nan for k in near.T]); top = np.interp(way, way[np.isfinite(top)], top[np.isfinite(top)], period=2 * np.pi); w = np.exp(-(((way[:, None] - way + np.pi) % (2 * np.pi) - np.pi) / .16) ** 2); top = w @ top / w.sum(1); gap = np.clip(low - top + into, 0, .05); down = np.minimum(gap, give)
+    round_ = lambda x, v: np.interp(turn(x), way, v, period=2 * np.pi); new = C.copy(); new[:, 1] -= round_(C, down) * np.clip((low + reach - C[:, 1]) / reach, 0, 1); moved(b, C, new)
+    X = P[np.unique(I[np.isin(q, (0, 5, 6))])]; X = X[(X[:, 1] > 1.0) & (wide(X) < rim + far)]; d = np.hypot(np.maximum(wide(X) - rim, 0), np.minimum(X[:, 1] - round_(X, top), 0)); new = X.copy(); new[:, 1] += round_(X, gap - down) * (1 - ramp(0, far, d)); moved(b, X, new); print("collar: its edge came down by up to %.1f mm, the cloth rose to it by up to %.1f" % (down.max() * 1000, (new - X)[:, 1].max() * 1000))
+
 def aside(b, gap=.002):
     """Her two shoulder straps ran up to eighteen millimetres deep through the ribs of the collar, and their edge came out of it like a saw. They lie so much further out now, and as high above the shoulder as before"""
-    from PIL import Image
-    Z = np.asarray(Image.open(HERE + "/pieces.png")).astype(int); grid = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)]) / 6.; pr = b.prim("girl_suit_LOD0"); P, I = b.get(pr, "POSITION").astype(float), b.tris(pr); c = np.clip((b.get(pr, "TEXCOORD_0")[I].mean(1) * len(Z)).astype(int), 0, len(Z) - 1); q = Z[c[:, 1], c[:, 0]]
-    dense = lambda T: np.einsum("gk,tki->tgi", grid, P[T]).reshape(-1, 3); C = dense(I[q == 9]); S = P[I[q == 0]]; S = dense(I[q == 0][(S[:, :, 1].min(1) > 1.12) & (S[:, :, 1].max(1) < 1.26)]); mid = (C.min(0) + C.max(0)) / 2; mid[1] = 0; flat = np.array([1., 0, 1.])
+    P, I, q, dense = parted(b)
+    C = dense(I[q == 9]); S = P[I[q == 0]]; S = dense(I[q == 0][(S[:, :, 1].min(1) > 1.12) & (S[:, :, 1].max(1) < 1.26)]); mid = (C.min(0) + C.max(0)) / 2; mid[1] = 0; flat = np.array([1., 0, 1.])
     turn = lambda x: np.arctan2(x[:, 2] - mid[2], x[:, 0] - mid[0]); wide = lambda x: np.linalg.norm((x - mid) * flat, axis=1); rim = cKDTree(np.c_[turn(C) * .08, C[:, 1]])      # how far out the collar goes, at each place round it and each height
     def inside(x): k = rim.query_ball_point(np.c_[turn(x) * .08, x[:, 1]], .006); return np.array([wide(C[j]).max() if len(j) else 0 for j in k]) + gap - wide(x)
     ground = cKDTree(S[:, [0, 2]]); high = lambda x: np.array([S[j, 1].max() if len(j) else np.nan for j in ground.query_ball_point(x[:, [0, 2]], .003)])      # the shoulder under a place: the highest cloth there
     s = np.unique(I[np.isin(q, (5, 6))]); s = s[P[s, 1] > 1.08]; X = P[s]; new = X.copy(); far = np.linalg.norm(X[:, None] - X[None], axis=2); near = 1 - ramp(.015, .070, far); w = np.exp(-(far / .010) ** 2); w /= w.sum(1)[:, None]; way = (X - mid) * flat; way /= np.linalg.norm(way, axis=1)[:, None]; go = np.zeros(len(X))
     for _ in range(6):
         go += w @ (np.clip(inside(new), 0, .03)[None] * near).max(1); new = X + way * go[:, None]; up = w @ np.clip(np.nan_to_num(high(new) - high(X)), -.015, .004); new[:, 1] = X[:, 1] + up * ramp(0, .002, go)
-    print("straps: %d points moved, up to %.1f mm; still in the collar: %d, was %d" % ((go > 1e-4).sum(), np.linalg.norm(new - X, axis=1).max() * 1000, (inside(new) > gap).sum(), (inside(X) > gap).sum())); tree = cKDTree(X)
-    for lod in range(3): pr = b.prim("girl_suit_LOD%d" % lod); V = b.get(pr, "POSITION"); d, i = tree.query(V); k = d < 1e-5; V[k] = new[i[k]]; b.put(pr, "POSITION", V)
+    print("straps: %d points moved, up to %.1f mm; still in the collar: %d, was %d" % ((go > 1e-4).sum(), np.linalg.norm(new - X, axis=1).max() * 1000, (inside(new) > gap).sum(), (inside(X) > gap).sum())); moved(b, X, new)
 
 def finer(b, pr, arm, most=.009):
     """Round the armhole the cloth gets more corners before it is laid: it bends most there, and with a corner every two centimetres the knitted ribs broke into zigzags as soon as an arm reached forward (seen in the garden, 28 Dec 2026)"""
@@ -78,7 +93,7 @@ if __name__ == "__main__":
     from bodyfile import Body
     here, there = (os.path.join(os.path.dirname(os.path.abspath(q)), "girl_bind.json") for q in sys.argv[1:3]); bones = json.load(open(here))["bones"]; os.system('%s %s/arm_bones.py %s %s' % (sys.executable, HERE, here, there)); b = Body(sys.argv[1]); was = list(b.names); z = np.load(HERE + "/shoulder_poses.npz"); names = [str(q) for q in z["names"]]; pose = z["M"][:, [names.index(q) for q in b.names]].astype(float); get = lambda pr, k: b.get(pr, k).copy(); part = lambda q: q / np.iinfo(q.dtype).max if q.dtype.kind == "u" else q.astype(float)
     hang = lambda pr: (lambda J, W, d: ([np.add.at(d, (np.arange(len(d)), J[:, a]), W[:, a]) for a in range(4)], d / d.sum(1)[:, None])[1])(get(pr, "JOINTS_0").astype(int), part(get(pr, "WEIGHTS_0")), np.zeros((len(get(pr, "JOINTS_0")), len(was)))); both = lambda D: np.stack([D[:, [i for i, q in enumerate(was) if q.startswith(("upperarm",) + FORE) and q.endswith("_" + e)]].sum(1) for e in "lr"], 1)
-    aside(b); pr = b.prim("girl_suit_LOD0"); finer(b, pr, lambda: both(hang(pr)).max(1)); P0 = get(pr, "POSITION"); new = shaped(P0.astype(float), both(hang(pr)), bones).astype(np.float32); print("sleeves: up to %.1f mm fuller, %.1f slimmer" % ((lambda d: (d.max(), -d.min()))(((new - P0) * get(pr, "NORMAL")).sum(1) * 1000))); done = mend(new, b.tris(pr), get(pr, "JOINTS_0").astype(int), part(get(pr, "WEIGHTS_0")), part(get(pr, "COLOR_0"))[:, 3], was, pose, bones); tree = cKDTree(P0); b.joints(named("l") + named("r")); arm = [i for i, q in enumerate(was) if q.startswith(("upperarm",) + FORE)]
+    sits(b); aside(b); pr = b.prim("girl_suit_LOD0"); finer(b, pr, lambda: both(hang(pr)).max(1)); P0 = get(pr, "POSITION"); new = shaped(P0.astype(float), both(hang(pr)), bones).astype(np.float32); print("sleeves: up to %.1f mm fuller, %.1f slimmer" % ((lambda d: (d.max(), -d.min()))(((new - P0) * get(pr, "NORMAL")).sum(1) * 1000))); done = mend(new, b.tris(pr), get(pr, "JOINTS_0").astype(int), part(get(pr, "WEIGHTS_0")), part(get(pr, "COLOR_0"))[:, 3], was, pose, bones); tree = cKDTree(P0); b.joints(named("l") + named("r")); arm = [i for i, q in enumerate(was) if q.startswith(("upperarm",) + FORE)]
     for lod in range(3):      # the lighter bodies' points are points of the near one
         pr = b.prim("girl_suit_LOD%d" % lod); I = b.tris(pr); P = get(pr, "POSITION"); d, i = tree.query(P); V, D, low, own = (q[i] for q in done); own = np.where(d < 1e-5, own, 0); on = own > 0; assert (d[own > 0] < 1e-5).all(); print("LOD", lod, on.sum(), "points; farthest from the near body's %.4f mm" % (d.max() * 1000))
         d0 = hang(pr); shape = both(d0); D = np.where(on[:, None], D, d0); sleeve = D[:, arm].sum(1) > 0; D = four(shared(D, P.astype(float), was, bones)); K = np.argsort(-D, 1)[:, :4]; W = np.take_along_axis(D, K, 1); there_ = shaped(P.astype(float), shape, bones); n = get(pr, "NORMAL"); n[sleeve] = leaning(P[sleeve].astype(float), n[sleeve].astype(float), shape[sleeve], bones); b.put(pr, "NORMAL", n); V = np.where(on[:, None], V, there_)

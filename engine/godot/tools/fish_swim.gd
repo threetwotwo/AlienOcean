@@ -26,7 +26,7 @@ func _initialize() -> void:
 	for k in 3:
 		var one := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = s.meshes[-1]; mm.instance_count = 1; one.multimesh = mm; one.custom_aabb = AABB(Vector3.ONE * -9.0, Vector3.ONE * 18.0); root.add_child.call_deferred(one); fish.append(one)
 	for k in fish[0].multimesh.mesh.get_surface_count():
-		var m: ShaderMaterial = fish[0].multimesh.mesh.surface_get_material(k); m.shader = plain; m.set_shader_parameter("head_tex", hm.tex); m.set_shader_parameter("who_on", 0.0)      # (the species as built: no table of single fishes here, and an empty one reads as a tail of twice the height)
+		var m: ShaderMaterial = fish[0].multimesh.mesh.surface_get_material(k); m.shader = plain; m.next_pass = null; m.set_shader_parameter("head_tex", hm.tex); m.set_shader_parameter("who_on", 0.0)      # (the species as built: no table of single fishes here, and an empty one reads as a tail of twice the height)
 		for q in a: if q.begins_with("wave="):      # another swim to try: a JSON {"rows": [[station, half swing, lag] ...]}
 			var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(q.substr(5)))
 			for n in 3: m.set_shader_parameter("wave_p%d" % n, CreatureMesh.wave_points(w.rows))
@@ -38,7 +38,7 @@ func _process(_d: float) -> bool:
 	f += 1
 	if c.over(): FileAccess.open(out.path_join("done"), FileAccess.WRITE).store_string("ok"); quit(); return true
 	var dt := DT if f > 0 else 0.0; c.step(dt); hm.advance(dt, PackedFloat64Array([0.0]))
-	hm.put(0, 0, hm.now(0)); hm.put_light(0, 0, 1.0, 0); hm.put_gaze(0, 0, hm.gaze(0), hm.skin(0)); hm.put_fins(0, 0, hm.fins(0, c.v, c.ph, c.bend), hm.curl(0)); hm.put_unpaired(0, 0, hm.unpaired_now(0, c.v, c.bend)); hm.put_spine(0, 0, c.rear - c.bend, hm.fan_lean(0)); hm.flush()
+	hm.put_head(0, 0, 0); hm.put_light(0, 0, 1.0, 0); hm.put_gaze(0, 0, hm.gaze(0), hm.skin(0)); hm.put_fins(0, 0, hm.fins(0, c.v, c.ph, c.bend), hm.curl(0)); hm.put_unpaired(0, 0, hm.unpaired_now(0, c.v, c.bend)); hm.put_spine(0, 0, c.rear - c.bend, hm.fan_lean(0)); hm.flush()
 	var turned: Basis = c.basis(); var seen := [Transform3D(Basis(Vector3.RIGHT, 0.5 * PI) * turned, Vector3(-0.72, 0.0, 0)), Transform3D(turned, Vector3(0.70, 0.42, 0)), Transform3D(Basis(Vector3.RIGHT, 0.12) * Basis(Vector3.UP, -0.30 * PI) * turned, Vector3(0.70, -0.40, 0))]
 	if near >= 0: cam.size = wide; for k in 3: seen[k].origin = Vector3(0.06, 0, 0) if k == near else Vector3(0, 0, 50)
 	for k in 3: fish[k].multimesh.set_instance_transform(0, seen[k]); fish[k].multimesh.set_instance_custom_data(0, c.custom())

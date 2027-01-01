@@ -47,6 +47,7 @@ EDGE_FAIR_TOL, EDGE_FAIR_LEN = 0.004, 0.05   # DEFAULTS (SL): a paired fin's tra
 GRID_ROWS, GRID_IT, GRID_RELAX = 12, 400, 0.7   # DEFAULTS: rows of the working grid of a paired fin, Winslow passes, share of each pass taken
 EDGE_CORNER = 20.0  # DEFAULT (deg): a turn of a traced outline sharper than this is a corner the card keeps
 PAIR_LIFT = 0.001   # DEFAULT (SL): over its base the fin lies on the skin, this far off it (one skin thickness: no gap to see under, no shimmer)
+OPEN_GIVE = 4.0         # DEFAULT (deg): a fin the record holds open (skeleton.pectoral.open) swings out by no more than this to come clear of the flank behind it
 PAIR_OUT_MAX = 85.0 # DEFAULT (deg): the furthest a paired fin swings out to clear the body
 PAIR_STAND = 0.055  # DEFAULT (SL): at rest a paired fin's tip stands no further than this off its root line's plane. The record's out
                     # angle is one estimate (30 deg) on 26 of 28 records; the one read off a specimen (snapper: 12 deg on a fin 0.262 SL
@@ -679,7 +680,7 @@ def flat_fan(f, fault=None, floor=None):
     E, BL = np.asarray(f['edge'], float), np.asarray(f['base_line'], float); p0 = BL[0]; c = BL[-1] - p0; c = c / np.linalg.norm(c)
     E = fair_edge(E, (int(np.linalg.norm(E - p0, axis=1).argmax()),))
     tip = E[np.linalg.norm(E - p0, axis=1).argmax()]; e = np.array([-c[1], c[0]]); e = e if (tip - p0) @ e > 0 else -e
-    k = 1.0 if fault in ('nofold', 'erect') else min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
+    k = 1.0 if fault in ('nofold', 'erect') or f.get('open') else min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
     def fold(P):
         v = P - p0; rho = np.linalg.norm(v, axis=1); phi = np.arctan2(v @ e, v @ c) * k
         return p0 + rho[:, None] * (np.cos(phi)[:, None] * c + np.sin(phi)[:, None] * e)
@@ -768,6 +769,8 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
         underside sits PAIR_GAP to its own side, so the pair never meets or crosses; over its base the fin lies on the skin
         (PAIR_LIFT off it), past it at least PAIR_CLEAR off the skin under it;
       4 hug: on the flank the blade follows the body, no further off the skin under it than PAIR_HUG (at the tip).
+    A fin the record holds open (f['open'], degrees off the fish's side plane: a fish that rows with its side fins and never
+    folds them) is spread as traced (no step 1), hinged by that angle over its fleshy base and stands free (no hug, no drape).
     fault: a planted fault for the checks ('project' = the outline kept as the side view and pushed out by tan(out), the
     rule before; 'hard' = no base, the whole turn on the root line; 'nofold' = step 1 left out; 'nolast' = no last ray;
     'wing' = the record's out angle whatever the fin's length; 'curtain' = depth from the chord, the turn over the base
@@ -776,7 +779,7 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
     if fault != 'project':                  # the outline without the trace's jitter; its ends and its tip stay
         E = fair_edge(E, (int(np.linalg.norm(E - p0, axis=1).argmax()),))
     tip = E[np.linalg.norm(E - p0, axis=1).argmax()]; e = np.array([-c[1], c[0]]); e = e if (tip - p0) @ e > 0 else -e
-    k = 1.0 if fault in ('nofold', 'erect') else min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
+    open_ = f.get('open') if fault is None else None; k = 1.0 if fault in ('nofold', 'erect') or open_ else min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
     def fold(P):
         v = P - p0; rho = np.linalg.norm(v, axis=1); phi = np.arctan2(v @ e, v @ c) * k
         return p0 + rho[:, None] * (np.cos(phi)[:, None] * c + np.sin(phi)[:, None] * e)
@@ -832,16 +835,17 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
         return X, Y, Z, skin + PAIR_LIFT + (PAIR_CLEAR - PAIR_LIFT) * step(Dp)
     # the blade is stiff: where the record's out angle would put it through the body it swings further out, a degree at a
     # time, until it is clear (a fin laid back beside a deep belly; a fin held close on a flank that still widens)
-    out_ = float(f['out']); rest = bool(f.get('rest')) and not under and fault not in ('project', 'wing', 'hard', 'sticker')
+    out_ = float(open_ or f['out']); rest = bool(f.get('rest')) and not under and not open_ and fault not in ('project', 'wing', 'hard', 'sticker')
     if rest:
         # a fin on the flank leaves its fleshy base at its rest angle, PAIR_REST_OUT (the record's out clamped to it; critique r1:
         # folded 15-40 deg off the flank, not an ear and not a sticker); past the base the hug lays the blade back along the body
         out_ = float(np.clip(out_, *PAIR_REST_OUT))
-    elif fault not in ('project', 'wing', 'hard'):   # at rest the tip stands no further out than PAIR_STAND: a long fin lies nearer the body
+    elif fault not in ('project', 'wing', 'hard') and not open_:   # at rest the tip stands no further out than PAIR_STAND: a long fin lies nearer the body
         out_ = min(out_, float(np.degrees(np.arcsin(min(1.0, PAIR_STAND / max(reach, 1e-6))))))
     turn = -1.0 if under else 1.0          # (under the belly the body is above the fin: there it clears by hanging nearer the vertical)
     out0 = out_
-    while fault != 'project' and 0.0 < out_ < PAIR_OUT_MAX:
+    most = min(PAIR_OUT_MAX, open_ + OPEN_GIVE) if open_ else PAIR_OUT_MAX      # (a fin the record holds open keeps its angle: where the flank bulges behind its root it lies on the skin)
+    while fault != 'project' and 0.0 < out_ < most:
         X, Y, Z, floor = place(np.radians(out_))
         if not (form.sd_body(np.stack([X, Y, Z], -1)[Dp > Lf]) < PAIR_LIFT).any(): break
         out_ = max(out_ + turn, 0.0)
@@ -866,7 +870,7 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
             if (np.abs(Z).max() <= hw and exit_off <= PAIR_HUG) or out_ <= PAIR_REST_OUT[0]: break
             out_ = max(out_ - 1.0, PAIR_REST_OUT[0])
         floor = Z.copy(); tgt = off
-    elif fault not in ('project', 'wing', 'hard', 'loose') and not under:
+    elif fault not in ('project', 'wing', 'hard', 'loose') and not under and not open_:
         # 4 hug: past its base the blade follows the flank, no further off the skin under it than PAIR_HUG at its depth;
         # off the side outline (a tip that reaches the belly) the skin is the outline's own edge
         Xc = np.clip(X, 1e-6, form.XEND - 1e-6); Yc = np.clip(Y, form.BOT(Xc) + 1e-4, form.TOP(Xc) - 1e-4)
@@ -880,7 +884,7 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
         V, cup = shape_blade(V, Dp, reach, Lf, sg)
         if rest and fault != 'loose':        # the cup lifts the end rays off the draped blade by no more than PAIR_CUP_ROOM
             Zc = sg * V[..., 2]; V[..., 2] = sg * np.clip(Zc, floor - PAIR_CUP_ROOM, floor + PAIR_CUP_ROOM)
-        elif fault != 'loose':
+        elif fault != 'loose' and not open_:
             Xc = np.clip(V[..., 0], 1e-6, form.XEND - 1e-6); Yc = np.clip(V[..., 1], form.BOT(Xc) + 1e-4, form.TOP(Xc) - 1e-4)
             cap = np.abs(form.z_on(Xc, Yc)) + hug_off(Dp, reach, fault)
             V[..., 2] = sg * np.minimum(sg * V[..., 2], np.maximum(cap, Z))
@@ -1286,7 +1290,7 @@ def _run_on(rec):
     out = []
     for L in rec['paint'].get('grown') or []:
         PB = L.get('prepattern') or {}
-        if not (PB.get('outlines') and L.get('run_on')): continue
+        if not (PB.get('outlines') and L.get('run_on')) or PB.get('above'): continue
         rgb = lab_to_lin(L['lab']) if L.get('lab') else cells_rgb(L['cells']); dark = cells_rgb(L['ring_cells']) if L.get('ring_cells') else rgb
         top = lab_to_lin(L['heart']['lab']) if (L.get('heart') or {}).get('down') else rgb      # (a bar that melts from one colour into another down the flank runs on over the back fin in its upper one)
         # places: the same outlines where a reader saw them, [[x, y], ...] in SL. Over a fin they are taken as they are: told in half depths of the body, a line in the lower fin near the tail's root, where the
@@ -1296,7 +1300,7 @@ def _run_on(rec):
                 if seen is not None: return _smooth_ring(np.asarray(seen, float))
                 x = np.clip(o[:, 0], 0.002, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
                 return _smooth_ring(np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)])
-            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0)), 9.0 if L['run_on'] is True else float(L['run_on']), np.asarray(top, float)))
+            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0)), 9.0 if L['run_on'] is True else float(L['run_on']), np.asarray(top, float), float(L.get('dense') or 0)))      # (dense, 0 .. 1: so much of the light its pigment stops where it lies on a fin, for a white that is no glass: a clownfish's, packed with crystals)
     return out
 
 
@@ -1501,6 +1505,8 @@ def build_fins(form, rec, out, tris_left=None):
         fan = None; tail_ = key == 'caudal'
         if LF and LF['rays'] and key not in ('pectoral', 'pelvic') and nr - sp >= 5:      # (a tail, and the soft part of a back or belly fin: how open the fan is here, soft: behind its last spine)
             hem_ = 0.0; fs_ = np.clip((ph - max(sp - 1, 0)) / max(nr - 1 - max(sp - 1, 0), 1), 0, 1); soft__ = np.clip(ph - (sp - 1) - 0.25, 0, 1) if sp else 1.0; fan = tail_open(fs_, tv, tail_) * soft__
+            wedge_ = (rec['paint'].get('fins_wedge') or {}).get(key)
+            if wedge_ is not None: fan = np.maximum(fan, (1 - wedge_) * tail_open(0 * fs_ + 0.5, tv) * soft__)      # (record: this fin has no dense front edge, or less of one)
             short, split, folds_ = np.zeros_like(tv), np.zeros_like(tv), np.zeros_like(tv); short[m], split[m], folds_[m] = tail_strands(ph[m], tv[m], 5 + nr); edge = edge - tail_open(fs_, 0 * tv + 0.98, tail_) * (1 - TAIL_FIRM * (2 * fs_ - 1) ** 2 if tail_ else 1) * soft__ * (wears(fins[fname]) if tail_ else 1) * (TAIL_FRAY[0] * short + TAIL_FRAY[1] * split)
             hem_at = float((rec['paint'].get('fins_hem') or {}).get(key, 0.0 if (rec['paint'].get('fins_rims') or {}).get(key) else 1.0))      # (a tail with a drawn border has that instead; record paint.fins.<fin>.hem says otherwise)
             if tail_ and hem_at: q_ = np.clip((tv / np.maximum(edge, 1e-6) - 1 + TAIL_HEM[0][0] * (0.75 + 0.6 * short)) / TAIL_HEM[0][1], 0, 1); hem_ = hem_at * q_ * q_ * (3 - 2 * q_) * (0.25 + 0.75 * fan)      # (the lobes' own ends stay solid)
@@ -1592,15 +1598,15 @@ def build_fins(form, rec, out, tris_left=None):
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
         ink_ = np.zeros_like(tv)      # (how much of the light a band's own pigment stops: black all of it, white and yellow none)
-        for poly, rgb, rgb_edge, w_, soft_, up_, top_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
+        for poly, rgb, rgb_edge, w_, soft_, up_, top_, dense_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
             soft_ = soft_ if up_ > 1 else max(soft_, RUN_SOFT); d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
             if not g_.any() or not (key == 'caudal' or _off_body(form, O_) or _stands_in(ROOTS[key.rstrip('0123456789')], O_)): continue
             if up_ <= 1:      # (a bar that runs on into a fin's foot only lies between its rays: it goes by their lines, keeps their light and dark and melts into the fin. Laid flat with an edge it was a blue disc on a sergeant major's back fin, 27 Dec)
                 rgb = top_ if key.startswith('dorsal') else rgb; lit_ = col.sum(-1); near_ = m & (tv < up_ + 0.2); rgb = rgb * np.clip(lit_ / max(float(np.median(lit_[near_])) if near_.any() else 1.0, 1e-4), 0.6, 1.6)[..., None]; rgb_edge = rgb
-            d_[g_] = _poly_sd(O_, q[g_]) + (RUN_SOFT * (line_[g_] - 0.5) if up_ <= 1 else 0.0); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_
+            d_[g_] = _poly_sd(O_, q[g_]) + (RUN_SOFT * (line_[g_] - 0.5) if up_ <= 1 else 0.0); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_; stops = lambda c: np.clip(1.25 - (c @ np.array([0.2126, 0.7152, 0.0722])) / INK_LETS, 0, 1); ink_ = ink_ * (1 - k_[..., 0]) + k_[..., 0] * stops(rgb_edge)      # (its dark margin stops the light as well: round a clownfish's white band it was blue glass)
             k_ = (np.clip(0.5 - d_ / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb * k_
             run_[m] = np.maximum(run_[m], k_[m][:, 0])
-            ink_ = ink_ * (1 - k_[..., 0]) + k_[..., 0] * np.clip(1.25 - (rgb @ np.array([0.2126, 0.7152, 0.0722])) / INK_LETS, 0, 1)
+            ink_ = ink_ * (1 - k_[..., 0]) + k_[..., 0] * np.maximum(stops(rgb), dense_)
             if key == 'caudal' and np.mean(k_[m & (tv < 0.12)]) > 0.5: fins[fname]['banded'] = True
         # the membrane between the rays is thin: it lets FIN_SEE of the light through, more toward the margin; rays and the scaled
         # sheath over the base are opaque

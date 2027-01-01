@@ -12,6 +12,7 @@ const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
 const Body := preload("res://core/m35_lives/swimmer_body.gd")
 const Turns := preload("res://core/m35_lives/turns.gd")
+const FAR_M := 14.0                              # and from here on they are a finger long in her view and only hang there: a turn every .4 s, glided over
 const ALONE_M := 9.0                             # she is farther than this: nobody has company
 enum State {HANG, SEE, COME, BESIDE, GREET, LEAVE, HIDE}
 const DOING := ["hanging with the others", "looking at you", "coming to look at you", "keeping you company", "looking you in the face", "on its way back", "fled to the others"]
@@ -27,6 +28,8 @@ var look := Vector3.ZERO                         # set from outside: which way h
 var floor_y := func(_x: float, _z: float) -> float: return -1e6
 var clear := func(_a: Vector3, _b: Vector3) -> bool: return true      # is the water between two points free of stone
 var keep_off: Array = []                         # [[middle, m], ...]
+var studied := -1                                # the one that is being looked at closely (Atlas scans it): it hangs still an arm and a half from her, its side to her, one eye on what looks at it, until that is over or it takes fright
+var _stay := Vector3.INF; var _broad := Vector3.RIGHT
 var heading := Vector3.RIGHT                     # the group's nose: into the current
 var _side := 1.0; var _shy := 0.0; var _still := 0.0; var _stare := 0.0; var _ring := 2.0; var _az := 0.0; var _her := Vector3.INF; var _rng := RandomNumberGenerator.new(); var _was := Vector3.INF; var _way := Vector3.ZERO
 
@@ -47,6 +50,19 @@ func _feel(f: One, why: String, k: float) -> void: feels.append([f.i, why, k, _h
 func _kept(q: Vector3, more := 0.0) -> bool: return keep_off.any(func(k): return q.distance_to(k[0]) < float(k[1]) + more)
 func reach(v: float) -> float: return Wariness.reach(v, trust, p) * Nature.reach_k(fish[who].bold)
 
+func study(i: int) -> void:
+	if i == studied: return
+	studied = i
+	if i >= 0:
+		var f: One = fish[i]; var o := f.pos - _her; var q := _her + o.normalized() * maxf(o.length(), STUDY_M)
+		_broad = broadside(i); _stay = q if clear.call(f.pos, q) and not _kept(q) else f.pos
+	elif fish[who].state in [State.COME, State.BESIDE, State.GREET]:
+		_begin(fish[who]); _to(fish[who], State.BESIDE)
+## its side to her, turned the shorter way
+func broadside(i: int) -> Vector3:
+	var o: Vector3 = fish[i].pos - _her; var s := Vector3(o.x, 0, o.z).normalized().cross(Vector3.UP); return s if s.dot(fish[i].face) >= 0.0 else -s
+const STUDY_M := 0.9       # m from her eyes at least
+
 func step(dt: float, her: Vector3, her_v: float) -> void:
 	t += dt; feels.clear(); _her = her; var f: One = fish[who]; var d := f.pos.distance_to(her); var r := reach(her_v); _still = _still + dt if her_v < 0.25 else 0.0; _shy = maxf(_shy - dt, 0.0)
 	_way = (her - _was) / dt if _was.is_finite() and her.distance_to(_was) < 1.0 else Vector3.ZERO; _was = her
@@ -57,7 +73,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 		trust = maxf(trust - float(p.trust_loss), 0.0); _shy = float(p.shy_s) * Nature.rest_k(f.bold); f.quiet = 0.0; _to(f, State.HIDE); _feel(f, "fright", 1.0)
 	if her_v > float(p.calm_v):
 		for g in fish: if g != f and g.quiet > 3.0 and g.pos.distance_to(her) < r * 0.9: g.quiet = 0.0; _feel(g, "fright", 0.8)
-	match f.state:
+	match f.state if studied != who or f.state == State.HIDE else -1:
 		State.HANG:
 			if _shy == 0.0 and d < float(p.sees_m) and her_v < float(p.calm_v) * 1.6 and clear.call(f.pos, her): _to(f, State.SEE); _feel(f, "her", 0.6); _stare = lerpf(3.4, 1.6, f.bold)
 		State.SEE:
@@ -77,7 +93,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			if f.pos.distance_to(home + f.at) < 0.3: _to(f, State.HANG)
 		State.HIDE:
 			if f.quiet > 2.5 and f.pos.distance_to(home + f.at) < 0.35 or f.quiet > 9.0 and her_v < float(p.calm_v): _to(f, State.HANG)      # (she may hang where its place is)
-	var turn := 0.134 if d < 6.0 else 0.2
+	var turn := 0.134 if d < 6.0 else (0.2 if d < FAR_M else 0.4)
 	for g in fish:
 		var now: bool = g.quiet < 4.0 or g == f and (g.state != State.HANG or d < ALONE_M); var owed: float = t - g.glide.last
 		if now or owed > turn - 0.5 * dt: g.glide.last = t; _swim(g, owed, her, her_v); g.glide.to(g.body.pos, g.body.fwd(), g.body.vel, owed, dt if now else turn)
@@ -108,7 +124,7 @@ func _swim(f: One, dt: float, her: Vector3, her_v: float) -> void:
 			State.HIDE:
 				hurry = f.quiet < 0.7 or f.quiet < 4.0 and to.length() < 1.2 and her_v > float(p.calm_v); v = 4.2 if hurry else 1.9      # 17 of its lengths a second for a moment, as a startled fish of this size can
 				if hurry and (goal - f.pos).normalized().dot(-to.normalized()) < 0.5: goal = f.pos - flat * 1.2 + side * 1.2
-	if f.i == who and f.state in [State.LEAVE, State.HIDE]:      # home is behind her: round her, not past her ear
+	if f.i == who and f.i != studied and f.state in [State.LEAVE, State.HIDE]:      # home is behind her: round her, not past her ear
 		var on := Geometry3D.get_closest_point_to_segment(her, f.pos, goal); var off := on - her
 		if off.length() < 0.8 and on.distance_to(f.pos) > 0.05:
 			var n := (goal - f.pos).cross(Vector3.UP).normalized(); goal = her + n * (1.0 if off.dot(n) >= 0.0 else -1.0) * 1.1 + Vector3.UP * 0.1
@@ -124,4 +140,5 @@ func _swim(f: One, dt: float, her: Vector3, her_v: float) -> void:
 		if g == f: continue
 		var o: Vector3 = f.pos - g.pos; var room: float = 1.5 * float(p.len)
 		if o.length() < room and o.length() > 1e-4: goal += o.normalized() * (room - o.length()) * (1.0 if f.i != who else 0.6)
+	if f.i == studied and f.quiet > 4.0 and f.state != State.HIDE: goal = _stay + Vector3.UP * 0.012 * sin(0.9 * t); face = _broad; v = 0.24; hurry = false      # (after all that pushes it about)
 	f.body.step(dt, goal, v, floor_y, [], face, 0.0, hurry)

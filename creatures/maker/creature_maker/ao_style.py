@@ -227,6 +227,7 @@ def seen_paints(PA):
     for k in ('fins', 'fins_tip', 'fins_ray'): PA[k] = each(through, PA.get(k))
     for k in ('regions', 'fins_root'): PA[k] = each(turned, PA.get(k))
     for k in ('fins_rims', 'fins_lead'): PA[k] = each(lambda v: [turned(q) for q in v], PA.get(k))
+    PA['fins_foot'] = each(lambda v: dict(v, bands=[turned(q) for q in v.get('bands') or []]), PA.get('fins_foot'))
     if PA.get('scales'): PA['scales'] = turned(PA['scales'])
     PA['fins_own_hue'] = list(PA.get('fins') or {}); PA['mirror_gain'] = 1.0      # (each fin as written: fin_colour; no second gain on a mirror's plates: maps)
 
@@ -574,6 +575,7 @@ def body_px_per_m(out, sl_m, res_now):
 
 
 DRAWN_PX = 450.0     # the school's plain copy (fish.glb) is drawn up to this many pixels a fish; only above it comes the near one (engine school_node.gd near_px: keep the two the same)
+DRAWN_FAR = 120.0 / DRAWN_PX     # the far copies take over under so many pixels a fish (engine school_node.gd lod_px.x: keep the two the same). By the style's number alone a 3 cm boxfish's far map had 18 texels from snout to tail, a clownfish's 46 (29 Dec)
 DRAWN_FINS = 0.5     # DEFAULT: the fins' share of that: their rays are kept by RAY_TEXELS, and a free edge drawn in clear texels likes to be soft
 
 

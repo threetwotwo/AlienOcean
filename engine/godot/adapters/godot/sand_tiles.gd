@@ -9,7 +9,7 @@ const PIECE := 6000            # triangles in one, at most
 const FROM := 100000            # triangles: a lighter floor stays whole
 const EYE := 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)      # the eye's alone
 const REST := 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (SeaFloorMap.MAP_LAYER - 1)
-var whole: MeshInstance3D; var _box: AABB; var _layers := 1
+var whole: MeshInstance3D; var _box: AABB; var _layers := 1; var _his := false
 
 static func give(mi: MeshInstance3D) -> void:
 	if mi.mesh.get_surface_count() != 1 or mi.mesh.surface_get_array_index_len(0) / 3 < FROM: return
@@ -38,7 +38,7 @@ func _cut(m: ArrayMesh) -> void:
 			for j in old: to.append_array(from.slice(j * 4, j * 4 + 4))
 			b[Mesh.ARRAY_TANGENT] = to
 		for j in old: at[j] = -1
-		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)      # not packed: a packed piece rounds its corners to its own box, and the seams would open
+		b[Mesh.ARRAY_INDEX] = CornerOrder.of(new, b[Mesh.ARRAY_VERTEX]); var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)      # not packed: a packed piece rounds its corners to its own box, and the seams would open
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.layers = EYE; mi.material_override = whole.material_override; mi.cast_shadow = whole.cast_shadow; mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(mi)
 
 ## Halved across its longer side, each half with as many triangles, until a piece has at most PIECE: the garden's sand has most of them in its middle, where even squares left one piece with a fifth of all
@@ -55,6 +55,8 @@ static func _halve(ids: PackedInt32Array, mid: PackedVector2Array, out: Array[Pa
 
 func _process(_d: float) -> void:
 	var cam := get_viewport().get_camera_3d(); var now := on and cam != null and _box.has_point(whole.global_transform.affine_inverse() * cam.global_position)
-	if now == visible: return
-	visible = now; whole.layers = REST if now else _layers
+	var his := on and not now and AtlasLens.at.is_finite() and _box.has_point(whole.global_transform.affine_inverse() * AtlasLens.at)      # Atlas's camera stands in it, she does not: he has the pieces, she the whole one
+	if now == visible and his == _his: return
+	if his != _his: for q: MeshInstance3D in get_children(): q.layers = 1 << (AtlasLens.SUN_LAYER - 1) if his else EYE
+	_his = his; visible = now or his; whole.layers = REST if now else REST | 1 << (SeaFloorMap.HERS_LAYER - 1) if his else _layers
 	if whole.material_override != null: for q: MeshInstance3D in get_children(): q.material_override = whole.material_override      # (none: GroundSplit gives each piece its own)

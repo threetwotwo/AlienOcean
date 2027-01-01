@@ -2,6 +2,7 @@
 ## What he turns to = what she could film (group "observe_subjects"); what he studies from close by = things of a place that stand still (study_spot() -> {pos, r}).
 extends Node3D
 const Atlas := preload("res://adapters/godot/atlas.gd")
+const Light := preload("res://adapters/godot/atlas_light.gd")
 const LOOKS := 6                  # ticks between two looks round for what is worth seeing
 const HULL := 2.45                # m: the ball round the small sub's drawn body
 var atlas: Atlas = null; var ticks := 0; var finds: Array = []; var yaw := 0.0; var last := Vector3.INF; var move := Vector3.ZERO
@@ -9,7 +10,7 @@ var _game: Node = null
 
 static func wanted(rec: Dictionary) -> bool: return String(rec.get("companion", "")) == "atlas" or OS.get_environment("AO_ATLAS") == "1"
 
-func _init() -> void: name = "AtlasPlug"
+func _init() -> void: name = "AtlasPlug"; process_priority = 11; add_to_group("companions")      # (after his body is posed: the light starts at his eye)
 
 ## His body is made while the place loads (three bodies and his painted skin, a fifth of a second in the cloud), not in his first tick, where the game stood still for it. He is seen from that tick on.
 var begun := false
@@ -41,7 +42,71 @@ func _tick(dt: float, services) -> void:
 	var her := _her(dt); ticks += 1; var pad := _pad()
 	if ticks % LOOKS == 1: _look_round(her)
 	var p: Vector3 = atlas.flight.pos
-	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), Vector3.ZERO, finds, pad)
+	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), _current(p, services), finds, pad, _new_one()); _calls()
+	_hold_still()
+
+## She has filmed something he may not know yet (field_kit.gd): true = he takes it from here, and no line of text is needed.
+func met(s: Dictionary) -> bool: return atlas != null and begun and atlas.meets.met(s.species, s.id, float(s.get("radius", 0.1)) * 1.7)
+
+## The animal he is after, as it is now. Asked from right above where it was last, looking down: of a whole school the scene then answers with that very one.
+var _of: Node = null
+func _new_one() -> Dictionary:
+	var q: Dictionary = atlas.meets.wants()
+	if q.is_empty(): _of = null; return {}
+	if q.at.is_finite() and is_instance_valid(_of):
+		var s: Dictionary = _of.observe_subject(q.at + Vector3.UP * 0.6, Vector3.DOWN); return _as_fish(s) if s.get("id", "") == q.id else {}
+	if atlas.meets._wait > 0.0: return {}
+	var best := {}; var far := INF; var p: Vector3 = atlas.flight.pos
+	for n in get_tree().get_nodes_in_group("observe_subjects"):      # any calm one of its kind will do
+		for way: Vector3 in [_game.girl.eye_point().direction_to(p), -_game.cam.global_basis.z if _game.cam != null else Vector3.FORWARD]:
+			var s: Dictionary = n.observe_subject(_game.girl.eye_point(), way)
+			if s.get("species", "") == q.species and s.get("calm", 0.0) > 0.5 and s.pos.distance_to(p) < far: far = s.pos.distance_to(p); best = s; _of = n
+	if not best.is_empty() and _of.has_method("broadside"): best.head = _of.broadside(best.id); best.side = true      # (how it will hang while he looks at it)
+	return _as_fish(best)
+## An animal that can hold still for him is asked to, until he knows it.
+var _asked: Node = null
+func _hold_still() -> void:
+	var on: bool = atlas.meets.busy() and not atlas.meets.done and is_instance_valid(_of) and _of.has_method("study")
+	if on: _of.study(atlas.meets.id)
+	elif _asked != null and is_instance_valid(_asked): _asked.study("")
+	_asked = _of if on else null
+
+## the animal he is at now, for the light that is cast on it (atlas_light.gd): the scene's node and its number in there; [] = none
+func fish_of() -> Array: return [_of, int(atlas.meets.id.get_slice("_", atlas.meets.id.get_slice_count("_") - 1))] if atlas.meets.busy() and is_instance_valid(_of) else []
+
+## The light of his scan, every drawn frame: it begins when he notices the animal and dies away by itself when he breaks off.
+var light: Light = null
+func _process(dt: float) -> void:
+	if atlas == null or not begun: return
+	var k = atlas.meets
+	if k.find != null and k.find != _lit:
+		_lit = k.find; var q := fish_of(); var school = q[0].get("school") if not q.is_empty() else null
+		if school != null:
+			if light == null: light = Light.new(); add_child(light)
+			light.begin(school, q[1])
+	if _game.cam != null and _game.cam.get("lean_at") != null: _game.cam.lean_at = _to_see(k)
+	if light == null or light.level <= 0.0: return
+	if k.find == null: light.stop()
+	light.step(dt, _lit, atlas.eye_drawn(), k.fish(), _game.girl.eye_point())
+	if light.level <= 0.0: _lit = null
+## what is worth seeing now: the animal with him beside it, then the fish of light (camera_rig.gd lean_at)
+func _to_see(k) -> Vector3:
+	if k.find == null or k.find.beat < k.find.TELL: return Vector3.INF
+	var show: bool = k.find.beat == k.find.SHOW and k.find.t > 0.1      # (at once: he is on his way there, and the view goes with him)
+	var p: Vector3 = k.find.cast_at if show else k.fish().get("pos", Vector3.INF)
+	return p.lerp(atlas.flight.pos, 0.5 if k.find.beat == k.find.JOY else 0.28) if p.is_finite() else Vector3.INF
+var _lit = null                  # the find the light belongs to
+
+## head and long: from the scene where it says so, else guessed from the size it is filmed with
+static func _as_fish(s: Dictionary) -> Dictionary:
+	if s.is_empty(): return s
+	if not s.has("long"): s.long = float(s.radius) * 1.7
+	if not s.has("head"): s.head = Vector3.RIGHT
+	return s
+
+## The water moves him as it moves her
+func _current(p: Vector3, services) -> Vector3:
+	var w = services.water; return w.current(p, _game.clock.t) if w != null and w.has_method("current") and w.level > -999.0 else Vector3.ZERO
 
 ## the lid he may come down on: of the ship she sits in, and of the one he is still on when she has left it
 func _pad() -> Dictionary:
@@ -51,9 +116,21 @@ func _pad() -> Dictionary:
 	if s != atlas.ship and atlas.perch == "away": return {}
 	var p: Dictionary = atlas.ship.pad().duplicate(); p.wants = p.get("wants", false) and s == atlas.ship and a.phase != "leave"; return p
 
+## He is worth a look of hers (adapters/godot/brain_senses.gd): more so when he holds something up for her; and when he does, or finds something, she hears him.
+func _enter_tree() -> void: add_to_group("her_sights")
+func sights_move() -> bool: return true
+func sights() -> Array:
+	if atlas == null or not atlas.visible: return []
+	return [{"id": "kora_01", "kind": "kora", "label": "Atlas", "pos": atlas.flight.pos, "r": 0.25, "near": 16.0, "moves": true, "want": 1.0 if atlas.mind.state == Atlas.Mind.SHOW else 0.6}]
+var _did := 0
+func _calls() -> void:
+	var s: int = atlas.mind.state; if s == _did: return
+	_did = s; if s == Atlas.Mind.SHOW: get_tree().call_group("her_ears", "hear", "kora_chirp", atlas.flight.pos, 0.85)
+	elif s == Atlas.Mind.WORK: get_tree().call_group("her_ears", "hear", "kora_chirp", atlas.flight.pos, 0.62)
+
 func _look_round(her: Dictionary) -> void:
 	finds = []; var eye: Vector3 = atlas.flight.pos; var f: Vector3 = her.vel.normalized() if her.vel.length() > 0.3 else her.look
 	for n in get_tree().get_nodes_in_group("observe_subjects"):
 		var s: Dictionary = n.observe_subject(eye, f)
-		if s.has("pos"): finds.append({"id": "%s %s" % [n.name, s.get("label", "")], "pos": s.pos, "study": false, "calls": s.get("calls", 0.0)})      # calls = m: it happens now, noticed from so far
+		if s.has("pos"): finds.append({"id": "%s %s" % [n.name, s.get("label", "")], "pos": s.pos, "study": false, "calls": s.get("calls", 0.0), "species": s.get("species", ""), "new": s.get("species", "") != "" and not atlas.meets.known.has(s.species)})      # calls = m: it happens now, noticed from so far
 		if n.has_method("study_spot"): var q: Dictionary = n.study_spot(); finds.append({"id": "%s, close" % n.name, "pos": q.pos, "r": q.r, "study": true})

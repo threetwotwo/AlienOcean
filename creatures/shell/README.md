@@ -35,6 +35,59 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 - Dark lanes run where the two deepest fields are even; fields named in `fields.kin` have no lane between them. `coats.even` measures the depth along the skin, so that a line keeps its width on a wall.
 - `kit.cut` cuts each square of a net along the truer diagonal: grooves that cross the net aslant stay lines.
 
+## The outline first (0.6, the boxer crab after "Silhouette can be stronger")
+- Judge the animal as a plain BLACK SHAPE from the front, three-quarter, side and above, beside the living one cut out the same way. Each part has to be told apart by its edge alone: shell, eyes, claws, polyps, every leg.
+- A reared crab carries its WHOLE shell above its legs: the knees stand at the height of the chin, never beside the flank. The ground is then `ground` below the breast line; `sit` and the breast line go down with it.
+- Legs must keep a bend: rest length over the two long pieces at most .85, or the feet let go when the body sways.
+- `hull.rim` (how sharp the shell's side edge is) and `hull.tooth` [length, half width] give the edge a corner that shows in the outline.
+- Arms: `hip`, a long upper piece, an elbow, a palm (`joint` = how thin the skin between two pieces is), then two fingers. `grip` opens the fingers in the plane ACROSS what they hold, or the column runs through a finger. Polyps go forward and outward, clear of the face.
+- `hair_on` = a weight for hairs on each piece of a limb. `polyp.waist` = how wide the held column is along its length, pinched where the fingers close; `polyp.foot` = how far it reaches below them.
+- Mouth plates: `swell` (how domed) and `lip` (how high the rim stands); plates that meet to a seam, no open hole between them.
+- The broad body's shade under the sun is five short rods side by side (`_slices` in shell_animal.gd), each as wide as its own skin: one rod threw a pill longer than the crab.
+
+## Legs that lead to the face (0.7, after "Refine the legs too", "Legs should help draw attention to the face")
+- `limbs.*.form` {bow, ridge, furrow} draws a walker's leg piece by piece: narrow where it leaves the body, the thigh a flat blade, arched above and widest past its middle, a short knee piece, a rod that thins, a long nearly straight claw. `bow` = how far each piece arches, `ridge` = the edge along its back, `furrow` = the shallow lane down each side. `high` makes a thin leg deep: thin from the front, a blade from the side. Skin between two pieces (`joint`) nearly as wide as the leg (.95): thinner and every knee becomes a bead.
+- The legs fan out from one place under the chin, so that their lines lead there. Arms wear the face's cream and hold clear of the legs; legs wear their own quiet colour.
+- The coat goes quiet toward the feet and toward the back pairs: bands thinner and paler, dots smaller and duller, but never none. Strongest contrast beside the face.
+- `look_first.py` gives the face's pull over the legs' (aim over 1.9) and the picture as it reads at a glance.
+- A leg pulled nearly straight in one of the acts turns its claw with a jerk (W3 in tests/run_shells.sh): raise its knee until rest length over the two long pieces is under .80 for the middle pairs, .83 for the front.
+
+## A clear shrimp with a face (0.8, the red cleaner shrimp part by part)
+- `face` = how much the body inside narrows at its front end (.42 when the word is missing); .16 closes the face under the eyes, as on a cleaner. `carapace.widest` = how far down its side the chest is widest (.52 when missing); .42 = higher up, so the breast narrows downward like a wedge. `carapace.fold` = the ledge of the shell's hem over the gills.
+- `antenna.foot_r` = the big round foot of the long feelers. They root right UNDER the eyes; a foot of its own width fills the hole an open face leaves.
+- `mouth`: each limb is a line with a KNEE (two points close together at its top), rooted under the chin, up and forward, then folded back down and inward; the pairs lie nested, one behind the other. Straight ones side by side read as a row of fingers. `hair` = [from, to] along the limb where it wears hairs (only the shin). The outer pair stays inside x 1.04, y .16, or the claws cut it while it grazes (W7).
+- `fan.tilt` opens the tail blades toward the side, `swim.hair` and `tuft` = hairs on the swimmerets and the last segment.
+- `skin` = how thick the clear skin over the organs is, `flesh_k` = how much flesh stands between them (.60 when missing; .35 = glassy). Organs in ONE hue and different depths; two hues read as paint.
+- The picture's alpha is stored on the same curve as its colours: .014 is seen as .12, .09 as .33. For a clear belly `veil` and `haze` must be a tenth of what looks right on paper.
+- Judge pictures are taken near (`NEAR=.74`, face `.50`) and without a flash of caustics on the slab.
+
+## The whole animal at a glance (0.9, the red cleaner shrimp after "I can't say it's truly better than the last")
+- `lean` [degrees, x, z] carries the body nose up over feet that stay where they stand: the legs' points after the hip are written in the world.
+- `carapace.wedge` (1.9) narrows the shell toward the ridge, so the head is a wedge and no egg.
+- `organs[].fill`: one soft body that fills the shell from a closed face to the tail (`mass()` in shrimp.py). `front` = its cross sections before x .6 [x, lowest z, half width (0 = the shell's own), how far under the roof], `low`, `blunt`, `wide` = how close it comes to the hem, how square, how close to the side walls. Two of them in one another: a dense `core` that carries the paint of liver, gut, gills, muscle and roe, and a pale `flesh` (`"soft": "flesh"`, whole up to its rim) that lets half of it through. The flesh has to touch the walls: a gap of .04 is a halo of plastic wrap.
+- The flaps that hang past the flesh are solid (`flap()` in the coat); clear is only the window in the flank. The inside of a painted plate is honey (`lining()`), or the red shows through the flesh as brown rags.
+- `antennule.smooth`, `antenna.smooth`: a thick feeler root is ONE skin over its joints (`stalk()`); pieces pushed into one another show as a row of cups from the front.
+- A glass animal wears its see-through surface at every distance: the coarser levels count both surfaces, so `rows` and `round` of the organs decide whether level 1 stays under 8800 triangles. In test_shell_animals.gd its row needs `"glass": true`.
+
+## Claws that are shields, small arms that are petals (1.0, the harlequin shrimp)
+- `great` = claws as large as the chest: `hi` / `lo` are the outline above and below the line from wrist to tip, `fields` the patches of colour as polygons read off one living claw that shows it broadside, `soft` how round their corners grow, `wander` how far their edges stray, `grow` how bold they are, `puff` how far each swells out of the plate, `bulge` and `thick` how much body the plate has.
+- The second finger (`finger`) is a piece of the plate BEYOND a dark slit, in the plate's own plane: `lo` steps back where it begins. Laid on top of the plate it looks like glass, with a gap and stripes like a banana.
+- `face` turns the shields: half to the front, half to the side. Fully to the front they are narrow clams from the side.
+- `pads` = the small arms as `cushion`s: `dome` on the outer face, `hollow` .3 = a third of it on the inner one. A cupped lobe (below 0) is an empty shell from the side, an even one an egg. Two arms with air between them, so that the mouth shows.
+- Round, separate spots of uneven size. Large ones that merge are nearer to some living animals and still read as camouflage.
+- `ground` (record) lowers the whole body onto its legs. `tail.rings`: `corner`, `point`, `step` = tail plates with edges that overlap and pointed lower flaps.
+- A picture on the grey stage shows less than half of what one sees in the lagoon: choose the last version there.
+
+## Fans that are baskets (1.1, the porcelain crab)
+- `nets.pieces` = the five pieces of a fan arm: `r` (half widths from root to end), `flat`, `lobe` [where, how long, how far] = the round flap on the outer edge, `arch` = how far a piece bows out. Pieces that are pinched at both ends read as a string of beads: let them overlap (`over`) and keep the ends as thick as three quarters of the middle.
+- `nets.fans`: every fan stands on ONE piece (`piece`, `span`) and opens `[from, parting, to]` in degrees. All hairs out of one point look like a broom; along the edge of the piece they look alive. `comb`, `bow` = away from the parting, `hollow` = the basket, `curl` = how far a hair has turned at its end (95 degrees). A flat fan is a board from the side.
+- Judges want the shell free of hairs: no fan on the lowest pieces, the arms wide apart.
+- Hairs: gold only where they stand, silver on the way, half clear at the tip. In fish/shell_hair.gdshader a hair is a ribbon that turns to the eye, and its alpha stays under .98: at 1 it writes a depth, and a grey ring stands round the root of the fan.
+- `hull.orbit` [how deep, how far the brow stands out] and `hull.beak` [how far, how broad, how high]: an eye that lies in a notch under a brow, with a point between the eyes. An eye on the rim is a glass bead.
+- A white face behind white arms is a heap of lumps: the plates of the mouth are amber and lie further back.
+- Claws: `keel` [where, how broad, how much] and `edge` .86 make a plate with a ridge; `edge` .62 is a boxing glove. No claw lower than .1 over the ground, or the shade on the ground cuts a grey band across it.
+- Dark spots lose their gloss (alpha .007 in the coat, which is seen as .08), or they look faded wherever the light falls on them.
+
 ## A new species, in this order
 1. One sharp photograph from the side (a crab: from the front, and one from above). Read the outline in its pixels into a record.
 2. `--shape`, then `clay.py --over`: lay the grey body over the photograph and move the record until the outlines meet. No coat before that.
@@ -44,3 +97,59 @@ In the game: `engine/godot/fish/shell_animal.gd` (feet that stand, legs that rea
 
 ## Sea star (star.py)
 `python3 star.py fromia_monilis OUT` (15 s), then copy OUT/body*.glb to engine/godot/assets/creatures/sea_star/ and import. 12 cm, on its back, food for the harlequin pair: fish/sea_star.gd, arm(1..5) = where a shrimp eats. Measures are estimates, no photo traced.
+
+## Arms that end in hands (1.2, the banded shrimp)
+Word `arms` in a shrimp's record: `line` = hip, elbow, wrist, hinge, tip, where they stand in the world; `open` = which way the two fingers part; `upper`, `wrist`, `palm` = half widths along each piece; `flat` = how thin the palm is; `fingers`, `gap` = how thick they are and how far apart at root, knee, two thirds, tip; `thorns` = rows (where round the piece, how long at its root end, at its far end); `hair` = (how many on the palm, how long). Bones stay clawa .. clawe.
+- What made it another animal at a glance was the STANCE and the thickness, not the paint: arms raised above the head like a boxer's, palms half as wide as the body, a slim tail behind a full chest. In the old one the arms hung in front of the body and were a third as thick.
+- Thorns stand in rows like the teeth of a saw, the longest on the two edges of the palm; scattered evenly they read as fur. They wear the skin they stand on, so a dark band has dark ones.
+- A band has a dark plum middle, blood red round it, a rim that burns orange, and an edge that frays into single stars. A smooth glow round it reads as neon.
+- The face behind the mouth limbs is a deep colour (wine), or it reads as an open mouth with a tongue.
+- The long feelers leave the head forward and up. One that first goes down reads as a hose.
+- How much of a clear piece one sees is written as seen(0..1) in its coat: the picture keeps alpha on the colours' curve.
+
+What the judges' notes taught on the last pass:
+- Elbow and wrist bend hard. One even curve from hip to hand reads as a striped stocking.
+- Nothing dark under a pale brow: it reads as an open mouth. A white blaze from the brow down makes the face.
+- The long feelers point mostly forward in the record; the movement turns them outward by itself.
+- White that glows inside a clear shell, soft at its edge, is alive; the same white on the shell is plastic.
+- The second leg's knee stands behind the arm's root and a little lower than it, or the arm cuts it in the snatch.
+
+## Eyes stay free (crab.py, words `sight` and `swing` of the nets)
+A fan's hairs end where they would cross what the eyes look at: a cone in front of each eye, tried at rest and with the arm swung down and folded in, as it is while the crab feeds. In the lagoon hairs had lain across one eye, which no picture at rest shows.
+
+## Glass with a heart (1.3, the clear shrimp)
+- The first try copied the colour of one photo (green jelly). It sank into green coral and no longer read as this shrimp: judged worse than the old one. Red and white marks on clear glass are its sign; keep what is good in the old body.
+- "Milky plastic film" was the paint, not the light: `glass(k)` and organs are kept on the colours' curve, so .13 stands there as .4. A tint of the head and the muscle of the tail at .15 made a wall of milk. Now .01 and .05.
+- What lies inside must be dense and darker than one wants it: light and the clear walls before it make honey into cream. An orange liver and golden eggs under the belly (organ `eggs`: beads, each with its own bright point) are what one sees from a step away.
+- A rim that only mirrors the water beside it is not seen before that same water. `rim_light` and `rim_pow` in fish/shell_hair.gdshader give clear glass a bright unbroken outline (0 and 3.2 leave the others as they were).
+- Limb word `gape` [half way, at the tip]: how far the second finger of a small pincer stands off. Open tongs read as hands, closed ones as a felt pen.
+- The two long arms held out in front at the height of the chest made it another animal at a glance; hung down they were three more legs.
+- Walking legs carry few, uneven bands with clear stretches between; the arms keep all of theirs. Every limb banded alike is a tangle. Leg roots stand apart along the chest, or all legs come out of one knot.
+
+## A tail under the body (1.4, the porcelain crab)
+- `flap` in a crab's record: the tail folded under it, from behind the shell down and forward along the breast. `line`, `wide`, `thick`, `rings` (plates), `cup` (its sides bend in round the body: without it one looks between tail and body from behind, and it reads as a rolled sausage), `fan` (the small blades at its end). It begins INSIDE the shell, under its hind rim, or a gap shows.
+- Its bones are flapa, flapb, .. as in a limb, never a1 and tail: by those names the game knows a shrimp and moves plates a crab does not have.
+- The tiny last legs are a limb like any other (`pick`, three pieces and `pincer`), folded over the hind rim of the shell. Laid along the last walking leg they are cut by it whenever that leg wipes.
+- Under the belly it stands .07 over the ground at rest; lower, and it dips in when the crab ducks.
+
+## Eyes that sit in a head (1.5, all of them)
+- `eye.cup` = [how high its edge hangs over the eye in degrees above level, its edge below, how thick, how far the brow leans outward]. The skin of the stalk runs on round the ball and reaches farther over the top. Three blind judges out of three called the bare ball "a glued bead"; the cup answers it with form, and its edge lays its own shade on the ball (`eyecup` in shrimp.py). The brow leans to the OUTER side: gentle. The other way it scowls.
+- It is the edge of a shell, not a lid: it never moves on the eye and never blinks (Gary, 28 Dec, on the fish: no eyelids).
+- From .9 m on there is no cup in the mesh: the ball wears it as a picture, and where the picture's alpha is 0 the shader makes no eye (fish/shell.gdshader `wet`). Look at that level close up with LODM=.05 in tools/shell_shot.gd, or the cup pops off and on as she swims by unseen by us.
+- The bright window in the eye is white in its core with a blue hem and a soft edge. A flat blue disc reads as a sticker.
+- The pupil needs a colour round it that is clearly lighter than it is: deep gold beside a red brow, not brown.
+- Two round marks side by side anywhere near the face (mouth plates, arm joints) are a second face. Take them off.
+
+## A seat on a living thing (1.6, 29 Dec 2026)
+Gary, 29 Dec: "Wait for an anemone home". `engine/godot/adapters/godot/soft_perch.gd` seats any shell animal on any soft one (SoftLife); `blockout/blockout_perch.gd` puts it into a level (record "perch"); stage `tools/shell_on_soft.gd`; test `tests/test_soft_perch.gd`.
+- An animal set down on the anemone's skin sinks out of sight: its arms are 9 cm long, the crab is 4. Set down higher it stands on air. What is true in life is a balance: it presses the arms down and stands on them. So the seat works out the arms beside it
+  with the shader's own curve, tries 8 heights, and takes the one where most feet find an arm and no arm goes through the shell.
+- First the arms gave way through LeafMovers, as they do to a passing fish. They stood a finger away from it all round, and three judges of three said: it hovers. An arm that is touched does not flee, it LIES against what touches it. So the skin is told who sits there (`SoftLife.sit`,
+  round capsules for shell and claws) and each arm leans just as far as it must to lie against him: need = thickness of both less the distance, over the lever of that place on the arm; three places along it, twice over (`make_room` in look/soft_life.gdshader, `_given` here: the same numbers, test SP6).
+- Each arm leans away from where the animal STANDS, by its own root, not only off the nearest part of him: pushed off the nearest part, arms crossed before his face. One more capsule before the face keeps it free; arms there lean outward only.
+- Soft shade (`rest_shade`) lies on the arms where he and his feet touch them, point by point: that and the closed nest took the hovering away.
+- An arm starts in the flesh with a wide foot (`rooted`): lit as the flesh it grows out of, dim between its neighbours. Without it the bared feet beside the crab looked sawn off: the first thing all three judges named.
+- It rides: each tick the arms under its feet are asked how far the water has leaned them, and the animal is carried by their mean (ShellAnimal.carry). One sum of the waves for all feet is enough: no foot strays more than 2 mm from its own arm.
+- Its soft shade lies on the skin between the arms (`shade_on`), not on the arms: laid over them it was a dark staircase.
+- White on cream is lost from a metre: the crab's coat went from straw to clean porcelain (`china`), its red drops stay. Dark between the arms does the rest.
+- Look for the seat with the neighbours in mind: each clownfish has its own place to hide. Ask the family where (`nest`), and sit between two of them.

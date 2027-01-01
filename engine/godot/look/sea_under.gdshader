@@ -23,13 +23,23 @@ shader_type spatial;
 // one program for each (SeaSurface.under_program): what is never needed together is not carried together, and the one that swims along is a quarter lighter
 render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_disabled, depth_draw_always;
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/shader_numbers_under.gdshaderinc"   // its own settings, which change with the hour and the mood
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sky_dome.gdshaderinc"
 #include "res://look/sea_waves.gdshaderinc"
+#ifdef WHITE_HOLE
+#include "res://look/white_water.gdshaderinc"
+#ifdef WHITE_VEIL
+global uniform float sea_crest_glow;
+#endif
+#endif
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
 global uniform vec3 water_sun_air;      // toward the key body in air (Godot y-up)
 global uniform float water_sun_lux;     // its beam, lux on a surface facing it
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+global uniform float water_sky_nits;   // (a storm's foam asks how closed the sky is)
+#endif
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
 #ifdef SEA_TOUCH
 #include "res://look/sea_touch_white.gdshaderinc"
@@ -88,11 +98,17 @@ void vertex() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec2 lp = vec2(VERTEX.x, -VERTEX.z);
 	vec2 st;
+#ifdef WHITE_VEIL
+	vec3 lie; if (sea_unseen(lp, cam, water_y, nq, VIEW_MATRIX, PROJECTION_MATRIX, lie)) { wi = lie; st = lie.xy; } else
+#endif
 	wi = sea_vertex_world(lp, cam, water_y, nq, st);
 	still = st;
 	VERTEX = sea_gdt(wi);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+#ifdef WHITE_VEIL
+	if (CAMERA_POSITION_WORLD.y - sea_eye_wave - water_y > 0.5) POSITION = vec4(0.0, 0.0, -2.0, 1.0);      // (an eye over the water sees the sea's underside nowhere but in the last few folds of its sheet, as grey slits in the foam: there the sheet's next layer shows instead)
+#endif
 	vec3 eye = CAMERA_POSITION_WORLD - vec3(0.0, sea_eye_wave, 0.0); float bath = sea_bathy_depth(eye.xz);
 	v_eye = vec4(water_y - eye.y, 0.0, sea_bathy_ss(20.0, 120.0, bath), 0.0); v_eye.w = w_unified_w(v_eye.x);
 	WEye e = w_eye(v_eye.x, v_eye.z, sea_bathy_ss(20.0, 120.0, max(bath, v_eye.x)));
@@ -100,7 +116,7 @@ void vertex() {
 	v_sun0 = w_eye_sun(0.0); v_sky0 = w_eye_sky(0.0);
 }
 
-vec3 glow0(vec3 esun, vec3 esky, vec3 d, float L) { return w_glow_from(esun, esky, d, 0.0, L, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(d, water_sun_w))); }      // w_glow from the surface down
+vec3 glow0(vec3 esun, vec3 esky, vec3 d, float L) { return w_glow_from(esun, esky * w_sky_side(d), d, 0.0, L, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(d, water_sun_w))); }      // w_glow from the surface down
 
 global uniform vec4 water_glint0;        // x, z, radius m: where the surface has firm glints ("glints", adapters/godot/sun_map.gd); radius 0 = none named
 global uniform vec4 water_glint1;
@@ -112,6 +128,9 @@ vec3 w_window_top(vec3 c, float over) {      // light seen through the surface, 
 float glint_near(vec2 p, vec4 g) { return g.z > 0.0 ? 1.0 - smoothstep(0.4, 1.0, length(p - g.xy) / g.z) : 0.0; }
 
 void fragment() {
+#if defined(WHITE_HOLE) && (!defined(WHITE_VEIL) || defined(WHITE_EVENTS))      // (a storm holds no recorded events; asked for all twelve at every pixel, for nothing)
+	if (CAMERA_POSITION_WORLD.y - sea_eye_wave > water_y && ww_taken(still)) discard;      // seen from the air, a recorded event stands here (through the hole one looked at this side from behind: a black slit). TODO: the event seen from below
+#endif
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	// 0.4.0: the eye's own water path to here (underwater_view's ray-on-geometry branch, which this pixel draws over)
 	// (24 Dec: worked out first, while the pixel holds nothing else: what is left of the surface's light at the eye, way_t, and what the water adds, way_l)
@@ -122,7 +141,7 @@ void fragment() {
 		L = min(length(pw - CAMERA_POSITION_WORLD), max_path);
 		vec3 d = normalize(pw - CAMERA_POSITION_WORLD);
 		float z0 = v_eye.x;
-		WEye e; e.z0 = z0; e.sun = v_sun; e.sky = v_sky; e.lobe = v_lobe; e.deep_u = v_deep_u;
+		WEye e; e.z0 = z0; e.sun = v_sun; e.sky = v_sky; e.lobe = v_lobe; e.deep_u = v_deep_u * w_sky_side(d);
 		vec3 ph = w_lobe_at(v_lobe, dot(d, water_sun_w));
 		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray
 		// looks into is the water where it goes, not only where the eye is: from the crest out over the drop-off it is the ocean's
@@ -131,7 +150,7 @@ void fragment() {
 		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
 		float reach = min(L, w_glow_reach()), there = sea_bathy_depth(eye.xz + d.xz * reach);      // the sea floor under the water that lights this ray
 		float ocean = max(v_eye.z, sea_bathy_ss(20.0, 120.0, there));
-		e.deep = ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep;
+		e.deep = (ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep) * w_sky_side(d);
 		// (look thread, Gary 6 Dec: a faint bright line at the keyframe's horizon) which water lights a level or upward ray is the
 		// water its glow forms in: nearly all of it within w_glow_reach of the eye. The probe went to the ray's far end (1e5 m),
 		// out past the reef, so the underside's farthest strip took the open ocean's brighter blue while the water just under
@@ -144,7 +163,7 @@ void fragment() {
 		float zend = z0 + max(-d.y, 0.0) * reach;   // how deep the water lies that lights this ray (24 Dec: it asked how deep the ray ENDS, so a ray just under eye level, landing far down a slope, took the deep's blue while the level one kept the reef's green: a band at eye height)
 		float kd = mix(clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0), 1.0, none);
 		kd = max(kd, w_open(d) * min(L / w_glow_reach(), 1.0));      // the ground this way has fallen away (as look/underwater_view)
-		vec3 glow = w_glow_from(v_sun, v_sky, d, z0, L, ph);
+		vec3 glow = w_glow_from(v_sun, v_sky * w_sky_side(d), d, z0, L, ph);
 		if (kd > 0.0) glow = mix(glow, w_deep_from(e, d, L, ph), kd);
 		vec3 here = place_glow(eye, d, L, dot(w_c_obj(), vec3(0.2126, 0.7152, 0.0722)), fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588 * sea_god.y, vec2(0.06711056, 0.00583715)))));   // (1 where the level has no light of its own)
 		glow *= w_silt_glow(L) * here;   // the silt is the lagoon's: far from it its share is 0
@@ -239,15 +258,17 @@ void fragment() {
 		float ang_i = sqrt(max(2.0 * (1.0 - dot(Tn, Ls)), 0.0));
 		float bl_i = max(max(sqrt(0.014 * max(S.z, 0.004)), 1.5 * fwidth(ang_i)), 2e-3);
 		float sp_i = 0.33 / max(Tn.z, 0.15);
-		float s2_i = 0.25 * Rw_s * Rw_s + bl_i * bl_i + 0.496 * max(S.z, 0.0) * sp_i * sp_i;
+		float s2_o = 0.25 * Rw_s * Rw_s + 0.496 * max(S.z, 0.0) * sp_i * sp_i, s2_i = s2_o + bl_i * bl_i; s2_o += max(0.014 * max(S.z, 0.004), 4e-6);
+		// what a pixel crosses faster than the disc is wide is only partly lit: the "top" is taken of the disc as it is, then its share of the pixel. Taken of the widened disc, every edge the
+		// ray swings over in a pixel or two came out as bright as the disc itself: a dotted white line round each patch of sky
 		float up = step(0.0, water_sun_air.y);
 		// v8 lever (water_snell.y > 1): the disc also gets a soft halo 3x wider, so the sun reads as a bright disc, not a pin
 		float halo = max(water_snell.y - 1.0, 0.0);
-		acc += w_window_top(up * tok * tr * vec3(1.0, 0.97, 0.9) * water_sun_in * (1.7689 * water_sun_lux / (6.2831853 * s2_i)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
-			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER);
+		acc += w_window_top(up * tok * tr * vec3(1.0, 0.97, 0.9) * water_sun_in * (1.7689 * water_sun_lux / (6.2831853 * s2_o)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
+			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER) * s2_o / s2_i;
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
-	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
+	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
 #ifdef SEA_TOUCH
 	touch_foam(fo, wi.xy, tfp);      // (a body's own splash: there wherever it is)
@@ -351,7 +372,7 @@ void fragment() {
 				if (any(lessThan(f_u, vec2(0.01))) || any(greaterThan(f_u, vec2(0.99)))) break;
 				vec4 f_s = textureLod(water_floor_soft, f_u, 0.0); float f_up = f_s.a - (wi.z - H);
 				float f_c = clamp(0.5 + (f_s.a - f_q.z) / (2.0 * (0.12 + f_sp * f_t)), 0.0, 1.0) * smoothstep(0.1, 0.5, f_up);
-				if (f_c > f_best) { f_best = f_c; f_th = f_t; f_soft = f_s.rgb; }
+				if (f_c > f_best) { f_best = f_c; f_th = f_t; f_soft = f_s.rgb * water_floor_soft_now; }
 			}
 			f_hit = smoothstep(0.0, 1.0, f_best);
 		} else {
@@ -446,6 +467,10 @@ void fragment() {
 	// lagoon's glow plus the deep floor's sand at 400 m read black, and the facets flipping between reef and void streaked it
 	u_mir = mix(u_mir, u_deep, (1.0 - f_on) * kdm);
 	acc += (1.0 - tr) * mirror_k * mix(u_mir, ghost_c, ghost);
+#ifdef WHITE_VEIL
+	// 0.13.0 (29 Dec; Gary: "Underwater crest glow"): from below, the crests are lamps: the low sun shines into their backs and lights the water in them, green where it is thin, while the troughs between stay dark (look/white_water ww_through)
+	acc += 3.0 * sea_crest_glow * vec3(0.55, 1.0, 0.86) * ww_through(still, I, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - fo.foam);
+#endif
 	acc = sea_foam_under_haze(fo, acc);                     // the bubble cloud under breaking water: a bright haze
 	vec3 col = acc * water_exposure;
 	if (eye.y < water_y) {

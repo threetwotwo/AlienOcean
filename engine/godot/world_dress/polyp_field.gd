@@ -68,8 +68,7 @@ func _process(_d: float) -> void:
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task): return
 		WorkerThreadPool.wait_for_task_completion(_task); _task = -1
-		drawn = _out.n; multimesh.instance_count = 0
-		if drawn > 0: multimesh.instance_count = drawn; multimesh.buffer = _out.buf
+		drawn = _out.n; StillRows.hand(multimesh, _out.buf, drawn); custom_aabb = AABB(global_transform.affine_inverse() * _eye - Vector3.ONE * (REACH_M + 1.0), Vector3.ONE * (REACH_M + 1.0) * 2.0)
 		_out = {}
 	var cam := get_viewport().get_camera_3d(); if cam == null: return
 	var eye := cam.global_position; if eye.distance_to(_eye) < STEP_M: return
@@ -93,11 +92,12 @@ static func _places(k: Dictionary) -> void:
 		var v: PackedVector3Array = all[s][0]; var ix: PackedInt32Array = all[s][3]
 		for t in range(0, ix.size() - 2, 3):
 			var one := 0.5 * (v[ix[t + 1]] - v[ix[t]]).cross(v[ix[t + 2]] - v[ix[t]]).length(); var q: Color = all[s][2][ix[t]]; mean += one * Vector3(q.r, q.g, q.b); area += one; sum.append(area); tri.append(t); part.append(s)
-	var u := xf.basis.x.length(); var n := mini(MOST_ON, int(area * u * u * k.big * k.big / (GAP_M * GAP_M))); var p := PackedVector3Array(); var d := PackedVector3Array(); var c := PackedColorArray(); p.resize(n); d.resize(n); c.resize(n)
+	var u := xf.basis.x.length(); var big: float = k.big; var n := mini(MOST_ON, int(area * u * u * big * big / (GAP_M * GAP_M))); var p := PackedVector3Array(); var d := PackedVector3Array(); var c := PackedColorArray(); p.resize(n); d.resize(n); c.resize(n)
 	for i in n:
 		var j := mini(sum.bsearch(fposmod(0.5 + i * 0.6180339887498949, 1.0) * area), tri.size() - 1); var f: Array = all[part[j]]; var ix: PackedInt32Array = f[3]; var a := ix[tri[j]]; var b := ix[tri[j] + 1]; var e := ix[tri[j] + 2]
 		var x := fposmod(0.5 + i * 0.7548776662466927, 1.0); var y := fposmod(0.5 + i * 0.5698402909980532, 1.0); if x + y > 1.0: x = 1.0 - x; y = 1.0 - y
-		var z := 1.0 - x - y; p[i] = xf * (f[0][a] * z + f[0][b] * x + f[0][e] * y); d[i] = (xf.basis * (f[1][a] * z + f[1][b] * x + f[1][e] * y)).normalized(); c[i] = f[2][a] * z + f[2][b] * x + f[2][e] * y
+		var z := 1.0 - x - y; var fp: PackedVector3Array = f[0]; var fd: PackedVector3Array = f[1]; var fc: PackedColorArray = f[2]
+		p[i] = xf * (fp[a] * z + fp[b] * x + fp[e] * y); d[i] = (xf.basis * (fd[a] * z + fd[b] * x + fd[e] * y)).normalized(); c[i] = fc[a] * z + fc[b] * x + fc[e] * y
 	k.places = {"p": p, "d": d, "c": c, "mean": mean / maxf(area, 1e-9), "per": area * u * u / (GAP_M * GAP_M)}
 
 func _pick(near: Array, back: Transform3D, eye: Vector3, own_k := 0.0) -> void:
@@ -107,12 +107,12 @@ func _pick(near: Array, back: Transform3D, eye: Vector3, own_k := 0.0) -> void:
 		var k: Dictionary = q[0]; if k.places.has("faces"): _places(k)
 		var t: Transform3D = k.of[q[1]]; var tint: Color = k.tint[q[1]]; var s := t.basis.x.length(); var turn := t.basis.orthonormalized(); var pp: PackedVector3Array = k.places.p; var dd: PackedVector3Array = k.places.d; var cc: PackedColorArray = k.places.c
 		var mean: Vector3 = k.places.mean; var rich := mean / maxf(maxf(mean.x, maxf(mean.y, mean.z)), 1e-3); rich *= Vector3.ONE.lerp(rich, clampf(0.27 + 1.2 * (1.0 - rich.x), 0.27, 0.90)); var grey := mean.dot(LUMA)      # as coral_life_rich and coral_skin_under in look/coral_life.gdshaderinc: a cold coral's arm goes deeper than its file's hue, and a polyp left behind reads as grey sand; a red one hardly, or it turns crimson
-		var bend: Bend = Bend.new(t.origin, k.reach * s, s, own_k) if own_k > 0.0 else null
-		var many := mini(pp.size(), int(k.places.per * s * s))
+		var reach: float = k.reach; var bend: Bend = Bend.new(t.origin, reach * s, s, own_k) if own_k > 0.0 else null
+		var many := mini(pp.size(), int(float(k.places.per) * s * s))
 		for i in many:
-			var share := lerpf(1.0, CLOSE, sqrt(float(i) / many)); var w := t * (pp[i] if bend == null else bend.of(pp[i])); var to := eye - w; if to.length_squared() > pow(REACH_M * share + STEP_M, 2.0): continue
+			var share := lerpf(1.0, CLOSE, sqrt(float(i) / many)); var w := t * (bend.of(pp[i]) if bend else pp[i]); var to := eye - w; if to.length_squared() > pow(REACH_M * share + STEP_M, 2.0): continue
 			var up := turn * dd[i]; if up.dot(to) < -0.45 * to.length(): continue      # (one that stands a little behind the arm still looks over its edge)
-			var low: float = pp[i].length() / k.reach; if low < 0.18: continue      # the old foot is bare
+			var low: float = pp[i].length() / reach; if low < 0.18: continue      # the old foot is bare
 			up = (up + 0.55 * (turn * pp[i]).normalized()).normalized()      # they lean the way the arm grows
 			var c := cc[i]; var own := Vector3(c.r, c.g, c.b); var h := fposmod(i * 0.4142135, 1.0); if h > lerpf(OLD_SHARE, 1.0, smoothstep(0.85, 1.35, own.dot(LUMA) / maxf(grey, 1e-3))): continue      # an arm's end is where its paint is lighter than the coral's mean
 			var open := smoothstep(0.1, 0.9, fposmod(i * 0.7320508, 1.0)); var tall := lerpf(TALL_M.x, TALL_M.y, open) * smoothstep(0.15, 0.45, low); var x := up.cross(Vector3(0.36, 0.48, 0.8)).normalized(); var z := x.cross(up); w = back * w

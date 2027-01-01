@@ -31,9 +31,11 @@ var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] 
 const ROCK := "res://look/rock_surface.gdshader"
 const SKIN := "3"   # a grown rock's skin (tools/reef_rock): its maps T_<piece>_{BC,N,ORM}3.png; BC is the final colour, nothing is laid on it here. The number is the skin's own: a new skin is a new set of files beside the old, the piece and what grows on it stay
 const LIVING := "4"   # the skin of a stone that life has closed over (tools/reef_rock/cover.py); a piece that has one wears it, the bare one stays beside it
+const STONE := "5"   # bare layered stone (tools/rock_cast/stone_skin.py): its colour and lines follow its beds, and close by it is grain, not growth
 const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / the coral's own, b = walls), tile m, tile mean, amount
 	"rock": ["Rock_Reef_Turf", 0.30, 0.432, "Rock_Reef_Crust", 0.30, 0.462, 0.9],
 	"rock_grown": ["Rock_Grown", 0.60, 0.500, "Rock_Grown_Wall", 0.60, 0.500, 1.2],   # tools/reef_rock/skin_tile.py, for rocks that bring their own coat: calm where the sun grazes, soft hollows in the shade
+	"rock_stone": ["Rock_Stone", 0.80, 0.500, "Rock_Stone", 0.80, 0.500, 1.0],
 	"rock_living": ["Rock_Living", 0.60, 0.500, "Rock_Living", 0.60, 0.500, 1.0],   # turf tufts and small soft bodies, for a stone under its living cover
 	"table": ["CoralD_table", 0.15, 0.500, "", 0, 0, 0.6], "staghorn": ["CoralD_staghorn", 0.12, 0.500, "", 0, 0, 0.6],
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
@@ -192,7 +194,7 @@ func _bake_dir(p: String) -> String:
 	return baked_dir
 
 ## The colours a place gives a rock that may lie on any side (tools/rock_cast): crown, body, seam of the ruling kind, and which quiet kind goes with it. A step darker and quieter than cover.py's: these lie flat in the sun, where the garden's own shades read as bread crust and meat (both garden threads, 27 Dec).
-const COATS := {"sage": ["908e6d", "63604f", "313529", "olive"], "gold": ["9e8c62", "6c6044", "302c24", "olive"], "earth": ["9c906f", "706a52", "38382e", "olive"], "umber": ["94877a", "6f6366", "564c52", "dusk"], "green": ["809e82", "54705c", "263a36", "olive"], "rose": ["a68a8a", "7a6266", "3c2c34", "mauve"], "violet": ["968ca6", "6c627e", "322e46", "mauve"],
+const COATS := {"dawn": ["c8ab94", "a08478", "4c3b46", "plum"], "shore": ["c6b098", "968472", "4c3b46", "moss"], "moss": ["76865a", "46563a", "20291d", "moss"], "plum": ["a4959f", "7a6a78", "3a344a", "plum"], "dune": ["c9b49c", "94806e", "4a3d3a", "plum"], "reef": ["c4b8a6", "7e6d5e", "3b3230", "tide"], "bluff": ["c0b7a4", "776d60", "38322e", "tide"], "tide": ["9c9e90", "696e62", "2f3532", "tide"], "shell": ["dccdb8", "a8937e", "5a4c42", "tide"], "sage": ["908e6d", "63604f", "313529", "olive"], "gold": ["9e8c62", "6c6044", "302c24", "olive"], "earth": ["9c906f", "706a52", "38382e", "olive"], "umber": ["94877a", "6f6366", "564c52", "dusk"], "green": ["809e82", "54705c", "263a36", "olive"], "rose": ["a68a8a", "7a6266", "3c2c34", "mauve"], "violet": ["968ca6", "6c627e", "322e46", "mauve"],
 	"olive": ["848c6a", "5c664c", "2a342a", "olive"], "mauve": ["96828e", "705e6e", "382e42", "mauve"], "dusk": ["867b80", "665c66", "504852", "dusk"],
 	"loam": ["968b77", "6e6558", "423d3a", "silt"], "silt": ["8d8374", "696056", "463f3c", "silt"]}      # loam: between the garden's earth and the Canyons' umber, both kinds brown (with an olive quiet kind the low rock before the cliff was yellow green beside it)
 func _coat_of_place(m: ShaderMaterial, coat: String) -> void:
@@ -202,7 +204,7 @@ func _coat_of_place(m: ShaderMaterial, coat: String) -> void:
 ## The newest grown skin this piece has maps for ("" = none, its vertex paint is its colour).
 func skin_of(p: String) -> String:
 	var bd := _bake_dir(p)
-	for q in [LIVING, SKIN]:
+	for q in [STONE, LIVING, SKIN]:
 		if bd != "" and (FileAccess.file_exists(bd.path_join("T_%s_BC%s.png" % [p, q])) or FileAccess.file_exists(bd.path_join("T_%s_RC%s.png" % [p, q]))): return q
 	return ""
 
@@ -230,7 +232,7 @@ func _baked_material(p: String, coat := "") -> ShaderMaterial:
 	for k in DETAIL:
 		if not k.begins_with("rock") and k in p: key = k
 	if key == "": return null
-	var m := _detail_material(("rock_living" if no == LIVING else "rock_grown") if grown and key == "rock" else key)
+	var m := _detail_material(("rock_stone" if no == STONE else "rock_living" if no == LIVING else "rock_grown") if grown and key == "rock" else key)
 	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
 	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N%s.png" % [p, no]), true))
 	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM%s.png" % [p, no])))

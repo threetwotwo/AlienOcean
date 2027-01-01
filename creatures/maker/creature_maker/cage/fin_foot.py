@@ -125,13 +125,28 @@ def seat(skin, P, n, reach=0.004):
     return t
 
 
-def tuck(foot, skin, sd):
+def _even_light(P, N, wide=0.0045):
+    """normals evened over so much of the fish (body lengths): the rim of a side fin's foot turns to the sky within a hair, and that hair shone as a white scratch at the top of its root (trevally,
+    sergeant major, moon wrasse, 29 Dec). Only points that face much the same way count."""
+    from scipy.spatial import cKDTree
+    q = cKDTree(P).query_pairs(2 * wide, output_type='ndarray'); i, j = np.r_[q[:, 0], q[:, 1], np.arange(len(P))], np.r_[q[:, 1], q[:, 0], np.arange(len(P))]; w = np.exp(-(np.linalg.norm(P[i] - P[j], axis=1) / wide) ** 2) * np.maximum((N[i] * N[j]).sum(1) + 0.2, 0)
+    out = np.zeros_like(N); np.add.at(out, i, N[j] * w[:, None]); return unit(out)
+
+
+def tuck(foot, skin, sd, columns=0):
     """a foot lies over the drawn skin or under it, never in it. Its lower part runs out along the flank a hair above it, and the flank is drawn in straight pieces: over a quarter of every foot the
     two sheets lay in one another and showed in patches, a crumpled light bit at the front of the trevally's side fin and a hairline under the back fins (24 Dec). What stands less than TUCK
     of LIFTs over the drawn skin goes under it, so the foot comes out of the skin at an angle, along one line. sd: the body's distance field, for which way is out."""
     from ..form import grad
     V = foot['V']; n = unit(grad(sd, V)); d = seat(skin, V, n, TUCK_DEEP); h = -d; up = np.resize(foot['rise'], len(V)); free = (d != 0) * (1 - ease((up - 0.55) / 0.25)); x = ease((h / LIFT - TUCK[0]) / (TUCK[1] - TUCK[0]))
-    foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - h))[:, None]; w = ((d != 0) * (1 - ease(np.maximum((h / LIFT - TUCK[0]) / TUCK_LIT, up / TUCK_LIT_UP))))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it)
+    was = h
+    if columns:      # (a side fin's foot rises so slowly over the flank that single points of it stood in and out by turns: patches of flank in the trevally's foot, once it had a colour of its own. Each column comes out once, on
+        # one line round the foot, and stays out)
+        X = (h / LIFT > TUCK[0]).reshape(-1, columns); first = np.where(X[:, ::-1].all(1), 0, columns - np.argmin(X[:, ::-1], 1)).astype(float); first[X[:, -1] == 0] = columns - 1
+        m = len(first) - 1; line = gaussian_filter1d(maximum_filter1d(np.minimum(first[:m], columns - 3), 7, mode='wrap'), 4.0, mode='wrap')[np.r_[:m, 0]]; x = ease((np.arange(columns)[None] - line[:, None] + 0.5) / 1.0).ravel(); h = np.where(x > 0, np.maximum(h, 3 * LIFT * x), h)
+        q_ = up.reshape(-1, columns); q0 = np.array([np.interp(l_, np.arange(columns), r_) for l_, r_ in zip(line, q_)])[:, None]; foot['seen'] = np.clip((q_ - q0) / np.maximum(1 - q0, 1e-6), 0, 1).ravel()      # (how far up each point is of what stands out of the skin: near_fins.pair_skin paints by it)
+    if columns: foot['N'] = _even_light(V, foot['N'])
+    foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - was))[:, None]; w = ((d != 0) * (1 - ease(np.maximum((h / LIFT - TUCK[0]) / TUCK_LIT, foot.get('seen', up) / TUCK_LIT_UP))))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it. Counted from where a side fin's foot comes out: at its two ends that is half way up, and there it had turned to the sky already, a crest of bright crumbs at the top of three of five, 29 Dec)
 
 
 def sheathe(fines):
@@ -214,7 +229,10 @@ CLIMB = 0.85                # DEFAULT: over a fin that lies along the flank the 
 PAIR_FILLET = 0.55          # DEFAULT: the round the skin makes from the flank onto the muscle, x how high it climbs
 Q2 = np.r_[0, 0.08, 0.18, 0.3, 0.43, 0.56, 0.69, 0.81, 0.91, 1.0]      # rows, share of the way
 TURN = np.radians([45, 68, 90, 112, 135])      # DEFAULT: past the first and the last ray it runs round the fin's edge onto the inner side: one closed collar
+TURN_MAP = 0.05             # DEFAULT: ... which has this share of the fin's map at each end
+SMALL = 0.7                 # ESTIMATE from photos (bluefin trevally, sergeant major, bluestripe snapper): the scales on a side fin's foot are this much of the flank's beside it
 INNER = np.array([0.2, 1.0, 0.2])      # DEFAULT: how much a step along, up and out of the flank counts when the inner side looks for its paint on the outer one
+GILL_CLEAR = 0.004          # DEFAULT (SL): it starts at least this far behind the gill cover's edge
 RELAX = 30                  # DEFAULT: rounds of that
 EVEN = 0.06                 # DEFAULT: ... its lower edge is run even over this share of the rays
 TURN_IN = np.radians(28), 0.3                  # DEFAULT: ... and begins to turn this far over this share of the rays before it, so no ridge stands at the last ray
@@ -222,10 +240,15 @@ TURN_IN = np.radians(28), 0.3                  # DEFAULT: ... and begins to turn
 
 def build_pairs(cards, fines, form, skin=None):
     """the feet of the side fins: {fin: dict as `build` gives, plus top (the fine sheet's point each column ends at)}."""
-    feet = {k: _pair(k, cards[k], f, form, skin) for k, f in fines.items() if k[-2:] in ('_L', '_R') and f.get('leave') is not None}; return feet if skin is None else {k: tuck(f, skin, form.sd_flank) for k, f in feet.items()}
+    feet = {k: _pair(k, cards[k], f, form, skin) for k, f in fines.items() if k[-2:] in ('_L', '_R') and f.get('leave') is not None}; return feet if skin is None else {k: tuck(f, skin, form.sd_flank, len(Q2)) for k, f in feet.items()}
 
 
 RAY_SHOWS = 0.3             # DEFAULT: over this share of its length past the flesh a side fin's ray comes up out of it: at the flesh's edge the fin is one smooth sheet
+
+
+def comes_out(foot):
+    """the line, column by column, along which a side fin's foot comes out of the drawn skin (tuck: seen)."""
+    V = np.asarray(foot['V'], float).reshape(-1, len(Q2), 3); s = np.asarray(foot.get('seen', foot['rise']), float)[:V.shape[0] * len(Q2)].reshape(-1, len(Q2)); return V[np.arange(len(V)), np.maximum((s <= 0).sum(1) - 1, 0)]
 
 
 def flesh(foot):
@@ -262,7 +285,7 @@ def root_facing(foot, sheet):
 def facing(foot, sheet):
     """a foot's normals: a side fin's and the tail's take the fin's own (sheet: the fine fin's) over their upper half, so the light runs from the flank onto the rays without a step."""
     if 'top' not in foot: return foot['N']
-    b = ease((np.resize(foot['rise'], len(foot['V'])) - 0.5) / 0.5)[:, None]; n = np.asarray(sheet, float)[foot['top']]; n = n * np.where((n * foot['N']).sum(1, keepdims=True) < 0, -1, 1); return unit(foot['N'] * (1 - b) + n * b)
+    b = ease((np.resize(foot.get('seen', foot['rise']), len(foot['V'])) - 0.5) / 0.5)[:, None]; n = np.asarray(sheet, float)[foot['top']]; n = n * np.where((n * foot['N']).sum(1, keepdims=True) < 0, -1, 1); return unit(foot['N'] * (1 - b) + n * b)
 
 
 def _pair(name, card, fine, form, skin=None):
@@ -274,6 +297,11 @@ def _pair(name, card, fine, form, skin=None):
     h = sd(g); r = np.array([(np.flatnonzero((h[:-1, j] < 0) & (h[1:, j] >= 0)).tolist() or [0])[0] for j in range(nc)]); j = np.arange(nc); lv = t[r, j] + (t[r + 1, j] - t[r, j]) * np.clip(-h[r, j] / (h[r + 1, j] - h[r, j] + 1e-15), 0, 1)
     lv = gaussian_filter1d(lv, 2, mode='nearest'); long_ = np.linalg.norm(g[-1] - g[0], axis=1); at = lambda s: np.stack([[np.interp(s[c], t[:, c], g[:, c, q]) for q in range(3)] for c in range(nc)])
     base = np.linalg.norm(np.diff(at(lv), axis=0), axis=1).sum(); lens = _lens(np.linspace(-1, 1, nc), PAIR_LENS); edge = lv + gaussian_filter1d(np.minimum(np.minimum(PAIR_HIGH[name[:-2]] * np.maximum(long_, 0.5 * long_.max()), PAIR_LOW * base) / long_, 0.35) * lens, 2, mode='nearest') * (1 - lv)
+    # (the rays leave the flesh on one round arc, whichever way they run: where a trevally's first rays climb slantwise it came to a point, an arrowhead of yellow on its flank, 29 Dec)
+    e0 = edge - lv; pin = ease(np.minimum(np.arange(nc), np.arange(nc)[::-1]) / max(0.12 * nc, 1.0))      # (its two ends stay as low as they lay: lifted with the rest the first ray's stood over the fin as a small knob)
+    for _ in range(4):
+        E = at(edge); ch = E[-1] - E[0]; L_ = np.linalg.norm(ch) + 1e-12; ch = ch / L_; x_ = np.clip(((E - E[0]) @ ch) / L_, 0, 1); run_ = unit(E - at(np.maximum(edge - 0.03, 0))); m_ = run_.mean(0); m_ = unit(m_ - (m_ @ ch) * ch); d_ = (E - E[0]) @ m_; round_ = np.sqrt(np.clip(1 - (2 * x_ - 1) ** 2, 0, 1)); D = float((d_ * round_).sum() / (round_ ** 2).sum())
+        edge = np.clip(edge + (D * round_ - d_) / np.maximum(run_ @ m_, 0.35) / long_, lv + 0.3 * e0, lv + 2.5 * e0); edge = gaussian_filter1d(edge, 2, mode='nearest'); edge = (lv + e0) * (1 - pin) + edge * pin
     def onto(P):      # the skin next to a point
         for _ in range(8):
             G = grad(sd, P); P = P - np.clip(sd(P), -0.02, 0.02)[..., None] * G
@@ -302,7 +330,10 @@ def _pair(name, card, fine, form, skin=None):
         if not m.any(): break
     W = gaussian_filter1d(maximum_filter1d(W[:-1], 5, mode='wrap'), EVEN * nc, mode='wrap')[np.r_[:len(W) - 1, 0]]; S0 = P1[c] + go * W[:, None]
     for q in (np.arange(len(TURN), len(TURN) + nc), np.arange(len(c) - 2, len(TURN) * 2 + nc - 1, -1)): S0[q] = S0[q[np.argsort(S0[q] @ unit(P1[-1] - P1[0]), kind='stable')]]
-    S0 = onto(gaussian_filter1d(S0[:-1], 1.5, axis=0, mode='wrap')[np.r_[:len(c) - 1, 0]]); n0 = grad(sd, S0)
+    S0 = gaussian_filter1d(S0[:-1], 1.5, axis=0, mode='wrap')[np.r_[:len(c) - 1, 0]]; rl = np.array(sorted((getattr(form, 'rec', {}).get('cover') or {}).get('rear') or [], key=lambda p_: p_[1]), float)
+    if len(rl) > 1:      # (it hangs on the shoulder girdle behind the gill's opening: where its front reached under the cover its edge came up again along the cover's, a spur over the trevally's fin, 29 Dec)
+        S0[:, 0] = np.where((S0[:, 1] >= rl[0, 1]) & (S0[:, 1] <= rl[-1, 1]), np.maximum(S0[:, 0], np.interp(S0[:, 1], rl[:, 1], rl[:, 0]) + GILL_CLEAR), S0[:, 0])
+    S0 = onto(S0); n0 = grad(sd, S0)
     end = E[c] + face * 0.3 * LIFT; run = flat(P0[c] - S0, n0); L = np.linalg.norm(end - S0, axis=1)[:, None, None]; y = Q2[None, :, None]
     V = S0[:, None] * (2 * y ** 3 - 3 * y ** 2 + 1) + 0.9 * L * run[:, None] * (y ** 3 - 2 * y ** 2 + y) + end[:, None] * (3 * y ** 2 - 2 * y ** 3) + 0.9 * L * up[c][:, None] * (y ** 3 - y ** 2)
     out = unit(n0[:, None] * (1 - y) + face[:, None] * y); V = V + out * (4 * y * (1 - y)) * 0.12 * L; w = np.r_[0, np.ones(k - 2), 0][None, :, None]      # (its last row lies down on the web: standing off it by the rays' thickness its edge was an open lip, a dark line under the foot)
@@ -326,19 +357,27 @@ def _pair(name, card, fine, form, skin=None):
     look = onto((V * lies + (S0[:, None] * (1 - y) + onto(E[c])[:, None] * y) * (1 - lies)).reshape(-1, 3)); T = Q2[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); u = uv[0, c, 0][:, None]
     # its place on the fin's map: at its upper edge every column at its own ray, at its lower edge spread over the map's whole width, so the stations round the first and the last ray have
     # paint of their own (all on one line of texels, a stripe that runs over the first ray broke off there); the inner side reads what the outer does
-    m = nc + 2 * len(TURN); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S0[:m], axis=0), axis=1))]; far = uv[0, 0, 0] + far / far[-1] * (uv[0, -1, 0] - uv[0, 0, 0])
+    m = nc + 2 * len(TURN); k_ = len(TURN); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S0[:m], axis=0), axis=1))]; far = far / far[-1]; e0, e1 = far[k_], 1 - far[m - 1 - k_]; s0, s1 = min(e0, TURN_MAP), min(e1, TURN_MAP)
+    # (they get no more of it than TURN_MAP at each end, and the rays' own columns stand as they do at the upper edge: spread by their length on the skin those round the ends took a sixth of the map
+    # each, and what is painted along the rays, straight on the map, ran 20 to 40 degrees askew over the foot and bent in a zigzag where it met the fin: sergeant major, 29 Dec)
+    far = np.r_[far[:k_] * s0 / max(e0, 1e-9), s0 + np.linspace(0, 1, nc) * (1 - s0 - s1), 1 - (1 - far[m - k_:]) * s1 / max(e1, 1e-9)]; far = uv[0, 0, 0] + far * (uv[0, -1, 0] - uv[0, 0, 0])
     from scipy.spatial import cKDTree
     # and at its lower edge the inner side reads what is painted on the outer one next to it, above all as far up the flank as it stands itself: a coat changes up a flank far more than along
     # it. It read the outer side's paint ray by ray, and there the same ray starts lower: over the trevally's side fin, where one looks down behind it, the belly's pale silver stood as a
     # knob on the blue flank (23 Dec)
     q = S0 * INNER; far = np.r_[far, far[cKDTree(q[:m]).query(q[m:])[1]]]; far[m:] = gaussian_filter1d(far, 2, mode='nearest')[m:]; far[-1] = far[0]; far = far[:, None]
-    UV = np.stack([far * (1 - Q2) + u * Q2, v0 + T * (v1 - v0)], -1)
+    UV = np.stack([far * (1 - Q2) ** 2 + u * (1 - (1 - Q2) ** 2), v0 + T * (v1 - v0)], -1)      # (and they come in to the edge straight along the rays)
     co = c * (M - 1) / (nc - 1); ru = np.linspace(0, R - 1, rows); hold = np.repeat(ease(Q2)[None], len(c), 0); cc = np.repeat(co[:, None], k, 1).ravel(); rr = np.repeat(np.array([np.interp(edge[i], t[:, i], ru) for i in c])[:, None], k, 1).ravel()
     S = diags((1 - hold).ravel()) @ _shares(cc, np.zeros(len(cc)), R, M) + diags(hold.ravel()) @ _shares(cc, rr, R, M)
     i = np.arange(len(c) * k).reshape(len(c), k); F = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); V, N = V.reshape(-1, 3), N.reshape(-1, 3)
     if (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 3]] - V[F[:, 0]]) * N[F[:, 0]]).sum() < 0: F = F[:, ::-1]
     F = [list(map(int, f)) for f in F]; top = np.array([int(np.argmin(np.abs(t[:, j] - edge[j]))) * nc + j for j in c]); own = np.arange(len(c) * k) < m * k
-    return dict(V=V, N=N, F=F, F1=[f for f in F if own[f].all()], UV=UV.reshape(-1, 2), T=T.ravel(), S=S.tocsr(), look=look, root=n[c_], past=T_ - edge[c_], deep=(edge - lv)[c_], ray=c_, rise=np.tile(Q2, len(c)), free=((edge - lv)[c][:, None] * Q2).ravel(), one=len(V), high=float(high.max()), wide=float(W.max()), top=np.repeat(top, k))
+    # where the scales it wears are read (near_fins.pair_skin): the flank's skin from where the foot starts rearward, under the fin, laid out over the foot as it is long and wide, its scales SMALL of theirs
+    G_ = V.reshape(len(c), k, 3); o = S0[len(TURN):len(TURN) + nc].mean(0); no = unit(grad(sd, o[None])[0]); back = flat(ray.mean(0), no); wide = np.cross(no, back); wide = wide * np.sign((P1[-1] - P1[0]) @ wide or 1.0)
+    way = np.c_[np.zeros(len(c)), np.cumsum(np.linalg.norm(np.diff(G_, axis=1), axis=2), 1)]; long_ = way[len(TURN):len(TURN) + nc, -1]; A = ((S0 - o) @ back)[:, None] * (1 - way / way[:, -1:]) + ((S0[len(TURN):len(TURN) + nc] - o) @ back + long_)[c][:, None] * way / way[:, -1:]
+    worn = onto((o + (A[..., None] * back + ((G_ - o) @ wide)[..., None] * wide) / SMALL).reshape(-1, 3)); climb = unit(np.gradient(G_, axis=1)).reshape(-1, 3)
+    w_ = unit(G_[:, 5] - S0); w_ = (w_ * n0).sum(1), (w_ * unit(run)).sum(1); fold = np.repeat(gaussian_filter1d((1 - np.cos(np.arctan2(np.maximum(w_[0], 0), w_[1])))[:-1] / 2, 2, mode='wrap')[np.r_[:len(c) - 1, 0]], k)      # (how much of the sky the foot takes from its lower edge: none where it runs out flat, half where it stands up, more where it leans over)
+    return dict(V=V, N=N, F=F, F1=[f for f in F if own[f].all()], UV=UV.reshape(-1, 2), T=T.ravel(), S=S.tocsr(), look=look, root=n[c_], past=T_ - edge[c_], deep=(edge - lv)[c_], ray=c_, rise=np.tile(Q2, len(c)), free=((edge - lv)[c][:, None] * Q2).ravel(), one=len(V), high=float(high.max()), wide=float(W.max()), top=np.repeat(top, k), worn=worn, climb=climb, back=back, wide_=wide, base=fold)
 
 
 _lens = lambda x, end: end + (1 - end) * np.sqrt(np.clip(1 - x * x, 0, 1))      # 1 in the middle of a row (x = 0), `end` at its first and last (-1, 1)

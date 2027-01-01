@@ -73,6 +73,7 @@ static func quality(pl: Dictionary, calm: float, turn: float) -> float:
 func step(dt: float, want: bool, zoom_in: float, eye: Vector3, fwd: Vector3, subjects: Array, have: Callable) -> void:
 	finished = {}
 	up = want
+	if not up and blend == 0.0 and subject.is_empty() and absf(zoom - 1.0) < 1e-4 and hint == "": _fwd = fwd; return      # put away: nothing here moves
 	var goal := 1.0 if up else 0.0
 	blend = lerpf(blend, goal, 1.0 - exp(-BLEND_RATE * dt))
 	if absf(blend - goal) < 0.002: blend = goal
@@ -99,9 +100,15 @@ func step(dt: float, want: bool, zoom_in: float, eye: Vector3, fwd: Vector3, sub
 			subject["done"] = done
 			if not done:
 				film[key()] = float(film.get(key(), 0.0)) + now * dt
-				if film[key()] >= NEED: finished = {"species": best.species, "name": best.name, "doing": best.doing, "seconds": film[key()], "dist": best_p.dist}
+				if film[key()] >= NEED: finished = {"id": best.id, "radius": best.radius, "species": best.species, "name": best.name, "doing": best.doing, "seconds": film[key()], "dist": best_p.dist}
 			_say("In the log" if done else ("Hiding: hang still" if best.calm < 0.5 else ("Closer" if best_p.fill < (FILL_MIN + FILL_OK) * 0.5 else ("Hold it in the middle" if best_p.off > 0.75 else ("Steady" if _turn > SHAKE * 0.7 else "Filming")))), dt)
 	q = lerpf(q, now, 1.0 - exp(-10.0 * dt))
+
+## Seconds of good film of one species, whatever it was doing.
+func seconds_of(species: String) -> float:
+	var l := 0.0
+	for k: String in film: if k.begins_with(species + "/"): l += float(film[k])
+	return l
 
 ## The hint changes at most twice a second, so it can be read.
 func _say(h: String, dt: float) -> void:

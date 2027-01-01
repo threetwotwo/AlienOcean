@@ -10,11 +10,12 @@ const LONG := 0.52      # m: half a scratch
 ## DEGREES OF DAMAGE (Gary, 28 Dec: "Use them together for varying degrees of damage"): how much paint is gone says how it looks, from scuffed lacquer (0.2) over a few fine lines (0.4) to torn paint and bare metal (0.7 and more). A blow counts by its speed, a scrape by its speed too, and what comes again to the same place adds up.
 const LIGHT := 0.22; const CRASH := 0.95      # paint gone after one blow just felt, and after one at HARD
 const MOST := 48      # places; when all are taken a worse one takes the place of the faintest: the crash you remember stays, the scuff you never saw goes
-const WORN := 2.40      # m2 of coat, about: the nearer it comes to that, the less a new knock takes. An hour of careless driving must still leave a yellow ship
+const WORN := 2.40      # m2 of coat, about: the nearer it comes to that, the less a new knock takes. An hour of careless driving must still leave a painted ship
+const PANE := 8; const PANE_MOST := 0.6      # places on the glass, which never take one from the hull; and how deep its worst line may get: acrylic is soft, but it is polished again at the yard
 const WASH := 70.0; const FRESH := 4      # s in which the sea takes the lime down to a third; how many places can carry it at once
 var marks: Array[Dictionary] = []      # at, along (unit; the way it was dragged, zero = a straight blow), r (m), a (0..1, how much paint is gone)
 var fresh: Array[Dictionary] = []      # at, along, r, k (0..1)
-var sheets: Array[Image] = []; var changed := false      # the box as pictures, one for each step back; the drawing side takes them when changed
+var sheets: Array[Image] = []; var sides: Array[Image] = []; var changed := false      # the box as pictures, one for each step back; the drawing side takes them when changed. sides: which way the hull looks where it was knocked (29 Dec 2026): the teeth of a rock cut planes that hold the way it went and the way it pressed, so scratches cross every bulge without bending, and nothing is torn on a side that the rock never saw
 var _wait := 0.0; var _calm := 0.0      # s until dragging takes off more; s until the same blow counts again
 
 func step(dt: float) -> void:
@@ -25,19 +26,42 @@ func step(dt: float) -> void:
 ## is a touch like that worth looking where it was? (finding the place on the skin costs more than all the rest)
 func feels(into: float, along: float) -> bool: return into > SOFT and _calm <= 0.0 or along > DRAG and _wait <= 0.0
 ## what the hull touches in this tick: where on its skin, how fast straight in, how fast along (all in the hull's own axes)
-func touch(at: Vector3, into: float, along: Vector3) -> bool:
+func touch(at: Vector3, into: float, along: Vector3, side := Vector3.ZERO, room := Vector3(0.1, 1.0, 0.0), glass := Vector3.INF, glass_along := Vector3.ZERO) -> bool:      # side: which way the hull looks there, zero = not known; room: m behind the skin until the next wall, and beside it until the next stiff ring; 1 = a lip, the front or back of an engine, whose two walls go in as one. glass: where on the clear ball, in the ball's own axes (it turns in the hull), with glass_along the way it was dragged there; INF = not on it. at may be INF: only glass was touched
 	var s := along.length()
 	if into > SOFT and _calm <= 0.0:
 		var a := lerpf(LIGHT, CRASH, clampf((into - SOFT) / (HARD - SOFT), 0.0, 1.0)); _wait = 0.2; _calm = 0.3
-		_add(at, along / s if s > into * 0.7 and s > DRAG else Vector3.ZERO, 0.10 + 0.17 * a, a, 1.0); _lime(at, along / maxf(s, 1e-3) * clampf(s / 2.0, 0.0, 1.0), 0.14 + 0.18 * a, 0.3 + 0.7 * a); return true
+		if glass != Vector3.INF: _scratch(glass, glass_along, 0.45 * a, 0.45 * a)
+		if at == Vector3.INF: return true
+		_add(at, along / s if s > into * 0.7 and s > DRAG else Vector3.ZERO, 0.10 + 0.17 * a, a, 1.0, side, room); _lime(at, along / maxf(s, 1e-3) * clampf(s / 2.0, 0.0, 1.0), 0.14 + 0.18 * a, 0.3 + 0.7 * a); return true
 	if s > DRAG and _wait <= 0.0:
-		_wait = 0.2; var most := clampf(0.22 + 0.10 * s, 0.30, 0.72); _add(at, along / s, 0.10 + 0.10 * most, 0.22 * most, most); _lime(at, along / s, 0.12 + 0.12 * most, 0.3 + 0.6 * most); return true
+		_wait = 0.2; var most := clampf(0.22 + 0.10 * s, 0.30, 0.72)
+		if glass != Vector3.INF: _scratch(glass, glass_along, 0.22 * most, most * 0.8)
+		if at == Vector3.INF: return true
+		_add(at, along / s, 0.10 + 0.10 * most, 0.22 * most, most, side, room); _lime(at, along / s, 0.12 + 0.12 * most, 0.3 + 0.6 * most); return true
 	return false
 
-func _add(at: Vector3, along: Vector3, r: float, a: float, most: float) -> void:
+## the glass takes fine lines, the way it slid; a straight blow leaves a short one, for a rock never comes quite straight
+func _scratch(at: Vector3, along: Vector3, a: float, most: float) -> void:
+	var n := at.normalized(); var w := along - n * along.dot(n); if w.length() < 0.05: w = n.cross(Vector3(0.31, 0.93, 0.17))
+	w = w.normalized(); var r := 0.10 + 0.10 * most; var own := marks.filter(func(q) -> bool: return q.glass); most = minf(most, PANE_MOST)
+	for q in own: if (q.at as Vector3).distance_to(at) < 0.6 * r and absf((q.along as Vector3).dot(w)) > 0.8: q.a = maxf(q.a, minf(1.0 - (1.0 - float(q.a)) * (1.0 - a), most)); q.r = maxf(q.r, r); changed = true; return
+	if own.size() >= PANE:
+		var f: Dictionary = own[0]; for q in own: if float(q.a) * float(q.r) < float(f.a) * float(f.r): f = q
+		if float(f.a) * float(f.r) > minf(a, most) * r: return
+		marks.erase(f)
+	marks.append({"at": at, "along": w, "r": r, "a": minf(a, most), "side": n, "room": Vector3(0.1, 1.0, 0.0), "glass": true}); changed = true
+## for the glass's shader: [places + reach (m), way + how deep]
+func pane() -> Array:
+	var at := PackedVector4Array(); var way := PackedVector4Array()
+	for q in marks: if q.glass: at.append(Vector4(q.at.x, q.at.y, q.at.z, q.r)); way.append(Vector4(q.along.x, q.along.y, q.along.z, q.a))
+	return [at, way]
+
+func _add(at: Vector3, along: Vector3, r: float, a: float, most: float, side := Vector3.ZERO, room := Vector3(0.1, 1.0, 0.0)) -> void:
 	var m := {}; var best := INF; var worn := 0.0
+	var held := 0
 	for q in marks:
-		worn += float(q.a) * float(q.r) * float(q.r) * (3.0 if q.along != Vector3.ZERO else 1.0)
+		if q.glass: continue
+		held += 1; worn += float(q.a) * float(q.r) * float(q.r) * (3.0 if q.along != Vector3.ZERO else 1.0)
 		var d: float = (q.at as Vector3).distance_to(at) + (1.0 if (q.along == Vector3.ZERO) != (along == Vector3.ZERO) or absf((q.along as Vector3).dot(along)) < 0.8 and along != Vector3.ZERO else 0.0)
 		if d < best: best = d; m = q
 	a *= clampf(1.0 - worn / WORN, 0.08, 1.0)
@@ -45,10 +69,10 @@ func _add(at: Vector3, along: Vector3, r: float, a: float, most: float) -> void:
 		var was: float = m.a; m.a = maxf(m.a, minf(1.0 - (1.0 - float(m.a)) * (1.0 - a), most)); if m.a - was < 0.004 and m.r >= r: return
 		m.r = maxf(m.r, r)
 	else:
-		m = {"at": at, "along": along, "r": r, "a": minf(a, most)}
-		if marks.size() >= MOST:
-			var w: Dictionary = marks[0]
-			for q in marks: if float(q.a) * float(q.r) < float(w.a) * float(w.r): w = q
+		m = {"at": at, "along": along, "r": r, "a": minf(a, most), "side": side, "room": room, "glass": false}
+		if held >= MOST:
+			var w: Dictionary = marks.filter(func(q) -> bool: return not q.glass)[0]
+			for q in marks: if not q.glass and float(q.a) * float(q.r) < float(w.a) * float(w.r): w = q
 			if float(w.a) * float(w.r) >= float(m.a) * float(m.r): return
 			_wipe(w)
 		marks.append(m)
@@ -69,18 +93,30 @@ func _wipe(m: Dictionary) -> void:
 	for q in marks: _stamp(q, lo, hi)      # what lay beside it stays
 
 func _stamp(m: Dictionary, from := Vector3i.ZERO, to := N) -> void:
+	if m.glass: changed = true; return
 	if sheets.is_empty():
-		for z in N.z: var im := Image.create(N.x, N.y, false, Image.FORMAT_RGBA8); im.fill(Color(0.5, 0.5, 0.5, 0.0)); sheets.append(im)
+		for z in N.z: var im := Image.create(N.x, N.y, false, Image.FORMAT_RGBA8); im.fill(Color(0.5, 0.5, 0.5, 0.0)); sheets.append(im); sides.append(im.duplicate())
 	var r: float = m.r; var way: Vector3 = m.along; var far := _far(m); var span := _span(m); var lo: Vector3i = span[0].max(from); var hi: Vector3i = span[1].min(to); if lo.x > hi.x or lo.y > hi.y or lo.z > hi.z: return
 	var c := Color(way.x * 0.5 + 0.5, way.y * 0.5 + 0.5, way.z * 0.5 + 0.5)
+	var n: Vector3 = m.side; var e := Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5)
 	if way.z < 0.0: c = Color(0.5 - way.x * 0.5, 0.5 - way.y * 0.5, 0.5 - way.z * 0.5)      # to and fro is the same scratch
 	for z in range(lo.z, hi.z + 1):
 		for y in range(lo.y, hi.y + 1):
 			for x in range(lo.x, hi.x + 1):
 				var d := LO + Vector3(x, y, z) * CELL - (m.at as Vector3); var u := d.dot(way); var k := sqrt((d.length_squared() - u * u) / (r * r) + u * u / (far * far)); if k >= 1.0: continue
 				var a: float = float(m.a) * (1.0 - k * k * (3.0 - 2.0 * k)); if a <= sheets[z].get_pixel(x, y).a: continue
-				c.a = a; sheets[z].set_pixel(x, y, c)
+				c.a = a; sheets[z].set_pixel(x, y, c); sides[z].set_pixel(x, y, e)
 	changed = true
+
+## Where the metal gave way (29 Dec 2026): under the hardest blows, and as a shallow furrow under the hardest scrapes. The worst eight, as real hollows (look/ship_scars.gdshaderinc moves the skin itself): the harder the blow the wider and deeper, but never deeper than the room behind the skin allows, and it ends before the next stiff ring. [places + reach, way + depth (m), which way the hull looks + how the folds lie]
+const AXLE := Vector4(1.8, -0.3, -0.36, 1.15); const LIP := 0.20; const LIP_IN := 0.042      # m: where an engine's axle lies, its front and its back; how near to an end a dent bends the whole lip, and how far at most
+const DENTS := 8; const GIVES := 0.34; const STEEP := 0.30; const ROOM := 0.6      # how much paint must be gone before the metal gives way; depth of the worst dent in parts of its reach; how much of the room behind it may take
+func dents() -> Array:
+	var worst := marks.filter(func(m) -> bool: return not m.glass and float(m.a) > GIVES and m.side != Vector3.ZERO); worst.sort_custom(func(p, q) -> bool: return float(p.a) * float(p.r) > float(q.a) * float(q.r)); var at := PackedVector4Array(); var way := PackedVector4Array(); var out := PackedVector4Array()
+	for i in mini(DENTS, worst.size()):
+		var m: Dictionary = worst[i]; var w: Vector3 = m.along; var p: Vector3 = m.at; var dragged := w != Vector3.ZERO; var r := minf(float(m.r) * (0.45 if dragged else 0.72), maxf((m.room as Vector3).y * (0.5 if dragged else 0.85), 0.05)); var n: Vector3 = m.side; var lip: bool = (m.room as Vector3).z > 0.5
+		at.append(Vector4(p.x, p.y, p.z, r)); way.append(Vector4(w.x, w.y, w.z, minf(STEEP * r * clampf((float(m.a) - GIVES) / (CRASH - GIVES), 0.12, 1.0) * (0.6 if dragged else 1.0), LIP_IN if lip else ROOM * (m.room as Vector3).x))); out.append(Vector4(n.x, n.y, n.z, fposmod(p.x * 37.0 + p.y * 53.0 + p.z * 71.0, TAU) * (0.0 if dragged else 1.0) + (10.0 if lip else 0.0)))
+	return [at, way, out]
 
 ## a new coat of paint
 func clean() -> void:
@@ -88,5 +124,5 @@ func clean() -> void:
 	for im in sheets: im.fill(Color(0.5, 0.5, 0.5, 0.0))
 
 ## for the next place, and for a saved game: only the places, the box is drawn again from them
-func told() -> Array: return marks.map(func(m) -> Array: return [m.at, m.along, m.r, m.a])
-func retold(a: Array) -> void: marks.clear(); sheets.clear(); for q in a: var m := {"at": q[0], "along": q[1], "r": q[2], "a": q[3]}; marks.append(m); _stamp(m)
+func told() -> Array: return marks.map(func(m) -> Array: return [m.at, m.along, m.r, m.a, m.side, m.room, m.glass])
+func retold(a: Array) -> void: marks.clear(); sheets.clear(); sides.clear(); for q in a: var m := {"at": q[0], "along": q[1], "r": q[2], "a": q[3], "side": q[4] if q.size() > 4 else Vector3.ZERO, "room": q[5] if q.size() > 5 else Vector3(0.1, 1.0, 0.0), "glass": q[6] if q.size() > 6 else false}; marks.append(m); _stamp(m)

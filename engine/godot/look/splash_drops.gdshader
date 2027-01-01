@@ -16,6 +16,7 @@ varying flat vec2 v_b2;              // half its width m; how near the lens is: 
 varying flat vec3 v_g;               // 1 = clear water in strings, 0 = white with air; which way it was thrown, on the picture
 varying vec4 v_q;                    // place on it x, y; m over the water there
 
+uniform float flown = 0.0;      // (as look/splash_sheet: a ship's lumps are parcels)
 void vertex() {
 	int e = INSTANCE_ID / EACH, j = INSTANCE_ID - e * EACH; e = row_no(e); Row q = row_of(e); float t = now - q.t0; v_a = vec4(0.0); v_b = vec4(0.0); v_c = vec4(0.0); v_d = vec3(0.0); v_q = vec4(0.0); v_b2 = vec2(0.0); v_g = vec3(0.0); POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 	uint s = uint(q.who * 16.0 + 0.5) * 131u, u = uint(j);
@@ -27,7 +28,8 @@ void vertex() {
 		vec3 v = q.v * (off ? 0.80 + 0.25 * h2 : 0.40) + sp * (cos(rise) * d + vec3(0.0, sin(rise), 0.0));
 		float low = 0.10 + 1.35 * h5; vec3 p0 = q.at + (off ? vec3(d.x * cos(low), -sin(low), d.z * cos(low)) : d) * q.r;      // (what runs off a body leaves from its under side)
 		float r = q.drop * exp(1.0 * (h4 - 0.62) + 0.6 * (h5 - 0.5)) * (runs ? 0.40 + 1.5 * h2 * h2 : 1.0), k = clot ? 0.9 : clamp(1.6 - 150.0 * r, 0.75, 1.6), many = 1.0;
-		if (clot) { r = clamp(q.r * (0.15 + 0.48 * h4 * h4) * (1.15 - 0.62 * h2), 0.012, 0.30 + 0.3 * max(q.r - 0.6, 0.0)) * (off ? 0.42 : q.kind > 2.5 && q.kind < 3.5 ? 0.45 : 1.0); many = r / DROP; if (r < 0.021) { clot = false; r *= 0.5; } }      // (the fastest water is the thinnest: what leads is strings, the lumps stay low)      // (too small for a cloud of drops: one big one, else it is a white pill)
+		if (clot) { r = clamp(q.r * (0.15 + 0.48 * h4 * h4) * (1.15 - 0.62 * h2), 0.012, 0.30 + 0.3 * max(q.r - 0.6, 0.0)) * (off ? 0.42 : q.kind > 2.5 && q.kind < 3.5 ? 0.45 : 1.0); many = r / DROP; if (r < 0.021) { clot = false; r *= 0.5; } }      // a ship's: none
+		if (clot && !off && flown > 0.5 && q.r > 1.0) { clot = false; r = q.drop * 0.6; many = 1.0; }      // (the fastest water is the thinnest: what leads is strings, the lumps stay low)      // (too small for a cloud of drops: one big one, else it is a white pill)
 		vec3 air = wind * (clot ? 0.35 : 0.6), p = sp_fly(p0, v, k, t, air), w = sp_speed(v, k, t, air); float level = (off ? q.at.y - q.before : q.at.y) + touch_top(vec2(p.x, -p.z), 0.05).x;      // the water as it stands there now, dent and wave
 		if (CAMERA_POSITION_WORLD.y > level && p.y > level - (clot ? r : 0.02) ) {      // (a lens under the water sees the splash from below: its white and its air, not what flies over them)
 			vec3 vp = (VIEW_MATRIX * vec4(p, 1.0)).xyz, vv = (VIEW_MATRIX * vec4(w, 0.0)).xyz; float z = -vp.z, px = z / (abs(PROJECTION_MATRIX[1][1]) * 0.5 * VIEWPORT_SIZE.y);      // m a pixel covers there
@@ -38,11 +40,12 @@ void vertex() {
 				float al = clot ? (off ? smoothstep(0.0, 0.04, t) : smoothstep(0.01, 0.13, t) * step(0.18, h5)) : (runs ? 0.60 : off ? 0.75 : 1.0) * min(r * r / (wide * wide), 1.0) * mix(1.0, wide / tall, 0.55); al *= 1.0 - 0.62 * (clot && off ? smoothstep(0.6, 2.0, q.r) : 0.0); al *= smoothstep(0.25, 0.95, z / (0.25 + (clot ? 0.25 + 14.0 * r : 0.0))); if (!clot) al *= 1.0 - smoothstep(0.005, 0.011, r / (px * VIEWPORT_SIZE.y));      // (a drop before the lens is out of focus: no pale card there)
 				if (clot && !off) al *= 1.0 - smoothstep(1.0, 1.7, t / max(1.0, sqrt(q.r / 0.3)));      // (it falls as what it is, lumps and strings, and is gone by the time it is down)
 				vec2 c = VERTEX.xy * 2.0, o = sd * c.x * wide + up * c.y * tall; vp.xy += o; v_q = vec4(c.x, c.y * tall / wide, p.y + (INV_VIEW_MATRIX * vec4(o, 0.0, 0.0)).y - level, 0.0);
-				vec3 way = normalize(p - CAMERA_POSITION_WORLD), L = normalize(water_sun_air), lv = (VIEW_MATRIX * vec4(L, 0.0)).xyz, sky = sp_sky(), mid = sp_light(way, -0.75 * L + vec3(0.0, 0.3, 0.0), sky), sunny = sp_light(way, L, sky);
+				vec3 way = normalize(p - CAMERA_POSITION_WORLD), L = sp_from(), lv = (VIEW_MATRIX * vec4(L, 0.0)).xyz, sky = sp_sky(), mid = sp_light(way, -0.75 * L + vec3(0.0, 0.3, 0.0), sky), sunny = sp_light(way, L, sky);
 				v_a = vec4(mid * water_exposure, al); v_c = vec4((sunny - mid) * water_exposure, many * sqrt(clamp(wide / r, 1.0, 9.0)) * DROP / max(DROP, 2.2 * px));      // (as it draws apart its lumps break into more and finer drops; from afar its drops are drawn in handfuls, two pixels and more: it stays a cloud of grains, never cotton)
+				v_a.a *= 1.0 - (clot ? 0.97 : 0.85) * smoothstep(0.8, 2.2, q.r) * smoothstep(10.0, 45.0, z);      // (a ship's, seen from a ship's length away: grains drawn one by one were popcorn. What one sees there is the white breath, look/splash_mist)
 			 v_d = vec3(dot(lv.xy, sd), dot(lv.xy, up), clot ? r / wide : 1.0);
 				v_b2 = vec2(wide, clot ? smoothstep(1.5, 4.0, DROP / px) : smoothstep(1.2, 2.6, r / px)); v_b = vec4(clot ? -tall / wide : tall / wide, float(sp_mix(s + u) & 4095u), clot ? clamp(0.04 + 3.1 * max(t - 0.08, 0.0) / max(1.0, sqrt(q.r / 0.3)) + 0.42 * h2 * h2 + (off ? 0.42 : 0.0) + (q.kind > 0.5 && q.kind < 1.5 ? 0.10 : q.kind > 2.5 && q.kind < 3.5 ? 0.25 : 0.0), 0.0, off || q.r > 0.6 ? 0.90 : 1.06) : h5, px / wide);      // (white water holds together for a fifth of a second, then it is drops: a lump that flies on whole is cotton)
-				v_g = vec3(clot ? (off ? 1.0 : smoothstep(0.08, 0.30, h2 + 0.25 * (h4 - 0.5) + 0.70 * (f - 0.50))) : 1.0, up); POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);      // (what leads is clear, whole water; what stays low is beaten white)
+				v_g = vec3(clot ? (off ? 1.0 : smoothstep(0.08, 0.30, h2 + 0.25 * (h4 - 0.5) + 0.70 * (f - 0.50) - 0.40 * smoothstep(0.6, 2.0, q.r))) : 1.0, up); POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);      // (what leads is clear, whole water; what stays low is beaten white; a ship's is nearly all white: the air tears it)
 			}
 		}
 	}

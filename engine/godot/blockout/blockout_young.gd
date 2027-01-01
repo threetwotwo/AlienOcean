@@ -1,6 +1,6 @@
 ## Blockout young tree 0.1.0 (ecosystem thread, 23 Dec 2026): keeps core/m37_days/young.gd between visits and shows it: the sapling of the forest (adapters/godot/coral_forest.gd), as tall as it is by now.
 ## A GameRoot plug, and a thing she can film. Every level with a forest that has a "sapling" gets one; the night of the eggs (blockout_bloom.gd) tells it what she sees.
-## Kept in user:// under the record's "family" (coral_family.json). Tests and films keep nothing unless they say so: --family <file>.
+## Only with keeping switched on (keeps.gd; off while the game is tested): kept in user:// under the record's "family" (coral_family.json). Tests and films keep nothing unless they say so: --family <file>.
 extends Node3D
 
 const Young := preload("res://core/m37_days/young.gd")
@@ -9,7 +9,7 @@ var forest: CoralForest; var eggs = null; var keep := ""; var foot := Vector3.ZE
 
 func setup(rec: Dictionary, forest_: CoralForest, surface_y: float) -> void:
 	forest = forest_; var q: Array = rec.forest.sapling[1]; foot = Vector3(float(q[0]), float(q[2]) + surface_y, -float(q[1])); var a := OS.get_cmdline_user_args()
-	keep = "user://" + String(rec.get("family", "coral_family.json"))
+	keep = preload("res://blockout/keeps.gd").path(String(rec.get("family", "coral_family.json")))
 	if a.has("--family"): keep = a[a.find("--family") + 1]
 	elif DisplayServer.get_name() == "headless" or not a.is_empty(): keep = ""
 	if keep != "" and FileAccess.file_exists(keep):

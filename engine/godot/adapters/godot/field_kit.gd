@@ -57,6 +57,7 @@ func filter(_dt: float, inp) -> void:
 		if not n.girl_aboard(): continue
 		if Input.is_action_just_pressed("sonar") and n.reach("sonar"): events.append([game.clock.t, "sonar", String(n.name)])
 		if Input.is_action_just_pressed("lights") and n.reach("lamps"): events.append([game.clock.t, "lamps", not n.lamps_on])
+		if Input.is_action_just_pressed("silent_mode") and n.reach("watch"): events.append([game.clock.t, "watch", not n.sub.silent])
 		if Input.is_action_just_pressed("companion"): _asked = game.clock.t
 		if Input.is_action_just_released("companion") and game.clock.t - _asked < Actions.HOLD_SEC and n.reach("call"): events.append([game.clock.t, "call", not n.calls])      # a tap; holding it is kept for his orders
 		for q in n.felt: if ui != null and ui.reader != null: ui.reader.rumble(q[0], q[1])
@@ -67,6 +68,7 @@ func filter(_dt: float, inp) -> void:
 		inp.look *= cam_core.look_scale()
 		if want_up: inp.thrust = 0.0; inp.move *= FILM_SWIM
 
+var _met := {}
 func plug_tick(dt: float, services) -> void:
 	var cam = game.cam
 	var eye: Vector3 = game.girl.eye_point()
@@ -77,17 +79,20 @@ func plug_tick(dt: float, services) -> void:
 			var s: Dictionary = n.observe_subject(eye, fwd)
 			if not s.is_empty() and _clear(services, eye, s): subs.append(s)
 	cam_core.step(dt, want_up, zoom_in, eye, fwd, subs, log_.has_clip)
+	var on: Dictionary = cam_core.subject      # a species Atlas does not know: enough good film of it counts, also when it did three things meanwhile (a clip in the log is of one)
+	if not on.is_empty() and not _met.has(on.species) and cam_core.seconds_of(on.species) >= cam_core.NEED: _met[on.species] = true; get_tree().call_group("companions", "met", on)
 	if not cam_core.finished.is_empty():
 		var f: Dictionary = cam_core.finished
 		var depth: float = services.water_y(eye.x, eye.z) - eye.y
 		var fresh: bool = log_.add_clip(f.species, f.name, f.doing, f.seconds, f.dist, depth, services.clock.t)
-		_say("%s, %s" % [f.name, f.doing], fresh); events.append([services.clock.t, "clip", "%s/%s" % [f.species, f.doing]])
+		if not get_tree().get_nodes_in_group("companions").any(func(n): return n.met(f)): _say("%s, %s" % [f.name, f.doing], fresh)      # a species Atlas does not know: he scans it, that says it all
+		events.append([services.clock.t, "clip", "%s/%s" % [f.species, f.doing]])
 	# her hands: a sample being taken is seen through her own eyes, never a cut (DESIGN.md)
 	taking = ui != null and ui.picker.progress > 0.02 and String(ui.picker.current.get("id", "")).begins_with("sample:")
 	if cam != null:
 		cam.lens_fov = cam_core.fov(); cam.lens_blend = cam_core.blend; cam.carried_by = holding.half_size() if holding != null else 0.0
-		if game.bubbles != null and game.bubbles.material_override != null:      # her own breath rises past the lens: it fades sooner while she films
-			game.bubbles.material_override.set_shader_parameter("near_fade_m", lerpf(0.12, 1.1, cam_core.blend))
+		if cam_core.blend != _faded and game.bubbles != null and game.bubbles.material_override != null:      # her own breath rises past the lens: it fades sooner while she films
+			_faded = cam_core.blend; game.bubbles.material_override.set_shader_parameter("near_fade_m", lerpf(0.12, 1.1, cam_core.blend))
 		if want_up: cam.shot = "observe"
 		elif taking: cam.shot = "first_person"; _own_eyes = true
 		elif cam.shot == "observe" or _own_eyes: cam.shot = "swim"; _own_eyes = false
@@ -95,7 +100,7 @@ func plug_tick(dt: float, services) -> void:
 		holding.carrying = false; holding = null; events.append([services.clock.t, "let_go", ""])
 
 const NoCut := preload("res://core/m03_camera/nocut_camera.gd")
-var _own_eyes := false
+var _own_eyes := false; var _faded := -1.0
 
 func _clear(services, eye: Vector3, s: Dictionary) -> bool:
 	var to: Vector3 = s.pos
@@ -124,7 +129,7 @@ func act(id: String) -> void:
 		game.girl.body.motor.act.release()
 	elif id.begins_with("board:"):
 		for n in get_tree().get_nodes_in_group("vessels"):
-			if n.board_target().id == id and game.girl.body.motor.request_board(n) and ui != null: n.cockpit.card = [[ui.key_of("sonar"), "sonar"], [ui.key_of("lights"), "lamps"]] + ([[ui.key_of("companion"), "Atlas"]] if is_instance_valid(n.atlas) else []) + [[ui.key_of("camera_view"), "her eyes"], [ui.key_of("board"), "climb out"]]      # the sub says it itself, on its right screen
+			if n.board_target().id == id and game.girl.body.motor.request_board(n) and ui != null: n.cockpit.card = [[ui.key_of("sonar"), "sonar"], [ui.key_of("lights"), "lamps"], [ui.key_of("silent_mode"), "quiet watch"]] + ([[ui.key_of("companion"), "Atlas"]] if is_instance_valid(n.atlas) else []) + [[ui.key_of("camera_view"), "her eyes"], [ui.key_of("board"), "climb out"]]      # the sub says it itself, on its right screen
 	elif id.begins_with("hold:"):
 		for n in get_tree().get_nodes_in_group("holdable"):
 			if "hold:" + String(n.name) == id and game.girl.body.motor.request_ride(n):

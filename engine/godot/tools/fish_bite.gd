@@ -37,9 +37,9 @@ func _begin() -> void:
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; shade = MultiMeshInstance3D.new(); var sm: MultiMesh = mm.duplicate(); sm.instance_count = 0; sm.mesh = s.meshes[mini(2, s.meshes.size() - 1)]; sm.instance_count = 1; shade.multimesh = sm      # (its shadow as the game throws it, by the school's light copy: tools/fish_close.gd)
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; shade.custom_aabb = shown.custom_aabb; shown.add_child(shade)
 	var wt: ImageTexture = CreatureMesh.who_table(PackedInt64Array([0]), {}, 0.0)
-	for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
-	for k in mm.mesh.get_surface_count(): for u in o.get("set", {}):      # (a look tried without a new shader)
-		var v = o.set[u]; mm.mesh.surface_get_material(k).set_shader_parameter(u, Vector2(v[0], v[1]) if v is Array and v.size() == 2 else (Vector4(v[0], v[1], v[2], v[3]) if v is Array else v))
+	for q in CreatureMesh.materials(mm.mesh): q.set_shader_parameter("head_tex", hm.tex); q.set_shader_parameter("who_tex", wt)
+	for q in CreatureMesh.materials(mm.mesh): for u in o.get("set", {}):      # (a look tried without a new shader)
+		var v = o.set[u]; q.set_shader_parameter(u, Vector2(v[0], v[1]) if v is Array and v.size() == 2 else (Vector4(v[0], v[1], v[2], v[3]) if v is Array else v))
 	for k in mm.mesh.get_surface_count(): var q = mm.mesh.surface_get_material(k).get_shader_parameter("seat_eye"); if q != null: between = Vector3(q.x, q.y, 0.0)
 	su = Suction.new(); g.add_child(su); su.swallowed.connect(func(_i, _id, when): eaten = when; print("SWALLOWED ", when))
 	crumb = MeshInstance3D.new(); var c := SphereMesh.new(); c.radius = 0.5; c.height = 1.0; c.radial_segments = 16; c.rings = 8; crumb.mesh = c; var cm := StandardMaterial3D.new(); cm.albedo_color = Color(0.86, 0.42, 0.25); cm.roughness = 0.6; crumb.material_override = cm; g.add_child(crumb); crumb.visible = false
@@ -94,7 +94,7 @@ func _process(_d: float) -> bool:
 	if hm.mood.feels(0) != "":
 		var tn: Vector3 = hm.mood.body(0) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z); mm.set_instance_transform(0, xf)
 	shade.multimesh.set_instance_transform(0, mm.get_instance_transform(0)); shade.multimesh.set_instance_custom_data(0, mm.get_instance_custom_data(0))
-	su.follow(hm, 0, xf, v); su.step(hm, dt); hm.put(0, 0, hm.now(0)); hm.put_gaze(0, 0, hm.gaze(0), hm.skin(0)); hm.put_light(0, 0, 1.0, 0, hm.pull(0), HeadMotion.seat(hm.stand(0)), hm.corner(0)); hm.put_fins(0, 0, hm.fins(0, fast + dash, ph, course.bend if course != null else 0.0), hm.curl(0)); hm.put_unpaired(0, 0, hm.unpaired_now(0, fast, course.bend if course != null else 0.0)); hm.flush()
+	su.follow(hm, 0, xf, v); su.step(hm, dt); hm.put_head(0, 0, 0); hm.put_gaze(0, 0, hm.gaze(0), hm.skin(0)); hm.put_light(0, 0, 1.0, 0, hm.pull(0), HeadMotion.seat(hm.stand(0)), hm.corner(0)); hm.put_fins(0, 0, hm.fins(0, fast + dash, ph, course.bend if course != null else 0.0), hm.curl(0)); hm.put_unpaired(0, 0, hm.unpaired_now(0, fast, course.bend if course != null else 0.0)); hm.flush()
 	if crumb.visible: var p: Vector3 = su.drawn(1); crumb.global_position = p if p != Vector3.INF else crumb.get_meta("at"); crumb.visible = eaten < 0.0
 	var e: Array = VIEWS[o.get("view", "side")]; var aim := xf.origin + Vector3((0.5 - e[2] - minf(lag, 0.45)) * bl * (0.0 if course != null else 1.0), (float(o.get("high", 0.0)) - 0.02) * bl, 0)
 	if o.has("follow"): var to := xf * (Vector3(0.5 - e[2], 0.0, 0.0) if str(o.follow) != "eyes" else between); eyed = to if settle > 0 or eyed == Vector3.INF else eyed.lerp(to, 1.0 - exp(-5.0 * dt)); aim = eyed

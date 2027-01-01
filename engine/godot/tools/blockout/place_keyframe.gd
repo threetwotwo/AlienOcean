@@ -27,7 +27,8 @@ func _initialize() -> void:
 	root.size = size_; DirAccess.make_dir_recursive_absolute(a["--out"])
 	S = JSON.parse_string(FileAccess.get_file_as_string(a["--shot"]))
 	if a["--tries"] != "": tries = JSON.parse_string(FileAccess.get_file_as_string(a["--tries"]))
-	m = KitPlay.new(); m.g = KitPlay.make_game(S.level); g = m.g; root.add_child.call_deferred(m)
+	m = KitPlay.new(); m.g = KitPlay.make_game(S.level); g = m.g; if S.get("girl", {}).has("swims"): g.input_source = _pad
+	root.add_child.call_deferred(m)
 	if S.has("hour"): g.start_hour = float(S.hour)      # the place opens at the picture's hour, so who lives there is where it is then (a jump of the clock moves only the light)
 	var o: Array = S.origin; F = Transform3D(Basis(Vector3.UP, -deg_to_rad(float(S.turn))), Vector3(o[0], o[2] + LagoonWaterField.SURFACE_Y, -o[1]))
 
@@ -51,13 +52,13 @@ func _coral(t: Dictionary) -> void:
 			for mi in b.draw:
 				var who: Array = mi.get_meta("who", _was.get(mi.multimesh.mesh, [])); mi.set_meta("who", who)
 				if not who.is_empty(): mi.multimesh.mesh = kit[who[0]].mesh[who[1]]
-	if t.has("stone"):      # "stone": {"begins": "cave", "tile": path before _c.png, any value of look/rock_surface.gdshader}: another skin on the walls whose names begin so
+	if t.has("stone"):      # "stone": {"begins": "cave", "tile": path before _c.png, any value of look/rock_surface.gdshader}: another skin on the walls whose names begin so ("named": "v8_head_*" = the reusable rocks)
 		var c := DressCell.new()
-		for w in root.find_children("Rock_%s*" % t.stone.begins, "MeshInstance3D", true, false):
-			var q: ShaderMaterial = w.material_override
+		for w in root.find_children(t.stone.named if t.stone.has("named") else "Rock_%s*" % t.stone.begins, "MeshInstance3D", true, false):
+			var q := w.material_override as ShaderMaterial; if q == null: continue
 			for k in t.stone:
 				if k == "tile": q.set_shader_parameter("wide_c", _tex(c, t.stone.tile + "_c.png", false)); q.set_shader_parameter("wide_top", _tex(c, t.stone.tile + "_c.png", false)); q.set_shader_parameter("wide_n", _tex(c, t.stone.tile + "_n.png", true))
-				elif k != "begins": q.set_shader_parameter(k, t.stone[k])
+				elif not k in ["begins", "named"]: q.set_shader_parameter(k, t.stone[k])
 		c.free()
 var _texs := {}
 var _was := {}
@@ -72,7 +73,8 @@ func _process(_d: float) -> bool:
 	var c: Dictionary = S.camera.merged(tries[mini(shot, tries.size() - 1)].get("camera", {}), true); var fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(c.wide)) * 0.5) * size_.y / size_.x))
 	WorldRoot.LENS_MM = float(c.get("lens", WorldRoot.LENS_MM)); WorldRoot.LENS_FOCUS_M = float(c.get("focus", WorldRoot.LENS_FOCUS_M))
 	g.cam.fov = fov; g.world_root.set_fov(fov); g.cam.global_position = p(c.at); g.cam.look_at(p(c.look), Vector3.UP)
-	if S.has("girl"): var b = g.girl.body; b.global_position = p(S.girl.at); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # who lives there asks how far off she is: 60 m away the sharks were not drawn
+	if S.has("girl") and S.girl.has("swims"): _swim_her()
+	elif S.has("girl"): var b = g.girl.body; b.global_position = p(S.girl.at); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # who lives there asks how far off she is: 60 m away the sharks were not drawn
 	if n == 1: _light(tries[0]); _coral(tries[0]); _cast_light.call_deferred(tries[0])      # (her maker's own numbers are laid at the end of this frame)
 	var sea = tries[shot].get("clock", S.get("clock"))      # (a try may name another moment of the sea)
 	if sea != null and g.world_root._surface: g.world_root._surface.fft.time_s = float(sea) - maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0) * _d      # so the picture falls on it
@@ -121,16 +123,28 @@ func _cast_light(t: Dictionary) -> void:
 		var w := l.split(" ", false); var skins: Dictionary = guests.coats.get(guests.COATS.get(w[0], ""), {})
 		for k: String in skins: if k == w[1] or w[1] == "all": ProgramFit.set_value(skins[k], w[2], float(w[3]) if w.size() < 6 else Vector3(float(w[3]), float(w[4]), float(w[5])))
 
+func _pad(_t: float): var inp = preload("res://core/m01_input/input_packet.gd").new(); inp.move = Vector2(0, 1.0); return inp
+
+## The girl of the game herself, swimming through the picture: "girl": {"swims": [x, y, z where she comes from], "at": [where she is when it is taken], "speed": m/s}; a try may name others.
+## Her own strokes, hair and suit; only her way is given, so she is where the picture wants her at its last frame.
+func _swim_her() -> void:
+	var q: Dictionary = S.girl.merged(tries[mini(shot, tries.size() - 1)].get("girl", {}), true); var b = g.girl.body; var to := p(q.at); var way := (to - p(q.swims)).normalized(); var v := float(q.get("speed", 1.1))
+	var left := maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0)
+	paused = left <= 12 and n > 20      # everybody holds still for the last frames: the picture is gathered over several, and what moves gets a ragged edge
+	if paused: return
+	b.global_position = to - way * v * maxi(left - 12, 0) / 30.0; b.velocity = way * v; b.motor.mode = b.motor.Mode.SWIM; b.motor.swimmer.vel = way * v; b.motor.swimmer.yaw = atan2(-way.x, -way.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw
+	for k: String in ["pitch", "target_pitch"]: if k in b.motor.swimmer: b.motor.swimmer.set(k, asin(way.y))
+
 func _stand_girl(q: Dictionary) -> void: she.global_transform = Transform3D(stand(-d(q.face), d(q.up)), p(q.at))
 
 func _cast() -> void:
-	g.mounts.set_mount("camera", false); g.girl.visible = false
+	g.mounts.set_mount("camera", false); g.girl.visible = S.get("girl", {}).has("swims")
 	# her body stays where she is, out of the picture, so that the level's animals behave as when nobody is there
 	for q in S.get("giants", []):
 		var s := GiantSwimmer.new(); s.species = q.species; s.paused = true; g.add_child(s)
 		s.scale_k = 1.0; var k := float(q.span) / float(s.prof.span); s.set_physics_process(false)
 		s.global_transform = Transform3D(stand(d(q.face), d(q.up)).scaled_local(Vector3.ONE * k), p(q.at)); s._swim(TAU * float(q.get("beat", 0.0)) / s.omega); rays.append(s); SeaFloorMap.mark_mover(s)
-	if S.has("girl"):
+	if S.has("girl") and not S.girl.has("swims"):
 		var q: Dictionary = S.girl; var mi := MeshInstance3D.new(); mi.mesh = _raw(q.file); mi.material_override = _paint(); mi.material_override.set_shader_parameter("tier_tint", Vector3(q.tint[0], q.tint[1], q.tint[2]) if q.has("tint") else Vector3.ONE); g.add_child(mi)      # (not marked as a mover: her stand-in paint reads the movers' shade map, so she lay in her own shadow, never in the sun, 24 Dec)
 		she = mi; _stand_girl(q)      # her maker lets her look to -y, that is to +z here
 	for q in S.get("fish", []): _fish(q)

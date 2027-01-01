@@ -61,6 +61,7 @@ const WaterOptics := preload("res://core/world/water_optics.gd")
 @export var use_camera := true
 @export var use_sea := true                    # the drawn FFT sea needs a RenderingDevice (off headless)
 @export var with_mannequin := true
+var sound: GameSound = null                    # what is heard (adapters/godot/game_sound.gd)
 @export var bubbles_on := true                 # air bubbles under water (adapters/godot/bubbles.gd, a plug: her exhales, kicks, plunges, creatures)
 @export var cells_dir := "res://assets/world/reef/cells"   # streamed cell files (reef life: tools/reef/build_cells.gd)
 @export var apply_every_hours := 1.0 / 120.0   # re-light when the clock moved this far (30 game seconds), or the eye crossed the surface
@@ -73,6 +74,7 @@ var world_root: WorldRoot
 var streamer: Node3D
 var girl: ActorRig
 var cam: Camera3D = null
+var film_cam: Camera3D = null      # a tool's own camera: the sky, the light and the eye go by where it is, not by the game's camera
 var view: ViewSmoother = null
 var reader = null
 var input_source := Callable()                 # (t) -> InputPacket; set by tests/films, else the InputReader
@@ -92,6 +94,7 @@ var last_inp = null
 var ready_done := false
 var _applied_hours := -INF
 var _applied_under := false
+var plankton: Plankton = null
 var _plugs: Array = []                         # [[node, mount]] in registration order
 var stats := {"tick_ms": 0.0, "max_tick_ms": 0.0, "phase_ms": {}}
 
@@ -107,11 +110,10 @@ func _ready() -> void:
 	clock.hours_per_second = hours_per_second
 	# the world: light, sky, exposure, water (engine thread)
 	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0; world_root.sim_clock = clock
-	add_child(world_root)
+	add_child(world_root); world_root.lit_anew.connect(func() -> void: _applied_hours = -INF)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	FirstPicture.rest(get_tree()); _build_lagoon(); KeptShade.take.call_deferred(lagoon); FirstPicture.rest(get_tree())
-	if use_sea and RenderingServer.get_rendering_device() != null:
-		sea = world_root.make_surface(); add_child(sea)
+	_make_sea()
 	streamer = StreamLoader.new(); streamer.name = "Streamer"; streamer.cells_dir = cells_dir; add_child(streamer)
 	world_root.streamer = streamer
 	streamer.ground_changed.connect(world_root.ground_changed)
@@ -135,10 +137,11 @@ func _ready() -> void:
 	services.clock = clock; services.water = world_root.water; services.actors = actors; services.mounts = mounts
 	services.world_root = world_root; services.streamer = streamer
 	services.world = WorldQuery.new(get_world_3d(), 1)
+	if not schools.is_empty(): FirstPicture.rest(get_tree())      # the girl in one picture, the schools in the next: together two fish took the calm garden's fullest to 59 of 64 KB (tools/perf_runner/handover_count, 29 Dec)
 	for s in schools: add_school(s)
 	# her senses: registry actors, the schools, the authored place's landmarks, the camera (adapters/godot/brain_senses.gd)
 	var bs := ActorRig.BrainSenses.new()
-	bs.actors = actors; bs.schools = school_nodes; bs.camera = cam; bs.dress = _dress
+	bs.actors = actors; bs.schools = school_nodes; bs.camera = cam; bs.dress = _dress; bs.tree = get_tree()
 	girl.senses = bs
 	world_root.apply(spawn_feet.y + 1.0)
 	_applied_hours = clock.hours
@@ -147,6 +150,8 @@ func _ready() -> void:
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
 	if SandMarks.ON: var sand := SandPlug.new(); add_child(sand); register_plug(sand)      # sand that keeps marks (AO_SAND_MARKS=0: none)
 	for n in level.get("plugs", []): register_plug(n)
+	if GameSound.ON and GameSound.there(): sound = GameSound.new(); add_child(sound); register_plug(sound)      # the game's sound (AO_SOUND=0: none)
+	if Plankton.ON: plankton = Plankton.new(); add_child(plankton); plankton.live_in(self)      # plankton that glows where something swims, in the dark (AO_PLANKTON=0: none)
 	if kit_level.has("light_grid") and OS.get_environment("AO_PLACE_LIGHT") != "0": world_root.place_light = PlaceLight.from(kit_level.light_grid)      # a place with real rock: its light worked out once
 	if world_root.place_light != null: world_root.place_light.deep = float(kit_level.get("deep", 0.0))      # how far the eye opens in its shade (a roofed level: "cave": {"deep"})
 	if kit_level.get("roofed", false): sky_share = SkyShare.new(); sky_share.set_look(kit_level.get("cave", {})); add_child(sky_share); register_plug(sky_share)      # a level with a roof of rock
@@ -271,7 +276,7 @@ func _physics_process(_delta: float) -> void:
 	var wy: float = services.water_y(girl.body.global_position.x, girl.body.global_position.z)
 	if cam != null and mounts.is_mounted("camera"):
 		cam.request(_shot_for(girl.mode_name()))
-		cam.lie = girl.lie_share(); cam.lie_line = girl.lie_line(); cam.stand = girl.stand_share()
+		cam.lie = girl.lie_share(); cam.lie_line = girl.lie_line(); cam.stand = girl.stand_share(); cam.touch_at = girl.touching(); cam.hem = girl.jacket_hem()
 		var f: Dictionary = cam.tick(dt, girl.eye_point(), inp.look, wy)
 		world_root.set_fov(cam.fov)                 # CameraAttributesPhysical owns the field of view
 		girl.head_visible = f.show_head or cam.shot == "observe"      # the lens decides: her head goes when it is about to pass through it, not when the change to her eyes begins (she was seen from behind without a head for a quarter of a second, 27 Dec 2026)
@@ -288,9 +293,10 @@ func _physics_process(_delta: float) -> void:
 var _applied_deep := 0
 var _applied_roof := 1.0
 func _world_phase(tp: int) -> void:
+	var lens := film_cam if film_cam != null else cam
 	## sky, light, exposure and water uniforms (WorldRoot), then M12 streaming around the committed viewers
 	if mounts.is_mounted("world"):
-		var eye: Vector3 = cam.global_position if cam != null else girl.eye_point()
+		var eye: Vector3 = lens.global_position if lens != null else girl.eye_point()
 		# the eye is under water when it is under the wave drawn over it, not under the still level (Gary 28 Nov, force 12:
 		# standing in a trough the eye was metres under the still level but in air, and got the under-water exposure, sky and
 		# haze: the sky blew out to white and a hard line cut the arch). The world's light and the under-water view take the
@@ -305,11 +311,11 @@ func _world_phase(tp: int) -> void:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step; _applied_roof = world_root.roof_light      # under a roof of rock (sky_share.gd) the light changes as she swims
-		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time(), world_root.water.level - eye_y, world_root.water.level - float(level.height.call(eye.x, eye.z)) if under and level.has("height") else -1.0)   # the eye adapts to what it faces, and to the ground it swims over
+		if lens != null: world_root.view_adapt(-lens.global_transform.basis.z.y, get_physics_process_delta_time(), world_root.water.level - eye_y, world_root.water.level - float(level.height.call(eye.x, eye.z)) if under and level.has("height") else -1.0, -lens.global_transform.basis.z)   # the eye adapts to what it faces, and to the ground it swims over
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):
-		streamer.step(_viewers(), cam.global_position if cam != null else girl.eye_point())
+		streamer.step(_viewers(), lens.global_position if lens != null else girl.eye_point())
 	if sea != null: sea.visible = mounts.is_mounted("sea")
 	lagoon.visible = mounts.is_mounted("lagoon")
 	_mark("world", tp)
@@ -397,9 +403,19 @@ var grey_toggle: Node = null                   # F7 grey mode (blockout/grey_mod
 var sky_share: SkyShare = null
 var level := {}                                # BlockoutLevel.build() result of kit_level
 
+## The level's light and ground first, then the sea (its programs are built once, with the level's own numbers), then the place. The sea brings the pictures that nearly every material reads (its waves, the floor seen from above, the
+## reef's light, the mirror). Made after the place, as until 1 Jan 2027, all that was there already was handed to the graphics card a second time, in one picture: 43 of the 64 KB a Mac takes, and more with every new thing in it.
+## AO_SEA_FIRST=0 = after the place, as before (tools/perf_runner/handover_count)
+func _take_level(ground: Dictionary) -> void:
+	world_root.take_level(ground)
+	if OS.get_environment("AO_SEA_FIRST") != "0": _make_sea()
+
+func _make_sea() -> void:
+	if use_sea and sea == null and RenderingServer.get_rendering_device() != null: sea = world_root.make_surface(); add_child(sea)
+
 func _build_lagoon() -> void:
 	if not kit_level.is_empty():
-		level = preload("res://blockout/blockout_level.gd").build(lagoon, kit_level, LagoonWaterField.SURFACE_Y, world_root.take_level)
+		level = preload("res://blockout/blockout_level.gd").build(lagoon, kit_level, LagoonWaterField.SURFACE_Y, _take_level)
 		spawn_feet = level.spawn; spawn_swim = true
 		schools.append_array(level.schools)
 		return
@@ -477,6 +493,7 @@ func adopt_grass() -> GrassField:
 	grass.girl_fn = func(): return girl.centre()
 	grass.girl_capsule_fn = func(): return [girl.capsule.centre, girl.capsule.axis, girl.capsule.half_len] if not girl.pose.is_empty() else [girl.centre(), Vector3.UP, 0.3]
 	grass.schools = school_nodes
+	girl.soft_top = grass.grass_top; if not girl.benv.is_empty(): girl.benv["soft_top"] = grass.grass_top
 	grass.flow_sway = flow_sway
 	if grass.style.has("meadow"):      # everything that swims or walks here, at its own size (leaf_movers.gd)
 		grass.movers = GrassField.LeafMovers.new(); grass.movers.actors = actors; grass.movers.schools = school_nodes; grass.movers.parts_fn["girl"] = girl.parts

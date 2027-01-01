@@ -19,11 +19,12 @@ func dress(which := "", n := 1, k := 1.0) -> bool:
 	if not wear(DIR + which): return false
 	skin.set_shader_parameter("flesh_k", 0.10); skin.set_shader_parameter("stain", Vector3(0.93, 0.95, 1.0))
 	skin.set_shader_parameter("pupil_soft", 0.42)
-	if hair != null: hair.set_shader_parameter("marks", 0.85); hair.set_shader_parameter("mirrors", 0.6)
+	if hair != null: hair.set_shader_parameter("marks", 1.0); hair.set_shader_parameter("mirrors", 0.7); hair.set_shader_parameter("rim_pow", 2.2); hair.set_shader_parameter("rim_light", 1.5)
 	for q in _rods: q[4] = 0.65      # a body of glass: little stands in the light's way
 	return true
 func claws() -> PackedVector3Array: return PackedVector3Array([where("pickd_l"), where("pickd_r"), where("clawd_l"), where("clawd_r")])
 
+const WHIPS := [["whipa", 5, 0.085, 0.23, 1.0], ["whipb", 5, 0.075, 0.19, 0.4], ["whipd", 6, 0.090, 0.15, 1.0], ["whipc", 2, 0.10, 0.5, 0.5]]      # [name, joints, how far, how often, how much it follows the mood]
 func _act(dt: float) -> void:
 	var k := float(seed_) * 3.7; var her: float = mood.her; var riv: float = mood.rival; var food: float = mood.food; var fr: float = mood.fright; var busy := 1.0 - 0.8 * fr
 	var goal := Vector3(0.3 * drift(k + 1, 0.06), 0.1, -1).normalized()
@@ -38,8 +39,8 @@ func _act(dt: float) -> void:
 		var s := "_l" if j == 0 else "_r"; var m := 1.0 if j == 0 else -1.0; var ph := k + (0.0 if j == 0 else 2.2)      # the two sides never move as one. m = +1 on its left (-x)
 		turn("eye" + s, Vector3(0.10 * drift(ph + 3, 0.15) + 0.35 * pit, 0.12 * drift(ph + 4, 0.11) + 0.35 * yaw, 0.08 * m * drift(ph + 5, 0.07) + 0.2 * m * fr))
 		turn("feeler" + s, Vector3(0.10 * drift(ph + 6, 0.21) + 0.12 * her + 0.25 * fr, 0.20 * yaw * maxf(her, food), 0.06 * m * drift(ph + 7, 0.17)))
-		# whips: each has its own slow wave that runs out to the tip
-		for q: Array in [["whipa", 5, 0.085, 0.23, 1.0], ["whipb", 5, 0.075, 0.19, 0.4], ["whipd", 6, 0.090, 0.15, 1.0], ["whipc", 2, 0.10, 0.5, 0.5]]:
+		# whips: each has its own slow wave that runs out to the tip (so slow that the two sides take turns)
+		for q: Array in WHIPS if _beat % 2 == j or t < 0.2 else []:
 			for h in range(1, int(q[1]) + 1): var p: float = ph * 1.7 + q[3] * 40.0 - h * 0.10; turn("%s%d%s" % [q[0], h, s], Vector3(float(q[2]) * drift(p, q[3]) * (1.0 + 0.5 * calls) + 0.05 * sin(w * 0.5 - h * 0.6 + ph) * calls, float(q[2]) * drift(p + 7.0, q[3] * 0.8) + m * float(q[4]) * (0.16 * fr - 0.05 * her - 0.07 * riv), 0))
 		turn("horn" + s, Vector3(0.05 * drift(ph + 18, 0.13), 0.08 * m * drift(ph + 19, 0.11), 0)); turn("scale" + s, Vector3(0.05 * drift(ph + 10, 0.13), 0, 0.04 * m * drift(ph + 11, 0.1)))
 		# it washes: jaws' brushes stroke the feelers now and then, claws pick by turns

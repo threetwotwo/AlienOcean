@@ -78,6 +78,7 @@ for f in branch early; do "$G" --headless --path . --script res://tests/test_sky
 "$G" --headless --path . --script res://tests/test_overcast.gd -- --fault >/dev/null 2>&1 && { echo "OVERCAST PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Overcast planted fault caught"
 "$G" --headless --path . --script res://tests/test_storm_overcast.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_storm_overcast.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_foam_life.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_foam_life.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_storm_waves.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_storm_waves.gd >/dev/null 2>&1 || rc=1
 echo "== The sunny lagoon's finish (key frame lead)"
 "$G" --headless --path . --script res://tests/test_lagoon_finish.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_lagoon_finish.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_lagoon_finish.gd -- --fault >/dev/null 2>&1 && { echo "LAGOON FINISH PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Lagoon finish planted fault caught"
@@ -375,6 +376,10 @@ for f in rest inside; do "$G" --headless --path . --script res://tests/test_soft
 echo "== The girl's hair in the water (stays behind on a turn, streams back, never through her)"
 "$G" --headless --path . --script res://tests/test_girl_hair.gd 2>&1 | grep -E "FAIL|girl hair"; "$G" --headless --path . --script res://tests/test_girl_hair.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_girl_hair.gd -- --fault >/dev/null 2>&1 && { echo "GIRL HAIR PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl hair planted fault caught"
+echo "== The girl's face and sleeves close up (her blink, her lids and lashes, how far her eyes turn, her lips, her shoulders)"
+for t in test_blink test_eye_life test_brow_trail test_girl_lids test_girl_mouth test_girl_arms; do AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || rc=1; grep -E "FAIL|PASS|SCRIPT ERROR" "$OUT/$t.txt"; done
+for f in "test_blink AO_BLINK=0" "test_girl_lids NOHOP=1" "test_eye_life AO_EYE_LIFE=0" "test_brow_trail AO_BROWS=0" "test_girl_lids AO_GIRL_EYE_SIDE=0" "test_girl_lids FLAT=1" "test_girl_lids TORN=1" "test_girl_lids LOOSE=1" "test_girl_mouth STUCK=1" "test_girl_arms SHARE=0"; do t=${f% *}; v=${f#* }
+  env "$v" AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/$t.gd >/dev/null 2>&1 && { echo "$t PLANTED FAULT $v NOT CAUGHT"; rc=1; } || echo "$t planted fault $v caught"; done
 echo "== The girl's hands on things (her fingers touch what she holds, the hand stays on it while it moves)"
 "$G" --headless --path . --script res://tests/test_girl_hands.gd > "$OUT/girl_hands.txt" 2>&1 || rc=1; grep -E "FAIL|girl hands" "$OUT/girl_hands.txt"
 for f in open late level stiff hollow; do "$G" --headless --path . --script res://tests/test_girl_hands.gd -- --fault=$f >/dev/null 2>&1 && { echo "GIRL HANDS PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Girl hands planted fault $f caught"; done
@@ -384,15 +389,31 @@ AO_GIRL_WEIGHT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --scr
 AO_GIRL_HEFT=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL TURN FROM REST PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL TURN FROM REST planted fault caught"
 AO_GIRL_SCULL=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL ARMS IN THE TURN PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL ARMS IN THE TURN planted fault caught"
 AO_GIRL_HANDS_WORK=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_weight.gd >/dev/null 2>&1 && { echo "GIRL HANDS AT WORK PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL HANDS AT WORK planted fault caught"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_gentle.gd > "$OUT/girl_gentle.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_gentle.txt"
+AO_GIRL_GENTLE=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_gentle.gd >/dev/null 2>&1 && { echo "GIRL GENTLE STROKES PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL GENTLE STROKES planted fault caught"
+AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_touch.gd > "$OUT/girl_touch.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_touch.txt"
+AO_GIRL_TOUCH=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_touch.gd >/dev/null 2>&1 && { echo "GIRL TOUCH PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL TOUCH planted fault caught"
+"$G" --headless --path . --script res://tests/test_girl_ledge.gd > "$OUT/girl_ledge.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_ledge.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_ways.gd > "$OUT/girl_ways.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_ways.txt"
 AO_GIRL_WAYS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_ways.gd >/dev/null 2>&1 && { echo "GIRL WAYS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL WAYS planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_feet.gd > "$OUT/girl_feet.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_feet.txt"
 AO_GIRL_FEET_WORK=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_feet.gd >/dev/null 2>&1 && { echo "GIRL FEET PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL FEET planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_hips.gd > "$OUT/girl_hips.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_hips.txt"
 AO_GIRL_HIPS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_hips.gd >/dev/null 2>&1 && { echo "GIRL HIPS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL HIPS planted fault caught"
+# her breath, senses and small life (28 Dec 2026): breath in step with every stroke, calm at rest, deep after work; head and eyes with what lives; small moments at rest. Four parts at once. Planted faults: the breath before, no moments
+for i in 1 2 3 4; do SHARD=$i AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_life.gd > "$OUT/girl_life_$i.txt" 2>&1 & done; wait; cat "$OUT"/girl_life_[1-4].txt | grep -E "FAIL|PASS|SCRIPT ERROR"; [ "$(grep -l "girl life: all green" "$OUT"/girl_life_[1-4].txt | wc -l)" = 4 ] || { echo "FAIL girl life"; rc=1; }
+SHARD=1 AO_GIRL_BREATH=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_life.gd >/dev/null 2>&1 && { echo "GIRL BREATH PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL BREATH planted fault caught"
+SHARD=3 AO_GIRL_MOMENTS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_life.gd >/dev/null 2>&1 && { echo "GIRL SMALL LIFE PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL SMALL LIFE planted fault caught"
+SHARD=3 AO_GIRL_SINKS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_life.gd >/dev/null 2>&1 && { echo "GIRL SINKS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL SINKS planted fault caught"
+SHARD=3 AO_GIRL_CALM=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_life.gd >/dev/null 2>&1 && { echo "GIRL CALM HANDS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL CALM HANDS planted fault caught"
 # the jets on her backpack in her swimming (27 Dec 2026): strokes into jets and back, the button half down, from a hover; planted fault: the way before, a bigger kick
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd > "$OUT/girl_jets.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/girl_jets.txt"
 AO_GIRL_JETS=0 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_jets.gd >/dev/null 2>&1 && { echo "GIRL JETS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GIRL JETS planted fault caught"
+# at uneven pictures of 16 to 38 ms, in real time (no --fixed-fps): her and Atlas
+AO_GIRL_BODY=girl "$G" --headless --path . --script res://tests/test_mac_frames.gd > "$OUT/mac_frames.txt" 2>&1 || rc=1; grep -E "FAIL|PASS|SCRIPT ERROR" "$OUT/mac_frames.txt"
+AO_GIRL_BODY=girl "$G" --headless --path . --script res://tests/test_mac_frames.gd -- --fault >/dev/null 2>&1 && { echo "MAC FRAMES PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "MAC FRAMES planted fault caught"
+"$G" --headless --path . --script res://tests/test_atlas_drawn.gd > "$OUT/atlas_drawn.txt" 2>&1 || rc=1; grep -E "FAIL|PASS|SCRIPT ERROR" "$OUT/atlas_drawn.txt"
+"$G" --headless --path . --script res://tests/test_atlas_drawn.gd -- --fault steps >/dev/null 2>&1 && { echo "ATLAS DRAWN PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "ATLAS DRAWN planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd > "$OUT/suit_room.txt" 2>&1 || rc=1; grep -E "FAIL|PASS" "$OUT/suit_room.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --fault >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Suit room planted fault caught"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_suit_room.gd -- --shake >/dev/null 2>&1 && { echo "SUIT ROOM PLANTED JITTER NOT CAUGHT"; rc=1; } || echo "Suit room planted jitter caught"
@@ -403,6 +424,9 @@ AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/t
 echo "== The girl's backpack (breathes with her, hangs on her straps, belt ends stay out of her jacket)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_pack.gd > "$OUT/girl_pack.txt" 2>&1 || rc=1; grep -E "FAIL|girl pack" "$OUT/girl_pack.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_pack.gd -- --fault >/dev/null 2>&1 && { echo "GIRL PACK PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl pack planted fault caught"
+echo "== Work on several cores: no line that two of them can trip over at its very first run (a school crashed so, 1 Jan 2027)"
+GODOT="$G" python3 tools/core_ops.py > "$OUT/core_ops.txt" 2>&1 || { echo "FAIL core ops (see $OUT/core_ops.txt)"; rc=1; }; tail -9 "$OUT/core_ops.txt"
+GODOT="$G" python3 tools/core_ops.py --fault "fish poses" > "$OUT/core_ops_fault.txt" 2>&1 && { echo "CORE OPS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Core ops planted fault caught"
 echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
 for t in test_world_clock test_tide test_cell_streamer test_dress_cell test_sand_grain test_layered_floor test_reef_rim test_sand_pieces test_reef_fine_pick test_shadow_copy test_sea_cull test_grass_blades test_grass_planting test_plant_sway; do
   "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || { echo "FAIL $t (see $OUT/$t.txt)"; rc=1; }
@@ -416,6 +440,7 @@ grep -E "^FAIL" "$OUT/surfacing.txt"; echo "surfacing: $(grep -cE "^PASS" "$OUT/
 # game root G10) report only unless AO_TIMING_GATE=1.
 if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
   echo "== M34 bubbles"; bash tests/run_bubbles.sh > "$OUT/bubbles.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/bubbles.txt"
+  echo "== M41 sound"; bash tests/run_sound.sh > "$OUT/sound.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|SOUND|CREDITS" "$OUT/sound.txt"
   echo "== M40 splash and wake"; bash tests/run_splash.sh > "$OUT/splash.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/splash.txt"
   echo "== M31 fish schools"; OUT="$OUT" bash tests/run_school.sh 2 40 > "$OUT/school.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/school.txt"
   echo "== M12 open world streaming"; OUT="$OUT" bash tests/run_streaming.sh > "$OUT/streaming.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/streaming.txt"
@@ -423,6 +448,8 @@ if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
 fi
 echo "== Crab and shrimps: their steps, and those that live in a level (half a minute)"
 OUT="$OUT" bash tests/run_shells.sh || rc=1
+echo "== The porcelain crab on its anemone in the calm garden: its seat, a calm and a rushing visitor (eight minutes)"
+OUT="$OUT/perch" bash tests/run_perch.sh || rc=1
 echo "== The harlequin pair under the leaning trees: its day, a calm and a rushing visitor (a minute)"
 bash tests/run_tree_shrimps.sh > "$OUT/tree_shrimps.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/tree_shrimps.txt"
 echo "== The Moorish idol pair in the calm garden: its day, a calm and a rushing visitor (two minutes)"

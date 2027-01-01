@@ -5,6 +5,7 @@ preopercle, maxilla; from below the lower-jaw rami and the branchiostegal membra
 swelling round the eye, Form._tissue_eye, part of the loft). The form is never shipped: it is the bake source and the surface the
 cage snaps to. Input: the adapted record (record.adapt). Output: a Form object (and, optionally, a dense mesh for the bake).
 """
+import weakref
 import numpy as np
 from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.optimize import lsq_linear
@@ -71,6 +72,7 @@ HW_MIN = 0.002    # DEFAULT: least half-width of a cross-section (SL). A traced 
                   # while the side view still has height there; a zero width is a section with no inside (the loft divided by it)
 NOSE_ROUND = 1.0   # DEFAULT: radius of the snout tip seen from above, x half the snout's height at x = 0 (as round from above as it is blunt from the side)
 SNOUT_FROM = 2.5   # DEFAULT: the snout, seen from above, is what lies in front of this many lengths of the mouth
+FRONT_FAIR = (0.004, 0.13)      # DEFAULT (SL): the outline's front is faired over this much of its own length, back to here
 NOSE_CAP = 0.5     # DEFAULT: length of the snout's round front seen from the side, x half the height of the traced front at x = 0
 # ---- the eye's aim, the swelling round its rim and the head's facing round it. Source for the scan numbers: the Species thread's 79 CC0 photogrammetry scans
 # (plans/species_system/gapfill/README.md "Eye aim, round 1"; eye_aim_r1/gaze_report.json meta, skin_targets.json meta).
@@ -125,6 +127,9 @@ ROOF_EDGE = 0.25             # DEFAULT (x eye radius): where the swelling reache
                              # record with a traced section.)
 U_EDGE = 1 - 1e-9            # DEFAULT: the section's edge (normalised height) at which a width factor is held; past it lies the outline. (At
                              # 0.999, PR #109, a swelling that reached the outline was cut off there as a lid up to 0.2 % SL wide)
+BARE_X, BARE_TH = 1201, 361      # DEFAULT: sections and rays of the bare body as triangles (Form.off_skin)
+BARE_OUT = 0.002                 # DEFAULT (SL): further off than this the triangles say which side of the skin a point lies on, nearer the field does
+_BARE = weakref.WeakKeyDictionary()      # each form's own, made when first asked for (a search tree can be neither copied nor sent to another process)
 ROOT_TOL = 1e-8       # DEFAULT: _ray_root stops early once every ray's residual (t x rnorm - 1: a share of the radius) is under it
                      # (1e-9 SL on a 0.1 SL head: FM1's normals over 5e-6 SL see 0.01 deg of it)
 LOFT_ITERS = 12      # DEFAULT: false-position steps of loft_point through the swelling round the eye; against 40 bisections on the 28 traced fish the worst difference is 4e-7 SL
@@ -185,6 +190,8 @@ LOBE_FRONT = 0.1        # DEFAULT: ... and runs out in front of the root line ov
 LOBE_BASE = 0.12        # DEFAULT: its depth behind the root line, a share of the fin's reach: the fin's base band (record baseBand.w; fins.PAIR_BASE)
 LOBE_MIN, LOBE_MAX = 0.003, 0.01   # DEFAULTS (SL): its step (what the fin rises over its base at its rest angle: sin(angle) / 2 of the
                         # base's depth) is kept within these
+LOBE_OPEN = 0.022, 0.7  # DEFAULT (SL; share): under a fin the record holds open (skeleton.pectoral.open) the base is the muscle that rows it, a stub that stands out of the
+                        # flank: its step may go up to the first, its sides be as steep as the second (living boxfish and cowfish, head-on: 2 to 3 % of the length, 28 Dec)
 PLATE_P = 4.0           # DEFAULT: where plates overlap their thicknesses join as a p-norm: the thicker one, with a round fillet
 MAXILLA_STEP = 0.6      # DEFAULT: the maxilla's step, a share of the gill cover's (record cover.step; it was the plate call's own 0.6)
 MAXILLA_END_H = 0.6     # DEFAULT: behind the mouth corner the maxilla runs on as a blade this share of its height (mouth.maxilla_h) tall at its end
@@ -293,9 +300,9 @@ def fair(x, y, tol, length, hold=()):
     return np.clip(r.x, y - t, y + t)
 
 
-def pch_fair(tab, tol, length):
-    """pch through the faired knots (ends held: where the table closes it stays closed)."""
-    a = np.array(tab, float); return pch(np.c_[a[:, 0], fair(a[:, 0], a[:, 1], tol, length, hold=(0, -1))])
+def pch_fair(tab, tol, length, keep=None):
+    """pch through the faired knots (ends held: where the table closes it stays closed; keep: knots that stay too)."""
+    a = np.array(tab, float); k = [0, -1] + ([] if keep is None else np.where(keep)[0].tolist()); return pch(np.c_[a[:, 0], fair(a[:, 0], a[:, 1], tol, length, hold=k)])
 
 
 def cap_smooth(r, c, k):
@@ -413,7 +420,23 @@ class Form:
         _cap = lambda x: np.sqrt(np.clip(1 - (1 - np.clip(np.asarray(x, float) / max(_L, 1e-9), 0, 1)) ** 2, 0, 1))
         self._TOP0 = (lambda x: _yt + (_top(x) - _yt) * _cap(x)) if _L > 1e-4 else _top
         self._BOT0 = (lambda x: _yt + (_bot(x) - _yt) * _cap(x)) if _L > 1e-4 else _bot
-        _hw0 = np.array(O['hw'], float); _hw = pch_fair(O['hw'], HW_FAIR_TOL, HW_FAIR_LEN)
+        # structure rule: a blunt chin is one curve. A trace has one height per x, rounded and joined from two readings: where the
+        # line falls steeply its direction shook by 3 degrees every 0.2 % SL, small steps down the sergeant major's chin and a
+        # ragged foot under its lip (28 Dec). So the front of both outlines is faired along the line's own length, not along x.
+        self.FRONT_FAIRED = 0.0
+        def _front(own):
+            from scipy.ndimage import gaussian_filter1d
+            x = (FRONT_FAIR[1] + 0.02) * np.linspace(0, 1, 1500) ** 2; y = np.asarray(own(x), float); s = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]; ds = 4e-4; S = np.arange(0, s[-1], ds); X, Y = np.interp(S, s, x), np.interp(S, s, y)
+            n = min(len(S) - 1, int(5 * FRONT_FAIR[0] / ds)); f = lambda A, flip: gaussian_filter1d(np.r_[flip(A[n:0:-1]), A], FRONT_FAIR[0] / ds, mode='nearest')[n:]      # (past the tip the line goes on as its other half)
+            w = np.clip(S / (2 * FRONT_FAIR[0]), 0, 1) * np.clip((FRONT_FAIR[1] - X) / 0.03, 0, 1); w = w * w * (3 - 2 * w); X1, Y1 = X + w * (f(X, lambda q: q) - X), Y + w * (f(Y, lambda q: 2 * Y[0] - q) - Y)
+            k = np.r_[True, X1[1:] > np.maximum.accumulate(X1)[:-1] + 1e-7]; g = PchipInterpolator(X1[k], Y1[k]); self.FRONT_FAIRED = max(self.FRONT_FAIRED, float(np.abs(g(X[2:-2]) - Y[2:-2])[X[2:-2] > 0.004].max())); e = FRONT_FAIR[1]
+            return lambda x: np.where(np.asarray(x, float) < e, g(np.clip(x, 0, e)), own(x))
+        self._TOP0, self._BOT0 = _front(self._TOP0), _front(self._BOT0)
+        _hw0 = np.array(O['hw'], float)
+        # a run of sections is one body, each laid as its share of the width there: that width is theirs, no trace to be evened. Faired, every section slid by another bit, and round the foot of
+        # a cowfish's tube of a mouth, where the width goes from .05 to .10 in .02, a sharp crest stood up that tore in the near body (1 Jan 2027)
+        _run = np.sort([q['x'] for q in O.get('sections') or [dict(x=np.inf)]]); _gap = np.r_[np.inf, np.diff(_run), np.inf]; _run = _run[np.maximum(_gap[:-1], _gap[1:]) <= SECT_RUN]
+        _hw = pch_fair(O['hw'], HW_FAIR_TOL, HW_FAIR_LEN, np.abs(_hw0[:, :1] - _run[None]).min(1) < SECT_RUN / 2 if len(_run) else None)
         self.HW_FAIRED = float(np.max(np.abs(_hw(_hw0[:, 0]) - _hw0[:, 1])))       # how far the fairing moved a knot (SL)
         # structure rule: the snout is round seen from above where it is blunt seen from the side. A side outline that starts
         # with height at x = 0 (a blunt snout: the tracer's first column) over a top view that starts at zero width and
@@ -722,10 +745,11 @@ class Form:
         if np.linalg.norm(R0[-1] - R0[0]) < 1e-4: return None
         # the fin's rest angle as the builder sets it (fins.paired_sheet: the record's out clamped, lowered until the exit stands no
         # further off than the tip will; the front-view width rule, which needs the draped fin, is left to the builder)
-        out_ = float(np.clip(float(f.get('out', 30.0)), *PAIR_REST_OUT))
-        while out_ > PAIR_REST_OUT[0] and rest_offset(np.zeros(1), reach, band, np.radians(out_), bw)[1] > PAIR_HUG: out_ -= 1.0
+        open_ = float(f.get('open') or 0.0); most, slope = LOBE_OPEN if open_ else (LOBE_MAX, LOBE_SLOPE)
+        out_ = open_ or float(np.clip(float(f.get('out', 30.0)), *PAIR_REST_OUT))
+        while not open_ and out_ > PAIR_REST_OUT[0] and rest_offset(np.zeros(1), reach, band, np.radians(out_), bw)[1] > PAIR_HUG: out_ -= 1.0
         rise = 0.5 * np.sin(np.radians(out_))                         # the fin's rise over its base at its rest angle
-        step = float(np.clip(LOBE_FULL * rise * band, LOBE_MIN, LOBE_MAX)); ridge = max(LOBE_FALL * band, 1.5 * step / LOBE_SLOPE); over = band + LOBE_FALL * band
+        step = float(np.clip(LOBE_FULL * rise * band, LOBE_MIN, most)); ridge = max(LOBE_FALL * band, 1.5 * step / slope); over = band + LOBE_FALL * band
         # rear: along each ray (grid column) `over` from its root; the ends turn round past the root's two ends
         rear = []
         for j in range(G.shape[1]):
@@ -817,6 +841,11 @@ class Form:
         S = sorted(S, key=lambda q: q['x']); ss = np.linspace(-1, 1, self.SECT_S); phi = np.linspace(0, np.pi, self.SECT_PHI)
         pd = np.linspace(0, np.pi, 4001); X, W, RHO, DRHO, moved = [], [], [], [], 0.0
         gap = np.r_[np.inf, np.diff([q['x'] for q in S]), np.inf]; run = np.maximum(gap[:-1], gap[1:]) <= SECT_RUN      # (_across: a run of sections is one body, already smooth; each faired by itself they no longer agree, ribs round the body)
+        stiff = lambda t, r: CubicSpline(t, r, bc_type=((1, 0.0), (1, 0.0)))
+        # a section of a run is read at many heights, close together as seen from the middle where a notch or a wall is (a cowfish's face over its
+        # snout): there the stiff curve swung past its rows by up to the section's own size, in each section elsewhere: a ridge for every one, and
+        # the more of them the closer they were read. A run's curve stays between its rows; mirrored over both edges, it still meets the midline square
+        held = lambda t, r: PchipInterpolator(np.r_[-t[3:0:-1], t, 2 * np.pi - t[-2:-5:-1]], np.r_[r[3:0:-1], r, r[-2:-5:-1]])
         for q, in_run in zip(S, run):
             w = np.array(q['w'], float); w = w[np.argsort(w[:, 0])]; s_ = np.clip(w[:, 0], -1, 1); w_ = np.clip(w[:, 1], 0, None)
             w_ = w_ / max(w_.max(), 1e-9); on = (w_ > 1e-6) & (np.abs(s_) < 1)   # the rows at s = -1 and +1 are the edges themselves: the poles below
@@ -824,10 +853,10 @@ class Form:
             keep = np.r_[True, np.diff(ang) > 1e-6] & (ang > 1e-6) & (ang < np.pi - 1e-6); ang, rad = ang[keep], rad[keep]
             ph = np.r_[0, ang, np.pi]; r0 = np.r_[1, rad, 1]                 # the section closes on the midline at both edges
             r1 = r0 if in_run else fair(ph, r0, SECT_FAIR_TOL, SECT_FAIR_LEN, hold=(0, -1)); moved = max(moved, float(np.abs(r1 - r0).max()))
-            r = CubicSpline(ph, r1, bc_type=((1, 0.0), (1, 0.0)))(pd)
+            curve = held if in_run else stiff; r = curve(ph, r1)(pd)
             u, v = r * np.cos(pd), r * np.sin(pd); v = v / v.max()           # widest point = the record half-width
             a2 = np.arctan2(v, u); a2[0], a2[-1] = 0.0, np.pi; a2 = np.maximum.accumulate(a2); k2 = np.r_[True, np.diff(a2) > 1e-9]
-            c2 = CubicSpline(a2[k2], np.hypot(u, v)[k2], bc_type=((1, 0.0), (1, 0.0)))
+            c2 = curve(a2[k2], np.hypot(u, v)[k2])
             o = np.argsort(u); X.append(q['x']); W.append(np.interp(ss, u[o], v[o])); RHO.append(c2(phi)); DRHO.append(c2(phi, 1))
             W[-1][0] = W[-1][-1] = 0.0
         self.SECT_FAIRED = moved
@@ -850,8 +879,8 @@ class Form:
         h = np.maximum(X[k1] - X[k], 1e-9); q = np.clip((x - X[k]) / h, 0, 1)
 
         def slope(j):
-            j = np.clip(j, 1, len(X) - 2); a, b = X[j] - X[j - 1], X[j + 1] - X[j]; m = at(j)
-            return ((m - at(j - 1)) / a * b + (at(j + 1) - m) / b * a) / (a + b)
+            j = np.clip(j, 1, len(X) - 2); a, b = X[j] - X[j - 1], X[j + 1] - X[j]; m = at(j); l, r = (m - at(j - 1)) / a, (at(j + 1) - m) / b; most = 3 * np.minimum(np.abs(l), np.abs(r))
+            return np.clip((l * b + r * a) / (a + b), -most, most)      # (never past its neighbours: at a face that stands up square the curve swung through nothing, and the skin shot out to infinity)
         return y + h * q * (1 - q) * (np.where(run[k], (1 - q) * slope(k), 0) - np.where(run[k1], q * slope(k1), 0))
 
     def rnorm(self, x, u, v, n=None):
@@ -1163,7 +1192,8 @@ class Form:
             # each spoke's run: SWELL_REACH, or longer where the swelling is high, so it is no steeper than `slope` (a smoothstep's
             # steepest slope is 1.5 x rise / run)
             # (taken smoothly between its two limits: a run with a corner in it round the rim is a crease along that spoke)
-            L = np.hypot(1.5 * D / er / (slope * self.under_eye(np.sin(np.r_[ph, ph[0]]), UNDER_EYE[0])), SWELL_REACH - 1); L = L / (1 + (L / (SWELL_MAX - 1)) ** 6) ** (1 / 6)
+            most = EY.get('reach', SWELL_MAX) - 1      # (a record's turret: the swelling has run out there, however steep that makes it)
+            L = np.hypot(1.5 * D / er / (slope * self.under_eye(np.sin(np.r_[ph, ph[0]]), EY.get('under', UNDER_EYE[0]))), min(SWELL_REACH - 1, most)); L = L / (1 + (L / most) ** 6) ** (1 / 6)
             self._orb.update(n=n, zd=zd, D=D, L=L, far=max(self._orb['far'], 1 + float(L.max())))
             I.update(up=up, fwd=fwd, lam=lam, z1=z1, t=t, zd=zd)
             return self.skin_ring()[0]
@@ -1642,14 +1672,14 @@ class Form:
         s = tt / max(t[-1], 1e-9)
         if L3[0, 2] > 1e-6:           # a blunt snout: the line runs on round the front to the midline (without it the lips had no front: the tip was half a snout width from the line)
             L3 = np.r_[[[min(L3[0, 0], 0.0), L3[0, 1], 0.0]], L3]; s = np.r_[0.0, s]
-        cap = LIP_H_CAP * float(t[-1]); k = {}
+        cap = LIP_H_CAP * float(t[-1]) if LP.get('tall') is None else float(LP['tall']) * float(np.linalg.norm(np.diff(L3, axis=0), axis=1).sum()); k = {}
         for key, o in (('up', 'out_up'), ('lo', 'out_lo')):
             h = np.minimum(np.array(LP[key], float), cap)          # height at the tip and at the corner
             # the fold is shallower where the lip is too low to carry it: the lip's flank keeps to LIP_SLOPE (1.5: the steepest point of a smooth step)
             c = min(float(LP[o]), LIP_SLOPE / 1.5 * float(h.min()) * LIP_END * (1 - LIP_CREST) / LIP_FOLD)
             k[key] = (h, c)
         hc = float(min(k['up'][0][1], k['lo'][0][1])); r_ = LP.get('rictal_r'); r_ = RICTAL_R * hc if r_ is None else float(r_)
-        return dict(L3=L3, s=s, up=k['up'], lo=k['lo'], reach=float(max(k['up'][0].max(), k['lo'][0].max())) + LIP_FOLD_W, rictal_r=r_)
+        return dict(L3=L3, s=s, blunt=LP.get('tall') is not None, up=k['up'], lo=k['lo'], reach=float(max(k['up'][0].max(), k['lo'][0].max())) + LIP_FOLD_W, rictal_r=r_)
 
     def lip_at(self, S):
         """where the skin points S (left flank, z >= 0) lie on the lips: (distance to the mouth line on the skin, the lip's height
@@ -1708,9 +1738,28 @@ class Form:
         T[m] = -LIP_FOLD * C * np.where(r < 1, sstep((r - rc) / (1 - rc)), 1 - sstep((best - H) / LIP_FOLD_W))
         return T.reshape(sh)
 
+    def horned(self, d, P):
+        """the skin's distance d at the points P with the record's horns grown into it (skeleton.horns; without them d itself)."""
+        if not self.HORNS: return d
+        return horns.join(d.reshape(-1), P.reshape(-1, 3), self.HORNS, smin, [(np.array([self.ex, self.eyy, sg * self._orb['zd']]), self.eye_axis(sg), self.er) for sg in (1, -1)], self.off_skin).reshape(d.shape)
+
+    def off_skin(self, Q):
+        """(the body field, the true distance) of the points Q to the bare body, both negative inside. The field is a distance along the ray in each section, set right by the slope from one section to
+        the next: at the skin it is one, but a tenth of the head off it, over an eye on a turret, it jumps from ray to ray and reads a third of the way there. Whatever grows into the body from outside
+        by a wide blend (a horn's foot) asks here. (The bare body between BARE_X sections and BARE_TH rays as triangles, made once.)"""
+        import igl
+        if self not in _BARE:
+            x = np.linspace(0, self.XEND, BARE_X); th = np.linspace(0, np.pi, BARE_TH); S = np.array([self.loft_point(np.full(BARE_TH, a), th) for a in x]); S[:, [0, -1], 2] = 0
+            i = (np.arange(BARE_X - 1)[:, None] * BARE_TH + np.arange(BARE_TH - 1)).ravel(); T = np.r_[np.c_[i, i + 1, i + BARE_TH + 1], np.c_[i, i + BARE_TH + 1, i + BARE_TH]]
+            c, _, _ = self.sec(np.array([0.0])); n = BARE_X * BARE_TH; j = np.arange(BARE_TH - 1)      # (a blunt snout's flat front is skin too)
+            V, T = np.asfortranarray(np.r_[S.reshape(-1, 3), [[0.0, float(c[0]), 0.0]]]), np.asfortranarray(np.r_[T, np.c_[j, j + 1, np.full(BARE_TH - 1, n)]].astype(np.int64)); tree = igl.AABB(); tree.init(V, T); _BARE[self] = tree, V, T
+        b = self.sd_body(Q); tree, V, T = _BARE[self]; P = np.c_[Q[:, :2], np.abs(Q[:, 2])]; e, i, C = tree.squared_distance(V, T, np.asfortranarray(P)); e = np.sqrt(e)
+        A, B_, C_ = V[T[i]].transpose(1, 0, 2); out = ((P - C) * np.cross(B_ - A, C_ - A)).sum(1) > 0      # (off the skin the field also turns solid along single rays: there the triangles say which side it is)
+        return b, np.where((b > 0) | out & (e > BARE_OUT), 1.0, -1.0) * e
+
     def sd_full(self, P, parts=False, cleft=True, lips=True):
         d0 = self.sd_body(P); T, ids, _ = self.plates(P, d0); d = d0 - T - (self.lips(P, d0) if lips else 0.0) - SKIN_OVER
-        if self.HORNS: d = horns.join(d.reshape(-1), P.reshape(-1, 3), self.HORNS, smin).reshape(d.shape)
+        d = self.horned(d, P)
         x, y, z = P[..., 0], P[..., 1], P[..., 2]
         # no circumorbital ring here: the orbit's rim is the swelling round the eye (_tissue_eye), which is part of the loft and
         # held inside the half-width + record eye.bulge. A ring laid on top of it (an annulus 0.98-1.46 eye radii, cut square

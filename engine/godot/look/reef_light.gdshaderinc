@@ -46,6 +46,12 @@ vec3 place_share(vec3 p, vec3 n) {
 	if (reef_light_k.w < 0.0) return vec3(1.0);
 	float z = max(water_y - p.y, 0.0), up = 0.5 + 0.5 * n.y; return w_fill_here(p, n, z, up) / max(w_ratio_at(z, up), vec3(1e-6));
 }
+// What a pale edge, a wet film or a mirror may take of the open water's light at this spot, never more than all of it: fr is what w_fill_here gave for the side the light comes from.
+// Without it the sky's own white stood on her and on Atlas in the dark of a cave (1 Jan 2027)
+vec3 w_sheen_here(vec3 fr, float z, float up) { return min(fr / max(shade_eye(w_ratio_at(z, up), z), vec3(1e-6)), vec3(1.0)); }      // (the open water seen by the same eye, so out there it is 1)
+// How open the sea lies round this spot, 0 to 1. Sun that went round a shadow (scattered by the water, through cloth, skin or hair) comes from there: our looks give a shadowed side a fixed share of
+// the sun, right under open water, but in a closed hall they shone with sun that never came in (Atlas flat white, her suit as by day). light(): at = mix(sun_att, at, v_sea)
+float w_sea_round(vec3 here) { return smoothstep(0.15, 0.70, dot(here, vec3(0.2126, 0.7152, 0.0722))); }
 // The light itself (nits per unit albedo) from the six sides of one point, +x -x +y -y +z -z, for a body small beside the grid's steps: worked out at its corners (vertex()), mixed pixel by pixel
 // with place_light_of. Asking place_share itself again and again doubled a near fish's program (9 times 10 looks into the grid; 24 Dec, tools/m1_weight). Only where there is such a grid
 void place_sides(vec3 p, out vec3 e[6]) {
@@ -78,11 +84,15 @@ vec3 w_fill_pigment(vec3 fr, float z, float up, float k) {
 // The screen AO beside the grid (22 Dec). The grid knows every hollow taller than its layers (0.35 m, look/reef_shape.glsl); what is smaller only
 // the screen AO sees. Both count the same rock, so they are not multiplied: the darker of the two stands (share k; the rest keeps the contact
 // shade inside what the grid has already darkened). fr: what w_fill_here gave
-float ao_reef(float ao, vec3 fr, float z, float up) {
-	if (reef_light_org.w < 0.5 || reef_ao_share <= 0.0) return ao;
+float ao_reef_part(vec3 fr, float z, float up) {      // what the grid has darkened already (1 = nothing); it changes as slowly as the grid does, so a material of small triangles asks for it at its corners
+	if (reef_light_org.w < 0.5 || reef_ao_share <= 0.0) return 1.0;
 	const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
 	float vis = clamp(dot(fr, Y) / max(dot(w_ratio_at(z, up), Y), 1e-6), 0.02, 1.0);
-	return min(ao / mix(1.0, vis, reef_ao_share), 1.0);
+	return mix(1.0, vis, reef_ao_share);
+}
+float ao_reef(float ao, vec3 fr, float z, float up) {
+	if (reef_light_org.w < 0.5 || reef_ao_share <= 0.0) return ao;
+	return min(ao / ao_reef_part(fr, z, up), 1.0);
 }
 // What ao_reef leaves is the shade between a thing's own fingers, folds and pores, and those are all of one paint: light that has gone in between them falls from one to
 // the next before it comes out, so such a hollow is lighter than its openness says, and deeper in its own colour. The screen AO counts none of that (it knows no paint), and
@@ -110,7 +120,8 @@ vec3 sun_in(float a, vec2 from, float k, vec3 c, float living) {
 // In the camera's units, for SPECULAR_LIGHT of the sun's pass. "shade_water" of a level's light, an art lever; 0 = none
 // It keeps to the thing's own hue, the water's blue green the more the greyer the thing is. A side turned from the sun counts as shade, whatever the shadow map says there: it flips along such a side, and the light lay in hard-edged patches (27 Dec)
 // fr: how much of the water's light the spot gets (the fill's ratio, its shade included). Only where little of that is left: on an open shade side it lay as milk over the dark (two judges, 27 Dec)
-vec3 shade_water(float lit, float ndl, vec3 c, float z, vec3 fr) {
-	float hi = max(c.r, max(c.g, c.b)); vec3 hue = c / max(hi, 1e-4); float own = 1.0 - min(hue.r, min(hue.g, hue.b)); vec3 w = w_fill_at(z, 0.5);
+vec3 shade_water_of(float lit, float ndl, vec3 c, vec3 w, vec3 fr) {      // w: the water's light from the side at that depth
+	float hi = max(c.r, max(c.g, c.b)); vec3 hue = c / max(hi, 1e-4); float own = 1.0 - min(hue.r, min(hue.g, hue.b));
 	return reef_shade_water * (1.0 - 0.85 * smoothstep(0.12, 0.55, dot(fr, vec3(0.333)))) * (1.0 - lit * smoothstep(0.0, 0.4, ndl)) * water_exposure * mix(vec3(0.03, 0.12, 0.13) * w, 0.12 * hue * dot(w, vec3(0.333)), 0.8 * own);
 }
+vec3 shade_water(float lit, float ndl, vec3 c, float z, vec3 fr) { return shade_water_of(lit, ndl, c, w_fill_at(z, 0.5), fr); }

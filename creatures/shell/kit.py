@@ -28,7 +28,7 @@ def curve(pts):
 
 class Surface:
     """name; f(u, v) -> points; n x m quads at the finest level; bone = name, or a function (u, v) -> [(name or an array of names, weight), ...]; paint(P, u, v) -> (colour, relief height);
-    thin(u, v, P) -> 0..1; share = the name of the surface whose picture it wears (its mirror twin); clear = True (a window into the body), 'rod' or 'plate'; soft = what one looks through (near by it is drawn with the hairs): True, flesh; 'glass', a clear wall with something in it; 'stem', a clear limb; 'cloud', a body that thins out toward its rim; ball = (middle, way it looks) of an eye"""
+    thin(u, v, P) -> 0..1; share = the name of the surface whose picture it wears (its mirror twin); clear = True (a window into the body), 'rod' or 'plate'; soft = what one looks through (near by it is drawn with the hairs): True, flesh; 'glass', a clear wall with something in it; 'stem', a clear limb; 'cloud', a body that thins out toward its rim; 'flesh', one that stays whole up to its rim; ball = (middle, way it looks) of an eye"""
     def __init__(s, name, f, n, m, bone, paint, thin=0., eye=None, share=None, dens=1., least=(3, 5), far=True, inner=.5, clear=False, ball=None, soft=False):
         s.soft = soft; s.name, s.f, s.n, s.m, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.least, s.far, s.inner, s.clear, s.ball = name, f, n, m, bone, paint, thin, eye, share, dens, least, far, inner, clear, ball      # clear: a window into the body (the shader looks inside it)
         P = f(*np.meshgrid(np.linspace(0, 1, 33), np.linspace(0, 1, 49), indexing='ij')); s.high = np.linalg.norm(np.diff(P, axis=0), axis=-1).sum(0).max(); s.wide = np.linalg.norm(np.diff(P, axis=1), axis=-1).sum(1).max() * .5 / (1 - inner)
@@ -43,17 +43,18 @@ class Surface:
         n = max(int(round(s.n / k)), s.least[0]); u = np.linspace(0, 1, n + 1); return lerp(u, .5 - .5 * np.cos(np.pi * u), .8)      # rows gather at both ends, where an outline turns fastest: evenly spaced, every tip was a cut corner
 
 ROD, PLATE = .06, .085
+def thinning(K): return np.interp(np.linspace(0, 1, K), [0, 1 / 3, 2 / 3, 1], [1., .8, .5, .12])      # how a hair of K points narrows to its tip
 class Hairs(Surface):
-    """bristles: roots, bends and tips (n x 4 x 3), how thick each is at its root; one bone, or one a hair. Each is a ribbon of two faces that narrows to nothing, rolled its own way, so that a fringe never vanishes as a whole"""
+    """bristles: roots, bends and tips (n x 4 x 3, or more points for a long hair that curls), how thick each is at its root; one bone, or one a hair. Each is a ribbon of two faces that narrows to nothing, rolled its own way, so that a fringe never vanishes as a whole"""
     def __init__(s, name, pts, r, bone, paint, thin=.9, share=None, dens=.5, finest=1.6, seed=0):
         s.pts = A(pts, float); s.r = np.broadcast_to(np.asarray(r, float), (len(s.pts),)); long = np.median(np.linalg.norm(np.diff(s.pts, axis=1), axis=-1).sum(1)); w = float(np.median(s.r)); s.long, s.finest, s.seed = long, finest, seed
         s.soft = False; s.name, s.bone, s.paint, s.thin, s.eye, s.share, s.dens, s.far, s.inner, s.clear, s.ball, s.flip = name, bone, paint, thin, None, share, dens, False, .5, 'plate', None, False; s.high, s.wide = long, max(4 * w, .02)
         c = curve(s.pts[0]); up = unit(np.cross(c.d(.5), [.3, .5, .8])); s.f = lambda u, v: c(u) + up * ((v - .5) * s.wide)[..., None]
     def mesh(s):
-        n = len(s.pts); d = unit(np.gradient(s.pts, axis=1)); g = np.random.default_rng(s.seed); a = g.uniform(0, np.pi, n)[:, None, None]; e = unit(np.cross(d, unit(g.normal(size=(1, 1, 3))))); e = e * np.cos(a) + np.cross(d, e) * np.sin(a); t = np.linspace(0, 1, 4); half = s.r[:, None] * A([1., .8, .5, .12]); P = np.stack([s.pts - e * half[..., None], s.pts + e * half[..., None]], 2).reshape(n, 8, 3); N = np.repeat(np.cross(d, e), 2, axis=1)
-        q = A([[0, 1, 2], [2, 1, 3], [2, 3, 4], [4, 3, 5], [4, 5, 6], [6, 5, 7]]); F = (q[None] + 16 * np.arange(n)[:, None, None]); F = np.concatenate([F, F[..., ::-1] + 8], 1).reshape(-1, 3); P = np.concatenate([P, P], 1); N = np.concatenate([N, -N], 1); a, b, c = P.reshape(-1, 3)[F[0]]
+        n = len(s.pts); d = unit(np.gradient(s.pts, axis=1)); g = np.random.default_rng(s.seed); a = g.uniform(0, np.pi, n)[:, None, None]; e = unit(np.cross(d, unit(g.normal(size=(1, 1, 3))))); e = e * np.cos(a) + np.cross(d, e) * np.sin(a); K = s.pts.shape[1]; t = np.linspace(0, 1, K); half = s.r[:, None] * thinning(K); P = np.stack([s.pts - e * half[..., None], s.pts + e * half[..., None]], 2).reshape(n, 2 * K, 3); N = np.repeat(np.cross(d, e), 2, axis=1)
+        q = A([[2 * i + x for x in w] for i in range(K - 1) for w in ((0, 1, 2), (2, 1, 3))]); F = (q[None] + 4 * K * np.arange(n)[:, None, None]); F = np.concatenate([F, F[..., ::-1] + 2 * K], 1).reshape(-1, 3); P = np.concatenate([P, P], 1); N = np.concatenate([N, -N], 1); a, b, c = P.reshape(-1, 3)[F[0]]
         if np.cross(b - a, c - a) @ N.reshape(-1, 3)[F[0, 0]] < 0: F = F[:, ::-1]
-        U = np.tile(np.repeat(t, 2), 2); V = np.tile([0., 1.], 8); return P.reshape(-1, 3), F, np.tile(U, n), np.tile(V, n), N.reshape(-1, 3)
+        U = np.tile(np.repeat(t, 2), 2); V = np.tile([0., 1.], 2 * K); return P.reshape(-1, 3), F, np.tile(U, n), np.tile(V, n), N.reshape(-1, 3)
 class Thorns(Hairs):
     """stiff spines of a shell: round cones with a bent back, each wearing the very skin it stands on. on = (the piece they stand on, u, v of each root)"""
     def __init__(s, name, pts, r, on, seed=0, finest=3.):
@@ -103,6 +104,21 @@ def sheet(mid, thick, round_u=10., round_b=10., bias=0., face=None, away=None):
         n = normal(u, b) * turn
         k = np.sqrt(np.clip(1 - np.abs(b) ** round_b, 0, 1)) * np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** round_u, 0, 1)); return mid(u, b) + n * (thick(u, b) * k * np.where(out, 1 + bias, -1 + bias))[..., None]
     return f
+def cushion(line, wide, dome, up, out, hollow=.35, close=2.6, wave=0., seed=1):
+    """a thick pad: line = the way it lies, wide = (lo, hi) how far it reaches against and along `up`, dome = how high its outer face swells toward `out`, hollow = how much of that the inner face has. The two meet in one clear edge"""
+    c = curve(line); lo, hi, dome = _fn(wide[0]), _fn(wide[1]), _fn(dome); up, out = unit(A(up, float)), unit(A(out, float))
+    def f(u, v):
+        d = c.d(u); w = unit(up - d * (d @ up)[..., None]); n = np.cross(d, w); n = n * np.sign(n @ out)[..., None]; a = v * 2 * np.pi; k = np.clip(1 - np.abs(2 * u - 1) ** close, 0, 1) ** .5; ca, sa = np.cos(a), np.sin(a)
+        y = np.where(ca > 0, hi(u), lo(u)) * np.sign(ca) * np.abs(ca) ** .85 * k; P = c(u) + w * y[..., None] + n * (dome(u) * k ** .8 * np.where(sa > 0, np.abs(sa) ** .9, -hollow * np.abs(sa) ** .9))[..., None]
+        return P * 1. if not wave else P + (w * np.sign(ca)[..., None] + d * (2 * u - 1)[..., None] * .5) * (wave * noise(P * 9, seed) * np.abs(ca) ** 3)[..., None]
+    return f
+def marks(polys, box, soft=.022, px=220):
+    """fields of colour read off a living animal, as one map of depth: how far inside a field a point (x, y) lies, in units, below 0 outside. Corners are rounded as a skin draws them. box = x0, y0, x1, y1"""
+    from PIL import Image, ImageDraw
+    from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+    x0, y0, x1, y1 = box; W, H = int((x1 - x0) * px), int((y1 - y0) * px); D = np.full((H, W), -9.)
+    for q in polys: im = Image.new('1', (W, H)); ImageDraw.Draw(im).polygon([((x - x0) * px, (y - y0) * px) for x, y in q], fill=1); on = np.array(im); D = np.maximum(D, gaussian_filter(np.where(on, distance_transform_edt(on), -distance_transform_edt(~on)) / px, soft * px))
+    return lambda x, y: map_coordinates(D, [(np.asarray(y) - y0) * px, (np.asarray(x) - x0) * px], order=1, mode='nearest')
 def leaf(axis, across, lo, hi, camber=0., curl=0., teeth_lo=None, teeth_hi=None):
     """the middle surface of a petal: axis = its line (points), across = the way its width runs, lo(t) and hi(t) = how far it reaches to either side; camber bows it across, curl(t) twists it (rad);
     teeth_lo, teeth_hi (t) = thorns that stand out of the rim alone"""
@@ -201,13 +217,13 @@ def cut(s, u, v, P):
     one, two = (np.linalg.norm((x + y) / 2 - c, axis=-1) for x, y in ((P[:-1, :-1], P[1:, 1:]), (P[1:, :-1], P[:-1, 1:]))); w = (two < .97 * one - 1e-7)[..., None]; return np.concatenate([np.where(w, q[..., [0, 1, 3]], q[..., [0, 1, 2]]), np.where(w, q[..., [1, 2, 3]], q[..., [0, 2, 3]])]).reshape(-1, 3)
 def build(surfs, bones, R, W, H, k, far=False):
     """one detail level: k = how much coarser than the finest. -> V F UV colour normals joints weights (kit frame)"""
-    names = {b: i for i, b in enumerate(bones)}; out = [[] for _ in range(8)]; F = []; at = 0; tris = {}
+    names = {b: i for i, b in enumerate(bones)}; out = [[] for _ in range(8)]; F = []; at = 0; tris = {}; walls = []
     for s in surfs:
         if far and not s.far: continue
         if isinstance(s, Hairs):
             if k > s.finest: continue
             p, f, hu, hv, no = s.mesh(); x, y, tw, th = R[s.share or s.name]; c = np.zeros((len(p), 4)); c[:, 0], c[:, 1], c[:, 3] = s.thin, 1, PLATE; J = np.zeros((len(p), 4), 'u2'); J[:, 0] = names[s.bone] if isinstance(s.bone, str) else np.repeat([names[b] for b in s.bone], len(p) // len(s.pts)); hv = s.on[0].across(hv) if isinstance(s, Thorns) else hv; Wt = np.zeros((len(p), 4)); Wt[:, 0] = 1
-            own = type(s) is Hairs; half = np.repeat(s.r, 16) * np.tile(np.repeat([1., .8, .5, .12], 2), 2 * len(s.pts)) * np.tile([-1., 1.], 8 * len(s.pts)) if own else 0 * p[:, 0]      # (a hair knows its own half width: the shader keeps it from falling between two pixels)
+            own = type(s) is Hairs; half = np.repeat(s.r, 4 * s.pts.shape[1]) * np.tile(np.repeat(thinning(s.pts.shape[1]), 2), 2 * len(s.pts)) * np.tile([-1., 1.], 2 * s.pts.shape[1] * len(s.pts)) if own else 0 * p[:, 0]      # (a hair knows its own half width: the shader keeps it from falling between two pixels)
             for o, a in zip(out, (p, np.stack([(x + hv * tw) / W, (y + hu * th) / H], -1), c, no, J, Wt, np.stack([half, 0 * half], -1) if own else p[:, [0, 2]], np.full(len(p), own))): o.append(a)
             F.append(f + at); at += len(p); tris[s.name] = len(f); continue
         u = s.rows(k); v = s.round_(k); m = len(v) - 1; U_, V_ = np.meshgrid(u, v, indexing='ij'); P = s.f(U_, V_); P[:, -1] = P[:, 0]; f = cut(s, u, v, P); f = f[:, ::-1] if s.flip else f
@@ -218,8 +234,8 @@ def build(surfs, bones, R, W, H, k, far=False):
         if s.eye is not None:
             c[:, 2] = s.eye(U_, V_).ravel()
             if s.ball: p2 = np.stack([s.ball[2](p) if len(s.ball) > 2 else unit(p - A(s.ball[0])) @ unit(A(s.ball[1], float)), 0 * p[:, 0]], -1)
-        see = bool(s.soft) and (k <= 1.6 or s.soft in ('glass', 'cloud'))      # flesh and clear limbs are see-through near by alone; a body of glass is glass from afar too
-        if see: c[:, 2] = {'glass': .70, 'stem': .74, 'cloud': .85, 'gel': .97}.get(s.soft, 1.); c[:, 2] -= .04 * (s.soft == 'glass' and s.clear != 'plate') * (V_.ravel() > .5); p2 = 0 * p2      # (.66: a glass wall's inner face, that is its far side as one looks through)
+        see = bool(s.soft) and (k <= 1.6 or s.soft in ('glass', 'cloud', 'flesh'))      # flesh and clear limbs are see-through near by alone; a body of glass is glass from afar too
+        if see: c[:, 2] = {'glass': .70, 'stem': .74, 'cloud': .85, 'flesh': .90, 'gel': .97}.get(s.soft, 1.); c[:, 2] -= .04 * (s.soft == 'glass' and s.clear != 'plate') * (V_.ravel() > .5); p2 = 0 * p2      # (.66: a glass wall's inner face, that is its far side as one looks through)
         J = np.zeros((len(p), 4), 'u2'); Wt = np.zeros((len(p), 4))
         if isinstance(s.bone, tuple):      # (names, knots): a soft skin over a chain of joints, bending over a short stretch at each knot (u)
             nm, kn = s.bone; kn = A(kn); uu = U_.ravel(); i = np.clip(np.searchsorted(kn, uu, 'right') - 1, 0, len(nm) - 1); j = np.array([min(range(1, len(kn)), key=lambda z: abs(kn[z] - x)) for x in u])[np.repeat(np.arange(len(u)), m + 1)]; n_ = np.array([names[x] for x in nm])
@@ -228,11 +244,20 @@ def build(surfs, bones, R, W, H, k, far=False):
             for j, (b, wt) in enumerate(s.bone(U_, V_)): J[:, j] = names[b] if isinstance(b, str) else np.vectorize(names.get)(b).ravel(); Wt[:, j] = np.broadcast_to(wt, U_.shape).ravel()
         else: J[:, 0] = names[s.bone]; Wt[:, 0] = 1
         stem = s.soft == 'stem' and k <= 1.6; c[:, 3] = np.where(stem, float(p[:, 1].mean() > 0), c[:, 3]); lay = (p, uv, c, normals(p, f, w.ravel()), J, Wt / Wt.sum(1, keepdims=True), p2, np.full(len(p), see))
-        for o, a in zip(out, lay): o.append(a)
         if stem:      # what one sees through is laid on in the order of the list: a clear limb is there twice, before the body and after it, and the shader shows the one that is right for the side one looks from (COLOR a = 1: a left one)
-            for o, a in zip(out, lay): o.append(a + [0, 0, .02, 0] if a is c else a)
+            for o, a in zip(out, lay): o.append(a); o.append(a + [0, 0, .02, 0] if a is c else a)
             F.insert(0, f + at); F.append(f + at + len(p)); at += 2 * len(p); tris[s.name] = 2 * len(f); continue
-        far_ = V_.ravel()[f].mean(1) > .5 if s.soft == 'glass' else np.zeros(len(f), bool); F.insert(0, f[far_] + at); F.append(f[~far_] + at); at += len(p); tris[s.name] = len(f)      # (a glass wall has two faces: the inner one, seen on its far side, is drawn before everything that lies in it)
+        if s.soft == 'glass':      # a glass wall has two faces: the inner one, seen on its far side, is drawn before everything that lies in it. Each has points of its own, told apart by a shade of their mark: Godot's importer walks over a net from neighbour to neighbour, so with points shared at the rim it drew the near wall straight after the far one, and what lies between them was hidden in parts
+            if not walls: F.append(None)      # here the near walls go in, those behind first: through the belly one sees the tail, never the other way round
+            far_ = V_.ravel()[f].mean(1) > .5; one = .70 + 0 * c[:, 2]; two = one + (.01 if s.clear == 'plate' else -.04)
+            for g, b in ((f[far_], two), (f[~far_], one)):
+                keep, at_ = np.unique(g, return_inverse=True); c2 = c.copy(); c2[:, 2] = b
+                for o, a in zip(out, lay): o.append((c2 if a is c else a)[keep])
+                F.insert(0, at_.reshape(-1, 3) + at) if b is two else walls.append((p[g, 0].mean(), at_.reshape(-1, 3) + at)); at += len(keep)
+            tris[s.name] = len(f); continue
+        for o, a in zip(out, lay): o.append(a)
+        F.append(f + at); at += len(p); tris[s.name] = len(f)
+    F = [g for f in F for g in ([f] if f is not None else [w for _, w in sorted(walls, key=lambda z: z[0])])]
     V, UV, C, N, J, Wt, P2, hair = (np.concatenate(o) for o in out); return V, np.concatenate(F), UV, C, N, J, Wt, tris, P2, hair
 
 def open_sky(V, F, N, P=None, Q=None, res=.022, dirs=110, near=.06):

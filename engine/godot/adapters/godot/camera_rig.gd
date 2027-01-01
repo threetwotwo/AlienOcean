@@ -45,6 +45,45 @@ var follow_on := OS.get_environment("AO_GIRL_WEIGHT") != "0"
 var _fo_p := Vector3.INF
 var _fo_v := Vector3.ZERO
 var _fo_room := 1.0
+## A MOMENT WORTH SEEING (28 Dec, Atlas scans a new species): from 3 m behind her a small fish is 40 dots of the picture, and hidden by her own head. While lean_at names a point the lens
+## comes to her shoulder and narrows, and the look turns gently to it. It only offers: the player's stick takes the look back at once (HANDS_OFF s), her raised camera is never touched. INF = no such moment.
+var lean_at := Vector3.INF
+const LEAN := {"dist": 1.12, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 1.02, "shoulder_y": 0.50, "ots_fov": 35.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
+const LEAN_NEAR := 2.4          # m: what is worth seeing farther from the lens than this is drawn nearer by a longer lens, so it stays as large (29 Dec: a fish 4 m off was half as large as the snapper)
+const LEAN_LONG := 0.55         # the longest lens: so much of the usual width
+const LEAN_HL := 0.70           # s
+const HANDS_OFF := 1.6          # s without the stick before the look turns by itself again
+const LEAN_TURN := 0.60         # rad/s at most
+var _lean = Cam.Spring1.new()
+var _lean_p := Vector3.INF
+var _hands := 0.0
+var _lean_v := Vector2.ZERO
+## WHAT HER HAND TOUCHES (29 Dec): over her back the picture ends at her shoulders, and a hand that combs the grass or runs along a rock was at its lower edge or under it. While touch_at names the place her
+## hand is on (actor_rig.gd touching), the picture is drawn a little lower, just so far that the hand stands in it, and stays so for a while (in a meadow she touches again and again: it must not nod with each).
+## Never lower than the lower edge of her jacket at the picture's lower edge (hem): over her back the picture is her head, her pack and her hands.
+## Only the picture: her way, the stick and where the lens stands know nothing of it. INF = nothing.
+var touch_at := Vector3.INF
+const TOUCH_LOW := 0.56         # of the way from the middle of the picture to its edge: there her hand may stand
+const TOUCH_TILT := 0.14        # rad at most
+const TOUCH_HL := 0.62          # s
+const TOUCH_BACK := 0.34        # s: so fast it gives way when she swims up out of it
+const TOUCH_STAYS := 2.6        # s
+const TOUCH_BELT := 1.02        # of the way from the middle of the picture to its edge: no higher than there the lower edge of her jacket
+var hem := []                   # three points along it at her back (actor_rig.gd jacket_hem); none: no tilt
+var tilt = Cam.Spring1.new()
+var _tilt_to := 0.0; var _tilt_t := 0.0
+func _touch_tilt(dt: float, share: float) -> void:
+	var half := tan(deg_to_rad(fov) * 0.5); var most := TOUCH_TILT if not hem.is_empty() else 0.0
+	for q: Vector3 in hem:
+		var b := global_transform.affine_inverse() * q
+		if b.z < -0.05: most = minf(most, clampf(atan2(-b.y, -b.z) - atan(half * TOUCH_BELT), 0.0, TOUCH_TILT))
+	if touch_at.is_finite() and share > 0.5:
+		var p := global_transform.affine_inverse() * touch_at; _tilt_t = TOUCH_STAYS
+		if p.z < -0.05: _tilt_to = clampf(atan2(-p.y, -p.z) - atan(half * TOUCH_LOW), 0.0, TOUCH_TILT)
+	else: _tilt_t = maxf(0.0, _tilt_t - dt)
+	var want: float = _tilt_to if _tilt_t > 0.0 and share > 0.5 else 0.0
+	tilt.step(minf(want, most), TOUCH_HL if tilt.x < most else TOUCH_BACK, dt)
+	if absf(tilt.x) > 1e-5: rotate_object_local(Vector3.RIGHT, -tilt.x)
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
 var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts; "hers" in it: the share of the view that is still hers
@@ -53,6 +92,7 @@ var pitch := -0.14
 var pitch_limit := 1.42         # Thalassa swimmer pitchLimit
 var probe_enabled := true       # tests switch it off to prove the checks catch a camera inside walls
 var last := {}
+const HEAD_NEAR := 0.38     # m: nearer than this the lens is in her hair (it stands out to 0.31 m), and nothing of her is drawn (at 0.25 the view came out of her eyes through the inside of her hair, tests/test_head_pass.gd)
 const HEAD_FAR := 0.45      # m from her head: beyond this her body is always drawn whole
 var last_frame := {}
 var t := 0.0
@@ -92,7 +132,19 @@ func integrate_look(dt: float, look: Vector2) -> void:
 	_integrate(dt, look)
 	_look_done = true
 
+func _lean_look(dt: float, look: Vector2) -> Vector2:
+	_hands = HANDS_OFF if look.length() > 0.05 else maxf(0.0, _hands - dt)
+	var want := Vector2.ZERO
+	if lean_at.is_finite() and shot != "observe" and shot != "first_person" and not last_frame.is_empty():
+		_lean_p = _lean_p.lerp(lean_at, 1.0 - exp(-2.5 * dt)) if _lean_p.is_finite() else lean_at
+		if _hands <= 0.0:
+			var d: Vector3 = _lean_p - last_frame.pos
+			want = Vector2(-wrapf(atan2(-d.x, -d.z) - yaw, -PI, PI), atan2(d.y, Vector2(d.x, d.z).length()) - pitch).limit_length(0.4) * 1.5
+	_lean_v = _lean_v.move_toward(want.limit_length(LEAN_TURN), 1.2 * dt) if _hands <= 0.0 else Vector2.ZERO
+	return look + _lean_v
+
 func _integrate(dt: float, look: Vector2) -> void:
+	look = _lean_look(dt, look)
 	yaw = wrapf(yaw - look.x * dt, -PI, PI)
 	pitch = clampf(pitch + look.y * dt, -pitch_limit, pitch_limit)
 
@@ -120,6 +172,13 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 		for k in OVER_BACK: op[k] = lerpf(float(op[k]), float(OVER_BACK[k]), over)
 		for k in OVER_PACK: op[k] = float(op[k]) + (float(OVER_PACK[k]) - float(was[k])) * up
 		last_frame["camera_profile"] = op
+	var near: float = clampf(_lean.step(1.0 if lean_at.is_finite() else 0.0, LEAN_HL, dt), 0.0, 1.0) * hers
+	if near > 1e-3:
+		var np: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); np.merge(last_frame.get("camera_profile", {}), true)
+		for k in LEAN: np[k] = lerpf(float(np[k]), float(LEAN[k]), near)
+		if not last.is_empty() and _lean_p.is_finite(): np.ots_fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(float(np.ots_fov)) / 2.0) * lerpf(1.0, clampf(LEAN_NEAR / maxf(last.pos.distance_to(_lean_p), 0.1), LEAN_LONG, 1.0), near)))
+		np.look_ahead = lerpf(float(np.look_ahead), clampf(_lean_p.distance_to(last_frame.pos), 0.9, 6.0), near); last_frame["camera_profile"] = np
+	else: _lean_p = Vector3.INF
 	if over > 1e-3 and lie_line.size() == 2: last_frame["line_at"] = lie_line[0]; last_frame["line_dir"] = lie_line[1]
 	last_frame.pos -= _follow(last_frame.pos, last_frame.vel, over * lie if tp else 0.0, dt)
 	var env := {}
@@ -159,13 +218,14 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	if lens.distance_to(last.look_target) > 0.01:
 		look_at(last.look_target, last.up)
 	fov = lerpf(last.fov, clampf(lens_fov, 22.0, 88.0), lens_blend) if lens_blend > 0.001 else last.fov
+	_touch_tilt(dt, over * last.third_person_blend * (1.0 - near))
 	var b: float = last.third_person_blend
 	var settled: bool = (b == 1.0) if tp else core._was_rigid_1p     # 1P is settled once the core locks rigid
 	var head_d: float = lens.distance_to(last_frame.head_pos)        # final lens (after the water-line push)
 	# Thalassa's rule alone (a share of the way, 0.18) takes her head away at 0.4 m behind a swimmer, but at 1.2 m behind the small sub,
 	# whose camera stands 4.8 m back: a distance is the same for every body she may ride in.
 	last["show_head"] = last.show_head or (shot != "observe" and head_d > HEAD_FAR)
-	last["body_alpha"] = 0.0 if (not last.show_head or last.hide_self_body or head_d <= 0.25) else 1.0
+	last["body_alpha"] = 0.0 if (not last.show_head or last.hide_self_body or head_d <= HEAD_NEAR) else 1.0
 	last["blend"] = 1.0 if settled else 0.5
 	last["fp_pos"] = Cam.actor_frame(last_frame).fp_pos
 	return last

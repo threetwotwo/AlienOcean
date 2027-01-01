@@ -27,7 +27,7 @@ const PATCH_M := SHADE_M          # m: from here on a patch is drawn as one (so 
 var tick_us := 1500              # what planting may take of a tick (a check may give it more)
 const FIRST_US := 5000            # while the beds first stand up
 const SKY := 6.0
-const STAY := 6.0                 # s after the last touch: by then every leaf is back
+const STAY := 9.0                 # s after the last touch: by then every leaf is back
 var field: GrassField             # whose meshes, current and movers these are
 var xf := Transform3D.IDENTITY    # the layout's place in the world
 var material: ShaderMaterial
@@ -90,7 +90,7 @@ static func _pack(o: PackedFloat32Array) -> PackedByteArray: return o.to_byte_ar
 func touch(mv: GrassField.LeafMovers, t: float) -> void:
 	for i in mv.count:
 		if not mv.is_body(i) or mv.a[i].y > reach.end.y: continue
-		var q := _in * Vector3(0.5 * (mv.a[i].x + mv.b[i].x), 0.0, 0.5 * (mv.a[i].z + mv.b[i].z)); var r: float = mv.c[i].w + 1.2
+		var q := _in * Vector3(0.5 * (mv.a[i].x + mv.b[i].x), 0.0, 0.5 * (mv.a[i].z + mv.b[i].z)); var r: float = mv.c[i].w + (1.8 if field.sheet != null else 1.2)
 		for d in [Vector2.ZERO, Vector2(r, r), Vector2(-r, r), Vector2(r, -r), Vector2(-r, -r)]:
 			var s = _over.get(Vector2i(floori((q.x + d.x) / float(head.square)), floori((q.z + d.y) / float(head.square))))
 			if s == null or not s.has("mmi"): continue
@@ -168,7 +168,7 @@ func _water(s: Dictionary, until: int) -> bool:
 func _read(s: Dictionary) -> void:
 	var n: int = s.n; var sq: float = head.square; var o := PackedFloat32Array(); o.resize(n * 20); var ask := PackedInt32Array(); var held := PackedFloat32Array(); var cut := PackedInt32Array(); cut.resize(CUTS + 1); cut.fill(0)
 	var tn := roundi(sq / GrassField.TOP_M); var tops := PackedFloat32Array(); tops.resize(tn * tn * 2)      # (for grass_top)
-	var b := xf.basis; var c := field.comb.normalized(); var h: PackedFloat32Array = s.h; var kept := 0; var lost := 0; var part := sq / CELL; var at := _base + 16 * int(s.first)
+	var b := xf.basis; var c := field.comb.normalized(); var h: PackedFloat32Array = s.h; var kept := 0; var lost := 0; var part := sq / CELL; var corner: Vector2 = s.at; var at := _base + 16 * int(s.first)
 	for i in n:
 		var u := _raw.decode_u16(at) / 65535.0 * sq; var v := _raw.decode_u16(at + 2) / 65535.0 * sq; var ph := _raw.decode_u16(at + 4) / 65536.0 * TAU
 		var fx := _raw.decode_s8(at + 6) / 127.0 * 0.85; var fz := _raw.decode_s8(at + 7) / 127.0 * 0.85; var ta := _raw.decode_s8(at + 8) / 127.0 * 2.65; var tc := _raw.decode_s8(at + 9) / 127.0 * 2.65
@@ -176,7 +176,7 @@ func _read(s: Dictionary) -> void:
 		var iu := mini(int(u / GRID), N - 2); var iv := mini(int(v / GRID), N - 2); var du := u / GRID - iu; var dv := v / GRID - iv; var k := iu * N + iv
 		var h0 := h[k]; var h1 := h[k + N]; var h2 := h[k + 1]; var h3 := h[k + N + 1]; var y := (h0 * (1.0 - du) + h1 * du) * (1.0 - dv) + (h2 * (1.0 - du) + h3 * du) * dv
 		if is_nan(y): lost += 1; continue
-		var p := xf * Vector3(s.at.x + u, 0.0, s.at.y + v); var f := b * Vector3(fx, 0.0, fz); var g := b * Vector3(gx, 0.0, gz); var r := b * Vector3(((h1 - h0) * (1.0 - dv) + (h3 - h2) * dv) / GRID, 0.0, ((h2 - h0) * (1.0 - du) + (h3 - h1) * du) / GRID)
+		var p := xf * Vector3(corner.x + u, 0.0, corner.y + v); var f := b * Vector3(fx, 0.0, fz); var g := b * Vector3(gx, 0.0, gz); var r := b * Vector3(((h1 - h0) * (1.0 - dv) + (h3 - h2) * dv) / GRID, 0.0, ((h2 - h0) * (1.0 - du) + (h3 - h1) * du) / GRID)
 		var j := kept * 20; o[j] = W; o[j + 2] = g.x; o[j + 3] = p.x; o[j + 4] = r.x; o[j + 5] = L; o[j + 6] = kept; o[j + 7] = y - 0.02; o[j + 8] = r.z; o[j + 10] = g.z; o[j + 11] = p.z
 		o[j + 12] = f.x; o[j + 13] = f.z; o[j + 14] = c.x * ta - c.y * tc; o[j + 15] = c.y * ta + c.x * tc; o[j + 16] = ph; o[j + 17] = (a & 7) / 7.0; o[j + 18] = up; o[j + 19] = (a >> 3) / 31.0 * 4.0 - 2.0
 		var ti := 2 * (mini(int(u / GrassField.TOP_M), tn - 1) * tn + mini(int(v / GrassField.TOP_M), tn - 1)); tops[ti] += y + minf(up, L); tops[ti + 1] += 1.0
@@ -190,8 +190,9 @@ func _read(s: Dictionary) -> void:
 ## which of the leaves that wait have clear water round them however they lie; in a worker thread
 func _look(s: Dictionary) -> void:
 	var o: PackedFloat32Array = s.buf; var hard := PackedInt32Array(); var held: PackedFloat32Array = s.held; var c := field.comb.normalized() * field.drift
-	for i in s.ask.size():
-		var j: int = s.ask[i] * 20; var L := held[2 * i + 1]
+	var ask: PackedInt32Array = s.ask
+	for i in ask.size():
+		var j := ask[i] * 20; var L := held[2 * i + 1]
 		if GrassField.LeafRoom.roomy(s.water, Vector3(o[j + 3], o[j + 7], o[j + 11]), Vector2(o[j + 12], o[j + 13]), Vector2(o[j + 14], o[j + 15]), Vector2(o[j + 4], o[j + 8]), L, c * GrassField.leaf_give(L)): o[j] = held[2 * i]; o[j + 5] = L
 		else: hard.append(i)
 	s.buf = o; s.hard = hard; s.asked = 0
@@ -242,10 +243,10 @@ func _join() -> void:
 ## the leaves of a patch's squares that are drawn at PATCH_M or further, in the order in which they may be left out; in a worker thread
 static func _gather(p: Dictionary) -> void:
 	var o := PackedFloat32Array(); var cut := PackedInt32Array(); cut.resize(CUTS + 1); var least := _level(PATCH_M); var got := []
-	for i in p.rows.size(): got.append(p.rows[i].decompress(p.n[i] * 80, FileAccess.COMPRESSION_ZSTD).to_float32_array())
+	for i: int in p.rows.size(): got.append(p.rows[i].decompress(int(p.n[i]) * 80, FileAccess.COMPRESSION_ZSTD).to_float32_array())
 	for q in range(CUTS, least - 1, -1):
-		for i in got.size(): o.append_array(got[i].slice(0 if q == CUTS else 20 * p.cuts[i][q + 1], 20 * p.cuts[i][q]))
-		cut[q] = o.size() / 20
+		for i in got.size(): o.append_array(got[i].slice(0 if q == CUTS else 20 * int(p.cuts[i][q + 1]), 20 * int(p.cuts[i][q])))
+		cut[q] = int(o.size() / 20.0)
 	p.buf = o; p.cut = cut
 
 ## which of the counts kept is enough for all the shader draws at d m and beyond

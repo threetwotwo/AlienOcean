@@ -20,6 +20,8 @@ def even_normals():
                 if len(near) < 4: continue
                 c = tx[np.array(near)]; w = np.exp(-((p[c] - P[a]) ** 2).sum(1) / (2 * (.0085 if ar else .015) ** 2)) * np.clip((n[c] @ N[a] - .15) / .5, 0, 1); v = (o[c] * w[:, None]).sum(0); l = np.linalg.norm(v)
                 if l > 1e-3: E[a] = v / l
+        none = np.nonzero(np.linalg.norm(E, axis=1) < .5)[0]; T_ = I if lod == NEAR else m["idx"].astype(int).reshape(-1, 3)      # a corner without any normal (one on a boot) takes that of its triangles
+        for a in none: t = T_[(T_ == a).any(1)]; v = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]).sum(0) if len(t) else np.array([0., 1., 0.]); E[a] = v / max(np.linalg.norm(v), 1e-12) if np.linalg.norm(v) > 1e-12 else (0, 1, 0)
         out[lod] = E.astype(np.float32)
     return out
 
@@ -57,7 +59,8 @@ def build(path, out, forms, normals):
     for lod in (NEAR, MID): pr = b.prim(lod); b.put(pr, "TEXCOORD_0", (b.get(pr, "TEXCOORD_0").astype(float) * FIT).astype("<f4"))
     panels(b, b.prim(NEAR)); crumbs(b, b.prim(NEAR))
     for lod in (NEAR, MID):
-        pr = b.prim(lod); N = normals[lod].astype(float); t = b.get(pr, "TANGENT").astype(float); q = t[:, :3] - N * (t[:, :3] * N).sum(1)[:, None]; b.put(pr, "NORMAL", N.astype("<f4")); b.put(pr, "TANGENT", np.c_[q / np.maximum(np.linalg.norm(q, axis=1), 1e-6)[:, None], t[:, 3]].astype("<f4"))
+        pr = b.prim(lod); N = normals[lod].astype(float); t = np.nan_to_num(b.get(pr, "TANGENT").astype(float)); q = t[:, :3] - N * (t[:, :3] * N).sum(1)[:, None]; b.put(pr, "NORMAL", N.astype("<f4")); b.put(pr, "TANGENT", np.c_[q / np.maximum(np.linalg.norm(q, axis=1), 1e-6)[:, None], t[:, 3]].astype("<f4"))
     pr = b.prim(NEAR); hug(b, pr); split(b, pr, lambda P, c: is_sole(P, c) | ((P[:, 1] < .105) & (np.abs(P[:, 0]) > .05)))
     for lod, k in ((NEAR, 1.), (MID, .7)): stand_out(b, b.prim(lod), forms, k)
+    import sunk; sunk.both(b); pr = b.prim(NEAR)      # the panels under her arms lie lower than the padding
     b.write(out); print("suit now", len(b.get(pr, "POSITION")), "points,", len(b.tris(pr)), "triangles")

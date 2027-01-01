@@ -33,11 +33,11 @@ var craft := CraftAir.new(self)    # Atlas, the ship: what their propellers and 
 var held := HeldAir.new(self)      # what clings to her suit and hair when she has been out of the water
 var riders: Array = []             # blockout creature stand-ins [{node, species, next, until, rate}]
 var epoch := 0.0
-var slot := 0
 var live := 0                      # births so far (tests)
 var births := {}                   # source -> count (tests, films)
 var log_on := false                # tests: keep every birth record in 'log'
 var log: Array = []
+var listen := false; var heard: Array = []      # for the ear (game_sound.gd): every bubble born, and every one that opens at the surface: [where, mm, source]
 var plug_us := 0.0                 # last plug_tick's cost (microseconds)
 var rng := RandomNumberGenerator.new()
 var _xf: Array = []                # per slot: Transform3D record (t0 relative to epoch)
@@ -46,9 +46,11 @@ var _rec_end := PackedFloat64Array()
 var _prev_t := 0.0
 var _prev_head := Transform3D()
 var _have_head := false
-var _exh := {"on": false, "sig": 0.0, "n": 0.0, "total": 0.0, "next": 1.0, "ex": 0.0}
+var _exh := {"on": false, "sig": 0.0, "n": 0.0, "total": 0.0, "next": 1.0, "ex": 0.0, "big": 1.0, "first": 1.0}
+const EXH_WORK := 1.2     # gulps more in a breath at her hardest (2.6 before)
+const SIGH_AIR := 2.4     # calm gulps in the one a sigh begins with
 var _pop_next := INF      # s: when the next of them opens
-var _pops: Array = []              # bubbles on their way to the surface: [when, where, how hard]
+var _pops: Array = []              # bubbles on their way to the surface: [when, where, how hard], the next to open last
 var old_nose := false              # (test: her breath as it was, out through the glass)
 var _head := Transform3D()
 var rings := 0                     # rings so far (tests)
@@ -88,7 +90,7 @@ func _init() -> void:
 	gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	layers = 1 << 3                  # the eye's own layer (as the motes: the floor map's captures skip it)
 	_xf.resize(SLOTS)
-	_rec_t0.resize(SLOTS); _rec_end.resize(SLOTS)
+	_rec_t0.resize(SLOTS); _rec_end.resize(SLOTS); _places()
 	var dead := Transform3D(Basis(), Vector3.ZERO)
 	for i in SLOTS:
 		_xf[i] = dead
@@ -142,14 +144,12 @@ func _ring_step(t: float) -> void:
 	if t >= _pop_next: _open_up(t)
 
 func _open_up(t: float) -> void:
-	_pop_next = INF
-	for k in range(_pops.size() - 1, -1, -1):
-		var q: Array = _pops[k]
-		if q[0] > t: _pop_next = minf(_pop_next, q[0]); continue
-		_pops.remove_at(k); var p := BM.position(q[1], q[1].t_end) + drift_at(t) - (_xf[q[1].slot] as Transform3D).basis.y
-		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5) * rng.randf_range(0.6, 1.4))
+	while not _pops.is_empty() and _pops[-1][0] <= t:
+		var q: Array = _pops.pop_back(); var p := BM.position(q[1], q[1].t_end) + drift_at(t) - (_xf[q[1].slot] as Transform3D).basis.y
+		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5) * rng.randf_range(0.6, 1.4)); if listen and heard.size() < 400: heard.append([p, float(q[2]) * 1000.0, "opens"])
 		if float(q[2]) > 0.004 and t - float(q[0]) < 0.2:      # its skin tears into a few beads that ride there a moment
 			for j in rng.randi_range(3, 6): var o := _ball(0.6).normalized() * (float(q[2]) + rng.randf_range(0.004, 0.022)); emit(Vector3(p.x + o.x, p.y - 0.012, p.z + o.z), Vector3.ZERO, _log_uniform(0.8, 2.2), t, float(q[1].cap_y), 0, "opened")
+	_pop_next = _pops[-1][0] if not _pops.is_empty() else INF
 
 func ring(p: Vector3, hard: float) -> void:
 	rings += 1; if SeaTouch.now != null: SeaTouch.now.ring(p, hard)
@@ -197,7 +197,7 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 	var t_end := minf(t_cap + dwell, most)
 	var i := _free(t)
 	var xf := Transform3D(Basis(v, _drift_near(t), Vector3(t - epoch, a0, cap)), p)
-	_xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + t_end
+	_xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + t_end; _book(i)
 	multimesh.set_instance_transform(i, xf)
 	multimesh.set_instance_custom_data(i, Color(t_cap, t_end, w, tau))
 	var seed := rng.randf()
@@ -206,17 +206,29 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 	births[source] = births.get(source, 0) + 1
 	var rec := {"slot": i, "p0": p, "v0": v, "a0": a0, "w": w, "tau": tau, "cap_y": cap, "a_cap": a_cap, "t_cap": t_cap,
 		"t_end": t_end, "seed": seed, "t0": t, "kind": kind, "source": source, "draft": draft}
+	if listen and heard.size() < 400: heard.append([p, a_mm, source])
 	if log_on:
 		if source == "exhale": rec["ear"] = _head.affine_inverse() * p
 		log.append(rec)
 	if slips: roof.arrive(rec)
-	if kind == 0 and a_cap > 0.0024 and t_cap + dwell < most: _pops.append([t + t_end, rec, a_cap]); _pop_next = minf(_pop_next, t + t_end)
+	if kind == 0 and a_cap > 0.0024 and t_cap + dwell < most: _will_open(t + t_end, rec, a_cap)
 	return rec
+
+## kept in their order (a sprint has hundreds on their way, and one opens at nearly every tick)
+func _will_open(when: float, rec: Dictionary, a: float) -> void:
+	var lo := 0; var hi := _pops.size()
+	while lo < hi:
+		var mid := (lo + hi) >> 1
+		if _pops[mid][0] > when: lo = mid + 1
+		else: hi = mid
+	_pops.insert(lo, [when, rec, a]); _pop_next = _pops[-1][0]
 
 ## A leg of its way along the underside of rock (roof_air.gd): from p at v m/s for life s, in the place it already has (-1: a new one)
 func slide(i: int, p: Vector3, v: Vector3, a: float, life: float, t: float, seed: float) -> int:
-	if i < 0: i = _free(t); live += 1; births["roof_slide"] = births.get("roof_slide", 0) + 1
+	var fresh := i < 0
+	if fresh: i = _free(t); live += 1; births["roof_slide"] = births.get("roof_slide", 0) + 1
 	var xf := Transform3D(Basis(v, Vector3.ZERO, Vector3(t - epoch, a, p.y + 1.0)), p); _xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + life + 0.05
+	if fresh: _book(i)
 	multimesh.set_instance_transform(i, xf); multimesh.set_instance_custom_data(i, Color(0.0, life + 0.05, 0.2, 0.2)); multimesh.set_instance_color(i, Color(seed, 1.25, 0.0, 1.0)); return i
 func end_slide(i: int, t: float) -> void:
 	_rec_end[i] = t; var c := multimesh.get_instance_custom_data(i); c.g = maxf(t - _rec_t0[i], 0.0); multimesh.set_instance_custom_data(i, c)
@@ -228,7 +240,7 @@ func froth(p: Vector3, v: Vector3, r: float, thick: float, life: float, t: float
 	if p.y >= wy - 0.01: return
 	var i := _free(t)
 	var xf := Transform3D(Basis(v, _drift_near(t), Vector3(t - epoch, r, wy)), p); var w := rise if kind < 2.5 else -0.03
-	_xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + life
+	_xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + life; _book(i)
 	multimesh.set_instance_transform(i, xf); multimesh.set_instance_custom_data(i, Color(life, life, w, tau)); multimesh.set_instance_color(i, Color(rng.randf(), kind, clear, thick))
 	live += 1; births[source] = births.get(source, 0) + 1
 
@@ -273,15 +285,34 @@ func find_cap(p: Vector3) -> Dictionary:
 	return {"y": wy, "kind": 0}
 
 ## the newest places filled, for a stage to print: where and how fast each left, how old
-## the next slot whose air is gone: with the jets on some 370 are born a second, and her breath, on its way up for ten seconds and more, must not be written over
+## A place whose air is gone: with the jets on some 370 are born a second, and her breath, on its way up for ten seconds and more, must not be written over.
+## The places are kept by when their air ends, in lists of TENTH s each, so none is searched for. (Until 1 Jan 2027 each birth walked past up to 256 living ones: once the jets have
+## filled the ring that walk took twice as long as the birth itself.) Every place is in one list: the free ones or one of these. When all live, the one with the least left is given up
+const TENTH := 0.1; const LISTS := 512      # (51 s: longer than any air lasts)
+var _next := PackedInt32Array(); var _heads := PackedInt32Array(); var _spare := -1; var _due := 0
+func _places() -> void:
+	_next.resize(SLOTS); _heads.resize(LISTS); _heads.fill(-1); _spare = 0
+	for i in SLOTS: _next[i] = i + 1 if i < SLOTS - 1 else -1
 func _free(t: float) -> int:
-	for k in 256:
-		if _rec_end[slot] + 0.25 < t: break
-		slot = (slot + 1) % SLOTS
-	var i := slot; slot = (slot + 1) % SLOTS
-	return i
+	var now := floori((t - 0.25) / TENTH)
+	if now < _due - 50: _due = now      # (the clock was set back)
+	elif now - _due > LISTS: _due = now - LISTS
+	while _due < now:
+		var q := _due % LISTS if _due >= 0 else posmod(_due, LISTS); _due += 1; var i := _heads[q]; _heads[q] = -1
+		while i >= 0:
+			var then := _next[i]
+			if _rec_end[i] + 0.25 < t: _next[i] = _spare; _spare = i
+			else: _book(i)      # it was given more time (slide)
+			i = then
+	if _spare >= 0: var got := _spare; _spare = _next[got]; return got
+	for k in LISTS:
+		var q := posmod(_due + k, LISTS); var got := _heads[q]
+		if got >= 0: _heads[q] = _next[got]; return got
+	return 0
+## after its end is written down
+func _book(i: int) -> void: var q := posmod(clampi(floori(_rec_end[i] / TENTH), _due, _due + LISTS - 1), LISTS); _next[i] = _heads[q]; _heads[q] = i
 
-func newest(n := 6) -> Array: return range(n).map(func(k): var x: Transform3D = _xf[posmod(slot - 1 - k, SLOTS)]; return [x.origin, x.basis.x, x.basis.z.x, multimesh.get_instance_color(posmod(slot - 1 - k, SLOTS)), x.basis.z.y])
+func newest(n := 6) -> Array: var by := range(SLOTS); by.sort_custom(func(a, b): return _rec_t0[a] > _rec_t0[b]); return by.slice(0, n).map(func(k): var x: Transform3D = _xf[k]; return [x.origin, x.basis.x, x.basis.z.x, multimesh.get_instance_color(k), x.basis.z.y])
 
 func _water_y(p: Vector3) -> float:
 	if services == null or services.water == null: return LagoonWaterField.SURFACE_Y
@@ -316,14 +347,17 @@ func _rebase(by: float) -> void:
 const PART_FAST := 1.2      # m/s down: slower, it slips in
 const PART_DRAGS := 0.55    # s
 var _parts: Array = []      # of each part: where it was, since when it is dry (INF: wet), when it went in
+func _shed_all(t: float) -> bool: return _parts.all(func(q: Array) -> bool: return q[1] == INF and t - float(q[2]) >= PART_DRAGS)
 func _goes_in(dt: float, t: float) -> void:
 	var o: Dictionary = girl.pose
 	if not (o.has("legL") and o.has("pelvisMat") and o.has("chestMat")): return
 	var hip: Vector3 = o.pelvisMat.origin; var l: Vector3 = o.legL.ik.eff; var r: Vector3 = o.legR.ik.eff
+	var over := _water_y(hip); var deep := hip.y < over - 2.5      # (all of her under any wave: one height will do)
+	if deep and _shed_all(t): _parts.clear(); return      # nothing of her comes in from the air, and what did has shed it
 	var at := [l, r, l.lerp(hip, 0.5), r.lerp(hip, 0.5), hip, o.chestMat.origin, o.headMat.origin]
 	if _parts.is_empty(): _parts = at.map(func(q): return [q, INF, -INF])
 	for i in at.size():
-		var part: Array = _parts[i]; var q: Vector3 = at[i]; var v: Vector3 = (q - part[0]) / dt; var wy := _water_y(q); var was: Vector3 = part[0]; part[0] = q
+		var part: Array = _parts[i]; var q: Vector3 = at[i]; var v: Vector3 = (q - part[0]) / dt; var wy := over if deep else _water_y(q); var was: Vector3 = part[0]; part[0] = q
 		if q.y > wy: part[1] = minf(part[1], t); continue
 		if part[1] < INF:
 			if v.y < -PART_FAST and t - part[1] > 0.12 and v.length() < 15.0:
@@ -350,7 +384,10 @@ func _girl_sources(dt: float, t: float) -> void:
 	if _seen_exhales >= 0 and n_ex > _seen_exhales:
 		var amp := float(bo.get("breathAmp", 1.0)); var ex := float(bo.get("exertion", 0.0))
 		# a calm breath is about four gulps of air, the first one the moment her chest gives way; a hard one more and bigger
-		_exh = {"on": true, "sig": float(bo.get("breathSignal", 1.0)), "n": 1.0, "total": (3.2 * amp + 2.6 * ex) * (1.8 if exhale_style == "lush" else 1.0), "ex": ex, "next": 0.9}
+		# (28 Dec 2026, the girl's thread, with her new breath) as much air leaves as her chest gives back: twice as much a breath after hard work, and that three times as often, in fewer gulps than before (one upon the other
+		# they turned to white smoke), each bigger; a sigh begins with one great one
+		var many := 3.2 * amp + EXH_WORK * ex; var full := clampf(1.0 + (amp - 1.0) * 2.4, 0.6, 2.3); var sighs: bool = bo.get("breathSigh", false) and ex < 0.5
+		_exh = {"on": true, "sig": float(bo.get("breathSignal", 1.0)), "n": 1.0, "total": many * (1.8 if exhale_style == "lush" else 1.0), "ex": ex, "next": 0.9, "big": full * 3.2 / many, "first": SIGH_AIR if sighs else 1.0}
 	_seen_exhales = n_ex
 	if _exh.on:
 		var ph := float(bo.get("breathPhase", 0.0)); var sig := float(bo.get("breathSignal", 0.0))
@@ -361,12 +398,14 @@ func _girl_sources(dt: float, t: float) -> void:
 			_exh.sig = sig
 			while _exh.n >= _exh.next:
 				_exh.n -= _exh.next
-				_exhale(_prev_head, head, vel, t - dt, t, rng.randf(), _exh.next)
+				_exhale(_prev_head, head, vel, t - dt, t, rng.randf(), _exh.next * _exh.big * _exh.first); _exh.first = 1.0
 				_exh.next = _log_uniform(0.35, 1.3) * (1.0 + 0.5 * _exh.ex)      # never two alike
 	var eye_under: bool = s.pos.y < wy - 0.1
 	var pack = girl.mq.skin_body.pack if s.jets and girl.mq != null and girl.mq.skin_body != null and "pack" in girl.mq.skin_body else null
-	var nz: Array = pack.nozzles() if pack != null else []
-	if not nz.is_empty():
+	var rests: bool = pack != null and s.jet_n <= 0.0 and s.sprint_burst_cd <= _last_cd + 0.01      # the fans stand still: nothing leaves them
+	var nz: Array = pack.nozzles() if pack != null and not rests else []
+	if rests: pass
+	elif not nz.is_empty():
 		if eye_under: _jets(s, nz, vel, dt, t, wy)
 	# the kick burst and the sprint trail, at her feet
 	elif eye_under and pose.has("legL"):
@@ -418,7 +457,7 @@ func _jets(s, nz: Array, vel: Vector3, dt: float, t: float, wy: float) -> void:
 		_mist -= 1.0; _side = 1 - _side; var e := rng.randf(); var on: Vector3 = nz[_side][1]
 		froth(nz[_side][0] - vel * dt * e + on * 0.03, drag + on * rush * rng.randf_range(0.45, 1.0) + _shed(_side, apart, 0.22), rng.randf_range(0.035, 0.085), rng.randf_range(0.65, 1.15) * body, rng.randf_range(0.8, 2.0), t - dt * e, "jet_mist", 0.28, 2.0, rng.randf_range(0.25, 0.60), 0.05)
 	_trail += dt * JET_AIR * push * surge * near_top
-	var cp := find_cap(a0)
+	var cp := find_cap(a0) if _trail >= 1.0 else {}
 	while _trail >= 1.0:      # the air itself: clear bubbles of all sizes. The jet carries the small ones far, the big ones slip out of it at once and climb: behind her they part by size, a curtain that leans
 		_trail -= 1.0; _side = 1 - _side; var f := rng.randf(); var to: Vector3 = nz[_side][1]
 		var turn := TAU * (t - dt * f) * 2.3 + PI * _side; var side := to.cross(Vector3.UP if absf(to.y) < 0.9 else Vector3.RIGHT).normalized()

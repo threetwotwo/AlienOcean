@@ -731,7 +731,7 @@ func _case(name: String, kind: String, p: Dictionary, dur: float, input: Callabl
 
 func _define_cases() -> void:
 	var flat := {"start": Vector3(-3, 0.05, 0)}      # wall world: open floor, wall along x = 1
-	_case("B1 stand still", "wall", flat, 6.0, func(_t): return _pk(), {"stand": true, "posture": {"rest": [[3.0, 6.0]]}})
+	_case("B1 stand still", "wall", flat, 6.0, func(_t): return _pk(), {"stand": true, "moments": false, "posture": {"rest": [[3.0, 6.0]]}})
 	_case("B2 walk, stop, walk", "wall", flat, 10.0, func(tt): return _pk(Vector2(0, 1) if fmod(tt, 4.0) < 2.5 else Vector2.ZERO))
 	_case("B3 turn on the spot", "wall", flat, 8.0, func(tt): return _pk(Vector2(sin(tt * 2.5), cos(tt * 2.5)) * 0.25, tt * 1.2))
 	_case("B4 sprint, stop dead, reverse", "wall", {"start": Vector3(-3, 0.05, 6)}, 10.0, func(tt):
@@ -870,7 +870,7 @@ func _define_cases() -> void:
 		func(tt):
 			var k = _pk(Vector2(0, 0.6) if tt < 6.0 else (Vector2(0, 1) if (tt >= 12.0 and tt < 18.0) else Vector2.ZERO))
 			k.thrust = 1.0 if (tt >= 12.0 and tt < 18.0) else 0.0
-			return k, {"posture": {"walk": [[2.0, 6.0]], "rest": [[9.0, 12.0], [22.0, 26.0]], "run": [[14.0, 18.0]]}})
+			return k, {"moments": false, "posture": {"walk": [[2.0, 6.0]], "rest": [[9.0, 12.0], [22.0, 26.0]], "run": [[14.0, 18.0]]}})
 	# swim wave (J20 windows; see the header)
 	# (swim r5: let go at 17 s out of the sprint she now DRIFTS for 3.5 s and comes upright by about 22 s (m02 drift),
 	# so the rest is judged 22.5-25.5 s and the cruise into the turn starts at 26 s: 3 s later than before, 35 s in all)
@@ -976,6 +976,7 @@ func _start_next() -> bool:
 	body.global_position = cur.p.start
 	if cur.p.has("mode"): body.motor.mode = cur.p.mode
 	rig = Rig.new()
+	if cur.opts.get("moments", true) == false: rig.moments.on = false     # (her small moments at rest, 28 Dec 2026) the case's rest is only a few seconds long and judges how she stands, not what she does there (tests/test_girl_life.gd does)
 	if cur.opts.get("jets", true) == false: rig.jets_push = false     # (her jets, 27 Dec 2026) the case judges the sprint kick itself
 	if film != "":
 		_film_setup()
@@ -2346,6 +2347,8 @@ func _finger_row(p: Dictionary, dt: float) -> void:
 			elif (dirn > 0 and q.y > ext) or (dirn < 0 and q.y < ext): ext = q.y
 		if n > fg.rev: fg.rev = n; fg.rev_t = t; fg.rev_k = key
 ## the ground just under a finger point (from 3 cm over it: a low ceiling or an upper bunk over her hand is not the ground)
+## this hand is the one that trails along something (feel_along.gd)
+func _trails_on(k: String) -> bool: return "along" in rig and rig.along.on and float(rig.along.ws[k]) > 0.0
 func _fg_sand_y(q: Vector3) -> float:
 	var h: Dictionary = wq.ray_down(q.x, q.z, q.y + 0.03, 0.3)
 	return NAN if h.is_empty() else float((h.position as Vector3).y)
@@ -3825,7 +3828,7 @@ func _check_breath(p: Dictionary, dt: float) -> void:
 	var spec: Dictionary = cur.opts.get("breath", {})
 	if spec.is_empty(): return
 	var mm: float = (rig.breath_dbg.get("sternum", Vector3.ZERO) as Vector3).length() * 1000.0
-	if _in_win(spec.get("rest")):
+	if _in_win(spec.get("rest")) and rig.moments.kind == "":      # (a small moment bends her back, a sigh is no resting breath)
 		br.rest = maxf(br.rest, mm)
 		if p.has("skel"):
 			var s3: Transform3D = p.skel.spine_03
@@ -4445,6 +4448,10 @@ func _check_posture(p: Dictionary, _dt: float) -> void:
 		for w in spec[wname]:
 			if _in_win(w): inw = true
 		if not inw: continue
+		# (28 Dec 2026) her resting carriage is what she has between two small moments (small_moments.gd): measured there, and enough of the time has to be left for it
+		if wname == "rest": rec["rest_all"] = int(rec.get("rest_all", 0)) + 1
+		if wname == "rest" and rig.moments.kind != "": continue
+		if wname == "rest": rec["rest_seen"] = int(rec.get("rest_seen", 0)) + 1
 		var acc: Dictionary = rec.posture.get(wname, {})
 		for k in m:
 			var a: Array = acc.get(k, [0, 0.0, INF, -INF])
@@ -4473,6 +4480,7 @@ func _posture_end() -> String:
 			txt += " %s %.1f [%.1f..%.1f]" % [k, v.x, v.y, v.z]
 	var band := func(code: String, what: String, v: float, lim: Vector2, unit: String) -> void:
 		if v < lim.x or v > lim.y: _fail(code, "%s %.1f %s (%.1f..%.1f)" % [what, v, unit, lim.x, lim.y])
+	if rec.has("rest_all") and int(rec.get("rest_seen", 0)) * 4 < int(rec.rest_all): _fail("J30", "standing still is measured in %d of %d ticks only (a quarter at least)" % [int(rec.get("rest_seen", 0)), int(rec.rest_all)])
 	if rec.posture.has("rest"):
 		var e := _pstat("rest", "elbow")
 		band.call("J30", "resting elbow min", e.y, POS_ELBOW, "deg"); band.call("J30", "resting elbow max", e.z, POS_ELBOW, "deg")
@@ -4531,8 +4539,8 @@ func _posture_end() -> String:
 const HD_EYE_PAD := 0.01
 const HD_LEAD_MIN := 0.15
 const HD_SACC_WIN := 0.10      # s: the eyes' own move (a saccade is 20-55 ms; pinned at a limit they then ride the head)
-const HD_BLINK_DUR := Vector2(0.08, 0.22)
-const HD_BLINK_GAP := Vector2(0.55, 6.3)
+const HD_BLINK_DUR := Vector2(0.16, 1.15)      # (28 Dec 2026: blink.gd, from a flick to a slow heavy one; people's take 572 +- 25 ms whole, was 0.08..0.22)
+const HD_BLINK_GAP := Vector2(0.55, 9.3)
 const HD_LID_OPEN_MIN := -0.40
 const HD_JAW_RATE := 1.2
 const HD_JAW_OPEN := 0.045
@@ -4620,7 +4628,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 		var lf: Vector3 = -lid.basis.z.normalized()
 		var la := atan2(lf.dot(hy), lf.dot(hf))
 		if la < rig.LID_CLOSED - 0.01 or la > rig.LID_UP_MAX + 0.01: _fail("J42 lid", "lid_%s edge at %.2f rad (%.2f..%.2f)" % [sd, la, rig.LID_CLOSED, rig.LID_UP_MAX])
-		var clo: float = rig.head_dbg.get("closure", 0.0)
+		var clo: float = (rig.head_dbg.get("shut", Vector2.ZERO) as Vector2)[0 if sd == "l" else 1]      # each lid by its own: they are a few milliseconds apart
 		if clo <= 0.0:
 			h.lid_min_open = minf(h.lid_min_open, la)
 			if la < HD_LID_OPEN_MIN: _fail("J42 lid", "lid_%s down to %.2f rad with the eye open" % [sd, la])
@@ -4702,7 +4710,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 		var g = rig.brain_out.get("gazeGoalPos")
 		if g is Vector3:
 			var cyc: Vector3 = hd * ((rig.eye_l + rig.eye_r) * 0.5)
-			h.stare_dev = maxf(h.stare_dev, ew.angle_to(((g as Vector3) - cyc).normalized()))
+			h.stare_dev = maxf(h.stare_dev, ew.angle_to(((g as Vector3) - cyc).normalized()) - (rig.head_dbg.get("life", Vector2.ZERO) as Vector2).length())      # apart from the reading of it, spot by spot (core/m04_body/eye_life.gd, tests/test_eye_life.gd)
 		if h.micro0 < 0: h.micro0 = rig.head_dbg.get("micro_n", 0); h.sacc0 = sn
 		h.micro1 = rig.head_dbg.get("micro_n", 0); h.stare_sacc = sn - int(h.get("sacc0", sn))
 
@@ -5055,7 +5063,7 @@ func _trace_arm(p: Dictionary) -> void:
 ##                 the stroke), no hand weight grows, and after RF_SUP_GRACE it is under 0.01; cases "reflex_off": every
 ##                 hand weight under 0.01 the whole case
 ##  J53 jitter     the drawn hand (position and palm direction) passes J11 while a reflex moves it
-##  J54 outcome    each expected reflex [side, kind, by t] reaches weight 0.5 by then (onsets and contact points are
+##  J54 outcome    each expected reflex [side, kind, by t] reaches weight 0.5 by then (swim_touch: or a hand trails on it) (onsets and contact points are
 ##                 written to --out so tests/compare_reflex.py can hold 20 Hz to 120 Hz; a peak is where the hand went:
 ##                 a palm where it first lands, in the world and against her shoulder, a balance / catch / stumble hand
 ##                 against her shoulder RF_POSE_AT after its onset)
@@ -5349,6 +5357,9 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 			# J53: the drawn hand while a reflex moves it
 			_jitter(prev.jit, "reflex hand" + k, hx.origin, JIT_AMP)
 			_jitter(prev.jit, "reflex palm" + k, hx.basis.z.normalized(), JIT_AMP_DIR)
+		# (29 Dec 2026, Gary: "hand should only reach forward when stopping or almost stopping. otherwise it looks more natural for the hand the be behind, trailing, feeling, as she cruises along a surface."
+		# skimming the sand she feels it with the hand that trails, feel_along.gd: lying on it, that is her touch)
+		if _trails_on(k) and float(rig.along.palm[k]) > 0.6 and not rf.onset.has("swim_trail_" + k): rf.onset["swim_trail_" + k] = t
 		# J54: onsets and where the hand went
 		if w > 0.5 and h.kind != "":
 			var key: String = h.kind + "_" + k
@@ -5961,6 +5972,7 @@ func _rf_end() -> String:
 			"R": got = tr
 			"both": got = maxf(tl, tr)
 			_: got = minf(minf(tl, tr), tf)
+		if kind == "swim_touch" and side == "any": got = minf(got, float(rf.onset.get("swim_trail_L", INF))); got = minf(got, float(rf.onset.get("swim_trail_R", INF)))
 		if got > by: _fail("J54", "no %s (%s) by t=%.1f" % [kind, side, by])
 	if spec.get("in_reach", false) and rf.sup_reach < RF_SUP_REACH:
 		_fail("J52", "a hand had a surface in its reach for %.2f s of the act (at least %.1f): nothing for the brain to hold back, the case proves nothing on this body" % [rf.sup_reach, RF_SUP_REACH])
@@ -6427,6 +6439,7 @@ func _living_row(p: Dictionary) -> void:
 		var ax: Vector3 = (p.neckPos - p.pelvisPos).normalized()
 		r["wa" + sd] = (awr - ash).dot(ax)
 		r["ph" + sd] = str((o.get(sd.to_upper(), {}) as Dictionary).get("phase", "idle"))
+		r["tr" + sd] = _trails_on(sd.to_upper())
 		if OS.has_environment("BS_LV_DUMP"): r["sy" + sd] = ash.y - sy if is_finite(sy) else INF; r["wp" + sd] = awr; r["ep" + sd] = ael; r["sp" + sd] = ash
 	if OS.has_environment("BS_LV_DUMP"):
 		r["ax"] = (p.neckPos - p.pelvisPos).normalized(); r["vel"] = sw.vel
@@ -6708,6 +6721,7 @@ func _flow_end(rows: Array, stick: float, hover_nose: float, at: Callable) -> St
 	for r in rows:
 		if float(r.t) >= stick or str(r.phl) != "idle" or str(r.phr) != "idle": ntc = r.t; break
 		for sd in ["l", "r"]:
+			if r["tr" + sd]: continue     # (29 Dec 2026: she feels it already, with the hand that trails; Gary's words at J54 above)
 			if float(r["wy" + sd]) < float(dip[sd]): dip[sd] = r["wy" + sd]; dip_t[sd] = r.t
 		if float(r.t) >= LV_FLARE.x - 1e-6 and float(r.span) > span: span = r.span; span_t = r.t
 	for sd in ["l", "r"]:
@@ -6760,7 +6774,7 @@ func _carriage_end(rows: Array, ntc: float) -> String:
 			if i - hw >= 0 and i + hw < rows.size():
 				var v: float = ((rows[i + hw]["wr" + sd] as Vector3) - (rows[i - hw]["wr" + sd] as Vector3)).length() / (float(rows[i + hw].t) - float(rows[i - hw].t))
 				if v > float(vmax[sd]): vmax[sd] = v; vt[sd] = r.t
-			if float(r["fa" + sd]) < float(fmin[sd]): fmin[sd] = r["fa" + sd]; ft[sd] = r.t
+			if not r["tr" + sd] and float(r["fa" + sd]) < float(fmin[sd]): fmin[sd] = r["fa" + sd]; ft[sd] = r.t
 			if float(r["e" + sd]) > float(emax[sd]): emax[sd] = r["e" + sd]; et[sd] = r.t
 		# the swing: the first tick forward after a tick trailing
 		var i_tr := -1; var i_fw := -1

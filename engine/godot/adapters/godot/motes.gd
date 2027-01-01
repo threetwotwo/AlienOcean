@@ -18,6 +18,7 @@ const DEPTH := LagoonWaterField.SURFACE_Y # m, the lagoon's mean depth (sand at 
 
 @export var density := 20.0               # Unreal MoteDensity (v21)
 var water: LagoonWaterField = null        # 0.3.0 (29 Nov): when set, the cloud rides the real current (core/world/lagoon_current.gd)
+var stream := Vector3.ZERO                # m/s: a level's own steady current (WorldRoot "stream"), which the specks show; it comes in slow swells, never as one even belt
 var _drift := Vector3.ZERO
 ## the game's clock (core/world/sim_clock.gd), set by GameRoot. The girl and the fish read the water's current at clock.t; the
 ## cloud ran on its own seconds from its birth, so the same wave passed it at another moment. Null (a tool's bare world): own time
@@ -53,7 +54,7 @@ func _init(dens := 20.0) -> void:
 static var QUADS := OS.get_environment("AO_MOTES_QUADS") != "0"
 const REACH := 2.5                        # m, the shader's reach_m
 const CELL := 0.25                        # m, MOTE_C
-const HAND_ON := ["density", "size_mm", "focus_m", "snow_k", "fwd_g", "drift", "reach_m"]
+const HAND_ON := ["density", "size_mm", "focus_m", "snow_k", "fwd_g", "drift", "reach_m", "dry"]
 var _quads: MultiMeshInstance3D = null
 
 static func quad_cells() -> PackedVector3Array:   # every cell within reach, as steps from the eye's own cell
@@ -107,7 +108,7 @@ func _process(dt: float) -> void:
 	var z := 2.0
 	if cam: z = LagoonWaterField.SURFACE_Y - cam.global_position.y
 	if water and cam:   # the water's own velocity at the eye (mean drift + the waves' orbits + eddies), integrated
-		_drift += water.current(cam.global_position, _t) * dt
+		_drift += (water.current(cam.global_position, _t) + stream * (1.0 + 0.22 * sin(_t * 0.29) + 0.13 * sin(_t * 0.67 + 1.3))) * dt
 		(material_override as ShaderMaterial).set_shader_parameter("drift", _drift)
 		_hand_on()
 		return

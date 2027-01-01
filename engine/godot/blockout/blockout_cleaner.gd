@@ -10,7 +10,7 @@ var always := false                       # for tests: its body works whoever is
 var off := OS.get_environment("AO_CLEANER") == "0"      # a speed test's switch: no shrimp, the fish go on
 
 func setup(mind_, school_: FishSchool, d: Dictionary, size := 0.68, kind := "glass_shrimp") -> void:
-	mind = mind_; school = school_; name = "Cleaner"; relief = Drawn.Relief.new(d.perch.relief); ledge = relief.at(_v(d.perch.p)).p; up = _v(d.perch.up).normalized(); face = _v(d.perch.face); face = (face - up * face.dot(up)).normalized(); pos = ledge; n = up; dir = face
+	mind = mind_; school = school_; name = "Cleaner"; relief = Drawn.Relief.new(d.perch.relief); ledge = relief.at(_v(d.perch.p)).p; school.also = PackedVector3Array([ledge]); up = _v(d.perch.up).normalized(); face = _v(d.perch.face); face = (face - up * face.dot(up)).normalized(); pos = ledge; n = up; dir = face
 	body = load("res://fish/%s.gd" % kind).new(); add_child(body); body.top_level = true; if not body.dress("", 3, size): push_warning("Cleaner: no body")
 	body.eye_at = func() -> Vector3: return eye
 	body.ground = _ground
@@ -26,6 +26,11 @@ func _ground(p: Vector3, _up: Vector3) -> Vector3:
 func _spot(i: int, q: Vector2, head: float) -> Dictionary:
 	var o := skin.on(i, q, 0.035); return {"p": held * (o.p as Vector3), "n": (held.basis * (o.n as Vector3)).normalized(), "dir": (held.basis * ((o.x as Vector3) * cos(head) + (o.a as Vector3) * sin(head))).normalized()}
 
+## How much longer its next step is on the skin than on the tube the mind takes the fish for (radius .085 of its length): round a brow it is twice as long.
+func _longer(i: int, q: Vector2, to: Vector2) -> float:
+	var tube := Vector2(1.0, 0.085); var far := ((to - q) * tube).length(); if far < 1e-4: return 1.0
+	var d := (to - q) * minf(0.012 / far, 1.0); return clampf((skin.point(i, q + d) - skin.point(i, q)).length() / (d * tube).length(), 1.0, 3.0)
+
 func tick(dt: float) -> void:
 	if body.skel == null or skin == null: return
 	var t0 := Time.get_ticks_usec(); body.visible = not off and eye.distance_to(ledge) < (LET if body.visible else NEAR)
@@ -33,6 +38,10 @@ func tick(dt: float) -> void:
 	if not body.visible and not always:      # the story goes on, its hop takes the time a hop takes; body and feet are found again where the story has them when she comes
 		if mind.hop_s <= 0.0: mind.hop_s = 1.2
 		_from = {"p": ledge, "n": up, "dir": face}; _was = s; host = -1; pos = ledge; n = up; dir = face; body.afloat = false; _stands.clear(); tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; return
+	var posing: bool = g >= 0 and school.head != null and mind.fish[g].state == mind.State.POSE
+	if s == _was and not always and body.rests(pos, dt):
+		if posing: _watched(g, s == S.CALL or s == S.GO)
+		tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; return
 	if s in [S.HOP, S.WALK, S.PICK] and g >= 0:
 		host = g; hx = mind.q.x; held = skin.frame(host, hx)
 	if s != _was and s in [S.HOP, S.HOME, S.LET_GO]: _from = {"p": pos, "n": n, "dir": dir}; if s != S.HOP: host = -1
@@ -45,14 +54,14 @@ func tick(dt: float) -> void:
 			var ahead: Vector3 = to.p - _from.p; dir = (_from.dir as Vector3).lerp(ahead.normalized(), smoothstep(0.0, 0.25, h)).lerp(to.dir, smoothstep(0.55, 1.0, h)); if s == S.LET_GO: dir = _from.dir.lerp(to.dir, h); why = "fright"      # (a frightened shrimp shoots off backwards)
 			body.afloat = (h > 0.06 or s != S.HOP) and h < 0.94
 		S.WALK, S.PICK:
-			var o := _spot(g, mind.q, mind.head); pos = o.p; n = o.n; dir = o.dir; body.afloat = false; why = "food" if s == S.PICK else "calm"; at = pos + dir * 0.03
+			var o := _spot(g, mind.q, mind.head); pos = o.p; n = o.n; dir = o.dir; body.afloat = false; mind.longer = _longer(g, mind.q, mind.goal) if s == S.WALK else 1.0; why = "food" if s == S.PICK else "calm"; at = pos + dir * 0.03
 		_:
 			host = -1; pos = ledge; n = up; dir = face; body.afloat = false
 			if s == S.HIDE: why = "fright"; at = eye; k = 0.7
 			elif s == S.GO and mind.st > mind.pick - 0.35: why = "fright"; at = mind.fish[g].pos; dir = _toward(at); k = 0.55      # it gathers itself before it leaps
 			elif g >= 0: why = "her"; at = mind.fish[g].pos; dir = _toward(at); k = 0.8
 			elif eye.distance_to(ledge) < 2.2: why = "her"; at = eye; k = 0.6
-	if g >= 0 and school.head != null and mind.fish[g].state == mind.State.POSE: _watched(g, s == S.CALL or s == S.GO)
+	if posing: _watched(g, s == S.CALL or s == S.GO)
 	if body.ways != null: _hands(s, g, at if why != "calm" else Vector3.INF, dt)
 	_cling(); body.feel(why, k, at); body.pose(pos, dir, n, dt); tick_ms += (Time.get_ticks_usec() - t0) / 1000.0
 ## What its hands do meanwhile, by its own movement record (fish/shell_ways.gd). On a fish they pick at the skin under them: hands look for their ground where the feet do.

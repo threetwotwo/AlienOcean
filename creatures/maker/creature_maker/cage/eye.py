@@ -256,6 +256,7 @@ CORNEA_RING = RING_MAX # DEFAULT: most vertices of the cornea's edge, then its a
                        # where the rim has more), so the skin's edge lies on the cornea's map as a polygon in the rim's own circle, and the
                        # limbus's shade need be no wider than that polygon's corners are deep (eye_look/maps.py). Up to round 2 it was an
                        # even ring of 12 over a rim of up to 20: the skin's edge wandered 5 % of the radius on the map (trevally; grouper 7 %)
+IRIS_POKE = 0.005       # DEFAULT (x eye radius): an iris root that would stand further than this over the skin behind the rim goes down under it (under this nothing shows)
 IRIS_OVER = 1.03       # DEFAULT (x rim radius): the iris root lies under the skin's edge, past the rim: nothing but iris shows inside it
 LIMBUS_OVER = 1.12     # DEFAULT (x rim radius): the cornea runs on over the skin's edge at least this far, so that its own straight edges lie
                        # outside the limbus's shade, which ends round on the skin (eye_look/maps.py LIMBUS_OUT)
@@ -392,8 +393,11 @@ def shell_meshes(e, loop):
         return dict(V=np.array(V).tolist(), F=F, UV=np.array(UV).tolist(), N=np.array(N).tolist(), rings=[len(a) for a in ids])
 
     # iris: root under the skin's edge (it follows the rim where the rim leaves the eye's plane), down to the lens's ball, the lens's dome
-    zL, rL, seat = o['lens_z'], o['lens_r'], o['iris_seat']; q0, R0, rho0, h0, _, _ = outer_ring(loop, IRIS_OVER, kmax)
-    k = 1.0 / (IRIS_OVER * r); wet = lambda X: wet_normals(X, c, e1, e2, n, r); X0 = P(q0, R0, seat + h0)
+    zL, rL, seat = o['lens_z'], o['lens_r'], o['iris_seat']; q0, R0, rho0, h0, _, sl0 = outer_ring(loop, IRIS_OVER, kmax)
+    # where the skin falls so steeply away from the eye that a root laid flat would stand over it (an oval opening beside a horn: the even ring
+    # reaches .15 eye radii past the rim, the skin there is down by .11), the root goes down with the skin and stays as far under it
+    skin = h0 + (R0 - rho0) * sl0; root = np.where(seat + h0 > skin + IRIS_POKE * r, skin + seat, seat + h0)
+    k = 1.0 / (IRIS_OVER * r); wet = lambda X: wet_normals(X, c, e1, e2, n, r); X0 = P(q0, R0, root)
     rings = [(q0, X0, uv(q0, np.minimum(R0 / (IRIS_OVER * rho0), 1.0)), wet(X0))]
     foot = lens_foot(o); qa = even(ki, 0.0); ra = PUPIL_RING * o['pupil_r']; Xa = P(qa, np.full(ki, ra), np.full(ki, seat))
     rings.append((qa, Xa, uv(qa, ra * k), wet(Xa)))                          # the pupil's ring: flat, round, the map true inside it
@@ -446,6 +450,30 @@ def dome_mesh(e, loop, rise):
     a = (DOME_RINGS - 1) * m; F += [[a + i, a + (i + 1) % m, len(V) - 1] for i in range(m)]
     if float(np.cross(e1, e2) @ n) < 0: F = [f[::-1] for f in F]
     return dict(V=np.array(V).tolist(), F=F, UV=np.array(UV).tolist(), N=np.array(N).tolist(), rings=[m] * DOME_RINGS)
+
+
+def redome(e, rise):
+    """the same eye with its clear ball `rise` high (eye radii), for an export of a body that stands: the foot stays under the skin's edge."""
+    m = e['shells']['dome']; n = np.asarray(e['n'], float); n = n / np.linalg.norm(n); X = np.asarray(m['V'], float); N = np.asarray(m['N'], float); t = np.minimum(2 * np.hypot(*(np.asarray(m['UV'], float) - 0.5).T), 1.0) * IRIS_OVER
+    old = float((X[-1] - np.asarray(e['c'], float)) @ n - e['optics']['iris_seat']) / e['r']      # (its top)
+    if abs(old - rise) < 1e-6: return
+    (z0, _), (z1, out) = cap(t, old), cap(t, rise); X = X + np.outer(e['r'] * (z1 - z0), n); out = np.minimum(out, 1.0)[:, None]; side = N - np.outer(N @ n, n); side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-9)
+    N = n * np.sqrt(1 - out ** 2) + side * out; m['V'], m['N'] = X.tolist(), (N / np.linalg.norm(N, axis=1, keepdims=True)).tolist()
+
+
+PLAIN_SEG, PLAIN_RINGS = 24, (0, 3)     # DEFAULT: level 0's dome: points a ring, and which of the near dome's rings (its foot and half its turn): with its top 72 triangles, as many as the flat iris and its cornea had (checks EX8)
+
+
+def plain_dome(m, seg=PLAIN_SEG, rings=PLAIN_RINGS):
+    """the same dome with few points, for level 0. The engine draws every eye of a style with a clear ball as seen through that ball: the iris lies below the surface by the ball's height there. On level 0 that surface was the
+    flat iris shell until 1 Jan 2027: head-on the pupil slid to the front edge and half under it, on every fish, the more the higher its ball (a cowfish's .62)."""
+    k = m['rings'][0]; at = np.arange(seg) * k / seg; i = at.astype(int); w = (at - i)[:, None]; o = {}
+    for q in ('V', 'UV', 'N'): X = np.asarray(m[q], float); o[q] = np.concatenate([(1 - w) * X[r * k + i] + w * X[r * k + (i + 1) % k] for r in rings] + [X[-1:]])
+    o['N'] /= np.linalg.norm(o['N'], axis=1, keepdims=True); F = []; L = len(rings) * seg
+    for a in range(len(rings)):
+        for b in range(seg): c = (b + 1) % seg; F += [[a * seg + b, a * seg + c, L]] if a == len(rings) - 1 else [[a * seg + b, a * seg + c, (a + 1) * seg + c], [a * seg + b, (a + 1) * seg + c, (a + 1) * seg + b]]
+    if np.cross(*(np.asarray(m['V'], float)[m['F'][0][j]] - np.asarray(m['V'], float)[m['F'][0][0]] for j in (1, 2))) @ o['N'][0] * (np.cross(*(o['V'][F[0][j]] - o['V'][F[0][0]] for j in (1, 2))) @ o['N'][0]) < 0: F = [f[::-1] for f in F]
+    return dict({q: X.tolist() for q, X in o.items()}, F=F, rings=[seg] * len(rings))
 
 
 def eye_row(V, rim, outer, n, side, EY, dome=None):

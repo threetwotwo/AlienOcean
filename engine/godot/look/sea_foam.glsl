@@ -1,5 +1,5 @@
 #version 450
-// Sea foam step 0.3.0 (0.3.0, water artifacts thread: the fade from SeaSpectrum.foam_life, so storm foam covers the sea as Monahan measured) (water surface thread, 28 Nov 2026): the Unreal open-water tank's whitecaps, one step
+// Sea foam step 0.4.0 (0.3.0, water artifacts thread: the fade from SeaSpectrum.foam_life, so storm foam covers the sea as Monahan measured) (water surface thread, 28 Nov 2026): the Unreal open-water tank's whitecaps, one step
 // (openocean_tank v374 FOAM_HLSL with FOAM_SIM_V320, FOAM_DETILE v340, the v326 deep fold, the v330 seed and v331 spread,
 // the v345 storm streaks and longer storm fade, the v336 windrows and bilinear carry).
 // 0.2.0: 0.1.0 left out the carry's velocity with the foam fluid and read the old foam at one texel, so it never blurred
@@ -26,6 +26,23 @@ layout(set = 0, binding = 4, std140) uniform Foam {
 	vec4 A;        // deep-fold step (W/3 -> W/10), breaker speed m/s, storm ramp (0 under 20 m/s, 1 at 30), windrow m/s
 	vec4 Patch;    // the cascades' patch sizes m
 } F;
+// 0.4.0 (29 Dec 2026, white water): what a recorded event (adapters/godot/white_water.gd) leaves behind. Where its own sheet gives the water back to the sea (its rim, its wake, its end) its foam is laid into this map, and lives on as the sea's own
+layout(set = 0, binding = 5, std430) restrict readonly buffer White {
+	vec4 Count;     // how many events now
+	vec4 At[24];    // two each: middle x, y (island m), heading cos, sin; then length m, width m, how much it is there, 8 x record + the time in it (0..7)
+	float Im[];     // record, 8 times, 64 x 64: how much foam lies there
+} W;
+float white(vec2 X) {
+	float o = 0.0;
+	for (int i = 0; i < int(W.Count.x); i++) {
+		vec4 a = W.At[2 * i], b = W.At[2 * i + 1]; vec2 d = X - a.xy, u = vec2(d.x * a.z + d.y * a.w, -d.x * a.w + d.y * a.z) / b.xy + 0.5;
+		if (any(lessThan(u, vec2(0.0))) || any(greaterThan(u, vec2(1.0)))) continue;
+		vec2 e = min(u, 1.0 - u), g = clamp(u * 64.0 - 0.5, vec2(0.0), vec2(62.999)); ivec2 q = ivec2(g); g -= vec2(q); int n = int(b.w) * 4096 + q.y * 64 + q.x;
+		float own = b.z * smoothstep(0.0, 0.20, e.x) * smoothstep(0.0, 0.28, e.y), im = mix(mix(W.Im[n], W.Im[n + 1], g.x), mix(W.Im[n + 64], W.Im[n + 65], g.x), g.y);
+		o = max(o, im * smoothstep(0.0, 0.5, 1.0 - own) * smoothstep(0.0, 0.05, e.x) * smoothstep(0.0, 0.05, e.y));
+	}
+	return o;
+}
 
 const float N = 1024.0;
 const float BRK_ON = 0.6, BRK_REFR = 3.0, BRK_CAP = 6.0;    // v330
@@ -118,8 +135,10 @@ void main() {
 			mix(imageLoad(prevMap, ivec2(p0.x, p1.y)).r, imageLoad(prevMap, p1).r, pf.x), pf.y);
 	}
 	float f = max(pr * exp(-dt / max(F.K.z * (1.0 + SK_T * F.A.z), 0.1)), fresh);
-	// v9: the break clock stays put (exact one-texel copy); a break after BRK_REFR s quiet restarts it
-	vec2 u0 = (X - F.Prev.xy) / F.Map.z + 0.5;
+	if (W.Count.x > 0.5) f = max(f, white(X));
+	// v9: the break clock is an exact one-texel copy; a break after BRK_REFR s quiet restarts it. 28 Dec 2026: it rides with the foam, said outright (the grid drifts with the wind, so a clock that "stays put" rode along all the
+	// same, a texel every half second, and whoever read it at a fixed place read another clock each time: look/sea_spray)
+	vec2 u0 = up;
 	float ab = BRK_CAP;
 	ivec2 t0 = ivec2(floor(u0 * N));
 	if (all(greaterThan(u0, vec2(0.0))) && all(lessThan(u0, vec2(1.0)))) ab = imageLoad(prevMap, t0).b;

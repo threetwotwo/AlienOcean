@@ -53,9 +53,24 @@ suite() {   # suite NAME command...   (output to OUT/NAME.txt; records the time 
 }
 suite run_all env OUT="$OUT/run_all" bash -c 'mkdir -p "$OUT"; bash tests/run_all.sh 2 60'
 suite sky_map $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_map.gd
+suite star_field $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_star_field.gd
+suite no_nought_power "$G" --headless --path . --script res://tests/test_no_nought_power.gd
+suite sheen_under_roof "$G" --headless --path . --script res://tests/test_sheen_under_roof.gd
+suite plankton $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_plankton.gd
+suite plankton_numb $XVFB bash -c '"$0" --path . --rendering-driver vulkan --script res://tests/test_plankton.gd -- numb | tee /dev/stderr | grep -q "FAIL P2"' "$G"
+suite sleep_fade $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_sleep_fade.gd
+suite sky_pass_0 env CASE=0 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
+suite sky_pass_1 env CASE=1 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
+suite sky_pass_2 env CASE=2 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
+suite sky_pass_3 env CASE=3 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
 suite fft_sea $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fft_sea.gd
 suite leaf_chain $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd
 suite leaf_chain_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd -- late
+suite grass_wake $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_wake.gd
+suite grass_wake_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_wake.gd -- dry
+suite grass_rocks $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd
+suite grass_rocks_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd -- norock
+suite grass_rocks_low $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd -- low
 suite bloom env OUT="$OUT" bash tests/run_bloom.sh
 suite reef_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_light.gd
 suite reef_light_moving env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_light_moving.gd
@@ -79,13 +94,17 @@ suite haze_programs env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rende
 suite haze_programs_fault bash -c 'GALLIVM_PERF=no_aos_sampling HOURS=12.0 "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL HP2"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_haze_programs.gd -- --fault short
 suite graphics env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_graphics.gd
 suite still_corals env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_still_corals.gd
+suite still_corals_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "keeps its store: FAIL"' _ env AO_STILL_ROWS=0 GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_still_corals.gd
 suite fsr2_history env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fsr2_history.gd
 suite water_light_table env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_water_light_table.gd
 suite shader_numbers env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_shader_numbers.gd
 suite program_fit "$G" --headless --path . --script res://tests/test_program_fit.gd
 suite reef_fine_pick "$G" --headless --path . --script res://tests/test_reef_fine_pick.gd
+suite reef_big_near "$G" --headless --path . --script res://tests/test_reef_big_near.gd
+suite reef_big_near_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL BN2"' _ "$G" --headless --path . --script res://tests/test_reef_big_near.gd -- --fault
 suite place_door "$G" --headless --path . --script res://tests/test_place_door.gd
 suite calm_garden env GODOT="$G" OUT="${OUT:-/tmp}/calm_garden" tests/run_calm_garden.sh
+suite perch env GODOT="$G" OUT="${OUT:-/tmp}/perch" tests/run_perch.sh
 suite way_out python3 tests/test_way_out.py
 suite way_out_fault bash -c "! python3 tests/test_way_out.py --fault under"
 suite sub_garden "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_garden.gd
@@ -111,8 +130,20 @@ suite place_speed_fault bash -c "! AO_FINE_SCREEN=1 AO_PLACE_SAND=0 $XVFB $G --p
 # what stands still is not drawn as moving (28 Dec: every coral was, for a sea fan's swaying that was switched off), and the check sees it when it is
 suite still_programs "$G" --headless --path . --script res://tests/test_still_programs.gd
 suite still_programs_fault bash -c "! $G --headless --path . --script res://tests/test_still_programs.gd -- --fault"
+suite quit_clean env GODOT="$G" bash tests/run_quit_clean.sh      # 29 Dec: Godot 4.7 hang at quit while background shader work waits (QuitClean, PR 994)
+suite reef_blink "$G" --headless --path . --script res://tests/test_reef_blink.gd      # 29 Dec: no coral blinks when the lens or eye changes
+suite corner_order "$G" --headless --path . --script res://tests/test_corner_order.gd
+suite corner_order_fault bash -c "! $G --headless --path . --script res://tests/test_corner_order.gd -- --fault"
+suite shell_start env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_shell_start.gd
+suite shell_start_fault bash -c "! GALLIVM_PERF=no_aos_sampling $XVFB $G --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_shell_start.gd -- --fault"
 suite coral_far $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_coral_far.gd
 suite coral_far_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL CF1"' _ $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_coral_far.gd -- --fault
+# a close fish wears the maps made for it, not the school's under the same name (28 Dec: the inside of an open mouth came out black)
+suite near_maps "$G" --headless --path . --script res://tests/test_near_maps.gd
+# what lies behind a close fish's clear fin shows through it, near the surface and behind glass too
+suite fins_through $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fins_through.gd
+# the crust of a coral on a rock lies at the foot of the coral that stands there (28 Dec: whoever grows a tree anew makes the crust's picture anew)
+suite crust "$G" --headless --path . --script res://tests/test_crust.gd
 suite shader_slots $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_shader_slots.gd
 suite film_room $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_film_room.gd
 # no picture fills the hand-over buffer of Godot's Mac renderer (27 Dec: the garden's first one did, and the game died there, on a Mac alone)
@@ -125,6 +156,9 @@ suite sea_shafts env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --renderin
 suite god_rays env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_god_rays.gd
 suite sway_clock env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_sway_clock.gd
 suite far_sea env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd
+suite far_sea_fault bash -c "! GALLIVM_PERF=no_aos_sampling $XVFB $G --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd -- --fault"
+suite storm_dress env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_storm_dress.gd
+suite hull_wave env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 20 --script res://tests/test_hull_wave.gd
 suite smooth_steps env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_smooth_steps.gd
 suite eye_shade env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_eye_shade.gd
 suite place_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_place_light.gd

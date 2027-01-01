@@ -24,11 +24,13 @@ class Actor:
 	var label := ""
 	var radius := 0.3         # Thalassa selfRadius (m)
 	var priority := 0.5       # Thalassa POI priority (0..1)
+	var guise := ""; var ring_m := 4.8      # what animals take it for instead of its kind ("observer": it watches quietly, nobody flees from it); m round it where they gather then
 	var moving := true        # false = static: not expected to move every tick (never reported stale)
 	var max_range := 32.0     # Thalassa maxRange: how far away it is still worth noticing (m)
 	# committed (what readers see)
 	var pos := Vector3.ZERO
 	var vel := Vector3.ZERO
+	var pace := 0.0           # m/s: how fast it goes on the whole, not at this instant (PACE_S): what an animal judges it by
 	var axis := Vector3.ZERO  # capsule axis (unit), ZERO = a sphere
 	var half_len := 0.0       # capsule half length along axis (m)
 	var updated_tick := -1    # the last commit that took a write
@@ -39,6 +41,7 @@ class Actor:
 	var _axis := Vector3.ZERO
 	var _half_len := 0.0
 	var _moved := false
+	var _mean := 0.0
 	var _cell := Vector2i(0x7fffffff, 0)
 
 	func reach() -> float:
@@ -50,6 +53,11 @@ class Actor:
 		var s := clampf((p - pos).dot(axis), -half_len, half_len)
 		return p.distance_to(pos + axis * s) - radius
 
+## A swimmer goes in strokes: at a gentle 1.15 m/s on the whole each one peaks at 1.6 (29 Dec: every peak frightened a snapper she came to calmly, four times in a row). An animal minds the coming, not the stroke:
+## the mean over about a stroke, or at once what no stroke at that mean would reach.
+const PACE_S := 1.2           # s: the mean's memory
+const STROKE_K := 1.35        # a stroke's peak over its mean (her slow kick: 1.67 m/s over 1.2, measured in test_grey_meeting)
+const TICK := 1.0 / 60.0      # s a commit
 var cell_size := 8.0
 var actors := {}               # id -> Actor
 var order: Array = []          # registration order, player first
@@ -71,7 +79,7 @@ func add(id: String, kind: String, radius := 0.3, opts := {}) -> Actor:
 	var a := Actor.new()
 	a.id = id; a.kind = kind; a.radius = radius
 	for k in opts: a.set(k, opts[k])
-	a._pos = a.pos; a._vel = a.vel; a._axis = a.axis; a._half_len = a.half_len
+	a._mean = a.vel.length(); a.pace = a._mean; a._pos = a.pos; a._vel = a.vel; a._axis = a.axis; a._half_len = a.half_len
 	a._moved = true           # takes effect at the next commit, like any write
 	actors[id] = a
 	if kind == "player": order.push_front(a)
@@ -112,6 +120,7 @@ func commit(t: int) -> void:
 	for a in order:
 		if a._moved:
 			a.pos = a._pos; a.vel = a._vel; a.axis = a._axis; a.half_len = a._half_len
+			var v: float = a.vel.length(); a._mean += (v - a._mean) * (1.0 - exp(-TICK / PACE_S)); a.pace = maxf(a._mean, v / STROKE_K)
 			a.updated_tick = t
 			a._moved = false
 			_refresh_view(a)
@@ -150,7 +159,7 @@ func near(center: Vector3, radius: float, kinds: Array = [], exclude_id := "", o
 ## The records are this commit's snapshots: safe to keep and read from another thread.
 func perceived(center: Vector3, radius: float, kinds: Array = ["player", "predator"]) -> Array:
 	var res := []
-	for a in near(center, radius, kinds): res.append(a.view)
+	for a in near(center, radius, kinds): res.append(a.view if a.guise == "" else a.view.merged({"kind": a.guise, "ring_m": a.ring_m}, true))
 	return res
 
 ## Thalassa getCharacterSenseContext POI record: {id, kind, label, pos, priority, moving, selfRadius, maxRange}

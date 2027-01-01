@@ -22,6 +22,7 @@ var smooth := true         # false = the planted fault: bodies step at the tick 
 var a := PackedVector4Array(); var b := PackedVector4Array(); var c := PackedVector4Array(); var run := PackedVector2Array()
 var count := 0
 var _who := []             # for each cone the name it keeps from frame to frame; null = a wake
+var ids := []              # whose each body of rows() is: [id, limb]
 var _last := {}            # name -> its two ends in the frame before
 var bound := Vector4(0, -1e6, 0, 0)
 var _t := 0.0
@@ -147,10 +148,10 @@ func is_body(i: int) -> bool: return _who[i] != null
 ## The bodies as they are now and as they were when this was last asked, for LeafChain (once a frame, after frame()): four rows each, the front end with
 ## its radius, the back end with its radius, and the two ends before. One that comes into the count, or leaves it, grows and shrinks.
 func rows() -> PackedVector4Array:
-	var o := PackedVector4Array(); var seen := {}
+	var o := PackedVector4Array(); var seen := {}; ids.clear()
 	for i in count:
 		if _who[i] == null or o.size() >= 4 * BODIES: continue
 		var A := a[i]; var B := b[i]; var l: Array = _last.get(_who[i], [A, B]); seen[_who[i]] = [A, B]
 		if absf(l[0].x - A.x) + absf(l[0].y - A.y) + absf(l[0].z - A.z) > JUMP: l = [A, B]
-		o.append(Vector4(A.x, A.y, A.z, A.w * c[i].z)); o.append(Vector4(B.x, B.y, B.z, B.w * c[i].z)); o.append(l[0]); o.append(l[1])
+		o.append(Vector4(A.x, A.y, A.z, A.w * c[i].z)); o.append(Vector4(B.x, B.y, B.z, B.w * c[i].z)); o.append(l[0]); o.append(l[1]); ids.append(_who[i])
 	_last = seen; return o
