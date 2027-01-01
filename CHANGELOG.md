@@ -11,6 +11,14 @@ day the milestone was reached.
 - Pictures: project files look/fish_close_dec23/{wrasse_body,trevally_silver}_new_and_today_1jan.jpg.
 - Still rough: the trevally's silver is more chalk than metal, a pale smear on its upper lip; the wrasse's belly is a little straight. Not checked: among the garden's corals (out of memory here), speed on the Mac.
 
+## Boxfish and cowfish: their side fins beat twice as fast; no fish starts out inside a rock (1 Jan, fish movement thread; Gary's card, 1 Jan 23:17 Bangkok, "Yes, put them in")
+- Gary, 30 Dec 21:42 Bangkok: "My last comment regarding boxfish dorsal (misspelled) needs correction, I inteded to refer to its pectorals."
+- What you will see: the yellow boxfish whirrs along on its side fins, 9 to 12 beats a second (before: 6 to 8), the longhorn cowfish on 4 to 6 (before: 2 to 3). Their back and belly fins are back at the pace of the film he said yes to on 29 Dec.
+- Only numbers of their two records (`core/m31_school/gaits.json`: `side.hz`, `rays`, `waddle`). ESTIMATES: nobody has measured a boxfish of 3 cm; a fish of 12 cm beats about half as fast.
+- ROOT CAUSE of a fish in a rock (found by the close fish thread, `test_school` M2): a fish looks round for rocks every fourth step, and until its first look "no rock near" was only the value it started with, so the guard that keeps fish out of rock passed it over. One set down half a millimetre before a rock swam in and stayed. Now all are guarded until each has looked round once (`core/m31_school/school_sim.gd`, guard).
+- Prior work: the words and the shell of PR 946; nothing new built.
+- Not checked: speed on the Mac (nothing is drawn that was not drawn before).
+
 ## A porcelain crab lives on the clownfish family's anemone in the calm garden (built 29 Dec, in the game 1 Jan, crustacean thread; on Gary's card of 29 Dec 15:17 Bangkok, "Yes, put it in"; before: "Wait for an anemone home")
 - What you will see: on the great anemone of the clownfish family sits a white crab with red spots, about twice life size, fans of hair at its arms. The anemone's arms lie against it like a nest, its feet hold on to them, it rocks with them in the current, shows its claws when a fish comes near and ducks down when she comes in fast. When the anemone shuts, it is startled once, then stands up and looks out over the shut arms.
 - Every anemone of this kind: its arms grow out of the flesh with a wide soft foot and dark between them, no longer sawn off. Shut, the arms curl in like fingers; before, they were short pegs with ragged feet.
