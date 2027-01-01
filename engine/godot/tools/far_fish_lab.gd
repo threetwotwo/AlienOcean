@@ -8,7 +8,7 @@
 extends SceneTree
 
 var a := {"--record": "", "--looks": "", "--out": "/tmp/far_fish"}; var size_ := Vector2i(1920, 1080)
-var g: GameRoot; var m: KitPlay; var S: Dictionary; var n := 0; var j := 0; var far: Node3D; var held := false; var _was_mat := false; var recs: Array = []
+var g: GameRoot; var m: KitPlay; var S: Dictionary; var n := 0; var j := 0; var far: Node3D; var held := false; var _was_mat := false; var _was_skins := false; var recs: Array = []
 
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args()
@@ -99,6 +99,11 @@ func _lay(L: Dictionary) -> void:
 	for q in far.find_children("*", "MultiMeshInstance3D", true, false) if L.has("mat") or _was_mat else []:      # numbers of their skins, for this look alone
 		for i in q.multimesh.mesh.get_surface_count(): for k in L.get("mat", {}): q.multimesh.mesh.surface_get_material(i).set_shader_parameter(k, L.mat[k])
 	_was_mat = L.has("mat")
+	for q in root.find_children("*", "MultiMeshInstance3D", true, false) if L.has("skins") or _was_skins else []:      # {"skins": {"cl_small_thing": 0.0}}: numbers of every fish's skin that has them, the schools' too; null puts them back
+		if q.multimesh == null or q.multimesh.mesh == null or (q.get_parent() == far and not L.get("far_skins", false)): continue
+		for i in q.multimesh.mesh.get_surface_count():
+			var sm = q.multimesh.mesh.surface_get_material(i); if sm is ShaderMaterial and sm.shader.code.contains("creature_light"): for k in L.get("skins", {"cl_small_thing": 1.0}): if sm.get_shader_parameter("cl_own_fill") == 1.0: sm.set_shader_parameter(k, L.get("skins", {"cl_small_thing": 1.0})[k])
+	_was_skins = L.has("skins")
 	if L.has("paint"):
 		var c := Color(String(L.paint)); var put := "void fragment() { ALBEDO = vec3(%f, %f, %f); }" % [c.r * 3.0, c.g * 3.0, c.b * 3.0]
 		for q in far.find_children("*", "MultiMeshInstance3D", true, false):

@@ -1312,8 +1312,10 @@ void fragment() {
 		vec3 to_eye = normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos), sn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float turned = 1.0 - abs(dot(sn, to_eye));
 		EMISSION += vec3(0.0, 0.11, 1.0) * water_alive * cl_wakes * mix(0.12, 1.0, turned * sqrt(turned)) / max(water_exposure, 1e-12); }
 	if (organ_glow.b > 0.0) EMISSION += organ_glow / max(water_exposure, 1e-12) * cl_gaze.x * mix(0.55, 1.0, smoothstep(0.5, 0.2, length(UV - 0.5)));      // (brightest in its middle)
+#ifndef FIN_THROUGH
 	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz);
-#ifdef FIN_THROUGH
+#else
+	EMISSION = mix(EMISSION, creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz), 1.0 - through_);      // (what shows through the web has its water already)
 	{	// the water between the eye and the fin, which the full-screen water pass has laid over everything else already (as fish and sand get it there: look/underwater_view, over a few metres)
 		vec3 eye = INV_VIEW_MATRIX[3].xyz, d = cl_wpos - eye; float L = max(length(d), 1e-3); vec3 left = exp(-w_c_eye() * L);
 		ALBEDO *= left; cl_dalb *= left; cl_mir.rgb *= left; EMISSION = EMISSION * left + (1.0 - through_) * w_glow(d / L, max(water_y - eye.y + sea_eye_wave, 0.0), L) * w_silt_glow(L) * place_speck(cl_wpos);

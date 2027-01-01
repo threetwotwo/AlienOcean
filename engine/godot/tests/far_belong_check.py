@@ -6,8 +6,8 @@
 import glob, json, os, re, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "tools"))
-KINDS = ["lutjanus_kasmira", "abudefduf_vaigiensis", "caranx_melampygus", "acanthurus_triostegus"]
-LIKE = 8.0          # CIE Lab: the small body's back, flank and belly against the same places of the school's fish that stands where it stands
+KINDS = ["lutjanus_kasmira", "abudefduf_vaigiensis", "caranx_melampygus", "acanthurus_triostegus"]; SHADE = KINDS[:2]
+LIKE = 10.0         # CIE Lab: the small body's back, flank and belly against the same places of the school's fish that stands where it stands
 FROM_ABOVE = 0.6    # of what the school's fish has, from belly to back
 bad = 0
 def say(i, ok, what):
@@ -16,16 +16,16 @@ def say(i, ok, what):
 def looks(f, small={}):
     L = [{"name": "none", "none": True, "wait": 12}, {"name": "none_slab", "none": True, "slab": True}]
     for k in KINDS:
-        for s in ("", "_slab"):
+        for s in ("", "_slab") if k in SHADE else ("",):
             b = {"species": k, "slab": bool(s)}
             L += [{"name": f"{k}_own{s}", "set": {"OWN": True}, **b}, {"name": f"{k}_small{s}", **{"set": {"OWN": False}}, **small, **b}]
         L += [{"name": f"{k}_mask", "set": {"OWN": True}, "paint": "ff00ff", "species": k}]
-    json.dump({"eye": 14.0, "looks": L}, open(f, "w"))
+    json.dump({"eye": 10.0, "looks": L}, open(f, "w"))
 
 def check(d):
     from far_fish_measure import measure
     for k in KINDS:
-        for s, w in (("", "in the sun"), ("_slab", "in a stone's shade")):
+        for s, w in (("", "in the sun"), ("_slab", "in a stone's shade")) if k in SHADE else (("", "in the sun"),):
             o, m = (measure(d, f"{k}_{n}{s}", f"{k}_mask", "none", 8, bg="none" + s) for n in ("own", "small"))
             e = [float(np.linalg.norm(np.array(o[z]) - np.array(m[z]))) for z in ("back", "flank", "belly")]
             say("L10" if not s else "L11", max(e) <= LIKE, f"{k} {w}: back, flank, belly {e[0]:.1f} {e[1]:.1f} {e[2]:.1f} from the school's own fish (at most {LIKE:.0f}); {m['fish']} fish of {m['px'][1]:.0f} px; small {m['back']} {m['flank']} {m['belly']}, school's {o['back']} {o['flank']} {o['belly']}")

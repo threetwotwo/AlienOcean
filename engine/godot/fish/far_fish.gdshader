@@ -1,4 +1,4 @@
-// A fish of a far group 0.2.0 (ecosystem thread, 24 Dec 2026; adapters/godot/far_life.gd): about 31 triangles, for a fish under 14 pixels long (far_life.gd OWN_PX; longer ones are the school's own fish). The script says once a frame where the group is on its
+// A fish of a far group 0.2.0 (ecosystem thread, 24 Dec 2026; adapters/godot/far_life.gd): the school's fish with the fewest triangles, for one under 14 pixels long (far_life.gd OWN_PX; longer ones are the school's own fish). The script says once a frame where the group is on its
 // round; where each fish is in it, how it drifts, turns and beats its tail is worked out here, so a fish more costs the script nothing. far_life.gd place() is the same sum for the checks: change both.
 shader_type spatial;
 render_mode cull_disabled, skip_vertex_transform;
@@ -12,6 +12,12 @@ uniform sampler2D rounds : filter_nearest, repeat_disable;      // a row a round
 instance uniform vec4 on_round;      // m along the round, the way it goes (1 / -1), s since it last turned about, m/s
 instance uniform vec4 round_is;     // the round's row, its length (m), the tail's beat (rad), s of its clock
 instance uniform float reach = 0.09;      // body lengths the tail swings out to a side
+// the coat, as fish/creature_school has it
+uniform vec4 albedo : source_color = vec4(1.0); uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable; uniform float use_albedo_tex = 0.0;
+uniform int alpha_mode = 0; uniform float alpha_cut = 0.5; uniform float fin_see = 0.0; uniform float fin_see_alpha_min = 0.0; uniform float px_small_see = 0.0; uniform float cs_back_dark = 0.0;
+uniform float silver = 0.0; uniform float silver_diffuse = 0.3; uniform float silver_gain = 1.0; uniform float metallic = 0.0; uniform sampler2D metallic_tex : hint_default_white, filter_linear_mipmap, repeat_disable; uniform float use_mr_tex = 0.0;
+uniform float mirror_neutral = 0.0; uniform float mirror_lobe_small = 0.0;
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 const float TURN_S = 0.9;       // as far_life.gd
 
 vec3 at(float s, int row, int n) { float u = mod(s, round_is.y) / round_is.y * float(n); int k = min(int(u), n - 1); return mix(texelFetch(rounds, ivec2(k, row), 0).xyz, texelFetch(rounds, ivec2(k + 1, row), 0).xyz, u - float(k)); }
@@ -35,8 +41,19 @@ void vertex() {
 
 void fragment() {
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	cl_dalb = COLOR.rgb; cl_n = NORMAL; cl_fill = vec3(1.0); cl_bl = 0.0; cl_mir = vec4(0.0);
+	vec4 col = albedo; if (use_albedo_tex > 0.5) col *= texture(albedo_tex, UV);
+	if (alpha_mode == 1 && col.a < alpha_cut) discard;
+	float see = alpha_mode == 1 ? clamp(fin_see * (1.0 + px_small_see) * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) : 0.0;      // (the water shows through a fin)
+	float sv = silver <= 0.0 ? 0.0 : clamp(silver * metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV).b : 1.0), 0.0, 1.0) * smoothstep(0.02, 0.2, dot(col.rgb, LUMA));
+	vec3 coat = col.rgb * (1.0 - see) * (1.0 - sv * (1.0 - silver_diffuse)) * (1.0 - cs_back_dark * smoothstep(-0.1, 0.6, wn.y));
+	cl_dalb = coat; cl_n = NORMAL; cl_fill = vec3(1.0); cl_bl = 0.0; cl_mir = vec4(0.0);
 	ALBEDO = vec3(0.0); SPECULAR = 0.0; METALLIC = 0.0; ROUGHNESS = 0.8;
-	EMISSION = COLOR.rgb * (cl_wpos.y < water_y ? creature_fill_veiled(water_y - cl_wpos.y, 0.5 + 0.5 * wn.y) : water_amb_ref);
+	EMISSION = coat * (cl_wpos.y < water_y ? creature_fill_veiled(water_y - cl_wpos.y, 0.5 + 0.5 * wn.y) : water_amb_ref);
+	if (sv > 0.0) {      // a silver side is a mirror that stands upright: it shows the level water, a little of that over and under it (creature_school mirror_lobe)
+		vec3 to = normalize(cl_wpos - INV_VIEW_MATRIX[3].xyz), pn = normalize(vec3(wn.x, 0.0, wn.z) + vec3(1e-4, 0.0, 0.0)), r = reflect(to, pn), env = vec3(0.0); vec2 h = normalize(r.xz + vec2(1e-5, 0.0)); float el = asin(clamp(r.y, -1.0, 1.0));
+		for (int i = -1; i <= 1; i++) { float e = clamp(el + 0.8 * float(i) * mirror_lobe_small, -1.55, 1.55); env += (2.0 - abs(float(i))) * 0.25 * creature_water_env_by(cl_wpos, vec3(h.x * cos(e), sin(e), h.y * cos(e)), 1.0); }
+		EMISSION += sv * silver_gain * mix(col.rgb, vec3(dot(col.rgb, LUMA)), mirror_neutral) * (1.0 - see) * env;
+	}
+	if (see > 0.0) EMISSION += see * creature_water_env_by(cl_wpos, cl_wpos - INV_VIEW_MATRIX[3].xyz, 1.0);
 	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz);
 }

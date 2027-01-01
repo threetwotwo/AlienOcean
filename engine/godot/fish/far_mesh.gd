@@ -8,6 +8,7 @@ extends RefCounted
 
 const FEW := Vector2i(68, 42)        # triangles at most: the body, all fins together
 const SOME := Vector2i(150, 100)
+const LEAST := Vector2i(24, 9)        # under 14 pixels (adapters/godot/far_life.gd)
 const SMALL := 0.06                  # of the body's skin: a piece of coat smaller than this is an eye
 const OVER := 0.004                  # body lengths
 const FLAT := 0.5
@@ -17,14 +18,26 @@ const OFF := 0.1                    # of its size a body may come out smaller; e
 static var turns := true; static var shuts := true      # (for the test's planted faults: tests/test_far_mesh.gd)
 
 static func of(m: ArrayMesh, tris := FEW) -> ArrayMesh:
-	var out := ArrayMesh.new(); var body := 0; var most := -1.0
-	for s in m.get_surface_count(): var holds := _holds(m.surface_get_arrays(s)); if holds > most: most = holds; body = s      # (not the one with most triangles: a Moorish idol's banner has more than the idol)
-	var share := 0; for s in m.get_surface_count(): if s != body: share += m.surface_get_array_index_len(s)
-	for s in m.get_surface_count():
-		var a := m.surface_get_arrays(s); var few := _fewer(a, tris.x if s == body else maxi(roundi(float(tris.y) * m.surface_get_array_index_len(s) / share), 4), s != body)
-		if few.is_empty(): continue
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, few, [], {}, m.surface_get_format(s) & ~(Mesh.ARRAY_FORMAT_INDEX | (Mesh.ARRAY_FORMAT_INDEX - 1)))
+	var all := []; for s in m.get_surface_count(): all.append(m.surface_get_arrays(s))
+	var key := "far fish %d %d %s" % [hash(all), all[0][Mesh.ARRAY_VERTEX].size(), tris]; var plain := turns and shuts
+	if not (plain and _had.has(key)): _had[key] = Kept.thing(key, ["res://fish/far_mesh.gd"], _make.bind(all, tris)) if plain else _make(all, tris)      # (10 to 30 ms each: once a species, and kept on disk)
+	var out := ArrayMesh.new()
+	for s in all.size():
+		if _had[key][s].is_empty(): continue
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _had[key][s], [], {}, m.surface_get_format(s) & ~(Mesh.ARRAY_FORMAT_INDEX | (Mesh.ARRAY_FORMAT_INDEX - 1)))
 		out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(s))
+	return out
+
+static var _had := {}
+static func _make(all: Array, tris: Vector2i) -> Array:      # the surfaces once more, each with its few triangles (empty: nothing left of it)
+	var body := 0; var most := -1.0; var share := 0
+	for s in all.size(): var holds := _holds(all[s]); if holds > most: most = holds; body = s      # (not the one with most triangles: a Moorish idol's banner has more than the idol)
+	for s in all.size(): if s != body: share += all[s][Mesh.ARRAY_INDEX].size()
+	var now := _fewer(all[body], tris.x, false); var out := []
+	for s in all.size():
+		var few := now if s == body else _fewer(all[s], maxi(roundi(float(tris.y) * all[s][Mesh.ARRAY_INDEX].size() / share), 4), true)
+		if s != body and not few.is_empty(): _seat(few, all[body], now)
+		out.append(few)
 	return out
 
 ## The dark lining of mouth, gills and eye sockets: every face of it wears the same small spot of the map, as no piece of skin does.
@@ -44,11 +57,13 @@ static func _holds(a: Array) -> float:
 static func _skin(p: PackedVector3Array, w: PackedInt32Array, tris: int) -> PackedInt32Array:
 	var flat := PackedVector3Array(); for q in p: flat.append(q * Vector3(1, 1, FLAT))      # (weighed as seen from the side: a low back shows, a slimmer flank does not)
 	var plain := []; plain.resize(Mesh.ARRAY_MAX); plain[Mesh.ARRAY_VERTEX] = flat; plain[Mesh.ARRAY_INDEX] = w; var tool := SurfaceTool.new(); tool.create_from_arrays(plain); var whole := _size(p, w); var less := w
+	var off := OFF if tris > LEAST.x else 2.0 * OFF      # (a tenth of a fish of 14 pixels is less than one)
 	for k in 4:
 		if w.size() <= 3 * tris: return w
 		less = tool.generate_lod(1e6, 3 * tris); if less.is_empty(): return w      # (the count decides; what matters least to the form goes first)
-		var left := _size(p, less) / whole; if left[left.min_axis_index()] > 1.0 - OFF: break
-		tris = tris * 3 / 2
+		var left := _size(p, less) / whole; if off > OFF: left.z += OFF      # (of a speck's width nobody sees much)
+		if left[left.min_axis_index()] > 1.0 - off: break
+		tris += maxi(8, tris / 2 if tris > 50 else 0)
 	if turns: _turn(p, w, less)
 	_fill_out(p, w, less)
 	return less
@@ -127,6 +142,23 @@ static func _fin_sheets(p: PackedVector3Array, w: PackedInt32Array, tris: int) -
 		for k in [posmod(at.y - 1, r.size()), at.y % r.size()]: worth[at.x][k] = small.call(r, k)
 	for r: Array in rings: out.append_array(_fill(p, r))
 	return out if not out.is_empty() else w
+
+## A fin's foot goes with the skin it stands on, and a little under it: where the simple back runs lower than the real one the fin hung over the fish with water between them.
+const FOOT := 0.02; const UNDER := 0.02      # body lengths
+static func _seat(fin: Array, skin: Array, now: Array) -> void:
+	var v: PackedVector3Array = fin[Mesh.ARRAY_VERTEX]
+	for j in v.size():
+		var q := v[j]; var mid := absf(q.z) < 0.012; var way := Vector3.UP if mid else Vector3.BACK * signf(q.z); var from := Vector3(q.x, 0.0, 0.0015) if mid else Vector3(q.x, q.y, 0.0); var high := q.dot(way)
+		if mid and high < _out(skin, from, way) - 0.5 * (_out(skin, from, way) + _out(skin, from, -way)): way = -way; high = -high      # (over the fish's middle there, or under it)
+		var was := _out(skin, from, way); var is_ := _out(now, from, way)
+		if was > -1.0 and is_ > -1.0 and high < was + FOOT: v[j] = q + way * (minf(high, was) + is_ - was - UNDER - high)
+	fin[Mesh.ARRAY_VERTEX] = v
+## How far out along a way the skin lies from a place on the fish's middle plane (-9: none there)
+static func _out(a: Array, from: Vector3, way: Vector3) -> float:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var far := -9.0
+	for t in range(0, ix.size(), 3):
+		var hit = Geometry3D.ray_intersects_triangle(from - way, way, v[ix[t]], v[ix[t + 1]], v[ix[t + 2]]); if hit != null: far = maxf(far, (hit as Vector3).dot(way))
+	return far
 
 static func _root(p: PackedInt32Array, j: int) -> int:
 	while p[j] != j: p[j] = p[p[j]]; j = p[j]
