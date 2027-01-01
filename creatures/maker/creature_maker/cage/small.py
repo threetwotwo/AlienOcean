@@ -53,6 +53,15 @@ def seat(B, V):
     return V
 
 
+def pits(nostrils, V):
+    """where each laid nostril really lies and how wide it is, [{side, x, y, r}], off its rim on the finished skin V. The record's own point is only asked for: a pit moves to where its cell has room
+    (NOSTRIL_MOVE), and paint laid by the record's point stood beside a moon wrasse's nostrils as two more black dots (1 Jan)"""
+    out = []
+    for n in nostrils or []:
+        if n.get('laid'): R = np.asarray(V, float)[[int(v) for v in n['rim']]]; c = R.mean(0); out.append(dict(side=n['side'], x=float(c[0]), y=float(c[1]), r=float(np.linalg.norm(R - c, axis=1).mean())))
+    return out
+
+
 def build_nostrils(B):
     """cut a pit into the skin cell under each record nostril, both sides. Writes B.nostrils = [dict(side, x, y, r, depth, laid,
     rim, floor, cell: the four corners of the skin cell it is cut into)], B.sharp, B.sink. Reads B.rec['nostrils'], the registers of
