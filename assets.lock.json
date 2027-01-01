@@ -44754,23 +44754,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/porcelain_crab/body.glb",
-   "md5": "0f2e523f626aadcb656edfe0dc0002fe",
-   "bytes": 8629648,
-   "store": "project files assets/creatures/shell/r2/porcelain_crab.tar",
+   "md5": "21622cf5c36ea10491c537e0484374aa",
+   "bytes": 10211028,
+   "store": "project files assets/creatures/shell/r10/porcelain_crab.tar",
    "built_by": "creatures/shell/crab.py neopetrolisthes_maculatus"
   },
   {
    "path": "engine/godot/assets/creatures/porcelain_crab/body_LOD1.glb",
-   "md5": "84428902f4fcddfcf390fa47b45fc239",
-   "bytes": 571032,
-   "store": "project files assets/creatures/shell/r2/porcelain_crab.tar",
+   "md5": "9f4f05f5ed0039f56ed0e1e0bacd0b3d",
+   "bytes": 590800,
+   "store": "project files assets/creatures/shell/r10/porcelain_crab.tar",
    "built_by": "creatures/shell/crab.py neopetrolisthes_maculatus"
   },
   {
    "path": "engine/godot/assets/creatures/porcelain_crab/body_LOD2.glb",
-   "md5": "2726da0161ddce7ad3333c385be29590",
-   "bytes": 250340,
-   "store": "project files assets/creatures/shell/r2/porcelain_crab.tar",
+   "md5": "ea6eca343608b58da7a9d33982d86219",
+   "bytes": 310912,
+   "store": "project files assets/creatures/shell/r10/porcelain_crab.tar",
    "built_by": "creatures/shell/crab.py neopetrolisthes_maculatus"
   },
   {
