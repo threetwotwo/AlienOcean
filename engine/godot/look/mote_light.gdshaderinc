@@ -21,7 +21,7 @@ vec4 mote_lit(vec3 cam, vec3 wp, float zd, vec3 dir, float d, float pixel_m, flo
 	vec3 water = w_glow(normalize(dir * vec3(1.0, 0.5, 1.0) + vec3(1e-4, 0.0, 0.0)), z0, 30.0); float behind = max(mote_lum(water), MOTE_WHITE * mote_lum(both));
 	vec3 lit_k = MOTE_BRIGHT * snow_k * hue * tint * exp(-w_c_eye() * d); lit_k.r = min(lit_k.r, MOTE_ROSE * lit_k.g * max(tint.r / max(tint.g, 0.01), 1.0));
 	float k = mote_lum(lit_k); lit_k = mix(lit_k, water * k / max(mote_lum(water), 1e-9), mix(0.1, 0.6, smoothstep(0.7, 5.0, d)));      // the water between takes it in: the farther, the more it is the water's own colour
-	return vec4(lit_k * place_speck(wp) * behind * water_exposure, smoothstep(0.9, 2.2, k));      // a: one that is no brighter than the water is not seen, or the shade would be full of brown dots
+	return vec4(lit_k * place_body(wp) * behind * water_exposure, smoothstep(0.9, 2.2, k));      // a: one that is no brighter than the water is not seen, or the shade would be full of brown dots
 }
 // THE WATER THAT CARRIES IT. Neighbours move together, in slow rolls; churn 1 = calm water, a storm's is many times that. s: seconds of the water's own turning (it runs faster in a storm; motes.gd)
 vec3 mote_roll(vec3 p, float s, float churn) {
