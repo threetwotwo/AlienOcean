@@ -10,6 +10,17 @@ day the milestone was reached.
 - HOW: record "perch" in the garden's profile.json, `blockout/blockout_perch.gd`, `adapters/godot/soft_perch.gd` (the seat), `SoftLife.sit()` (only that one anemone wears the program in which arms make room). Body store shell/r10, supersedes shell/r2/porcelain_crab.tar.
 - Still rough: from a metre off it is a small thing to discover. Not timed on the Mac, not looked at by night. The pictures were judged once, before the nest was made.
 
+## Fins without steps along their edge before the water's surface (1 Jan 2027, close fish thread)
+- What you will see: the back fin and tail of every close fish end in a clean line before the bright water overhead. Until now that line stood in little steps, while the fish's body beside it was smooth.
+- ROOT CAUSE: the water keeps its newest frame (`look/sea_fresh.glsl`), and water was told by "something see-through wrote depth here". A close fish's clear fins do that too, so the water's pixel right beside a fin counted as open water and was left out of the smoothing over time. Now every pixel round it must lie as high as the waves do; and a wave is 1.5 Hs + 5 cm from the still level (`SeaFreshEffect.WAVE_HS`, `WAVE_PAD`), not the 2 Hs + 1 m the surface keeps the eye clear of: in a lagoon that took every fin in the upper metre for water.
+- New check F5 (`tests/test_water_fresh.gd`): a clear blade's edge before the water runs through a pixel in .58 of its columns (.17 before). F1 to F4, the clear fins (`test_fins_through`) as before.
+- Not checked: on the Mac, where FSR 2 does the smoothing (the same rule feeds it).
+
+## Two foxfaces behind the stone wave (1 Jan 2027, calm garden and animals' stories threads; Gary's card 29 Dec, 15:38 Bangkok: "Yes, put them in")
+- What you will see: swim slowly through the opening in the stone wave and two shy yellow foxfaces live at the red fan behind it, nowhere else in the garden. Come fast and they hide behind the fan, then come back.
+- Atlas comes after 5 seconds of good film of a new animal, whatever it does meanwhile (before: up to 17 seconds). While Atlas scans, your view zooms in on an animal that is far away.
+- Not timed on the Mac yet. More: `engine/godot/CHANGELOG.md`.
+
 ## Coming rain: a tall sunlit cloud and a curtain of rain (1 Jan 2027, sky thread)
 - Gary, card 1 Jan 2027 21:26 Bangkok: "Yes, put it in"; 21:26: "Check reflection near horizon. And underwater shots" (both checked, the reflection mended).
 - What you will see: in the sky "rain coming" a tall white cloud stands on a dark slate foot, slanted rain falls from it with light beside it, and the sky on the left stays open. Before, a flat torn cloud with jagged edges lay over the right half and the rain hardly showed.
