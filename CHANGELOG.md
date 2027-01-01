@@ -7,6 +7,18 @@ day the milestone was reached.
 ## Moss on steep rock no longer smears (1 Jan 2027, caves thread)
 - Close by, moss on slanted rock wore long streaks: its tufts were a flat pattern read at a slant, which never changes along that slant. Now a pattern in all three directions (`look/rock_surface.gdshader`, moss_field). Four blind judges in two rounds, all for the new one. `place_keyframe.gd` tries: "stone": {"named": "v8_head_*"} sets values on reusable rocks.
 
+## New broken stones on her way out of the calm garden (1 Jan 2027, rock thread)
+- Gary, card 1 Jan 2027 23:22 Bangkok: "Yes, put them in".
+- What you will see: the loose stones along her way to the Canyons are broken layered blocks now, half sunk, in heaps with one that leads, where round lumps lay before.
+- `way_out.json`: four blocks `v8_head_block_a` to `_d`, heaps laid by `rock_cast/rubble_lay.py`, sand `way_blocks_sand`. Blocks from `slab_grow.py` 0.3.0 (unequal beds, lines that fade, broken corners), records in `rock_cast/events.json`. `event_grow.py` 0.3.0 grows a wall from a ground plan (for the canyon wall, not in the game yet).
+- Store: `rocks_blocks_r1`. Supersedes the heaps of PR 986 and 1000.
+
+## A rare crash in the fish schools is mended (1 Jan 2027, small fish thread)
+- What you will see: nothing different. Before, the game could close by itself at a school's very first picture (seen once, in a test of the grass thread on 1 Jan; by our count about once in 700 first pictures).
+- Cause, in the engine (godotengine/godot issue 124010): Godot 4.7 writes down at an operator's first run which function it calls, if it did not know both sides when it read the script. Two processor cores that come to such a line for the first time together: one reads the half-written note and jumps to nowhere (signal 11). Made to happen on purpose: 2 of 4 runs with such lines, 0 of 4 without.
+- Cure: no such line is left in the work that runs on several cores: the fish's poses, which corals are drawn (both eyes), the coral polyps, the seagrass beds, the rock's paint, the ground's cells. Same sums, same results. The schools' thinking has 151 of them still (it reads its numbers from a dictionary), so the first thought of the whole game is thought alone.
+- New: `tools/core_ops.py` (list of jobs: `tools/core_ops.json`) reads every function such a job calls and names each line that two cores can trip over; in `tests/run_all.sh` with a planted fault. A new job on other cores goes into that list.
+
 ## Golden hour: gold clouds, sweeping veils, deep blue above (1 Jan 2027, sky thread; PR 1023, on Gary's card of 23:16 Bangkok, "Yes, put it in")
 - What you will see: the clouds are gold where they were beige, fine high veils sweep from the sun to the tall cloud where one big slab hung, the sky above is deep blue, and the sun's side glows without burning to white. Under water the light stays as it was.
 - ROOT CAUSE: the picture was as bright as at noon, and so bright a gold bleaches. A mood can now say how bright it looks from over the water too ("ev", stops, `adapters/godot/world_root.gd`; only golden hour does, -0.95), as it could from below.
