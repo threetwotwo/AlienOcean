@@ -348,15 +348,28 @@ func height_at(gx: float, gz: float) -> float:
 
 ## The same where waves break: three sets of waves, and the long ones pushed sideways only as far as the drawn ones are (look/sea_waves.gdshaderinc sea_disp_at: a crest gathers no more water than there is; held, most, SEA_PUSH). Called with the lock held
 func _storm_height(x: Vector2) -> float:
-	var on := _on_to_now(); var a := _disp_tap(0, x, on); var b := _disp_tap(1, x, on); var c := _disp_tap(2, x, on); var X := x - Vector2(a.x + b.x, a.y + b.y) - 0.40 * Vector2(c.x, c.y)
+	var on := _on_to_now(); var q := _storm_rest(x, on); var X := Vector2(q.x, q.y)
+	return _disp_tap(0, X, on).z + _disp_tap(1, X, on).z + _disp_tap(2, X, on).z
+## the place at rest (xy) of the water that is drawn at island point x, and how much of the two long sets' sideways push is drawn there (zw)
+func _storm_rest(x: Vector2, on: float) -> Vector4:
+	var a := _disp_tap(0, x, on); var b := _disp_tap(1, x, on); var c := _disp_tap(2, x, on); var X := x - Vector2(a.x + b.x, a.y + b.y) - 0.40 * Vector2(c.x, c.y)
 	var held := 0.0; var f := [1.0, 1.0]
 	for k in 2:
 		var e: float = patch[k] / NS; var o := _disp_tap(k, X, on); var u := (_disp_tap(k, X + Vector2(e, 0), on) - o) / e; var v := (_disp_tap(k, X + Vector2(0, e), on) - o) / e; var z := 0.5 * (u.y + v.x)
 		var sq := -0.5 * (u.x + v.y) + sqrt(0.25 * (u.x - v.y) * (u.x - v.y) + z * z); var room := maxf(0.80 - held, 0.04); f[k] = room * (1.0 - exp(-sq / room)) / sq if sq > 1e-3 else 1.0; held += maxf(sq, 0.0) * float(f[k])
-	for it in 3:
+	for it in 2:
 		a = _disp_tap(0, X, on); b = _disp_tap(1, X, on); c = _disp_tap(2, X, on)
-		if it < 2: X = x - Vector2(a.x, a.y) * float(f[0]) - Vector2(b.x, b.y) * float(f[1]) - 0.40 * Vector2(c.x, c.y)
-	return a.z + b.z + c.z
+		X = x - Vector2(a.x, a.y) * float(f[0]) - Vector2(b.x, b.y) * float(f[1]) - 0.40 * Vector2(c.x, c.y)
+	return Vector4(X.x, X.y, f[0], f[1])
+## how fast the water at the surface itself goes at Godot (x, z) where waves break: round in its wave, up the back and down the front, metres a second. What floats goes with it, and only what goes otherwise is washed
+## or throws water. 0 where no waves break (a hand a second in the lagoon) and before two pictures of the sea are back
+func drift_at(gx: float, gz: float) -> Vector3:
+	if not params.get("breakers", false): return Vector3.ZERO
+	_hb_mutex.lock(); var o := Vector3.ZERO; var d := _hb_t - _ha_t
+	if _hb_t >= 0.0 and _ha_t >= 0.0 and d > 0.01 and d < 0.4 and _hb.size() > 2 and _ha.size() == _hb.size() and _hb[2].size() >= NS * NS * 8 and _ha[2].size() == _hb[2].size() and _ha[1].size() == _hb[1].size() and _ha[0].size() == _hb[0].size():
+		var q := _storm_rest(Vector2(gx, -gz), _on_to_now()); var X := Vector2(q.x, q.y); var w := [q.z, q.w, 0.40]
+		for k in 3: var r := (_disp_tap(k, X, 2.0) - _disp_tap(k, X, 1.0)) / d; o += Vector3(r.x * float(w[k]), r.z, -r.y * float(w[k]))
+	_hb_mutex.unlock(); return o
 
 func _run(t: float) -> void:
 	var v := PackedFloat32Array()

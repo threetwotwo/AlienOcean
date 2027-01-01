@@ -91,10 +91,12 @@ func move(id: String, p: PackedVector3Array, r: PackedFloat32Array, vol: PackedF
 	if b.is_empty() or b.p.size() != n: b = _new_body(p, r, vol, water_y); b.id = id; _bodies[id] = b; return
 	var was: PackedVector3Array = b.p; b.p = p.duplicate(); b.r = r; b.vol = vol; b.n += 1; if dt <= 0.0: return
 	var jumped := p[0].distance_to(was[0]) > 25.0 * dt + 0.5; var reach: float = REACH * (4.0 if b.size > 2.5 else 1.0) * _lens(); var far := _eye().distance_squared_to(p[0]) > reach * reach
+	# a gale's water goes round in its waves at some metres a second and takes along what floats in it (until 2 Jan a body's way was reckoned over the ground: a girl adrift threw water like one who sprints). A ship lies over many waves at once: none of them takes it along
+	var sea := FftSea._published as FftSea; var with := Vector3.ZERO if sea == null or far or jumped or b.size > 2.5 else sea.drift_at(p[mini(3, n - 1)].x, p[mini(3, n - 1)].z); b.with = with; var adrift := with != Vector3.ZERO
 	for i in n:
 		var rr := r[i]; var wy: float = water_y.call(p[i].x, p[i].z); var s1 := p[i].y - wy; var was_wy: float = b.y[i]; var s0: float = was[i].y - was_wy; b.y[i] = wy; var v := (p[i] - was[i]) / dt; b.v[i] = v
 		if jumped or far: b.wet[i] = 1.0 if s1 < 0.0 else 0.0; _settle(b, i); continue      # (set there, or too far off to be seen: the water knows nothing of it)
-		b.wy[i] += (clampf((wy - was_wy) / dt, -15.0, 15.0) - b.wy[i]) * minf(dt / 0.08, 1.0); var up: float = v.y - b.wy[i]; var flat := Vector2(v.x, v.z).length()      # how it goes through the moving water, not through the still level. The sea is worked out once a picture, not once a tick, so its height comes in steps: its speed is taken over .08 s (a step taken for speed threw a ship's water to 300 m)
+		b.wy[i] += (clampf((wy - was_wy) / dt, -15.0, 15.0) - b.wy[i]) * minf(dt / 0.08, 1.0); var up: float = v.y - b.wy[i]; v -= Vector3(with.x, 0.0, with.z); var flat := Vector2(v.x, v.z).length()      # how it goes through the moving water, not through the still level. The sea is worked out once a picture, not once a tick, so its height comes in steps: its speed is taken over .08 s (a step taken for speed threw a ship's water to 300 m)
 		if s1 > rr and s0 > rr: _run_off(b, i, dt, t, s1); continue
 		if s1 < 0.0: b.wet[i] = 1.0
 		if s1 > -b.size * 6.0 and v.length_squared() > 0.01: touched(t)
@@ -102,7 +104,7 @@ func move(id: String, p: PackedVector3Array, r: PackedFloat32Array, vol: PackedF
 		if up < -FAST: _goes_in(b, i, was[i], v, -up, s0, s1, wy, dt, t, flat)
 		elif up > FAST: _comes_out(b, i, was[i], v, up, s0, s1, wy, dt, t)
 		elif flat > 1.3 and absf(s1) < rr * 0.8: _along(b, i, p[i], v, s1, wy, flat, t)
-		b.orb += (b.wy[i] * b.wy[i] - b.orb) * dt / (4.0 * n)      # (waves move water to and fro as fast as up and down: what does not go with it is washed)
+		b.orb += ((0.0 if adrift else float(b.wy[i] * b.wy[i])) - b.orb) * dt / (4.0 * n)      # (waves move water to and fro as fast as up and down: what does not go with it is washed)
 		if rr > 1.0 and flat > 2.0 and absf(s1) < rr * 0.95: _lanes(b, i, p[i], v, s1, wy, flat, dt, t)
 		if absf(s1) < rr * 0.9: _laps(b, i, p[i], s1, wy, Vector3(up, 0.35 * flat, 0.8 * sqrt(b.orb)).length(), dt, t)
 		_run_off(b, i, dt, t, s1)
@@ -162,7 +164,7 @@ func _goes_in(b: Dictionary, i: int, was: Vector3, v: Vector3, U: float, s0: flo
 		var f := (h - h0) / (h1 - h0); var s := R - h; var a := sqrt(maxf(R * R - s * s, 0.0)); var c := minf(sqrt(3.0 * R * h), 1.25 * R)
 		var run := U * 0.5 * sqrt(3.0 * R / maxf(h, 0.08 * R)); var u := minf(1.30 * run + 0.38 * U, 2.4 * U) * clampf((U - FAST) / 1.0, 0.25, 1.0) * fit * wild(U, R); if R > 0.6: var top := lerpf(40.0, 23.0, smoothstep(0.6, 2.4, R)); u = top * tanh(u / top)      # (as fast as that the air tears it to spray)
 		var rise := lerpf(0.55, 1.28, smoothstep(0.1 * R, 1.3 * R, h))
-		var at := was.lerp(was + v * dt, f); at.y = wy; var bias := clampf(0.55 * flat / maxf(U, 0.5), 0.0, 0.75)
+		var at := was.lerp(b.p[i], f); at.y = wy; var bias := clampf(0.55 * flat / maxf(U, 0.5), 0.0, 0.75)
 		var lean := atan2(v.z, v.x); if R > 1.0: var o := _outward(b, i); if o.length() > 0.1: lean = atan2(o.z, o.x); bias = 0.8 * minf(o.length() * 1.5, 1.0)
 		_throw(b, i, at, t - dt * (1.0 - f), Vector3(v.x, 0.0, v.z), maxf(c, a), u, rise, 0, lean, bias)      # (it goes on with the body, not down with it)
 		var deep := clampf((U / sqrt(9.81 * R) - 1.0) * 0.8, 0.0, 2.5); var hole := minf(PI * a * a * 2.0 * R / STEPS * deep, maxf(2.0 * pow(maxf(b.hole_r, R), 3.0) - b.hole, 0.0)); if hole > 0.0: _hollows.append([at, 0.85 * maxf(b.hole_r, R), hole])      # water pushed aside and not yet back: one dive opens one hollow, no deeper than its widest part is wide
@@ -187,7 +189,7 @@ func _comes_out(b: Dictionary, i: int, was: Vector3, v: Vector3, up: float, s0: 
 	var R: float = b.r[i]; if t - b.row_t[i] > 0.12: b.who[i] = (b.who[i] + 1009) % 4096; b.nth[i] = 0
 	for k in range(STEPS - 1, -1, -1):
 		var h := (k + 0.5) * 2.0 * R / STEPS; if h >= R - s0 or h < R - s1: continue
-		var f := (R - s0 - h) / (s1 - s0); var s := R - h; var at := was.lerp(was + v * dt, f); at.y = wy
+		var f := (R - s0 - h) / (s1 - s0); var s := R - h; var at := was.lerp(b.p[i], f); at.y = wy
 		_throw(b, i, at, t - dt * (1.0 - f), Vector3(v.x, 0.0, v.z), maxf(sqrt(maxf(R * R - s * s, 0.0)), 0.3 * R), 0.90 * (up - FAST * 0.5) * R / (R + 0.035) * lerpf(1.0, 1.3, smoothstep(0.6, 2.4, R)), 1.25 if k % 2 == 0 else 1.0, 1, atan2(v.z, v.x), clampf(0.3 * Vector2(v.x, v.z).length() / up, 0.0, 0.5))
 		_whites.append([at, 1.9 * R, clampf((up - 0.8) * 0.05, 0.0, 0.20)])
 
@@ -253,6 +255,7 @@ func _closes(b: Dictionary, t: float) -> void:
 
 func _throw(b: Dictionary, i: int, at: Vector3, t: float, v: Vector3, r: float, u: float, rise: float, kind: int, lean := 0.0, bias := 0.0, wet := 1.0, y := INF) -> void:
 	if u < 0.12: return
+	if kind != 2: v += b.with      # (thrown off moving water: it goes on with it. What runs off a body goes with the body)
 	var last: int = b.row[i] if t - b.row_t[i] < (0.10 if kind == 3 else 0.06) * slow(b.r[i]) and b.row_t[i] > -INF and kind != 2 else -1
 	var q := {"at": at, "t": t, "v": v, "r": r, "u": u, "rise": rise, "drop": (0.0030 + 0.011 * minf(b.r[i], 0.6)) * (0.8 if kind == 2 else 1.0) * lerpf(0.5, 1.0, wet), "kind": kind, "before": last if kind != 2 else at.y - y, "who": b.who[i] + (b.nth[i] % 16) / 16.0, "lean": lean, "bias": bias}
 	b.nth[i] += 1; var e := _put(q, y); if kind != 2: b.row[i] = e; b.row_t[i] = t

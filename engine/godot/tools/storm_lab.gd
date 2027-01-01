@@ -159,20 +159,17 @@ func _find(q: Array) -> void:
 class GirlSea:
 	var level := LagoonWaterField.SURFACE_Y; var of: Object
 	func water_y(x: float, z: float, _t := 0.0) -> float: return of.water_y(x, z)
-	var v := Vector3.ZERO; var was := Vector3.ZERO; var at := Vector2.INF
+	var v := Vector3.ZERO
 	func current(_p: Vector3, _t: float) -> Vector3: return Vector3.ZERO
-	## a wave carries the water round, up its back and down its front, and whoever lies in it: how fast, where she is (asked once a step). Still water under great waves let them wash over her, two metres deep
-	func carry(p: Vector3, dt: float) -> void:
-		var f := FftSea._published as FftSea; if f == null: return
-		if at != Vector2.INF: var l := f.lift_at(at) - was; v = v.lerp(Vector3(l.x, l.z, -l.y) / dt, 0.5)
-		at = Vector2(p.x, -p.z); var q := f.lift_at(at); at -= Vector2(q.x, q.y); was = f.lift_at(at)
+	## a wave carries the water round, up its back and down its front, and whoever lies in it (FftSea.drift_at; asked once a step). Still water under great waves let them wash over her, two metres deep
+	func carry(p: Vector3) -> void: var f := FftSea._published as FftSea; if f != null: v = f.drift_at(p.x, p.z)
 var rig: ActorRig; var gcam: Camera3D; var gsea := GirlSea.new(); var gyaw := 0.0
 func _girl(dt: float) -> void:
 	var q: Array = closes[0]
 	if rig == null:
 		_find(q); var p: Vector3 = spot[[q[0], q[1]]][0]; var b: Vector3 = (spot[[q[0], q[1]]][1] as Vector3).rotated(Vector3.UP, deg_to_rad(q[4])); gsea.of = sea; gyaw = atan2(b.x, b.z)
 		p += b * float(q[2]); rig = ActorRig.new(); root.add_child(rig); rig.spawn(Vector3(p.x, sea.water_y(p.x, p.z) - 1.3, p.z), true); gcam = load("res://adapters/godot/camera_rig.gd").new(); gcam.probe_enabled = false; gcam.body = rig.body; gcam.current = false; root.add_child(gcam); cam.current = true
-	gsea.carry(rig.body.global_position, dt); if rig.body.started: rig.body.motor.swimmer.pos += gsea.v * dt; rig.body.global_position += gsea.v * dt      # (her own swimming goes on in water that moves. The motor's current is a gentle push, and too weak for this)
+	gsea.carry(rig.body.global_position); if rig.body.started: rig.body.motor.swimmer.pos += gsea.v * dt; rig.body.global_position += gsea.v * dt      # (her own swimming goes on in water that moves. The motor's current is a gentle push, and too weak for this)
 	var k = load("res://core/m01_input/input_packet.gd").new(); k.cam_yaw = gyaw; k.cam_pitch = -0.10; k.move = Vector2(0, float(_env("STICK", "0.6"))); rig.tick(dt, k, gsea, t)
 	if t < float(_env("FROM", "0")) - 0.25: var s_ = rig.body.motor.swimmer; var up := sea.water_y(s_.pos.x, s_.pos.z) + 0.10 - float(s_.pos.y); s_.pos.y += up; rig.body.global_position.y += up; s_.vel.y = 0.0      # (the sea's height is known only once a picture is drawn: until shortly before the film she is set on it, then she is left to herself)
 	gcam.lie = rig.lie_share(); gcam.lie_line = rig.lie_line(); gcam.stand = rig.stand_share(); gcam.yaw = gyaw; gcam.pitch = -0.10; gcam.tick(dt, rig.eye_point(), Vector2.ZERO, 0.0); rig.draw(1.0)
