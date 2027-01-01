@@ -58,7 +58,7 @@ static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
 		l.at.append(Vector4(w.x, w.y, w.z, float(p.get("r", 1.0)))); l.k.append(float(p.get("k", 1.3))); l.sunny.append(clampf(float(p.get("sunny", 0.0)), -1.0, 1.0))
 	for p: Array in sun.get("glints", []).slice(0, 2):
 		var g := frame * Vector3(float(p[0]), 0.0, -float(p[1])); l.glints.append(Vector4(g.x, g.z, float(p[2]), 0.0))
-	level = l
+	level = l; l.on = _any()
 
 ## how much sun the level lets fall everywhere ("base"): the light the sand throws back up, and all that is lit by it, is of that same sun
 static func base() -> float:
@@ -71,7 +71,9 @@ static func gap_share(e: Vector2) -> float:
 	for i in 81: var x := -1.0 + i * 0.025; var w := exp(-5.0 * x * x); sum += w * smoothstep(e.x, e.y, x); all += w
 	return sum / all
 static func gaps_mean() -> float: return 1.0 - float(level.get("clouds", 0.0)) * (1.0 - float(level.get("gap_share", 1.0)))
-static func _any() -> bool: return float(level.get("waves", 0.0)) > 0.0 or float(level.get("clouds", 0.0)) > 0.0 or not level.get("at", []).is_empty()
+## Has the level a sun of its own? That is asked of the level and its rooms ("on"), not of how high the waves stand this moment: half way through a door they lie flat, and the whole
+## sun fell from its "base" to 1 for that one step (Canyons 7.5: a dark flash at the First Cave's doors, and dark for good if she stopped there; 29 Dec 2026).
+static func _any() -> bool: return bool(level.get("on", false)) or float(level.get("waves", 0.0)) > 0.0 or float(level.get("clouds", 0.0)) > 0.0 or not level.get("at", []).is_empty()
 
 static func drop_level(by: Object) -> void:
 	if level.get("by", 0) == by.get_instance_id(): level = {}; reefs = {}
