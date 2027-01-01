@@ -4,6 +4,22 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Moonlit night: both moons sit in the sky, and their two lights melt together (30 Dec, sky thread; Gary's card, 30 Dec 09:58 Bangkok, "Yes, put it in")
+- Gary: "Should the warm moon glow affect more things around it?"; "Both moons look pasted on"; "Should we blend the two lighting from warm and cold moon so it's coherent and they don't fight".
+- What you will see: each moon is rounder, its edge soft, and it lights the air close round it; a thin veil before it lights up. The warm moon also lights the clouds over it, the edges of the bank before it and the haze under it. Away from it its light turns rose, then violet, before it meets the blue; on the sea its path has a rose skirt that lies over the cool path's side. Stars close to a moon drown in its light.
+- ROOT CAUSES: (1) a moon was one even brightness up to a one-pixel edge, and the light round it began at a tenth of that: air and eye know no such step (`look/sky.gdshader`, moon_in_air; a mood's "moons": "melt", asked for by the moonlit night only: no other sky changes). (2) The night's blue tint lay over the warm moon's glow as well, so the air round it stayed cold: its glow is now added after the tint ("in_air"), close to it only. (3) Gold laid thinly over blue is grey: melt() in `look/sky_map.glsl` turns a moon's own light to rose and violet as it thins out.
+- The night has as much light as before: the glow is weighed in with the rest (`SkyMap._pack`; test SK2). New check SF6 (`tests/test_star_field.gd`): no step at either moon's edge, its own light round it, by day and with no mood as before.
+- Still rough: the warm moon's face is a little paler than it was. Not checked: speed on the Mac.
+
+## Bluestripe snapper with softer blue lines, sergeant major with softer bars (30 Dec, close fish thread; Gary's card, 30 Dec 09:15 Bangkok, "Both")
+- Catalogue judge, 29 Dec: "The blue lines are hard and even, and the belly lines are smeared"; "The dark bars have jagged edges, as if stamped on".
+- What you will see: each of the snapper's four blue lines has a breadth of its own, the lower two the broadest, and is made of real scales with a thin dark border instead of a drawn outline; its belly is a calm silver. The sergeant major's dark bars run out over one scale of a tone in between.
+- ROOT CAUSES: the maker drew a line as a band of one breadth with an unbroken border laid over the scales. Now a line is laid scale by scale (`coat/stack.py`, record word `stack`, breadths `lines_w` measured on living fish), the belly's fine lines are its rows of scales (`rows`), and a scale across a bar's side may take a tone in between (`melt`). Words in the maker's README; any fish's record can use them.
+- FISH MAKER: the first two rows of scales behind the head no longer take a paint of their own beside a two-toned flank (`own_share` counts whole scales): the loose flat orange chips behind the snapper's gill. The packs of today still have them; the next snapper will not.
+- Still rough: those chips; the snapper's lowest line looks a little green in the light off the sand (its paint is blue).
+- Not checked: speed on the Mac (as many points and materials as before); test_place_speed (17 GB). `test_school` S32 (spray_parcels, mended in PR 1014) and M2 (lagoon_baitfish) fail in main as well.
+- Supersedes packs snapper r25 and sergeant major r14 (_gills_dec30).
+
 ## The warm moon has its own light (30 Dec, sky thread; Gary's card, 30 Dec 09:16 Bangkok, "Yes, put it in")
 - Gary, 30 Dec 07:27 Bangkok: "You mentioned the warm moon needs its own light too".
 - What you will see: on the moonlit night the low warm moon lays its own peach path on the sea beside the cool moon's silver one, as wide as the moon itself (Gary on the first, thin one, 08:31: "Should the patch be that thin"). It swells and thins where puffs of wind roughen the water, and gets weaker where clouds stand before the moon. The edges of the clouds before it are warm.
