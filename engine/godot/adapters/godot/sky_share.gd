@@ -24,7 +24,7 @@ var _far := 0.0
 var _left := -1.0
 var _eye := Vector3.INF
 var _open_scat := -1.0
-var _lamps: Array[OmniLight3D] = []
+var _lamps: Array[RoundLamp] = []
 var _open := [PackedByteArray(), PackedByteArray(), PackedByteArray()]
 var _sum := [RAYS, RAYS, RAYS]       # how many of each are open, kept as they change: adding all 96 up each tick was two fifths of this
 var _k := 0
@@ -80,7 +80,7 @@ func plug_tick(dt: float, services) -> void:
 	for k in pools.size() if wr.place_light == null else 0:
 		var q: Dictionary = pools[k]
 		if k >= _lamps.size():
-			var o := OmniLight3D.new(); o.name = "PoolBounce%d" % k; o.shadow_enabled = false; o.light_specular = 0.0; g.add_child(o); _lamps.append(o)
+			var o := RoundLamp.new(); o.name = "PoolBounce%d" % k; o.light_specular = 0.0; g.add_child(o); _lamps.append(o)
 		var lamp := _lamps[k]; var at: Array = q.at; lamp.global_position = Vector3(at[0], at[2] + LagoonWaterField.SURFACE_Y, -at[1])
 		lamp.omni_range = q.get("reach", 60.0); lamp.omni_attenuation = q.get("fall", 1.0)
 		lamp.light_color = Color(0.55, 0.85, 1.0); lamp.light_intensity_lumens = wr.light.light_intensity_lux * wr.light.light_energy * PI * pow(float(q.get("r", 16.0)), 2.0) * float(q.get("k", 0.05))      # k = what the water left of the sun on the way down x the sand's albedo
