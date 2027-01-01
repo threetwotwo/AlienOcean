@@ -1,5 +1,30 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, girl model thread): her upper arms are whole again when she is a few metres away
+- What you will see: from about 3 m on she no longer swims with a torn hole where her shoulder and upper arm should be.
+- Root: Godot makes coarser copies of every mesh by itself when it imports it, and draws them once the mesh is small in the picture. Her suit is made with its sleeves hanging, crumpled in the armpits; the first of those copies lost a third of the cloth of each upper arm, the ones of her middle version up to two thirds. She has coarser copies of her own, made by hand, for 4.5 m and 13 m: her suit now uses only those (`OWN_STEPS` in `girl_model.gd`). Import settings could not carry it, for `.import` files are not in the repository.
+- Test: `test_girl_arms.gd` A3 measures how much cloth of her upper arms every copy the game can draw still has (none may lose more than a twentieth).
+- Found by the plankton thread, 29 Dec. Not measured: the time it costs on the Mac; up to 4.5 m her suit is now always drawn with all its 102,000 triangles.
+
+## 0.6.0-dev (1 Jan 2027, calm garden thread): the foxfaces are cast in the garden; the scan finds them
+- IN THE GAME on Gary's card of 29 Dec, 15:38 Bangkok: "Yes, put them in". Their minds and place: the ecosystem thread's entry of 29 Dec below.
+- `field_kit.gd` + `observe_camera.gd` `seconds_of`: Atlas is told of a species after NEED seconds of good film of it in all; a clip in the log is still of one doing. WHY: an animal that changed what it did twice made her film 17 s.
+- `camera_rig.gd` `LEAN_NEAR`, `LEAN_LONG`: what the scan's view looks at farther than 2.4 m from the lens gets a longer lens (at most 0.55 of the width), so a fish 4 m off fills 16 % of the picture instead of 9. Nearer than that nothing changes (the snapper).
+- `kept_shade.gd` `_enter_tree`: the kept shade's picture is made when the shade enters, before anything reads it. WHY: made later, every thing that reads it got its lists anew in one picture of the loading (picture 36 of tools/perf_runner/handover_count: 47.0 KB, 49.8 with the pair; a Mac's buffer is 64, our limit 48). Now that picture takes 2.1 KB and the fullest of the loading is 45.1 with the pair in.
+- `tools/foxface_film.gd`: the find, played, for films. `tests/test_foxfaces_garden.gd` now uses the garden itself.
+
+## 0.6.0-dev (1 Jan 2027, light thread): no dark flash in a cave's door, no strip of sand under the horizon; an eye that adjusts, built and OFF
+- STRIP: an eye a hand over the level's floor saw a hard band under the horizon where the ground ahead falls away (rock thread: at the gap in the big cliff, and toward the Canyons). Root: for a ray past all drawn ground the haze (`look/underwater_view.gdshader`) assumed sand at the level's own floor, so a few metres off. Now it asks the map of the drawn ground where the ray would land, and goes on down while the real ground there lies lower. Test: `test_eye_level.gd` E3 (a step of 48 without, 5 with; `--last` = E3 alone). Not looked at in the full garden (needs 26 GB).
+- TRIAL, off: `EyeMeter` (`AO_EYE_METER=1`), her eye sets itself by what she sees, both ways. Stand-in test course: `tools/eye_course.gd`, `tools/eye_course_sheet.py`.
+- THE WAY OUT GLARES, OFF (`AO_ROOM_EYE=2` = on): Gary picked it on 29 Dec 07:16Z ("The way out only"), then on 30 Dec 03:38Z: "Maybe both ways (auto exposure) would be better"; it waits for that comparison. With it on: swimming out of the First Cave the light outside spills over all she sees and is too bright for a moment; in about four seconds her eye has closed. The way in is as before.
+- `WorldRoot.room_lag`: a room's "ev" is where her eye ends up; from the dark into the bright it needs `ROOM_EYE` 2 s for 63 % of the way. `room_dazzle`: while it is still too open, .15 of every point's light spreads softly (the veil of `look/agx_post.glsl`). Every level with "rooms" has it. `AO_ROOM_EYE=0`: as before.
+- Tried, not taken: a slower eye into the dark too (`AO_ROOM_DARK`): the cave stood too dark while she crossed it.
+- `tools/rock_cast/way_film.gd --path`: films a way of your own. Films for people: 24 real pictures a second; ffmpeg's minterpolate tears arms and near rock.
+- Mended with it: a dark flash half way through the First Cave's doors, in and out (dark for good if she stopped right there). The level's waves lie flat in the middle of a door, where they turn into the cave's, and `SunMap._any` read flat waves as "no sun map here", so the sun fell from `base` 7.5 to 1 for that step. Now it is asked of the level ("on"). Found by listing what changed from one picture to the next.
+- Tests: `test_level_light.gd` T27, T28, T29. Not timed on the Mac: the veil's pass runs for those few seconds only.
+
+
+
 ## 0.6.0-dev (1 Jan 2027, grass thread): her push little wider than herself
 - Gary asked for "Smaller still" (29 Dec 08:15Z); in on his card of 1 Jan 14:35Z ("Yes, put it in"). `look/leaf_chain.glsl` WEAK: water drags at a blade by its speed squared, so faint water beside her leaves the grass standing; `GrassField` WIDE .14, LEAD_M .25, WASH .4, `WaterSheet.spread` .1.
 - Median movement of the tips with them at 2.4 m/s, a band of 30 cm each from her middle outward (cm): was 67 76 69 59 61 59 52 47 42, now about 75 25 18 11 8 6 4 3 3.
@@ -127,6 +152,12 @@
 ## 0.6.0-dev (29 Dec 2026, face paint thread): her skin is painted by what blood and sun do
 - `tools/girl_light/skin_touch.py` (new, called by `skin_paint.py`), `suit_fine/shut_in.py` (new, once on girl.glb): the blue of COLOR_0 on her brows is 0.3 now, not 1; what looks for her brows by it takes everything over 0.2 (`tests/test_brow_trail.gd`).
 - `adapters/godot/girl_model.gd` FINISH: `turn_k` .35 (skin), .4 (hands). Assets: light_r25.
+
+## 0.6.0-dev (29 Dec 2026, ecosystem thread): a pair of foxfaces for behind the stone wave (in the game since 1 Jan)
+- `core/m35_lives/shy_pair.gd` 0.1.0, a mind "shy" of `blockout/blockout_dwell.gd`, on `couple.gd`: two that never come to look at her. They hang before the open water, a sign through the arch; when she has come near, one stops, nose down, spines up, side to her, its mate a moment later; faster than .9 m/s they go behind the fans. `study(id)` holds one still, side to her, for Atlas's scan; `broadside(id)` says which way it turns. `spines(i)` raises the back fin.
+- `core/m35_lives/couple.gd`: a pair that turned with one fish at each end of a short row asked for a crack beyond the row.
+- `tools/blockout/couple_place.gd`: words `len`, `under`, `camera`, `hidden`; room for the mouth in the crack and .52 m round the hiding place (they overshoot by up to 2 cm, in flight by more).
+- `world_dress/calm_garden_foxfaces.json`, `sandboxes/grey_foxfaces/` (pass numbers `PASS.md`), `tests/test_shy_pair.gd`, `tests/test_foxfaces_garden.gd`.
 
 ## 0.6.0-dev (29 Dec 2026, garden picture thread): the stone wave; only stones that touch are joined
 - `adapters/godot/scene_place.gd` `_meet()`: two stones are joined where their skins come within half a metre of each other (`MEET`, read from the other's block of distances), with the stone they touch most; before, all whose boxes met were joined with the biggest box. A joined stone needs a skin of its own (208 bytes of the 64 KB that a Mac takes in one picture): the wave's wide box joined 19 stones, and the calm garden's fullest picture took 49.6 KB. Its light copy for the maps wears the joined skin too, so the shared one is no longer handed over beside it. With the wave: 45.4 KB, without it 45.2.

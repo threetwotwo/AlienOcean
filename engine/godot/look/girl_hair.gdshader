@@ -74,8 +74,7 @@ uniform sampler3D room_neck : filter_linear, repeat_disable; uniform vec3 neck_a
 uniform sampler3D room_arm : filter_linear, repeat_disable; uniform vec3 arm_at; uniform vec3 arm_size;      // her left shoulder; the right one is its mirror picture
 uniform mat4 to_chest; uniform mat4 to_neck; uniform mat4 to_arm[4];      // from the hair's own space (her head as she was made) to that of her chest, neck and shoulders as they were made (a shoulder twice: with the arm, and halfway between arm and chest, where the cloth is carried by both); girl_model.gd, every tick
 uniform vec4 sleeve_a[4]; uniform vec3 sleeve_b[4];      // her sleeves: from, to, how thick (.w), in the hair's space
-const float LIE = 0.003; const float LIE_CLOTH = 0.010; // m over her skin and over cloth, which gives a little
-const float MIDDLE = -0.010; const float FROM_OUT = 0.2;      // the middle of her head, front to back (locks.py Y0); from here on a push counts as one from outside
+const float LIE = 0.003; const float LIE_CLOTH = 0.010; const float PRESS = 0.6;      // m over her skin and over cloth, which gives a little; how much of its thickness a lock keeps where it is pressed on (locks.py lies() makes them so)
 vec3 off_room(sampler3D room, vec3 p, vec3 at, vec3 size, float lim, int times) {
 	for (int i = 0; i < times; i++) {
 		vec3 u = (p - at) / size; if (any(lessThan(u, vec3(0.0))) || any(greaterThan(u, vec3(1.0)))) return p;
@@ -86,20 +85,11 @@ vec3 off_room(sampler3D room, vec3 p, vec3 at, vec3 size, float lim, int times) 
 	return p;
 }
 vec3 touched(vec3 p, vec4 made) {
-	float lay = made.b * 0.032;      // how much hair lies between it and her, pressed: its own lock's and that of all under it
-	float own = min((made.g - 0.502) * 0.064, LIE_CLOTH + lay); float own_out = min((made.g - 0.502) * 0.064, LIE_CLOTH + made.a * 0.032);      // and between it and the open water: where an arm presses from outside, the outermost lock lies next to the arm
+	float lay = PRESS * made.b * 0.032; float own = min((made.g - 0.502) * 0.064, LIE_CLOTH + lay);
 	vec3 q = (to_chest * vec4(p, 1.0)).xyz; vec3 o = off_room(room_chest, q, chest_at, chest_size, own, 4); p += (o - q) * mat3(to_chest);
 	q = (to_neck * vec4(p, 1.0)).xyz; o = off_room(room_neck, q, neck_at, neck_size, own, 3); p += (o - q) * mat3(to_neck);
-	vec3 was = p; vec3 away = normalize(vec3(p.x, max(p.y - 1.46, 0.0), p.z - MIDDLE));
-	for (int i = 0; i < 4; i++) {
-		q = (to_arm[i] * vec4(p, 1.0)).xyz; vec3 g = (off_room(room_arm, q, arm_at, arm_size, own, 3) - q) * mat3(to_arm[i]);
-		if (dot(g, away) < -FROM_OUT * length(g)) g = (off_room(room_arm, q, arm_at, arm_size, own_out, 3) - q) * mat3(to_arm[i]);
-		p += g;
-	}
-	for (int i = 0; i < 4; i++) {
-		vec3 ab = sleeve_b[i] - sleeve_a[i].xyz; vec3 g = p - sleeve_a[i].xyz - ab * clamp(dot(p - sleeve_a[i].xyz, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); float l = length(g);
-		float r = sleeve_a[i].w + LIE_CLOTH + (dot(g, away) < -FROM_OUT * l ? made.a * 0.032 : lay); if (l < r && l > 1e-4) p += g * (r / l - 1.0);
-	}
+	vec3 was = p; for (int i = 0; i < 4; i++) { q = (to_arm[i] * vec4(p, 1.0)).xyz; o = off_room(room_arm, q, arm_at, arm_size, own, 3); p += (o - q) * mat3(to_arm[i]); }
+	for (int i = 0; i < 4; i++) { vec3 ab = sleeve_b[i] - sleeve_a[i].xyz; vec3 g = p - sleeve_a[i].xyz - ab * clamp(dot(p - sleeve_a[i].xyz, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); float l = length(g); float r = sleeve_a[i].w + LIE_CLOTH + lay; if (l < r && l > 1e-4) p += g * (r / l - 1.0); }
 	if (distance(was, p) > 0.001) {      // her arm may not push it into her chest
 		q = (to_chest * vec4(p, 1.0)).xyz; o = off_room(room_chest, q, chest_at, chest_size, own, 4); p += (o - q) * mat3(to_chest);
 		q = (to_neck * vec4(p, 1.0)).xyz; o = off_room(room_neck, q, neck_at, neck_size, own, 2); p += (o - q) * mat3(to_neck);
