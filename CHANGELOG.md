@@ -7,6 +7,13 @@ day the milestone was reached.
 ## The new sand at the First Cave's way out runs out under the ground (2 Jan 2027, caves thread)
 - After the bend its edge stood 10 to 30 cm in the air, cut like saw teeth (in the game since 2 Jan 01:00 Bangkok, PR 1021). Root: it lies on a slightly raised copy of the ground and ended there. `sand_waves.py` 0.2.0 lets it dive under the drawn ground where it ends, and stops when an edge hangs.
 
+## No more dark blotches on her suit in the shade of rock (2 Jan 2027, caves thread)
+- Gary, 2 Jan 2027 00:15 Bangkok: "Girl looks weirdly shaded in the top picture" (the First Cave's way out).
+- What you will see: in the shade of a rock her suit is one even cloth. Before, the rims of her folds shone orange and the rest stood beside them as brown-black patches. In open water nothing changes.
+- Root: a side that turns from the sun keeps a fixed share of it, so that her own shadow does not count twice. It kept that share also where rock takes the sun away. Now it asks the kept shadow picture of what stands still, in which she is not (`look/kept_shade.gdshaderinc` sun_round; girl_light, girl_hair; `round_k` 0 = before).
+- `place_keyframe.gd` tries: "hers" sets values on the game's girl, "still": true keeps her pose from try to try. Two looks compared in two poses had sent us the wrong way first.
+
+
 ## The loading check counts the game's own hand-overs only (2 Jan 2027, speed thread)
 - `tools/perf_runner/handover_count` said 71 KB (limit 64) for a very first start (grass thread). False alarm: Godot presses pictures small on a graphics device of its own, with a buffer of its own, and the check had added both up. Now each device is counted by itself. A cold start passes: 45.5 KB at most, none past the end on either device.
 - Next Mac run: `garden_sand31`, the sand's close ripples on and off (PR 1048), view `sand_close`.

@@ -59,5 +59,12 @@ float kept_seen(vec4 seen, vec2 frag, vec3 w) {
 	if (kept_v.w < 0.5) return 1.0;
 	return seen.a > 0.5 ? texelFetch(sun_kept_tex, ivec2(frag), 0).r : kept_plain(w);
 }
+// How much sun reaches the water round w past what stands still, 0 to 1; the one who asks (the girl, Atlas) is not in that picture. For vertex(): a mean of five looks a hand or two apart, soft at a beam's edge.
+// Our looks give a side that turns from the sun a fixed share of it, so a body's own shadow does not count twice; in the shade of a rock the rims of her folds wore sun that never came, and the
+// rest stood beside them as brown-black blotches (the First Cave's way out, Gary, 2 Jan 2027: "Girl looks weirdly shaded"). 1 while nothing is kept
+float sun_round(vec3 w) {
+	if (kept_v.w < 0.5) return 1.0;
+	float r = 0.18; return 0.2 * (kept_plain(w) + kept_plain(w + kept_u.xyz * r) + kept_plain(w - kept_u.xyz * r) + kept_plain(w + kept_v.xyz * r) + kept_plain(w - kept_v.xyz * r));
+}
 #define SUN_ATT(wpos) (LIGHT_IS_DIRECTIONAL ? ATTENUATION * kept_seen(SUN_SCREEN(wpos), FRAGCOORD.xy, wpos) : ATTENUATION)
 #endif
