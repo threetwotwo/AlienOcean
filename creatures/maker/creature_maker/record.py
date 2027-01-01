@@ -464,10 +464,10 @@ def adapt(path, style=None):
     else:
         out['gape_deg'] = 30.0; DEFAULTS.append(dict(input='jaw.linkage.gape', source='DEFAULT', value=30))
     # a small mouth at the end of a tube whose upper jaw does not slide (boxfish, cowfish) opens as a round hole (mouth_system.Round): narrow = how much narrower the open mouth is than the shut one, lift = how far
-    # the upper lip goes up, as a share of the opening
+    # the upper lip goes up, as a share of the opening, roll = how deep the edge of the open lips rolls in, as a share of half the mouth's width
     rd = {k: float(v) for k, v in (get(R, 'jaw.linkage.round', None, need=False) or {}).items() if not k.startswith('_')}
     if rd:
-        if set(rd) != {'narrow', 'lift'} or not (0 <= rd['narrow'] <= .7 and 0 <= rd['lift'] <= 1): raise ValueError(f'jaw.linkage.round says narrow (0 .. .7) and lift (0 .. 1), not {rd}')
+        if set(rd) - {'roll'} != {'narrow', 'lift'} or not (0 <= rd['narrow'] <= .7 and 0 <= rd['lift'] <= 1 and 0 <= rd.get('roll', 0) <= 1): raise ValueError(f'jaw.linkage.round says narrow (0 .. .7), lift (0 .. 1) and, if its lips roll in, roll (0 .. 1), not {rd}')
         out['mouth']['round'] = rd; P('a mouth that opens round', 'record.jaw.linkage.round')
     M = R['skeleton']['median']; fins = {}
     # a traced fin carries its free edge (ray tips, first ray to last, record units): the card's rays end on it, so the

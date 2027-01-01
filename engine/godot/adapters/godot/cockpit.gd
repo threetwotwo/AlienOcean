@@ -24,6 +24,8 @@ var depth := 0.0; var under := 60.0; var over := ROOM; var glow := 0.0; var open
 var found := []      # what the sonar met: {pos, r, age}
 var sonar := -1.0      # m the sonar's ring has gone; below 0 = none out
 var quiet := 0.0; var shine := 0.0      # the quiet watch puts the displays out; how bright they are then
+var night := 1.0      # how bright the two displays stand: 1 by day, NIGHT in the dark, where they outshone the sea ahead (2 Jan 2027; the ship sets it, vessel_rig.gd _shine)
+const NIGHT := 0.6
 var card := []; var _card := 0.0      # what the sub tells who climbs in: [key, word]; s it has stood there
 const CARD := 9.0
 var _near := PackedFloat32Array(); var _calm := 0.0; var _his := 0.0; var _wait := 0.0; var _met := {}; var _d := 0; var _ball := SphereShape3D.new(); var _side := PhysicsShapeQueryParameters3D.new()
@@ -75,7 +77,7 @@ func step(dt: float, on: bool, s) -> void:
 	if under < LOW: least = under
 	_calm = 0.0 if least < CLOSE or knock > 0.05 or sonar >= 0.0 or not found.is_empty() or minf(open.x, open.y) < 1.0 else _calm + dt
 	lit += ((REST if _calm > REST_AFTER else 1.0) - lit) * (1.0 - exp(-(1.2 if _calm > 0.0 else 9.0) * dt))
-	var his := maxf(lit, 1.0 if _far.visible else 0.0); _his += (his - _his) * (1.0 - exp(-2.0 * dt)); _mat.set_shader_parameter("glow", shine * lerpf(0.6, 1.0, _his)); sea.step(dt)      # his picture is bright while he looks at something
+	var his := maxf(lit, 1.0 if _far.visible else 0.0); _his += (his - _his) * (1.0 - exp(-2.0 * dt)); _mat.set_shader_parameter("glow", shine * night * lerpf(0.6, 1.0, _his)); sea.step(dt)      # his picture is bright while he looks at something
 	if s.has_been("ready"): _card += dt
 	var words := not card.is_empty() and _card > 0.0 and _card < CARD; _mat.set_shader_parameter("words", smoothstep(0.0, 0.3, _card) if words else 0.0)
 	if _n % EVERY == 0: _img.set_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex.update(_img)
