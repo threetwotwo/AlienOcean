@@ -20,7 +20,8 @@ uniform float thin_min = 0.125;        // the share of leaves left at thin_end
 uniform float thin_pow = 0.0;         // above 0 (the big outer beds, adapters/godot/meadow_beds.gd): (thin_start / distance) ^ this instead, so there are as many leaves on the same piece of screen however far off; a lens that looks closer brings them nearer
 uniform float edge_share = 0.35;      // a leaf is a shallow channel, not a sheet: seen edge-on it still shows this share of its width
 uniform float min_px = 1.5;           // no leaf is drawn thinner than this many pixels, also seen edge-on
-uniform float twist = 0.45;           // rad: how far a leaf turns about itself, root to tip (each its own share)
+uniform float vary = 1.0;             // 0 .. 1: how far one leaf differs from the next in width and in how it curls toward its end
+uniform float twist = 0.7;           // rad: how far a leaf turns about itself, root to tip (each its own share)
 
 float ribbon_h(mat4 mm, vec2 uv, vec2 uv2) { return uv.y - uv2.y * min(mm[0].x / mm[1].y, 0.12); }
 float rank_of(float phase) { return fract(phase * (61.8034 / 6.28318530718)); }   // GrassField.rank (same sum)
@@ -99,11 +100,12 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	vec3 a0 = normalize(vec3(-bt.y, 0.0, bt.x) + vec3(1e-4, 0.0, 0.0));
 	a0 = normalize(a0 - t * dot(a0, t));
 	float tw = (hash11(ph * 5.71) - 0.5) * 2.0 * twist * (0.35 + 0.65 * h) + (hash11(ph * 3.3) - 0.5) * 0.6 * (1.0 - h);
+	tw += vary * (hash11(ph * 9.17) - 0.5) * 2.6 * h * h * h;      // some curl over near the end, one edge up
 	vec3 n0 = cross(a0, t);
 	o.across = a0 * cos(tw) + n0 * sin(tw);
 	o.up = cross(o.across, t);
 	float px = (ortho ? 1.0 : dist) * 2.0 / (abs(proj[1][1]) * vh);
-	float hw = 0.5 * W * profile * pow(k, -0.75) * slim;
+	float hw = 0.5 * W * mix(1.0, 0.72 + 0.56 * hash11(ph * 7.13), vary) * profile * pow(k, -0.75) * slim;
 	vec3 wp = root + c + o.across * (u * hw);
 	// never thinner than min_px, also edge-on: pushed out along the screen
 	vec3 sp = cross(t, ortho ? vec3(0.0, -1.0, 0.0) : normalize(wp - eye)); float sl = length(sp);

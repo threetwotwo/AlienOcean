@@ -6359,10 +6359,10 @@
   },
   {
    "path": "engine/godot/assets/world/meadow/meadow_beds.bin",
-   "md5": "e52c865f6d13b28d5e3d01698be06c9f",
+   "md5": "e25a0adb31d81df5f14d3622cde674c0",
    "bytes": 5486192,
-   "store": "project files assets/world/meadow/l051_a7/",
-   "built_by": "engine/godot/tools/lagoon_dress/grow_meadow.py --ground plans/look/roam/layout_051/meadow_ground_051.json (grower 0.7.0), then --clear"
+   "store": "project files assets/world/meadow/l051_a8/",
+   "built_by": "engine/godot/tools/lagoon_dress/grow_meadow.py --ground plans/look/roam/layout_051/meadow_ground_051.json (grower 0.8.0), then --clear"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/hero_fan_a_t90_v206.glb",
