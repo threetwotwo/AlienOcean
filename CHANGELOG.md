@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The canyon wall at the end of the garden is broken stone (2 Jan 2027, rock thread)
+- Gary, card 2 Jan 2027 00:23 Bangkok: "Yes, put it in".
+- What you will see: where a soft pink wall stood at the end of her way out, a layered headland stands. Its end has broken off and leans away, blue water shows in the gap, and she can swim through it (1.5 m of free room on every side). A fallen block lies beside it, green moss grows round the gap.
+- `way_out.json`: `v8_head_wall_a`, `v8_head_wall_b` (coat `reef`), three blocks, sand `way_wall_sand`, moss `gap` (`tools/reef/kit/moss.py`) with its film. Records `rock_cast/cuts/canyon_wall_a.json` (cell .09), `canyon_wall_b.json` (cell .11).
+- In the garden only: `profile.json` no longer names the Canyons' `solid_00` to `_18` nor `canyon_foot.json`. The Canyons keep their own walls and moss. Supersedes in the garden the wall of PR 887 and the sand canyon_foot.
+- Store: `rocks_wall_r1`.
+
 ## New broken stones on her way out of the calm garden (1 Jan 2027, rock thread)
 - Gary, card 1 Jan 2027 23:22 Bangkok: "Yes, put them in".
 - What you will see: the loose stones along her way to the Canyons are broken layered blocks now, half sunk, in heaps with one that leads, where round lumps lay before.
