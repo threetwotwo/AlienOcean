@@ -51,7 +51,7 @@ void vertex() {
 			float R = dot_ ? 2.3 * sqrt(s2 + sb2) : m.ext + 2.5 * sqrt(sb2);
 			v_h2 = m.h2; v_at = vec4(rel, R); v_what = vec4(m.s, dot_ ? -1.0 : m.typ, sb2, min(sqrt((s2 + sb2) / s2), 5.0));
 			float seen = smoothstep(near_m, 2.0 * near_m, d) * (1.0 - smoothstep(0.8, 1.0, d / reach_m)) * m.life * clamp((occL - h4.w) / (0.06 * occ), 0.0, 1.0);
-			v_light = mote_lit(cam, wp, zd, dir, d, pix, TIME) * vec4(mote_tint(m.typ, m.h2.w), seen * (0.16 + 0.84 * m.h2.w * m.h2.w));
+			v_light = mote_lit(cam, wp, zd, dir, d, pix, TIME) * vec4(mote_tint(m.typ, m.h2.w), seen * (0.12 + 0.88 * m.h2.w * m.h2.w * m.h2.w));
 			// a square across the way to it that holds the whole ball and the whole line it draws
 			vec3 st = streak - dir * dot(streak, dir); float sl = length(st);
 			vec3 up = sl > 1e-5 ? st / sl : normalize(cross(dir, abs(dir.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), rt = cross(up, dir);
@@ -73,5 +73,7 @@ void fragment() {
 	float along = l2 > 1e-10 ? clamp(-dot(off, st) / l2, -0.5, 0.5) : 0.0; rel += streak * along; off += st * along;
 	float a = v_what.y < 0.0 ? v_what.x * v_what.x / w2 * exp(-dot(off, off) / w2) : mote_shape(v_h4, v_h2, v_what.x, v_what.y, rel, dir, v_what.z, TIME);
 	a *= v_what.w * inversesqrt(1.0 + 0.5 * l2 / w2) * clamp((far - tc) / 0.15, 0.0, 1.0);      // (a line is fainter than the dot that drew it, by the root: art, or a hurried speck is gone)
+	a *= 1.0 - 3.2 * along * along * l2 / (l2 + 4.0 * w2);      // thin at both ends
+	a *= mix(0.15, 1.0, smoothstep(1.2, 3.0, far));      // before something close, her hair above all, a speck is a fault; before open water it is depth
 	a = min(a, 1.4) * v_light.a; ALBEDO = v_light.rgb * a; ALPHA = MOTE_HIDES * min(a, 1.0);
 }

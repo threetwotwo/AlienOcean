@@ -16,7 +16,7 @@ func _init() -> void:
 	for i in COUNT:
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(rng.randf(), rng.randf(), rng.randf()) * BOX))
 		# x size mm (many small, few large), y brightness, z there or not (share), w sink speed m/s
-		mm.set_instance_custom_data(i, Color(1.6 / sqrt(1.0 - 0.9 * rng.randf()), 0.16 + 0.84 * pow(rng.randf(), 2.0), rng.randf(), rng.randf_range(0.0003, 0.0016)))
+		mm.set_instance_custom_data(i, Color(1.6 / sqrt(1.0 - 0.9 * rng.randf()), 0.12 + 0.88 * pow(rng.randf(), 3.0), rng.randf(), rng.randf_range(0.0003, 0.0016)))
 	multimesh = mm
 	SeaFreshEffect.declare_globals(); var m := ShaderMaterial.new(); m.shader = load("res://look/snow_far.gdshader")
 	m.set_shader_parameter("box", BOX); m.render_priority = 2; material_override = m

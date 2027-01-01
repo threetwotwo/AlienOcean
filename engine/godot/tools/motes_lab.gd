@@ -5,13 +5,6 @@
 extends "res://tools/sky_lab.gd"
 var list := []; var n_ := -1; var left := 0; var shot := {}; var right_ := Vector3.ZERO
 func _initialize() -> void: super(); root.use_taa = OS.get_environment("TAA") != "0"
-func _fresh() -> void:      # (the three included files are written into the program: an include changed in place breaks the programs that still hold its old half)
-	for p in [["Motes", "marine_snow_quads"], ["SnowFar", "snow_far"]]:
-		var o := wr.get_node_or_null(p[0]) as GeometryInstance3D
-		if o == null: continue
-		var t := FileAccess.get_file_as_string("res://look/%s.gdshader" % p[1])
-		for f in ["sun_speck.gdshaderinc", "marine_snow_mote.gdshaderinc", "mote_light.gdshaderinc"]: t = t.replace('#include "res://look/%s"' % f, FileAccess.get_file_as_string("res://look/" + f))
-		var s := Shader.new(); s.code = t; (o.material_override as ShaderMaterial).shader = s
 func _process(d: float) -> bool:
 	if wait > 0: wait -= 1; return false
 	var out := _env("OUT", "/tmp/motes")
@@ -26,7 +19,7 @@ func _process(d: float) -> bool:
 		if not FileAccess.file_exists(out + "/next.json"): OS.delay_msec(150); RenderingServer.render_loop_enabled = false; return false
 		RenderingServer.render_loop_enabled = true; OS.delay_msec(100); var got: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out + "/next.json")); DirAccess.remove_absolute(out + "/next.json")
 		if got.get("quit", false): quit(); return true
-		if got.get("fresh", true): _fresh()
+		if got.get("fresh", true): preload("res://tools/motes_fresh.gd").fresh(wr)
 		list = got.shots; n_ = 0
 	var s: Array = list[n_]; shot = s[4] if s.size() > 4 else {}; left = int(shot.get("wait", 12)); var same := _now == str(s[2])
 	_mood(s[2]); wr.sky_mood = SkyMap.named(s[2]).duplicate(true); if s.size() > 3: (wr.sky_mood.get_or_add("motes", {}) as Dictionary).merge(s[3], true)

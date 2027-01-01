@@ -46,5 +46,6 @@ void fragment() {
 	if (r2 > 1.0) discard;
 	float d = texture(depth_tex, SCREEN_UV).r; vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0); float scene = d <= 1e-7 ? 1e9 : length(vp.xyz / vp.w);
 	if (scene < v_far) discard;
-	float a = v_light.a * exp(-4.84 * r2) * clamp((scene - v_far) / 0.3, 0.0, 1.0); ALBEDO = v_light.rgb * a; ALPHA = MOTE_HIDES * a;
+	float tip = min(abs(v_uv.y) / max(v_long, 1.0), 1.0);      // thin at both ends, where it is a line
+	float a = v_light.a * (1.0 - 0.8 * tip * tip * smoothstep(0.5, 2.0, v_long)) * exp(-4.84 * r2) * clamp((scene - v_far) / 0.3, 0.0, 1.0); ALBEDO = v_light.rgb * a; ALPHA = MOTE_HIDES * a;
 }
