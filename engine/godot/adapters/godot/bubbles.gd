@@ -33,7 +33,6 @@ var craft := CraftAir.new(self)    # Atlas, the ship: what their propellers and 
 var held := HeldAir.new(self)      # what clings to her suit and hair when she has been out of the water
 var riders: Array = []             # blockout creature stand-ins [{node, species, next, until, rate}]
 var epoch := 0.0
-var slot := 0
 var live := 0                      # births so far (tests)
 var births := {}                   # source -> count (tests, films)
 var log_on := false                # tests: keep every birth record in 'log'
@@ -91,7 +90,7 @@ func _init() -> void:
 	gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	layers = 1 << 3                  # the eye's own layer (as the motes: the floor map's captures skip it)
 	_xf.resize(SLOTS)
-	_rec_t0.resize(SLOTS); _rec_end.resize(SLOTS)
+	_rec_t0.resize(SLOTS); _rec_end.resize(SLOTS); _places()
 	var dead := Transform3D(Basis(), Vector3.ZERO)
 	for i in SLOTS:
 		_xf[i] = dead
@@ -198,7 +197,7 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 	var t_end := minf(t_cap + dwell, most)
 	var i := _free(t)
 	var xf := Transform3D(Basis(v, _drift_near(t), Vector3(t - epoch, a0, cap)), p)
-	_xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + t_end
+	_xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + t_end; _book(i)
 	multimesh.set_instance_transform(i, xf)
 	multimesh.set_instance_custom_data(i, Color(t_cap, t_end, w, tau))
 	var seed := rng.randf()
@@ -226,8 +225,10 @@ func _will_open(when: float, rec: Dictionary, a: float) -> void:
 
 ## A leg of its way along the underside of rock (roof_air.gd): from p at v m/s for life s, in the place it already has (-1: a new one)
 func slide(i: int, p: Vector3, v: Vector3, a: float, life: float, t: float, seed: float) -> int:
-	if i < 0: i = _free(t); live += 1; births["roof_slide"] = births.get("roof_slide", 0) + 1
+	var fresh := i < 0
+	if fresh: i = _free(t); live += 1; births["roof_slide"] = births.get("roof_slide", 0) + 1
 	var xf := Transform3D(Basis(v, Vector3.ZERO, Vector3(t - epoch, a, p.y + 1.0)), p); _xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + life + 0.05
+	if fresh: _book(i)
 	multimesh.set_instance_transform(i, xf); multimesh.set_instance_custom_data(i, Color(0.0, life + 0.05, 0.2, 0.2)); multimesh.set_instance_color(i, Color(seed, 1.25, 0.0, 1.0)); return i
 func end_slide(i: int, t: float) -> void:
 	_rec_end[i] = t; var c := multimesh.get_instance_custom_data(i); c.g = maxf(t - _rec_t0[i], 0.0); multimesh.set_instance_custom_data(i, c)
@@ -239,7 +240,7 @@ func froth(p: Vector3, v: Vector3, r: float, thick: float, life: float, t: float
 	if p.y >= wy - 0.01: return
 	var i := _free(t)
 	var xf := Transform3D(Basis(v, _drift_near(t), Vector3(t - epoch, r, wy)), p); var w := rise if kind < 2.5 else -0.03
-	_xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + life
+	_xf[i] = xf; _rec_t0[i] = t; _rec_end[i] = t + life; _book(i)
 	multimesh.set_instance_transform(i, xf); multimesh.set_instance_custom_data(i, Color(life, life, w, tau)); multimesh.set_instance_color(i, Color(rng.randf(), kind, clear, thick))
 	live += 1; births[source] = births.get(source, 0) + 1
 
@@ -284,15 +285,34 @@ func find_cap(p: Vector3) -> Dictionary:
 	return {"y": wy, "kind": 0}
 
 ## the newest places filled, for a stage to print: where and how fast each left, how old
-## the next slot whose air is gone: with the jets on some 370 are born a second, and her breath, on its way up for ten seconds and more, must not be written over
+## A place whose air is gone: with the jets on some 370 are born a second, and her breath, on its way up for ten seconds and more, must not be written over.
+## The places are kept by when their air ends, in lists of TENTH s each, so none is searched for. (Until 1 Jan 2027 each birth walked past up to 256 living ones: once the jets have
+## filled the ring that walk took twice as long as the birth itself.) Every place is in one list: the free ones or one of these. When all live, the one with the least left is given up
+const TENTH := 0.1; const LISTS := 512      # (51 s: longer than any air lasts)
+var _next := PackedInt32Array(); var _heads := PackedInt32Array(); var _spare := -1; var _due := 0
+func _places() -> void:
+	_next.resize(SLOTS); _heads.resize(LISTS); _heads.fill(-1); _spare = 0
+	for i in SLOTS: _next[i] = i + 1 if i < SLOTS - 1 else -1
 func _free(t: float) -> int:
-	for k in 256:
-		if _rec_end[slot] + 0.25 < t: break
-		slot = (slot + 1) % SLOTS
-	var i := slot; slot = (slot + 1) % SLOTS
-	return i
+	var now := floori((t - 0.25) / TENTH)
+	if now < _due - 50: _due = now      # (the clock was set back)
+	elif now - _due > LISTS: _due = now - LISTS
+	while _due < now:
+		var q := _due % LISTS if _due >= 0 else posmod(_due, LISTS); _due += 1; var i := _heads[q]; _heads[q] = -1
+		while i >= 0:
+			var then := _next[i]
+			if _rec_end[i] + 0.25 < t: _next[i] = _spare; _spare = i
+			else: _book(i)      # it was given more time (slide)
+			i = then
+	if _spare >= 0: var got := _spare; _spare = _next[got]; return got
+	for k in LISTS:
+		var q := posmod(_due + k, LISTS); var got := _heads[q]
+		if got >= 0: _heads[q] = _next[got]; return got
+	return 0
+## after its end is written down
+func _book(i: int) -> void: var q := posmod(clampi(floori(_rec_end[i] / TENTH), _due, _due + LISTS - 1), LISTS); _next[i] = _heads[q]; _heads[q] = i
 
-func newest(n := 6) -> Array: return range(n).map(func(k): var x: Transform3D = _xf[posmod(slot - 1 - k, SLOTS)]; return [x.origin, x.basis.x, x.basis.z.x, multimesh.get_instance_color(posmod(slot - 1 - k, SLOTS)), x.basis.z.y])
+func newest(n := 6) -> Array: var by := range(SLOTS); by.sort_custom(func(a, b): return _rec_t0[a] > _rec_t0[b]); return by.slice(0, n).map(func(k): var x: Transform3D = _xf[k]; return [x.origin, x.basis.x, x.basis.z.x, multimesh.get_instance_color(k), x.basis.z.y])
 
 func _water_y(p: Vector3) -> float:
 	if services == null or services.water == null: return LagoonWaterField.SURFACE_Y

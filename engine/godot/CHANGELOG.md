@@ -1,5 +1,50 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, ships thread): clear glass, a hull with seams and shade, and three mends (in the game on Gary's card, 2 Jan, 00:37 Bangkok, "Yes, put it in")
+- What you will see: the glass ball is clear to its foot, so her shoes and the cabin's floor show; the hull is made of plates with soft seams, darker where engines, arch and feet meet it; the sky stands in the lacquer as a small bright window instead of a pale wash; at dusk there is light on her face.
+- GLASS, `look/ship_ball.gdshader`. Two blind judges: "a thick, milky green rim and a foggy fade that cuts off the cabin floor". Cause: low in the ball the mirror shows nothing but sand, which reads as fog, and the rim was bent by the full 1.49 into a pane of blue and green. Now the low mirror begins nearer the edge (`from_low`, `mirror_low`) and the rim bends little (`clear_k`). Same weight for an M1 (4,798 instructions, was 4,770).
+- PAINT, `tools/small_sub/paint.py`: seams 10 mm wide (they were 6, finer than a dot of the screen from where one sees the ship, and broke up); a joint each side of the arch's windows and one under the engine's number; `contact`: the shade where two forms meet, asked of the whole ship at four heights over the skin; `tex_mark` b = how deep the coat's own colour stands there. A little more wear on edges. New sheets `assets/vessel/r36`; the models are the same.
+- `tools/small_sub/repaint.py` (new): paints a finished model anew in a minute instead of a five minute build.
+- LACQUER, `look/painted_shell.gdshader` `lac_k`, `lac_at`, `lac_r`, `lac_w`; only the ship's hull asks for it. 17,177 instructions, was 16,818 (2 percent).
+- LIGHT: `vessel_rig.gd` DASH_SEEN 34 to 90 lm: what the displays throw on her face.
+- MENDED, orange teeth along the arch at dusk: the cabin's lamp throws no shadow, so it shone through the arch into the handholds and along its lips, wherever a triangle leaned its way. The arch now keeps its light off itself (`v_core`).
+- MENDED, a small blue ship beside the dash, seen from outside: the hologram's points were drawn towards the eye even when the eye was not before its glass (`small_sea_lens.gdshaderinc` into_case, `small_sea_toy.gdshader`).
+- MENDED, the ship did not go dark after she left it in 5 m of water (8 checks failed): it pushed up for ever to make room under its door while the water's top held it down (`vessel_rig.gd` drive).
+- `tools/ship_studio.gd` (new): one start, then five seconds a picture.
+- Tests: test_ship_body 13, test_ship_start 10, test_ship_lamps 21, test_ship_scars 22, test_sub_model 32, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2; test_sub_play: boarding from every side and in 5 m of water. Not timed on the Mac.
+- Still rough: at blue hour the orange hull turns grey brown.
+
+## 0.6.0-dev (1 Jan 2027, caves thread): the sand at the First Cave's way out has form
+- Gary, card 1 Jan 2027 23:38 Bangkok: "Yes, but fewer stones": 30 stones instead of 67, in uneven groups.
+- What you will see: where she swims out of the cave the floor is no longer a smooth empty bowl. Low drifts lean on the rocks, soft dunes and real ripples run across her way, and a few flat fallen stones lie half sunk at the walls' feet.
+- Root: the ground there is a one-metre grid, sloped as evenly as sand can lie. `tools/rock_cast/sand_waves.py` builds the form itself: drifts from `sand_bank.py`, dunes, and ripples grown by a simulation (Swift-Hohenberg), so that they fork and fade. The paint is the same sand as before, no lighter.
+- Four blind judges in two rounds, both orders: 6.5 to 5.8, 5.8 to 5.0, 6.3 to 5.5, 6.0 to 5.0.
+- The Canyons' own work a tick, 1.11 ms after the last merges (limit 1.0), is .87: air under a roof of rock remembers where each way up ends and keeps its waiting bubbles in order (`roof_air.gd`); a new bubble finds a free place without a search (`bubbles.gd`); a visitor she cannot see does not stroke (`blockout_visitor.gd`, 90 m); `sky_share.gd` keeps its sum.
+- Checks: run_canyons C1 to C10, run_cave_noon 12 of 12, test_level_light, test_roof_air. Mac speed not checked.
+
+## 0.6.0-dev (1 Jan 2027, grass thread): the far meadows wear the long grass's new blades
+- `assets/world/meadow/meadow_beds.bin` grown again with `grow_meadow.py` 0.8.0: the same 342,183 leaves in the same places, each with its own reach, lean and roll, as near by. No leaf goes through anything solid (`test_grass_in_level.gd` L3).
+
+## 0.6.0-dev (1 Jan 2027, grass thread): a patch of grass at the garden's way out (OFF until Gary's yes)
+- `tools/lagoon_dress/grow_kinds.py` 0.4.0 `--patch`: one meadow of its own on open sand, noodle in the middle, paddle round it, low at its front, loose tufts ahead. `world_dress/garden_seagrass.json` at (26, -27.5), 24,924 leaves.
+- `GrassField.plant_file()`; `kit_play.gd` plants the file named by `"grass"` in a level's record, or by `AO_GRASS_GARDEN`. No record names one yet. `tools/lagoon_dress/garden_patch_film.gd` films a thinned corner of a place.
+
+## 0.6.0-dev (1 Jan 2027, grass thread): the long grass up close, no two blades alike
+- What you will see: deep shade at the feet and light ends, so the bed has depth; blades that differ in width, reach, lean and curl; a soft pale vein; a few older, yellower ends. Root: every blade was grown at nearly one width and length and bowed the same way (`grow_meadow.py` 0.7.0).
+- `tools/lagoon_dress/grow_meadow.py` 0.8.0: a blade's own length, lean across and roll vary two to three times as much; same places, same number. `look/ribbon_leaf.gdshaderinc` `vary`: its own width and curl (corners only). `look/ribbon_grass.gdshader`: new greens, `canopy_k`, `fold`, `through_k`, `rib`, `body_mix`. No texture read and no light more per pixel.
+- Paddle and noodle grass keep their look (`GrassField.KINDS`). The outer meadows and the garden's plants take the new light and colours, their blades are not regrown yet.
+- Two blind judges picked it over the old one in all three views (1 Jan).
+- Gary 1 Jan 16:29Z, card "Put the new look of the long grass into the game?": "Yes, put it in".
+## 0.6.0-dev (1 Jan 2027, speed thread): tools for the next Mac run
+- Nothing changes in the game. `mac_session.sh`: `garden_now31` and `garden_fast31` (first start, nightfall, Atlas's scan, both settings), `garden_new31` (the porcelain crab from 1 m, the foxface pair), `garden_fastcard` (Performance pass by pass), `garden_fastnet` (the nets of light every second picture, `AO_NET_EVERY=2`).
+- `test_net_every.gd`: with that switch every second picture has a new net, never an empty one.
+
+## 0.6.0-dev (1 Jan 2027, speed thread): a lamp that throws no shadow no longer costs every surface a program
+- What you will see: the same light, and a place that loads with fewer programs to build: 134 instead of 164 in the small grey place, one in four or five for each solid thing in the garden.
+- ROOT: in Godot 4.7 the first `OmniLight3D` made anywhere says "shadows in six pictures may be needed" (`light_storage.cpp`, `light_omni_set_shadow_mode`), and from then on every surface gets a program for them. None of our lamps ever throws such a shadow.
+- `RoundLamp` (`adapters/godot/round_lamp.gd`) hands the graphics the same lamp without that wish: the ship's cabin and dash, the pools' bounce, the coral trees, the lantern sponges, the glowing colonies. A lamp that does throw a shadow stays an `OmniLight3D`. `AO_ROUND_LAMP=0` = as before, to time it.
+- Tests: `test_round_lamp.gd` (0 of 255 apart in four settings, `--fault` its gleam), `test_place_speed.gd` PS21. Not timed on the Mac yet.
+
 ## 0.6.0-dev (1 Jan 2027, speed thread): nightfall no longer builds the whole place anew
 - What you will see: no long stop when a night begins, and fewer short ones on the swim after it. In the Mac's night swim of 30 Dec the picture stood for 2.8 s (Performance 2.5) at its start and .87 s (.74) about 73 m along.
 - ROOT: settings that stand still are written into the programs as numbers (24 Dec, `ShaderNumbers`), and another number means another program. Nine of those that change at nightfall (how the surface looks from below) stood in the file that nearly every program under water reads: 119 programs were built a second time in the night's second picture, and what was not in view just then was built later, in mid-swim. They are read by the sea's underside alone, so they now stand in a file of their own (`look/shader_numbers_under.gdshaderinc`). In the small grey place 119 programs in one picture became 8 and 4.
