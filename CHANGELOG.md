@@ -4,10 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The way out of a cave glares, then settles (29 Dec, light thread; in the game on Gary's card, 14:16 Bangkok, "The way out only")
-- What you will see: coming out of the First Cave the light is too bright for a moment and glows over the rocks, then her eyes settle. Swimming in is as before.
-- Mended with it: a dark flash half way through the cave's doors, in and out. It was there before the glare.
-- Still rough: the sand outside is pale and flat, which hides some of the settling. Speed on the Mac is not measured.
+## No dark flash in a cave's door, no strip of sand under the horizon (1 Jan 2027, light thread)
+- What you will see: swimming through the First Cave's doors the light no longer drops for a moment, in or out. Low over the garden's sand, no hard band stands under the horizon where the ground falls away (at the big cliff's gap, and toward the Canyons).
+- Her adjusting eye is built but off: Gary compares "way out only" with "both ways" first.
+- Not checked: the full garden (this machine is too small), speed on the Mac.
 
 ## Moonlit night: both moons sit in the sky, and their two lights melt together (30 Dec, sky thread; Gary's card, 30 Dec 09:58 Bangkok, "Yes, put it in")
 - Gary: "Should the warm moon glow affect more things around it?"; "Both moons look pasted on"; "Should we blend the two lighting from warm and cold moon so it's coherent and they don't fight".

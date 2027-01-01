@@ -287,8 +287,9 @@ static func room_says(k: String) -> float:
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
 ## HER EYE TAKES TIME (29 Dec 2026, Gary's card "The way out only"): a room's "ev" is where her eye ends up, not where it is at once. From the dark into the bright it needs a moment to close, so the way out of a cave glares and then settles.
 ## Into the dark it opens at once, by place, as before: slower (ROOM_DARK 3 x as long, as real eyes, or 1.5 x) left the First Cave too dark while she crossed it; four blind judges and Gary kept the old way in.
+## OFF in the game since 1 Jan 2027 (AO_ROOM_EYE=2 = on) until Gary has compared it with both ways (30 Dec: "Maybe both ways (auto exposure) would be better"; tools/eye_course.gd).
 ## Only between a level's rooms, never past the level's own stops or the room's. ROOM_EYE: seconds to do 63 % of the way toward the bright (0 = at once, as before), ROOM_DARK x as long toward the dark (0 = at once)
-static var ROOM_EYE := float(OS.get_environment("AO_ROOM_EYE")) if OS.get_environment("AO_ROOM_EYE") != "" else 2.0
+static var ROOM_EYE := float(OS.get_environment("AO_ROOM_EYE")) if OS.get_environment("AO_ROOM_EYE") != "" else 0.0
 static var ROOM_DARK := float(OS.get_environment("AO_ROOM_DARK")) if OS.get_environment("AO_ROOM_DARK") != "" else 0.0
 const ROOM_LEAP := 4.0            # m in one step: no swimmer does that
 static var _eye_ev := NAN         # the stops her eye is at now; NAN = settled
@@ -817,7 +818,7 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0, view :=
 	if dark_eye > 0.0: _dark_stops = clampf(log(DARK_AIM / maxf(sea_light(maxf(deep, 0.0)), 1e-9)) / log(2.0), 0.0, DARK_MOST)
 	if dark_eye > 0.0 and sky_mood.has("under"): _dark_stops = minf(_dark_stops, MOOD_DARK)
 	target += dark_eye * _dark_stops
-	var lag := room_lag(dt) if _under0 else 0.0; if agx_fx and not is_nan(_eye_ev): agx_fx.veil = _veil0 + (room_dazzle() if _under0 else 0.0)
+	var lag := (room_lag(dt) if _under0 else 0.0) + meter_lag(dt, target); if agx_fx and not is_nan(_eye_ev): agx_fx.veil = _veil0 + (room_dazzle() if _under0 else 0.0)
 	var was := _adapt - _lag      # (the room's part apart: it has its own pace)
 	var a := was + (target - was) * clampf(dt / 0.7, 0.0, 1.0)
 	if absf(a - was) < 1e-4 and absf(target - was) < 1e-4 and absf(lag - _lag) < 1e-4: return
@@ -825,6 +826,29 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0, view :=
 	if cam_attr: cam_attr.exposure_multiplier = pow(2.0, _bias0 + _adapt)
 	exposure = _exp0 * pow(2.0, _adapt); live_exposure = exposure      # (lamps set in the eye's own units read it: while it stayed behind, they grew with every stop her eye opened)
 	RenderingServer.global_shader_parameter_set("water_exposure", exposure)
+
+## TRIAL (1 Jan 2027, Gary 30 Dec: "Maybe both ways (auto exposure) would be better"): her eye sets itself by what she sees (adapters/godot/eye_meter.gd), everywhere, not by where she is. Around the light a place is set for
+## nothing happens (METER_CALM stops either way), so an approved view stays as it is; past that her eye follows METER_K of the rest, opening by METER_UP stops at most and closing by METER_DOWN, slower into the dark
+## (METER_OPEN s for 63 % of the way) than into the light (METER_SHUT). AO_EYE_METER=1 = on
+static var METER := OS.get_environment("AO_EYE_METER") == "1"
+static var METER_AIM := _envf("AO_METER_AIM", 0.2)      # the exposed light (.18 = middle grey) of a view it is at rest with
+static var METER_CALM := _envf("AO_METER_CALM", 0.8)
+static var METER_K := _envf("AO_METER_K", 0.6)
+static var METER_UP := _envf("AO_METER_UP", 1.5)
+static var METER_DOWN := _envf("AO_METER_DOWN", 1.0)
+static var METER_OPEN := _envf("AO_METER_OPEN", 1.6)
+static var METER_SHUT := _envf("AO_METER_SHUT", 0.9)
+var meter: EyeMeter = null; var _meter_ev := 0.0; var meter_sees := 0.0      # what she sees in the camera's units, without the meter's own part
+func meter_lag(dt: float, others: float) -> float:
+	if not METER: _meter_ev = 0.0; return 0.0
+	if meter == null:
+		meter = EyeMeter.new(); if _comp: _comp.compositor_effects = [meter] + _comp.compositor_effects
+	meter.buf_scale = exposure
+	var nits := EyeMeter.seen(meter.lum); if nits <= 0.0: return _meter_ev
+	meter_sees = nits * _exp0 * pow(2.0, others); var off := log(METER_AIM / maxf(meter_sees, 1e-9)) / log(2.0)
+	var to := clampf(METER_K * (signf(off) * maxf(absf(off) - METER_CALM, 0.0)), -METER_DOWN, METER_UP)
+	_meter_ev += (to - _meter_ev) * (1.0 - exp(-dt / (METER_OPEN if to > _meter_ev else METER_SHUT)))
+	return _meter_ev
 
 ## the eye is used to the light on its level's own sand: a garden under 9 m of water has lost 1.2 stops of the lagoon's sun on the way down, and an
 ## eye that lives there opens by as much (the lagoon: 0). Down to 12 m of water (neutral_for); a deeper floor is the dark deep
