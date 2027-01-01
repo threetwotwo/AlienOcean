@@ -78,14 +78,14 @@ varying vec3 v_skin;      // three in one, fragment() to light(): how much a wet
 #include "res://look/coral_tones.gdshaderinc"
 uniform float velvet_k = 0.0;      // 1 = this place's corals wear a soft rim of light (look/coral_skin.gdshaderinc velvet_rim)
 varying vec3 skin_f;     // the paint of its fuzz
+// No paint is ever without a colour altogether (1 Jan 2027). coral_life_paint takes its paint to a power that is nought in full light, and nought to the power nought is no number on the Mac's chip (its quick pow goes by the logarithm); a coral painted at its corners spreads one such corner over whole triangles:
+// a mint plate with 74 corners of no red at all burned white in the night garden (Gary, 30 Dec: "the burning patches within coral"; black chips by day). In the cloud it is one, so no picture from there showed it
+const float PAINT_LEAST = 1e-4;
 #ifndef CORAL_FAR
 varying flat vec2 v_tone;     // a grown kit coral: (10 + its tone, how light)
 #else
 // A coral far off is painted and lit by the water at its corners (28 Dec 2026, speed thread). Its triangles are 2 or 3 pixels wide there, and a chip works on pixels four at a time, so each triangle asked for all of it a dozen times and more: every
 // pixel worked out the same slow sums as its neighbour. A corner is shared by six triangles. What turns fast stays with the pixel: the screen's shade, the fuzz along an outline, the sun, its net and its shadow (tests/test_coral_far.gd)
-// No paint is ever without a colour altogether (1 Jan 2027). coral_life_paint takes its paint to a power that is nought in full light, and nought to the power nought is no number on the Mac's chip (its quick pow goes by the logarithm); a coral painted at its corners spreads one such corner over whole triangles:
-// a mint plate with 74 corners of no red at all burned white in the night garden (Gary, 30 Dec: "the burning patches within coral"; black chips by day). In the cloud it is one, so no picture from there showed it
-const float PAINT_LEAST = 1e-4;
 varying vec3 far_c;       // its paint
 varying vec3 far_u;       // the skin under its fuzz
 varying vec3 far_fill;    // the water's light here (v_fr before the screen's shade)
