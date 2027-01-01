@@ -68,6 +68,7 @@ func filter(_dt: float, inp) -> void:
 		inp.look *= cam_core.look_scale()
 		if want_up: inp.thrust = 0.0; inp.move *= FILM_SWIM
 
+var _met := {}
 func plug_tick(dt: float, services) -> void:
 	var cam = game.cam
 	var eye: Vector3 = game.girl.eye_point()
@@ -78,6 +79,8 @@ func plug_tick(dt: float, services) -> void:
 			var s: Dictionary = n.observe_subject(eye, fwd)
 			if not s.is_empty() and _clear(services, eye, s): subs.append(s)
 	cam_core.step(dt, want_up, zoom_in, eye, fwd, subs, log_.has_clip)
+	var on: Dictionary = cam_core.subject      # a species Atlas does not know: enough good film of it counts, also when it did three things meanwhile (a clip in the log is of one)
+	if not on.is_empty() and not _met.has(on.species) and cam_core.seconds_of(on.species) >= cam_core.NEED: _met[on.species] = true; get_tree().call_group("companions", "met", on)
 	if not cam_core.finished.is_empty():
 		var f: Dictionary = cam_core.finished
 		var depth: float = services.water_y(eye.x, eye.z) - eye.y

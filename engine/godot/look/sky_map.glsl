@@ -15,7 +15,7 @@ layout(set = 0, binding = 4, std140) uniform U {
 	ivec4 area;          // x0, y0 of this piece, the whole map's size
 	ivec4 what;          // MODE, clouds, rain shafts, -
 	vec4 src[3];         // the sun and the two moons: toward it, lux over the air
-	vec4 src_col[3];     // its colour (white = the sun); w = how strongly the sky over a low sun lights the clouds
+	vec4 src_col[3];     // its colour (white = the sun); w of the sun = how strongly the sky over it lights the clouds when it is low; w of a moon = it has a colour of its own (0 = no): how brightly the air round it glows in it
 	vec4 air;            // sea haze x clear, 1 / the map's unit (nits), its blue x, vividness
 	vec4 light;          // brightness of a cloud's sunny side x, of its shade x, silver rim x, how far shade keeps the sky's colour
 	vec4 body;           // softness of the skin, wisps, thickness, how far one sees (m)
@@ -26,10 +26,16 @@ layout(set = 0, binding = 4, std140) uniform U {
 	vec4 wind;           // m/s x, z (Godot), seconds the high clouds have drifted, seed
 	vec4 gain;           // the air x this (so its light on level ground is the clock's), how much of its green goes, the rainbow, how far light wanders inside a cloud (1 = white all through, less = a dark body with a lit rim)
 	vec4 tint;           // ART: the mood's own colour and strength of the air's light (1, 1, 1 = true); how closed the sky is: what lights and veils the low clouds is then the grey deck, not blue air
+	vec4 turn[3];        // from the world's axes to the stars' own; w of the first = the Milky Way's nits (over the map's unit)
+	vec4 low;            // the night's own light, over the sea and overhead (nits over the map's unit); w = how dark the feet of the tall clouds are
+	vec4 high;
+	vec4 glow[3];        // layers of glowing air: colour (over the map's unit), height (rad)
+	vec4 glow2[3];       // how wide (rad), toward this compass (rad), how much to that side, waves in it
 } u;
+layout(set = 0, binding = 7) uniform sampler2D milky_tex;    // tools/sky/grow_milky_way.py, soft (StarField.soft_image)
 struct Cloud { vec4 at; vec4 kind; };                        // centre x, base y, centre z, width (m) | body, turn, height of the box / width, thickness x
 layout(set = 0, binding = 5, std430) readonly buffer B { Cloud c[]; } clouds;
-struct Rain { vec4 at; vec4 kind; };                         // x, z, radius, base (m) | strength, slant, seed, -
+struct Rain { vec4 at; vec4 kind; };                         // x, z, radius, base (m) | strength, slant, seed, how dark
 layout(set = 0, binding = 6, std430) readonly buffer R { Rain r[]; } rains;
 
 const float PI = 3.14159265;
@@ -81,26 +87,52 @@ vec4 mode_ms(ivec2 px) {
 	return vec4(L2 / (1.0 - F), 1.0);
 }
 vec3 dir_of(vec2 uv) { float e = uv.y * uv.y * 0.5 * PI, a = (uv.x - 0.5) * 2.0 * PI; return vec3(cos(a) * cos(e), sin(e), sin(a) * cos(e)); }
+// The night sky's own light: what glows low over the sea and overhead, and the Milky Way, soft as this small map can hold it. It lies in the air's map, so everyone who reads the sky has it: the sea shines under it,
+// clouds take it, the horizon melts into it. look/sky_stars.gdshaderinc lays the fine picture over it (the same numbers there: milky_way())
+float air_wave(vec2 p) {      // soft long waves, 0 .. 1
+	float r = 0.0, a = 0.6; for (int i = 0; i < 3; i++) { vec2 c = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(c, vec2(12.99, 78.23)), dot(c + vec2(1, 0), vec2(12.99, 78.23)), dot(c + vec2(0, 1), vec2(12.99, 78.23)), dot(c + 1.0, vec2(12.99, 78.23)))) * 4375.85); r += a * mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); a *= 0.5; p = p * 2.1 + 3.7; }
+	return r / 1.05;
+}
+vec3 night(vec3 d) {
+	vec3 g = mix(u.low.rgb, u.high.rgb, pow(clamp(d.y, 0.0, 1.0), 0.6));
+	// the air glows by itself, in layers 90 km and higher up: green low, rose above it, stronger to one side, with slow waves in it (every real photo of a dark sky has it)
+	float el = asin(clamp(d.y, 0.0, 1.0)), az = atan(d.z, d.x);
+	for (int i = 0; i < 3; i++) if (u.glow2[i].x > 0.0) {
+		float q = (el - u.glow[i].w) / u.glow2[i].x, side = 0.5 + 0.5 * cos(az - u.glow2[i].y); vec2 at = d.xz / (d.y + 0.16) * 1.6;
+		float wv = 1.0 + u.glow2[i].w * (air_wave(vec2(dot(at, vec2(0.82, 0.57)) * 3.4, dot(at, vec2(-0.57, 0.82)) * 0.9) + float(i) * 7.3) - 0.5) * 2.0;
+		g += u.glow[i].rgb * exp(-q * q) * mix(1.0, side * side * 1.6, u.glow2[i].z) * wv;
+	}
+	if (u.turn[0].w <= 0.0) return g;
+	vec3 s = vec3(dot(u.turn[0].xyz, d), dot(u.turn[1].xyz, d), dot(u.turn[2].xyz, d)), P = normalize(vec3(0.46, -0.30, 0.83)), gc = normalize(vec3(1.0, 0.4, 0.0) - P * dot(vec3(1.0, 0.4, 0.0), P));
+	float gb = asin(clamp(dot(s, P), -1.0, 1.0)), gl = atan(dot(s, cross(P, gc)), dot(s, gc));
+	vec3 c = textureLod(milky_tex, vec2(0.5 - gl * 0.15915494, clamp(0.5 - gb / (2.0 * 0.7330383), 0.0, 1.0)), 0.0).rgb; c *= c * 2.2; float y = dot(c, LUM);
+	return g + max(mix(vec3(y), c, 1.5), 0.0) * (0.55 + 0.8 * y) * (1.0 - smoothstep(0.56, 0.72, abs(gb))) * exp(-0.13 * (1.0 / (d.y + 0.025 * exp(-11.0 * d.y)) - 1.0)) * u.turn[0].w;
+}
+
+// how two moons' lights meet (30 Dec; Gary: "Should we blend the two lighting from warm and cold moon so it's coherent and they don't fight"): gold laid thinly over blue is grey. So a moon's own warm light turns to rose
+// and then violet as it thins out away from its moon, as the last light of an evening does, and there it is already half the other one's colour
+vec3 melt(float c) { return mix(vec3(0.86, 0.50, 2.6), vec3(1.0), pow(clamp(c, 0.0, 1.0), 70.0)); }
 vec4 mode_air(ivec2 px, vec2 size) {
-	vec3 d = dir_of(vec2((float(px.x) + 0.5) / size.x, float(px.y) / (size.y - 1.0))), p = vec3(0.0, RG + 0.02, 0.0), sum = vec3(0.0);
+	vec3 d = dir_of(vec2((float(px.x) + 0.5) / size.x, float(px.y) / (size.y - 1.0))), p = vec3(0.0, RG + 0.02, 0.0), sum = vec3(0.0), warm = vec3(0.0);
 	d.y = max(d.y, 0.0004);
 	float L = hit(p, d, RT);
 	for (int n = 0; n < 3; n++) {
 		if (u.src[n].w <= 0.0) continue;
-		vec3 s = u.src[n].xyz, T = vec3(1.0), got = vec3(0.0); float c = dot(d, s), pr = ph_ray(c), pm = hg(c, 0.78), t0 = 0.0;
+		vec3 s = u.src[n].xyz, T = vec3(1.0), got = vec3(0.0); float c = dot(d, s), pr = ph_ray(c), pm = hg(c, 0.78), t0 = 0.0; bool own = n > 0 && u.src_col[n].w > 0.0; float wide = own ? 0.2 : 1.0; if (own) pm = 0.2 * pm + 0.5 * hg(c, 0.92);      // (damp air close to a moon: its larger drops throw the light on almost straight, a small bright ring in the wide one. ART: wide = what it lifts all over the sky, held back, or its warm light over the night's blue makes the whole night grey)
 		for (int k = 0; k < 40; k++) {
 			float t1 = L * pow(float(k + 1) / 40.0, 2.2), dt = t1 - t0; vec3 q = p + d * (t0 + 0.4 * dt), ra, ex; float mi; t0 = t1;
 			float h = max(length(q) - RG, 0.0); medium(h, ra, mi, ex);
 			vec3 st = exp(-ex * dt), sun = through(q, s);
-			vec3 S = sun * (ra * pr + mi * pm) + ms_at(h, dot(normalize(q), s)) * (ra + mi);
+			vec3 S = sun * (ra * pr * wide + mi * pm) + ms_at(h, dot(normalize(q), s)) * (ra + mi) * wide;
 			got += T * S * (1.0 - st) / max(ex, vec3(1e-9)); T *= st;
 		}
-		sum += got * u.src[n].w * u.src_col[n].rgb;
+		if (own) warm += got * u.src[n].w * u.src_col[n].rgb * melt(c) * u.src_col[n].w; else sum += got * u.src[n].w * u.src_col[n].rgb;
 	}
 	float y = dot(sum, LUM); sum = max(mix(vec3(y), sum, u.air.w), 0.0);      // ART: how vivid the air's colours are drawn (1 = true)
 	// ART: the long way through ozone near a low sun leaves a green belt between gold and blue; painters and film leave it out
 	sum.g = mix(sum.g, min(sum.g, 0.5 * (sum.r + sum.b)), u.gain.y);
-	return vec4(sum * u.tint.rgb * u.air.y * u.gain.x, 1.0);
+	// a moon with a colour of its own keeps it in the air too (30 Dec; Gary: "Should the warm moon glow affect more things around it?"): the mood's blue lay over its glow as well, and it hung there like a sticker
+	return vec4((sum * u.tint.rgb + warm) * u.air.y * u.gain.x + night(d), 1.0);
 }
 vec3 air_at(vec3 d) { return textureLod(air_tex, vec2(atan(d.z, d.x) / (2.0 * PI) + 0.5, sqrt(asin(clamp(d.y, 0.0, 1.0)) / (0.5 * PI)) * (1.0 - 1.0 / float(textureSize(air_tex, 0).y)) + 0.5 / float(textureSize(air_tex, 0).y)), 0.0).rgb; }
 
@@ -128,6 +160,8 @@ mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 vec3 veil_at(vec3 d) { return mix(air_at(d), vec3(u.deck2.y) * vec3(0.80, 0.98, 1.10) * 0.95, u.tint.w); }      // the light of the air between us and a far cloud
 vec3 Lsun[3]; vec3 Ltop; vec3 Lbase; vec3 Lglow; vec3 to_glow;
 void lights(float h_km) { for (int n = 0; n < 3; n++) Lsun[n] = u.src[n].w > 0.0 ? through(vec3(0.0, RG + h_km, 0.0), u.src[n].xyz) * u.src[n].w * u.src_col[n].rgb * u.air.y * min(u.gain.x, 1.0) : vec3(0.0); }
+// a moon with a colour of its own warms what stands close to it, and soon leaves the sky to the other one
+vec3 lamp(int n, float c) { return n > 0 && u.src_col[n].w > 0.0 ? Lsun[n] * melt(c) * mix(0.12, 1.0, pow(clamp(c, 0.0, 1.0), 45.0)) : Lsun[n]; }
 void ambient() {
 	// when the sun is low or just gone, the sky over it is by far the brightest: it lights the side of a cloud that looks that way
 	to_glow = normalize(vec3(u.src[0].x, 0.10, u.src[0].z)); Lglow = 0.30 * u.src_col[0].w * air_at(to_glow) * (1.0 - smoothstep(0.12, 0.40, u.src[0].y)) * smoothstep(-0.30, -0.12, u.src[0].y) * (1.0 - u.tint.w);
@@ -173,6 +207,7 @@ vec4 cumulus(vec3 d, Cloud c, float jit) {
 	float sig = 46.0 * u.body.z * c.kind.w, T = 1.0, t = t0 + 0.012 * jit; vec3 got = vec3(0.0);
 	float lit = 1.0;      // what stands under a front stands in its shade
 	if (u.deck.x > 0.0 && u.deck2.w > 0.0) { vec2 g = cc.xz + u.src[0].xz / max(u.src[0].y, 0.2) * max(u.deck2.x - cc.y - 0.4 * W, 0.0); lit = 1.0 - 0.5 * u.deck.x * front(g, g - u.wind.xy * u.wind.z * u.deck2.x / 800.0 + u.wind.w * 913.0); }
+	float heavy = u.low.w * smoothstep(2800.0, 7000.0, W);      // kilometres of cloud over it: a rain cloud's foot is dark
 	float edge = u.body.x * clamp(2200.0 / W, 0.5, 1.0);      // an edge is so many metres wide, not so much of the cloud: a big cloud is as crisp as a small one
 	vec2 lee = R * normalize(u.wind.xy + vec2(1e-4, 0.0));
 	vec3 glow = to_glow; glow.xz = R * glow.xz;
@@ -194,12 +229,13 @@ vec4 cumulus(vec3 d, Cloud c, float jit) {
 			// light that has bounced inside the cloud goes far deeper than the straight beam: three stages of it, each softer and rounder
 			float fw = hg(cs[n], 0.72) * 4.0 * PI;
 			float x = exp(-od) * (0.52 + 0.075 * u.light.z * fw) + (exp(-od * 0.22) * (0.30 + 0.012 * u.light.z * fw) + 0.15 * exp(-od * 0.05)) * u.gain.w;
-			L += Lsun[n] / PI * x * 0.98 * u.light.x * lit * mix(0.58, 1.06, smoothstep(-0.55, 0.45, dot(normalize(q - vec3(0.5, 0.3 * c.kind.z, 0.5)), s[n])));      // one side in the light, one in a shade that still glows: a cloud is never grey clay
+			L += lamp(n, cs[n]) / PI * x * 0.98 * u.light.x * lit * mix(0.58, 1.06, smoothstep(-0.55, 0.45, dot(normalize(q - vec3(0.5, 0.3 * c.kind.z, 0.5)), s[n])));      // one side in the light, one in a shade that still glows: a cloud is never grey clay
 		}
 		L *= mix(0.66, 1.0, smoothstep(0.03, 0.26, q.y));      // the foot stands in the shade of all that is above it
 		float deep = exp(-max(f, 0.0) * 9.0);
 		L += mix(Lbase, Ltop, smoothstep(0.0, 0.9, up)) * mix(0.55, 1.0, deep) * u.light.y * mix(vec3(0.90, 0.93, 1.16), vec3(1.0), u.tint.w);      // ART: shade leans to violet (STYLE.md), but not under a closed sky
 		if (Lglow.r > 0.0) { float od = 0.0; for (int m = 0; m < 3; m++) od += dens(field(q + glow * (0.03 + 0.07 * float(m)), c, m < 1), u.body.x * 2.0) * 0.07; L += Lglow * (0.7 * exp(-od * sig * 0.9) + 0.3 * exp(-od * sig * 0.15)); }
+		if (heavy > 0.0) { float r = smoothstep(0.06, 0.60, q.y / c.kind.z + 0.16 * (n3(q * 7.0 + c.kind.y) - 0.5)); L *= mix(vec3(1.0), mix(vec3(0.050, 0.062, 0.082), vec3(1.0), r * r * (3.0 - 2.0 * r)), heavy); }
 		got += T * (1.0 - st) * L; T *= st; t += dt;
 	}
 	float hz = exp(-length(cc) / u.body.w);                   // the air between us and it: the sky behind shows through instead
@@ -213,11 +249,13 @@ vec4 rain(vec3 d, Rain r) {      // a grey veil from a cloud's base down to the 
 	float y = d.y / max(length(d.xz), 1e-4) * along + along * along / 12.72e6; float h = y / r.at.w;
 	off += r.kind.y * (1.0 - h) * r.at.w;
 	float x = off / r.at.z; if (abs(x) > 1.6 || h > 1.12) return vec4(0, 0, 0, 1);
-	float st = 0.55 + 0.45 * n2(vec2(x * 9.0 + r.kind.z, h * 0.7)) + 0.3 * (n2(vec2(x * 26.0 + r.kind.z, h * 1.3)) - 0.5);
-	float k = r.kind.x * exp(-x * x * 2.2) * st * (1.0 - smoothstep(0.86, 1.12, h)) * mix(0.72, 1.0, smoothstep(0.0, 0.9, h));
-	float T = exp(-k), hz = exp(-along / u.body.w); vec3 L = mix(Lbase, Ltop, 0.35) * 0.62 * u.light.y;
+	// broad soft folds, denser and thinner by turns, and only a breath of single streaks: a curtain hangs from the whole foot and its rims fade out (29 Dec; before, even thin stripes stood side by side like a comb)
+	float fold = n2(vec2(x * 2.6 + r.kind.z, h * 0.35)), st = 0.35 + 0.85 * smoothstep(0.15, 0.80, fold) + 0.22 * (n2(vec2(x * 8.0 + 1.7 * h + r.kind.z, h * 0.6)) - 0.5) + 0.10 * (n2(vec2(x * 23.0 + 3.0 * h + r.kind.z, h * 1.1)) - 0.5);
+	float k = r.kind.x * exp(-x * x * 2.2) * max(st, 0.0) * (1.0 - smoothstep(0.62, 1.12, h)) * mix(0.80, 1.0, smoothstep(0.0, 0.9, h));      // (its top is lost in the cloud's foot, no edge there)
+	float T = exp(-k), hz = exp(-along / u.body.w); vec3 L = mix(Lbase, Ltop, 0.35 + 0.55 * r.kind.w) * 0.62 * u.light.y;      // (a heavy curtain shades itself from the sea's warm light and keeps the sky's blue)
 	for (int n = 0; n < 3; n++) L += Lsun[n] / PI * 0.05 * (1.0 - u.tint.w) * (1.0 + hg(dot(d, u.src[n].xyz), 0.6) * 6.0);
-	return vec4(L * (1.0 - T) * hz, 1.0 - (1.0 - T) * hz);
+	L *= mix(vec3(1.0), vec3(0.74, 0.96, 1.30), r.kind.w);      // ART: a rain curtain is slate blue, not smoke
+	return vec4(L * (1.0 - r.kind.w) * (1.0 - T) * hz, 1.0 - (1.0 - T) * hz);
 }
 vec2 plane(vec3 d, float h, out float dist) {                 // where a ray meets a height over the curved sea
 	float R = 6.36e6; float b = R * d.y; dist = -b + sqrt(b * b + 2.0 * R * h + h * h); return d.xz * dist; }
@@ -244,7 +282,7 @@ vec4 high(vec3 d, float h, bool ci) {
 	for (int n = 0; n < 3; n++) if (u.src[n].w > 0.0) {
 		float shade = 1.0; vec3 s = u.src[n].xyz;
 		if (!ci) { float b = alto_d(q + s.xz / max(length(s.xz), 0.05) * u.alto.z * 0.34, far); shade = mix(1.0, exp(-1.5 * b), 0.7) + 0.35 * max(x - b, 0.0); }
-		L += Lsun[n] / PI * u.light.x * shade * (0.55 + (ci ? 0.16 : 0.10) * u.light.z * hg(dot(d, s), 0.7) * 4.0 * PI);
+		L += lamp(n, dot(d, s)) / PI * u.light.x * shade * (0.55 + (ci ? 0.16 : 0.10) * u.light.z * hg(dot(d, s), 0.7) * 4.0 * PI);
 	}
 	return vec4(L * (1.0 - T) * hz, 1.0 - (1.0 - T) * hz);
 }

@@ -284,7 +284,7 @@ func _hold() -> void:
 
 ## 0.7.0: mask and depth of every view with the flat materials put on once per pass (a view then costs 3 cheap frames).
 func _scan() -> void:
-	for l in root.find_children("*", "Light3D", true, false): l.visible = false   # flat colours need no light: no shadow maps to draw
+	for l in root.find_children("*", "Light3D", true, false) + root.find_children("*", "RoundLamp", true, false): l.visible = false   # flat colours need no light: no shadow maps to draw
 	for s in ["mask", "depth"]:
 		paused = true
 		vi = 0
