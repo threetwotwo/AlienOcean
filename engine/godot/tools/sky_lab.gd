@@ -5,7 +5,7 @@
 ## FIGURE=her|ship   something small in the picture, so the sky gets its size: she looks up at it, head and shoulders out of the water, or a big ship far off, its bridge lit (the storm lab's grey stand-in)   FIG="14:9:20" = degrees right of the middle, metres away, which way it faces   EYE=0.9 = the camera's height over the sea
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/sky_lab.gd
 extends SceneTree
-const CAMS := {"frame": [0.0, 1.8, 12.0, 70.0], "below": [0.0, -3.2, 14.0, 80.0], "shaft": [1.0, -5.5, 30.0, 62.0], "sun": [12.0, 1.8, 7.0, 62.0], "side": [75.0, 1.8, 9.0, 62.0], "away": [180.0, 1.8, 9.0, 62.0], "wide": [60.0, 2.5, 14.0, 100.0], "high": [40.0, 1.8, 60.0, 80.0], "window": [30.0, -5.0, 48.0, 80.0], "reef": [70.0, -6.5, 4.0, 66.0]}      # degrees from the sun, height over the sea, looking up, field of view
+const CAMS := {"frame": [0.0, 1.8, 12.0, 70.0], "below": [0.0, -3.2, 14.0, 80.0], "shaft": [1.0, -5.5, 30.0, 62.0], "sun": [12.0, 1.8, 7.0, 62.0], "side": [75.0, 1.8, 9.0, 62.0], "away": [180.0, 1.8, 9.0, 62.0], "wide": [60.0, 2.5, 14.0, 100.0], "high": [40.0, 1.8, 60.0, 80.0], "window": [30.0, -5.0, 48.0, 80.0], "up": [0.0, -3.0, 66.0, 100.0], "up_deep": [0.0, -7.0, 66.0, 100.0], "reef": [70.0, -6.5, 4.0, 66.0]}      # degrees from the sun, height over the sea, looking up, field of view
 const HEADS := [[-3, 0.6, -5, 3.0, 1.9, 2.4], [-4.1, 1.75, -5.4, 3.4, 0.5, 2.6], [4, 0.9, -9, 4.6, 2.6, 3.4], [3.2, 2.5, -9.4, 5.2, 0.6, 3.8], [-9, 1.0, -14, 6, 3.4, 4], [1, 0.3, -4, 1.4, 1.0, 1.4], [10, 1.6, -20, 7, 5.0, 6]]
 var wr: WorldRoot; var cam: Camera3D; var deep := float(_env("DEEP", "9")); var stand := Node3D.new()
 var shots := []; var at := -1; var wait := 4; var plays := 0

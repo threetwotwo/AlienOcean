@@ -29,6 +29,7 @@ void fragment() {
 		vec2 o = p - vec2(-0.5, 0.5) * size - vec2(0.034, -0.030); float sign_ = map_atlas(o / 0.0125) * 0.0125; float up = smoothstep(0.7, 1.0, iris); c *= 1.0 - 0.75 * up * (1.0 - smoothstep(0.0, 0.0060, sign_)); c = mix(c, vec3(1.0, 0.98, 0.92), up * (1.0 - smoothstep(-px, px, sign_)));      // whose eyes these are: his sign, the same as on the map and on his key
 	}
 	if (words > 0.0) c = mix(c, texture(page, UV).rgb, words);
+	vec2 strike = tube_strike(p, size * 0.5); c = c * strike.x + STROKE * strike.y;
 	c *= (1.0 + mix(0.085, 0.13, iris) * tube_lines(p, size * 0.5)) * tube_round(p, size * 0.5); vec3 v = normalize(INV_VIEW_MATRIX[3].xyz - w_); mat3 axes = mat3(MODEL_MATRIX);
 	ALBEDO = c * glow * max(in_, optics * 0.30 * exp(-over / 0.0021)) + vec3(0.0016, 0.0030, 0.0036) + ground_edge(w_, v, axes, p, size * 0.5, 0.052, d) + tube_sheen(w_, v, axes, p, size * 0.5);      // unshaded = already in the camera's units
 }
