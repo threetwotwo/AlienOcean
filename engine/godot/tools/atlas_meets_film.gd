@@ -10,9 +10,10 @@ func _meets(): return comp_.atlas.meets if comp_ != null and comp_.atlas != null
 func _shown() -> bool: return _meets() != null and _meets().events.any(func(e): return e[0] == "shown")
 ## She starts near the garden, not at the way in: half a minute less to wait for.
 var placed := false
+func _start() -> Vector3: return w(-3.4, -13.0, -7.9)
 func _pad(t: float):
 	if not placed and m.kit != null and g.ready_done:
-		var b = g.girl.body; placed = true; b.global_position = w(-3.4, -13.0, -7.9); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # as TestLevel.teleport
+		var b = g.girl.body; placed = true; b.global_position = _start(); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # as TestLevel.teleport
 	var k = _meets(); var out = super._pad(t)
 	if k != null and k.busy(): out = Packet.new()      # the player lets go of the sticks and watches: the view must do the rest
 	return out

@@ -48,12 +48,13 @@ vec3 ship_map(vec2 p) {      // p: m on the glass from its middle, y up. Gives l
 	const vec3 SHORE = vec3(0.60, 0.42, 0.22); vec3 c = (over < 0.5 ? mix(sea, SHORE, over * 2.0) : mix(SHORE, rock, over * 2.0 - 1.0)) * (0.30 + 1.05 * clamp(lit, 0.0, 1.0)); float l = abs(fract(under / 2.0) - 0.5); l = (0.5 - l) * 2.0 / slope / sw; c += vec3(0.030, 0.085, 0.120) * (1.0 - smoothstep(0.4, 1.4, l)) * (1.0 - over) * smoothstep(0.30, 0.6, length(up));
 	c = mix(c, vec3(1.0, 0.72, 0.32), rim * smoothstep(0.30, 0.55, length(up)));
 	c = mix(vec3(0.0016, 0.0060, 0.0110), c, smoothstep(0.30, 0.75, g.y));      // nobody has been there
-	float far = length(q); c *= 1.0 - smoothstep(map_open * map_open * 90.0 - 6.0, map_open * map_open * 90.0, far);      // it opens from the ship outward
+	float far = length(q), front = map_open < 1.0 ? map_open * map_open * 90.0 : 1e4; c *= 1.0 - smoothstep(front - 5.0, front, far);      // it opens from the ship outward, behind one bright line
+	if (map_open < 1.0) { float s = (far - front + 1.2) / map_scale; c += vec3(0.40, 0.80, 1.00) * (exp(-s * s / 1.6e-6) * 0.95 + 0.16 * exp(s / 0.012) * step(s, 0.0)) * smoothstep(0.0, 0.12, map_open) * (1.0 - smoothstep(0.62, 0.90, map_open)); }
 	if (map_ping >= 0.0) { float s = far - map_ping; c += vec3(0.30, 0.85, 0.62) * exp(-s * s / 1.2) * (1.0 - map_ping / 62.0) + vec3(0.02, 0.10, 0.09) * smoothstep(-16.0, 0.0, s) * step(s, 0.0); }
 	c = max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, map_rich), vec3(0.0)); float dots = 0.0, dark = 0.0; for (int i = 0; i < 30; i++) { if (map_way[i].z == 0.0) continue; float r = map_way[i].z > 0.0 ? 0.0013 : 0.0021, d = length(p - map_way[i].xy) - r; dots = max(dots, abs(map_way[i].z) * (1.0 - smoothstep(-px, px, d))); dark = max(dark, abs(map_way[i].z) * (1.0 - smoothstep(0.0, 0.0020, d))); }
 	c = mix(c * (1.0 - 0.5 * dark), vec3(0.90, 0.97, 1.0), dots);
 	for (int i = 0; i < 8; i++) {
-		int k = int(map_marks[i].w + 0.5); if (k == 0) continue;
+		int k = int(map_marks[i].w + 0.5); if (k == 0 || length(map_marks[i].xy - MAP_SHIP) * map_scale > front) continue;
 		vec2 m = map_turn(p - map_marks[i].xy, map_marks[i].z); float s = k == 4 ? 0.0046 : 0.0145; if (length(m) > s * 2.2) continue; vec2 u = m / s;
 		float d = (k == 1 ? map_atlas(u) : k == 2 ? map_ship(u) : k == 3 ? map_door(u) : length(u) - 1.0) * s; c *= mix(1.0, 0.10, 1.0 - smoothstep(0.0, 0.0050, d)); c = mix(c, k == 4 ? vec3(0.42, 1.0, 0.50) : vec3(1.0, 0.98, 0.92), 1.0 - smoothstep(-px, px, d));
 	}

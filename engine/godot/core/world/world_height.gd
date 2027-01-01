@@ -87,7 +87,7 @@ func substrate_at(gx: float, gz: float) -> Dictionary:
 	if fx < 0.0 or fz < 0.0 or fx > nx - 1 or fz > nz - 1: return {"zone": -1, "loose": 0.0, "hard": 0.0, "shelter": 0.0}
 	var zi := (clampi(roundi(fz), 0, nz - 1) * nx + clampi(roundi(fx), 0, nx - 1)) * 4
 	var i := mini(int(fx), nx - 2); var j := mini(int(fz), nz - 2); var tx: float = fx - i; var tz: float = fz - j
-	var v := [0.0, 0.0, 0.0]
+	var v := PackedFloat64Array([0.0, 0.0, 0.0])
 	for ch in 3:
 		var a := lerpf(substrate[(j * nx + i) * 4 + 1 + ch], substrate[(j * nx + i + 1) * 4 + 1 + ch], tx)
 		var b := lerpf(substrate[((j + 1) * nx + i) * 4 + 1 + ch], substrate[((j + 1) * nx + i + 1) * 4 + 1 + ch], tx)
@@ -133,10 +133,10 @@ func flank_rect() -> Rect2: return Rect2(_fl_lo, _fl_hi - _fl_lo)
 
 static func sample(g: Dictionary, x: float, z: float) -> float:
 	## bilinear height (m, sea level 0) in the island frame, clamped at the grid's edge
-	var fx := clampf((x - g.x0) / g.cell, 0.0, g.nx - 1.001); var fz := clampf((z - g.z0) / g.cell, 0.0, g.nz - 1.001)
+	var x0: float = g.x0; var z0: float = g.z0; var cell: float = g.cell; var nx: int = g.nx; var nz: int = g.nz
+	var fx := clampf((x - x0) / cell, 0.0, nx - 1.001); var fz := clampf((z - z0) / cell, 0.0, nz - 1.001)
 	var i := int(fx); var j := int(fz); var tx: float = fx - i; var tz: float = fz - j
 	var h: PackedFloat32Array = g.h
-	var nx: int = g.nx
 	var a := lerpf(h[j * nx + i], h[j * nx + i + 1], tx)
 	var b := lerpf(h[(j + 1) * nx + i], h[(j + 1) * nx + i + 1], tx)
 	return lerpf(a, b, tz)

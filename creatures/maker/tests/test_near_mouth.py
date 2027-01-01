@@ -113,6 +113,17 @@ def test_the_body_lies_under_a_gill_covers_edge_and_just_before_it():
     old = (V + near._under(V, np.zeros_like(V), i, X, G, q, m))[:, 1]; assert old[0] > 0 and old[1] > -0.0005      # planted: as an edge without a thickness
 
 
+def test_a_gill_pockets_wall_lies_under_the_skin_as_it_is_now():
+    """a thin red strip beside the trevally's slit when its cover lifts: the body's skin had gone in under the cover and the lining behind it stood out of it"""
+    from scipy.sparse import eye
+    y = np.linspace(0, 0.05, 7); h = len(y) - 1; sheet = lambda x, z: np.array([[a, b, z] for a in x for b in y]); xc, xb = np.linspace(-0.04, 0, 9), np.linspace(-0.01, 0.04, 11)      # the cover, a hair over the body, whose rim lies tucked in under it
+    V = np.r_[sheet(xc, 0.003), sheet(xb, 0.0)]; at = lambda o, i: (o + i * len(y) + np.arange(len(y))).tolist(); nb = len(xc) * len(y); quads = [[o + i * len(y) + j, o + (i + 1) * len(y) + j, o + (i + 1) * len(y) + j + 1, o + i * len(y) + j + 1] for o, m in ((0, len(xc)), (nb, len(xb))) for i in range(m - 1) for j in range(h)]
+    loop = lambda c, b: c[:h] + [c[h]] + b[1:h][::-1]; loop0 = loop(at(0, len(xc) - 1), at(nb, 0)); R0 = [loop0[0]] + loop0[1:h] + [loop0[h]] + loop0[h + 1:]; n = len(V)
+    wall = np.array([[-0.005, a, 0.0009] for a in y] + [[0.002, a, 0.0005] for a in y[1:h]][::-1]); rows = [R0, list(range(n, n + 2 * h))]; V = np.r_[V, wall]; on = np.arange(len(V)) < n      # (its body side stands 0.0005 out of the body's skin: planted)
+    W = near._beneath(V, quads, ['body'] * len(quads), eye(len(V), format='csr'), [rows], on); assert np.array_equal(W[:n], V[:n]) and np.allclose(W[n:n + h + 1], V[n:n + h + 1])      # the skin stays, and so does the wall that lies deep enough under its cover (and over the body, whose skin is not its own)
+    assert (W[n + h + 1:, 2] < -0.9 * near.UNDER).all(), W[n + h + 1:, 2]
+
+
 def test_a_grown_lip_wears_its_coat_evenly():
     """ribs like a hose round an open mouth (snapper, sergeant major): four rows of lip on four texels, and all the other rows as they were"""
     V, faces, uv, tags, G = ring(); S = G['skin']; V[S[1]] = V[S[0]] + 0.7 * (V[S[2]] - V[S[0]]); u = NM.lip_coat(V, faces, uv, tags, G); at = {v: (r, j) for r, g in enumerate(S) for j, v in enumerate(g)}; n = len(S) - 1
@@ -171,11 +182,23 @@ def test_a_tongue_has_no_slit_and_leaves_the_throat_open():
 
 
 def test_the_inside_of_a_lip_takes_the_mouths_own_colour():
-    """a grey rubber ring inside the snapper's upper lip: the snout's coat ran on to the last of the lip's own rows. 0 at the seam and on every skin outside it, 1 where the lining takes over, rising all the way"""
+    """a grey rubber ring inside the snapper's upper lip: the snout's coat ran on to the last of the lip's own rows. a share of it at the seam, none past the lip's turn, 1 where the lining takes over, rising all the way"""
     V, faces, uv, tags, grid = ring(); w = NM.lip_in(V, grid); G = grid['inside']
-    assert w.min() >= 0 and w.max() <= 1 and np.allclose(w[grid['skin'][1:]], 0) and np.allclose(w[G[0]], 0)
+    S = grid['skin']; assert w.min() >= 0 and w.max() <= 1 and np.allclose(w[G[0]], NM.LIP_BLUSH[0]) and (np.diff(w[S], axis=0) <= 1e-9).all() and np.allclose(w[S[min(NM.LIP_ROWS[0], len(S) - 1):]], 0)      # (it begins a little before the edge, or grey stands hard against pink)
     n = min(NM.TURN_IN, len(G) - 1); room = NM._room(V, G, n); full = room == n; assert full.sum() > 4      # (toward the corner there are fewer rows of it)
     m = w[G[:n + 1]][:, full]; assert (np.diff(m, axis=0) > 0).all() and np.allclose(m[-1], 1), m
+
+
+def test_the_lining_behind_the_lip_is_no_skin_again():
+    """a hard pale thread round the corner of a wide open mouth: the plain map's lining begins in the lip's skin, but this level's own lip has gone over into the mouth's tissue by then (snapper, 29 Dec)"""
+    from creature_maker.blender import interior as IN
+    n, per = 256, 8; ring_ = lambda r: [r * per + m for m in range(per)]; F, U = [], []; x = lambda r: 0.04 + 0.05 * r
+    for r in range(9):
+        for m in range(per): m1 = (m + 1) % per; F.append([ring_(r)[m], ring_(r)[m1], ring_(r + 1)[m1], ring_(r + 1)[m]]); U.append([(x(r), m / per), (x(r), (m + 1) / per), (x(r + 1), (m + 1) / per), (x(r + 1), m / per)])
+    T = ['cavity'] * len(F); C = dict(faces=F, ftag=T, uv=U, openings=dict(cavity_rows=[ring_(r) for r in range(10)])); lo, hi = IN.island_box(C); own = [[tuple(0.02 + 0.96 * (np.array(q) - lo) / (hi - lo)) for q in f] for f in U]
+    base = np.full((n, n, 3), (200, 90, 100), np.uint8); k = int(n * (0.02 + 0.96 * 0.5 * 0.05 / (hi[0] - lo[0]))); base[:, :k] = (190, 190, 210); NR = dict(V=np.zeros((80, 3)), VN=np.ones((80, 3)), faces=F, uv=own, tags=T, tongue=np.full((80, 2), np.nan)); mouth = (0.5, 0.35, 0.35)
+    b, _, _ = IN.near_lining(base, base, NR, mouth, C); old, _, _ = IN.near_lining(base, base, NR, mouth); grey = lambda q: (q[:, n:, 0].astype(int) - q[:, n:, 1] < 40).mean(); assert grey(old) > 0.02 and grey(b) == 0, (grey(old), grey(b))
+    assert np.array_equal(b[:, n + n // 8:], old[:, n + n // 8:])      # ... and only its first strip is touched
 
 
 def test_the_mouths_floor_begins_behind_the_gum():
@@ -284,3 +307,22 @@ def test_a_gill_slit_with_a_corner_in_it_still_gets_its_rolled_edge():
     n = [np.cross(P[f], P[np.roll(f, -1)]).sum(0)[2] for f, t in zip(F2, tags2) if t == 'body']; assert min(n) > 0 and 0.5 * sum(n) == pytest.approx(0.01 * (m * m - 3))      # nothing torn, nothing folded, every bit of skin there once
     assert all(np.allclose(np.asarray(u), P[f][:, :2] + 200.0) for f, u, t in zip(F2, uv2, tags2) if t == 'body')      # ... each with its own place on the map
     odd = [list(f) for f in faces]; k = next(k for k, f in enumerate(odd) if f == [at(1, 2), at(2, 2), at(2, 3), at(1, 3)]); odd[k] = odd[k][:3]; u = list(uv); u[k] = u[k][:3]; assert NM.rows(odd, u, tags, len(V))[-1]['flat'] == 1      # planted: a slit it cannot roll is counted
+
+
+def test_a_lifted_cover_shows_gills_and_the_covers_own_pale_inside():
+    """behind the snapper's lifted cover stood 12 texels of blurred red, and the inside of the cover wore the coat's blue and gold stripes (29 Dec; the plain levels' map, stretched)"""
+    from creature_maker.blender import interior
+    rows, per = 6, 28; h = per // 2; F, U, T, R, base_v = [], [], [], [], 0
+    for k in range(2):
+        g = [[base_v + r * per + m for m in range(per)] for r in range(rows)]; R.append(g); base_v += rows * per; x = lambda r: 0.70 + 0.14 * k + 0.12 * r / (rows - 1)
+        for r in range(rows - 1):
+            for m in range(per): m1 = (m + 1) % per; F.append([g[r][m], g[r][m1], g[r + 1][m1], g[r + 1][m]]); U.append([(x(r), 0.05 + 0.9 * m / per), (x(r), 0.05 + 0.9 * (m + 1) / per), (x(r + 1), 0.05 + 0.9 * (m + 1) / per), (x(r + 1), 0.05 + 0.9 * m / per)]); T.append('gill')
+    c0 = base_v; F.append([c0, c0 + 1, c0 + 2]); U.append([(0.04, 0.04), (0.5, 0.04), (0.04, 0.92)]); T.append('cavity'); n = 256; coat = (90, 120, 230); base = np.full((n, n, 3), coat, np.uint8); base[:, : n // 2] = (120, 60, 66); orm = np.full((n, n, 3), 90, np.uint8)
+    C = dict(faces=F, ftag=T, uv=U, openings=dict(gill_rows=R), mouth_paint=dict(mouth=(0.5, 0.35, 0.35), gill=(0.55, 0.035, 0.028))); lo, hi = interior.island_box(C); own = [[tuple(0.02 + 0.96 * (np.array(q) - lo) / (hi - lo)) for q in f] for f in U]; NR = dict(V=np.zeros((c0 + 3, 3)), VN=np.ones((c0 + 3, 3)), faces=F, uv=own, tags=T, tongue=np.full((c0 + 3, 2), np.nan))
+    b, o, u = interior.near_lining(base, orm, NR, (0.5, 0.35, 0.35), C); b0, _, u0 = interior.near_lining(base, orm, NR, (0.5, 0.35, 0.35)); assert b.shape == b0.shape == (n, 2 * n, 3) and np.array_equal(b[:, n:], b0[:, n:]) and np.allclose(u[-1], u0[-1])      # the mouth keeps its half
+    f = b.astype(float); at = lambda k, r, m: f[int((1 - m) * n), int(r * 2 * n)]; mid = lambda i: np.mean(u[i], 0); m = round(interior.NEAR_TOOTH[0] * n); assert np.array_equal(b[:, :m], b0[:, :m]) and all(m / n / 2 <= x <= 0.5 for i, t in enumerate(T) if t == 'gill' for x, _ in u[i])
+    for k in range(2):
+        cell = lambda r, c: k * (rows - 1) * per + r * per + c; body, cover, room = mid(cell(3, h + 7)), mid(cell(1, 6)), mid(cell(3, 6)); p, q, g = at(0, *body), at(0, *cover), at(0, *room); assert p[0] > 2.5 * p[2] and q[0] / q[2] > 2 * coat[0] / coat[2] and q[0] > q[1] and g[0] > 2.5 * g[2], (p, q, g)      # blood red; behind the cover's edge a rose with the coat's tint in it, not the coat; and deeper in under the cover the gills again, that fill the room there (all of it rose was a plaster over the moon wrasse's slit)
+        a, z = u[cell(3, h + 2)], u[cell(3, per - 3)]; x = int(np.mean(a, 0)[0] * 2 * n); y0, y1 = sorted(int((1 - np.mean(e, 0)[1]) * n) for e in (a, z)); line = f[y0:y1, x, 0]; assert (np.diff(np.sign(np.diff(line))) != 0).sum() > 30 and np.ptp(line) > 25      # single threads
+        across = f[int((1 - body[1]) * n), int(u[cell(0, h + 7)][0][0] * 2 * n):int(u[cell(rows - 2, h + 7)][2][0] * 2 * n)].sum(-1); assert (np.diff(across) > 25).any()      # a tip's pale edge over the shade under it
+    flat = interior.leaves(np.tile(np.linspace(0, 1, 64), (64, 1)), np.tile(np.linspace(0, 1, 64)[:, None], (1, 64)), (0.55, 0.035, 0.028))[0]; assert np.isfinite(flat).all() and flat.max() <= 1.0

@@ -9,6 +9,7 @@ const BodyLen := preload("res://core/m04_body/body_lengths.gd")
 const Viewfinder := preload("res://adapters/godot/ui/viewfinder.gd")
 
 @export_file("*.json") var profile := ""
+const OwnLightPlace := preload("res://adapters/godot/own_light_place.gd")
 var g: GameRoot
 var ui: PlayerUI
 var kit: FieldKit
@@ -27,6 +28,8 @@ func _ready() -> void:
 	if g == null: g = make_game(profile)
 	add_child(g)
 	if g.kit_level.has("place"): g.adopt_grass()      # a real place: the water's sway in all that is soft
+	var beds := OS.get_environment("AO_GRASS_GARDEN") if OS.get_environment("AO_GRASS_GARDEN") != "" else str(g.kit_level.get("grass", ""))      # meadows of its own (GrassField.plant_file); AO_GRASS_GARDEN: a file to try
+	if beds != "" and g.grass != null: g.grass.plant_file(beds)
 	g.cam.yaw = g.level.yaw; g.cam.pitch = -0.08
 	g.girl.body.motor.swimmer.yaw = g.level.yaw; g.girl.body.motor.swimmer.target_yaw = g.level.yaw
 	if g.reader == null: g.reader = preload("res://adapters/godot/input_reader.gd").new(); add_child(g.reader)
@@ -37,5 +40,15 @@ func _ready() -> void:
 		ui.graphics_set = func(n: String): _preset = n; Graphics.apply(get_viewport(), g.world_root.light, n); Graphics.save(n)
 	kit = FieldKit.new(); kit.name = "FieldKit"; add_child(kit); kit.setup(g, ui)
 	view = Viewfinder.new(); view.name = "Viewfinder"; view.kit = kit; add_child(view)
-	KeptShade.at_once(get_tree(), g.cam)
+	KeptShade.at_once(get_tree(), g.girl.eye_point())
+	# corals, rock and sand without Godot's light while the one sun is all that shines; both kinds of program are built while the place loads (a lamp may come on)
+	if ReefCell.light_ours:
+		for own in [false, true]:
+			ReefCell.light_ours = own
+			for c: ReefCell in get_tree().root.find_children("*", "ReefCell", true, false): c.settle(); c._wear_far(true)
+			FirstPicture.rest(get_tree(), g.cam)
+	if OwnLightPlace.on:
+		for p in get_tree().root.find_children("*", "ScenePlace", true, false):
+			var o := OwnLightPlace.follow(p); var draw := FirstPicture.rest.bind(get_tree(), g.cam)
+			for want in [false, true]: o.wear(want); (p.sand_split.all_kinds(draw) if p.sand_split != null else draw.call())
 	if g.kit_level.has("place"): FirstPicture.rest(get_tree(), g.cam)

@@ -6,7 +6,7 @@
 ##   clean    core/m35_lives/clean.gd: a shade with a cleaner shrimp on its ledge (blockout_cleaner.gd; its file holds "perch" and "hold" too, baked by tools/blockout/cleaner_place.gd)
 extends Node3D
 
-const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd"), "couple": preload("res://core/m35_lives/couple.gd"), "clean": preload("res://core/m35_lives/clean.gd")}
+const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd"), "couple": preload("res://core/m35_lives/couple.gd"), "shy": preload("res://core/m35_lives/shy_pair.gd"), "clean": preload("res://core/m35_lives/clean.gd")}
 const Cleaner := preload("res://blockout/blockout_cleaner.gd")
 const Sim := preload("res://blockout/family_sim.gd")
 const Ground := preload("res://core/m35_lives/graze.gd").Ground
@@ -36,7 +36,7 @@ func _ready() -> void:
 	if rec.mind in ["shade", "clean"]:
 		n = int(rec.get("count", 5)); params = {"most": float(d.get("dark", 0.22))}.merged(params, true); mind.setup(d.spots.map(func(q): return {"p": Vector3(q[0], q[1], q[2]), "open": float(q[3]), "out": Vector3(q[4], 0, q[5]), "front": q[6] == 1}), n, seed_, params)
 		if rec.mind == "clean": mind.open_house(_v(d.hold.p), _v(d.hold.face), _v(d.hold.before), float(d.hold.side))
-	elif rec.mind == "couple":
+	elif rec.mind in ["couple", "shy"]:
 		n = 2; mind.setup(d.spots.map(func(q): return {"p": _v(q.p), "n": _v(q.n).normalized()}), _v(d.back), seed_, params); mind.rounds = d.get("rounds", []).map(func(l): return l.map(_v))
 		if d.has("blue"): mind.sky = {"p": _v(d.blue.p), "side": _v(d.blue.side), "from": d.blue.from.map(func(i): return int(i))}
 	else:
@@ -54,7 +54,9 @@ func _make_silt() -> void:                    # a jet of water lifts a handful o
 	_fog = MultiMesh.new(); _fog.transform_format = MultiMesh.TRANSFORM_3D; _fog.use_custom_data = true; _fog.mesh = ball; _fog.instance_count = Silt.MOST; _fog.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _fog; mi.material_override = sm; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
-func study(id: String) -> void: if id != "" and mind.has_method("study"): mind.study()
+## Atlas looks at one of them (adapters/godot/atlas_plug.gd): it hangs still for him, its side to his light, if its kind can.
+func study(id: String) -> void: if mind.has_method("study"): mind.study(int(id.get_slice("_", 1)) if id != "" else -1)
+func broadside(id: String) -> Vector3: return mind.broadside(int(id.get_slice("_", 1))) if mind.has_method("broadside") else mind.fish[int(id.get_slice("_", 1))].face
 
 func far() -> bool: return _eye.distance_to(_mid) > FAR_LEN * float(mind.p.len)
 
@@ -72,7 +74,7 @@ func plug_tick(dt: float, services) -> void:
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 	if what != "": _near_s = _near_s + dt if _eye.distance_to(_mid) < 7.0 and not mind.fish.any(func(f): return f.state == mind.State.FLEE) else 0.0
 	if far(): return
-	school.advance(dt, false)
+	school.advance(dt, false); if mind.has_method("spines"): for i in mind.fish.size(): school.gait.raise[i] = int(mind.spines(i))
 	for q in s.felt:
 		var at: Vector3 = q[3]; took[q[1]] = took.get(q[1], 0) + 1
 		if q[1] == "pick": _leave(at)
@@ -102,4 +104,4 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized())
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "%s_%d" % [rec.mind, best.i], "species": String(rec.species), "name": rec.get("label", String(rec.species).capitalize()), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == mind.State.FLEE or rec.mind == "couple" and best.state == mind.State.HIDE or mind.get("wary") == true or best.state == mind.State.get("HELD", -1) else 1.0, "wary": mind.get("wary") == true, "doing": mind.DOING[best.state]}
+	return {"id": "%s_%d" % [rec.mind, best.i], "species": String(rec.species), "name": rec.get("label", String(rec.species).capitalize()), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == mind.State.FLEE or rec.mind in ["couple", "shy"] and best.state == mind.State.HIDE or mind.get("wary") == true or best.state == mind.State.get("HELD", -1) else 1.0, "wary": mind.get("wary") == true, "doing": mind.DOING[best.state]}

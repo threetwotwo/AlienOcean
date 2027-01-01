@@ -22,6 +22,7 @@ var brig = BodyRig.new()
 var mq: Node3D = null
 var wq = null
 var benv := {}
+var soft_top := Callable()     # where the grass's tips are, for her hands (GrassField.grass_top); given before her first tick
 var pose := {}
 var head_visible := true
 var senses = null              # BrainSenses (adapters/godot/brain_senses.gd): what her brain sees and hears; null = nothing
@@ -53,7 +54,7 @@ func tick(dt: float, inp, water, t: float) -> void:
 	var p: Vector3 = body.global_position
 	s.config.surface_y = water.water_y(p.x, p.z, t) if water.level > -999.0 else -1000.0
 	if wq == null:
-		wq = WorldQuery.new(get_world_3d(), 1); wq.exclude.append(body.get_rid()); benv = wq.as_env()
+		wq = WorldQuery.new(get_world_3d(), 1); wq.exclude.append(body.get_rid()); benv = wq.as_env(); benv["soft_top"] = soft_top
 	if senses != null and senses.wq == null: senses.wq = wq; senses.hears = hear; add_to_group("her_ears")      # (her_ears: whatever makes a sound calls hear on this group)
 	if senses != null: var seen_ = brig.brain_out.get("focusId"); senses.watched = "" if seen_ == null else String(seen_)
 	wq.top = s.pos.y + 0.05      # floor rays start at the eye (from higher up a cave roof reads as floor)
@@ -133,12 +134,21 @@ func lie_share() -> float:
 	var fwd := Vector3(-sin(s.yaw) * cos(s.pitch), sin(s.pitch), -cos(s.yaw) * cos(s.pitch))
 	return smoothstep(0.35, 0.85, line.dot(fwd)) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0))) * (1.0 - clampf(float(pose.get("holdW", 0.0)), 0.0, 1.0))      # (riding or seated the camera is the ride's)
 
+## What her hand touches or reaches for as she swims past it (feel_along.gd), or INF.
+func touching() -> Vector3: return brig.along.touching() if not pose.is_empty() else Vector3.INF
+
 ## Where her body lies as she swims: the hips and the line from them through her chest (empty for the grey swimmer).
 ## The camera stays over that line; the look alone does not say it, her body follows a turn of the look 20 deg behind.
 func lie_line() -> Array:
 	if pose.is_empty() or BodyLen.girl_bind().is_empty(): return []
 	var hips: Vector3 = (pose.pelvisMat as Transform3D).origin
 	return [hips, ((pose.chestMat as Transform3D).origin - hips).normalized()]
+
+## The lower edge of her jacket at her back, left, middle and right of it (the made girl's; her pelvis carries it): no lower the player's picture goes when it tilts to her hands.
+const HEM := [Vector3(-0.11, -0.078, 0.085), Vector3(0, -0.078, 0.103), Vector3(0.11, -0.078, 0.085)]
+func jacket_hem() -> Array:
+	if pose.is_empty() or BodyLen.girl_bind().is_empty(): return []
+	var P: Transform3D = pose.skel["pelvis"]; return HEM.map(func(q: Vector3) -> Vector3: return P * q)
 
 ## How far she is on her feet, 0..1 (the camera looks over her pack then); 0 for the grey swimmer.
 func stand_share() -> float:

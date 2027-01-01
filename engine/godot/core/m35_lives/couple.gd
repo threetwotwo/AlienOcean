@@ -185,7 +185,7 @@ func _next(f: One, o: One) -> void:
 		front = f.i if (f.pos - o.pos).dot(_along(fish[0].spot)) > 0.0 else o.i; _to(f, State.OUT); _to(o, State.OUT); return
 	if over and o.state == State.WAIT: dir = -dir; turns += 1; mood = _rng.randf_range(0.6, 1.7); _say(f.i, "turn"); ahead = maxi(f.spot * dir, o.spot * dir) * dir; over = false      # no free water to the blue from here: they turn along the face
 	elif over or leg >= next_blue and (sky.is_empty() or f.spot in sky.from and o.spot in sky.from): f.hold = f.t + 0.5; return      # it waits until the other has done
-	f.spot = ahead + dir; _to(f, State.GO)
+	f.spot = ahead + dir if ahead + dir >= 0 and ahead + dir < spots.size() else o.spot - dir if o.spot - dir >= 0 and o.spot - dir < spots.size() else o.spot + dir; _to(f, State.GO)      # (they turned with one at each end of a short face: beside its mate)
 func snout(f: One) -> Vector3: return f.body.pos + f.body.fwd() * f.len * 0.5
 func _shelter(f: One) -> Vector3: return _haven() + Vector3(0.0, 0.22, 0.0) * (1.0 if f.i == 0 else -1.0)
 

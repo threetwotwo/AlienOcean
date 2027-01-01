@@ -51,6 +51,7 @@ layout(push_constant, std430) uniform P { ivec4 to; } p;
 void main() { ivec2 q = ivec2(gl_GlobalInvocationID.xy); int n = p.to.w; if (any(greaterThanEqual(q, ivec2(n)))) return;
 	float d = texelFetch(depth, q, 0).r; imageStore(kept, ivec3(p.to.x + q.x, p.to.y + n - 1 - q.y, p.to.z), vec4(d <= 0.0 ? 1.0 : 1.0 - d)); }"      # (depths run the other way: 1 at the camera, 0 = nothing there)
 	var rd: RenderingDevice; var sh := RID(); var pipe := RID(); var near := RID(); var kept := RID(); var to := Vector4i.ZERO; var go := false; var done := 0
+	var job := []; var before := 0      # the tile it was asked for last [ring, tile], and how many it had drawn by then
 	func _init() -> void: effect_callback_type = EFFECT_CALLBACK_TYPE_PRE_OPAQUE; RenderingServer.call_on_render_thread(_make)
 	func _make() -> void:
 		rd = RenderingServer.get_rendering_device(); if rd == null: return
@@ -84,16 +85,16 @@ static func take(root: Node) -> void:
 		if not root.get_tree().node_added.is_connected(k._came): root.get_tree().node_added.connect(k._came)
 
 ## While a place loads nobody sees the pictures: all of it is drawn here, in the pictures FirstPicture.rest makes, a dozen tiles in each, so the first picture she sees has these shadows (else Godot's map would serve for her first
-## hundred, and every program would be built for both). eye: where she will look from.
+## hundred, and every program would be built for both). eye: where she will look from (her own eye: the game's camera still stands at 0, 0, 0 then, and until 29 Dec 2026 these tiles lay round that).
 const AT_ONCE := 12
-static func at_once(tree: SceneTree, eye: Camera3D) -> void:
+static func at_once(tree: SceneTree, eye: Vector3) -> void:
 	if not ON or not FirstPicture.on or not SunScreenEffect.ON or RenderingServer.get_rendering_device() == null: return
 	for r in tree.root.find_children("*", "Node3D", true, false): if r is ScenePlace or (r.name == &"Lagoon" and r.get_parent() is GameRoot): take(r)
 	for k: KeptShade in tree.get_nodes_in_group(&"kept_shade"):
 		if not is_instance_valid(k.light) or k._roots.is_empty(): continue
 		k.light.shadow_enabled = false
 		for i in 200:
-			k._step(eye.global_position); while k.cams.size() < AT_ONCE: k.cams.append(k._camera(PX))
+			k._step(eye); while k.cams.size() < AT_ONCE: k.cams.append(k._camera(PX))
 			if not k.strangers.is_empty(): break
 			FirstPicture.rest(tree); if k.on and k._next().is_empty(): break
 		while k.cams.size() > WORKERS: k._part(k.cams.pop_back())
@@ -104,7 +105,11 @@ var _known := {}; var _new := []      # what is kept already (instance ids); wha
 func _came(n: Node) -> void:
 	if ON and rd != null and (n is GeometryInstance3D or n is ReefCell) and strangers.is_empty(): _new.append(weakref(n))
 
-func _enter_tree() -> void: rd = RenderingServer.get_rendering_device()
+## The picture all this is kept in is there from the start, before anything that reads it: when it comes later Godot makes the lists of every thing that reads it anew, all in one picture of the loading (290 lists, 47 of the
+## 64 KB a Mac takes in the calm garden, 49.8 with two fish more; tools/perf_runner/handover_count picture 36, 1 Jan 2027).
+func _enter_tree() -> void:
+	rd = RenderingServer.get_rendering_device()
+	if ON and rd != null and not scenario.is_valid(): scenario = RenderingServer.scenario_create(); _make()
 func _exit_tree() -> void: _drop(); _off()
 
 func _off() -> void:
@@ -116,12 +121,13 @@ func _make() -> void:
 	f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
 	tex = rd.texture_create(f, RDTextureView.new()); gd_tex.texture_rd_rid = tex; RenderingServer.global_shader_parameter_set("kept_tex", gd_tex)
 	for k in WORKERS: cams.append(_camera(PX))
-	sway_cam = _camera(SWAY_PX); close_cam = _camera(SWAY_PX)
+	sway_cam = _camera(SWAY_PX, true); close_cam = _camera(SWAY_PX, true)
 
-func _camera(px: int) -> Array:
+## first: drawn before the eye's own picture, for what is drawn anew in every one. A tile's camera must not be: Godot draws no child of a picture that is switched off, and the window's is while a place loads (FirstPicture.rest)
+func _camera(px: int, first := false) -> Array:
 	var rs := RenderingServer; var vp := rs.viewport_create(); rs.viewport_set_size(vp, px, px); rs.viewport_set_scenario(vp, scenario); rs.viewport_set_active(vp, true); rs.viewport_set_update_mode(vp, rs.VIEWPORT_UPDATE_DISABLED)
 	rs.viewport_set_msaa_3d(vp, rs.VIEWPORT_MSAA_DISABLED); rs.viewport_set_use_taa(vp, false); rs.viewport_set_disable_2d(vp, true); rs.viewport_set_positional_shadow_atlas_size(vp, 0); rs.viewport_set_debug_draw(vp, rs.VIEWPORT_DEBUG_DRAW_UNSHADED)
-	if is_inside_tree(): rs.viewport_set_parent_viewport(vp, get_tree().root.get_viewport_rid())      # (drawn before the eye's own picture)
+	if first and is_inside_tree(): rs.viewport_set_parent_viewport(vp, get_tree().root.get_viewport_rid())
 	var cam := rs.camera_create(); rs.viewport_attach_camera(vp, cam)
 	var env := rs.environment_create(); rs.environment_set_background(env, rs.ENV_BG_COLOR); rs.camera_set_environment(cam, env)
 	var fx := Take.new(); fx.kept = tex; var comp := Compositor.new(); comp.compositor_effects = [fx]; rs.camera_set_compositor(cam, comp.get_rid())
@@ -142,21 +148,32 @@ func _notification(what: int) -> void:
 
 # ---- what throws
 
-const SHARE := 800; const SHARE_MS := 4.0      # what is gathered in one picture: new batches (more would overrun the Mac's hand-over buffer, adapters/godot/first_picture.gd: all at once took 130 of 64 KB, 28 Dec), and time
+const SHARE := 800; static var SHARE_MS := 4.0      # what is gathered in one picture: new batches (more would overrun the Mac's hand-over buffer, adapters/godot/first_picture.gd: all at once took 130 of 64 KB, 28 Dec), and time
 var _jobs := []; var _spent := 0.0
+var _homes: Array[WeakRef] = []      # the coral cells and beds that are kept: their corals are batches without a node, so it is asked of them whether they are still there (until 29 Dec 2026 the shade of a bed that was taken away stayed for good)
 func _gather() -> void:
-	_drop(); _dirty = false; _new.clear(); _jobs.clear(); _spent = 0.0
+	_drop(); _dirty = false; _new.clear(); _jobs.clear(); _homes.clear(); _spent = 0.0
 	for r in _roots.duplicate(): if not is_instance_valid(r): _roots.erase(r)
 	for r: Node in _roots:
 		_jobs.append_array(r.find_children("*", "GeometryInstance3D", true, false))
-		for c: ReefCell in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; for i in c.draw_mm.size(): _jobs.append([c, i])
+		for c: ReefCell in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; _homes.append(weakref(c)); for i in c.draw_mm.size(): _jobs.append([c, i])
+		for f: CoralForest in r.find_children("*", "CoralForest", true, false): _forest(f)
 	_jobs.reverse()
+
+func _forest(f: CoralForest) -> void:
+	if _known.has(f.get_instance_id()): return
+	_known[f.get_instance_id()] = true; _homes.append(weakref(f))
+	for b in f._beds:
+		for g: GeometryInstance3D in b.draw: _known[g.get_instance_id()] = true
+		if b.others != null: _known[b.others.get_instance_id()] = true
+		for i in b.draw.size(): _jobs.append([f, i, b])
 
 ## What throws a shadow and was never named to it (29 Dec 2026: the lagoon's grown reef stands beside the place, not in it, and lost its shadows; the open world's ground comes later still). While there is any, Godot's own map serves: nothing ever stands without shade.
 static var ASKS := true
 var strangers := {}      # who (path) -> itself (WeakRef)
 func _strange(n: Node3D) -> bool:
 	if not n.is_visible_in_tree() or _known.has(n.get_instance_id()): return false
+	if n is MeshInstance3D and n.mesh == null: return false      # (a node that only holds others: a great tree drawn in parts)
 	var g := n as GeometryInstance3D
 	return g == null or (g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and g.layers & (1 << (SeaFloorMap.MOVER_LAYER - 1)) == 0 and light.shadow_caster_mask & g.layers and not g.is_in_group(MoverShade.OWN_CAST))
 func _ask_strangers(of := []) -> void:
@@ -172,7 +189,9 @@ func _work() -> void:
 	while not _jobs.is_empty() and _mms.size() - n < SHARE and Time.get_ticks_usec() - t0 < SHARE_MS * 1000.0:
 		var j = _jobs.pop_back()
 		if j is Array:
-			if is_instance_valid(j[0]): _coral(j[0], j[1])
+			if not is_instance_valid(j[0]): continue
+			if j[0] is CoralForest: _bed_level(j[0], j[2], j[1])
+			else: _coral(j[0], j[1])
 		elif is_instance_valid(j): _node(j)
 	_spent += (Time.get_ticks_usec() - t0) / 1000.0
 	if _jobs.is_empty(): print("KEPT SHADE: %d throw their shade and stand still, %d sway; %d batches, %.0f ms" % [casters, sways, _mms.size(), _spent])
@@ -190,13 +209,19 @@ func _node(g: GeometryInstance3D) -> void:
 	elif g is MultiMeshInstance3D and g.multimesh != null and g.multimesh.mesh != null: base_ = g.multimesh.get_rid(); mesh = g.multimesh.mesh
 	else: return
 	var own := g.material_override if g.material_override != null else mesh.surface_get_material(0) if mesh.get_surface_count() > 0 else null; var moves := false
-	if own is ShaderMaterial and own.shader != null: moves = "TIME" in own.shader.code.get_slice("void fragment", 0).get_slice("void vertex", 1)
+	if own is ShaderMaterial and own.shader != null: moves = _moves(own.shader.code)
 	var plain := _plain(g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
 	var q := _put(base_, g.global_transform, own.get_rid() if moves else plain.get_rid(), 1 << (SWAY_BIT - 1) if moves else ALL)
 	if g is MeshInstance3D and g.skin == null and own != null and moves: for p in RenderingServer.instance_geometry_get_shader_parameter_list(g.get_instance()): RenderingServer.instance_geometry_set_shader_parameter(q, p.name, RenderingServer.instance_geometry_get_shader_parameter(g.get_instance(), p.name))
 	if moves: sways += int(g.visibility_range_begin <= 0.0); _span(q, mesh, g.global_position, g.visibility_range_begin, g.visibility_range_end if g.visibility_range_end > 0.0 else INF, g)
 	else: casters += 1
 	_known[g.get_instance_id()] = true; _things.append([g, q, g.global_transform, g.global_transform * g.get_aabb(), true, moves])
+
+## Its corners are worked out with the clock. What stands in "#ifdef SWAYS" runs only where WaterSway wrote that word in (until 29 Dec 2026 every small coral of the Canyons and the First Cave was taken for a swaying one)
+static func _moves(code: String) -> bool:
+	var v := code.get_slice("void fragment", 0).get_slice("void vertex", 1)
+	if not "#define SWAYS\n" in code: while "#ifdef SWAYS" in v: var a := v.find("#ifdef SWAYS"); var b := v.find("#endif", a); v = v.substr(0, a) + (v.substr(b) if b > 0 else "").trim_prefix("#endif")
+	return "TIME" in v
 
 ## What sways is drawn anew in every picture, so of each only the one shape is there that it throws today at its way off (29 Dec 2026: every anemone stood there twice, in both the shapes it changes between, and every fan as fine as from 2 m:
 ## 647,000 triangles a picture at the calm garden's pink ledge, 63,000 on its way in, and that ate what these shadows save on the Mac).
@@ -233,6 +258,13 @@ func _coat_of(c: ReefCell, i: int) -> ShaderMaterial:
 	for tau in ReefCell._bend: if from == c._cast_mat(ReefCell._bend[tau]) or from == c._cast_mat(ReefCell._bend[tau], true) or from == c._cast_mat(ReefCell._bend[tau], false, true): WaterSway.join(m, tau); m.set_meta("sways", true)
 	_coat[from] = m; return m
 
+## A bed of small corals (adapters/godot/coral_forest.gd): its batches are filled anew as she swims, but every coral is there from the start and stands still. Each ring gets the level a coral that far off wears, if that level throws at all
+var _bed_coat: ShaderMaterial = null
+func _bed_level(f: CoralForest, b: CoralForest.Bed, i: int) -> void:
+	var g := b.draw[i]; if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or b.at.is_empty(): return
+	if _bed_coat == null: _bed_coat = ShaderMaterial.new(); _bed_coat.shader = load("res://look/reef_cast.gdshader"); for q: Array in [["reef_tier", 0], ["reef_end_m", 1.0e6], ["morph_band", Vector2.ZERO], ["morph_eye", Vector3.ZERO]]: _bed_coat.set_shader_parameter(q[0], q[1])
+	_rings(b.rows, 16, b.at.size(), Vector3(b.from[i], b.to[i], 0.0), f.global_transform.basis.get_scale().x, g.multimesh.mesh, g.multimesh, f.global_transform, _bed_coat)
+
 func _coral(c: ReefCell, i: int) -> void:
 	var xf := c.global_transform * Transform3D(Basis.IDENTITY, c.centre); var big := c.global_transform.basis.get_scale().x
 	if i >= c.draw_mm.size() or c.draw_mm[i].mesh == null or not c._casts(i): return
@@ -246,6 +278,10 @@ func _coral(c: ReefCell, i: int) -> void:
 			var q := _put(mm.get_rid(), xf, mat.get_rid(), 1 << (SWAY_BIT - 1)); RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1.0e4, 0.0)); c._rise(q, i)
 			_span(q, mesh, c.global_transform * (Vector3(src[k * w + 3], src[k * w + 7], src[k * w + 11]) + c.centre), 0.0 if a < 2.0 else a, b); sways += int(a < 2.0)
 		return
+	_rings(src, w, n, win, big, mesh, c.draw_mm[i], xf, mat)
+
+## n still corals (w numbers each) whose level is worn from win.x to win.y m a metre of their size: into each ring those that wear it at that ring's distance, in squares
+func _rings(src: PackedFloat32Array, w: int, n: int, win: Vector3, big: float, mesh: Mesh, like: MultiMesh, xf: Transform3D, mat: ShaderMaterial) -> void:
 	for ring in SIZE.size():
 		var parts := {}
 		for k in n:
@@ -255,7 +291,7 @@ func _coral(c: ReefCell, i: int) -> void:
 			if not parts.has(key): parts[key] = PackedFloat32Array()
 			parts[key].append_array(src.slice(k * w, k * w + w))
 		for key in parts:
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = c.draw_mm[i].use_colors; mm.use_custom_data = c.draw_mm[i].use_custom_data; mm.mesh = mesh
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = like.use_colors; mm.use_custom_data = like.use_custom_data; mm.mesh = mesh
 			mm.instance_count = parts[key].size() / w; mm.buffer = parts[key]; _mms.append(mm)
 			var q := _put(mm.get_rid(), xf, mat.get_rid(), 1 << ring); RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1.0e4, 0.0))
 			casters += mm.instance_count
@@ -272,8 +308,9 @@ func _process(_dt: float) -> void:
 
 func _step(eye: Vector3) -> void:
 	if not scenario.is_valid(): scenario = RenderingServer.scenario_create(); _make()
-	if _dirty: _gather()
-	elif not strangers.is_empty():
+	if _dirty:
+		_gather(); if _jobs.is_empty(): _begin(eye)      # (nothing is left that throws)
+	elif not strangers.is_empty() and _jobs.is_empty():      # (while things are being gathered the old answer about strangers does not count: until 29 Dec 2026 a gathering of more than one picture was never finished, and the kept shade stayed off for good)
 		_n += 1; if _n % 30 != 0 or _still_there(): return
 		_gather()
 	if not _jobs.is_empty():
@@ -301,6 +338,7 @@ func _step(eye: Vector3) -> void:
 func _begin(eye: Vector3) -> void:
 	var b := light.global_transform.basis.orthonormalized(); u = b.x; v = b.y; t = -b.z; base = eye.dot(t) - 0.5 * DEEP; full += 1; _at = []; _have = []; _box = []; _stale = []
 	for k in SIZE.size(): _at.append(Vector2i(1 << 30, 0)); _have.append({}); _box.append(Rect2i()); _stale.append({})
+	for c in cams: c[2].job = []
 
 ## The largest block of tiles that all stand ready, round the eye: whole rows only, so that a picture never ends in a corner
 func _ready_box(k: int) -> Rect2i:
@@ -324,27 +362,40 @@ func _ready_box(k: int) -> Rect2i:
 	return Rect2i()
 
 ## The next tile a camera draws: a moved stone's first; at a new beginning the widest ring first, so that everything soon has some shade; as she swims the ring whose edge has come nearest to her for its size.
-## In a ring the tile nearest to her.
-func _next() -> Array:
-	for k in SIZE.size(): if not _stale[k].is_empty(): return [k, _stale[k].keys()[0]]
+## In a ring the tile nearest to her. Empty = all is drawn. free: leaves out what another camera was asked for already
+func _next(free := false) -> Array:
+	var asked := {}; var more := [0, 0, 0, 0]
+	for c in cams:
+		var j: Array = c[2].job; if j.is_empty(): continue
+		if not free: return j
+		asked[Vector3i(j[0], j[1].x, j[1].y)] = true; more[j[0]] += int(not _have[j[0]].has(j[1]))
+	for k in SIZE.size(): for q: Vector2i in _stale[k]: if not asked.has(Vector3i(k, q.x, q.y)): return [k, q]
 	var ring := -1; var least := 1e9
 	for k in range(SIZE.size() - 1, -1, -1):
-		if _have[k].size() == TILES * TILES: continue
+		if _have[k].size() + more[k] >= TILES * TILES: continue
 		if not on: ring = k; break
 		var b := box(k); var g: float = minf(minf(_eye.x - b.x, b.z - _eye.x), minf(_eye.y - b.y, b.w - _eye.y)) / SIZE[k]
 		if g < least: least = g; ring = k
 	if ring < 0: return []
 	var best := Vector2i.ZERO; var near := 1e9; var mid: Vector2 = _eye / (SIZE[ring] / TILES) - Vector2(0.5, 0.5)
 	for y in TILES: for x in TILES:
-		var q: Vector2i = _at[ring] + Vector2i(x, y); if _have[ring].has(q): continue
+		var q: Vector2i = _at[ring] + Vector2i(x, y); if _have[ring].has(q) or asked.has(Vector3i(ring, q.x, q.y)): continue
 		var d: float = Vector2(q).distance_squared_to(mid); if d < near: near = d; best = q
 	return [ring, best]
 
+## A tile counts as ready once its camera has drawn it, not when it is asked for: 0 in the picture reads as full shade. Until 29 Dec 2026 the 256 tiles of at_once were never drawn, and round the start of every place all stood in the dark.
+static var PROOF := true      # false = ready when asked for, as it was (tests/test_kept_shade.gd, faults "load" and "hidden")
 func _tile(c: Array) -> void:
-	var rs := RenderingServer; var job := _next(); var fx: Take = c[2]; fx.go = not job.is_empty(); if job.is_empty(): return
+	var fx: Take = c[2]
+	if not fx.job.is_empty():
+		var here := Rect2i(_at[fx.job[0]], Vector2i(TILES, TILES)).has_point(fx.job[1])      # (else she has swum on, and its place in the picture is another tile's)
+		if here and PROOF and fx.done == fx.before: RenderingServer.viewport_set_update_mode(c[0], RenderingServer.VIEWPORT_UPDATE_ONCE); return      # (not drawn yet: asked once more)
+		if here: _have[fx.job[0]][fx.job[1]] = true; _box[fx.job[0]] = _ready_box(fx.job[0])
+		fx.job = []
+	var job := _next(true); fx.go = not job.is_empty(); if job.is_empty(): return
 	var k: int = job[0]; var q: Vector2i = job[1]; var m: float = SIZE[k] / TILES
 	_aim(c, (q.x + 0.5) * m, (q.y + 0.5) * m, m, 1 << k); fx.to = Vector4i(posmod(q.x, TILES) * PX, posmod(q.y, TILES) * PX, k, PX)
-	_stale[k].erase(q); _have[k][q] = true; _box[k] = _ready_box(k); drawn += 1
+	_stale[k].erase(q); fx.job = job; fx.before = fx.done; drawn += 1
 
 func _aim(c: Array, x: float, y: float, wide: float, bits: int) -> void:
 	var rs := RenderingServer; var from := u * x + v * y + t * base
@@ -382,6 +433,7 @@ func _tell() -> void:
 
 ## A stone that was moved, shown, hidden or taken away, and one that came: its tiles, where it was and where it is, are drawn again
 func _moved() -> void:
+	for w in _homes: var h = w.get_ref(); if h == null or not h.is_inside_tree(): _dirty = true; return
 	for i in range(_things.size() - 1, -1, -1):
 		var q: Array = _things[i]
 		if not is_instance_valid(q[0]): _again(q[3]); _spans = _spans.filter(func(s): return s[0] != q[1]); shown = _spans.filter(func(s): return s[4]).size(); RenderingServer.free_rid(q[1]); _rids.erase(q[1]); _things.remove_at(i); continue
@@ -399,7 +451,8 @@ func _moved() -> void:
 		var g = w.get_ref(); if g == null or not g.is_inside_tree(): continue
 		if not _roots.any(func(r): return is_instance_valid(r) and r.is_ancestor_of(g)): beside.append(g); continue
 		if g is ReefCell: if not _known.has(g.get_instance_id()): _dirty = true
-		if g is ReefCell: continue
+		if g is ReefCell or _known.has(g.get_instance_id()): continue
+		if g.get_parent() is CoralForest and not _known.has(g.get_parent().get_instance_id()): _dirty = true; continue
 		var n := _things.size(); _node(g); if _things.size() > n and not _things[n][5]: _again(_things[n][3])
 	_new.clear(); if not beside.is_empty(): _ask_strangers(beside)
 

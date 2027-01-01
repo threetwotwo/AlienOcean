@@ -37,6 +37,7 @@ uniform float baked = 0.0;
 uniform float halves = 0.0;          // 1 (tools/small_sub/paint.py): the picture holds how the fine skin's direction differs from the light body's own (sign * square root, 0.8 = full), and the side of x < 0 wears it mirrored
 uniform sampler2D tex_skin : filter_linear_mipmap_anisotropic, hint_default_white;
 uniform sampler2D tex_mark : filter_linear_mipmap_anisotropic, hint_default_white;
+global uniform float sky_mirror;      // how much of that bright window there is: 1 by day and by moonlight, next to none under stars alone (a sky mood's "under" "mirror"): its white lay over Atlas and her pack like a film (Gary, 30 Dec)
 uniform float window_k = 0.0;        // how clearly lacquer and metal mirror the sky's bright round window overhead (a diver sees the whole sky in it, 97 degrees wide)
 uniform float sun_k = 1.0;           // strength of the sun's own glint
 uniform float shade_k = 0.0;         // how much sun still finds its way into a shadow that lies on it (scattered by the water): a small body near the camera must not wear a hard cut shadow
@@ -46,7 +47,10 @@ varying float v_metal;
 varying float v_shine;      // 0 on what is as black as velvet (roughness 1 in the model): the wells behind the ship's displays
 varying vec3 wpos;
 varying vec3 v_at;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_at = VERTEX; PORT_VIEW(wpos); }
+void vertex() {
+	v_at = VERTEX; if (scar_k > 0.5 && dents_n > 0) { float bend, low; vec3 push, slope; scar_dent(VERTEX + part_at, NORMAL, step(0.61, UV.x) * step(-0.5, UV.y), 0.25, push, slope, bend, low); VERTEX += push + NORMAL * 0.004 * smoothstep(0.0, 0.01, length(push)) * step(abs(UV.x - 0.42), 0.004); }      // a dent is a real hollow, in its shadow too; the painted 03, a skin of its own (roughness 0.42), is lifted a little there, or the hull comes through it
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; PORT_VIEW(wpos);
+}
 float past(float v) { return clamp(v / max(fwidth(v), 1e-5) + 0.5, 0.0, 1.0); }
 void fragment() {
 	vec3 base = COLOR.rgb * COLOR.rgb; float open = COLOR.a; vec2 sur = UV;
@@ -66,7 +70,7 @@ void fragment() {
 		open = k.a; rub = m.r; silt = m.g; base = mix(base, vec3(0.83, 0.34, 0.03), m.b); float ink = 0.5 - m.a; base = mix(base, vec3(0.045, 0.065, 0.085), clamp(ink / max(fwidth(m.a), 0.02) + 0.5, 0.0, 1.0));
 	}
 	float kind = sur.x; base = mix(base, mix(base, vec3(0.27, 0.30, 0.32), 0.75), rub); metal = max(metal, rub * 0.6); base = mix(base, vec3(0.20, 0.19, 0.12), silt * 0.55); sur.x = mix(sur.x, 0.75, silt * 0.8);
-	if (scar_k > 0.5) ship_scars(v_at + part_at, normalize(transpose(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), open, kind, VERTEX, NORMAL, base, sur.x, metal);
+	if (scar_k > 0.5) ship_scars(v_at + part_at, normalize(transpose(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), open, kind, mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX), normalize(vec3(0.0, 1.0, 0.0) * mat3(MODEL_MATRIX)), NORMAL, base, sur.x, metal);
 	gloss = 1.0 - smoothstep(0.3, 0.6, sur.x); gloss = max(gloss, metal * 0.9); v_metal = metal;
 	if (collar.a > 0.0) { float k = past(collar.a * 4.0 - length(v_at)); base = mix(base, collar.rgb, k); sur.x = mix(sur.x, 0.9, k); gloss *= 1.0 - k; }
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -81,7 +85,7 @@ void fragment() {
 	float fres = 0.04 + 0.60 * pow(1.0 - nv, 4.0);
 	vec3 rim = (gloss * coat_k * fres * (1.0 - dust) * w_fill_at(z, 0.5 + 0.5 * r.y) + water_rim_k * v_shine * pow(1.0 - nv, 3.0) * w_fill_at(z, 1.0)) * open;
 	// the mirror: sky window above, open water level, sand below; metal takes it in its own colour, lacquer only a little of it
-	float win = smoothstep(0.66 - 0.5 * sur.x, 0.66 + 0.5 * sur.x, r.y) * window_k; float lo = clamp(-r.y, 0.0, 1.0); vec3 env = w_fill_at(z, 0.5 + 0.5 * r.y) * (0.6 + 6.0 * win) * mix(mix(vec3(0.28, 0.74, 0.95), vec3(1.0), win), vec3(0.75, 0.66, 0.52), smoothstep(0.05, 0.6, lo));
+	float win = smoothstep(0.66 - 0.5 * sur.x, 0.66 + 0.5 * sur.x, r.y) * window_k; float lo = clamp(-r.y, 0.0, 1.0); vec3 env = w_fill_at(z, 0.5 + 0.5 * r.y) * (0.6 + 6.0 * win * sky_mirror) * mix(mix(vec3(0.28, 0.74, 0.95), vec3(1.0), win * sky_mirror), vec3(0.75, 0.66, 0.52), smoothstep(0.05, 0.6, lo));
 	vec3 mirror = env * open * mix(gloss * window_k * (0.08 + 0.5 * pow(1.0 - nv, 4.0)), window_k * 0.9, metal) * mix(vec3(1.0), base * 1.2, metal); rim += mirror; ALBEDO = base * (1.0 - 0.65 * metal * min(window_k, 1.0));
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0) * open;
 	if (water_fill_ao > 0.5) {

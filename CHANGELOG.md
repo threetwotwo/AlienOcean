@@ -4,6 +4,230 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The grey storm's clouds have depth too (2 Jan 2027, sky thread; PR 1037, on Gary's card of 00:18 Bangkok, "Yes, use it")
+- What you will see: the grey storm's sky is as closed and as grey as before, and its clouds are bodies that hang down and cover one another, where one blurred sheet hung.
+- HOW: the ceiling of the storm with low sun (below, `look/sky_map.glsl` deep()) for mood `storm`: only its numbers in `world_dress/sky/moods.json` change ("hang_m" 420, "torn", "skin_m", rain curtains nearer and denser).
+- Still rough: its rain is hardly visible. Not checked: speed on the Mac.
+
+
+## Dark night: no burning chips in the corals, no white balls, no white film, slimmer comet trails (1 Jan 2027, night glitches thread)
+- Gary, 30 Dec, on three pictures of the moonless night: "yes the burning patches within coral. and white orbs when she swims. also the white film over her and atlas in second pic. comet trails of her and atlas might need to be even tighter so they do not hog the screen/view, when observing other animals." The darkness stays as it was ("the darkness is ok").
+- BURNING PATCHES, root: one mint plate coral on the teal mound has 74 corners painted with no red at all. The corals raise their paint to a power, which is nought where the paint is in full light, and nought to the power nought is no number on a chip that goes by the logarithm, as the Mac's quick way does (in the cloud it is one, so no picture from there showed it; worked out from the source, not yet seen on the Mac). A coral some metres off is painted at its corners, so one broken corner broke whole triangles: a black chip by day, and burning white, with a red glow round it, once the Mac had enlarged the night. Drawn in the cloud the way the Mac works it out, the same coral breaks at the same spot in the same shape. Now no paint is ever wholly without a colour (`look/seabed_surface.gdshader` PAINT_LEAST), and the stones' powers are guarded too. New check `tests/test_no_nought_power.gd`.
+- WHITE BALLS, two roots: (1) the plankton's sparks grew and shone without end close to the lens (`look/plankton_spark.gdshader`); (2) the stand-in light balls from before the plankton still lit round her near the clownfish (`blockout/blockout_stir.gd`): where the plankton lives it takes the stir itself now (`Plankton.tell`).
+- WHITE FILM, root: two lights that belong to a moon or a bright sky shone on the night that has neither: the pale edge on her, and the bright window of sky mirrored in Atlas and her pack (`look/painted_shell.gdshader`, sky_mirror). Both are numbers of the night now (`moods.json`, star_night "rim", "mirror"). The moonlit night keeps them.
+- TRAILS: a slim swimmer drags less water along and lights it closer to the skin (`Plankton.SLIM`: her .85 and Atlas .9, fish as before; `AO_SLIM=0` = as on 30 Dec). Check P9 in `tests/test_plankton.gd`.
+## Storm with low sun: a cloud ceiling with real depth over a burning strip of sky (2 Jan 2027, sky thread; PR 1035, on Gary's card of 00:06 Bangkok, "Yes, put it in")
+- What you will see: a second storm beside the grey one. Heavy slate clouds hang low with torn undersides, far to one side the sky is open, and the low sun shines in under them: it gilds their rims there and leaves the rest dark. A torn scrap stands before the sun, rain falls slanted from the edge, the sea is slate green with a path of gold. From below: dark teal, the storm's light golden overhead.
+- ROOT CAUSE of the grey blur a storm's sky was: its closed layer was one flat sheet with shades painted on it (`look/sky_map.glsl` deck()). Now one marches up into bodies that hang from it (deep(), mood numbers "hang_m", "torn", "skin_m" in "deck"), so near ones cover far ones, and the sun's light is followed in under the layer's edge. Only a mood with "hang_m" has it: the grey storm and all other skies are as they were.
+- Mood `storm_break` (a draft since 29 Dec): sun at 3.4 degrees, its own light under water.
+- COST: this map takes about 2.3 times as long as the grey storm's to draw (here, without a graphics card), still one small piece a picture. Not timed on the Mac.
+- Check: `tests/test_sky_map.gd` SK9 (open on the sun's side only, closed down to the horizon everywhere else).
+
+## Moss on steep rock no longer smears (1 Jan 2027, caves thread)
+- Close by, moss on slanted rock wore long streaks: its tufts were a flat pattern read at a slant, which never changes along that slant. Now a pattern in all three directions (`look/rock_surface.gdshader`, moss_field). Four blind judges in two rounds, all for the new one. `place_keyframe.gd` tries: "stone": {"named": "v8_head_*"} sets values on reusable rocks.
+
+## New broken stones on her way out of the calm garden (1 Jan 2027, rock thread)
+- Gary, card 1 Jan 2027 23:22 Bangkok: "Yes, put them in".
+- What you will see: the loose stones along her way to the Canyons are broken layered blocks now, half sunk, in heaps with one that leads, where round lumps lay before.
+- `way_out.json`: four blocks `v8_head_block_a` to `_d`, heaps laid by `rock_cast/rubble_lay.py`, sand `way_blocks_sand`. Blocks from `slab_grow.py` 0.3.0 (unequal beds, lines that fade, broken corners), records in `rock_cast/events.json`. `event_grow.py` 0.3.0 grows a wall from a ground plan (for the canyon wall, not in the game yet).
+- Store: `rocks_blocks_r1`. Supersedes the heaps of PR 986 and 1000.
+
+## A rare crash in the fish schools is mended (1 Jan 2027, small fish thread)
+- What you will see: nothing different. Before, the game could close by itself at a school's very first picture (seen once, in a test of the grass thread on 1 Jan; by our count about once in 700 first pictures).
+- Cause, in the engine (godotengine/godot issue 124010): Godot 4.7 writes down at an operator's first run which function it calls, if it did not know both sides when it read the script. Two processor cores that come to such a line for the first time together: one reads the half-written note and jumps to nowhere (signal 11). Made to happen on purpose: 2 of 4 runs with such lines, 0 of 4 without.
+- Cure: no such line is left in the work that runs on several cores: the fish's poses, which corals are drawn (both eyes), the coral polyps, the seagrass beds, the rock's paint, the ground's cells. Same sums, same results. The schools' thinking has 151 of them still (it reads its numbers from a dictionary), so the first thought of the whole game is thought alone.
+- New: `tools/core_ops.py` (list of jobs: `tools/core_ops.json`) reads every function such a job calls and names each line that two cores can trip over; in `tests/run_all.sh` with a planted fault. A new job on other cores goes into that list.
+
+## Golden hour: gold clouds, sweeping veils, deep blue above (1 Jan 2027, sky thread; PR 1023, on Gary's card of 23:16 Bangkok, "Yes, put it in")
+- What you will see: the clouds are gold where they were beige, fine high veils sweep from the sun to the tall cloud where one big slab hung, the sky above is deep blue, and the sun's side glows without burning to white. Under water the light stays as it was.
+- ROOT CAUSE: the picture was as bright as at noon, and so bright a gold bleaches. A mood can now say how bright it looks from over the water too ("ev", stops, `adapters/godot/world_root.gd`; only golden hour does, -0.95), as it could from below.
+- The low sun itself glows in the air: its rim goes over into its own warm light. It was a white cut-out with a hard edge, the same fault as the moons' of 30 Dec (`look/sky.gdshader` sun_glow, mood number "sun_in_air"; only golden hour, and a passing's low sun).
+- The sun stays at today's height: lower, its colours came more easily, but no light was left in the water.
+- While the sky passes over her as she sleeps (`adapters/godot/sky_pass.gd`), three faults of a dusk seen from over the water are mended: the new number runs along with the others; a dusk that begins with a low sun starts at its beginning (it had a third of the night in its first picture); the high veils and the closed layer thin away and gather like the low clouds do (they changed from one picture to the next, a flicker). New check: test_sky_pass CASE=3, dusk over the water; before, 2.2 stops back and forth.
+- Still rough: the middle of the sea is a little dark. Not checked: speed on the Mac.
+
+## Moon wrasse with a fuller body, trevally with a silver side (1 Jan 2027, close fish thread; Gary's card, 1 Jan 23:18 Bangkok, "Both")
+- Moon wrasse (r14_body_jan1, before r13): a deeper breast and a slimmer stalk instead of an even tube; fine dark red lines over a calm clean green; the brown band before the tail is gone. ROOT CAUSE of the tube: our own style's push (`style.shape`) took 5 % off its body; the record now says how deep a living one is. Its lines are its rows of scales (`coats.rows`).
+- Trevally (r25_silver_jan1, before r24): a silver side and cheek where it was green, a tail blue to its edges, fewer and finer black specks. ROOT CAUSE of the green: the colours of its head and gill cover ran on far below the mouth's line; `silver_below` in the record (paint.ground.regions) lets the silver begin where it begins on a living one.
+- A blind critic (Opus, not told which is new) picked the new one for both: 62 against 49, 61 against 44. Engine tests: near maps, shader slots, school maps, clear fins, shader numbers, fish shade pass; of the school's only S32 and M2, which fail in main as well.
+- Pictures: project files look/fish_close_dec23/{wrasse_body,trevally_silver}_new_and_today_1jan.jpg.
+- Still rough: the trevally's silver is more chalk than metal, a pale smear on its upper lip; the wrasse's belly is a little straight. Not checked: among the garden's corals (out of memory here), speed on the Mac.
+
+## Boxfish and cowfish: their side fins beat twice as fast; no fish starts out inside a rock (1 Jan, fish movement thread; Gary's card, 1 Jan 23:17 Bangkok, "Yes, put them in")
+- Gary, 30 Dec 21:42 Bangkok: "My last comment regarding boxfish dorsal (misspelled) needs correction, I inteded to refer to its pectorals."
+- What you will see: the yellow boxfish whirrs along on its side fins, 9 to 12 beats a second (before: 6 to 8), the longhorn cowfish on 4 to 6 (before: 2 to 3). Their back and belly fins are back at the pace of the film he said yes to on 29 Dec.
+- Only numbers of their two records (`core/m31_school/gaits.json`: `side.hz`, `rays`, `waddle`). ESTIMATES: nobody has measured a boxfish of 3 cm; a fish of 12 cm beats about half as fast.
+- ROOT CAUSE of a fish in a rock (found by the close fish thread, `test_school` M2): a fish looks round for rocks every fourth step, and until its first look "no rock near" was only the value it started with, so the guard that keeps fish out of rock passed it over. One set down half a millimetre before a rock swam in and stayed. Now all are guarded until each has looked round once (`core/m31_school/school_sim.gd`, guard).
+- Prior work: the words and the shell of PR 946; nothing new built.
+- Not checked: speed on the Mac (nothing is drawn that was not drawn before).
+
+## A porcelain crab lives on the clownfish family's anemone in the calm garden (built 29 Dec, in the game 1 Jan, crustacean thread; on Gary's card of 29 Dec 15:17 Bangkok, "Yes, put it in"; before: "Wait for an anemone home")
+- What you will see: on the great anemone of the clownfish family sits a white crab with red spots, about twice life size, fans of hair at its arms. The anemone's arms lie against it like a nest, its feet hold on to them, it rocks with them in the current, shows its claws when a fish comes near and ducks down when she comes in fast. When the anemone shuts, it is startled once, then stands up and looks out over the shut arms.
+- Every anemone of this kind: its arms grow out of the flesh with a wide soft foot and dark between them, no longer sawn off. Shut, the arms curl in like fingers; before, they were short pegs with ragged feet.
+- HOW: record "perch" in the garden's profile.json, `blockout/blockout_perch.gd`, `adapters/godot/soft_perch.gd` (the seat), `SoftLife.sit()` (only that one anemone wears the program in which arms make room). Body store shell/r10, supersedes shell/r2/porcelain_crab.tar.
+- Still rough: from a metre off it is a small thing to discover. Not timed on the Mac, not looked at by night. The pictures were judged once, before the nest was made.
+
+## Fins without steps along their edge before the water's surface (1 Jan 2027, close fish thread)
+- What you will see: the back fin and tail of every close fish end in a clean line before the bright water overhead. Until now that line stood in little steps, while the fish's body beside it was smooth.
+- ROOT CAUSE: the water keeps its newest frame (`look/sea_fresh.glsl`), and water was told by "something see-through wrote depth here". A close fish's clear fins do that too, so the water's pixel right beside a fin counted as open water and was left out of the smoothing over time. Now every pixel round it must lie as high as the waves do; and a wave is 1.5 Hs + 5 cm from the still level (`SeaFreshEffect.WAVE_HS`, `WAVE_PAD`), not the 2 Hs + 1 m the surface keeps the eye clear of: in a lagoon that took every fin in the upper metre for water.
+- New check F5 (`tests/test_water_fresh.gd`): a clear blade's edge before the water runs through a pixel in .58 of its columns (.17 before). F1 to F4, the clear fins (`test_fins_through`) as before.
+- Not checked: on the Mac, where FSR 2 does the smoothing (the same rule feeds it).
+
+## Two foxfaces behind the stone wave (1 Jan 2027, calm garden and animals' stories threads; Gary's card 29 Dec, 15:38 Bangkok: "Yes, put them in")
+- What you will see: swim slowly through the opening in the stone wave and two shy yellow foxfaces live at the red fan behind it, nowhere else in the garden. Come fast and they hide behind the fan, then come back.
+- Atlas comes after 5 seconds of good film of a new animal, whatever it does meanwhile (before: up to 17 seconds). While Atlas scans, your view zooms in on an animal that is far away.
+- Not timed on the Mac yet. More: `engine/godot/CHANGELOG.md`.
+
+## Coming rain: a tall sunlit cloud and a curtain of rain (1 Jan 2027, sky thread)
+- Gary, card 1 Jan 2027 21:26 Bangkok: "Yes, put it in"; 21:26: "Check reflection near horizon. And underwater shots" (both checked, the reflection mended).
+- What you will see: in the sky "rain coming" a tall white cloud stands on a dark slate foot, slanted rain falls from it with light beside it, and the sky on the left stays open. Before, a flat torn cloud with jagged edges lay over the right half and the rain hardly showed.
+- The far sea goes over softly into the sky there, and on every calm sea a cloud's upright edge is mirrored soft, no longer as if cut with a knife.
+- The storm and after the storm share the same rain: same skies, softer rain (even thin stripes stood side by side like a comb).
+- `world_dress/sky/moods.json` rain_coming: the deck is gone, five standing clouds grow toward the right, two curtains 8 km away hang from higher than the clouds' own foot, so no strip of blue shows between cloud and rain. Damp air on the sea ("mist_m" 220): the last strip of sea mirrored the cloud's dark foot and stood as a violet line under the rain (7 steps of 255 darker than the sea next to it, now none).
+- `look/sky_map.glsl` rain(): broad soft folds, the top lost in the cloud, slate blue instead of brown smoke.
+- `look/sky_map.gdshaderinc` sky_clouds_rough: the ripples turn the mirrored ray to the side too, not only up and down.
+- Still rough: a small stray puff left of the rain. Not checked: speed on the Mac.
+
+## No dark flash in a cave's door, no strip of sand under the horizon (1 Jan 2027, light thread)
+- What you will see: swimming through the First Cave's doors the light no longer drops for a moment, in or out. Low over the garden's sand, no hard band stands under the horizon where the ground falls away (at the big cliff's gap, and toward the Canyons).
+- Her adjusting eye is built but off: Gary compares "way out only" with "both ways" first.
+- Not checked: the full garden (this machine is too small), speed on the Mac.
+
+## Blue hour: the moon is a slim crescent beside the set sun (1 Jan 2027, sky thread)
+- Gary, card 1 Jan 2027 21:27 Bangkok: "Yes, put it in".
+- What you will see: the blue hour's moon is a thin golden crescent with a soft glow on its lit side; its dark side is hardly more than the sky it hangs in. Before, it was a flat beige coin. The picture looks up 3 degrees more, so the moon has room.
+- ROOT CAUSE: this moon stands 47 degrees from the sun, so a sixth of it is lit, but its dark side was drawn with 40 % of the lit side's light (the planetshine that carries the faces of the moonlit night). Now each mood says how much ("shine": .014 here).
+- `look/sky.gdshader`: a moon that sits in the air ("melt") is shaded as a ball only when it is full; a crescent lies on the rim and keeps its light and most of its edge (moon_full), and its glow comes from its lit side. The moonlit night's two moons are as before (test SF6, the same numbers).
+- Test SF6 also measures the crescent: lit edge .94, dark side .50, the sky round it .47.
+- Not checked: speed on the Mac.
+
+## Moonlit night: both moons sit in the sky, and their two lights melt together (30 Dec, sky thread; Gary's card, 30 Dec 09:58 Bangkok, "Yes, put it in")
+- Gary: "Should the warm moon glow affect more things around it?"; "Both moons look pasted on"; "Should we blend the two lighting from warm and cold moon so it's coherent and they don't fight".
+- What you will see: each moon is rounder, its edge soft, and it lights the air close round it; a thin veil before it lights up. The warm moon also lights the clouds over it, the edges of the bank before it and the haze under it. Away from it its light turns rose, then violet, before it meets the blue; on the sea its path has a rose skirt that lies over the cool path's side. Stars close to a moon drown in its light.
+- ROOT CAUSES: (1) a moon was one even brightness up to a one-pixel edge, and the light round it began at a tenth of that: air and eye know no such step (`look/sky.gdshader`, moon_in_air; a mood's "moons": "melt", asked for by the moonlit night only: no other sky changes). (2) The night's blue tint lay over the warm moon's glow as well, so the air round it stayed cold: its glow is now added after the tint ("in_air"), close to it only. (3) Gold laid thinly over blue is grey: melt() in `look/sky_map.glsl` turns a moon's own light to rose and violet as it thins out.
+- The night has as much light as before: the glow is weighed in with the rest (`SkyMap._pack`; test SK2). New check SF6 (`tests/test_star_field.gd`): no step at either moon's edge, its own light round it, by day and with no mood as before.
+- Still rough: the warm moon's face is a little paler than it was. Not checked: speed on the Mac.
+
+## Bluestripe snapper with softer blue lines, sergeant major with softer bars (30 Dec, close fish thread; Gary's card, 30 Dec 09:15 Bangkok, "Both")
+- Catalogue judge, 29 Dec: "The blue lines are hard and even, and the belly lines are smeared"; "The dark bars have jagged edges, as if stamped on".
+- What you will see: each of the snapper's four blue lines has a breadth of its own, the lower two the broadest, and is made of real scales with a thin dark border instead of a drawn outline; its belly is a calm silver. The sergeant major's dark bars run out over one scale of a tone in between.
+- ROOT CAUSES: the maker drew a line as a band of one breadth with an unbroken border laid over the scales. Now a line is laid scale by scale (`coat/stack.py`, record word `stack`, breadths `lines_w` measured on living fish), the belly's fine lines are its rows of scales (`rows`), and a scale across a bar's side may take a tone in between (`melt`). Words in the maker's README; any fish's record can use them.
+- FISH MAKER: the first two rows of scales behind the head no longer take a paint of their own beside a two-toned flank (`own_share` counts whole scales): the loose flat orange chips behind the snapper's gill. The packs of today still have them; the next snapper will not.
+- Still rough: those chips; the snapper's lowest line looks a little green in the light off the sand (its paint is blue).
+- Not checked: speed on the Mac (as many points and materials as before); test_place_speed (17 GB). `test_school` S32 (spray_parcels, mended in PR 1014) and M2 (lagoon_baitfish) fail in main as well.
+- Supersedes packs snapper r25 and sergeant major r14 (_gills_dec30).
+
+## The warm moon has its own light (30 Dec, sky thread; Gary's card, 30 Dec 09:16 Bangkok, "Yes, put it in")
+- Gary, 30 Dec 07:27 Bangkok: "You mentioned the warm moon needs its own light too".
+- What you will see: on the moonlit night the low warm moon lays its own peach path on the sea beside the cool moon's silver one, as wide as the moon itself (Gary on the first, thin one, 08:31: "Should the patch be that thin"). It swells and thins where puffs of wind roughen the water, and gets weaker where clouds stand before the moon. The edges of the clouds before it are warm.
+- ROOT CAUSES: (1) only the brighter moon ever sent light to the sea (`look/sea_top.gdshader`): the other now has a path too (`sky_moon2`, `SkyMap.second_moon`). (2) every moon's light was blue (`SkyClock.MOON_TINTS`), also that of a moon painted warm: it lit its clouds blue. A moon with a colour of its own in a mood ("moons": {"A": [r, g, b]}) now gives light of that colour (`SkyMap.moon_hue`).
+- In `moods.json`, "moons": "path" = how strong the second path is, or its colour; "on_clouds" = how much of its light the clouds take. Without a mood, by day, or with that moon down nothing changes, nor in any other sky.
+- Weight of the sea's program on the stand-in for the Mac's chip (not timed on the Mac): no mood 5,602 instructions against 5,604, with a mood 7,864 against 7,674 (2.5 % more)
+- Check: SK8 in tests/test_sky_map.gd.
+
+## Plankton swirls 2.0, neon specks, and the school fish fit the Mac again (30 Dec, plankton thread; Gary's card, 30 Dec 08:34 Bangkok, "Yes, put them in")
+- Gary: "Refine the swirls. They are stuttering and I think they become somewhat angular"; "For the trailing specks, check the color".
+- What you will see: each kick or tail beat leaves a round curl with fine wisps that flow; the specks are the glow's own neon blue, white hot only in the brightest hearts.
+- ROOT CAUSES: a pattern turned by a formula had corners, and wisps swapped on one shared beat stuttered; now the water itself carries them (`look/plankton_water.glsl` STEP_FLOW). The specks held some green and red and the film bleached them.
+- FISH: since the plankton (PR 1005) `creature_school.gdshader` handed over 32 values, one more than an Apple chip takes; how much glow a fish wakes now rides in COLOR.a.
+- Not checked: cost on the Mac (the haze is drawn at half size instead of a third), the fish repair on a real Mac.
+
+## The five close fish: red gills behind the gill cover, a bright mouth, whole gill covers (30 Dec, close fish thread with the eating thread; Gary's card, 30 Dec 06:42 Bangkok, "Yes, all five")
+- Gary: "Do we need gills or something cheap that looks like gills"; "Mouth cavity needs some love".
+- What you will see: when the bluestripe snapper, bluefin trevally, sergeant major, moon wrasse or clownfish lifts its gill cover, red gills lie behind it one under another, and the cover's inside is pale in the fish's own tint. In a bite no black gap opens behind the cover and no grey patch tears in it. The snapper's open mouth is warm red instead of dark brown with a grey plate in it, and its blue stripe keeps its width; no pale patch flashes under its mouth corner when the mouth shuts. The sergeant major's back fin and tail are slate grey with a thin blue hem, as in life; the moon wrasse's back fin has no see-through slits.
+- ROOT CAUSES mended in the shared maker: (1) the gills were 12 texels of blurred red and wore the shade of a shut cover; they have two strips of the near lining map of their own now (`blender/interior.py` near_gills, no new points); (2) cover, body and the pocket between them took their steps from different points of the coarse body and tore apart (`mouth_system.py` under); (3) the pocket's wall was kept under the form, not under the skin that has gone in beneath the cover, and stood out of it as a red strip (`cage/near.py` _beneath); (4) the skin gave way all the way up to the eye, so the stripe there grew twice as wide in a bite (`mouth_system.py` _bone, eating thread); (5) the sinking throat began in one step at the first row of skin under the lips, and that row was drawn out ten times its length: a flat pale patch under the snapper's mouth corner while the mouth shut, in the game since PR 1006 (`mouth_system.py` BAG_EDGE).
+- Shader (`creature_school.gdshader`): gills are told by their half of the map, not by their hue. The mouth's own red had been taken for blood and lay in a tenth of its light. A wall deep in the throat no longer mirrors the bright water.
+- `tools/fish_close.gd`: a running studio takes a changed shader text into every fitted program.
+- A blind critic picked the new version for five of five (two narrowly) and its notes were worked in after that.
+- Packs: snapper r25, trevally r24, sergeant major r14, moon wrasse r13, clownfish r20, all _gills_dec30; they take the place of the _roots_dec29 packs.
+- Still rough: a thin dark line at the top of the moon wrasse's gill and the bottom of the clownfish's in a bite; a small pale gloss deep in the snapper's mouth; the throat ends in a plain pink wall; the sergeant major's mouth corner is puffy. Not checked: speed on the Mac (test_place_speed needs 17 GB, not run either). test_school's M2 (lagoon_baitfish) fails with and without this change.
+
+## The wear on the ship, Atlas and her pack in a quarter of the memory (30 Dec, speed thread)
+- What you will see: nothing. WHY: Gary asked why there is a 400 MB line: it is our own warning for large uncompressed pictures; they had grown to 430 MB, now 371 (test_place_speed PS7).
+- `Kept.shell` loads a painted shell's two pictures and packs its marks (paint rubbed through, silt, stains: .2 of 255 off in the mean; the ship drawn both ways .02 apart). Its relief stays whole (1.8 off, rough at seams), and so do the fish's colours. AO_PACK=0 = nothing packed.
+
+## Corals, rock and sand without Godot's own light by day (29 Dec, speed thread)
+- What you will see: nothing, and that is the point: the same picture for less work.
+- WHY: Godot's lit program asks for lamps, decals, probes and its own shadow maps at every pixel, before a line of ours. By day the garden has one sun, whose shade we keep ourselves, and one even light. So corals, rock and sand wear their own text "unshaded" and the sum of the light is made there (`look/own_light.gd`, `adapters/godot/own_light_place.gd`). By the M1 weights, steps a pixel: corals about 5,700 to 2,600, rock 8,200 to 4,200, near sand 15,700 to 10,900, far sand 10,000 to 6,000. Not timed on the Mac.
+- The moment a lamp that can be seen reaches them, or the kept shade stops, they wear Godot's program again; both are built while the place loads.
+- FOUND ON THE WAY: the ship's two cabin lamps were on by day with no light in them, and were asked at every pixel near them; now they are off.
+- Godot turns the normal to length one and lays the relief picture on only after fragment(); a program that sums its own light must do both itself first. What light() adds is in the picture's units already: the sun is brought into them before, never the sum after (the water's soft light in deep gaps went missing by it, and the test, at exposure 1, could not see it; it runs at .25 now). The sea's mirror and the floor map draw at exposure 1: our light asks which camera it is (`own_x`), or the corals' reflections go dark (OL3).
+- Off: AO_OWN_LIGHT=0. Tests: test_own_light.gd OL0 to OL3, test_place_speed.gd PS19. Pair of the whole garden: tools/coral_knobs/garden.gd --pair-light.
+
+## Sunlight back in the distance (29 Dec, coral trees thread)
+- What you will see: trees, rocks and sand more than about 30 m away get their sun again where they stood in full shade since this morning's new sun shadows. A small change: 1 to 2 % of the picture at the coral trees, all of it far off.
+- WHY: the shadow pictures made while a place loads were never drawn, but counted as ready. Now one counts only once it is drawn. Two smaller faults of the same system are mended with it. Details in engine/godot/CHANGELOG.md.
+
+## The five close fish: side fins that grow out of the body (29 Dec, close fish thread; in the game on Gary's card, 15:07 Bangkok, "All five")
+- What you will see: on the bluestripe snapper, bluefin trevally, sergeant major, moon wrasse and clownfish the flank's small scales run onto the side fin, its rays begin one by one, and the fin lays a soft shade on the body under it. Before, every root was one blurred patch with a pale torn rim. The clownfish's white band is solid over its back fin, and the dotted dark line under that fin is gone.
+- WHY it looked stuck on (every blind critic since 25 Dec): the foot wore one blurred colour; only the flank had the fold's shade, the foot beside it stayed lit; the light on the foot turned by its own height and not by the line where it leaves the skin; and nothing lay under the blade. All four are cured in the shared maker (`cage/near_fins.py`, `cage/fin_foot.py`), driven by the records: `paint.fins.pectoral.foot` {over, bands}, `root`, mark word `dense` (maker's README, "root of a side fin"). Other fish get it with their next pack.
+- Shader: each fish's own small shift of its marks dies away toward the back and belly line (`WHO_FREE`), or skin and fin do not meet there.
+- Packs: snapper r24, trevally r23, sergeant major r13, moon wrasse r12, clownfish r19 (all _dec29); with the linked mouths of PR 1006 on them; they take the place of r23_mouth, r22_mouth, r12_mouth, r11_mouth, r18_mouth.
+- The build stopped for a fish without a sliding upper jaw since the linked mouths went in (only the proof record has none): `mouth_system.fits` now says what the chain needs.
+- Still rough: a small torn grey patch at the lower front end of the snapper's gill cover when the mouth is wide open (also in the packs before these, since the linked mouths); the tip of the sergeant major's belly fin, the snapper's lower blue stripe at the widest gape and the hard pale edge inside its upper lip. Not checked: speed on the Mac (same points and maps as before, so no change is expected), and test_place_speed, which needs more memory than the cloud machine has.
+
+## One linked mouth: the five close fish bite and breathe with the whole head (29 Dec, eating thread; Gary's card 20:09 Bangkok "Yes, put them in")
+- Gary: "Have you checked how real fish mouth works/feeds? ... Needs a complete robust and coherent system connecting every relevant body part"; "So we need to give breath/life too?" "Do".
+- What you will see: snapper, bluefin trevally, sergeant major, moon wrasse and clownfish drop the jaw, push the lips out into a round opening, fill the throat, and let the water out at the gills last.
+- HOW: one command (the jaw); every other part follows the part that pulls it, with lags measured on a filmed red snapper (Case et al. 2008; cheeks and covers are estimates). creatures/maker mouth_system.py poses the head and bakes its whole range as eight shapes on the close level of each fish; fish/head_motion.gd runs the chain; creature_school.gdshader adds the shapes up. A pack without shapes moves as before. A full build writes them by itself (that call has not run in a full build yet).
+- ROOT CAUSES mended: the lips swelled through each other; a step to the side was not a share of the row's width; points of the finished file could go with the OTHER lip (slits, loose sheets, a boxy cheek): a point now goes with the skin it hangs on (_twins).
+- In a breath the parts come back as quickly as they went (LINK_BREATH), so each species keeps its pace and rest.
+- Tests: creatures/maker/tests/test_mouth_system.py (six fish), test_school S46 S54, test_eats B1. Blind judge on strips: new picked for 5 of 5 (two narrowly), 32 v 23.
+- Packs: lutjanus r23_mouth, caranx r22_mouth, abudefduf r12_mouth, thalassoma r11_mouth, amphiprion r18_mouth (_dec29). Same species records as before.
+- Still rough: the snapper's inner upper lip shows as a hard pale edge, its blue stripe stretches; the moon wrasse is only a little better; small folds deep in the gullet. Not timed on the Mac.
+## A clean cockpit and new lamps on the small ship (29 Dec, ship's cabin and lamps thread)
+- Gary: "Cockpit artifacts and stitching could use cleaning. Ship flashlight can use an upgrade . Now they are flat circles."
+- What you will see: the lamps are deep: behind a domed glass seven bright cups pressed in facets, each with its own small light at the bottom, held by a broad dark ring. The light they throw is the one Gary approved, unchanged. The yellow thread runs clean round both displays and along the base and ends where the hides are sewn together; no thread over the displays' backs, no dark creases there. No dotted dark line round the glass ball, no white flake on the roof.
+- CAUSES, each mended where it came from: the base's seam was a circle seen from above that climbed whatever looked up (now the builder writes into each point how far it is from the join, `cabin.py root_of`); the displays' seam lay over a round edge and followed a brow bent like an S (`HEM`, `browed`); long thin triangles in the padded hide (`thin.py even`); a leftover scrap of skin (`thin.py crumbs`); the dots were the dark arch, bent outward behind the glass and cut off at its very edge (`look/ship_lens.gdshaderinc`), and a ball of 84 flat sides (now a true ball, `look/ship_ball.gdshader`).
+- `look/ship_lamp.gdshader` follows each line of sight into the lamp; no triangles for it. Near model 106,655 triangles, before 107,673. Models: `assets/vessel/r35/`.
+
+## The big cliff, grown as one rock and then broken (29 Dec, rock thread; Gary's card 15:38 Bangkok "Yes, put it in")
+- Gary, 28 Dec: "Can we make them at least 75 across the board. Any root fixes?"; "The terrain should be a character of is own. Take your breath away. Visual storytelling".
+- What you will see: on her way out of the calm garden the big cliff is one great leaning rock with layers running right through it, a cracked roof, a long back that lies in the sand and an opening she can look through. Fallen blocks lie at its side. The low rock in front of it is gone, so its outline stands free.
+- HOW: tools/rock_cast/event_grow.py 0.2.0 grows and breaks it (record cuts/cliff_event.json). ROOT CAUSE found: its cracks were cut inside the stone and sealed under the skin, so big blocks looked like dough; now they open the surface. New record keys splits (deep tall cracks) and lobe.
+- Coat "bluff"; sand way_cliff/way_cliff_sand; store rocks_cliff_r1. Supersedes v8_head_isle_p8, v8_head_isle_r3 and way_worn_sand on this way (still in the store).
+- Marks on the asset list's scale (unlabelled, among unchanged assets): the version before this one 61 and 59, the old cliff 51 and 41. This one mends the three faults named there and has no marks yet. Not timed on the Mac.
+
+## The ship wakes up when she sits down (29 Dec, ships thread; in the game on Gary's card, 15:37 Bangkok, "Yes, put it in")
+- Gary: "Start up sounds. Engines. Displays. Start up animation for displays too."
+- What you will see: she sits down, a relay clicks, the left engine lifts and turns, then the right one; each display strikes a thin line of light that opens; the map spreads from the ship's arrow, the small ship on the right draws itself and the sea runs outward round it; the boost fills in three steps, the four signs beside the keys light one after the other. About 3 seconds. When she gets up the displays fall into a line and go dark, half a second later the engines sink.
+- She never waits for it: the lever works from the first moment and starts both engines at once. Back within 30 seconds everything is still warm: 1.2 seconds.
+- An empty ship's screws now stand still. When it comes to her by itself, both run.
+- HOW: one clock without any engine code, core/m09_vessel/ship_start.gd; engines, displays, signs and their sound all read it (wake_t, wake_all, wake_did on vessel_rig.gd). The line of light is look/display_glass.gdshaderinc tube_strike. The sound comes right after, with the sound thread's branch.
+- Tests: test_ship_start.gd SW1 to SW7 (faults order, deaf, long, hums, hard), test_sub_play.gd (she sits: it woke in order; fault asleep). Tool: ship_look.gd LEAVE, WARM, view dash.
+- Still rough: the band of light as a display opens is a bit pale and flat. Known, not mended: from outside, at a flat angle, the small ship of the right display shows beside its case. Not timed on the Mac, not seen in the coral garden, the 1.2 second version not looked at.
+
+## Stars seen from under water (29 Dec, sky thread; Gary's card 14:32 Bangkok "Yes, put them in")
+- Gary: "Can the stars /sky be seen from underwater looking up"; on the first version (white, pointed): "Are the stars too white/bright? Looks like they are underwater".
+- What you will see: on both nights, looking up from under water, the stars stand in the round window of sky, tremble with the waves, take the water's blue and go out where a wave turns dark. The deeper she is, the fewer and softer. By day nothing changes.
+- HOW: look/star_below.gdshader draws the 2,700 brightest stars where the moving waves bend their light, and MULTIPLIES the light of the waves' underside instead of adding its own: a star then has the water's colour and never floats in front (the first version added white light on top). Shared body: look/star_field.gdshaderinc.
+- PHOTOS (Gary: "Any photo references we could use"): no true photo of stars through moving water was found, those that look like it are joined from several. S. Miller's jellyfish under the sun shows what waves do to one bright point: they break it into a loose handful. So the 55 brightest stars get three shards each, which light up as a wave gathers their light.
+- A sky mood that names its cover now decides it: before, a rough sea closed the clouds over every mood (WorldRoot.effective_overcast). The grey storm names a full cover and stays as it was.
+- Tests: test_star_field.gd SF5 (each star of the whale where still water bends it, none white, none outside the window, none by day). Tools: sky_lab.gd CAMS=up,up_deep; night_look.gd EYE=-3.
+- Still rough: in the darkest part of the sky the small stars are very faint. Not timed on the Mac.
+
+## Two nights: one world of haze, stars that twinkle one by one, a Milky Way with one leading half (29 Dec, sky thread; Gary's card 13:53 Bangkok "Yes, put both in")
+- Gary: "Also night sky! Stars, constellations. Moons. Milky Way. Colors. Twinkles."; "no lines please. that looks so artificial."; round 2 "bit too bright", "instead of a radial blur we used a pointed star i believe", "the new milky way might be too noisy"; round 3 "looks better", and on the moonlit night "looks like a collage, instead of actual layers in the world", "atmosphere might be the missing piece/glue", stars: "can we add layers/complexity. colors. twinkle sequence. twinkle shapes", "check the cloud reflection on the water near the horizon. looks to perfect. like a mirror."
+- What you will see: a second night without moons (`star_night`): a soft Milky Way rises from the sea, its left half leads, dark lanes run through it, and it fades before the corner. Moonlit night (`moon_night`): haze stands between the banks of cloud, thin veils drift past the cool moon, the warm moon is half hidden behind a far bank, the far sea melts into mist.
+- Stars: one list of 60,000 (tools/sky/grow_stars.py 0.2.0, assets/sky/stars.bin.gz) in four layers by light, with groups and empty places and a few leaders. Pointed, the Unreal night's star (sun_v184.py M_Stars). Bright ones run a sequence: calm, quick flicker, a flash with points and split colours, calm; pockets of air that travel with the wind set it off, as in life. Three shapes of flash. Seven sea animals are told by their stars alone. A falling star about once a minute.
+- Milky Way: grown (tools/sky/grow_milky_way.py 0.4.0). A soft copy in the sky's own map, so sea, clouds and horizon read it.
+- CALM SEA, EVERY MOOD: ripples tilt the mirror, so a cloud on the water is drawn out into upright streaks (`sky_clouds_rough`, look/sky_map.gdshaderinc; read by sea_top.gdshader). Before, the far sea showed each cloud as sharp as a mirror. The storm keeps its own way. A mood may have mist over the sea ("air": "mist_m"), the same sum in sea_top.gdshader and in the finish (agx_post.glsl).
+- FAULT MENDED, EVERY PLACE: with the eye less than about two metres over the sea all stars were gone. The view under water (underwater_view.gdshader) painted the sky back over the picture where nothing was under water; it now leaves those pixels alone.
+- Glowing air: up to three layers a mood ("stars": "glow"). The night's own light is counted into the clock's (SkyMap.night_light), before this a night without moons left the sea black. A mood may stand on its own night and tilt the moons' ways ("day", "tilt").
+- Two more faults mended: while the sky passes over her, a night with layers of glowing air ran into a day without them with script errors (SkyPass.blend, test_sky_pass.gd SP4). And a mood's clouds drifted another way than its waves, by twice the wind's angle: both now count it from x toward -z (SkyMap._wind).
+- Weight on the M1 stand-in, the sea from above: without a mood 5,604 instructions as before; with one 7,409 (was 6,710), 49 texture reads (40), no spills. Not timed on the Mac.
+- Tests: test_star_field.gd (new), test_sky_map.gd SK7, test_horizon_row.gd HR4 (stars with the eye half a metre up). Tools: tools/sky/night_look.gd (a night in half a minute, no sea), sky_lab.gd FIGURE=her|ship, weigh.sh NUMBERS (weigh with a mood on).
+- Supersedes the stars drawn inside the sky's program wherever a mood is on; without a mood the sky is as before. The warm moon lays no path on the sea yet.
+
+## The moss on the way to the Canyons lies on its rock and runs out into it (29 Dec, small sea life thread; Gary, 14:18 Bangkok: "Better blending and then move on when stable")
+- What you will see: at both big rocks on the way the moss no longer ends in a cut edge. A thin film of it, painted in the stone itself, runs out from under the raised moss and thins out over a hand or two. At the second rock it also lies on the stone again: since that rock was worn down (PR 986) it hung off it by up to half a metre.
+- HOW, for every rock with raised moss: `tools/reef/kit/moss.py` 0.2.0 grows the moss and writes one small grey map a rock beside it; the stone's row names it ("film": map, paint, deep) and `look/rock_surface.gdshader` MOSS draws it, the program the cave's moss has. Run it again when a rock or its sand changes. AO_CAVE_MOSS=0 = without the film.
+- Also: moss.py read the way's sand with two axes swapped, and always the old piece. It now reads whichever sand the scene lays there. Store moss_v286.tar supersedes moss_v284.tar.
+- Still rough: the film is a little greyer than the moss. Not timed on the Mac.
+
+## The nightly runs the quit and coral-blink checks (29 Dec, tests thread)
+- tests/nightly.sh adds suites quit_clean (tests/run_quit_clean.sh: closes three times out of three, hangs with the cure off) and reef_blink (tests/test_reef_blink.gd), both from the speed thread's PR 994.
+
 ## Old, worn stone on her way out of the calm garden (29 Dec, rock thread; in the game on Gary's card, 12:01 Bangkok, "Yes, put it in")
 - What you will see: a new big cliff with deep ledges and a dark hollow under its brow, a new low rock, the two sides of the gate and the large blocks in the same layered stone, round boulders sunk in the sand, and broken stones worn round. The first tall rock stays as it was, in its own colour, as the landmark.
 - WHY it looked like melted clay: the layers were only painted on. They are cut into the shape now (`tools/rock_cast/bed_cut.py`), and the colour follows the form (`stone_skin.py`, key `form`).

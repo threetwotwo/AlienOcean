@@ -121,3 +121,4 @@ def test_a_black_band_stops_the_light_and_a_yellow_one_lets_it_by(tmp_path):
     def alpha(lab):
         at, nr, _ = paint(tmp_path, dict(translucent=True, film=0.7, ray_film=0.97), marks=lay(lab)); s = np.linspace(0.3, 0.7, 200) * (nr - 1); return at(s, 0.7)[:, 3].min()
     black, yellow = alpha([5., 0, 0]), alpha([80., 0, 80]); assert black > 0.97 and yellow < 0.9, (black, yellow)
+    lay0 = lay; lay = lambda lab: [dict(lay0(lab)[0], dense=0.9)]; white = alpha([92., 0, 2]); assert white > 0.82 > 0.65 > yellow, (yellow, white)      # (a clownfish's white band stood over its back fin as blue glass, 29 Dec: its white is packed with crystals)

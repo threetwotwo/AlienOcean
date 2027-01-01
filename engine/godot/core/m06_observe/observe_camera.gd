@@ -104,6 +104,12 @@ func step(dt: float, want: bool, zoom_in: float, eye: Vector3, fwd: Vector3, sub
 			_say("In the log" if done else ("Wary of you now" if best.get("wary", false) else "Hiding: hang still" if best.calm < 0.5 else ("Closer" if best_p.fill < (FILL_MIN + FILL_OK) * 0.5 else ("Hold it in the middle" if best_p.off > 0.75 else ("Steady" if _turn > SHAKE * 0.7 else "Filming")))), dt)
 	q = lerpf(q, now, 1.0 - exp(-10.0 * dt))
 
+## Seconds of good film of one species, whatever it was doing.
+func seconds_of(species: String) -> float:
+	var l := 0.0
+	for k: String in film: if k.begins_with(species + "/"): l += float(film[k])
+	return l
+
 ## The hint changes at most twice a second, so it can be read.
 func _say(h: String, dt: float) -> void:
 	_hint_t += dt

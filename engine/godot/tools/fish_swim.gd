@@ -38,7 +38,7 @@ func _process(_d: float) -> bool:
 	f += 1
 	if c.over(): FileAccess.open(out.path_join("done"), FileAccess.WRITE).store_string("ok"); quit(); return true
 	var dt := DT if f > 0 else 0.0; c.step(dt); hm.advance(dt, PackedFloat64Array([0.0]))
-	hm.put(0, 0, hm.now(0)); hm.put_light(0, 0, 1.0, 0); hm.put_gaze(0, 0, hm.gaze(0), hm.skin(0)); hm.put_fins(0, 0, hm.fins(0, c.v, c.ph, c.bend), hm.curl(0)); hm.put_unpaired(0, 0, hm.unpaired_now(0, c.v, c.bend)); hm.put_spine(0, 0, c.rear - c.bend, hm.fan_lean(0)); hm.flush()
+	hm.put_head(0, 0, 0); hm.put_light(0, 0, 1.0, 0); hm.put_gaze(0, 0, hm.gaze(0), hm.skin(0)); hm.put_fins(0, 0, hm.fins(0, c.v, c.ph, c.bend), hm.curl(0)); hm.put_unpaired(0, 0, hm.unpaired_now(0, c.v, c.bend)); hm.put_spine(0, 0, c.rear - c.bend, hm.fan_lean(0)); hm.flush()
 	var turned: Basis = c.basis(); var seen := [Transform3D(Basis(Vector3.RIGHT, 0.5 * PI) * turned, Vector3(-0.72, 0.0, 0)), Transform3D(turned, Vector3(0.70, 0.42, 0)), Transform3D(Basis(Vector3.RIGHT, 0.12) * Basis(Vector3.UP, -0.30 * PI) * turned, Vector3(0.70, -0.40, 0))]
 	if near >= 0: cam.size = wide; for k in 3: seen[k].origin = Vector3(0.06, 0, 0) if k == near else Vector3(0, 0, 50)
 	for k in 3: fish[k].multimesh.set_instance_transform(0, seen[k]); fish[k].multimesh.set_instance_custom_data(0, c.custom())
