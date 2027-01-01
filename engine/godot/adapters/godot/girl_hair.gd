@@ -49,7 +49,7 @@ var usec := 0
 
 ## her head without hair, in the skeleton's rest space: middle and half sizes (a little inside the scalp)
 const HEAD_C := Vector3(0, 1.440, 0.0); const HEAD_R := Vector3(0.140, 0.165, 0.140)
-const ROUND := 0.25      # how fast an end caught behind an ear cup slides round it, a share of the way each tick
+const ROUND := 0.25      # how fast an end caught behind an ear cup slides round it, a share of the way, at most twice a tick (five times and it leaps half round the cup, 7.7 cm in one tick: test_head_pass HP2)
 const CUP := Vector3(0.177, 1.400, -0.008); const CUP_R := 0.062; const CUP_H := 0.031      # an ear cup is a disc: its middle (hers on the left is the same, mirrored), how far to its rim, half as thick as it is
 const GRIP := 0.3      # what is made under an ear cup is held there by its pad, as hair is; the part of the lock above it gives a little: this share of the way back each tick. Until 29 Dec 2026 ends slid out from under the cups, forward over her cheek
 const WIDE := [0.30, 0.022]      # a broad lock keeps its middle line this much of its breadth from the rim, at most so far (m): what is left its own points feel (look/girl_hair.gdshader)
@@ -161,7 +161,7 @@ func _tick(x: Transform3D, solids: Array, h: float, flow: Vector3) -> void:
 					if ax < 0.0 and ol > CUP_R: dx = -1.0      # what was made beside the cup may not slip in between cup and head
 					if maxf(dx, rad - R) < lim:      # out of the cup: a lock that hangs beside it goes back over the rim and round it to the side it was made on (the shortest way out alone left an end caught between cup and head after a quick turn, folded like a hook), one that hangs under it or lies on it out by that side
 						if (ol > CUP_R and (rad - R > dx or ax < 0.0) or ax > 0.0 and (ol > CUP_R or absf(own.x) < CUP.x) and absf((inv * p[q - 1]).x) < CUP.x) and rad > 1e-4:      # and an end whose lock comes from her side of the cup never stands on its outside: it would run through it
-							var uy := ry / rad; var uz := rz / rad; var turn_ := ROUND * smoothstep(0.8, 0.3, (oy * uy + oz * uz) / ol); uy += oy / ol * turn_; uz += oz / ol * turn_; var ul := (R + lim) / maxf(sqrt(uy * uy + uz * uz), 1e-4); e = x * Vector3(l.x, CUP.y + uy * ul, CUP.z + uz * ul)
+							var uy := ry / rad; var uz := rz / rad; var turn_ := ROUND * smoothstep(0.8, 0.3, (oy * uy + oz * uz) / ol) if r2 < 2 else 0.0; uy += oy / ol * turn_; uz += oz / ol * turn_; var ul := (R + lim) / maxf(sqrt(uy * uy + uz * uz), 1e-4); e = x * Vector3(l.x, CUP.y + uy * ul, CUP.z + uz * ul)
 						else: e = x * Vector3(signf(l.x) * (CUP.x + (CUP_H + lim) * (1.0 if ax > 0.0 else -1.0)), l.y, l.z)
 						hit = true
 				for z in solids:
