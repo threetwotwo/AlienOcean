@@ -43,7 +43,8 @@ uniform float deep_k = 1.0;      // how much deeper its coat stands in the shade
 uniform float hue_k = 0.0;           // so far does coloured paint keep the colour it has by day, 0 .. 1 (the ship sets it by how dark it is round it): at dusk the light has lost its red, an orange hull went grey brown in it and the sea's blue shine lay on top like tin (2 Jan 2027). White, black and bare metal stay in the sea's own light
 const vec3 HUE_TO = vec3(3.0, 1.0, 0.2);    // ... the light it keeps it in: more red than daylight, because five metres of water and the evening's film take most of it again on the way to the eye
 const vec3 HUE_W = vec3(0.18, 0.22, 0.28);  // ... and how bright the light counts for it: more, and by moonlight the hull outshone its own white tanks
-vec3 own_light(vec3 l, float k) { return mix(l, dot(l, HUE_W) * HUE_TO, k); }
+const vec2 HUE_HAS = vec2(0.25, 0.7); const float HUE_LESS = 0.5;      // the more red the light still has (its share of red to blue: over .7 at the blue hour in the garden, .5 to .7 there by moonlight, next to none on open sand), the less the paint needs that help, down to half: with all of it the hull stood in the blue hour louder than her suit
+vec3 own_light(vec3 l, float k) { return mix(l, dot(l, HUE_W) * HUE_TO, k * (1.0 - HUE_LESS * smoothstep(HUE_HAS.x, HUE_HAS.y, l.r / max(l.b, 1e-12)))); }
 uniform float lac_k = 0.0;           // above 0: new lacquer. The sky's window stands in it small, bright and with an edge, and moves a little with the waves, instead of lying over everything that looks up as a pale wash
 uniform float lac_r = 0.20; uniform float lac_at = 0.84; uniform float lac_w = 0.02;      // how soft its edge is, how high it begins, how far the waves move it
 uniform float sun_k = 1.0;           // strength of the sun's own glint
