@@ -101,7 +101,7 @@ void main() {
 					}
 				}
 			}
-			for (int i = 0; i < N; i++) { vec3 go = X[i] - was_[i]; float most = (1.65 + 1.4 * push) * h, len = length(go); if (len > most) X[i] = was_[i] + go * (most / len); }      // a leaf she turns over goes round her in a few pictures, not in one
+			for (int i = 0; i < N; i++) { vec3 go = X[i] - was_[i]; float most = (1.50 + 1.4 * push) * h, len = length(go); if (len > most) X[i] = was_[i] + go * (most / len); }      // a leaf she turns over goes round her in a few pictures, not in one
 			prev = p; for (int i = 0; i < N; i++) {
 				vec3 w = normalize(X[i] - prev + vec3(0.0, 1e-6, 0.0));
 				vec3 y = prev + w * l[i], put_ = y - X[i]; X[i] = vec3(y.x, min(y.y, surf - 0.12), y.z); V[i] = (X[i] - was_[i]) / h; if (i > 0) V[i - 1] -= 0.9 * put_ / h; prev = X[i];      // (what this step moves a point, it takes back from the one before: else a leaf drives itself. Mueller, Kim, Chentanez 2012)
