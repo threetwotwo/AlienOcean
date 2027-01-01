@@ -174,7 +174,9 @@ func _feel(k: String, hx: Transform3D, env: Dictionary) -> Dictionary:
 	if (_asks % 2 == 0) == (k == "L") or not _felt.has(k): _felt[k] = ask.call(c, FingerMind.REACH.y + 0.02, null)
 	var hit: Dictionary = _felt[k]
 	if hit.is_empty() or not hit.has("normal"): return {}
-	return {"point": hit.point, "normal": hit.normal, "dist": maxf(0.0, (c - (hit.point as Vector3)).dot((hit.normal as Vector3).normalized()))}
+	var n: Vector3 = (hit.normal as Vector3).normalized(); var go: Vector3 = mind.past.get(k, Vector3.ZERO)
+	if go != Vector3.ZERO: var m := n - go * n.dot(go); n = m.normalized() if m.length() > 0.2 else n      # (an edge she goes past: to her fingers it is the side they run along. Round its corner the rock's own way out swings by 90 degrees in three steps, and took them with it)
+	return {"point": hit.point, "normal": n, "dist": maxf(0.0, (c - (hit.point as Vector3)).dot(n))}
 
 var dbg := {}                   # tests and films: per side the state, curl, spread, joint angles, drawn points
 var cost_us := 0

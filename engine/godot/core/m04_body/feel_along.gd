@@ -48,7 +48,7 @@ const FAST := Vector2(2.3, 2.7)          # m/s: slower than x she reaches for th
 const SLOW := Vector2(0.0, 0.50)         # m/s: slower than this beside a wall, over the sand, a hand does not run along it but is laid down (limb_reflex.gd)
 const WAIT := 0.05                       # m: ... and so much further till her palm looks at it
 const NOTICE := 0.42                      # s her eyes are on it before her hand leaves the stroke (people look at what they reach for before the hand sets out, and look away again as it arrives)
-const GOES_ON := 0.85                     # s: what she sets out for must still be there so much later
+const GOES_ON := 1.25                     # s: what she sets out for must still be there so much later
 const LOOKED := 0.35                      # s ... and on it still once her palm lies there
 const OTHER := 0.10                       # m: over ground, where either could, it is the other hand's turn
 const LOOKS_ON := 0.40                    # s
@@ -64,13 +64,13 @@ const ROLLS := Vector2(0.20, 0.80)       # rad she turns that shoulder up to it,
 const RISES := 0.24                      # m ... and so much she floats up to it at most (her eye keeps 0.42 m off every rock, and her shoulders hang 0.27 m under it: rolled alone her arm stayed a hand short)
 const RISE_HL := 0.28                    # s half-life
 const OPENS := 0.42                      # rad an arm goes behind the plane of her shoulders; the rest of the way up is her roll
-const ROOF_TO := Vector2(1.15, 2.30)     # rad from straight ahead her arm points along the roof: near a stop .. cruising
+const ROOF_TO := Vector2(1.15, 2.70)     # rad from straight ahead her arm points along the roof: near a stop .. cruising
 const UPHELD := 0.92                     # of her arm: how long it is there
 const FLATTER := 0.090                   # m: her wrist under a roof, as it is meant (her hand slants up to it by 37 degrees)
 const LEANS_BACK := 0.14                 # m along the roof from over her shoulder to her hand, at least: an arm straight up has no side
 const ROLL_HL := 0.24                    # s half-life: so softly she turns
 const LEADS := 0.25                      # s before her hand leaves the stroke she begins to
-const LOOKS_AHEAD := 0.6                 # m: and looks so much further along a roof than where her hand will lie: that spot is over her shoulder as she gets there
+const LOOKS_AHEAD := 0.9                 # m: and looks so much further along a roof than where her hand will lie: that spot is over her shoulder as she gets there
 const SEES := 1.30                       # s ahead she sees an edge come
 const ABREAST := -0.14                   # m before her shoulder her hand meets it: it trails from the first
 const STAYS := 0.5                       # of her way: so far it stays back with the edge as she goes on (all of it, and her hand flew round from hanging down to lying back in a tenth of a second)
@@ -156,6 +156,7 @@ func _seek(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 func _roof(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, most: float, later := 0.0, x := NAN) -> Array:
 	var sg := -1.0 if s == "L" else 1.0; var cb := (own.chestMat as Transform3D).basis.orthonormalized(); var b0 := cb.z.rotated(cb.y, -rolled); var out := cb.x.rotated(cb.y, -rolled) * sg
 	var sh: Vector3 = (own["shoulder" + s] as Vector3) + go * later; var mid: Vector3 = ((own.shoulderL as Vector3) + (own.shoulderR as Vector3)) * 0.5 + go * later; var wide := (own.shoulderL as Vector3).distance_to(own.shoulderR) * 0.5
+	if back < (0.35 if s == hand else 0.6): return []      # (only swimming along under it: as she stops she sinks away from it, and hanging still she does not roll over for it)
 	var hit: Dictionary = query.call(mid + b0 * OVERHEAD.x + out * 0.12 + go * (0.0 if is_nan(x) else x), OVERHEAD.y, null); if hit.is_empty() or not hit.has("normal"): return []
 	var n: Vector3 = (hit.normal as Vector3).normalized(); if not is_nan(x): n = n - go * n.dot(go); if n.length() < 0.35: return []
 	n = n.normalized(); if n.dot(b0) > -0.6: return []
@@ -174,7 +175,8 @@ func _edge(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 	if later <= 0.0 and (((hit.point as Vector3) - sh).dot(go) - x) < -ENDS: return []
 	var n: Vector3 = hit.normal; n -= go * n.dot(go); if n.length() < 0.35: return []      # (a wall across her way is no edge to pass)
 	n = n.normalized(); if n.dot(out) > -0.45 or n.y > 0.7: return []
-	var h := ((hit.point as Vector3) - sh).dot(-n); var over := clampf(h - ln * REACH.x * 0.98, OVER.x, OVER.y); var p := -n * (h - over) + go * x; var front := -cb.z; front = (front - n * front.dot(n) - go * front.dot(go)).normalized()
+	# (so far back her arm reaches less far out: the further out it is, the steeper her fingers, and then the nearer beside her)
+	var h := ((hit.point as Vector3) - sh).dot(-n); var arm := ln * REACH.x * 0.98; var over := clampf(h - sqrt(maxf(0.0, arm * arm - x * x)), OVER.x, OVER.y); x = signf(x) * minf(absf(x), sqrt(maxf(0.0, arm * arm - (h - over) * (h - over)))); var p := -n * (h - over) + go * x; var front := -cb.z; front = (front - n * front.dot(n) - go * front.dot(go)).normalized()
 	p += front * minf(0.12, sqrt(maxf(0.0, pow(ln * LONG_ARM, 2.0) - p.length_squared()))); var r := p.length() / ln
 	return [p, n, (-go * 0.85 + front * 0.5).normalized(), over, hit.point, 0.0] if r < most and r > NEAREST else []
 
@@ -198,7 +200,9 @@ func _afar(own: Dictionary, query: Callable, go: Vector3, ln: float, spd: float,
 	kind[s] = k; found[s] = f
 
 ## where on it her fingertips come down: there she looks
-func _spot(own: Dictionary, s: String, f: Array) -> Vector3: return (own["shoulder" + s] as Vector3) + f[0] - (f[1] as Vector3) * float(f[3]) + (f[2] as Vector3) * LONG
+func _spot(own: Dictionary, s: String, f: Array) -> Vector3:
+	if kind[s] == "edge" and (f[4] as Vector3).distance_squared_to(own["shoulder" + s]) > 0.09: return f[4]      # (it is still to come: there, not beside her shoulder)
+	return (own["shoulder" + s] as Vector3) + f[0] - (f[1] as Vector3) * float(f[3]) + (f[2] as Vector3) * LONG
 
 ## the place her hand is on or on its way to (world), or INF
 func touching() -> Vector3: return _hand_at if hand != "" else Vector3.INF

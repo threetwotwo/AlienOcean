@@ -27,7 +27,8 @@ const FLOOR := -40.0; const FROM := 2.5; const TO := 27.0; const STOPS := Vector
 ## [name, where she starts, her stick, how much she holds herself down, what she passes ("wall": its x and which way it looks; "sand"; "grass"), jets]
 const WAYS := [["a wall on her right, slowly", Vector3(19.45, -35, 0), 0.28, 0.0, ["wall", 19.95, -1.0], false], ["a wall on her left, at her usual speed", Vector3(60.9, -35, 0), 0.55, 0.0, ["wall", 60.45, 1.0], false],
 	["low over the sand", Vector3(-60, -39.4, 0), 0.33, 0.3, ["sand"], false], ["over a meadow", Vector3(-80, -39.2, 0), 0.33, 0.0, ["grass"], false], ["a wall, with her jets", Vector3(99.45, -35, 0), 1.0, 0.0, ["wall", 99.95, -1.0], true],
-	["under a roof", Vector3(140, -35, 0), 0.33, 0.0, ["rock"], false], ["through openings", Vector3(160, -35, 0), 0.40, 0.0, ["rock"], false], ["in a tunnel", Vector3(180, -35, 0), 0.33, 0.0, ["rock"], false], ["along rough rock", Vector3(200, -35, 0), 0.33, 0.0, ["rock"], false]]
+	["under a roof", Vector3(140, -35, 0), 0.33, 0.0, ["rock"], false], ["through openings", Vector3(160, -35, 0), 0.40, 0.0, ["rock"], false], ["in a tunnel", Vector3(180, -35, 0), 0.33, 0.0, ["rock"], false], ["along rough rock", Vector3(200, -35, 0), 0.33, 0.0, ["rock"], false],
+	["past the rim of openings", Vector3(220, -35, 0), 0.36, 0.0, ["rock"], false]]
 var solids: Array = []; var rough: Callable
 var girls: Array[Dictionary] = []; var water := Water.new(); var t := 0.0; var bad := 0
 func _say(ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", what); bad += 0 if ok else 1
@@ -46,6 +47,7 @@ func _initialize() -> void:
 	_box(Vector3(400, 1, 400), Vector3(0, FLOOR - 0.5, 0)); _box(Vector3(1, 12, 160), Vector3(20.45, -34, -70)); _box(Vector3(1, 12, 160), Vector3(59.95, -34, -70)); _box(Vector3(1, 12, 160), Vector3(100.45, -34, -70))
 	_box(Vector3(8, 1, 60), Vector3(140, -34.05, -28))
 	for i in 12: var z := -4.0 - 4.0 * i; _box(Vector3(3, 6, 0.6), Vector3(160 - 2.05, -35, z)); _box(Vector3(3, 6, 0.6), Vector3(160 + 2.05, -35, z)); _box(Vector3(1.1, 2, 0.6), Vector3(160, -33.45, z)); _box(Vector3(1.1, 2, 0.6), Vector3(160, -36.65, z))
+	for i in 12: var z := -4.0 - 4.0 * i; _box(Vector3(3, 6, 0.8), Vector3(220 - 2.05, -35, z)); _box(Vector3(3, 6, 0.8), Vector3(220 + 3.3, -35, z)); _box(Vector3(2.6, 2, 0.8), Vector3(220.6, -32.6, z)); _box(Vector3(2.6, 2, 0.8), Vector3(220.6, -37.3, z))
 	_box(Vector3(1, 4, 60), Vector3(180 - 1.05, -35, -28)); _box(Vector3(1, 4, 60), Vector3(180 + 1.05, -35, -28)); _box(Vector3(3, 1, 60), Vector3(180, -34.05, -28))
 	var only := OS.get_environment("ONLY")      # (e.g. 0,3: only these ways, so that several run at once)
 	for i in WAYS.size():

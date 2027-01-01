@@ -6565,7 +6565,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		along.rolled = body_roll; along.soft_top = env.get("soft_top", Callable()); along.pressing = float(s.floor_press); along.means = float(s.asked); along.feel(swim_pose, query, not scull.on and ways.w <= 0.05 and s.surface_tread_blend < 0.3 and bp <= 0.01 and not s.sprinting and not (s.jets and s.jet_lead) and absf(s.att_yaw_rate) < 1.4 and not _act_live(s), going.normalized(), s.get_speed(), upper_arm_len + forearm_len, taken, dt)
 		swim_pose = along.pose(swim_pose, self, get_floor, dt)
 		if fingers.mind != null:
-			for k: String in ["L", "R"]: fingers.mind.comb[k] = float(along.ws[k]) * float(along.soft[k]); fingers.mind.along[k] = float(along.ws[k]) * (1.0 - float(along.soft[k])); fingers.mind.landed[k] = along.palm[k]
+			for k: String in ["L", "R"]: fingers.mind.comb[k] = float(along.ws[k]) * float(along.soft[k]); fingers.mind.along[k] = float(along.ws[k]) * (1.0 - float(along.soft[k])); fingers.mind.landed[k] = along.palm[k]; fingers.mind.past[k] = going.normalized() if along.kind[k] == "edge" and along.ws[k] > 0.0 else Vector3.ZERO
 	_trp('along', swim_pose)
 	var gwb := clampf(s.ground_walk_blend, 0.0, 1.0)
 	_ml_swim(swim_pose, dt, s.pos)
