@@ -10,6 +10,10 @@
 - Paddle and noodle grass keep their look (`GrassField.KINDS`). The outer meadows and the garden's plants take the new light and colours, their blades are not regrown yet.
 - Two blind judges picked it over the old one in all three views (1 Jan).
 - Gary 1 Jan 16:29Z, card "Put the new look of the long grass into the game?": "Yes, put it in".
+## 0.6.0-dev (1 Jan 2027, speed thread): tools for the next Mac run
+- Nothing changes in the game. `mac_session.sh`: `garden_now31` and `garden_fast31` (first start, nightfall, Atlas's scan, both settings), `garden_new31` (the porcelain crab from 1 m, the foxface pair), `garden_fastcard` (Performance pass by pass), `garden_fastnet` (the nets of light every second picture, `AO_NET_EVERY=2`).
+- `test_net_every.gd`: with that switch every second picture has a new net, never an empty one.
+
 ## 0.6.0-dev (1 Jan 2027, speed thread): a lamp that throws no shadow no longer costs every surface a program
 - What you will see: the same light, and a place that loads with fewer programs to build: 134 instead of 164 in the small grey place, one in four or five for each solid thing in the garden.
 - ROOT: in Godot 4.7 the first `OmniLight3D` made anywhere says "shadows in six pictures may be needed" (`light_storage.cpp`, `light_omni_set_shadow_mode`), and from then on every surface gets a program for them. None of our lamps ever throws such a shadow.
