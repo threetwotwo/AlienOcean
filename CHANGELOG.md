@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hair, cleaned up (2 Jan 2027, girl model thread)
+- Gary, 2 Jan: "Clean up the hair". Card, 2 Jan 06:00 Bangkok: "Yes, put it in".
+- What you will see: the same hair, moving the same way. Close up no more torn lines where two bundles cross, no pale splinters on her crown, the curl grows out of her crown by itself with no torn bits round its foot, no pale stump behind her right ear cup, no chips of hair along the headband.
+- ROOT CAUSE: two round bundles that overlap cut each other flat, and the cut is a torn line. The builder now works out which bundle lies on top, and the picture draws that one whole (`order()`, `over()`, `lift()` in `tools/girl_light/locks.py`, `lift_k` in `look/girl_hair.gdshader`; test H15). Nothing is moved for it, so every bundle keeps its own swing. Store: `hair_r10`, supersedes `hair_r9`.
+- One lock could leap 4 to 6 cm in a single tick as she came up to the surface (found by the swimming thread). ROOT CAUSE: an end that lay on an ear cup and sank into it was put over the cup's rim at once. Now it slides there (`OUT` in `adapters/godot/girl_hair.gd`, test H16: 4.7 cm before, 0.6 after).
+- Still rough: a few small notches where bundles meet, seen only close up. Not checked: the garden's light, the Mac.
+
 ## The rock arch on her way out is firm broken rock (2 Jan 2027, rock thread; in the game on Gary's card, 05:36 Bangkok, "Yes, put it in")
 
 - Same place, same shape (v8_head_arch_d for v8_head_isle_s2_w1, calm garden only): broken blocks in place of horns and soft knobs. Its moss was grown again; a low dune covers its flat foot, and 88 stones stand on the new sand. The sand elsewhere is unchanged.
