@@ -6,6 +6,7 @@ day the milestone was reached.
 
 ## Moss on steep rock no longer smears (1 Jan 2027, caves thread)
 - Close by, moss on slanted rock wore long streaks: its tufts were a flat pattern read at a slant, which never changes along that slant. Now a pattern in all three directions (`look/rock_surface.gdshader`, moss_field). Four blind judges in two rounds, all for the new one. `place_keyframe.gd` tries: "stone": {"named": "v8_head_*"} sets values on reusable rocks.
+
 ## Two foxfaces behind the stone wave (1 Jan 2027, calm garden and animals' stories threads; Gary's card 29 Dec, 15:38 Bangkok: "Yes, put them in")
 - What you will see: swim slowly through the opening in the stone wave and two shy yellow foxfaces live at the red fan behind it, nowhere else in the garden. Come fast and they hide behind the fan, then come back.
 - Atlas comes after 5 seconds of good film of a new animal, whatever it does meanwhile (before: up to 17 seconds). While Atlas scans, your view zooms in on an animal that is far away.
