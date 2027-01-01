@@ -121,5 +121,16 @@ func _initialize() -> void:
 		into.append(n); one_joint.append(snappedf(float(hard) / maxi(free, 1), 0.01))
 	ok("H9 no lock runs into an ear cup: points inside, near 0, middle 0, far (from 11 m) under 3", into[0] == 0 and into[1] == 0 and into[2] < 3, into)
 	ok("H10 a lock bends as one curve: no point hangs on one joint alone", one_joint == [0.0, 0.0, 0.0], one_joint)
+	# where two bundles cross one lies on top (UV2.y, metres towards the eye; until 2 Jan 2027 they cut each other flat and left torn lines). Near and middle size alike, or the order would change as she comes nearer; the far one (from 11 m) has too few points to ask
+	var far := 0.0; var over := []
+	for i in 3:
+		var ar: Array = (load(Hair.DIR + "girl_hair_%d.res" % i) as Mesh).surface_get_arrays(0); var B: PackedInt32Array = ar[Mesh.ARRAY_BONES]; var U: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]; var O: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV2]; var top := {}
+		for k in U.size():
+			if U[k].y > 0.35 and U[k].y < 0.7: var l := B[4 * k] / 5; top[l] = maxf(top.get(l, -1.0), O[k].y if not fault else 0.0)
+			far = maxf(far, absf(O[k].y))
+		over.append(top)
+	var same := 0.0; var steps := {}
+	for l in over[0]: same = maxf(same, absf(over[0][l] - over[1].get(l, 9.0))); steps[roundi(over[0][l] * 500.0)] = true
+	ok("H15 crossing bundles lie one on the other: at least 6 layers, none drawn more than 22 mm nearer or farther, near and middle size alike within 1.5 mm", steps.size() >= 6 and far < 0.022 and same < 0.0015, "%d layers, %.1f mm, %.2f mm" % [steps.size(), far * 1000.0, same * 1000.0])
 	feels_her()
 	print("girl hair: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
