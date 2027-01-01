@@ -38,6 +38,7 @@ SLIT_FLAT = 0.7        # DEFAULT: ... and over this share of that the skin is fl
 SLIT_LAP = 0.0006       # DEFAULT (SL): ... and there the body's rim lies so far in under the cover's, half as far below it
 COVER_THICK = (0.0007, 0.0040)      # DEFAULT (SL): ... down onto the body, whatever lies between them, from this to this
 TURN_LESS = (0.55, 0.9) # DEFAULT: ... all of them up to here, one from here on (share of the way back to the mouth's corner; none: shut lips overlap there by a hair, and the lining's own first row showed under that edge as a black dash, bluestripe snapper 28 Dec)
+LIP_BLUSH = (0.35, 0.8)  # DEFAULT, ESTIMATE: a lip shows the mouth's own soft skin before it turns in: so much of it on the line where the lips meet, none so far out (share of the lip's turn, LIP_ROWS)
 TURN_IN = 4             # DEFAULT: so many rows of the lining's front, down into the gutter, are the lip's own skin
 
 
@@ -400,10 +401,11 @@ def _room(V, I, n): x = np.asarray(V, float)[I[0]][:, 0]; back = (x - x.min()) /
 
 
 def lip_in(V, grid):
-    """how far a point of the skin that turns in round a lip has gone over into the mouth's own tissue: 0 on the seam, 1 where the lining takes over. (The upper lip's inner side wore the snout's skin to the last: a grey rubber
-    ring between a pink lip and a red gum, snapper 28 Dec.) -> a number a point, to the engine as the body's COLOR.r = 1 - it"""
-    I = np.asarray(grid['inside']); n = min(TURN_IN, len(I) - 1); room = _room(V, I, n); out = np.zeros(len(V))
-    for r in range(n + 1): out[I[r]] = np.clip(r / room, 0, 1)
+    """how far a point of the skin that turns in round a lip has gone over into the mouth's own tissue: LIP_BLUSH on the seam, 1 where the lining takes over, 0 a little way out on the lip. (The upper lip's inner side wore the snout's skin to the last: a grey rubber
+    ring between a pink lip and a red gum, snapper 28 Dec; and begun on the seam itself, the change lay behind the lip's edge: open wide, grey stood hard against pink, 29 Dec.) -> a number a point, to the engine as the body's COLOR.r = 1 - it"""
+    S, I = np.asarray(grid['skin']), np.asarray(grid['inside']); n = min(TURN_IN, len(I) - 1); room = _room(V, I, n); out = np.zeros(len(V)); L = _length(V, S); wide = LIP_BLUSH[1] * L[min(LIP_ROWS[0], len(S) - 1)]
+    for r in range(len(S)): out[S[r]] = LIP_BLUSH[0] * np.clip(1 - L[r] / np.maximum(wide, 1e-9), 0, 1)
+    for r in range(n + 1): out[I[r]] = LIP_BLUSH[0] + (1 - LIP_BLUSH[0]) * np.clip(r / room, 0, 1)
     return out
 
 

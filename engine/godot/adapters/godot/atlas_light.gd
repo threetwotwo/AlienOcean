@@ -68,11 +68,15 @@ func _make(parts: Array, seed_: int) -> void:
 	_made = sample(parts, POINTS, seed_)
 
 ## The animal's skin as points, spread evenly over its area: {arrays, ends (one for each ray, spread evenly from nose to tail)}
-static func sample(parts: Array, most: int, seed_: int) -> Dictionary:
-	var r := RandomNumberGenerator.new(); r.seed = 5 + seed_; var P := PackedVector3Array(); var N := PackedVector3Array(); var U := PackedVector2Array(); var cum := []; var all := 0.0
+static func sample(parts: Array, most: int, seed_: int, edges := 0.0) -> Dictionary:
+	var r := RandomNumberGenerator.new(); r.seed = 5 + seed_; var P := PackedVector3Array(); var N := PackedVector3Array(); var U := PackedVector2Array(); var C := PackedColorArray(); var W := PackedVector2Array(); var B := PackedInt32Array(); var BW := PackedFloat32Array(); var cum := []; var all := 0.0      # C, W: the mesh's own colours and second UV, if it has them (adapters/godot/plankton_skin.gd)
 	for A in parts:
 		var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = A[Mesh.ARRAY_INDEX]; var c := PackedFloat32Array(); var tot := 0.0; c.resize(ix.size() / 3)
-		for i in c.size(): var o := V[ix[i * 3]]; tot += (V[ix[i * 3 + 1]] - o).cross(V[ix[i * 3 + 2]] - o).length(); c[i] = tot
+		var w = A[Mesh.ARRAY_TEX_UV2] if edges > 0.0 else null      # edges > 0 (adapters/godot/plankton_skin.gd): a mesh that says where its edges are gets more of the points there: a fin's edge has hardly any area
+		for i in c.size():
+			var o := V[ix[i * 3]]; var ar := (V[ix[i * 3 + 1]] - o).cross(V[ix[i * 3 + 2]] - o).length()
+			if w != null: ar *= 1.0 + edges * maxf(w[ix[i * 3]].x, maxf(w[ix[i * 3 + 1]].x, w[ix[i * 3 + 2]].x))
+			tot += ar; c[i] = tot
 		cum.append(c); all += tot
 	for s in parts.size():
 		var A: Array = parts[s]; var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; var Nn: PackedVector3Array = A[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = A[Mesh.ARRAY_INDEX]; var c: PackedFloat32Array = cum[s]
@@ -82,6 +86,11 @@ static func sample(parts: Array, most: int, seed_: int) -> Dictionary:
 			var k := mini(c.bsearch(r.randf() * tot), c.size() - 1) * 3; var a := r.randf(); var b := r.randf()
 			if a + b > 1.0: a = 1.0 - a; b = 1.0 - b
 			var o := V[ix[k]]; var n := Nn[ix[k]]; P.append(o + (V[ix[k + 1]] - o) * a + (V[ix[k + 2]] - o) * b); N.append((n + (Nn[ix[k + 1]] - n) * a + (Nn[ix[k + 2]] - n) * b).normalized()); U.append(Vector2(r.randf(), r.randf()))
+			if A[Mesh.ARRAY_COLOR] != null: var cc: PackedColorArray = A[Mesh.ARRAY_COLOR]; C.append(cc[ix[k]] + (cc[ix[k + 1]] - cc[ix[k]]) * a + (cc[ix[k + 2]] - cc[ix[k]]) * b)
+			if A[Mesh.ARRAY_TEX_UV2] != null: var ww: PackedVector2Array = A[Mesh.ARRAY_TEX_UV2]; W.append(ww[ix[k]] + (ww[ix[k + 1]] - ww[ix[k]]) * a + (ww[ix[k + 2]] - ww[ix[k]]) * b)
+			if edges > 0.0 and A[Mesh.ARRAY_BONES] != null:      # a body on a skeleton: the point goes with the corner it lies nearest to
+				var near: int = ix[k + 1] if a > 0.5 else (ix[k + 2] if b > 0.5 or b > 1.0 - a - b else ix[k]); var each: int = A[Mesh.ARRAY_BONES].size() / V.size()
+				B.append_array(A[Mesh.ARRAY_BONES].slice(near * each, (near + 1) * each)); BW.append_array(A[Mesh.ARRAY_WEIGHTS].slice(near * each, (near + 1) * each))
 	var ends := PackedVector3Array()
 	for i in RAYS if P.size() > 0 else 0:
 		var t := P[r.randi() % P.size()]; var want := 0.5 - (i + 0.5) / RAYS
@@ -89,7 +98,11 @@ static func sample(parts: Array, most: int, seed_: int) -> Dictionary:
 			var y := P[r.randi() % P.size()]
 			if absf(y.x - want) < absf(t.x - want) - 0.01: t = y
 		ends.append(t)
-	var o := []; o.resize(Mesh.ARRAY_MAX); o[Mesh.ARRAY_VERTEX] = P; o[Mesh.ARRAY_NORMAL] = N; o[Mesh.ARRAY_TEX_UV] = U; return {"arrays": o, "ends": ends}
+	var o := []; o.resize(Mesh.ARRAY_MAX); o[Mesh.ARRAY_VERTEX] = P; o[Mesh.ARRAY_NORMAL] = N; o[Mesh.ARRAY_TEX_UV] = U
+	if C.size() == P.size() and not C.is_empty(): o[Mesh.ARRAY_COLOR] = C
+	if W.size() == P.size() and not W.is_empty(): o[Mesh.ARRAY_TEX_UV2] = W
+	if not B.is_empty(): o[Mesh.ARRAY_BONES] = B; o[Mesh.ARRAY_WEIGHTS] = BW
+	return {"area": all, "arrays": o, "ends": ends}
 
 static func _fan() -> ArrayMesh:      # apex at 0, one long along z, UV.y = way from the eye
 	var P := PackedVector3Array(); var U := PackedVector2Array(); var I := PackedInt32Array(); const N := 12

@@ -360,7 +360,7 @@ def link_curve(L, name):
     """an upper jaw bone's turn, and the premaxilla's and the lip membrane's move, per degree of the jaw's angle, 0 .. LINK_TABLE: export extras."""
     g = list(range(LINK_TABLE + 1)); mv = [uj_move(L, name, d) for d in g]
     c = dict(gape_deg=g, turn_deg=[round(float(t), 6) for t, _ in mv])
-    if name != 'maxilla': c['slide_SL'] = [[round(float(s[0]), 7), round(float(s[1]), 7)] for _, s in mv]
+    c['slide_SL'] = [[round(float(s[0]), 7), round(float(s[1]), 7)] for _, s in mv]
     return c
 
 

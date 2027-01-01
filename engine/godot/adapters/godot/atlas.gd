@@ -62,7 +62,7 @@ static func paint(p: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader")
 	for q: String in SHINE: m.set_shader_parameter(q, SHINE[q])
 	if not ResourceLoader.exists(p + "_n.png"): return m
-	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
+	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: m.set_shader_parameter(q[0], Kept.shell(p + q[1], q[0] == "tex_mark"))
 	m.set_shader_parameter("baked", 1.0); return m
 
 ## She calls the ship, he passes it on: turns to it and winks twice. For the ship's side of the call (core/m09_vessel): wake it about 1.4 s later.

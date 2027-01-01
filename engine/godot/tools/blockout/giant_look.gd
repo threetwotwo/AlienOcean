@@ -6,11 +6,15 @@
 ## a try's "swim": {"way": [[x, y, z], ...], "cams": [{"from": metres along the way, then "behind", "over", "side" (m: after her, above, to her right) or "eye": [x, y, z] (it stands and turns with her), "ahead": m, "lift": it looks so many m above her, "wide"}, ...], "every", "push": 0 to 1}: she swims it herself, with her own
 ##                strokes, steered as a player steers her; saved as a "path" is
 ## a try's "her": {"at": [x, y, z], "face": [x, y, z], "speed": m/s}: the player's own girl stands (or swims on) there, for the size of things. She stays until a try says "her": null
+## a try's "kept": false = Godot's own sun shadows, true = the kept ones (adapters/godot/kept_shade.gd), and the picture waits until all of them are drawn: both from one load, all else alike
 extends "res://tools/blockout/place_keyframe.gd"
 
 var _t := 0.0
 var _her = null
 var _film := -1
+var _held := 0
+
+func _initialize() -> void: KeptShade.WORKERS = 12; super()      # (pictures stand still here: all tiles soon, not three a frame)
 
 func _process(dt: float) -> bool:
 	if g != null and g.ready_done and m.kit != null and shot < tries.size():
@@ -28,6 +32,10 @@ func _process(dt: float) -> bool:
 			if _film >= 0:
 				if _film / float(t.path.get("fps", 30)) < last: n = warm - 3      # (held back until the swim is over)
 				else: RenderingServer.frame_post_draw.disconnect(_frame); n = maxi(n, warm - 1); _film = 1 << 20
+		if t.has("kept"):
+			var ks: KeptShade = g.world_root.kept_shade; KeptShade.ON = t.kept; var full: bool = not t.kept or (ks.on and ks._next().is_empty())
+			if n == warm - 4 and not full and _held < 300: n -= 1; _held += 1
+			elif n == warm - 4: print("KEPT SHADE of ", t.name, ": ", "on" if ks.on else "off", ", all drawn: ", full, ", held ", _held, ", unknown ", ks.strangers.keys()); _held = 0
 	var over: bool = super._process(dt)
 	if n > 0 and shot < tries.size() and tries[shot].has("swim"): g.girl.visible = true
 	elif _her != null and n > 0: _t += dt; _stand_her(_her)

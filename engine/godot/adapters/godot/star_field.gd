@@ -6,15 +6,18 @@ extends MeshInstance3D
 const FIGURES := "res://world_dress/sky/figures.json"
 const WAYS := {"gain": 3.0, "size": 1.0, "colour": 1.0, "twinkle": 1.0, "faint": 0.8, "falling": 60.0,      # falling = s between two falling stars, about; 0 = none
 	"milky": 0.02, "low": [0.0, 0.0, 0.0], "high": [0.0, 0.0, 0.0], "glow": [], "photo": 0.5}      # nits: the Milky Way, the night's own glow over the sea and overhead (they light the sea: SkyMap.night_light); glow = layers of glowing air, up to three, each [r, g, b, height, wide, toward (degrees from the key light), how much to that side, waves]; photo = how much of its colour the night's sky keeps in the finish
-const FACE := {"cap": 1.0, "sat": 1.0, "craters": 0.45, "maria": 0.32, "halo": 0.10, "wide": 1.6, "shine": 0.4, "A": [1.26, 1.07, 0.42], "B": [0.78, 0.98, 1.30]}      # the moons of a mood ("moons")
+const FACE := {"cap": 1.0, "sat": 1.0, "craters": 0.45, "maria": 0.32, "halo": 0.10, "wide": 1.6, "shine": 0.4, "melt": 0.0, "A": [1.26, 1.07, 0.42], "B": [0.78, 0.98, 1.30]}      # the moons of a mood ("moons"); melt = how much they sit in the air (look/sky.gdshader, moon_in_air)
 static func asked(m: Dictionary) -> Dictionary: return WAYS.merged(m.get("stars", {}), true) if not m.is_empty() else WAYS.merged({"milky": 0.0}, true)
 const POLE := Vector3(0.46, -0.30, 0.83); const CORE := Vector3(1.0, 0.4, 0.0)      # the band's pole and its heart, in the sky's own axes (as look/sky_stars.gdshaderinc)
-static var _mesh: ArrayMesh
+static var _mesh: ArrayMesh; static var _mesh_low: ArrayMesh
 var mat := ShaderMaterial.new(); var way := WAYS; var _next := -1.0; var _rng := RandomNumberGenerator.new()
 
-func _init() -> void:
-	name = "StarField"; if _mesh == null: _mesh = _grow()
-	mesh = _mesh; mat.shader = load("res://look/star_field.gdshader"); mat.set_shader_parameter("list", list()); mat.render_priority = -120; material_override = mat; cast_shadow = SHADOW_CASTING_SETTING_OFF; gi_mode = GI_MODE_DISABLED
+## below = the same stars as seen from under water, the bright ones alone (look/star_below.gdshader), drawn after the sea's underside, whose light they multiply
+func _init(below := false) -> void:
+	name = "StarsBelow" if below else "StarField"; if below and _mesh_low == null: _mesh_low = _grow(_bright())
+	if not below and _mesh == null: _mesh = _grow(list())
+	mesh = _mesh_low if below else _mesh; mat.shader = load("res://look/star_below.gdshader" if below else "res://look/star_field.gdshader"); mat.set_shader_parameter("list", _bright() if below else list()); mat.render_priority = 4 if below else -120
+	material_override = mat; cast_shadow = SHADOW_CASTING_SETTING_OFF; gi_mode = GI_MODE_DISABLED
 	custom_aabb = AABB(Vector3.ONE * -1e6, Vector3.ONE * 2e6); extra_cull_margin = 16384.0; mat.set_shader_parameter("fall", Vector4(-9, 0, 0, 0))
 
 ## The sky's own axes as Godot sees them now (north and the turn as WorldRoot hands them to the sky's program)
@@ -25,6 +28,7 @@ func push(way_: Dictionary, sky: Basis, lift: float, a: Vector4, b: Vector4, lux
 	way = way_
 	mat.set_shader_parameter("drowned", 1.3 * maxf(lux - 0.2, 0.0))      # (a night with full moons has 0.19 lux; at dusk, 1 lux, only the brightest are out)
 	mat.set_shader_parameter("turn", sky); mat.set_shader_parameter("lift", lift); mat.set_shader_parameter("moon_a", a); mat.set_shader_parameter("moon_b", b)
+	mat.set_shader_parameter("below", 0.8 * pow(0.0074 / maxf(lux, 0.0074), 0.2))      # (under water they are counted against the sky's own light, and a moonlit sky is brighter)
 	for k in ["gain", "size", "colour", "twinkle", "faint"]: mat.set_shader_parameter(k, float(way[k]))
 
 ## the next falling star at a time the story (or a film) picks, and where it falls: a direction in the world, or nothing = anywhere
@@ -50,8 +54,17 @@ static func list() -> ImageTexture:
 	if _list == null:
 		var raw := FileAccess.get_file_as_bytes(STARS).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP); _list = ImageTexture.create_from_image(Image.create_from_data(STARS_W, raw.size() / (16 * STARS_W), false, Image.FORMAT_RGBAF, raw))
 	return _list
-static func _grow() -> ArrayMesh:
-	var V := PackedVector3Array(); V.resize(6 * (list().get_width() * list().get_height() + 1))      # (the last one is the falling star)
+const LOW := 0.5; static var _few: ImageTexture      # a star's light, from which on it is seen through the water: 2,700 of the 60,000
+const SHARDS_FROM := 3.0
+static func _bright() -> ImageTexture:
+	if _few == null:
+		var raw := list().get_image().get_data().to_float32_array(); var out := PackedFloat32Array()
+		for i in range(0, raw.size(), 4): if raw[i + 2] > LOW: out.append_array(raw.slice(i, i + 4))
+		for i in range(0, raw.size(), 4): if raw[i + 2] > SHARDS_FROM: var one := raw.slice(i, i + 4); one[2] = -one[2]; for k in 3: out.append_array(one)      # (less than nothing = a shard of that star: waves break a bright point into a loose handful, as in S. Miller's photo of a jellyfish under the sun)
+		out.resize(ceili(out.size() / 4.0 / STARS_W) * STARS_W * 4); _few = ImageTexture.create_from_image(Image.create_from_data(STARS_W, out.size() / (4 * STARS_W), false, Image.FORMAT_RGBAF, out.to_byte_array()))
+	return _few
+static func _grow(of: ImageTexture) -> ArrayMesh:
+	var V := PackedVector3Array(); V.resize(6 * (of.get_width() * of.get_height() + 1))      # (the last one is the falling star)
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = V; var out := ArrayMesh.new(); out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return out
 
 const MILKY := "res://assets/sky/milky_way.webp.bin"; const MILKY_B := 0.7330382858376184      # (tools/sky/grow_milky_way.py B_MAX)
