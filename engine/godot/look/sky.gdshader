@@ -229,6 +229,14 @@ vec3 moon_halo_at(vec3 v, vec3 c, float deg, float albedo, float kelvin, vec3 ni
 	float x = (a - R) / (R * moon_halo_w);
 	return high * sc * mt * lit * moon_halo * night * (exp(-x) * 0.7 + 0.3 * exp(-x * 0.25) * 0.15) * exp(-EXT.g * airmass(max(c.y, 0.0)));
 }
+// 0.11.0 (1 Jan; the moons' "pasted on" holds for a low sun too: a white cut-out with a knife's edge): in a mood ("sun_in_air" 1) the sun's ball is round wherever it stands in the picture, its rim goes over into the light round it, and that light
+// has the colour the air leaves it. Capped like the moons, or nothing of its gold is left on the film. 0 = as before, and always so in the mirror picture
+uniform float sun_in_air = 0.0;
+vec3 sun_glow(vec3 v, vec3 s, float R, vec3 light, float through) {
+	float x = acos(clamp(dot(moon_round(v, s), s), -1.0, 1.0)) / R, out_ = max(x - 0.8, 0.0); vec3 hue = mix(vec3(1.0), light / max(dot(light, vec3(0.2126, 0.7152, 0.0722)), 1e-12), 0.95);
+	float ball = 1.0 - smoothstep(0.66, 1.12, x), high = sqrt(clamp(1.0 - x * x, 0.0, 1.0));
+	return (ball * mix(2.6, 11.0, high * high) * through + (1.8 * exp(-1.2 * out_) + 0.50 * exp(-0.30 * out_)) * mix(0.4, 1.0, through)) * hue / max(star_expo, 1e-9);
+}
 bool c_up(vec3 a, vec3 b) { return a.y > -0.05 || b.y > -0.05; }
 void sky() {
 	vec3 eye_p = AT_CUBEMAP_PASS ? cube_eye : sky_eye;   // the camera (see sky_eye above)
@@ -268,7 +276,9 @@ void sky() {
 	vec4 mb = moon(vb, normalize(moon_b_dir), moon_b_deg, 0.43, moon_b_albedo, moon_b_kelvin, moon_b_night, s, pix);
 	float mask = (1.0 - ma.a) * (1.0 - mb.a);
 	// the sun disc behind the cloud: its beam share (WorldRoot sky_oc_beam, Kasten-Czeplak)
-	if (s.y > -0.02) col += beam_k * (inside * disc + cor * vec3(1.0, 0.97, 0.92)) * sun_toa * T * mask;
+	vec3 sun_ = beam_k * (inside * disc + cor * vec3(1.0, 0.97, 0.92)) * sun_toa * T;
+	if (!AT_CUBEMAP_PASS && sun_in_air > 0.0) sun_ = mix(sun_, sun_glow(v, s, R, sun_toa * T, beam_k), sun_in_air);
+	if (s.y > -0.02) col += sun_ * mask;
 	// B is nearer (18 km) than A (20 km): it covers A
 	col = mix(col, air + ma.rgb * beam_k, ma.a * (1.0 - mb.a));   // the air in front of a moon still glows
 	col = mix(col, air + mb.rgb * beam_k, mb.a);

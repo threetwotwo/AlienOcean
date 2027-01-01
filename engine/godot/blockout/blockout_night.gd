@@ -29,7 +29,7 @@ func tick(dt: float, services) -> void:
 	for a in L.night.sleepers:
 		if a.state == "flee": stir.stir(a.body.pos, a.body.vel, 0.09, dt)
 	var g = services.actors.player()
-	if g != null: for k in 5: stir.stir(g.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, g.vel, 0.22, dt)
+	if g != null: stir.stir_her(g.pos, g.vel, dt)
 
 func _process(dt: float) -> void:
 	var eye: Vector3 = L.stage.eye

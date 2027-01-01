@@ -79,7 +79,7 @@ func _stir(dt: float, lux: float, a) -> void:
 	for f in family.fish:                   # its tail stirs more than its way through the water, most when it fans the eggs
 		var beat: bool = f.state == Family.State.FAN and (f.again if f.i == 1 else fmod(family.t + 2.0, Family.BEAT_S)) < 2.6
 		stir.stir(f.pos - f.face * f.len * 0.45, f.vel * 1.5 - f.face * (0.75 if beat else 0.0), f.len * 0.2, dt)
-	if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
+	if a != null: stir.stir_her(a.pos, a.vel, dt)
 func _show(q: Array) -> void:
 	var i: int = q[0]
 	if school.head == null: return

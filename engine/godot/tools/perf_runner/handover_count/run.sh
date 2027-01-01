@@ -2,10 +2,10 @@
 # Does a Mac survive a place's first pictures? (27 Dec 2026, speed thread; layer.c says what is counted and why.) Loads the place, counts its first pictures as Godot's Metal driver would, and stops.
 # Usage: GODOT=... tools/perf_runner/handover_count/run.sh [profile, default the calm garden] [views]    MOST=48 (KB a picture; the Mac's buffer holds 64)    AO_FIRST_PICTURE=0: the way it was, must fail
 # PASS = no picture takes more than MOST, none overruns, and the last ones, with her at rest, hand over nearly nothing (REST sets, 12): until 28 Dec 75 fish skins went over anew in each.
-# PICTURES must reach past the fullest one, the first or second after the place is loaded (number 29 of the calm garden on 28 Dec; the check had stopped at 26 and saw none of it), and stop before she is taken to the next view (number 44 since 29 Dec). Needs libvulkan-dev and gcc; about 3 minutes and 9 GB in the cloud. A machine that has to swap (16 GB, the whole garden) takes longer: WAIT=900 waits up to 900 x 2 s for the pictures (280 if left out; it gave up at 33 of 44 there, 28 Dec 2026).
+# PICTURES must reach past the last picture of the loading (number 28 of the calm garden on 1 Jan 2027, 33 with the animals of a fuller one) and well into play; 42 until then saw too little of a place that grows. HC4 looks at PLAY, six pictures with her at rest just before 42, whatever PICTURES is: later she is taken to the next view (number 44 since 29 Dec). Needs libvulkan-dev and gcc; about 3 minutes and 9 GB in the cloud. A machine that has to swap (16 GB, the whole garden) takes longer: WAIT=900 waits up to 900 x 2 s for the pictures (280 if left out; it gave up at 33 of 44 there, 28 Dec 2026).
 set -u
 H="$(cd "$(dirname "$0")" && pwd)"; cd "$H/../../.."; : "${GODOT:?set GODOT to the Godot binary}"
-P=${1:-res://sandboxes/calm_garden/profile.json}; V=${2:-res://tools/perf_runner/views_calm_garden.json}; O=${OUT:-$(mktemp -d)}; mkdir -p "$O"; N=${PICTURES:-42}
+P=${1:-res://sandboxes/calm_garden/profile.json}; V=${2:-res://tools/perf_runner/views_calm_garden.json}; O=${OUT:-$(mktemp -d)}; mkdir -p "$O"; N=${PICTURES:-75}
 [ -f /usr/include/vulkan/vk_layer.h ] || { echo "FAIL HC0 libvulkan-dev is missing"; exit 1; }
 gcc -O2 -shared -fPIC -o "$O/libhandover.so" "$H/layer.c" || exit 1
 echo '{"file_format_version":"1.0.0","layer":{"name":"VK_LAYER_AO_handover","type":"GLOBAL","library_path":"'"$O"'/libhandover.so","api_version":"1.3.275","implementation_version":"1","description":"counts uniform sets","functions":{"vkGetInstanceProcAddr":"handover_instance","vkGetDeviceProcAddr":"handover_device"}}}' > "$O/layer.json"
@@ -15,7 +15,7 @@ setsid bash -c "exec $X '$GODOT' --path . --rendering-driver vulkan --windowed -
 for i in $(seq ${WAIT:-280}); do sleep 2; [ "$(grep -c '^picture' "$O/pictures.txt" 2>/dev/null)" -ge "$N" ] 2>/dev/null && break; kill -0 $G 2>/dev/null || break; done
 kill -- -$G 2>/dev/null; wait $G 2>/dev/null
 grep -m3 "SCRIPT ERROR\|Parse Error" "$O/godot.log"
-awk -v most="${MOST:-48}" -v n="$N" -v rest="${REST:-12}" '/^OVERRUN/ {over++; print} /^picture/ {c++; k = $8 / 1024; if (k > top) {top = k; at = $2; ones = $10} if ($2 > n - 6 && $2 <= n) {last += $4 / 6}}
+awk -v most="${MOST:-48}" -v n="$N" -v rest="${REST:-12}" -v play="${PLAY:-42}" '/^OVERRUN/ {over++; print} /^picture/ {c++; k = $8 / 1024; if (k > top) {top = k; at = $2; ones = $10} if ($2 > play - 6 && $2 <= play) {last += $4 / 6}}
 	END { ok = c >= n; printf "%s  HC1 the first pictures were drawn  (%d of %d)\n", ok ? "PASS" : "FAIL", c, n; b = over == 0; printf "%s  HC2 none writes past the Mac'"'"'s buffer  (%d do)\n", b ? "PASS" : "FAIL", over
 	d = top <= most; printf "%s  HC3 the fullest leaves room  (picture %d takes %.1f of 64 KB, at most %d; %d sets of 8 bytes)\n", d ? "PASS" : "FAIL", at, top, most, ones
 	e = ok && last <= rest; printf "%s  HC4 at rest hardly anything is handed over anew  (%.0f sets a picture, at most %d)\n", e ? "PASS" : "FAIL", last, rest; exit !(ok && b && d && e) }' "$O/pictures.txt"
