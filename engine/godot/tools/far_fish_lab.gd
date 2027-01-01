@@ -26,10 +26,10 @@ func _studio() -> void:
 		var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(S.like)); var sun: Dictionary = p.get("sun", {}).duplicate(); for k in ["places", "cloud_at", "cloud_t"]: sun.erase(k)
 		sun.merge(S.get("sun", {}), true)
 		WorldRoot.set_light({"light": p.get("light", ""), "sun": sun, "water": p.get("water", {})}, Transform3D(Basis.IDENTITY, Vector3(0.0, LagoonWaterField.SURFACE_Y, 0.0)), root); S["hour"] = p.get("hour", 12.0); S["turn"] = float(sun.get("turn", 0.0))
-	wr = WorldRoot.new(); wr.floor_y = -9.0; root.add_child(wr); wr.hours = float(S.get("hour", 12.0)); wr.tide_on = false
-	cam = Camera3D.new(); root.add_child(cam); cam.fov = 60.0; cam.position = Vector3(0, wr.water.level - 5.3, 0); wr.attach_camera(cam); root.add_child(wr.make_surface())
+	wr = WorldRoot.new(); wr.floor_y = -float(S.get("floor", 9.0)); root.add_child(wr); wr.hours = float(S.get("hour", 12.0)); wr.tide_on = false
+	cam = Camera3D.new(); root.add_child(cam); cam.fov = float(S.get("fov", 60.0)); cam.position = Vector3(0, wr.water.level - float(S.get("down", 5.3)), 0); wr.attach_camera(cam); root.add_child(wr.make_surface())
 	var stone := ShaderMaterial.new(); stone.shader = load("res://look/body_surface.gdshader"); stone.set_shader_parameter("masks_in_color", false); stone.set_shader_parameter("tint", Vector3(0.5, 0.44, 0.33))
-	var sand := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(120, 120); sand.mesh = pm; sand.position.y = -9.0; sand.material_override = stone; root.add_child(sand)
+	var sand := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(120, 120); sand.mesh = pm; sand.position.y = wr.floor_y; sand.material_override = stone; root.add_child(sand)
 	slab = MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(16.0, 0.3, 12.0); slab.mesh = b; slab.material_override = stone; slab.position = Vector3(0, -60.0, 0); root.add_child(slab); wr.apply(cam.position.y)
 	recs = [{"species": "lutjanus_kasmira", "n": 24, "body_m": 0.4, "long": 3.4, "wide": 0.9, "speed": 0.1, "seed": 31, "start": 0.12, "way": [[-1.9, 0, -4.8], [1.9, 0, -4.8], [5, 5, -4.8], [0, 9, -4.8], [-5, 5, -4.8]]}]
 
@@ -38,13 +38,30 @@ func _studio_step() -> bool:
 	if j >= S.looks.size():
 		if not _more(): return true
 	var L: Dictionary = S.looks[j]
-	if n == 0: _lay(L); cam.position.z = float(L.get("eye", S.get("eye", 7.0))); slab.position.y = wr.water.level - 3.0 if L.get("slab", false) else -60.0
+	if n == 0: cam.position.z = float(L.get("eye", S.get("eye", 7.0))); _lay(L); _schools(L.get("schools", S.get("schools", []))); slab.position.y = wr.water.level - 3.0 if L.get("slab", false) else -60.0
 	Engine.time_scale = 1.0 if n < int(L.get("wait", 6)) - 3 else 1e-6
 	if far != null: far._process(0.0)
+	for s in schools: s.draw_now(0.0, 1e-6)
 	n += 1
 	if n == int(L.get("wait", 6)): RenderingServer.frame_post_draw.connect(_save.bind(String(L.name)), CONNECT_ONE_SHOT)
 	if n > int(L.get("wait", 6)): n = 0; j += 1
 	return false
+
+## Real schools before the eye (FishSchool): [{"species": "trevally", "n": 160, "secs": 30 (swum before the picture), "path": [[x, y, z], ...] and "at": [x, y, z] from the eye (x right, y up, z back),
+## "set": {"body_m": 0.5} (the node's own settings), "over": {"d0": 1.2} (its record's)}]. She stands at the eye ("her": false = nobody does). The same list = the same schools, not swum anew.
+var schools: Array = []; var _schools_are := ""
+func _schools(list: Array) -> void:
+	if JSON.stringify(list) != _schools_are:
+		_schools_are = JSON.stringify(list); for s in schools: s.free()
+		schools = []; var here := cam.global_position
+		for q in list:
+			var s := FishSchool.new(); s.species_id = q.species; s.count = int(q.n); s.seed_ = int(q.get("seed", 1)); s.threaded = false; s.overrides = q.get("over", {}); var v: Array = q.get("at", [0, 0, -4]); s.home = here + Vector3(v[0], v[1], v[2])
+			if q.has("path"): var way := PackedVector3Array(); for w in q.path: way.append(here + Vector3(w[0], w[1], w[2])); s.path = way
+			for k in q.get("set", {}): s.set(k, q.set[k])
+			s.set_process(false); root.add_child(s); schools.append(s); if q.get("her", true): s.actors = [{"pos": here, "vel": Vector3.ZERO, "radius": 0.3, "kind": "player"}]
+			var t0 := Time.get_ticks_msec(); for k in int(30.0 * float(q.get("secs", 30.0))): s.advance(1.0 / 30.0, false)
+			print("LAB school ", q.species, " ", s.sim.N, "  %.1f ms a step" % (float(Time.get_ticks_msec() - t0) / maxf(30.0 * float(q.get("secs", 30.0)), 1.0)), "  ", s.metrics())
+	for s in schools: s.paused = false; s.advance(1.0 / 30.0, true); s.paused = true
 
 func _more() -> bool:
 	var f: String = a["--out"] + "/next.json"; var t0 := Time.get_ticks_msec()
