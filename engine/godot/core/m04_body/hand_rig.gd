@@ -209,6 +209,9 @@ static func _bone(o: Vector3, d: Vector3, n: Vector3) -> Transform3D:
 	return Transform3D(Basis(d.cross(z), d, z), o)
 
 ## the support plane under / against this hand, or [] (point, normal)
+var _sinks := {}
+const COMES_UP := 0.30          # m/s
+const OVERHANG := 0.08          # m: rock so much higher than her palm hangs over it, it is no ground under it (1 Jan 2027: a finger on rough rock took a knob above it for the sand and bent the other way, 14 mm in, in one tick)
 func _plane(hx: Transform3D, ro: Dictionary, env: Dictionary) -> Array:
 	# a wall or a ceiling the reflex has the hand on: its plane. The sand: the floor itself, under the hand (the reflex's
 	# touched point steps when a re-grip creeps the hand; the sand does not)
@@ -218,7 +221,7 @@ func _plane(hx: Transform3D, ro: Dictionary, env: Dictionary) -> Array:
 	if fh == null: return []
 	var c: Vector3 = hx * Vector3(0, 0.07, 0)
 	var g0: float = fh.call(c.x, c.z)
-	if not is_finite(g0) or c.y - g0 > NEAR: return []
+	if not is_finite(g0) or c.y - g0 > NEAR or g0 - c.y > OVERHANG: return []
 	return [Vector3(c.x, g0, c.z), Vector3.UP, fh]     # each finger point against the ground under it (_hgt)
 
 ## A finger (or thumb) on a surface, solved as soft contact the way tissue meets sand: the joints are its asked angles
@@ -367,6 +370,10 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			since_born[k] += dt; calm *= smoothstep(0.2, 0.8, float(since_born[k]))      # (put into the world beside a wall her fingers were at it in the same moment as her arm: first she arrives)
 			mind.step(k, _feel(k, hx, env) if gw < 0.5 and not (str(ro.get("kind", "")) in SURF and float(ro.get("w", 0.0)) > 0.05) else {}, cvel_s.length(), calm, dt)      # (a hand the reflex lays on something has its own rules)
 			if plane.is_empty() and float(mind.along.get(k, 0.0)) > 0.0 and mind.near.has(k): plane = mind.near[k]
+		if plane.size() == 2 and mind != null:      # (1 Jan 2027: a rock her fingers learn of while they are in it already, its knobs are under no plane, comes up under them, it does not throw them out: 45 deg in a tick)
+			if not _sinks.has(k): _sinks[k] = 0.0; for f: Array in (dbg.get(k, {}) as Dictionary).get("pts", []): for p: Vector3 in f: _sinks[k] = clampf(-(p - (plane[0] as Vector3)).dot(plane[1]) + 0.022, float(_sinks[k]), 0.20)
+			_sinks[k] = move_toward(float(_sinks[k]), 0.0, COMES_UP * dt); if float(_sinks[k]) > 0.0: plane = [(plane[0] as Vector3) - (plane[1] as Vector3) * float(_sinks[k]), plane[1]]
+		else: _sinks.erase(k)
 		# ---- what the hand is doing
 		var hv := Vector3.ZERO
 		if last_p.has(k) and dt > 1e-5: hv = (hx.origin - last_p[k]) / dt

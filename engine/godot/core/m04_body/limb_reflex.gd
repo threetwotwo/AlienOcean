@@ -229,6 +229,7 @@ class Hand:
 	var fend_p := Vector3.ZERO     # the fend's push on the pose's hand, and on the drawn one
 	var fend_s := Vector3.ZERO
 	var fend_pv := 0.0; var fend_sv := 0.0      # m/s: how fast that push grows
+	var leaves := 0.0                         # 0..1: it is on its way off a rock
 	var ok := [Vector3.INF, Vector3.INF]      # where its palm was a moment ago, clear of the rock (one per pass)
 	var by := []                 # [a point of the ground or rock by this hand, its way out], or none (_fend)
 	var basis := Basis()     # the target hand frame (palm -z into the surface)
@@ -1376,7 +1377,7 @@ func _fend_both(xf: Transform3D, off: Vector3, p1: Vector3, n1: Vector3, p2: Vec
 	var x1 := maxf(c1 - _fend_clear(n1, held), -0.20) / soft; var x2 := maxf(c2 - _fend_clear(n2, held), -0.20) / soft; var a := soft * log(1.0 + exp(-maxf(x1, -30.0))); var b := soft * log(1.0 + exp(-maxf(x2, -30.0)))
 	# (the least push that is a along n1 and b along n2)
 	if dbg: print('  B n1 %.2v n2 %.2v c1 %.3f c2 %.3f off %.3v p1 %.3v p2 %.3v palm %.3v' % [n1, n2, c1, c2, off, p1, p2, xf * FEND_AT])
-	var d := n1.dot(n2); var k := maxf(1.0 - d * d, 0.05); var to := n1 * maxf(0.0, (a - b * d) / k) + n2 * maxf(0.0, (b - a * d) / k)
+	var d := n1.dot(n2); var k := maxf(1.0 - d * d, 0.05); var to := n1 * a if b <= a * d else n2 * b if a <= b * d else n1 * ((a - b * d) / k) + n2 * ((b - a * d) / k)
 	if off.length() < 0.004 or to.length() < 0.001: return to
 	var an := off.angle_to(to); return to if an <= FEND_TURN * _dt or an > PI - 0.05 else off.normalized().slerp(to.normalized(), FEND_TURN * _dt / an) * to.length()
 func _fend_clear(n: Vector3, held: float) -> float: return lerpf(FEND_CLEAR, lerpf(FEND_SWIM_CLEAR, FEND_CLEAR, held), smoothstep(0.55, 0.80, n.y)) if _swim else FEND_CLEAR
@@ -1467,7 +1468,8 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 				# plane free, and that flipped in one tick as the palm lifted, J3. It holds short at TOUCH_POSE_REACH; the
 				# drawn arm (pin_skeleton) reaches the palm. Goes when the pose and the skeleton share one shoulder)
 				tw = sh + (tw - sh).normalized() * (rig.upper_arm_len + rig.forearm_len) * TOUCH_POSE_REACH
-			if h.kind == "swim_touch" and h.phase == "withdrawing" and h.n != Vector3.ZERO: tw += h.n.normalized() * (LEAVES * (1.0 - h.w))      # (off the rock first, then back to her side: straight from the one to the other it went through the next knob)
+			h.leaves = move_toward(h.leaves, 1.0 if h.kind == "swim_touch" and h.phase == "withdrawing" else 0.0, _dt / 0.20)
+			if h.leaves > 0.0 and h.n != Vector3.ZERO: tw += h.n.normalized() * (LEAVES * (1.0 - h.w) * h.leaves)      # (off the rock first, then back to her side: straight from the one to the other it went through the next knob)
 			hpos = _blend_hand(sh, hpos, tw, h.w, h.nudge_s)
 			# (flat before it arrives; a tactile hand turns over its whole reach, which ends where its lowering begins
 			# (TOUCH_OVER): turned by 0.6 its follower's palm swung 64 deg/s in the air as the weight came in, r4 R5)
