@@ -111,7 +111,7 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 		var turn: float = wrapf(her.yaw - ship_yaw, -PI, PI) / dt if is_finite(ship_yaw) and dt > 0.0 else 0.0; ship_yaw = her.yaw
 		if errand == null: hv += Vector3.UP.cross(goal - her.pos) * clampf(turn, -1.5, 1.5)
 	else: ship_yaw = NAN
-	var p0 := pos
+	_watch_cam(dt, her); var p0 := pos
 	# the flight itself in steps of 1/120 s at most, so it is the same at every tick rate; her place and the goal glide on with her
 	var fast: float = SHIP_SPEED if her.has("hull") else MAX_SPEED; var most: float = SHIP_THRUST if her.has("hull") else THRUST
 	var hold := hv * (DRAG_LIN + DRAG_QUAD * hv.length()) if lands else Vector3.ZERO      # over a lid he stands against the water at the ship's own speed, or he would hang half a metre behind it
@@ -122,6 +122,7 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 		var sharp := 4.0
 		if lands: var way := goal - pos; var d := way.length(); want = (hv + way / maxf(d, 1e-4) * minf(sqrt(2.0 * CALL_BRAKE * d), d * 7.0)).limit_length(maxf(fast, vel.length() * 0.98)); sharp = CALL_SHARP
 		if not her.has("hull"): var free := want; want = _clear_of_her(want, her, dt - h * i); sharp += DODGE * minf(1.0, want.distance_to(free))      # giving way to her he does not wait
+		if _cam_was.is_finite(): var was := want; want = _clear_of_sight(want, her, dt - h * i); sharp += DODGE * minf(1.0, want.distance_to(was))
 		for o: Dictionary in ships: want = _clear_of(want, o.pos - o.vel * (dt - h * i), o.vel, o.r + SHIP_CLEAR)
 		if not wall.is_empty():      # and never faster toward rock than he can stop
 			var into: float = -want.dot(wall.normal); var may: float = maxf(0.0, wall.dist + (pos - p0).dot(wall.normal) - RADIUS - 0.08) * YIELD_ROCK
@@ -149,6 +150,30 @@ func _clear_of_her(want: Vector3, her: Dictionary, ago: float) -> Vector3:
 	var r := pos - (Geometry3D.get_closest_point_to_segment(pos, c - half, c + half) if half.length() > 0.01 else c); var d := r.length(); r = r / d if d > 1e-4 else Vector3.UP
 	var closing := -(want - v).dot(r); var may := (d - KEEP) * YIELD
 	return want + r * (closing - may) if closing > may else want
+
+## The camera swings round her: he looks ahead to where the line from it to her will pass in the next SOON seconds, and is over or under it by then. Only his wanted speed bends, his place never leaps.
+const SIGHT := 0.66      # m from that line to his middle
+const SIGHT_LENS := 1.0      # and close to the lens, where he would fill the picture
+const SOON := 0.6        # s
+const SWINGS := 0.9      # rad/s: slower than this he has time to change sides
+var sight_w := 0.0; var _cam_was := Vector3.INF      # rad/s the camera goes round her, 0 = it does not swing
+func _watch_cam(dt: float, her: Dictionary) -> void:
+	var c = her.get("cam")
+	if c == null or her.get("busy", false) or her.has("hull") or dt <= 0.0: sight_w = 0.0; _cam_was = Vector3.INF; return
+	var o: Vector3 = c - her.pos; var flat := Vector3(o.x, 0, o.z)
+	var w := _cam_was.signed_angle_to(flat, Vector3.UP) / dt if _cam_was.is_finite() and flat.length() > 0.3 and _cam_was.length() > 0.3 else 0.0
+	_cam_was = flat; sight_w = w if absf(w) > SWINGS and absf(w) < 20.0 else 0.0
+func _clear_of_sight(want: Vector3, her: Dictionary, ago: float) -> Vector3:
+	var o: Vector3 = her.cam - her.pos; var c: Vector3 = her.pos - her.vel * ago; var ask := 0.0
+	for i in 7:
+		var t := SOON * i / 6.0; var l := o.rotated(Vector3.UP, sight_w * (t - ago)); var q := Geometry3D.get_closest_point_to_segment(pos, c, c + l); var d := pos - q
+		var r := lerpf(SIGHT, SIGHT_LENS, clampf(q.distance_to(c) / maxf(l.length(), 0.1), 0.0, 1.0))
+		if q.distance_to(c) < 0.25 or d.length() > r: continue
+		var flat := Vector2(d.x, d.z).length(); var to := sqrt(maxf(r * r - flat * flat, 0.0)); var up := 1.0 if d.y > -0.12 else -1.0
+		var v := (to - absf(d.y)) / maxf(t, 0.12) * up
+		if absf(v) > absf(ask): ask = v
+	if ask != 0.0: want.y = her.vel.y + clampf(ask, -3.5, 3.5) if (want.y - her.vel.y) * signf(ask) < absf(ask) else want.y
+	return want
 
 ## The same for a ship's ball.
 func _clear_of(want: Vector3, c: Vector3, v: Vector3, keep: float) -> Vector3:

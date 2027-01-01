@@ -63,11 +63,19 @@ func _physics_process(dt: float) -> bool:
 	if g != null and g.ready_done and m.kit != null:
 		_n += 1
 		if _n % 3 == 0 and m.kit.want_up: _him()
+		elif _n % 3 == 0 and not m.kit.taking: _before_her()
 		if _n % 12 == 0:
 			var k = _mind(); var e: Vector3 = g.girl.eye_point(); var cc = m.kit.cam_core; var S: Array = k.State.keys()
 			log_rows.append([snappedf(g.clock.t, 0.1), plan[mini(i, plan.size() - 1)][0], snappedf(k.fish[0].pos.distance_to(e), 0.01), snappedf(k.fish[1].pos.distance_to(e), 0.01), S[k.fish[0].state], S[k.fish[1].state], snappedf(cc.q, 0.01), snappedf(float(cc.subject.get("fill", 0)), 0.01), snappedf(float(cc.subject.get("off", 9)), 0.01), snappedf(cc._turn, 0.01), cc.hint, snappedf(g.girl.velocity().length(), 0.01), _open_to(e, k.fish[0].pos), _open_to(e, k.fish[1].pos), snappedf(k.fish[0].pos.distance_to(k.fish[1].pos), 0.01), _rock_m(k.fish[0].pos), _rock_m(k.fish[1].pos), _v3(e), _v3(k.fish[0].pos), _v3(k.fish[1].pos), _v3(g.world_root.water.flow.at(e, 0.0) if g.world_root.water.flow.has_method("at") else Vector3.ZERO), _v3(_puz().water(e)), snappedf(g.last_inp.move.x, 0.01), snappedf(g.last_inp.move.y, 0.01)])
 	return super(dt)
 func _atlas(): var l: Array = g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("atlas") != null and n.get("begun") != null); return null if l.is_empty() else l[0]
+## Over her shoulder: [s, step, m from him to the line lens-her, share of that line, m from the lens, in front of it]
+var over: Array = []
+func _before_her() -> void:
+	var q = _atlas(); var c: Camera3D = g.cam if g.cam is Camera3D else g.get_viewport().get_camera_3d()
+	if q == null or c == null or q.atlas.flight == null: return
+	var p: Vector3 = q.atlas.flight.pos; var e := c.global_position; var h: Vector3 = g.girl.centre(); var n := Geometry3D.get_closest_point_to_segment(p, e, h)
+	over.append([snappedf(g.clock.t, 0.01), plan[mini(i, plan.size() - 1)][0], snappedf(n.distance_to(p), 0.01), snappedf((n - e).length() / maxf((h - e).length(), 0.01), 0.01), snappedf(e.distance_to(p), 0.01), int((c.global_transform.affine_inverse() * p).z < 0.0)])
 func _him() -> void:
 	var q = _atlas(); var c: Camera3D = g.cam if g.cam is Camera3D else g.get_viewport().get_camera_3d()
 	if q == null or c == null or m.kit.cam_core.subject.is_empty(): return
@@ -77,6 +85,6 @@ func _him() -> void:
 func _finish() -> void:
 	if not _over:
 		var at = g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("atlas") != null and n.get("begun") != null); var tl = g.level.plugs.filter(func(n): return is_instance_valid(n) and String(n.name).begins_with("Sampler"))
-		var r := {"who": who, "marks": marks, "events": m.kit.events, "atlas": at[0].atlas.meets.events if not at.is_empty() else [], "tool": tl[0].events if not tl.is_empty() else [], "rows": log_rows, "him": him, "fish": _mind().events, "wary": _mind().wary}
+		var r := {"who": who, "marks": marks, "events": m.kit.events, "atlas": at[0].atlas.meets.events if not at.is_empty() else [], "tool": tl[0].events if not tl.is_empty() else [], "rows": log_rows, "him": him, "over": over, "fish": _mind().events, "wary": _mind().wary}
 		var p := out_path.trim_suffix(".json") + "_sample.json"; var f := FileAccess.open(p, FileAccess.WRITE); f.store_string(JSON.stringify(r)); f.close()
 	super()

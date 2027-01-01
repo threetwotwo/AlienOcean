@@ -12,6 +12,8 @@ for w in sys.argv[2:]:
     if H:      # Atlas while she films: after the half second he needs to get out of it he never stands before the fish, and beside it while he scans
         cover = [h for h in H if h[2] > 0 and h[4] > 0 and h[3] < .38 and not any(0 <= h[0] - u < .5 for u in ups)]; lone = [h for h in H if h[1] == -1 and h[4] > 0 and not any(0 <= h[0] - u < .5 for u in ups)]; scan = [h[3] for h in H if h[1] in (3, 4)]
         ck("S10", not cover and len(lone) < .03 * len(H) and (not scan or min(scan) > .55), f"before the fish {len(cover)} of {len(H)} looks, in the picture without a task {len(lone)}, beside it in the scan at least {min(scan) if scan else None} m")
+    V = [v for v in r.get("over", []) if v[2] < .36 and .05 < v[3] < .95]
+    if r.get("over"): ck("S11", len(V) <= .005 * len(r["over"]), f"between the lens and her {len(V)} of {len(r['over'])} looks {V[:3]}, nearest to the lens {min(v[4] for v in r['over'] if v[5])} m")
     if w == "patient":
         ck("S1", bool(clips) and clips[0] - t0 < 60 and not frights and bool(took) and took[0] - t0 < 120, f"clip {clips[:1]}, crumb falls {shed}, taken {took}, frights {len(frights)}, start {t0}")
         ck("S2", any(e[0] == "shown" for e in r["atlas"]), r["atlas"])

@@ -1,5 +1,5 @@
 ## M39 companion flight against plans/companions/ATLAS.md P1 to P4, on plain made-up swims: no engine world, exact boxes as rock.
-## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship|forgets]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship|forgets|blind]     exit 0 = pass
 extends SceneTree
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 var bad := 0
@@ -102,6 +102,18 @@ func turns(hz: int, fault: String, at_work := false) -> Array:
 			f.step(dt, her); least = minf(least, f.pos.distance_to(p)); acc = maxf(acc, (f.vel - v0).length() / dt); v0 = f.vel
 	return [least, acc]
 
+## She looks round: the camera swings half round her at w rad/s, either way, while he keeps her company. -> [ticks he covers her, ticks of the swing, m/s2, nearest to the line]
+func swings(hz: int, w: float, fault: String) -> Array:
+	var f = Flight.new(); var her := {"pos": Vector3(0, -4, 0), "vel": Vector3.ZERO, "yaw": 0.0, "look": Vector3.FORWARD, "busy": false}; var dt := 1.0 / hz; var a := 0.0; var o := [0, 0, 0.0, INF]; her.cam = her.pos + Vector3(0, 0.7, 2.6); f.place(f.seat(her, 1.0)); var v0 := Vector3.ZERO
+	for i in int(hz * (3.0 + 3.1 / absf(w))):
+		var on := i >= hz * 2 and absf(a) < PI
+		if on: a += w * dt
+		her.cam = her.pos + Vector3(0, 0.7, 2.6).rotated(Vector3.UP, a); her.look = (her.pos - her.cam).normalized()
+		if fault == "blind": f._cam_was = Vector3.INF
+		f.step(dt, her); o[2] = maxf(o[2], (f.vel - v0).length() / dt) if i > 2 else 0.0; v0 = f.vel
+		if on: var q := Geometry3D.get_closest_point_to_segment(f.pos, her.pos, her.cam); o[1] += 1; o[3] = minf(o[3], q.distance_to(f.pos)); o[0] += int(q.distance_to(f.pos) < 0.40)
+	return o
+
 ## She rests in a gap where he finds no place of his own and stands close to rock: how often he asks the world, and how wide, in the last 6 s of 10. -> [questions a tick, wide ones a tick, nearest rock]
 func gap(fault: String) -> Array:
 	var rock := Rock.new(); rock.floor_y = -4.5; rock.boxes = [AABB(Vector3(0.75, -5, -3), Vector3(3, 3, 6)), AABB(Vector3(-3.75, -5, -3), Vector3(3, 3, 6)), AABB(Vector3(-1, -5, -3.6), Vector3(2, 3, 2.6))]
@@ -132,5 +144,7 @@ func _initialize() -> void:
 			var q := run(k, hz, fault)
 			for i in mini(q.path.size(), o.path.size()): worst = maxf(worst, _off(q.path[i][0], o.path[i]))
 		ok("P4 the same path at every rate: " + k, worst < 0.05, "%.3f m" % worst)
+	for hz in [30, 60, 120]:
+		for w: float in [1.5, -1.5, 3.0, -3.0, 5.0, -5.0]: var q := swings(hz, w, fault); ok("P8 the camera swings round her, %d a second, %.1f rad/s: he is over or under its line" % [hz, w], q[0] == 0 and q[2] < Flight.THRUST * 1.6, "%d of %d ticks before her, %.1f m/s2, %.2f m from the line" % q)
 	var c := gap(fault); ok("P7 close to rock he asks little, and only as wide as the nearest stone", c[0] < 4.0 and c[1] < 0.05 and c[2] > Flight.RADIUS - 0.01, "%.1f questions a tick, %.2f of them wide, rock %.2f m" % c)
 	print("COMPANION FLIGHT ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(int(bad > 0))
