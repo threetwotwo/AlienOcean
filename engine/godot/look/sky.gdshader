@@ -144,8 +144,6 @@ vec3 moon_round(vec3 v, vec3 c) {
 	float vf = dot(v, moon_eye_to), cf = dot(c, moon_eye_to); if (vf < 0.15 || cf < 0.15) return v;
 	vec3 o = v / vf - c / cf; o -= (c + moon_eye_to) * dot(o, c) / (1.0 + cf); return normalize(c + o * cf * sqrt(cf));
 }
-// 1 = a full moon, 0 = a crescent: how much of its lit half looks our way
-float moon_full(vec3 c, vec3 s) { return smoothstep(0.30, 0.85, 0.5 - 0.5 * dot(c, s)); }
 // one moon's face (MOON_HLSL), or -1 outside its disc
 vec4 moon(vec3 v, vec3 c, float deg, float real_deg, float albedo, float kelvin, vec3 night_tint, vec3 s, float pix) {
 	float R = radians(deg * 0.5);
@@ -199,9 +197,8 @@ vec4 moon(vec3 v, vec3 c, float deg, float real_deg, float albedo, float kelvin,
 	// above: screen derivatives in a branch some pixels of the 2 x 2 quad skip are undefined, garbage on Metal at the rim)
 	float soft = clamp((1.0 - rr) / max(pix / sin(R) * moon_edge, 1e-5), 0.0, 1.0);
 	if (moon_in_air > 0.0) {
-		float full = moon_full(c, s);      // (a crescent lies on the rim: that one keeps its light and most of its edge)
-		col *= mix(1.0, mix(0.24, 1.16, pow(max(1.0 - rr * rr, 0.0), 0.5)), moon_in_air * full);
-		soft = mix(soft, smoothstep(0.0, 1.0, clamp((1.0 - rr) / max(pix / sin(R) * moon_edge, mix(0.05, 0.15, full)), 0.0, 1.0)), moon_in_air);
+		col *= mix(1.0, mix(0.24, 1.16, pow(max(1.0 - rr * rr, 0.0), 0.5)), moon_in_air);
+		soft = mix(soft, smoothstep(0.0, 1.0, clamp((1.0 - rr) / max(pix / sin(R) * moon_edge, 0.15), 0.0, 1.0)), moon_in_air);
 	}
 	return vec4(col * exp(-EXT * airmass(max(mix(c.y, v.y, 0.75 * moon_in_air), 0.0))), soft);
 }
@@ -222,8 +219,6 @@ vec3 moon_halo_at(vec3 v, vec3 c, float deg, float albedo, float kelvin, vec3 ni
 		// how much of the disc the clouds leave free, and what of its light a veil here throws on to us: a thin one more than clear air, a thick one none
 		float half_ = 0.5 * R, seen = (sky_clouds(c).a + sky_clouds(normalize(c + vec3(0.0, half_, 0.0))).a + sky_clouds(normalize(c - vec3(0.0, half_, 0.0))).a) / 3.0, here = sky_clouds(v).a;
 		float veil = here * (1.0 + 2.2 * (1.0 - here)), ring = max(0.42 * exp(-o / 0.20) + 0.17 * exp(-o / 0.85) + 0.05 * exp(-o / 3.2) - 0.0041, 0.0);
-		// a crescent's light comes from its lit side only
-		vec3 u = s - c * dot(s, c); ring *= mix(smoothstep(-0.9, 1.1, dot(v - c, u / max(length(u), 1e-4)) / R), 1.0, moon_full(c, s)); lit = max(lit, 0.45);
 		return high * sc * mt * lit * night * moon_halo * moon_in_air * ring * mix(veil, seen, 0.22) * exp(-EXT * airmass(max(c.y, 0.0)));
 	}
 	float x = (a - R) / (R * moon_halo_w);
