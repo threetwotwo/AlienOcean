@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, caves thread): the sand at the First Cave's way out has form
+- Gary, card 1 Jan 2027 23:38 Bangkok: "Yes, but fewer stones": 30 stones instead of 67, in uneven groups.
+- What you will see: where she swims out of the cave the floor is no longer a smooth empty bowl. Low drifts lean on the rocks, soft dunes and real ripples run across her way, and a few flat fallen stones lie half sunk at the walls' feet.
+- Root: the ground there is a one-metre grid, sloped as evenly as sand can lie. `tools/rock_cast/sand_waves.py` builds the form itself: drifts from `sand_bank.py`, dunes, and ripples grown by a simulation (Swift-Hohenberg), so that they fork and fade. The paint is the same sand as before, no lighter.
+- Four blind judges in two rounds, both orders: 6.5 to 5.8, 5.8 to 5.0, 6.3 to 5.5, 6.0 to 5.0.
+- The Canyons' own work a tick, 1.11 ms after the last merges (limit 1.0), is .87: air under a roof of rock remembers where each way up ends and keeps its waiting bubbles in order (`roof_air.gd`); a new bubble finds a free place without a search (`bubbles.gd`); a visitor she cannot see does not stroke (`blockout_visitor.gd`, 90 m); `sky_share.gd` keeps its sum.
+- Checks: run_canyons C1 to C10, run_cave_noon 12 of 12, test_level_light, test_roof_air. Mac speed not checked.
+
 ## 0.6.0-dev (1 Jan 2027, grass thread): the far meadows wear the long grass's new blades
 - `assets/world/meadow/meadow_beds.bin` grown again with `grow_meadow.py` 0.8.0: the same 342,183 leaves in the same places, each with its own reach, lean and roll, as near by. No leaf goes through anything solid (`test_grass_in_level.gd` L3).
 
