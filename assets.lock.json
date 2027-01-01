@@ -50661,6 +50661,13 @@
    "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
   },
   {
+   "path": "engine/godot/assets/world/canyons/cave/sand_out.glb",
+   "md5": "108c01922c6283c5263497bbac6634b5",
+   "bytes": 2618476,
+   "store": "project files assets/world/new_first_cave_r3/new_first_cave_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_waves.py"
+  },
+  {
    "path": "engine/godot/assets/world/calm_garden/way_wall/way_wall_sand.glb",
    "md5": "9e7d209dc8479272b44045efe0dccb51",
    "bytes": 4332564,
