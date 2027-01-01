@@ -69,6 +69,27 @@ const TOUCH_HL := 0.62          # s
 const TOUCH_BACK := 0.34        # s: so fast it gives way when she swims up out of it
 const TOUCH_STAYS := 2.6        # s
 const TOUCH_BELT := 1.02        # of the way from the middle of the picture to its edge: no higher than there the lower edge of her jacket
+## UNDER A LOW ROOF (1 Jan 2027, her hands along ceilings): over her back is no room for the lens there. It came down on top of her, half a metre off, and the hand she runs along the rock filled the picture's corner.
+## While a hand of hers is up there (overhead, actor_rig.gd) the lens glides to her other side, beside her shoulder: her head, her raised arm and the rock she feels are in the picture, and the way ahead.
+var overhead := Vector4.ZERO    # where that hand is, and w: -1 her left, 1 her right, 0 none is up there
+const UNDER_ROOF := {"dist": 1.04, "dist_speed_add": 0.05, "dist_boost_add": 0.03, "shoulder_y": 0.06, "over_pack": 0.0, "roof_near": 0.0, "look_ahead": 3.2, "close": 1.0}
+const UNDER_ROOF_X := 0.82      # m to that side
+const UNDER_ROOF_HL := 0.50     # s
+const UNDER_ROOF_STAYS := 0.9   # s: between one hold and the next it does not swing back
+var _aside = Cam.Spring1.new(); var _aside_to := 0.0; var _aside_t := 0.0
+## ... and the picture turns a little to that hand, just so far that it stands in it, and never so far that the lower edge of her jacket comes in
+const SWING := 0.34             # rad at most
+const SWING_IN := Vector2(0.84, 1.05)      # of the way from the middle of the picture to its side: there her hand may stand; no nearer than there her jacket's lower edge
+const SWING_HL := 0.28          # s
+var swing = Cam.Spring1.new()
+func _roof_swing(dt: float) -> void:
+	var to := 0.0; var half := tan(deg_to_rad(fov) * 0.5) * 16.0 / 9.0
+	if overhead.w != 0.0 and absf(_aside.x) > 0.3 and not hem.is_empty():
+		var inv := global_transform.affine_inverse(); var p := inv * Vector3(overhead.x, overhead.y, overhead.z); var sg := signf(p.x); to = clampf(atan2(absf(p.x), -p.z) - atan(half * SWING_IN.x), 0.0, SWING)
+		for q: Vector3 in hem: var b := inv * q; to = minf(to, maxf(0.0, atan2(b.x * sg, -b.z) - atan(half * SWING_IN.y)) if b.x * sg > 0.0 else 0.0)
+		to *= -sg
+	swing.step(to, SWING_HL, dt)
+	if absf(swing.x) > 1e-5: rotate_object_local(Vector3.UP, swing.x)
 var hem := []                   # three points along it at her back (actor_rig.gd jacket_hem); none: no tilt
 var tilt = Cam.Spring1.new()
 var _tilt_to := 0.0; var _tilt_t := 0.0
@@ -172,6 +193,13 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 		for k in OVER_BACK: op[k] = lerpf(float(op[k]), float(OVER_BACK[k]), over)
 		for k in OVER_PACK: op[k] = float(op[k]) + (float(OVER_PACK[k]) - float(was[k])) * up
 		last_frame["camera_profile"] = op
+	if overhead.w != 0.0: _aside_to = -overhead.w; _aside_t = UNDER_ROOF_STAYS
+	else: _aside_t = maxf(0.0, _aside_t - dt)
+	var aside: float = _aside.step(_aside_to if _aside_t > 0.0 and lie > 0.5 else 0.0, UNDER_ROOF_HL, dt) * hers
+	if absf(aside) > 1e-3:
+		var ap: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); ap.merge(last_frame.get("camera_profile", {}), true)
+		for k in UNDER_ROOF: ap[k] = lerpf(float(ap[k]), float(UNDER_ROOF[k]), minf(absf(aside), 1.0))
+		ap.shoulder_x = lerpf(float(ap.shoulder_x), UNDER_ROOF_X * signf(aside), minf(absf(aside), 1.0)); last_frame["camera_profile"] = ap
 	var near: float = clampf(_lean.step(1.0 if lean_at.is_finite() else 0.0, LEAN_HL, dt), 0.0, 1.0) * hers
 	if near > 1e-3:
 		var np: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); np.merge(last_frame.get("camera_profile", {}), true)
@@ -219,6 +247,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 		look_at(last.look_target, last.up)
 	fov = lerpf(last.fov, clampf(lens_fov, 22.0, 88.0), lens_blend) if lens_blend > 0.001 else last.fov
 	_touch_tilt(dt, over * last.third_person_blend * (1.0 - near))
+	_roof_swing(dt)
 	var b: float = last.third_person_blend
 	var settled: bool = (b == 1.0) if tp else core._was_rigid_1p     # 1P is settled once the core locks rigid
 	var head_d: float = lens.distance_to(last_frame.head_pos)        # final lens (after the water-line push)

@@ -61,9 +61,9 @@ const FEEL := Vector2(0.075, 0.030)      # m her hand strays to and fro along it
 ## (29 Dec 2026, Gary: "Now wall surfaces and cave openings ceilings") Two things she never touched. A ROOF: it lies behind her back, where no arm goes. Cave divers and people who swim under ice turn one shoulder up to it: her
 ## whole body rolls, her arm goes up from that shoulder, and her fingers trail over the rock. AN EDGE (the mouth of a cave, a stone beside her way): it was past her before her hand had set out, for she only saw what lay beside
 ## her already. She sees it come now; her hand is out beside her as it arrives, lies on it while she goes by, and slips off behind her.
-const OVERHEAD := Vector2(0.34, 0.42)    # m over the line of her shoulders, and a ball so wide round there: that far she looks for a roof
+const OVERHEAD := Vector2(0.34, 0.60)    # m over the line of her shoulders, and a ball so wide round there: that far she looks for a roof
 const ROLLS := Vector2(0.20, 0.80)       # rad she turns that shoulder up to it, least and most
-const RISES := 0.24                      # m ... and so much she floats up to it at most (her eye keeps 0.42 m off every rock, and her shoulders hang 0.27 m under it: rolled alone her arm stayed a hand short)
+const RISES := 0.38                      # m ... and so much she floats up to it at most (her eye keeps 0.42 m off every rock, and her shoulders hang 0.27 m under it: rolled alone her arm stayed a hand short)
 const RISE_HL := 0.28                    # s half-life
 const OPENS := 0.42                      # rad an arm goes behind the plane of her shoulders; the rest of the way up is her roll
 const ROOF_TO := Vector2(1.15, 2.7)     # rad from straight ahead her arm points along the roof: near a stop .. cruising
@@ -205,7 +205,7 @@ func _afar(own: Dictionary, query: Callable, go: Vector3, ln: float, spd: float,
 		return
 	if float(busy.get(s, 0.0)) >= 0.05 or _g[s] > 0.0 and kind[s] != k or not (found.get(s, []) as Array).is_empty() or (k == "edge" and spd < SLOW.y) or (k == "roof" and left < 0.0): return
 	var f := _roof(s, own, query, go, ln, REACH.x) if k == "roof" else _edge(s, own, query, go, ln, REACH.x, ABREAST, spd * SEES)
-	if f.is_empty() or (k == "roof" and s == _had and _alone < 4.0): return      # (up to a roof she goes with the other hand next)
+	if f.is_empty() or (k == "roof" and _had != "" and s != _had and kind[_had] == "roof" and _alone < 4.0): return      # (up to the same roof she goes with the same hand again: the player's picture stands on her other side by then)
 	if k == "edge": _edge_at = f[4]; if _to_edge(s, own, go) < spd * SETS_OUT * 0.8: return      # (too late: it is past her before her hand is there)
 	kind[s] = k; found[s] = f
 
@@ -216,6 +216,8 @@ func _spot(own: Dictionary, s: String, f: Array) -> Vector3:
 
 func hand_on(s: String) -> bool: return s == hand and ws[s] >= 1.0
 ## the place her hand is on or on its way to (world), or INF
+## ... a roof she runs along: which hand is up on it, -1 left, 1 right, 0 none. Over her back is no room for the lens then (camera_rig.gd UNDER_ROOF)
+func overhead() -> float: return 0.0 if hand == "" or kind[hand] != "roof" else -1.0 if hand == "L" else 1.0
 func touching() -> Vector3: return _hand_at if hand != "" and kind[hand] == "side" else Vector3.INF      # (only for what she runs along: a rim is past in half a second, and a roof is up in the picture anyway; the picture stays still)
 ## her hand has lain on the bare ground, and she is down by it still
 var felt_sand := false
@@ -354,7 +356,7 @@ func pose(own: Dictionary, rig, get_floor, dt: float) -> Dictionary:
 				# (round to it, and pointing into it no more than her fingers are to slant: the steeper that is, the less of her palm she sees it with)
 				var into := 0.0; var round := 0.0
 				if norm.has(s): var slant: float = clampf(float(high[s]) / LONG, 0.0, 0.95); into = clampf(-real.y.dot(norm[s]), 0.0, 1.0); round = smoothstep(0.60, 0.90, real.z.dot(norm[s]) / sqrt(1.0 - slant * slant)) * (1.0 - smoothstep(0.03, 0.23, into - slant))
-				palm[s] = move_toward(float(palm[s]), round * smoothstep(0.40, 0.80, float(ws[s])), dt / 0.22)
+				palm[s] = move_toward(float(palm[s]), round * (smoothstep(0.55, 0.92, float(ws[s])) if kind[s] == "roof" else smoothstep(0.40, 0.80, float(ws[s]))), dt / 0.22)
 				_dip[s] = maxf(into, lerpf(float(_dip[s]), into, 1.0 - exp(-dt / 0.08)))
 			else: palm[s] = 0.0
 	last = out; return out

@@ -136,6 +136,11 @@ func lie_share() -> float:
 
 ## What her hand touches or reaches for as she swims past it (feel_along.gd), or INF.
 func touching() -> Vector3: return brig.along.touching() if not pose.is_empty() else Vector3.INF
+## ... and the hand she has up on a roof: where it is, and w: -1 her left, 1 her right, 0 none is.
+func overhead() -> Vector4:
+	var w: float = brig.along.overhead() if not pose.is_empty() else 0.0
+	if w == 0.0: return Vector4.ZERO
+	var h: Vector3 = (pose.skel["hand_l" if w < 0.0 else "hand_r"] as Transform3D) * Vector3(0, 0.12, 0); return Vector4(h.x, h.y, h.z, w)
 
 ## Where her body lies as she swims: the hips and the line from them through her chest (empty for the grey swimmer).
 ## The camera stays over that line; the look alone does not say it, her body follows a turn of the look 20 deg behind.

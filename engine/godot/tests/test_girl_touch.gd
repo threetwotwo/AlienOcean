@@ -87,7 +87,7 @@ func _physics_process(dt: float) -> bool:
 		if t > 1.0 and (w[5] or t < STOPS.x or t > STOPS.y): k.move = Vector2(0, w[2]); k.descend_amount = w[3]; k.thrust = 1.0 if w[5] else 0.0
 		if w[0] == "under a roof": k.cam_pitch = 0.25
 		g.tick(dt, k, water, t); g.draw(1.0)
-		var c: Cam = q.cam; var tl: float = c.tilt.x; c.lie = g.lie_share(); c.lie_line = g.lie_line(); c.stand = g.stand_share(); c.touch_at = g.touching(); c.hem = g.jacket_hem(); c.yaw = k.cam_yaw; c.pitch = k.cam_pitch; c.tick(dt, g.eye_point(), Vector2.ZERO, 0.0); q.tilts = maxf(q.tilts, absf(c.tilt.x - tl) / dt)
+		var c: Cam = q.cam; var tl: float = c.tilt.x; c.lie = g.lie_share(); c.lie_line = g.lie_line(); c.stand = g.stand_share(); c.touch_at = g.touching(); c.overhead = g.overhead(); c.hem = g.jacket_hem(); c.yaw = k.cam_yaw; c.pitch = k.cam_pitch; c.tick(dt, g.eye_point(), Vector2.ZERO, 0.0); q.tilts = maxf(q.tilts, absf(c.tilt.x - tl) / dt)
 		if c.tilt.x > 0.01:
 			for je: Vector3 in c.hem: if not c.is_position_behind(je): q.edge = minf(q.edge, c.unproject_position(je).y / root.size.y)
 		if t < FROM: continue
