@@ -1,7 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## Unreleased, on branch claude/project-thread-3k7qkd only (29 Dec 2026, grass thread): her push little wider than herself
-- NOT in the game: Gary asked for "Smaller still" (29 Dec 08:15Z) and sees a film first. `look/leaf_chain.glsl` WEAK: water drags at a blade by its speed squared, so faint water beside her leaves the grass standing; `GrassField` WIDE .14, LEAD_M .25, WASH .4, `WaterSheet.spread` .1.
+## 0.6.0-dev (1 Jan 2027, grass thread): her push little wider than herself
+- Gary asked for "Smaller still" (29 Dec 08:15Z); in on his card of 1 Jan 14:35Z ("Yes, put it in"). `look/leaf_chain.glsl` WEAK: water drags at a blade by its speed squared, so faint water beside her leaves the grass standing; `GrassField` WIDE .14, LEAD_M .25, WASH .4, `WaterSheet.spread` .1.
 - Median movement of the tips with them at 2.4 m/s, a band of 30 cm each from her middle outward (cm): was 67 76 69 59 61 59 52 47 42, now about 75 25 18 11 8 6 4 3 3.
 - `test_grass_wake.gd` W3: 0.8 m to the side at most a quarter of what it is under her.
 ## 0.6.0-dev (29 Dec 2026, coral trees thread): the kept sun shade is really there when a place opens
