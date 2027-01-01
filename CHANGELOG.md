@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Sand close to her has form: ripples after photos of real ones (2 Jan 2027, sand thread; AO_SAND_CLOSE=0 = off)
+- What you will see: within 5 m the sand has ripples a hand apart with thin sharp crests and wide round hollows, small rungs across the hollows, coarse bits on the crests. Further off it is as calm as before
+- ROOT CAUSE of the flat look: between the grain (17 mm) and the built ripples (16 cm and up) the sand had no form. Now one grown tile for every place's sand (`tools/floor/sand_close.py`, `look/sand_close.gdshaderinc`), shaped after photos of shallow Bahamas sand (project files plans/sand/close_jan1/PHOTOS.md)
+- Her marks (sand_marks): a touch wipes the ripples out. Two old faults mended: the sand round a mark was pale (its piece of ground lacked the floor's own slope gain), and dark red nicks lay along its edge (it stood 2 mm proud of the floor, which the contact shade saw)
+- Not timed on the Mac.
+
 ## Storm with low sun: a cloud ceiling with real depth over a burning strip of sky (2 Jan 2027, sky thread; PR 1035, on Gary's card of 00:06 Bangkok, "Yes, put it in")
 - What you will see: a second storm beside the grey one. Heavy slate clouds hang low with torn undersides, far to one side the sky is open, and the low sun shines in under them: it gilds their rims there and leaves the rest dark. A torn scrap stands before the sun, rain falls slanted from the edge, the sea is slate green with a path of gold. From below: dark teal, the storm's light golden overhead.
 - ROOT CAUSE of the grey blur a storm's sky was: its closed layer was one flat sheet with shades painted on it (`look/sky_map.glsl` deck()). Now one marches up into bodies that hang from it (deep(), mood numbers "hang_m", "torn", "skin_m" in "deck"), so near ones cover far ones, and the sun's light is followed in under the layer's edge. Only a mood with "hang_m" has it: the grey storm and all other skies are as they were.
