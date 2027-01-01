@@ -32,7 +32,7 @@ static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, kite :=
 			var prof := [0.0, 0.03, 0.07, 0.14, 0.24, 0.36, 0.48, 0.6, 0.72, 0.82, 0.9, 0.96, 1.0, 1.02] if bulb_rows > 4 else [0.0, 0.3, 0.5, 0.68, 0.86, 1.0] if bulb_rows > 3 else [0.0, 0.4, 0.68, 1.0]
 			for q in prof: for i in sides + 1: put.call(Vector2(0, q), at, Color(0.5, 1.0, float(i) / sides))
 			quads.call(v, prof.size(), sides + 1); v += prof.size() * (sides + 1)
-		for j in rows: for i in cols: var h := float(j) / (rows - 1); put.call(Vector2(2.0 * i / (cols - 1) - 1.0, pow(h, 1.1)), at, Color(1, 0, 0))
+		for j in rows: for i in cols: var h := float(j) / (rows - 1); put.call(Vector2(2.0 * i / (cols - 1) - 1.0, pow(h, 1.1)), at, Color(1, clampf((rows - 9) / 9.0, 0.0, 1.0), 0))
 		if kite: for q in [0, 2, 3, 3, 2, 4]: st.add_index(v + q)      # a leaf far off or in a shadow: its two ends are points
 		else: quads.call(v, rows, cols)
 		v += rows * cols
@@ -53,7 +53,7 @@ func setup(r: Dictionary, surface_y: float) -> void:
 func _ready() -> void:
 	if not on: return
 	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader"); near_mat = ShaderMaterial.new(); near_mat.shader = load("res://look/kelp_near.gdshader"); var skin: Image = (load("res://look/kelp_leaf.png") as Texture2D).get_image(); skin.generate_mipmaps(); look("leaf_skin", ImageTexture.create_from_image(skin)); var inner: Image = (load("res://look/kelp_leaf_in.png") as Texture2D).get_image(); inner.generate_mipmaps(); look("leaf_in", ImageTexture.create_from_image(inner))
-	var pieces := [leaf_piece(19, 5, 14, 6), leaf_piece(11, 3, 5, 4), leaf_piece(7, 3, 3, 3), leaf_piece(6, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 4)];      # (the last holds 4 leaves for 9, each wider: for whole blocks of forest far off, and their shade)
+	var pieces := [leaf_piece(19, 5, 14, 6), leaf_piece(15, 3, 5, 4), leaf_piece(11, 3, 3, 3), leaf_piece(8, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 4)];      # (the last holds 4 leaves for 9, each wider: for whole blocks of forest far off, and their shade)
 	var cells := {}; var bands := {}; var n := 0
 	var big := leaf_of(rec); look("leaf_wide", big.y)
 	for pi in (rec.plants as Array).size():
@@ -101,7 +101,7 @@ func _put(mesh: Mesh, list: Array, box: AABB, from: float, to: float, shade: boo
 
 ## A holdfast: fingers that leave the foot of the stems, fork, creep out and down over the rock and end in it. Three shapes, turned.
 func _holdfasts() -> void:
-	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.30, 0.20, 0.085)); m.set_shader_parameter("roughness_base", 0.75)
+	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.44, 0.29, 0.12)); m.set_shader_parameter("roughness_base", 0.75)
 	# in blocks of HOLD_CELL m, each with its own distance: one list for the whole forest counted as near as soon as she was in its middle, and every root of it was drawn at its finest (12 of a maze's 20 million triangles)
 	var blocks := {}; for i in (rec.plants as Array).size(): var p: Dictionary = rec.plants[i]; (blocks.get_or_add(Vector3i(floori(p.at[0] / HOLD_CELL), floori(p.at[1] / HOLD_CELL), i % 3), []) as Array).append(i)
 	var forms := []; for v in 3: forms.append([holdfast(v + 5), holdfast(v + 5, 22, 3, 5), holdfast(v + 5, 12, 3, 3)])

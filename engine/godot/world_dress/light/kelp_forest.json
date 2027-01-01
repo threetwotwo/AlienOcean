@@ -27,7 +27,7 @@
   "film_ev": 2.3,
   "film_strength": 0.85,
   "film_blue": 1.0,
-  "sand": 0.28,
+  "sand": 0.42,
   "sand_red": 2.6,
   "sand_slope": 1.0,
   "net": 0.09,
@@ -48,6 +48,6 @@
   "film_contrast": 1.65,
   "own": 1.0,
   "glow_beams": 7.5,
-  "shade_open": 0.2
+  "shade_open": 0.32
  }
 }
