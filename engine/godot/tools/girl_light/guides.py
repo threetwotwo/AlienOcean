@@ -1,9 +1,9 @@
 # guides.py : what carries her locks when she moves (29 Dec 2026, Gary: "Does the hair clip with one another still. I see them doing that")
 # Until then each of some eighty locks was a chain of joints that swung on its own: neighbours went different ways, and one came out through the other in every swim. Film hair is moved by a few guides, and all that lies
 # between two of them goes between: so do these. Where a point of hair goes depends only on where it is, not on whose it is, so what lies over another lock stays over it. girl_hair.gd moves the guides; their joints are the bones of the mesh.
-import numpy as np, locks as L, lay; from mathutils.bvhtree import BVHTree; from scipy.ndimage import distance_transform_edt
+import numpy as np, locks as L; from mathutils.bvhtree import BVHTree; from scipy.ndimage import distance_transform_edt
 a=np.array; ss=L.ss; NJ=L.NJ
-BACK=dict(kinds=(1,2,3,4),kind=3,az=np.radians(np.linspace(-105,105,13)),top=1.475,way=1,stiff=.75)      # ear to ear behind her head, free from the height of her ears' upper rim
+BACK=dict(kinds=(1,2,3,4),kind=3,az=np.radians(np.linspace(-105,105,13)),top=1.56,way=1,stiff=.70)      # ear to ear behind her head, free from the height where her head turns in: with a guide that began at her ears the hair streamed back half as far as in the film Gary knew (1 Jan 2027)
 FRONT=dict(kinds=(5,6),kind=6,az=np.radians(np.linspace(-75,75,6)),top=1.565,way=-1,stiff=3.2)      # the fringe, from under the band
 OWN=(7,8)      # the curl and the short locks at its foot keep a chain each
 def angle(V,way): return np.arctan2(V[:,0],way*(V[:,1]-L.Y0))
