@@ -70,6 +70,16 @@ def test_a_bar_with_step_is_toothed_by_whole_scales():
     assert cut(0.0)[0] > k + 0.15
 
 
+def test_a_bar_that_melts_runs_out_over_a_scale():
+    """record `melt`: the scales that lie across the bar's side wear tones in between, inside and outside it nothing changes, and the bar keeps its breadth. Planted: melt 0 (the cut edge, "stamped on")."""
+    P, mid, SID, shp = scaled(); d = 0.06 - np.abs(P[:, 0] - 0.21 + 0.05 * P[:, 1]); c = np.clip(d / 0.004 + 0.5, 0, 1); one = np.ones(len(P)); i = np.unique(SID, return_inverse=True)[1]; n = np.bincount(i)
+    share = np.bincount(i, c) / n; across = (n > 0.8 * np.median(n)) & (share > 0.12) & (share < 0.88)
+    def off(melt):
+        a, _ = skin.lace(P, c, None, mid, one, 0.03, K, step=0.75, SIDS=[SID], melt=melt); return np.abs((np.bincount(i, a) / n - share)[across]).mean(), a
+    e, a = off(0.9); assert e < 0.05 and abs(a.mean() / c.mean() - 1) < 0.06 and a[d > 0.03].min() > 0.95 and a[d < -0.03].max() < 0.05, e      # (a scale's tone is as dark as the bar covers it)
+    assert off(0.0)[0] > 0.12
+
+
 def test_a_mark_that_runs_out_is_a_net_all_the_way():
     P, mid, SID, shp = scaled(); c = np.clip((0.15 - P[:, 1]) / 0.12, 0, 1); a, _ = skin.lace(P, c, None, mid, np.ones(len(P)), 0.03, K, fade=0.04); half = (c > 0.35) & (c < 0.65)
     assert a[half & (mid > 0.7)].mean() < 0.1 and a[half & (mid < 0.05)].mean() > 0.9
@@ -164,6 +174,16 @@ def test_what_lies_under_the_skin_does_not_dye_a_coat():
     finally: skin.HUE_HOLD = hold
     try: skin.UNDYED = 0.0; assert shift(olive) > 2.0, shift(olive)      # planted: the reds left to add up
     finally: skin.UNDYED = keep
+
+
+def test_green_swallows_the_red_under_it():
+    """29 Dec: a moon wrasse's green flank had a brown smear round each side fin's root, where the skin is thin and the flesh shines through. Under green a red shows as a darker green."""
+    green = (0.06, 0.16, 0.10); P, hs, col, _ = flank(green); n = len(P); meat = [np.full(n, 1.0), np.zeros(n)]
+    def look(): L = skin.to_lab(skin.layers(col, P, hs, K, np.full(n, 0.9), np.full(n, 0.6), meat=meat)); return L - skin.to_lab(col)
+    d, was = look(), skin.SWALLOW
+    try: skin.SWALLOW = (0.0, *was[1:]); p = look()      # planted: added up as numbers
+    finally: skin.SWALLOW = was
+    assert np.percentile(d[:, 1], 95) < 3 < 6 < np.percentile(p[:, 1], 95) and d[:, 0].mean() < p[:, 0].mean(), (np.percentile(d[:, 1], 95), np.percentile(p[:, 1], 95), d[:, 0].mean(), p[:, 0].mean())
 
 
 def test_a_species_says_how_far_blood_reddens_its_bare_skin():

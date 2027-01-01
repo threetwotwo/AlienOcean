@@ -18,6 +18,7 @@ const OWN := {"cover": 0.0, "dull": 1.0, "true_air": 1.0, "rainbow": 0.0, "under
 var game: Object; var a := {}; var b := {}; var h0 := 0.0; var h1 := 0.0; var p := 0.0; var w := 0.0; var t := 0.0; var late := false
 var _turns := [0.0, 0.0]; var _day := 0.0; var _hours := []; var _change := 0.0; var _first := 0.0; var _low := {}; var _dusk := {}; var g := 0.0; var gb := 0.0; var e_ := 0.0
 var _seas := []      # the sea at both ends
+const BREAKS := ["breakers", "break", "foam_s", "spray_haze", "spray_much", "mist_s"]      # how a storm's waves break: a rule, not a number half way. If either end has it, the sea between wears the storm's dress all the way (a sea too low to break simply does not)
 
 static func begin(g: Object, mood: String) -> SkyPass:
 	var s := SkyPass.new(); s.game = g; s.b = SkyMap.named(mood); (g.world_root as Node).get_parent().add_child(s); return s
@@ -69,7 +70,8 @@ func _mixed() -> Dictionary:
 	m.erase("open_sea"); m.erase("sea")
 	if _seas[0].hash() != _seas[1].hash():
 		m["sea"] = {}
-		for z in _seas[0]: m.sea[z] = blend(_seas[0][z], _seas[1].get(z, _seas[0][z]), p)
+		for z in _seas[0]: if not z in BREAKS: m.sea[z] = blend(_seas[0][z], _seas[1].get(z, _seas[0][z]), p)
+		for z in BREAKS: for q: Dictionary in _seas: if q.has(z): m.sea[z] = q[z]
 	return m
 func _process(dt: float) -> void:
 	var r: WorldRoot = game.world_root; var k: SkyMap = r.sky_map

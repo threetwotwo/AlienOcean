@@ -138,6 +138,8 @@ var curl := {"L": RELAX_WATER.x, "R": RELAX_WATER.x}
 var curl_v := {"L": 0.0, "R": 0.0}
 var spread := {"L": RELAX_WATER.y, "R": RELAX_WATER.y}
 var spread_v := {"L": 0.0, "R": 0.0}
+const LET_GO := 0.16              # s: a finger that a surface bent opens slowly at first when it comes off: a hand that lifts and turns touches again and again, and it shook
+var off_t := {}                   # s since each finger last touched
 var stop_u := {}                # per side+finger: the joints' contact offsets (deg), carried tick to tick
 var last_plane := {}            # per side: the last wall / sand plane a reflex had the hand on, and when
 var last_p := {}                # hand positions last tick (drag, stroke speed)
@@ -167,7 +169,7 @@ var _own := {}
 
 ## what lies nearest to this palm, asked every other tick for each hand
 func _feel(k: String, hx: Transform3D, env: Dictionary) -> Dictionary:
-	var ask = env.get("nearest_surface"); var c: Vector3 = hx * Vector3(0, 0.07, 0)
+	var ask = env.get("nearest_surface"); var c: Vector3 = hx * Vector3(0, lerpf(0.07, 0.12, float(mind.along.get(k, 0.0))), 0)      # (a hand that runs along something asks under its fingers, not under its palm: over an edge the two are not the same, and they were drawn through it)
 	if ask == null: return {}
 	if (_asks % 2 == 0) == (k == "L") or not _felt.has(k): _felt[k] = ask.call(c, FingerMind.REACH.y + 0.02, null)
 	var hit: Dictionary = _felt[k]
@@ -204,9 +206,9 @@ func _plane(hx: Transform3D, ro: Dictionary, env: Dictionary) -> Array:
 ##    rotation that lifts it out (the Jacobian's pseudo-inverse: dh/dtheta_i = N . (ax x (p - p_i))), a few passes.
 ## Every step is a small linear move from the last tick's state, so nothing jumps between two solutions; joint limits
 ## hold. Returns [p0, p1, p2, p3, d1, d2, d3, angles, off]
-static func _contact(p0: Vector3, d0: Vector3, ax: Vector3, lens: Array, rads: Array, ask: Vector3, off: Vector3, lim: Array, plane: Array, seek_w: float, dt: float) -> Array:
-	var o := off
-	var rel_step := RELEASE_RATE * dt * (1.0 - seek_w)
+static func _contact(p0: Vector3, d0: Vector3, ax: Vector3, lens: Array, rads: Array, ask: Vector3, off: Vector3, lim: Array, plane: Array, seek_w: float, dt: float, gone := 1.0) -> Array:
+	var o := off; var touched := false
+	var rel_step := RELEASE_RATE * dt * (1.0 - seek_w) * gone
 	for j in 3: o[j] = move_toward(o[j], 0.0, rel_step)
 	var a := Vector3.ZERO
 	var pts := []
@@ -281,12 +283,12 @@ static func _contact(p0: Vector3, d0: Vector3, ax: Vector3, lens: Array, rads: A
 				for i in j:
 					if ok[i]: o[i] += clampf(rad_to_deg(-c * COMPLY[i] * g[i] / (ss + PUSH_DAMP * PUSH_DAMP)), -PUSH_STEP, PUSH_STEP)
 				o = lim_fn.call(o)
-				moved = true
+				moved = true; touched = true
 				pts = _fk(p0, d0, ax, lens, ask + o)
 			if not moved: break
 	a = ask + o
 	pts = _fk(p0, d0, ax, lens, a)
-	return [pts[0], pts[1], pts[2], pts[3], pts[4], pts[5], pts[6], a, o]
+	return [pts[0], pts[1], pts[2], pts[3], pts[4], pts[5], pts[6], a, o, touched]
 
 ## a point's height over the surface: along the plane's normal, or (the floor) over the ground right under it, which
 ## follows a step or a rise the hand reaches over; ground above top is no support (INF)
@@ -339,6 +341,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			calm = lerpf(float(_own.get(k, 0.0)), calm, 1.0 - exp(-dt / 0.10)); _own[k] = calm
 			since_born[k] += dt; calm *= smoothstep(0.2, 0.8, float(since_born[k]))      # (put into the world beside a wall her fingers were at it in the same moment as her arm: first she arrives)
 			mind.step(k, _feel(k, hx, env) if gw < 0.5 and not (str(ro.get("kind", "")) in SURF and float(ro.get("w", 0.0)) > 0.05) else {}, cvel_s.length(), calm, dt)      # (a hand the reflex lays on something has its own rules)
+			if plane.is_empty() and float(mind.along.get(k, 0.0)) > 0.0 and mind.near.has(k): plane = mind.near[k]
 		# ---- what the hand is doing
 		var hv := Vector3.ZERO
 		if last_p.has(k) and dt > 1e-5: hv = (hx.origin - last_p[k]) / dt
@@ -432,13 +435,13 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			d0 = d0.normalized()
 			var key: String = k + nm
 			if mind != null and mind.want[k] > 0.0 or calm > 0.0 and mind.turned.has(k + str(PLACE[nm])):
-				var ax1 := d0.cross((n - d0 * n.dot(d0)).normalized()).normalized(); var q := _fk(hx * kl, d0, ax1, lens, a); var to: Array = mind.near.get(k, []); var hgt: float = _hgt(to, q[3], 0.0) - rad * 0.8 if not to.is_empty() else INF
-				a = mind.reach(k, PLACE[nm], a, hgt, -(to[1] as Vector3).dot(ax1.cross(q[3] - q[0])) if not to.is_empty() else 0.0, dt)
+				var ax1 := d0.cross((n - d0 * n.dot(d0)).normalized()).normalized(); var q := _fk(hx * kl, d0, ax1, lens, mind.bent(k, PLACE[nm], a)); var to: Array = mind.near.get(k, [])
+				mind.reach(k, PLACE[nm], _hgt(to, q[3], 0.0) - rad * 0.8 if not to.is_empty() else INF, -(to[1] as Vector3).dot(ax1.cross(q[3] - q[0])) if not to.is_empty() else 0.0, dt); a = mind.bent(k, PLACE[nm], a)
 			var n0 := (n - d0 * n.dot(d0)).normalized()
 			var ax := d0.cross(n0).normalized()
 			var D := _contact(hx * kl, d0, ax, lens, [rad, rad, rad * 0.8], a, stop_u.get(key, Vector3.ZERO), [LIM_MCP, LIM_PIP, LIM_DIP],
-				plane if fault != "paddle" else [], seek[k] if fault != "paddle" and state == "surface" else 0.0, dt)
-			stop_u[key] = D[8]
+				plane if fault != "paddle" else [], seek[k] if fault != "paddle" and state == "surface" else 0.0, dt, smoothstep(0.0, LET_GO, float(off_t.get(key, LET_GO))) if own_thumb else 1.0)
+			stop_u[key] = D[8]; off_t[key] = 0.0 if D[9] else minf(float(off_t.get(key, LET_GO)) + dt, LET_GO)
 			a = D[7]
 			var u: float = (absf((D[8] as Vector3).x) + absf((D[8] as Vector3).y) + absf((D[8] as Vector3).z)) / 40.0
 			var P := [D[0], D[1], D[2], D[3], D[4], D[5], D[6]]
@@ -474,6 +477,6 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		info["thumb_a"] = ta
 		var ut := 0.0
 		for uu in info.u: ut += float(uu) * 0.25
-		if state == "free" and ut > 0.25: info.state = "touch"     # its fingers lie on what they met (the hand itself is free)
+		if state == "free" and ut > 0.25 or mind != null and float(mind.along.get(k, 0.0)) > 0.1: info.state = "touch"     # its fingers lie on what they met (the hand itself is free)
 		dbg[k] = info
 	cost_us = Time.get_ticks_usec() - t0

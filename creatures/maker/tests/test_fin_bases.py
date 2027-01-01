@@ -147,6 +147,10 @@ def test_a_side_fin_grows_out_of_a_muscle_closed_all_round():
         turned = fin_foot.root_facing(f, -f['root']); assert (turned * -f['root']).sum(1).min() > 0.999      # a sheet wound the other way keeps its own face all the way to the flesh
         area = lambda U: np.array([np.cross(np.r_[U[q[1]] - U[q[0]], 0], np.r_[U[q[2]] - U[q[0]], 0])[2] + np.cross(np.r_[U[q[2]] - U[q[0]], 0], np.r_[U[q[3]] - U[q[0]], 0])[2] for q in f['F1']])
         got = area(f['UV']); line = area(np.c_[np.repeat(f['UV'].reshape(-1, k, 2)[:, -1, 0], k), f['UV'][:, 1]]); assert (got * np.sign(np.median(got)) > 0).all() and (np.abs(line) < 1e-12).sum() > 50      # the ends have paint of their own; planted: every column straight down its ray's line
+        # what is painted along the rays (straight on the map) comes in to the foot's edge straight along them and runs no more than a little askew below it: a zigzag stood in a sergeant major's rays (29 Dec)
+        U = f['UV'].reshape(-1, k, 2)[own, :, 0]; bend = lambda A: np.abs(np.diff(A, axis=1)[:, -1]).max() / np.ptp(fin_foot.Q2[-2:]) * 0.1; wide_ = np.ptp(U[:, -1])
+        assert bend(U) < 0.006 * wide_ and np.abs(U[:, 0] - U[:, -1]).max() < 1.05 * fin_foot.TURN_MAP * wide_, (bend(U) / wide_, np.abs(U[:, 0] - U[:, -1]).max() / wide_)
+        q_ = fin_foot.Q2; far_ = U[:, :1] + 2 * (U[:, :1] - U[:, -1:]); assert bend(far_ * (1 - q_) + U[:, -1:] * q_) > 0.012 * wide_      # planted: as it was, spread by its length on the skin and evenly on the way
         w, t = np.asarray(fine['V']), np.asarray(fine['T']); body = w[(Trunk.sd_body(w) > 0.0005) & (t < 0.85 * (t - f['past']))]
         def bare(foot):      # how far the web and its rays stand out through the muscle
             from scipy.spatial import cKDTree
@@ -262,6 +266,16 @@ def test_the_skin_climbs_the_rays_in_streaks_and_the_pigment_comes_down_between(
     was, maps.SKIN_CLIMB = maps.SKIN_CLIMB, (1.2, 1.0)
     try: _, up, own = streaks(); assert up < 1.2, (up, own)      # planted: no higher on a ray than beside it
     finally: maps.SKIN_CLIMB = was
+
+
+def test_a_side_fins_foot_is_lit_as_the_skin_where_it_comes_out_of_it_however_high_up_that_is():
+    """29 Dec: at its two ends a side fin's foot comes out of the drawn skin only half way up. Counted from its own start it had turned to the sky by then: a crest of bright crumbs at the top of the root
+    (sergeant major, snapper, moon wrasse). A flat flank, a foot that runs under it as far as half way and rises out of it from there, facing up from the first."""
+    x, y = np.meshgrid(np.linspace(-0.1, 0.1, 21), np.linspace(-0.1, 0.1, 21)); V = np.c_[x.ravel(), y.ravel(), 0 * x.ravel()]; F = [[21 * a + b, 21 * a + b + 1, 21 * a + b + 22, 21 * a + b + 21] for a in range(20) for b in range(20)]; k = len(fin_foot.Q2); r = np.tile(fin_foot.Q2, 40); a = np.repeat(np.linspace(0, 2 * np.pi, 40), k)
+    way = 0.05 - 0.03 * r; P = np.c_[way * np.cos(a), way * np.sin(a), 0.02 * (r - 0.5)]; up = np.tile([0.0, 0.9, 0.436], (len(P), 1)); sd = lambda P: np.asarray(P, float)[..., 2]
+    f = fin_foot.tuck(dict(V=P.copy(), N=up.copy(), rise=r.copy()), (V, F), sd, k); last = (f['seen'].reshape(-1, k) <= 0).sum(1) - 1; line = fin_foot.comes_out(f); turned = lambda f: np.degrees(np.arccos(np.clip(f['N'].reshape(-1, k, 3)[np.arange(40), last, 2], -1, 1)))
+    assert (last > 2).all() and turned(f).max() < 8 and (np.linalg.norm(line[:, :2], axis=1) < 0.045).all() and np.abs(line[:, 2]).max() < 0.002, (last, turned(f).max())      # (and the line it comes out on lies nearly half way up, on the skin)
+    assert turned(fin_foot.tuck(dict(V=P.copy(), N=up.copy(), rise=r.copy()), (V, F), sd)).min() > 50      # planted: counted from its own start
 
 
 def test_a_low_foot_stands_up_out_of_the_ridge_in_the_light_too():

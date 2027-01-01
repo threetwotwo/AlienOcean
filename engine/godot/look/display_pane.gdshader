@@ -12,5 +12,6 @@ void fragment() {
 	vec2 p = (vec2(UV.x, 1.0 - UV.y) - 0.5) * size; vec2 q = abs(p) - size * 0.5 + 0.052; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.052; if (d > 0.0) discard; vec3 v = normalize(INV_VIEW_MATRIX[3].xyz - w_); mat3 axes = mat3(MODEL_MATRIX);
 	float keeps = (0.93 + 0.07 * tube_lines(p, size * 0.5)) * tube_round(p, size * 0.5);      // what it lets through of the small sea: the same fine lines and the same curve as on the other display
 	keeps = mix(1.0, keeps, optics); vec3 lit = mix(vec3(0.0040, 0.0200, 0.0400), vec3(0.0100, 0.0750, 0.1350), smoothstep(-0.5, 0.5, p.y / size.y)) * glow * smoothstep(-0.004, -0.020, d);
+	vec2 strike = tube_strike(p, size * 0.5); lit = lit * strike.x + STROKE * strike.y * glow * smoothstep(0.0, -0.004, d);
 	ALBEDO = lit * keeps + ground_edge(w_, v, axes, p, size * 0.5, 0.052, d) + tube_sheen(w_, v, axes, p, size * 0.5); ALPHA = 1.0 - keeps;
 }

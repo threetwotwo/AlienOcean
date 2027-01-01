@@ -11,6 +11,14 @@ vec3 ground_edge(vec3 w, vec3 v, mat3 axes, vec2 p, vec2 half_, float r, float d
 //   the picture's own light runs out softly into the black round it (sub_screen.gdshader)
 uniform float optics = 1.0;      // 0 = a flat pane, as until 29 Dec 2026
 const float LINE_ = 0.0024;      // m from one line of the picture to the next
+uniform float tube = 1.0;      // how it strikes when the ship wakes, and falls dark when she gets up (core/m09_vessel/ship_start.gd): 0 = off, a bright line grows from the middle, opens to the whole picture, 1 = on
+vec2 tube_strike(vec2 p, vec2 half_) {      // x: how much of the picture is there; y: the stroke's own light
+	if (tube >= 1.0) return vec2(1.0, 0.0);
+	float wide = smoothstep(0.0, 0.36, tube), high = smoothstep(0.30, 0.94, tube); high *= high; float bow = 1.0 - 0.16 * (1.0 - high) * p.x * p.x / (half_.x * half_.x), h = mix(0.0011, half_.y * 1.15, high) * bow, soft = 0.0007 + 0.022 * high;
+	float along = 1.0 - smoothstep(half_.x * 1.08 * wide - 0.030 * wide - 0.001, half_.x * 1.08 * wide, abs(p.x)), in_ = (1.0 - smoothstep(-soft, soft, abs(p.y) - h)) * along * smoothstep(0.0, 0.05, tube), left = 1.0 - high;
+	return vec2(in_, in_ * (1.7 * pow(left, 7.0) + (0.20 + 0.10 * p.y / half_.y) * smoothstep(0.0, 0.2, high) * (1.0 - smoothstep(0.62, 1.0, tube))) + 0.45 * left * left * along * smoothstep(0.0, 0.05, tube) * exp(-max(abs(p.y) - h, 0.0) / 0.0050));
+}
+const vec3 STROKE = vec3(0.55, 0.88, 1.00);
 float tube_lines(vec2 p, vec2 half_) { float y = p.y * (1.0 + 0.040 * p.x * p.x / (half_.x * half_.x)), n = length(vec2(dFdx(y), dFdy(y))) / LINE_; return optics * (1.0 - smoothstep(0.26, 0.50, n)) * cos(y / LINE_ * TAU); }      // -1 between two lines .. 1 on one; 0 on the average
 float tube_round(vec2 p, vec2 half_) { vec2 u = p / half_; float r = dot(u, u); return 1.0 - optics * 0.065 * r * r; }
 vec3 tube_sheen(vec3 w, vec3 v, mat3 axes, vec2 p, vec2 half_) {

@@ -44,6 +44,7 @@ const int ROUNDS = 8;
 const float TAKE = 0.6;       // how much of the way the water goes a leaf goes with it, among its neighbours
 const float SHELTER = 0.35;   // the water deep in the bed, against that over its top
 const float BY_ROCK = 0.4;    // a leaf with a rock or a coral within reach is given this much of it: the water goes round there
+const float BY_ROCK_L = 0.6;  // m: and a shorter one less, by its length: the same way of the water turns it further (paddle grass, 15 cm, went 4 cm into a wall)
 
 Pose q; vec3 root; float W, seg; vec2 rise; vec2 b0[N], be[N]; vec3 P[N + 1]; float cp[N];
 
@@ -112,7 +113,7 @@ void main() {
 		if (length(root + vec3(0.0, 0.4 * L, 0.0) - mid) < 0.5 * length(A.xyz - B.xyz) + max(A.w, B.w) + soft_m + 0.8 * L) nb[n++] = i;
 	}
 	bool touched = false; float h = dt / float(subs);
-	float share = length(q.wall) > 0.0 ? BY_ROCK : 1.0;
+	float share = length(q.wall) > 0.0 ? BY_ROCK * min(L / BY_ROCK_L, 1.0) : 1.0;
 	if (was > 0.0 || n > 0 || wet) for (int u = 0; u < subs; u++) {
 		float back = exp(-h / rest_s), f = float(u + 1) / float(subs), ease = 1.0 - exp(-h / soft_s);
 		vec2 pre = be[0]; float even = 0.25 * (1.0 - exp(-h / EVEN_S));      // a sharp bend goes out of a blade long before the blade is back: its own stiffness evens it out

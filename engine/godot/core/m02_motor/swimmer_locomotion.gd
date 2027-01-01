@@ -368,6 +368,8 @@ var turn_by_hand := 0.0    # 0..1: it is her hands that turn her (body_rig.gd sc
 var turn_push := 0.0       # 0..1: their push now
 const TURN_HANDS := 1.12   # how hard a scull at its strongest sets her turning, of HEFT_TURN.x
 const TURN_LEGS := 0.12    # of that: what her legs and trunk do alone
+var _comes_round := 0.0    # ... and a little after: till she lies in her way
+const ROUND_FADES := 0.8   # s
 func feel_turn(by_hand: float, push: float) -> void: turn_by_hand = by_hand; turn_push = push
 var heft := false          # a body with weight (body_rig.gd); false leaves every line as it was
 
@@ -1628,6 +1630,12 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 	var raw_floor_y := _floor_y(env, pos.x, pos.z)
 	var has_floor := is_finite(raw_floor_y)
 	var raw_floor_n: Vector3 = env.terrain_normal.call(pos.x, pos.z) if (has_floor and env.has("terrain_normal")) else Vector3.UP
+	# ROOT (29 Dec 2026, platforming thread: pressed by a current against an overhanging rock at the waterline she stood 9.6 m higher from one step to the next, over the wall). In the air her height is
+	# counted from the ground under her. That is re-based below when she moves on over other ground, but the rock pushes her aside after that: the next step found a ledge where the last had counted from
+	# the sea floor 12.7 m under it, and added those to the ledge. Whatever ground this step finds, her height stays; where it is higher than her feet she stands up onto it, as out of a swim
+	if shore_grounded and shore_is_airborne and has_floor and is_finite(shore_floor_y) and not c.thalassa_exact:
+		shore_jump_offset += shore_floor_y - raw_floor_y
+		if shore_jump_offset < 0.0: shore_rise_lag = maxf(shore_rise_lag, -shore_jump_offset); shore_air_lag = maxf(shore_air_lag, -shore_jump_offset); shore_jump_offset = 0.0
 	shore_floor_y = raw_floor_y
 	shore_floor_normal = raw_floor_n
 	var water_depth: float = (surf_y - raw_floor_y) if (c.has_surface and has_floor) else INF
@@ -2141,6 +2149,8 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 							_phrase_off = kick_ph - KICK_PHRASE * 0.85
 					var servo := 1.0
 					var along: float = att_along(dir) if not c.thalassa_exact else 1.0     # (attitude) her legs push along her body
+					_comes_round = maxf(turn_by_hand, _comes_round * exp(-h / ROUND_FADES)) if _comes_round > 0.01 or turn_by_hand > 0.0 else 0.0
+					if _comes_round > 0.0: along *= lerpf(1.0, pow(clampf(Vector3(-sin(att_yaw), 0.0, -cos(att_yaw)).dot(Vector3(dir.x, 0.0, dir.z).normalized()) if Vector2(dir.x, dir.z).length() > 0.2 else 1.0, 0.0, 1.0), 3.0), _comes_round)     # (29 Dec 2026) ... and it is her body's heading too: while her hands still bring her round, what she pushes off with does not carry her where she does not lie yet (120 deg aside, just as her palms left the sand, she was off at 1.5 m/s before she had come halfway round, and her hips swung 41 cm out)
 					# (swim r9) ROOT of a push-off whose own pushes hardly moved her (and by the tick rate): her travel across the
 					# line was taken AFTER the push-off's pushes were added along it, so each tick's push went into the cross
 					# term too, negated, and the steering below took all but exp_k(rate, sdt) of it back out (8 % at 60 Hz,
@@ -2162,7 +2172,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 						elif launch_t > LAUNCH_SWEEP_AT: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * along * h
 						if launch_t < LAUNCH_STROKE.x:     # (swim r9) her arms' stroke's push (its couple turns her: the attitude)
 							var gu := launch_t / LAUNCH_STROKE.x
-							if not _launch_palms: v_par += (DIVE_STROKE if _dive_po else LAUNCH_STROKE.z) * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_STROKE.x * h     # (lever 5 r2: a dive's, a full pull; push lift: not off her palms, which peel one by one: their stroke's push came on at its peak as the second let go, 4 m/s2, J78 peel 0.55 m/s)
+							if not _launch_palms: v_par += (DIVE_STROKE if _dive_po else LAUNCH_STROKE.z) * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_STROKE.x * h * lerpf(1.0, along, _comes_round)     # (lever 5 r2: a dive's, a full pull; push lift: not off her palms, which peel one by one: their stroke's push came on at its peak as the second let go, 4 m/s2, J78 peel 0.55 m/s)
 						servo = smoothstep01(0.5, 1.0, lu) if not _launch_palms else 0.0     # (r4 launch: off her palms her legs start her, no catch-up through the sweep)
 						if lu >= 1.0:
 							if _launch_palms: _palm_after = 0.0
