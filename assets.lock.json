@@ -34681,30 +34681,30 @@
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_0.res",
-   "md5": "a47e7df3a66a83458a7532f3b48a20d9",
-   "bytes": 1376416,
-   "store": "project files assets/girl/hair_r6.tar",
+   "md5": "bf7a5cb28770e928811ede7fb938f7b4",
+   "bytes": 1355405,
+   "store": "project files assets/girl/hair_r7.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_1.res",
-   "md5": "ae41d53fa3437b6a9548d95d2cc898df",
-   "bytes": 444895,
-   "store": "project files assets/girl/hair_r6.tar",
+   "md5": "24891dbc53ef28dd874ff2aa38178536",
+   "bytes": 409847,
+   "store": "project files assets/girl/hair_r7.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_2.res",
-   "md5": "01f15c460f7a7df4e77115b2cf1573ed",
-   "bytes": 199829,
-   "store": "project files assets/girl/hair_r6.tar",
+   "md5": "3071d8e7f2a76c067e8de66f4a7e097d",
+   "bytes": 187177,
+   "store": "project files assets/girl/hair_r7.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_touch.bin",
-   "md5": "6ba8c6cc4941b5fce8fe140bb0f53ce4",
+   "md5": "0c38dafc9ef28162d4e47b50e421666a",
    "bytes": 3116664,
-   "store": "project files assets/girl/hair_r6.tar",
+   "store": "project files assets/girl/hair_r7.tar",
    "built_by": "engine/godot/tools/girl_light/touch.py + tools/girl_hair_build.gd"
   },
   {
