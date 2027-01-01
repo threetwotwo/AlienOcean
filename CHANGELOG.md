@@ -4,6 +4,17 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No more dark blotches on her suit in the shade of rock (2 Jan 2027, caves thread)
+- Gary, 2 Jan 2027 00:15 Bangkok: "Girl looks weirdly shaded in the top picture" (the First Cave's way out); 05:45, on the card: "Yes, put it in".
+- What you will see: in the shade of a rock her suit is one even cloth. Before, the rims of her folds shone orange and the rest stood beside them as brown-black patches. In open water nothing changes.
+- Root: a side that turns from the sun keeps a fixed share of it, so that her own shadow does not count twice. It kept that share also where rock takes the sun away. Now it asks the kept shadow picture of what stands still, in which she is not (`look/kept_shade.gdshaderinc` sun_round; girl_light, girl_hair; `round_k` 0 = before).
+- `place_keyframe.gd` tries: "hers" sets values on the game's girl, "still": true keeps her pose from try to try.
+
+## The First Cave's rocks keep their form out of the sun (2 Jan 2027, caves thread)
+- What you will see: up close and in the shade, moss stands up in soft cushions and the stone is a little crisper. Nothing changes in other places.
+- Root: relief (the moss's tufts, the rock's baked bumps) bent only the sun's light; the soft light knew the broad form alone, and in a cave most rock lies out of the sun. Now it falls on both (`look/rock_surface.gdshader` shade_form). The finest tufts looked woven in it and leave three times as early; a moss edge is drawn no steeper than `moss_steep` .3, or it stood there as small stairs.
+- Per level: `"stones": {"form": 1}` in its profile; `AO_STONE_FORM=0` = as before. About 1 % more work per dot of moss rock (m1_weight).
+
 ## Moon wrasse's blue and red side fin, trevally's finer blue spots, one belly fin (2 Jan 2027, close fish thread; Gary 1 Jan 23:18Z "All three" on "Put the new moon wrasse, trevally and cleaner silver in the game?")
 - Moon wrasse (r15_fins_jan2, before r14): the side fin is a blue paddle with a red heart along its rays, the yellow of the tail lies in its hollow, toward the rear edge. New in the maker for any fin: `paint.fins.<fin>.heart` (another pigment along the rays, from one ray to another, over part of their length).
 - Trevally (r26_spots_jan2, before r25): blue scales smaller, paler and apart; the brow's colour runs down to the mouth where a white smear lay on the lip (`paint.ground.to_mouth`, `maps.over_mouth`); the side fin's yellow comes in ray by ray out of a silver root.
