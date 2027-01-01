@@ -28,7 +28,7 @@ void touch_foam(inout SeaFoam f, vec2 x, float fp, float air_) {      // air_: h
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
 		f.milk = max(f.milk, 0.55 * smoothstep(0.04, 0.60, w.x) * mix(hem_.x * hem_.x, 0.5, far_));
 #endif
-		float own_ = foam_ / max(max(foam_, f.foam), 1e-4), rise_ = clamp(0.02 + 1.2 * l_.y, 0.03, 1.0);
+		float own_ = foam_ / max(max(foam_, f.foam), 0.10), rise_ = clamp(0.02 + 1.2 * l_.y, 0.03, 1.0);
 		if (foam_ > f.foam) { vec2 wd = sea_wind.xy, sl = 1.3 * l_.zw * (1.0 - far_); f.body = vec4(dot(sl, wd), dot(sl, vec2(-wd.y, wd.x)), mix(foam_crease(rise_), 1.0, far_), foam_); }
 		f.thick = mix(f.thick, mix(0.35, 1.0, smoothstep(0.1, 0.7, l_.y)), own_); f.young = mix(f.young, clamp(0.4 + 0.6 * w.y, 0.0, 1.0), own_); f.foam = max(f.foam, foam_); return;
 	}

@@ -284,6 +284,9 @@ void fragment() {
 		float Lp = min(th, 400.0) * mix(1.0, sea_body_veil, body); vec3 own = mix(w_silt_gain(Lp), vec3(1.0), air), veil = mix(w_silt_glow(Lp), vec3(1.0), air);
 		under = textureLod(screen_tex, uvh, 0.0).rgb * own * exp(-c * Lp) * sea_true_down(hsc, air) + w_glow(sea_gdt(T), 0.0, Lp) * veil * sea_true_down(0.5 * hsc, air) * water_exposure;
 	}
+#ifdef SEA_WAKES
+	fo.plume *= 1.0 - wsc * exp(-th * 2.2);      // (the air in the water hides what lies in it by how much of it lies over that: her legs, a hand under the top, turned the colour of skin in the milk behind her)
+#endif
 	// 0.13.0 (28 Dec, the storm): breaking seas beat air into their top metres, and a crest full of it is a wall, not a window: a hull behind one stood in it as in green glass
 	float beaten = th > 0.0 ? 1.0 - exp(-1.0 * clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0) * th) : 0.0; under *= 1.0 - beaten;
 #ifdef WHITE_VEIL
