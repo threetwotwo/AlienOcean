@@ -158,7 +158,7 @@ def iris_maps(EY, uv, n, ST=None):
     else:
         col = _lin(np.clip(np.moveaxis(planes[:3], 0, -1), 0, 1)); pupil = pupil_edge(planes[3], x, y, pup, n, uv['pupil'], look.get('point'), form_); mirror = planes[5]
         info = dict(designer='eye_look/iris_designer.js (Eyes v11 EYESHINE)', shine=meta['shine'], look=meta['look'])
-    info['hole'] = outline.engine(own)
+    info['hole'] = outline.engine(own); info['drawn'] = [float(v) for v in own]      # (as the engine takes it, and as it was drawn)
     if ST: info['foil'] = foil(EY, ST); info['point'] = look.get('point'); info['catch'] = look.get('catch')      # (the light's radius and softness, eye radii: one glint on every species read as one recipe, blind judge 25 Dec)
     if ST: col = styled_iris(col, EY, uv, x, y, s, ST, form_, outline.across(np.arctan2(y, x), own)); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
     col = iris_marks.grown(col, float(uv['pupil']), own, look.get('marks'), str(EY.get('species') or '')); info['lip'] = float(look.get('lip') or 0.0); info['lip_to'] = look.get('lip_to')
