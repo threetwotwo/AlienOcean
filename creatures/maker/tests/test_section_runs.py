@@ -47,3 +47,14 @@ def test_a_notch_does_not_throw_the_section_out():
     for w, q in zip(rows, rad):
         a = np.arctan2(w / w.max(), s)[1:-1]; o = np.argsort(a); a, q = a[o], q[o]; k = np.r_[True, np.diff(a) > 1e-6]; stiff.append(CubicSpline(np.r_[0, a[k], np.pi], np.r_[1, q[k], 1], bc_type=((1, 0.0), (1, 0.0)))(T['phi']))
     print(uneven(T['rho'][1:-1]), uneven(np.array(stiff)[1:-1])); assert uneven(np.array(stiff)[1:-1]) > 3 * uneven(T['rho'][1:-1])
+
+
+def test_the_width_under_a_run_of_sections_is_theirs():
+    """each section of a run is laid as its share of the width there, which is no trace to be evened: evened like one it slid under them, and a crest stood up round the foot of a cowfish's mouth (1 Jan 2027).
+    A fish with single sections, or none, keeps its evened width."""
+    import json, os
+    from creature_maker.form import HW_FAIR_TOL, HW_FAIR_LEN, pch_fair
+    from creature_maker.record import adapt
+    at = lambda n: adapt(os.path.join(os.path.dirname(__file__), '..', 'records', n + '.json')); r = at('lactoria_cornuta'); hw = np.array(r['outline']['hw'], float); F = Form(r); x = hw[3:-3, 0]; x = x[(x > .03) & (x < .6)]; w = np.interp(x, *hw.T)
+    assert np.abs(F.HW(x) - w).max() < 1e-9 and np.abs(pch_fair(hw, HW_FAIR_TOL, HW_FAIR_LEN)(x) - w).max() > 3e-4      # planted: evened
+    r = at('lutjanus_kasmira'); hw = np.array(r['outline']['hw'], float); x = np.linspace(.3, .8, 400); assert np.array_equal(Form(r).HW(x), np.maximum(pch_fair(hw, HW_FAIR_TOL, HW_FAIR_LEN)(x), 0))
