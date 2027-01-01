@@ -1,7 +1,7 @@
 ## Kelp leaf checks (thread "Grow a forest of kelp", 29 Dec 2026), on a device of its own: needs a renderer (xvfb-run, --rendering-driver vulkan), no pictures.
 ## P1 the five stretches of a leaf stay equally long (1 %)  P2 none is ever still: each tip moves over 2 cm in 3 s, none jumps (under 6 cm a picture)  P3 a body swims through: no leaf's middle line deeper in it than 1 cm
 ## P4 brushed leaves go along, then come back: their speed 4 s later is what it was before  P5 places are given back: swum far off and home again, as many leaves live as at first.  P6 no leaf folds like paper: no turn over 120 degrees between neighbouring fifths, a bend of about 9 cm radius, which soft kelp takes. (First written as 62 for a hard limit that made tips whip and was dropped; raised after the soft one measured 109, without it 176.)
-## P7 a leaf lies against the stems of its plant: of its stretches under 6 mm of a stem's middle fewer than 0.3 % (AO_KELP_TOUCH=0: they are not told of the stems, it must fail)
+## P7 a leaf lies against the stems of its plant: of its stretches under 6 mm of a stem's middle fewer than 0.3 %, counted in nine pictures over 3 s (AO_KELP_TOUCH=0: they are not told of the stems, it must fail)
 ## PLANT=1: the leaves are not told of the body, P3 must fail
 extends SceneTree
 const Rope := preload("res://adapters/godot/kelp_rope.gd")
@@ -19,15 +19,17 @@ func _initialize() -> void:
 	var a := lv.read(); var first := a.size(); print("leaves near: ", first, " of ", Leaf.POOL * Leaf.LEAVES)
 	a = _live(a)
 	var lo := {}; var hi := {}; var prev := {}; var jump := 0.0; var worst := 0.0; var calm := 0.0; var m := 0
+	var cut := Vector2i.ZERO
 	for f in 90:
 		t += dt; r.step(dt, t, w); a = _live(lv.read())
+		if f % 10 == 0: cut += _through(r, st, a)
 		for q in a:
 			var k := [q[0], q[1]]; var tip: Vector3 = q[2][5]; if q[1] < 0: continue
 			lo[k] = lo.get(k, tip).min(tip); hi[k] = hi.get(k, tip).max(tip); if prev.has(k): jump = maxf(jump, prev[k].distance_to(tip))
 			prev[k] = tip; calm += q[3][5].length(); m += 1; worst = maxf(worst, _uneven(q[2]))
 	calm /= m; var go := []; for k in lo: go.append(hi[k].distance_to(lo[k])); go.sort()
 	ok = _say("P1 longest error of a leaf %.4f" % worst, worst < 0.01) and ok; ok = _say("P2 a tip's way in 3 s: least fiftieth %.3f, middle %.3f, most %.3f m; biggest step a picture %.3f m; speed %.3f m/s" % [go[go.size() / 50], go[go.size() / 2], go[-1], jump, calm], go[go.size() / 50] > 0.02 and jump < 0.06) and ok
-	var cut := _through(r, st, a); ok = _say("P7 stretches of leaf through a stem: %d of %d (%.2f %%)" % [cut.x, cut.y, 100.0 * cut.x / cut.y], cut.x * 1000 < cut.y * 3) and ok
+	ok = _say("P7 stretches of leaf through a stem: %d of %d (%.2f %%)" % [cut.x, cut.y, 100.0 * cut.x / cut.y], cut.x * 1000 < cut.y * 3) and ok
 	var from := c - Vector3(2.5, 0, 0); var q0 := from; var deep := 0.0; var most := 0.0; var bad := 0; var all := 0; prev = {}; var seen := {}; var fold := 0.0; var step_ := 0.0
 	for f in 180:
 		t += dt; var q := from + Vector3(0.9 * f * dt, 0, 0); var A := Vector4(q.x + 0.3, q.y, q.z, 0.16); var B := Vector4(q.x - 0.4, q.y, q.z, 0.14); var rows := PackedVector4Array([A, B, Vector4(q0.x + 0.3, q0.y, q0.z, 0), Vector4(q0.x - 0.4, q0.y, q0.z, 0)]); q0 = q

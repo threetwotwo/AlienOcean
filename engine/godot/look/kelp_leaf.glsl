@@ -69,7 +69,9 @@ void main() {
 			if (c == id) continue; vec4 c0 = stem[3 * c], c1 = stem[3 * c + 1]; if (distance(c0.xz - stem[3 * c + 2].xy * 2.0, foot) > 0.01) continue;
 			float h0 = max(a - 0.5, 0.0), h1 = a + 0.6; if (h1 > c0.w) h1 = c0.w; if (h1 - h0 < 0.05) continue;
 			vec3 pa, pb, ta, tb, un; stem_at(c, h0 / c0.w, pa, ta, un); kelp_twine(h0, c1.y, pa, ta); stem_at(c, h1 / c0.w, pb, tb, un); kelp_twine(h1, c1.y, pb, tb);
-			float g, m; meet(p, X[N - 1], pa, pb, g, m); float d = distance(mix(p, X[N - 1], g), mix(pa, pb, m)); if (d > 0.5 * q.len) continue;
+			float g, m; meet(p, X[N - 1], pa, pb, g, m); float d = distance(mix(p, X[N - 1], g), mix(pa, pb, m)); if (d > 0.5 * q.len + 0.08) continue;
+			d = 1e3; for (int i = 1; i < N; i++) { float g_, m_; meet(X[i - 1], X[i], pa, pb, g_, m_); float d_ = distance(mix(X[i - 1], X[i], g_), mix(pa, pb, m_)); if (d_ < d) { d = d_; m = m_; } } float hm = mix(h0, h1, m); h0 = max(hm - 0.28, 0.0); h1 = min(hm + 0.28, c0.w); stem_at(c, h0 / c0.w, pa, ta, un); kelp_twine(h0, c1.y, pa, ta); stem_at(c, h1 / c0.w, pb, tb, un); kelp_twine(h1, c1.y, pb, tb);      // (a stem twines: only a short piece of it is straight, over a metre it is 7 cm beside)
+
 			int k_ = min(ns, TOUCH - 1); if (ns >= TOUCH && d >= sd[k_]) continue; while (k_ > 0 && sd[k_ - 1] > d) { sa[k_] = sa[k_ - 1]; sb[k_] = sb[k_ - 1]; sd[k_] = sd[k_ - 1]; k_--; } sa[k_] = pa; sb[k_] = pb; sd[k_] = d; ns = min(ns + 1, TOUCH);
 		}
 		float push = 0.0; for (int b = 0; b < n; b++) { int z = 4 * nb[b]; push = max(push, max(distance(body[z].xyz, body[z + 2].xyz), distance(body[z + 1].xyz, body[z + 3].xyz)) / dt); }
@@ -78,15 +80,15 @@ void main() {
 			vec3 prev = p; for (int i = 0; i < N; i++) {
 				float x = float(i) / float(N - 1), spring = i == 0 ? 90.0 : mix(34.0, 5.0, sqrt(x)); vec3 want = prev + e[i] * l[i], along = normalize(X[i] - prev + vec3(0.0, 1e-6, 0.0)); prev = X[i]; was_[i] = X[i];
 				V[i] += h * (spring * (want - X[i]) + vec3(0.0, i == 0 ? 0.5 : -0.12, 0.0));
-				vec3 rel = W[i] - V[i], al = along * dot(rel, along); V[i] += al * (1.0 - exp(-h * 1.2)) + (rel - al) * (1.0 - exp(-h * ((i == 0 ? 3.0 : 4.2) + 12.0 * length(rel - al)))); float sp = length(V[i]); if (sp > 4.0) V[i] *= 4.0 / sp; X[i] += h * V[i];
+				vec3 rel = W[i] - V[i], al = along * dot(rel, along); V[i] += al * (1.0 - exp(-h * 1.2)) + (rel - al) * (1.0 - exp(-h * ((i == 0 ? 3.0 : 4.2) + 13.0 * length(rel - al)))); float sp = length(V[i]); if (sp > 4.0) V[i] *= 4.0 / sp; X[i] += h * V[i];
 			}
-			for (int i = 2; i < N; i++) { vec3 w = X[i] - X[i - 2]; float len = length(w), low = min(BEND * (l[i - 1] + l[i]), 0.97 * length(e[i - 1] * l[i - 1] + e[i] * l[i])); if (len < low) { vec3 c = w * (0.5 * (low - len) / max(len, 1e-3)) * (1.0 - exp(-h * 14.0)); X[i] += c; was_[i] += c; X[i - 2] -= c; was_[i - 2] -= c; } }      // (never straighter than it grew; it opens slowly and gains no speed from it: wet leaf in water has no snap)
+			for (int i = 2; i < N; i++) { vec3 w = X[i] - X[i - 2]; float len = length(w), low = min(BEND * (l[i - 1] + l[i]), 0.97 * length(e[i - 1] * l[i - 1] + e[i] * l[i])); if (len < low) { vec3 c = w * (0.5 * (low - len) / max(len, 1e-3)) * (1.0 - exp(-h * (14.0 + 220.0 * max((low - len) / low - 0.10, 0.0)))); X[i] += c; was_[i] += c; X[i - 2] -= c; was_[i - 2] -= c; } }      // (never straighter than it grew; it opens slowly and gains no speed from it: wet leaf in water has no snap)
 			for (int r = 0; r < 4; r++) {
 				prev = p; for (int i = 0; i < N; i++) { vec3 w = X[i] - prev; float len = length(w); vec3 c = w * (1.0 - l[i] / max(len, 1e-5)); if (i == 0) X[0] -= c; else { X[i] -= 0.6 * c; X[i - 1] += 0.4 * c; } prev = X[i]; }
 				for (int b = 0; b < ns; b++) for (int i = 1; i < N; i++) {      // a stem is a thin firm thing: the blade comes to lie flat against it
 					float g, m; meet(X[i - 1], X[i], sa[b], sb[b], g, m); vec3 v = mix(X[i - 1], X[i], g) - mix(sa[b], sb[b], m); float d = length(v), deep = STEM_ROOM - d; vec3 nn = v / max(d, 1e-4);
 					if (deep > -0.04 && r == 0) { float cl = clamp(1.0 + deep / 0.04, 0.0, 1.0) * min(h * 10.0, 1.0); F[i] = mix(F[i], nn, cl); F[i - 1] = mix(F[i - 1], nn, cl); }
-					if (deep <= 0.0) continue; float w1 = g, w0 = i == 1 ? 0.3 * (1.0 - g) : 1.0 - g; vec3 go = nn * min(deep, 0.004) * 0.6 / max(w0 * w0 + w1 * w1, 0.25); X[i] += go * w1; X[i - 1] += go * w0; was_[i] += go * w1 * 0.85; was_[i - 1] += go * w0 * 0.85;      // (gently, and hardly any speed from it: what grew into a stem slides off in some pictures, it is not thrown)
+					if (deep <= 0.0) continue; float w1 = g, w0 = i == 1 ? 0.7 * (1.0 - g) : 1.0 - g; vec3 go = nn * min(deep, 0.012) * 0.6 / max(w0 * w0 + w1 * w1, 0.25); X[i] += go * w1; X[i - 1] += go * w0; was_[i] += go * w1 * 0.85; was_[i - 1] += go * w0 * 0.85; if (r == 0) { vec3 rub = X[i] - was_[i]; rub -= nn * dot(rub, nn); X[i] -= rub * 0.35 * w1; rub = X[i - 1] - was_[i - 1]; rub -= nn * dot(rub, nn); X[i - 1] -= rub * 0.35 * w0; }      // (gently, and hardly any speed from it: what grew into a stem slides off in some pictures, it is not thrown)
 				}
 				for (int b = 0; b < n; b++) {
 					int z = 4 * nb[b]; float f = float(u + 1) / float(subs), f0 = float(u) / float(subs); vec3 A = mix(body[z + 2].xyz, body[z].xyz, f), B = mix(body[z + 3].xyz, body[z + 1].xyz, f), A0 = mix(body[z + 2].xyz, body[z].xyz, f0), B0 = mix(body[z + 3].xyz, body[z + 1].xyz, f0);
@@ -99,7 +101,7 @@ void main() {
 					}
 				}
 			}
-			for (int i = 0; i < N; i++) { vec3 go = X[i] - was_[i]; float most = (3.0 + push) * h, len = length(go); if (len > most) X[i] = was_[i] + go * (most / len); }      // a leaf she turns over goes round her in a few pictures, not in one
+			for (int i = 0; i < N; i++) { vec3 go = X[i] - was_[i]; float most = (1.65 + 1.4 * push) * h, len = length(go); if (len > most) X[i] = was_[i] + go * (most / len); }      // a leaf she turns over goes round her in a few pictures, not in one
 			prev = p; for (int i = 0; i < N; i++) {
 				vec3 w = normalize(X[i] - prev + vec3(0.0, 1e-6, 0.0));
 				vec3 y = prev + w * l[i], put_ = y - X[i]; X[i] = vec3(y.x, min(y.y, surf - 0.12), y.z); V[i] = (X[i] - was_[i]) / h; if (i > 0) V[i - 1] -= 0.9 * put_ / h; prev = X[i];      // (what this step moves a point, it takes back from the one before: else a leaf drives itself. Mueller, Kim, Chentanez 2012)

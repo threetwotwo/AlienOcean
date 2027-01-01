@@ -21,11 +21,11 @@ uniform sampler2D slots : filter_nearest, repeat_disable;       // a texel a str
 uniform sampler2D stems : filter_nearest, repeat_disable;       // a texel a stem: length, own phase, leaf size, age 0..1
 uniform float seg_m = 3.0;
 uniform float clock = 0.0;            // game time, wrapped (s)
-uniform float leaf_wide = 0.235;
+uniform float leaf_wide = 0.31;
 uniform float stem_r = 0.009;
 uniform float bulb_r = 0.046;
 uniform sampler2D leaf_skin : filter_linear_mipmap_anisotropic, repeat_disable;      // four grown leaves (tools/kelp/grow_leaf.py): lean, thickness, edge
-uniform float ruffle = 0.030;         // m: how far the edges wave
+uniform float ruffle = 0.045;         // m: how far the edges wave
 uniform float thin_from = 14.0; uniform float thin_to = 46.0; uniform float thin_min = 0.3;    // the share of leaves left far off, each wider
 uniform vec3 col_leaf : source_color = vec3(0.200, 0.205, 0.026);
 uniform vec3 col_young : source_color = vec3(0.50, 0.50, 0.055);

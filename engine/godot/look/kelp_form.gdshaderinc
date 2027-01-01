@@ -1,7 +1,7 @@
 // Where a kelp leaf grows and how it would hang if nothing touched it. Read by two programs, so the leaf that is moved (look/kelp_leaf.glsl) is the leaf that is drawn (look/kelp_body.gdshaderinc).
 #define KELP_LEAF 1.55
 #define KELP_BULB 0.18
-#define KELP_LOW 0.12
+#define KELP_LOW 0.34
 struct KelpLeaf { vec3 side; vec3 d0; vec3 d1; float len; float bl; float size; float slim; float run; float amp; float top; };
 float h11(float n) { return fract(sin(n * 12.9898 + 0.7) * 437.585); }
 // a leaf's own number, the same in both programs to the last bit: which leaf of its stretch (0..1), its stem's phase, which stretch
@@ -29,6 +29,6 @@ KelpLeaf kelp_leaf(vec3 T, vec3 lean, float s, vec4 st, float at, float mine, fl
 	// leaves stand to both sides by turns, and the pair turns slowly round the stem; where the stem lies along the surface they hang to its sides and down
 	vec3 h = normalize(cross(T, normalize(vec3(cos(ph), 0.12, sin(ph))))), hb = cross(T, h); float k = floor(at * 64.0 + 0.5) + begin * 21.0, a = mod(k, 2.0) * 3.14159265 + s * 0.8 + (mine - 0.5) * 1.6; vec3 out_ = h * cos(a) + hb * sin(a); q.side = cross(T, out_);
 	q.len = KELP_LEAF * q.size * mix(0.35, 1.0, q.slim) * (0.80 + 0.65 * h11(mine * 43.0)); q.bl = KELP_BULB * mix(0.5, 1.0, sqrt(q.size)); vec3 flow_ = clamp(lean, vec3(-1.2), vec3(1.2)); q.run = length(flow_); q.amp = 0.22 + 0.34 * min(q.run, 1.0);
-	vec3 comb_ = flow_ / (q.run + 0.16); q.d0 = normalize(out_ * 0.50 + T * 0.30 + comb_ * 0.85); q.d1 = normalize(out_ * 0.17 + comb_ * (0.95 + 1.6 * min(q.run, 1.0)) + vec3(0.0, -1.55 + 1.0 * h11(mine * 17.0), 0.0) + T * 0.1 + q.side * (h11(mine * 37.0) - 0.5) * 0.35);      // however weak the water, all leaves of a stem trail the same way: combed, as in every photo
+	vec3 comb_ = flow_ / (q.run + 0.16); q.d0 = normalize(out_ * 0.50 + T * 0.30 + comb_ * 0.85); q.d1 = normalize(out_ * 0.17 + comb_ * (0.95 + 1.6 * min(q.run, 1.0)) + vec3(0.0, -2.4 + 1.3 * h11(mine * 17.0) + 0.6 * sin(s * 1.7 + ph * 9.0), 0.0) + T * 0.1 + q.side * (h11(mine * 37.0) - 0.5) * 0.7);      // however weak the water, all leaves of a stem trail the same way: combed, as in every photo
 	return q;
 }
