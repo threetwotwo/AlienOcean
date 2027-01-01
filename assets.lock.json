@@ -50659,6 +50659,13 @@
    "bytes": 895336,
    "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
    "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cave/sand_out.glb",
+   "md5": "108c01922c6283c5263497bbac6634b5",
+   "bytes": 2618476,
+   "store": "project files assets/world/new_first_cave_r3/new_first_cave_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_waves.py"
   }
  ]
 }

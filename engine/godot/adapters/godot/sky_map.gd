@@ -111,7 +111,7 @@ func _init_rd() -> void:
 	_ms = rd.texture_create(_fmt(32, 32), RDTextureView.new()); _air = rd.texture_create(_fmt(AIR.x, AIR.y), RDTextureView.new()); _none = rd.texture_create(_fmt(1, 1), RDTextureView.new())
 	_map = rd.texture_create(_fmt(SIZE.x, SIZE.y, 3), RDTextureView.new())
 	for i in 3: _layers.append(rd.texture_create_shared_from_slice(RDTextureView.new(), _map, i, 0, 1, RenderingDevice.TEXTURE_SLICE_2D))
-	_ubo = rd.uniform_buffer_create(29 * 16); _cb = rd.storage_buffer_create(MOST * 32); _rb = rd.storage_buffer_create(8 * 32)
+	_ubo = rd.uniform_buffer_create(30 * 16); _cb = rd.storage_buffer_create(MOST * 32); _rb = rd.storage_buffer_create(8 * 32)
 	_wear.call_deferred()
 func _wear() -> void:
 	tex.texture_rd_rid = _map; air_tex.texture_rd_rid = _air
@@ -259,6 +259,7 @@ func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	f.append_array([b.x.x, b.y.x, b.z.x, float(ns.milky) * on, b.x.y, b.y.y, b.z.y, 0.0, b.x.z, b.y.z, b.z.z, 0.0, ns.low[0] * on, ns.low[1] * on, ns.low[2] * on, float(lit.get("foot", 0.0)), ns.high[0] * on, ns.high[1] * on, ns.high[2] * on, 0.0])
 	var gl: Array = ns.glow; for n in 3: var q: Array = gl[n] if n < gl.size() else [0, 0, 0, 0]; f.append_array([q[0] * on, q[1] * on, q[2] * on, deg_to_rad(q[3])])
 	for n in 3: var q: Array = gl[n] if n < gl.size() else [0, 0, 0, 0, 0, 0, 0, 0]; f.append_array([deg_to_rad(q[4]), _sun_turn() + deg_to_rad(q[5]), q[6], q[7]])
+	f.append_array([d.get("hang_m", 0.0), d.get("torn", 1.0), d.get("skin_m", 90.0), 0.0])
 	return i.to_byte_array() + f.to_byte_array()
 static func _at(p: PackedByteArray, at: Vector2i) -> PackedByteArray: var q := p.duplicate(); q.encode_s32(0, at.x); q.encode_s32(4, at.y); return q
 
