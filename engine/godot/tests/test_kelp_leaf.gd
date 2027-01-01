@@ -57,13 +57,8 @@ func _initialize() -> void:
 ## how many stretches of the living leaves pass through another stem of the same plant, as it is drawn (twined)
 static func _through(r, st: PackedFloat32Array, a: Array) -> Vector2i:
 	var P: PackedVector3Array = r.points(); var K: int = Rope.K; var n := st.size() / 12; var line := []; var foot := []
-	for i in n:
-		var L := st[12 * i + 3]; var ph := st[12 * i + 5]; var o := PackedVector3Array(); foot.append(Vector2(st[12 * i] - 2.0 * st[12 * i + 8], st[12 * i + 2] - 2.0 * st[12 * i + 9]))
-		for k in K:
-			var s := L * k / (K - 1.0); var T := (P[i * K + mini(k + 1, K - 1)] - P[i * K + maxi(k - 1, 0)]).normalized(); var w := smoothstep(0.3, 4.0, s) * (0.05 + 0.10 * fposmod(ph * 3.1, 1.0)); var k1 := 1.1 + 0.7 * fposmod(ph * 5.7, 1.0); var e := T.cross(Vector3(0.3, 0.1, 1.0)).normalized()
-			var b := smoothstep(0.2, 3.0, s) * (0.09 + 0.09 * fposmod(ph * 7.9, 1.0)); var k2 := 0.50 + 0.20 * fposmod(ph * 2.3, 1.0)      # (the same curve as kelp_twine in look/kelp_form.gdshaderinc: change both)
-			o.append(P[i * K + k] + w * (e * sin(s * k1 + ph * 3.0) + T.cross(e) * cos(s * k1 * 0.83 + ph * 5.0)) + b * (e * sin(s * k2 + ph) + T.cross(e) * sin(s * k2 * 1.31 + ph * 4.0)))
-		line.append(o)
+	var D := Rope.drawn(P, st)
+	for i in n: foot.append(Vector2(st[12 * i] - 2.0 * st[12 * i + 8], st[12 * i + 2] - 2.0 * st[12 * i + 9])); line.append(D.slice(i * K, (i + 1) * K))
 	var cut := 0; var all := 0
 	for z in a:
 		var id: int = z[0] / Leaf.ROWS; var at: float = (z[0] % Leaf.ROWS + (z[1] + 0.5) / Leaf.LEAVES) * 3.0

@@ -62,6 +62,11 @@ void meet(vec3 p, vec3 p1, vec3 a, vec3 b, out float s, out float t_) {
 	s = den > 1e-9 * A * E + 1e-12 ? clamp((B * F - C * E) / den, 0.0, 1.0) : 0.5; t_ = clamp((B * s + F) / E, 0.0, 1.0); s = clamp((B * t_ - C) / A, 0.0, 1.0);
 }
 
+//FORM
+// how far the stem that is drawn stands off this rope at each point: the stems of a plant twine and bow. A body pushes what is seen, not the line behind it (until 2 Jan 2027 stems and bulbs ran through her hair)
+vec3 off[K];
+void drawn(float ds, float ph) { for (int i = 0; i < K; i++) { vec3 o = vec3(0.0), T = normalize(P[min(i + 1, K - 1)] - P[max(i - 1, 0)] + vec3(0.0, 1e-5, 0.0)); kelp_twine(float(i) * ds, ph, o, T); off[i] = o; } }
+
 void main() {
 	int id = int(gl_GlobalInvocationID.x); if (id >= stems) return;
 	vec4 s0 = stem[3 * id], s1 = stem[3 * id + 1], s2 = stem[3 * id + 2]; float ds = s0.w / float(K - 1), h = dt / float(max(subs, 1)); int at = id * 2 * K;
@@ -79,12 +84,13 @@ void main() {
 			P[i] += h * (w * s1.z + g * TAKE + vec3(0.0, s1.x * mix(0.55, 1.0, q), 0.0) + vec3(s2.x, 0.0, s2.y) * (1.0 - q));
 		}
 		vec3 was = P[0]; for (int i = 1; i < K - 1; i++) { vec3 e = P[i]; P[i] += STIFF * (0.5 * (was + P[i + 1]) - P[i]); was = e; }
+		if (n > 0) drawn(ds, s1.y);
 		for (int r = 0; r < ROUNDS; r++) {
 			lengths(ds);
 			for (int b = 0; b < n; b++) {
 				int j = 4 * nb[b]; float f = float(u + 1) / float(subs); vec3 a = mix(body[j + 2].xyz, body[j].xyz, f), e = mix(body[j + 3].xyz, body[j + 1].xyz, f); float ra = body[j].w, rb = body[j + 1].w;
 				for (int i = 1; i < K - 1; i++) {
-					float s, k; meet(P[i], P[i + 1], a, e, s, k); vec3 v = mix(P[i], P[i + 1], s) - mix(a, e, k); float l = length(v), deep = mix(ra, rb, k) + s1.w - l;
+					float s, k; vec3 p0 = P[i] + off[i], p1 = P[i + 1] + off[i + 1]; meet(p0, p1, a, e, s, k); vec3 v = mix(p0, p1, s) - mix(a, e, k); float l = length(v), deep = mix(ra, rb, k) + s1.w - l;
 					if (deep > 0.0) { vec3 go = v / max(l, 1e-4) * deep; float ww = (1.0 - s) * (1.0 - s) + s * s; P[i] += go * (1.0 - s) / ww; P[i + 1] += go * s / ww; held[i] = held[i + 1] = 1.0; }
 				}
 			}

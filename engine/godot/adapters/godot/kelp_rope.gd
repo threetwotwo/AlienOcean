@@ -35,7 +35,7 @@ func _begin(stems: PackedFloat32Array) -> void:
 	now.texture_rd_rid = _tex[0]; was.texture_rd_rid = _tex[1]
 
 func build(device: RenderingDevice, stems: PackedFloat32Array) -> void:
-	rd = device; n = stems.size() / 12; var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = FileAccess.get_file_as_string("res://look/kelp_rope.glsl")
+	rd = device; n = stems.size() / 12; var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = FileAccess.get_file_as_string("res://look/kelp_rope.glsl").replace("//FORM", FileAccess.get_file_as_string("res://look/kelp_form.gdshaderinc"))
 	var sp := rd.shader_compile_spirv_from_source(src)
 	if sp.compile_error_compute != "": push_error("kelp_rope.glsl: " + sp.compile_error_compute); _bad = true; return
 	_sh = rd.shader_create_from_spirv(sp, "kelp_rope"); _pipe = rd.compute_pipeline_create(_sh); var b := stems.to_byte_array(); _stems = rd.storage_buffer_create(b.size(), b)
@@ -81,4 +81,13 @@ func run(dt: float, t: float, w: Dictionary, rows: PackedVector4Array, bound: Ve
 func points() -> PackedVector3Array:
 	var d := rd.buffer_get_data(_state).to_float32_array(); var o := PackedVector3Array()
 	for i in n: for k in K: var j := (i * 2 * K + k) * 4; o.append(Vector3(d[j], d[j + 1], d[j + 2]))
+	return o
+## the same points where the stems are drawn, twined and bowed (kelp_twine in look/kelp_form.gdshaderinc: change both). For checks
+static func drawn(P: PackedVector3Array, stems_: PackedFloat32Array, only := -1) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	for i in (range(stems_.size() / 12) if only < 0 else [only]):
+		var L := stems_[12 * i + 3]; var ph := stems_[12 * i + 5]; var w0 := 0.05 + 0.10 * fposmod(ph * 3.1, 1.0); var k1 := 1.1 + 0.7 * fposmod(ph * 5.7, 1.0); var b0 := 0.09 + 0.09 * fposmod(ph * 7.9, 1.0); var k2 := 0.50 + 0.20 * fposmod(ph * 2.3, 1.0)
+		for k in K:
+			var s := L * k / (K - 1.0); var T := (P[i * K + mini(k + 1, K - 1)] - P[i * K + maxi(k - 1, 0)]).normalized(); var e := T.cross(Vector3(0.3, 0.1, 1.0)).normalized(); var w := smoothstep(0.2, 2.5, s) * w0; var b := smoothstep(0.2, 3.0, s) * b0
+			o.append(P[i * K + k] + w * (e * sin(s * k1 + ph * 3.0) + T.cross(e) * cos(s * k1 * 0.83 + ph * 5.0)) + b * (e * sin(s * k2 + ph) + T.cross(e) * sin(s * k2 * 1.31 + ph * 4.0)))
 	return o

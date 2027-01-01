@@ -136,12 +136,18 @@ func join(g) -> void:
 	game = g; _water.waves = g.world_root.water.flow.comps; for q in [mat, near_mat]: WaterSway.join(q, 1.0)
 	# the sun's shadow camera backs off as far as the roof stands over her, as under a cave's roof (sky_share.gd). At the open reef's 1 m the near map lost most of the roof's shade: a hard line on the sand that swam along with her (29 Dec)
 	_sun = g.world_root.light; _run_up = _sun.directional_shadow_pancake_size; _sun.directional_shadow_pancake_size = float(rec.depth) + 5.0
-	movers = LeafMovers.new(); movers.actors = g.actors; movers.schools = g.school_nodes; movers.parts_fn["girl"] = g.girl.parts; movers.parts_fn["lens"] = func(): return [] if g.cam == null else [[g.cam.global_position, g.cam.global_position, 0.22]]
+	movers = LeafMovers.new(); movers.actors = g.actors; movers.schools = g.school_nodes; movers.parts_fn["girl"] = _her; movers.parts_fn["lens"] = func(): return [] if g.cam == null else [[g.cam.global_position, g.cam.global_position, 0.22]]
 	sheet = WaterSheet.new(); sheet.spread = 0.3
 	if not sheet.open(128, 0.08): sheet = null
 	rope = Rope.new(); rope.sheet = sheet; rope.leaves = Leaf.new(); rope.leaves.seg = SEG
 	if not rope.start(stems): rope = null; return
 	look("leaf_now", rope.leaves.now); look("leaf_was", rope.leaves.was); look("slots", rope.leaves.slots); look("pose_now", rope.now); look("pose_was", rope.was); rope.step(0.1, time(), _water, PackedVector4Array(), Vector4(0, -1e6, 0, 0), 260); _ready_ = true
+
+## her body as soft things know it, with all of her hair: the camera stands right behind it in a wall. Measured on her hair (girl_hair_0.res): up to .22 m round the middle of her head, and a tuft of 12 cm on top
+func _her() -> Array:
+	var l: Array = game.girl.parts(); if l.is_empty() or preload("res://core/m04_body/body_lengths.gd").girl_bind().is_empty(): return l
+	var o := l.duplicate(); var h: Transform3D = game.girl.pose.headMat; o[0] = [l[0][0], l[0][1], 0.235]; o.append([h * Vector3(-0.02, HAIR_TOP - 0.05, 0.058), h * Vector3(-0.02, HAIR_TOP + 0.09, 0.058), 0.06]); return o
+const HAIR_TOP := 0.265      # m from her head's joint to where the tuft leaves the hair
 
 var _sun: DirectionalLight3D = null; var _run_up := 1.0
 func _exit_tree() -> void:

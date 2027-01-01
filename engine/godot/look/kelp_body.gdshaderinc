@@ -179,9 +179,10 @@ void fragment() {
 		near_w = wet_glow * (1.0 - smoothstep(2.0, 4.5, length(VERTEX)));
 		// the leaves between it and the light lay their shadows on it. Which leaf is not known for the light of the whole water (the sun's own shade is): a stand-in, a slow pattern that stands in the water across the way to the sun, so it slides over a leaf that sways
 		vec3 su = normalize(water_sun_w), sx = normalize(cross(su, vec3(0.3, 0.1, 1.0))), sy = cross(su, sx); vec2 q_ = vec2(dot(wpos, sx), dot(wpos, sy)) + 0.03 * vec2(sin(TIME * 0.6 + wpos.y), cos(TIME * 0.5 + wpos.x));
-		float cover = 0.62 * soft_(q_ * vec2(4.5, 10.0) + 300.0) + 0.38 * soft_(q_.yx * vec2(9.0, 21.0) + 500.0); lit_now = mix(1.0, mix(0.16, 1.30, smoothstep(0.38, 0.66, cover)), near_w);
+		float cover = 0.62 * soft_(q_ * vec2(4.5, 10.0) + 300.0) + 0.38 * soft_(q_.yx * vec2(9.0, 21.0) + 500.0); lit_now = mix(1.0, mix(mix(1.0, 0.24, smoothstep(0.15, 0.75, deep_ * open_)), 1.30, smoothstep(0.38, 0.66, cover)), near_w);
+		// (only where it hangs open: a leaf deep in a plant has that shade already, twice made it black)
 		v_pass = mix(v_pass, pow(v_pass, vec3(1.30, 1.18, 1.3)) * 1.15, near_w);      // thin and thick further apart
-		near_k = mix(near_k, 1.05, near_w); skin_k = mix(shade_k, mix(1.0, 0.50, smoothstep(0.03, 0.22, v_pass.g * deep_)) * shade_k, near_w);      // its skin sends little back: what is bright in it comes through
+		near_k = mix(near_k, 1.05, near_w); skin_k = mix(shade_k, mix(1.35, 0.50, smoothstep(0.03, 0.22, v_pass.g * deep_)) * shade_k, near_w);      // its skin sends little back: what is bright in it comes through
 	}
 #endif
 	float above = mix(0.55, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * mix(1.0, fold, 0.5) * (0.24 + 0.76 * deep_ * mix(0.5, 1.0, open_));      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
