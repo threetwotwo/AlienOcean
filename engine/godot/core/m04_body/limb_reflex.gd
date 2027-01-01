@@ -229,6 +229,7 @@ class Hand:
 	var fend_p := Vector3.ZERO     # the fend's push on the pose's hand, and on the drawn one
 	var fend_s := Vector3.ZERO
 	var fend_pv := 0.0; var fend_sv := 0.0      # m/s: how fast that push grows
+	var ok := [Vector3.INF, Vector3.INF]      # where its palm was a moment ago, clear of the rock (one per pass)
 	var by := []                 # [a point of the ground or rock by this hand, its way out], or none (_fend)
 	var basis := Basis()     # the target hand frame (palm -z into the surface)
 	var tgt := Vector3.ZERO  # the hand origin aimed at this frame (world)
@@ -1315,14 +1316,18 @@ const FEND_AT := Vector3(0, 0.05, -0.004)
 static var FEND_R: float = FEND_PTS.map(func(q: Vector3) -> float: return q.distance_to(FEND_AT)).max() + FEND_SWIM_CLEAR + 5.0 * FEND_SOFT
 ## ... and what held it off is taken away as softly as a hand sinks: it starts slowly and goes no faster than it would of itself (an edge that was under it is behind it from one tick to the next)
 const FEND_BACK := Vector2(50.0, 1.5)      # m/s2, m/s
-func _fend(xf: Transform3D, off: Vector3, h: Hand = null, v := 0.0) -> Vector3:
-	var to := _fend_to(xf, off, h); var was := off.length(); var least := was + maxf(v - FEND_BACK.x * _dt, -FEND_BACK.y) * _dt
+func _fend(xf: Transform3D, off: Vector3, h: Hand = null, v := 0.0, pass_ := 0) -> Vector3:
+	var to := _fend_to(xf, off, h, h.ok[pass_] if h != null else Vector3.INF); if h != null: h.ok[pass_] = xf * FEND_AT + to
+	var was := off.length(); var least := was + maxf(v - FEND_BACK.x * _dt, -FEND_BACK.y) * _dt
 	return to if was <= 0.004 or to.length() >= least or least <= 0.0 else (to if to.length() > 0.001 else off).normalized() * least
-func _fend_to(xf: Transform3D, off: Vector3, h: Hand = null) -> Vector3:
+func _fend_to(xf: Transform3D, off: Vector3, h: Hand = null, ok := Vector3.INF) -> Vector3:
 	var ns = _env.get("nearest_surface")
 	if h != null: h.by = []
 	if ns == null or _act: return Vector3.ZERO
-	var hit: Dictionary = ns.call(xf * FEND_AT, FEND_R, null)
+	var palm_: Vector3 = xf * FEND_AT; var hit: Dictionary = ns.call(palm_, FEND_R, null); var ray = _env.get("ray")
+	# (a palm that is itself in the rock finds nothing, or the far side of a knob, for rock is asked from outside only: then it is what lies between here and where it was a moment ago)
+	if ray != null and ok.is_finite() and (hit.is_empty() or hit.has("normal") and (palm_ - (hit.point as Vector3)).dot(hit.normal) < 0.5 * palm_.distance_to(hit.point)) and palm_.distance_squared_to(ok) < 0.09:
+		var between: Dictionary = ray.call(ok, palm_); if not between.is_empty(): hit = {"point": between.position, "normal": (between.normal as Vector3).normalized()}
 	if hit.is_empty() or not hit.has("normal"): return Vector3.ZERO
 	var n: Vector3 = hit.normal
 	var pt: Vector3 = hit.point
@@ -1341,7 +1346,10 @@ func _fend_to(xf: Transform3D, off: Vector3, h: Hand = null) -> Vector3:
 	if (c - clear) / soft > 12.0: return Vector3.ZERO
 	# (1 Jan 2027) ROOT of both hands jumping 7 cm in a tick as she swam through an opening: the rock under a hand was taken for one plane, and over an edge that plane runs on into open water beyond it: fingers reaching past the edge
 	# counted as 10 cm deep in rock that is not there. So the deepest of them asks for itself; if it has more room than the plane gave it, the rock has an edge here, and a finger is clear of it that is clear of either side
-	var own: Dictionary = ns.call(low, clear + 4.0 * FEND_SOFT, null); var n2 := n; var pt2 := pt
+	# ... and on rough rock the other way round: the palm is nearest to one knob and a finger reaches into the next. From her palm to that finger there is rock in the way then: it has to come out of both
+	var n2 := n; var pt2 := pt; var block: Dictionary = {} if ray == null else ray.call(palm_, low + (low - palm_).normalized() * clear)
+	if not block.is_empty() and (block.normal as Vector3).dot(n) < 0.97: return _fend_both(xf, off, pt, n, block.position, (block.normal as Vector3).normalized(), held, soft)
+	var own: Dictionary = {"normal": n, "point": pt} if not block.is_empty() else ns.call(low, clear + 4.0 * FEND_SOFT, null)
 	if own.is_empty(): n2 = (low - pt).normalized()
 	elif own.has("normal") and (low - (own.point as Vector3)).dot(own.normal) > c + 0.002: n2 = own.normal; pt2 = own.point
 	var c1 := INF; var c2 := INF; var k1 := _fend_clear(n, held); var k2 := _fend_clear(n2, held)
@@ -1357,9 +1365,20 @@ func _fend_to(xf: Transform3D, off: Vector3, h: Hand = null) -> Vector3:
 		c = minf(c, maxf(e1 / maxf(d1, 0.05) if e1 > 0.0 or d1 > 0.05 else -INF, e2 / maxf(d2, 0.05) if e2 > 0.0 or d2 > 0.05 else -INF))
 	n = way; var x := maxf(c, -0.20) / soft
 	if x > 12.0: return Vector3.ZERO
-	if dbg and h == hands.L: print('  F palm ', xf * FEND_AT, ' hit ', pt, ' n ', hit.normal, ' own ', own.get('point'), own.get('normal'), ' way ', n, ' c %.3f push %.3f' % [c, soft * (-x if x < -30.0 else log(1.0 + exp(-x)))])
+	if dbg and h == hands.R: print('  F palm ', xf * FEND_AT, ' hit ', pt, ' n ', hit.normal, ' own ', own.get('point'), own.get('normal'), ' way ', n, ' c %.3f push %.3f' % [c, soft * (-x if x < -30.0 else log(1.0 + exp(-x)))])
 	return n * (soft * (-x if x < -30.0 else log(1.0 + exp(-x))))
+const LEAVES := 0.25          # m: how far off a rock a hand aims as it leaves it (it gets a quarter of that, halfway)
 const FEND_TURN := 14.0      # rad/s
+## between two knobs: as far out as clears every finger of both, the way out turning from tick to tick like the other
+func _fend_both(xf: Transform3D, off: Vector3, p1: Vector3, n1: Vector3, p2: Vector3, n2: Vector3, held: float, soft: float) -> Vector3:
+	var c1 := INF; var c2 := INF
+	for q in FEND_PTS: var w: Vector3 = xf * q; c1 = minf(c1, (w - p1).dot(n1)); c2 = minf(c2, (w - p2).dot(n2))
+	var x1 := maxf(c1 - _fend_clear(n1, held), -0.20) / soft; var x2 := maxf(c2 - _fend_clear(n2, held), -0.20) / soft; var a := soft * log(1.0 + exp(-maxf(x1, -30.0))); var b := soft * log(1.0 + exp(-maxf(x2, -30.0)))
+	# (the least push that is a along n1 and b along n2)
+	if dbg: print('  B n1 %.2v n2 %.2v c1 %.3f c2 %.3f off %.3v p1 %.3v p2 %.3v palm %.3v' % [n1, n2, c1, c2, off, p1, p2, xf * FEND_AT])
+	var d := n1.dot(n2); var k := maxf(1.0 - d * d, 0.05); var to := n1 * maxf(0.0, (a - b * d) / k) + n2 * maxf(0.0, (b - a * d) / k)
+	if off.length() < 0.004 or to.length() < 0.001: return to
+	var an := off.angle_to(to); return to if an <= FEND_TURN * _dt or an > PI - 0.05 else off.normalized().slerp(to.normalized(), FEND_TURN * _dt / an) * to.length()
 func _fend_clear(n: Vector3, held: float) -> float: return lerpf(FEND_CLEAR, lerpf(FEND_SWIM_CLEAR, FEND_CLEAR, held), smoothstep(0.55, 0.80, n.y)) if _swim else FEND_CLEAR
 
 ## the arm's bend direction, held from the last frame while the arm is nearly straight (under 3 cm of bend its
@@ -1448,6 +1467,7 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 				# plane free, and that flipped in one tick as the palm lifted, J3. It holds short at TOUCH_POSE_REACH; the
 				# drawn arm (pin_skeleton) reaches the palm. Goes when the pose and the skeleton share one shoulder)
 				tw = sh + (tw - sh).normalized() * (rig.upper_arm_len + rig.forearm_len) * TOUCH_POSE_REACH
+			if h.kind == "swim_touch" and h.phase == "withdrawing" and h.n != Vector3.ZERO: tw += h.n.normalized() * (LEAVES * (1.0 - h.w))      # (off the rock first, then back to her side: straight from the one to the other it went through the next knob)
 			hpos = _blend_hand(sh, hpos, tw, h.w, h.nudge_s)
 			# (flat before it arrives; a tactile hand turns over its whole reach, which ends where its lowering begins
 			# (TOUCH_OVER): turned by 0.6 its follower's palm swung 64 deg/s in the air as the weight came in, r4 R5)
@@ -1457,7 +1477,7 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 		# (the pose is fended only under a reflex; a free hand is fended where it is drawn (pin_skeleton): the base swim
 		# stroke can dip the pose hand 20 cm into the seabed in a tick, which the skeleton pass smooths, and fending
 		# the raw pose there kicked the elbow 22 m/s)
-		var fp := h.fend_p.length(); h.fend_p = _fend(Transform3D(hb, hpos), h.fend_p, h, h.fend_pv) if live else Vector3.ZERO; h.fend_pv = (h.fend_p.length() - fp) / maxf(_dt, 1e-4)
+		var fp := h.fend_p.length(); h.fend_p = _fend(Transform3D(hb, hpos), h.fend_p, h, h.fend_pv, 0) if live else Vector3.ZERO; h.fend_pv = (h.fend_p.length() - fp) / maxf(_dt, 1e-4)
 		if not live:
 			h.mid_p = null
 			continue
@@ -1509,7 +1529,7 @@ func pin_skeleton(rig, skel: Dictionary) -> void:
 			h.turn_s = _turn_carried(Quaternion(hb0), Quaternion(h.basis.orthonormalized()), tu_s, h.turn_s)
 			hb = Basis(Quaternion(hb0) * _turn_part(h.turn_s, tu_s))
 		else: h.turn_s = null
-		var fs := h.fend_s.length(); h.fend_s = _fend(Transform3D(hb, H), h.fend_s, h, h.fend_sv) * (1.0 - smoothstep(0.0, 0.5, float(taken.get(k, 0.0))))      # (28 Dec: a hand that trails along it knows how far off it is, feel_along.gd; kept off here too it was let go with a snap)
+		var fs := h.fend_s.length(); h.fend_s = _fend(Transform3D(hb, H), h.fend_s, h, h.fend_sv, 1) * (1.0 - smoothstep(0.0, 0.5, float(taken.get(k, 0.0))))      # (28 Dec: a hand that trails along it knows how far off it is, feel_along.gd; kept off here too it was let go with a snap)
 		h.fend_sv = (h.fend_s.length() - fs) / maxf(_dt, 1e-4)
 		if not live: h.mid_s = null
 		h.sh_off = S - (_sh_pose.get(k, S) as Vector3); h.L_s = S.distance_to(la.origin) + la.origin.distance_to(hx.origin)

@@ -165,6 +165,8 @@ const FingerMind := preload("res://core/m04_body/finger_mind.gd")
 var mind = FingerMind.new() if OS.get_environment("AO_GIRL_MIND") != "0" else null
 var _felt := {}                 # per hand: what its last question to the world found
 var _asks := 0
+const EvenRock := preload("res://core/m04_body/even_rock.gd")
+var _even := {}; var _dt := 1.0 / 60.0
 var _own := {}
 
 ## what lies nearest to this palm, asked every other tick for each hand
@@ -176,7 +178,28 @@ func _feel(k: String, hx: Transform3D, env: Dictionary) -> Dictionary:
 	if hit.is_empty() or not hit.has("normal"): return {}
 	var n: Vector3 = (hit.normal as Vector3).normalized(); var go: Vector3 = mind.past.get(k, Vector3.ZERO)
 	if go != Vector3.ZERO: var m := n - go * n.dot(go); n = m.normalized() if m.length() > 0.2 else n      # (an edge she goes past: to her fingers it is the side they run along. Round its corner the rock's own way out swings by 90 degrees in three steps, and took them with it)
+	if float(mind.along.get(k, 0.0)) > 0.5:      # (running along rock her fingers feel it as a whole, not knob by knob: even_rock.gd)
+		if not _even.has(k): _even[k] = [EvenRock.new(), c]
+		var ev: Array = (_even[k][0] as EvenRock).step(c, hit.point, n, (c - (_even[k][1] as Vector3)).length(), _dt); _even[k][1] = c; return {"point": ev[0], "normal": ev[1], "dist": maxf(0.0, (c - (ev[0] as Vector3)).dot(ev[1]))}
+	_even.erase(k)
 	return {"point": hit.point, "normal": n, "dist": maxf(0.0, (c - (hit.point as Vector3)).dot(n))}
+
+## the rock under this hand's fingers, as they last felt it, or INF
+## Beside the face of the rock as a whole each finger feels what is under its own tip: a knob under the little finger lifts it, over a hollow it goes in a little (two fingers a step ask, in turn)
+const OWN_KNOB := Vector2(-0.016, 0.080)      # m: so far in and out
+const KNOB := Vector2(0.022, 0.100)           # s: out with it .. in after it
+var too_deep := {"L": 0.0, "R": 0.0}          # m: what a finger could not get out of by bending; then the whole hand gives way (feel_along.gd)
+var _knob := {}; var _knob_to := {}; var _tip := {}
+func _under(k: String, i: int, plane: Array, env: Dictionary, dt: float, lies := false) -> Array:
+	var key := k + str(i); var ray = env.get("ray")
+	if ray == null or plane.size() != 2 or not lies and float(mind.along.get(k, 0.0)) <= 0.5 or mind.past.get(k, Vector3.ZERO) != Vector3.ZERO: _knob.erase(key); _knob_to.erase(key); return plane
+	var n: Vector3 = plane[1]
+	if i % 2 == _asks % 2 and _tip.has(key):
+		var at: Vector3 = _tip[key]; at -= n * (at - (plane[0] as Vector3)).dot(n); var hit: Dictionary = ray.call(at + n * 0.10, at - n * 0.08)
+		if not hit.is_empty(): _knob_to[key] = clampf(((hit.position as Vector3) - (plane[0] as Vector3)).dot(n), OWN_KNOB.x, OWN_KNOB.y)      # (finding nothing it is on a knob's steep side, no hollow: it stays as it was)
+	var had: float = _knob.get(key, 0.0); var to: float = _knob_to.get(key, 0.0); _knob[key] = lerpf(had, to, 1.0 - exp(-dt / (KNOB.x if to > had else KNOB.y)))
+	return [(plane[0] as Vector3) + n * float(_knob[key]), n]
+func felt_at(k: String) -> Vector3: return _felt[k].point if float(mind.along.get(k, 0.0)) > 0.5 and _felt.has(k) and (_felt[k] as Dictionary).has("normal") else Vector3.INF
 
 var dbg := {}                   # tests and films: per side the state, curl, spread, joint angles, drawn points
 var cost_us := 0
@@ -321,7 +344,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 	var chest: Vector3 = (skel["spine_03"] as Transform3D).origin
 	var cvel := Vector3.ZERO
 	if last_c != Vector3.INF and dt > 1e-5: cvel = (chest - last_c) / dt
-	last_c = chest; _asks += 1
+	last_c = chest; _asks += 1; _dt = dt
 	cvel_s = cvel_s.lerp(cvel, 1.0 - exp(-dt * 0.6931 / DRAG_HL))
 	var rout: Dictionary = rig.reflex_out if rig._reflex_on() else {}
 	for k in ["L", "R"]:
@@ -413,6 +436,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		if work.size() > 5: each[k] = work[5]; each_slow[k] = work[6]
 		var mine: Array = each.get(k, [0.0, 0.0, 0.0, 0.0, 0.0]); var slow := lerpf(1.0, each_slow.get(k, 1.0), own_w)
 		# ---- the fingers
+		var deep := 0.0
 		var n := -hx.basis.z      # the palm's side: flexion bends toward it
 		var info := {"state": state, "curl": curl[k], "spread": spread[k], "mcp": [], "pip": [], "dip": [], "abd": [], "flex": [],
 			"pts": [], "r": [], "u": [], "plane": plane}
@@ -435,14 +459,14 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			var kl := Vector3(kn.x * ts, kn.y, knuckle_z)
 			var d0 := hx.basis * (Basis(Vector3(0, 0, 1), deg_to_rad(-abd * ts)) * Vector3(0, 1, 0))
 			d0 = d0.normalized()
-			var key: String = k + nm
+			var key: String = k + nm; var own_: Array = _under(k, PLACE[nm], plane, env, dt, str(ro.get("kind", "")) in SURF and float(ro.get("w", 0.0)) > 0.3) if mind != null and own_thumb else plane
 			if mind != null and mind.want[k] > 0.0 or calm > 0.0 and mind.turned.has(k + str(PLACE[nm])):
-				var ax1 := d0.cross((n - d0 * n.dot(d0)).normalized()).normalized(); var q := _fk(hx * kl, d0, ax1, lens, mind.bent(k, PLACE[nm], a)); var to: Array = mind.near.get(k, [])
+				var ax1 := d0.cross((n - d0 * n.dot(d0)).normalized()).normalized(); var q := _fk(hx * kl, d0, ax1, lens, mind.bent(k, PLACE[nm], a)); var to: Array = own_ if _knob.has(k + str(PLACE[nm])) else mind.near.get(k, [])
 				mind.reach(k, PLACE[nm], _hgt(to, q[3], 0.0) - rad * 0.8 if not to.is_empty() else INF, -(to[1] as Vector3).dot(ax1.cross(q[3] - q[0])) if not to.is_empty() else 0.0, dt); a = mind.bent(k, PLACE[nm], a)
 			var n0 := (n - d0 * n.dot(d0)).normalized()
 			var ax := d0.cross(n0).normalized()
 			var D := _contact(hx * kl, d0, ax, lens, [rad, rad, rad * 0.8], a, stop_u.get(key, Vector3.ZERO), [LIM_MCP, LIM_PIP, LIM_DIP],
-				plane if fault != "paddle" else [], seek[k] if fault != "paddle" and state == "surface" else 0.0, dt, smoothstep(0.0, LET_GO, float(off_t.get(key, LET_GO))) if own_thumb else 1.0)
+				own_ if fault != "paddle" else [], seek[k] if fault != "paddle" and state == "surface" else 0.0, dt, smoothstep(0.0, LET_GO, float(off_t.get(key, LET_GO))) if own_thumb else 1.0)
 			stop_u[key] = D[8]; off_t[key] = 0.0 if D[9] else minf(float(off_t.get(key, LET_GO)) + dt, LET_GO)
 			a = D[7]
 			var u: float = (absf((D[8] as Vector3).x) + absf((D[8] as Vector3).y) + absf((D[8] as Vector3).z)) / 40.0
@@ -450,7 +474,9 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			for i in 3:
 				skel[nm + "_0" + str(i + 1) + "_" + sd] = _bone(P[i], P[4 + i], Basis(ax, deg_to_rad(90.0)) * P[4 + i])
 			info.mcp.append(a.x); info.pip.append(a.y); info.dip.append(a.z); info.abd.append(abd); info.flex.append(a.x + a.y + a.z)
-			info.pts.append([P[0], P[1], P[2], P[3]]); info.r.append(rad); info.u.append(u)
+			info.pts.append([P[0], P[1], P[2], P[3]]); info.r.append(rad); info.u.append(u); _tip[k + str(PLACE[nm])] = P[3]
+			if _knob.has(k + str(PLACE[nm])): deep = maxf(deep, float(_knob_to.get(k + str(PLACE[nm]), 0.0)) + rad * 0.4 - _hgt(plane, P[3], 0.0))
+		too_deep[k] = deep
 		# ---- the thumb: on its own axis, lying along the index's side close to the palm's plane (in profile it hides behind
 		# the index; it was a spike hanging off the palm in r1's first films), swinging across the palm as the hand closes
 		var tc: float = curl[k] * (OWN_CURL if own_thumb else 1.0)

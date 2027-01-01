@@ -474,7 +474,8 @@ func push_clear(pt: Vector3, radius: float, surf, max_push := 0.55) -> Vector3:
 			# FIX (stress B42): with ledges and overhangs a point well below the floor straight above it is under a
 			# slab or beside a wall, not sunk into a height-field: lifting it onto the top (0.5 m+) threw the leg round.
 			# The ray and the surface push above handle it.
-			var under: bool = surf.has("ray") and o.y < fy - 0.12
+			# (1 Jan 2027: nor is what lies over her shoulder. Her hand on rough rock, a knob above it was taken for the ground and lifted it 24 cm in a tick)
+			var under: bool = surf.has("ray") and o.y < fy - 0.12 or fy > float(surf.get("high", INF))
 			if is_finite(fy) and o.y < fy + radius and not under:
 				o.y = fy + radius
 				moved = true
@@ -2396,6 +2397,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 			var pole: Vector3 = arm.mid + (arm.mid - (arm.root + arm.eff) * 0.5).normalized() * 0.3
 			var g_land := clampf(s.ground_walk_blend, 0.0, 1.0) if _posture_on() else 0.0     # (posture) the land arm keeps its elbow angle
 			var g_line := _sf_line * (1.0 - g_land)     # (swim flow) the trailing arm keeps its elbow angle too (this re-solve's soft reach bent it 9 deg more)
+			if surf != null: surf["high"] = sh.y
 			var na: Dictionary = solve_noclip_arm(sh, arm.eff, pole, surf, {"softReach": lerpf(lerpf(0.985, 0.999, g_land), 0.996, g_line), "softMargin": lerpf(lerpf(0.04, 0.004, g_land), 0.006, g_line), "wristRadius": lerpf(0.030, 0.075, pw_w)})
 			var hm: Transform3D = pose["hand" + side + "Mat"]
 			hm.origin += na.eff - arm.eff
@@ -6561,6 +6563,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	if people_swim and touch_on:
 		var going: Vector3 = s.vel if s.get_speed() > 0.35 else BM.fwd(s.att_yaw, 0.0); var taken := {}
 		for k: String in ["L", "R"]: taken[k] = maxf(float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0, float((moments.arms.get(k, {}) as Dictionary).get("w", 0.0)))
+		for k: String in ["L", "R"]: along.under[k] = fingers.felt_at(k) if fingers != null else Vector3.INF; along.deep[k] = float(fingers.too_deep[k]) if fingers != null else 0.0
 		for k: String in ["L", "R"]: along.carried[k] = hip_lead.carried.get(k.to_lower(), Vector3.ZERO)
 		along.rolled = body_roll; along.soft_top = env.get("soft_top", Callable()); along.pressing = float(s.floor_press); along.means = float(s.asked); along.feel(swim_pose, query, not scull.on and ways.w <= 0.05 and s.surface_tread_blend < 0.3 and bp <= 0.01 and not s.sprinting and not (s.jets and s.jet_lead) and absf(s.att_yaw_rate) < 1.4 and not _act_live(s), going.normalized(), s.get_speed(), upper_arm_len + forearm_len, taken, dt)
 		swim_pose = along.pose(swim_pose, self, get_floor, dt)

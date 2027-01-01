@@ -29,13 +29,20 @@ const WAYS := [["a wall on her right, slowly", Vector3(19.45, -35, 0), 0.28, 0.0
 	["low over the sand", Vector3(-60, -39.4, 0), 0.33, 0.3, ["sand"], false], ["over a meadow", Vector3(-80, -39.2, 0), 0.33, 0.0, ["grass"], false], ["a wall, with her jets", Vector3(99.45, -35, 0), 1.0, 0.0, ["wall", 99.95, -1.0], true],
 	["under a roof", Vector3(140, -35, 0), 0.33, 0.0, ["rock"], false], ["through openings", Vector3(160, -35, 0), 0.40, 0.0, ["rock"], false], ["in a tunnel", Vector3(180, -35, 0), 0.33, 0.0, ["rock"], false], ["along rough rock", Vector3(200, -35, 0), 0.33, 0.0, ["rock"], false],
 	["past the rim of openings", Vector3(220, -35, 0), 0.36, 0.0, ["rock"], false]]
-var solids: Array = []; var rough: Callable
+var solids: Array = []
+## rough rock on her right from x = 200: how far its face stands out at (y, z), 6 cm swells a metre and more apart with 2.5 cm knobs on them; its mesh has a corner every 4 cm
+func _knobs(y: float, z: float) -> float: return 0.06 * sin(z * 4.3 + 0.8 * sin(y * 2.1)) * cos(y * 3.1 + 0.4) + 0.025 * sin(z * 12.7 + y * 5.0) * sin(y * 13.9 - z * 3.0)
+func _rough() -> void:
+	var f := PackedVector3Array(); var c := 0.04; var at := func(i: int, j: int) -> Vector3: var y := -36.6 + c * j; var z := 1.0 - c * i; return Vector3(200.52 - _knobs(y, z), y, z)
+	for i in 840: for j in 80: f.append_array([at.call(i, j), at.call(i + 1, j + 1), at.call(i, j + 1), at.call(i, j), at.call(i + 1, j), at.call(i + 1, j + 1)])
+	var b := StaticBody3D.new(); var n := CollisionShape3D.new(); var m := ConcavePolygonShape3D.new(); m.set_faces(f); n.shape = m; b.add_child(n); root.add_child(b)
 var girls: Array[Dictionary] = []; var water := Water.new(); var t := 0.0; var bad := 0
 func _say(ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", what); bad += 0 if ok else 1
 func _box(size: Vector3, at: Vector3) -> void:
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = size; c.shape = x; b.add_child(c); b.position = at; root.add_child(b); solids.append([at, size * 0.5])
 ## m from the nearest of all the boxes (below 0: in it), and the way out of it
 func _solid(p: Vector3) -> float:
+	if p.x > 195.0 and p.x < 205.0: var e := 0.02; var h := _knobs(p.y, p.z); return (200.52 - h - p.x) / sqrt(1.0 + pow((_knobs(p.y + e, p.z) - h) / e, 2.0) + pow((_knobs(p.y, p.z + e) - h) / e, 2.0))
 	var m := INF
 	for q: Array in solids:
 		var d: Vector3 = (p - (q[0] as Vector3)).abs() - (q[1] as Vector3); m = minf(m, d.max(Vector3.ZERO).length() + minf(maxf(d.x, maxf(d.y, d.z)), 0.0))
@@ -49,12 +56,13 @@ func _initialize() -> void:
 	for i in 12: var z := -4.0 - 4.0 * i; _box(Vector3(3, 6, 0.6), Vector3(160 - 2.05, -35, z)); _box(Vector3(3, 6, 0.6), Vector3(160 + 2.05, -35, z)); _box(Vector3(1.1, 2, 0.6), Vector3(160, -33.45, z)); _box(Vector3(1.1, 2, 0.6), Vector3(160, -36.65, z))
 	for i in 12: var z := -4.0 - 4.0 * i; _box(Vector3(3, 6, 0.8), Vector3(220 - 2.05, -35, z)); _box(Vector3(3, 6, 0.8), Vector3(220 + 3.3, -35, z)); _box(Vector3(2.6, 2, 0.8), Vector3(220.6, -32.6, z)); _box(Vector3(2.6, 2, 0.8), Vector3(220.6, -37.3, z))
 	_box(Vector3(1, 4, 60), Vector3(180 - 1.05, -35, -28)); _box(Vector3(1, 4, 60), Vector3(180 + 1.05, -35, -28)); _box(Vector3(3, 1, 60), Vector3(180, -34.05, -28))
+	_rough()
 	var only := OS.get_environment("ONLY")      # (e.g. 0,3: only these ways, so that several run at once)
 	for i in WAYS.size():
 		if only != "" and not str(i) in only.split(","): continue
 		var g := ActorRig.new(); root.add_child(g)
 		if WAYS[i][4][0] == "grass": g.soft_top = func(_p: Vector3, _r: float) -> Dictionary: return {"y": FLOOR + GRASS, "share": 0.7}
-		g.spawn(WAYS[i][1], true); var c := Cam.new(); c.body = g.body; root.add_child(c); girls.append({"cam": c, "seen": 0, "cruise": Vector2.ZERO, "stop": Vector2.ZERO, "lay": 0, "tilts": 0.0, "edge": 9.0, "rig": g, "way": WAYS[i], "L": _hand(), "R": _hand(), "both": 0.0, "v": 0.0, "n": 0, "looks": [], "had": "", "l": {}, "tips": []})
+		g.spawn(WAYS[i][1] + (Vector3(0, 0, -float(OS.get_environment("SHIFT"))) if OS.get_environment("SHIFT") != "" else Vector3.ZERO), true); var c := Cam.new(); c.body = g.body; root.add_child(c); girls.append({"cam": c, "seen": 0, "cruise": Vector2.ZERO, "stop": Vector2.ZERO, "lay": 0, "tilts": 0.0, "edge": 9.0, "rig": g, "way": WAYS[i], "L": _hand(), "R": _hand(), "both": 0.0, "v": 0.0, "n": 0, "looks": [], "had": "", "l": {}, "tips": []})
 func _hand() -> Dictionary: return {"at": [], "on": 0.0, "run": 0.0, "longest": 0.0, "three": 0.0, "palm": 0.0, "in": 0.0, "jerk": 0.0, "snap": 0.0, "mcp": []}
 ## m from p out to what she passes (below 0: in it), and its way out
 func _off(p: Vector3, what: Array) -> float: return minf(p.y - FLOOR, (what[1] - p.x) * -what[2] if what[0] == "wall" else _solid(p) if what[0] == "rock" else INF)
@@ -81,7 +89,7 @@ func _physics_process(dt: float) -> bool:
 				var ep := g.eye_point(); var sp3: Vector3 = (sk2.spine_03 as Transform3D).origin; var o2 := "D %.3f eye(%.3f %.3f %.3f) sp(%.3f %.3f %.3f)" % [t, ep.x - w[1].x, ep.y - w[1].y, ep.z, sp3.x - ep.x, sp3.y - ep.y, sp3.z - ep.z]
 				for s2: String in ["L", "R"]: var ho: Vector3 = (sk2["hand_" + s2.to_lower()] as Transform3D).origin - sp3; o2 += " %s(%.3f %.3f %.3f) rf %s %.2f tk %.2f" % [s2, ho.x, ho.y, ho.z, rf.hands[s2].kind if rf else "-", rf.hands[s2].w if rf else 0.0, rf.taken.get(s2, 0.0) if rf else 0.0]
 				o2 += " ps %.2f room %.2f busy %.2f asw %.2f u %.2f lift %s" % [g.brig.ps_w, g.brig._ps_room, g.brig._ps_busy, g.brig._as_w, g.brig._as_u, str(g.brig._ps.lift) if g.brig._ps else "-"]
-				for kk in g.brig.dbg_tr: o2 += " %s(%.3f %.3f %.3f)" % [kk, g.brig.dbg_tr[kk][0].x, g.brig.dbg_tr[kk][0].y, g.brig.dbg_tr[kk][0].z]
+				for kk in g.brig.dbg_tr: o2 += " %s%.3v" % [kk, g.brig.dbg_tr[kk][1]]
 				print(o2)
 		if int(OS.get_environment("SAY")) > 0 and Engine.get_physics_frames() % int(OS.get_environment("SAY")) == 0: _tell(q)
 		var skel: Dictionary = g.pose.skel; var n := Vector3(what[2], 0, 0) if what[0] == "wall" else Vector3.UP; q.v += (g.body.motor.swimmer.vel as Vector3).length(); q.n += 1; var on := {}
@@ -95,6 +103,10 @@ func _physics_process(dt: float) -> bool:
 			if OS.get_environment("JERK") != "" and h.at.size() == 3:
 				var jj: float = (h.at[2] - 2.0 * h.at[1] + h.at[0]).length() * 1000.0; var sp := 0.0
 				for i in h.mcp.size(): sp = maxf(sp, absf(d.mcp[i] - h.mcp[i]) / dt)
+				var inn := 0.0
+				var wh := ""
+				for fi in d.pts.size(): for pi in d.pts[fi].size(): var oo := _off(d.pts[fi][pi], what); if oo < inn: inn = oo; wh = "f%d.%d" % [fi, pi]
+				if inn < -0.005: print("IN %s t %.3f %.0f mm kind %s at %s" % [sd, t, inn * 1000, g.brig.along.kind[sd], wh])
 				if jj > 20.0 or sp > 800.0:
 					var la = g.brig.get("limbs"); print("JERK %s t %.3f %d mm finger %d z %.2f limb %s" % [sd, t, roundi(jj), roundi(sp), g.eye_point().z, str(la.w) if la != null and la.get("w") != null else "?"]); _tell(q)
 			for i in h.mcp.size(): h.snap = maxf(h.snap, absf(d.mcp[i] - h.mcp[i]) / dt)
@@ -115,7 +127,8 @@ func _physics_process(dt: float) -> bool:
 			var hw: Transform3D = skel["hand_" + a.hand.to_lower()]; var fwd := Vector3(0, 0, -1); var lies := (hw.origin - (skel["upperarm_" + a.hand.to_lower()] as Transform3D).origin).dot(fwd); var points := hw.basis.y.dot(fwd)
 			if a.back > 0.95: q.cruise += Vector2(1.0 if lies < -0.05 and points < 0.0 else 0.0, 1.0) * dt
 			elif a.back < 0.30 and what[0] != "sand": q.stop += Vector2(1.0 if lies > 0.0 and points > 0.0 else 0.0, 1.0) * dt
-			var pm: Vector3 = (skel["hand_" + a.hand.to_lower()] as Transform3D) * Vector3(0, 0.07, 0); var uv: Vector2 = c.unproject_position(pm) / Vector2(root.size); q.lay += 1; q.seen += 1 if uv.y < 0.97 and uv.x > 0.0 and uv.x < 1.0 and not c.is_position_behind(pm) and _clear(c.global_position, pm, skel) else 0
+			var pm: Vector3 = (skel["hand_" + a.hand.to_lower()] as Transform3D) * Vector3(0, 0.07, 0); var uv: Vector2 = c.unproject_position(pm) / Vector2(root.size); q.lay += 1; if what[0] == "rock": uv.x = 0.5 + (uv.x - 0.5) * (float(root.size.x) / root.size.y) / (16.0 / 9.0)      # (run without a window the picture is square, the player's is 16 to 9)
+			q.seen += 1 if uv.y < 0.97 and uv.x > 0.0 and uv.x < 1.0 and not c.is_position_behind(pm) and _clear(c.global_position, pm, skel) else 0
 		if a.hand != "" and a.palm[a.hand] > 0.6 and what[0] != "grass": q.tips.append((g.brig.fingers.dbg[a.hand].pts.slice(0, 4) as Array).map(func(f): return _off(f[3], what)))
 	t += dt
 	if t < TO: return false
@@ -145,5 +158,7 @@ func _tell(q: Dictionary) -> void:
 		var u: Vector3 = (sk["upperarm_" + s] as Transform3D).origin; var e: Vector3 = (sk["lowerarm_" + s] as Transform3D).origin; var h: Transform3D = sk["hand_" + s]
 		var d := h.origin - u; var tips: Array = g.brig.fingers.dbg.get(s.to_upper(), {}).get("pts", [])
 		if a.ws[s.to_upper()] > 0.0 or OS.get_environment("BOTH") != "": o += " | %s %s w%.1f p%.1f sh%.2f ahead%5.2f out%5.2f up%5.2f elb%3.0f zn%5.2f y%s fd%s phi%4.0f way%s tips %s" % [s, a.kind[s.to_upper()], a.ws[s.to_upper()], a.palm[s.to_upper()], _solid(u), -d.z, d.x * (1 if s == "r" else -1), d.y, rad_to_deg((e - u).angle_to(h.origin - e)), h.basis.z.normalized().y * -1.0, _v(h.basis.y, s), _v((h.origin - e).normalized(), s), rad_to_deg(float(a._phi.get(s.to_upper(), 0.0))), _v(a.way.get(s.to_upper(), Vector3.ZERO), s), ",".join(tips.slice(0, 4).map(func(f): return str(roundi(_solid(f[3]) * 1000.0))))]
+	if not a.look.is_empty(): var hd: Transform3D = g.pose.headMat; var f := -hd.basis.z.normalized(); var to2: Vector3 = (a.look.pos - hd.origin).normalized(); o += " LOOK w%.1f head az %.0f el %.0f to az %.0f el %.0f" % [a.look.w, rad_to_deg(atan2(f.x, -f.z)), rad_to_deg(asin(f.y)), rad_to_deg(atan2(to2.x, -to2.z)), rad_to_deg(asin(to2.y))]
+	if a.hand != "": var pm: Vector3 = (sk["hand_" + a.hand.to_lower()] as Transform3D) * Vector3(0, 0.07, 0); var uv: Vector2 = (q.cam as Camera3D).unproject_position(pm) / Vector2(root.size); o += " uv %.2f %.2f clear %s size %s" % [uv.x, uv.y, _clear((q.cam as Camera3D).global_position, pm, sk), root.size]
 	print(o)
 func _v(v: Vector3, s: String) -> String: return "(%.1f %.1f %.1f)" % [-v.z, v.x * (1.0 if s == "r" else -1.0), v.y]

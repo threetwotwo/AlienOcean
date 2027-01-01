@@ -4,6 +4,7 @@
 ## time; when, how long and where on it comes from a low-discrepancy row, so no two touches are alike. The other arm swims on. The fingers find the surface by themselves (finger_mind.gd).
 ## The arm is the scull's (turn_scull.gd: shoulder, elbow, the forearm's roll inside a person's range); only its path is another. Portable core (no nodes, no rendering).
 extends "res://core/m04_body/turn_scull.gd"
+const EvenRock := preload("res://core/m04_body/even_rock.gd")
 
 const LOOK := 0.62                       # m from beside her shoulder: so far she looks for something to touch
 const REACH := Vector2(0.90, 0.97)       # of her arm: she goes for what is nearer than x, and lets go past y
@@ -38,6 +39,7 @@ const ARRIVES := 2.4                      # s: come near a stop her hand goes ah
 const TURNS := 0.30                      # s: so softly it goes from the one to the other
 const TRAILS := 0.90                     # of her arm: a trailing arm is longer, its elbow soft
 const BACK_ROOM := 0.17                  # m: over ground a trailing hand lies at least so far out and back from under her shoulder
+const SLIDES := 0.12                     # s: so softly her hand goes along it when her arm gets shorter or longer (near its full length a knob 1.5 cm high sent it 6 cm along the rock in a tenth of a second)
 const SEEN := 0.17                      # m: beside a wall it trails no farther back than this, or it leaves the player's picture at its lower edge
 const GAP := 0.50                        # s: over a hole or a step in it her hand rides on till the surface comes again
 const STAY := Vector2(2.2, 5.0)          # s along it
@@ -64,7 +66,7 @@ const ROLLS := Vector2(0.20, 0.80)       # rad she turns that shoulder up to it,
 const RISES := 0.24                      # m ... and so much she floats up to it at most (her eye keeps 0.42 m off every rock, and her shoulders hang 0.27 m under it: rolled alone her arm stayed a hand short)
 const RISE_HL := 0.28                    # s half-life
 const OPENS := 0.42                      # rad an arm goes behind the plane of her shoulders; the rest of the way up is her roll
-const ROOF_TO := Vector2(1.15, 2.70)     # rad from straight ahead her arm points along the roof: near a stop .. cruising
+const ROOF_TO := Vector2(1.15, 2.7)     # rad from straight ahead her arm points along the roof: near a stop .. cruising
 const UPHELD := 0.92                     # of her arm: how long it is there
 const FLATTER := 0.090                   # m: her wrist under a roof, as it is meant (her hand slants up to it by 37 degrees)
 const LEANS_BACK := 0.14                 # m along the roof from over her shoulder to her hand, at least: an arm straight up has no side
@@ -83,6 +85,11 @@ var rises := Vector3.ZERO                # m her whole body is carried up to it
 var _rise := 0.0; var _rise_v := 0.0; var _rise_to := 0.0; var _rise_way := Vector3.UP
 var rolls := 0.0; var rolls_v := 0.0; var rolls_a := 0.0      # ... what this asks of it, how fast, and how that changes
 var kind := {"L": "side", "R": "side"}   # per hand what it is on: "side" (beside or under her), "roof", "edge"
+var deep := {"L": 0.0, "R": 0.0}         # per hand: m a finger is still in the rock however it bends (hand_rig.gd)
+var _lift := {"L": 0.0, "R": 0.0}        # ... so far her whole hand gives way: out at once, back in slowly
+const GIVES := Vector3(0.03, 0.06, 0.08) # s out, m/s back in, m at most
+var under := {}                          # per hand: the rock under its fingers, as they last felt it (hand_rig.gd)
+var spd_ := 0.0; var _even := EvenRock.new(); var _dt := 1.0 / 60.0
 var _edge_at := Vector3.INF; var _turn := 0; var _far := {}; var _roll_to := 0.0
 var back := 0.0                          # 0: her hand reaches ahead .. 1: it trails behind her
 var means := 0.0                         # 0..1: how far the stick is pushed: one who sets off does not reach ahead
@@ -135,7 +142,9 @@ func _seek(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 		var wide := from + out * (WIDE * under_); var it2 := _what(wide, go, query, ah)
 		if not it2.is_empty() and (it2[1] as Vector3).dot(it[1]) > 0.7: it = it2; from = wide
 		else: under_ = 0.0
-	var n: Vector3 = it[1]; var gives: bool = it[2] > 0.0
+	var gives: bool = it[2] > 0.0
+	if s == hand and later <= 0.0 and not gives: var ev := _even.step(from, it[0], it[1], spd * _dt, _dt, under.get(s, Vector3.INF)); it = [ev[0], ev[1], 0.0]      # (the rock as a hand feels it, not knob by knob)
+	var n: Vector3 = it[1]
 	if not gives and n.y > 0.7 and pressing > 0.3 and rides < (0.5 if s != hand else 0.25): return []      # (she wants down onto the sand and hardly moves: her hand goes to rest on it, limb_reflex.gd; cruising over it she trails it like along anything else)
 	if not gives and n.y > 0.7 and s != hand and back < 0.5: return []      # (nor does she set out for bare ground as she comes to a stop: what lies down there is a resting hand)
 	if not gives and spd < (SLOW.y if n.y > 0.7 else SLOW.x) * (1.0 if s != hand else 0.75): return []      # (there a hand comes to rest: limb_reflex.gd)
@@ -174,6 +183,7 @@ func _edge(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 	var hit: Dictionary = query.call(sh + out * 0.14 + go * x - cb.z * 0.04, LOOK, null); if hit.is_empty() or not hit.has("normal"): return []
 	if later <= 0.0 and (((hit.point as Vector3) - sh).dot(go) - x) < -ENDS: return []
 	var n: Vector3 = hit.normal; n -= go * n.dot(go); if n.length() < 0.35: return []      # (a wall across her way is no edge to pass)
+	if s == hand and later <= 0.0: var ev := _even.step(sh + out * 0.14 + go * x, hit.point, n.normalized(), spd_ * _dt, _dt); hit = {"point": ev[0], "normal": ev[1]}; n = ev[1]
 	n = n.normalized(); if n.dot(out) > -0.45 or n.y > 0.7: return []
 	# (so far back her arm reaches less far out: the further out it is, the steeper her fingers, and then the nearer beside her)
 	var h := ((hit.point as Vector3) - sh).dot(-n); var arm := ln * REACH.x * 0.98; var over := clampf(h - sqrt(maxf(0.0, arm * arm - x * x)), OVER.x, OVER.y); x = signf(x) * minf(absf(x), sqrt(maxf(0.0, arm * arm - (h - over) * (h - over)))); var p := -n * (h - over) + go * x; var front := -cb.z; front = (front - n * front.dot(n) - go * front.dot(go)).normalized()
@@ -193,7 +203,7 @@ func _afar(own: Dictionary, query: Callable, go: Vector3, ln: float, spd: float,
 	if _aim != "" and kind[_aim] != "side":
 		found[_aim] = _again(_aim, own, query, go, ln, REACH.x, spd); if not (found[_aim] as Array).is_empty() and kind[_aim] == "edge" and _to_edge(_aim, own, go) > 0.0: _edge_at = found[_aim][4]
 		return
-	if float(busy.get(s, 0.0)) >= 0.05 or not (found.get(s, []) as Array).is_empty() or (k == "edge" and spd < SLOW.y) or (k == "roof" and left < 0.0): return
+	if float(busy.get(s, 0.0)) >= 0.05 or _g[s] > 0.0 and kind[s] != k or not (found.get(s, []) as Array).is_empty() or (k == "edge" and spd < SLOW.y) or (k == "roof" and left < 0.0): return
 	var f := _roof(s, own, query, go, ln, REACH.x) if k == "roof" else _edge(s, own, query, go, ln, REACH.x, ABREAST, spd * SEES)
 	if f.is_empty() or (k == "roof" and s == _had and _alone < 4.0): return      # (up to a roof she goes with the other hand next)
 	if k == "edge": _edge_at = f[4]; if _to_edge(s, own, go) < spd * SETS_OUT * 0.8: return      # (too late: it is past her before her hand is there)
@@ -204,6 +214,7 @@ func _spot(own: Dictionary, s: String, f: Array) -> Vector3:
 	if kind[s] == "edge" and (f[4] as Vector3).distance_squared_to(own["shoulder" + s]) > 0.09: return f[4]      # (it is still to come: there, not beside her shoulder)
 	return (own["shoulder" + s] as Vector3) + f[0] - (f[1] as Vector3) * float(f[3]) + (f[2] as Vector3) * LONG
 
+func hand_on(s: String) -> bool: return s == hand and ws[s] >= 1.0
 ## the place her hand is on or on its way to (world), or INF
 func touching() -> Vector3: return _hand_at if hand != "" else Vector3.INF
 ## her hand has lain on the bare ground, and she is down by it still
@@ -214,7 +225,7 @@ func _comes(at: Vector3, travel: Vector3, spd: float, t: float, s: String) -> Ve
 
 ## own: her pose; ok: her arms may; travel: the way she goes (unit) or her heading
 func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: float, busy: Dictionary, dt: float) -> void:
-	_tt += dt; _held = _held + dt if means > MEANS.x else 0.0; var found := {}; back = lerpf(back, maxf(smoothstep(CRUISE.x, CRUISE.y, spd), smoothstep(MEANS.x, MEANS.y, means) * maxf(1.0 - smoothstep(SETS_OFF.x, SETS_OFF.y, _held), smoothstep(MOVES.x, MOVES.y, spd))), 1.0 - exp(-dt / TURNS))
+	_tt += dt; _dt = dt; spd_ = spd; _held = _held + dt if means > MEANS.x else 0.0; var found := {}; back = lerpf(back, maxf(smoothstep(CRUISE.x, CRUISE.y, spd), smoothstep(MEANS.x, MEANS.y, means) * maxf(1.0 - smoothstep(SETS_OFF.x, SETS_OFF.y, _held), smoothstep(MOVES.x, MOVES.y, spd))), 1.0 - exp(-dt / TURNS))
 	# (coming to a stop is itself a reason to reach out: left to her pauses alone she most often stopped with both hands by her sides)
 	if back > 0.9: _cruised = true
 	elif back < 0.5 and _cruised: _cruised = false; left = maxf(left, ARRIVES if hand != "" else -0.1) if pressing <= 0.3 else left
@@ -226,6 +237,7 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 			elif _gap < (SLIPS if kind[hand] == "edge" else GAP) and not _kept.is_empty() and spd > SLOW.y: _gap += dt; var f: Array = (_kept.f as Array).duplicate(); f[4] = (f[4] as Vector3) + (own["shoulder" + hand] as Vector3) - (_kept.sh as Vector3); found[hand] = f
 		elif spd < FAST.x and left <= 0.0:
 			for s: String in ["L", "R"]:
+				if kind[s] != "side" and _g[s] > 0.0: continue      # (that hand is still on its way back from a roof or an edge)
 				if float(busy.get(s, 0.0)) < 0.05 and _aim == "" or kind[s] == "side": found[s] = _seek(s, own, query, travel, ln, REACH.x, _tt, spd)
 				if _aim != s and not (found.get(s, []) as Array).is_empty(): kind[s] = "side"
 			if left > -SOON: _afar(own, query, travel, ln, spd, busy, found)
@@ -244,7 +256,7 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 			if best != "" and kind[best] == "edge" and _to_edge(best, own, travel) > spd * SETS_OUT: best = ""      # (not yet: her eyes are on it)
 			if best != "" and kind[best] == "side" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks):
 				if _seek(best, own, query, travel, ln, REACH.y, _tt, spd, minf(spd, FAST.x) * GOES_ON).is_empty(): left = -0.35; _aim = ""; best = ""      # (it ends just there: a hand sent out and called back at once is a twitch)
-			if best != "" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks): hand = best; _had = best; _aim = ""; count += 1; left = lerpf(STAY.x, STAY.y, _row(count, 0.7548777)); goal.erase(best); _on_t = 0.0; _gap = 0.0; _kept = {}
+			if best != "" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks): hand = best; _even.clear(); _had = best; _aim = ""; count += 1; left = lerpf(STAY.x, STAY.y, _row(count, 0.7548777)); goal.erase(best); _on_t = 0.0; _gap = 0.0; _kept = {}
 		else: _aim = ""
 	else:
 		left -= dt
@@ -259,9 +271,12 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 		if s == hand:
 			var f: Array = found[s]; var k := 1.0 - exp(-dt / 0.07)
 			if not goal.has(s): goal[s] = f[0]; norm[s] = f[1]; way[s] = f[2]; high[s] = f[3]; face[s] = f[4]; soft[s] = f[5]
-			var had: Vector3 = goal[s]; goal[s] = had.lerp(f[0], k); _goes[s] = ((goal[s] as Vector3) - had) / maxf(dt, 1e-4); norm[s] = (norm[s] as Vector3).lerp(f[1], k).normalized(); way[s] = (way[s] as Vector3).lerp(f[2], k).normalized(); high[s] = lerpf(high[s], f[3], k); face[s] = f[4]
+			var had: Vector3 = goal[s]; var to_: Vector3 = had.lerp(f[0], k)
+			if kind[s] == "side" and hand_on(s): var n_: Vector3 = f[1]; var d_: Vector3 = (f[0] as Vector3) - had; var h_ := n_ * d_.dot(n_); to_ = had + h_ * k + (d_ - h_) * (1.0 - exp(-dt / SLIDES))
+			goal[s] = to_; _goes[s] = ((goal[s] as Vector3) - had) / maxf(dt, 1e-4); norm[s] = (norm[s] as Vector3).lerp(f[1], k).normalized(); way[s] = (way[s] as Vector3).lerp(f[2], k).normalized(); high[s] = lerpf(high[s], f[3], k); face[s] = f[4]
 		elif _goes.has(s) and goal.has(s): goal[s] = (goal[s] as Vector3) + (_goes[s] as Vector3) * dt; _goes[s] = (_goes[s] as Vector3) * exp(-dt / 0.10)      # (let go it glides on; it stopped dead in one tick)
 		if _g[s] > 0.0: on = true
+		_lift[s] = clampf(float(_lift[s]) + (float(deep[s]) * (1.0 - exp(-dt / GIVES.x)) if float(deep[s]) > 0.0 and s == hand else -GIVES.y * dt), 0.0, GIVES.z)
 		var side_ := -1.0 if s == "L" else 1.0; chest += Vector3(LEANS.x, LEANS.y * side_ * (1.0 - 1.7 * back), -LEANS.z * side_) * (PI / 180.0) * float(ws[s])
 		# her palm turns to it on the way there; leaving she lifts her hand off first, and it turns back into the stroke over all the rest of the way (in the last half of it alone it spun round at 2000 deg/s)
 		var gone: bool = s != hand; _look[s] = move_toward(float(_look[s]), smoothstep(0.0, 0.8, _g[s]) if gone else smoothstep(0.0, 0.5, float(ws[s])), dt / 0.08) if _g[s] > 0.0 else 0.0
@@ -286,6 +301,7 @@ var _to := {}; var _own := {}; var _cb0 := Basis(); var _ln := 1.0
 func _path(s: String, _outer: bool, _up: float) -> Vector3:
 	_now = s; var sg := -1.0 if s == "L" else 1.0; var d: Vector3 = goal.get(s, Vector3.ZERO); if norm.has(s): d += (norm[s] as Vector3) * (ABOVE * float(_high[s]) + WAIT * (1.0 - float(palm[s])))      # (down onto it and up off it, never through it)
 	if not goal.has(s): return Vector3(0.4, -0.2, 0.6)
+	if norm.has(s): d += (norm[s] as Vector3) * float(_lift[s])
 	d -= (carried.get(s, Vector3.ZERO) as Vector3)
 	_to[s] = d
 	return Vector3(d.dot(_cb0.x) * sg, d.dot(_cb0.y), -d.dot(_cb0.z)) / _ln
