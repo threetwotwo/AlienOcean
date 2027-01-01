@@ -2477,17 +2477,13 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 		skel["calf_" + side.to_lower()] = seg_xf(lg.ik.mid, lg.ik.eff, lg.ik.bendAxis)
 		skel["foot_" + side.to_lower()] = Transform3D(_ortho(fm.basis), fm.origin)
 		skel["ball_" + side.to_lower()] = Transform3D(_ortho(toe.basis), toe.origin)
-	_trk('noclip', skel)
 	_breath_body(skel, dt)     # (breath master clock)
 	_follow_through(skel, dt, s)
 	_soft_arms(skel, dt, s)
-	_trk('soft', skel)
 	if reflex != null: reflex.pin_skeleton(self, skel)     # (reflex) a palm on a surface stays on it
-	_trk('pin', skel)
 	_elbow_side(skel)     # (r6 elbows) last of the arm's passes: the elbow on its anatomical side
 	if hands_work and people_swim and not thalassa_exact: _hands_work(skel, pose, s, get_floor, dt)     # (28 Dec) her hands work on the water: before the forearm's limit
 	_forearm_roll(skel, dt)     # (drawn checks D4) and the hand's roll about the forearm inside a person's range
-	_trk('work', skel)
 	if along.on:
 		along.finish(skel)     # (28 Dec) ... and a hand that runs along something is laid on it on the forearm as it really is
 		if reflex != null and _reflex_on():
@@ -3408,7 +3404,6 @@ func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) ->
 	var cb := (skel["spine_03"] as Transform3D).basis.orthonormalized(); var turned := Vector3.ZERO
 	if _hw_chest != Basis(): var q := (_hw_chest.transposed() * cb).get_rotation_quaternion(); turned = Vector3(q.x, q.y, q.z) * 2.0 * signf(q.w) / maxf(dt, 1e-4)
 	_hw_chest = cb; _hw_turn = _hw_turn.lerp(turned.limit_length(6.0), 1.0 - exp(-dt / 0.08))
-	_trk('side', skel)
 	var fy: float = get_floor.call(s.pos.x, s.pos.z) if get_floor != null else NAN; _hw_deep = move_toward(_hw_deep, smoothstep(1.1, 1.8, s.pos.y - fy) if is_finite(fy) else 1.0, dt * 0.5 if _hw_seen else 1.0); _hw_seen = true
 	hand_water.step(skel, scull, ways, {"w": ps_w, "u": _as_u, "v": s.get_speed(), "turn": _hw_turn}, _hold, free, clear, get_floor, dt); pose["work"] = hand_water.fingers
 	if people_swim and reflex != null and _reflex_on() and swims > 0.0:
@@ -3419,10 +3414,8 @@ func _hands_work(skel: Dictionary, pose: Dictionary, s, get_floor, dt: float) ->
 		if s.rest_kicks: sw["sag"] = s.rest_sag; sw["climbs"] = float(s.vel.y)
 		foot_water.step(skel, scull, ways, sw, maxf(float(_hold.get("L", 0.0)), float(_hold.get("R", 0.0))), float(hand_water.tilt.get("L", 0.0)), swims * (1.0 - smoothstep(0.1, 0.7, rests)), get_floor, dt)
 		if hips_work: hip_lead.step(skel, foot_water.mix, float(_as_n % 2) + _as_u, foot_water.amp, foot_water.work, dt)
-	_trk('hips', skel)
 	if gw > 0.5 and moments.kind != "": moments.stand(skel)
 	moments.lay(skel, hand_water.fingers)
-	_trk('moments', skel)
 	_breath_shows(skel, pose, s, swims, gw, dt)
 	for k: String in moments.arms: _moment_hand[k] = (skel["hand_" + k.to_lower()] as Transform3D) * Vector3(0, 0.06, 0)
 var people_swim := false                           # (girl's swim) her strokes are one swimmer's, legs and back too (body_lengths.gd; AO_GIRL_SWIM=own: her arms' path beside the rules' kick)
@@ -3431,9 +3424,6 @@ var ps_still := false                              # tests (J164): the stroke he
 var ps_w := 0.0                                    # 0..1: the swimmer's share of her pose
 
 ## the swimmer's stroke laid over her own swim: her place, the way her body lies and her look stay her own
-var dbg_tr := {}
-func _trp(k: String, sp: Dictionary) -> void: dbg_tr[k] = [sp.armL.eff - sp.chestMat.origin, sp.armR.eff - sp.chestMat.origin]
-func _trk(k: String, sk: Dictionary) -> void: dbg_tr[k] = [(sk.hand_l as Transform3D).origin - (sk.spine_03 as Transform3D).origin, (sk.hand_r as Transform3D).origin - (sk.spine_03 as Transform3D).origin]
 func _people_swim(own: Dictionary, right: Vector3, axis: Vector3, get_floor, dt: float) -> Dictionary:
 	_ps_ahead = axis; _ps_mid = ((own.pelvisPos as Vector3) + own.chestPos) * 0.5
 	ps_w = smoothstep(0.0, 1.0, _as_w) * arm_stroke * (1.0 - _ps_busy) * smoothstep(0.0, 1.0, _ps_room) if people_swim else 0.0
@@ -6550,9 +6540,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		"bodyPitch": body_pitch, "swimBlend": swim_blend, "reverseBlend": reverse_blend, "braceL": brace_l, "braceR": brace_r,
 		"impactEnergy": impact_energy, "lightButtonReach": bp,
 	}
-	_trp('own', swim_pose)
 	if arm_stroke > 0.0 and not thalassa_exact: swim_pose = _people_swim(swim_pose, body_right, body_axis_y, get_floor, dt)
-	_trp('people', swim_pose)
 	if people_swim and turn_heft and scull_on:
 		var under: float = get_floor.call(chest_pos.x, chest_pos.z) if get_floor != null else -INF
 		scull.clock(BM.wrap_pi(s.yaw - s.att_yaw), s.att_yaw_rate, s.att_steer > 0.5, s.heft_still(), s.surface_tread_blend > 0.3 or bp > 0.01 or s.jet_want > 0.1, chest_pos.y - under, dt)
@@ -6569,7 +6557,6 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		swim_pose = along.pose(swim_pose, self, get_floor, dt)
 		if fingers.mind != null:
 			for k: String in ["L", "R"]: fingers.mind.comb[k] = float(along.ws[k]) * float(along.soft[k]); fingers.mind.along[k] = float(along.ws[k]) * (1.0 - float(along.soft[k])); fingers.mind.landed[k] = along.palm[k]; fingers.mind.past[k] = going.normalized() if along.kind[k] == "edge" and along.ws[k] > 0.0 else Vector3.ZERO
-	_trp('along', swim_pose)
 	var gwb := clampf(s.ground_walk_blend, 0.0, 1.0)
 	_ml_swim(swim_pose, dt, s.pos)
 	_ml_surf = float(s.config.surface_y) if bool(s.config.get("has_surface", true)) else INF     # (motion10 r2 merge) the water a leg leaving the ground moves in

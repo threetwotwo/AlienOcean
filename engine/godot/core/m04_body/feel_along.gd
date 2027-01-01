@@ -216,7 +216,7 @@ func _spot(own: Dictionary, s: String, f: Array) -> Vector3:
 
 func hand_on(s: String) -> bool: return s == hand and ws[s] >= 1.0
 ## the place her hand is on or on its way to (world), or INF
-func touching() -> Vector3: return _hand_at if hand != "" else Vector3.INF
+func touching() -> Vector3: return _hand_at if hand != "" and kind[hand] == "side" else Vector3.INF      # (only for what she runs along: a rim is past in half a second, and a roof is up in the picture anyway; the picture stays still)
 ## her hand has lain on the bare ground, and she is down by it still
 var felt_sand := false
 func _felt_sand() -> void: felt_sand = pressing > 0.3 and (felt_sand or hand != "" and norm.has(hand) and float(palm[hand]) > 0.5 and (norm[hand] as Vector3).y > 0.7 and float(soft[hand]) <= 0.0)
@@ -253,6 +253,7 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 			_lost = _lost + dt if best == "" and _aim != "" else 0.0      # (out of reach for a moment, she keeps her eyes there; she looked away and back again within a third of a second)
 			if best != _aim and (best != "" or _lost > LOOKS_ON): _aim = best; _aim_t = 0.0; _looks = best != "" and (_alone > LONELY or count % 2 == 0)
 			if best != "": _aim_t += dt; _look_at = _comes(_spot(own, best, found[best]), travel, spd, NOTICE - _aim_t + IN, best)
+			if best != "" and kind[best] == "side" and back > 0.5 and (_look_at - (own["shoulder" + best] as Vector3)).dot(travel) < 0.0: _looks = false      # (setting off slowly her hand comes down behind her, where no head turns to: her fingers know the way)
 			if best != "" and kind[best] == "edge" and _to_edge(best, own, travel) > spd * SETS_OUT: best = ""      # (not yet: her eyes are on it)
 			if best != "" and kind[best] == "side" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks):
 				if _seek(best, own, query, travel, ln, REACH.y, _tt, spd, minf(spd, FAST.x) * GOES_ON).is_empty(): left = -0.35; _aim = ""; best = ""      # (it ends just there: a hand sent out and called back at once is a twitch)

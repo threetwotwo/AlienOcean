@@ -1309,7 +1309,6 @@ static var FEND_PTS: Array = [Vector3(0, 0.045, -0.014), Vector3(0, 0.106, -0.00
 var _env := {}
 var _dt := 0.0
 var _act := false
-var dbg := false
 var _swim := false
 ## (29 Dec 2026) ROOT of both hands jumping 40 mm as she set off from the sand: it asked for the ground within 10 cm of her palm, but a made girl's fingertips are 10 cm from there, and a hand that hung down was still
 ## held up by 34 mm when its palm rose out of that ring: the ground was gone from one tick to the next. The ring goes as far as her fingers do, and on to where the push has died away
@@ -1366,7 +1365,6 @@ func _fend_to(xf: Transform3D, off: Vector3, h: Hand = null, ok := Vector3.INF) 
 		c = minf(c, maxf(e1 / maxf(d1, 0.05) if e1 > 0.0 or d1 > 0.05 else -INF, e2 / maxf(d2, 0.05) if e2 > 0.0 or d2 > 0.05 else -INF))
 	n = way; var x := maxf(c, -0.20) / soft
 	if x > 12.0: return Vector3.ZERO
-	if dbg and h == hands.R: print('  F palm ', xf * FEND_AT, ' hit ', pt, ' n ', hit.normal, ' own ', own.get('point'), own.get('normal'), ' way ', n, ' c %.3f push %.3f' % [c, soft * (-x if x < -30.0 else log(1.0 + exp(-x)))])
 	return n * (soft * (-x if x < -30.0 else log(1.0 + exp(-x))))
 const LEAVES := 0.25          # m: how far off a rock a hand aims as it leaves it (it gets a quarter of that, halfway)
 const FEND_TURN := 14.0      # rad/s
@@ -1376,7 +1374,6 @@ func _fend_both(xf: Transform3D, off: Vector3, p1: Vector3, n1: Vector3, p2: Vec
 	for q in FEND_PTS: var w: Vector3 = xf * q; c1 = minf(c1, (w - p1).dot(n1)); c2 = minf(c2, (w - p2).dot(n2))
 	var x1 := maxf(c1 - _fend_clear(n1, held), -0.20) / soft; var x2 := maxf(c2 - _fend_clear(n2, held), -0.20) / soft; var a := soft * log(1.0 + exp(-maxf(x1, -30.0))); var b := soft * log(1.0 + exp(-maxf(x2, -30.0)))
 	# (the least push that is a along n1 and b along n2)
-	if dbg: print('  B n1 %.2v n2 %.2v c1 %.3f c2 %.3f off %.3v p1 %.3v p2 %.3v palm %.3v' % [n1, n2, c1, c2, off, p1, p2, xf * FEND_AT])
 	var d := n1.dot(n2); var k := maxf(1.0 - d * d, 0.05); var to := n1 * a if b <= a * d else n2 * b if a <= b * d else n1 * ((a - b * d) / k) + n2 * ((b - a * d) / k)
 	if off.length() < 0.004 or to.length() < 0.001: return to
 	var an := off.angle_to(to); return to if an <= FEND_TURN * _dt or an > PI - 0.05 else off.normalized().slerp(to.normalized(), FEND_TURN * _dt / an) * to.length()
