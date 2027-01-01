@@ -39,7 +39,8 @@ func _process(_d: float) -> bool:
 	if g == null or g.grass == null: return false
 	if n < 0:
 		if orders.is_empty(): print("F all done ", Time.get_ticks_msec() / 1000); return true
-		o = orders.pop_front(); n = 0; k = 1; saved = 0; hgt = 0.0; turn_ = Vector2.ZERO; DirAccess.make_dir_recursive_absolute(o.out); g.grass.set_stir(float(o.get("stir", 1)) > 0.0); if o.has("push"): var u: Array = o.push; GrassField.WIDE = u[0]; GrassField.LEAD_M = u[1]; GrassField.WASH = u[2]; g.grass.sheet.spread = u[3]
+		o = orders.pop_front(); n = 0; k = 1; saved = 0; hgt = 0.0; turn_ = Vector2.ZERO; DirAccess.make_dir_recursive_absolute(o.out); g.grass.set_stir(float(o.get("stir", 1)) > 0.0); for pk: String in o.get("par", {}): var pv = o.par[pk]; g.grass.material.set_shader_parameter(pk, Color(pv[0], pv[1], pv[2]) if pv is Array else pv)
+		if o.has("push"): var u: Array = o.push; GrassField.WIDE = u[0]; GrassField.LEAD_M = u[1]; GrassField.WASH = u[2]; g.grass.sheet.spread = u[3]
 		var c := g.grass.comb.normalized()
 		if o.has("along"): var d := c if o.along == "with" else -c if o.along == "against" else Vector2(-c.y, c.x); o.way = [[MID.x - d.x * float(o.get("run", 5.5)), MID.y - d.y * float(o.get("run", 5.5))], [MID.x + d.x * 6.0, MID.y + d.y * 6.0]]
 		way = PackedVector2Array(); for w: Array in o.way: way.append(Vector2(w[0], w[1]))
