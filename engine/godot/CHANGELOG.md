@@ -1,13 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## The ship's scrapes are a few long gouges (2 Jan, ships thread; NOT in the main game until Gary's yes)
-- What you will see: where the ship dragged along rock there are two to four long gouges that run one way: a round groove of bright metal, its upper wall in the shade, pale primer beside it, the lacquer broken off in flakes with a lifted edge. A light scrape is one thin line in matt paint. Before: a field of fine lines that knotted like wood grain wherever two marks met. Blows and dents stay as they were.
-- WHY: lowest mark of the ship in the catalogue (54): "a jagged tangle, like a stamped picture", "a few long gouges in one direction, with real depth and curled paint at their edges".
-- ROOT CAUSE: every scratch took its lines from one grain laid through the whole ship, along a direction read from the coarse box of marks. Between two marks that direction turns a little, and two metres from the middle of the ship a small turn moves the lines by centimetres.
-- HOW: `ship_scars.gd gouges()` joins what runs the same way on the same side into ONE scrape with a straight frame of its own, kept where it first caught, so it only grows while she drags on; the worst eight are drawn. `look/ship_scars.gdshaderinc scar_gouges()` draws them. The box now only says where the lacquer is rubbed matt.
+## The ship's scrapes are a few long gouges, cut through the layers of its coat (2 Jan, ships thread; NOT in the main game until Gary's yes)
+- What you will see: where the ship dragged along rock there are two to four long thin gouges that run one way. Each is a round groove: round it the paint is worn thin and deep in colour, then a pale strip of primer, a dark seam of undercoat, and brushed metal only along the bottom of the deepest. A light scrape only wears the paint. Before: a field of fine lines that knotted like wood grain wherever two marks met. Blows and dents stay as they were.
+- WHY: lowest mark of the ship in the catalogue (54): "a jagged tangle, like a stamped picture". Gary, 2 Jan 06:13 Bangkok, on the first version: "Yes, but fainter" (card) and "Right direction. But may need layers and refinement".
+- ROOT CAUSE of the tangle: every scratch took its lines from one grain laid through the whole ship, along a direction read from the coarse box of marks. Between two marks that direction turns a little, and two metres from the middle of the ship a small turn moves the lines by centimetres.
+- HOW: `ship_scars.gd gouges()` joins what runs the same way on the same side into ONE scrape with a straight frame of its own, kept where it first caught, so it only grows while she drags on; the worst eight are drawn. `look/ship_scars.gdshaderinc scar_gouges()`: how deep the groove is at a point says which layer lies bare there (`CUTS`), so the layers come by themselves, in the order they were laid on. Width and depth: `wide`, `deep`. The box of marks now only says where the lacquer is rubbed matt.
+- LEARNT: bare metal that mirrors the sky glows like a lamp at dusk: little mirror in a groove (`metal` .42), and its own light and dark painted by which wall looks up.
 - TOOLS: tools/ship_studio.gd takes `"scars"` (the knocks of ship_look.gd SCARS) as an order.
-- TESTS: test_ship_scars 23 (new S16, planted fault `tangle`). Weight of the hull on the M1: 18,695 to 19,202 instructions, 2.7 %.
-- Seen: knocks set by hand, and one scrape made by driving along a wall. NOT checked: time on the Mac.
+- TESTS: test_ship_scars 23 (new S16, planted fault `tangle`), test_sub_model 34, test_shader_slots 2. Weight of the hull on the M1: 18,695 to 19,256 instructions, 3.0 %.
+- Seen: knocks set by hand, one scrape made by driving along a wall, by day, at the blue hour, by moonlight. NOT checked: time on the Mac.
 
 ## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan, ships thread; in the main game on Gary's card of 05:37 Bangkok, "Yes, put it in")
 - What you will see: in shallow water the night round the ship is darker, the lamps draw a clear pool of light on the sand, the two displays are 40 % dimmer, and the hull is orange instead of grey brown. By day nothing changes.

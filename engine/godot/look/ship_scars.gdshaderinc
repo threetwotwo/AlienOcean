@@ -60,10 +60,12 @@ void scar_dent(vec3 at, vec3 n, float gum, float soft, out vec3 push, out vec3 g
 		bend = max(bend, hard * max(exp(-c * c), max(0.55 * fold, 0.8 * exp(-o * o)))); low = max(low, hard * clamp(1.0 - rho, 0.0, 1.0));
 	}
 }
-// The gouges of one scrape: up to four, side by side, all the way it went; the worst one goes from end to end, the others begin later and let go sooner. Each is a round groove, widest soon after it caught, running out thin. cut = bare metal in the groove, rim = the primer beside it and where the lacquer broke off in flakes, line = fine lines between them;
-// lean = how the light shall turn (slope of groove and lifted lacquer), wall = 1 the wall of the groove that looks up, -1 the one that looks down. px: m, one dot of the picture
-void scar_gouges(vec3 at, vec3 n, vec3 up, float hurt, float px, out float cut, out float rim, out float line, out float wall, out float curl, out vec3 lean) {
-	cut = 0.0; rim = 0.0; line = 0.0; wall = 0.0; curl = 0.0; lean = vec3(0.0);
+// The gouges of one scrape: up to four, side by side, all the way it went; the worst one goes from end to end, the others begin later and let go sooner. Each is a round groove, deepest soon after it caught, running out thin, and it CUTS through the coat in the order it was laid on (Gary, 2 Jan 2027: "Right direction. But may need layers
+// and refinement", "Yes, but fainter"): how deep it is at a point says what lies bare there, so a shallow one only wears the paint thin, a middling one shows primer, and metal lies only along the bottom of the deepest.
+// lay = how much shows of: paint worn thin, primer, dark undercoat, metal; line = fine lines between the gouges; wall = 1 on the wall of the groove that looks up, -1 on the one that looks down; edge = the steps between the layers, 1 lit, -1 in the shade; curl = the lacquer's lifted edge; lean = how the light shall turn. px: m, one dot of the picture
+const vec3 CUTS = vec3(0.22, 0.40, 0.52);      // how deep the lacquer, the primer, the undercoat reach (1 = the worst gouge at its deepest)
+void scar_gouges(vec3 at, vec3 n, vec3 up, float hurt, float px, out vec4 lay, out float line, out float wall, out float edge, out float curl, out float brush, out vec3 lean) {
+	lay = vec4(0.0); line = 0.0; wall = 0.0; edge = 0.0; curl = 0.0; brush = 0.5; lean = vec3(0.0);
 	for (int i = 0; i < gouges_n; i++) {
 		vec3 d = at - gouge_at[i].xyz, w = gouge_way[i].xyz, s = gouge_out[i].xyz, b = cross(w, s); float r = gouge_at[i].w, u = dot(d, w), v = dot(d, b), a = gouge_way[i].w, own = gouge_out[i].w; vec2 e = gouge_ends[i];
 		if (u < e.x || u > e.y || abs(v) > r || abs(dot(d, s)) > 0.6) continue;
@@ -71,11 +73,15 @@ void scar_gouges(vec3 at, vec3 n, vec3 up, float hurt, float px, out float cut, 
 		v += 0.10 * r * sin(u * 2.3 + own * 6.28);      // they swing a little, all together
 		float j = clamp(floor((v / r + 0.84) / 0.42), 0.0, 3.0), first = step(abs(j - 1.0 - floor(own * 1.99)), 0.5); vec3 k = fract(sin((own * 7.0 + j + 1.0) * vec3(12.99, 78.23, 37.72)) * 437.58);
 		float len = e.y - e.x, from = e.x + len * mix(0.06 + 0.34 * k.x, 0.0, first), to = e.y - len * mix(0.10 + 0.40 * k.y, 0.0, first), t = (u - from) / (to - from);
-		vec4 g = texture(scar_grain, vec2(u / 0.62 + k.z, 0.23 * j + own)), f = texture(scar_grain, vec2(u * 2.3 - abs(v) * 1.1, v * 4.0 + own)); float x = v - (-0.63 + 0.42 * j + 0.12 * (k.z - 0.5)) * r;      // g: how the groove swells along its way, f: how the lacquer holds beside it
-		float wide = mix(0.30 + 0.30 * k.z, 1.0, first) * mix(0.005, 0.017, smoothstep(0.28, 0.72, a)) * step(0.28 + 0.10 * (1.0 - first) * (1.0 + j), a) * smoothstep(0.0, 0.10, t) * sqrt(clamp(1.5 - 1.5 * t, 0.0, 1.0)) * on * (0.80 + 0.4 * g.g);
-		float flake = wide * (0.22 + 2.2 * smoothstep(0.50, 0.80, f.r) * smoothstep(0.35, 0.65, g.r)), q = abs(x) - wide, p = q - flake, soft = max(px * 0.6, 0.0007), seen = clamp(wide / max(0.45 * px, 1e-5), 0.0, 1.0), lip = max(0.0045, px * 0.9), side = sign(x);
-		float c = clamp(0.5 - 0.5 * q / soft, 0.0, 1.0) * seen, o = clamp(0.5 - 0.5 * p / soft, 0.0, 1.0) * seen, h = exp(-pow((p - 0.6 * lip) / (0.6 * lip), 2.0)) * seen * step(0.0005, wide);
-		lean += b * (1.3 * x / max(wide, 1e-4) * c * step(abs(x), wide * 1.3) - 0.9 * side * h * (1.0 - c)); wall = mix(wall, -clamp(x / max(wide, 1e-4), -1.0, 1.0) * dot(b, up), max(c, o * (1.0 - c))); curl = max(curl, h * (1.0 - o)) ; cut = max(cut, c); rim = max(rim, o);
+		vec4 g = texture(scar_grain, vec2(u / 1.9 + k.z, 0.23 * j + own)), f = texture(scar_grain, vec2(u * 2.3 - abs(v) * 1.1, v * 4.0 + own)); float x = v - (-0.63 + 0.42 * j + 0.12 * (k.z - 0.5)) * r;      // g: how the groove swells along its way, f: how the lacquer holds beside it
+		float bad = smoothstep(0.28, 0.72, a), deep = mix(0.30 + 0.35 * k.z, 1.0, first) * mix(0.34, 1.0, bad) * step(0.28 + 0.10 * (1.0 - first) * (1.0 + j), a) * smoothstep(0.0, 0.12, t) * sqrt(clamp(1.4 - 1.4 * t, 0.0, 1.0)) * on * (0.80 + 0.40 * g.g);
+		float wide = mix(0.0045, 0.0125, sqrt(deep)) * smoothstep(0.0, 0.10, deep), q = abs(x) / max(wide, 1e-4), side = sign(x), z = deep * (q < 1.0 ? 1.0 - q * q : 1.2 - 1.2 * q), step_ = px / max(wide, 1e-4) * deep;      // z: how deep it is cut here; step_: how much that changes from one dot of the picture to the next
+		float seen = clamp(wide / max(0.45 * px, 1e-5), 0.0, 1.0), soft = 0.9 * step_ + 0.012, chip = 0.42 * deep * smoothstep(0.50, 0.78, f.r) * smoothstep(0.38, 0.62, g.r), z1 = z + chip + 0.06 * (f.g - 0.5), z2 = z + 0.10 * (f.b - 0.5) + 0.12 * (g.b - 0.5);
+		vec4 c = vec4(smoothstep(-1.3 * deep - 0.02, CUTS.x, z1) * step(0.01, deep), clamp(vec3(z1, z2, z2) - CUTS, -soft, soft) / (2.0 * soft) + 0.5) * seen; c.z *= c.y; c.w *= c.z;
+		float ew = max(0.035, 0.9 * step_), h1 = (z1 - CUTS.x) / ew, h2 = (z2 - CUTS.y) / ew, over = side * dot(b, up), far = seen * (1.0 - smoothstep(0.005, 0.014, px));
+		float in1 = exp(-(h1 - 0.9) * (h1 - 0.9)), in2 = exp(-(h2 - 0.9) * (h2 - 0.9)) * step(0.35, deep), out1 = exp(-(h1 + 1.1) * (h1 + 1.1)) * step(0.05, deep);      // just inside the two steps, and on the lacquer just outside
+		lean += b * side * (0.75 * min(q, 1.0) * c.y + (0.55 * in1 + 0.35 * in2 - 0.55 * out1) * far); wall = mix(wall, -clamp(x / max(wide, 1e-4), -1.0, 1.0) * dot(b, up), c.y); edge = mix(edge, -over * min(in1 + 0.7 * in2, 1.0), max(in1, in2) * far); curl = max(curl, out1 * seen); lay = max(lay, c);
+		brush = mix(brush, texture(scar_grain, vec2(u / 1.7 + own, v / 0.040)).r, c.w * (1.0 - smoothstep(0.002, 0.006, px)));
 		float m = smoothstep(0.60, 0.72, texture(scar_grain, vec2(u / 3.1 + own, v / 0.11 + own * 3.0)).r) * smoothstep(1.0, 0.4, abs(v) / r) * smoothstep(0.0, 0.2, (u - e.x) / len) * smoothstep(0.0, 0.3, (e.y - u) / len); line = max(line, m * on * (1.0 - smoothstep(0.004, 0.012, px)));
 	}
 }
@@ -98,7 +104,7 @@ void ship_scars(vec3 at, vec3 n, inout float open, float kind, mat3 to_eye, vec3
 		float gone = clamp(t / soft + 0.5, 0.0, 1.0), coat = clamp((t - wide) / soft + 0.5, 0.0, 1.0), bare = clamp((t - wide - dark) / soft + 0.5, 0.0, 1.0);
 		float gum = smoothstep(0.55, 0.61, kind) * (1.0 - metal), frame = max(smoothstep(0.43, 0.47, kind) * (1.0 - gum), metal), lacquer = 1.0 - max(frame, gum);
 		// 1 the paint that is still there: matt and a little pale where it was rubbed, fine lines in it, and worn thin, deeper in colour, before it breaks
-		float scuff = smoothstep(0.03, 0.40, s.a), thin = smoothstep(mix(-0.24, -0.09, drag), 0.0, t) * lacquer * mix(0.6, 1.0, own), cut, torn, hair, wall, curl; vec3 lean; scar_gouges(at, n, up, hurt, px, cut, torn, hair, wall, curl, lean);
+		float scuff = smoothstep(0.03, 0.40, s.a), thin = smoothstep(mix(-0.24, -0.09, drag), 0.0, t) * lacquer * mix(0.6, 1.0, own), hair, wall, edge2, curl, fine; vec4 lay; vec3 lean; scar_gouges(at, n, up, hurt, px, lay, hair, wall, edge2, curl, fine, lean);
 		base = mix(base, base * 0.86 + 0.05, scuff * 0.6 * lacquer); base = mix(base, base * 1.15 + 0.14, hair * 0.75 * lacquer); base = mix(base, base * base * 0.62 + base * 0.10, thin * 0.75); rough = mix(rough, 0.60, max(scuff * 0.7, hair * 0.5));
 		// 2 what lies under it
 		vec3 pale = mix(scar_primer * (0.86 + 0.28 * own2), base * 1.25 + 0.03, frame), low_ = mix(scar_coat, base * 0.8, frame);
@@ -111,8 +117,11 @@ void ship_scars(vec3 at, vec3 n, inout float open, float kind, mat3 to_eye, vec3
 		base = mix(base, pale, gone); base = mix(base, low_, coat); base = mix(base, raw, bare); rough = mix(rough, 0.8, gone); rough = mix(rough, 0.62, coat); rough = mix(rough, mix(mix(0.42, mix(0.38, 0.30, drag), deep) + 0.25 * gouge, 0.8, gum), bare); metal = mix(metal, 0.95 - 0.5 * gouge, bare * (1.0 - gum));
 		float edge = (1.0 - blur) * smoothstep(0.20, 0.55, s.a) * (1.0 - gum) * mix(1.0, 0.22, drag); base *= 1.0 - 0.72 * smoothstep(-0.1, 0.8, over) * edge * max(exp(-pow(max(t, 0.0) / (w1 * 2.2), 2.0)) * smoothstep(-w1, 0.0, t), 0.6 * step2);      // the shadow the lifted edge throws down into the hole
 		base = mix(base, base * 1.2 + 0.06, smoothstep(0.1, 0.8, -over) * fall * edge * 0.8);      // the lower edge is lit: cut paint is pale
-		// 4 the gouges, through all of it: primer where the lacquer broke away beside them, bright metal in the groove, its upper wall in the shade and its lower one in the light, the lacquer's lifted edge catching the light
-		base = mix(base, pale * (1.0 - 0.45 * smoothstep(0.0, 0.8, -wall)), torn * mix(1.0, 0.5, gum)); rough = mix(rough, 0.8, torn); base = mix(base, mix(scar_metal, base * 0.70 + 0.22, gum) * (0.86 + 0.42 * wall), cut); rough = mix(rough, mix(0.34, 0.8, gum), cut); metal = mix(metal, 0.62, cut * (1.0 - gum)); base = mix(base, base * 1.25 + 0.10, curl * lacquer * 0.7);
+		// 4 the gouges, layer by layer: paint worn thin and deep in colour, pale primer, the dark undercoat as a thin uneven seam, metal brushed the way it was dragged; the groove's upper wall in the shade, its lower one in the light, a thin shadow under every edge that looks down
+		base = mix(base, base * base * 0.62 + base * 0.10, lay.x * 0.85 * lacquer); rough = mix(rough, 0.62, lay.x * 0.8);
+		base = mix(base, pale * 0.66 * (1.0 + 0.30 * wall), lay.y * mix(1.0, 0.5, gum)); rough = mix(rough, 0.82, lay.y); base = mix(base, low_ * 1.3, lay.z); rough = mix(rough, 0.6, lay.z);
+		base = mix(base, mix(scar_metal, base * 0.70 + 0.22, gum) * (0.44 + 0.22 * wall) * (0.60 + 0.80 * fine), lay.w); rough = mix(rough, mix(0.40, 0.8, gum), lay.w); metal = mix(metal, 0.42, lay.w * (1.0 - gum));
+		base = mix(base, edge2 > 0.0 ? base * 1.20 + 0.03 : base * 0.45, abs(edge2) * 0.7 * (1.0 - gum)); base = mix(base, base * 1.22 + 0.07, curl * lacquer * 0.6);
 		n = normalize(n - tilt - lean * (1.0 - 0.6 * gum)); face = normalize(to_eye * n);
 	}
 	if (dot(slope, slope) > 0.0) { face = normalize(to_eye * (n - slope)); float k = smoothstep(0.0, 0.7, low); open *= 1.0 - 0.6 * k; base *= 1.0 - 0.22 * k; }
