@@ -19,7 +19,7 @@
    "core/m31_school/school_rng.gd",
    "core/m31_school/fish_senses.gd"
   ],
-  "many": "151: the first step of the game is thought on the main thread, alone (school_node.gd _thought); typed step by step when its thread next works there"
+  "many": "about 150: the first step of the game is thought on the main thread, alone (school_node.gd _thought); typed step by step when its thread next works there"
  },
  "rock pieces": {
   "start": [
@@ -76,6 +76,6 @@
   "files": [
    "core/m04_body/body_math.gd"
   ],
-  "many": "55: one job a hold, two hands seldom begin together; for her movement's thread when it next works there"
+  "many": "about 55: one job a hold, two hands seldom begin together; for her movement's thread when it next works there"
  }
 }

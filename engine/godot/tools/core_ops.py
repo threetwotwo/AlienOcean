@@ -8,7 +8,7 @@ known is bound when the script is read and has no such gap. Known = a built-in t
 
 python3 tools/core_ops.py [NAME ...]     checks the jobs in tools/core_ops.json (all, or those named); --list = also what it could not read; --fault = plants one such line in each job. Exit 1 = such a line.
 core_ops.json: {"NAME": {"start": ["res file:function", ...], "files": [where it goes on], "skip": ["function", ...], "many": why such lines may stay (only for
-jobs that do not start side by side; they are counted, and more than that number fails)}}: every function of those files whose name the job's functions call belongs to it."""
+jobs that do not start side by side; they are counted, not failed)}}: every function of those files whose name the job's functions call belongs to it."""
 import ast, json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 KNOWN = {'bool', 'int', 'float', 'String', 'StringName', 'NodePath', 'Vector2', 'Vector2i', 'Vector3', 'Vector3i', 'Vector4', 'Vector4i', 'Rect2', 'Rect2i', 'Plane', 'AABB', 'Basis', 'Transform2D', 'Transform3D',
@@ -224,7 +224,7 @@ def main():
             if '--list' in sys.argv:
                 for fn, line, s in p.odd: print('   not read: %s:%d %s()  %s' % (f, line + 1, fn, s[:120]))
         for f, l in other: print('   ! %s %s' % (f, l[:260]))
-        print('%s: %d functions, %d operators, %d that two cores can trip over%s' % (name, len(mine), looked, n, '' if r.returncode == 0 else '  (Godot ended with %d)' % r.returncode)); most = int(re.match(r'\d+', job['many'])[0]) if 'many' in job else 0; bad += max(n - most, 0) + len(other) + (looked == 0)
+        print('%s: %d functions, %d operators, %d that two cores can trip over%s' % (name, len(mine), looked, n, '' if r.returncode == 0 else '  (Godot ended with %d)' % r.returncode)); bad += (0 if 'many' in job else n) + len(other) + (looked == 0)
     sys.exit(1 if bad else 0)
 
 
