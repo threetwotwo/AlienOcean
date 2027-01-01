@@ -7,7 +7,7 @@
 - HOW: `ship_scars.gd gouges()` joins what runs the same way on the same side into ONE scrape with a straight frame of its own, kept where it first caught, so it only grows while she drags on; the worst eight are drawn. `look/ship_scars.gdshaderinc scar_gouges()` draws them. The box now only says where the lacquer is rubbed matt.
 - TOOLS: tools/ship_studio.gd takes `"scars"` (the knocks of ship_look.gd SCARS) as an order.
 - TESTS: test_ship_scars 23 (new S16, planted fault `tangle`). Weight of the hull on the M1: 18,695 to 19,202 instructions, 2.7 %.
-- NOT checked: a scrape made by driving along real rock, time on the Mac.
+- Seen: knocks set by hand, and one scrape made by driving along a wall. NOT checked: time on the Mac.
 
 ## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan, ships thread; in the main game on Gary's card of 05:37 Bangkok, "Yes, put it in")
 - What you will see: in shallow water the night round the ship is darker, the lamps draw a clear pool of light on the sand, the two displays are 40 % dimmer, and the hull is orange instead of grey brown. By day nothing changes.
