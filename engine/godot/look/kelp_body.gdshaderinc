@@ -23,6 +23,7 @@ uniform float seg_m = 3.0;
 uniform float clock = 0.0;            // game time, wrapped (s)
 uniform float leaf_wide = 0.31;
 uniform float stem_r = 0.009;
+uniform float stem_knot = 0.55;      // how much a stem swells where a leaf grows from it
 uniform float bulb_r = 0.046;
 uniform sampler2D leaf_skin : filter_linear_mipmap_anisotropic, repeat_disable;      // four grown leaves (tools/kelp/grow_leaf.py): lean, thickness, edge
 uniform float ruffle = 0.045;         // m: how far the edges wave
@@ -88,7 +89,7 @@ void vertex() {
 	float dist = ortho ? 0.0 : distance(p, CAMERA_POSITION_WORLD), px = dist * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), under = water_y - p.y; far_ = smoothstep(6.0, 22.0, dist); young = kelp_young(s, L);
 	vec3 wp = p, n = T; acr = T; lng = T; luv = vec2(0.0); bool gone = false;
 	if (stalk) {
-		vec3 h = normalize(cross(T, normalize(vec3(cos(ph), 0.12, sin(ph))))), hb = cross(T, h); float r = max(stem_r * (0.65 + 0.75 * h11(ph * 9.1)) * (1.0 + 0.6 * gilt) * mix(1.25, 0.45, s / L) * mix(0.25, 1.0, smoothstep(0.0, 0.5, L - s)), 0.55 * px); n = h * cos(COLOR.b * TAU) + hb * sin(COLOR.b * TAU); wp = p + n * r; acr = n;
+		vec3 h = normalize(cross(T, normalize(vec3(cos(ph), 0.12, sin(ph))))), hb = cross(T, h); float r = max(stem_r * (0.65 + 0.75 * h11(ph * 9.1)) * (1.0 + 0.6 * gilt * smoothstep(1.5, 5.0, dist)) * (1.0 + stem_knot * pow(max(cos(PI * (UV.y * 9.0 - 0.5)), 0.0), 60.0)) * mix(1.25, 0.45, s / L) * mix(0.25, 1.0, smoothstep(0.0, 0.5, L - s)), 0.55 * px); n = h * cos(COLOR.b * TAU) + hb * sin(COLOR.b * TAU); wp = p + n * r; acr = n; luv = vec2(COLOR.b, s);
 	} else {
 		float top_ = smoothstep(3.5, 1.0, under), keep = mix(1.0, thin_min, smoothstep(thin_from, thin_to, dist) * (1.0 - 0.75 * top_)), has = COLOR.a, left = clamp(6.0 - 5.0 * own * has / min(keep, has), 0.0, 1.0); keep = min(keep, has);
 		KelpLeaf q = kelp_leaf(T, lean, s, st, UV2.x, own, INSTANCE_CUSTOM.y, under, left); float slim = q.slim, size = q.size, len = q.len, bl = q.bl, amp = q.amp; vec3 d0 = q.d0, d1 = q.d1, side = q.side; gone = slim < 1e-3;
@@ -134,6 +135,8 @@ float level_(vec3 now, vec3 low) { const vec3 W = vec3(0.2126, 0.7152, 0.0722); 
 
 uniform sampler2D leaf_in : filter_linear_mipmap_anisotropic, repeat_disable;      // what lies in a near leaf: how high its skin stands, its pigment, the crust on it
 uniform vec3 col_crust : source_color = vec3(0.50, 0.55, 0.42);
+// soft flecks on something round: across, along; it closes on itself after so many cells across
+float ring_noise(vec2 p, float round_) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); float a = mod(i.x, round_), b = mod(i.x + 1.0, round_), c = mod(i.y, 89.0) * 11.0, d = mod(i.y + 1.0, 89.0) * 11.0; return mix(mix(h11(a + c), h11(b + c), f.x), mix(h11(a + d), h11(b + d), f.x), f.y); }      // (whole numbers only: two cells must agree on their border to the last bit, else flecks end in a hard cut)
 void fragment() {
 #ifdef NEAR
 	{ float to_lens = part > 0.25 && part < 0.75 ? near_ : length(VERTEX); if (to_lens < 0.24 && fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588238 * floor(mod(TIME * 60.0, 8.0)), vec2(0.06711056, 0.00583715)))) > smoothstep(0.10, 0.24, to_lens)) discard; }      // what all but touches the lens thins away: a leaf there is a flat yellow slab over half the picture
@@ -148,6 +151,14 @@ void fragment() {
 		vec3 in_ = texture(leaf_in, vec2((kind + 0.5 + 0.496 * edge * turn * EDGE) * 0.25, along)).rgb; high = dot(normalize(nrm), CAMERA_POSITION_WORLD - wpos) < 0.0 ? 1.0 - in_.r : in_.r; pigment = in_.g; crust = 0.75 * in_.b * smoothstep(0.50, 0.85, h11(own * 23.0)) * (1.0 - young); lip = 1.0 - smoothstep(0.56, 0.90, k.a);
 		vec2 g = (k.rg - 0.5) * 2.5 * ridge; n = normalize(n + normalize(acr) * g.x * turn + normalize(lng) * g.y); hill = k.b; rim = smoothstep(0.62, 0.95, abs(edge));
 	} else { float s = sin(luv.x * TAU * 5.0 + along * 9.0 + sin(along * 31.0) * 0.8) * (1.0 - smoothstep(0.004, 0.02, length(fwidth(wpos)))); n = normalize(n + cross(n, normalize(lng)) * s * 0.08); hill = 0.5 + 0.2 * s; }
+	float mott = 0.5, scab = 0.0;
+#ifdef NEAR
+	if (part < 0.25) {      // a stem close up (photos plans/kelp/ref/close): smooth and wet, amber to brown in soft long flecks, here and there a pale crust
+		float id_ = own * 91.0; mott = 0.6 * ring_noise(vec2(luv.x * 4.0, luv.y * 9.0 + id_), 4.0) + 0.4 * ring_noise(vec2(luv.x * 9.0, luv.y * 17.0 + id_ * 1.3), 9.0);
+		float q = ring_noise(vec2(luv.x * 7.0, luv.y * 38.0 + id_ * 0.7), 7.0); scab = smoothstep(0.62, 0.74, 0.55 * q + 0.45 * ring_noise(vec2(luv.x * 3.0, luv.y * 3.1 + id_ * 1.7), 3.0)); hill = mott;
+		n = normalize(n + cross(n, normalize(lng)) * (q - 0.5) * 0.25 + normalize(lng) * (mott - 0.5) * 0.20);
+	}
+#endif
 	float faced_ = n.y * (leaf && dot(n, CAMERA_POSITION_WORLD - wpos) < 0.0 ? -1.0 : 1.0);
 	v_soft = normalize((VIEW_MATRIX * vec4(normalize(mix(n, normalize(nrm), soft_skin)), 0.0)).xyz);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -155,6 +166,7 @@ void fragment() {
 	vec3 c = leaf ? mix(mix(col_leaf, col_old, 0.35 * old), col_young, max(max(0.7 * young, 0.55 * smoothstep(0.30, 0.0, along)), 0.20 * rim)) : col_stem; if (part > 0.25 && !leaf) c = mix(col_stem, col_young, 0.42) * 1.15;      // a bulb is full of gas: thin-walled and pale, the brightest thing on the plant
 	{ float hue_ = h11(own * 37.0); c = mix(c, c * vec3(0.62, 0.92, 0.75), smoothstep(0.55, 0.0, hue_) * 0.8); c = mix(c, c * vec3(0.98, 0.74, 0.55), smoothstep(0.72, 1.0, hue_) * 0.6); } c *= (1.0 + tone * vec3(0.46, -0.08, 0.10)) * (0.78 + 0.5 * h11(own * 71.0));      // from olive green to amber brown, leaf by leaf
 	if (gilt > 0.0) c = mix(c, leaf ? mix(mix(c, col_young, 0.75) * 1.15, vec3(0.95, 0.62, 0.13), smoothstep(0.45, 0.85, abs(edge))) : vec3(0.88, 0.80, 0.50), gilt);
+	if (part < 0.25) { c *= mix(vec3(0.62, 0.55, 0.45), vec3(1.55, 1.42, 1.15), smoothstep(0.25, 0.75, mott)); c = mix(c, col_crust * 0.7, 0.7 * scab); }
 	 if (leaf) c *= mix(mix(0.88, 1.12, hill), 1.0, far_);
 	float fold = mix(0.68, 1.12, smoothstep(0.15, 0.75, high));      // light finds its way into a fold less than onto a hill
 	if (leaf) { c *= mix(1.25, 0.72, pigment) * fold; c = mix(c, col_young * 1.2, 0.7 * lip); c = mix(c, col_crust * mix(0.8, 1.0, high), crust); } else fold = 1.0;
@@ -172,7 +184,7 @@ void fragment() {
 	float near_k = mix(leaf ? 0.45 : 0.30, leaf ? 1.0 : 0.6, smoothstep(0.5, 3.0, length(VERTEX)));      // a leaf that fills the picture shows its skin, not a sheet of light; a bulb has a thick wall
 	float above = mix(0.55, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * mix(1.0, fold, 0.5) * (0.24 + 0.76 * deep_ * mix(0.5, 1.0, open_));      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
 	EMISSION += under_ * (c * shade_k * above * mix(vec3(1.0), v_pass, 0.5) + v_pass * mix(v_pass, vec3(1.0), 0.6) * glow_through * near_k * (mix(0.35, 1.0, behind) + sunward * pow(max(dot(look_, water_sun_w), 0.0), 2.0)));      // it has come through leaves above already: coloured twice
-	{ vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), m = normalize(mix(n, normalize(nrm), 0.72)); m *= m.y < 0.0 ? -1.0 : 1.0; float up_ = 0.12 * smoothstep(0.0, 0.8, reflect(-V, m).y) + 2.4 * smoothstep(0.80, 0.98, reflect(-V, m).y), fres = (leaf ? 0.10 : 0.16) + 0.85 * pow(1.0 - abs(dot(V, m)), 4.0); EMISSION += back * mix(vec3(0.6), c / max(max(c.r, c.g), 1e-3), 0.55) * up_ * fres * wet * (1.0 - far_) * mix(0.5, 1.0, open_); }
+	{ vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), m = normalize(mix(n, normalize(nrm), 0.72)); m *= m.y < 0.0 ? -1.0 : 1.0; float up_ = 0.12 * smoothstep(0.0, 0.8, reflect(-V, m).y) + 2.4 * smoothstep(0.80, 0.98, reflect(-V, m).y), fres = (leaf ? 0.10 : 0.16) + 0.85 * pow(1.0 - abs(dot(V, m)), 4.0); if (part < 0.25) up_ += 1.6 * (1.0 - 0.6 * scab); EMISSION += back * mix(vec3(0.6), c / max(max(c.r, c.g), 1e-3), 0.55) * up_ * fres * wet * (1.0 - far_) * mix(0.5, 1.0, open_); }
 	BACKLIGHT = vec3(through_k * near_k);
 }
 
