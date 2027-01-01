@@ -4,7 +4,7 @@
 extends SceneTree
 const CM := preload("res://fish/creature_school_mesh.gd"); const FarFish := preload("res://fish/far_mesh.gd")
 const AWAY := 0.006     # of the body's skin at most may look more than 72 degrees away from its own corners' normals (0.004 on the day; 0.010 with the folds left in); the smallest body's 24 large faces 12 %
-const SIZE := 0.1       # ... and its height and length differ from the export's last level (a cowfish 0.2: its horns; the smallest, for under 14 px, twice as much; a Moorish idol there 0.35: the thread of its banner)
+const SIZE := 0.1       # ... and its height and length differ from the export's last level (the smallest, for under 14 px, twice as much; a Moorish idol there 0.35: the thread of its banner). A cowfish may take ten triangles more: its horns
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args(); var fault := u[u.find("--fault") + 1] if u.has("--fault") else ""; var bad := 0; var n := 0; var worst := 0.0; var most := {}
 	FarFish.turns = fault != "fold"; FarFish.shuts = fault != "torn"
@@ -18,8 +18,8 @@ func _initialize() -> void:
 			most[q] = maxi(most.get(q, 0), all)
 			if got.x > (AWAY if q != FarFish.LEAST else 0.12): say.append("%.1f %% of its skin looks away" % (100.0 * got.x))
 			if got.y > 0.0: say.append("%d open edges" % int(got.y))
-			for k in 2: if absf(y[k] / x[k] - 1.0) > (0.2 if sp.begins_with("lactoria") else 0.35 if sp.begins_with("zanclus") and q == FarFish.LEAST else 2.0 * SIZE if q == FarFish.LEAST else SIZE): say.append("%.2f of its %s" % [y[k] / x[k], ["length", "height"][k]])
-			if all > (q.x + q.y) * 3 / 2: say.append("%d triangles" % all)
+			for k in 2: if absf(y[k] / x[k] - 1.0) > (0.35 if sp.begins_with("zanclus") and q == FarFish.LEAST else 2.0 * SIZE if q == FarFish.LEAST else SIZE): say.append("%.2f of its %s" % [y[k] / x[k], ["length", "height"][k]])
+			if all > (q.x + q.y) * 3 / 2 + (10 if sp.begins_with("lactoria") else 0): say.append("%d triangles" % all)
 			if not say.is_empty(): bad += 1; print("   ", sp, " ", q.x + q.y, ": ", ", ".join(say))
 	print("%s L13 the simple bodies of %d species are whole: closed, of the fish's own size, at most %.1f %% of the skin looks away from its own corners (limit %.1f), at most %s triangles" % ["PASS" if bad == 0 and n >= 15 else "FAIL", n, 100.0 * worst, 100.0 * AWAY, most.values()])
 	quit(1 if bad > 0 or n < 15 else 0)

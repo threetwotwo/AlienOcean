@@ -190,6 +190,10 @@ static func _fewer(a: Array, tris: int, fins: bool) -> Array:
 			eyes[piece].append_array(PackedInt32Array(q))
 		else: w.append_array(PackedInt32Array(q))
 	if w.is_empty(): return []
+	var main := AABB(p[w[0]], Vector3.ZERO); for q in w: main = main.expand(p[q])
+	for k in eyes.keys():      # a small piece that stands out of the rest is the tip of a horn, not an eye (a cowfish's horns were cut short by it until 1 Jan 2027)
+		var all_ := main; for q in eyes[k]: all_ = all_.expand(p[q])
+		if (all_.size - main.size)[(all_.size - main.size).max_axis_index()] > 0.02 * main.size.x: w.append_array(eyes[k]); eyes.erase(k)
 	var on := PackedInt32Array()      # the eyes, each a plain round plate, a hair's breadth off the head that is closed under it
 	for k in eyes:
 		var e := _fin_sheets(p, eyes[k], clampi(tris / 25, 4, 6)); var n := Vector3.ZERO; for t in range(0, e.size(), 3): n += (p[e[t + 2]] - p[e[t]]).cross(p[e[t + 1]] - p[e[t]])
