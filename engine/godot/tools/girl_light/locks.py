@@ -24,7 +24,7 @@ CURLS=[(0,.0085,.034,1.0),(2.1,.0095,.031,.93),(4.2,.0085,.030,.87),(1.2,.0115,.
 STIFF={1:1.9,2:1.35,3:.95,4:.90,5:6.,6:3.2,7:2.0,8:9.}      # the fringe lies in the still air of her helmet, the curl holds its shape; the two rows underneath give less than those over them, or their ends came through as she set off
 class Lock:
     def __init__(s,**k): s.__dict__.update(dict(w=.034,th=.42,d=.0,flick=0.,wave=.0,sweep=0.,root=.55,tip=1.0,tw=0.,kind=0,free=.4,tone=0.,lay=0.,rise=0.,rise0=0.,full=0.,lift=None,top=None,thin=None),**k)
-NECK=15; NECK_W=.030      # locks in the row close to her neck, and how broad: at .056 six lay on one another, more than there is room for
+NECK=15; NECK_W=.030; NECK_IN=.057      # locks in the row close to her neck, and how broad and how far in under the outline: at .056 m broad six lay on one another, more than there is room for
 ORDER=(1,2,6,5,3,4,8,7); LAID=int(__import__('os').environ.get('HAIR_LAID','1'))      # in which order the kinds of lock are laid on her head
 CROWN=[.30,.55,.85,1.05,1.0]      # how thick a hank is on its way from the whorl
 SMOOTH=.60; SHUT=.22      # and how dark the deepest place between two locks gets
@@ -98,10 +98,11 @@ def strands(L,g,most=9):
 def rings(L):
     if L.kind==7: return (R*2-3,S+2)
     return (int(np.clip(round(np.linalg.norm(np.diff(L.P,axis=0),axis=1).sum()/(.0070 if L.kind==6 else .0125)*R/20),max(6,R*.6),R*1.5)),S) if R>12 else (R,S)      # a long lock gets more rings than a short one      # the curl bends most and stands against the open water
+LAP=.0012      # m: every second strand of a hank lies this much deeper than its neighbours. Pressed flat side by side they came up through each other in turn, and the seam between them was a dotted line (1 Jan 2027)
 def body(L,g,most=9):
     """points of every strand of the hank: place, triangles, t along the hank, x across, in or out, way, tone, strand count"""
     Rn,Sn=rings(L); V=[];F=[];tt=[];xx=[];yy=[];TT=[];to=[];ux=[];NN=[];LA=[];AC=[]; n=0
-    for (P,N,w0,e,tone,ox) in strands(L,g,most):
+    for k_,(P,N,w0,e,tone,ox) in enumerate(strands(L,g,most)):
         q=soft(np.linspace(0,1,Rn))*e; s0=np.linspace(0,1,len(P)); P=np.stack([np.interp(q,s0,P[:,k]) for k in range(3)],1); N=np.stack([np.interp(q,s0,N[:,k]) for k in range(3)],1); T=nm(np.gradient(P,axis=0)); N=nm(N-(N*T).sum(1)[:,None]*T); B=np.cross(T,N); t=soft(np.linspace(0,1,Rn))
         w=w0*np.interp(t,PROF[0],[L.root]+PROF[1][1:])*slim(L,t)*fuller(L,t); th=max(L.th,.44); h=w*th*(np.interp(t,[0,.22,.45,.72,1],CROWN) if L.kind in (3,5) else np.interp(t,[0,.25,.7,1],[.55,1,1.05,1.0])); f=np.linspace(0,2*np.pi,Sn,endpoint=False); x=np.cos(f); y=np.sin(f); y=np.where(y>0,np.abs(y)**.85,-.55*np.abs(y))
         if L.kind==6: P=off_face(under(P,h,w,B),h,B,w,L.lay)
@@ -110,6 +111,7 @@ def body(L,g,most=9):
         X=P[:,None]+(w/2)[:,None,None]*x[None,:,None]*B[:,None]+(h/2)[:,None,None]*y[None,:,None]*N[:,None]; hi=(h/2)[:,None]*(y+.55)[None]; X=lies(X,hi,np.repeat(t[:,None],Sn,1)) if L.kind<7 else X; b0=P[0]
         xa=x[None]*w[:,None]/2+ox/1000.; AC.append(np.r_[xa.ravel(),ox/1000.,ox/1000.])      # where across the lock each point really is: a tip is narrow
         if L.lift is not None: X,w_=lay.moved(X.reshape(-1,3),L,np.repeat(q,Sn),xa.ravel()); X=X.reshape(Rn,Sn,3); hi=hi*w_.reshape(Rn,Sn); X=lies(X,hi,np.repeat(t[:,None],Sn,1)); b0=X[0].mean(0)      # how it lies among the others (lay.py)
+        if L.kind<7 and k_%2: X=X-N[:,None]*(LAP*ss(.0,.08,t))[:,None,None]; b0=X[0].mean(0)
         hd=np.broadcast_to((h/2)[:,None]*(1-y)[None],hi.shape)*(w_.reshape(Rn,Sn) if L.lift is not None else 1); LA.append(np.c_[np.r_[hi.ravel(),0,0],np.r_[hd.ravel(),0,0]]); V.append(np.vstack([X.reshape(-1,3),b0-T[0]*.004,X[-1].mean(0)+T[-1]*.0012])); m=Rn*Sn; f_=[]
         for i in range(Rn-1):
             for j in range(Sn): p,r=i*Sn+j,i*Sn+(j+1)%Sn; f_+=[(p,r,p+Sn),(r,r+Sn,p+Sn)]
@@ -184,7 +186,7 @@ def grow(seed=7,**K):
     LK.append(Lock(P=CURL,w=.05,th=.72,kind=7,tone=0.,root=.95))
     # a second row close to her neck fills what the first leaves open there (29 Dec 2026, Gary: "At the base of the neck add more locks to cover the sparse area a bit more"). Its own dice, so nothing else moves
     g0=g; g=np.random.default_rng(29)
-    for i,x in enumerate(np.linspace(-98,98,NECK)): one(x+g.normal(0,2.5),1.405,1.233+g.uniform(-.006,.006)+.018*(abs(x)/98)**1.6,.057,NECK_W*(1.12 if i%2 else .92),False,1,sweep=-np.sign(x)*.05+g.normal(0,.05),flick=g.uniform(-.002,.006),wave=g.normal(0,.006),tone=-.20+g.normal(0,.05),tw=g.normal(0,.3))
+    for i,x in enumerate(np.linspace(-98,98,NECK)): one(x+g.normal(0,2.5),1.405,1.233+g.uniform(-.006,.006)+.018*(abs(x)/98)**1.6,NECK_IN,NECK_W*(1.12 if i%2 else .92),False,1,sweep=-np.sign(x)*.05+g.normal(0,.05),flick=g.uniform(-.002,.006),wave=g.normal(0,.006),tone=-.20+g.normal(0,.05),tw=g.normal(0,.3))
     g=g0
     if LAID:
         global lay; import lay; w=lambda i:(ORDER.index(LK[i].kind),0 if LK[i].kind!=1 else -(i>=len(LK)-NECK),-LK[i].w if LK[i].kind in (3,4) else 0,LK[i].lay if LK[i].kind==6 else 0); lay.lay(LK,sorted(range(len(LK)),key=w))
