@@ -35,7 +35,10 @@ func tick(dt: float) -> void:
 	if n == 0: now = 0.0      # (the slots keep the moment in half precision: after a quarter of an hour its steps were half a second)
 
 ## Something of half-width r passes p at v for dt. What is smaller than SMALL sets off smaller and fainter flashes, or a fish of ten centimetres carries lamps.
+## Where the game's own plankton lives (adapters/godot/plankton.gd) it takes the stirring over and no ball is made: these were its stand-in, and beside it, under a star night's wide open eye, they stood round her
+## as blunt white eggs (Gary, 30 Dec: "white orbs when she swims")
 func stir(p: Vector3, v: Vector3, r: float, dt: float) -> void:
+	if Plankton.lives(): Plankton.live.tell(p, v, r); return
 	var sp := v.length()
 	if sp < FROM_V: return
 	var k := clampf((sp - FROM_V) / 1.0, 0.0, 1.6)
@@ -49,3 +52,8 @@ func stir(p: Vector3, v: Vector3, r: float, dt: float) -> void:
 	multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * _rng.randf_range(0.02, 0.045) * few), p + side - v / sp * r * _rng.randf_range(0.0, 2.0)))
 	multimesh.set_instance_custom_data(i, Color(now, STRENGTH * few * (0.35 + k) * _rng.randf_range(0.4, 1.6), fade, _rng.randf()))
 	made += 1
+
+## She: five places round her. The game's plankton knows her limbs itself
+func stir_her(p: Vector3, v: Vector3, dt: float) -> void:
+	if Plankton.lives(): return
+	for k in 5: stir(p + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, v, 0.22, dt)
