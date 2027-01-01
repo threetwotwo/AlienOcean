@@ -1,8 +1,8 @@
 ## Every crab's and shrimp's own movement, filmed on grey stand-ins in a bare tank (crab and shrimp movement thread, 28 Dec 2026), as tools/fish_gaits.gd does for fish. AO_SHELL_WAYS=0 or old=1: as it was before.
-##   xvfb-run -a godot --path engine/godot --rendering-driver vulkan --resolution 640x360 --script res://tools/shell_ways_film.gd -- OUT KIND[,KIND] [wears=cleaner_shrimp] [secs=14] [seed=1] [coat] [act=pick] [her=4:9] [rush=9.5] [near=0.5] [from=side|front|q|top] [fps=24] [wide=0.2] [aim=0.03] [follow=1.2] [look]
+##   xvfb-run -a godot --path engine/godot --rendering-driver vulkan --resolution 640x360 --script res://tools/shell_ways_film.gd -- OUT KIND[,KIND] [wears=cleaner_shrimp] [secs=14] [seed=1] [coat] [act=pick] [her=4:9] [rush=9.5] [near=0.5] [from=side|front|q|top|back] [fps=24] [wide=0.2] [aim=0.03] [follow=1.2] [look]
 ## act: it does only that. her=a:b she is there from second a to b, before it, `near` metres off; rush: at that second she darts at it. Out: OUT/KIND/f0000.jpg ...
 extends SceneTree
-const SIDES := {"q": Vector3(-0.75, 0.38, -0.75), "side": Vector3(-1, 0.16, -0.22), "front": Vector3(-0.12, 0.30, -1), "top": Vector3(-0.1, 1, -0.2)}
+const SIDES := {"q": Vector3(-0.75, 0.38, -0.75), "side": Vector3(-1, 0.16, -0.22), "front": Vector3(-0.12, 0.30, -1), "top": Vector3(-0.1, 1, -0.2), "back": Vector3(-0.45, 0.42, 1)}
 var out := ""; var who: PackedStringArray; var opt := {}; var at := -1; var f := 0; var a: ShellAnimal; var mind; var cam: Camera3D; var dt := 1.0 / 24.0; var aim := Vector3.ZERO; var way := Vector3.ONE; var far := 0.3; var t := 0.0; var old := false; var tag := {}
 
 func _initialize() -> void:
