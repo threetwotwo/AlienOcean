@@ -288,6 +288,16 @@ def warts(P, size, seed):
     return s - 0.17
 
 
+TIPS = 0.08           # NUM: the share of light the grains' tops hold on average: taken off again, so grains leave the coat as light as it was
+GRANULES_OFF_LIPS = 1.1, 2.2      # ESTIMATE, same photos: from the lips to where the grains are whole (half widths of the mouth): lips are smooth, and so are horns
+
+
+def granules(P, size):
+    """the raised grains of a skin without scales, one to `size` (SL), none quite alike -> (how high, mean 0; how much of a pale top, 0..1). A cowfish's skin is set with them close, each with a paler top, and by
+    them a living one reads as skin and not as a toy (iNaturalist 71774986, 767886585)"""
+    w = warts(P, size, 131); return w, smooth(0.04, 0.55, w)
+
+
 LEAN_GROUP = 4.0      # how fast the common lean drifts along the skin (scales to a radian: a dozen on, it leans the other way)
 
 
