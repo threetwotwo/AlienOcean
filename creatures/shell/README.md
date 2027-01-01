@@ -139,3 +139,17 @@ A fan's hairs end where they would cross what the eyes look at: a cone in front 
 - The bright window in the eye is white in its core with a blue hem and a soft edge. A flat blue disc reads as a sticker.
 - The pupil needs a colour round it that is clearly lighter than it is: deep gold beside a red brow, not brown.
 - Two round marks side by side anywhere near the face (mouth plates, arm joints) are a second face. Take them off.
+
+## A seat on a living thing (1.6, 29 Dec 2026)
+Gary, 29 Dec: "Wait for an anemone home". `engine/godot/adapters/godot/soft_perch.gd` seats any shell animal on any soft one (SoftLife); `blockout/blockout_perch.gd` puts it into a level (record "perch"); stage `tools/shell_on_soft.gd`; test `tests/test_soft_perch.gd`.
+- An animal set down on the anemone's skin sinks out of sight: its arms are 9 cm long, the crab is 4. Set down higher it stands on air. What is true in life is a balance: it presses the arms down and stands on them. So the seat works out the arms beside it
+  with the shader's own curve, tries 8 heights, and takes the one where most feet find an arm and no arm goes through the shell.
+- First the arms gave way through LeafMovers, as they do to a passing fish. They stood a finger away from it all round, and three judges of three said: it hovers. An arm that is touched does not flee, it LIES against what touches it. So the skin is told who sits there (`SoftLife.sit`,
+  round capsules for shell and claws) and each arm leans just as far as it must to lie against him: need = thickness of both less the distance, over the lever of that place on the arm; three places along it, twice over (`make_room` in look/soft_life.gdshader, `_given` here: the same numbers, test SP6).
+- Each arm leans away from where the animal STANDS, by its own root, not only off the nearest part of him: pushed off the nearest part, arms crossed before his face. One more capsule before the face keeps it free; arms there lean outward only.
+- Soft shade (`rest_shade`) lies on the arms where he and his feet touch them, point by point: that and the closed nest took the hovering away.
+- An arm starts in the flesh with a wide foot (`rooted`): lit as the flesh it grows out of, dim between its neighbours. Without it the bared feet beside the crab looked sawn off: the first thing all three judges named.
+- It rides: each tick the arms under its feet are asked how far the water has leaned them, and the animal is carried by their mean (ShellAnimal.carry). One sum of the waves for all feet is enough: no foot strays more than 2 mm from its own arm.
+- Its soft shade lies on the skin between the arms (`shade_on`), not on the arms: laid over them it was a dark staircase.
+- White on cream is lost from a metre: the crab's coat went from straw to clean porcelain (`china`), its red drops stay. Dark between the arms does the rest.
+- Look for the seat with the neighbours in mind: each clownfish has its own place to hide. Ask the family where (`nest`), and sit between two of them.
