@@ -40,7 +40,7 @@ func _run() -> void:
 			var p := way[k] + f * m * 0.25; sv.actors.her.pos = p; sv.actors.her.vel = f; cam.global_position = p; cam.look_at(p + f + Vector3(0.001, 0, 0)); for t in 8: step(1.0 / 32.0)
 			if m % 8 != 0: continue
 			for i in far.groups.size():
-				var g = far.groups[i]; if not g.on: continue
+				var g = far.groups[i]; if not g.node.visible: continue
 				var c := 0
 				for j in range(0, g.n, 3):
 					var at: Array = far.place(g, j); var to: Vector3 = at[0]; var dist := to.distance_to(p); close = minf(close, dist); var wide: float = 771.0 * g.bl * sin((to - p).angle_to(at[1])) / dist      # pixels of its side: end on it is a dot

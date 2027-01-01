@@ -1,177 +1,64 @@
-## A school fish for small pictures 0.2.0 (60 fps thread, 23 Dec 2026; 0.2.0 small fish thread, 1 Jan 2027): about 110 or 250 triangles from the export's last level (about 690), for what sees the schools a few
-## pixels long: the water's mirror (SeaMirror), the map of the soft shadows (MoverShade, 3 cm a pixel), and the eye itself (FishSchool FAR_PX, FarLife).
-## It is the same skin with fewer folds: corners that share a place are one corner whatever coat they wear, edges are taken away where the form loses least (meshoptimizer, by way of SurfaceTool), and then each
-## corner gets the coat back from the piece of it that the face lies in. 0.1.0 joined corners box by box: the skin tore (a hole by the eye, a white slit under the belly, a fin in shards), which a mirror does
-## not show, but on the Mac a fish of 24 drawn pixels is 57 on the screen. Left out: the dark lining of mouth and gills (one single point of the map): at this size it is a black speck.
-## It keeps its own place in the coat, its sway and its normal: the shader and the swim are the same.
+## A school fish for small pictures 0.1.0 (60 fps thread, 23 Dec 2026): about 100 triangles from the export's last level (about 690), for what sees the
+## schools a few pixels long: the water's mirror (SeaMirror) and the map of the soft shadows (MoverShade, 3 cm a pixel). In the key view those two drew
+## as many fish triangles as the eye's own camera.
+## Corners that lie in the same small box become one of them, the outermost, so the outline stays. It keeps its own place in the coat, its sway and its
+## normal: the shader and the swim are the same. A corner is never joined across a seam of the coat, nor the fish's left side to its right.
 extends RefCounted
 
-const FEW := Vector2i(68, 42)        # triangles at most: the body, all fins together
-const SOME := Vector2i(150, 100)
-const SMALL := 0.06                  # of the body's skin: a piece of coat smaller than this is an eye
-const OVER := 0.004                  # body lengths
-const FLAT := 0.5
-const OFF := 0.1                    # of its size a body may come out smaller; else it gets half as many triangles more (a cowfish's horns, which carry little of its form)
+const BOX := Vector2(0.13, 0.1)   # of a body length, along the fish and up
+const FIN := 0.6                  # a fin's boxes are this much smaller: it is thin where it leaves the body
 
-static func of(m: ArrayMesh, tris := FEW) -> ArrayMesh:
-	var out := ArrayMesh.new(); var body := 0; var most := -1.0
-	for s in m.get_surface_count(): var holds := _holds(m.surface_get_arrays(s)); if holds > most: most = holds; body = s      # (not the one with most triangles: a Moorish idol's banner has more than the idol)
-	var share := 0; for s in m.get_surface_count(): if s != body: share += m.surface_get_array_index_len(s)
+const TALL := 0.9                 # body lengths: a fish taller than this (a Moorish idol with its banner, 1.3) has boxes as much taller, or it keeps twice the corners of any other
+
+static func of(m: ArrayMesh, box := BOX) -> ArrayMesh:
+	box.y *= maxf(1.0, m.get_aabb().size.y / TALL)
+	var out := ArrayMesh.new(); var body := 0
+	for s in m.get_surface_count(): if m.surface_get_array_index_len(s) > m.surface_get_array_index_len(body): body = s
 	for s in m.get_surface_count():
-		var a := m.surface_get_arrays(s); var few := _fewer(a, tris.x if s == body else maxi(roundi(float(tris.y) * m.surface_get_array_index_len(s) / share), 4), s != body)
-		if few.is_empty(): continue
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, few, [], {}, m.surface_get_format(s) & ~(Mesh.ARRAY_FORMAT_INDEX | (Mesh.ARRAY_FORMAT_INDEX - 1)))
+		var a := m.surface_get_arrays(s); var ix := _joined(a, box if s == body else box * FIN)
+		if ix.is_empty(): continue
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _only(a, ix), [], {}, m.surface_get_format(s) & ~(Mesh.ARRAY_FORMAT_INDEX | (Mesh.ARRAY_FORMAT_INDEX - 1)))
 		out.surface_set_material(out.get_surface_count() - 1, m.surface_get_material(s))
 	return out
 
-## The dark lining of mouth, gills and eye sockets: every face of it wears the same small spot of the map, as no piece of skin does.
-static func _lining(ix: PackedInt32Array, uv: PackedVector2Array) -> Dictionary:
-	var spots := {}; var out := {}; if uv.is_empty(): return out
+static func _joined(a: Array, box: Vector2) -> PackedInt32Array:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var patch := PackedInt32Array(); patch.resize(v.size())       # the piece of the coat a corner belongs to (a seam's corners are double)
+	for j in v.size(): patch[j] = j
+	var top := func(j: int) -> int:
+		while patch[j] != j: j = patch[j]
+		return j
 	for t in range(0, ix.size(), 3):
-		var k := Vector2i(((uv[ix[t]] + uv[ix[t + 1]] + uv[ix[t + 2]]) * 1365.0).round()); if not spots.has(k): spots[k] = PackedInt32Array()
-		spots[k].append(t)
-	for k in spots: if spots[k].size() >= 6: for t in spots[k]: out[t] = true
-	return out
-
-static func _holds(a: Array) -> float:
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var sum := 0.0
-	for t in range(0, ix.size(), 3): sum += v[ix[t]].dot(v[ix[t + 1]].cross(v[ix[t + 2]]))
-	return absf(sum)
-
-static func _skin(p: PackedVector3Array, w: PackedInt32Array, tris: int) -> PackedInt32Array:
-	var flat := PackedVector3Array(); for q in p: flat.append(q * Vector3(1, 1, FLAT))      # (weighed as seen from the side: a low back shows, a slimmer flank does not)
-	var plain := []; plain.resize(Mesh.ARRAY_MAX); plain[Mesh.ARRAY_VERTEX] = flat; plain[Mesh.ARRAY_INDEX] = w; var tool := SurfaceTool.new(); tool.create_from_arrays(plain); var whole := _size(p, w); var less := w
-	for k in 4:
-		if w.size() <= 3 * tris: return w
-		less = tool.generate_lod(1e6, 3 * tris); if less.is_empty(): return w      # (the count decides; what matters least to the form goes first)
-		var left := _size(p, less) / whole; if left[left.min_axis_index()] > 1.0 - OFF: break
-		tris = tris * 3 / 2
-	_fill_out(p, w, less)
-	return less
-## Flat faces between corners that lie on the skin cut everything round away: the corners go out until the body holds as much as before. Else the fins' dark roots come out of the back and the belly parts from its fins.
-static func _fill_out(p: PackedVector3Array, w: PackedInt32Array, less: PackedInt32Array) -> void:
-	var out := {}; var skin := 0.0; var lost := 0.0
-	for t in range(0, w.size(), 3): lost += p[w[t]].dot(p[w[t + 1]].cross(p[w[t + 2]]))
-	for t in range(0, less.size(), 3):
-		var n := (p[less[t + 1]] - p[less[t]]).cross(p[less[t + 2]] - p[less[t]]); skin += n.length(); lost -= p[less[t]].dot(p[less[t + 1]].cross(p[less[t + 2]]))
-		for c in 3: out[less[t + c]] = out.get(less[t + c], Vector3.ZERO) + n
-	var far := lost / (3.0 * maxf(skin, 1e-9))      # (twice the area times the way, over six times what it holds)
-	if OS.has_environment("AO_FM"): print("== out ", less.size() / 3, " ", snappedf(far, 0.00001))
-	for q in out: p[q] += out[q].normalized() * far
-## The open mouth, the gill slits and the eye sockets are closed (their dark inside is gone). Else half the triangles go to the lips, whose edge the simplifier may not touch.
-static func _shut(p: PackedVector3Array, w: PackedInt32Array) -> PackedInt32Array:
-	for ring: Array in _rings(w): var lid := _fill(p, ring); for k in range(lid.size() - 1, -1, -1): w.append(lid[k])
-	return w
-## Every ring of open edges once (where two meet in one corner, each is its own).
-static func _rings(w: PackedInt32Array) -> Array:
-	var next := {}; var twin := {}; var out := []
-	for t in range(0, w.size(), 3): for c in 3: twin[Vector2i(w[t + c], w[t + (c + 1) % 3])] = true
-	for e: Vector2i in twin:
-		if twin.has(Vector2i(e.y, e.x)): continue
-		if not next.has(e.x): next[e.x] = []
-		next[e.x].append(e.y)
-	while not next.is_empty():
-		var i: int = next.keys()[0]; var way := [i]
-		while next.has(i):
-			var j: int = next[i].pop_back(); if next[i].is_empty(): next.erase(i)
-			var back := way.find(j); if back >= 0: if way.size() - back >= 3: out.append(way.slice(back))
-			if back >= 0: way.resize(back + 1)
-			else: way.append(j)
-			i = j
-	return out
-## A ring of corners filled with triangles, which go round the way the ring does.
-static func _fill(p: PackedVector3Array, ring: Array) -> PackedInt32Array:
-	var out := PackedInt32Array(); var n := Vector3.ZERO; var mid := p[ring[0]]; for k in ring.size(): n += (p[ring[k]] - mid).cross(p[ring[(k + 1) % ring.size()]] - mid)
-	if n.length() < 1e-9: return out
-	n = n.normalized(); var e := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized(); var f := n.cross(e); var flat := PackedVector2Array(); for j in ring: flat.append(Vector2((p[j] - mid).dot(e), (p[j] - mid).dot(f)) * 100.0)
-	for j in Geometry2D.triangulate_polygon(flat): out.append(ring[j])
-	if out.is_empty(): for k in range(1, ring.size() - 1): out.append_array(PackedInt32Array([ring[0], ring[k], ring[k + 1]]))      # (a ring that crosses itself seen flat: lips)
-	return out
-static func _size(p: PackedVector3Array, w: PackedInt32Array) -> Vector3:
-	var b := AABB(p[w[0]], Vector3.ZERO); for j in w: b = b.expand(p[j])
-	return b.size.max(Vector3.ONE * 1e-4)
-
-## A fin is a sheet: its outline with the corners taken out that it can best do without (the smallest corner of all fins first), filled anew. (meshoptimizer never touches an open edge, and a fin is little else.)
-static func _fin_sheets(p: PackedVector3Array, w: PackedInt32Array, tris: int) -> PackedInt32Array:
-	var out := PackedInt32Array(); var rings := _rings(w); var count := 0; for r: Array in rings: count += r.size() - 2
-	var small := func(r: Array, k: int) -> float: return (p[r[k]] - p[r[k - 1]]).cross(p[r[(k + 1) % r.size()]] - p[r[k]]).length() if r.size() > 3 else 1e9
-	var worth := rings.map(func(r): return range(r.size()).map(func(k): return small.call(r, k)))
-	while count > tris:
-		var least := 1e8; var at := Vector2i(-1, 0)
-		for q in rings.size(): for k in rings[q].size(): if worth[q][k] < least: least = worth[q][k]; at = Vector2i(q, k)
-		if at.x < 0: break
-		var r: Array = rings[at.x]; r.remove_at(at.y); worth[at.x].remove_at(at.y); count -= 1
-		for k in [posmod(at.y - 1, r.size()), at.y % r.size()]: worth[at.x][k] = small.call(r, k)
-	for r: Array in rings: out.append_array(_fill(p, r))
-	return out if not out.is_empty() else w
-
-static func _root(p: PackedInt32Array, j: int) -> int:
-	while p[j] != j: p[j] = p[p[j]]; j = p[j]
-	return j
-
-static func _fewer(a: Array, tris: int, fins: bool) -> Array:
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
-	var place := {}; var at := PackedInt32Array(); var p := PackedVector3Array(); var wears := []      # every corner's place, and who stands there
-	var patch := PackedInt32Array(); var same := {}
+		for c in 2: patch[top.call(ix[t + c])] = top.call(ix[t + c + 1])
+	var keep := {}; var at := []
 	for j in v.size():
-		var k := Vector3i((v[j] * 8192.0).round()); var q: int = place.get(k, -1)
-		if q < 0: q = p.size(); place[k] = q; p.append(v[j]); wears.append(PackedInt32Array())
-		at.append(q); wears[q].append(j); var k2 := [q, Vector2i((uv[j] * 4096.0).round()) if not uv.is_empty() else Vector2i.ZERO]; patch.append(same.get(k2, j)); if not same.has(k2): same[k2] = j
-	var w := PackedInt32Array(); var had := {}; var lined := _lining(ix, uv); var whole := 0.0; var covers := {}
+		var k := [top.call(j), roundi(v[j].x / box.x), roundi(v[j].y / box.y), signf(v[j].z)]; at.append(k)
+		if not keep.has(k) or _out(v[j]) > _out(v[keep[k]]): keep[k] = j
+	for side in [-1.0, 1.0]:      # the widest corner of each side stays too: the outermost of its box may be one higher up, and a slim fish came out a sixth too thin (a foxface, 27 Dec)
+		var w := -1
+		for j in v.size(): if signf(v[j].z) == side and (w < 0 or absf(v[j].z) > absf(v[w].z)): w = j
+		if w >= 0: keep[at[w]] = w
+	var out := PackedInt32Array(); var had := {}
 	for t in range(0, ix.size(), 3):
-		if lined.has(t): continue
-		for c in 2: patch[_root(patch, ix[t + c])] = _root(patch, ix[t + c + 1])
-	for t in range(0, ix.size(), 3):
-		if lined.has(t): continue
-		var k := _root(patch, ix[t]); var large := (v[ix[t + 1]] - v[ix[t]]).cross(v[ix[t + 2]] - v[ix[t]]).length(); covers[k] = covers.get(k, 0.0) + large; whole += large
-	var eyes := {}
-	for t in range(0, ix.size(), 3):
-		if lined.has(t): continue
-		var q := [at[ix[t]], at[ix[t + 1]], at[ix[t + 2]]]; if q[0] == q[1] or q[1] == q[2] or q[0] == q[2]: continue
-		var k := q.duplicate(); k.sort(); if had.has(k): continue      # (a fin's two faces are one sheet: its skin is drawn from both sides)
-		had[k] = true; var piece := _root(patch, ix[t])
-		if not fins and covers[piece] < SMALL * whole:
-			if not eyes.has(piece): eyes[piece] = PackedInt32Array()
-			eyes[piece].append_array(PackedInt32Array(q))
-		else: w.append_array(PackedInt32Array(q))
-	if w.is_empty(): return []
-	var on := PackedInt32Array()      # the eyes, each a plain round plate, a hair's breadth off the head that is closed under it
-	for k in eyes:
-		var e := _fin_sheets(p, eyes[k], clampi(tris / 25, 4, 6)); var n := Vector3.ZERO; for t in range(0, e.size(), 3): n += (p[e[t + 2]] - p[e[t]]).cross(p[e[t + 1]] - p[e[t]])
-		var new_at := {}
-		for q in e:
-			if not new_at.has(q): new_at[q] = p.size(); p.append(p[q] + n.normalized() * OVER); wears.append(wears[q])
-			on.append(new_at[q])
-	if not fins: w = _skin(p, _shut(p, w), tris - on.size() / 3); w.append_array(on)
-	elif w.size() > 3 * tris: w = _fin_sheets(p, w, tris)
-	# the coat: the piece that most of a face's corners wear; a corner that has none of it takes that piece's nearest
-	var new := {}; var from := PackedInt32Array(); var stand := PackedInt32Array(); var idx := PackedInt32Array(); var lean := PackedVector3Array(); var lies := PackedFloat32Array()
-	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var last := w.size() - on.size()
-	for t in range(0, w.size(), 3):
-		var votes := {}; var best := -1; var way := (p[w[t + 2]] - p[w[t]]).cross(p[w[t + 1]] - p[w[t]]); var large := way.length(); way = way.normalized()
-		for c in 3:
-			var mine := {}; for j in wears[w[t + c]]: if covers.has(_root(patch, j)): mine[_root(patch, j)] = true
-			for k in mine:
-				if (eyes.has(k)) != (t >= last): continue
-				votes[k] = votes.get(k, 0) + 1; if best < 0 or votes[k] > votes[best] or votes[k] == votes[best] and covers[k] > covers[best]: best = k
-		if best < 0: continue
-		var mean := Vector3.ZERO
-		for c in 3:
-			var q := w[t + c]; var who := -1; for j in wears[q]: if _root(patch, j) == best: who = j; break
-			if who < 0:
-				var near := 1e9; for j in v.size(): if _root(patch, j) == best and v[j].distance_squared_to(p[q]) < near: near = v[j].distance_squared_to(p[q]); who = j
-			var k := Vector2i(q, who); if not new.has(k): new[k] = from.size(); from.append(who); stand.append(q); lean.append(Vector3.ZERO); lies.append(0.0)
-			idx.append(new[k]); mean += nrm[who] / 3.0
-		for c in range(idx.size() - 3, idx.size()): lean[idx[c]] += (way - mean) * large; lies[idx[c]] += large
-	var b := []; b.resize(Mesh.ARRAY_MAX)
+		var q := [keep[at[ix[t]]], keep[at[ix[t + 1]]], keep[at[ix[t + 2]]]]
+		if q[0] == q[1] or q[1] == q[2] or q[0] == q[2]: continue
+		var s := q.duplicate(); s.sort()
+		if not had.has(s): had[s] = true; out.append_array(PackedInt32Array(q))
+	return out
+
+static func _out(p: Vector3) -> float: return Vector2(p.y, p.z).length() + 0.5 * absf(p.x)
+
+## the corners the triangles still name, in every array the surface has
+static func _only(a: Array, ix: PackedInt32Array) -> Array:
+	var new := {}; var was := PackedInt32Array(); var b := []; b.resize(Mesh.ARRAY_MAX); var count: int = a[Mesh.ARRAY_VERTEX].size()
+	var idx := PackedInt32Array()
+	for j in ix:
+		if not new.has(j): new[j] = was.size(); was.append(j)
+		idx.append(new[j])
 	for k in Mesh.ARRAY_MAX:
 		if a[k] == null or k == Mesh.ARRAY_INDEX: continue
-		var wide: int = a[k].size() / v.size(); var o = a[k].duplicate(); o.resize(from.size() * wide)
-		for i in from.size(): for c in wide: o[i * wide + c] = a[k][from[i] * wide + c]
+		var w: int = a[k].size() / count; var o = a[k].duplicate(); o.resize(was.size() * w)
+		for i in was.size(): for c in w: o[i * w + c] = a[k][was[i] * w + c]
 		b[k] = o
-	for i in from.size():
-		b[Mesh.ARRAY_VERTEX][i] = p[stand[i]]
-		# (a large face looks the way the skin it stands for looks on the whole, not the way its three corners do: at the keel they look straight down, and the lower flank shone white with the sand's light)
-		if not fins: b[Mesh.ARRAY_NORMAL][i] = (nrm[from[i]] + lean[i] / maxf(lies[i], 1e-12)).normalized()
 	b[Mesh.ARRAY_INDEX] = idx
 	return b
