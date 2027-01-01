@@ -8,14 +8,14 @@ This grows what lies between, in the order it happens on a sea bed, on a square 
      (loose sand creeps downhill: diffusion), so most are soft and old and a few are fresh.
      Nothing in it may be an eye-catcher: one clear snail's furrow would be met again every 1.6 m;
   3. coarse bits roll into the hollows.
-Writes RGBA, 8 bits: R, G = slope along x and y (0.5 = level, full scale = SLOPE), B = height (HEIGHT metres from black to white), A = coarse bits gathered 0..1.
+Writes RGBA, 8 bits: R, G = slope along x and y (0.5 = level, full scale = SLOPE), B = height over what lies within a hand's width (HEIGHT metres from black to white), A = coarse bits gathered 0..1.
 Usage: python3 tools/floor/sand_close.py [out.png] [--seed 7]      (40 s; the numbers it prints are in sand_close.gdshaderinc)
 """
 import argparse, os
 import numpy as np
 from PIL import Image
 
-N = 1024; SIZE = 1.6; SLOPE = 0.6; HEIGHT = 0.024      # dots, metres a side, full scale of a slope, full scale of the height
+N = 1024; SIZE = 1.6; SLOPE = 0.6; HEIGHT = 0.016      # dots, metres a side, full scale of a slope, full scale of the height
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -46,14 +46,15 @@ def grow(seed=7, n=N, size=SIZE):
             if q < 0.58: h += 0.26 * w * np.exp(-(d / (1.25 * w)) ** 2)                                             # a mound
             else: h += -0.20 * w * np.exp(-(d / (0.9 * w)) ** 2) + 0.05 * w * np.exp(-((d - 1.9 * w) / (0.7 * w)) ** 2)      # a funnel and the sand thrown out of it
         h = soft(h, 0.0048 if age < ages - 1 else 0.0024)
-    h += 0.00040 * field(0.007) + 0.0016 * field(0.055)      # the unevenness of sand that has been moved by hand-wide eddies
+    h += 0.00040 * field(0.007) + 0.0008 * field(0.055)      # the unevenness of sand that has been moved by hand-wide eddies
     # 3. coarse bits: in hollows of hand width
     low = soft(h, 0.006) - soft(h, 0.045); low = -low / low.std()
     much = 1 / (1 + np.exp(-2.0 * (low - 0.7 + 0.5 * field(0.03)))); g = field(0.0016)
     bits = np.clip((g - 1.9 + 1.7 * much) / 0.5, 0, 1)      # single bits, 3 to 6 mm, as many as roll there; from afar they are a tint
     h += 0.0005 * soft(bits, 0.0012)
+    fine = field(0.0017); h += 0.00013 * fine      # what single grains leave, so that the nearest sand is not wax
     h -= h.mean(); f = ff(h)
-    return h, fi(1j * kx * f), fi(1j * ky * f), bits
+    return h - 0.9 * soft(h, 0.035) + 0.00016 * fine, fi(1j * kx * f), fi(1j * ky * f), bits
 
 
 def main():

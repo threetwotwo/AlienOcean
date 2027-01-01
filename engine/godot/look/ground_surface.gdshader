@@ -185,7 +185,7 @@ void fragment() {
 #ifdef SAND_MARKS
 		sc_k *= 1.0 - sm_turned;      // (sand that has been touched has lost it)
 #endif
-		vec3 sc_n = vec3(-sc.xy * sc_k, 0.0), sc_c = mix(1.0, sc.z, sc_k) * mix(vec3(1.0), vec3(0.97, 0.90, 0.80), sc.w * sc_k * sand_close_form.z * 4.0);
+		vec3 sc_n = vec3(-sc.xy * sc_k, 0.0), sc_c = pow(vec3(mix(1.0, sc.z, sc_k)), vec3(0.8, 1.0, 1.2)) * mix(vec3(1.0), vec3(0.97, 0.90, 0.80), sc.w * sc_k * sand_close_form.z * 4.0);
 		S.n = normalize(S.n + sc_n); S.alb *= sc_c; Wg.rfN = normalize(Wg.rfN + sc_n); Wg.rfAlb *= sc_c;
 	}
 #endif
