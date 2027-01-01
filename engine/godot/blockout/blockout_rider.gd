@@ -242,6 +242,25 @@ func _build_species(mat: Material) -> void:
 	MARKERS = {}
 	for nm in _mk_def: MARKERS[nm] = [Vector3.ZERO, Vector3.FORWARD]
 
+## What of it moves the water: [front, back, radius] in the world, for whoever stirs a sea (adapters/godot/plankton.gd parts_fn). Its back, its wings or flukes, its flippers.
+func wet_parts() -> Array:
+	var f := global_transform; var o := []; var flat := 0.45 if prof.mode == "flap" else 1.0
+	for i in range(0, _segs.size() - 2, 2): var a: Array = _segs[i]; var b: Array = _segs[i + 2]; o.append([f * (a[0] as Node3D).position, f * (b[0] as Node3D).position, maxf(Species.radius(prof, (a[1] + b[1]) * 0.5) * LENGTH * flat, 0.03)])
+	for sd in [-1.0, 1.0]:      # a wing: from strip to strip, thick at the root
+		var last = null
+		for w in _wings:
+			if signf(w[1]) != sd: continue
+			var p: Vector3 = f * (w[0] as Node3D).position
+			if last != null: o.append([last, p, lerpf(0.09, 0.03, absf(w[1])) * LENGTH * 0.6])
+			last = p
+	return o + _wet_boxes()
+
+## its flukes and flippers alone
+func _wet_boxes() -> Array:
+	var f := global_transform; var o := []
+	for b in _boxes: var x: float = (b.mesh.get_aabb().size as Vector3).x * 0.42; if x > 0.03 * LENGTH: var g: Transform3D = f * (b.get_parent() as Node3D).transform * (b as Node3D).transform; o.append([g * Vector3(-x, 0, 0), g * Vector3(x, 0, 0), 0.02 * LENGTH])
+	return o
+
 func _seg_at(u: float) -> Node3D:
 	var best = _segs[0]
 	for sgu in _segs:

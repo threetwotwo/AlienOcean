@@ -71,6 +71,18 @@ func _exit_tree() -> void:
 	if RenderingServer.frame_pre_draw.is_connected(_pick_sides): RenderingServer.frame_pre_draw.disconnect(_pick_sides)
 	WaterlineEffect.sea_on = false        # no sea drawn: no waterline, and the underwater view draws every pixel itself
 
+## The sea this place or this mood has: its waves, and with them its dress. A sea whose waves break by the rule ("breakers": SeaSpectrum.tank_storm) wears the storm's programs, a finer net and flown spray
+## (WhiteWater.join, SprayParcels); any other sea wears the everyday ones and pays for none of that. The first change to a storm builds its programs: it belongs behind a dark screen (a mood changes while she sleeps).
+var white: WhiteWater; var parcels: SprayParcels
+func take(p: Dictionary) -> void:
+	fft.set_params(p); var storm: bool = p.get("breakers", false)
+	if storm == (white != null): return
+	if storm:
+		white = WhiteWater.new(); white.fft = fft; add_child(white); parcels = SprayParcels.new(fft); add_child(parcels); white.join(self)
+	else:
+		white.leave(self); white.queue_free(); white = null; parcels.queue_free(); parcels = null
+	_side = 9      # (which side is drawn is picked anew)
+
 static func globals() -> void:
 	## the eye's values the underside needs for its own water path (WorldRoot sets them, as on the underwater view):
 	## sea_eye_wave = the wave over the still level at the eye (m), sea_god = (god rays on 0/1, frame mod 8, frames averaged 0/1, a sea is drawn 0/1)

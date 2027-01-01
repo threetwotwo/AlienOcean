@@ -9,6 +9,8 @@ global uniform vec4 sky_map_k;        // clouds on, the older picture's number, 
 global uniform vec4 sky_map_drift;    // how far the wind has carried each since it was drawn (older x, z, newer x, z), in heights of the clouds
 global uniform vec4 sky_map_unit;     // nits of 1 in the maps now, share of the true air (0 = the old dome), rows of the air map, rows of the cloud map
 global uniform float sky_mist;         // 1 / how far one sees through the damp air on the sea, m (0 = clear)
+global uniform vec4 sky_moon2;       // the moon that is not the key light: where it stands, its light on what faces it, lux (0 = none)
+global uniform vec4 sky_moon2_c;     // its colour, luminance 1; half its drawn width, radians
 vec2 sky_map_uv(vec3 d, float rows) { return vec2(atan(d.z, d.x) * 0.15915494 + 0.5, clamp(sqrt(asin(clamp(d.y, 0.0, 1.0)) * 0.63661977), 0.5 / rows, 1.0 - 0.5 / rows)); }
 vec4 sky_clouds(vec3 v) {             // rgb nits, a = what comes through
 	if (sky_mood_on <= 0.0 || sky_map_k.x <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);

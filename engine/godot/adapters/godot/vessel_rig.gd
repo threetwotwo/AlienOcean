@@ -59,6 +59,12 @@ var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view 
 var _env := {}
 var _parts := {}; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _lamps: Array[SpotLight3D] = []; var _cones: Array[MeshInstance3D] = []; var _lit := 0.0; var _cabin: OmniLight3D; var _dash: OmniLight3D; var _used := 0.0      # _parts: name of a part that moves -> it in each of the three weights
 var moves = Moves.new(); var _greeted := 0      # how lamps, engines and tail go (core/m09_vessel/ship_body.gd)
+## The ship wakes up when she sits down (core/m09_vessel/ship_start.gd): the engines, the screens and their sound all go by this clock. s since she sat down (below 0 = off), how long it takes, what happened in this tick
+const Start := preload("res://core/m09_vessel/ship_start.gd"); var waking := Start.new(); var wake_t: float: get = _wake_t; var wake_all: float: get = _wake_all; var wake_did: Array[String]: get = _wake_did
+func _wake_t() -> float: return waking.t
+func _wake_all() -> float: return waking.all
+func _wake_did() -> Array[String]: return waking.did
+func _wake(dt: float) -> void: waking.step(dt, {"sits": girl_aboard() and act().phase in ["seated", "wait_out"], "push": sub.throttle.length() + absf(sub.yaw_rate) * 0.3, "itself": comes.on() and _wakes <= 0.0})
 var doors: Array = []         # the place's doors (place_door.gd): shut while she drives
 var cockpit: SubCockpit = null      # the driver's two screens and the sight on the glass
 var lamps_on := true
@@ -202,7 +208,7 @@ var hull_no_floor := true      # (tests plant false)
 func board_target() -> Dictionary: return {"id": "board:" + String(name), "pos": frame() * Vector3(rec.door[0], rec.door[1], rec.door[2]), "verb": "Climb in", "range": preload("res://core/m09_vessel/aboard.gd").REACH, "hold": 0.0}
 
 func plug_tick(dt: float, _services) -> void:
-	var inp = game.last_inp
+	var inp = game.last_inp; _wake(dt)
 	if _wait + 1 < _each and not _driven and (inp == null or not inp.board_pressed): _wait += 1; _owed += dt; return      # between two steps of a ship nobody is at
 	var a = act()
 	_coming(dt)
@@ -322,10 +328,10 @@ func _grip(want: bool, dt: float) -> void:
 			_part[c.hold].position = to * (way * float(c.reach))
 	if mats.has("line"):
 		var sat := _perch() == "sits"; var shows := cockpit.shine * lerpf(0.5, 1.0, cockpit.lit)      # a control's sign, on the leather beside it, is lit while what it does goes on. Atlas's blinks while he is on his way and stays while he sits
-		for q in [["on_sonar", shows * 0.9 if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 if sat else shows * 0.9 * mind.ask], ["on_end", 1.5 * _switch], ["on_lamps", 1.2 * _switch], ["on_watch", cockpit.glow * 0.5 * watch], ["on_slot", cockpit.glow * 0.8 * watch]]:
-			(mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", q[1])
+		for q in [["on_sonar", shows * 0.9 * waking.tells(2) if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 * waking.tells(0) if sat else shows * 0.9 * mind.ask * waking.tells(0)], ["on_end", 1.5 * _switch], ["on_lamps", 1.2 * _switch * waking.tells(1)], ["on_watch", cockpit.glow * 0.5 * watch], ["on_slot", cockpit.glow * 0.8 * watch]]:
+			var test: float = waking.sign_(SIGNS.find(q[0])) if q[0] in SIGNS else 0.0; (mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", maxf(q[1], test))      # the last thing as it wakes: the four light one after the other, as in any cockpit
 			if q[0] in SIGNS: (mats[q[0]] as ShaderMaterial).set_shader_parameter("sign", lerpf(0.9, 0.2, watch))      # printed on the leather; in the quiet watch they go down with the rest
-		(mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(lerpf(0.55, 1.0, cockpit.lit), 0.8, watch), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring()); (mats.line as ShaderMaterial).set_shader_parameter("quiet", watch)
+		(mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * waking.seam() * lerpf(lerpf(0.55, 1.0, cockpit.lit), 0.8, watch), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring()); (mats.line as ShaderMaterial).set_shader_parameter("quiet", watch)
 		if mats.has("halo"): (mats.halo as ShaderMaterial).set_shader_parameter("glow", (mats.line as ShaderMaterial).get_shader_parameter("glow")); (mats.halo as ShaderMaterial).set_shader_parameter("near", (mats.line as ShaderMaterial).get_shader_parameter("near")); (mats.halo as ShaderMaterial).set_shader_parameter("quiet", watch)
 var _lever_0 := {}; var _thrown := 1.0; var _slid := 0.0      # where the lamps' lever stands: 0 down, 1 up; the quiet watch's slider: 0 left, 1 right
 func _lever_y(s: Node3D) -> float: return _lever_0.get_or_add(s, s.position.y)
@@ -449,7 +455,7 @@ func _shine() -> void:
 	if game != null and game.world_root != null and (used > 0.0 or _used > 0.0): game.world_root.lamp_eye = used
 	_used = used
 	# the cabin's two small lights are for dusk, night and the deep: by day they would tint her face
-	if _dash != null: _cabin.visible = _lit > 0.0 or watch > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim + EMBER_BACK * watch * (1.0 - 0.8 * _eyes_w) / ex; _cabin.light_color = Color(1.0, 0.60, 0.20).lerp(EMBER, watch); _dash.light_intensity_lumens = DASH_SEEN * dim + EMBER_SEEN * watch / ex; _dash.light_color = Color(0.90, 1.0, 0.94).lerp(EMBER, watch); _dash.omni_range = lerpf(1.2, 1.7, watch); _dash.omni_attenuation = lerpf(1.0, 0.35, watch); _dash.position = DASH_AT.lerp(EMBER_AT, watch)
+	if _dash != null: _cabin.visible = _lit > 0.0 or watch > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim + EMBER_BACK * watch * (1.0 - 0.8 * _eyes_w) / ex; _cabin.light_color = Color(1.0, 0.60, 0.20).lerp(EMBER, watch); _dash.light_intensity_lumens = DASH_SEEN * dim + EMBER_SEEN * watch / ex; _dash.light_color = Color(0.90, 1.0, 0.94).lerp(EMBER, watch); _dash.omni_range = lerpf(1.2, 1.7, watch); _dash.omni_attenuation = lerpf(1.0, 0.35, watch); _dash.position = DASH_AT.lerp(EMBER_AT, watch); _cabin.visible = _cabin.light_intensity_lumens > 0.0; _dash.visible = _dash.light_intensity_lumens > 0.0      # (by day they give nothing: off, so no pixel asks them)
 	var most: float = LAMP_SEEN * ease_lamps(_high) * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var core: Color = optics.core_colour(); var ways := []; var ats := []; var deg: float = optics.core_deg()
 	for i in _lamps.size():
 		var l := _lamps[i]; var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); var at := ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); var to := Vector3(moves.lamp, moves.pan + optics.toe * signf(ax.x), 0)
@@ -468,7 +474,7 @@ func lights() -> bool: lamps_on = not lamps_on; return lamps_on
 func _turn(n: String, b: Basis) -> void: for q in _parts.get(n, []): q.basis = b
 func _life(dt: float, near := true) -> void:
 	var gap := Vector2(wrapf(sub.aim_yaw - sub.yaw, -PI, PI), sub.aim_pitch - sub.pitch); var greets: bool = mind.nods + mind.byes > _greeted; _greeted = mind.nods + mind.byes
-	moves.step(dt, {"throttle": sub.throttle, "yaw_rate": sub.yaw_rate, "gap": gap, "pitch": sub.pitch, "pitch_rate": sub.pitch_rate, "look": gap if mind.what == "ahead" else mind.beam, "ears": mind.ears, "awake": 0.0 if mind.state == Mind.ASLEEP else 1.0, "wag": greets})
+	moves.step(dt, {"throttle": sub.throttle, "yaw_rate": sub.yaw_rate, "gap": gap, "pitch": sub.pitch, "pitch_rate": sub.pitch_rate, "look": gap if mind.what == "ahead" else mind.beam, "ears": Vector2(lerpf(Mind.DROOP, mind.ears.x, waking.lift(0)), lerpf(Mind.DROOP, mind.ears.y, waking.lift(1))) if girl_aboard() else mind.ears, "idle": Vector2(waking.idle(0), waking.idle(1)), "awake": 0.0 if mind.state == Mind.ASLEEP else 1.0, "wag": greets})
 	for i in 2:
 		var s := "_l" if i == 0 else "_r"; var tip := Basis(Vector3.RIGHT, moves.engine[i]); _turn("pod" + s, tip); _turn("lamp" + s, Basis(Vector3.RIGHT, moves.lamp))
 		_prop[i] = wrapf(_prop[i] - moves.spin[i] * PROP_TURN * dt, -PI, PI)
@@ -478,8 +484,9 @@ func _life(dt: float, near := true) -> void:
 	var way: bool = act().kind == "aboard" and act().aboard.vessel == self and act().phase != "seated"; _flap = move_toward(_flap, 1.0 if way else 0.0, dt / 1.1)      # the middle of the sofa stands up while someone comes in or goes out
 	if _flap != _swung: for f in _flaps: f.basis = Basis(Vector3.RIGHT, smoothstep(0.0, 1.0, _flap) * 1.5)
 	if _flap != _swung: _swung = _flap; _turn("plug", Basis(Vector3.RIGHT, smoothstep(0.0, 0.85, _flap) * PLUG))      # the lid in the ball swings down and forward on its front edge
-	if sub.boost != _full: _full = sub.boost; for b in _bars: b.scale.y = maxf(sub.boost / 100.0, 0.05)
-	if near or cockpit.glow > 0.0: cockpit.step(dt, girl_aboard())
+	var full: float = sub.boost * waking.filled      # they fill in three steps as the ship wakes
+	if full != _full: _full = full; for b in _bars: b.scale.y = maxf(_full / 100.0, 0.05)
+	if near or cockpit.glow > 0.0: cockpit.step(dt, girl_aboard(), waking)
 	var alone: bool = act().kind != "aboard" or act().aboard.vessel != self; _waits = move_toward(_waits, 1.0 if alone else 0.0, dt / (3.0 if alone else 0.6))
 
 const PLUG := 1.92      # rad the lid swings
@@ -690,7 +697,7 @@ static func _skin(m: ShaderMaterial, lod: int) -> void:
 	var p := (DIR % lod).get_basename()
 	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]:
 		if not ResourceLoader.exists(p + q[1]): return
-		var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
+		m.set_shader_parameter(q[0], Kept.shell(p + q[1], q[0] == "tex_mark"))
 	m.set_shader_parameter("baked", 1.0); m.set_shader_parameter("halves", 1.0)
 
 ## the built model: three weights of it, each drawn in its own distance; glass and the water in the door need no far version of their own
@@ -703,7 +710,7 @@ func _draw_model() -> bool:
 	var ha := ShaderMaterial.new(); ha.shader = load("res://look/sub_halo.gdshader"); ha.render_priority = 5; mats.halo = ha      # after the big dome, which paints over what light was drawn before it
 	for k in ["line", "on_call", "on_lamps", "on_end", "on_sonar", "on_watch", "on_slot", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); lm.set_shader_parameter("quiet", 1.0 if k in ["on_watch", "on_slot"] else 0.0); lm.set_shader_parameter("sign", 1.0 if k in SIGNS else 0.0); lm.set_shader_parameter("own", {"on_end": Color(1.0, 0.84, 0.56), "on_lamps": Color(1.0, 0.74, 0.30), "on_call": Color(1.0, 0.74, 0.30), "on_sonar": Color(1.0, 0.74, 0.30)}.get(k, Color.BLACK)); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
-	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
+	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); ball.set_shader_parameter("ball_r", WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
 	var within := ShaderMaterial.new(); within.shader = load("res://look/ship_ball_within.gdshader"); within.render_priority = 2; ball.next_pass = within
 	_skin(mats.hull, 0); mats.hull1 = shell.call(0.0); _skin(mats.hull1, 1); mats.hull2 = shell.call(0.0); _skin(mats.hull2, 2)
 	(mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("face_of", Projection(SubCockpit.lies(rec.screens, 0).affine_inverse())); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
