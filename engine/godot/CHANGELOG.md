@@ -1,5 +1,27 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, ships thread): clear glass, a hull with seams and shade, and three mends (in the game on Gary's card, 2 Jan, 00:37 Bangkok, "Yes, put it in")
+- What you will see: the glass ball is clear to its foot, so her shoes and the cabin's floor show; the hull is made of plates with soft seams, darker where engines, arch and feet meet it; the sky stands in the lacquer as a small bright window instead of a pale wash; at dusk there is light on her face.
+- GLASS, `look/ship_ball.gdshader`. Two blind judges: "a thick, milky green rim and a foggy fade that cuts off the cabin floor". Cause: low in the ball the mirror shows nothing but sand, which reads as fog, and the rim was bent by the full 1.49 into a pane of blue and green. Now the low mirror begins nearer the edge (`from_low`, `mirror_low`) and the rim bends little (`clear_k`). Same weight for an M1 (4,798 instructions, was 4,770).
+- PAINT, `tools/small_sub/paint.py`: seams 10 mm wide (they were 6, finer than a dot of the screen from where one sees the ship, and broke up); a joint each side of the arch's windows and one under the engine's number; `contact`: the shade where two forms meet, asked of the whole ship at four heights over the skin; `tex_mark` b = how deep the coat's own colour stands there. A little more wear on edges. New sheets `assets/vessel/r36`; the models are the same.
+- `tools/small_sub/repaint.py` (new): paints a finished model anew in a minute instead of a five minute build.
+- LACQUER, `look/painted_shell.gdshader` `lac_k`, `lac_at`, `lac_r`, `lac_w`; only the ship's hull asks for it. 17,177 instructions, was 16,818 (2 percent).
+- LIGHT: `vessel_rig.gd` DASH_SEEN 34 to 90 lm: what the displays throw on her face.
+- MENDED, orange teeth along the arch at dusk: the cabin's lamp throws no shadow, so it shone through the arch into the handholds and along its lips, wherever a triangle leaned its way. The arch now keeps its light off itself (`v_core`).
+- MENDED, a small blue ship beside the dash, seen from outside: the hologram's points were drawn towards the eye even when the eye was not before its glass (`small_sea_lens.gdshaderinc` into_case, `small_sea_toy.gdshader`).
+- MENDED, the ship did not go dark after she left it in 5 m of water (8 checks failed): it pushed up for ever to make room under its door while the water's top held it down (`vessel_rig.gd` drive).
+- `tools/ship_studio.gd` (new): one start, then five seconds a picture.
+- Tests: test_ship_body 13, test_ship_start 10, test_ship_lamps 21, test_ship_scars 22, test_sub_model 32, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2; test_sub_play: boarding from every side and in 5 m of water. Not timed on the Mac.
+- Still rough: at blue hour the orange hull turns grey brown.
+
+## 0.6.0-dev (1 Jan 2027, caves thread): the sand at the First Cave's way out has form
+- Gary, card 1 Jan 2027 23:38 Bangkok: "Yes, but fewer stones": 30 stones instead of 67, in uneven groups.
+- What you will see: where she swims out of the cave the floor is no longer a smooth empty bowl. Low drifts lean on the rocks, soft dunes and real ripples run across her way, and a few flat fallen stones lie half sunk at the walls' feet.
+- Root: the ground there is a one-metre grid, sloped as evenly as sand can lie. `tools/rock_cast/sand_waves.py` builds the form itself: drifts from `sand_bank.py`, dunes, and ripples grown by a simulation (Swift-Hohenberg), so that they fork and fade. The paint is the same sand as before, no lighter.
+- Four blind judges in two rounds, both orders: 6.5 to 5.8, 5.8 to 5.0, 6.3 to 5.5, 6.0 to 5.0.
+- The Canyons' own work a tick, 1.11 ms after the last merges (limit 1.0), is .87: air under a roof of rock remembers where each way up ends and keeps its waiting bubbles in order (`roof_air.gd`); a new bubble finds a free place without a search (`bubbles.gd`); a visitor she cannot see does not stroke (`blockout_visitor.gd`, 90 m); `sky_share.gd` keeps its sum.
+- Checks: run_canyons C1 to C10, run_cave_noon 12 of 12, test_level_light, test_roof_air. Mac speed not checked.
+
 ## 0.6.0-dev (1 Jan 2027, grass thread): the far meadows wear the long grass's new blades
 - `assets/world/meadow/meadow_beds.bin` grown again with `grow_meadow.py` 0.8.0: the same 342,183 leaves in the same places, each with its own reach, lean and roll, as near by. No leaf goes through anything solid (`test_grass_in_level.gd` L3).
 
