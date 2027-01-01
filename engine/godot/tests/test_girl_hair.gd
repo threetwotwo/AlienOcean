@@ -53,6 +53,22 @@ func trembles() -> Array:
 		for i in h.n: if sum[i] > worst: worst = sum[i]; who = i
 		h.queue_free()
 	return [worst, who]
+## fast ahead, looking left and right, then up to the surface and slow there, from six moments of her stroke: how much farther an end goes in one tick than in the tick before and after it (cm), which bundle
+func leaps() -> Array:
+	var worst := 0.0; var who := -1; var when := 0
+	for s0 in [0, 7, 14, 21, 28, 35]:
+		var h := make(); var at := Vector3(0, -6, 0); var was := PackedVector3Array(); var a := PackedFloat32Array(); var b := PackedFloat32Array(); a.resize(h.n); b.resize(h.n)
+		for k in 300:
+			var u := smoothstep(0.0, 1.0, (k - 130 - s0) / 25.0); var sp := lerpf(1.9, 1.3, u) * lerpf(1.0, 0.35, smoothstep(0.0, 1.0, (k - 200 - s0) / 20.0)); var pitch := lerpf(70.0, 5.0, u) + 9.0 * sin(k * 0.11); var yaw := 60.0 * sin(k * 0.1 + 1.0)
+			at += Vector3(0, u, -(1.0 - u)).normalized() * sp / 60.0; var x := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(-pitch)), at); h.step(x, [], 1.0 / 60.0); var inv := (x * Transform3D(Basis(), Vector3(0, -1.31, 0))).affine_inverse(); var e := PackedVector3Array()
+			for i in h.n: e.append(inv * h.p[i * 5 + 4] * 100.0)
+			for i in h.n if k > 0 else 0:
+				var c := e[i].distance_to(was[i]); var l := b[i] - maxf(a[i], c)
+				if k > 30 and l > worst: worst = l; who = i; when = k
+				a[i] = b[i]; b[i] = c
+			was = e
+		h.queue_free()
+	return [worst, who, when]
 func feels_her() -> void:
 	# every drawn point feels her (look/girl_hair.gdshader touched), and may lie as deep as it was made: so none may be made in her. The rooms it feels her by must be there and know in from out
 	var deep := []; var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Hair.DIR + "girl_hair.json"))
@@ -110,6 +126,7 @@ func _initialize() -> void:
 	ok("H7 in a cabin that drives at 5 m/s and turns, her hair hangs as at rest, under 1.5 cm off", off < 1.5, "%.2f cm" % off)
 	var hook := folded([func(t: float) -> Basis: return Basis(Vector3.RIGHT, -0.6 if t < 1.0 else 0.0), func(t: float) -> Basis: return Basis(Vector3.UP, sin(minf(t, 3.0) * 6.0) * 1.2 * smoothstep(3.0, 2.8, t))])
 	ok("H8 two seconds after a quick turn no end stays caught behind an ear cup, bent 30 degrees more than it was made", hook[0] < 30.0, "%.0f degrees, lock %d" % hook)
+	var lp := leaps(); ok("H16 looking round and coming up to the surface no end leaps out of an ear cup: one tick's step at most 1.5 cm longer than those before and after it (until 2 Jan 2027 4.7)", lp[0] < 1.5, "%.1f cm, lock %d, tick %d" % lp)
 	# the drawn locks, all three sizes: her headphones' cups are discs of 62 mm, 146 to 207 mm from her middle. A lock goes under one or lies over it; one that ran into it ended there like a sawn plank (until 29 Dec 2026)
 	var into := []; var one_joint := [];
 	for i in 3:
