@@ -212,19 +212,19 @@ void main() {
 	float at_it = 0.0, slim = 0.0; for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { float r; vec3 bv; float d = skin_dist(near_[k], x, r, bv); at_it = max(at_it, exp(-max(d, 0.0) / (0.05 + 0.32 * r))); slim = max(slim, body[near_[k]].vb.w * (1.0 - smoothstep(5.0 * hd, 9.0 * hd, d))); }
 	at_it = pow(max(at_it, 1e-6), 1.0 + 2.5 * slim); tg *= open_ * mix(0.66 * (1.0 - slim), 1.0, at_it); tg = max(tg, 0.85 * beaten * (0.35 + 0.65 * fresh));
 	s.g = tg > s.g ? mix(s.g, tg, up) : s.g * exp(-dt / N.flash.y);
-	s.b = max(s.b * exp(-dt / 1.4), min(tg, 1.0)); s.r = max(s.r, 0.8 * (1.0 - 0.7 * slim) * mix(1.0, at_it, slim) * min(s.g, 1.5));
+	s.b = max(s.b * exp(-dt / 1.4), min(tg, 1.0)); s.r = max(s.r, 0.8 * (1.0 - 0.85 * slim) * mix(1.0, at_it, slim) * min(s.g, 1.5));
 	float in_ = 0.0, rub = 0.0;
 	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) {
 		float r; vec3 bv; uint i = near_[k]; float d = skin_dist(i, x, r, bv), wgt = body[i].va.w; float skin = d > -0.5 * hd ? exp(-pow(d / (0.5 * hd + 0.25 * min(r, 0.3)), 2.0)) : 0.0;
 		// the smaller the animal, the faster and wilder it must go for the same light (Gary, 29 Dec 2026): a cruising school is dim, one that darts lights up
 		float sp = length(bv - w0.xyz * 0.5) * clamp(pow(r / 0.10, 0.35), 0.55, 1.25), sh = pow(clamp((sp - N.skin.x) / (N.skin.y - N.skin.x), 0.0, 1.0), 1.1) * fresh * skin * wgt * SKIN * smoothstep(0.1, 0.8, open_);      // half the drag: the water at the skin already goes along
-		s.r = min(s.r + N.skin.z * (1.0 - 0.6 * slim) * dt * sh, max(s.r, 1.5)); s.g = max(s.g, mix(s.g, sh, up)); s.b = max(s.b, sh); rub = max(rub, (0.1 + 0.9 * smoothstep(0.1, 0.8, open_)) * skin * wgt * fresh * smoothstep(N.skin.x, 1.0, sp));
+		s.r = min(s.r + N.skin.z * (1.0 - 0.85 * slim) * dt * sh, max(s.r, 1.5)); s.g = max(s.g, mix(s.g, sh, up)); s.b = max(s.b, sh); rub = max(rub, (0.1 + 0.9 * smoothstep(0.1, 0.8, open_)) * skin * wgt * fresh * smoothstep(N.skin.x, 1.0, sp));
 		if (d < -hd) in_ = 1.0;
 	}
 	if (rub > 0.02) s.b = max(s.b, 1.0 + rub);
 	s *= (1.0 - in_) * still(rim) * (1.0 - smoothstep(-hd, hd, x.y - N.more.x)); s = mix(s, vec4(0.0), lessThan(s, vec4(1e-3)));
 	imageStore(to, p, s);
-	float torn = clamp(max(s.g, 0.0), 0.0, 1.0), odds = N.skin.w * dt * hd * hd * hd * (torn * torn + 0.10 * smoothstep(0.05, 0.4, s.b) * torn + N.more.z * rub * rub * 0.5) * still(rim);
+	float torn = clamp(max(s.g, 0.0), 0.0, 1.0), odds = N.skin.w * dt * hd * hd * hd * (torn * torn + 0.10 * smoothstep(0.05, 0.4, s.b) * torn + N.more.z * rub * rub * 0.5) * still(rim) * (1.0 - 0.6 * slim);      // (a slim trail holds its sparks close together: as many as before would crowd it)
 	if (odds > 0.0 && in_ < 0.5) {
 		uvec3 h = pcg(uvec3(p) + uvec3(uint(N.cells.w)) * uvec3(71u, 1931u, 40503u)); vec3 g = u01(h);
 		if (g.x < odds) {

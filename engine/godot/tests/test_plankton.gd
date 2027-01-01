@@ -20,15 +20,16 @@ func _glow(at: Vector3) -> Vector2:      # the brightest after-glow and flash wi
 	for k in range(-1, 2): for j in range(-1, 2): for i in range(-1, 2):
 		var q := Vector3i(posmod(c.x + i, n.x), posmod(c.y + j, n.y), posmod(c.z + k, n.z)); var a := (q.x + n.x * (q.y + n.y * q.z)) * 8; o = Vector2(maxf(o.x, b.decode_half(a)), maxf(o.y, b.decode_half(a + 2)))
 	return o
-## the trail .5 to 2 m behind x: all its light, and how far from the middle line nine tenths of it lie (m)
+## the trail .5 to 2 m behind x: all its light, and how far from the middle line it is still seen (m): at least a quarter as bright as a plain trail's brightest ring, the same bound for both
+var _bright := 0.0
 func _trail(x: float) -> Vector2:
-	var n := Plankton.WATER * 2; var h := Plankton.CELL * 0.5; var b := _read("d%d" % p._side); var rings := PackedFloat32Array(); rings.resize(64); var all := 0.0
+	var n := Plankton.WATER * 2; var h := Plankton.CELL * 0.5; var b := _read("d%d" % p._side); var rings := PackedFloat32Array(); rings.resize(64); var many := rings.duplicate(); var all := 0.0
 	for i in range(int((x - 2.0) / h), int((x - 0.5) / h)): for j in range(-24, 24): for k in range(-24, 24):
-		var a := (posmod(i, n.x) + n.x * (posmod(j, n.y) + n.y * posmod(k, n.z))) * 8; var l := b.decode_half(a) + b.decode_half(a + 2); all += l; rings[mini(int(Vector2(j + 0.5, k + 0.5).length()), 63)] += l
-	var sum := 0.0
-	for r in 64:
-		sum += rings[r]; if sum >= 0.9 * all: return Vector2(all, (r + 1 - (sum - 0.9 * all) / maxf(rings[r], 1e-9)) * h)
-	return Vector2(all, 64 * h)
+		var a := (posmod(i, n.x) + n.x * (posmod(j, n.y) + n.y * posmod(k, n.z))) * 8; var l := b.decode_half(a) + b.decode_half(a + 2); var r := mini(int(Vector2(j + 0.5, k + 0.5).length()), 63); all += l; rings[r] += l; many[r] += 1.0
+	for r in 64: rings[r] /= maxf(many[r], 1.0)
+	if slim_ == 0.0: _bright = rings[0]; for r in 64: _bright = maxf(_bright, rings[r])
+	for r in range(62, -1, -1): if rings[r] >= 0.25 * _bright: return Vector2(all, (r + 0.5 + (rings[r] - 0.25 * _bright) / maxf(rings[r] - rings[r + 1], 1e-9)) * h)
+	return Vector2(all, 0.0)
 func _fastest() -> float:
 	var b := _read("w%d" % p._side); var m := 0.0
 	for i in range(0, b.size(), 8): m = maxf(m, Vector3(b.decode_half(i), b.decode_half(i + 2), b.decode_half(i + 4)).length_squared())

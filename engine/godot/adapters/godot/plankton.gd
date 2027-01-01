@@ -31,7 +31,7 @@ var eye_most := 24.0                                # the eye's opening counts u
 var skin_v := Vector2(0.06, 1.0); var after_s := 1.9; var sparks_m3 := 1600.0; var flash_s := 0.28; var tires_s := 0.35      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s, 0.5 s; short since 29 Dec, Gary: "the overall glow should hug them more tightly. Maybe shorten the half life?")
 var rows_of := {}      # id -> its parts as they go now, four rows each, for whoever has points on its skin (plankton_skin.gd put_boned)
 var skin_gain := 0.045; var see_ := 0.0; var water_tex := Texture3DRD.new(); var map_tex := Texture3DRD.new()      # what PlanktonSkin asks for
-const SLIM := {"girl": 1.0, "atlas": 1.0}      # whose trail is kept slim, and how much (look/plankton_water.glsl): they are in every picture, and the eye belongs to the animals. AO_SLIM=0 = as on 30 Dec
+const SLIM := {"girl": 0.85, "atlas": 0.9}      # whose trail is kept slim, and how much (look/plankton_water.glsl): they are in every picture, and the eye belongs to the animals. AO_SLIM=0 = as on 30 Dec
 static var SLIM_ON := OS.get_environment("AO_SLIM") != "0"
 static func slim(id) -> float: return float(SLIM.get(id, 0.0)) if SLIM_ON else 0.0
 const SPLASH := Vector3(0.0005, 0.026, 0.19) # nits
