@@ -2,7 +2,7 @@
 import copy, json, os
 import numpy as np
 import pytest
-from creature_maker.cage.eye import cap, redome, IRIS_OVER
+from creature_maker.cage.eye import cap, dome_mesh, frame, plain_dome, redome, IRIS_OVER
 from creature_maker.coat import skin
 from creature_maker.eye_look import maps as M
 from creature_maker.record import adapt
@@ -22,6 +22,20 @@ def test_a_finished_eye_gets_the_height_its_record_asks_for_and_keeps_its_foot()
     assert np.abs(np.subtract(d['V'], w['V'])).max() < 1e-9 and np.abs(np.subtract(d['N'], w['N'])).max() < 1e-6      # the same ball as one laid that high from the start
     was = ball(0.38)['shells']['dome']; assert np.linalg.norm(np.subtract(d['V'], was['V']), axis=1)[-1] == pytest.approx(0.24 * 0.05, rel=1e-6)      # (and it did move: its top by the difference)
     once = copy.deepcopy(e); redome(e, 0.62); assert e == once      # said twice, laid once
+
+
+def test_level_0_has_the_same_ball_with_few_points():
+    """level 0's eye was the flat iris shell, and the engine drew it as if it stood as high as the ball: from ahead the pupil slid under the front of the rim (1 Jan 2027, every fish)."""
+    from creature_maker.checks import EYE_TRIS_MAX
+    for n in ((0.2, 0.1, 0.97), (0.5, 0.15, -0.85)):
+        e = ball(0.62, n=n); q = np.linspace(-np.pi, np.pi, 181); rho = e['r'] * (1 + 0.06 * np.cos(2 * q)); loop = dict(dense=(q, rho, 0 * q, None), ph=q[:-1:6], rho=rho[:-1:6])
+        d = dome_mesh(e, loop, 0.62); m = plain_dome(d); V, N, UV = (np.array(m[k]) for k in ('V', 'N', 'UV')); F = np.array(m['F']); D = np.array(d['V']); ax = np.array(e['n']); c = np.array(e['c'])
+        assert len(F) <= EYE_TRIS_MAX and np.abs(np.linalg.norm(N, axis=1) - 1).max() < 1e-9
+        assert (np.einsum('ij,ij->i', np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), N[F[:, 0]]) > 0).all()      # its faces look out, on either side of the head
+        mid = np.concatenate([V, V[F].mean(1), (V[F] + V[np.roll(F, 1, 1)]).reshape(-1, 3) / 2]); uv = np.concatenate([UV, UV[F].mean(1), (UV[F] + UV[np.roll(F, 1, 1)]).reshape(-1, 2) / 2])
+        t = 2 * np.hypot(*(uv - 0.5).T) * IRIS_OVER; up = ((mid - c) @ ax - e['optics']['iris_seat']) / e['r']; want = np.array([float(cap(np.array(min(x, IRIS_OVER)), 0.62)[0]) for x in t])
+        assert np.abs(up - want).max() < 0.13      # the surface is where the engine takes it to be: on the ball, within an eighth of the eye's radius (the flat shell: .62 off in the middle)
+        assert np.abs(V[:24] - np.array([D[:64][int(i * 64 / 24)] * (1 - i * 64 / 24 % 1) + D[(int(i * 64 / 24) + 1) % 64] * (i * 64 / 24 % 1) for i in range(24)])).max() < 1e-12      # its foot is the near ball's own: no gap to the skin
 
 
 def test_a_record_says_how_high_the_ball_stands_and_nonsense_is_refused(tmp_path):

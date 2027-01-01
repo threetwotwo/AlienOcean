@@ -193,6 +193,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var n = load("res://blockout/blockout_graze.gd").new(); n.setup(rec.graze, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
 	if rec.has("shells"):                        # single shrimps and crabs, each on its own spot (blockout_shells.gd)
 		var n = load("res://blockout/blockout_shells.gd").new(); n.setup(String(rec.shells)); parent.add_child(n); out.plugs.append(n)
+	if rec.has("place") and rec.has("dwell") and parent.is_inside_tree(): FirstPicture.rest(parent.get_tree())      # the animals in two goes: in one picture the garden's took 50.7 of 64 KB (tools/perf_runner/handover_count, 1 Jan 2027)
 	for q in rec.get("dwell", []):               # a few fish that keep to one place all day (blockout_dwell.gd)
 		var n = load("res://blockout/blockout_dwell.gd").new(); n.setup(q, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("duo", []):                 # two small walkers that share a hollow (blockout_duo.gd)
