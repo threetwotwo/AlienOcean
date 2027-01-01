@@ -42,7 +42,7 @@ func _process(_d: float) -> bool:
 		OS.delay_msec(100); for l in FileAccess.get_file_as_string(f).split("\n", false): var kv := l.split("=", true, 1); OS.set_environment(kv[0], kv[1])
 		DirAccess.remove_absolute(f); if _env("QUIT", "") == "1": quit(); return true
 		_read()
-	if wait > 0: wait -= 1; return false
+	if wait > 0: wait -= 1; _lens(); return false
 	if i >= 0:
 		var n := String(eyes[i]).get_slice(":", 0); if DisplayServer.get_name() != "headless": root.get_texture().get_image().save_png("%s/%s%s.png" % [_env("OUT", "/tmp/place_look"), n, _env("TAG", "")])
 		print("LOOK ", n, " ", Time.get_ticks_msec() / 1000, ", game second %.1f" % g.clock.t); if _env("TELL", "") == "1": _tell()
@@ -51,7 +51,11 @@ func _process(_d: float) -> bool:
 	if i >= eyes.size():
 		print("DONE"); if _env("LIVE", "") == "": quit(); return true
 		idle = true; return false
-	var e := String(eyes[i]).get_slice(":", 1).split_floats(","); cam.look_at_from_position(_at(e, 0), _at(e, 3)); g.world_root.set_fov(e[6] if e.size() > 6 else 60.0); wait = int(_env("SETTLE", "24")); return false
+	var e := String(eyes[i]).get_slice(":", 1).split_floats(","); cam.look_at_from_position(_at(e, 0), _at(e, 3)); angle = e[6] if e.size() > 6 else 60.0; _lens(); wait = int(_env("SETTLE", "24")); return false
+
+## The lens is this eye's own: the girl's eye sets the game's lens anew in every picture, and each view came out as wide as hers. Its light stays the game's.
+var angle := 60.0
+func _lens() -> void: var a = g.world_root.cam_attr.duplicate(); a.frustum_focal_length = 12.0 / tan(deg_to_rad(angle) * 0.5); cam.attributes = a
 
 ## TELL=1: who of the clownfish family and of the sitters is where, and what they do (in the place's own measure)
 func _tell() -> void:
