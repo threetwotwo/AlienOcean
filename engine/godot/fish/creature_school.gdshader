@@ -1125,9 +1125,13 @@ void fragment() {
 			float w = min(mirror_lobe + mirror_lobe_px * length(fwidth(normalize(cl_pn.xyz))) + mirror_lobe_small * cl_small, 1.2);
 			vec2 hz = normalize(rr.xz + vec2(1e-5, 0.0)); float el = asin(clamp(rr.y, -1.0, 1.0));
 			env = vec3(0.0);
-			for (int i = -2; i <= 2; i++) {
-				float e = clamp(el + float(i) * 0.5 * w, -1.55, 1.55);
-				env += (3.0 - abs(float(i))) * creature_water_env_by(cl_wpos, vec3(hz.x * cos(e), sin(e), hz.y * cos(e)), tir);
+			// The six looks stand still in the water, three above the level line and three below it at the most even spacing, and the fish's lean only weighs them (their weights add up to 9 at
+			// every lean). Until 2 Jan they leaned with the skin: where one of them crossed from open water to sand a third of the mirror changed at once, a crusty line along every silver side
+			float d = 0.5 * w, k0 = floor(el / d - 2.5) + 0.5;
+			for (int i = 0; i < 6; i++) {
+				float e = (k0 + float(i)) * d, m = max(3.0 - abs(e - el) / d, 0.0);
+				e = clamp(e, -1.55, 1.55);
+				env += m * creature_water_env_by(cl_wpos, vec3(hz.x * cos(e), sin(e), hz.y * cos(e)), tir);
 			}
 			env /= 9.0;
 		} else env = creature_water_env_by(cl_wpos, rr, tir);
