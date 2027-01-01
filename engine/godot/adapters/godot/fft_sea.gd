@@ -56,6 +56,7 @@ var _foam_n := Vector2i.ZERO      # the same in whole texels of the map: run = n
 const FOAM_LAP := 40960      # texels, 16 km (then it starts anew, or the numbers grow too coarse for a bubble)
 var _last_t := -1.0
 var _hb := [PackedByteArray(), PackedByteArray()]   # RGBA16F texels, row major (written on the render thread)
+var _hn := [PackedByteArray(), PackedByteArray()]; var _ha := [PackedByteArray(), PackedByteArray()]; var _ha_t := -1.0      # on their way in; the ones before these, and their moment
 ## true: the heights are fetched on the spot, at the price of a stall. For pictures that must come out the same every time (tools/waterline_shots.gd with AO_LC): fetched without a stall they
 ## land a frame sooner or later as the machine pleases, her bubbles meet the surface at another height, and a ring beside her head opens at another moment (LC1 up to 6.6 apart, 28 Dec 2026)
 static var wait := false
@@ -291,31 +292,39 @@ func _readback(t: float) -> void:
 func _got(data: PackedByteArray, c: int, t: float) -> void:
 	_hb_mutex.lock()
 	_rb_pending = maxi(_rb_pending - 1, 0)
-	_hb[c] = data
-	if c == 1: _hb_t = t
+	_hn[c] = data
+	if c == 1: _ha = _hb; _ha_t = _hb_t; _hb = [_hn[0], _hn[1]]; _hb_t = t
 	_hb_mutex.unlock()
+
+## A storm's water rises and falls 5 m a second and more, and what comes back is a tenth to a third of a second old: whoever swam in it stood up to a metre beside the drawn sea (1 Jan 2027: the girl knelt on the foam). So there the two last
+## ones are drawn on to this moment: how many times their distance. 0 in a sea whose waves do not break (the lagoon: millimetres). Call it with the lock held
+func _on_to_now() -> float:
+	if not params.get("breakers", false) or _ha_t < 0.0 or _ha[1].size() != _hb[1].size() or _ha[0].size() != _hb[0].size(): return 0.0
+	var d := _hb_t - _ha_t; return clampf(time_s - _hb_t, 0.0, 0.35) / d if d > 0.01 and d < 0.4 else 0.0
 
 func has_height() -> bool:
 	return _hb_t >= 0.0
 
-func _disp_tap(c: int, X: Vector2) -> Vector3:
+func _disp_tap(c: int, X: Vector2, on := 0.0) -> Vector3:
 	## cascade c's (Dx, Dy, Dz) at island point X, bilinear with wrap (the GPU's own sampling of mip 0)
 	var L: float = patch.x if c == 0 else patch.y
 	var u := X / L * NS - Vector2(0.5, 0.5)
 	var i0 := Vector2i(floori(u.x), floori(u.y)); var f := u - Vector2(i0)
-	var b: PackedByteArray = _hb[c]
+	var b: PackedByteArray = _hb[c]; var was: PackedByteArray = _ha[c]
 	var out := Vector3.ZERO
 	for k in 4:
 		var ix := posmod(i0.x + (k & 1), NS); var iy := posmod(i0.y + (k >> 1), NS)
 		var w := (f.x if k & 1 else 1.0 - f.x) * (f.y if k >> 1 else 1.0 - f.y)
 		var o := (iy * NS + ix) * 8
-		out += w * Vector3(b.decode_half(o), b.decode_half(o + 2), b.decode_half(o + 4))
+		var v := Vector3(b.decode_half(o), b.decode_half(o + 2), b.decode_half(o + 4))
+		if on > 0.0: v += on * (v - Vector3(was.decode_half(o), was.decode_half(o + 2), was.decode_half(o + 4)))
+		out += w * v
 	return out
 
 func lift_at(X: Vector2) -> Vector3:
 	## where the waves carry the water that rests at island point X: sideways x, y and up (m), the two long cascades as last read back; 0 before the first
 	_hb_mutex.lock(); var o := Vector3.ZERO
-	if _hb_t >= 0.0 and _hb[0].size() >= NS * NS * 8 and _hb[1].size() >= NS * NS * 8: o = _disp_tap(0, X) + _disp_tap(1, X)
+	if _hb_t >= 0.0 and _hb[0].size() >= NS * NS * 8 and _hb[1].size() >= NS * NS * 8: var on := _on_to_now(); o = _disp_tap(0, X, on) + _disp_tap(1, X, on)
 	_hb_mutex.unlock(); return o
 
 func height_at(gx: float, gz: float) -> float:
@@ -327,11 +336,11 @@ func height_at(gx: float, gz: float) -> float:
 		_hb_mutex.unlock(); return 0.0
 	var x := Vector2(gx, -gz)              # island xy
 	var X := x
-	var D := Vector3.ZERO
+	var D := Vector3.ZERO; var on := _on_to_now()
 	for it in 3:
-		D = _disp_tap(0, X) + _disp_tap(1, X)
+		D = _disp_tap(0, X, on) + _disp_tap(1, X, on)
 		X = x - Vector2(D.x, D.y)
-	D = _disp_tap(0, X) + _disp_tap(1, X)
+	D = _disp_tap(0, X, on) + _disp_tap(1, X, on)
 	_hb_mutex.unlock()
 	return D.z
 

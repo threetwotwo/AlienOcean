@@ -26,6 +26,19 @@ float boil_dome(vec2 q) { return wake_in(q) * textureLod(wake_form, wake_uv(q), 
 #else
 float boil_dome(vec2 q) { return 0.0; }
 #endif
+#ifdef SEA_BOIL
+// Foam is so white that what falls into a crease comes out again after many turns (.85 of it each time; Jimenez and others 2016): creases are pale. sea_top reckons with .45, and near by they were as grey as old snow. z = the sky a spot sees, 0..1
+float foam_crease(float z) { float r = z / (0.15 + 0.85 * z); return 0.55 * r / (1.0 - 0.45 * r); }
+// Foam from close by (1 Jan 2027; Gary: "Need close up shots of foam."): a raft of bubbles in which holes open until only threads are left (tools/white_water/foam_bubbles.py, in the place of the puffs' skin). The cloud tile seen from a few metres was marbled oil. The same lace
+// twice, in windows of a hand to half a metre and in some of up to two metres. x = m on the water, m = the share of it that lies under foam. Gives how white (0..1), how high the foam stands (0..1), its slope both ways; off: m a pixel covers
+vec4 foam_lace(vec2 x, float m, float fp) {
+	vec4 a = texture(ww_skin, x / 2.56), b = texture(ww_skin, x.yx / 7.9 + 0.37); float w = clamp(4.0 * fp, 0.05, 0.5), ma = mix(m, 1.0, 0.14), mb = m / ma; 
+	float k = smoothstep(-w, w, a.r - 1.0 + ma * (1.0 + 2.0 * w) - w) * smoothstep(-0.6 * w - 0.03, 0.6 * w + 0.03, b.r - 1.0 + mb * (1.06 + 1.2 * w) - 0.03 - 0.6 * w);
+	float h = 0.58 * a.g + 0.42 * b.g; k *= mix(0.66, 1.0, smoothstep(0.15, 0.50, h));      // (a thin skin of bubbles lets the water through)
+	// (and white water just beaten stands in heaps with creases between them, highest where the great bubbles come up and the windows will open: there the same form upside down. With the hollows of old foam it was spotted with dirt)
+	float up = smoothstep(0.70, 0.97, m); float heap = 1.05 - (0.25 * a.g + 0.75 * b.g); return vec4(k, mix(h, 0.30 + 0.70 * heap, up), (1.0 - 2.0 * up) * (2.0 * (a.ba - 0.5) + mix(2.0, 3.4, up) * (b.ab - 0.5)));
+}
+#endif
 void boil_foam(inout SeaFoam f, vec2 still_, float fp, float air_, vec4 far) {
 	fp *= 1.4;      // (nearly a pixel and a half: with the tile's finest folds drawn to the last pixel the foam curdled, speck beside speck. Foam is soft)      // air_: how bright the water full of air is seen from this side
 #ifdef SEA_BOIL
@@ -34,7 +47,11 @@ void boil_foam(inout SeaFoam f, vec2 still_, float fp, float air_, vec4 far) {
 	if (wake_in(still_) <= 0.0) return; float s_ = wake_at.z / 254.0, fine = max(fp, wake_at.z / 1024.0);
 #endif
 	vec4 t0 = boil_at(still_, 12.0 * fine, far); if (t0.r + t0.g < 0.002) return;      // (what lies round it, read once: it says whether there is anything, how high the foam stands over it and where its border is)
-	vec2 on_ = still_ - sea_foam_run; float n1 = 1.0 - smoothstep(0.10, 0.60, fp / s_), n2 = 1.0 - smoothstep(0.02, 0.14, fp / s_); vec4 d1 = n1 > 0.0 ? ww_folds(on_ / (0.42 * s_)) : vec4(0.5, 0.0, 0.0, 0.5), d2 = n2 > 0.0 ? ww_folds(on_.yx / (0.105 * s_) + 3.1) : vec4(0.5, 0.0, 0.0, 0.5);
+	vec2 on_ = still_ - sea_foam_run; float n1 = 1.0 - smoothstep(0.10, 0.60, fp / s_), n2 = 1.0 - smoothstep(0.02, 0.14, fp / s_);
+#ifdef SEA_BOIL
+	float nn = 1.0 - smoothstep(0.045, 0.16, fp); n1 *= 1.0 - nn; n2 *= 1.0 - nn;      // (near by the bubbles' own lace, beyond it the cloud's folds)
+#endif
+	vec4 d1 = n1 > 0.0 ? ww_folds(on_ / (0.42 * s_)) : vec4(0.5, 0.0, 0.0, 0.5), d2 = n2 > 0.0 ? ww_folds(on_.yx / (0.105 * s_) + 3.1) : vec4(0.5, 0.0, 0.0, 0.5);
 	vec2 q = still_ + s_ * (0.13 * n1 * d1.yz + 0.03 * n2 * d2.zy); vec4 w = boil_at(q, fine, far); float m_ = w.r; w.r -= 0.5 * w.a * max(w.r - 0.75, 0.0);      // (where the water was beaten white a moment ago the map holds more foam than covers it: drawn as it was, those places were flat white scraps with a cut rim. Bent a hand's width by the finer grain: no thread runs as smooth as a drawn line)
 	float e = 1.5 * fine; vec2 g = vec2(boil_at(q + vec2(e, 0.0), fine, far).r, boil_at(q + vec2(0.0, e), fine, far).r) / e - w.r / e;
 #ifdef SEA_BOIL
@@ -49,15 +66,25 @@ void boil_foam(inout SeaFoam f, vec2 still_, float fp, float air_, vec4 far) {
 	// its border: the sea round it breaks and pulls at it, so it frays in strips and bays some metres long. By the map alone it ended like the hem of a cloth
  float hem_ = 1.0 - smoothstep(0.30, 0.95, t0.r);
 	float some_ = smoothstep(0.04, 0.42, w.r), full = w.r + 0.95 * hem_ * (d0.x - 0.62) + some_ * (w.a * mix(1.30, 0.35, w.b) * (d0.x - 0.54) + 0.46 * (d1.x - 0.5) * n1 + 0.18 * (d2.x - 0.5) * n2) + 0.12 * up_ + (0.30 - 0.12 * w.a) * w.b * w.r, thin = mix(smoothstep(0.26, 0.92, full), clamp(w.r, 0.0, 1.0), smoothstep(0.35, 2.2, fp)), heart = clamp(smoothstep(0.55, 1.20, full) * mix(0.25, 1.0, rise) + 0.45 * w.b * (1.0 - w.a) * smoothstep(0.5, 1.1, w.r), 0.0, 1.0), foam = thin * mix(0.60, 0.97, smoothstep(0.55, 1.1, full)) * smoothstep(0.02, 0.12, w.r), own = foam / max(max(foam, f.foam), 1e-4);
+	float lift_ = 0.0;
+#ifdef SEA_BOIL
+	vec2 ls_ = vec2(0.0);
+	if (nn > 0.0) {
+		vec4 l = foam_lace(on_, clamp(smoothstep(0.25, 1.12, full), 0.0, 1.0) * smoothstep(0.02, 0.12, w.r), fp); ls_ = nn * l.zw; lift_ = nn * (l.y - 0.5);
+		foam = mix(foam, 0.97 * l.x, nn); rise = mix(rise, (foam_crease(clamp(0.02 + 1.20 * l.y * mix(0.8, 1.0, rise), 0.03, 1.0)) - 0.36) / 0.64, nn); heart = mix(heart, smoothstep(0.15, 0.75, l.y) * smoothstep(0.2, 0.8, full), nn); own = foam / max(max(foam, f.foam), 1e-4);
+	}
+#else
+	const vec2 ls_ = vec2(0.0);
+#endif
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
-	vec2 wd = sea_wind.xy, wp = vec2(-wd.y, wd.x), sl = -clamp(0.16 * s_ * g, vec2(-0.7), vec2(0.7)) - 0.45 * (0.62 * d1.yz * n1 + 0.3 * d2.zy * n2 + 0.8 * wide_ * sd_) * mix(0.5, 1.0, heart);
+	vec2 wd = sea_wind.xy, wp = vec2(-wd.y, wd.x), sl = -clamp(0.16 * s_ * g, vec2(-0.7), vec2(0.7)) - 0.45 * (0.62 * d1.yz * n1 + 0.3 * d2.zy * n2 + 0.8 * wide_ * sd_) * mix(0.5, 1.0, heart) - 1.3 * ls_;
 	if (foam >= f.foam) f.body = vec4(dot(-sl, wd), dot(-sl, wp), mix(0.36, 1.0, rise), foam);
 	f.milk = max(f.milk, 0.9 * w.g);
 #endif
 	f.thick = mix(f.thick, foam * mix(0.30, 1.0, heart), own); f.young = mix(f.young, clamp(w.b + 0.3 * heart, 0.0, 1.0), own); f.foam = max(f.foam, foam); 
 	// the water full of air: from above the longest lived and widest part of a wake (a frigate's, plans/whitewater/refs/real_ships/20: pale green lumps like cloud, a third as bright as foam, dark green between, white only as thin threads where it sinks). It lies just under
 	// the surface, so its light has a short way to go
-	float lump_ = clamp(0.62 + 0.9 * boil_dome(q) / s_ + 0.9 * (d0.x - 0.5) + 0.45 * (d1.x - 0.5) * n1 + 0.25 * (d1.w - 0.5) * n1, 0.12, 1.35);
+	float lump_ = clamp(0.62 + 0.9 * boil_dome(q) / s_ + 0.9 * (d0.x - 0.5) + 0.45 * (d1.x - 0.5) * n1 + 0.25 * (d1.w - 0.5) * n1 + 0.5 * lift_, 0.12, 1.35);
 	f.plume = max(f.plume, air_ * smoothstep(0.0, mix(0.8, 0.5, w.a), w.g) * lump_); f.young = max(f.young, 0.42 * smoothstep(0.0, 0.5, w.g) * (1.0 - foam));
 }
 
@@ -85,9 +112,9 @@ SeaFoam sea_boil_read(vec2 Xl, vec3 P, vec3 cam, vec3 jc0, vec3 jc1, vec2 jl, ou
 			float w = share[k] * share[k] * (1.0 - abs(2.0 * ph - 1.0)) + 1e-4; tx_ += w * (q.x - 0.5); ts += w * q.yz; hs += w * (q.w - 0.5); ws += w; w2 += w * w; if (w > best) { best = w; fine_ = 2.5 * at_; xf = at_ / 1.7; }
 		}
 		tx_ *= 0.76 / sqrt(w2); ts *= 0.86 / sqrt(w2); float sure_ = clamp(2.0 * best / ws - 1.0, 0.0, 1.0); vec4 g = mix(vec4(0.5, 0.0, 0.0, 0.5), ww_folds(fine_), sure_); vec2 sl_ = vec2(0.0);
-		tx_ = 0.47 + tx_ * 0.90 + 0.55 * (g.x - 0.5) * (1.0 - smoothstep(0.05, 0.20, fp)); by_ *= sure_; if (by_ > 0.0) { vec4 s_ = ww_puffs(xf / 1.3); tx_ += by_ * 0.12 * (s_.x - 0.46); own_ = mix(1.0, 0.28 + 0.72 * s_.y, by_); sl_ = 0.95 * by_ * s_.zw; }
-		float top_ = 0.97 * smoothstep(0.94 - 1.14 * cap, 1.36 - 1.10 * cap, tx_), high_ = smoothstep(-0.34, 0.40, hs * 0.86 / sqrt(w2) + 0.5 * (tx_ - 0.5) + 0.35 * (g.w - 0.5)), deep_ = own_ * high_;      // (heads stand up, the creases between them lie in their own shade, also where the roller is thickest: there it was one flat white)
-		o.foam = top_; o.fresh = top_; o.young = clamp(1.5 * top_ + 0.5, 0.0, 1.0); o.thick = top_ * mix(0.25, 1.0, deep_); o.milk = 0.75 * smoothstep(0.05, 0.9, cap); o.body = vec4(1.6 * ts + 0.24 * g.yz * near_ + sl_, mix(0.30, 1.0, deep_), top_);
+		tx_ = 0.47 + tx_ * 0.90 + 0.55 * (g.x - 0.5) * (1.0 - smoothstep(0.05, 0.20, fp)); by_ = sure_ * (1.0 - smoothstep(0.045, 0.16, fp)); vec4 l_ = by_ > 0.0 ? foam_lace(xf, 1.0, fp) : vec4(0.0); own_ = mix(1.0, 0.02 + 1.20 * l_.y, by_); sl_ = 1.3 * by_ * l_.zw;
+		float top_ = 0.97 * smoothstep(0.94 - 1.14 * cap, 1.36 - 1.10 * cap, tx_), high_ = smoothstep(-0.34, 0.40, hs * 0.86 / sqrt(w2) + 0.5 * (tx_ - 0.5) + 0.35 * (g.w - 0.5)), deep_ = clamp(own_ * mix(high_, 1.0, 0.5 * by_), 0.0, 1.0); if (by_ > 0.0) top_ = mix(top_, 0.97 * foam_lace(xf, clamp(1.1 * top_, 0.0, 1.0), fp).x, by_);      // (heads stand up, the creases between them lie in their own shade, also where the roller is thickest: there it was one flat white)
+		o.foam = top_; o.fresh = top_; o.young = clamp(1.5 * top_ + 0.5, 0.0, 1.0); o.thick = top_ * mix(0.25, 1.0, deep_); o.milk = 0.75 * smoothstep(0.05, 0.9, cap); o.body = vec4(1.6 * ts + 0.24 * g.yz * near_ + sl_, mix(mix(0.30, 1.0, deep_), foam_crease(clamp(deep_, 0.03, 1.0)), by_), top_);
 	}
 	o.plume = o.milk; return o;
 }

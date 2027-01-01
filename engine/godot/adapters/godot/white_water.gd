@@ -70,7 +70,8 @@ static func draw_with(sea: SeaSurface, which: String) -> void:
 func join(sea: SeaSurface) -> Shader:
 	fft = sea.fft; like = sea.top_mat; if SeaWater.on: water = SeaWater.new(fft)
 	var sh := coat("WHITE_HOLE"); like.shader = SeaTouch.coat(sh);      # (and once more with the touched water in it, for as long as something breaks the surface: without that a ship left no wake in a storm)
-	like.set_shader_parameter("ww_skin", skin("foam_skin")); finer(sea)
+	finer(sea)
+	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("ww_skin", skin("foam_near" if SeaWater.on else "foam_skin"))      # (what foam is seen from close by)
 	for q in sea.get_children(): if q is SeaSpray: q.sea_hazes(like)
 	# from below: no picture of the floor or of a fish in the mirror, a storm's waves break every image and its floor lies 60 m down or deeper (1 Jan 2027: 164 texture reads at every pixel, most of them for that)
 	for m: ShaderMaterial in [sea.under_mat, sea.under_map_mat]: m.shader = SeaTouch.coat(coat("WHITE_HOLE", SeaSurface.under_program(3)))

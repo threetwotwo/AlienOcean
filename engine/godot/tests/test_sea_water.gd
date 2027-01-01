@@ -44,5 +44,14 @@ func _initialize() -> void:
 		var i := y * N + x; if roll[i] > 0.02 or near[i] < 0.1: continue
 		var gx := near[i + 2] - near[i - 2]; var gy := near[i + 2 * N] - near[i - 2 * N]; la += absf(gx * wd.x + gy * wd.y); lc += absf(gx * -wd.y + gy * wd.x)
 	_ok("SW7", lc > 1.08 * la, "old foam lies in threads down the wind: across them it changes %.2f times as fast as along them" % (lc / maxf(la, 1e-6)))
+	# the height a swimmer is told (fetched .25 s ago, as in the game at 30 pictures a second) against the sea that is drawn now
+	FftSea.wait = true; f.time_s += 0.13; f.step_now(); await process_frame; await process_frame; f.time_s += 0.13; f.step_now(); await process_frame; await process_frame; f.time_s += 0.25
+	var told := PackedFloat32Array(); var late := PackedFloat32Array(); var P: Array = []; for i in 400: P.append(Vector2(fmod(i * 37.7, 390.0), fmod(i * 91.3, 390.0)))
+	for q_: Vector2 in P: told.append(f.height_at(q_.x, q_.y))
+	var t_ := f._ha_t; f._ha_t = -1.0; for q_: Vector2 in P: late.append(f.height_at(q_.x, q_.y))
+	f._ha_t = t_; f.step_now(); await process_frame; await process_frame; var e0 := 0.0; var e1 := 0.0
+	for i in P.size(): var h := f.height_at(P[i].x, P[i].y); e0 += pow(late[i] - h, 2.0); e1 += pow(told[i] - h, 2.0)
+	FftSea.wait = false; e0 = sqrt(e0 / P.size()); e1 = sqrt(e1 / P.size())
+	_ok("SW8", e1 < 0.15 and e1 < 0.4 * e0, "a swimmer is told where the storm's water stands to %.2f m (as it was a quarter of a second ago: %.2f m off)" % [e1, e0])
 	w.leave(); _ok("SW6", f.riders.is_empty() and SeaWater.now == null, "taken off, nothing of it stays")
 	print("SEA WATER ", "FAIL" if bad else "PASS"); quit(1 if bad else 0)
