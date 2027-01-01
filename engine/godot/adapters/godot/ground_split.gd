@@ -106,7 +106,7 @@ func kind_of(m: ShaderMaterial, k: String) -> ShaderMaterial:
 	if not _kinds.has(m): _kinds[m] = {}
 	if not _kinds[m].has(k):
 		var of := [m.shader, k]
-		if not _shaders.has(of): var sh := Shader.new(); sh.code = m.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n" + DEFINES[k]); sh.set_meta("made_from", m.shader.get_meta("made_from", m.shader.resource_path)); _shaders[of] = sh
+		if not _shaders.has(of): _shaders[of] = ProgramOf.text(m.shader.code.replace("shader_type spatial;\n", "shader_type spatial;\n" + DEFINES[k]), m.shader)
 		var c := m.duplicate() as ShaderMaterial; c.shader = _shaders[of]; _kinds[m][k] = c
 	return _kinds[m][k]
 
