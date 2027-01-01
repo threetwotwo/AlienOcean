@@ -38,4 +38,5 @@ void fragment() {
 	cl_dalb = COLOR.rgb; cl_n = NORMAL; cl_fill = vec3(1.0); cl_bl = 0.0; cl_mir = vec4(0.0);
 	ALBEDO = vec3(0.0); SPECULAR = 0.0; METALLIC = 0.0; ROUGHNESS = 0.8;
 	EMISSION = COLOR.rgb * (cl_wpos.y < water_y ? creature_fill_veiled(water_y - cl_wpos.y, 0.5 + 0.5 * wn.y) : water_amb_ref);
+	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz);
 }

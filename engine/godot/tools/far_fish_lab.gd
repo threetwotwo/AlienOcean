@@ -3,12 +3,12 @@
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/far_fish_lab.gd -- --record <profile.json> --looks looks.json --out DIR [--size W H]
 ##        --record studio = no place at all but sunny sand 9 m down, ready in seconds: one group ("rec" of the list or of a look), seen from "eye" m off; "slab": true puts it in a stone's shade
 ## looks.json: {"settle": frames before the first look (24), "at": [x, y, z], "yaw": deg (left out = the place's own start), "t": s of the groups' clock (12), "live": s to wait for DIR/next.json, another list,
-##   "looks": [{"name": "new", "script": "res://adapters/godot/far_life.gd", "set": {"OWN": true}, "species": "id" (in every group), "only": 3 (that group alone), "paint": "ff00ff" (all one colour), "none": true, "fresh": true (scripts and shaders read from disk again)}]}
+##   "looks": [{"name": "new", "script": "res://adapters/godot/far_life.gd", "set": {"OWN": true}, "species": "id" (in every group), "only": 3 (that group alone), "paint": "ff00ff" (all one colour), "mat": {"cl_small_thing": 1.0} (numbers of their skins; they stay for the next look: say them in each), "none": true, "fresh": true (scripts and shaders read from disk again)}]}
 ## Writes DIR/<name>.png and DIR/<name>.json: the camera, and each fish's place, nose, size and level.
 extends SceneTree
 
 var a := {"--record": "", "--looks": "", "--out": "/tmp/far_fish"}; var size_ := Vector2i(1920, 1080)
-var g: GameRoot; var m: KitPlay; var S: Dictionary; var n := 0; var j := 0; var far: Node3D; var held := false; var recs: Array = []
+var g: GameRoot; var m: KitPlay; var S: Dictionary; var n := 0; var j := 0; var far: Node3D; var held := false; var _was_mat := false; var recs: Array = []
 
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args()
@@ -22,7 +22,11 @@ func _initialize() -> void:
 
 var wr: WorldRoot; var cam: Camera3D; var slab: MeshInstance3D
 func _studio() -> void:
-	wr = WorldRoot.new(); wr.floor_y = -9.0; root.add_child(wr); wr.hours = 12.0; wr.tide_on = false
+	if S.has("like"):      # a place's own light and water, without the place
+		var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(S.like)); var sun: Dictionary = p.get("sun", {}).duplicate(); for k in ["places", "cloud_at", "cloud_t"]: sun.erase(k)
+		sun.merge(S.get("sun", {}), true)
+		WorldRoot.set_light({"light": p.get("light", ""), "sun": sun, "water": p.get("water", {})}, Transform3D(Basis.IDENTITY, Vector3(0.0, LagoonWaterField.SURFACE_Y, 0.0)), root); S["hour"] = p.get("hour", 12.0); S["turn"] = float(sun.get("turn", 0.0))
+	wr = WorldRoot.new(); wr.floor_y = -9.0; root.add_child(wr); wr.hours = float(S.get("hour", 12.0)); wr.tide_on = false
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = 60.0; cam.position = Vector3(0, wr.water.level - 5.3, 0); wr.attach_camera(cam); root.add_child(wr.make_surface())
 	var stone := ShaderMaterial.new(); stone.shader = load("res://look/body_surface.gdshader"); stone.set_shader_parameter("masks_in_color", false); stone.set_shader_parameter("tint", Vector3(0.5, 0.44, 0.33))
 	var sand := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(120, 120); sand.mesh = pm; sand.position.y = -9.0; sand.material_override = stone; root.add_child(sand)
@@ -84,6 +88,7 @@ func _lay(L: Dictionary) -> void:
 		for p in ["res://look/creature_light.gdshaderinc", "res://fish/far_fish.gdshader", "res://fish/creature_school.gdshader"]: var r = load(p); r.code = FileAccess.get_file_as_string(p)
 	var sc: GDScript = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE if L.get("fresh", false) else ResourceLoader.CACHE_MODE_REUSE)
 	for k in L.get("set", {}): sc.set(k, L.set[k])
+	for k in L.get("ladder", {}): (sc if k == "FINE" else load("res://adapters/godot/school_node.gd")).set(k, Vector2(L.ladder[k][0], L.ladder[k][1]))      # {"FINE": [120, 70], "FAR_PX": [45, 24]}: which level for which length
 	var mine := recs.duplicate(true)
 	if L.has("only"): mine = [mine[int(L.only)]]
 	if L.has("species"): for r in mine: r.species = L.species
@@ -91,6 +96,9 @@ func _lay(L: Dictionary) -> void:
 	far = sc.new(); far.setup(mine, LagoonWaterField.SURFACE_Y if wr == null else wr.water.level, func(_x, _z): return NAN); root.add_child(far); far.set_process(false)
 	for k in far.groups.size() + 1: far.plug_tick(0.0, null)
 	far._t = float(S.get("t", 12.0)); for q in far.groups: q.since = 9.0
+	for q in far.find_children("*", "MultiMeshInstance3D", true, false) if L.has("mat") or _was_mat else []:      # numbers of their skins, for this look alone
+		for i in q.multimesh.mesh.get_surface_count(): for k in L.get("mat", {}): q.multimesh.mesh.surface_get_material(i).set_shader_parameter(k, L.mat[k])
+	_was_mat = L.has("mat")
 	if L.has("paint"):
 		var c := Color(String(L.paint)); var put := "void fragment() { ALBEDO = vec3(%f, %f, %f); }" % [c.r * 3.0, c.g * 3.0, c.b * 3.0]
 		for q in far.find_children("*", "MultiMeshInstance3D", true, false):
@@ -113,4 +121,6 @@ func _save(name_: String) -> void:
 		tris = far.drawn_tris
 	var o := t.origin; FileAccess.open("%s/%s.json" % [a["--out"], name_], FileAccess.WRITE).store_string(JSON.stringify({"eye": [o.x, o.y, o.z], "x": [t.basis.x.x, t.basis.x.y, t.basis.x.z], "y": [t.basis.y.x, t.basis.y.y, t.basis.y.z], "z": [t.basis.z.x, t.basis.z.y, t.basis.z.z],
 		"fov": c.fov, "size": [size_.x, size_.y], "fish": fish, "tris": tris, "ms": far.ms if far != null else 0.0}))
+	var w: WorldRoot = wr if wr != null else g.world_root; var op: Dictionary = w._water_optics()
+	if name_ == "none": print("LAB water: hour %.1f, floor %.1f m, lagoon %.2f, red %.2f, glow %.2f, exposure %.6f, a %s, b %s" % [fposmod(w.hours, 24.0), w._eye_floor_d, w.lagoon_share(w.water.level), w.view_red(w.water.level), w.live_glow, w.exposure, op.a, op.b])
 	print("LAB ", name_, "  fish ", fish.size(), "  triangles ", tris, "  script %.2f ms" % (far.ms if far != null else 0.0))

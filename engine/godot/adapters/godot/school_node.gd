@@ -238,7 +238,7 @@ func _ready() -> void:
 		_mm.append(mi)
 	for k in 2:
 		var c := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
-		mm.mesh = _far_mesh(_mm[2].multimesh.mesh, FAR_BOX if k == 0 else FarFish.BOX, false); mm.instance_count = n; mm.visible_instance_count = 0; c.multimesh = mm; c.top_level = true
+		mm.mesh = _far_mesh(_mm[2].multimesh.mesh, FarFish.SOME if k == 0 else FarFish.FEW, false); mm.instance_count = n; mm.visible_instance_count = 0; c.multimesh = mm; c.top_level = true
 		if asset.is_empty(): c.material_override = _mat
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.custom_aabb = _mm[2].custom_aabb; add_child(c); _far.append(c)
 	_place.clear(); for m in [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else _mm[2], _far[0], _far[1]]: _place.append(Slots.new(n, m.multimesh.mesh))
@@ -661,9 +661,9 @@ func _draw(alpha: float) -> void:
 
 ## FarFish of this export; a stand-in's last level is as plain already. Its coat is the level's own without the per-fish table and the moving mouth
 ## (fish/head_motion.gd is told of the eye's levels and the shadow's only).
-func _far_mesh(m: Mesh, box := FarFish.BOX, plain := true) -> Mesh:
+func _far_mesh(m: Mesh, tris := FarFish.FEW, plain := true) -> Mesh:
 	if asset.is_empty(): return m
-	var f := FarFish.of(m, box)
+	var f := FarFish.of(m, tris)
 	for k in f.get_surface_count():
 		var mat: ShaderMaterial = f.surface_get_material(k).duplicate(); if plain: mat.set_shader_parameter("head_on", 0.0)
 		f.surface_set_material(k, mat)

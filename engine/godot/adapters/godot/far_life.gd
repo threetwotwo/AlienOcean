@@ -32,7 +32,7 @@ class Group:
 	var lag := PackedFloat32Array(); var side := PackedFloat32Array(); var up := PackedFloat32Array(); var ph := PackedFloat32Array()
 	var s := 0.0; var v := 0.0; var way := 1.0; var cruise := 0.5; var beat := 0.0; var since := 9.0; var node: MultiMeshInstance3D; var tris := 0
 	var swim := {}; var src := AABB(); var mid := Vector3.ZERO; var radius := 1.0; var near := 1e6; var out := true
-	var size := PackedFloat32Array(); var own: Array[MultiMeshInstance3D] = []; var slots: Array = []; var shown := PackedInt32Array(); var is_own := false      # drawn as a school: the levels 1, 2, 4 and 5 of FishSchool, a place in one for each fish ...
+	var size := PackedFloat32Array(); var own: Array[MultiMeshInstance3D] = []; var slots: Array = []; var shown := PackedInt32Array(); var on := false; var is_own := false      # on: in the picture at all. is_own: drawn as a school: the levels 1, 2, 4 and 5 of FishSchool, a place in one for each fish ...
 	var body := {}; var first := 0; var row0 := 0; var fold := PackedColorArray()      # ... and which rows of its species' table say who stands in that place and how it holds its fins (_tell_who)
 
 var groups: Array = []
@@ -87,7 +87,7 @@ static func _skin(m: Mesh) -> ShaderMaterial:
 
 ## What a school draws of a fish under 120 px: the export's second level and its last, and the two simple fish made from that (FishSchool, 60 fps thread), all in the one coat.
 static func _levels(a: Dictionary) -> Array:
-	var out := [a.meshes[1], a.meshes[2], FarFish.of(a.meshes[2], School.FAR_BOX), FarFish.of(a.meshes[2])]
+	var out := [a.meshes[1], a.meshes[2], FarFish.of(a.meshes[2], FarFish.SOME), FarFish.of(a.meshes[2])]
 	for m: Mesh in [a.meshes[1], a.meshes[2]]: for q in CreatureMesh.materials(m): ProgramFit.fit(q)
 	return out
 
@@ -267,6 +267,7 @@ func _process(dt: float) -> void:
 	ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 func _show(g: Group, on: bool, own: bool) -> void:
+	g.on = on
 	if g.node.visible != (on and not own): g.node.visible = on and not own
 	if g.is_own == own: return
 	g.is_own = own
@@ -277,7 +278,7 @@ func _show(g: Group, on: bool, own: bool) -> void:
 
 ## The group drawn as a school: every fish from the level its length on screen asks for, where the shader of the small body would have it (place(), written out: this runs for every fish in every picture).
 const LEVEL := {1: 0, 2: 1, 4: 2, 5: 3}
-const FINE := Vector2(120.0, 70.0)      # px: the second level (2,700 triangles) from y on; a school has it from 40, and a group of the distance has four times the fish
+static var FINE := Vector2(120.0, 70.0)      # px: the second level (2,700 triangles) from y on; a school has it from 40, and a group of the distance has four times the fish
 func _pose(g: Group, eye: Vector3, kpx: float, see: Array[Plane]) -> void:
 	var um := maxf(CreatureMesh.u_min(g.swim), 0.4); var u := maxf(absf(g.v) / g.bl, um); var calm := clampf(absf(g.v) / g.bl / um, 0.0, 1.0); var box := AABB(g.mid, Vector3.ZERO).grow(g.radius + 0.5)
 	var said := false; for q in 4: g.slots[q].start(g.own[q].multimesh)

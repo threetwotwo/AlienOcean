@@ -50,7 +50,7 @@ func _run() -> void:
 			asked += 12
 			for j in 12: var r := cam.global_basis * Vector3(tan(deg_to_rad(-40.0 + 16.0 * (j % 6))), 0.12 + 0.25 * (j / 6), -1.0).normalized() * 14.0; shut += int(hidden(p, p + r))
 			for g in far.groups:
-				if not g.node.visible: continue
+				if not g.on: continue
 				var c := 0; var see: float = minf(25.0, g.bl * 771.0 / 6.0)
 				for i in range(0, g.n, 5): var to: Vector3 = far.place(g, i)[0]; var dist := to.distance_to(p); nearest = minf(nearest, dist); if dist > 5.0 and dist < see and cam.is_position_in_frustum(to) and not hidden(p, to): c += 1
 				if c >= 3: got = true
@@ -97,10 +97,10 @@ func _run() -> void:
 		least.append([snappedf(near, 0.1), ways])
 	ok("L5", least.all(func(x): return x[0] >= 5.0), "nearest fish while she chases a group for 60 s, and how often it turned about: %s" % [least])
 	# L7
-	var nodes: int = far.get_child_count(); Levers.set_lever({"game": {"world_root": null}}, "far_life", false); far._process(0.016); var dark: bool = far.groups.all(func(g): return not g.node.visible); var free: bool = far.ms == 0.0
-	Levers.set_lever({"game": {"world_root": null}}, "far_life", true); step(); ok("L7", dark and free and far.get_child_count() == nodes and far.groups.any(func(g): return g.node.visible) and "far_life" in Levers.names(), "off: none drawn, no time; on again: the same %d nodes" % nodes)
+	var nodes: int = far.get_child_count(); Levers.set_lever({"game": {"world_root": null}}, "far_life", false); far._process(0.016); var dark: bool = far.groups.all(func(g): return not g.on); var free: bool = far.ms == 0.0
+	Levers.set_lever({"game": {"world_root": null}}, "far_life", true); step(); ok("L7", dark and free and far.get_child_count() == nodes and far.groups.any(func(g): return g.on) and "far_life" in Levers.names(), "off: none drawn, no time; on again: the same %d nodes" % nodes)
 	sv.world_root.state.total = 0.2; for i in 5: step()
-	ok("night", far.groups.all(func(g): return not g.node.visible), "by night the day's fish are in the reef")
+	ok("night", far.groups.all(func(g): return not g.on), "by night the day's fish are in the reef")
 	var out := []; var odd := false
 	for g in far.groups:
 		var b: AABB = g.node.multimesh.mesh.get_aabb(); var a: AABB = g.src; if out.any(func(q): return q[0] == g.rec.species): continue
