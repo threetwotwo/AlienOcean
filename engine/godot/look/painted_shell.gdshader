@@ -50,6 +50,7 @@ uniform float sun_k = 1.0;           // strength of the sun's own glint
 uniform float shade_k = 0.0;         // how much sun still finds its way into a shadow that lies on it (scattered by the water): a small body near the camera must not wear a hard cut shadow
 uniform float finish = 0.0;         // 1: cloth and soft plastic show their seams, stitches and wear (look/cabin_finish.gdshaderinc)
 varying vec3 v_fr;
+varying float v_sea;        // how open the sea lies round it (w_sea_round)
 varying float v_metal;
 varying vec4 v_core;      // the ship's own: which way the glass ball's middle lies, seen from here, and how surely its frame stands between (1 = on the arch; the deck behind her gets the cabin's light through the glass, and keeps it)
 varying float v_shine;      // 0 on what is as black as velvet (roughness 1 in the model): the wells behind the ship's displays
@@ -112,13 +113,15 @@ void fragment() {
 	vec3 mirror = env * open * mix(gloss * window_k * (0.08 + 0.5 * pow(1.0 - nv, 4.0)), window_k * 0.9, metal) * mix(vec3(1.0), base * 1.2, metal); rim += mirror; ALBEDO = base * (1.0 - 0.65 * metal * min(window_k, 1.0));
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0) * open;
 	if (water_fill_ao > 0.5) {
+		rim *= w_sheen_here(w_fill_here(wpos, r, z, 0.5 + 0.5 * r.y), z, 0.5 + 0.5 * r.y);      // under a roof there is no bright window to mirror
 		vec3 fr = w_fill_here(wpos, nw, z, up);
 #ifdef WET
-		if (above_ > 0.0) fr = mix(fr, wet_fill(nw, up), above_);
+		fr = mix(fr, wet_fill(nw, up), above_);
 #endif
+		vec3 here = w_sheen_here(fr, z, up); v_sea = w_sea_round(here); bounce *= here;
 		AO = ao_reef(min(open, sa), fr, z, up);
 		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO *= fr; EMISSION = rim;
-	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; }
+	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; v_sea = 1.0; }
 #ifdef WET
 	if (wet_f > 0.0) EMISSION += (air_ * (0.02 + 0.98 * pow(1.0 - nv, 5.0)) * wet_f + wet_glint(nw, (INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz) * wet_b) * sa * open;      // the sky in the water's skin
 #endif
@@ -132,7 +135,7 @@ void light() { float sun_att = SUN_ATT(wpos);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos) * (1.0 - v_core.w * smoothstep(0.15, 0.45, dot(LIGHT, v_core.xyz))); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
 	float nl = dot(NORMAL, LIGHT); float ndl = clamp(nl, 0.0, 1.0);
-	float at = LIGHT_IS_DIRECTIONAL ? mix(sun_att, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : sun_att; at = mix(at, 1.0, LIGHT_IS_DIRECTIONAL ? shade_k : 0.0);
+	float at = LIGHT_IS_DIRECTIONAL ? mix(sun_att, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : sun_att; at = mix(at, 1.0, LIGHT_IS_DIRECTIONAL ? shade_k : 0.0); at = mix(sun_att, at, v_sea);
 	vec3 lk = at * LIGHT_COLOR / PI * corr / fr;
 	DIFFUSE_LIGHT += clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0) * lk * caus;
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));

@@ -62,7 +62,7 @@ uniform float shut_k = 0.0;          // how deep the colour gets where one lock 
 varying float v_shut; varying float v_in; varying flat float v_id;
 uniform vec3 tip_tone = vec3(1.14, 1.09, 1.03);      // tips have seen more sun
 varying vec3 v_vol; varying vec3 v_geo;
-varying vec3 v_fr;
+varying vec3 v_fr; varying float v_sea;
 varying vec3 wpos;
 varying vec3 v_col;
 varying vec3 v_tw;
@@ -126,19 +126,20 @@ void fragment() {
 #endif
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float sa = screen_ao(SCREEN_UV);
 	vec3 rim = water_rim_k * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * mix(base * 4.0, vec3(1.0), 0.3) * w_fill_at(z, 1.0); vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0);
+	v_sea = 1.0; vec3 here = vec3(1.0);
 	if (water_fill_ao > 0.5) {
-		vec3 fall_ = w_fill_here(wpos, nw, z, up);
+		vec3 fr = w_fill_here(wpos, nw, z, up);
 #ifdef WET
-		fall_ = mix(fall_, wet_fill(nw, up), above_);
+		fr = mix(fr, wet_fill(nw, up), above_);
 #endif
-		vec3 fr = fall_ * form_at(nw, 0.0, base); AO = ao_reef(min(AO, sa), fr, z, up); fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
+		here = w_sheen_here(fr, z, up); v_sea = w_sea_round(here); rim *= here; fr *= form_at(nw, 0.0, base); AO = ao_reef(min(AO, sa), fr, z, up); fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) * form_at(nw, 0.0, base) + rim; ALBEDO = base; AO = 0.0; }
-	EMISSION += bounce * sa;
+	EMISSION += bounce * here * sa;
 #ifdef WET
 	if (held_ > 0.0) { float c_ = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))); EMISSION += held_ * 0.55 * pow(max(1.0 - c_ * c_, 0.0), 8.0) * (0.35 + 0.65 * smoothstep(-0.2, 0.5, s.y + s.z)) * smoothstep(-0.3, 0.6, nw.y) * wet_sky(vec3(nw.x, 0.6, nw.z)) * sa; }
 #endif
-	if (soft_k > 0.0) { float ch = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))) + own_shine * (UV2.x - 0.5); EMISSION += soft_k * sheen * pow(max(1.0 - ch * ch, 0.0), sheen_e) * smoothstep(-0.2, 0.8, nw.y) * base * mix(vec3(1.0), honey, 0.45) * w_fill_at(z, 1.0) * (0.3 + 0.7 * sa); }
-	if (edge_k > 0.0) EMISSION += edge_k * (1.0 + moon_rim) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 4.0, vec3(1.0), 0.25) * w_fill_at(z, 1.0);
+	if (soft_k > 0.0) { float ch = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))) + own_shine * (UV2.x - 0.5); EMISSION += soft_k * sheen * pow(max(1.0 - ch * ch, 0.0), sheen_e) * smoothstep(-0.2, 0.8, nw.y) * base * mix(vec3(1.0), honey, 0.45) * w_fill_at(z, 1.0) * here * (0.3 + 0.7 * sa); }
+	if (edge_k > 0.0) EMISSION += edge_k * (1.0 + moon_rim) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 4.0, vec3(1.0), 0.25) * w_fill_at(z, 1.0) * here;
 }
 void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z);
@@ -146,9 +147,9 @@ void light() { float sun_att = SUN_ATT(wpos);
 	float caus = mix(1.0, caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength), 0.5);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0); float nl = dot(NORMAL, LIGHT); float at = sun_att;
-	if (LIGHT_IS_DIRECTIONAL) { corr *= water_lit_tint; at = mix(shade_floor, 1.0, mix(sun_att, 0.30, 0.85 * (1.0 - smoothstep(0.10, 0.65, nl)))); }      // hair is no wall: its shadows stay brown, and a lock that turns away is not darkened twice
+	if (LIGHT_IS_DIRECTIONAL) { corr *= water_lit_tint; at = mix(shade_floor, 1.0, mix(sun_att, 0.30, 0.85 * (1.0 - smoothstep(0.10, 0.65, nl)))); at = mix(sun_att, at, v_sea); }      // hair is no wall: its shadows stay brown, and a lock that turns away is not darkened twice
 	vec3 sun = LIGHT_COLOR / PI * corr / fr; vec3 lk = at * sun * caus;
-	if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += through * (1.0 + 0.4 * soft_k) * honey * (1.0 - 0.8 * clamp(nl, 0.0, 1.0)) * sun;      // sun that comes through the lock
+	if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += through * (1.0 + 0.4 * soft_k) * honey * (1.0 - 0.8 * clamp(nl, 0.0, 1.0)) * sun * mix(sun_att, 1.0, v_sea);      // sun that comes through the lock
 	DIFFUSE_LIGHT += clamp((vec3(nl) + hair_scatter * (1.0 + 0.35 * soft_k)) / (1.0 + hair_scatter * (1.0 + 0.35 * soft_k)), 0.0, 1.0) * lk;
 	vec3 tv = normalize(mat3(VIEW_MATRIX) * v_tw); float c = dot(tv, normalize(LIGHT + VIEW)) + soft_k * own_shine * (v_id - 0.5); float k = pow(max(1.0 - c * c, 0.0), 24.0); k = mix(k, 0.55 * k + 0.45 * pow(max(1.0 - c * c, 0.0), 7.0), soft_k) * smoothstep(-0.1, 0.5, nl);
 	DIFFUSE_LIGHT += shine * (1.0 + shine_more * soft_k) * k * lk * mix(honey, vec3(1.12, 1.03, 0.92), 0.5 * soft_k) * 1.55;      // in the hair's own colour, as light that has been inside it

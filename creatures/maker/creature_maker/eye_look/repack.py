@@ -53,7 +53,7 @@ def pack(src, dst, record):
             Image.fromarray((drawn + 0.5).clip(0, 255).astype(np.uint8)).save(b, 'PNG'); new[im['bufferView']] = b.getvalue()
         for m in js['materials']:
             e = ((m.get('extras') or {}).get('alien_ocean') or {}).get('eye') or {}
-            if m['name'] == 'eye' and 'dome' in e: e['dome'].update(lip=lip, hole=outline.engine(hole), **({'point': None} if hole != outline.ROUND else {}), **({'iris_share': float(share)} if share else {}))
+            if m['name'] == 'eye' and 'dome' in e: e['dome'].update(lip=lip, hole=outline.engine(hole), **({'point': None} if hole != outline.ROUND else {}), **({'iris_share': float(share)} if share else {}), **({'lip_to': float(look['lip_to'])} if look.get('lip_to') is not None else {}))
         out = bytearray()
         for i, v in enumerate(js['bufferViews']):
             a = v.get('byteOffset', 0); part = new.get(i, bytes(blob[a:a + v['byteLength']])); out += b'\0' * (-len(out) % 4); v['byteOffset'], v['byteLength'] = len(out), len(part); out += part
