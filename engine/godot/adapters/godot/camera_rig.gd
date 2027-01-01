@@ -83,19 +83,19 @@ const SWING := 0.40             # rad sideways at most
 const SWING_UP := 0.42          # rad upward at most
 const SWING_HL := 0.11          # s
 const SWING_HAND := 0.74        # of the way from the middle of the picture to its edge: there her hand may stand
-const SWING_HEM := 1.12         # ... and no nearer than there her jacket's lower edge
+const SWING_HEM := Vector2(1.90, 1.12)      # ... and no nearer than there her jacket's lower edge: while the lens still glides past her, and beside her
 const SWING_STEP := 0.03        # rad
 var swing = Cam.Spring1.new(); var swing_up = Cam.Spring1.new(); var _swing := Vector2.ZERO
 func _swing_cost(w: Vector2, hand: Vector3, edge: Array, half: Vector2, hold: float) -> float:
 	var r := Basis.from_euler(Vector3(w.y, 0, 0)).inverse() * Basis.from_euler(Vector3(0, w.x, 0)).inverse(); var c := 0.12 * w.length(); var q := r * hand
 	if hold > 0.0: var z := maxf(-q.z, 0.05); c += hold * (maxf(0.0, absf(q.x) / z / half.x - SWING_HAND) + maxf(0.0, absf(q.y) / z / half.y - SWING_HAND))
-	var deep := 0.0
+	var deep := 0.0; var hem_at := lerpf(SWING_HEM.x, SWING_HEM.y, hold)
 	for e: Vector3 in edge:
 		var b := r * e; if b.z > -0.05: continue
-		deep = maxf(deep, minf(SWING_HEM - absf(b.x / b.z) / half.x, SWING_HEM - b.y / b.z / half.y))
+		deep = maxf(deep, minf(hem_at - absf(b.x / b.z) / half.x, hem_at - b.y / b.z / half.y))
 	return c + 4.0 * deep
 func _roof_swing(dt: float) -> void:
-	var on := minf(absf(_aside.x) * 4.0, 1.0)
+	var on := clampf(maxf(absf(_aside.x) * 4.0, core._duck.x * 3.0 if lie > 0.5 else 0.0), 0.0, 1.0)      # (as soon as a roof brings the lens down)
 	if on > 0.02 and not hem.is_empty():
 		var inv := global_transform.affine_inverse(); var hv := tan(deg_to_rad(fov) * 0.5); var half := Vector2(hv * 16.0 / 9.0, hv); var hand := inv * Vector3(overhead.x, overhead.y, overhead.z); var edge: Array = hem.map(func(q: Vector3) -> Vector3: return inv * q)
 		var hold := smoothstep(0.55, 1.0, absf(_aside.x)) if overhead.w != 0.0 else 0.0      # (first past her, then to her hand)
