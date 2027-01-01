@@ -86,6 +86,7 @@ uniform float sun_size = 1.0;
 uniform float sea_body_veil = 1.0;     // art lever (0.8.2; 0.9.0: 1 = the true path, Gary asked for physically correct): how much water a body under the surface is seen through, x the true path
 uniform float sea_face_lit = 1.0;      // art lever (0.11.0): the sun on the wave faces (1 = physical, 0 = the level sea's light everywhere, as before)
 uniform float sea_horizon_lift = 1.0;   // art lever: how far up the sky the rough sea's mean mirrored ray comes from (1 = as measured)
+#include "res://look/rain_sea.gdshaderinc"
 varying vec2 still;
 varying vec3 wi;
 
@@ -153,12 +154,14 @@ void fragment() {
 	for (int k = 0; k < 2; k++) for (int c = 2; c < 4; c++) { float L = sea_c_sel(sea_patch, c); vec2 u = (still + ww_turn(k == 0 ? go_.xy : go_.zw)) / L; rs += (k == 0 ? turn_ : 1.0 - turn_) * textureGrad(sea_deriv, vec3(u, float(c)), dFdx(u), dFdy(u)).xy; }
 	vec2 S_ = mix(S.xy, 1.5 * rs, ww_w) * (1.0 - 0.6 * smoothstep(0.1, 0.5, wf) * ww_w); vec3 ta = vec3(1.0, 0.0, 0.0) - rn * rn.x; ta = normalize(ta + vec3(1e-5, 0.0, 0.0)); N = normalize(rn - S_.x * ta - S_.y * cross(rn, ta));
 #endif
+	vec3 rn_ = rain_rings(still, length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))); S.z += rn_.z;      // rain: each drop's ring (look/rain_sea.gdshaderinc)
 	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #ifdef SEA_TOUCH
 	touch_foam(fo, wi.xy, tfp);
 #endif
+	N = normalize(N - vec3(rn_.xy * (1.0 - 0.8 * clamp(fo.foam, 0.0, 1.0)) * N.z, 0.0));      // on foam a drop only makes a dimple
 #ifndef WHITE_VEIL
 	N = sea_foam_bump(N, fo.foam, still);
 #endif      // (a storm's foam brings its own slope, fo.body. This one is taken from one block of four pixels to the next: on a steep wave seen along itself every rim of foam was a row of teeth)
@@ -480,6 +483,7 @@ void fragment() {
 #else
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + sf_alive(fo) + glow) * water_exposure;
 #endif
+	ALBEDO += rain_k.x * 0.07 * water_sky_nits * water_exposure * (1.0 - clamp(fo.foam, 0.0, 1.0));      // rain beats small bubbles into the top hand's width and throws up crowns too fine to see: the sea goes paler and matt
 	// 0.8.1: art direction: the last half degree of sea under the horizon melts into the sky's horizon (look/sky does the
 	// same past the far plane). Physically the far sea sits a little darker than the haze above it, and beyond the reef
 	// the deep's own blue made that a thin dark band a few pixels high, which read as a seam (Gary 28 Nov playtest)

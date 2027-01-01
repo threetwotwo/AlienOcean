@@ -207,7 +207,8 @@ func _push() -> void:
 	rs.global_shader_parameter_set("sky_map_k", Vector4(1.0 if has_clouds() else 0.0, _show.x, _show.y, smoothstep(0.0, 1.0, _k)))
 	rs.global_shader_parameter_set("sky_map_drift", Vector4(a.x, a.y, b.x, b.y)); rs.global_shader_parameter_set("sky_map_unit", Vector4(_unit, float(mood.get("true_air", 1.0)), AIR.y, SIZE.y))
 	rs.global_shader_parameter_set("sky_mist", mist(mood))
-static func mist(m: Dictionary) -> float: var far := float(m.get("air", {}).get("mist_m", 0.0)); return 1.0 / far if far > 0.0 else 0.0
+const RAIN_MIST := 1.0 / 500.0      # rain hangs between the eye and the far sea too: in a downpour (Rain.hard 1) one sees about so many metres
+static func mist(m: Dictionary) -> float: var far := float(m.get("air", {}).get("mist_m", 0.0)); return (1.0 / far if far > 0.0 else 0.0) + RAIN_MIST * Rain.hard(float(m.get("rain", 0.0)))
 func off() -> void: RenderingServer.global_shader_parameter_set("sky_moon2", Vector4.ZERO); RenderingServer.global_shader_parameter_set("sky_mist", 0.0); ShaderNumbers.put("sky_mood_on", 0.0); RenderingServer.global_shader_parameter_set("sky_map_k", OFF_K); RenderingServer.global_shader_parameter_set("sky_map_unit", OFF_UNIT)
 
 ## While the hours run by (adapters/godot/sky_pass.gd): the clouds stay where they were composed instead of swinging round with the sun, and thin away or gather (share 1 = as composed)
