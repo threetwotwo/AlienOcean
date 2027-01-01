@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The loading check counts the game's own hand-overs only (2 Jan 2027, speed thread)
+- `tools/perf_runner/handover_count` said 71 KB (limit 64) for a very first start (grass thread). False alarm: Godot presses pictures small on a graphics device of its own, with a buffer of its own, and the check had added both up. Now each device is counted by itself. A cold start passes: 45.5 KB at most, none past the end on either device.
+- Next Mac run: `garden_sand31`, the sand's close ripples on and off (PR 1048), view `sand_close`.
+
 ## Her eye adjusts to the dark and back, by what she sees (1 Jan 2027, light thread; Gary's pick, 18:29Z)
 - What you will see: swimming into the First Cave it is dim at first, then opens up to the brightness you know in about three seconds. Coming out, the day is a little too bright for a moment, then settles. Open water, the sun, the night and the deep blue stay as they were.
 - Not checked: the full Canyons with corals in one film (this machine is too small), speed on the Mac.
