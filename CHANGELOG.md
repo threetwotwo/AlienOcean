@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The sea is made before the place, so loading hands everything over once (2 Jan 2027, speed thread)
+- Nothing looks different. While a place loads, each picture hands lists to the graphics card, and a Mac takes 64 KB of them in one picture before the game dies without a word. One of the calm garden's stood at 43 KB, and at 49 with the animals being added.
+- ROOT CAUSE: the sea brings the pictures nearly every material reads (waves, floor from above, reef's light, mirror). It was made after the place, so all that was there was handed over a second time. Now it is made as soon as the level's light and ground are known (`adapters/godot/game_root.gd` `_make_sea`). That picture: 42.5 to 1.9 KB. AO_SEA_FIRST=0 = as before.
+- `tools/perf_runner/handover_count` looks at 75 pictures, not 42, so that a fuller place's last ones count too.
+- Checked: same picture in the small grey place (three views: 2 dots of 691,200 differ, by 14 of 255 at most). Not checked: the whole garden's picture (too big for the cloud), the Mac. The fullest is now the place's own last picture, 45.8 KB (animal stories thread splits it).
+
 ## Her hair: every bundle swings on its own, and the base of her neck is covered (2 Jan 2027, girl model thread)
 - Gary, 1 Jan: "I think my no clipping rule might be ruining the direction. In motion there be one looks very bad, all the hair is stuck together and moving as one. No more hair stand bundle physics"; 29 Dec: "At the base of the neck add more locks to cover the sparse area a bit more". Card, 2 Jan 00:44 Bangkok: "Yes, put it in".
 - What you will see: the same hair as before when she hangs still. In a swim each bundle sets off and comes to rest in its own time and its soft end curls and trails. At the base of her neck eight soft pointed locks more.
