@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, light thread): a room's steps keep the clear water the roof made; her eye's meter, OFF
+- PALE WATER IN A DOOR: `SkyShare` makes the water under a roof clearer, but each of a room's 32 steps took the level's whole silt back (`_take_level_water`) until the next word from SkyShare: a jump of 10.7 L* in one picture on the grey course, 1.5 now. `WorldRoot.silt_left` keeps the roof's share. Test T30.
+- THE METER (`AO_EYE_METER=1`, off): opens only with something over her, by day, above 20 to 50 m; where a level's rooms name an "ev", up to that and no further, in place of the jump by where she is; toward the sun nothing on top of the closing Gary picked. AIM .24, CALM 1.1 stops, K .7.
+- `tools/eye_course.gd`: eight grey places; the roof's share and the bounced light get their sixty steps a second at any film speed (at 12 a second the walls stayed lit); `AT`, `FROM`, `TO`, `DUMP`.
+- OPEN: once, in the grey cave, its walls brighten by 6 L* in one picture as she turns to the door, with every way of adjusting; cause not found (the live light grid; the First Cave has a baked one).
+
 ## 0.6.0-dev (1 Jan 2027, light thread): no dark flash in a cave's door, no strip of sand under the horizon; an eye that adjusts, built and OFF
 - STRIP: an eye a hand over the level's floor saw a hard band under the horizon where the ground ahead falls away (rock thread: at the gap in the big cliff, and toward the Canyons). Root: for a ray past all drawn ground the haze (`look/underwater_view.gdshader`) assumed sand at the level's own floor, so a few metres off. Now it asks the map of the drawn ground where the ray would land, and goes on down while the real ground there lies lower. Test: `test_eye_level.gd` E3 (a step of 48 without, 5 with; `--last` = E3 alone). Not looked at in the full garden (needs 26 GB).
 - TRIAL, off: `EyeMeter` (`AO_EYE_METER=1`), her eye sets itself by what she sees, both ways. Stand-in test course: `tools/eye_course.gd`, `tools/eye_course_sheet.py`.

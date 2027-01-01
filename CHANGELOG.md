@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The water in a cave's door stays as clear as it is (1 Jan 2027, light thread)
+- What you will see: where a cave's light meets the day's, the water no longer turns pale from one picture to the next.
+- Her eye that adjusts by what she sees is ready but off; Gary picks between it, by place, and as today.
+- Not checked: speed on the Mac.
+
 ## No dark flash in a cave's door, no strip of sand under the horizon (1 Jan 2027, light thread)
 - What you will see: swimming through the First Cave's doors the light no longer drops for a moment, in or out. Low over the garden's sand, no hard band stands under the horizon where the ground falls away (at the big cliff's gap, and toward the Canyons).
 - Her adjusting eye is built but off: Gary compares "way out only" with "both ways" first.
