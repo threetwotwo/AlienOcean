@@ -7,7 +7,7 @@ class_name SeaWater extends RefCounted
 const N := FftSea.FOAM_N; const LEVELS := 5; const TAU_S := 1.0 / 30.0
 static var on := OS.get_environment("AO_SEA_BOIL") == "1"      # (30 Dec 10:07: a first try, not shown yet; off until it is better than the foam it takes the place of)
 static var now: SeaWater = null
-var fft: FftSea; var law := Vector4(6.5, 0.24, 4.0, 14.0); var law2 := Vector4(0.10, 0.30, 1.0, 0.16); var rolls := 0.02      # how wide the biggest dome is m, how hard it boils (x the breaker's speed), foam's life s, the air's life s; the rest as WakeWater's; the wind's rolls (x its speed)
+var fft: FftSea; var law := Vector4(6.5, 0.24, 4.0, 14.0); var law2 := Vector4(0.10, 0.30, 1.0, 0.16); var rolls := 0.027      # how wide the biggest dome is m, how hard it boils (x the breaker's speed), foam's life s, the air's life s; the rest as WakeWater's; the wind's rolls (x its speed)
 var top := Texture2DRD.new(); var _a: Array[RID] = []; var _b: RID; var _ubo: RID; var _sh: RID; var _pipe: RID; var _sets: Array[RID] = []; var _mips: Array = [[], []]; var _own: Array[RID] = []; var _k := 0; var _t := -1.0; var _pc := Vector2(INF, INF); var _run := Vector2.ZERO; var _dead := false
 
 const WIDE := 1600.0; const TAU_W := 1.0 / 15.0

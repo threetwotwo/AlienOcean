@@ -35,7 +35,7 @@ void boil_foam(inout SeaFoam f, vec2 still_, float fp, float air_, vec4 far) {
 #endif
 	vec4 t0 = boil_at(still_, 12.0 * fine, far); if (t0.r + t0.g < 0.002) return;      // (what lies round it, read once: it says whether there is anything, how high the foam stands over it and where its border is)
 	vec2 on_ = still_ - sea_foam_run; float n1 = 1.0 - smoothstep(0.10, 0.60, fp / s_), n2 = 1.0 - smoothstep(0.02, 0.14, fp / s_); vec4 d1 = n1 > 0.0 ? ww_folds(on_ / (0.42 * s_)) : vec4(0.5, 0.0, 0.0, 0.5), d2 = n2 > 0.0 ? ww_folds(on_.yx / (0.105 * s_) + 3.1) : vec4(0.5, 0.0, 0.0, 0.5);
-	vec2 q = still_ + s_ * (0.22 * n1 * d1.yz + 0.05 * n2 * d2.zy); vec4 w = boil_at(q, fine, far); float m_ = w.r; w.r -= 0.5 * w.a * max(w.r - 0.75, 0.0);      // (where the water was beaten white a moment ago the map holds more foam than covers it: drawn as it was, those places were flat white scraps with a cut rim. Bent a hand's width by the finer grain: no thread runs as smooth as a drawn line)
+	vec2 q = still_ + s_ * (0.13 * n1 * d1.yz + 0.03 * n2 * d2.zy); vec4 w = boil_at(q, fine, far); float m_ = w.r; w.r -= 0.5 * w.a * max(w.r - 0.75, 0.0);      // (where the water was beaten white a moment ago the map holds more foam than covers it: drawn as it was, those places were flat white scraps with a cut rim. Bent a hand's width by the finer grain: no thread runs as smooth as a drawn line)
 	float e = 1.5 * fine; vec2 g = vec2(boil_at(q + vec2(e, 0.0), fine, far).r, boil_at(q + vec2(0.0, e), fine, far).r) / e - w.r / e;
 #ifdef SEA_BOIL
 	// (and a gale draws what has grown thin out into threads down the wind, longer than they are wide: the tile's own run, which lies along the crests in the crests' foam, lies along the wind here)
@@ -48,9 +48,9 @@ void boil_foam(inout SeaFoam f, vec2 still_, float fp, float air_, vec4 far) {
 	float wide_ = w.a * (0.5 + 0.5 * w.b) * (1.0 - 0.6 * n1), up_ = clamp(m_ - t0.r, -0.5, mix(0.42, 0.10, w.a * w.b)) + 0.9 * wide_ * (d0.w - 0.5) + 0.9 * boil_dome(q) / s_ + (0.34 + 0.30 * w.b) * (d1.w - 0.5) * n1 + (0.16 + 0.20 * w.b) * (d2.w - 0.5) * n2, rise = smoothstep(-0.45, 0.55, up_);
 	// its border: the sea round it breaks and pulls at it, so it frays in strips and bays some metres long. By the map alone it ended like the hem of a cloth
  float hem_ = 1.0 - smoothstep(0.30, 0.95, t0.r);
-	float some_ = smoothstep(0.04, 0.42, w.r), full = w.r + 0.95 * hem_ * (d0.x - 0.62) + some_ * (w.a * mix(1.30, 0.35, w.b) * (d0.x - 0.54) + 0.62 * (d1.x - 0.5) * n1 + 0.34 * (d2.x - 0.5) * n2) + 0.12 * up_ + (0.30 - 0.12 * w.a) * w.b * w.r, thin = mix(smoothstep(0.26, 0.92, full), clamp(w.r, 0.0, 1.0), smoothstep(0.6, 4.0, fp)), heart = clamp(smoothstep(0.55, 1.20, full) * mix(0.25, 1.0, rise) + 0.45 * w.b * (1.0 - w.a) * smoothstep(0.5, 1.1, w.r), 0.0, 1.0), foam = thin * mix(0.60, 0.97, smoothstep(0.55, 1.1, full)) * smoothstep(0.02, 0.12, w.r), own = foam / max(max(foam, f.foam), 1e-4);
+	float some_ = smoothstep(0.04, 0.42, w.r), full = w.r + 0.95 * hem_ * (d0.x - 0.62) + some_ * (w.a * mix(1.30, 0.35, w.b) * (d0.x - 0.54) + 0.46 * (d1.x - 0.5) * n1 + 0.18 * (d2.x - 0.5) * n2) + 0.12 * up_ + (0.30 - 0.12 * w.a) * w.b * w.r, thin = mix(smoothstep(0.26, 0.92, full), clamp(w.r, 0.0, 1.0), smoothstep(0.35, 2.2, fp)), heart = clamp(smoothstep(0.55, 1.20, full) * mix(0.25, 1.0, rise) + 0.45 * w.b * (1.0 - w.a) * smoothstep(0.5, 1.1, w.r), 0.0, 1.0), foam = thin * mix(0.60, 0.97, smoothstep(0.55, 1.1, full)) * smoothstep(0.02, 0.12, w.r), own = foam / max(max(foam, f.foam), 1e-4);
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
-	vec2 wd = sea_wind.xy, wp = vec2(-wd.y, wd.x), sl = -clamp(0.16 * s_ * g, vec2(-0.7), vec2(0.7)) - 0.45 * (d1.yz * n1 + 0.6 * d2.zy * n2 + 0.8 * wide_ * sd_) * mix(0.5, 1.0, heart);
+	vec2 wd = sea_wind.xy, wp = vec2(-wd.y, wd.x), sl = -clamp(0.16 * s_ * g, vec2(-0.7), vec2(0.7)) - 0.45 * (0.62 * d1.yz * n1 + 0.3 * d2.zy * n2 + 0.8 * wide_ * sd_) * mix(0.5, 1.0, heart);
 	if (foam >= f.foam) f.body = vec4(dot(-sl, wd), dot(-sl, wp), mix(0.36, 1.0, rise), foam);
 	f.milk = max(f.milk, 0.9 * w.g);
 #endif

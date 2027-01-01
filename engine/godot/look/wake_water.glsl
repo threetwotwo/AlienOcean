@@ -90,18 +90,25 @@ void running(ivec2 at) {
 	// domes of four sizes; each lives as long as its water takes to turn over once. (Its pace is the same everywhere: were it to hang on how hard it boils here, the domes would shear)
 	float L = P.Law.x, h = 0.0; vec2 u = vec2(0.0); const float SZ[4] = float[](1.25, 0.55, 0.24, 0.11), WT[4] = float[](0.60, 0.72, 0.58, 0.36);
 	for (int k = 0; k < DOMES; k++) {
-		float l = L * SZ[k], w = WT[k], tl = 1.4 * l; vec3 n = lump(vec3(X / l + float(k) * 17.3, P.Clock.x / tl)), r = lump(vec3(X / l + float(k) * 9.1 + 40.0, P.Clock.x / tl + 5.0));
+		float l = L * SZ[k], w = WT[k] * (k < 2 ? 1.0 : clamp(k == 2 ? (t0 - 0.12) / 0.45 : (t0 - 0.28) / 0.6, 0.10, 1.0)), tl = 1.4 * l; vec3 n = lump(vec3(X / l + float(k) * 17.3, P.Clock.x / tl)), r = lump(vec3(X / l + float(k) * 9.1 + 40.0, P.Clock.x / tl + 5.0));
 #ifdef OPEN_SEA
 		n.yz *= 1.25 * n.x / sqrt(n.x * n.x + 0.006);      // (what floats runs to the lines where one dome meets the next, not to single spots: a net, not flecks)
 #endif
 		u += 1.05 * w * (-n.yz * (1.0 - P.Law2.y) + vec2(r.z, -r.y) * P.Law2.y); h += w * n.x * (k == 0 ? 0.6 : 1.0);
 	}
 	u = u * t0 - P.Law2.x * L * dT;
+	// the gale's rolls: what floats is gathered between them in threads, and there the water runs down the wind faster than beside them (Langmuir's streaks; here quicker than at sea, for our foam lives seconds, not minutes). So old foam is drawn out long:
+	// without it each patch stayed the round tuft it was born as (a critic, unlabelled, 1 Jan 2027: "cotton wool"; "real patches are stretched into streaks")
 #ifdef OPEN_SEA
-	vec2 w_ = P.V.xy, c_ = vec2(-w_.y, w_.x);
-	vec3 m_ = lump(vec3(X / 19.0, P.Clock.x / 30.0 + 7.0)); vec2 Y = X + vec2(5.0, 9.0) * m_.x + 4.0 * m_.yz;      // (they meander: laid straight they were ruled lines)
-	for (int k = 0; k < 2; k++) { float l = k == 0 ? 6.5 : 2.4; vec3 n = lump(vec3(dot(Y, w_) / (3.5 * l) + float(k) * 31.7, dot(Y, c_) / l, P.Clock.x / (k == 0 ? 16.0 : 7.0))); n.z *= 1.25 * n.x / sqrt(n.x * n.x + 0.004); u -= c_ * n.z * P.V.w * P.V.z * (k == 0 ? 1.0 : 0.7) * smoothstep(0.02, 0.2, a0); }
+	vec2 w_ = P.V.xy; float U_ = P.V.z, roll_ = P.V.w, a0_ = a0;
+#else
+	vec2 w_ = length(P.Prev.zw) > 1e-4 ? normalize(P.Prev.zw) : vec2(0.0); float U_ = P.O.w, roll_ = 0.008, a0_ = max(at_(q).g, at_(q).r);
 #endif
+	if (U_ > 8.0) {
+	vec2 c_ = vec2(-w_.y, w_.x);
+	vec3 m_ = lump(vec3(X / 19.0, P.Clock.x / 30.0 + 7.0)); vec2 Y = X + vec2(5.0, 9.0) * m_.x + 4.0 * m_.yz;      // (they meander: laid straight they were ruled lines)
+	for (int k = 0; k < 2; k++) { float l = k == 0 ? 6.5 : 2.4; vec3 n = lump(vec3(dot(Y, w_) / (3.5 * l) + float(k) * 31.7, dot(Y, c_) / l, P.Clock.x / (k == 0 ? 16.0 : 7.0))); float j_ = 0.22 - abs(n.x); n.z *= 1.25 * n.x / sqrt(n.x * n.x + 0.004); u += (w_ * j_ * 5.0 - c_ * n.z) * roll_ * U_ * (k == 0 ? 1.0 : 0.7) * smoothstep(0.02, 0.2, a0_); }
+	}
 	imageStore(B, at, vec4(P.Law2.z * t0 * t0 / (2.0 * G) * h * 3.0, u, 0.0));
 }
 
