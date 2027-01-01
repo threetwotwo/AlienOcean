@@ -315,13 +315,14 @@ func _set_motes() -> void:   # the level's own motes: the near ones' light, and 
 	if k > 0.0 and far == null: far = SnowFar.new(); far.name = "SnowFar"; far.motes = near; add_child(far)
 	if far: far.visible = k > 0.0; far.shine(k)
 var _net_hue := 0.0      # "net_hue" as the materials have it: the screen pass packs it only while they unpack it
+var silt_left := 1.0      # the share of the silt that hangs under the roof over her (SkyShare). Every step of a room took the whole silt back for a picture or more: the water in a cave's door went pale and dark again (1 Jan 2027)
 func _take_level_water() -> void:
 	if _lw == level_water.get("id", 0): return
 	if _lw == 0 or _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
 	_lw = level_water.get("id", 0)
 	floor_y = LagoonWaterField.SURFACE_Y - level_water.depth if level_water.has("depth") else _lw_own[0]
 	light_neutral_z = of_level("neutral", light_neutral_z)      # (floor_y has just put its own back)
-	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2]); sky_fill_k = of_level("fill", _lw_own[3])
+	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2]) * silt_left; sky_fill_k = of_level("fill", _lw_own[3])
 	if caustics: caustics._push()
 	_set_motes()
 	_take_sea()
@@ -818,7 +819,7 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0, view :=
 	if dark_eye > 0.0: _dark_stops = clampf(log(DARK_AIM / maxf(sea_light(maxf(deep, 0.0)), 1e-9)) / log(2.0), 0.0, DARK_MOST)
 	if dark_eye > 0.0 and sky_mood.has("under"): _dark_stops = minf(_dark_stops, MOOD_DARK)
 	target += dark_eye * _dark_stops
-	var lag := (room_lag(dt) if _under0 else 0.0) + meter_lag(dt, target); if agx_fx and not is_nan(_eye_ev): agx_fx.veil = _veil0 + (room_dazzle() if _under0 else 0.0)
+	var lag := (room_lag(dt) if _under0 else 0.0) + meter_lag(dt, target, deep); if agx_fx and not is_nan(_eye_ev): agx_fx.veil = _veil0 + (room_dazzle() if _under0 else 0.0)
 	var was := _adapt - _lag      # (the room's part apart: it has its own pace)
 	var a := was + (target - was) * clampf(dt / 0.7, 0.0, 1.0)
 	if absf(a - was) < 1e-4 and absf(target - was) < 1e-4 and absf(lag - _lag) < 1e-4: return
@@ -831,22 +832,24 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0, view :=
 ## nothing happens (METER_CALM stops either way), so an approved view stays as it is; past that her eye follows METER_K of the rest, opening by METER_UP stops at most and closing by METER_DOWN, slower into the dark
 ## (METER_OPEN s for 63 % of the way) than into the light (METER_SHUT). AO_EYE_METER=1 = on
 static var METER := OS.get_environment("AO_EYE_METER") == "1"
-static var METER_AIM := _envf("AO_METER_AIM", 0.2)      # the exposed light (.18 = middle grey) of a view it is at rest with
-static var METER_CALM := _envf("AO_METER_CALM", 0.8)
-static var METER_K := _envf("AO_METER_K", 0.6)
+static var METER_AIM := _envf("AO_METER_AIM", 0.24)      # the exposed light (.18 = middle grey) of a view it is at rest with
+static var METER_CALM := _envf("AO_METER_CALM", 1.1)
+static var METER_K := _envf("AO_METER_K", 0.7)
 static var METER_UP := _envf("AO_METER_UP", 1.5)
 static var METER_DOWN := _envf("AO_METER_DOWN", 1.0)
 static var METER_OPEN := _envf("AO_METER_OPEN", 1.6)
 static var METER_SHUT := _envf("AO_METER_SHUT", 0.9)
 var meter: EyeMeter = null; var _meter_ev := 0.0; var meter_sees := 0.0      # what she sees in the camera's units, without the meter's own part
-func meter_lag(dt: float, others: float) -> float:
+## It opens for shade by day, not for a dark that is the place's own: the night's moods and the deep blue are set as dark as they are meant to be (Gary 5 Dec: "the blue water should get darker with depth"), so by night, and from 20 to 50 m down, it opens no further. And only with something over her (roof_light): an open view stays as it was approved
+func meter_opens(deep: float) -> float: return METER_UP * _day_eye * (1.0 - smoothstep(20.0, 50.0, deep)) * (1.0 - smoothstep(0.6, 0.95, roof_light))
+func meter_lag(dt: float, others: float, deep := 0.0) -> float:
 	if not METER: _meter_ev = 0.0; return 0.0
 	if meter == null:
 		meter = EyeMeter.new(); if _comp: _comp.compositor_effects = [meter] + _comp.compositor_effects
 	meter.buf_scale = exposure
 	var nits := EyeMeter.seen(meter.lum); if nits <= 0.0: return _meter_ev
 	meter_sees = nits * _exp0 * pow(2.0, others); var off := log(METER_AIM / maxf(meter_sees, 1e-9)) / log(2.0)
-	var to := clampf(METER_K * (signf(off) * maxf(absf(off) - METER_CALM, 0.0)), -METER_DOWN, METER_UP)
+	var to := clampf(METER_K * (signf(off) * maxf(absf(off) - METER_CALM, 0.0)), -METER_DOWN, meter_opens(deep))
 	_meter_ev += (to - _meter_ev) * (1.0 - exp(-dt / (METER_OPEN if to > _meter_ev else METER_SHUT)))
 	return _meter_ev
 
