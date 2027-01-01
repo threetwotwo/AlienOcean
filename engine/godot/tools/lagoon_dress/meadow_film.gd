@@ -16,7 +16,10 @@ func _start() -> void:
 		var m := MeshInstance3D.new(); m.name = nm; var b := BoxMesh.new(); b.size = Vector3.ONE * 0.01; m.mesh = b; g.lagoon.add_child(m)
 	eye = Camera3D.new(); eye.near = 0.05; eye.far = 400.0; root.add_child(eye)
 	for i in 4: await physics_frame
-	g.adopt_grass(); _kinds(); eye.attributes = g.cam.attributes; eye.environment = g.cam.environment; eye.cull_mask = g.cam.cull_mask; print("F ready ", Time.get_ticks_msec() / 1000, " comb ", g.grass.comb, " ", g.grass.stats); wait = 20
+	g.adopt_grass(); _kinds(); _far(); eye.attributes = g.cam.attributes; eye.environment = g.cam.environment; eye.cull_mask = g.cam.cull_mask; print("F ready ", Time.get_ticks_msec() / 1000, " comb ", g.grass.comb, " ", g.grass.stats); wait = 20
+func _far() -> void:      # AO_FILM_BEDS = a file of grow_meadow.py --ground: the thickest of the outer meadows (39, 1) laid at (0, -12)
+	var p := OS.get_environment("AO_FILM_BEDS")
+	if p != "": OS.set_environment("AO_MEADOW_BEDS", "1"); print("F beds ", g.grass.open_beds(Transform3D(Basis(), Vector3(-39, 0, -13)), "", p))
 func _kinds() -> void:      # AO_FILM_KINDS = a file of grow_kinds.py: patches of the other kinds of grass beside the meadow
 	var f := OS.get_environment("AO_FILM_KINDS"); if f == "": return
 	for p: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(f)).patches: g.grass.plant(p.kind, p.name, p.leaves, Transform3D(Basis(), Vector3(p.at[0], 0.0, p.at[1])))
