@@ -9,6 +9,29 @@ day the milestone was reached.
 - Atlas comes after 5 seconds of good film of a new animal, whatever it does meanwhile (before: up to 17 seconds). While Atlas scans, your view zooms in on an animal that is far away.
 - Not timed on the Mac yet. More: `engine/godot/CHANGELOG.md`.
 
+## Coming rain: a tall sunlit cloud and a curtain of rain (1 Jan 2027, sky thread)
+- Gary, card 1 Jan 2027 21:26 Bangkok: "Yes, put it in"; 21:26: "Check reflection near horizon. And underwater shots" (both checked, the reflection mended).
+- What you will see: in the sky "rain coming" a tall white cloud stands on a dark slate foot, slanted rain falls from it with light beside it, and the sky on the left stays open. Before, a flat torn cloud with jagged edges lay over the right half and the rain hardly showed.
+- The far sea goes over softly into the sky there, and on every calm sea a cloud's upright edge is mirrored soft, no longer as if cut with a knife.
+- The storm and after the storm share the same rain: same skies, softer rain (even thin stripes stood side by side like a comb).
+- `world_dress/sky/moods.json` rain_coming: the deck is gone, five standing clouds grow toward the right, two curtains 8 km away hang from higher than the clouds' own foot, so no strip of blue shows between cloud and rain. Damp air on the sea ("mist_m" 220): the last strip of sea mirrored the cloud's dark foot and stood as a violet line under the rain (7 steps of 255 darker than the sea next to it, now none).
+- `look/sky_map.glsl` rain(): broad soft folds, the top lost in the cloud, slate blue instead of brown smoke.
+- `look/sky_map.gdshaderinc` sky_clouds_rough: the ripples turn the mirrored ray to the side too, not only up and down.
+- Still rough: a small stray puff left of the rain. Not checked: speed on the Mac.
+
+## No dark flash in a cave's door, no strip of sand under the horizon (1 Jan 2027, light thread)
+- What you will see: swimming through the First Cave's doors the light no longer drops for a moment, in or out. Low over the garden's sand, no hard band stands under the horizon where the ground falls away (at the big cliff's gap, and toward the Canyons).
+- Her adjusting eye is built but off: Gary compares "way out only" with "both ways" first.
+- Not checked: the full garden (this machine is too small), speed on the Mac.
+
+## Blue hour: the moon is a slim crescent beside the set sun (1 Jan 2027, sky thread)
+- Gary, card 1 Jan 2027 21:27 Bangkok: "Yes, put it in".
+- What you will see: the blue hour's moon is a thin golden crescent with a soft glow on its lit side; its dark side is hardly more than the sky it hangs in. Before, it was a flat beige coin. The picture looks up 3 degrees more, so the moon has room.
+- ROOT CAUSE: this moon stands 47 degrees from the sun, so a sixth of it is lit, but its dark side was drawn with 40 % of the lit side's light (the planetshine that carries the faces of the moonlit night). Now each mood says how much ("shine": .014 here).
+- `look/sky.gdshader`: a moon that sits in the air ("melt") is shaded as a ball only when it is full; a crescent lies on the rim and keeps its light and most of its edge (moon_full), and its glow comes from its lit side. The moonlit night's two moons are as before (test SF6, the same numbers).
+- Test SF6 also measures the crescent: lit edge .94, dark side .50, the sky round it .47.
+- Not checked: speed on the Mac.
+
 ## Moonlit night: both moons sit in the sky, and their two lights melt together (30 Dec, sky thread; Gary's card, 30 Dec 09:58 Bangkok, "Yes, put it in")
 - Gary: "Should the warm moon glow affect more things around it?"; "Both moons look pasted on"; "Should we blend the two lighting from warm and cold moon so it's coherent and they don't fight".
 - What you will see: each moon is rounder, its edge soft, and it lights the air close round it; a thin veil before it lights up. The warm moon also lights the clouds over it, the edges of the bank before it and the haze under it. Away from it its light turns rose, then violet, before it meets the blue; on the sea its path has a rose skirt that lies over the cool path's side. Stars close to a moon drown in its light.
