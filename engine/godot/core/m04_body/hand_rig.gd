@@ -138,6 +138,7 @@ var curl := {"L": RELAX_WATER.x, "R": RELAX_WATER.x}
 var curl_v := {"L": 0.0, "R": 0.0}
 var spread := {"L": RELAX_WATER.y, "R": RELAX_WATER.y}
 var spread_v := {"L": 0.0, "R": 0.0}
+const TAKES_OVER := 0.05          # s: ... and on a hand that runs along something its own aim takes over what the surface bent it by
 const LET_GO := 0.16              # s: a finger that a surface bent opens slowly at first when it comes off: a hand that lifts and turns touches again and again, and it shook
 var off_t := {}                   # s since each finger last touched
 var stop_u := {}                # per side+finger: the joints' contact offsets (deg), carried tick to tick
@@ -473,7 +474,10 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			var n0 := (n - d0 * n.dot(d0)).normalized()
 			var ax := d0.cross(n0).normalized()
 			var D := _contact(hx * kl, d0, ax, lens, [rad, rad, rad * 0.8], a, stop_u.get(key, Vector3.ZERO), [LIM_MCP, LIM_PIP, LIM_DIP],
-				own_ if fault != "paddle" else [], seek[k] if fault != "paddle" and state == "surface" else 0.0, dt, smoothstep(0.0, LET_GO, float(off_t.get(key, LET_GO))) if own_thumb else 1.0)
+				own_ if fault != "paddle" else [], seek[k] if fault != "paddle" and state == "surface" else 0.0, dt, smoothstep(0.0, LET_GO, float(off_t.get(key, LET_GO))) * (1.0 - float(mind.want[k]) * float(mind.along.get(k, 0.0)) if mind != null else 1.0) if own_thumb else 1.0)
+			# (1 Jan 2027) ROOT of a little finger that trembled as her hand came to lie along a wall (stress B90): what the rock had bent it by sprang back while the finger's own aim, slower, was still on its way there. On a hand that runs along something the aim takes it over, so there is nothing to spring back
+			if mind != null and float(mind.along.get(k, 0.0)) > 0.0 and (D[8] as Vector3).x < 0.0:
+				var bent: float = (D[8] as Vector3).x * float(mind.want[k]) * float(mind.along[k]) * (1.0 - exp(-dt / TAKES_OVER)); var mk: String = k + str(PLACE[nm]); mind.turned[mk] = float(mind.turned.get(mk, 0.0)) + bent; D[8].x -= bent
 			stop_u[key] = D[8]; off_t[key] = 0.0 if D[9] else minf(float(off_t.get(key, LET_GO)) + dt, LET_GO)
 			a = D[7]
 			var u: float = (absf((D[8] as Vector3).x) + absf((D[8] as Vector3).y) + absf((D[8] as Vector3).z)) / 40.0
