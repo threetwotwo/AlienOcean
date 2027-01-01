@@ -1,6 +1,6 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan, ships thread; NOT in the main game until Gary's yes)
+## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan, ships thread; in the main game on Gary's card of 05:37 Bangkok, "Yes, put it in")
 - What you will see: in shallow water the night round the ship is darker, the lamps draw a clear pool of light on the sand, the two displays are 40 % dimmer, and the hull is orange instead of grey brown. By day nothing changes.
 - WHY: Gary, 2 Jan 01:16 Bangkok, on the night picture: "Why is night so bright". Cause: since 28 Dec her eye opened to the dark while she sat in the ship (`dark_eye`): 1.55 stops on open sand under a plain night sky, 2.57 in the garden at 18:30, half a stop under the game's own skies. And from dusk on the light has no red left, so orange paint had nothing to show and the sea's blue shine lay on top as grey.
 - EYE: `VesselRig.eye_most()` sets `WorldRoot.dark_most`: none in shallow water, wide (4 stops) in the deep from 30 to 80 m, under a roof of rock and in the quiet watch. Agreed with the light thread, whose meter takes the larger of the two.
