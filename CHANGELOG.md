@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Moon wrasse with a fuller body, trevally with a silver side (1 Jan 2027, close fish thread; Gary's card, 1 Jan 23:18 Bangkok, "Both")
+- Moon wrasse (r14_body_jan1, before r13): a deeper breast and a slimmer stalk instead of an even tube; fine dark red lines over a calm clean green; the brown band before the tail is gone. ROOT CAUSE of the tube: our own style's push (`style.shape`) took 5 % off its body; the record now says how deep a living one is. Its lines are its rows of scales (`coats.rows`).
+- Trevally (r25_silver_jan1, before r24): a silver side and cheek where it was green, a tail blue to its edges, fewer and finer black specks. ROOT CAUSE of the green: the colours of its head and gill cover ran on far below the mouth's line; `silver_below` in the record (paint.ground.regions) lets the silver begin where it begins on a living one.
+- A blind critic (Opus, not told which is new) picked the new one for both: 62 against 49, 61 against 44. Engine tests: near maps, shader slots, school maps, clear fins, shader numbers, fish shade pass; of the school's only S32 and M2, which fail in main as well.
+- Pictures: project files look/fish_close_dec23/{wrasse_body,trevally_silver}_new_and_today_1jan.jpg.
+- Still rough: the trevally's silver is more chalk than metal, a pale smear on its upper lip; the wrasse's belly is a little straight. Not checked: among the garden's corals (out of memory here), speed on the Mac.
+
 ## A porcelain crab lives on the clownfish family's anemone in the calm garden (built 29 Dec, in the game 1 Jan, crustacean thread; on Gary's card of 29 Dec 15:17 Bangkok, "Yes, put it in"; before: "Wait for an anemone home")
 - What you will see: on the great anemone of the clownfish family sits a white crab with red spots, about twice life size, fans of hair at its arms. The anemone's arms lie against it like a nest, its feet hold on to them, it rocks with them in the current, shows its claws when a fish comes near and ducks down when she comes in fast. When the anemone shuts, it is startled once, then stands up and looks out over the shut arms.
 - Every anemone of this kind: its arms grow out of the flesh with a wide soft foot and dark between them, no longer sawn off. Shut, the arms curl in like fingers; before, they were short pegs with ragged feet.
