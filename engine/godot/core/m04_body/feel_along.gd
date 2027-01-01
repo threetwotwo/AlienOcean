@@ -72,7 +72,9 @@ const ROLL_HL := 0.24                    # s half-life: so softly she turns
 const LEADS := 0.25                      # s before her hand leaves the stroke she begins to
 const LOOKS_AHEAD := 0.6                 # m: and looks so much further along a roof than where her hand will lie: that spot is over her shoulder as she gets there
 const SEES := 1.30                       # s ahead she sees an edge come
-const ABREAST := 0.04                    # m before her shoulder her hand meets it
+const ABREAST := -0.14                   # m before her shoulder her hand meets it: it trails from the first
+const STAYS := 0.5                       # of her way: so far it stays back with the edge as she goes on (all of it, and her hand flew round from hanging down to lying back in a tenth of a second)
+const ENDS := 0.06                       # m: nothing beside her hand any more, only the far edge behind it
 const SETS_OUT := 0.72                   # s before that it leaves the stroke
 const SLIPS := 0.10                      # s: past its end her hand is let go
 const SOON := 0.8                        # s: a pause so nearly over does not keep her from an edge
@@ -169,6 +171,7 @@ func _roof(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 func _edge(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, most: float, x: float, later: float) -> Array:
 	var sg := -1.0 if s == "L" else 1.0; var cb := (own.chestMat as Transform3D).basis.orthonormalized(); var out := cb.x * sg; var sh: Vector3 = (own["shoulder" + s] as Vector3) + go * later
 	var hit: Dictionary = query.call(sh + out * 0.14 + go * x - cb.z * 0.04, LOOK, null); if hit.is_empty() or not hit.has("normal"): return []
+	if later <= 0.0 and (((hit.point as Vector3) - sh).dot(go) - x) < -ENDS: return []
 	var n: Vector3 = hit.normal; n -= go * n.dot(go); if n.length() < 0.35: return []      # (a wall across her way is no edge to pass)
 	n = n.normalized(); if n.dot(out) > -0.45 or n.y > 0.7: return []
 	var h := ((hit.point as Vector3) - sh).dot(-n); var over := clampf(h - ln * REACH.x * 0.98, OVER.x, OVER.y); var p := -n * (h - over) + go * x; var front := -cb.z; front = (front - n * front.dot(n) - go * front.dot(go)).normalized()
@@ -178,7 +181,7 @@ func _edge(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 ## what this hand is on, asked anew
 func _again(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, most: float, spd: float) -> Array:
 	if kind[s] == "roof": return _roof(s, own, query, go, ln, most)
-	if kind[s] == "edge": var to := _to_edge(s, own, go); return _edge(s, own, query, go, ln, most, maxf(ABREAST + minf(to, 0.0), -SEEN), maxf(to, 0.0))
+	if kind[s] == "edge": var to := _to_edge(s, own, go); return _edge(s, own, query, go, ln, most, maxf(ABREAST + minf(to, 0.0) * STAYS, -SEEN), maxf(to, 0.0))
 	return _seek(s, own, query, go, ln, most, _tt, spd)
 ## m till her hand meets the edge
 func _to_edge(s: String, own: Dictionary, go: Vector3) -> float: return (_edge_at - (own["shoulder" + s] as Vector3)).dot(go) - ABREAST
@@ -186,7 +189,7 @@ func _to_edge(s: String, own: Dictionary, go: Vector3) -> float: return (_edge_a
 func _afar(own: Dictionary, query: Callable, go: Vector3, ln: float, spd: float, busy: Dictionary, found: Dictionary) -> void:
 	_turn = (_turn + 1) % 4; var s: String = ["L", "R"][_turn % 2]; var k: String = "roof" if _turn < 2 else "edge"
 	if _aim != "" and kind[_aim] != "side":
-		found[_aim] = _again(_aim, own, query, go, ln, REACH.x, spd); if not (found[_aim] as Array).is_empty() and kind[_aim] == "edge" and _to_edge(_aim, own, go) > 0.0: _edge_at = found[_aim][4] + go * ABREAST
+		found[_aim] = _again(_aim, own, query, go, ln, REACH.x, spd); if not (found[_aim] as Array).is_empty() and kind[_aim] == "edge" and _to_edge(_aim, own, go) > 0.0: _edge_at = found[_aim][4]
 		return
 	if float(busy.get(s, 0.0)) >= 0.05 or not (found.get(s, []) as Array).is_empty() or (k == "edge" and spd < SLOW.y) or (k == "roof" and left < 0.0): return
 	var f := _roof(s, own, query, go, ln, REACH.x) if k == "roof" else _edge(s, own, query, go, ln, REACH.x, ABREAST, spd * SEES)

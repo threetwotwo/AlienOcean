@@ -67,11 +67,20 @@ func _physics_process(dt: float) -> bool:
 		var g: ActorRig = q.rig; var w: Array = q.way; var k = Packet.new(); var what: Array = w[4]
 		if t > 1.0 and (w[5] or t < STOPS.x or t > STOPS.y): k.move = Vector2(0, w[2]); k.descend_amount = w[3]; k.thrust = 1.0 if w[5] else 0.0
 		if w[0] == "under a roof": k.cam_pitch = float(OS.get_environment("UP")) if OS.get_environment("UP") != "" else 0.25
+		if OS.get_environment("DUMP") != "" and g.brig.reflex: g.brig.reflex.dbg = t > OS.get_environment("DUMP").split_floats(":")[0] and t < OS.get_environment("DUMP").split_floats(":")[1]
 		g.tick(dt, k, water, t); g.draw(1.0)
 		var c: Cam = q.cam; var tl: float = c.tilt.x; c.lie = g.lie_share(); c.lie_line = g.lie_line(); c.stand = g.stand_share(); c.touch_at = g.touching(); c.hem = g.jacket_hem(); c.yaw = k.cam_yaw; c.pitch = k.cam_pitch; c.tick(dt, g.eye_point(), Vector2.ZERO, 0.0); q.tilts = maxf(q.tilts, absf(c.tilt.x - tl) / dt)
 		if c.tilt.x > 0.01:
 			for je: Vector3 in c.hem: if not c.is_position_behind(je): q.edge = minf(q.edge, c.unproject_position(je).y / root.size.y)
 		if t < FROM: continue
+		if OS.get_environment("DUMP") != "":
+			var dd := OS.get_environment("DUMP").split_floats(":"); var sk2: Dictionary = g.pose.skel; var rf = g.brig.reflex
+			if t >= dd[0] and t <= dd[1]:
+				var ep := g.eye_point(); var sp3: Vector3 = (sk2.spine_03 as Transform3D).origin; var o2 := "D %.3f eye(%.3f %.3f %.3f) sp(%.3f %.3f %.3f)" % [t, ep.x - w[1].x, ep.y - w[1].y, ep.z, sp3.x - ep.x, sp3.y - ep.y, sp3.z - ep.z]
+				for s2: String in ["L", "R"]: var ho: Vector3 = (sk2["hand_" + s2.to_lower()] as Transform3D).origin - sp3; o2 += " %s(%.3f %.3f %.3f) rf %s %.2f tk %.2f" % [s2, ho.x, ho.y, ho.z, rf.hands[s2].kind if rf else "-", rf.hands[s2].w if rf else 0.0, rf.taken.get(s2, 0.0) if rf else 0.0]
+				o2 += " ps %.2f room %.2f busy %.2f asw %.2f u %.2f lift %s" % [g.brig.ps_w, g.brig._ps_room, g.brig._ps_busy, g.brig._as_w, g.brig._as_u, str(g.brig._ps.lift) if g.brig._ps else "-"]
+				for kk in g.brig.dbg_tr: o2 += " %s(%.3f %.3f %.3f)" % [kk, g.brig.dbg_tr[kk][0].x, g.brig.dbg_tr[kk][0].y, g.brig.dbg_tr[kk][0].z]
+				print(o2)
 		if int(OS.get_environment("SAY")) > 0 and Engine.get_physics_frames() % int(OS.get_environment("SAY")) == 0: _tell(q)
 		var skel: Dictionary = g.pose.skel; var n := Vector3(what[2], 0, 0) if what[0] == "wall" else Vector3.UP; q.v += (g.body.motor.swimmer.vel as Vector3).length(); q.n += 1; var on := {}
 		for sd: String in ["L", "R"]:
@@ -81,6 +90,11 @@ func _physics_process(dt: float) -> bool:
 			for p: Vector3 in tips:
 				var o: float = GRASS + FLOOR - p.y if what[0] == "grass" else _off(p, what); there += 1 if (o >= 0.02 and o <= 0.14 if what[0] == "grass" else o < 0.02) else 0
 			on[sd] = there >= 1; h.at = (h.at + [hx.origin - (skel.spine_03 as Transform3D).origin]).slice(-3); if h.at.size() == 3: h.jerk = maxf(h.jerk, (h.at[2] - 2.0 * h.at[1] + h.at[0]).length() * 1000.0)
+			if OS.get_environment("JERK") != "" and h.at.size() == 3:
+				var jj: float = (h.at[2] - 2.0 * h.at[1] + h.at[0]).length() * 1000.0; var sp := 0.0
+				for i in h.mcp.size(): sp = maxf(sp, absf(d.mcp[i] - h.mcp[i]) / dt)
+				if jj > 20.0 or sp > 800.0:
+					var la = g.brig.get("limbs"); print("JERK %s t %.3f %d mm finger %d z %.2f limb %s" % [sd, t, roundi(jj), roundi(sp), g.eye_point().z, str(la.w) if la != null and la.get("w") != null else "?"]); _tell(q)
 			for i in h.mcp.size(): h.snap = maxf(h.snap, absf(d.mcp[i] - h.mcp[i]) / dt)
 			h.mcp = (d.mcp as Array).duplicate()
 			if on[sd]: h.on += dt; h.run += dt; h.longest = maxf(h.longest, h.run); h.three += dt if there >= 3 else 0.0; h.palm += dt * hx.basis.z.normalized().dot(n if what[0] != "rock" else _way_out(hx * Vector3(0, 0.07, 0)))
