@@ -4,7 +4,7 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Boxfish and cowfish: their side fins beat twice as fast; no fish starts out inside a rock (1 Jan, fish movement thread)
+## Boxfish and cowfish: their side fins beat twice as fast; no fish starts out inside a rock (1 Jan, fish movement thread; Gary's card, 1 Jan 23:17 Bangkok, "Yes, put them in")
 - Gary, 30 Dec 21:42 Bangkok: "My last comment regarding boxfish dorsal (misspelled) needs correction, I inteded to refer to its pectorals."
 - What you will see: the yellow boxfish whirrs along on its side fins, 9 to 12 beats a second (before: 6 to 8), the longhorn cowfish on 4 to 6 (before: 2 to 3). Their back and belly fins are back at the pace of the film he said yes to on 29 Dec.
 - Only numbers of their two records (`core/m31_school/gaits.json`: `side.hz`, `rays`, `waddle`). ESTIMATES: nobody has measured a boxfish of 3 cm; a fish of 12 cm beats about half as fast.
