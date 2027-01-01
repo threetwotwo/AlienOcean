@@ -14,8 +14,10 @@ const Silt := preload("res://core/m35_lives/scent.gd")
 const NEAR_PX := 260.0                  # as blockout_graze.gd
 const FAR_LEN := 100.0                  # farther off than so many of its lengths it is seven pixels of a screen 1920 wide: not drawn, and it waits
 const SILT_DIM := 0.12                  # a cloud lies half in its own shade; drifting shade of the waves and clouds is not asked for (true: sun or shade at each spot)
-const JET_S := 0.25                     # s: how long a jet of water takes
-var cleaner = null; var mind = null; var _net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}
+const SILT_PALE := 3.4                  # the dust that hangs is finer than the grains that lie: whiter, and the sun falls through it from all sides (chosen by the picture, of 1.25, 1.9, 2.6 and 3.4: at 1.25 the cloud had the colour of the sand behind it and nobody saw it)
+const CALLS := 12.0                    # m: from so far off a cloud going up is noticed (Atlas turns to it: atlas_mind.gd, "calls")
+const JET_S := 0.40                     # s: how long a jet of water takes
+var cleaner = null; var mind = null; var _net = null; var rec := {}; var school: FishSchool; var tick_ms := 0.0; var worst_ms := 0.0; var ticks := 0; var took := {}; var _t := 0.0; var _blew := -99.0; var _sand: Node = null
 var silt = null; var _fog: MultiMesh; var _y0 := 0.0; var _dir := ""; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray := PhysicsRayQueryParameters3D.new(); var _mid := Vector3.ZERO; var _live := false
 
 func setup(rec_: Dictionary, surface_y: float, dir := "res://") -> void: rec = rec_.duplicate(true); _y0 = surface_y; _dir = dir; _ray.collision_mask = 1; name = "Dwell_" + String(rec.mind); mind = MINDS[rec.mind].new()
@@ -41,8 +43,8 @@ static func _v(q: Array) -> Vector3: return Vector3(q[0], q[1], q[2])
 func _floor(x: float, z: float) -> float: _ray.from = Vector3(x, _mid.y + 1.2, z) if _live else Vector3(x, _y0 + 0.1, z); _ray.to = Vector3(x, _y0 - 40.0, z); var h := get_world_3d().direct_space_state.intersect_ray(_ray); return h.position.y if h else _y0 - 40.0
 
 func _make_silt() -> void:                    # a jet of water lifts a handful of sand
-	silt = Silt.new(); silt.life = 5.0; silt.k = 0.0035; silt.s0 = 0.085; silt.every = 0.06
-	var sm := ShaderMaterial.new(); sm.shader = load("res://blockout/blockout_silt.gdshader"); sm.render_priority = 2; sm.set_shader_parameter("full", 0.7); var g: Array = rec.get("grain", [1.0, 1.0, 1.0]); sm.set_shader_parameter("grain", Vector3(g[0], g[1], g[2])); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 16; ball.rings = 8
+	silt = Silt.new(); silt.life = 7.0; silt.k = 0.015; silt.s0 = 0.13; silt.every = 0.06
+	var sm := ShaderMaterial.new(); sm.shader = load("res://blockout/blockout_silt.gdshader"); sm.render_priority = 2; sm.set_shader_parameter("full", 1.0); sm.set_shader_parameter("lit", Vector2(0.42, 1.02)); sm.set_shader_parameter("rough", 1.0); var g: Array = rec.get("grain", [1.0, 1.0, 1.0]); sm.set_shader_parameter("grain", Vector3(g[0], g[1], g[2]) * SILT_PALE); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 16; ball.rings = 8
 	_fog = MultiMesh.new(); _fog.transform_format = MultiMesh.TRANSFORM_3D; _fog.use_custom_data = true; _fog.mesh = ball; _fog.instance_count = Silt.MOST; _fog.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _fog; mi.material_override = sm; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
@@ -57,19 +59,23 @@ func plug_tick(dt: float, services) -> void:
 	if _game == null:
 		var n := get_parent()
 		while n != null and n.get("girl") == null: n = n.get_parent()
-		_game = n
+		_game = n; if _game != null and rec.mind == "digger": _sand = _game.find_child("SandPlug", true, false)
 	if school == null or school.sim == null: return
 	var s = school.sim
 	if not _live:
 		_live = true; s.brain = mind
 		for i in mind.fish.size(): s.L[i] = mind.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (mind.fish[i].pos - s.origin) / s.bl
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
+	_t += dt; if _sand != null and _game.get("cam") != null: mind.gaze = -(_game.cam as Camera3D).global_basis.z      # (what she looks at: it comes into her picture)
 	if far(): return
 	school.advance(dt, false); if mind.has_method("spines"): for i in mind.fish.size(): school.gait.raise[i] = int(mind.spines(i))
+	if mind.has_method("leans"):
+		school.rolls.resize(mind.fish.size()); for i in mind.fish.size(): school.rolls[i] = mind.leans(i)
 	for q in s.felt:
 		var at: Vector3 = q[3]; took[q[1]] = took.get(q[1], 0) + 1
 		if q[1] == "blow":                    # the jet throws the sand on ahead of its snout, never over the fish
-			var on: Vector3 = mind.fish[q[0]].dir; silt.current = on * 0.07 + Vector3.UP * 0.02; silt.leak(at + on * 0.22 + Vector3.UP * 0.05, JET_S, q[2])
+			_blew = _t; var on: Vector3 = mind.fish[q[0]].dir; silt.current = on * 0.14 + Vector3.UP * 0.10; silt.leak(at + on * 0.26 + Vector3.UP * 0.05, JET_S, q[2])
+			if _sand != null: _sand.marks.blow(at, on, 0.075, 0.009 * q[2], 0.006 * q[2])      # ... and a dish with its rim stays behind (adapters/godot/sand_marks.gd)
 		if school.head == null: continue
 		if q[1] in ["blow", "bite"]: school.head.bite(q[0], q[2], 0.3)
 		else: school.head.show(q[0], q[1], q[2], FishSchool.fish_basis(school.drawn_heading(q[0]), school._bank[q[0]]).inverse() * (at - mind.fish[q[0]].pos))
@@ -81,11 +87,14 @@ func _process(d: float) -> void:
 	if school == null or not _live: return
 	school.visible = not far(); if school.visible: school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d); if cleaner != null: cleaner.ride()
 	if silt == null: return
-	var n: int = mini(silt.puffs.size(), Silt.MOST); _fog.visible_instance_count = n
-	for i in n:
-		var q: Dictionary = silt.puffs[i]; var w: float = sqrt(silt.s0 * silt.s0 + 2.0 * silt.k * q.age) * 1.6; var h := fmod(absf(sin(q.born * 91.7)) * 437.5, 1.0); var thin: float = silt.s0 / (w / 1.6)
-		_fog.set_instance_transform(i, Transform3D(Basis(Vector3.UP, h * TAU).scaled(Vector3(w, w * 0.7, w)), q.p + Vector3(cos(h * 40.0), h, sin(h * 40.0)) * w * 0.5))
-		_fog.set_instance_custom_data(i, Color(float(q.s) * smoothstep(0.0, 0.2, q.age) * pow(1.0 - clampf(q.age / silt.life, 0.0, 1.0), 1.5) * thin, h, SILT_DIM, 0))
+	var all := cloud(); _fog.visible_instance_count = all.size()
+	for i in all.size(): var c: Dictionary = all[i]; _fog.set_instance_transform(i, Transform3D(Basis(Vector3.UP, c.h * TAU).scaled(Vector3(c.r, c.r * 0.7, c.r)), c.p)); _fog.set_instance_custom_data(i, Color(c.a, c.h, SILT_DIM, 0))
+
+## The cloud as it is drawn: soft balls [{p, r, a: how thick, h: its own number}].
+func cloud() -> Array:
+	return silt.puffs.slice(0, Silt.MOST).map(func(q: Dictionary) -> Dictionary:
+		var w: float = sqrt(silt.s0 * silt.s0 + 2.0 * silt.k * q.age) * 1.6; var h := fmod(absf(sin(q.born * 91.7)) * 437.5, 1.0); var thin: float = silt.s0 / (w / 1.6)
+		return {"p": q.p + Vector3(cos(h * 40.0), h, sin(h * 40.0)) * w * 0.5, "r": w, "a": float(q.s) * smoothstep(0.0, 0.2, q.age) * pow(1.0 - clampf(q.age / silt.life, 0.0, 1.0), 1.5) * thin, "h": h})
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	var best = null; var most := 0.0
@@ -94,4 +103,6 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized())
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "%s_%d" % [rec.mind, best.i], "species": String(rec.species), "name": rec.get("label", String(rec.species).capitalize()), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == mind.State.FLEE or rec.mind == "shy" and best.state == mind.State.HIDE else 1.0, "doing": mind.DOING[best.state]}
+	var q := {"id": "%s_%d" % [rec.mind, best.i], "species": String(rec.species), "name": rec.get("label", String(rec.species).capitalize()), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == mind.State.FLEE or rec.mind == "shy" and best.state == mind.State.HIDE else 1.0, "doing": mind.DOING[best.state]}
+	if _t - _blew < 1.5: q.calls = CALLS
+	return q

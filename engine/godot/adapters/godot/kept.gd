@@ -43,8 +43,8 @@ static func _picture(at: String, stamp: String, mips: bool) -> Image:
 	kept += 1; return Image.create_from_data(w, h, mips, form, b)
 
 static func _keep(at: String, stamp: String, img: Image) -> void:
-	DirAccess.make_dir_recursive_absolute(DIR); var side := at + ".%d" % OS.get_process_id(); var o := FileAccess.open(side, FileAccess.WRITE); if o == null: return
-	var d := img.get_data(); o.store_pascal_string(stamp); o.store_32(img.get_width()); o.store_32(img.get_height()); o.store_32(img.get_format()); o.store_64(d.size()); o.store_buffer(d); var ok := o.get_error() == OK; o.close()
+	DirAccess.make_dir_recursive_absolute(DIR); var side := at + ".%d" % OS.get_process_id(); var o := FileAccess.open(side, FileAccess.WRITE); if not is_instance_valid(o): return
+	var d := img.get_data(); o.store_pascal_string(stamp); o.store_32(img.get_width()); o.store_32(img.get_height()); o.store_32(img.get_format()); o.store_64(d.size()); o.store_buffer(d); var bad: int = o.get_error(); var ok := bad == 0; o.close()
 	_move(side, at, ok)
 
 ## A picture Godot has read already, in a quarter of the memory (BC7; relief and gloss come out within .3 of 255 in the mean, sharp colour edges worse: leave those as they are). Packing takes seconds, so nobody waits for it: until it is done the picture stays as it is,
@@ -73,7 +73,7 @@ static func shell(path: String, marks: bool) -> Texture2D:
 	var im: Image = (load(path) as Texture2D).get_image(); im.generate_mipmaps(); var t := ImageTexture.create_from_image(im); return packed(t, path) if marks else t
 
 static func _pack(at: String, stamp: String, img: Image) -> void:
-	var c: Image = img.duplicate(); if c.compress(Image.COMPRESS_BPTC) == OK and c.is_compressed(): _keep(at, stamp, c)
+	var c: Image = img.duplicate(); var bad: int = c.compress(Image.COMPRESS_BPTC); if bad == 0 and c.is_compressed(): _keep(at, stamp, c)
 
 ## (on the main thread, at the end of a frame: the first one once the place stands. One worker, one picture at a time; a game that is closed leaves the rest for the next time)
 static func _next() -> void:
@@ -82,10 +82,21 @@ static func _next() -> void:
 		WorkerThreadPool.wait_for_task_completion(_busy); _busy = -1
 	if _todo.is_empty(): return
 	var q: Array = _todo.pop_front()
-	_busy = WorkerThreadPool.add_task(func() -> void: _pack(q[0], q[1], q[2]); _again.call_deferred(), false, "pack a picture")
+	_busy = WorkerThreadPool.add_task(_work.bind(q), false, "pack a picture")
+static func _work(q: Array) -> void:
+	_pack(q[0], q[1], q[2])
+	if not _shut: _again.call_deferred()
 
 static func _again() -> void:      # (the task that called this is about to end)
+	if _shut or _busy < 0: return
 	WorkerThreadPool.wait_for_task_completion(_busy); _busy = -1; _next()
+
+## The game closes (quit_clean.gd): the picture in hand is finished, a second or so, the others wait for the next start. And the work is a function with a name: as a lambda it was freed with its script while it still ran, and
+## the engine aborted, each time a game was closed in the minutes after its very first start (found 2 Jan 2027; tests/test_kept_quit.gd)
+static var _shut := false
+static func stop() -> void:
+	_shut = true; _todo.clear()
+	if _busy >= 0: WorkerThreadPool.wait_for_task_completion(_busy); _busy = -1
 
 ## what: its name, with every number that make() goes by. files: what it is made from, the scripts that make it among them
 static func thing(what: String, files: Array, make: Callable) -> Variant:
@@ -126,4 +137,5 @@ static func _nameless(v: Variant) -> Variant:
 	return v
 
 static func _move(side: String, at: String, ok: bool) -> void:
-	if not ok or DirAccess.rename_absolute(side, at) != OK: DirAccess.remove_absolute(side)
+	if ok: var bad: int = DirAccess.rename_absolute(side, at); ok = bad == 0
+	if not ok: DirAccess.remove_absolute(side)
