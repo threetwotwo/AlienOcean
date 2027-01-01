@@ -127,10 +127,11 @@ void carrying(ivec2 at) {
 	 a.r = max(a.r - 0.004 * dt, 0.0) + P.Law2.w * a.g * dt; a.g *= exp(-dt / P.Law.w); a.a *= exp(-dt / 3.0);
 	}
 #ifdef OPEN_SEA
-	vec4 br = imageLoad(White, at); float on_ = smoothstep(0.12, 0.65, br.g); a.a = br.g;      // the roller: it beats the water white as it goes over it, and the faster it runs the deeper the air is driven and the harder the water boils
+	vec4 br = imageLoad(White, at); float lone_ = 1.0; if (br.g > 0.02) { float s_ = 0.0; ivec2 n_ = imageSize(White) - 1; for (int k = 0; k < 8; k++) { float t_ = 0.7854 * float(k); s_ += imageLoad(White, clamp(at + ivec2(round((k % 2 == 0 ? 7.0 : 12.0) * vec2(cos(t_), sin(t_)))), ivec2(0), n_)).g; } lone_ = mix(0.35, 1.0, smoothstep(0.02, 0.22, s_ / 8.0)); }      // (lone_: no other roller within three to five metres: a wavelet tipping over, thin and ragged. Beside the great crests those lay there like eggs)
+	float on_ = smoothstep(0.12, 0.65, br.g); a.a = br.g * lone_;      // the roller: it beats the water white as it goes over it, and the faster it runs the deeper the air is driven and the harder the water boils
 	if (on_ > 0.0) {
 		vec2 Y = X - P.O.xy; float n = lump(vec3(Y / 2.6, P.Clock.x * 1.3)).x, n2 = lump(vec3(Y / 1.1 + 9.0, P.Clock.x * 2.3)).x, hard = clamp((br.a - 1.5) / 5.0, 0.12, 1.1);
-		a.r = max(a.r, on_ * mix(0.40, 1.0, smoothstep(2.0, 6.5, br.a)) * clamp(1.02 + 0.8 * n + 0.45 * n2, 0.0, 1.35)); a.g = max(a.g, on_ * clamp(hard * (0.9 + 0.5 * n), 0.0, 1.0)); a.b = max(a.b, on_ * P.Law.y * br.a * (0.85 + 0.5 * n));
+		a.r = max(a.r, on_ * lone_ * mix(0.40, 1.0, smoothstep(2.0, 6.5, br.a)) * clamp(1.02 + 0.8 * n + 0.45 * n2, 0.0, 1.35)); a.g = max(a.g, on_ * lone_ * clamp(hard * (0.9 + 0.5 * n), 0.0, 1.0)); a.b = max(a.b, on_ * P.Law.y * br.a * (0.85 + 0.5 * n));
 	}
 	imageStore(Out, at, a); return;
 #else
