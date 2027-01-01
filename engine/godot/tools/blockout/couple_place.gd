@@ -1,5 +1,5 @@
 ## Couple place 0.1.0 (ecosystem thread, 27 Dec 2026): the cracks that two fish visit along a rock or coral face (core/m35_lives/couple.gd, blockout_dwell.gd mind "couple"), on the skin one sees, in a level as it stands.
-## Its file: {"from", "to": [x, y, z over the sea] the two ends of the face, a metre before it; "eyes": [[x, y, z], ...] where she passes; "n": how many cracks (7); "reach": m up and down from that line (0.5)}. It adds
+## Its file: {"len": the fish, m (0.23); "under": how far a crack may face down (-0.35; 0 = none under a ledge); "from", "to": [x, y, z over the sea] the two ends of the face, a metre before it; "eyes": [[x, y, z], ...] where she passes; "n": how many cracks (7); "reach": m up and down from that line (0.5); "hidden": [[x, y, z], ...] where she passes and must see none of them yet (their cracks, that is); "camera": true = a crack counts only if the player, who looks from behind and above her, sees it too}. It adds
 ##   "spots": [{p, n}] in their order, {p} on the skin and {n} the way it faces there; "back": a place she cannot see, for both to hide in, and "rounds": the bends on the way there from each crack, last from the blue; "blue": {p, side, from}: where they hang with open water behind them as she sees it, the way they face there (side-on to her), and the cracks with free water to it
 ## A crack counts when a whole fish fits before it, she sees that fish against no matter what, and the water is free from it to the next.
 ## Run again when corals or stones there move:  godot --headless --path . --script res://tools/blockout/couple_place.gd -- PROFILE.json FILE.json
@@ -19,7 +19,7 @@ func go() -> void:
 	while not kp.g.ready_done: await process_frame
 	for i in 40: await physics_frame
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(u[1])); var w := func(q: Array) -> Vector3: return Vector3(q[0], q[2] + LagoonWaterField.SURFACE_Y, -float(q[1]))
-	var a: Vector3 = w.call(d.from); var b: Vector3 = w.call(d.to); var eyes: Array = d.eyes.map(w); var mid := (a + b) * 0.5; var skin := Drawn.new(root, mid, 4.0); print("skin: ", skin._of.size(), " meshes, ", skin.solid(root, SKIN), " triangles")
+	var a: Vector3 = w.call(d.from); var b: Vector3 = w.call(d.to); var eyes: Array = d.eyes.map(w); var unseen: Array = d.get("hidden", []).map(w); var mid := (a + b) * 0.5; var skin := Drawn.new(root, mid, 4.0); print("skin: ", skin._of.size(), " meshes, ", skin.solid(root, SKIN), " triangles")
 	for i in 3: await physics_frame
 	sp = root.get_world_3d().direct_space_state; _r.collision_mask = SKIN | 1; _b.collision_mask = SKIN | 1; _b.shape = _s
 	var eye: Vector3 = eyes[0]; for e in eyes: if e.distance_to(mid) < eye.distance_to(mid): eye = e
@@ -33,16 +33,18 @@ func go() -> void:
 			var n := Vector3.ZERO; var side := along.cross(out).normalized()
 			for k in 6: var o := (along * cos(TAU * k / 6) + side * sin(TAU * k / 6)) * 0.05; var f := hit(g.position + o + out * 0.25, g.position + o - out * 0.25); if not f.is_empty(): n += f.normal
 			n = n.normalized()
-			if n.dot(out) < 0.45 or n.y > 0.75 or n.y < -0.35: continue
+			if n.dot(out) < 0.45 or n.y > 0.75 or n.y < float(d.get("under", -0.35)): continue
 			var at: Vector3 = g.position + n * OFF
 			if not fits(at, FIT) or not fits(at + n * 0.12, 0.17): continue
 			var room := true      # room for its body as it picks, whichever way it came (couple.gd PICK)
-			for k: float in [1.1, -1.1]: var look := -n + (along - n * along.dot(n)).normalized() * k; look.y = 0.0; look = look.normalized(); room = room and fits(g.position - Vector3(look.x * 0.913, -0.408, look.z * 0.913) * 0.17, 0.075)
+			for k: float in [1.1, -1.1]: var look := -n + (along - n * along.dot(n)).normalized() * k; look.y = 0.0; look = look.normalized(); room = room and fits(g.position - Vector3(look.x * 0.913, -0.408, look.z * 0.913) * 0.17, 0.075) and fits(g.position - Vector3(look.x * 0.913, -0.408, look.z * 0.913) * (float(d.get("len", 0.23)) * 0.5 + 0.004), 0.065)      # ... and with its mouth in the crack; it overshoots by up to 2 cm
 			if not room: continue
 			var sees := eyes.filter(func(e): return hit(e, at).is_empty() and hit(e, at + Vector3.UP * 0.07).is_empty()).size()
-			if sees * 2 < eyes.size(): continue
+			if d.get("camera", false): sees = mini(sees, eyes.filter(func(e: Vector3): var v := e - mid; v.y = 0.0; var c: Vector3 = e + v.normalized() * 2.6 + Vector3.UP * 0.7; return hit(c, at).is_empty() and hit(c, at + Vector3.UP * 0.07).is_empty()).size())      # an overhang hid them all from the player, who looks from behind her (foxfaces, 29 Dec)
+			if sees * 2 < eyes.size() or unseen.any(func(e): return hit(e, at).is_empty()): continue
 			got.append({"p": g.position, "n": n, "at": at, "x": x, "v": float(sees) / eyes.size() + 0.4 * n.dot(out)})
 		x += 0.07
+	if OS.has_environment("SAY"): for c in got: print("crack ", _a(c.at), " faces ", _a(c.n), " x ", snappedf(c.x, 0.01), " v ", snappedf(c.v, 0.01))
 	print("cracks: ", got.size(), " of ", tried); var N := int(d.get("n", 7)); var gap := L / maxf(N - 1, 1)
 	# the best row of N: each about one step farther than the last, up and down by turns, free water between
 	got.sort_custom(func(p, q): return p.x < q.x); var best := []
@@ -69,7 +71,7 @@ func go() -> void:
 	for e: Dictionary in [best[0], best[-1]]: var c := Vector3i(((e.at + e.n * 0.35 - o0) / G).round()); dist[c] = 0.0; todo.append(c)
 	while not todo.is_empty():
 		var c: Vector3i = todo.pop_front(); var q := o0 + Vector3(c) * G
-		if not eyes.any(func(e): return hit(e, q).is_empty() or hit(e, q + Vector3.UP * 0.2).is_empty() or hit(e, q - Vector3.UP * 0.2).is_empty()) and fits(q, 0.40): home = c; break
+		if not eyes.any(func(e): return hit(e, q).is_empty() or hit(e, q + Vector3.UP * 0.2).is_empty() or hit(e, q - Vector3.UP * 0.2).is_empty()) and fits(q, 0.52): home = c; break
 		for s: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 			var to := c + s
 			if dist.has(to) or Vector3(to).length() * G > 4.5 or not free_way(q, o0 + Vector3(to) * G, 0.16): continue

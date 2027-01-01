@@ -846,7 +846,7 @@ static func wave_points(rows: Array, lam := 1.0) -> PackedVector2Array:
 
 ## Swim playback from the extras. Speeds in BL/s.
 static func has_speed_envelopes(swim: Dictionary) -> bool:
-	return swim.get("wave", {}).get("envelopes_by_speed", []).size() > 0
+	return (swim.get("wave", {}).get("envelopes_by_speed", []) as Array).size() > 0
 
 ## Below this speed the maker's engine swims burst-and-coast phrases, not a steady wave (steady.U_min_BLps); 0 = none.
 static func u_min(swim: Dictionary) -> float:

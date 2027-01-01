@@ -25,10 +25,11 @@ vec4 sky_clouds_rough(vec3 v, float s) {
 	if (sky_mood_on <= 0.0 || sky_map_k.x <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
 	vec2 h = v.xz / max(length(v.xz), 1e-4), side = vec2(-h.y, h.x) * 0.15915494; float az = atan(h.y, h.x) * 0.15915494 + 0.5, lo = 0.5 / sky_map_unit.w; vec4 sum = vec4(0.0);
 	const float Q[5] = float[](0.65, 1.35, 2.05, 2.90, 4.20);
+	const float C[5] = float[](-2.6, 1.5, -0.7, 2.6, -1.5);      // how those ripples lean to the side: it turns the mirrored ray by that lean times how high it goes, ART: drawn twice as strong as it is (1 Jan; Gary: "Check reflection near horizon". Without it a cloud's upright edge stood in the sea as if cut with a knife)
 	for (int i = 0; i < 5; i++) {
-		float e = clamp(v.y + s * Q[i], 0.004, 0.98), l = sqrt(1.0 - e * e) / e; vec2 a = h * l - sky_map_drift.xy, b = h * l - sky_map_drift.zw; float ta = inversesqrt(dot(a, a)), tb = inversesqrt(dot(b, b));      // (the tangent of the height, once the wind has carried the clouds on)
-		sum += mix(textureLod(sky_map_tex, vec3(az - dot(side, sky_map_drift.xy) * ta, clamp(sqrt(ta / (1.0 + 0.28 * ta * ta) * 0.63661977), lo, 1.0 - lo), sky_map_k.y), 0.0),
-			textureLod(sky_map_tex, vec3(az - dot(side, sky_map_drift.zw) * tb, clamp(sqrt(tb / (1.0 + 0.28 * tb * tb) * 0.63661977), lo, 1.0 - lo), sky_map_k.z), 0.0), sky_map_k.w);
+		float e = clamp(v.y + s * Q[i], 0.004, 0.98), l = sqrt(1.0 - e * e) / e, turn = az + C[i] * s * (e + max(v.y, 0.0)) * 0.15915494; vec2 a = h * l - sky_map_drift.xy, b = h * l - sky_map_drift.zw; float ta = inversesqrt(dot(a, a)), tb = inversesqrt(dot(b, b));      // (the tangent of the height, once the wind has carried the clouds on)
+		sum += mix(textureLod(sky_map_tex, vec3(turn - dot(side, sky_map_drift.xy) * ta, clamp(sqrt(ta / (1.0 + 0.28 * ta * ta) * 0.63661977), lo, 1.0 - lo), sky_map_k.y), 0.0),
+			textureLod(sky_map_tex, vec3(turn - dot(side, sky_map_drift.zw) * tb, clamp(sqrt(tb / (1.0 + 0.28 * tb * tb) * 0.63661977), lo, 1.0 - lo), sky_map_k.z), 0.0), sky_map_k.w);
 	}
 	return vec4(sum.rgb * 0.2 * sky_map_unit.x, sum.a * 0.2);
 }

@@ -43,4 +43,19 @@ func _process(_d: float) -> bool:
 			var turned: Vector3 = (q.call("upperarm_tw0") as Quaternion) * ((g.rest["lowerarm" + s] as Transform3D).origin - (g.rest["upperarm" + s] as Transform3D).origin); off = maxf(off, turned.angle_to(g._pose("lowerarm" + s).origin - g._pose("upperarm" + s).origin))
 	_say(least >= 0.85, "A1 the upper sleeve keeps %d %% of its girth at least (85): %s" % [roundi(least * 100.0), at])
 	_say(off <= 0.02, "A2 the bones share the turn as they should, %.3f rad off at most" % off)
+	# drawn small she keeps her arms: none of the coarser copies Godot makes by itself is drawn unless it has all the cloth
+	var lost := 0.0; var who := "none"
+	for m: MeshInstance3D in g.find_children("girl_suit_*", "MeshInstance3D", true, false):
+		if m.lod_bias >= 100.0: continue
+		var V: PackedVector3Array = m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var whole := _sleeve(V, m.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX])
+		for l: Dictionary in RenderingServer.mesh_get_surface(m.mesh.get_rid(), 0).get("lods", []):
+			var raw: PackedByteArray = l.index_data; var I := PackedInt32Array(); var by := 4 if V.size() > 65535 else 2; for k in range(0, raw.size(), by): I.append(raw.decode_u32(k) if by == 4 else raw.decode_u16(k))
+			var gone := 1.0 - _sleeve(V, I) / whole; if gone > lost: lost = gone; who = m.name
+	_say(lost <= 0.05, "A3 drawn small, her upper sleeves lose %d %% of their cloth at most (5): %s" % [roundi(lost * 100.0), who])
 	print("ARMS ", "ok" if bad == 0 else "%d failed" % bad); quit(1 if bad > 0 else 0); return true
+
+static func _sleeve(V: PackedVector3Array, I: PackedInt32Array) -> float:      # m2 of cloth round both upper arms, in the made pose
+	var s := 0.0
+	for t in range(0, I.size(), 3):
+		var c := (V[I[t]] + V[I[t + 1]] + V[I[t + 2]]) / 3.0; if absf(c.x) > 0.17 and absf(c.x) < 0.33 and c.y > 0.95: s += (V[I[t + 1]] - V[I[t]]).cross(V[I[t + 2]] - V[I[t]]).length() * 0.5
+	return s

@@ -327,8 +327,8 @@ func _lay(mi: MeshInstance3D, leaves: Array, blades: Array, mat: Material, reach
 ##   paddle  Halophila ovalis: small round leaves on stalks, in pairs, a low soft carpet      noodle  Syringodium isoetifolium: thin round strands, very close
 ## (a third, fern  Halophila spinulosa, was shown rough and dropped by Gary, 29 Dec)
 const KINDS := {
-	"paddle": {"par": {"col_root": Color(0.16, 0.30, 0.18), "col_mid": Color(0.22, 0.41, 0.22), "col_tip": Color(0.30, 0.51, 0.26), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.55, "canopy_k": 1.5, "body_mix": 0.35}},
-	"noodle": {"par": {"col_root": Color(0.17, 0.32, 0.25), "col_mid": Color(0.27, 0.46, 0.30), "col_tip": Color(0.41, 0.62, 0.40), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
+	"paddle": {"par": {"vary": 0.0, "through_k": 1.0, "col_through": Color(0.40, 0.60, 0.33), "col_root": Color(0.16, 0.30, 0.18), "col_mid": Color(0.22, 0.41, 0.22), "col_tip": Color(0.30, 0.51, 0.26), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.55, "canopy_k": 1.5, "body_mix": 0.35}},
+	"noodle": {"par": {"rib": 0.0, "vary": 0.0, "through_k": 1.0, "col_through": Color(0.40, 0.60, 0.33), "twist": 0.45, "body_mix": 0.45, "col_root": Color(0.17, 0.32, 0.25), "col_mid": Color(0.27, 0.46, 0.30), "col_tip": Color(0.41, 0.62, 0.40), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
 }
 const KINDS_FILE := "res://world_dress/seagrass_kinds.json"      # grow_kinds.py --edge
 static var kinds_on := OS.get_environment("AO_GRASS_KINDS") != "0"      # noodle and paddle grass round the meadows (Gary, 29 Dec: "Yes, put them in"); 0 = the long grass alone
@@ -353,6 +353,8 @@ func plant(kind: String, nm: String, rows: Array, place: Transform3D) -> void:  
 	var src := MeshInstance3D.new(); src.name = nm; src.transform = place; add_child(src); _blade_table[nm] = rows
 	_lay(src, _meadow_leaves(src), kind_mats[kind].get_meta("meshes"), kind_mats[kind], 0.7, true, 8)
 	tiles[-1].lazy = true
+func plant_file(path: String) -> void:      # patches of the other kinds in a place without meadow tiles (grow_kinds.py --patch), in the game's metres
+	for p: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(path)).patches: plant(p.kind, p.name, p.leaves, Transform3D(Basis(), Vector3(p.at[0], p.at[1], p.at[2])))
 ## The other kinds are many leaves, more than the memory of the bent ones holds at once (LeafChain.CAP): like the outer beds' squares, a patch has a place in it only while something is in it and a while after
 func _touch_kinds() -> void:
 	for t in tiles:
@@ -712,12 +714,12 @@ func _push(what: String, v: Variant) -> void:
 	for m: ShaderMaterial in [material, shade_mat] + kind_mats.values() + ([beds.material, beds.shade_mat] if beds != null else []): if m != null: m.set_shader_parameter(what, v)
 
 ## What swims by moves the water at the height of the leaves' tops: along with itself, and down under it (water is pressed away below a body that glides close over a bed). The nearer to the
-## tops, the more; half a metre over them it is still felt. A push a third as wide (WIDE .30, LEAD_M .4, WASH .35, WaterSheet.spread .3) is built and waits for Gary (29 Dec, "Maybe the force field is too big").
+## tops, the more; half a metre over them it is still felt. 29 Dec (Gary: "Maybe the force field is too big", then "Smaller still"): as strong under her, but little wider than herself (WIDE .70, LEAD_M .8, WASH .6, spread 1, WEAK 0 before; leaf_chain.glsl WEAK is what lets the grass beside her stand).
 const OVER := 0.45                  # m
 static var LEAD := 0.45                  # s: the water ahead of her head already makes way for where she will be this much later (a body pushes a wave before it)
-static var LEAD_M := 0.8
-static var WIDE := 0.70              # m: the water she moves reaches this far beyond her body at most
-static var WASH := 0.6                  # how much of its speed goes down
+static var LEAD_M := 0.25
+static var WIDE := 0.14              # m: the water she moves reaches this far beyond her body at most
+static var WASH := 0.4                  # how much of its speed goes down
 func _stir(delta: float, rows: PackedVector4Array) -> void: stir(sheet, movers.ids, rows, delta, func(p): return grass_top(p, 0.4), girl_fn.call() if girl_fn != null else Vector3.ZERO)
 static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta: float, top_at: Callable, else_at: Vector3) -> void:
 	var tops := {}; var mid := Vector3.INF
@@ -731,7 +733,7 @@ static func stir(sheet: WaterSheet, ids: Array, rows: PackedVector4Array, delta:
 		if (tops[key] as Array).is_empty(): continue
 		var gap := maxf(minf(A.y, B.y) - r - float(tops[key][0]), 0.0) / OVER; var v := (0.5 * (A + B) - 0.5 * Vector3(p0.x + q0.x, p0.y + q0.y, p0.z + q0.z)) / maxf(delta, 1e-4)
 		if ids[i][1] is int and ids[i][1] == 0 and id is String: A += (v * LEAD).limit_length(LEAD_M)
-		sheet.push(A, B, r, clampf(r * WIDE / 0.175, 0.12, WIDE), Vector3(v.x, WASH * Vector2(v.x, v.z).length() - 0.8 * v.y, v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
+		sheet.push(A, B, r, clampf(r * WIDE / 0.175, 0.10, maxf(WIDE, 0.10)), Vector3(v.x, WASH * Vector2(v.x, v.z).length() - 0.8 * v.y, v.z), exp(-gap * gap) * smoothstep(0.02, 0.14, r + 0.02))
 	if mid == Vector3.INF: mid = else_at
 	sheet.step(delta, Vector2(mid.x, mid.z))
 
