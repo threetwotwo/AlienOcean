@@ -1,4 +1,4 @@
-"""grow_meadow.py 0.7.0 (thread "Rebuild the seagrass", 22 Dec 2026): grows the lagoon's seagrass meadows as tape seagrass grows, as a
+"""grow_meadow.py 0.8.0 (thread "Rebuild the seagrass", 22 Dec 2026): grows the lagoon's seagrass meadows as tape seagrass grows, as a
 table of leaves for adapters/godot/grass_field.gd (style "ribbon") and look/ribbon_grass.gdshader.
 
 Why: every earlier meadow was one leaf per point of an even field, so it read as combed wire: no sheaves, bare stalks at its edge, one
@@ -124,10 +124,10 @@ def sheaf(rng, c, plane, s, n, canopy, g, free, side, m, lie, tone, turn, most=9
     for q in range(n):
         old = q / (n - 1.0)                                     # 0 = the youngest, inside; 1 = the oldest, outside
         fan = np.array([np.cos(plane), np.sin(plane)]) * (1.0 if q % 2 else -1.0)
-        L = min(RIBBON["len"] * s * (0.64 + 0.58 * old - 0.34 * old ** 3) * rng.uniform(0.92, 1.08), 1.55)
+        L = min(RIBBON["len"] * s * (0.64 + 0.58 * old - 0.34 * old ** 3) * rng.uniform(0.74, 1.12), 1.55)
         W = min(RIBBON["width"], L / RIBBON["slender"]) * (0.92 + 0.10 * min(1.4 * old, 1.0)) * rng.uniform(0.95, 1.05)
         foot = fan * (0.05 + 0.15 * old + 0.14 * free) + rng.normal(0, 0.06 + 0.08 * free, 2); side_ = fan * (0.08 + 0.12 * old) + rng.normal(0, 0.07, 2)
-        along = rng.uniform(1.0, 1.2); cross = turn + rng.normal(0, 0.11); over = float(np.clip(roll(L, old) * (1.0 - 0.08 * m + 0.13 * lie) * rng.uniform(0.90, 1.10), 0.61, 1.78))
+        along = rng.uniform(0.85, 1.2); cross = turn + rng.normal(0, 0.27); over = float(np.clip(roll(L, old) * (1.0 - 0.08 * m + 0.13 * lie) * rng.uniform(0.74, 1.14), 0.64, 1.78))
         if L > 0.3 and stands(L, over) > 1.12 * most: L *= 1.12 * most / stands(L, over)      # none stands alone above the others
         o = c + fan * 0.004 * q + (0.03 * min(s + 0.3, 1.0) + 0.03 * free) * np.sqrt(rng.random()) * np.array([np.cos(q * 2.4), np.sin(q * 2.4)])
         out.append([o[0], 0.0, o[1], *foot, *side_, along, cross, over, L, W, old, canopy * (1.0 - 0.8 * side), float(np.clip(tone + rng.normal(0, 0.12), -2, 2)), 0.0, *g])
@@ -191,14 +191,14 @@ if __name__ == '__main__':
     if sys.argv[1] == '--ground':      # beds on a map of where grass may stand, all in one file
         m = json.load(open(sys.argv[2])); a, o, c, at = ground_map(m); ij = np.argwhere(a > 0); seed = int(sys.argv[4]) if len(sys.argv) > 4 else 22; rng = np.random.default_rng(seed * 1000 + 100)
         A, T, _ = grow(Field(o + ij.min(0) * c, o + (ij.max(0) + 1) * c, at, [], rng, over=0.45), rng)
-        k = pack(A, sys.argv[3], {"version": "0.7.0", "seed": seed, "ground": m['version'], "layout": sys.argv[5] if len(sys.argv) > 5 else m['manifest']}); print('leaves', len(A), 'sheaves', len(T), 'squares', k); sys.exit()
+        k = pack(A, sys.argv[3], {"version": "0.8.0", "seed": seed, "ground": m['version'], "layout": sys.argv[5] if len(sys.argv) > 5 else m['manifest']}); print('leaves', len(A), 'sheaves', len(T), 'squares', k); sys.exit()
     if sys.argv[1] == '--clear':       # said of a bed file once tests/test_grass_in_level.gd L3 has found that none of its leaves can reach a rock or a coral: the game then need not ask
         b = open(sys.argv[2], 'rb').read(); n = int(np.frombuffer(b[8:12], '<u4')[0]); h = json.dumps(dict(json.loads(b[16:16 + n]), clear=True), separators=(',', ':')).encode(); h += b' ' * (-len(h) % 16)
         open(sys.argv[2], 'wb').write(b[:8] + np.array([len(h), 0], '<u4').tobytes() + h + b[16 + n:]); print('clear'); sys.exit()
     if sys.argv[1] == '--clumps':      # single plants at the places a picture has them: {"name", "pieces": [{"group": "grass", "places": [3 x 4 matrix, z up, ...]}]}
         m = json.load(open(sys.argv[2])); M = np.array([q for p in m['pieces'] if p['group'] == 'grass' for q in p['places']]).reshape(-1, 3, 4)
         A = clumps(np.stack([M[:, 0, 3], -M[:, 1, 3], np.linalg.norm(M[:, :, 2], axis=1) * 1.25], 1), np.random.default_rng(22))
-        k = pack(A, sys.argv[3], {"version": "0.7.0", "seed": 22, "ground": m['name'], "layout": m['name']}); print('plants', len(M), 'leaves', len(A), 'length %.2f to %.2f' % (A[:, 10].min(), A[:, 10].max()), 'squares', k); sys.exit()
+        k = pack(A, sys.argv[3], {"version": "0.8.0", "seed": 22, "ground": m['name'], "layout": m['name']}); print('plants', len(M), 'leaves', len(A), 'length %.2f to %.2f' % (A[:, 10].min(), A[:, 10].max()), 'squares', k); sys.exit()
     src = json.load(open(sys.argv[1]))["tiles"]; seed = int(sys.argv[4]) if len(sys.argv) > 4 else 22; T = {n: [] for n in src}; every = []
     lay = {i["p"]: (np.array([i["at"][0], -i["at"][1]]), float(i.get("rot", 0.0))) for i in json.load(open(sys.argv[2]))["items"] if i["p"] in src}
     def turned(v, a): return np.stack([v[..., 0] * np.cos(a) + v[..., 1] * np.sin(a), -v[..., 0] * np.sin(a) + v[..., 1] * np.cos(a)], -1)      # a turn about up, as Basis(UP, a)
@@ -217,5 +217,5 @@ if __name__ == '__main__':
             for c in ([0, 2], [3, 4], [5, 6], [16, 17]): L[:, c] = turned(L[:, c], -at[i][1])
             T[n] = [[round(float(v), {11: 4, 15: 5}.get(c, 3)) for c, v in enumerate(r)] for r in L]
             print('%-28s %5d leaves  length %.2f (p90 %.2f) width %.0f mm  canopy %.2f' % (n, len(L), np.median(L[:, 10]), np.percentile(L[:, 10], 90), 1e3 * np.median(L[:, 11]), np.median(L[:, 13])))
-    json.dump({"version": "0.7.0", "seed": seed, "tiles": T}, open(sys.argv[3], "w"), separators=(",", ":")); A = np.concatenate(every)
+    json.dump({"version": "0.8.0", "seed": seed, "tiles": T}, open(sys.argv[3], "w"), separators=(",", ":")); A = np.concatenate(every)
     print('leaves', len(A), 'length %.2f (p90 %.2f, max %.2f) width %.0f mm' % (np.median(A[:, 10]), np.percentile(A[:, 10], 90), A[:, 10].max(), 1e3 * np.median(A[:, 11])))

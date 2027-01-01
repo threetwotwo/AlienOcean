@@ -1,4 +1,4 @@
-"""grow_kinds.py 0.3.0 (thread "Make the grass react to her", 29 Dec 2026): grows small beds of the other kinds of seagrass, as the table of leaves GrassField.plant() reads (the columns of
+"""grow_kinds.py 0.4.0 (thread "Make the grass react to her", 29 Dec 2026): grows small beds of the other kinds of seagrass, as the table of leaves GrassField.plant() reads (the columns of
 grow_meadow.py: x y z, foot lean, own side, along, cross, droop, length, width, age, canopy, tone, phase, slope of the bed's top).
   paddle  Halophila ovalis: a thin runner puts up a small rosette of oval leaves on stalks every few centimetres; a low carpet that thins out over the sand
   noodle  Syringodium isoetifolium: tufts of 3 to 6 thin round strands that cross; close and soft, going over with the water
@@ -29,6 +29,22 @@ def round_bed(kind, R, seed):
     return bed(kind, F, lambda p: R * (0.92 + 0.30 * np.clip(big(p), -1.3, 1.3) + 0.10 * front(p)) - np.hypot(*(p * STRETCH).T), rng)
 
 
+TILE = 2.5      # m: a patch is laid in squares this wide, so that only the one she is in takes a place among the bent leaves (GrassField._touch_kinds)
+def patch(name, x, y, z, rn, rp, seed):
+    """One meadow of its own on open sand: noodle in the middle (about rn m), paddle round it, running out at about rp; longer across than along the way she comes by. Bays and tongues, no round plate."""
+    rng = np.random.default_rng(seed); F = Slow((-rp * 1.7,) * 2, (rp * 1.7,) * 2, rng); big, tongue, front, lobe, tuft = F.field(1.5), F.field(0.55), F.field(0.22), F.field(1.1), F.field(0.38); r = lambda p: np.hypot(*(p * STRETCH).T)
+    body = lambda p: rn * (1.0 + 0.36 * np.clip(big(p), -1.6, 1.4) + 0.20 * np.clip(tongue(p), -1.8, 1.8) + 0.05 * front(p)) - r(p)
+    core = lambda p: np.maximum(body(p), np.minimum(0.34 * (tuft(p) - 1.15 + 0.35 * body(p)), 0.3)); o = []      # and loose tufts ahead of it, fewer the farther out
+    rim = lambda p: np.minimum(0.55 * (body(p) + (rp - rn) * (0.75 + 0.75 * np.clip(lobe(p), -1.1, 1.3)) + 0.30 * tongue(p)), 0.25 - core(p))      # thins out slowly over the sand (0.55); paddle also stands a little way in among the noodle's feet
+    tall = lambda p: 0.42 + 0.58 * smooth(body(p) / 1.5)      # the oldest, longest stand in the middle; the front is young and low, so the patch rises from the sand and has no wall
+    for kind, inside in (("noodle", core), ("paddle", rim)):
+        L = np.array(bed(kind, F, inside, rng, tall if kind == "noodle" else None)); q = np.floor(L[:, [0, 2]] / TILE).astype(int); print(name, kind, len(L), 'leaves')
+        for c in np.unique(q, axis=0):
+            M = L[(q == c).all(1)].copy(); M[:, [0, 2]] -= c * TILE
+            o.append({"kind": kind, "name": "%s_%s_%d_%d" % (name, kind, *c), "at": [round(x + c[0] * TILE, 3), y, round(z + c[1] * TILE, 3)], "leaves": [[round(float(v), {11: 4, 15: 5}.get(i, 3)) for i, v in enumerate(a)] for a in M]})
+    return o
+
+
 def edge(kind, F, d, lane, seed):
     """Round a meadow of long grass, as sea grasses follow one another out over the sand: noodle in places along its front, paddle beyond, running out. d = how far out of the meadow (m)."""
     rng = np.random.default_rng(seed); G = Slow(F.lo + 0.6, F.lo + F.n * 0.05 - 0.6, rng); big, front = G.field(0.8), G.field(0.3)
@@ -36,7 +52,7 @@ def edge(kind, F, d, lane, seed):
     return bed(kind, G, lambda p: np.minimum(np.minimum(0.50 + 0.62 * np.clip(big(p), -1.2, 1.6) + 0.12 * front(p) - d(p), 3.0 * (d(p) + 0.12)), lane(p)), rng)
 
 
-def bed(kind, F, inside, rng):
+def bed(kind, F, inside, rng, tall=None):
     """inside(p) = how far inside the bed p lies (m), below 0 outside"""
     k = KIND[kind]; mound, hue, turn = F.field(0.40), F.field(0.6), F.field(0.7); lo, hi = F.lo + 0.1, F.lo + F.n * 0.05 - 0.1
     m = int(9 * np.prod(hi - lo) / k["gap"] ** 2); p = rng.uniform(lo, hi, (m, 2)); rim = inside(p); ok = rim > -0.05; p, rim = p[ok], rim[ok]; m = len(p)
@@ -45,7 +61,7 @@ def bed(kind, F, inside, rng):
     for i in range(len(p)):      # no two shoots nearer than the kind's own gap
         if gone[i]: continue
         mine.append(i); gone[tree.query_ball_point(p[i], near[i])] = True
-    p, rim = p[mine], rim[mine]; M, H, T = np.clip(mound(p), -1.6, 1.6), hue(p), turn(p); full = 0.55 + 0.45 * smooth(rim / 0.5); e = 0.05; ux, uz = np.array([e, 0]), np.array([0, e])
+    p, rim = p[mine], rim[mine]; M, H, T = np.clip(mound(p), -1.6, 1.6), hue(p), turn(p); full = 0.55 + 0.45 * smooth(rim / 0.5) if tall is None else tall(p); e = 0.05; ux, uz = np.array([e, 0]), np.array([0, e])
     amp = k["top"] * 0.16; gx, gz = amp * (mound(p + ux) - mound(p - ux)) / (2 * e), amp * (mound(p + uz) - mound(p - uz)) / (2 * e); out = []
     for i, (x, z) in enumerate(p):
         s = full[i] * (1 + (0.12 if kind == "paddle" else 0.26) * M[i]); th = rng.random() * 2 * np.pi; fan = np.array([np.cos(th), np.sin(th)]); tone = float(np.clip(0.4 * M[i] + 0.6 * H[i] + rng.normal(0, 0.25), -2, 2)); canopy = k["top"] * s * 1.1
@@ -85,6 +101,9 @@ def meadows(table, layout, out, seed=29):      # both kinds round every meadow o
 
 if __name__ == '__main__':
     if sys.argv[1] == '--edge': meadows(*sys.argv[2:5]); sys.exit()
+    if sys.argv[1] == '--patch':      # out.json name:x:y:z:noodle radius:paddle radius[:seed] ...      (game metres; y = about the sand's height)
+        P = [q for a in sys.argv[3:] for a in [a.split(':')] for q in patch(a[0], *map(float, a[1:6]), int(a[6]) if len(a) > 6 else 7)]
+        json.dump({"version": "0.4.0", "patches": P}, open(sys.argv[2], 'w'), separators=(',', ':')); sys.exit()
     P = []
     for i, a in enumerate(sys.argv[2:]):
         a = a.split(':'); L = round_bed(a[0], float(a[3]), int(a[4]) if len(a) > 4 else 7 + i); P.append({"kind": a[0], "name": "%s_%d" % (a[0], i), "at": [float(a[1]), float(a[2])], "leaves": L}); print(a[0], len(L), 'leaves')
