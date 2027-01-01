@@ -20,7 +20,8 @@ from carpet import sand, stone
 
 #        lift = paler, for a place in the shade; foot = how far above the sand it begins (m); the opening it leads to; how far the growth reaches from there (m); where she comes from; how many spores; its share of bare ground
 PLACE = {"tower": dict(open=(50.5, 27.6, -9.8), reach=4.6, wide=1.9, steep=.02, free=None, foot=.20, lift=0, eyes=((38, 27.1, -8), (43, 28.3, -8.3), (47, 29.2, -8.3)), n=330, bare=.35, seed=5),
-         "arch": dict(open=(81.0, 35.7, -11.4), reach=5.0, wide=1.8, steep=-.50, foot=.42, lift=.14, free=((76.8, 34.4, -11.8), 3.4), eyes=((71.5, 29, -8.9), (73.9, 31, -9), (76, 34, -9.2)), n=240, bare=.38, seed=8)}
+         "arch": dict(open=(81.0, 35.7, -11.4), reach=5.0, wide=1.8, steep=-.50, foot=.42, lift=.14, free=((76.8, 34.4, -11.8), 3.4), eyes=((71.5, 29, -8.9), (73.9, 31, -9), (76, 34, -9.2)), n=240, bare=.38, seed=8),
+         "gap": dict(open=(96.2, 27.6, -10.2), reach=5.5, wide=2.3, steep=-.45, free=None, foot=.35, lift=.06, eyes=((91, 18, -8.2), (95, 19, -8.8), (97, 21, -8.8)), n=330, bare=.38, seed=12)}      # the way through the canyon wall (1 Jan 2027): on both sides of its mouth
 SUN = ("#2e3325", "#5f674a", "#838b69", "#545a42")      # (as paint they are nearly grey: the corals' program makes them greener) on a wall, in its full sun (where the garden's tones came out lime) ; the fourth is its edge, as the turf round it
 SOUTH = ((88, 20, -8), (94, 20, -8), (92, 17, -6))
 BANK_OF = dict(wall="solid", free=None, foot=.6, lift=.12, lobe=.060, tone=SUN, crowd=(.34, 3), isle=.012, round=.62, fray=.40, big=2.3, thick=4.2, felt=0, knob=.45, eyes=SOUTH, tris=(5000, 2000, 800, 300, 120))      # few, large, thick cushions on the ledges the sun reaches, not many small ones (blind critic, 28 Dec: thin ragged patches looked like stickers, those in the shade like mould)
