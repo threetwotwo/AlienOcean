@@ -12,7 +12,7 @@ const PASS_S := 9.0          # s
 ## [the sun's height, degrees, stops over the water, stops under it]
 const LOW := [[-15.0, 0.0, 0.0], [-13.0, -0.26, 0.55], [-11.0, -1.19, 0.53], [-9.5, -2.3, -0.17], [-8.0, -2.54, -1.01], [-6.8, -2.18, -1.01], [-5.6, -1.14, -0.12], [-4.6, 0.02, 0.81], [-3.7, 0.64, 1.41], [-2.9, 0.67, 1.25], [-2.1, 0.66, 0.98], [-1.3, 0.55, 0.62], [-0.6, 0.33, 0.25], [0.1, -0.82, -1.0], [0.8, -1.27, -1.17], [1.5, -1.37, -1.16], [2.2, -1.15, -1.12], [3.0, -0.77, -1.02], [4.4, -0.48, -0.99], [6.0, -0.17, -0.84], [8.0, 0.06, -0.6], [10.0, 0.14, -0.47], [13.0, 0.16, -0.26], [17.0, 0.07, -0.12], [21.0, 0.0, 0.0]]
 const WIND := 260.0          # how many times as fast as in play the clouds go by at the fastest
-const OWN := {"cover": 0.0, "dull": 1.0, "true_air": 1.0, "rainbow": 0.0, "under": {"ev": 0.0, "dim": 1.0, "dull": 1.0, "glow": 1.0, "sun": 1.0, "top": 0.0, "sky": [1.0, 1.0, 1.0], "side": [0.0, 0.0, 0.0], "rods": 0.0, "rim": 0.0},
+const OWN := {"cover": 0.0, "ev": 0.0, "dull": 1.0, "true_air": 1.0, "rainbow": 0.0, "under": {"ev": 0.0, "dim": 1.0, "dull": 1.0, "glow": 1.0, "sun": 1.0, "top": 0.0, "sky": [1.0, 1.0, 1.0], "side": [0.0, 0.0, 0.0], "rods": 0.0, "rim": 0.0},
 	"stars": StarField.WAYS, "moons": StarField.FACE,
 	"air": {"haze": 1.0, "ozone": 1.0, "vivid": 1.0, "sight_km": 30.0, "no_green": 0.6, "light": 1.0, "tint": [1.0, 1.0, 1.0]}}      # what a mood that does not name them means
 var game: Object; var a := {}; var b := {}; var h0 := 0.0; var h1 := 0.0; var p := 0.0; var w := 0.0; var t := 0.0; var late := false
@@ -66,7 +66,7 @@ func _mixed() -> Dictionary:
 			if not m.has(q): m[q] = {}
 			for z in OWN[q]: m[q][z] = blend(a.get(q, {}).get(z, OWN[q][z]), b.get(q, {}).get(z, OWN[q][z]), w)
 			for z in OWN[q]: m[q][z] = blend(blend(m[q][z], _dusk.get(q, {}).get(z, OWN[q][z]), gb * low if q == "under" else gb), _low.get(q, {}).get(z, OWN[q][z]), maxf(g, gb * (1.0 - low)) if q == "under" else g)
-		else: m[q] = blend(blend(a.get(q, OWN[q]), b.get(q, OWN[q]), w), _low.get(q, OWN[q]), maxf(g, gb))
+		else: m[q] = blend(blend(a.get(q, OWN[q]), b.get(q, OWN[q]), w), _low.get(q, OWN[q]), g if q == "ev" else maxf(g, gb))      # (the golden hour's own brightness ends with the sun: below the sea the blue hour's holds)
 	m.erase("open_sea"); m.erase("sea")
 	if _seas[0].hash() != _seas[1].hash():
 		m["sea"] = {}
@@ -81,16 +81,18 @@ func _process(dt: float) -> void:
 	var e0: float = _sky(h0).sun.elev; var e1: float = _sky(h1).sun.elev; var e: float = _sky(h).sun.elev
 	e_ = e; var u := smoothstep(0.15, 0.85, p); g = 0.0; gb = 0.0
 	if e0 * e1 < 0.0:      # through a dawn or a dusk: the sun just under the sea has the blue hour's mood, a low sun the golden hour's, and behind them the one becomes the other
-		u = smoothstep(-6.0, 12.0, e); u = u if e1 > e0 else 1.0 - u; var mid := smoothstep(0.0, 0.15, p) * (1.0 - smoothstep(0.85, 1.0, p))
+		u = clampf(inverse_lerp(smoothstep(-6.0, 12.0, e0), smoothstep(-6.0, 12.0, e1), smoothstep(-6.0, 12.0, e)), 0.0, 1.0)      # (from where the sun stands: a dusk that begins with a low sun had a third of the night in its first picture, 1 Jan)
+		var mid := smoothstep(0.0, 0.15, p) * (1.0 - smoothstep(0.85, 1.0, p))
 		g = smoothstep(-0.5, 4.0, e) * (1.0 - smoothstep(7.0, 24.0, e)) * mid; gb = smoothstep(-17.0, -9.0, e) * (1.0 - smoothstep(4.0, 8.0, e)) * mid
 	w = maxf(w, u) if t < PASS_S else 1.0      # never back
 	var was := late; late = p >= 0.5
 	if late != was: k.wear(b); k.hold_turn = _turns[1]
 	k.share = smoothstep(0.5, 0.88, p) if late else 1.0 - smoothstep(0.08, 0.45, p)
+	k.veil = smoothstep(0.5, 0.75, p) if late else 1.0 - smoothstep(0.32, 0.5, p)
 	var fast := WIND * p * (1.0 - p) * 4.0 / 2.6
 	k.time_s = k.time_s + fast * dt if not late else -WIND * (1.0 - p) * (1.0 - p) * PASS_S * 0.5      # (the new clouds arrive where they were composed)
 	var m := _mixed() if t < PASS_S else b
 	if t < PASS_S: m["tilt"] = (a if h < _change else b).get("tilt", {})
 	r.held_ev = _hold(e) if t < PASS_S and e0 * e1 < 0.0 else 0.0; r.sky_mood = m; k.mood = m; k._stale = true; r.sky_overcast = float(m.get("cover", 0.0)); r._take_sea()
 	r.run_day = (h + (_first if h < _change else _day)) if t < PASS_S else NAN; game.clock.set_hours(h if t < PASS_S else h1); r.hours = game.clock.hours; r.lit_anew.emit()
-	if t >= PASS_S: k.share = 1.0; k.hold_turn = NAN; k.time_s = 0.0; woke.emit(); remove_from_group(&"sleep_fade"); queue_free()
+	if t >= PASS_S: k.share = 1.0; k.veil = 1.0; k.hold_turn = NAN; k.time_s = 0.0; woke.emit(); remove_from_group(&"sleep_fade"); queue_free()
