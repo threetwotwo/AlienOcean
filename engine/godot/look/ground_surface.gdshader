@@ -137,8 +137,8 @@ void vertex() {
 	// where the way to this spot goes through a plane a few mm over the floor: a pit's bottom lies there, and so nearer than the floor and farther than the sand round it
 	float sm_up = (0.0004 + 0.0014 * length(sm_to)) * mix(1.5, 1.0, clamp(sm_low / 0.004, 0.0, 1.0));
 	// and where nothing is turned the piece dives under the floor again: no border, no two sands at one depth
-	float sm_is = 0.0; for (int i = 0; i < 9; i++) { vec4 q = textureLod(sm_marks, v_sm.xy + vec2(float(i % 3 - 1), float(i / 3 - 1)) * 12.0 / SM_ATLAS, 0.0); sm_is = max(sm_is, max(abs(q.r), abs(q.a))); }
-	sm_up = mix(-0.0025, sm_up, smoothstep(0.004, 0.05, sm_is * v_sm.z));      // (gently: the light in the corners is read from this depth)
+	float sm_is = 0.0; for (int i = 0; i < 9; i++) { vec4 q = textureLod(sm_marks, v_sm.xy + vec2(float(i % 3 - 1), float(i / 3 - 1)) * 7.0 / SM_ATLAS, 0.0); sm_is += max(abs(q.r), abs(q.a)) / 9.0; }
+	sm_up = mix(-0.0006, sm_up, smoothstep(0.1, 1.6, sm_is * v_sm.z));      // (gently: the light in the corners is read from this depth, and a lip of 2 mm had dark red nicks along it. Under half a mm no mark is seen)
 	if (sm_high > 0.02) sm_to *= max(sm_high - sm_up, 0.01) / (sm_high + sm_low);
 	vec4 sm_p = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(wpos, 1.0)), sm_d = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(sm_eye + sm_to, 1.0));
 	sm_p.z = sm_r.w > 0.5 ? sm_d.z / sm_d.w * sm_p.w : -sm_p.w; POSITION = sm_p;      // (rock or nothing under it: left out)
@@ -151,7 +151,7 @@ void fragment() {
 	 vec2 sm_px = vec2(SM_SOFT, 0.0), sm_t = 1.0 / SM_ATLAS; float sm_k = v_sm.z;
 	vec2 sm_g = vec2(texture(sm_marks, v_sm.xy + sm_px.xy * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.xy * sm_t).r, texture(sm_marks, v_sm.xy + sm_px.yx * sm_t).r - texture(sm_marks, v_sm.xy - sm_px.yx * sm_t).r) * (sm_k * SM_RELIEF * 0.001 / (2.0 * SM_SOFT * SM_CELL));
 	wnorm = normalize(vec3(v_sm_n.x / max(v_sm_n.y, 0.2) - sm_g.x, 1.0, v_sm_n.z / max(v_sm_n.y, 0.2) - sm_g.y));
-	float sm_turned = clamp(smoothstep(0.6, 3.0, abs(sm.r)) + sm.g, 0.0, 1.0) * sm_k, sm_deep = (1.0 - exp(-max(sm.a - sm.r, 0.0) / 6.0)) * sm_k;
+	float sm_by = max(abs(sm.r), abs(sm.a)), sm_turned = clamp(smoothstep(0.6, 3.0, abs(sm.r)) + sm.g * smoothstep(0.15, 0.9, sm_by), 0.0, 1.0) * sm_k, sm_deep = (1.0 - exp(-max(sm.a - sm.r, 0.0) / 6.0)) * sm_k;
 #endif
 	vec3 N = normalize(vec3(wnorm.x, -wnorm.z, wnorm.y));
 	vec3 rel = wpos - CAMERA_POSITION_WORLD; float l = length(rel); vec3 v = rel / max(l, 1e-3);
@@ -288,16 +288,20 @@ void light() { float sun_att = SUN_ATT(wpos);
 	// Gentle ground only (mesh up > 0.8): rock faces keep the physical law. The fill keeps the ungained normal (it is in fragment()).
 	float nl = dot(v_rn, LIGHT);
 	float slope_gain = water_sand_slope * slope_k;
+	vec3 dv = vec3(0.0), gn = wnorm;
+#ifdef SAND_MARKS
+	gn = v_sm_n;      // the floor's own slope has this gain under a mark, too; the mark's has the one below
+#endif
 	if (slope_gain != 1.0) {
-		vec3 mg = normalize(vec3(wnorm.x * slope_gain, wnorm.y, wnorm.z * slope_gain));
-		float kg = smoothstep(0.80, 0.92, wnorm.y);
-		vec3 dv = (VIEW_MATRIX * vec4((mg - wnorm) * kg, 0.0)).xyz;
+		vec3 mg = normalize(vec3(gn.x * slope_gain, gn.y, gn.z * slope_gain));
+		float kg = smoothstep(0.80, 0.92, gn.y);
+		dv = (VIEW_MATRIX * vec4((mg - gn) * kg, 0.0)).xyz;
 		float nl_flat = dot((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, LIGHT);
 		nl = max(dot(normalize(v_rn + dv), LIGHT), mix(nl, 0.45 * nl_flat, kg));
 	}
 #ifdef SAND_MARKS      // the marks' own slopes always with that gain: at noon a pit's wall is else as bright as its floor
 	vec3 sm_gain = normalize(vec3(wnorm.x + SM_SLOPE * (wnorm.x - v_sm_n.x), wnorm.y, wnorm.z + SM_SLOPE * (wnorm.z - v_sm_n.z)));
-	nl = max(dot(normalize(v_rn + (VIEW_MATRIX * vec4(sm_gain - wnorm, 0.0)).xyz), LIGHT), 0.25 * nl);
+	nl = max(dot(normalize(v_rn + dv + (VIEW_MATRIX * vec4(sm_gain - wnorm, 0.0)).xyz), LIGHT), 0.25 * nl);      // (without dv the sand round a mark was lit as if level: a pale patch with an edge)
 #endif
 	DIFFUSE_LIGHT += style_nl(nl) * sun_att * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // style light law (look/style_light: nemo wrap)
 	if (jewel_spec.r + jewel_spec.g + jewel_spec.b > 0.0)   // the grain's mirror, not the sand's diffuse: undo Godot's x ALBEDO (which carries the fill ratio too)
