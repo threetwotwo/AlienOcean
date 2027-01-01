@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Moon wrasse with a fuller body, trevally with a silver side (1 Jan 2027, close fish thread; Gary's card, 1 Jan 23:18 Bangkok, "Both")
+- Moon wrasse (r14_body_jan1, before r13): a deeper breast and a slimmer stalk instead of an even tube; fine dark red lines over a calm clean green; the brown band before the tail is gone. ROOT CAUSE of the tube: our own style's push (`style.shape`) took 5 % off its body; the record now says how deep a living one is. Its lines are its rows of scales (`coats.rows`).
+- Trevally (r25_silver_jan1, before r24): a silver side and cheek where it was green, a tail blue to its edges, fewer and finer black specks. ROOT CAUSE of the green: the colours of its head and gill cover ran on far below the mouth's line; `silver_below` in the record (paint.ground.regions) lets the silver begin where it begins on a living one.
+- A blind critic (Opus, not told which is new) picked the new one for both: 62 against 49, 61 against 44. Engine tests: near maps, shader slots, school maps, clear fins, shader numbers, fish shade pass; of the school's only S32 and M2, which fail in main as well.
+- Pictures: project files look/fish_close_dec23/{wrasse_body,trevally_silver}_new_and_today_1jan.jpg.
+- Still rough: the trevally's silver is more chalk than metal, a pale smear on its upper lip; the wrasse's belly is a little straight. Not checked: among the garden's corals (out of memory here), speed on the Mac.
+
 ## Boxfish and cowfish: their side fins beat twice as fast; no fish starts out inside a rock (1 Jan, fish movement thread; Gary's card, 1 Jan 23:17 Bangkok, "Yes, put them in")
 - Gary, 30 Dec 21:42 Bangkok: "My last comment regarding boxfish dorsal (misspelled) needs correction, I inteded to refer to its pectorals."
 - What you will see: the yellow boxfish whirrs along on its side fins, 9 to 12 beats a second (before: 6 to 8), the longhorn cowfish on 4 to 6 (before: 2 to 3). Their back and belly fins are back at the pace of the film he said yes to on 29 Dec.
