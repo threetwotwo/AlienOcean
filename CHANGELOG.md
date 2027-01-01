@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The water in a cave's door stays as clear as it is (1 Jan 2027, light thread)
+- What you will see: where a cave's light meets the day's, the water no longer turns pale from one picture to the next.
+- Her eye that adjusts by what she sees is ready but off; Gary picks between it, by place, and as today.
+- Not checked: speed on the Mac.
+
 ## No white film on her or Atlas under a roof (1 Jan 2027, night glitches thread)
 - Gary, 1 Jan: "Check in other lighting conditions if such film exists". Drawn in all nine skies and in the First Cave, each with and without her edge and the mirrored sky (`tools/pale_edge.gd`, new). Open water: no film by day, golden hour, blue hour, rain, storm. Found in the dark of caves.
 - CAVES, root: her pale edge, the shine on her hair, the wet film on her skin, her visor, and the sky mirrored in Atlas and her pack took the open water's light without asking the place's light grid, and their shaded sides always kept a fixed share of the sun. Both go by the spot now: `w_sheen_here` and `w_sea_round` in `look/reef_light.gdshaderinc`, used by `girl_light`, `girl_hair`, `girl_light_glass`, `painted_shell`. In open water both are 1.
