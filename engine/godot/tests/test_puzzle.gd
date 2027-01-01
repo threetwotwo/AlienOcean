@@ -25,10 +25,13 @@ func _steps(k: String) -> Array:
 			return [_sw(3.5, -8.5, -7.5, 0.8, 0.9), ["mark", "in"], ["look", _p(13.5, -5, -7.4), 0.5], _sw(13.5, -2.0, -7.4, 2.0, 2.2), ["mark", "one"], _sw(12.5, -3.4, -7.4, 0.7, 0.8), ["look", _p(26, -6, -7.2), 1.0], _sw(26, -1.5, -7.4, 2.0, 2.4), ["mark", "two"], _sw(25, -0.6, -7.4, 0.7, 0.8), ["look", _p(41, -6, -7), 1.0], _lull(), ["mark", "goes"], _sw(41, -2, -7.4, 2.0, 2.8), ["mark", "three"], _sw(44.5, -1.2, -7.4, 1.0, 1.3), _sw(49, -1, -7.4, 0.8), _sw(56, 0, -7.4, 0.8), ["mark", "through"], ["end"]]
 		"puzzle_crossing eases":      # never sprints: goes from rock to rock at her ordinary pace, each time the river rests
 			return [_sw(1.0, -4.5, -7.5, 0.6, 0.9), ["mark", "in"], _rest("steady", _p(13.5, -3, -7.4), _ahead), _sw(13.5, -2.4, -7.4, 1.0, 1.6), ["mark", "one"], _sw(13.2, -3.4, -7.4, 0.7, 0.8), _rest("steady", _p(26, -2, -7.2), _ahead), _sw(26, -0.6, -7.4, 1.0, 1.6), ["mark", "two"], _sw(26, -0.6, -7.4, 0.7, 0.8), _rest("breathing", _p(41, -3, -7), _ahead), ["mark", "goes"], _sw(41, -2.6, -7.4, 1.0, 1.8), ["mark", "three"], _sw(44.5, -1.2, -7.4, 1.0, 1.3), _sw(49, -1, -7.4, 0.8), _sw(56, 0, -7.4, 0.8), ["mark", "through"], ["end"]]
-		"puzzle_crossing dawdles":    # the same, but sets off about 1.5 s late every time
-			_ahead = 6.5; var d := _steps("puzzle_crossing eases"); _ahead = 5.5
+		"puzzle_crossing dawdles":    # the same, but always waits to see a river fall quiet, and only sets off LATE s (1.5) after that
+			var d := _steps("puzzle_crossing eases"); var late := 1.5; var u := OS.get_cmdline_user_args(); if "--late" in u: late = float(u[u.find("--late") + 1])
+			var ids := ["steady", "steady", "breathing"]; var n := 0
+			for j in d.size():
+				if d[j][0] == "until": var id: String = ids[n]; n += 1; d[j] = ["until", func() -> bool: var r: Dictionary = _puz().rivers.filter(func(q): return q.id == id)[0]; return BlockoutPuzzle.breath(r, _puz().t) < 0.5 and BlockoutPuzzle.breath(r, _puz().t - 1.0) > 0.5, d[j][2]]
 			for j in range(d.size() - 1, -1, -1):
-				if d[j][0] == "until": d.insert(j + 1, ["look", d[j][2], 1.5])
+				if d[j][0] == "until": d.insert(j + 1, ["look", d[j][2], late])
 			return d
 		"puzzle_crossing impatient": # the same, but does not wait for the lull
 			return [_sw(3.5, -8.5, -7.5, 0.8, 0.9), ["mark", "in"], ["look", _p(13.5, -5, -7.4), 0.5], _sw(13.5, -2.0, -7.4, 2.0, 2.2), ["mark", "one"], _sw(12.5, -3.4, -7.4, 0.7, 0.8), ["look", _p(26, -6, -7.2), 1.0], _sw(26, -1.5, -7.4, 2.0, 2.4), ["mark", "two"], _sw(25, -0.6, -7.4, 0.7, 0.8), ["look", _p(41, -6, -7), 1.0], ["until", func() -> bool: return BlockoutPuzzle.breath(_puz().rivers[1], _puz().t) > 0.9 and fposmod(_puz().t, 9.0) > 4.0 and fposmod(_puz().t, 9.0) < 6.0, _p(41, -6, -7)], ["mark", "goes"], ["for", _p(49, -1, -7.2), 2.0, 12.0], ["for", _p(57, 0, -7.4), 1.0, 8.0], ["end"]]
@@ -50,6 +53,13 @@ func _steps(k: String) -> Array:
 			return [_sw(14, 0, -12.6, 0.8), _sw(28, 0, -12.6, 0.8), ["mark", "in"], ["look", _p(44, 4, -9), 5.0], ["mark", "sees it"], _sw(36, 2, -10.4, 0.6), _sw(43, 5, -8.4, 0.6), ["look", _p(54, 8, -7), 2.0], _sw(52, 8, -7.4, 0.7), _sw(60, 3, -8.4, 0.7), _sw(70, 0, -8.8, 0.8), ["mark", "through"], ["end"]]
 		"puzzle_dark hurries":       # swims on into the biggest opening
 			return [_sw(14, 0, -12.6, 1.0), _sw(28, 0, -12.6, 1.0), ["mark", "in"], _sw(35, -7, -13.2, 1.0), _sw(41.5, -14, -11.4, 1.0), _sw(46, -13, -9.6, 1.0), _sw(42, -6, -7.8, 1.0), ["mark", "back in the hall"], ["end"]]
+		"ride_drop rides":           # the whole ride: three leaps, each higher, then the slide out at the foot
+			var l := [["mark", "in"]]; var u := OS.get_cmdline_user_args(); var ot := float(u[u.find("--off") + 1]) if "--off" in u else 0.0; var on := float(u[u.find("--aside") + 1]) if "--aside" in u else 0.0      # how badly she aims, m along and aside
+			for q: Array in [[0.5, 4.2, 16.0, -13.0, "first pool"], [14.0, 18.2, 29.5, -11.0, "second pool"], [27.5, 31.8, 45.5, -11.0, "great pool"]]:
+				l += [_sw(q[0] + ot, on, q[3], 1.0, 0.9)] + [["for", _p(q[1] + ot, on, q[3] - 0.5), 1.0, 1.6]] + [["look", _p(q[2], 0, q[3] + 2.5), 0.3], ["leap", _p(q[1] + ot, on, 0.0), _p(q[2], 0, 1.0), 2.0, 8.0], ["for", _p(q[2], 0, -3.0), 1.0, 3.0], ["mark", q[4]]]
+			return l + [["look", _p(50, 1, -7), 2.0], _sw(46, 0.5, -8.0, 1.0, 1.5), ["for", _p(58, 2, -9.6), 1.0, 5.0], ["for", _p(72, 2, -9), 1.0, 4.0], ["mark", "out at the foot"], ["end"]]
+		"ride_drop surface":         # leaps from close under the surface each time, without the dive
+			return [_sw(1.0, 0, -2.0, 1.0, 1.0), ["leap", _p(4.2, 0, 0.0), _p(16, 0, 1.0), 2.0, 6.0], ["for", _p(16, 0, -2.0), 1.0, 3.0], ["mark", "after one"], _sw(15, 0, -2.0, 1.0, 1.5), ["leap", _p(19.5, 0, 0.0), _p(29.5, 0, 1.0), 2.0, 6.0], ["for", _p(29.5, 0, -2.0), 1.0, 3.0], ["mark", "after two"], ["end"]]
 		"course_one learns":         # the whole course by one who has understood
 			return _course(true)
 		"course_one straight":       # sprints at what she sees
@@ -91,7 +101,7 @@ func _finish() -> void:
 	super()
 func _turned() -> bool: return _puz().stones.any(func(q): return absf(q.x) >= 0.98)
 
-func _rest(id: String, look: Vector3, ahead := 2.2) -> Array: return ["until", func() -> bool: var r: Dictionary = _puz().rivers.filter(func(q): return q.id == id)[0]; return r.gain < 0.6 and BlockoutPuzzle.breath(r, _puz().t + ahead) < 0.6, look]
+func _rest(id: String, look: Vector3, ahead := 2.2) -> Array: return ["until", func() -> bool: var r: Dictionary = _puz().rivers.filter(func(q): return q.id == id)[0]; return r.gain < 0.6 and BlockoutPuzzle.breath(r, _puz().t + ahead) < 0.6 and BlockoutPuzzle.breath(r, _puz().t + ahead * 0.6) < 0.6, look]      # (the middle too: else the end of one rest and the start of the next pass for one)
 func _full(id: String, look: Vector3, ahead := 1.8) -> Array: return ["until", func() -> bool: var r: Dictionary = _puz().rivers.filter(func(q): return q.id == id)[0]; return r.gain > 0.8 and BlockoutPuzzle.breath(r, _puz().t + ahead) > 0.8, look]
 func _finale(waits: bool) -> Array:
 	_off = 0.0; var l := [_sw(158, -2.2, -2.8, 0.9), ["mark", "sees the ring"], _sw(168.5, -1.4, -7.0, 2.0, 1.6), ["mark", "last rock"]]

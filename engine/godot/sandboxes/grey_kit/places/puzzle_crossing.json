@@ -1,8 +1,8 @@
-{"what": "PUZZLE the crossing: a river too strong to swim against; rocks with calm water behind them; both rivers breathe: 8 s of rest in every 14, the second river a little after the first", "map_middle": [240, -112], "from": [200, -58], "to": [150, -77], "sand": -12.4, "side": 42, "air": 8, "pieces": [
+{"what": "PUZZLE the crossing: a river too strong to swim against; rocks with calm water behind them; both rivers breathe: 10 s of rest in every 16, the second river a little after the first", "map_middle": [240, -112], "from": [200, -58], "to": [150, -77], "sand": -12.4, "side": 42, "air": 8, "pieces": [
   {"is": "tower", "name": "start left", "at": [-1, -21], "r": 6.0, "top": -2.0, "lean": [0.6, 0.8]},
   {"is": "tower", "name": "start right", "at": [-4, 9], "r": 5.5, "top": -5.0, "lean": [0.4, -0.6]},
   {"is": "tower", "name": "one", "at": [13.5, -9], "r": 3.8, "top": -3.4, "lean": [0.4, 0.3], "lee": 16},
-  {"is": "tower", "name": "two", "at": [26, -6], "r": 3.8, "top": -2.4, "lean": [-0.4, 0.4], "lee": 13.5},
+  {"is": "tower", "name": "two", "at": [27.5, -7.4], "r": 5.4, "top": -2.4, "lean": [-0.4, 0.4], "lee": 13.5},
   {"is": "tower", "name": "door post", "at": [42, -9.5], "r": 4.3, "top": -1.6, "lean": [0.3, 0.4], "lee": 17},
   {"is": "wall", "name": "far bank", "along": [[52, -54], [50, -36], [48.5, -20], [49, -4], [48.5, 10], [50, 26], [47, 40], [46, 54]], "top": 3.2, "thick": 3.8, "lean": 1.2},
   {"is": "tunnel", "through": [[42.5, -1.5, -7.4, 3.5], [49, -1, -7.4, 3.2], [57, 0, -7.6, 3.4]], "flat": 1.9},
@@ -10,8 +10,8 @@
  "ways": {"low": [[-10, -8, -7.5], [4, -8, -7.5], [14, -1.5, -7.6], [26, 0.5, -7.6], [39, -1.5, -7.6], [49, -1, -7.2], [57, 0, -7.4]]},
  "goal": [[49, -1, -6.4]], "spawn": [-4, -9, -6.6],
  "puzzle": {"rivers": [
-   {"id": "steady", "at": [[19, -46, -7], [19, 24, -7]], "half": 13.5, "soft": 2.0, "speed": 8.0, "pulse": [14.0, 0.12, 0.57]},
-   {"id": "breathing", "at": [[39, -46, -7], [39, 24, -7]], "half": 9.5, "soft": 2.0, "speed": 8.0, "pulse": [14.0, 0.12, 0.57, 9.0]},
+   {"id": "steady", "at": [[19, -46, -7], [19, 24, -7]], "half": 13.5, "soft": 2.0, "speed": 8.0, "pulse": [16.0, 0.12, 0.625]},
+   {"id": "breathing", "at": [[39, -46, -7], [39, 24, -7]], "half": 9.5, "soft": 2.0, "speed": 8.0, "pulse": [16.0, 0.12, 0.625, 11.0]},
    {"id": "home", "at": [[44, 29, -7], [18, 31, -7], [0, 24, -7], [-1, 2, -7]], "half": 6.0, "soft": 3.0, "speed": 2.2}],
   "goal": {"at": [55, 0, -7.4], "r": 3.0}},
  "views": [[[-9, -9, -7.0], [26, -3, -7]], [[4, -8, -7.4], [26, -4, -6]], [[26, 1, -7.0], [48, -2, -7]], [[20, 26, -5], [30, -8, -8]]]}
