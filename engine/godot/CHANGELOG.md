@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, girl model thread): her upper arms are whole again when she is a few metres away
+- What you will see: from about 3 m on she no longer swims with a torn hole where her shoulder and upper arm should be.
+- Root: Godot makes coarser copies of every mesh by itself when it imports it, and draws them once the mesh is small in the picture. Her suit is made with its sleeves hanging, crumpled in the armpits; the first of those copies lost a third of the cloth of each upper arm, the ones of her middle version up to two thirds. She has coarser copies of her own, made by hand, for 4.5 m and 13 m: her suit now uses only those (`OWN_STEPS` in `girl_model.gd`). Import settings could not carry it, for `.import` files are not in the repository.
+- Test: `test_girl_arms.gd` A3 measures how much cloth of her upper arms every copy the game can draw still has (none may lose more than a twentieth).
+- Found by the plankton thread, 29 Dec. Not measured: the time it costs on the Mac; up to 4.5 m her suit is now always drawn with all its 102,000 triangles.
+
 ## 0.6.0-dev (1 Jan 2027, calm garden thread): the foxfaces are cast in the garden; the scan finds them
 - IN THE GAME on Gary's card of 29 Dec, 15:38 Bangkok: "Yes, put them in". Their minds and place: the ecosystem thread's entry of 29 Dec below.
 - `field_kit.gd` + `observe_camera.gd` `seconds_of`: Atlas is told of a species after NEED seconds of good film of it in all; a clip in the log is still of one doing. WHY: an animal that changed what it did twice made her film 17 s.
