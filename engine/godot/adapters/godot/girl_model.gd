@@ -17,6 +17,9 @@ const LID_UP_UV := 0.22       # how far the upper lid's edge goes up with eye_up
 const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 ## metres from which the next, lighter version is drawn
 const FAR := {"LOD0": 0.0, "LOD1": 4.5, "LOD2": 13.0}
+## Her suit has coarser copies of its own (FAR). Godot makes more by itself on import, in the made pose, where the sleeves lie crumpled in the armpits: the first of them already loses a third of the cloth of each upper arm, and drawn small
+## (from 3 m on, 540 lines high) she swam with a hole for an arm (found by the plankton thread, 29 Dec 2026). So those are never drawn. Test: test_girl_arms.gd A3
+const OWN_STEPS := 128.0
 
 var mats := {}              # name -> ShaderMaterial
 var eye_mi := {}            # side -> MeshInstance3D (hung on the head)
@@ -114,6 +117,7 @@ func _load() -> bool:
 			m.visibility_range_begin = FAR[lod]
 			m.visibility_range_end = {"LOD0": FAR.LOD1, "LOD1": FAR.LOD2, "LOD2": 0.0}[lod]
 			if lod == "LOD2": m.material_override = mats[part + "_far"]
+			if part == "suit": m.lod_bias = OWN_STEPS      # 1 Jan 2027: see there
 			if part == "skin" and lod == "LOD0":
 				lods.push_front(m)
 				for k in (m.mesh as ArrayMesh).get_blend_shape_count(): shape[String((m.mesh as ArrayMesh).get_blend_shape_name(k))] = k
