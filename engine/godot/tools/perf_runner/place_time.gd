@@ -14,7 +14,7 @@ var a := {"--record": "", "--views": "", "--out": "/tmp/place_time", "--secs": "
 const Clock := preload("res://tools/perf_runner/perf_runner.gd")
 var m: KitPlay; var g: GameRoot; var at_ := Vector3.ZERO; var to_ := Vector3.FORWARD
 const O := preload("res://core/m06_observe/observe_camera.gd"); var glass := false
-const LIFE := {"atlas": "AtlasPlug", "small_sub": "", "grazers": "Graze", "snappers": "Meeting", "clownfish": "Family", "far_schools": "FarLife"}      # what lives here -> its node's name (the subs are a group)
+const LIFE := {"atlas": "AtlasPlug", "small_sub": "", "grazers": "Graze", "snappers": "Meeting", "clownfish": "Family", "far_schools": "FarLife", "crab": "Perch", "foxfaces": "Dwell_shy"}      # what lives here -> its node's name (the subs are a group)
 const TODAY := ["a quarter of the pixels", "corals", "sand", "stones", "sun_shadows", "short_haze", "god_rays", "coral counted as moving, as before", "the sand's cut", "corals' short program far off", "anemones drawn as standing still",
 	"mirror", "sea", "polyps", "a splash that never ends", "a sky mood", "small_sub", "atlas", "her drawing"]      # --questions today: the short session of 28 Dec, the most telling first
 const NOW29 := ["a quarter of the pixels", "corals", "large corals as fine as before", "sun_shadows", "kept_shade", "MetalFX instead of FSR 2", "sand", "stones", "god_rays", "short_haze", "lists that stand still", "corals' short program far off", "sea", "mirror",
