@@ -365,7 +365,7 @@ for k, f in FINS_M.items():
 # lies on it; cornea: its flat cap's sphere). Triangle budget: checks EX8.
 # the eye's maps are drawn again from the record given here, so a word changed about an eye needs no new body (a pack of before 28 Dec 2026 gets its pupil's own outline this way)
 from creature_maker.eye_look import maps as EYE_MAPS
-if '--record' in sys.argv: _said = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']; C['eye'] = dict(C['eye'], **{k: _said[k] for k in ('look', 'iris', 'pupil_rgb', 'ball', 'brow') if k in _said}); EYE_MAPS.bake(OUT, RES, C)
+if '--record' in sys.argv: _said = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['eye']; C['eye'] = dict(C['eye'], **{k: _said[k] for k in ('look', 'iris', 'pupil_rgb', 'ball', 'brow', 'dome') if k in _said}); EYE_MAPS.bake(OUT, RES, C)
 EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
 cor_m = pbr('cornea', image('cornea_base', 'cornea_base.png'), image('cornea_normal', 'cornea_normal.png', True), image('cornea_orm', 'cornea_orm.png', True), blend=True)
@@ -378,7 +378,11 @@ def eye_shells(key, tag='', parts=('iris', 'cornea')):
     for ob in obs: colour0(ob, np.ones(len(ob.data.vertices)))
     return obs
 eye_obs = eye_shells('shells')
-DOME = (LK or {}).get('eye', {}).get('dome') if 'dome' in C['eyes'][0]['shells'] else None; dome_obs = eye_shells('shells', '_near', ('dome',)) if DOME else []     # the near level's eye: the cornea's own form, opaque
+DOME = (C['eye'].get('dome') or (LK or {}).get('eye', {}).get('dome')) if 'dome' in C['eyes'][0]['shells'] else None
+if DOME:
+    from creature_maker.cage.eye import redome
+    for _e in C['eyes']: redome(_e, DOME)
+dome_obs = eye_shells('shells', '_near', ('dome',)) if DOME else []     # the near level's eye: the cornea's own form, opaque
 for ob in dome_obs: ob.hide_render = True
 IRIS_OVER = 1.04                                 # DEFAULT: the far LODs' flat eye disc reaches this far under the rim (x eye radius), no gap at a glancing view
 def lathe(c, n, prof, seg, name, mat, uv_r):
@@ -419,7 +423,7 @@ if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_do
         return out
     RING = socket_ring()
     MAT_X['eye']['alien_ocean']['eye']['dome'] = dict(axis_gltf=[float(v) for v in np.asarray(_el['n']) * [1, 1, -1]], rise=DOME, iris_share=float((((_R0.get('paint') or {}).get('eye') or {}).get('look') or {}).get('share', LK['eye']['iris_share'])), socket_rgb=[round(float(v), 4) for v in np.median(RING, 0)], socket_ring=RING,
-        catch=list(EYE_INFO.get('catch') or LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, foil=EYE_INFO.get('foil'), point=EYE_INFO.get('point'), hole=EYE_INFO.get('hole'), lip=EYE_INFO.get('lip'), foil_in=round(float(EYE_INFO.get('pupil_out') or 0.6) * 1.03 + 0.005, 4), rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
+        catch=list(EYE_INFO.get('catch') or LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, foil=EYE_INFO.get('foil'), point=EYE_INFO.get('point'), hole=EYE_INFO.get('hole'), lip=EYE_INFO.get('lip'), **({'lip_to': EYE_INFO['lip_to']} if EYE_INFO.get('lip_to') is not None else {}), foil_in=round(float(EYE_INFO.get('pupil_out') or 0.6) * 1.03 + 0.005, 4), rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
 if LK:    # the eyes too (round 2): an engine draws the style's eye (nemo: a wet cornea's catch light)
     for _mn in ('eye', 'cornea'): MAT_X[_mn]['alien_ocean']['style'] = LK['name']
 
@@ -822,7 +826,8 @@ for _f, _g in zip(_li, _ln):
 _exp(_np, NEAR_OBS)
 # the mouth, throat, cheeks and gill covers as one linked system: its whole range as a few shapes on this level (mouth_system.py; the engine adds them up)
 from creature_maker import mouth_system as MSYS
-if MSYS.fits(C, V, REC): SW['extras']['mouth_shapes'], _ms = MSYS.write(_np, C, V, REC, NR); print('MOUTH', _ms, SW['extras']['mouth_shapes']['off_pct_head'])
+# (_exp laid the eyes' own opening into the file, so the level it is held against has it too: up to .009 of a cowfish's length round its eye)
+if MSYS.fits(C, V, REC): SW['extras']['mouth_shapes'], _ms = MSYS.write(_np, C, V, REC, dict(NR, V=EYE_FORM.opened(NR['V'], C['eyes'], OPENING))); print('MOUTH', _ms, SW['extras']['mouth_shapes']['off_pct_head'])
 finish(_np, -1)
 for _nd, _im in _swap: _nd.image = _im
 NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, fin_px=_fn if LK else 0, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True

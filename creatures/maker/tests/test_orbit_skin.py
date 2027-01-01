@@ -46,6 +46,22 @@ def test_the_sockets_own_wall_stays_behind_the_ball():
     assert not np.allclose(W, near.orbit_skin(C, W0, on)[0])      # (planted: not told which is the wall, it lifts it)
 
 
+def test_the_sockets_own_wall_hangs_on_its_rim():
+    """a wall that goes straight down a hair outside the eye's circle was taken for a turret's skin, far off the deeper it lay, and stayed behind its rim, folded under the brow (longhorn cowfish, 1 Jan)"""
+    C, V, e, turn, r, rise = ring(); rim = V[e < 1.01]
+    for out in (0.997, 1.003):
+        rows = [rim * out - [0, 0, d * r] for d in (0.05, 0.1, 0.15)]; W0 = np.concatenate([V] + rows); wall = np.arange(len(W0)) >= len(V); go = (near.orbit_skin(C, W0, np.ones(len(W0), bool), 1.0, wall, BROW)[0] - W0)[wall].reshape(3, -1, 3) / r
+        assert np.abs(go - go[:1]).max() < 0.01, out
+
+
+def test_a_row_of_skin_that_crosses_the_eyes_circle_has_no_step():
+    """over a cowfish's eye the roof falls away, and the brow's second row runs in over the eye's own circle there: its depth counted outside the circle and not inside, so one point to the next it jumped: two dark scratches in the brow (1 Jan)"""
+    C, V, e, turn, r, rise = ring(); q = np.radians(np.linspace(60, 120, 241)); rho = np.linspace(0.985, 1.015, len(q)); row = np.stack([rho * np.cos(q), rho * np.sin(q), np.full(len(q), -0.12)], 1) * r; W0 = np.concatenate([V, row]); new = np.arange(len(W0)) >= len(V)
+    for brow in (None, BROW):
+        W, _ = near.orbit_skin(C, W0, np.ones(len(W0), bool), 1.0, np.zeros(len(W0), bool), brow, np.tile([0, 0, 1.0], (len(W0), 1))); step = np.linalg.norm(np.diff((W - W0)[new], axis=0), axis=1) / r
+        assert step.max() < 4 * np.median(step) + 0.004, (brow, step.max(), np.median(step))
+
+
 def test_a_turrets_wall_goes_down_outside_the_clear_eye():
     """a cowfish's eye stands on a turret: behind it the skin goes straight down. All of that wall was as near to the eye's middle as the lip is, so it was drawn in and up with it, and the clear eye's foot stood out behind its own lid"""
     C, V, e, turn, r, rise = ring(); V = V.copy(); behind = np.minimum(turn, 360 - turn) < 30; deep = np.clip((e - 1.05) / 0.5, 0, 1.2)
