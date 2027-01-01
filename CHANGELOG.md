@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden: a real low rock under her start, and the stone wave in broken stone (2 Jan 2027, garden picture thread; on Gary's card "Put the new start rock and the new stone wave in the game?": "Yes, both")
+- What you will see: at her start the corals stand on a low layered rock that lies in the sand, at different heights, where thin flat slabs lay. The stone wave is broken stone instead of smooth dough, its opening has two large broken faces instead of a rounded edge with something like a face in it, and its shaded side is lighter.
+- Sand lies higher against both rocks. Single flat scraps of stone that came through the sand there are covered.
+- HOW: `tools/rock_cast/low_beds.py` 0.2.0 (one buried bed that comes out as five rocks; from .3 m over the sand downward the stone only grows wider, so no underside shows), `broad_planes.py`, `coral_seat.py`, `sand_bank.py` 0.9.2 (a low bit of rock that comes through alone goes under). The wave's stone row wears `paint_k` 1.5: not the light was too weak, its own paint was too dark. Stores rocks_start_r1, rocks_wave_r2, garden_sand_jan1; supersedes v8_head_crest_start7 in this garden and rocks_wave_r1's v8_head_stone_wave.
+- `tools/blockout/quick_stills.gd`: stills of a place on a machine without a graphics card, before and after from exactly the same spots, several paints in one run.
+- Checked: garden test, all corals root on stone, swim past both rocks, light, the three pairs of fish that live there, 45.5 of 64 KB handed over in the fullest picture (limit 48), what the machine has to draw (`test_place_speed.gd`, 20 of 20 lines, on a cut-out: the whole garden no longer fits a cloud machine for it).
+- Still rough: the wave reads more like an arch than a wave. About 15 smaller scraps elsewhere. Not looked at or timed on the Mac.
+
 ## Her hair: every bundle swings on its own, and the base of her neck is covered (2 Jan 2027, girl model thread)
 - Gary, 1 Jan: "I think my no clipping rule might be ruining the direction. In motion there be one looks very bad, all the hair is stuck together and moving as one. No more hair stand bundle physics"; 29 Dec: "At the base of the neck add more locks to cover the sparse area a bit more". Card, 2 Jan 00:44 Bangkok: "Yes, put it in".
 - What you will see: the same hair as before when she hangs still. In a swim each bundle sets off and comes to rest in its own time and its soft end curls and trails. At the base of her neck eight soft pointed locks more.
