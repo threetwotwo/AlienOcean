@@ -68,6 +68,15 @@ static func wet_albedo(a: Vector3, k: float) -> Vector3:
 	var w := Vector3((1.0 - WET_A) * a.x / (1.0 - WET_A * a.x), (1.0 - WET_A) * a.y / (1.0 - WET_A * a.y), (1.0 - WET_A) * a.z / (1.0 - WET_A * a.z))
 	return a.lerp(w, clampf(k, 0.0, 1.0))
 
+## The sand's close relief (look/sand_close.gdshaderinc): one tile for every ground. AO_SAND_CLOSE=0 = none
+static var close_k := float(OS.get_environment("AO_SAND_CLOSE")) if OS.get_environment("AO_SAND_CLOSE") != "" else 1.0
+static var _close: ImageTexture = null
+static func _close_tile() -> ImageTexture:
+	if _close == null:
+		var img := Image.load_from_file("res://look/sand_close.png")
+		if img != null: img.generate_mipmaps(); _close = ImageTexture.create_from_image(img)
+	return _close
+
 static func make_material(dir: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/ground_surface.gdshader")
 	for slot in SLOTS:
@@ -81,6 +90,7 @@ static func make_material(dir: String) -> ShaderMaterial:
 	# cRubMid: the sRGB midpoint of the two rubble colours, linear
 	var a := Color("#" + BIBLE.rub_a); var b := Color("#" + BIBLE.rub_b); var mid := a.lerp(b, 0.5)
 	m.set_shader_parameter("cRubMid", Vector3(pow(mid.r, 2.2), pow(mid.g, 2.2), pow(mid.b, 2.2)))
+	var close := _close_tile(); if close != null and close_k > 0.0: m.set_shader_parameter("sand_close_tile", close); m.set_shader_parameter("sand_close", close_k)
 	var means: Dictionary = Kept.thing("ground means " + dir, ["rBC", "tBC", "cBC", "gBC", "gM"].map(func(k): return dir.path_join(SLOTS[k])) + ["res://adapters/godot/world_textures.gd"], _means.bind(dir))
 	for k in means: m.set_shader_parameter(k, means[k])
 	# style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A, unset = today): the ground under the style's light law

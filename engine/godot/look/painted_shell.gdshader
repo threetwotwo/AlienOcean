@@ -50,7 +50,7 @@ uniform float sun_k = 1.0;           // strength of the sun's own glint
 uniform float shade_k = 0.0;         // how much sun still finds its way into a shadow that lies on it (scattered by the water): a small body near the camera must not wear a hard cut shadow
 uniform float finish = 0.0;         // 1: cloth and soft plastic show their seams, stitches and wear (look/cabin_finish.gdshaderinc)
 varying vec3 v_fr;
-varying vec2 v_metal;
+varying vec3 v_metal;        // how much of it is metal; how far its paint keeps its own hue (hue_k); how open the sea lies round it (w_sea_round)
 varying vec4 v_core;      // the ship's own: which way the glass ball's middle lies, seen from here, and how surely its frame stands between (1 = on the arch; the deck behind her gets the cabin's light through the glass, and keeps it)
 varying float v_shine;      // 0 on what is as black as velvet (roughness 1 in the model): the wells behind the ship's displays
 varying vec3 wpos;
@@ -92,7 +92,7 @@ void fragment() {
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float sa = screen_ao(SCREEN_UV); vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	float fres = 0.04 + 0.60 * pow(1.0 - nv, 4.0);
-	float top_ = max(base.r, max(base.g, base.b)), own_ = hue_k * (1.0 - metal) * (1.0 - min(base.r, min(base.g, base.b)) / max(top_, 0.02)) * smoothstep(0.10, 0.40, top_); v_metal = vec2(metal, own_);
+	float top_ = max(base.r, max(base.g, base.b)), own_ = hue_k * (1.0 - metal) * (1.0 - min(base.r, min(base.g, base.b)) / max(top_, 0.02)) * smoothstep(0.10, 0.40, top_); v_metal = vec3(metal, own_, 1.0);
 	vec3 rim = (gloss * coat_k * fres * (1.0 - dust) * w_fill_at(z, 0.5 + 0.5 * r.y) + water_rim_k * v_shine * pow(1.0 - nv, 3.0) * w_fill_at(z, 1.0)) * open;
 	// the mirror: sky window above, open water level, sand below; metal takes it in its own colour, lacquer only a little of it
 	float lacq = gloss * (1.0 - metal) * step(0.001, lac_k), rr = mix(sur.x, lac_r, lacq), waves = sin(dot(wpos, vec3(1.9, 0.0, 1.1)) + TIME * 0.9) + sin(dot(wpos, vec3(-1.3, 0.7, 2.3)) - TIME * 1.3);
@@ -100,7 +100,8 @@ void fragment() {
 	vec3 mirror = env * open * mix(gloss * window_k * (0.08 + 0.5 * pow(1.0 - nv, 4.0)), window_k * 0.9, metal) * mix(vec3(1.0), base * 1.2, metal); rim += mirror; rim = mix(rim, dot(rim, HUE_W) * HUE_TO * base / max(top_, 0.05), own_ * (1.0 - 0.4 * clamp(win, 0.0, 1.0))); ALBEDO = base * (1.0 - 0.65 * metal * min(window_k, 1.0));
 	vec3 bounce = base * own_light(w_bounce_at(z, 2.0 * up - 1.0), own_) * open;
 	if (water_fill_ao > 0.5) {
-		vec3 fr = own_light(w_fill_here(wpos, nw, z, up), own_);
+		rim *= w_sheen_here(w_fill_here(wpos, r, z, 0.5 + 0.5 * r.y), z, 0.5 + 0.5 * r.y);      // under a roof there is no bright window to mirror
+		vec3 fr = w_fill_here(wpos, nw, z, up); vec3 here = w_sheen_here(fr, z, up); v_metal.z = w_sea_round(here); bounce *= here; fr = own_light(fr, own_);
 		AO = ao_reef(min(open, sa), fr, z, up);
 		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO *= fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; }
@@ -114,7 +115,7 @@ void light() { float sun_att = SUN_ATT(wpos);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos) * (1.0 - v_core.w * smoothstep(0.15, 0.45, dot(LIGHT, v_core.xyz))); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
 	float nl = dot(NORMAL, LIGHT); float ndl = clamp(nl, 0.0, 1.0);
-	float at = LIGHT_IS_DIRECTIONAL ? mix(sun_att, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : sun_att; at = mix(at, 1.0, LIGHT_IS_DIRECTIONAL ? shade_k : 0.0);
+	float at = LIGHT_IS_DIRECTIONAL ? mix(sun_att, 0.55, turn_k * (1.0 - smoothstep(0.08, 0.50, nl))) : sun_att; at = mix(at, 1.0, LIGHT_IS_DIRECTIONAL ? shade_k : 0.0); at = mix(sun_att, at, v_metal.z);
 	vec3 lk = own_light(at * LIGHT_COLOR / PI * corr, LIGHT_IS_DIRECTIONAL ? v_metal.y : 0.0) / fr;
 	DIFFUSE_LIGHT += clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0) * lk * caus;
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
