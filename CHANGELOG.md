@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The other fish move as well as the boxfish and the cowfish (2 Jan 2027, fish movement thread; Gary 1 Jan 22:57Z: "How about other fish")
+- Every fish that hangs wanders a little; every rower rows itself round a turn; no two side fins mirror each other; sergeant major and butterflyfish pause between strokes; snapper, squirrelfish, batfish and foxface beat faster the faster they swim; clownfish, surgeonfish and Moorish idol beat a little faster; the soft back and belly fins of five more fish ripple. Shared code (`fish/gait.gd`), driven by the records (`core/m31_school/gaits.json`); meanings, sources and ESTIMATES: `fish/GAIT.md`.
+- A fish that backed up (sergeant major, squirrelfish, butterflyfish, sweeper, triggerfish, boxfish) stood dead within one picture. ROOT CAUSE: the line in `school_sim.gd` that keeps a fish above its slowest speed lifted it there at once. Now it brakes in a tenth of a second. New check F6 in `test_gaits.gd`.
+- `test_gaits.gd` F4 read a nose steeper than 64 degrees as a dead stop; it now measures along the nose.
+
 ## Moon wrasse's blue and red side fin, trevally's finer blue spots, one belly fin (2 Jan 2027, close fish thread; Gary 1 Jan 23:18Z "All three" on "Put the new moon wrasse, trevally and cleaner silver in the game?")
 - Moon wrasse (r15_fins_jan2, before r14): the side fin is a blue paddle with a red heart along its rays, the yellow of the tail lies in its hollow, toward the rear edge. New in the maker for any fin: `paint.fins.<fin>.heart` (another pigment along the rays, from one ray to another, over part of their length).
 - Trevally (r26_spots_jan2, before r25): blue scales smaller, paler and apart; the brow's colour runs down to the mouth where a white smear lay on the lip (`paint.ground.to_mouth`, `maps.over_mouth`); the side fin's yellow comes in ray by ray out of a silver root.

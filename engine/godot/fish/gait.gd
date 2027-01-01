@@ -20,7 +20,6 @@ const EASY := 0.65            # as tools/fish_course.gd: the thrust (BL/s2) of a
 const FOLDED := 5.0           # DEFAULT (deg): a side fin at rest on the body
 const APART := 0.04           # DEFAULT, ESTIMATE (strokes): no living fish's two side fins mirror each other exactly; one runs a little before the other, now this one, now that one
 const WHIM := 0.22            # DEFAULT, ESTIMATE: how much its strokes come and go of themselves, quicker and smaller, slower and wider
-const BELLY := Vector3(7.0, 5.0, 16.0)      # DEFAULT, ESTIMATE (deg): a fish's two belly fins trail after it: they sway as it hangs, give with every stroke of its side fins, and open when it brakes (until 2 Jan 2027 they stood like a blade)
 const DROOP := 0.22           # DEFAULT (rad): a wing beats about a line this much below level: it reaches less far up over the back than down
 const TIPPED := 0.8          # ESTIMATE: how much harder the tail sculls when the fish stands on its nose or its tail
 const TIP_LAG := 0.8          # DEFAULT: how far a soft fin's tip hangs behind its root at full stroke (creature_school.gdshader fan_pose)
@@ -43,7 +42,7 @@ var _whim := WHIM; var _heave := 0.0; var _nod := 0.0; var _waddle := 0.0; var _
 var sways := false; var plain := true      # do its strokes move the body; does it carry its other fins as any fish would
 var _k := PackedFloat64Array([0, 0, 0, 0, 0, 0, 0])      # this frame's easing: 1 - exp(-dt x EASE)
 const EASE := [14.0, 9.0, 12.0, 7.0, 6.0, 18.0, 3.5]
-var _lift_deg := 10.0; var _belly_deg := 0.0; var _f_rec := 2.0; var _c := 1.0; var _u_rec := 1.2; var _u_min := 1.45
+var _lift_deg := 10.0; var _f_rec := 2.0; var _c := 1.0; var _u_rec := 1.2; var _u_min := 1.45
 var up := PackedFloat64Array()      # 0 .. 1: its back fin stands up; `raise` = it is to (school_node.gd, from its journey)
 var raise := PackedByteArray()
 var show := PackedFloat64Array()    # 0 .. 1: how much of its fins' own strokes is drawn (school_node.gd: the fish nearest the eye; the others keep the tail, the turn and the way they go)
@@ -65,7 +64,7 @@ func _init(b: Dictionary, swim: Dictionary, n: int, seed_ := 1) -> void:
 	if b.has("rock"): _rock = Vector2(deg_to_rad(b.rock[0]), b.rock[1])
 	if b.has("peck"): _peck = Vector2(deg_to_rad(b.peck[0]), b.peck[1])
 	plain = fold.is_empty(); _furls = fold.has("fast") or fold.has("open"); sways = _waddle != 0.0 or _wobble != 0.0 or _nod != 0.0 or _heave != 0.0 or _rock.x > 0.0 or _peck.x > 0.0 or box > 0.0 or drift.z > 0.0
-	var st = swim.get("head_motion", {}).get("fan_strokes", swim.get("fan_strokes", {})); if st is Dictionary: _lift_deg = maxf(float(st.get("pectoral", {}).get("lift_deg", 10.0)), 1.0); _belly_deg = float(st.get("pelvic", {}).get("lift_deg", 0.0))
+	var st = swim.get("head_motion", {}).get("fan_strokes", swim.get("fan_strokes", {})); if st is Dictionary: _lift_deg = maxf(float(st.get("pectoral", {}).get("lift_deg", 10.0)), 1.0)
 	var law: Dictionary = swim.get("beat_law", {}); _f_rec = float(law.get("f_rec_Hz", 2.0)); _c = float(law.get("c_BLps", 1.0)); _u_rec = float(law.get("U_rec_BLps", 1.2)); _u_min = float(swim.get("steady", {}).get("U_min_BLps", 1.0))
 	for a in [_need, _tail, _power, _oar, _on, _stop, _ray, _ray_p, _own, _nose, _t, up, show, _rudder, _spin, _laid, _v, _yawed, _stroke]: a.resize(n)
 	raise.resize(n)
@@ -154,11 +153,6 @@ func _pulled(o: float, still: float) -> float: return TAU * minf(o / (1.0 - stil
 func turns(i: int, yaw: float) -> void: _yawed[i] += (yaw - _yawed[i]) * _k[3]
 ## How high a wing stands (rad, + = up).
 func wings(i: int) -> float: return _on[i] * show[i] * (deg_to_rad(0.5 * _s_deg) * _power[i] * cos(_turned(_oar[i])) - DROOP) if wing else 0.0
-## How much farther than they hang its two belly fins stand off now (strokes of the maker's clip).
-func belly(i: int) -> float:
-	if _belly_deg < 1.0 or show[i] <= 0.0: return 0.0
-	var calm := 1.0 - 0.7 * smoothstep(0.6, 2.0, absf(_v[i])); var a := TAU * 2.0 * drift.z * _t[i] + 1.7 * _own[i]
-	return show[i] * (BELLY.x * calm * (0.6 * sin(a) + 0.4 * sin(2.3 * a + 1.0)) + BELLY.y * _on[i] * _power[i] * sin(TAU * _oar[i] - 1.2) + BELLY.z * _stop[i]) / _belly_deg
 ## How far it stands on its side fins when it sits (strokes of the maker's clip).
 func props() -> float: return _prop / _lift_deg
 var _prop := 42.0         # ESTIMATE (deg)

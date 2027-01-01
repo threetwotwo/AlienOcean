@@ -359,8 +359,7 @@ func fins(i: int, u: float, beat: float, bend := 0.0) -> Color:
 		var sc := mood.ch(i, Acting.SCULL); var sd := mood.ch(i, Acting.SIDE); var m := 0.5 * (l + r); l = maxf((m + (l - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0); r = maxf((m + (r - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0)
 	var sit := sits[i] if i < sits.size() else 0.0
 	if sit > 0.0: var prop: float = SIT_SIDE if gait == null else gait.props(); l = lerpf(l, prop, sit); r = lerpf(r, prop, sit); _curl[i] *= 1.0 - sit; var h := 1.0 - _clap[i] * (1.0 - sit); return Color(l * h, r * h, lerpf(lerpf(flick, 0.8, slow), SIT_BELLY, sit) * h, lerpf(lerpf(flick, 1.0, slow), 1.0, sit) * h)
-	var c := 1.0 - _clap[i]; var under := lerpf(flick, 0.8, slow); if gait != null: under = maxf(under + gait.belly(i), 0.0)
-	return Color(l * c, r * c, under * c, lerpf(flick, 1.0, slow) * c)
+	var c := 1.0 - _clap[i]; return Color(l * c, r * c, lerpf(flick, 0.8, slow) * c, lerpf(flick, 1.0, slow) * c)
 
 ## wings: how high the two stand when they beat as wings (rad, + = up; fish/gait.gd): it rides with the pelvics' number.
 func put_fins(row: int, k: int, c: Color, tips := Vector2.ZERO, wings := 0.0) -> void: put(3 * ROWS + row, k, Color(bent(c.r, tips.x), bent(c.g, tips.y), bent(c.b, wings), c.a))
