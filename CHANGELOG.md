@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The longhorn cowfish's new face (2 Jan 2027, boxfish thread; PR 1040, on Gary's card of 01:13 Bangkok, "Yes, put it in")
+- What you will see: clear domes over its eyes with a deep blue, lopsided pupil, brown above and silver blue below; fine raised grains on its skin; a pale snout whose mouth opens as a small hole when it breathes and blows sand. Its home and its way of swimming stay.
+- Pack `assets/creatures/lactoria_cornuta_nemo/r3_jan1`, in place of r2_dec29; its record in `creatures/maker/records`; its breath in `core/m31_school/gaits.json` (`rest`: this mouth is never quite shut).
+- New words for any fish (each does nothing unless a record says it): `eye.dome`, `paint.eye.look.shine_back` and `lip_to`, `scales.granules`, `jaw.linkage.round`, `breath.rest`.
+- MENDED in the fish maker, for every fish from its next pack: mouth shapes were written with left and right swapped (`mouth_system.py`); a row of brow skin jumped where it crosses the eye's circle, two dark scratches (`cage/near.py`); a point left behind beside a horn's foot tore the eye's corner (`cage/horn.py`); torn notches at the foot of a snout (`form.py`, tracer `box.py`); `check` broke on every pupil with a flat upper edge (`checks.py`).
+- Checked: a blue-striped snapper built with the old and the new maker has the same paint to the byte and the same skin.
+- Still rough: its lips are hardly shaped, its gill slit opens as a plain dark hole. Not checked: cost on the Mac (its nearest body is 17.5 MB, was 10.8).
+
 ## Her hair: every bundle swings on its own, and the base of her neck is covered (2 Jan 2027, girl model thread)
 - Gary, 1 Jan: "I think my no clipping rule might be ruining the direction. In motion there be one looks very bad, all the hair is stuck together and moving as one. No more hair stand bundle physics"; 29 Dec: "At the base of the neck add more locks to cover the sparse area a bit more". Card, 2 Jan 00:44 Bangkok: "Yes, put it in".
 - What you will see: the same hair as before when she hangs still. In a swim each bundle sets off and comes to rest in its own time and its soft end curls and trails. At the base of her neck eight soft pointed locks more.
