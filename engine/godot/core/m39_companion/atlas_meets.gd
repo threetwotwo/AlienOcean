@@ -75,7 +75,7 @@ func _begin(f, mind, her: Dictionary, fish: Dictionary, world) -> bool:
 	for i in 32:
 		var a := TAU * (i / 16) * 0.03 + TAU * i / 16.0; var d := Vector3(sin(a), 0, cos(a)); var q: Vector3 = fish.pos + d * far + Vector3.UP * (0.12 if i < 16 else 0.42)
 		var sight := Geometry3D.get_closest_point_to_segment(q, her.pos, fish.pos).distance_to(q)
-		var cost: float = 0.6 * q.distance_to(f.pos) + 1.4 * absf(d.dot(view if fish.get("side", false) else flat)) + 3.0 * maxf(0.0, 0.60 - sight) + 3.0 * maxf(0.0, 1.0 - q.distance_to(her.pos)) + (0.4 if i > 15 else 0.0)
+		var cost: float = 0.6 * q.distance_to(f.pos) + 1.4 * absf(d.dot(view if fish.get("side", false) else flat)) + (8.0 * maxf(0.0, 0.75 - sight) if her.get("busy", false) else 3.0 * maxf(0.0, 0.60 - sight)) + 3.0 * maxf(0.0, 1.0 - q.distance_to(her.pos)) + (0.4 if i > 15 else 0.0)
 		if cost >= best or not _open(q, BODY, world) or not _open(q.lerp(fish.pos, 0.35), 0.16, world): continue
 		var j := q + d * 0.30 + Vector3.UP * 0.32
 		if not _open(j, BODY, world): j = q + Vector3.UP * 0.30
@@ -83,6 +83,8 @@ func _begin(f, mind, her: Dictionary, fish: Dictionary, world) -> bool:
 		if not _open(j, BODY, world): continue
 		var w = _way(f.pos, q, fish.pos, world)
 		if w == null: continue
+		if her.get("busy", false): cost += _across(f.pos, q, w, her.pos, fish.pos)
+		if cost >= best: continue
 		best = cost; at = q; up = j; bow = w
 	if not at.is_finite(): return false
 	species = fish.species; id = fish.id; done = false; _lost = 0.0; _gone = 0.0; _start = fish.pos; _at = fish.pos; _drift = Vector3.ZERO; _fish = fish
@@ -99,6 +101,12 @@ func _way(a: Vector3, b: Vector3, fish: Vector3, world):
 			if q.distance_to(fish) < 0.55 or i > 1 and not _open(q, PASSES, world): free = false; break
 		if free: return o
 	return null
+
+## She films it while he comes: a way across her picture costs.
+func _across(a: Vector3, b: Vector3, o: Vector3, eye: Vector3, fish: Vector3) -> float:
+	var mid := (a + b) * 0.5 + o; var least := INF
+	for i in range(1, 10): var k := i / 10.0; var q := a.lerp(mid, k).lerp(mid.lerp(b, k), k); least = minf(least, Geometry3D.get_closest_point_to_segment(q, eye, fish).distance_to(q))
+	return 6.0 * maxf(0.0, 0.75 - least)
 
 static func _open(p: Vector3, r: float, world) -> bool: return world == null or world.nearest_surface(p, r).is_empty()
 

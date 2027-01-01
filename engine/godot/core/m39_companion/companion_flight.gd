@@ -86,6 +86,9 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 		if c < least - 0.001: least = c; best = s
 	swap_t = swap_t + dt if least + 0.35 < here else 0.0
 	if swap_t > (SWAP_AFTER if here < 0.8 else 0.10) - 1e-6: side = best; swap_t = 0.0
+	if her.get("busy", false) and not her.has("hull") and errand == null:      # her camera comes up while he is before her: out of the picture on the side he is on, never across it
+		var f := Vector3(-sin(her.yaw), 0, -cos(her.yaw)); var o: Vector3 = pos - her.pos; var near := 1.0 if o.dot(Vector3(-f.z, 0, f.x)) >= 0.0 else -1.0
+		if o.dot(f) > -0.2 and near != side and float(rock_at.get(near, 0.0)) < 0.8: side = near; swap_t = 0.0
 	var goal: Vector3 = (seat(her, side) if errand == null else errand) + Vector3(0.018 * Ears.wander(bob * 0.71, 21.0), 0.042 * Ears.wander(bob * 0.95, 22.0) + lift, 0.018 * Ears.wander(bob * 0.63, 23.0))      # (never twice the same: a plain wave was seen as a machine's)
 	# going to the other side it passes before her, never through her or the picture
 	var rel: Vector3 = pos - her.pos; var to: Vector3 = goal - her.pos

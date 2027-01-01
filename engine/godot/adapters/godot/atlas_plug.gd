@@ -22,12 +22,14 @@ func _her(dt: float) -> Dictionary:
 	if Vector2(v.x, v.z).length() > 0.3: yaw = lerp_angle(yaw, atan2(-v.x, -v.z), 0.05)
 	var p: Vector3 = _game.girl.centre()      # when she turns round on the spot her body stands still but her middle swings at 1.5 m/s
 	move = move.lerp((p - last) / dt, 1.0 - exp(-dt / 0.06)) if last.distance_to(p) < 1.0 else v; last = p
-	var kit = _game.get_parent().get("kit"); var a = _game.girl.body.motor.act; var others := []
+	var kit = _game.get_parent().get("kit"); var films: bool = kit != null and (kit.want_up or kit.taking or kit.holding != null)
+	if films: yaw = lerp_angle(yaw, atan2(-l.x, -l.z), 0.2)      # behind her is behind what she films: she goes sideways and back along with the animal, and he swam out before her lens
+	var a = _game.girl.body.motor.act; var others := []
 	for s in get_tree().get_nodes_in_group("vessels"):
 		s.set("atlas", atlas)      # he is the ship's eyes
 		if a.kind == "aboard" and a.aboard.vessel == s: var y: float = s.frame().basis.get_euler().y; yaw = y; return {"pos": s.frame().origin, "vel": s.velocity, "yaw": y, "look": -s.frame().basis.z, "busy": true, "hull": HULL}
 		if s.frame().origin.distance_to(p) < 25.0: others.append({"pos": s.frame().origin, "vel": s.velocity, "r": HULL})
-	return {"others": others, "pos": p, "vel": v, "move": move, "yaw": yaw, "look": l, "cam": c.global_position if c != null else null, "busy": kit != null and (kit.want_up or kit.holding != null)}
+	return {"others": others, "pos": p, "vel": v, "move": move, "yaw": yaw, "look": l, "cam": c.global_position if c != null else null, "busy": films}
 
 var slowest_us := 0; var used_us := 0                  # what he has cost so far, for the garden's test (G11)
 func plug_tick(dt: float, services) -> void:

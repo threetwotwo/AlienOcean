@@ -53,7 +53,9 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 	for f in fish: f.far = f.pos.distance_to(her); near = minf(near, f.far)
 	_away = 0.0 if near < float(p.meet_m) and _away < float(p.meet_s) else _away + dt if near >= float(p.meet_m) else -1.0
 	if _away < 0.0: _away = 0.0; call = true; next_blue = mini(next_blue, leg); for f in fish: if f.state == State.PICK: f.hold = minf(f.hold, f.t + _rng.randf_range(0.3, 1.8))      # someone comes whom they have not seen for a while: both leave the rock and look, from the blue
-	_study -= dt
+	if _study > 0.0:
+		_study -= dt
+		if _study <= 0.0: studied = -1
 	if _study > 0.0: for f in fish: if f.state == State.PICK or f.state == State.WAIT: f.hold = maxf(f.hold, f.t + 0.3)
 	if blue: _hang(dt); blue_c += dt if fish.all(func(f): return f.state == State.OUT and f.pos.distance_to(blue_at) < 0.7) or blue_c > 0.0 else 0.0
 	for f in fish:
@@ -116,12 +118,20 @@ func _on_from_her() -> void:
 	off_to.append(best)
 	for f in fish: f.path = []; f.quiet = 0.0; _to(f, State.FLEE)
 func _haven() -> Vector3: return back if off_to.is_empty() else off_to[-1]
-## Atlas has begun to scan this one (blockout_dwell.gd study(), called every step while his light runs): it stays where it is and lets him.
-var _study := 0.0
-func study() -> void: _study = 0.3
+## Atlas scans one of them (blockout_dwell.gd study(), called every step while his light runs, -1 = over): it hangs where it is, its side to her, and its mate stays by.
+var _study := 0.0; var studied := -1; var _broad := Vector3.ZERO; var _stay := Vector3.ZERO
+func study(i := -1) -> void:
+	if i < 0 or i > 1 or fish[i].state not in [State.PICK, State.WAIT, State.GO, State.OUT]: studied = -1; _study = 0.0; return
+	if i != studied: studied = i; _broad = broadside(i); _stay = fish[i].pos + (spots[fish[i].spot].n * 0.07 if fish[i].state == State.PICK else Vector3.ZERO)
+	_study = 0.3
+## Its side to her, turned the shorter way.
+func broadside(i: int) -> Vector3:
+	var o: Vector3 = fish[i].pos - _her; var s := Vector3(o.x, 0, o.z).normalized().cross(Vector3.UP); return s if s.dot(fish[i].face) >= 0.0 else -s
+func _posing(f: One) -> bool: return f.i == studied and f.state in [State.PICK, State.WAIT, State.GO, State.OUT]
 ## She shuts one of them in (blockout_sampler.gd): it goes where `held_at` is; its mate shies back, then comes and circles it, and follows as far as LEASH from their rock.
 var held_at := Vector3.ZERO; var _lost_at := Vector3.ZERO; var _long := 0.0
 const LEASH := 4.0; const BALL := 0.21      # m
+func left() -> bool: return held_at.distance_to(_lost_at) >= LEASH      # she is out of its reach with its mate
 func away(f: One) -> bool: return f.state == State.FLEE or f.state == State.HIDE
 func hold(i: int) -> void:
 	blue = false; call = false; visit = 0.0; var f: One = fish[i]; f.path = []; _to(f, State.HELD); held_at = f.pos; _lost_at = f.pos; feels.append([i, "fright", 1.0, _her]); feels.append([1 - i, "fright", 0.6, _her]); fish[1 - i].path = []; _to(fish[1 - i], State.SEEK); _long = 0.0
@@ -139,7 +149,7 @@ func _search(f: One, dt: float) -> Array:
 	if _long > 14.0: return [_before(f.spot, float(p.off) + 0.10), 0.25, n]
 	var r := lerpf(1.0, 0.58, smoothstep(0.4, 1.5, f.t)) if on else 0.6; var a := f.t * (1.5 if on else 0.8) + f.ph; var o := Vector3(cos(a), 0.25 * sin(1.7 * a), sin(a)) * r; o -= n * minf(o.dot(n) + 0.15, 0.0)
 	var from_her := c + o - _her; if from_her.length() < 0.6: o += from_her.normalized() * (0.6 - from_her.length())
-	return [c + o, 0.85 if on else 0.4, c - f.pos]
+	return [c + o, 1.0 if on else 0.4, c - f.pos]
 func hurt(i: int) -> void:
 	wary = true; trust = 0.0; p.trust_s = 1e9; p.fid_m = 5.5; p.calm_v = 0.12; p.still_k = 0.7; p.hide_s = 22.0; blue = false; call = false; visit = 0.0
 	for f in [fish[i], fish[1 - i]]:
@@ -154,6 +164,7 @@ func _mind(f: One, _dt: float) -> bool:
 		var was := f.state; blue = false; call = false; visit = 0.0; f.quiet = 0.0; feels.append([f.i, "fright", 0.8, _her]); _to(f, State.FLEE); f.path = _round(rounds.size() - 1 if was == State.OUT and not sky.is_empty() else f.spot)
 		if was != State.OUT: f.path.push_front(_before(f.spot, float(p.off) + 0.12))      # first off the rock, then along it
 		return rush
+	if _posing(f): f.t -= _dt; return false      # what it was about to do waits as long
 	match f.state:
 		State.FLEE:
 			if f.pos.distance_to(_shelter(f)) < 0.2 or f.t > 8.0: _to(f, State.HIDE); f.hold = float(p.hide_s) * _rng.randf_range(0.8, 1.5)
@@ -191,6 +202,7 @@ func _shelter(f: One) -> Vector3: return _haven() + Vector3(0.0, 0.22, 0.0) * (1
 
 ## Swims the stretch it will be seen on until its next thought (as long as the thought lasts, or a change of pace would squeeze four ticks into one).
 func _swim(f: One, dt: float) -> void:
+	if _posing(f): f.body.step(dt, _stay + Vector3(0, 0.012 * sin(0.9 * t + f.ph), 0), 0.11, floor_y, solids, _broad); f.vel = f.body.vel; f.glide.to(f.body.pos, f.body.fwd(), f.vel, dt, dt); return      # (over .12 m/s it would look where it swims)
 	var v := float(p.cruise) * Nature.pace_k(f.lively); var goal := f.pos; var face := Vector3.ZERO; var nose := 0.0; var hurry := false; var s: Dictionary = spots[f.spot]; var n: Vector3 = s.n; var al := _along(f.spot)
 	match f.state:
 		State.GO: goal = _before(f.spot) + n * 0.22 * smoothstep(0.15, 0.5, f.pos.distance_to(_before(f.spot))); face = al

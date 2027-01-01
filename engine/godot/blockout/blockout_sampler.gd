@@ -16,7 +16,7 @@ var _line: MeshInstance3D; var _ball: MeshInstance3D; var _eye := Vector3.ZERO; 
 
 func setup(dwell, mode_: String) -> void: home = dwell; mode = mode_; species = dwell.species; label = dwell.label; what = "sample, cut from it" if mode == "quick" else "the living animal"; name = "Sampler"
 func _ready() -> void:
-	add_to_group("sample_items"); add_to_group("hand_tools"); top_level = true; SeaFloorMap.mark_mover(self)
+	add_to_group("sample_items"); add_to_group("hand_tools"); add_to_group("sees"); top_level = true; SeaFloorMap.mark_mover(self)
 	var c := CylinderMesh.new(); c.top_radius = 0.006; c.bottom_radius = 0.012; c.height = 1.0; c.radial_segments = 6; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.95, 0.96, 1.0); m.roughness = 0.4; _line = _mesh(c, m)
 	var s := SphereMesh.new(); s.radius = 1.0; s.height = 2.0; s.radial_segments = 32; s.rings = 16; var g := ShaderMaterial.new(); g.shader = preload("res://blockout/blockout_ball.gdshader"); g.render_priority = 3; _ball = _mesh(s, g)
 func _mesh(me: Mesh, ma: Material) -> MeshInstance3D: var i := MeshInstance3D.new(); i.mesh = me; i.material_override = ma; i.visible = false; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(i); return i
@@ -40,10 +40,15 @@ func held(k: float) -> void:
 ## field_kit takes what is in this group and lets it go: here the tool does its work instead
 func take(eye: Vector3) -> void:
 	used = true; remove_from_group("sample_items")
-	if mode == "capture": kept = true; watch = 2.0; events.append("kept"); return
+	if mode == "capture": kept = true; watch = 3.0; events.append("kept"); return
 	var f = nearest(); var a := eye + Vector3.DOWN * 0.35; var d: Vector3 = f.pos - a; _line.visible = true; _shown = 0.45; watch = 3.2; events.append("cut")
 	var y := d.normalized(); var x := y.cross(Vector3.UP).normalized(); _line.global_transform = Transform3D(Basis(x, y * d.length(), x.cross(y)), a + d * 0.5); home.mind.hurt(f.i)
 
+## The one left behind, once, when she has gone on with its mate and hangs still: it stands where it lost it.
+var _alone := 7.0      # s of it
+func see_at() -> Vector3:
+	if not kept or _alone <= 0.0 or not home.mind.left(): return Vector3.INF
+	_alone -= 1.0 / 60.0; return home.mind.fish[1 - who].pos
 func plug_tick(dt: float, services) -> void:
 	var g = home._game; _eye = g.girl.eye_point() if g != null else services.actors.player().pos
 	if g != null and g.cam != null: _look = -g.cam.global_transform.basis.z

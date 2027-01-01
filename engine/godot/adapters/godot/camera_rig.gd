@@ -48,6 +48,8 @@ var _fo_room := 1.0
 ## A MOMENT WORTH SEEING (28 Dec, Atlas scans a new species): from 3 m behind her a small fish is 40 dots of the picture, and hidden by her own head. While lean_at names a point the lens
 ## comes to her shoulder and narrows, and the look turns gently to it. It only offers: the player's stick takes the look back at once (HANDS_OFF s), her raised camera is never touched. INF = no such moment.
 var lean_at := Vector3.INF
+var lean_next := Vector3.INF      # a smaller moment of the same kind, for when there is no such one: a crumb that fell, the mate left alone (field_kit.gd)
+func _worth() -> Vector3: return lean_at if lean_at.is_finite() else lean_next
 const LEAN := {"dist": 1.12, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 1.02, "shoulder_y": 0.50, "ots_fov": 35.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
 const LEAN_NEAR := 2.4          # m: what is worth seeing farther from the lens than this is drawn nearer by a longer lens, so it stays as large (29 Dec: a fish 4 m off was half as large as the snapper)
 const LEAN_LONG := 0.55         # the longest lens: so much of the usual width
@@ -135,8 +137,8 @@ func integrate_look(dt: float, look: Vector2) -> void:
 func _lean_look(dt: float, look: Vector2) -> Vector2:
 	_hands = HANDS_OFF if look.length() > 0.05 else maxf(0.0, _hands - dt)
 	var want := Vector2.ZERO
-	if lean_at.is_finite() and shot != "observe" and shot != "first_person" and not last_frame.is_empty():
-		_lean_p = _lean_p.lerp(lean_at, 1.0 - exp(-2.5 * dt)) if _lean_p.is_finite() else lean_at
+	if _worth().is_finite() and shot != "observe" and shot != "first_person" and not last_frame.is_empty():
+		_lean_p = _lean_p.lerp(_worth(), 1.0 - exp(-2.5 * dt)) if _lean_p.is_finite() else _worth()
 		if _hands <= 0.0:
 			var d: Vector3 = _lean_p - last_frame.pos
 			want = Vector2(-wrapf(atan2(-d.x, -d.z) - yaw, -PI, PI), atan2(d.y, Vector2(d.x, d.z).length()) - pitch).limit_length(0.4) * 1.5
@@ -172,7 +174,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 		for k in OVER_BACK: op[k] = lerpf(float(op[k]), float(OVER_BACK[k]), over)
 		for k in OVER_PACK: op[k] = float(op[k]) + (float(OVER_PACK[k]) - float(was[k])) * up
 		last_frame["camera_profile"] = op
-	var near: float = clampf(_lean.step(1.0 if lean_at.is_finite() else 0.0, LEAN_HL, dt), 0.0, 1.0) * hers
+	var near: float = clampf(_lean.step(1.0 if _worth().is_finite() else 0.0, LEAN_HL, dt), 0.0, 1.0) * hers
 	if near > 1e-3:
 		var np: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); np.merge(last_frame.get("camera_profile", {}), true)
 		for k in LEAN: np[k] = lerpf(float(np[k]), float(LEAN[k]), near)

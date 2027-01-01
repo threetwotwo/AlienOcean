@@ -7,7 +7,7 @@ extends "res://core/m35_lives/couple.gd"
 
 const MANNERS := {"len": 0.24, "cruise": 0.27, "off": 0.24, "calm_v": 0.9, "near_her": 0.9, "brace_m": 3.4, "brace_s": [1.8, 3.4], "brace_again": 40.0, "tip": -0.48, "graze": 2.2, "sign_m": 22.0}
 const STUDY_KEEP := 0.4      # s: study() is asked for in every step, and dies away by itself
-var braced: Array = [0.0, 0.0]; var _wait: Array = [-1.0, -1.0]; var _gone := 1e3; var _begun := false; var _at: Array = [Vector3.ZERO, Vector3.ZERO]; var studied := -1; var _asked := 0.0; var _broad := Vector3.ZERO; var _stay := Vector3.ZERO
+var braced: Array = [0.0, 0.0]; var _wait: Array = [-1.0, -1.0]; var _gone := 1e3; var _begun := false; var _at: Array = [Vector3.ZERO, Vector3.ZERO]; var _asked := 0.0
 
 func setup(spots_: Array, back_: Vector3, seed_: int, params := {}) -> void: super.setup(spots_, back_, seed_, MANNERS.merged(params, true))
 
@@ -40,9 +40,6 @@ func study(i := -1) -> void:
 	if i < 0 or i > 1 or fish[i].state == State.FLEE or fish[i].state == State.HIDE: studied = -1; return
 	if i != studied: studied = i; _broad = broadside(i); _stay = fish[i].body.pos + (spots[fish[i].spot].n * 0.05 if fish[i].state == State.PICK else Vector3.ZERO)
 	_asked = STUDY_KEEP
-## Its side to her, turned the shorter way.
-func broadside(i: int) -> Vector3:
-	var o: Vector3 = fish[i].pos - _her; var s := Vector3(o.x, 0, o.z).normalized().cross(Vector3.UP); return s if s.dot(fish[i].face) >= 0.0 else -s
 
 func _mind(f: One, dt: float) -> bool:
 	if (braced[f.i] > 0.0 or studied >= 0) and f.state in [State.PICK, State.WAIT, State.OUT, State.GO]:      # what it was about to do waits as long

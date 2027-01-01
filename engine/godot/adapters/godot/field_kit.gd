@@ -95,6 +95,7 @@ func plug_tick(dt: float, services) -> void:
 		cam.lens_fov = cam_core.fov(); cam.lens_blend = cam_core.blend; cam.carried_by = holding.half_size() if holding != null else 0.0
 		if cam_core.blend != _faded and game.bubbles != null and game.bubbles.material_override != null:      # her own breath rises past the lens: it fades sooner while she films
 			_faded = cam_core.blend; game.bubbles.material_override.set_shader_parameter("near_fade_m", lerpf(0.12, 1.1, cam_core.blend))
+		cam.lean_next = _small_moment(dt)
 		if want_up: cam.shot = "observe"
 		elif taking: cam.shot = "first_person"; _own_eyes = true
 		elif cam.shot == "observe" or _own_eyes: cam.shot = "swim"; _own_eyes = false
@@ -123,6 +124,15 @@ func targets() -> Array:
 		for n in get_tree().get_nodes_in_group("vessels"): out.append(n.board_target())
 	return out
 
+## What the view may lean to while she hangs still (camera_rig.gd lean_next; the stick takes it back): what an animal has just let fall, for SEE_S once it is there to be seen, or what a tool of hers names (see_at()).
+const SEE_S := 6.0
+var _fell: Node3D = null; var _fell_s := 0.0
+func _small_moment(dt: float) -> Vector3:
+	if want_up or taking or game.girl.velocity().length() > 0.6: return Vector3.INF
+	if is_instance_valid(_fell) and _fell.is_inside_tree() and _fell_s > 0.0: _fell_s -= dt; return _fell.global_position
+	for n in get_tree().get_nodes_in_group("sees"): var p: Vector3 = n.see_at(); if p.is_finite(): return p
+	return Vector3.INF
+
 func _ride_t() -> float: return game.clock.t - _held_at
 var _held_at := 0.0
 
@@ -146,8 +156,8 @@ func act(id: String) -> void:
 
 func _on_shed(at: Vector3, from) -> void:
 	var f = Flake.new(); f.species = from.species; f.label = from.label; if from.get("what") is String and from.what != "": f.what = from.what
-	f.position = at + Vector3(0, -0.25, 0)
-	from.get_parent().add_child(f); game.register_plug(f); events.append([game.clock.t, "shed", String(from.name)])
+	f.position = at + Vector3(0, -0.08 if f.what.begins_with("crumb") else -0.25, 0)
+	from.get_parent().add_child(f); game.register_plug(f); _fell = f; _fell_s = SEE_S; events.append([game.clock.t, "shed", String(from.name)])
 
 func _say(text: String, fresh: bool) -> void:
 	logged.emit(text, fresh)

@@ -17,3 +17,9 @@ What would look fake first: 1 a crumb out of nowhere; 2 fish that forget at once
 
 Ours, not real or measured: every time, distance and the ball. Stand-ins: the crumb's shape, the line, the ball. Nothing is kept between plays.
 - S9 (29 Dec, after the crossing grew stronger): the whole loop in one swim from the start (visitor "loops"): across the rivers, footage finished, crumb taken, over the leap, within 170 s.
+
+## 2 January 2027: room for the fish in the picture
+- S10 Atlas while she films: half a second after her camera comes up he is out of the picture and never again before the fish; in the scan he is at least .55 m beside the line from her lens to it. (adapters/godot/atlas_plug.gd: behind her = behind where she LOOKS, not where she moves; companion_flight.gd: out on the side he is on; atlas_meets.gd: his way and his place keep clear of her line while she films.)
+- The idol he scans hangs still, side-on to her (couple.gd study(i), broadside(i)); what it was doing waits.
+- The crumb is warm and dust sinks after it (blockout_flake.gd, STAND-IN). When her camera is down and she hangs still the view leans to it (camera_rig.gd lean_next, field_kit.gd _small_moment; the stick takes it back).
+- After a capture, once she is out of the mate's reach and hangs still, the view turns to it for 7 s (blockout_sampler.gd see_at).

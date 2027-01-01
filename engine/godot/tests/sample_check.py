@@ -8,6 +8,10 @@ for w in sys.argv[2:]:
     if not os.path.exists(p): ck(w, False, "no result"); continue
     r = json.load(open(p)); R = r["rows"]; ev = r["events"]; M = {k: t for t, k in r["marks"]}; clips = [e[0] for e in ev if e[1] == "clip"]; took = [e[0] for e in ev if e[1] == "sample"]; shed = [e[0] for e in ev if e[1] == "shed"]; t0 = R[0][0]; end = R[-1][0]; frights = [e for e in r["fish"] if e[2] == "flee"]; gone = lambda q: q[4] in ("FLEE", "HIDE") and q[5] in ("FLEE", "HIDE")
     print("--", w, "marks", r["marks"], "\n   events", ev, "\n   atlas", r["atlas"], "tool", r["tool"])
+    H = r.get("him", []); ups = [e[0] for e in ev if e[1] == "camera" and e[2]]
+    if H:      # Atlas while she films: after the half second he needs to get out of it he never stands before the fish, and beside it while he scans
+        cover = [h for h in H if h[2] > 0 and h[4] > 0 and h[3] < .38 and not any(0 <= h[0] - u < .5 for u in ups)]; lone = [h for h in H if h[1] == -1 and h[4] > 0 and not any(0 <= h[0] - u < .5 for u in ups)]; scan = [h[3] for h in H if h[1] in (3, 4)]
+        ck("S10", not cover and len(lone) < .03 * len(H) and (not scan or min(scan) > .55), f"before the fish {len(cover)} of {len(H)} looks, in the picture without a task {len(lone)}, beside it in the scan at least {min(scan) if scan else None} m")
     if w == "patient":
         ck("S1", bool(clips) and clips[0] - t0 < 60 and not frights and bool(took) and took[0] - t0 < 120, f"clip {clips[:1]}, crumb falls {shed}, taken {took}, frights {len(frights)}, start {t0}")
         ck("S2", any(e[0] == "shown" for e in r["atlas"]), r["atlas"])
