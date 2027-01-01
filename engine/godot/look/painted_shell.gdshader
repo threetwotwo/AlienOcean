@@ -37,6 +37,7 @@ uniform float baked = 0.0;
 uniform float halves = 0.0;          // 1 (tools/small_sub/paint.py): the picture holds how the fine skin's direction differs from the light body's own (sign * square root, 0.8 = full), and the side of x < 0 wears it mirrored
 uniform sampler2D tex_skin : filter_linear_mipmap_anisotropic, hint_default_white;
 uniform sampler2D tex_mark : filter_linear_mipmap_anisotropic, hint_default_white;
+global uniform float sky_mirror;      // how much of that bright window there is: 1 by day and by moonlight, next to none under stars alone (a sky mood's "under" "mirror"): its white lay over Atlas and her pack like a film (Gary, 30 Dec)
 uniform float window_k = 0.0;        // how clearly lacquer and metal mirror the sky's bright round window overhead (a diver sees the whole sky in it, 97 degrees wide)
 uniform float deep_k = 1.0;      // how much deeper its coat stands in the shade of seams and of what is near (halves: tex_mark b)
 uniform float lac_k = 0.0;           // above 0: new lacquer. The sky's window stands in it small, bright and with an edge, and moves a little with the waves, instead of lying over everything that looks up as a pale wash
@@ -90,7 +91,7 @@ void fragment() {
 	vec3 rim = (gloss * coat_k * fres * (1.0 - dust) * w_fill_at(z, 0.5 + 0.5 * r.y) + water_rim_k * v_shine * pow(1.0 - nv, 3.0) * w_fill_at(z, 1.0)) * open;
 	// the mirror: sky window above, open water level, sand below; metal takes it in its own colour, lacquer only a little of it
 	float lacq = gloss * (1.0 - metal) * step(0.001, lac_k), rr = mix(sur.x, lac_r, lacq), waves = sin(dot(wpos, vec3(1.9, 0.0, 1.1)) + TIME * 0.9) + sin(dot(wpos, vec3(-1.3, 0.7, 2.3)) - TIME * 1.3);
-	float mid_ = mix(0.66, lac_at, lacq); float win = smoothstep(mid_ - 0.5 * rr, mid_ + 0.5 * rr, r.y + waves * lac_w * lacq) * window_k * mix(1.0, lac_k, lacq); float lo = clamp(-r.y, 0.0, 1.0); vec3 env = w_fill_at(z, 0.5 + 0.5 * r.y) * (0.6 + 6.0 * win) * mix(mix(vec3(0.28, 0.74, 0.95), vec3(1.0), win), vec3(0.75, 0.66, 0.52), smoothstep(0.05, 0.6, lo));
+	float mid_ = mix(0.66, lac_at, lacq); float win = smoothstep(mid_ - 0.5 * rr, mid_ + 0.5 * rr, r.y + waves * lac_w * lacq) * window_k * mix(1.0, lac_k, lacq); float lo = clamp(-r.y, 0.0, 1.0); vec3 env = w_fill_at(z, 0.5 + 0.5 * r.y) * (0.6 + 6.0 * win * sky_mirror) * mix(mix(vec3(0.28, 0.74, 0.95), vec3(1.0), win * sky_mirror), vec3(0.75, 0.66, 0.52), smoothstep(0.05, 0.6, lo));
 	vec3 mirror = env * open * mix(gloss * window_k * (0.08 + 0.5 * pow(1.0 - nv, 4.0)), window_k * 0.9, metal) * mix(vec3(1.0), base * 1.2, metal); rim += mirror; ALBEDO = base * (1.0 - 0.65 * metal * min(window_k, 1.0));
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0) * open;
 	if (water_fill_ao > 0.5) {

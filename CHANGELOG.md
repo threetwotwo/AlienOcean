@@ -4,6 +4,40 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The grey storm's clouds have depth too (2 Jan 2027, sky thread; PR 1037, on Gary's card of 00:18 Bangkok, "Yes, use it")
+- What you will see: the grey storm's sky is as closed and as grey as before, and its clouds are bodies that hang down and cover one another, where one blurred sheet hung.
+- HOW: the ceiling of the storm with low sun (below, `look/sky_map.glsl` deep()) for mood `storm`: only its numbers in `world_dress/sky/moods.json` change ("hang_m" 420, "torn", "skin_m", rain curtains nearer and denser).
+- Still rough: its rain is hardly visible. Not checked: speed on the Mac.
+
+
+## Dark night: no burning chips in the corals, no white balls, no white film, slimmer comet trails (1 Jan 2027, night glitches thread)
+- Gary, 30 Dec, on three pictures of the moonless night: "yes the burning patches within coral. and white orbs when she swims. also the white film over her and atlas in second pic. comet trails of her and atlas might need to be even tighter so they do not hog the screen/view, when observing other animals." The darkness stays as it was ("the darkness is ok").
+- BURNING PATCHES, root: one mint plate coral on the teal mound has 74 corners painted with no red at all. The corals raise their paint to a power, which is nought where the paint is in full light, and nought to the power nought is no number on a chip that goes by the logarithm, as the Mac's quick way does (in the cloud it is one, so no picture from there showed it; worked out from the source, not yet seen on the Mac). A coral some metres off is painted at its corners, so one broken corner broke whole triangles: a black chip by day, and burning white, with a red glow round it, once the Mac had enlarged the night. Drawn in the cloud the way the Mac works it out, the same coral breaks at the same spot in the same shape. Now no paint is ever wholly without a colour (`look/seabed_surface.gdshader` PAINT_LEAST), and the stones' powers are guarded too. New check `tests/test_no_nought_power.gd`.
+- WHITE BALLS, two roots: (1) the plankton's sparks grew and shone without end close to the lens (`look/plankton_spark.gdshader`); (2) the stand-in light balls from before the plankton still lit round her near the clownfish (`blockout/blockout_stir.gd`): where the plankton lives it takes the stir itself now (`Plankton.tell`).
+- WHITE FILM, root: two lights that belong to a moon or a bright sky shone on the night that has neither: the pale edge on her, and the bright window of sky mirrored in Atlas and her pack (`look/painted_shell.gdshader`, sky_mirror). Both are numbers of the night now (`moods.json`, star_night "rim", "mirror"). The moonlit night keeps them.
+- TRAILS: a slim swimmer drags less water along and lights it closer to the skin (`Plankton.SLIM`: her .85 and Atlas .9, fish as before; `AO_SLIM=0` = as on 30 Dec). Check P9 in `tests/test_plankton.gd`.
+## Storm with low sun: a cloud ceiling with real depth over a burning strip of sky (2 Jan 2027, sky thread; PR 1035, on Gary's card of 00:06 Bangkok, "Yes, put it in")
+- What you will see: a second storm beside the grey one. Heavy slate clouds hang low with torn undersides, far to one side the sky is open, and the low sun shines in under them: it gilds their rims there and leaves the rest dark. A torn scrap stands before the sun, rain falls slanted from the edge, the sea is slate green with a path of gold. From below: dark teal, the storm's light golden overhead.
+- ROOT CAUSE of the grey blur a storm's sky was: its closed layer was one flat sheet with shades painted on it (`look/sky_map.glsl` deck()). Now one marches up into bodies that hang from it (deep(), mood numbers "hang_m", "torn", "skin_m" in "deck"), so near ones cover far ones, and the sun's light is followed in under the layer's edge. Only a mood with "hang_m" has it: the grey storm and all other skies are as they were.
+- Mood `storm_break` (a draft since 29 Dec): sun at 3.4 degrees, its own light under water.
+- COST: this map takes about 2.3 times as long as the grey storm's to draw (here, without a graphics card), still one small piece a picture. Not timed on the Mac.
+- Check: `tests/test_sky_map.gd` SK9 (open on the sun's side only, closed down to the horizon everywhere else).
+
+## Moss on steep rock no longer smears (1 Jan 2027, caves thread)
+- Close by, moss on slanted rock wore long streaks: its tufts were a flat pattern read at a slant, which never changes along that slant. Now a pattern in all three directions (`look/rock_surface.gdshader`, moss_field). Four blind judges in two rounds, all for the new one. `place_keyframe.gd` tries: "stone": {"named": "v8_head_*"} sets values on reusable rocks.
+
+## New broken stones on her way out of the calm garden (1 Jan 2027, rock thread)
+- Gary, card 1 Jan 2027 23:22 Bangkok: "Yes, put them in".
+- What you will see: the loose stones along her way to the Canyons are broken layered blocks now, half sunk, in heaps with one that leads, where round lumps lay before.
+- `way_out.json`: four blocks `v8_head_block_a` to `_d`, heaps laid by `rock_cast/rubble_lay.py`, sand `way_blocks_sand`. Blocks from `slab_grow.py` 0.3.0 (unequal beds, lines that fade, broken corners), records in `rock_cast/events.json`. `event_grow.py` 0.3.0 grows a wall from a ground plan (for the canyon wall, not in the game yet).
+- Store: `rocks_blocks_r1`. Supersedes the heaps of PR 986 and 1000.
+
+## A rare crash in the fish schools is mended (1 Jan 2027, small fish thread)
+- What you will see: nothing different. Before, the game could close by itself at a school's very first picture (seen once, in a test of the grass thread on 1 Jan; by our count about once in 700 first pictures).
+- Cause, in the engine (godotengine/godot issue 124010): Godot 4.7 writes down at an operator's first run which function it calls, if it did not know both sides when it read the script. Two processor cores that come to such a line for the first time together: one reads the half-written note and jumps to nowhere (signal 11). Made to happen on purpose: 2 of 4 runs with such lines, 0 of 4 without.
+- Cure: no such line is left in the work that runs on several cores: the fish's poses, which corals are drawn (both eyes), the coral polyps, the seagrass beds, the rock's paint, the ground's cells. Same sums, same results. The schools' thinking has 151 of them still (it reads its numbers from a dictionary), so the first thought of the whole game is thought alone.
+- New: `tools/core_ops.py` (list of jobs: `tools/core_ops.json`) reads every function such a job calls and names each line that two cores can trip over; in `tests/run_all.sh` with a planted fault. A new job on other cores goes into that list.
+
 ## Golden hour: gold clouds, sweeping veils, deep blue above (1 Jan 2027, sky thread; PR 1023, on Gary's card of 23:16 Bangkok, "Yes, put it in")
 - What you will see: the clouds are gold where they were beige, fine high veils sweep from the sun to the tall cloud where one big slab hung, the sky above is deep blue, and the sun's side glows without burning to white. Under water the light stays as it was.
 - ROOT CAUSE: the picture was as bright as at noon, and so bright a gold bleaches. A mood can now say how bright it looks from over the water too ("ev", stops, `adapters/godot/world_root.gd`; only golden hour does, -0.95), as it could from below.

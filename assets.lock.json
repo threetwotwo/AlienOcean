@@ -6359,10 +6359,10 @@
   },
   {
    "path": "engine/godot/assets/world/meadow/meadow_beds.bin",
-   "md5": "e52c865f6d13b28d5e3d01698be06c9f",
+   "md5": "e25a0adb31d81df5f14d3622cde674c0",
    "bytes": 5486192,
-   "store": "project files assets/world/meadow/l051_a7/",
-   "built_by": "engine/godot/tools/lagoon_dress/grow_meadow.py --ground plans/look/roam/layout_051/meadow_ground_051.json (grower 0.7.0), then --clear"
+   "store": "project files assets/world/meadow/l051_a8/",
+   "built_by": "engine/godot/tools/lagoon_dress/grow_meadow.py --ground plans/look/roam/layout_051/meadow_ground_051.json (grower 0.8.0), then --clear"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/hero_fan_a_t90_v206.glb",
@@ -50449,6 +50449,223 @@
    "bytes": 156015,
    "store": "project files assets/sea/white/",
    "built_by": "tools/white_water/foam_age.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_blocks/way_blocks_sand.glb",
+   "md5": "a9fea02da2eeb6a10df32e41532e6106",
+   "bytes": 2518128,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_blocks/way_blocks_sand.sand",
+   "md5": "9d72005520fa309db72e7102696e747b",
+   "bytes": 541392,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_block_a.glb",
+   "md5": "46ec29bb4c8bfd8042ad12cc0304d634",
+   "bytes": 577932,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_block_a.sdf",
+   "md5": "bef85f33fe0e4e8199ca8830db479464",
+   "bytes": 19904,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_block_a.glb",
+   "md5": "46ec29bb4c8bfd8042ad12cc0304d634",
+   "bytes": 577932,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_block_a.sdf",
+   "md5": "bef85f33fe0e4e8199ca8830db479464",
+   "bytes": 19904,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_a_RC5.png",
+   "md5": "9aa1ed2864b474adec7a861061e71509",
+   "bytes": 1905846,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_a_N5.png",
+   "md5": "ab844a8addadec5d18d37ed48c50fed8",
+   "bytes": 4087761,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_a_ORM5.png",
+   "md5": "dce222e475821e15bd4621e0fc095bc0",
+   "bytes": 816727,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_block_b.glb",
+   "md5": "c0f656d026f842fafc500a80afa153e0",
+   "bytes": 578980,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_block_b.sdf",
+   "md5": "a9e513dedc2642160804c67af4f56fad",
+   "bytes": 18932,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_block_b.glb",
+   "md5": "c0f656d026f842fafc500a80afa153e0",
+   "bytes": 578980,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_block_b.sdf",
+   "md5": "a9e513dedc2642160804c67af4f56fad",
+   "bytes": 18932,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_b_RC5.png",
+   "md5": "ffd50ab5ae132c015f5b9de8c0e39b72",
+   "bytes": 1819423,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_b_N5.png",
+   "md5": "d44f37a23c8d8cc403163294dda331a0",
+   "bytes": 3895324,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_b_ORM5.png",
+   "md5": "edb75960911c98f7bc9bdb80452d8233",
+   "bytes": 796063,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_block_c.glb",
+   "md5": "009d627a67af07d3cff4845a4a23b4ab",
+   "bytes": 581256,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_block_c.sdf",
+   "md5": "ee032dde292896c822e9a66c087f625e",
+   "bytes": 20332,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_block_c.glb",
+   "md5": "009d627a67af07d3cff4845a4a23b4ab",
+   "bytes": 581256,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_block_c.sdf",
+   "md5": "ee032dde292896c822e9a66c087f625e",
+   "bytes": 20332,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_c_RC5.png",
+   "md5": "2de6b8d8ca51dd06c0338391e8bdd266",
+   "bytes": 1816521,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_c_N5.png",
+   "md5": "a1923d6c32ba8d5ed0dbade8af8c4206",
+   "bytes": 3845178,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_c_ORM5.png",
+   "md5": "3596a132be250ac9492dead79af53775",
+   "bytes": 775258,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_block_d.glb",
+   "md5": "2786b1c7e56558ff714a8cb2e4a3fc8f",
+   "bytes": 605132,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_block_d.sdf",
+   "md5": "8daa1d7e8f62ee0a707ba7eb3ff60562",
+   "bytes": 22532,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_block_d.glb",
+   "md5": "2786b1c7e56558ff714a8cb2e4a3fc8f",
+   "bytes": 605132,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_block_d.sdf",
+   "md5": "8daa1d7e8f62ee0a707ba7eb3ff60562",
+   "bytes": 22532,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_d_RC5.png",
+   "md5": "89f96df34908ca09b120aeb0b0e64398",
+   "bytes": 1954075,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_d_N5.png",
+   "md5": "3f9fb18d824b23cc0ec0760bc2419e49",
+   "bytes": 4237483,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_block_d_ORM5.png",
+   "md5": "1410e0b54bff80a3e4418020e7e9f8cf",
+   "bytes": 895336,
+   "store": "project files assets/world/rocks_blocks_r1/rocks_blocks_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/canyons/cave/sand_out.glb",
+   "md5": "108c01922c6283c5263497bbac6634b5",
+   "bytes": 2618476,
+   "store": "project files assets/world/new_first_cave_r3/new_first_cave_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_waves.py"
   }
  ]
 }

@@ -108,7 +108,7 @@ func plug_tick(dt: float, services) -> void:
 	_mat.set_shader_parameter("now", bloom.t)
 	if sky < DARK:
 		if bloom.giant.pos.distance_to(_eye) < 45.0: for k in 6: stir.stir(bloom.giant.back(1.5 * k), bloom.giant.vel * (1.0 + 0.2 * k), 0.8, dt)
-		if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
+		if a != null: stir.stir_her(a.pos, a.vel, dt)
 func _pass(p: Vector3, v: Vector3, w: float) -> void:
 	_passed[_k] = Vector4(p.x, p.y, p.z, bloom.t); _pushed[_k] = Vector4(v.x, v.y, v.z, w); _k = (_k + 1) % 24; _mat.set_shader_parameter("passed", _passed); _mat.set_shader_parameter("pushed", _pushed)
 

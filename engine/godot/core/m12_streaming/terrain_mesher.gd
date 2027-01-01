@@ -63,7 +63,7 @@ static func build(world: WorldHeight, x0: float, z0: float, size: float, step: f
 				# full CDLOD morph: the vertex slides to the NEAREST coarse vertex (ties up, as the shader's floor(x / step + 0.5))
 				# and takes its height, normal and paint. At morph 1 the mesh is the coarse mesh itself, vertex for vertex, so
 				# where a finer node meets a coarser one they share exact vertices: no T-junctions (pinholes, S4R 4 Dec).
-				var si := mini((i + ratio / 2) / ratio, cn - 1); var sj := mini((j + ratio / 2) / ratio, cn - 1)
+				var si := mini(int((i + (ratio >> 1)) / float(ratio)), cn - 1); var sj := mini(int((j + (ratio >> 1)) / float(ratio)), cn - 1)
 				var t := sj * cn + si
 				var k := j * n + i
 				morph[k * 4] = ch[t]; morph[k * 4 + 1] = cnr[t].x; morph[k * 4 + 2] = cnr[t].y; morph[k * 4 + 3] = cnr[t].z
