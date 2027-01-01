@@ -38,5 +38,11 @@ func _initialize() -> void:
 	var fm := 0.0; var am := 0.0; var k := 0
 	for i in N * N: if roll[i] < 0.02 and near[i] + air[i] > 0.05: fm += near[i]; am += air[i]; k += 1
 	_ok("SW5", k > 5000 and am / k > 0.05, "behind the crests the water holds air (%.2f) under its foam (%.2f)" % [am / maxi(k, 1), fm / maxi(k, 1)])
+	# a gale draws old foam out down the wind: across it the foam changes faster than along it
+	var wd: Vector2 = Vector2(f.foam.wind).normalized(); var la := 0.0; var lc := 0.0
+	for y in range(8, N - 8, 2): for x in range(8, N - 8, 2):
+		var i := y * N + x; if roll[i] > 0.02 or near[i] < 0.1: continue
+		var gx := near[i + 2] - near[i - 2]; var gy := near[i + 2 * N] - near[i - 2 * N]; la += absf(gx * wd.x + gy * wd.y); lc += absf(gx * -wd.y + gy * wd.x)
+	_ok("SW7", lc > 1.08 * la, "old foam lies in threads down the wind: across them it changes %.2f times as fast as along them" % (lc / maxf(la, 1e-6)))
 	w.leave(); _ok("SW6", f.riders.is_empty() and SeaWater.now == null, "taken off, nothing of it stays")
 	print("SEA WATER ", "FAIL" if bad else "PASS"); quit(1 if bad else 0)
