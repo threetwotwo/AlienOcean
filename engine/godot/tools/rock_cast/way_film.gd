@@ -47,4 +47,4 @@ func _process(d: float) -> bool:
 
 func _save() -> void:
 	root.get_texture().get_image().save_jpg("%s/f_%04d.jpg" % [a["--out"], saved], 0.92); 
-	print("EYE %d x %.1f room %.2f her %.2f all %.2f veil %.3f film %.2f roof %.3f under %s exp %.6f ev100 %.3f" % [saved, g.cam.global_position.x, WorldRoot.of_level("ev", 0.0), WorldRoot.of_level("ev", 0.0) + g.world_root._lag, g.world_root._bias0 + g.world_root._adapt, g.world_root.agx_fx.veil, g.world_root.agx_fx.film, g.world_root.roof_light, g.world_root._under0, g.world_root.exposure, g.world_root.cam_attr.exposure_multiplier]); saved += 1
+	print("EYE %d x %.1f room %.2f her %.2f all %.2f veil %.3f film %.2f roof %.3f under %s exp %.6f ev100 %.3f meter %.2f sees %.4f sky %.2f" % [saved, g.cam.global_position.x, WorldRoot.of_level("ev", 0.0), WorldRoot.of_level("ev", 0.0) + g.world_root._lag, g.world_root._bias0 + g.world_root._adapt, g.world_root.agx_fx.veil, g.world_root.agx_fx.film, g.world_root.roof_light, g.world_root._under0, g.world_root.exposure, g.world_root.cam_attr.exposure_multiplier, g.world_root._meter_ev, g.world_root.meter_sees, g.world_root.sky_seen]); saved += 1

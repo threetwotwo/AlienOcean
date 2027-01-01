@@ -23,5 +23,5 @@ func _process(_d: float) -> bool:
 
 func _numbers() -> Dictionary:
 	var out := {}
-	for hit in RegEx.create_from_string("(?m)^const \\w+ (\\w+) = (.*);").search_all((load(ShaderNumbers.FILE) as ShaderInclude).code): out[hit.get_string(1)] = hit.get_string(2)
+	for hit in RegEx.create_from_string("(?m)^const \\w+ (\\w+) = (.*);").search_all((load(ShaderNumbers.FILE) as ShaderInclude).code + (load(ShaderNumbers.UNDER) as ShaderInclude).code): out[hit.get_string(1)] = hit.get_string(2)
 	return out

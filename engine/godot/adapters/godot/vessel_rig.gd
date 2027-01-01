@@ -18,7 +18,7 @@ const DIR := "res://assets/vessel/small_sub_%d.glb"      # built by tools/small_
 const FAR := [11.0, 30.0]      # m: where the second and the third, lighter model take over
 const PROP_TURN := 9.0        # rad/s of the propellers at full thrust: broad and slow, you can count the blades
 const CABIN_SEEN := 420.0      # lm, the same way: one warm lamp under the arch, dim enough to look out past it: by night she and her sofa are seen from behind
-const DASH_SEEN := 34.0        # lm: what the line of light and the screens throw on her face and hands
+const DASH_SEEN := 90.0        # lm: what the line of light and the screens throw on her face and hands
 const EMBER := Color(1.0, 0.56, 0.0); const EMBER_SEEN := 15.0; const EMBER_BACK := 4.0; const DARK_S := 5.0; const DASH_AT := Vector3(0, -0.06, -0.70); const EMBER_AT := Vector3(0, -0.19, -0.74)      # the quiet watch: one low warm lamp under the dashboard's lip: it falls on the faces of the cases, on her hands and lap from below, and never into her eyes. As an eye does that sits in the dark with only such a light, hers opens by so many stops in so many seconds: the longer she watches, the more she sees out there; a breath of it from the arch, so that from behind she is seen too
 const LAMP_SEEN := 24.0      # lm in exposed units (as in lantern_sponges.gd): what the lamps throw to an eye that is used to the dark
 const LAMP_NEAR := 1.9; const LAMP_EASE := 0.6; const LAMP_LEAST := 0.5      # m over the ground (the lamps, they hang 0.85 m over the door) up to which they shine at full strength. Their lens lights the ground evenly from near to far, but the higher the ship the steeper the light falls on it: at 3.4 m over the garden's pale sand it burned to white (Gary, 28 Dec 2026: "How are the flashlight doing. Are they being useful"); so they ease with height, and are full again where no ground lies in their light
@@ -57,7 +57,7 @@ var _last := Vector3.ZERO
 var _x0 := Transform3D(); var _x1 := Transform3D()
 var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view has its own aim (yaw, pitch) while it is not free
 var _env := {}
-var _parts := {}; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _lamps: Array[SpotLight3D] = []; var _cones: Array[MeshInstance3D] = []; var _lit := 0.0; var _cabin: OmniLight3D; var _dash: OmniLight3D; var _used := 0.0      # _parts: name of a part that moves -> it in each of the three weights
+var _parts := {}; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _lamps: Array[SpotLight3D] = []; var _cones: Array[MeshInstance3D] = []; var _lit := 0.0; var _cabin: RoundLamp; var _dash: RoundLamp; var _used := 0.0      # _parts: name of a part that moves -> it in each of the three weights
 var moves = Moves.new(); var _greeted := 0      # how lamps, engines and tail go (core/m09_vessel/ship_body.gd)
 ## The ship wakes up when she sits down (core/m09_vessel/ship_start.gd): the engines, the screens and their sound all go by this clock. s since she sat down (below 0 = off), how long it takes, what happened in this tick
 const Start := preload("res://core/m09_vessel/ship_start.gd"); var waking := Start.new(); var wake_t: float: get = _wake_t; var wake_all: float: get = _wake_all; var wake_did: Array[String]: get = _wake_did
@@ -157,8 +157,8 @@ func drive(dt: float, input: Dictionary) -> void:
 	var w = game.services.water; sub.config.surface_y = w.water_y(sub.pos.x, sub.pos.z, game.clock.t) if w != null and w.level > -999.0 else 1e6
 	if input.is_empty() and comes.on() and _wakes <= 0.0: input = comes.step(dt, _way_world())
 	if input.is_empty():
-		var need: float = float(rec.door_room) + 0.1 - room_below()
-		input = {"up": clampf(need * 1.5, -0.0, 0.6), "pitch_delta": clampf(-sub.aim_pitch, -0.8 * dt, 0.8 * dt), "yaw_delta": mind.turn * dt if act().kind != "aboard" else 0.0}
+		var need: float = float(rec.door_room) + 0.1 - room_below(); var rise: float = sub.config.surface_y - sub.config.surface_draft - sub.pos.y      # under the water's top it cannot rise: in 5 m of water its engines pushed on against that for ever, with nobody in it
+		input = {"up": clampf(minf(need, rise) * 1.5, 0.0, 0.6), "pitch_delta": clampf(-sub.aim_pitch, -0.8 * dt, 0.8 * dt), "yaw_delta": mind.turn * dt if act().kind != "aboard" else 0.0}
 	sub.pos += drift * dt
 	var free := thrift and _roomy(); sub.update(dt, input, {} if free else _env)      # with no rock in reach there is nothing to push it out of
 	if free: _last = sub.pos
@@ -691,7 +691,7 @@ static func _grain() -> ImageTexture:      # the lacquer's own grain, without a 
 	return _grained
 
 ## her coat: lacquer that mirrors the sky's round window, and on the two nearer weights the skin painted from the exact forms (tools/small_sub/paint.py)
-const SHINE := {"window_k": 1.0, "sun_k": 4.0, "turn_k": 1.0}
+const SHINE := {"window_k": 1.0, "sun_k": 4.0, "turn_k": 1.0, "lac_k": 1.6}
 static func _skin(m: ShaderMaterial, lod: int) -> void:
 	for k: String in SHINE: m.set_shader_parameter(k, SHINE[k])
 	var p := (DIR % lod).get_basename()
@@ -719,7 +719,7 @@ func _draw_model() -> bool:
 		# (spot_angle_attenuation: near 0 = even up to the edge, the picture does the rest; high = all of it in the middle. Measured, 28 Dec: 40 left a tenth of the light)
 		# the lens spreads its light evenly from near to far, as a car's headlamp does (spot_attenuation 0), and it ends softly at its reach; a bare lamp leaves the sand below plain white and the way ahead black
 		var l := SpotLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.rotation.x = -0.14; l.spot_range = Lamps.REACH; l.spot_attenuation = 0.0; l.spot_angle_attenuation = 0.01; l.light_projector = thrown; l.shadow_enabled = true; l.shadow_caster_mask = 0; l.shadow_opacity = 0.0; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; body.add_child(l); _lamps.append(l)
-	var glow := func(at: Vector3, c: Color, far: float) -> OmniLight3D: var l := OmniLight3D.new(); l.position = at; l.light_color = c; l.omni_range = far; l.omni_attenuation = 1.2; l.shadow_enabled = false; l.visible = false; l.distance_fade_enabled = true; l.distance_fade_begin = 40.0; l.distance_fade_length = 15.0; return l
+	var glow := func(at: Vector3, c: Color, far: float) -> RoundLamp: var l := RoundLamp.new(); l.position = at; l.light_color = c; l.omni_range = far; l.omni_attenuation = 1.2; l.visible = false; l.fade(40.0, 15.0); return l
 	_cabin = glow.call(Vector3(0, 0.93, 0.50), Color(1.0, 0.60, 0.20), 2.6); body.add_child(_cabin)
 	_beam.shader = load("res://look/ship_beam.gdshader"); _beam.render_priority = 3; var cone := _cone()
 	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; c.custom_aabb = AABB(Vector3(-11, -11, -13.5), Vector3(22, 22, 14)); body.add_child(c); _cones.append(c)      # (beside the lamp, not in it: it glows in the water by day too, when the lamp itself is off)

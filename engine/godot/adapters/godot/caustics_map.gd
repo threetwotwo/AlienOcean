@@ -89,7 +89,15 @@ func _push() -> void:
 	for c in (deep_raw.get_children() if deep_raw else []):
 		if c is MeshInstance2D: (c.material as ShaderMaterial).set_shader_parameter("long_m", clampf(WorldRoot.of_level("net_long", 0.0), 0.0, 2.0) if WorldRoot.REDONE else 0.0)
 	for vp: SubViewport in ([deep_mid, deep_vp] if deep_vp else []): _mat(vp).set_shader_parameter("soft", clampf(WorldRoot.of_level("net_soft", 1.0), 1.0, 3.0) if WorldRoot.REDONE else 1.0)
-	var mode := SubViewport.UPDATE_DISABLED if (per_pixel or not enabled) else SubViewport.UPDATE_ALWAYS
+	_nets(not per_pixel and enabled)
+
+## AO_NET_EVERY=2 (1 Jan 2027, speed thread): the nets drawn every second picture, in the one the sea's mirror leaves free; 1 = every picture, as today. Not seen by Gary yet and not timed: for the next Mac run
+static var EVERY := maxi(int(OS.get_environment("AO_NET_EVERY")), 1)
+func _process(_dt: float) -> void:
+	if EVERY > 1 and enabled and not per_pixel: _nets((Engine.get_process_frames() - SeaMirror._drew) % EVERY == 1)
+
+func _nets(on: bool) -> void:
+	var mode := SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 	for vp: SubViewport in slope_vps: vp.render_target_update_mode = mode
 	focus_vp.render_target_update_mode = mode; map_vp.render_target_update_mode = mode
 	for vp: SubViewport in ([deep_raw, deep_mid, deep_vp] if deep_vp else []): vp.render_target_update_mode = mode if DEEP else SubViewport.UPDATE_DISABLED

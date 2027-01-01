@@ -7,7 +7,7 @@ uniform float glow = 0.0; uniform float cut = 9.0;      // m over its middle: so
 varying vec3 n_; varying vec3 at_; varying float up_;
 void vertex() { n_ = NORMAL; at_ = VERTEX; up_ = VERTEX.y - MODEL_MATRIX[3].y; VERTEX = into_case(VERTEX, INV_VIEW_MATRIX[3].xyz); }
 void fragment() {
-	if (up_ > cut) discard;
+	if (up_ > cut || !through(at_, INV_VIEW_MATRIX[3].xyz)) discard;
 	vec3 n = normalize(n_), v = normalize(INV_VIEW_MATRIX[3].xyz - at_), c = COLOR.rgb * COLOR.rgb; float l = clamp(dot(n, normalize(vec3(-0.62, 0.62, 0.48))) * 0.80 + 0.20, 0.0, 1.0);
 	float f = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6);
 	if (COLOR.a < 0.04) ALBEDO = c * (0.12 + 0.30 * l + 0.95 * f + 0.9 * pow(clamp(dot(n, normalize(vec3(-0.45, 0.75, 0.48))), 0.0, 1.0), 40.0)) * glow;      // her clear ball: paler than the hull, bright at its edge, one light on it

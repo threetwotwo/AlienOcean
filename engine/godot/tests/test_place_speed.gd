@@ -15,6 +15,8 @@
 ##   PS11 the kept sun shade (KeptShade) knows everything that throws and stands still; PS12 whatever the sun lights asks it (SUN_ATT), or it would stand without shade while Godot's own map is off
 ##   PS18 the kept sun shade that is drawn while the place loads is really there, and lies round her start (until 29 Dec 2026 its tiles were counted and never drawn: full shade; and they lay round 0, 0, 0)
 ##   PS19 corals, rock and sand can leave Godot's own light out (look/own_light.gd): no lamp that is on by day holds them back
+##   PS21 a lamp that throws no shadow is a RoundLamp (adapters/godot/round_lamp.gd): one OmniLight3D anywhere gives every surface of the place one more program
+##   PS20 one text, one program (look/program_of.gd): AO_ONE_PROGRAM=0 = the planted fault
 ##   AO_FINE_SCREEN=1 godot --path . --rendering-driver vulkan --windowed --resolution 320x180 --script res://tests/test_place_speed.gd [-- --record <profile.json>] [--list]      AO_PLACE_SAND=0 = the planted fault: PS1, PS2 must fail; AO_CORNER_ORDER=0: PS14 must fail; AO_LAMP_COUNTS=0: PS17 must fail; AO_SHIP_JOIN=0: PS15 must fail
 extends SceneTree
 
@@ -129,8 +131,8 @@ func _run() -> void:
 	_say("PS16", twice.is_empty() and ks._spans.size() > 0 and most < SWAYING, "the picture of what sways, drawn each time anew, has at most %d thousand triangles (at %s; limit %d); things that stand in it twice: %d" % [most / 1000, where.snapped(Vector3.ONE * 0.1), SWAYING / 1000, twice.size()])
 	# lamps that nobody sees: each is asked at every pixel within its reach, however faint it is (29 Dec: the ship's two by day, over 2 ms on the Mac by all signs)
 	var faint := []; var lamps := 0
-	for q in root.find_children("*", "Light3D", true, false):
-		if not (q is SpotLight3D or q is OmniLight3D) or not q.is_visible_in_tree(): continue
+	for q in root.find_children("*", "Light3D", true, false) + root.find_children("*", "RoundLamp", true, false):
+		if not (q is SpotLight3D or q is OmniLight3D or q is RoundLamp) or not q.is_visible_in_tree(): continue
 		var far: float = q.spot_range if q is SpotLight3D else q.omni_range; if far < 4.0: continue
 		lamps += 1; if q.light_intensity_lumens * q.light_energy * WorldRoot.live_exposure < 0.5: faint.append("%s %.2f lm over %.0f m" % [q.get_path(), q.light_intensity_lumens * q.light_energy * WorldRoot.live_exposure, far])
 	_say("PS17", faint.is_empty(), "lamps that reach 4 m or farther: %d; too faint to be seen, and on all the same: %s" % [lamps, faint])
@@ -139,6 +141,17 @@ func _run() -> void:
 	for q in root.find_children("*", "ReefCell", true, false) + root.find_children("OwnLight", "Node3D", true, false): if not OwnLight.may(q): held.append(q.get_path())
 	OwnLight.any_shade = false
 	_say("PS19", held.is_empty() and OwnLight.told and ReefCell.light_ours, "corals, rock and sand that cannot leave Godot's light out here: %s; one even light all round: %s" % [held, OwnLight.told])
+	var texts := {}; var again := {}      # (a Shader object of its own is built in all its 22 kinds, also when another has the same text: 245 for 96 texts on 29 Dec 2026, most of a first start's wait on the Mac)
+	for x in used.keys() + ReefCell._mats:
+		if not x is ShaderMaterial or x.shader == null: continue
+		if not texts.has(x.shader.code): texts[x.shader.code] = {}
+		texts[x.shader.code][x.shader] = true
+	for c: String in texts:
+		if texts[c].size() < 2: continue
+		var one: Shader = texts[c].keys()[0]; var who := String(one.get_meta("made_from", one.resource_path)).get_file(); again[who] = again.get(who, 0) + texts[c].size() - 1
+	_say("PS20", again.is_empty(), "%d programs; built more than once with the same text: %s" % [texts.size(), again])
+	var cubes := root.find_children("*", "OmniLight3D", true, false).filter(func(l): return not l.shadow_enabled)
+	_say("PS21", cubes.is_empty(), "lamps without a shadow that ask every surface for one more program (RoundLamp does not): %s" % [cubes.map(func(l): return l.get_path())])
 	var deaf := {}
 	for q: GeometryInstance3D in all:
 		if q.is_visible_in_tree(): for x in _mats(q): var why := _deaf(x); if why != "": deaf[why] = deaf.get(why, []) + [String(q.name)] if deaf.get(why, []).size() < 3 else deaf[why]
