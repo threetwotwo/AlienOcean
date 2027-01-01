@@ -28,6 +28,8 @@ func _ready() -> void:
 	if g == null: g = make_game(profile)
 	add_child(g)
 	if g.kit_level.has("place"): g.adopt_grass()      # a real place: the water's sway in all that is soft
+	var beds := OS.get_environment("AO_GRASS_GARDEN") if OS.get_environment("AO_GRASS_GARDEN") != "" else str(g.kit_level.get("grass", ""))      # meadows of its own (GrassField.plant_file); AO_GRASS_GARDEN: a file to try
+	if beds != "" and g.grass != null: g.grass.plant_file(beds)
 	g.cam.yaw = g.level.yaw; g.cam.pitch = -0.08
 	g.girl.body.motor.swimmer.yaw = g.level.yaw; g.girl.body.motor.swimmer.target_yaw = g.level.yaw
 	if g.reader == null: g.reader = preload("res://adapters/godot/input_reader.gd").new(); add_child(g.reader)

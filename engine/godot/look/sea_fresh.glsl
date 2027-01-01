@@ -15,11 +15,11 @@ layout(push_constant) uniform P { vec4 k, high, deep, still; } p;      // size, 
 const ivec2 ROUND[14] = ivec2[](ivec2(0), ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(1), ivec2(-1), ivec2(1, -1), ivec2(-1, 1), ivec2(2, 0), ivec2(2, 1), ivec2(2), ivec2(1, 2), ivec2(0, 2));
 void main() {
 	ivec2 px = ivec2(gl_GlobalInvocationID.xy), sz = ivec2(p.k.xy); if (any(greaterThanEqual(px, sz))) return;
-	vec4 c = vec4((vec2(px) + 0.5) / p.k.xy * 2.0 - 1.0, texelFetch(depth_now, px, 0).r, 1.0);
-	if (abs(dot(p.high, c) / dot(p.deep, c) - p.still.x) > p.still.y) return;
-	for (int j = 0; j < 14; j++) {
-		ivec2 q = clamp(px + ROUND[j], ivec2(0), sz - 1);
-		if (texelFetch(depth_now, q, 0).r == texelFetch(depth_before, q, 0).r) return;
+	for (int j = 0; j < 14; j++) {      // (each of them as high as the waves are, not this one alone: the water's pixel beside a clear fin took its newest frame, and the fin's edge stood in steps before the water, 1 Jan)
+		ivec2 q = clamp(px + ROUND[j], ivec2(0), sz - 1); float d = texelFetch(depth_now, q, 0).r;
+		if (d == texelFetch(depth_before, q, 0).r) return;
+		vec4 c = vec4((vec2(q) + 0.5) / p.k.xy * 2.0 - 1.0, d, 1.0);
+		if (abs(dot(p.high, c) / dot(p.deep, c) - p.still.x) > p.still.y) return;
 	}
 	if (p.k.z < 1.5) imageStore(velocity, px, vec4(0.0, -1.1, 0.0, 0.0)); else imageStore(color, px, vec4(imageLoad(color, px).rgb, p.k.w));
 }

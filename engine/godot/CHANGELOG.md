@@ -4,6 +4,79 @@
 - `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
 - `blockout/blockout_dwell.gd`: each jet digs a dish with a rim into the game's own sand (`adapters/godot/sand_marks.gd` `blow`); the cloud is thicker, with a body; while it digs, `observe_subject()` says `calls`.
 - `world_dress/calm_garden_digger.json` baked again. `tests/test_dwell_garden.gd --stop digger --who slow|rushed`: D11.
+## 0.6.0-dev (1 Jan 2027, ships thread): clear glass, a hull with seams and shade, and three mends (in the game on Gary's card, 2 Jan, 00:37 Bangkok, "Yes, put it in")
+- What you will see: the glass ball is clear to its foot, so her shoes and the cabin's floor show; the hull is made of plates with soft seams, darker where engines, arch and feet meet it; the sky stands in the lacquer as a small bright window instead of a pale wash; at dusk there is light on her face.
+- GLASS, `look/ship_ball.gdshader`. Two blind judges: "a thick, milky green rim and a foggy fade that cuts off the cabin floor". Cause: low in the ball the mirror shows nothing but sand, which reads as fog, and the rim was bent by the full 1.49 into a pane of blue and green. Now the low mirror begins nearer the edge (`from_low`, `mirror_low`) and the rim bends little (`clear_k`). Same weight for an M1 (4,798 instructions, was 4,770).
+- PAINT, `tools/small_sub/paint.py`: seams 10 mm wide (they were 6, finer than a dot of the screen from where one sees the ship, and broke up); a joint each side of the arch's windows and one under the engine's number; `contact`: the shade where two forms meet, asked of the whole ship at four heights over the skin; `tex_mark` b = how deep the coat's own colour stands there. A little more wear on edges. New sheets `assets/vessel/r36`; the models are the same.
+- `tools/small_sub/repaint.py` (new): paints a finished model anew in a minute instead of a five minute build.
+- LACQUER, `look/painted_shell.gdshader` `lac_k`, `lac_at`, `lac_r`, `lac_w`; only the ship's hull asks for it. 17,177 instructions, was 16,818 (2 percent).
+- LIGHT: `vessel_rig.gd` DASH_SEEN 34 to 90 lm: what the displays throw on her face.
+- MENDED, orange teeth along the arch at dusk: the cabin's lamp throws no shadow, so it shone through the arch into the handholds and along its lips, wherever a triangle leaned its way. The arch now keeps its light off itself (`v_core`).
+- MENDED, a small blue ship beside the dash, seen from outside: the hologram's points were drawn towards the eye even when the eye was not before its glass (`small_sea_lens.gdshaderinc` into_case, `small_sea_toy.gdshader`).
+- MENDED, the ship did not go dark after she left it in 5 m of water (8 checks failed): it pushed up for ever to make room under its door while the water's top held it down (`vessel_rig.gd` drive).
+- `tools/ship_studio.gd` (new): one start, then five seconds a picture.
+- Tests: test_ship_body 13, test_ship_start 10, test_ship_lamps 21, test_ship_scars 22, test_sub_model 32, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2; test_sub_play: boarding from every side and in 5 m of water. Not timed on the Mac.
+- Still rough: at blue hour the orange hull turns grey brown.
+
+## 0.6.0-dev (1 Jan 2027, caves thread): the sand at the First Cave's way out has form
+- Gary, card 1 Jan 2027 23:38 Bangkok: "Yes, but fewer stones": 30 stones instead of 67, in uneven groups.
+- What you will see: where she swims out of the cave the floor is no longer a smooth empty bowl. Low drifts lean on the rocks, soft dunes and real ripples run across her way, and a few flat fallen stones lie half sunk at the walls' feet.
+- Root: the ground there is a one-metre grid, sloped as evenly as sand can lie. `tools/rock_cast/sand_waves.py` builds the form itself: drifts from `sand_bank.py`, dunes, and ripples grown by a simulation (Swift-Hohenberg), so that they fork and fade. The paint is the same sand as before, no lighter.
+- Four blind judges in two rounds, both orders: 6.5 to 5.8, 5.8 to 5.0, 6.3 to 5.5, 6.0 to 5.0.
+- The Canyons' own work a tick, 1.11 ms after the last merges (limit 1.0), is .87: air under a roof of rock remembers where each way up ends and keeps its waiting bubbles in order (`roof_air.gd`); a new bubble finds a free place without a search (`bubbles.gd`); a visitor she cannot see does not stroke (`blockout_visitor.gd`, 90 m); `sky_share.gd` keeps its sum.
+- Checks: run_canyons C1 to C10, run_cave_noon 12 of 12, test_level_light, test_roof_air. Mac speed not checked.
+
+## 0.6.0-dev (1 Jan 2027, grass thread): the far meadows wear the long grass's new blades
+- `assets/world/meadow/meadow_beds.bin` grown again with `grow_meadow.py` 0.8.0: the same 342,183 leaves in the same places, each with its own reach, lean and roll, as near by. No leaf goes through anything solid (`test_grass_in_level.gd` L3).
+
+## 0.6.0-dev (1 Jan 2027, grass thread): a patch of grass at the garden's way out (OFF until Gary's yes)
+- `tools/lagoon_dress/grow_kinds.py` 0.4.0 `--patch`: one meadow of its own on open sand, noodle in the middle, paddle round it, low at its front, loose tufts ahead. `world_dress/garden_seagrass.json` at (26, -27.5), 24,924 leaves.
+- `GrassField.plant_file()`; `kit_play.gd` plants the file named by `"grass"` in a level's record, or by `AO_GRASS_GARDEN`. No record names one yet. `tools/lagoon_dress/garden_patch_film.gd` films a thinned corner of a place.
+
+## 0.6.0-dev (1 Jan 2027, grass thread): the long grass up close, no two blades alike
+- What you will see: deep shade at the feet and light ends, so the bed has depth; blades that differ in width, reach, lean and curl; a soft pale vein; a few older, yellower ends. Root: every blade was grown at nearly one width and length and bowed the same way (`grow_meadow.py` 0.7.0).
+- `tools/lagoon_dress/grow_meadow.py` 0.8.0: a blade's own length, lean across and roll vary two to three times as much; same places, same number. `look/ribbon_leaf.gdshaderinc` `vary`: its own width and curl (corners only). `look/ribbon_grass.gdshader`: new greens, `canopy_k`, `fold`, `through_k`, `rib`, `body_mix`. No texture read and no light more per pixel.
+- Paddle and noodle grass keep their look (`GrassField.KINDS`). The outer meadows and the garden's plants take the new light and colours, their blades are not regrown yet.
+- Two blind judges picked it over the old one in all three views (1 Jan).
+- Gary 1 Jan 16:29Z, card "Put the new look of the long grass into the game?": "Yes, put it in".
+## 0.6.0-dev (1 Jan 2027, speed thread): tools for the next Mac run
+- Nothing changes in the game. `mac_session.sh`: `garden_now31` and `garden_fast31` (first start, nightfall, Atlas's scan, both settings), `garden_new31` (the porcelain crab from 1 m, the foxface pair), `garden_fastcard` (Performance pass by pass), `garden_fastnet` (the nets of light every second picture, `AO_NET_EVERY=2`).
+- `test_net_every.gd`: with that switch every second picture has a new net, never an empty one.
+
+## 0.6.0-dev (1 Jan 2027, speed thread): a lamp that throws no shadow no longer costs every surface a program
+- What you will see: the same light, and a place that loads with fewer programs to build: 134 instead of 164 in the small grey place, one in four or five for each solid thing in the garden.
+- ROOT: in Godot 4.7 the first `OmniLight3D` made anywhere says "shadows in six pictures may be needed" (`light_storage.cpp`, `light_omni_set_shadow_mode`), and from then on every surface gets a program for them. None of our lamps ever throws such a shadow.
+- `RoundLamp` (`adapters/godot/round_lamp.gd`) hands the graphics the same lamp without that wish: the ship's cabin and dash, the pools' bounce, the coral trees, the lantern sponges, the glowing colonies. A lamp that does throw a shadow stays an `OmniLight3D`. `AO_ROUND_LAMP=0` = as before, to time it.
+- Tests: `test_round_lamp.gd` (0 of 255 apart in four settings, `--fault` its gleam), `test_place_speed.gd` PS21. Not timed on the Mac yet.
+
+## 0.6.0-dev (1 Jan 2027, speed thread): nightfall no longer builds the whole place anew
+- What you will see: no long stop when a night begins, and fewer short ones on the swim after it. In the Mac's night swim of 30 Dec the picture stood for 2.8 s (Performance 2.5) at its start and .87 s (.74) about 73 m along.
+- ROOT: settings that stand still are written into the programs as numbers (24 Dec, `ShaderNumbers`), and another number means another program. Nine of those that change at nightfall (how the surface looks from below) stood in the file that nearly every program under water reads: 119 programs were built a second time in the night's second picture, and what was not in view just then was built later, in mid-swim. They are read by the sea's underside alone, so they now stand in a file of their own (`look/shader_numbers_under.gdshaderinc`). In the small grey place 119 programs in one picture became 8 and 4.
+- Rule: a number that hangs on the hour, the depth or the mood never goes into the common file. No picture changes: `test_shader_numbers.gd` N4; N8 is the nightfall itself.
+- Not timed on the Mac yet. `tools/perf_runner/night_programs.gd` says which picture of a night swim builds programs, and what was worn there for the first time.
+
+## 0.6.0-dev (1 Jan 2027, speed thread): a place loads faster
+- Gary, 30 Dec: "Godot game still loading. Fix loading times". What you will see: the same garden, sooner. His Mac needed 548 s for the first start of a new build on 29 Dec and 905 s on 30 Dec, and about 55 s for every later one.
+- FIRST START. Cause: on a Mac Godot builds every kind of every `Shader` object before the first picture, and two of our own changes of 29 Dec (the corals' pictures of bumps, our own sunlight) made a new `Shader` for each coral: 245 objects for 96 different texts. Now one text is one program (`look/program_of.gd`, `ProgramOf.text`): 96 for 96. A `Shader` from there is shared: never write its code, ask for another text. `AO_ONE_PROGRAM=0` = as before.
+- EVERY LATER START. What is worked out from our own files and never changes is kept on disk (`Kept.small`, one table; `Kept` for the larger ones): the hulls of fallen stones, the corals' skin areas, their cups, the corals' own shape for their pictures. Without a card in the cloud 43.9 to 30.7 s. It is made anew when the file or the code that made it changes.
+- Not timed on the Mac yet. Tried and left out: reading the fish's files ahead on other threads (it hung for good as soon as there was a graphics card).
+- Test: `test_place_speed.gd` PS20 (fault `AO_ONE_PROGRAM=0`).
+
+## 0.6.0-dev (1 Jan 2027, crustacean thread): a crab at home on an anemone
+- In on Gary's card of 29 Dec 08:17Z ("Yes, put it in"): the porcelain crab on the clownfish family's anemone in the calm garden (profile.json "perch": round 8, rise 13, turned 35).
+- `adapters/godot/soft_perch.gd`: a seat for any shell animal on any soft one: the arms under it are pressed down, those beside it lie against shell and claws and keep out of its sight, its feet hold arms, it rides with them and sinks when they fold in. `blockout/blockout_perch.gd` puts it in a level from a record.
+- `SoftLife.sit(which)`: that one animal wears its own copy of the material with `#define SITS`; every other anemone's program is without those parts. The numbers are sent only when the crab has moved. Weighed for an M1 (`tools/m1_weight`): fragment 13,999 to 14,045 instructions, vertex 1,770 to 2,096, for that one alone.
+- The crab thinks and steps every .03 s (.06 beyond 5 m), not at all beyond 9 m: .07 ms a tick close by, .10 ms in the headless visit at 10 ticks a second.
+- Mended 1 Jan, before it went in: it lay flat for as long as the anemone stayed shut (and stood frozen in that when she swam off). Now the closing frightens it once (1.5 s and its own 2.5), then it stands up by `PEEK` and looks out.
+- `look/soft_life.gdshader`, kinds `rooted`: a shut arm curls in from its tip and keeps its foot wide in the flesh. `soft_perch.gd` bends with the same numbers.
+- `ShellMind`, `shell_ways.json`: its own moves (washes shell, tail and gills, claps its tail to flee).
+- Tests: `tests/test_soft_perch.gd` (SP1 to SP6, faults low, still; both in `run_all.sh` and the nightly as `run_perch.sh`), `tests/test_perch_garden.gd` (PG1 to PG4 over two whole visits). Stage: `tools/shell_on_soft.gd`.
+
+## 0.6.0-dev (1 Jan 2027, girl model thread): her upper arms are whole again when she is a few metres away
+- What you will see: from about 3 m on she no longer swims with a torn hole where her shoulder and upper arm should be.
+- Root: Godot makes coarser copies of every mesh by itself when it imports it, and draws them once the mesh is small in the picture. Her suit is made with its sleeves hanging, crumpled in the armpits; the first of those copies lost a third of the cloth of each upper arm, the ones of her middle version up to two thirds. She has coarser copies of her own, made by hand, for 4.5 m and 13 m: her suit now uses only those (`OWN_STEPS` in `girl_model.gd`). Import settings could not carry it, for `.import` files are not in the repository.
+- Test: `test_girl_arms.gd` A3 measures how much cloth of her upper arms every copy the game can draw still has (none may lose more than a twentieth).
+- Found by the plankton thread, 29 Dec. Not measured: the time it costs on the Mac; up to 4.5 m her suit is now always drawn with all its 102,000 triangles.
 
 ## 0.6.0-dev (1 Jan 2027, calm garden thread): the foxfaces are cast in the garden; the scan finds them
 - IN THE GAME on Gary's card of 29 Dec, 15:38 Bangkok: "Yes, put them in". Their minds and place: the ecosystem thread's entry of 29 Dec below.
