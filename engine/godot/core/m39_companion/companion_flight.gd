@@ -122,7 +122,7 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 		var sharp := 4.0
 		if lands: var way := goal - pos; var d := way.length(); want = (hv + way / maxf(d, 1e-4) * minf(sqrt(2.0 * CALL_BRAKE * d), d * 7.0)).limit_length(maxf(fast, vel.length() * 0.98)); sharp = CALL_SHARP
 		if not her.has("hull"): var free := want; want = _clear_of_her(want, her, dt - h * i); sharp += DODGE * minf(1.0, want.distance_to(free))      # giving way to her he does not wait
-		if _cam_was.is_finite(): var was := want; want = _clear_of_sight(want, her, dt - h * i); sharp += DODGE * minf(1.0, want.distance_to(was))
+		if _cam_was.is_finite(): var was := want; want = _clear_of_sight(want, her, dt - h * i, water_top); sharp += DODGE * minf(1.0, want.distance_to(was))
 		for o: Dictionary in ships: want = _clear_of(want, o.pos - o.vel * (dt - h * i), o.vel, o.r + SHIP_CLEAR)
 		if not wall.is_empty():      # and never faster toward rock than he can stop
 			var into: float = -want.dot(wall.normal); var may: float = maxf(0.0, wall.dist + (pos - p0).dot(wall.normal) - RADIUS - 0.08) * YIELD_ROCK
@@ -163,14 +163,14 @@ func _watch_cam(dt: float, her: Dictionary) -> void:
 	var o: Vector3 = c - her.pos; var flat := Vector3(o.x, 0, o.z)
 	var w := _cam_was.signed_angle_to(flat, Vector3.UP) / dt if _cam_was.is_finite() and flat.length() > 0.3 and _cam_was.length() > 0.3 else 0.0
 	_cam_was = flat; sight_w = w if absf(w) > SWINGS and absf(w) < 20.0 else 0.0
-func _clear_of_sight(want: Vector3, her: Dictionary, ago: float) -> Vector3:
+func _clear_of_sight(want: Vector3, her: Dictionary, ago: float, water_top := INF) -> Vector3:
 	var o: Vector3 = her.cam - her.pos; var c: Vector3 = her.pos - her.vel * ago; var ask := 0.0
 	for i in 7:
 		var t := SOON * i / 6.0; var l := o.rotated(Vector3.UP, sight_w * (t - ago)); var q := Geometry3D.get_closest_point_to_segment(pos, c, c + l); var d := pos - q
 		var r := lerpf(SIGHT, SIGHT_LENS, clampf(q.distance_to(c) / maxf(l.length(), 0.1), 0.0, 1.0))
 		if q.distance_to(c) < 0.25 or d.length() > r: continue
-		var flat := Vector2(d.x, d.z).length(); var to := sqrt(maxf(r * r - flat * flat, 0.0)); var up := 1.0 if d.y > -0.12 else -1.0
-		var v := (to - absf(d.y)) / maxf(t, 0.12) * up
+		var flat := Vector2(d.x, d.z).length(); var to := sqrt(maxf(r * r - flat * flat, 0.0)); var up := 1.0 if d.y > -0.12 and q.y + to < water_top - RADIUS - 0.05 else -1.0      # (under the surface there is only the way down)
+		var v := (to - d.y * up) / maxf(t, 0.12) * up
 		if absf(v) > absf(ask): ask = v
 	if ask != 0.0: want.y = her.vel.y + clampf(ask, -3.5, 3.5) if (want.y - her.vel.y) * signf(ask) < absf(ask) else want.y
 	return want
