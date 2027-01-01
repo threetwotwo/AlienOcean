@@ -72,6 +72,8 @@ const FLATTER := 0.090                   # m: her wrist under a roof, as it is m
 const LEANS_BACK := 0.14                 # m along the roof from over her shoulder to her hand, at least: an arm straight up has no side
 const ROLL_HL := 0.24                    # s half-life: so softly she turns
 const LEADS := 0.25                      # s before her hand leaves the stroke she begins to
+const THERE := 0.15                      # m round where her hand is to lie: there must be rock
+const GONE := 0.10                       # s without any, and she lets go
 const PAST := 0.24                       # m behind her shoulder the nearest of the roof is once her hand has run off it
 const LOOKS_AHEAD := 0.9                 # m: and looks so much further along a roof than where her hand will lie: that spot is over her shoulder as she gets there
 const SEES := 1.30                       # s ahead she sees an edge come
@@ -112,7 +114,7 @@ var pressing := 0.0                      # 0..1: she presses toward the sand (m0
 var look := {}                           # what her eyes go to: {"pos" (world), "w"}, or {}
 var chest := Vector3.ZERO                # rad her ribs lean with it (hip_lead.gd more_chest)
 var carried := {}                        # per hand: how far her ribs carried this arm away a moment ago (hip_lead.gd): her hand stays on the surface all the same
-var _aim := ""; var _had := ""; var _aim_t := 0.0; var _on_t := 0.0; var _alone := 99.0; var _looks := false; var _look_w := 0.0; var _look_at := Vector3.ZERO
+var _gone := 0.0; var _aim := ""; var _had := ""; var _aim_t := 0.0; var _on_t := 0.0; var _alone := 99.0; var _looks := false; var _look_w := 0.0; var _look_at := Vector3.ZERO
 var _dip := {"L": 0.0, "R": 0.0}         # per hand: how steeply it points into the surface before lay()
 var drawn := {}                          # per hand: how it was drawn a moment ago, after all that comes past this (body_rig.gd: the forearm's roll)
 var way := {}                            # per hand: where its fingers lead
@@ -177,7 +179,13 @@ func _roof(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 	if v > ln * most or v < 0.05: return []
 	var h := ((hit.point as Vector3) - sh).dot(-n); var over := clampf(h - ln * REACH.x * 0.98, OVER.x, OVER.y); v = minf(h - over, ln * REACH.y)
 	out = (out - n * out.dot(n)).normalized(); var along := (go - n * go.dot(n)).normalized(); var th := lerpf(ROOF_TO.x, ROOF_TO.y, back); var to := along * cos(th) + out * sin(th); var d := sqrt(maxf(LEANS_BACK * LEANS_BACK, pow(ln * UPHELD, 2.0) - v * v))
-	return [to * d - n * v, n, to.slerp(-along, 0.6 * back) if back > 0.0 else to, over, hit.point, 0.0, -roll * sg, rise]
+	var p := to * d - n * v
+	# (a roof has an edge: the rock nearest to her may hang over her other shoulder, and where this hand would lie there is only water. It felt along nothing at the low door of the First Cave)
+	if is_nan(x):
+		var at := sh + to * d - n * (h - 0.06) + along * (0.0 if s == hand else LOOKS_AHEAD * 0.5); var there: Dictionary = query.call(at, THERE, null)
+		if s == hand: _gone = 0.0 if not there.is_empty() else _gone + _dt
+		if there.is_empty() and (s != hand or _gone > GONE): return []
+	return [p, n, to.slerp(-along, 0.6 * back) if back > 0.0 else to, over, hit.point, 0.0, -roll * sg, rise]
 
 ## an edge beside her way, as it will lie when she is `later` m further on: her hand x m before her shoulder on the side of it that looks at her
 func _edge(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, most: float, x: float, later: float) -> Array:
