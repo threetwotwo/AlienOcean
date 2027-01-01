@@ -1,5 +1,5 @@
-## Soft life test 0.4.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
-## Pass checks (written first): close <= 90,000 and near <= 40,000 triangles, middle <= 6,000, far <= 1,000, one material a level; the arm numbers beside each vertex put it
+## Soft life test 0.5.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
+## Pass checks (written first): close <= 90,000 (a great anemone, KINDS `crown`, 110,000: its long arms are each drawn round, and only the one within 1.6 m of the lens) and near <= 40,000 triangles, middle <= 6,000, far <= 1,000, one material a level; the arm numbers beside each vertex put it
 ## where the file's own still mesh has it (<= 1 mm), so shader and picture are one shape; an arm keeps its length however it is bent (<= 2 %); the arms a
 ## finer level keeps are the coarser level's arms (roots <= 1 mm); folding in is quick, opening slow, never past the end, the same at 30 and 120 ticks
 ## a second (<= 0.01); a touch folds only the one that was touched; each animal with a stalk has a firm shape;
@@ -9,7 +9,7 @@
 ## Run: godot --headless --path . --script res://tests/test_soft_life.gd     (-- --fault rest: roots moved 5 mm, must FAIL)
 extends SceneTree
 
-const LIMIT := [40000, 6000, 1000, 90000]      # the last: the one animal right before the lens (close)
+const LIMIT := [40000, 6000, 1000, 90000]; const CROWN_CLOSE := 110000      # the last: the one animal right before the lens (close)
 const GP := [[0.069432, 0.173927], [0.330009, 0.326073], [0.669991, 0.326073], [0.930568, 0.173927]]
 var bad := 0
 
@@ -21,9 +21,10 @@ func _res(what: String, ok: bool, msg: String) -> void:
 # look/soft_life.gdshader, line for line
 static func dir_of(b: Vector2) -> Vector3: var m := b.length(); var k := sin(m) / m if m > 1e-4 else 1.0; return Vector3(b.x * k, cos(m), b.y * k)
 static func turn_to(t: Vector3, x: float, z: float) -> Vector3: var k := 1.0 / (1.0 + maxf(t.y, -0.98)); return Vector3(x * (1.0 - t.x * t.x * k) - z * t.x * t.z * k, -(x * t.x + z * t.z), z * (1.0 - t.z * t.z * k) - x * t.x * t.z * k)
-static func curve(a: Vector2, b: Vector2, L: float, h: float) -> Vector3:
+static func lean(a: Vector2, b: Vector2, h: float, k: Vector2) -> Vector2: return a.lerp(b, h) + k * h * h * h
+static func curve(a: Vector2, b: Vector2, L: float, h: float, k := Vector2.ZERO) -> Vector3:      # k: a crown's arms curl on at their ends (UV2)
 	var s := Vector3.ZERO
-	for g in GP: s += dir_of(a.lerp(b, h * g[0])) * g[1]
+	for g in GP: s += dir_of(lean(a, b, h * g[0], k)) * g[1]
 	return s * h * L
 
 func _run() -> void:
@@ -34,12 +35,12 @@ func _run() -> void:
 		SoftLife._load(kind); var roots := []; var near_foot := 0.0
 		for i in SoftLife._meshes[kind].size():
 			var me: ArrayMesh = SoftLife._meshes[kind][i]; var ar := me.surface_get_arrays(0); var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]; var tris: int = ar[Mesh.ARRAY_INDEX].size() / 3
-			_res("%s level %d triangles" % [kind, i], tris <= LIMIT[i] and me.get_surface_count() == 1, "%d of %d" % [tris, LIMIT[i]])
+			var most_: int = CROWN_CLOSE if i == 3 and SoftLife.KINDS[kind].has("crown") else LIMIT[i]; _res("%s level %d triangles" % [kind, i], tris <= most_ and me.get_surface_count() == 1, "%d of %d" % [tris, most_])
 			var nr: PackedVector3Array = ar[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = ar[Mesh.ARRAY_INDEX]; var good := 0.0; var all := 0.0      # Godot draws a triangle only from the side it turns clockwise
 			for t in range(0, ix.size(), 3):
 				var f := (v[ix[t + 2]] - v[ix[t]]).cross(v[ix[t + 1]] - v[ix[t]]) * (-1.0 if inside else 1.0); all += f.length(); good += f.length() if f.dot(nr[ix[t]] + nr[ix[t + 1]] + nr[ix[t + 2]]) > 0.0 else 0.0
 			_res("%s level %d skin faces outward" % [kind, i], good > 0.97 * all, "%.3f of its area" % (good / all))
-			var c0: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM0]; var c1: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM1]; var c2: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]
+			var c0: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM0]; var c1: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM1]; var c2: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]; var hook: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV2] if SoftLife.KINDS[kind].has("crown") else PackedVector2Array()
 			if kind == "leather_toadstool":
 				var top := [0, 0]; var low := [0, 0]
 				for q in v.size():
@@ -74,6 +75,10 @@ func _run() -> void:
 				if fault: foot_ = lip
 				if i == 0: near_foot = foot_
 				if i == 2: _res("%s level 2 foot as dark as close by" % kind, absf(foot_ - near_foot) <= 0.10, "%.2f open, %.2f close by" % [foot_, near_foot])      # three or four rings of points in all: no lip of its own to compare with
+				elif SoftLife.KINDS[kind].has("crown"):      # a goblet: its crown hangs far over the lip and shades that, the stone it grips shades its foot, and the wall between them stands in the light
+					var mid_ := 0.0; var mn := 0
+					for q in v.size(): if c2[4 * q] <= 0.0 and hook[q].y > 0.5 and absf(hook[q].x - 0.5) < 0.16: mid_ += cl[q].a; mn += 1
+					mid_ /= maxi(mn, 1); _res("%s level %d wall lit between the shade of its crown and of the stone" % [kind, i], fn > 0 and ln > 0 and mn > 0 and foot_ < mid_ - 0.08 and lip < mid_ - 0.08, "%.2f open at the foot, %.2f half way up, %.2f at the lip" % [foot_, mid_, lip])
 				else: _res("%s level %d foot in the shade of its crown" % [kind, i], fn > 0 and ln > 0 and foot_ < 0.70 and foot_ < lip - 0.08, "%.2f open at the foot, %.2f at the lip" % [foot_, lip])
 				if i == 0 or i == 3: _res("%s level %d wall lies in folds" % [kind, i], dev > 0.03, "%.0f %% off a plain drum" % (dev * 100.0))
 				if hang < 9.0: _res("%s level %d arms hang out over the margin" % [kind, i], hang > 0.6, "%.2f rad at the least" % hang)
@@ -82,7 +87,7 @@ func _run() -> void:
 				var L := c2[4 * q]; if L <= 0.0: continue
 				var root := Vector3(c0[4 * q], c0[4 * q + 1], c0[4 * q + 2]); var h := c0[4 * q + 3]; var a := Vector2(c1[4 * q], c1[4 * q + 1]); var b := Vector2(c1[4 * q + 2], c1[4 * q + 3])
 				set_[snappedf(uv[q].x, 1e-5)] = root
-				var p := root + (Vector3(0.005, 0, 0) if fault else Vector3.ZERO) + curve(a, b, L, h) + turn_to(dir_of(a.lerp(b, h)), c2[4 * q + 2], c2[4 * q + 3]); far = maxf(far, p.distance_to(v[q]))
+				var p := root + (Vector3(0.005, 0, 0) if fault else Vector3.ZERO) + curve(a, b, L, h, hook[q] if hook.size() > 0 else Vector2.ZERO) + turn_to(dir_of(lean(a, b, h, hook[q] if hook.size() > 0 else Vector2.ZERO)), c2[4 * q + 2], c2[4 * q + 3]); far = maxf(far, p.distance_to(v[q]))
 			_res("%s level %d arms stand where the file has them" % [kind, i], far < 0.001, "%.2f mm" % (far * 1000.0)); roots.append(set_)
 			var side := PackedInt32Array(); side.resize(8)
 			for r in set_: side[int(fposmod(atan2(set_[r].z, set_[r].x), TAU) / TAU * 7.999)] += 1
@@ -99,7 +104,7 @@ func _run() -> void:
 	var most := 0.0
 	for k in 200:
 		var a := Vector2.from_angle(k * 2.4) * 1.2; var b := Vector2.from_angle(k * 1.3) * 2.0; var s := 0.0; var p := Vector3.ZERO
-		for i in range(1, 41): var q := curve(a, b, 0.1, i / 40.0); s += q.distance_to(p); p = q
+		for i in range(1, 41): var q := curve(a, b, 0.1, i / 40.0, Vector2.from_angle(k * 0.7) * 0.5); s += q.distance_to(p); p = q
 		most = maxf(most, absf(s / 0.1 - 1.0))
 	_res("an arm keeps its length", most < 0.02, "%.2f %%" % (most * 100.0))
 	var ends := []

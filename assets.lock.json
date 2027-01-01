@@ -4252,23 +4252,23 @@
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft.glb",
-   "md5": "dd161869a885bce39e40dc73e381b608",
-   "bytes": 2564328,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "844e801b66ce8fa194f1f1ac18414b74",
+   "bytes": 2397860,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_LOD1.glb",
-   "md5": "b02eda5aa76e2c87d959215ba54d368f",
-   "bytes": 412608,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "717a4bb359f56b511e120337cd2a7802",
+   "bytes": 408496,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_LOD2.glb",
-   "md5": "0f0a9c18614fd8edfdb68c912957bbb5",
-   "bytes": 74324,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "c1dbc2ed287e01a2830d42b09c0add62",
+   "bytes": 62548,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
@@ -7101,9 +7101,9 @@
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_close.glb",
-   "md5": "e22583544d20e62602dd1be386f328b8",
-   "bytes": 5461424,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "86a765f703dd09a1542c06c753bc06b0",
+   "bytes": 6159372,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
@@ -50711,9 +50711,9 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cave/sand_out.glb",
-   "md5": "108c01922c6283c5263497bbac6634b5",
-   "bytes": 2618476,
-   "store": "project files assets/world/new_first_cave_r3/new_first_cave_r3.tar",
+   "md5": "f0ba998b7290914fe765beca90c86022",
+   "bytes": 2707724,
+   "store": "project files assets/world/new_first_cave_r4/new_first_cave_r4.tar",
    "built_by": "engine/godot/tools/rock_cast/sand_waves.py"
   },
   {
