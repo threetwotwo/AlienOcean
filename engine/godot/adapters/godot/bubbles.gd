@@ -38,6 +38,7 @@ var live := 0                      # births so far (tests)
 var births := {}                   # source -> count (tests, films)
 var log_on := false                # tests: keep every birth record in 'log'
 var log: Array = []
+var listen := false; var heard: Array = []      # for the ear (game_sound.gd): every bubble born, and every one that opens at the surface: [where, mm, source]
 var plug_us := 0.0                 # last plug_tick's cost (microseconds)
 var rng := RandomNumberGenerator.new()
 var _xf: Array = []                # per slot: Transform3D record (t0 relative to epoch)
@@ -146,7 +147,7 @@ func _ring_step(t: float) -> void:
 func _open_up(t: float) -> void:
 	while not _pops.is_empty() and _pops[-1][0] <= t:
 		var q: Array = _pops.pop_back(); var p := BM.position(q[1], q[1].t_end) + drift_at(t) - (_xf[q[1].slot] as Transform3D).basis.y
-		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5) * rng.randf_range(0.6, 1.4))
+		if t - float(q[0]) < 0.2: ring(p, clampf(float(q[2]) / 0.010, 0.15, 1.5) * rng.randf_range(0.6, 1.4)); if listen and heard.size() < 400: heard.append([p, float(q[2]) * 1000.0, "opens"])
 		if float(q[2]) > 0.004 and t - float(q[0]) < 0.2:      # its skin tears into a few beads that ride there a moment
 			for j in rng.randi_range(3, 6): var o := _ball(0.6).normalized() * (float(q[2]) + rng.randf_range(0.004, 0.022)); emit(Vector3(p.x + o.x, p.y - 0.012, p.z + o.z), Vector3.ZERO, _log_uniform(0.8, 2.2), t, float(q[1].cap_y), 0, "opened")
 	_pop_next = _pops[-1][0] if not _pops.is_empty() else INF
@@ -206,6 +207,7 @@ func emit(p: Vector3, v: Vector3, a_mm: float, t: float, cap := NAN, kind := -1,
 	births[source] = births.get(source, 0) + 1
 	var rec := {"slot": i, "p0": p, "v0": v, "a0": a0, "w": w, "tau": tau, "cap_y": cap, "a_cap": a_cap, "t_cap": t_cap,
 		"t_end": t_end, "seed": seed, "t0": t, "kind": kind, "source": source, "draft": draft}
+	if listen and heard.size() < 400: heard.append([p, a_mm, source])
 	if log_on:
 		if source == "exhale": rec["ear"] = _head.affine_inverse() * p
 		log.append(rec)

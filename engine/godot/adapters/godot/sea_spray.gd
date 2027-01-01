@@ -31,6 +31,9 @@ var mesh_instance: MeshInstance3D
 var mat: ShaderMaterial
 var haze_instance: MeshInstance3D
 var haze_mat: ShaderMaterial
+var sea_mat: ShaderMaterial      # set while the sea lays the haze over itself (white water on: WhiteWater.join): the quad then draws only where no sea is
+func sea_hazes(m: ShaderMaterial) -> void:
+	sea_mat = m; var sh: Shader = load("res://look/sea_spray_haze.gdshader"); haze_mat.shader = WhiteWater.coat("SEA_HAZES_ITSELF", sh) if m != null else sh
 
 func _init() -> void:
 	name = "SeaSpray"
@@ -70,7 +73,7 @@ func _process(dt: float) -> void:
 	# drops start at 3 m/s; without whitecaps (sea_foam_k.x = -10) the break clock never starts
 	mesh_instance.visible = amount > 0.0 and fft.foam_on and fft.ready_ok and U > 3.0 and fft.foam.get("on", true)
 	var hs: float = fft.moments.get("hs", 0.0)
-	var sigma := HAZE_SIGMA * pow(clampf((U - 15.0) / 19.0, 0.0, 1.0), 2.5) * amount * haze_amount
+	var sigma := HAZE_SIGMA * pow(clampf((U - 15.0) / 19.0, 0.0, 1.0), 2.5) * amount * haze_amount * float(fft.params.get("spray_haze", 1.0))
 	haze_instance.visible = mesh_instance.visible and sigma > 1e-6
 	if not mesh_instance.visible: return
 	var cam := get_viewport().get_camera_3d()
@@ -82,6 +85,7 @@ func _process(dt: float) -> void:
 	# the haze: its extinction at the still level, its scale height (it lies in the troughs and thins over the crests)
 	haze_mat.set_shader_parameter("haze", Vector4(sigma, 2.0 + 0.5 * hs, hs, U))
 	haze_mat.set_shader_parameter("clock", fft.time_s)
+	if sea_mat != null: sea_mat.set_shader_parameter("spray_haze", haze_mat.get_shader_parameter("haze")); sea_mat.set_shader_parameter("spray_clock", fft.time_s)
 
 static func sprite_mesh(cells: int, slots: int) -> ArrayMesh:
 	## make_sprite_mesh.py: island (i + 0.01 cx, j + 0.01 cy, 0.1 s) -> Godot (x, z, -y)

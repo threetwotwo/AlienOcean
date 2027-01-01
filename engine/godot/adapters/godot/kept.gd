@@ -65,6 +65,11 @@ static func packed(t: Texture2D, path: String) -> Texture2D:
 		return t
 	packs += 1; var out := ImageTexture.create_from_image(had); out.resource_name = path; return out
 
+## A painted shell's picture (look/painted_shell.gdshader: the ship, Atlas, her pack), with the smaller copies the import does not make. Its marks (tex_mark: paint rubbed through, silt, stains) are packed, .2 of 255 off in the mean;
+## its relief (tex_skin) is not, it comes out 1.8 off and rough at every seam
+static func shell(path: String, marks: bool) -> Texture2D:
+	var im: Image = (load(path) as Texture2D).get_image(); im.generate_mipmaps(); var t := ImageTexture.create_from_image(im); return packed(t, path) if marks else t
+
 static func _pack(at: String, stamp: String, img: Image) -> void:
 	var c: Image = img.duplicate(); if c.compress(Image.COMPRESS_BPTC) == OK and c.is_compressed(): _keep(at, stamp, c)
 

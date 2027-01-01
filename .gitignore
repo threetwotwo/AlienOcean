@@ -39,3 +39,8 @@ engine/godot/assets/girl/hair/*.res
 engine/godot/assets/girl/hair/girl_touch.bin
 # the small sub's painted skin (assets.lock.json)
 engine/godot/assets/vessel/*.png
+# the game's sound: pieces of recordings, from the project files (assets.lock.json); made by engine/godot/tools/sound/grains.py
+engine/godot/assets/sound/*
+!engine/godot/assets/sound/.gdignore
+# foam tiles (project files, assets.lock.json) and recorded waves (tools/white_water/record.cpp makes them again)
+engine/godot/assets/sea/white/

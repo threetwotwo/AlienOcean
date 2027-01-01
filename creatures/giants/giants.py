@@ -13,6 +13,7 @@ from scipy.interpolate import PchipInterpolator as Pc
 from scipy.spatial import ConvexHull
 A = np.array
 SPECIES = {"humpback": {"length": 14.0, "lod": [(132, 56, 26, 10), (62, 26, 12, 6), (26, 12, 6, 4)]},
+           "dolphin": {"length": 2.6, "lod": [(110, 40, 22, 10), (54, 20, 12, 6), (24, 10, 6, 4)]},
            "manta": {"length": 3.0, "span": 6.6, "lod": [(113, 39, 22, 14), (49, 17, 8, 6), (25, 9, 5, 4)]}}
 
 def lin(h):
@@ -49,6 +50,12 @@ BLADES = {"pec": dict(root=(.235, .060, -.052), span=.30, cr=.100, ct=.050, swee
 def blade(s, an, side, root, span, cr, ct, sweep, th, up, wave, curve, fil=0., neck=0.):      # neck: narrower where it leaves the body. A flipper is a third of a humpback's length, whichever way it hangs: keep span^2 + up^2 near .33^2
     ch = (cr + (ct - cr) * s ** 1.1) * np.sqrt(np.clip(1.005 - s ** 5, 0, 1)) * (1 + wave * np.sin(s * 28) * .10) * (1 - neck * np.exp(-(s / .16) ** 2)); q = .5 + .5 * np.cos(an); tt = np.sin(an) * (1 - .55 * (1 - q)) * np.sqrt(np.clip(q, 0, 1) + .02) * th
     x = root[0] - sweep[0] * s ** sweep[1] + ch * (q - .4) + fil * np.exp(-(s / .13) ** 2) * q ** 1.5 + fil * .55 * np.exp(-(s / .07) ** 2) * (1 - q); out = span * (s - .06 * curve * s ** 3); z = root[2] + up * s + curve * span * .35 * s ** 2 + tt * ch * (1.1 - .6 * s); return np.stack(np.broadcast_arrays(x, side * (root[1] + out), z), -1)
+
+# ---- dolphin (29 Dec 2026, a stand-in with a true outline: beak, melon, back fin, flukes; bottlenose proportions): the humpback's chart and blades, smooth
+DX = [0, .01, .05, .075, .10, .15, .22, .32, .45, .60, .75, .87, .94, .98, 1.]
+DT = Pc(DX, [0, .008, .012, .016, .040, .062, .076, .085, .086, .070, .045, .026, .014, .005, .0002]); DB = Pc(DX, [-.004, -.012, -.017, -.021, -.033, -.052, -.072, -.088, -.086, -.064, -.038, -.022, -.012, -.004, -.0002]); DW = Pc(DX, [.003, .012, .016, .020, .037, .053, .068, .079, .077, .056, .030, .016, .012, .012, .003])
+def dl_body(t, a): top, bot, wid = DT(t), DB(t), DW(t); m = (top + bot) / 2; return np.stack(np.broadcast_arrays(.5 - t, wid * np.cos(a), m + (top - bot) / 2 * np.sin(a)), -1)
+DBLADES = {"pec": dict(root=(.215, .050, -.052), span=.135, cr=.070, ct=.018, sweep=(.095, 1.3), th=.14, up=-.075, wave=0., curve=.15), "fluke": dict(root=(-.470, .0, .0), span=.125, cr=.085, ct=.010, sweep=(.075, 1.3), th=.10, up=.004, wave=0., curve=.15, fil=.03), "back": dict(root=(.020, .066, .0), span=.100, cr=.125, ct=.016, sweep=(.105, 1.15), th=.10, up=0., wave=0., curve=0., fil=.03)}
 
 # ---- manta: the disc's upper and lower sheet over (s across, q from front edge to back edge), horns, tail
 def mt_sheet(s, c, low, fine=True):
@@ -124,6 +131,21 @@ def humpback(out, sp):
         for lo, hi in ((.02, .5), (.5, 1.)): q = V0[(C0[:, 1] >= max(lo - .04, .01)) & (C0[:, 1] <= hi + .04) & side]; hs.append({"u": round(float(q[:, 2].mean() / L + .5), 3), "part": "fluke", "side": sd, "out": round((lo + hi) / 2, 2), "points": hull(q)})
     return save(out, 'humpback', sp, lods, hs, ['albedo.png', 'normal.png'])
 
+def dolphin(out, sp):
+    H, W = 128, 256; os.makedirs(out, exist_ok=True); sa = np.sin((np.arange(H) + .5) / H * 2 * np.pi)[:, None, None]; C = np.broadcast_to(lin('#3d4a59') * ss(sa, -.45, .3) + lin('#c9d2d6') * (1 - ss(sa, -.45, .3)), (H, W, 3)).copy(); png(out + '/albedo.png', C, True); L = sp['length']; lods = []
+    for l, (n, m, bn, bm) in enumerate(sp['lod']):
+        M = Mesh(); t = np.linspace(0, 1, n) ** 1.15; a = np.linspace(0, 2 * np.pi, m + 1); T_, A_ = np.meshgrid(t, a, indexing='ij'); M.add(dl_body(T_, A_).reshape(-1, 3), grid(n, m + 1, False), np.stack([T_, A_ / (2 * np.pi)], -1).reshape(-1, 2), A([0, 0, 0, 1.]))
+        for k, ch in (('pec', 0), ('fluke', 1), ('back', None)):
+            for sd in ((-1, 1) if k != 'back' else (1,)):
+                s = np.linspace(0, 1, bn) ** .9; an = np.linspace(0, 2 * np.pi, bm * 2 + 1); S_, N_ = np.meshgrid(s, an, indexing='ij'); P = blade(S_, N_, sd, **DBLADES[k]); f = grid(bn, bm * 2 + 1, False); c = np.zeros((P.size // 3, 4)); c[:, 3] = 1
+                if k == 'back': P = P[..., [0, 2, 1]]; f = f[:, ::-1]      # the same blade, upright
+                else: c[:, ch] = S_.ravel()
+                M.add(P.reshape(-1, 3), f if sd > 0 else f[:, ::-1], np.stack([.02 + .96 * S_, .1 + .3 * S_], -1).reshape(-1, 2), c)
+        lods.append(M.done(L))
+    V0, C0 = lods[0][0], lods[0][3]; hs = []; u = V0[:, 2] / L + .5; b = (C0[:, 0] < .02) & (C0[:, 1] < .02) & (V0[:, 1] < .09 * L)
+    for lo, hi in ((0, .12), (.12, .30), (.30, .50), (.50, .70), (.70, .86), (.86, 1.)): q = V0[b & (u >= lo - .01) & (u <= hi + .01)]; hs.append({"u": round((lo + hi) / 2, 3), "part": "body", "points": hull(q)})
+    return save(out, 'dolphin', sp, lods, hs, ['albedo.png'])
+
 def manta(out, sp):
     H, W = 1024, 2048; C, (Pu, Pd) = mt_colour(H, W); os.makedirs(out, exist_ok=True); L = sp['length']; hw = sp['span'] / 2 / L; C[-24:, :] = lin('#1d2740') * .9 + (lin('#aeaea2') * .85 - lin('#1d2740') * .9) * np.linspace(0, 1, W)[None, :, None]; png(out + '/albedo.png', C, True); lods = []; ylast = (H - 12) / H; cm = 1 - 30 / H
     for l, (n, m, bn, bm) in enumerate(sp['lod']):
@@ -157,5 +179,5 @@ def save(out, name, sp, lods, hs, pics):
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    for n, fn in (('humpback', humpback), ('manta', manta)):
+    for n, fn in (('humpback', humpback), ('dolphin', dolphin), ('manta', manta)):
         if len(sys.argv) < 3 or n in sys.argv[2:]: fn(os.path.join(out, n), SPECIES[n])
