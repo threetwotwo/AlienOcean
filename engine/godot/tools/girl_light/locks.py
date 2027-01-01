@@ -175,6 +175,11 @@ def grow(seed=7,**K):
         r*=1.25*FOOT; w*=1.12*FOOT; q=foot[4,:2]+r*a([np.cos(f),np.sin(f)]); m=foot[4,:2]+.45*r*a([np.cos(f+.25),np.sin(f+.25)]); h=lambda xy: cv[np.argmin(np.where(cv[:,2]>1.50,np.linalg.norm(cv[:,:2]-xy,axis=1),9))][2]; o=a([np.cos(f+.5),np.sin(f+.5),0])
         LK.append(Lock(P=np.vstack([np.r_[q,h(q)-.012],np.r_[m,h(m)+.004],foot[6]+o*.017*CK,foot[up]+o*.008*CK]),w=w,th=.5,kind=8,tone=g.normal(0,.03),root=.3))
     LK.append(Lock(P=CURL,w=.05,th=.72,kind=7,tone=0.,root=.95))
+    # a second row close to her neck fills what the first leaves open there (29 Dec 2026, Gary: "At the base of the neck add more locks to cover the sparse area a bit more"). Its own dice, so nothing else moves
+    g0=g; g=np.random.default_rng(29)
+    # eight, no two alike, where the first row leaves her skin open: angle, how low, width, sweep, turned out at the end. They end on the collar, not over it: with her head bent forward ends that stopped short left windows of skin
+    for az,ze,w,sw,fl in ((-66,1.238,.042,.16,.004),(-45,1.226,.048,-.10,.002),(-27,1.235,.042,.12,.005),(-9,1.222,.050,-.06,.002),(9,1.232,.044,-.14,.004),(26,1.220,.050,.10,.002),(44,1.233,.044,-.12,.005),(64,1.237,.044,-.16,.003)): one(az,1.400,ze,.052,w,False,1,sweep=sw,flick=fl,wave=g.normal(0,.006),tone=-.17+g.normal(0,.04),tw=g.normal(0,.3))
+    g=g0
     return LK,g
 def along(L,k,root,mid,tip):
     """dark at the root, a little sun-bleached at the end; what is gathered into the curl, and what breaks the outline, stays as dark as its neighbours"""

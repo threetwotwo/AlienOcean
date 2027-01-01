@@ -4,6 +4,25 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The first tall rock on her way out is pale layered stone (2 Jan 2027, rock thread)
+
+- Same place, same outline (v8_head_tall_c for v8_head_isle_s2, in the calm garden only; the Canyons and the coral trees keep the old one). Slanted layers are cut along the rock's own ribs; its coat is "shell" instead of "earth", and so are the 27 small stones round it. Its moss was grown again.
+- Tools: a rock that lies on its side in the game now knows the sea's up (`up`, `foot` in bed_cut.py, read by stone_skin.py): light tops, silt and growth sit on the right side.
+- Store: assets/world/rocks_tall_r1. No longer used by the garden: film_0_v286, kf_kit_creeper_moss_tower_v286.
+
+## No white film on her or Atlas under a roof (1 Jan 2027, night glitches thread)
+- Gary, 1 Jan: "Check in other lighting conditions if such film exists". Drawn in all nine skies and in the First Cave, each with and without her edge and the mirrored sky (`tools/pale_edge.gd`, new). Open water: no film by day, golden hour, blue hour, rain, storm. Found in the dark of caves.
+- CAVES, root: her pale edge, the shine on her hair, the wet film on her skin, her visor, and the sky mirrored in Atlas and her pack took the open water's light without asking the place's light grid, and their shaded sides always kept a fixed share of the sun. Both go by the spot now: `w_sheen_here` and `w_sea_round` in `look/reef_light.gdshaderinc`, used by `girl_light`, `girl_hair`, `girl_light_glass`, `painted_shell`. In open water both are 1.
+- MOONLIT NIGHT: a pale edge half as strong was tried and not taken (Gary's card, 1 Jan: "Only the cave mend"); moon_night "rim" stays 8.
+- Test: `tests/test_sheen_under_roof.gd` (nightly). Supersedes: nothing.
+## Her hair: every bundle swings on its own, and the base of her neck is covered (2 Jan 2027, girl model thread)
+- Gary, 1 Jan: "I think my no clipping rule might be ruining the direction. In motion there be one looks very bad, all the hair is stuck together and moving as one. No more hair stand bundle physics"; 29 Dec: "At the base of the neck add more locks to cover the sparse area a bit more". Card, 2 Jan 00:44 Bangkok: "Yes, put it in".
+- What you will see: the same hair as before when she hangs still. In a swim each bundle sets off and comes to rest in its own time and its soft end curls and trails. At the base of her neck eight soft pointed locks more.
+- Two bundles beside her ear cups trembled in every swim, 5 mm to and fro each tick. ROOT CAUSE: the last push out of the cup left the chain too long, and the next tick pulled it back in. Now each round ends at its true length, and an end caught behind a cup slides round it in calm steps (`adapters/godot/girl_hair.gd`, test H14: 1.1 mm, before 7.3). Hair in her collar and straps in a swim: less than half.
+- No two bundles alike: `OWN`, `BEAT`, `LOOSE` in `girl_hair.gd`. Ends on the collar are pointed, not torn (`tools/girl_light/touch.py` WIDE). Store: `hair_r9`, supersedes `hair_r5`.
+- Refused on the way, so nobody builds them again: every lock laid apart from its neighbours ("Regressed. Today was better"), and shared chains for neighbours (his words above). Why: `tools/girl_light/README.md` "Her hair".
+- Still rough: bundles overlap a little as they swing. Not checked: the garden's light, the Mac.
+
 ## The canyon wall at the end of the garden is broken stone (2 Jan 2027, rock thread)
 - Gary, card 2 Jan 2027 00:23 Bangkok: "Yes, put it in".
 - What you will see: where a soft pink wall stood at the end of her way out, a layered headland stands. Its end has broken off and leans away, blue water shows in the gap, and she can swim through it (1.5 m of free room on every side). A fallen block lies beside it, green moss grows round the gap.
