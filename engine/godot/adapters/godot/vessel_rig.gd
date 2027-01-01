@@ -676,6 +676,7 @@ func _show_scars() -> void:
 			for m: ShaderMaterial in hulls: m.set_shader_parameter("scar_box", _box); m.set_shader_parameter("scar_side", _sides); m.set_shader_parameter("scar_grain", _grain()); m.set_shader_parameter("scar_k", 1.0)
 		else: _box.update(scars.sheets); _sides.update(scars.sides)
 		var dents := scars.dents(); for m: ShaderMaterial in hulls: m.set_shader_parameter("dent_at", dents[0]); m.set_shader_parameter("dent_way", dents[1]); m.set_shader_parameter("dent_out", dents[2]); m.set_shader_parameter("dents_n", dents[0].size())
+		var torn := scars.gouges(); for m: ShaderMaterial in hulls: m.set_shader_parameter("gouge_at", torn[0]); m.set_shader_parameter("gouge_way", torn[1]); m.set_shader_parameter("gouge_out", torn[2]); m.set_shader_parameter("gouge_ends", torn[3]); m.set_shader_parameter("gouges_n", torn[0].size())
 		var pane := scars.pane(); for m: ShaderMaterial in [mats.glass, mats.glass.next_pass]:
 			if pane[0].size() > 0: m.set_shader_parameter("pane_grain", _grain()); m.set_shader_parameter("pane_at", pane[0]); m.set_shader_parameter("pane_way", pane[1])
 			m.set_shader_parameter("pane_n", pane[0].size())
