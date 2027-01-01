@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## New broken stones on her way out of the calm garden (1 Jan 2027, rock thread)
+- Gary, card 1 Jan 2027 23:22 Bangkok: "Yes, put them in".
+- What you will see: the loose stones along her way to the Canyons are broken layered blocks now, half sunk, in heaps with one that leads, where round lumps lay before.
+- `way_out.json`: four blocks `v8_head_block_a` to `_d`, heaps laid by `rock_cast/rubble_lay.py`, sand `way_blocks_sand`. Blocks from `slab_grow.py` 0.3.0 (unequal beds, lines that fade, broken corners), records in `rock_cast/events.json`. `event_grow.py` 0.3.0 grows a wall from a ground plan (for the canyon wall, not in the game yet).
+- Store: `rocks_blocks_r1`. Supersedes the heaps of PR 986 and 1000.
+
 ## Golden hour: gold clouds, sweeping veils, deep blue above (1 Jan 2027, sky thread; PR 1023, on Gary's card of 23:16 Bangkok, "Yes, put it in")
 - What you will see: the clouds are gold where they were beige, fine high veils sweep from the sun to the tall cloud where one big slab hung, the sky above is deep blue, and the sun's side glows without burning to white. Under water the light stays as it was.
 - ROOT CAUSE: the picture was as bright as at noon, and so bright a gold bleaches. A mood can now say how bright it looks from over the water too ("ev", stops, `adapters/godot/world_root.gd`; only golden hour does, -0.95), as it could from below.
