@@ -3,7 +3,7 @@
 
 | | near | middle | far | arms near |
 |---|---|---|---|---|
-| Magnificent anemone, 41 cm across the disc | 38,608 triangles | 5,652 | 835 | 580 |
+| Magnificent anemone, 41 cm across the disc | 36,208 triangles | 5,295 | 790 | 540 |
 | Long-armed anemone, 26 cm across the disc | 13,946 | 2,864 | 820 | 133 |
 | Toadstool leather coral, 40 cm | 27,856 | 5,841 | 480 | 1,976 polyps, 481 in the middle level, the rest on the skin |
 | Pulsing coral, 29 cm | 17,680 | 4,160 | 864 | 34 hands of 8 |
@@ -12,13 +12,15 @@
 - The body (0.4.0): an anemone's wall lies in soft folds from foot to lip (`folds`), and how much light reaches it is worked out from the crown of arms over it, ray by ray (`openness`),
   so the foot stands in real shade. The arms at the margin hang out over the edge (`over`). The game takes the wall's shade nearly in full (SoftLife KINDS `wall`).
 - The crown (0.6.0, 1 Jan 2027; Gary on the one before: "Anemone Is Not good enough"). Beside 30 living ones its arms were twice too thick, each stood by itself, no light came through, and its body was dull.
-  Record word `crown`: arms rise as one full bunch (`foot`, `tip`), lean on each other in locks (`lock`: how many arms, how far to the lock's middle), no two locks equally long (`uneven`), their last third
-  curls on (`hook`, a third lean beside each vertex, UV2), and round the margin whole stretches sink over the lip as a fringe (`hang`; single hanging arms looked like drips of wax). `seat`: the rock it grips shades its foot.
+  Record word `crown`: arms rise as one full bunch and bend in one soft S (`foot` out from the flesh, `tip` up, `hook` over at the end: a third lean beside each vertex, UV2). Neighbours bend alike: the sweep (`comb`), the
+  hills (`uneven`) and the one parting (`part`) are wide and slow, and single arms hardly differ (`wild`). The first try gave every lock of arms its own length: from two metres that was a shaggy rug (three judges: 41), while one
+  calm mass is what the film's and the living ones show. `lock`: how many arms lean together, how far. `hang`: round the margin whole stretches sink over the lip (single hanging arms looked like drips of wax).
+  The body is broad (`stalk` .80), lies in deep folds and spreads where it holds the rock (`grip`); `seat`: the rock shades its foot.
   The shader's program CROWN lights it as one soft body: the sun sinks in with the distance through the crown, arms throw no hard shadows on each other (only what stands outside does: `kept_free`), each arm is paler
   along its edge and lets light through.
 - Shut it is a purse (0.6.0, `purse`): the lip is drawn together over the sunken disc and a tuft of arms looks out, as living ones do. Before, it was a heap of stubs. The shader does it (`to_purse`), the record holds four numbers.
 - Near a lens (0.2.0): within 1.6 m of the magnificent anemone and 1 m of the long-armed one a fourth file, soft_close.glb, takes over: the same arms, each drawn round,
-  140,092 and 26,001 triangles. For the one animal in front of you.
+  131,172 and 26,001 triangles. For the one animal in front of you.
 - An arm's end closes over a length equal to its own thickness, so it is a round bead at every level. Before, it was a flat cap.
 - An arm is thin living tissue: its shadow is drawn at 55 % of its thickness (`shade_k`), so arms shade each other softly and rock still shades them fully.
 - Fur (0.3.0): the toadstool's cap carries thousands of polyps 6 mm apart. The nearest ones stand up as real arms; all of them are drawn on the skin by the shader, round heads near and

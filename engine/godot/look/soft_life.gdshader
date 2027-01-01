@@ -49,7 +49,7 @@ uniform vec4 crown = vec4(0.19, 0.32, 0.17, 0.205);      // m at size 1: the hei
 uniform vec4 purse = vec4(0.46, 0.20, 0.075, 1.04);      // folded in: the lip's radius (share of the disc's), its height (m), how deep the disc sinks (m), the belly's radius (share)
 uniform float foot_r = 0.65;          // the body's radius where it stands (share of the disc's)
 uniform vec3 stain = vec3(0.82, 0.55, 0.70);             // what its flesh leaves of white light on a long way through
-uniform float sink = 8.0;             // how quickly the sun is taken on its way into the crown (1/m at size 1)
+uniform float sink = 5.5;             // how quickly the sun is taken on its way into the crown (1/m at size 1)
 uniform float glow = 1.0;             // how much light comes through an arm
 varying vec3 on_arm;                   // m: where on its arm's skin this lies, each arm in a place of its own: what its fine marks are drawn from
 varying vec2 wall_;                    // on the body: how far up (0..1), 1 = its wall
@@ -312,7 +312,7 @@ void fragment() {
 	c *= 1.0 + tone * vec3(0.14, 0.06, -0.04);
 #ifdef CROWN
 	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0); rim *= rim;
-	c *= mix(stain, vec3(1.0), smoothstep(0.0, 0.55, op));      // light that has come a long way through its flesh is the flesh's colour
+	c *= mix(stain, vec3(1.0), smoothstep(0.0, along < 0.0 ? 0.55 : 0.38, op));      // light that has come a long way through its flesh is the flesh's colour
 	if (along >= 0.0) c = mix(c * mix(stain, vec3(1.0), 0.55), sqrt(c), 0.10 + 0.55 * rim);           // looked at along its wall an arm is thicker and paler, in the middle one sees into it
 	else {
 		c *= mix(vec3(1.0), sqrt(stain) * 1.25, rim) * (1.0 + 0.9 * rim);      // its thick wall glows along its edge, as velvet does
@@ -360,7 +360,7 @@ void light() {
 	lit_ *= mix(1.0, rest_dim, 0.8);
 #endif
 #ifdef CROWN
-	float inn = LIGHT_IS_DIRECTIONAL ? exp(-sink * sun_way.x) : 1.0; lit_ = sun_att * LIGHT_COLOR / PI * corr * caus * mix(0.45, 1.0, open_) * pow(vec3(inn), vec3(0.75, 1.20, 0.85));
+	float inn = LIGHT_IS_DIRECTIONAL ? exp(-sink * sun_way.x) : 1.0; lit_ = sun_att * LIGHT_COLOR / PI * corr * caus * mix(along < 0.0 ? 0.45 : 0.68, 1.0, open_) * pow(vec3(inn), vec3(0.75, 1.20, 0.85));
 #ifdef SITS
 	lit_ *= mix(1.0, rest_dim, 0.8);
 #endif
