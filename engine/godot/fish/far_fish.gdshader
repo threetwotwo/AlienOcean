@@ -16,7 +16,7 @@ instance uniform float reach = 0.09;      // body lengths the tail swings out to
 uniform vec4 albedo : source_color = vec4(1.0); uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable; uniform float use_albedo_tex = 0.0;
 uniform int alpha_mode = 0; uniform float alpha_cut = 0.5; uniform float fin_see = 0.0; uniform float fin_see_alpha_min = 0.0; uniform float px_small_see = 0.0; uniform float cs_back_dark = 0.0;
 uniform float silver = 0.0; uniform float silver_diffuse = 0.3; uniform float silver_gain = 1.0; uniform float metallic = 0.0; uniform sampler2D metallic_tex : hint_default_white, filter_linear_mipmap, repeat_disable; uniform float use_mr_tex = 0.0;
-uniform float mirror_neutral = 0.0; uniform float mirror_lobe_small = 0.0;
+uniform float mirror_neutral = 0.0; uniform float mirror_lobe = 0.0; uniform float mirror_lobe_small = 0.0;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 const float TURN_S = 0.9;       // as far_life.gd
 
@@ -51,7 +51,7 @@ void fragment() {
 	EMISSION = coat * (cl_wpos.y < water_y ? creature_fill_veiled(water_y - cl_wpos.y, 0.5 + 0.5 * wn.y) : water_amb_ref);
 	if (sv > 0.0) {      // a silver side is a mirror that stands upright: it shows the level water, a little of that over and under it (creature_school mirror_lobe)
 		vec3 to = normalize(cl_wpos - INV_VIEW_MATRIX[3].xyz), pn = normalize(vec3(wn.x, 0.0, wn.z) + vec3(1e-4, 0.0, 0.0)), r = reflect(to, pn), env = vec3(0.0); vec2 h = normalize(r.xz + vec2(1e-5, 0.0)); float el = asin(clamp(r.y, -1.0, 1.0));
-		for (int i = -1; i <= 1; i++) { float e = clamp(el + 0.8 * float(i) * mirror_lobe_small, -1.55, 1.55); env += (2.0 - abs(float(i))) * 0.25 * creature_water_env_by(cl_wpos, vec3(h.x * cos(e), sin(e), h.y * cos(e)), 1.0); }
+		for (int i = -1; i <= 1; i++) { float e = clamp(el + 0.8 * float(i) * (mirror_lobe + mirror_lobe_small), -1.55, 1.55); env += (2.0 - abs(float(i))) * 0.25 * creature_water_env_by(cl_wpos, vec3(h.x * cos(e), sin(e), h.y * cos(e)), 1.0); }
 		EMISSION += sv * silver_gain * mix(col.rgb, vec3(dot(col.rgb, LUMA)), mirror_neutral) * (1.0 - see) * env;
 	}
 	if (see > 0.0) EMISSION += see * creature_water_env_by(cl_wpos, cl_wpos - INV_VIEW_MATRIX[3].xyz, 1.0);

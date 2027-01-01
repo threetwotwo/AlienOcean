@@ -80,7 +80,7 @@ func _dress(g: Group, bodies: Dictionary) -> void:
 ## The small body: the school's fish once more, with the fewest triangles that still have its outline, its fins and its stripes (fish/far_mesh.gd LEAST), in a shader that puts each fish in its place by itself. It
 ## takes its coat and the light by the same numbers as the school's. (Until 1 Jan 2027 a body of its own: four rings of four corners and a tail, painted corner by corner. No fins, no stripes, a hard
 ## line where its lower half fell into shade, a dark tail: a pasted shape, whatever light it had.)
-const COAT := ["albedo", "albedo_tex", "use_albedo_tex", "alpha_mode", "alpha_cut", "fin_see", "fin_see_alpha_min", "px_small_see", "cs_back_dark", "silver", "silver_diffuse", "silver_gain", "metallic", "metallic_tex", "use_mr_tex", "mirror_neutral", "mirror_lobe_small", "cl_small_thing", "cl_own_fill", "cl_veil_bounce", "cl_shadow", "cl_f0", "cl_spec_own", "cl_spec_rough_min", "cl_bands", "cl_flat", "cl_shade", "caustic_strength"]
+const COAT := ["albedo", "albedo_tex", "use_albedo_tex", "alpha_mode", "alpha_cut", "fin_see", "fin_see_alpha_min", "px_small_see", "cs_back_dark", "silver", "silver_diffuse", "silver_gain", "metallic", "metallic_tex", "use_mr_tex", "mirror_neutral", "mirror_lobe", "mirror_lobe_small", "cl_small_thing", "cl_own_fill", "cl_veil_bounce", "cl_shadow", "cl_f0", "cl_spec_own", "cl_spec_rough_min", "cl_bands", "cl_flat", "cl_shade", "caustic_strength"]
 func _small(m: Mesh) -> ArrayMesh:
 	var f := FarFish.of(m, FarFish.LEAST)
 	for k in f.get_surface_count():

@@ -304,7 +304,9 @@ global uniform float water_alive;      // glowing plankton: how bright the eye s
 #define cl_wakes COLOR.a      // (how much of it this fish wakes: with its speed. In the free fourth of the mesh's colour, whose slot is Godot's own: a varying more did not fit the Mac, tests/test_shader_slots.gd)
 global uniform vec4 ship_lens;      // the ship's glass ball: its middle, its radius (look/ship_lens.gdshaderinc)
 // In two passes: the first takes from the picture what the web keeps back, colour by colour (FIN_DIM, blend_mul), so a yellow fin lets yellow through; the second adds the fin's own light. The first writes
-// depth, so where a pair of fins overlaps only the nearer one's light is added
+// depth, so where a pair of fins overlaps only the nearer one's light is added. What both keep back was taken twice, if the farther one came first: a dark leaf with a hard edge inside every belly fin (1 Jan).
+// So the fish's far fin of a pair, as this eye sees it, is left out of the first pass, and dims the picture in the second: every colour as its most kept one, and what it lets through of the others comes from the water behind it (PAIR_OFF: a fin this far off the fish's middle is one of a pair, body lengths)
+const float PAIR_OFF = 0.004;
 const vec3 THROUGH_WEB = vec3(0.80, 0.25, 0.8);
 const vec2 THROUGH_DEEP = vec2(0.3, 0.8);      // DEFAULT: how far under the wave the eye must be: from | whole (m)
 bool fin_laid_over(vec3 eye, vec3 at, float size) {
@@ -981,10 +983,14 @@ void fragment() {
 		}
 	}
 #ifdef FIN_THROUGH
-	float cover = clamp((col.a - alpha_cut) / max(fwidth(col.a), 1e-4) + 0.5, 0.0, 1.0), over_ = 0.0; vec3 through_ = vec3(0.0);      // (a soft edge, where the cut one has steps)
+	float cover = clamp((col.a - alpha_cut) / max(fwidth(col.a), 1e-4) + 0.5, 0.0, 1.0), over_ = 0.0; bool far_fin; vec3 through_ = vec3(0.0);      // (a soft edge, where the cut one has steps)
 	if (cover <= 0.0) discard;
 	{ vec3 eye = INV_VIEW_MATRIX[3].xyz; float px = fin_through_bl * abs(PROJECTION_MATRIX[1][1]) * 0.5 * VIEWPORT_SIZE.y / max(distance(eye, cl_wpos), 1e-3);
-		over_ = smoothstep(1.1, 1.5, px / max(fin_through_px, 1.0)) * smoothstep(THROUGH_DEEP.x, THROUGH_DEEP.y, water_y + sea_eye_wave - eye.y); }
+		over_ = smoothstep(1.1, 1.5, px / max(fin_through_px, 1.0)) * smoothstep(THROUGH_DEEP.x, THROUGH_DEEP.y, water_y + sea_eye_wave - eye.y);
+		far_fin = abs(cl_side.w) > PAIR_OFF && (dot(normalize(cl_side.xyz), eye - cl_wpos) + cl_side.w * fin_through_bl) * cl_side.w < 0.0; }
+#ifdef FIN_DIM
+	if (far_fin) discard;
+#endif
 #else
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
@@ -1119,9 +1125,13 @@ void fragment() {
 			float w = min(mirror_lobe + mirror_lobe_px * length(fwidth(normalize(cl_pn.xyz))) + mirror_lobe_small * cl_small, 1.2);
 			vec2 hz = normalize(rr.xz + vec2(1e-5, 0.0)); float el = asin(clamp(rr.y, -1.0, 1.0));
 			env = vec3(0.0);
-			for (int i = -2; i <= 2; i++) {
-				float e = clamp(el + float(i) * 0.5 * w, -1.55, 1.55);
-				env += (3.0 - abs(float(i))) * creature_water_env_by(cl_wpos, vec3(hz.x * cos(e), sin(e), hz.y * cos(e)), tir);
+			// The six looks stand still in the water, three above the level line and three below it at the most even spacing, and the fish's lean only weighs them (their weights add up to 9 at
+			// every lean). Until 2 Jan they leaned with the skin: where one of them crossed from open water to sand a third of the mirror changed at once, a crusty line along every silver side
+			float d = 0.5 * w, k0 = floor(el / d - 2.5) + 0.5;
+			for (int i = 0; i < 6; i++) {
+				float e = (k0 + float(i)) * d, m = max(3.0 - abs(e - el) / d, 0.0);
+				e = clamp(e, -1.55, 1.55);
+				env += m * creature_water_env_by(cl_wpos, vec3(hz.x * cos(e), sin(e), hz.y * cos(e)), tir);
 			}
 			env /= 9.0;
 		} else env = creature_water_env_by(cl_wpos, rr, tir);
@@ -1321,6 +1331,7 @@ void fragment() {
 		vec3 eye = INV_VIEW_MATRIX[3].xyz, d = cl_wpos - eye; float L = max(length(d), 1e-3); vec3 left = exp(-w_c_eye() * L);
 		ALBEDO *= left; cl_dalb *= left; cl_mir.rgb *= left; EMISSION = EMISSION * left + (1.0 - through_) * w_glow(d / L, max(water_y - eye.y + sea_eye_wave, 0.0), L) * w_silt_glow(L) * place_speck(cl_wpos);
 		ALPHA = 0.0; PREMUL_ALPHA_FACTOR = cover;      // (adds only)
+		if (far_fin) { float least = min(through_.r, min(through_.g, through_.b)); ALPHA = cover * (1.0 - least); EMISSION += (through_ - least) * left * creature_water_env(cl_wpos, d / L); }
 	}
 #endif
 #endif
