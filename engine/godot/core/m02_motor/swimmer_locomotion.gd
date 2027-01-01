@@ -1039,6 +1039,8 @@ const FLOOR_K := 6.0                      # 1/s: ... and a faster approach is ea
 const FLOOR_HOLD_K := 4.0                 # 1/s: let go in her trim, her vertical speed goes to her rise to the plane (or to none over it) at this rate (with FLOOR_T, critically damped)
 const FLOOR_ZONE := Vector2(0.95, 1.35)   # m: her centre over the sand: let go under x she keeps her trim, over y she floats (upright, the float's feet hang 0.75 m under her centre)
 const FLOOR_TREAD := 0.75                 # m: the plane keeps her eye this far under the water (shallows: she is not lifted into the tread's band, 0.56)
+const FLOOR_GOES := Vector2(0.20, 0.60)   # m/s along her heading: so fast she swims at what lies ahead, no longer hangs before it
+const FLOOR_STEEP := Vector2(0.45, 0.75)  # rad: a floor that rises ahead so gently .. a wall
 const FLOOR_RAY_UP := 0.42               # m: she looks for the floor ahead from this far over her eye (the swim sphere's top, player_body)
 const FLOOR_CEIL := 0.48                  # m: ... and this far under a ceiling, here or ahead (a cave, a tube: the swim sphere's 0.42 at her eye, player_body, and a little; motor T5 / stress B29)
 const DIVE_PITCH := 0.96                  # rad: head first, a dive with the stick let go leans along her heading to 55 deg
@@ -1456,6 +1458,13 @@ func _floor_sense(sdt: float, env: Dictionary, up: float, fy_here: float, n_here
 		# (from her swim sphere's top: nothing between it and her eye can be over her, and a lip a few cm over her eye, a
 		# tube's mouth, is the floor she swims onto)
 		fy_ahead = env.floor_under.call(pos.x + fh.x * look, pos.z + fh.z * look, pos.y + FLOOR_RAY_UP)
+	# (2 Jan 2027, found by the animal homes' thread: hanging still beside a leaning tree she was lifted 7 m in 15 s) ROOT: what lay `look` ahead was a floor to her whether she went there or not. The tree's bark at the height
+	# of her head was "the floor", she rose over it, and there saw the next piece. What rises gently from under her is her floor also at rest; what rises steeply is one only to her who swims at it, or means to (her face against a cave's mouth, B29)
+	if not config.thalassa_exact and is_finite(fy_ahead) and fy_ahead > fy_here:
+		var goes := maxf(smoothstep01(FLOOR_GOES.x, FLOOR_GOES.y, vel.x * fh.x + vel.z * fh.z), smoothstep01(0.05, 0.3, float(asked))); var steep := smoothstep01(FLOOR_STEEP.x, FLOOR_STEEP.y, atan2(fy_ahead - fy_here, look)) if is_finite(fy_here) else 1.0
+		if goes < 1.0 and steep < 1.0 and env.has("floor_under"):      # (gently all the way, or a knob that stands there by itself?)
+			var half: float = env.floor_under.call(pos.x + fh.x * look * 0.5, pos.z + fh.z * look * 0.5, pos.y + FLOOR_RAY_UP); steep = maxf(steep, 1.0 - smoothstep01(0.10, 0.35, (half - fy_here) / (fy_ahead - fy_here)))
+		var counts := maxf(goes, 1.0 - steep); fy_ahead = lerpf(fy_here, fy_ahead, counts) if is_finite(fy_here) else (fy_ahead if counts > 0.5 else -INF)
 	floor_seen = maxf(fy_here, fy_ahead) if is_finite(fy_ahead) else fy_here
 	_floor_ceil = INF
 	if env.has("ceiling_height"):
