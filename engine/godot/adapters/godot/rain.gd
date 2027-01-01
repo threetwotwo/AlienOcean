@@ -6,7 +6,7 @@ class_name Rain extends Node3D
 const FULL := 50.0          # mm an hour = 1
 const SOFT := 6.0           # s in which the rain changes
 const LEAN := 1.25          # the most it leans: m sideways for each m fallen (the far curtains lean .6 to 1.5)
-const FALL := [4000, 24000, 22000]; const HITS := [3600, 4232, 4500]      # 4 nets of 30 x 30 squares, 2 of 46 x 46 (look/rain_splash.gdshader), and the far ones
+const FALL := [5000, 36000, 30000]; const HITS := [3600, 4232, 4500]      # 4 nets of 30 x 30 squares, 2 of 46 x 46 (look/rain_splash.gdshader), and the far ones
 static var now: Rain = null
 var mm_h := 0.0; var mm_now := 0.0; var wind := Vector2.ZERO; var clock := 0.0; var lean := Vector2.ZERO      # lean: m sideways for each m fallen; mm_h is what is asked for; wind: world x, z, m/s
 var fall := MeshInstance3D.new(); var hits := MeshInstance3D.new(); var _eye := Vector3.INF; var _storm := false

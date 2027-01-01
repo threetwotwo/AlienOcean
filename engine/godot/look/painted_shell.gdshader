@@ -89,9 +89,9 @@ void fragment() {
 	}
 	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open * step(dry_r, length(v_at)); base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
 #ifdef WET
-	float wet_f = 0.0, above_ = smoothstep(-0.02, 0.03, wpos.y - water_y); if (above_ > 0.0 && length(v_at) > dry_r) {      // what the sea or the rain left on it (look/wet.gdshaderinc)
+	float wet_f = 0.0, wet_b = 0.0, above_ = smoothstep(-0.02, 0.03, wpos.y - water_y); if (above_ > 0.0 && length(v_at) > dry_r) {      // what the sea or the rain left on it (look/wet.gdshaderinc)
 		vec3 own_ = normalize(transpose(mat3(MODEL_MATRIX)) * nw), up_ = normalize(vec3(0.0, 1.0, 0.0) * mat3(MODEL_MATRIX)); float px_ = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); px_ /= max(sqrt(clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 0.35);
-		WetSkin q = wet_skin(v_at + part_at, own_, up_, smoothstep(0.45, 0.75, sur.x) * (1.0 - metal), px_); wet_f = q.film * above_; dust *= 1.0 - q.held;
+		WetSkin q = wet_skin(v_at + part_at, own_, up_, smoothstep(0.45, 0.75, sur.x) * (1.0 - metal), px_); wet_f = q.film * above_; wet_b = q.edge * above_; dust *= 1.0 - q.held;
 		base = mix(base, base * (0.42 + 0.35 * base), q.deep * above_);      // (light that goes in comes out less often, and deeper: Lekner & Dorf 1988)
 		vec3 tilt_ = mat3(MODEL_MATRIX) * q.lean; base *= 1.0 - above_ * q.bead * (0.10 + 0.62 * smoothstep(0.35, 0.95, q.edge) * clamp(0.55 - 0.45 * tilt_.y, 0.0, 1.0) - 0.30 * smoothstep(0.1, 0.5, -tilt_.y) * (1.0 - smoothstep(0.55, 0.9, q.edge)));      // (a drop is a lens: it gathers the sky's light on its lower half, inside a dark rim)
 		//DEBUG base = wet_here(v_at + part_at, own_); 
@@ -120,7 +120,7 @@ void fragment() {
 		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO *= fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; }
 #ifdef WET
-	if (wet_f > 0.0) EMISSION += air_ * (0.02 + 0.98 * pow(1.0 - nv, 5.0)) * wet_f * sa * open;      // the sky in the water's skin
+	if (wet_f > 0.0) EMISSION += (air_ * (0.02 + 0.98 * pow(1.0 - nv, 5.0)) * wet_f + wet_glint(nw, (INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz) * wet_b) * sa * open;      // the sky in the water's skin
 #endif
 	EMISSION += bounce * sa + base * sur.y * (0.35 * w_fill_at(z, 1.0) + vec3(lamp_k / max(water_exposure, 1e-12)));
 }

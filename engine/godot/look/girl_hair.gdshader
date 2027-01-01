@@ -135,7 +135,7 @@ void fragment() {
 	} else { EMISSION = base * w_fill_at(z, up) * form_at(nw, 0.0, base) + rim; ALBEDO = base; AO = 0.0; }
 	EMISSION += bounce * sa;
 #ifdef WET
-	if (held_ > 0.0) { float c_ = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))); EMISSION += held_ * 0.20 * pow(max(1.0 - c_ * c_, 0.0), 8.0) * (0.35 + 0.65 * smoothstep(-0.2, 0.5, s.y + s.z)) * smoothstep(-0.3, 0.6, nw.y) * wet_sky(vec3(nw.x, 0.6, nw.z)) * sa; }
+	if (held_ > 0.0) { float c_ = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))); EMISSION += held_ * 0.55 * pow(max(1.0 - c_ * c_, 0.0), 8.0) * (0.35 + 0.65 * smoothstep(-0.2, 0.5, s.y + s.z)) * smoothstep(-0.3, 0.6, nw.y) * wet_sky(vec3(nw.x, 0.6, nw.z)) * sa; }
 #endif
 	if (soft_k > 0.0) { float ch = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))) + own_shine * (UV2.x - 0.5); EMISSION += soft_k * sheen * pow(max(1.0 - ch * ch, 0.0), sheen_e) * smoothstep(-0.2, 0.8, nw.y) * base * mix(vec3(1.0), honey, 0.45) * w_fill_at(z, 1.0) * (0.3 + 0.7 * sa); }
 	if (edge_k > 0.0) EMISSION += edge_k * (1.0 + moon_rim) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 4.0, vec3(1.0), 0.25) * w_fill_at(z, 1.0);

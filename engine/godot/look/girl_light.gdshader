@@ -135,9 +135,9 @@ void fragment() {
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(mix(0.85, mix(0.62, 0.66 - 0.32 * v_coat.r, coat_k), skin_v), mix(0.42, 0.25, skin_v), kind.r);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 #ifdef WET      // wet cloth is darker, deeper and shines; on skin and on the cloth's finish the water stands in beads
-	float above_ = smoothstep(-0.02, 0.03, wpos.y - water_y), held_ = wet_own.x * above_, film_ = held_ * mix(0.22, 0.45, skin_v) * (0.6 + 0.4 * smoothstep(0.0, 0.8, wet_own.y)); vec3 wet_n = NORMAL;
+	float above_ = smoothstep(-0.02, 0.03, wpos.y - water_y), held_ = wet_own.x * above_, film_ = held_ * mix(0.75, 0.60, skin_v) * (0.6 + 0.4 * smoothstep(0.0, 0.8, wet_own.y)); vec3 wet_n = NORMAL, glint_ = vec3(0.0);
 	base = mix(base, base * mix(0.45 + 0.35 * base, vec3(0.90), skin_v), held_); ALBEDO = base; ROUGHNESS = mix(ROUGHNESS, mix(0.34, 0.24, skin_v), held_ * 0.8);
-	if (wet_sheet > 0.0 && far < 0.5 && held_ > 0.01) { float px_ = length(VERTEX) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(sqrt(clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 0.35); vec4 b_ = wet_sheet_beads(UV, held_ * mix(0.60, 0.50, skin_v), px_, mix(1.0, 0.72, skin_v)); wet_n = normalize(NORMAL + (TANGENT * b_.x + BINORMAL * b_.y) * b_.a); film_ = max(film_, b_.a); NORMAL = wet_n; nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float e_ = smoothstep(0.35, 1.2, length(b_.xyz)) * b_.a; base *= 1.0 - 0.60 * e_ * smoothstep(0.5, -0.5, nw.y); base += b_.a * (1.0 - e_) * smoothstep(0.1, -0.5, nw.y) * 0.35 * base; ALBEDO = base; }
+	if (wet_sheet > 0.0 && far < 0.5 && held_ > 0.01) { float px_ = length(VERTEX) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(sqrt(clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 0.35); vec4 b_ = wet_sheet_beads(UV, held_ * mix(0.60, 0.30, skin_v), px_, mix(1.0, 0.95, skin_v)); wet_n = normalize(NORMAL + (TANGENT * b_.x + BINORMAL * b_.y) * b_.a); film_ = max(film_, b_.a); glint_ = wet_glint((INV_VIEW_MATRIX * vec4(wet_n, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz) * smoothstep(0.25, 0.8, length(b_.xyz)) * b_.a; NORMAL = wet_n; nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float e_ = smoothstep(0.35, 1.2, length(b_.xyz)) * b_.a; base *= 1.0 - 0.60 * e_ * smoothstep(0.5, -0.5, nw.y); base += b_.a * (1.0 - e_) * smoothstep(0.1, -0.5, nw.y) * 0.35 * base; ALBEDO = base; }
 #endif
 	vec3 nb = plane_k > 0.0 ? normalize(mix(nw, (INV_VIEW_MATRIX * vec4(normalize(v_n), 0.0)).xyz, big_n)) : nw;      // a painter sees the big form, not every dent
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
@@ -158,7 +158,7 @@ void fragment() {
 	EMISSION += bounce * sa + mix(base * glow_k * kind.g, blood_k * vec3(1.0, 0.27, 0.16) * kind.g + 0.25 * base * vec3(1.0, 0.5, 0.4) * kind.b, skin_v) * w_fill_at(z, 1.0);      // on skin: light that went in on either side comes back red where lip lies on lip (her paint is nearly black there), else her mouth is a hard black line
 	if (edge_k > 0.0) EMISSION += edge_k * (1.0 + moon_rim) * pow(1.0 - v_nv, 3.5) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 1.6, vec3(1.0), 0.35) * w_fill_at(z, 1.0);
 #ifdef WET
-	if (film_ > 0.0) EMISSION += wet_sky((INV_VIEW_MATRIX * vec4(reflect(-VIEW, wet_n), 0.0)).xyz) * (0.02 + 0.98 * pow(1.0 - clamp(dot(wet_n, VIEW), 0.0, 1.0), 5.0)) * film_ * sa * (1.0 - kind.b);
+	if (film_ > 0.0) EMISSION += wet_sky((INV_VIEW_MATRIX * vec4(reflect(-VIEW, wet_n), 0.0)).xyz) * (0.02 + 0.98 * pow(1.0 - clamp(dot(wet_n, VIEW), 0.0, 1.0), 5.0)) * film_ * sa * (1.0 - kind.b) + glint_ * sa;
 #endif
 	if (coat_k > 0.0 && skin_v > 0.5) {      // the wet film: a soft mirror of the bright water above her, uneven as the skin is
 		vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz; float fz = 0.030 + (0.55 * v_coat.r) * pow(1.0 - nv, 4.0); float win = smoothstep(-0.25, 0.95, rw.y);

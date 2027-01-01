@@ -7,7 +7,7 @@ const S := 2.4
 ## from (right, up, back from the thing at 0, 0, 0 on the water), to, width of view
 const CAMS := {"window": [Vector3(6, -1.3, 14), Vector3(7.5, 0.6, 15.5), 70.0], "open": [Vector3(9, 1.7, 14), Vector3(13, 1.0, 40), 62.0], "near": [Vector3(6.4, 1.5, -6.5), Vector3(0.3, 0.55, 0), 24.0], "her": [Vector3(-2.35, 0.75, -1.1), Vector3(-2.6, 0.45, 0.6), 34.0], "face": [Vector3(-2.35, 0.7, -0.15), Vector3(-2.6, 0.62, 0.6), 26.0], "back": [Vector3(-2.2, 0.85, 1.8), Vector3(-2.6, 0.45, 0.6), 34.0], "burst": [Vector3(2.9, 0.75, 1.5), Vector3(1.8, 0.35, 0.3), 30.0], "belly": [Vector3(3.3, 0.45, 2.2), Vector3(2.0, 0.15, 0.6), 34.0], "seat": [Vector3(0, 0.85, 0.25), Vector3(0, 0.95, -3.0), 65.0], "pane": [Vector3(0.9, 1.6, -2.1), Vector3(0.3, 1.1, -0.8), 38.0], "bead": [Vector3(1.25, 1.95, 1.35), Vector3(0.75, 1.5, 0.75), 30.0], "side": [Vector3(3.2, 0.9, 1.6), Vector3(1.6, 0.35, 0.9), 34.0], "suit": [Vector3(3.75, 0.95, 0.75), Vector3(3.4, 0.78, 1.15), 34.0], "sea": [Vector3(0, 1.7, 0), Vector3(0, -1.2, -12), 62.0], "feet": [Vector3(0, 1.5, 0), Vector3(0, -0.6, -2.6), 55.0], "close": [Vector3(0, 0.55, 0), Vector3(0, -0.05, -1.2), 45.0], "up": [Vector3(0, 1.7, 0), Vector3(0, 6.0, -12), 70.0],
 	"ship": [Vector3(4.2, 1.9, -4.6), Vector3(0.6, 0.55, 0), 50.0], "hull": [Vector3(1.7, 1.9, 1.9), Vector3(0.2, 1.1, 0.5), 42.0], "glass": [Vector3(0.8, 1.2, -2.6), Vector3(0, 0.8, -0.6), 40.0], "atlas": [Vector3(4.1, 1.05, 0.5), Vector3(3.4, 0.75, 1.2), 42.0], "below": [Vector3(0, -1.6, 0), Vector3(0, 0.4, -3.0), 75.0]}
-var extra := {}; var wr: WorldRoot; var cam: Camera3D; var things := {}; var t := 0.0; var wait := 0; var jobs := []; var job := {}; var seen_ := {}; var film := int(_env("FILM", "0")); var shot := 0; var run := 0.0; var her: Node3D = null
+var extra := {}; var film_n := 0; var cam_now := ""; var wr: WorldRoot; var cam: Camera3D; var things := {}; var t := 0.0; var wait := 0; var jobs := []; var job := {}; var seen_ := {}; var film := int(_env("FILM", "0")); var shot := 0; var run := 0.0; var her: Node3D = null
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 func _initialize() -> void:
 	SkyMap.DRAFTS = true; root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
@@ -46,7 +46,8 @@ func _process(d: float) -> bool:
 	if wait > 0: wait -= 1; return false
 	if not job.is_empty():
 		root.get_texture().get_image().save_png(job.file); print("LAB saved ", job.file, " ", Time.get_ticks_msec() / 1000); job = {}
-		if film > 0: film -= 1; shot += 1; job = {"file": "%s/f_%04d.png" % [_env("OUT", _env("LIVE", "/tmp")), shot]}; return false
+		if film > 0: film -= 1; shot += 1; job = {"file": "%s/f_%s_%04d.png" % [_env("OUT", _env("LIVE", "/tmp")), cam_now, shot]}; return false
+		film = film_n; shot = 0
 	if jobs.is_empty():
 		if _env("LIVE", "") == "": quit(); return true
 		var go := _env("LIVE", "") + "/go"; RenderingServer.render_loop_enabled = false; while not FileAccess.file_exists(go): OS.delay_msec(200)
@@ -54,10 +55,10 @@ func _process(d: float) -> bool:
 		if not o is Dictionary: print("LAB cannot read that"); return false
 		if o.has("quit"): quit(); return true
 		_scan(); if o.has("mm"): wr.rain.set_now(float(o.mm))
-		_told(o); film = int(o.get("film", 0)); shot = 0; run = float(o.get("run", 0.0))
+		_told(o); film = int(o.get("film", 0)); film_n = film; shot = 0; run = float(o.get("run", 0.0))
 		for c in o.get("at", {}): var a_: Array = o.at[c]; extra[c] = [Vector3(a_[0], a_[1], a_[2]), Vector3(a_[3], a_[4], a_[5]), float(a_[6])]; jobs.append("%s:%s" % [c, o.get("name", "a")])
 		for c in o.get("cams", [] if o.has("at") else ["sea"]): jobs.append("%s:%s" % [c, o.get("name", "a")])
-	var q: PackedStringArray = (jobs.pop_front() as String).split(":"); _aim(extra.get(q[0], CAMS.get(q[0], CAMS.sea))); wait = 4 + int(run * 30.0); run = 0.0; job = {"file": "%s/%s_%s.png" % [_env("OUT", _env("LIVE", "/tmp")), q[1] if q.size() > 1 else _env("NAME", "a"), q[0]]}
+	var q: PackedStringArray = (jobs.pop_front() as String).split(":"); cam_now = q[0]; _aim(extra.get(q[0], CAMS.get(q[0], CAMS.sea))); wait = 4 + int(run * 30.0); run = 0.0; job = {"file": "%s/%s_%s.png" % [_env("OUT", _env("LIVE", "/tmp")), q[1] if q.size() > 1 else _env("NAME", "a"), q[0]]}
 	return false
 func _play(d: float) -> void:
 	if her != null and wait > 0:

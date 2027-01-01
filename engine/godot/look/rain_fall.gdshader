@@ -18,7 +18,7 @@ void vertex() {
 		e.xy += d * c.y * (len + wide) + vec2(-d.y, d.x) * c.x * wide; POSITION = PROJECTION_MATRIX * vec4(e, 1.0);
 		vec3 V = normalize(p - cam), L = normalize(water_sun_air); vec3 up = sky_dome_nits(normalize(vec3(V.x * 0.5, 1.0, V.z * 0.5))), on = sky_dome_nits(normalize(vec3(V.x, 0.45, V.z)));
 		float cs = dot(V, L); col_ = (up * 0.45 + on * 0.50) * mix(0.85, 1.35, g.y) + step(0.0, L.y) * water_sun_lux * vec3(1.0, 0.95, 0.86) * (0.012 + 0.5 * pow(max(cs, 0.0), 24.0)) * 0.3;
-		k_ = vec3(clamp(strong * much * edge * smoothstep(0.45, 1.5, z) * mix(1.0, 0.3, smoothstep(2.0, 6.0, wide / px)) * (real / wide) * (box == 0 ? 0.62 : box == 1 ? 0.75 : 2.20), 0.0, 0.9), (len + wide) / wide, smoothstep(0.0, 0.004, blur));
+		k_ = vec3(clamp(strong * much * edge * smoothstep(0.45, 1.5, z) * mix(1.0, 0.3, smoothstep(1.2, 4.0, wide / px)) * (real / wide) * (box == 0 ? 0.40 : box == 1 ? 0.62 : 1.90), 0.0, 0.55), (len + wide) / wide, smoothstep(0.0, 0.004, blur));
 	}
 }
 void fragment() {

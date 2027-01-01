@@ -191,7 +191,7 @@ void fragment() {
 #ifdef SEA_TOUCH
 	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); S.xy += touch_top(wi.xy, tfp).yz;      // what breaks the surface leaves: dents, rings, wakes
 #endif
-	if (rain_k.x > 0.0) { vec3 rn_ = rain_rings(still, length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))); S.xy += rn_.xy * rain_roof(vec3(wi.x, water_y, -wi.y)); S.z += rn_.z; }      // rain seen from below: the same rings (look/rain_sea.gdshaderinc)
+	if (rain_k.x > 0.0) { vec3 rn_ = rain_rings(still, length(wi - cam) * 0.0016 / clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); S.xy += 0.55 * rn_.xy * rain_roof(vec3(wi.x, water_y, -wi.y)); S.z += rn_.z * 0.5 + 0.0035 * rain_k.x * min(1.0, 12.0 * dot(rn_.xy, rn_.xy)); }      // rain seen from below: the same rings (look/rain_sea.gdshaderinc)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam) * 1.4 / max(wi.z - cam.z, 1.4)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
