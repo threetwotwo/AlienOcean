@@ -2,11 +2,26 @@
 // 0.2.0 (28 Dec 2026). Gary: "10/10 sea foam too. For wakes or floating things". Behind a real ferry the water is white from edge to edge where the screws have been, then it opens: holes that grow and run together, pale green
 // where air still hangs under them, threads at last (plans/bubbles_dec27/storm/REAL_STORM.md RS8). The same lace as the open sea's (look/sea_foam_lace), in the body's own size: a swimmer's cells are a hand wide, a ship's a metre
 // 0.4.0: SEA_TOUCH_CLOUD (adapters/godot/sea_touch.gd CLOUD): the everyday sea too draws what a body leaves as cloud foam
+// 0.5.0 (2 Jan 2027; Gary: "Girl doesn’t make her own wake yet?"): SEA_WAKES: the net, its holes and threads are in the pool's own map now, where moving water made them (look/sea_touch_wake.glsl); here only the bubbles are added that are finer than its texels, by the same hand as the storm's near foam
+#ifdef SEA_WAKES
+#include "res://look/foam_near.gdshaderinc"
+#endif
 #ifdef SEA_TOUCH_CLOUD
 #include "res://look/foam_cloud.gdshaderinc"
 #endif
-void touch_foam(inout SeaFoam f, vec2 x, float fp) {
-	vec4 w = touch_white(x); if (w.x < 0.004) return;
+void touch_foam(inout SeaFoam f, vec2 x, float fp, float air_) {      // air_: how much hangs under the surface there (touch_all)
+	vec4 w = touch_white(x); f.plume = max(f.plume, 0.90 * smoothstep(0.02, 0.85, air_)); if (w.x < 0.004) return;
+#ifdef SEA_WAKES
+	{
+		float sz_ = max(sea_touch_at2.z, 1.0), k_ = 2.3 / sz_, m_ = smoothstep(0.05, 1.15, w.x); vec2 hem_; vec4 l_ = foam_lace(x * k_, m_, fp * k_, hem_);
+		float far_ = smoothstep(0.02, 0.08, fp / sz_), foam_ = mix(0.97 * l_.x, m_ * mix(0.7, 0.95, m_), far_) * smoothstep(0.02, 0.10, w.x), own_ = foam_ / max(max(foam_, f.foam), 1e-4), rise_ = clamp(0.02 + 1.2 * l_.y, 0.03, 1.0);
+		if (foam_ >= f.foam) { vec2 wd = sea_wind.xy, sl = 1.3 * l_.zw * (1.0 - far_); f.body = vec4(dot(sl, wd), dot(sl, vec2(-wd.y, wd.x)), mix(foam_crease(rise_), 1.0, far_), foam_); }
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+		f.milk = max(f.milk, 0.8 * smoothstep(0.02, 0.85, air_));
+#endif
+		f.thick = mix(f.thick, mix(0.35, 1.0, smoothstep(0.1, 0.7, l_.y)), own_); f.young = mix(f.young, clamp(0.4 + 0.6 * w.y, 0.0, 1.0), own_); f.foam = max(f.foam, foam_); return;
+	}
+#endif
 	vec2 p = x - 0.4 * w.zw; float sz = max(sea_touch_at2.z, 1.0), size = 0.115 * pow(sz, 1.6);      // (the pattern rides with the water that carries it)
 	float c = clamp(w.x * (0.80 + 0.45 * (sf_vn(p / (0.42 * sz), 3u) - 0.5) * (1.0 - smoothstep(0.4, 1.6, fp / (0.42 * sz)))), 0.0, 1.2); c *= mix(1.0, smoothstep(0.10, 0.60, c), clamp(1.6 * w.y, 0.0, 1.0)); float gather = 0.75 * smoothstep(0.7, 0.15, w.x);      // thick here, thin there; the older the more it has drawn together. (New foam has a ragged edge and no net round it: a net takes time)
 #if defined(WHITE_VEIL) || defined(SEA_TOUCH_CLOUD)

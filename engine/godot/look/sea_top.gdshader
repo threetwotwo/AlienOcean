@@ -148,7 +148,7 @@ void fragment() {
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, 0.0, 0.0, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 #endif
 #ifdef SEA_TOUCH
-	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec2 tsl = touch_top(wi.xy, tfp).yz;
+	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec4 tal = touch_all(touch_xy(wi.xy, still), tfp); vec2 tsl = tal.yz;
 #ifdef WAKE_HERE
 	tsl += wake_slope(still, tfp);
 #endif
@@ -174,17 +174,21 @@ void fragment() {
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #endif
 #ifdef SEA_TOUCH
-	touch_foam(fo, wi.xy, tfp);
+	touch_foam(fo, touch_xy(wi.xy, still), tfp, tal.w);
 #endif
 #if defined(WAKE_HERE) || defined(SEA_BOIL)
 	boil_foam(fo, still, length(wi - cam) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))), 5.5, far_);
 #endif
 #ifndef WHITE_VEIL
+#ifdef SEA_WAKES
+	N = mix(sea_foam_bump(N, fo.foam, still), N, fo.body.w);
+#else
 	N = sea_foam_bump(N, fo.foam, still);
+#endif
 #endif      // (a storm's foam brings its own slope, fo.body. This one is taken from one block of four pixels to the next: on a steep wave seen along itself every rim of foam was a row of teeth)
 #ifdef WHITE_WATER
 	vec2 bs = ww_at.zw * fo.body.x + vec2(-ww_at.w, ww_at.z) * fo.body.y; vec3 Nf = normalize(rn - (0.75 * fo.body.w) * (bs.x * ta + bs.y * cross(rn, ta)));      // the puffs' own faces
-#elif defined(WHITE_HOLE)
+#elif defined(WHITE_HOLE) || defined(SEA_WAKES)
 	vec3 Nf = normalize(N - vec3((0.75 * fo.body.w) * (sea_wind.xy * fo.body.x + vec2(-sea_wind.y, sea_wind.x) * fo.body.y), 0.0));
 #endif
 	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);
@@ -500,6 +504,8 @@ void fragment() {
 		* mix(1.0, 0.30 + 0.70 * see, ww_w) + (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, (0.18 + 0.95 * mix(see, 1.0, 0.45 * fo.foam)) * (0.60 + 0.40 * max(Nf.z, -0.2)) * mix(1.0, 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w), ww_w) + sea_foam_plume_nits(fo, R) * (1.0 + 1.6 * fo.milk) + sf_alive(fo) + glow) * water_exposure;      // (see: how much of the sky this spot sees. White water is a body with light on it, dark under the lip; in its creases its own white walls light each other, a crease was a thin black line)
 #elif defined(WHITE_HOLE)
 		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * 0.7 + sf_alive(fo) + glow) * water_exposure;
+#elif defined(SEA_WAKES)
+		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * 1.8 + sf_alive(fo) + glow) * water_exposure;
 #else
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + sf_alive(fo) + glow) * water_exposure;
 #endif

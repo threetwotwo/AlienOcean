@@ -3,7 +3,8 @@
 ## for the ripples right where the water is touched, 20 m, and 72 m for the long waves of ships and leaps.
 ## Every wave runs at its own true speed (look/sea_touch_run.glsl): plain wave steps would let all of them run alike, with no trains of ripples and no V behind a swimmer.
 ## One step a picture at most, none while it sleeps. adapters/godot/sea_touch.gd feeds it and says when it sleeps.
-##   add(place, depth m, volume m3)  whiten(place, radius m, cover)  step(dt)
+##   add(place, depth m, volume m3)  whiten(place, radius m, cover)  stir(from, to, radius, how near the top, boil m/s, air 0..1)  step(dt)
+## 0.5.0 (2 Jan 2027; Gary: "Girl doesn’t make her own wake yet?"): WAKE, water that is dragged along, boils and carries its foam (look/sea_touch_wake.glsl). AO_SWIM_WAKE=0: as before, rings and short-lived foam only
 class_name TouchPool
 extends RefCounted
 
@@ -13,6 +14,11 @@ const SIZE := [5.0, 20.0, 72.0]      # m; waves up to .5 m live in the first, up
 const SRC := 96
 const FOAM := 96
 const MIPS := 5
+const STIR := 32
+const UBO := 28 + (SRC + FOAM) * 4 + 8 + STIR * 8
+static var WAKE := OS.get_environment("AO_SWIM_WAKE") != "0"
+var wide := 0.6             # m: how wide a wake the body nearest the eye leaves (SeaTouch._follow): its domes, holes and widening are in this size
+var law := Vector4(0.32, 2.4, 2.6, 0.16)      # how hard it boils (x the speed; SeaTouch uses it), foam's life s, the air's life s, foam a second from the air below
 var scale := 1.0            # how many times larger the squares are: a ship of 60 m makes waves and foam a swimmer's 72 m cannot hold (SeaTouch._follow; changed only with fresh = true)
 var depth := 8.0            # m of water under it
 var middle := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]      # island x, y
@@ -21,11 +27,12 @@ var white := Texture2DArrayRD.new()             # cover, fresh, carried x, y
 var ready_ok := false
 var steps := 0
 var fresh := true           # the next step starts from still water
-var _was := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]; var _src := PackedFloat32Array(); var _foam := PackedFloat32Array()
+var _was := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]; var _src := PackedFloat32Array(); var _foam := PackedFloat32Array(); var _stir := PackedFloat32Array(); var _clock := 0.0
 var rd: RenderingDevice
 var _pipe := {}; var _sh := {}; var _rids := []
 var _state: RID; var _work: RID; var _done: RID; var _top: RID; var _fa: RID; var _fb: RID; var _ubo: RID; var _lin: RID
 var _s_press: RID; var _s_fft := []; var _s_run: RID; var _s_lay: RID; var _s_mip := []
+var _aa: RID; var _ab: RID; var _dome: RID; var _s_wake: RID
 
 func _init() -> void: RenderingServer.call_on_render_thread(_init_rd)
 
@@ -37,31 +44,37 @@ func dimple(p: Vector3, s: float, a: float) -> void:
 func room() -> int: return SRC - _src.size() / 4
 func whiten(p: Vector3, r: float, cover: float) -> void:
 	if _foam.size() < FOAM * 4 and cover > 0.0: _foam.append_array([p.x, -p.z, r, cover])
+func stir(a: Vector3, b: Vector3, r: float, near: float, boil: float, air: float) -> void:
+	if WAKE and _stir.size() < STIR * 8: _stir.append_array([a.x, -a.z, b.x, -b.z, r, near, boil, air])
 func busy() -> bool: return not _src.is_empty() or not _foam.is_empty()
 
 func step(dt: float) -> void:
 	if not ready_ok: return
-	var v := PackedFloat32Array(); v.resize(28 + (SRC + FOAM) * 4)
+	var v := PackedFloat32Array(); v.resize(UBO)
 	if fresh: _was = middle.duplicate()
 	for l in NL: v[l * 4] = middle[l].x; v[l * 4 + 1] = middle[l].y; v[l * 4 + 2] = SIZE[l] * scale; v[l * 4 + 3] = dt; v[12 + l * 4] = _was[l].x; v[13 + l * 4] = _was[l].y
 	v[24] = _src.size() / 4; v[25] = _foam.size() / 4; v[26] = depth; v[27] = 1.0 if fresh else 0.0; _was = middle.duplicate()
 	for i in _src.size(): v[28 + i] = _src[i]
 	for i in _foam.size(): v[28 + SRC * 4 + i] = _foam[i]
-	_src.clear(); _foam.clear(); fresh = false; steps += 1
+	var k := 28 + (SRC + FOAM) * 4; _clock = fmod(_clock + dt, 1024.0); v[k] = _stir.size() / 8; v[k + 1] = wide; v[k + 2] = _clock; for i in 4: v[k + 4 + i] = law[i]
+	for i in _stir.size(): v[k + 8 + i] = _stir[i]
+	_src.clear(); _foam.clear(); _stir.clear(); fresh = false; steps += 1
 	RenderingServer.call_on_render_thread(_run.bind(v, dt, depth, scale))
 
 func _run(v: PackedFloat32Array, dt: float, deep: float, sc: float) -> void:
 	rd.buffer_update(_ubo, 0, v.size() * 4, v.to_byte_array())
 	var g := N / 8; var cl := rd.compute_list_begin()
 	_go(cl, "press", _s_press, _pc([0, 0.0]), g, g)
+	if WAKE: for st in 2: _go(cl, "wake", _s_wake, _pc([st, 0.0]), g, g)
 	for ax in 2: _go(cl, "fft", _s_fft[0], _pc([ax, -1.0]), 1, N)
 	var p := PackedFloat32Array([sc, 0.0, dt, deep]).to_byte_array()
 	_go(cl, "run", _s_run, p, g, g)
 	for ax in 2: _go(cl, "fft", _s_fft[1], _pc([ax, 1.0]), 1, N)
-	_go(cl, "lay", _s_lay, _pc([0, 0.0]), g, g)
+	_go(cl, "lay", _s_lay, _pc([0, sc]), g, g)
 	for m in range(1, MIPS): _go(cl, "mip", _s_mip[m - 1], _pc([0, 0.0]), maxi((N >> m) / 8, 1), maxi((N >> m) / 8, 1))
 	rd.compute_list_end()
 	for l in NL: rd.texture_copy(_fb, _fa, Vector3.ZERO, Vector3.ZERO, Vector3(N, N, 1), 0, 0, l, l)
+	if WAKE: for l in NL: rd.texture_copy(_ab, _aa, Vector3.ZERO, Vector3.ZERO, Vector3(N, N, 1), 0, 0, l, l)
 
 func _pc(a: Array) -> PackedByteArray:
 	var b := PackedByteArray(); b.resize(16); b.encode_s32(0, a[0]); b.encode_float(4, a[1]); return b
@@ -90,26 +103,28 @@ func _slices(t: RID, m: int) -> Array:
 func _init_rd() -> void:
 	rd = RenderingServer.get_rendering_device()
 	if rd == null: return
-	for nm in ["press", "fft", "run", "lay", "mip"]:
-		var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = FileAccess.get_file_as_string("res://look/sea_touch_%s.glsl" % nm)
+	for nm: String in ["press", "fft", "run", "lay", "mip"] + (["wake"] if WAKE else []):
+		var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = FileAccess.get_file_as_string("res://look/sea_touch_%s.glsl" % nm).replace("#version 450", "#version 450\n#define SWIM_WAKE" if WAKE else "#version 450")
 		var sp := rd.shader_compile_spirv_from_source(src)
 		if sp.compile_error_compute != "": push_error("sea_touch_%s.glsl: %s" % [nm, sp.compile_error_compute]); return
 		_sh[nm] = rd.shader_create_from_spirv(sp, "sea_touch_" + nm); _pipe[nm] = rd.compute_pipeline_create(_sh[nm]); _rids.append(_pipe[nm]); _rids.append(_sh[nm])
 	var f32 := RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT; var f16 := RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
 	_state = _img(f32, 1, false); _work = _img(f32, 1, false); _done = _img(f32, 1, false); _top = _img(f16, MIPS, true); _fa = _img(f16, 1, true); _fb = _img(f16, 1, true)
-	_ubo = rd.uniform_buffer_create((28 + (SRC + FOAM) * 4) * 4); _rids.append(_ubo)
+	if WAKE: _aa = _img(f16, 1, true); _ab = _img(f16, 1, true); _dome = _img(f16, 1, false)
+	_ubo = rd.uniform_buffer_create(UBO * 4); _rids.append(_ubo)
 	var ss := RDSamplerState.new(); ss.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; ss.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	ss.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; ss.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; _lin = rd.sampler_create(ss); _rids.append(_lin)
 	_s_press = rd.uniform_set_create([_u(0, [_state]), _u(1, [_work]), _u(2, [_lin, _fa], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE), _u(3, [_fb]), _u(4, [_ubo], RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER)], _sh.press, 0)
 	_s_fft = [rd.uniform_set_create([_u(0, [_work])], _sh.fft, 0), rd.uniform_set_create([_u(0, [_done])], _sh.fft, 0)]
 	_s_run = rd.uniform_set_create([_u(0, [_work]), _u(1, [_done])], _sh.run, 0)
-	var a := _slices(_top, 0); _s_lay = rd.uniform_set_create([_u(0, [_done]), _u(1, [_state]), _u(2, a)], _sh.lay, 0)
+	var a := _slices(_top, 0); _s_lay = rd.uniform_set_create([_u(0, [_done]), _u(1, [_state]), _u(2, a)] + ([_u(3, [_dome]), _u(4, [_lin, _ab], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE)] if WAKE else []), _sh.lay, 0)
 	for m in range(1, MIPS): var b := _slices(_top, m); _s_mip.append(rd.uniform_set_create([_u(0, a), _u(1, b)], _sh.mip, 0)); a = b
+	if WAKE: _s_wake = rd.uniform_set_create([_u(0, [_state]), _u(1, [_work]), _u(2, [_lin, _fa], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE), _u(3, [_fb]), _u(4, [_ubo], RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER), _u(5, [_lin, _aa], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE), _u(6, [_ab]), _u(7, [_dome])], _sh.wake, 0)
 	top.texture_rd_rid = _top; white.texture_rd_rid = _fa; ready_ok = true
 
 ## tests (slow): what lies there now, four numbers a texel
 func read(which: String, l: int) -> PackedFloat32Array:
-	var d := rd.texture_get_data({"state": _state, "top": _top, "white": _fa}[which], l)
+	var d := rd.texture_get_data({"state": _state, "top": _top, "white": _fa, "run": _aa}[which], l)
 	if which == "state": return d.to_float32_array()
 	var o := PackedFloat32Array(); o.resize(N * N * 4)
 	for i in o.size(): o[i] = d.decode_half(i * 2)

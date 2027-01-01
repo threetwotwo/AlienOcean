@@ -371,6 +371,13 @@ func drift_at(gx: float, gz: float) -> Vector3:
 		for k in 3: var r := (_disp_tap(k, X, 2.0) - _disp_tap(k, X, 1.0)) / d; o += Vector3(r.x * float(w[k]), r.z, -r.y * float(w[k]))
 	_hb_mutex.unlock(); return o
 
+## how far the waves have pushed the water that is drawn at Godot (x, z) from where it rests, island m: a wake laid down at rest is carried by the waves like the open sea's own foam (SeaTouch). 0 where no waves break
+func push_at(gx: float, gz: float) -> Vector2:
+	if not params.get("breakers", false): return Vector2.ZERO
+	_hb_mutex.lock(); var o := Vector2.ZERO
+	if _hb_t >= 0.0 and _hb.size() > 2 and _hb[2].size() >= NS * NS * 8 and _hb[1].size() >= NS * NS * 8 and _hb[0].size() >= NS * NS * 8: var q := _storm_rest(Vector2(gx, -gz), _on_to_now()); o = Vector2(gx - q.x, -gz - q.y)
+	_hb_mutex.unlock(); return o
+
 func _run(t: float) -> void:
 	var v := PackedFloat32Array()
 	for x in _spec + [patch, ring_hi, Vector4(t, SeaSpectrum.T_REPEAT, float(params.get("heap", 1.0)) - 1.0, 1.0 if self_test else 0.0)]:

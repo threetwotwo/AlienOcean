@@ -24,7 +24,7 @@ void vertex() {
 		float a = sp_gather(6.2831853 * (float(j) + h1) / float(EACH), q, 0.6), f = sp_finger(a, q), sp = q.u * f * mix(0.45, 0.95, h2); bool root = wide_ > 0.5 && j < 3; if (root) sp *= 0.38;      // (three of a ship's stay low and dense: the white wall stands in the water, it does not hang over it)
 		vec3 d = sp_dir(a), v = q.v * 0.4 + sp * (cos(q.rise) * d + vec3(0.0, sin(q.rise), 0.0));
 		float k = mix(5.0, 1.5, wide_); vec3 air = wind * 0.75 + vec3(0.0, 9.81 / k - 1.3, 0.0);      // (so fine that it falls slowly, and off a small body it stops in the air at once: flung far it was a ball of cotton in the sky)
-		vec3 p = sp_fly(q.at + d * q.r * 0.9, v, k, t, air), w = sp_speed(v, k, t, air); float level = q.at.y + touch_top(vec2(p.x, -p.z), 0.05).x;
+		vec3 p = sp_fly(q.at + d * q.r * 0.9, v, k, t, air), w = sp_speed(v, k, t, air); float level = q.at.y + touch_top(vec2(p.x, -p.z) - sea_touch_rest.xy, 0.05).x;
 		float R = 0.30 * q.r + 0.03 + (0.045 * q.u) * mix(0.6, 1.3, h4) * (1.0 - exp(-1.1 * t)); float R0 = 0.30 * q.r + 0.03, thin = mix(1.0, pow(R0 / R, 1.6), wide_); R *= mix(1.0, 2.0, wide_ * hard);      // (what a ship's bow throws up is a wall of white, metres across. It holds the same water however wide it grows, so it thins as it spreads)
 		if (CAMERA_POSITION_WORLD.y > level) {
 			vec3 vp = (VIEW_MATRIX * vec4(p, 1.0)).xyz, vv = (VIEW_MATRIX * vec4(w, 0.0)).xyz; float z = -vp.z; if (z > 0.1) {

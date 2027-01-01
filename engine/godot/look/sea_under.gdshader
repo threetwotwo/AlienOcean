@@ -37,8 +37,8 @@ global uniform float sea_crest_glow;
 #include "res://look/sea_bathy.gdshaderinc"
 global uniform vec3 water_sun_air;      // toward the key body in air (Godot y-up)
 global uniform float water_sun_lux;     // its beam, lux on a surface facing it
-#if defined(WHITE_WATER) || defined(WHITE_HOLE)
-global uniform float water_sky_nits;   // (a storm's foam asks how closed the sky is)
+#if defined(WHITE_WATER) || defined(WHITE_HOLE) || defined(SEA_WAKES)
+global uniform float water_sky_nits;   // (near foam asks how closed the sky is)
 #endif
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
 #ifdef SEA_TOUCH
@@ -194,7 +194,7 @@ void fragment() {
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(max(water_under_lp, water_under_long), water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 #ifdef SEA_TOUCH
-	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); S.xy += touch_top(wi.xy, tfp).yz;
+	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec4 tal = touch_all(touch_xy(wi.xy, still), tfp); S.xy += tal.yz;
 #ifdef WAKE_HERE
 	S.xy += wake_slope(still, tfp);
 #endif
@@ -291,7 +291,7 @@ void fragment() {
 #endif
 	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
 #ifdef SEA_TOUCH
-	touch_foam(fo, wi.xy, tfp);      // (a body's own splash: there wherever it is)
+	touch_foam(fo, touch_xy(wi.xy, still), tfp, tal.w);      // (a body's own splash: there wherever it is)
 #endif
 	acc = sea_foam_under_window(fo, acc);
 	// the mirror (v67 UnderPhys): the water's glow along the reflected ray + the floor where it lands. v73 (S-B): where the

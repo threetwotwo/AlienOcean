@@ -153,7 +153,7 @@ vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
 #if defined(WHITE_WATER) || defined(WHITE_HOLE) || defined(SEA_WAKE)
 	world.z += wake_lift(X, de);
 #endif
-	world.z += touch_lift(world.xy, cam, de);      // what bodies do to it (look/sea_touch.gdshaderinc)
+	world.z += touch_lift(world.xy, X, cam, de);      // what bodies do to it (look/sea_touch.gdshaderinc)
 #endif
 	vec2 cv = world.xy - cam.xy;
 	// The sea bends down with distance for an eye over it. Under water it runs level: bent, its far side (past 550 m for an eye 0.75 m down) came down below
