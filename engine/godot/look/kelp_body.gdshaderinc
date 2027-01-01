@@ -38,6 +38,7 @@ uniform float far_shade = 0.65;        // what a plant's own leaves take of the 
 uniform float roof_k = 1.6;            // ART: the canopy seen from below glows gold, as in every photo of one; the haze of our water would pale it
 uniform float sheen = 0.02;
 uniform float glow_through = 1.3;
+uniform float sunward = 2.2;         // murky water is brightest towards the sun: a leaf that hangs before that bright water glows, in the shade of others too
 uniform float face_k = 0.62;            // how much of the sun the skin itself sends back: kelp is a dark thing, what is bright in it is light that has come through
 uniform vec3 drinks = vec3(0.26, 0.46, 5.0);      // what a millimetre or so of kelp takes out of the light that goes through it: blue at once, green slowly, red hardly. So a thin place glows yellow, a thick one amber, two leaves deep brown
 uniform float soft_skin = 0.6;          // how much of the skin's fine lean the light inside forgets: it has spread by the time it comes out
@@ -52,6 +53,7 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 varying vec3 wpos; varying vec3 nrm; varying vec3 acr; varying vec3 lng;
 varying vec2 luv;       // on the leaf, metres: across, along
+varying float gilt;     // 1: the one pale plant with gold edges that marks a short cut (its age in the record is over 1.5)
 varying float near_;    // a bulb's own way to the lens: it thins away whole, else it stands there cut open
 varying float part;     // 0 stem, .5 bulb, 1 leaf
 varying float edge;     // -1..1 across
@@ -75,17 +77,18 @@ float leaf_shape(float v) { float a = clamp(v / 0.34, 0.0, 1.0); a = a * (2.0 - 
 // a bulb, of its widest: a stalk that swells to a pear and draws in again where the leaf begins
 float bulb_shape(float y) { float x = clamp((y - 0.14) / 0.90, 0.0, 1.0); return (mix(0.22, 0.44, x) + 0.66 * pow(max(sin(PI * pow(x, 1.3)), 0.0), 1.25) + 0.10 * smoothstep(0.16, 0.06, y)) * sqrt(clamp(y / 0.07, 0.0, 1.0)) * sqrt(max(1.0 - pow(clamp((y - 0.80) / 0.22, 0.0, 1.0), 2.0), 0.0)); }      // (closed at both ends, its foot inside the stem it grows out of: close by one looked into an open tube)
 void vertex() {
-	near_ = 1.0;
+	near_ = 1.0; gilt = 0.0;
 	int id = int(INSTANCE_CUSTOM.x + 0.5); vec4 st = texelFetch(stems, ivec2(id % 1024, id / 1024), 0); float L = st.x, ph = st.y;
 	bool ortho = PROJECTION_MATRIX[3][3] > 0.5; float ago = sway_ago(TIME); bool was = ago < -1e-6; float t = clock + ago;
 	float s = INSTANCE_CUSTOM.y + UV2.x * seg_m; own = kelp_own(UV2.y, ph, floor(INSTANCE_CUSTOM.y / seg_m + 0.5)); part = COLOR.r; edge = UV.x; along = UV.y; open_ = INSTANCE_CUSTOM.w;
+	gilt = step(1.5, st.w);
 	vec3 p, T, lean; float held; bool leaf = part > 0.75, stalk = part < 0.25; if (stalk) s = INSTANCE_CUSTOM.y + UV.y * seg_m;
-	if (stalk) s = min(s, L);
+	if (stalk) { s = min(s, L); gilt *= smoothstep(0.2, 1.1, s); }      // (dark and slim where it leaves the roots, like every other)
 	stem_at(id, s / L, was, p, T, lean, held); kelp_twine(s, ph, p, T);
 	float dist = ortho ? 0.0 : distance(p, CAMERA_POSITION_WORLD), px = dist * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), under = water_y - p.y; far_ = smoothstep(6.0, 22.0, dist); young = kelp_young(s, L);
 	vec3 wp = p, n = T; acr = T; lng = T; luv = vec2(0.0); bool gone = false;
 	if (stalk) {
-		vec3 h = normalize(cross(T, normalize(vec3(cos(ph), 0.12, sin(ph))))), hb = cross(T, h); float r = max(stem_r * (0.65 + 0.75 * h11(ph * 9.1)) * mix(1.25, 0.45, s / L) * mix(0.25, 1.0, smoothstep(0.0, 0.5, L - s)), 0.55 * px); n = h * cos(COLOR.b * TAU) + hb * sin(COLOR.b * TAU); wp = p + n * r; acr = n;
+		vec3 h = normalize(cross(T, normalize(vec3(cos(ph), 0.12, sin(ph))))), hb = cross(T, h); float r = max(stem_r * (0.65 + 0.75 * h11(ph * 9.1)) * (1.0 + 0.6 * gilt) * mix(1.25, 0.45, s / L) * mix(0.25, 1.0, smoothstep(0.0, 0.5, L - s)), 0.55 * px); n = h * cos(COLOR.b * TAU) + hb * sin(COLOR.b * TAU); wp = p + n * r; acr = n;
 	} else {
 		float top_ = smoothstep(3.5, 1.0, under), keep = mix(1.0, thin_min, smoothstep(thin_from, thin_to, dist) * (1.0 - 0.75 * top_)), has = COLOR.a, left = clamp(6.0 - 5.0 * own * has / min(keep, has), 0.0, 1.0); keep = min(keep, has);
 		KelpLeaf q = kelp_leaf(T, lean, s, st, UV2.x, own, INSTANCE_CUSTOM.y, under, left); float slim = q.slim, size = q.size, len = q.len, bl = q.bl, amp = q.amp; vec3 d0 = q.d0, d1 = q.d1, side = q.side; gone = slim < 1e-3;
@@ -151,6 +154,7 @@ void fragment() {
 	float tone = h11(own * 13.0) - 0.5, old = smoothstep(0.62, 1.0, h11(own * 23.0)) * (1.0 - young);
 	vec3 c = leaf ? mix(mix(col_leaf, col_old, 0.35 * old), col_young, max(max(0.7 * young, 0.55 * smoothstep(0.30, 0.0, along)), 0.20 * rim)) : col_stem; if (part > 0.25 && !leaf) c = mix(col_stem, col_young, 0.42) * 1.15;      // a bulb is full of gas: thin-walled and pale, the brightest thing on the plant
 	{ float hue_ = h11(own * 37.0); c = mix(c, c * vec3(0.62, 0.92, 0.75), smoothstep(0.55, 0.0, hue_) * 0.8); c = mix(c, c * vec3(0.98, 0.74, 0.55), smoothstep(0.72, 1.0, hue_) * 0.6); } c *= (1.0 + tone * vec3(0.46, -0.08, 0.10)) * (0.78 + 0.5 * h11(own * 71.0));      // from olive green to amber brown, leaf by leaf
+	if (gilt > 0.0) c = mix(c, leaf ? mix(mix(c, col_young, 0.75) * 1.15, vec3(0.95, 0.62, 0.13), smoothstep(0.45, 0.85, abs(edge))) : vec3(0.88, 0.80, 0.50), gilt);
 	 if (leaf) c *= mix(mix(0.88, 1.12, hill), 1.0, far_);
 	float fold = mix(0.68, 1.12, smoothstep(0.15, 0.75, high));      // light finds its way into a fold less than onto a hill
 	if (leaf) { c *= mix(1.25, 0.72, pigment) * fold; c = mix(c, col_young * 1.2, 0.7 * lip); c = mix(c, col_crust * mix(0.8, 1.0, high), crust); } else fold = 1.0;
@@ -167,7 +171,7 @@ void fragment() {
 	thick *= mix(0.55, 1.65, pigment) * (leaf ? mix(1.26, 0.88, smoothstep(0.15, 0.75, high)) : 1.0) * mix(1.0, 0.35, lip) + 2.5 * crust; thick *= 0.65 + 0.9 * h11(own * 37.0 + 3.0) + 0.5 * old; v_pass = exp(-drinks * thick) * (0.9 + 0.35 * tone);      // young leaves are thin and glow gold, old ones thick and go olive brown
 	float near_k = mix(leaf ? 0.45 : 0.30, leaf ? 1.0 : 0.6, smoothstep(0.5, 3.0, length(VERTEX)));      // a leaf that fills the picture shows its skin, not a sheet of light; a bulb has a thick wall
 	float above = mix(0.55, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * mix(1.0, fold, 0.5) * (0.24 + 0.76 * deep_ * mix(0.5, 1.0, open_));      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
-	EMISSION += under_ * (c * shade_k * above * mix(vec3(1.0), v_pass, 0.5) + v_pass * mix(v_pass, vec3(1.0), 0.6) * glow_through * near_k * mix(0.35, 1.0, behind));      // it has come through leaves above already: coloured twice
+	EMISSION += under_ * (c * shade_k * above * mix(vec3(1.0), v_pass, 0.5) + v_pass * mix(v_pass, vec3(1.0), 0.6) * glow_through * near_k * (mix(0.35, 1.0, behind) + sunward * pow(max(dot(look_, water_sun_w), 0.0), 2.0)));      // it has come through leaves above already: coloured twice
 	{ vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), m = normalize(mix(n, normalize(nrm), 0.72)); m *= m.y < 0.0 ? -1.0 : 1.0; float up_ = 0.12 * smoothstep(0.0, 0.8, reflect(-V, m).y) + 2.4 * smoothstep(0.80, 0.98, reflect(-V, m).y), fres = (leaf ? 0.10 : 0.16) + 0.85 * pow(1.0 - abs(dot(V, m)), 4.0); EMISSION += back * mix(vec3(0.6), c / max(max(c.r, c.g), 1e-3), 0.55) * up_ * fres * wet * (1.0 - far_) * mix(0.5, 1.0, open_); }
 	BACKLIGHT = vec3(through_k * near_k);
 }

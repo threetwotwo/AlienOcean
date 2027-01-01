@@ -22,9 +22,10 @@ float kelp_young(float s, float L) { float tip = clamp((L - s) / 2.0, 0.0, 1.0);
 KelpLeaf kelp_leaf(vec3 T, vec3 lean, float s, vec4 st, float at, float mine, float begin, float under, float slim) {
 	KelpLeaf q; float L = st.x, ph = st.y; q.top = smoothstep(3.5, 1.0, under);
 	// an old frond has lost leaves low down, some stretches more than others: stems show, and a plant is no bottle brush. The roof stays whole
-	float low = 1.0 - smoothstep(9.0, 3.0, under), patch_ = 0.5 + 0.5 * sin(s * (0.55 + 0.3 * fract(ph * 7.3)) + ph * 11.0), there = mix(mix(0.62, 1.0, max(patch_, q.top)), mix(KELP_LOW, 0.62, patch_ * patch_), low * st.w);
+	float low = 1.0 - smoothstep(9.0, 3.0, under), patch_ = 0.5 + 0.5 * sin(s * (0.55 + 0.3 * fract(ph * 7.3)) + ph * 11.0), there = mix(mix(0.62, 1.0, max(patch_, q.top)), mix(KELP_LOW, 0.62, patch_ * patch_), low * min(st.w, 1.0));
 	q.slim = slim * clamp((there - h11(mine * 61.0)) * 6.0 + 0.5, 0.0, 1.0); if (s > L - 0.02 || s < (0.8 + 0.5 * mine) * mix(0.2, 1.0, smoothstep(5.5, 9.0, L))) q.slim = 0.0;      // (a short young stem still has its lowest leaves; an old one has worn them off)
 	
+	if (st.w > 1.5 && s < 4.5 + 1.5 * mine) q.slim = 0.0;      // (the plant that marks a short cut stands bare to over her head: a pale bundle of stems in a dark wall)
 	float tip = 1.0 - kelp_young(s, L); q.size = mix(0.28, 1.0, tip * (2.0 - tip)) * mix(0.55, 1.0, smoothstep(0.5, 4.0, s)) * st.z * (0.55 + 0.80 * h11(mine * 91.0)) * (1.0 + 0.45 * q.top);      // (the ones that lie in the sun at the surface grow largest)
 	// leaves stand to both sides by turns, and the pair turns slowly round the stem; where the stem lies along the surface they hang to its sides and down
 	vec3 h = normalize(cross(T, normalize(vec3(cos(ph), 0.12, sin(ph))))), hb = cross(T, h); float k = floor(at * 64.0 + 0.5) + begin * 21.0, a = mod(k, 2.0) * 3.14159265 + s * 0.8 + (mine - 0.5) * 1.6; vec3 out_ = h * cos(a) + hb * sin(a); q.side = cross(T, out_);

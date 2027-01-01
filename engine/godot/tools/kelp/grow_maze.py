@@ -58,7 +58,7 @@ def plant(x, y, age, stems, long_, leaf=1.0):
     for q in range(stems):
         b = 2 * math.pi * (q + rng.uniform(-.3, .3)) / stems; rr = hr * (.05 + .27 * rng.random()); st.append([rr * math.cos(b), rr * math.sin(b), long_(-z), rng.uniform(0, 6.283), rng.uniform(1.0, 1.35) * leaf, age, rng.uniform(.26, .38), 0.0])
     g = [(foot(x + .25 * i, y + .25 * j)[0]) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))]; plants.append({'at': [x, y, z - .05], 'r': hr, 'tilt': [min(max((g[0] - g[1]) / .5, -.5), .5), min(max((g[2] - g[3]) / .5, -.5), .5)], 'stems': st})
-seen = []; short = []; inner = []
+seen = []; short = []; signs_at = []; inner = []
 for m, t in walls.values():
     side = np.array([-t[1], t[0]])
     # a wall is plants, not a hedge: old ones with thick bundles of stems step forward by turns, two metres and more apart, no two alike; between and behind them half-grown and young ones close the wall, in the shade (critic, 30 Dec)
@@ -77,7 +77,7 @@ for i, c in enumerate(RIGHT):
     for n in RIGHT[i + 2:]:
         k = frozenset((c, n))
         if abs(c[0] - n[0]) + abs(c[1] - n[1]) != 1 or k not in walls: continue
-        m, t = walls[k]; at = m + t * 1.3; short.append([round(float(v), 2) for v in at])
+        m, t = walls[k]; at = m + t * 1.3; short.append([round(float(v), 2) for v in at]); signs_at.append((at, t))
         for p in plants:
             if np.hypot(*(np.array(p['at'][:2]) - at)) < 0.95:
                 for s in p['stems']: s[2] = rng.uniform(.35, 1.3)
@@ -87,6 +87,10 @@ for x, y in rng.uniform(-36, 36, (900, 2)):      # the forest it stands in
     if min(max(abs(x - c[0] * CELL), abs(y - c[1] * CELL)) for c in cells) < CELL / 2 + 2.2 or abs(x) < 4 and y < -10 or abs(x - CELL) < 4 and y > 10 or any(math.hypot(x - p['at'][0], y - p['at'][1]) < 2.6 for p in plants[walls_n:]): continue
     lay(SMALL[r2.integers(3)], x + bend[0][0] * math.sin(bend[0][2] * y * 2 + bend[0][1]), y + bend[1][0] * math.sin(bend[1][2] * x * 2 + bend[1][1]), r2.uniform(1.7, 2.4), r2.uniform(0, 6.28), r2.uniform(.4, .5), 'the stone a plant holds on to')
     plant(x, y, rng.uniform(.5, 1.0), int(rng.integers(8, 14)), lambda d: d * rng.uniform(1.03, 1.1) + rng.uniform(4, 13))
+# the sign itself, on both sides of each good short cut, just beside the grazed gap: one young pale plant with gold edges (age over 1.5 in the record says so). There is no other like it in the maze and it never lies:
+# a newcomer passes it and thinks nothing of it, a regular knows it (Gary's idea of 30 Dec, sharpened by the maze study of 1 Jan: one kind of sign, on both sides)
+for at, t in signs_at:
+    for s_ in (-1, 1): q = np.array(at) - t * 1.25 + np.array([-t[1], t[0]]) * s_ * 1.3; plant(q[0], q[1], .25, 6, lambda d: d * rng.uniform(1.04, 1.1), .8); [s.__setitem__(5, 2.0) for s in plants[-1]['stems']]
 # light on the right way: no stem lies where the sun has to come through (as in grow_kelp.py)
 way = np.array(RIGHT, float) * CELL; leg = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]; up = np.array(SUN[:2]) / SUN[2]; c = np.array(CURRENT) / np.hypot(*CURRENT); side = np.array([-c[1], c[0]])
 holes = [np.array([np.interp(q, leg, way[:, 0]), np.interp(q, leg, way[:, 1])]) + up * 13.0 for q in np.arange(0, leg[-1] + .1, 5.4)]

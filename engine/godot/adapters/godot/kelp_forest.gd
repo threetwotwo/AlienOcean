@@ -101,7 +101,7 @@ func _put(mesh: Mesh, list: Array, box: AABB, from: float, to: float, shade: boo
 
 ## A holdfast: fingers that leave the foot of the stems, fork, creep out and down over the rock and end in it. Three shapes, turned.
 func _holdfasts() -> void:
-	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.44, 0.29, 0.12)); m.set_shader_parameter("roughness_base", 0.75)
+	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.34, 0.215, 0.085)); m.set_shader_parameter("roughness_base", 0.75)
 	# in blocks of HOLD_CELL m, each with its own distance: one list for the whole forest counted as near as soon as she was in its middle, and every root of it was drawn at its finest (12 of a maze's 20 million triangles)
 	var blocks := {}; for i in (rec.plants as Array).size(): var p: Dictionary = rec.plants[i]; (blocks.get_or_add(Vector3i(floori(p.at[0] / HOLD_CELL), floori(p.at[1] / HOLD_CELL), i % 3), []) as Array).append(i)
 	var forms := []; for v in 3: forms.append([holdfast(v + 5), holdfast(v + 5, 22, 3, 5), holdfast(v + 5, 12, 3, 3)])
