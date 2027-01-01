@@ -58,3 +58,18 @@ def test_lips_that_roll_in_wear_no_shade_of_the_shut_fold(fish):
     C, V, rec = fish; n = len(V); rows = C['openings']['mouth_rows']; say = lambda **k: dict(round=dict(narrow=.2, lift=.5, **k))
     assert M.unfolded(C, {}, n) is None and M.unfolded(C, say(), n) is None      # every other mouth keeps its baked shade
     w = M.unfolded(C, say(roll=.7), n); assert all((w[np.array(r)] == 1).all() for r in rows[:3]) and w[np.array(rows[5])].max() == 0 and np.abs(V[w > 0, 0]).max() < .03      # (the lips alone, not the tube's foot)
+
+
+def test_level_0_opens_its_mouth_as_the_near_level_does(fish, tmp_path):
+    """until 2 Jan 2027 the fish of half a metre off had its jaw on a hinge alone: a dark slot where the near one's mouth is round."""
+    import struct
+    from creature_maker import glbpatch as G
+    C, V, rec = fish; C = dict(C, SL_mm=80.); m = M.of(C, V, rec); mm = .08; tri = po.triangles(C['faces']); N = M._normals(V, np.asarray(tri)); parts = [(V * mm).astype(np.float32), N.astype(np.float32), np.asarray(tri, np.uint32).reshape(-1, 1), np.zeros((len(V), 4), np.uint8), np.c_[m.wj, 1 - m.wj, 0 * m.wj, 0 * m.wj].astype(np.float32)]
+    parts[3][:, 1] = 1; js = dict(asset=dict(version='2.0'), buffers=[dict(byteLength=0)], bufferViews=[], accessors=[], nodes=[dict(name='jaw'), dict(name='spine')], skins=[dict(joints=[0, 1])]); raw = b''
+    for x, kind, code in zip(parts, ('VEC3', 'VEC3', 'SCALAR', 'VEC4', 'VEC4'), (5126, 5126, 5125, 5121, 5126)): js['bufferViews'].append(dict(buffer=0, byteOffset=len(raw), byteLength=x.nbytes)); js['accessors'].append(dict(bufferView=len(js['bufferViews']) - 1, componentType=code, count=len(x), type=kind)); raw += x.tobytes()
+    js['buffers'][0]['byteLength'] = len(raw); js['meshes'] = [dict(name='body', primitives=[dict(attributes=dict(POSITION=0, NORMAL=1, JOINTS_0=3, WEIGHTS_0=4), indices=2)])]; p = str(tmp_path / 'fish.glb'); G.write(p, js, struct.pack('<I4s', len(raw), b'BIN\0') + raw)
+    s = M.shapes(m); x, done = M.write(p, C, V, rec, M.plain(C, V), s, ('body', 'teeth')); js, rest = G.read(p); T = js['meshes'][0]['primitives'][0]['targets']; D = np.zeros((M.SHAPES, len(V), 3)); assert len(T) == 2 * M.SHAPES and x['table'] == [[round(float(q), 5) for q in r] for r in s['table']]
+    for k in range(M.SHAPES):
+        a = js['accessors'][T[k]['POSITION']]['sparse']; of = lambda q, t: np.frombuffer(rest[8:][js['bufferViews'][q]['byteOffset']:][:js['bufferViews'][q]['byteLength']], t); D[k, of(a['indices']['bufferView'], np.uint32)] = of(a['values']['bufferView'], np.float32).reshape(-1, 3) / mm
+    for z in M.takes(12, 3):      # (poses a living mouth comes through; the shapes are made for those)
+        P = V + np.tensordot((M.terms([z]) @ np.array(x['table']))[0], D, 1); want = m.pose(dict(zip(M.PARTS, z))); off = np.linalg.norm(P - want, axis=1).max() / m.head; assert off < .012, (z, off)

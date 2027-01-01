@@ -345,7 +345,9 @@ def under(M, NR):
     C = M.C; O = C['openings']; P = np.asarray(NR['V'], float); S = NR['S']; flaps = set(v for q in O.get('gill_flaps', []) for v in q); mark = lambda q: np.asarray(S @ np.array([float(v in q) for v in range(len(M.V))])).ravel()
     if not flaps or not O.get('gill_rows'): return lambda D, held: D
     cov = np.asarray(S @ np.maximum(np.clip(M.wc, 0, 1), [float(v in flaps) for v in range(len(M.V))])).ravel(); h = len(O['gill_rows'][0][0]) // 2; wall = mark({v for R in O['gill_rows'] for r in R for v, u in zip(r, R[0]) if u in flaps})
-    tri = [(f[0], f[i], f[i + 1]) for f, t in zip(NR['faces'], NR['tags']) if t == 'body' and cov[list(f)].min() > .5 for i in range(1, len(f) - 1)]; tri = np.array(tri); who, at, share = [], [], []; lie = {}
+    tri = [(f[0], f[i], f[i + 1]) for f, t in zip(NR['faces'], NR['tags']) if t == 'body' and cov[list(f)].min() > .5 for i in range(1, len(f) - 1)]; who, at, share = [], [], []; lie = {}
+    if not tri: return lambda D, held: D      # (a stiff box's small cover on the plain level has no face of its own)
+    tri = np.array(tri)
     skin = np.zeros(len(P), bool); skin[[v for f, t in zip(NR['faces'], NR['tags']) if t == 'body' for v in f]] = True; gill = np.zeros(len(P), bool); gill[[v for f, t in zip(NR['faces'], NR['tags']) if t == 'gill' for v in f]] = True
     for side in (1, -1):
         t = tri[P[tri][:, :, 2].mean(1) * side > 0]; A, B, K = (P[t[:, i]] for i in range(3)); d = (B[:, 0] - A[:, 0]) * (K[:, 1] - A[:, 1]) - (K[:, 0] - A[:, 0]) * (B[:, 1] - A[:, 1]); ok = np.abs(d) > 1e-12; t, A, B, K, d = t[ok], A[ok], B[ok], K[ok], d[ok]
@@ -382,10 +384,16 @@ def under(M, NR):
     return go
 
 
-def write(path, C, V, rec, NR):
-    """the shapes onto the near level NR (cage/near.py build) of the finished file `path` -> what an engine needs beside them (swim extras `mouth_shapes`)."""
+def plain(C, V0):
+    """level 0 as `write` takes a level: the cage itself (V0: its points as they stand in the file)."""
+    from scipy.sparse import identity
+    return dict(S=identity(len(V0), format='csr'), V=V0, faces=C['faces'], tags=C['ftag'])
+
+
+def write(path, C, V, rec, NR, s=None, names=('body_near', 'teeth_near')):
+    """the shapes onto the near level NR (cage/near.py build), or level 0 (`plain`), of the finished file `path` -> what an engine needs beside them (swim extras `mouth_shapes`). s: the shapes, if made already: two levels share one table."""
     from . import glbpatch
-    M = of(C, V, rec); s = shapes(M); S = NR['S']; P0 = np.asarray(NR['V'], float); D = under(M, NR)(*(np.stack([S @ d for d in q]) for q in (s['D'], s['held'])))
+    M = of(C, V, rec); s = s or shapes(M); S = NR['S']; P0 = np.asarray(NR['V'], float); D = under(M, NR)(*(np.stack([S @ d for d in q]) for q in (s['D'], s['held'])))
     tri = np.array([(f[0], f[i], f[i + 1]) for f in NR['faces'] for i in range(1, len(f) - 1)]); N = normal_shapes(P0, D, tri, s['c'])
     # (a face normal of the maker's points inward or outward as the cage winds; the file's own normals say which)
     js, rest = glbpatch.read(path); mm = C['SL_mm'] / 1000.0; far = STILL * M.head; at = lambda p: np.asarray(p, float) / mm      # glTF metres -> record units: the same three ways (x to the tail, y up, z to the fish's own side +1, export_glb.py B). Turned over in z the shapes of each side were read off the other one: no harm on a body that is its own mirror image to the last point, and a cowfish's close level, which is not, was refused (1 Jan 2027)
@@ -395,10 +403,10 @@ def write(path, C, V, rec, NR):
     def one(v, ds):      # (points of one place are one point of the fish, on whichever map or material: they go together)
         _, w = np.unique(np.round(v, 6), axis=0, return_inverse=True); w = w.ravel(); c = np.bincount(w); return [np.stack([np.bincount(w, x[..., i], len(c)) / c for i in range(3)], -1)[w] for x in ds]
     for m in js['meshes']:
-        if m['name'] not in ('body_near', 'teeth_near'): continue
+        if m['name'] not in names: continue
         for p in m['primitives']:
             p.pop('targets', None); v = at(B.get(p['attributes']['POSITION'])); nn = B.get(p['attributes']['NORMAL']); f = B.get(p['indices']).reshape(-1, 3).astype(int)
-            if m['name'] == 'teeth_near': d, n = _teeth(v, nn, f, B.bone(p, 'jaw'), NR, S @ M.wj, D, s['c']); off = 0.0
+            if m['name'] == names[1]: d, n = _teeth(v, nn, f, B.bone(p, 'jaw'), NR, S @ M.wj, D, s['c']); off = 0.0
             else:
                 k, w = _twins(v, f, B.bone(p, 'jaw'), P0, probe); off = float(np.linalg.norm(P0[k[:, 0]] - v, axis=1).max())
                 own = _normals(P0, tri); face = np.sign((own[T.query(v)[1]] * nn).sum()) or 1.0
@@ -406,9 +414,9 @@ def write(path, C, V, rec, NR):
                 if off > NEAR_ENOUGH: raise SystemExit(f'mouth shapes: {path}: a point of the file lies {off:.5f} of the length from the near level it should be')
             held.append((m['name'], p, v, d, n, off))
         m['weights'] = [0.0] * (2 * len(D))
-    skin = [h for h in held if h[0] == 'body_near']; whole = one(np.concatenate([h[2] for h in skin]), np.concatenate([h[3] for h in skin], 1)); cut = np.cumsum([0] + [len(h[2]) for h in skin]); at_ = 0
+    skin = [h for h in held if h[0] == names[0]]; whole = one(np.concatenate([h[2] for h in skin]), np.concatenate([h[3] for h in skin], 1)); cut = np.cumsum([0] + [len(h[2]) for h in skin]); at_ = 0
     for name, p, v, d, n, off in held:
-        if name == 'body_near': d = np.stack([w[cut[at_]:cut[at_ + 1]] for w in whole]); at_ += 1
+        if name == names[0]: d = np.stack([w[cut[at_]:cut[at_ + 1]] for w in whole]); at_ += 1
         go = np.where(np.linalg.norm(d, axis=2).max(0) > far)[0]; done[name + ' ' + str(p.get('material'))] = (len(v), len(go), round(off, 7))
         p['targets'] = [dict(POSITION=B.add(len(v), go, (d[i][go] * mm))) for i in range(len(D))] + [dict(POSITION=B.add(len(v), go, n[i][go])) for i in range(len(D))]
     glbpatch.write(path, js, B.bytes())

@@ -382,11 +382,11 @@ def eye_shells(key, tag='', parts=('iris', 'cornea')):
             obs.append(mesh_obj(f"eye_{part}_{'L' if e['side'] > 0 else 'R'}{tag}", m['V'], m['F'], [[m['UV'][i] for i in f] for f in m['F']], mat, normals=m['N']))
     for ob in obs: colour0(ob, np.ones(len(ob.data.vertices)))
     return obs
-eye_obs = eye_shells('shells')
 DOME = (C['eye'].get('dome') or (LK or {}).get('eye', {}).get('dome')) if 'dome' in C['eyes'][0]['shells'] else None
 if DOME:
-    from creature_maker.cage.eye import redome
-    for _e in C['eyes']: redome(_e, DOME)
+    from creature_maker.cage.eye import redome, plain_dome
+    for _e in C['eyes']: redome(_e, DOME); _e['shells']['ball'] = plain_dome(_e['shells']['dome'])
+eye_obs = eye_shells('shells', '', ('ball',)) if DOME else eye_shells('shells')      # (an eye with a clear ball has that ball on level 0 too, for the engine draws it as one)
 dome_obs = eye_shells('shells', '_near', ('dome',)) if DOME else []     # the near level's eye: the cornea's own form, opaque
 for ob in dome_obs: ob.hide_render = True
 IRIS_OVER = 1.04                                 # DEFAULT: the far LODs' flat eye disc reaches this far under the rim (x eye radius), no gap at a glancing view
@@ -832,7 +832,11 @@ _exp(_np, NEAR_OBS)
 # the mouth, throat, cheeks and gill covers as one linked system: its whole range as a few shapes on this level (mouth_system.py; the engine adds them up)
 from creature_maker import mouth_system as MSYS
 # (_exp laid the eyes' own opening into the file, so the level it is held against has it too: up to .009 of a cowfish's length round its eye)
-if MSYS.fits(C, V, REC): SW['extras']['mouth_shapes'], _ms = MSYS.write(_np, C, V, REC, dict(NR, V=EYE_FORM.opened(NR['V'], C['eyes'], OPENING))); print('MOUTH', _ms, SW['extras']['mouth_shapes']['off_pct_head'])
+if MSYS.fits(C, V, REC):
+    _sh = MSYS.shapes(MSYS.of(C, V, REC)); SW['extras']['mouth_shapes'], _ms = MSYS.write(_np, C, V, REC, dict(NR, V=EYE_FORM.opened(NR['V'], C['eyes'], OPENING)), _sh)
+    # ... and on level 0, the fish of half a metre off, by the same table: with its jaw on a hinge alone the mouth jumped as she came near, a round one from a dark slot, a grin from a V (2 Jan 2027). Its skin is the cage itself, as it stands now
+    _v0 = np.empty(3 * len(body.data.vertices)); body.data.vertices.foreach_get('co', _v0); _v0 = _v0.reshape(-1, 3) / S; _v0 = np.stack([_v0[:, 0], _v0[:, 2], -_v0[:, 1]], -1)
+    _m0 = MSYS.write(glb, C, V, REC, MSYS.plain(C, _v0), _sh, ('body', 'teeth'))[1]; SW['extras']['mouth_shapes']['level0'] = True; print('MOUTH', _ms, _m0, SW['extras']['mouth_shapes']['off_pct_head'])
 finish(_np, -1)
 for _nd, _im in _swap: _nd.image = _im
 NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, fin_px=_fn if LK else 0, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
