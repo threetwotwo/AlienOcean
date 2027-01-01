@@ -13,6 +13,8 @@ var pose := 0.0                          # 0..1: how far it has stretched up for
 var rolls := false                       # true: `second` is done on the move, a roll that shows the belly (a feeding ray), not at the station
 var on_way := "on its way"
 var carrying := false                    # set by whoever lets her hold on (adapters/godot/field_kit.gd)
+const SEEN := 90.0                       # m: farther from her than this the water hides it whole, and its strokes, a function of time alone, are not worked out
+var far := false
 signal shed(at: Vector3)                 # a flake comes loose as it leaves the station
 
 func _ready() -> void:
@@ -30,6 +32,7 @@ func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player()
 	brain.ridden = carrying
 	if a != null: brain.step(dt, a.pos, a.pace)
+	far = a != null and not carrying and brain.pos.distance_squared_to(a.pos) > SEEN * SEEN
 	pose = lerpf(pose, 1.0 if second != "" and brain.trust > 0.6 and not brain.spooked and (rolls or brain.state == Visitor.STAY) else 0.0, 1.0 - exp(-0.8 * dt))
 	if brain.dropped and doing == "being cleaned": shed.emit(brain.pos)
 	_carry()
@@ -50,7 +53,7 @@ func _carry() -> void:
 	# one write a tick: the body is synced to physics, so what is read back here is still last tick's place
 	global_transform = Transform3D(Basis(x, x.cross(f), -f) * lean * _lean_more(), brain.pos + (Vector3(0, -60, 0) if away else _rise()))
 	velocity = Vector3.ZERO if away else brain.vel
-	if species != "": _swim(_beat())
+	if species != "" and not away and not far: _swim(_beat())
 
 func _lean_more() -> Basis: return Basis.IDENTITY
 func _rise() -> Vector3: return Vector3.ZERO
