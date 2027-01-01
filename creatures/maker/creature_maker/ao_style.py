@@ -227,6 +227,7 @@ def seen_paints(PA):
     for k in ('fins', 'fins_tip', 'fins_ray'): PA[k] = each(through, PA.get(k))
     for k in ('regions', 'fins_root'): PA[k] = each(turned, PA.get(k))
     for k in ('fins_rims', 'fins_lead'): PA[k] = each(lambda v: [turned(q) for q in v], PA.get(k))
+    PA['fins_foot'] = each(lambda v: dict(v, bands=[turned(q) for q in v.get('bands') or []]), PA.get('fins_foot'))
     if PA.get('scales'): PA['scales'] = turned(PA['scales'])
     PA['fins_own_hue'] = list(PA.get('fins') or {}); PA['mirror_gain'] = 1.0      # (each fin as written: fin_colour; no second gain on a mirror's plates: maps)
 

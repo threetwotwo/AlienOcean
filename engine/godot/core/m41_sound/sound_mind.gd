@@ -29,9 +29,33 @@ var _way := {}; var _gap := {}; var _talks := -1.0      # the way a word was sai
 var _said := {}                # family -> the pieces heard last
 var _since := {}; var _armed := {}; var _last := {}; var _next := {}; var _dice := RandomNumberGenerator.new(); var _rests := {}
 
+## the book as the game plays it: what is marked "not_yet" (made, Gary has not said yes) stays out, or keeps its old lines; all = true: with everything that waits
+static func agreed(recipes: Dictionary, all := false) -> Dictionary:
+	for part: String in ["beds", "cues", "rains", "buses"]:
+		for k: String in recipes[part].keys():
+			var w = recipes[part][k].get("not_yet"); if w == null: continue
+			if w is Dictionary and all: recipes[part][k].merge(w, true)
+			if w is Dictionary or all: recipes[part][k].erase("not_yet")
+			else: recipes[part].erase(k)
+	recipes.starts = recipes.starts.filter(func(q): return recipes.cues.has(q.cue)); return recipes
+## without the recipes whose recordings are not there (the files are older than the book: tools/fetch_assets.py); all others play
+static func known(recipes: Dictionary, grains: Dictionary) -> Array:
+	var gone := []
+	for b: String in recipes.beds.keys(): if not grains.beds.has(recipes.beds[b].of): gone.append(b); recipes.beds.erase(b)
+	for part: String in ["cues", "rains"]:
+		for k: String in recipes[part].keys(): if _of(recipes[part][k]).any(func(f): return not grains.grains.has(f)): gone.append(k); recipes[part].erase(k)
+	recipes.starts = recipes.starts.filter(func(q): return recipes.cues.has(q.cue)); return gone
+static func _of(r: Dictionary) -> Array: return r.get("layers", []).map(func(l): return l.of) + ([r.of] if r.has("of") else [])      # (a word of notes may have layers beside it)
+## the packs of pieces a book needs
+static func packs(recipes: Dictionary) -> Array:
+	var out := {}
+	for part: String in ["cues", "rains"]:
+		for k: String in recipes[part]: for f: String in _of(recipes[part][k]): out[f] = true
+	return out.keys()
+
 func _init(recipes: Dictionary, grains: Dictionary, seed_ := 29) -> void:
 	book = recipes; bank = grains; rng.seed = seed_; _dice.seed = seed_ + 1000
-	for b: String in book.beds: beds[b] = {"db": SILENT, "hz": 0.0, "lanes": range(int(book.beds[b].get("lanes", 2))).map(func(k): return {"left": -1.0, "file": {}, "from": 0.0, "side": k})}
+	for b: String in book.beds: beds[b] = {"db": SILENT, "hz": 0.0, "lanes": range(int(book.beds[b].get("lanes", 2))).map(func(k): return {"left": -1.0, "file": {}, "from": 0.0, "side": k, "fresh": false})}
 
 # ------------------------------------------------------------------ reading a recipe
 static func bend(p: Array, x: float) -> float:
@@ -43,7 +67,9 @@ func value(v, with := {}) -> float:
 	if v is Array:
 		if v.size() == 2 and v[0] is String: return bend(v[1], float(with.get(v[0], n.get(v[0], 0.0))))
 		var s := 0.0
-		for q in v: s += value(q, with)
+		for q in v:
+			s += value(q, with)
+			if s < -68.0: break      # (silent already: the rest of its curves cannot bring it back)
 		return s
 	return float(v)
 func _rest(what: String) -> float:      # how long until it may come again; each cue has its own dice, so that a cue mixed alone comes when it comes in the whole
@@ -150,7 +176,11 @@ func tick(dt: float, numbers: Dictionary, now: float) -> void:
 	for r: String in book.get("rains", {}): _rain(r, book.rains[r])
 	if t > _hush_till: _hush_to = 0.0
 	hush += (_hush_to - hush) * (1.0 - exp(-dt / (0.05 if _hush_to < hush else _hush_back * 0.45)))
-	for b: String in beds: _bed(b, book.beds[b], beds[b], dt)
+	_odd = not _odd; var turn := _odd
+	for b: String in beds:      # what beats or turns is worked out every tick, all the rest every other one, by turns: it glides anyway
+		var r: Dictionary = book.beds[b]; var m: Dictionary = beds[b]; turn = not turn; m.owed = float(m.get("owed", 0.0)) + dt; m.now = turn or r.has("flutter") or r.has("pitch")
+		if m.now: _bed(b, r, m, m.owed); m.owed = 0.0
+var _odd := false
 ## a number that climbs over a mark (over) or falls under one (under); it has to come back a way (slack) before it counts again
 func _start(s: Dictionary) -> void:
 	var x := float(n.get(s.when, 0.0)); var up := s.has("over"); var mark := float(s.over if up else s.under); var id := "%s %s %s" % [s.cue, s.when, mark]; var slack := float(s.get("slack", 0.2))
@@ -179,12 +209,13 @@ func _bed(_id: String, r: Dictionary, b: Dictionary, dt: float) -> void:
 	var to := clampf(value(r.db) + hush * float(r.get("hush", 1.0)), SILENT, 12.0); var slow := float(r.get("rise", 0.4) if to > b.db else r.get("fall", 0.6))
 	b.db += (to - b.db) * (1.0 - exp(-dt / maxf(slow, 1e-3))); var turns := 1.0
 	if r.has("pitch"): var hz := value(r.pitch); b.hz = hz if b.hz <= 0.0 else b.hz * exp(log(hz / b.hz) * (1.0 - exp(-dt / float(r.get("glide", 0.25)))))
+	var asleep: bool = b.db < -62.0 and to < -62.0      # (half of all beds, most of the time)
 	if r.has("flutter"): b.beat = fposmod(float(b.get("beat", 0.0)) + dt * value(r.flutter[1]), 1.0)      # the blades go by: a soft beat, faster with the rotors
 	for l: Dictionary in b.lanes:
 		if r.has("pitch"): turns = b.hz / float(l.file.get("hz", b.hz))
 		l.rate = turns; l.left -= dt * turns; l.fresh = false
-		if r.has("sways"): var h := float(l.side) * 2.6 + float(_id.hash() % 97); var u := t * float(r.get("pace", 1.0)); l.sway = float(r.sways) * (0.6 * sin(u * 0.83 + h) * sin(u * 0.21 + h * 1.7) + 0.4 * sin(u * 0.47 + h * 2.3))      # each side swells and sinks by itself: the sea is never one steady noise
-		if r.has("flutter"): l.sway = float(l.get("sway", 0.0)) * float(r.has("sways")) + value(r.flutter[0]) * sin((float(b.beat) + float(l.side) * 0.3) * TAU)
+		if r.has("sways") and not asleep: var h := float(l.side) * 2.6 + float(_id.hash() % 97); var u := t * float(r.get("pace", 1.0)); l.sway = float(r.sways) * (0.6 * sin(u * 0.83 + h) * sin(u * 0.21 + h * 1.7) + 0.4 * sin(u * 0.47 + h * 2.3))      # each side swells and sinks by itself: the sea is never one steady noise
+		if r.has("flutter") and not asleep: l.sway = float(l.get("sway", 0.0)) * float(r.has("sways")) + value(r.flutter[0]) * sin((float(b.beat) + float(l.side) * 0.3) * TAU)
 		if l.left <= 0.0:      # on to another stretch, laid over the end of this one
 			var F: Array = bank.beds[r.of]; var fade := float(r.get("fade", 3.0)); var run := fade * (2.0 if r.has("pitch") else 1.0); var s := rng.randf_range(r.stretch[0], r.stretch[1]); var f: Dictionary = F[rng.randi() % F.size()]
 			for tries in 6:

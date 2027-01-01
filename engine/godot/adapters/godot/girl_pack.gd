@@ -47,7 +47,7 @@ func _init() -> void:
 		var m := ShaderMaterial.new(); m.shader = load("res://look/painted_shell.gdshader"); mats.append(m)
 		for k: String in SHINE: m.set_shader_parameter(k, SHINE[k])
 		if ResourceLoader.exists(DIR + "pack_%d_n.png" % i):
-			for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: var im: Image = (load(DIR + "pack_%d" % i + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))
+			for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]: m.set_shader_parameter(q[0], Kept.shell(DIR + "pack_%d" % i + q[1], q[0] == "tex_mark"))
 			m.set_shader_parameter("baked", 1.0)
 		var root: Node3D = (load(DIR + "pack_%d.glb" % i) as PackedScene).instantiate(); add_child(root)
 		for n: Node3D in root.find_children("*", "Node3D", true, false):

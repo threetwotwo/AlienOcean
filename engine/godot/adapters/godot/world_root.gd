@@ -468,7 +468,7 @@ var swell_hs := float(OS.get_environment("AO_SWELL_HS")) if OS.get_environment("
 	set(v):
 		swell_hs = v
 		water.flow.configure(sea_params())
-		if is_instance_valid(_surface): _surface.fft.set_params(sea_params())
+		if is_instance_valid(_surface): _surface.take(sea_params())
 ## The drawn sea and the water that carries her, from the level's and the mood's settings; nothing is built when they stand as they stood
 func _take_sea() -> void:
 	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
@@ -477,13 +477,13 @@ func _take_sea() -> void:
 		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
 	if sea.hash() != _lw_sea:
 		_lw_sea = sea.hash()
-		if is_instance_valid(_surface): _surface.fft.set_params(sea)
+		if is_instance_valid(_surface): _surface.take(sea)
 func sea_params() -> Dictionary:
 	var p := SeaSpectrum.LAGOON.duplicate(); p.swell_hs = swell_hs
 	for k in LEVEL_SEA: if level_water.has(k): p[LEVEL_SEA[k]] = float(level_water[k])
-	# a mood brings its own sea: the calm before rain, a storm's. "open_sea": [force, degrees] = the full storm (SeaSpectrum.young_storm), over deep water alone: waves of 11 m can't stand over a reef 9 m down
+	# a mood brings its own sea: the calm before rain, a storm's. "open_sea": [force, degrees] = the full storm (SeaSpectrum.tank_storm), over deep water alone: waves of 11 m can't stand over a reef 9 m down
 	var open: Array = sky_mood.get("open_sea", [])
-	if not open.is_empty() and water.level - floor_y > OPEN_M: return SeaSpectrum.young_storm(int(open[0]), float(open[1]))
+	if not open.is_empty() and water.level - floor_y > OPEN_M: return SeaSpectrum.tank_storm(int(open[0]), float(open[1]))
 	return p.merged(sky_mood.get("sea", {}), true)
 const OPEN_M := 60.0      # m of water: from here the storm's own sea is worn
 var streamer = null                   # M12 open-world streamer, later
@@ -493,6 +493,8 @@ static var live_glow := 1.0       # the last water_glow_k set: how many times it
 static var live_exposure := 1.0   # the last exposure applied (buffer units per nit), for nodes that set Godot light in nits (WaterVolume ambient)
 var light: DirectionalLight3D
 var env: Environment
+var _comp: Compositor
+func compositor() -> Compositor: return _comp      # the player's eye's own list of passes
 var cam_attr: CameraAttributesPhysical
 var sky_mat: ShaderMaterial
 var sky_map: SkyMap              # the sky's clouds and true air (adapters/godot/sky_map.gd); null = no mood asked for: the plain dome, as before
@@ -626,7 +628,7 @@ func _init() -> void:
 	RenderingServer.global_shader_parameter_set("god_tex", god_fx.tex); RenderingServer.global_shader_parameter_set("god_beam_tex", god_fx.beam_tex)
 	rock_shade = RockShade.new(); add_child(rock_shade); _name_rock()      # (now, not with the first picture: that one is the fullest as it is, tools/perf_runner/handover_count)
 	sun_fx = SunScreenEffect.new(); RenderingServer.global_shader_parameter_set("sun_screen_tex", sun_fx.tex)
-	comp.compositor_effects = [cortao_fx, sun_fx, god_fx, waterline_fx, lens_fx, agx_fx, LightFreshEffect.new(sun_fx), SeaFreshEffect.new()]; we.compositor = comp
+	comp.compositor_effects = [cortao_fx, sun_fx, god_fx, waterline_fx, lens_fx, agx_fx, LightFreshEffect.new(sun_fx), SeaFreshEffect.new()]; we.compositor = comp; _comp = comp
 	set_ao(ao_mode)
 	set_agx(tonemap == "unreal")
 	# bloom / vignette levers for benches and shots (any runner): AO_BLOOM (1 key frame, 0 off), AO_BLOOM_THR, AO_VIG
@@ -663,6 +665,11 @@ func set_ao(mode: String) -> void:
 	if screen: cortao_fx.algo = mode
 	RenderingServer.global_shader_parameter_set("cortao_on", 1.0 if screen else 0.0)
 
+var _film_share := 0.0
+func _film_now() -> void:
+	## While the water glows Godot's film runs in our own pass (the same picture): only there can the plankton keep its blue (look/agx_post living()).
+	## Every frame: the glow begins and ends between two looks at the sky's light, and until the next one the blue went pale
+	_look_film(maxf(_film_share, 1e-4) if tonemap == "godot" and Plankton.lit >= Engine.get_frames_drawn() - 3 else _film_share)
 func _look_film(share: float) -> void:
 	if share <= 0.0 and agx_fx.film <= 0.0: return
 	if share > 0.0:   # both films run in the effect, so the way between them has no step
@@ -897,6 +904,7 @@ func _process(_dt: float) -> void:
 	_sky_time = fmod(_sky_time + _dt, 3600.0)   # the stars' clock (look/sky.gdshader: the built-in time there would rebuild the cubemap every frame)
 	RenderingServer.global_shader_parameter_set(&"sky_time", _sky_time)
 	if sky_map: sky_map.step(_dt)
+	if (Plankton.lit >= Engine.get_frames_drawn() - 3) != (_film_share <= 0.0 and agx_fx.film > 0.0): _film_now()
 	var vc := get_viewport().get_camera_3d() if get_viewport() else null
 	if vc:
 		var e := vc.global_position
@@ -1070,15 +1078,15 @@ func make_surface(_size_m := 160.0) -> Node3D:
 	var s := SeaSurface.new()
 	if s.mirror: s.mirror.set_sun(light)
 	if REEF_LIGHT: set_reef_light(true)   # only a world with a sea and its floor map: the aquarium, turnarounds and bare tests keep SDFGI
-	s.fft.set_params(sea_params())
+	s.take(sea_params())
 	water.waves = s.fft            # water.water_y(x, z) follows the drawn crests
 	_surface = s
 	return s
 
 ## The cloud cover drawn: sky_overcast, or the storm's if the drawn sea is rougher (SeaSpectrum.storm_overcast, Gary 28 Nov:
-## storms bring overcast from force 7, full by force 10).
+## storms bring overcast from force 7, full by force 10). A mood that says how closed its sky is ("cover") knows it better: its low sun may break through over any sea (29 Dec).
 func effective_overcast() -> float:
-	var oc := sky_overcast
+	var oc := sky_overcast; if sky_mood.has("cover"): return oc
 	if is_instance_valid(_surface) and _surface.visible and _surface.fft:
 		oc = maxf(oc, SeaSpectrum.storm_overcast(float(_surface.fft.params.get("U10", 0.0))))
 	return oc
@@ -1177,7 +1185,8 @@ func apply(cam_y: float) -> Dictionary:
 	agx_fx.veil = of_level("veil", VEIL) * clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0) if under and interior_lux <= 0.0 else 0.0; agx_fx.far_soft = Vector2(deg_to_rad(of_level("far_soft", 0.0)), of_level("far_soft_from", 9.0))
 	RenderingServer.global_shader_parameter_set("moon_rim", _under("rim", 0.0) * nw if under else 0.0)
 	agx_fx.rods = _under("rods", 0.0) * nw * (1.0 - 0.7 * lamp_eye); agx_fx.rods_half = _under("rods_half", AgxEffect.ROD_HALF); var rb: Array = sky_mood.get("under", {}).get("rods_blue", [AgxEffect.ROD_BLUE.x, AgxEffect.ROD_BLUE.y, AgxEffect.ROD_BLUE.z]); agx_fx.rods_blue = Vector3(rb[0], rb[1], rb[2])   # what the night eye makes of the look's film
-	_look_film(of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0)
+	var share := of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0
+	_film_share = share; _film_now()
 	if interior_lux > 0.0:
 		# indoors (a gallery, a room in Haven): the eye meters the room's own light, not the sky outside (sandbox thread,
 		# 11 Dec: the aquarium at night opened to the moonlit sky's EV and its 2,000 lux tank went white)
@@ -1469,7 +1478,7 @@ static func declare_globals() -> void:
 	SeaMirror.declare_globals()     # the underside reads the planar mirror (AO_MIRROR_PLANAR); the world shaders' clip reads water_mirror_on
 	if Engine.has_meta("water_globals"): return
 	var F := RenderingServer.GLOBAL_VAR_TYPE_FLOAT; var V := RenderingServer.GLOBAL_VAR_TYPE_VEC3
-	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
+	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0], "water_alive": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
 		"water_sun_w": [V, Vector3.UP], "water_bounce_tint": [V, Vector3.ONE], "water_sky_hue": [V, Vector3.ONE], "water_sun_hue": [V, Vector3.ONE], "water_sun_in": [V, Vector3.ONE], "water_sky_side": [V, Vector3.ZERO], "water_sky_to": [V, Vector3.RIGHT], "water_nemo_bounce_k": [F, float(OS.get_environment("AO_NEMO_BOUNCE")) if OS.get_environment("AO_NEMO_BOUNCE") != "" else 1.0], "water_es0": [F, 0.0], "water_roof": [F, 1.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
 		"water_glow_k": [F, 1.0], "water_glow_de": [F, 1.0 if GLOW_DE else 0.0], "water_ripple": [F, RIPPLE], "water_mirror_fe": [F, _pick("AO_MIRROR_FLOOR_E", 3.0, 1.0 if MIRROR_FLOOR_E else 0.0)], "water_mirror_k": [F, UNDER.water_mirror_k[0]], "water_under_calm": [F, UNDER.water_under_calm[0]], "water_under_net": [F, UNDER.water_under_net[0]], "water_under_facets": [F, UNDER.water_under_facets[0]], "water_under_sand": [F, UNDER.water_under_sand[0]], "water_under_hue": [F, UNDER.water_under_hue[0]], "reef_ao_share": [F, _envf("AO_REEF_AO_SHARE", 0.75)], "reef_ao_own": [F, _envf("AO_REEF_AO_OWN", 0.0)], "reef_shade_white": [F, _envf("AO_SHADE_WHITE", 0.0)], "reef_shade_lift": [F, _envf("AO_SHADE_LIFT", 0.0)], "reef_shade_deep": [F, _envf("AO_SHADE_DEEP", 0.0)], "reef_shade_open": [F, 0.0], "reef_fish_shade": [F, _envf("AO_FISH_SHADE", 1.0)], "water_silt": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO], "water_clear": [F, 0.0], "water_far_paint": [F, _pick("AO_FAR_PAINT", 0.0, 1.0)], "water_view_red": [F, 0.0], "water_glow_exact": [F, _pick("AO_GLOW_EXACT", 1.0, 0.0)],
@@ -1690,23 +1699,25 @@ static func ground_lux_of_dome(s: Vector3) -> float:
 	return tot
 
 ## The stars, the Milky Way and the moons' faces of a mood (adapters/godot/star_field.gd). With no mood asked for the sky's program draws the old ones.
-var star_field: StarField
+var star_field: StarField; var stars_below: StarField      # (seen through the waves from under water)
 const PHOTO_SKY := 0.5      # (agx_effect.gd)
 static func sky_turn(days: float) -> float: return -deg_to_rad(fmod(rad_to_deg(TAU * (days - 0.5)), 360.0))
 func _push_stars(st: Dictionary) -> void:
 	var on := not sky_mood.is_empty(); sky_mat.set_shader_parameter("stars_apart", 1.0 if on else 0.0)
 	if not on:
-		if star_field: star_field.queue_free(); star_field = null
+		sky_mat.set_shader_parameter("moon_in_air", 0.0)
+		if star_field: star_field.queue_free(); star_field = null; stars_below.queue_free(); stars_below = null
 		return
-	if star_field == null: star_field = StarField.new(); add_child(star_field); sky_mat.set_shader_parameter("milky_map", StarField.milky_texture())
-	var way := StarField.asked(sky_mood); star_field.visible = not _under0 and float(st.total) < 50.0; sky_mat.set_shader_parameter("milky_k", float(way.milky) * (1.0 - float(st.overcast)))
+	if star_field == null: star_field = StarField.new(); add_child(star_field); stars_below = StarField.new(true); add_child(stars_below); sky_mat.set_shader_parameter("milky_map", StarField.milky_texture())
+	var way := StarField.asked(sky_mood); star_field.visible = not _under0 and float(st.total) < 50.0; stars_below.visible = _under0 and float(st.total) < 50.0; sky_mat.set_shader_parameter("milky_k", float(way.milky) * (1.0 - float(st.overcast)))
 	var wn := clampf((1.477 - log(maxf(0.18 / maxf(exposure, 1e-12), 1e-9)) / log(10.0)) / 3.0, 0.0, 1.0) if night_graded() else 0.0; var up := pow(2.0, agx_fx.night_sky * wn); var dark := smoothstep(50.0, 2.0, float(st.total))
 	# the moons: bright as pearls with a calm face, each in its own colour (Gary, 29 Dec: "Moons."), lifted for what the night's finish takes
 	var m := StarField.FACE.merged(sky_mood.get("moons", {}), true); var old := SkyClock.MOON_LOOK
-	var face := {"moon_cap": lerpf(old.moon_cap, float(m.cap) * up, dark), "moon_sat": lerpf(old.moon_sat, m.sat, dark), "moon_blue": lerpf(old.moon_blue, 1.0, dark), "moon_craters": lerpf(MOON_FACE, m.craters, dark), "maria": lerpf(old.maria, m.maria, dark), "moon_halo": lerpf(0.08 * MOON_FACE, m.halo, dark), "moon_halo_w": lerpf(1.6, m.wide, dark), "planetshine": lerpf(old.planetshine, m.shine, dark), "moon_a_night": Vector3(m.A[0], m.A[1], m.A[2]), "moon_b_night": Vector3(m.B[0], m.B[1], m.B[2])}
+	var face := {"moon_cap": lerpf(old.moon_cap, float(m.cap) * up, dark), "moon_sat": lerpf(old.moon_sat, m.sat, dark), "moon_blue": lerpf(old.moon_blue, 1.0, dark), "moon_craters": lerpf(MOON_FACE, m.craters, dark), "maria": lerpf(old.maria, m.maria, dark), "moon_halo": lerpf(0.08 * MOON_FACE, m.halo, dark), "moon_halo_w": lerpf(1.6, m.wide, dark), "planetshine": lerpf(old.planetshine, m.shine, dark), "moon_in_air": lerpf(0.0, m.melt, dark), "moon_a_night": Vector3(m.A[0], m.A[1], m.A[2]), "moon_b_night": Vector3(m.B[0], m.B[1], m.B[2])}
 	for k in face: sky_mat.set_shader_parameter(k, face[k])
 	var rim := func(n: String, i: int) -> Vector4: var d := to_godot(st[n].dir); return Vector4(d.x, d.y, d.z, deg_to_rad(SkyClock.MOONS[i].drawn_deg * MOON_DRAWN_K * 0.5))
-	star_field.push(way, st.sky, up * dark, rim.call("A", 0), rim.call("B", 1), float(st.total))
+	for f: StarField in [star_field, stars_below]: f.mat.set_shader_parameter("melt", face.moon_in_air); f.push(way, st.sky, up * dark, rim.call("A", 0), rim.call("B", 1), float(st.total))
+	stars_below.mat.set_shader_parameter("held", pow(2.0, 1.8 * clampf(0.7 - _under("ev", 0.7), 0.0, 1.8)))      # (0.7: the night sea they were set in; half as much again, the film swallows more of a faint light)
 
 func _push_sky(st: Dictionary) -> void:
 	var mat := sky_mat; agx_fx.photo_sky = float(StarField.asked(sky_mood).photo) if not sky_mood.is_empty() else PHOTO_SKY
