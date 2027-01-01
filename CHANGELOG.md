@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hair: every bundle swings on its own, and the base of her neck is covered (2 Jan 2027, girl model thread)
+- Gary, 1 Jan: "I think my no clipping rule might be ruining the direction. In motion there be one looks very bad, all the hair is stuck together and moving as one. No more hair stand bundle physics"; 29 Dec: "At the base of the neck add more locks to cover the sparse area a bit more". Card, 2 Jan 00:44 Bangkok: "Yes, put it in".
+- What you will see: the same hair as before when she hangs still. In a swim each bundle sets off and comes to rest in its own time and its soft end curls and trails. At the base of her neck eight soft pointed locks more.
+- Two bundles beside her ear cups trembled in every swim, 5 mm to and fro each tick. ROOT CAUSE: the last push out of the cup left the chain too long, and the next tick pulled it back in. Now each round ends at its true length, and an end caught behind a cup slides round it in calm steps (`adapters/godot/girl_hair.gd`, test H14: 1.1 mm, before 7.3). Hair in her collar and straps in a swim: less than half.
+- No two bundles alike: `OWN`, `BEAT`, `LOOSE` in `girl_hair.gd`. Ends on the collar are pointed, not torn (`tools/girl_light/touch.py` WIDE). Store: `hair_r9`, supersedes `hair_r5`.
+- Refused on the way, so nobody builds them again: every lock laid apart from its neighbours ("Regressed. Today was better"), and shared chains for neighbours (his words above). Why: `tools/girl_light/README.md` "Her hair".
+- Still rough: bundles overlap a little as they swing. Not checked: the garden's light, the Mac.
+
 ## The canyon wall at the end of the garden is broken stone (2 Jan 2027, rock thread)
 - Gary, card 2 Jan 2027 00:23 Bangkok: "Yes, put it in".
 - What you will see: where a soft pink wall stood at the end of her way out, a layered headland stands. Its end has broken off and leans away, blue water shows in the gap, and she can swim through it (1.5 m of free room on every side). A fallen block lies beside it, green moss grows round the gap.
