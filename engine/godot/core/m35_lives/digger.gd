@@ -60,7 +60,9 @@ func _next(f: One) -> void:
 ## How it stands over its work: as it came, but once it has seen her with its side to her, so that one eye stays on her.
 func _aside(f: One) -> Vector3:
 	if not f.sees: return f.dir
-	var o := _flat(_her - spots[f.spot].p); var a := Vector3(-o.z, 0, o.x); return a if a.dot(f.dir) >= 0.0 else -a
+	var o := _flat(_her - spots[f.spot].p); var a := Vector3(-o.z, 0, o.x); var way_ := f.dir
+	if f.far < 4.0 and _still > 1.0: var side: float = (spots[f.spot].p - _her).dot(_right()); way_ = _right() * (1.0 if side >= 0.0 else -1.0)      # beside her it blows outward: toward the middle of her view the cloud stood behind her own head (film of 1 Jan)
+	return a if a.dot(way_) >= 0.0 else -a
 static func _flat(o: Vector3) -> Vector3: o.y = 0.0; return o.normalized() if o.length() > 0.02 else Vector3.RIGHT
 
 func step(dt: float, her: Vector3, her_v: float) -> void:
