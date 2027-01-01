@@ -1,5 +1,17 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, light thread): no dark flash in a cave's door, no strip of sand under the horizon; an eye that adjusts, built and OFF
+- STRIP: an eye a hand over the level's floor saw a hard band under the horizon where the ground ahead falls away (rock thread: at the gap in the big cliff, and toward the Canyons). Root: for a ray past all drawn ground the haze (`look/underwater_view.gdshader`) assumed sand at the level's own floor, so a few metres off. Now it asks the map of the drawn ground where the ray would land, and goes on down while the real ground there lies lower. Test: `test_eye_level.gd` E3 (a step of 48 without, 5 with; `--last` = E3 alone). Not looked at in the full garden (needs 26 GB).
+- TRIAL, off: `EyeMeter` (`AO_EYE_METER=1`), her eye sets itself by what she sees, both ways. Stand-in test course: `tools/eye_course.gd`, `tools/eye_course_sheet.py`.
+- THE WAY OUT GLARES, OFF (`AO_ROOM_EYE=2` = on): Gary picked it on 29 Dec 07:16Z ("The way out only"), then on 30 Dec 03:38Z: "Maybe both ways (auto exposure) would be better"; it waits for that comparison. With it on: swimming out of the First Cave the light outside spills over all she sees and is too bright for a moment; in about four seconds her eye has closed. The way in is as before.
+- `WorldRoot.room_lag`: a room's "ev" is where her eye ends up; from the dark into the bright it needs `ROOM_EYE` 2 s for 63 % of the way. `room_dazzle`: while it is still too open, .15 of every point's light spreads softly (the veil of `look/agx_post.glsl`). Every level with "rooms" has it. `AO_ROOM_EYE=0`: as before.
+- Tried, not taken: a slower eye into the dark too (`AO_ROOM_DARK`): the cave stood too dark while she crossed it.
+- `tools/rock_cast/way_film.gd --path`: films a way of your own. Films for people: 24 real pictures a second; ffmpeg's minterpolate tears arms and near rock.
+- Mended with it: a dark flash half way through the First Cave's doors, in and out (dark for good if she stopped right there). The level's waves lie flat in the middle of a door, where they turn into the cave's, and `SunMap._any` read flat waves as "no sun map here", so the sun fell from `base` 7.5 to 1 for that step. Now it is asked of the level ("on"). Found by listing what changed from one picture to the next.
+- Tests: `test_level_light.gd` T27, T28, T29. Not timed on the Mac: the veil's pass runs for those few seconds only.
+
+
+
 ## 0.6.0-dev (1 Jan 2027, grass thread): her push little wider than herself
 - Gary asked for "Smaller still" (29 Dec 08:15Z); in on his card of 1 Jan 14:35Z ("Yes, put it in"). `look/leaf_chain.glsl` WEAK: water drags at a blade by its speed squared, so faint water beside her leaves the grass standing; `GrassField` WIDE .14, LEAD_M .25, WASH .4, `WaterSheet.spread` .1.
 - Median movement of the tips with them at 2.4 m/s, a band of 30 cm each from her middle outward (cm): was 67 76 69 59 61 59 52 47 42, now about 75 25 18 11 8 6 4 3 3.

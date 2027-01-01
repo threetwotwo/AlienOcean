@@ -12,6 +12,11 @@ day the milestone was reached.
 - Prior work: the words and the shell of PR 946; nothing new built.
 - Not checked: speed on the Mac (nothing is drawn that was not drawn before).
 
+## No dark flash in a cave's door, no strip of sand under the horizon (1 Jan 2027, light thread)
+- What you will see: swimming through the First Cave's doors the light no longer drops for a moment, in or out. Low over the garden's sand, no hard band stands under the horizon where the ground falls away (at the big cliff's gap, and toward the Canyons).
+- Her adjusting eye is built but off: Gary compares "way out only" with "both ways" first.
+- Not checked: the full garden (this machine is too small), speed on the Mac.
+
 ## Blue hour: the moon is a slim crescent beside the set sun (1 Jan 2027, sky thread)
 - Gary, card 1 Jan 2027 21:27 Bangkok: "Yes, put it in".
 - What you will see: the blue hour's moon is a thin golden crescent with a soft glow on its lit side; its dark side is hardly more than the sky it hangs in. Before, it was a flat beige coin. The picture looks up 3 degrees more, so the moon has room.
