@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden has a real low rock under her start, and the stone wave is broken stone (on Gary's card "Put the new start rock and the new stone wave in the game?": "Yes, both")
+- What you will see: at her start the corals stand on a low layered rock that lies in the sand, at different heights, where thin flat slabs lay. The stone wave is broken stone instead of smooth dough, its opening has two large broken faces instead of a rounded edge with something like a face in it, and its shaded side is lighter.
+- Sand lies higher against both rocks. Single flat scraps of stone that came through the sand there are covered.
+- HOW: `tools/rock_cast/low_beds.py` 0.2.0 (one buried bed that comes out as five rocks; from .3 m over the sand downward the stone only grows wider, so no underside shows), `broad_planes.py`, `coral_seat.py`, `sand_bank.py` 0.9.2 (a low bit of rock that comes through alone goes under). The wave's stone row wears `paint_k` 1.5: not the light was too weak, its own paint was too dark. Stores rocks_start_r1, rocks_wave_r2, garden_sand_jan1; supersedes v8_head_crest_start7 in this garden and rocks_wave_r1's v8_head_stone_wave.
+- `tools/blockout/quick_stills.gd`: stills of a place on a machine without a graphics card, before and after from exactly the same spots, several paints in one run.
+- Checked: garden test, all corals root on stone, swim past both rocks, light, the three pairs of fish that live there, 45.5 of 64 KB handed over in the fullest picture (limit 48), what the machine has to draw (`test_place_speed.gd`, 20 of 20 lines, on a cut-out: the whole garden no longer fits a cloud machine for it).
+- Still rough: the wave reads more like an arch than a wave. About 15 smaller scraps elsewhere. Not looked at or timed on the Mac.
+
 ## 0.6.0-dev (1 Jan 2027, light thread): a room's steps keep the clear water the roof made; her eye's meter, OFF
 - PALE WATER IN A DOOR: `SkyShare` makes the water under a roof clearer, but each of a room's 32 steps took the level's whole silt back (`_take_level_water`) until the next word from SkyShare: a jump of 10.7 L* in one picture on the grey course, 1.5 now. `WorldRoot.silt_left` keeps the roof's share. Test T30.
 - THE METER (`AO_EYE_METER=1`, off): opens only with something over her, by day, above 20 to 50 m; where a level's rooms name an "ev", up to that and no further, in place of the jump by where she is; toward the sun nothing on top of the closing Gary picked. AIM .24, CALM 1.1 stops, K .7.
