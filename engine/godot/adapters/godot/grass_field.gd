@@ -327,8 +327,8 @@ func _lay(mi: MeshInstance3D, leaves: Array, blades: Array, mat: Material, reach
 ##   paddle  Halophila ovalis: small round leaves on stalks, in pairs, a low soft carpet      noodle  Syringodium isoetifolium: thin round strands, very close
 ## (a third, fern  Halophila spinulosa, was shown rough and dropped by Gary, 29 Dec)
 const KINDS := {
-	"paddle": {"par": {"col_root": Color(0.16, 0.30, 0.18), "col_mid": Color(0.22, 0.41, 0.22), "col_tip": Color(0.30, 0.51, 0.26), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.55, "canopy_k": 1.5, "body_mix": 0.35}},
-	"noodle": {"par": {"col_root": Color(0.17, 0.32, 0.25), "col_mid": Color(0.27, 0.46, 0.30), "col_tip": Color(0.41, 0.62, 0.40), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
+	"paddle": {"par": {"vary": 0.0, "through_k": 1.0, "col_through": Color(0.40, 0.60, 0.33), "col_root": Color(0.16, 0.30, 0.18), "col_mid": Color(0.22, 0.41, 0.22), "col_tip": Color(0.30, 0.51, 0.26), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.55, "canopy_k": 1.5, "body_mix": 0.35}},
+	"noodle": {"par": {"rib": 0.0, "vary": 0.0, "through_k": 1.0, "col_through": Color(0.40, 0.60, 0.33), "twist": 0.45, "body_mix": 0.45, "col_root": Color(0.17, 0.32, 0.25), "col_mid": Color(0.27, 0.46, 0.30), "col_tip": Color(0.41, 0.62, 0.40), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
 }
 const KINDS_FILE := "res://world_dress/seagrass_kinds.json"      # grow_kinds.py --edge
 static var kinds_on := OS.get_environment("AO_GRASS_KINDS") != "0"      # noodle and paddle grass round the meadows (Gary, 29 Dec: "Yes, put them in"); 0 = the long grass alone
@@ -353,6 +353,8 @@ func plant(kind: String, nm: String, rows: Array, place: Transform3D) -> void:  
 	var src := MeshInstance3D.new(); src.name = nm; src.transform = place; add_child(src); _blade_table[nm] = rows
 	_lay(src, _meadow_leaves(src), kind_mats[kind].get_meta("meshes"), kind_mats[kind], 0.7, true, 8)
 	tiles[-1].lazy = true
+func plant_file(path: String) -> void:      # patches of the other kinds in a place without meadow tiles (grow_kinds.py --patch), in the game's metres
+	for p: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(path)).patches: plant(p.kind, p.name, p.leaves, Transform3D(Basis(), Vector3(p.at[0], p.at[1], p.at[2])))
 ## The other kinds are many leaves, more than the memory of the bent ones holds at once (LeafChain.CAP): like the outer beds' squares, a patch has a place in it only while something is in it and a while after
 func _touch_kinds() -> void:
 	for t in tiles:

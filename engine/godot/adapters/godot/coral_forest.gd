@@ -28,7 +28,7 @@ var _fine := LIFE_FINE
 var _own_glow := 1.0              # the pigments' share on corals that wear a picture's own paint ("own_glow"): six times it, as on the others, turned rose fans neon
 var _shade_m := INF             # m: levels first shown past this throw no shadow ("shade_m"): on a wall full of corals each one is drawn once more for every step of the sun's shadow, and those that hang on it would streak it black from top to foot
 var _young: MeshInstance3D
-var _lamps: Array[OmniLight3D] = []
+var _lamps: Array[RoundLamp] = []
 var _t := 0.0
 var _night := -1.0
 var glow_k := 1.0
@@ -53,7 +53,7 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 		var q: Array = rec.sapling; _young = MeshInstance3D.new(); _young.mesh = CornerOrder.mesh(load(dir.path_join(q[0] + ".res"))); _young.material_override = mat; _young.position = Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])); _young.visible = false; add_child(_young)
 	for c: Array in rec.get("crowns", []): crowns.append(Vector3(float(c[0]), float(c[2]) + surface_y, -float(c[1])))
 	for k in mini(LAMPS, crowns.size()):
-		var l := OmniLight3D.new(); l.light_color = Color(0.35, 0.735, 1.0); l.omni_range = 26.0; l.omni_attenuation = 0.8; l.shadow_enabled = false; l.light_specular = 0.0; l.visible = false; add_child(l); _lamps.append(l)
+		var l := RoundLamp.new(); l.light_color = Color(0.35, 0.735, 1.0); l.omni_range = 26.0; l.omni_attenuation = 0.8; l.light_specular = 0.0; l.visible = false; add_child(l); _lamps.append(l)
 
 ## Its larger corals, and each great tree at the height of her eyes when she is at its foot (adapters/godot/brain_senses.gd).
 func _enter_tree() -> void: add_to_group("her_sights")

@@ -60,6 +60,8 @@ garden_level() {      # card: on Vulkan, what each drawing pass takes on the car
       today) q=(--questions today --only start,arrival,ledge,way_in --ride 1.5);; now29) q=(--questions now29 --only start,arrival,ledge,way_in,ship_near,ship_far,seated,scan --ride 1.5);;
       now30) q=(--questions now30 --only start,arrival,ledge,way_in,ship_near,seated,scan --ride 1.5 --night 1);; fast30) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --only start,arrival,ledge,way_in,polyps_close,life_garden,life_school,ship_near,seated,domes_glass --ride 1.5 --night 1);;
       fastcard) e=(AO_UNCAPPED=1 AO_PRESET=performance AO_GPU_MARKS=1); f=(--rendering-driver vulkan --gpu-profile); q=(--questions none --only start,arrival,ledge,ship_near);; fastnet) e=(AO_UNCAPPED=1 AO_PRESET=performance AO_NET_EVERY=2); q=(--questions none --only arrival,ledge --ride 1.5);;
+      now31) q=(--questions none --only start,arrival,ledge,way_in,ship_near,scan --ride 1.5 --night 1);; new31) q=(--questions crab,foxfaces --only anemone,foxes);;
+      fast31) e=(AO_UNCAPPED=1 AO_PRESET=performance); q=(--questions none --only start,arrival,ledge,way_in,ship_near --ride 1.5 --night 1);;
       was30) q=(--questions none --only start,arrival,ledge,way_in,ship_near --ride 1.5); e+=(AO_OWN_LIGHT=0 AO_KNOBS=0 AO_LAMP_COUNTS=0 AO_REEF_JUMPS=0);;
       was29) q=(--questions none --only start,arrival,ledge,way_in --ride 1.5); e+=(AO_CORAL_BIG=1 AO_KEPT_SHADE=0 AO_CORNER_ORDER=0 AO_STILL_ROWS=0 AO_HAZE_PROGRAMS=0 AO_REEF_FAR_PROGRAM=0 AO_VIEW_SMOOTH=0);; shade) e+=(AO_KEPT_SHADE=1); q=(--questions none --only arrival,ledge,way_in --ride 1.5);;
       net) q=(--questions none --only arrival,ledge --water net_long=0,net_soft=1,net_knots=0,net_dark=1,net_hue=0);; sway) e+=(AO_REEF_SWAY=1);; bare) q=(--questions none --ride 1.5); e+=(AO_SUIT_CLOTH=0 AO_GIRL_PACK=0 AO_FISH_SHADE=0);;
@@ -79,6 +81,9 @@ garden_now30() { GARDEN_RUNS=now30 PLACE_TIMEOUT=${PLACE_TIMEOUT:-2400} garden_l
 garden_fast30() { GARDEN_RUNS=fast30 PLACE_TIMEOUT=${PLACE_TIMEOUT:-1500} garden_level; }      # the same in Performance, the night too
 garden_fastcard() { GARDEN_RUNS=fastcard garden_level; }      # the next run: where Performance's time goes, pass by pass (the run of 30 Dec: 15 of its 25 ms stay whatever is drawn)
 garden_fastnet() { GARDEN_RUNS=fastnet garden_level; }      # and Performance with the nets of light drawn every second picture
+garden_now31() { GARDEN_RUNS=now31 PLACE_TIMEOUT=${PLACE_TIMEOUT:-2400} garden_level; }      # the next run: how long the first start takes (905 s on 30 Dec), no stop at nightfall (2.8 s), Atlas's scan with the foxfaces there
+garden_new31() { GARDEN_RUNS=new31 garden_level; }      # what the porcelain crab costs from 1 m, and the foxface pair
+garden_fast31() { GARDEN_RUNS=fast31 PLACE_TIMEOUT=${PLACE_TIMEOUT:-1200} garden_level; }      # Performance, the night swim too (2.5 s)
 garden_was30() { GARDEN_RUNS=was30 garden_level; }      # the same garden with the cuts since the run of 29 Dec off, in one
 storm30() {      # the storm over deep water beside the calm sea there, from above and from below, in both settings (tools/perf_runner/storm_time.gd)
   local p ok=0; for p in quality performance; do mkdir -p "$D/$p"

@@ -61,6 +61,7 @@ suite sleep_fade $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --
 suite sky_pass_0 env CASE=0 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
 suite sky_pass_1 env CASE=1 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
 suite sky_pass_2 env CASE=2 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
+suite sky_pass_3 env CASE=3 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
 suite fft_sea $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fft_sea.gd
 suite leaf_chain $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd
 suite leaf_chain_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd -- late
