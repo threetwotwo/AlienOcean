@@ -4,6 +4,7 @@
 - IN THE GAME on Gary's card of 29 Dec, 15:38 Bangkok: "Yes, put them in". Their minds and place: the ecosystem thread's entry of 29 Dec below.
 - `field_kit.gd` + `observe_camera.gd` `seconds_of`: Atlas is told of a species after NEED seconds of good film of it in all; a clip in the log is still of one doing. WHY: an animal that changed what it did twice made her film 17 s.
 - `camera_rig.gd` `LEAN_NEAR`, `LEAN_LONG`: what the scan's view looks at farther than 2.4 m from the lens gets a longer lens (at most 0.55 of the width), so a fish 4 m off fills 16 % of the picture instead of 9. Nearer than that nothing changes (the snapper).
+- `kept_shade.gd` `_enter_tree`: the kept shade's picture is made when the shade enters, before anything reads it. WHY: made later, every thing that reads it got its lists anew in one picture of the loading (picture 36 of tools/perf_runner/handover_count: 47.0 KB, 49.8 with the pair; a Mac's buffer is 64, our limit 48). Now that picture takes 2.1 KB and the fullest of the loading is 45.1 with the pair in.
 - `tools/foxface_film.gd`: the find, played, for films. `tests/test_foxfaces_garden.gd` now uses the garden itself.
 
 ## 0.6.0-dev (29 Dec 2026, coral trees thread): the kept sun shade is really there when a place opens
