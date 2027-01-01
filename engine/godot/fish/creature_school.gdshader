@@ -138,6 +138,10 @@ uniform float tex_bias = 0.0;
 uniform float px_small = 0.0;
 uniform vec2 px_small_len = vec2(240.0, 80.0);
 uniform float px_small_bias = 1.0;
+// THE EYE OF A FISH SOME METRES OFF (2 Jan 2027, silver schools; Gary's trevally school: every fish, however small, has its dark pupil in a pale ring). The levels past the first wear one small map of 300 to
+// 700 points for the whole fish, its eye some 10 of them, and read it a step softer still (mark_bias): pupil, iris and the brown round it ran together into an orange square. far_eye: its middle (x, y at
+// rest, body lengths), 0, its radius (0 = as the map has it); far_iris: the iris' mean colour and the pupil's share of the radius; far_rim: the bright ring round the pupil (creature_school_mesh.gd far_eye)
+uniform vec4 far_eye = vec4(0.0); uniform vec4 far_iris = vec4(0.4, 0.3, 0.1, 0.55); uniform vec3 far_rim = vec3(0.8, 0.7, 0.4); const vec3 FAR_PUPIL = vec3(0.004, 0.005, 0.007);
 uniform float mark_bias = -1.0;      // the colour map's own bias on a small fish (its marks), in place of tex_bias and px_small_bias; -1 = theirs
 uniform float fin_grain = 8.0;       // how much finer than its finest way asks a cut-out fin's map may be read (its rays run up the map); 1 = as every other map
 uniform float px_small_rough = 0.6;
@@ -971,6 +975,10 @@ void fragment() {
 		col *= textureLod(albedo_tex, uv, max(log2(max(max(min(across, up_), most / mix(fin_grain, 1.0, cl_small)), 1e-4)), 0.0) + soft_by);
 	} else if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, soft_by);
 	col.rgb *= iris_own;
+	if (far_eye.w > 0.0) {      // the eye of a fish some metres off: drawn here, each edge as soft as a pixel, in place of the small map's few points
+		float fe = distance(rest.xy, far_eye.xy) / far_eye.w, fp = max(fwidth(fe), 1e-4), fw = 0.6 * fp; float pup = min(max(1.1 * far_iris.a, 0.8 * fp), 0.7);      // (the pupil is never under 0.8 of a pixel, so that it still reads; the clear dome shows it a tenth wider)
+		vec3 fi = mix(far_rim, far_iris.rgb, smoothstep(pup + 0.1, pup + 0.3 + fw, fe));
+		col.rgb = mix(col.rgb, mix(FAR_PUPIL, fi, smoothstep(pup - fw, pup + fw, fe)), 1.0 - smoothstep(1.0 - fw, 1.0 + fw, fe)); }
 	if (own) {
 		// its marks stronger or weaker: a pixel is as much of a mark as its colour lies on the way from the ground's to the mark's (what lies off that way, a pale belly, is neither)
 		if (own_ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, own_way) / own_ww, 0.0, 1.2); vec3 offw = d - k * own_way; float is_it = exp(-5.0 * dot(offw, offw) / own_ww - WHO_PALE * who_pale(offw) / own_ww);

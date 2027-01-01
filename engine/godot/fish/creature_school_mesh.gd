@@ -287,6 +287,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		out.meshes.append(am)
 	for p in [["fins", "body"], ["fins@near", "body_near"]]:
 		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
+	far_eye(out.meshes, mats)
 	if flank.size() == 2 and mats.has("fins@near") and float(mats["fins@near"].get_shader_parameter("fin_solid") if mats["fins@near"].get_shader_parameter("fin_solid") != null else 1.0) < 1.0: flank_uniforms(mats["fins@near"], mats["body_near"], flank[0], flank[1])
 	if mats.has("fins@near") and mats["fins@near"].get_shader_parameter("fin_see") != null and float(mats["fins@near"].get_shader_parameter("fin_see")) > 0.0: through_material(mats["fins@near"], float(out.bl_m))
 	return out
@@ -381,6 +382,31 @@ static func mouth_front(gs: Array, bl: float, corner: Vector2) -> Vector2:
 			var q := Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl)
 			if (g.jaw[k] if g.has("jaw") else g.c0[4 * k]) > 128 and q.x > 0.5 - 0.1 * l and q.y > best.y: best = q
 	return best if best.y > -INF else Vector2.ZERO
+
+## The eye of the levels past the first (creature_school.gdshader far_eye), taken from the first level's own: where it sits, and from its map how wide the pupil is, the bright ring round it and the iris.
+static func far_eye(meshes: Array, mats: Dictionary) -> void:
+	if not mats.has("body_far") or not mats.has("eye") or meshes.is_empty(): return
+	var box := AABB(); var any := false; var wide := 0.0
+	for s in meshes[0].get_surface_count():
+		if meshes[0].surface_get_material(s) != mats.eye: continue
+		var a: Array = meshes[0].surface_get_arrays(s); var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for k in v.size(): if v[k].z > 0.0: wide = maxf(wide, uv[k].distance_to(Vector2(0.5, 0.5))); box = box.expand(v[k]) if any else AABB(v[k], Vector3.ZERO); any = true
+	var t: Texture2D = mats.eye.get_shader_parameter("albedo_tex"); if not any or t == null: return
+	var at: PackedFloat32Array = Kept.thing("far eye %s %.3f" % [t.resource_path, wide], ["res://fish/creature_school_mesh.gd", t.resource_path], _iris.bind(t, wide)); var mid := box.get_center(); var m: ShaderMaterial = mats.body_far
+	m.set_shader_parameter("far_eye", Vector4(mid.x, mid.y, 0.0, 0.25 * (box.size.x + box.size.y))); m.set_shader_parameter("far_iris", Vector4(at[1], at[2], at[3], at[0])); m.set_shader_parameter("far_rim", Vector3(at[4], at[5], at[6]))
+
+static func _iris(t: Texture2D, wide: float) -> PackedFloat32Array:      # [the pupil's share of the radius, the iris' mean colour, its brightest ring], the colours linear
+	var im := t.get_image(); if im.is_compressed(): im.decompress()
+	im.convert(Image.FORMAT_RGBA8); im.resize(128, 128, Image.INTERPOLATE_TRILINEAR); var ring := []; var n := 32; var far := 128.0 * wide
+	for r in n:
+		var c := Color(0, 0, 0)
+		for a in 32: var d := Vector2.from_angle(a * TAU / 32.0) * (r + 0.5) / n * far; var q := im.get_pixel(clampi(int(64.0 + d.x), 0, 127), clampi(int(64.0 + d.y), 0, 127)).srgb_to_linear(); c += q / 32.0
+		ring.append(c)
+	var top := 0.0; for r in range(6, n - 2): top = maxf(top, ring[r].get_luminance())
+	var pup := 6; while pup < n - 4 and ring[pup].get_luminance() < 0.35 * top: pup += 1
+	var mean := Color(0, 0, 0); var rim: Color = ring[pup]; var many := 0
+	for r in range(pup, n - 2): mean += ring[r]; many += 1; if ring[r].get_luminance() > rim.get_luminance(): rim = ring[r]
+	mean /= float(maxi(many, 1)); return PackedFloat32Array([float(pup) / n, mean.r, mean.g, mean.b, rim.r, rim.g, rim.b])
 
 ## The eye seen from the side: its middle (x, y, the school's frame) and its radius.
 static func eye_disc(g: Dictionary, bl: float) -> Vector3:
