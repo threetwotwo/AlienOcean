@@ -7,7 +7,7 @@ static var ON := OS.get_environment("AO_PLANKTON_LAMPS") != "0"
 const COUNT := 8                       # lamps at most, the strongest near her eye
 const EVERY := 0.28; const STAYS := 1.1      # s between two lamps left behind, s until one is a third
 const HUE := Color(0.0, 0.33, 1.0)     # (sRGB) the glow's blue, as sand throws it back
-var lumens := 3.2                      # of a metre long swimmer at full light
+var lumens := 2.2                      # of a metre long swimmer at full light
 var _pool: Array = []; var _left: Array = []; var _power := {}; var _t := 0.0; var _drop := {}
 
 func _ready() -> void:
@@ -23,7 +23,7 @@ func go(rows: PackedVector4Array, eye: Vector3, sea_y: float, dt: float) -> void
 	_t += dt; var now := {}
 	for i in range(0, rows.size(), 4):      # what swims close together lights as one
 		var a := rows[i]; var v := rows[i + 2]; var sp := Vector3(v.x, v.y, v.z).length(); var r := a.w
-		var k := smoothstep(0.35, 2.2, sp * clampf(pow(r / 0.10, 0.35), 0.55, 1.25)) * v.w * clampf(r / 0.12, 0.15, 3.0) * (1.0 - 0.45 * rows[i + 3].w)
+		var k := smoothstep(0.35, 2.2, sp * clampf(pow(r / 0.10, 0.35), 0.55, 1.25)) * v.w * clampf(pow(r / 0.12, 1.3), 0.1, 9.0) * (1.0 - 0.45 * rows[i + 3].w)
 		if k < 0.01: continue
 		var b := rows[i + 1]; var mid := Vector3(a.x + b.x, a.y + b.y, a.z + b.z) * 0.5; var best := ""
 		for q: String in now: if (now[q][0] as Vector3).distance_to(mid) < 1.1 + 2.0 * r: best = q; break
@@ -31,7 +31,7 @@ func go(rows: PackedVector4Array, eye: Vector3, sea_y: float, dt: float) -> void
 		else: var q: Array = now[best]; q[0] = (q[0] as Vector3).lerp(mid, k / (q[1] + k)); q[1] += k; q[2] = maxf(q[2], k); q[3] = maxf(q[3], r)
 	var all := []; var seen := {}
 	for n in now:
-		var q: Array = now[n]; var full := minf(q[2] + 0.25 * (q[1] - q[2]), 4.0); var id := ""
+		var q: Array = now[n]; var full := minf(q[2] + 0.25 * (q[1] - q[2]), 12.0); var id := ""
 		for o: String in _power: if not seen.has(o) and (_power[o][0] as Vector3).distance_to(q[0]) < 1.2 + 2.0 * q[3]: id = o; break
 		if id == "": id = str(_t) + n; _power[id] = [q[0], 0.0, q[3]]; _drop[id] = _t
 		seen[id] = true; var p: Array = _power[id]; p[0] = q[0]; p[1] = lerpf(p[1], full, 1.0 - exp(-dt / 0.15)); p[2] = q[3]
@@ -49,4 +49,4 @@ func go(rows: PackedVector4Array, eye: Vector3, sea_y: float, dt: float) -> void
 		var s: float = all[x][1] + all[y][1]; all[x] = [(all[x][0] as Vector3).lerp(all[y][0], all[y][1] / maxf(s, 1e-6)), s, maxf(all[x][2], all[y][2])]; all.remove_at(y)
 	for i in COUNT:
 		var l: RoundLamp = _pool[i]; l.visible = i < all.size() and all[i][1] > 0.003; if not l.visible: continue
-		var at: Vector3 = all[i][0]; at.y = minf(at.y, sea_y - 0.1); l.global_position = at; l.omni_range = clampf(3.4 + 5.0 * float(all[i][2]), 3.4, 10.0); l.light_intensity_lumens = lumens * float(all[i][1])
+		var at: Vector3 = all[i][0]; at.y = minf(at.y, sea_y - 0.1); l.global_position = at; l.omni_range = clampf(3.2 + 45.0 * float(all[i][2]) * float(all[i][2]), 3.2, 12.0); l.light_intensity_lumens = lumens * float(all[i][1])

@@ -43,14 +43,15 @@ void main() {
 	vec4 v = S.inv_proj * vec4((vec2(p) + 0.5) / S.full.xy * 2.0 - 1.0, texelFetch(depth_tex, p, 0).r, 1.0); v.xyz /= v.w; float seen = length(v.xyz), far = seen;
 	vec3 o = S.inv_view[3].xyz, d = normalize((S.inv_view * vec4(v.xyz, 0.0)).xyz); d = mix(d, vec3(1e-5), lessThan(abs(d), vec3(1e-5)));
 	if (o.y > S.sea.x && o.y + d.y * far < S.sea.x + 0.6) far = 1e3;      // from over the sea: what stands in the depth picture is its surface, and the glow lies under it
+	bool above = o.y > S.sea.x;
 	if (o.y > S.sea.x && d.y < -0.02) {      // from over the sea each ripple bends the look another way: the glow lies broken into flakes that swim about
-		vec3 h = o + d * ((S.sea.x - o.y) / d.y); vec2 g = vec2(0.0); float tt = S.size.w, px = length(h - o) * S.inv_proj[1][1] * 2.0 / S.full.y * S.full.z / -d.y;
-		for (int i = 0; i < 2; i++) { float f = i == 0 ? 3.1 : 7.9, w = (i == 0 ? 0.11 : 0.075) * (1.0 - smoothstep(0.15, 0.5, px * f)); vec3 u = vec3(h.x * f + tt * 0.35, tt * (i == 0 ? 0.9 : 1.5), h.z * f * 1.6); g += w * (vec2(one(u), one(u + vec3(17.3, 5.1, 9.7))) * 2.0 - 1.0); }
+		vec3 h = o + d * ((S.sea.x - o.y) / d.y); vec2 g = vec2(0.0); float tt = S.size.w, px = length(h - o) * S.inv_proj[1][1] * 2.0 / S.full.y * S.full.z / sqrt(-d.y);
+		for (int i = 0; i < 2; i++) { float f = i == 0 ? 3.1 : 7.9, w = (i == 0 ? 0.16 : 0.13) * (1.0 - smoothstep(0.3, 1.1, px * f)); vec3 u = vec3(h.x * f + tt * 0.35, tt * (i == 0 ? 0.9 : 1.5), h.z * f * 1.6); g += w * (vec2(one(u), one(u + vec3(17.3, 5.1, 9.7))) * 2.0 - 1.0); }
 		vec3 n = normalize(vec3(g.x, 1.0, g.y)), r = refract(d, n, 0.75); if (dot(r, r) > 0.5) { o = h - r * length(h - o); d = mix(r, vec3(1e-5), lessThan(abs(r), vec3(1e-5))); }
 	}
 	vec3 a = (S.mid.xyz - 0.49 * L - o) / d, b = (S.mid.xyz + 0.49 * L - o) / d, lo = min(a, b), hi = max(a, b); float t = max(max(lo.x, max(lo.y, lo.z)), 0.02), end = min(min(hi.x, min(hi.y, hi.z)), far);
 	vec3 ex = normalize(cross(d, abs(d.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))) * S.mid.w, ey = cross(d, ex);
-	float pat = 0.0, sum = 1e-6;
+	float pat = 0.0, sum = 1e-6, hug = 0.0, deep = 0.0;
 	float frs = 0.0, trl = 0.0, j = fract(52.9829189 * fract(dot(vec2(q) + 5.588238 * S.full.w, vec2(0.06711056, 0.00583715)))), M = 4.0 * S.mid.w, ds = 0.8 * S.mid.w; ivec3 n = textureSize(map, 0);
 	for (int i = 0; i < 96 && t < end; i++) {      // from one coarse cell to the next
 		vec3 x = o + d * (t + 1e-3), c = floor(x / M), out_ = ((c + step(0.0, d)) * M - o) / d; float t1 = min(min(out_.x, min(out_.y, out_.z)), end);
@@ -65,7 +66,7 @@ void main() {
 				float nz = wisps((y - fl.xyz) * (0.5 / S.mid.w), max(tight, 1.0) * tt * S.full.z * S.inv_proj[1][1] * 2.0 / S.full.y * (0.5 / S.mid.w));
 				float fil = 0.10 + 2.6 * smoothstep(0.16, 0.85, nz) * smoothstep(0.16, 0.85, nz); float dl = w * exp(-S.gain.w * tt) * smoothstep(0.05, 1.2, tt) * mix(0.12, 1.0, smoothstep(0.1, 0.8, far - tt));      // (what lies right before a body does not veil it: it stays dark against the light behind it. A wild animal's whole wake goes white-blue without a lid on it, and the animal is lost in it: the light at its skin stays over the light of its wake)
 				float cl = mix(1.0, clouds(y - fl.xyz), S.sea.y); dl *= cl;
-				float lit = (0.25 * g.g + 0.10 * smoothstep(0.05, 0.8, g.r)) * dl; float wt = lit * (1.0 + 20.0 * part); pat += fil * wt; sum += wt;      // (a tail is metres deep: a plain mean along the look levels every curl)
+				float lit = (0.25 * g.g + 0.10 * smoothstep(0.05, 0.8, g.r)) * dl; float wt = lit * (1.0 + 20.0 * part); pat += fil * wt; sum += wt; hug += wt * clamp((g.b - 1.0) * 4.0, 0.0, 1.0); deep += wt * tt;      // (a tail is metres deep: a plain mean along the look levels every curl)
 				frs += 0.25 * g.g * dl * mix(S.gain.z, 1.0, clamp((g.b - 1.0) * 3.0, 0.0, 1.0)); trl += 0.18 * smoothstep(0.05, 0.8, g.r) * dl * (1.0 + 3.0 * part); frs += 0.32 * smoothstep(0.03, 0.4, g.r) * part * dl;      // (the turning water goes on shearing after the tail has passed)
 			}
 		}
@@ -73,6 +74,8 @@ void main() {
 	}
 	// how full it is and what pattern it has are two things: added up first, a deep tail was one flat blue with every wisp drowned in it
 	float p2 = 0.10 + 0.90 * min(pow(pat / sum, 1.9), 3.0);
-	float heart = smoothstep(0.10, 0.34, frs) * smoothstep(0.55, 1.9, p2); p2 *= 1.0 + 3.5 * heart * S.sea.y;      // the hottest folds alone go far past the rest: what makes cyan and white of them (look/agx_post living())
+	float skin = smoothstep(0.25, 0.7, hug / sum), heart = smoothstep(0.03, 0.20, frs) * smoothstep(0.5, 1.8, p2) * (1.0 - 0.9 * skin) * smoothstep(0.4, 1.4, far - deep / sum);      // (and not between the eye and a body: its shape stays dark)
+	// the hottest folds of the torn water go far past the rest: what makes cyan and white of them (look/agx_post living()). Not what hugs a body: that was a fat white ring round each dolphin
+	p2 *= 1.0 + 9.0 * heart * S.sea.y; if (above) p2 *= mix(3.0, 0.5, skin);      // (from over the sea nothing tells where a body is: what shines at its skin stood as a round spot on its back)
 	imageStore(to, q, vec4(p2 * 0.57 * S.gain.x * (1.0 - exp(-frs / 0.11)) + p2 * S.gain.y * (1.0 - exp(-trl / 0.13)), seen, 0.0, 0.0));
 }

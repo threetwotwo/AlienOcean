@@ -142,9 +142,9 @@ vec3 night_eye(vec3 x) {
 vec3 living(vec3 shown, vec3 raw) {
 	if (P.cam_basis[1].w < 0.5 || (P.p4.w > 2.5 && P.f0.x <= 0.0)) return shown;      // (without a film here another one follows: too early)
 	float b = raw.b, k = (1.0 - smoothstep(0.28, 0.46, raw.g / max(b, 1e-6))) * (1.0 - smoothstep(0.08, 0.25, raw.r / max(b, 1e-6))) * smoothstep(0.35, 1.0, b); if (k <= 0.0) return shown;
-	float full = 1.0 - exp(-0.55 * b); vec3 blue = vec3(0.10 * (1.0 - exp(-b / 14.0)), 0.17 * full + 0.19 * (1.0 - exp(-b / 9.0)) + 0.34 * smoothstep(1.6, 7.0, b), full);      // (deep blue, azure, cyan: 2 Jan 2027, as in Gary's pictures of a glowing bay)
+	float full = 1.0 - exp(-0.55 * b); vec3 blue = vec3(0.10 * (1.0 - exp(-b / 14.0)), 0.17 * full + 0.19 * (1.0 - exp(-b / 9.0)) + 0.32 * smoothstep(3.0, 13.0, b), full);      // (deep blue, azure, cyan: 2 Jan 2027, as in Gary's pictures of a glowing bay)
 	// one last layer (Gary, same day: "Maybe add accent of white hot where the activity is hottest"): only light far past the rim's own fullness turns white, by way of pale cyan
-	float hot = smoothstep(7.0, 20.0, b); return mix(shown, mix(blue, vec3(0.80 * hot, 0.93, 1.0), hot), k);
+	float hot = smoothstep(15.0, 32.0, b); return mix(shown, mix(blue, vec3(0.80 * hot, 0.93, 1.0), hot), k);
 }
 
 void main() {
