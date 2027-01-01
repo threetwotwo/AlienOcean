@@ -4,6 +4,23 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The rock arch on her way out is firm broken rock (2 Jan 2027, rock thread; in the game on Gary's card, 05:36 Bangkok, "Yes, put it in")
+
+- Same place, same shape (v8_head_arch_d for v8_head_isle_s2_w1, calm garden only): broken blocks in place of horns and soft knobs. Its moss was grown again; a low dune covers its flat foot, and 88 stones stand on the new sand. The sand elsewhere is unchanged.
+- Tools: sand_near.py (new sand only round one changed rock); bed_cut.py no longer shows the stairs of its own grid on flat faces.
+- Store: assets/world/rocks_arch_r2. No longer used by the garden: way_wall_sand, film_1_v286, kf_kit_creeper_moss_arch_v286.
+## Closing the game soon after its first start no longer crashes it (2 Jan 2027, speed thread)
+- In the minutes after a very first start the game packs its pictures in the background. Closed meanwhile, it ended in a crash, five times of five in the test. ROOT CAUSE: the work was a lambda and was freed with its script while it ran. Now it is a named function (`adapters/godot/kept.gd` `_work`), and the picture in hand is finished before the game goes (`Kept.stop`, `quit_clean.gd`).
+- Test: `tests/run_quit_clean.sh` QC3. The packing is now among the jobs `tools/core_ops.py` checks. Not checked: the Mac.
+- Next Mac run: `garden_new31` also times the great anemone (PR 1060) from 1 m, with and without.
+
+## The longhorn cowfish has soft lips, and keeps its face half a metre off (2 Jan 2027, boxfish thread; Gary's card, 05:45 Bangkok, "Yes, put them in")
+- What you will see: its mouth is a pale soft ring that rolls inward, rosier inside, and opens round as it breathes; no dark smudge on the upper lip, no yellow chin, no black wedge at the gill slit. A little farther off its eyes look ahead instead of sliding to the side, and its mouth opens round there too.
+- WHY: a hole with a punched edge is not a mouth. And the body drawn from about 17 cm of the camera on had a flat eye that the engine draws as a clear ball, and a jaw on a hinge alone.
+- HOW: record word `jaw.linkage.round.roll`, `mouth_system.unfolded`; level 0 carries the eye's ball (`cage/eye.py plain_dome`, as many triangles as before) and the near level's mouth shapes (`mouth_system.plain`, `mouth_shapes.level0`, `head_motion.gd farther`). EVERY fish gets the last two with its next export, no new paint. Pack lactoria_cornuta_nemo r4_jan2 in place of r3_jan1.
+- Tests: round mouth 7, linked mouth 4, eyes 41, the export test, `test_gaits`, `test_eats`.
+- Still rough: from half a metre the mouth's inside is darker than up close and the side fins are solid white. Not timed on the Mac.
+
 ## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan 2027, ships thread; in the game on Gary's card, 05:37 Bangkok, "Yes, put it in")
 - What you will see: in shallow water the night round the ship is darker and the lamps draw a clear pool of light on the sand. The two displays are 40 % dimmer in the dark. The hull is orange at dusk and by night, where it was grey brown or pale brick. By day nothing changes.
 - WHY: Gary, 2 Jan 01:16 Bangkok, on a night picture: "Why is night so bright". Since 28 Dec her eye opened to the dark while she sat in the ship, in shallow water too. And from dusk on the light has too little red for orange paint.
