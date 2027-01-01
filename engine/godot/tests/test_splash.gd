@@ -117,6 +117,11 @@ func _run() -> void:
 		for m in range(SeaTouch.ROWS, s.log.size()): if s.log[m].t - s.log[m - SeaTouch.ROWS].t < SplashFlight.life(s.log[m - SeaTouch.ROWS].u) * 0.8: lost += 1
 		s.free()
 	_say("SP16", lost == 0 and tall[2] > 1.25 * tall[0] and tall[2] < 1.3, "on her way out she lifts water %.2f m high from a swim (%d rows in the whole leap), %.2f m with full jets (%d rows), %d rows taken back in the air" % (tall + [lost]))
+	# SP18: the game's ship and Atlas are told to the sea by themselves (2 Jan 2027: until then the sea ran under the ship as if it were not there)
+	s = _touch(5); var ship := FakeShip.new(); ship.rec = JSON.parse_string(FileAccess.get_file_as_string("res://core/m09_vessel/small_sub.json")); root.add_child(ship); ship.add_to_group("vessels"); var mate := FakeMate.new(); root.add_child(mate); mate.add_to_group("companions")
+	var sv := FakeServices.new(); for k in 30: sv.clock.t = 50.0 + k / 60.0; ship.global_position = Vector3(3.0 * k / 60.0, LagoonWaterField.SURFACE_Y + 0.15, 0); mate.atlas.now_.origin = Vector3(4, LagoonWaterField.SURFACE_Y + 0.02, 0); s.plug_tick(1.0 / 60.0, sv)
+	var hid := "ship %d" % ship.get_instance_id(); var at := s.stands(hid); var parts: Array = SeaTouch.parts_of(ship.rec.hull_balls); var vol := 0.0; for q: float in parts[2]: vol += q
+	_say("SP18", at.size() == 2 and absf(at[0].y - LagoonWaterField.SURFACE_Y) < 0.1 and s.stands("atlas").size() == 2 and parts[0].size() < 24 and vol > 6.0 and vol < 16.0 and s.stands("nobody").is_empty(), "the ship (%d parts, %.1f m3) and Atlas lie in the water the sea knows of" % [parts[0].size(), vol]); s.free(); ship.free(); mate.free()
 	# SP8: rest
 	s = _her(3.6, 60.0); _say("SP8", s.until - 1.6 < SeaTouch.STAY + 0.05 and s.until > 1.6, "asleep %.1f s after the last touch at the latest" % (s.until - 1.6)); s.free()
 	# SP10: thinking, without the building of the system (once, while the place loads)
@@ -124,3 +129,15 @@ func _run() -> void:
 	for k in 3: s = _her(3.6, 60.0, k + 1); sum += spent.x / 96.0 / 3.0; most += spent.y / 3.0; rows = s.log.size(); s.free()
 	_say("SP10", sum < 80.0 and most < 400.0, "her dive costs %.0f us a tick on average, %.0f us in its dearest tick (%d rows)" % [sum, most, rows])
 	print("splash: ", "all PASS" if bad == 0 else "%d FAIL" % bad); quit(1 if bad else 0)
+
+class FakeShip extends Node3D:
+	var rec := {}
+	func frame() -> Transform3D: return global_transform
+class FakeAtlas: var now_ := Transform3D()
+class FakeMate extends Node3D:
+	var atlas := FakeAtlas.new()
+	var begun := true
+class FakeClock: var t := 0.0
+class FakeServices:
+	var clock := FakeClock.new()
+	var water = null
