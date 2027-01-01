@@ -3,7 +3,7 @@
 ## 0.6.0-dev (2 Jan 2027, grass thread): a paddle carpet behind the garden's stone wave (OFF until Gary's yes)
 - `world_dress/garden_seagrass.json`: 3,319 small leaves in the sand pocket behind the wave, 0.50 m from the nearest rock (longest leaf 0.27 m); the patch at the way out is unchanged.
 - `tools/lagoon_dress/patch_ground.gd` measures what lies under a patch; `grow_kinds.py` 0.5.0 `--patch` keeps off rock and corals by it, and grows paddle alone with noodle radius 0.
-- Both patches lie in 7 full pieces instead of 35 squares (50 sets for the Mac instead of 245, same leaves). `handover_count` with them in: 46.6 KB at most, as without. Work a tick: .88 ms with, .88 without (four runs in turn).
+- Both patches lie in 7 full pieces instead of 35 squares (50 sets for the Mac instead of 245, same leaves). `handover_count` with them in passes whole (128 pictures): 46.6 KB at most, as without; 9 sets at rest. Work a tick: .88 ms with, .88 without (four runs in turn).
 ## 0.6.0-dev (1 Jan 2027, light thread): her eye adjusts both ways by what she sees, ON (Gary 1 Jan 18:29Z: "Both ways, by what she sees")
 - `WorldRoot.METER` is on (`AO_EYE_METER=0` = off). `EyeMeter` reads 32 x 18 points of the unfinished picture ten times a second, and only where an eye could open: under a roof (`sky_seen`, levels with a `SkyShare`), by day, above 20 to 50 m. Where a level's rooms name an "ev", up to that. It opens in 1.6 s, closes in .9 s (63 % of the way), and never closes past what a place is set for, so no open view changes.
 - With an eye used to the dark (`dark_eye`, the ship's) the larger of the two counts, not their sum.
