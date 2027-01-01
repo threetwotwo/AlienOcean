@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A rare crash in the fish schools is mended (1 Jan 2027, small fish thread)
+- What you will see: nothing different. Before, the game could close by itself at a school's very first picture (seen once, in a test of the grass thread on 1 Jan; by our count about once in 700 first pictures).
+- Cause, in the engine (godotengine/godot issue 124010): Godot 4.7 writes down at an operator's first run which function it calls, if it did not know both sides when it read the script. Two processor cores that come to such a line for the first time together: one reads the half-written note and jumps to nowhere (signal 11). Made to happen on purpose: 2 of 4 runs with such lines, 0 of 4 without.
+- Cure: no such line is left in the work that runs on several cores: the fish's poses, which corals are drawn (both eyes), the coral polyps, the seagrass beds, the rock's paint, the ground's cells. Same sums, same results. The schools' thinking has 151 of them still (it reads its numbers from a dictionary), so the first thought of the whole game is thought alone.
+- New: `tools/core_ops.py` (list of jobs: `tools/core_ops.json`) reads every function such a job calls and names each line that two cores can trip over; in `tests/run_all.sh` with a planted fault. A new job on other cores goes into that list.
+
 ## Coming rain: a tall sunlit cloud and a curtain of rain (1 Jan 2027, sky thread)
 - Gary, card 1 Jan 2027 21:26 Bangkok: "Yes, put it in"; 21:26: "Check reflection near horizon. And underwater shots" (both checked, the reflection mended).
 - What you will see: in the sky "rain coming" a tall white cloud stands on a dark slate foot, slanted rain falls from it with light beside it, and the sky on the left stays open. Before, a flat torn cloud with jagged edges lay over the right half and the rain hardly showed.

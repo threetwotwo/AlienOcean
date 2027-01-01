@@ -1,0 +1,81 @@
+{
+ "fish poses": {
+  "start": [
+   "adapters/godot/school_node.gd:_pose"
+  ],
+  "files": [
+   "fish/gait.gd",
+   "fish/head_motion.gd",
+   "fish/creature_school_mesh.gd"
+  ]
+ },
+ "fish step": {
+  "start": [
+   "adapters/godot/school_node.gd:_threaded_step",
+   "core/m31_school/school_sim.gd:step"
+  ],
+  "files": [
+   "core/m31_school/journey.gd",
+   "core/m31_school/school_rng.gd",
+   "core/m31_school/fish_senses.gd"
+  ],
+  "many": "151: the first step of the game is thought on the main thread, alone (school_node.gd _thought); typed step by step when its thread next works there"
+ },
+ "rock pieces": {
+  "start": [
+   "adapters/godot/terrain_paint.gd:rock_paint",
+   "adapters/godot/terrain_paint.gd:rock_cover"
+  ],
+  "files": []
+ },
+ "reef": {
+  "start": [
+   "world_dress/reef_cell.gd:_look_part",
+   "world_dress/reef_cell.gd:_pick",
+   "world_dress/reef_cell.gd:_pick_fine"
+  ],
+  "files": []
+ },
+ "reef second eye": {
+  "start": [
+   "world_dress/reef_second_eye.gd:_choose"
+  ],
+  "files": [
+   "world_dress/reef_cell.gd"
+  ]
+ },
+ "polyps": {
+  "start": [
+   "world_dress/polyp_field.gd:_pick"
+  ],
+  "files": []
+ },
+ "meadow": {
+  "start": [
+   "adapters/godot/meadow_beds.gd:_gather",
+   "adapters/godot/meadow_beds.gd:_read",
+   "adapters/godot/meadow_beds.gd:_look"
+  ],
+  "files": []
+ },
+ "ground cells": {
+  "start": [
+   "adapters/godot/stream_loader.gd:_build_terrain"
+  ],
+  "files": [
+   "adapters/godot/terrain_cells.gd",
+   "adapters/godot/terrain_paint.gd",
+   "core/world/world_height.gd",
+   "core/m12_streaming/terrain_mesher.gd"
+  ]
+ },
+ "her hands": {
+  "start": [
+   "core/m04_body/hand_grip.gd:close"
+  ],
+  "files": [
+   "core/m04_body/body_math.gd"
+  ],
+  "many": "55: one job a hold, two hands seldom begin together; for her movement's thread when it next works there"
+ }
+}
