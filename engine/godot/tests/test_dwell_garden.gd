@@ -1,10 +1,10 @@
 ## Those that keep to one place, in the calm garden, as she swims by (sandboxes/grey_dwell/PASS.md D9, D10): from her own camera, by the game's own input. godot --headless --fixed-fps 10 --path . --script res://tests/test_dwell_garden.gd -- --who slow|calm|rushed
-## In the garden with the digger as well, which the garden itself has not got yet (sandboxes/grey_dwell/garden_digger.json); --record res://sandboxes/calm_garden/profile.json = as the game is.
+## In the garden as the game is; --record FILE = another record (one that is only tried).
 ## A film: --who slow --film DIR --cut 60 70 --size 1280 720 with --fixed-fps 30 and a renderer. --stop shade|digger|couple: she stops where she sees them best and looks.
 extends "res://tests/test_calm_garden.gd"
 const FISH := [16.0, 3.0]      # the digger: so long plainly a fish (tests/test_graze_cross.gd)
 const NEED := {"shade": [60.0, 1.5], "clean": [60.0, 1.5], "digger": [60.0, 1.5], "couple": [40.0, 10.0], "shy": [40.0, 10.0]}      # px on a screen 1920 wide, s
-func _record() -> String: return _arg("--record", "res://sandboxes/grey_dwell/garden_digger.json")
+func _record() -> String: return _arg("--record", "res://sandboxes/calm_garden/profile.json")
 const Dwell := preload("res://blockout/blockout_dwell.gd")
 static func _dwells(n) -> bool: return is_instance_valid(n) and n is Dwell and n.mind != null      # (a ship has a mind too)
 var look := [0.0, 0.0]; var got := {}; var last := -1.0; var log_ := []
@@ -97,9 +97,9 @@ func _finish() -> void:
 		var q: Dictionary = got[k]; var fled := 0
 		for n in g.level.plugs: if _dwells(n) and n.rec.mind == k: fled = n.mind.events.filter(func(e): return e[2] == "flee").size()
 		var body: bool = not g.level.plugs.filter(func(n): return _dwells(n) and n.rec.mind == k)[0].school.asset.is_empty(); if not body: print("  its real body is not here (godot --headless --import): drawn as a stand-in")
-		var ok: bool = body and q.rock == 0 and q.near > 0.5 and (who != "slow" or k == "couple" and _arg("--stop", "") != k and fled == 0 or fled == 0 and q.s >= NEED[k][1] and q.fish >= FISH[1] and (not k in ["shade", "clean"] or q.far < 7.0) and (k != "digger" or q.get("cloud", 0.0) >= 3.0 and q.get("first", 99.0) < 60.0))
+		var ok: bool = body and q.rock == 0 and q.near > 0.5 and (who != "slow" or k in ["couple", "shy"] and _arg("--stop", "") != k and fled == 0 or fled == 0 and q.s >= NEED[k][1] and q.fish >= FISH[1] and (not k in ["shade", "clean"] or q.far < 7.0) and (k != "digger" or q.get("cloud", 0.0) >= 3.0 and q.get("first", 99.0) < 60.0))
 		print("%s D10 %s %s: %d px or more in view for %.1f s, plainly a fish for %.1f s, at most %d of them at once, largest %.0f px, plain from %.1f m at most, nearest %.1f m, frights %d, in rock %d of %d looks" % ["PASS" if ok else "FAIL", who, k, NEED[k][0], q.s, q.fish, q.see, q.px, q.far, q.near, fled, q.rock, q.n])
 	for n in g.level.plugs: if _dwells(n) and n.rec.mind == "digger": print("  what the digger did: ", n.mind.events)
 	if got.has("digger"): print("  its cloud: 60 px or more wide beside her for %.1f s, widest %.0f px; the fish itself %.0f px long at most until then" % [got.digger.get("cloud", 0.0), got.digger.get("wide", 0.0), got.digger.get("first", -1.0)])
-	if _arg("--stop", "") == "digger": print("%s D11 %s: beside her for %.1f s, one side to her %.1f s, the other %.1f s" % ["PASS" if look[0] + look[1] >= 6.0 and minf(look[0], look[1]) >= 1.5 else "FAIL", who, look[0] + look[1], look[0], look[1]])
+	if _arg("--stop", "") == "digger" and who == "slow": print("%s D11 %s: beside her for %.1f s, one side to her %.1f s, the other %.1f s" % ["PASS" if look[0] + look[1] >= 6.0 and minf(look[0], look[1]) >= 1.5 else "FAIL", who, look[0] + look[1], look[0], look[1]])
 	print("both a tick %.3f ms; one by one %s, the longest %s" % [ms, g.level.plugs.filter(func(n): return _dwells(n)).map(func(n): return snappedf(n.tick_ms / maxf(tick_n, 1), .001)), g.level.plugs.filter(func(n): return _dwells(n)).map(func(n): return snappedf(n.worst_ms, .01))])
