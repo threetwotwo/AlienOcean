@@ -24,12 +24,23 @@ CABLES = [(5.62, .84), (6.06, .66), (6.50, .92), (6.96, .70), (7.40, .88), (7.86
           (5.50, .50, 5.26), (4.22, .46, 4.90), (3.40, .48, 3.18), (2.14, .44, 2.84)]      # the ring at the sand: angle, radius (m), and its angle high up if not .42 on: the last four stood over the doors and were parted by them; each a bundle of strands
 DOORS = (DOOR_A, DOOR_B); LIFT = 1.8      # m her trunk was raised, and her crown and roots spread wider with it (Gary, 27 Dec: "grandma tree canopy and roots can spread wider. perhaps trunk a little higher too"; before: 41 x 29 m, 18.7 m high)
 GRIPS = [(158, 15, .34), (168, 17, .42), (178, 14, .30), (187, 19, .46), (198, 17, .34), (208, 18, .38), (110, 12, .30), (102, 15, .42), (90, 17, .36), (78, 18, .44), (66, 16, .32), (55, 17, .40), (40, 16, .34), (224, 16, .38), (292, 16, .36), (306, 18, .42), (322, 16, .34), (340, 16, .36)]      # roots over the edge of the rock she stands on: where to (degrees from east towards north), how long, how thick (m); none between 232 and 284, where the sand runs up to her south door
+MAINS = {      # her main roots: how thick at the trunk (m), at its end, from which share of its length on it lies in a crack, its way (east, north, metres of the level) from her foot over the beds into the rock, and where it parts: (share of its length, how thick there as a share of it, the way on)
+    'A': (1.0, 0.1, 0.66, [(7.3, -7.9), (6.0, -6.9), (4.7, -5.9), (3.6, -4.7), (2.3, -4.1), (1.0, -3.7), (-0.2, -2.7), (-0.9, -1.6), (-1.6, -0.5), (-2.4, 0.4)], [(0.2, 0.46, [(4.9, -4.4), (5.2, -3.3), (4.6, -2.3), (4.1, -1.4), (3.6, -0.7)]), (0.44, 0.72, [(2.1, -2.8), (1.4, -1.6), (1.1, -0.6), (0.8, 0.3)])]),
+    'B': (1.08, 0.11, 0.66, [(7.2, -9.6), (5.4, -9.7), (4.0, -9.0), (2.5, -8.1), (1.0, -7.8), (-0.5, -8.1), (-1.8, -9.0), (-3.3, -9.2), (-4.5, -8.6), (-5.7, -8.8), (-6.6, -9.5), (-7.1, -10.6)], [(0.28, 0.74, [(1.4, -7.0), (0.2, -6.0), (-1.3, -5.7), (-2.7, -4.9), (-3.6, -3.7), (-4.7, -3.1), (-5.8, -3.2)]), (0.47, 0.52, [(-0.9, -9.6), (-2.1, -10.9), (-3.3, -11.6), (-4.2, -12.8), (-5.0, -13.2)])]),
+    'C': (0.74, 0.09, 0.62, [(7.8, -11.4), (6.2, -11.7), (5.4, -12.7), (4.2, -13.2), (3.0, -13.1), (1.9, -13.8), (1.4, -15.2), (0.4, -15.9), (0.1, -17.3), (-0.6, -18.3), (-1.3, -18.8)], [(0.3, 0.6, [(4.1, -14.4), (4.6, -15.1), (4.4, -16.0), (4.8, -17.0)])]),
+    'D': (1.04, 0.11, 0.62, [(12.2, -4.2), (12.3, -2.8), (11.6, -1.7), (10.6, -0.9), (9.9, 0.2), (10.1, 1.6), (9.8, 2.9), (9.1, 4.0), (9.0, 5.1), (9.5, 6.0), (9.1, 7.0), (8.6, 7.7)], [(0.19, 0.7, [(12.1, -0.2), (12.9, 0.7), (13.6, 1.8), (13.5, 2.8), (13.6, 4.1), (14.0, 5.4), (13.6, 6.3)]), (0.34, 0.46, [(9.0, 0.5), (8.2, 0.2), (7.9, -0.6), (7.6, -1.6)])]),
+    'E': (0.86, 0.09, 0.62, [(14.3, -4.7), (15.0, -3.5), (16.2, -2.8), (17.1, -2.1), (17.7, -0.9), (17.6, 0.7), (18.1, 1.9), (18.9, 2.8), (18.8, 4.4), (19.5, 5.7), (20.3, 6.6), (20.1, 7.7)], [(0.36, 0.56, [(16.7, 1.8), (16.4, 3.2), (17.0, 4.6), (16.8, 5.6), (16.1, 6.2)]), (0.55, 0.55, [(20.0, 2.6), (20.8, 3.2), (21.5, 2.8)])]),
+    'F': (0.62, 0.09, 0.6, [(16.2, -6.6), (17.9, -5.3), (19.5, -4.6), (21.1, -3.8), (22.5, -2.9)], []),
+    'G': (0.74, 0.09, 0.5, [(16.8, -8.6), (18.2, -9.0), (19.5, -8.5), (20.6, -8.8), (21.7, -9.2), (23.2, -9.0), (24.7, -8.7), (25.2, -7.6), (25.6, -6.2), (25.7, -4.9)], [(0.28, 0.55, [(20.3, -7.8), (21.5, -7.3), (22.8, -7.5), (23.6, -6.8), (24.2, -5.9)])]),
+    'H': (1.02, 0.11, 0.66, [(16.0, -11.8), (16.7, -13.2), (16.7, -14.9), (17.6, -16.2), (19.1, -16.5), (20.3, -17.3), (21.1, -18.5), (21.4, -19.8), (21.2, -21.0)], [(0.24, 0.5, [(16.1, -16.5), (16.3, -18.1), (17.0, -19.5), (18.1, -20.6), (18.6, -21.8)]), (0.5, 0.76, [(20.6, -15.9), (22.2, -16.2), (23.6, -17.0), (25.1, -16.8), (26.4, -17.4), (27.2, -18.5)])]),
+    'I': (0.8, 0.09, 0.62, [(13.1, -13.7), (13.0, -15.1), (13.9, -16.5), (13.7, -18.1), (14.4, -19.5), (15.5, -20.4), (15.4, -21.8), (14.8, -22.9), (15.1, -24.2)], [(0.52, 0.56, [(13.8, -20.6), (13.6, -21.5), (13.9, -22.6)])])}
+THIN = [("A", .18, -1, 3.2, .11), ("B", .20, -1, 4.2, .12), ("C", .25, 1, 2.8, .09), ("D", .16, 1, 3.6, .12), ("E", .16, -1, 3.2, .10), ("E", .30, 1, 3.4, .10), ("G", .24, 1, 3.8, .11), ("H", .18, -1, 4.4, .12), ("I", .26, -1, 3.6, .10)]      # the few thin ones between: from which main root, where along it, to which side, how long, how thick (m)
 WINDOWS = [(3.80, 4.9, .42, 1.0), (1.32, 4.4, .36, 1.0), (5.86, 3.6, .30, .9), (.45, 5.0, .30, .9)]
 axis = lambda y: np.c_[-.8 * (np.clip(y, 0, 99) / 8) ** 1.5, y, .35 * (np.clip(y, 0, 99) / 8) ** 1.5]
 def R(y): return np.interp(y, [-.6, .3, 1.0, 2.0, 3.5, 5.4, 8.2, 10.4], [5.8, 4.85, 4.10, 3.52, 3.15, 2.90, 2.70, 2.75])
 
 STANDS = (12, -9, -22.12, 42)      # in sandboxes/coral_trees: east, north, height of her foot, turn in degrees
-sand_here = lambda: sand_at(STANDS)      # the sand she stands in, in her own metres: her roots follow it
+sand_here = lambda: sand_at(STANDS, before=True)      # the ground she stands on, in her own metres, as it was before her main roots parted the rock: her roots follow it (and grown over the cracks she would be another tree: her numbers go on from root to crown)
 
 def grandmother(seed=11, sand=True):
     T = Tree(seed); rng = T.rng; T.ground = sand_here() if sand else T.ground; y = np.arange(7.0 + LIFT, 1.45, -.15); own, r, top = np.array([(a, w, t[0] if t else a + .42) for a, w, *t in CABLES]).T; o = np.argsort(own); own, r, top = own[o], r[o], top[o]; M = len(r)
@@ -46,9 +57,10 @@ def grandmother(seed=11, sand=True):
     def along(p, r0, way, reach=None):      # a strand that looks into the room: down, then along the foot of the wall, so that the room stays open and its wall stands in a woven sill, not on legs
         q = p - axis(np.array([p[1]]))[0]; a, d = math.atan2(q[2], q[0]), math.hypot(q[0], q[2]); door = min(DOORS, key=lambda x: abs(wr(a - x))); room = abs(wr(a - door)) * 3.2 - .9; way = -way if way * wr(door - a) > 0 and room < 1.6 else way; reach = reach or rng.uniform(2.2, 3.8); reach = min(reach, max(room, .9)) if way * wr(door - a) > 0 else reach
         u = np.linspace(0, 1, max(8, int(reach / .2))); d1 = R(.2) - 1.05 + rng.uniform(-.15, .15); rr = d + (d1 - d) * np.clip(u * reach / 1.5, 0, 1) ** .8 - .35 * u ** 2 * rng.uniform(.2, 1.) + .10 * wander(len(u), rng, 1.1, .2); b = a + way * np.clip(u * reach - .45, 0, 9) / 3.2 * (1 - .3 * np.exp(-u * reach)); w = r0 * (1.12 - .62 * u ** .9); low = -.12 * w - .55 * u ** 2.5 + np.minimum(T.ground(np.cos(b) * rr, np.sin(b) * rr), .35); y1 = low + (p[1] - low[0]) * np.exp(-(u * reach / (.62 * p[1])) ** 1.25); X = np.c_[np.cos(b) * rr, y1, np.sin(b) * rr]; X[0] = p; return X, w
-    great = []      # the ways the great roots took: some twenty, never two side by side (left to chance they lay in sheaves, like the teeth of a rake)
+    T.feet = []; great = []      # the ways the great roots took: some twenty, never two side by side (left to chance they lay in sheaves, like the teeth of a rake)
     def foot_of(a):      # each strand of a bundle becomes a root of its own; those that look into the room go straight down into the sand; none lies in a doorway
         def go(Y, q, mid, w):
+            n0, Y0, q0 = len(T.C), Y.copy(), q.copy()
             e, front = (Y[-1] - mid) @ V(-math.sin(a), 0, math.cos(a)) / w, (Y[-1] - mid) @ V(math.cos(a), 0, math.sin(a)) / w; out = a + .55 * e + rng.normal(0, .05); r0 = q[-1]
             for da in (DOOR_A, DOOR_B):
                 if abs(wr(out - da)) < .60: out = da + math.copysign(.60, wr(a - da))
@@ -56,7 +68,7 @@ def grandmother(seed=11, sand=True):
             else: X, k = along(Y[-1], r0, rng.choice([-1, 1]) if abs(e) < .15 else math.copysign(1, e))
             Z, k = np.vstack([Y, X[1:]]), np.r_[q, k[1:]]; n = len(Y); w_ = np.exp(-((np.arange(len(Z)) - n) / 4.) ** 2)[:, None]
             for _ in range(14): Z[1:-1] += .45 * w_[1:-1] * (Z[:-2] + Z[2:] - 2 * Z[1:-1])
-            return Z, k
+            T.feet.append((n0, len(T.C), Y0, q0, front > -.40 or abs(e) > .62)); return Z, k      # (cords n0 to here are branches of this strand's own old root, the next one is the strand itself: reroot)
         return go
     for j, X in enumerate(lines):      # each bundle of the trunk runs on into its limb
         P, w, n = paths[limb_of[j]]; i0 = int(rng.uniform(.13, .22) * len(P)); X = X[y <= max(P[i0][1] - 1.1, 3.6)]; up = X[0]; side = unit(up - P[max(i0 - 6, 0)]); hook = P[i0] + side * w[i0] * .45; X = np.vstack([curve([P[i0 + 4] + side * w[i0] * .3, hook, (up + hook) / 2 + V(0, .1, 0), up, X[4]])[:-4], X[4:]])
@@ -80,7 +92,7 @@ def grandmother(seed=11, sand=True):
     if GRIPS and os.environ.get("GIANT_GROUND"):
         keep_rng, T.rng = T.rng, np.random.default_rng(23); since = len(T.C)
         for deg, reach, r0 in GRIPS: b = math.radians(STANDS[3] - deg); near = lambda q, D=DOORS: sum((math.copysign(1.4, wr(math.atan2(q[1], q[0]) - d)) * np.array([-q[1], q[0]]) / (np.hypot(*q) + 1e-6) * max(0., 1 - abs(wr(math.atan2(q[1], q[0]) - d)) * np.hypot(*q) / 2.6) for d in D), np.zeros(2)); T.grip(polar(np.array([b]), np.array([.55]), -.35)[0], b, reach, r0, keep_out=near)
-        T.kin(since); T.rng = keep_rng; print("roots over the edge", len(T.C) - since)
+        T.kin(since); T.rng = keep_rng; T.grips = (since, len(T.C)); print("roots over the edge", len(T.C) - since)
     # the limb that lay down: roots where it touches, new shoots along its back
     for f, a, l in ((.50, 1.3, 5.0), (.535, 4.6, 4.2), (.60, 1.9, 4.0), (.63, 5.0, 5.2), (.70, 1.2, 4.4), (.73, 4.2, 3.6)): i = int(f * len(fall)); hangs = fall[i][1] - fw[i] - float(T.ground(fall[i][0], fall[i][2])[0]); [T.root(fall[i + int(rng.integers(-2, 3))] + V(math.cos(a + e), 0, math.sin(a + e)) * fw[i] * .45 - [0, .15, 0], a + e, l * rng.uniform(.6, 1.15), q, split=q > .28, k=.55) for e, q in zip(rng.uniform(-.75, .75, 4), (.36, .24, .17, .13)) if hangs < .7]      # (from higher up they stood there as straight sticks)
     for f, h, Rr, th_ in ((.42, 2.0, 1.15, .7), (.56, 3.3, 2.0, 1.1), (.70, 1.5, .9, .5)): i = int(f * len(fall)); p = fall[i] + V(0, fw[i] * .5, 0); q = p + V(rng.uniform(-.5, .2), h, rng.uniform(-.5, .5)); w0 = size(14 * Rr); X = crook(curve([p - V(.3, .3, 0), p + V(.1, h * .4, 0), q]), rng, .12); T.crown_on(T.wound(X, w0 * np.interp(np.linspace(0, 1, len(X)), [0, .35, 1], [1.5, 1.05, .95]), 3, twist=1.2, fold=(3, .15), k=.4), q + V(0, .8, 0), Rr, th_, .62, big=.8)
@@ -96,14 +108,64 @@ def grandmother(seed=11, sand=True):
     counts = [T.crown_on(L, c["c"], c["R"], c["thick"], turn=c.get("turn", 0), stretch=c.get("stretch", 1)) for c, L in zip(CLOUDS, limbs)]
     counts.append(T.crown_on(limbs[-1], (19.0, 8.0, 2.2), 3.9, 2.0)); T.fall, T.fw, T.limbs = fall, fw, paths; T.info = dict(ends=counts, cords=len(T.C)); return T
 
+def seat_young(T, gone):
+    """the young strands that climb her, and the buds: those that began on an old root begin where they meet the wood now, and what has no wood under it any more is gone. -> which cords to take away"""
+    from scipy.spatial import cKDTree
+    big = [c for i, c in enumerate(T.C) if i not in gone and c.tag in (0, 3) and len(c.P) > 3]; P, r = np.vstack([c.P for c in big]), np.concatenate([c.r for c in big]); t = cKDTree(P); away = set(); stem = False; free = lambda Q: (lambda d, i: (d - r[i]).min(1))(*t.query(Q, k=40)); lost = []
+    for i, c in enumerate(T.C):
+        if i in gone or c.tag not in (2, 4): stem = False; continue
+        if c.tag == 2:      # the heads of a bud go with it
+            if stem: away.add(i); lost.append(c.P)
+            continue
+        stem = False
+        if c.P[:, 1].min() > 4: continue
+        d = free(c.P)
+        if len(c.P) < 8: stem = d[0] > .12; stem and (away.add(i), lost.append(c.P)); continue
+        on = d < .16; run = np.array([on[j:j + 5].all() for j in range(len(on))]); j = int(np.argmax(run)) if run.any() else -1
+        if j < 0 or len(c.P) - j < 8: away.add(i); lost.append(c.P); stem = True; continue
+        if j: lost.append(c.P[:j]); c.P, c.r = c.P[j:].copy(), c.r[j:].copy(); n_ = P[t.query(c.P[:5])[1]] - c.P[:5]; n_ /= np.linalg.norm(n_, axis=1)[:, None] + 1e-9; c.P[:5] += n_ * np.linspace(.30, 0, 5)[:, None]; c.r[:5] *= np.linspace(.55, 1, 5)
+    if lost: L = cKDTree(np.vstack(lost)); T.ends = [e for e in T.ends if e[0][1] > 4 or L.query(e[0])[0] > .16]
+    print("young strands that lost their wood", sum(len(T.C[i].P) >= 8 for i in away), "of", sum(c.tag == 4 and len(c.P) >= 8 for c in T.C), "and pieces of buds and heads", sum(len(T.C[i].P) < 8 for i in away)); return away
+def reroot(T, rng_=31):
+    """Her roots of 2 January 2027 (two judges, 29 Dec: "Many thin roots of one kind lie over the rock and do not seem to carry the trunk"; Gary: "Ok. Proceed."): every strand of her trunk that comes down outside runs on into one of a few main roots (MAINS) instead of a root of its own,
+    so that each is as thick as what it carries and grows thinner as its strands end; the main roots go into cracks of the rock, and only a few thin ones lie between. Done when all else has grown: the old roots are grown first and taken away here, or the same numbers would grow another trunk and crown."""
+    keep, T.rng = T.rng, np.random.default_rng(rng_); rng = T.rng; wr = lambda a: (a + math.pi) % (2 * math.pi) - math.pi; c, s = math.cos(math.radians(STANDS[3])), math.sin(math.radians(STANDS[3])); own = lambda W: np.array([(c * (x - STANDS[0]) + s * (y - STANDS[1]), s * (x - STANDS[0]) - c * (y - STANDS[1])) for x, y in W])
+    gone = set(range(*T.grips)) if hasattr(T, "grips") else set(); coming = {k: [] for k in MAINS}; M = {}; lines = []
+    for k, (r0, r1, crack, W, forks) in MAINS.items(): W = own(W); M[k] = (*T.main_root(np.vstack([W[0] * .76, W]), r0, r1, crack, within=1.1), math.atan2(W[0][1], W[0][0]))
+    down = [(n1, Y, q, math.atan2(Y[-1][2], Y[-1][0])) for n0, n1, Y, q, outward in T.feet if outward]; gone |= {i for n0, n1, _, _, outward in T.feet if outward for i in range(n0, n1)}; full = {k: M[k][1].max() ** 2 for k in M}; full = {k: v / sum(full.values()) * len(down) for k, v in full.items()}
+    for j in rng.permutation(len(down)): i, Y, q, a = down[j]; k = min(M, key=lambda k: abs(wr(a - M[k][4])) * 4.2 + 2.6 * len(coming[k]) / full[k]); coming[k].append((i, Y, q, wr(a - M[k][4]) * 4.2))      # to the nearest, and the thick ones get more
+    for c_ in T.C:      # the middle of a bundle was broad where it went into the sand, under its many roots: with these gone it lay in the door as a round plate
+        if c_.tag == 0 and len(c_.P) > 20 and c_.P[-1][1] < 0 and c_.r[-1] > 1.3 * c_.r[-10]: c_.r[-9:] = np.minimum(c_.r[-9:], c_.r[-10] * 1.1)
+    since = len(T.C)
+    for k, (X, w, out, m, a0) in M.items():
+        n = len(X); L = sorted(coming[k], key=lambda z: z[3]); more = max(9 - len(L), 0); N = len(L) + more; last = rng.permutation(np.linspace(.26, .97, N)); T.cord(X, w * .62, k=.16, fold=(3, .14), tag=3); slot = [None] * N
+        for j, i in enumerate(np.round(np.linspace(0, N - 1, len(L))).astype(int) if L else []): slot[i] = L[j]
+        span = [None] * N; alive = np.zeros(n)
+        for j, one in enumerate(slot): i0 = int(min((.9 + .75 * abs(one[3]) + rng.uniform(0, .5) + 1.1) / (m[-1] / n), n * .28)) if one else 7; span[j] = (i0, min(max(int(last[j] * n), i0 + 14), n - 2)); alive[span[j][0]:span[j][1]] += 1
+        alive = np.convolve(np.pad(alive, 6, mode="edge"), np.ones(13) / 13, "valid")
+        for j, one in enumerate(slot):      # those that come down on its right side run along its right side, and so on over its back; where too few come down it has strands of its own
+            i, Y, q, e = one or (None, None, None, 0.); i0, i1 = span[j]
+            Q, k_ = T.strand_on(X, w, np.pi * (1 - (j + .5) / N), np.clip(2.3 / np.maximum(alive, 1), .20, .46) * rng.uniform(.80, 1.25), i0, i1, rng.choice([-1, 1]) * rng.uniform(.1, .9))
+            if not one: T.cord(soften(Q, k_), k_, k=.10, fold=(3, .2), tag=3); continue
+            t0 = unit(Y[-1] - Y[-3]); t1 = unit(Q[2] - Q[0]); d = np.linalg.norm(Q[0] - Y[-1]); u = np.linspace(0, 1, max(int(d / .15), 4))[1:-1, None]; B = (2 * u ** 3 - 3 * u ** 2 + 1) * Y[-1] + (u ** 3 - 2 * u ** 2 + u) * d * t0 * 1.1 + (3 * u ** 2 - 2 * u ** 3) * Q[0] + (u ** 3 - u ** 2) * d * t1 * 1.1; Z = np.vstack([Y, B, Q]); r = np.r_[q, np.linspace(q[-1], k_[0], len(B)), k_]; T.C[i].P, T.C[i].r = soften(Z, r), r
+        lines.append((X, w, int((crack - .10) * n)))
+        for f, share, W in MAINS[k][4]:      # where it parts
+            i = int(f * n); W = own(W); p = X[max(i - 6, 0)][[0, 2]], X[i][[0, 2]]; x, v, o, g = T.main_root(np.vstack([*p, W]), w[i] * share, MAINS[k][1], .55, rise=0., thick=((0, .70), (.10, 1.), (.45, .70), (.78, .42), (1., .15))); x[:6] = X[i - 6:i]; x[1:-1][:14] = soften(x[:16], v[:16])[1:-1]; T.cord(x, v * .70, k=.30, fold=(3, .14), tag=3); lines.append((x, v, int(.45 * len(x)))); nn = len(x)
+            for j, b in enumerate(rng.permutation(np.linspace(.35, .92, 4))): q, r = T.strand_on(x, v, np.pi * (j + .5) / 4, rng.uniform(.36, .50), 2, max(int(b * nn), 16), rng.choice([-1, 1]) * rng.uniform(.1, .6)); T.cord(soften(q, r), r, k=.10, fold=(3, .2), tag=3)
+    for k, f, side, reach, r in THIN: X, w, out, m, a0 = M[k]; i = int(f * len(X)); d = X[i + 4] - X[i - 4]; T.grip(X[i], math.atan2(d[2], d[0]) + side * rng.uniform(.65, 1.), reach, r, split=0, lean=side)
+    T.kin(since); open_ways(T, T.homes, clear=.90, only=[T.C[i] for L in coming.values() for i, *_ in L] + T.C[since:]); gone |= seat_young(T, gone); T.C = [q for i, q in enumerate(T.C) if i not in gone]; T.rng = keep; T.mains = lines; print("main roots", len(MAINS), "with", {k: len(v) for k, v in coming.items()}, "strands; old roots taken away", len(gone)); return T
+
+def ways_out(T, path):      # where the stone begins to hold each main root, for the cracks they go into (tools/rock_cast/root_cracks.py), in the level's metres
+    c, s = math.cos(math.radians(STANDS[3])), math.sin(math.radians(STANDS[3])); lev = lambda V: np.c_[STANDS[0] + c * V[:, 0] + s * V[:, 2], STANDS[1] + s * V[:, 0] - c * V[:, 2], STANDS[2] + V[:, 1]]; np.savez(path, X=np.vstack([lev(X)[i:] for X, w, i in T.mains]), r=np.concatenate([w[i:] for X, w, i in T.mains]), k=np.repeat(np.arange(len(T.mains)), [len(X) - i for X, w, i in T.mains]))
+
 def ways_of(H): H = {k: V(*v) for k, v in H.items()}; line = lambda *q: np.vstack([np.linspace(a, b, 30) for a, b in zip(q, q[1:])]); return np.vstack([line(H["door_a"] * [1.7, 1, 1.7], H["door_a"], H["heart"], H["door_b"], H["door_b"] * [1.7, 1, 1.7]), line(H["heart"], H["chimney"])])      # door, heart, door, and up the chimney
-def open_ways(T, H, since=0, clear=.84):      # who lives in her keeps her ways open: no strand grows into them
+def open_ways(T, H, since=0, clear=.84, only=None):      # who lives in her keeps her ways open: no strand grows into them
     from scipy.spatial import cKDTree
     free = ways_of(H); near_ = cKDTree(free)
-    for c in T.C[since:]:
+    for c in only or T.C[since:]:
         for _ in range(4):      # (once was not enough for a thick root whose neighbours along its length held it back: 54 cm were left of a door)
             d, i = near_.query(c.P); push = np.clip(clear + c.r - d, 0, .5)
-            if not (since or len(c.P) > 3) or push.max() < .01: break
+            if not (since or only or len(c.P) > 3) or push.max() < .01: break
             w = push[:, None] * (c.P - free[i]) / (d[:, None] + 1e-6); w = np.apply_along_axis(lambda x: np.convolve(np.pad(x, 2, mode="edge"), [.1, .2, .4, .2, .1], "valid"), 0, w); c.P = c.P + w
 
 def years(T, h=.10):      # what the years left on her: read off the skin of a first, coarse growing. -> the hollows
@@ -131,6 +193,6 @@ def homes_of(f, fw):      # named places for animals and for her, metres in her 
     return dict(heart=[-.1, 1.4, .05], bed=p(1.0, 1.55, .2), door_a=p(DOOR_A, 3.45, 1.15), door_b=p(DOOR_B, 3.45, 1.15), chimney=[-.95, 9.0, .4], above=[-1.4, 11.4, .5], under_the_elbow=[round(under[0] - .8, 2), 1.5, round(under[2], 2)], elbow=[round(f[j][0], 2), round(f[j][1] + fw[j] + .35, 2), round(f[j][2], 2)], crown=[-2.5, 19.6, -1.8], shoulders=[[-3.4, 6.6 + LIFT, 2.2], [2.7, 7.0 + LIFT, 3.0], [3.4, 6.6 + LIFT, -1.6], [-2.6, 7.2 + LIFT, -3.0]])
 
 if __name__ == "__main__":
-    out = sys.argv[1]; h = float(sys.argv[2]) if len(sys.argv) > 2 else .05; os.makedirs(out, exist_ok=True); t0 = time.time(); T = grandmother(); n = len(T.C); holes = years(T); open_ways(T, T.homes, n, .85); print(T.info, len(T.C), round(time.time() - t0, 1), flush=True); V_, F, N, W, S = cords.skin(T.C, h, holes=holes, floor=-3.6 if rock_at(STANDS) else -.9, rock=rock_at(STANDS)); V_ = lip(no_scraps(cords.relax(V_, F), F, STANDS), F, STANDS); print("skin", len(V_), len(F), round(time.time() - t0, 1), "s size", np.ptp(V_, 0).round(1))
-    json.dump(dict(homes=T.homes, info=T.info), open(os.path.join(out, "grandmother.json"), "w"), indent=1)
+    out = sys.argv[1]; h = float(sys.argv[2]) if len(sys.argv) > 2 else .05; os.makedirs(out, exist_ok=True); t0 = time.time(); T = grandmother(); n = len(T.C); holes = years(T); open_ways(T, T.homes, n, .85); reroot(T) if os.environ.get("GIANT_GROUND") else None; print(T.info, len(T.C), round(time.time() - t0, 1), flush=True); V_, F, N, W, S = cords.skin(T.C, h, holes=holes, floor=-3.6 if rock_at(STANDS) else -.9, rock=rock_at(STANDS)); V_ = lip(no_scraps(cords.relax(V_, F), F, STANDS), F, STANDS); print("skin", len(V_), len(F), round(time.time() - t0, 1), "s size", np.ptp(V_, 0).round(1))
+    ways_out(T, os.path.join(out, "ways.npz")) if hasattr(T, "mains") else None; json.dump(dict(homes=T.homes, info=T.info), open(os.path.join(out, "grandmother.json"), "w"), indent=1)
     C = np.tile([.5, .5, .5], (len(V_), 1)); np.savez(os.path.join(out, "grandmother.npz"), V=V_.astype("f4"), F=F.astype("i4"), N=N.astype("f4"), C=C.astype("f4"), W=W.astype("i4"), S=S.astype("f4"), **cords.Strands(T.C).save(), tag_of=np.array([c.tag for c in T.C], "i1"), kin_of=np.array([c.kin for c in T.C], "i4"), stand=np.array(STANDS, "f4"), tips=np.array([np.r_[p, r] for p, r in T.ends], "f4"), room=np.array([[k, *axis(np.array([k]))[0][[0, 2]], min(R(k), 3.75)] for k in np.arange(-.6, 8. + LIFT, .2)], "f4"))      # room: her hollow, level by level: height, middle, how far out her wall stands (at the sand not to where her feet spread: the creases under them shone like her room)
