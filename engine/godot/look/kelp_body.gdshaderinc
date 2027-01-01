@@ -186,7 +186,11 @@ void fragment() {
 	}
 #endif
 	float above = mix(0.55, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * mix(1.0, fold, 0.5) * (0.24 + 0.76 * deep_ * mix(0.5, 1.0, open_));      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
-	EMISSION += under_ * (c * skin_k * mix(1.0, lit_now, 0.35) * above * mix(vec3(1.0), v_pass, 0.5) + v_pass * mix(v_pass, vec3(1.0), 0.6) * glow_through * near_k * lit_now * (mix(0.35, 1.0, behind) + sunward * pow(max(dot(look_, water_sun_w), 0.0), 2.0)));      // it has come through leaves above already: coloured twice
+	float shade_ = mix(1.0, fold, 0.5) * (0.24 + 0.76 * deep_ * mix(0.5, 1.0, open_)), dim_ = shade_ * above * mix(1.0, lit_now, 0.35); vec3 tint_ = mix(vec3(1.0), v_pass, 0.5);
+	// the fold, the plant round it, the side turned down and the leaves over it all darken a leaf: each is right, multiplied they made it black. Together they never take more than the water all round gives back
+	if (leaf) { float had = dim_ * dot(tint_, vec3(0.3, 0.6, 0.1)); dim_ *= mix(1.0, sqrt(had * had + 0.36) / max(had, 1e-3) / sqrt(1.36), near_w); }
+	EMISSION += back * c * skin_k * dim_ * tint_;
+	EMISSION += under_ * ( v_pass * mix(v_pass, vec3(1.0), 0.6) * glow_through * near_k * lit_now * (mix(0.35, 1.0, behind) + sunward * pow(max(dot(look_, water_sun_w), 0.0), 2.0)));      // it has come through leaves above already: coloured twice
 	{ vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), m = normalize(mix(n, normalize(nrm), 0.72)); m *= m.y < 0.0 ? -1.0 : 1.0; float up_ = 0.12 * smoothstep(0.0, 0.8, reflect(-V, m).y) + 2.4 * smoothstep(0.80, 0.98, reflect(-V, m).y), fres = (leaf ? 0.10 : 0.16) + 0.85 * pow(1.0 - abs(dot(V, m)), 4.0); EMISSION += back * mix(vec3(0.6), c / max(max(c.r, c.g), 1e-3), 0.55) * up_ * fres * wet * (1.0 - far_) * mix(0.5, 1.0, open_); }
 #ifdef NEAR
 	if (near_w > 0.0) {      // wet: the bright water overhead and the sun's side stand in every wrinkle that faces them, broken up by the waves
