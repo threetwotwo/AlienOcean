@@ -33,10 +33,12 @@ float foam_crease(float z) { float r = z / (0.15 + 0.85 * z); return 0.55 * r / 
 // twice, in windows of a hand to half a metre and in some of up to two metres. x = m on the water, m = the share of it that lies under foam. Gives how white (0..1), how high the foam stands (0..1), its slope both ways; off: m a pixel covers
 vec4 foam_lace(vec2 x, float m, float fp) {
 	vec4 a = texture(ww_skin, x / 2.56), b = texture(ww_skin, x.yx / 7.9 + 0.37); float w = clamp(4.0 * fp, 0.05, 0.5), ma = mix(m, 1.0, 0.14), mb = m / ma; 
+	float eye_ = 1.0 - smoothstep(0.0025, 0.0075, fp); vec4 c = eye_ > 0.0 ? texture(ww_skin, x.yx / 0.61 + 0.71) : vec4(0.5);      // (by the swimmer's own eye, an arm's length off, a bubble of the tile is a blur: there the same raft once more, four times smaller)
+	a.r += 0.16 * eye_ * (c.r - 0.5);
 	float k = smoothstep(-w, w, a.r - 1.0 + ma * (1.0 + 2.0 * w) - w) * smoothstep(-0.6 * w - 0.03, 0.6 * w + 0.03, b.r - 1.0 + mb * (1.06 + 1.2 * w) - 0.03 - 0.6 * w);
-	float h = 0.58 * a.g + 0.42 * b.g; k *= mix(0.66, 1.0, smoothstep(0.15, 0.50, h));      // (a thin skin of bubbles lets the water through)
+	float h = 0.58 * a.g + 0.42 * b.g + 0.22 * eye_ * (c.g - 0.5); k *= mix(0.66, 1.0, smoothstep(0.15, 0.50, h));      // (a thin skin of bubbles lets the water through)
 	// (and white water just beaten stands in heaps with creases between them, highest where the great bubbles come up and the windows will open: there the same form upside down. With the hollows of old foam it was spotted with dirt)
-	float up = smoothstep(0.70, 0.97, m); float heap = 1.05 - (0.25 * a.g + 0.75 * b.g); return vec4(k, mix(h, 0.30 + 0.70 * heap, up), (1.0 - 2.0 * up) * (2.0 * (a.ba - 0.5) + mix(2.0, 3.4, up) * (b.ab - 0.5)));
+	float up = smoothstep(0.70, 0.97, m); float heap = 1.05 - (0.25 * a.g + 0.75 * b.g); return vec4(k, mix(h, 0.30 + 0.70 * heap, up), (1.0 - 2.0 * up) * (2.0 * (a.ba - 0.5) + mix(2.0, 3.4, up) * (b.ab - 0.5)) + 1.5 * eye_ * (c.ab - 0.5));
 }
 #endif
 void boil_foam(inout SeaFoam f, vec2 still_, float fp, float air_, vec4 far) {

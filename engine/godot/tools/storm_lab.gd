@@ -177,8 +177,9 @@ func _close(q: Array) -> void:
 	_find(q)
 	var p: Vector3 = spot[[q[0], q[1]]][0]; if _env("CLOSE", "") != "": p.y = sea.water_y(p.x, p.z)
 	var b: Vector3 = (spot[[q[0], q[1]]][1] as Vector3).rotated(Vector3.UP, deg_to_rad(q[4])); var f := p + b * float(q[2]); f.y = maxf(sea.water_y(f.x, f.z), p.y - 1.5) + float(q[3])
-	if _env("CLOSE", "") != "": ride = Vector2(f.y, p.y) if ride == Vector2.INF else ride.lerp(Vector2(f.y, p.y), float(_env("RIDE", "0.05"))); f.y = maxf(ride.x, sea.water_y(f.x, f.z) + 0.5 * float(q[3])); p.y = ride.y; cam.look_at_from_position(f, p, Vector3.UP); wr.set_fov(q[5]); if wait > 0: wr.apply(cam.global_position.y)
+	if _env("CLOSE", "") != "": ride = Vector2(f.y, p.y) if ride == Vector2.INF else ride.lerp(Vector2(f.y, p.y), float(_env("RIDE", "0.05"))); f.y = maxf(ride.x, sea.water_y(f.x, f.z) + 0.5 * float(q[3])); p.y = ride.y; cam.look_at_from_position(f, p, Vector3.UP); wr.set_fov(q[5])
 	else: cam.look_at_from_position(f, p, Vector3.UP); wr.set_fov(q[5]); print("LIVE close %s: at %s, the water there %.1f, the eye %s" % [q, p.snappedf(0.1), p.y - S, f.snappedf(0.1)])
+	if wait > 0: wr.apply(cam.global_position.y)
 
 ## LIVE=folder: one sea held still and looked at again and again while its shaders are being written (seconds instead of a minute each time). Put a line of JSON in folder/go: {"name": "a", "cams": ["bridge", "swell"],
 ## "sea": {changes to the sea's record}, "at": seconds of sea before it is held, "foam": 0|1, "spray": 0..1}; its pictures are folder/a_bridge.png. {"quit": 1} ends it
