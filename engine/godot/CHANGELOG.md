@@ -1,5 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, crustacean thread): the great anemone anew
+- Gary 1 Jan 16:24Z on the one before: "Anemone Is Not good enough". Card "Put this new anemone in the calm garden?" = "Yes, put it in" (1 Jan 22:35Z).
+- `creatures/soft/soft_life.py` 0.6.0, kind `anemone_magnifica`: a broad folded body that grips the rock; 400 arms, twice as long as before (.205 m, were .092) that rise as one calm crown with a parting and bend in a shared S. New record words `crown`, `purse` (README). 37,408 / 5,904 / 768 triangles, 99,952 within 1.6 m (was 87,360 within 2.2 m).
+- `look/soft_life.gdshader`, `#define CROWN` (`SoftLife.program`, KINDS `crown`): the sun sinks into the crown instead of being cut by each arm, arms are paler along their edge and let light through, grains and blotches in the skin within 1.6 m, a velvet wall with small pale knobs; folded in, the body closes like a purse round a tuft of arms (`to_purse`).
+- `look/kept_shade.gdshaderinc`: `kept_free(where, radius, frag)`: asks the kept sun shade only for what stands outside a given ball.
+- `soft_perch.gd`, `blockout_perch.gd`: a seat on the lip of a crown (`on_lip`): the crab stands on the flesh in front of the arms; seat in the calm garden now round 20, rise 23, turned 20. `blockout_family.gd`: record word `crown_up` (.17 the old body, .29 this one).
+- Tools: `tools/place_look.gd` (still pictures of a whole real place, its animals awake, stays open for orders), `tools/soft_fresh.gd` (a soft animal's new body and skin read anew while a stage or place stays open).
+- Tests: `test_soft_life.gd` 0.5.0 (third lean, 110,000 triangles for a crown before the lens, its wall lit between two shades), `test_soft_perch.gd` SP6, `test_shader_slots.gd` (the crown's two programs).
+- Weighed for an M1: fragment 9,246 instructions, 8,330 before (all cases: 15,129, 13,999), vertex 2,111 (1,781).
+
 ## 0.6.0-dev (1 Jan 2027, light thread): her eye adjusts both ways by what she sees, ON (Gary 1 Jan 18:29Z: "Both ways, by what she sees")
 - `WorldRoot.METER` is on (`AO_EYE_METER=0` = off). `EyeMeter` reads 32 x 18 points of the unfinished picture ten times a second, and only where an eye could open: under a roof (`sky_seen`, levels with a `SkyShare`), by day, above 20 to 50 m. Where a level's rooms name an "ev", up to that. It opens in 1.6 s, closes in .9 s (63 % of the way), and never closes past what a place is set for, so no open view changes.
 - With an eye used to the dark (`dark_eye`, the ship's) the larger of the two counts, not their sum.

@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The great anemone anew (1 Jan 2027, crustacean thread; Gary's card 22:35Z "Yes, put it in")
+- What you will see: every great anemone in the calm garden, and the clownfish family's home, is a full crown of long soft lilac arms with pale ends on a broad, folded plum body that grips the rock. The arms bend together with the water. Touch it, and the body draws shut like a purse with a tuft of arms on top. Before, it was a flat rosette of thick white-tipped fingers with no body to be seen, and shut it was a heap of stubs.
+- The clownfish swim and bathe higher up, in the taller arms; the porcelain crab sits on the bright lip in front of them.
+- HOW: creatures/soft/soft_life.py 0.6.0 (`crown`, `purse`), look/soft_life.gdshader CROWN. Supersedes store life/soft/anemone_magnifica/soft_v4_dec23.
+
 ## Moss on sunny rock no longer breaks into dots (2 Jan 2027, caves thread)
 - What you will see: from 2 to 9 metres the moss on a sunlit rock is one soft coat. Before, it broke into light and dark dots as she came near.
 - Root: its tufts stand up from the rock down to 1.4 cm, finer than one dot of the picture covers from a few metres, so the slope from dot to dot was chance. Each size of tuft now leaves before that (`look/rock_surface.gdshader`, `moss_fine` 0 = as before). Dot-to-dot jump on the rock at the way out: 16.9 to 3.3.
