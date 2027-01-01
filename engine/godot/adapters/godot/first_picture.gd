@@ -33,19 +33,3 @@ static func rest(tree: SceneTree, eye: Camera3D = null) -> void:
 	resting = true; rs.force_draw(true); resting = false; rests += 1
 	for r in [view, cam, world]: rs.free_rid(r)
 	for v in quiet: rs.viewport_set_active(v, true)
-
-## Builds what something later in the play will wear for the first time (the night's stars, the glow in the water), before it is needed: otherwise the picture in which it comes stands still, .3 to 2.8 s on the Mac (30 Dec 2026, the
-## night swim). things: [[its mesh, its material], ...]. One small picture in a world of its own, drawn as the eye's own are; nobody sees it. Call it where nobody looks: while a place loads, in the dark of a sleep.
-static func warm(tree: SceneTree, things: Array) -> void:
-	if not on or tree == null or RenderingServer.get_rendering_device() == null or things.is_empty(): return
-	var rs := RenderingServer; var quiet: Array[RID] = [tree.root.get_viewport_rid()]
-	for v: Viewport in tree.root.find_children("*", "Viewport", true, false): quiet.append(v.get_viewport_rid())
-	for v in quiet: rs.viewport_set_active(v, false)
-	var world := rs.scenario_create(); var cam := rs.camera_create(); var view := rs.viewport_create(); var made: Array[RID] = []
-	for q in things:
-		var i := rs.instance_create2((q[0] as Mesh).get_rid(), world); made.append(i); rs.instance_geometry_set_material_override(i, (q[1] as Material).get_rid())
-		rs.instance_set_custom_aabb(i, AABB(Vector3.ONE * -50.0, Vector3.ONE * 100.0)); rs.instance_geometry_set_cast_shadows_setting(i, rs.SHADOW_CASTING_SETTING_OFF)
-	rs.viewport_set_size(view, 16, 16); rs.viewport_set_scenario(view, world); rs.viewport_attach_camera(view, cam); rs.viewport_set_update_mode(view, rs.VIEWPORT_UPDATE_ALWAYS); rs.viewport_set_active(view, true); rs.viewport_set_use_taa(view, moves(tree.root))
-	resting = true; rs.force_draw(false); resting = false
-	for r in made + [view, cam, world]: rs.free_rid(r)
-	for v in quiet: rs.viewport_set_active(v, true)
