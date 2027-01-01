@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Boxfish and cowfish: their side fins beat twice as fast; no fish starts out inside a rock (1 Jan, fish movement thread)
+- Gary, 30 Dec 21:42 Bangkok: "My last comment regarding boxfish dorsal (misspelled) needs correction, I inteded to refer to its pectorals."
+- What you will see: the yellow boxfish whirrs along on its side fins, 9 to 12 beats a second (before: 6 to 8), the longhorn cowfish on 4 to 6 (before: 2 to 3). Their back and belly fins are back at the pace of the film he said yes to on 29 Dec.
+- Only numbers of their two records (`core/m31_school/gaits.json`: `side.hz`, `rays`, `waddle`). ESTIMATES: nobody has measured a boxfish of 3 cm; a fish of 12 cm beats about half as fast.
+- ROOT CAUSE of a fish in a rock (found by the close fish thread, `test_school` M2): a fish looks round for rocks every fourth step, and until its first look "no rock near" was only the value it started with, so the guard that keeps fish out of rock passed it over. One set down half a millimetre before a rock swam in and stayed. Now all are guarded until each has looked round once (`core/m31_school/school_sim.gd`, guard).
+- Prior work: the words and the shell of PR 946; nothing new built.
+- Not checked: speed on the Mac (nothing is drawn that was not drawn before).
+
 ## Moonlit night: both moons sit in the sky, and their two lights melt together (30 Dec, sky thread; Gary's card, 30 Dec 09:58 Bangkok, "Yes, put it in")
 - Gary: "Should the warm moon glow affect more things around it?"; "Both moons look pasted on"; "Should we blend the two lighting from warm and cold moon so it's coherent and they don't fight".
 - What you will see: each moon is rounder, its edge soft, and it lights the air close round it; a thin veil before it lights up. The warm moon also lights the clouds over it, the edges of the bank before it and the haze under it. Away from it its light turns rose, then violet, before it meets the blue; on the sea its path has a rose skirt that lies over the cool path's side. Stars close to a moon drown in its light.
