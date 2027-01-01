@@ -4252,23 +4252,23 @@
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft.glb",
-   "md5": "dd161869a885bce39e40dc73e381b608",
-   "bytes": 2564328,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "844e801b66ce8fa194f1f1ac18414b74",
+   "bytes": 2397860,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_LOD1.glb",
-   "md5": "b02eda5aa76e2c87d959215ba54d368f",
-   "bytes": 412608,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "717a4bb359f56b511e120337cd2a7802",
+   "bytes": 408496,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_LOD2.glb",
-   "md5": "0f0a9c18614fd8edfdb68c912957bbb5",
-   "bytes": 74324,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "c1dbc2ed287e01a2830d42b09c0add62",
+   "bytes": 62548,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
@@ -7101,9 +7101,9 @@
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_close.glb",
-   "md5": "e22583544d20e62602dd1be386f328b8",
-   "bytes": 5461424,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "86a765f703dd09a1542c06c753bc06b0",
+   "bytes": 6159372,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
@@ -30859,17 +30859,17 @@
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_bank.glb",
-   "md5": "49d13bafea7c3922f127fe97a4c39467",
-   "bytes": 6802828,
-   "store": "project files assets/world/rocks_wave_r1/rocks_wave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals (0.9.1, lee)"
+   "md5": "51e31cbab1ff5cab0225cc08ad0857c6",
+   "bytes": 6562564,
+   "store": "project files assets/world/garden_sand_jan1/garden_sand_jan1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals (0.9.2, lee)"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_bank.sand",
-   "md5": "14efb9e8318e0586f2bd43253cf7fb8a",
-   "bytes": 471548,
-   "store": "project files assets/world/rocks_wave_r1/rocks_wave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals (0.9.1, lee)"
+   "md5": "b8f63e4302dc68829decad8130ecc6f8",
+   "bytes": 473040,
+   "store": "project files assets/world/garden_sand_jan1/garden_sand_jan1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_bank.py --corals (0.9.2, lee)"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/stones/v8_head_garden10_m1_x0_y0.glb",
@@ -46350,52 +46350,52 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_wave.glb",
-   "md5": "4e1b1b6fd3396292474d6f8dcd2db070",
-   "bytes": 7329360,
-   "store": "project files assets/world/rocks_wave_r1/rocks_wave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round94/stone_wave_l.tar)"
+   "md5": "cf83e6215e03472418621705c381f435",
+   "bytes": 7903596,
+   "store": "project files assets/world/rocks_wave_r2/rocks_wave_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/tools.tar)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_stone_wave.sdf",
-   "md5": "fafcfdc60d87a9c07f5e0e6f53555305",
+   "md5": "5768073d3005cf097659786ca01b5fa2",
    "bytes": 416240,
-   "store": "project files assets/world/rocks_wave_r1/rocks_wave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round94/stone_wave_l.tar)"
+   "store": "project files assets/world/rocks_wave_r2/rocks_wave_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/tools.tar)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_stone_wave.glb",
-   "md5": "4e1b1b6fd3396292474d6f8dcd2db070",
-   "bytes": 7329360,
-   "store": "project files assets/world/rocks_wave_r1/rocks_wave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round94/stone_wave_l.tar)"
+   "md5": "cf83e6215e03472418621705c381f435",
+   "bytes": 7903596,
+   "store": "project files assets/world/rocks_wave_r2/rocks_wave_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/tools.tar)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_stone_wave.sdf",
-   "md5": "fafcfdc60d87a9c07f5e0e6f53555305",
+   "md5": "5768073d3005cf097659786ca01b5fa2",
    "bytes": 416240,
-   "store": "project files assets/world/rocks_wave_r1/rocks_wave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round94/stone_wave_l.tar)"
+   "store": "project files assets/world/rocks_wave_r2/rocks_wave_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/tools.tar)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_wave_RC5.png",
-   "md5": "9ad9605bcac78902cead4c7d35e56212",
-   "bytes": 15974720,
-   "store": "project files assets/world/rocks_wave_r1/rocks_wave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round94/stone_wave_l.tar)"
+   "md5": "82854554053806020f3ec8d2162bdec2",
+   "bytes": 16124307,
+   "store": "project files assets/world/rocks_wave_r2/rocks_wave_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/tools.tar)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_wave_N5.png",
-   "md5": "2d336f8468d9581cd108f9f802028695",
-   "bytes": 24723982,
-   "store": "project files assets/world/rocks_wave_r1/rocks_wave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round94/stone_wave_l.tar)"
+   "md5": "9b1fe3b42622b6066220e885abf4a12e",
+   "bytes": 24639426,
+   "store": "project files assets/world/rocks_wave_r2/rocks_wave_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/tools.tar)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_stone_wave_ORM5.png",
-   "md5": "9eeb6499b724f63398e1f7a491e4e12c",
-   "bytes": 8471126,
-   "store": "project files assets/world/rocks_wave_r1/rocks_wave_r1.tar",
-   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round94/stone_wave_l.tar)"
+   "md5": "8c79070abe7157aac9e404ce2b537c84",
+   "bytes": 9118363,
+   "store": "project files assets/world/rocks_wave_r2/rocks_wave_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/tools.tar)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_wave_piece.glb",
@@ -46445,6 +46445,55 @@
    "bytes": 422045,
    "store": "project files assets/world/rocks_wave_r1/rocks_wave_r1.tar",
    "built_by": "engine/godot/tools/rock_cast/ (stone wave: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round94/stone_wave_l.tar)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_start_rocks.glb",
+   "md5": "ce273810f14dad6204124fc208996ec4",
+   "bytes": 6754868,
+   "store": "project files assets/world/rocks_start_r1/rocks_start_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/low_beds.py 0.2.0, stone_skin.py (record: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_start_rocks.sdf",
+   "md5": "0c529033dcafc3f4758ae179b9f6d52d",
+   "bytes": 88032,
+   "store": "project files assets/world/rocks_start_r1/rocks_start_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/low_beds.py 0.2.0, stone_skin.py (record: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_start_rocks.glb",
+   "md5": "ce273810f14dad6204124fc208996ec4",
+   "bytes": 6754868,
+   "store": "project files assets/world/rocks_start_r1/rocks_start_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/low_beds.py 0.2.0, stone_skin.py (record: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_start_rocks.sdf",
+   "md5": "0c529033dcafc3f4758ae179b9f6d52d",
+   "bytes": 88032,
+   "store": "project files assets/world/rocks_start_r1/rocks_start_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/low_beds.py 0.2.0, stone_skin.py (record: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_start_rocks_RC5.png",
+   "md5": "1c5b524bcca16ee76fb5f109219bf222",
+   "bytes": 16216638,
+   "store": "project files assets/world/rocks_start_r1/rocks_start_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/low_beds.py 0.2.0, stone_skin.py (record: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_start_rocks_N5.png",
+   "md5": "2891b46e3405793eec76bb17429fcded",
+   "bytes": 27555712,
+   "store": "project files assets/world/rocks_start_r1/rocks_start_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/low_beds.py 0.2.0, stone_skin.py (record: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_start_rocks_ORM5.png",
+   "md5": "e5e4cd06da28ce6381ef9ad234618363",
+   "bytes": 8593064,
+   "store": "project files assets/world/rocks_start_r1/rocks_start_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/low_beds.py 0.2.0, stone_skin.py (record: plans/look/keyframe_in_game/big_shapes_dec24/next_round_dec25/round95/README.md)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_fallen_arch.glb",
@@ -46770,51 +46819,51 @@
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_near.glb",
-   "md5": "e13e66722927c8ec23377767cfca9c4d",
-   "bytes": 10770224,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "md5": "f2066712cfb7abaa76ba58f1f47d01ef",
+   "bytes": 17126460,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish.glb",
-   "md5": "7437c26c860fe36c0436f08574a76ef2",
-   "bytes": 3244036,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "md5": "1ac1baf30dc3996a9c52819e84d18213",
+   "bytes": 3617680,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_LOD1.glb",
-   "md5": "9b356f1caf8e035261387cbb6d209e7c",
-   "bytes": 282820,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "md5": "23a00c3626b086d7b8d0c84b61ce8359",
+   "bytes": 283504,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_LOD2.glb",
-   "md5": "d7e3d2bb31fb7b54bef7eb1094c772e6",
-   "bytes": 190116,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "md5": "f18f24214cc21c73bc86961afdecd4ba",
+   "bytes": 191068,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_far_base.png",
-   "md5": "9b0497bb07155d2cb7b7bcf4713439f2",
-   "bytes": 190621,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "md5": "c2b344b890263747e7bad0daf3b40b07",
+   "bytes": 188730,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_far_normal.png",
-   "md5": "1a8d34801c040b14669132c2b8bae40c",
-   "bytes": 88246,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "md5": "a5216efc3646a62215de53dc10fefa7a",
+   "bytes": 89977,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_far_orm.png",
-   "md5": "70d3af6fba0a802ee951acb5fe783055",
-   "bytes": 44402,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r2_dec29/",
+   "md5": "11d7292a0dcfb39223eb93daf9fe2a53",
+   "bytes": 45191,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -50662,9 +50711,9 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cave/sand_out.glb",
-   "md5": "108c01922c6283c5263497bbac6634b5",
-   "bytes": 2618476,
-   "store": "project files assets/world/new_first_cave_r3/new_first_cave_r3.tar",
+   "md5": "f0ba998b7290914fe765beca90c86022",
+   "bytes": 2707724,
+   "store": "project files assets/world/new_first_cave_r4/new_first_cave_r4.tar",
    "built_by": "engine/godot/tools/rock_cast/sand_waves.py"
   },
   {
@@ -50819,6 +50868,202 @@
    "md5": "d833f335065ec81502fc217b1e063ee6",
    "bytes": 70060,
    "store": "project files assets/world/rocks_wall_r1/rocks_wall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_tall_c.glb",
+   "md5": "5ebb2cd892f4248239cbb19971c3f753",
+   "bytes": 6335976,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_tall_c.sdf",
+   "md5": "f1b61e88d9b718cf52661c5244d8c58c",
+   "bytes": 583328,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_tall_c.glb",
+   "md5": "5ebb2cd892f4248239cbb19971c3f753",
+   "bytes": 6335976,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_tall_c.sdf",
+   "md5": "f1b61e88d9b718cf52661c5244d8c58c",
+   "bytes": 583328,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_tall_c_RC5.png",
+   "md5": "21e9c2fa5cd7fb89fa6597b7eae35994",
+   "bytes": 14923465,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_tall_c_N5.png",
+   "md5": "a95edc16a4869b947ebf5575c0275bc5",
+   "bytes": 24031188,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_tall_c_ORM5.png",
+   "md5": "11c2d310cb3cde2cd7dcb1cd831038ae",
+   "bytes": 7962390,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/film_0_v301.png",
+   "md5": "5c70341d79a79973361a11ce0f8cb63d",
+   "bytes": 47631,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v301.glb",
+   "md5": "3afaa06d8df378eb12a27d2c05066b29",
+   "bytes": 940168,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v301_l1.glb",
+   "md5": "27dddd85286aa4dc53f5f987c3e3ccb8",
+   "bytes": 325044,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v301_l2.glb",
+   "md5": "bdd7ebc952e2b2febc67de1dfb2f814c",
+   "bytes": 116808,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v301_l3.glb",
+   "md5": "3172b2a88a53e14cabffe3ae18d12152",
+   "bytes": 32300,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v301_l4.glb",
+   "md5": "8bd6d341bd362b41b27bbc33f57117ce",
+   "bytes": 11640,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_gate/way_gate_sand.glb",
+   "md5": "1b284f17f450fead000e86946ab3d1da",
+   "bytes": 4381528,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_near.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_gate/way_gate_sand.sand",
+   "md5": "b86d2601f0d8d4ff0f754bee8b2dfec5",
+   "bytes": 766100,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_near.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_arch_d.glb",
+   "md5": "4308594e7ff1509afc6476723f66f3b9",
+   "bytes": 8119388,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_arch_d.sdf",
+   "md5": "dd7d73f53ae7e0b184580fbb1a6e5724",
+   "bytes": 1328480,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_arch_d.glb",
+   "md5": "4308594e7ff1509afc6476723f66f3b9",
+   "bytes": 8119388,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_arch_d.sdf",
+   "md5": "dd7d73f53ae7e0b184580fbb1a6e5724",
+   "bytes": 1328480,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_d_RC5.png",
+   "md5": "352a5406055c2205d8187088037ad4b3",
+   "bytes": 16941420,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_d_N5.png",
+   "md5": "4ea01482b61323f21a3bd1e393fd3d7b",
+   "bytes": 22672441,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_d_ORM5.png",
+   "md5": "35218fd324282ef046b4f3811578acb4",
+   "bytes": 8851127,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/film_1_v303.png",
+   "md5": "9e6f1c323b8e9928c8f2c2c52c53cc89",
+   "bytes": 24512,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303.glb",
+   "md5": "e89c731fd4fb94558736d7ee0aade004",
+   "bytes": 941024,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l1.glb",
+   "md5": "87aa7e6f5581a500406ff201e72c2818",
+   "bytes": 325712,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l2.glb",
+   "md5": "def844e854c80324c465a263f9fa0fc2",
+   "bytes": 117432,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l3.glb",
+   "md5": "910c1e64f110ab1e24226cc886b826e2",
+   "bytes": 82104,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l4.glb",
+   "md5": "55cf19c32430f6575b8d81aa7e5c988f",
+   "bytes": 82104,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/moss.py"
   }
  ]

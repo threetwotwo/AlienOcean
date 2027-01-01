@@ -1,5 +1,40 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan, ships thread; in the main game on Gary's card of 05:37 Bangkok, "Yes, put it in")
+- What you will see: in shallow water the night round the ship is darker, the lamps draw a clear pool of light on the sand, the two displays are 40 % dimmer, and the hull is orange instead of grey brown. By day nothing changes.
+- WHY: Gary, 2 Jan 01:16 Bangkok, on the night picture: "Why is night so bright". Cause: since 28 Dec her eye opened to the dark while she sat in the ship (`dark_eye`): 1.55 stops on open sand under a plain night sky, 2.57 in the garden at 18:30, half a stop under the game's own skies. And from dusk on the light has no red left, so orange paint had nothing to show and the sea's blue shine lay on top as grey.
+- EYE: `VesselRig.eye_most()` sets `WorldRoot.dark_most`: none in shallow water, wide (4 stops) in the deep from 30 to 80 m, under a roof of rock and in the quiet watch. Agreed with the light thread, whose meter takes the larger of the two.
+- DISPLAYS: `SubCockpit.night`, down to .6 in the dark.
+- PAINT: `look/painted_shell.gdshader` `hue_k`, `own_light()`: coloured paint is lit by as much light as there is, in a light that still has its red (the idea of `skin_hue` for her skin). White, black and bare metal stay in the sea's own light; the sky's bright window in the lacquer keeps 40 % of it. `VesselRig.own_hue()` sets it by `gloom()`. Easy to lower: `HUE` (how far), `HUE_W` (how bright). The more red the light still has, the less help the paint takes, down to half (`HUE_HAS`, `HUE_LESS`): share of red to blue over .7 at the blue hour in the garden, .5 to .7 there by moonlight; with all of it the hull stood in the blue hour louder than her suit. The light thread leaves the blue hour as it is.
+- LEARNT: judge night and dusk under the game's skies, `set_sky_mood("moon_night")` and `("blue_hour")`: an hour without a mood is one the game never shows. And `tools/ship_studio.gd` "set" of a value that the ship sets itself does not hold where the light keeps changing (the garden): take "today" from a copy of the main version.
+- TESTS: test_sub_model 34 (new SM20, SM21, each with a planted fault), test_ship_body 13, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2, the quiet watch played through 12. Weight of the hull on the M1: about 5 % more (18,493 to 18,695 instructions for the last step).
+- test_ship_thrift now says at once when it is started without `--fixed-fps 60`: its T2 then failed though nothing was wrong.
+- NOT checked: the ship far down, time on the Mac.
+
+## 0.6.0-dev (1 Jan 2027, crustacean thread): the great anemone anew
+- Gary 1 Jan 16:24Z on the one before: "Anemone Is Not good enough". Card "Put this new anemone in the calm garden?" = "Yes, put it in" (1 Jan 22:35Z).
+- `creatures/soft/soft_life.py` 0.6.0, kind `anemone_magnifica`: a broad folded body that grips the rock; 400 arms, twice as long as before (.205 m, were .092) that rise as one calm crown with a parting and bend in a shared S. New record words `crown`, `purse` (README). 37,408 / 5,904 / 768 triangles, 99,952 within 1.6 m (was 87,360 within 2.2 m).
+- `look/soft_life.gdshader`, `#define CROWN` (`SoftLife.program`, KINDS `crown`): the sun sinks into the crown instead of being cut by each arm, arms are paler along their edge and let light through, grains and blotches in the skin within 1.6 m, a velvet wall with small pale knobs; folded in, the body closes like a purse round a tuft of arms (`to_purse`).
+- `look/kept_shade.gdshaderinc`: `kept_free(where, radius, frag)`: asks the kept sun shade only for what stands outside a given ball.
+- `soft_perch.gd`, `blockout_perch.gd`: a seat on the lip of a crown (`on_lip`): the crab stands on the flesh in front of the arms; seat in the calm garden now round 20, rise 23, turned 20. `blockout_family.gd`: record word `crown_up` (.17 the old body, .29 this one).
+- Tools: `tools/place_look.gd` (still pictures of a whole real place, its animals awake, stays open for orders), `tools/soft_fresh.gd` (a soft animal's new body and skin read anew while a stage or place stays open).
+- Tests: `test_soft_life.gd` 0.5.0 (third lean, 110,000 triangles for a crown before the lens, its wall lit between two shades), `test_soft_perch.gd` SP6, `test_shader_slots.gd` (the crown's two programs).
+- Weighed for an M1: fragment 9,246 instructions, 8,330 before (all cases: 15,129, 13,999), vertex 2,111 (1,781).
+
+## 0.6.0-dev (1 Jan 2027, light thread): her eye adjusts both ways by what she sees, ON (Gary 1 Jan 18:29Z: "Both ways, by what she sees")
+- `WorldRoot.METER` is on (`AO_EYE_METER=0` = off). `EyeMeter` reads 32 x 18 points of the unfinished picture ten times a second, and only where an eye could open: under a roof (`sky_seen`, levels with a `SkyShare`), by day, above 20 to 50 m. Where a level's rooms name an "ev", up to that. It opens in 1.6 s, closes in .9 s (63 % of the way), and never closes past what a place is set for, so no open view changes.
+- With an eye used to the dark (`dark_eye`, the ship's) the larger of the two counts, not their sum.
+- "Way out only" and "both ways by place" (`AO_ROOM_EYE`, `AO_ROOM_DARK`, `room_dazzle`) stay as switches, off.
+- Test T31. Films: project files plans/light/eye_course_jan1. Not timed on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden has a real low rock under her start, and the stone wave is broken stone (on Gary's card "Put the new start rock and the new stone wave in the game?": "Yes, both")
+- What you will see: at her start the corals stand on a low layered rock that lies in the sand, at different heights, where thin flat slabs lay. The stone wave is broken stone instead of smooth dough, its opening has two large broken faces instead of a rounded edge with something like a face in it, and its shaded side is lighter.
+- Sand lies higher against both rocks. Single flat scraps of stone that came through the sand there are covered.
+- HOW: `tools/rock_cast/low_beds.py` 0.2.0 (one buried bed that comes out as five rocks; from .3 m over the sand downward the stone only grows wider, so no underside shows), `broad_planes.py`, `coral_seat.py`, `sand_bank.py` 0.9.2 (a low bit of rock that comes through alone goes under). The wave's stone row wears `paint_k` 1.5: not the light was too weak, its own paint was too dark. Stores rocks_start_r1, rocks_wave_r2, garden_sand_jan1; supersedes v8_head_crest_start7 in this garden and rocks_wave_r1's v8_head_stone_wave.
+- `tools/blockout/quick_stills.gd`: stills of a place on a machine without a graphics card, before and after from exactly the same spots, several paints in one run.
+- Checked: garden test, all corals root on stone, swim past both rocks, light, the three pairs of fish that live there, 45.5 of 64 KB handed over in the fullest picture (limit 48), what the machine has to draw (`test_place_speed.gd`, 20 of 20 lines, on a cut-out: the whole garden no longer fits a cloud machine for it).
+- Still rough: the wave reads more like an arch than a wave. About 15 smaller scraps elsewhere. Not looked at or timed on the Mac.
+
 ## 0.6.0-dev (1 Jan 2027, light thread): a room's steps keep the clear water the roof made; her eye's meter, OFF
 - PALE WATER IN A DOOR: `SkyShare` makes the water under a roof clearer, but each of a room's 32 steps took the level's whole silt back (`_take_level_water`) until the next word from SkyShare: a jump of 10.7 L* in one picture on the grey course, 1.5 now. `WorldRoot.silt_left` keeps the roof's share. Test T30.
 - THE METER (`AO_EYE_METER=1`, off): opens only with something over her, by day, above 20 to 50 m; where a level's rooms name an "ev", up to that and no further, in place of the jump by where she is; toward the sun nothing on top of the closing Gary picked. AIM .24, CALM 1.1 stops, K .7.
