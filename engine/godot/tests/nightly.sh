@@ -101,6 +101,7 @@ suite reef_big_near "$G" --headless --path . --script res://tests/test_reef_big_
 suite reef_big_near_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL BN2"' _ "$G" --headless --path . --script res://tests/test_reef_big_near.gd -- --fault
 suite place_door "$G" --headless --path . --script res://tests/test_place_door.gd
 suite calm_garden env GODOT="$G" OUT="${OUT:-/tmp}/calm_garden" tests/run_calm_garden.sh
+suite perch env GODOT="$G" OUT="${OUT:-/tmp}/perch" tests/run_perch.sh
 suite way_out python3 tests/test_way_out.py
 suite way_out_fault bash -c "! python3 tests/test_way_out.py --fault under"
 suite sub_garden "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_garden.gd

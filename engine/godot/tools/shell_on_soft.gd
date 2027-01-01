@@ -1,5 +1,5 @@
 ## Shell on soft 0.1.0: a crab or shrimp (fish/shell_animal.gd) seated on a soft animal (adapters/godot/soft_life.gd) in the game's own water on plain sand: where it sits, how it stands, how the arms give way.
-## KIND=porcelain_crab WHO=folder  SOFT=anemone_magnifica SIZE=1.0   SEAT=degrees round (0 = toward +z),degrees up from level as seen from the animal's middle   FACE=degrees its look is turned from straight out
+## KIND=porcelain_crab WHO=folder  SOFT=anemone_magnifica SIZE=1.0   SEAT=degrees round (0 = toward +z),degrees up from level as seen from the animal's middle   SHUT=seconds a hand has lain on the anemone   FACE=degrees its look is turned from straight out
 ## CAMS=q,front,side,top,her,wide   OUT=dir   NEAR=1   ACT=what it does first   NEARBY=1: she is where the camera is   RUSH=n: she rushes at it from the n-th step on   FRAMES=n: a run of n pictures of the first camera, 1/15 s apart   LIVE=file: stays open and takes orders, KEY=value lines, as tools/shell_shot.gd
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/shell_on_soft.gd
 extends SceneTree
@@ -27,6 +27,9 @@ func _cast() -> void:      # (the game's own plug, blockout/blockout_perch.gd, w
 	seat = plug.ones[0].seat; a = plug.ones[0].body; if _env("LODM", "") != "": a.lod_m = [float(_env("LODM", "")), 2.6]
 	if plug.ones[0].mind != null and _env("ACT", "") != "": plug.ones[0].mind._next(_env("ACT", ""))
 	print("PERCH %d of %d feet hold an arm, %.1f mm over the skin, nearest arm %.1f mm off" % [seat.held, a.legs.size(), seat.high * 1000.0, seat.clear * 1000.0]); _tick(0.0)
+	if _env("SHUT", "") == "": return
+	life.touch_fn = func() -> Array: return [[seat.at, seat.at + Vector3.UP * 0.1, 0.05]]
+	for i in int(60.0 * float(_env("SHUT", "0"))): _tick(1.0 / 60.0)      # (a hand has lain on it for so many seconds)
 
 func _tick(dt: float) -> void:
 	var rush := _env("RUSH", "") != "" and n > int(_env("RUSH", "0")); plug._eye = cam.global_position if rush or _env("NEARBY", "") == "1" else Vector3(0, 1e3, 0); plug._eye = seat.at + (cam.global_position - seat.at).limit_length(0.9) if rush else plug._eye

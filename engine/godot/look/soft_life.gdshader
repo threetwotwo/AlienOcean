@@ -157,14 +157,14 @@ void vertex() {
 #ifdef SITS
 		if (length(wr - rest_bound.xyz) < rest_bound.w + L * s) bend = make_room(wr - rest_bound.xyz, root, foot, tip, bend, L, s, rest_tube * s * size, MODEL_MATRIX, B);
 #endif
-		foot = (foot + 0.3 * bend) * (1.0 - 0.75 * fold); tip = (tip + bend) * (1.0 - 1.15 * fold);      // folding in: the arms draw short and lie over the middle
+		foot = (foot + 0.3 * bend) * (1.0 - (0.75 - 0.6 * rooted) * fold); tip = (tip + bend) * (1.0 - (1.15 + 0.35 * rooted) * fold);      // folding in: the arms draw short and lie over the middle (rooted: they still grow square out of the flesh and curl in like fingers)
 		L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold;
 		vec3 t = dir_of(mix(foot, tip, h));
 		float r = length(CUSTOM2.zw); vec2 c = r > 1e-6 ? CUSTOM2.zw / r : vec2(1.0, 0.0);
 		if (cast_k > 0.0) size *= cast_k;      // its copy in the kept sun shadows' picture (KeptShade): no shadow pass, the same thinning, told from outside
 		if (IN_SHADOW_PASS) size *= shade_k * (shade_far > 0.0 ? 1.0 - smoothstep(0.5 * shade_far, 0.95 * shade_far, distance((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) / s) : 1.0);
 		float low = rooted * (1.0 - smoothstep(0.0, 0.2, h));      // its foot: wide, lit as the flesh it grows out of, dim between its neighbours
-		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + 0.25 * fold) * (1.0 + 0.7 * low));
+		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + (0.25 - 0.2 * rooted) * fold) * (1.0 + (0.7 - 1.2 * fold) * low));
 		n = UV.y > 5.0 ? turn_to(t, cos(UV.y - 10.0), sin(UV.y - 10.0)) : normalize(turn_to(t, c.x, c.y) - t * UV.y);      // over 5: a feather's flat side branch, its face looks 10 less round the arm (creatures/soft/feather_star.py)
 		n = normalize(mix(n, dir_of(CUSTOM1.xy * 0.8), 0.85 * low)); open_ *= 1.0 - 0.55 * rooted * (1.0 - smoothstep(0.0, 0.45, h));
 #ifdef PLUME

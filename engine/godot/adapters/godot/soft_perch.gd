@@ -17,7 +17,7 @@ var who: Node3D; var high := 0.0      # m from the skin up to its feet
 var held := 0; var clear := 0.0       # how many of its feet stand on an arm; m the nearest arm stays off its body and claws (less than 0: one goes through)
 var moved := Vector3.ZERO             # how far the current has carried it now
 var duck := 0.0                       # m it has let itself down between the arms, its feet still on them
-var _to := Transform3D.IDENTITY; var _h := PackedFloat32Array(); var _step := 0.01; var _life: SoftLife; var _o: Dictionary; var _X := Transform3D.IDENTITY; var _k := 1.0; var _tau := 0.8
+var _to := Transform3D.IDENTITY; var _h := PackedFloat32Array(); var _step := 0.01; var _life: SoftLife; var _o: Dictionary; var _X := Transform3D.IDENTITY; var _k := 1.0; var _tau := 0.8; var _root := 0.0
 var _arms: Array = []                 # {root (m, world), foot, tip, len, r, ph}: every arm near enough to matter
 var _tube := 0.008                    # m half as thick as its arms are
 var _tops := PackedVector4Array()     # places on the pressed arms' upper side: x, z along the seat, y up, which arm + how far along
@@ -62,10 +62,10 @@ func _given(q: Dictionary, bend: Vector2, bodies: Array) -> Vector2:
 			if need > most: most = need; var d := b * v; go = (Vector2.ZERO if g.size() > 3 else Vector2(d.x, d.z) / (Vector2(d.x, d.z).length() + 0.002)) + 1.5 * way; go /= go.length() + 0.01
 		bend += go * minf(most / lever, 0.9)
 	return bend
-func _on(q: Dictionary, bend: Vector2, h: float, f := 0.0) -> Vector3: return _X * ((q.root as Vector3) * Vector3(1.0 - 0.30 * f, 1.0 - 0.12 * f, 1.0 - 0.30 * f) + _curve(((q.foot as Vector2) + 0.3 * bend) * (1.0 - 0.75 * f), ((q.tip as Vector2) + bend) * (1.0 - 1.15 * f), float(q.len) * (1.0 - 0.55 * f), h))
+func _on(q: Dictionary, bend: Vector2, h: float, f := 0.0) -> Vector3: return _X * ((q.root as Vector3) * Vector3(1.0 - 0.30 * f, 1.0 - 0.12 * f, 1.0 - 0.30 * f) + _curve(((q.foot as Vector2) + 0.3 * bend) * (1.0 - (0.75 - 0.6 * _root) * f), ((q.tip as Vector2) + bend) * (1.0 - (1.15 + 0.35 * _root) * f), float(q.len) * (1.0 - 0.55 * f), h))
 
 func seat(life: SoftLife, which: int, who_: Node3D, round_: float, rise: float, turned := 0.0) -> bool:
-	_life = life; _o = life.animals[which]; who = who_; _read(_o.kind); var tm: TriangleMesh = _skins[_o.kind]; _X = life.global_transform * (_o.at as Transform3D); _k = _X.basis.y.length(); _tau = SoftLife.KINDS[_o.kind].tau; var unit: float = who.unit * who.size
+	_life = life; _o = life.animals[which]; who = who_; _read(_o.kind); var tm: TriangleMesh = _skins[_o.kind]; _X = life.global_transform * (_o.at as Transform3D); _k = _X.basis.y.length(); _tau = SoftLife.KINDS[_o.kind].tau; _root = float(SoftLife.KINDS[_o.kind].get("rooted", 0.0)); var unit: float = who.unit * who.size
 	var d := Vector3(sin(deg_to_rad(round_)), 0, cos(deg_to_rad(round_))); var way := d * cos(deg_to_rad(rise)) + Vector3.UP * sin(deg_to_rad(rise)); var mid := Vector3(0, 0.09, 0)
 	# the skin's lie over the whole of its stand, not of the one fold it touches
 	var n := Vector3.ZERO; var p := Vector3.ZERO; var got := 0; var side := d.cross(Vector3.UP); var over := side.cross(way).normalized(); var r := 1.1 * unit / _k

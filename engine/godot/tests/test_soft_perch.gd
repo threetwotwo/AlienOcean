@@ -15,7 +15,7 @@ func _process(_d: float) -> bool:
 	var p: Node3D = load("res://blockout/blockout_perch.gd").new(); p.setup(rec, h, dir); root.add_child(p)
 	for o: Dictionary in p.ones: _one(p, h, o, fault)
 	var sh := FileAccess.get_file_as_string("res://look/soft_life.gdshader"); var all := true
-	for q in ["water_turn = %.1f;" % SoftPerch.WATER_TURN, "turn_max = %.2f;" % SoftPerch.TURN_MAX, "k < %d; k++" % SoftPerch.PASSES, "k % 3 == 0 ? 0.55 : k % 3 == 1 ? 0.95 : 0.75, lever = h * (0.3 + 0.35 * h) * L * s", "curve(foot + 0.3 * bend, tip + bend, L, h)", "rest_a[i].w + tube + 0.0030 - length(v)", "+ 1.5 * way; go /= length(go) + 0.01", "min(most / lever, 0.9)", "0.173927 * (dir_of(mix(a, b, h * 0.069432)) + dir_of(mix(a, b, h * 0.930568))) + 0.326073 * (dir_of(mix(a, b, h * 0.330009)) + dir_of(mix(a, b, h * 0.669991)))", "v / (m + 0.01) * (e * e * (3.0 - 2.0 * e)", "(foot + 0.3 * bend) * (1.0 - 0.75 * fold); tip = (tip + bend) * (1.0 - 1.15 * fold)", "L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold"]:
+	for q in ["water_turn = %.1f;" % SoftPerch.WATER_TURN, "turn_max = %.2f;" % SoftPerch.TURN_MAX, "k < %d; k++" % SoftPerch.PASSES, "k % 3 == 0 ? 0.55 : k % 3 == 1 ? 0.95 : 0.75, lever = h * (0.3 + 0.35 * h) * L * s", "curve(foot + 0.3 * bend, tip + bend, L, h)", "rest_a[i].w + tube + 0.0030 - length(v)", "+ 1.5 * way; go /= length(go) + 0.01", "min(most / lever, 0.9)", "0.173927 * (dir_of(mix(a, b, h * 0.069432)) + dir_of(mix(a, b, h * 0.930568))) + 0.326073 * (dir_of(mix(a, b, h * 0.330009)) + dir_of(mix(a, b, h * 0.669991)))", "v / (m + 0.01) * (e * e * (3.0 - 2.0 * e)", "(foot + 0.3 * bend) * (1.0 - (0.75 - 0.6 * rooted) * fold); tip = (tip + bend) * (1.0 - (1.15 + 0.35 * rooted) * fold)", "L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold"]:
 		if q not in sh: all = false; print("     not in look/soft_life.gdshader any more: ", q)
 	_say(all, "SP6 the arms here are the shader's")
 	print("SOFT PERCH: %d failed" % bad); quit(int(bad > 0)); return true
@@ -44,6 +44,8 @@ func _one(p: Node3D, h: Host, o: Dictionary, fault: String) -> void:
 	h.soft.touch_fn = func() -> Array: return [[s.at, s.at + Vector3.UP * 0.1, 0.05]]
 	for i in 60: h.soft.tick(dt); p.live(o, dt, 0.0)
 	var sunk := -s.moved.dot(s.up); _say(sunk > 0.01 and o.mind != null and o.mind._why == "fright", "SP4 %s: the anemone folds in: it sinks %.1f mm with the arms and draws down" % [who, sunk * 1000.0])
+	for i in 600: h.soft.tick(dt); p.live(o, dt, 0.0)
+	_say(s.folding() and o.mind != null and o.mind._why != "fright" and o.mind.act != "flat", "SP4 %s: it does not hide for good while a hand lies on the anemone: after ten seconds more: %s" % [who, o.mind.act])
 	h.soft.touch_fn = Callable(); for i in 1200: h.soft.tick(dt); p.live(o, dt, 0.0)
 	_say(s.moved.length() < 0.02, "SP4 %s: and comes up again (%.1f mm from its seat)" % [who, s.moved.length() * 1000.0])
 

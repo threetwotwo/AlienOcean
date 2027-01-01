@@ -1,12 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (29 Dec 2026, crustacean thread): a crab at home on an anemone
+## 0.6.0-dev (1 Jan 2027, crustacean thread): a crab at home on an anemone
 - In on Gary's card of 29 Dec 08:17Z ("Yes, put it in"): the porcelain crab on the clownfish family's anemone in the calm garden (profile.json "perch": round 8, rise 13, turned 35).
 - `adapters/godot/soft_perch.gd`: a seat for any shell animal on any soft one: the arms under it are pressed down, those beside it lie against shell and claws and keep out of its sight, its feet hold arms, it rides with them and sinks when they fold in. `blockout/blockout_perch.gd` puts it in a level from a record.
 - `SoftLife.sit(which)`: that one animal wears its own copy of the material with `#define SITS`; every other anemone's program is without those parts. The numbers are sent only when the crab has moved. Weighed for an M1 (`tools/m1_weight`): fragment 13,999 to 14,045 instructions, vertex 1,770 to 2,096, for that one alone.
-- The crab thinks and steps every .03 s (.06 beyond 5 m), not at all beyond 9 m: .07 ms a tick close by, .03 ms over a whole visit.
+- The crab thinks and steps every .03 s (.06 beyond 5 m), not at all beyond 9 m: .07 ms a tick close by, .10 ms in the headless visit at 10 ticks a second.
+- Mended 1 Jan, before it went in: it lay flat for as long as the anemone stayed shut (and stood frozen in that when she swam off). Now the closing frightens it once (1.5 s and its own 2.5), then it stands up by `PEEK` and looks out.
+- `look/soft_life.gdshader`, kinds `rooted`: a shut arm curls in from its tip and keeps its foot wide in the flesh. `soft_perch.gd` bends with the same numbers.
 - `ShellMind`, `shell_ways.json`: its own moves (washes shell, tail and gills, claps its tail to flee).
-- Tests: `tests/test_soft_perch.gd` (SP1 to SP6, faults low, still), `tests/test_perch_garden.gd` (PG1 to PG4 over two whole visits). Stage: `tools/shell_on_soft.gd`.
+- Tests: `tests/test_soft_perch.gd` (SP1 to SP6, faults low, still; both in `run_all.sh` and the nightly as `run_perch.sh`), `tests/test_perch_garden.gd` (PG1 to PG4 over two whole visits). Stage: `tools/shell_on_soft.gd`.
 
 ## 0.6.0-dev (29 Dec 2026, coral trees thread): the kept sun shade is really there when a place opens
 - What you will see: things more than about 30 m away get their sun again. Since the kept shade was switched on (29 Dec) part of them stood in full shade. In play it is small, for most places begin far from their level's middle: at the coral trees .8 % of the first view and 1.5 % of the arrival view were darker by more than 12 of 255. A tool that jumps its camera about the middle of a level saw far more (18 %), with straight edges and a fine hatching.
