@@ -204,6 +204,16 @@ class Round(Mouth):
         return P
 
 
+UNFOLD = (1., 1., 1., .7, .25)      # DEFAULT: the lip's rows from the edge out, and how far each one's shade is the open lip's
+
+
+def unfolded(C, mouth, n):
+    """a mouth whose lips roll in is never quite shut, and its lips drawn in lie smooth: the fold behind a shut lip and the pit at its corner are seen by nobody. Their shade was baked into the skin all the
+    same, a dark moustache on a cowfish's upper lip (1 Jan 2027). -> per cage vertex, how far its baked shade is to be let go; None for every other mouth"""
+    if not (mouth.get('round') or {}).get('roll'): return None
+    w = np.zeros(n); [w.__setitem__(np.array(r), np.maximum(w[np.array(r)], k)) for r, k in zip(C['openings']['mouth_rows'], UNFOLD)]; return w
+
+
 # ---------------------------------------------------------------- the whole range of the mouth as a few shapes
 PARTS = ('jaw', 'maxilla', 'throat', 'lips', 'sides', 'cover')      # the six shares a pose takes (the skull lifts by the neck's own joints)
 SHAPES = 8            # MEASURED on eleven species: tests/test_mouth_system.py (six leave a gill cover flared on a shut mouth up to 7 % of a head off)

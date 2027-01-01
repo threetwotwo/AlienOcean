@@ -52,3 +52,9 @@ def test_soft_lips_roll_in_round_the_hole(fish):
     tri = po.triangles(C['faces']); rest = po.self_intersections(V, tri)[0]
     for j in (.3, .6, 1.): assert po.self_intersections(soft.pose({p: j if p in ('jaw', 'lips') else 0. for p in M.PARTS}), tri)[0] <= rest, j
     s = M.shapes(soft); assert s['off'][0] < .003 and s['off'][1] < .01
+
+
+def test_lips_that_roll_in_wear_no_shade_of_the_shut_fold(fish):
+    C, V, rec = fish; n = len(V); rows = C['openings']['mouth_rows']; say = lambda **k: dict(round=dict(narrow=.2, lift=.5, **k))
+    assert M.unfolded(C, {}, n) is None and M.unfolded(C, say(), n) is None      # every other mouth keeps its baked shade
+    w = M.unfolded(C, say(roll=.7), n); assert all((w[np.array(r)] == 1).all() for r in rows[:3]) and w[np.array(rows[5])].max() == 0 and np.abs(V[w > 0, 0]).max() < .03      # (the lips alone, not the tube's foot)

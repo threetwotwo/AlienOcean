@@ -218,6 +218,11 @@ if LINING or SUNK or WALL or ROLL:
     if _ro:
         _rim = np.zeros(np.shape(V)); _rim[sorted(_cav)] = 1.0; _w = raster([C['faces'][k] for k in _ro], [np.array(C['uv'][k]) for k in _ro], _rim, Z['VN'], RES)[0][..., :1]
         _w = np.clip(2 * np.nan_to_num(_w), 0, 1); _w = _w * _w * (3 - 2 * _w); NB_ = NB_ * (1 - _w) + np.array([0.0, 0.0, 1.0]) * _w; NB_ /= np.linalg.norm(NB_, axis=-1, keepdims=True) + 1e-9
+if '--record' in sys.argv:      # (soft lips that roll in: no fold behind them, mouth_system.unfolded)
+    from creature_maker import mouth_system as _MS, maps as _MP
+    _un = _MS.unfolded(C, adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))['mouth'], len(V))
+    if _un is not None:
+        _uf = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _un[list(f)].max() > 0]; _w = np.clip(np.nan_to_num(_MP.raster([C['faces'][k] for k in _uf], [np.array(C['uv'][k]) for k in _uf], np.repeat(_un[:, None], 3, 1), Z['VN'], RES)[0][..., 0]), 0, 1); AO = AO + _w * (1 - AO)
 # fine relief: UV-space height -> tangent normal, combined with the baked form normal (reoriented normal mapping)
 H = np.load(os.path.join(OUT, 'body_height.npy')); Mk = np.load(os.path.join(OUT, 'body_mask.npy'))
 if H.shape[0] != RES:
