@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, light thread): her eye adjusts both ways by what she sees, ON (Gary 1 Jan 18:29Z: "Both ways, by what she sees")
+- `WorldRoot.METER` is on (`AO_EYE_METER=0` = off). `EyeMeter` reads 32 x 18 points of the unfinished picture ten times a second, and only where an eye could open: under a roof (`sky_seen`, levels with a `SkyShare`), by day, above 20 to 50 m. Where a level's rooms name an "ev", up to that. It opens in 1.6 s, closes in .9 s (63 % of the way), and never closes past what a place is set for, so no open view changes.
+- With an eye used to the dark (`dark_eye`, the ship's) the larger of the two counts, not their sum.
+- "Way out only" and "both ways by place" (`AO_ROOM_EYE`, `AO_ROOM_DARK`, `room_dazzle`) stay as switches, off.
+- Test T31. Films: project files plans/light/eye_course_jan1. Not timed on the Mac.
+
 ## 0.6.0-dev (1 Jan 2027, light thread): a room's steps keep the clear water the roof made; her eye's meter, OFF
 - PALE WATER IN A DOOR: `SkyShare` makes the water under a roof clearer, but each of a room's 32 steps took the level's whole silt back (`_take_level_water`) until the next word from SkyShare: a jump of 10.7 L* in one picture on the grey course, 1.5 now. `WorldRoot.silt_left` keeps the roof's share. Test T30.
 - THE METER (`AO_EYE_METER=1`, off): opens only with something over her, by day, above 20 to 50 m; where a level's rooms name an "ev", up to that and no further, in place of the jump by where she is; toward the sun nothing on top of the closing Gary picked. AIM .24, CALM 1.1 stops, K .7.

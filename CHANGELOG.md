@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her eye adjusts to the dark and back, by what she sees (1 Jan 2027, light thread; Gary's pick, 18:29Z)
+- What you will see: swimming into the First Cave it is dim at first, then opens up to the brightness you know in about three seconds. Coming out, the day is a little too bright for a moment, then settles. Open water, the sun, the night and the deep blue stay as they were.
+- Not checked: the full Canyons with corals in one film (this machine is too small), speed on the Mac.
+
 ## The water in a cave's door stays as clear as it is (1 Jan 2027, light thread)
 - What you will see: where a cave's light meets the day's, the water no longer turns pale from one picture to the next.
 - Her eye that adjusts by what she sees is ready but off; Gary picks between it, by place, and as today.
