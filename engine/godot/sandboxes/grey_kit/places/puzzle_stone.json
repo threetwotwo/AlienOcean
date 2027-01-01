@@ -1,5 +1,5 @@
 {"what": "PUZZLE turn the water: a hill with a hall; water pours down the shaft to the ledge and out by the front door side; a leaning stone stands in the side door, in sight of the shaft. Turn it and the sea comes in by the side door: it turns the water round and carries her up the shaft", "map_middle": [240, -112], "from": [226, -120], "to": [168, -109], "sand": -13.0, "side": 34, "air": 8, "pieces": [
-  {"is": "hall", "name": "hill", "at": [30, 0], "size": [21, 22], "top": -1.2, "floor": -15.4, "room": [7.5, 7.0, 7.0]},
+  {"is": "hall", "name": "hill", "at": [30, 0], "size": [21, 22], "top": 3.4, "floor": -15.4, "room": [7.5, 7.0, 7.0]},
   {"is": "hall", "name": "side", "at": [32, 18], "size": [12, 12], "top": -5.0, "floor": -15.2, "room": [6.0, 5.4, 6.0]},
   {"is": "tunnel", "through": [[2, 0, -11.4, 3.0], [12, 0, -12.6, 2.6], [24, 0, -13.2, 2.8]], "flat": 2.0},
   {"is": "tunnel", "through": [[29.5, 3, -12.8, 2.9], [30.5, 8, -12.8, 2.9], [32, 15, -12.7, 2.9]], "flat": 2.0},

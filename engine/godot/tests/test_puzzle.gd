@@ -5,6 +5,7 @@ extends "res://tests/test_grey_kit.gd"
 
 var _q := {}
 func _puz(): return g.level.plugs.filter(func(n): return n is BlockoutPuzzle)[0]
+var _ahead := 5.5
 var _off := 0.0                        # a joined room's start along this place's line, while its steps are being made
 func _p(t: float, n: float, z: float) -> Vector3:          # the place's own line: t along, n to her right
 	if _q.is_empty(): _q = JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/grey_kit/places/%s.json" % _place()))
@@ -22,6 +23,13 @@ func _steps(k: String) -> Array:
 		"puzzle_crossing slow": return [_sw(3.5, -8.5, -7.5, 0.8, 0.9), ["mark", "in"], ["for", _p(49, -1, -7.2), 1.0, 26.0], ["for", _p(57, 0, -7.4), 1.0, 8.0], ["end"]]
 		"puzzle_crossing reads":      # waits behind each rock, uses the calm to swim back up the river, and goes when the river breathes in
 			return [_sw(3.5, -8.5, -7.5, 0.8, 0.9), ["mark", "in"], ["look", _p(13.5, -5, -7.4), 0.5], _sw(13.5, -2.0, -7.4, 2.0, 2.2), ["mark", "one"], _sw(12.5, -3.4, -7.4, 0.7, 0.8), ["look", _p(26, -6, -7.2), 1.0], _sw(26, -1.5, -7.4, 2.0, 2.4), ["mark", "two"], _sw(25, -0.6, -7.4, 0.7, 0.8), ["look", _p(41, -6, -7), 1.0], _lull(), ["mark", "goes"], _sw(41, -2, -7.4, 2.0, 2.8), ["mark", "three"], _sw(44.5, -1.2, -7.4, 1.0, 1.3), _sw(49, -1, -7.4, 0.8), _sw(56, 0, -7.4, 0.8), ["mark", "through"], ["end"]]
+		"puzzle_crossing eases":      # never sprints: goes from rock to rock at her ordinary pace, each time the river rests
+			return [_sw(1.0, -4.5, -7.5, 0.6, 0.9), ["mark", "in"], _rest("steady", _p(13.5, -3, -7.4), _ahead), _sw(13.5, -2.4, -7.4, 1.0, 1.6), ["mark", "one"], _sw(13.2, -3.4, -7.4, 0.7, 0.8), _rest("steady", _p(26, -2, -7.2), _ahead), _sw(26, -0.6, -7.4, 1.0, 1.6), ["mark", "two"], _sw(26, -0.6, -7.4, 0.7, 0.8), _rest("breathing", _p(41, -3, -7), _ahead), ["mark", "goes"], _sw(41, -2.6, -7.4, 1.0, 1.8), ["mark", "three"], _sw(44.5, -1.2, -7.4, 1.0, 1.3), _sw(49, -1, -7.4, 0.8), _sw(56, 0, -7.4, 0.8), ["mark", "through"], ["end"]]
+		"puzzle_crossing dawdles":    # the same, but sets off about 1.5 s late every time
+			_ahead = 6.5; var d := _steps("puzzle_crossing eases"); _ahead = 5.5
+			for j in range(d.size() - 1, -1, -1):
+				if d[j][0] == "until": d.insert(j + 1, ["look", d[j][2], 1.5])
+			return d
 		"puzzle_crossing impatient": # the same, but does not wait for the lull
 			return [_sw(3.5, -8.5, -7.5, 0.8, 0.9), ["mark", "in"], ["look", _p(13.5, -5, -7.4), 0.5], _sw(13.5, -2.0, -7.4, 2.0, 2.2), ["mark", "one"], _sw(12.5, -3.4, -7.4, 0.7, 0.8), ["look", _p(26, -6, -7.2), 1.0], _sw(26, -1.5, -7.4, 2.0, 2.4), ["mark", "two"], _sw(25, -0.6, -7.4, 0.7, 0.8), ["look", _p(41, -6, -7), 1.0], ["until", func() -> bool: return BlockoutPuzzle.breath(_puz().rivers[1], _puz().t) > 0.9 and fposmod(_puz().t, 9.0) > 4.0 and fposmod(_puz().t, 9.0) < 6.0, _p(41, -6, -7)], ["mark", "goes"], ["for", _p(49, -1, -7.2), 2.0, 12.0], ["for", _p(57, 0, -7.4), 1.0, 8.0], ["end"]]
 		"puzzle_leap plain":         # swims up to the lip and leaps with her own kick
@@ -46,6 +54,8 @@ func _steps(k: String) -> Array:
 			return _course(true)
 		"course_one straight":       # sprints at what she sees
 			return [_sw(14, 0, -7.4, 2.0, 3.0), _sw(28, -4, -7.5, 2.0, 3.0), _sw(41.5, -8.5, -7.5, 1.0, 0.9), ["mark", "crossing"], ["for", _p(87, -1, -7.4), 2.0, 22.0], ["for", _p(95, 0, -7.4), 1.0, 8.0], ["mark", "through the door"], ["end"]]
+		"course_one skims":          # tries to cheat: along the surface all the way, over everything
+			return [_sw(2, 0, -0.4, 2.0, 1.5), ["for", _p(30, 0, -0.3), 2.0, 12.0], ["mark", "top of the crossing"], ["for", _p(90, 0, -0.3), 2.0, 30.0], ["mark", "top of the hill"], ["for", _p(160, 0, -0.3), 2.0, 25.0], ["mark", "top of the last river"], ["for", _p(205, 0, -0.3), 2.0, 25.0], ["end"]]
 		"course_one hasty":          # knows everything, but does not wait at the end
 			return _course(false)
 		"course_one no_stone":       # swims at the light in the hill without turning the stone
@@ -94,7 +104,7 @@ func _course(waits: bool) -> Array:
 	_off = 38.0; l += _crossing(); l.append(["mark", "the hill"]); _off = 101.0; l += _steps("puzzle_stone reads").slice(0, -4); _off = 0.0
 	return l + _finale(waits)
 func _crossing() -> Array:                                 # the crossing's own swim, without its end
-	var l: Array = _steps("puzzle_crossing reads"); return l.slice(0, l.size() - 2)
+	var l: Array = _steps("puzzle_crossing eases"); return l.slice(0, l.size() - 2)
 func _subject(sp: String) -> Dictionary:                   # fish that keep to one place answer for themselves
 	var n = _col(sp)
 	if n is BlockoutDwellS: var eye: Vector3 = g.girl.eye_point(); return n.observe_subject(eye, (n._mid - eye).normalized())
