@@ -1,8 +1,8 @@
-## The game's sound 1.2.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"). AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
+## The game's sound 1.3.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"); the ship's start-up since the card of 29 Dec, 08:37Z. AO_SOUND_NEW=1: also what waits for a yes (recipes.json, "not_yet"). AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
 ##   SoundEar  (sound_ear.gd)                 the game as numbers and happenings
 ##   SoundMind (core/m41_sound/sound_mind.gd) which pieces of which recordings, when, how loud (recipes.json)
 ##   here                                     the voices and the mixing desk
-## The desk: "sea" (all that is heard through water), "her" (the water she moves), "atlas" (his rotors and his voice, with a little room), "helmet" (her breath, inside the glass), "air" (over the surface) run into "mix", where a slow
+## The desk: "sea" (all that is heard through water), "her" (the water she moves), "atlas" (his rotors and his voice, with a little room), "helmet" (her breath, inside the glass), "air" (over the surface), "ship" (its machines, through the water or through its hull), "cabin" (what is in the glass ball with her) run into "mix", where a slow
 ## hand evens the loud and the soft and a limiter holds the peaks. As loud as the film he said yes to (-22 LUFS, -18 with music: right for a laptop and a telephone); AO_SOUND_LEVEL=home: 6 dB softer, as games are for a television.
 class_name GameSound
 extends Node
@@ -19,10 +19,11 @@ static func there() -> bool: return FileAccess.file_exists(DIR + "grains.json")
 func _init() -> void: name = "GameSound"
 func _ready() -> void:
 	if not there(): push_warning("GameSound: assets/sound is not there (tools/fetch_assets.py), the game stays silent"); return
-	bank = JSON.parse_string(FileAccess.get_file_as_string(DIR + "grains.json")); var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RECIPES))
+	bank = JSON.parse_string(FileAccess.get_file_as_string(DIR + "grains.json")); var book: Dictionary = SoundMind.agreed(JSON.parse_string(FileAccess.get_file_as_string(RECIPES)), SoundEar.NEW)
+	var gone := SoundMind.known(book, bank); if not gone.is_empty(): push_warning("GameSound: no recordings for %s, these stay silent: run tools/fetch_assets.py" % [gone])
 	mind = SoundMind.new(book, bank, int(OS.get_environment("AO_SOUND_SEED")) if OS.get_environment("AO_SOUND_SEED") != "" else 29); _desk(book.buses)
-	for f: String in bank.grains: _packs[f] = AudioStreamWAV.load_from_file(DIR + f + ".wav").data
-	for b: String in bank.beds: for r: Dictionary in bank.beds[b]: _files[r.file] = AudioStreamOggVorbis.load_from_file(DIR + String(r.file))
+	for f: String in SoundMind.packs(book): _packs[f] = AudioStreamWAV.load_from_file(DIR + f + ".wav").data
+	for q: String in book.beds: for r: Dictionary in bank.beds[book.beds[q].of]: if not _files.has(r.file): _files[r.file] = AudioStreamOggVorbis.load_from_file(DIR + String(r.file))
 	for i in VOICES: _voices.append({"p": _player("sea"), "till": -INF, "db": -99.0, "rides": "", "off": Vector3.ZERO})
 	for b: String in mind.beds:
 		var L := []; for l in mind.beds[b].lanes: L.append({"a": _player(book.beds[b].bus), "b": _player(book.beds[b].bus), "fade": 1.0, "len": 1.0})
@@ -30,7 +31,7 @@ func _ready() -> void:
 	ready_ = true
 func _exit_tree() -> void:
 	if tracking != "": var f := FileAccess.open(tracking, FileAccess.WRITE); f.store_var(track); f.close(); print("SOUND TRACK ", tracking, " ", track.size(), " ticks")
-	for id: String in ["ao air", "ao helmet", "ao atlas", "ao her", "ao sea", "ao mix"]: var i := AudioServer.get_bus_index(id); if i > 0: AudioServer.remove_bus(i)
+	for id: String in ["ao cabin", "ao ship", "ao air", "ao helmet", "ao atlas", "ao her", "ao sea", "ao mix"]: var i := AudioServer.get_bus_index(id); if i > 0: AudioServer.remove_bus(i)
 func _player(bus: String) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new(); p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED; p.attenuation_filter_cutoff_hz = 20500; p.attenuation_filter_db = 0.0; p.max_db = 6.0; p.area_mask = 0; p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED; p.panning_strength = 1.8
 	p.bus = "ao " + bus; p.top_level = true; add_child(p); return p
@@ -43,7 +44,7 @@ func _desk(B: Dictionary) -> void:
 	var top := AudioEffectHardLimiter.new(); top.ceiling_db = -2.0; top.pre_gain_db = 0.0; top.release = 0.15; AudioServer.add_bus_effect(m, top)
 	for id: String in B:
 		_new_bus("ao " + id, "ao mix"); var i := AudioServer.get_bus_index("ao " + id); var lp := AudioEffectLowPassFilter.new(); lp.resonance = 0.35; lp.db = AudioEffectFilter.FILTER_12DB; AudioServer.add_bus_effect(i, lp); var r := {"lp": lp, "rec": B[id], "hz": 20000.0, "db": 0.0}
-		if B[id].has("room"): var v := AudioEffectReverb.new(); v.dry = 1.0; v.wet = 0.0; v.damping = 0.75; v.spread = 1.0; v.room_size = 0.08 if id == "helmet" else 0.45; v.predelay_msec = 4.0 if id == "helmet" else 38.0; v.hipass = 0.12; AudioServer.add_bus_effect(i, v); r.room = v
+		if B[id].has("room"): var v := AudioEffectReverb.new(); v.dry = 1.0; v.wet = 0.0; v.damping = 0.75; v.spread = 1.0; v.room_size = {"helmet": 0.08, "cabin": 0.2}.get(id, 0.45); v.predelay_msec = {"helmet": 4.0, "cabin": 7.0}.get(id, 38.0); v.hipass = 0.12; AudioServer.add_bus_effect(i, v); r.room = v
 		_bus[id] = r
 func _new_bus(id: String, to: String) -> void: AudioServer.add_bus(); var i := AudioServer.bus_count - 1; AudioServer.set_bus_name(i, id); AudioServer.set_bus_send(i, to)
 func _turn_knobs(dt: float) -> void:
@@ -62,12 +63,15 @@ func plug_ready(s) -> void:
 	ear.atlas_fn = func(): var c := get_tree().get_first_node_in_group("companions"); return c.get("atlas") if c != null else null
 	if ear.bubbles != null: ear.bubbles.listen = true
 	if SeaTouch.now != null: SeaTouch.now.went_in.connect(ear.went_in)
+	var sp = gr.find_children("SandPlug", "Node", true, false); if not sp.is_empty(): ear.marks = sp[0].marks
 func _came(n: Node) -> void:
 	if n is FishSchool: ear.schools.append(n)
+	elif n is VesselRig: ear.ship.ships.append(n)
 	elif n is FieldKit: ear.kit = n
 func plug_tick(dt: float, s) -> void:
 	if not ready_: return
 	var c := get_viewport().get_camera_3d(); if c != null: ear.eye = c.global_transform; ear.fov = c.fov
+	if ear.grass == null: ear.grass = get_parent().get("grass")      # (the meadow is planted after everything has been plugged in)
 	ear.tick(dt, s.clock.t, s)
 	if tracking == "": play(dt, s.clock.t, ear.numbers, ear.said, ear.eye, ear.her)
 	else: track.append([s.clock.t, ear.numbers.duplicate(), ear.said.duplicate(true), ear.eye, ear.her.duplicate()])
@@ -106,17 +110,22 @@ func _piece(of: String, i: int, r: Dictionary) -> AudioStreamWAV:
 func bend_(id: String, gap: float, dt: float, how: float) -> float:
 	var w: Array = _went[id]; var v: float = (gap - w[0]) / dt if w[0] >= 0.0 else 0.0; w[0] = gap; w[1] = lerpf(w[1], v if absf(v) < 14.0 else 0.0, 1.0 - exp(-dt / 0.07)); return 1.0 / (1.0 + w[1] / PASSING * how)
 ## a bed's lanes: one stretch fades out under the next, equal in power; the lanes stand left and right of the ear and never play the same place, so the sea is wide
+var _owed := {}
 func _lay(b: String, dt: float, her: Dictionary) -> void:
-	var r: Dictionary = mind.book.beds[b]; var m: Dictionary = mind.beds[b]; var db: float = m.db; var home := _eye.origin; if r.has("at"): home = her[r.at]; db += far(home.distance_to(_eye.origin))
+	var m: Dictionary = mind.beds[b]; _owed[b] = float(_owed.get(b, 0.0)) + dt; if not m.now: return
+	dt = _owed[b]; _owed[b] = 0.0; var r: Dictionary = mind.book.beds[b]; var db: float = m.db; var home := _eye.origin; if r.has("at"): home = her.get(r.at, home); db += far(home.distance_to(_eye.origin))
 	var bend := 1.0
 	if r.has("passes"): bend = bend_(b, home.distance_to(_eye.origin), dt, float(r.passes))
 	var ahead := (home - _eye.origin + _eye.basis.z * LEAN).normalized() if r.has("at") else -_eye.basis.z
 	for k in m.lanes.size():
 		var l: Dictionary = m.lanes[k]; var q: Dictionary = _beds[b][k]
 		if l.fresh:
-			var was = q.a; q.a = q.b; q.b = was; q.fade = 0.0; q.len = l.fade; q.a.stream = _files[l.file.file]; q.a.volume_db = -80.0; q.a.pitch_scale = 1.0; q.a.play(l.from)
+			var was = q.a; q.a = q.b; q.b = was; q.fade = 0.0; q.len = l.fade; q.a.stop(); q.a.stream = _files[l.file.file]; q.a.volume_db = -80.0; q.a.pitch_scale = 1.0; q.from = l.from; q.run = l.left
+		if db <= -58.0 and not l.fresh and not q.a.playing and not q.b.playing: q.fade = minf(q.fade + dt / q.len, 1.0); continue
 		q.fade = minf(q.fade + dt / q.len, 1.0); var side: float = (0.0 if m.lanes.size() == 1 else (k * 2.0 - 1.0) * 2.2 * float(r.wide)); var at: Vector3 = _eye.origin + ahead + _eye.basis.x * side
-		var own := db + float(l.get("sway", 0.0)); var on := db > -58.0; q.a.global_position = at; q.b.global_position = at
+		var own := db + float(l.get("sway", 0.0)); var on := db > -58.0; if on and not q.a.playing and q.a.stream != null: q.a.play(minf(float(q.from) + maxf(float(q.run) - float(l.left), 0.0), float(l.file.s) - 0.1))      # what nobody hears is not played
+		if not on and q.a.playing: q.a.stop(); q.b.stop()
+		q.a.global_position = at; q.b.global_position = at
 		if r.has("pitch"): var turn := clampf(float(l.rate) * bend, 0.3, 2.4); q.a.pitch_scale = turn; q.b.pitch_scale = turn
 		q.a.volume_db = maxf(own + linear_to_db(maxf(sin(q.fade * PI * 0.5), 1e-4)), -80.0) if on else -80.0; q.b.volume_db = maxf(own + linear_to_db(maxf(cos(q.fade * PI * 0.5), 1e-4)), -80.0) if on else -80.0
 		if q.fade >= 1.0 and q.b.playing: q.b.stop()

@@ -58,6 +58,32 @@ var _lean = Cam.Spring1.new()
 var _lean_p := Vector3.INF
 var _hands := 0.0
 var _lean_v := Vector2.ZERO
+## WHAT HER HAND TOUCHES (29 Dec): over her back the picture ends at her shoulders, and a hand that combs the grass or runs along a rock was at its lower edge or under it. While touch_at names the place her
+## hand is on (actor_rig.gd touching), the picture is drawn a little lower, just so far that the hand stands in it, and stays so for a while (in a meadow she touches again and again: it must not nod with each).
+## Never lower than the lower edge of her jacket at the picture's lower edge (hem): over her back the picture is her head, her pack and her hands.
+## Only the picture: her way, the stick and where the lens stands know nothing of it. INF = nothing.
+var touch_at := Vector3.INF
+const TOUCH_LOW := 0.56         # of the way from the middle of the picture to its edge: there her hand may stand
+const TOUCH_TILT := 0.14        # rad at most
+const TOUCH_HL := 0.62          # s
+const TOUCH_BACK := 0.34        # s: so fast it gives way when she swims up out of it
+const TOUCH_STAYS := 2.6        # s
+const TOUCH_BELT := 1.02        # of the way from the middle of the picture to its edge: no higher than there the lower edge of her jacket
+var hem := []                   # three points along it at her back (actor_rig.gd jacket_hem); none: no tilt
+var tilt = Cam.Spring1.new()
+var _tilt_to := 0.0; var _tilt_t := 0.0
+func _touch_tilt(dt: float, share: float) -> void:
+	var half := tan(deg_to_rad(fov) * 0.5); var most := TOUCH_TILT if not hem.is_empty() else 0.0
+	for q: Vector3 in hem:
+		var b := global_transform.affine_inverse() * q
+		if b.z < -0.05: most = minf(most, clampf(atan2(-b.y, -b.z) - atan(half * TOUCH_BELT), 0.0, TOUCH_TILT))
+	if touch_at.is_finite() and share > 0.5:
+		var p := global_transform.affine_inverse() * touch_at; _tilt_t = TOUCH_STAYS
+		if p.z < -0.05: _tilt_to = clampf(atan2(-p.y, -p.z) - atan(half * TOUCH_LOW), 0.0, TOUCH_TILT)
+	else: _tilt_t = maxf(0.0, _tilt_t - dt)
+	var want: float = _tilt_to if _tilt_t > 0.0 and share > 0.5 else 0.0
+	tilt.step(minf(want, most), TOUCH_HL if tilt.x < most else TOUCH_BACK, dt)
+	if absf(tilt.x) > 1e-5: rotate_object_local(Vector3.RIGHT, -tilt.x)
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
 var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts; "hers" in it: the share of the view that is still hers
@@ -66,6 +92,7 @@ var pitch := -0.14
 var pitch_limit := 1.42         # Thalassa swimmer pitchLimit
 var probe_enabled := true       # tests switch it off to prove the checks catch a camera inside walls
 var last := {}
+const HEAD_NEAR := 0.38     # m: nearer than this the lens is in her hair (it stands out to 0.31 m), and nothing of her is drawn (at 0.25 the view came out of her eyes through the inside of her hair, tests/test_head_pass.gd)
 const HEAD_FAR := 0.45      # m from her head: beyond this her body is always drawn whole
 var last_frame := {}
 var t := 0.0
@@ -191,13 +218,14 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	if lens.distance_to(last.look_target) > 0.01:
 		look_at(last.look_target, last.up)
 	fov = lerpf(last.fov, clampf(lens_fov, 22.0, 88.0), lens_blend) if lens_blend > 0.001 else last.fov
+	_touch_tilt(dt, over * last.third_person_blend * (1.0 - near))
 	var b: float = last.third_person_blend
 	var settled: bool = (b == 1.0) if tp else core._was_rigid_1p     # 1P is settled once the core locks rigid
 	var head_d: float = lens.distance_to(last_frame.head_pos)        # final lens (after the water-line push)
 	# Thalassa's rule alone (a share of the way, 0.18) takes her head away at 0.4 m behind a swimmer, but at 1.2 m behind the small sub,
 	# whose camera stands 4.8 m back: a distance is the same for every body she may ride in.
 	last["show_head"] = last.show_head or (shot != "observe" and head_d > HEAD_FAR)
-	last["body_alpha"] = 0.0 if (not last.show_head or last.hide_self_body or head_d <= 0.25) else 1.0
+	last["body_alpha"] = 0.0 if (not last.show_head or last.hide_self_body or head_d <= HEAD_NEAR) else 1.0
 	last["blend"] = 1.0 if settled else 0.5
 	last["fp_pos"] = Cam.actor_frame(last_frame).fp_pos
 	return last

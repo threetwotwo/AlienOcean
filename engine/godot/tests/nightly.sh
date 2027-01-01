@@ -53,6 +53,9 @@ suite() {   # suite NAME command...   (output to OUT/NAME.txt; records the time 
 }
 suite run_all env OUT="$OUT/run_all" bash -c 'mkdir -p "$OUT"; bash tests/run_all.sh 2 60'
 suite sky_map $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_map.gd
+suite star_field $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_star_field.gd
+suite plankton $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_plankton.gd
+suite plankton_numb $XVFB bash -c '"$0" --path . --rendering-driver vulkan --script res://tests/test_plankton.gd -- numb | tee /dev/stderr | grep -q "FAIL P2"' "$G"
 suite sleep_fade $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_sleep_fade.gd
 suite sky_pass_0 env CASE=0 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
 suite sky_pass_1 env CASE=1 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
@@ -64,6 +67,7 @@ suite grass_wake $XVFB "$G" --path . --rendering-driver vulkan --script res://te
 suite grass_wake_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_wake.gd -- dry
 suite grass_rocks $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd
 suite grass_rocks_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd -- norock
+suite grass_rocks_low $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_grass_rocks.gd -- low
 suite bloom env OUT="$OUT" bash tests/run_bloom.sh
 suite reef_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_light.gd
 suite reef_light_moving env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_light_moving.gd
@@ -122,6 +126,8 @@ suite place_speed_fault bash -c "! AO_FINE_SCREEN=1 AO_PLACE_SAND=0 $XVFB $G --p
 # what stands still is not drawn as moving (28 Dec: every coral was, for a sea fan's swaying that was switched off), and the check sees it when it is
 suite still_programs "$G" --headless --path . --script res://tests/test_still_programs.gd
 suite still_programs_fault bash -c "! $G --headless --path . --script res://tests/test_still_programs.gd -- --fault"
+suite quit_clean env GODOT="$G" bash tests/run_quit_clean.sh      # 29 Dec: Godot 4.7 hang at quit while background shader work waits (QuitClean, PR 994)
+suite reef_blink "$G" --headless --path . --script res://tests/test_reef_blink.gd      # 29 Dec: no coral blinks when the lens or eye changes
 suite corner_order "$G" --headless --path . --script res://tests/test_corner_order.gd
 suite corner_order_fault bash -c "! $G --headless --path . --script res://tests/test_corner_order.gd -- --fault"
 suite shell_start env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_shell_start.gd
@@ -147,6 +153,8 @@ suite god_rays env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-
 suite sway_clock env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_sway_clock.gd
 suite far_sea env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd
 suite far_sea_fault bash -c "! GALLIVM_PERF=no_aos_sampling $XVFB $G --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd -- --fault"
+suite storm_dress env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_storm_dress.gd
+suite hull_wave env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 20 --script res://tests/test_hull_wave.gd
 suite smooth_steps env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_smooth_steps.gd
 suite eye_shade env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_eye_shade.gd
 suite place_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_place_light.gd

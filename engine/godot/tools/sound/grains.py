@@ -1,5 +1,6 @@
 """Grain cutter 1.1.0 (29 Dec 2026): cuts the game's sounds out of real recordings, small pieces of one kind to a pack.
    python3 -I tools/sound/grains.py RAW OUT      RAW: the recordings, OUT: assets/sound (packs and grains.json)
+ONLY=relay,ship_wash cuts just these kinds anew and leaves the rest in OUT as it is (a second instead of a minute).
 What is cut from where is tools/sound/cuts.json. Nothing is made up, and water, breath and animals are never shifted in pitch: a piece is cut, cleaned of rumble and hiss, faded at its
 ends and set to one loudness (REF, the loudest 100 ms), so a level in a recipe means the same for every piece. Real loudness lives in the recipes."""
 import sys, os, json, glob, subprocess, numpy as np
@@ -68,7 +69,9 @@ def rings(x, lo=180, hi=3200):      # single bubbles: a short ring at one pitch 
         out.append((float(fk[abs(w @ y[:1200]).argmax()]), float(tone), 10 * np.log10(E[j] / med), y))
     return out
 
-os.makedirs(OUT, exist_ok=True); BANK = {'version': 1, 'rate': SR, 'ref_db': REF, 'grains': {}, 'beds': {}}
+os.makedirs(OUT, exist_ok=True); ONLY = [q for q in os.environ.get('ONLY', '').split(',') if q]
+BANK = json.load(open(OUT + '/grains.json')) if ONLY else {'version': 1, 'rate': SR, 'ref_db': REF, 'grains': {}, 'beds': {}}
+if ONLY: CUT = {k: {f: c for f, c in v.items() if f in ONLY} if k in ('beds', 'grains', 'voices') else v for k, v in CUT.items()}
 def pack(fam, G):
     import soundfile as sf
     at = 0; rows = []; gap = np.zeros(64)
@@ -98,12 +101,13 @@ for fam, c in CUT['grains'].items():
     if len(G) > m: G = [G[k] for k in np.unique(np.linspace(0, len(G) - 1, m).astype(int))]
     pack(fam, G)
 c = CUT['bubbles']; B = []
-for ref in c['from']:
+for ref in c['from'] if not ONLY or 'bubble' in ONLY else []:
     for hz, tone, over, y in rings(clean(load(ref), c)): y = S.sosfiltfilt(S.butter(1, [0.6 * hz, min(3.5 * hz, 12000)], 'band', fs=SR, output='sos'), np.pad(y, 64))[64:-64]; B.append((fade(y, 0.004, -0.4), {'src': ref, 'hz': round(hz), 'tone': round(tone, 2), 'raw': round(over, 1)}))
 B.sort(key=lambda q: q[1]['hz']); keep = []
 for lo, hi in zip(np.geomspace(180, 3200, 16)[:-1], np.geomspace(180, 3200, 16)[1:]):      # (as even over the sizes as the recordings give)
     q = sorted([b for b in B if lo <= b[1]['hz'] < hi], key=lambda b: -b[1]['raw'] * b[1]['tone']); keep += q[:c['most'] // 15]
-keep.sort(key=lambda q: q[1]['hz']); pack('bubble', keep); print('bubble pitches', [b[1]['hz'] for b in keep][::6], 'of', len(B), 'found')
+keep.sort(key=lambda q: q[1]['hz'])
+if B: pack('bubble', keep); print('bubble pitches', [b[1]['hz'] for b in keep][::6], 'of', len(B), 'found')
 for bed, c in CUT['beds'].items():
     rows = []
     for k, ref in enumerate(c['from']):
