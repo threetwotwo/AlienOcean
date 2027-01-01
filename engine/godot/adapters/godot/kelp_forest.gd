@@ -24,12 +24,7 @@ static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, kite :=
 	var put := func(u: Vector2, w: Vector2, c: Color): st.set_uv(u); st.set_uv2(w); c.a = float(leaves) / LEAVES; st.set_color(c); st.set_normal(Vector3.UP); st.add_vertex(Vector3(u.x, u.y, w.x))
 	var quads := func(first: int, a: int, b: int): for j in a - 1: for i in b - 1: for q in [0, b, 1, 1, b, b + 1]: st.add_index(first + j * b + i + q)
 	var sr := 12 if rows > 9 else 6 if rows > 5 else (3 if bulb_rows > 1 else 2)
-	var ups := []      # (the nearest: three rings round each place a leaf grows from, so that the stem can swell there)
-	if rows > 15: ups = [0.0]; for k in leaves: ups.append_array([(k + 0.5) / leaves - 0.014, (k + 0.5) / leaves, (k + 0.5) / leaves + 0.014])
-	else: for j in sr: ups.append(float(j) / (sr - 1))
-	if rows > 15: ups.append(1.0)
-	sr = ups.size()
-	for y: float in ups: for i in sides + 1: put.call(Vector2(0, y), Vector2.ZERO, Color(0, 0, float(i) / sides))
+	for j in sr: for i in sides + 1: put.call(Vector2(0, float(j) / (sr - 1)), Vector2.ZERO, Color(0, 0, float(i) / sides))
 	quads.call(v, sr, sides + 1); v += sr * (sides + 1)
 	for k in leaves:
 		var at := Vector2((k + 0.5) / leaves, fposmod(k * 0.618034 + 0.11, 1.0))
