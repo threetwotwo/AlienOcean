@@ -7,7 +7,7 @@ const S := 2.4
 ## from (right, up, back from the thing at 0, 0, 0 on the water), to, width of view
 const CAMS := {"sea": [Vector3(0, 1.7, 0), Vector3(0, -1.2, -12), 62.0], "feet": [Vector3(0, 1.5, 0), Vector3(0, -0.6, -2.6), 55.0], "close": [Vector3(0, 0.55, 0), Vector3(0, -0.05, -1.2), 45.0], "up": [Vector3(0, 1.7, 0), Vector3(0, 6.0, -12), 70.0],
 	"ship": [Vector3(4.2, 1.9, -4.6), Vector3(0.6, 0.55, 0), 50.0], "hull": [Vector3(1.7, 1.9, 1.9), Vector3(0.2, 1.1, 0.5), 42.0], "glass": [Vector3(0.8, 1.2, -2.6), Vector3(0, 0.8, -0.6), 40.0], "atlas": [Vector3(4.1, 1.05, 0.5), Vector3(3.4, 0.75, 1.2), 42.0], "below": [Vector3(0, -1.6, 0), Vector3(0, 0.4, -3.0), 75.0]}
-var wr: WorldRoot; var cam: Camera3D; var things := {}; var t := 0.0; var wait := 0; var jobs := []; var job := {}; var seen_ := {}; var film := int(_env("FILM", "0")); var shot := 0; var run := 0.0
+var wr: WorldRoot; var cam: Camera3D; var things := {}; var t := 0.0; var wait := 0; var jobs := []; var job := {}; var seen_ := {}; var film := int(_env("FILM", "0")); var shot := 0; var run := 0.0; var wets: Array[WetBody] = []
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 func _initialize() -> void:
 	SkyMap.DRAFTS = true; root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
@@ -25,16 +25,17 @@ func _things() -> void:
 			mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1); mi.set_instance_shader_parameter("part_at", mi.position)
 			for k in mi.mesh.get_surface_count(): var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, {"hull": hull, "glass": ball, "lamp": lamp}.get(nm, inner_)); if nm in ["bubble", "pool", "halo", "line", "pulse"] or nm.begins_with("on_"): mi.visible = mi.mesh.get_surface_count() > 1
 			print("SHIP ", mi.name, " ", mi.position, " ", mi.mesh.get_aabb())
-		b.position = Vector3(0, S + float(_env("FLOAT", "0.55")), 0); things.hull = hull; things.ball = ball
+		b.position = Vector3(0, S + float(_env("FLOAT", "0.55")), 0); things.hull = hull; things.ball = ball; wets.append(WetBody.of(b, [hull, inner_], 0.11)); print("WET ship ", wets[-1].n, " ", wets[-1].skin_points.size())
 	if "atlas" in what:
-		var a := Node3D.new(); root.add_child(a); things.atlas = a; var n := (load("res://assets/atlas/atlas_0.glb") as PackedScene).instantiate(); a.add_child(n); var m := Atlas.paint("res://assets/atlas/atlas_0"); AtlasRig.new(n); things.skin = m
+		var a := Node3D.new(); root.add_child(a); things.atlas = a; var n := (load("res://assets/atlas/atlas_0.glb") as PackedScene).instantiate(); a.add_child(n); var m: ShaderMaterial = preload("res://adapters/godot/atlas.gd").paint("res://assets/atlas/atlas_0"); AtlasRig.new(n); things.skin = m
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.material_override = m; mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1)
-		a.position = Vector3(3.4, S + 0.75, 1.2); a.rotation.y = 0.9
+		a.position = Vector3(3.4, S + 0.75, 1.2); a.rotation.y = 0.9; wets.append(WetBody.of(a, [m], 0.025)); print("WET atlas ", wets[-1].n, " ", wets[-1].skin_points.size())
 func _scan(first := false) -> void:
 	for f in DirAccess.get_files_at("res://look"):
 		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f in ["sea_top.gdshader", "painted_shell.gdshader", "ship_ball.gdshader"]): continue
 		var c := FileAccess.get_file_as_string("res://look/" + f); if seen_.get(f, "") == c: continue
-		seen_[f] = c; if not first: load("res://look/" + f).code = c; print("LAB read ", f)
+		seen_[f] = c; if not first: load("res://look/" + f).code = c; for q in WetBody._coats: WetBody._coats[q].code = q.code.replace("shader_type spatial;", "shader_type spatial;\n" + WetBody.DEFINE)
+		if not first: print("LAB read ", f)
 func _aim(c: Array) -> void:
 	var b := Basis(Vector3.UP, deg_to_rad(float(_env("TURN", "60")))) if c[0].x == 0.0 else Basis.IDENTITY; var y := Vector3(0, S, 0); cam.look_at_from_position(y + b * (c[0] as Vector3), y + b * (c[1] as Vector3), Vector3.UP); wr.set_fov(c[2]); wr.apply(cam.global_position.y); var see := -cam.global_basis.z; wr.view_adapt(see.y, 40.0, S - cam.global_position.y, -1.0, see)
 func _process(d: float) -> bool:
@@ -54,5 +55,6 @@ func _process(d: float) -> bool:
 		for c in o.get("cams", ["sea"]): jobs.append("%s:%s" % [c, o.get("name", "a")])
 	var q: PackedStringArray = (jobs.pop_front() as String).split(":"); _aim(CAMS[q[0]]); wait = 4 + int(run * 30.0); run = 0.0; job = {"file": "%s/%s_%s.png" % [_env("OUT", _env("LIVE", "/tmp")), q[1] if q.size() > 1 else _env("NAME", "a"), q[0]]}
 	return false
-func _play(_d: float) -> void: pass
+func _play(d: float) -> void:
+	for w: WetBody in wets: w.tick(d, func(_x: float, _z: float) -> float: return S, cam.global_position.y > S)
 func _told(_o: Dictionary) -> void: pass

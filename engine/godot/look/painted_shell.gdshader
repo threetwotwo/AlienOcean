@@ -15,6 +15,10 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/style_light.gdshaderinc"
 #include "res://look/cabin_finish.gdshaderinc"
 #include "res://look/ship_scars.gdshaderinc"
+#ifdef WET      // the thing is out of the sea, and wet (adapters/godot/wet_body.gd)
+#include "res://look/sky_dome.gdshaderinc"
+#include "res://look/wet.gdshaderinc"
+#endif
 uniform float two_tone = 0.0;
 uniform vec4 plain : source_color = vec4(0.0);      // a > 0.5: one colour, for plain shapes that carry nothing in their points (stand-ins)
 uniform vec3 paint_top : source_color = vec3(0.957, 0.667, 0.094);
@@ -84,6 +88,14 @@ void fragment() {
 		if (dot(lean, lean) > 0.0) { nw = normalize(mat3(MODEL_MATRIX) * (own + lean - own * dot(own, lean))); NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); }
 	}
 	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open * step(dry_r, length(v_at)); base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
+#ifdef WET
+	float wet_f = 0.0; float above_ = smoothstep(-0.02, 0.03, wpos.y - water_y); if (above_ > 0.0 && length(v_at) > dry_r) {      // what the sea or the rain left on it (look/wet.gdshaderinc)
+		vec3 own_ = normalize(transpose(mat3(MODEL_MATRIX)) * nw), up_ = normalize(vec3(0.0, 1.0, 0.0) * mat3(MODEL_MATRIX)); float px_ = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); px_ /= max(sqrt(clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 0.35);
+		WetSkin q = wet_skin(v_at + part_at, own_, up_, smoothstep(0.45, 0.75, sur.x) * (1.0 - metal), px_); wet_f = q.film * above_; dust *= 1.0 - q.held;
+		base = mix(base, base * (0.42 + 0.35 * base), q.deep * above_);      // (light that goes in comes out less often, and deeper: Lekner & Dorf 1988)
+		nw = normalize(nw + mat3(MODEL_MATRIX) * (q.lean * above_)); NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); sur.x = mix(sur.x, 0.10, wet_f);
+	}
+#endif
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(sur.x, 0.2, 0.9), 0.8, dust);
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float sa = screen_ao(SCREEN_UV); vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
@@ -99,6 +111,9 @@ void fragment() {
 		AO = ao_reef(min(open, sa), fr, z, up);
 		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO *= fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; }
+#ifdef WET
+	if (wet_f > 0.0) { vec3 see_ = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz; float nv_ = clamp(dot(NORMAL, VIEW), 0.0, 1.0); EMISSION += sky_dome_nits(normalize(vec3(see_.x, abs(see_.y) + 0.02, see_.z))) * (0.02 + 0.98 * pow(1.0 - nv_, 5.0)) * wet_f * mix(0.35, 1.0, smoothstep(-0.3, 0.1, see_.y)) * sa * open; }      // the sky in the water's skin
+#endif
 	EMISSION += bounce * sa + base * sur.y * (0.35 * w_fill_at(z, 1.0) + vec3(lamp_k / max(water_exposure, 1e-12)));
 }
 void light() { float sun_att = SUN_ATT(wpos);

@@ -8,7 +8,7 @@ const SOFT := 6.0           # s in which the rain changes
 const LEAN := 1.25          # the most it leans: m sideways for each m fallen (the far curtains lean .6 to 1.5)
 const FALL := [3600, 9000, 9000]; const HITS := [3600, 4232, 4500]      # 4 nets of 30 x 30 squares, 2 of 46 x 46 (look/rain_splash.gdshader), and the far ones
 static var now: Rain = null
-var mm_h := 0.0; var mm_now := 0.0; var wind := Vector2.ZERO; var clock := 0.0      # mm_h is what is asked for; wind: world x, z, m/s
+var mm_h := 0.0; var mm_now := 0.0; var wind := Vector2.ZERO; var clock := 0.0; var lean := Vector2.ZERO      # lean: m sideways for each m fallen; mm_h is what is asked for; wind: world x, z, m/s
 var fall := MeshInstance3D.new(); var hits := MeshInstance3D.new(); var _eye := Vector3.INF; var _storm := false
 static var _prog := {}
 
@@ -28,13 +28,14 @@ func _exit_tree() -> void:
 	if now == self: now = null
 
 ## 0 .. 1 for so many mm an hour: twice the rain looks a good deal less than twice as hard
-static func hard(mm: float) -> float: return pow(clampf(mm / FULL, 0.0, 1.4), 0.6)
+static func hard_of(mm: float) -> float: return pow(clampf(mm / FULL, 0.0, 1.4), 0.6)
+func hard() -> float: return hard_of(mm_now)
 ## at once, without the slow coming (a place loads, a tool)
 func set_now(mm: float) -> void: mm_h = mm; mm_now = mm
 
 ## storm: the sea wears the storm's waves, which are pushed otherwise (SEA_SHORT_WAVES)
 func tick(dt: float, cam: Camera3D, under: bool, storm: bool) -> void:
-	mm_now = move_toward(lerpf(mm_now, mm_h, 1.0 - exp(-dt * 3.0 / SOFT)), mm_h, dt * 0.05); clock = fmod(clock + dt, 1024.0); var k := hard(mm_now); var s := wind / 8.0; s = s.limit_length(LEAN)
+	mm_now = move_toward(lerpf(mm_now, mm_h, 1.0 - exp(-dt * 3.0 / SOFT)), mm_h, dt * 0.05); clock = fmod(clock + dt, 1024.0); var k := hard(); var s := wind / 8.0; s = s.limit_length(LEAN); lean = s
 	RenderingServer.global_shader_parameter_set("rain_k", Vector4(k, clock, s.x, s.y)); visible = k > 0.0 and not under and cam != null; if not visible: _eye = Vector3.INF; return
 	var p := cam.global_position; global_position = p; var v := (p - _eye) / dt if dt > 0.0 and _eye != Vector3.INF else Vector3.ZERO; _eye = p
 	(fall.material_override as ShaderMaterial).set_shader_parameter("eye_v", v if v.length() < 40.0 else Vector3.ZERO)
