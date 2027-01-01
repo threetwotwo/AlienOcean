@@ -31,12 +31,24 @@ var eye_most := 24.0                                # the eye's opening counts u
 var skin_v := Vector2(0.06, 1.0); var after_s := 1.9; var sparks_m3 := 1600.0; var flash_s := 0.28; var tires_s := 0.35      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s, 0.5 s; short since 29 Dec, Gary: "the overall glow should hug them more tightly. Maybe shorten the half life?")
 var rows_of := {}      # id -> its parts as they go now, four rows each, for whoever has points on its skin (plankton_skin.gd put_boned)
 var skin_gain := 0.045; var see_ := 0.0; var water_tex := Texture3DRD.new(); var map_tex := Texture3DRD.new()      # what PlanktonSkin asks for
+const SLIM := {"girl": 1.0, "atlas": 1.0}      # whose trail is kept slim, and how much (look/plankton_water.glsl): they are in every picture, and the eye belongs to the animals. AO_SLIM=0 = as on 30 Dec
+static var SLIM_ON := OS.get_environment("AO_SLIM") != "0"
+static func slim(id) -> float: return float(SLIM.get(id, 0.0)) if SLIM_ON else 0.0
 const SPLASH := Vector3(0.0005, 0.026, 0.19) # nits
 var _glows := false; var _was_mid := Vector3.ONE * 1e6; var awake := 0.0; var bodies := 0; var _ticks := 1; var middle := Vector3.ZERO; var eye: Camera3D = null
 var fx: Haze; var _t := 0.0; var _frame := 0; var _last := {}; var _seen := {}; var _at := -1; var _quad: MeshInstance3D; var _pts: MultiMeshInstance3D; var _mq: ShaderMaterial; var _mp: ShaderMaterial; var _spark_tex := Texture2DRD.new()
 var rd: RenderingDevice; var _sh := {}; var _pipe := {}; var _tex := {}; var _all: Array[RID] = []; var _sets := {}; var _now: RID; var _buf: RID; var _spk: RID; var _lin: RID; var _side := 0; var bad := false
 
 func _init() -> void: name = "Plankton"; top_level = true
+
+## Animals no list of the game names tell of themselves (blockout/blockout_stir.gd: the anemone's fish, what hunts in the caves): this one, here, goes so fast, for this tick
+static var live: Plankton = null
+static func lives() -> bool: return is_instance_valid(live) and live.is_inside_tree() and not live.bad
+var _told := []; var _told_at := -1
+func tell(p: Vector3, v: Vector3, r: float) -> void:
+	var tick := Engine.get_physics_frames()
+	if tick != _told_at: _told = []; _told_at = tick
+	_told.append([p, v, r])
 func _ready() -> void:
 	if not ON or RenderingServer.get_rendering_device() == null: set_process(false); return
 	RenderingServer.call_on_render_thread(func(): build(RenderingServer.get_rendering_device()); _give.call_deferred())
@@ -61,6 +73,7 @@ func _give() -> void: if not bad: _spark_tex.texture_rd_rid = _tex.sparks; water
 
 ## the game's own sea: its eye, its light, everyone in it
 func live_in(g: Node) -> void:
+	live = self
 	actors = g.actors; schools = g.school_nodes; parts_fn["girl"] = func() -> Array: var a = g.girl.body.motor.act; return [] if a.kind == "aboard" and a.phase == "seated" else g.girl.parts()      # (in the ship she stirs no sea)
 	lux = func() -> float: return float(g.world_root.state.get("total", 1e6)); live_eye = func() -> float: return g.world_root.exposure
 	_home = g
@@ -157,7 +170,7 @@ func gather(at: Vector3) -> PackedVector4Array:
 			var n: Array = now[i]; var p: Array = was[i]
 			if (p[0] as Vector3).distance_to(n[0]) > 1.0 * _ticks: p = n      # it was put there and did not swim
 			var a := (p[0] as Vector3).lerp(n[0], f); var b := (p[1] as Vector3).lerp(n[1], f)
-			if box.grow(n[2]).has_point((a + b) * 0.5): var thin := clampf(sqrt(THICK / maxf(n[2], 0.01)), 0.4, 1.0) * (float(n[3]) if n.size() > 3 else 1.0); list.append([-1.0, a, b, n[2], n[2], (n[0] - p[0]) * hz * thin, (n[1] - p[1]) * hz * thin, 1.0])      # the layer a large hull drags along is thin for its size: our cells would let it tear all the water round it (the ship drowned in its own light)
+			if box.grow(n[2]).has_point((a + b) * 0.5): var thin := clampf(sqrt(THICK / maxf(n[2], 0.01)), 0.4, 1.0) * (float(n[3]) if n.size() > 3 else 1.0); list.append([-1.0, a, b, n[2], n[2], (n[0] - p[0]) * hz * thin, (n[1] - p[1]) * hz * thin, 1.0, slim(id)])      # the layer a large hull drags along is thin for its size: our cells would let it tear all the water round it (the ship drowned in its own light)
 			if rows_of.has(id): var va: Vector3 = (n[0] - p[0]) * hz; var vb: Vector3 = (n[1] - p[1]) * hz; var rw: PackedVector4Array = rows_of[id]; rw.append_array([Vector4(a.x, a.y, a.z, n[2]), Vector4(b.x, b.y, b.z, n[2]), Vector4(va.x, va.y, va.z, 0), Vector4(vb.x, vb.y, vb.z, 0)]); rows_of[id] = rw
 	for sc in schools:
 		if not is_instance_valid(sc) or not "_cur" in sc or (sc._cur as PackedVector3Array).is_empty() or sc.sim == null: continue
@@ -170,12 +183,16 @@ func gather(at: Vector3) -> PackedVector4Array:
 			var v := (cur[i] - prv[i]) / float(sc.sim.dt); var fwd: Vector3 = sc.drawn_heading(i) if sc.has_method("drawn_heading") else v.normalized()
 			var size: float = bl * (sc._p_size[i] if i < sc._p_size.size() else 1.0); var side := fwd.cross(Vector3.UP).normalized(); var beat := cos(float(sc._swim_ph[i])) if i < sc._swim_ph.size() else 0.0
 			# its tail goes from side to side and draws the wake: about a fifth of its length each way, faster as it swims faster
-			list.append([p.distance_to(at), p + fwd * 0.36 * size, p - fwd * 0.44 * size, 0.13 * size, 0.06 * size, v, v + side * beat * 0.9 * v.length(), 1.0])
+			list.append([p.distance_to(at), p + fwd * 0.36 * size, p - fwd * 0.44 * size, 0.13 * size, 0.06 * size, v, v + side * beat * 0.9 * v.length(), 1.0, 0.0])
+	if tick - _told_at < 3:
+		for q in _told:
+			var p: Vector3 = q[0]; var v: Vector3 = q[1]; var r: float = q[2]; var to := v.normalized() * r
+			if box.has_point(p): list.append([p.distance_to(at), p + to, p - to, r, r * 0.6, v, v, 1.0, 0.0])
 	if list.size() > BODIES: list.sort_custom(func(x, y): return x[0] < y[0])
 	var o := PackedVector4Array(); bodies = mini(list.size(), BODIES)
 	for i in bodies:
 		var e: Array = list[i]; var a: Vector3 = e[1]; var b: Vector3 = e[2]; var va: Vector3 = e[5]; var vb: Vector3 = e[6]
-		o.append(Vector4(a.x, a.y, a.z, e[3])); o.append(Vector4(b.x, b.y, b.z, e[4])); o.append(Vector4(va.x, va.y, va.z, e[7])); o.append(Vector4(vb.x, vb.y, vb.z, 0.0))
+		o.append(Vector4(a.x, a.y, a.z, e[3])); o.append(Vector4(b.x, b.y, b.z, e[4])); o.append(Vector4(va.x, va.y, va.z, e[7])); o.append(Vector4(vb.x, vb.y, vb.z, e[8]))
 		if maxf(va.length(), vb.length()) > skin_v.x: awake = REACH
 	return o
 
@@ -199,7 +216,7 @@ func _shed(hz: float) -> void:
 			if st.is_empty(): _strokes[key] = [v.normalized(), 0.0, 0.0]; continue
 			st[1] += v.length() / hz; st[2] = maxf(st[2], v.length())
 			if v.dot(st[0]) >= 0.0: st[0] = (st[0] as Vector3).lerp(v.normalized(), 0.2).normalized(); continue
-			var r := clampf(1.15 * st[1], 0.0, 0.22 * long + 0.05);      # (how far the stroke went, not where the whole animal went meanwhile)
+			var r := clampf(1.15 * st[1], 0.0, 0.22 * long + 0.05) * (1.0 - 0.5 * slim(id));      # (how far the stroke went, not where the whole animal went meanwhile)
 			var ax := fwd.cross(st[0]).normalized()
 			if r > 0.07 and ax != Vector3.ZERO: _rings.append([p - fwd * 0.4 * r, ax, r, _t, go * 0.06 + (st[0] as Vector3) * 0.10, clampf(1.1 * st[2], 0.2, 4.0)])
 			_strokes[key] = [v.normalized(), 0.0, 0.0]

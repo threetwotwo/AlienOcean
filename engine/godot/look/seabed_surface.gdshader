@@ -83,6 +83,9 @@ varying flat vec2 v_tone;     // a grown kit coral: (10 + its tone, how light)
 #else
 // A coral far off is painted and lit by the water at its corners (28 Dec 2026, speed thread). Its triangles are 2 or 3 pixels wide there, and a chip works on pixels four at a time, so each triangle asked for all of it a dozen times and more: every
 // pixel worked out the same slow sums as its neighbour. A corner is shared by six triangles. What turns fast stays with the pixel: the screen's shade, the fuzz along an outline, the sun, its net and its shadow (tests/test_coral_far.gd)
+// No paint is ever without a colour altogether (1 Jan 2027). coral_life_paint takes its paint to a power that is nought in full light, and nought to the power nought is no number on the Mac's chip (its quick pow goes by the logarithm); a coral painted at its corners spreads one such corner over whole triangles:
+// a mint plate with 74 corners of no red at all burned white in the night garden (Gary, 30 Dec: "the burning patches within coral"; black chips by day). In the cloud it is one, so no picture from there showed it
+const float PAINT_LEAST = 1e-4;
 varying vec3 far_c;       // its paint
 varying vec3 far_u;       // the skin under its fuzz
 varying vec3 far_fill;    // the water's light here (v_fr before the screen's shade)
@@ -100,7 +103,7 @@ uniform vec2 knob_uv2 = vec2(1.5, 0.0);      // what the file's UV2 says (how ne
 // The fine shape's normal in the smooth body's own frame (T along the picture's u, B = N x T); returned: its paint against the body's, how open it lies against the body
 vec2 knob_at(vec2 at, vec3 v, inout vec3 nrm) {
 	vec4 k = texture(knob_map, at); vec2 t1 = dFdx(at), t2 = dFdy(at); vec3 T = (dFdx(v) * t2.y - dFdy(v) * t1.y) * sign(t1.x * t2.y - t2.x * t1.y); T = normalize(T - nrm * dot(nrm, T)); vec2 q = k.rg * 2.0 - 1.0;
-	nrm = normalize(T * q.x + cross(nrm, T) * q.y + nrm * sqrt(max(1.0 - dot(q, q), 0.02))); return vec2(k.b * 2.0, (k.a - 0.1) / 0.9);
+	nrm = normalize(T * q.x + cross(nrm, T) * q.y + nrm * sqrt(max(1.0 - dot(q, q), 0.02))); return vec2(k.b * 2.0, max(k.a - 0.1, 0.0) / 0.9);      // (never less than closed: light below nought came of it)
 }
 #elif defined(CORAL_MARCH)
 // Real knobs without their triangles (29 Dec 2026, Gary: "How does crimson desert do its surfaces": parallax with silhouettes). A thin shell round the coral (3,000 triangles) is only where the search begins: each pixel follows its line of sight through
@@ -170,7 +173,7 @@ void vertex() {
 #endif
 #ifdef CORAL_FAR
 	if (!IN_SHADOW_PASS) {
-		vec3 own_p = COLOR.rgb; if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(max(own_p, vec3(0.0)), vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
+		vec3 own_p = max(COLOR.rgb, vec3(PAINT_LEAST)); if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(own_p, vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
 		bool lf_o = v_tone.x > 9.5 && v_tone.x < 10.5; vec3 c = lf_o ? own_p : coral_tone(own_p, COLOR.a, v_tone.x, v_tone.y) * tier_tint; c = coral_life_paint(c, lf_o ? v_tone.y : 1.0, life_v, life_w);
 		float tip = coral_life_tip(COLOR.rgb); c = mix(c, coral_life_rich() * min(1.15 * max(c.r, max(c.g, c.b)), 0.64), 0.65 * tip); c *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 		float z = max(water_y - wpos.y, 0.0), up = w_up(wnorm), eye_m = distance(wpos, CAMERA_POSITION_WORLD);
@@ -229,8 +232,8 @@ void fragment() {
 #else
 	const vec2 knob = vec2(1.0);
 #endif
-	vec3 own_p = max(COLOR.rgb, vec3(0.0));      // (28 Dec: between two points whose paint is nought in a channel it can come out a hair below it, and a power of that is no number: one pixel, for one picture, and the glare round it made a white ball of it)
-	if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(max(own_p, vec3(0.0)), vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
+	vec3 own_p = max(COLOR.rgb, vec3(PAINT_LEAST));      // (28 Dec: between two points whose paint is nought in a channel it can come out a hair below it, and a power of that is no number: one pixel, for one picture, and the glare round it made a white ball of it)
+	if (foot_paint.y > 1.0) own_p = mix(own_p, foot_paint.x * pow(own_p, vec3(foot_paint.y)), clamp(1.4 - COLOR.a * 16.0, 0.0, 1.0));
 	ALBEDO = coral_tone(own_p, COLOR.a, v_tone.x, v_tone.y) * tier_tint;
 	if (life_k > 0.0) { bool lf_o = v_tone.x > 9.5 && v_tone.x < 10.5; ALBEDO = coral_life_paint(lf_o ? own_p : ALBEDO, lf_o ? v_tone.y : 1.0, life_v, life_w);
 		v_tip = coral_life_tip(COLOR.rgb); vec3 lf_g = coral_life_rich(); ALBEDO = mix(ALBEDO, lf_g * min(1.15 * max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 0.64), 0.65 * v_tip); }

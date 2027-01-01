@@ -131,7 +131,7 @@ void vertex() {
 // inside the near/weight branches had undefined derivatives, so the GPU read mip 0 of a 0.25 m tile: a stipple/moire on the brain
 // coral and the rock at 1-3 m (11 Dec close-ups).
 vec3 box_read(sampler2D bc, sampler2D orm, vec3 p, vec3 n, float tile, vec3 dpx, vec3 dpy) {
-	vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
+	vec3 w = pow(max(abs(n), vec3(1e-4)), vec3(4.0)); w /= (w.x + w.y + w.z);
 	vec3 q = p / tile; vec3 gx = dpx / tile, gy = dpy / tile;
 	// z: the height for the screen-space bump, read 2 mips coarser (gradients x4): its dFdx/dFdy step per 2x2 pixel quad, so a height
 	// that still varies inside 4 px turns into a blocky moire (11 Dec brain close-up); smooth over 4 px it bumps cleanly.
@@ -231,7 +231,7 @@ void fragment() {
 	}
 	vec3 wn = wnorm; float wide_ao = 1.0, grit = 1.0;
 	if (wide_k > 0.0) {
-		vec3 n0 = normalize(onorm); vec3 w = pow(abs(n0), vec3(wide_one)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile, F = P / wide_top_soft, S = T / mix(1.0, wide_top_soft, wide_top_own * smoothstep(0.3, 0.7, n0.y));
+		vec3 n0 = normalize(onorm); vec3 w = pow(max(abs(n0), vec3(1e-4)), vec3(wide_one)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile, F = P / wide_top_soft, S = T / mix(1.0, wide_top_soft, wide_top_own * smoothstep(0.3, 0.7, n0.y));
 #ifdef WIDE_HOLES      // the tile's pits as real holes: the line of sight goes down into them to their own floor, so the near lip hides the foot and the far wall shows (blockout_level "holes"; its wide_c keeps in alpha how high the stone stands)
 		if (d < HOLES_M) {
 			vec3 nq = vec3(n0.x, -n0.y, n0.z), v = transpose(mat3(MODEL_MATRIX)) * (wpos - CAMERA_POSITION_WORLD) / max(d, 1e-4); v.y = -v.y; vec3 go = v / max(-dot(v, nq), 0.3) + nq; float full = wide_holes * smoothstep(HOLES_M, 0.6 * HOLES_M, d), at = 0.0, was = 0.0;
@@ -254,8 +254,8 @@ void fragment() {
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze
 	float ao_c = texture(bake_orm, UV).r;
-	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
-	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
+	alb *= mix(1.0, pow(clamp(ao_c, 1e-4, 1.0), ao_albedo_pow), ao_albedo_k);
+	alb = paint_k * pow(max(alb, vec3(1e-4)), vec3(paint_deep));      // (never of nought: seabed_surface.gdshader PAINT_LEAST)
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
 #ifdef MOSS
 	{
