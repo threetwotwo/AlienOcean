@@ -1,5 +1,6 @@
 ## Eye meter 0.1.0 (light thread, 1 Jan 2027, Gary 30 Dec: "Maybe both ways (auto exposure) would be better"): how bright is what she sees? 32 x 18 points of the picture, read before any finish,
-## as nits; a few pictures late, which no eye can tell. WorldRoot.meter_stops turns them into how far her eye opens or closes. TRIAL: off unless AO_EYE_METER=1 (WorldRoot.METER).
+## as nits; a few pictures late, which no eye can tell. WorldRoot.meter_stops turns them into how far her eye opens or closes. Gary's pick, 1 Jan 2027 18:29Z. AO_EYE_METER=0 = off (WorldRoot.METER).
+## It looks only when asked (want: ten times a second, and only where an eye could open), and the sum is made once for each look.
 class_name EyeMeter
 extends CompositorEffect
 
@@ -16,6 +17,8 @@ void main() {
 """
 var buf_scale := 1.0           # what the picture's buffer holds for each nit, as it is drawn now (WorldRoot)
 var lum := PackedFloat32Array()      # nits, the newest picture read
+var now := -1.0      # ... and the light her eye sets itself by in it (seen), below 0 = none yet
+var want := false      # look at the next picture
 var rd: RenderingDevice; var shader: RID; var pipe: RID; var sampler: RID; var out_: RID; var _busy := false
 
 func _init() -> void:
@@ -30,16 +33,16 @@ func _start() -> void:
 	var v := rd.shader_compile_spirv_from_source(s); if v.compile_error_compute != "": push_error("eye_meter: " + v.compile_error_compute); return
 	shader = rd.shader_create_from_spirv(v); pipe = rd.compute_pipeline_create(shader); sampler = rd.sampler_create(RDSamplerState.new()); out_ = rd.storage_buffer_create(W * H * 4)
 func _render_callback(_t: int, data: RenderData) -> void:
-	if rd == null or not pipe.is_valid() or _busy: return
+	if rd == null or not pipe.is_valid() or _busy or not want: return
 	var b := data.get_render_scene_buffers() as RenderSceneBuffersRD; if b == null or b.get_internal_size().x == 0: return
 	var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u.binding = 0; u.add_id(sampler); u.add_id(b.get_color_layer(0))
 	var o := RDUniform.new(); o.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER; o.binding = 1; o.add_id(out_)
 	var l := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(l, pipe); rd.compute_list_bind_uniform_set(l, UniformSetCacheRD.get_cache(shader, 0, [u, o]), 0); rd.compute_list_dispatch(l, 4, 3, 1); rd.compute_list_end()
-	_busy = true; rd.buffer_get_data_async(out_, _came.bind(maxf(buf_scale, 1e-30)))
+	want = false; _busy = true; rd.buffer_get_data_async(out_, _came.bind(maxf(buf_scale, 1e-30)))
 func _came(d: PackedByteArray, by: float) -> void: _busy = false; _take.call_deferred(d.to_float32_array(), by)
 func _take(l: PackedFloat32Array, by: float) -> void:
 	for i in l.size(): l[i] /= by
-	lum = l
+	lum = l; now = seen(l)
 
 ## the light an eye sets itself by, nits: the mean of the middle of what it sees in stops, the middle of the view counting more. The darkest and the brightest fifth say nothing: a lamp, the sun's disc or a black
 ## corner does not set an eye
