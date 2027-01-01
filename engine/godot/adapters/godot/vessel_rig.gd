@@ -366,8 +366,8 @@ func _watch(dt: float) -> void:
 	_watched = sub.silent; var wide_ := maxf(1.0 if watch >= 1.0 else 0.0, smoothstep(0.0, 1.0, _cam_w)); _dark = move_toward(_dark, wide_, dt / (DARK_S if wide_ > _dark else 1.2)); var opens := smoothstep(0.0, 1.0, _dark); if game != null and game.world_root != null and (opens > 0.0 or _was_dark):
 		game.world_root.dark_eye = opens; _was_dark = opens > 0.0
 		game.world_root.dark_most = eye_most(-global_position.y, game.sky_share.seen if game.sky_share != null else 1.0, smoothstep(0.0, 1.0, watch))
-## how many stops her eye may open in the ship. In shallow water moon, sky and lamps show the way, and a night is a night: it opened 1.5 stops there by moonlight and 2.6 in the garden at dusk, and night looked like a grey day (Gary, 2 Jan 2027: "Why is night so bright"). The deep, a roof of rock and the quiet watch keep the wide eye
-const OPEN_SHALLOW := 0.5
+## how many stops her eye may open in the ship. In shallow water none: moon, sky and lamps show the way, and the night from the ship is the night she swims in. It opened 1.5 stops there by moonlight and 2.6 in the garden at dusk, and night looked like a grey day (Gary, 2 Jan 2027: "Why is night so bright"). The deep, a roof of rock and the quiet watch keep the wide eye
+const OPEN_SHALLOW := 0.0
 static func eye_most(deep: float, sky: float, quiet: float) -> float: return lerpf(OPEN_SHALLOW, WorldRoot.DARK_MOST, maxf(blind(deep, sky), quiet))
 var _watched := false; var _dark := 0.0; var _was_dark := false
 
@@ -415,7 +415,7 @@ func hang(mesh: Mesh, skin: Material = null, hole := Vector3.ZERO, grams := 20.0
 ## The two lamps (core/m09_vessel/ship_lamps.gd): each a bright core in a soft round of warmer light, the glow they draw in the water, and the specks that cross them.
 var optics = Lamps.new(); var _beam := ShaderMaterial.new(); var _specks: MultiMeshInstance3D; var _ahead := 12.0; var _ahead_t := 0.0
 const CORE_K := 1.92      # of LAMP_SEEN: the core at its widest. In the blue hour pale sand in it stands at 55 to 61 % of white, unlit at 20 to 38 (agreed with the light thread: lit under about 60); twice as much gave 64 to 70, four times 75 to 83, which no longer looks like a lamp
-## (her eye: while she sits in the ship it is as open as the dark round it asks for, lamps lit or not (world_root.gd dark_eye), so that the sea itself shows her the way and is deep blue, never black; in shallow water only a little, eye_most)
+## (her eye: while she sits in the ship it is as open as the dark round it asks for, lamps lit or not (world_root.gd dark_eye), so that the sea itself shows her the way and is deep blue, never black; not in shallow water, eye_most)
 const LIT_COLOUR := 0.4      # and so much of an eye used to lamps (world_root lamp_eye): what they do not reach keeps the evening's own quiet colours
 ## The picture both lamps throw (ship_lamps.gd disc). Godot throws a light's picture only if that light also keeps a map of shadows (it finds the place in the picture with the map's own matrix), so the lamps have one that nothing is drawn into:
 ## no layer casts in it and it darkens nothing. A viewport whose lamps shall shine needs room for such a map (positional_shadow_atlas_size over 0): without it they give no light at all there.
