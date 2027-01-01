@@ -17,6 +17,7 @@ func _initialize() -> void:
 	life.add(_env("SOFT", "anemone_magnifica"), Transform3D(Basis.from_scale(Vector3.ONE * float(_env("SIZE", "1"))), Vector3(0, y, 0)))
 	var ws := WaterSway.new(); ws.flow = wr.water.flow; ws.time_fn = func(): return t
 	root.add_child(ws)
+	KeptShade.take.call_deferred(root)      # (its sun shadows are the kept ones, as in the garden)
 
 class Host extends Node3D:
 	var soft: SoftLife; var movers = preload("res://adapters/godot/leaf_movers.gd").new()
