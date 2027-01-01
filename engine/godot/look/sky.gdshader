@@ -135,6 +135,15 @@ float ray_crater(vec3 nl, vec3 cdir, float seed, out float floor_k) {
 uniform float moon_craters = 1.0;   // 0 = the old plain face (style A/B)
 uniform float moon_halo = 0.08;     // the halo's peak, a share of the lit face's brightness; 0 = off
 uniform float moon_halo_w = 1.6;    // its width in disc radii
+// 0.10.0 (30 Dec; Gary: "Both moons look pasted on"): the disc was one even brightness up to a knife's edge, and the light round it began at a tenth of that. Air and eye know no such step. In a mood (1) a moon is round (its rim darker than its middle),
+// its edge melts into a ring of its own light, a thin veil before it lights up, a low one is redder and dimmer at its foot, and its glow spills a little over the edge of a cloud that hides part of it. 0 = as before
+uniform float moon_in_air = 0.0;
+global uniform vec3 moon_eye_to;     // where the camera looks: a moon near the picture's edge is drawn round, not drawn out long as a flat picture draws a ball (0 = off)
+// the direction to ask the moon about, so that its disc is round in the picture
+vec3 moon_round(vec3 v, vec3 c) {
+	float vf = dot(v, moon_eye_to), cf = dot(c, moon_eye_to); if (vf < 0.15 || cf < 0.15) return v;
+	vec3 o = v / vf - c / cf; o -= (c + moon_eye_to) * dot(o, c) / (1.0 + cf); return normalize(c + o * cf * sqrt(cf));
+}
 // one moon's face (MOON_HLSL), or -1 outside its disc
 vec4 moon(vec3 v, vec3 c, float deg, float real_deg, float albedo, float kelvin, vec3 night_tint, vec3 s, float pix) {
 	float R = radians(deg * 0.5);
@@ -187,20 +196,31 @@ vec4 moon(vec3 v, vec3 c, float deg, float real_deg, float albedo, float kelvin,
 	// pix: one pixel's angle on the sky, taken in sky() before any branch (was fwidth(rr) here, after the early return
 	// above: screen derivatives in a branch some pixels of the 2 x 2 quad skip are undefined, garbage on Metal at the rim)
 	float soft = clamp((1.0 - rr) / max(pix / sin(R) * moon_edge, 1e-5), 0.0, 1.0);
-	return vec4(col * exp(-EXT * airmass(max(c.y, 0.0))), soft);
+	if (moon_in_air > 0.0) {
+		col *= mix(1.0, mix(0.24, 1.16, pow(max(1.0 - rr * rr, 0.0), 0.5)), moon_in_air);
+		soft = mix(soft, smoothstep(0.0, 1.0, clamp((1.0 - rr) / max(pix / sin(R) * moon_edge, 0.15), 0.0, 1.0)), moon_in_air);
+	}
+	return vec4(col * exp(-EXT * airmass(max(mix(c.y, v.y, 0.75 * moon_in_air), 0.0))), soft);
 }
 // the soft halo round a moon at night (the air's forward scatter near the disc, a little bloom): the lit face's mean
 // brightness x the lit share seen from here, falling off over moon_halo_w disc radii; drawn only past the disc's edge
 vec3 moon_halo_at(vec3 v, vec3 c, float deg, float albedo, float kelvin, vec3 night_tint, vec3 s) {
 	float R = radians(deg * 0.5);
 	float a = acos(clamp(dot(v, c), -1.0, 1.0));
-	if (a <= R || moon_halo <= 0.0) return vec3(0.0);
+	if ((a <= R && moon_in_air <= 0.0) || moon_halo <= 0.0) return vec3(0.0);
 	float night = clamp((3.0 - log(max(site_lux, 1e-6)) / log(10.0)) / 3.0, 0.0, 1.0);
 	if (night <= 0.0) return vec3(0.0);
 	float lit = 0.5 * (1.0 - dot(s, c));
 	float high = albedo / PI * sun_toa;
 	float sc = (star_expo > 0.0) ? min(1.0, moon_cap / max(high * star_expo, 1e-9)) : 1.0;
 	vec3 mt = night_tint / max(dot(night_tint, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+	if (moon_in_air > 0.0) {
+		float o = max(a - R, 0.0) / R; if (o > 8.0) return vec3(0.0);
+		// how much of the disc the clouds leave free, and what of its light a veil here throws on to us: a thin one more than clear air, a thick one none
+		float half_ = 0.5 * R, seen = (sky_clouds(c).a + sky_clouds(normalize(c + vec3(0.0, half_, 0.0))).a + sky_clouds(normalize(c - vec3(0.0, half_, 0.0))).a) / 3.0, here = sky_clouds(v).a;
+		float veil = here * (1.0 + 2.2 * (1.0 - here)), ring = max(0.42 * exp(-o / 0.20) + 0.17 * exp(-o / 0.85) + 0.05 * exp(-o / 3.2) - 0.0041, 0.0);
+		return high * sc * mt * lit * night * moon_halo * moon_in_air * ring * mix(veil, seen, 0.22) * exp(-EXT * airmass(max(c.y, 0.0)));
+	}
 	float x = (a - R) / (R * moon_halo_w);
 	return high * sc * mt * lit * moon_halo * night * (exp(-x) * 0.7 + 0.3 * exp(-x * 0.25) * 0.15) * exp(-EXT.g * airmass(max(c.y, 0.0)));
 }
@@ -238,17 +258,18 @@ void sky() {
 	float sr = max(x, 1.0);
 	float streak = 0.6 + 0.4 * pow(abs(cos(phi - 0.3)), 4.0) + 0.12 * sin(7.0 * phi + 1.3) + 0.08 * sin(13.0 * phi + 0.4) + 0.05 * sin(29.0 * phi + 2.1);
 	float cor = corona * 1e-6 / (6.2831853 * R * R) * pow(sr, -3.0) * max(streak, 0.2) * clamp((7.0 - sr) / 2.0, 0.0, 1.0);
-	vec4 ma = moon(v, normalize(moon_a_dir), moon_a_deg, 0.52, moon_a_albedo, moon_a_kelvin, moon_a_night, s, pix);
-	vec4 mb = moon(v, normalize(moon_b_dir), moon_b_deg, 0.43, moon_b_albedo, moon_b_kelvin, moon_b_night, s, pix);
+	vec3 va = v, vb = v; if (!AT_CUBEMAP_PASS) { va = moon_round(v, normalize(moon_a_dir)); vb = moon_round(v, normalize(moon_b_dir)); }
+	vec4 ma = moon(va, normalize(moon_a_dir), moon_a_deg, 0.52, moon_a_albedo, moon_a_kelvin, moon_a_night, s, pix);
+	vec4 mb = moon(vb, normalize(moon_b_dir), moon_b_deg, 0.43, moon_b_albedo, moon_b_kelvin, moon_b_night, s, pix);
 	float mask = (1.0 - ma.a) * (1.0 - mb.a);
 	// the sun disc behind the cloud: its beam share (WorldRoot sky_oc_beam, Kasten-Czeplak)
 	if (s.y > -0.02) col += beam_k * (inside * disc + cor * vec3(1.0, 0.97, 0.92)) * sun_toa * T * mask;
 	// B is nearer (18 km) than A (20 km): it covers A
 	col = mix(col, air + ma.rgb * beam_k, ma.a * (1.0 - mb.a));   // the air in front of a moon still glows
 	col = mix(col, air + mb.rgb * beam_k, mb.a);
-	if (!AT_CUBEMAP_PASS && c_up(moon_a_dir, moon_b_dir)) col += beam_k * mask * (moon_halo_at(v, normalize(moon_a_dir), moon_a_deg, moon_a_albedo, moon_a_kelvin, moon_a_night, s)
-		+ moon_halo_at(v, normalize(moon_b_dir), moon_b_deg, moon_b_albedo, moon_b_kelvin, moon_b_night, s));
-	if (!AT_CUBEMAP_PASS) col += beam_k * stars(v, eye_p, sky_time, s, normalize(moon_a_dir), normalize(moon_b_dir));
+	if (!AT_CUBEMAP_PASS && c_up(moon_a_dir, moon_b_dir)) col += (moon_in_air > 0.0 ? 1.0 : beam_k) * mask * (moon_halo_at(va, normalize(moon_a_dir), moon_a_deg, moon_a_albedo, moon_a_kelvin, moon_a_night, s)
+		+ moon_halo_at(vb, normalize(moon_b_dir), moon_b_deg, moon_b_albedo, moon_b_kelvin, moon_b_night, s));
+	if (!AT_CUBEMAP_PASS) col = max(col + beam_k * stars(v, eye_p, sky_time, s, normalize(moon_a_dir), normalize(moon_b_dir)), 0.2 * col);      // (the Milky Way's dust takes light away, never all of it: air stands before it)
 	col += vec3(sky_rev * 0.0);   // keeps sky_rev a live uniform, so setting it marks the cubemap dirty
 	if (AT_CUBEMAP_PASS && under_k > 0.5) { COLOR = v.y >= 0.0 ? under_down : under_up; }
 	else if (v.y < 0.0) {     // 28 Nov: was -0.02, so the dome's own below-horizon light showed as a dark line between the drawn sea (to 400 m) and the sky

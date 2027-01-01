@@ -59,6 +59,12 @@ var _cam_w := 0.0; var _free := true; var _view := Vector2.ZERO      # the view 
 var _env := {}
 var _parts := {}; var _bars: Array[Node3D] = []; var _flaps: Array[Node3D] = []; var _flap := 0.0; var _lamps: Array[SpotLight3D] = []; var _cones: Array[MeshInstance3D] = []; var _lit := 0.0; var _cabin: OmniLight3D; var _dash: OmniLight3D; var _used := 0.0      # _parts: name of a part that moves -> it in each of the three weights
 var moves = Moves.new(); var _greeted := 0      # how lamps, engines and tail go (core/m09_vessel/ship_body.gd)
+## The ship wakes up when she sits down (core/m09_vessel/ship_start.gd): the engines, the screens and their sound all go by this clock. s since she sat down (below 0 = off), how long it takes, what happened in this tick
+const Start := preload("res://core/m09_vessel/ship_start.gd"); var waking := Start.new(); var wake_t: float: get = _wake_t; var wake_all: float: get = _wake_all; var wake_did: Array[String]: get = _wake_did
+func _wake_t() -> float: return waking.t
+func _wake_all() -> float: return waking.all
+func _wake_did() -> Array[String]: return waking.did
+func _wake(dt: float) -> void: waking.step(dt, {"sits": girl_aboard() and act().phase in ["seated", "wait_out"], "push": sub.throttle.length() + absf(sub.yaw_rate) * 0.3, "itself": comes.on() and _wakes <= 0.0})
 var doors: Array = []         # the place's doors (place_door.gd): shut while she drives
 var cockpit: SubCockpit = null      # the driver's two screens and the sight on the glass
 var lamps_on := true
@@ -202,7 +208,7 @@ var hull_no_floor := true      # (tests plant false)
 func board_target() -> Dictionary: return {"id": "board:" + String(name), "pos": frame() * Vector3(rec.door[0], rec.door[1], rec.door[2]), "verb": "Climb in", "range": preload("res://core/m09_vessel/aboard.gd").REACH, "hold": 0.0}
 
 func plug_tick(dt: float, _services) -> void:
-	var inp = game.last_inp
+	var inp = game.last_inp; _wake(dt)
 	if _wait + 1 < _each and not _driven and (inp == null or not inp.board_pressed): _wait += 1; _owed += dt; return      # between two steps of a ship nobody is at
 	var a = act()
 	_coming(dt)
@@ -322,10 +328,10 @@ func _grip(want: bool, dt: float) -> void:
 			_part[c.hold].position = to * (way * float(c.reach))
 	if mats.has("line"):
 		var sat := _perch() == "sits"; var shows := cockpit.shine * lerpf(0.5, 1.0, cockpit.lit)      # a control's sign, on the leather beside it, is lit while what it does goes on. Atlas's blinks while he is on his way and stays while he sits
-		for q in [["on_sonar", shows * 0.9 if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 if sat else shows * 0.9 * mind.ask], ["on_end", 1.5 * _switch], ["on_lamps", 1.2 * _switch], ["on_watch", cockpit.glow * 0.5 * watch], ["on_slot", cockpit.glow * 0.8 * watch]]:
-			(mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", q[1])
+		for q in [["on_sonar", shows * 0.9 * waking.tells(2) if cockpit.ready() >= 1.0 else 0.0], ["on_call", 0.0 if not calls else shows * 0.9 * waking.tells(0) if sat else shows * 0.9 * mind.ask * waking.tells(0)], ["on_end", 1.5 * _switch], ["on_lamps", 1.2 * _switch * waking.tells(1)], ["on_watch", cockpit.glow * 0.5 * watch], ["on_slot", cockpit.glow * 0.8 * watch]]:
+			var test: float = waking.sign_(SIGNS.find(q[0])) if q[0] in SIGNS else 0.0; (mats[q[0]] as ShaderMaterial).set_shader_parameter("glow", maxf(q[1], test))      # the last thing as it wakes: the four light one after the other, as in any cockpit
 			if q[0] in SIGNS: (mats[q[0]] as ShaderMaterial).set_shader_parameter("sign", lerpf(0.9, 0.2, watch))      # printed on the leather; in the quiet watch they go down with the rest
-		(mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * lerpf(lerpf(0.55, 1.0, cockpit.lit), 0.8, watch), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring()); (mats.line as ShaderMaterial).set_shader_parameter("quiet", watch)
+		(mats.line as ShaderMaterial).set_shader_parameter("glow", maxf(cockpit.glow * waking.seam() * lerpf(lerpf(0.55, 1.0, cockpit.lit), 0.8, watch), 0.25 * _lit)); (mats.line as ShaderMaterial).set_shader_parameter("near", cockpit.near_ring()); (mats.line as ShaderMaterial).set_shader_parameter("quiet", watch)
 		if mats.has("halo"): (mats.halo as ShaderMaterial).set_shader_parameter("glow", (mats.line as ShaderMaterial).get_shader_parameter("glow")); (mats.halo as ShaderMaterial).set_shader_parameter("near", (mats.line as ShaderMaterial).get_shader_parameter("near")); (mats.halo as ShaderMaterial).set_shader_parameter("quiet", watch)
 var _lever_0 := {}; var _thrown := 1.0; var _slid := 0.0      # where the lamps' lever stands: 0 down, 1 up; the quiet watch's slider: 0 left, 1 right
 func _lever_y(s: Node3D) -> float: return _lever_0.get_or_add(s, s.position.y)
@@ -449,7 +455,7 @@ func _shine() -> void:
 	if game != null and game.world_root != null and (used > 0.0 or _used > 0.0): game.world_root.lamp_eye = used
 	_used = used
 	# the cabin's two small lights are for dusk, night and the deep: by day they would tint her face
-	if _dash != null: _cabin.visible = _lit > 0.0 or watch > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim + EMBER_BACK * watch * (1.0 - 0.8 * _eyes_w) / ex; _cabin.light_color = Color(1.0, 0.60, 0.20).lerp(EMBER, watch); _dash.light_intensity_lumens = DASH_SEEN * dim + EMBER_SEEN * watch / ex; _dash.light_color = Color(0.90, 1.0, 0.94).lerp(EMBER, watch); _dash.omni_range = lerpf(1.2, 1.7, watch); _dash.omni_attenuation = lerpf(1.0, 0.35, watch); _dash.position = DASH_AT.lerp(EMBER_AT, watch)
+	if _dash != null: _cabin.visible = _lit > 0.0 or watch > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim + EMBER_BACK * watch * (1.0 - 0.8 * _eyes_w) / ex; _cabin.light_color = Color(1.0, 0.60, 0.20).lerp(EMBER, watch); _dash.light_intensity_lumens = DASH_SEEN * dim + EMBER_SEEN * watch / ex; _dash.light_color = Color(0.90, 1.0, 0.94).lerp(EMBER, watch); _dash.omni_range = lerpf(1.2, 1.7, watch); _dash.omni_attenuation = lerpf(1.0, 0.35, watch); _dash.position = DASH_AT.lerp(EMBER_AT, watch); _cabin.visible = _cabin.light_intensity_lumens > 0.0; _dash.visible = _dash.light_intensity_lumens > 0.0      # (by day they give nothing: off, so no pixel asks them)
 	var most: float = LAMP_SEEN * ease_lamps(_high) * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var core: Color = optics.core_colour(); var ways := []; var ats := []; var deg: float = optics.core_deg()
 	for i in _lamps.size():
 		var l := _lamps[i]; var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); var at := ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); var to := Vector3(moves.lamp, moves.pan + optics.toe * signf(ax.x), 0)
@@ -468,7 +474,7 @@ func lights() -> bool: lamps_on = not lamps_on; return lamps_on
 func _turn(n: String, b: Basis) -> void: for q in _parts.get(n, []): q.basis = b
 func _life(dt: float, near := true) -> void:
 	var gap := Vector2(wrapf(sub.aim_yaw - sub.yaw, -PI, PI), sub.aim_pitch - sub.pitch); var greets: bool = mind.nods + mind.byes > _greeted; _greeted = mind.nods + mind.byes
-	moves.step(dt, {"throttle": sub.throttle, "yaw_rate": sub.yaw_rate, "gap": gap, "pitch": sub.pitch, "pitch_rate": sub.pitch_rate, "look": gap if mind.what == "ahead" else mind.beam, "ears": mind.ears, "awake": 0.0 if mind.state == Mind.ASLEEP else 1.0, "wag": greets})
+	moves.step(dt, {"throttle": sub.throttle, "yaw_rate": sub.yaw_rate, "gap": gap, "pitch": sub.pitch, "pitch_rate": sub.pitch_rate, "look": gap if mind.what == "ahead" else mind.beam, "ears": Vector2(lerpf(Mind.DROOP, mind.ears.x, waking.lift(0)), lerpf(Mind.DROOP, mind.ears.y, waking.lift(1))) if girl_aboard() else mind.ears, "idle": Vector2(waking.idle(0), waking.idle(1)), "awake": 0.0 if mind.state == Mind.ASLEEP else 1.0, "wag": greets})
 	for i in 2:
 		var s := "_l" if i == 0 else "_r"; var tip := Basis(Vector3.RIGHT, moves.engine[i]); _turn("pod" + s, tip); _turn("lamp" + s, Basis(Vector3.RIGHT, moves.lamp))
 		_prop[i] = wrapf(_prop[i] - moves.spin[i] * PROP_TURN * dt, -PI, PI)
@@ -478,8 +484,9 @@ func _life(dt: float, near := true) -> void:
 	var way: bool = act().kind == "aboard" and act().aboard.vessel == self and act().phase != "seated"; _flap = move_toward(_flap, 1.0 if way else 0.0, dt / 1.1)      # the middle of the sofa stands up while someone comes in or goes out
 	if _flap != _swung: for f in _flaps: f.basis = Basis(Vector3.RIGHT, smoothstep(0.0, 1.0, _flap) * 1.5)
 	if _flap != _swung: _swung = _flap; _turn("plug", Basis(Vector3.RIGHT, smoothstep(0.0, 0.85, _flap) * PLUG))      # the lid in the ball swings down and forward on its front edge
-	if sub.boost != _full: _full = sub.boost; for b in _bars: b.scale.y = maxf(sub.boost / 100.0, 0.05)
-	if near or cockpit.glow > 0.0: cockpit.step(dt, girl_aboard())
+	var full: float = sub.boost * waking.filled      # they fill in three steps as the ship wakes
+	if full != _full: _full = full; for b in _bars: b.scale.y = maxf(_full / 100.0, 0.05)
+	if near or cockpit.glow > 0.0: cockpit.step(dt, girl_aboard(), waking)
 	var alone: bool = act().kind != "aboard" or act().aboard.vessel != self; _waits = move_toward(_waits, 1.0 if alone else 0.0, dt / (3.0 if alone else 0.6))
 
 const PLUG := 1.92      # rad the lid swings
@@ -597,50 +604,90 @@ static func _scene(lod: int) -> Node3D:
 
 ## Its scars: where it was knocked, bare metal stays (core/m09_vessel/ship_scars.gd). It is one ship, so they go with it from place to place; a saved game can keep `_lived` as it is.
 const Scars = preload("res://core/m09_vessel/ship_scars.gd"); static var scars_on := OS.get_environment("AO_SHIP_SCARS") != "0"; static var _lived := {}
-var scars = Scars.new(); var _box: ImageTexture3D = null; var _skin_at := {}; var _limed := 0; var _drawn := 0.0; var fault_scar := Vector3.ZERO
+var scars = Scars.new(); var _box: ImageTexture3D = null; var _sides: ImageTexture3D = null; var _skin_at := {}; var _limed := 0; var _drawn := 0.0; var fault_scar := Vector3.ZERO
 func _scar(dt: float, felt := true) -> void:
 	var t: Dictionary = sub.touch if felt else {}; scars.step(dt); _drawn += dt
 	if t.has("point") and scars.feels(t.impact, (t.vel as Vector3).length()):
-		var f := frame().affine_inverse(); var n: Vector3 = f.basis * (t.normal as Vector3); var at := on_skin(f * (t.point as Vector3), n)
-		if at != Vector3.INF and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3)): _lived[rec.id] = scars.told()
+		var f := frame().affine_inverse(); var n: Vector3 = f.basis * (t.normal as Vector3); var p := f * (t.point as Vector3); var glass := on_glass(p); var at := on_skin(p, n)
+		var ball := cabin().basis.inverse(); if glass != Vector3.INF: glass = (ball * frame().basis * glass).normalized() * WINDOW
+		if (at != Vector3.INF or glass != Vector3.INF) and scars.touch(at + fault_scar, t.impact, f.basis * (t.vel as Vector3), skin_side, room_at(at, skin_side) if at != Vector3.INF else Vector3(0.1, 1.0, 0.0), glass, ball * (t.vel as Vector3)): _lived[rec.id] = scars.told()
 	if scars.changed and _drawn > 0.15 or scars.fresh.size() + _limed > 0 and _drawn > 0.4: _show_scars()
 
-## the place on the drawn skin a rock touches: the balls it is felt with are rounder than the hull. INF = only glass there, and that stays clear: she must see. An engine is felt as it stands and marked as it would hang at rest.
+## the place on the drawn skin a rock touches: the balls it is felt with are rounder than the hull. INF = only glass there (on_glass). An engine is felt as it stands and marked as it would hang at rest.
+var skin_side := Vector3.ZERO      # which way the skin looks at the place on_skin found last
 func on_skin(p: Vector3, n: Vector3) -> Vector3:
+	skin_side = Vector3.ZERO
 	if _skin_at.is_empty(): return p
 	for i in 2:
 		var hub := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0)
-		if absf(p.x - hub.x) < 0.42 and (p - hub).length() < 1.2: p = hub + Basis(Vector3.RIGHT, -moves.engine[i]) * (p - hub); n = Basis(Vector3.RIGHT, -moves.engine[i]) * n
+		if absf(p.x - hub.x) < 0.42 and (p - hub).length() < 1.5: p = hub + Basis(Vector3.RIGHT, -moves.engine[i]) * (p - hub); n = Basis(Vector3.RIGHT, -moves.engine[i]) * n
 	var best := 0.32; var at := Vector3.INF; var c := Vector3i((p / 0.25).floor())
 	for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2):
 		for q: Array in _skin_at.get(c + Vector3i(x, y, z), []):
 			var r := (q[0] as Vector3) - p; var gap := r.dot(n); var d := absf(gap) + 0.4 * (r - n * gap).length() + 0.12 * maxf(0.0, 0.3 + n.dot(q[1]))      # what stands out farthest towards the rock is what it touches
-			if d < best: best = d; at = q[0]
+			if d < best: best = d; at = q[0]; skin_side = q[1]
+	if at != Vector3.INF and on_lip(at): skin_side = (skin_side + 0.8 * Vector3(at.x - signf(at.x) * Scars.AXLE.x, at.y - Scars.AXLE.y, 0.0).normalized()).normalized()      # a lip is bent in and scraped over its edge: along its end and its outside alike
 	return at
+
+## where a touch met the clear ball, if it lies free there; near the arch that holds it the arch, which stands proud of it, takes the blow
+func on_glass(p: Vector3) -> Vector3:
+	if p.length() > WINDOW + 0.10: return Vector3.INF
+	var q := p.normalized() * WINDOW; var c := Vector3i((q / 0.25).floor())
+	for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2): for s: Array in _skin_at.get(c + Vector3i(x, y, z), []): if (s[0] as Vector3).distance_to(q) < 0.09: return Vector3.INF
+	return q
+
+## the front or the back of an engine
+func on_lip(at: Vector3) -> bool: const A := Scars.AXLE; return Vector2(absf(at.x) - A.x, at.y - A.y).length() < 0.42 and (absf(at.z - A.z) < Scars.LIP or absf(at.z - A.w) < Scars.LIP)
+
+## how far behind the skin the next wall lies (at most 0.1 m), and how far off the next ring of rubber stands (a lamp's, a wheel's: stiff, and it stays round): a dent goes through neither. Third: 1 = the lip at an engine's front or back, which gives as a whole, rubber and all
+func room_at(at: Vector3, side: Vector3) -> Vector3:
+	var room := Vector3(0.1, 1.0, 0.0)
+	if on_lip(at): room.z = 1.0; return room
+	if Vector2(absf(at.x) - Scars.AXLE.x, at.y - Scars.AXLE.y).length() < 0.42: room.y = minf(at.z - Scars.AXLE.z, Scars.AXLE.w - at.z)      # and one between them ends before the lips
+	var c := Vector3i((at / 0.25).floor()); if side == Vector3.ZERO: return room
+	for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2):
+		for q: Array in _skin_at.get(c + Vector3i(x, y, z), []):
+			var r := at - (q[0] as Vector3); var deep := r.dot(side)
+			if q[2]: room.y = minf(room.y, r.length())
+			elif deep > 0.004 and deep < room.x and (q[1] as Vector3).dot(side) < -0.2 and (r - side * deep).length() < 0.10: room.x = deep
+	return room
 
 func _touchable(mi: MeshInstance3D) -> void:
 	for k in mi.mesh.get_surface_count():
-		if String(mi.mesh.surface_get_material(k).resource_name) != "hull" or String(mi.name).begins_with("wheel"): continue
-		var a := mi.mesh.surface_get_arrays(k); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-		for i in p.size(): var q := p[i] + mi.position; var c := Vector3i((q / 0.25).floor()); var here: Array = _skin_at.get_or_add(c, []); here.append([q, n[i]])
+		if String(mi.mesh.surface_get_material(k).resource_name) != "hull" or String(mi.name).begins_with("wheel") or String(mi.name).begins_with("prop"): continue      # (a screw turns behind its guard: what comes there meets the guard)
+		var a := mi.mesh.surface_get_arrays(k); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		for i in p.size(): var q := p[i] + mi.position; var c := Vector3i((q / 0.25).floor()); var here: Array = _skin_at.get_or_add(c, []); here.append([q, n[i], u[i].x > 0.6 and u[i].y > -0.5])
 
 func _show_scars() -> void:
 	_drawn = 0.0; var hulls := [mats.get("hull"), mats.get("hull1"), mats.get("hull2")]
 	if hulls[0] == null: return
 	if scars.changed:
 		scars.changed = false
-		if _box == null:
-			_box = ImageTexture3D.new(); _box.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sheets)
-			for m: ShaderMaterial in hulls: m.set_shader_parameter("scar_box", _box); m.set_shader_parameter("scar_grain", _grain()); m.set_shader_parameter("scar_k", 1.0)
-		else: _box.update(scars.sheets)
+		if scars.sheets.is_empty(): pass      # only the glass was touched so far
+		elif _box == null:
+			_box = ImageTexture3D.new(); _box.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sheets); _sides = ImageTexture3D.new(); _sides.create(Image.FORMAT_RGBA8, Scars.N.x, Scars.N.y, Scars.N.z, false, scars.sides)
+			for m: ShaderMaterial in hulls: m.set_shader_parameter("scar_box", _box); m.set_shader_parameter("scar_side", _sides); m.set_shader_parameter("scar_grain", _grain()); m.set_shader_parameter("scar_k", 1.0)
+		else: _box.update(scars.sheets); _sides.update(scars.sides)
+		var dents := scars.dents(); for m: ShaderMaterial in hulls: m.set_shader_parameter("dent_at", dents[0]); m.set_shader_parameter("dent_way", dents[1]); m.set_shader_parameter("dent_out", dents[2]); m.set_shader_parameter("dents_n", dents[0].size())
+		var pane := scars.pane(); for m: ShaderMaterial in [mats.glass, mats.glass.next_pass]:
+			if pane[0].size() > 0: m.set_shader_parameter("pane_grain", _grain()); m.set_shader_parameter("pane_at", pane[0]); m.set_shader_parameter("pane_way", pane[1])
+			m.set_shader_parameter("pane_n", pane[0].size())
 	var at := []; var way := []; _limed = scars.fresh.size()
 	for i in 4: var f = scars.fresh[i] if i < _limed else null; at.append(Vector4(f.at.x, f.at.y, f.at.z, f.r) if f != null else Vector4()); way.append(Vector4(f.along.x, f.along.y, f.along.z, f.k) if f != null else Vector4())
 	for m: ShaderMaterial in hulls: m.set_shader_parameter("lime_at", at); m.set_shader_parameter("lime_way", way)
-static var _grained: ImageTexture = null
-static func _grain() -> ImageTexture:      # the lacquer's own grain: large and small flaws in one, without a seam
+static var _grained: ImageTexture = null; const FLAKES := 0.16      # how much the straight edges of flakes show in it
+static func _grain() -> ImageTexture:      # the lacquer's own grain, without a seam: large and small flaws and the straight cracks between flakes; beside how fast the paint holds, which way it holds faster, so that a torn edge can catch the light at any distance
 	if _grained == null:
 		var fn := FastNoiseLite.new(); fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; fn.seed = 11; fn.frequency = 0.024; fn.fractal_octaves = 3; fn.fractal_gain = 0.38
-		var im := fn.get_seamless_image(256, 256); im.generate_mipmaps(); _grained = ImageTexture.create_from_image(im)
+		var ce := FastNoiseLite.new(); ce.noise_type = FastNoiseLite.TYPE_CELLULAR; ce.seed = 4; ce.frequency = 0.040; ce.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE; ce.fractal_type = FastNoiseLite.FRACTAL_NONE; ce.cellular_jitter = 1.0
+		const S := 256; var a := fn.get_seamless_image(S, S).get_data(); var b := ce.get_seamless_image(S, S).get_data(); var h := PackedFloat32Array(); h.resize(S * S)
+		for i in S * S: h[i] = a[i] / 255.0 + (b[i] / 255.0 - 0.5) * FLAKES
+		var o := PackedByteArray(); o.resize(S * S * 3)
+		for y in S:
+			for x in S:
+				var i := y * S + x; var dx := h[y * S + (x + 1) % S] - h[y * S + (x + S - 1) % S]; var dy := h[((y + 1) % S) * S + x] - h[((y + S - 1) % S) * S + x]
+				o[i * 3] = clampi(int(h[i] * 255.0 + 0.5), 0, 255); o[i * 3 + 1] = clampi(int(127.5 + dx * 1400.0), 0, 255); o[i * 3 + 2] = clampi(int(127.5 + dy * 1400.0), 0, 255)
+		var im := Image.create_from_data(S, S, false, Image.FORMAT_RGB8, o); im.generate_mipmaps(); _grained = ImageTexture.create_from_image(im)
 	return _grained
 
 ## her coat: lacquer that mirrors the sky's round window, and on the two nearer weights the skin painted from the exact forms (tools/small_sub/paint.py)
@@ -650,7 +697,7 @@ static func _skin(m: ShaderMaterial, lod: int) -> void:
 	var p := (DIR % lod).get_basename()
 	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]:
 		if not ResourceLoader.exists(p + q[1]): return
-		var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
+		m.set_shader_parameter(q[0], Kept.shell(p + q[1], q[0] == "tex_mark"))
 	m.set_shader_parameter("baked", 1.0); m.set_shader_parameter("halves", 1.0)
 
 ## the built model: three weights of it, each drawn in its own distance; glass and the water in the door need no far version of their own
@@ -663,7 +710,7 @@ func _draw_model() -> bool:
 	var ha := ShaderMaterial.new(); ha.shader = load("res://look/sub_halo.gdshader"); ha.render_priority = 5; mats.halo = ha      # after the big dome, which paints over what light was drawn before it
 	for k in ["line", "on_call", "on_lamps", "on_end", "on_sonar", "on_watch", "on_slot", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); lm.set_shader_parameter("quiet", 1.0 if k in ["on_watch", "on_slot"] else 0.0); lm.set_shader_parameter("sign", 1.0 if k in SIGNS else 0.0); lm.set_shader_parameter("own", {"on_end": Color(1.0, 0.84, 0.56), "on_lamps": Color(1.0, 0.74, 0.30), "on_call": Color(1.0, 0.74, 0.30), "on_sonar": Color(1.0, 0.74, 0.30)}.get(k, Color.BLACK)); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
-	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
+	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); ball.set_shader_parameter("ball_r", WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
 	var within := ShaderMaterial.new(); within.shader = load("res://look/ship_ball_within.gdshader"); within.render_priority = 2; ball.next_pass = within
 	_skin(mats.hull, 0); mats.hull1 = shell.call(0.0); _skin(mats.hull1, 1); mats.hull2 = shell.call(0.0); _skin(mats.hull2, 2)
 	(mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("face_of", Projection(SubCockpit.lies(rec.screens, 0).affine_inverse())); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her
@@ -689,7 +736,7 @@ func _draw_model() -> bool:
 			if lod == 0: box[String(mi.name)] = mi.mesh.get_aabb()
 			if lod == 2: _touchable(mi)
 			if lod == 2 and not String(mi.name) in ROOM and not String(mi.name).begins_with("charge"): _small.append(mi)
-			mi.custom_aabb = box[String(mi.name)]; mi.set_instance_shader_parameter("part_at", mi.position)
+			mi.custom_aabb = box[String(mi.name)]; mi.set_instance_shader_parameter("part_at", mi.position + (Vector3(0, 100, 0) if String(mi.name).begins_with("prop") else Vector3.ZERO))      # (a screw turns through the places of the marks and wears none)
 			if String(mi.name) in ROOM: mi.reparent(room, false)
 			mi.visibility_range_begin = 0.0 if lod == 0 else FAR[lod - 1]; mi.visibility_range_end = FAR[lod] if lod < 2 else 0.0
 			if String(mi.name) in ["pod_l", "pod_r", "prop_l", "prop_r", "lamp_l", "lamp_r", "tail", "boot", "ram_l", "ram_r", "rod_l", "rod_r", "plug"]: _parts[String(mi.name)] = _parts.get(String(mi.name), []) + [mi]

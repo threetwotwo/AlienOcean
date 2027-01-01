@@ -8,36 +8,40 @@ static func body(p: String) -> ArrayMesh:      # the drawn body: the largest mes
 	for g: GLTFMesh in s.get_meshes():
 		var m := g.mesh.get_mesh(); if m.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR and (best == null or m.surface_get_array_index_len(0) > best.surface_get_array_index_len(0)): best = m
 	return best
-var tm: TriangleMesh; var fv: PackedVector3Array; var fn: PackedVector3Array; var fc: PackedColorArray; var fi: PackedInt32Array
+var tm: TriangleMesh; var cm: TriangleMesh; var fv: PackedVector3Array; var fn: PackedVector3Array; var fc: PackedColorArray; var fi: PackedInt32Array
 var cv: PackedVector3Array; var cn: PackedVector3Array; var cc: PackedColorArray; var uv: PackedVector2Array; var ci: PackedInt32Array
 var wide := 0; var high := 0; var rows: Array = []; var miss := 0
 const H := 0.045
+const BIG := 100.0      # the fine shape is asked this many times larger: Godot's ray test (Geometry3D.segment_intersects_triangle) takes a triangle for edge-on when twice its area times the ray is under .00001, so rays went through every triangle a few mm wide (until 29 Dec 2026: 92 of 100 on the star coral, and its picture was flat there)
 func _run() -> void:
 	var a := OS.get_cmdline_user_args(); var t0 := Time.get_ticks_msec(); var fine := body(a[0]); var co := body(a[1]) if a[1].ends_with(".glb") else hull(a[1].get_slice(":", 0), int(a[1].get_slice(":", 1))) if ".bin:" in a[1] else calm(fine, int(a[1]), int(a[4]) if a.size() > 4 else 40); var texel := (float(a[3]) if a.size() > 3 else 5.0) * 0.001
 	var F := fine.surface_get_arrays(0); fv = F[Mesh.ARRAY_VERTEX]; fn = F[Mesh.ARRAY_NORMAL]; fc = F[Mesh.ARRAY_COLOR]; fi = F[Mesh.ARRAY_INDEX]
-	var flat := PackedVector3Array(); flat.resize(fi.size()); for i in fi.size(): flat[i] = fv[fi[i]]
+	var flat := PackedVector3Array(); flat.resize(fi.size()); for i in fi.size(): flat[i] = fv[fi[i]] * BIG
 	tm = TriangleMesh.new(); tm.create_from_faces(flat)
 	# unwrap a copy whose UV says which corner of the coarse shape each new corner is
 	var C := co.surface_get_arrays(0); var V: PackedVector3Array = C[Mesh.ARRAY_VERTEX]; var who := PackedVector2Array(); who.resize(V.size()); for i in V.size(): who[i] = Vector2(i, 0)
 	var U := []; U.resize(Mesh.ARRAY_MAX); U[Mesh.ARRAY_VERTEX] = V; U[Mesh.ARRAY_NORMAL] = C[Mesh.ARRAY_NORMAL]; U[Mesh.ARRAY_TEX_UV] = who; U[Mesh.ARRAY_INDEX] = C[Mesh.ARRAY_INDEX]
 	var um := ArrayMesh.new(); um.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, U); var err := um.lightmap_unwrap(Transform3D(), texel); assert(err == OK)
 	var size := um.lightmap_size_hint; wide = size.x; high = size.y; var W := um.surface_get_arrays(0); uv = W[Mesh.ARRAY_TEX_UV2]; ci = W[Mesh.ARRAY_INDEX]; var from: PackedVector2Array = W[Mesh.ARRAY_TEX_UV]
+	var by4 := Vector2i((wide + 3) / 4 * 4, (high + 3) / 4 * 4); for i in uv.size(): uv[i] *= Vector2(wide, high) / Vector2(by4)      # (sides that divide by four: only such a picture can be packed for the card, Kept.packed)
+	wide = by4.x; high = by4.y
 	var CN: PackedVector3Array = C[Mesh.ARRAY_NORMAL]; var CC: PackedColorArray = C[Mesh.ARRAY_COLOR]; cv.resize(uv.size()); cn.resize(uv.size()); cc.resize(uv.size())
 	for i in uv.size(): var k := int(from[i].x); cv[i] = V[k]; cn[i] = CN[k]; cc[i] = CC[k]
 	print("KNOB unwrapped: %d x %d, corners %d -> %d, %d ms" % [wide, high, V.size(), uv.size(), Time.get_ticks_msec() - t0])
-	rows.resize(ci.size() / 3); var id := WorkerThreadPool.add_group_task(_tri, ci.size() / 3); WorkerThreadPool.wait_for_group_task_completion(id)
+	flat.resize(ci.size()); for i in ci.size(): flat[i] = cv[ci[i]] * BIG
+	cm = TriangleMesh.new(); cm.create_from_faces(flat); rows.resize(ci.size() / 3); var id := WorkerThreadPool.add_group_task(_tri, ci.size() / 3); WorkerThreadPool.wait_for_group_task_completion(id)
 	var im := Image.create_empty(wide, high, false, Image.FORMAT_RGBA8); im.fill(Color(0.5, 0.5, 0.5, 0.0)); var n := 0
 	for r: Array in rows: for q in r: im.set_pixel(q[0], q[1], q[2]); n += 1
 	im = _grow(im, 3); im.save_png(a[2] + ".png")
 	# the coarse shape with its place in the picture
-	var D := []; D.resize(Mesh.ARRAY_MAX); D[Mesh.ARRAY_VERTEX] = cv; D[Mesh.ARRAY_NORMAL] = cn; D[Mesh.ARRAY_COLOR] = cc; D[Mesh.ARRAY_INDEX] = ci
+	var D := []; D.resize(Mesh.ARRAY_MAX); D[Mesh.ARRAY_VERTEX] = cv; D[Mesh.ARRAY_NORMAL] = cn; D[Mesh.ARRAY_COLOR] = cc; D[Mesh.ARRAY_INDEX] = CornerOrder.of(ci, cv)      # (the unwrapping leaves the triangles jumbled: nearly twice the corners to work out, test_place_speed PS14)
 	for k in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
 		if C[k] == null: continue
 		var src: PackedVector2Array = C[k]; var to := PackedVector2Array(); to.resize(uv.size()); for i in uv.size(): to[i] = src[int(from[i].x)]
 		D[k] = to
 	var cu := PackedFloat32Array(); cu.resize(uv.size() * 2); for i in uv.size(): cu[i * 2] = uv[i].x; cu[i * 2 + 1] = uv[i].y
 	D[Mesh.ARRAY_CUSTOM0] = cu; var out := ArrayMesh.new(); out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, D, [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	ResourceSaver.save(out, a[2] + ".res"); print("KNOB %s: %d texels, %d without a fine surface, %d ms" % [a[2], n, miss, Time.get_ticks_msec() - t0]); quit()
+	out.set_meta("from_m", float(OS.get_environment("FROM_M")) if OS.get_environment("FROM_M") != "" else 6.0); out.set_meta("to_level", int(OS.get_environment("TO_LEVEL")) if OS.get_environment("TO_LEVEL") != "" else 2); ResourceSaver.save(out, a[2] + ".res"); print("KNOB %s: %d texels, %d without a fine surface, %d ms" % [a[2], n, miss, Time.get_ticks_msec() - t0]); quit()
 
 ## The shape without its knobs: every corner drawn toward the middle of its neighbours and back a little (Taubin: small bumps go, the body keeps its size), then with fewer triangles (meshoptimizer, in Godot)
 static func calm(m: ArrayMesh, tris: int, times: int) -> ArrayMesh:
@@ -96,11 +100,11 @@ func _tri(t: int) -> void:
 		var p := Vector2(x + 0.5, y + 0.5); var w1 := (p - A).cross(C - A) / det; var w2 := (B - A).cross(p - A) / det; var w0 := 1.0 - w1 - w2
 		if minf(w0, minf(w1, w2)) < -0.02: continue
 		var N := (cn[a] * w0 + cn[b] * w1 + cn[c] * w2).normalized(); var P := cv[a] * w0 + cv[b] * w1 + cv[c] * w2; var t1 := (T - N * N.dot(T)).normalized(); var b1 := N.cross(t1)
-		var hit := tm.intersect_segment(P + N * H, P - N * H); var n := N; var k := 1.0; var open := 1.0
+		var hit := tm.intersect_segment((P + N * H) * BIG, (P - N * H) * BIG); var n := N; var k := 1.0; var open := 1.0
 		if not hit.is_empty() and hit.normal.dot(N) > -0.2:
-			var f: int = hit.face_index; var i0 := fi[f * 3]; var i1 := fi[f * 3 + 1]; var i2 := fi[f * 3 + 2]; var w: Vector3 = Geometry3D.get_triangle_barycentric_coords(hit.position, fv[i0], fv[i1], fv[i2])
+			var f: int = hit.face_index; hit.position /= BIG; var i0 := fi[f * 3]; var i1 := fi[f * 3 + 1]; var i2 := fi[f * 3 + 2]; var w: Vector3 = Geometry3D.get_triangle_barycentric_coords(hit.position, fv[i0], fv[i1], fv[i2])
 			n = (fn[i0] * w.x + fn[i1] * w.y + fn[i2] * w.z).normalized(); var fine: Color = fc[i0] * w.x + fc[i1] * w.y + fc[i2] * w.z; var own: Color = cc[a] * w0 + cc[b] * w1 + cc[c] * w2
-			open = _open(hit.position + n * 0.0015, n)
+			open = minf(_open(tm, hit.position + n * 0.0015, n) / maxf(_open(cm, P + N * 0.003, N), 0.1), 1.0)      # against the body: what its own form closes in the screen's shade darkens already
 			k = (fine.r + fine.g + fine.b) / maxf(own.r + own.g + own.b, 1e-3)
 		else: miss += 1
 		var z := maxf(n.dot(N), 0.15); var v := Vector3(n.dot(t1), n.dot(b1), z).normalized()
@@ -108,12 +112,12 @@ func _tri(t: int) -> void:
 	rows[t] = out
 
 ## how much of the light from all round reaches a place between the knobs (what throws within REACH)
-const REACH := 0.08; const RAYS := 14
-func _open(p: Vector3, n: Vector3) -> float:
+const REACH := 0.08; const RAYS := 32
+func _open(of: TriangleMesh, p: Vector3, n: Vector3) -> float:
 	var x := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized(); var y := n.cross(x); var free := 0.0
 	for i in RAYS:
-		var r := sqrt((i + 0.5) / RAYS); var a := i * 2.39996323 + p.x * 700.0 + p.z * 900.0; var d := (x * cos(a) + y * sin(a)) * r + n * sqrt(1.0 - r * r)
-		if tm.intersect_segment(p, p + d * REACH).is_empty(): free += 1.0
+		var r := sqrt((i + 0.5) / RAYS); var a := i * 2.39996323; var d := (x * cos(a) + y * sin(a)) * r + n * sqrt(1.0 - r * r)
+		if of.intersect_segment(p * BIG, (p + d * REACH) * BIG).is_empty(): free += 1.0
 	return free / RAYS
 
 func _grow(im: Image, times: int) -> Image:      # the charts' edges carried outward, so that neither filter nor smaller copies mix in what lies between them
