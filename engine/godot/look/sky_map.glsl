@@ -31,6 +31,7 @@ layout(set = 0, binding = 4, std140) uniform U {
 	vec4 high;
 	vec4 glow[3];        // layers of glowing air: colour (over the map's unit), height (rad)
 	vec4 glow2[3];       // how wide (rad), toward this compass (rad), how much to that side, waves in it
+	vec4 hang;           // the closed layer's depth: how far its bodies hang down (m, 0 = one flat sheet), how torn, how soft their skin (m), -
 } u;
 layout(set = 0, binding = 7) uniform sampler2D milky_tex;    // tools/sky/grow_milky_way.py, soft (StarField.soft_image)
 struct Cloud { vec4 at; vec4 kind; };                        // centre x, base y, centre z, width (m) | body, turn, height of the box / width, thickness x
@@ -294,7 +295,7 @@ float deck_h(vec2 p) {      // broad hanging bodies first, smaller ones on them,
 // seen from the side far away a small tooth of its edge is a loose dash on the horizon: only the large curves go that far
 float front(vec2 p, vec2 q) {
 	float near = 1.0 - smoothstep(1.5, 6.0, length(p) / u.deck.z);
-	vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (u.deck2.w - 0.5) * 2.0;
+	vec2 to = vec2(cos(u.deck2.z), sin(u.deck2.z)); float s = dot(p, to) / 1000.0 + 5.0 * (u.deck2.w - 0.5) * 2.0; if (s > 4.75) return 1.0; if (s < -3.3) return 0.0;      // (no tooth reaches that far)
 	return smoothstep(-0.9, 2.0, s + 2.4 * (fbm(q / u.deck.z * 0.5 + 9.0, 2) - 0.5) + 1.3 * (bulge(q / u.deck.z * 1.2 + 2.0) - 0.6) * (0.3 + 0.7 * near) + 0.35 * (bulge(q / u.deck.z * 2.6 + 5.0) - 0.6) * near + 1.0 * (fbm(q / u.deck.z * 3.4, 5) - 0.5) * near);
 }
 vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling with soft lumps, light where it is thin
@@ -326,6 +327,42 @@ vec4 deck(vec3 d) {      // the closed or broken layer: from below a ceiling wit
 	float hz = exp(-t / (u.body.w * 1.3));
 	return vec4(L * (1.0 - T) * hz + veil_at(d) * (1.0 - T) * (1.0 - hz), T);
 }
+// ---- the closed layer with depth (1 Jan 2027, storm with low sun): one marches up into bodies that hang from it, so near ones cover far ones, and a low sun finds them from the side, in under the layer's edge.
+// (deck() above is a sheet with shades painted on it: under a storm it read as a grey blur)
+float hangs(vec2 q) {      // how far down they hang here (0 to 1): long rolls lying across the wind, broken, smaller rags on them
+	float a = atan(u.wind.y, u.wind.x); vec2 g = rot(a) * q / u.deck.z; vec2 w = vec2(fbm(g * 0.45 + 3.0, 2), fbm(g * 0.45 + 41.0, 2)) - 0.5; g += 1.3 * w;
+	float roll = n2(g * vec2(1.05, 0.42) + 3.0), rag = fbm(g * vec2(2.3, 1.5) + 7.0, 3);
+	return clamp(1.15 * roll + 0.75 * (rag - 0.5) - 0.12, 0.0, 1.0);
+}
+float hang_x(vec3 p, float fine, out float cov) {      // metres from a place up into the layer (under 0 = still below its skin); p.y = metres over the sea there
+	vec2 q = p.xz - u.wind.xy * u.wind.z * u.deck2.x / 800.0 + u.wind.w * 913.0; cov = u.deck.x; if (u.deck2.w > 0.0) cov *= front(p.xz, q); if (cov <= 0.03) return -400.0;
+	float x = p.y - u.deck2.x + u.hang.x * hangs(q) * smoothstep(0.0, 0.5, cov) - 0.5 * u.hang.x * (1.0 - cov);
+	if (fine > 0.0) { vec3 g = vec3(q.x, p.y * 1.5, q.y); x += fine * u.hang.y * ((n3(g / 310.0) - 0.5) * 260.0 + (n3(g / 120.0 + 5.0) - 0.5) * 130.0 + (n3(g / 47.0 + 9.0) - 0.5) * 55.0); }
+	return x;
+}
+float hang_d(vec3 p, float x, float cov) { return smoothstep(0.0, u.hang.z, x) * smoothstep(0.05, 0.45, cov) * (1.0 - smoothstep(u.deck2.x + 500.0, u.deck2.x + 900.0, p.y)); }      // how thick it is there
+vec4 deep(vec3 d, float jit) {
+	if (u.deck.x <= 0.0 || d.y < 0.0005) return vec4(0, 0, 0, 1);
+	float t, t1, sig = u.deck.y / 260.0, T = 1.0, cov; plane(d, max(u.deck2.x - 1.3 * u.hang.x, 60.0), t); plane(d, u.deck2.x + 260.0, t1); vec3 got = vec3(0.0);
+	t1 = min(t1, t + 70000.0); t += jit * 40.0;
+	for (int i = 0; i < 110 && t < t1 && T > 0.015; i++) {
+		vec3 p = d * t; p.y += dot(p.xz, p.xz) / 12.72e6; float fine = 1.0 - smoothstep(6000.0, 18000.0, t), x = hang_x(p, fine, cov), least = 22.0 + 0.007 * t;
+		if (x < 0.0) { t += max(-x / (d.y + 1.1), least); continue; }
+		float dt = least * (1.0 + 2.0 * (1.0 - T)), k = hang_d(p, x, cov); t += dt; if (k <= 0.002) continue;
+		float low = clamp((u.deck2.x - p.y) / u.hang.x, 0.0, 1.0), st = exp(-k * sig * dt);
+		vec3 L = vec3(u.deck2.y) * mix(vec3(1.0), Ltop / max(dot(Ltop, LUM), 1e-9), 0.35 * u.light.w) / 3.0 * (1.0 + 1.2 * d.y) * mix(1.25, 1.25 * exp(-u.deck.w * 1.6), smoothstep(0.1, 0.85, low)) * mix(vec3(1.0), vec3(0.80, 0.98, 1.16), u.tint.w);
+		L += Lbase * 0.12 * u.light.y;
+		for (int n = 0; n < 3; n++) if (u.src[n].w > 0.0 && dot(Lsun[n], LUM) > 1e-7) {
+			vec3 s = u.src[n].xyz; float od = 0.0, l = 0.0, c2; vec3 to = vec3(s.x, s.y * 0.5, s.z);      // (half as high: the bright strip of sky under the sun shines in as well)
+			for (int m = 0; m < 6 && od * sig < 80.0; m++) { float dl = 110.0 * pow(2.0, float(m)); vec3 g = p + to * (l + 0.5 * dl); float gx = hang_x(g, m < 1 ? fine : 0.0, c2); od += hang_d(g, gx, c2) * dl; l += dl; }
+			od *= sig; float fw = hg(dot(d, s), 0.72) * 4.0 * PI;
+			L += Lsun[n] / PI * u.light.x * (exp(-od) * (0.52 + 0.075 * u.light.z * fw) + (exp(-od * 0.22) * (0.30 + 0.012 * u.light.z * fw) + 0.15 * exp(-od * 0.05)) * u.gain.w);
+			if (n == 0) L += Lglow * exp(-od * 0.10);
+		}
+		float a = T * (1.0 - st), h = exp(-t / (u.body.w * 1.3)); got += a * mix(veil_at(d), L, h); T *= st;
+	}
+	return vec4(got, T);
+}
 vec4 mode_clouds(ivec2 px, vec2 size) {
 	vec3 d = dir_of((vec2(px) + 0.5) / size); vec4 sum = vec4(0, 0, 0, 1);
 	float jit = fract(52.9829189 * fract(dot(vec2(px), vec2(0.06711056, 0.00583715))));
@@ -337,7 +374,7 @@ vec4 mode_clouds(ivec2 px, vec2 size) {
 		if (al > -rad && dot(m, m) - al * al < rad * rad) sum = over(sum, cumulus(d, c, jit));
 	}
 	while (ri < u.what.z) { sum = over(sum, rain(d, rains.r[ri])); ri++; }
-	if (sum.a > 0.01) sum = over(sum, deck(d));
+	if (sum.a > 0.01) sum = over(sum, u.hang.x > 0.0 ? deep(d, jit) : deck(d));
 	if (sum.a > 0.01) { lights(4.5); sum = over(sum, high(d, 4500.0, false)); }
 	if (sum.a > 0.01) { lights(9.0); sum = over(sum, high(d, 9000.0, true)); }
 	if (u.gain.z > 0.0) {      // the bow: sunlight turned back in the drops, 42 degrees round the point opposite the sun, only where there is a dark, wet sky behind it
