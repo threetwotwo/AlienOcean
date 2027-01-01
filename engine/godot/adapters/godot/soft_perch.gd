@@ -27,6 +27,8 @@ var _sat := {}                        # its place in SoftLife.sitters
 var _solid: Array = []                # [a, b, r] in the seat's frame, feet at y = 0
 var _asked: Array = []                # the last places asked for, and what was found
 var _rode: Array = []                 # the arms its feet stand on
+var _rests_w: Array = []; var _sight_w: Array = []      # _solid and _sight in the world, before it is lifted or carried
+var _lean: Array = []                 # how far the water's lean carries the mean of its feet: a square law through six leans worked out arm by arm (no more than .1 mm off, SP2), for an open anemone
 static var _skins := {}; static var _all := {}
 
 ## ... the arms and the bare skin of a kind, read off its near mesh once
@@ -82,6 +84,7 @@ func seat(life: SoftLife, which: int, who_: Node3D, round_: float, rise: float, 
 	high = 0.0; _tops.clear(); _solid = [[Vector3(-0.2 * unit, 0.45 * unit, -0.30 * unit), Vector3(-0.2 * unit, 0.50 * unit, 0.25 * unit), SHELL * unit], [Vector3(0.2 * unit, 0.45 * unit, -0.30 * unit), Vector3(0.2 * unit, 0.50 * unit, 0.25 * unit), SHELL * unit]]; who.ground = ground; who.on_soft = true; who.pose(at, look, up, 0.0); var home := _to.affine_inverse()
 	for c in who.claws(): var e: Vector3 = home * (c as Vector3); _solid.append([Vector3(e.x * 1.40, maxf(e.y, 0.25 * unit), e.z * 0.60), Vector3(e.x * 0.75, maxf(e.y, 0.2 * unit), e.z + 0.65 * unit), CLAW * unit])      # (from its elbow to the claw's point)
 	_sight = [[Vector3(0, 0.55 * unit, 0.60 * unit), Vector3(0, 0.50 * unit, 2.10 * unit), 0.55 * unit]]; for q in _solid.slice(2): _sight.append([(q[0] as Vector3) + Vector3(0, 0.35 * unit, 0), (q[1] as Vector3) + Vector3(0, 0.35 * unit, 0.15 * unit), 0.32 * unit])      # ... and nothing stands before its face
+	_rests_w = _solid.map(func(q): return [_to * (q[0] as Vector3), _to * (q[1] as Vector3), q[2]]); _sight_w = _sight.map(func(q): return [_to * (q[0] as Vector3), _to * (q[1] as Vector3), q[2], true])
 	# it sinks in until most of its feet find an arm to stand on
 	var best := -1e9; var took := 0.0; var feet: Array = who.legs.map(func(l): return Vector3(l.home.x, 0, -l.home.z) * who.size)
 	for s in 8:
@@ -92,7 +95,7 @@ func seat(life: SoftLife, which: int, who_: Node3D, round_: float, rise: float, 
 		if mark > best: best = mark; took = high
 	high = took; _press(); at += up * high; held = 0; _rode.clear()
 	for f in feet: var h := _hold(Vector3(-f.x, high, f.z)); if h[0] >= 0: held += 1; var arm: Dictionary = _arms[h[0]]; var bend := _given(arm, Vector2.ZERO, _bodies()); _rode.append([arm, h[2], bend, _on(arm, bend, h[2])])
-	who.again(); who.pose(at, look, up, 0.0); _sat = life.sit(which); tell(); return true
+	_learn(); who.again(); who.pose(at, look, up, 0.0); _sat = life.sit(which); tell(); return true
 
 ## the arms as they lie under it at this height, and what comes too near
 func _press() -> void:
@@ -119,26 +122,35 @@ func ground(p: Vector3, _up: Vector3) -> Vector3:
 	return _to * r + moved
 
 ## What the arms give way to: its shell and its claws (LeafMovers.parts_fn)
-func parts() -> Array: var o := up * (high - duck) + moved; return _solid.map(func(s): return [_to * (s[0] as Vector3) + o, _to * (s[1] as Vector3) + o, s[2]])
+func parts() -> Array: var o := up * (high - duck) + moved; return _rests_w.map(func(s): return [s[0] + o, s[1] + o, s[2]])
 
-func _bodies() -> Array: var o := up * (high - duck) + moved; return parts() + _sight.map(func(s): return [_to * (s[0] as Vector3) + o, _to * (s[1] as Vector3) + o, s[2], true])
+func _bodies() -> Array: var o := up * (high - duck) + moved; return parts() + _sight_w.map(func(s): return [s[0] + o, s[1] + o, s[2], true])
 ## It has moved: the arms are told where it is now. seen(false): nobody is near enough to see it, so they stand as if it were not there
 func tell() -> void:
 	var a := at + moved - up * duck; if a.distance_squared_to(_told) > 1e-10: _told = a; _sat.said = rests()
 func seen(yes: bool) -> void: _told = Vector3.INF; _life.sit_on(_sat, yes)
 ## What the soft animal's skin is told (SoftLife.sit): who the arms lie against, and what shades them, its feet too
 func rests() -> Dictionary:
-	var a := PackedVector4Array(); var b := PackedVector4Array(); var m := _to.origin + moved; var far := 0.0      # (its middle on the skin: the arms lean away from there)
-	for q in parts(): var u: Vector3 = q[0]; var v: Vector3 = q[1]; a.append(Vector4(u.x, u.y, u.z, q[2])); b.append(Vector4(v.x, v.y, v.z, 1.0)); far = maxf(far, maxf(u.distance_to(m), v.distance_to(m)) + float(q[2]))
-	for l in _bodies().slice(_solid.size()): a.append(Vector4(l[0].x, l[0].y, l[0].z, l[2])); b.append(Vector4(l[1].x, l[1].y, l[1].z, 2.0))
+	var a := PackedVector4Array(); var b := PackedVector4Array(); var m := _to.origin + moved; var far := 0.0; var o := up * (high - duck) + moved      # (its middle on the skin: the arms lean away from there)
+	for q in _rests_w: var u: Vector3 = q[0] + o; var v: Vector3 = q[1] + o; a.append(Vector4(u.x, u.y, u.z, q[2])); b.append(Vector4(v.x, v.y, v.z, 1.0)); far = maxf(far, maxf(u.distance_to(m), v.distance_to(m)) + float(q[2]))
+	for q in _sight_w: var u: Vector3 = q[0] + o; var v: Vector3 = q[1] + o; a.append(Vector4(u.x, u.y, u.z, q[2])); b.append(Vector4(v.x, v.y, v.z, 2.0))
 	for f: Vector3 in who.feet(): if a.size() < 14: a.append(Vector4(f.x, f.y, f.z, 0.002)); b.append(Vector4(f.x, f.y, f.z, 0.0)); far = maxf(far, f.distance_to(m))
 	return {"a": a, "b": b, "bound": Vector4(m.x, m.y, m.z, far + 0.03), "tube": _tube / _k}
 
 ## The arms under its feet have moved, with the water or because the soft animal folds in: it goes along. Returns how far since the last time
 func ride() -> Vector3:
 	if _rode.is_empty(): return Vector3.ZERO
-	var w := _swayed(_rode[0][0].root); var x: float = _o.shut; var f := x * x * (3.0 - 2.0 * x); var sum := Vector3.ZERO; for q in _rode: sum += _on(q[0], (q[2] as Vector2) + w, q[1], f) - (q[3] as Vector3)
-	var by := sum / _rode.size() - moved; moved += by; who.carry(Transform3D(Basis.IDENTITY, by)); return by
+	var w := _swayed(_rode[0][0].root); var x: float = _o.shut; var to: Vector3
+	if x > 0.0 or _lean.is_empty(): to = carried(w, x * x * (3.0 - 2.0 * x))
+	else: to = _lean[0] + _lean[1] * w.x + _lean[2] * w.y + _lean[3] * (w.x * w.x) + _lean[4] * (w.y * w.y) + _lean[5] * (w.x * w.y)
+	var by := to - moved; moved = to; who.carry(Transform3D(Basis.IDENTITY, by)); return by
+## the mean of its feet, arm by arm: how far from where they stand in still water when it leans by w and is shut by f
+func carried(w: Vector2, f: float) -> Vector3:
+	var sum := Vector3.ZERO; for q in _rode: sum += _on(q[0], (q[2] as Vector2) + w, q[1], f) - (q[3] as Vector3)
+	return sum / _rode.size()
+func _learn() -> void:
+	var e := TURN_MAX * 0.5; var o := carried(Vector2.ZERO, 0.0); var a := carried(Vector2(e, 0), 0.0); var b := carried(Vector2(-e, 0), 0.0); var c := carried(Vector2(0, e), 0.0); var d := carried(Vector2(0, -e), 0.0); var g := carried(Vector2(e, e), 0.0)
+	var xx := ((a + b) * 0.5 - o) / (e * e); var yy := ((c + d) * 0.5 - o) / (e * e); _lean = [o, (a - b) / (2.0 * e), (c - d) / (2.0 * e), xx, yy, (g - a - c + o) / (e * e)]
 ## for a body that shuffles about on its seat
 func floor_at(p: Vector3) -> Vector3: var q := _to.affine_inverse() * (p - moved); return _to * Vector3(q.x, high - duck, q.z) + moved
 ## does the soft animal draw in just now

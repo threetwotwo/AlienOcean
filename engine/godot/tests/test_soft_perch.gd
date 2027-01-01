@@ -24,18 +24,20 @@ func _one(p: Node3D, h: Host, o: Dictionary, fault: String) -> void:
 	var s: SoftPerch = o.seat; var b: ShellAnimal = o.body; var who: String = o.d.animal
 	if fault == "low": s.high = 0.004; s.at = s._to.origin + s.up * 0.004; s._press(); s.held = 0
 	_say(s.held == b.legs.size() and s.clear > -0.0025, "SP1 %s: %d of %d feet stand on an arm, the nearest arm stays %.1f mm off its shell and claws" % [who, s.held, b.legs.size(), s.clear * 1000.0])
-	var flow := LagoonCurrent.new(); var sway := PlantSway.new(flow); var slip := 0.0; var close := 1.0; var far := 0.0; var rode := 0.0; var cost := 0.0; var most := 0.0; var worst := 0.0
+	var flow := LagoonCurrent.new(); var sway := PlantSway.new(flow); var slip := 0.0; var close := 1.0; var far := 0.0; var rode := 0.0; var cost := 0.0; var quick := 0.0; var looks := 0; var most := 0.0; var worst := 0.0
 	p._eye = s.at + Vector3(1.5, 0.4, 1.5); var dt := 1.0 / 60.0; var acts := {}
 	for i in 3600:
 		WaterSway.now = sway.uniforms(40.0 + i * dt); var u := Time.get_ticks_usec(); if fault == "still": s._rode = s._rode.map(func(q): return [q[0], q[1], q[2], q[3]]) if i > 0 else s._rode
 		var kept := s.moved; p.live(o, dt, 0.0); if fault == "still": s.moved = kept
 		var c := (Time.get_ticks_usec() - u) / 1000.0; cost += c; worst = maxf(worst, c); rode = maxf(rode, s.moved.length()); acts[o.mind.act if o.mind != null else "-"] = true
 		far = maxf(far, (b.global_position - s.at - s.moved).length())
+		if fault == "" and o.owed == 0.0 and i % 40 < 2: looks += 1; quick = maxf(quick, (s.carried(s._swayed(s._rode[0][0].root), 0.0) - s.moved).length())
 		if i % 20: continue
 		# each arm under a foot with its own time to come back, against where the foot is carried to
 		for q in s._rode: slip = maxf(slip, (s._on(q[0], s._given(q[0], _own(s, q[0]), s._bodies()), q[1]) - (q[3] as Vector3) - s.moved).length())
 		close = minf(close, _clear(s))
 	_say(slip < 0.003, "SP2 %s: in a minute of current it rocks up to %.1f mm, and no foot is further than %.1f mm off its own arm" % [who, rode * 1000.0, slip * 1000.0])
+	_say(quick < 0.0002 and (looks > 50 or fault != ""), "SP2 %s: the quick sum for where its feet are carried is at most %.3f mm off the long one, %d looks" % [who, quick * 1000.0, looks])
 	_say(close > -0.002, "SP2 %s: the arms stay %.1f mm off its shell and claws as they sway" % [who, close * 1000.0])
 	_say(far < 0.016, "SP3 %s: never more than %.1f mm from its seat (%s)" % [who, far * 1000.0, ", ".join(acts.keys())])
 	_say(cost / 3600.0 < 0.40, "SP5 %s: %.2f ms a tick here, %.2f at most" % [who, cost / 3600.0, worst])
