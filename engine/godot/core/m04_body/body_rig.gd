@@ -4636,6 +4636,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	if not thalassa_exact:
 		carve_roll = lerpf(carve_roll, s.att_roll, yw)
 		roll_ff = (spine_damp * s.att_roll_rate + s.att_roll_acc) * yw
+	if people_swim and touch_on and not thalassa_exact: carve_roll += along.rolls; roll_ff += spine_damp * along.rolls_v + along.rolls_a      # (29 Dec 2026: a shoulder up to the roof her hand goes to, feel_along.gd)
 	var target_roll := clampf(s.roll * 1.25 + strafe_blend * 0.34 + carve_roll + idle_roll, -0.52 if thalassa_exact else -SF_BANK_MAX, 0.52 if thalassa_exact else SF_BANK_MAX)
 	if not thalassa_exact: roll_spring.lo = -(SF_BANK_MAX + 0.30); roll_spring.hi = SF_BANK_MAX + 0.30     # (swim r6: see SF_BANK_MAX)
 	body_roll = roll_spring.step(dt, target_roll, 16.0 * spine_k, 3.0 * spine_eq, spine_damp, roll_ff)
@@ -4735,6 +4736,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# Owner: m02 motor. Removal: hand the breath's volume to the motor and let its heave follow it.
 		_sw_rise += (SW_BREATH_RISE * _breath_wave() * sa_idle * (1.0 - float(s._rest_g)) - _sw_rise / 3.0) * dt     # (28 Dec 2026: hanging in open water the motor does it itself now, m02 _rest_step)
 		neck_pos.y += _sw_rise
+		if people_swim and touch_on: neck_pos += along.rises      # (29 Dec 2026: up to a roof her hand goes to, feel_along.gd)
 
 	var swim_fluid := clampf(maxf(effort, stream_mix * 0.85), 0.0, 1.15)
 	var wave_amp := lerpf(0.022, 0.048, stream_mix) * (1.0 - glide_blend * 0.14) * (1.0 + sprint_blend * 0.22)
@@ -6531,7 +6533,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var going: Vector3 = s.vel if s.get_speed() > 0.35 else BM.fwd(s.att_yaw, 0.0); var taken := {}
 		for k: String in ["L", "R"]: taken[k] = maxf(float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0, float((moments.arms.get(k, {}) as Dictionary).get("w", 0.0)))
 		for k: String in ["L", "R"]: along.carried[k] = hip_lead.carried.get(k.to_lower(), Vector3.ZERO)
-		along.soft_top = env.get("soft_top", Callable()); along.pressing = float(s.floor_press); along.means = float(s.asked); along.feel(swim_pose, query, not scull.on and ways.w <= 0.05 and s.surface_tread_blend < 0.3 and bp <= 0.01 and not s.sprinting and not (s.jets and s.jet_lead) and absf(s.att_yaw_rate) < 1.4 and not _act_live(s), going.normalized(), s.get_speed(), upper_arm_len + forearm_len, taken, dt)
+		along.rolled = body_roll; along.soft_top = env.get("soft_top", Callable()); along.pressing = float(s.floor_press); along.means = float(s.asked); along.feel(swim_pose, query, not scull.on and ways.w <= 0.05 and s.surface_tread_blend < 0.3 and bp <= 0.01 and not s.sprinting and not (s.jets and s.jet_lead) and absf(s.att_yaw_rate) < 1.4 and not _act_live(s), going.normalized(), s.get_speed(), upper_arm_len + forearm_len, taken, dt)
 		swim_pose = along.pose(swim_pose, self, get_floor, dt)
 		if fingers.mind != null:
 			for k: String in ["L", "R"]: fingers.mind.comb[k] = float(along.ws[k]) * float(along.soft[k]); fingers.mind.along[k] = float(along.ws[k]) * (1.0 - float(along.soft[k])); fingers.mind.landed[k] = along.palm[k]

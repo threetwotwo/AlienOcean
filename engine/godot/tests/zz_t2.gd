@@ -66,12 +66,13 @@ func _physics_process(dt: float) -> bool:
 	for q in girls:
 		var g: ActorRig = q.rig; var w: Array = q.way; var k = Packet.new(); var what: Array = w[4]
 		if t > 1.0 and (w[5] or t < STOPS.x or t > STOPS.y): k.move = Vector2(0, w[2]); k.descend_amount = w[3]; k.thrust = 1.0 if w[5] else 0.0
+		if w[0] == "under a roof": k.cam_pitch = float(OS.get_environment("UP")) if OS.get_environment("UP") != "" else 0.25
 		g.tick(dt, k, water, t); g.draw(1.0)
 		var c: Cam = q.cam; var tl: float = c.tilt.x; c.lie = g.lie_share(); c.lie_line = g.lie_line(); c.stand = g.stand_share(); c.touch_at = g.touching(); c.hem = g.jacket_hem(); c.yaw = k.cam_yaw; c.pitch = k.cam_pitch; c.tick(dt, g.eye_point(), Vector2.ZERO, 0.0); q.tilts = maxf(q.tilts, absf(c.tilt.x - tl) / dt)
 		if c.tilt.x > 0.01:
 			for je: Vector3 in c.hem: if not c.is_position_behind(je): q.edge = minf(q.edge, c.unproject_position(je).y / root.size.y)
 		if t < FROM: continue
-		if OS.get_environment("SAY") != "" and Engine.get_physics_frames() % int(OS.get_environment("SAY")) == 0: _tell(q)
+		if int(OS.get_environment("SAY")) > 0 and Engine.get_physics_frames() % int(OS.get_environment("SAY")) == 0: _tell(q)
 		var skel: Dictionary = g.pose.skel; var n := Vector3(what[2], 0, 0) if what[0] == "wall" else Vector3.UP; q.v += (g.body.motor.swimmer.vel as Vector3).length(); q.n += 1; var on := {}
 		for sd: String in ["L", "R"]:
 			var h: Dictionary = q[sd]; var d: Dictionary = g.brig.fingers.dbg.get(sd, {}); if d.is_empty(): continue
@@ -82,7 +83,7 @@ func _physics_process(dt: float) -> bool:
 			on[sd] = there >= 1; h.at = (h.at + [hx.origin - (skel.spine_03 as Transform3D).origin]).slice(-3); if h.at.size() == 3: h.jerk = maxf(h.jerk, (h.at[2] - 2.0 * h.at[1] + h.at[0]).length() * 1000.0)
 			for i in h.mcp.size(): h.snap = maxf(h.snap, absf(d.mcp[i] - h.mcp[i]) / dt)
 			h.mcp = (d.mcp as Array).duplicate()
-			if on[sd]: h.on += dt; h.run += dt; h.longest = maxf(h.longest, h.run); h.three += dt if there >= 3 else 0.0; h.palm += dt * hx.basis.z.normalized().dot(n)
+			if on[sd]: h.on += dt; h.run += dt; h.longest = maxf(h.longest, h.run); h.three += dt if there >= 3 else 0.0; h.palm += dt * hx.basis.z.normalized().dot(n if what[0] != "rock" else _way_out(hx * Vector3(0, 0.07, 0)))
 			else: h.run = 0.0
 		if on.get("L", false) and on.get("R", false): q.both += dt
 		var a = g.brig.along; var hd: Transform3D = g.pose.headMat
@@ -123,9 +124,10 @@ func _physics_process(dt: float) -> bool:
 	print("girl touch: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0); return true
 
 func _tell(q: Dictionary) -> void:
-	var g: ActorRig = q.rig; var sk: Dictionary = g.pose.skel; var a = g.brig.along; var o := "%5.2f at %s v %.2f roll %4.0f eye-roof %.2f" % [t, str((g.eye_point() as Vector3).snapped(Vector3.ONE * 0.01)), (g.body.motor.swimmer.vel as Vector3).length(), rad_to_deg(g.brig.body_roll), _solid(g.eye_point())]
+	var g: ActorRig = q.rig; var sk: Dictionary = g.pose.skel; var a = g.brig.along; var o := "%5.2f z %.1f v %.2f roll %4.0f/%4.0f eye %.2f aim %s hand %s back %.1f" % [t, g.eye_point().z, (g.body.motor.swimmer.vel as Vector3).length(), rad_to_deg(g.brig.body_roll), rad_to_deg(a.rolls), _solid(g.eye_point()), a._aim, a.hand, a.back]
 	for s: String in ["l", "r"]:
-		var u: Vector3 = (sk["upperarm_" + s] as Transform3D).origin; var e: Vector3 = (sk["lowerarm_" + s] as Transform3D).origin; var h: Transform3D = sk["hand_" + s]; var cb: Basis = (sk.spine_03 as Transform3D).basis.orthonormalized()
+		var u: Vector3 = (sk["upperarm_" + s] as Transform3D).origin; var e: Vector3 = (sk["lowerarm_" + s] as Transform3D).origin; var h: Transform3D = sk["hand_" + s]
 		var d := h.origin - u; var tips: Array = g.brig.fingers.dbg.get(s.to_upper(), {}).get("pts", [])
-		o += " | %s ws %.1f pal %.1f sh %.2f hand ahead %5.2f out %5.2f up %5.2f elb %3.0f tips %s" % [s, a.ws[s.to_upper()], a.palm[s.to_upper()], _solid(u), -d.z, d.x * (1 if s == "r" else -1), d.y, rad_to_deg((e - u).angle_to(h.origin - e)), ",".join(tips.slice(0, 4).map(func(f): return str(roundi(_solid(f[3]) * 1000.0))))]
+		if a.ws[s.to_upper()] > 0.0 or OS.get_environment("BOTH") != "": o += " | %s %s w%.1f p%.1f sh%.2f ahead%5.2f out%5.2f up%5.2f elb%3.0f zn%5.2f y%s fd%s phi%4.0f way%s tips %s" % [s, a.kind[s.to_upper()], a.ws[s.to_upper()], a.palm[s.to_upper()], _solid(u), -d.z, d.x * (1 if s == "r" else -1), d.y, rad_to_deg((e - u).angle_to(h.origin - e)), h.basis.z.normalized().y * -1.0, _v(h.basis.y, s), _v((h.origin - e).normalized(), s), rad_to_deg(float(a._phi.get(s.to_upper(), 0.0))), _v(a.way.get(s.to_upper(), Vector3.ZERO), s), ",".join(tips.slice(0, 4).map(func(f): return str(roundi(_solid(f[3]) * 1000.0))))]
 	print(o)
+func _v(v: Vector3, s: String) -> String: return "(%.1f %.1f %.1f)" % [-v.z, v.x * (1.0 if s == "r" else -1.0), v.y]
