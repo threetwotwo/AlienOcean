@@ -10,37 +10,16 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float normal_scale = 0.0;     // 0 = no relief map (the manta's skin is smooth)
 uniform float roughness = 0.5;
-uniform int mode = 0;                 // 0 = body wave up and down (whale), 1 = wing flap (manta)
 uniform float phase = 0.0;            // rad, set every frame by fish/giant_swimmer.gd (wrapped at 4 pi, so half-rate terms join)
-uniform float len_m = 14.0;           // snout to tail (disc length for the manta)
-uniform float half_span = 3.0;
-uniform float amp = 0.09;
-uniform float wave_k = 4.6;
-uniform vec2 env_u = vec2(0.4, 1.0);
-uniform float fin_u = 0.30;           // where a flipper is rooted: it rides the body there
 uniform float through = 0.0;            // light through a thin wing: the share of the sun on its other side that comes out here (the includer's cl_backlight must be 1)
 uniform vec3 paint = vec3(1.0);      // times the skin's own colour (a manta: the locked picture's own, greyer and cooler than its bare white belly)
-uniform float fin_amp = 0.055;        // the flipper tip's slow stroke, in body lengths, at half the tail's beat
 #define CL_THICK
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 
-// how far the skin at object point p is lifted (m)
-float lift(vec3 p, vec4 c) {
-	float u = p.z / len_m + 0.5;
-	if (mode == 1) {
-		if (c.b < 0.5) return 0.0;
-		float ax = min(abs(p.x) / half_span, 1.0);
-		float fw = pow(clamp((ax - 0.067) / 0.933, 0.0, 1.0), 1.45);
-		fw = fw * fw * (3.0 - 2.0 * fw);
-		return sin(phase - 3.105 * ax - wave_k * (u - 0.5) * 2.6) * amp * half_span * fw;
-	}
-	if (c.r > 0.0) u = mix(fin_u, u, 0.35);
-	float s = clamp((u - env_u.x) / (env_u.y - env_u.x), 0.0, 1.0);
-	float y = amp * len_m * s * s * (3.0 - 2.0 * s) * sin(phase - wave_k * u - 0.5 * c.g * c.g);   // the fluke tips trail their root
-	return y + fin_amp * len_m * c.r * c.r * sin(0.5 * phase - 1.2 * c.r);
-}
+#include "res://fish/giant_lift.gdshaderinc"
+float lift(vec3 p, vec4 c) { return lift_at(p, c, phase); }
 
 void vertex() {
 	float e = 0.004 * len_m;

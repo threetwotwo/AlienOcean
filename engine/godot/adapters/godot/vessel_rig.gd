@@ -455,7 +455,7 @@ func _shine() -> void:
 	if game != null and game.world_root != null and (used > 0.0 or _used > 0.0): game.world_root.lamp_eye = used
 	_used = used
 	# the cabin's two small lights are for dusk, night and the deep: by day they would tint her face
-	if _dash != null: _cabin.visible = _lit > 0.0 or watch > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim + EMBER_BACK * watch * (1.0 - 0.8 * _eyes_w) / ex; _cabin.light_color = Color(1.0, 0.60, 0.20).lerp(EMBER, watch); _dash.light_intensity_lumens = DASH_SEEN * dim + EMBER_SEEN * watch / ex; _dash.light_color = Color(0.90, 1.0, 0.94).lerp(EMBER, watch); _dash.omni_range = lerpf(1.2, 1.7, watch); _dash.omni_attenuation = lerpf(1.0, 0.35, watch); _dash.position = DASH_AT.lerp(EMBER_AT, watch)
+	if _dash != null: _cabin.visible = _lit > 0.0 or watch > 0.0; _dash.visible = _cabin.visible; var dim := _lit * lerpf(1.0, 0.25, _eyes_w) * maxf(smoothstep(-3.2, -1.0, log(ex) / log(10.0)), smoothstep(25.0, 60.0, -global_position.y)) / ex; _cabin.light_intensity_lumens = CABIN_SEEN * dim + EMBER_BACK * watch * (1.0 - 0.8 * _eyes_w) / ex; _cabin.light_color = Color(1.0, 0.60, 0.20).lerp(EMBER, watch); _dash.light_intensity_lumens = DASH_SEEN * dim + EMBER_SEEN * watch / ex; _dash.light_color = Color(0.90, 1.0, 0.94).lerp(EMBER, watch); _dash.omni_range = lerpf(1.2, 1.7, watch); _dash.omni_attenuation = lerpf(1.0, 0.35, watch); _dash.position = DASH_AT.lerp(EMBER_AT, watch); _cabin.visible = _cabin.light_intensity_lumens > 0.0; _dash.visible = _dash.light_intensity_lumens > 0.0      # (by day they give nothing: off, so no pixel asks them)
 	var most: float = LAMP_SEEN * ease_lamps(_high) * lerpf(LAMP_DAY, 1.0, dark) * _lit / ex; var core: Color = optics.core_colour(); var ways := []; var ats := []; var deg: float = optics.core_deg()
 	for i in _lamps.size():
 		var l := _lamps[i]; var ax := Vector3(rec.lamps[i][0], rec.lamps[i][1], 0.0); var at := ax + Basis(Vector3.RIGHT, moves.lamp) * Vector3(0, 0, rec.lamps[i][2]); var to := Vector3(moves.lamp, moves.pan + optics.toe * signf(ax.x), 0)
@@ -697,7 +697,7 @@ static func _skin(m: ShaderMaterial, lod: int) -> void:
 	var p := (DIR % lod).get_basename()
 	for q in [["tex_skin", "_n.png"], ["tex_mark", "_m.png"]]:
 		if not ResourceLoader.exists(p + q[1]): return
-		var im: Image = (load(p + q[1]) as Texture2D).get_image(); im.generate_mipmaps(); m.set_shader_parameter(q[0], ImageTexture.create_from_image(im))      # the import makes no smaller copies
+		m.set_shader_parameter(q[0], Kept.shell(p + q[1], q[0] == "tex_mark"))
 	m.set_shader_parameter("baked", 1.0); m.set_shader_parameter("halves", 1.0)
 
 ## the built model: three weights of it, each drawn in its own distance; glass and the water in the door need no far version of their own
@@ -710,7 +710,7 @@ func _draw_model() -> bool:
 	var ha := ShaderMaterial.new(); ha.shader = load("res://look/sub_halo.gdshader"); ha.render_priority = 5; mats.halo = ha      # after the big dome, which paints over what light was drawn before it
 	for k in ["line", "on_call", "on_lamps", "on_end", "on_sonar", "on_watch", "on_slot", "pulse"]: var lm := ShaderMaterial.new(); lm.shader = load("res://look/sub_line.gdshader"); lm.set_shader_parameter("whole", 1.0 if k != "line" else 0.0); lm.set_shader_parameter("quiet", 1.0 if k in ["on_watch", "on_slot"] else 0.0); lm.set_shader_parameter("sign", 1.0 if k in SIGNS else 0.0); lm.set_shader_parameter("own", {"on_end": Color(1.0, 0.84, 0.56), "on_lamps": Color(1.0, 0.74, 0.30), "on_call": Color(1.0, 0.74, 0.30), "on_sonar": Color(1.0, 0.74, 0.30)}.get(k, Color.BLACK)); mats[k] = lm
 	var gm := ShaderMaterial.new(); gm.shader = load("res://look/ship_lamp.gdshader"); mats.lamp = gm; mats.way = shell.call(0.0)
-	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
+	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - WALL * SHOWN / WINDOW); ball.set_shader_parameter("ball_r", WINDOW); mats.glass = ball      # what a ball of air behind thick glass does under water: its outer part mirrors sea and sand
 	var within := ShaderMaterial.new(); within.shader = load("res://look/ship_ball_within.gdshader"); within.render_priority = 2; ball.next_pass = within
 	_skin(mats.hull, 0); mats.hull1 = shell.call(0.0); _skin(mats.hull1, 1); mats.hull2 = shell.call(0.0); _skin(mats.hull2, 2)
 	(mats.shell as ShaderMaterial).set_shader_parameter("dry_r", 1.13); (mats.shell as ShaderMaterial).set_shader_parameter("finish", 1.0); (mats.shell as ShaderMaterial).set_shader_parameter("face_of", Projection(SubCockpit.lies(rec.screens, 0).affine_inverse())); (mats.shell as ShaderMaterial).set_shader_parameter("worn", rec.worn.map(func(q) -> Vector4: return Vector4(q[0], q[1], q[2], q[3])))      # what of the pale arms the driver sees is dark and matt: the sea stays the brightest thing before her

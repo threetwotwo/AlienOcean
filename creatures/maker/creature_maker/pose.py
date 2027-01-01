@@ -510,6 +510,22 @@ def outline_bump(Q, x0, x1):
     return xs, b
 
 
+def turned_over(V, P, T, N0, N1):
+    """faces that turned over against the skin round them. Until 29 Dec 2026 any face more than 90 degrees from where it lay at rest counted: the lip beside the corner of a wide open mouth
+    stands upright on a jaw that has itself dropped 30 degrees, and turns that far whole, with all its neighbours. So the turn of its surroundings (the best rotation of the faces two rings
+    about it, Kabsch) is taken off first: what still points the other way is folded over."""
+    bad = (N1 * N0).sum(1) < 0; at = np.where(bad)[0]
+    if not len(at): return bad
+    of = [[] for _ in range(len(V))]
+    for i, t in enumerate(T):
+        for v in t: of[v].append(i)
+    for i in at:
+        vs = set(T[i].tolist())
+        for _ in range(2): vs = set(int(v) for a in vs for f in of[a] for v in T[f])
+        q = sorted(vs); A = V[q] - V[q].mean(0); B = P[q] - P[q].mean(0); U, _, W = np.linalg.svd(A.T @ B); D = np.diag([1, 1, np.sign(np.linalg.det(W.T @ U.T))]); bad[i] = (W.T @ D @ U.T @ N0[i]) @ N1[i] < 0
+    return bad
+
+
 def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoid=True):
     """gape steps run to the record's real gape (jaw.linkage.gape, DEFAULT 30) in 10 deg steps. Returns per step: crossing triangle pairs (new versus rest), flipped faces, eye rim drift; and the pass flags."""
     if gape_steps is None: g = rec.get('gape_deg', 30.0); gape_steps = sorted(set(list(range(0, int(g), 10)) + [g]))
@@ -523,7 +539,7 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
     # fish. Faces that turn over there (the corner's columns, two to each side) are counted apart ('folded'); anywhere else a flip is a fault
     O = C['openings']; NT = len(O['mouth_rows'][0]); fold = set(row[j] for row in O['mouth_rows'][:-1] for j in range(len(row)) if len(row) == NT and abs((j if j <= NT // 2 else NT - j) - O['jr']) <= 2)
     folds = np.array([set(t) <= fold for t in T.tolist()])
-    def flips(P): b = ((normals(P) * N0).sum(1) < 0) & free; return int((b & ~folds).sum()), int((b & folds).sum())
+    def flips(P): b = turned_over(V, P, T, N0, normals(P)) & free; return int((b & ~folds).sum()), int((b & folds).sum())
     N0 = normals(V); rims = [v for r in C['rolls'][2 + len(C.get('junctions', [])):-1] for v in r]
     out = dict(rest_crossings=n0, GP0_pass=n0 == 0, gape={}, flare={})
     wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w; wc = cover_weights(C, V, rec)
@@ -546,7 +562,7 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
     lips = C['openings']['mouth_rows'][0]; out['opening_share'] = round(float(wj[lips[len(lips) // 2]] - wj[lips[0]]), 3)
     # the throat hangs from the jaw and the bar: at the real gape no skin vertex rides up (a jaw weighted round under the joint
     # lifted the throat 0.40 % SL over its rest, a notch behind a ballooned chin, export r7-r10)
-    sk = np.array(sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth', 'eye', 'cap') for v in f)))
+    sk = np.array(sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth', 'eye', 'cap') for v in f) - set(v for r in C['openings']['mouth_rows'][:2] for v in r)))      # (the lips' own rows slide forward along their own slope; the skin behind them is what may not rise)
     Pg = gape(V, wj, C['openings']['jaw_joint'], rec.get('gape_deg', 30.0), hyo, uj); rise = float((Pg[sk, 1] - V[sk, 1]).max())
     out['throat_rise_pctSL'] = round(rise * 100, 3); out['GP2_pass'] = rise <= RISE_MAX
     # ... and the open throat's outline, seen from the side, has no hump or notch the rest outline lacks there (GP3)

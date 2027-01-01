@@ -51,6 +51,7 @@ layout(push_constant, std430) uniform P { ivec4 to; } p;
 void main() { ivec2 q = ivec2(gl_GlobalInvocationID.xy); int n = p.to.w; if (any(greaterThanEqual(q, ivec2(n)))) return;
 	float d = texelFetch(depth, q, 0).r; imageStore(kept, ivec3(p.to.x + q.x, p.to.y + n - 1 - q.y, p.to.z), vec4(d <= 0.0 ? 1.0 : 1.0 - d)); }"      # (depths run the other way: 1 at the camera, 0 = nothing there)
 	var rd: RenderingDevice; var sh := RID(); var pipe := RID(); var near := RID(); var kept := RID(); var to := Vector4i.ZERO; var go := false; var done := 0
+	var job := []; var before := 0      # the tile it was asked for last [ring, tile], and how many it had drawn by then
 	func _init() -> void: effect_callback_type = EFFECT_CALLBACK_TYPE_PRE_OPAQUE; RenderingServer.call_on_render_thread(_make)
 	func _make() -> void:
 		rd = RenderingServer.get_rendering_device(); if rd == null: return
@@ -84,16 +85,16 @@ static func take(root: Node) -> void:
 		if not root.get_tree().node_added.is_connected(k._came): root.get_tree().node_added.connect(k._came)
 
 ## While a place loads nobody sees the pictures: all of it is drawn here, in the pictures FirstPicture.rest makes, a dozen tiles in each, so the first picture she sees has these shadows (else Godot's map would serve for her first
-## hundred, and every program would be built for both). eye: where she will look from.
+## hundred, and every program would be built for both). eye: where she will look from (her own eye: the game's camera still stands at 0, 0, 0 then, and until 29 Dec 2026 these tiles lay round that).
 const AT_ONCE := 12
-static func at_once(tree: SceneTree, eye: Camera3D) -> void:
+static func at_once(tree: SceneTree, eye: Vector3) -> void:
 	if not ON or not FirstPicture.on or not SunScreenEffect.ON or RenderingServer.get_rendering_device() == null: return
 	for r in tree.root.find_children("*", "Node3D", true, false): if r is ScenePlace or (r.name == &"Lagoon" and r.get_parent() is GameRoot): take(r)
 	for k: KeptShade in tree.get_nodes_in_group(&"kept_shade"):
 		if not is_instance_valid(k.light) or k._roots.is_empty(): continue
 		k.light.shadow_enabled = false
 		for i in 200:
-			k._step(eye.global_position); while k.cams.size() < AT_ONCE: k.cams.append(k._camera(PX))
+			k._step(eye); while k.cams.size() < AT_ONCE: k.cams.append(k._camera(PX))
 			if not k.strangers.is_empty(): break
 			FirstPicture.rest(tree); if k.on and k._next().is_empty(): break
 		while k.cams.size() > WORKERS: k._part(k.cams.pop_back())
@@ -116,12 +117,13 @@ func _make() -> void:
 	f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
 	tex = rd.texture_create(f, RDTextureView.new()); gd_tex.texture_rd_rid = tex; RenderingServer.global_shader_parameter_set("kept_tex", gd_tex)
 	for k in WORKERS: cams.append(_camera(PX))
-	sway_cam = _camera(SWAY_PX); close_cam = _camera(SWAY_PX)
+	sway_cam = _camera(SWAY_PX, true); close_cam = _camera(SWAY_PX, true)
 
-func _camera(px: int) -> Array:
+## first: drawn before the eye's own picture, for what is drawn anew in every one. A tile's camera must not be: Godot draws no child of a picture that is switched off, and the window's is while a place loads (FirstPicture.rest)
+func _camera(px: int, first := false) -> Array:
 	var rs := RenderingServer; var vp := rs.viewport_create(); rs.viewport_set_size(vp, px, px); rs.viewport_set_scenario(vp, scenario); rs.viewport_set_active(vp, true); rs.viewport_set_update_mode(vp, rs.VIEWPORT_UPDATE_DISABLED)
 	rs.viewport_set_msaa_3d(vp, rs.VIEWPORT_MSAA_DISABLED); rs.viewport_set_use_taa(vp, false); rs.viewport_set_disable_2d(vp, true); rs.viewport_set_positional_shadow_atlas_size(vp, 0); rs.viewport_set_debug_draw(vp, rs.VIEWPORT_DEBUG_DRAW_UNSHADED)
-	if is_inside_tree(): rs.viewport_set_parent_viewport(vp, get_tree().root.get_viewport_rid())      # (drawn before the eye's own picture)
+	if first and is_inside_tree(): rs.viewport_set_parent_viewport(vp, get_tree().root.get_viewport_rid())
 	var cam := rs.camera_create(); rs.viewport_attach_camera(vp, cam)
 	var env := rs.environment_create(); rs.environment_set_background(env, rs.ENV_BG_COLOR); rs.camera_set_environment(cam, env)
 	var fx := Take.new(); fx.kept = tex; var comp := Compositor.new(); comp.compositor_effects = [fx]; rs.camera_set_compositor(cam, comp.get_rid())
@@ -142,20 +144,21 @@ func _notification(what: int) -> void:
 
 # ---- what throws
 
-const SHARE := 800; const SHARE_MS := 4.0      # what is gathered in one picture: new batches (more would overrun the Mac's hand-over buffer, adapters/godot/first_picture.gd: all at once took 130 of 64 KB, 28 Dec), and time
+const SHARE := 800; static var SHARE_MS := 4.0      # what is gathered in one picture: new batches (more would overrun the Mac's hand-over buffer, adapters/godot/first_picture.gd: all at once took 130 of 64 KB, 28 Dec), and time
 var _jobs := []; var _spent := 0.0
+var _homes: Array[WeakRef] = []      # the coral cells and beds that are kept: their corals are batches without a node, so it is asked of them whether they are still there (until 29 Dec 2026 the shade of a bed that was taken away stayed for good)
 func _gather() -> void:
-	_drop(); _dirty = false; _new.clear(); _jobs.clear(); _spent = 0.0
+	_drop(); _dirty = false; _new.clear(); _jobs.clear(); _homes.clear(); _spent = 0.0
 	for r in _roots.duplicate(): if not is_instance_valid(r): _roots.erase(r)
 	for r: Node in _roots:
 		_jobs.append_array(r.find_children("*", "GeometryInstance3D", true, false))
-		for c: ReefCell in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; for i in c.draw_mm.size(): _jobs.append([c, i])
+		for c: ReefCell in r.find_children("*", "ReefCell", true, false): if not _known.has(c.get_instance_id()): _known[c.get_instance_id()] = true; _homes.append(weakref(c)); for i in c.draw_mm.size(): _jobs.append([c, i])
 		for f: CoralForest in r.find_children("*", "CoralForest", true, false): _forest(f)
 	_jobs.reverse()
 
 func _forest(f: CoralForest) -> void:
 	if _known.has(f.get_instance_id()): return
-	_known[f.get_instance_id()] = true
+	_known[f.get_instance_id()] = true; _homes.append(weakref(f))
 	for b in f._beds:
 		for g: GeometryInstance3D in b.draw: _known[g.get_instance_id()] = true
 		if b.others != null: _known[b.others.get_instance_id()] = true
@@ -304,8 +307,9 @@ func _process(_dt: float) -> void:
 
 func _step(eye: Vector3) -> void:
 	if not scenario.is_valid(): scenario = RenderingServer.scenario_create(); _make()
-	if _dirty: _gather()
-	elif not strangers.is_empty():
+	if _dirty:
+		_gather(); if _jobs.is_empty(): _begin(eye)      # (nothing is left that throws)
+	elif not strangers.is_empty() and _jobs.is_empty():      # (while things are being gathered the old answer about strangers does not count: until 29 Dec 2026 a gathering of more than one picture was never finished, and the kept shade stayed off for good)
 		_n += 1; if _n % 30 != 0 or _still_there(): return
 		_gather()
 	if not _jobs.is_empty():
@@ -333,6 +337,7 @@ func _step(eye: Vector3) -> void:
 func _begin(eye: Vector3) -> void:
 	var b := light.global_transform.basis.orthonormalized(); u = b.x; v = b.y; t = -b.z; base = eye.dot(t) - 0.5 * DEEP; full += 1; _at = []; _have = []; _box = []; _stale = []
 	for k in SIZE.size(): _at.append(Vector2i(1 << 30, 0)); _have.append({}); _box.append(Rect2i()); _stale.append({})
+	for c in cams: c[2].job = []
 
 ## The largest block of tiles that all stand ready, round the eye: whole rows only, so that a picture never ends in a corner
 func _ready_box(k: int) -> Rect2i:
@@ -356,27 +361,40 @@ func _ready_box(k: int) -> Rect2i:
 	return Rect2i()
 
 ## The next tile a camera draws: a moved stone's first; at a new beginning the widest ring first, so that everything soon has some shade; as she swims the ring whose edge has come nearest to her for its size.
-## In a ring the tile nearest to her.
-func _next() -> Array:
-	for k in SIZE.size(): if not _stale[k].is_empty(): return [k, _stale[k].keys()[0]]
+## In a ring the tile nearest to her. Empty = all is drawn. free: leaves out what another camera was asked for already
+func _next(free := false) -> Array:
+	var asked := {}; var more := [0, 0, 0, 0]
+	for c in cams:
+		var j: Array = c[2].job; if j.is_empty(): continue
+		if not free: return j
+		asked[Vector3i(j[0], j[1].x, j[1].y)] = true; more[j[0]] += int(not _have[j[0]].has(j[1]))
+	for k in SIZE.size(): for q: Vector2i in _stale[k]: if not asked.has(Vector3i(k, q.x, q.y)): return [k, q]
 	var ring := -1; var least := 1e9
 	for k in range(SIZE.size() - 1, -1, -1):
-		if _have[k].size() == TILES * TILES: continue
+		if _have[k].size() + more[k] >= TILES * TILES: continue
 		if not on: ring = k; break
 		var b := box(k); var g: float = minf(minf(_eye.x - b.x, b.z - _eye.x), minf(_eye.y - b.y, b.w - _eye.y)) / SIZE[k]
 		if g < least: least = g; ring = k
 	if ring < 0: return []
 	var best := Vector2i.ZERO; var near := 1e9; var mid: Vector2 = _eye / (SIZE[ring] / TILES) - Vector2(0.5, 0.5)
 	for y in TILES: for x in TILES:
-		var q: Vector2i = _at[ring] + Vector2i(x, y); if _have[ring].has(q): continue
+		var q: Vector2i = _at[ring] + Vector2i(x, y); if _have[ring].has(q) or asked.has(Vector3i(ring, q.x, q.y)): continue
 		var d: float = Vector2(q).distance_squared_to(mid); if d < near: near = d; best = q
 	return [ring, best]
 
+## A tile counts as ready once its camera has drawn it, not when it is asked for: 0 in the picture reads as full shade. Until 29 Dec 2026 the 256 tiles of at_once were never drawn, and round the start of every place all stood in the dark.
+static var PROOF := true      # false = ready when asked for, as it was (tests/test_kept_shade.gd, faults "load" and "hidden")
 func _tile(c: Array) -> void:
-	var rs := RenderingServer; var job := _next(); var fx: Take = c[2]; fx.go = not job.is_empty(); if job.is_empty(): return
+	var fx: Take = c[2]
+	if not fx.job.is_empty():
+		var here := Rect2i(_at[fx.job[0]], Vector2i(TILES, TILES)).has_point(fx.job[1])      # (else she has swum on, and its place in the picture is another tile's)
+		if here and PROOF and fx.done == fx.before: RenderingServer.viewport_set_update_mode(c[0], RenderingServer.VIEWPORT_UPDATE_ONCE); return      # (not drawn yet: asked once more)
+		if here: _have[fx.job[0]][fx.job[1]] = true; _box[fx.job[0]] = _ready_box(fx.job[0])
+		fx.job = []
+	var job := _next(true); fx.go = not job.is_empty(); if job.is_empty(): return
 	var k: int = job[0]; var q: Vector2i = job[1]; var m: float = SIZE[k] / TILES
 	_aim(c, (q.x + 0.5) * m, (q.y + 0.5) * m, m, 1 << k); fx.to = Vector4i(posmod(q.x, TILES) * PX, posmod(q.y, TILES) * PX, k, PX)
-	_stale[k].erase(q); _have[k][q] = true; _box[k] = _ready_box(k); drawn += 1
+	_stale[k].erase(q); fx.job = job; fx.before = fx.done; drawn += 1
 
 func _aim(c: Array, x: float, y: float, wide: float, bits: int) -> void:
 	var rs := RenderingServer; var from := u * x + v * y + t * base
@@ -414,6 +432,7 @@ func _tell() -> void:
 
 ## A stone that was moved, shown, hidden or taken away, and one that came: its tiles, where it was and where it is, are drawn again
 func _moved() -> void:
+	for w in _homes: var h = w.get_ref(); if h == null or not h.is_inside_tree(): _dirty = true; return
 	for i in range(_things.size() - 1, -1, -1):
 		var q: Array = _things[i]
 		if not is_instance_valid(q[0]): _again(q[3]); _spans = _spans.filter(func(s): return s[0] != q[1]); shown = _spans.filter(func(s): return s[4]).size(); RenderingServer.free_rid(q[1]); _rids.erase(q[1]); _things.remove_at(i); continue

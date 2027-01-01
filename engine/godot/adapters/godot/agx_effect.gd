@@ -271,7 +271,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 		var f := PackedFloat32Array()
 		_pack_mat(rsd.get_view_projection(view).inverse(), f)
 		var b := rsd.get_cam_transform().basis
-		var turn := Projection(Transform3D(b, Vector3.ZERO)); turn.w = Vector4(rsd.get_cam_transform().origin.y - sea_y, sea_melt, sea_waves, sea_mist)      # (look/agx_post: the sea's last half degree)
+		var turn := Projection(Transform3D(b, Vector3.ZERO)); turn.w = Vector4(rsd.get_cam_transform().origin.y - sea_y, sea_melt, sea_waves, sea_mist); turn.x.w = 1.0 if Plankton.marked == Engine.get_frames_drawn() else 0.0; turn.y.w = 1.0 if Plankton.lit == Engine.get_frames_drawn() else 0.0      # (look/agx_post: the sea's last half degree)
 		_pack_mat(turn, f)
 		f.append_array([moon_a.x, moon_a.y, moon_a.z, moon_a.w, moon_b.x, moon_b.y, moon_b.z, moon_b.w,
 			depth_gain.x, depth_gain.y, depth_gain.z, teal_trim, sun_dir.x, sun_dir.y, sun_dir.z, 1.0 if under else 0.0,

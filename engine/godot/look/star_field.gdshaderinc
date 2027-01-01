@@ -21,12 +21,14 @@ varying vec2 at_;
 float wave(float t, float s) { return 0.5 * sin(t + s) + 0.3 * sin(t * 1.73 + s * 5.1) + 0.2 * sin(t * 2.91 + s * 9.7); }
 float bit(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float puff(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(bit(i), bit(i + vec2(1.0, 0.0)), f.x), mix(bit(i + vec2(0.0, 1.0)), bit(i + 1.0), f.x), f.y); }      // pockets of air
-float past(vec3 d, vec4 m) { return smoothstep(m.w * 1.00, m.w * 1.12 + 0.002, acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0))); }
+uniform float melt = 0.0;           // 1 = close round a moon the stars drown in its light (look/sky.gdshader, moon_in_air), 0 = only behind its face
+float past(vec3 d, vec4 m) { return smoothstep(m.w * mix(1.0, 1.05, melt), m.w * mix(1.12, 2.1, melt) + 0.002, acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0))); }
 float near(vec3 d, vec4 m) { if (m.w <= 0.0) return 0.0; float a = acos(clamp(dot(d, normalize(m.xyz + 1e-6)), -1.0, 1.0)); return exp(-a / 0.16); }      // how much of a moon's glow lies here
 #ifdef STARS_BELOW
 global uniform sampler2DArray sea_disp : filter_linear_mipmap, repeat_enable;
 global uniform vec4 sea_patch;
 global uniform float water_y;
+uniform float held = 1.0;           // seen from below: how many times darker this mood's sea is drawn than the one the stars were set in; their own light stays what it was (world_root)
 uniform float below = 0.8;          // how many times brighter than the sky round it a star of light 1 stands
 uniform float calm = 0.55;          // share of the smallest ripples' bend that is shown: all of it scatters a star over the whole window
 const float RIPPLE = 0.12;          // m between two reads of the waves' height
@@ -95,7 +97,7 @@ void vertex() {
 	vec3 still = vec3(d.x, 0.0, d.z) / 1.333; still.y = sqrt(max(1.0 - dot(still, still), 0.01)); float way = deep / max(u.y, 0.1); p = PROJECTION_MATRIX * vec4(to_view * (u * way * 0.93), 1.0); vec4 p0 = PROJECTION_MATRIX * vec4(to_view * (still * way * 0.93), 1.0);
 	vec2 off = (p.xy / max(p.w, 1e-3) - p0.xy / max(p0.w, 1e-3)) * 0.5 * VIEWPORT_SIZE; float far_ = length(off); vec2 along = far_ > 0.01 ? off / far_ : vec2(1.0, 0.0);
 	float thin = (1.25 + 0.95 * smoothstep(0.7, 6.0, star.z)) * k * (1.0 + deep / 25.0), long_ = thin + min(0.08 * far_, 0.9 * k); what = vec4(0.0, thin, long_, 0.0); at_ = corner * 3.0 * long_;
-	light_ *= kind < 0.5 && d.y > 0.02 ? below * mix(0.05, 1.0, smoothstep(0.6, 3.0, star.z)) * smoothstep(0.68, 0.80, u.y) * gather * thin / long_ * exp(-deep / 10.0) : 0.0; light_ = 3.6 * light_ / (light_ + 3.6);
+	light_ *= kind < 0.5 && d.y > 0.02 ? below * mix(0.05, 1.0, smoothstep(0.6, 3.0, star.z)) * smoothstep(0.68, 0.80, u.y) * gather * thin / long_ * exp(-deep / 10.0) : 0.0; light_ = held * 3.6 * light_ / (light_ + 3.6);
 	light_ *= mix(1.0, 0.75 * smoothstep(0.7, 1.7, gather), shard);
 	p.xy += (along * at_.x + vec2(-along.y, along.x) * at_.y) * 2.0 / VIEWPORT_SIZE * p.w; POSITION = p.w <= 0.0 || y <= 0.0 || light_.g < 0.03 ? vec4(2.0, 2.0, 2.0, -1.0) : p;
 #else
@@ -118,6 +120,6 @@ void fragment() {
 			float out_ = clamp(sqrt(r2) / max(what.w, 1.0), 0.0, 1.0); tint = mix(tint, clamp(vec3(1.5 - abs(out_ - 0.85) * 3.2, 1.35 - abs(out_ - 0.5) * 3.2, 1.5 - abs(out_ - 0.2) * 3.0), 0.25, 1.4), 0.55 * more.y * (1.0 - core));      // in the flash an arm runs from blue to red, as light parted by the air
 		}
 	} else { float l = 0.5 + 0.5 * q.x; a = exp(-q.y * q.y / (0.09 * (0.25 + 0.75 * l))) * l * l * smoothstep(1.0, 0.96, l); }
-	ALBEDO = light_ * tint * a;
+	ALBEDO = light_ * tint * a; ALPHA = 0.0;
 #endif
 }

@@ -20,3 +20,34 @@ def trim(F,rounds=6):
         if not bad.any(): break
         F=F[~bad]
     return F
+
+def even(V,F,field,most,rounds=12):
+    """no edge longer than `most` m: a long one is halved, both triangles at it alike, and its middle is laid onto the form. thin() leaves long narrow triangles where the form is nearly flat; light and shade worked out at their three far points
+    lie across them as dark creases (the back of the displays, 29 Dec 2026). -> points, triangles, and the way out of the form at each point"""
+    V=np.asarray(V,float); F=np.asarray(F); grad=lambda P: np.stack([field(*(P+a).T)-field(*(P-a).T) for a in np.eye(3)*.001],1)/.002
+    for _ in range(rounds):
+        E=np.sort(np.stack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]],1),2); u,i=np.unique(E.reshape(-1,2),axis=0,return_inverse=True); i=i.reshape(-1,3); long_=np.linalg.norm(V[u[:,0]]-V[u[:,1]],axis=1)>most
+        if not long_.any(): break
+        M=(V[u[long_,0]]+V[u[long_,1]])/2
+        for _k in range(4): g=grad(M); M=M-(field(*M.T)/np.maximum((g*g).sum(1),.25))[:,None]*g
+        at=np.full(len(u),-1); at[long_]=len(V)+np.arange(long_.sum()); V=np.vstack([V,M]); G=[]
+        for t,m in zip(F,at[i]):
+            k=(m>=0).sum()
+            if k==0: G.append(t); continue
+            if k==3: G+=[(t[0],m[0],m[2]),(m[0],t[1],m[1]),(m[2],m[1],t[2]),(m[0],m[1],m[2])]; continue
+            r=int(np.argmax(m>=0)) if k==1 else (int(np.argmin(m>=0))+1)%3; t,m=np.roll(t,-r),np.roll(m,-r)      # the first edge is halved, with two the second as well
+            if k==1: G+=[(t[0],m[0],t[2]),(m[0],t[1],t[2])]
+            else: G+=[(m[0],t[1],m[1])]+([(t[0],m[0],m[1]),(t[0],m[1],t[2])] if np.linalg.norm(V[t[0]]-V[m[1]])<np.linalg.norm(V[m[0]]-V[t[2]]) else [(t[0],m[0],t[2]),(m[0],m[1],t[2])])
+        F=np.array(G)
+    n=grad(V); return V,F,n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
+def crumbs(V,F,small=.075):
+    """which triangles belong to an island of skin smaller than that: a scrap left over where one form dips in and out of another (a white flake lay on the roof before Atlas's dock)"""
+    k=np.unique(np.round(np.asarray(V)*2e4).astype(int),axis=0,return_inverse=True)[1].ravel(); lab=np.arange(k.max()+1); E=k[np.vstack([F[:,[0,1]],F[:,[1,2]]])]
+    while True:
+        m=np.minimum(lab[E[:,0]],lab[E[:,1]]); new=lab.copy(); np.minimum.at(new,E[:,0],m); np.minimum.at(new,E[:,1],m); new=new[new]
+        if (new==lab).all(): break
+        lab=new
+    L=lab[k]; bad=np.zeros(len(F),bool)
+    for q in np.unique(L[F[:,0]]):
+        if np.linalg.norm(np.ptp(V[L==q],axis=0))<small: bad|=L[F[:,0]]==q
+    return bad
