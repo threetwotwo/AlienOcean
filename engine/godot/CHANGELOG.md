@@ -1,5 +1,16 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan, ships thread; in the main game on Gary's card of 05:37 Bangkok, "Yes, put it in")
+- What you will see: in shallow water the night round the ship is darker, the lamps draw a clear pool of light on the sand, the two displays are 40 % dimmer, and the hull is orange instead of grey brown. By day nothing changes.
+- WHY: Gary, 2 Jan 01:16 Bangkok, on the night picture: "Why is night so bright". Cause: since 28 Dec her eye opened to the dark while she sat in the ship (`dark_eye`): 1.55 stops on open sand under a plain night sky, 2.57 in the garden at 18:30, half a stop under the game's own skies. And from dusk on the light has no red left, so orange paint had nothing to show and the sea's blue shine lay on top as grey.
+- EYE: `VesselRig.eye_most()` sets `WorldRoot.dark_most`: none in shallow water, wide (4 stops) in the deep from 30 to 80 m, under a roof of rock and in the quiet watch. Agreed with the light thread, whose meter takes the larger of the two.
+- DISPLAYS: `SubCockpit.night`, down to .6 in the dark.
+- PAINT: `look/painted_shell.gdshader` `hue_k`, `own_light()`: coloured paint is lit by as much light as there is, in a light that still has its red (the idea of `skin_hue` for her skin). White, black and bare metal stay in the sea's own light; the sky's bright window in the lacquer keeps 40 % of it. `VesselRig.own_hue()` sets it by `gloom()`. Easy to lower: `HUE` (how far), `HUE_W` (how bright). The more red the light still has, the less help the paint takes, down to half (`HUE_HAS`, `HUE_LESS`): share of red to blue over .7 at the blue hour in the garden, .5 to .7 there by moonlight; with all of it the hull stood in the blue hour louder than her suit. The light thread leaves the blue hour as it is.
+- LEARNT: judge night and dusk under the game's skies, `set_sky_mood("moon_night")` and `("blue_hour")`: an hour without a mood is one the game never shows. And `tools/ship_studio.gd` "set" of a value that the ship sets itself does not hold where the light keeps changing (the garden): take "today" from a copy of the main version.
+- TESTS: test_sub_model 34 (new SM20, SM21, each with a planted fault), test_ship_body 13, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2, the quiet watch played through 12. Weight of the hull on the M1: about 5 % more (18,493 to 18,695 instructions for the last step).
+- test_ship_thrift now says at once when it is started without `--fixed-fps 60`: its T2 then failed though nothing was wrong.
+- NOT checked: the ship far down, time on the Mac.
+
 ## 0.6.0-dev (1 Jan 2027, crustacean thread): the great anemone anew
 - Gary 1 Jan 16:24Z on the one before: "Anemone Is Not good enough". Card "Put this new anemone in the calm garden?" = "Yes, put it in" (1 Jan 22:35Z).
 - `creatures/soft/soft_life.py` 0.6.0, kind `anemone_magnifica`: a broad folded body that grips the rock; 400 arms, twice as long as before (.205 m, were .092) that rise as one calm crown with a parting and bend in a shared S. New record words `crown`, `purse` (README). 37,408 / 5,904 / 768 triangles, 99,952 within 1.6 m (was 87,360 within 2.2 m).
