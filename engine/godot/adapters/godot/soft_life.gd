@@ -13,7 +13,7 @@ const CLOSE := "soft_close.glb"      # the same arms, rounder, for an eye that c
 ## crown: a great anemone (soft_life.py SPECIES crown, purse): height of the arms' middle, half the crown's width, half its height, the disc's radius, the foot's radius (share of it); folded in: the lip's radius (share), its height, how deep the disc sinks, the belly's radius (share)
 ## tau: s, how slowly its arms come back; reach: how near (m) a touch counts; core: the firm part as a capsule [radius, height] (m); wall: the light left on its body where the mesh says none comes (0.35 = not worked out); wet: the sheen of its skin (leather coral: nearly none)
 const KINDS := {
-	"anemone_magnifica": {"close": 1.6, "lod": [3.2, 9.0], "share": [0.42, 0.13], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0, "wall": 0.12, "rooted": 1.0, "crown": [0.20, 0.33, 0.22, 0.205, 0.80, 0.46, 0.20, 0.075, 1.04]},
+	"anemone_magnifica": {"close": 1.6, "lod": [3.2, 9.0], "share": [0.42, 0.16], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0, "wall": 0.12, "rooted": 1.0, "crown": [0.20, 0.33, 0.22, 0.205, 0.80, 0.46, 0.20, 0.075, 1.04]},
 	"anemone_long": {"close": 1.0, "lod": [3.0, 8.0], "share": [0.35, 0.22], "size": [1.34, 1.22], "tau": 0.9, "reach": 0.22, "core": [0.10, 0.21], "far": 45.0, "wall": 0.12},
 	"leather_toadstool": {"paint": 0.492, "lod": [3.6, 8.0], "share": [0.185, 0.0], "size": [1.81, 1.0], "wet": 0.03, "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},

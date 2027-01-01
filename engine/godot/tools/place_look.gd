@@ -1,6 +1,7 @@
 ## Place look 0.1.0 (crustacean thread, 1 Jan 2027): still pictures of a real place as the game draws it, its animals and stories alive, from wherever one likes. One loading, then about a minute a picture.
 ## PLACE=res://sandboxes/calm_garden/profile.json   HER=x,y,z: where the girl waits (what lives there wakes round her)   EYES=name:x,y,z,x,y,z[,view angle];...: where from, where to, in the place's own measure (x right, y away, z over the sea)
 ## OUT=dir W HH   AFTER=game seconds before the first picture   SETTLE=pictures drawn before one is kept   LIVE=file: stays open and takes orders, KEY=value lines (EYES=…, TAG=…, QUIT=1)   SHUT=0..1: the clownfish family's anemone folded in so far
+## FLOOR=x,y,z: how high the firm ground lies round that spot, cm over it, every 5 cm (rows: farther away first), to seat something that grows
 ## FRESH=dir KIND=anemone_magnifica: that soft animal's bodies and skin read anew there with every order (tools/soft_fresh.gd)
 ## The calm garden needs about 33 GB in the cloud: nothing beside it.
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/place_look.gd
@@ -45,6 +46,7 @@ func _process(_d: float) -> bool:
 	if i >= 0:
 		var n := String(eyes[i]).get_slice(":", 0); if DisplayServer.get_name() != "headless": root.get_texture().get_image().save_png("%s/%s%s.png" % [_env("OUT", "/tmp/place_look"), n, _env("TAG", "")])
 		print("LOOK ", n, " ", Time.get_ticks_msec() / 1000, ", game second %.1f" % g.clock.t); if _env("TELL", "") == "1": _tell()
+		if _env("FLOOR", "") != "": _floor(_at(_env("FLOOR", "").split_floats(","), 0))
 	i += 1
 	if i >= eyes.size():
 		print("DONE"); if _env("LIVE", "") == "": quit(); return true
@@ -59,3 +61,11 @@ func _tell() -> void:
 		if not is_instance_valid(q): continue
 		if q.name == "Family": for f in q.family.fish: print("  clownfish ", f.i, " ", q.family.DOING[f.state], " at ", own.call(f.pos), " ticks ", q.ticks, " drawn ", q.drawn)
 		if q.name == "Perch": for o in q.ones: print("  ", o.d.animal, " at ", own.call(o.body.global_position), " seen " if o.body.visible else " not seen ", o.mind.act if o.mind != null else "-")
+
+func _floor(at: Vector3) -> void:
+	var space := root.world_3d.direct_space_state
+	for j in range(-6, 7):
+		var s := ""
+		for i in range(-6, 7):
+			var p := at + Vector3(i * 0.05, 0.0, j * 0.05); var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.30, p - Vector3.UP * 0.8, 0xFFFFFFFF, [g.girl.body.get_rid()])); s += ("%5.0f" % ((h.position.y - at.y) * 100.0)) if h else "    ."
+		print("FLOOR ", s)

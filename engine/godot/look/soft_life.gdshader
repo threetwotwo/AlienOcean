@@ -127,7 +127,7 @@ vec3 curve(vec2 a, vec2 b, float L, float h, vec2 k) {
 vec3 to_purse(vec3 p, vec2 wall, out vec3 n) {
 	float R = crown.w, rho = length(p.xz), s = wall.x; vec2 way = p.xz / max(rho, 1e-5); float q = min(rho / R, 1.15), a = atan(p.z, p.x), pleat = sin(a * 17.0 + 1.6 * sin(a * 3.0 + 1.0)), bulge = sin(a * 2.0 + 0.7) + 0.7 * sin(a * 5.0 + 2.1);
 	if (wall.y > 0.5) {
-		float b = purse.w - 0.5 * (foot_r + purse.x), r = R * (mix(foot_r, purse.x, s) + b * 4.0 * s * (1.0 - s)), dr = R * (purse.x - foot_r + b * 4.0 * (1.0 - 2.0 * s)), up = purse.y + 0.03, y = up * (1.0 - (1.0 - s) * (1.0 - 0.45 * s)) - 0.03, dy = up * (1.45 - 0.90 * s);
+		float b = purse.w - 0.5 * (foot_r + purse.x), r = R * (mix(foot_r, purse.x, s) + b * 4.0 * s * (1.0 - s)), dr = R * (purse.x - foot_r + b * 4.0 * (1.0 - 2.0 * s)), up = purse.y + 0.09, y = up * (1.0 - (1.0 - s) * (1.0 - 0.45 * s)) - 0.09, dy = up * (1.45 - 0.90 * s);
 		r *= 1.0 + 0.045 * pleat * smoothstep(0.35, 1.0, s) + 0.035 * bulge * sin(3.1416 * s); y += 0.012 * bulge * s; n = normalize(vec3(way.x * dy, -dr, way.y * dy)); return vec3(way.x * r, y, way.y * r);
 	}
 	float r = purse.x * R * q; n = normalize(vec3(-way.x * q, 1.2, -way.y * q)); return vec3(way.x * r, purse.y - purse.z * (1.0 - q * q), way.y * r);
@@ -336,7 +336,7 @@ void fragment() {
 	EMISSION += bounce;
 	float thin = along < 0.0 ? 0.15 : mix(0.45, 1.0, smoothstep(0.3, 1.0, along));
 #ifdef CROWN
-	thin = along < 0.0 ? 0.25 : mix(0.6, 1.0, along) * (0.7 + 0.9 * rim) * glow;
+	thin = along < 0.0 ? 0.7 : mix(0.6, 1.0, along) * (0.7 + 0.9 * rim) * glow;
 #endif
 	EMISSION += c * c * through_k * 0.8 * w_fill_at(z, 0.5) * place_share(wpos, -nw) * op * thin;      // the water's light comes through from behind as well
 	BACKLIGHT = c * mix(vec3(1.0, 0.72, 0.62), vec3(1.0), 0.5) * through_k * thin;
