@@ -1,6 +1,7 @@
 ## Place look 0.1.0 (crustacean thread, 1 Jan 2027): still pictures of a real place as the game draws it, its animals and stories alive, from wherever one likes. One loading, then about a minute a picture.
 ## PLACE=res://sandboxes/calm_garden/profile.json   HER=x,y,z: where the girl waits (what lives there wakes round her)   EYES=name:x,y,z,x,y,z[,view angle];...: where from, where to, in the place's own measure (x right, y away, z over the sea)
-## OUT=dir W HH   AFTER=game seconds before the first picture   SETTLE=pictures drawn before one is kept   LIVE=file: stays open and takes orders, KEY=value lines (EYES=…, TAG=…, QUIT=1)   FRESH=dir KIND=anemone_magnifica: that soft animal's bodies and skin read anew there with every order (tools/soft_fresh.gd)
+## OUT=dir W HH   AFTER=game seconds before the first picture   SETTLE=pictures drawn before one is kept   LIVE=file: stays open and takes orders, KEY=value lines (EYES=…, TAG=…, QUIT=1)   SHUT=0..1: the clownfish family's anemone folded in so far
+## FRESH=dir KIND=anemone_magnifica: that soft animal's bodies and skin read anew there with every order (tools/soft_fresh.gd)
 ## The calm garden needs about 33 GB in the cloud: nothing beside it.
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/place_look.gd
 extends SceneTree
@@ -21,6 +22,8 @@ func _read() -> void:
 		for l in g.find_children("*", "Node3D", true, false):
 			if l is SoftLife: print("FRESH ", Fresh.into(l, _env("KIND", "anemone_magnifica"), _env("FRESH", "")))
 	if cam != null and _env("HER", "") != "": _her = _at(_env("HER", "").split_floats(","), 0); g.girl.body.started = false      # (a level puts her where its record says: she is moved once it stands, and kept there)
+	if cam != null and _env("SHUT", "") != "":
+		for q in g.level.plugs: if is_instance_valid(q) and q.name == "Family": var o: Dictionary = q.soft.animals[0]; o.shut = float(_env("SHUT", "0")); o.was = o.shut; o.vel = 0.0; o.wait = 1e6 if o.shut > 0.0 else 0.0; q.soft._folded.append(0)
 	eyes = Array(_env("EYES", "").split(";", false)); i = -1; wait = 0; idle = false
 
 func _physics_process(dt: float) -> bool:
