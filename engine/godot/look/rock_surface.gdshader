@@ -114,6 +114,10 @@ uniform float glow_nits = 0.0;    // the crust's own light at night, as of the c
 #else
 #define IS_CORAL false
 #endif
+#ifdef WET      // a rock that stands out of the sea (adapters/godot/wet_body.gd): each wave leaves a sheet of water on it that runs off, and the stone dries behind it
+#include "res://look/sky_dome.gdshaderinc"
+#include "res://look/wet.gdshaderinc"
+#endif
 varying vec3 wpos;
 varying vec3 wnorm;
 varying vec3 opos;
@@ -300,6 +304,15 @@ void fragment() {
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf); jf = max(jf, 0.85 * df);      // under sand no pit of the rock shows, in relief or in shade
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(lies, 0.0)).xyz, max(jf * 0.85, df)));
+#ifdef WET
+	vec3 wet_e = vec3(0.0); float above_ = smoothstep(-0.02, 0.03, wpos.y - wet_sea_y(wpos));
+	if (above_ > 0.0) {
+		mat3 m_ = mat3(MODEL_MATRIX); float one_ = length(m_[0]); vec3 up_ = normalize(vec3(0.0, 1.0, 0.0) * m_); float px_ = d * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(sqrt(clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 0.35);
+		WetSkin q = wet_skin(opos * one_, normalize(onorm), up_, 1.0, px_); alb = mix(alb, alb * (0.20 + 0.40 * alb), q.deep * above_);      // (wet stone is a third as bright: Lekner & Dorf 1988)
+		vec3 rn_ = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), fn_ = normalize(mix(rn_, wnorm, 0.75 * q.sheet) + m_ * q.lean / one_), v_ = normalize(CAMERA_POSITION_WORLD - wpos);      // (a sheet fills the stone's fine pits)
+		NORMAL = normalize((VIEW_MATRIX * vec4(mix(rn_, fn_, 0.6 * above_), 0.0)).xyz); wet_e = (wet_sky(reflect(-v_, fn_)) * (0.02 + 0.98 * pow(1.0 - clamp(dot(fn_, v_), 0.0, 1.0), 5.0)) * q.film + wet_glint(fn_, -v_) * (q.sheet * length(q.lean) * 0.18 + 0.05 * q.film * (1.0 - q.sheet))) * above_;
+	}
+#endif
 	ALBEDO = sediment_skirt(alb, wpos, wnorm);
 	NORMAL_MAP = mix(texture(bake_n, UV).rgb, vec3(0.5, 0.5, 1.0), max(jf, calm_k > 0.0 ? calm_k * smoothstep(0.62, 0.38, 0.65 * skirt_field(wpos.xz * 0.42 + wpos.yy * 0.5) + 0.35 * skirt_field(wpos.zx * 1.3 - wpos.yy * 0.9)) : 0.0));
 	NORMAL_MAP_DEPTH = normal_k;
@@ -317,6 +330,9 @@ void fragment() {
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, wn.y);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
 		v_fr = w_fill_here(wpos, wn, z, up);
+#ifdef WET
+		v_fr = mix(v_fr, wet_fill(wn, up), above_);
+#endif
 #ifdef CRUST
 		if (grown > 0.0) EMISSION = grown * (1.6 * ct_pigment(w_fill_pigment(v_fr, z, up, 0.2), z, d) * ALBEDO * vec3(1.06, 0.72, 0.52) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) + glow_nits * ct_canopy(ALBEDO, wn.y) * screen_ao(SCREEN_UV));      // the coral's own light, as in look/giant_coral.gdshaderinc: by day what its pigment gives back, at night the canopy's
 #endif
@@ -332,6 +348,9 @@ void fragment() {
 		AO = 0.0;
 	}
 	EMISSION += nemo_b * aob * screen_ao(SCREEN_UV);
+#ifdef WET
+	EMISSION += wet_e * aob;
+#endif
 }
 
 void light() { float sun_att = SUN_ATT(wpos);

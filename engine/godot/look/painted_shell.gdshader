@@ -94,7 +94,7 @@ void fragment() {
 	}
 	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open * step(dry_r, length(v_at)); base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
 #ifdef WET
-	float wet_f = 0.0, wet_b = 0.0, above_ = smoothstep(-0.02, 0.03, wpos.y - water_y); if (above_ > 0.0 && length(v_at) > dry_r) {      // what the sea or the rain left on it (look/wet.gdshaderinc)
+	float wet_f = 0.0, wet_b = 0.0, above_ = smoothstep(-0.02, 0.03, wpos.y - wet_sea_y(wpos)); if (above_ > 0.0 && length(v_at) > dry_r) {      // what the sea or the rain left on it (look/wet.gdshaderinc)
 		vec3 nb_ = normalize(transpose(mat3(MODEL_MATRIX)) * nw), up_ = normalize(vec3(0.0, 1.0, 0.0) * mat3(MODEL_MATRIX)); float px_ = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); px_ /= max(sqrt(clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 0.35);
 		WetSkin q = wet_skin(v_at + part_at, nb_, up_, smoothstep(0.45, 0.75, sur.x) * (1.0 - metal), px_); wet_f = q.film * above_; wet_b = q.edge * above_; dust *= 1.0 - q.held;
 		base = mix(base, base * (0.42 + 0.35 * base), q.deep * above_);      // (light that goes in comes out less often, and deeper: Lekner & Dorf 1988)

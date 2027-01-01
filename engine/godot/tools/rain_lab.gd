@@ -11,7 +11,7 @@ var extra := {}; var film_n := 0; var cam_now := ""; var wr: WorldRoot; var cam:
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 func _initialize() -> void:
 	SkyMap.DRAFTS = true; root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
-	var m: Dictionary = SkyMap.moods()[_env("MOOD", "storm")].duplicate(true); m.rain = float(_env("MM", "50")); if _env("CALM", "1") == "1": m.erase("open_sea"); m.sea = {"U10": 4.0, "swell_hs": 0.12}; m.wind.m_s = float(_env("WIND", "5"))
+	var m: Dictionary = SkyMap.moods()[_env("MOOD", "storm")].duplicate(true); m.rain = float(_env("MM", "50")); if _env("CALM", "1") == "1": m.erase("open_sea"); m.sea = {"U10": float(_env("SEA", "4")), "swell_hs": float(_env("SWELL", "0.12"))}; m.wind.m_s = float(_env("WIND", "5"))
 	if _env("SIGHT", "2.2") != "": m.air.sight_km = float(_env("SIGHT", "2.2"))
 	SkyMap.moods()["lab"] = m
 	wr = WorldRoot.new(); wr.floor_y = S - float(_env("DEEP", "40")); root.add_child(wr); wr.tide_on = false; cam = Camera3D.new(); cam.near = 0.05; cam.far = 4000.0; root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface()); wr.hours = 24.0 * SkyClock.START_DAY; wr.set_sky_mood("lab"); wr.apply(S + 1.7)
@@ -24,18 +24,21 @@ func _things() -> void:
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1); mi.set_instance_shader_parameter("part_at", mi.position)
 			for k in mi.mesh.get_surface_count(): var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, {"hull": hull, "glass": ball, "lamp": lamp}.get(nm, inner_)); if nm in ["bubble", "pool", "halo", "line", "pulse"] or nm.begins_with("on_"): mi.visible = mi.mesh.get_surface_count() > 1
-		b.position = Vector3(0, S + float(_env("FLOAT", "0.55")), 0); things.hull = hull; things.ball = ball; (WetBody.of(b, [hull, inner_], 0.11).drops()); (WetBody.ball(b, [ball, within], 0.10, VesselRig.WINDOW)); RenderingServer.global_shader_parameter_set("ship_lens", Vector4(b.position.x, b.position.y, b.position.z, VesselRig.WINDOW))
+		b.position = Vector3(0, S + float(_env("FLOAT", "-0.15")), 0); things.hull = hull; things.ball = ball; (WetBody.of(b, [hull, inner_], 0.11).drops()); (WetBody.ball(b, [ball, within], 0.10, VesselRig.WINDOW)); RenderingServer.global_shader_parameter_set("ship_lens", Vector4(b.position.x, b.position.y, b.position.z, VesselRig.WINDOW))
 		
 	if "girl" in what:      # as she was made, chest deep
 		her = load("res://adapters/godot/girl_model.gd").new(); root.add_child(her); her.position = Vector3(-2.6, S - float(_env("HER", "0.75")), 0.6)
 		for mi: GeometryInstance3D in her.find_children("*", "GeometryInstance3D", true, false): mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1)
+	if "rock" in what:      # one of the game's own rocks, made small, half out of the sea
+		var rocks := DressCell.new(); rocks.setup(ScenePlace.LAYOUT, ScenePlace.PIECES); var pc := _env("ROCK", "v8_head_tall_c"); var skin := rocks._baked_material(pc, "shell") as ShaderMaterial; var g := (load(rocks._bake_dir(pc).path_join(pc + ".glb")) as PackedScene).instantiate(); var src: MeshInstance3D = g.find_children("*", "MeshInstance3D", true, false)[0]
+		var r := MeshInstance3D.new(); r.mesh = src.mesh; r.material_override = skin; root.add_child(r); var k := float(_env("ROCK_K", "0.2")); var mid := r.mesh.get_aabb().get_center(); r.transform = Transform3D(Basis.from_euler(Vector3(0, 0.6, 0)).scaled(Vector3.ONE * k), Vector3.ZERO); r.position = Vector3(-6.0, S + float(_env("ROCK_UP", "-0.1")), -3.0) - r.basis * mid; things.rock = r; (WetBody.of(r, [skin], 0.09)); g.free(); rocks.free()
 	if "atlas" in what:
 		var a := Node3D.new(); root.add_child(a); things.atlas = a; var n := (load("res://assets/atlas/atlas_0.glb") as PackedScene).instantiate(); a.add_child(n); var m: ShaderMaterial = preload("res://adapters/godot/atlas.gd").paint("res://assets/atlas/atlas_0"); AtlasRig.new(n); things.skin = m
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.material_override = m; mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1)
 		a.position = Vector3(3.4, S + 0.75, 1.2); a.rotation.y = 0.9; (WetBody.of(a, [m], 0.025).drops(50, 10))
 func _scan(first := false) -> void:
 	for f in DirAccess.get_files_at("res://look"):
-		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f in ["sea_top.gdshader", "sea_under.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader", "girl_light.gdshader", "girl_hair.gdshader"]): continue
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f in ["sea_top.gdshader", "sea_under.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader", "girl_light.gdshader", "girl_hair.gdshader", "rock_surface.gdshader"]): continue
 		var c := FileAccess.get_file_as_string("res://look/" + f); if seen_.get(f, "") == c: continue
 		seen_[f] = c; if not first: load("res://look/" + f).code = c; for q in WetBody._coats: WetBody._coats[q].code = q.code.replace("shader_type spatial;", "shader_type spatial;\n" + WetBody.DEFINE)
 		if not first: print("LAB read ", f)
@@ -43,9 +46,9 @@ func _aim(c: Array) -> void:
 	var b := Basis(Vector3.UP, deg_to_rad(float(_env("TURN", "60")))) if c[0].x == 0.0 else Basis.IDENTITY; var y := Vector3(0, S, 0); cam.look_at_from_position(y + b * (c[0] as Vector3), y + b * (c[1] as Vector3), Vector3.UP); wr.set_fov(c[2]); wr.apply(cam.global_position.y); var see := -cam.global_basis.z; wr.view_adapt(see.y, 40.0, S - cam.global_position.y, -1.0, see)
 func _process(d: float) -> bool:
 	t += d; _play(d)
-	if wait > 0: wait -= 1; return false
+	if wait > 0: wait -= 1; root.scaling_3d_scale = 1.0 if wait < 8 or Engine.get_frames_drawn() < 50 else 0.12; return false      # (what runs before the picture is drawn small: the sea's height is read back from the card, so it must be drawn)
 	if not job.is_empty():
-		root.get_texture().get_image().save_png(job.file); print("LAB saved ", job.file, " ", Time.get_ticks_msec() / 1000); job = {}
+		root.get_texture().get_image().save_png(job.file); print("LAB saved ", job.file, " ", Time.get_ticks_msec() / 1000); var q := Vector3(-6, 0, -3); print("LAB level %.3f still %.3f at rock %.3f (fft %.3f) eye_wave %.3f" % [wr.water.level, S, wr._wet_level(q.x, q.z), wr._surface.fft.height_at(q.x, q.z), wr._eye_wave]); job = {}
 		if film > 0: film -= 1; shot += 1; job = {"file": "%s/f_%s_%04d.png" % [_env("OUT", _env("LIVE", "/tmp")), cam_now, shot]}; return false
 		film = film_n; shot = 0
 	if jobs.is_empty():
@@ -60,7 +63,16 @@ func _process(d: float) -> bool:
 		for c in o.get("cams", [] if o.has("at") else ["sea"]): jobs.append("%s:%s" % [c, o.get("name", "a")])
 	var q: PackedStringArray = (jobs.pop_front() as String).split(":"); cam_now = q[0]; _aim(extra.get(q[0], CAMS.get(q[0], CAMS.sea))); wait = 4 + int(run * 30.0); run = 0.0; job = {"file": "%s/%s_%s.png" % [_env("OUT", _env("LIVE", "/tmp")), q[1] if q.size() > 1 else _env("NAME", "a"), q[0]]}
 	return false
+## what floats rides the sea: it follows the water under it, slowly as a heavy thing does, and leans with it (RIDE=0: it hangs where it was put). So each wave runs up its side and falls off again
+var heave := 0.0; var heave_v := 0.0; var leans := Vector3.UP
+func _ride(d: float) -> void:
+	var b: Node3D = things.get("ship"); if b == null or _env("RIDE", "1") == "0": return
+	var p := b.position; var h: Array = [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1.6), Vector2(0, -1.6)].map(func(q: Vector2) -> float: return wr._wet_level(p.x + q.x, p.z + q.y)); var to: float = (h[0] + h[1] + h[2] + h[3]) * 0.25
+	if heave == 0.0 or absf(to - heave) > 3.0: heave = to
+	heave_v += ((to - heave) * 14.0 - heave_v * 3.2) * d; heave += heave_v * d; leans = leans.lerp(Vector3(float(h[1]) - float(h[0]), 2.0, (float(h[3]) - float(h[2])) * 0.62).normalized(), minf(d * 1.6, 1.0)).normalized()
+	b.transform = Transform3D(Basis(Quaternion(Vector3.UP, leans)), Vector3(p.x, heave + float(_env("FLOAT", "-0.15")), p.z)); RenderingServer.global_shader_parameter_set("ship_lens", Vector4(p.x, b.position.y, p.z, VesselRig.WINDOW))
 func _play(d: float) -> void:
+	_ride(d)
 	if her != null and wait > 0:
 		var o := {}; for k in her.rest: o[k] = Transform3D(Basis(Vector3.UP, 0.0), her.position) * (her.rest[k] as Transform3D)
 		her.apply(o)

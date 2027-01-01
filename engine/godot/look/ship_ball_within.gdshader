@@ -29,7 +29,7 @@ void fragment() {
 	c += cast_light(soft) * made * 0.7 * cast_joint(-n, length(fwidth(n)) * 0.7);
 	if (pane_n > 0) { vec3 V = normalize(wpos - INV_VIEW_MATRIX[3].xyz); vec2 h = pane_lines(at, length(fwidth(at)) * 0.7, normalize((water_sun_w - V) * mat3(MODEL_MATRIX))) * worn_k * smoothstep(0.94, 0.78, dot(-n, ahead)); c += soft * (0.40 * h.x + 1.2 * h.y); }
 #ifdef WET
-	vec3 V_ = wpos - INV_VIEW_MATRIX[3].xyz; float far_ = length(V_); V_ /= max(far_, 1e-3); vec4 w_ = wet_glass(at, -n, mat3(MODEL_MATRIX), V_, far_ * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(sqrt(abs(dot(up, V_))), 0.35)) * smoothstep(-0.02, 0.03, wpos.y - water_y); c = c * (1.0 - w_.a) + w_.rgb; ALPHA = w_.a;
+	vec3 V_ = wpos - INV_VIEW_MATRIX[3].xyz; float far_ = length(V_); V_ /= max(far_, 1e-3); vec4 w_ = wet_glass(at, -n, mat3(MODEL_MATRIX), V_, far_ * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(sqrt(abs(dot(up, V_))), 0.35)) * smoothstep(-0.02, 0.03, wpos.y - wet_sea_y(wpos)); c = c * (1.0 - w_.a) + w_.rgb; ALPHA = w_.a;
 #endif
 	ALBEDO = water_exposure * c;
 }

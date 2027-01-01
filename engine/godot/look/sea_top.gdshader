@@ -128,6 +128,7 @@ float fresnel_air(float ci) {          // unpolarised, air -> water, n 1.333
 // the share of a low light that the sea sends to the eye along its path (0.16.0, below): dz = the slope it takes less the drawn one, s2 = how far the undrawn ripples spread round it, hz = the facet's own height, vz the eye's
 float path_law(vec2 dz, float s2, float hz, float vz, float sv) { return pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(vz, 0.0), 0.5 * sv + 0.02) * pow(max(hz, 0.2), 4.0)); }
 void fragment() {
+	if (ship_lens.w > 0.0) { vec3 ship_ = sea_gdt(wi) - ship_lens.xyz; if (dot(ship_, ship_) < ship_lens.w * ship_lens.w * 0.985) discard; }      // in the ship's glass ball is air, when she lies half out of the sea too (Gary, 2 Jan 2027: the water ran through the cabin)
 #if defined(WHITE_HOLE) && (!defined(WHITE_VEIL) || defined(WHITE_EVENTS))      // (a storm holds no recorded events; asked for all twelve at every pixel, for nothing)
 	if (ww_taken(still)) discard;      // a recorded event draws the sea here
 #endif

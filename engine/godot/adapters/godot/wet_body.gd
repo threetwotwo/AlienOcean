@@ -1,4 +1,4 @@
-## Wet body 0.1.0 (1 Jan 2027, thread "Make rain and wet surfaces real"; Gary: "We need wet surfaces sim. For water/rain."): the water on one thing's skin: rain wets it, the sea soaks it, it runs off, drips and dries.
+## Wet body 0.2.0 (1 Jan 2027, thread "Make rain and wet surfaces real"; Gary: "We need wet surfaces sim. For water/rain."): the water on one thing's skin: rain wets it, the sea soaks it, it runs off, drips and dries.
 ##   var w := WetBody.of(root, [materials], 0.10)      cells of 10 cm; root = the node whose axes the water goes with; its materials read the water (look/wet.gdshaderinc, in programs written for it: see coat())
 ##   w.tick(dt, sea_level_callable)                    each picture; costs nothing while the thing is dry and it does not rain, or while the eye is under water
 ## The sum is done on the graphics chip (look/wet_body.glsl), 5 to 20 thousand cells, TICKS times a second. The shape is read once from the thing's own mesh.
@@ -11,7 +11,7 @@ var root: Node3D; var mats: Array = []; var cell := 0.1; var org := Vector3.ZERO
 var _skin: ImageTexture3D; var _out := Texture3DRD.new(); var _due := 0.0; var _wet_until := -1.0; var _t := 0.0; var _start := true; var _soaked := false; var _dry := {}; var _rd := {}; var skin_points := PackedVector3Array(); var skin_ways := PackedVector3Array()
 static var _coats := {}; static var all: Array[WetBody] = []
 var _from := []; var _reach := 0.0; var _mid := Vector3.ZERO; var _drops := Vector2i.ZERO; var wet := Vector2.ZERO      # what it is shaped from, when the sea first lets it go; wet: held, running, of a soft thing
-var _hit := PackedByteArray(); var hits: MeshInstance3D = null; var _awash := -1e9      # what leaps off it and drips from it (look/wet_hits.gdshader); when the sea last reached it
+var _hit := PackedByteArray(); var hits: MeshInstance3D = null; var _wash := Vector2(-9.0, 99.0); var _awash := -1e9      # what leaps off it and drips from it (look/wet_hits.gdshader); when the sea last reached it
 
 ## the same program with its wet part written in
 static func coat(sh: Shader) -> Shader:
@@ -19,7 +19,7 @@ static func coat(sh: Shader) -> Shader:
 	return _coats[sh]
 
 static func of(root_: Node3D, mats_: Array, cell_: float, meshes: Array = []) -> WetBody:
-	var w := WetBody.new(); w.root = root_; w.mats = mats_; w.cell = cell_; w._from = meshes if not meshes.is_empty() else root_.find_children("*", "MeshInstance3D", true, false); all.append(w); return w
+	var w := WetBody.new(); w.root = root_; w.mats = mats_; w.cell = cell_; w._from = meshes if not meshes.is_empty() else root_.find_children("*", "MeshInstance3D", true, false) + ([root_] if root_ is MeshInstance3D else []); all.append(w); return w
 ## a thing that bends as it moves (the girl): one number for all of it. reach: how far it reaches from root, m
 static func soft(root_: Node3D, mats_: Array, reach: float, mid := Vector3.ZERO) -> WetBody: var w := WetBody.new(); w._mid = mid; w.root = root_; w.mats = mats_; w._reach = reach; all.append(w); return w
 ## all there is, each picture (adapters/godot/world_root.gd)
@@ -70,6 +70,7 @@ func _shape() -> void:
 	for mi: MeshInstance3D in meshes:
 		if mi.mesh == null: continue
 		var x := Transform3D.IDENTITY; var up: Node3D = mi; while up != root and up != null: x = up.transform * x; up = up.get_parent() as Node3D
+		if root.is_inside_tree(): x = Transform3D(Basis.from_scale(root.global_basis.get_scale())) * x      # (the cells are metres, however large the thing was made)
 		for s in mi.mesh.get_surface_count():
 			var a := mi.mesh.surface_get_arrays(s); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size())); v = x * v; var box := x * mi.mesh.get_aabb(); lo = lo.min(box.position); hi = hi.max(box.end); tris.append([v, x.basis, nr, ix])
 	org = lo - Vector3.ONE * cell * 1.5; n = Vector3i(((hi - org) / cell).ceil()) + Vector3i.ONE * 2; n = n.clamp(Vector3i.ONE * 4, Vector3i.ONE * 64); var sum := PackedVector3Array(); sum.resize(n.x * n.y * n.z); var hit := PackedByteArray(); hit.resize(sum.size()); var first := PackedVector3Array(); first.resize(sum.size())
@@ -96,22 +97,27 @@ func _shape() -> void:
 ## water_y: Callable(x, z) -> m; see: the eye is over the water
 func tick(dt: float, water_y: Callable, see: bool) -> void:
 	_t += dt; if not ON or not is_instance_valid(root): return
-	var p := root.global_position + _mid; var y: float = water_y.call(p.x, p.z); var half := _reach if _reach > 0.0 else 3.5 if not _from.is_empty() else Vector3(n).length() * cell * 0.5; var rain := Rain.now.hard() if Rain.now else 0.0
+	var p := root.global_position + (_mid if _reach > 0.0 or n == Vector3i.ONE else root.global_basis.orthonormalized() * (org + Vector3(n) * cell * 0.5)); var y: float = water_y.call(p.x, p.z); var half := _reach if _reach > 0.0 else 3.5 if not _from.is_empty() else Vector3(n).length() * cell * 0.5; var rain := Rain.now.hard() if Rain.now else 0.0
 	if p.y - half < y: _awash = _t if p.y + half * 0.3 < y or _awash < -1e8 and p.y < y else _awash
 	if rain > 0.0 or p.y - half < y: _wet_until = _t + 150.0
 	if p.y + half * 0.5 < y: _soaked = true      # all of it is under: nothing is worked out down there, it comes up wet all over
 	var want := see and p.y + half > y; if want != live:
 		if want and not _from.is_empty(): _shape(); if _drops != Vector2i.ZERO: _make_drops(_drops.x, _drops.y)
 		_wear(want)
+	var e := clampf(half * 0.5, 0.2, 2.0); var sx := 0.0; var sz := 0.0
+	if live:
+		sx = (float(water_y.call(p.x + e, p.z)) - float(water_y.call(p.x - e, p.z))) / (2.0 * e); sz = (float(water_y.call(p.x, p.z + e)) - float(water_y.call(p.x, p.z - e))) / (2.0 * e)
+		for m: ShaderMaterial in mats: m.set_shader_parameter("wet_sea", Vector3(sx, sz, y - sx * p.x - sz * p.z))
 	if _reach > 0.0:
 		var under := clampf((y - p.y) / _reach + 0.5, 0.0, 1.0); var way := minf(dt * 2.0, 1.0); wet.y = maxf(wet.y * exp(-dt / 7.0), maxf(under if under > 0.45 else 0.0, rain * 0.6)); wet.x = clampf(wet.x + dt * (0.5 * rain - (0.0 if rain > 0.05 else DRIES * 0.6)), 0.0, 1.0); if under > 0.45: wet.x = lerpf(wet.x, 1.0, way)
-		if live: for m: ShaderMaterial in mats: m.set_shader_parameter("wet_own", wet)
+		var lv_ := y - p.y; _wash.y += dt; if lv_ >= _wash.x or sqrt(maxf(_wash.x - lv_, 0.0) / (1.26 * maxf(_wash.y, 0.02))) < 0.35: _wash = Vector2(lv_, 0.0)      # (a lower wave counts once the sheet of the higher one has run off there)
+		if live: for m: ShaderMaterial in mats: m.set_shader_parameter("wet_own", wet); m.set_shader_parameter("wet_wash", Vector2(p.y + _wash.x, _wash.y))
 		return
 	if hits != null: var run := maxf(rain * 0.7, exp(-(_t - _awash) / 9.0)); hits.visible = live and run > 0.02; if hits.visible: (hits.material_override as ShaderMaterial).set_shader_parameter("drip", run)
 	if not live or _t > _wet_until: _due = 0.0; return
 	_due += dt; if _due < 1.0 / TICKS: return
-	var b := root.global_basis.orthonormalized().inverse(); var d := b * Vector3.DOWN; var f := Vector3(Rain.now.lean.x, -1.0, Rain.now.lean.y).normalized() if Rain.now else Vector3.DOWN; f = b * f; var e := 0.5; var sl := Vector3(float(water_y.call(p.x - e, p.z)) - float(water_y.call(p.x + e, p.z)), 2.0 * e, float(water_y.call(p.x, p.z - e)) - float(water_y.call(p.x, p.z + e))).normalized()
-	var lv := b * sl; var at := lv.dot(b * (Vector3(p.x, y, p.z) - p) - org) / cell; var dry := DRIES * (1.0 + 0.12 * wind) * (0.0 if rain > 0.05 else 1.0)
+	var b := root.global_basis.orthonormalized().inverse(); var d := b * Vector3.DOWN; var f := Vector3(Rain.now.lean.x, -1.0, Rain.now.lean.y).normalized() if Rain.now else Vector3.DOWN; f = b * f; var sl := Vector3(-sx, 1.0, -sz).normalized()
+	var lv := b * sl; var at := lv.dot(b * (Vector3(p.x, y, p.z) - root.global_position) - org) / cell; var dry := DRIES * (1.0 + 0.12 * wind) * (0.0 if rain > 0.05 else 1.0)
 	RenderingServer.call_on_render_thread(_step.bind(PackedFloat32Array([d.x, d.y, d.z, 0.0, f.x, f.y, f.z, rain * WETS, lv.x, lv.y, lv.z, at, minf(_due, 0.2), dry, cell, 2.0 if _soaked else 1.0 if _start else 0.0]))); _due = 0.0; _start = false; _soaked = false
 func _wear(yes: bool) -> void:
 	live = yes

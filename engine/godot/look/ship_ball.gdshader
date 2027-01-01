@@ -75,7 +75,7 @@ void fragment() {
 	if (pane_n > 0) { vec2 h = pane_lines(on_ball, length(fwidth(on_ball)) * 0.7, normalize(normalize(water_sun_w - V) * mat3(MODEL_MATRIX))) * smoothstep(1.0, 0.90, s) * worn_k; col += soft * (0.30 * h.x + 0.9 * h.y) * under; }
 	float hides = clamp(k + l * 0.4, 0.0, 1.0);
 #ifdef WET
-	mat3 own_ = mat3(MODEL_MATRIX); vec3 n_ = N * own_; vec4 w_ = wet_glass(n_ * R, n_, own_, V, far * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(sqrt(c), 0.35)) * (1.0 - under); col = col * (1.0 - w_.a) + w_.rgb; hides = mix(hides, 1.0, w_.a);
+	mat3 own_ = mat3(MODEL_MATRIX); vec3 n_ = N * own_; vec4 w_ = wet_glass(n_ * R, n_, own_, V, far * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(sqrt(c), 0.35)) * smoothstep(-0.02, 0.03, wpos.y - wet_sea_y(wpos)); col = col * (1.0 - w_.a) + w_.rgb; hides = mix(hides, 1.0, w_.a);
 #endif
 	ALBEDO = col * water_exposure * whole; ALPHA = hides * whole;
 }

@@ -122,7 +122,7 @@ void fragment() {
 	NORMAL = normalize(normalize(mix(NORMAL, normalize(v_vol), whole * mix(1.0, loose, smoothstep(0.30, 0.85, UV.y)) * soft_k)) + normalize(cross(tv, VIEW)) * dot(s, mix(vec3(0.55, 0.50, 0.35), vec3(0.34, 0.20, 0.10), soft_k)));
 	vec3 base = v_col * (1.0 + streak * 2.0 * mix(g, dot(s, vec3(0.34, 0.26, 0.16)), soft_k)) * mix(vec3(1.0), tone * mix(1.0 - root_deep, 1.0, smoothstep(0.0, 0.45, UV.y)) * mix(vec3(1.0), tip_tone, tip) * mix(gap, 1.0, max(smoothstep(0.05, 0.62, face_), 0.7 * tip)) * mix(1.0 - under, 1.0, smoothstep(0.86, 1.02, v_in)), soft_k); base *= mix(vec3(1.0), pow(vec3(v_shut), vec3(0.85, 1.05, 1.2)), shut_k); SPECULAR = 0.0; ROUGHNESS = 0.6;
 #ifdef WET      // wet hair: dark, in hanks that stick together, and bright along its bend
-	float above_ = smoothstep(-0.02, 0.03, wpos.y - water_y), held_ = wet_own.x * above_; base *= mix(vec3(1.0), 0.66 + 0.30 * base, held_);
+	float above_ = smoothstep(-0.02, 0.03, wpos.y - wet_sea_y(wpos)), held_ = wet_own.x * above_; base *= mix(vec3(1.0), 0.66 + 0.30 * base, held_);
 #endif
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float sa = screen_ao(SCREEN_UV);
 	vec3 rim = water_rim_k * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * mix(base * 4.0, vec3(1.0), 0.3) * w_fill_at(z, 1.0); vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0);
