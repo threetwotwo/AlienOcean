@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, calm garden thread): the foxfaces are cast in the garden; the scan finds them
+- IN THE GAME on Gary's card of 29 Dec, 15:38 Bangkok: "Yes, put them in". Their minds and place: the ecosystem thread's entry of 29 Dec below.
+- `field_kit.gd` + `observe_camera.gd` `seconds_of`: Atlas is told of a species after NEED seconds of good film of it in all; a clip in the log is still of one doing. WHY: an animal that changed what it did twice made her film 17 s.
+- `camera_rig.gd` `LEAN_NEAR`, `LEAN_LONG`: what the scan's view looks at farther than 2.4 m from the lens gets a longer lens (at most 0.55 of the width), so a fish 4 m off fills 16 % of the picture instead of 9. Nearer than that nothing changes (the snapper).
+- `tools/foxface_film.gd`: the find, played, for films. `tests/test_foxfaces_garden.gd` now uses the garden itself.
+
 ## 0.6.0-dev (29 Dec 2026, coral trees thread): the kept sun shade is really there when a place opens
 - What you will see: things more than about 30 m away get their sun again. Since the kept shade was switched on (29 Dec) part of them stood in full shade. In play it is small, for most places begin far from their level's middle: at the coral trees .8 % of the first view and 1.5 % of the arrival view were darker by more than 12 of 255. A tool that jumps its camera about the middle of a level saw far more (18 %), with straight edges and a fine hatching.
 - Root: the 256 tiles that `KeptShade.at_once` asks for while a place loads were never drawn. Their cameras were children of the window's viewport, `FirstPicture.rest` switches that off, and Godot draws no child of a viewport that is off (`renderer_viewport.cpp`, `_sort_active_viewports`). They counted as ready when asked for, and 0 in the picture reads as "something stands right at the sun".
@@ -124,11 +130,11 @@
 - `tools/girl_light/skin_touch.py` (new, called by `skin_paint.py`), `suit_fine/shut_in.py` (new, once on girl.glb): the blue of COLOR_0 on her brows is 0.3 now, not 1; what looks for her brows by it takes everything over 0.2 (`tests/test_brow_trail.gd`).
 - `adapters/godot/girl_model.gd` FINISH: `turn_k` .35 (skin), .4 (hands). Assets: light_r25.
 
-## 0.6.0-dev (29 Dec 2026, ecosystem thread): a pair of foxfaces for behind the stone wave (NOT in the game: no place casts them)
+## 0.6.0-dev (29 Dec 2026, ecosystem thread): a pair of foxfaces for behind the stone wave (in the game since 1 Jan)
 - `core/m35_lives/shy_pair.gd` 0.1.0, a mind "shy" of `blockout/blockout_dwell.gd`, on `couple.gd`: two that never come to look at her. They hang before the open water, a sign through the arch; when she has come near, one stops, nose down, spines up, side to her, its mate a moment later; faster than .9 m/s they go behind the fans. `study(id)` holds one still, side to her, for Atlas's scan; `broadside(id)` says which way it turns. `spines(i)` raises the back fin.
 - `core/m35_lives/couple.gd`: a pair that turned with one fish at each end of a short row asked for a crack beyond the row.
 - `tools/blockout/couple_place.gd`: words `len`, `under`, `camera`, `hidden`; room for the mouth in the crack and .52 m round the hiding place (they overshoot by up to 2 cm, in flight by more).
-- `world_dress/calm_garden_foxfaces.json`, `sandboxes/grey_foxfaces/` (pass numbers `PASS.md`, the garden with them `garden_foxfaces.json`), `tests/test_shy_pair.gd`, `tests/test_foxfaces_garden.gd`.
+- `world_dress/calm_garden_foxfaces.json`, `sandboxes/grey_foxfaces/` (pass numbers `PASS.md`), `tests/test_shy_pair.gd`, `tests/test_foxfaces_garden.gd`.
 
 ## 0.6.0-dev (29 Dec 2026, garden picture thread): the stone wave; only stones that touch are joined
 - `adapters/godot/scene_place.gd` `_meet()`: two stones are joined where their skins come within half a metre of each other (`MEET`, read from the other's block of distances), with the stone they touch most; before, all whose boxes met were joined with the biggest box. A joined stone needs a skin of its own (208 bytes of the 64 KB that a Mac takes in one picture): the wave's wide box joined 19 stones, and the calm garden's fullest picture took 49.6 KB. Its light copy for the maps wears the joined skin too, so the shared one is no longer handed over beside it. With the wave: 45.4 KB, without it 45.2.
