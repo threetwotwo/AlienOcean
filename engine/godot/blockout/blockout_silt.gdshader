@@ -1,4 +1,4 @@
-// Blockout silt 0.2.0 (22 Dec 2026): one soft ball of stirred sand. INSTANCE_CUSTOM.x = how thick it is, 0..1,
+// Blockout silt 0.3.0 (26 Dec 2026): one soft ball of stirred sand. INSTANCE_CUSTOM.x = how thick it is, 0..1,
 // .y = its own number, so no two billow alike, .z = how much it hangs in shade (0 = in the sun). Drawn after the
 // underwater view, which repaints the whole screen, so it carries the water's part itself: lit like the floor it came from
 // (w_floor_nits), dimmed by the water on the way, plus the water's own glow (as look/bubble.gdshader does).
