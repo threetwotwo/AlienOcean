@@ -6,7 +6,7 @@ day the milestone was reached.
 
 ## The First Cave's rocks keep their form out of the sun (2 Jan 2027, caves thread)
 - What you will see: up close and in the shade, moss stands up in soft cushions and the stone is a little crisper. Nothing changes in other places.
-- Root: relief (the moss's tufts, the rock's baked bumps) bent only the sun's light; the soft light knew the broad form alone, and in a cave most rock lies out of the sun. Now it falls on both (`look/rock_surface.gdshader` shade_form). The finest tufts looked woven in it and leave three times as early.
+- Root: relief (the moss's tufts, the rock's baked bumps) bent only the sun's light; the soft light knew the broad form alone, and in a cave most rock lies out of the sun. Now it falls on both (`look/rock_surface.gdshader` shade_form). The finest tufts looked woven in it and leave three times as early; a moss edge is drawn no steeper than `moss_steep` .3, or it stood there as small stairs.
 - Per level: `"stones": {"form": 1}` in its profile; `AO_STONE_FORM=0` = as before. About 1 % more work per dot of moss rock (m1_weight).
 
 ## Moss on sunny rock no longer breaks into dots (2 Jan 2027, caves thread)

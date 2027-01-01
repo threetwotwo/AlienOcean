@@ -36,7 +36,7 @@ uniform float use_bake_bc = 0.0;
 uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float use_rc = 0.0; uniform float shade_form = 0.0;      // 1 = the soft light falls on every bump the sun falls on (a cave: most of it lies out of the sun); 0 = on the broad form alone
 #ifdef MOSS      // what grows on a rock in a dim place (tools/reef/kit/cave_moss.py): a program of its own (scene_place.gd _mossy), so no other rock carries it. The fourth channel of the rock's own map: .5 = bare, above it turf, below it crust, the farther the thicker. Small stones lie any side up: moss_up is that value for whatever faces up
-uniform float moss_k = 1.0; uniform float moss_up = 0.0; uniform float moss_high = 0.04; uniform float moss_fine = 1.0; uniform sampler2D moss_map : filter_linear_mipmap, repeat_disable; uniform float moss_own = 0.0;      // 1 = this rock has a map of its own for it, as the fourth channel (tools/reef/kit/moss.py: the thin film that runs out from under raised moss)
+uniform float moss_k = 1.0; uniform float moss_up = 0.0; uniform float moss_high = 0.04; uniform float moss_fine = 1.0; uniform float moss_steep = 0.3; uniform sampler2D moss_map : filter_linear_mipmap, repeat_disable; uniform float moss_own = 0.0;      // 1 = this rock has a map of its own for it, as the fourth channel (tools/reef/kit/moss.py: the thin film that runs out from under raised moss)
 const float MOSS_NEAR = 9.0, MOSS_MOST = 0.9;
 uniform vec3 moss_turf = vec3(0.112, 0.104, 0.045); uniform vec3 moss_turf_deep = vec3(0.040, 0.040, 0.019);
 const vec3 MOSS_CRUST = vec3(0.130, 0.069, 0.069), MOSS_CRUST_DEEP = vec3(0.060, 0.025, 0.027);
@@ -270,7 +270,8 @@ void fragment() {
 		// each size of tuft leaves before a dot is as wide as half of it: finer than that the slope between two dots is chance, and the sunny side broke into light and dark dots (2 Jan 2027)
 		if (near > 0.0 && thick > 0.02) { vec3 q = wpos * 11.0, fit = 1.0 - smoothstep(vec3(0.5), vec3(1.8), pm * vec3(60.0, 230.0, 700.0)); tuft = 0.5 + 0.35 * fit.x * (moss_field(q) - 0.5); if (fit.y > 0.0) tuft += 0.45 * fit.y * (moss_field(q.yzx * 3.7 + 2.1 * moss_field(q * 1.9)) - 0.5) + 1.6 * fit.y * (tile_h - 0.5); if (fit.z > 0.0) tuft += 0.35 * fit.z * (moss_field(q * 9.3 + 3.0 * moss_field(q.zxy * 5.1)) - 0.5); }
 		float has = smoothstep(0.04, 0.75, thick + 0.5 * near * (tuft - 0.5) * smoothstep(0.02, 0.2, thick)), tone = clamp(0.5 + 1.6 * (rc0.g - 0.5) + 0.5 * (rc0.r - 0.4) + (1.7 - 0.8 * near) * (thick - 0.76) + 0.9 * near * (tuft - 0.5), 0.0, 1.0);
-		if (near > 0.0) { float h = moss_high * near * smoothstep(0.0, 0.6, has) * (0.5 + 0.5 * thick + 0.8 * (tuft - 0.5)); vec3 r1 = cross(dpy, NORMAL), r2 = cross(NORMAL, dpx); float det = dot(dpx, r1); NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }
+		if (near > 0.0) { float h = moss_high * near * smoothstep(0.0, 0.6, has) * (0.5 + 0.5 * thick + 0.8 * (tuft - 0.5)); vec3 r1 = cross(dpy, NORMAL), r2 = cross(NORMAL, dpx); float det = dot(dpx, r1); vec3 lean = dFdx(h) * r1 + dFdy(h) * r2; lean /= sqrt(1.0 + shade_form * dot(lean, lean) / max(moss_steep * moss_steep * det * det, 1e-20)); NORMAL = normalize(abs(det) * NORMAL - sign(det) * lean);      // where thin moss ends its edge is a cliff finer than a dot, read two dots at a time: in the soft light it stood there as small stairs. No steeper than moss_steep
+		 }
 		alb *= 1.0 - 0.22 * near * smoothstep(0.0, 0.30, thick) * (1.0 - has);      // the stone right beside it lies in its shade
 		alb = mix(alb, mix(mix(MOSS_CRUST_DEEP, MOSS_CRUST, tone), mix(moss_turf_deep, moss_turf, tone), turf) * mix(0.55, 1.0, ao_c), moss_k * MOSS_MOST * has);
 	}
