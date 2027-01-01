@@ -49,6 +49,6 @@ Planted: `--fault same` (all bite as the snapper), `--fault air` (nobody swims d
 
 ## Breathing (28 Dec 2026)
 
-Key `breath`: hz (breaths a second at rest), jaw, throat, cover (shares of its reach), lag (how far the covers follow the mouth, breaths), work (share of a breath that is movement), ram + ajar (from this speed on it stops pumping and holds its mouth so far open). All ESTIMATE.
+Key `breath`: hz (breaths a second at rest), jaw, throat, cover (shares of its reach), lag (how far the covers follow the mouth, breaths), work (share of a breath that is movement), ram + ajar (from this speed on it stops pumping and holds its mouth so far open), rest (how far open the mouth stands between breaths, share of its reach; unsaid 0.06). All ESTIMATE.
 Searched for counted breaths at rest: none found for our fifteen. Found: striped bass and bluefish of 25 cm stop pumping at about 38 and 27 cm/s, some 1.1 to 1.5 lengths a second ([Freadman 1981](https://cob.silverchair.com/jeb/article-pdf/90/1/253/3195040/jexbio_90_1_253.pdf)); a bluegill takes about one breath every second beat of its side fins ([Tytell & Alexander 2007](https://bpb-us-e1.wpmucdn.com/sites.harvard.edu/dist/6/58/files/2022/03/TytellAlexander2007.pdf)).
 Limits seen by a blind judge: over about .4 of its reach a clownfish's snout goes beaky; a throat sunk over about .7 shows a mauve strip under the snapper's chin (skin, for the maker).

@@ -330,7 +330,8 @@ def orbit_skin(C, V, on_skin, much=1.0, wall=None, brow=None, N=None):
         if not len(k): continue
         way = flat[k] / (rho[k, None] * r); a = way @ up; t = np.clip((a + 0.35) / 1.25, 0, 1); t = t * t * (3 - 2 * t); mix = lambda p: p[0] + (p[1] - p[0]) * t
         fwd = np.cross(up, n) if np.cross(up, n)[0] < 0 else np.cross(n, up); turn = np.arctan2(a, way @ fwd) + 0.35; notch = ORBIT_NOTCH[0] * np.exp(-(turn / ORBIT_NOTCH[1]) ** 2)
-        run = np.where(rho[k] > 1, 1 + np.hypot(rho[k] - 1, np.maximum(-h[k] / r - LEVEL, 0)), rho[k])      # how far off the rim along the skin: behind an eye on a turret the skin goes straight down, and all of its wall was drawn in and up as if it were the lip
+        down = np.maximum(-h[k] / r - LEVEL, 0) * (1 if wall is None else ~wall[k]); run = np.where(rho[k] > 1, 1 + np.hypot(rho[k] - 1, down), rho[k] + down)      # how far off the rim along the skin: behind an eye on a turret the skin goes straight down, and all of its wall was drawn in and up as if it were the lip (a row of the skin that runs in over the eye's circle goes on counting its depth there: left off at the circle, the brow had a step in it, two dark scratches over a longhorn cowfish's eye, 1 Jan)
+        # (the socket's own wall goes down too, but it hangs on the rim and goes where the rim goes: a hair outside the eye's circle it was taken for skin far off and stayed behind, folded under the brow, longhorn cowfish 1 Jan)
         s = lambda lo, hi: (lambda q: q * q * (3 - 2 * q))(np.clip((run - lo) / (hi - lo), 0, 1)); ball = e['shells'].get('dome'); rise = float((((np.asarray(ball['V'], float) - c) @ n).max()) / r) if ball else 0.0
         lean, crest, end = np.maximum(much * (mix(ORBIT_LEAN) - notch), 0.01), mix(ORBIT_CREST), mix(ORBIT_OUT); lip = much * mix(ORBIT_LIP)
         if brow:

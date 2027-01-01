@@ -399,6 +399,7 @@ uniform vec4 eye_foil = vec4(0.0);
 uniform float eye_foil_in = 0.6;        // where the sheet begins: the pupil's edge (share of the iris)
 uniform vec4 eye_hole = vec4(1.0, 0.0, 0.0, 2.0);      // the pupil's own outline: how much longer than tall, how its long way rises toward the snout (radians), how much narrower its front end is, and 2 = an oval, higher = a bar with blunt ends; maker eye_look/outline.py. 1, 0, 0, 2 = a circle
 uniform vec4 eye_flat = vec4(0.0, 1.0, 0.0, 0.0);      // an upper edge of its own on that outline (a boxfish's, a cowfish's: the iris hangs into the pupil from above): 1 / its height over the middle, what brings the area back, how it rises toward the snout, how it hangs in at its middle; 0, 1, 0, 0 = none
+uniform vec2 eye_lip_to = vec2(-0.75, 0.66);      // ... where it is strongest (x toward the snout, y up): behind and above as a rule; a cowfish's clear skin shows as a pale rim under its eye (record paint.eye.look.lip_to)
 uniform float eye_lip = 0.0;            // where clear skin runs over the eye's edge it shows as a soft pale line, strongest behind and above (record paint.eye.look.lip; Gary's moray close-ups, 28 Dec)
 uniform vec2 eye_point = vec2(0.0);     // the pupil's small point toward the snout: how much further out it lies there (share), where (radians over the snout); maker eye_look/maps.py pointed
 const float FOIL_CUP = 0.42;            // DEFAULT: how far the sheet leans toward the pupil at the iris's edge (slope): the light overhead is met under the pupil, as on the photos
@@ -1042,7 +1043,7 @@ void fragment() {
 			ALBEDO = mix(ALBEDO, gel, eye_past) * (1.0 - 0.8 * eye_clear); }
 		ALBEDO *= 1.0 - EYE_BROW * smoothstep(-0.15, 0.85, ep.y + 0.15 * ep.x * ep.x);
 		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * mix(1.0, 0.5 * eye_fold(ep.y, 0.35), eye_ring_on) * smoothstep(eye_socket.a < 1.0 ? 0.90 : 0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
-		if (eye_lip > 0.0) { float l = length(ep), way = dot(ep / max(l, 1e-3), vec2(-0.75, 0.66)); vec3 pale = mix(vec3(dot(eye_socket.rgb, vec3(0.2126, 0.7152, 0.0722))), eye_socket.rgb, 0.85) * 1.35 + vec3(0.03, 0.05, 0.065);
+		if (eye_lip > 0.0) { float l = length(ep), way = dot(ep / max(l, 1e-3), eye_lip_to); vec3 pale = mix(vec3(dot(eye_socket.rgb, vec3(0.2126, 0.7152, 0.0722))), eye_socket.rgb, 0.85) * 1.35 + vec3(0.03, 0.05, 0.065);
 			ALBEDO = mix(ALBEDO, pale, eye_lip * (0.15 + 0.85 * smoothstep(-0.7, 0.9, way)) * smoothstep(0.84, 0.95, l) * (1.0 - smoothstep(0.96, 1.0, l)) * (1.0 - eye_mirror)); }
 		float ring_skin = eye_socket.a < 1.0 ? eye_ring_on * smoothstep(0.80, 0.97, eye_r / eye_socket.a) : 0.0;      // (the ring is skin that lies under the clear layer: it takes the light as the skin beside it does. Lit by the dome's own lean its lower half looked down into the green water: a teal crescent under a snapper's eye, 28 Dec)
 		NORMAL = normalize(en + 0.5 * (1.0 - ring_skin) * (dome_n.x * et + mix(dome_n.y, max(dome_n.y, 0.0), eye_ring_on) * eb));      // (and the iris never leans down: the clear dome bends the light from above on to its lower half. Lit by the green water from below, a batfish's amber iris was green up to its middle, 28 Dec)

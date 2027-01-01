@@ -113,8 +113,7 @@ func _ready() -> void:
 	add_child(world_root); world_root.lit_anew.connect(func() -> void: _applied_hours = -INF)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	FirstPicture.rest(get_tree()); _build_lagoon(); KeptShade.take.call_deferred(lagoon); FirstPicture.rest(get_tree())
-	if use_sea and RenderingServer.get_rendering_device() != null:
-		sea = world_root.make_surface(); add_child(sea)
+	_make_sea()
 	streamer = StreamLoader.new(); streamer.name = "Streamer"; streamer.cells_dir = cells_dir; add_child(streamer)
 	world_root.streamer = streamer
 	streamer.ground_changed.connect(world_root.ground_changed)
@@ -404,9 +403,19 @@ var grey_toggle: Node = null                   # F7 grey mode (blockout/grey_mod
 var sky_share: SkyShare = null
 var level := {}                                # BlockoutLevel.build() result of kit_level
 
+## The level's light and ground first, then the sea (its programs are built once, with the level's own numbers), then the place. The sea brings the pictures that nearly every material reads (its waves, the floor seen from above, the
+## reef's light, the mirror). Made after the place, as until 1 Jan 2027, all that was there already was handed to the graphics card a second time, in one picture: 43 of the 64 KB a Mac takes, and more with every new thing in it.
+## AO_SEA_FIRST=0 = after the place, as before (tools/perf_runner/handover_count)
+func _take_level(ground: Dictionary) -> void:
+	world_root.take_level(ground)
+	if OS.get_environment("AO_SEA_FIRST") != "0": _make_sea()
+
+func _make_sea() -> void:
+	if use_sea and sea == null and RenderingServer.get_rendering_device() != null: sea = world_root.make_surface(); add_child(sea)
+
 func _build_lagoon() -> void:
 	if not kit_level.is_empty():
-		level = preload("res://blockout/blockout_level.gd").build(lagoon, kit_level, LagoonWaterField.SURFACE_Y, world_root.take_level)
+		level = preload("res://blockout/blockout_level.gd").build(lagoon, kit_level, LagoonWaterField.SURFACE_Y, _take_level)
 		spawn_feet = level.spawn; spawn_swim = true
 		schools.append_array(level.schools)
 		return
