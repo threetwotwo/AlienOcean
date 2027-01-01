@@ -11,6 +11,9 @@ day the milestone was reached.
 - HOW: `adapters/godot/rain.gd` (the rain round the eye; a mood's "rain" in mm an hour, `world_dress/sky/moods.json`), `adapters/godot/wet_body.gd` + `look/wet_body.glsl` (the water on a thing's skin, worked out in a small box of cells that goes with it) + `look/wet.gdshaderinc` (how it looks). One system for everything above the sea. Under water each thing wears its old program, so it costs nothing there.
 - Check: `tests/test_rain_wet.gd` (RW1 to RW6). Workbench: `tools/rain_lab.gd`. AO_WET=0 = without the wetness.
 - Weight on the M1: the sea from above 5,628 to 5,958 instructions, from below 9,791 to 10,068, the wet hull 17,898 to 22,977 (only over the water). Not timed on the Mac.
+## The loading check counts the game's own hand-overs only (2 Jan 2027, speed thread)
+- `tools/perf_runner/handover_count` said 71 KB (limit 64) for a very first start (grass thread). False alarm: Godot presses pictures small on a graphics device of its own, with a buffer of its own, and the check had added both up. Now each device is counted by itself. A cold start passes: 45.5 KB at most, none past the end on either device.
+- Next Mac run: `garden_sand31`, the sand's close ripples on and off (PR 1048), view `sand_close`.
 
 ## Her eye adjusts to the dark and back, by what she sees (1 Jan 2027, light thread; Gary's pick, 18:29Z)
 - What you will see: swimming into the First Cave it is dim at first, then opens up to the brightness you know in about three seconds. Coming out, the day is a little too bright for a moment, then settles. Open water, the sun, the night and the deep blue stay as they were.
