@@ -24,7 +24,7 @@ uniform float clock = 0.0;            // game time, wrapped (s)
 uniform float leaf_wide = 0.31;
 uniform float stem_r = 0.009;
 uniform float wet_shine = 3.0;
-uniform float wet_glow = 0.0;      // 0: a near leaf as on 1 Jan; 1: light comes through it unevenly and its skin is wet
+uniform float wet_glow = 1.0;      // 0: a near leaf as on 1 Jan; 1: light comes through it unevenly and its skin is wet
 uniform float bulb_r = 0.046;
 uniform sampler2D leaf_skin : filter_linear_mipmap_anisotropic, repeat_disable;      // four grown leaves (tools/kelp/grow_leaf.py): lean, thickness, edge
 uniform float ruffle = 0.045;         // m: how far the edges wave
@@ -181,7 +181,7 @@ void fragment() {
 		vec3 su = normalize(water_sun_w), sx = normalize(cross(su, vec3(0.3, 0.1, 1.0))), sy = cross(su, sx); vec2 q_ = vec2(dot(wpos, sx), dot(wpos, sy)) + 0.03 * vec2(sin(TIME * 0.6 + wpos.y), cos(TIME * 0.5 + wpos.x));
 		float cover = 0.62 * soft_(q_ * vec2(4.5, 10.0) + 300.0) + 0.38 * soft_(q_.yx * vec2(9.0, 21.0) + 500.0); lit_now = mix(1.0, mix(0.16, 1.30, smoothstep(0.38, 0.66, cover)), near_w);
 		v_pass = mix(v_pass, pow(v_pass, vec3(1.30, 1.18, 1.3)) * 1.15, near_w);      // thin and thick further apart
-		near_k = mix(near_k, 1.05, near_w); skin_k = mix(shade_k, 0.50 * shade_k, near_w);      // its skin sends little back: what is bright in it comes through
+		near_k = mix(near_k, 1.05, near_w); skin_k = mix(shade_k, mix(1.0, 0.50, smoothstep(0.03, 0.22, v_pass.g * deep_)) * shade_k, near_w);      // its skin sends little back: what is bright in it comes through
 	}
 #endif
 	float above = mix(0.55, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * mix(1.0, fold, 0.5) * (0.24 + 0.76 * deep_ * mix(0.5, 1.0, open_));      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
