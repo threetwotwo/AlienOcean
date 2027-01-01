@@ -22,6 +22,7 @@ JOIN = 0.024         # DEFAULT (SL): box, pout and stalk grow into each other ov
 TURN_POWER = 1.9     # DEFAULT: the edge turns in as a superellipse of this power (2 = a quarter circle)
 NEAR = 5             # DEFAULT: each stretch of the outline counts with its distance to the power -NEAR (field)
 ROOM = 0.5           # DEFAULT: nowhere is the section narrower than this share of the ellipse through its widest place (a needle's edge folds the cage)
+WIDTH_OFF = 0.0004   # DEFAULT (SL): the half-widths from above are given closely enough that the line between them is off by less
 STATIONS = (0.010, 0.34, 0.004), (0.34, 0.62, 0.02), (0.62, 0.985, 0.005)      # DEFAULT: from, to, step: close where the shape turns, wider along the box's middle
 
 
@@ -99,4 +100,10 @@ class Box:
             w = (w ** 4 + (ROOM * np.sqrt(1 - q ** 2) * w.max()) ** 4) ** 0.25; w[[0, -1]] = 0; hw = float(w.max()); wide.append([float(x), hw])
             secs.append(dict(u=round(float(x) * length, 4), w=[[round(float(a), 5), round(float(b), 5)] for a, b in zip(q[::3], w[::3] / hw)]))
         at = np.unique(np.round(np.r_[X[X < 0.010], np.arange(0.010, 0.10, 0.008), np.arange(0.10, 0.34, 0.015), np.arange(0.34, 0.70, 0.05), np.arange(0.70, 0.97, 0.0125)], 4))
+        W = np.array(wide); at = list(at)
+        while True:                              # a section is laid as its share of this width: where the line between two of these points leaves the read one, it slid (beside a tube of a mouth, whose face is ten times as wide .02 on: a sharp crest all round the tube's foot, 1 Jan 2027)
+            off = np.abs(np.interp(X, np.sort(at), np.interp(np.sort(at), *W.T)) - W[:, 1]) * ((X > 0.010) & (X < .97)); k = int(off.argmax())
+            if off[k] < WIDTH_OFF: break
+            at.append(float(X[k]))
+        at = np.unique(np.round(at, 4))
         return secs, [[0, tips[0]]] + [[round(float(x), 4), round(float(np.interp(x, *np.array(wide).T)), 5)] for x in at] + [[1.0, tips[1]]]

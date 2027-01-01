@@ -24,6 +24,11 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); if a.has("--fault"): fault = a[a.find("--fault") + 1]
 	_next()
 
+## in real time the two swims get different steps, and T2 then fails though nothing is wrong (2 Jan 2027, seen twice): say so at once
+func _process(dt: float) -> bool:
+	if absf(dt - 1.0 / 60.0) < 1e-5: return false
+	print("FAIL run it with --fixed-fps 60 (this step took %.4f s)" % dt); quit(2); return true
+
 func _next() -> void:
 	if g != null: g.queue_free(); g = null
 	if runs.size() == 2: _judge(); return

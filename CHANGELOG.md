@@ -4,6 +4,102 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hair, cleaned up (2 Jan 2027, girl model thread)
+- Gary, 2 Jan: "Clean up the hair". Card, 2 Jan 06:00 Bangkok: "Yes, put it in".
+- What you will see: the same hair, moving the same way. Close up no more torn lines where two bundles cross, no pale splinters on her crown, the curl grows out of her crown by itself with no torn bits round its foot, no pale stump behind her right ear cup, no chips of hair along the headband.
+- ROOT CAUSE: two round bundles that overlap cut each other flat, and the cut is a torn line. The builder now works out which bundle lies on top, and the picture draws that one whole (`order()`, `over()`, `lift()` in `tools/girl_light/locks.py`, `lift_k` in `look/girl_hair.gdshader`; test H15). Nothing is moved for it, so every bundle keeps its own swing. Store: `hair_r10`, supersedes `hair_r9`.
+- One lock could leap 4 to 6 cm in a single tick as she came up to the surface (found by the swimming thread). ROOT CAUSE: an end that lay on an ear cup and sank into it was put over the cup's rim at once. Now it slides there (`OUT` in `adapters/godot/girl_hair.gd`, test H16: 4.7 cm before, 0.6 after).
+- Still rough: a few small notches where bundles meet, seen only close up. Not checked: the garden's light, the Mac.
+
+## The rock arch on her way out is firm broken rock (2 Jan 2027, rock thread; in the game on Gary's card, 05:36 Bangkok, "Yes, put it in")
+
+- Same place, same shape (v8_head_arch_d for v8_head_isle_s2_w1, calm garden only): broken blocks in place of horns and soft knobs. Its moss was grown again; a low dune covers its flat foot, and 88 stones stand on the new sand. The sand elsewhere is unchanged.
+- Tools: sand_near.py (new sand only round one changed rock); bed_cut.py no longer shows the stairs of its own grid on flat faces.
+- Store: assets/world/rocks_arch_r2. No longer used by the garden: way_wall_sand, film_1_v286, kf_kit_creeper_moss_arch_v286.
+## Closing the game soon after its first start no longer crashes it (2 Jan 2027, speed thread)
+- In the minutes after a very first start the game packs its pictures in the background. Closed meanwhile, it ended in a crash, five times of five in the test. ROOT CAUSE: the work was a lambda and was freed with its script while it ran. Now it is a named function (`adapters/godot/kept.gd` `_work`), and the picture in hand is finished before the game goes (`Kept.stop`, `quit_clean.gd`).
+- Test: `tests/run_quit_clean.sh` QC3. The packing is now among the jobs `tools/core_ops.py` checks. Not checked: the Mac.
+- Next Mac run: `garden_new31` also times the great anemone (PR 1060) from 1 m, with and without.
+
+## The longhorn cowfish has soft lips, and keeps its face half a metre off (2 Jan 2027, boxfish thread; Gary's card, 05:45 Bangkok, "Yes, put them in")
+- What you will see: its mouth is a pale soft ring that rolls inward, rosier inside, and opens round as it breathes; no dark smudge on the upper lip, no yellow chin, no black wedge at the gill slit. A little farther off its eyes look ahead instead of sliding to the side, and its mouth opens round there too.
+- WHY: a hole with a punched edge is not a mouth. And the body drawn from about 17 cm of the camera on had a flat eye that the engine draws as a clear ball, and a jaw on a hinge alone.
+- HOW: record word `jaw.linkage.round.roll`, `mouth_system.unfolded`; level 0 carries the eye's ball (`cage/eye.py plain_dome`, as many triangles as before) and the near level's mouth shapes (`mouth_system.plain`, `mouth_shapes.level0`, `head_motion.gd farther`). EVERY fish gets the last two with its next export, no new paint. Pack lactoria_cornuta_nemo r4_jan2 in place of r3_jan1.
+- Tests: round mouth 7, linked mouth 4, eyes 41, the export test, `test_gaits`, `test_eats`.
+- Still rough: from half a metre the mouth's inside is darker than up close and the side fins are solid white. Not timed on the Mac.
+
+## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan 2027, ships thread; in the game on Gary's card, 05:37 Bangkok, "Yes, put it in")
+- What you will see: in shallow water the night round the ship is darker and the lamps draw a clear pool of light on the sand. The two displays are 40 % dimmer in the dark. The hull is orange at dusk and by night, where it was grey brown or pale brick. By day nothing changes.
+- WHY: Gary, 2 Jan 01:16 Bangkok, on a night picture: "Why is night so bright". Since 28 Dec her eye opened to the dark while she sat in the ship, in shallow water too. And from dusk on the light has too little red for orange paint.
+- HOW: her eye opens in the ship only in the deep, under a roof of rock and in the quiet watch (`VesselRig.eye_most`); coloured paint keeps its own hue, and takes the less help the more red the light still has (`look/painted_shell.gdshader` `hue_k`). Details: engine/godot/CHANGELOG.md.
+- Tests: test_sub_model 34 (two new, each with a planted fault), ship body 13, thrift 8 (now says at once when it is run in real time), programs 3, shader places 2.
+- Still rough: not looked at far down, not timed on the Mac (the hull's paint weighs about 5 % more).
+
+## The great anemone anew (1 Jan 2027, crustacean thread; Gary's card 22:35Z "Yes, put it in")
+- What you will see: every great anemone in the calm garden, and the clownfish family's home, is a full crown of long soft lilac arms with pale ends on a broad, folded plum body that grips the rock. The arms bend together with the water. Touch it, and the body draws shut like a purse with a tuft of arms on top. Before, it was a flat rosette of thick white-tipped fingers with no body to be seen, and shut it was a heap of stubs.
+- The clownfish swim and bathe higher up, in the taller arms; the porcelain crab sits on the bright lip in front of them.
+- HOW: creatures/soft/soft_life.py 0.6.0 (`crown`, `purse`), look/soft_life.gdshader CROWN. Supersedes store life/soft/anemone_magnifica/soft_v4_dec23.
+
+## Moss on sunny rock no longer breaks into dots (2 Jan 2027, caves thread)
+- What you will see: from 2 to 9 metres the moss on a sunlit rock is one soft coat. Before, it broke into light and dark dots as she came near.
+- Root: its tufts stand up from the rock down to 1.4 cm, finer than one dot of the picture covers from a few metres, so the slope from dot to dot was chance. Each size of tuft now leaves before that (`look/rock_surface.gdshader`, `moss_fine` 0 = as before). Dot-to-dot jump on the rock at the way out: 16.9 to 3.3.
+
+## The new sand at the First Cave's way out runs out under the ground (2 Jan 2027, caves thread)
+- After the bend its edge stood 10 to 30 cm in the air, cut like saw teeth (in the game since 2 Jan 01:00 Bangkok, PR 1021). Root: it lies on a slightly raised copy of the ground and ended there. `sand_waves.py` 0.2.0 lets it dive under the drawn ground where it ends, and stops when an edge hangs.
+
+## The loading check counts the game's own hand-overs only (2 Jan 2027, speed thread)
+- `tools/perf_runner/handover_count` said 71 KB (limit 64) for a very first start (grass thread). False alarm: Godot presses pictures small on a graphics device of its own, with a buffer of its own, and the check had added both up. Now each device is counted by itself. A cold start passes: 45.5 KB at most, none past the end on either device.
+- Next Mac run: `garden_sand31`, the sand's close ripples on and off (PR 1048), view `sand_close`.
+
+## Her eye adjusts to the dark and back, by what she sees (1 Jan 2027, light thread; Gary's pick, 18:29Z)
+- What you will see: swimming into the First Cave it is dim at first, then opens up to the brightness you know in about three seconds. Coming out, the day is a little too bright for a moment, then settles. Open water, the sun, the night and the deep blue stay as they were.
+- Not checked: the full Canyons with corals in one film (this machine is too small), speed on the Mac.
+
+
+
+## Sand close to her has form: ripples after photos of real ones (2 Jan 2027, sand thread; on Gary's card of 01:22 Bangkok, "Yes, the calmer one"; AO_SAND_CLOSE=0 = off)
+- What you will see: within 5 m about half the sand has ripples a hand apart with thin sharp crests and wide round hollows, here and there faint rungs across the hollows; the other half stays smooth. Further off it is as calm as before
+- ROOT CAUSE of the flat look: between the grain (17 mm) and the built ripples (16 cm and up) the sand had no form. Now one grown tile for every place's sand (`tools/floor/sand_close.py`, `look/sand_close.gdshaderinc`), shaped after photos of shallow Bahamas sand (project files plans/sand/close_jan1/PHOTOS.md)
+- Her marks (sand_marks): a touch wipes the ripples out. Two old faults mended: the sand round a mark was pale (its piece of ground lacked the floor's own slope gain), and dark red nicks lay along its edge (it stood 2 mm proud of the floor, which the contact shade saw)
+- Not timed on the Mac.
+## The calm garden: a real low rock under her start, and the stone wave in broken stone (2 Jan 2027, garden picture thread; on Gary's card "Put the new start rock and the new stone wave in the game?": "Yes, both")
+- What you will see: at her start the corals stand on a low layered rock that lies in the sand, at different heights, where thin flat slabs lay. The stone wave is broken stone instead of smooth dough, its opening has two large broken faces instead of a rounded edge with something like a face in it, and its shaded side is lighter.
+- Sand lies higher against both rocks. Single flat scraps of stone that came through the sand there are covered.
+- HOW: `tools/rock_cast/low_beds.py` 0.2.0 (one buried bed that comes out as five rocks; from .3 m over the sand downward the stone only grows wider, so no underside shows), `broad_planes.py`, `coral_seat.py`, `sand_bank.py` 0.9.2 (a low bit of rock that comes through alone goes under). The wave's stone row wears `paint_k` 1.5: not the light was too weak, its own paint was too dark. Stores rocks_start_r1, rocks_wave_r2, garden_sand_jan1; supersedes v8_head_crest_start7 in this garden and rocks_wave_r1's v8_head_stone_wave.
+- `tools/blockout/quick_stills.gd`: stills of a place on a machine without a graphics card, before and after from exactly the same spots, several paints in one run.
+- Checked: garden test, all corals root on stone, swim past both rocks, light, the three pairs of fish that live there, 45.5 of 64 KB handed over in the fullest picture (limit 48), what the machine has to draw (`test_place_speed.gd`, 20 of 20 lines, on a cut-out: the whole garden no longer fits a cloud machine for it).
+- Still rough: the wave reads more like an arch than a wave. About 15 smaller scraps elsewhere. Not looked at or timed on the Mac.
+
+## The sea is made before the place, so loading hands everything over once (2 Jan 2027, speed thread)
+- Nothing looks different. While a place loads, each picture hands lists to the graphics card, and a Mac takes 64 KB of them in one picture before the game dies without a word. One of the calm garden's stood at 43 KB, and at 49 with the animals being added.
+- ROOT CAUSE: the sea brings the pictures nearly every material reads (waves, floor from above, reef's light, mirror). It was made after the place, so all that was there was handed over a second time. Now it is made as soon as the level's light and ground are known (`adapters/godot/game_root.gd` `_make_sea`). That picture: 42.5 to 1.9 KB. AO_SEA_FIRST=0 = as before.
+- `tools/perf_runner/handover_count` looks at 75 pictures, not 42, so that a fuller place's last ones count too.
+- Checked: same picture in the small grey place (three views: 2 dots of 691,200 differ, by 14 of 255 at most). Not checked: the whole garden's picture (too big for the cloud), the Mac. The fullest is now the place's own last picture, 45.8 KB (animal stories thread splits it).
+
+## The longhorn cowfish's new face (2 Jan 2027, boxfish thread; PR 1040, on Gary's card of 01:13 Bangkok, "Yes, put it in")
+- What you will see: clear domes over its eyes with a deep blue, lopsided pupil, brown above and silver blue below; fine raised grains on its skin; a pale snout whose mouth opens as a small hole when it breathes and blows sand. Its home and its way of swimming stay.
+- Pack `assets/creatures/lactoria_cornuta_nemo/r3_jan1`, in place of r2_dec29; its record in `creatures/maker/records`; its breath in `core/m31_school/gaits.json` (`rest`: this mouth is never quite shut).
+- New words for any fish (each does nothing unless a record says it): `eye.dome`, `paint.eye.look.shine_back` and `lip_to`, `scales.granules`, `jaw.linkage.round`, `breath.rest`.
+- MENDED in the fish maker, for every fish from its next pack: mouth shapes were written with left and right swapped (`mouth_system.py`); a row of brow skin jumped where it crosses the eye's circle, two dark scratches (`cage/near.py`); a point left behind beside a horn's foot tore the eye's corner (`cage/horn.py`); torn notches at the foot of a snout (`form.py`, tracer `box.py`); `check` broke on every pupil with a flat upper edge (`checks.py`).
+- Checked: a blue-striped snapper built with the old and the new maker has the same paint to the byte and the same skin.
+- Still rough: its lips are hardly shaped, its gill slit opens as a plain dark hole. Not checked: cost on the Mac (its nearest body is 17.5 MB, was 10.8).
+
+## The first tall rock on her way out is pale layered stone (2 Jan 2027, rock thread)
+
+- Same place, same outline (v8_head_tall_c for v8_head_isle_s2, in the calm garden only; the Canyons and the coral trees keep the old one). Slanted layers are cut along the rock's own ribs; its coat is "shell" instead of "earth", and so are the 27 small stones round it. Its moss was grown again.
+- Tools: a rock that lies on its side in the game now knows the sea's up (`up`, `foot` in bed_cut.py, read by stone_skin.py): light tops, silt and growth sit on the right side.
+- Store: assets/world/rocks_tall_r1. No longer used by the garden: film_0_v286, kf_kit_creeper_moss_tower_v286.
+## The water in a cave's door stays as clear as it is (1 Jan 2027, light thread)
+- What you will see: where a cave's light meets the day's, the water no longer turns pale from one picture to the next.
+- Her eye that adjusts by what she sees is ready but off; Gary picks between it, by place, and as today.
+- Not checked: speed on the Mac.
+
+## No white film on her or Atlas under a roof (1 Jan 2027, night glitches thread)
+- Gary, 1 Jan: "Check in other lighting conditions if such film exists". Drawn in all nine skies and in the First Cave, each with and without her edge and the mirrored sky (`tools/pale_edge.gd`, new). Open water: no film by day, golden hour, blue hour, rain, storm. Found in the dark of caves.
+- CAVES, root: her pale edge, the shine on her hair, the wet film on her skin, her visor, and the sky mirrored in Atlas and her pack took the open water's light without asking the place's light grid, and their shaded sides always kept a fixed share of the sun. Both go by the spot now: `w_sheen_here` and `w_sea_round` in `look/reef_light.gdshaderinc`, used by `girl_light`, `girl_hair`, `girl_light_glass`, `painted_shell`. In open water both are 1.
+- MOONLIT NIGHT: a pale edge half as strong was tried and not taken (Gary's card, 1 Jan: "Only the cave mend"); moon_night "rim" stays 8.
+- Test: `tests/test_sheen_under_roof.gd` (nightly). Supersedes: nothing.
+
 ## Her hair: every bundle swings on its own, and the base of her neck is covered (2 Jan 2027, girl model thread)
 - Gary, 1 Jan: "I think my no clipping rule might be ruining the direction. In motion there be one looks very bad, all the hair is stuck together and moving as one. No more hair stand bundle physics"; 29 Dec: "At the base of the neck add more locks to cover the sparse area a bit more". Card, 2 Jan 00:44 Bangkok: "Yes, put it in".
 - What you will see: the same hair as before when she hangs still. In a swim each bundle sets off and comes to rest in its own time and its soft end curls and trails. At the base of her neck eight soft pointed locks more.
@@ -30,7 +126,6 @@ day the milestone was reached.
 - What you will see: the grey storm's sky is as closed and as grey as before, and its clouds are bodies that hang down and cover one another, where one blurred sheet hung.
 - HOW: the ceiling of the storm with low sun (below, `look/sky_map.glsl` deep()) for mood `storm`: only its numbers in `world_dress/sky/moods.json` change ("hang_m" 420, "torn", "skin_m", rain curtains nearer and denser).
 - Still rough: its rain is hardly visible. Not checked: speed on the Mac.
-
 
 ## Dark night: no burning chips in the corals, no white balls, no white film, slimmer comet trails (1 Jan 2027, night glitches thread)
 - Gary, 30 Dec, on three pictures of the moonless night: "yes the burning patches within coral. and white orbs when she swims. also the white film over her and atlas in second pic. comet trails of her and atlas might need to be even tighter so they do not hog the screen/view, when observing other animals." The darkness stays as it was ("the darkness is ok").
@@ -362,7 +457,6 @@ day the milestone was reached.
 - Packs: assets/creatures/{ostracion_cubicus_nemo,lactoria_cornuta_nemo}/r2_dec29, in place of r1_dec29: the same bodies point for point.
 - Their two records lie in creatures/maker/records now, so anybody can make them again.
 
-
 ## A shell's own words in the fish maker: a belly with plates, a gill cover that hardly swings (29 Dec, boxfish thread)
 - What you will see: a thin pale line down the middle of both bellies is gone. The words are the yellow boxfish's and the longhorn cowfish's; they are in the game since #946 (Gary, 29 Dec, on the film: "Yes, both").
 - WHY: the cowfish tips on its nose to feed and shows its belly for seconds, and that was one flat orange. Six real bellies: gold, amber down the middle, the same bony plates as the flank's with amber seams, fine pale warts.
@@ -372,9 +466,6 @@ day the milestone was reached.
 - EVERY FISH from its next pack on: its eye stands the right way up from far away (`export_glb.lathe`). Until now the flat eye of the far copies stood on its head, and on one side back to front; on round eyes nobody saw it, with the lopsided pupils the highlight lay at the bottom.
 - A fish that does not say how long it is (`size.SL_mm`) is not built any more. Until now the maker quietly took the outline's own units for millimetres, and both of these stood in the files as 16 cm (`build.py`; asked for by the fish maker thread).
 - Tests: test_plates (belly), test_shell_reach, test_maker (the far map).
-
-
-
 
 ## Her eyes read what they look at, and her pupils breathe (29 Dec, girl's look thread; Gary: "Add micro movements to eyeballs like real ones do")
 - What you will see, close to her: her eyes no longer stand on one spot. They hop between a few spots of what she looks at, two to four quick hops and then a longer look, often back to the middle, about 95 a minute. A long glance lands a touch short and puts itself right. Her pupils breathe a little and open when something new catches her. Hard at work she looks where she goes.
@@ -386,7 +477,6 @@ day the milestone was reached.
 - What you will see: a little yellow box that whirrs, spins on the spot, pecks and backs out; a horned box that hangs over the sand, blows it away in puffs and rocks back with each, then kicks off three times and glides. Nothing of their shells ever bends. Their back and belly fins whirr twice as fast as in the film (Gary: "The dorsals might need to flap faster").
 - For every fish: one that eats stays over its food in a current; one that backs up stops before the rock behind it; the skin of a stiff fish moves with its fins again; every bite of a quick eater lifts its puff of sand, small mouths too.
 - More: `engine/godot/CHANGELOG.md`, `engine/godot/fish/GAIT.md`.
-
 
 ## No white flash when the hour jumps (29 Dec, film light thread; found by the ships thread)
 - What you will see: when the story or her sleep moves the clock from day to dusk while she is under water, the picture goes straight to dusk. Before, five to seven pictures were plain white.
@@ -406,7 +496,6 @@ day the milestone was reached.
 - What you will see: on the sunlit rock at the foot of the second leaning tree, 2 m from the harlequin pair, a new shrimp with its arms raised like a boxer's, dark red bands with rows of thorns, a milky body with a white saddle glowing inside, a white blaze between the eyes, blue under the belly, snow white feelers. About twice life size.
 - Hairs and feelers of every crab and shrimp are drawn a little firmer far off and no longer break into dots seen edge on.
 
-
 ## Her pupils stay whole when she glances aside or down (29 Dec, girl's look thread; found by the check up close that the girl's body thread asked for)
 - What you will see: when she glances far to the side (over her shoulder, at her hand) both pupils stay whole and she looks curious; before, half a pupil went behind the corner of the eye by her nose, or under her lid as she looked down, and the look turned sly for up to a second.
 - WHY: the rig lets an eye turn 35 degrees, as a person's does, but her iris is drawn wide, and the corner of her eye stands at 31. It was rare until the new rest gave her eyes real things to look at. Now they follow exactly up to 6 degrees and near 13; her head goes the rest (`adapters/godot/girl_model.gd` EYE_SIDE, like EYE_UP_SHARE for looking up). Looking down, her lids follow half of the way (LID_DOWN; a person's 0.85 laid them over half the pupil). `AO_GIRL_EYE_SIDE=0` = before, both.
@@ -419,7 +508,6 @@ day the milestone was reached.
 ## The ship wears the orange of her suit (29 Dec, ships thread; in the game on Gary's yes, 07:23 Bangkok)
 - What you will see: the small ship in the same orange as her suit instead of yellow, near and far. At blue hour it turns copper with a little pink.
 - More: `engine/godot/CHANGELOG.md`.
-
 
 ## From 11 m on the ship is drawn in few pieces (29 Dec, ships thread; for the Mac, asked by the speed thread)
 - What you will see: nothing new. Farther than 11 m off the ship is 17 pieces to draw instead of 43, from 30 m 13 instead of 31, and as many fewer in its shadow. Not timed on the Mac yet.
@@ -519,7 +607,6 @@ day the milestone was reached.
 - Nothing in the game changes. `python -m creature_maker front RECORD...` measures how wide a fish is and how far apart its eyes stand when it comes straight at you, and holds both against a photo of a living one (new record word `front`, with where it was read). A fish without such a photo reads "not looked at", never "passed".
 - So far: the triggerfish's width and eyes and the clownfish's eyes match; the squirrelfish FAILS (eyes a third too far apart) and is being redrawn; so does the foxface, by its marks (a broad white blaze with a yellow patch where a living one has a thin pale line up a dark mask); the silver sweeper was measured by hand while it was redrawn; the others have no true head-on photo yet. Colours on the forehead no number can judge: put `tools/fish_close.gd`, view `meet`, beside the photo.
 
-
 ## Clean-up round her face: lips, headphones, chin strap, collar, ear (28 Dec, girl's look thread; Gary: "any more body parts that need clean up/refinement? Check close ups of face again perhaps")
 - What you will see: her closed lips meet in one soft, deep red-brown line, without the pale streak; headphones and their petals are round; the chin strap runs in one even curve with its cushion closed against it; the collar's lower edge has no small teeth; no stiff hooks of hair at her temple; the skin below her ear is whole. Seen through her own eyes at dusk, her sleeves are yellow cloth, no longer like glass.
 - WHY the streak: light that glances off an edge was laid on every place turned away from the eye, also where lip lies on lip. How shut in each point of her skin is now stands in the body (`tools/girl_light/suit_fine/folds.py`, blue of its colour), and `look/girl_light.gdshader` takes edge light, wet shine and sun away there. When her lips part that shade lets go again, so teeth and tongue look as before (new `tests/test_girl_mouth.gd`).
@@ -533,7 +620,6 @@ day the milestone was reached.
 - WHY it was there: a root that lies almost flat on the rock sinks in so slowly that a few millimetres move its line by a hand's width; thinning the skin for the game then cut that line into straight pieces.
 - HOW: `tools/reef/kit/giants`: `grow.lip` (the lip and a calm line), `finish.lighter` (that line keeps its points), `finish.polyps` (none under the stone), `check.py` G6 measures it: 25 teeth over both trees, 458 before.
 - No coral, crab or shrimp moved. assets/world/giants_r8 supersedes giants_r7 (kept in the store).
-
 
 ## Her hands are a child's hands, no longer mittens (28 Dec, girl's look thread; judges had called them mitten-like)
 - What you will see: smooth fingers with short, stubby, round ends like the hand you chose, and nails you can see: pink, with a white tip and a pale half moon at the root; a ball under the thumb and a soft hollow in the palm with its lines; skin a touch deeper, like her face. The little white flecks on the back of her hands are gone.
@@ -552,7 +638,6 @@ day the milestone was reached.
 - NEW TEST `test_head_turn.py`: a fish whose record says how the skin round its eye faces is not turned to the scans' line (the glassy sweeper's front view).
 - Known: `form.dense_mesh` takes over 15 minutes on a fish with long horns. Missing: honeycomb plates, a stiff body, an upper jaw that does not slide.
 
-
 ## Her collar stands on her back, and three faults of her suit are gone (28 Dec, girl's look thread)
 - What you will see: no dark gap under the collar from behind, the cloth of her back rises to it in one slope. No crooked dark line beside the blue badge on her arm. No white glowing dot on her suit or skin any more.
 - WHY the dot: where cloth looked straight at the camera, a number in her light came out at 1.0000001 instead of 1, the bright edge there was no number any more, and the picture's glow made a white ball of it (`look/girl_light.gdshader`, v_nv).
@@ -564,7 +649,6 @@ day the milestone was reached.
 - WHY: two blind judges called the loose stones "too few, tiny and thin" and the big rocks "melted clay". Measured beside two scanned cliffs (Poly Haven, CC0, the scans are not in the repository): real faces are calm and 3 to 11 % of them is thin crack, ours had 1 %.
 - HOW, `tools/rock_cast/`: `wear_den.py` (a broken hole worn into a den), `crack.py` (thin cracks, uneven, each stops at a bed or fades), `fall_grow.py` (a fallen block: a few broken faces, worn edges), `rubble_pile.py` (each stone comes down where it finds the lowest place), `room_grow.py` (feet, roofs, shafts, stalagmites), `split_grow.py` (one crag broken in two). The last two are tools only, nothing of them is in the game yet.
 - `v8_head_isle_p6` stands in for `v8_head_isle_p2` at this one cliff; p2 stays at the other places. New stores: `rocks_den_r2` (the cliff), `rocks_den_r1` (the stones).
-
 
 ## The coral trees stand on a bed of layered rock (28 Dec, coral trees thread; Gary: "Can the ground beneath the corral trees be more layered, since corral only grows on rocks", "grandmother sits on the largest rock. Unify its roots to the rock bed"; in the game on his yes, 28 Dec 19:46 Bangkok)
 - What you will see: long quiet beds of brown rock where the trees stood on bare sand. The Grandmother sits on the largest; her roots run over the steps and down the edges into the stone. The sand lies lower, a path of it leads to her door. Faint olive moss in the worn joints. Her skin has a touch more texture: soft swellings and finer ribs, no bark.
@@ -580,7 +664,6 @@ day the milestone was reached.
 - HOW: `tools/rock_cast/sand_bank.py` 0.9.0 (a lee and a scoured side, `"lee"`; a hand of rock stays under each coral's foot), `"veil": 0` on the stones of `sandboxes/calm_garden/scene.json`, `"stones": {"sand", "sand_shade"}` in its profile. `tools/blockout/through.py` (new) finds a coral that stands through another one's plate.
 - Checked: the step you see from her start went from 24 cm to 14; 2,130 corals, none on sand. Eight blind judges, 24 comparisons: the new ground wins all; "one ground" 5.3 of 10 against 3.0 (my bar of 7 is not reached).
 - Still open: the slabs' own straight edges show where no sand lies (rock thread). Not timed on the Mac.
-
 
 ## Her shoulders and upper arms hold their shape; softer light on her hair (28 Dec, girl's look thread; Gary: "Make her do some poses with arms flailing about , elbows bent to see what needs fixing", "the shoulder bicep area seems off"; his cards: "Yes, but without the ring", "Yes, put it in")
 - What you will see: a raised, turned or bent arm keeps a round, padded shoulder; nothing is wrung thin or caves in. Her sleeves are widest at the upper arm and a little slimmer towards the wrist. The knitted panel stays under each arm only, and its ribs run calm when she reaches. Her straps lie beside the collar, no longer through it. The two loose belt ends on her pack lie on her jacket. Her hair is the same chunky locks in a softer, a little deeper light.
@@ -598,7 +681,6 @@ day the milestone was reached.
 - `species_tracer/living.py`: the word `width` is a share ADDED, not a factor; the text said otherwise.
 - Pack `parapriacanthus_ransonneti_nemo` r2_dec28 supersedes r1_dec22.
 - Still rough: its body lets no light through (in life one sees the backbone against the light), and no place has it yet; the First Cave is its home.
-
 
 ## A fish opens its mouth for the cleaner shrimp as a muscle moves it (28 Dec, feeding thread)
 - What you will see: a fish that hangs still for its cleaner parts its mouth and gill covers over a good second and a half (Gary: "Open slower", on a first try of half a second), and shuts them a little quicker. Before, they stood wide open from one picture to the next, and snapped shut if it was let go early.
@@ -772,7 +854,6 @@ day the milestone was reached.
 - NO TWO FISH ALIKE: shader EYE_OWN turns, bends and tints the iris's marks for each fish and each of its two eyes; the pupil stays.
 - A pupil near the iris's edge no longer bends (`eye_turned` does the narrower iris and the turn in one step). This changes fish already in the game a little: far glances go slightly less far.
 - Words for 13 fish: plans/handover/living/eye_outlines.json; no fish wears them until its next build. Test: `tests/test_eye_outline.py`.
-
 
 ## The ship's glass has a wall, bends what lies behind it and shows its years (28 Dec, ships thread; Gary: "also the glass needs some love too. 10/10 glass"; "Yes, but thinner"; "Add slight optic refraction/ very slight imperfections")
 - What you will see: a clear edge round the glass ball that bends the sand and the sea behind it, with a fine line of light where it begins and where it ends. Before, it looked as thin as a soap bubble. It is drawn half as thick as it is built: Gary's choice.
@@ -1009,7 +1090,6 @@ day the milestone was reached.
 - A belly fin's foot of flesh is its fin's colour by its upper edge (`cage/near_fins.py` FOOT_GOES): a sergeant major's belly fins stood on a white stump. A gill cover keeps its place when the skin behind it is drawn in (`cage/near.py` _drawn tells the two sides apart by the way along the skin): half the cover had been pulled in under itself, and the body's skin came out through its lower edge.
 - `SunMap.held_time` and AO_CLOSE_SUN hold the garden's gaps of sun still, so that two pictures can be compared.
 
-
 ## Fish eyes: an eye that sits in the face, not a lens laid on it (27 Dec, faces thread; Gary: "eyes need an upgrade, not just the look, but their surrounding tissue/base", "Careful of straying too far from finding Nemo art style")
 - What you will see once a fish is packed again: soft skin lies in over the ball, a little brow above and next to nothing below, with a small corner toward the snout; the iris is narrower and sits a little low; round it runs a ring in the skin's own colour, so a dark face bar runs on to the iris instead of stopping at a round glass. Nothing changes in the game before a pack is made and shown.
 - THE SKIN (`cage/near.py` orbit_skin, ORBIT_*): the close mesh's skin is raised and drawn in round each eye, more above than below (one height all round was a rubber ring). Record eye.soft: 1 = as on living fish, 0 = none.
@@ -1130,7 +1210,6 @@ day the milestone was reached.
 - `look/rock_surface.gdshader` `use_rc`: a cast rock's map holds no colour; the place gives it (`dress_cell.gd` COATS), growth and light follow the world's up, and the foot wears a thin line of the sand's own colour where the level's own ground meets it (`sand_map`). Rocks without an RC map are drawn as before (same stone, before and after: 2 of 255, the moving sun net).
 - `reef_rock/finish_head.py` keys `rc`, `any`, `bury`; `install.py` rows with `"cast": true`.
 
-
 - ISLAND ROCKS (Gary: "almost like an island. Big. Reliefs. Buried."), tools only, nothing in a level: `isle_grow.py`, `isle_jobs.py`, `isle_build.py` (builds a stretch from words and counts what she sees of the next goal), `rock_fall.py` (rubble that broke off its rock; scene keys `rubble`, `scars`), `rock_field.py`.
 - MESH BLEND, our own: rock runs into sand and into another rock (`rock_surface.gdshader` `blend_h`, `mate_map`; `scene_place.gd`). Works where a level has a `bank.sand` beside its bank.
 - After two blind critics' notes (feet like loaves on a table, grey stones beside brown rock, white breaks, a surface dented evenly): undersides darken where they come down to the sand, a fresh break is half as light and warm, big rocks have calm places, more sand under island rocks, crumbs at the rock's foot (`rock_surface.gdshader` `under_k`, `calm_k`; `rock_fall.py`; `sand_bank.py`). `crest_grow.py` key `show`: rock comes up to a coral that is sunk in the sand, or the two meet where nobody sees it.
@@ -1189,7 +1268,6 @@ day the milestone was reached.
 - Gill (`cage/near.py` UNDER_COVER 0.009 to 0.016, UNDER_FROM 0.032 to 0.045): the body's skin runs further in under the gill cover, so a deep breath uncovers skin, not the dark inside. Dark seen on a full breath, clownfish: from the side 1187 to 17, from a little behind 4561 to 340 (pixels of one measured picture); less on sergeant major and trevally too.
 - Jaw plate (`face.py`): record mouth.plate_edge = how deep the fold is where the plate slides under the cheek (1 = as before; trevally 1.7: at 2.5 its front was a dark stroke over the lips, a second mouth).
 - `tools/fish_close.gd`: view `gill`, the gill opening from a little behind.
-
 
 ## A new Grandmother stands in the Coral Trees (27 Dec, giant coral tree thread; Gary: "Much better", then yes to putting her in)
 - What you will see: the hollow giant by the gate is a new tree. Her old wood is violet, young gold and apricot strands climb it, her crown stands in separate clouds of small heads, and small blue-green polyps line the tall hollow and light it. You swim in at one door and out at the other, or up her chimney into the crown. By night her tips glow, with a few specks on the wood. The water of the place is clearer.

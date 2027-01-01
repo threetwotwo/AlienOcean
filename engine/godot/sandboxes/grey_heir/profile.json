@@ -6,6 +6,7 @@
  "note": "The clownfish family some mornings after its mother is gone. Each visit finds them farther on: day 1, 4, 12, 30, 75.",
  "hour": 8.6,
  "family": {
+  "crown_up": 0.29,
   "at": [
    -22.8,
    -6.0

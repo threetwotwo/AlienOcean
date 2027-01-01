@@ -9,6 +9,7 @@ const HALF := 5.0
 const OFTEN := 0.030; const SELDOM := 0.060      # s from one step of it to the next, nearer and farther than HALF (the body itself poses less often with every metre, ShellAnimal.EVERY: a slower step here would make its fans stutter at 3 m)
 const ROAM := 0.010        # m it shuffles on its seat: its feet keep to the arms they have pressed down
 const PEEK := 0.50         # units it stands up on its toes to look out over the shut arms
+const LIFT := 0.9          # ... and on the lip of a great anemone, whose wall swells up before it as it draws shut
 const SCARE := 1.5         # s the fright lasts when the anemone draws in under it (then `hides` of its own, shell_ways.json)
 const DUCK := 0.28         # units it lets itself down when frightened, its feet still on the arms
 var rec: Array = []; var host: Node = null; var ones: Array = []; var tick_ms := 0.0; var ticks := 0; var _any := true; var _idle := 0.0; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var who := ""
@@ -52,7 +53,7 @@ func live(o: Dictionary, dt: float, speed: float, every := OFTEN) -> void:
 	var m: ShellMind = o.mind; m.pos += by; m.home += by
 	var shut: bool = o.seat.folding(); o.scare = SCARE if shut and not o.shut else maxf(o.scare - past, 0.0); o.shut = shut
 	m.her = _eye; m.her_v = speed; if o.scare > 0.0: m.her = o.seat.at + (_eye - o.seat.at).limit_length(1.0); m.her_v = 9.0      # (the anemone draws in under it: that frightens it as much as a rush, wherever she is; while it stays shut it looks out again)
-	var down: bool = m._why == "fright"; o.seat.duck = lerpf(o.seat.duck, (DUCK if down else -PEEK if shut else 0.0) * o.body.unit * o.body.size, 1.0 - exp(-past * (14.0 if down else 1.6)))      # it lets itself down between the arms, and they close in round it
+	var down: bool = m._why == "fright"; o.seat.duck = lerpf(o.seat.duck, (DUCK if down else -(LIFT if o.seat.on_lip() else PEEK) if shut else 0.0) * o.body.unit * o.body.size, 1.0 - exp(-past * (14.0 if down else 1.6)))      # it lets itself down between the arms, and they close in round it
 	m.step(past); m.pose(past); o.body.feel("fright" if m._why == "fright" else "her" if m._why == "her" else "calm", 1.0, _eye); o.seat.tell()
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:

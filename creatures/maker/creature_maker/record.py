@@ -285,6 +285,10 @@ def adapt(path, style=None):
         bad = set(k_ for k_ in PO['brow'] if not k_.startswith('_')) - {'over', 'high', 'turn'}
         if bad: raise ValueError(f'record.eye.brow: unknown words {sorted(bad)}, known are over, high, turn')
         out['eye']['brow'] = {k_: float(v_) for k_, v_ in PO['brow'].items() if not k_.startswith('_')}; P('the brow over the eye', 'record.eye.brow')
+    # the clear ball over the eye (cage/eye.py dome_mesh): record.eye.dome = how far it stands over the rim (eye radii); not given: the style's (ao_style eye.dome). A cowfish's stands out like a drop of glass
+    if get(PO, 'dome', None, need=False) is not None:
+        if not 0.15 <= float(PO['dome']) <= 0.9: raise ValueError(f"record.eye.dome {PO['dome']}: a clear ball stands .15 to .9 eye radii over its rim")
+        out['eye']['dome'] = float(PO['dome']); P('the clear ball over the eye', 'record.eye.dome')
     # the soft ring of skin on the orbit's margin (form.orbit_roll): record.skeleton.eye.rim = how high it stands (x eye radius), rim_low = the share of that under the eye
     for k_ in ('rim', 'rim_low'):
         if get(E, k_, None, need=False) is not None: out['eye'][k_] = float(E[k_]); P('ring of skin round the eye', 'record.skeleton.eye.rim, rim_low')
@@ -459,6 +463,12 @@ def adapt(path, style=None):
     if gp is not None: out['gape_deg'] = float(gp); P('real gape (deg)', 'record.jaw.linkage.gape')
     else:
         out['gape_deg'] = 30.0; DEFAULTS.append(dict(input='jaw.linkage.gape', source='DEFAULT', value=30))
+    # a small mouth at the end of a tube whose upper jaw does not slide (boxfish, cowfish) opens as a round hole (mouth_system.Round): narrow = how much narrower the open mouth is than the shut one, lift = how far
+    # the upper lip goes up, as a share of the opening, roll = how deep the edge of the open lips rolls in, as a share of half the mouth's width
+    rd = {k: float(v) for k, v in (get(R, 'jaw.linkage.round', None, need=False) or {}).items() if not k.startswith('_')}
+    if rd:
+        if set(rd) - {'roll'} != {'narrow', 'lift'} or not (0 <= rd['narrow'] <= .7 and 0 <= rd['lift'] <= 1 and 0 <= rd.get('roll', 0) <= 1): raise ValueError(f'jaw.linkage.round says narrow (0 .. .7), lift (0 .. 1) and, if its lips roll in, roll (0 .. 1), not {rd}')
+        out['mouth']['round'] = rd; P('a mouth that opens round', 'record.jaw.linkage.round')
     M = R['skeleton']['median']; fins = {}
     # a traced fin carries its free edge (ray tips, first ray to last, record units): the card's rays end on it, so the
     # fin's side silhouette is the photo's, not one guessed from heights and a lean (SIL1, Gary 27 Nov)
@@ -534,6 +544,10 @@ def adapt(path, style=None):
     kind = lambda v: 0.0 if str(v).lower().startswith('naked') else 0.5 if 'upper' in str(v).lower() else 1.0
     if get(S, 'net', None, need=False) is not None: out['scales']['net'] = float(S['net'])          # (how plainly the pigment draws them; unset: as plainly as they stand up)
     if get(S, 'grain', None, need=False) is not None: out['scales']['grain'] = float(S['grain'])          # (a fish without scales: how long the scale would be whose fine grain its skin has, maps.scale_step)
+    # raised grains all over a skin without scales (a cowfish's; record scales.granules): size (SL, one grain to the next), high (x a scale's height), pale (how much more light their tops give back)
+    gr_ = {k: float(v) for k, v in (get(S, 'granules', None, need=False) or {}).items() if not k.startswith('_')}; bad = set(gr_) - {'size', 'high', 'pale'}
+    if bad or (gr_ and 'size' not in gr_): raise ValueError(f'scales.granules says size, high and pale, not {sorted(bad) or "no size"}')
+    if gr_: out['scales']['granules'] = gr_
     if get(S, 'nape', None, need=False) is not None: out['scales']['nape'] = float(S['nape'])          # (maps.scaled_from)
     out['scales']['head'] = {k: kind(get(S, 'grow.regions.' + k, 'scaled', need=False)) for k in ('cheek', 'opercle', 'nape')}
     # ... and how those scales are laid (record scales.head: show, front, size, rim; maps.py): what the record leaves out the maker decides
