@@ -4,13 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## It rains, and what the rain and the sea touch is wet (2 Jan 2027, rain thread)
-- Gary, 2 Jan 2027 00:19 Bangkok: "10/10 rain. Photo refs. And how rain interacts with surfaces. We need wet surfaces sim. For water/rain."
-- What you will see: in both storms rain falls round her. Each drop throws up a small crown, leaves a ring on the sea (from below too), and the far sea is lost in the rain. Ship and Atlas are beaded like a car's paint, drops run down the glass ball in threads while the cabin stays dry, rain bursts on the hull and drips off its edges. Her face has drops on it, her suit is darker, her hair shines. What comes up out of the sea is wet too, runs off and dries in a few minutes.
-- ALSO SEEN: out of the water ship, Atlas and girl are lit by the sky. They were lit by the water's light up there, which made the ship brown.
-- HOW: `adapters/godot/rain.gd` (the rain round the eye; a mood's "rain" in mm an hour, `world_dress/sky/moods.json`), `adapters/godot/wet_body.gd` + `look/wet_body.glsl` (the water on a thing's skin, worked out in a small box of cells that goes with it) + `look/wet.gdshaderinc` (how it looks). One system for everything above the sea. Under water each thing wears its old program, so it costs nothing there.
-- Check: `tests/test_rain_wet.gd` (RW1 to RW6). Workbench: `tools/rain_lab.gd`. AO_WET=0 = without the wetness.
-- Weight on the M1: the sea from above 5,628 to 5,958 instructions, from below 9,791 to 10,068, the wet hull 17,898 to 22,977 (only over the water). Not timed on the Mac.
+## The new sand at the First Cave's way out runs out under the ground (2 Jan 2027, caves thread)
+- After the bend its edge stood 10 to 30 cm in the air, cut like saw teeth (in the game since 2 Jan 01:00 Bangkok, PR 1021). Root: it lies on a slightly raised copy of the ground and ended there. `sand_waves.py` 0.2.0 lets it dive under the drawn ground where it ends, and stops when an edge hangs.
+
 ## The loading check counts the game's own hand-overs only (2 Jan 2027, speed thread)
 - `tools/perf_runner/handover_count` said 71 KB (limit 64) for a very first start (grass thread). False alarm: Godot presses pictures small on a graphics device of its own, with a buffer of its own, and the check had added both up. Now each device is counted by itself. A cold start passes: 45.5 KB at most, none past the end on either device.
 - Next Mac run: `garden_sand31`, the sand's close ripples on and off (PR 1048), view `sand_close`.
@@ -20,6 +16,14 @@ day the milestone was reached.
 - Not checked: the full Canyons with corals in one film (this machine is too small), speed on the Mac.
 
 
+
+## It rains, and what the rain and the sea touch is wet (2 Jan 2027, rain thread)
+- Gary, 2 Jan 2027 00:19 Bangkok: "10/10 rain. Photo refs. And how rain interacts with surfaces. We need wet surfaces sim. For water/rain."
+- What you will see: in both storms rain falls round her. Each drop throws up a small crown, leaves a ring on the sea (from below too), and the far sea is lost in the rain. Ship and Atlas are beaded like a car's paint, drops run down the glass ball in threads while the cabin stays dry, rain bursts on the hull and drips off its edges. Her face has drops on it, her suit is darker, her hair shines. What comes up out of the sea is wet too, runs off and dries in a few minutes.
+- ALSO SEEN: out of the water ship, Atlas and girl are lit by the sky. They were lit by the water's light up there, which made the ship brown.
+- HOW: `adapters/godot/rain.gd` (the rain round the eye; a mood's "rain" in mm an hour, `world_dress/sky/moods.json`), `adapters/godot/wet_body.gd` + `look/wet_body.glsl` (the water on a thing's skin, worked out in a small box of cells that goes with it) + `look/wet.gdshaderinc` (how it looks). One system for everything above the sea. Under water each thing wears its old program, so it costs nothing there.
+- Check: `tests/test_rain_wet.gd` (RW1 to RW6). Workbench: `tools/rain_lab.gd`. AO_WET=0 = without the wetness.
+- Weight on the M1: the sea from above 5,628 to 5,958 instructions, from below 9,791 to 10,068, the wet hull 17,898 to 22,977 (only over the water). Not timed on the Mac.
 
 ## Sand close to her has form: ripples after photos of real ones (2 Jan 2027, sand thread; on Gary's card of 01:22 Bangkok, "Yes, the calmer one"; AO_SAND_CLOSE=0 = off)
 - What you will see: within 5 m about half the sand has ripples a hand apart with thin sharp crests and wide round hollows, here and there faint rungs across the hollows; the other half stays smooth. Further off it is as calm as before
