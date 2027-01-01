@@ -27,6 +27,7 @@ layout(set = 0, binding = 4, std140) uniform Air {
 } P;
 layout(rgba32f, set = 0, binding = 5) uniform restrict readonly image2D sheet_at;      // place, water in it m3
 layout(rgba32f, set = 0, binding = 6) uniform restrict readonly image2D sheet_v;       // speed, age (under 0: it has just struck the sea)
+layout(rgba16f, set = 0, binding = 7) uniform restrict writeonly image2D C;      // how high the sea lies under it m, how it slopes there x, y (the drawing lets a puff thin out where it meets the water)
 const float G = 9.81, N = 1024.0;
 
 uint pcg(uint h) { h = h * 747796405u + 2891336453u; h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u; return (h >> 22u) ^ h; }
@@ -53,8 +54,9 @@ void main() {
 	if (a.w >= 0.0) {
 		int kd = clamp(int(abs(b.w) / 50.0), 0, 2); float far50 = 50.0 * float(kd), sz = KIND[kd]; b.w -= sign(b.w) * far50;
 		uint own = pcg(uint(at.x) * 7919u + uint(at.y) * 104729u + 17u), who = own; bool lump = b.w > 10.0; if (lump && a.w > (0.12 + 0.5 * rnd(who)) * sqrt(sz)) { lump = false; b.w = rnd(who) < 0.62 ? -2.4 : (rnd(who) < 0.5 ? 8.1 + 1.85 * rnd(who) * rnd(who) : 1.0 + 6.0 * rnd(who) * rnd(who)); }      // (torn)
-		vec3 p = a.xyz, v = b.xyz; float vt = abs(b.w); if (b.w > 8.05 && !lump) vt = 13.0 + 7.0 * (b.w - 8.05); if (b.w < 0.0) { vt = max(vt * exp(-dt / 0.35), min(vt, 0.18 + 0.37 * float(own & 255u) / 255.0)); b.w = -vt; } float here = sea_height(p.xy), lee = here;
-		for (int k = 1; k < 4; k++) { float up = k == 1 ? 4.0 : (k == 2 ? 10.0 : 20.0); lee = max(lee, sea_height(p.xy - wd * up) - up / 6.0); }      // the line that sinks from the crest upwind
+		vec3 p = a.xyz, v = b.xyz; float vt = abs(b.w); if (b.w > 8.05 && !lump) vt = 13.0 + 7.0 * (b.w - 8.05); if (b.w < 0.0) { vt = max(vt * exp(-dt / 0.35), min(vt, 0.18 + 0.37 * float(own & 255u) / 255.0)); b.w = -vt; } float here = sea_height(p.xy), lee = here, back = here;
+		for (int k = 1; k < 4; k++) { float up = k == 1 ? 4.0 : (k == 2 ? 10.0 : 20.0); float h_ = sea_height(p.xy - wd * up); lee = max(lee, h_ - up / 6.0); back = k == 1 ? h_ : back; }      // the line that sinks from the crest upwind
+		{ float sd = sea_height(p.xy + 2.0 * vec2(-wd.y, wd.x)); imageStore(C, at, vec4(here, wd * (here - back) / 4.0 + vec2(-wd.y, wd.x) * (sd - here) / 2.0, 0.0)); }
 		float z = p.z - lee, U = P.Wind.z * (z > 0.0 ? 0.10 + 0.90 * clamp(log(max(z, 0.004) / 0.003) / 8.11, 0.0, 1.2) : 0.10);
 		vec3 q = vec3((p.xy - wd * 0.75 * P.Wind.z * P.Wind.w), p.z * 1.6), w = vec3(wd * U, 0.0) + (0.65 * gust(q / 9.0) + 0.45 * gust(q / 2.7 + 3.3)) * vec3(1.0, 1.0, 0.55) * 0.24 * (0.35 * P.Wind.z + 0.65 * U);
 		w += (vec3(rnd(own), rnd(own), rnd(own)) + vec3(rnd(own), rnd(own), rnd(own)) - 1.0) * vec3(1.0, 1.0, 0.6) * 0.13 * (0.3 * P.Wind.z + 0.7 * U);      // (the eddies smaller than a puff pull its drops apart, some twentieth of the wind each its own way: without them one gust's spray stayed together as a ball)
@@ -63,6 +65,7 @@ void main() {
 		if (p.z < sea_height(p.xy) - 0.10 * sz && !(lump && v.z > 0.0) || a.w > 7.0 || length(p.xy - P.Eye.xy) > P.Eye.z * 1.4) a.w = -1.0;
 		imageStore(A, at, vec4(p, a.w)); imageStore(B, at, vec4(v, b.w + (b.w < 0.0 ? -far50 : far50))); return;
 	}
+	imageStore(C, at, vec4(-1000.0, 0.0, 0.0, 0.0));
 	// not in the air. Has a body thrown water up since the last step? Then some go up there
 	if (P.Thrown.x > 0.0 && rnd(s) * P.Thrown.z < P.Thrown.y) {
 		float pick = rnd(s) * P.Thrown.y; int i = 0; for (; i < int(P.Thrown.x) - 1; i++) { pick -= P.Row[i * 3 + 2].w; if (pick < 0.0) break; }

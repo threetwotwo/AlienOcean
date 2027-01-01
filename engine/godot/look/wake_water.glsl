@@ -119,13 +119,18 @@ void carrying(ivec2 at) {
 		a.r *= exp(-r.a * dt * smoothstep(1.45, 1.0, a.r + step(0.0, r.a)) * (r.a > 0.0 ? 1.0 : smoothstep(0.35, 0.95, a.g)));      // (what floats is pushed together where the water sinks, and drawn thin where it wells up. A bed of foam gives way only so far)
 		{ float k = clamp(0.10 * r_k(a.b) * dt / px, 0.0, 0.12); ivec2 q = ivec2(floor(p0 - (r.gb + P.Prev.zw) * dt / px)); a.rg = mix(a.rg, 0.25 * (at_(q + ivec2(1, 0)).rg + at_(q - ivec2(1, 0)).rg + at_(q + ivec2(0, 1)).rg + at_(q - ivec2(0, 1)).rg), k * vec2(1.0 + 5.0 * (1.0 - smoothstep(0.4, 0.95, a.g)), 6.0)); }      // (eddies smaller than a texel: they rub a thread wide again as fast as the big ones draw it thin)
 		a.b /= 1.0 + dt * a.b / (0.55 * P.Law.x);      // the boiling eats itself: as 1 / t
-		a.r *= exp(-dt / P.Law.z) ; a.r = max(a.r - 0.004 * dt, 0.0) + P.Law2.w * a.g * dt; a.g *= exp(-dt / P.Law.w); a.a *= exp(-dt / 3.0);
+#ifdef OPEN_SEA
+		a.r *= exp(-dt / (P.Law.z * mix(0.22, 1.0, smoothstep(0.02, 0.45, a.g))));      // (foam lives by the bubbles that come up under it: a small wave drives none down, and its white is gone in a second)
+#else
+		a.r *= exp(-dt / P.Law.z);
+#endif
+	 a.r = max(a.r - 0.004 * dt, 0.0) + P.Law2.w * a.g * dt; a.g *= exp(-dt / P.Law.w); a.a *= exp(-dt / 3.0);
 	}
 #ifdef OPEN_SEA
 	vec4 br = imageLoad(White, at); float on_ = smoothstep(0.12, 0.65, br.g); a.a = br.g;      // the roller: it beats the water white as it goes over it, and the faster it runs the deeper the air is driven and the harder the water boils
 	if (on_ > 0.0) {
-		vec2 Y = X - P.O.xy; float n = lump(vec3(Y / 2.6, P.Clock.x * 1.3)).x, n2 = lump(vec3(Y / 1.1 + 9.0, P.Clock.x * 2.3)).x, hard = clamp((br.a - 2.0) / 7.0, 0.12, 1.1);
-		a.r = max(a.r, on_ * clamp(1.02 + 0.8 * n + 0.45 * n2, 0.0, 1.35)); a.g = max(a.g, on_ * clamp(hard * (0.9 + 0.5 * n), 0.0, 1.0)); a.b = max(a.b, on_ * P.Law.y * br.a * (0.85 + 0.5 * n));
+		vec2 Y = X - P.O.xy; float n = lump(vec3(Y / 2.6, P.Clock.x * 1.3)).x, n2 = lump(vec3(Y / 1.1 + 9.0, P.Clock.x * 2.3)).x, hard = clamp((br.a - 1.5) / 5.0, 0.12, 1.1);
+		a.r = max(a.r, on_ * mix(0.40, 1.0, smoothstep(2.0, 6.5, br.a)) * clamp(1.02 + 0.8 * n + 0.45 * n2, 0.0, 1.35)); a.g = max(a.g, on_ * clamp(hard * (0.9 + 0.5 * n), 0.0, 1.0)); a.b = max(a.b, on_ * P.Law.y * br.a * (0.85 + 0.5 * n));
 	}
 	imageStore(Out, at, a); return;
 #else

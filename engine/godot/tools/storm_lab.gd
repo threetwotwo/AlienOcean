@@ -194,7 +194,7 @@ func _process(_d: float) -> bool:
 		if at.is_empty(): at.append(1e9)
 	if wait > 0:
 		wait -= 1; root.scaling_3d_scale = 1.0 if wait < 2 else 0.2      # (thirty pictures nobody sees: small ones, a minute and more each start)
-		if wait == 10: var sun: Vector3 = wr.agx_fx.sun_dir; var look := -cam.global_basis.z; print("STORM looks at %.0f deg, the sun is at %.0f" % [rad_to_deg(atan2(look.z, look.x)), rad_to_deg(atan2(sun.z, sun.x))])
+		if wait == 10: var sun: Vector3 = wr.agx_fx.sun_dir; var look := -cam.global_basis.z; print("STORM looks at %.0f deg, the sun is at %.0f" % [rad_to_deg(atan2(look.z, look.x)), rad_to_deg(atan2(sun.z, sun.x))]); print("STORM sun %.0f lux on the key light, cloud lets %s of the beam through" % [wr.light.light_intensity_lux, wr.sky_mat.get_shader_parameter("sky_oc_beam")])
 		root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); if wait == 20: fft.set_process(false); fft.preroll(float(_env("PRE", "14")), 1.0 / 8.0); fft.step_now()
 		if wait == 20 and _env("SPRAY", "") != "": for q in wr._surface.get_children(): if q is SeaSpray: q.amount = float(_env("SPRAY", "1")); q.haze_amount = q.amount
 		_aim(); return false
