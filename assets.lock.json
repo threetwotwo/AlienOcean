@@ -50820,6 +50820,97 @@
    "bytes": 70060,
    "store": "project files assets/world/rocks_wall_r1/rocks_wall_r1.tar",
    "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_tall_c.glb",
+   "md5": "5ebb2cd892f4248239cbb19971c3f753",
+   "bytes": 6335976,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_tall_c.sdf",
+   "md5": "f1b61e88d9b718cf52661c5244d8c58c",
+   "bytes": 583328,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_tall_c.glb",
+   "md5": "5ebb2cd892f4248239cbb19971c3f753",
+   "bytes": 6335976,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_tall_c.sdf",
+   "md5": "f1b61e88d9b718cf52661c5244d8c58c",
+   "bytes": 583328,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_tall_c_RC5.png",
+   "md5": "21e9c2fa5cd7fb89fa6597b7eae35994",
+   "bytes": 14923465,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_tall_c_N5.png",
+   "md5": "a95edc16a4869b947ebf5575c0275bc5",
+   "bytes": 24031188,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_tall_c_ORM5.png",
+   "md5": "11c2d310cb3cde2cd7dcb1cd831038ae",
+   "bytes": 7962390,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/film_0_v301.png",
+   "md5": "5c70341d79a79973361a11ce0f8cb63d",
+   "bytes": 47631,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v301.glb",
+   "md5": "3afaa06d8df378eb12a27d2c05066b29",
+   "bytes": 940168,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v301_l1.glb",
+   "md5": "27dddd85286aa4dc53f5f987c3e3ccb8",
+   "bytes": 325044,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v301_l2.glb",
+   "md5": "bdd7ebc952e2b2febc67de1dfb2f814c",
+   "bytes": 116808,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v301_l3.glb",
+   "md5": "3172b2a88a53e14cabffe3ae18d12152",
+   "bytes": 32300,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v301_l4.glb",
+   "md5": "8bd6d341bd362b41b27bbc33f57117ce",
+   "bytes": 11640,
+   "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
   }
  ]
 }
