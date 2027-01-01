@@ -15,6 +15,8 @@ const CASES := {
 	"surface": {"deep": 10.0, "secs": 8.0, "way": [[0, 0, 4, 0, 0, 12], [3, 0, 9.2, -5, 0, 8], [3.6, 0, 10.7, -6, 0, 2], [5.4, 0, 10.9, -7, 0, 0], [6, 0, 9.3, -8, 0, -6], [8, 0, 6, -12, 0, -8]], "box": [[-6, 1, -16, 5, 3, 4], [7, 1.4, -20, 5, 4, 5]], "rooms": []},
 	"deep": {"deep": 90.0, "secs": 9.0, "way": [[0, 0, 84, 0, 0, -12], [7, 0, 34, -16, 0, -22], [9, 0, 30, -20, 0, 30]], "box": [[-9, 50, -24, 8, 50, 8], [10, 26, -34, 9, 52, 9]], "rooms": []},
 	"lamp": {"deep": 10.0, "secs": 9.0, "mood": "moon_night", "way": [[0, 0, 2.4, 4, 0, 0], [4, 0, 2.2, -11, 0, 0], [5.5, .5, 2.2, -12, 0, 0], [7, .8, 2.4, -12, 120, 0], [9, 2, 2.6, -4, 180, 0]], "box": [[-5, 1, -17, 5, 3, 4], [6, 1.4, -16, 4, 4, 4]], "lamps": [[0, 2.6, -16.5, 40.0, 9.0]], "rooms": []},
+	"colour": {"deep": 9.0, "secs": 2.0, "way": [[0, 0, 2.0, 2, 0, 2], [2, 0, 2.0, 1.9, 0, 2]], "rooms": [], "box": [[-4.2, .9, -7, 1.3, 1.8, 1.3, .80, .22, .03], [-2.5, .9, -7, 1.3, 1.8, 1.3, .78, .26, .36], [-.8, .9, -7.5, 1.3, 1.8, 1.3, .80, .55, .05],
+		[.9, .9, -7.5, 1.3, 1.8, 1.3, .33, .14, .48], [2.6, .9, -7, 1.3, 1.8, 1.3, .12, .42, .30], [4.3, .9, -7, 1.3, 1.8, 1.3, .35, .35, .35], [6, .9, -7, 1.3, 1.8, 1.3, .75, .73, .70], [-8, 2, -16, 5, 4, 4], [8, 2.4, -18, 5, 5, 5]]},
 	"cabin": {"deep": 10.0, "dark": SHUT, "secs": 9.0, "way": [[0, 0, 2.2, 1.6, 0, 0], [2.5, 0, 2.2, 1.2, 0, 0], [4, 0, 2.2, -1, 0, 0], [6, 0, 2.3, -9, 0, 0], [7.2, 0, 2.3, -10, 170, 0], [9, 0, 2.3, -6, 180, 0]], "lamps": [[0, 3.1, 2.4, 60.0, 4.0]], "rooms": [],
 		"box": [[-2.2, 2, 1, .4, 4, 6], [2.2, 2, 1, .4, 4, 6], [0, 4, 1, 4.8, .4, 6], [0, .1, 1, 4.8, .3, 6], [0, 2, 4, 4.8, 4, .4], [-1.6, 2, -2, 1.2, 4, .3], [1.6, 2, -2, 1.2, 4, .3], [-7, 1, -16, 5, 3, 4], [6, 1.4, -18, 5, 4, 5]]}}
 class Stage extends Node:      # what SkyShare asks of a game: the world, the eye, and rays against what is solid
@@ -37,7 +39,7 @@ func _initialize() -> void:
 	for i in v.size(): v[i].y = 0.07 * sin(v[i].x * 0.9 + 1.3 * sin(v[i].z * 0.4)) + 0.05 * sin(v[i].z * 1.1 + v[i].x * 0.3)
 	a[Mesh.ARRAY_VERTEX] = v; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); s = SurfaceTool.new(); s.create_from(am, 0); s.generate_normals(); _add(root, s.commit(), Vector3(0, wr.floor_y, 0), Color(0.50, 0.44, 0.33))
 	for b: Array in C.box:
-		var m := BoxMesh.new(); m.size = Vector3(b[3], b[4], b[5]); var p := Vector3(b[0], b[1] + wr.floor_y, b[2]); _add(root, m, p, Color(0.33, 0.31, 0.30)); st.boxes.append(AABB(p - m.size * 0.5, m.size))
+		var m := BoxMesh.new(); m.size = Vector3(b[3], b[4], b[5]); var p := Vector3(b[0], b[1] + wr.floor_y, b[2]); _add(root, m, p, Color(b[6], b[7], b[8]) if b.size() > 6 else Color(0.33, 0.31, 0.30)); st.boxes.append(AABB(p - m.size * 0.5, m.size))
 	for q: Array in C.get("lamps", []):
 		var l := OmniLight3D.new(); l.position = Vector3(q[0], q[1] + wr.floor_y, q[2]); l.light_color = Color(1.0, 0.75, 0.5); l.light_intensity_lumens = q[3]; l.omni_range = q[4]; l.light_size = 0.05; root.add_child(l)
 		var b := SphereMesh.new(); b.radius = 0.12; b.height = 0.24; var g := MeshInstance3D.new(); g.mesh = b; g.position = l.position; var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.albedo_color = Color(1.0, 0.8, 0.55); g.material_override = gm; root.add_child(g)
@@ -52,8 +54,8 @@ func _next() -> bool:
 	var rooms := []
 	if k != "meter": for r: Array in C.rooms: rooms.append({"what": "stand-in", "at": [r[0], -r[2], r[1] - float(C.deep)], "r": r[3], "edge": r[4], "water": {"ev": r[5] + GARDEN_EV}})
 	WorldRoot.set_light({"light": "calm_garden", "sun": {"clouds": 0.0, "places": []}, "water": {"depth": float(C.deep)}.merged(C.get("dark", {})), "rooms": rooms}, Transform3D.IDENTITY, self)
-	if C.has("mood"): SkyMap.DRAFTS = true; wr.set_sky_mood(C.mood)
-	else: wr.hours = float(C.get("hour", 14.0))
+	if _env("MOOD", C.get("mood", "")) != "": SkyMap.DRAFTS = true; wr.set_sky_mood(_env("MOOD", C.get("mood", "")))
+	else: wr.hours = float(_env("HOUR", str(C.get("hour", 14.0))))
 	share.seen = 1.0; share._left = -1.0; for o in share._open: o.fill(1)
 	return true
 func _turn(q: Variant) -> float: return rad_to_deg(atan2(-wr._sun_w.x, -wr._sun_w.z)) + (180.0 if q == "away" else 0.0) if q is String else float(q)

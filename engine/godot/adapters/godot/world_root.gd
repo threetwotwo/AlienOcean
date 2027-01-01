@@ -287,7 +287,7 @@ static func room_says(k: String) -> float:
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
 ## HER EYE TAKES TIME (29 Dec 2026, Gary's card "The way out only"): a room's "ev" is where her eye ends up, not where it is at once. From the dark into the bright it needs a moment to close, so the way out of a cave glares and then settles.
 ## Into the dark it opens at once, by place, as before: slower (ROOM_DARK 3 x as long, as real eyes, or 1.5 x) left the First Cave too dark while she crossed it; four blind judges and Gary kept the old way in.
-## OFF in the game since 1 Jan 2027 (AO_ROOM_EYE=2 = on) until Gary has compared it with both ways (30 Dec: "Maybe both ways (auto exposure) would be better"; tools/eye_course.gd).
+## OFF since 1 Jan 2027 (AO_ROOM_EYE=2 = on): Gary picked the eye that goes by what she sees instead (METER)
 ## Only between a level's rooms, never past the level's own stops or the room's. ROOM_EYE: seconds to do 63 % of the way toward the bright (0 = at once, as before), ROOM_DARK x as long toward the dark (0 = at once)
 static var ROOM_EYE := float(OS.get_environment("AO_ROOM_EYE")) if OS.get_environment("AO_ROOM_EYE") != "" else 0.0
 static var ROOM_DARK := float(OS.get_environment("AO_ROOM_DARK")) if OS.get_environment("AO_ROOM_DARK") != "" else 0.0
@@ -829,18 +829,18 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0, view :=
 	exposure = _exp0 * pow(2.0, _adapt); live_exposure = exposure      # (lamps set in the eye's own units read it: while it stayed behind, they grew with every stop her eye opened)
 	RenderingServer.global_shader_parameter_set("water_exposure", exposure)
 
-## TRIAL (1 Jan 2027, Gary 30 Dec: "Maybe both ways (auto exposure) would be better"): her eye sets itself by what she sees (adapters/godot/eye_meter.gd), everywhere, not by where she is. Around the light a place is set for
+## Gary's pick, 1 Jan 2027 18:29Z ("Both ways, by what she sees"; 30 Dec: "Maybe both ways (auto exposure) would be better"): her eye sets itself by what she sees (adapters/godot/eye_meter.gd), everywhere, not by where she is. Around the light a place is set for
 ## nothing happens (METER_CALM stops either way), so an approved view stays as it is; past that her eye follows METER_K of the rest, opening by METER_UP stops at most and closing by METER_DOWN, slower into the dark
-## (METER_OPEN s for 63 % of the way) than into the light (METER_SHUT). AO_EYE_METER=1 = on
-static var METER := OS.get_environment("AO_EYE_METER") == "1"
+## (METER_OPEN s for 63 % of the way) than into the light (METER_SHUT). AO_EYE_METER=0 = off
+static var METER := OS.get_environment("AO_EYE_METER") != "0"
 static var METER_AIM := _envf("AO_METER_AIM", 0.24)      # the exposed light (.18 = middle grey) of a view it is at rest with
 static var METER_CALM := _envf("AO_METER_CALM", 1.1)
 static var METER_K := _envf("AO_METER_K", 0.7)
 static var METER_UP := _envf("AO_METER_UP", 1.5)
-static var METER_DOWN := _envf("AO_METER_DOWN", 1.0)
+static var METER_DOWN := _envf("AO_METER_DOWN", 0.0)      # (0: it never closes past what a place is set for, so no approved view in the open can change; the closing toward the sun is sun_stops)
 static var METER_OPEN := _envf("AO_METER_OPEN", 1.6)
 static var METER_SHUT := _envf("AO_METER_SHUT", 0.9)
-var meter: EyeMeter = null; var _meter_new := 1.0; var _meter_at := Vector3.ZERO; var _meter_ev := 0.0; var meter_sees := 0.0      # what she sees in the camera's units, without the meter's own part
+var meter: EyeMeter = null; var _meter_wait := 0.0; var _meter_new := 1.0; var _meter_at := Vector3.ZERO; var _meter_ev := 0.0; var meter_sees := 0.0      # what she sees in the camera's units, without the meter's own part
 ## It opens for shade by day, not for a dark that is the place's own: the night's moods and the deep blue are set as dark as they are meant to be (Gary 5 Dec: "the blue water should get darker with depth"), so by night, and from 20 to 50 m down, it opens no further. And only with something over her (sky_seen): an open view stays as it was approved
 ## A room with an "ev" of its own (the First Cave) says how far an eye opens there: the meter opens up to that, at its own pace and by what she sees, and no further, in place of the room opening it by where she is
 var sky_seen := 1.0      # the share of the open sky over what she looks at (SkyShare), also where a light grid knows the dark of each spot and roof_light stays 1
@@ -854,10 +854,12 @@ func meter_lag(dt: float, others: float, deep := 0.0) -> float:
 	if not METER: _meter_ev = 0.0; return 0.0
 	if meter == null:
 		meter = EyeMeter.new(); if _comp: _comp.compositor_effects = [meter] + _comp.compositor_effects
-	meter.buf_scale = exposure; var room := maxf(room_ev(), 0.0)
-	var nits := EyeMeter.seen(meter.lum); if nits <= 0.0: return _meter_ev - room
+	meter.buf_scale = exposure; var room := maxf(room_ev(), 0.0); var open := maxf(meter_opens(deep, room) - dark_eye * _dark_stops, 0.0)      # (an eye used to the dark is that far open already: the larger counts, not their sum)
+	if open + METER_DOWN <= 0.0 and _meter_ev < 1e-3: _meter_ev = 0.0; return -room      # nothing to open for: it does not look
+	_meter_wait -= dt; if _meter_wait <= 0.0: _meter_wait = 0.1; meter.want = true
+	var nits := meter.now; if nits <= 0.0: _meter_ev = minf(room, open); return _meter_ev - room      # no picture read yet: as the place is set
 	meter_sees = nits * _exp0 * pow(2.0, others - room); var off := log(METER_AIM / maxf(meter_sees, 1e-9)) / log(2.0)
-	var to := clampf(METER_K * (signf(off) * maxf(absf(off) - METER_CALM, 0.0)), -METER_DOWN * (1.0 - smoothstep(0.0, 0.3, -others)), meter_opens(deep, room))      # (toward the sun or the window overhead it closes already, as picked: nothing on top)
+	var to := clampf(METER_K * (signf(off) * maxf(absf(off) - METER_CALM, 0.0)), -METER_DOWN * (1.0 - smoothstep(0.0, 0.3, -others)), open)      # (toward the sun or the window overhead it closes already, as picked: nothing on top)
 	_meter_new = maxf(_meter_new - dt, 0.0) if _meter_at.distance_to(_eye_at) < ROOM_LEAP else 1.0; _meter_at = _eye_at; if _meter_new > 0.0: _meter_ev = to      # put somewhere else (a new start, a cut): an eye that has long been there
 	_meter_ev += (to - _meter_ev) * (1.0 - exp(-dt / (METER_OPEN if to > _meter_ev else METER_SHUT)))
 	return _meter_ev - room
