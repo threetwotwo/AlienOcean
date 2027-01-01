@@ -42,6 +42,6 @@ func wear(want: bool) -> void:
 static func own_of(s: Shader) -> Shader:
 	if not _own.has(s):
 		var code := OwnLight.of(s.code); var o: Shader = null
-		if code != "": o = Shader.new(); o.code = code; o.set_meta("made_from", s.get_meta("made_from", s.resource_path))
+		if code != "": o = ProgramOf.text(code, s)
 		_own[s] = o
 	return _own[s]
