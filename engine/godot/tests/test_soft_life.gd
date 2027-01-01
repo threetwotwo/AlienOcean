@@ -1,5 +1,5 @@
 ## Soft life test 0.5.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
-## Pass checks (written first): close <= 90,000 (a great anemone, KINDS `crown`, 145,000: its many slim arms are each drawn round, and only the one within 1.6 m of the lens) and near <= 40,000 triangles, middle <= 6,000, far <= 1,000, one material a level; the arm numbers beside each vertex put it
+## Pass checks (written first): close <= 90,000 (a great anemone, KINDS `crown`, 110,000: its long arms are each drawn round, and only the one within 1.6 m of the lens) and near <= 40,000 triangles, middle <= 6,000, far <= 1,000, one material a level; the arm numbers beside each vertex put it
 ## where the file's own still mesh has it (<= 1 mm), so shader and picture are one shape; an arm keeps its length however it is bent (<= 2 %); the arms a
 ## finer level keeps are the coarser level's arms (roots <= 1 mm); folding in is quick, opening slow, never past the end, the same at 30 and 120 ticks
 ## a second (<= 0.01); a touch folds only the one that was touched; each animal with a stalk has a firm shape;
@@ -9,7 +9,7 @@
 ## Run: godot --headless --path . --script res://tests/test_soft_life.gd     (-- --fault rest: roots moved 5 mm, must FAIL)
 extends SceneTree
 
-const LIMIT := [40000, 6000, 1000, 90000]; const CROWN_CLOSE := 145000      # the last: the one animal right before the lens (close)
+const LIMIT := [40000, 6000, 1000, 90000]; const CROWN_CLOSE := 110000      # the last: the one animal right before the lens (close)
 const GP := [[0.069432, 0.173927], [0.330009, 0.326073], [0.669991, 0.326073], [0.930568, 0.173927]]
 var bad := 0
 
