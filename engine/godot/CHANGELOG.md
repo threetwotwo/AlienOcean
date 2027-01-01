@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, small fish thread): a far fish is the same fish as a near one (Gary 30 Dec: "Fish looks pasted/fake, it's an old problem")
+- Far groups (`adapters/godot/far_life.gd` 0.6.0) are drawn with the school's own levels and shader; under 14 px with the same fish in 33 triangles, in the same coat. The body of four rings with a light of its own is gone.
+- `fish/far_mesh.gd` 0.2.0: the simple bodies under 70, 24 and 14 px are whole (no torn skin, no white line under the belly, fins on the skin, a cowfish's horns kept), for all 17 species.
+- `look/creature_light.gdshaderinc` `cl_small_thing`: water takes a small thing's colour as it takes a small thing's, not a wall's; on for every fish (`creature_school_mesh.gd` SMALL_THING). A fish 3 m off keeps about 96 % of its own light, one 5 m off 91 %.
+- Tests: `tests/run_far_belong.sh` (FAULT=1: four planted), `tests/test_far_mesh.gd`, `sandboxes/grey_far/PASS.md` L8 to L14; both far suites run nightly. Tools: `tools/far_fish_lab.gd`, `tools/far_fish_measure.py`.
+
 ## 0.6.0-dev (1 Jan 2027, ships thread): clear glass, a hull with seams and shade, and three mends (in the game on Gary's card, 2 Jan, 00:37 Bangkok, "Yes, put it in")
 - What you will see: the glass ball is clear to its foot, so her shoes and the cabin's floor show; the hull is made of plates with soft seams, darker where engines, arch and feet meet it; the sky stands in the lacquer as a small bright window instead of a pale wash; at dusk there is light on her face.
 - GLASS, `look/ship_ball.gdshader`. Two blind judges: "a thick, milky green rim and a foggy fade that cuts off the cabin floor". Cause: low in the ball the mirror shows nothing but sand, which reads as fog, and the rim was bent by the full 1.49 into a pane of blue and green. Now the low mirror begins nearer the edge (`from_low`, `mirror_low`) and the rim bends little (`clear_k`). Same weight for an M1 (4,798 instructions, was 4,770).

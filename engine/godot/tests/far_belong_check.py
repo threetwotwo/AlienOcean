@@ -14,12 +14,13 @@ def say(i, ok, what):
     global bad; print(f"[{'PASS' if ok else 'FAIL'}] {i} {what}"); bad += not ok
 
 def looks(f, small={}):
-    L = [{"name": "none", "none": True, "wait": 12}, {"name": "none_slab", "none": True, "slab": True}]
-    for k in KINDS:
-        for s in ("", "_slab") if k in SHADE else ("",):
+    L = []
+    for s in ("", "_slab"):      # (all in the sun, then all under the stone: the kept sun shade needs some forty pictures after the stone has come)
+        L += [{"name": "none" + s, "none": True, "slab": bool(s), "wait": 48 if s else 12}]
+        for k in SHADE if s else KINDS:
             b = {"species": k, "slab": bool(s)}
             L += [{"name": f"{k}_own{s}", "set": {"OWN": True}, **b}, {"name": f"{k}_small{s}", **{"set": {"OWN": False}}, **small, **b}]
-        L += [{"name": f"{k}_mask", "set": {"OWN": True}, "paint": "ff00ff", "species": k}]
+            if not s: L += [{"name": f"{k}_mask", "set": {"OWN": True}, "paint": "ff00ff", "species": k}]
     json.dump({"eye": 10.0, "looks": L}, open(f, "w"))
 
 def check(d):
