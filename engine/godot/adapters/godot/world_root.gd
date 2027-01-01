@@ -166,8 +166,8 @@ const AGX_CON := 1.25
 ##   "water": {"depth": 9.0, "cdom": 0.05, "contrast": 1.3, "strength": 1.45, "warmth": 3.0, "eye": 1.0, "glow": 0.85}
 ## "ev_sand" how many metres down the sand lies for which those stops were set (left out = everywhere the same): over shallower ground, where the sun has lost less on its way, the eye closes by just as much (rise_stops)
 ## "silt" scattering past clear water, "clear" how many metres in front of the eye the haze takes to come in (0 = only the silt does, over SILT_M), "red" the share of red a diver's eye gives back, "ev" stops of exposure under water, "ev_top" the stops an eye gives up as it rises to the bright water by day: whole at the surface, none from .6 of "neutral" down, "sand" x the ground's paint, "sand_pale" the share of its colour taken out (0 = as painted, cream; 1 = grey), "sand_slope" how much its ripples turn
-## toward and from the sun (1 = as they lie), "motes" and "motes_far" how bright the drifting specks are, within 2.5 m of the eye
-## and beyond (1 = as they were set; far: 0 = none), "motes_n" how many of the near ones to a cubic metre (20) and "motes_mm" how large (6), "net" and "net_to" the ripples' light net on
+## toward and from the sun (1 = as they lie), "motes" how bright the drifting specks are (1 = as bright again as the water behind them),
+## "motes_n" how many to a cubic metre (20), "motes_far" the share of them farther than 2.5 m (1; 0 = none), "motes_mm" how large (6), "motes_near" how near the lens they come (.3 m), "motes_churn" how wildly they roll (1), "motes_tint" their own colour (see _set_motes), "net" and "net_to" the ripples' light net on
 ## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "net_size" how large its cells are in water deeper than 3.5 m (1 = as this sea folds them; .5 = half as wide), "film", "film_ev", "film_strength", "film_contrast" and "film_blue" see LOOK_FILM, "film_top" how bright a light ends at white (left out = AgxEffect.FILM_TOP, open sunlit sand; a cave whose sun is weaker says its own, or its brightest sand ends at grey),
 ## "far_soft" how wide a far point spreads in the water before the eye, degrees (0 = all sharp), "far_soft_from" up to how many metres nothing does (look/agx_post far_soften).
 ## "veil" the share of every point's light that spreads softly round it (0 = none, 0.1 = a gentle glow; look/agx_post.glsl),
@@ -192,7 +192,7 @@ const AGX_CON := 1.25
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "shade_deep": "AO_SHADE_DEEP", "motes_n": "", "motes_mm": "", "under_hue": "", "under_pale": "", "under_foam": "", "under_soft": "", "under_crisp": "", "under_band": "", "under_patch": "", "under_inside": "", "under_top": "", "under_long": "", "under_edge": "", "under_reef": "", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_top": "", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "ev_sand": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "net_soft": "", "net_long": "", "net_knots": "", "net_dark": "", "net_hue": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_seam": "", "gap_dark": "", "sand_deep_shade": "", "sand_deep": "", "sand_deep_pale": "", "sand_deep_red": "", "sand_deep_m": "", "sand_red": "", "sand_far": "", "tint_from": "", "edges": "", "red_to": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
-	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "sun_ripple": "AO_SUN_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "beam_edge": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "ev_dim": "", "lee": "", "stream": "", "stream_from": ""}
+	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "", "motes_near": "", "motes_churn": "", "motes_tint": "", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "sun_ripple": "AO_SUN_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "beam_edge": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "ev_dim": "", "lee": "", "stream": "", "stream_from": ""}
 ## "stream" a steady current past this place, m/s, and "stream_from" where it comes from, degrees from north towards east (0 = from the north): the drifting specks show it (Motes.stream). What it does to her
 ## and to the fish is not in it: they still feel the lagoon's own water alone
 ## "beam" the share of the sun that still comes as one straight beam (1 = all of it, clear water). Still, silty water scatters much of it on the way down: that part is the glow and the soft light round the beam
@@ -306,14 +306,19 @@ const DAZZLE_AT := 0.4
 static func room_dazzle() -> float: return ROOM_DAZZLE * clampf((_eye_ev - float(level_water.get("ev", 0.0))) / DAZZLE_AT, 0.0, 1.0) if not is_nan(_eye_ev) else 0.0
 ## How the sky mood of the hour is seen from below ("under" in world_dress/sky/moods.json), `own` where it says nothing
 func _under(k: String, own: float) -> float: return float(sky_mood.get("under", {}).get(k, own))
-func _set_motes() -> void:   # the level's own motes: the near ones' light, and the second, far layer (adapters/godot/snow_far.gd)
-	var near := get_node_or_null("Motes") as Motes; var far := get_node_or_null("SnowFar") as SnowFar; var k := of_level("motes_far", _envf("AO_SNOW_FAR", 0.0))
+## What drifts in the water: the place says how much there is of it ("motes..." in its light file), the mood of the sky what the weather and the light make of it ("motes" in moods.json).
+## n: how many, k: how bright, mm: how large, far: how many farther out, churn: how wildly they roll, sink: how fast they come down, glint: how much a passing beam does to them, tint: what they are made of
+func _set_motes() -> void:
+	var near := get_node_or_null("Motes") as Motes; var far := get_node_or_null("SnowFar") as SnowFar
 	if near == null: return
-	(near.material_override as ShaderMaterial).set_shader_parameter("snow_k", of_level("motes", 1.0))
-	(near.material_override as ShaderMaterial).set_shader_parameter("density", of_level("motes_n", near.density)); (near.material_override as ShaderMaterial).set_shader_parameter("size_mm", of_level("motes_mm", 6.0))
+	var w: Dictionary = sky_mood.get("motes", {}); var m := near.material_override as ShaderMaterial; var k := of_level("motes", 1.0) * float(w.get("k", 1.0)); var n := of_level("motes_n", near.density) * float(w.get("n", 1.0)); var mm := float(w.get("mm", 1.0))
+	near.churn = of_level("motes_churn", 1.0) * float(w.get("churn", 1.0)); near.sink = float(w.get("sink", 1.0))
+	var t: Array = w.get("tint", [1.0, 1.0, 1.0]); var own: Array = level_water.get("motes_tint", [1.0, 1.0, 1.0])
+	for p: Array in [["snow_k", k], ["density", n], ["size_mm", of_level("motes_mm", 6.0) * mm], ["small_mm", 1.5 * mm], ["near_m", of_level("motes_near", 0.3)], ["churn", near.churn], ["glint", float(w.get("glint", 1.0))], ["tint", Vector3(t[0] * own[0], t[1] * own[1], t[2] * own[2])]]: m.set_shader_parameter(p[0], p[1])
 	var from := deg_to_rad(of_level("stream_from", 0.0)); near.stream = Vector3(-sin(from), 0.0, cos(from)) * of_level("stream", 0.0)
-	if k > 0.0 and far == null: far = SnowFar.new(); far.name = "SnowFar"; far.motes = near; add_child(far)
-	if far: far.visible = k > 0.0; far.shine(k)
+	var part := of_level("motes_far", 1.0) * float(w.get("far", 1.0)) * n / 20.0
+	if part > 0.0 and far == null: far = SnowFar.new(); far.motes = near; add_child(far)
+	if far: far.visible = part > 0.0; var f := far.material_override as ShaderMaterial; f.set_shader_parameter("share", part); f.set_shader_parameter("snow_k", k); f.set_shader_parameter("size_k", mm)
 var _net_hue := 0.0      # "net_hue" as the materials have it: the screen pass packs it only while they unpack it
 func _take_level_water() -> void:
 	if _lw == level_water.get("id", 0): return
@@ -533,10 +538,11 @@ func set_sky_mood(n: String, its_hour := true) -> void:
 func _wear_mood(n: String, its_hour: bool) -> void:
 	if n == "":
 		if sky_map: sky_map.off(); sky_map.free_rd_later(); sky_map = null; sky_overcast = 0.0
-		sky_mood = {}; return
+		sky_mood = {}; _set_motes(); return
 	var mood := SkyMap.named(n); if mood.has("draft") and not SkyMap.DRAFTS: push_error("sky mood %s is a draft: %s" % [n, mood.draft]); return
 	sky_mood = mood
 	if sky_mood.is_empty(): push_error("no sky mood " + n); return
+	_set_motes()
 	if sky_map == null: sky_map = SkyMap.new(); sky_map.setup()
 	sky_overcast = float(sky_mood.get("cover", 0.0))
 	if its_hour: hours = 24.0 * floorf(hours / 24.0) + float(sky_mood.hour)
