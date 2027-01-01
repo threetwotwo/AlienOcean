@@ -12,7 +12,7 @@ void vertex() {
 	int id = int(UV.x + 0.5), box = UV.y < 0.5 ? 0 : UV.y < 1.5 ? 1 : 2; vec3 h = rain_h3(id, box, 1), g = rain_h3(id, box, 2); vec2 c = VERTEX.xy; UV = c; POSITION = vec4(0.0, 0.0, -2.0, 1.0);
 	float B = box == 0 ? 7.0 : box == 1 ? 22.0 : 64.0, mm = mix(1.0, 4.0, g.x * g.x * g.x), fall = 9.65 - 10.3 * exp(-0.6 * mm); vec3 v = vec3(rain_k.z * fall, -fall, rain_k.w * fall) * (1.0 + vec3(0.12, 0.05, 0.12) * (g - 0.5));      // (Atlas, Srivastava, Sekhon 1973)
 	vec3 cam = CAMERA_POSITION_WORLD, p = (h + vec3(0.0, g.y, 0.0)) * B + v * rain_k.y; p = cam + mod(p - cam + 0.5 * B, B) - 0.5 * B;
-	vec3 e = (VIEW_MATRIX * vec4(p, 1.0)).xyz; float z = -e.z, edge = 1.0 - smoothstep(0.38 * B, 0.5 * B, length(p - cam)); if (z > 0.25 && p.y > water_y - 9.0 && edge > 0.0 && g.z < 0.15 + 0.85 * rain_k.x) {
+	vec3 e = (VIEW_MATRIX * vec4(p, 1.0)).xyz; float z = -e.z, edge = 1.0 - smoothstep(0.38 * B, 0.5 * B, length(p - cam)); if (z > 0.25 && p.y > water_y - 9.0 && edge > 0.0 && rain_roof(p) > 0.5 && g.z < 0.15 + 0.85 * rain_k.x) {
 		float much = (0.35 + 0.9 * h.y) * rain_sheets(p.xz - rain_k.zw * (p.y - water_y)), px = 2.0 * z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), blur = max(0.8 / z - 0.5, 0.0) * 0.0035, real = mm * 0.0005 * (box == 0 ? 1.0 : box == 1 ? 1.25 : 2.0), wide = max(real + blur, 0.62 * px);
 		vec3 run = mat3(VIEW_MATRIX) * (v - eye_v); vec2 way = run.xy - e.xy / e.z * run.z; float len = length(way) * shutter * (box == 2 ? 2.2 : box == 1 ? 1.3 : 1.0) * 0.5; vec2 d = way / max(length(way), 1e-4);
 		e.xy += d * c.y * (len + wide) + vec2(-d.y, d.x) * c.x * wide; POSITION = PROJECTION_MATRIX * vec4(e, 1.0);

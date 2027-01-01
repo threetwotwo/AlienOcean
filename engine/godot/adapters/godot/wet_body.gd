@@ -20,6 +20,9 @@ static func of(root_: Node3D, mats_: Array, cell_: float, meshes: Array = []) ->
 	var w := WetBody.new(); w.root = root_; w.mats = mats_; w.cell = cell_; if meshes.is_empty(): meshes = root_.find_children("*", "MeshInstance3D", true, false)
 	w._shape(meshes); return w
 
+## a bare ball, r m round: the ship's glass
+static func ball(root_: Node3D, mats_: Array, cell_: float, r: float) -> WetBody: var b := SphereMesh.new(); b.radius = r; b.height = 2.0 * r; var mi := MeshInstance3D.new(); mi.mesh = b; var w := of(root_, mats_, cell_, [mi]); mi.free(); return w
+
 ## which cells the skin runs through and which way it looks there. Every triangle is strewn with points half a cell apart.
 func _shape(meshes: Array) -> void:
 	var lo := Vector3.INF; var hi := -Vector3.INF; var tris := []
@@ -52,8 +55,8 @@ func tick(dt: float, water_y: Callable, see: bool) -> void:
 	_t += dt; if not ON or not is_instance_valid(root): return
 	var p := root.global_position; var y: float = water_y.call(p.x, p.z); var half := Vector3(n).length() * cell * 0.5; var rain := Rain.now.hard() if Rain.now else 0.0
 	if rain > 0.0 or p.y - half < y: _wet_until = _t + 150.0
-	var want := see and _t < _wet_until and p.y + half > y; if want != live: _wear(want)
-	if not live: _due = 0.0; return
+	var want := see and p.y + half > y; if want != live: _wear(want)
+	if not live or _t > _wet_until: _due = 0.0; return
 	_due += dt; if _due < 1.0 / TICKS: return
 	var b := root.global_basis.orthonormalized().inverse(); var d := b * Vector3.DOWN; var f := Vector3(Rain.now.lean.x, -1.0, Rain.now.lean.y).normalized() if Rain.now else Vector3.DOWN; f = b * f; var e := 0.5; var sl := Vector3(float(water_y.call(p.x - e, p.z)) - float(water_y.call(p.x + e, p.z)), 2.0 * e, float(water_y.call(p.x, p.z - e)) - float(water_y.call(p.x, p.z + e))).normalized()
 	var lv := b * sl; var at := lv.dot(b * (Vector3(p.x, y, p.z) - p) - org) / cell; var dry := DRIES * (1.0 + 0.12 * wind) * (0.0 if rain > 0.05 else 1.0)

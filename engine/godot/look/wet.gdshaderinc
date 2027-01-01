@@ -13,31 +13,44 @@ uniform vec3 wet_inv = vec3(0.0);      // 1 / its size
 // held water, running water, minutes since the sea was over it
 vec3 wet_here(vec3 p, vec3 n) { vec4 t = textureLod(wet_tex, (p + n * 0.012 - wet_org) * wet_inv, 0.0); return t.a > 0.02 ? t.rgb / t.a : vec3(0.0, 0.0, 9.0); }
 vec3 wet_h(ivec3 c, int s) { return rain_h3(c.x + 17 * s, c.y * 31 + c.z, c.z * 7 + s); }
-// one size of bead: cube side m. rgb = slope of the water's skin (away from the thing's own), a = how much of a bead is here
+// one size of bead: cube side m. rgb = slope of the water's skin (away from the thing's own), a = how much of a bead is here (its outline last: 1 deep inside)
+// The cubes lie askew to the thing (WET_TURN), each size its own way, so no flat side cuts them in rows; the space they stand in is bent a little and every ball is drawn out one way, so none is a true circle.
+const mat3 WET_TURN = mat3(vec3(0.7071, 0.5, 0.5), vec3(-0.3536, 0.8536, -0.3536 * 1.0824), vec3(-0.6124, 0.1464, 0.7766));
 vec4 wet_bead(vec3 p, vec3 n, float side, float much, int seed, float px) {
-	float fine = smoothstep(0.42, 0.16, px / side); if (fine <= 0.0 || much <= 0.0) return vec4(0.0);
-	vec3 q = p / side + float(seed) * 3.7; ivec3 c = ivec3(floor(q)); vec3 h = wet_h(c, seed); float grow = smoothstep(h.z * 0.95, h.z * 0.95 + 0.28, much); if (grow <= 0.0) return vec4(0.0);
-	vec3 d = fract(q) - 0.5 - (h - 0.5) * 0.34; float high = dot(d, n); vec3 t = d - n * high; float m = length(t), r = 0.33 * (0.55 + 0.45 * grow); r *= 1.0 + 0.16 * sin(7.0 * t.x / 0.3 + h.x * 40.0) * sin(6.0 * t.z / 0.3 + 5.0 * t.y / 0.3 + h.y * 40.0);      // (no drop on paint is a true circle)
-	float cut = r * r - high * high; if (cut <= 0.0) return vec4(0.0); cut = sqrt(cut); float e = m / cut; if (e > 1.0) return vec4(0.0); float aa = clamp(px / side / cut, 0.02, 0.9);
-	return vec4(t / max(m, 1e-4) * e * (0.35 + 1.15 * e * e), smoothstep(1.0, 1.0 - aa, e)) * vec4(vec3(1.0), 1.0) * fine;
+	float fine = smoothstep(0.45, 0.18, px / side); if (fine <= 0.0 || much <= 0.0) return vec4(0.0);
+	vec3 q = WET_TURN * p / side + float(seed) * 3.7; if (seed > 1) q = (WET_TURN * q).yzx; q += 0.07 * sin(q.yzx * 4.1 + 1.3); ivec3 c = ivec3(floor(q)); vec3 h = wet_h(c, seed); float grow = smoothstep(h.z * 0.92, h.z * 0.92 + 0.3, much); if (grow <= 0.0) return vec4(0.0);
+	vec3 m_ = WET_TURN * n; if (seed > 1) m_ = (WET_TURN * m_).yzx; m_ = normalize(m_);
+	float r = mix(0.22, 0.47, h.x * h.x) * (0.6 + 0.4 * grow); vec3 d = fract(q) - 0.5 - (h.yzx - 0.5) * (1.0 - 2.0 * r) * 0.95; float high = dot(d, m_); vec3 t = d - m_ * high, a_ = normalize(h - 0.5 + vec3(1e-3)); a_ -= m_ * dot(a_, m_); float al = dot(t, a_);
+	float m2 = dot(t, t) + (0.9 * h.y) * al * al, cut = r * r - high * high; if (cut <= 0.0 || m2 > cut) return vec4(0.0); cut = sqrt(cut); float e = sqrt(m2) / cut; float aa = clamp(1.6 * px / side / cut, 0.03, 0.9);
+	vec3 o = t / max(length(t), 1e-4) * e * (0.25 + 1.1 * e * e); if (seed > 1) o = transpose(WET_TURN) * (transpose(WET_TURN) * o.zxy); else o = transpose(WET_TURN) * o; return vec4(o, smoothstep(1.0, 1.0 - aa, e)) * fine;
 }
 // threads of running water on what stands steep: lanes that wander a little, each with drops that stick, let go and run
 vec4 wet_run(vec3 p, vec3 n, vec3 up, float much, float px) {
-	const float W = 0.055; float steep = 1.0 - abs(dot(n, up)); float fine = smoothstep(0.35, 0.14, px / W) * smoothstep(0.25, 0.5, steep); if (fine <= 0.0 || much <= 0.02) return vec4(0.0);
-	float y = dot(p, up); vec3 f = p - up * y; ivec3 c = ivec3(floor(f / W)); vec3 h = wet_h(c, 9), h2 = wet_h(c, 10); if (h.z > much * 0.9) return vec4(0.0);
+	const float W = 0.040; float steep = 1.0 - abs(dot(n, up)); float fine = smoothstep(0.35, 0.14, px / W) * smoothstep(0.25, 0.5, steep); if (fine <= 0.0 || much <= 0.02) return vec4(0.0);
+	float y = dot(p, up); vec3 f = p - up * y; ivec3 c = ivec3(floor(f / W)); vec3 h = wet_h(c, 9), h2 = wet_h(c, 10); if (h.z > much * 1.2) return vec4(0.0);
 	vec3 side = normalize(cross(up, n) + vec3(1e-5)); float bend = 0.16 * sin(y * 21.0 + h.x * 30.0) + 0.09 * sin(y * 57.0 + h.y * 30.0), x = dot(fract(f / W) - 0.5 - (h - 0.5) * 0.3, side) + bend * 0.8;
-	float long_ = mix(0.35, 0.9, h2.x), v = mix(0.05, 0.20, h2.y), t = rain_k.y * v / long_ + h2.z, go = t + 0.10 * sin(6.2832 * t) + 0.035 * sin(6.2832 * 3.0 * t), s = fract(y / long_ + go), wide = 0.13 * (0.7 + 0.6 * h.y);      // s: 0 at the head, up the trail to 1 (it sticks, and lets go)
+	float long_ = mix(0.35, 0.9, h2.x), v = mix(0.05, 0.20, h2.y), t = rain_k.y * v / long_ + h2.z, go = t + 0.10 * sin(6.2832 * t) + 0.035 * sin(6.2832 * 3.0 * t), s = fract(y / long_ + go), wide = 0.15 * (0.6 + 0.7 * h.y);      // s: 0 at the head, up the trail to 1 (it sticks, and lets go)
 	float yd = s * long_ / W, r2 = (x * x) / (wide * wide) + pow((yd - 0.22) / (yd > 0.22 ? 0.34 : 0.20), 2.0); vec4 o = vec4(0.0);
 	if (r2 < 1.0) { float e = sqrt(r2); o = vec4((side * x / wide + up * (yd - 0.22) * 2.0) * (0.5 + 0.9 * e * e), smoothstep(1.0, 0.75, e)); }
-	else { float tw = wide * 0.42 * (1.0 - 0.6 * s), a = smoothstep(1.0, 0.5, abs(x) / tw) * step(0.3, yd) * (1.0 - smoothstep(0.35, 0.95, s)); o = vec4(side * clamp(x / tw, -1.0, 1.0) * 0.55, a * 0.65); }      // (the thread it leaves, soon broken)
+	else { float tw = wide * 0.50 * (1.0 - 0.5 * s), a = smoothstep(1.0, 0.5, abs(x) / tw) * step(0.3, yd) * (1.0 - smoothstep(0.35, 0.95, s)); o = vec4(side * clamp(x / tw, -1.0, 1.0) * 0.95, a * 0.85); }      // (the thread it leaves, soon broken)
 	return o * fine;
 }
-struct WetSkin { vec3 lean; float film; float bead; float held; float deep; };
+struct WetSkin { vec3 lean; float film; float bead; float held; float deep; float edge; };
 // p, n, up in the thing's own axes; thirsty: 0 lacquer, glass, metal .. 1 cloth, stone, sand; px: m of skin in a pixel
 WetSkin wet_skin(vec3 p, vec3 n, vec3 up, float thirsty, float px) {
-	WetSkin o; vec3 w = wet_here(p, n); float beads = (1.0 - thirsty) * (1.0 - 0.55 * smoothstep(0.5, 1.6, w.y)); vec4 a = wet_bead(p, n, 0.0095, w.x * beads, 1, px), b = wet_bead(p, n, 0.021, w.x * beads * 0.85, 2, px), c = wet_bead(p, n, 0.042, (w.x * 0.45 + 0.25 * w.y) * beads * smoothstep(0.35, 0.8, dot(n, up)), 3, px), r = wet_run(p, n, up, min(w.y * 0.8 + 0.12 * w.x, 1.0) * (1.0 - 0.7 * thirsty), px);
-	vec4 m = a; if (b.a > m.a) m = b; if (c.a > m.a) m = c; if (r.a > m.a * 0.8) m = r; o.lean = m.rgb * m.a; o.bead = m.a; o.held = w.x; o.deep = w.x * thirsty;
+	WetSkin o; vec3 w = wet_here(p, n); float beads = (1.0 - thirsty) * (1.0 - 0.55 * smoothstep(0.5, 1.6, w.y)); vec4 a = wet_bead(p, n, 0.0062, w.x * beads * 1.25, 0, px), b = wet_bead(p, n, 0.0125, w.x * beads * 1.1, 1, px), c = wet_bead(p, n, 0.026, w.x * beads * 0.8, 2, px), e = wet_bead(p, n, 0.052, (w.x * 0.4 + 0.2 * w.y) * beads * smoothstep(0.3, 0.8, dot(n, up)), 3, px), r = wet_run(p, n, up, min(w.y * 0.8 + 0.12 * w.x, 1.0) * (1.0 - 0.7 * thirsty), px);
+	vec4 m = a; if (b.a > 0.0) m = b; if (c.a > 0.0) m = c; if (e.a > 0.0) m = e; if (r.a > m.a * 0.8) m = r; o.lean = m.rgb * m.a; o.bead = m.a; o.edge = clamp(length(m.rgb) / 1.35, 0.0, 1.0) * m.a; o.held = w.x; o.deep = w.x * thirsty;
 	// rain that strikes a wet top: rings in the film, seen on what lies level
 	o.film = max(m.a, max(thirsty * smoothstep(0.55, 1.0, w.x) * 0.75, smoothstep(0.25, 1.1, w.y) * 0.85)); return o;
 }
+#ifdef WET_GLASS
+// drops and threads on clear glass, added over what is seen through it: rgb = nits, a = how much of what lies behind they hide. A drop is a strong lens: the whole sky lies in its foot and the dark sea in its head (the photograph of a
+// car window in the evening sun shows it in every drop). V: the line of sight; n: out of the glass; M: its own axes in the world. In a dry ball, or under water, nothing at all.
+vec4 wet_glass(vec3 p, vec3 n, mat3 M, vec3 V, float px) {
+	vec3 up = normalize(vec3(0.0, 1.0, 0.0) * M); WetSkin q = wet_skin(p, n, up, 0.0, px); if (q.bead <= 0.003) return vec4(0.0);
+	vec3 l = M * q.lean, d = normalize(V - l * 1.15), N = normalize(M * n + l); if (dot(N, V) > 0.0) N = -N; vec3 r = reflect(V, N); float f = 0.02 + 0.98 * pow(1.0 - clamp(-dot(N, V), 0.0, 1.0), 5.0);
+	vec3 low = sky_dome_nits(normalize(vec3(d.x, 0.15, d.z))) * 0.16, thru = mix(low, sky_dome_nits(normalize(vec3(d.x, abs(d.y) + 0.02, d.z))), smoothstep(-0.10, 0.10, d.y)) * (1.0 - 0.65 * smoothstep(0.62, 1.0, q.edge));
+	vec3 back = sky_dome_nits(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * mix(0.2, 1.0, smoothstep(-0.1, 0.06, r.y)); float a = q.bead * 0.88; return vec4(thru * (1.0 - f) * a + back * f * q.bead, a);
+}
+#endif
 #endif

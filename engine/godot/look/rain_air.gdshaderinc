@@ -16,4 +16,7 @@ void rain_net(int l, out float side, out float life, out vec2 ax) { side = l > 3
 bool rain_hit(int l, ivec2 c, float life, out vec2 at, out float age, out float own) {
 	float t = rain_k.y / life + rain_h3(c.x, c.y, l * 101 + 3).x; int n = int(floor(t)) & 1023; age = fract(t); vec3 d = rain_h3(c.x ^ (n * 7919), c.y + n * 31, l); at = (d.xy - 0.5) * 0.24; own = d.z / max(rain_k.x * 1.15, 1e-3); return own < 1.0;
 }
+// 0 where the ship's glass ball stands between p and the cloud the rain falls from: it is dry inside, and in its lee
+global uniform vec4 ship_lens;      // the ball's middle, its radius m (adapters/godot/vessel_rig.gd; 0 = none near)
+float rain_roof(vec3 p) { if (ship_lens.w <= 0.0) return 1.0; vec3 u = normalize(vec3(-rain_k.z, 1.0, -rain_k.w)), o = ship_lens.xyz - p; float a = dot(o, u); return a < -ship_lens.w || dot(o - u * a, o - u * a) > ship_lens.w * ship_lens.w || (a < 0.0 && dot(o, o) > ship_lens.w * ship_lens.w) ? 1.0 : 0.0; }
 #endif

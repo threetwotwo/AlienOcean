@@ -24,7 +24,7 @@ void vertex() {
 		float B = 52.0, t = rain_k.y / 0.34 + rain_h3(id, box, 11).x; int n = int(floor(t)) & 4095; vec3 d = rain_h3(id ^ (n * 7919), box, n); sec = fract(t) * 0.34; S = d.xy * B; S = eye + mod(S - eye + 0.5 * B, B) - 0.5 * B; own = d.z / max(rain_k.x, 1e-3); on = own < 1.0; size = mix(0.018, 0.034, own); reach = 0.5 * B;
 	}
 	float much = rain_sheets(vec2(S.x, -S.y)); if (!on || own > much || sec > 0.34) break;
-	vec3 D = sea_disp_at(S, 0.07), p = vec3(S.x + D.x, water_y + D.z, -(S.y + D.y)); float far_ = length(p.xz - cam.xz), edge = 1.0 - smoothstep(0.75 * reach, reach, far_), z = -(VIEW_MATRIX * vec4(p, 1.0)).z, px = 2.0 * z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); if (box == 2) edge *= smoothstep(6.0, 10.0, far_);
+	vec3 D = sea_disp_at(S, 0.07), p = vec3(S.x + D.x, water_y + D.z, -(S.y + D.y)); float far_ = length(p.xz - cam.xz), edge = (1.0 - smoothstep(0.75 * reach, reach, far_)) * rain_roof(p), z = -(VIEW_MATRIX * vec4(p, 1.0)).z, px = 2.0 * z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); if (box == 2) edge *= smoothstep(6.0, 10.0, far_);
 	if (z < 0.2 || edge <= 0.0) break;
 	float fit = max(size, 0.55 * px); vec3 up = normalize(vec3(rain_k.z * 0.25, 1.0, rain_k.w * 0.25)); p += normalize(INV_VIEW_MATRIX[0].xyz) * c.x * 2.0 * fit + up * (c.y * (TALL + 0.6) - 0.6) * fit;
 	vec4 e = VIEW_MATRIX * vec4(p, 1.0); e.xyz *= 0.996; POSITION = PROJECTION_MATRIX * e;
