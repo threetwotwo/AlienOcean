@@ -3,7 +3,7 @@
  "level": "kit-level/1",
  "id": "kelp_maze",
  "note": "A first short stretch of the kelp maze (Gary, 29 Dec 2026: \"Underwater corn field maze\"). A test place. Written by tools/kelp/grow_maze.py.",
- "hour": 13.5,
+ "hour": 15.8,
  "light": "kelp_forest",
  "skins": {
   "ground": "sand"

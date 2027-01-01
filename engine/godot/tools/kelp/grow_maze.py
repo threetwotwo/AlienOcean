@@ -16,7 +16,7 @@ CELL, DEPTH = 7.0, 17.6
 RIGHT = [(0, -2), (0, -1), (-1, -1), (-1, 0), (0, 0), (0, 1), (1, 1), (1, 2)]      # south to north; the last opens into the free water
 WRONG = [[(0, -1), (1, -1), (2, -1)], [(0, 1), (-1, 1), (-1, 2)]]
 OPEN = [((0, -2), (0, -3)), ((1, 2), (1, 3))]                                       # its two mouths
-SUN, CURRENT = (-0.136, 0.291, 0.947), (0.14, 0.06)
+SUN, CURRENT = (-0.113, 0.625, 0.773), (0.14, 0.06)      # towards the sun under water at hour 15.8 (the light file's turn 4): low and ahead of her as she comes in, so leaves hang between it and her eye and glow
 cells = set(RIGHT) | {c for w in WRONG for c in w}; links = {frozenset(p) for w in [RIGHT] + WRONG for p in zip(w, w[1:])} | {frozenset(p) for p in OPEN}
 walls = {}
 for c in cells:
@@ -105,7 +105,7 @@ for k, p in enumerate(plants):
 w = lambda n: open(os.path.join(a.out, n), 'w')
 w('ground.b64').write(base64.b64encode(np.round(Z * 100).astype('<i2').tobytes()).decode())
 json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': .35, 'eddy': .15, 'depth': DEPTH, 'leaf': .76, 'leaf_wide': .31, 'wall': 'squeeze', 'walls': [[round(float(v), 2) for v in (*m, *t, CELL / 2)] for m, t in walls.values()], 'signs': short, 'plants': plants}, w('kelp.json'), separators=(',', ':'))
-json.dump({'schema': 'sandbox-profile/1', 'level': 'kit-level/1', 'id': 'kelp_maze', 'note': 'A first short stretch of the kelp maze (Gary, 29 Dec 2026: "Underwater corn field maze"). A test place. Written by tools/kelp/grow_maze.py.', 'hour': 13.5, 'light': 'kelp_forest', 'skins': {'ground': 'sand'},
+json.dump({'schema': 'sandbox-profile/1', 'level': 'kit-level/1', 'id': 'kelp_maze', 'note': 'A first short stretch of the kelp maze (Gary, 29 Dec 2026: "Underwater corn field maze"). A test place. Written by tools/kelp/grow_maze.py.', 'hour': 15.8, 'light': 'kelp_forest', 'skins': {'ground': 'sand'},
   'ground': {'file': 'ground.b64', 'nx': NX, 'ny': NY, 'x0': X0, 'y0': Y0, 'cell': G, 'shade': False}, 'beside': ['rocks.json'], 'stones': {'sand': '4f4a3c', 'paint': 0.58, 'floor': 0.1, 'pits': 0.15, 'shade': 0.3, 'deep': 1.25}, 'kelp': 'kelp.json', 'water': {'depth': DEPTH, 'stream': .1}, 'swimmer': 'girl', 'spawn': {'at': [0, -21, -14.5], 'yaw': 0}, 'way': [[round(float(x), 2), round(float(y), 2), -14.2] for x, y in way]}, w('profile.json'), indent=1)
 json.dump({'schema': 'scene-place/1', 'what': 'the ribs of rock the walls of the maze hold on to: written by tools/kelp/grow_maze.py', 'ground': [], 'pools': [], 'stones': stones, 'rubble': [], 'clear': [], 'dunes': []}, w('rocks.json'), separators=(',', ':'))
 on = np.array(on); print('stones', len(stones), 'plants on rock %.0f %%, rock stands %.2f to %.2f m out of the sand under them' % ((on > 0).mean() * 100, *np.percentile(on[on > 0], [10, 90])))
