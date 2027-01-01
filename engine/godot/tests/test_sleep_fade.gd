@@ -17,8 +17,8 @@ func _initialize() -> void:
 	var w := WorldRoot.new(); g.world_root = w; w.tide_on = false; w.floor_y = -6.0; root.add_child(w); root.add_child(cam); w.attach_camera(cam); root.add_child(w.make_surface())
 	g.clock = SimClock.new(24.0 * SkyClock.START_DAY + 15.0); w.hours = g.clock.hours; own = w.sea_params(); w.lit_anew.connect(func() -> void: fresh = true)
 	# (SF6, before the first picture: the storm's own sea over deep water, the sheltered one over a reef)
-	w.set_sky_mood("storm", false); var reef: float = SeaSpectrum.moments(SeaSpectrum.derive(w._surface.fft.params)).hs; w.floor_y = -4000.0; w.set_sky_mood("storm", false); var deep := w._surface.fft.params.hash() == SeaSpectrum.young_storm(11, 40.0).hash(); w.floor_y = -6.0; w.set_sky_mood("", false)
-	_ok("SF6", deep and reef < 0.5 * (w.water.level + 6.0) and w._surface.fft.params.hash() == own.hash(), "storm: young_storm(11, 40) in the open %s, waves of %.1f m over a reef %.1f m down (they break from half the depth on), the place's own sea back %s" % [deep, reef, w.water.level + 6.0, w._surface.fft.params.hash() == own.hash()])
+	w.set_sky_mood("storm", false); var reef: float = SeaSpectrum.moments(SeaSpectrum.derive(w._surface.fft.params)).hs; w.floor_y = -4000.0; w.set_sky_mood("storm", false); var deep := w._surface.fft.params.hash() == SeaSpectrum.tank_storm(11, 40.0).hash(); w.floor_y = -6.0; w.set_sky_mood("", false)
+	_ok("SF6", deep and reef < 0.5 * (w.water.level + 6.0) and w._surface.fft.params.hash() == own.hash(), "storm: tank_storm(11, 40) in the open %s, waves of %.1f m over a reef %.1f m down (they break from half the depth on), the place's own sea back %s" % [deep, reef, w.water.level + 6.0, w._surface.fft.params.hash() == own.hash()])
 	var q := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(300, 300); q.mesh = p; q.position.y = w.floor_y; root.add_child(q)
 	cam.look_at_from_position(Vector3(0, w.water.level + 1.6, 0), Vector3(8, w.water.level + 1.3, 5)); w.apply(cam.position.y)
 func _part(im: Image, x0: int, y0: int, w: int, h: int) -> Vector3:      # the mean colour of a piece of the picture
@@ -60,7 +60,7 @@ func _woke() -> void:
 	if m == "": ok = w._surface.fft.params.hash() == own.hash()
 	_ok("SF5", ok and sea.hash() == w._surface.fft.params.hash(), "%s: the drawn sea is the mood's" % m)
 	if m != "":
-		var was := SkyClock.sky_state(24.0 * SkyClock.START_DAY + float(mood.hour), float(SunMap.level.get("turn", w.noon_yaw))); var off := 0.0
+		var was := SkyMap.state_of(mood, float(mood.hour), float(SunMap.level.get("turn", w.noon_yaw))); var off := 0.0
 		for k in ["sun", "A", "B"]: off = maxf(off, (was[k].dir as Vector3).distance_to(w.state[k].dir))
 		_ok("SF5", off < 1e-4, "%s: sun and moons stand as composed (day %d)" % [m, int(g.clock.hours / 24.0)])
 	s = null; n = 30

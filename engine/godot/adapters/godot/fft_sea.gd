@@ -47,8 +47,10 @@ const FOAM_SIZE := 400.0
 var foam_on := true
 var foam_tex: Texture2DRD
 var foam := {}                   # SeaSpectrum.foam_consts() of the current params
+const WHITE_RECS := 8              # recorded events (white_water.gd) that can lay their foam into the map
+var _white_buf: RID; var white_now := PackedFloat32Array(); var white_new := {}; var _white_on := false      # its events this step; a record's foam, by its number, still to be handed over
 var foam_eye := Vector2.ZERO     # island xy of the eye (set each frame from the camera)
-var _fa: RID; var _fb: RID; var _foam_ubo: RID; var _set_foam: RID
+var _fa: RID; var _fb: RID; var _foam_ubo: RID; var _set_foam: RID; var _set_white: RID; var riders: Array[Callable] = []
 var _foam_c := Vector2(INF, INF); var _foam_acc := Vector2.ZERO; var _foam_run := Vector2.ZERO      # how far the wind has carried the foam, m: all that is drawn on it rides with it (look/sea_foam_shade), on this one clock
 var _foam_n := Vector2i.ZERO      # the same in whole texels of the map: run = n texels + acc to the last digit, or what is counted in one and read in the other jumps to the texel beside it for a picture (spray veils that flashed)
 const FOAM_LAP := 40960      # texels, 16 km (then it starts anew, or the numbers grow too coarse for a bubble)
@@ -90,6 +92,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("sea_px", rs.GLOBAL_VAR_TYPE_FLOAT, 1.0)
 	WaterChecks.from_env()   # checks: parts of the water left out (look/sea_waves.gdshaderinc; 32 here = the FFT not re-run each frame), 0 in play
 	rs.global_shader_parameter_add("sea_crest_sd", rs.GLOBAL_VAR_TYPE_FLOAT, 0.35)
+	rs.global_shader_parameter_add("sea_top_sd", rs.GLOBAL_VAR_TYPE_FLOAT, 1.0); rs.global_shader_parameter_add("sea_clock", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	rs.global_shader_parameter_add("sea_melt_lift", rs.GLOBAL_VAR_TYPE_VEC2, Vector2(1.0, 0.0))   # WorldRoot, by night under a mood
 	rs.global_shader_parameter_add("sea_glint_soft", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)   # WorldRoot, by night
 	rs.global_shader_parameter_add("sea_sparkle", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_SPARKLE")) if OS.get_environment("AO_SPARKLE") != "" else 1.0)   # look/sea_top 0.5.0
@@ -112,6 +115,7 @@ func set_params(p: Dictionary) -> void:
 	rs.global_shader_parameter_set("sea_mom_x", moments.mom_x)
 	rs.global_shader_parameter_set("sea_mom_y", moments.mom_y)
 	rs.global_shader_parameter_set("sea_mom_r", moments.mom_r)
+	rs.global_shader_parameter_set("sea_top_sd", maxf(sqrt(moments.per[0].x + moments.per[1].x + moments.per[2].x), 0.01))   # the same with the longest waves: how high a crest of the whole sea stands
 	rs.global_shader_parameter_set("sea_crest_sd", sqrt(moments.per[1].x + moments.per[2].x))   # tank SeaK.x: the crests' height spread, cascades 1-2
 	var c: Array = d.cascades; var r: Array = d.ring_hi
 	patch = Vector4(c[0], c[1], c[2], c[3]); ring_hi = Vector4(r[0], r[1], r[2], r[3])
@@ -166,7 +170,7 @@ func _init_rd() -> void:
 	rd = RenderingServer.get_rendering_device()
 	if rd == null:
 		push_warning("FftSea: no RenderingDevice (compatibility renderer or headless): the sea stays flat"); return
-	for nm in ["sea_spectrum", "sea_fft", "sea_assemble", "sea_mip", "sea_foam"]:
+	for nm in ["sea_spectrum", "sea_fft", "sea_assemble", "sea_mip", "sea_foam", "sea_white"]:
 		if not _compile(nm).is_valid(): return
 	var F32 := RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT
 	var F16 := RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
@@ -193,7 +197,8 @@ func _init_rd() -> void:
 	rd.texture_clear(_fa, Color(0, 0, 6.0, 1.0), 0, 1, 0, 1)   # no foam; the break clock quiet (BRK_CAP)
 	_foam_ubo = rd.uniform_buffer_create(80); _rids.append(_foam_ubo)
 	var fu := RDUniform.new(); fu.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; fu.binding = 4; fu.add_id(_foam_ubo)
-	_set_foam = rd.uniform_set_create([_uimg(0, d0), _uimg(1, g0), _uimg(2, _fa), _uimg(3, _fb), fu], _shaders.sea_foam, 0)
+	_white_buf = rd.storage_buffer_create(16 + 384 + WHITE_RECS * 8 * 4096 * 4); _rids.append(_white_buf); var wu := RDUniform.new(); wu.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER; wu.binding = 5; wu.add_id(_white_buf); rd.buffer_clear(_white_buf, 0, 16)
+	_set_foam = rd.uniform_set_create([_uimg(0, d0), _uimg(1, g0), _uimg(2, _fa), _uimg(3, _fb), fu, wu], _shaders.sea_foam, 0); _set_white = rd.uniform_set_create([_uimg(0, d0), _uimg(1, g0), _uimg(2, _fa), _uimg(3, _fb), fu, wu], _shaders.sea_white, 0)
 	foam_tex.texture_rd_rid = _fa
 	disp_tex.texture_rd_rid = _disp
 	deriv_tex.texture_rd_rid = _deriv
@@ -252,18 +257,22 @@ func _foam_prep(t: float) -> void:
 	var pc := _foam_c if _foam_c.x != INF else c
 	_foam_c = c
 	var v := PackedFloat32Array([c.x, c.y, FOAM_SIZE, dt, pc.x, pc.y, drift.x, drift.y,
-		foam.get("jt2", -10.0), foam.get("soft", 0.04), foam.get("tau", 4.0), 1.0,
+		foam.get("jt2", -10.0), foam.get("soft", 0.04), foam.get("tau", 4.0), float(params.get("chop", SeaSpectrum.CHOP)) if params.get("breakers", false) else 1.0,
 		foam.get("da2", 0.0), foam.get("cbreak", 2.0), foam.get("storm", 0.0), foam.get("rows", 0.0),
 		patch.x, patch.y, patch.z, patch.w])
+	if params.get("breakers", false): var k: Array = params.get("break", [0.50, 0.34, 0.5, 5.0]); for i in 4: v[12 + i] = k[i]
 	rd.buffer_update(_foam_ubo, 0, v.size() * 4, v.to_byte_array())
+	for k in white_new: var im: PackedFloat32Array = white_new[k]; rd.buffer_update(_white_buf, 400 + int(k) * 8 * 4096 * 4, im.size() * 4, im.to_byte_array())
+	white_new = {}; var ev := white_now; if not ev.is_empty() or _white_on: _white_on = not ev.is_empty(); var h := PackedFloat32Array([ev.size() / 8, 0, 0, 0]); h.append_array(ev); rd.buffer_update(_white_buf, 0, h.size() * 4, h.to_byte_array())
 	RenderingServer.global_shader_parameter_set.call_deferred("sea_foam_org", Vector4(c.x, c.y, FOAM_SIZE, 1.0))
-	RenderingServer.global_shader_parameter_set.call_deferred("sea_foam_run", _foam_run)
+	RenderingServer.global_shader_parameter_set.call_deferred("sea_foam_run", _foam_run); if params.get("breakers", false): RenderingServer.global_shader_parameter_set.call_deferred("sea_clock", fmod(t, 3840.0))
 
 func _foam_step(cl: int) -> void:
 	## one foam step in the compute list, after the cascades are made
 	rd.compute_list_add_barrier(cl)
-	rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_foam)
-	rd.compute_list_bind_uniform_set(cl, _set_foam, 0)
+	var own: bool = params.get("breakers", false)      # a gale's waves break by the measured rule (look/sea_white.glsl)
+	rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_white if own else _pipes.sea_foam)
+	rd.compute_list_bind_uniform_set(cl, _set_white if own else _set_foam, 0)
 	rd.compute_list_dispatch(cl, FOAM_N / 8, FOAM_N / 8, 1)
 
 func _readback(t: float) -> void:
@@ -342,7 +351,7 @@ func _run(t: float) -> void:
 		rd.compute_list_add_barrier(cl)
 	rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_assemble)
 	rd.compute_list_bind_uniform_set(cl, _set_asm, 0)
-	var ac := PackedFloat32Array([SeaSpectrum.CHOP, 0, 0, 0]).to_byte_array()
+	var ac := PackedFloat32Array([float(params.get("chop", SeaSpectrum.CHOP)), 0, 0, 0]).to_byte_array()
 	rd.compute_list_set_push_constant(cl, ac, ac.size())
 	rd.compute_list_dispatch(cl, g, g, LAYERS)
 	for m in range(1, MIPS):
@@ -356,6 +365,7 @@ func _run(t: float) -> void:
 	if foam_now: _foam_step(cl)
 	rd.compute_list_end()
 	if foam_now: rd.texture_copy(_fb, _fa, Vector3.ZERO, Vector3.ZERO, Vector3(FOAM_N, FOAM_N, 1), 0, 0, 0, 0)
+	for r: Callable in riders: r.call(rd, t)      # what goes by the waves of this very moment (SprayParcels)
 
 func read_foam() -> PackedFloat32Array:
 	## test helper (slow, render thread sync): the foam map as floats (r foam, g fresh, b break clock, a)

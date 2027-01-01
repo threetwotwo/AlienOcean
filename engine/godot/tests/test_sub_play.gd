@@ -5,8 +5,8 @@
 ##   waits: the ship does not come to meet her when she wants to get in, so it takes too long.
 ##   close: her own place for the lens still counts while the view is lent to the ship (needs AO_GIRL_BODY=girl): the lens dives at the glass as she climbs in.
 ##   early: her head goes as soon as the change to her eyes begins, seen from behind.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways|slides|above|himself|burns|blunt|known]     exit 0 = all pass
-##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. burns: the lamps stay lit in the quiet watch; known: he knows every fish there, so the map stays (what he looks at never comes up); blunt: she is still a diver to the fish in it. All must fail.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost|blind|stiff|deaf|astray|roof|borrowed|twosuns|stuck|early|waits|close|edgeways|slides|above|himself|burns|blunt|known|asleep]     exit 0 = all pass
+##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. blind: the screens feel nothing; stiff: what hangs loose in the cabin is nailed down; deaf: Atlas is not called; astray: her screen shows the ship's nose instead of what he looks at. asleep: the ship does not wake when she sits down; burns: the lamps stay lit in the quiet watch; known: he knows every fish there, so the map stays (what he looks at never comes up); blunt: she is still a diver to the fish in it. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 var g: GameRoot; var v: VesselRig; var t := 0.0; var fails := 0; var only := ""; var fault := ""; var case_i := -1; var cases: Array = []; var c := {}; var st := {}
@@ -133,6 +133,12 @@ func _lid(dt: float) -> void:
 		elif l._since > 0.2 and l._sun.visible: st.idle = st.get("idle", 0) + 1
 	if a.perch == "down": st.blink = maxf(st.get("blink", 0.0), v.mind.ask); st.dark = minf(st.get("dark", 1.0), v.mind.ask)
 
+## the ship wakes as she sits down, not before, and goes to sleep as she leaves (core/m09_vessel/ship_start.gd; its times: tests/test_ship_start.gd)
+func _woke(n: String) -> void:
+	var w: Array = st.get("woke", []); var names := w.map(func(q) -> String: return q[1]); var i := names.find("relay"); var off := names.find("off")
+	ok(i >= 0 and absf(w[i][0] - st.sat) < 0.05 and st.get("lit_early", 1.0) == 0.0, n + ": the ship wakes as she sits down, its screens dark until then")
+	ok(off > i and names.count("engine_l") >= 1 and names.count("screen_r") == 1 and names[-1] == "engines_off" and st.get("lit_after", 1.0) == 0.0 and st.get("turns", 1.0) < 0.12, n + ": and goes dark as she leaves, its screws at %.2f: %s" % [st.get("turns", 1.0), ", ".join(names)])
+
 func _seat_now() -> void:
 	var a = act(); var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = 0; ab._go("seated"); a.aboard = ab; a.kind = "aboard"; a._go("seated")
 
@@ -164,6 +170,10 @@ func _after(_n: int) -> void:
 	var dt := 1.0 / 60.0; t += dt; var s = sw(); var a = act()
 	if c.kind == "wall" and t < 1.0 and v.sub.pos.z > -12.0: v.sub.vel = Vector3(0, 0, -c.speed)
 	if fault == "waits" and a.kind == "aboard": a.aboard.meets = false
+	for q in v.wake_did: (st.get_or_add("woke", []) as Array).append([t, q])      # the ship's clock, as the sound hears it
+	if fault == "asleep": v.waking.t = -1.0
+	if c.kind == "board" and st.sat < 0.0: st.lit_early = maxf(st.get("lit_early", 0.0), maxf(v.cockpit.tube.x, v.cockpit.tube.y))
+	if c.kind == "board" and st.out > 0.0: st.lit_after = maxf(v.cockpit.tube.x, v.cockpit.tube.y); st.turns = maxf(absf(v.moves.spin.x), absf(v.moves.spin.y))
 	if fault == "above": v.low_lens = false
 	if fault == "slides":
 		v.hull_no_floor = false
@@ -231,7 +241,7 @@ func _after(_n: int) -> void:
 	if st.sat >= 0.0 and a.kind == "" and st.out < 0.0: st.out = t
 	st.top = maxf(st.top, v.velocity.length()); st.high = maxf(st.get("high", -INF), v.sub.pos.y)
 	if c.kind == "drive" and fmod(t, 3.0) < dt * 1.01: st.went[int(t / 3.0)] = v.sub.pos
-	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0, "dials": 2.5, "watch": 12.0, "hands": 8.0, "lid": 33.0}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
+	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0, "dials": 3.4, "watch": 12.0, "hands": 8.0, "lid": 33.0}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
 
 func _hands_off(ab) -> float:
 	var h: Array = ab.hands(); var p: Dictionary = g.girl.pose
@@ -245,11 +255,12 @@ func _judge() -> void:
 	if c.kind == "drive" and st.has("rolled"): ok(st.rolled > 1.0, n + ": the two wheels turn the ball (%.0f degrees of their own)" % rad_to_deg(st.rolled)); ok(st.dial < 0.01 and st.dry > 0.99, n + ": her dials ride in the ball too, %.1f degrees off, and her head is in its air" % rad_to_deg(st.dial))
 	if st.has("off"): ok(st.off < 0.02, n + ": she sits still in her seat (under 20 mm)"); ok(st.hand < 0.05, n + ": hands on the sticks (under 50 mm)")
 	match c.kind:
-		"board": ok(st.get("lens", 9.0) > (3.0 if c.has("shallow") else 3.5), n + ": once the view is the ship's, the lens stays behind it (%.1f m, at least %.1f)" % [st.get("lens", 9.0), 3.0 if c.has("shallow") else 3.5]); var most := 8.0 if c.has("swell") else 7.0 if c.has("shallow") else 6.0; ok(st.sat > 0.0 and st.sat < most, n + ": seated within %.0f s (she asks at 0.5 s; it took up to 10 while the ship only waited)" % most); ok(st.out > 0.0, n + ": and out again"); ok(st.get("unseen", 0.0) < 0.3, n + ": she stays in the picture on her way in (out of it for %.1f s)" % st.get("unseen", 0.0)); if st.sat < 0.0: print("   sub ", v.sub.pos, " room ", v.room_below(), " water ", v.sub.config.surface_y, " eye ", sw().pos, " kind ", act().kind)
+		"board": ok(st.get("lens", 9.0) > (3.0 if c.has("shallow") else 3.5), n + ": once the view is the ship's, the lens stays behind it (%.1f m, at least %.1f)" % [st.get("lens", 9.0), 3.0 if c.has("shallow") else 3.5]); var most := 8.0 if c.has("swell") else 7.0 if c.has("shallow") else 6.0; ok(st.sat > 0.0 and st.sat < most, n + ": seated within %.0f s (she asks at 0.5 s; it took up to 10 while the ship only waited)" % most); ok(st.out > 0.0, n + ": and out again"); _woke(n); ok(st.get("unseen", 0.0) < 0.3, n + ": she stays in the picture on her way in (out of it for %.1f s)" % st.get("unseen", 0.0)); if st.sat < 0.0: print("   sub ", v.sub.pos, " room ", v.room_below(), " water ", v.sub.config.surface_y, " eye ", sw().pos, " kind ", act().kind)
 		"low": ok(st.out > 0.0, n + ": she is out"); ok(v.room_below() > 1.3, n + ": room under the door")
 		"drive":
 			var p: Dictionary = st.went; var d := func(i: int) -> Vector3: return (p[i + 1] as Vector3) - (p.get(i, Vector3(0, -8, 0)) as Vector3)
 			ok(d.call(0).z < -6.0, "drive: forward"); ok(d.call(2).x > 2.0, "drive: right"); ok(d.call(4).y > 2.0, "drive: up"); ok(d.call(5).y < -1.0, "drive: down")
+			var w_: Array = st.get("woke", []); ok(w_.size() > 2 and w_[1][1] == "engine_l" and w_[2][1] == "engine_r" and w_[2][0] < 0.25, "drive: the lever is forward as she sits down, and both engines run after %.2f s" % (w_[2][0] if w_.size() > 2 else 99.0))
 			ok(st.top > 4.5 and st.top < 6.0, "drive: cruise is quicker than she swims, and calm (4.5 to 6 m/s)")
 			if st.has("swing"): ok(st.swing > 0.12 and st.swing < 0.9, "drive: the shell on its thread swings with the sub (%.0f degrees)" % rad_to_deg(st.swing)); ok(st.jolt < 0.001, "drive: nothing jolts without a knock")
 		"hands":

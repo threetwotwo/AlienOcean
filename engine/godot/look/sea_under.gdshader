@@ -26,10 +26,19 @@ render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_dis
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sky_dome.gdshaderinc"
 #include "res://look/sea_waves.gdshaderinc"
+#ifdef WHITE_HOLE
+#include "res://look/white_water.gdshaderinc"
+#ifdef WHITE_VEIL
+global uniform float sea_crest_glow;
+#endif
+#endif
 #include "res://look/still_lens.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
 global uniform vec3 water_sun_air;      // toward the key body in air (Godot y-up)
 global uniform float water_sun_lux;     // its beam, lux on a surface facing it
+#if defined(WHITE_WATER) || defined(WHITE_HOLE)
+global uniform float water_sky_nits;   // (a storm's foam asks how closed the sky is)
+#endif
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
 #ifdef SEA_TOUCH
 #include "res://look/sea_touch_white.gdshaderinc"
@@ -88,11 +97,17 @@ void vertex() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec2 lp = vec2(VERTEX.x, -VERTEX.z);
 	vec2 st;
+#ifdef WHITE_VEIL
+	vec3 lie; if (sea_unseen(lp, cam, water_y, nq, VIEW_MATRIX, PROJECTION_MATRIX, lie)) { wi = lie; st = lie.xy; } else
+#endif
 	wi = sea_vertex_world(lp, cam, water_y, nq, st);
 	still = st;
 	VERTEX = sea_gdt(wi);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+#ifdef WHITE_VEIL
+	if (CAMERA_POSITION_WORLD.y - sea_eye_wave - water_y > 0.5) POSITION = vec4(0.0, 0.0, -2.0, 1.0);      // (an eye over the water sees the sea's underside nowhere but in the last few folds of its sheet, as grey slits in the foam: there the sheet's next layer shows instead)
+#endif
 	vec3 eye = CAMERA_POSITION_WORLD - vec3(0.0, sea_eye_wave, 0.0); float bath = sea_bathy_depth(eye.xz);
 	v_eye = vec4(water_y - eye.y, 0.0, sea_bathy_ss(20.0, 120.0, bath), 0.0); v_eye.w = w_unified_w(v_eye.x);
 	WEye e = w_eye(v_eye.x, v_eye.z, sea_bathy_ss(20.0, 120.0, max(bath, v_eye.x)));
@@ -112,6 +127,9 @@ vec3 w_window_top(vec3 c, float over) {      // light seen through the surface, 
 float glint_near(vec2 p, vec4 g) { return g.z > 0.0 ? 1.0 - smoothstep(0.4, 1.0, length(p - g.xy) / g.z) : 0.0; }
 
 void fragment() {
+#if defined(WHITE_HOLE) && (!defined(WHITE_VEIL) || defined(WHITE_EVENTS))      // (a storm holds no recorded events; asked for all twelve at every pixel, for nothing)
+	if (CAMERA_POSITION_WORLD.y - sea_eye_wave > water_y && ww_taken(still)) discard;      // seen from the air, a recorded event stands here (through the hole one looked at this side from behind: a black slit). TODO: the event seen from below
+#endif
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	// 0.4.0: the eye's own water path to here (underwater_view's ray-on-geometry branch, which this pixel draws over)
 	// (24 Dec: worked out first, while the pixel holds nothing else: what is left of the surface's light at the eye, way_t, and what the water adds, way_l)
@@ -448,6 +466,10 @@ void fragment() {
 	// lagoon's glow plus the deep floor's sand at 400 m read black, and the facets flipping between reef and void streaked it
 	u_mir = mix(u_mir, u_deep, (1.0 - f_on) * kdm);
 	acc += (1.0 - tr) * mirror_k * mix(u_mir, ghost_c, ghost);
+#ifdef WHITE_VEIL
+	// 0.13.0 (29 Dec; Gary: "Underwater crest glow"): from below, the crests are lamps: the low sun shines into their backs and lights the water in them, green where it is thin, while the troughs between stay dark (look/white_water ww_through)
+	acc += 3.0 * sea_crest_glow * vec3(0.55, 1.0, 0.86) * ww_through(still, I, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - fo.foam);
+#endif
 	acc = sea_foam_under_haze(fo, acc);                     // the bubble cloud under breaking water: a bright haze
 	vec3 col = acc * water_exposure;
 	if (eye.y < water_y) {
