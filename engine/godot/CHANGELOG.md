@@ -1,12 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## The ship stays orange at dusk and by night (2 Jan, ships thread; NOT in the main game until Gary's yes)
-- What you will see: from dusk on the hull is copper to orange again. It was grey brown, like tin. By day nothing changes: the setting is 0.000 there.
-- WHY: from dusk on the light in the water has no red left, so orange paint had nothing to show, and the sea's blue shine on the lacquer lay on top as grey.
-- HOW: `look/painted_shell.gdshader`: `hue_k`, `own_light()`. Coloured paint is lit by as much light as there is, in a light that still has its red (the same idea as `skin_hue` for her skin). White, black and bare metal stay in the sea's own light, and the sky's bright window in the lacquer keeps 40 % of it. `adapters/godot/vessel_rig.gd` `own_hue()` sets it by `gloom()`, how dark it is round the ship: dusk, night, the deep, under rock.
-- FOUND on the way: the evening's film itself takes 60 to 70 % of the colour of anything warm (a plain orange read as 171, 121, 0 by day and 197, 176, 139 at 18:30). That is the light thread's film and is not touched here; told them. Her suit turns olive from the front by the same cause; told the girl's thread.
-- TESTS: test_sub_model 33 (new SM20, planted fault `grey` fails it), test_ship_body 13, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2. Weight on the M1: 17,138 to 17,755 instructions (+3.6 %).
-- NOT checked: the whole garden at dusk, the ship far down, time on the Mac.
+## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan, ships thread; NOT in the main game until Gary's yes)
+- What you will see: in shallow water the night round the ship is darker, the lamps draw a clear pool of light on the sand, the two displays are 40 % dimmer, and the hull is orange instead of grey brown. By day nothing changes.
+- WHY: Gary, 2 Jan 01:16 Bangkok, on the night picture: "Why is night so bright". Cause: since 28 Dec her eye opened to the dark while she sat in the ship (`dark_eye`): 1.55 stops on open sand under a plain night sky, 2.57 in the garden at 18:30, half a stop under the game's own skies. And from dusk on the light has no red left, so orange paint had nothing to show and the sea's blue shine lay on top as grey.
+- EYE: `VesselRig.eye_most()` sets `WorldRoot.dark_most`: none in shallow water, wide (4 stops) in the deep from 30 to 80 m, under a roof of rock and in the quiet watch. Agreed with the light thread, whose meter takes the larger of the two.
+- DISPLAYS: `SubCockpit.night`, down to .6 in the dark.
+- PAINT: `look/painted_shell.gdshader` `hue_k`, `own_light()`: coloured paint is lit by as much light as there is, in a light that still has its red (the idea of `skin_hue` for her skin). White, black and bare metal stay in the sea's own light; the sky's bright window in the lacquer keeps 40 % of it. `VesselRig.own_hue()` sets it by `gloom()`. Easy to lower: `HUE` (how far), `HUE_W` (how bright). When the blue hour's light gets its green and red back (light thread), look at it again.
+- LEARNT: judge night and dusk under the game's skies, `set_sky_mood("moon_night")` and `("blue_hour")`: an hour without a mood is one the game never shows. And `tools/ship_studio.gd` "set" of a value that the ship sets itself does not hold where the light keeps changing (the garden): take "today" from a copy of the main version.
+- TESTS: test_sub_model 34 (new SM20, SM21, each with a planted fault), test_ship_body 13, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2, the quiet watch played through 12. Weight of the hull on the M1: about 3.6 % more.
+- NOT checked: the ship far down, time on the Mac.
 
 ## 0.6.0-dev (1 Jan 2027, light thread): her eye adjusts both ways by what she sees, ON (Gary 1 Jan 18:29Z: "Both ways, by what she sees")
 - `WorldRoot.METER` is on (`AO_EYE_METER=0` = off). `EyeMeter` reads 32 x 18 points of the unfinished picture ten times a second, and only where an eye could open: under a roof (`sky_seen`, levels with a `SkyShare`), by day, above 20 to 50 m. Where a level's rooms name an "ev", up to that. It opens in 1.6 s, closes in .9 s (63 % of the way), and never closes past what a place is set for, so no open view changes.
