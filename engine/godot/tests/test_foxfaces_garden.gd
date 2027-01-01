@@ -28,4 +28,5 @@ func _finish_shy() -> void:
 	print("X7 %s: before the arch a fish of 16 px for %.1f s together at most, a bit of yellow for %.1f s; both plainly fish %.1f s after the arch, for %.1f s; within 1.6 m for %.1f s; she sees one brace: %s; %s" % [_arg("--who", "slow"), most_s, sign_s, plain_at - in_at if plain_at > 0.0 else -1.0, both_s, film_s, braced, _shy().mind.events.filter(func(e): return e[2] in ["flee", "hide", "brace"]).slice(-8)])
 func _finish() -> void:
 	if not _over: _finish_shy()
+	for k in got.keys(): if k != "shy": got.erase(k)      # the garden's others live elsewhere, she does not swim by them here
 	super._finish()
