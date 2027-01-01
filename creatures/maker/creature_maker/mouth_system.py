@@ -158,6 +158,7 @@ class Mouth:
 ROUND_FIELD = .85     # DEFAULT (half widths of the mouth): so far off the lips the skin still goes with the ring, less and less
 ROUND_THROAT = 2.0    # an engine asks half of a throat's whole way in a calm breath (head_motion.gd LINK_CALM, set for heads whose bar turns 21 degrees); a shell's soft floor keeps the way it had (head_clip.reach)
 NOTCH = .06           # DEFAULT: over this share of the mouth's round the lip is evened in width
+ROLL_OVER = .8        # DEFAULT: a lip that rolls in does so over this share of half the mouth's width, from the edge out
 ROUND_COVER = 1.0     # the record's own small swing of the gill slit's skin (jaw.linkage.cover), whole
 
 
@@ -178,6 +179,8 @@ class Round(Mouth):
         o = V[np.array(O['mouth_rows'][2])] - V[r] if len(O['mouth_rows'][2]) == s.n else V[np.array(O['mouth_rows'][1])] - V[r]; s.out = np.arctan2(np.abs(V[r, 2] + o[:, 2]) - np.abs(V[r, 2]), o[:, 1])      # (which way each column's lip stands off the mouth's edge, seen from the front: 0 up, a quarter turn to the side, half down)
         # (at the corners of the shut mouth the lip's first row lies close to the edge: round the open hole that is a notch, so there the lip is let out to its neighbours' width)
         e = np.abs(V[np.array(O['mouth_rows'][1])]) - np.abs(V[r]); s.len = np.maximum(np.hypot(V[np.array(O['mouth_rows'][1]), 1] - V[r, 1], e[:, 2]), 1e-6); s.out_by = np.maximum(gaussian_filter1d(s.len, NOTCH * s.n, mode='wrap') - s.len, 0)
+        # soft lips roll in: the edge lies at the bottom of a shallow funnel, its crest halfway out on the lip, and the lining goes back with the edge (record round.roll, a share of half the mouth's width; unsaid: a flat edge)
+        s.inner = np.zeros(len(V), bool); s.inner[[v for f, t in zip(C['faces'], C['ftag']) if t == 'cavity' for v in f]] = True; s.roll = s.ask.get('roll', 0.) * s.half
         s.zh = ph._hinge_z(C, V)
         from .head_clip import reach; s.deep = ROUND_THROAT * reach(C, rec)['throat']
 
@@ -195,9 +198,20 @@ class Round(Mouth):
         o = np.c_[V[:, 0] - of(E[:, 0]), V[:, 1] - of(E[:, 1]), np.abs(V[:, 2]) - aside(np.abs(E[:, 2]))]; J = np.r_[s.J[:2], 0.]; o = o + w * (po._turn(J + o, s.J, g) - J - o)
         d = np.hypot(o[:, 1], o[:, 2]); o[:, 1:] *= (1 + of(s.out_by) * np.minimum(d / of(s.len), 1) / np.maximum(d, 1e-9))[:, None]
         L = np.c_[of(T[:, 0]) + o[:, 0], of(T[:, 1]) + o[:, 1] * np.cos(a) - o[:, 2] * np.sin(a), np.sign(V[:, 2]) * (aside(wide * np.sin(th)) + o[:, 1] * np.sin(a) + o[:, 2] * np.cos(a))] + hy
+        if s.roll: L[:, 0] += s.roll * np.where(s.inner, 1, np.maximum(1 - np.hypot(o[:, 1], o[:, 2]) / (ROLL_OVER * s.half), 0) ** 2)
         P = P + (on * s.rw)[:, None] * (L - P); s.now = g; s.held = P - V
         if st['cover'] > 0: P = P + po.flare(V, s.wc, s.C['openings']['opercle_hinge'], ROUND_COVER * po.flare_of(s.rec) * st['cover'], s.zh, po.flare_apex(s.C)) - V
         return P
+
+
+UNFOLD = (1., 1., 1., .7, .25)      # DEFAULT: the lip's rows from the edge out, and how far each one's shade is the open lip's
+
+
+def unfolded(C, mouth, n):
+    """a mouth whose lips roll in is never quite shut, and its lips drawn in lie smooth: the fold behind a shut lip and the pit at its corner are seen by nobody. Their shade was baked into the skin all the
+    same, a dark moustache on a cowfish's upper lip (1 Jan 2027). -> per cage vertex, how far its baked shade is to be let go; None for every other mouth"""
+    if not (mouth.get('round') or {}).get('roll'): return None
+    w = np.zeros(n); [w.__setitem__(np.array(r), np.maximum(w[np.array(r)], k)) for r, k in zip(C['openings']['mouth_rows'], UNFOLD)]; return w
 
 
 # ---------------------------------------------------------------- the whole range of the mouth as a few shapes
@@ -331,7 +345,9 @@ def under(M, NR):
     C = M.C; O = C['openings']; P = np.asarray(NR['V'], float); S = NR['S']; flaps = set(v for q in O.get('gill_flaps', []) for v in q); mark = lambda q: np.asarray(S @ np.array([float(v in q) for v in range(len(M.V))])).ravel()
     if not flaps or not O.get('gill_rows'): return lambda D, held: D
     cov = np.asarray(S @ np.maximum(np.clip(M.wc, 0, 1), [float(v in flaps) for v in range(len(M.V))])).ravel(); h = len(O['gill_rows'][0][0]) // 2; wall = mark({v for R in O['gill_rows'] for r in R for v, u in zip(r, R[0]) if u in flaps})
-    tri = [(f[0], f[i], f[i + 1]) for f, t in zip(NR['faces'], NR['tags']) if t == 'body' and cov[list(f)].min() > .5 for i in range(1, len(f) - 1)]; tri = np.array(tri); who, at, share = [], [], []; lie = {}
+    tri = [(f[0], f[i], f[i + 1]) for f, t in zip(NR['faces'], NR['tags']) if t == 'body' and cov[list(f)].min() > .5 for i in range(1, len(f) - 1)]; who, at, share = [], [], []; lie = {}
+    if not tri: return lambda D, held: D      # (a stiff box's small cover on the plain level has no face of its own)
+    tri = np.array(tri)
     skin = np.zeros(len(P), bool); skin[[v for f, t in zip(NR['faces'], NR['tags']) if t == 'body' for v in f]] = True; gill = np.zeros(len(P), bool); gill[[v for f, t in zip(NR['faces'], NR['tags']) if t == 'gill' for v in f]] = True
     for side in (1, -1):
         t = tri[P[tri][:, :, 2].mean(1) * side > 0]; A, B, K = (P[t[:, i]] for i in range(3)); d = (B[:, 0] - A[:, 0]) * (K[:, 1] - A[:, 1]) - (K[:, 0] - A[:, 0]) * (B[:, 1] - A[:, 1]); ok = np.abs(d) > 1e-12; t, A, B, K, d = t[ok], A[ok], B[ok], K[ok], d[ok]
@@ -368,10 +384,16 @@ def under(M, NR):
     return go
 
 
-def write(path, C, V, rec, NR):
-    """the shapes onto the near level NR (cage/near.py build) of the finished file `path` -> what an engine needs beside them (swim extras `mouth_shapes`)."""
+def plain(C, V0):
+    """level 0 as `write` takes a level: the cage itself (V0: its points as they stand in the file)."""
+    from scipy.sparse import identity
+    return dict(S=identity(len(V0), format='csr'), V=V0, faces=C['faces'], tags=C['ftag'])
+
+
+def write(path, C, V, rec, NR, s=None, names=('body_near', 'teeth_near')):
+    """the shapes onto the near level NR (cage/near.py build), or level 0 (`plain`), of the finished file `path` -> what an engine needs beside them (swim extras `mouth_shapes`). s: the shapes, if made already: two levels share one table."""
     from . import glbpatch
-    M = of(C, V, rec); s = shapes(M); S = NR['S']; P0 = np.asarray(NR['V'], float); D = under(M, NR)(*(np.stack([S @ d for d in q]) for q in (s['D'], s['held'])))
+    M = of(C, V, rec); s = s or shapes(M); S = NR['S']; P0 = np.asarray(NR['V'], float); D = under(M, NR)(*(np.stack([S @ d for d in q]) for q in (s['D'], s['held'])))
     tri = np.array([(f[0], f[i], f[i + 1]) for f in NR['faces'] for i in range(1, len(f) - 1)]); N = normal_shapes(P0, D, tri, s['c'])
     # (a face normal of the maker's points inward or outward as the cage winds; the file's own normals say which)
     js, rest = glbpatch.read(path); mm = C['SL_mm'] / 1000.0; far = STILL * M.head; at = lambda p: np.asarray(p, float) / mm      # glTF metres -> record units: the same three ways (x to the tail, y up, z to the fish's own side +1, export_glb.py B). Turned over in z the shapes of each side were read off the other one: no harm on a body that is its own mirror image to the last point, and a cowfish's close level, which is not, was refused (1 Jan 2027)
@@ -381,10 +403,10 @@ def write(path, C, V, rec, NR):
     def one(v, ds):      # (points of one place are one point of the fish, on whichever map or material: they go together)
         _, w = np.unique(np.round(v, 6), axis=0, return_inverse=True); w = w.ravel(); c = np.bincount(w); return [np.stack([np.bincount(w, x[..., i], len(c)) / c for i in range(3)], -1)[w] for x in ds]
     for m in js['meshes']:
-        if m['name'] not in ('body_near', 'teeth_near'): continue
+        if m['name'] not in names: continue
         for p in m['primitives']:
             p.pop('targets', None); v = at(B.get(p['attributes']['POSITION'])); nn = B.get(p['attributes']['NORMAL']); f = B.get(p['indices']).reshape(-1, 3).astype(int)
-            if m['name'] == 'teeth_near': d, n = _teeth(v, nn, f, B.bone(p, 'jaw'), NR, S @ M.wj, D, s['c']); off = 0.0
+            if m['name'] == names[1]: d, n = _teeth(v, nn, f, B.bone(p, 'jaw'), NR, S @ M.wj, D, s['c']); off = 0.0
             else:
                 k, w = _twins(v, f, B.bone(p, 'jaw'), P0, probe); off = float(np.linalg.norm(P0[k[:, 0]] - v, axis=1).max())
                 own = _normals(P0, tri); face = np.sign((own[T.query(v)[1]] * nn).sum()) or 1.0
@@ -392,9 +414,9 @@ def write(path, C, V, rec, NR):
                 if off > NEAR_ENOUGH: raise SystemExit(f'mouth shapes: {path}: a point of the file lies {off:.5f} of the length from the near level it should be')
             held.append((m['name'], p, v, d, n, off))
         m['weights'] = [0.0] * (2 * len(D))
-    skin = [h for h in held if h[0] == 'body_near']; whole = one(np.concatenate([h[2] for h in skin]), np.concatenate([h[3] for h in skin], 1)); cut = np.cumsum([0] + [len(h[2]) for h in skin]); at_ = 0
+    skin = [h for h in held if h[0] == names[0]]; whole = one(np.concatenate([h[2] for h in skin]), np.concatenate([h[3] for h in skin], 1)); cut = np.cumsum([0] + [len(h[2]) for h in skin]); at_ = 0
     for name, p, v, d, n, off in held:
-        if name == 'body_near': d = np.stack([w[cut[at_]:cut[at_ + 1]] for w in whole]); at_ += 1
+        if name == names[0]: d = np.stack([w[cut[at_]:cut[at_ + 1]] for w in whole]); at_ += 1
         go = np.where(np.linalg.norm(d, axis=2).max(0) > far)[0]; done[name + ' ' + str(p.get('material'))] = (len(v), len(go), round(off, 7))
         p['targets'] = [dict(POSITION=B.add(len(v), go, (d[i][go] * mm))) for i in range(len(D))] + [dict(POSITION=B.add(len(v), go, n[i][go])) for i in range(len(D))]
     glbpatch.write(path, js, B.bytes())
