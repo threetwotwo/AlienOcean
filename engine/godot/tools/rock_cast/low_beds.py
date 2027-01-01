@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""low_beds.py 0.1.0 (rock cast, 29 Dec 2026): low layered rocks, half sunk in the sand, for a group of corals that stands already. The calm garden's start had thin flat slabs there (two judges: 47 and 43 of 100).
+"""low_beds.py 0.2.0 (rock cast, 1 Jan 2027): low layered rocks, half sunk in the sand, for a group of corals that stands already. The calm garden's start had thin flat slabs there (two judges: 47 and 43 of 100).
 One set of beds comes out of the sand as several rocks, so they belong together; each higher bed stands back, which gives the corals storeys. All rocks of a record become one piece.
 usage: low_beds.py record.json ground out.npz [--cell 0.022]     then stone_skin.py out.npz NAME DIR --tris 120000 --res 4096, rock_field.py, sand_bank.py, and the corals set on it anew
   ground: the level's folder (sandboxes/calm_garden), for the height of the sand
@@ -9,6 +9,9 @@ RULES it was made by
   - No edge of a bed at the height of the sand: there sand and stone cut each other into holes and thin toes. The first edge lies .14 to .19 m above it.
   - Beds of unequal thickness. The first is the thickest, its lower half is in the sand.
   - The toes that are left (narrower than .6 m at the sand) are broken off by no_toes().
+  - No underside at the sand: from about .3 m over it downward the stone only grows wider, at a changing slope (sunk()). A lip that hung there with its shadow under it made a closed outline, the rock lay on the sand like a cake (two judges: "bury it"). Higher ledges keep their overhangs.
+  - Near the sand plain stone of one bed (skin "calm"), and soft beds only half dark ("seam"): many thin equal lines down there read as stacked paper.
+  - A small stone is worn round ("worn": m, in its rock): a pointed end reads as a beak or driftwood.
   - Broad planes in two sizes over it (broad_planes.py), then old crust in packed lumps (bed_cut.knobs): without the first it looked like bread, without the second like leather from a metre away.
 """
 import argparse, json, os, sys, time
@@ -66,21 +69,39 @@ def no_toes(d, h, lo, sand, own, r=0.30):
     print('toes off: %.2f m2' % off, flush=True); return d.astype(np.float32)
 
 
-def crust(d, w, own, lo, h, Z, sand, sk, middle):
+def round_off(d, own, h, i, r):
+    """a small stone without edges or points: what a ball of r cannot fill is gone"""
+    b = own == i
+    if not b.any(): return d
+    bb = nd.find_objects(b.astype(np.uint8))[0]; q = np.pad(np.where(b[bb], d[bb], -0.6), 12, constant_values=-0.6); e = nd.distance_transform_edt(q > 0) * h > r; o = (r + 0.01 - nd.distance_transform_edt(~e) * h).astype(np.float32); o = np.minimum(nd.gaussian_filter(o, 0.035 / h), q + 0.02)[12:-12, 12:-12, 12:-12]; d[bb] = np.where(b[bb], o, d[bb]); return d
+
+
+def sunk(d, h, lo, S, seed=91, top=0.30, slope=0.40):
+    """no underside where a rock goes into the sand: from `top` over it downward the stone only grows wider. Gives the field, the height over the sand and the lumps both were varied by"""
+    n = d.shape; X, Y = np.meshgrid(*[lo[k] + h * np.arange(n[k]) for k in (0, 1)], indexing='ij'); H = (lo[2] + h * np.arange(n[2]))[None, None] - S(X.ravel(), Y.ravel()).reshape(n[:2])[:, :, None]; H = H.astype(np.float32)
+    q = nd.gaussian_filter(np.random.default_rng(seed).normal(size=(n[0] // 4 + 2, n[1] // 4 + 2)), 0.45 / h / 4); q = np.repeat(np.repeat(q, 4, 0), 4, 1)[:n[0], :n[1]]; q = nd.gaussian_filter(np.clip(q / q.std(), -1.6, 1.6), 0.1 / h)
+    up = (top + 0.09 * q).astype(np.float32); sl = np.clip(slope + 0.22 * q[::-1], 0.12, 0.8).astype(np.float32); run = np.full(n[:2], -9.0, np.float32)
+    for k in range(n[2] - 1, -1, -1): c = np.where(H[:, :, k] < up, np.maximum(d[:, :, k], run + sl * h), d[:, :, k]); run = np.where(H[:, :, k] < up + h, c, -9.0); d[:, :, k] = np.minimum(c, 0.6)
+    return d, H, q
+
+
+def crust(d, w, own, lo, h, Z, sand, sk, middle, S, worn):
     n = d.shape; E0 = Z[0]['E']; run = np.zeros(n, np.float32)
     for i, z in enumerate(Z): m = own == i; x = w[m]; k = np.clip(np.searchsorted(z['E'], x, side='right') - 1, 0, len(z['E']) - 2); run[m] = k + np.clip((x - z['E'][k]) / (z['E'][k + 1] - z['E'][k]), 0, 0.999)
-    d = no_toes(d, h, lo, sand, own); half = nd.distance_transform_edt(d[::2, ::2, ::2] > 0).astype(np.float32) * 2 * h; half = np.kron(half, np.ones((2, 2, 2), np.float32))[:n[0], :n[1], :n[2]]; keep = np.clip((nd.maximum_filter(half, size=int(0.5 / h) | 1) - 0.08) / 0.14, 0.1, 1)
+    d = no_toes(d, h, lo, sand, own)
+    for i, r in worn.items(): d = round_off(d, own, h, i, r)
+    d, H, q = sunk(d, h, lo, S); calm = (np.clip((0.46 + 0.10 * q[:, :, None] - H) / 0.16, 0, 1) * sk.get('calm', 0.85)).astype(np.float32); half = nd.distance_transform_edt(d[::2, ::2, ::2] > 0).astype(np.float32) * 2 * h; half = np.kron(half, np.ones((2, 2, 2), np.float32))[:n[0], :n[1], :n[2]]; keep = np.clip((nd.maximum_filter(half, size=int(0.5 / h) | 1) - 0.08) / 0.14, 0.1, 1)
     d, _ = planes(d, h, lo, 0.95, 15, 0.11, 4, step=0.02, warp=0.10, soft=0.012, keep=keep); d, _ = planes(d, h, lo, 0.42, 9, 0.045, 8, step=0.01, warp=0.05, soft=0.010, keep=keep); base = d.copy(); XYZ = np.meshgrid(*[(lo[k] + h * np.arange(n[k])).astype(np.float32) for k in range(3)], indexing='ij')
     d, rough, cleft = knobs(d, list(XYZ), w, E0, dict(size=sk.get('size', [0.32, 0.13]), high=sk.get('high', 0.05), share=sk.get('share', 0.7), worn=0.45), h, np.random.default_rng(6)); fl = sk.get('floor', 0.6); I = np.nonzero(np.abs(d) < 0.3); f = np.zeros(n, np.float32); f[I] = np.clip(fl + 0.28 * RE.noise(n, h, 1.1, np.random.default_rng(77), I), fl - 0.25, fl + 0.3)
     cleft = np.maximum(cleft, 0.8 * np.clip((nd.gaussian_filter((base > 0).astype(np.float32), 0.10 / h) - 0.56) / 0.2, 0, 1) * (np.abs(base) < 0.1)); d = np.where(nd.binary_fill_holes(d > 0) & (d <= 0), h, d); lab = nd.label(d > 0)[0]; u = np.bincount(lab.ravel()); u[0] = 0; big = u > 0.02 / h ** 3; d = np.where((lab > 0) & ~big[lab], -h, d); beds = max(len(z['E']) for z in Z)
-    return dict(d=np.clip(d, -0.3, 0.3).astype(np.float32), lo=lo - middle, h=h, run=run, rough=np.maximum(rough, f), cleft=cleft.astype(np.float32), fresh=np.zeros(n, np.float32), soft=np.array([k in (2, 4) for k in range(beds)]), thick=np.full(beds, 0.3), joints=0.3, grit=sk.get('grit', 1.5), mottle=sk.get('mottle', 1.0), warm=0.6, foot=float(np.median(sand) - 1.15 - middle[2]), quiet=0.3)
+    return dict(calm=calm, calm_run=0.5, seam=sk.get('seam', 0.4), d=np.clip(d, -0.3, 0.3).astype(np.float32), lo=lo - middle, h=h, run=run, rough=np.maximum(rough, f), cleft=cleft.astype(np.float32), fresh=np.zeros(n, np.float32), soft=np.array([k in (2, 4) for k in range(beds)]), thick=np.full(beds, 0.3), joints=0.3, grit=sk.get('grit', 1.5), mottle=sk.get('mottle', 1.0), warm=0.6, foot=float(np.median(sand) - 1.15 - middle[2]), quiet=0.3)
 
 
 def main():
     from stone_own import Sand
     ap = argparse.ArgumentParser(); [ap.add_argument(k) for k in ('record', 'ground', 'out')]; ap.add_argument('--cell', type=float, default=0.022); a = ap.parse_args(); t0 = time.time(); r = json.load(open(a.record)); S = Sand(a.ground); sand = [float(S(np.array([q['at'][0]]), np.array([q['at'][1]]))[0]) for q in r['rocks']]
     with ProcessPoolExecutor(3) as ex: Z = list(ex.map(one, [(q, a.cell, z) for q, z in zip(r['rocks'], sand)]))
-    print('grown, %.0f s' % (time.time() - t0), flush=True); d, w, own, lo = together(Z, a.cell); np.savez(a.out, **crust(d, w, own, lo, a.cell, Z, sand, r.get('skin', {}), np.array(r['middle']))); print('%.0f s' % (time.time() - t0))
+    print('grown, %.0f s' % (time.time() - t0), flush=True); d, w, own, lo = together(Z, a.cell); np.savez(a.out, **crust(d, w, own, lo, a.cell, Z, sand, r.get('skin', {}), np.array(r['middle']), S, {i: q['worn'] for i, q in enumerate(r['rocks']) if q.get('worn')})); print('%.0f s' % (time.time() - t0))
 
 
 if __name__ == '__main__': main()
