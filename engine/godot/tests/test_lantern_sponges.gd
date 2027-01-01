@@ -31,8 +31,8 @@ func _run() -> void:
 	l.grove(Vector3(2.5, 0.3, 0)); await physics_frame
 	var mats := {}
 	for m in l.find_children("*", "MeshInstance3D", true, false): mats[m.material_override] = 1
-	_res("one material, one lamp", mats.size() == 1 and l.find_children("*", "OmniLight3D", true, false).size() == 1, "%d materials for %d sponges" % [mats.size(), l.count])
-	var lamp: OmniLight3D = l.find_children("*", "OmniLight3D", true, false)[0]; var was := WorldRoot.live_exposure; l.tick(0.0); var a0 := lamp.light_intensity_lumens; WorldRoot.live_exposure = was * 4.0; l.tick(0.0); var a1 := lamp.light_intensity_lumens; WorldRoot.live_exposure = was; l.tick(0.0)
+	_res("one material, one lamp", mats.size() == 1 and l.find_children("*", "RoundLamp", true, false).size() == 1, "%d materials for %d sponges" % [mats.size(), l.count])
+	var lamp: RoundLamp = l.find_children("*", "RoundLamp", true, false)[0]; var was := WorldRoot.live_exposure; l.tick(0.0); var a0 := lamp.light_intensity_lumens; WorldRoot.live_exposure = was * 4.0; l.tick(0.0); var a1 := lamp.light_intensity_lumens; WorldRoot.live_exposure = was; l.tick(0.0)
 	_res("lamp follows the eye as the glow does", absf(a0 / a1 - 4.0) < 0.01, "%.2f lumens, %.2f once the eye is four times as open" % [a0, a1])
 	var out := 0.0; var V0: PackedVector3Array = LanternSponges._meshes.a[1].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var space := root.get_world_3d().direct_space_state; var q := PhysicsShapeQueryParameters3D.new(); var ball := SphereShape3D.new(); ball.radius = 0.03; q.shape = ball
 	for i in range(0, V0.size(), 5):

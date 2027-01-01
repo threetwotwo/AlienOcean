@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, speed thread): a lamp that throws no shadow no longer costs every surface a program
+- What you will see: the same light, and a place that loads with fewer programs to build: 134 instead of 164 in the small grey place, one in four or five for each solid thing in the garden.
+- ROOT: in Godot 4.7 the first `OmniLight3D` made anywhere says "shadows in six pictures may be needed" (`light_storage.cpp`, `light_omni_set_shadow_mode`), and from then on every surface gets a program for them. None of our lamps ever throws such a shadow.
+- `RoundLamp` (`adapters/godot/round_lamp.gd`) hands the graphics the same lamp without that wish: the ship's cabin and dash, the pools' bounce, the coral trees, the lantern sponges, the glowing colonies. A lamp that does throw a shadow stays an `OmniLight3D`. `AO_ROUND_LAMP=0` = as before, to time it.
+- Tests: `test_round_lamp.gd` (0 of 255 apart in four settings, `--fault` its gleam), `test_place_speed.gd` PS21. Not timed on the Mac yet.
+
 ## 0.6.0-dev (1 Jan 2027, speed thread): nightfall no longer builds the whole place anew
 - What you will see: no long stop when a night begins, and fewer short ones on the swim after it. In the Mac's night swim of 30 Dec the picture stood for 2.8 s (Performance 2.5) at its start and .87 s (.74) about 73 m along.
 - ROOT: settings that stand still are written into the programs as numbers (24 Dec, `ShaderNumbers`), and another number means another program. Nine of those that change at nightfall (how the surface looks from below) stood in the file that nearly every program under water reads: 119 programs were built a second time in the night's second picture, and what was not in view just then was built later, in mid-swim. They are read by the sea's underside alone, so they now stand in a file of their own (`look/shader_numbers_under.gdshaderinc`). In the small grey place 119 programs in one picture became 8 and 4.
