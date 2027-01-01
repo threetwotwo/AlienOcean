@@ -110,3 +110,15 @@ def test_the_near_levels_face_has_its_horns(horned):
     try: assert off().max() > .05
     finally: F.HORNS = had
     Q = P.V[::7]; bare = Face(P.form); assert P.form.horned(Q[:, 0], Q) is not None and np.array_equal(P.form.horned(Q[:, 0], Q), Q[:, 0]) and np.isfinite(bare.sd(Q)).all()
+
+
+def test_an_eyes_skin_ring_gives_way_with_the_row_outside_it():
+    """beside a horn's foot the eye's outer row was evened with it and the next row in, a hair further off, stayed: one point stood outside the row that had gone past it, a fold at the eye's corner (longhorn cowfish, 1 Jan)"""
+    class Flat:
+        def sd_full(self, P, cleft=False): return np.asarray(P, float)[:, 2]
+    class Mesh: pass
+    n = 24; q = 2 * np.pi * np.arange(n) / n; V = np.concatenate([np.stack([x * np.cos(q), x * np.sin(q), 0 * q], 1) for x in (.085, .07, .065, .05)]); row = [list(range(i * n, (i + 1) * n)) for i in range(4)]      # (the horn's loop, the two rows on the eye's skin, the eye's rim)
+    for r, x in zip(row, (.11, .1, .08)): V[r[0]] = [x, 0, 0]
+    M = Mesh(); M.faces = [[a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]] for a, b in zip(row, row[1:]) for i in range(n)]
+    bare, W = ([float(np.linalg.norm(P[r[0]])) for r in row] for P in (horn._ease(Flat(), M, V.copy(), set(row[3]), set(row[1] + row[2]), [([row[0][0]], [])], s) for s in ((), list(zip(row[1], row[2])))))
+    assert (np.diff(W) < -.003).all() and bare[2] > bare[1], (bare, W)
