@@ -424,6 +424,9 @@ AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/t
 echo "== The girl's backpack (breathes with her, hangs on her straps, belt ends stay out of her jacket)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_pack.gd > "$OUT/girl_pack.txt" 2>&1 || rc=1; grep -E "FAIL|girl pack" "$OUT/girl_pack.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_pack.gd -- --fault >/dev/null 2>&1 && { echo "GIRL PACK PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl pack planted fault caught"
+echo "== Work on several cores: no line that two of them can trip over at its very first run (a school crashed so, 1 Jan 2027)"
+GODOT="$G" python3 tools/core_ops.py > "$OUT/core_ops.txt" 2>&1 || { echo "FAIL core ops (see $OUT/core_ops.txt)"; rc=1; }; tail -9 "$OUT/core_ops.txt"
+GODOT="$G" python3 tools/core_ops.py --fault "fish poses" > "$OUT/core_ops_fault.txt" 2>&1 && { echo "CORE OPS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Core ops planted fault caught"
 echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
 for t in test_world_clock test_tide test_cell_streamer test_dress_cell test_sand_grain test_layered_floor test_reef_rim test_sand_pieces test_reef_fine_pick test_shadow_copy test_sea_cull test_grass_blades test_grass_planting test_plant_sway; do
   "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || { echo "FAIL $t (see $OUT/$t.txt)"; rc=1; }
@@ -445,6 +448,8 @@ if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
 fi
 echo "== Crab and shrimps: their steps, and those that live in a level (half a minute)"
 OUT="$OUT" bash tests/run_shells.sh || rc=1
+echo "== The porcelain crab on its anemone in the calm garden: its seat, a calm and a rushing visitor (eight minutes)"
+OUT="$OUT/perch" bash tests/run_perch.sh || rc=1
 echo "== The harlequin pair under the leaning trees: its day, a calm and a rushing visitor (a minute)"
 bash tests/run_tree_shrimps.sh > "$OUT/tree_shrimps.txt" 2>&1 || rc=1; grep -E "FAIL|ALL PASS" "$OUT/tree_shrimps.txt"
 echo "== The Moorish idol pair in the calm garden: its day, a calm and a rushing visitor (two minutes)"

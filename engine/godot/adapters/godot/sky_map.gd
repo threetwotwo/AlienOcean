@@ -212,6 +212,7 @@ func off() -> void: RenderingServer.global_shader_parameter_set("sky_moon2", Vec
 
 ## While the hours run by (adapters/godot/sky_pass.gd): the clouds stay where they were composed instead of swinging round with the sun, and thin away or gather (share 1 = as composed)
 var hold_turn := NAN; var share := 1.0
+var veil := 1.0      # the same for the high veils and the closed layer: they cross later, so the afterglow still finds the old ones (1 Jan: they changed from one picture to the next, a flicker at dusk)
 func _sun_turn() -> float:
 	if not is_nan(hold_turn): return hold_turn
 	var s: Vector3 = _src[0][0] if _src[0][0].y > -.3 else (_src[2][0] if _src[2][0].y > _src[1][0].y else _src[1][0]); return atan2(s.z, s.x)
@@ -249,9 +250,9 @@ func _pack(mode: int, size: Vector2i) -> PackedByteArray:
 	f.append_array([a.get("haze", 1.0), 1.0 / _unit, a.get("ozone", 1.0), a.get("vivid", 1.0)])
 	f.append_array([lit.get("sunny", 1.0), lit.get("shade", 1.0), lit.get("rim", 1.0), lit.get("shade_colour", 1.0)])
 	f.append_array([c.get("soft", .02), c.get("wisps", .05), c.get("thick", 1.0), 1000.0 * float(a.get("sight_km", 30.0))])
-	f.append_array([ci.get("amount", 0.0), ci.get("stretch", 3.0), ci.get("size_m", 9000.0), ci.get("seed", 1.0)])
-	f.append_array([al.get("amount", 0.0), al.get("cover", .5), al.get("cell_m", 420.0), al.get("seed", 1.0)])
-	f.append_array([d.get("cover", 0.0), d.get("thick", 4.0), d.get("lump_m", 2600.0), d.get("relief", .6)])
+	f.append_array([float(ci.get("amount", 0.0)) * veil, ci.get("stretch", 3.0), ci.get("size_m", 9000.0), ci.get("seed", 1.0)])
+	f.append_array([float(al.get("amount", 0.0)) * veil, al.get("cover", .5), al.get("cell_m", 420.0), al.get("seed", 1.0)])
+	f.append_array([d.get("cover", 0.0), float(d.get("thick", 4.0)) * veil, d.get("lump_m", 2600.0), d.get("relief", .6)])
 	f.append_array([d.get("base_m", 900.0), _deck_nits / _unit, _sun_turn() + deg_to_rad(float(d.get("from_sun", 0.0))), float(d.get("spread", 0.0))])
 	f.append_array([w.x, w.y, time_s, float(c.get("seed", 1)) * .17]); f.append_array([_gain, a.get("no_green", .6), mood.get("rainbow", 0.0), lit.get("inside", 1.0)]); var ti: Array = [1, 1, 1] if _weighing else a.get("tint", [1, 1, 1]); var tl := 1.0 if _weighing else float(a.get("light", 1.0)); f.append_array([ti[0] * tl, ti[1] * tl, ti[2] * tl, c.get("closed", 0.0)])
 	var ns := StarField.asked(mood); var b := _sky.inverse(); var on := 0.0 if _weighing else 1.0 / _unit      # (rows: the world's axes to the stars')

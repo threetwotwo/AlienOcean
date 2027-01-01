@@ -35,7 +35,7 @@ func _ready() -> void:
 	if _body != "": school = Told.school(_body, lamps.n, 1, _mid); add_child(school); _glow()
 	else: _plain()
 	for i in POOLS:
-		var l := OmniLight3D.new(); l.light_color = Color(0.35, 0.85, 1.0); l.omni_range = 5.0; l.light_specular = 0.2; l.light_intensity_lumens = 0.0; l.shadow_enabled = false; l.top_level = true; if school != null: l.light_cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))      # it falls on rock and on her; the fish itself stays a dark shape behind its light
+		var l := RoundLamp.new(); l.light_color = Color(0.35, 0.85, 1.0); l.omni_range = 5.0; l.light_specular = 0.2; l.light_intensity_lumens = 0.0; l.top_level = true; if school != null: l.light_cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1))      # it falls on rock and on her; the fish itself stays a dark shape behind its light
 		add_child(l); _pool.append(l); _heart.append(lamps.pos[i * lamps.n / POOLS]); _full.append(0.0)
 	_draw_all(1.0)
 

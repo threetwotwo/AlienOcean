@@ -60,6 +60,7 @@ suite sleep_fade $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --
 suite sky_pass_0 env CASE=0 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
 suite sky_pass_1 env CASE=1 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
 suite sky_pass_2 env CASE=2 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
+suite sky_pass_3 env CASE=3 $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_pass.gd
 suite fft_sea $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fft_sea.gd
 suite leaf_chain $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd
 suite leaf_chain_fault $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_leaf_chain.gd -- late
@@ -101,6 +102,7 @@ suite reef_big_near "$G" --headless --path . --script res://tests/test_reef_big_
 suite reef_big_near_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL BN2"' _ "$G" --headless --path . --script res://tests/test_reef_big_near.gd -- --fault
 suite place_door "$G" --headless --path . --script res://tests/test_place_door.gd
 suite calm_garden env GODOT="$G" OUT="${OUT:-/tmp}/calm_garden" tests/run_calm_garden.sh
+suite perch env GODOT="$G" OUT="${OUT:-/tmp}/perch" tests/run_perch.sh
 suite way_out python3 tests/test_way_out.py
 suite way_out_fault bash -c "! python3 tests/test_way_out.py --fault under"
 suite sub_garden "$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_garden.gd

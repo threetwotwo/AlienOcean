@@ -79,10 +79,12 @@ func step(dt: float) -> void:
 	_land(dt)
 
 func _flip(dt: float, a: Dictionary) -> void:
-	flip_t += dt; var one := 0.36 * (bl / 0.07) ** 0.5; var clap := 0.075; var f := flip_t
+	flip_t += dt; var one := 0.36 * (bl / 0.07) ** 0.5; var clap := 0.075; var cock: float = a.get("cock", 0.0); var f := flip_t - cock
+	if cock > 0.0: ways.flap_now = smoothstep(-cock, -0.2 * cock, f) * (1.0 - smoothstep(0.0, clap, f))      # (a crab must let its tail down first)
 	ways.curl_now = smoothstep(0.0, clap, f) * (1.0 - smoothstep(clap + 0.09, one, f))
 	if f - dt < clap * 0.5 and f >= clap * 0.5: vel = _away * float(a.get("push", 8.0)) * bl; rise = 2.2 * bl * (1.0 if high < 1.5 * bl else 0.3); if high < 1.2 * bl: blew.emit(pos, -_away, clampf(1.0 - high / (1.2 * bl), 0.2, 1.0))
-	vel *= exp(-dt / 0.16); rise = maxf(rise - dt * 14.0 * bl, -2.0 * bl); high = maxf(high + rise * dt, 0.0); _pitch = lerpf(_pitch, -0.35 * ways.curl_now, 1.0 - exp(-dt * 20.0))
+	vel *= exp(-dt / 0.16); rise = maxf(rise - dt * 14.0 * bl, -2.0 * bl); high = maxf(high + rise * dt, 0.0); _pitch = lerpf(_pitch, -float(a.get("dip", 0.35)) * ways.curl_now, 1.0 - exp(-dt * 20.0))
+	if cock > 0.0: high = maxf(high, 0.35 * b.unit * b.size * ways.flap_now)      # (pushed off with its legs, held up by the opened tail: room for it to swing)
 	if f >= one:
 		flips -= 1; if flips > 0: flip_t = 0.0; _away = _away.rotated(up, _rng.randf_range(-0.5, 0.5))
 		else: flip_t = -1.0; long = 0.0

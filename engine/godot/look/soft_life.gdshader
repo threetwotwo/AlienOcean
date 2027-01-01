@@ -1,4 +1,4 @@
-// Soft life 0.6.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
+// Soft life 0.7.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
 // pulsing coral built by creatures/soft/soft_life.py, drawn by adapters/godot/soft_life.gd.
 // - shape: every arm is a round tube along a curve that keeps its length, given by two leans (at its foot and at its tip). The vertex carries
 //   the arm, not its place: the place is worked out here, so an arm bends and never stretches, and the light sees the bent skin.
@@ -10,6 +10,7 @@
 //   light that has gone through one arm lights the next in its own warm colour. Rock still shades it fully.
 //   The shade side gets what the sand and the rock round it throw back (look/reef_light.gdshaderinc), as every other skin in the reef does. Until 0.3.0 it
 //   took one even light from above whichever way it faced, so a foot or the under side of a cap went near black.
+// - who sits in it: a crab that lives among the arms has them lying against his shell, not standing off as from a fish that passes, and he shades them (`rests`, adapters/godot/soft_perch.gd; 29 Dec 2026).
 // - fur: a cap set with thousands of polyps a millimetre wide carries them on its skin: round heads near, then the tufts they stand in, then their mean colour.
 //   The light hardly reaches down between them, so the skin there is darker and warmer; and a fur of small round heads has no gloss of its own, near or far.
 // Mesh: CUSTOM0 = the arm's root xyz and how far along it (0..1); CUSTOM1 = foot lean xz, tip lean xz (rad from upright); CUSTOM2 = the arm's
@@ -32,6 +33,15 @@ uniform vec4 mover_b[MOVERS];         // back end, radius
 uniform vec4 mover_c[MOVERS];         // x, y: how long ago it was there (0 now .. 1 at rest again); z: how much it counts; w: half its length
 uniform vec4 mover_bound = vec4(0.0, -1e6, 0.0, 0.0);
 uniform int movers = 0;
+#ifdef SITS                            // only the one animal somebody sits in wears this program, and only while he is there (SoftLife.sit)
+#define RESTS 14
+uniform vec4 rest_a[RESTS];           // who sits among its arms (adapters/godot/soft_perch.gd), as round capsules: one end, radius
+uniform vec4 rest_b[RESTS];           // the other end; w: 1 = the arms lie against it, 0 = it only shades them (a foot), 2 = they only keep out of it (before his face)
+uniform vec4 rest_bound = vec4(0.0, -1e6, 0.0, 0.0);
+uniform float rest_tube = 0.008;      // m: half as thick as an arm is
+uniform int rests = 0;
+#endif
+uniform float rooted = 0.0;           // 1 = the arms grow out of the flesh with a wide soft foot, dark between them; 0 = as they were made
 
 instance uniform float cast_k = 0.0;
 instance uniform float shut = 0.0;    // 0 = open .. 1 = folded in
@@ -58,6 +68,9 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 varying vec3 wpos;
 varying float open_;
+#ifdef SITS
+varying float rest_dim;               // what someone sitting there leaves of the light (fragment() to light())
+#endif
 varying float along;                  // 0 at an arm's foot .. 1 at its end; the body -1
 varying vec4 fur;                     // the body: the colour of its polyps' heads (sRGB), how furred it is
 varying vec3 at_rest;                 // where on the body this is, before it folds
@@ -93,6 +106,25 @@ vec3 curve(vec2 a, vec2 b, float L, float h) {   // the sum of its directions fr
 	return h * L * (0.173927 * (dir_of(mix(a, b, h * 0.069432)) + dir_of(mix(a, b, h * 0.930568))) + 0.326073 * (dir_of(mix(a, b, h * 0.330009)) + dir_of(mix(a, b, h * 0.669991))));
 }
 
+#ifdef SITS
+// how much farther an arm must lean so that it lies against who sits there and not in it: asked at three places along it, twice
+// (mostly away from his middle, each arm by where it grows: pushed only off the nearest part of him, arms crossed before his face)
+vec2 make_room(vec3 off, vec3 root, vec2 foot, vec2 tip, vec2 bend, float L, float s, float tube, mat4 M, mat3 B) {
+	vec2 way = (off * B).xz; way /= length(way) + 0.002;
+	for (int k = 0; k < 6; k++) {
+		float h = k % 3 == 0 ? 0.55 : k % 3 == 1 ? 0.95 : 0.75, lever = h * (0.3 + 0.35 * h) * L * s, most = 0.0; vec2 go = vec2(0.0);
+		vec3 q = (M * vec4(root + curve(foot + 0.3 * bend, tip + bend, L, h), 1.0)).xyz;
+		for (int i = 0; i < rests; i++) {
+			if (rest_b[i].w < 0.5) continue;
+			vec3 a = rest_a[i].xyz, ab = rest_b[i].xyz - a, v = q - a - ab * clamp(dot(q - a, ab) / (dot(ab, ab) + 1e-7), 0.0, 1.0); float need = rest_a[i].w + tube + 0.0030 - length(v);
+			if (need > most) { most = need; vec2 d = (v * B).xz; go = (rest_b[i].w > 1.5 ? vec2(0.0) : d / (length(d) + 0.002)) + 1.5 * way; go /= length(go) + 0.01; }
+		}
+		bend += go * min(most / lever, 0.9);
+	}
+	return bend;
+}
+#endif
+
 void vertex() {
 	float L = CUSTOM2.x, h = CUSTOM0.w; along = L > 0.0 ? h : -1.0; open_ = COLOR.a;
 	float fold = shut * shut * (3.0 - 2.0 * shut);
@@ -122,18 +154,23 @@ void vertex() {
 			}
 			bend += soft_cap((sum * B).xz * 1.6, 1.3);
 		}
-		foot = (foot + 0.3 * bend) * (1.0 - 0.75 * fold); tip = (tip + bend) * (1.0 - 1.15 * fold);      // folding in: the arms draw short and lie over the middle
+#ifdef SITS
+		if (length(wr - rest_bound.xyz) < rest_bound.w + L * s) bend = make_room(wr - rest_bound.xyz, root, foot, tip, bend, L, s, rest_tube * s * size, MODEL_MATRIX, B);
+#endif
+		foot = (foot + 0.3 * bend) * (1.0 - (0.75 - 0.6 * rooted) * fold); tip = (tip + bend) * (1.0 - (1.15 + 0.35 * rooted) * fold);      // folding in: the arms draw short and lie over the middle (rooted: they still grow square out of the flesh and curl in like fingers)
 		L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold;
 		vec3 t = dir_of(mix(foot, tip, h));
 		float r = length(CUSTOM2.zw); vec2 c = r > 1e-6 ? CUSTOM2.zw / r : vec2(1.0, 0.0);
 		if (cast_k > 0.0) size *= cast_k;      // its copy in the kept sun shadows' picture (KeptShade): no shadow pass, the same thinning, told from outside
 		if (IN_SHADOW_PASS) size *= shade_k * (shade_far > 0.0 ? 1.0 - smoothstep(0.5 * shade_far, 0.95 * shade_far, distance((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) / s) : 1.0);
-		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + 0.25 * fold));
+		float low = rooted * (1.0 - smoothstep(0.0, 0.2, h));      // its foot: wide, lit as the flesh it grows out of, dim between its neighbours
+		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + (0.25 - 0.2 * rooted) * fold) * (1.0 + (0.7 - 1.2 * fold) * low));
 		n = UV.y > 5.0 ? turn_to(t, cos(UV.y - 10.0), sin(UV.y - 10.0)) : normalize(turn_to(t, c.x, c.y) - t * UV.y);      // over 5: a feather's flat side branch, its face looks 10 less round the arm (creatures/soft/feather_star.py)
+		n = normalize(mix(n, dir_of(CUSTOM1.xy * 0.8), 0.85 * low)); open_ *= 1.0 - 0.55 * rooted * (1.0 - smoothstep(0.0, 0.45, h));
 #ifdef PLUME
 		n = NORMAL; plume = UV2; plume_m = vec2(L, max(r * size, 1e-5));
 #endif
-	} else { p.xz *= 1.0 - 0.30 * fold; p.y *= 1.0 - 0.12 * fold; }
+	} else { p.xz *= 1.0 - 0.30 * fold; p.y *= 1.0 - 0.12 * fold; open_ *= 1.0 - 0.6 * rooted * smoothstep(0.0, 0.5, n.y); }      // (the flesh between the arms' feet lies in their shade)
 	open_ *= 1.0 - 0.3 * fold;
 	VERTEX = p; NORMAL = n;
 	wpos = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
@@ -142,10 +179,28 @@ void vertex() {
 
 vec3 dyed(vec3 c) { return min(dye.rgb * pow(dot(c, vec3(1.0 / 3.0)) / dye.a, 0.8), vec3(1.0)); }
 
+#ifdef SITS
+// the soft shade where someone sits on it: near his shell and under each foot
+float rest_shade(vec3 w) {
+	float o = 0.0;
+	for (int i = 0; i < rests; i++) {
+		if (rest_b[i].w > 1.5) continue;
+		vec3 a = rest_a[i].xyz, ab = rest_b[i].xyz - a, v = w - a - ab * clamp(dot(w - a, ab) / (dot(ab, ab) + 1e-7), 0.0, 1.0); float r = rest_a[i].w, d = length(v) - r;
+		o = max(o, (1.0 - smoothstep(0.0, 0.5 * r + 0.004, d)) * (0.6 - 0.4 * clamp(v.y / (r + 0.002), -1.0, 1.0)));      // deepest under him
+	}
+	return 1.0 - 0.8 * o;
+}
+#endif
+
 void fragment() {
 #ifdef PLUME
 	if (!in_plume(plume, along, plume_m, max(length(fwidth(vec2(plume.x * plume_m.y, along * plume_m.x))), 1e-5))) discard;
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);      // (both faces of a plume look the way its bush does)
+#endif
+#ifdef SITS
+	rest_dim = distance(wpos, rest_bound.xyz) < rest_bound.w ? rest_shade(wpos) : 1.0; float op = open_ * rest_dim;
+#else
+	float op = open_;
 #endif
 	vec3 c = lin(COLOR.rgb);
 	vec3 heads = lin(fur.rgb), between = vec3(0.60, 0.52, 0.38);
@@ -170,8 +225,8 @@ void fragment() {
 		}
 	}
 	c *= 1.0 + tone * vec3(0.14, 0.06, -0.04);
-	ALBEDO = c; ROUGHNESS = mix(0.42, 0.9, fur.a); gloss = wet * open_ * (1.0 - 0.95 * fur.a); SPECULAR = gloss;
-	AO = own_shade(mix(along < 0.0 ? wall_min : 0.35, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
+	ALBEDO = c; ROUGHNESS = mix(0.42, 0.9, fur.a); gloss = wet * op * (1.0 - 0.95 * fur.a); SPECULAR = gloss;
+	AO = own_shade(mix(along < 0.0 ? wall_min : 0.35, 1.0, op)); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float up = 0.5 + 0.5 * nw.y;
 	vec3 bounce = ALBEDO * AO * w_bounce_at(z, nw.y); v_fr = vec3(1.0);      // style A's shared sand bounce, as on sand, stone and bodies
@@ -179,7 +234,7 @@ void fragment() {
 	else { EMISSION = ALBEDO * AO * w_fill_at(z, up); AO = 0.0; }
 	EMISSION += bounce;
 	float thin = along < 0.0 ? 0.15 : mix(0.45, 1.0, smoothstep(0.3, 1.0, along));
-	EMISSION += c * c * through_k * 0.8 * w_fill_at(z, 0.5) * place_share(wpos, -nw) * open_ * thin;      // the water's light comes through from behind as well
+	EMISSION += c * c * through_k * 0.8 * w_fill_at(z, 0.5) * place_share(wpos, -nw) * op * thin;      // the water's light comes through from behind as well
 	BACKLIGHT = c * mix(vec3(1.0, 0.72, 0.62), vec3(1.0), 0.5) * through_k * thin;
 }
 
@@ -191,6 +246,9 @@ void light() { float sun_att = SUN_ATT(wpos);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	float nl = dot(NORMAL, LIGHT);
 	vec3 lit_ = sun_att * LIGHT_COLOR / PI * corr * caus * mix(open_, 1.0, along < 0.0 ? 0.7 * wall_min : 0.25);
+#ifdef SITS
+	lit_ *= mix(1.0, rest_dim, 0.8);
+#endif
 	DIFFUSE_LIGHT += lit_ / v_fr * clamp((nl + 0.35) / 1.35, 0.0, 1.0);                                        // soft flesh: the light creeps round
 	DIFFUSE_LIGHT += lit_ * clamp((0.35 - nl) / 1.35, 0.0, 1.0) * BACKLIGHT / max(ALBEDO, vec3(1e-6)) * 0.75;      // ALBEDO carries the fill as well, so no v_fr here
 	vec3 H = normalize(LIGHT + VIEW); float a = 0.16, d = max(dot(NORMAL, H), 0.0), q = d * d * (a * a - 1.0) + 1.0;
