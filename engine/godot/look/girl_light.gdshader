@@ -70,7 +70,7 @@ varying vec4 v_coat;       // moist, thin skin, brush stroke, how much of the pl
 varying float v_nv;
 varying float v_open;                                  // 1 = open skin, 0 = deep in a fold: light that creeps round or comes through ends there too, or lips, lids and hairline glow orange
 vec3 skin_white(vec3 l, vec3 to) { return mix(l, dot(l, vec3(0.2126, 0.7152, 0.0722)) * to, skin_hue * skin_v * step(0.001, skin_soft)); }
-varying vec3 v_fr;
+varying vec3 v_fr; varying float v_sea;      // how open the sea lies round her (w_sea_round)
 varying vec3 wpos;
 varying vec3 v_kind;
 uniform vec2 shut = vec2(0.0);                         // her hands: how far the left and the right palm's lines are pulled flat while she holds something; COLOR.a = where, above 0.5 on the left hand, below it on the right (27 Dec 2026)
@@ -136,16 +136,17 @@ void fragment() {
 	float sa = mix(screen_ao(SCREEN_UV), 1.0, max(fold_soft, 0.35 * skin_v * step(0.001, skin_soft))); sa *= 1.0 - 0.9 * kind.b * skin_v;      // skin that lies against skin (tools/girl_light/suit_fine/folds.py): no edge light, no wet shine between her lips
 	vec3 rim = water_rim_k * pow(1.0 - v_nv, 3.0) * (1.0 - 0.7 * skin_v) * (1.0 - kind.b) * w_fill_at(z, 1.0);
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0) * bounce_k;
+	v_sea = 1.0; vec3 here = vec3(1.0);      // what this spot has of the open water's light: for her edge and her wet film
 	if (water_fill_ao > 0.5) {
-		vec3 fr = skin_white(w_fill_here(wpos, nw, z, up), skin_fill) * form_at(nb, v_coat.ba, base);
+		vec3 fr = w_fill_here(wpos, nw, z, up); here = w_sheen_here(fr, z, up); v_sea = w_sea_round(here); rim *= here; fr = skin_white(fr, skin_fill) * form_at(nb, v_coat.ba, base);
 		AO = ao_reef(min(AO, sa), fr, z, up); v_open = smoothstep(0.35, 0.90, min(AO, sa));
 		vec3 own = ao_own(AO, base, 1.0); own = mix(own, max(own.r, max(own.g, own.b)) * mix(vec3(1.0, 0.86, 0.78), vec3(1.0), clamp(AO, 0.0, 1.0)), skin_v * step(0.001, skin_soft)); fr *= own; v_fr = fr; ALBEDO = base * fr; EMISSION = rim;      // the garden lets folds sink into the paint's own deep colour: right for a coral, but on her lids and beside her locks it was a red patch, like make-up
 	} else { EMISSION = base * skin_white(w_fill_at(z, up), skin_fill) * form_at(nb, v_coat.ba, base) + rim; AO = 0.0; v_open = smoothstep(0.35, 0.90, sa); }
-	EMISSION += bounce * sa + mix(base * glow_k * kind.g, blood_k * vec3(1.0, 0.27, 0.16) * kind.g + 0.25 * base * vec3(1.0, 0.5, 0.4) * kind.b, skin_v) * w_fill_at(z, 1.0);      // on skin: light that went in on either side comes back red where lip lies on lip (her paint is nearly black there), else her mouth is a hard black line
-	if (edge_k > 0.0) EMISSION += edge_k * (1.0 + moon_rim) * pow(1.0 - v_nv, 3.5) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 1.6, vec3(1.0), 0.35) * w_fill_at(z, 1.0);
+	EMISSION += bounce * here * sa + mix(base * glow_k * kind.g, blood_k * vec3(1.0, 0.27, 0.16) * kind.g + 0.25 * base * vec3(1.0, 0.5, 0.4) * kind.b, skin_v) * w_fill_at(z, 1.0);      // on skin: light that went in on either side comes back red where lip lies on lip (her paint is nearly black there), else her mouth is a hard black line
+	if (edge_k > 0.0) EMISSION += edge_k * (1.0 + moon_rim) * pow(1.0 - v_nv, 3.5) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 1.6, vec3(1.0), 0.35) * w_fill_at(z, 1.0) * here;
 	if (coat_k > 0.0 && skin_v > 0.5) {      // the wet film: a soft mirror of the bright water above her, uneven as the skin is
 		vec3 rw = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz; float fz = 0.030 + (0.55 * v_coat.r) * pow(1.0 - nv, 4.0); float win = smoothstep(-0.25, 0.95, rw.y);
-		EMISSION += coat_k * film_k * (0.35 + 1.1 * v_coat.r) * fz * win * (1.0 + 2.2 * win * win) * sa * w_fill_at(z, 1.0) * vec3(1.05, 1.0, 0.96);
+		EMISSION += coat_k * film_k * (0.35 + 1.1 * v_coat.r) * fz * win * (1.0 + 2.2 * win * win) * sa * w_fill_at(z, 1.0) * vec3(1.05, 1.0, 0.96) * here;
 	}
 }
 void light() { float sun_att = SUN_ATT(wpos);
@@ -165,13 +166,14 @@ void light() { float sun_att = SUN_ATT(wpos);
 		at_c = mix(cloth_dark, sun_att, smoothstep(0.12, 0.55, min(nl, dot(normalize(v_n), LIGHT))));      // by the even normal too: where the sun only grazes the cloth its shadow falls on single triangles, hard at their edges
 		float at_s = mix(sun_att, 0.42, 0.85 * (1.0 - smoothstep(0.20, 0.70, min(nl, dot(normalize(v_n), LIGHT)))));      // the same on skin: between her fingers it was dirty streaks
 		at_s *= 1.0 - 0.9 * shut_in;      // her upper lip is thinner than what the sun's shadow can tell apart
-		at = mix(vec3(at_c * cloth_sun), mix(mix(skin_shade, vec3(0.60, 0.51, 0.50), skin_soft) * open, vec3(1.0), at_s), skin_v);
+		at_c = mix(sun_att, at_c, v_sea); at_s = mix(sun_att, at_s, v_sea);
+		at = mix(vec3(at_c * cloth_sun), mix(mix(skin_shade, vec3(0.60, 0.51, 0.50), skin_soft) * open * v_sea, vec3(1.0), at_s), skin_v);
 	}
 	vec3 sun = LIGHT_COLOR / PI * corr / fr; vec3 lk = at * sun;
 	float ws = clamp((nl + 0.75) / 1.75, 0.0, 1.0); vec3 on_skin = 0.9 * ws * ws * mix(vec3(1.0, 0.86, 0.80), vec3(1.0), ws);
 	if (skin_soft > 0.0) { float w1 = clamp(planes(clamp(0.5 + 0.5 * nl, 0.0, 1.0), v_coat.b, plane_n, v_coat.a), 0.0, 1.0); on_skin = mix(on_skin, 0.80 * vec3(pow(w1, 1.15), pow(w1, 1.24), pow(w1, 1.28)), skin_soft); on_skin = mix(vec3(ndl), on_skin, open); } float on_cloth = pow(clamp((nl + wrap_k) / (1.0 + wrap_k), 0.0, 1.0), sun_pow); on_skin = pow(on_skin, vec3(mix(1.0, sun_pow, skin_v)));
 	DIFFUSE_LIGHT += mix(vec3(on_cloth), on_skin, skin_v) * lk * caus;
-	if (LIGHT_IS_DIRECTIONAL) { vec3 dye = ALBEDO / fr; dye = mix(dye, vec3(dot(dye, vec3(0.2126, 0.7152, 0.0722))), 0.30); DIFFUSE_LIGHT += (1.0 - skin_v) * cloth_glow * cloth_sun * dye * mix(0.45, 1.0, at_c) * (1.0 - ndl) * sun; }
+	if (LIGHT_IS_DIRECTIONAL) { vec3 dye = ALBEDO / fr; dye = mix(dye, vec3(dot(dye, vec3(0.2126, 0.7152, 0.0722))), 0.30); DIFFUSE_LIGHT += (1.0 - skin_v) * cloth_glow * cloth_sun * dye * mix(0.45 * v_sea, 1.0, at_c) * (1.0 - ndl) * sun; }
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(mix(net_cloth, net_wrap, skin_v) - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
 	float nv = v_nv;
 	DIFFUSE_LIGHT += rim_k * pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.4, nl + 0.3 * (1.0 - nv)) * open * lk * mix(vec3(1.0), vec3(1.0, 0.84, 0.74), skin_v);

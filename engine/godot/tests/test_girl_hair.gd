@@ -39,6 +39,20 @@ func folded(ways: Array) -> Array:
 				if d > worst: worst = d; who = i
 		h.queue_free()
 	return [worst, who]
+## she swims at 1.2 m/s, her head tipped and turned a little: how much an end's step changes from tick to tick, on the whole, for the bundle that trembles most (mm)
+func trembles() -> Array:
+	var worst := 0.0; var who := -1
+	for c in [[20.0, 0.0], [50.0, 0.0], [50.0, 25.0], [50.0, -25.0], [75.0, 15.0], [75.0, -15.0]]:
+		var h := make(); var sum := PackedFloat32Array(); sum.resize(h.n); var was := PackedVector3Array(); var step_ := PackedVector3Array()
+		for k in 240:
+			var x := Transform3D(Basis(Vector3.UP, deg_to_rad(c[1])) * Basis(Vector3.RIGHT, deg_to_rad(-c[0])), Vector3(0, -6, -1.2 * k / 60.0)); h.step(x, [], 1.0 / 60.0); var inv := (x * Transform3D(Basis(), Vector3(0, -1.31, 0))).affine_inverse(); var e := PackedVector3Array(); var s := PackedVector3Array()
+			for i in h.n: e.append(inv * h.p[i * 5 + 4] * 1000.0)
+			if k > 0: for i in h.n: s.append(e[i] - was[i])
+			if k > 120: for i in h.n: sum[i] += (s[i] - step_[i]).length() / 119.0
+			was = e; step_ = s
+		for i in h.n: if sum[i] > worst: worst = sum[i]; who = i
+		h.queue_free()
+	return [worst, who]
 func feels_her() -> void:
 	# every drawn point feels her (look/girl_hair.gdshader touched), and may lie as deep as it was made: so none may be made in her. The rooms it feels her by must be there and know in from out
 	var deep := []; var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Hair.DIR + "girl_hair.json"))
@@ -64,6 +78,7 @@ func feels_her() -> void:
 		if fault: h.grip.fill(0.0)
 		for q in under: most = maxf(most, (inv * h.p[q] - h.rest[q]).length() * 1000.0)
 	h.queue_free(); ok("H13 as she brakes hard, what lies under an ear cup stays there, under 5 mm", under.size() > 8 and most < 5.0, "%.1f mm, %d joints" % [most, under.size()])
+	var tr := trembles(); ok("H14 in a swim no bundle trembles: its end changes its step by less than 1.5 mm a tick (until 2 Jan 2027 7.3)", tr[0] < 1.5, "%.2f mm, lock %d" % tr)
 func _initialize() -> void:
 	fault = OS.get_cmdline_user_args().has("--fault")
 	if not FileAccess.file_exists(Hair.DIR + "girl_hair.json"): print("FAIL no girl_hair.json"); quit(1); return

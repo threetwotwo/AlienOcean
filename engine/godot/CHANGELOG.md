@@ -1,5 +1,39 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, light thread): her eye adjusts both ways by what she sees, ON (Gary 1 Jan 18:29Z: "Both ways, by what she sees")
+- `WorldRoot.METER` is on (`AO_EYE_METER=0` = off). `EyeMeter` reads 32 x 18 points of the unfinished picture ten times a second, and only where an eye could open: under a roof (`sky_seen`, levels with a `SkyShare`), by day, above 20 to 50 m. Where a level's rooms name an "ev", up to that. It opens in 1.6 s, closes in .9 s (63 % of the way), and never closes past what a place is set for, so no open view changes.
+- With an eye used to the dark (`dark_eye`, the ship's) the larger of the two counts, not their sum.
+- "Way out only" and "both ways by place" (`AO_ROOM_EYE`, `AO_ROOM_DARK`, `room_dazzle`) stay as switches, off.
+- Test T31. Films: project files plans/light/eye_course_jan1. Not timed on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden has a real low rock under her start, and the stone wave is broken stone (on Gary's card "Put the new start rock and the new stone wave in the game?": "Yes, both")
+- What you will see: at her start the corals stand on a low layered rock that lies in the sand, at different heights, where thin flat slabs lay. The stone wave is broken stone instead of smooth dough, its opening has two large broken faces instead of a rounded edge with something like a face in it, and its shaded side is lighter.
+- Sand lies higher against both rocks. Single flat scraps of stone that came through the sand there are covered.
+- HOW: `tools/rock_cast/low_beds.py` 0.2.0 (one buried bed that comes out as five rocks; from .3 m over the sand downward the stone only grows wider, so no underside shows), `broad_planes.py`, `coral_seat.py`, `sand_bank.py` 0.9.2 (a low bit of rock that comes through alone goes under). The wave's stone row wears `paint_k` 1.5: not the light was too weak, its own paint was too dark. Stores rocks_start_r1, rocks_wave_r2, garden_sand_jan1; supersedes v8_head_crest_start7 in this garden and rocks_wave_r1's v8_head_stone_wave.
+- `tools/blockout/quick_stills.gd`: stills of a place on a machine without a graphics card, before and after from exactly the same spots, several paints in one run.
+- Checked: garden test, all corals root on stone, swim past both rocks, light, the three pairs of fish that live there, 45.5 of 64 KB handed over in the fullest picture (limit 48), what the machine has to draw (`test_place_speed.gd`, 20 of 20 lines, on a cut-out: the whole garden no longer fits a cloud machine for it).
+- Still rough: the wave reads more like an arch than a wave. About 15 smaller scraps elsewhere. Not looked at or timed on the Mac.
+
+## 0.6.0-dev (1 Jan 2027, light thread): a room's steps keep the clear water the roof made; her eye's meter, OFF
+- PALE WATER IN A DOOR: `SkyShare` makes the water under a roof clearer, but each of a room's 32 steps took the level's whole silt back (`_take_level_water`) until the next word from SkyShare: a jump of 10.7 L* in one picture on the grey course, 1.5 now. `WorldRoot.silt_left` keeps the roof's share. Test T30.
+- THE METER (`AO_EYE_METER=1`, off): opens only with something over her, by day, above 20 to 50 m; where a level's rooms name an "ev", up to that and no further, in place of the jump by where she is; toward the sun nothing on top of the closing Gary picked. AIM .24, CALM 1.1 stops, K .7.
+- `tools/eye_course.gd`: eight grey places; the roof's share and the bounced light get their sixty steps a second at any film speed (at 12 a second the walls stayed lit); `AT`, `FROM`, `TO`, `DUMP`.
+- OPEN: once, in the grey cave, its walls brighten by 6 L* in one picture as she turns to the door, in one run of two (so by chance, not by the eye); cause not found (the live light grid; the First Cave has a baked one).
+
+## 0.6.0-dev (1 Jan 2027, ships thread): clear glass, a hull with seams and shade, and three mends (in the game on Gary's card, 2 Jan, 00:37 Bangkok, "Yes, put it in")
+- What you will see: the glass ball is clear to its foot, so her shoes and the cabin's floor show; the hull is made of plates with soft seams, darker where engines, arch and feet meet it; the sky stands in the lacquer as a small bright window instead of a pale wash; at dusk there is light on her face.
+- GLASS, `look/ship_ball.gdshader`. Two blind judges: "a thick, milky green rim and a foggy fade that cuts off the cabin floor". Cause: low in the ball the mirror shows nothing but sand, which reads as fog, and the rim was bent by the full 1.49 into a pane of blue and green. Now the low mirror begins nearer the edge (`from_low`, `mirror_low`) and the rim bends little (`clear_k`). Same weight for an M1 (4,798 instructions, was 4,770).
+- PAINT, `tools/small_sub/paint.py`: seams 10 mm wide (they were 6, finer than a dot of the screen from where one sees the ship, and broke up); a joint each side of the arch's windows and one under the engine's number; `contact`: the shade where two forms meet, asked of the whole ship at four heights over the skin; `tex_mark` b = how deep the coat's own colour stands there. A little more wear on edges. New sheets `assets/vessel/r36`; the models are the same.
+- `tools/small_sub/repaint.py` (new): paints a finished model anew in a minute instead of a five minute build.
+- LACQUER, `look/painted_shell.gdshader` `lac_k`, `lac_at`, `lac_r`, `lac_w`; only the ship's hull asks for it. 17,177 instructions, was 16,818 (2 percent).
+- LIGHT: `vessel_rig.gd` DASH_SEEN 34 to 90 lm: what the displays throw on her face.
+- MENDED, orange teeth along the arch at dusk: the cabin's lamp throws no shadow, so it shone through the arch into the handholds and along its lips, wherever a triangle leaned its way. The arch now keeps its light off itself (`v_core`).
+- MENDED, a small blue ship beside the dash, seen from outside: the hologram's points were drawn towards the eye even when the eye was not before its glass (`small_sea_lens.gdshaderinc` into_case, `small_sea_toy.gdshader`).
+- MENDED, the ship did not go dark after she left it in 5 m of water (8 checks failed): it pushed up for ever to make room under its door while the water's top held it down (`vessel_rig.gd` drive).
+- `tools/ship_studio.gd` (new): one start, then five seconds a picture.
+- Tests: test_ship_body 13, test_ship_start 10, test_ship_lamps 21, test_ship_scars 22, test_sub_model 32, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2; test_sub_play: boarding from every side and in 5 m of water. Not timed on the Mac.
+- Still rough: at blue hour the orange hull turns grey brown.
+
 ## 0.6.0-dev (1 Jan 2027, caves thread): the sand at the First Cave's way out has form
 - Gary, card 1 Jan 2027 23:38 Bangkok: "Yes, but fewer stones": 30 stones instead of 67, in uneven groups.
 - What you will see: where she swims out of the cave the floor is no longer a smooth empty bowl. Low drifts lean on the rocks, soft dunes and real ripples run across her way, and a few flat fallen stones lie half sunk at the walls' feet.

@@ -540,7 +540,7 @@ def eye_look_checks(M, uv, EY=None, edges=None):
     EY = the cage's eye block (the record's iris colour and look); edges = the cornea shells' edge rings on the cornea map
     ([(k, 2) uv], from the cage), where the map is read for EY5_edge_alpha (without them: the circle the edges leave inside)."""
     if M is None: return dict(EY4_pass=False, EY5_pass=False, EY4_note='no eye maps in the build folder')
-    hole = (M.get('info') or {}).get('hole')
+    hole = (M.get('info') or {}).get('drawn') or (M.get('info') or {}).get('hole')      # (`hole` is the engine's form of it: a flat upper edge is other numbers there, and no boxfish or cowfish could be checked)
     if hole and tuple(hole[:1]) + tuple(hole[2:]) != (1.0, 0.0, 2.0):      # a pupil that is no circle (eye_look/outline.py) is measured along its own outline: the maps drawn back to a round one
         from .eye_look import outline; back = lambda im: outline.redraw(np.asarray(im, float), uv['pupil'], ((M['info'].get('look') or {}).get('point')), hole, undo=True); M = dict(M, **{k: back(M[k]) for k in ('base', 'orm', 'normal') if k in M})
     R = {}; lum = M['base'] @ np.array([0.2126, 0.7152, 0.0722]); pu, ed = uv['pupil'], uv['iris_edge']; w = ed - pu
