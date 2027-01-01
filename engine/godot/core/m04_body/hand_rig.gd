@@ -165,6 +165,7 @@ var since_touch := {"L": 99.0, "R": 99.0}   # s since the hand last reached for 
 const FingerMind := preload("res://core/m04_body/finger_mind.gd")
 var mind = FingerMind.new() if OS.get_environment("AO_GIRL_MIND") != "0" else null
 var _felt := {}                 # per hand: what its last question to the world found
+var off := {}                    # per hand: from her fingers to the nearest rock (INF = none about)
 var _asks := 0
 const EvenRock := preload("res://core/m04_body/even_rock.gd")
 var _even := {}; var _dt := 1.0 / 60.0
@@ -175,7 +176,7 @@ func _feel(k: String, hx: Transform3D, env: Dictionary) -> Dictionary:
 	var ask = env.get("nearest_surface"); var c: Vector3 = hx * Vector3(0, lerpf(0.07, 0.12, float(mind.along.get(k, 0.0))), 0)      # (a hand that runs along something asks under its fingers, not under its palm: over an edge the two are not the same, and they were drawn through it)
 	if ask == null: return {}
 	if (_asks % 2 == 0) == (k == "L") or not _felt.has(k): _felt[k] = ask.call(c, FingerMind.REACH.y + 0.02, null)
-	var hit: Dictionary = _felt[k]
+	var hit: Dictionary = _felt[k]; off[k] = (hit.point as Vector3) - c if hit.has("point") else Vector3.INF
 	if hit.is_empty() or not hit.has("normal"): return {}
 	var n: Vector3 = (hit.normal as Vector3).normalized(); var go: Vector3 = mind.past.get(k, Vector3.ZERO)
 	if go != Vector3.ZERO: var m := n - go * n.dot(go); n = m.normalized() if m.length() > 0.2 else n      # (an edge she goes past: to her fingers it is the side they run along. Round its corner the rock's own way out swings by 90 degrees in three steps, and took them with it)

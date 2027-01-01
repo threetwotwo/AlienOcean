@@ -6551,7 +6551,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	if people_swim and touch_on:
 		var going: Vector3 = s.vel if s.get_speed() > 0.35 else BM.fwd(s.att_yaw, 0.0); var taken := {}
 		for k: String in ["L", "R"]: taken[k] = maxf(float(reflex.hands[k].w) if reflex != null and _reflex_on() else 0.0, float((moments.arms.get(k, {}) as Dictionary).get("w", 0.0)))
-		for k: String in ["L", "R"]: along.under[k] = fingers.felt_at(k) if fingers != null else Vector3.INF; along.deep[k] = float(fingers.too_deep[k]) if fingers != null else 0.0
+		for k: String in ["L", "R"]: along.under[k] = fingers.felt_at(k) if fingers != null else Vector3.INF; along.deep[k] = float(fingers.too_deep[k]) if fingers != null else 0.0; along.off[k] = fingers.off.get(k, Vector3.ZERO) if fingers != null else Vector3.ZERO
 		for k: String in ["L", "R"]: along.carried[k] = hip_lead.carried.get(k.to_lower(), Vector3.ZERO)
 		along.rolled = body_roll; along.soft_top = env.get("soft_top", Callable()); along.pressing = float(s.floor_press); along.means = float(s.asked); along.feel(swim_pose, query, not scull.on and ways.w <= 0.05 and s.surface_tread_blend < 0.3 and bp <= 0.01 and not s.sprinting and not (s.jets and s.jet_lead) and absf(s.att_yaw_rate) < 1.4 and not _act_live(s), going.normalized(), s.get_speed(), upper_arm_len + forearm_len, taken, dt)
 		swim_pose = along.pose(swim_pose, self, get_floor, dt)

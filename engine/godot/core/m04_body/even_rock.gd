@@ -10,11 +10,11 @@ const IN := 0.10                         # m/s: back in after it
 const WHOLE := 0.25                      # m: further off than this it is another rock
 var p := Vector3.INF; var n := Vector3.ZERO
 func clear() -> void: p = Vector3.INF
-## at: her shoulder or her hand; point, out: the rock nearest to it; went: m she has gone since; and_: another point of it, or INF -> [the point of its face beside her, the way out of it]
-func step(at: Vector3, point: Vector3, out: Vector3, went: float, dt: float, and_ := Vector3.INF) -> Array:
+## at: her shoulder or her hand; point, out: the rock nearest to it; went: m she has gone since; and_: another point of it, or INF; in_: m/s back in -> [the point of its face beside her, the way out of it]
+func step(at: Vector3, point: Vector3, out: Vector3, went: float, dt: float, and_ := Vector3.INF, in_ := IN) -> Array:
 	if not p.is_finite() or absf((point - p).dot(n)) > WHOLE or n.dot(out) < -0.5: p = point; n = out
 	else:
 		p = at - n * (at - p).dot(n); n = n.slerp(out, 1.0 - exp(-maxf(went / OVER, dt / LATER))).normalized() if n.dot(out) < 0.99999 else out
 		var up := (point - p).dot(n); if and_.is_finite() and absf((and_ - p).dot(n)) < WHOLE: up = maxf(up, (and_ - p).dot(n))
-		p += n * (up * (1.0 - exp(-dt / OUT)) if up > 0.0 else maxf(up, -IN * dt))
+		p += n * (up * (1.0 - exp(-dt / OUT)) if up > 0.0 else maxf(up, -in_ * dt))
 	return [at - n * (at - p).dot(n), n]

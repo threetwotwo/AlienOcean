@@ -72,23 +72,23 @@ const TOUCH_BELT := 1.02        # of the way from the middle of the picture to i
 ## UNDER A LOW ROOF (1 Jan 2027, her hands along ceilings): over her back is no room for the lens there. It came down on top of her, half a metre off, and the hand she runs along the rock filled the picture's corner.
 ## While a hand of hers is up there (overhead, actor_rig.gd) the lens glides to her other side, beside her shoulder: her head, her raised arm and the rock she feels are in the picture, and the way ahead.
 var overhead := Vector4.ZERO    # where that hand is, and w: -1 her left, 1 her right, 0 none is up there
-const UNDER_ROOF := {"dist": 0.90, "dist_speed_add": 0.05, "dist_boost_add": 0.03, "shoulder_y": 0.22, "over_pack": 0.0, "roof_near": 0.0, "look_ahead": 3.2, "close": 1.0}
+const UNDER_ROOF := {"dist": 0.78, "dist_speed_add": 0.05, "dist_boost_add": 0.03, "shoulder_y": 0.22, "over_pack": 0.0, "roof_near": 0.0, "look_ahead": 3.2, "close": 1.0}
 const UNDER_ROOF_X := 0.66      # m to that side
 const UNDER_ROOF_HL := 0.50     # s
 const UNDER_ROOF_STAYS := 0.9   # s: between one hold and the next it does not swing back
 var _aside = Cam.Spring1.new(); var _aside_to := 0.0; var _aside_t := 0.0
 ## ... and the picture turns, a little sideways and up, so that two things hold: her hand stands in it, and her jacket's lower edge (hem) does not: under a roof the lens lies so low beside her that
 ## it came into the picture's lower corner. Each tick the turn goes one small step to what is better.
-const SWING := 0.40             # rad sideways at most
+const SWING := 0.52             # rad sideways at most
 const SWING_UP := 0.42          # rad upward at most
-const SWING_HL := 0.11          # s
-const SWING_HAND := 0.74        # of the way from the middle of the picture to its edge: there her hand may stand
+const SWING_HL := Vector2(0.16, 0.30)       # s, sideways and up (quicker up it nodded with every knob of the rock)
+const SWING_HAND := Vector2(0.74, 0.90)     # of the way from the middle of the picture to its edge, sideways and up: there her hand may stand
 const SWING_HEM := Vector2(2.40, 1.12)      # ... and no nearer than there her jacket's lower edge: while the lens still glides past her, and beside her
 const SWING_STEP := 0.03        # rad
 var swing = Cam.Spring1.new(); var swing_up = Cam.Spring1.new(); var _swing := Vector2.ZERO
 func _swing_cost(w: Vector2, hand: Vector3, edge: Array, half: Vector2, hold: float) -> float:
-	var r := Basis.from_euler(Vector3(w.y, 0, 0)).inverse() * Basis.from_euler(Vector3(0, w.x, 0)).inverse(); var c := 0.12 * w.length(); var q := r * hand
-	if hold > 0.0: var z := maxf(-q.z, 0.05); c += hold * (maxf(0.0, absf(q.x) / z / half.x - SWING_HAND) + maxf(0.0, absf(q.y) / z / half.y - SWING_HAND))
+	var r := Basis.from_euler(Vector3(w.y, 0, 0)).inverse() * Basis.from_euler(Vector3(0, w.x, 0)).inverse(); var c := 0.12 * absf(w.x) + 0.9 * w.y; var q := r * hand      # (up only where it must: else it nodded)
+	if hold > 0.0: var z := maxf(-q.z, 0.05); c += hold * (maxf(0.0, absf(q.x) / z / half.x - SWING_HAND.x) + maxf(0.0, absf(q.y) / z / half.y - SWING_HAND.y))
 	var deep := 0.0; var hem_at := lerpf(SWING_HEM.x, SWING_HEM.y, hold)
 	for e: Vector3 in edge:
 		var b := r * e; if b.z > -0.05: continue
@@ -99,13 +99,14 @@ func _roof_swing(dt: float) -> void:
 	if on > 0.02 and not hem.is_empty():
 		var inv := global_transform.affine_inverse(); var hv := tan(deg_to_rad(fov) * 0.5); var half := Vector2(hv * 16.0 / 9.0, hv); var hand := inv * Vector3(overhead.x, overhead.y, overhead.z); var edge: Array = hem.map(func(q: Vector3) -> Vector3: return inv * q)
 		var hold := smoothstep(0.55, 1.0, absf(_aside.x)) if overhead.w != 0.0 else 0.0      # (first past her, then to her hand)
+		var side := signf(_aside.x)      # (only ever toward her: away from her to hide the edge, and back to her hand, she slipped through the picture twice)
 		for i in 2:
 			var best := _swing; var least := _swing_cost(_swing, hand, edge, half, hold)
 			for d: Vector2 in [Vector2(SWING_STEP, 0), Vector2(-SWING_STEP, 0), Vector2(0, SWING_STEP), Vector2(0, -SWING_STEP)]:
-				var w := Vector2(clampf(_swing.x + d.x, -SWING, SWING), clampf(_swing.y + d.y, 0.0, SWING_UP)); var c := _swing_cost(w, hand, edge, half, hold); if c < least - 1e-4: least = c; best = w
+				var w := Vector2(clampf(_swing.x + d.x, minf(0.0, side * SWING), maxf(0.0, side * SWING)), clampf(_swing.y + d.y, 0.0, SWING_UP)); var c := _swing_cost(w, hand, edge, half, hold); if c < least - 1e-4: least = c; best = w
 			_swing = best
 	else: _swing = _swing.move_toward(Vector2.ZERO, 0.8 * dt)
-	swing.step(_swing.x * on, SWING_HL, dt); swing_up.step(_swing.y * on, SWING_HL, dt)
+	swing.step(_swing.x * on, SWING_HL.x, dt); swing_up.step(_swing.y * on, SWING_HL.y, dt)
 	if absf(swing.x) > 1e-5: rotate_object_local(Vector3.UP, swing.x)
 	if absf(swing_up.x) > 1e-5: rotate_object_local(Vector3.RIGHT, swing_up.x)
 var hem := []                   # three points along it at her back, and one at each side (actor_rig.gd jacket_hem); none: no tilt
@@ -217,6 +218,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	if absf(aside) > 1e-3:
 		var ap: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); ap.merge(last_frame.get("camera_profile", {}), true)
 		for k in UNDER_ROOF: ap[k] = lerpf(float(ap[k]), float(UNDER_ROOF[k]), minf(absf(aside), 1.0))
+		ap.roof_near = clampf(1.0 - float(UNDER_ROOF.dist) / maxf(float(ap.dist), 0.1), 0.0, 1.0)      # (as near as the roof had brought it, all the way round: between the two it fell back 20 cm and then saw her jacket's lower edge, and the picture turned away from her and back)
 		ap.shoulder_x = lerpf(float(ap.shoulder_x), UNDER_ROOF_X * signf(aside), minf(absf(aside), 1.0)); last_frame["camera_profile"] = ap
 	var near: float = clampf(_lean.step(1.0 if lean_at.is_finite() else 0.0, LEAN_HL, dt), 0.0, 1.0) * hers
 	if near > 1e-3:

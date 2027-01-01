@@ -72,8 +72,13 @@ const FLATTER := 0.090                   # m: her wrist under a roof, as it is m
 const LEANS_BACK := 0.14                 # m along the roof from over her shoulder to her hand, at least: an arm straight up has no side
 const ROLL_HL := 0.24                    # s half-life: so softly she turns
 const LEADS := 0.25                      # s before her hand leaves the stroke she begins to
-const THERE := 0.15                      # m round where her hand is to lie: there must be rock
-const GONE := 0.10                       # s without any, and she lets go
+const SHORT := 0.05                      # m: a hollow so much higher than she reaches she still passes under
+const UNDER_IT := 0.42                   # m from between her shoulders to the lowest rock over her, at least, as she floats up
+const REACHES := 0.75                    # s from setting out till her hand lies there: so much further on there must still be a roof
+const THERE := 0.22                      # m round where her hand is to lie: there must be rock
+const GONE := 0.12                       # s without any, and she lets go
+const BRIDGES := 0.07                    # m: a hollow as deep as this is no rock under her fingers any more
+const INTO := 0.20                       # m per m of way: so steeply her hand goes up into a hollow
 const PAST := 0.24                       # m behind her shoulder the nearest of the roof is once her hand has run off it
 const LOOKS_AHEAD := 0.9                 # m: and looks so much further along a roof than where her hand will lie: that spot is over her shoulder as she gets there
 const SEES := 1.30                       # s ahead she sees an edge come
@@ -91,6 +96,7 @@ var kind := {"L": "side", "R": "side"}   # per hand what it is on: "side" (besid
 var deep := {"L": 0.0, "R": 0.0}         # per hand: m a finger is still in the rock however it bends (hand_rig.gd)
 var _lift := {"L": 0.0, "R": 0.0}        # ... so far her whole hand gives way: out at once, back in slowly
 const GIVES := Vector3(0.03, 0.06, 0.08) # s out, m/s back in, m at most
+var off := {}                            # per hand: from its fingers to the nearest rock (hand_rig.gd)
 var under := {}                          # per hand: the rock under its fingers, as they last felt it (hand_rig.gd)
 var spd_ := 0.0; var _even := EvenRock.new(); var _dt := 1.0 / 60.0
 var _edge_at := Vector3.INF; var _turn := 0; var _far := {}; var _roll_to := 0.0
@@ -173,19 +179,32 @@ func _roof(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 	var n: Vector3 = (hit.normal as Vector3).normalized(); if not is_nan(x): n = n - go * n.dot(go); if n.length() < 0.35: return []
 	n = n.normalized(); if n.dot(b0) > -0.6: return []
 	if s == hand and is_nan(x) and ((hit.point as Vector3) - sh).dot(go) < -PAST: return []      # (the roof has ended and lies behind her fingers: she held her hand up in open water for half a second)
-	var up := ((hit.point as Vector3) - mid).dot(-n) + rises.dot(-n); var roll := 0.4; var v := 0.0
-	for i in 3: v = up - wide * sin(roll) - FLATTER; roll = clampf(asin(clampf(v / (ln * UPHELD), 0.0, 1.0)) - OPENS, ROLLS.x, ROLLS.y)
-	var rise := clampf(v - minf(ln * UPHELD * sin(roll + OPENS), sqrt(pow(ln * UPHELD, 2.0) - LEANS_BACK * LEANS_BACK)), 0.0, RISES); v -= rise
-	if v > ln * most or v < 0.05: return []
-	var h := ((hit.point as Vector3) - sh).dot(-n); var over := clampf(h - ln * REACH.x * 0.98, OVER.x, OVER.y); v = minf(h - over, ln * REACH.y)
-	out = (out - n * out.dot(n)).normalized(); var along := (go - n * go.dot(n)).normalized(); var th := lerpf(ROOF_TO.x, ROOF_TO.y, back); var to := along * cos(th) + out * sin(th); var d := sqrt(maxf(LEANS_BACK * LEANS_BACK, pow(ln * UPHELD, 2.0) - v * v))
-	var p := to * d - n * v
-	# (a roof has an edge: the rock nearest to her may hang over her other shoulder, and where this hand would lie there is only water. It felt along nothing at the low door of the First Cave)
-	if is_nan(x):
-		var at := sh + to * d - n * (h - 0.06) + along * (0.0 if s == hand else LOOKS_AHEAD * 0.5); var there: Dictionary = query.call(at, THERE, null)
-		if s == hand: _gone = 0.0 if not there.is_empty() else _gone + _dt
-		if there.is_empty() and (s != hand or _gone > GONE): return []
-	return [p, n, to.slerp(-along, 0.6 * back) if back > 0.0 else to, over, hit.point, 0.0, -roll * sg, rise]
+	var th := lerpf(ROOF_TO.x, ROOF_TO.y, back); var along := Vector3.ZERO; var to := Vector3.ZERO
+	var top: Vector3 = hit.point; var roll := 0.4; var rise := 0.0; var room := RISES; var over := OVER.x; var p := Vector3.ZERO
+	for turn in 2:
+		along = (go - n * go.dot(n)).normalized(); to = along * cos(th) + (out - n * out.dot(n)).normalized() * sin(th)
+		var up := (top - mid).dot(-n) + rises.dot(-n); var v := 0.0
+		for i in 3: v = up - wide * sin(roll) - FLATTER; roll = clampf(asin(clampf(v / (ln * UPHELD), 0.0, 1.0)) - OPENS, ROLLS.x, ROLLS.y)
+		rise = minf(room, clampf(v - minf(ln * UPHELD * sin(roll + OPENS), sqrt(pow(ln * UPHELD, 2.0) - LEANS_BACK * LEANS_BACK)), 0.0, RISES)); v -= rise
+		if turn == 0: room = maxf(rise, up - UNDER_IT)      # (into a hollow her hand goes, but the knob beside it is what her back keeps clear of)
+		if v > ln * most + (0.0 if turn == 0 else SHORT) or v < 0.05: return []
+		var h := (top - sh).dot(-n); over = clampf(h - ln * REACH.x * 0.98, OVER.x, OVER.y); v = minf(h - over, ln * REACH.y); var d := sqrt(maxf(LEANS_BACK * LEANS_BACK, pow(ln * UPHELD, 2.0) - v * v)); p = to * d - n * v
+		if turn > 0 or not is_nan(x): break
+		# The rock nearest to her is not the rock over her hand. It may hang over her other shoulder, and where this hand would lie there is only water (the low door of the First Cave); and it is the lowest knob of a rough roof:
+		# her hand kept to that height and hung 7 to 14 cm under the rock all along the First Cave's long roof. So: what is over the place where her hand lies?
+		var at := sh + to * d - n * (h - 0.06) + along * (0.0 if s == hand else maxf(LOOKS_AHEAD * 0.5, REACHES * spd_)); var there: Dictionary = query.call(at, THERE, null)
+		if s != hand:
+			if there.is_empty(): return []
+			top = there.point; continue
+		# (a hollow she follows as steeply as INTO; one that is deeper and longer than her hand can bridge, she lets go)
+		if not there.is_empty():
+			var ev := _even.step(at, there.point, (there.normal as Vector3).normalized() if there.has("normal") else n, spd_ * _dt, _dt, under.get(s, Vector3.INF), maxf(EvenRock.IN, INTO * spd_))
+			top = ev[0]; if (ev[1] as Vector3).dot(b0) < -0.5: n = ev[1]
+		var o: Vector3 = off.get(s, Vector3.ZERO); var high_ := o.dot(-n)      # (what lies beside her fingers, the edge where the roof ends, is no roof over them)
+		_gone = _gone + _dt if there.is_empty() or ((there.point as Vector3) - top).dot(-n) > BRIDGES or (float(palm[s]) > 0.9 and (not o.is_finite() or o.length() > BRIDGES + 0.05 or (o.length() > 0.05 and high_ < 0.6 * o.length()))) else 0.0
+		if _gone > GONE: return []
+		if there.is_empty(): break
+	return [p, n, to.slerp(-along, 0.6 * back) if back > 0.0 else to, over, top, 0.0, -roll * sg, rise]
 
 ## an edge beside her way, as it will lie when she is `later` m further on: her hand x m before her shoulder on the side of it that looks at her
 func _edge(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, most: float, x: float, later: float) -> Array:
@@ -246,7 +265,7 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 		if hand != "":
 			found[hand] = _again(hand, own, query, travel, ln, REACH.y, spd)
 			if not (found[hand] as Array).is_empty(): _gap = 0.0; _kept = {"f": found[hand], "sh": own["shoulder" + hand]}
-			elif _gap < (SLIPS if kind[hand] == "edge" else GAP) and not _kept.is_empty() and spd > SLOW.y: _gap += dt; var f: Array = (_kept.f as Array).duplicate(); f[4] = (f[4] as Vector3) + (own["shoulder" + hand] as Vector3) - (_kept.sh as Vector3); found[hand] = f
+			elif _gap < (SLIPS if kind[hand] == "edge" else ((0.0 if _gone > GONE else GONE) if kind[hand] == "roof" else GAP)) and not _kept.is_empty() and spd > SLOW.y: _gap += dt; var f: Array = (_kept.f as Array).duplicate(); f[4] = (f[4] as Vector3) + (own["shoulder" + hand] as Vector3) - (_kept.sh as Vector3); found[hand] = f
 		elif spd < FAST.x and left <= 0.0:
 			for s: String in ["L", "R"]:
 				if kind[s] != "side" and _g[s] > 0.0: continue      # (that hand is still on its way back from a roof or an edge)
@@ -269,7 +288,7 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 			if best != "" and kind[best] == "edge" and _to_edge(best, own, travel) > spd * SETS_OUT: best = ""      # (not yet: her eyes are on it)
 			if best != "" and kind[best] == "side" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks):
 				if _seek(best, own, query, travel, ln, REACH.y, _tt, spd, minf(spd, FAST.x) * GOES_ON).is_empty(): left = -0.35; _aim = ""; best = ""      # (it ends just there: a hand sent out and called back at once is a twitch)
-			if best != "" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks): hand = best; _even.clear(); _had = best; _aim = ""; count += 1; left = lerpf(STAY.x, STAY.y, _row(count, 0.7548777)); goal.erase(best); _on_t = 0.0; _gap = 0.0; _kept = {}
+			if best != "" and _g[best] <= 0.0 and (_aim_t >= NOTICE or not _looks): hand = best; _even.clear(); _had = best; _aim = ""; count += 1; left = lerpf(STAY.x, STAY.y, _row(count, 0.7548777)); goal.erase(best); _on_t = 0.0; _gap = 0.0; _gone = 0.0; _kept = {}
 		else: _aim = ""
 	else:
 		left -= dt
