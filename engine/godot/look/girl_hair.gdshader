@@ -58,7 +58,7 @@ uniform float shut_k = 0.0;          // how deep the colour gets where one lock 
 varying float v_shut; varying float v_in; varying flat float v_id;
 uniform vec3 tip_tone = vec3(1.14, 1.09, 1.03);      // tips have seen more sun
 varying vec3 v_vol; varying vec3 v_geo;
-varying vec3 v_fr; varying float v_sea;
+varying vec3 v_fr; varying float v_sea; varying float v_round;
 varying vec3 wpos;
 varying float v_up;      // how far it is drawn towards the eye, m (lift_k)
 varying vec3 v_col;
@@ -107,13 +107,14 @@ vec3 touched(vec3 p, vec4 made) {
 	}
 	return p;
 }
+uniform float round_k = 1.0;      // 1: a side that turns from the sun keeps its share only where the sun comes past the rocks (look/kept_shade.gdshaderinc sun_round); 0 = before 2 Jan 2027
 void vertex() {
 	v_form = form_from(); if (touch_on > 0.5) VERTEX = touched(VERTEX, CUSTOM0);
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; v_tw = normalize(mat3(MODEL_MATRIX) * TANGENT);
 	v_col = COLOR.rgb * COLOR.rgb * hair_tone * (1.0 + (vary + vary_more * soft_k) * (2.0 * UV2.x - 1.0));
 	v_vol = MODELVIEW_NORMAL_MATRIX * normalize((VERTEX - vec3(0.0, 1.440, 0.0)) / vec3(0.0196, 0.0272, 0.0196)); v_geo = MODELVIEW_NORMAL_MATRIX * NORMAL;
 	v_shut = COLOR.a; v_id = UV2.x; v_in = length((VERTEX - vec3(0.0, 1.440, 0.0)) / vec3(0.140, 0.165, 0.140));
-	PORT_VIEW(wpos); v_up = 0.0;
+	v_round = sun_round(wpos); PORT_VIEW(wpos); v_up = 0.0;
 	if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5) { v_up = lift_k * UV2.y; float d = POSITION.w; if (d > 0.1) POSITION.z = (PROJECTION_MATRIX[3][2] / (d - v_up) - PROJECTION_MATRIX[2][2]) * d; }
 }
 void fragment() {
@@ -125,9 +126,9 @@ void fragment() {
 	vec3 base = v_col * (1.0 + streak * 2.0 * mix(g, dot(s, vec3(0.34, 0.26, 0.16)), soft_k)) * mix(vec3(1.0), tone * mix(1.0 - root_deep, 1.0, smoothstep(0.0, 0.45, UV.y)) * mix(vec3(1.0), tip_tone, tip) * mix(gap, 1.0, max(smoothstep(0.05, 0.62, face_), 0.7 * tip)) * mix(1.0 - under, 1.0, smoothstep(0.86, 1.02, v_in)), soft_k); base *= mix(vec3(1.0), pow(vec3(v_shut), vec3(0.85, 1.05, 1.2)), shut_k); SPECULAR = 0.0; ROUGHNESS = 0.6;
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float sa = screen_ao(SCREEN_UV);
 	vec3 rim = water_rim_k * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * mix(base * 4.0, vec3(1.0), 0.3) * w_fill_at(z, 1.0); vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0);
-	v_sea = 1.0; vec3 here = vec3(1.0);
+	v_sea = mix(1.0, v_round, round_k); vec3 here = vec3(1.0);
 	if (water_fill_ao > 0.5) {
-		vec3 fr = w_fill_here(wpos, nw, z, up); here = w_sheen_here(fr, z, up); v_sea = w_sea_round(here); rim *= here; fr *= form_at(nw, 0.0, base); AO = ao_reef(min(AO, sa), fr, z, up); fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
+		vec3 fr = w_fill_here(wpos, nw, z, up); here = w_sheen_here(fr, z, up); v_sea = w_sea_round(here) * mix(1.0, v_round, round_k); rim *= here; fr *= form_at(nw, 0.0, base); AO = ao_reef(min(AO, sa), fr, z, up); fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) * form_at(nw, 0.0, base) + rim; ALBEDO = base; AO = 0.0; }
 	EMISSION += bounce * here * sa;
 	if (soft_k > 0.0) { float ch = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))) + own_shine * (UV2.x - 0.5); EMISSION += soft_k * sheen * pow(max(1.0 - ch * ch, 0.0), sheen_e) * smoothstep(-0.2, 0.8, nw.y) * base * mix(vec3(1.0), honey, 0.45) * w_fill_at(z, 1.0) * here * (0.3 + 0.7 * sa); }
