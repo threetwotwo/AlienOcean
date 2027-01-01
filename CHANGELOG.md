@@ -12,6 +12,16 @@ day the milestone was reached.
 - Checked: garden test, all corals root on stone, swim past both rocks, light, the three pairs of fish that live there, 45.5 of 64 KB handed over in the fullest picture (limit 48), what the machine has to draw (`test_place_speed.gd`, 20 of 20 lines, on a cut-out: the whole garden no longer fits a cloud machine for it).
 - Still rough: the wave reads more like an arch than a wave. About 15 smaller scraps elsewhere. Not looked at or timed on the Mac.
 
+## The first tall rock on her way out is pale layered stone (2 Jan 2027, rock thread)
+
+- Same place, same outline (v8_head_tall_c for v8_head_isle_s2, in the calm garden only; the Canyons and the coral trees keep the old one). Slanted layers are cut along the rock's own ribs; its coat is "shell" instead of "earth", and so are the 27 small stones round it. Its moss was grown again.
+- Tools: a rock that lies on its side in the game now knows the sea's up (`up`, `foot` in bed_cut.py, read by stone_skin.py): light tops, silt and growth sit on the right side.
+- Store: assets/world/rocks_tall_r1. No longer used by the garden: film_0_v286, kf_kit_creeper_moss_tower_v286.
+## The water in a cave's door stays as clear as it is (1 Jan 2027, light thread)
+- What you will see: where a cave's light meets the day's, the water no longer turns pale from one picture to the next.
+- Her eye that adjusts by what she sees is ready but off; Gary picks between it, by place, and as today.
+- Not checked: speed on the Mac.
+
 ## No white film on her or Atlas under a roof (1 Jan 2027, night glitches thread)
 - Gary, 1 Jan: "Check in other lighting conditions if such film exists". Drawn in all nine skies and in the First Cave, each with and without her edge and the mirrored sky (`tools/pale_edge.gd`, new). Open water: no film by day, golden hour, blue hour, rain, storm. Found in the dark of caves.
 - CAVES, root: her pale edge, the shine on her hair, the wet film on her skin, her visor, and the sky mirrored in Atlas and her pack took the open water's light without asking the place's light grid, and their shaded sides always kept a fixed share of the sun. Both go by the spot now: `w_sheen_here` and `w_sea_round` in `look/reef_light.gdshaderinc`, used by `girl_light`, `girl_hair`, `girl_light_glass`, `painted_shell`. In open water both are 1.
