@@ -357,6 +357,7 @@ func _sense_swim(side: float, sh: Vector3, fr: Dictionary, env: Dictionary, L: f
 		var c := {}
 		if walls_only and (hit.normal as Vector3).y > 0.7: continue
 		if (hit.normal as Vector3).y > 0.7 and fault != "strut": c = _brush_point(side, sh, hit, fr, ns, L, holding)
+		elif trails > 0.5 and not holding: continue      # (1 Jan 2027: cruising past rock her hand trails along it, feel_along.gd; flung ahead onto it by this at 1 m/s and back again within half a second, her wrist bent 112 deg)
 		else: c = _candidate(side, sh, hit.point, hit.normal, fr.travel, fr, L, holding, "swim_touch")
 		if not c.is_empty() and (best.is_empty() or c.reach < best.reach): best = c
 	return best
@@ -1465,8 +1466,8 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 				# plane free, and that flipped in one tick as the palm lifted, J3. It holds short at TOUCH_POSE_REACH; the
 				# drawn arm (pin_skeleton) reaches the palm. Goes when the pose and the skeleton share one shoulder)
 				tw = sh + (tw - sh).normalized() * (rig.upper_arm_len + rig.forearm_len) * TOUCH_POSE_REACH
-			h.leaves = move_toward(h.leaves, 1.0 if h.kind == "swim_touch" and h.phase == "withdrawing" else 0.0, _dt / 0.20)
-			if h.leaves > 0.0 and h.n != Vector3.ZERO: tw += h.n.normalized() * (LEAVES * (1.0 - h.w) * h.leaves)      # (off the rock first, then back to her side: straight from the one to the other it went through the next knob)
+			h.leaves = move_toward(h.leaves, 1.0 if h.kind == "swim_touch" and h.phase == "withdrawing" and h.n.y < 0.6 else 0.0, _dt / 0.20)
+			if h.leaves > 0.0 and h.n != Vector3.ZERO: tw += h.n.normalized() * (LEAVES * (1.0 - h.w) * h.leaves)      # (off the rock first, then back to her side: straight from the one to the other it went through the next knob. Off the sand it has a way of its own)
 			hpos = _blend_hand(sh, hpos, tw, h.w, h.nudge_s)
 			# (flat before it arrives; a tactile hand turns over its whole reach, which ends where its lowering begins
 			# (TOUCH_OVER): turned by 0.6 its follower's palm swung 64 deg/s in the air as the weight came in, r4 R5)
