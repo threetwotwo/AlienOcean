@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, grass thread): a patch of grass at the garden's way out (OFF until Gary's yes)
+- `tools/lagoon_dress/grow_kinds.py` 0.4.0 `--patch`: one meadow of its own on open sand, noodle in the middle, paddle round it, low at its front, loose tufts ahead. `world_dress/garden_seagrass.json` at (26, -27.5), 24,924 leaves.
+- `GrassField.plant_file()`; `kit_play.gd` plants the file named by `"grass"` in a level's record, or by `AO_GRASS_GARDEN`. No record names one yet. `tools/lagoon_dress/garden_patch_film.gd` films a thinned corner of a place.
+
 ## 0.6.0-dev (1 Jan 2027, grass thread): the long grass up close, no two blades alike
 - What you will see: deep shade at the feet and light ends, so the bed has depth; blades that differ in width, reach, lean and curl; a soft pale vein; a few older, yellower ends. Root: every blade was grown at nearly one width and length and bowed the same way (`grow_meadow.py` 0.7.0).
 - `tools/lagoon_dress/grow_meadow.py` 0.8.0: a blade's own length, lean across and roll vary two to three times as much; same places, same number. `look/ribbon_leaf.gdshaderinc` `vary`: its own width and curl (corners only). `look/ribbon_grass.gdshader`: new greens, `canopy_k`, `fold`, `through_k`, `rib`, `body_mix`. No texture read and no light more per pixel.

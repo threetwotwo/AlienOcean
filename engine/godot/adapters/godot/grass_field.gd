@@ -353,6 +353,8 @@ func plant(kind: String, nm: String, rows: Array, place: Transform3D) -> void:  
 	var src := MeshInstance3D.new(); src.name = nm; src.transform = place; add_child(src); _blade_table[nm] = rows
 	_lay(src, _meadow_leaves(src), kind_mats[kind].get_meta("meshes"), kind_mats[kind], 0.7, true, 8)
 	tiles[-1].lazy = true
+func plant_file(path: String) -> void:      # patches of the other kinds in a place without meadow tiles (grow_kinds.py --patch), in the game's metres
+	for p: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(path)).patches: plant(p.kind, p.name, p.leaves, Transform3D(Basis(), Vector3(p.at[0], p.at[1], p.at[2])))
 ## The other kinds are many leaves, more than the memory of the bent ones holds at once (LeafChain.CAP): like the outer beds' squares, a patch has a place in it only while something is in it and a while after
 func _touch_kinds() -> void:
 	for t in tiles:
