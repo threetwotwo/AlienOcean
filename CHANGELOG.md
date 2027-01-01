@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Coming rain: a tall sunlit cloud and a curtain of rain (1 Jan 2027, sky thread)
+- Gary, card 1 Jan 2027 21:26 Bangkok: "Yes, put it in"; 21:26: "Check reflection near horizon. And underwater shots" (both checked, the reflection mended).
+- What you will see: in the sky "rain coming" a tall white cloud stands on a dark slate foot, slanted rain falls from it with light beside it, and the sky on the left stays open. Before, a flat torn cloud with jagged edges lay over the right half and the rain hardly showed.
+- The far sea goes over softly into the sky there, and on every calm sea a cloud's upright edge is mirrored soft, no longer as if cut with a knife.
+- The storm and after the storm share the same rain: same skies, softer rain (even thin stripes stood side by side like a comb).
+- `world_dress/sky/moods.json` rain_coming: the deck is gone, five standing clouds grow toward the right, two curtains 8 km away hang from higher than the clouds' own foot, so no strip of blue shows between cloud and rain. Damp air on the sea ("mist_m" 220): the last strip of sea mirrored the cloud's dark foot and stood as a violet line under the rain (7 steps of 255 darker than the sea next to it, now none).
+- `look/sky_map.glsl` rain(): broad soft folds, the top lost in the cloud, slate blue instead of brown smoke.
+- `look/sky_map.gdshaderinc` sky_clouds_rough: the ripples turn the mirrored ray to the side too, not only up and down.
+- Still rough: a small stray puff left of the rain. Not checked: speed on the Mac.
+
 ## Blue hour: the moon is a slim crescent beside the set sun (1 Jan 2027, sky thread)
 - Gary, card 1 Jan 2027 21:27 Bangkok: "Yes, put it in".
 - What you will see: the blue hour's moon is a thin golden crescent with a soft glow on its lit side; its dark side is hardly more than the sky it hangs in. Before, it was a flat beige coin. The picture looks up 3 degrees more, so the moon has room.
