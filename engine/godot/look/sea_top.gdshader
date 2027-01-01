@@ -312,7 +312,7 @@ void fragment() {
 	if (water_style > 0.5 && water_style < 1.5) under = mix(w_nemo(under, th), under, air);
 #ifdef WHITE_VEIL
 	float clear_ = sf_clear();
-	under *= mix(vec3(1.0), mix(vec3(0.62, 0.90, 0.88), vec3(0.40, 1.12, 0.36), clear_), clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (a rough sea is full of life stirred up, that takes the blue: Sea of Thieves' teal, not a pool's blue. Under grey cloud it is steel, as in the storm Gary said yes to: that teal without its sun was black-green mud)
+	under *= mix(vec3(1.0), mix(vec3(0.62, 0.90, 0.88), vec3(0.43, 1.03, 0.50), clear_), clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (a rough sea is full of life stirred up, that takes the blue: Sea of Thieves' teal, not a pool's blue. Under grey cloud it is steel, as in the storm Gary said yes to: that teal without its sun was black-green mud)
 #endif
 	under *= mix(vec3(1.0), sea_air_white, air);                                  // the water's light in the balance the diver sees it in (WorldRoot.AIR_WHITE)
 	// 0.4.0: light through the crests (tank v374 SEA_SHADE, Gary's "subsurface scattering to catch the light from the
@@ -361,7 +361,7 @@ void fragment() {
 #ifdef WHITE_VEIL
 	// 0.20.0 (29 Dec; Gary: "Add layers. Color.", "Underwater crest glow", "Surpass sea of thieves"): the light inside a crest, as one thing in place of the two above. A wave is a lens of water that thins toward its top: sun and sky come in at its back and
 	// leave at its face, and what is left of them is what the water in between lets through: at two metres green, at seven deep blue, below nothing (look/white_water ww_through: the sea seen from below asks the same)
-	glow = 1.15 * sea_crest_glow * ww_through(still, -V, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - R) * (1.0 - fo.foam);
+	glow = mix(1.15, 1.45, sf_clear()) * sea_crest_glow * ww_through(still, -V, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - R) * (1.0 - fo.foam);
 	if (gale > 0.0) { vec2 rip = texture(sea_deriv, vec3(still / sea_patch.x, 0.0)).xy + texture(sea_deriv, vec3(still / sea_patch.y, 1.0)).xy + N.xy / max(N.z, 0.2); glow *= clamp(1.0 + 2.2 * dot(rip, Ls.xy) / max(length(Ls.xy), 1e-3), 0.45, 1.9); }      // (0.22.0: it leaves through a rippled face, and each ripple turns it: without them lit water was a flat teal)
 #endif
 	// the foam lies opaque over the water (the mirror and the view through both give way to it); the bubble cloud
@@ -382,7 +382,7 @@ void fragment() {
 #endif
 #endif
 #ifdef WHITE_VEIL
-	refl *= mix(vec3(1.0), vec3(0.90, 1.03, 0.84), sf_clear());      // (2 Jan; Gary: "color. Sea of thieves."): from a swimmer's height the sea is mostly mirror, and a blue sky in it made the whole sea a pool. Theirs stays teal down there (sRGB of half its sea 72 115 121, ours 71 133 159)
+	refl *= mix(vec3(1.0), vec3(0.94, 1.00, 0.93), sf_clear());      // (2 Jan; Gary: "color. Sea of thieves.", then "Should the water be teal": not all of it. The open sea is deep blue; turquoise is what light does in a thin crest and in water full of air, and it only glows beside blue)
 #endif
 	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
 	// 0.15.0 (28 Dec; Gary: "the foam/crests seem to be wobbly/jiggly"): a steep back of a wave mirrors what lies below the horizon, and there is no sky there but the next wave: dark water with a little of the sky in it. It got the horizon's

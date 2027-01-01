@@ -10,10 +10,10 @@ out = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 1024; rng = np
 def rank(f): r = np.empty(N * N); r[np.argsort(f.ravel(), kind='stable')] = (np.arange(N * N) + 0.5) / (N * N); return r.reshape(N, N)
 def noise(lo, hi, slope):
     k = np.fft.fftfreq(N, px); KU, KV = np.meshgrid(k, k); K = np.hypot(KU, KV); K[0, 0] = 1e9; r = np.real(np.fft.ifft2(np.fft.fft2(rng.standard_normal((N, N))) * np.where((K > 1 / hi) & (K < 1 / lo), K ** (-slope), 0.0))); return r / r.std()
-def pack(r_max, r_min, steps, tries, gap):      # balls that do not touch, the great ones first
+def pack(r_max, r_min, steps, tries, gap, few=0.0):      # balls that do not touch, the great ones first (few: how much rarer the great ones are)
     gap_to = np.full((N, N), 1e3); c = []
     for r in np.geomspace(r_max, r_min, steps):
-        for _ in range(tries):
+        for _ in range(tries if few == 0 else min(int(tries * (r_max / r) ** few), 200000)):
             i, j = rng.integers(N, size=2); rr = r * rng.uniform(0.88, 1.12)
             if gap_to[j, i] < rr * (1 + gap): continue
             rr = min(rr * 1.25, gap_to[j, i] / (1 + gap)); c.append((i, j, rr)); w = min(int((rr + 2.2 * r_max) / px) + 2, N // 2); a = np.arange(-w, w); d = np.hypot(*np.meshgrid(a, a)) * px - rr; jj, ii = np.ix_((j + a) % N, (i + a) % N); gap_to[jj, ii] = np.minimum(gap_to[jj, ii], d)
@@ -26,7 +26,8 @@ def near(c, reach, power):      # for every spot: how far off the nearest ball i
 r0 = 0.1; holes = pack(0.30, 0.016, 26, 900, 0.03); W, _ = near(holes, 3.2, -0.12)      # (-.12: a small hole opens a little later than a great one)
 g = np.arange(N); U, V = np.meshgrid(g, g); bu, bv = noise(0.2, 1.2, 1.5), noise(0.2, 1.2, 1.5); fu, fv = noise(0.05, 0.3, 1.5), noise(0.05, 0.3, 1.5)      # the water under it runs: no window stays a circle
 W = map_coordinates(W, [V + (0.045 * bv + 0.006 * fv) / px, U + (0.070 * bu + 0.006 * fu) / px], order=1, mode='grid-wrap')
-bub = pack(0.0100, 0.0032, 12, 160000, 0.0); r0 = 0.01; B, who = near(bub, 2.4, 0.0); ij = bub[:, :2].astype(int); own = W[ij[:, 1], ij[:, 0]][who]; dome = np.sqrt(np.clip(1 - np.minimum(B, 1) ** 2, 0, 1)) * (bub[:, 2][who] / 0.0100) ** 0.5
+bub = pack(0.0190, 0.0030, 20, 110, 0.0, 3.9)      # (mostly small ones, a great one here and there; as many great ones as would fit lay in rows like a honeycomb)
+r0 = 0.01; B, who = near(bub, 2.4, 0.0); ij = bub[:, :2].astype(int); own = W[ij[:, 1], ij[:, 0]][who]; dome = np.sqrt(np.clip(1 - np.minimum(B, 1) ** 2, 0, 1)) * (bub[:, 2][who] / 0.0100) ** 0.8
 L = 0.55 * W + 0.45 * own + 0.07 * (dome - dome.mean()) + 0.055 * noise(0.03, 0.25, 1.2); lace = rank(gaussian_filter(L, 0.5, mode='wrap'))
 thick = gaussian_filter(np.clip(W, 0, 1.6), 0.012 / px, mode='wrap'); thick = (thick - thick.min()) / (np.percentile(thick, 99.5) - thick.min())
 h = 0.055 * np.clip(thick, 0, 1.1) + 0.0030 * gaussian_filter(dome, 0.8, mode='wrap') + 0.010 * (noise(0.08, 0.6, 1.5)); d = 2 * px; hs = gaussian_filter(h, 0.8, mode='wrap'); gu, gv = (np.roll(hs, -1, 1) - np.roll(hs, 1, 1)) / d, (np.roll(hs, -1, 0) - np.roll(hs, 1, 0)) / d

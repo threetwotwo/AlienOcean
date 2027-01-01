@@ -13,7 +13,13 @@ const L := 62.0; const B := 13.0; const DRAFT := 4.6; const SIDE := 5.2      # m
 class Sea:      # the water the ship floats on: the waves that are drawn
 	var fft: FftSea
 	func water_y(x: float, z: float, _t := 0.0) -> float: return S + fft.height_at(x, z)
-	func current(_p: Vector3, _t: float) -> Vector3: return Vector3.ZERO
+	var v := Vector3.ZERO; var was := Vector3.ZERO; var at := Vector2.INF
+	func current(_p: Vector3, _t: float) -> Vector3: return v
+	## a wave carries the water round, up its back and down its front, and whoever lies in it: how fast, where she is (asked once a step). Still water under great waves let them wash over her, two metres deep
+	func carry(p: Vector3, dt: float) -> void:
+		var f := FftSea._published as FftSea; if f == null: return
+		if at != Vector2.INF: var l := f.lift_at(at) - was; v = v.lerp(Vector3(l.x, l.z, -l.y) / dt, 0.5)
+		at = Vector2(p.x, -p.z); var q := f.lift_at(at); at -= Vector2(q.x, q.y); was = f.lift_at(at)
 
 var wr: WorldRoot; var cam: Camera3D; var ship: Node3D; var sea := Sea.new(); var buoy := Buoy.new(); var fft: FftSea
 var t := 0.0; var wait := 30; var n := 0; var at: Array = []; var every := 0; var from_ := 0.0; var to_ := 0.0; var shown := false; var tick := 0; var step := 4; var course := Vector3.FORWARD; var speed := 5.0
@@ -166,6 +172,7 @@ func _girl(dt: float) -> void:
 	if rig == null:
 		_find(q); var p: Vector3 = spot[[q[0], q[1]]][0]; var b: Vector3 = (spot[[q[0], q[1]]][1] as Vector3).rotated(Vector3.UP, deg_to_rad(q[4])); gsea.of = sea; gyaw = atan2(b.x, b.z)
 		p += b * float(q[2]); rig = ActorRig.new(); root.add_child(rig); rig.spawn(Vector3(p.x, sea.water_y(p.x, p.z) - 1.3, p.z), true); gcam = load("res://adapters/godot/camera_rig.gd").new(); gcam.probe_enabled = false; gcam.body = rig.body; gcam.current = false; root.add_child(gcam); cam.current = true
+	gsea.carry(rig.body.global_position, dt)
 	var k = load("res://core/m01_input/input_packet.gd").new(); k.cam_yaw = gyaw; k.cam_pitch = -0.10; k.move = Vector2(0, float(_env("STICK", "0.6"))); rig.tick(dt, k, gsea, t)
 	gcam.lie = rig.lie_share(); gcam.lie_line = rig.lie_line(); gcam.stand = rig.stand_share(); gcam.yaw = gyaw; gcam.pitch = -0.10; gcam.tick(dt, rig.eye_point(), Vector2.ZERO, 0.0); rig.draw(1.0)
 	if tick % 20 == 0: var e := rig.eye_point(); var hd: Vector3 = (rig.pose.headMat as Transform3D).origin; var g := gcam.global_position; print("GIRL t %.2f eye %s, %.2f over the water, her drawn head %.2f, her feet %.2f; the eye behind her %.2f m off, %.2f over the water there, pitch %.0f, step %s" % [t, e.snappedf(0.01), e.y - sea.water_y(e.x, e.z), hd.y - sea.water_y(hd.x, hd.z), rig.capsule.centre.y - rig.capsule.half_len - sea.water_y(hd.x, hd.z), Vector2(g.x - e.x, g.z - e.z).length(), g.y - sea.water_y(g.x, g.z), rad_to_deg(cam.global_rotation.x), fft.time_s])

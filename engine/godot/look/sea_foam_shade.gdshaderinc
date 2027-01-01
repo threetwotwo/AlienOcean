@@ -568,8 +568,9 @@ vec3 sea_foam_top_nits(SeaFoam f, vec3 N) {
 #ifdef WHITE_VEIL
 	// foam is full of light: a low sun behind it comes through where it is thin, and its lit side goes softly over into its shade. (The sky of a gale is lifted only as far as it is a closed one: a low sun through a gap is bright enough by itself)
 	float nl = dot(N, Ls), sun_ = water_sun_lux * step(0.0, water_sun_air.y), own = clamp(sun_ * max(Ls.z, 0.0) / max(dot(sf_sky_lux(), vec3(0.33)), 1e-3), 0.0, 1.0);
-	float side_ = max(1.0 + 0.9 * (1.0 - own) * dot(N.xy, Ls.xy) / max(length(Ls.xy), 1e-3), 0.2);      // (a closed sky is brighter on the side where the sun stands behind it, and foam leaning that way with it: by the height of the sky alone its heaps were ice floes)
-	return alb * mix(vec3(0.84, 0.87, 0.88), vec3(0.86, 0.81, 0.69), sf_clear()) * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max((nl + 0.3) / 1.3, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + mix(sf_sky_lux(), vec3(dot(sf_sky_lux(), vec3(0.2126, 0.7152, 0.0722))), 0.55) * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own)) * side_) / PI;
+	float side_ = max(1.0 + mix(0.9, 0.3, own) * dot(N.xy, Ls.xy) / max(length(Ls.xy), 1e-3), 0.2);      // (a closed sky is brighter on the side where the sun stands behind it, and foam leaning that way with it: by the height of the sky alone its heaps were ice floes)
+	alb *= mix(vec3(1.0), mix(mix(vec3(0.80, 0.93, 0.95), vec3(0.62, 0.97, 1.02), sf_clear()), vec3(1.0), smoothstep(0.35, 0.95, f.body.z)), f.body.w);      // (what comes out of a crease has been through the water under it: its shade is the sea's colour. In grey, foam was snow)
+	return alb * mix(vec3(0.73, 0.76, 0.77), vec3(0.79, 0.76, 0.665), sf_clear()) * (sun_ * mix(vec3(1.0, 0.95, 0.84), water_sun_in, 0.4) * (0.75 * max((nl + 0.3) / 1.3, 0.0) + 0.60 * max(0.5 + 0.5 * nl, 0.0) * mix(1.0, 0.55, f.thick)) + mix(sf_sky_lux(), vec3(dot(sf_sky_lux(), vec3(0.2126, 0.7152, 0.0722))), 0.55) * mix(1.0, SF_STORM_SKY, f.storm * (1.0 - own)) * side_) / PI;
 #endif
 	return alb * (sf_sun_lux() * max(dot(N, Ls), 0.0) + sf_sky_lux()) / PI * mix(1.0, SF_STORM_SKY, f.storm);
 }

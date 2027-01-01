@@ -50417,8 +50417,8 @@
   },
   {
    "path": "engine/godot/assets/sea/white/foam_near.png",
-   "md5": "580b0baea4d89ca3caa5a968e5b04abc",
-   "bytes": 2198777,
+   "md5": "b9cd1628a6e8664341b179cbd20d3c92",
+   "bytes": 2170292,
    "store": "project files assets/sea/white/",
    "built_by": "tools/white_water/foam_bubbles.py"
   },
