@@ -1,4 +1,5 @@
-## The girl's hair, built to move (25 Dec 2026). Some sixty real locks (tools/girl_light/locks.py), each a closed body with a chain of four joints of its own, plus one combed cap on her crown.
+## The girl's hair, built to move (25 Dec 2026). Some eighty real locks (tools/girl_light/locks.py), each a closed body, plus one combed crown. 26 guide chains of four joints carry them all (tools/girl_light/guides.py, 29 Dec 2026):
+## a lock follows the chains it lies between, so neighbours move together. With a chain for every lock each swung on its own, and they cut through one another.
 ## Every joint is a small weight in the water: the water drags on it, the lock's own shape pulls it back, and it may not go through her head, neck, collar, shoulders, ear cups or pack.
 ## So hanging still the ends drift with the swell, on a turn they swing after the head, and in a swim they stream back over her neck. Nothing here is a clip: it follows from her motion.
 ## Its skeleton hangs on the head bone: girl_model.gd calls step() once per physics tick with the head's place and the neck and pack she has now.

@@ -25,16 +25,18 @@ def spread(need,t,X):
     """from single points to a soft field over the whole lock"""
     G=np.zeros((NT,NX)); I=np.round(np.clip(t,0,1)*(NT-1)).astype(int); J=np.round(np.clip((X+XM)/(2*XM),0,1)*(NX-1)).astype(int); np.maximum.at(G,(I,J),need); M=np.zeros((NT,NX),bool); M[I,J]=True
     e=distance_transform_edt(~M,return_distances=False,return_indices=True); return gaussian_filter(maximum_filter(G[e[0],e[1]],(3,3)),(2.,1.8),mode='nearest')
-CUP=.146,.207,.062,.008,1.400      # her ear cups: from here to here sideways, how wide, where their middle is
+CUP=.146,.207,.062,-.008,1.400      # her ear cups: from here to here sideways, how wide, where their middle is (the builder's axes: -y is before her ears; until 1 Jan 2027 it stood 16 mm too far back)
 def cupped(P,m=.006): return (abs(P[:,0])>CUP[0]-m)&(abs(P[:,0])<CUP[1]+m)&(np.hypot(P[:,1]-CUP[3],P[:,2]-CUP[4])<CUP[2]+m)
+PAD=.012      # m: what runs less deep than this into the inner face of a cup belongs under it
 def free_cup(k,g):
     """a lock is lifted only so far that it doesn't run into an ear cup it hung clear of"""
     for _ in range(4):
-        v,f,t,x,y,T,tn,ux,no,la=L.body(k,g()); X=k.across; l=lift(k.lift,t,X); d=out(v)[1]; was=v-d*l[:,None]; q=np.nonzero(cupped(v)&(l>.0005)&~cupped(was))[0]
-        if not len(q): break
+        v,f,t,x,y,T,tn,ux,no,la=L.body(k,g()); X=k.across; l=lift(k.lift,t,X); d=out(v)[1]; was=v-d*l[:,None]; m=np.where(cupped(was),.0005,.006); q=np.nonzero(cupped(v,m)&(l>.0005)&~cupped(was,m))[0]      # one made close beside the cup keeps what room it has
+        p=np.nonzero(cupped(v,-.001)&(abs(v[:,0])<CUP[0]+PAD))[0]; need=np.zeros(len(v)); need[p]=(abs(v[p,0])-CUP[0])/np.maximum(abs(d[p,0]),.3)+.001      # made a little into the pad: it lies under it
+        if not len(q) and not len(p): break
         ok=np.zeros(len(q)); go=np.ones(len(q),bool)
-        for s in np.linspace(.1,1,10): go&=~cupped(was[q]+d[q]*(l[q]*s)[:,None]); ok=np.where(go,s,ok)
-        need=np.zeros(len(v)); need[q]=l[q]*(1-ok)+.001; k.lift=k.lift-spread(need,t,X)
+        for s in np.linspace(.1,1,10): go&=~cupped(was[q]+d[q]*(l[q]*s)[:,None],m[q]); ok=np.where(go,s,ok)
+        need[q]=np.maximum(need[q],l[q]*(1-ok)+.001); k.lift=k.lift-spread(need,t,X)
 THICK=.006      # m: and no lock is thicker than this under its outside. Its inside nobody sees, but as deep as it was made it pushed the next lock down into her crown
 FACE=.004      # m: on her face it keeps this much more off, or her brows came through between two of its points
 THIN=.0025      # m: so thick a lock stays at least, where it lies under others
@@ -46,7 +48,7 @@ def hits(b,own,o,d,most=40):
         if f is None: break
         h+=l+1e-4; r[own[f]]=h
     return r
-SETTLE={3:.42,4:.42,5:.42}      # so far from its root a lock of this kind lies down on what is under it
+SETTLE={3:.42,4:.66,5:.42}      # so far from its root a lock of this kind lies down on what is under it
 def settle(LK,order,rg):
     """what lay under the outermost locks has gone down; near the whorl they stood over it as thin wires (29 Dec 2026). From the inside out each lies down on those under it, wholly at its root, softly less until SETTLE"""
     P=[];F=[];n=0; g=np.linspace(0,1,NT)[:,None]
@@ -59,7 +61,7 @@ def settle(LK,order,rg):
                 h=b.ray_cast((v[p]+d[p]*.004).tolist(),(-d[p]).tolist(),.06)[3]
                 if h is not None: gap[p]=max(0,h-.004-GAP)
             q=np.nonzero(np.isfinite(gap))[0]
-            if len(q)>8: k.lift=k.lift-np.maximum(-spread_(-gap[q],t[q],X[q]),0)*L.ss(S_,S_*.4,g)
+            if len(q)>8: k.lift=k.lift-np.maximum(-spread_(-gap[q],t[q],X[q]),0)*L.ss(S_,S_*.5,g)
         v,f,*_=L.body(k,rg(i)); P.append(v); F.append(f+n); n+=len(v)
 def lay(LK,order,rounds=3,fine=(22,12)):
     """order = the locks from the inside out. From the outermost inwards each is laid under all that lie over it: its outside goes down under their inside, and where there is little room between them and her head it lies flatter, as covered hair does. So every lock has a room of its own, seen or not:

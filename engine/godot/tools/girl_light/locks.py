@@ -13,7 +13,7 @@ ROOTS=.012; LAY=.35; RUN=.62; FINE=1.; FOOT=1.; DENT=.19; DENTW=.46; FULL=float(
 def ez(z,E): return PchipInterpolator(EZ,E)(np.clip(z,EZ[0],EZ[-1]))      # the measured outline as one curve: joined by straight lines it gave every lock a corner at the same height
 def env(az,z,d=0.):
     """point of the outer form at the angle az (0 = straight behind, + = her left is +x), height z, d metres inside it; the ear cups press their place into it, so they show red from behind"""
-    x=ez(z,EX)*(1-.13*ss(.05,.50,-np.cos(az)))*(1+.07*FULL*ss(1.37,1.45,z)*ss(1.60,1.50,z))*(1-DENT*(1-.45*FULL)*np.exp(-(np.cos(az)/DENTW)**2)*np.exp(-((np.asarray(z,float)-1.405)/.050)**2))-d; b=np.where(np.cos(az)>=0,ez(z,EB)*(1+.07*FULL*ss(1.27,1.34,z)*ss(1.60,1.50,z)),ez(z,EF))-d; return np.stack([np.maximum(x,0)*np.sin(az),Y0+np.maximum(b,0)*np.cos(az),np.asarray(z,float)*np.ones_like(az)],-1)
+    x=ez(z,EX)*(1-.13*ss(.05,.50,-np.cos(az)))*(1+.07*FULL*ss(-.20,.15,np.cos(az))*ss(1.37+OVER,1.45+OVER,z)*ss(1.60,1.50,z))*(1-DENT*(1-.45*min(FULL,1.)*ss(-.30,.0,np.cos(az)))*np.exp(-(np.cos(az)/DENTW)**2)*np.exp(-((np.asarray(z,float)-1.405)/.050)**2))-d; b=np.where(np.cos(az)>=0,ez(z,EB)*(1+.07*FULL*ss(1.27,1.34,z)*ss(1.60,1.50,z)),ez(z,EF))-d; return np.stack([np.maximum(x,0)*np.sin(az),Y0+np.maximum(b,0)*np.cos(az),np.asarray(z,float)*np.ones_like(az)],-1)
 def cr(P,n):
     P=np.vstack([2*P[0]-P[1],P,2*P[-1]-P[-2]]); s=np.r_[0,np.cumsum(np.sqrt(np.linalg.norm(np.diff(P,axis=0),axis=1)))]; f=np.vstack([np.interp(np.linspace(s[1],s[-2],400),s,P[:,k]) for k in range(3)]).T
     for _ in range(200): f[1:-1]=.25*f[:-2]+.5*f[1:-1]+.25*f[2:]
@@ -45,7 +45,8 @@ def off_face(P,h,B=None,w=0.,lay=0.):
     if B is not None:      # its edges too: beside the eye the lock's inner edge took in the end of her lashes
         for k in (-.42,.42): Q=P+B*(w*k)[:,None]; y=np.minimum(y,FACE(Q[:,[2,0]])-h*.30-.001-lay-(Q[:,1]-P[:,1]))
     P[:,1]=np.minimum(P[:,1],y); P[1:-1,1]=np.minimum(P[1:-1,1],.5*P[1:-1,1]+.25*(P[:-2,1]+P[2:,1])); return P
-FULLER={1:.20,2:.26,3:.34,4:.30}      # at FULL = 1: how much broader the locks at the back and beside her ears are
+OVER=.075*min(max(FULL-1,0)/.6,1)      # m: what swells more than that swells above her ear cups and comes in again under them, or four locks ran into the cups
+FULLER={1:.20,2:.26,3:.34,4:.30}; WIDER=float(__import__("os").environ.get("HAIR_WIDER","1"))      # at FULL = 1: how much broader the locks at the back and beside her ears are; fuller than that they only stand farther out
 RISE={1:.20,2:.28,4:.34}      # over which share of its length
 GEAR=None; EASE=.030; OVER=.012      # m: an end that is this near the outside of a cup goes over it
 def reach(P): under(a([[0,.1,1.40],[0,.1,1.41]]),.01,.01); q=P[:,:2]-a([0,Y0]); return GEAR[0](np.c_[P[:,2],np.arctan2(q[:,0],q[:,1])])
@@ -154,7 +155,7 @@ def fringe(x0,z0,x1,z1,d=.004,bow=.0,n=8):
 CURL=a([[-.006,.058,1.600],[-.016,.053,1.632],[-.023,.049,1.660],[-.022,.046,1.688],[-.012,.046,1.716],[.006,.049,1.741],[.030,.053,1.757],[.056,.057,1.754],[.074,.061,1.734],[.078,.064,1.708],[.066,.066,1.690]])
 def grow(seed=7,**K):
     g=np.random.default_rng(seed); LK=[]; D=np.pi/180
-    def one(az,zr,ze,d,w,whorl=False,kind=2,sweep=0.,flick=0.,wave=0.,tone=0.,tw=0.,th=.40,**k): P=path(az*D,zr,ze,d,g,whorl,sweep=sweep,flick=flick,wave=wave,sink=0. if whorl else .026 if kind==4 else .024 if kind==2 else 0.,back=kind in (1,2,3,4)); LK.append(Lock(P=under(cr(P,25),.012,w) if kind in (1,2,3,4) else P,rise=k.pop('rise',0. if whorl or kind not in RISE else RISE[kind]),full=FULL*FULLER.get(kind,0.),w=w*(BIG if kind!=6 else 1.08),th=th,kind=kind,tone=tone,tw=tw,az=az*D,**k))
+    def one(az,zr,ze,d,w,whorl=False,kind=2,sweep=0.,flick=0.,wave=0.,tone=0.,tw=0.,th=.40,**k): P=path(az*D,zr,ze,d,g,whorl,sweep=sweep,flick=flick,wave=wave,sink=0. if whorl else .026 if kind==4 else .024 if kind==2 else 0.,back=kind in (1,2,3,4)); LK.append(Lock(P=under(cr(P,25),.012,w) if kind in (1,2,3,4) else P,rise=k.pop('rise',0. if whorl or kind not in RISE else RISE[kind]),full=min(FULL,WIDER)*FULLER.get(kind,0.),w=w*(BIG if kind!=6 else 1.08),th=th,kind=kind,tone=tone,tw=tw,az=az*D,**k))
     def row(az0,az1,n,zr,ze,d,w,whorl=False,kind=0,fl=(-.006,.016),tone=0.,wv=.008,sw=.16,lean=0.,zv=.014,vee=0.):
         br=np.tile([1.32,.72,1.1,.62,1.22,.85],3)[:n]; br=br[g.permutation(n)] if n>6 else br; br=br/br.sum()*(az1-az0); c=az0+np.cumsum(br)-br/2      # broad and narrow in turn
         for i in range(n):
@@ -164,7 +165,7 @@ def grow(seed=7,**K):
     # the outer hanks, set one by one (slim ones lie on broad ones, so where two cross one is wholly on top): angle, how low, width, sweep round, turned out at the end, S
     for az,ze,w,sw,fl,wv,tn in ((-112,1.342,.050,.10,.020,.006,.02),(-92,1.300,.084,.22,.010,-.012,.06),(-60,1.326,.060,.30,.026,.010,-.04),(-38,1.284,.092,.10,.002,.014,.05),(-12,1.318,.064,-.26,.020,-.012,.10),(8,1.276,.088,.18,.000,.016,-.02),(36,1.308,.070,.28,.024,-.010,.06),(56,1.288,.082,-.12,.006,.012,.0),(82,1.330,.058,-.24,.016,-.008,.09),(100,1.302,.076,-.14,.010,.010,-.03),(116,1.350,.046,-.06,.022,.0,.04)):
         one(az,1.556+g.uniform(-.01,.01),ze,g.uniform(-.001,.001)-(0. if w>.07 else .004),w,True,3,sweep=sw,flick=fl,wave=wv,tone=tn,tw=g.normal(0,.5),th=.36 if w>.07 else .46)
-    for az,zr,ze,sw,fl,w,wv in ((-76,1.556,1.306,.42,.030,.030,.012),(-24,1.556,1.290,-.40,.016,.028,-.014),(22,1.556,1.300,.46,.030,.026,.014),(68,1.556,1.296,-.36,.026,.030,-.012)): one(az,zr,ze,-.003,w,True,4,sweep=sw,flick=fl,wave=wv,tone=.12,th=.50,root=.22,rise0=.36,rise=.68)      # slim ones that cross the others; they too come from the whorl (they began halfway down, and their root stood out like a leaf)
+    for az,zr,ze,sw,fl,w,wv in ((-76,1.556,1.306,.42,.030,.030,.012),(-24,1.556,1.290,-.40,.016,.028,-.014),(22,1.556,1.300,.46,.030,.026,.014),(68,1.556,1.296,-.36,.026,.030,-.012)): one(az,zr,ze,-.003,w,True,4,sweep=sw,flick=fl,wave=wv,tone=.12,th=.50,root=.40,rise0=.36,rise=.68)      # slim ones that cross the others; they too come from the whorl (they began halfway down, and their root stood out like a leaf)
     # three that break the outline: they lift off the round of her head and turn out
     for az,zr,ze,sw,fl,w,wv in ((-54,1.560,1.352,-.22,.040,.042,.010),(40,1.555,1.330,.26,.042,.046,-.010),(8,1.560,1.372,-.30,.030,.036,.012)): one(az,zr,ze,-.007,w,True,4,sweep=sw,flick=fl,wave=wv,tone=.06,th=.50,tw=.3,rise0=.36,rise=.68)
     row(124,236,7,1.578,1.552,.004,.066,True,5,(0,0),.02,.002,.0,.0,.004)      # from the whorl forward, their ends under the band
