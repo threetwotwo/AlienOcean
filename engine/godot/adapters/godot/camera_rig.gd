@@ -72,30 +72,48 @@ const TOUCH_BELT := 1.02        # of the way from the middle of the picture to i
 ## UNDER A LOW ROOF (1 Jan 2027, her hands along ceilings): over her back is no room for the lens there. It came down on top of her, half a metre off, and the hand she runs along the rock filled the picture's corner.
 ## While a hand of hers is up there (overhead, actor_rig.gd) the lens glides to her other side, beside her shoulder: her head, her raised arm and the rock she feels are in the picture, and the way ahead.
 var overhead := Vector4.ZERO    # where that hand is, and w: -1 her left, 1 her right, 0 none is up there
-const UNDER_ROOF := {"dist": 1.04, "dist_speed_add": 0.05, "dist_boost_add": 0.03, "shoulder_y": 0.06, "over_pack": 0.0, "roof_near": 0.0, "look_ahead": 3.2, "close": 1.0}
-const UNDER_ROOF_X := 0.82      # m to that side
+const UNDER_ROOF := {"dist": 0.90, "dist_speed_add": 0.05, "dist_boost_add": 0.03, "shoulder_y": 0.22, "over_pack": 0.0, "roof_near": 0.0, "look_ahead": 3.2, "close": 1.0}
+const UNDER_ROOF_X := 0.66      # m to that side
 const UNDER_ROOF_HL := 0.50     # s
 const UNDER_ROOF_STAYS := 0.9   # s: between one hold and the next it does not swing back
 var _aside = Cam.Spring1.new(); var _aside_to := 0.0; var _aside_t := 0.0
-## ... and the picture turns a little to that hand, just so far that it stands in it, and never so far that the lower edge of her jacket comes in
-const SWING := 0.34             # rad at most
-const SWING_IN := Vector2(0.84, 1.05)      # of the way from the middle of the picture to its side: there her hand may stand; no nearer than there her jacket's lower edge
-const SWING_HL := 0.28          # s
-var swing = Cam.Spring1.new()
+## ... and the picture turns, a little sideways and up, so that two things hold: her hand stands in it, and her jacket's lower edge (hem) does not: under a roof the lens lies so low beside her that
+## it came into the picture's lower corner. Each tick the turn goes one small step to what is better.
+const SWING := 0.40             # rad sideways at most
+const SWING_UP := 0.42          # rad upward at most
+const SWING_HL := 0.11          # s
+const SWING_HAND := 0.74        # of the way from the middle of the picture to its edge: there her hand may stand
+const SWING_HEM := 1.12         # ... and no nearer than there her jacket's lower edge
+const SWING_STEP := 0.03        # rad
+var swing = Cam.Spring1.new(); var swing_up = Cam.Spring1.new(); var _swing := Vector2.ZERO
+func _swing_cost(w: Vector2, hand: Vector3, edge: Array, half: Vector2, hold: float) -> float:
+	var r := Basis.from_euler(Vector3(w.y, 0, 0)).inverse() * Basis.from_euler(Vector3(0, w.x, 0)).inverse(); var c := 0.12 * w.length(); var q := r * hand
+	if hold > 0.0: var z := maxf(-q.z, 0.05); c += hold * (maxf(0.0, absf(q.x) / z / half.x - SWING_HAND) + maxf(0.0, absf(q.y) / z / half.y - SWING_HAND))
+	var deep := 0.0
+	for e: Vector3 in edge:
+		var b := r * e; if b.z > -0.05: continue
+		deep = maxf(deep, minf(SWING_HEM - absf(b.x / b.z) / half.x, SWING_HEM - b.y / b.z / half.y))
+	return c + 4.0 * deep
 func _roof_swing(dt: float) -> void:
-	var to := 0.0; var half := tan(deg_to_rad(fov) * 0.5) * 16.0 / 9.0
-	if overhead.w != 0.0 and absf(_aside.x) > 0.3 and not hem.is_empty():
-		var inv := global_transform.affine_inverse(); var p := inv * Vector3(overhead.x, overhead.y, overhead.z); var sg := signf(p.x); to = clampf(atan2(absf(p.x), -p.z) - atan(half * SWING_IN.x), 0.0, SWING)
-		for q: Vector3 in hem: var b := inv * q; to = minf(to, maxf(0.0, atan2(b.x * sg, -b.z) - atan(half * SWING_IN.y)) if b.x * sg > 0.0 else 0.0)
-		to *= -sg
-	swing.step(to, SWING_HL, dt)
+	var on := minf(absf(_aside.x) * 4.0, 1.0)
+	if on > 0.02 and not hem.is_empty():
+		var inv := global_transform.affine_inverse(); var hv := tan(deg_to_rad(fov) * 0.5); var half := Vector2(hv * 16.0 / 9.0, hv); var hand := inv * Vector3(overhead.x, overhead.y, overhead.z); var edge: Array = hem.map(func(q: Vector3) -> Vector3: return inv * q)
+		var hold := smoothstep(0.55, 1.0, absf(_aside.x)) if overhead.w != 0.0 else 0.0      # (first past her, then to her hand)
+		for i in 2:
+			var best := _swing; var least := _swing_cost(_swing, hand, edge, half, hold)
+			for d: Vector2 in [Vector2(SWING_STEP, 0), Vector2(-SWING_STEP, 0), Vector2(0, SWING_STEP), Vector2(0, -SWING_STEP)]:
+				var w := Vector2(clampf(_swing.x + d.x, -SWING, SWING), clampf(_swing.y + d.y, 0.0, SWING_UP)); var c := _swing_cost(w, hand, edge, half, hold); if c < least - 1e-4: least = c; best = w
+			_swing = best
+	else: _swing = _swing.move_toward(Vector2.ZERO, 0.8 * dt)
+	swing.step(_swing.x * on, SWING_HL, dt); swing_up.step(_swing.y * on, SWING_HL, dt)
 	if absf(swing.x) > 1e-5: rotate_object_local(Vector3.UP, swing.x)
-var hem := []                   # three points along it at her back (actor_rig.gd jacket_hem); none: no tilt
+	if absf(swing_up.x) > 1e-5: rotate_object_local(Vector3.RIGHT, swing_up.x)
+var hem := []                   # three points along it at her back, and one at each side (actor_rig.gd jacket_hem); none: no tilt
 var tilt = Cam.Spring1.new()
 var _tilt_to := 0.0; var _tilt_t := 0.0
 func _touch_tilt(dt: float, share: float) -> void:
 	var half := tan(deg_to_rad(fov) * 0.5); var most := TOUCH_TILT if not hem.is_empty() else 0.0
-	for q: Vector3 in hem:
+	for q: Vector3 in hem.slice(0, 3):
 		var b := global_transform.affine_inverse() * q
 		if b.z < -0.05: most = minf(most, clampf(atan2(-b.y, -b.z) - atan(half * TOUCH_BELT), 0.0, TOUCH_TILT))
 	if touch_at.is_finite() and share > 0.5:
