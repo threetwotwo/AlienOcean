@@ -954,6 +954,7 @@ func _process(_dt: float) -> void:
 	RenderingServer.global_shader_parameter_set(&"sky_time", _sky_time)
 	if sky_map: sky_map.step(_dt)
 	if rain: var rc := get_viewport().get_camera_3d() if get_viewport() else null; rain.tick(_dt, rc, rc != null and rc.global_position.y < water.level + _eye_wave - 0.05, is_instance_valid(_surface) and bool(_surface.fft.params.get("breakers", false)))
+	if rain and not WetBody.all.is_empty(): var we := get_viewport().get_camera_3d() if get_viewport() else null; WetBody.tick_all(_dt, _wet_level, we != null and we.global_position.y > water.level + _eye_wave)
 	if (Plankton.lit >= Engine.get_frames_drawn() - 3) != (_film_share <= 0.0 and agx_fx.film > 0.0): _film_now()
 	var vc := get_viewport().get_camera_3d() if get_viewport() else null
 	if vc:
@@ -1134,6 +1135,7 @@ func make_surface(_size_m := 160.0) -> Node3D:
 	return s
 ## how hard it rains in the mood that is worn now ("rain", mm an hour), and the wind it leans with
 var rain: Rain = null      # the rain round the eye (adapters/godot/rain.gd), where there is a sea
+func _wet_level(x: float, z: float) -> float: return SeaTouch.now.level_at(x, z) if SeaTouch.now != null and is_instance_valid(SeaTouch.now) else water.level + (_surface.fft.height_at(x, z) if is_instance_valid(_surface) and _surface.fft.has_height() else 0.0)
 func _rains() -> void:
 	if rain: var w: Dictionary = sky_mood.get("wind", {}); rain.mm_h = float(sky_mood.get("rain", 0.0)); rain.wind = Vector2.from_angle(-deg_to_rad(float(w.get("toward", 40.0)))) * float(w.get("m_s", 0.0))
 

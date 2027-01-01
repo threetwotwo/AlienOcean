@@ -5,9 +5,9 @@
 extends SceneTree
 const S := 2.4
 ## from (right, up, back from the thing at 0, 0, 0 on the water), to, width of view
-const CAMS := {"seat": [Vector3(0, 0.85, 0.25), Vector3(0, 0.95, -3.0), 65.0], "pane": [Vector3(0.9, 1.6, -2.1), Vector3(0.3, 1.1, -0.8), 38.0], "bead": [Vector3(1.25, 1.95, 1.35), Vector3(0.75, 1.5, 0.75), 30.0], "side": [Vector3(3.2, 0.9, 1.6), Vector3(1.6, 0.35, 0.9), 34.0], "suit": [Vector3(3.75, 0.95, 0.75), Vector3(3.4, 0.78, 1.15), 34.0], "sea": [Vector3(0, 1.7, 0), Vector3(0, -1.2, -12), 62.0], "feet": [Vector3(0, 1.5, 0), Vector3(0, -0.6, -2.6), 55.0], "close": [Vector3(0, 0.55, 0), Vector3(0, -0.05, -1.2), 45.0], "up": [Vector3(0, 1.7, 0), Vector3(0, 6.0, -12), 70.0],
+const CAMS := {"open": [Vector3(9, 1.7, 14), Vector3(13, 1.0, 40), 62.0], "near": [Vector3(6.4, 1.5, -6.5), Vector3(0.3, 0.55, 0), 24.0], "her": [Vector3(-2.35, 0.75, -1.1), Vector3(-2.6, 0.45, 0.6), 34.0], "face": [Vector3(-2.35, 0.7, -0.15), Vector3(-2.6, 0.62, 0.6), 26.0], "back": [Vector3(-2.2, 0.85, 1.8), Vector3(-2.6, 0.45, 0.6), 34.0], "burst": [Vector3(2.9, 0.75, 1.5), Vector3(1.8, 0.35, 0.3), 30.0], "belly": [Vector3(3.3, 0.45, 2.2), Vector3(2.0, 0.15, 0.6), 34.0], "seat": [Vector3(0, 0.85, 0.25), Vector3(0, 0.95, -3.0), 65.0], "pane": [Vector3(0.9, 1.6, -2.1), Vector3(0.3, 1.1, -0.8), 38.0], "bead": [Vector3(1.25, 1.95, 1.35), Vector3(0.75, 1.5, 0.75), 30.0], "side": [Vector3(3.2, 0.9, 1.6), Vector3(1.6, 0.35, 0.9), 34.0], "suit": [Vector3(3.75, 0.95, 0.75), Vector3(3.4, 0.78, 1.15), 34.0], "sea": [Vector3(0, 1.7, 0), Vector3(0, -1.2, -12), 62.0], "feet": [Vector3(0, 1.5, 0), Vector3(0, -0.6, -2.6), 55.0], "close": [Vector3(0, 0.55, 0), Vector3(0, -0.05, -1.2), 45.0], "up": [Vector3(0, 1.7, 0), Vector3(0, 6.0, -12), 70.0],
 	"ship": [Vector3(4.2, 1.9, -4.6), Vector3(0.6, 0.55, 0), 50.0], "hull": [Vector3(1.7, 1.9, 1.9), Vector3(0.2, 1.1, 0.5), 42.0], "glass": [Vector3(0.8, 1.2, -2.6), Vector3(0, 0.8, -0.6), 40.0], "atlas": [Vector3(4.1, 1.05, 0.5), Vector3(3.4, 0.75, 1.2), 42.0], "below": [Vector3(0, -1.6, 0), Vector3(0, 0.4, -3.0), 75.0]}
-var extra := {}; var wr: WorldRoot; var cam: Camera3D; var things := {}; var t := 0.0; var wait := 0; var jobs := []; var job := {}; var seen_ := {}; var film := int(_env("FILM", "0")); var shot := 0; var run := 0.0; var wets: Array[WetBody] = []
+var extra := {}; var wr: WorldRoot; var cam: Camera3D; var things := {}; var t := 0.0; var wait := 0; var jobs := []; var job := {}; var seen_ := {}; var film := int(_env("FILM", "0")); var shot := 0; var run := 0.0; var her: Node3D = null
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 func _initialize() -> void:
 	SkyMap.DRAFTS = true; root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
@@ -17,22 +17,25 @@ func _initialize() -> void:
 	wr = WorldRoot.new(); wr.floor_y = S - float(_env("DEEP", "40")); root.add_child(wr); wr.tide_on = false; cam = Camera3D.new(); cam.near = 0.05; cam.far = 4000.0; root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface()); wr.hours = 24.0 * SkyClock.START_DAY; wr.set_sky_mood("lab"); wr.apply(S + 1.7)
 	wr.rain.set_now(m.rain); _things(); _scan(true); jobs = _env("CAMS", "sea").split(",") as Array if _env("LIVE", "") == "" else []; wait = 50; _aim(CAMS.sea)
 func _things() -> void:
-	var what := _env("THINGS", "ship,atlas").split(",", false)
+	var what := _env("THINGS", "ship,atlas,girl").split(",", false)
 	if "ship" in what:      # the small sub afloat, its lid well out of the water: the drawn body alone, without the game round it
 		var b := Node3D.new(); root.add_child(b); things.ship = b; var n := VesselRig._scene(0); b.add_child(n); var hull := ShaderMaterial.new(); hull.shader = load("res://look/painted_shell.gdshader"); VesselRig._skin(hull, 0); var inner_ := ShaderMaterial.new(); inner_.shader = hull.shader; inner_.set_shader_parameter("dry_r", 1.13)
 		var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - VesselRig.WALL * VesselRig.SHOWN / VesselRig.WINDOW); ball.set_shader_parameter("ball_r", VesselRig.WINDOW); var within := ShaderMaterial.new(); within.shader = load("res://look/ship_ball_within.gdshader"); within.render_priority = 2; ball.next_pass = within; var lamp := ShaderMaterial.new(); lamp.shader = load("res://look/ship_lamp.gdshader")
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1); mi.set_instance_shader_parameter("part_at", mi.position)
 			for k in mi.mesh.get_surface_count(): var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, {"hull": hull, "glass": ball, "lamp": lamp}.get(nm, inner_)); if nm in ["bubble", "pool", "halo", "line", "pulse"] or nm.begins_with("on_"): mi.visible = mi.mesh.get_surface_count() > 1
-		b.position = Vector3(0, S + float(_env("FLOAT", "0.55")), 0); things.hull = hull; things.ball = ball; wets.append(WetBody.of(b, [hull, inner_], 0.11)); wets.append(WetBody.ball(b, [ball, within], 0.10, VesselRig.WINDOW)); RenderingServer.global_shader_parameter_set("ship_lens", Vector4(b.position.x, b.position.y, b.position.z, VesselRig.WINDOW))
-		print("WET ship ", wets[-1].n, " ", wets[-1].skin_points.size())
+		b.position = Vector3(0, S + float(_env("FLOAT", "0.55")), 0); things.hull = hull; things.ball = ball; (WetBody.of(b, [hull, inner_], 0.11).drops()); (WetBody.ball(b, [ball, within], 0.10, VesselRig.WINDOW)); RenderingServer.global_shader_parameter_set("ship_lens", Vector4(b.position.x, b.position.y, b.position.z, VesselRig.WINDOW))
+		
+	if "girl" in what:      # as she was made, chest deep
+		her = load("res://adapters/godot/girl_model.gd").new(); root.add_child(her); her.position = Vector3(-2.6, S - float(_env("HER", "0.75")), 0.6)
+		for mi: GeometryInstance3D in her.find_children("*", "GeometryInstance3D", true, false): mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1)
 	if "atlas" in what:
 		var a := Node3D.new(); root.add_child(a); things.atlas = a; var n := (load("res://assets/atlas/atlas_0.glb") as PackedScene).instantiate(); a.add_child(n); var m: ShaderMaterial = preload("res://adapters/godot/atlas.gd").paint("res://assets/atlas/atlas_0"); AtlasRig.new(n); things.skin = m
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.material_override = m; mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1)
-		a.position = Vector3(3.4, S + 0.75, 1.2); a.rotation.y = 0.9; wets.append(WetBody.of(a, [m], 0.025)); print("WET atlas ", wets[-1].n, " ", wets[-1].skin_points.size())
+		a.position = Vector3(3.4, S + 0.75, 1.2); a.rotation.y = 0.9; (WetBody.of(a, [m], 0.025).drops(220, 14))
 func _scan(first := false) -> void:
 	for f in DirAccess.get_files_at("res://look"):
-		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f in ["sea_top.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader"]): continue
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f in ["sea_top.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader", "girl_light.gdshader", "girl_hair.gdshader"]): continue
 		var c := FileAccess.get_file_as_string("res://look/" + f); if seen_.get(f, "") == c: continue
 		seen_[f] = c; if not first: load("res://look/" + f).code = c; for q in WetBody._coats: WetBody._coats[q].code = q.code.replace("shader_type spatial;", "shader_type spatial;\n" + WetBody.DEFINE)
 		if not first: print("LAB read ", f)
@@ -57,5 +60,7 @@ func _process(d: float) -> bool:
 	var q: PackedStringArray = (jobs.pop_front() as String).split(":"); _aim(extra.get(q[0], CAMS.get(q[0], CAMS.sea))); wait = 4 + int(run * 30.0); run = 0.0; job = {"file": "%s/%s_%s.png" % [_env("OUT", _env("LIVE", "/tmp")), q[1] if q.size() > 1 else _env("NAME", "a"), q[0]]}
 	return false
 func _play(d: float) -> void:
-	for w: WetBody in wets: w.tick(d, func(_x: float, _z: float) -> float: return S, cam.global_position.y > S)
+	if her != null and wait > 0:
+		var o := {}; for k in her.rest: o[k] = Transform3D(Basis(Vector3.UP, 0.0), her.position) * (her.rest[k] as Transform3D)
+		her.apply(o)
 func _told(_o: Dictionary) -> void: pass

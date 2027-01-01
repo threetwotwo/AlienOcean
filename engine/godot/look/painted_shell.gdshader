@@ -107,14 +107,14 @@ void fragment() {
 	float lacq = gloss * (1.0 - metal) * step(0.001, lac_k), rr = mix(sur.x, lac_r, lacq), waves = sin(dot(wpos, vec3(1.9, 0.0, 1.1)) + TIME * 0.9) + sin(dot(wpos, vec3(-1.3, 0.7, 2.3)) - TIME * 1.3);
 	float mid_ = mix(0.66, lac_at, lacq); float win = smoothstep(mid_ - 0.5 * rr, mid_ + 0.5 * rr, r.y + waves * lac_w * lacq) * window_k * mix(1.0, lac_k, lacq); float lo = clamp(-r.y, 0.0, 1.0); vec3 env = w_fill_at(z, 0.5 + 0.5 * r.y) * (0.6 + 6.0 * win * sky_mirror) * mix(mix(vec3(0.28, 0.74, 0.95), vec3(1.0), win * sky_mirror), vec3(0.75, 0.66, 0.52), smoothstep(0.05, 0.6, lo));
 #ifdef WET      // out of the sea a thing mirrors the sky and the sea's face, and the sky lights it
-	vec3 air_ = sky_dome_nits(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * mix(0.22, 1.0, smoothstep(-0.10, 0.06, r.y)); env = mix(env, air_, above_);
+	vec3 air_ = wet_sky(r); env = mix(env, air_, above_);
 #endif
 	vec3 mirror = env * open * mix(gloss * window_k * (0.08 + 0.5 * pow(1.0 - nv, 4.0)), window_k * 0.9, metal) * mix(vec3(1.0), base * 1.2, metal); rim += mirror; ALBEDO = base * (1.0 - 0.65 * metal * min(window_k, 1.0));
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0) * open;
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, nw, z, up);
 #ifdef WET
-		if (above_ > 0.0) { vec3 zen_ = sky_dome_nits(vec3(0.0, 1.0, 0.0)), by_ = sky_dome_nits(normalize(vec3(nw.x, 0.5, nw.z))); fr = mix(fr, mix(by_ * 0.18, mix(by_, zen_, up), up) / max(water_amb_ref, vec3(1e-9)), above_); }
+		if (above_ > 0.0) fr = mix(fr, wet_fill(nw, up), above_);
 #endif
 		AO = ao_reef(min(open, sa), fr, z, up);
 		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO *= fr; EMISSION = rim;

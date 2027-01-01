@@ -10,8 +10,9 @@
 uniform sampler3D wet_tex : filter_linear, repeat_disable, hint_default_black;
 uniform vec3 wet_org = vec3(0.0);      // the box's corner, m, in the thing's own axes
 uniform vec3 wet_inv = vec3(0.0);      // 1 / its size
+uniform vec2 wet_own = vec2(0.0);      // how wet a thing without a box is, all of it alike: held, running
 // held water, running water, minutes since the sea was over it
-vec3 wet_here(vec3 p, vec3 n) { vec4 t = textureLod(wet_tex, (p + n * 0.012 - wet_org) * wet_inv, 0.0); return t.a > 0.02 ? t.rgb / t.a : vec3(0.0, 0.0, 9.0); }
+vec3 wet_here(vec3 p, vec3 n) { if (wet_inv.x <= 0.0) return vec3(wet_own, 0.0); vec4 t = textureLod(wet_tex, (p + n * 0.012 - wet_org) * wet_inv, 0.0); return t.a > 0.02 ? t.rgb / t.a : vec3(0.0, 0.0, 9.0); }
 vec3 wet_h(ivec3 c, int s) { return rain_h3(c.x + 17 * s, c.y * 31 + c.z, c.z * 7 + s); }
 // one size of bead: cube side m. rgb = slope of the water's skin (away from the thing's own), a = how much of a bead is here (its outline last: 1 deep inside)
 // The cubes lie askew to the thing (WET_TURN), each size its own way, so no flat side cuts them in rows; the space they stand in is bent a little and every ball is drawn out one way, so none is a true circle.
@@ -27,14 +28,23 @@ vec4 wet_bead(vec3 p, vec3 n, float side, float much, int seed, float px) {
 // threads of running water on what stands steep: lanes that wander a little, each with drops that stick, let go and run
 vec4 wet_run(vec3 p, vec3 n, vec3 up, float much, float px) {
 	const float W = 0.040; float steep = 1.0 - abs(dot(n, up)); float fine = smoothstep(0.35, 0.14, px / W) * smoothstep(0.25, 0.5, steep); if (fine <= 0.0 || much <= 0.02) return vec4(0.0);
-	float y = dot(p, up); vec3 f = p - up * y; ivec3 c = ivec3(floor(f / W)); vec3 h = wet_h(c, 9), h2 = wet_h(c, 10); if (h.z > much * 1.2) return vec4(0.0);
+	float y = dot(p, up); vec3 f = p - up * y; ivec3 c = ivec3(floor(f / W)); vec3 h = wet_h(c, 9), h2 = wet_h(c, 10); if (h.z > much * 0.85) return vec4(0.0);
 	vec3 side = normalize(cross(up, n) + vec3(1e-5)); float bend = 0.16 * sin(y * 21.0 + h.x * 30.0) + 0.09 * sin(y * 57.0 + h.y * 30.0), x = dot(fract(f / W) - 0.5 - (h - 0.5) * 0.3, side) + bend * 0.8;
 	float long_ = mix(0.35, 0.9, h2.x), v = mix(0.05, 0.20, h2.y), t = rain_k.y * v / long_ + h2.z, go = t + 0.10 * sin(6.2832 * t) + 0.035 * sin(6.2832 * 3.0 * t), s = fract(y / long_ + go), wide = 0.15 * (0.6 + 0.7 * h.y);      // s: 0 at the head, up the trail to 1 (it sticks, and lets go)
 	float yd = s * long_ / W, r2 = (x * x) / (wide * wide) + pow((yd - 0.22) / (yd > 0.22 ? 0.34 : 0.20), 2.0); vec4 o = vec4(0.0);
 	if (r2 < 1.0) { float e = sqrt(r2); o = vec4((side * x / wide + up * (yd - 0.22) * 2.0) * (0.5 + 0.9 * e * e), smoothstep(1.0, 0.75, e)); }
-	else { float tw = wide * 0.50 * (1.0 - 0.5 * s), a = smoothstep(1.0, 0.5, abs(x) / tw) * step(0.3, yd) * (1.0 - smoothstep(0.35, 0.95, s)); o = vec4(side * clamp(x / tw, -1.0, 1.0) * 0.95, a * 0.85); }      // (the thread it leaves, soon broken)
+	else { float tw = wide * (0.28 + 0.24 * h2.z) * (1.0 - 0.5 * s), a = smoothstep(1.0, 0.5, abs(x) / tw) * step(0.3, yd) * (1.0 - smoothstep(0.35, 0.95, s)); o = vec4(side * clamp(x / tw, -1.0, 1.0) * 0.95, a * 0.85); }      // (the thread it leaves, soon broken)
 	return o * fine;
 }
+// OUT OF THE SEA the sky lights a thing and lies mirrored in it, no longer the water. wet_sky: what lies in a mirror that looks toward r (the sky above, the sea's dark face below); wet_fill: the light on a face that looks n (up 0..1),
+// over the scene's own ambient, as w_fill_here gives it under water
+#ifdef WET
+vec3 wet_sky(vec3 r) { return sky_dome_nits(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * mix(0.22, 1.0, smoothstep(-0.10, 0.06, r.y)); }
+vec3 wet_light(vec3 n, float up) { vec3 zen = sky_dome_nits(vec3(0.0, 1.0, 0.0)), by = sky_dome_nits(normalize(vec3(n.x, 0.5, n.z))); vec3 l = mix(by * 0.24, mix(by, zen, up), up); return mix(vec3(dot(l, vec3(0.2126, 0.7152, 0.0722))), l, 0.35); }      // (the eye takes a grey sky for white: lit by its full blue the ship's orange turned mustard)
+vec3 wet_fill(vec3 n, float up) { return wet_light(n, up) / max(water_amb_ref, vec3(1e-9)); }
+#endif
+// A thing that bends as it moves (the girl, her hair) has no box of cells: how wet it is is one number for all of it, and its beads lie on its sheet
+uniform float wet_sheet = 0.0;      // m of skin for the whole width of the sheet
 struct WetSkin { vec3 lean; float film; float bead; float held; float deep; float edge; };
 // p, n, up in the thing's own axes; thirsty: 0 lacquer, glass, metal .. 1 cloth, stone, sand; px: m of skin in a pixel
 WetSkin wet_skin(vec3 p, vec3 n, vec3 up, float thirsty, float px) {
@@ -43,11 +53,15 @@ WetSkin wet_skin(vec3 p, vec3 n, vec3 up, float thirsty, float px) {
 	// rain that strikes a wet top: rings in the film, seen on what lies level
 	o.film = max(m.a, max(thirsty * smoothstep(0.55, 1.0, w.x) * 0.75, smoothstep(0.25, 1.1, w.y) * 0.85)); return o;
 }
+// beads on a sheet: uv times wet_sheet is metres; the lean comes back along the sheet (x, y), a the bead
+vec4 wet_sheet_beads(vec2 uv, float much, float px, float big) {      // big: how large the beads are
+	vec3 p = vec3(uv * wet_sheet / big, 0.0), n = vec3(0.0, 0.0, 1.0); px /= big; vec4 a = wet_bead(p, n, 0.0050, much, 0, px), b = wet_bead(p, n, 0.0095, much * 0.8, 1, px), c = wet_bead(p, n, 0.018, much * 0.45 * step(0.9, big), 2, px); return c.a > 0.0 ? c : b.a > 0.0 ? b : a;
+}
 #ifdef WET_GLASS
 // drops and threads on clear glass, added over what is seen through it: rgb = nits, a = how much of what lies behind they hide. A drop is a strong lens: the whole sky lies in its foot and the dark sea in its head (the photograph of a
 // car window in the evening sun shows it in every drop). V: the line of sight; n: out of the glass; M: its own axes in the world. In a dry ball, or under water, nothing at all.
 vec4 wet_glass(vec3 p, vec3 n, mat3 M, vec3 V, float px) {
-	vec3 up = normalize(vec3(0.0, 1.0, 0.0) * M); WetSkin q = wet_skin(p, n, up, 0.0, px); if (q.bead <= 0.003) return vec4(0.0);
+	vec3 up = normalize(vec3(0.0, 1.0, 0.0) * M); WetSkin q = wet_skin(p, n, up, 0.0, px); q.bead *= mix(0.50, 1.0, smoothstep(0.25, 0.8, q.edge)); if (q.bead <= 0.003) return vec4(0.0);
 	vec3 l = M * q.lean, d = normalize(V - l * 1.15), N = normalize(M * n + l); if (dot(N, V) > 0.0) N = -N; vec3 r = reflect(V, N); float f = 0.02 + 0.98 * pow(1.0 - clamp(-dot(N, V), 0.0, 1.0), 5.0);
 	vec3 low = sky_dome_nits(normalize(vec3(d.x, 0.15, d.z))) * 0.16, thru = mix(low, sky_dome_nits(normalize(vec3(d.x, abs(d.y) + 0.02, d.z))), smoothstep(-0.10, 0.10, d.y)) * (1.0 - 0.65 * smoothstep(0.62, 1.0, q.edge));
 	vec3 back = sky_dome_nits(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * mix(0.2, 1.0, smoothstep(-0.1, 0.06, r.y)); float a = q.bead * 0.88; return vec4(thru * (1.0 - f) * a + back * f * q.bead, a);
